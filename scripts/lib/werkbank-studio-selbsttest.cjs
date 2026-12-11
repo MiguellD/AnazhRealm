@@ -2,7 +2,7 @@
 // werkbank-studio-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioSelbsttest · werkStandSelbsttest · urteilVon · raumUrteilSelbsttest · geraetHierSelbsttest · eErbeNein
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioZugGanz, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN; // prettier-ignore
 
 function studioSelbsttest() {
     const f = [];
@@ -44,6 +44,14 @@ function studioSelbsttest() {
         const ok = halb.length === 1 && halb[0].datei === "stamm/b.js" && /b warf/.test(halb[0].grund);
         if (!mut && !ok) f.push(`studioZugGanz: der halbe Zug nennt ${JSON.stringify(halb)}, Soll stamm/b.js mit dem Grund der Hülle`);
         if (mut && ok) f.push("studioZugGanz: die Mutante „jedes gewollte Buch getauscht“ fiel nicht — der Selbsttest sieht den halben Zug nicht");
+    }
+    // EIN STOFF WIRFT IM BILD (platz5 A41): getauscht, aber `B.bild` fing den Wurf — der Weg heißt `stoff`, nie „tausch“; die Mutante
+    // (die alte Lesart: getauscht heißt tausch) muss fallen
+    for (const mut of [false, true]) {
+        const weg = mut ? (t) => (t.getauscht.length ? "tausch" : t.fehler.length ? "brach" : "steht") : studioZugWeg;
+        const ok = weg({ getauscht: [{ datei: "stamm/a.js" }], fehler: ["FEHLER STOFF: ein Stoff warf im Bild — x"] }) === "stoff" && weg({ getauscht: [{ datei: "a.js" }], fehler: [] }) === "tausch" && weg({ getauscht: [], fehler: ["y"] }) === "brach"; // prettier-ignore
+        if (!mut && !ok) f.push("studioZugWeg: ein Zug, dessen Stoff im Bild warf, heißt nicht `stoff` (oder ein ganzer nicht `tausch`)");
+        if (mut && ok) f.push("studioZugWeg: die Mutante „getauscht heißt tausch“ fiel nicht — der Selbsttest sieht den Stoff nicht, der im Bild warf");
     }
     if (studioZugGanz(["a.js"], { getauscht: [{ datei: "a.js" }] }).length || studioZugGanz(["a.js"], { kalt: [{ datei: "a.js" }], getauscht: [] }).length) f.push("studioZugGanz: ein ganzer oder kalter Zug hieß halb"); // prettier-ignore
     // die halb geschriebene Datei: gleicher Stand, andere Größe — die Ruhe beginnt neu, kein Zug
@@ -584,4 +592,4 @@ function fetchZweig(g, zweig) {
 }
 
 Object.assign(WERKBANK_NAMEN, { studioSelbsttest, WERK, RAUM_SEITE, raumUrteil, geraetHierSelbsttest, werkStandSelbsttest, raumUrteilSelbsttest, WERK_EIGEN_TAT, WERK_WUNDEN, WERK_PROZESS, WERK_BRIEFE, briefAnnehmen, briefDesRufers, kOrtLos, WL, HALTER_LIB, SW_LIB, prozessSchreiben, geraetStillSelbsttest, arbeiterName, prozessJetzt, WERK_HL, werkJson, werkHaushaltStand, buchVon, eErbeNein, urteilVon, halterNein, werkBroker, werkRegung, werkBaeume, blobRoh, werkBlob, werkLinieAusFetch, fetchZweig }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioZugGanz, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN); } }; // prettier-ignore
