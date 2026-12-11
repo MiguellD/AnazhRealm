@@ -4218,6 +4218,10 @@
     n20JeKm2A: 0.36e-14, steigung: 2, dMinM: 100, klassen: 11, uebergangKm: 3.2,
     tiefeA: 0.196, tiefeB: 1.01, randA: 0.036, randB: 1.01, komplexB: 0.301, bergA: 0.0049, bergB: 1.297, bodenAnteil: 0.4,
     auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16, frischWahl: 0.95, ddBand: 0.2,
+    // DIE WAHL DES ZIELS (B17): der Satz `krater` reist an den nächsten einfachen frischen Napf, den ein Auge aus der Luft als Krater
+    // liest — D ≥ 400 m (ein Drittel von Meteor Crater, D 1,186 km, USGS 2013: Rand und Decke bis 3 R tragen dann 2,4 km im Bild),
+    // Tiefe ≤ 100 m (was der Boden der Welt bis base − 112 trägt, Pike 1977 d = 0,196·D^1,01 → D ≤ 515 m). EIN Gesetz für Faden und Studio
+    zielWahl: Object.freeze({ frischMin: 0.95, dMinM: 400, tiefeMaxM: 100 }),
     // DER NAPF (C34): USGS 3DEP West-Ost durch Meteor Crater (D 1170 m, d 163 m) trägt bei r/R 0,25 · 0,5 · 0,75 den Anteil
     // 0,008 · 0,074 · 0,363 der Tiefe (`profilMeteor`). Der Boden ist flach, weil eine FÜLLUNG im wahren Napf liegt: die Brekzien-Linse
     // reicht 190 m unter den Boden (Ackermann et al. 1975, Seismik; Bohrung 220 m), darauf 30 m Seesediment (Shoemaker & Kieffer 1974)

@@ -1480,6 +1480,11 @@ class AnazhRealm_feld_leben {
                                             );
                                         return { dD: m.dD, profil: m.profil };
                                     });
+                                    // die MITTE des Ziels in Metern dieser Welt (B17): der Napf der Funktion des Teils, dessen Durchmesser
+                                    // der Faden nannte — dort steht das Auge des Luftbilds (2 D über der Mitte, wie das Foto von Meteor Crater)
+                                    const ziel = alle.reduce((a, c) =>
+                                        Math.abs(c.dM - k.dM) < Math.abs(a.dM - k.dM) ? c : a
+                                    );
                                     append([
                                         "chat.befehl.krater.weg",
                                         {
@@ -1490,6 +1495,9 @@ class AnazhRealm_feld_leben {
                                             alter: z(k.alterMa * 1e6, 0),
                                             l: z(k.impaktorM, 1),
                                             e: z(k.energieMt * 1000, 0),
+                                            mx: (ziel.x < 0 ? "−" : "") + z(ziel.x, 0),
+                                            mz: (ziel.z < 0 ? "−" : "") + z(ziel.z, 0),
+                                            auge: z(2 * ziel.dM, 0),
                                         },
                                     ]);
                                     const bau = { samen, krater: k, naepfe: je };

@@ -572,17 +572,20 @@ function nachricht(e) {
             });
         } else if (msg.type === "planet-krater") {
             // DER NÄCHSTE NAPF (Karte 2 planet.geologie.einschlag#1, #2; planet-core `planetKraterNaechst`): der nächste frische
-            // einfache Krater vom Ort, den der Boden der Welt trägt (frisch ≥ 0,95, D ≥ 200 m, Tiefe ≤ 100 m), mit dem Punkt seines
-            // Ost-Rands (Grad: dort setzt die Reise den Spieler ab), dazu die Pi-Skalierung an den drei Vorbildern (`kraterVorbildAbw`).
-            // Leser: der Satz „krater“ der Konsole (stamm/feld-leben.js)
+            // einfache Krater vom Ort, den ein Auge aus der Luft liest und der Boden der Welt trägt (das Gesetz `KRATER.zielWahl`, B17),
+            // mit dem Punkt seines Ost-Rands (Grad: dort setzt die Reise den Spieler ab), dazu die Pi-Skalierung an den drei Vorbildern
+            // (`kraterVorbildAbw`). Leser: der Satz „krater“ der Konsole (stamm/feld-leben.js)
             const plan = planetPlanVon(msg.samen, msg.koerper);
             const P = self.__planetCore;
             const RAD = Math.PI / 180;
-            const k = P.planetKraterNaechst(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa, 12800, {
-                frischMin: P.KRATER.frischWahl,
-                dMinM: 200,
-                tiefeMaxM: 100,
-            });
+            const k = P.planetKraterNaechst(
+                plan,
+                msg.breite * RAD,
+                msg.laenge * RAD,
+                msg.zeitMa,
+                12800,
+                P.KRATER.zielWahl
+            );
             const rM = plan.koerper.radiusKm * 1000;
             self.postMessage({
                 type: "planet-krater-result",
