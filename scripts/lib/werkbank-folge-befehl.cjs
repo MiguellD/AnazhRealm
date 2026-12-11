@@ -854,7 +854,7 @@ async function folgeBefehl() {
             else {
                 // DER SAMMLER DES WIRTS: `_wirtSammler` am Kopf trägt Stand und Orte in die Grenze ein, der Abschied liest die Eintragung
                 const ws = stammLib.kopf(q, "_wirtSammler") < 0 ? null : stammLib.methodeAm(q, "_wirtSammler");
-                const AR = { SPROSSE_RICHTER: {}, WELT_GRENZE: { sammler: new Set() } };
+                const AR = { WELT_GRENZE: { sammler: new Set() } };
                 const sp = new Function("AnazhRealm", "return function _sprosse(" + m.args + ") {" + m.rumpf + "}")(AR); // prettier-ignore
                 const W = { state: { spielZeit: 0 }, meld: [], _bruchMelden(z) { this.meld.push(z); } }; // prettier-ignore
                 if (!ws) f.push("_wirtSammler fehlt in stamm/dienst.js am Kopf (der Nerv fiele mit jedem Wechsel)");

@@ -613,9 +613,6 @@ class AnazhRealm_dienst {
     // — der Rückfall an DEMSELBEN Ort; eine ohne Ort bricht an jedem Riss. Zwei Stellen gerundet: derselbe Riss ist dieselbe Zeile.
     // `bau` (frei, ohne Urteil): was die Zahl trägt, beim Namen — die vertikale Stadt nennt dort ihren Turm (Slot, Lage, Boden,
     // Dach), damit Leser und Gesetz denselben Bau meinen.
-    // DAS WORT DES BUCHS (Hebel 1, Koordinator 4.12.: „die Buchung folgt dem Nerv“): je Sprosse, deren Gesetz das Feld `richter` der
-    // Meisterkarte 2 ganz misst, steht der Hash dieses Worts in SPROSSE_RICHTER — der Stand trägt ihn, `werkbank folge --tafel` schreibt
-    // aus ihm die Tafel-Akte. Ändert sich das Buch oder fehlt das Wort, schreibt sie keine.
     // DER SAMMLER DES WIRTS (Koordinator 4.12.): `name` ist ein Feld am Wirt, das über jeden Wechsel der Welt sammelt (der Nerv, ein
     // passiver Zähler); beim ersten Ruf trägt es sich in die Grenze ein (`WELT_GRENZE.sammler`, der Abschied lässt es stehen) und
     // entsteht aus `neu()` — danach derselbe Gegenstand
@@ -682,11 +679,7 @@ class AnazhRealm_dienst {
         // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt) über ihre Orte;
         // `akt` der Akt der Werkbank, in dem sie kippte
         const gleich = !!alt && !alt.rot.length === !rotS.length && !alt.schweigt === !schweigt;
-        // `richter`: der Hash des Worts im Buch, gegen das dieses Gesetz geschrieben ist (SPROSSE_RICHTER) — oder null. Er wird beim
-        // LESEN aufgelöst, nie eingeschrieben (Fund der GTX 4.12., „Zeile alt nach Tausch“: eine gemerkte Zeile — Saftmal, Meer-Ferne,
-        // nicht je Takt neu geschrieben — trug nach dem heißen Tausch von stamm/dienst.js den Richter von vorher, `null`, und die
-        // Tafel schrieb keine Akte): der Getter liest die Tafel, die JETZT gilt
-        stand.set(id, { masse: S, rot: rotS.map((m) => m.wort), wo: ort, orte: O.je.size, raum: R, schweigt, bau: bau || null, get jeOrt() { return [...O.je].map(([o, L]) => ({ ort: o, masse: L })); }, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        stand.set(id, { masse: S, rot: rotS.map((m) => m.wort), wo: ort, orte: O.je.size, raum: R, schweigt, bau: bau || null, get jeOrt() { return [...O.je].map(([o, L]) => ({ ort: o, masse: L })); }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         // EIN RISS, EINE ZEILE (Fund 4.12. an der Meister-Folge: die Kamera-Sprosse schrieb bei jedem Zwischenstand ihrer Zählung —
         // standbilder 1, 2, 3 von 20 — eine neue rote Zeile): ohne Ort schreibt die Sprosse, wenn sie reißt oder andere Wörter reißen,
         // nie, weil ein schon gerissenes Maß weiterzählt (am Ort, an dem eben gerechnet wurde)
@@ -2795,23 +2788,3 @@ AnazhRealm.SPRACH_ZEICHNER = Object.freeze([
     "llmRefreshProviderUI",
     "_populateCompanionVoiceSelect",
 ]);
-// DAS WORT DES BUCHS JE SPROSSE (`_sprosse`, Leser: scripts/lib/tafel-akte.cjs): „<leiter> S<n>“ → die ersten 12 Zeichen des
-// sha256 über das Feld `richter` der Sprosse in vision/meisterkarte-2.json (Zweig punkte-maschine), wörtlich so, wie das Gesetz es misst.
-// Ein Eintrag sagt: dieses Gesetz misst DIESES Wort ganz — erst dann bucht die Karte aus dem Nerv (Tafel-Akte, `tafel-buch`).
-AnazhRealm.SPROSSE_RICHTER = Object.freeze({
-    // (erleben.bild.kamera S1 NICHT: das Buch verlangt „… Schärfe und Licht wie im Spiel“ — das Gesetz `_standbildNehmen` misst die
-    // Schärfe („unscharfe standbilder“), aber kein Licht-Wort; der Eintrag kommt mit dem Licht-Maß, Hash dann 07faede0ea84)
-    // „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %“ (stamm/koerper-frei.js)
-    "mensch.fahrzeug.form S3": "09916c2491d2",
-    // „Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6“
-    // (stamm/vegetation-streu.js `_saftmalSprosse`)
-    "erleben.kopplung.wahrnehmung S3": "b61f152e3f46",
-    // „7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesAtus`)
-    "mensch.geist.tag S2": "1280b0e21930",
-    // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
-    "mensch.kopplung.sport S1": "9635b991bc91",
-    // „≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesGottesdienstZahl`)
-    "mensch.kultur.glaube S1": "46d881101c6a",
-    // (planet.geologie.einschlag S1/S2 · planet.geologie.inneres S2 · planet.zeit.klimageschichte S1: ihre Zeilen in stamm/feld-leben.js
-    // tragen die Wörter der Liste plan/worte.json ganz — EINE Quelle, die Zeile gewinnt, kein Hand-Eintrag, wie wetter 8d1c9684)
-});

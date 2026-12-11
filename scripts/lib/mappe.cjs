@@ -1010,20 +1010,47 @@ function wortGanz(name, aus, zeile) {
     }
     return null;
 }
-// (rein) DAS BUCH HEILT SEINE HALBEN NAMEN: jedes gesetzte Wort, dessen Zelle `<leiter>#<n> <wort>` die Grenze zelleMax erreicht, trägt
-// den ganzen Namen aus seiner Forderung → { liste, zeilen } (zeilen leer: nichts zu heilen)
-function worteHeilen(liste) {
+// (rein; A1, werkzeug2 11.12.) DAS WORT OHNE NAMEN: punkte.cjs las „0 in nie vereisten Breiten“, „100 → 0 in 30–50 m“, „≈ 0 gegen …“ als
+// Maß ohne Namen (4 im Buch, buchtAus endete dort) — kein K kann es nennen. Trägt ein benanntes Wort sein `aus` im selben Teilsatz, war es
+// die zweite Zahl desselben Maßes und fällt; sonst heißt es nach den Stämmen seines Teilsatzes vor der Zahl (dahinter, wenn davor keiner
+// steht), höchstens drei → { faellt } | { wort } | null (kein Teilsatz trägt es). Band: Romano et al. 2020 (IEEE TSE 46(1)) — 5–10 %
+// toter Methoden je Anwendung, tote Teile senken das Verständnis; ein Wort, das kein Leser nennen kann, ist tot
+function namenlosHeilen(s, w, benannt) {
+    const teile = richterTeile(s.richter).filter((x) => !(s.blind || []).some((b) => String(b).trim() === x));
+    const aus = String(w.aus || "").trim();
+    const t = aus ? teile.find((x) => x.includes(aus)) : null;
+    if (!t) return null;
+    // der Teilsatz bis zum nächsten Komma mit Leerzeichen (der Dezimal-Strich „0,6“ trennt nicht): trägt ein benanntes Wort dort sein `aus`, fällt es
+    const satz = t.split(/,\s+/).find((x) => x.includes(aus)) || t;
+    if (benannt.some((b) => String(b.aus || "").trim() && satz.includes(String(b.aus).trim()))) return { faellt: true };
+    const a = satz.indexOf(aus);
+    const vor = staemme(satz.slice(0, a));
+    const name = (vor.length ? vor : staemme(satz.slice(a))).slice(0, 3).join("_");
+    return name ? { wort: name } : null;
+}
+// (rein) DAS BUCH HEILT SEINE NAMEN: jedes gesetzte Wort, dessen Zelle `<leiter>#<n> <wort>` die Grenze zelleMax erreicht, trägt den
+// ganzen Namen aus seiner Forderung; jedes Wort ohne Namen fällt oder heißt nach seinem Teilsatz (namenlosHeilen) → { liste, zeilen }
+// (zeilen leer: nichts zu heilen). bucheMappe schreibt das geheilte Buch, buchtAus liest es — beide Wege dieselbe Funktion
+function worteHeilen(liste, mutante = "") {
     const zelleMax = require("./schritt.cjs").BLATT.zelleMax;
     const zeilen = [];
     const sprossen = ((liste && liste.sprossen) || []).map((s) => {
-        const woerter = (s.woerter || []).map((w) => {
-            if (!w.gesetzt || (s.leiter + "#" + s.n + " " + w.wort).length < zelleMax) return w;
-            const ganz = wortGanz(w.wort, w.aus, w.gesetzt.zeile);
-            if (!ganz || ganz === w.wort) return w;
-            zeilen.push(`${s.leiter}#${s.n}: der halbe Name ${w.wort} heißt ${ganz}`);
-            return { ...w, wort: ganz };
-        });
-        return zeilen.length && woerter.some((w, i) => w !== s.woerter[i]) ? { ...s, woerter } : s;
+        const feld = (s.woerter || []).length ? "woerter" : "teil";
+        const alt = s[feld] || [];
+        const benannt = alt.filter((w) => wortNorm(w.wort));
+        const neu = [];
+        for (const w of alt) {
+            const h = !wortNorm(w.wort) && mutante !== "namenlos" ? namenlosHeilen(s, w, benannt) : null;
+            if (h) {
+                zeilen.push(`${s.leiter}#${s.n}: das Wort ohne Namen (${w.richtung} ${w.soll}, „${w.aus}“) ${h.faellt ? "fällt — sein Teilsatz trägt schon ein Wort" : "heißt " + h.wort}`); // prettier-ignore
+                if (!h.faellt) neu.push({ ...w, wort: h.wort });
+                continue;
+            }
+            const ganz = w.gesetzt && (s.leiter + "#" + s.n + " " + w.wort).length >= zelleMax ? wortGanz(w.wort, w.aus, w.gesetzt.zeile) : null; // prettier-ignore
+            if (ganz && ganz !== w.wort) zeilen.push(`${s.leiter}#${s.n}: der halbe Name ${w.wort} heißt ${ganz}`);
+            neu.push(ganz && ganz !== w.wort ? { ...w, wort: ganz } : w);
+        }
+        return neu.length === alt.length && neu.every((w, i) => w === alt[i]) ? s : { ...s, [feld]: neu };
     });
     return { liste: zeilen.length ? { ...liste, sprossen } : liste, zeilen };
 }
@@ -1142,7 +1169,8 @@ function kJe(K) {
     return { je, ohne };
 }
 function buchtAus(K, worte, o = {}) {
-    const liste = worte instanceof Map ? worte : new Map(((worte && worte.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
+    // das Buch, wie bucheMappe es schreibt: geheilt (worteHeilen), nie roh — ein Wort ohne Namen ist hier schon gefallen oder benannt
+    const liste = worte instanceof Map ? worte : new Map(((worteHeilen(worte, o.mutante).liste || {}).sprossen || []).map((s) => [s.leiter + " " + s.n, s])); // prettier-ignore
     const { je, ohne } = kJe(K);
     const sprossen = [];
     for (const [id, Z] of je) {
@@ -1161,7 +1189,7 @@ function buchtAus(K, worte, o = {}) {
         }
         const leer = woerter.filter((w) => !wortNorm(w.wort));
         if (leer.length) {
-            aus(null, "die Wortliste trägt " + leer.map((w) => "ein Wort ohne Namen (" + w.richtung + " " + w.soll + ")").join(", ") + " — kein K kann es nennen, die Liste heilt es (punkte.cjs worte)"); // prettier-ignore
+            aus(null, "die Wortliste trägt " + leer.map((w) => "ein Wort ohne Namen (" + w.richtung + " " + w.soll + ")").join(", ") + " — kein Teilsatz des Richter-Satzes trägt es, worteHeilen findet keinen Namen"); // prettier-ignore
             continue;
         }
         const still = Object.entries(W.schweigt || {}).filter(([w]) => woerter.some((x) => x.wort === w));
@@ -1501,6 +1529,18 @@ function mappeSelbsttest() {
         if (w2.wort !== "bildpaar_pixel_anteil" || !/^Bildpaar/.test(w2.satz || "")) f.push(`der halbe Name: ${w2.wort} am Teilsatz „${w2.satz}“ (Soll bildpaar_pixel_anteil an „Bildpaar …“)`); // prettier-ignore
         const H = worteHeilen({ sprossen: [{ ...W2, woerter: [{ wort: "bildpaar_pixe", richtung: "≥", soll: 0.75, aus: "Pixel-Anteil ≥ 0,75 (Lin 2014)", gesetzt: { zeile: "Bildpaar gleich Werk an beiden Tueren" } }] }] }); // prettier-ignore
         if (H.liste.sprossen[0].woerter[0].wort !== "bildpaar_pixel_anteil" || H.zeilen.length !== 1 || worteHeilen(H.liste).zeilen.length) f.push(`worteHeilen: ${JSON.stringify(H.zeilen)}`); // prettier-ignore
+    }
+    {
+        // A1 (werkzeug2 11.12.): die Wörter ohne Namen, wie das Buch sie trug — offen benannt, gedeckt gefallen, im `teil` wie in `woerter`;
+        // buchtAus liest das geheilte Buch (GRÜN), die Mutante ohne Heilung endet am Wort ohne Namen
+        const N = { sprossen: [{ leiter: "p.relief", n: 5, richter: "≥ 80 % der Fjorde unter Eis, 0 in nie vereisten Breiten", woerter: [{ wort: "fjorde_eis_pct", richtung: "≥", soll: 80, aus: "≥ 80 %" }, { wort: "", richtung: "≤", soll: 0, aus: "0 in" }] }, { leiter: "p.wetter", n: 6, richter: "Zeit bis Skill ≈ 0 gegen Fehlerwachstum ±50 %", woerter: [{ wort: "skill_abw_pct", richtung: "≤", soll: 50, aus: "±50 %" }, { wort: "", richtung: "≤", soll: 0, aus: "0 gegen" }] }, { leiter: "l.stadt", n: 1, richter: "Halm- und Büschel-Pixel 0 in jeder Haus-Box (Klassen-Maske)", woerter: [], teil: [{ wort: "", richtung: "≤", soll: 0, aus: "0 in" }] }] }; // prettier-ignore
+        const HN = worteHeilen(N);
+        const namen = HN.liste.sprossen.map((s) => (s.woerter.length ? s.woerter : s.teil).map((w) => w.wort).join("+")).join(" | ");
+        if (namen !== "fjorde_eis_pct+nie_vereisten_breiten | skill_abw_pct | halm_bueschel_pixel" || HN.zeilen.length !== 3 || worteHeilen(HN.liste).zeilen.length) f.push(`worteHeilen ohne Namen: ${namen} · ${HN.zeilen.length} Zeilen`); // prettier-ignore
+        const kN = { zeilen: [["l.stadt#1 halm_bueschel_pixel", "≤ 0", "3", "0"]] };
+        const gN = buchtAus(kN, N, { bild: "b.png" }).sprossen[0];
+        const mN = buchtAus(kN, N, { bild: "b.png", mutante: "namenlos" }).sprossen[0];
+        if (gN.urteil !== "GRÜN" || mN.urteil || !/ein Wort ohne Namen/.test(mN.grund)) f.push(`buchtAus liest das Buch roh: geheilt ${gN.urteil || gN.grund} · Mutante ${mN.urteil || mN.grund}`); // prettier-ignore
     }
     // (platz6) DIE MAPPE DES LAUFS: ein Bild und ein Kopf aus dem vorigen Leben desselben Namens zählen nie — ab dem Beginn des Laufs
     // (`laufSeit`: der jüngere von Brief und Aufgabe); das Pflichtenheft kommt aus der Mappe zurück (`mappeI`)
