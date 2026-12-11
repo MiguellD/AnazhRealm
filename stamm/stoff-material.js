@@ -1194,6 +1194,7 @@ class AnazhRealm_stoff_material {
         let emissiveIntensity = 0;
         let _wieseGrund = null; // der Bestand der Wiese am Boden (`_terrainGeologyAlbedo` → `gruen`), sein Grund liest die Narbe
         let _moosHohl = null; // der Hohlschatten des Moos-Polsters (`_terrainGeologyAlbedo` → `hohl`), die Himmels-Sicht liest ihn
+        let _moosHohlGelesen = false; // der Nerv `moosHohlHaelt` fragt, ob `mat.aoNode` ihn las
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
         let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
@@ -2533,10 +2534,13 @@ class AnazhRealm_stoff_material {
                 }
                 // die Fuge des Moos-Polsters sieht nur einen Teil des Himmels — für Diffus UND Glanz (Lagarde & de Rousiers 2014:
                 // bei Rauheit ≥ 0,9 ist die Spiegel-Verdeckung = AO); im Albedo lag sie nur unter dem Diffus, der Himmels-Glanz
-                // (F0 0,04, neutral-blau) lag ungedämpft über dem Gelb des Polsters (B15a)
+                // (F0 0,04, neutral-blau) lag ungedämpft über dem Gelb des Polsters (B15a, Nerv `moosHohlHaelt`)
                 if (_moosHohl) _kontakt = _kontakt.mul(_moosHohl);
+                _moosHohlGelesen = !!_moosHohl;
                 mat.aoNode = this._bodenStufenKnoten().himmel.mul(_kontakt);
             }
+            const _hohlBruch = AnazhRealm.moosHohlHaelt(_moosHohl, _moosHohlGelesen);
+            if (_hohlBruch) this._bruchMelden(_hohlBruch);
             if (_mikroH) this._mikroStoff(THREE.TSL, mat, ..._mikroH, "erde");
             // DAS LICHT DES AUGES (K02a, K15, K11 — `_dayNightApplyAugenLicht`, `AUGEN_LICHT`) ist ein Platz des Licht-Pools mit
             // Himmels-Ersatz: es trägt nur, wo der Himmel fehlt — der Boden reicht dem Pool seine Himmels-Sicht (`aHimmel`) unten
@@ -2871,6 +2875,14 @@ class AnazhRealm_stoff_material {
     static _naesseGesetz(A, albedo, rauh, metall, w, pfuetze) {
         const n = globalThis.__schmiedeCore.STOFF_GESETZ.nass(A, albedo, rauh, metall, w, pfuetze);
         return pfuetze != null ? { faktor: n.faktor, rauh: A.mix(n.rauh, A.k(AnazhRealm.PFUETZE.rauh), pfuetze) } : n;
+    }
+
+    // NERV DER MOOS-DECKE (B15a): der Hohlschatten des Polsters lebt nicht mehr im Albedo, nur in der Himmels-Sicht —
+    // liegt er gesetzt, aber `mat.aoNode` liest ihn nicht, fällt das Dunkel der Fuge still (Lagarde & de Rousiers 2014:
+    // bei Rauheit ≥ 0,9 ist Spiegel-Verdeckung = AO). O(1) auf Werten, die der Stoff ohnehin hält; → Bruch-Text | null.
+    static moosHohlHaelt(hohl, aoLiest) {
+        if (!hohl || aoLiest) return null;
+        return "MOOS-HOHL: der Hohlschatten des Polsters liegt nicht in der Himmels-Sicht (aoNode) — Fuge vorher dunkel → jetzt hell · Schwelle: Verdeckung = AO bei Rauheit ≥ 0,9 (Lagarde 2014) · Täter stamm/stoff-material.js";
     }
 
     // DAS PFÜTZEN-GESETZ (wetter.K2) über einer Algebra A (k, mul, sub, max, klemm, ecke): `mulde` die Mulde des Gesetzes (0 … 1
@@ -4355,15 +4367,14 @@ class AnazhRealm_stoff_material {
                 const _polster = _buckel.mul(0.3).add(_kissen.mul(0.45)).add(_wedel.mul(0.2)).add(_spross.mul(0.05));
                 const _fuge = _T.smoothstep(_T.float(-0.45), _T.float(0.15), _polster).mul(0.85).add(0.15);
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
-                const _korn = _T
-                    .exp2(
-                        _kissen
-                            .mul(_T.float(3.3))
-                            .add(_buckel.mul(_T.float(1.6)))
-                            .add(_wedel.mul(_T.float(2.8)))
-                            .add(_spross.mul(_T.float(1.5)))
-                            .add(1.2)
-                    );
+                const _korn = _T.exp2(
+                    _kissen
+                        .mul(_T.float(3.3))
+                        .add(_buckel.mul(_T.float(1.6)))
+                        .add(_wedel.mul(_T.float(2.8)))
+                        .add(_spross.mul(_T.float(1.5)))
+                        .add(1.2)
+                );
                 // der Hohlschatten ist Sicht des Himmels, kein Stoff: er geht in die Himmels-Verdeckung (`hohl` → `mat.aoNode`)
                 if (roughOut) roughOut.hohl = _T.mix(_T.float(1.0), _fuge, _moosK);
                 // das Polster ist ein Faser-Volumen ohne Spiegel-Lappen (Rauheit 1, die matte Grenze): `matt` → die Rauheit unten
