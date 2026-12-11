@@ -342,7 +342,12 @@ async function tauschWacheBilder(vor, n, B, fristMs, A, offenQuelle, uhrQuelle, 
 // Bauten, Wald, Leute, Wagen), die Orte, deren Leiber das neue Körper-Buch noch gießt (`S.koerperNeu`, `_bewohnerKoerperNeu`), der Leib
 // des Spielers (`_deferredAvatarSoul`, `_spielerLeibNeu`) und die Tiere der Wiederkehr (`_pendingCreatureSnapshots`, `_tiereNeu`) — mit
 // `vor` (derselbe Blick vor dem Tausch) nur, was darüber liegt: was schon vorher offen stand, ist nicht die Ableitung dieses Tauschs
-function ableitungOffenSeite(vor) {
+// DER BODEN IST ABLEITUNG (A48b, platz6; FUND 2c748c56ab — origin/platz6-B17 tauschte planet-core.js, die Welt leitete den Boden
+// kalt neu ab: ein Bild 12,8 s, Bildzeit 29,6 → 65,9 ms, die Wache sah `ende 0` und der Tausch zog sich SELBST zurück): die Chunks im
+// Bau (`_weltOffen` chunks: schmutzig, im Netz-Faden, im Flug), der Fern-Ring (horizont) und der Stau im Faden halten die Ableitung
+// offen wie der Gießer — dieselben Felder, die das Wort „die Welt steht“ fragt (stamm/dirigent-takt.js `_weltStandTakt`). `felder` die
+// Felder aus `_weltOffen` (die Mutante „bodenblind“ ist die Liste vor A48b: foundry, alter, karten)
+function ableitungOffenSeite(vor, felder = ["foundry", "alter", "karten", "chunks", "horizont", "stau"]) {
     const st = anazhRealm.state;
     const z = {};
     const o = typeof r._ankunftOffen === "function" ? r._ankunftOffen() : null;
@@ -357,7 +362,7 @@ function ableitungOffenSeite(vor) {
     // einer alten Fassung (`_abgeleitete` zaehle: alt + offen) halten die Ableitung offen — gemessen wird erst an der fertig
     // abgeleiteten Welt (Shipilëv 2013, JMH: 5 × 10 s Aufwärmen vor der Messung; Kubernetes startupProbe: 30 × 10 s)
     const wo = typeof r._weltOffen === "function" ? r._weltOffen() : null;
-    if (wo) for (const k of ["foundry", "alter", "karten"]) if (wo[k] > 0) z[k] = wo[k];
+    if (wo) for (const k of felder) if (wo[k] > 0) z[k] = wo[k];
     let fassung = 0;
     if (r._abgeleitete) for (const e of r._abgeleitete.values()) if (e && typeof e.zaehle === "function") { const q = e.zaehle(); if (q) fassung += (q.alt | 0) + (q.offen | 0); } // prettier-ignore
     if (fassung > 0) z.fassung = fassung;

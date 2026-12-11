@@ -2,7 +2,7 @@
 // werkbank-tausch-aus.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): tauschAus · tauschAusSelbsttest · kaltTauschSelbsttest · geschichteWahl · horizontZeile · zugGanz
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungZeile, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
+let { AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE GESCHICHTE GEHORCHT DER REGEL DER FRACHT (tuer4; OMEN 8.12. 18:53 nach 658ae726: die Folge tauschte bild-himmel heiß, welt-licht.js
 // sagte neuLaden, die Seite lud GANZ — und die Geschichte spielte danach einen fremden welt-licht-Blob mit den Exporten von 658ae726^
@@ -229,6 +229,20 @@ function tauschAusSelbsttest(mutante = null) {
     const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);
     if (anOrt({ naht: [{ was: "stamm/speicher-laden.js", urteil: "HALB", rufe: 1, bilder: 1, bodenVor: 81, boden: 0 }], ...reihe(120, 20) }) !== null) f.push("die Ankunft am Ort (Boden 81 → 0, Bildzeit 120 ms) tauschte zurück"); // prettier-ignore
     if (!/warf 2-mal/.test(anOrt({ wurf: 2 }) || "")) f.push("ein Wurf nach der Ankunft am Ort blieb");
+    // DER BODEN IST ABLEITUNG (A48b, FUND 2c748c56ab: origin/platz6-B17 planet-core.js — ein Bild 12,8 s, Bildzeit 29,6 → 65,9 ms, SELBST-
+    // RÜCKZUG): die Seite sieht die Chunks im Bau und den Fern-Ring über dem Stand davor; der Mutant „bodenblind“ (die Felder vor A48b) nicht
+    const welt = { _weltOffen: () => ({ foundry: 0, chunks: 40, horizont: 2, stau: 0, wald: 3 }) };
+    const offen = new Function("anazhRealm", "r", `return (${String(ableitungOffenSeite)})`)({ state: {} }, welt);
+    const felder = mutante === "bodenblind" ? ["foundry", "alter", "karten"] : undefined;
+    const ob = offen({ wald: 3 }, felder);
+    if (JSON.stringify(ob) !== '{"chunks":40,"horizont":2}') f.push(`die kalte Neu-Ableitung des Bodens (chunks 40, horizont 2 über dem Stand davor) blieb ungesehen: ${JSON.stringify(ob)}`); // prettier-ignore
+    if (JSON.stringify(offen({ chunks: 40, horizont: 2, wald: 3 }, felder)) !== "{}") f.push("was vor dem Tausch schon baute, hielt die Ableitung offen");
+    // … und die Wache urteilt danach: die Bilder der Ableitung (12,8 s, 30 × 65,9 ms) zählen nie, die 20 Bilder der stehenden Welt (31 ms) urteilen
+    const d = [12800, ...Array(30).fill(65.9), ...reihe(31, 20).reihe];
+    const ende = mutante === "bodenblind" && !Object.keys(ob).length ? 0 : 31;
+    const nb = bildNachAbleitung(d, ende);
+    const kern = tauschRueckGrund(reihe(29.6, 12), Object.assign({}, gut, { bildMs: nb.ms, reihe: d.slice(nb.ab), ableitung: { ende, endeMs: 14000, ms: 15000, offen: "chunks 40" } }), hell); // prettier-ignore
+    if (kern !== null) f.push(`der Kern-Tausch des Bodens (29,6 → 65,9 ms nur während der Ableitung) zog sich zurück: ${kern}`);
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
@@ -507,4 +521,4 @@ async function bildBeleg(o, pose = null) {
 }
 
 Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
-module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungZeile, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
