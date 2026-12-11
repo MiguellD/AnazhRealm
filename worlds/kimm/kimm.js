@@ -149,6 +149,26 @@
                 else w._sichtDerLuftmasse = (K) => (zustand.sichtM = w._atmoRechnung().sichtDerLuftmasse(K, zustand.lage, 0));
                 return STUDIO.buehne.wetter(STUDIO.buehne.wetterIst() || "sunny");
             }),
+        // DIE LUFT ALS ZAHL (werkzeug2 11.12., B14d; Hillaire 2020 Rayleigh H 8 km): τ (grün) vom Auge zum Boden in 50/100/211 km aus
+        // dem Satz, den der Stoff liest, durch dasselbe Gesetz (wolken-core `luftTiefe`), dazu Anteil und Höhe der Rayleigh-Streuung
+        // und die Wache am Boden (Auge 2 m, Ziel gleich hoch in 1 und 10 km gegen β·d) — lesend, die K-Zeile des Studios
+        luft: () => {
+            const w = STUDIO.buehne.wirt;
+            const U = w && w.state && w.state.luft && w.state.luft.U;
+            if (!U) throw new Error("DIE KIMM: der Wirt trägt keine Luft (stamm/bild-himmel `_luftEnsure`)");
+            const LG = window.__wolkenCore.LUFT_GLIED;
+            const b = U.beta.value * U.spektrum.value.y;
+            const a = U.anteilR.value.y;
+            const sch = [[b * a, U.hoeheR.value], [b * (1 - a), U.hoehe.value]]; // prettier-ignore
+            const yA = STUDIO.kamera.position.y;
+            // der Boden in x steht im Rahmen der Kugel bei −x²/2R, der Stoff hebt ihn um x²·kruemm auf das Meer (y 0)
+            const tauIn = (x, s = sch) => LG.luftTiefe(s, yA, 0, Math.hypot(x, yA), U.bezugY.value);
+            const r = (v, n = 3) => Number(v.toFixed(n));
+            const tau = [50e3, 100e3, 211e3].map((x) => r(tauIn(x)));
+            const wache = [1e3, 1e4].map((d) => r(Math.abs(LG.luftTiefe(sch, 2, 2, d, U.bezugY.value) / (b * d) - 1) * 100, 2)); // prettier-ignore
+            const anteilTau211 = r((tauIn(211e3, [sch[0]]) / tauIn(211e3)) * 100, 1);
+            return { sichtM: zustand.lage == null ? null : Math.round(zustand.sichtM), beta: b, anteilR: r(a * 100, 1), hoeheR: U.hoeheR.value, hoehe: U.hoehe.value, kruemm: U.kruemm.value, tau, anteilTau211, wacheProzent: wache }; // prettier-ignore
+        },
     };
     AnazhHuelle.bruecke({
         welt: "kimm",

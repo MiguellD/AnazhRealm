@@ -656,7 +656,7 @@ async function studioBefehl(a) {
     if (o.zug && o.zug.lastZeile) console.log("  " + o.zug.lastZeile);
     if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
     if (o.bild && typeof o.bild === "string") fleckZeile(o.bild), WERKBANK_NAMEN.nahtZeile(o.bild); // `--naht x0,x1,y0,y1` wie `bild` an der Welt (B14a)
-    if (o.bild && typeof o.bild === "string" && argv.includes("--horizont")) studioHorizontZeile(o.bild);
+    if (o.bild && typeof o.bild === "string" && (argv.includes("--horizont") || argv.includes("--kimm"))) studioHorizontZeile(o.bild);
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
     if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}${/SyntaxError/.test(String(o.fehler)) && (verb === "eval" || verb === "lesen") ? ` — PowerShell 5.1 streicht " in Argumenten: den Code in eine Datei, \`studio ${name} ${verb} <datei.js>\`` : ""}`); // prettier-ignore
@@ -684,6 +684,15 @@ function studioHorizontZeile(datei) {
     console.log(`  HORIZONT bei Auge ${g(hKm, 3)} km über der Kugel (R ${R} km, Sichtfeld ${pose.fov}°, Achse ${g(nick, 2)}°): im Bild ${L ? g(L.grad) : "—"}° (Zeile ${L ? g(L.zeile, 1) : "—"}, Streuung ${L ? g(L.streuungGrad, 3) : "—"}° über ${L ? L.baender : 0} Bänder) · Gesetz acos(R/(R+h)) ${g(soll)}° · horizont_senkung_bild_abw_grad ${L ? g(Math.abs(L.grad - soll)) : "—"} (Soll ≤ 0,1)`); // prettier-ignore
     const kd = L ? horizontKanteKm(R, hKm, -L.grad) : null; // dieselbe Kante wie die Welt (tausch-aus), ein Gesetz für Studio und Welt
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)}`); // prettier-ignore
+    // DIE FARBE AN DER KIMM IM STUDIO (werkzeug2 11.12., B14d): derselbe Leser wie `bild --kimm` an der Welt (tausch-aus `kimmFarbe`,
+    // CIEDE2000 Sharma 2005) — Boden 2 px unter der Kimm gegen den Himmel 0,5° über ihr, je Luftmasse im Studio statt an der geteilten Welt
+    if (argv.includes("--kimm")) {
+        const K = require("./referenz-bogen.cjs").KERN();
+        const f = px.H / 2 / Math.tan((pose.fov * Math.PI) / 360);
+        const k = WERKBANK_NAMEN.kimmFarbe(px.u8, px.W, px.H, px.H / 2 - f * Math.tan(((soll - nick) * Math.PI) / 180), (f * Math.PI) / 180, K, L ? L.zeile : null); // prettier-ignore
+        const lab = (v) => v.map((x) => g(x, 1)).join("/");
+        console.log(`  KIMM-FARBE an der Kimm des Gesetzes: Boden Lab ${lab(k.boden)} gegen Himmel 0,5° über ihr ${lab(k.himmel)} — kimm_farbe_de00 ${g(k.dE00, 2)} · kimm_sprung_dl ${g(k.sprung, 2)} · kimm_streifen_zeilen ${k.streifen} von ${k.n}`); // prettier-ignore
+    }
 }
 
 Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest }); // prettier-ignore
