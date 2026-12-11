@@ -844,6 +844,18 @@ const istMeister = (geraet) => [String(geraet || ""), GERAETE[geraet] || ""].som
 const heimTausch = (heim) => (!heim || !heim.geraet ? null : istMeister(heim.geraet) ? { ...HEIM_TUEREN.tausch } : { geraet: heim.geraet, port: heim.port }); // prettier-ignore
 // (rein) geht ein reisender Weg an die Tausch-Tür? jeder Weg der Welt außer dem Stand des Machers (`/schritt` bleibt an der Stand-Tür)
 const wegTauscht = (weg) => wegReist(weg) && weg !== "/schritt";
+// (A39b) DIE MEISTER-TÜR LÄDT FÜR KEINEN MACHER (OWASP Top 10 2021 A01, 94 % der Apps geprüft, 3,81 % Inzidenz: „except for public
+// resources, deny by default“, die Prüfung am Server): an der Meister-Tür (Radeon :4496) laden, starten neu und stoppen nur die FREIEN
+// Autoren; jeder andere Rufer — ein Macher, „unbenannt“ — erhält eine Absage mit Grund und der Tausch-Tür (heimTausch). `/uebergabe` lädt nie
+const TUER_LAEDT = Object.freeze({ port: 4496, wege: Object.freeze(["/reload", "/neustart", "/stop"]), frei: Object.freeze(["koordinator", "meister", "folge"]) }); // prettier-ignore
+// (rein) { geraet, port, weg, autor } → null (der Weg darf) oder der Satz der Absage mit Grund und Griff
+function tuerWegAbsage({ geraet, port, weg, autor } = {}) {
+    if (!istMeister(geraet) || Number(port) !== TUER_LAEDT.port || !TUER_LAEDT.wege.includes(weg)) return null;
+    const wer = String(autor || "unbenannt").trim().toLowerCase();
+    if (TUER_LAEDT.frei.includes(wer)) return null;
+    const t = heimTausch({ geraet, port });
+    return `${weg} an der Meister-Tür ${HEIM_TUEREN.meister} :${TUER_LAEDT.port}: abgesagt für ${wer} — laden, neu starten und stoppen dürfen hier nur ${TUER_LAEDT.frei.join(", ")} (A39b, verweigern als Vorgabe); dein Werk lädt an der Tausch-Tür ${t.geraet} :${t.port} (\`tausch … --aus <baum>\`, \`reload --geraet ${t.geraet.toLowerCase()}\`), die Meister-Welt bringt die Folge`; // prettier-ignore
+}
 // (rein) der Wächter jenes Geräts unter den Teilnehmern des Raums (`wache-<Rechner 20>-<pid>`, buchWache): der jüngste (zuletzt beigetreten)
 const wacheVon = (host, peers) => [...peers].reverse().find((p) => typeof p === "string" && p.startsWith(`wache-${String(host).slice(0, 20)}-`)) || null; // prettier-ignore
 // (rein) PACKEN: ein Wert → Stücke { i, n, z } (deflateRaw · base64), jedes ≤ RAUM_RUF.stueckZ; SAMMELN: die Stücke einer Kennung → der Wert
@@ -1518,6 +1530,18 @@ function wortSelbsttest() {
     const echt = vorbei(halterAuf(" Tuer3 ,", "Platz8", ["schnee4"]));
     if (echt !== "platz6") f.push(`halterAuf: vor der Tat stehen ${echt} (Soll nur platz6 — die eigene Kennung, --auf und das Erbe gehen vorbei)`);
     if (vorbei(halterAuf(" Tuer3 ,", null, ["schnee4"])) === "platz6") f.push("halterAuf: die Mutante ohne-ich feuert nicht — der Rufer ohne Kennung ginge an sich vorbei");
+    // (A39b) die Meister-Tür lädt für keinen Macher: je Weg eine Absage mit Griff für platz5, frei für koordinator, meister, folge;
+    // an der OMEN und für /uebergabe nie; die Mutante „jeder Autor darf“ (frei für alle) muss feuern
+    const M = { geraet: "MiguellD", port: 4496 };
+    const absagenVon = (fn) => TUER_LAEDT.wege.map((weg) => fn({ ...M, weg, autor: "platz5" })).filter((s) => s && /Tausch-Tür OMEN :4851/.test(s)).length; // prettier-ignore
+    const absagen = absagenVon(tuerWegAbsage);
+    if (absagen !== 3) f.push(`tuerWegAbsage: ${absagen} von 3 Wegen sagen platz5 mit Grund und Griff ab`);
+    if (absagenVon(() => null) === 3) f.push("tuerWegAbsage: die Mutante „jeder Autor darf“ feuert nicht");
+    if (tuerWegAbsage({ ...M, weg: "/reload" }) === null) f.push("tuerWegAbsage: ein Ruf ohne Autor lädt die Meister-Welt (Soll: verweigern als Vorgabe)");
+    const freiN = TUER_LAEDT.wege.flatMap((weg) => ["koordinator", "Meister", "folge"].map((autor) => tuerWegAbsage({ geraet: "Radeon", port: 4496, weg, autor }))).filter((s) => s === null).length; // prettier-ignore
+    if (freiN !== 9) f.push(`tuerWegAbsage: ${freiN} von 9 Rufen der Freien an /reload /neustart /stop gehen durch`);
+    const daneben = [tuerWegAbsage({ ...M, weg: "/uebergabe", autor: "platz5" }), tuerWegAbsage({ geraet: "OMEN", port: 4851, weg: "/reload", autor: "platz5" }), tuerWegAbsage({ ...M, port: 4471, weg: "/stop", autor: "platz5" })].filter(Boolean); // prettier-ignore
+    if (daneben.length) f.push(`tuerWegAbsage sagt ab, wo es frei ist (Übergabe, OMEN, Studio-Tür): ${daneben[0].slice(0, 80)}`);
     const t = 1.8e12;
     const a = wortNeu({ von: "koordinator", geraet: "RADEON", an: ["fluss"], text: "lies zuerst die Quelle" }, t);
     const g = wortNeu({ von: "schoepfer", geraet: "RADEON", an: ["alle"], text: "die Welt ist Abnahme, nie Werktisch", gesetz: true }, t + 1); // prettier-ignore
@@ -1972,4 +1996,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
