@@ -627,10 +627,9 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const B = (s && s.blaetter) || {};
     const ref = o.ref !== undefined ? o.ref : refVon(o.root || path.resolve(__dirname, "../.."), B.I);
     const art = briefArt(s);
-    const kRot = B.K ? (B.K.rot || []).length : 0;
-    const kN = B.K ? (B.K.zeilen || []).length : 0;
-    const kGut = B.K ? (B.K.mark || []).length : 0;
-    const kOhne = B.K ? (B.K.zeilen || []).filter((z) => Array.isArray(z) && require("./schritt.cjs").OHNE_SPROSSE.test(String(z[0] || "").trim())).length : 0; // prettier-ignore
+    // (werkzeug2 A45) die Zeile K urteilt mit DEM Rechner von `lande` (`landeUrteil` · `ganz`), nie mit einem eigenen Zähler der Marken
+    const kU = B.K ? require("./schritt.cjs").landeUrteil({ ...s, blaetter: B }) : null;
+    const kOhneU = kU && kU.offen ? kU.offen.filter((x) => / ohne Urteil \(/.test(x)).length : 0;
     const studio = bilder.find((b) => /studio|neben/i.test(b.name) && !/^(Fahrt|Reise)$/.test(b.rolle));
     // (platz7 9.12., Koordinator A18 Punkt 8) DIE SERIE GILT FÜR JEDEN GEGENSTAND AN DER WELT, nicht nur mit Studio: nennt ein Brief ohne
     // Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …), gilt die Serie wie im Studio — (platz3) und sie ist die
@@ -652,7 +651,7 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // grün nur bei n von n: eine Größe ohne Urteil (keine Zahl) steht so wenig im Soll wie eine rote (Beck 2002: ein Test, der ohne
         // Erfüllung grün steht, ist schlimmer als keiner)
         // (platz3) eine Zeile „ohne Sprosse | <Grund>“ misst nichts und steht nie „ohne Urteil“ (9.12.: platz3s K stand rot mit 6 von 6 Zahlen im Soll)
-        ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe}${kRot ? ` · ${kRot} rot` : ""}${kN - kOhne - kGut - kRot > 0 ? ` · ${kN - kOhne - kGut - kRot} ohne Urteil` : ""}`, !!B.K && kN - kOhne > 0 && kGut === kN - kOhne], // prettier-ignore
+        ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe} · ${kU ? `${kU.urteil}: ${kU.grund}` : "ohne Urteil"}${kOhneU ? ` · ${kOhneU} ohne Urteil` : ""}`, !!(kU && kU.ganz)], // prettier-ignore
         // DER WERKTISCH (netz1 8.12.; nah1 wählte im Morphkasten „Welt 4496“ als Tausch-Ort, der Brief nannte ein Studio — es stand grün):
         // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
         art === "ohne" ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "ohne Brief an dieser Tür", "ohne"] : werktischZeile(s, B.P),
@@ -815,7 +814,7 @@ function mappeSeiteEingebettet(autor, s, mit) {
     const daten = [...eins.keys()].map((p) => (steht(p) ? `data:image/${/\.png$/i.test(p) ? "png" : "jpeg"};base64,${fs.readFileSync(p).toString("base64")}` : "")); // prettier-ignore
     return html.replace("</body>", `<script>const B=${JSON.stringify(daten)};for(const i of document.images){const m=/^data:,b(\\d+)$/.exec(i.getAttribute("src")||"");if(m&&B[m[1]])i.src=B[m[1]];}</script>\n</body>`); // prettier-ignore
 }
-function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "", relVon = null } = {}) {
+function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "", relVon = null, urteil = undefined } = {}) {
     const B = (s && s.blaetter) || {};
     const relPfad = (p) => { const r = path.relative(ordner || ".", p); return (r.startsWith("..") || path.isAbsolute(r) ? "file:///" + path.resolve(p) : r).replace(/\\/g, "/"); }; // prettier-ignore
     const rel = relVon || relPfad;
@@ -848,6 +847,7 @@ figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 </style></head><body>
 <h1>Mappe ${esc(autor)} · ${esc((s && s.buchstabe) || "?")} (${esc((s && s.verlauf) || "")})</h1>
 <div class="kopf">${esc(geraet)} · ${zeit}${kopf ? ` · Kopf ${esc(kopf)}` : ""} · ${esc((s && s.zeile) || "")}</div>
+${urteil !== undefined ? `<section><h2>URTEIL <small>derselbe Rechner wie \`lande\` (mappeUrteil)</small></h2><p class="${urteil && urteil.urteil === "GRÜN" ? "gut" : "rot"}">${esc(urteilText(urteil))}</p></section>` : ""}
 <section><h2>Soll aus dem Brief ↔ Ist <small>${soll.length - fehl - ohne} von ${soll.length - ohne}${fehl ? ` · ${fehl} ROT` : ""}${ohne ? ` · ${ohne} ohne` : ""}</small></h2>
 <table><tr><th>Soll aus dem Brief</th><th>Ist</th></tr>${soll.map((z) => `<tr><td>${esc(z.soll)}</td><td class="${z.ohne ? "ohne" : z.ok ? "gut" : "rot"}">${esc(z.ist)}</td></tr>`).join("")}</table></section>
 ${["I", "P", "E", "K", "A"].map(blatt).join("\n")}
@@ -858,7 +858,41 @@ ${serieSektion(soll, rel)}
 </body></html>`;
 }
 
-// DIE MAPPE SCHREIBEN: Ordner, Bilder des Machers, Seite → { html, png, soll, fehl } (das PNG zeichnet die Tür, `/mappe`)
+// DAS URTEIL AN EINER STELLE (werkzeug2 A45; Juergens et al. 2009 „Do code clones matter?“: 107 Fehler in ≈ 1 800 Klon-Gruppen, jede
+// zweite unbeabsichtigte Inkonsistenz zwischen Klonen ein Fehler — Mappe und `lande` rechneten das Urteil an zwei Stellen, die Mappe
+// trug keines). Cooper 1990: am Tor genau EIN Urteil. (liest Bilder, Heim, Brief-Buch) `s` der Stand des Machers, o = { akt (der Stand der
+// Tür, sonst `s`), tuer, rotZuerst, briefUm (sonst `laufSeit`), sollZeile (sonst `landeSoll`) } → das Urteil von `urteilDerTuer` | null
+let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen
+function mappeUrteil(root, autor, s, o = {}) {
+    const S = require("./schritt.cjs");
+    const akt = o.akt || { schritte: s ? { [autor]: s } : {} };
+    const u = { rotZuerst: o.rotZuerst || null, briefUm: o.briefUm != null ? o.briefUm : laufSeit(autor, s), sollZeile: o.sollZeile };
+    if (u.sollZeile === undefined)
+        try {
+            u.sollZeile = require("./brief.cjs").landeSoll(root, autor);
+        } catch (e) {
+            console.log(`URTEIL · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
+        }
+    if (!s || s.vererbtAn || u.rotZuerst) return S.urteilDerTuer(akt, autor, o.tuer, [], null, u); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
+    let rot = [];
+    try {
+        const ord = mappeOrdner(root);
+        // (platz3) die Bilder des LAUFS (`laufSeit`): ein Studio-Bild des vorigen Lebens desselben Namens deckt nichts
+        const seit = laufSeit(autor, s);
+        const dateien = fs.existsSync(ord) ? fs.readdirSync(ord).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(ord, n), ms: fs.statSync(path.join(ord, n)).mtimeMs })).filter((d) => !(d.ms < seit)) : []; // prettier-ignore
+        // „R Fahrt“ und K stehen in der Mappe, halten aber nie (K urteilt `landeUrteil` selbst); das Studio-Bild nicht, wenn der Brief „ohne Studio“ sagt (reise1 8.12.)
+        const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
+        rot = mappeSoll(s, mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
+    } catch (e) {
+        rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
+    }
+    // (platz6, A21a) GRÜN schließt nur, was das Bild der Welt zeigt: der Grund gegen das Motiv der Karte A
+    u.motiv = motivDerWelt(s.blaetter && s.blaetter.A, undefined, root);
+    return S.urteilDerTuer(akt, autor, o.tuer, rot, null, u);
+}
+const urteilText = (u) => (u ? `${u.urteil} · ${u.grund || ""}${u.fehlt && u.fehlt.length ? ` · fehlt: ${u.fehlt.join(" · ")}` : ""}${u.offen && u.offen.length ? ` · offen: ${u.offen.join(" · ")}` : ""}` : "kein Urteil (das Erbe trägt die Klasse)"); // prettier-ignore
+
+// DIE MAPPE SCHREIBEN: Ordner, Bilder des Machers, Seite → { html, png, soll, fehl, urteil } (das PNG zeichnet die Tür, `/mappe`)
 function mappeSchreiben(root, autor, s, o = {}) {
     const jetzt = o.jetzt || Date.now();
     const ordner = o.ordner || mappeOrdner(root, jetzt);
@@ -875,10 +909,12 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
     const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);
-    const seiteMit = { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" };
+    // (werkzeug2 A45) das Urteil der Mappe ist das von `lande` — derselbe Rechner (`mappeUrteil`), oben auf der Seite
+    const urteil = mappeMutante === "Mappe ohne Urteil" ? undefined : o.urteil !== undefined ? o.urteil : mappeUrteil(root, autor, s, { sollZeile: o.sollZeile }); // prettier-ignore
+    const seiteMit = { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "", urteil };
     fs.writeFileSync(html, mappeHtml(autor, s, seiteMit));
     // `seite()`: dieselbe Seite mit eingebetteten Bildern — erst gerechnet, wenn sie reist
-    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad), seite: () => mappeSeiteEingebettet(autor, s, seiteMit) }; // prettier-ignore
+    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, urteil, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad), seite: () => mappeSeiteEingebettet(autor, s, seiteMit) }; // prettier-ignore
 }
 // (rein bis auf das Brief-Buch) DER BEGINN DES LAUFS: der jüngere von Brief (das Brief-Buch des Geräts) und Aufgabe (`s.aufgabe`, das I
 // nach einem A) — ein Platz ohne A hält seine alte Aufgabe, sein neuer Brief beginnt den Lauf; ohne beide 0
@@ -1625,6 +1661,21 @@ function mappeSelbsttest() {
             const alle = mappeSchreiben(dir, "p1", { blaetter: {} }, { ordner: dir, seit: 0, rumpf: null, glied: "" });
             if (m.bildPfade.map((p) => path.basename(p)).join() !== "p1-neu.png" || alle.bilder !== 2) f.push(`die Mappe des Laufs trägt ${m.bildPfade.map((p) => path.basename(p))} (Soll p1-neu.png; ohne Beginn beide: ${alle.bilder})`); // prettier-ignore
             if (JSON.stringify(mI) !== JSON.stringify([["M", "Boot-Zeit", "≤ 46 s"]])) f.push(`das Pflichtenheft kommt nicht aus der Mappe zurück: ${JSON.stringify(mI)}`);
+            // (werkzeug2 A45) EIN Rechner des Urteils: die Seite trägt das Urteil, das `lande` spricht (`mappeUrteil`), und die K-Zeile
+            // der Mappe ist `landeUrteil(...).ganz` — eine Größe ohne Urteil („?“) hält beide in STUFE; Mutante: die Seite ohne Urteil
+            {
+                const uS = { blaetter: { I: { zeilen: [["M", "Fehler im Lauf", "≤ 0"]] }, K: { zeilen: [["Fehler im Lauf", "≤ 0", "2", "0"], ["Zeit", "≤ 1", "2", "?"]], summe: "2 Zeilen" } }, kRunden: [1] }; // prettier-ignore
+                const uL = require("./schritt.cjs").landeUrteil(uS, "p1", "");
+                const uK = mappeSoll(uS, [], null, undefined, { root: dir, seit: 0 }).find((z) => /^K Soll-Ist/.test(z.soll));
+                const uM = mappeSchreiben(dir, "p1", uS, { ordner: dir, seit: 5e6, rumpf: null, glied: "", sollZeile: null });
+                const uH = fs.readFileSync(uM.html, "utf8");
+                if (uL.urteil !== "STUFE" || !uK || uK.ok !== uL.ganz) f.push(`Mappe und lande urteilen getrennt: K der Mappe ${uK && uK.ok}, lande ${uL.urteil} ganz ${uL.ganz}`); // prettier-ignore
+                if (!/URTEIL/.test(uH) || !uM.urteil || !uH.includes(uM.urteil.urteil)) f.push(`die Mappe trägt das Urteil von \`lande\` nicht (${uM.urteil && uM.urteil.urteil})`); // prettier-ignore
+                mappeMutante = "Mappe ohne Urteil";
+                const uX = fs.readFileSync(mappeSchreiben(dir, "p1", uS, { ordner: dir, seit: 5e6, rumpf: null, glied: "", sollZeile: null }).html, "utf8"); // prettier-ignore
+                mappeMutante = null;
+                if (/<h2>URTEIL/.test(uX)) f.push("die Mutante „Mappe ohne Urteil“ überlebt: die Seite ohne Urteil fällt dem Selbsttest nicht auf");
+            }
             // (A22) die Seite, die reist, trägt jedes Bild in sich und keinen Pfad dieses Geräts — die Seite am Ort bleibt relativ
             const reist = m.seite();
             if (!reist.includes("data:image/png;base64,eA==") || reist.includes('src="p1-neu.png"') || !fs.readFileSync(m.html, "utf8").includes('src="p1-neu.png"')) f.push("die reisende Seite der Mappe trägt ihre Bilder nicht in sich (oder die Seite am Ort verlor ihre Pfade)"); // prettier-ignore
@@ -1822,4 +1873,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { vorherFest, blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { vorherFest, blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };

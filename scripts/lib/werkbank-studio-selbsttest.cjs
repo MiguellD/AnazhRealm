@@ -480,37 +480,12 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
         else akt = { fehlerTuer: sp ? `${stumm} — ${sp.spiegel.fremd}` : `${stumm} — und dein Baum trägt keinen Spiegel (kein \`schritt\` seit dem Abgang)` };
     }
     const s = akt && akt.schritte && akt.schritte[autor];
-    // (platz3, Tor 1) der eigene Weg des Rot-Kopfs und der Lauf statt des Namens: der Brief des Platzes am Gerät (`briefDesRufers`)
-    const o = { rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 };
-    // (platz8, A24a) das Soll der Zeile, die der Platz hält: jeder Posten eine K-Zeile, sonst STUFE (`landeUrteil` · `sollOhneK`)
-    const tSoll = Date.now(); // (platz3, A22b) die Glieder des Urteils stehen daneben in der Zeile ZEIT: Soll der Zeile · Mappe
-    try {
-        o.sollZeile = require("./brief.cjs").landeSoll(root, autor);
-    } catch (e) {
-        console.log(`LANDE · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
-    }
-    if (!s || s.vererbtAn || rotZuerst) return S.urteilDerTuer(akt, autor, tuer, [], null, o); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
-    rufNeben("Soll der Zeile", Date.now() - tSoll);
-    const tMappe = Date.now();
-    let rot = [];
-    try {
-        const o = M.mappeOrdner(root);
-        // (platz3) die Bilder des LAUFS (`laufSeit`, wie die Mappe selbst): ein Studio-Bild des vorigen Lebens desselben Namens deckt nichts
-        const seit = M.laufSeit(autor, s);
-        const dateien = fs.existsSync(o) ? fs.readdirSync(o).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(o, n), ms: fs.statSync(path.join(o, n)).mtimeMs })).filter((d) => !(d.ms < seit)) : []; // prettier-ignore
-        // die Zeile „R Fahrt“ (fahrt1) steht ROT in der Mappe, hält aber keine Runde: nicht jeder Kopf zeigt einen Übergang; ebenso das
-        // Studio-Bild, wenn der Brief selbst „ohne Studio“ sagt (reise1 8.12.: das Werk ist ein Weg der Tür — die Runde forderte ein Bild,
-        // das der Brief ausschloss, und hielt den Kopf bis K3; der Werktisch steht dann im Morphkasten, `werktischZeile`)
-        const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
-        // (platz6 C61) Bilder des Blatts und die Referenz liest `lande` im Baum des Rufers wie die Mappe selbst (5e759db489), nie im Ort des Wächters
-        rot = M.mappeSoll(s, M.mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(M.lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
-    } catch (e) {
-        rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
-    }
-    rufNeben("Mappe", Date.now() - tMappe);
-    // (platz6, A21a) GRÜN schließt nur, was das Bild der Welt zeigt: der Grund gegen das Motiv der Karte A (leer = das Nachher ist ein Blick der Welt, Serie STEHT, Paar gleich)
-    o.motiv = M.motivDerWelt(s.blaetter && s.blaetter.A, undefined, root);
-    return S.urteilDerTuer(akt, autor, tuer, rot, null, o);
+    // (werkzeug2 A45) EIN Rechner des Urteils: Mappe und `lande` rufen dieselbe Funktion (`mappeUrteil`, mappe.cjs) — Rot-Filter, Soll
+    // der Zeile, Motiv der Welt; vorher rechneten beide getrennt und die K-Zeile der Mappe stand ROT, wo `lande` GRÜN sprach
+    const t = Date.now();
+    const u = M.mappeUrteil(root, autor, s, { akt, tuer, rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 });
+    rufNeben("Mappe", Date.now() - t);
+    return u;
 }
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");

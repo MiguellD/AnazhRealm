@@ -1488,6 +1488,7 @@ function urteilHaelt(u) {
 // bleibt. Band: Pahl & Beitz 2007 (Anforderungsliste: Forderung mit Kennwert UND Vergleich, sie ist der Vertrag jeder Prüfung) · Cooper
 // 1990 (Must-meet = Knockout am Tor). (rein) → die Zeilen; Mutante „K-Soll eigen“ (der Stand bis hier: die blanke Abschrift urteilt)
 let kSollMutante = null;
+let urteilMutante = null; // (werkzeug2 A45) „ohne Urteil landet“: eine Größe ohne Zahl zählt nicht gegen GRÜN — der Selbsttest muss sie sehen
 const kForderungen = (I) => (I && Array.isArray(I.zeilen) ? I.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "M").map((z) => ({ w: kWorte(z[1]), soll: String(z[2] || ""), t: sollTeile(z[2]) })).filter((f) => /[≤≥<>]/.test(f.t.v) && Number.isFinite(f.t.a)); // prettier-ignore
 function kSollQuelle(z, M) {
     if (!Array.isArray(z) || /[≤≥<>=]/.test(zeichenHeil(z[1]))) return null;
@@ -1524,7 +1525,13 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     if (!r.gezaehlt) return nein("keine Zeile des Soll-Ist trägt Soll und nachher als Zahl (ein ungemessenes Vorher ist „–“, nie 0)");
     if (r.schlechter.length && mutante !== "schlechter landet") return nein(`${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")}`); // prettier-ignore
     const { ohneK, zeuge, fehlt, leck } = L;
-    const ganz = r.imSoll === r.gezaehlt;
+    // (werkzeug2 A45) EINE GRÖSSE OHNE URTEIL IST NICHT IM SOLL (champion.md: GRÜN heißt jede Zeile im Soll): bis hier zählte das Urteil nur
+    // Zeilen mit Zahl — „b | ≤ 1 | 2 | ?“ stand in `lande` GRÜN und in der Mappe ROT, zwei Rechner, zwei Urteile (Juergens et al. 2009: jede
+    // zweite unbeabsichtigte Inkonsistenz zwischen Klonen ist ein Fehler). Mappe und `lande` lesen jetzt dieses `ganz` (`mappeUrteil`);
+    // Mutante „ohne Urteil landet“ (der Stand bis hier)
+    const ohneUrteil = urteilMutante === "ohne Urteil landet" ? [] : Z.filter((z, i) => !r.je[i] && !OHNE_SPROSSE.test(String(z[0] || "").trim()) && sollErfuellt(z[1], z[3]) !== true).map((z) => `${z[0]} ohne Urteil (Soll ${z[1]}, nachher ${z[3] || "–"})`); // prettier-ignore
+    r.offen.push(...ohneUrteil);
+    const ganz = r.imSoll === r.gezaehlt && !ohneUrteil.length;
     if (!ganz && !besser && mutante !== "gleich landet") return nein(`keine Zahl besser: ${r.offen.join(" · ")}`);
     // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen oder ein Blatt der Mappe fehlt — die Lücken mit ihrem Griff
     // (platz3, A18; Koordinator an Tor 1: „baue kein weiteres Tor, das ein Blatt verlangt — Konsum heißt, die Referenz ÄNDERT das Werk“) die
@@ -1939,6 +1946,20 @@ function schrittSelbsttest() {
         if (!/^NERV K-SOLL/.test(kSollHaelt(kRoh, kI)) || kSollHaelt([["Sekunden bis zur Absage eines Griffs", "≤ 2 s", "15", "0,7"]], kI) || kSollHaelt(kRoh, {})) f.push("der Nerv K-SOLL feuert nicht am blanken Soll oder ohne Bruch"); // prettier-ignore
         const kU = landeUrteil({ blaetter: { I: kI, K: { zeilen: kRoh } }, kRunden: [1] }, "p1", "Sieger II");
         if (!kU || !kU.nervK || !/1 von 1 im Soll/.test(kU.zeile || "")) f.push(`K-Soll: landeUrteil urteilt am blanken Soll (${kU && kU.zeile})`);
+    }
+    // (werkzeug2 A45) eine Größe ohne Zahl hält GRÜN (STUFE beim Namen), „ohne Sprosse“ nie; die Mutante „ohne Urteil landet“ schließt GRÜN
+    {
+        const oI = { zeilen: [["M", "Fehler im Lauf", "≤ 0"]] };
+        const oS = (k) => ({ blaetter: { I: oI, K: { zeilen: k } }, kRunden: [1] });
+        const oK = [["Fehler im Lauf", "≤ 0", "2", "0"], ["Zeit", "≤ 1", "2", "?"], ["ohne Sprosse", "ein Apparat-Kopf", "—", "—"]];
+        const oU = landeUrteil(oS(oK), "p1", "Sieger I");
+        const oG = landeUrteil(oS([oK[0], oK[2]]), "p1", "Sieger I");
+        urteilMutante = "ohne Urteil landet";
+        const oM = landeUrteil(oS(oK), "p1", "Sieger I");
+        urteilMutante = null;
+        if (!oU || oU.urteil !== "STUFE" || oU.ganz || !/Zeit ohne Urteil/.test(oU.offen.join(" "))) f.push(`A45: eine Größe ohne Zahl landet GRÜN (${oU && oU.urteil} · ${oU && oU.offen})`); // prettier-ignore
+        if (!oG || oG.urteil !== "GRÜN") f.push(`A45: „ohne Sprosse“ hält GRÜN (${oG && oG.urteil} · ${oG && oG.grund})`);
+        if (!oM || oM.urteil !== "GRÜN") f.push(`A45: die Mutante „ohne Urteil landet“ fällt nicht (${oM && oM.urteil})`);
     }
     if (!fort("x", { buchstabe: "Q" }).fehler) f.push("Q gilt als Buchstabe");
     schrittAn(m, "x", "nimm die Kehle mit", "radeon", t);
