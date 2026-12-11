@@ -1485,6 +1485,13 @@ class AnazhRealm_feld_leben {
                                     const ziel = alle.reduce((a, c) =>
                                         Math.abs(c.dM - k.dM) < Math.abs(a.dM - k.dM) ? c : a
                                     );
+                                    // DER BLICK DER ANKUNFT (B17): die Reise endet am Rand, und der Spieler blickt im ersten Bild in
+                                    // den Napf — wie die Plattform am Nordrand von Meteor Crater (D 1,186 km, USGS; Kring 2007) —, die
+                                    // Richtung ist die Umkehrung der EINEN Vorwärts-Richtung (`_blickGierZu`) zur Mitte der Funktion
+                                    const pm = this.state && this.state.playerMesh;
+                                    const bx = pm ? ziel.x - pm.position.x : 0;
+                                    const bz = pm ? ziel.z - pm.position.z : 0;
+                                    if (Math.hypot(bx, bz) > 0.5) this.state.yaw = this._blickGierZu(bx, bz);
                                     append([
                                         "chat.befehl.krater.weg",
                                         {
