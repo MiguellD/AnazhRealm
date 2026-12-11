@@ -1435,6 +1435,8 @@ class AnazhRealm_bild_sicht {
     _ensureHydroSurfaceMaterial() {
         if (this.state.hydroSurfaceMaterial) return this.state.hydroSurfaceMaterial;
         if (typeof THREE === "undefined") return null;
+        const tracerRiss = AnazhRealm.wasserTracerRiss(AnazhRealm.WASSER_TRACER);
+        if (tracerRiss && typeof this._bruchMelden === "function") this._bruchMelden(tracerRiss);
         // MeshBasicNodeMaterial (TSL), NUR WebGPU (kein WebGL-Fallback — ohne WebGPU zeigt sich der Banner).
         // Wellen-Displacement, Tangenten-Kreuzprodukt-Normale, Schaum aus dem Gesetz, Blinn-Phong-Spec, Fresnel-
         // Alpha (die Luft: scene.fogNode); Attribute aFlow (vec2), aWave, aDepth, aSlope (float). Live-Uniforms in
@@ -1835,19 +1837,23 @@ class AnazhRealm_bild_sicht {
         // + 0,25 · uEmotion über JEDES Wasser — der ruhige Fluss trug bei der Boot-Stimmung 0,9 ein Schaum-Grau (Makro 300 m
         // Luma 0,387 gegen den Ring 0,106), das der Blick des Wassers (`_wasserBlick`) nicht kennt.
         // Schaumflocken treiben mit dem Strom (Fujita, Muste & Kruger 1998 LSPIV: Oberflaechen-Tracer tragen den Fluss im Bild,
-        // diffus weiss, aus jeder Richtung sichtbar); dieselben zwei Lagen der Fluss-Phase, Flecken ≈ 0,4 m, 0 im See
-        // (gemessen: Posen mit ≥ 6 Blöcken 6 → 11 von 12; Flecken ≈ 1,7 m glätten das Korn, 10 von 12)
-        const fleck = (q) => vnoise(q.mul(1.3).add(41.7));
-        const flocken = smoothstep(0.7, 0.8, mix(fleck(advA), fleck(advB), phaseBlend))
-            .mul(smoothstep(0.1, 0.4, fmag))
-            .mul(detailFade)
-            .mul(fluessig)
-            .mul(0.7);
-        const foamD = clamp(
-            max(max(max(foam, depthFoam).mul(detailFade), whitewater), flocken).mul(uEmotion.add(1.0)),
+        // diffus weiss, aus jeder Richtung sichtbar); dieselben zwei Lagen der Fluss-Phase, 0 im See. Die Dichte ist das Gesetz
+        // `WASSER_TRACER` (Keane & Adrian 1992: N_I ≥ 5 je Fenster); die Schwelle greift JE LAGE, dann blendet die Phase —
+        // vor der Schwelle gemischt fiel die Varianz bei der halben Blende auf 1/√2 und die Flocken starben im Takt der Phase.
+        // Die Flocke ist OPAK (Schaum ist Luft im Film, er deckt den Spiegel): ihre Deckung ist die Fläche, ihr Weiß `TR.hell` —
+        // bis hier mischte sie 0,42 über den Spiegel, im Sonnenglanz trug sie keine Textur (210°/9 m: 3 von 12 Blöcken)
+        const TR = AnazhRealm.WASSER_TRACER;
+        const fleck = (q) => smoothstep(TR.schwelle, TR.schwelle + 0.1, vnoise(q.mul(TR.frequenz).add(41.7)));
+        const flockDeck = clamp(
+            mix(fleck(advA), fleck(advB), phaseBlend)
+                .mul(smoothstep(0.1, 0.4, fmag))
+                .mul(detailFade)
+                .mul(fluessig)
+                .mul(uEmotion.add(1.0)),
             0.0,
             1.0
         );
+        const foamD = clamp(max(max(foam, depthFoam).mul(detailFade), whitewater).mul(uEmotion.add(1.0)), 0.0, 1.0);
 
         // Flow-ausgerichtete Mikro-Kräuselung der NORMALE (Fragment-Stage): das Sonnen-Glitzern wandert
         // stromab. Bewusst KEIN Vertex-Displacement (Narben-Wand: kein Querschnitt, keine Naht).
@@ -1916,8 +1922,13 @@ class AnazhRealm_bild_sicht {
                 .mul(pow(float(1.0).sub(sonneN), float(5.0)))
         );
         const grundDurch = float(1.0).sub(fSonne).div(wn.mul(wn));
-        const alpha = float(1.0).sub(T.mul(grundDurch).mul(float(1.0).sub(fres)).mul(float(1.0).sub(fw)));
-        const farbe = mix(eigen, uFoam.mul(licht), fw).div(max(alpha, float(1e-3)));
+        // die Flocken liegen als eigene Lage ÜBER Spiegel und Schaum: C·α = d·hell·Schaum + (1−d)·(fw·Schaum + (1−fw)·eigen)
+        const alpha = float(1.0).sub(
+            T.mul(grundDurch).mul(float(1.0).sub(fres)).mul(float(1.0).sub(fw)).mul(float(1.0).sub(flockDeck))
+        );
+        const farbe = mix(mix(eigen, uFoam.mul(licht), fw), uFoam.mul(licht).mul(TR.hell), flockDeck).div(
+            max(alpha, float(1e-3))
+        );
 
         // Die Luft legt der EINE Luft-Knoten auf (`scene.fogNode`, mat.fog) — kein eigener Wasser-Nebel.
 
@@ -3583,6 +3594,26 @@ AnazhRealm.kimmHaelt = (eKugel, eHimmel, R, h) => {
     const g = (x) => ((x * 180) / Math.PI).toFixed(3);
     return `Kugel bis ${g(eKugel)}°, Himmel ab ${g(eHimmel)}°, die Kimm liegt bei ${g(kimm)}° (h ${Math.round(h)} m, Toleranz 0,1°)`;
 };
+// DIE TRACER DES FLIESSENDEN WASSERS (C76; Keane & Adrian 1992: N_I ≥ 5 Partikel je Auswerte-Fenster → ≈ 80 % gültige Vektoren,
+// ≥ 10 → 95 %; Fujita, Muste & Kruger 1998 LSPIV: Schaum und Späne tragen den Fluss im Bild): Schaumflocken sind die Gitterpunkte
+// eines Wert-Rauschens der Frequenz `frequenz` (1/m) über der Schwelle `schwelle` — je m² frequenz² · (1 − schwelle); das Fenster
+// `fensterM` ist 16 Bildpunkte des Auges 9 m über dem Bach (die LSPIV-Fenster der Praxis 0,5–1 m); `hell` ihr Weiß (0 … 1)
+AnazhRealm.WASSER_TRACER = Object.freeze({ frequenz: 6, schwelle: 0.65, fensterM: 0.9, hell: 0.6 });
+AnazhRealm.tracerJeFenster = (tr) => tr.frequenz * tr.frequenz * (1 - tr.schwelle) * tr.fensterM * tr.fensterM;
+// DER NERV DER TRACER (die Ratsche, O(1) beim Bau des Wasser-Stoffs): unter N_I 5 je Fenster trägt die Fläche den Fluss nicht mehr
+// ins Bild — der Riss nennt Wert und Schwelle (Täter: wer `WASSER_TRACER` oder die Flocken in _ensureHydroSurfaceMaterial setzt)
+AnazhRealm.wasserTracerRiss = (tr) => {
+    const n = AnazhRealm.tracerJeFenster(tr);
+    return Number.isFinite(n) && n >= 5 && tr.hell > 0
+        ? null
+        : `NERV wasser-tracer: N_I ${Number(n).toFixed(2)} je ${tr.fensterM} m-Fenster (Schwelle 5, Keane & Adrian 1992), Weiß ${tr.hell} — stamm/bild-sicht.js WASSER_TRACER`;
+};
+// der Selbsttest des Nervs beim Laden: gereizt (die alte Dichte 1,3 je m: N_I 0,4) feuert er, am Gesetz schweigt er
+if (
+    AnazhRealm.wasserTracerRiss(AnazhRealm.WASSER_TRACER) ||
+    !AnazhRealm.wasserTracerRiss({ ...AnazhRealm.WASSER_TRACER, frequenz: 1.3 })
+)
+    throw new Error("NERV wasser-tracer: der Selbsttest hält nicht (stamm/bild-sicht.js wasserTracerRiss)");
 // der Selbsttest des Nervs beim Laden: gereizt (die Kugel 0,5° über der Kimm) feuert er, an der exakten Kimm schweigt er
 {
     const R = 6371000, h = 10000, k = -Math.acos(R / (R + h)), d = 0.0004; // prettier-ignore
