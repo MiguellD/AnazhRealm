@@ -5,7 +5,7 @@ const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
 let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
 
 function landeSelbsttest() {
-    const f = [];
+    const f = [...WERKBANK_NAMEN.baumAenderungSelbsttest()]; // die neue Datei der Platte steht in Halter, Blick und Buch (platz5 C51)
     // DER GERUFENE NAME (werk 3): der Fall 38ff10d8 (drei Glieder fallen, zwei Leser rufen sie) fällt beim Namen; ein umgezogenes Glied, ein
     // ungelesenes und ein Kopf ohne Verlust gehen durch; die Mutante „ohne-leser“ nähme 38ff10d8 — der Selbsttest fällt an ihr
     {

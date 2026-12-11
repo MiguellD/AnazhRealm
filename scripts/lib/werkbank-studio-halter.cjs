@@ -408,8 +408,9 @@ async function studioHalter() {
     // der Stand des Baums (Kopf + ungebuchte Dateien): zwei git-Rufe, je ≈ 1 s an der Radeon — sie laufen NEBEN dem Zug, nie in seiner Reihe
     const gitNeben = (...arg) => new Promise((ok) => require("child_process").execFile("git", arg, { cwd: root, maxBuffer: 1 << 24, windowsHide: true }, (e, out) => ok(e ? "" : String(out)))); // prettier-ignore
     const baumStand = async () => {
-        const [kopf, diff] = await Promise.all([gitNeben("rev-parse", "--short", "HEAD"), gitNeben("diff", "--name-only", "HEAD")]);
-        return { baum: `${path.basename(root)} ${kopf.trim()}`, schmutzig: diff.split("\n").filter(Boolean) };
+        // ungebucht heißt auch NEU (platz5 C51): `ls-files -o` unter stamm/ und worlds/ neben dem Diff — eine neue Datei des Gast-Baums stand sonst in keinem Zug
+        const [kopf, diff, neu] = await Promise.all([gitNeben("rev-parse", "--short", "HEAD"), gitNeben("diff", "--name-only", "HEAD"), gitNeben("ls-files", "-o", "--exclude-standard", "--", "stamm", "worlds")]); // prettier-ignore
+        return { baum: `${path.basename(root)} ${kopf.trim()}`, schmutzig: [...new Set(`${diff}\n${neu}`.split("\n").map((d) => d.trim()).filter(Boolean))] };
     };
     const z = { name: null, query: "", worte: [], werk: null, geladen: 0, last: null };
     // jede Bühne steht und zeichnete n Bilder (höchstens 30 s): vier nach dem Laden (die Pipelines der neuen Seite), EINES nach dem
@@ -901,7 +902,8 @@ async function studioHalter() {
         // auf dem Zug (`o.abnahme`, platz8): im Gast-Baum bucht der Halter nie selbst, der Rufer bucht sie im Buch SEINES Baums
         try {
             const basis = abnahmeBasis();
-            const ds = basis ? gitRuf("diff", "--name-only", basis, "--", "stamm", "worlds").stdout.split("\n").filter((d) => d && fs.existsSync(path.join(root, d))) : []; // prettier-ignore
+            // das Geänderte UND das Neue unter stamm/ und worlds/ (platz5 C51: das Beet worlds/gelaende/boden-moos.js, neu im Gast-Baum, fehlte im Zug)
+            const ds = basis ? WERKBANK_NAMEN.baumAenderung(basis, ["stamm", "worlds"]).filter((d) => fs.existsSync(path.join(root, d))) : []; // prettier-ignore
             o.abnahme = studioZugZeile(o, STUDIO_TUER, Object.fromEntries(ds.map((d) => [d, werkBlob(fs.readFileSync(path.join(root, d)))])), ds.length ? abnahmePatch(basis, ds) : {}); // prettier-ignore
             if (o.abnahme && !studioGastIst()) abnahmeBuchen(o.abnahme);
         } catch (e) {

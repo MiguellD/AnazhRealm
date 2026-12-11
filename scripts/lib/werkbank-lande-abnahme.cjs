@@ -291,7 +291,36 @@ const ABNAHME_WEG = "gelöscht";
 function abnahmePatch(basis, dateien, kopf = null, ruf = gitRuf, mutante = null) {
     if (!basis || !dateien.length) return {};
     const kontext = mutante === "mit-kontext";
-    return abnahmeKennungen(ruf("diff", "--no-renames", "--no-color", "--no-ext-diff", kontext ? "-U3" : "-U0", basis, ...(kopf ? [kopf] : []), "--", ...dateien).stdout, kontext); // prettier-ignore
+    const o = abnahmeKennungen(ruf("diff", "--no-renames", "--no-color", "--no-ext-diff", kontext ? "-U3" : "-U0", basis, ...(kopf ? [kopf] : []), "--", ...dateien).stdout, kontext); // prettier-ignore
+    // eine NEUE Datei der Platte (ungebucht) kennt `diff <basis>` nicht: ihr Patch ist der gegen /dev/null — dieselben Zeilen „+“ wie
+    // nach ihrem Commit `diff <basis> HEAD`, die Kennung bleibt über das Buchen hinweg gleich (platz5 C51)
+    if (!kopf && mutante !== "ohne-neue") for (const d of baumNeu(dateien, ruf)) Object.assign(o, abnahmeKennungen(ruf("diff", "--no-index", "--no-color", "--no-ext-diff", kontext ? "-U3" : "-U0", "--", "/dev/null", d).stdout, kontext)); // prettier-ignore
+    return o;
+}
+// DIE ÄNDERUNG DES BAUMS (platz5 C51, 11.12.; Fund des Koordinators cd48b49d6c: worlds/gelaende/boden-moos.js und worlds/gelaende/krater.js,
+// beide NEU im Gast-Baum, standen in keinem Zug — `diff --name-only` kennt nur, was git schon führt, der Halter buchte das Beet nie,
+// `lande` hielt es „nie getauscht“): das Geänderte gegen `basis` UND das Neue der Platte (`ls-files -o --exclude-standard`, wie der
+// Tausch `werkbank.cjs` und `studioAenderung` es längst lesen) — EINE Antwort für Halter, Blick und Buch. `pfade` engt beide ein;
+// ohne `pfade` liest das Neue nur stamm/ und worlds/ (die Bücher der Welt, nie der Schutt der Ablage). `mutante` „ohne-neue“: der alte Weg
+const baumNeu = (pfade, ruf = gitRuf) => String((ruf("ls-files", "-o", "--exclude-standard", "--", ...(pfade && pfade.length ? pfade : ["stamm", "worlds"])) || {}).stdout || "").split("\n").map((d) => d.trim()).filter(Boolean); // prettier-ignore
+function baumAenderung(basis, pfade = [], ruf = gitRuf, mutante = null) {
+    const r = basis ? ruf("diff", "--name-only", "--no-renames", basis, ...(pfade.length ? ["--", ...pfade] : [])) : null;
+    const alt = String((r && r.stdout) || "").split("\n").map((d) => d.trim()).filter(Boolean);
+    return [...new Set([...alt, ...(mutante === "ohne-neue" ? [] : baumNeu(pfade, ruf))])];
+}
+function baumAenderungSelbsttest() {
+    const f = [];
+    const rufe = [];
+    const ruf = (...a) => (rufe.push(a.join(" ")), { status: 0, stdout: a[0] === "ls-files" ? "worlds/gelaende/boden-moos.js\n" : a.includes("--no-index") ? "diff --git a/worlds/gelaende/boden-moos.js b/worlds/gelaende/boden-moos.js\n--- /dev/null\n+++ b/worlds/gelaende/boden-moos.js\n@@ -0,0 +1 @@\n+const moos = 1;\n" : a[0] === "diff" && a.includes("--name-only") ? "gelaende-core.js\n" : "" }); // prettier-ignore
+    const neu = baumAenderung("abc", ["stamm", "worlds"], ruf);
+    if (!neu.includes("worlds/gelaende/boden-moos.js")) f.push(`die neue Datei fehlt in der Änderung: ${JSON.stringify(neu)}`);
+    if (!rufe.some((x) => /^ls-files -o --exclude-standard -- stamm worlds$/.test(x))) f.push(`das Neue fragt nicht ls-files -o unter den Pfaden: ${JSON.stringify(rufe)}`); // prettier-ignore
+    if (baumAenderung("abc", ["stamm", "worlds"], ruf, "ohne-neue").includes("worlds/gelaende/boden-moos.js")) f.push("Mutante „ohne-neue“ (nur diff) trägt die neue Datei — der Selbsttest misst nichts"); // prettier-ignore
+    if (!baumAenderung(null, [], ruf).includes("worlds/gelaende/boden-moos.js")) f.push("ohne Basis fällt auch das Neue");
+    const p = abnahmePatch("abc", ["worlds/gelaende/boden-moos.js"], null, ruf);
+    if (!p["worlds/gelaende/boden-moos.js"]) f.push(`die neue Datei trägt keinen Patch: ${JSON.stringify(p)}`);
+    if (abnahmePatch("abc", ["worlds/gelaende/boden-moos.js"], null, ruf, "ohne-neue")["worlds/gelaende/boden-moos.js"]) f.push("Mutante „ohne-neue“ trägt einen Patch für die neue Datei");
+    return f;
 }
 // rein: der Text von `git diff` → Datei → sha1 ihrer Zeilen + und − (mit `kontext` auch der Zeilen „ “), je Hunk in Reihe
 function abnahmeKennungen(text, kontext = false) {
@@ -513,5 +542,5 @@ function buchGlieder(t, datei = "stamm/") {
     return aus;
 }
 
-Object.assign(WERKBANK_NAMEN, { landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

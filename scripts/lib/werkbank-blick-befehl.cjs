@@ -375,7 +375,7 @@ async function blickBefehl() {
     // Kopf der Welt) — sie trägt das Bild über ein Umsetzen auf eine weitergelaufene Linie (`landeAbnahme`). JEDE Datei der eigenen
     // Änderung steht im Code des Bilds (werk 5): kennt der Klon den Kopf der Welt nicht, fiel sie bis hier aus dem Beleg
     const basis = abnahmeBasis({ welt: akt.welt });
-    const eigen = basis ? gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter(Boolean) : [];
+    const eigen = basis ? WERKBANK_NAMEN.baumAenderung(basis) : []; // mit den NEUEN Dateien der Platte (platz5 C51)
     for (const d of [...(ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []), ...eigen]) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
     const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, ...(B.stunde && { stunde: B.stunde }), ...(serie && { serie }), traegt, code }; // prettier-ignore
     const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";

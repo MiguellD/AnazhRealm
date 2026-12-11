@@ -297,11 +297,16 @@ async function studioAenderung() {
 }
 // DER RUFER AM ANDEREN GERÄT: `studio <name> <verb> …` → `/befehl` an den Wächter von `host` (oder `--gast-hier`: derselbe Weg an DIESEM
 // Gerät, ohne Raum — der Vorversuch des Wegs an der eigenen Welt), Ausgabe und Ausgang wie hier, das Bild an seiner Stelle
+// (rein) die Tür, die der Wächter dort dem Gast gab: das letzte `--tuer <n>` der Antwort-argv, sonst null
+const gastTuerAusArgv = (argv) => {
+    const i = Array.isArray(argv) ? argv.lastIndexOf("--tuer") : -1;
+    return i >= 0 && /^\d+$/.test(String(argv[i + 1])) ? Number(argv[i + 1]) : null;
+};
 async function studioFern(host, a) {
     const t0 = Date.now();
     const [name, verb = "oeffne"] = a;
     const { stand, texte, binaer, ohne } = await studioAenderung();
-    const bild = verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`);
+    let bild = verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`);
     const weg = (x, i, l) => !["--geraet", "--port", "--datei"].includes(x) && !["--geraet", "--port", "--datei"].includes(l[i - 1]) && x !== "--gast-hier";
     // ohne Namen (`studio`: die Slaves jenes Geräts) reist nur der Befehl, kein Gast-Baum
     const argv = [...process.argv.slice(2).filter(weg), ...(name ? ["--gast", path.basename(root), "--stand", stand] : [])];
@@ -314,6 +319,14 @@ async function studioFern(host, a) {
         : await wacheBefehl({ last: { argv, texte, binaer }, wer: { autor: autorName() || "studio", baum: `${path.basename(root)}@hier` }, port: studioMeister(), sag: (z) => console.error(z) }); // prettier-ignore
     if (!o || !o.befehl) throw new Absage(`studio ${name} ${verb} an ${ort}: keine Ausführung — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
     const b = o.befehl;
+    // (platz5, C51) DAS BLATT TRÄGT DIE TÜR DES GASTS: der Wächter dort wählt sie (`tuerDesGasts`) und hängt sie als letztes `--tuer` an
+    // b.argv — bis hier hieß das Blatt hier nach der Vorgabe dieses Baums (4470), `studio-<tür>.jpg` der eigenen Tür blieb alt
+    const tuerDort = verb === "bild" ? null : gastTuerAusArgv(b.argv);
+    if (tuerDort && tuerDort !== STUDIO_TUER) {
+        const neu = ablage(`studio-${tuerDort}.jpg`);
+        if (host && fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000) fs.renameSync(bild, neu);
+        bild = neu;
+    }
     if (b.aus) process.stdout.write(b.aus);
     if (b.err) process.stderr.write(b.err);
     // DER ZUG DORT BUCHT HIER (platz8, FUND 7a1561faa9): die Zeile des Zugs im Gast-Baum geht ins EINE Buch dieses Baums, das `lande` liest
