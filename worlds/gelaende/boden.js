@@ -59,6 +59,7 @@
         for (let i = 0; i < n; i++)
             zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, geo.attributes.position.getX(i), geo.attributes.position.getZ(i));
         geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(zunge.length), 1)); // ohne felsStoff: kein Moos (B15)
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.name = "boden-feld";
         m.position.y = 0.002;
@@ -92,6 +93,7 @@
         const p = geo.attributes.position;
         for (let i = 0; i < n; i++) zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, p.getX(i), p.getZ(i));
         geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(zunge.length), 1)); // ohne felsStoff: kein Moos (B15)
         geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
@@ -226,6 +228,7 @@
         geo.setAttribute("aNormalZiel", vier([...nrm, 1]));
         geo.setAttribute("aFarbeZiel", vier([erde[0], erde[1], erde[2], 0]));
         geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(zunge.length), 1)); // ohne felsStoff: kein Moos (B15)
         // das Ziel der gröberen Stufe ist die Lage selbst: jenseits der Stufen-Grenze wandert der Geomorph sonst zum Ursprung
         geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
         geo.computeBoundingSphere();
@@ -361,6 +364,7 @@
             geo.setAttribute("aNormalZiel", vier(N.array, 1));
             geo.setAttribute("normal", vier(N.array, 0));
             geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
+            geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1));
             geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
             geo.computeBoundingSphere();
             const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());

@@ -39,26 +39,18 @@ function bodenMoosStart() {
         const lauf = (fe) => {
             const C = new Float32Array(3 * n);
             for (let i = 0; i < n; i++) C.set(erde, 3 * i);
-            K.felsStoff(L, A.FELS_STOFF.basis, A.FELS_STOFF.netz, p.array, N, geo.index.array, null, C, n, fe);
-            return C;
+            const F = K.felsStoff(L, A.FELS_STOFF.basis, A.FELS_STOFF.netz, p.array, N, geo.index.array, null, C, n, fe);
+            return { C, moosW: F.moosW };
         };
-        const C = lauf(feuchte),
-            C0 = lauf(() => 0);
-        const M = K.FELS.moos;
+        const { C, moosW } = lauf(feuchte);
         let sum = 0,
             voll = 0;
         const farbe = new Float32Array(4 * n);
-        // das Stoff-Gewicht je Vertex (0 Erde … 1 Moos): die Farbe misst Moos gegen Moos (`studio reihe --stoff`, referenz-bogen EINPASSEN)
+        // das Stoff-Gewicht je Vertex (0 Erde … 1 Moos) ist die DECKUNG des Gesetzes (`felsStoff` `moosW`, B15), nie aus der Farbe
+        // zurückgerechnet: die Farbe misst Moos gegen Moos (`studio reihe --stoff`), der Stoff liest dasselbe Gewicht als `aMoos`
         const stoff = new Float32Array(n);
         for (let i = 0; i < n; i++) {
-            let zl = 0,
-                nn = 0;
-            for (let c = 0; c < 3; c++) {
-                const d = M[c] - C0[3 * i + c];
-                zl += (C[3 * i + c] - C0[3 * i + c]) * d;
-                nn += d * d;
-            }
-            const w = nn > 0 ? zl / nn : 0;
+            const w = moosW[i];
             sum += w;
             if (w >= 0.9) voll++;
             stoff[i] = w > 0 ? (w < 1 ? w : 1) : 0;
@@ -75,6 +67,7 @@ function bodenMoosStart() {
         geo.setAttribute("aFarbeZiel", new T.BufferAttribute(Float32Array.from(farbe), 4));
         geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
         geo.setAttribute("aStoff", new T.BufferAttribute(stoff, 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(Float32Array.from(moosW), 1));
         geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());

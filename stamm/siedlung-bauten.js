@@ -3723,6 +3723,7 @@ AnazhRealm.BODEN_SATZ_ATTR = Object.freeze([
     ["aNormalZiel", 3, "snorm8", "aHimmel"],
     ["aFarbeZiel", 3, "half", "aSchutt"],
     ["aZunge", 1],
+    ["aMoos", 1], // das Moos des Gesetzes je Ecke (gelaende-core `felsStoff` moosW, B15): der Stoff legt dort kein Gras
 ]);
 
 // DER ANKER DER REIHE IM BÜNDEL (1310-9): ab diesem Weg des Auges stellen die Bündel ihre Kinder neu nach Abstand (je

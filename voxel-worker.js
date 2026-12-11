@@ -1240,6 +1240,7 @@ function chunkAntwort(mesh, lod, cx, cz) {
         // die Zunge der Schneegrenze je Vertex (gelaende-core `schneeZunge`, schnee2): der Boden-Stoff legt den Schnee mit dem
         // Band der Welt darüber (`aZunge`), die Farbe trägt keinen
         zunge: mesh.zunge.buffer,
+        moos: mesh.moos.buffer,
         // die Boden-Karte des Netzes (w4-b-boden): Höhe, Grün und je Dreieck sein Zellen-Rechteck — null ohne Dreieck
         karteHoehe: mesh.karte ? mesh.karte.hoehe.buffer : null,
         karteGruen: mesh.karte ? mesh.karte.gruen.buffer : null,
@@ -1350,6 +1351,7 @@ function bodenHalten(a, cx, cz, lod) {
         sch: kopieF(a.schutt),
         mul: kopieF(a.mulde),
         zun: kopieF(a.zunge),
+        moo: kopieF(a.moos),
         nZ: kopieF(a.normalZiel),
         fZ: kopieF(a.farbeZiel),
         karte: a.karteHoehe
@@ -1613,7 +1615,8 @@ function plattePost(msg) {
                     !p.naht ||
                     !p.satz ||
                     !p.mulde ||
-                    !p.zunge)
+                    !p.zunge ||
+                    !p.moos)
             )
                 p = null;
             if (p) p.vonPlatte = true;
@@ -5340,6 +5343,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
         felsFeuchte: fels.feuchte,
         mulde,
         zunge,
+        moos: fels.moosW, // das Moos des Gesetzes je Ecke (`aMoos`, B15): der Stoff legt dort kein Gras
         karte,
         karteZiel,
         waterCells,
