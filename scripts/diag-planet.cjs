@@ -2102,7 +2102,17 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   parentPort.postMessage(r);
 } else {
   const argv = process.argv.slice(2);
-  if (argv[0] === '--karte') {
+  if (argv[0] === '--bucht') { // C70 (platz5): die Küsten der Heimat auf dem Planeten-Relief (gelaende-core gezeitKuesten, Garrett 1972) je Saat
+    const og = ortGesetz(), G = globalThis.__gelaendeCore;
+    for (const samen of argv.slice(1)) {
+      const a = ns(), plan = P.planetPlan(samen, P.PLANET_ERDE), A =P.planetAnker(plan, 0, og);
+      const hoeheAt = G.gezeitPlanetHoehe(P, P.planetScheibe(plan, 0), A.breite, A.laenge, plan.koerper.radiusKm * 1e3);
+      let K = null, fehler = null; try { K = G.gezeitKuesten(hoeheAt, 0); } catch (e) { fehler = e.message; }
+      const risse = K ? K.kuesten.map(k => G.gezeitResonanzHaelt({ ...k, periodeH: 12.42 })).filter(Boolean).length : 0;
+      console.log(JSON.stringify({ samen, h0: Math.round(hoeheAt(0, 0)), kuesteKm: Math.round(A.kuesteKm), fehler, faktor: K && +K.faktor.toFixed(2), risse, ms: Math.round((ns() - a) / 1e6),
+        n: K && K.kuesten.length, ueber8: K && K.kuesten.filter(k => k.hubM > 8).length, kuesten: K && K.kuesten.slice().sort((p, q) => q.hubM - p.hubM).slice(0, 3).map(k =>[Math.round(k.abstandM / 1e3), +k.hubM.toFixed(1), +k.verstaerkung.toFixed(2), Math.round(k.laengeM / 1e3), Math.round(k.tiefeM)]) }));
+    }
+  } else if (argv[0] === '--karte') {
     const [samen, t, schicht, breite, aus, saison] = argv.slice(1); // saison 0..1 (C83 das Meereis der Jahreszeit), ohne sie das Jahres-Bild
     const plan = planVon(samen); const S = P.planetScheibe(plan, Number(t));
     const a = ns(); const rgb = P.planetKarte(S, Number(breite), schicht, undefined, undefined, saison === undefined ? -1 : Number(saison)); const ms = (ns() - a) / 1e6;
