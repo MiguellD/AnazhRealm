@@ -923,6 +923,8 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
         // DIE PROBE (gate:worker-dichte --studio) und die Werkbank lesen das Studio hier.
         window.__gelaendeStudio = Object.freeze({
             ruhig,
+            // die Klasse der Welt — ihre statischen Nerven (`moosReliefHaelt`) prüfen die Bücher im Studio
+            klasse: () => (st.realm ? st.realm.constructor : null),
             // die Anteile des Bodens (C51): Moos je Feuchte-Drittel gegen Bartels 2018, Schutt am Flachen gegen DiBiase 2012
             anteile: () => (st.realm && typeof st.realm._gelaende === "function" ? anteileZeile(st.G, st.realm._gelaende()) : null),
             // der Stand der GEZEIGTEN Spur (A oder B) — plan ist immer der Entwurf

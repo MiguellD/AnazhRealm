@@ -150,8 +150,13 @@ function bodenMoosStart() {
         }
         const pct = (a, b) => (b ? +((100 * a) / b).toFixed(1) : null);
         // die Probe des Nervs: eine offene Fuge unter geschlossenem Moos MUSS feuern, die gedeckte schweigt
-        const nerv = !!K.moosDeckeHaelt(1, 0.2, 0.2) && !K.moosDeckeHaelt(1, 0.2, 1) && !K.moosDeckeHaelt(0, 0.2, 0.2);
-        return { fenster: orte.length, punkte: zl.punkte, grenzeAufFuge: [pct(zl.altK, zl.kante), pct(zl.neuK, zl.kante)], fugeUnterDecke: [pct(zl.altF, zl.fuge), pct(zl.neuF, zl.fuge)], nerv, bruch: zl.bruch }; // prettier-ignore
+        // dazu der Nerv des Reliefs (B15a, `moosReliefHaelt`): ein Polster unter 3 cm und ein Kipp, den die Normale nicht liest, feuern
+        const S = window.__gelaendeStudio;
+        const AR = S && S.klasse ? S.klasse() : null;
+        const R = AR && AR.moosReliefHaelt;
+        const relief = !!R && !!R({ hoeheM: 0.01 }, true) && !!R({ hoeheM: 0.065 }, false) && !R({ hoeheM: 0.065 }, true) && !R(null, false); // prettier-ignore
+        const nerv = !!K.moosDeckeHaelt(1, 0.2, 0.2) && !K.moosDeckeHaelt(1, 0.2, 1) && !K.moosDeckeHaelt(0, 0.2, 0.2); // prettier-ignore
+        return { fenster: orte.length, punkte: zl.punkte, grenzeAufFuge: [pct(zl.altK, zl.kante), pct(zl.neuK, zl.kante)], fugeUnterDecke: [pct(zl.altF, zl.fuge), pct(zl.neuF, zl.fuge)], nerv, relief: AR ? relief : null, bruch: zl.bruch }; // prettier-ignore
     };
     const beet = (wirt) => {
         const g = new window.THREE.Group();
