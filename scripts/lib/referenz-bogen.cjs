@@ -956,7 +956,7 @@ async function spiegelMassSeite() {
     // um s/√N): die Kräuselung des Sees ist Rauschen, das mit 0,02 Zellen/s treibt (bild-sicht `kraeuselLage`) — ein Bild je Pose
     // an der Ladezeit war eine Stichprobe ihrer Phase, r derselben Pose sprang zwischen zwei Läufen um 0,27 (0,6/rainy 0,737 ↔
     // 0,469). Die Pose zählt ihre Blöcke über PHASEN Bilder im Abstand PHASE_S (100 s = zwei Zellen des Rauschens)
-    const [PHASEN, PHASE_S, BILDER] = [8, 12.5, 2];
+    const [PHASEN, PHASE_S] = [8, 12.5];
     let tJetzt = T_HALT;
     Object.defineProperty(R, "_bildZeit", { configurable: true, enumerable: true, get: () => tJetzt, set() {} });
     // (B16 werkzeug1) DER HIMMEL IST EINE FUNKTION DER POSE (JCGM 200:2012 VIM 2.20: Wiederholbedingung heißt jede Eingabe gleich):
@@ -978,17 +978,10 @@ async function spiegelMassSeite() {
     const pose = async () => {
         // gelesen wird die Leinwand im selben Bild, das `bild` als ganz meldete (die Bühne darf ein Bild verweigern, wenn ihr Takt es
         // schon zeichnete oder die Leine hält: dann das nächste, ≤ 30 Bilder)
-        // (B16 platz7) DIE GESCHICHTE DES BILDS IST EINE EINGABE (JCGM 200:2012 VIM 2.20): die Zeit-Auflösung mittelt das Jetzt mit
-        // den Bildern davor (Salvi 2016, GDC: das Jetzt wiegt ≈ 10 %), der Spiegel liest das letzte Bild — wie viele Bilder der
-        // Vorphase und der Vorpose darin standen, zählte der Takt des Rechners (r derselben Pose zweier kalter Läufe 0,095 ↔ 0,429).
-        // Jede Lesung beginnt die Geschichte neu (der Sprung des Lichts, `_traaReprojektion`) und mittelt genau BILDER ganze Bilder
         const lies = async () => {
-            // BILDER 2 = das Bild des Sprungs (Spiegel stumm, Anlauf 0) und eines, dessen Spiegel genau dieses liest; mehr Bilder
-            // hielten das Maß über 120 s am Browser (der verdeckte Reiter taktet rAF), am Stück zeichnet die Bühne nicht
-            let ganz = 0;
-            R._lichtSprung = true;
-            for (let i = 0; i < 4 * BILDER && ganz < BILDER; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz += zeichne() ? 1 : 0); // prettier-ignore
-            if (ganz < BILDER) return null;
+            let ganz = false;
+            for (let i = 0; i < 30 && !ganz; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne());
+            if (!ganz) return null;
             g.drawImage(S.renderer.domElement, 0, 0, W, H);
             const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
             for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
@@ -1155,7 +1148,7 @@ async function spiegelMassSeite() {
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
-        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten) · Geschichte neu je Lesung, ${BILDER} Bilder`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,
