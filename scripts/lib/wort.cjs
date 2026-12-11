@@ -1557,9 +1557,9 @@ function fremdAbbilden(A, ich, dateien) {
 function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = halterTatsachen, wortLog = WORT_LOG) {
     if (!blatt || !buecher.length) return [];
     const buchVon = new Map(buecher.map((x) => [x.d, x.buch]));
-    // FREMDE GERÄTE HALTEN AN DER BERÜHRUNG, NIE AM BUCH (werkzeug2 11.12., Schlange A57; der Fall 11.12.: der Gast-Baum der OMEN an Basis
-    // 283efa3e78 mit Hunks 2522 · 2541 · 14138 in werkbank.cjs, platz5@MiguellD an Basis 1a0c7d572e mit 6442 · 7098 · 7270 · 14017 — kein
-    // Hunk näher als 120 Zeilen, git hätte sauber gemischt, das Buch verweigerte doch): der Raum trägt je Arbeiter seine Basis und seine
+    // FREMDE GERÄTE HALTEN AN DER BERÜHRUNG, NIE AM BUCH (werkzeug2 11.12., Schlange A57; der Fall 11.12.: platz1 im Gast-Baum der OMEN an Basis
+    // 283efa3e78 mit Hunks 6442 · 7098 · 7270 · 14017 in gelaende-core.js, platz5@MiguellD an Basis 1a0c7d572e mit 2522 · 2541 · 14138 —
+    // kein Hunk näher als 100 Zeilen, git hätte sauber gemischt, das Buch verweigerte doch): der Raum trägt je Arbeiter seine Basis und seine
     // Hunks (werkbank-werk-baum `dateien`), sie gehen auf die Basis des Rufers abgebildet durch DASSELBE Gesetz wie ein Baum des eigenen
     // Geräts — es lebt, wer gehört wurde und nicht im Ende-Blatt steht. Ein alter Stand ohne Hunks hält noch am Buch, beim Namen „nach dem
     // Buch“; der Rang ist das früheste seiner Bücher (platz6 10.12.)
@@ -1979,29 +1979,29 @@ function halterSelbsttest(mutante = null) {
     if (!hunksStossen([5, 5], [6, 6]) || hunksStossen([5, 5], [7, 7]) || !hunksStossen([5.5, 5.5], [5.5, 5.5]) || hunksStossen([5.5, 5.5], [7, 7])) f.push("hunksStossen: anstoßen (Abstand 0) ist ein Konflikt, eine trennende Zeile nicht"); // prettier-ignore
     const ab = [[0, 0, 1, 3], [20, 2, 23, 1]];
     if (bereichAbbilden([10, 12], ab).join() !== "13,15" || bereichAbbilden([21, 21], ab).join() !== "23,23" || bereichAbbilden([30, 30], ab).join() !== "32,32") f.push(`bereichAbbilden: ${[bereichAbbilden([10, 12], ab), bereichAbbilden([21, 21], ab), bereichAbbilden([30, 30], ab)].join(" · ")}`); // prettier-ignore
-    // DER FALL 11.12. (werkzeug2, A57): der Gast-Baum der OMEN (Basis 283efa3e78, Hunks 2522 · 2541 · 14138 in werkbank.cjs, seit 19:00)
-    // tauscht, platz5@MiguellD (Basis 1a0c7d572e, Hunks 6442 · 7098 · 7270 · 14017, seit 18:00) hält dasselbe Buch — zwischen den Basen
-    // fügte die Linie 30 Zeilen nach 100 ein. Kein Hunk berührt → 0 Halter; ein Hunk an 14100–14108 (abgebildet 14130–14138) → platz5 hält,
+    // DER FALL 11.12. (werkzeug2, A57; Fund d42fe824be): platz1 im Gast-Baum der OMEN (Basis 283efa3e78, Hunks 6442 · 7098 · 7270 · 14017
+    // in gelaende-core.js) tauscht, platz5@MiguellD (Basis 1a0c7d572e, Hunks 2522 · 2541 · 14138, früher) hält dasselbe Buch — zwischen
+    // den Basen fügte die Linie 30 Zeilen nach 100 ein. Kein Hunk berührt → 0 Halter; ein Hunk an 13980–13988 (abgebildet 14010–14018) → hält,
     // die Absage nennt beide Zeilen und beide Basen; im Ende-Blatt → 0 Halter; die Basis unbekannt → die Datei hält ganz. Die Mutante
     // „buch-haelt“: der Stand trägt keine Hunks (der Raum vor A57) — dann hält das Buch, und der Fall 11.12. verweigert wieder
     const E = (hm) => Date.parse(`2026-12-11T${hm}:00`);
     const B1 = `1a0c7d572e${"0".repeat(30)}`;
     const B2 = `283efa3e78${"0".repeat(30)}`;
-    const linie = `diff --git a/${WB} b/${WB}\n--- a/${WB}\n+++ b/${WB}\n@@ -100,0 +101,30 @@\n`;
+    const linie = `diff --git a/${GK} b/${GK}\n--- a/${GK}\n+++ b/${GK}\n@@ -100,0 +101,30 @@\n`;
     const elf = (extra, ende, gitAus = linie) => {
-        const a = { name: "platz5", baum: "AnazhRealm-platz5", buecher: ["werkbank"], seit: { werkbank: E("18:00") }, basis: B1, dateien: { [WB]: [[6442, 6450], [7098, 7098], [7270, 7275], [14017, 14020], ...extra] } }; // prettier-ignore
+        const a = { name: "platz5", baum: "AnazhRealm-platz5", buecher: ["werkbank"], seit: { werkbank: E("18:00") }, basis: B1, dateien: { [GK]: [[2522, 2525], [2541, 2541], [14138, 14140], ...extra] } }; // prettier-ignore
         if (mutante === "buch-haelt") delete a.dateien;
         const blatt = { fremd: { MiguellD: { gehoert: E("19:30"), arbeiter: [a], beendet: ende ? [{ name: "platz5" }] : [] } } };
-        const ich = { basis: B2, wer: "werkzeug2", git: () => gitAus, dateien: { [WB]: { hunks: [[2522, 2525, E("19:00")], [2541, 2541, E("19:00")], [14138, 14140, E("19:00")]], seit: E("19:00") } } }; // prettier-ignore
-        return halterVon(blatt, "C:/gast", [{ d: WB, buch: "werkbank" }], E("19:31"), 120e3, () => ({ ich, andere: [] }));
+        const ich = { basis: B2, wer: "platz1", git: () => gitAus, dateien: { [GK]: { hunks: [[6442, 6450, E("19:00")], [7098, 7098, E("19:00")], [7270, 7275, E("19:00")], [14017, 14020, E("19:00")]], seit: E("19:00") } } }; // prettier-ignore
+        return halterVon(blatt, "C:/gast", [{ d: GK, buch: "werkbank" }], E("19:31"), 120e3, () => ({ ich, andere: [] }));
     };
     const frei = elf([], false);
-    const haelt = elf([[14100, 14108]], false);
-    const ende = elf([[14100, 14108]], true);
+    const haelt = elf([[13980, 13988]], false);
+    const ende = elf([[13980, 13988]], true);
     const blind = elf([], false, null);
     const zA = halterZeile("tausch", haelt);
     if (frei.length || haelt.length !== 1 || ende.length || ende.gefallen.length !== 1 || blind.length !== 1) f.push(`der Fall 11.12.: ohne Berührung ${frei.length} Halter (Soll 0), mit Berührung ${haelt.length} (Soll 1), im Ende-Blatt ${ende.length} (Soll 0, gefallen 1), unbekannte Basis ${blind.length} (Soll 1)`); // prettier-ignore
-    else if (!/seine 14130–14138 \(Basis 1a0c7d572e\) an deinen 14138–14140 \(Basis 283efa3e78\)/.test(zA)) f.push(`der Fall 11.12.: die Absage nennt Zeilen und Basen nicht: ${zA}`); // prettier-ignore
+    else if (!/seine 14010–14018 \(Basis 1a0c7d572e\) an deinen 14017–14020 \(Basis 283efa3e78\)/.test(zA)) f.push(`der Fall 11.12.: die Absage nennt Zeilen und Basen nicht: ${zA}`); // prettier-ignore
     return f;
 }
 // DAS SCHLOSS AN ECHTEN BÄUMEN (git, ein Wegwerf-Klon mit fünf Bäumen): scheibe1 ändert Zeile 10 (eine Tat sieht es um T1), reise1 Zeile 11

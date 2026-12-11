@@ -360,7 +360,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
             }
             continue;
         }
-        const A = { name, baum, zweig: s.stand.zweig, aktivUm: Math.round(aktivUm), akt: a, reiter: s.stand.reiter, buecher: s.stand.buecher.slice(0, 48), ...(schritt ? { schritt } : {}) }; // prettier-ignore
+        const A = { name, baum, zweig: s.stand.zweig, aktivUm: Math.round(aktivUm), akt: a, reiter: s.stand.reiter, buecher: s.stand.buecher.slice(0, 48), ...(s.stand.dateien ? { basis: s.stand.basis, dateien: s.stand.dateien } : {}), ...(schritt ? { schritt } : {}) }; // prettier-ignore
         // ohne Bild im Baum: sein letzter `schirm`/`bild` an der Tür (abgelegt im Baum der Tür als `<art>-<ms>.png`, ohne Namen — der
         // Akt des Autors nennt die Zeit: das erste Bild bis 120 s nach seinem Akt)
         const anTuer = !s.stand.bild && a && /^(schirm|bild)\b/.test(a.was) ? (ort.bilder || []).find((b) => b.um >= a.um - 2000 && b.um <= a.um + 120e3) : null; // prettier-ignore
