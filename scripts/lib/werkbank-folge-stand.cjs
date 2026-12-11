@@ -403,7 +403,7 @@ await scheibe(); const { baut } = await ableitungZu(0, F);
 await scheibe();
 const sprossen = [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]);
 const c = r.state.camera; const blick = c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null;
-return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder, glieder0: s.glieder0, haelften: s.haelften, rausch: s.rausch, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, gewartetMs, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`; // prettier-ignore
+return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder, glieder0: s.glieder0, haelften: s.haelften, rausch: s.rausch, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, gewartetMs, ankunft: r._ankunftZuletzt || null, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`; // prettier-ignore
     // ein Umzug an der Tür (ein Tausch, ein Laden) lässt keinen Leser hinein — die Lesung fragt nach STIMME_BLICK.ms neu (wie die
     // Stimme des Tauschs, `weltStimme`)
     let antwort = null;
@@ -419,7 +419,7 @@ return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, 
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // die Bildzeit ist der Median der Lesung (`stromSeite`, dieselbe wie im Tausch), die Arbeit ihr Mittel
-    return { bruch: s.bruch, wurf: s.wurf, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder || null, klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, baut: s.baut || [], gewartetMs: s.gewartetMs || 0, sprossen: s.sprossen || [], blick: s.blick || null, geladen: s.geladen || null, bruchSeit: s.bruchSeit, t: s.t }; // prettier-ignore
+    return { bruch: s.bruch, wurf: s.wurf, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder || null, klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, baut: s.baut || [], gewartetMs: s.gewartetMs || 0, ankunft: s.ankunft || null, sprossen: s.sprossen || [], blick: s.blick || null, geladen: s.geladen || null, bruchSeit: s.bruchSeit, t: s.t }; // prettier-ignore
 };
 // DAS BILD LEBT ODER IST TOT (fluss 8, Schöpfer 5.12. ≈ 00:00: „die werkbank der gtx1050 sicher seit 10min schwarz“ — die Tür der
 // 4490 antwortete, `/akt` sagte `tot: null`, kein Log trug eine Zeile, der Schöpfer war das erste Messgerät): eine Tür, die antwortet,

@@ -4079,14 +4079,18 @@ class AnazhRealm_siedlung_bewohner {
     // oder ein Abschied sie ändert (sie nehmen das Gedächtnis `_bewohnerOffenMemo`), der Kegel wechselt oder die Uhr — bis hier fragte
     // jeder Leser von `_weltOffen` neu, 3,4-mal je Bild, je Frage jeden Ungeborenen (`_bewohnerBraucht`): am Markt Daetert in Ruhe
     // ≈ 1,5 ms je Frage, ≈ 5 ms je Bild
+    // DIE SCHULD DER ANKUNFT AM ORT (A2b, `_ankunftLeuteSchuld`): jede Siedlung im Ring, deren Leute vor ihr lebten und noch nicht
+    // wieder leben, ist offen — auch solange der Abschied die Siedlungen nahm (bis hier 0: der ruhige Takt kam ohne die Leute)
     _bewohnerBlickOffen() {
-        if (!this._bewohnerSiedlungen || !this.state.playerMesh) return 0;
+        if (!this.state.playerMesh) return 0;
+        const schuld = this._ankunftSoll ? this._ankunftLeuteSchuld() : 0;
+        if (!this._bewohnerSiedlungen) return schuld;
         const M = this._bewohnerOffenMemo;
         const [K, tod] = [this._stadtKegelStand, this.state.timeOfDay];
-        if (M && M.K === K && M.tod === tod) return M.n;
+        if (M && M.K === K && M.tod === tod) return M.n + schuld;
         const n = this._bewohnerBlickOffenZahl();
         this._bewohnerOffenMemo = { K, tod, n };
-        return n;
+        return n + schuld;
     }
     _bewohnerBlickOffenZahl() {
         const p = this._daseinAuge();
