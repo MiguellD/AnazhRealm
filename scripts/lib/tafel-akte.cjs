@@ -143,7 +143,15 @@ function mappeAkten(o) {
         akten.push({ datei: S.leiter + "." + S.n + "." + String(o.kopf).slice(0, 8) + "-mappe.json", akte, zeile: S.id + " " + urteil + (urteil === "ROT" ? " (" + S.grund + ")" : "") + " — " + text }); // prettier-ignore
     }
     if (!B.sprossen.length) nicht.push({ id: "K", grund: "das K nennt keine Sprosse (eine Zelle `<leiter>#<n> <wort der Liste>`)" + (B.ohne ? " — ohne Sprosse: " + B.ohne : "") }); // prettier-ignore
-    return { akten, nicht, zeile: require("./mappe.cjs").buchungZeile(B) };
+    return { akten, nicht, zeile: buchungMitWarten(B) };
+}
+// DIE ZEILE BUCHUNG SAGT, WAS BUCHT (platz1, A1; Cooper 1990 Stage-Gate: Hold ist kein Go): eine blinde Sprosse mit grünem K bucht NUR die
+// Prüfer-Akte (oben, R11) — bis hier stand sie im Rumpf als „GRÜN“, und die Zeile der Schlange schloss über einer Sprosse, die nie bucht
+// (vulkan#1, gebirge#1: 2 Sprossen grün und wartend, keine Zeile offen). (rein) B aus mappe.cjs `buchtAus` → die Zeile mit WARTET
+function buchungMitWarten(B) {
+    const blind = (s) => s.urteil === "GRÜN" && s.W && s.W.blind && s.W.blind.length;
+    const sprossen = ((B && B.sprossen) || []).map((s) => (blind(s) ? { ...s, urteil: "WARTET", text: `blind (${s.W.blind.join("; ")}) bucht nur die Prüfer-Akte (R11: faecher.cjs ≥ 40 Posen → paare.cjs → pruefer.cjs, Prüfer ≠ Bauer); das K GRÜN ${s.text}` } : s)); // prettier-ignore
+    return require("./mappe.cjs").buchungZeile({ ...(B || {}), sprossen });
 }
 
 // DER DÜNNE BUCH-BAUM (buch8): ein Baum je Gerät, an punkte-maschine abgelöst, ohne vision/richter/welt (die 58 981 Tafel-Akten der
@@ -420,6 +428,9 @@ function selbsttest() {
             const ist = kurz(A(zeilen, x));
             if (ist !== soll) f.push("mappeAkten (" + name + "): „" + ist + "“ statt „" + soll + "“");
         }
+        // (platz1, A1) die Zeile BUCHUNG einer blinden Sprosse mit grünem K sagt WARTET, nie GRÜN — die Schlange schließt über ihr nicht
+        const zB = A(faelle.find((x) => x[0] === "blind")[1]).zeile;
+        if (!/^BUCHUNG e\.f#1 WARTET — blind \(/.test(zB) || /e\.f#1 GRÜN/.test(zB)) f.push("buchungMitWarten: die blinde Sprosse steht im Rumpf nicht als WARTET: " + zB.slice(0, 160)); // prettier-ignore
         const g = A(faelle[0][1]).akten[0];
         if (!g || g.akte.sprosse !== 2 || !g.akte.nerv || g.akte.nerv.woerter[0].wert !== 0.18 || g.akte.soll !== worte.get("erleben.bild.himmel 2").richter || g.akte.sha.length !== 40) f.push("mappeAkten: die Form der Akte " + JSON.stringify(g || null).slice(0, 240)); // prettier-ignore
         // DER NERV DER GEGEN-AKTE: die Akte ff8853d1 der Nacht, wie sie im Buch steht (ohne vorher) → reißt mit Ort, Wert und Täter; die
@@ -527,7 +538,7 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, SPROSSE_NAME, holRef, holen, worteAus, heuteAus, richterIn, gegenAkteHaelt, mappeAkten, bucheMappe, gliederText, karteStandAm, saatAkte, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, SPROSSE_NAME, holRef, holen, worteAus, heuteAus, richterIn, gegenAkteHaelt, mappeAkten, buchungMitWarten, bucheMappe, gliederText, karteStandAm, saatAkte, selbsttest }; // prettier-ignore
 
 // DER GRIFF DER HEILUNG: `node scripts/lib/tafel-akte.cjs --heilen [--trocken]` — derselbe Buch-Baum wie `lande` (artifacts/werkbank/
 // buch-baum am Hauptbaum des Geräts), ohne Akte: jede stehende Gegen-Akte, deren Nerv reißt, fällt, buche-2 rechnet, der Zweig nimmt es

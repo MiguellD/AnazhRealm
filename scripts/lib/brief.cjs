@@ -1328,11 +1328,20 @@ const rumpfMitSchlange = (text, zeile) => require("./schritt.cjs").rumpfMit(text
 // nennt die Zeile (`zeileVon`) — an die Kennung gebunden, `schluessel` null. `mutante` „halb schließt“ schließt auch halb
 // → [{ schluessel, id, macher, kopf, halb }]
 const RUMPF_MACHER = /^(?:LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ([\w-]+\d): /gm;
+// (platz1, A1) DIE ZEILE SCHLIESST MIT IHRER SPROSSE (Cooper 1990, Stage-Gate: ein Muss-Kriterium ist ein Knock-out, Hold ist kein Go):
+// nennt der Rumpf `BUCHUNG … · PLAN-SPROSSE <p>` und bucht <p> darin nicht GRÜN (blind → nur die Prüfer-Akte, R11), wartet die Zeile —
+// bis hier schloss ein grünes K über vulkan#1 und gebirge#1, und die Sprossen warteten ohne Leser. (rein) → Grund | null
+function planWartet(rumpf) {
+    const b = /^BUCHUNG (.*?) · PLAN-SPROSSE (\S+)\s*$/m.exec(String(rumpf || ""));
+    if (!b || b[2] === "keine" || new RegExp(`(?:^|[\\s·])${b[2].replace(/[.#]/g, "\\$&")} GRÜN\\b`).test(b[1])) return null;
+    return `BUCHUNG wartet: ${b[2]} bucht nicht GRÜN (blind → Prüfer-Akte R11: faecher → paare → pruefer, Prüfer ≠ Bauer)`;
+}
 function schliesseZeile(kopf, briefe = null, mutante = null) {
     const rumpf = String((kopf && kopf.rumpf) || "");
     const h = String((kopf && kopf.h) || "");
     // (lauf1) URTEIL STUFE hält die Zeile oben offen wie das alte HALB — sein Nachher ist das Vorher des nächsten Laufs; GRÜN schließt
-    const halb = mutante !== "halb schließt" && /^(?:HALB \S+: |URTEIL \S+: STUFE\b)/m.test(rumpf);
+    // (platz1, A1) und ebenso eine Plan-Sprosse, die im Rumpf nicht GRÜN bucht (`planWartet`). Mutante „Sprosse blind“
+    const halb = mutante !== "halb schließt" && (/^(?:HALB \S+: |URTEIL \S+: STUFE\b)/m.test(rumpf) || (mutante !== "Sprosse blind" && !!planWartet(rumpf))); // prettier-ignore
     const m = SCHLANGE_RUMPF.exec(rumpf);
     // (platz8, A20a (5)) DER BETREFF IST DIE BEHAUPTUNG: „SCHLANGE <id> zu|stufe“ in der ersten Zeile schließt die KENNUNG (zu) oder hält sie
     // halb (stufe), gleich wie ihr Titel heute lautet — bis hier band nur der Schlüssel am Titel, und A12 stand „frei“, nachdem edd4af5a89
@@ -1378,9 +1387,10 @@ function erbeVon(x, koepfe = [], briefe = null, worte = []) {
         if (!schliesseZeile(k, briefe).some((y) => (y.schluessel ? y.schluessel === x.schluessel : y.id === x.id))) continue;
         const z = /^(URTEIL|HALB) (\S+): (.*)$/m.exec(String(k.rumpf || ""));
         const imBetreff = new RegExp(`\\bSCHLANGE ${x.id} stufe\\b`).test(String(k.rumpf || "").split("\n")[0]); // (A24a) „stufe“ im Betreff überstimmt GRÜN
-        const urteil = z ? (z[1] === "HALB" ? "HALB" : /^GRÜN\b/.test(z[3]) && !imBetreff ? "GRÜN" : "STUFE") : imBetreff ? "STUFE" : "GRÜN"; // (A20a) der Betreff „stufe“ ohne URTEIL
+        const warte = planWartet(k.rumpf); // (platz1, A1) die Plan-Sprosse bucht nicht GRÜN → STUFE, der Grund geht ins Offen
+        const urteil = z ? (z[1] === "HALB" ? "HALB" : /^GRÜN\b/.test(z[3]) && !imBetreff && !warte ? "GRÜN" : "STUFE") : imBetreff || warte ? "STUFE" : "GRÜN"; // (A20a) der Betreff „stufe“ ohne URTEIL
         // (platz8, A20 zweiter Lauf) das Offen des Laufs ganz — DEIN LAUF liest es (`laufAuftrag`), bis hier tippte es der Koordinator
-        const offen = ((/^Offen:\s*(.*)$/m.exec(String(k.rumpf || "")) || [])[1] || "").slice(0, LAUF.offenMax);
+        const offen = [warte, (/^Offen:\s*(.*)$/m.exec(String(k.rumpf || "")) || [])[1]].filter(Boolean).join(" · ").slice(0, LAUF.offenMax);
         L.push({ kopf: String(k.h || "").slice(0, 10), macher: z ? z[2] : (RUMPF_MACHER.exec(k.rumpf || "") || [])[1] || "?", urteil, zeile: z ? z[3].slice(0, 600) : "", offen, ms: k.ms || 0 }); // prettier-ignore
         RUMPF_MACHER.lastIndex = 0;
     }
@@ -2742,6 +2752,13 @@ function schlangeGesetzSelbsttest(worte = null) {
     {
         const u = (w) => schliesseZeile({ h: "u", rumpf: `x\n\nURTEIL p1: ${w} · 1 von 2 im Soll\nSCHLANGE p1: ${kA10}` });
         if (!u("STUFE")[0] || !u("STUFE")[0].halb || !u("GRÜN")[0] || u("GRÜN")[0].halb) f.push(`Schlange: URTEIL STUFE hält die Zeile nicht offen oder GRÜN schließt sie nicht: ${JSON.stringify([u("STUFE"), u("GRÜN")])}`); // prettier-ignore
+        // (platz1, A1) URTEIL GRÜN über einer Plan-Sprosse, die im Rumpf WARTET (blind → Prüfer-Akte), hält die Zeile offen; bucht sie GRÜN
+        // oder nennt der Rumpf keine Plan-Sprosse, schließt GRÜN; die Mutante „Sprosse blind“ schlösse über der wartenden
+        const b = (w, p = "e.f#1", mu = null) => schliesseZeile({ h: "b", rumpf: `x · SCHLANGE A1 zu\n\nURTEIL p1: GRÜN · 2 von 2 im Soll\nBUCHUNG e.f#1 ${w} — 2 von 2 · PLAN-SPROSSE ${p}\nSCHLANGE p1: ${kA10}` }, null, mu); // prettier-ignore
+        const bw = b("WARTET");
+        if (!bw.length || !bw.every((x) => x.halb) || b("GRÜN").some((x) => x.halb) || b("WARTET", "keine").some((x) => x.halb) || !b("WARTET", "e.f#1", "Sprosse blind").some((x) => !x.halb)) f.push(`Schlange A1: die Zeile schließt über einer wartenden Plan-Sprosse oder hält eine gebuchte offen: ${JSON.stringify([bw, b("GRÜN")])}`); // prettier-ignore
+        const e = erbeVon({ id: "A1", schluessel: null }, [{ h: "b", ms: 1, rumpf: `x · SCHLANGE A1 zu\n\nURTEIL p1: GRÜN · 2 von 2\nBUCHUNG e.f#1 WARTET — blind · PLAN-SPROSSE e.f#1` }]); // prettier-ignore
+        if (!e[0] || e[0].urteil !== "STUFE" || !/Prüfer-Akte/.test(e[0].offen)) f.push(`Schlange A1: das Erbe nennt die wartende Sprosse nicht STUFE mit dem Weg der Prüfer-Akte: ${JSON.stringify(e[0])}`); // prettier-ignore
     }
     // (lauf1) DAS ERBE UND ZERLEGEN: A10 lief zweimal ohne GRÜN (ein STUFE-Kopf, ein Wort VERWORFEN mit ihrem Schlüssel) — sie ruht, der
     // Vorschlag überspringt sie, das Hindernis ist die Größe mit dem kleinsten Weg (der jüngste Lauf zuerst); ein GRÜN-Kopf schließt; die Mutante „blind zerlegen“ fällt
