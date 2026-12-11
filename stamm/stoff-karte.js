@@ -3236,7 +3236,10 @@ AnazhRealm._klassenDing = (k) =>
 // nie ein Byte: die Bühne schreibt Albedo, Normale, Tiefe und Sonnen-Sicht — so fällt auch ein Stoff-Gießer, der nur Licht-Fächer
 // schreibt (`_leuchtStoff`: der Licht-Pool im Leuchten), seine Sätze am Stoff (`_naesseImStoff`) urteilen für sich;
 // (3) ein Wert, den nur die UHR liest (`const frist = this._bauFrist(…)` … `performance.now() >= frist`), ist die Frist des Takts;
-// (4) ein Wert, der ein FELD eines eigenen Objekts füllt, das die Hülle nie liest (`lichtKarte: A._lichtKarteNeu(T)`), formt nichts.
+// (4) ein Wert, der ein FELD eines eigenen Objekts füllt, das die Hülle nie liest (`lichtKarte: A._lichtKarteNeu(T)`), formt nichts;
+// (5) ein Glied, das die Hülle selbst ZUWEIST (`A.__windArtK = class …`, `A._haarLichtK = HaarLicht`), ist das GEDÄCHTNIS seines
+// Zuweisers — sein Gesetz ist dessen Text, schon in der Fassung; trüge sie es, wechselte sie, sobald der erste Stoff es anlegt
+// (OMEN 11.12.: 177 → 179 Glieder, 9e2fecc5 → ef18f85e, 56 Karten neu nach dem Tausch von gelaende-core, ohne neues Gesetz).
 // Bis karte3 trug die Hülle 209 Glieder in 23 Büchern, darunter die Frist, den Nerv, die Buchung und den Licht-Pool: ein Tausch des
 // Lichts (afbd1155, `_lichtKarteTerm`) hätte jede Karte neu gebacken. Band: Epic, World Partition Builder (2024, `-BuildHLODs`: es baut
 // nur, was die Rebuild-Policy per Hash veraltet nennt) — höchstens EIN Neubau je geänderter Eingabe, keiner ohne (Mokhov et al. 2018)
@@ -3330,6 +3333,7 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
         const bereiche = lichtBereiche(t);
         for (const m of t.matchAll(ruft)) {
             const n = m[1];
+            if (!m[2] && /^\s*=(?!=)/.test(t.slice(m.index + m[0].length))) gedaechtnis.add(n); // (5)
             if (von.has(n) || bereiche.some(([a, e]) => m.index > a && m.index < e)) continue;
             const d = ding(n);
             const satz = !!m[2] && verworfen(t, m.index, m.index + m[0].length - 1);
@@ -3351,11 +3355,11 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
             else offen.push(n);
         }
     };
-    const [feld, texte] = [[], []];
+    const [feld, texte, gedaechtnis] = [[], [], new Set()];
     const schreite = () => {
         while (offen.length) {
             const k = offen.pop();
-            if (von.has(k) || k === "prototype" || k === "VERSION") continue; // die Klasse selbst und die Zahl der Ausgabe sind kein Gesetz
+            if (von.has(k) || gedaechtnis.has(k) || k === "prototype" || k === "VERSION") continue; // die Klasse selbst und die Zahl der Ausgabe sind kein Gesetz
             const d = ding(k);
             // ein Wert ohne Funktion ist ein Gesetz nur beim GROSSEN Namen (`AnazhRealm.KARTE_JAHR`): ein Zähler der Klasse (`__bewegungBild`,
             // je Bild +1) wechselte sonst die Fassung je Bild, und jede Karte büke je Bild neu (4496 9.12., Akt 3839: 51 Karten, F je Lesung neu)
@@ -3386,7 +3390,7 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
                 mehr = offen.push(n) > 0; // prettier-ignore
             else feld.push([n, f]);
     }
-    const namen = [...von.keys()].sort();
+    const namen = [...von.keys()].filter((n) => !gedaechtnis.has(n)).sort();
     return { namen, dinge: namen.map((n) => von.get(n)), licht: [...lichtG].sort() };
 };
 // DER NERV DES WECHSELS (rein, karte3): `vor`, `jetzt` je { namen, dinge, fassung } — eine neue Fassung ist nur ein neues Gesetz, wenn
@@ -3581,6 +3585,15 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
     const HZ = AnazhRealm.gesetzHuelle((k) => Z[k], ["w"]);
     if (HZ.namen.includes("__zaehler") || !HZ.namen.includes("ZAHL_X"))
         f.push(`gesetzHuelle: ein Zähler der Klasse steht im Gesetz oder ein Gesetz fehlt (${HZ.namen.join(", ")})`);
+    // (5) das Gedächtnis eines Glieds: die Klasse, die `w` beim ersten Ruf anlegt, ändert die Fassung nicht — vorher und nachher gleich
+    const GD = { w: function () { if (!AnazhRealm.__artK) AnazhRealm.__artK = class {}; return new AnazhRealm.__artK(); } }; // prettier-ignore
+    const fG = () =>
+        AnazhRealm.gesetzFassung(
+            AnazhRealm.gesetzHuelle((k) => GD[k], ["w"]),
+            null
+        );
+    const [gVor, gNach] = [fG(), ((GD.__artK = class {}), fG())];
+    if (gVor !== gNach) f.push(`gesetzHuelle: das Gedächtnis eines Glieds wechselt die Fassung ${gVor} → ${gNach}`);
     for (const w of AnazhRealm.KARTE_GESETZ_WURZELN) {
         const t = ding(w);
         if (typeof t !== "function") continue;
