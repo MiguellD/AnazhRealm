@@ -654,6 +654,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "fahrt") return fahrtBefehl(a);
     if (cmd === "reise") return reiseBefehl(a);
     if (cmd === "dsl") return WERKBANK_NAMEN.dslBefehl(a);
+    if (cmd === "satz") return WERKBANK_NAMEN.satzBefehl(a);
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(),"der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
     if (cmd === "blick") return blickBefehl();
     if (cmd === "teilen" && SELBST) return selbsttestEnde(teilenSelbsttestGanz(), "das Urteil des Teilens nennt out of sync, ein Werk ohne Pixel, Teilen → Bild über 5 s und jede Spur beim Namen; der Empfang nimmt nur einen Werk-Code als JSON-Text, und beide Codes lesen sich"); // prettier-ignore
