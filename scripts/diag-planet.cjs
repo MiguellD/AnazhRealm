@@ -2218,6 +2218,7 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
       const S = P.planetScheibe(planVon(samen), 0), fl = new Float64Array(24); let flAlt = 0;
       for (let i = 0; i < N; i++) {
         const y = 1 - (i + 0.5) / N, r = Math.sqrt(1 - y * y), l = i * 2.399963229728653, x = r * Math.cos(l), z = r * Math.sin(l); // Fibonacci, gleiche Fläche
+        if (y <= 0) break; // die Arktis: nur die Nordhalbkugel (der Süden läuft gegenphasig und dämpfte max/min, platz5 C83)
         P.planetPunktR(S, x, y, z, 40, o); if (o.hoeheM > 0) continue;
         P.planetKlimaR(S, x, y, z, 0, K, o); const wp = K.winterPhase; n++;
         if (K.tWinterC < -12) flAlt++; // das Vorher: die Winter-Schwelle −12 °C, in jeder Saison dieselbe Fläche
@@ -2225,7 +2226,7 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
         if (i % 7 === 0) { P.planetKlimaR(S, x, y, z, 0.6, K, o); P.planetBiom(K, o.hoeheM, B); if (Math.abs(B.eisDickeM - P.meereisDicke(K.tWinterC, K.tSommerC, wp + 2 * Math.PI * 0.6, K.jahrTage)) > 1e-9) sprung++; if (P.meereisHaelt(B.eisDickeM, K.tWinterC, K.tSommerC)) still++; }
       }
       const mx = Math.max(...fl), mn = Math.min(...fl); neu.push(mn > 0 ? mx / mn : Infinity); alt.push(flAlt > 0 ? 1 : NaN);
-      U.push({ name: samen + ' Fläche Nord max/min (Anteil der Halbkugel)', urteil: mn > 0 && Math.abs(mx / mn / 2.46 - 1) <= 0.3 ? 'GRÜN' : 'ROT', wert: (mx / N).toFixed(4) + ' / ' + (mn / N).toFixed(4) + ' = ' + (mx / mn).toFixed(2) + ' (vorher ' + (flAlt / N).toFixed(4) + ' jede Saison = 1,00)', schwelle: '2,46 ± 30 %' });
+      U.push({ name: samen + ' Fläche Nord max/min (Anteil der Halbkugel)', urteil: mn > 0 && Math.abs(mx / mn / 2.46 - 1) <= 0.3 ? 'GRÜN' : 'ROT', wert: (2 * mx / N).toFixed(4) + ' / ' + (2 * mn / N).toFixed(4) + ' = ' + (mx / mn).toFixed(2) + ' (vorher ' + (2 * flAlt / N).toFixed(4) + ' jede Saison = 1,00)', schwelle: '2,46 ± 30 %' });
     }
     const med = neu.slice().sort((p, q) => p - q)[2];
     U.push({ name: 'verhaeltnis_winter_sommer_arktis_abw_pct (Median 5 Saaten)', urteil: Math.abs(med / 2.46 - 1) <= 0.3 ? 'GRÜN' : 'ROT', wert: (100 * Math.abs(med / 2.46 - 1)).toFixed(1) + ' % (Median ' + med.toFixed(2) + ', vorher 1,00 → 59,3 %)', schwelle: '≤ 30 %' });
