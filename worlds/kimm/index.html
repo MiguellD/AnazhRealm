@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="de"><head>
+<meta charset="utf-8">
+<!-- DAS STUDIO DER KIMM (platz7 11.12., Karte 2 planet.geologie.platten#3) — der Himmel der Welt aus der Augenhöhe h über der Kugel, ohne
+     die Welt: die Bühne der Hülle zeichnet DASSELBE Luft-Gesetz (welt-licht `atmoTafeln` · `himmelSicht`) mit dem Renderer der Welt.
+     Eigene strikte CSP wie die Seite der Welt: Skript nur same-origin und blob: (der Foundry-Faden), der Hash trägt die Import-Map. -->
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' blob: 'sha256-0GvGmzWavRegxN1My7wRvCLRbft9D2pWirOHv/rDu50='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
+/><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Kimm — der Himmel der Welt aus der Höhe</title>
+<base href="../../">
+<link rel="stylesheet" href="worlds/huelle/huelle.css?v=18.546.658">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0c0f14;color:#cdd6df;font:12px/1.45 ui-monospace,Consolas,monospace;overflow:hidden}
+#app{position:fixed;inset:0}
+#stand{position:fixed;left:12px;top:10px;z-index:10;white-space:pre;pointer-events:none;text-shadow:0 1px 2px #000}
+</style>
+</head><body>
+<div id="app"></div>
+<div id="stand"></div>
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js","three/webgpu":"../../vendor/three.webgpu.min.js","three/tsl":"../../vendor/three.tsl.min.js"}}</script>
+<script type="module" src="vendor/three-bootstrap.js?v=18.546.658"></script>
+<script src="samen-core.js?v=18.546.658" defer></script>
+<script src="worlds/huelle/huelle.js?v=18.546.658" defer></script>
+<script src="worlds/kimm/kimm.js?v=18.546.658" defer></script>
+</body></html>

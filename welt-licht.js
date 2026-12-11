@@ -2629,7 +2629,10 @@ var __weltLicht = (function () {
         const G = luftGesetz();
         const AR = KERN.ATMO_RECHNUNG;
         const klarBeta = AR.betaKlar(G);
-        const hKm = 0.001;
+        // DIE AUGENHÖHE DER BÜHNE (platz7 11.12., Karte 2 planet.geologie.platten#3): ein Eingang (`o.hKm`, km über dem Meer; ohne ihn das
+        // Auge 1 m über dem Grund) und ein Setzer (`B.hoeheSetzen`) — das Studio kimm zeichnet DASSELBE Luft-Gesetz wie die Welt aus jeder
+        // Höhe, ohne die Welt; die Kimm ist acos(R/(R+h)) (Bowditch 2002, Tafel 22: 10 km → 3,209°)
+        let hKm = o.hKm > 0 ? o.hKm : 0.001;
         // DER STAND DES LICHTS IST EINE FUNKTION VON UHR UND HIMMEL DER WELT (studio7 7.12., Wort des Schöpfers 13:15: „tragen den
         // selben himmel und licht wie die welt?“): das Licht des Wetters (`himmelLicht`: die Luft der Tafeln, die Sonne über der
         // Atmosphäre, die Decke), die Bahn (`himmelBahn`, sie reist mit dem Himmel), Sonne, Mond und Tag-Achse der Stunde. Die Bühne
@@ -3119,7 +3122,7 @@ var __weltLicht = (function () {
                         JSON.stringify(h.bahn) +
                         ") — eine neue Bahn geht an `lichtSetzen`"
                 );
-            himmelWerte(z);
+            himmelWerte((zJetzt = z));
             return lichtAuftrag(3);
         };
         himmelMalen(o.himmel);
@@ -3238,7 +3241,17 @@ var __weltLicht = (function () {
         // jede Heimat (≈ 19 s) Sicht, Equirekt, PMREM, die ganze Tafel und den Wurf in EINEM Zug auf DERSELBEN GPU wie die Welt.
         // Ein neuer Auftrag vor dem Ende nimmt die Wartenden mit und beginnt beim frühesten Teil, den er ändert.
         // → die Zusage des Lichts (Belichtung und Wurf liegen)
+        let zJetzt = o.himmel;
+        B.hKm = hKm;
+        // → die Zusage des Lichts in der Höhe `h` (km): Uniform, Licht der Stunde (Sonne und Durchlass am Auge) und alle Tafeln neu
+        B.hoeheSetzen = (h) => {
+            if (!(h > 0 && h < 1000)) throw new Error("DIE BÜHNE DER WELT: Augenhöhe " + h + " km trägt keinen Himmel (0 < h < 1000)");
+            hKm = B.hKm = h;
+            U.hKm.value = h;
+            return B.lichtSetzen(J.uhr, zJetzt);
+        };
         B.lichtSetzen = (uhr, z) => {
+            zJetzt = z;
             J = rechnen(uhr, z);
             lichtUniformen();
             sonneSetzen();
