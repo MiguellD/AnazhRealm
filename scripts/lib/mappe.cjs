@@ -24,9 +24,11 @@ function mappeOrdner(root, jetzt = Date.now()) {
 
 // (rein) die Bilder der Mappe: die vier der Karte (A) zuerst mit ihrer Rolle, dann die eigenen Bilder des Machers im Blatt-Ort
 // (`<macher>-*.png|jpg`, die neuesten zuerst, ohne die Mappe selbst) — `dateien` [{ pfad, ms }] → [{ pfad, name, rolle }]
-function mappeBilder(s, dateien = [], refFoto = null) {
+const BAUM_DES_MODULS = path.resolve(__dirname, "../..");
+function mappeBilder(s, dateien = [], refFoto = null, baum = BAUM_DES_MODULS) {
     const A = (s && s.blaetter && s.blaetter.A) || null;
-    const karte = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: p, name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
+    // ein relativer Pfad des Blatts gilt im Baum des Rufers (`baum`), nie im Ort des Prozesses, der die Mappe schreibt
+    const karte = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: path.resolve(baum, String(p)), name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
     // (A18) das Foto der INDEX-Zeile zuerst, das Nachher (sonst das neueste eigene Bild) unmittelbar daneben — der Vergleich ohne Blättern
     const aus = refFoto ? [{ pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle }, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
     const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
@@ -54,7 +56,9 @@ const abnahmeNeben = (pfad) => { try { return JSON.parse(fs.readFileSync(String(
 // Reine Funktion: `o.steht`, `o.liste`, `o.zeit` ersetzen das Dateisystem im Selbsttest.
 const KARTE_FERN_S = 120; // Aufnahme dort → Bild hier: ein Griff der Hand trägt ≤ 60 s (champion.md: Akt ≤ 60 s), dazu die Reise
 function karteBildFinden(p, o = {}) {
-    const baum = o.baum || process.cwd();
+    // DER BAUM DES RUFERS, NIE DER ORT DES PROZESSES (platz7 C56): im Faden des Wächters ist process.cwd() dessen Heim (AnazhRealm-mp),
+    // der Baum, aus dem dieses Modul lud, ist der des Machers — `lande` las studio-4477.jpg in AnazhRealm-mp (ENOENT 1 -> 0)
+    const baum = o.baum || BAUM_DES_MODULS;
     const steht = o.steht || ((x) => fs.existsSync(x));
     const liste = o.liste || ((d) => { try { return fs.readdirSync(d); } catch { return []; } }); // prettier-ignore
     const zeit = o.zeit || ((x) => { try { return fs.statSync(x).mtimeMs; } catch { return 0; } }); // prettier-ignore
@@ -653,7 +657,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
     const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p), streifen: streifenVon(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
-    const bilder = mappeBilder(s, dateien, ref.foto);
+    const bilder = mappeBilder(s, dateien, ref.foto, root);
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
@@ -1369,6 +1373,11 @@ function mappeSelbsttest() {
         if (s4.aus !== "steht" || !s4.abnahmeVon || !/blick-2\./.test(s4.abnahmeVon)) f.push(`karteBildFinden: die Abnahme der fremden Tür am nächsten zum Bild (${JSON.stringify(s4)})`); // prettier-ignore
         const s5 = karteBildFinden("z.png", { ...o2, wann: () => 100000 - 121000 });
         if (s5.abnahmeVon || s5.abnahme) f.push(`karteBildFinden: eine Abnahme fern vom Bild gehört nie zu ihm (${JSON.stringify(s5)})`);
+        // (platz7 C56) DER BAUM DES RUFERS: ohne `baum` gilt der Baum des Moduls, nie process.cwd(); ein relatives Bild des Blatts liegt im Baum
+        const s6 = karteBildFinden("artifacts/werkbank/x.jpg", { steht: () => false, liste: () => [] });
+        if (!s6.gesucht[0].toLowerCase().startsWith(BAUM_DES_MODULS.toLowerCase())) f.push(`karteBildFinden: ohne baum sucht er im Ort des Prozesses (${s6.gesucht[0]})`); // prettier-ignore
+        const mb = mappeBilder({ blaetter: { A: { bilder: ["artifacts/werkbank/studio-4477.jpg"] } } }, [], null, B);
+        if (mb[0].pfad !== path.join(B, "artifacts", "werkbank", "studio-4477.jpg")) f.push(`mappeBilder: ein relatives Bild des Blatts liegt nicht im Baum des Rufers (${mb[0].pfad})`); // prettier-ignore
     }
     return f;
 }

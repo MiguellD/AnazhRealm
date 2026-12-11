@@ -471,7 +471,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Akte): ein Bild des Blatts steht ABSOLUT im Baum des Machers — der Leser rechnet nie mit dem Ort seines Prozesses
                 // DAS BILD DER FREMDEN TÜR (platz6 A21a, Fund 8): steht ein Pfad nicht, nimmt die Karte das fern-Bild, das blick dort beim
                 // selben Namen in den Baum legte, samt seiner Abnahme — die Hand-Kopie Bild + Abnahme fällt
-                const gefunden = n.blatt.bilder.map((p) => require("./lib/mappe.cjs").karteBildFinden(p));
+                const gefunden = n.blatt.bilder.map((p) => require("./lib/mappe.cjs").karteBildFinden(p, { baum: root }));
                 const fehlt = gefunden.filter((g) => !g.pfad);
                 if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht — gesucht: ${fehlt.map((g) => g.gesucht.join(" und ")).join(" · ")}`); // prettier-ignore
                 for (const g of gefunden) if (g.aus === "fern") console.log(`  KARTE nimmt das Bild der fremden Tür: ${g.pfad}${g.abnahme ? " (mit Abnahme)" : " (ohne Abnahme)"}`); // prettier-ignore
