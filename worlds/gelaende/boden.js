@@ -443,7 +443,7 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben", "boden-see"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben", "boden-see", "boden-bach"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
@@ -468,6 +468,14 @@
             // `studio sieh` eines heiß, steht hier das alte — das Maß baut den Stoff neu oder sagt beim Namen ab
             see.userData.stoffBauer = buecher(wirt);
             S.szene.add(see);
+            // DER BACH (werkzeug1 11.12., Schlange C76): Wasser mit Gefälle 0,3 % nach +x, −z — die Fläche fließt längs des Betts
+            // (aFlow aus dem Gefälle, `_buehneWasser`), das Maß `@stroemung` liest den optischen Fluss zweier Bilder 0,5 s auseinander
+            const bach = wirt._buehneWasser(15, -45, 60, 0.1, 1.5, 64, S.buehne.grund && S.buehne.grund(), [0.0024, -0.0018]);
+            bach.name = "boden-bach";
+            bach.userData.werk = { kind: "wasser", preset: "bach", seed: 1 }; // das Werk der Reihe C76 (`--nach 'return window.__boden.see(''boden-bach'')'`)
+            // derselbe Stoff wie der See: ohne seine Bücher baute `stoff` ihn vor dem Maß neu, die Uhr des Wassers stand still (12 von 12 Posen 0 Blöcke)
+            bach.userData.stoffBauer = see.userData.stoffBauer;
+            S.szene.add(bach);
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
             return phase(wirt, Number.isFinite(j) ? j : HANG.phasen.sommer);
@@ -655,9 +663,9 @@
             werk.userData.stoffBauer = neu;
             return (werk.userData.stoffWeg = `neu gebaut (${n} Netze umgehängt)`);
         },
-        // der See als Werk der Reihe (`--nach 'return window.__boden.see()'`): gelegt, dann window.__g
-        see: () => (gelegt || Promise.reject(new Error("der Boden ist nicht gelegt"))).then(() => {
-                const see = STUDIO.szene.getObjectByName("boden-see");
+        // ein Wasser als Werk der Reihe (`--nach 'return window.__boden.see()'`, der Bach: `see("boden-bach")`): gelegt, dann window.__g
+        see: (name = "boden-see") => (gelegt || Promise.reject(new Error("der Boden ist nicht gelegt"))).then(() => {
+                const see = STUDIO.szene.getObjectByName(name);
                 window.__boden.stoff(see);
                 return (window.__g = see);
             }),
