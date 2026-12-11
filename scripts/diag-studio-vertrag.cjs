@@ -1154,6 +1154,7 @@ function validateManifest(m, kern) {
             // Oberfläche): der Selbsttest ist leer; der alte Abzug (der Tritt 0,45 m unter dem Grund) MUSS den Nerv beim Namen feuern.
             const G = KERNE.__gelaendeCore;
             check("gelaende-core.js: ein Körper steht auf der gezeichneten Decke (schneeStandSelbsttest leer)", G.schneeStandSelbsttest().length === 0, G.schneeStandSelbsttest().join(" · ")); // prettier-ignore
+            check("gelaende-core.js: kein Dorf in Napf und Decke eines Kraters (kraterBauSelbsttest leer)", G.kraterBauSelbsttest().length === 0, G.kraterBauSelbsttest().join(" · ")); // prettier-ignore
             const rot = G.schneeStandHaelt(G.schneeTritt(0.9), G.DECKE.bild);
             check("SELBST-TEST: der Tritt unter dem Grund (0,45 m) feuert schneeStandHaelt beim Namen", /Unterkante 45\.0 cm/.test(rot || ""), String(rot)); // prettier-ignore
             // A12, zweite Hälfte — DIE ÜBERDACHUNG (gelaende-core `unterDeckeGesetz`, EN 1991-1-3: unter einer Decke trägt der Grund

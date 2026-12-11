@@ -1070,7 +1070,9 @@ der weiche Schnee dieses Winters über die Dichte der gesetzten Decke, ρ des Wa
 `schneeTritt`, seiner Tafel des Tags `schneeTafel` und dem Tritt am Ort `schneeTrittAm` (gedeckt nach dem Weiß von `schnee` —
 der Klang des Grunds liest ihn), dem Stand gegen die gezeichnete Decke `schneeStand`/`schneeStandAm` (A12: die Unterkante
 jedes Körpers unter der Fläche, die das Netz zeichnet, `DECKE.bild` — der Grund jedes Körpers und der Stand der Sicht lesen ihn)
-mit seinem Nerv `schneeStandHaelt` und Selbsttest `schneeStandSelbsttest`, der Überdachung `unterDeckeGesetz`/`offenUnter`/
+mit seinem Nerv `schneeStandHaelt` und Selbsttest `schneeStandSelbsttest`, dem Bauland des Kraters `kraterBauland` (B17,
+Melosh 1989: Napf und geschlossene Decke bis R·(1 + frisch) tragen kein Dorf — `_autoSettlementSiteOk` liest es) mit seinem Nerv
+`kraterBauHaelt`/`kraterBauHaeltDer` und Selbsttest `kraterBauSelbsttest`, kein Feldweg über die Wand `kraterWegFrei`, der Überdachung `unterDeckeGesetz`/`offenUnter`/
 `schneeOffen` (A12, EN 1991-1-3: unter einer Decke trägt der Grund keinen Schnee — Boden-Stoff, Boden-Leser, Tritt und Stand lesen
 dieselbe Funktion) mit ihrem Nerv `ueberdachungHaelt` und Selbsttest `ueberdachungSelbsttest`, das Relief unter der Decke
 `RELIEF_UNTER_SCHNEE`/`deckeTiefe`/`reliefUnterDecke` (B13, Niu & Yang 2007: die Tiefe der Decke aus ihrer Deckung, f 0,5 → 3,4 cm
