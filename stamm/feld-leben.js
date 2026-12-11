@@ -1456,12 +1456,17 @@ class AnazhRealm_feld_leben {
                                     // die Wörter nennen den EINFACHEN FRISCHEN Napf: verwitterte (Tiefe·frisch) und komplexe Krater
                                     // trägt die Kachel mit, gemessen wird nur, was die Wahl des Ziels nennt (planet-core `frischWahl`)
                                     const PC = globalThis.__planetCore;
-                                    const kr = L.ort.teil.delta.krater.filter(
-                                        (c) => !c.komplex && c.frisch >= PC.KRATER.frischWahl
-                                    );
+                                    // die Krater des Orts sind eine Funktion seines Teils (B17), ihr Gedächtnis rechnet kalt nach
+                                    const alle = PC.kraterDesOrts(L.ort.teil);
+                                    const vergessen = PC.kraterOrtHaelt(L.ort.teil, alle);
+                                    if (vergessen)
+                                        this._bruchMelden(
+                                            `KRATER OHNE GEDÄCHTNIS (planet-core kraterOrtHaelt, platz6): ${vergessen}`
+                                        );
+                                    const kr = alle.filter((c) => !c.komplex && c.frisch >= PC.KRATER.frischWahl);
                                     if (!kr.length)
                                         throw new Error(
-                                            "der Ort trägt keinen einfachen frischen Krater (Δ ohne frisch?)"
+                                            "der Ort trägt keinen einfachen frischen Krater (kraterDesOrts leer)"
                                         );
                                     const h = (x, y) => K.hoehe(L, x, y, true);
                                     // das Mass des Napfs ist EINE Funktion im Kern (planet-core kraterMass: Kamm je Strahl wie am

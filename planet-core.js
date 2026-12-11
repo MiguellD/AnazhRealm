@@ -3619,11 +3619,7 @@
     for (const f of ORT_DELTA_WETTER) d.wetter[f] = o.wetter[f] - a.wetter[f];
     for (const f of ORT_WUCHS) d.wuchs[f] = a.wuchs[f] > 0 ? o.wuchs[f] / a.wuchs[f] : 1;
     d.eis = { zeit: o.eis.zeit - a.eis.zeit };
-    // DIE KRATER DER KACHEL (Karte 2 planet.geologie.einschlag#1): jeder lebende Krater, dessen Auswurf die Kachel des Orts berührt
-    // (`planetKrater`, Radius `KRATER.kachelKm`) — die Form in Metern der Welt um den Ort (x Ost, z Süd); Leser: gelaende-core
-    // `kraterY` an der Höhe jeder Reise-Welt (der Anker trägt keinen: die Heimat liest den Planeten nie)
-    d.krater = planetKrater(S.plan, breite, laenge, S.zeitMa, KRATER.kachelKm).map((k) => ({ x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM,
-      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0, frisch: k.frisch }));
+    // die Krater der Kachel trägt das Δ nicht: sie sind eine Funktion des Teils (`kraterDesOrts`, B17)
     o.delta = d; return o;
   }
   // ortRoh liest den Anker der Heimat `hp`, den sein Aufrufer am Schlüssel des Ort-Gesetzes fand (planetOrt, ortAnkerRoh)
@@ -4342,6 +4338,42 @@
           (!best || k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z)) best = k;
     return best;
   }
+  // DIE KRATER DES ORTS (B17, Satz 8 FUNKTION): die Liste einer Reise-Welt ist eine Funktion ihres Teils `ort` (Samen, Lage in Grad,
+  // Zeit, Schwere `g` — fehlt sie, die der Erde) und ihr Gedächtnis hängt am Teil (WeakMap, der Schlüssel trägt jede Eingabe) — nie
+  // ein Δ, das die Geburt EINMAL schrieb (vor dem Gesetz geborene Welten trugen keines). `planetKrater` liest vom Plan nur `k` und
+  // den Körper (Radius, Schwere, Wasser), also rechnet der leichte Plan `kraterPlan` dieselbe Population wie der Plan des Fadens
+  // (Erde + g, voxel-worker `planetPlanVon`). Form nach Pike 1977 (d = 0,196·D^1,01), Decke bis 3 R (McGetchin 1973).
+  // → [{ x, z, dM, tiefeM, randM, bergM, komplex 0|1, frisch }] (dieselben Objekte je Teil: `kraterY` merkt den Grund an ihnen)
+  const KRATER_ORT = new WeakMap(), KRATER_PLAN = new Map();
+  function kraterPlan(samen, g) {
+    const key = samen + '|' + g; let p = KRATER_PLAN.get(key);
+    if (!p) { p = { k: planetHash(samen), koerper: Object.freeze({ radiusKm: PLANET_ERDE.radiusKm, g, wasserKm: PLANET_ERDE.wasserKm }) }; KRATER_PLAN.set(key, p); }
+    return p;
+  }
+  function kraterDesOrtsKalt(teil) {
+    if (!teil || typeof teil.samen !== 'string' || !teil.samen) throw new Error('kraterDesOrts: der Teil trägt keinen Samen');
+    const g = teil.g === undefined ? PLANET_ERDE.g : teil.g;
+    if (!(g > 0 && g <= 30)) throw new Error('kraterDesOrts: die Schwere des Teils ' + g + ' liegt nicht in 0–30 m/s²');
+    const rad = PI / 180;
+    return planetKrater(kraterPlan(teil.samen, g), teil.breite * rad, teil.laenge * rad, teil.zeitMa, KRATER.kachelKm).map((k) => ({
+      x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM, randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0, frisch: k.frisch }));
+  }
+  function kraterDesOrts(teil) {
+    let L = KRATER_ORT.get(teil);
+    if (!L) { L = Object.freeze(kraterDesOrtsKalt(teil)); KRATER_ORT.set(teil, L); }
+    return L;
+  }
+  // DER NERV DES GEDÄCHTNISSES (B17): das Gedächtnis des Teils ist dieselbe Liste, die der Teil jetzt kalt rechnet (Zahl, Lage und
+  // Durchmesser je Krater auf 1 mm) — ein Gedächtnis ist wegwerfbar und nie falsch (Satz 8); O(n) einmal je Satz, nie je Bild
+  // → null | der Grund
+  function kraterOrtHaelt(teil, liste) {
+    const L = liste || kraterDesOrts(teil), K = kraterDesOrtsKalt(teil);
+    if (L.length !== K.length) return 'das Gedächtnis trägt ' + L.length + ' Krater, der Teil rechnet kalt ' + K.length + ' (t ' + teil.zeitMa + ' Ma)';
+    for (let i = 0; i < K.length; i++)
+      if (Math.abs(L[i].x - K[i].x) > 1e-3 || Math.abs(L[i].z - K[i].z) > 1e-3 || Math.abs(L[i].dM - K[i].dM) > 1e-3)
+        return 'Krater ' + i + ' des Gedächtnisses (D ' + L[i].dM.toFixed(0) + ' m) liegt neben dem kalten (D ' + K[i].dM.toFixed(0) + ' m)';
+    return null;
+  }
   // DER NERV DES NAPFS (S1): ein einfacher frischer Krater trägt Tiefe/Durchmesser 0,2 ± `ddBand` (Pike 1977 d = 0,196·D^1,01 km;
   // Stopar et al. 2017, LOLA: 0,17–0,21) und am Boden der Welt die Tiefe seines Gesetzes — `istTiefeM` Rand bis Mitte an der Höhe des
   // Wirts; O(1) auf Werten, die der Satz ohnehin rechnet → null | der Grund (verwitterte und komplexe Krater fragt er nicht)
@@ -4623,7 +4655,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

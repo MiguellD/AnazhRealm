@@ -736,6 +736,9 @@ class AnazhRealm_netz_portal {
             breite: o.breite,
             laenge: o.laenge,
             zeitMa: o.zeitMa,
+            // die Schwere des Planeten trägt der Teil, wo sie nicht die der Erde ist: die Krater des Orts sind eine Funktion des Teils
+            // (planet-core `kraterDesOrts`, B17), die Population hängt an g — nie an der Schwere, die ein Satz der Welt später setzt
+            ...(o.schwere === AnazhRealm.WELT_GESETZ_ERDE.schwere ? {} : { g: -o.schwere }),
             delta: o.delta,
         };
         globalThis.__gelaendeCore.ortGesetz(ort); // die Tafel prüft den Teil, ehe eine Welt entsteht
