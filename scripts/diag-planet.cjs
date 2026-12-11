@@ -2180,13 +2180,14 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     U.push({ name: 'Rand und Decke (Pike-Napf D 1170 m)', urteil: hAbw <= 25 && Math.abs(rDecke - 2) <= 0.5 && kl.size >= 4 ? 'GRÜN' : 'ROT', wert: 'Rand ' + kP.randM.toFixed(1) + ' m gegen Meteor 3DEP ' + hPike.toFixed(1) + ' m (' + hAbw.toFixed(1) + ' %) · Decke geschlossen bis ' + rDecke.toFixed(2) + ' R · Stoff-Klassen ' + kl.size, schwelle: '≤ 25 % · 2 ± 0,5 R · ≥ 4' });
     // C34 das Relief aus der Saat (Shoemaker 1963 eckiger Grundriss, Melosh 1989 Hügel-Decke): Rand max/min 1,5 … 2,5, Decke bei 1,2 R
     // streut ≥ 10 %, der Wall aus Augenhöhe 1,7 m bei 2,6 R steht über der Ebene: Meteor Rand 45 m / 936 m = 2,75 Grad ± 25 % (Kring 2007)
-    const kR = Object.assign({ x: 0, z: 0 }, kP), az = (r) => Array.from({ length: 360 }, (_, i) => P.kraterNapf(kR, r, (i * Math.PI) / 180));
+    const kR = Object.assign({ x: 0, z: 0 }, kP), az = (r) => Array.from({ length: 360 }, (_, i) => P.kraterNapf(kR, r * P.kraterUmriss(kR, (i * Math.PI) / 180), (i * Math.PI) / 180)); // rho über dem Grundriss (C34)
     const rR = az(1), rD = az(1.2), rE = az(2.6), mD = rD.reduce((s, v) => s + v, 0) / 360, sD = Math.sqrt(rD.reduce((s, v) => s + (v - mD) ** 2, 0) / 360) / mD * 100;
     const mm = Math.max(...rR) / Math.min(...rR), wG = rR.reduce((s, v, i) => s + Math.atan((v - rE[i] - 1.7) / (1.6 * 585)), 0) / 360 * 180 / Math.PI;
     U.push({ name: 'Relief aus der Saat (Rand max/min · Decke 1,2 R · Wall aus Augenhöhe bei 2,6 R)', urteil: mm >= 1.5 && mm <= 2.5 && sD >= 10 && wG >= 2.06 && wG <= 3.44 ? 'GRÜN' : 'ROT', wert: mm.toFixed(2) + ' · ' + sD.toFixed(1) + ' % · ' + wG.toFixed(2) + ' Grad', schwelle: '1,5 … 2,5 · ≥ 10 % · 2,75 ± 25 %' });
     const F = P.kraterForm(400, 9.81), k0 ={ dM: 400, tiefeM: F.tiefeM, frisch: 1, komplex: 0 };
     const p1 = P.kraterHaelt(k0, 0.5 * F.tiefeM), p2 = P.kraterHaelt(Object.assign({}, k0, { tiefeM: 0.3 * 400 }), 0.3 * 400);
-    U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3)', urteil: p1 && p2 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') });
+    const p0 = P.kraterHaelt(k0, F.tiefeM); // ohne Bruch still: Tiefe und Grundriss (Ecke zu Seite 1,12 im Band 1,05–1,2) des Gesetzes
+    U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3), ohne Bruch still', urteil: p1 && p2 && !p0 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') + ' · ' + (p0 || 'still') });
     drucken('Krater · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--lagerstaette') { // Karte 2 planet.geologie.lagerstaette#1: dieselbe Tafel wie die Reise (48 Orte gleicher Fläche) an drei Saaten + der Nerv provoziert
     const U = [], g = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 }; let mit = 0, passt = 0, jury = 0, bruch = 0, n = 0; const a = ns();

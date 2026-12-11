@@ -402,9 +402,12 @@ async function EINPASSEN(a, K, finde) {
     const Ziel = R.isWebGPURenderer || R.backend ? T.RenderTarget : T.WebGLRenderTarget || T.RenderTarget;
     const ziel = (w, h) => ziele[w] || (ziele[w] = new Ziel(w, h));
     const stelle = (az, el, fov, d, sx = 0, sy = 0) => {
-        const A = (az * Math.PI) / 180, E = (el * Math.PI) / 180; // prettier-ignore
+        const A = (az * Math.PI) / 180, E = (Math.min(90, el) * Math.PI) / 180; // prettier-ignore
         kam.fov = fov;
-        kam.up.set(0, 1, 0);
+        // (C34) das Luftbild: senkrecht von oben ist die Lotrechte kein Oben des Bilds mehr — oben ist die Richtung vom Werk weg (az 0 = Norden −z),
+        // stetig mit dem Schrägblick; sonst entartet lookAt bei el 90 (Meteor Crater, Orthofoto National Map)
+        if (el > 85) kam.up.set(-Math.sin(A), 0, -Math.cos(A));
+        else kam.up.set(0, 1, 0);
         kam.position.set(C.x + d * Math.cos(E) * Math.sin(A), C.y + d * Math.sin(E), C.z + d * Math.cos(E) * Math.cos(A));
         kam.lookAt(C);
         kam.updateMatrixWorld(true);

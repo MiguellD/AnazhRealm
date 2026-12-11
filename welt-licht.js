@@ -1454,6 +1454,27 @@ var __weltLicht = (function () {
             mond: { dekl: Math.asin(Math.max(-1, Math.min(1, zm))), stunde, nah: koerper.radiusKm / mond.abstandKm },
         };
     }
+    // DIE BAHN IM JAHR DER BÜHNE: ein Ort trägt seine Breite, das Jahr der Bühne (`?jahr=`, die Reihe nach dem Tag ihrer Aufnahme)
+    // trägt Deklination und Zeitgleichung — vorher lief die Sonne einer Reihe unter dem Jahr der Heimat (13.8. bei −50,5°: Mittag
+    // 16,2° statt 54°, die el 40 der Referenz nie erreicht). Cooper 1969: δ = 23,45°·sin(360°·(284+n)/365), 13.8. → +14,4° ± 0,5°.
+    function bahnImJahr(bahn, phase) {
+        if (!bahn || !Number.isFinite(phase)) return bahn;
+        const schiefe = Number.isFinite(bahn.schiefe) ? bahn.schiefe : (23.44 * Math.PI) / 180;
+        const lauf = planetKern().sonnenLauf(phase, schiefe, bahn.breite < 0);
+        const neu = Object.assign({}, bahn, { dekl: lauf.dekl, zeit: lauf.zeit, schiefe });
+        bahnImJahrHaelt(neu);
+        return neu;
+    }
+    // DER NERV DER BAHN IM JAHR: die Deklination liegt im Band der Schiefe (|δ| ≤ ε, Cooper 1969) — sonst trug die Bühne ein
+    // fremdes Jahr oder einen fremden Körper; O(1) auf dem Wert, den die Bahn ohnehin trägt.
+    function bahnImJahrHaelt(bahn) {
+        if (Math.abs(bahn.dekl) <= Math.abs(bahn.schiefe) + 1e-9) return true;
+        const msg = `bahnImJahr: |δ| ${((bahn.dekl * 180) / Math.PI).toFixed(2)}° > Schiefe ${((bahn.schiefe * 180) / Math.PI).toFixed(2)}° (Cooper 1969) · Täter welt-licht bahnImJahr`;
+        const melde = typeof globalThis !== "undefined" && globalThis._bruchMelden;
+        if (typeof melde === "function") melde("welt-licht.bahnImJahr", msg);
+        else console.warn("[BRUCH] " + msg);
+        return false;
+    }
     // DER MOND AM HIMMEL DES ORTS: EINE Formel für sein Licht und seinen Körper — der Ort zu seinem Stundenwinkel (der der Sonne +
     // `stunde`) und seiner Deklination, gesehen vom Boden (topozentrisch: der Beobachter steht R über der Mitte, die Richtung
     // verschiebt sich um `nah` zum Horizont, Meeus Kap. 40 — bis 0,95° beim Mond der Erde). Fail-closed: eine Bahn ohne Mond bricht.
@@ -4846,6 +4867,8 @@ var __weltLicht = (function () {
         sonnenStunde,
         sonnenLaufProbe,
         sonnenBahn,
+        bahnImJahr,
+        bahnImJahrHaelt,
         BUEHNE_BAHN,
         himmelBahn,
         himmelLicht,

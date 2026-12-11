@@ -30,6 +30,7 @@ const REFERENZ = {
     maxBytes: 40 * 2 ** 20,
     zeitMs: 60000,
     zeileMaxB: 1024, // Git-LFS-Spec v1: ein Zeiger ist kleiner als 1024 Byte — eine NEUE Zeile auch
+    poseMaxB: 256, // der Nachtrag einer Pose (licht + blick mit Grund) wächst den Satz um weniger als das
     treffer: 20,
     // der Deckel des Speichers je Gerät: Groks ganze Lieferung (≈ 1,2 GB nach den Brücken des 6.12.) plus Luft für Abrufe — an einer
     // 256-GB-Platte unter 1 %; der Radeon (162 GB frei) und der GTX gleich
@@ -613,7 +614,10 @@ function poseSetzen(root, name, f = {}) {
     while (felder.length < kopfNeu.length) felder.push("");
     for (const [k, v] of Object.entries(neu_)) felder[kopfNeu.indexOf(k)] = v;
     const zeile = felder.map(csvFeld).join(";");
-    if (Buffer.byteLength(zeile) >= REFERENZ.zeileMaxB) throw new Absage(`referenz pose: die Zeile trüge ${Buffer.byteLength(zeile)} Byte — ein Zeiger bleibt unter ${REFERENZ.zeileMaxB} (kürzer begründen)`); // prettier-ignore
+    // (C34) der Nachtrag misst, was ER bringt: der Satz stand schon im INDEX (sein Zeiger galt beim Holen), die Pose ist kurz — eine
+    // senkrechte Pose ist Höhe, Richtung und Brennweite (Meteor Crater 001: Satz 1041 B, die Pose 25 B, früher verweigert)
+    const zuwachs = Buffer.byteLength(zeile) - Buffer.byteLength(s.felder.map(csvFeld).join(";"));
+    if (zuwachs >= REFERENZ.poseMaxB) throw new Absage(`referenz pose: die Pose trüge ${zuwachs} Byte — eine Pose bleibt unter ${REFERENZ.poseMaxB} (kürzer begründen)`); // prettier-ignore
     const kopfZeile = kopfNeu.length > kopf.length ? t.slice(0, ss[0].ende) + kopfNeu.slice(kopf.length).map((k) => ";" + k).join("") : t.slice(0, ss[0].ende); // prettier-ignore
     fs.writeFileSync(idx, kopfZeile + t.slice(ss[0].ende, s.start) + zeile + t.slice(s.ende));
     return { index: idx, zeile, ...neu_ };

@@ -4235,6 +4235,12 @@
     // gegen Pike 0,036·D = 42 m, um den Umfang im Pike-Band ±25 % (Harmonische 2–6 aus der Saat, der Grundriss ist eckig, Shoemaker
     // 1963); die Decke ist ein Hügel-Feld (hummocky, Melosh 1989 Kap. 6), dessen Höhe mit ihrer Dicke t(r) wächst, dazu radiale Rippen
     randSchwank: 0.4, huegel: 0.5, huegelZellen: 48, huegelRho: 0.12, // Strahlen sind Albedo, kein Relief (Melosh 1989: duenne Streifen)
+    // DER GRUNDRISS (C34 R1): Meteor Crater ist fast quadratisch, die Diagonalen des Quadrats liegen auf den zwei senkrechten Kluftscharen
+    // des Kaibab NE und NW (Shoemaker & Kieffer 1974; Kumar & Kring 2008, JGR 113 E09009) — r(θ) ist die Lamé-Kurve |x|^p + |y|^p = 1
+    // im Rahmen der Seiten, p 3 → Ecke/Seite 1,12, auf den mittleren Radius 1 geteilt (D und d/D bleiben); `kluftGrad` die Ecke von Ost
+    kluftGrad: 45, lameP: 3,
+    // DIE WAND: Rinnen und Sporne im Fels (Bild 001: ≈ 100 Runsen um den Umfang), Tiefe ein Anteil der Kratertiefe, nur wo Fels steht
+    rinnen: 96, rinnenTief: 0.05,
     vKmS: 20, rhoImpaktor: 2700, rhoZiel: 2500, winkelGrad: 45,
     vorbilder: Object.freeze([
       Object.freeze({ name: 'Meteor Crater', lM: 40, vKmS: 12, rho: 7800, winkelGrad: 45, dM: 1190 }),
@@ -4344,6 +4350,11 @@
     if (k.komplex || k.frisch < KRATER.frischWahl) return null;
     const dd = k.tiefeM / (k.frisch * k.dM);
     if (Math.abs(dd / 0.2 - 1) > KRATER.ddBand) return 'Tiefe/Durchmesser des Gesetzes ' + dd.toFixed(3) + ' liegt neben 0,2 ± ' + KRATER.ddBand * 100 + ' % (D ' + k.dM.toFixed(0) + ' m)';
+    // der Grundriss (C34): Ecke zu Seite des Kluft-Quadrats 1,05–1,2 (Kumar & Kring 2008: pseudo-rechteckig, Diagonalen auf den
+    // Kluftscharen), O(1) mit zwei Proben auf der Diagonale und der Seite der eigenen Drehung
+    const s = kraterSaat(k), d0 = ((KRATER.kluftGrad - 45) * Math.PI) / 180 + (s ? (Math.PI / 2) * kraterHash(7, 3, s) : 0);
+    const es = kraterGrundriss(s, d0 + Math.PI / 4) / kraterGrundriss(s, d0);
+    if (!(es >= 1.05 && es <= 1.2)) return 'der Grundriss trägt Ecke zu Seite ' + es.toFixed(3) + ' statt 1,05–1,2 (Kumar & Kring 2008, D ' + k.dM.toFixed(0) + ' m)';
     const ab = istTiefeM / k.tiefeM - 1;
     if (!(Math.abs(ab) <= KRATER.ddBand)) return 'der Boden trägt ' + (+istTiefeM).toFixed(1) + ' m statt ' + k.tiefeM.toFixed(1) + ' m Tiefe (' + (100 * ab).toFixed(0) + ' %, D ' + k.dM.toFixed(0) + ' m)';
     return null;
@@ -4391,11 +4402,42 @@
     }
     return v / 1.5;
   }
-  // kraterNapf(k, rho, a): ohne Azimut `a` der mittlere Drehkörper (Profil, d/D), mit ihm das Relief — der Rand randM·(1 + randSchwank·v(a))
-  // geht innen mit rho^n zur Mitte aus (die Tiefe unter der Ebene bleibt), außen trägt die Decke t·Rand·(1 + Hügel ab 1,3 R) + Rippen
+  // der Grundriss r(θ)/R̄ (Lamé, Ecken auf den Kluft-Azimuten): Meteor (Studio, Saat 0) trägt die Ecken NE/NW, jeder andere Krater dreht
+  // die Scharen seines Ziels aus der Saat; das Mittel über den Umfang ist 1 (LAME_MITTEL einmal gerechnet)
+  const LAME_MITTEL = (() => {
+    let m = 0;
+    for (let i = 0; i < 720; i++) { const t = (i * Math.PI) / 360; m += potenz(potenz(Math.abs(Math.cos(t)), KRATER.lameP) + potenz(Math.abs(Math.sin(t)), KRATER.lameP), -1 / KRATER.lameP); }
+    return m / 720;
+  })();
+  function kraterGrundriss(s, a) {
+    const t = a - ((KRATER.kluftGrad - 45) * Math.PI) / 180 - (s ? (Math.PI / 2) * kraterHash(7, 3, s) : 0);
+    const c = Math.max(1e-9, Math.abs(Math.cos(t))), n = Math.max(1e-9, Math.abs(Math.sin(t)));
+    return potenz(potenz(c, KRATER.lameP) + potenz(n, KRATER.lameP), -1 / KRATER.lameP) / LAME_MITTEL;
+  }
+  // die Rinnen der Wand: Wert-Rauschen schmal um den Umfang (`rinnen` Zellen), lang hangab (0,35 R), als Kerbe 1 − 2|v| → −1 … 1
+  function kraterRinne(s, rho, a) {
+    const N = KRATER.rinnen, u = ((((a / (2 * Math.PI)) % 1) + 1) % 1) * N, w = rho / 0.35;
+    const i0 = Math.floor(u), j0 = Math.floor(w), fu = u - i0, fw = w - j0, su = fu * fu * (3 - 2 * fu), sw = fw * fw * (3 - 2 * fw);
+    const g = (i, j) => 2 * kraterHash(i % N, j, s + 17) - 1;
+    const v = (g(i0, j0) * (1 - su) + g(i0 + 1, j0) * su) * (1 - sw) + (g(i0, j0 + 1) * (1 - su) + g(i0 + 1, j0 + 1) * su) * sw;
+    return 1 - 2 * Math.abs(v);
+  }
+  // kraterNapf(k, rho, a): ohne Azimut `a` der mittlere Drehkörper (Profil, d/D), mit ihm das Relief — der Grundriss streckt rho um
+  // kraterGrundriss (das Quadrat der Kluft), der Rand randM·(1 + randSchwank·v(a)) geht innen mit rho^n zur Mitte aus (die Tiefe unter der
+  // Ebene bleibt), die Wand trägt Rinnen, wo Fels steht, außen trägt die Decke t·Rand·(1 + Hügel ab 1,3 R)
+  // der Rand-Radius in R je Azimut (das Kluft-Quadrat der Saat): wer rho über dem Grundriss misst, multipliziert damit
+  function kraterUmriss(k, a) {
+    return kraterGrundriss(kraterSaat(k), a);
+  }
   function kraterNapf(k, rho, a) {
+    if (!Number.isFinite(a)) return kraterNapfRho(k, rho);
+    const s = kraterSaat(k), r = rho / kraterGrundriss(s, a), h = kraterNapfRho(k, r, a, s);
+    if (k.komplex || !(r > 0.3 && r < 1)) return h;
+    return h - KRATER.rinnenTief * k.tiefeM * kraterFelsAnteil(k, r) * (0.5 + 0.5 * kraterRinne(s, r, a));
+  }
+  function kraterNapfRho(k, rho, a, s) {
     if (rho >= 3) return 0;
-    const az = Number.isFinite(a), s = az ? kraterSaat(k) : 0;
+    const az = Number.isFinite(a);
     const g = az ? KRATER.randSchwank * kraterRandSchwank(s, a) : 0;
     if (rho > 1) {
       const t = (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
@@ -4414,9 +4456,21 @@
   // der einfache Napf trägt innen der Füllung (rho unter kraterFuellRho) das Seesediment auf der Linse (Shoemaker & Kieffer 1974)
   // → { fels, auswurf, fuellung } je 0 … 1 (fels nur an der Wand, fuellung nur am Boden, auswurf nur außen)
   const FELS_TAN = [Math.tan(Math.PI / 9), Math.tan(Math.PI / 6)];
+  // mit Azimut steht der Grund im selben Grundriss wie die Form (rho durch kraterGrundriss)
   function kraterGrund(k, rho, a) {
     if (!(rho >= 0) || !(k.randM > 0)) return { fels: 0, auswurf: 0, fuellung: 0 };
-    if (rho > 1) return { fels: 0, auswurf: Math.min(1, (8 * Math.max(0, kraterNapf(k, rho, a))) / k.randM), fuellung: 0 };
+    const r = Number.isFinite(a) ? rho / kraterGrundriss(kraterSaat(k), a) : rho;
+    // der Saum am Rand: die Moenkopi-Schicht (rot, ≈ 9 m über dem Kaibab) steht oben in der Wand und liegt als überkippte Klappe auf
+    // dem Rand (Shoemaker 1963; Kring 2007), bis ≈ 0,08 R beidseits der Krone
+    const saum = k.komplex ? 0 : Math.max(0, 1 - Math.abs(r - 1) / 0.08);
+    if (r > 1) return { fels: 0, auswurf: Math.min(1, (8 * Math.max(0, kraterNapf(k, rho, a))) / k.randM), fuellung: 0, saum };
+    return Object.assign(kraterGrundRho(k, r), { saum });
+  }
+  function kraterFelsAnteil(k, rho) {
+    return kraterGrundRho(k, rho).fels;
+  }
+  // der Grund innen (rho ≤ 1, im Rahmen des Drehkörpers)
+  function kraterGrundRho(k, rho) {
     const n = k.komplex ? 2 : kraterNapfN(k), q = k.komplex ? 1 : KRATER.fuellQ, neig = (2 * q * k.tiefeM * n * Math.pow(rho, n - 1)) / k.dM;
     const fuellung = k.komplex ? 0 : Math.max(0, Math.min(1, (kraterFuellRho(k) + 0.03 - rho) / 0.06));
     return { fels: (1 - fuellung) * Math.max(0, Math.min(1, (neig - FELS_TAN[0]) / (FELS_TAN[1] - FELS_TAN[0]))), auswurf: 0, fuellung };
@@ -4543,7 +4597,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterProfilAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterProfilAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

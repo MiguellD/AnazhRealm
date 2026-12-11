@@ -5,15 +5,16 @@
 // 3DEP: D 1170 m, d 163 m, Rand 40 m) im selben Maßstab. `__krater.lege(dM)` → { dM, tiefeM, randM, dD, hD, profilPct, decke2R }.
 (function () {
     "use strict";
-    // Maßstab 1:10 (das Fernfeld der Bühne schluckt einen 1170-m-Krater): die Form ist Anteil von D, der Maßstab ändert sie nicht
-    const MASSSTAB = 0.1;
+    // Maßstab 1:1 (C34): das Werk trägt D in Metern wie das Luftbild der Referenz (1:10 maß der Kasten 178 m gegen D 1170 m)
+    const MASSSTAB = 1;
     const METEOR = { dM: 1170, tiefeM: 163, randM: 40 };
     const BUEHNE = ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss"];
     // die Farben der drei Stoffe (sRGB) — Ebene: das Gras der Bühne · Fels: Kaibab-Kalk der Wand · Brekzie: der Schutt am Boden ·
     // Auswurf: der helle zerriebene Kalk der Decke (Meteor Crater, Bild einschlag-krater/001) · Füllung: der flache Seeboden
     // über der Brekzien-Linse (Shoemaker & Kieffer 1974: ≈ 30 m Seesediment, hell und feinkörnig)
     // die Ebene ist die Hochfläche um Meteor Crater (Kaibab-Kalk unter dünnem Steppengras, Bild 001), nie das Gras der Bühne
-    const FARBE = { ebene: [0.64, 0.56, 0.45], fels: [0.45, 0.39, 0.33], brekzie: [0.66, 0.58, 0.47], auswurf: [0.78, 0.71, 0.58], fuellung: [0.76, 0.7, 0.58] }; // prettier-ignore
+    // Fels: der Kaibab-Kalk grau-beige (Bild 001 an der Westwand im Licht), Saum: der Moenkopi-Siltstein rötlich im Rand
+    const FARBE = { ebene: [0.66, 0.58, 0.48], fels: [0.58, 0.52, 0.44], brekzie: [0.62, 0.55, 0.46], auswurf: [0.7, 0.63, 0.53], fuellung: [0.7, 0.64, 0.54], saum: [0.62, 0.44, 0.34] }; // prettier-ignore
     // das Werk der Reihe (`--nach "__krater.lege()"`): der Guss der Bühne findet die Gruppe an `userData.werk` und macht sie `window.__g`
     const WERK = Object.freeze({ kind: "gelaende", preset: "krater", seed: 1 });
     function lege(dM = 1170) {
@@ -28,6 +29,8 @@
         // Ebene 1 × 1, skaliert bis an den Rand der Sicht) schnitten den Napf auf Höhe 0 ab — Studio-Bild ankunft2-r2
         const grund = (o) => o.isMesh && o.parent === S.szene && o.geometry.type === "PlaneGeometry" && o.geometry.parameters.width === 1;
         S.szene.traverse((o) => (BUEHNE.includes(o.name) || /^boden-/.test(o.name || "") || grund(o)) && (o.visible = !(dM > 0)));
+        // der Teller der Bühne (Lagerfeuer) stünde bei 1:1 mitten im Napf: er tritt mit dem Boden zurück
+        if (S.teller) S.teller.visible = !(dM > 0);
         if (!(dM > 0)) return S.wecke(), null;
         const F = P.kraterForm(dM, 9.81);
         const k = { dM, tiefeM: F.tiefeM, randM: F.randM, bergM: F.bergM || 0, komplex: F.komplex ? 1 : 0 };
@@ -43,19 +46,22 @@
         const pos = new Float32Array(ringe.length * nw * 3);
         const farbe = new Float32Array(ringe.length * nw * 3);
         const mix = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
-        ringe.forEach((rho, r) => {
+        ringe.forEach((q, r) => {
             for (let w = 0; w < nw; w++) {
                 // dasselbe Relief wie die Welt (gelaende-core `kraterY` fragt kraterNapf mit atan2(dz, dx))
+                // die Ringe stehen im Grundriss (kraterUmriss: das Kluft-Quadrat) — die Krone liegt auf einem Ring, der Kasten des Werks
+                // ist der Umriss des Luftbilds, nie ein Kreis
                 const a = (2 * Math.PI * w) / nw;
+                const rho = q * P.kraterUmriss(k, a);
                 const G = P.kraterGrund(k, rho, a);
                 const innen = mix(mix(FARBE.brekzie, FARBE.fels, G.fels), FARBE.fuellung, G.fuellung || 0);
-                const c = (rho > 1 ? mix(FARBE.ebene, FARBE.auswurf, G.auswurf) : innen).map((v) => Math.pow(v, 2.2));
+                const c = mix(q > 1 ? mix(FARBE.ebene, FARBE.auswurf, G.auswurf) : innen, FARBE.saum, 0.6 * (G.saum || 0)).map((v) => Math.pow(v, 2.2)); // prettier-ignore
                 pos.set([rho * R * Math.cos(a), P.kraterNapf(k, rho, a), rho * R * Math.sin(a)], 3 * (r * nw + w));
                 farbe.set(c, 3 * (r * nw + w));
             }
         });
-        // zwei Netze aus denselben Ringen: das WERK (Napf, Rand, Decke bis 1,5 R — das Motiv des Fotos, sein Kasten rahmt die Reihe) und
-        // das UMLAND (1,5–5 R: Decke und Ebene bis an die Sicht), Fuge auf demselben Ring
+        // zwei Netze aus denselben Ringen: das WERK (Napf bis zur Krone, 1,1 R deckt die Ecken des Kluft-Quadrats 1,07 — das Motiv des
+        // Luftbilds, sein Kasten ist D) und das UMLAND (1,1–5 R: Decke und Ebene bis an die Sicht), Fuge auf demselben Ring
         const netz = (von, bis) => {
             const idx = [];
             for (let r = 0; r < bis - von; r++)
@@ -69,10 +75,13 @@
             g.setAttribute("color", new T.BufferAttribute(farbe.slice(von * nw * 3, (bis + 1) * nw * 3), 3));
             g.computeVertexNormals();
             const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+            // (C34) das Relief steht im Licht der Normalen und im Schatten der eigenen Wand (Hillshade N·L, Imhof 1965: Sonne ≈ 40–45°);
+            // das Schatten-Feld trägt die Bühne aus dem Stand des Werks (`B.stelle`: 2,2 · rad)
             m.receiveShadow = m.castShadow = true;
             return m;
         };
-        const fuge = ringe.findIndex((rho) => rho >= 1.5);
+        // das Werk ist der Krater bis zur Krone (D = Krone zu Krone, USGS), Decke und Ebene sind sein Umland
+        const fuge = ringe.findIndex((q) => q >= 1);
         const gruppe = new T.Group();
         gruppe.name = "krater-griff";
         gruppe.userData.werk = { ...WERK };
@@ -82,9 +91,10 @@
         umland.name = "krater-griff";
         umland.scale.setScalar(MASSSTAB);
         S.szene.add(umland);
-        // jedes neue Legen ist das Werk der Reihe (`--nach "const r = __krater.lege(); window.__g = __krater.werk(); return r"`): der
-        // Guss der Last hielte sonst die abgeräumte Gruppe des vorigen Zugs
+        // jedes neue Legen ist das Werk der Reihe (`--nach "__krater.lege()"`, wie die Kappe in kimm.js): die Gruppe trägt
+        // `userData.werk` und steht als `window.__g` — der Guss der Last hielte sonst die abgeräumte Gruppe des vorigen Zugs
         gelegt = gruppe;
+        window.__g = gruppe;
         // die Kurve von Meteor Crater, auf den Durchmesser des Werks gestreckt (Rand und Tiefe als Anteil von D), Ebene z = 0
         const s = dM / METEOR.dM;
         const pt = [];
@@ -96,6 +106,10 @@
         pt.sort((a, b) => a.x - b.x);
         gruppe.add(new T.Line(new T.BufferGeometry().setFromPoints(pt), new T.LineBasicMaterial({ color: 0xff2020 })));
         S.szene.add(gruppe);
+        // (C34) die Bühne rahmt das Werk aus seinem Maß: Stand, Schatten-Feld und Kamera (außerhalb der Krone, near/far rad/40 · 80 rad
+        // + 400) — bis hier hielt die Kamera das Maß des ersten Werks (far 600 m) und schnitt den Napf von D 1 196 m ab: das Bild trug
+        // nur die Kuppel unter dem Horizont (olive), nie den Krater (Studio Zug 80, Netz rot gefärbt: nur der Streifen vor der Kamera)
+        if (S.buehne && S.buehne.stelle && S.rahmen) (S.stand = S.buehne.stelle(gruppe)), S.rahmen();
         S.wecke();
         const anteil = (f) => (P.kraterNapf(k, f) - P.kraterNapf(k, 0)) / k.tiefeM;
         return {

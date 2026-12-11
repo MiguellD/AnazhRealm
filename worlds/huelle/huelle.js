@@ -3161,7 +3161,7 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
-            if (wetterHand) himmel = mitWetter(himmel);
+            if (wetterHand || jahrHand != null) himmel = mitWetter(himmel);
             jahrLegen();
             // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.), und sie ist ein Wert (studio9): EIN Licht für Tag und Nacht
             // (welt-licht `buehne`), mit dem Band der Galaxie des Wirts (sein `an` folgt der Stunde, `bandLegen`) — bis studio9 baute
@@ -3218,7 +3218,11 @@
         };
         const mitWetter = (h) => {
             const w = wetterJetzt();
-            return w ? Object.assign({}, h, { deckung: w.deckung, licht: w.licht }) : h;
+            const L = wurzel.__weltLicht;
+            // das Jahr der Bühne trägt die Bahn ihrer Sonne (welt-licht `bahnImJahr`, Cooper 1969): die Breite bleibt die des Orts
+            // — vor dem Licht steht kein `__weltLicht`; dann legt `lichtAn` die Bahn beim Bau (derselbe Ruf)
+            const j = typeof jahrHand === "number" && L ? { bahn: L.bahnImJahr(L.himmelBahn(h), jahrHand) } : null;
+            return w || j ? Object.assign({}, h, w ? { deckung: w.deckung, licht: w.licht } : null, j) : h;
         };
         // DAS JAHR DER BÜHNE — das zweite Fach der Hülle für jedes Studio (huelle9 8.12.): die Phase des Jahrs (0 Frühlingsanfang,
         // 0,375 Mitte Sommer, 0,625 Mitte Herbst, 0,875 Mitte Winter — stamm `_seasonName`) am Wirt der Bühne durch DENSELBEN Schreiber
@@ -3400,6 +3404,7 @@
                 if (!Number.isFinite(phase)) throw new Error("DIE BÜHNE: das Jahr ist eine Phase 0..1 (0,375 Mitte Sommer), nie " + phase);
                 jahrHand = phase;
                 jahrLegen();
+                B.himmel(himmel); // die Bahn der Sonne folgt dem Jahr (`mitWetter` → `bahnImJahr`), das Licht baut neu, wenn sie wechselt
                 return B;
             });
         // NACKT: jedes Mesh in der 18-%-Karte, matt — die Form allein im Licht der Welt
