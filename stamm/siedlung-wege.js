@@ -1999,8 +1999,9 @@ class AnazhRealm_siedlung_wege {
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
                     // Streckfeld f = 1 + streck·r.x (Mittel 1: im Mittel Hons C); die Leitung trägt den Abfall der Basis zur Haut
-                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel
-                    const wh = wr.sub(wr.sub(w).mul(r.x.mul(K.streck).add(1).max(0))).max(0);
+                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel. DIE AUFBLÄHUNG (C8
+                    // platz5, Hon 1994; Kern `lavaZeh`): die Haut, die flach erstarrte, liegt auf 1/n_y ihrer Fläche — Dicke · n_y
+                    const wh = wr.sub(wr.sub(w).mul(r.x.mul(K.streck).add(1).max(0).mul(_T.normalWorld.y.max(0)))).max(0);
                     const T = _T
                         .mix(wh, wr, riss)
                         .mul(t0 - td)

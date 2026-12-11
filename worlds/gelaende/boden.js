@@ -425,9 +425,26 @@
             STUDIO.szene.remove(o);
             o.geometry.dispose();
         }
-        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], LAVA_ZEH_HALB, 30);
+        // DER ZEH ALS KÖRPER (C8 platz5): der Fleck wird die Kappe des Kerns (`lavaZeh`, Crown & Baloga 1999 101 × 74 × 19 cm, Hulme-
+        // Saum) — das Quadrat auf die Ellipse gelegt (Fong 2015, elliptische Abbildung), Höhe und Normale je Ecke aus dem Gesetz
+        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], LAVA_ZEH_HALB, 40);
         fleck.name = "boden-lava";
         fleck.position.y = 0.004;
+        {
+            const [pos, nor, Z] = [fleck.geometry.attributes.position, fleck.geometry.attributes.normal, G.LAVA_ZEH];
+            for (let i = 0; i < pos.count; i++) {
+                const [x, z] = [(pos.getX(i) - LAVA_ORT.x) / LAVA_ZEH_HALB, (pos.getZ(i) - LAVA_ORT.z) / LAVA_ZEH_HALB];
+                const [u, v] = [x * Math.sqrt(1 - (z * z) / 2) * (Z.laenge / 2) * 0.999, z * Math.sqrt(1 - (x * x) / 2) * (Z.breite / 2) * 0.999]; // prettier-ignore
+                const k = G.lavaZeh(u, v);
+                // DER NERV DES ZEHS (`lavaZehHaelt`, still bis zum Bruch)
+                const bruch = G.lavaZehHaelt(k);
+                if (bruch) wirt._bruchMelden(`LAVA: ${bruch} · Täter: gelaende-core.js (lavaZeh)`, new Error("zeh"));
+                pos.setXYZ(i, LAVA_ORT.x + u, k.h, LAVA_ORT.z + v);
+                nor.setXYZW(i, k.nx, k.ny, k.nz, 0);
+            }
+            fleck.geometry.computeBoundingBox();
+            fleck.geometry.computeBoundingSphere();
+        }
         // `aStoff` 1: der ganze Fleck ist Stoff der Lava — das Blindpaar (`--stoff`) misst ihn gegen das Rechteck im Foto
         const nF = fleck.geometry.attributes.position.count;
         fleck.geometry.setAttribute("aStoff", new window.THREE.BufferAttribute(new Float32Array(nF).fill(1), 1));
