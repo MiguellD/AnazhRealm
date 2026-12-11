@@ -1865,6 +1865,11 @@ function mappeSelbsttest() {
         gp["i1.jpg"] = insel(1), gp["i2.jpg"] = insel(2); // prettier-ignore
         const gi1 = gpW("i1.jpg"), gi2 = gpW("i2.jpg");
         if (!gi1 || gi1.ist !== 0 || !gi2 || !(gi2.ist > 0)) f.push(`Welt-Paar mit einer Insel-Kachel ${gi1 && gi1.ist} % (Soll 0), mit 2 × 2 Kacheln ${gi2 && gi2.ist} % (Soll > 0)`); // prettier-ignore
+        // (platz1 A45b, Koordinator: C26 — die beige Hauswand gegen den hellen gebänderten Fels) dieselbe MITTEL-Farbe ohne Korn und Kante trägt
+        // den Gegenstand nicht: das zweite Glied (σL*, Richtungen) trennt, wo die Farbe allein träfe
+        gp["fh.jpg"] = streif(100, 63, [200, 190, 170], [160, 150, 130]), gp["wb.jpg"] = { w: 160, h: 90, rgb: Uint8Array.from({ length: 160 * 90 * 3 }, (_, i) => [180, 170, 150][i % 3]) }; // prettier-ignore
+        const gb = weltPaarGegenstand({ bilder: ["fh.jpg", "v.jpg", "wb.jpg"] }, gpSoll, undefined, { lies: (p) => gp[p], abn: gpAbn });
+        if (!gb || gb.ist !== 0) f.push(`Welt-Paar beige Wand gegen hellen Fels gleicher Mittel-Farbe: ${gb && gb.ist} % (Soll 0)`);
         // (platz3) der Werktisch eines Kern-Briefs: die gewählte Lösung trägt ein Wort der Zeile 2 → grün; ein fremdes Wort rot; ein Studio-Brief
         // verlangt weiter sein Studio
         const P0 = (los) => ({ zeilen: [["Tausch-Ort", "Welt 4496", los]], mark: [[0, 2]] });
