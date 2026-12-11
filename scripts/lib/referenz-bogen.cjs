@@ -1044,6 +1044,9 @@ async function spiegelMassSeite() {
     const pose = async () => {
         // gelesen wird die Leinwand im selben Bild, das `bild` als ganz meldete (die Bühne darf ein Bild verweigern, wenn ihr Takt es
         // schon zeichnete oder die Leine hält: dann das nächste, ≤ 30 Bilder)
+        // (B16 platz7) die Rest-Spanne in Nebel und Regen (r 0,177 je Pose zwischen zwei kalten Läufen) ist NICHT die Geschichte der
+        // Zeit-Auflösung: je Aufnahme neu begonnen, Halton ab 0 und genau 16 Bilder (Epic Movie Render Queue 2020, Aufwärm-Bilder)
+        // trug 0,3/rainy 0,681 ↔ 0,315 (Spanne 0,366), Sonne ≤ 0,047 — verworfen; die ungehaltene Eingabe liegt im Wetter selbst
         const lies = async () => {
             let ganz = false;
             for (let i = 0; i < 30 && !ganz; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne());
@@ -1141,6 +1144,11 @@ async function spiegelMassSeite() {
     // steht ab jetzt im Wort (derselbe Weg wie „schon dort, kein Übergang nötig“) — in `zeichne`, vor jedem Bild der Ruhe
     const wetterSetzen = (w) => (U && typeof U.wetter === "function" ? U.wetter(w) : R._setWeather(w, "human"));
     const ist = () => ({ wetter: S.weather, ms: R._windAt(see0.x, see0.z, R._bildZeit || 0).ms });
+    // (B16 platz7) DIE KRÄUSELUNG DER POSE steht in ihrer Zeile (`K`, uLakeRipple aus dem Wind des Worts): fünf kalte Läufe trugen
+    // je Wetter dieselbe (0,154 · 0,121 · 0,304), r derselben Pose wanderte dennoch bis 0,62 — der Wind des Sees ist es nicht.
+    // Mit ihr stehen Nässe `N`, Welt-Uhr `Z`, Deckung der Wolke `C` und Stunde `T` in der Zeile: vier kalte Läufe trugen sie je
+    // Pose bit-gleich (N 0/1, Z 0,0, C 0,12 · 0,471 · 0,9), r wanderte dennoch (0,75/rainy 0,464 ↔ −0,236) — keine Eingabe der Welt
+    // wandert, die Geschichte des Bilds; drei stehende Bilder je Phase sprengten den Haupt-Faden (1,8 s > 1,75 s), verworfen
     // DER EINE SCHREIBER DER UHR DER BÜHNE (huelle `B.uhr`): er hält die Stunde gegen die Adresse — `setTimeOfDay` am Wirt allein
     // stand dagegen: die Reihe hielt `uhr=0.8699` in der Adresse, 12 Posen in der Nacht, spiegel_min 0,378 → −0,114 (C61 platz6 11.12.)
     const uhrSetzen = (u) => U.uhr(u);
@@ -1194,7 +1202,7 @@ async function spiegelMassSeite() {
             if (e.r != null) rs.push(e.r);
             if (e.steht) steht++;
             if (e.steht) ws.push(e.wasser);
-            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}${e.steht && e.phasen < PHASEN ? `/Phasen ${e.phasen} von ${PHASEN}` : ""}`); // prettier-ignore
+            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}${e.steht && e.phasen < PHASEN ? `/Phasen ${e.phasen} von ${PHASEN}` : ""}/K${S.hydroSurfaceUniforms && S.hydroSurfaceUniforms.lakeRipple ? (+S.hydroSurfaceUniforms.lakeRipple.value).toFixed(3) : "-"}/N${(+S.naesse || 0).toFixed(3)}/Z${(+S.spielZeit || 0).toFixed(1)}/C${S.skyboxUniforms && S.skyboxUniforms.cloudCover ? (+S.skyboxUniforms.cloudCover.value).toFixed(4) : "-"}/T${(+S.timeOfDay).toFixed(4)}`); // prettier-ignore
         }
     // DER ENTSCHEID-ZUG: Mittag, klar (Wind des Worts klar ≈ 1 m/s, Cox-Munk σ² 0,008) — spiegelt das Wasser hier, trägt das
     // Kräuseln aus dem Wind; Fresnel null heißt: kein Himmel im Spiegel (ROT)
