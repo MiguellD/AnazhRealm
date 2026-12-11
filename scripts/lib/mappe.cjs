@@ -142,6 +142,16 @@ function paarGleich(a, b) {
     else { const d = Math.abs(ua - ub) % 24; if (Math.min(d, 24 - d) > PAAR.uhrH) g.push(`Uhr ${ua} ↔ ${ub} h`); } // prettier-ignore
     const sa = (a.alter && a.alter.saison) ?? (a.buehne && a.buehne.saison), sb = (b.alter && b.alter.saison) ?? (b.buehne && b.buehne.saison); // prettier-ignore
     if (sa != null && sb != null && sa !== sb) g.push(`Saison ${sa} ↔ ${sb}`);
+    // (werkzeug1 A45) DER WELT-ORT: Saat@Ort der Welt (`_weltMetaDa().seed`, der Blick legt `alter.welt`) — am 11.12. maß ein Nachher am
+    // Kraterort (anazh-realm-seed@8.64_-126.46_0) gegen ein Vorher der Heimat, und das Paar stand gleich. Zwei GENANNTE Orte fallen; ein
+    // Beleg vor A45 trägt keinen und heißt im Grund „ungenannt“. Band: Playwright 2024 `snapshotPathTemplate` — je Plattform ein Soll-Bild,
+    // ein Vergleich über zwei Plattformen findet 0-mal statt
+    const wa = weltOrt(a), wb = weltOrt(b); // prettier-ignore
+    if (wa && wb && wa !== wb) g.push(`Welt-Ort ${wa} ↔ ${wb}`);
+    // DAS WETTER (Koordinator 11.12., A46 von platz9: Vorher klarer Mittag, Nachher Nebel, beide am Kraterort, das Paar stand gleich):
+    // der Blick legt `alter.wetter`, das Welt-Bild `buehne.wetter`; zwei genannte Wetter, die sich unterscheiden, fallen
+    const xa = (a.alter && a.alter.wetter) ?? (a.buehne && a.buehne.wetter), xb = (b.alter && b.alter.wetter) ?? (b.buehne && b.buehne.wetter); // prettier-ignore
+    if (xa != null && xb != null && xa !== xb) g.push(`Wetter ${xa} ↔ ${xb}`);
     const ka = pa.kamera || pa.ort, kb = pb.kamera || pb.ort; // prettier-ignore — (platz6) das Studio-Bild nennt die Kamera `pose.ort`
     if (!Array.isArray(ka) || !Array.isArray(kb)) g.push("ohne Pose");
     else if (Number.isFinite(pa.ueberBoden) && Number.isFinite(pb.ueberBoden)) {
@@ -155,8 +165,11 @@ function paarGleich(a, b) {
     const va = pa.blick, vb = pb.blick; // prettier-ignore
     if (Array.isArray(va) && Array.isArray(vb)) { const c = (va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]) / (Math.hypot(...va) * Math.hypot(...vb) || 1); if (Math.acos(Math.min(1, Math.max(-1, c))) > PAAR.winkelRad) g.push("Blickrichtung auseinander"); } // prettier-ignore
     for (const k of ["gier", "nick"]) if (Number.isFinite(pa[k]) && Number.isFinite(pb[k]) && w(pa[k], pb[k]) > PAAR.winkelRad) g.push(`${k[0].toUpperCase() + k.slice(1)} ${pa[k]} ↔ ${pb[k]}`); // prettier-ignore
-    return { gleich: !g.length, grund: g.length ? g.join(" · ") : `Pose und Uhr gleich (${ua} h)` };
+    const wo = wa && wb ? ` am Welt-Ort ${wa}` : wa || wb ? ` · Welt-Ort am ${wa ? "nachher" : "vorher"} ungenannt` : "";
+    return { gleich: !g.length, grund: g.length ? g.join(" · ") : `Pose und Uhr gleich (${ua} h)${wo}` };
 }
+// (rein) der Welt-Ort eines Belegs: Saat@Ort der Welt, die das Bild trug (Blick `alter.welt`, Welt-Bild `buehne.welt`), sonst null
+const weltOrt = (x) => String((x && ((x.alter && x.alter.welt) || (x.buehne && x.buehne.welt))) || "") || null;
 // (rein bis auf den INDEX) das REF des I → { zeile (die INDEX-Zeile oder null), foto (der Pfad im Speicher des Geräts, wenn er dort liegt) }
 function refVon(root, I) {
     if (!I || !I.referenz) return { zeile: null, foto: null };
@@ -1537,6 +1550,16 @@ function mappeSelbsttest() {
         // freie Bild aus der Höhe bleibt beim 3D-Maß); 0,8 m waagrecht ungleich
         const fu = (x, y, h) => ({ pose: { kamera: [x, y, 0], gier: 0.5, nick: -0.1, ...(h != null && { ueberBoden: h }) }, alter: { uhr: 14, saison: "winter" } }); // prettier-ignore
         pf.push([fu(0, 2, 1.62), fu(0, 4.3, 1.62), true], [fu(0, 2), fu(0, 4.3), false], [fu(0, 2, 1.62), fu(0.8, 2, 1.62), false], [fu(0, 2, 1.62), fu(0, 4.3, 0.4), false]); // prettier-ignore
+        // (werkzeug1 A45) der Welt-Ort: Vorher Heimat, Nachher Kraterort fällt (11.12. ≈ 16:08); derselbe Ort gleich; ein Beleg ohne Ort ungenannt
+        const wo = (welt) => ({ ...ab(14), alter: { uhr: 14, saison: "winter", welt } });
+        const [heim, krater] = ["anazh-realm-seed", "anazh-realm-seed@8.64_-126.46_0"];
+        pf.push([wo(heim), wo(krater), false], [wo(krater), wo(krater), true], [ab(14), wo(krater), true]);
+        // (A45, A46 von platz9) Wetter: klar ↔ Nebel am selben Welt-Ort fällt, gleiches Wetter und ein Beleg ohne Wetter bleiben gleich;
+        // das Welt-Bild (`buehne.wetter`) gegen den Blick (`alter.wetter`) fällt ebenso
+        const wx = (wetter) => ({ ...ab(14), alter: { uhr: 14, saison: "winter", welt: krater, wetter } });
+        pf.push([wx("sunny"), wx("foggy"), false], [wx("sunny"), wx("sunny"), true], [wo(krater), wx("foggy"), true], [{ ...ab(14), buehne: { uhr: 14 / 24, saison: "winter", wetter: "sunny" } }, wx("foggy"), false]); // prettier-ignore
+        if (!/Wetter sunny ↔ foggy/.test(paarGleich(wx("sunny"), wx("foggy")).grund)) f.push(`das Wetter steht nicht im Grund: ${paarGleich(wx("sunny"), wx("foggy")).grund}`); // prettier-ignore
+        if (!/Welt-Ort anazh-realm-seed ↔ anazh-realm-seed@8/.test(paarGleich(wo(heim), wo(krater)).grund) || !/Welt-Ort am vorher ungenannt/.test(paarGleich(ab(14), wo(krater)).grund)) f.push(`der Welt-Ort steht nicht im Grund: ${paarGleich(wo(heim), wo(krater)).grund}`); // prettier-ignore
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
         // (platz6, A21a) das Motiv der Welt: C8 (Nachher ohne Serie) nennt einen Grund, Serie LEER ebenso, ein Studio-Paar ebenso; das Paar
         // der Welt mit Serie STEHT ist leer
@@ -1672,4 +1695,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

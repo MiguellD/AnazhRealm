@@ -530,7 +530,12 @@ function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, auflo
         if (a === "--") break;
         if (a.startsWith("-")) continue;
         const rel = path.relative(baum, path.resolve(baum, a)).replace(/\\/g, "/");
-        if (rel && !rel.startsWith("..") && !path.isAbsolute(rel) && istDatei(rel)) dateien.add(rel);
+        if (!rel || rel.startsWith("..") || path.isAbsolute(rel) || !istDatei(rel)) continue;
+        dateien.add(rel);
+        // (werkzeug1 A45; 11.12. B16 an der OMEN: `blick --wie <vorher.jpg>` fand `<vorher>.abnahme.json` im Gast-Baum nicht, denn nur
+        // das genannte Bild reiste, sein Beleg nie) ein Bild reist mit seinem Beleg — der Beleg IST das Vorher (werkbank-blick-befehl.cjs blickWieLies)
+        const beleg = /\.(jpe?g|png)$/i.test(rel) ? rel.replace(/\.(jpe?g|png)$/i, ".abnahme.json") : null;
+        if (beleg && istDatei(beleg)) dateien.add(beleg);
     }
     return { argv: rein, host, ziel, dateien: [...dateien] };
 }
@@ -1159,6 +1164,9 @@ async function handSelbsttest() {
     const bl = z(["blick", "--gier", "30", "--datei", "x/b.jpg"]);
     if (bl.fehler || bl.ziel !== path.join(B, "x", "b.jpg") || bl.argv.includes("--datei") || bl.dateien.length) f.push(`blick --datei: ${JSON.stringify(bl)}`);
     if (z(["akt", "--geraet", "RADEON"]).fehler == null) f.push("ein Griff an dieses Gerät ging über die Hand");
+    // (A45) das Vorher des Paars reist mit seinem Beleg (B16 an der OMEN: der Beleg fehlte im Gast-Baum)
+    const wi = z(["blick", "--wie", "x/v.jpg"], { istDatei: (r) => r === "x/v.jpg" || r === "x/v.abnahme.json" });
+    if (wi.fehler || wi.dateien.join("|") !== "x/v.jpg|x/v.abnahme.json") f.push(`blick --wie trug den Beleg des Vorher nicht: ${JSON.stringify(wi.dateien)}`); // prettier-ignore
     // (A39) ein Baum mit Heim an der Meister-Radeon tauscht über die Hand an der OMEN, nie an der Meister-Welt
     const mr = z(["tausch", "stamm/x.js"], { heim: { geraet: "Radeon", port: 4496 } });
     if (mr.fehler || mr.host !== "LAPTOP") f.push(`tausch am Meister-Heim: ${JSON.stringify(mr).slice(0, 200)} (Soll an LAPTOP)`);
