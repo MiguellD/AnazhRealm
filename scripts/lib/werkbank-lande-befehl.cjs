@@ -456,7 +456,7 @@ async function landeBefehl() {
     const platz = await platzEnde(root, `gelandet ${kopfNun.slice(0, 10)}`, autor).catch((e) => `blieb: ${e.message}`);
     if (platz) console.log(`LANDE · PLATZ ${platz}`);
     if (/[0-9]$/.test(String(autor))) console.log(`LANDE · ${require("./schritt.cjs").RENTE}`); // (lauf1) DIE RENTE: nach A endet der Macher
-    // die Zeugen mit zwei falschen Rot in 14 Tagen (werk26, `zeugenBuchen`): die Landung nennt sie als Fund an den Halter ihrer Wand
+    // die stehenden Brüche (A54, `zeugenBuchen`): einmal je Tag als offener Bruch an den Halter seiner Datei, sonst still
     for (const z of zeugenBuchen([], "lande", true)) console.log("LANDE · " + z);
     // DER MACHER NIMMT SEIN STUDIO MIT (fluss 24; Fund des Schöpfers 5.12.: Kacheln und Reiter beendeter Macher standen weiter): der
     // Halter DIESES Baums (`studio-<tür>.ziel.json` in seiner Ablage, `/akt` nennt den Baum) schließt seinen Reiter — arbeitet der Macher

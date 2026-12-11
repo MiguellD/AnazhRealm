@@ -1276,7 +1276,7 @@ async function folgeBefehl() {
             for (const x of o.rot) console.log(`  ROT${FOLGE_STAND_ROT.test(x) ? ` (Täter: ${FOLGE_STAND_TAETER})` : ""}: ${x}`);
             for (const x of o.gruen || []) console.log(`  GRÜN: ${x}`);
             for (const x of o.offen || []) console.log(`  OFFEN: ${x}`);
-            zeugenBuchen([...(o.offen || []), ...(o.steht || [])], "folge"); // die falschen Rot der Zeugen (werk26): `/akt` → `zeugen`
+            zeugenBuchen([...(o.offen || []), ...(o.steht || [])], "folge"); // die stehenden Brüche je Buch (A54): `/akt` → `zeugen`
             if (o.steht && o.steht.length) console.log(`  STEHT (färbt den Kopf nicht): ${o.steht.slice(0, 3).join(" | ")}${o.steht.length > 3 ? ` … ${o.steht.length}` : ""}`);
             standRot = o.rot.some((x) => FOLGE_STAND_ROT.test(x)) || (standRot && !(o.tat.length > 1));
             const welt = await urteilWelt(o).catch((e) => ({ gesetz: [{ id: "die Welt", urteil: "STILL", wort: `ihr Stand fehlt — ${String(e.message).slice(0, 120)}` }] })); // prettier-ignore
