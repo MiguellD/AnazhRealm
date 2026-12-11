@@ -17,24 +17,34 @@ $argv = @($args | ForEach-Object { [string]$_ })
 # (platz3, A22b) die Griffe des Stands rechnen im Faden des Waechters: die Sitzung dieser Shell reist mit (raum-halter.cjs HAND.env)
 $umgebung = @{}
 foreach ($k in 'CLAUDE_CODE_SESSION_ID', 'WERKBANK_GANZ', 'WERKBANK_GESAGT', 'WERKBANK_LANDE_NEU') { $v = [Environment]::GetEnvironmentVariable($k); if ($v) { $umgebung[$k] = $v } }
-$koerper = [Text.Encoding]::UTF8.GetBytes((@{ argv = $argv; autor = $env:WERKBANK_AUTOR; baum = $baum; env = $umgebung } | ConvertTo-Json -Compress -Depth 4))
+# DIE KENNUNG DES GRIFFS (werkzeug1 11.12., A50; 11.12. abends rissen 8 Griffe mit ConnectionClosed an 3 Uebergaben des Waechters):
+# reisst die Antwort, geht DIESELBE Kennung erneut - die Hand antwortet aus ihrem Journal oder wartet auf den alten Lauf, der Griff
+# laeuft nie zweimal (raum-halter.cjs `griffWiederWahl`; Stripe 2024 Idempotent Requests: 24 h je Kennung)
+$id = [guid]::NewGuid().ToString('N')
+$koerper = [Text.Encoding]::UTF8.GetBytes((@{ argv = $argv; autor = $env:WERKBANK_AUTOR; baum = $baum; env = $umgebung; id = $id } | ConvertTo-Json -Compress -Depth 4))
 $t0 = Get-Date
 $o = $null
+$risse = 0
 for ($n = 0; $null -eq $o; $n++) {
     try {
         $o = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$port/hand" -Body $koerper -ContentType 'application/json; charset=utf-8' -TimeoutSec 0
     } catch {
         $r = $_.Exception.Response
-        if ($r) {
+        $riss = ($r -and [int]$r.StatusCode -eq 503) -or (-not $r -and $_.Exception.Status -and "$($_.Exception.Status)" -ne 'ConnectFailure')
+        if ($riss -and $risse -lt 120) {
+            # der Waechter uebergab (503) oder die Antwort riss: dieselbe Kennung an die Hand, die jetzt lauscht
+            if ($risse -eq 0) { [Console]::Error.WriteLine("die Hand: die Antwort riss nach $([int]((Get-Date) - $t0).TotalSeconds) s ($(if ($r) { [int]$r.StatusCode } else { $_.Exception.Status })) - dieselbe Kennung $id geht erneut, der Griff laeuft nie zweimal") }
+            $risse++
+            $n = 0
+            Start-Sleep -Seconds 1
+        } elseif ($r) {
             # die Absage der Tuer beim Namen (400 · 502); ein leerer Koerper ist ihr Status, nie ein zweiter Versuch
             $text = ''
             try { $text = (New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd() } catch { }
             $o = if ($text) { $text | ConvertFrom-Json } else { [pscustomobject]@{ fehler = "die Hand: $([int]$r.StatusCode) $($_.Exception.Message)" } }
         } elseif ($_.Exception.Status -and "$($_.Exception.Status)" -ne 'ConnectFailure') {
-            # (platz6, A21a; 10.12.: `lande` meldete LANDE ROT nach gelungener Landung, 80,7 s, dort 4,6 s) die Antwort riss, NACHDEM der
-            # Waechter den Griff nahm: ein zweites Senden rechnete ihn noch einmal (der zweite lande fand nichts ueber der Linie). Nur ein
-            # Griff, der nie ankam (ConnectFailure), geht neu; jeder andere endet beim Namen (RFC 9110 9.2.2: POST ist nicht idempotent)
-            [Console]::Error.WriteLine("die Hand: die Antwort riss nach $([int]((Get-Date) - $t0).TotalSeconds) s ($($_.Exception.Status)) - der Griff lief dort vielleicht ganz; er geht NIE zweimal. Lies den Stand (``git log -1 origin/welt``, ``schritt``) statt neu zu rufen")
+            # 120 Risse derselben Kennung: keine Hand haelt sie mehr - beim Namen, nie still
+            [Console]::Error.WriteLine("die Hand: die Antwort der Kennung $id riss $risse-mal, zuletzt nach $([int]((Get-Date) - $t0).TotalSeconds) s ($($_.Exception.Status)) - lies den Stand (``git log -1 origin/welt``, ``schritt``) statt neu zu rufen")
             exit 2
         } elseif ($n -ge 30) {
             # (platz6, A21; Koordinator 10.12.: platz5 und platz7 standen still, bis erwachen den Waechter nach Minuten hob) der Weg beim Namen
@@ -52,6 +62,8 @@ if ($o.fehler) {
 if ($o.aus) { Write-Output $o.aus.TrimEnd() }
 if ($o.err) { Write-Output $o.err.TrimEnd() }
 if ($o.fracht) { Write-Output $o.fracht }
+if ($o.wieder) { Write-Output "HAND UEBERBRUECKT: die Kennung $id lief im Prozess $($o.wieder.alt) ($($o.wieder.laufMs) ms), die Antwort kam aus dem Journal durch Prozess $($o.wieder.neu) - Luecke $($o.wieder.lueckeMs) ms, $risse Riss(e)" }
+if ($o.wiederGrund) { Write-Output "HAND NEU: $($o.wiederGrund)" }
 $ms = [int]((Get-Date) - $t0).TotalMilliseconds
 $bild = if ($o.datei) { " - BILD hier $($o.datei)" } else { '' }
 $gast = if ($o.gast) { " - $($o.gast)" } else { '' }

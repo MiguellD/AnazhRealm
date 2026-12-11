@@ -103,6 +103,18 @@ function uebergabeLaeuft(port, { dir, jetzt = Date.now(), lebt = lebtStd, ich = 
     return !uebergabeDarf(s, jetzt, null, lebt).darf ? s : null;
 }
 
+// DER RISS AN DER TÜR (werkzeug1 11.12., Schlange A50; 11.12. riss `/lesen` 76 ms in die Übergabe mit „socket hang up“, wartende Akte
+// bekamen „DIE TÜR ÜBERGIBT SICH … lief nicht“): welcher Ruf über die Übergabe brückt — der abgewiesene, der nie ankam, und der Lese-Weg;
+// ein gerissener Akt nie (er lief vielleicht ganz). Wie Envoy hot restart (2024: der alte Prozess leert 600 s, der Port verliert nichts)
+const LESE_WEGE = ["/akt", "/status", "/lesen", "/weltkopf"];
+function tuerRissWahl({ code = null, laut = null, weg = "", laeuft = null }) {
+    if (typeof laut === "string" && /^DIE TÜR ÜBERGIBT SICH/.test(laut)) return { art: "bruecke", grund: "die alte Tür wies den Akt ab, bevor er lief" }; // prettier-ignore
+    if (!laeuft) return { art: "ende", grund: code ? `${weg} fiel an ${code}, und keine Übergabe hält ihre Sperre — die Tür starb ohne Nachfolger` : null }; // prettier-ignore
+    if (code === "ECONNREFUSED") return { art: "bruecke", grund: "die neue Tür lauscht noch nicht" };
+    if (code === "ECONNRESET" && LESE_WEGE.includes(weg)) return { art: "bruecke", grund: `${weg} liest nur und geht sicher zweimal` };
+    return { art: "ende", grund: `${weg} riss (${code}), während die Tür sich an ${laeuft.kind || "?"} übergibt (Übergeber ${laeuft.pid}) — ein Akt geht nie zweimal, lies den Stand` }; // prettier-ignore
+}
+
 // der Kopf des Codes, den ein Prozess trägt: der Kopf seines Baums beim Start (10 Zeichen) oder null
 function codeKopf(dir) {
     const g = require("child_process").spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 10000 }); // prettier-ignore
@@ -162,4 +174,4 @@ function uebergabeSelbsttest() {
     return f;
 }
 
-module.exports = { UEBERGABE, uebergabeDarf, tuerAbgabeDarf, sperreDatei, sperreNimm, uebergabeLaeuft, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, uebergabeDarf, tuerAbgabeDarf, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
