@@ -2,7 +2,7 @@
 // werkbank-studio-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioSelbsttest · werkStandSelbsttest · urteilVon · raumUrteilSelbsttest · geraetHierSelbsttest · eErbeNein
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN; // prettier-ignore
 
 function studioSelbsttest() {
     const f = [];
@@ -79,6 +79,14 @@ function studioSelbsttest() {
     try { stundeDerReihe(1.5, null, null); } catch (e) { uBricht = true; } // prettier-ignore
     const su = [stundeDerReihe(0.3, { el: 42 }, 0.4).uhr, stundeDerReihe(null, { el: 42 }, 0.4).uhr, stundeDerReihe(null, { el: null }, 0.4).uhr, stundeDerReihe(null, { el: 42 }, null).uhr]; // prettier-ignore
     if (su.join() !== "0.3,0.4,0.5,0.5" || !uBricht) f.push(`stundeDerReihe: Rufer → Sonne der Referenz → Mittag ergab ${su.join()} statt 0.3,0.4,0.5,0.5, oder --uhr 1,5 nicht verweigert`); // prettier-ignore
+    // (werkzeug2, A26) die Sonne der Referenz: die sichere Hand gilt, die geschätzte Pose nie — dann Ort und Tag der INDEX-Zeile
+    {
+        const moos = ["002_x.jpg;u;l;w;aufgenommen 2013-10-05 Ort 51.7887 N 2.5654 W"];
+        const a = sonneDerReferenz({ el: 40 }, moos), b = sonneDerReferenz({ el: 4, unsicher: true }, moos); // prettier-ignore
+        const c = sonneDerReferenz({ el: 4, unsicher: true }, ["aufgenommen 2013-10-05"]), d = sonneDerReferenz(null, ["aufgenommen 2013-10-05 14:30 Ort 33,5 S"]); // prettier-ignore
+        const ist = [a.el, b.ort && b.ort.breite, b.ort && b.ort.uhr, b.ort && b.ort.jahr, !!c.fehlt && /Ort/.test(c.fehlt), d.ort && d.ort.breite, d.ort && d.ort.uhr].join(); // prettier-ignore
+        if (ist !== "40,51.7887,,0.5407,true,-33.5,0.6042") f.push(`sonneDerReferenz: Hand → Ort/Tag → Grund ergab ${ist} statt 40,51.7887,,0.5407,true,-33.5,0.6042`); // prettier-ignore
+    }
     // DER GUSS DER BÜHNE (C61): ein Werk, das die Bühne gießt (userData.werk), wird ohne `window.__g` das Werk der Reihe — ein Kern-Werk nie
     {
         const fenster = globalThis.window, nach = { kind: "wasser", preset: "see", seed: 1 }; // prettier-ignore
@@ -91,6 +99,18 @@ function studioSelbsttest() {
             globalThis.window = { __studio: { buehnen }, __wasserCore: { PARAMS_BY_KIND: { wasser: {} }, buildInstance: () => ({ traverse() {} }) } }; // prettier-ignore
             STUDIO_LAST({ reihe: true, nach });
             if (globalThis.window.__g !== undefined) f.push("STUDIO_LAST: ein Kern-Werk legte den Guss der Bühne als window.__g"); // prettier-ignore
+            // (werkzeug2) DAS DELTA DER SZENE: (a) ein ungezeichnetes neues Werk ersetzt ein altes window.__g, (b) die gezeichnete neue
+            // Wurzel schlägt die größere ungezeichnete (Krater: Gruppe vor Umland), (c) nichts Neues → die Reihe verweigert beim Namen
+            const knoten = (name, kinder = [], ecken = 0, werk = null) => { const o = { name, type: "Group", isObject3D: true, userData: werk ? { werk } : {}, children: [], parent: null, traverse(fn) { fn(o); for (const k of o.children) k.traverse(fn); } }; if (ecken) Object.assign(o, { isMesh: true, geometry: { index: null, attributes: { position: { count: ecken } } } }); for (const k of kinder) (k.parent = o), o.children.push(k); return o; }; // prettier-ignore
+            const dazu = (szene, k) => ((k.parent = szene), szene.children.push(k), k);
+            const fall = (alt, neu, nach) => { const szene = knoten("szene", [knoten("alt", [], 30)]); globalThis.window = { __studio: { buehnen: [{ szene }] }, __g: alt }; STUDIO_NACH_VOR(); const n = neu.map((k) => dazu(szene, k)); return { r: STUDIO_LAST({ reihe: true, nach, studio: "gelaende" }), n }; }; // prettier-ignore
+            const altG = knoten("alt-g", [], 3, { kind: "alt", preset: "x", seed: 1 });
+            const a = fall(altG, [knoten("krater-griff", [knoten("napf", [], 9)])], undefined);
+            if (globalThis.window.__g !== a.n[0] || !a.r || a.r.werk !== "gelaende krater-griff Same ?" || a.r.stufen[0].tris !== 3) f.push(`STUDIO_LAST Delta (a): das ungezeichnete neue Werk wurde nicht das Werk der Reihe — ${JSON.stringify(a.r)}`); // prettier-ignore
+            const b = fall(null, [knoten("umland", [], 600), knoten("gruppe", [knoten("napf", [], 9)], 0, { kind: "gelaende", preset: "krater" })], undefined); // prettier-ignore
+            if (globalThis.window.__g !== b.n[1] || !b.r || b.r.werk !== "gelaende krater Same ?") f.push(`STUDIO_LAST Delta (b): die gezeichnete Wurzel verlor gegen das Umland — ${JSON.stringify(b.r)}`); // prettier-ignore
+            const c = fall(knoten("alt-ohne", [], 3), [], undefined);
+            if (!c.r || c.r.werk !== null || !studioOhneWerk("__x.lege()", c.r)) f.push(`STUDIO_LAST Delta (c): ohne Neues verweigerte die Reihe nicht — ${JSON.stringify(c.r)}`); // prettier-ignore
         } finally {
             if (fenster === undefined) delete globalThis.window;
             else globalThis.window = fenster;
@@ -544,4 +564,4 @@ function fetchZweig(g, zweig) {
 }
 
 Object.assign(WERKBANK_NAMEN, { studioSelbsttest, WERK, RAUM_SEITE, raumUrteil, geraetHierSelbsttest, werkStandSelbsttest, raumUrteilSelbsttest, WERK_EIGEN_TAT, WERK_WUNDEN, WERK_PROZESS, WERK_BRIEFE, briefAnnehmen, briefDesRufers, kOrtLos, WL, HALTER_LIB, SW_LIB, prozessSchreiben, geraetStillSelbsttest, arbeiterName, prozessJetzt, WERK_HL, werkJson, werkHaushaltStand, buchVon, eErbeNein, urteilVon, halterNein, werkBroker, werkRegung, werkBaeume, blobRoh, werkBlob, werkLinieAusFetch, fetchZweig }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -292,15 +292,46 @@ const STUDIO_STAND = `(async () => {
 // Menschen goss): trägt die Reihe ein `--nach`, misst die Last das Werk, das `--nach` zurückgibt ({ kind|art, preset|rezept, seed }),
 // sonst `window.__g.userData.werk`; baut kein Kern die Art (oder fehlt der Same), zählt sie die gegossene Gruppe `window.__g` — und
 // kennt sie kein Werk, sagt sie es laut, nie das der Brücke
+// (werkzeug2) VOR `--nach`: die Seite merkt jedes Objekt ihrer Bühnen (eine WeakSet, kein Halten) und das alte window.__g — nach dem
+// Ausdruck ist das Werk, was neu dazukam (`STUDIO_LAST`) → die Zahl der gemerkten Objekte
+function STUDIO_NACH_VOR() {
+    const S = window.__studio || {}, vor = new WeakSet(); // prettier-ignore
+    let n = 0;
+    const szenen = new Set([S.szene, ...(S.buehnen || []).map((B) => B && B.szene)].filter((s) => s && typeof s.traverse === "function")); // prettier-ignore
+    for (const sz of szenen) sz.traverse((o) => (vor.add(o), n++));
+    window.__studioNachVor = { vor, g: window.__g || null };
+    window.__studioNachRoh = undefined;
+    return n;
+}
 function STUDIO_LAST(a) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const art = (x) => (x && typeof x === "object" && (x.kind || x.art) && (x.preset || x.rezept) ? { kind: x.kind || x.art, preset: x.preset || x.rezept, seed: Number.isInteger(x.seed) ? x.seed : null, ov: x.ov, lod: x.lod | 0 } : null); // prettier-ignore
     let w = null, von = "Brücke"; // prettier-ignore
     let G = a && a.reihe ? window.__g : null;
     if (a && a.reihe) {
-        w = art(a.nach) || art(G && G.userData && G.userData.werk);
-        von = art(a.nach) ? "--nach" : "window.__g";
-        if (!w) return { werk: null, unbekannt: "Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und window.__g.userData.werk fehlt" }; // prettier-ignore
+        // (werkzeug2) DAS WERK IST DAS DELTA DER SZENE: was `--nach` zurückgab (ein Object3D), als window.__g NEU setzte oder NEU in eine
+        // Bühne legte (`STUDIO_NACH_VOR` merkte jedes Objekt davor) — kein Studio markiert sein Werk mehr von Hand (kimm, Graben, Krater)
+        const V = window.__studioNachVor, roh = window.__studioNachRoh, wa = art(a.nach); // prettier-ignore
+        const tris = (g) => { let n = 0; g.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) n += ((o.isInstancedMesh ? o.count : 1) * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)) / 3; }); return n; }; // prettier-ignore
+        let neu = null, neuVon = null, wurzeln = 0; // prettier-ignore
+        if (roh && roh.isObject3D) (neu = roh), (neuVon = "--nach gab das Object3D");
+        else if (V && G && G.isObject3D && G !== V.g) (neu = G), (neuVon = "window.__g neu");
+        else if (V && V.vor) {
+            const kand = [], szenen = new Set([S.szene, ...(S.buehnen || []).map((B) => B && B.szene)].filter((s) => s && typeof s.traverse === "function")); // prettier-ignore
+            for (const sz of szenen) sz.traverse((o) => { if (!V.vor.has(o) && o.parent && V.vor.has(o.parent)) { const n = tris(o); if (n > 0) kand.push({ o, n, x: art(o.userData && o.userData.werk) }); } }); // prettier-ignore
+            wurzeln = kand.length;
+            // die Wurzel mit dem Werk von --nach zuerst, dann die markierte, dann die ungezeichnete mit den meisten Dreiecken (der Krater legt
+            // Gruppe und Umland: die Gruppe trägt das Werk); eine Wurzel, die ein ANDERES Werk trägt, ist nie das Werk eines --nach mit Art
+            const gross = (l) => l.sort((p, q) => q.n - p.n)[0];
+            const k = wa ? kand.find((k) => k.x && k.x.kind === wa.kind && k.x.preset === wa.preset) || gross(kand.filter((k) => !k.x)) : gross(kand.filter((k) => k.x)) || gross(kand); // prettier-ignore
+            if (k) (neu = k.o), (neuVon = `Delta der Szene (${wurzeln} neue Wurzel${wurzeln === 1 ? "" : "n"})`);
+        }
+        if (neu) G = window.__g = neu;
+        const wg = art(G && G.userData && G.userData.werk);
+        const wd = G && G === neu && !wg ? { kind: a.studio || "werk", preset: G.name || G.type || "Object3D", seed: null, lod: 0 } : null; // prettier-ignore
+        w = wa || wg || wd;
+        von = wa ? (neu ? `--nach · ${neuVon}` : "--nach") : neuVon || "window.__g";
+        if (!w) return { werk: null, unbekannt: "Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und kein Object3D, legte nichts Neues mit Dreiecken in die Bühne, und window.__g.userData.werk fehlt" }; // prettier-ignore
     } else {
         try {
             w = art(b && b.werk ? b.werk() : null);
@@ -385,7 +416,7 @@ function STUDIO_LAST(a) {
 // C56: sechs von sechs Feldern Lagerfeuer statt Graben) → Text der Verweigerung | null
 function studioOhneWerk(nach, last) {
     if (!nach || !last || last.werk || !last.unbekannt) return null;
-    return `VERWEIGERT: ${last.unbekannt} — kein Bild neben die Referenz (das Bild zeigte das Werk der Brücke, nie das der Reihe); \`--nach\` gibt { kind, preset, seed } zurück oder setzt window.__g.userData.werk`; // prettier-ignore
+    return `VERWEIGERT: ${last.unbekannt} — kein Bild neben die Referenz (das Bild zeigte das Werk der Brücke, nie das der Reihe); \`--nach\` gibt { kind, preset, seed } oder ein Object3D zurück, setzt window.__g oder legt sein Werk neu in die Bühne`; // prettier-ignore
 }
 // (rein; platz5, C51) DIE EINGEPASSTE REIHE MISST DAS WERK DES RUFERS: nennt die Wahl des Zugs kein Werk (kein `--nach`, das eines
 // gab, kein `--werk`, keines der Brücke — die Fußzeile „Wahl Vorgabe“), legt der Bogen KEIN Werk in die Sicht der Referenz; sonst
@@ -429,6 +460,31 @@ function stundeDerReihe(uhr, licht, uhrDerSonne) {
     if (el != null && Number.isFinite(uhrDerSonne) && uhrDerSonne >= 0 && uhrDerSonne <= 1)
         return { uhr: +uhrDerSonne.toFixed(4), grund: `die Sonne der Referenz, el ${el}°` };
     return { uhr: 0.5, grund: el == null ? "Vorgabe Mittag (weder --uhr noch eine Sonnenhöhe der Referenz)" : "Vorgabe Mittag (die Seite rechnet keine Uhr der Sonne)" }; // prettier-ignore
+}
+// (rein; werkzeug2, A26) DIE SONNE DER REFERENZ: eine geschätzte Pose (`unsicher`, Höhe aus dem Bild geraten) ist KEINE Sonne — das Moos
+// von geograph 3694361 stand mit el 4° statt 32,3° (Cooper 1969: δ −5,9° am 5.10., Breite 51,79° N, Mittag 90 − 51,79 − 5,9). Die Sonne
+// kommt aus einem sicheren LICHT der Hand, sonst aus Ort und Tag der Aufnahme („aufgenommen JJJJ-MM-TT[ HH:MM]“ · „Ort B N|S L E|W“ der
+// INDEX-Zeile) über `bahnImJahr` auf der Seite, ohne Uhrzeit am wahren Mittag; fehlt beides, nennt sie den Grund → { el } | { ort } | { fehlt }
+function sonneDerReferenz(licht, zeilen) {
+    if (licht && Number.isFinite(licht.el) && !licht.unsicher && !licht.fehler) return { el: licht.el, grund: `LICHT der Referenz, el ${licht.el}°` }; // prettier-ignore
+    const z = (zeilen || []).map((s) => String(s || "")).join(" ");
+    const d = /aufgenommen\s+(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(z);
+    const o = /Ort\s+(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\b/.exec(z);
+    const weg = licht && Number.isFinite(licht.el) ? `die Pose ist geschätzt (el ${licht.el}°, ${licht.fehler || "unsicher"})` : "kein LICHT der Hand"; // prettier-ignore
+    if (!d || !o) return { fehlt: `${weg} und ${!d ? "kein „aufgenommen JJJJ-MM-TT“" : "kein „Ort <Breite> N|S“"} in der INDEX-Zeile` }; // prettier-ignore
+    const breite = (o[2] === "S" ? -1 : 1) * Number(o[1].replace(",", "."));
+    const uhr = d[4] != null ? +((+d[4] + +d[5] / 60) / 24).toFixed(4) : null;
+    if (!(Math.abs(breite) <= 90)) return { fehlt: `Ort ${o[1]} ${o[2]} liegt außerhalb ±90°` };
+    return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3]), uhr }, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${uhr == null ? ", wahrer Mittag" : ` ${d[4]}:${d[5]}`} der Referenz` }; // prettier-ignore
+}
+// (Seite; werkzeug2, A26) die Höhe der Sonne am Ort und Tag der Referenz: dieselbe Bahn wie die Welt (`bahnImJahr`, planet-core
+// `sonnenLauf`), nur Breite und Phase der Aufnahme; ohne den Weg der Welt bricht sie beim Namen
+function STUDIO_SONNE_DER_REFERENZ(a) {
+    const L = window.__weltLicht, B = ((window.__studio || {}).buehnen || [])[0]; // prettier-ignore
+    if (!L || typeof L.bahnImJahr !== "function" || typeof L.sonnenRichtung !== "function") return { fehlt: "die Seite trägt kein __weltLicht.bahnImJahr" }; // prettier-ignore
+    const bahn = L.bahnImJahr(Object.assign({}, B && B.welt && B.welt.bahn, { breite: (a.breite * Math.PI) / 180, schiefe: (23.44 * Math.PI) / 180 }), a.jahr); // prettier-ignore
+    const y = L.sonnenRichtung(L.sonnenWinkel(a.uhr == null ? 0.5 : a.uhr), bahn)[1];
+    return { el: +((Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI).toFixed(2), dekl: +((bahn.dekl * 180) / Math.PI).toFixed(2) }; // prettier-ignore
 }
 function jahrInAdresse(query, jahr) {
     const q = String(query || "");
@@ -704,5 +760,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore

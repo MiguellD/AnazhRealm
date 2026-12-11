@@ -91,10 +91,9 @@
         umland.name = "krater-griff";
         umland.scale.setScalar(MASSSTAB);
         S.szene.add(umland);
-        // jedes neue Legen ist das Werk der Reihe (`--nach "__krater.lege()"`, wie die Kappe in kimm.js): die Gruppe trägt
-        // `userData.werk` und steht als `window.__g` — der Guss der Last hielte sonst die abgeräumte Gruppe des vorigen Zugs
+        // jedes neue Legen ist das Werk der Reihe (`--nach "__krater.lege()"`): die Reihe findet die neue Gruppe im Delta der Szene
+        // (werkbank-studio-ruhe.cjs STUDIO_LAST, A26) — sie trägt `userData.werk` und schlägt das größere Umland; keine Hand-Marke
         gelegt = gruppe;
-        window.__g = gruppe;
         // die Kurve von Meteor Crater, auf den Durchmesser des Werks gestreckt (Rand und Tiefe als Anteil von D), Ebene z = 0
         const s = dM / METEOR.dM;
         const pt = [];
