@@ -3437,7 +3437,8 @@ class AnazhRealm_siedlung_ort {
         if (i && k !== "start" && this._ensureHydroTilesAround(i.x, i.z, um)) return undefined;
         const s = i && (k === "start" ? i : this._autoSettlementFindSite(i));
         const bauBruch = s && globalThis.__gelaendeCore.kraterBauHaeltDer(this._gelaende(), s.x, s.z); // der Nerv des Baulands (B17)
-        if (bauBruch) this._bruchMelden("SIEDLUNG: " + bauBruch + " · Täter gelaende-core kraterBauland ← _autoSettlementSiteOk");
+        if (bauBruch)
+            this._bruchMelden("SIEDLUNG: " + bauBruch + " · Täter gelaende-core kraterBauland ← _autoSettlementSiteOk");
         const o = s ? { key: k, x: s.x, z: s.z, nH: i.nH, ...(i.stadt ? { stadt: i.stadt } : null) } : null; // `stadt`: das Viertel nennt seine Stadt (`_wegenetzNachbarn`)
         M.set(k, o);
         return o;
@@ -6294,8 +6295,10 @@ class AnazhRealm_siedlung_ort {
             for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) orte.push(ort(cx + dx + "," + (cz + dz)));
             if (orte.includes(undefined)) return undefined;
             const d = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+            const L = this._gelaende();
             for (const b of orte) {
                 if (!b || b.key === key || d(a, b) > W.maxM || (a.stadt && b.stadt === a.stadt)) continue;
+                if (!globalThis.__gelaendeCore.kraterWegFrei(L, a.x, a.z, b.x, b.z)) continue; // kein Weg über die Wand (B17)
                 const ab = d(a, b);
                 if (!orte.some((c) => c && c.key !== key && c.key !== b.key && Math.max(d(a, c), d(b, c)) < ab))
                     aus.push(b.key);

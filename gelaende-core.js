@@ -5802,6 +5802,26 @@
     function kraterBauHaeltDer(L, x, z) {
         return kraterBauHaelt(kraterDerLage(L), x, z);
     }
+    // DER WEG QUERT KEINE WAND (B17): ein Feldweg zwischen zwei Orten läuft nie über den Rand in den Napf — die Strecke (a → b)
+    // kommt keiner Mitte näher als R (der Kamm, dahinter die Wand bis 87 m bei D 445). Leser: `_wegenetzNachbarn` (zwei Orte,
+    // deren Strecke einen Napf quert, sind keine Nachbarn des Wegenetzes). → 1 frei · 0 verwehrt
+    function kraterWegFrei(L, ax, az, bx, bz) {
+        return kraterWegFreiIn(kraterDerLage(L), ax, az, bx, bz);
+    }
+    function kraterWegFreiIn(K, ax, az, bx, bz) {
+        if (!K) return 1;
+        const ux = bx - ax;
+        const uz = bz - az;
+        const uu = ux * ux + uz * uz || 1;
+        for (let i = 0; i < K.length; i++) {
+            const k = K[i];
+            const t = Math.min(1, Math.max(0, ((k.x - ax) * ux + (k.z - az) * uz) / uu));
+            const dx = ax + t * ux - k.x;
+            const dz = az + t * uz - k.z;
+            if (dx * dx + dz * dz < (k.dM / 2) * (k.dM / 2)) return 0;
+        }
+        return 1;
+    }
     // (rein) der Selbsttest des Baulands → [] oder die Fehler beim Namen: das Dorf im Napf und auf der Decke feuert, außerhalb still,
     // ein abgetragener Napf sperrt nur noch sich selbst
     function kraterBauSelbsttest() {
@@ -5813,6 +5833,9 @@
         if (kraterBauHaelt(null, 0, 0)) f.push("die Heimat (keine Krater) feuert");
         if (!kraterUeberBau([{ x: 0, z: 0, dM: 445, frisch: 0 }], 200, 0)) f.push("der abgetragene Napf trägt Bau in sich");
         if (kraterUeberBau([{ x: 0, z: 0, dM: 445, frisch: 0 }], 300, 0)) f.push("der abgetragene Napf sperrt seine Decke noch");
+        if (kraterWegFreiIn(K, -600, 0, 600, 0)) f.push("der Weg quer durch den Napf ist frei");
+        if (!kraterWegFreiIn(K, -600, 300, 600, 300)) f.push("der Weg 300 m an der Mitte vorbei ist verwehrt");
+        if (!kraterWegFreiIn(null, -600, 0, 600, 0)) f.push("die Heimat (keine Krater) verwehrt einen Weg");
         return f;
     }
 
@@ -13862,6 +13885,7 @@
         kraterBauHaelt: kraterBauHaelt,
         kraterBauHaeltDer: kraterBauHaeltDer,
         kraterBauSelbsttest: kraterBauSelbsttest,
+        kraterWegFrei: kraterWegFrei,
         schneeTiefe: schneeTiefe,
         schneeTritt: schneeTritt,
         schneeTafel: schneeTafel,
