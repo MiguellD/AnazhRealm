@@ -164,7 +164,8 @@ async function ableitungZu(frist, felder, takt) {
         const o = r._ankunftOffen();
         const b = felder.filter((k) => o[k]).map((k) => k + " " + o[k]);
         // (die Leute trägt erst die Ankunft des Stamms mit A2b — eine Seite mit älterem Stamm, Folge schon neu, wartet wie vorher)
-        if (r._ankunftSoll && r._ankunftSoll.leute) b.push("ankunft " + r._ankunftSoll.id + " (Leute-Schuld " + r._ankunftLeuteSchuld() + ")");
+        // (ein `tausch --zurueck` des Stamms lässt die Schuld der neuen Fassung als Stand liegen, ohne ihre Methode: die Stimme bleibt)
+        if (r._ankunftSoll && r._ankunftSoll.leute && r._ankunftLeuteSchuld) b.push("ankunft " + r._ankunftSoll.id + " (Leute-Schuld " + r._ankunftLeuteSchuld() + ")");
         return b;
     };
     const w0 = performance.now();
