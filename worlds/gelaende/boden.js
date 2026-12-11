@@ -8,6 +8,7 @@
 // stehen NICHT hier: der Rasen zeigt den Grund, den der Stoff ihm gibt.
 // Die Sichten der Werkbank (`studio gelaende reihe --sichten`): je Streifen Augenhöhe 1,6 m, Blick 45° zum Boden —
 //   pflaster=-12,1.6,6>-12,0,7.6 · weg=-4,1.6,6>-4,0,7.6 · acker=4,1.6,6>4,0,7.6 · rasen=12,1.6,6>12,0,7.6 · land=0,260,20>0,0,300
+//   see=-45,2.1,19>-45,0.1,-16 (flach über dem See, aus seiner Hülle: `__boden.sicht("see")`, das Bild von `--mass @spiegel`)
 // das Feld des Korns (`--feld`) misst je Zelle E20 (der Anteil der Leistung über 20 Zyklen je Feldbreite) gegen das Foto der Klasse.
 "use strict";
 (function () {
@@ -414,6 +415,14 @@
         return stand.lava;
     };
     let gelegt = null;
+    // DIE SICHT DES SEES (B16 platz7): 2 m über dem Pegel am nahen Ufer, flach über die Fläche zum fernen Ufer und zum Hang — aus der
+    // Hülle des Sees gerechnet, die EINE Pose, die die Reihe zeigt (`--sichten see=…`) und `@spiegel` misst (`__boden.sicht`); bis
+    // hier hielt das Maß eigene Zahlen, die Reihe sah aus 20,2,−22 keinen See (0 % Wasser im Bild, das Maß 40,5 %)
+    const sichten = {};
+    const seeSicht = (bb) => {
+        const r = (v) => +v.toFixed(2), cx = r((bb.min.x + bb.max.x) / 2); // prettier-ignore
+        return { ort: [cx, r(bb.max.y + 2), r(bb.max.z - 1)], ziel: [cx, r(bb.max.y), r(bb.min.z + 4)] };
+    };
     const legen = (g, S) => {
         if (gelegt) return;
         gelegt = S.buehne.engine().then((wirt) => {
@@ -437,6 +446,12 @@
             see.name = "boden-see";
             see.userData.werk = { kind: "wasser", preset: "see", seed: 1 }; // das Werk der Reihe (`--nach`), der Guss der Bühne findet es
             stand.seePegel = +see.geometry.attributes.position.getY(0).toFixed(2);
+            see.geometry.computeBoundingBox();
+            sichten.see = seeSicht(see.geometry.boundingBox);
+            stand.seeSicht = `see=${sichten.see.ort.join(",")}>${sichten.see.ziel.join(",")}`;
+            // der Bauer des Stoffs, mit dem der See gelegt wurde: tauscht `studio sieh` das Wasser-Buch heiß, steht hier der alte —
+            // das Maß sagt dann beim Namen, dass der See kalt lädt, statt den alten Stoff als neuen zu messen
+            see.userData.stoffBauer = wirt._ensureHydroSurfaceMaterial;
             S.szene.add(see);
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
@@ -611,6 +626,10 @@
     });
     window.__boden = {
         studio: STUDIO,
+        // die Sichten aus den Werken des Buchs: `sicht("see")` → { ort, ziel } aus der Hülle des Sees (null vor dem Legen)
+        sicht: (name) => sichten[name] || null,
+        // der See als Werk der Reihe (`--nach 'return window.__boden.see()'`): gelegt, dann window.__g
+        see: () => (gelegt || Promise.reject(new Error("der Boden ist nicht gelegt"))).then(() => (window.__g = STUDIO.szene.getObjectByName("boden-see"))),
         stand: () => Object.assign({}, stand, { karten: STUDIO.buehne.wirt ? kartenStand(STUDIO.buehne.wirt) : null }),
         // die Karten der Bühne (`kartenLegen`): ein Laubbaum des Buchs (ohne Namen der erste), volle und kahle Schicht
         karten: (preset) => STUDIO.buehne.engine().then((wirt) => kartenLegen(wirt, preset)),
