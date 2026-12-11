@@ -290,7 +290,7 @@ function KERN() {
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
 // oberste Gruppe mit `userData.werk` (die Bühne der Hülle, huelle.js `B.werk`), sonst das Kind der Szene mit den meisten Dreiecken
 // (kein Licht, kein flacher Boden) ──
-function WERK_FINDEN(szene, T) {
+function WERK_FINDEN(szene, T, nurG) {
     const tris = (o) => {
         let n = 0;
         o.traverse((m) => {
@@ -302,6 +302,8 @@ function WERK_FINDEN(szene, T) {
     };
     const g = window.__g;
     if (g && g.isObject3D && tris(g) > 0) return { obj: g, von: "window.__g" };
+    // (platz5, C51) die Reihe goss mit `--nach`: ihr Werk ist window.__g, nie was die Szene sonst trägt (das Lagerfeuer der Bühne)
+    if (nurG) return { obj: null, grund: "die Reihe goss mit --nach kein window.__g mit Dreiecken — kein fremdes Werk der Szene an seiner Stelle" }; // prettier-ignore
     let w = null;
     if (szene) szene.traverse((o) => !w && o !== szene && o.userData && o.userData.werk && (w = o));
     if (w && tris(w) > 0) return { obj: w, von: "userData.werk" };
@@ -330,7 +332,7 @@ async function EINPASSEN(a, K, finde) {
     if (!q || !q.kamera || !T) return { fehlt: "die Brücke der Seite trägt kein panorama() mit Kamera — das Werk lässt sich nicht in die Sicht der Referenz stellen" }; // prettier-ignore
     const B = (S.buehnen || []).find((x) => x.renderer && x.renderer.domElement === (q.renderer || {}).domElement) || (S.buehnen || [])[0] || null;
     const R = B ? B.renderer : q.renderer;
-    const W0 = finde((B && B.szene) || q.scene, T);
+    const W0 = finde((B && B.szene) || q.scene, T, !!a.nurG);
     if (!W0.obj) return { fehlt: W0.grund };
     const asp = q.kamera.aspect || innerWidth / innerHeight;
     // die Referenz: Bild → Rahmen (GrabCut) → Umriss → Ausschnitt im Seitenverhältnis der Kamera, 15 % Rand um den Umriss
