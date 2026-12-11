@@ -377,6 +377,60 @@
         }
         return waende;
     };
+    // DIE FELSWAND DER KOLLISIONSZONE (C14 platz1): EINE Wand quer zur Faltenachse, ihr Fels aus `felsGeoFalte(faltung)` — dem
+    // Gesetz, das die Welt an jedem Ort mit `faltung` > 0 liest (Currie, Patnode & Trump 1962: λ ≈ 27 Bankdicken, Schenkel ≤ 60°).
+    // Die harten Bänke stehen als Rippen vor (Ramsay & Huber 1987: Kompetenz-Kontrast), die Wand trägt `aStoff` 1 — das Blindpaar
+    // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 300, ny: 125, rippe: 0.22, wellung: 1.4 });
+    const falte = (wirt, faltung) => {
+        const T = window.THREE;
+        const K = globalThis.__gelaendeCore;
+        const BF = wirt.constructor.BODEN_FARBE;
+        const B = K.felsBasis(BF.rock, null, null, BF.dirt);
+        const G = faltung > 0 ? K.felsGeoFalte(faltung, 0, 0) : K.FELS_GEO_HEIMAT;
+        const geo = new T.PlaneGeometry(FALTE.breite, FALTE.hoehe, FALTE.nx, FALTE.ny);
+        const p = geo.attributes.position;
+        const n = p.count;
+        const krumm = new Float32Array(n);
+        const kb = (2 * Math.PI) / (2 * K.FELS.bank);
+        for (let i = 0; i < n; i++) {
+            const x = FALTE.x + p.getX(i),
+                y = FALTE.hoehe / 2 + p.getY(i);
+            const h1 = x * G.cs + FALTE.z * G.sn;
+            const sy = y + G.te * h1 + G.amp * Math.sin(G.k * h1); // die Bank-Fläche, dieselbe Summe wie `bankYO`
+            const w = 0.045 * x + 0.06 * y;
+            p.setXYZ(i, x, y, FALTE.z + FALTE.rippe * Math.sin(kb * sy) + FALTE.wellung * Math.sin(w) * Math.cos(0.7 * w));
+            krumm[i] = 0.5 * FALTE.rippe * kb * kb * Math.sin(kb * sy);
+        }
+        geo.computeVertexNormals();
+        const N = geo.attributes.normal;
+        const farbe = new Float32Array(n * 3);
+        const out = [0, 0, 0];
+        for (let i = 0; i < n; i++) {
+            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0.2, 0.25, out, 0, G);
+            farbe.set(out, i * 3);
+        }
+        const vier = (q, w) => {
+            const a = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) a.set([q[i * 3], q[i * 3 + 1], q[i * 3 + 2], w], 4 * i);
+            return new T.BufferAttribute(a, 4);
+        };
+        geo.setAttribute("color", vier(farbe, 0));
+        geo.setAttribute("aFarbeZiel", vier(farbe, 0));
+        geo.setAttribute("aNormalZiel", vier(N.array, 1));
+        geo.setAttribute("normal", vier(N.array, 0));
+        geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1));
+        geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
+        geo.setAttribute("aStoff", new T.BufferAttribute(new Float32Array(n).fill(1), 1));
+        geo.computeBoundingSphere();
+        const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
+        m.name = "boden-falte";
+        m.receiveShadow = true;
+        m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
+        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), nerv: K.faltungHaelt(G) }; // prettier-ignore
+        return m;
+    };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
     // ihr Versatz und das Band in Welt-Höhe — EIN Schreiben des Uniforms (in der Welt schreibt es `_dayNightApplyWaterMaterials` je Bild)
     const phase = async (wirt, p) => {
@@ -701,6 +755,19 @@
                 for (const w of aufschluss(wirt)) STUDIO.szene.add(w);
                 STUDIO.wecke();
                 return stand.aufschluss;
+            }),
+        // die Felswand der Kollisionszone (`falte`): `faltung` 0..1 aus dem Feld der Geologie → window.__g für das Blindpaar
+        falte: (faltung = 1) =>
+            STUDIO.buehne.engine().then((wirt) => {
+                for (let o; (o = STUDIO.szene.getObjectByName("boden-falte")); ) {
+                    STUDIO.szene.remove(o);
+                    o.geometry.dispose();
+                }
+                const w = falte(wirt, +faltung);
+                STUDIO.szene.add(w);
+                STUDIO.wecke();
+                window.__g = w;
+                return stand.falte;
             }),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
