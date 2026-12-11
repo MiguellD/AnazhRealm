@@ -380,7 +380,7 @@ function nahtZeile(datei) {
     if (!f || typeof f !== "string" || !datei || !fs.existsSync(datei)) return;
     const px = AU.pngLesen(fs.readFileSync(datei));
     const n = AU.nahtLuma(px.u8, px.W, px.H, f.split(",").map(Number));
-    if (n) console.log(`  NAHT ${f}: Luma-Sprung ${n.sprung} % in Zeile ${n.zeile} (Mittel ${n.mittel}, Profil ${n.profil.join(" ")})`);
+    if (n) console.log(`  NAHT ${f}: Luma-Sprung ${n.sprung} % in Zeile ${n.zeile} · Knick ${n.knick} % in Zeile ${n.knickZeile} (Mittel ${n.mittel}, Profil ${n.profil.join(" ")})`);
 }
 // DER FARBTON DER FLECKEN (licht4 8.12., `bild … --fleck "gras=0.3,0.9,0.03;saeule=0.43,0.5,0.02"`): je Fleck Oklab L · C · h am
 // gespeicherten Bild (abnahme-urteil `fleckOklab`) — die Buntheit, mit der eine Farbe kippt, als Zahl statt als Wort
@@ -399,14 +399,23 @@ function fleckZeile(datei) {
 // waagrecht): der Leser des Kerns (planet-core `horizontImBild`) liest die Linie im gespeicherten Bild, das Gesetz ist die Tangente aus dem
 // EINEN Radius des Planeten der Welt (`_sonnenAnker.koerper.radiusKm`) bei der Augenhöhe über ihrem Meer (py − waterLevel). Dazu die
 // Probe des Kerns: der Leser an gemalten Bildern, der flache Mutant, der Nerv `horizontHaelt` gereizt und still
+// DER BILDWINKEL STEHT NEBEN DEM BILD (platz6 B14a; Hartley & Zisserman 2004: f = (H/2)/tan(fov/2) — die Kimm 3,209° aus 10 km,
+// gelesen mit einem Hand-fov 34,2 statt der 30 der Kamera, gab 3,683°): die abnahme.json des Bildes trägt pose.fov, ohne sie keine Zahl
+function bildPoseLesen(datei) {
+    const f = String(datei).replace(/\.png$/i, "") + ".abnahme.json";
+    const j = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
+    const p = j && (j.pose || j.kamera);
+    const fov = Number(p && p.fov);
+    if (!(fov > 0 && fov < 180)) throw new Absage(`--horizont: ${path.basename(String(datei))} trägt keine abnahme.json mit pose.fov — der Bildwinkel steht neben dem Bild, nie in der Hand`); // prettier-ignore
+    return { fov, ort: Array.isArray(p.ort) ? p.ort.map(Number) : null, blick: Array.isArray(p.blick) ? p.blick.map(Number) : null };
+}
 async function horizontZeile(datei, pose) {
     if (!argv.includes("--horizont") || !datei || !fs.existsSync(datei)) return;
     const P = require("../../planet-core.js");
     const [py, ly] = [Number(pose[1]), Number(pose[4])];
     const dx = Math.hypot(Number(pose[3]) - Number(pose[0]), Number(pose[5]) - Number(pose[2]));
     const nick = (Math.atan2(ly - py, dx) * 180) / Math.PI;
-    const fov = Number(opt("--fov"));
-    if (!(fov > 0)) throw new Absage("bild --horizont: das Sichtfeld fehlt — `--fov <Grad>`, senkrecht wie die Kamera der Welt");
+    const { fov } = bildPoseLesen(datei);
     const w = await rufe("/lesen", { code: "return { R: r._sonnenAnker ? r._sonnenAnker.koerper.radiusKm : null, meer: r.state.waterLevel }" }); // prettier-ignore
     const welt = (w && (w.ergebnis || w.wert || w)) || {};
     if (!(welt.R > 0)) throw new Absage(`bild --horizont: der Planet der Welt nennt keinen Radius (${JSON.stringify(welt).slice(0, 120)})`);
@@ -436,5 +445,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, horizontZeile, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungZeile, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore

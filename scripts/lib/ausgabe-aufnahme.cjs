@@ -1207,6 +1207,7 @@ function abnahmeMessen(opt) {
         pose: {
             kamera: [E.x, E.y, E.z].map((v) => +v.toFixed(3)),
             blick: [dir.x, dir.y, dir.z].map((v) => +v.toFixed(5)),
+            fov: Number.isFinite(cam.fov) ? +cam.fov.toFixed(4) : null, // der Bildwinkel (senkrecht) steht neben dem Bild: `--horizont` liest ihn hier (bildPoseLesen)
         },
         seitenfehler: window.__seitenfehler || 0,
     };

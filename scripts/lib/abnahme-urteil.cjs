@@ -10,7 +10,7 @@
 //                                      (scripts/lib/kamera-nah.cjs, dieselbe Formel wie gate:kamera-laub), Täter beim Namen; ein Leib
 //                                      nur ohne Ziel — mit Ziel steht er im Vordergrund (`vordergrund.leib`, w28-ziel-plan)
 //   ziel   { name, imBild, ndc, frei, vor, abstand } | null     das benannte Ziel: im Bild und ohne Verdecker davor
-//   pose   { kamera, blick }            wahl { versucht, posen }    seitenfehler (Zahl)
+//   pose   { kamera, blick, fov }        wahl { versucht, posen }    seitenfehler (Zahl)
 // Das Urteil liest die SCHWELLEN als Datum `{ feld, op, wert }`. Ein null-Wert ist ROT (ungemessen ist nie grün); ein Feld
 // mit `wenn` gilt nur, wenn die Messung den Teil trägt (das Ziel ist benannt). Der Satz „messung" (ein Mess-Frame, kein
 // Beweisbild: 32×18 Takt-Bilder, Luma-Proben der Post-Kette) prüft nur Stand, Bühne und Gerät — er steht in der Zeile.
@@ -217,8 +217,16 @@ function nahtLuma(u8, W, H, [x0, x1, y0, y1], k = Math.max(3, Math.round(H / 100
         const j = Math.abs(L[i] - L[i - k]);
         if (j > sprung) [sprung, zeile] = [j, c + i];
     }
+    // DER KNICK (B14a 11.12.): der Gang der Luma über k Zeilen gegen den Gang der k Zeilen davor — ein Verlauf aus EINER Luft ändert
+    // seinen Gang stetig (der steile Fall unter der Kimm ist Gang, kein Knick), eine Naht kehrt ihn um oder bricht ihn
+    let [knick, knickZeile] = [0, c];
+    for (let i = 2 * k; i < L.length; i++) {
+        const j = Math.abs(L[i] - 2 * L[i - k] + L[i - 2 * k]);
+        if (j > knick) [knick, knickZeile] = [j, c + i - k];
+    }
     const profil = L.filter((_, i) => i % Math.max(1, Math.round(L.length / 12)) === 0).map((v) => Math.round(v));
-    return { sprung: +((100 * sprung) / Math.max(1e-6, mittel)).toFixed(1), zeile, mittel: +mittel.toFixed(1), profil };
+    const pz = (v) => +((100 * v) / Math.max(1e-6, mittel)).toFixed(1);
+    return { sprung: pz(sprung), zeile, knick: pz(knick), knickZeile, mittel: +mittel.toFixed(1), profil };
 }
 // DER FARBTON EINES FLECKS (licht4 8.12., `bild … --fleck "name=x,y,r;…"`, Anteile des Bilds, r in Anteilen der Höhe): das Mittel der
 // linearen Farbe im Kreis → Oklab (Ottosson 2020) — L, die Buntheit C (die eben merkliche Differenz 0,02, W3C CSS Color 4), der Farbton
