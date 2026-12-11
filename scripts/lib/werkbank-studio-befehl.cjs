@@ -429,23 +429,49 @@ function studioGeraetWahlSelbsttest() {
     if (W({ last: { hier: frei, heim: null } }).fern !== null) f.push("studioGeraetWahl: Heim-Last unbekannt → nicht hier");
     if (W({ heimHatte: true, last: { hier: frei, heim: voll } }).fern !== "OMEN" || W({ eigenHier: true, last: { hier: voll, heim: frei } }).fern !== null) f.push("studioGeraetWahl: die Tür eines Halters wandert"); // prettier-ignore
     if (W({ heim: null, last: {} }).fern !== undefined) f.push("studioGeraetWahl: ohne fremde Heim-Tür nicht der Weg dieses Geräts");
+    // (A25) der Nerv studio-wahl-welt: eine Welt-Tür unter den Türen der Wahl feuert, ohne sie schweigt er
+    if (!studioWahlWeltFrei([4470, 4496], [4496]) || studioWahlWeltFrei([4470, 4471], [4496])) f.push("studioWahlWeltFrei: der Nerv schweigt am Bruch oder spricht ohne ihn"); // prettier-ignore
+    // (A25) die Last hier kommt aus dem Gedächtnis der eigenen Tür: frisch → p95, alt → keine Bildzeit und der Fehler beim Namen
+    const G = require("./brief.cjs").tuerGedaechtnis, jetzt = 1e6; // prettier-ignore
+    const blatt = (um) => ({ welt: { akt: G({ leistung: { p95: 66 } }, um) }, fremd: { OMEN: { akt: G({ leistung: { p95: 33 }, fremd: [{ baum: "gast-a" }, { baum: "gast-b" }] }, jetzt) } } }); // prettier-ignore
+    const frisch = studioLastAusBlatt(blatt(jetzt - 5000), "OMEN", [{}], "gast-b", jetzt), alt = studioLastAusBlatt(blatt(jetzt - 4 * 60e3), "OMEN", [], "gast-b", jetzt); // prettier-ignore
+    if (frisch.hier.p95 !== 66 || frisch.hier.alterS !== 5 || frisch.heim.p95 !== 33 || frisch.heim.studios !== 1 || frisch.fehler) f.push("studioLastAusBlatt: das frische Gedächtnis trägt die Last nicht"); // prettier-ignore
+    if (alt.hier.p95 !== null || !/alt/.test(alt.fehler || "")) f.push("studioLastAusBlatt: ein altes Gedächtnis zählt als Bildzeit");
     return f;
 }
 // die Geschichte der Wahl: ein Öffnen an der Heim-Tür ist ein Ereignis mit Zeit, danach fahren sieh/tausch/ende seines Baums dorthin
 const studioOrtDatei = () => path.join(require("os").tmpdir(), `werkbank-studio-ort-${path.basename(root)}.json`);
-// die Last beider Geräte: hier die Halter an den Studio-Türen und die Bildzeit der Welt, an der Heim-Tür ihr Gedächtnis im Wunden-Blatt
+// (A25) DIE WAHL RUFT KEINE WELT (kube-scheduler 2024: filtern und werten aus dem Cache des Informers, kein API-Ruf je Pod): die Last
+// beider Geräte steht im Wunden-Blatt — hier `welt.akt` (das Gedächtnis der eigenen Tür, buch-wache `schreibeWunden`), dort `fremd[heim].akt`;
+// gerufen werden nur die Studio-Türen (Halter, keine Welt). Bis hier rief jeder Studio-Zug eines Baums mit fremder Heim-Tür `/akt` an der
+// Welt dieses Geräts (Frist 1500 ms) — auch, wenn das Studio danach an der Heim-Tür fuhr: die Welt des anderen Geräts nahm den Ruf
+// Nerv studio-wahl-welt (rein, ≤ 20 Türen): eine Welt-Tür unter den Türen, die die Wahl ruft → Zeile beim Namen, sonst null
+const studioWahlWeltFrei = (tueren, welten) => ((w) => (w.length ? `NERV studio-wahl-welt: die Wahl des Studio-Geräts riefe die Welt-Tür :${w.join(", :")} (Schwelle 0 Rufe an eine Welt je Studio-Zug, A25) — sie bleibt ungerufen · Täter scripts/lib/werkbank-studio-befehl.cjs studioLastLesen` : null))(tueren.filter((t) => welten.includes(t))); // prettier-ignore
+// (rein) das Wunden-Blatt + die lebenden Halter hier → die Last beider Geräte; fehlt das Gedächtnis hier oder ist es alt, zählt seine
+// Bildzeit nicht (p95 null) und `fehler` nennt es beim Namen (`tuerAusGedaechtnis`, Schwelle 3 Abgleiche)
+function studioLastAusBlatt(blatt, heim, leben, meinGast, jetzt) {
+    const B = require("./brief.cjs"), b = blatt || {}; // prettier-ignore
+    const hier = B.tuerAusGedaechtnis(b.welt && b.welt.akt, jetzt, "dieses Gerät");
+    const dort = b.fremd && b.fremd[heim] ? B.tuerAusGedaechtnis(b.fremd[heim].akt, jetzt, heim).akt : null;
+    const gaeste = dort ? new Set((dort.fremd || []).map((x) => String((x && x.baum) || "")).filter((g) => /^gast-/.test(g) && g !== meinGast)).size : 0; // prettier-ignore
+    const p95 = (a) => (a && a.leistung && Number.isFinite(a.leistung.p95) ? a.leistung.p95 : null);
+    return { hier: { studios: leben.length, p95: p95(hier.akt), alterS: hier.akt ? hier.akt.alterS : null }, heim: dort ? { studios: gaeste, p95: p95(dort) } : null, fehler: hier.fehler || null }; // prettier-ignore
+}
 async function studioLastLesen(heim) {
     const meinGast = `gast-${path.basename(root)}`, tueren = []; // der Gast-Baum, den studioGastBaum (werkbank-reflex-start.cjs) für diesen Baum anlegt
     for (let t = STUDIO_TUEREN.von; t <= STUDIO_TUEREN.bis; t++) tueren.push(t);
-    const [halter, welt] = await Promise.all([Promise.all(tueren.map((t) => studioAkt(t, 800))), studioAkt(studioMeister(), 1500)]);
+    let blatt = null;
+    try { blatt = JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), require("./brief.cjs").TUER_GED.blatt), "utf8")); } catch {} // prettier-ignore
+    const welten = [studioMeister(), blatt && blatt.welt && blatt.welt.tuer].filter(Number.isInteger);
+    const nerv = studioWahlWeltFrei(tueren, welten);
+    const gerufen = tueren.filter((t) => !welten.includes(t));
+    const halter = await Promise.all(gerufen.map((t) => studioAkt(t, 800)));
     const leben = halter.filter((h) => h && h.studio);
     const eigenHier = leben.some((h) => [meinGast, path.basename(root)].includes(path.basename(String(h.baum || ""))));
-    let g = null;
-    try { g = JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), require("./brief.cjs").TUER_GED.blatt), "utf8")).fremd || {}; } catch {} // prettier-ignore
-    const dort = g && g[heim] ? require("./brief.cjs").tuerAusGedaechtnis(g[heim].akt, Date.now(), heim).akt : null;
-    const gaeste = dort ? new Set((dort.fremd || []).map((x) => String((x && x.baum) || "")).filter((b) => /^gast-/.test(b) && b !== meinGast)).size : 0; // prettier-ignore
-    const p95 = (a) => (a && a.leistung && Number.isFinite(a.leistung.p95) ? a.leistung.p95 : null);
-    return { eigenHier, last: { hier: { studios: leben.length, p95: p95(welt) }, heim: dort ? { studios: gaeste, p95: p95(dort) } : null } };
+    const { hier, heim: dort, fehler } = studioLastAusBlatt(blatt, heim, leben, meinGast, Date.now());
+    const weltRufe = gerufen.filter((t) => welten.includes(t)).length;
+    const zeile = `Rufe ${gerufen.length} Studio-Türen · ${weltRufe} Welt-Türen · Last hier ${hier.alterS != null ? `aus dem Gedächtnis (${hier.alterS} s)` : `ohne Bildzeit: ${fehler}`}`; // prettier-ignore
+    return { eigenHier, last: { hier, heim: dort }, zeile: [nerv, zeile].filter(Boolean).join(" · ") };
 }
 async function studioGeraetWaehlen(verb) {
     const erzwungen = hat("gast-hier") ? null : argv.includes("--geraet") ? fernHost() || undefined : undefined;
@@ -454,8 +480,9 @@ async function studioGeraetWaehlen(verb) {
     let gemerkt = null;
     try { gemerkt = JSON.parse(fs.readFileSync(studioOrtDatei(), "utf8")); } catch {} // prettier-ignore
     const heimHatte = !!(gemerkt && gemerkt.host === heim && Date.now() - gemerkt.um < STUDIO_ORT.merkMs) && !STUDIO_ORT.oeffnen.includes(verb);
-    const { eigenHier, last } = await studioLastLesen(heim);
+    const { eigenHier, last, zeile } = await studioLastLesen(heim);
     const w = studioGeraetWahl({ heim, verb, eigenHier, heimHatte, last });
+    w.grund += ` · ${zeile}`;
     if (STUDIO_ORT.oeffnen.includes(verb) && w.fern) fs.writeFileSync(studioOrtDatei(), JSON.stringify({ host: w.fern, um: Date.now() }));
     else if ((STUDIO_ORT.oeffnen.includes(verb) && w.fern === null) || (verb === "ende" && w.fern)) fs.rmSync(studioOrtDatei(), { force: true }); // prettier-ignore
     return w;
@@ -686,5 +713,5 @@ function studioHorizontZeile(datei) {
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)}`); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, studioWahlWeltFrei, studioLastAusBlatt }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, bildPoseLesen, fernHost, horizontKanteKm, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
