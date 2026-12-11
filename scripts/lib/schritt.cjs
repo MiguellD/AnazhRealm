@@ -231,6 +231,95 @@ function standSchweigtHaelt(G, k, jetzt) {
     if (art("stand") && !G.standGrund) return `NERV STAND-SCHWEIGT: der Stand von ${G.name} steht seit ${Math.round((jetzt - (G.standUm || 0)) / 1e3)} s bei sprechender Stimme ohne Grund · Täter scripts/lib/werkbank-buch-wache.cjs sende (der Wächter nennt nicht, warum er keinen Stand sendet)`; // prettier-ignore
     return "";
 }
+// (platz1, A47 rot → vorwärts) DER UMSCHLAG KÜRZT TIEF, NIE EIN FELD DER ANSICHT (Koordinator 11.12.: nach 950c1fcc leerte der Wächter
+// der Radeon `schlange` ganz — „Stand gekürzt auf 30614 Zeichen: schlange“ —, Karte 2, Schlange, Plätze und Grok fielen aus der
+// Meister-Ansicht; ein geleertes `welt` heißt dort „Tür schweigt“). Rein, auf einer Kopie: reicht der Stand über `grenze`, kürzt er
+// (1) lange Texte stufenweise (240 → 120 → 60 Zeichen), (2) die längste Liste in der Tiefe, nie eine Reihe der Ansicht selbst
+// (Arbeiter, Geräte, Plätze), (3) zuletzt ein entbehrliches Feld (Wunden, Eiche, Beendet, Tod) → { data, gekuerzt }. Die Grenze setzt
+// der Signal-Dienst: `data` ≤ 65 536 Zeichen (signaling-server.js, subworld-net), der Wächter hält WERK.groesse darunter
+const UMSCHLAG = Object.freeze({ text: [240, 120, 60], reihe: ["arbeiter", "geraete", "schlange.plaetze"], entbehrlich: ["wunden", "eiche", "beendet", "tod"], kopf: ["type", "pv", "geraet", "rolle", "tuer", "kopf", "seit", "voll", "mass"] }); // prettier-ignore
+function standUmschlag(S, grenze, mutante = null) {
+    const K = JSON.parse(JSON.stringify(S));
+    let data = JSON.stringify(K);
+    const gekuerzt = [];
+    const merk = (w) => gekuerzt.includes(w) || gekuerzt.push(w);
+    const kopf = new Set(UMSCHLAG.kopf);
+    // jede Stelle (Eltern, Schlüssel, Pfad) unter den Feldern außer dem Kopf, bis Tiefe 5
+    const stellen = (o, pfad, aus) => {
+        for (const k of Object.keys(o)) {
+            if (!pfad.length && kopf.has(k)) continue;
+            const p = pfad.length ? `${pfad}.${k}` : k;
+            aus.push([o, k, p]);
+            if (o[k] && typeof o[k] === "object" && p.split(".").length < 5) stellen(o[k], p, aus);
+        }
+        return aus;
+    };
+    const ohneZahl = (p) => p.replace(/\.\d+(?=\.|$)/g, "");
+    if (mutante === "ganzes Feld") {
+        // die Mutante: der Weg von 950c1fcc — das größte Feld halbiert oder geleert
+        for (let n = 0; data.length > grenze && n < 24; n++) {
+            const [k] = Object.keys(K).filter((x) => !kopf.has(x) && x !== "arbeiter" && K[x] != null).map((x) => [x, JSON.stringify(K[x]).length]).sort((a, b) => b[1] - a[1])[0] || []; // prettier-ignore
+            if (!k) break;
+            K[k] = Array.isArray(K[k]) && K[k].length > 1 ? K[k].slice(0, K[k].length >> 1) : null;
+            merk(k);
+            data = JSON.stringify(K);
+        }
+        return { data, gekuerzt };
+    }
+    for (const L of UMSCHLAG.text) {
+        if (data.length <= grenze) break;
+        for (const [o, k, p] of stellen(K, "", [])) if (typeof o[k] === "string" && o[k].length > L) (o[k] = `${o[k].slice(0, L - 1)}…`), merk(`${ohneZahl(p)} ≤ ${L}`); // prettier-ignore
+        data = JSON.stringify(K);
+    }
+    for (let n = 0; data.length > grenze && n < 64; n++) {
+        const [o, k, p] = stellen(K, "", []).filter(([o, k, p]) => Array.isArray(o[k]) && o[k].length > 1 && !UMSCHLAG.reihe.includes(ohneZahl(p))).map((x) => [...x, JSON.stringify(x[0][x[1]]).length]).sort((a, b) => b[3] - a[3])[0] || []; // prettier-ignore
+        if (!o) break;
+        o[k] = o[k].slice(0, o[k].length >> 1);
+        merk(`${ohneZahl(p)} halb`);
+        data = JSON.stringify(K);
+    }
+    for (const e of UMSCHLAG.entbehrlich) {
+        if (data.length <= grenze) break;
+        if (K[e] != null) (K[e] = null), merk(`${e} leer`), (data = JSON.stringify(K));
+    }
+    return { data, gekuerzt };
+}
+// (rein, O(Felder)) DER NERV DES UMSCHLAGS: ein Feld der Ansicht (`schlange` mit Karte, `welt`, `geraete`, `arbeiter`, `haushalt`, `akt`),
+// das der Stand vor dem Kürzen trug, fehlt danach nie, und keine Reihe der Ansicht wird kürzer → "" (still) oder der Bruch mit Täter
+function standUmschlagHaelt(S, data) {
+    let N = null;
+    try {
+        N = JSON.parse(data);
+    } catch {
+        return "NERV UMSCHLAG: der gekürzte Stand ist kein JSON · Täter scripts/lib/schritt.cjs standUmschlag";
+    }
+    const weg = ["schlange", "welt", "geraete", "arbeiter", "haushalt", "akt"].filter((k) => S[k] != null && N[k] == null);
+    if (S.schlange && S.schlange.karte && N.schlange && !N.schlange.karte) weg.push("schlange.karte");
+    const kuerzer = ["arbeiter", "geraete"].filter((k) => Array.isArray(S[k]) && (!Array.isArray(N[k]) || N[k].length < S[k].length));
+    if (S.schlange && Array.isArray(S.schlange.plaetze) && N.schlange && (N.schlange.plaetze || []).length < S.schlange.plaetze.length) kuerzer.push("schlange.plaetze"); // prettier-ignore
+    if (!weg.length && !kuerzer.length) return "";
+    return `NERV UMSCHLAG: der Stand von ${S.geraet || "?"} verlor beim Kürzen ${[...weg.map((k) => `${k} ganz`), ...kuerzer.map((k) => `Reihen in ${k}`)].join(", ")} (${JSON.stringify(S).length} → ${data.length} Zeichen) · Täter scripts/lib/schritt.cjs standUmschlag`; // prettier-ignore
+}
+// der Selbsttest des Umschlags: ein Stand wie der der Radeon um 17:49 (Schlange mit langen Zeilen über dem Umschlag) passt hinein und trägt
+// Karte, jede Zeile, jeden Platz, die Welt; der Nerv schweigt — die Mutante „ganzes Feld“ (der Weg von 950c1fcc) leert die Schlange, er feuert
+function standUmschlagSelbsttest() {
+    const f = [];
+    const zeile = (b, i) => ({ id: `${b}${i}`, buch: "scripts/lib/brief.cjs", titel: `${"Der Brief liest die Zweige der Zeile als Erbe ".repeat(8)}${i}`, ort: "scripts/lib/brief.cjs:1214".repeat(6), sprosse: "s".repeat(300), halter: null }); // prettier-ignore
+    const S = { type: "werk-stand", pv: 1, geraet: "Radeon", rolle: "meister", tuer: 4496, welt: { zustand: "steht", folge: "GRUEN" }, akt: { um: 1 }, haushalt: { usd: 1 }, wunden: [{ buch: "w".repeat(900) }], arbeiter: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: `platz${i}`, buecher: ["a", "b", "c", "d"] })), geraete: [{ name: "OMEN" }, { name: "Radeon" }], schlange: { A: Array.from({ length: 60 }, (_, i) => zeile("A", i)), B: Array.from({ length: 30 }, (_, i) => zeile("B", i)), C: Array.from({ length: 10 }, (_, i) => zeile("C", i)), plaetze: [{ macher: "platz1", zeilen: ["A28"] }], karte: { heute: 900, sprossen: 1718 }, grok: { n: 1 } } }; // prettier-ignore
+    const grenze = 30000;
+    if (JSON.stringify(S).length <= grenze) f.push("UMSCHLAG: der Fall liegt nicht über dem Umschlag");
+    const u = standUmschlag(S, grenze);
+    const N = JSON.parse(u.data);
+    if (u.data.length > grenze) f.push(`UMSCHLAG: ${u.data.length} Zeichen über ${grenze}`);
+    if (!N.schlange || !N.schlange.karte || N.schlange.A.length !== 60 || N.schlange.C.length !== 10 || !N.welt || N.geraete.length !== 2 || N.arbeiter.length !== 7) f.push(`UMSCHLAG: ein Feld der Ansicht fiel (${u.gekuerzt.join(", ")})`); // prettier-ignore
+    if (!S.schlange.A[0].sprosse.length || S.schlange.A[0].sprosse.length !== 300) f.push("UMSCHLAG: das Kürzen änderte den Stand des Wächters selbst");
+    if (standUmschlagHaelt(S, u.data)) f.push(`UMSCHLAG: der Nerv feuert ohne Bruch — ${standUmschlagHaelt(S, u.data)}`);
+    const klein = { ...S, schlange: { ...S.schlange, A: [], B: [], C: [] } };
+    if (standUmschlag(klein, grenze).gekuerzt.length) f.push("UMSCHLAG: ein Stand unter dem Umschlag wurde gekürzt");
+    const m = standUmschlag(S, grenze, "ganzes Feld");
+    if (!/schlange ganz/.test(standUmschlagHaelt(S, m.data))) f.push("UMSCHLAG: die Mutante „ganzes Feld“ leerte die Schlange, der Nerv schwieg");
+    return f;
+}
 // das Maß des Geräts (rein): `schritte` die Einträge der Tür (Map oder Objekt, je mit `luecken`) → ms (p90 der Lücken, nearest rank) oder
 // null unter massN Lücken (dann gilt KACHEL.orangeMs)
 function geraetMass(schritte) {
@@ -1738,7 +1827,7 @@ function schritteTafel(s) {
 // Zahlen der Basis, drei eigene Kriterien mit Kurve und Siegen 2 · 1 · 0, keiner bricht ein MUSS → I 8.85 ↔ II 4.23, Sieger I
 const NUTZWERT_BEISPIEL = "I | II ; T1 | 1/1 | 0/1 ; T5 | 5 | 20 ; T2 | 1 | 2 ; T3 | 0 | 0,5 ; W4 | 3 | 1 ; W1 | 3 | 1 ; T4 | 0 | 1 ; W2 | 1 | 0 ; W3 | 60 | 30 ; Kacheln je Gerät | zu 0/9 | P 2 | 9 | 6 ; Tür-ms | ab 0/100 | P 1 | 20 | 50 ; Zeilen | opt 0/7/14 | P 0 | 7 | 10 ; MUSS | - | -"; // prettier-ignore
 function schrittSelbsttest() {
-    const f = [];
+    const f = [...standUmschlagSelbsttest()];
     const d = {};
     const m = new Map();
     let t = Date.parse("2026-12-05T10:00:00Z");
@@ -2948,4 +3037,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, mappeFuerLeser, pfadReist, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
