@@ -42,7 +42,10 @@ async function landeBefehl() {
         // `schritt A` und `lande` verlangten die Blätter seines Studio-Briefs, die Heilung lebte nur als fremder Tausch, und die Treppe 0
         // hätte sie beim nächsten Wurf zurückgetauscht): nennt der Kopf „Rot zuerst: <Täter>“ (Betreff oder Rumpf), landet er mit dem
         // K-Blatt allein — der Täter steht im Rumpf, die Heilung im Soll-Ist; die Wand des Studio-Bilds gilt für ihn nicht
-        const rotZuerst = (rotZuerstT = landeRotZuerst(`${opt("-m", "") || ""}\n${gitRuf("log", "-1", "--format=%B").stdout || ""}`));
+        // (platz7, FUND fec75633e1) nur der Text DIESES Kopfs: `-m`/`-F`, sonst der gebaute Kopf, solange er nicht schon auf der Linie steht
+        const fRot = opt("-F", "");
+        const rotT = require("./schritt.cjs").rotText({ m: opt("-m", "") || "", f: fRot && fs.existsSync(fRot) ? fs.readFileSync(fRot, "utf8") : "", kopf: gitDa("log", "-1", "--format=%B").stdout || "", kopfGelandet: gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status === 0 }); // prettier-ignore
+        const rotZuerst = (rotZuerstT = landeRotZuerst(rotT));
         const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
         if (st && st.fehler) rot(st.fehler);
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
