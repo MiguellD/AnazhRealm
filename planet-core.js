@@ -3153,6 +3153,51 @@
     if (h > 0 && Math.min(tW, tS) >= MEEREIS.tfC) return 'Eis ' + h.toFixed(2) + ' m über Meer, dessen kältestes Mittel ' + Math.min(tW, tS).toFixed(1) + ' °C nie unter Tf ' + MEEREIS.tfC.toFixed(2) + ' °C fällt';
     return null;
   }
+  // B18 DAS SCHOLLEN-FELD: die Dicke h gibt Lücke und Durchmesser D der Scholle — Pfannkuchen 0,3–3 m (Wadhams et al. 1987),
+  // Packeis Ende Winter mit Rinnen von 1–3 % der Fläche (egusphere-2025-6155), Schollen bis O(100) m (Stern et al. 2018).
+  // `rand` = halbe Lücke in Teilen des Inkreises: eine Zelle, um r·rand geschrumpft, deckt (1 − rand)². Der Shader (wasser-hydro
+  // `_eisDeckung`) rechnet dieselbe Formel aus `U.eisMeer.y` — EINE Quelle: diese Konstanten.
+  const MEEREIS_SCHOLLE = Object.freeze({ winter: 0.02, jung: 0.6, hJung: 0.12, pfann: 1.5, hD: 0.1, dMax: 200 });
+  function meerSchollen(h, aus) {
+    if (!(h >= 0)) throw new Error('planet-core meerSchollen: die Dicke fehlt');
+    const S = MEEREIS_SCHOLLE;
+    const o = aus || {};
+    o.luecke = Math.min(1, S.winter + S.jung * Math.exp(-h / S.hJung));
+    o.D = Math.min(S.dMax, S.pfann * Math.exp(h / S.hD));
+    o.rand = 1 - Math.sqrt(1 - o.luecke);
+    return o;
+  }
+  // der Nerv: Packeis (h ≥ 0,5 m) trägt Rinnen 0,5–4,5 % (Band 1–3 % ± 50 %) und Schollen ≥ 10 m, Pfannkuchen (h < 0,05 m) 0,3–3 m
+  function schollenHaelt(s, h) {
+    if (h >= 0.5 && !(s.luecke >= 0.005 && s.luecke <= 0.045 && s.D >= 10))
+      return 'Packeis ' + h.toFixed(2) + ' m: Lücke ' + (100 * s.luecke).toFixed(1) + ' % (Soll 0,5 … 4,5 %), Scholle ' + s.D.toFixed(1) + ' m (Soll ≥ 10 m) — egusphere-2025-6155';
+    if (h > 0 && h < 0.05 && !(s.D >= 0.3 && s.D <= 3))
+      return 'Pfannkuchen ' + h.toFixed(3) + ' m: Scholle ' + s.D.toFixed(2) + ' m außerhalb 0,3 … 3 m (Wadhams et al. 1987)';
+    return null;
+  }
+  // C83 die NÄCHSTE Küste, deren Meer am Ende des Winters ≥ minH Eis trägt (Perovich 2003: Erst-Jahres-Eis ≥ 0,5 m, SHEBA 1,9 m):
+  // Ringe von 25 km um den Ort (Einheitsvektor), der erste Meer-Ort mit Eis, dann den Strahl zurück bis zum Land — reine Funktion
+  function meereisKueste(S, x0, y0, z0, maxKm, minH) {
+    pruefScheibe(S);
+    const R = S.R, tb = new Float64Array(6), o = {}, K = {}, ST = 25, bl = new Float64Array(2), GRAD = 180 / Math.PI;
+    tangente(x0, y0, z0, tb);
+    const auf = (w, c, s, v) => { const cw = Math.cos(w), sw = Math.sin(w); for (let k = 0; k < 3; k++) v[k] = cw * (k ? (k === 1 ? y0 : z0) : x0) + sw * (c * tb[k] + s * tb[3 + k]); return v; };
+    const v = new Float64Array(3), u = new Float64Array(3);
+    for (let d = ST; d <= maxKm; d += ST) {
+      const n = Math.max(8, Math.ceil((TAU * d) / ST));
+      for (let i = 0; i < n; i++) {
+        const f = (TAU * i) / n, c = Math.cos(f), s = Math.sin(f);
+        auf(d / R, c, s, v); planetPunktR(S, v[0], v[1], v[2], 40, o); if (o.hoeheM > 0) continue;
+        planetKlimaR(S, v[0], v[1], v[2], 0, K, o);
+        const h = meereisDicke(K.tWinterC, K.tSommerC, NaN, K.jahrTage); if (h < minH) continue;
+        let km = d - 5; // der Strahl zurück in 5 km bis zum ersten Land: dort steht der Spieler, das Meer vor ihm
+        for (; km > 0; km -= 5) { auf(km / R, c, s, u); planetPunktR(S, u[0], u[1], u[2], 40, o); if (o.hoeheM > 0) break; }
+        planetBreiteLaenge(u[0], u[1], u[2], bl);
+        return { breite: bl[0] * GRAD, laenge: bl[1] * GRAD, km, meerKm: d, h, tWinterC: K.tWinterC, tSommerC: K.tSommerC };
+      }
+    }
+    return null;
+  }
   // Köppen (Peel et al. 2007) und Whittaker als reine Tafel über (tSommer, tWinter, tJahr, N, Sommer-Anteil); Monats-Gang als Sinus
   function planetBiom(K, hoeheM, aus) {
     const o = aus || {};
@@ -4747,7 +4792,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt, meereisKueste, MEEREIS_SCHOLLE, meerSchollen, schollenHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,

@@ -1550,7 +1550,8 @@ class AnazhRealm_bild_sicht {
         // der Schnee auf dem Eis: das Band der Schneegrenze in Welt-Höhe (`_eisSchneeBand`, derselbe Schreiber)
         const uEisSchnee = uniform(new THREE.Vector2(1e6, 1e6 + 1));
         // das Meer: Spiegel und Dicke des Meereises (B18, `meerEis`; ohne Schreiber kein Meer-Anteil)
-        const uEisMeer = uniform(new THREE.Vector2(-1e6, 0));
+        // z das Freibord des Meereises, w das Freibord der Säule unter dem Auge (gelaende-core `eisFreibord`, derselbe Schreiber)
+        const uEisMeer = uniform(new THREE.Vector4(-1e6, 0, 0, 0));
         const windF = float(WG.wind[0]).add(uWind.mul(WG.wind[1]));
 
         // 2D-Hash + Value-Noise. Der Hash ist pcg2d (Jarzynski & Olano 2020, derselbe wie `_pcg2d`) auf dem ganzzahligen
@@ -1638,11 +1639,17 @@ class AnazhRealm_bild_sicht {
         // Gefrorenes Wasser wogt und kräuselt nicht (`fluessig` 0): die Deckung des Eises (`_eisDeckung`) an der Welt-Höhe
         // und der Säule, die auch die Farbe liest.
         const eisU = { eisNull: uEisNull, eisVoll: uEisVoll, eisSchnee: uEisSchnee, eisMeer: uEisMeer };
-        const fluessig = float(1.0).sub(
-            this._eisDeckung(TSL, eisU, modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y.add(gezeitHebt), aDepthV)
-        );
+        const yEis = modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y.add(gezeitHebt);
+        const fluessig = float(1.0).sub(this._eisDeckung(TSL, eisU, yEis, aDepthV));
+        // DIE SCHOLLE SCHWIMMT (B18): die Decke ragt um ihr Freibord über den Spiegel (Archimedes, `eisFreibord`) — am Meer-Anteil
+        // das des Meereises, sonst das der Säule unter dem Auge; derselbe Wert, auf dem der Körper steht (`_eisAt`)
+        const EISK = globalThis.__gelaendeCore.EIS;
+        const meerEisV = float(1.0).sub(smoothstep(float(EISK.brack[0]), float(EISK.brack[1]), yEis.sub(uEisMeer.x)));
+        const eisHebt = float(1.0)
+            .sub(fluessig)
+            .mul(mix(uEisMeer.w, uEisMeer.z, meerEisV));
 
-        const p = positionLocal.add(vec3(float(0.0), gezeitHebt, float(0.0)));
+        const p = positionLocal.add(vec3(float(0.0), gezeitHebt.add(eisHebt), float(0.0)));
         // Welt-verankert: mesh.position = (0,0,0), positionLocal.xz = Welt-xz. Offene SEE (`aWaveV`) trägt
         // `oceanSwell`; See + Fluss eine organische, advektierte Mehr-Oktav-Noise-Kräuselung (keine Sinus-
         // Kämme, kein fixes Gitter → keine parallelen Linien/6-Ecke an Konfluenzen); der Fluss driftet
@@ -1908,7 +1915,7 @@ class AnazhRealm_bild_sicht {
             sunCol: uSunCol,
             sunDir: uSunDir,
             light: uLight,
-            eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV),
+            eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV, vWorldPos.xz),
             eisSchnee: this._eisSchneeDeckung(TSL, eisU, vWorldPos.y),
         });
         const fw = foamD.mul(0.7);

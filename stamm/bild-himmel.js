@@ -4701,7 +4701,12 @@ class AnazhRealm_bild_himmel {
                 const E = this._eisLinien();
                 uniforms.eisNull.value.fromArray(E.null);
                 uniforms.eisVoll.value.fromArray(E.voll);
-                uniforms.eisMeer.value.set(E.wl, E.meer); // das Meer: Spiegel und Dicke (B18, `meerEis`)
+                // das Meer: Spiegel, Dicke und Freibord (B18, `meerEis`, `eisFreibord`); w das Freibord der Säule unter dem Auge —
+                // dieselbe Oberkante, auf der der Körper steht (`_eisAt`)
+                const cam = this.state.camera;
+                const oben = cam && E.traegtAb < Infinity ? this._eisAt(cam.position.x, cam.position.z) : null;
+                const fHier = oben === null ? 0 : oben - this._koerperWasser(cam.position.x, cam.position.z, -Infinity);
+                uniforms.eisMeer.value.set(E.wl, E.meer, E.meerFreibord, fHier);
                 uniforms.eisSchnee.value.fromArray(this._eisSchneeBand());
                 // die Zunge der Saat (`_schneeZungeTafel`): ein Sprung in eine andere Lage schreibt ihre Perm-Tafel im selben Takt
                 if (this._schneeZungeTex) this._schneeZungeTafel();
@@ -5453,6 +5458,11 @@ class AnazhRealm_bild_himmel {
         const grund = globalThis.__planetCore.meereisHaelt(M.h, M.tW, M.tS);
         if (grund)
             this._bruchMelden("MEEREIS: " + grund + " — Täter gelaende-core meerEis (B18, Quelle Perovich 2003)");
+        // DAS FREIBORD DES MEERS (B18): die Scholle ragt f = h · (1 − ρ_Eis/ρ_Meer) über den Spiegel; der Nerv `freibordHaelt`
+        // (Archimedes · EOS-80, 0,066 … 0,130 h) schweigt bis zum Bruch
+        const meerFreibord = K.eisFreibord(L, wl, K.EIS.meerSchicht, stoff, M.h);
+        const frei = K.freibordHaelt(meerFreibord, M.h);
+        if (frei) this._bruchMelden("FREIBORD: " + frei + " — Täter gelaende-core eisFreibord (B18, platz5)");
         const linie = (tiefe, soll) => {
             const dicke = (y) => K.seeEisDicke(L, y, saison, tiefe, (tr) => this._temperaturFeld(y, tr), stoff);
             let [lo, hi] = [unten, oben];
@@ -5482,6 +5492,7 @@ class AnazhRealm_bild_himmel {
             null: knoten.map((d) => linie(d, 1e-3)),
             voll,
             meer: M.h,
+            meerFreibord,
             traegtAb: M.h >= K.EIS.traegt ? unten : voll[0] < oben ? voll[0] : Infinity,
         });
     }

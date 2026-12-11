@@ -1096,10 +1096,14 @@ class AnazhRealm_wasser_hydro {
         // zwei Tage nach dem Gesetz (die Linie 1,74 m über der wahren am Tag 275, an 1,5 m Säule 2,03 m).
         // die Linien tragen das Süßwasser: am Meer-Anteil (unter wl + brack) urteilt immer die Dicke (B18, `meerEis`)
         const K = globalThis.__gelaendeCore;
-        return (spiegel >= E.voll[3] && spiegel >= E.wl + K.EIS.brack[1]) ||
-            this._eisDickeAt(spiegel, spiegel - g) >= globalThis.__gelaendeCore.EIS.traegt
-            ? spiegel
-            : null;
+        const h = this._eisDickeAt(spiegel, spiegel - g);
+        if (!((spiegel >= E.voll[3] && spiegel >= E.wl + K.EIS.brack[1]) || h >= K.EIS.traegt)) return null;
+        // DIE SCHOLLE SCHWIMMT (B18): der Körper steht auf der Oberkante des Eises, f = h · (1 − ρ_Eis/ρ_Wasser) über dem
+        // Spiegel (gelaende-core `eisFreibord`, Archimedes · EOS-80: See 0,083 h, Meer 0,108 h) — bis B18 stand er im Spiegel.
+        const f = K.eisFreibord(this._gelaende(), spiegel, spiegel - g, this._wasserStoff(), h);
+        const bruch = K.freibordHaelt(f, h);
+        if (bruch) this._bruchMelden("FREIBORD (B18) an " + Math.round(x) + "|" + Math.round(z) + ": " + bruch + " · Täter gelaende-core eisFreibord"); // prettier-ignore
+        return spiegel + f;
     }
 
     // DIE DICKE DES EISES über der Säule `tiefe` am Spiegel `y` (m): das Gesetz des Kerns (`eisDicke`) zur Stunde der Linien
@@ -1132,10 +1136,67 @@ class AnazhRealm_wasser_hydro {
     // trägt; je Knoten der Säule, interpoliert wie `_eisLinieBei`) wächst es stetig: das dünne Eis klar, das tragende deckend.
     // DAS MEER (B18): am Meer-Anteil (`wasserKoerper`: 1 − glatt(brack) über dem Spiegel `U.eisMeer.x`) deckt die EINE Dicke
     // des Meereises (`U.eisMeer.y`, planet-core `meereisDicke`) zwischen 1 mm und der Trag-Dicke — die Mischung des Kerns.
-    _eisDeckung(TSL, U, y, tiefe) {
-        const { float, vec4, clamp, abs, max, log, dot, smoothstep, mix } = TSL;
+    // DAS SCHOLLEN-FELD (B18, planet-core `meerSchollen` aus der Dicke `U.eisMeer.y`: Lücke, D, rand): mit `xz` (der Wasser-
+    // Stoff im Fragment) deckt am Meer jede Zelle eines Voronoi-Felds der Weite D eine Scholle, um rand · Inkreis geschrumpft —
+    // die Rinnen zwischen ihnen offen; wo der Fuß des Pixels die Zelle überdeckt, und ohne `xz` (Vertex, Fern-Ring) das Mittel.
+    _eisDeckung(TSL, U, y, tiefe, xz) {
+        const {
+            float,
+            vec2,
+            vec4,
+            clamp,
+            abs,
+            max,
+            min,
+            log,
+            dot,
+            smoothstep,
+            mix,
+            floor,
+            fract,
+            sin,
+            length,
+            fwidth,
+            exp,
+            sqrt,
+        } = TSL;
         if (!U.eisMeer)
             throw new Error("wasser-hydro _eisDeckung: U.eisMeer fehlt (B18, der Schreiber `_eisLinien` → applyToTSL)");
+        const SC = globalThis.__planetCore.MEEREIS_SCHOLLE;
+        const hM = max(U.eisMeer.y, float(0.0));
+        const luecke = min(
+            float(1.0),
+            float(SC.jung)
+                .mul(exp(hM.div(-SC.hJung)))
+                .add(SC.winter)
+        );
+        const deckt = float(1.0).sub(luecke);
+        let feld = deckt;
+        if (xz) {
+            const D = min(float(SC.dMax), float(SC.pfann).mul(exp(min(hM, float(3.0)).div(SC.hD))));
+            const rand = float(1.0).sub(sqrt(deckt));
+            const p = xz.div(max(D, float(0.1)));
+            const c = floor(p);
+            const f = fract(p);
+            let f1 = float(8.0);
+            let f2 = float(8.0);
+            for (let j = -1; j <= 1; j++)
+                for (let i = -1; i <= 1; i++) {
+                    const o = vec2(i, j);
+                    const q = c.add(o);
+                    const zuf = fract(
+                        sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))).mul(43758.5453)
+                    );
+                    const d = length(o.add(zuf.mul(0.7).add(0.15)).sub(f));
+                    f2 = min(f2, max(f1, d));
+                    f1 = min(f1, d);
+                }
+            const kante = f2.sub(f1).mul(0.5);
+            const w = rand.mul(0.5);
+            const fuss = fwidth(p.x).add(fwidth(p.y));
+            const maske = smoothstep(w, w.add(max(fuss, float(0.02))), kante);
+            feld = mix(maske, deckt, smoothstep(float(0.25), float(0.6), fuss));
+        }
         const EIS = globalThis.__gelaendeCore.EIS;
         const S = EIS.saeule;
         const t = clamp(log(max(tiefe, float(S[0])).div(S[0])).mul(3 / Math.log(S[1] / S[0])), 0.0, 3.0);
@@ -1144,7 +1205,7 @@ class AnazhRealm_wasser_hydro {
         const a = clamp(y.sub(y0).div(max(dot(U.eisVoll, w).sub(y0), float(1e-3))), 0.0, 1.0);
         const see = a.mul(a).mul(float(3.0).sub(a.mul(2.0)));
         const meer = float(1.0).sub(smoothstep(float(EIS.brack[0]), float(EIS.brack[1]), y.sub(U.eisMeer.x)));
-        return mix(see, smoothstep(float(1e-3), float(EIS.traegt), U.eisMeer.y), meer);
+        return mix(see, smoothstep(float(1e-3), float(EIS.traegt), U.eisMeer.y).mul(feld), meer);
     }
 
     // DER SCHNEE AUF DEM EIS (leben.wasser.bild#1): der Anteil 0…1 der Decke an der Welt-Höhe `y` — das Band der Schneegrenze
