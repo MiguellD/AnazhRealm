@@ -286,7 +286,11 @@ function worteKopf(extra = {}, kopf = "WORTE") {
     // (platz7 A21) die Zeilen eines Briefs aus dem Blatt des Platzes und dem Strom, den dieser Kopf schon las (`F` unten) — bis hier lud
     // jeder Griff dafür das Brief-Buch und las den Strom ein zweites Mal (52 ms im Faden der Hand)
     const zeilenVon = (n) => (zv || (zv = ((PL, b) => (m) => PL.zeileVon(((b[m] || {}).fuenf || {}).gesetz))(require("./platz-leben.cjs"), require("./platz-leben.cjs").briefeJetzt(jetzt, F).briefe)))(n); // prettier-ignore
-    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, zeilenVon, ...extra }; // prettier-ignore
+    // (platz5, A38) DER LESER IST DER RUFER (`leserGeraet`, RFC 7239 2014): das Kind des Wächters liest für den Rufer an SEINEM Gerät; der
+    // Nerv leser-geist wacht an der Quittung, die dieser Kopf schreibt
+    const ich = { autor, geraet: W.leserGeraet(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, zeilenVon, ...extra }; // prettier-ignore
+    const geist = W.leserGeist(W.wer(autor, ich.geraet));
+    if (geist) process.stderr.write(geist + "\n");
     const F = W.wortLesen(jetzt);
     // (platz8, A15) EINMAL je Hörer: ein zweites Wort desselben Schlüssels (`koordKlasse`) quittiert der Koordinator still mit
     let r = W.wortFuerDoppel(F, ich, jetzt);
