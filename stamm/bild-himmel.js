@@ -4658,6 +4658,7 @@ class AnazhRealm_bild_himmel {
                 const E = this._eisLinien();
                 uniforms.eisNull.value.fromArray(E.null);
                 uniforms.eisVoll.value.fromArray(E.voll);
+                uniforms.eisMeer.value.set(E.wl, E.meer); // das Meer: Spiegel und Dicke (B18, `meerEis`)
                 uniforms.eisSchnee.value.fromArray(this._eisSchneeBand());
                 // die Zunge der Saat (`_schneeZungeTafel`): ein Sprung in eine andere Lage schreibt ihre Perm-Tafel im selben Takt
                 if (this._schneeZungeTex) this._schneeZungeTafel();
@@ -5403,8 +5404,13 @@ class AnazhRealm_bild_himmel {
         const S = K.EIS.saeule;
         const stoff = this._wasserStoff();
         const [unten, oben] = [wl - 10, wl + 1000];
+        // die Linien tragen das Süßwasser (Ashton, monoton in y); das Meer trägt EINE Dicke am Spiegel (B18, `meerEis` aus
+        // planet-core `meereisDicke`) — der Shader mischt beide nach dem Meer-Anteil wie der Kern (`eisDicke`)
+        const M = K.meerEis(L, wl, saison, (tr) => this._temperaturFeld(wl, tr));
+        const grund = globalThis.__planetCore.meereisHaelt(M.h, M.tW, M.tS);
+        if (grund) this._bruchMelden("MEEREIS: " + grund + " — Täter gelaende-core meerEis (B18, Quelle Perovich 2003)");
         const linie = (tiefe, soll) => {
-            const dicke = (y) => K.eisDicke(L, y, saison, tiefe, (tr) => this._temperaturFeld(y, tr), stoff);
+            const dicke = (y) => K.seeEisDicke(L, y, saison, tiefe, (tr) => this._temperaturFeld(y, tr), stoff);
             let [lo, hi] = [unten, oben];
             if (dicke(lo) >= soll) return lo;
             if (!(dicke(hi) >= soll)) return hi;
@@ -5431,7 +5437,8 @@ class AnazhRealm_bild_himmel {
             eisK: E.k,
             null: knoten.map((d) => linie(d, 1e-3)),
             voll,
-            traegtAb: voll[0] < oben ? voll[0] : Infinity,
+            meer: M.h,
+            traegtAb: M.h >= K.EIS.traegt ? unten : voll[0] < oben ? voll[0] : Infinity,
         });
     }
 
