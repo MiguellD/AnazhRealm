@@ -8130,13 +8130,20 @@ class AnazhRealm_siedlung_bewohner {
         return null;
     }
 
-    // DER NÄCHSTE LEIB um (x, z) im Raster seiner Siedlung (`S.raster`), außer b und jedem, den `ohne` nennt: sein Abstand
-    // (Infinity: keiner nah).
+    // DER NÄCHSTE LEIB um (x, z) im Raster seiner Siedlung (`S.raster`) und der Spieler, außer b und jedem, den `ohne` nennt:
+    // sein Abstand (Infinity: keiner nah). DER SPIELER IST EIN LEIB (platz7, B2): wer gestellt wird — aus der Tür, nach der
+    // Ankunft, zurück an seinen Stand, aus dem Wagen —, achtet ihn wie jeden. Bis hier trug das Raster ihn nicht, und nur das
+    // Ausweichen fragte ihn: an der Tür 4496 trat wohnhaus #27 in den stehenden Spieler, 0,39 m Mitte zu Mitte (Grenze 0,44 m,
+    // koerper leibDurchdringt). Hall 1966: die intime Distanz endet bei 0,46 m, kein Fremder tritt hinein.
     _bewohnerNaechster(S, b, x, z, ohne = null) {
         const M = AnazhRealm.BEWOHNER.rasterM;
         const K = 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01;
         const [ix, iz] = [Math.floor(x / M), Math.floor(z / M)];
-        let d = Infinity;
+        const SP = this._bewohnerSpieler;
+        let d =
+            SP && SP !== b && SP.leib && !(ohne && ohne(SP))
+                ? Math.hypot(SP.leib.position.x - x, SP.leib.position.z - z)
+                : Infinity;
         // der Leib des Wagens im Gedränge (`_verkehrImRaster`) reicht um seinen Radius `kR` (die halbe Breite samt Kapsel) statt
         // um zwei Kapseln K: sein Abstand zählt um so viel kürzer, wie das Ausweichen ihn misst (`kO`). Bis w4-verkehr-c3 zählte die
         // Mitte allein — die Ankunft nach dem Sprung der Uhr stellte einen Bewohner 0,8 m neben die Mitte des Wagens, der für sie
