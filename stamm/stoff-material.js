@@ -4435,8 +4435,10 @@ class AnazhRealm_stoff_material {
                 if (roughOut) roughOut.matt = _moosK;
                 // der junge Spross an der Spitze ist gelbgrün (Foto moos-deckung-feuchte/002 b* 45,5 gegen den Grund 35): wo Spross
                 // und Wedel oben liegen, wandert die Farbe ins Gelbe — Blau sinkt, Rot und Grün steigen leicht
-                const _moosSpitze = _T.smoothstep(_T.float(-0.3), _T.float(0.4), _spross.mul(0.6).add(_wedel.mul(0.4)));
-                const _gelb = _T.mix(_T.vec3(1.0, 1.0, 1.0), _T.vec3(1.1, 1.12, 0.35), _moosSpitze);
+                // (B15a: unter dem Relief sieht das gekippte Polster mehr Himmel, b* fiel 42,3 → 38,9 — die Spitze trägt das Gelb
+                // des Fotos, die Spitze ohne Blau: Z sinkt im Mittel um ein Viertel, b* 45,5 ± 4 bei gleichem L*)
+                const _moosSpitze = _T.smoothstep(_T.float(-0.9), _T.float(0.1), _spross.mul(0.6).add(_wedel.mul(0.4)));
+                const _gelb = _T.mix(_T.vec3(1.0, 1.0, 1.0), _T.vec3(1.1, 1.12, 0.0), _moosSpitze);
                 _out = _T.mix(_out, _out.mul(_korn).mul(_gelb), _moosK);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
