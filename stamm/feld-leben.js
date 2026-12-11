@@ -1430,27 +1430,16 @@ class AnazhRealm_feld_leben {
                                             "der Ort trägt keinen einfachen frischen Krater (Δ ohne frisch?)"
                                         );
                                     const h = (x, y) => K.hoehe(L, x, y, true);
+                                    // das Mass des Napfs ist EINE Funktion im Kern (planet-core kraterMass: Kamm je Strahl wie am
+                                    // Höhenmodell, Profil gegen Meteor 3DEP), dieselbe, die der Kern am Relief des Gesetzes liest
                                     const je = kr.map((c) => {
-                                        const R = c.dM / 2;
-                                        const h0 = h(c.x, c.z);
-                                        const ring = (f) => {
-                                            let s = 0;
-                                            for (let q = 0; q < 16; q++)
-                                                s += h(
-                                                    c.x + f * R * Math.cos((q * Math.PI) / 8),
-                                                    c.z + f * R * Math.sin((q * Math.PI) / 8)
-                                                );
-                                            return s / 16 - h0;
-                                        };
-                                        const d = ring(1);
-                                        const riss = PC.kraterHaelt(c, d);
+                                        const m = PC.kraterMass(c, h);
+                                        const riss = PC.kraterHaelt(c, m.tiefeM);
                                         if (riss)
                                             this._bruchMelden(
                                                 `KRATER OHNE GESETZ (planet-core kraterHaelt, einschlag1): ${riss}`
                                             );
-                                        // das Profil gegen die gemessene Kurve von Meteor Crater (USGS 3DEP), nie gegen die Parabel
-                                        const profil = PC.kraterProfilAbw((f) => ring(f) / d);
-                                        return { dD: d / c.dM, profil };
+                                        return { dD: m.dD, profil: m.profil };
                                     });
                                     append([
                                         "chat.befehl.krater.weg",

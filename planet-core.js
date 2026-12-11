@@ -4481,6 +4481,23 @@
     for (let i = 0; i < KRATER.profilR.length; i++) s += Math.abs(anteil(KRATER.profilR[i]) - KRATER.profilMeteor[i]);
     return (100 * s) / KRATER.profilR.length;
   }
+  // DAS MASS DES NAPFS (C34, die eine Quelle für den Satz `krater`, den Kern und das Studio): wie die Profis am Höhenmodell — 16 radiale
+  // Profile, je Strahl der Kamm als höchster Punkt zwischen 0,8 und 1,25 R, die Tiefe vom mittleren Kamm zur Mitte, das Profil je Strahl
+  // auf seinen Kamm-Radius (Stopar et al. 2017, LOLA/NAC: d/D frischer einfacher Krater 0,17–0,21, Tiefe Kamm bis Boden) — ein Ring
+  // fest auf R mittelte Kamm und Wand des eckigen Grundrisses und las den Napf 9–11 % zu flach. hub(x, z) die Höhe am Ort (m, x Ost,
+  // z Süd) → { tiefeM, dD, profil (% gegen Meteor 3DEP) }
+  function kraterMass(k, hub) {
+    const R = k.dM / 2, x0 = k.x || 0, z0 = k.z || 0, h0 = hub(x0, z0), N = 16, S = 18, kamm = [];
+    let summe = 0, fSumme = 0;
+    for (let q = 0; q < N; q++) {
+      const c = Math.cos((q * 2 * Math.PI) / N), s = Math.sin((q * 2 * Math.PI) / N);
+      let best = -Infinity, fb = 1;
+      for (let i = 0; i <= S; i++) { const f = 0.8 + (0.45 * i) / S, h = hub(x0 + f * R * c, z0 + f * R * s); if (h > best) { best = h; fb = f; } }
+      kamm.push([fb * R * c, fb * R * s]); summe += best - h0; fSumme += fb;
+    }
+    const d = summe / N, ring = (f) => kamm.reduce((a, p) => a + hub(x0 + f * p[0], z0 + f * p[1]), 0) / N - h0;
+    return { tiefeM: d, dD: d / k.dM, kammDM: (fSumme / N) * k.dM, profil: kraterProfilAbw((f) => ring(f) / d) };
+  }
   // S2 DIE ENERGIE: die Abweichung des Gesetzes von den Vorbildern (Prozent, je Vorbild) auf der Schwere der Erde
   function kraterVorbildAbw() {
     return KRATER.vorbilder.map((v) => ({ name: v.name, dM: kraterAusEinschlag(v.lM, v.vKmS, v.rho, v.winkelGrad, PLANET_ERDE.g).dM, sollM: v.dM }))
@@ -4597,7 +4614,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterProfilAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

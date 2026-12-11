@@ -2152,19 +2152,23 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   else if (argv[0] === '--jahreszeit') { const U = []; if (argv.includes('--selbsttest')) jahreszeitSelbsttest((name, ok, wert) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert })); jahreszeitZeile((name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }), jahreszeit(P, ortGesetz())); drucken('Jahreszeiten-Vertrag · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--krater') { // Karte 2 planet.geologie.einschlag#1: die Krater der Kachel an 48 Orten gleicher Fläche, drei Saaten — das Maß über ALLE
     // Krater (verwittert, komplex) gegen das Maß über die einfachen frischen, die das Wort nennt; der Nerv `kraterHaelt` still am Gesetz, provoziert feuernd
-    const U = [], abw = (k) => Math.abs(k.tiefeM / k.dM / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0; const a = ns();
+    // das Mass liest den gelegten Napf wie der Satz krater (planet-core kraterMass am Relief des Gesetzes), nie tiefeM/dM des Gesetzes selbst
+    const hubVon = (k) => (x, z) => P.kraterNapf(k, Math.hypot(x - (k.x || 0), z - (k.z || 0)) / (k.dM / 2), Math.atan2(z - (k.z || 0), x - (k.x || 0)));
+    const U = [], abw = (k) => Math.abs((k.komplex || k.frisch < P.KRATER.frischWahl ? k.tiefeM / k.dM : P.kraterMass(k, hubVon(k)).dD) / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0; const a = ns();
     for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen), R = plan.koerper.radiusKm * 1000; for (let i = 0; i < 16; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 16), l = (((i * 137.508) % 360) - 180) * Math.PI / 180;
       // wie die Reise (voxel-worker `planet-krater`): der nächste wählbare Napf, dann die Kachel um ihn
       const z = P.planetKraterNaechst(plan, b, l, 0, 12800, { frischMin: P.KRATER.frischWahl, dMinM: 200, tiefeMaxM: 100 }); if (!z) continue;
       const bz = b - z.z / R, lz = l + z.x / (R * Math.max(1e-3, Math.cos(b)));
-      for (const k of P.planetKrater(plan, bz, lz, 0, P.KRATER.kachelKm)) { nAlle++; alle = Math.max(alle, abw(k)); if (k.komplex || k.frisch < P.KRATER.frischWahl) continue; nNapf++; napf = Math.max(napf, abw(k)); if (P.kraterHaelt(k, k.tiefeM)) bruch++; } } }
+      for (const k of P.planetKrater(plan, bz, lz, 0, P.KRATER.kachelKm)) { nAlle++; alle = Math.max(alle, abw(k)); if (k.komplex || k.frisch < P.KRATER.frischWahl) continue; nNapf++; napf = Math.max(napf, abw(k)); if (P.kraterHaelt(k, P.kraterMass(k, hubVon(k)).tiefeM)) bruch++; } } }
     U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
     U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
     U.push({ name: 'Nerv still', urteil: bruch === 0 ? 'GRÜN' : 'ROT', wert: bruch });
     // C34: das Profil des Napfs (planet-core kraterNapf) gegen Meteor Crater 3DEP, daneben die frühere Parabel
-    const kN = { dM: 1170, tiefeM: 163, randM: 40, komplex: 0 }, anteil = (n) => (f) => (n ? Math.pow(f, n) : (P.kraterNapf(kN, f) - P.kraterNapf(kN, 0)) / kN.tiefeM);
-    const pN = P.kraterProfilAbw(anteil(0)), pP = P.kraterProfilAbw(anteil(2));
-    U.push({ name: 'profil_reale_krater_pct (Kern, Napf gegen Meteor 3DEP)', urteil: pN <= 15 ? 'GRÜN' : 'ROT', wert: pN.toFixed(1) + ' % · Parabel ' + pP.toFixed(1) + ' %', schwelle: '≤ 15 %' });
+    // am gelegten Pike-Napf mit Relief und Grundriss, gemessen wie der Satz (Kamm je Strahl), drei Saaten des Orts
+    const FN = P.kraterForm(1170, 9.81), pN = Math.max(...[[0, 0], [1234, -777], [5000, 3000]].map(([x, z]) => { const k = { x, z, dM: 1170, tiefeM: FN.tiefeM, randM: FN.randM, komplex: 0, frisch: 1 }; return P.kraterMass(k, hubVon(k)).profil; }));
+    const pP = P.kraterProfilAbw((f) => f * f), kM = { x: 0, z: 0, dM: 1170, tiefeM: FN.tiefeM, randM: FN.randM, komplex: 0, frisch: 1 }, kammKm = P.kraterMass(kM, hubVon(kM)).kammDM / 1000;
+    U.push({ name: 'Kamm-Durchmesser D km (Pike-Napf 1170 m, Kamm je Strahl, REF Meteor 3DEP 1,2 km)', urteil: Math.abs(kammKm - 1.2) <= 0.1 ? 'GRÜN' : 'ROT', wert: kammKm.toFixed(3) + ' km', schwelle: '1,2 ± 0,1' });
+    U.push({ name: 'profil_reale_krater_pct (gelegter Pike-Napf, Kamm je Strahl, gegen Meteor 3DEP)', urteil: pN <= 15 ? 'GRÜN' : 'ROT', wert: pN.toFixed(1) + ' % · Parabel ' + pP.toFixed(1) + ' %', schwelle: '≤ 15 %' });
     // C34 die Wand: der frische Pike-Napf von Meteors Größe — Neigung am Rand mit Meteors n (vorher) und mit der Wand-Grenze (jetzt)
     const FP = P.kraterForm(1170, 9.81), kP = { dM: 1170, tiefeM: FP.tiefeM, randM: FP.randM, komplex: 0 };
     const wJ = P.kraterWandGrad(kP);

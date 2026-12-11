@@ -14,7 +14,9 @@
     // über der Brekzien-Linse (Shoemaker & Kieffer 1974: ≈ 30 m Seesediment, hell und feinkörnig)
     // die Ebene ist die Hochfläche um Meteor Crater (Kaibab-Kalk unter dünnem Steppengras, Bild 001), nie das Gras der Bühne
     // Fels: der Kaibab-Kalk grau-beige (Bild 001 an der Westwand im Licht), Saum: der Moenkopi-Siltstein rötlich im Rand
-    const FARBE = { ebene: [0.66, 0.58, 0.48], fels: [0.58, 0.52, 0.44], brekzie: [0.62, 0.55, 0.46], auswurf: [0.7, 0.63, 0.53], fuellung: [0.7, 0.64, 0.54], saum: [0.62, 0.44, 0.34] }; // prettier-ignore
+    // (C34 R1, platz5) der Napf am eingepassten Luftbild (Reihe --rahmen um die Krone): Werk L* 57,2 gegen 53,8 — Fels, Brekzie und die
+    // Seesedimente des Bodens (Shoemaker & Kieffer 1974) tragen das wärmere, dunklere Braun des Bilds, nicht das Grau des Kalks im Licht
+    const FARBE = { ebene: [0.66, 0.58, 0.48], fels: [0.6, 0.5, 0.4], brekzie: [0.6, 0.51, 0.42], auswurf: [0.7, 0.63, 0.53], fuellung: [0.64, 0.57, 0.47], saum: [0.62, 0.44, 0.34] }; // prettier-ignore
     // das Werk der Reihe (`--nach "__krater.lege()"`): der Guss der Bühne findet die Gruppe an `userData.werk` und macht sie `window.__g`
     const WERK = Object.freeze({ kind: "gelaende", preset: "krater", seed: 1 });
     function lege(dM = 1170) {
@@ -87,7 +89,9 @@
         gruppe.userData.werk = { ...WERK };
         gruppe.scale.setScalar(MASSSTAB);
         gruppe.add(netz(0, fuge));
-        const umland = netz(fuge, ringe.length - 1);
+        // (C34 R2, platz5) das Umland greift 16 Ringe (0,1 R) unter die Krone: dreht die Reihe das Werk ins Licht der Referenz (28°), trifft die
+        // gedrehte Krone (Rand ± randSchwank) das stehende Umland nicht mehr Höhe auf Höhe — die Fuge zeigte den grünen Bühnenboden
+        const umland = netz(fuge - 16, ringe.length - 1);
         umland.name = "krater-griff";
         umland.scale.setScalar(MASSSTAB);
         S.szene.add(umland);
@@ -110,17 +114,19 @@
         // nur die Kuppel unter dem Horizont (olive), nie den Krater (Studio Zug 80, Netz rot gefärbt: nur der Streifen vor der Kamera)
         if (S.buehne && S.buehne.stelle && S.rahmen) (S.stand = S.buehne.stelle(gruppe)), S.rahmen();
         S.wecke();
-        const anteil = (f) => (P.kraterNapf(k, f) - P.kraterNapf(k, 0)) / k.tiefeM;
+        // das Mass wie der Satz krater der Welt: planet-core kraterMass am gelegten Relief (Kamm je Strahl), nie tiefeM/dM des Gesetzes
+        const m = P.kraterMass(k, (x, z) => P.kraterNapf(k, Math.hypot(x, z) / R, Math.atan2(z, x)));
         return {
             ...WERK,
             dM,
             fuellRho: +P.kraterFuellRho(k).toFixed(2),
             wandGrad: +P.kraterWandGrad(k).toFixed(1),
-            tiefeM: +k.tiefeM.toFixed(1),
+            tiefeM: +m.tiefeM.toFixed(1),
             randM: +k.randM.toFixed(1),
-            dD: +(k.tiefeM / dM).toFixed(3),
+            dD: +m.dD.toFixed(3),
+            kammDM: Math.round(m.kammDM),
             hD: +(k.randM / dM).toFixed(4),
-            profilPct: +P.kraterProfilAbw(anteil).toFixed(1),
+            profilPct: +m.profil.toFixed(1),
             decke2R: +(P.kraterNapf(k, 2) / k.randM).toFixed(3),
             ...relief(P, k, R),
         };
