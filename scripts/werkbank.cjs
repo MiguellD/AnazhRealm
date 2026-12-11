@@ -397,6 +397,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // zu), STUFE (landet, die Zeile bleibt oben offen) oder VERWORFEN (der Zug geht zurück, der Pfad ins Erbe der Zeile)
         if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
             const u = await urteilVon(autor, tuer);
+            // (platz7 A29) A sperrt nur an einer Lücke von I bis K — ihr Tor hat sie genannt (Shingo 1986); die Lücken der Karte A hält `lande`
+            const vorA = S.torLuecken("K", (u && u.urteil === "HALT" && u.fehlt) || []);
+            if (vorA.length) throw new Absage(`TOR A (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${vorA.length} Lücke${vorA.length === 1 ? "" : "n"} vor A, dasselbe Urteil wie \`lande\`; reiche nach: ${vorA.join(" · ")}`, { hilfe: "" }); // prettier-ignore
             if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
             else if (u && u.urteil === "HALT") console.log(`A geht — URTEIL HALT, \`lande\` verweigert: ${S.schlussZeile(u)}`); // (platz3)
             else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
@@ -517,11 +520,17 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
         // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
         // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung
-        if (String(a[0]).toUpperCase() === "K" && blatt && /\d$/.test(autor)) {
+        // (platz7 A29) DAS TOR DER STATION: nach jedem Blatt von I, P, E, K rechnet der Rufer die Lücken wie `lande` (EINE Funktion,
+        // `laufLuecken` in scripts/lib/schritt.cjs) und sagt ab, sobald eine ihrer Station oder einer früheren steht — das Blatt steht, der
+        // Macher reicht nach, bevor er weitergeht (Shingo 1986; bis hier nannte erst `lande` sie, bei Ruf 77–100)
+        const B0 = String(a[0]).toUpperCase();
+        if ("IPEK".includes(B0) && blatt && /\d$/.test(autor)) {
             // (platz3, A22b) der Stand ist der, den die Tür eben auf /schritt zurückgab (dasselbe `schrittBild`) — kein zweites /akt
             const u = await urteilVon(autor, tuer, null, o.schritt ? { schritte: { [autor]: o.schritt } } : null);
             rufGlied("Urteil");
-            if (u) console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u));
+            if (u && B0 === "K") console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u)); // prettier-ignore
+            const tor = S.torLuecken(B0, (u && u.fehlt) || []);
+            if (tor.length) throw new Absage(`TOR ${B0} (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${tor.length} Lücke${tor.length === 1 ? "" : "n"}, dasselbe Urteil wie \`lande\`; das Blatt steht, reiche nach: ${tor.join(" · ")}`, { hilfe: "" }); // prettier-ignore
         }
         // (tuer3) A schließt den Platz des Baums: die Heim-Datei fällt, die Heim-Tür eines anderen Geräts trägt A für seinen Gast
         if (String(a[0]).toUpperCase() === "A") {

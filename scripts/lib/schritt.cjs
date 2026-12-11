@@ -953,6 +953,19 @@ function pfadAus(B) {
 // Forderung macht aus GRÜN eine STUFE — die Zeile bleibt oben offen, bis ein Lauf sie misst. Band: Cooper 1990 (Stage-Gate: ein Tor
 // ohne gemessenes Kriterium ist kein Go); VDI 2221 (jede Forderung wird geprüft, ein Wunsch darf offen bleiben). (rein) → [Anforderung]
 const kNorm = (s) => String(s == null ? "" : s).toLowerCase().replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/[\s„“"'`]+/g, "");
+// (rein, platz7 A29; FUND platz6 C3: „<= 0,1“ in I und „≤ 0,1 °“ in K standen als zwei Soll — die Wand hielt den Lauf) GLEICHES SOLL IN JEDER
+// SCHREIBWEISE: Vergleich + Zahl (+ Band-Ende) entscheiden, nicht Zeichen, Einheit oder das Vorher der Kopf-Form („3 → ≤ 0“ ist „≤ 0“); ein
+// Soll ohne Zahl bleibt beim Text (`kNorm`). Mutante „Schreibweise blind“ (der Stand bis hier: `kNorm` gleich)
+const sollKern = (s) => zeichenHeil(s).split("→").pop().trim();
+function sollGleich(x, y, mutante = null) {
+    if (mutante === "Schreibweise blind") return !!kNorm(x) && kNorm(x) === kNorm(y);
+    const [a, b] = [sollKern(x), sollKern(y)];
+    const [p, q] = [sollTeile(a), sollTeile(b)];
+    // die Einheit (was hinter der Zahl steht) trennt nur, wenn beide eine tragen: „≤ 0,1“ ist „≤ 0,1 °“, „≤ 0 ms“ ist nie „≤ 0 %“
+    const [e, f] = [a, b].map((t) => kNorm(String(t).replace(/^[^\d-]*-?\d[\d\s  ]*(?:[.,]\d+)?/, "")));
+    if (Number.isFinite(p.a) && Number.isFinite(q.a)) return p.v === q.v && p.a === q.a && p.b === q.b && (!e || !f || e === f);
+    return !!kNorm(a) && kNorm(a) === kNorm(b);
+}
 // die tragenden Wörter einer Zelle (≥ 5 Buchstaben, Umlaute gefaltet) — die K-Zelle ist auf 40 Zeichen geschnitten, ein Wort gilt auch
 // als Anfang des anderen (`wirku` ↔ `wirkung`)
 const K_LEER = new Set(["gleich", "nicht", "einer", "seite", "zeile", "durch", "unter", "ueber", "keine", "jeder", "allen"]);
@@ -963,9 +976,9 @@ function forderungOhneK(s, Z = null, mutante = null) {
     // nur eine GEMESSENE Zeile deckt (Soll, vorher und nachher als Zahl, `richtungK`) — „ohne Sprosse | Rot zuerst, OMEN-Ladeschirm“ nie
     const Zs = (Z || ((s.blaetter.K && s.blaetter.K.zeilen) || [])).filter(Array.isArray);
     const r = richtungK(Zs);
-    const K = Zs.filter((_, i) => r.je[i]).map((z) => ({ soll: kNorm(z[1]), worte: kWorte(z[0]) }));
+    const K = Zs.filter((_, i) => r.je[i]).map((z) => ({ soll: z[1], worte: kWorte(z[0]) }));
     const teilt = (a, b) => a.some((x) => b.some((y) => x.startsWith(y) || y.startsWith(x)));
-    return I.zeilen.filter((z) => Array.isArray(z) && z[0] === "M").filter((z) => !K.some((k) => (kNorm(z[2]) && k.soll === kNorm(z[2])) || teilt(k.worte, kWorte(z[1])))).map((z) => String(z[1])); // prettier-ignore
+    return I.zeilen.filter((z) => Array.isArray(z) && z[0] === "M").filter((z) => !K.some((k) => sollGleich(k.soll, z[2], mutante) || teilt(k.worte, kWorte(z[1])))).map((z) => String(z[1])); // prettier-ignore
 }
 // (platz8, A24a) DAS SOLL DER ZEILE IST EINE PFLICHT-K-ZEILE (Koordinator 9.12. 22:3x: „A18 schloss mit ‚zu‘ ohne sein eigenes Soll“ —
 // 857d58f7a7 maß sechs eigene Forderungen GRÜN, keine der vier Zahlen, die der Titel der Zeile als Soll trug): das Soll steht im TITEL der
@@ -1047,12 +1060,12 @@ function sollOhneK(posten = [], Z = [], mutante = null, autor = "") {
     if (mutante === "Zeilen-Soll blind" || !(posten || []).length) return [];
     const Zs = (Z || []).filter(Array.isArray);
     const r = richtungK(Zs);
-    const K = Zs.filter((_, i) => r.je[i]).map((z) => ({ soll: kNorm(z[1]), worte: kWorte(z[0]), fremd: fremdeMacher(z[0], autor) }));
+    const K = Zs.filter((_, i) => r.je[i]).map((z) => ({ soll: z[1], worte: kWorte(z[0]), fremd: fremdeMacher(z[0], autor) }));
     const geteilt = (a, b) => b.filter((y) => a.some((x) => x.startsWith(y) || y.startsWith(x))).length;
     return posten.filter((p) => {
         const w = kWorte(p.name);
         const amStand = (k) => !p.fremd || mutante === "Prüfstand blind" || k.fremd >= p.fremd;
-        return !K.some((k) => { const n = geteilt(k.worte, w); return amStand(k) && ((w.length && n >= Math.min(2, w.length)) || (k.soll === kNorm(p.soll) && (n >= 1 || !w.length))); }); // prettier-ignore
+        return !K.some((k) => { const n = geteilt(k.worte, w); return amStand(k) && ((w.length && n >= Math.min(2, w.length)) || (sollGleich(k.soll, p.soll, mutante) && (n >= 1 || !w.length))); }); // prettier-ignore
     }).map((p) => `${p.id ? `${p.id}: ` : ""}${p.name} ${p.soll}${p.fremd ? ` [an ${p.fremd} ${p.fremd === 1 ? "Lauf" : "Läufen"} anderer Plätze nach dem Kopf]` : ""}`.slice(0, 160)); // prettier-ignore
 }
 // (rein) die K-Zeilen aus der Zeile URTEIL eines Kopfs („K <Größe> <vorher> → <nachher> (Soll …, im Soll) · …“) → [[Größe, Soll, vorher,
@@ -1107,6 +1120,38 @@ const lueckeMitGriff = (x) => {
     const g = LUECKE_GRIFF.find(([re]) => re.test(String(x)));
     return g ? `${x} → ${typeof g[1] === "function" ? g[1](x) : g[1]}` : String(x);
 };
+// (rein, platz7 A29) DIE LÜCKE HÄLT AN DER STATION, AN DER SIE ENTSTEHT (Shingo 1986, Poka-yoke: 112 Vorrichtungen, die Prüfung steht an der
+// Station, nie am Ende der Linie; FUND: 3 von 6 Läufen endeten HALT an der Form eines Blatts erst bei `lande`, Ruf 77–100 — werkzeug2 A26 ohne
+// Tausch-Ort in P, platz6 C3 „<= 0,1“ ↔ „≤ 0,1 °“, platz5 C56 ohne Studio-Bild nach dem letzten Tausch). Die Station jeder Lücke der Mappe
+// (`mappeSoll`, „fehlt: <Soll>“) und des Urteils; was keine nennt, gehört zu A
+const TOR_LUECKE = Object.freeze([
+    ["I", /^(fehlt: )?(Ort und Zahl|I |STÜTZE|REF|GLIED)/],
+    ["P", /^(fehlt: )?(P |Werktisch)/],
+    ["E", /^(fehlt: )?E /],
+    ["K", /^(fehlt: )?(K |R |Forderung ohne K-Zeile|Soll aus der Referenz|Studio-Bild)/],
+]);
+const TORE = "IPERKA";
+const torDerLuecke = (x) => (TOR_LUECKE.find(([, re]) => re.test(String(x))) || ["A"])[0];
+// (rein) die Lücken, die das Tor der Station `b` hält: ihre eigenen und jede einer früheren Station (eine Lücke geht nie über die Linie).
+// Mutante „Tor blind“ (der Stand bis hier: die Lücke stand erst in `lande`)
+function torLuecken(b, fehlt = [], mutante = null) {
+    if (mutante === "Tor blind") return [];
+    const n = TORE.indexOf(String(b || "").toUpperCase());
+    return n < 0 ? [] : (fehlt || []).filter((x) => TORE.indexOf(torDerLuecke(x)) <= n);
+}
+// (rein) DIE LÜCKEN DES LAUFS — EINE Funktion für das Tor jeder Station (scripts/werkbank.cjs `schritt`) und für `lande` (`landeUrteil`):
+// die Forderungen ohne K-Zeile, die Zeugen der Serie (halten nie), die Lücken der Mappe — mit Griff; `leck` sind die, deren Station schon
+// ein Blatt trägt (ihr Tor hat sie genannt, der Lauf ging darüber — der Nerv TOR-LECK)
+function laufLuecken(s, rot = [], mutante = null, Z = null) {
+    const ohneK = forderungOhneK(s, Z, mutante);
+    const alle = mutante === "Blatt blind" ? [] : (rot || []).map(String);
+    const zeuge = alle.filter((x) => SERIE_ZEUGE.test(x));
+    const luecken = alle.filter((x) => !SERIE_ZEUGE.test(x));
+    const fehlt = [...ohneK.map((x) => `Forderung ohne K-Zeile: ${x}`), ...luecken].map(lueckeMitGriff);
+    const B = (s && s.blaetter) || {};
+    const weit = [..."IPERK"].filter((b) => B[b]).pop();
+    return { ohneK, zeuge, luecken, fehlt, leck: weit ? torLuecken(weit, fehlt, mutante) : [] };
+}
 // (rein) DAS URTEIL AUS DER ANTWORT DER TÜR (platz3; `urteilVon` in scripts/werkbank.cjs holt `/akt` und die Mappe): bis hier hieß „die
 // Tür antwortet nicht“ und „sie kennt deinen Stand nicht“ null — `lande` landete ohne Urteil (fail-soft). Jetzt HALT beim Namen; nur ein
 // vererbter Macher (`vererbtAn`) geht ohne Urteil, seine Runde gehört dem Erben. Mutante „stumm geht“: der Stand bis hier
@@ -1136,7 +1181,7 @@ function rotText({ m = "", f = "", kopf = "", kopfGelandet = true }, mutante = n
     return m || f ? String(m || f) : kopfGelandet ? "" : String(kopf);
 }
 function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
-    const halt = (luecke) => ({ urteil: "HALT", ohneK: [], ganz: false, fehlt: [luecke], offen: [], grund: luecke, zeile: null });
+    const halt = (luecke, mehr = []) => ({ urteil: "HALT", ohneK: [], ganz: false, fehlt: [luecke, ...mehr], offen: [], grund: luecke, zeile: null }); // prettier-ignore
     const rz = o && o.rotZuerst ? String(o.rotZuerst).slice(0, 120) : "";
     if (!akt || akt.fehlerTuer || !akt.schritte) return mutante === "stumm geht" || rz ? null : halt(`die Tür :${tuer} antwortet nicht (${(akt && akt.fehlerTuer) || "ohne Stände"}) — ohne deinen Stand kein Urteil; erneut, sobald sie steht`); // prettier-ignore
     const s0 = akt.schritte[autor];
@@ -1148,7 +1193,7 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     const s = { ...s0, blaetter: blaetterDesLaufs(s0.blaetter, seit, mutante) };
     const hh = (ms) => new Date(ms).toTimeString().slice(0, 5);
     const kAlt = s0.blaetter && s0.blaetter.K;
-    if (!s.blaetter.K) return halt(`${kAlt ? `deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : `dein Lauf (seit ${hh(seit)}) trägt keine K-Tafel`} — \`schritt K --blatt …\` aus diesem Lauf, dann lande`); // prettier-ignore
+    if (!s.blaetter.K) return halt(`${kAlt ? `deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : `dein Lauf (seit ${hh(seit)}) trägt keine K-Tafel`} — \`schritt K --blatt …\` aus diesem Lauf, dann lande`, laufLuecken(s, rot, mutante).fehlt); // prettier-ignore
     if (rz) {
         const u0 = landeUrteil(s, autor, pfadAus(s.blaetter), [], "Forderung blind", (o && o.sollZeile) || []);
         // (platz8, A24a) EIN ROT-ZUERST-KOPF SCHLIESST NIE DIE ZEILE, DIE ER TRÄGT: er heilt einen Bruch, das Soll der Zeile mass er nicht —
@@ -1176,6 +1221,10 @@ function motivStufe(u, motiv, mutante = null) {
 // (rein, O(1)) DER NERV DER ZELLE — URTEIL-LÜCKE: ein Urteil, das landet (GRÜN · STUFE), trägt nie eine Lücke (Schwelle 0, Cooper 1990: ein
 // Must-meet ist ein Knockout vor dem Go); `lande` fragt ihn auf dem Urteil, das es ohnehin rechnet → "" (still) oder der Bruch beim Namen
 function urteilHaelt(u) {
+    // (platz7 A29) TOR-LECK: `lande` hält nie an einer Lücke, deren Station schon ein Blatt trägt — ihr Tor hat sie genannt (Schwelle 0,
+    // Shingo 1986: die Prüfung an der Station); feuert er, ging der Lauf über die Absage seines Tors oder das Tor ist blind
+    const leck = (u && u.urteil === "HALT" && u.leck) || [];
+    if (leck.length) return `NERV TOR-LECK: lande hält an ${leck.length} Lücke${leck.length === 1 ? "" : "n"}, die das Tor ihrer Station nennt (Schwelle 0, Shingo 1986) — ${leck.slice(0, 2).map((x) => `${torDerLuecke(x)}: ${String(x).slice(0, 80)}`).join(" · ")} · Täter scripts/werkbank.cjs schritt (Tor) oder der Lauf ging über seine Absage`; // prettier-ignore
     if (!u || (u.urteil !== "GRÜN" && u.urteil !== "STUFE")) return "";
     // (platz8, A24a) ein GRÜN schließt die Zeile — es trägt nie einen ungemessenen Posten ihres Solls (Schwelle 0)
     // (platz6, A21a) ein GRÜN trägt nie einen Grund gegen das Motiv: das Nachher der Karte A ist ein Bild der Welt (Schwelle 0, Zhang 2018)
@@ -1193,22 +1242,21 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     const tafel = je.map(([z, x]) => `${z[0]} ${z[2]} → ${z[3]} (Soll ${z[1]}${x.imSoll ? ", im Soll" : `, ${x.richtung} ${Math.floor(x.weg * 100)} %`})`).join(" · "); // prettier-ignore
     const besser = je.filter(([, x]) => x.richtung === "besser").length;
     const P = String(pfad || "ohne Morphkasten").replace(/\s+/g, " ");
-    const nein = (grund) => ({ urteil: "VERWORFEN", grund, verworfen: `verworfen: ${P} weil ${grund}`.slice(0, URTEIL.zeileMax), zeile: null });
+    // (platz7 A29) die Lücken rechnet EINE Funktion — dieselbe, mit der das Tor jeder Station hält; auch ein VERWORFEN trägt sie (das Tor
+    // nennt sie, der nächste Lauf erbt sie nicht stumm)
+    const L = laufLuecken(s, rot, mutante, Z);
+    const nein = (grund) => ({ urteil: "VERWORFEN", grund, fehlt: L.fehlt, verworfen: `verworfen: ${P} weil ${grund}`.slice(0, URTEIL.zeileMax), zeile: null }); // prettier-ignore
     if (!r.gezaehlt) return nein("keine Zeile des Soll-Ist trägt Soll und nachher als Zahl (ein ungemessenes Vorher ist „–“, nie 0)");
     if (r.schlechter.length && mutante !== "schlechter landet") return nein(`${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")}`); // prettier-ignore
-    const ohneK = forderungOhneK(s, Z, mutante);
+    const { ohneK, zeuge, fehlt, leck } = L;
     const ganz = r.imSoll === r.gezaehlt;
     if (!ganz && !besser && mutante !== "gleich landet") return nein(`keine Zahl besser: ${r.offen.join(" · ")}`);
     // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen oder ein Blatt der Mappe fehlt — die Lücken mit ihrem Griff
     // (platz3, A18; Koordinator an Tor 1: „baue kein weiteres Tor, das ein Blatt verlangt — Konsum heißt, die Referenz ÄNDERT das Werk“) die
     // Zeilen der Serie (scripts/lib/mappe.cjs `serieZeilen`) sind ZEUGEN, keine Richter: sie stehen rot in der Mappe und mit ihrem Griff im
     // Urteil, halten aber nie die Landung
-    const alle = mutante === "Blatt blind" ? [] : (rot || []).map(String);
-    const zeuge = alle.filter((x) => SERIE_ZEUGE.test(x));
-    const luecken = alle.filter((x) => !SERIE_ZEUGE.test(x));
-    const fehlt = [...ohneK.map((x) => `Forderung ohne K-Zeile: ${x}`), ...luecken].map(lueckeMitGriff);
     const grundK = `${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser, keine schlechter`;
-    if (fehlt.length) return { urteil: "HALT", ohneK, ganz, fehlt, offen: r.offen, grund: `${grundK} · ${fehlt.length} Lücke${fehlt.length === 1 ? "" : "n"}`, zeile: null }; // prettier-ignore
+    if (fehlt.length) return { urteil: "HALT", ohneK, ganz, fehlt, leck, offen: r.offen, grund: `${grundK} · ${fehlt.length} Lücke${fehlt.length === 1 ? "" : "n"}`, zeile: null }; // prettier-ignore
     // (platz8, A24a) das Soll der Zeile: ein ungemessener Posten hält die Zeile offen — GRÜN wird STUFE, beim Namen in der Zeile URTEIL
     const ohneSoll = sollOhneK(sollZeile, Z, mutante, autor);
     const urteil = ganz && !ohneSoll.length ? "GRÜN" : "STUFE";
@@ -1853,7 +1901,28 @@ function schrittSelbsttest() {
         const rt = [rotText({ m: "bild-sicht: Kimm · SCHLANGE C3 stufe", kopf: rotAlt }), rotText({ kopf: rotAlt, kopfGelandet: true }), rotText({ kopf: rotAlt, kopfGelandet: false }), rotText({ m: "x", kopf: rotAlt }, "Kopf erbt")].map((t) => /Rot zuerst/.test(t)); // prettier-ignore
         if (rt.join() !== "false,false,true,true") f.push(`rotText: der Text des gelandeten Kopfs macht den neuen zum Rot-Kopf (${rt.join()}, Soll false,false,true,true)`); // prettier-ignore
         // der Nerv URTEIL-LÜCKE: provoziert (GRÜN mit einer Lücke) feuert er, an den echten Urteilen schweigt er
-        if (!/^NERV URTEIL-LÜCKE: GRÜN mit 1 Lücke/.test(urteilHaelt({ ...gutGanz, fehlt: ["fehlt: Paar"] })) || [w1, w2, w3, gut, gutGanz].some((u) => urteilHaelt(u))) f.push("der Nerv URTEIL-LÜCKE feuert nicht am provozierten Bruch oder am Gesetz"); // prettier-ignore
+        if (!/^NERV URTEIL-LÜCKE: GRÜN mit 1 Lücke/.test(urteilHaelt({ ...gutGanz, fehlt: ["fehlt: Paar"] })) || [w1, w2, w3, gut, gutGanz].some((u) => /URTEIL-LÜCKE/.test(urteilHaelt(u)))) f.push("der Nerv URTEIL-LÜCKE feuert nicht am provozierten Bruch oder am Gesetz"); // prettier-ignore
+        // (platz7 A29) DIE LÜCKE HÄLT AM TOR IHRER STATION — die vier Fälle des Funds (Shingo 1986) und die zwei Schreibweisen (eigener Block):
+        {
+        // (1) „<= 0,1“ in I ↔ „≤ 0,1 °“ in K ist EINE Zeile (platz6 C3), „3 → ≤ 0“ ist „≤ 0“, „≤ 0 ms“ nie „≤ 0 %“
+        const sg = [sollGleich("<= 0,1", "≤ 0,1 °"), sollGleich("3 -> ≤ 0 von 6", "≤ 0"), sollGleich("≤ 0 ms", "≤ 0 %"), sollGleich("≤ 0,1", "≤ 0,2"), sollGleich("<= 0,1", "≤ 0,1 °", "Schreibweise blind")].join(); // prettier-ignore
+        if (sg !== "true,true,false,false,false") f.push(`sollGleich: ${sg} (Soll true,true,false,false — Mutante „Schreibweise blind“ false)`);
+        const sI = { blaetter: { I: { zeilen: [["M", "Neigung der Kimm", "<= 0,1"]] }, K: blattNorm("K", blattText("K", "Winkelfehler am Horizont | ≤ 0,1 ° | 0,5 | 0,05").roh).blatt } }; // prettier-ignore
+        const fo = [forderungOhneK(sI).length, forderungOhneK(sI, null, "Schreibweise blind").length].join();
+        if (fo !== "0,1") f.push(`die Forderung „<= 0,1“ fand ihre K-Zeile „≤ 0,1 °“ nicht: ${fo} (Soll 0 · Mutante 1)`);
+        // (2) ohne Tausch-Ort im Morphkasten (werkzeug2 A26) hält das Tor P, nie I; (3) ohne Zahl der Referenz im K (A26) hält K; (4) ohne
+        // Studio-Bild neben der Referenz (platz5 C56) hält K und A, und das Urteil ohne K trägt die Lücken schon (dieselbe Funktion)
+        const rotT = ["fehlt: Werktisch aus dem Brief (studio x) ↔ Tausch-Ort im Morphkasten", "fehlt: Soll aus der Referenz: x", "fehlt: Studio-Bild neben Referenz", "fehlt: A Karte: Referenz · vorher · nachher · Sicht"]; // prettier-ignore
+        const tl = [..."IPEKA"].map((b) => torLuecken(b, rotT).length).join();
+        if (tl !== "0,1,1,3,4" || torLuecken("P", rotT, "Tor blind").length) f.push(`torLuecken I,P,E,K,A: ${tl} (Soll 0,1,1,3,4) oder die Mutante „Tor blind“ hält`); // prettier-ignore
+        const ohneKU = urteilDerTuer({ schritte: { p1: { aufgabe: 1000, blaetter: { I: { um: 1500, zeilen: [["M", "Neigung der Kimm", "≤ 0,1"]] }, P: { um: 1600 } } } } }, "p1", 1, rotT); // prettier-ignore
+        const tP = torLuecken("P", ohneKU && ohneKU.fehlt);
+        if (!ohneKU || ohneKU.urteil !== "HALT" || tP.length !== 1 || !/Tausch-Ort/.test(tP[0]) || !/schritt P --blatt/.test(tP[0])) f.push(`das Urteil ohne K trägt die Lücke des Tors P nicht mit Griff: ${JSON.stringify(tP)}`); // prettier-ignore
+        // der Nerv TOR-LECK: lande hält an einer Lücke von P, obwohl K steht → feuert; dieselbe Lücke vor K (nur I) → still; GRÜN → still
+        const lk = (bl) => laufLuecken({ blaetter: bl }, rotT.slice(0, 1)).leck;
+        const nL = [urteilHaelt({ urteil: "HALT", leck: lk({ I: {}, P: {}, K: {} }) }), urteilHaelt({ urteil: "HALT", leck: lk({ I: {} }) })];
+        if (!/^NERV TOR-LECK: lande hält an 1 Lücke/.test(nL[0]) || nL[1] || urteilHaelt(gutGanz)) f.push(`der Nerv TOR-LECK: provoziert „${nL[0]}“, still „${nL[1]}“`); // prettier-ignore
+        }
         const L2 = blattNorm("K", blattText("K", "ohne Sprosse | same.entfaltung.schirm#1 traegt kein Wort | — | — ; Neuaufnahmen je 100 Bilder | ≤ 5 | 88 | 0 ; p95 Markt Daetert | ≤ 33 ms | 63.3 | 41.4 ; bild-kosten je Bild | ≤ 16 ms | 16.76 | 11.76 ; geometrie-arena ruhend ms je Bild | ≤ 1 ms | 4.23 | 3.26 ; Zeilen Nerv v2 im Bruch-Buch | 0 | 2 | 0 ; Nerv provoziert feuert | ja | ja | ja").roh).blatt; // prettier-ignore
         const l2 = landeUrteil({ blaetter: { K: L2 } }, "leistung2", "Sieger I");
         if (!l2 || l2.urteil !== "STUFE" || !/^URTEIL leistung2: STUFE · 4 von 6 im Soll, 5 besser · Pfad Sieger I · K Neuaufnahmen je 100 Bilder 88 → 0 \(Soll ≤ 5, im Soll\) · p95 Markt Daetert 63\.3 → 41\.4 \(Soll ≤ 33 ms, besser 72 %\)/.test(l2.zeile)) f.push(`leistung2s K1 ist keine STUFE: ${JSON.stringify(l2)}`); // prettier-ignore
@@ -2367,4 +2436,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { erdbauDesPlatzes, sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { erdbauDesPlatzes, sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
