@@ -788,7 +788,9 @@ function handFracht(vor, { autor, ohne = [] } = {}) {
         /* der Griff schrieb kein Buch */
     }
     for (const z of abnahmen) for (const k of ["bild", "abnahme"]) if (typeof z[k] === "string" && z[k]) z[k] = path.resolve(vor.cwd, z[k]);
-    const weg = new Set((ohne || []).filter(Boolean).map((p) => path.resolve(p).toLowerCase()));
+    // (werkzeug1 A43) das Bild der Antwort reist samt Beleg in der Antwort des Raums (wort.cjs `bildBelegPfad`) — die Fracht trägt keins von beiden
+    const B = require("./wort.cjs").bildBelegPfad;
+    const weg = new Set((ohne || []).filter(Boolean).flatMap((p) => [p, B(p)]).filter(Boolean).map((p) => path.resolve(p).toLowerCase()));
     const dateien = [];
     const zuGross = [];
     let summe = 0;
@@ -827,7 +829,8 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
     const karte = new Map();
     if (fern && fern.dort && fern.hier) {
         karte.set(norm(fern.dort), fern.hier);
-        if (/\.png$/i.test(fern.dort)) karte.set(norm(fern.dort.replace(/\.png$/i, "") + ".abnahme.json"), fern.hier.replace(/\.png$/i, "") + ".abnahme.json"); // prettier-ignore
+        const B = require("./wort.cjs").bildBelegPfad;
+        if (B(fern.dort) && B(fern.hier)) karte.set(norm(B(fern.dort)), fern.beleg === null ? null : B(fern.hier));
     }
     const blaetter = [];
     const verweigert = [];
@@ -858,6 +861,16 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
     const ohneBild = zeilen.filter((o) => o.bild === null).length;
     const teile = [zeilen.length ? `${zeilen.length} Abnahme-Zeile${zeilen.length === 1 ? "" : "n"} (${[...new Set(zeilen.map((o) => o.art))].join(" · ")}) ins Buch dieses Baums${ohneBild ? `, ${ohneBild} ohne Bild hier` : ""}` : "", blaetter.length ? `${blaetter.length} Blatt/Blätter in ${ort}` : "", fracht && fracht.zuGross ? `zu groß für den Raum: ${fracht.zuGross.join(", ")}` : "", verweigert.length ? `VERWEIGERT (nur blanke Namen mit ${HAND.daten.source}): ${verweigert.join(", ")}` : ""].filter(Boolean); // prettier-ignore
     return { zeilen: zeilen.length, blaetter, verweigert, zeile: teile.length ? `FRACHT ${teile.join(" · ")}` : "" };
+}
+
+// (rein bis auf `steht`, werkzeug1 A43) DER ZEUGE DES BELEGS: ein Bild von `blick` oder `bild` kam hier ohne `<bild>.abnahme.json`
+// daneben → die Zeile BELEG FEHLT in DERSELBEN Antwort des Griffs, nie erst bei `lande` (heute 0 von 2); mit Beleg oder ohne Bild still.
+// Gray & Reuter 1993 (Transaction Processing): ein Ergebnis ohne seinen Beleg ist nicht übergeben.
+function handBelegZeile({ griff, host, hier, steht = fs.existsSync }) {
+    if (!["blick", "bild"].includes(griff) || typeof hier !== "string") return "";
+    const b = require("./wort.cjs").bildBelegPfad(hier);
+    if (!b || steht(b)) return "";
+    return `BELEG FEHLT: ${path.basename(hier)} kam von ${host} ohne ${path.basename(b)} — der Griff ${griff} schrieb dort keine Abnahme, \`lande\` und die Mappe tragen dieses Bild nicht (Täter: ${griff === "blick" ? "scripts/lib/werkbank-blick-befehl.cjs" : "scripts/werkbank.cjs bildBeleg"} an ${host} oder wort.cjs rufAntwort)`; // prettier-ignore
 }
 
 // DER STAND IM FADEN (platz3 9.12., Schlange A22b; Journal 9.12. 23:0x: `schritt`, `mappe`, `lande` eines Machers mit Heim OMEN liefen als
@@ -1063,6 +1076,8 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             } catch (e) {
                 fracht = `FRACHT ROT: ${e.message}`;
             }
+            const belegZ = handBelegZeile({ griff: z.argv[0], host: z.host, hier: o.fernDatei ? o.fernDatei.hier : null });
+            if (belegZ) (fracht = [fracht, belegZ].filter(Boolean).join("\n")), sag(belegZ);
             if (melde) melde({ ...st });
             return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}) }); // prettier-ignore
         } catch (e) {
@@ -1241,9 +1256,18 @@ async function handSelbsttest() {
         const V = handFrachtAblegen({ baum: path.join(fr, "boese"), fracht: { dateien: boese.map((name) => ({ dort: name, name, rolle: "blatt", b64: Buffer.from("X").toString("base64") })) }, host: "LAPTOP", jetzt: T0 }); // prettier-ignore
         const geschrieben = boese.filter((n) => [path.join(fr, "scripts", "x.cjs"), path.join(fr, "boese", "artifacts", "meister-0912", path.basename(n.replace(/\\/g, "/"))), path.join(fr, "boese", "artifacts", "werkbank", `fern-laptop-${path.basename(n.replace(/\\/g, "/"))}`)].some((p) => fs.existsSync(p))); // prettier-ignore
         if (V.verweigert.length !== boese.length || geschrieben.length || !/VERWEIGERT .*x\.ps1/.test(V.zeile)) f.push(`die Fracht schrieb Fremdes: verweigert ${V.verweigert.length} von ${boese.length}, geschrieben ${geschrieben.join(", ")} · ${V.zeile}`); // prettier-ignore
+        // (werkzeug1 A43) EIN WEG: das Bild der Antwort reist samt Beleg im Raum — die Fracht trägt keins von beiden (vorher den Beleg doppelt)
+        const ohneBild = handFracht({ ...vor, buchVor: 0 }, { autor: "platz6", ohne: [bp] }).dateien.filter((d) => d.rolle === "beleg").map((d) => d.name); // prettier-ignore
+        if (ohneBild.length) f.push(`die Fracht trägt Bild oder Beleg der Antwort ein zweites Mal: ${ohneBild.join(", ")}`);
+        // DER ZEUGE DES BELEGS: provoziert (Blick-jpg ohne Abnahme) → BELEG FEHLT; mit Abnahme, an einem anderen Griff, ohne Bild → still
+        const bz = (griff, hier, da) => handBelegZeile({ griff, host: "OMEN", hier, steht: () => da });
+        if (!/^BELEG FEHLT: fern-omen-blick-1\.jpg .*fern-omen-blick-1\.abnahme\.json/.test(bz("blick", "C:/w/fern-omen-blick-1.jpg", false))) f.push(`der Zeuge schweigt beim Blick ohne Beleg: ${bz("blick", "C:/w/fern-omen-blick-1.jpg", false)}`); // prettier-ignore
+        if (bz("blick", "C:/w/b.jpg", true) || bz("akt", "C:/w/b.jpg", false) || bz("bild", null, false) || bz("bild", "C:/w/r.json", false)) f.push("der Zeuge des Belegs feuert ohne Bruch");
     } finally {
         fs.rmSync(fr, { recursive: true, force: true });
     }
+    const BB = require("./wort.cjs").bildBelegPfad;
+    if (BB("a/b.jpg") !== "a/b.abnahme.json" || BB("a/b.JPEG") !== "a/b.abnahme.json" || BB("a/b.png") !== "a/b.abnahme.json" || BB("a/b.json") !== null) f.push("bildBelegPfad: jpg und png tragen ihren Beleg nebenan, json keinen"); // prettier-ignore
     // (A24a) DIE EIGENE ÄNDERUNG (rein): die Basis an der Linie und jeder Pfad des Diffs gegen sie (auch mit Leerzeichen); ohne Linie null
     const gitFalsch = (linie) => (a) => (a[0] === "merge-base" ? (linie ? `${"e".repeat(40)}\n` : null) : a[0] === "diff" && a.includes("e".repeat(40)) ? "worlds/a b.js\0stamm/x.js\0" : null); // prettier-ignore
     const e1 = handEigenes(gitFalsch(true));

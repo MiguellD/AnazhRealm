@@ -481,10 +481,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const fehlt = gefunden.filter((g) => !g.pfad);
                 if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von ${gefunden.length} Bildern der Karte stehen nicht — gesucht: ${fehlt.map((g) => g.gesucht.join(" und ")).join(" · ")}`); // prettier-ignore
                 for (const g of gefunden) if (g.aus === "fern") console.log(`  KARTE nimmt das Bild der fremden Tür: ${g.pfad}${g.abnahme ? " (mit Abnahme)" : " (ohne Abnahme)"}`); // prettier-ignore
-                for (const g of gefunden.filter((x) => x.abnahmeVon)) {
-                    fs.copyFileSync(g.abnahmeVon, g.pfad.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json");
-                    console.log(`  KARTE legt die Abnahme der fremden Tür neben ihr Bild: ${path.basename(g.abnahmeVon)} → ${path.basename(g.pfad)}`); // prettier-ignore
-                }
                 n.blatt.bilder = gefunden.map((g) => g.pfad);
                 abnahmeBuchen({ art: "karte", bilder: n.blatt.bilder.map((p) => path.resolve(p)), noten: n.blatt.zeilen.filter((z) => z[0] === "N").map((z) => z.slice(1)), lehre: n.blatt.lehre, ...(n.blatt.reflexion ? { reflexion: n.blatt.reflexion } : {}) }); // prettier-ignore
                 // DER FEHLENDE GRIFF IST EIN FUND (werk21): die dritte Zeile der Reflexion geht von selbst an das Buch werk (die Werkbank)

@@ -74,7 +74,7 @@ function abnahmeNeben(pfad, baum = BAUM_DES_MODULS, o = {}) {
     const lies = o.lies || ((x) => JSON.parse(fs.readFileSync(x, "utf8")));
     try {
         const g = karteBildFinden(pfad, { ...o, baum });
-        const quelle = g.abnahmeVon || (g.pfad && g.abnahme ? g.pfad.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json" : null);
+        const quelle = g.pfad && g.abnahme ? g.pfad.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json" : null;
         return quelle ? lies(quelle) : null;
     } catch {
         return null;
@@ -85,7 +85,6 @@ function abnahmeNeben(pfad, baum = BAUM_DES_MODULS, o = {}) {
 // der nicht steht, wird das jüngste solche Bild beim selben Namen — seine Abnahme liest `abnahmeNeben` dort, ohne Kopie.
 // Quelle: Card, Moran & Newell 1980 (Keystroke-Level Model, CACM 23(7)): jeder Handgriff K 0,2 s, jeder mentale Schritt M 1,35 s — 2 -> 0.
 // Reine Funktion: `o.steht`, `o.liste`, `o.zeit` ersetzen das Dateisystem im Selbsttest.
-const KARTE_FERN_S = 120; // Aufnahme dort → Bild hier: ein Griff der Hand trägt ≤ 60 s (champion.md: Akt ≤ 60 s), dazu die Reise
 function karteBildFinden(p, o = {}) {
     // DER BAUM DES RUFERS, NIE DER ORT DES PROZESSES (platz7 C56): im Faden des Wächters ist process.cwd() dessen Heim (AnazhRealm-mp),
     // der Baum, aus dem dieses Modul lud, ist der des Machers — `lande` las studio-4477.jpg in AnazhRealm-mp (ENOENT 1 -> 0)
@@ -93,22 +92,12 @@ function karteBildFinden(p, o = {}) {
     const steht = o.steht || ((x) => fs.existsSync(x));
     const liste = o.liste || ((d) => { try { return fs.readdirSync(d); } catch { return []; } }); // prettier-ignore
     const zeit = o.zeit || ((x) => { try { return fs.statSync(x).mtimeMs; } catch { return 0; } }); // prettier-ignore
-    const wann = o.wann || ((x) => { try { return Date.parse(JSON.parse(fs.readFileSync(x, "utf8")).wann) || 0; } catch { return 0; } }); // prettier-ignore
     const voll = path.resolve(baum, String(p));
     const ordner = path.join(baum, "artifacts", "werkbank");
     const neben = (x) => x.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json";
-    // `blick --datei <ziel>` über die Hand legt das Bild AM Ziel, seine Abnahme aber als fern-<gerät>-<Name dort>.abnahme.json: die
-    // Abnahme, deren Aufnahme (`wann`) dem Bild am nächsten liegt (≤ KARTE_FERN_S), gehört zu ihm — `abnahmeVon` nennt sie
-    if (steht(voll)) {
-        if (steht(neben(voll))) return { pfad: voll, aus: "steht", gesucht: [voll], abnahme: true };
-        const t = zeit(voll);
-        const nah = liste(ordner)
-            .filter((d) => /^fern-.*\.abnahme\.json$/.test(d))
-            .map((d) => ({ d: path.join(ordner, d), ab: Math.abs(t - wann(path.join(ordner, d))) }))
-            .filter((x) => x.ab <= KARTE_FERN_S * 1000)
-            .sort((a, b) => a.ab - b.ab)[0];
-        return { pfad: voll, aus: "steht", gesucht: [voll], abnahme: !!nah, ...(nah ? { abnahmeVon: nah.d } : {}) };
-    }
+    // (werkzeug1 A43) DIE ABNAHME LIEGT NEBEN IHREM BILD, NIE IN DER NÄHE: das Bild der fernen Tür reist mit seinem Beleg in EINER Antwort
+    // des Raums (wort.cjs `bildBelegPfad`, auch an `--datei <ziel>`) — die Suche nach der zeitnächsten fern-*.abnahme.json (≤ 120 s) fiel
+    if (steht(voll)) return { pfad: voll, aus: "steht", gesucht: [voll], abnahme: steht(neben(voll)) };
     // DAS FOTO DER REFERENZ LIEGT, WO `referenz hole` ES LEGT (platz7 Rot zuerst): im EINEN Speicher des Geräts (`speicherOrt`,
     // scripts/lib/referenz.cjs) als <ordner>/<datei> der INDEX-Zeile, nie im Baum — ein Bild der Karte „referenz/anker/<ordner>/<datei>“
     // oder „<ordner>/<datei>“ fragt dort; die Hand-Kopie `fern-platz7-*.png` in den Baum fällt. `o.speicher` ersetzt den Ort im Selbsttest.
@@ -1533,13 +1522,13 @@ function mappeSelbsttest() {
         if (s1.aus !== "steht" || s1.pfad !== path.join(B, "a.png")) f.push(`karteBildFinden: ein stehender Pfad bleibt (${JSON.stringify(s1)})`);
         if (s2.aus !== "fern" || s2.pfad !== path.join(W, "fern-omen-1-n.png") || !s2.abnahme) f.push(`karteBildFinden: das jüngste fern-Bild beim Namen samt Abnahme (${JSON.stringify(s2)})`); // prettier-ignore
         if (s3.pfad !== null || !s3.gesucht.some((g) => g.includes("fern-*-m.png"))) f.push(`karteBildFinden: kein Treffer nennt, was er suchte (${JSON.stringify(s3)})`); // prettier-ignore
-        // blick --datei: das Bild steht am Ziel, die Abnahme liegt als fern-*-blick-<t>.abnahme.json — die nächste Aufnahme ≤ 120 s gehört zu ihm
-        const da2 = new Set([path.join(B, "z.png")]);
-        const o2 = { baum: B, steht: (x) => da2.has(x), liste: () => ["fern-omen-blick-1.abnahme.json", "fern-omen-blick-2.abnahme.json", "fern-omen-blick-3.abnahme.json"], zeit: () => 100000, wann: (x) => (/-1\./.test(x) ? 10000 : /-2\./.test(x) ? 80000 : 99000 - 900000) }; // prettier-ignore
+        // (werkzeug1 A43) blick --datei: die Abnahme liegt neben dem Bild am Ziel — eine fern-*.abnahme.json daneben im Ordner gehört nie zu ihm
+        const da2 = new Set([path.join(B, "z.png"), path.join(W, "fern-omen-blick-2.abnahme.json")]);
+        const o2 = { baum: B, steht: (x) => da2.has(x), liste: () => ["fern-omen-blick-2.abnahme.json"], zeit: () => 100000 };
         const s4 = karteBildFinden("z.png", o2);
-        if (s4.aus !== "steht" || !s4.abnahmeVon || !/blick-2\./.test(s4.abnahmeVon)) f.push(`karteBildFinden: die Abnahme der fremden Tür am nächsten zum Bild (${JSON.stringify(s4)})`); // prettier-ignore
-        const s5 = karteBildFinden("z.png", { ...o2, wann: () => 100000 - 121000 });
-        if (s5.abnahmeVon || s5.abnahme) f.push(`karteBildFinden: eine Abnahme fern vom Bild gehört nie zu ihm (${JSON.stringify(s5)})`);
+        if (s4.aus !== "steht" || s4.abnahme || s4.abnahmeVon) f.push(`karteBildFinden: eine Abnahme, die nicht neben dem Bild liegt, gehört nie zu ihm (${JSON.stringify(s4)})`); // prettier-ignore
+        da2.add(path.join(B, "z.abnahme.json"));
+        if (!karteBildFinden("z.png", o2).abnahme) f.push("karteBildFinden: die Abnahme neben dem Bild trägt es");
         // (platz7 C56) DER BAUM DES RUFERS: ohne `baum` gilt der Baum des Moduls, nie process.cwd(); ein relatives Bild des Blatts liegt im Baum
         const s6 = karteBildFinden("artifacts/werkbank/x.jpg", { steht: () => false, liste: () => [] });
         if (!s6.gesucht[0].toLowerCase().startsWith(BAUM_DES_MODULS.toLowerCase())) f.push(`karteBildFinden: ohne baum sucht er im Ort des Prozesses (${s6.gesucht[0]})`); // prettier-ignore
