@@ -381,7 +381,8 @@
     // Gesetz, das die Welt an jedem Ort mit `faltung` > 0 liest (Currie, Patnode & Trump 1962: λ ≈ 27 Bankdicken, Schenkel ≤ 60°).
     // Die harten Bänke stehen als Rippen vor (Ramsay & Huber 1987: Kompetenz-Kontrast), die Wand trägt `aStoff` 1 — das Blindpaar
     // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 300, ny: 125, rippe: 0.3, wellung: 1.4, neige: 0.45 });
+    // Der Körper der Wand ist `felsWandZ` des Kerns (Rippe, Kehle, Scholle, Rinne) — die Wand liest ihn, sie rechnet keinen eigenen.
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 480, ny: 200, neige: 0.45 });
     const falte = (wirt, faltung) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
@@ -392,16 +393,19 @@
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
-        const kb = (2 * Math.PI) / (2 * K.FELS.bank);
+        const teil = { bank: 0, hart: 0 };
+        let lo = Infinity,
+            hi = -Infinity;
         for (let i = 0; i < n; i++) {
             const x = FALTE.x + p.getX(i),
                 y = FALTE.hoehe / 2 + p.getY(i);
-            const h1 = x * G.cs + FALTE.z * G.sn;
-            const sy = y + G.te * h1 + G.amp * Math.sin(G.k * h1); // die Bank-Fläche, dieselbe Summe wie `bankYO`
-            const w = 0.045 * x + 0.06 * y;
             // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
-            p.setXYZ(i, x, y, FALTE.z - FALTE.neige * y + FALTE.rippe * Math.sin(kb * sy) + FALTE.wellung * Math.sin(w) * Math.cos(0.7 * w));
-            krumm[i] = 0.5 * FALTE.rippe * kb * kb * Math.sin(kb * sy);
+            const z0 = FALTE.z - FALTE.neige * y;
+            const dz = K.felsWandZ(G, x, y, z0, teil);
+            if (dz < lo) lo = dz;
+            if (dz > hi) hi = dz;
+            p.setXYZ(i, x, y, z0 + dz);
+            krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
         }
         geo.computeVertexNormals();
         const N = geo.attributes.normal;
@@ -428,8 +432,9 @@
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.name = "boden-falte";
         m.receiveShadow = true;
+        m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
-        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), nerv: K.faltungHaelt(G) }; // prettier-ignore
+        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) }; // prettier-ignore
         return m;
     };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
