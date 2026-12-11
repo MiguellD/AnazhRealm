@@ -889,8 +889,11 @@ async function spiegelMassSeite() {
     const pegel = see ? see.geometry.boundingBox.max.y : null, bb = see && see.geometry.boundingBox; // prettier-ignore
     if (!S || !S.scenePass || typeof pegel !== "number") return { spiegel_min: null, grund: "ohne Bühne, scenePass oder See (boden-see)" }; // prettier-ignore
     // (B16 platz7) DER STOFF VON VORHER: `studio sieh` tauscht das Wasser-Buch heiß, der See behält den Stoff, mit dem er gelegt
-    // wurde (`_ensureHydroSurfaceMaterial` hält ihn) — das Maß misst nie den alten Stoff unter dem neuen Namen, es sagt ab (≤ 1 s)
-    if (see.userData.stoffBauer && see.userData.stoffBauer !== R._ensureHydroSurfaceMaterial) return { spiegel_min: null, see_stoff: "von vorher", grund: "ABSAGE: das Wasser-Buch wurde heiß getauscht, der See trägt den Stoff von vorher — er lädt kalt (studio gelaende reihe … --mass @spiegel)" }; // prettier-ignore
+    // wurde — das Buch boden baut ihn neu (`__boden.stoff`, derselbe Weg vor dem Bild der Reihe); hängt der See danach nicht am
+    // neuen Stoff, misst das Maß nie den alten unter dem neuen Namen, es sagt ab (≤ 1 s)
+    if (typeof B.stoff !== "function") return { spiegel_min: null, grund: "das Buch boden trägt den Stoff nach dem Tausch nicht (__boden.stoff)" }; // prettier-ignore
+    const seeStoff = B.stoff(see);
+    if (!seeStoff) return { spiegel_min: null, see_stoff: "von vorher", grund: "ABSAGE: ein Buch des Wasser-Stoffs wurde heiß getauscht, der See trägt den Stoff von vorher — er lädt kalt (studio gelaende reihe … --mass @spiegel)" }; // prettier-ignore
     // (B16 platz7) DIE EINE SICHT: das Maß sieht, was die Reihe zeigt — die Sicht des Buchs aus der Hülle des Sees (worlds/gelaende/
     // boden.js `seeSicht`); eigene Zahlen hier standen neben der Reihe, die aus 20,2,−22 keinen See sah (das Maß 40,5 % Wasser)
     const sv = typeof B.sicht === "function" ? B.sicht("see") : null;
@@ -907,10 +910,12 @@ async function spiegelMassSeite() {
     // und Böe lesen `_bildZeit` und `hydroSurfaceUniforms.time` — liefen sie mit der Wanduhr, sprang spiegel_min zwischen zwei
     // kalten Läufen um 0,551 (Zug 32 → 33, an 0,75/rainy); das Maß hält sie auf dem Bild, das die Reihe zeigt (die Gezeit
     // liest dieselbe Uhr: eine feste 12,5 s senkte den Pegel, Wasser im Bild 41 → 31 %)
+    // die Bild-Uhr hält, wo die Welt steht: eine feste Sekunde (12,5 · 600) entkoppelt sie vom See (Wasser 41 → 31 · 8 %)
     const T_HALT = Number.isFinite(R._bildZeit) ? R._bildZeit : 12.5, bz = Object.getOwnPropertyDescriptor(R, "_bildZeit"); // prettier-ignore
     Object.defineProperty(R, "_bildZeit", { configurable: true, enumerable: true, get: () => T_HALT, set() {} });
     const uhrFrei = () => (delete R._bildZeit, Object.defineProperty(R, "_bildZeit", bz || { configurable: true, enumerable: true, writable: true, value: T_HALT })); // prettier-ignore
-    const zeichne = () => (S.hydroSurfaceUniforms && (S.hydroSurfaceUniforms.time.value = T_HALT), B.studio.buehne.bild(B.studio.kamera) === true); // prettier-ignore
+    const wortSteht = (z = S.weatherTransition && S.weatherTransition.to) => z && ((S.weatherTransition = null), R.requestWeatherTransition(z, 0, z)); // prettier-ignore
+    const zeichne = () => (wortSteht(), S.hydroSurfaceUniforms && (S.hydroSurfaceUniforms.time.value = T_HALT), B.studio.buehne.bild(B.studio.kamera) === true); // prettier-ignore
     const ruhe = () => (B.studio.wecke && B.studio.wecke(), new Promise((ok) => { let [n, aus] = [0, false]; const ende = (v) => aus || ((aus = true), ok(v)); const t = () => { if (aus) return; n = zeichne() ? n + 1 : 0; if (n >= 3) ende(true); else requestAnimationFrame(t); }; requestAnimationFrame(t); setTimeout(() => ende(false), 8000); })); // prettier-ignore
     const [W, H] = [192, 108], cv = Object.assign(document.createElement("canvas"), { width: W, height: H }); // prettier-ignore
     const g = cv.getContext("2d", { willReadFrequently: true }), TSL = window.THREE.TSL, T3 = window.THREE; // prettier-ignore
@@ -989,6 +994,11 @@ async function spiegelMassSeite() {
     // ihr Wetter je Takt, `B.heimat` → `state.weather`) — `_setWeather` am Wirt allein stand dagegen: 12 Posen im Regen der
     // Heimat bei 5,9 m/s (C61); der Wind der Bühne ist das Feld des Worts (`_windAt` → `_wetterFeldAm`), er folgt dem Wort
     const U = B.studio.buehne, see0 = see.geometry.boundingBox.getCenter(new T3.Vector3()); // prettier-ignore
+    // (B16 platz7) DAS WORT STEHT, NIE SEIN ÜBERGANG: das Wort startet einen Übergang von 8–120 s auf der Welt-Uhr
+    // (`requestWeatherTransition`, stamm/bild-himmel.js); drei stehende Bilder später stand die Pose irgendwo darin — 0,75/sunny
+    // nach 0,6/rainy trug F 0,12 und F 1,27, spiegel_min sprang zwischen zwei kalten Läufen 0,265 ↔ −0,463 (JCGM 100:2008:
+    // Wiederholbarkeit heißt gleiche Bedingung). Die Pose misst das Wort, wie es kalt stünde: der Übergang fällt, der Regen
+    // steht ab jetzt im Wort (derselbe Weg wie „schon dort, kein Übergang nötig“) — in `zeichne`, vor jedem Bild der Ruhe
     const wetterSetzen = (w) => (U && typeof U.wetter === "function" ? U.wetter(w) : R._setWeather(w, "human"));
     const ist = () => ({ wetter: S.weather, ms: R._windAt(see0.x, see0.z, R._bildZeit || 0).ms });
     // DER EINE SCHREIBER DER UHR DER BÜHNE (huelle `B.uhr`): er hält die Stunde gegen die Adresse — `setTimeOfDay` am Wirt allein
@@ -1057,6 +1067,7 @@ async function spiegelMassSeite() {
         wasser_mass_gegen_bild: { wert: e0.steht && ws.length ? +(100 * Math.abs(Math.min(...ws) - e0.wasser)).toFixed(1) : null, band: [0, 5] },
         bild_gegen_mass_dL: { wert: dL == null ? (bildR ? null : "die Reihe zeigt keine Sicht see") : +dL.toFixed(1), band: [0, 5] },
         sicht: `see=${sv.ort.join(",")}>${sv.ziel.join(",")}`,
+        see_stoff: seeStoff,
         wetter_folgt: { wert: folgt, band: [12, 12] },
         uhr_folgt: { wert: uhrFolgt, band: [12, 12] },
         spiegel_mittag_klar: { wert: ent.r == null ? null : +ent.r.toFixed(3), band: [0.6, 1] },
