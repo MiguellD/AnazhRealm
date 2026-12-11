@@ -236,9 +236,15 @@ function kSollAusRef(Z, zahlen, I = null) {
 }
 // (rein) DRAUSSEN? das Pflichtenheft nennt einen Gegenstand der Wirklichkeit, oder der Werktisch ist ein Studio; nie die Werkbank selbst
 // → { ja, glied } | { ja: false, grund }
-function gegenstandDraussen(s, R = require("./referenz.cjs")) {
+// (werkzeug2 A34) DIE ART DER ZEILE VOR DEM WERKTISCH: eine Zeile eines Apparat-Buchs (werkbank · brief · raum · referenz, das Buch aus dem
+// Heim des Baums) steht nie draußen, auch wenn ihr Werktisch ein Studio nennt — ihr Soll ist die Zahl ihres Bands (Cooper 1990 Stage-Gate:
+// das Tor liest die Art des Projekts, bevor es Must-meet fordert; Full 5 · XPress 3 · Lite 2 Tore). platz7 A31a hielt an „Soll aus der Referenz“
+const APPARAT_BUECHER = Object.freeze(["werkbank", "brief", "raum", "referenz"]);
+const zeileApparat = (s) => !!(s && typeof s.buch === "string" && APPARAT_BUECHER.includes(s.buch.trim().toLowerCase()));
+function gegenstandDraussen(s, R = require("./referenz.cjs"), mutante = null) {
     const wt = String((s && s.werktisch) || "");
     if (/die werkbank selbst/i.test(wt)) return { ja: false, grund: "der Werktisch ist die Werkbank selbst" };
+    if (zeileApparat(s) && mutante !== "Apparat blind") return { ja: false, grund: `Apparat-Zeile (Buch ${s.buch}): ihr Soll ist die Zahl ihres Bands` }; // prettier-ignore
     const w = R.gegenstandWirklich(gegenstandText(s || {}), { streng: true });
     if (w.ja) return w;
     // ein Studio des Programms (worlds/bild: die Pipeline des Bilds, karte4 9.12.) ist kein Ding draußen
@@ -275,8 +281,8 @@ function wirklichkeitText(k) {
 const REFZAHL_SOLL = "Soll aus der Referenz: ein Gegenstand draußen trägt in K eine Zahl aus dem MASS seiner REF → `schritt K --blatt \"<Größe> (REF) | <die Zahl aus dem MASS> | <vorher> | <nachher>\"`; trägt die REF keine Zahl: `schritt I` nennt die Anker mit Zahl (●)"; // prettier-ignore
 function refZahlZeile(s, ref, mutante = null, R = require("./referenz.cjs")) {
     const B = (s && s.blaetter) || {};
-    const d = gegenstandDraussen(s, R);
-    if (!d.ja || mutante === "Referenz blind") return [REFZAHL_SOLL, `kein Gegenstand draußen (${d.grund || "Mutante"})`, "ohne"];
+    const d = gegenstandDraussen(s, R, mutante);
+    if (!d.ja || mutante === "Referenz blind") return [REFZAHL_SOLL, d.grund && /^Apparat-Zeile/.test(d.grund) ? `ohne (${d.grund})` : `kein Gegenstand draußen (${d.grund || "Mutante"})`, "ohne"]; // prettier-ignore
     if (!B.I) return [REFZAHL_SOLL, "kommt mit I (REF) und K", false];
     const name = (ref && ref.zeile && ref.zeile.name) || B.I.referenz || "–";
     const mass = String((ref && ref.zeile && (ref.zeile.mass || ref.zeile.wahrheit)) || (B.I.ref && B.I.ref.mass) || "");
@@ -522,6 +528,8 @@ function briefArt(s) {
 // nur `failure` (mit `timed_out`, `action_required`); `neutral` und `skipped` sind eigene Zustände und halten keinen Merge.
 // `kopf` der Rumpf der gelandeten Köpfe (`kopfRumpf`) oder null (noch kein Kopf)
 function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
+    // (werkzeug2 A34) das Buch der Zeile steht im Heim des Baums (`brief` schreibt es), nie im Brief an der Tür — nur ein Rufer mit Baum liest es
+    if (o.root && s && !s.buch) { const h = require("./welt-boot.cjs").heimLesen(o.root); if (h && h.buch) s = { ...s, buch: h.buch }; } // prettier-ignore
     const B = (s && s.blaetter) || {};
     const ref = o.ref !== undefined ? o.ref : refVon(o.root || path.resolve(__dirname, "../.."), B.I);
     const art = briefArt(s);
@@ -1278,6 +1286,23 @@ function mappeSelbsttest() {
         if (ohneZ[2] !== false || !/trägt keine Zahl/.test(ohneZ[1])) f.push(`eine REF ohne Zahl am Gegenstand draußen steht nicht rot: ${ohneZ[1]}`);
         if (prog[2] !== "ohne" || wbank[2] !== "ohne") f.push(`das Programm (${prog[2]}) oder die Werkbank selbst (${wbank[2]}) verlangt eine Zahl der REF`);
         if (blind[2] !== "ohne") f.push("Mutante „Referenz blind“ blieb ohne Wirkung");
+        // (A34) DIE ART DER ZEILE VOR DEM WERKTISCH: Apparat mit Studio · Welt mit Studio · Werkbank selbst · die Mutante „Apparat blind“
+        const rb = (buch, wt, K, m = null) => refZahlZeile({ buch, werktisch: wt, blaetter: { I: IH, K: Kb(K) } }, { zeile: null }, m);
+        const kW = [["Griff erstes Bild ms", "<= 50", "80", "40"]];
+        const app = rb("werkbank", "worlds/koerperstudio — die Hand", kW);
+        const welt = rb("stoff-material", "worlds/koerperstudio — die Hand", kW);
+        const appSelbst = rb("Brief", "ohne Studio: die Werkbank selbst", kW);
+        const appBlind = rb("werkbank", "worlds/koerperstudio — die Hand", kW, "Apparat blind");
+        if (app[2] !== "ohne" || !/^ohne \(Apparat-Zeile \(Buch werkbank\): ihr Soll ist die Zahl ihres Bands\)$/.test(app[1])) f.push(`eine Apparat-Zeile mit Studio verlangt die Zahl der REF: ${app[2]} · ${app[1]}`); // prettier-ignore
+        if (welt[2] !== false) f.push(`eine Welt-Zeile mit Studio (Buch stoff-material) steht nicht draußen: ${welt[2]} · ${welt[1]}`);
+        if (appSelbst[2] !== "ohne") f.push(`die Werkbank selbst (Buch Brief) verlangt eine Zahl der REF: ${appSelbst[1]}`);
+        if (appBlind[2] !== false) f.push("Mutante „Apparat blind“ blieb ohne Wirkung — die Apparat-Zeile hielt ohne die Art");
+        if (!zeileApparat({ buch: " Referenz " }) || zeileApparat({ buch: "schnee" }) || zeileApparat(null)) f.push("zeileApparat liest das Buch nicht");
+        // (A34) die Mappe liest das Buch aus dem Heim nur mit Baum; ohne Baum bleibt der Brief, was er war (die Selbsttests lesen kein echtes Heim)
+        const msZ = (s) => mappeSoll(s, [], null, undefined, { ref: { zeile: null } }).find((z) => z.soll === REFZAHL_SOLL) || {};
+        const msA = msZ({ buch: "werkbank", werktisch: "worlds/koerperstudio", blaetter: { I: IH, K: Kb(kW) } });
+        const msW = msZ({ buch: "stoff-material", werktisch: "worlds/koerperstudio", blaetter: { I: IH, K: Kb(kW) } });
+        if (!msA.ohne || msW.ok) f.push(`mappeSoll trägt das Buch der Zeile nicht zu refZahlZeile: Apparat ${msA.ist} · Welt ${msW.ist}`);
         // (A33) die rote Zeile trägt ihr IST — REF ohne Zahl · REF mit Zahl, K ohne · eine Zeile ohne Ist · die Mutante „nur das Soll“
         const lz = (r) => lueckeMitIst({ soll: r[0], ist: r[1], ok: r[2] });
         const lOhneZ = lz(ohneZ);
@@ -1555,4 +1580,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
