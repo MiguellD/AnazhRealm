@@ -130,7 +130,7 @@ function landeBuchungZeile(autor, B, e = null) {
     const ordner = M.mappeOrdner(root);
     const bild = ((B.A && B.A.bilder) || []).length > 0 || (fs.existsSync(ordner) && fs.readdirSync(ordner).some((n) => n.startsWith(`${autor}-`) && M.MAPPE.endung.test(n) && !/-mappe\./.test(n))); // prettier-ignore
     const WB = M.wortInsBuch(B.K, worte, { pflicht: M.pflichtAus(e || { blaetter: B }), von: autor });
-    return M.buchungZeile(M.buchtAus(B.K, WB.liste, { heute: T.heuteAus(lies(T.TAFEL.karte)), bild })); // prettier-ignore
+    return T.buchungMitWarten(M.buchtAus(B.K, WB.liste, { heute: T.heuteAus(lies(T.TAFEL.karte)), bild })); // prettier-ignore
 }
 // DIE BUCHUNG AUS DER MAPPE (rein bis auf git, den Buch-Baum und das Blatt des Geräts): o = { autor, kopf (40), s (der Stand des
 // Machers an der Tür, `/akt` → schritte), m (`mappeSchreiben`), tuer, trocken, baum, landeUm } → [Zeile …]
