@@ -2699,7 +2699,7 @@ async function briefKoordinator(ctx) {
     if (J.length) {
         p(`- Anteil je Stufe: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${H.usdText(Su.usd)})`);
         p(`- die längsten Wartezeiten: ${Su.warten.join(" · ") || "keine über " + H.JOURNAL.warteMs / 1000 + " s"}`);
-        p(`- die Schale der Rufe (Soll Bash 0 je Lauf, Schlange A21): ${Su.schale || "keine Rufe"}`);
+        p(`- der Blick je Macher (Soll A55: erstes eigenes Bild bis Ruf 25, Sieger 8–11 % Blicke, arXiv 2611.24073): ${Su.blicke || "kein Lauf"} · Rufe aufgebraucht ohne Landung ${Su.aufgebraucht.length} von ${J.length}`); // prettier-ignore
         // DER KONTEXT JE MACHER (platz6, Schlange A24): ein Lauf kostet mit dem QUADRAT seiner Rufe — Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100
         p(`- der Kontext je Macher (Soll A24: Rufe ≤ ${H.LAST_SOLL.rufe} · Sockel ≤ 36 k · Ruf 40 ≤ 110 k · Ruf 80 ≤ 150 k): ${J.map((j) => H.lastZeile(j.name, j.last)).join(" | ")}`); // prettier-ignore
         p(`- ${Su.hand} (\`scripts/hand.ps1\`: ein Griff an die Welt eines anderen Geräts ohne Prozess hier; Soll A22: ≥ 3 von 5 Machern an einer fremden Welt)`); // prettier-ignore
