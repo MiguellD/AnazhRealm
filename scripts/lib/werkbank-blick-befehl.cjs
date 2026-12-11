@@ -238,8 +238,11 @@ const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `con
     let n = 0, fang = false, kand = null, bild = null, pk = null, pose = null;
     const haltePose = () => { cam.updateMatrixWorld(true); const p = cam.getWorldPosition(new TH.Vector3()), d = cam.getWorldDirection(new TH.Vector3());
         const L = st.playerMesh && st.playerMesh.position;
+        // die Höhe der Kamera über dem TRÄGER des Kapsel-Schritts (_kapselTraegerY, derselbe Boden, auf dem der Leib steht und dem die
+        // Kamera folgt; in der Luft NaN → null): das Paar vergleicht damit die Stelle des Spielers, nicht die Höhe des Geländes
+        const ty = st._kapselTraegerY, ueberBoden = Number.isFinite(ty) ? +(p.y - ty).toFixed(2) : null;
         return { modus: st.cameraMode, gier: +(+st.yaw).toFixed(3), nick: +(+st.pitch).toFixed(3), fov: cam.fov, kamera: p.toArray().map((v) => +v.toFixed(2)),
-            blick: d.toArray().map((v) => +v.toFixed(3)), spieler: L ? [L.x, L.y, L.z].map((v) => +v.toFixed(2)) : null }; };
+            blick: d.toArray().map((v) => +v.toFixed(3)), spieler: L ? [L.x, L.y, L.z].map((v) => +v.toFixed(2)) : null, ueberBoden }; };
     try {
         if (vor.modus !== soll.modus) r.setCameraMode(soll.modus);
         st.yaw = soll.gier; st.pitch = soll.nick;

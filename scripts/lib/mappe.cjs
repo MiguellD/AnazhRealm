@@ -129,7 +129,13 @@ function paarGleich(a, b) {
     if (sa != null && sb != null && sa !== sb) g.push(`Saison ${sa} ↔ ${sb}`);
     const ka = pa.kamera || pa.ort, kb = pb.kamera || pb.ort; // prettier-ignore — (platz6) das Studio-Bild nennt die Kamera `pose.ort`
     if (!Array.isArray(ka) || !Array.isArray(kb)) g.push("ohne Pose");
-    else { const d = Math.hypot(ka[0] - kb[0], ka[1] - kb[1], ka[2] - kb[2]); if (!(d <= PAAR.kameraM)) g.push(`Kamera ${d.toFixed(2)} m auseinander`); } // prettier-ignore
+    else if (Number.isFinite(pa.ueberBoden) && Number.isFinite(pb.ueberBoden)) {
+        // die gleiche Pose ist die gleiche STELLE des Spielers: waagrecht ≤ 0,5 m, senkrecht ≤ 0,5 m oder gleiche Höhe über dem Träger —
+        // ein Tausch, der den Boden hebt (Krater, Gelände, Wasser), hebt die Kamera der ersten Person mit (C34: 2,28 m)
+        const dxz = Math.hypot(ka[0] - kb[0], ka[2] - kb[2]), dy = Math.abs(ka[1] - kb[1]), dh = Math.abs(pa.ueberBoden - pb.ueberBoden); // prettier-ignore
+        if (!(dxz <= PAAR.kameraM)) g.push(`Kamera ${dxz.toFixed(2)} m waagrecht auseinander`);
+        else if (!(dy <= PAAR.kameraM) && !(dh <= PAAR.kameraM)) g.push(`Kamera ${dy.toFixed(2)} m senkrecht, über dem Boden ${pa.ueberBoden} ↔ ${pb.ueberBoden} m`); // prettier-ignore
+    } else { const d = Math.hypot(ka[0] - kb[0], ka[1] - kb[1], ka[2] - kb[2]); if (!(d <= PAAR.kameraM)) g.push(`Kamera ${d.toFixed(2)} m auseinander`); } // prettier-ignore
     const w = (x, y) => { const d = Math.abs(x - y) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); }; // prettier-ignore
     const va = pa.blick, vb = pb.blick; // prettier-ignore
     if (Array.isArray(va) && Array.isArray(vb)) { const c = (va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]) / (Math.hypot(...va) * Math.hypot(...vb) || 1); if (Math.acos(Math.min(1, Math.max(-1, c))) > PAAR.winkelRad) g.push("Blickrichtung auseinander"); } // prettier-ignore
@@ -1357,6 +1363,10 @@ function mappeSelbsttest() {
         // (platz6) das Studio-Bild `studio <name> bild --kamera`: die Kamera heißt `pose.ort` — gleich grün, 2 m daneben rot
         const st = (x) => ({ pose: { ort: [x, 260, 20], ziel: [0, 0, 300], blick: [0, -0.68, 0.733] }, buehne: { uhr: 0.18 } });
         pf.push([st(0), st(0), true], [st(0), st(2), false]);
+        // (platz6) die Stelle des Spielers: Boden 2,3 m höher bei gleicher Höhe über ihm gleich; 2,3 m senkrecht ohne Bodenhöhe ungleich (das
+        // freie Bild aus der Höhe bleibt beim 3D-Maß); 0,8 m waagrecht ungleich
+        const fu = (x, y, h) => ({ pose: { kamera: [x, y, 0], gier: 0.5, nick: -0.1, ...(h != null && { ueberBoden: h }) }, alter: { uhr: 14, saison: "winter" } }); // prettier-ignore
+        pf.push([fu(0, 2, 1.62), fu(0, 4.3, 1.62), true], [fu(0, 2), fu(0, 4.3), false], [fu(0, 2, 1.62), fu(0.8, 2, 1.62), false], [fu(0, 2, 1.62), fu(0, 4.3, 0.4), false]); // prettier-ignore
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
         // (platz6, A21a) das Motiv der Welt: C8 (Nachher ohne Serie) nennt einen Grund, Serie LEER ebenso, ein Studio-Paar ebenso; das Paar
         // der Welt mit Serie STEHT ist leer
