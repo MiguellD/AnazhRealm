@@ -4361,9 +4361,21 @@ class AnazhRealm_bild_himmel {
         // die Front in 20 km, die Kuppel davor die am Ort der Wolke; jetzt lesen beide denselben Ort aus derselben Dichte
         const frontDerLuft = (auge, punkt) => this._frontAm(this._luftOrt(auge, punkt.sub(auge), U));
         const lichtDecke = T.varying(__weltLicht.wolkeLicht(A), "vLuftDecke");
+        // DIE FERNE LUFT TRÄGT DEN HIMMEL ÜBER DER KIMM (werkzeug2 11.12., B14c; Hoffman & Preetham 2002: L = L0·F_ex + L_in, für
+        // τ → ∞ geht L gegen L_in(∞) — die In-Streuung eines unendlich langen Wegs in dieser Richtung, das ist der Himmel an der
+        // Kimm, Bruneton & Neyret 2008): die Richtung der Farbe klemmt an der Kimm der Tafel (`horizontEl`, −acos(R/(R+h)):
+        // 10 km −3,2°, 2 m −0,05°), nicht an 0°. Bis hier las der ferne Boden aus 10 km den Himmel waagrecht — 3,2° über der
+        // Kimm, blauer und dunkler als das helle Band über ihr (Studio kimm: Zug 2 nur `himmelFarbe` = Zug 1, Schatten und Decke
+        // trugen 0) —, die Kimm stand als dunkle Kante unter einem hellen Himmel. Die Klemme wandert mit der Trübe des Wegs
+        // (1 − F_ex = 1 − sicht): naher Boden (F_ex → 1) liest wie bisher waagrecht, ferne Luft (F_ex → 0) den Himmel an der Kimm.
+        const kimmBlick = (dir, sicht) => {
+            const el = T.max(T.asin(T.clamp(dir.y, -1, 1)), A.horizontEl().mul(T.float(1).sub(T.clamp(T.vec3(sicht).dot(T.vec3(0.2126, 0.7152, 0.0722)), 0, 1)))).toVar();
+            const xz = T.vec2(dir.x, dir.z).toVar();
+            const quer = xz.div(T.max(xz.length(), 1e-6)).mul(T.cos(el));
+            return T.vec3(quer.x, T.sin(el), quer.y);
+        };
         const farbeMit = T.Fn(([auge, punkt, sicht, hier]) => {
-            const dir = punkt.sub(auge).normalize();
-            const blick = T.vec3(dir.x, T.max(dir.y, 0.0), dir.z).normalize().toVar();
+            const blick = kimmBlick(punkt.sub(auge).normalize(), sicht).toVar();
             const tx = A.himmelTexel(blick).toVar();
             const schatten = this._wirftImStoff(
                 T.float(1).sub(A.himmelEinfach(blick, tx).mul(T.float(1).sub(sicht))),
