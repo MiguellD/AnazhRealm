@@ -5829,31 +5829,52 @@
     function kraterBauReich(k) {
         return (k.dM / 2) * (1 + KRATER_BAU.deckeR * Math.min(1, Math.max(0, k.frisch)));
     }
-    // (rein) der Krater der Liste `K`, dessen Napf oder Decke (x, z) trägt → der Krater · null
-    function kraterUeberBau(K, x, z) {
+    // (rein) der Krater der Liste `K`, dessen Napf oder Decke (x, z) trägt → der Krater · null. `rM`: so weit reicht der Bau um
+    // (x, z) — ein Haus mit seiner Halbdiagonale, ein Ort mit seinem Plan (B17: ein Dorf, dessen Mitte vor der Decke lag, legte
+    // seine Häuser und ihren Erdbau auf Decke und Ostrand und schnitt den Kamm 42 m tief)
+    function kraterUeberBau(K, x, z, rM = 0) {
         if (!K) return null;
         for (let i = 0; i < K.length; i++) {
             const k = K[i];
-            const r = kraterBauReich(k);
+            const r = kraterBauReich(k) + rM;
             const dx = x - k.x;
             const dz = z - k.z;
             if (dx * dx + dz * dz < r * r) return k;
         }
         return null;
     }
-    function kraterBauland(L, x, z) {
-        return kraterUeberBau(kraterDerLage(L), x, z) ? 0 : 1;
+    function kraterBauland(L, x, z, rM = 0) {
+        return kraterUeberBau(kraterDerLage(L), x, z, rM) ? 0 : 1;
+    }
+    // (rein) DER ORT WEICHT DEM KRATER (B17, Melosh 1989: die Decke geschlossen bis 1–2 R): der Ursprung (x, z) eines Plans, der
+    // `rM` um sich reicht, radial hinaus, bis kein Haus Napf oder Decke trägt — eine Funktion von Saat und Gesetz, kein gehaltener
+    // Wert; außerhalb jedes Kraters derselbe Punkt. Ein Ursprung genau in der Mitte weicht nach +x. → { x, z }
+    function kraterBauAusIn(K, x, z, rM = 0) {
+        let px = x;
+        let pz = z;
+        for (let n = 0; K && n < K.length; n++) {
+            const k = kraterUeberBau(K, px, pz, rM);
+            if (!k) break;
+            const d = Math.hypot(px - k.x, pz - k.z);
+            const r = kraterBauReich(k) + rM + 1e-3;
+            px = k.x + (d > 1e-6 ? (px - k.x) / d : 1) * r;
+            pz = k.z + (d > 1e-6 ? (pz - k.z) / d : 0) * r;
+        }
+        return { x: px, z: pz };
+    }
+    function kraterBauAus(L, x, z, rM = 0) {
+        return kraterBauAusIn(kraterDerLage(L), x, z, rM);
     }
     // DER NERV DES BAULANDS: am gesetzten Dorf-Ort (x, z) steht kein Napf und keine geschlossene Decke — O(K) je Dorf, auf der Liste,
     // die `kraterY` ohnehin liest. → null (hält) oder der Grund beim Namen (Melosh 1989: Decke bis R·(1 + frisch))
-    function kraterBauHaelt(K, x, z) {
-        const k = kraterUeberBau(K, x, z);
+    function kraterBauHaelt(K, x, z, rM = 0) {
+        const k = kraterUeberBau(K, x, z, rM);
         if (!k) return null;
         const rho = Math.hypot(x - k.x, z - k.z) / (k.dM / 2);
-        return "Dorf-Ort " + x.toFixed(0) + "/" + z.toFixed(0) + " liegt bei rho " + rho.toFixed(2) + " im Krater D " + k.dM.toFixed(0) + " m (Bau erst ab rho " + (kraterBauReich(k) / (k.dM / 2)).toFixed(2) + ", Melosh 1989)"; // prettier-ignore
+        return (rM ? "Haus " : "Dorf-Ort ") + x.toFixed(0) + "/" + z.toFixed(0) + (rM ? " (reicht " + rM.toFixed(0) + " m)" : "") + " liegt bei rho " + rho.toFixed(2) + " im Krater D " + k.dM.toFixed(0) + " m (Bau erst ab rho " + (kraterBauReich(k) / (k.dM / 2)).toFixed(2) + ", Melosh 1989)"; // prettier-ignore
     }
-    function kraterBauHaeltDer(L, x, z) {
-        return kraterBauHaelt(kraterDerLage(L), x, z);
+    function kraterBauHaeltDer(L, x, z, rM = 0) {
+        return kraterBauHaelt(kraterDerLage(L), x, z, rM);
     }
     // DER WEG QUERT KEINE WAND (B17): ein Feldweg zwischen zwei Orten läuft nie über den Rand in den Napf — die Strecke (a → b)
     // kommt keiner Mitte näher als R (der Kamm, dahinter die Wand bis 87 m bei D 445). Leser: `_wegenetzNachbarn` (zwei Orte,
@@ -5889,6 +5910,13 @@
         if (kraterWegFreiIn(K, -600, 0, 600, 0)) f.push("der Weg quer durch den Napf ist frei");
         if (!kraterWegFreiIn(K, -600, 300, 600, 300)) f.push("der Weg 300 m an der Mitte vorbei ist verwehrt");
         if (!kraterWegFreiIn(null, -600, 0, 600, 0)) f.push("die Heimat (keine Krater) verwehrt einen Weg");
+        // das Haus, dessen Mitte vor der Decke liegt (rho 2,07), deren Halbdiagonale aber hineinreicht, feuert; der Ort weicht
+        if (!kraterBauHaelt(K, 460, 0, 20)) f.push("das Haus mit 20 m Halbdiagonale vor der Decke (rho 2,07) feuert nicht");
+        const aus = kraterBauAusIn(K, 300, 0, 150);
+        if (kraterUeberBau(K, aus.x, aus.z, 150)) f.push("der geschobene Ort trägt noch Bau auf der Decke: " + aus.x.toFixed(0)); // prettier-ignore
+        if (Math.abs(aus.x - 595) > 1 || Math.abs(aus.z) > 1e-6) f.push("der Ort weicht nicht radial auf R·2 + 150 = 595 m: " + aus.x.toFixed(1)); // prettier-ignore
+        const fern = kraterBauAusIn(K, 900, 50, 150);
+        if (fern.x !== 900 || fern.z !== 50) f.push("der Ort jenseits der Decke wandert");
         return f;
     }
 
@@ -13960,6 +13988,7 @@
         DECKE: DECKE,
         KRATER_BAU: KRATER_BAU,
         kraterBauland: kraterBauland,
+        kraterBauAus: kraterBauAus,
         kraterBauHaelt: kraterBauHaelt,
         kraterBauHaeltDer: kraterBauHaeltDer,
         kraterBauSelbsttest: kraterBauSelbsttest,

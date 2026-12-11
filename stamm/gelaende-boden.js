@@ -1927,6 +1927,10 @@ class AnazhRealm_gelaende_boden {
         });
         let reich = 0; // so weit reicht der Plan um seinen Ursprung (das Wasser jedes Kandidaten muss gekachelt sein)
         for (const s of plan.slots) reich = Math.max(reich, Math.hypot(s.x || 0, s.z || 0) + 16);
+        // DER ORT WEICHT DEM KRATER (B17, Melosh 1989: die Decke geschlossen bis 1–2 R): der Ursprung rückt radial, bis kein Haus
+        // des Plans Napf oder Decke trägt (gelaende-core `kraterBauAus`, rein) — bis hier prüfte die Wahl nur die Mitte, das
+        // Startdorf legte Häuser und Erdbau auf Decke und Ostrand und schnitt den Kamm 42 m tief. Ein fester Ort bleibt.
+        if (!fest) origin = globalThis.__gelaendeCore.kraterBauAus(this._gelaende(), origin.x, origin.z, reich);
         // das Wasser der ganzen Suche ist gekachelt, bevor der Faden urteilt: jede fehlende Kachel rechnet der Faden
         // (`_hydroBestellen`), die Wahl wartet auf ihre Ankunft — ein Ort-Faden, der nach der Bestellung geboren wurde, trägt
         // sie erst mit ihr (`_hydroAn`). Erst wenn der Faden rechnet (`_ortWahlGeholt`: die Platte trug die Antwort nicht) —
@@ -1995,9 +1999,11 @@ class AnazhRealm_gelaende_boden {
                         "wirft die nassen Häuser",
                     "WARN"
                 );
+                this._ortKraterNerv(r.v2);
                 return r.v2;
             }
             if (r.wand) {
+                this._ortKraterNerv(r.v2);
                 mass.abstandM = r.abstandM;
                 if (unberuehrt) (this._ortWahlUnberuehrt || (this._ortWahlUnberuehrt = new WeakSet())).add(r.v2);
                 return r.v2;
@@ -2170,17 +2176,34 @@ class AnazhRealm_gelaende_boden {
         }
         return { lx: Float64Array.from(lx), lz: Float64Array.from(lz), grobN, wandN, radius, fp: fps };
     }
+    // DER NERV DES BAULANDS JE HAUS (B17, Melosh 1989): am gesetzten Plan `k` trägt kein Haus samt Halbdiagonale Napf oder Decke
+    // eines Kraters — O(Häuser · Krater) je Wahl auf der Liste, die `kraterY` ohnehin liest; still, bis ein Haus hineinreicht
+    _ortKraterNerv(k) {
+        if (!k || !k.ort || !k.slots) return;
+        const G = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        for (const sl of k.slots) {
+            const fp = this._grundrissVon(sl);
+            if (!fp) continue;
+            const b = G.kraterBauHaeltDer(L, k.ort.x + sl.x, k.ort.z + sl.z, Math.hypot(fp.ex, fp.ez));
+            if (b) return this._bruchMelden("ORT: " + b + " · Täter gelaende-core kraterBauAus ← gelaende-boden _ortWahlImFaden"); // prettier-ignore
+        }
+    }
     // DAS URTEIL DES WIRTS am Sieger des Ort-Fadens: kein Haus berührt den Ort `p` (der Spieler JETZT beim Akt, Reichweite +
     // `STRUCTURE_PLAYER_CLEAR_MARGIN`, das Dorf vor dir, `_siedlungsAnker`; null: die Zelle der Welt) und keins steht in einem
     // Bau (`_bauFrei`, die zweite Wand der Slot-Quelle: der Genesis-Platz, ein früheres Dorf). `eigen`: die Bauten des eigenen Orts.
     _ortTraegtWirt(k, p, eigen) {
         const frei = AnazhRealm.STRUCTURE_PLAYER_CLEAR_MARGIN;
+        const G = globalThis.__gelaendeCore;
+        const L = this._gelaende();
         for (const sl of k.slots) {
             const fp = this._grundrissVon(sl);
             if (!fp) continue;
             const wx = k.ort.x + sl.x;
             const wz = k.ort.z + sl.z;
             if (p && Math.hypot(p.x - wx, p.z - wz) < Math.hypot(fp.ex, fp.ez) + frei) return false;
+            // kein Haus samt Halbdiagonale auf Napf oder Decke eines Kraters (B17, `kraterBauland`): der Ring rückt weiter
+            if (!G.kraterBauland(L, wx, wz, Math.hypot(fp.ex, fp.ez))) return false;
             if (!this._bauFrei(wx, wz, sl.phi || 0, fp, sl.tuer, sl.y, undefined, eigen)) return false;
         }
         return true;
