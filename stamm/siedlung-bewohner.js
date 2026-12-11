@@ -9645,9 +9645,17 @@ class AnazhRealm_siedlung_bewohner {
     // kein gehaltener Wert: sein Schlüssel sind die gelesenen Texte, der Leser prüft sie (`uhr.anders`) und liest neu, wo einer fiel
     _bewohnerHuellenVorab() {
         if ((this._huellenVorab && !this._huellenVorab.fertig) || typeof this._imLeerlauf !== "function") return;
-        const lauf = (this._huellenVorab = { L: null, scheiben: 0, max: 0, fertig: 0 });
+        const lauf = (this._huellenVorab = this._huelleImLeerlauf(
+            () => this._huellenVorab === lauf,
+            (L) => L.L && (AnazhRealm._bewohnerHuellenMemo = L.L.H)
+        ));
+    }
+    // DIE FÜLLUNG IM LEERLAUF (eine für Vorab und kalten Lauf): `kalt` = ohne Blick ins Gedächtnis; `gilt()` falsch → der Lauf endet
+    // still (ein Leser brach ihn ab); `ende(lauf)` mit { scheiben, max, stamm, t0, fertig, L } — die Scheibe hält HUELLE_FRIST_MS
+    _huelleImLeerlauf(gilt, ende, kalt = false) {
+        const lauf = { L: null, scheiben: 0, max: 0, fertig: 0, t0: performance.now() };
         const takt = (frei) => {
-            if (this._huellenVorab !== lauf) return;
+            if (!gilt()) return;
             const t0 = performance.now();
             // (die Texte des Stamms liest eine eigene erste Scheibe, nie der Takt — ihre ms nennt der Leser als `stamm`; steht das
             // Gedächtnis auf genau diesen Texten, ist es gültig und der Lauf endet hier, sonst rechnet er es neu)
@@ -9655,23 +9663,46 @@ class AnazhRealm_siedlung_bewohner {
                 const text = AnazhRealm.stammTextLeser(AnazhRealm._stammTexte());
                 const M = AnazhRealm._bewohnerHuellenMemo;
                 lauf.stamm = performance.now() - t0;
-                if (M && M.gelesen && [...M.gelesen].every(([k, v]) => text(k) === v))
-                    return void (lauf.fertig = performance.now());
+                if (!kalt && M && M.gelesen && [...M.gelesen].every(([k, v]) => text(k) === v))
+                    return void ende(lauf, (lauf.fertig = performance.now()));
                 lauf.L = AnazhRealm.bewohnerHuellenLauf(text);
                 return this._imLeerlauf(takt, 1000);
             }
-            const L = lauf.L;
             const rest = frei && typeof frei.timeRemaining === "function" ? frei.timeRemaining() : 0;
-            const ganz = L.schritt(t0 + Math.max(1, Math.min(rest, AnazhRealm.HUELLE_FRIST_MS)));
+            const ganz = lauf.L.schritt(t0 + Math.max(1, Math.min(rest, AnazhRealm.HUELLE_FRIST_MS)));
             const ms = performance.now() - t0;
             [lauf.scheiben, lauf.max] = [lauf.scheiben + 1, Math.max(lauf.max, ms)];
             const nerv = AnazhRealm.huelleScheibeBruch(ms);
             if (nerv) this._bruchMelden(nerv);
             if (!ganz) return this._imLeerlauf(takt, 1000);
-            AnazhRealm._bewohnerHuellenMemo = L.H;
             lauf.fertig = performance.now();
+            ende(lauf);
         };
         this._imLeerlauf(takt, 1000);
+        return lauf;
+    }
+    // DER KALTE LAUF (Griff, platz5 11.12., B2): das Gedächtnis der Hülle ist wegwerfbar — „kalt“ heißt, es NICHT zu fragen, nie die
+    // Welt neu zu laden. Dieselbe Füllung wie der Vorab, im Leerlauf mit HUELLE_FRIST_MS, ohne zu schreiben; `n` Läufe nacheinander.
+    // → Promise [{ scheiben, max, ms, gleich }] — `gleich`: die kalt gerechneten Namen stehen wie im Gedächtnis (Funktion, kein Wert).
+    // Lesen: `lies 'return r._bewohnerHuelleKalt(3)'`; jede Scheibe über HUELLE_SCHEIBE_MS feuert den Nerv wie im Vorab
+    _bewohnerHuelleKalt(n = 3) {
+        const r1 = (x) => Math.round(x * 1000) / 1000;
+        const einer = () =>
+            new Promise((fertig) =>
+                this._huelleImLeerlauf(
+                    () => true,
+                    (L) => {
+                        const M = AnazhRealm._bewohnerHuellenMemo;
+                        const gleich = !!M && AnazhRealm.huelleZeile(M) === AnazhRealm.huelleZeile(L.L.H);
+                        fertig({ scheiben: L.scheiben, max: r1(L.max), ms: r1(L.fertig - L.t0), gleich });
+                    },
+                    true
+                )
+            );
+        return Array.from({ length: n }).reduce(
+            (p) => p.then((a) => einer().then((x) => [...a, x])),
+            Promise.resolve([])
+        );
     }
     // DIE REIHE DER ABLEITUNG LEGEN (platz5, A16; beide Wege eines Tauschs von koerper-core: dieselben Vorlagen im Leser, andere in
     // `_bewohnerKoerperNeu`): der Stand des Körper-Buchs steigt (`S.ableitStand`), die Reihe trägt nur den Schirm (ein Rig oder
@@ -10060,6 +10091,9 @@ AnazhRealm.bewohnerHuellenLauf = (text, wurzeln = AnazhRealm.BEWOHNER_GEDAECHTNI
     };
     return { H: { gelesen, namen }, schritt };
 };
+// Die Zeile einer Hülle (rein): Namen je Gedächtnis sortiert, dazu die gelesenen Texte — zwei Hüllen sind gleich, wenn ihre Zeilen es sind
+AnazhRealm.huelleZeile = (H) =>
+    Object.entries(H.namen).map(([n, s]) => n + ":" + [...s].sort().join()).join("|") + "|" + [...H.gelesen.keys()].sort().join(); // prettier-ignore
 // DER NERV DER SCHEIBE (rein, O(1); die Ratsche „die Hülle hält ein Bild“): eine Scheibe der Füllung im Leerlauf über dem Band hielt
 // den Haupt-Faden länger, als der Leerlauf ihr gab. Schwelle 5 ms (React Scheduler 2019, frameYieldMs) → null | die Zeile des Bruchs
 AnazhRealm.HUELLE_SCHEIBE_MS = 5;
@@ -10153,7 +10187,7 @@ AnazhRealm._bewohnerGedaechtnisSelbsttest = () => {
     while (!HL.schritt(0)) schritte++;
     const HG = AnazhRealm.bewohnerHuellenLauf((k) => T.get(k) || null, { a: ["wurzel"], b: ["fremd"] });
     HG.schritt();
-    const zeig = (H) => Object.entries(H.namen).map(([n, s]) => n + ":" + [...s].sort().join()).join("|") + "|" + [...H.gelesen.keys()].sort().join(); // prettier-ignore
+    const zeig = AnazhRealm.huelleZeile;
     if (schritte < 3 || zeig(HL.H) !== zeig(HG.H)) f.push(`bewohnerHuellenLauf: in ${schritte} Scheiben ${zeig(HL.H)} statt am Stück ${zeig(HG.H)}`); // prettier-ignore
     if (!AnazhRealm.huelleScheibeBruch(AnazhRealm.HUELLE_SCHEIBE_MS + 1))
         f.push("NERV huelleScheibeBruch: provoziert still");

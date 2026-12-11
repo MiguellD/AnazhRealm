@@ -1,0 +1,2 @@
+datei;url;lizenz;wahrheit;beleg;status;mass;sha256
+001_trace-1.png;https://web.dev/static/articles/optimize-long-tasks/image/trace-1.png;CC BY 4.0 (Google, web.dev, Jeremy Wagner);Aufgabe im Haupt-Faden: blockierend ueber 50 ms (rot gestreift), Scheibe darunter blockiert nicht;web.dev 2023, Optimize long tasks: the blocking portion of the task greater than 50 milliseconds;ok;Aufgabe im Haupt-Faden: blockierend ueber 50 ms (rot gestreift), Scheibe darunter blockiert nicht;331065a11391789e4e9cea0fe8a8879ae0f7752c6e0750057406188a71db142a
