@@ -217,7 +217,9 @@ class AnazhRealm_bild_sicht {
             if (!o || o.material !== alt) return;
             o.material = neu;
             umgehaengt++;
-            if (o.parent && o.parent.isBundleGroup) o.parent.needsUpdate = true;
+            // jedes Bündel über dem Netz zeichnet neu (das Chunk-Wasser liegt in Untergruppen der Regions-Bündel)
+            const riss = AnazhRealm.buendelStumm(o, AnazhRealm.buendelMarke(o), "bild-sicht _tiefenKnotenTausch");
+            if (riss) this._bruchMelden(riss);
         };
         st.scene.traverse(haenge);
         if (st.voxelChunkWaterIso) for (const m of st.voxelChunkWaterIso.values()) haenge(m);
@@ -3554,6 +3556,38 @@ AnazhRealm.kimmHaelt = (eKugel, eHimmel, R, h) => {
     const R = 6371000, h = 10000, k = -Math.acos(R / (R + h)), d = 0.0004; // prettier-ignore
     if (!AnazhRealm.kimmHaelt(k + 0.0087, k + 0.0091, R, h) || AnazhRealm.kimmHaelt(k - d, k + d, R, h))
         throw new Error("KIMM-NERV taub oder laut (bild-sicht kimmHaelt): der Selbsttest fiel");
+}
+// DAS BÜNDEL ÜBER DEM NETZ (GLIED Ankunft/Zeichnen; platz7 11.12., Schlange A31b): ein Bündel (three `BundleGroup`) spielt die
+// Befehle ab, die es bei seiner letzten Version aufnahm, und jedes Netz darunter gehört dem NÄCHSTEN Bündel-Ahnen — auch durch
+// Untergruppen (three r170 `_projectObject` reicht die Liste des Bündels an alle Kinder weiter). Wer die Zeichen-Wahrheit eines
+// Netzes ändert (Stoff, Zählung, Instanzen), hebt die Version JEDES Bündels über ihm; bis hier hob die Hand an drei Orten nur
+// den direkten Eltern — das Wasser in Untergruppen eines Regions-Bündels spielte nach dem heißen Neubau den entsorgten Stoff.
+// Quelle: W3C 2024 WebGPU §GPURenderBundle — 0 änderbare Befehle nach finish(), ein neuer Stoff heißt neu aufzeichnen.
+// rein, O(Tiefe): (Netz) → Zahl der gehobenen Bündel
+AnazhRealm.buendelMarke = (o) => {
+    let n = 0;
+    for (let p = o ? o.parent : null; p; p = p.parent) if (p.isBundleGroup === true) ((p.needsUpdate = true), n++);
+    return n;
+};
+// DER NERV DER MARKE (O(Tiefe), auf der Zahl, die die Marke ohnehin gibt): liegt das Netz unter einem Bündel und die Marke hob
+// keines, spielt das Bündel weiter den alten Stoff → die Zeile des Risses | null
+AnazhRealm.buendelStumm = (o, gehoben, wer) => {
+    if (gehoben > 0) return null;
+    for (let p = o ? o.parent : null; p; p = p.parent)
+        if (p.isBundleGroup === true)
+            return `NERV BÜNDEL STUMM: ${wer} änderte ein Netz unter dem Bündel ${(p.userData && p.userData.regionKey) || p.name || "?"} und hob 0 Versionen — das Bündel spielt den alten Stoff · Täter: stamm/bild-sicht.js AnazhRealm.buendelMarke (platz7)`; // prettier-ignore
+    return null;
+};
+// der Selbsttest beim Laden: ein Netz in einer Untergruppe eines Bündels hebt dessen Version (die alte Hand: 0), der Nerv feuert
+// gereizt (gehoben 0 unter einem Bündel) und schweigt ohne Bündel
+{
+    const b = { isBundleGroup: true, version: 0, parent: null, userData: { regionKey: "t" } };
+    Object.defineProperty(b, "needsUpdate", { set(v) { if (v === true) b.version++; } }); // prettier-ignore
+    const netz = { parent: { parent: b } };
+    if (AnazhRealm.buendelMarke(netz) !== 1 || b.version !== 1 || !AnazhRealm.buendelStumm(netz, 0, "t"))
+        throw new Error("BÜNDEL-NERV taub (bild-sicht buendelMarke): der Selbsttest fiel");
+    if (AnazhRealm.buendelStumm({ parent: { parent: null } }, 0, "t") || AnazhRealm.buendelStumm(netz, 1, "t"))
+        throw new Error("BÜNDEL-NERV laut (bild-sicht buendelStumm): der Selbsttest fiel");
 }
 // DER SPIEGEL DES GESETZES (D10, `_spiegelFeldTakt` · `_spiegelPass`): das Feld n × n Zellen à texel m um das Auge (Höhen
 // RGBA-Halbfloat + Stoff RGBA8, je Gestalt eine von laubFarben Kronen-Farben; neu bei drift m), gebacken im Worker in
