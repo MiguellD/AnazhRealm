@@ -128,6 +128,9 @@
             hD: +(k.randM / dM).toFixed(4),
             profilPct: +m.profil.toFixed(1),
             decke2R: +(P.kraterNapf(k, 2) / k.randM).toFixed(3),
+            // (C34) der Schutt der Welt aus demselben Gesetz, das gelaende-core kraterY in aus.schutt legt (Melosh 1989: Decke 1–2 R)
+            schutt12R: schuttAnteil(P, k, 1.02, 2),
+            schutt3R: schuttAnteil(P, k, 3, 4),
             ...relief(P, k, R),
         };
     }
@@ -149,6 +152,16 @@
             deckeStreuPct: +((100 * Math.sqrt(mittel(decke.map((x) => (x - m) ** 2)))) / m).toFixed(1),
             wallGrad: +mittel(wall).toFixed(2),
         };
+    }
+    // Anteil % der Punkte mit Schutt ≥ 0,5 (ab da zeigt der Chunk Schutt) im Ring von–bis R über den Grundriss (planet-core kraterSchutt)
+    function schuttAnteil(P, k, von, bis) {
+        let s = 0;
+        for (let i = 0; i < 360; i++)
+            for (let j = 0; j < 20; j++) {
+                const a = (i * Math.PI) / 180;
+                if (P.kraterSchutt(k, (von + ((bis - von) * (j + 0.5)) / 20) * P.kraterUmriss(k, a), a) >= 0.5) s++;
+            }
+        return +((100 * s) / 7200).toFixed(1);
     }
     let gelegt = null;
     window.__krater = Object.freeze({ lege, werk: () => gelegt, MASSSTAB });
