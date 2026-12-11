@@ -169,6 +169,10 @@
             "zweck": "Struktur: jeder Broker-Typ des signaling-servers steht im Andock-Vertrag (Leuchtturm §7, Zugehörigkeit)",
             "datei": 1
         },
+        "scripts/selbsttest-ankunft-leute.cjs": {
+            "zweck": "Messung: führt die drei reinen Gesetze der Ankunft (ankunftLeuteSchuld, ANKUNFT_LEUTE_HALTEN, ankunftLeuteHaelt) aus stamm/dirigent-takt.js aus — der Nerv muss provoziert feuern und ohne Bruch still stehen",
+            "datei": 1
+        },
         "scripts/stamm-rehome.cjs": {
             "zweck": "Werkzeug: der Umzug eines Zweigs liest den Stamm an Revisionen und im Klon",
             "stamm": 10
