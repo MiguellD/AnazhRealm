@@ -496,8 +496,10 @@ const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "
 // (rein) die Zeile eines Griffs der Hand: der Körper { argv, autor, baum } und `heim` (die Heim-Datei des Baums, { geraet } | null),
 // `hier` der Rechnername dieses Geräts, `aufloesen` Name → Rechnername, `istDatei(rel)` → { argv (ohne --geraet, ohne --datei), host,
 // ziel (die --datei des Rufers, an DIESEM Gerät), dateien (die der Griff nennt, relativ zum Baum) } | { fehler }
-function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, aufloesen = (g) => g, istDatei = () => false } = {}) {
-    if (!Array.isArray(argv) || !argv.length || argv.some((x) => typeof x !== "string" || x.length > 4000)) return { fehler: "die Hand: `argv` ist eine Liste von Texten, der Griff zuerst" }; // prettier-ignore
+// `vorher(argv, autor, baum)` → { argv } setzt dem Nachher eines Laufs das Vorher seines E (scripts/lib/mappe.cjs `blickMitVorher`, platz1 A45)
+function handZeile({ argv: roh, autor, baum } = {}, { heim = null, hier = null, aufloesen = (g) => g, istDatei = () => false, vorher = null } = {}) {
+    if (!Array.isArray(roh) || !roh.length || roh.some((x) => typeof x !== "string" || x.length > 4000)) return { fehler: "die Hand: `argv` ist eine Liste von Texten, der Griff zuerst" }; // prettier-ignore
+    const argv = vorher && roh[0] === "blick" && typeof baum === "string" ? vorher(roh, autor, baum).argv : roh;
     const griff = argv[0];
     const stand = HAND.stand.includes(griff);
     if (!HAND.griffe.includes(griff) && !stand) return { fehler: `die Hand trägt die Griffe der Welt (${HAND.griffe.join(" · ")}) und des Stands (${HAND.stand.join(" · ")}) — \`${griff.slice(0, 40)}\` ist keiner (Dienste und Studio nie)` }; // prettier-ignore
@@ -1018,7 +1020,8 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const baum = wahl.baum;
         const umgeleitet = wahl.umgeleitet ? `umgeleitet aus dem Heim des Wächters ${path.basename(eigen)} in den Baum des Rufers ${path.basename(baum)}` : null; // prettier-ignore
         const istDatei = (rel) => { try { return fs.statSync(path.join(baum, rel)).isFile(); } catch { return false; } }; // prettier-ignore
-        const z = handZeile({ ...r, baum }, { heim: baum ? heim(baum) : null, hier, aufloesen, istDatei });
+        const vorher = (x, autor, b) => { const M = require("./mappe.cjs"); return M.blickMitVorher(x, { autor, baum: b, seit: M.laufSeit(autor, null) }); }; // prettier-ignore
+        const z = handZeile({ ...r, baum }, { heim: baum ? heim(baum) : null, hier, aufloesen, istDatei, vorher });
         if (z.fehler) return antworte(res, 400, z);
         if (z.stand) {
             st.rufe++;
@@ -1167,6 +1170,11 @@ async function handSelbsttest() {
     // (A45) das Vorher des Paars reist mit seinem Beleg (B16 an der OMEN: der Beleg fehlte im Gast-Baum)
     const wi = z(["blick", "--wie", "x/v.jpg"], { istDatei: (r) => r === "x/v.jpg" || r === "x/v.abnahme.json" });
     if (wi.fehler || wi.dateien.join("|") !== "x/v.jpg|x/v.abnahme.json") f.push(`blick --wie trug den Beleg des Vorher nicht: ${JSON.stringify(wi.dateien)}`); // prettier-ignore
+    // (platz1 A45 Punkt 2) das Nachher nach E erbt das Vorher des Laufs als --wie, mit Bild und Beleg; eine eigene Pose nicht
+    const vh = (x, autor, b) => require("./mappe.cjs").blickMitVorher(x, { autor, baum: b, seit: 1, lies: () => ({ bild: "x/v.jpg", um: 2 }) });
+    const nv = z(["blick", "--port", "4851"], { istDatei: (r) => r === "x/v.jpg" || r === "x/v.abnahme.json", vorher: vh });
+    if (nv.fehler || nv.argv.join(" ") !== "blick --port 4851 --wie x/v.jpg" || nv.dateien.join("|") !== "x/v.jpg|x/v.abnahme.json") f.push(`blick nach E erbte das Vorher nicht: ${JSON.stringify(nv)}`); // prettier-ignore
+    if (z(["blick", "--uhr", "12"], { vorher: vh }).argv.includes("--wie")) f.push("blick mit eigener Uhr erbte das Vorher");
     // (A39) ein Baum mit Heim an der Meister-Radeon tauscht über die Hand an der OMEN, nie an der Meister-Welt
     const mr = z(["tausch", "stamm/x.js"], { heim: { geraet: "Radeon", port: 4496 } });
     if (mr.fehler || mr.host !== "LAPTOP") f.push(`tausch am Meister-Heim: ${JSON.stringify(mr).slice(0, 200)} (Soll an LAPTOP)`);
