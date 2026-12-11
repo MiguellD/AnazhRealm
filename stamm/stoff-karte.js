@@ -654,7 +654,7 @@ class AnazhRealm_stoff_karte {
             if (!o || o.material !== alt) return;
             o.material = neu;
             n++;
-            if (o.parent && o.parent.isBundleGroup) o.parent.needsUpdate = true;
+            AnazhRealm.buendelMarke(o); // jedes Bündel über dem Netz zeichnet neu (bild-sicht, A31b)
         };
         if (st.archInstanceGroups)
             for (const g of st.archInstanceGroups.values()) {
