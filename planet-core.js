@@ -4274,12 +4274,8 @@
     // liest — D ≥ 400 m (ein Drittel von Meteor Crater, D 1,186 km, USGS 2013: Rand und Decke bis 3 R tragen dann 2,4 km im Bild),
     // der Raum unter der Ebene ≤ 112 m (der Boden der Welt trägt bis base − 112, gelaende-core kraterY): gemessen wie die scheinbare Tiefe
     // unter der alten Oberfläche (Melosh 1989, Kap. 8), Pike 1977 d − h = 0,160·D^1,01 km → D ≤ 0,70 km; im ersten Ring mit Näpfen der größte.
-    // EIN Gesetz für Faden und Studio. Der Napf liegt im TROCKENEN auf Land: P/PET ≤ 0,20 (UNEP 1992, World Atlas of Desertification:
-    // arid AI 0,05–0,20; Winslow AZ neben Meteor Crater ≈ 190 mm/a gegen PET ≈ 985 mm → 0,19) — im Feuchten füllt die Bilanz ihn zum See (Lonar)
-    // FRISCH wie das Vorbild: Meteor Crater trägt nach 49 ka d 170 m bei D 1 186 m gegen Pike frisch 0,196·D^1,01 = 233 m → 0,73
-    // (Grant & Schultz 1993: die Decke verlor < 1 m, der Napf füllte sich) — frischMin 0,70; mit 0,95 fand die Wahl auf 35 von 40 Orten
-    // in 10 Saaten keinen trockenen Napf (die Population trägt den Abtrag der nassen Welt), mit 0,70 und D ≥ 400 m auf 0 von 40
-    zielWahl: Object.freeze({ frischMin: 0.7, dMinM: 400, unterEbeneMaxM: 112, trockenMax: 0.2 }),
+    // EIN Gesetz für Faden und Studio
+    zielWahl: Object.freeze({ frischMin: 0.95, dMinM: 600, unterEbeneMaxM: 112 }),
     // DER NAPF (C34): USGS 3DEP West-Ost durch Meteor Crater (D 1170 m, d 163 m) trägt bei r/R 0,25 · 0,5 · 0,75 den Anteil
     // 0,008 · 0,074 · 0,363 der Tiefe (`profilMeteor`). Der Boden ist flach, weil eine FÜLLUNG im wahren Napf liegt: die Brekzien-Linse
     // reicht 190 m unter den Boden (Ackermann et al. 1975, Seismik; Bohrung 220 m), darauf 30 m Seesediment (Shoemaker & Kieffer 1974)
@@ -4392,39 +4388,14 @@
   // DER NÄCHSTE NAPF (der Satz `krater`): je Klasse die Zellen in Ringen um den Ort (50 km, verdoppelt bis `maxKm`) — der nächste
   // einfache Krater, frisch ≥ `wahl.frischMin`, Durchmesser ≥ `wahl.dMinM`, unter der Ebene ≤ `wahl.unterEbeneMaxM` (was der Boden der
   // Welt trägt) — im ersten Ring, der Näpfe trägt, der größte (bei gleichem D der nächste)
-  // — und er liegt im Trockenen auf Land (`kraterTrocken` ≤ `wahl.trockenMax`); die Trockenheit trägt der gewählte Napf als `trocken`
   function planetKraterNaechst(plan, breite, laenge, zeitMa, maxKm, wahl) {
-    if (!wahl || ![wahl.frischMin, wahl.dMinM, wahl.unterEbeneMaxM, wahl.trockenMax].every(Number.isFinite)) throw new Error('planetKraterNaechst: die Wahl fehlt');
-    const S = kraterKlimaScheibe(plan, zeitMa);
+    if (!wahl || ![wahl.frischMin, wahl.dMinM, wahl.unterEbeneMaxM].every(Number.isFinite)) throw new Error('planetKraterNaechst: die Wahl fehlt');
     let best = null;
-    // der letzte Ring ist `maxKm` selbst (πR: der ganze Planet) — vorher endete die Verdopplung bei 12 800 km vor dem Gegenpunkt
-    for (let r = Math.min(50, maxKm); !best; r = Math.min(2 * r, maxKm)) {
-      for (const k of planetKrater(plan, breite, laenge, zeitMa, r)) {
-        if (!(k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && kraterUnterEbene(k) <= wahl.unterEbeneMaxM)) continue;
-        if (best && !(k.dM > best.dM || (k.dM === best.dM && k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z))) continue;
-        const trocken = kraterTrockenAus(S, k);
-        if (trocken <= wahl.trockenMax) best = { ...k, trocken };
-      }
-      if (r >= maxKm) break;
-    }
+    for (let r = 50; r <= maxKm && !best; r *= 2)
+      for (const k of planetKrater(plan, breite, laenge, zeitMa, r))
+        if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && kraterUnterEbene(k) <= wahl.unterEbeneMaxM &&
+          (!best || k.dM > best.dM || (k.dM === best.dM && k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z))) best = k;
     return best;
-  }
-  // DIE TROCKENHEIT AM NAPF (B17): P/PET seines Orts (Niederschlag des Klimas gegen die Verdunstung nach Turc, `petMm`) — auf See
-  // (Höhe ≤ 0) unendlich, er trägt nie ein Ziel. UNEP 1992: hyper-arid < 0,05 · arid < 0,20 · semi-arid < 0,50
-  function kraterKlimaScheibe(plan, zeitMa) {
-    if (!plan || !plan.lage) throw new Error('kraterTrocken: der Plan trägt kein Klima (lage) — planetPlan, nie kraterPlan');
-    return planetScheibe(plan, zeitMa);
-  }
-  function kraterTrockenAus(S, k) {
-    const o = planetKlima(S, k.breite, k.laenge, -1);
-    return o.hoeheKm > 0 ? o.niederschlagMm / petMm(o.tJahrC) : Infinity;
-  }
-  function kraterTrocken(plan, zeitMa, k) { return kraterTrockenAus(kraterKlimaScheibe(plan, zeitMa), k); }
-  // DER NERV DES ZIELS (O(1) auf dem Wert, den die Wahl ohnehin rechnet): trägt der gewählte Napf mehr als `trockenMax`, füllt ihn die
-  // Bilanz zum See — der Bruch nennt Wert und Schwelle (UNEP 1992), Täter ist die Wahl (planet-core `planetKraterNaechst`) → null | Bruch
-  function kraterZielHaelt(k, wahl) {
-    if (!k) return null;
-    return k.trocken <= wahl.trockenMax ? null : { wert: k.trocken, schwelle: wahl.trockenMax, taeter: 'planet-core planetKraterNaechst (KRATER.zielWahl.trockenMax)' };
   }
   // DER RAUM UNTER DER EBENE eines Napfs (Melosh 1989: die scheinbare Tiefe unter der alten Oberfläche) — Tiefe Rand–Boden minus Rand;
   // Pike 1977: 0,196 − 0,036 = 0,160·D^1,01 km. Das Maß, gegen das der Boden der Welt (base − 112) einen Napf kappt oder trägt
@@ -4750,7 +4721,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
