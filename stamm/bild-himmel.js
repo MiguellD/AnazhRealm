@@ -4537,13 +4537,7 @@ class AnazhRealm_bild_himmel {
             if (uniforms.sunDir) uniforms.sunDir.value.copy(lightDir);
             if (uniforms.light) uniforms.light.value = lightVal;
             if (uniforms.sunCol) uniforms.sunCol.value.copy(dl.color);
-            // Der Wind am Wasser (0 ruhig … 1 Sturm): der EINE Wind am Auge (`_windAt`, die Stärke ohne Verstärker) kräuselt es.
-            const cam = this.state.camera;
-            if (uniforms.wind && cam)
-                uniforms.wind.value = Math.max(
-                    0,
-                    Math.min(1, this._windAt(cam.position.x, cam.position.z, this._bildZeit).staerke)
-                );
+            this._wasserWindTakt();
             // DAS EIS (stoffe.K3): die Linien des Gesetzes je Knoten der Säule (`_eisLinien`) — dieselben, die den Körper tragen
             if (uniforms.eisNull) {
                 const E = this._eisLinien();
@@ -4555,6 +4549,25 @@ class AnazhRealm_bild_himmel {
             }
         };
         applyToTSL(this.state.hydroSurfaceUniforms);
+    }
+
+    // DER WIND AM WASSER (C61 platz6 11.12.): der EINE Schreiber von Wind und Kräuseln jedes Wasser-Stoffs, je Bild der Welt (Takt des
+    // Himmels) und der Bühne (`_buehneBild` — sie trägt kein Richtungs-Licht, der Takt des Himmels kehrt dort vor dem Wasser um: bis
+    // C61 stand ihr Wind auf 0,06, ihr Kräuseln auf dem Regler 0,65). Der Wind am Auge (`_windAt`): `staerke` (0 … 1) für Dünung und
+    // Glitzer, `ms` für das Kräuseln (`kraeuselAusWind`, Cox & Munk 1954)
+    _wasserWindTakt() {
+        const U = this.state.hydroSurfaceUniforms;
+        const cam = this.state.camera;
+        if (!U || !U.wind || !cam) return;
+        const w = this._windAt(cam.position.x, cam.position.z, this._bildZeit);
+        U.wind.value = Math.max(0, Math.min(1, w.staerke));
+        if (!U.lakeRipple) return;
+        const r = AnazhRealm.kraeuselAusWind(w.ms, globalThis.__phytoCore.WIND_FELD.sturmMS);
+        if (!AnazhRealm.kraeuselHaelt(w.ms, r))
+            this._bruchMelden(
+                `DAS KRÄUSELN: ${U.lakeRipple.value} → ${r} bei ${w.ms} m/s (Cox & Munk 1954, unter 0,3 m/s Beaufort 0 still; Täter bild-himmel.js _wasserWindTakt)`
+            );
+        U.lakeRipple.value = r;
     }
 
     // [ATMOSPHERE] Sonne + Mond als sichtbare Meshes, gespeist aus _applyDayNightToScene (EINE Quelle).

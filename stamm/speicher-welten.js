@@ -1421,7 +1421,6 @@ class AnazhRealm_speicher_welten {
                 () => ({
                     waterCull: atm("waterCull", 0.0025),
                     waterDepthFoam: atm("waterDepthFoam", 1.2),
-                    waterLakeRipple: atm("waterLakeRipple", 0.06),
                     cavityAO: atm("cavityAO", 1.0),
                     kantenSchaerfe: atm("kantenSchaerfe", 0),
                     triplanar: atm("triplanar", 1.0),

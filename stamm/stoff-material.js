@@ -4742,19 +4742,6 @@ class AnazhRealm_stoff_material {
         return m;
     }
 
-    // V18.15 Phase 3 — der See-Wellen-Floor (uLakeRipple, 0..1): wie stark See/Fluss
-    // kräuseln (0 = flach, 0.06 sanft, 1 = wie Ozean). Live an die Uniform.
-    setLakeRipple(v) {
-        const m = Math.max(0.0, Math.min(1.0, Number(v) || 0.06));
-        if (!this.state.atmosphere) this.state.atmosphere = { waterCull: 0.0025 };
-        this.state.atmosphere.waterLakeRipple = m;
-        if (this.state.hydroSurfaceUniforms && this.state.hydroSurfaceUniforms.lakeRipple) {
-            this.state.hydroSurfaceUniforms.lakeRipple.value = m;
-        }
-        if (typeof this.saveState === "function") this.saveState();
-        return m;
-    }
-
     // V18.14 M1 — die MAKRO-bewusste Schaum-Tiefe (uDepthFoam, in Metern): der Schaum
     // schäumt nur Wasser flacher als dieser Tiefe (die echte Uferlinie). Kleiner = der
     // flache Fluss schäumt weniger; grösser = mehr Schaum auch im flachen Wasser.

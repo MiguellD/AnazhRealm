@@ -183,6 +183,8 @@ class AnazhRealm_bild_kosten {
         // baut nach einem Tausch von welt-licht das Licht im Gesetz von jetzt. Bis hier rechnete die Bühne die Nacht ohne die Glocke
         // (`_atmoGlocke` null): das Studio zeigte nie, was die Welt zeigt
         L.glockeSetzen(this._atmoGlockeJetzt().rgb);
+        // der Wind der Welt am Wasser der Bühne (C61): derselbe Schreiber wie im Takt des Himmels der Welt
+        this._wasserWindTakt();
         const R = this.state.renderer;
         const vor = this._renderZustandVor(R);
         this._leinwandWeg(false);

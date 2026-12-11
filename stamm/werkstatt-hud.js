@@ -3795,21 +3795,6 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
                 if (wcVal) wcVal.textContent = v.toFixed(4);
             });
         }
-        // V18.15 Phase 3 — See-Wellen (uLakeRipple 0..1, Slider ×100).
-        const lrS = document.getElementById("slider-lakeripple");
-        const lrVal = document.getElementById("slider-lakeripple-val");
-        if (lrS) {
-            const r0 =
-                this.state.atmosphere && Number.isFinite(this.state.atmosphere.waterLakeRipple)
-                    ? this.state.atmosphere.waterLakeRipple
-                    : 0.2;
-            lrS.value = String(Math.round(r0 * 100));
-            if (lrVal) lrVal.textContent = r0.toFixed(2);
-            lrS.addEventListener("input", () => {
-                const v = this.setLakeRipple(parseInt(lrS.value, 10) / 100);
-                if (lrVal) lrVal.textContent = v.toFixed(2);
-            });
-        }
         // V18.14 M1 — Fluss-Schaum-Tiefe (uDepthFoam, m): Schaum nur bis dieser ECHTEN Tiefe.
         const dfS = document.getElementById("slider-waterdepthfoam");
         const dfVal = document.getElementById("slider-waterdepthfoam-val");
