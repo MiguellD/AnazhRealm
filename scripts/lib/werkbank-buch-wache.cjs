@@ -199,11 +199,21 @@ async function buchWache() {
     // „Stand gesendet: 0 Arbeiter“ von pid 384640, ebenso 13:51 · 13:59 · 19:13: der Verlierer zweier Starts endete per Zeitgeber, trat aber
     // davor noch bei und ersetzte den Stand seines Geräts durch einen leeren): ein Wächter spricht erst nach seinem ersten vollen Abgleich
     // (`ort.bereit`) und nie mehr, sobald er geht (`ort.geht`). Band: Kubernetes readiness — ein Endpunkt zählt erst, wenn die Probe ihn beweist
+    // (platz1, A47) DIE STIMME IM TAKT: sendet der Wächter keinen Stand, sagt er im selben Takt WARUM (`werk-stimme`, < 300 B) — der Empfänger
+    // hört ihn (gehört = jede Nachricht, Chandra/Toueg 1996) und trägt den Grund in die Kachel „stand“, nie „offline“
+    const stimme = (grund) => {
+        if (offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: JSON.stringify({ type: "werk-stimme", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), grund: String(grund).slice(0, 160) }) })); // prettier-ignore
+    };
     const sende = (immer = false) => {
-        if (!ort.bereit || ort.geht) return;
+        if (!ort.bereit || ort.geht) return void (immer && stimme(ort.geht ? "der Wächter geht (Ablösung)" : "der Wächter sah seine Bäume noch nicht ganz"));
         schreibeWunden();
         sendeWorte();
-        const S = werkGeraetStand(baeume, je, broker, seit, ort);
+        let S;
+        try {
+            S = werkGeraetStand(baeume, je, broker, seit, ort);
+        } catch (e) {
+            return void (sag(`Stand bricht: ${e.message}`), immer && stimme(`Stand bricht: ${e.message}`));
+        }
         ort.beendet = S.beendet; // (platz8, A15) wessen Agent endete — die Wache liest es (`wacheLebend`: die Rente gibt seine Blobs frei)
         ort.arbeiterNamen = S.arbeiter.map((a) => a.name); // (wache1) wer an diesem Gerät lebt — der Nerv des verwaisten Blobs liest es
         vorschauen(S);
@@ -212,6 +222,19 @@ async function buchWache() {
             for (const a of S.arbeiter) a.buecher = a.buecher.slice(0, Math.max(4, a.buecher.length >> 1));
             data = JSON.stringify(S);
         }
+        // (A47) DER UMSCHLAG HÄLT: reichen die Bücher nicht, halbiert der Wächter das größte übrige Feld (Liste) oder leert es, bis der Stand
+        // unter WERK.groesse liegt — bis hier ging er übergroß hinaus und der Empfänger verwarf ihn still (≥ 2 × groesse)
+        const gekuerzt = [];
+        const fest = new Set(["type", "pv", "geraet", "rolle", "tuer", "kopf", "seit", "arbeiter"]);
+        for (let n = 0; data.length > WERK.groesse && n < 24; n++) {
+            const [k] = Object.keys(S).filter((x) => !fest.has(x) && S[x] != null).map((x) => [x, JSON.stringify(S[x]).length]).sort((a, b) => b[1] - a[1])[0] || []; // prettier-ignore
+            if (!k) break;
+            S[k] = Array.isArray(S[k]) && S[k].length > 1 ? S[k].slice(0, S[k].length >> 1) : null;
+            gekuerzt.includes(k) || gekuerzt.push(k);
+            data = JSON.stringify(S);
+        }
+        if (gekuerzt.length) sag(`Stand gekürzt auf ${data.length} Zeichen (Umschlag ${WERK.groesse}): ${gekuerzt.join(", ")}`);
+        if (data.length >= 2 * WERK.groesse) return void (immer && stimme(`Stand ${data.length} Zeichen über dem Umschlag ${2 * WERK.groesse} — ${S.arbeiter.length} Arbeiter`)); // prettier-ignore
         const neu = data.replace(/"seit":\d+,/, "") !== gesendet;
         if (!offen || (!immer && !neu)) return;
         gesendet = data.replace(/"seit":\d+,/, "");
@@ -296,6 +319,9 @@ async function buchWache() {
             ort.mass = Number.isFinite(t.mass) ? t.mass : null; // das Maß des Geräts (werk 6, `geraetMass`) reist im Stand
             // am Meister: die Kachel je gehörtem Gerät (werk 16) — sie reist im eigenen Stand zum Leitstand, ein rotes Gerät spricht hier
             ort.geraete = werkMeister(broker) ? werkGeraeteKacheln(fremd, Date.now()) : [];
+            // (A47) der Nerv STAND-SCHWEIGT der Kachel spricht einmal je Bruch ins Log, nie in jedem Takt
+            const nervStand = ort.nervStand || (ort.nervStand = {});
+            for (const k of ort.geraete) if ((k.nerv || "") !== (nervStand[k.name] || "")) (k.nerv && sag(k.nerv), (nervStand[k.name] = k.nerv || "")); // prettier-ignore
             andonWorte(ort.schritte, Date.now(), ort.geraete);
             ort.tuerTod = t.tuerTod || null; // der Tod der vorigen Tür (takt 10, `tuerScheinLesen`): vorn in jeder Antwort am Gerät, eine Stunde lang
             // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38) aus demselben `/akt` — auch, wenn die Seite lädt und keinen Lese-Ruf nimmt
@@ -528,6 +554,21 @@ async function buchWache() {
             // ein neuer WÄCHTER hört die Urteile der letzten Stunden (eine Seite, die beitritt, liest sie nie — sie bekommt keine)
             if (m && m.type === "peer-join" && typeof m.peerId === "string" && m.peerId.startsWith("wache-")) sendeUrteile(GL().urteilJuengste(WERK_URTEIL.nachMs)); // prettier-ignore
             // der Stand eines ANDEREN Geräts: seine Bücher gehen ins Wunden-Blatt (der Konflikt an einem eigenen Buch)
+            const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+            // (platz1, A47) JEDE NACHRICHT EINES WÄCHTERS IST SEINE STIMME (Chandra/Toueg 1996): `gehoert` rückt bei jeder, `standUm` nur beim
+            // Stand; der übergroße Stand fällt nie mehr still — sein Gerät (aus dem Kopf der Daten) trägt den Grund in die Kachel „stand“
+            const hoeren = (g, grund) => {
+                if (!g || g === ich) return;
+                const F = fremd.get(g) || (fremd.set(g, { zeug: {}, gehoert: 0, standUm: 0, arbeiter: [] }), fremd.get(g));
+                const neu = !!grund && F.standGrund !== grund;
+                (F.gehoert = Date.now()), grund && (F.standGrund = grund);
+                return neu;
+            };
+            if (m && m.type === "subworld-net" && m.worldId === WERK.raum && typeof m.data === "string" && m.data.length >= 2 * WERK.groesse) { // prettier-ignore
+                const g = (m.data.slice(0, 400).match(/"geraet":"([\w.-]{1,40})"/) || [])[1];
+                const grund = `Stand ${Math.round(m.data.length / 1e3)} k Zeichen verworfen (Umschlag ${2 * WERK.groesse})`;
+                if (hoeren(g, grund)) sag(`${grund} von ${g}`);
+            }
             if (m && m.type === "subworld-net" && m.worldId === WERK.raum && typeof m.data === "string" && m.data.length < 2 * WERK.groesse) { // prettier-ignore
                 let s = null;
                 try {
@@ -535,7 +576,7 @@ async function buchWache() {
                 } catch {
                     /* kein Stand */
                 }
-                const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+                if (s && typeof s.geraet === "string" && s.type !== "werk-stand") hoeren(s.geraet.slice(0, 40), s.type === "werk-stimme" ? String(s.grund || "").slice(0, 160) : null); // prettier-ignore
                 if (s && s.type === "werk-urteil" && typeof s.geraet === "string" && s.geraet !== ich) empfangeUrteile(s);
                 // DER RUF EINES ANDEREN GERÄTS AN DIESE TÜR (netz1, scripts/lib/wort.cjs `raumRuf`): nur an diesen Wächter adressiert (`an`)
                 if (s && s.type === "werk-ruf" && typeof s.id === "string" && typeof m.peerId === "string") rufVonFern(s, m.peerId);
@@ -555,7 +596,7 @@ async function buchWache() {
                     // (platz7, A20a (3)) unter dem Deckel zählen die lebenden Plätze der Schlange (`schlangeZahl` → `zeug.plaetze`), nie die
                     // Bäume des Wächters — dieselbe Zahl wie Kachel und Ansicht; ohne Zahl im Stand steht es nicht unter dem Deckel
                     const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && Number.isFinite(zeug.plaetze) && zeug.plaetze < zeug.haushalt.deckel; // prettier-ignore
-                    fremd.set(s.geraet.slice(0, 40), { zeug, akt: s.akt && typeof s.akt === "object" && Number.isFinite(s.akt.um) ? s.akt : null, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
+                    fremd.set(s.geraet.slice(0, 40), { zeug, akt: s.akt && typeof s.akt === "object" && Number.isFinite(s.akt.um) ? s.akt : null, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), standUm: Date.now(), standGrund: null, haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
                     schreibeWunden();
                     // (A38) Nygard 2007: ein neuer Tod eines Wächters wartet nicht auf den 60-s-Takt — Kachel und Stoß gleich beim Hören
                     if (zeug.tod && (!vorher || !vorher.zeug.tod || vorher.zeug.tod.um !== zeug.tod.um)) Promise.resolve(laeuft).then(gleicheAb); // prettier-ignore
