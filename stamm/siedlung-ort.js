@@ -3952,13 +3952,16 @@ class AnazhRealm_siedlung_ort {
         return true;
     }
     // DER GRUND EINES ORTS FÄLLT GANZ (der Erdbau unter seinem Schlüssel `ort`, mit dem Wasser-Urteil `nass`): der Vorrat, der nie
-    // erwachte (`_dorfVorratGrundFaellt`), und die Kachel, die schläft (`_kachelSchlafTakt`). → ob er lag.
+    // erwachte (`_dorfVorratGrundFaellt`), und die Kachel, die schläft (`_kachelSchlafTakt`). Die Werke auf ihm folgen dem Fallen
+    // wie dem Kommen (gelaende-boden.js `_grundWechselt`, B10b). → ob er lag.
     _ortGrundFaellt(ort, nass) {
         const wm = this.state.worldMeta;
         const splats = wm && wm.erdbau ? wm.erdbau[ort] : null;
         if (!Array.isArray(splats)) return false;
-        delete wm.erdbau[ort];
-        this._erdbauWirkt(splats, nass);
+        this._grundWechselt(ort, splats, () => {
+            delete wm.erdbau[ort];
+            this._erdbauWirkt(splats, nass);
+        });
         return true;
     }
     // DER GRUND GEHÖRT DEM HAUS, DAS HAUS DEM ORT (flur8, das Haus steht auf seinem Grund): der Erdbau `ort:<same>:…` lebt nur,

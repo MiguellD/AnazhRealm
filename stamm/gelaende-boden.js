@@ -1478,15 +1478,27 @@ class AnazhRealm_gelaende_boden {
         // kalt geladen stünde. Bis hier folgten nur Wagen und freie Körper (`_erdbauWirkt`): die Kopie bei B stand 36–45 cm
         // anders als bei A. Nur der Grund eines Orts (`ort:`) fällt unter Fremdes; der Genesis-Ort nimmt seine Bauten selbst mit,
         // der Grund eines Hauses (`haus:`, `alt:`) steigt zu seinem Haus, das bleibt.
-        const folgen = /^ort:/.test(key) ? this._bautenAmGrund(splats, true) : null;
-        wm.erdbau[key] = splats; // der Faden bekommt ihn je Schlüssel ganz (`_erdbauReist`) und reiht ihn selbst nach dem Gesetz
-        if (ausGesetz) (this._erdbauAusGesetz || (this._erdbauAusGesetz = new WeakSet())).add(splats);
-        this._ortRandSetzen(key); // eine Siedlung legt mit ihrem Grund ihren Rand (die Waldgrenze am Siedlungsrand)
-        this._erdbauWirkt(splats, amWasser, true);
-        const gefolgt = this._bautenFolgenDemGrund(folgen);
-        if (gefolgt) this.log(`ERDBAU ${key}: ${gefolgt} Werke folgen ihrem Grund.`, "INFO");
+        this._grundWechselt(key, splats, () => {
+            wm.erdbau[key] = splats; // der Faden bekommt ihn je Schlüssel ganz (`_erdbauReist`) und reiht ihn selbst nach dem Gesetz
+            if (ausGesetz) (this._erdbauAusGesetz || (this._erdbauAusGesetz = new WeakSet())).add(splats);
+            this._ortRandSetzen(key); // eine Siedlung legt mit ihrem Grund ihren Rand (die Waldgrenze am Siedlungsrand)
+            this._erdbauWirkt(splats, amWasser, true);
+        });
         this._ortFremdPruefen(key, splats); // ein gesetztes Haus im Ortsradius: die Gasse weicht ihm (bauen.K2 Staffel 2)
         return true;
+    }
+    // DER GRUND EINES ORTS WECHSELT — EIN Weg für Kommen UND Gehen (B10b, Satz 8): der Fuß jedes Werks im Kasten wird VOR dem Wechsel
+    // gemerkt (Höhe über dem alten Grund, `_bautenAmGrund`), `wechsel()` setzt oder nimmt den Grund samt `_erdbauWirkt`, danach steht
+    // jedes Werk in seiner Höhe über dem neuen Grund (`_bautenFolgenDemGrund`, der Nerv `_werkFussHaelt`). Bis B10b folgte es nur dem
+    // Kommen: schlief die Kachel eines Orts (`_ortFaellt`) oder ging sein Vorrat, fiel der Grund unter dem Werk fort, ohne dass es
+    // folgte — kam er wieder, merkte das Setzen den schwebenden Fuß und hob das Werk um den ganzen Hub (an der OMEN 25,76 m, Median
+    // 2,57 m). Nur der Grund eines Orts (`ort:`) fällt unter Fremdes. → die Zahl der Werke, die folgten
+    _grundWechselt(key, splats, wechsel) {
+        const folgen = /^ort:/.test(key) && Array.isArray(splats) ? this._bautenAmGrund(splats, true) : null;
+        wechsel();
+        const n = this._bautenFolgenDemGrund(folgen);
+        if (n) this.log(`ERDBAU ${key}: ${n} Werke folgen ihrem Grund.`, "INFO");
+        return n;
     }
     // DER RAND EINER SIEDLUNG (w20-wald-kosten, die Waldgrenze am Siedlungsrand — phyto-core `forestOrt`): legt ein Ort des
     // Ort-Gesetzes seinen Erdbau (Schlüssel `ort:`, `_ortSchluessel`; jeder Weg dorthin trägt seinen Plan v2 in `_ortPlaene`:

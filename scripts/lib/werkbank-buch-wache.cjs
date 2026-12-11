@@ -479,7 +479,7 @@ async function buchWache() {
     // (tuer1) ein Tausch, der als Änderung reist, setzt sich aus dem Blob dieses Klons zusammen (`blobeLesen`, alle Blobe eines Zugs in EINER Frage, A22c); ein `/eval` reist nur als
     // Blick (`blick-spieler`) und ohne Code — den Code baut DIESER Wächter (BLICK_SPIELER), nie der Rufer
     // (platz6) `werk-empfang` trägt einen Werk-Code als DATEN — der Code des Empfangs entsteht HIER aus ihm (scripts/lib/teilen.cjs `teilenCodeB`)
-    const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: last.name === "werk-empfang" ? TEILEN_LIB().teilenCodeB(last.werkCode, Number.isFinite(last.gier) ? last.gier : null) : BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
+    const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: last.name === "werk-empfang" ? TEILEN_LIB().teilenCodeB(last.werkCode, Number.isFinite(last.gier) ? last.gier : null, null, last.grund === true) : BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
     // ohne Holen (`gitDa`, werk 1): die Kennung kommt aus einer Nachricht — fehlt der Blob, sagt der Wächter es, der Rufer schickt ganz
     const blobeLesen = (ks) => { const k = ks.filter((x) => /^[0-9a-f]{40}$/.test(x)); const t = WL().gitBlobe(root, k); return Object.fromEntries(k.map((x, i) => [x, t[i]])); }; // prettier-ignore
     // (tuer2) EIN BEFEHL AM GERÄT (scripts/lib/wort.cjs `RAUM_RUF.befehl`): `/befehl` geht nie an die Tür — DIESER Wächter führt
