@@ -323,7 +323,7 @@ function paarZeile(A, abn, baum = BAUM_DES_MODULS, o = {}) {
     const d = abn ? null : seitenDelta(b[1], b[2], baum, lies);
     if (d === 0) return [soll, `Paar gleich: ${path.basename(b[1])} ↔ ${path.basename(b[2])} ΔBild 0 — ein echtes Vorher legen oder den Satz „erstes Laden, kein Vorher“ der Reihe tragen`, false]; // prettier-ignore
     // (platz9 A45; platz7: ein schwarzes Bild stand als Seite) eine Seite ohne Motiv ist kein Paar — dieselbe Regel wie das Vorher am Tor E
-    if (!abn || o.lies) for (const p of [b[1], b[2]]) { const x = lies(p), ab = (abn && abn[p === b[1] ? 0 : 1]) || abnahmeNeben(p, baum); const m = x && !x.fehlt ? bildOhneMotiv(x, ab && ab.alter && ab.alter.uhr) : ""; if (m) return [soll, `Bild ohne Motiv: ${path.basename(p)} ${m}`, false]; } // prettier-ignore
+    if (!abn || o.lies) for (const p of [b[1], b[2]]) { const x = lies(p), ab = (abn && abn[p === b[1] ? 0 : 1]) || abnahmeNeben(p, baum); const m = x && !x.fehlt ? bildOhneMotiv(x, ab && ab.alter) : ""; if (m) return [soll, `Bild ohne Motiv: ${path.basename(p)} ${m}`, false]; } // prettier-ignore
     const [a, n] = abn || [abnahmeNeben(b[1], baum), abnahmeNeben(b[2], baum)];
     if (!a && !n && /studio/i.test(path.basename(b[1])) && /studio/i.test(path.basename(b[2]))) return [soll, "Studio: dieselbe Sicht der Reihe", "ohne"]; // prettier-ignore
     const p = paarGleich(a, n);
@@ -352,21 +352,23 @@ function motivDerWelt(A, abn, baum = BAUM_DES_MODULS, o = {}) {
 const MOTIV = Object.freeze({ weg: 2, dunkelY: 0.02, dunkelAnteil: 0.9 });
 // (rein, platz9 A45) der Grund, warum ein Bild { w, h, rgb } kein Motiv trägt — leer, wenn es eins tragen kann (platz7: ein schwarzes Bild der Welt
 // stand als Paar in der Mappe)
-// (Koordinator A45 Tor 1) EIN NACHTBILD IST ZU RECHT DUNKEL (B6 Licht): `uhr` aus der Abnahme; zwischen 21 und 5 Uhr (Sonne unter dem
-// Horizont, bürgerliche Dämmerung zu Ende) fällt nur das Bild, das gar nichts zeigte (Y' = 0 auf ≥ 90 %, die Leinwand malte nicht)
-const nachtUhr = (uhr) => {
-    if (uhr == null || !Number.isFinite(+uhr)) return false;
-    const h = ((+uhr % 24) + 24) % 24;
-    return h >= 21 || h < 5;
-};
-function bildOhneMotiv(b, uhr = null) {
+// (Koordinator A45 Tor 1; platz1 A45 Rest 3) EIN NACHTBILD IST ZU RECHT DUNKEL (B6 Licht): die Nacht ist die SONNENHÖHE der Welt im
+// Beleg (`alter.sonne`, Grad, aus der EINEN Sonnenbahn `_sonnenRichtung` — blick legt sie), nie die Uhr: Ort, Saison und Bahn der Welt
+// rücken die Stunde, an der die Sonne sinkt (bis hier 21–5 Uhr fest). Unter −6° (NWS/USNO 2024: die bürgerliche Dämmerung endet bei
+// −6°; dieselbe Schwelle wie `nacht` der Tag-Achse, bild-himmel.js) fällt nur das Bild, das gar nichts zeigte (Y' = 0 auf ≥ 90 %).
+// Ein Beleg ohne Sonnenhöhe nimmt die Regel des Tags und sagt es im Grund (nie die Uhr als Rückfall).
+const NACHT_SONNE = -6;
+const nachtSonne = (alter) => !!alter && typeof alter.sonne === "number" && Number.isFinite(alter.sonne) && alter.sonne <= NACHT_SONNE;
+function bildOhneMotiv(b, alter = null) {
     if (!b || !b.rgb || !(b.w * b.h > 0)) return "Bild liest sich nicht";
     const n = b.w * b.h;
-    const grenze = nachtUhr(uhr) ? 0.5 / 255 : MOTIV.dunkelY;
+    const nacht = nachtSonne(alter);
+    const grenze = nacht ? 0.5 / 255 : MOTIV.dunkelY;
     let dunkel = 0;
     for (let j = 0; j < n; j++) if ((0.2126 * b.rgb[j * 3] + 0.7152 * b.rgb[j * 3 + 1] + 0.0722 * b.rgb[j * 3 + 2]) / 255 < grenze) dunkel++; // prettier-ignore
-    if (grenze !== MOTIV.dunkelY) return dunkel / n >= MOTIV.dunkelAnteil ? `leer bei Nacht (Uhr ${uhr}): Y' = 0 auf ${Math.round((100 * dunkel) / n)} % der Fläche — die Leinwand malte nicht` : ""; // prettier-ignore
-    return dunkel / n >= MOTIV.dunkelAnteil ? `schwarz: Y' < ${MOTIV.dunkelY} auf ${Math.round((100 * dunkel) / n)} % der Fläche (Band ≥ ${MOTIV.dunkelAnteil * 100} %, FFmpeg blackdetect)` : ""; // prettier-ignore
+    if (nacht) return dunkel / n >= MOTIV.dunkelAnteil ? `leer bei Nacht (Sonne ${alter.sonne}°): Y' = 0 auf ${Math.round((100 * dunkel) / n)} % der Fläche — die Leinwand malte nicht` : ""; // prettier-ignore
+    const ohneSonne = alter && typeof alter.sonne !== "number" ? " — der Beleg trägt keine Sonnenhöhe (alter.sonne), es gilt die Regel des Tags" : ""; // prettier-ignore
+    return dunkel / n >= MOTIV.dunkelAnteil ? `schwarz: Y' < ${MOTIV.dunkelY} auf ${Math.round((100 * dunkel) / n)} % der Fläche (Band ≥ ${MOTIV.dunkelAnteil * 100} %, FFmpeg blackdetect)${ohneSonne}` : ""; // prettier-ignore
 }
 // (rein über `o.liste`/`o.zeit`/`o.lies`/`o.liesAbnahme`; platz9 A45, Cooper 1990 Stage-Gate: das Vorher ist ein Liefergegenstand des Tors VOR dem
 // Bauen, nie erst der Landung — FUND: 3 von 7 Läufen landeten nicht, weil das Paar erst bei `lande` fehlte) DIE ZEILE VORHER: ein Brief mit Ort
@@ -394,8 +396,8 @@ function vorherZeile(art, anWelt, bilder = [], o = {}) {
         const stamm = j.replace(/\.abnahme\.json$/i, "");
         const bild = ["png", "jpg", "jpeg", "webp"].map((e) => `${stamm}.${e}`).find((p) => inhalt.get(path.dirname(p)).has(path.basename(p)));
         if (!a || !a.pose || !bild) { gruende.push(`${path.basename(stamm)}: ${!bild ? "kein Bild neben der Abnahme" : "Abnahme ohne Pose"}`); continue; } // prettier-ignore
-        const m = bildOhneMotiv(lies(bild), a.alter && a.alter.uhr);
-        if (!m) return [VORHER_SOLL, `${path.basename(bild)} · Uhr ${a.alter && a.alter.uhr != null ? a.alter.uhr : "–"} · Motiv`, true];
+        const m = bildOhneMotiv(lies(bild), a.alter);
+        if (!m) return [VORHER_SOLL, `${path.basename(bild)} · Uhr ${a.alter && a.alter.uhr != null ? a.alter.uhr : "–"} · Sonne ${a.alter && typeof a.alter.sonne === "number" ? `${a.alter.sonne}°` : "–"} · Motiv`, true]; // prettier-ignore
         gruende.push(`${path.basename(bild)}: ${m}`);
     }
     return [VORHER_SOLL, `kein Vorher mit Motiv — ${gruende.join(" · ")}`, false];
@@ -1727,8 +1729,14 @@ function mappeSelbsttest() {
             // (platz6) zwei byte-gleiche Seiten (studio-4476.jpg) fallen an der Zeile Paar; Gegenprobe: die Werkbank selbst bleibt frei
             const grau = (v) => ({ w: 4, h: 4, rgb: new Uint8Array(48).fill(v) });
             if (bildOhneMotiv(grau(0)) === "" || bildOhneMotiv(grau(128)) !== "") f.push("bildOhneMotiv: schwarz ↔ grau nicht getrennt");
-            // ein Nachtbild (Uhr 23, Y' ≈ 0,012) ist zu Recht dunkel; leer (Y' = 0) fällt auch bei Nacht; am Tag fällt dasselbe dunkle Bild
-            if (bildOhneMotiv(grau(3), 23) !== "" || bildOhneMotiv(grau(0), 23) === "" || bildOhneMotiv(grau(3), 12) === "") f.push("bildOhneMotiv: die Nacht-Regel (21–5 Uhr) trennt Nacht, leer und Tag nicht"); // prettier-ignore
+            // ein Nachtbild (Sonne −30°, Y' ≈ 0,012) ist zu Recht dunkel; leer (Y' = 0) fällt auch bei Nacht; am Tag fällt dasselbe dunkle Bild
+            const al = (uhr, sonne) => ({ uhr, ...(sonne != null && { sonne }) });
+            if (bildOhneMotiv(grau(3), al(23, -30)) !== "" || bildOhneMotiv(grau(0), al(23, -30)) === "" || bildOhneMotiv(grau(3), al(12, 40)) === "") f.push("bildOhneMotiv: die Nacht-Regel (Sonne ≤ −6°) trennt Nacht, leer und Tag nicht"); // prettier-ignore
+            // (platz1 A45 Rest 3) DIE NACHT IST DIE SONNE, NIE DIE UHR — Mutante 1: Uhr 21,5 bei Sonne +4° (Sommer, hoher Norden) ist Tag, das
+            // dunkle Bild fällt; Mutante 2: Uhr 12 bei Sonne −10° (Polarnacht, andere Bahn) ist Nacht, es steht; ohne Sonne gilt der Tag mit Grund
+            if (bildOhneMotiv(grau(3), al(21.5, 4)) === "") f.push("bildOhneMotiv: Uhr 21,5 bei Sonne +4° galt als Nacht (die Regel las die Uhr)");
+            if (bildOhneMotiv(grau(3), al(12, -10)) !== "") f.push("bildOhneMotiv: Uhr 12 bei Sonne −10° galt als Tag (die Regel las die Uhr)");
+            if (!/keine Sonnenhöhe/.test(bildOhneMotiv(grau(3), al(23)))) f.push("bildOhneMotiv: ein Beleg ohne Sonnenhöhe nennt die Regel des Tags nicht");
             const welt = { ort: "eingefädelt Tür 4851", werktisch: "ohne Studio: an der Welt :4851, Markt" };
             const vz = (v, s = welt, mut) => vorherZeile(briefArt(s), require("./schritt.cjs").briefAnWelt(s), [], { root: T, seit: 0, lies: () => grau(v), mutante: mut }); // prettier-ignore
             if (vz(0)[2] !== false || !/schwarz/.test(vz(0)[1])) f.push(`vorherZeile: das schwarze Vorher (platz7) nimmt das Tor an (${vz(0)[1]})`);

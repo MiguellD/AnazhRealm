@@ -227,7 +227,7 @@ const BLICK_WARTE = Object.freeze({ s: 20, alleMs: 1000 });
 const BLICK_HINTERGRUND = ["leute"];
 const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `const st = r.state, TH = T || window.THREE;
     const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
-    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null, phase: typeof st.seasonPhase === "number" ? +st.seasonPhase.toFixed(4) : null, welt: typeof r._weltMetaDa === "function" ? String(r._weltMetaDa().seed || "") || null : null, wetter: st.weather ?? null };
+    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null, phase: typeof st.seasonPhase === "number" ? +st.seasonPhase.toFixed(4) : null, welt: typeof r._weltMetaDa === "function" ? String(r._weltMetaDa().seed || "") || null : null, wetter: st.weather ?? null, sonne: typeof r._sonnenRichtung === "function" ? +((Math.asin(Math.max(-1, Math.min(1, r._sonnenRichtung().y))) * 180) / Math.PI).toFixed(1) : null };
     if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
     for (const k in o) if (o[k]) offen[k] = o[k];
     const weltOffen = { ...o };
