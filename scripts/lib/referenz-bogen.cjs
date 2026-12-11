@@ -1117,6 +1117,164 @@ async function spiegelMassSeite() {
         posen: zeilen.join(" "),
     };
 }
+// DER OPTISCHE FLUSS (LSPIV, Fujita, Muste & Kruger 1998: zwei Bilder auf die Ebene des Wassers entzerrt, je Block der Versatz mit
+// der kleinsten Summe der Abstands-Beträge, Subzelle per Parabel) — rein: zwei Gitter n × n (NaN = nicht gesehen) → je Block der
+// Versatz in Zellen und seine Güte (1 − bester ÷ mittlerer Abstand); ein Block ohne Textur (σ < 0,5 Luma) oder am Rand der Suche
+// trägt keinen Vektor. Jedes Studio und jede Welt misst damit Bewegung im Bild
+function optischerFluss(a, b, n, o = {}) {
+    const [blk, such, schritt] = [o.block || 16, o.such || 20, o.schritt || 12], sw = 2 * such + 1, aus = []; // prettier-ignore
+    // `vor` = der Weg des groben Durchgangs (Fenster-Versatz, Westerweel 1997): gesucht wird ±such UM ihn, der Rand hält ihn mit
+    const [vx, vy] = o.vor || [0, 0], rand = such + Math.max(Math.abs(vx), Math.abs(vy)); // prettier-ignore
+    // `zeile` rechnet nur die k-te Block-Zeile (die Seite rechnet je Zeile eine Scheibe, ≤ 40 ms am Haupt-Faden)
+    for (let y0 = rand, zk = 0; y0 + blk + rand <= n; y0 += schritt, zk++) {
+        if (o.zeile != null && zk !== o.zeile) continue;
+        for (let x0 = rand; x0 + blk + rand <= n; x0 += schritt) {
+            let [m, m2] = [0, 0];
+            for (let j = 0; j < blk; j++) for (let i = 0; i < blk; i++) [m, m2] = [m + a[(y0 + j) * n + x0 + i], m2 + a[(y0 + j) * n + x0 + i] ** 2]; // prettier-ignore
+            if (!(m === m) || Math.sqrt(Math.max(0, m2 / (blk * blk) - (m / (blk * blk)) ** 2)) < 0.5) continue;
+            const C = new Float64Array(sw * sw).fill(NaN);
+            let [best, bx, by, summe, k] = [Infinity, 0, 0, 0, 0];
+            for (let dy = -such; dy <= such; dy++)
+                for (let dx = -such; dx <= such; dx++) {
+                    let s = 0;
+                    for (let j = 0; j < blk; j++) for (let i = 0, ra = (y0 + j) * n + x0, rb = (y0 + j + dy + vy) * n + x0 + dx + vx; i < blk; i++) s += Math.abs(a[ra + i] - b[rb + i]); // prettier-ignore
+                    if (!(s === s)) continue;
+                    [C[(dy + such) * sw + dx + such], summe, k] = [s, summe + s, k + 1];
+                    if (s < best) [best, bx, by] = [s, dx, dy];
+                }
+            if (!k || Math.abs(bx) === such || Math.abs(by) === such) continue;
+            const c = (dx, dy) => C[(by + dy + such) * sw + bx + dx + such], sub = (l, r) => { const d = l - 2 * best + r; return d > 0 ? (l - r) / (2 * d) : 0; }; // prettier-ignore
+            const [sx, sy] = [sub(c(-1, 0), c(1, 0)), sub(c(0, -1), c(0, 1))];
+            if (!(sx === sx && sy === sy)) continue;
+            aus.push({ x: x0 + blk / 2, y: y0 + blk / 2, dx: vx + bx + sx, dy: vy + by + sy, guete: 1 - best / (summe / k) });
+        }
+    }
+    return aus;
+}
+// läuft IN der Seite (`@stroemung`, Schlange C76, planet.wasser.stroemung#2): der Bach der Bühne (boden-bach, worlds/gelaende, aFlow
+// aus seinem Gefälle) an 12 Posen (Blick k·30°, Höhe 6 · 9 · 12 m), die Uhr der Wasserfläche steht bei t und t + 0,5 s; beide Bilder
+// werden auf die Ebene des Pegels entzerrt (Zelle 0,625 % der Höhe), `optischerFluss` nennt je Block den Weg in Metern. Längs ÷ quer =
+// mittlerer Weg längs der Strömung ÷ Effektivwert quer; Richtung = Winkel des Median-Vektors gegen die Richtung des Betts
+async function stroemungMassSeite(optischerFluss) {
+    const B = window.__boden, R = B && B.studio && B.studio.buehne && B.studio.buehne.wirt, S = R && R.state; // prettier-ignore
+    const see = B && B.studio.szene.getObjectByName("boden-bach"), HU = S && S.hydroSurfaceUniforms; // prettier-ignore
+    if (!S || !see || !HU || !HU.time) return { laengs_quer: null, grund: "ohne Bühne, Bach (boden-bach) oder Uhr des Wassers" };
+    // die Hülle in der WELT (Box3.setFromObject): als Werk der Reihe steht der Bach im Rahmen der Hülle, nicht an seiner Geometrie —
+    // die Hülle der Geometrie allein legte das Gitter neben das Wasser (12 von 12 Posen 0 Blöcke)
+    const T3 = window.THREE, bb = new T3.Box3().setFromObject(see), pegel = bb.max.y, mitte = bb.getCenter(new T3.Vector3()); // prettier-ignore
+    const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0)));
+    const zeichne = () => B.studio.buehne.bild(B.studio.kamera) === true;
+    const bildGanz = async () => { for (let i = 0; i < 30; i++) { await new Promise((ok) => requestAnimationFrame(ok)); if (zeichne()) return true; } return false; }; // prettier-ignore
+    const ruhe = async () => { B.studio.wecke && B.studio.wecke(); let n = 0; for (let i = 0; i < 120 && n < 3; i++) { await new Promise((ok) => requestAnimationFrame(ok)); n = zeichne() ? n + 1 : 0; } return n >= 3; }; // prettier-ignore
+    // der Selbsttest der reinen Funktion: Rauschen um (3,4 · −2,1) Zellen verschoben muss binnen 0,25 Zellen zurückkommen
+    const N0 = 96, rz = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); }; // prettier-ignore
+    const glatt = (x, y) => { const [ix, iy] = [Math.floor(x), Math.floor(y)], [fx, fy] = [x - ix, y - iy]; return 255 * ((1 - fy) * ((1 - fx) * rz(ix, iy) + fx * rz(ix + 1, iy)) + fy * ((1 - fx) * rz(ix, iy + 1) + fx * rz(ix + 1, iy + 1))); }; // prettier-ignore
+    const ta = new Float32Array(N0 * N0), tb = new Float32Array(N0 * N0); // prettier-ignore
+    for (let p = 0; p < N0 * N0; p++) [ta[p], tb[p]] = [glatt((p % N0) / 3, Math.floor(p / N0) / 3), glatt((p % N0 - 3.4) / 3, (Math.floor(p / N0) + 2.1) / 3)]; // prettier-ignore
+    const tv = optischerFluss(ta, tb, N0, { such: 8 }), tmed = (k) => tv.map((v) => v[k]).sort((x, y) => x - y)[tv.length >> 1]; // prettier-ignore
+    const selbst = tv.length ? Math.hypot(tmed("dx") - 3.4, tmed("dy") + 2.1) : 99;
+    const [W, H] = [640, 360], cv = Object.assign(document.createElement("canvas"), { width: W, height: H }); // prettier-ignore
+    const g = cv.getContext("2d", { willReadFrequently: true }), n = 128; // prettier-ignore
+    // das Bild der Leinwand → das Gitter auf der Ebene des Pegels (bilinear, NaN außerhalb des Bilds oder des Sees)
+    const entzerrt = (P, z) => {
+        g.drawImage(S.renderer.domElement, 0, 0, W, H);
+        const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), out = new Float32Array(n * n).fill(NaN); // prettier-ignore
+        for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
+        // die Kamera, mit der `bild` zeichnet (B.studio.kamera): mit einem Werk der Reihe stand S.camera anderswo, das Gitter fiel neben das Bild
+        const cam = B.studio.kamera;
+        cam.updateMatrixWorld(true);
+        const M = new T3.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const [x, y, zz] = [P.x + (i - n / 2) * z, pegel, P.z + (j - n / 2) * z];
+                if (x < bb.min.x + 0.5 || x > bb.max.x - 0.5 || zz < bb.min.z + 0.5 || zz > bb.max.z - 0.5) continue;
+                const w = M[3] * x + M[7] * y + M[11] * zz + M[15];
+                if (!(w > 0)) continue;
+                const u = (((M[0] * x + M[4] * y + M[8] * zz + M[12]) / w) * 0.5 + 0.5) * W - 0.5, v = ((1 - ((M[1] * x + M[5] * y + M[9] * zz + M[13]) / w)) * 0.5) * H - 0.5; // prettier-ignore
+                if (!(u >= 0 && v >= 0 && u < W - 1 && v < H - 1)) continue;
+                const [iu, iv] = [Math.floor(u), Math.floor(v)], [fu, fv] = [u - iu, v - iv], q = iv * W + iu; // prettier-ignore
+                out[j * n + i] = (1 - fv) * ((1 - fu) * L[q] + fu * L[q + 1]) + fv * ((1 - fu) * L[q + W] + fu * L[q + W + 1]);
+            }
+        return out;
+    };
+    const K = B.studio.kamera, ku = B.studio.kugel, alt = [K.position.clone(), ku.target.clone(), ku.minDistance, ku.maxDistance]; // prettier-ignore
+    // die Richtung des Betts: der stärkste aFlow des Bachs (die Mitte, centerness 1) — das Gesetz als Soll, gemessen wird das Bild
+    const fl = see.geometry.attributes.aFlow, uhr0 = HU.time.value, adv = HU.flowSpeed ? HU.flowSpeed.value : null; // prettier-ignore
+    let [fx, fz] = [0, 0];
+    for (let p = 0; p < fl.count; p++) if (Math.hypot(fl.getX(p), fl.getY(p)) > Math.hypot(fx, fz)) [fx, fz] = [fl.getX(p), fl.getY(p)]; // prettier-ignore
+    const fm = Math.hypot(fx, fz), f = fm > 0 ? [fx / fm, fz / fm] : null; // prettier-ignore
+    if (!f) return { laengs_quer: null, grund: "der Bach trägt keine Strömung (aFlow 0)" };
+    [ku.minDistance, ku.maxDistance] = [0, Infinity];
+    // die Stunde des Masses (wie @spiegel, huelle `B.uhr`): der Mittag — in der Nacht trug die Fläche keine Textur, 11 von 12 Posen 0 Blöcke
+    if (B.studio.buehne && typeof B.studio.buehne.uhr === "function") await B.studio.buehne.uhr(0.5);
+    const zeilen = [], lq = [], ab = [], tempo = []; // prettier-ignore
+    let paare = 0, uhrHaelt = 0;
+    for (let k = 0; k < 12; k++) {
+        const h = [6, 9, 12][k % 3], phi = (k * 30 * Math.PI) / 180; // prettier-ignore
+        const P = new T3.Vector3(mitte.x + 2 * Math.cos(phi + 1), pegel, mitte.z + 2 * Math.sin(phi + 1)); // prettier-ignore
+        K.position.set(P.x - Math.cos(phi) * 0.35 * h, pegel + h, P.z - Math.sin(phi) * 0.35 * h);
+        ku.target.copy(P);
+        if (ku.update) ku.update();
+        const steht = await ruhe(), z = 0.00625 * h, t0 = 40 + k * 7.3; // prettier-ignore
+        // der Grund ab (LSPIV, Fujita 1998: das zeitliche Mittel fällt vor der Suche): je Bild die Differenz t+0,1 − t — die Sohle
+        // unter klarem Wasser steht und fällt ganz, die Fläche wandert mit, und D(t + 0,5) ist D(t) um den Weg von 0,5 s verschoben
+        const auf = async (t) => { HU.time.value = t; const ok = await bildGanz(), u = HU.time.value, a = entzerrt(P, z); await scheibe(); return [ok && u === t, a]; }; // prettier-ignore
+        const differenz = async (t) => { const [o1, a1] = await auf(t), [o2, a2] = await auf(t + 0.1); for (let p = 0; p < a1.length; p++) a1[p] = a2[p] - a1[p]; return [o1 && o2, a1]; }; // prettier-ignore
+        const [g1, A] = await differenz(t0), [g2, Bb] = await differenz(t0 + 0.5); // prettier-ignore
+        const [u1, u2] = [g1 ? t0 : NaN, g2 ? t0 + 0.5 : NaN]; // prettier-ignore
+        if (u1 === t0 && u2 === t0 + 0.5) uhrHaelt++;
+        await scheibe();
+        // die Viertel-Regel (Keane & Adrian 1990: Weg ≤ ¼ Fenster): 1,2 m/s · 0,5 s = 0,6 m sind 16 · 10,7 · 8 px bei 6 · 9 · 12 m Höhe,
+        // ¼ des 16er-Fensters 4 px — der Block sprang auf das Nachbar-Korn (210°/9 m: −1,11 m/s). Erst der grobe Durchgang (64 px,
+        // ¼ = 16 px) nennt den Weg, dann sucht das 16er-Fenster ±4 px um ihn (Fenster-Versatz, Westerweel 1997)
+        const grob = [];
+        for (let zk = 0; g1 && g2 && zk < 3; zk++) grob.push(...optischerFluss(A, Bb, n, { block: 64, zeile: zk }), await scheibe()); // prettier-ignore
+        const gm = (c) => grob.filter((v) => v && typeof v[c] === "number").map((v) => v[c]).sort((x, y) => x - y); // prettier-ignore
+        const [gx, gy] = [gm("dx"), gm("dy")], vor = gx.length ? [Math.round(gx[gx.length >> 1]), Math.round(gy[gy.length >> 1])] : null; // prettier-ignore
+        const vs = [];
+        for (let zk = 0; vor && zk < 11; zk++) vs.push(...optischerFluss(A, Bb, n, { such: 4, vor, zeile: zk }), await scheibe()); // prettier-ignore
+        vs.splice(0, vs.length, ...vs.filter((v) => v && typeof v.dx === "number"));
+        // die Prüfung jedes Vektors an seinen Nachbarn (Westerweel & Scarano 2005, der normierte Median-Test: ε 0,1 Zellen, Schwelle 2;
+        // in LSPIV Standard, Muste 2008) — ein Block, der auf ein falsches Korrelations-Maximum sprang, fällt vor dem Mittel
+        const med0 = (s) => s.slice().sort((x, y) => x - y)[s.length >> 1];
+        const roh = vs.length, gilt = vs.filter((v) => {
+            const nb = vs.filter((w) => w !== v && Math.abs(w.x - v.x) <= 13 && Math.abs(w.y - v.y) <= 13);
+            if (nb.length < 2) return false;
+            return ["dx", "dy"].every((c) => { const m = med0(nb.map((w) => w[c])), r = med0(nb.map((w) => Math.abs(w[c] - m))); return Math.abs(v[c] - m) / (r + 0.1) <= 2; }); // prettier-ignore
+        });
+        vs.splice(0, vs.length, ...gilt);
+        if (vs.length < 6) {
+            zeilen.push(`${k * 30}°/${h}m: ${steht ? "" : "Ruhe>2s "}${g1 && g2 ? "" : "kein Bild "}grob ${grob.length} ${vor ? vor.join(",") : "-"}px ${vs.length}/${roh} Blöcke`);
+            continue;
+        }
+        paare++;
+        // Weg je Block in Metern (Gitter-x = Welt-x, Gitter-y = Welt-z), längs = Weg·f, quer = Weg×f
+        const wl = vs.map((v) => (v.dx * f[0] + v.dy * f[1]) * z), wq = vs.map((v) => (v.dy * f[0] - v.dx * f[1]) * z); // prettier-ignore
+        const med = (s) => s.slice().sort((x, y) => x - y)[s.length >> 1];
+        const L = wl.reduce((s, v) => s + v, 0) / wl.length, Q = Math.sqrt(wq.reduce((s, v) => s + v * v, 0) / wq.length); // prettier-ignore
+        const [ml, mq] = [med(wl), med(wq)], wink = (Math.atan2(Math.abs(mq), ml) * 180) / Math.PI; // prettier-ignore
+        lq.push(L / Math.max(Q, 1e-4));
+        ab.push(wink);
+        tempo.push(ml / 0.5);
+        zeilen.push(`${k * 30}°/${h}m: ${(L / Math.max(Q, 1e-4)).toFixed(2)} ${wink.toFixed(1)}° ${(ml / 0.5).toFixed(2)}m/s quer ${(mq / 0.5).toFixed(2)} ${vs.length}/${roh}B weg ${Math.hypot(...vor).toFixed(0)}px/4`); // prettier-ignore
+    }
+    HU.time.value = uhr0;
+    K.position.copy(alt[0]);
+    ku.target.copy(alt[1]);
+    [ku.minDistance, ku.maxDistance] = [alt[2], alt[3]];
+    if (ku.update) ku.update();
+    const r = (v, d = 2) => (v == null ? null : +v.toFixed(d));
+    return {
+        laengs_quer: { wert: lq.length ? r(Math.min(...lq)) : null, band: [1.5, 1e9] },
+        richtung_abw_grad: { wert: ab.length ? r(Math.max(...ab), 1) : null, band: [0, 20] },
+        bild_posen: { wert: paare, band: [12, 12] },
+        tempo_ms_median: tempo.length ? r(tempo.slice().sort((x, y) => x - y)[tempo.length >> 1]) : null,
+        fluss_gesetz_ms: adv == null ? null : r(adv),
+        uhr_haelt: { wert: uhrHaelt, band: [12, 12] },
+        selbsttest_zellen: { wert: r(selbst, 3), band: [0, 0.25] },
+        posen: zeilen.join(" · "),
+    };
+}
 const MASSE = {
     // die Kosten der geteilten Gruppen am Renderer der Welt (worlds/bild, `buehne({ stamm: true })`): je gezeichnetem Bild der Bühne
     // die geladenen geteilten Gruppen (bild-diaet `_diaetGruppeLaden`), die Abschnitte der Ansicht und ihre Glieder — Band: EIN
@@ -1162,6 +1320,13 @@ const MASSE = {
             const { ABNAHME_INSTALL } = require("./abnahme-urteil.cjs");
             return `if (!window.__klassenMasse) (0, eval)(${JSON.stringify(ABNAHME_INSTALL)}); return await (${spiegelMassSeite})();`;
         },
+    },
+    // DIE STRÖMUNG IM BILD (werkzeug1 11.12., Schlange C76, planet.wasser.stroemung#2): optischer Fluss zweier Bilder 0,5 s auseinander
+    // auf dem See der Bühne an 12 Posen (12 Richtungen der Strömung, Höhe 6 · 9 · 12 m) — längs ÷ quer Soll ≥ 1,5 und Richtung ≤ 20°
+    // (LSPIV, Fujita, Muste & Kruger 1998; echte gerade Gerinne quer 1–3 % von längs, Nezu & Nakagawa 1993)
+    stroemung: {
+        wozu: "längs ÷ quer des Bild-Flusses auf dem Wasser (Soll ≥ 1,5), Richtung gegen die Strömung (Soll ≤ 20°), 12 Bildpaare 0,5 s, Tempo m/s",
+        code: `return await (${stroemungMassSeite})(${optischerFluss});`,
     },
     kasten: {
         wozu: "Länge × Breite × Höhe des Werks in Metern, im eigenen Rahmen (ohne seine Drehung in der Szene) — die Elle der Blaupause",
