@@ -893,7 +893,7 @@ const zugText = (z) =>
           : [
                 `DEIN ZUG${z.beimNamen ? " BEIM NAMEN" : ""}${z.schon ? " (schon gezogen)" : ""}: ${z.x.id} · ${z.x.buch} · ${z.x.titel}${z.x.ort ? ` · Ort ${z.x.ort}` : ""} — belegt für ${z.macher} seit ${new Date(z.um).toTimeString().slice(0, 8)} (vorläufiger Brief im Wort-Strom, reist ≤ 15 s an jedes Gerät; ein späterer Zug derselben Zeile verweigert beim Namen). Zeile 1 deiner fünf nennt „${z.x.id} der Schlange“, dann \`brief ${z.x.buch} --name ${z.macher} --baum ${z.baum || "<baum>"} --zeile ${z.x.id} --fuenf <datei>\``, // prettier-ignore
                 ...((z.x.erbe || []).length ? [`DAS ERBE DER ZEILE ${z.x.id} (${z.x.erbe.length} Läufe, der jüngste zuerst — sein Nachher ist dein Vorher, ein verworfener Pfad ist im E rot):`, ...z.x.erbe.slice(0, 4).map((l) => `- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 300)}`)] : [`DAS ERBE DER ZEILE ${z.x.id}: kein früherer Lauf`]), // prettier-ignore
-                ...((z.zweige || []).length ? [`DIE ZWEIGE DER ZEILE ${z.x.id} (ungelandeter Stand früherer Plätze — übernimm ihn, statt ihn neu zu bauen):`, ...zweigErbeZeilen(z.zweige, z.x.id, z.neu)] : []), // prettier-ignore
+                ...(z.ratsche && z.ratsche.zeilen.length ? [`DIE RATSCHE DER ZEILE ${z.x.id} (der Stand des Vorgängers vom Ursprung, mit seinen Blättern):`, ...z.ratsche.zeilen] : (z.zweige || []).length ? [`DIE ZWEIGE DER ZEILE ${z.x.id} (ungelandeter Stand früherer Plätze — übernimm ihn, statt ihn neu zu bauen):`, ...zweigErbeZeilen(z.zweige, z.x.id, z.neu)] : []), // prettier-ignore
                 ...ortZeilen(z.ort),
                 ...laufAuftrag(z.x.erbe, z.x.id),
                 // derselbe Kopf wie der jüngste Lauf der Zeile: DEIN LAUF trägt sein Offen schon — das Erbe des Platzes nennt nur Kopf und Lehre
@@ -1852,6 +1852,8 @@ async function brief(buch, ctx) {
         glied("Zug");
         // (platz8, A24a) nach dem Schloss: der Ort aus dem Erbe der Zeile (zwei git-Rufe), damit EIN Read je Spanne reicht
         if (S.zug && S.zug.x) (S.zug.ort = ortDesZugs(root, S.zug.x)), (S.zug.zweige = zweigeDerZeile(root, S.zug.x.id)), (S.zug.neu = neu);
+        // (platz5, A32) DIE RATSCHE: der jüngste ungelandete Kopf der Zeile am Ursprung liegt dem Nachfolger gestaged im Baum, gleich welcher Platz zieht
+        if (S.zug && S.zug.x && neu) (S.zug.ratsche = await require("./schritt.cjs").ratscheAuflegen(baumZ || root, S.zug.x.id, neu)), glied("Ratsche"); // prettier-ignore
         // (platz8, A20) beim Namen zählt nur der Zug: die Tafel der Schlange las der Platz nie (17 Zeilen, ≈ 6 k Zeichen vor dem I)
         // (platz8, A24a) der Platz, der ohne Namen zieht, liest seinen Zug und die Schlange als Kennungen — die vollen Titel nur ohne Namen
         return zeile ? zugText(S.zug) : neu ? macherText(S) : schlangeText(S);

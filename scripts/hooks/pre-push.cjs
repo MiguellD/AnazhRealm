@@ -246,6 +246,9 @@ if (require.main === module) {
                 console.error(`HAKEN: die Bücher des Schubs fehlen (${e.message}) — der Schub geht, laut`);
                 process.exit(0);
             }
+            // nur ein Schub auf welt fährt Linie, Takt und Urteil; ein Platz-Zweig (die Ratsche, schritt.cjs ratscheLegen) bekommt seinen Kopf
+            // auch mit Lint-Fehler, ohne Wand und ohne package.json (platz5 A32, schritt.cjs ratscheSelbsttest Fall 7)
+            if (!ein.split("\n").some((z) => z.trim().split(/\s+/)[2] === HAKEN.ref)) process.exit(0);
             const port = weltPort(git);
             const urteil = () => port && urteilZeilen(ein, port).forEach((z) => console.error(z));
             lauf.phase = "die Linie (merge-base, rev-list)";
