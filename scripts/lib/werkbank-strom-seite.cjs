@@ -157,11 +157,16 @@ const STIMME_BLICK = Object.freeze({ ms: 250, n: 240 });
 // die Stufen `felder` der Ankunft nichts mehr IM BLICK offen halten (`_ankunftOffen`, einheit13: der Schwund urteilt am Blick, so wartet
 // er auf den Blick — bis hier auf jedes Feld von `_weltOffen` der ganzen Welt), höchstens `frist` ms → { gewartetMs, baut }
 // (`baut` leer: geschlossen). Band: Kubernetes `kubectl rollout status` — die Antwort kommt erst, wenn der Rollout seinen Fortschritt
-// abschließt (oder `progressDeadlineSeconds` reißt), nie mitten im Wechsel
+// abschließt (oder `progressDeadlineSeconds` reißt), nie mitten im Wechsel. Die Ankunft am Ort (`_kernWeltAmOrt`, A2b) ist ein
+// Wechsel, bis ihr Urteil fällt (`_ankunftSoll` leer: der erste ruhige Takt, die Leute leben wieder) — so lange baut sie
 async function ableitungZu(frist, felder, takt) {
     const baut = () => {
         const o = r._ankunftOffen();
-        return felder.filter((k) => o[k]).map((k) => k + " " + o[k]);
+        const b = felder.filter((k) => o[k]).map((k) => k + " " + o[k]);
+        // (die Leute trägt erst die Ankunft des Stamms mit A2b — eine Seite mit älterem Stamm, Folge schon neu, wartet wie vorher)
+        // (ein `tausch --zurueck` des Stamms lässt die Schuld der neuen Fassung als Stand liegen, ohne ihre Methode: die Stimme bleibt)
+        if (r._ankunftSoll && r._ankunftSoll.leute && r._ankunftLeuteSchuld) b.push("ankunft " + r._ankunftSoll.id + " (Leute-Schuld " + r._ankunftLeuteSchuld() + ")");
+        return b;
     };
     const w0 = performance.now();
     while (frist && baut().length && performance.now() - w0 < frist) await (takt ? takt() : new Promise(requestAnimationFrame));
