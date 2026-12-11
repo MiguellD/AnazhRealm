@@ -441,7 +441,16 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
     const S = require("./schritt.cjs");
     const M = require("./mappe.cjs");
     // (platz3) DIE STUMME TÜR IST KEIN PASSIERSCHEIN (`urteilDerTuer`): ohne Antwort oder ohne Stand HALT beim Namen, nie null
-    const akt = stand || (await werkbankRuf(tuer, "/akt").catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 120) })));
+    let akt = stand || (await werkbankRuf(tuer, "/akt").catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 160) })));
+    // (platz5 A35) HEIM STUMM: der Spiegel des Baums trägt die Blätter (`spiegelSchritt`); ein Tausch dieses Laufs lebt an der stummen
+    // Tür, die ihn nie zurücknimmt — dann bleibt es HALT beim Namen (`spiegelStand`), sonst urteilt `lande` laut „Heim stumm seit …“
+    const stumm = akt && akt.fehlerTuer && S.heimStumm(akt.fehlerTuer);
+    if (stumm) {
+        const buch = (() => { try { return fs.readFileSync(path.join(root, "artifacts", "werkbank", "abnahme-buch.jsonl"), "utf8").split("\n").map((z) => { try { return JSON.parse(z); } catch { return null; } }); } catch { return []; } })(); // prettier-ignore
+        const sp = S.spiegelStand(S.spiegelLies(root, autor), autor, stumm, buch.filter(Boolean));
+        if (sp && !sp.spiegel.fremd) console.log(`LANDE · Heim stumm seit ${new Date(sp.spiegel.seit).toTimeString().slice(0, 5)} (${stumm}) — das Urteil liest den Spiegel deines Baums`), (akt = sp); // prettier-ignore
+        else akt = { fehlerTuer: sp ? `${stumm} — ${sp.spiegel.fremd}` : `${stumm} — und dein Baum trägt keinen Spiegel (kein \`schritt\` seit dem Abgang)` };
+    }
     const s = akt && akt.schritte && akt.schritte[autor];
     // (platz3, Tor 1) der eigene Weg des Rot-Kopfs und der Lauf statt des Namens: der Brief des Platzes am Gerät (`briefDesRufers`)
     const o = { rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 };

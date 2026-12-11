@@ -1853,7 +1853,9 @@ async function brief(buch, ctx) {
         // (platz8, A24a) nach dem Schloss: der Ort aus dem Erbe der Zeile (zwei git-Rufe), damit EIN Read je Spanne reicht
         if (S.zug && S.zug.x) (S.zug.ort = ortDesZugs(root, S.zug.x)), (S.zug.zweige = zweigeDerZeile(root, S.zug.x.id)), (S.zug.neu = neu);
         // (platz5, A32) DIE RATSCHE: der jüngste ungelandete Kopf der Zeile am Ursprung liegt dem Nachfolger gestaged im Baum, gleich welcher Platz zieht
-        if (S.zug && S.zug.x && neu) (S.zug.ratsche = await require("./schritt.cjs").ratscheAuflegen(baumZ || root, S.zug.x.id, neu)), glied("Ratsche"); // prettier-ignore
+        // (platz5, A35) nur in den GENANNTEN Baum des Machers, nie in den Baum, aus dem der Brief läuft (der Wächter fährt dort seinen Code:
+        // ein Wechsel des Zweigs unter ihm reißt ihn beim nächsten Neustart — der Verdacht zum Abgang der OMEN 11.12. 09:51)
+        if (S.zug && S.zug.x && neu && baumZ && path.resolve(baumZ) !== path.resolve(root)) (S.zug.ratsche = await require("./schritt.cjs").ratscheAuflegen(baumZ, S.zug.x.id, neu)), glied("Ratsche"); // prettier-ignore
         // (platz8, A20) beim Namen zählt nur der Zug: die Tafel der Schlange las der Platz nie (17 Zeilen, ≈ 6 k Zeichen vor dem I)
         // (platz8, A24a) der Platz, der ohne Namen zieht, liest seinen Zug und die Schlange als Kennungen — die vollen Titel nur ohne Namen
         return zeile ? zugText(S.zug) : neu ? macherText(S) : schlangeText(S);

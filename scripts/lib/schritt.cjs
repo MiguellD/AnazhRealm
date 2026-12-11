@@ -174,7 +174,8 @@ function geraetKachel(G, seit, jetzt, mutante = null) {
     const M = Number.isFinite(G.mass) ? Math.min(GERAET.massMax, Math.max(KACHEL.orangeMs, G.mass)) : KACHEL.orangeMs;
     const roh = {
         // ein Wächter erneuert seinen Stand im 15-s-Takt; erst nach hoertMs zählt das Schweigen (der Raum nennt ihn ab 30 s „alt“)
-        offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, text: `offline — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min` } : null, // prettier-ignore
+        // — und dann ROT im selben Takt mit der Minute des Abgangs (A35; Armstrong 2003: der Aufseher nennt das tote Kind sofort, nicht nach 10 min)
+        offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, stufe: "rot", text: `offline seit ${new Date(G.gehoert || 0).toTimeString().slice(0, 5)} — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min, jeder Griff der Welt dort wird abgesagt` } : null, // prettier-ignore
         deckel: dk != null && n != null && n < dk ? { um: (seit && seit.deckel) || jetzt, text: `unter Deckel seit ${min(jetzt - ((seit && seit.deckel) || jetzt))} min${G.drossel ? ` — ${G.drossel}` : ""}`, warten: G.drossel || null } : null, // prettier-ignore
         taub: G.taub && G.taub.n ? { um: G.taub.um, text: `taub — ${G.taub.n} ${G.taub.n === 1 ? "Stoß" : "Stöße"} an seinen Koordinator ungehört, der älteste seit ${min(jetzt - G.taub.um)} min` } : null, // prettier-ignore
         still: arbeiter.length && jung && jetzt - jung >= M ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min (Maß des Geräts ${min(M)} min)`, stufe: jetzt - jung >= 2 * M ? "rot" : "orange" } : null, // prettier-ignore
@@ -1667,6 +1668,13 @@ function schrittSelbsttest() {
     if (fort("o", { art: "lesen" }).e.buchstabe !== "A" || fort("o", { buchstabe: "I", zeile: "neu" }).e.aufgabe !== t) f.push("nach A beginnt ein Lese-Akt eine neue Aufgabe (nur `schritt I` darf es, werk10)"); // prettier-ignore
     m.set("q", { ...m.get("o"), buchstabe: "A?" });
     if (fort("q", { art: "tausch" }).e.buchstabe !== "A?") f.push("ein Tausch überschreibt „A?“ (das Wort des Machers)");
+    // (platz5 A35) HEIM STUMM: der Grund aus beiden Absagen, still sonst; der Spiegel ohne Tausch urteilt, mit Tausch HALT (Mutante „Tür egal“ landet)
+    if (!heimStumm("WELT: --geraet X: kein Wächter dieses Geräts im Raum (…)") || !/seit 09:51/.test(heimStumm("--geraet X: HEIM STUMM seit 09:51 — …") || "") || heimStumm("die Tür :4471 antwortet nicht")) f.push("heimStumm liest die Absage des Raums falsch"); // prettier-ignore
+    const sp0 = { e: { ...m.get("o"), aufgabe: t - 5e3 }, seit: t - 5e3 };
+    const buch0 = [{ autor: "platz5", art: "tausch", um: t - 1e3 }, { autor: "platz6", art: "tausch", um: t }];
+    if (!spiegelStand(sp0, "platz5", "stumm", buch0, t).spiegel.fremd) f.push("der Spiegel landet einen Lauf, dessen Tausch an der stummen Tür lebt");
+    if (spiegelStand(sp0, "platz5", "stumm", buch0, t, "Tür egal").spiegel.fremd || spiegelStand(sp0, "platz5", "stumm", [{ autor: "platz5", art: "tausch", um: t - 9e3 }], t).spiegel.fremd) f.push("der Spiegel hält einen Lauf ohne Tausch an (fremder Platz oder früherer Lauf)"); // prettier-ignore
+    if (!spiegelStand(sp0, "platz5", "stumm", [], t).schritte.platz5) f.push("der Spiegel trägt den Stand des Machers nicht");
     if (!fort("x", { buchstabe: "Q" }).fehler) f.push("Q gilt als Buchstabe");
     schrittAn(m, "x", "nimm die Kehle mit", "radeon", t);
     if (schrittAbholen(m, "x").length !== 1 || schrittAbholen(m, "x").length !== 0) f.push("die Zeile des Koordinators kommt nicht genau einmal");
@@ -2525,6 +2533,31 @@ function ratschePflege(root) {
         return { faellig: false, juenger: -1 };
     }
 }
+// HEIM STUMM (platz5, A35; 11.12. 09:51–09:58: der Wächter der OMEN ging, vier Läufe endeten an 15–37 s Warten): ein Griff des STANDS
+// fragt die Tür des Heims nur, wenn er sie braucht — schweigt sie, schreibt der Rufer sein Blatt mit DERSELBEN reinen Funktion der Tür
+// (`schrittFort`) in den Spiegel seines Baums und sagt es laut; ein Griff der WELT bleibt verweigert. Nygard 2007 (Release It!: Bulkhead
+// — ein gefallenes Abteil reißt das Schiff nicht mit; Circuit Breaker — Absage statt Warten). (rein) der Grund aus der Absage der Hand
+const heimStumm = (text) => { const m = /(kein Wächter dieses Geräts im Raum|HEIM STUMM[^\n]*)/.exec(String(text || "")); return m ? m[1].slice(0, 160) : null; }; // prettier-ignore
+const spiegelDatei = (root, autor) => require("path").join(require("./git-frage.cjs").gemeinVon(root), `anazh-spiegel-${String(autor).replace(/[^\w-]/g, "_")}.json`); // prettier-ignore
+const spiegelLies = (root, autor) => { try { return JSON.parse(require("fs").readFileSync(spiegelDatei(root, autor), "utf8")); } catch { return null; } }; // prettier-ignore
+// das Ereignis wie die Tür es rechnet → { schritt, spiegel } (dieselbe Form wie die Antwort auf /schritt) oder { fehler }
+function spiegelSchritt(root, autor, ev, grund, jetzt = Date.now()) {
+    const alt = spiegelLies(root, autor);
+    const r = schrittFort(alt && alt.e, ev, jetzt, {}, autor);
+    if (r.fehler) return { fehler: r.fehler };
+    const neu = { e: r.e, grund, seit: (alt && alt.seit) || jetzt, um: jetzt };
+    require("fs").writeFileSync(spiegelDatei(root, autor), JSON.stringify(neu));
+    return { schritt: schrittBild(new Map([[autor, r.e]]), {}, jetzt)[autor], spiegel: { datei: spiegelDatei(root, autor), grund, seit: neu.seit } }; // prettier-ignore
+}
+// (rein) der Stand für `urteilVon`, wenn das Heim schweigt: der Spiegel — und ein Tausch des Laufs (`buch` die Zeilen des Abnahme-Buchs)
+// lebt dort, wo niemand ihn zurücknimmt: dann HALT mit Grund (Mutante „Tür egal“ landet ihn trotzdem)
+function spiegelStand(sp, autor, grund, buch = [], jetzt = Date.now(), mutante = null) {
+    if (!sp || !sp.e) return null;
+    const ab = sp.e.aufgabe || sp.e.seit || sp.seit || 0;
+    const t = buch.filter((x) => x && x.autor === autor && x.art === "tausch" && !((x.um || x.t || jetzt) < ab));
+    const fremd = t.length && mutante !== "Tür egal" ? `dein Lauf trägt ${t.length} Tausch${t.length === 1 ? "" : "e"} an der stummen Tür — er lebt dort, ohne Heim nimmt ihn niemand zurück` : null; // prettier-ignore
+    return { schritte: { [autor]: schrittBild(new Map([[autor, sp.e]]), {}, jetzt)[autor] }, spiegel: { grund, seit: sp.seit, fremd } };
+}
 const RATSCHE_SCHUB = new Map();
 async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE.spitze, warte = true) {
     const t0 = Date.now();
@@ -2703,4 +2736,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore

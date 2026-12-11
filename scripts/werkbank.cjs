@@ -513,7 +513,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         rufGlied("Nerv", `gelesen in ${(nerv.ms / 1000).toFixed(1)} s neben dem Griff`);
         const brief = briefDesRufers(autor);
         rufGlied("Brief");
-        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(brief ? { brief } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }); // prettier-ignore
+        // (platz5 A35) HEIM STUMM: schweigt die Tür, weil hinter ihrem Raum kein Wächter steht, schreibt der Rufer das Blatt mit DERSELBEN
+        // Funktion der Tür (`schrittFort`, dasselbe Ereignis wie werkbank-starte.cjs /schritt) in den Spiegel seines Baums — laut, nie still
+        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(brief ? { brief } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }).catch((e) => { // prettier-ignore
+            const grund = S.heimStumm(e && e.message);
+            if (!grund) throw e;
+            const sp = S.spiegelSchritt(root, autor, { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(brief && Number.isFinite(brief.um) ? { briefUm: brief.um } : {}), ...(brief ? { karte: S.karteBilder(S.briefSicht(brief)) } : {}) }, grund); // prettier-ignore
+            if (!sp.fehler) console.log(`SPIEGEL · die Tür :${tuer} schweigt (${grund}) — das Blatt steht im Spiegel deines Baums (${sp.spiegel.datei}); \`lande\` liest es, ein Tausch dort bleibt verweigert`); // prettier-ignore
+            return sp;
+        });
         // (werk 7) ein Sprung über ein Blatt ist die Weigerung der Tür beim Namen (`sprungFehlt`) mit den Zeilen, die nachreichen — die
         // Antwort des Machers, nie ein Hinweis neben einem gesetzten Buchstaben (der frühere „METHODE: … ohne …“ fiel)
         if (o.fehler && blatt && String(a[0]).toUpperCase() === "A" && /zeigt das Bild/.test(o.fehler)) throw new Absage(`schritt A: die Karte steht im Abnahme-Buch (\`lande\` liest sie), die Tür :${tuer} fährt Code vor werk19 und trägt sie erst nach ihrem Neustart in die Kachel — ${o.fehler}`); // prettier-ignore
