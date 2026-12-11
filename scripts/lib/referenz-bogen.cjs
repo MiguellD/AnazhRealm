@@ -471,6 +471,11 @@ async function EINPASSEN(a, K, finde) {
     const BLICK_BAND = { az: 20, el: 4 };
     const imBand = (az, el) => !BL || ((!BLaz || Math.abs(((((az - vornAz - BL.az) % 360) + 540) % 360) - 180) <= BLICK_BAND.az + 1e-6) && Math.abs(el - BL.el) <= BLICK_BAND.el + 1e-6); // prettier-ignore
     if (G && !imBand(G.az, G.el)) G = null; // eine gemerkte Sicht außerhalb des Blicks der Referenz gilt nicht — gesucht wird neu
+    // DER BODEN AUS AUGENHÖHE (platz6 C51): ein flaches Werk (Höhe < 2 % seiner Weite: ein Beet, ein Teppich) hat keinen Umriss — die
+    // Suche stellte das Moos-Beet aus 17 m UNTER seiner Fläche. Die Referenz eines Bodens ist aus Augenhöhe aufgenommen: die Kamera
+    // steht AUGE_M über der Mitte, geneigt um die Höhe des Blicks der Referenz (DIN 33402-2 2005: Augenhöhe stehend P50 1,51–1,63 m)
+    const AUGE_M = 1.6;
+    if (!G && gr.y < 0.02 * Math.max(gr.x, gr.z)) { const el = Math.max(6, BL ? BL.el : 12); G = { az: vornAz + (BLaz ? BL.az : 0), el, fov: (BL && BL.fov) || 60, d: AUGE_M / Math.sin((el * Math.PI) / 180), sx: 0, sy: 0 }; } // prettier-ignore
     if (G) best = { ...(await note(G.az, G.el, G.fov)), az: G.az, el: G.el, fov: G.fov };
     if (!G && BL && !BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let az = 0; az < 360; az += 15) { const el = Math.max(-10, BL.el + del); nimm(await note(az, el, BL.fov || 30), { az, el, fov: BL.fov || 30 }); } // prettier-ignore
     if (!G && BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let daz = -BLICK_BAND.az; daz <= BLICK_BAND.az; daz += 5) { const az = vornAz + BL.az + daz, el = Math.max(-10, BL.el + del), r = await note(az, el, BL.fov || 30); nimm({ ...r, ok: true }, { az, el, fov: BL.fov || 30 }); } // prettier-ignore
