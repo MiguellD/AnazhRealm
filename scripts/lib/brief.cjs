@@ -185,13 +185,15 @@ const griffNativ = (neu, rest, fern = false) => `$env:WERKBANK_AUTOR='${neu}'; $
 // DEIN WEG (platz6, A21; Koordinator 10.12.: 14 Läufe, 0 Rufe `werkbank studio`, ≈ 15 % der Rufe suchen im Apparat): die fertigen Griffe
 // einer Zeile von I bis A in EINEM Block — Studio, Referenz, Tür, Zeile und Baum stehen eingesetzt, nichts ist im Quelltext zu suchen
 // (Hick 1952 / Hyman 1953: T = b·log2(n+1) — 89 gleichrangige Befehle 6,5 bit, ein fertiger Weg ≈ 0); eine reine Funktion
-const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern }) => {
+const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern, entwurf }) => {
     const tuer = /(\d)$/.test(String(neu)) ? `447${/(\d)$/.exec(neu)[1]}` : "<frei>";
     const s = studio || "<name>";
     const st = (r) => `\`node scripts/werkbank.cjs studio ${s} ${r}\``;
     const g = (r) => `\`${griffNativ(neu, r, fern).replace(/^\$env:WERKBANK_AUTOR='[^']*'; /, "")}\``;
     return [
         `**DEIN WEG** (Zeile ${zeile || "<zeile>"}; jeder Griff fertig, vor jedem Ruf \`$env:WERKBANK_AUTOR='${neu}'\` — \`werkbank.cjs hilfe\` nennt die acht Griffe vorn, die Linsen darunter, nie Grep im Quelltext)`, // prettier-ignore
+        // (platz5, A51) das Zielbild des freien Entwurfs steht vor I — Bild und Rezept lesen, das Pflichtenheft misst gegen beide
+        ...(entwurf ? [`- ZIELBILD (der freie Entwurf „${entwurf.gegenstand}“, vor I lesen): \`${entwurf.bild}\` · Rezept \`${entwurf.rezept}\``] : []), // prettier-ignore
         `- I: ${g(`referenz suche "<wort>"`)}${ref ? ` → REF \`${ref}\`` : ""} · ${g('schritt I "<zeile>" --blatt "…"')}`,
         ohneStudio
             ? `- R (ohne Studio): Edit → der Selbsttest deines Buchs → der echte Griff; ${g('schritt R "<zeile>"')}`
@@ -2451,7 +2453,8 @@ async function brief(buch, ctx) {
     fachP("ort");
     p();
     const studioFuenf = (/\bworlds\/([\w-]+)|\bstudio ([a-z][\w-]*)/i.exec(fach("werktisch")) || []).slice(1).find(Boolean);
-    for (const z of deinWeg({ neu, zeile: zeile || belegt.zeilen[0], studio: studioFuenf || studio, ohneStudio, ref: refErst, baum, fern: !!(heim && heim.wahl && heim.fern) })) p(z); // prettier-ignore
+    const entwurf = entwurfDerZeile(path.dirname(gemeinsamerKlon(root)), [zeile, ...belegt.zeilen].filter(Boolean));
+    for (const z of deinWeg({ neu, zeile: zeile || belegt.zeilen[0], studio: studioFuenf || studio, ohneStudio, ref: refErst, baum, fern: !!(heim && heim.wahl && heim.fern), entwurf })) p(z); // prettier-ignore
     p();
     p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel (\`schritt <I|P|E|R|K|A>\` wie in DEIN WEG; älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
@@ -2514,12 +2517,63 @@ function koordinatorPunkte(md) {
 // Funktion wie DIE PLÄTZE JETZT im Brief jedes Machers), ihr IPERKA-Buchstabe von der Tür, und die Schlange in EINER Zeile (offen n, die
 // Reihe, die oberste freie). (rein) `S` die Schlange mit `quellen`, `schritte` { name: { buchstabe } } → [Zeile]
 // `frei` (freiePlaetzeLesen): je frei gewordenem Platz die EINE Start-Zeile zum Kopieren (`startZeilen`)
-function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei = [], kreis = PLATZ_FREI.kreis) {
+// (platz5, A51; Schöpfer 11.12. 20:30) DER FREIE ENTWURF VOR DEM KREIS: jede freie Zeile der Welt, deren Soll ein Blindpaar gegen ein Foto
+// trägt (2AFC), bekommt Zielbild und Rezept, BEVOR ein Macher sie zieht — fehlt sie in artifacts/entwurf/INDEX.txt (und hat ihr Gegenstand
+// keinen Ordner mit bild.jpg), nennt `brief koordinator` die fertige Start-Zeile des Entwurfs; der Brief des Machers nennt bild.jpg und
+// rezept.md, die Mappe legt das Zielbild neben die Referenz. Band: Shingo 1985 (SMED — äußeres Rüsten vor dem Lauf, Rüstzeit < 10 min statt
+// Stunden). Mutante „Entwurf ohne Foto“ (jede Zeile der Welt bekäme einen Entwurf). (rein bis auf entwurfIndexLesen)
+const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 3, foto: /2AFC|Blindpaar/i }); // prettier-ignore
+const entwurfFoto = (x, mutante = null) => istWelt(x) && (mutante === "Entwurf ohne Foto" || postenDerZeile(x).some((p) => ENTWURF.foto.test(JSON.stringify(p)))); // prettier-ignore
+const entwurfName = (s) => faltName(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const faltName = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+// klon → [{ gegenstand, zeilen: [id], datum, bild }] — jede Zeile des INDEX und jeder Ordner mit bild.jpg ohne INDEX-Zeile
+function entwurfIndexLesen(klon) {
+    const o = path.join(klon, ENTWURF.ordner);
+    let t = "";
+    try { t = fs.readFileSync(path.join(o, ENTWURF.index), "utf8"); } catch { /* kein INDEX: nur die Ordner */ } // prettier-ignore
+    const bild = (g) => fs.existsSync(path.join(o, g, "bild.jpg"));
+    const aus = t.split(/\r?\n/).map((z) => z.split(" · ").map((s) => s.trim())).filter((s) => s.length >= 2 && /^[a-z0-9][\w-]*$/.test(s[0]) && /\b[ABC]\d+/.test(s[1])).map((s) => ({ gegenstand: s[0], zeilen: s[1].split(/\s+/).filter((w) => /^[ABC]\d+[a-z]?$/.test(w)), datum: s[2] || null, bild: bild(s[0]) })); // prettier-ignore
+    let ord = [];
+    try { ord = fs.readdirSync(o, { withFileTypes: true }).filter((d) => d.isDirectory() && bild(d.name)).map((d) => d.name); } catch { /* kein Ordner */ } // prettier-ignore
+    for (const g of ord) if (!aus.some((e) => e.gegenstand === g)) aus.push({ gegenstand: g, zeilen: [], datum: null, bild: true });
+    return aus;
+}
+// (rein) `S` die Schlange, `index` aus entwurfIndexLesen, `anker(x)` → { gegenstand, foto } | null, `klon` der Haupt-Klon, `gehalten` Set der
+// Ids lebender Plätze → { ohne: [id] je beim Namen, start: [Start-Zeile] je Gegenstand, die nächsten ENTWURF.start in der Reihe der Wahl }
+function entwurfZeilen(S, index = [], anker = () => null, klon = "<klon>", mutante = null, gehalten = new Set()) {
+    const da = new Set(index.flatMap((e) => e.zeilen));
+    const hat = new Set(index.filter((e) => e.bild).map((e) => e.gegenstand));
+    const je = new Map();
+    const ohne = [];
+    for (const x of wahlReihe(S)) {
+        if (!x || gehalten.has(x.id) || x.halter || da.has(x.id) || !entwurfFoto(x, mutante)) continue;
+        // der Gegenstand ist das letzte Glied der Sprosse (planet.wasser.eis → eis): billig je Zeile; den Anker (≈ 100 ms je Ruf über
+        // ≈ 1 000 INDEX-Zeilen) fragt nur die Start-Zeile nach ihrem FOTO
+        const g = entwurfName(String(x.sprosse || "").split(".").pop().replace(/\s+S\d+\s*$/i, "") || x.buch);
+        if (hat.has(g)) continue;
+        ohne.push(x.id);
+        if (!je.has(g)) je.set(g, { erste: x, ids: [] });
+        je.get(g).ids.push(x.id);
+    }
+    const k = String(klon).replace(/\\/g, "/");
+    const start = [...je].slice(0, ENTWURF.start).map(([g, v]) => [g, { ...v, foto: (anker(v.erste) || {}).foto || null }]).map(([g, v]) => `(Agent general-purpose, model opus, kein champion) Lies ${k}/${ENTWURF.blatt} GANZ und folge ihm. GEGENSTAND ${g} · ORDNER ${k}/${ENTWURF.ordner}/${g}${v.foto ? ` · FOTO ${k}/${v.foto}` : ""} — danach die Zeile \`${g} · ${v.ids.join(" ")} · <Datum>\` in ${ENTWURF.ordner}/${ENTWURF.index}`); // prettier-ignore
+    return { ohne, start };
+}
+// (rein bis auf fs.existsSync) die Ids der Zeile → { gegenstand, bild, rezept } aus dem INDEX, sonst null
+function entwurfDerZeile(klon, ids = [], index = entwurfIndexLesen(klon)) {
+    const e = index.find((q) => q.bild && q.zeilen.some((z) => ids.includes(z)));
+    if (!e) return null;
+    const d = `${String(klon).replace(/\\/g, "/")}/${ENTWURF.ordner}/${e.gegenstand}`;
+    return { gegenstand: e.gegenstand, bild: `${d}/bild.jpg`, rezept: `${d}/rezept.md` };
+}
+function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei = [], kreis = PLATZ_FREI.kreis, entwurf = null) {
     const Q = (S && S.quellen) || {};
     const L = mutante === "Hand-STAND" ? [] : plaetzeJetzt({ briefe: Q.briefe || {}, leben: Q.leben || new Map(), koepfe: Q.koepfe || [], lebend: Q.lebend || [], ende: Q.ende || null }, null, [], jetzt); // prettier-ignore
     const alle = zeilenAlle(S);
     const SZ = startZeilen(frei, L.map((x) => x.macher), kreis, jetzt, mutante);
+    const E = entwurf ? entwurfZeilen(S, entwurf.index, entwurf.anker, entwurf.klon, mutante, new Set(L.flatMap((x) => x.zeilen))) : null; // prettier-ignore
     return [
+        ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} — vor der Start-Zeile des Machers je Gegenstand EINE Zeile, die nächsten ${E.start.length}; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):`, ...E.start.map((z) => `- ${z}`)] : []), // prettier-ignore
         ...(SZ.length ? [`**Frei geworden** (${SZ.length} — je Platz EINE Zeile, kopiert als Start-Prompt; die Zeile der Schlange zieht der Zug, Erbe und Plätze rechnet der Brief):`, ...SZ.map((z) => `- ${z}`)] : []), // prettier-ignore
         `**Die Plätze** (${L.length} lebend — gerechnet aus Brief, Lebenszeichen, Landung und Heim-Ende, kein Hand-Block):`,
         ...L.map((x) => { const s = (schritte || {})[x.macher]; const z = x.zeilen.map((id) => { const y = alle.find((q) => q.id === id); return y ? `${id} ${y.buch}${y.sprosse ? ` (${y.sprosse})` : ""}` : `${id} (zu)`; }); return `- ${x.macher}${s && s.buchstabe ? ` · ${s.buchstabe}` : ""} · ${z.join(" + ") || "keine Zeile"}${x.baum ? ` · Baum ${x.baum}` : ""}${x.geraet ? ` · ${x.geraet}${x.heim ? ` :${x.heim}` : ""}` : ""}`; }), // prettier-ignore
@@ -2557,7 +2611,11 @@ async function briefKoordinator(ctx) {
     // (1) die Plätze und die Schlange, gerechnet (A20a (6)) — PLAN.md trägt nur noch die Schlange, kein STAND liest sich als Stand
     const schritte = Object.assign({}, ...T.map((t) => (t.akt && !t.akt.fehler && t.akt.schritte) || {}));
     const SK = (() => { try { return schlangeHier(root, { ohneGrok: true, gefragt: T.map((t) => ({ akt: t.akt && !t.akt.fehler ? t.akt : null })) }); } catch { return null; } })(); // prettier-ignore
-    for (const z of SK ? standZeilen(SK, schritte, Date.now(), null, freiePlaetzeLesen(root), path.join(path.dirname(gemein), PLATZ_FREI.kreis).replace(/\\/g, "/")) : ["**Die Plätze:** die Schlange liest sich nicht (origin/koordination:PLAN.md, origin/punkte-maschine)"]) p(z); // prettier-ignore
+    const klon = path.dirname(gemein);
+    const R = require("./referenz.cjs");
+    const ankerZ = (() => { try { return R.indexLesen(root); } catch { return []; } })(); // prettier-ignore
+    const entwurf = { index: entwurfIndexLesen(klon), klon, anker: (x) => { const a = R.ankerFuer(root, x.titel, { zeilen: ankerZ, n: 1 })[0]; return a ? { foto: a.pfad } : null; } }; // prettier-ignore
+    for (const z of SK ? standZeilen(SK, schritte, Date.now(), null, freiePlaetzeLesen(root), path.join(klon, PLATZ_FREI.kreis).replace(/\\/g, "/"), entwurf) : ["**Die Plätze:** die Schlange liest sich nicht (origin/koordination:PLAN.md, origin/punkte-maschine)"]) p(z); // prettier-ignore
     p();
     // (2) die acht Punkte
     const punkte = koordinatorPunkte(denk.ok ? denk.out : "");
@@ -3001,6 +3059,19 @@ function wahlSelbsttest(worte) {
     const sz = standZeilen(S6, {}, J + 10, null, fr, "k.md").filter((z) => /NAME /.test(z));
     if (sz.length !== 1 || !/^- Lies zuerst DIE GOLDENE DEFINITION in CLAUDE\.md — sie ist bindend\. Dann lies k\.md GANZ und folge ihm von Schritt 1 an\. NAME p7 · BAUM C:\/x\/AnazhRealm-p7$/.test(sz[0])) f.push(`A20a (6): die Start-Zeile — ${sz.join(" | ") || "keine"}`); // prettier-ignore
     if (!/ZEILE/.test(startZeilen(fr, [], "k.md", J + 10, "Absatz").join())) f.push("A20a (6): die Mutante „Absatz“ blieb grün");
+    // (platz5, A51) der freie Entwurf: Foto-Zeile ohne Entwurf → Start-Zeile mit FOTO; im INDEX → keine; ohne Foto-Soll → keine; gehalten →
+    // keine; zwei Zeilen eines Gegenstands → EINE Start-Zeile; Mutante „Entwurf ohne Foto“ gäbe der Zeile ohne Foto-Soll einen Entwurf
+    const SE = { A: [], B: [{ id: "B7", buch: "pflanze", titel: "Moos am Stein · Soll: Blindpaar gegen das Foto 2AFC ≤ 75 %", sprosse: "planet.moos" }, { id: "B8", buch: "pflanze", titel: "Moos im Schatten", sprosse: "planet.moos", blind: ["Blindpaar Moos (2AFC ≤ 75 %)"] }, { id: "B9", buch: "gras", titel: "Gras · Soll: Halme je m² ≥ 4000", sprosse: "planet.gras" }, { id: "B10", buch: "eis", titel: "Scholle · Soll: Blindpaar 2AFC ≤ 75 %", sprosse: "planet.eis" }, { id: "B11", buch: "werkbank", titel: "Apparat · Soll: Blindpaar 2AFC ≤ 75 %", sprosse: "—" }], C: [{ id: "C1", buch: "fels", titel: "Fels · Soll: Blindpaar gegen Foto 2AFC ≤ 75 %", sprosse: "planet.fels" }] }; // prettier-ignore
+    const ankE = (x) => (/Moos/.test(x.titel) ? { foto: "referenz/anker/moos-deckung/a.webp" } : null);
+    const ixE = [{ gegenstand: "fels", zeilen: ["C1"], datum: "11.12.", bild: true }];
+    const EZ = entwurfZeilen(SE, ixE, ankE, "C:\\k", null, new Set(["B10"]));
+    if (EZ.ohne.join() !== "B7,B8" || EZ.start.length !== 1 || !/^\(Agent general-purpose, model opus, kein champion\) Lies C:\/k\/artifacts\/meister-0812\/freier-entwurf\.md GANZ und folge ihm\. GEGENSTAND moos · ORDNER C:\/k\/artifacts\/entwurf\/moos · FOTO C:\/k\/referenz\/anker\/moos-deckung\/a\.webp — danach die Zeile `moos · B7 B8 · <Datum>`/.test(EZ.start[0]) || /GOLDENE/.test(EZ.start[0])) f.push(`A51: der freie Entwurf — ${EZ.ohne.join()} | ${EZ.start.join(" | ")}`); // prettier-ignore
+    if (!entwurfZeilen(SE, ixE, ankE, "k", "Entwurf ohne Foto").ohne.includes("B9")) f.push("A51: die Mutante „Entwurf ohne Foto“ blieb grün");
+    if (entwurfZeilen(SE, [...ixE, { gegenstand: "moos", zeilen: [], datum: null, bild: true }], ankE, "k").ohne.join() !== "B10") f.push("A51: ein Ordner mit bild.jpg deckt seinen Gegenstand nicht"); // prettier-ignore
+    const stE = standZeilen(S6, {}, J + 10, null, [], "k.md", { index: [], anker: () => null, klon: "k" }).join("\n");
+    const dE = deinWeg({ neu: "p", zeile: "B7", ohneStudio: true, entwurf: { gegenstand: "moos", bild: "k/b.jpg", rezept: "k/r.md" } }).join("\n");
+    const stSE = standZeilen(SE, {}, J + 10, null, [], "k.md", { index: [], anker: ankE, klon: "k" });
+    if (!/ZIELBILD .*`k\/b\.jpg` · Rezept `k\/r\.md`/.test(dE) || /ZIELBILD/.test(deinWeg({ neu: "p", zeile: "B9", ohneStudio: true }).join()) || /Der freie Entwurf/.test(stE) || !/^\*\*Der freie Entwurf zuerst\*\* \(4 freie Zeilen .*B7 B8 B10 C1/.test(stSE[0]) || !/^- \(Agent general-purpose/.test(stSE[1])) f.push(`A51: Brief des Machers oder Stand — ${dE.split("\n")[1]} | ${stSE[0]}`); // prettier-ignore
     // (7) EINE Zahl: offen je Familie eine (unter dem Deckel und jenseits), ohne geschlossene
     if (S3().offen !== 11 || S5("zu").offen !== 3 || !/^ {2}OFFEN 11 \(zu 0 /m.test(schlangeText(S3()))) f.push(`A20a (7): offen ${S3().offen} · nach Betreff zu ${S5("zu").offen} (Soll 11 · 3)`); // prettier-ignore
     // (8, platz7; Koordinator 21:3x: „der Läufe-Zähler informiert und sperrt nie — auch nicht am Zug“) A3 mit zwei Läufen kommt beim Namen und
@@ -3328,7 +3399,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { postenDerZeile, betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
+module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
