@@ -1504,7 +1504,9 @@ class AnazhRealm_feld_leben {
                                             e: z(k.energieMt * 1000, 0),
                                             mx: (ziel.x < 0 ? "−" : "") + z(ziel.x, 0),
                                             mz: (ziel.z < 0 ? "−" : "") + z(ziel.z, 0),
-                                            auge: z(2 * ziel.dM, 0),
+                                            // der BODEN der Mitte aus derselben Höhe-Funktion: das Luftbild zielt auf ihn, nie unter ihn
+                                            my: (h(ziel.x, ziel.z) < 0 ? "−" : "") + z(h(ziel.x, ziel.z), 0),
+                                            auge: z(h(ziel.x, ziel.z) + 2 * ziel.dM, 0),
                                         },
                                     ]);
                                     const bau = { samen, krater: k, naepfe: je };
