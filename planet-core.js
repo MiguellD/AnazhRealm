@@ -3832,9 +3832,11 @@
   const LAGER = Object.freeze({ schrittMa: 50, schritte: 12, bogenKm: 300, plumeKm: 300, rueckenKm: 200, schelfKraft: 0.6, halbMa: 400, schwelle: 0.3,
     passtKm: 500, passtMa: 10, passtTiefKm: 0.2 });
   const LAGER_SETTING = Object.freeze([
-    Object.freeze({ name: 'bogen', genese: 'hydrothermal', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies' }),
-    Object.freeze({ name: 'orogen', genese: 'hydrothermal', form: 'gang', wirt: 'schiefer', erz: 'gold-quarz' }),
-    Object.freeze({ name: 'ruecken', genese: 'hydrothermal', form: 'linse', wirt: 'basalt', erz: 'massivsulfid' }),
+    // die Genese ist die des GESTEINS (Gesteinskreislauf): Porphyr, Basalt, Gabbro erstarrten aus Schmelze; der Glimmerschiefer des
+    // Orogens ist umgeprägt — orogenes Gold fällt aus metamorphen Fluiden der Grünschiefer-/Amphibolit-Fazies (Groves et al. 1998)
+    Object.freeze({ name: 'bogen', genese: 'magmatisch', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies' }),
+    Object.freeze({ name: 'orogen', genese: 'metamorph', form: 'gang', wirt: 'glimmerschiefer', erz: 'gold-quarz' }),
+    Object.freeze({ name: 'ruecken', genese: 'magmatisch', form: 'linse', wirt: 'basalt', erz: 'massivsulfid' }),
     Object.freeze({ name: 'plume', genese: 'magmatisch', form: 'schliere', wirt: 'gabbro', erz: 'pentlandit' }),
     Object.freeze({ name: 'schelf', genese: 'sedimentaer', form: 'lager', wirt: 'kalk', erz: 'eisenoolith' }),
   ]);
@@ -3887,8 +3889,8 @@
     return null;
   }
   // DIE PROBE DER GESCHICHTE (genese_passt_geschichte_orts_pct): unabhängig vom Gesetz liest sie die Tafel der Profis (Sawkins 1990) am
-  // Krustenstück zur Bildungszeit ± 10 Ma mit anderem Fuß (16 km): hydrothermal ⇐ ein konvergenter oder divergenter Rand, ein Bogen-
-  // oder Rücken-Vulkan ≤ 500 km oder ein aktives Orogen · magmatisch ⇐ Hotspot/Trapp ≤ 500 km · sedimentär ⇐ Kruste über ≤ 200 m
+  // Krustenstück zur Bildungszeit ± 10 Ma mit anderem Fuß (16 km): metamorph ⇐ ein aktives Orogen oder ein konvergenter Rand ≤ 500 km ·
+  // magmatisch ⇐ ein Vulkan jeder Art ≤ 500 km oder ein divergenter Rand ≤ 500 km · sedimentär ⇐ Kruste über ≤ 200 m
   // unter dem Meer, nie Ozean-Boden. true = die Geschichte trägt die Genese.
   const _lqO = {}, _lqP = {}, _lq3 = new Float64Array(3);
   function lagerstaettePasst(plan, breite, laenge, zeitMa, L) {
@@ -3901,19 +3903,20 @@
       if (t !== zeitMa) { planetOrtDerZeit(plan, breite, laenge, zeitMa, t, _lqO); if (!_lqO.existiert) continue; b = _lqO.breite; l = _lqO.laenge; }
       planetRichtung(b, l, _lq3); planetPunktR(planetScheibe(plan, t), _lq3[0], _lq3[1], _lq3[2], 16, _lqP); const P = _lqP;
       const va = P.vulkanArt, vnah = P.vulkanAbstandKm <= km;
-      if (L.genese === 'hydrothermal' && (((P.randArt === R.konvergent || P.randArt === R.divergent) && P.randAbstandKm <= km) || (vnah && (va === V.bogen || va === V.ruecken)) || P.orogenAktiv)) return true;
-      if (L.genese === 'magmatisch' && vnah && (va === V.hotspot || va === V.trapp)) return true;
+      if (L.genese === 'metamorph' && (P.orogenAktiv || (P.randArt === R.konvergent && P.randAbstandKm <= km))) return true;
+      if (L.genese === 'magmatisch' && ((vnah && va !== V.keiner) || (P.randArt === R.divergent && P.randAbstandKm <= km))) return true;
       if (L.genese === 'sedimentaer' && P.kruste !== KRUSTE.ozean && P.hoeheKm <= LAGER.passtTiefKm) return true;
     }
     return false;
   }
-  // DIE JURY sieht nur die Gestalt im Fels (Form): Schliere → magmatisch, Gang/Stockwerk → hydrothermal, Lager/Linse → sedimentär (die
-  // Massivsulfid-Linse liegt geschichtet wie ein Sediment — die Jury verwechselt sie; ihr Fehler ist der Anteil der Rücken-Lagerstätten)
+  // DIE JURY sieht nur die Gestalt im Fels (Form + Wirt): Schliere/Stockwerk/Linse im Basalt → magmatisch, Gang im Schiefer → metamorph,
+  // Lager im Kalk → sedimentär
   function lagerstaetteJury(L) {
     if (!L || L.genese === 'keine') return null;
     // zwei Merkmale wie der Feld-Geologe (Form + Wirtgestein): eine Linse im Basalt ist vulkanogen (VMS), eine Linse/ein Lager im Kalk Sediment
-    if (L.form === 'schliere') return 'magmatisch';
-    if (L.form === 'gang' || L.form === 'stockwerk' || L.wirt === 'basalt') return 'hydrothermal';
+    // der Gang im Schiefer ist metamorph; Schliere, Stockwerk im Porphyr und die Linse im Basalt stehen in Erstarrtem
+    if (L.form === 'gang') return 'metamorph';
+    if (L.form === 'schliere' || L.form === 'stockwerk' || L.wirt === 'basalt') return 'magmatisch';
     return 'sedimentaer';
   }
   // ── DAS FELD (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1) ──────────────────────────────────────────────────────────
