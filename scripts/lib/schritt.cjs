@@ -1196,10 +1196,10 @@ function schlussZeile(u) {
 // der Griff je Lücke einer Zeile der Mappe (`rot` aus scripts/lib/mappe.cjs `mappeSoll`, „fehlt: <Soll>“)
 const LUECKE_GRIFF = Object.freeze([
     // (platz9 A45) das Vorher am Ort steht am Tor E, vor dem Bauen; steht der Ort nicht in Reichweite, endet der Lauf nach I mit einem Fund
-    [/Vorher-Bild am Ort/, "`blick --serie --datei <mappe>/<name>-vorher.png` am Ort des Werks (Pose und Welt-Uhr legt die Abnahme daneben), dann `schritt E` erneut — steht der Ort nicht in Reichweite: `fund <datei> \"Ort nicht erreichbar: …\"` und Ende nach I"], // prettier-ignore
+    [/Vorher-Bild am Ort/, "`blick --serie --datei <mappe>/<name>-vorher.png` am Ort des Werks (Pose und Welt-Uhr legt die Abnahme daneben), dann `schritt E` erneut; das Nachher nimmt Pose und Uhr aus ihm: `blick --wie <vorher>` — steht der Ort nicht in Reichweite: `fund <datei> \"Ort nicht erreichbar: …\"` und Ende nach I"], // prettier-ignore
     [/Forderung ohne K-Zeile/, "miss sie: eine Zeile im K mit gleichem Soll wie in I oder einem Wort der Forderung im Namen (ein ungemessenes Vorher ist „–“)"],
     [/REF:/, "`referenz suche \"<wort>\"` oder `referenz neu …`, dann `schritt I --blatt \"… ; REF | <ordner>/<datei> ; PROFI | <wie> | <wer Jahr>\"`"],
-    [/Paar/, "`blick --gier <r> --nick <r> --uhr <h>` vorher und nachher mit derselben Pose und Uhr, dann `schritt A --blatt …`"],
+    [/Paar/, "das Nachher mit `blick --wie <vorher>` (Pose und Uhr aus der Abnahme des Vorher, nie abgetippt), dann `schritt A --blatt …`"],
     [/Studio-Bild/, "`studio <name> sieh` (das Bild neben der Referenz) — oder Zeile 2 des Briefs „ohne Studio: <Grund>“"],
     // (platz3, A18) die Serie der Achse des Gegenstands: der Griff je Achse steht EINMAL, in scripts/lib/mappe.cjs ACHSEN (`serieGriff`)
     [/Serie der Achse|Sprung der Uhr|NERV der Serie/, (x) => require("./mappe.cjs").serieGriff(x)],
