@@ -25,10 +25,32 @@
         werk: (wirt) => ({ preset: rezeptDer(wirt, "haus"), seed: 1 }),
         nachBau: () => {
             zustand.kaltMs = zustand.kaltMs || Math.round(performance.now() - t0);
+            // DIE STUNDE DES STUDIOS (C3 11.12.: das erste Bild stand in der Nacht der Bühne, 0,94): die Uhr der Bühne ist die des Studios
+            if (STUDIO.buehne && STUDIO.buehne.uhr) STUDIO.buehne.uhr(zustand.uhr);
             stellen().catch((e) => (zustand.fehler = String((e && e.message) || e)));
         },
-        takt: () => (zeigen(), true),
+        // die Kamera des Auges HÄLT: eine Sicht der Werkbank (die Seite um ein Werk, der Bogen der Referenz) setzt sie nie still um
+        takt: () => (kameraHaelt(), zeigen(), true),
     });
+    // DER BODEN DER KUGEL (C3 11.12.; Koordinator: „fehlt dem Studio der Boden-Dunst, fehlt genau der Teil, der in der Welt springt“): eine
+    // Kappe der Kugel vom Radius R um den Fußpunkt bis jenseits der Tangente, ein Stoff des Bodens — die Luft der Welt (`scene.fogNode`, die
+    // die Bühne mit stamm `_luftDerWelt` legt, dieselben Knoten wie `imDunst` des Feld-Passes) dunstet sie; keine eigene Dunst-Formel.
+    // 256 Ringe über die Kappe: die Sehne hängt ≤ 2 m durch (R·Δθ²/8), die Linie bleibt unter 0,001° treu.
+    const R_M = 6371000;
+    let boden = null;
+    const bodenStellen = () => {
+        const T = window.THREE;
+        if (!T || !STUDIO.szene) return;
+        const theta = Math.min(Math.PI / 2, 1.3 * Math.acos(R_M / (R_M + zustand.hKm * 1000)) + 0.01);
+        if (boden && boden.userData.theta === theta) return;
+        if (boden) STUDIO.szene.remove(boden), boden.geometry.dispose();
+        else boden = new T.Mesh(undefined, new (T.MeshStandardNodeMaterial || T.MeshStandardMaterial)({ color: 0x4a5236, roughness: 0.95 }));
+        boden.geometry = new T.SphereGeometry(R_M, 512, 256, 0, Math.PI * 2, 0, theta);
+        boden.userData.theta = theta;
+        boden.position.set(0, -R_M, 0);
+        boden.frustumCulled = false;
+        STUDIO.szene.add(boden);
+    };
     // DIE KAMERA DES AUGES: h über dem Teller (das Werk liegt jenseits ihres fernen Endes), die Achse aus Azimut und Neigung
     const kameraStellen = () => {
         const K = STUDIO.kamera,
@@ -40,11 +62,17 @@
         [k.minDistance, k.maxDistance] = [1, 1e6];
         K.position.set(0, y, 0);
         k.target.set(Math.sin(zustand.az * G) * Math.cos(zustand.nick * G) * d, y + Math.sin(zustand.nick * G) * d, -Math.cos(zustand.az * G) * Math.cos(zustand.nick * G) * d); // prettier-ignore
-        [K.near, K.far] = [0.05, 600];
+        // das ferne Ende jenseits der Tangente (√(h(2R+h)): 357 km bei 10 km, 1 137 km bei 100 km), das nahe 1 m (die Tiefe bleibt treu)
+        [K.near, K.far] = [1, 1.2 * Math.sqrt(y * (2 * R_M + y)) + 1000];
         K.fov = FOV;
         K.updateProjectionMatrix();
         k.update();
+        bodenStellen();
         STUDIO.wecke();
+    };
+    const kameraHaelt = () => {
+        const K = STUDIO.kamera;
+        if (K && Math.abs(K.position.y - zustand.hKm * 1000) + Math.abs(K.position.x) + Math.abs(K.position.z) > 0.5) kameraStellen();
     };
     // DIE HÖHE ÜBER JEDEN NEUBAU: die Bühne der Welt (welt-licht) entsteht bei einem Wechsel der Klasse neu — die Höhe geht an die neue
     const stellen = () => {
@@ -74,6 +102,8 @@
             fov: FOV,
             uhr: B ? B.uhrIst() : null,
             front: zustand.front,
+            lage: zustand.lage == null ? null : zustand.lage,
+            sichtM: zustand.sichtM == null ? null : Math.round(zustand.sichtM),
             wetter: B && B.wetterIst ? B.wetterIst() : null,
             opMs: zustand.opMs,
             kaltMs: zustand.kaltMs,
@@ -92,6 +122,18 @@
         uhr: (u) => op(() => ((zustand.uhr = Number(u)), STUDIO.buehne.uhr(zustand.uhr))),
         // DIE FRONT: das Wort des Sturms (die Decke der Front über dem Auge) gegen den klaren Himmel — beide aus demselben Wetter-Wort der Hülle
         front: (an) => op(() => ((zustand.front = !!an), STUDIO.buehne.wetter(an ? "stormy" : "sunny"))),
+        // DIE LUFTMASSE (C3 11.12.): die Lage des Durchzugs (0..1, wetterAt `lage`; 0,65 frisch-polar → weite Sicht, 0,9 trüb) als
+        // Eingang DESSELBEN Gesetzes des Kerns (foundry `sichtDerLuftmasse`), das der Wirt am Spieler aus dem Wetter zieht — null gibt
+        // dem Wirt sein eigenes Wetter zurück; danach legt die Bühne die Luft neu (dasselbe Wetter-Wort)
+        luftmasse: (lage) =>
+            op(() => {
+                const w = STUDIO.buehne.wirt;
+                if (!w || typeof w._atmoRechnung !== "function") throw new Error("DIE KIMM: die Bühne trägt keinen Wirt mit dem Gesetz der Sicht");
+                zustand.lage = lage == null ? null : Number(lage);
+                if (zustand.lage == null) delete w._sichtDerLuftmasse;
+                else w._sichtDerLuftmasse = (K) => (zustand.sichtM = w._atmoRechnung().sichtDerLuftmasse(K, zustand.lage, 0));
+                return STUDIO.buehne.wetter(STUDIO.buehne.wetterIst() || "sunny");
+            }),
     };
     AnazhHuelle.bruecke({
         welt: "kimm",

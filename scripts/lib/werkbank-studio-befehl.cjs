@@ -2,7 +2,7 @@
 // werkbank-studio-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioBefehl · kopfBefehl · studioFern · studioAenderung · praegeBefehl · studioAbloesen
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN; // prettier-ignore
+let { AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN; // prettier-ignore
 
 // DER WEG EINES ZUGS (rein): „getauscht in n ms“ mit den Namensräumen, oder „lud die Seite in n ms“ mit JEDER kalten Datei und ihrem
 // Grund (huelle `tausch`) — die fehlende Fähigkeit steht beim Namen in der Zeile, nie ein stilles Laden
@@ -583,6 +583,7 @@ async function studioBefehl(a) {
     if (o.zug && o.zug.lastZeile) console.log("  " + o.zug.lastZeile);
     if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
     if (o.bild && typeof o.bild === "string") fleckZeile(o.bild);
+    if (o.bild && typeof o.bild === "string" && argv.includes("--horizont")) studioHorizontZeile(o.bild, o.pose);
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
     if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}${/SyntaxError/.test(String(o.fehler)) && (verb === "eval" || verb === "lesen") ? ` — PowerShell 5.1 streicht " in Argumenten: den Code in eine Datei, \`studio ${name} ${verb} <datei.js>\`` : ""}`); // prettier-ignore
@@ -590,5 +591,24 @@ async function studioBefehl(a) {
     if (typeof o.fehler === "string" || o.schwarz) process.exitCode = 1;
 }
 
+// DIE KIMM AM BILD DES STUDIOS (platz7 11.12., C3): derselbe Leser des Kerns wie `bild --horizont` an der Welt (planet-core
+// `horizontImBild`), die Augenhöhe ist die Kamera über dem Teller (Ort y in m, die Kugel des Studios liegt bei y = 0 auf), R der Erde
+// (PLANET_ERDE, 6371 km), das Gesetz acos(R/(R+h)) (Bowditch 2002: 10 km → 3,209°)
+function studioHorizontZeile(datei, pose) {
+    if (!pose || !pose.ort || !pose.blick || !(pose.fov > 0)) throw new Absage("studio bild --horizont: die Seite nannte keine Pose (ort · blick · fov) — die Kimm braucht Höhe, Achse und Sichtfeld"); // prettier-ignore
+    const P = require("../../planet-core.js");
+    const R = P.PLANET_ERDE.radiusKm;
+    const hKm = Number(pose.ort[1]) / 1000;
+    const b = pose.blick.map(Number);
+    const nick = (Math.asin(b[1] / Math.hypot(b[0], b[1], b[2])) * 180) / Math.PI;
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    const Y = new Float32Array(px.W * px.H);
+    for (let i = 0; i < Y.length; i++) Y[i] = 0.2126 * px.u8[4 * i] + 0.7152 * px.u8[4 * i + 1] + 0.0722 * px.u8[4 * i + 2];
+    const L = P.horizontImBild(Y, px.W, px.H, pose.fov, nick);
+    const soll = (-P.horizontSenkung(R, hKm) * 180) / Math.PI;
+    const g = (x, n = 3) => (x == null ? "—" : x.toFixed(n).replace(".", ","));
+    console.log(`  HORIZONT bei Auge ${g(hKm, 3)} km über der Kugel (R ${R} km, Sichtfeld ${pose.fov}°, Achse ${g(nick, 2)}°): im Bild ${L ? g(L.grad) : "—"}° (Zeile ${L ? g(L.zeile, 1) : "—"}, Streuung ${L ? g(L.streuungGrad, 3) : "—"}° über ${L ? L.baender : 0} Bänder) · Gesetz acos(R/(R+h)) ${g(soll)}° · horizont_senkung_bild_abw_grad ${L ? g(Math.abs(L.grad - soll)) : "—"} (Soll ≤ 0,1)`); // prettier-ignore
+}
+
 Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
