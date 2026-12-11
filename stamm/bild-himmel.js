@@ -4198,7 +4198,11 @@ class AnazhRealm_bild_himmel {
         const [G, R, E] = [this._atmoGesetz(), this._luftGlied(), this._luftErde()];
         const M = R.luftMedium(G, beta);
         const l = G.wellenNm;
-        return out.set(R.rayleighAnteil(G, M, l[0], E), R.rayleighAnteil(G, M, l[1], E), R.rayleighAnteil(G, M, l[2], E));
+        return out.set(
+            R.rayleighAnteil(G, M, l[0], E),
+            R.rayleighAnteil(G, M, l[1], E),
+            R.rayleighAnteil(G, M, l[2], E)
+        );
     }
 
     // DER NERV DER FERNE (luft1 9.12., wolken-core `LUFT_GLIED.ferneTraegtLuft`): wo die Luft gesetzt wird, trägt das Bild den Durchlass
@@ -4263,21 +4267,14 @@ class AnazhRealm_bild_himmel {
         return auge.xz.add(v.xz.mul(f));
     }
 
-    _luftEnsure() {
+    // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
+    // dieselben Uniforms — ein Satz, der schon steht (ein heißer Tausch), nimmt neue Glieder in sich auf, jeder Leser behält seine
+    // Bindung (wie `_frontUniformen`)
+    _luftSatz() {
         const st = this.state;
-        if (st.luft) return st.luft;
-        if (typeof THREE === "undefined" || !st.scene) return null;
         const T = THREE.TSL;
-        // Die Luft ist Pflicht jeder Szene: fehlen die TSL-Organe, ist der Vendor alt — laut, nie ein stiller Klar-Himmel
-        // ohne Luft (und ohne Feld-Pass, der dieselben Knoten liest).
-        if (!T || !T.output || !T.Fn || !T.uniform || !T.positionWorld || !T.cameraPosition)
-            throw new Error("Die Luft: THREE.TSL trägt output/Fn/uniform/positionWorld/cameraPosition nicht (Vendor)");
         const L = AnazhRealm.LUFT;
-        const A = this._atmoLutBau();
         const klar = this._luftBeta(AnazhRealm.WEATHER_FIELD.sunny);
-        // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
-        // dieselben Uniforms — ein Satz, der schon steht (ein heißer Tausch), nimmt neue Glieder in sich auf, jeder Leser behält seine
-        // Bindung (wie `_frontUniformen`)
         const satz = {
             beta: () => T.uniform(klar),
             spektrum: () => T.uniform(this._luftSpektrum(klar, null, new THREE.Vector3())),
@@ -4301,6 +4298,21 @@ class AnazhRealm_bild_himmel {
         const U = st.luftUniformen || {};
         for (const [k, neu] of Object.entries(satz)) if (!(k in U)) U[k] = neu();
         st.luftUniformen = this._uniformHeimatTeilen(U);
+        return st.luftUniformen;
+    }
+
+    _luftEnsure() {
+        const st = this.state;
+        // ein Satz aus dem Buch vor einem heißen Tausch nimmt die neuen Glieder auf, bevor ein Faden (Kuppel vor Luft) sie liest
+        if (st.luft) return st.luft.U.kruemm ? st.luft : ((st.luft.U = this._luftSatz()), st.luft);
+        if (typeof THREE === "undefined" || !st.scene) return null;
+        const T = THREE.TSL;
+        // Die Luft ist Pflicht jeder Szene: fehlen die TSL-Organe, ist der Vendor alt — laut, nie ein stiller Klar-Himmel
+        // ohne Luft (und ohne Feld-Pass, der dieselben Knoten liest).
+        if (!T || !T.output || !T.Fn || !T.uniform || !T.positionWorld || !T.cameraPosition)
+            throw new Error("Die Luft: THREE.TSL trägt output/Fn/uniform/positionWorld/cameraPosition nicht (Vendor)");
+        const A = this._atmoLutBau();
+        const U = this._luftSatz();
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
         // DIE SCHICHTEN DER LUFT (werkzeug2 11.12., B14d; Hillaire 2020: Rayleigh H 8 km, Mie 1,2 km je Art; wolken-core `luftTiefe`): je
@@ -4585,8 +4597,6 @@ class AnazhRealm_bild_himmel {
             beta,
             spektrum: this._luftSpektrum(beta, null, new THREE.Vector3()).toArray(),
             hoehe: AnazhRealm.LUFT.skalenHoeheM,
-            anteilR: this._luftAnteil(beta, null, new THREE.Vector3()).toArray(),
-            hoeheR: this._atmoGesetz().rayleighH,
             sonneR: luft ? luft.U.sonneR.value : 0,
             sonneM: luft ? luft.U.sonneM.value : 0,
             naesse: U.naesse.value,
@@ -4601,11 +4611,10 @@ class AnazhRealm_bild_himmel {
     // Der Bezug der Luft ist der Grund der Bühne (y 0). Fail-closed: ein Stand, der nicht ganz aus Zahlen ist, bricht laut.
     _luftDerWelt(s, tafeln, deckung) {
         const st = this.state;
-        const drei = (a) => Array.isArray(a) && a.length === 3;
-        const zahlen = s && drei(s.spektrum) && drei(s.anteilR) ? [s.beta, s.hoehe, s.hoeheR, s.sonneR, s.sonneM, s.naesse, s.weg, s.regen, ...s.spektrum, ...s.anteilR] : [NaN]; // prettier-ignore
+        const zahlen = s && Array.isArray(s.spektrum) && s.spektrum.length === 3 ? [s.beta, s.hoehe, s.sonneR, s.sonneM, s.naesse, s.weg, s.regen, ...s.spektrum] : [NaN]; // prettier-ignore
         if (!zahlen.every(Number.isFinite) || !tafeln)
             throw new Error(
-                "DIE LUFT DER WELT: der Stand { beta, spektrum [3], hoehe, anteilR [3], hoeheR, sonneR, sonneM, naesse, weg, regen } aus Zahlen über den Tafeln der Bühne, nie " +
+                "DIE LUFT DER WELT: der Stand { beta, spektrum [3], hoehe, sonneR, sonneM, naesse, weg, regen } aus Zahlen über den Tafeln der Bühne, nie " +
                     JSON.stringify(s)
             );
         // neue Tafeln oder ein neuer Text der Luft (ein Tausch dieses Buchs) bauen ihre Knoten neu; der Satz der Uniformen bleibt
@@ -4616,8 +4625,9 @@ class AnazhRealm_bild_himmel {
         U.beta.value = s.beta;
         U.spektrum.value.fromArray(s.spektrum);
         U.hoehe.value = s.hoehe;
-        U.anteilR.value.fromArray(s.anteilR);
-        U.hoeheR.value = s.hoeheR;
+        // die Teilung ist eine Funktion von β und Gesetz (`_luftAnteil`), nie ein getragener Wert: der Stand einer älteren Welt trägt sie nicht
+        this._luftAnteil(s.beta, null, U.anteilR.value);
+        U.hoeheR.value = this._atmoGesetz().rayleighH;
         U.bezugY.value = 0;
         U.unterWasser.value = 0;
         U.sonneR.value = s.sonneR;
