@@ -166,7 +166,11 @@ function abschlussWort(autor, s, geraet, mappe = null, leserHier = true) {
 // DAS MASS DES GERÄTS (werk 6): still färbt ab `mass` orange und ab 2 × `mass` rot — `mass` ist das p90 der gemessenen Lücken zwischen
 // zwei Lebenszeichen der Macher DIESES Geräts (`geraetMass`, ab massN Lücken; nie unter KACHEL.orangeMs, nie über massMax), nie eine
 // Uhr für alle (die GTX 1050 braucht für Tausch und Bild länger als die Radeon)
-const GERAET = Object.freeze({ arten: ["tod", "offline", "deckel", "still", "taub"], fern: ["tod", "offline", "taub"], hoertMs: 45e3, todMs: 30 * 60e3, massN: 5, massQ: 0.9, massMax: 30 * 60e3, lueckenN: 12 }); // prettier-ignore
+// (platz1, A47; Bild :4496 11.12. 17:10–17:35: die OMEN 25 min ROT „offline“, ihre Tür antwortete in 104 ms, ihre Worte kamen) GEHÖRT IST
+// DIE STIMME: jede Nachricht ihres Wächters im Raum (`gehoert`), nie nur sein Stand (`standUm`) — Chandra/Toueg 1996: jede Nachricht ist
+// ein Lebenszeichen, Verdacht erst nach Schweigen über der Frist (Kubernetes-Probe 10 s × 3); steht der Stand bei sprechender Stimme,
+// ist das die Art „stand“ (orange) mit ihrem Grund (`standGrund`), nie offline
+const GERAET = Object.freeze({ arten: ["tod", "offline", "stand", "deckel", "still", "taub"], fern: ["tod", "offline", "taub"], hoertMs: 45e3, todMs: 30 * 60e3, massN: 5, massQ: 0.9, massMax: 30 * 60e3, lueckenN: 12 }); // prettier-ignore
 function geraetKachel(G, seit, jetzt, mutante = null) {
     const arbeiter = Array.isArray(G.arbeiter) ? G.arbeiter : [];
     const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
@@ -181,13 +185,18 @@ function geraetKachel(G, seit, jetzt, mutante = null) {
     const regsam = arbeiter.filter((a) => a.stufe !== "wartet");
     const jung = regsam.reduce((m, a) => Math.max(m, a.um || 0), 0);
     const M = Number.isFinite(G.mass) ? Math.min(GERAET.massMax, Math.max(KACHEL.orangeMs, G.mass)) : KACHEL.orangeMs;
+    // die Stimme und der Stand (A47): ohne `standUm` (ein Stand alter Form) ist der Stand die Stimme; Mutante „gehört nur aus Stand“
+    const standUm = Number.isFinite(G.standUm) ? G.standUm : G.gehoert || 0;
+    const stimme = mutante === "gehört nur aus Stand" ? standUm : G.gehoert || 0;
+    const uhr = (um) => (um ? new Date(um).toTimeString().slice(0, 5) : "–");
     const roh = {
         // (A38) DER TOD DES WÄCHTERS mit Grund und letzter Zeile — rot im ersten Stand seines Nachfolgers, nie erst nach rotMs (Armstrong 2003:
         // der Aufseher erhält den Ausgang des Kindes mit Grund); er steht todMs, dann gilt wieder das Gerät
         tod: G.tod && Number.isFinite(G.tod.um) && jetzt - G.tod.um < GERAET.todMs ? { um: G.tod.um, stufe: "rot", text: `Wächter starb ${new Date(G.tod.um).toTimeString().slice(0, 5)} — ${String(G.tod.grund || "?").slice(0, 60)}: „${String(G.tod.zeile || "").slice(0, 90)}“ (die Folge hob ihn)` } : null, // prettier-ignore
         // ein Wächter erneuert seinen Stand im 15-s-Takt; erst nach hoertMs zählt das Schweigen (der Raum nennt ihn ab 30 s „alt“)
         // — und dann ROT im selben Takt mit der Minute des Abgangs (A35; Armstrong 2003: der Aufseher nennt das tote Kind sofort, nicht nach 10 min)
-        offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, stufe: "rot", text: `offline seit ${new Date(G.gehoert || 0).toTimeString().slice(0, 5)} — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min, jeder Griff der Welt dort wird abgesagt` } : null, // prettier-ignore
+        offline: jetzt - stimme > GERAET.hoertMs ? { um: stimme, stufe: "rot", text: `offline seit ${uhr(stimme)} — sein Wächter schweigt seit ${min(jetzt - stimme)} min, jeder Griff der Welt dort wird abgesagt` } : null, // prettier-ignore
+        stand: jetzt - stimme <= GERAET.hoertMs && jetzt - standUm > GERAET.hoertMs ? { um: standUm, stufe: "orange", text: `Stand steht seit ${uhr(standUm)} — die Tür spricht (vor ${Math.round((jetzt - stimme) / 1e3)} s): ${String(G.standGrund || "Grund ungenannt").slice(0, 90)}` } : null, // prettier-ignore
         deckel: dk != null && n != null && n < dk ? { um: (seit && seit.deckel) || jetzt, text: `unter Deckel seit ${min(jetzt - ((seit && seit.deckel) || jetzt))} min${G.drossel ? ` — ${G.drossel}` : ""}`, warten: G.drossel || null } : null, // prettier-ignore
         taub: G.taub && G.taub.n ? { um: G.taub.um, text: `taub — ${G.taub.n} ${G.taub.n === 1 ? "Stoß" : "Stöße"} an seinen Koordinator ungehört, der älteste seit ${min(jetzt - G.taub.um)} min` } : null, // prettier-ignore
         still: arbeiter.length && jung && jetzt - jung >= M ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min (Maß des Geräts ${min(M)} min)`, stufe: jetzt - jung >= 2 * M ? "rot" : "orange" } : null, // prettier-ignore
@@ -205,10 +214,22 @@ function geraetKachel(G, seit, jetzt, mutante = null) {
         ["Landung", L && Number.isFinite(L.um) ? `${L.name} vor ${min(jetzt - L.um)} min` : "–"],
         ["rot", rote.length ? rote.join(" · ") : "–"],
         // „gehört“ nur, wenn es schweigt (ISA-101: das Normale schweigt — und die Tafel entsteht nicht in jedem Takt neu)
-        ...(roh.offline ? [["gehört", `vor ${min(jetzt - (G.gehoert || 0))} min`]] : []),
+        ...(roh.offline ? [["gehört", `vor ${min(jetzt - stimme)} min`]] : roh.stand ? [["Stand", `vor ${min(jetzt - standUm)} min`]] : []),
     ].map(([k, v]) => [k, String(v).slice(0, 40)]);
     const rot = [dk != null && n < dk && !G.drossel ? 0 : -1, w.folge === "ROT" ? 1 : -1, Number.isFinite(w.p95) && w.p95 > 33 ? 2 : -1, rote.length ? 4 : -1, roh.offline ? 5 : -1].filter((i) => i >= 0); // prettier-ignore
-    return { name: G.name, stufe, anlass, zeilen, rot, um: Math.max(G.gehoert || 0, jung), mass: M, frischMs: KACHEL.frischMs };
+    const k = { name: G.name, stufe, anlass, zeilen, rot, um: Math.max(stimme, jung), mass: M, frischMs: KACHEL.frischMs };
+    const nerv = standSchweigtHaelt(G, k, jetzt);
+    return nerv ? { ...k, nerv } : k;
+}
+// (platz1, A47; rein, O(1)) DER NERV DER ZELLE — STAND-SCHWEIGT, auf den Werten, die die Kachel ohnehin rechnet: „offline“ trägt nur ein
+// Gerät, dessen Stimme länger als hoertMs schweigt (Schwelle 45 s, Chandra/Toueg 1996), und ein stehender Stand bei sprechender Stimme
+// trägt seinen Grund (der Wächter sendet ihn, `werk-stimme`; der Empfänger nennt den verworfenen Umschlag) → "" (still) oder der Bruch
+function standSchweigtHaelt(G, k, jetzt) {
+    const art = (a) => (k.anlass || []).some((x) => x.art === a);
+    const s = Math.round((jetzt - (G.gehoert || 0)) / 1e3);
+    if (art("offline") && s * 1e3 <= GERAET.hoertMs) return `NERV STAND-SCHWEIGT: ${G.name} heißt offline, seine Stimme sprach vor ${s} s (Schwelle ${GERAET.hoertMs / 1e3} s, Chandra/Toueg 1996: jede Nachricht ist ein Lebenszeichen) · Täter scripts/lib/schritt.cjs geraetKachel`; // prettier-ignore
+    if (art("stand") && !G.standGrund) return `NERV STAND-SCHWEIGT: der Stand von ${G.name} steht seit ${Math.round((jetzt - (G.standUm || 0)) / 1e3)} s bei sprechender Stimme ohne Grund · Täter scripts/lib/werkbank-buch-wache.cjs sende (der Wächter nennt nicht, warum er keinen Stand sendet)`; // prettier-ignore
+    return "";
 }
 // das Maß des Geräts (rein): `schritte` die Einträge der Tür (Map oder Objekt, je mit `luecken`) → ms (p90 der Lücken, nearest rank) oder
 // null unter massN Lücken (dann gilt KACHEL.orangeMs)
@@ -2632,7 +2653,7 @@ function standWegSelbsttest(m = null) {
     if (w.host !== "LAPTOP-4BN3RL0L" || w.port !== 4851) f.push(`Heim Meister: der Welt-Weg /akt ging an ${w.host} :${w.port} (Soll LAPTOP-4BN3RL0L :4851)`);
     return f;
 }
-const GERAET_MUTANTEN = ["fremd-still", "taub-stumm", "baum-blind", "tod-stumm"];
+const GERAET_MUTANTEN = ["fremd-still", "taub-stumm", "baum-blind", "tod-stumm", "gehört nur aus Stand"];
 function geraetWeckSelbsttest(m = null) {
     const f = [];
     const t = Date.parse("2026-12-07T05:46:00Z");
@@ -2672,6 +2693,14 @@ function geraetWeckSelbsttest(m = null) {
     // (6) (A38) der Tod des Wächters der GTX weckt den Koordinator der Radeon sofort — Mutante „tod-stumm“: er hörte es nach 65 min
     const wTod = geraetWort(gtx({ tod: { um: t - 60e3, grund: "sein Prozess lebt, er fehlt im Raum seit 06:40", zeile: "Error: Sockel zu" }, arbeiter: [] }), "RADEON", fern); // prettier-ignore
     if (wTod.length !== 1 || wTod[0].art !== "tod" || wTod[0].um !== t - 60e3) f.push(`(6) der Tod des Wächters weckt den Meister nicht sofort: ${JSON.stringify(wTod)}`); // prettier-ignore
+    // (7) (A47, die OMEN 11.12. 17:10) die Stimme vor 10 s, der Stand vor 25 min mit Grund: nie offline, die Art „stand“ orange mit Grund,
+    // der Nerv still; Stimme und Stand vor 46 s: offline ROT (das echte Schweigen binnen 45 s ≤ 60); ohne Grund feuert der Nerv
+    const om = (x) => geraetKachel({ name: "LAPTOP-4BN3RL0L", gehoert: t - 10e3, standUm: t - 25 * 60e3, standGrund: "Stand 131072 Zeichen verworfen (Umschlag 120000)", arbeiter: [], ...x }, {}, t, m === "gehört nur aus Stand" ? m : null); // prettier-ignore
+    const oSp = om({}), oSt = om({ gehoert: t - 46e3, standUm: t - 46e3 }), oOg = om({ standGrund: null }); // prettier-ignore
+    const arten = (k) => k.anlass.map((a) => a.art).join(",");
+    if (arten(oSp) !== "stand" || oSp.stufe !== "orange" || !/verworfen/.test(oSp.anlass[0].text) || oSp.nerv) f.push(`(7) Stimme frisch, Stand alt: ${arten(oSp)} ${oSp.stufe} Nerv „${oSp.nerv || ""}“ (Soll stand · orange · Grund · Nerv still)`); // prettier-ignore
+    if (arten(oSt) !== "offline" || oSt.stufe !== "rot" || oSt.nerv) f.push(`(7) Stimme und Stand still 46 s: ${arten(oSt)} ${oSt.stufe} (Soll offline · rot binnen 45 s)`);
+    if (!/^NERV STAND-SCHWEIGT: der Stand/.test(oOg.nerv || "")) f.push(`(7) der Nerv feuert nicht am Stand ohne Grund: „${oOg.nerv || ""}“`);
     return f;
 }
 

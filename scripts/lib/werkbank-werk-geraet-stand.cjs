@@ -251,7 +251,8 @@ function werkGeraeteKacheln(fremd, jetzt) {
         const dk = WERK_HL().deckelVon(name);
         const haushalt = { laufend: (z.haushalt || F.haushalt || {}).laufend, ...(dk != null ? { deckel: dk } : {}) };
         const arbeiter = z.arbeiter || (F.arbeiter || []).map((a) => ({ name: a.name, stufe: null, um: F.gehoert }));
-        return S.geraetKachel({ name, gehoert: F.gehoert, tod: z.tod || null, haushalt, welt: z.welt || null, arbeiter, ...(Number.isFinite(z.plaetze) ? { plaetze: z.plaetze } : {}), landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
+        // (A47) gehört = die Stimme des Wächters (jede seiner Nachrichten), der Stand mit seiner Zeit und seinem Grund daneben
+        return S.geraetKachel({ name, gehoert: F.gehoert, standUm: Number.isFinite(F.standUm) ? F.standUm : F.gehoert, standGrund: F.standGrund || null, tod: z.tod || null, haushalt, welt: z.welt || null, arbeiter, ...(Number.isFinite(z.plaetze) ? { plaetze: z.plaetze } : {}), landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
     });
 }
 // DIE SCHLANGE IM STAND DES GERÄTS (tuer4, scripts/lib/brief.cjs `schlangeLesen`): A · B · C mit Halter je Zeile — die Werkstatt zeigt sie
