@@ -625,6 +625,9 @@ async function studioBefehl(a) {
         }
     }
     if (verb === "bild") {
+        // DAS OP VOR DEM BILD (platz6 11.12., C3): `bild` trug `--nach` nie zur Seite — drei Lesungen der Kimm „bei 1 · 10 · 100 km“ lasen
+        // alle dieselbe Höhe 10 km (0,009°), der stille Fallback IST der Bruch: laut, mit dem Weg (erst `eval "<op>"`, dann `bild`)
+        if (opt("--nach") != null) throw new Absage(`studio ${name} bild --nach: das Bild fährt kein Op — erst \`studio ${name} eval "<op>"\` (es hält über jeden Neubau), dann \`studio ${name} bild\``); // prettier-ignore
         b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");
         if (opt("--neben")) b.neben = await bildDatei(opt("--neben"));
         // DIE POSE (`--kamera x,y,z --ziel x,y,z [--fov f]`, beide oder keins) und die SICHT der Seite (`--sicht <Knopf>`)
