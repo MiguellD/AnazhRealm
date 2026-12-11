@@ -184,6 +184,8 @@ function studioSelbsttest() {
     }
     // der Referenz-Bogen (werk17): ΔE00, Umriss, Deckung, das Maß beim Namen
     f.push(...RB_LIB().selbsttest().map((x) => `Referenz-Bogen: ${x}`));
+    // (A25) die Wahl des Studio-Geräts: zwei Wahlen nach Last, --geraet zwingt, die Tür eines Halters bleibt, keine Welt-Tür gerufen
+    f.push(...WERKBANK_NAMEN.studioGeraetWahlSelbsttest());
     return f;
 }
 

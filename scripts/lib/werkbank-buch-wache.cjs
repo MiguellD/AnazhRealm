@@ -143,7 +143,8 @@ async function buchWache() {
         // (tuer8) nur ein Wächter, der seine Bäume ganz sah und nicht abgelöst ist, schreibt das Blatt — bis hier schrieben bei jeder Übergabe
         // zwei Prozesse dieselbe Datei (ENOENT/EPERM beim Umbenennen), der Verlierer zweier Starts schrieb es mit 0 Bäumen
         if (!ort.bereit || ort.abloesung || ort.geht) return;
-        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null, welt: { tuer: ort.tuer || null, zustand: ort.zustand || null } }; // prettier-ignore
+        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null, welt: { tuer: ort.tuer || null, zustand: ort.zustand || null, akt: ort.akt || null } }; // prettier-ignore
+        // (A25) `welt.akt`: das Gedächtnis der EIGENEN Tür (dasselbe `/akt` des Abgleichs) — die Wahl des Studio-Geräts liest es statt eines Rufs
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: arbeiterName(require("./welt-boot.cjs").heimLesen(p), s.stand.zweig, path.basename(p)), ...s.stand.lokal }; // prettier-ignore
         o.taeter = wundenAmTaeter([...(ort.wunden || []), ...[...fremd.values()].flatMap((F) => F.wunden || [])], o.baeume, getragen, Date.now());
         try {
