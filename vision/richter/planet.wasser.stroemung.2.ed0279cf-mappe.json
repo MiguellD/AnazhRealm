@@ -1,0 +1,45 @@
+{
+ "leiter": "planet.wasser.stroemung",
+ "sprosse": 2,
+ "sha": "ed0279cf6dcdfac3480062769dce2ccb418307e5",
+ "datum": "2026-12-11T17:23:04.396Z",
+ "soll": "optischer Fluss zweier Bilder 0,5 s auseinander: längs/quer ≥ 1,5, Richtung ±20° an 12 Posen",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "laengs_quer 18.13 (≥ 1.5) · richtung_abw_grad 2.6 ° (≤ 20)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "werkzeug1",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1112/werkzeug1-mappe.html",
+  "bild": "../AnazhRealm-acker/artifacts/meister-1112/werkzeug1-nachher-c76c.png",
+  "woerter": [
+   {
+    "wort": "laengs_quer",
+    "vorher": 9.97,
+    "wert": 18.13,
+    "richtung": "≥",
+    "soll": 1.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "richtung_abw_grad",
+    "vorher": 3.2,
+    "wert": 2.6,
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "°"
+   }
+  ]
+ }
+}

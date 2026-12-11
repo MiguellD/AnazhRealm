@@ -1424,7 +1424,7 @@
      "aus": "≥ 80 %"
     },
     {
-     "wort": "",
+     "wort": "nie_vereisten_breiten",
      "richtung": "≤",
      "soll": 0,
      "einheit": "zahl",
@@ -2755,13 +2755,6 @@
      "soll": 50,
      "einheit": "%",
      "aus": "±50 %"
-    },
-    {
-     "wort": "",
-     "richtung": "≤",
-     "soll": 0,
-     "einheit": "zahl",
-     "aus": "0 gegen"
     }
    ]
   },
@@ -11953,13 +11946,6 @@
      "soll": 50,
      "einheit": "Erd-m",
      "aus": "30–50"
-    },
-    {
-     "wort": "",
-     "richtung": "≤",
-     "soll": 0,
-     "einheit": "zahl",
-     "aus": "0 in"
     }
    ]
   },
@@ -24616,7 +24602,7 @@
    "richter": "Halm- und Büschel-Pixel 0 in jeder Haus-Box (Klassen-Maske)",
    "woerter": [
     {
-     "wort": "",
+     "wort": "halm_bueschel_pixel",
      "richtung": "≤",
      "soll": 0,
      "einheit": "zahl",
