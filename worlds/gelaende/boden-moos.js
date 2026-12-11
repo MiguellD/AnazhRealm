@@ -173,6 +173,9 @@ function bodenMoosStart() {
             for (let z = BEET.z0; z <= BEET.z0 + BEET.laenge; z += 4) grund = Math.max(grund, K.hoehe(L, x, z, false));
         stand.moos = { grund: +grund.toFixed(1), y: BEET.y, moos: moos.map((m) => +(100 * m).toFixed(1)), soll: BA.moos.map((m) => +(100 * m).toFixed(1)), anteileAbwPct: +(100 * Math.max(...abw)).toFixed(1), geschlossen: [2, 1, 0].map((k) => +(100 * sg[k].geschlossen).toFixed(1)), bruch: K.bodenAnteileHaelt({ moos, schuttFlach: 0 }) }; // prettier-ignore
         stand.moos.decke = decke(sg[2]);
+        // die Probe des Hohl-Nervs (B15a): ein Hohlschatten, den die Himmels-Sicht nicht liest, MUSS feuern; gelesen oder keiner schweigt
+        const W = wirt.constructor;
+        stand.moos.hohlNerv = !!W.moosHohlHaelt(1, false) && !W.moosHohlHaelt(1, true) && !W.moosHohlHaelt(null, false);
         if (stand.moos.decke.bruch) wirt._bruchMelden(stand.moos.decke.bruch);
         return g;
     };
