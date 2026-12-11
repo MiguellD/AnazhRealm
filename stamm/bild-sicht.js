@@ -1437,6 +1437,8 @@ class AnazhRealm_bild_sicht {
         if (typeof THREE === "undefined") return null;
         const tracerRiss = AnazhRealm.wasserTracerRiss(AnazhRealm.WASSER_TRACER);
         if (tracerRiss && typeof this._bruchMelden === "function") this._bruchMelden(tracerRiss);
+        const glanzRiss = AnazhRealm.wasserGlanzRiss(AnazhRealm.WASSER_GLANZ);
+        if (glanzRiss && typeof this._bruchMelden === "function") this._bruchMelden(glanzRiss);
         // MeshBasicNodeMaterial (TSL), NUR WebGPU (kein WebGL-Fallback — ohne WebGPU zeigt sich der Banner).
         // Wellen-Displacement, Tangenten-Kreuzprodukt-Normale, Schaum aus dem Gesetz, Blinn-Phong-Spec, Fresnel-
         // Alpha (die Luft: scene.fogNode); Attribute aFlow (vec2), aWave, aDepth, aSlope (float). Live-Uniforms in
@@ -1859,8 +1861,8 @@ class AnazhRealm_bild_sicht {
         // stromab. Bewusst KEIN Vertex-Displacement (Narben-Wand: kein Querschnitt, keine Naht).
         // Advektiertes Mehr-Oktav-Noise statt `sin(dot(xz,fdir))` (parallele Glitzer-Linien), dieselben zwei Lagen
         // der Fluss-Phase; Amplitude ∝ `fmag` (0 im See) × `detailFade`.
-        // Flow-Kräuselung über der Mesh-Nyquist (~2 m): 0.14 ≈ 7 m, 0.32 ≈ 3 m, Amplitude 0.2, `detailFade`
-        // 45 m — glättet Fragment-Aliasing auf ruhigem/Rand-Wasser. Das Kern-Muster steiler Läufe sitzt
+        // Flow-Kräuselung in der Fragment-Stufe (unter der Mesh-Nyquist ~2 m): die Windsee `WASSER_GLANZ`, Amplitude 0.2,
+        // `detailFade` 45 m — glättet Fragment-Aliasing auf ruhigem/Rand-Wasser. Das Kern-Muster steiler Läufe sitzt
         // nicht hier, sondern an der Fresnel/Steilflächen-Normale (s. `fres`-Block). Shader-only.
         // Die Kapillar-Oktave (λ ≈ 0,45 m, nah eingeblendet): Fujita 1998 LSPIV — Textur kleiner als das Fenster,
         // sonst Blenden-Problem; arXiv 1607.04139 (2016) c_min 0,23 m/s ≪ Strom 1,2 m/s → sie reitet auf dem Fluss.
@@ -1869,9 +1871,17 @@ class AnazhRealm_bild_sicht {
         // trägt sie (Turbulenz des Betts), nicht der Wind: Stärke ∝ fmag, ohne windF
         const feinStaerke = float(0.6).mul(feinNah).mul(fmag).mul(detailFade).mul(fluessig);
         const fein = (q) => vnoise(q.mul(2.2).add(23.1)).sub(0.5);
-        const glitzerLage = (q) => vnoise(q.mul(0.14)).add(vnoise(q.mul(0.32).add(11.3)).mul(0.35));
+        // DER GLANZ-TRÄGER IST DIE WINDSEE DES BACHS (`WASSER_GLANZ`, JONSWAP λp ≈ 0,19 m): kleiner als das LSPIV-Fenster, reitet
+        // er mit dem Strom und versetzt beim Wechsel der Lagen nur Zentimeter; nah eingeblendet wie die Kapillaren (unter dem Pixel
+        // wird er die Rauheit der Fläche, nie Moiré). Bis C76c: Meter-Oktaven 0,14 / 0,32 je m.
+        const glanzF = 1 / AnazhRealm.wasserGlanzLambda(AnazhRealm.WASSER_GLANZ);
+        const glanzOber = AnazhRealm.WASSER_GLANZ.ober;
+        const glitzerLage = (q) =>
+            vnoise(q.mul(glanzF))
+                .add(vnoise(q.mul(glanzF * glanzOber).add(11.3)).mul(0.35))
+                .sub(0.675)
+                .mul(feinNah);
         const flowRipple = mix(glitzerLage(advA), glitzerLage(advB), phaseBlend)
-            .sub(0.675)
             .mul(float(0.2).mul(fmag).mul(windF).mul(detailFade).mul(fluessig))
             .add(mix(fein(advA), fein(advB), phaseBlend).mul(feinStaerke));
         // die Kapillaren kippen die Fläche in BEIDE Achsen (isotrop, Cox & Munk 1954) — sonst trägt nur der Blick längs Textur
@@ -3614,6 +3624,32 @@ if (
     !AnazhRealm.wasserTracerRiss({ ...AnazhRealm.WASSER_TRACER, frequenz: 1.3 })
 )
     throw new Error("NERV wasser-tracer: der Selbsttest hält nicht (stamm/bild-sicht.js wasserTracerRiss)");
+// DER GLANZ DER WINDSEE AUF DEM BACH (C76; Hasselmann et al. 1973, JONSWAP: fp = 3,5 · (g/U) · (gF/U²)^−0,33, λ = g/(2π·fp²)):
+// die Fläche eines Bachs ist fetch-begrenzt — F 10–30 m, U 3–6 m/s geben λp 0,06–0,2 m; länger als ≈ 1,5 λp trägt das Spektrum
+// kaum Energie. Der Glanz-Träger der Fluss-Normale (`glitzerLage` in _ensureHydroSurfaceMaterial) ist diese Welle, ihre Oberwelle
+// × `ober`. Bis C76c trug er Meter-Oktaven (0,14 und 0,32 je m: λ 3–7 m) — der Mittagsglanz bei 210° / 9 m zog in Blöcken mit
+// 2,6 m/s quer zum Strom, weil eine Meter-Welle zwischen zwei Lagen der Phase ihren Glanz um Meter versetzt.
+AnazhRealm.windseeLambda = (fetchM, windMS, g = 9.81) => {
+    const fp = 3.5 * (g / windMS) * Math.pow((g * fetchM) / (windMS * windMS), -0.33);
+    return g / (2 * Math.PI * fp * fp);
+};
+AnazhRealm.WASSER_GLANZ = Object.freeze({ fetchM: 30, windMS: 6, ober: 2.3, band: Object.freeze([0.05, 0.5]) });
+AnazhRealm.wasserGlanzLambda = (gl) => AnazhRealm.windseeLambda(gl.fetchM, gl.windMS);
+// DER NERV DES GLANZES (die Ratsche, O(1) beim Bau des Wasser-Stoffs): liegt die Welle des Glanzes außerhalb des Bands der Windsee
+// eines Bachs (0,05–0,5 m), trägt er wieder Meter-Blöcke (oder Rauschen unter dem Pixel) — der Riss nennt λ und das Band
+// (Täter: wer `WASSER_GLANZ` oder `glitzerLage` in _ensureHydroSurfaceMaterial setzt)
+AnazhRealm.wasserGlanzRiss = (gl) => {
+    const l = AnazhRealm.wasserGlanzLambda(gl);
+    return Number.isFinite(l) && l >= gl.band[0] && l <= gl.band[1]
+        ? null
+        : `NERV wasser-glanz: λ ${Number(l).toFixed(3)} m ausserhalb ${gl.band[0]}–${gl.band[1]} m (JONSWAP, Hasselmann 1973) — stamm/bild-sicht.js WASSER_GLANZ`;
+};
+// der Selbsttest: gereizt (Fetch 5 km, Wind 12 m/s: die See, λ ≈ 13 m) feuert er, am Bach schweigt er
+if (
+    AnazhRealm.wasserGlanzRiss(AnazhRealm.WASSER_GLANZ) ||
+    !AnazhRealm.wasserGlanzRiss({ ...AnazhRealm.WASSER_GLANZ, fetchM: 5000, windMS: 12 })
+)
+    throw new Error("NERV wasser-glanz: der Selbsttest hält nicht (stamm/bild-sicht.js wasserGlanzRiss)");
 // der Selbsttest des Nervs beim Laden: gereizt (die Kugel 0,5° über der Kimm) feuert er, an der exakten Kimm schweigt er
 {
     const R = 6371000, h = 10000, k = -Math.acos(R / (R + h)), d = 0.0004; // prettier-ignore
