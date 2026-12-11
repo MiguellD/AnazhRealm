@@ -51,6 +51,8 @@ const TEILEN = Object.freeze({
     // je Grund-Lauf höchstens so viele Stellen (die nächsten): Fallen + Setzen + 2·n Höhen (eine Funktion je Stelle, keine Strahlen)
     hubKandidaten: 400,
     hubSollCm: 100,
+    grundWachS: 10, // B wartet höchstens so lange, bis der genannte Orts-Grund nach dem Akt wach ist
+
     aussenN: 100,
 });
 
@@ -173,10 +175,14 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
         // steht dort, wo er am meisten wechselt, auf dem Grund; die freie Sicht schaut aus 9 m auf die Stelle
         const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0))); // der EINE Griff der Tür (≤ 40 ms), das Studio trägt ihn nicht
         const Rw = globalThis.__gelaendeCore.ERDBAU.reichweiteM, boden = (x, z) => { const u = r._ueberGrund(new T.Vector3(x, 0, z)); return Number.isFinite(u) ? -u : null; };
-        if (${grund === true}) {
+        if (${!!grund}) {
+            // der Ort, den der Weg nannte ('grundOrtCode'), beim Namen: der Erdbau trägt nur wache Orte — nach dem Akt wacht er binnen
+            // ${TEILEN.grundWachS} s (OMEN 11.12.: die Welt sprang während A, B fand „kein Orts-Grund“), sonst der nächste wache
+            const genannt = ${JSON.stringify(typeof grund === "string" ? grund : null)}, tW = performance.now();
+            while (genannt && !((r._weltMetaDa().erdbau || {})[genannt] || []).length && performance.now() - tW < ${TEILEN.grundWachS * 1000}) await new Promise((ok) => setTimeout(ok, 100)); // prettier-ignore
             const E = r._weltMetaDa().erdbau || {}, Pp = cam.getWorldPosition(new T.Vector3());
             const ab = (b) => Math.hypot(Math.max(b[0] - Pp.x, 0, Pp.x - b[1]), Math.max(b[2] - Pp.z, 0, Pp.z - b[3]));
-            const key = Object.keys(E).filter((k) => /^ort:/.test(k) && Array.isArray(E[k]) && E[k].length).sort((a, b) => ab(r._erdbauKasten(E[a])) - ab(r._erdbauKasten(E[b])))[0] || null;
+            const key = (genannt && (E[genannt] || []).length ? genannt : null) || Object.keys(E).filter((k) => /^ort:/.test(k) && Array.isArray(E[k]) && E[k].length).sort((a, b) => ab(r._erdbauKasten(E[a])) - ab(r._erdbauKasten(E[b])))[0] || null;
             if (!key) wahl = { ort: null, grund: "kein Orts-Grund in der Welt" };
             else {
                 const splats = E[key], nass = r._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(splats)), ausGesetz = !!(r._erdbauAusGesetz && r._erdbauAusGesetz.has(splats));
@@ -541,6 +547,7 @@ function teilenSelbsttest() {
     const codeG = teilenCodeB("anazh-werk:abc", null, null, true);
     if (!codeG.includes("if (true) {") || !codeG.includes('["at", ...wahl.stelle]')) f.push("--grund erreicht den Code von B nicht");
     if (teilenCodeB("anazh-werk:abc").includes("if (true) {")) f.push("ohne --grund wählt B den Ort des Hubs");
+    if (!teilenCodeB("anazh-werk:abc", null, null, "ort:7:1,2").includes('const genannt = "ort:7:1,2"')) f.push("der Weg nennt B den Orts-Grund nicht beim Namen"); // prettier-ignore
     // DER WEG ZUM GRUND an einer Welt aus Papier: der Spieler 1 000 m vom Orts-Grund, ein Bau auf der Mitte des Kastens — die Stelle
     // liegt im Rand eines Splats, frei vom Bau, ihr Umkreis zählt Stellen; ohne Orts-Grund und ganz verbaut nennt der Lese-Ruf den Grund
     const welt = (erdbau, bauten) => ({ state: { camera: { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1000, 70, 0, 1] } }, architectures: bauten }, _weltMetaDa: () => ({ erdbau }), _erdbauKasten: (s) => [Math.min(...s.map((p) => p.cx - p.ex)), Math.max(...s.map((p) => p.cx + p.ex)), Math.min(...s.map((p) => p.cz - p.ez)), Math.max(...s.map((p) => p.cz + p.ez))] }); // prettier-ignore
@@ -551,7 +558,7 @@ function teilenSelbsttest() {
     if (lauf(welt({ "pfad:x": [splat(990, 0)] }, [])).ok) f.push("ohne Orts-Grund nennt der Weg zum Grund eine Stelle");
     // die Abgabe (OMEN 11.12.: je Wechsel ≈ 1 s, die Tür schneidet bei 1,75 s): zwischen jedem Fall und seiner Wiederkehr gibt der Gang
     // den Faden ab — nie zwei Wechsel in EINER Aufgabe
-    const gang = teilenCodeB("WERK", null, null, true).split("r._ortGrundFaellt(").slice(1);
+    const gang = codeG.split("r._ortGrundFaellt(").slice(1);
     if (gang.length < 3 || gang.some((s) => !/await scheibe\(/.test(s.split("r._erdbauSetzen(")[0]))) f.push(`ein Grund-Wechsel ohne Scheibe vor seiner Wiederkehr (${gang.length} Fälle)`); // prettier-ignore
     if (lauf(welt({ "ort:1:0,0": [splat(0, 0)] }, [{ position: { x: 0, z: 0 } }, { position: { x: 4, z: 0 } }, { position: { x: -4, z: 0 } }, { position: { x: 0, z: 4 } }, { position: { x: 0, z: -4 } }])).ok) f.push("ein ganz verbauter Orts-Grund nennt eine freie Stelle"); // prettier-ignore
     if (!teilenCodeB("anazh-werk:abc", null, null, true).includes(grundRingQuelle())) f.push("der Gang und der Weg zum Grund lesen nicht DENSELBEN Rand");
