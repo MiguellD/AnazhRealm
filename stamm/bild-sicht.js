@@ -3828,3 +3828,4 @@ AnazhRealm.kraeuselAusWind = (ms, sturmMS) => {
 // ein Schreiber einen anderen Wind als das Gesetz (Täter: wer `lakeRipple` neben `_wasserWindTakt` setzt)
 AnazhRealm.kraeuselHaelt = (ms, r) =>
     Number.isFinite(r) && r >= 0 && r <= 1 && (ms < AnazhRealm.KRAEUSEL_STILL_MS ? r === 0 : r > 0);
+// (platz5 A31b Vorversuch: Zug mit Kommentar)
