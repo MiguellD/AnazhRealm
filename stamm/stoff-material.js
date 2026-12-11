@@ -1,4 +1,4 @@
-class AnazhRealm_stoff_material {
+﻿class AnazhRealm_stoff_material {
     // ===== ATLAS · Stoff/material — Uniform-Heimat · PBR-Knoten · Substanz-Antwort · Gras-Stoff und Wind · Stoff-Regler =====
     // DER HALM-STOFF (w4-wiese-nah, phyto-core HALM_GESETZ): jedes Studio-Gras (die Nah-Wiese, ein gesetztes Gras) liest sein
     // Gesetz je Pixel aus seinen Stoff-Koordinaten — uv.x quer in Adern (die Mittel-Rippe bei 0), uv.y die Narbe über der Ecke
@@ -2911,6 +2911,9 @@ class AnazhRealm_stoff_material {
             return `MOOS-RELIEF: die Höhe des Polsters ${AnazhRealm.MOOS_POLSTER.hoehe} m → ${polster.hoeheM} m · Schwelle ${lo}–${hi} m (Tesky 1992) · Täter stamm/stoff-material.js _terrainGeologyAlbedo`;
         if (!normaleLiest)
             return "MOOS-RELIEF: der Kipp des Polsters liegt nicht in der Normale — Kissen vorher plastisch → jetzt flacher Stoff · Schwelle 3–10 cm (Tesky 1992) · Täter stamm/stoff-material.js";
+        const hk = AnazhRealm.MOOS_POLSTER.hoecker;
+        if (!(polster.hoeckerM >= hk.band[0] && polster.hoeckerM <= hk.band[1]))
+            return `MOOS-RELIEF: die Höcker der Decke ${hk.hoehe} m → ${polster.hoeckerM} m · Schwelle ${hk.band[0]}–${hk.band[1]} m (Diamond 2019) · Täter stamm/stoff-material.js _terrainGeologyAlbedo`;
         return null;
     }
 
@@ -4405,12 +4408,16 @@ class AnazhRealm_stoff_material {
                 const _moosSig = _ra.streu * Math.hypot(..._moosOkt.map((o) => o[2]));
                 const _moosHf = AnazhRealm.MOOS_POLSTER.hoehe / (4 * _moosSig);
                 const _moosFF = AnazhRealm.FEIN_FUSS;
+                // DIE DECKE HAT HÖCKER (B15a): unter den Kissen liegt die Unterlage aus Wurzel, Stein und Totholz als Höcker von
+                // ~1 m² (0,5/m, λ 2 m) — EINE Höhe trägt Kipp und Hohlschatten, die Decke fließt über die Kiesel statt sie zu färben
+                const _moosHoeckerN = _moosProbe(AnazhRealm.MOOS_POLSTER.hoecker.frequenz, 43);
+                const _moosHoeckerHf = AnazhRealm.MOOS_POLSTER.hoecker.hoehe / (AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu);
                 let _moosG = null;
-                for (const [e, f, w] of _moosOkt) {
+                for (const [e, f, hf] of [..._moosOkt.map(([e, f, w]) => [e, f, _moosHf * w]), [_moosHoeckerN, AnazhRealm.MOOS_POLSTER.hoecker.frequenz, _moosHoeckerHf]]) { // prettier-ignore
                     const s = _T
                         .float(1.0)
                         .sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(f)))
-                        .mul(-_moosHf * w * f);
+                        .mul(-hf * f);
                     _moosG = _moosG ? _moosG.add(e.yz.mul(s)) : e.yz.mul(s);
                 }
                 if (roughOut)
@@ -4418,8 +4425,15 @@ class AnazhRealm_stoff_material {
                         kipp: _T.vec3(_moosG.x, 0.0, _moosG.y).mul(_moosK),
                         deckung: _moosK,
                         hoeheM: 4 * _moosSig * _moosHf,
+                        hoeckerM: AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu * _moosHoeckerHf,
                     };
-                const _fuge = _T.smoothstep(_T.float(-0.45), _T.float(0.15), _polster).mul(0.85).add(0.15);
+                // die Mulde zwischen den Höckern sieht weniger Himmel (Hohlschatten 0,5 … 1 von −2σ bis +1σ der Höcker)
+                const _moosMulde = _T.smoothstep(_T.float(-2.0 * _ra.streu), _T.float(1.0 * _ra.streu), _moosHoeckerN.x);
+                const _fuge = _T
+                    .smoothstep(_T.float(-0.45), _T.float(0.15), _polster)
+                    .mul(0.85)
+                    .add(0.15)
+                    .mul(_moosMulde.mul(0.5).add(0.5));
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
                 const _korn = _T.exp2(
                     _kissen
@@ -5046,7 +5060,12 @@ AnazhRealm.LICHT_POOL = Object.freeze({ plaetze: 4, umkreisM: 56, wahlS: 0.25, w
 AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
 // DIE HÖHE DES MOOS-POLSTERS (B15a; Tesky 1992, USDA FEIS Pleurozium schreberi: Teppich 3–10 cm): ±2σ der Oktaven-Summe
 // (Buckel · Kissen · Wedel · Spross) spannen `hoehe` m, `band` hält der Nerv `moosReliefHaelt`
-AnazhRealm.MOOS_POLSTER = Object.freeze({ hoehe: 0.065, band: Object.freeze([0.03, 0.1]) });
+// Höcker der Unterlage: Diamond et al. 2019 (HESS 23:5069) Bult-Höhe 0,31 ± 0,06 m, Fleck ~1 m² → 0,31 m Bult über Schlenke = 2,5 σ des Felds bei 0,5/m, Band 0,2–0,4 m
+AnazhRealm.MOOS_POLSTER = Object.freeze({
+    hoehe: 0.065,
+    band: Object.freeze([0.03, 0.1]),
+    hoecker: Object.freeze({ hoehe: 0.31, spanne: 2.5, frequenz: 0.5, band: Object.freeze([0.2, 0.4]) }),
+});
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des
