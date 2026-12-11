@@ -1105,18 +1105,21 @@
     // (1 − λ)·∂η/∂t = −∇·q_s; kein Korn entsteht, keins verschwindet. EIN Gitter (`schrittM`) über den Kreisen ALLER Edits samt
     // ihrer Kehle (`EDIT_FORM.rundM`), gemessen auf der GEMEINSAMEN Fläche (Abriss und Füllung zusammen, `editHoehe`): Abtrag
     // A = Σ max(0, h − h'), Ablage D = Σ max(0, h' − h); die Krone der Füllungen halbiert, bis D = A. Steinritz et al. 2024
-    // (Ahrtal, LiDAR-DoD, Gebiet 3): Abtrag 61 824 m³ ↔ Ablage 57 009 m³ (0,92) — Soll D/A = 1 ± 10 %. Bis C56 maß die Rutschung
+    // (Ahrtal, LiDAR-DoD, Gebiet 3): Abtrag 61 824 m³ ↔ Ablage 57 009 m³ (0,92) — DIE SCHWEBFRACHT: A = D + S, der Anteil
+    // φ = 1 − 57 009 / 61 824 = 0,078 verläßt das Gebiet als Schwebe-/Spülfracht (`BILANZ.schwebe`), der Fächer legt D = (1 − φ)·A;
+    // Soll D/A = 0,92 ± 10 % (bis Zug 2 von C56 legte die Halbierung D = A, D/A 1,00 gegen die Quelle). Bis C56 maß die Rutschung
     // je Ort ein eigenes Gitter (Abriss ± 5,6 m, Fuß ± 5,4 m): die Füllungen ragten ± 6 m quer hinaus, die Gitter deckten sich
     // hangab doppelt. Die Ablage ist EIN Schwemmfächer: ein KEGEL ab dem Scheitel `apex` {x, z, dx, dz} (die Mündung,
     // Einheitsvektor hangab; Blair & McPherson 1994: der Fächer ist ein Kegel ab EINEM Scheitel an der Mündung, Neigung 1,5–25°).
     // Der Edit-Modus „kegel“ legt eine DECKE im SEKTOR ±45° um seine Achse hangab (`kegelDicke`; die Achse je Kegel aus
     // `apex.achse(x, z)`, sonst apex.dx/dz — bis Zug 65 lag eine Scheibe rund um den Scheitel), Dicke t(ρ) = s·(R − ρ), s = tan 1,93° (`EDIT_FORM.kegelS`, das
     // flache Ende des Bands; Nant-yr-Wydd) — die Höhe fällt stetig aus dem Radius, am Scheitel deckt sie das Ende des Grabens
-    // ohne Kante, am Saum läuft sie auf 0 aus. R halbiert, bis D = A (Kegel V = π·s·R³/3); reicht R ≤ `kegelMaxR` (der Radius
+    // ohne Kante, am Saum läuft sie auf 0 aus. R halbiert, bis D = (1 − φ)·A (Kegel V = π·s·R³/3); reicht R ≤ `kegelMaxR` (der Radius
     // des Edit-Speichers) nicht, legen sich k Kegel hangab im Abstand kegelMaxR. Bis C56 lagen drei Säulen je r quer am Fuß
     // (ein Klotz), im Zug 52 zwölf Kreise am Scheitel, danach vier Ringe flacher Säulen (vier Stufen, eine Kante zum Graben).
-    // → { edits (Abriss + Kegel), A, D (m³), R (m), m (m, Dicke am Scheitel) }; `flaeche(x, z)` die Höhe vor dem Abgang.
-    const BILANZ = Object.freeze({ schrittM: 1, band: 0.1, kegelMaxR: 12 });
+    // → { edits (Abriss + Kegel), A, D, S (m³, S = A − D die Schwebfracht), R (m), m (m, Dicke am Scheitel) }; `flaeche(x, z)` die Höhe vor dem Abgang.
+    // Steinritz et al. 2024 (Env Sci Eur 36:75, Gebiet 3): Ablage 57 009 / Abtrag 61 824 m³ → Schwebfracht φ = 0,078, Soll D/A 0,922
+    const BILANZ = Object.freeze({ schrittM: 1, band: 0.1, kegelMaxR: 12, schwebe: 1 - 57009 / 61824, soll: 57009 / 61824 });
     function kegelEdits(flaeche, apex, R, k) {
         const out = [];
         for (let i = 0; i < k; i++) {
@@ -1154,22 +1157,22 @@
     }
     function bilanzEdits(flaeche, abriss, apex) {
         const [A0] = bilanzGitter(flaeche, abriss)(abriss);
-        if (!(A0 > 0) || !apex || !Number.isFinite(flaeche(apex.x, apex.z))) return { edits: abriss.slice(), A: A0, D: 0 };
-        const [s, Rm] = [EDIT_FORM.kegelS, BILANZ.kegelMaxR];
-        // der Sektor faßt den Anteil 2·faecherHalb / 2π der Scheibe (90°: ein Viertel)
-        const k = Math.max(1, Math.ceil(A0 / (0.8 * ((EDIT_FORM.faecherHalb / Math.PI) * ((Math.PI * s * Rm ** 3) / 3)))));
+        if (!(A0 > 0) || !apex || !Number.isFinite(flaeche(apex.x, apex.z))) return { edits: abriss.slice(), A: A0, D: 0, S: 0 };
+        const [s, Rm, q] = [EDIT_FORM.kegelS, BILANZ.kegelMaxR, BILANZ.soll];
+        // der Sektor faßt den Anteil 2·faecherHalb / 2π der Scheibe (90°: ein Viertel); er trägt nur, was nicht in Schwebe geht
+        const k = Math.max(1, Math.ceil((q * A0) / (0.8 * ((EDIT_FORM.faecherHalb / Math.PI) * ((Math.PI * s * Rm ** 3) / 3)))));
         const mass = bilanzGitter(flaeche, abriss.concat(kegelEdits(flaeche, apex, Rm + 1, k)));
         let [lo, hi] = [0.5, Rm];
         for (let it = 0; it < 24; it++) {
             const R = (lo + hi) / 2;
             const [a, d] = mass(abriss.concat(kegelEdits(flaeche, apex, R, k)));
-            if (d < a) lo = R;
+            if (d < q * a) lo = R;
             else hi = R;
         }
         const R = (lo + hi) / 2;
         const edits = abriss.concat(kegelEdits(flaeche, apex, R, k));
         const [A, D] = mass(edits);
-        return { edits, A, D, R, m: s * R };
+        return { edits, A, D, S: Math.max(0, A - D), R, m: s * R };
     }
     // DIE STUFE: der größte Sprung einer Dicke f(x, 0) zwischen 0,25 m-Nachbarn auf x ∈ [a, b] (m) — 0 heißt glatt
     function kegelStufe(f, a, b) {
@@ -1196,24 +1199,28 @@
         while (hinterM < e.r && kegelDicke(e, -ax * (hinterM + 0.1), -az * (hinterM + 0.1)) > 0.01) hinterM += 0.1;
         return { grad, hinterM: Math.round(hinterM * 10) / 10 };
     }
-    // DER NERV DER BILANZ: hält D/A im Band? → null still, sonst { wert, schwelle } (Steinritz 2024: 0,92 im Gebiet 3, Band ± 10 %)
+    // DER NERV DER BILANZ: hält D/A im Band um das Soll der Quelle? → null still, sonst { wert, schwelle } (Steinritz 2024:
+    // 0,922 im Gebiet 3, Band ± 10 % relativ, also 0,830–1,014)
     function bilanzHaelt(A, D) {
         if (!(A > 0)) return null;
         const q = D / A;
-        return Math.abs(q - 1) <= BILANZ.band ? null : { wert: q, schwelle: BILANZ.band };
+        return Math.abs(q / BILANZ.soll - 1) <= BILANZ.band ? null : { wert: q, schwelle: BILANZ.band };
     }
-    // DER SELBSTTEST: das Ahrtal-Tal gesamt (0,63) und doppelte Ablage feuern; Gebiet 3 (0,92), die gelegte Bilanz einer
-    // Grube am Hang und kein Abtrag bleiben still. → [] oder die Verstöße
+    // DER SELBSTTEST: das Ahrtal-Tal gesamt (0,63), doppelte Ablage und eine Ablage ohne Fächer feuern; Gebiet 3 (0,92), die
+    // gelegte Bilanz einer Grube am Hang und kein Abtrag bleiben still; die Grube schickt φ·A in Schwebe. → [] oder die Verstöße
     function bilanzHaeltSelbsttest() {
         const v = [];
         if (!bilanzHaelt(1, 0.63)) v.push("Ablage 0,63 feuert nicht");
         if (!bilanzHaelt(1, 2)) v.push("doppelte Ablage feuert nicht");
+        if (!bilanzHaelt(1, 0.5)) v.push("halbe Ablage feuert nicht");
         if (bilanzHaelt(61824, 57009)) v.push("Gebiet 3 (0,92) feuert");
         if (bilanzHaelt(0, 5)) v.push("ohne Abtrag feuert");
         const grube = { x: 0, y: -2.5, z: 0, r: 3.5, mode: "carve" };
         const hang = (x, z) => editHoehe(-0.1 * x, x, z, [grube]);
         const B = bilanzEdits(hang, [{ ...grube, y: grube.y - 0.05 }], { x: 4.5, z: 0, dx: 1, dz: 0 });
         if (bilanzHaelt(B.A, B.D)) v.push(`die Grube am Hang feuert: ${(B.D / B.A).toFixed(3)}`);
+        if (!(Math.abs(B.D / B.A - BILANZ.soll) <= 0.01)) v.push(`die Grube legt D/A ${(B.D / B.A).toFixed(3)} statt ${BILANZ.soll.toFixed(3)}`);
+        if (!(Math.abs(B.A - B.D - B.S) <= 1e-9 && B.S > 0)) v.push(`die Grube schickt keine Schwebfracht: S ${B.S}`);
         // der Fächer ist ein Kegel ab dem Scheitel (Blair & McPherson 1994, Neigung 1,5–25°; Nant-yr-Wydd 1,93 ± 0,3°) und
         // STETIG: längs der Achse springt die Decke zwischen 0,25 m-Nachbarn um höchstens 0,05 m (die Ringe sprangen 4-mal)
         const F = B.edits.filter((e) => e.mode === "kegel");

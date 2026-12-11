@@ -1159,7 +1159,7 @@ class AnazhRealm_gelaende_boden {
         const riss = G.bilanzHaelt(A, D);
         if (riss || gelegt.length !== edits.length)
             this._bruchMelden(
-                `bilanz ${ort}: Ablage/Abtrag ${riss ? riss.wert.toFixed(2) : (D / Math.max(1e-9, A)).toFixed(2)} (Band 1 ± ${G.BILANZ.band}), Edits ${edits.length} → gelegt ${gelegt.length} · Täter gelaende-core bilanzEdits (platz7 C56)`
+                `bilanz ${ort}: Ablage/Abtrag ${riss ? riss.wert.toFixed(2) : (D / Math.max(1e-9, A)).toFixed(2)} (Band ${G.BILANZ.soll.toFixed(2)} ± ${G.BILANZ.band * 100} %, Schwebfracht ${G.BILANZ.schwebe.toFixed(3)}), Edits ${edits.length} → gelegt ${gelegt.length} · Täter gelaende-core bilanzEdits (platz7 C56)`
             );
         return gelegt;
     }
