@@ -9109,6 +9109,32 @@
     // (n Vertices) · H `himmelsSicht` (null: alles unter dem Himmel) · C die Säulen-Farbe (wird zum Stoff gemischt) ·
     // feuchte(x, z, y) die Feuchte des Wirts. → { schutt: Float32Array(n) (das Gewicht des Schutts, der Detail-Term legt sein
     // Korn auf), feuchte (womit das Moos gerechnet wurde; undefined ohne Fels) }.
+    // Der Kasten [x0, x1, z0, z1] aller Vertices unter dem Himmel, wenn der Kasten (3 R) eines Kraters des Teils ihn berührt — sonst null
+    function kraterImKasten(L, P, H, n) {
+        const T = ortDer(L).teil;
+        const K = T && T.delta.krater;
+        if (!K || !K.length) return null;
+        let x0 = Infinity,
+            x1 = -Infinity,
+            z0 = Infinity,
+            z1 = -Infinity;
+        for (let i = 0; i < n; i++) {
+            if (H && H[i] < 1) continue;
+            const x = P[3 * i],
+                z = P[3 * i + 2];
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (z < z0) z0 = z;
+            if (z > z1) z1 = z;
+        }
+        if (!(x1 >= x0)) return null;
+        for (let i = 0; i < K.length; i++) {
+            const k = K[i];
+            const r = 1.5 * k.dM;
+            if (k.x + r > x0 && k.x - r < x1 && k.z + r > z0 && k.z - r < z1) return [x0, x1, z0, z1];
+        }
+        return null;
+    }
     function felsStoff(L, B, o, P, N, I, H, C, n, feuchte) {
         const G = felsGeologie(L);
         const SW = new Float32Array(n);
@@ -9124,6 +9150,16 @@
             if (x > gx1) gx1 = x;
             if (z < gz0) gz0 = z;
             if (z > gz1) gz1 = z;
+        }
+        // DIE DECKE DES NAPFS liegt flach (McGetchin, Settle & Head 1973: geschlossen bis 2–3 R): berührt ein Krater-Kasten (3 R)
+        // das Netz, umfasst der Kasten des Gitters jeden Vertex unter dem Himmel — das Netz trägt den Schutt wie `felsStoffPunkt`
+        // (dort ohne Steil-Tor), ohne Krater bleibt der Kasten steil (byte-gleich, kein Höhen-Ruf mehr)
+        const napf = kraterImKasten(L, P, H, n);
+        if (napf) {
+            gx0 = napf[0];
+            gx1 = napf[1];
+            gz0 = napf[2];
+            gz1 = napf[3];
         }
         if (gx1 >= gx0) {
             const nx = Math.max(2, Math.ceil((gx1 - gx0) / o.schuttGitter) + 1);
