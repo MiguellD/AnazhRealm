@@ -3339,7 +3339,21 @@ class AnazhRealm_studio_bruecke {
     // eines klassischen Buchs wie foundry-core, der Rumpf einer IIFE; `fest`: die Ebene, die der Rufer nennt — die Ebene eines
     // gesuchten Glieds, `_kernPlaene`) —, je bis zur nächsten Code-Zeile auf dieser Ebene, die keine
     // schließende Klammer ist; was dazwischen steht (Kopf, Anweisungen, der Export), ist der Rumpf. Eine Kommentar-Zeile endet nichts
+    // (ein Gedächtnis seines Texts: der Tausch eines Buchs zerlegt denselben neuen Text in `_buchWirkung`, `_kernGiesser` und bei den
+    // Lesern — 19 198 Zeilen koerper-core je Mal; der Schlüssel ist der Text selbst und die Ebene, die letzten acht Texte bleiben. Kein
+    // Rufer ändert, was zurückkommt)
     static _buchGlieder(text, fest = null) {
+        const M = AnazhRealm._buchGliederMemo || (AnazhRealm._buchGliederMemo = new Map());
+        const s = String(text);
+        const je = M.get(s) || new Map();
+        if (je.has(fest)) return je.get(fest);
+        const r = AnazhRealm._buchGliederRoh(s, fest);
+        M.delete(s);
+        M.set(s, je.set(fest, r));
+        if (M.size > 8) M.delete(M.keys().next().value);
+        return r;
+    }
+    static _buchGliederRoh(text, fest) {
         const zeilen = String(text).split("\n");
         const erkl =
             /^(\s*)(?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))/;
