@@ -524,7 +524,10 @@ async function folgeBefehl() {
                 g("commit", "-q", "-am", "eigen Konflikt");
                 pruef(ziel, ["a.txt"]); // dieselbe Zeile, zwei Fassungen
                 // derselbe Dreiweg unter einem Treiber des Pfads: der Treiber richtet (wie git selbst), nie der blanke Zeilen-Dreiweg
-                g("config", "merge.nimm.driver", `node -e "require('fs').copyFileSync(process.argv[2],process.argv[1])" %A %B`);
+                // der Treiber als Datei (A38: `node -e "…"` trägt Zeichen der Schale, `befehlArgv` las ihn als null — der Selbsttest stand rot)
+                const nimm = path.join(d, ".git", "nimm.cjs").replace(/\\/g, "/");
+                fs.writeFileSync(nimm, "require('fs').copyFileSync(process.argv[3], process.argv[2]);\n");
+                g("config", "merge.nimm.driver", `node ${nimm} %A %B`);
                 schreib(".gitattributes", "a.txt merge=nimm\n");
                 pruef(ziel, null);
                 fs.rmSync(path.join(d, ".gitattributes"));
@@ -624,16 +627,37 @@ async function folgeBefehl() {
                 // 10 min bleibt liegen und sagt es · nach dem Fenster hebt sie wieder · ohne Baum der Linie wirft sie beim Namen
                 {
                     const gesagt = [], geweckt = []; // prettier-ignore
-                    const wd = (zeichen, lebt, t) => WERKBANK_NAMEN.wacheDa((z) => gesagt.push(z), { linie: "/linie", zeichen: () => zeichen, lebt: () => lebt, wecke: (l) => (geweckt.push(l), { tot: 7, pid: 9, baum: "linie" }), jetzt: t }).catch((e) => e.message); // prettier-ignore
+                    const zettel = [], getoetet = []; // prettier-ignore
+                    // (A38) jeder Fall ohne Datei: Herz, letzte Zeile und Zettel stehen im Fall; `herzVon` null = ein Wächter alten Codes
+                    const wd = (zeichen, lebt, t, x = {}) => WERKBANK_NAMEN.wacheDa((z) => gesagt.push(z), { linie: "/linie", zeichen: () => zeichen, lebt: () => lebt, herz: () => null, letzte: () => "Error: Sockel zu", ablegen: (z) => zettel.push(z), wecke: (l) => (geweckt.push(l), { tot: 7, pid: 9, baum: "linie" }), jetzt: t, ...x }).catch((e) => e.message); // prettier-ignore
                     WERKBANK_NAMEN.wacheWiederkehr.length = 0;
                     const w0 = [await wd(null, false, 1e6), await wd({ pid: 7 }, true, 1e6)];
                     const w1 = [await wd({ pid: 7 }, false, 1e6), await wd({ pid: 7 }, false, 1e6 + 1), await wd({ pid: 7 }, false, 1e6 + 2)];
                     const w4 = await wd({ pid: 7 }, false, 1e6 + 3);
                     const w5 = await wd({ pid: 7 }, false, 1e6 + 600e3 + 3);
-                    const ohne = await WERKBANK_NAMEN.wacheDa(() => {}, { zeichen: () => ({ pid: 7 }), lebt: () => false, wecke: () => null, jetzt: 3e6 }).catch((e) => e.message); // prettier-ignore
+                    const ohne = await WERKBANK_NAMEN.wacheDa(() => {}, { zeichen: () => ({ pid: 7 }), herz: () => null, letzte: () => null, ablegen: () => {}, lebt: () => false, wecke: () => null, jetzt: 3e6 }).catch((e) => e.message); // prettier-ignore
                     WERKBANK_NAMEN.wacheWiederkehr.length = 0;
-                    if (w0.some((x) => x !== null) || w1.some((x) => x !== null) || w5 !== null || geweckt.length !== 4 || geweckt[0] !== "/linie" || gesagt.length !== 4 || !/Wächter des Geräts war tot \(Prozess 7.*gehoben: Prozess 9 aus dem Baum linie/.test(gesagt[0])) f.push(`wacheDa: ${JSON.stringify([w0, w1, w5, geweckt.length, gesagt[0]])}`); // prettier-ignore
-                    if (!/starb 4-mal binnen 10 min — er bleibt liegen/.test(String(w4)) || !/kam nicht wieder/.test(String(ohne))) f.push(`wacheDa hält die Grenze nicht oder schweigt ohne Baum: ${w4} · ${ohne}`); // prettier-ignore
+                    if (w0.some((x) => x !== null) || w1.some((x) => x !== null) || w5 !== null || geweckt.length !== 4 || geweckt[0] !== "/linie" || gesagt.length !== 4 || !/Wächter des Geräts war tot \(Prozess 7: sein Prozess endete · letzte Zeile „Error: Sockel zu“\).*gehoben: Prozess 9 aus dem Baum linie/.test(gesagt[0]) || zettel.length !== 4 || zettel[0].grund !== "sein Prozess endete" || zettel[0].um !== 1e6) f.push(`wacheDa: ${JSON.stringify([w0, w1, w5, geweckt.length, gesagt[0], zettel[0]])}`); // prettier-ignore
+                    if (!/starb 4-mal binnen 10 min \(sein Prozess endete\) — er bleibt liegen/.test(String(w4)) || !/kam nicht wieder/.test(String(ohne))) f.push(`wacheDa hält die Grenze nicht oder schweigt ohne Baum: ${w4} · ${ohne}`); // prettier-ignore
+                    // (A38) LEBT, FEHLT IM RAUM: (a) das Herz schlägt, der Raum antwortete zuletzt vor 10 min → die Folge beendet ihn und hebt ihn, der
+                    // Zettel trägt Grund und letzte Zeile; (b) sein Takt steht (Herz 10 min alt) → ebenso; (c) gesund im Raum (vor 15 s) und das Herz
+                    // eines fremden Prozesses (die Ablösung) rühren ihn nie; (d) Mutante „lebt = gesund“ (bis 11.12.) → er bleibt liegen
+                    const T = 5e6;
+                    const krank = (herz, x = {}) => { let lebt = true; return wd({ pid: 7, seit: T - 3600e3 }, null, T, { lebt: () => lebt, herz: () => herz, toete: (p) => (getoetet.push(p), (lebt = false)), warte: async () => {}, ...x }); }; // prettier-ignore
+                    const vor = [gesagt.length, zettel.length];
+                    const ka = await krank({ pid: 7, um: T - 15e3, raumUm: T - 600e3 });
+                    const kb = await krank({ pid: 7, um: T - 600e3, raumUm: T - 600e3 });
+                    const kc = [await krank({ pid: 7, um: T - 15e3, raumUm: T - 15e3 }), await krank({ pid: 8, um: T - 600e3, raumUm: T - 600e3 })];
+                    const km = await krank({ pid: 7, um: T - 15e3, raumUm: T - 600e3 }, { mutante: "lebt = gesund" });
+                    const zah = (n) => zettel[vor[1] + n] || {};
+                    WERKBANK_NAMEN.wacheWiederkehr.length = 0;
+                    if (ka !== null || kb !== null || kc.some((x) => x !== null) || getoetet.join() !== "7,7" || gesagt.length - vor[0] !== 2 || zettel.length - vor[1] !== 2 || !/^sein Prozess lebt, er fehlt im Raum seit \d\d:\d\d$/.test(zah(0).grund || "") || zah(0).zeile !== "Error: Sockel zu" || !/^sein Prozess lebt, sein Takt steht seit/.test(zah(1).grund || "") || !/Wächter des Geräts war krank \(Prozess 7: sein Prozess lebt, er fehlt im Raum/.test(gesagt[vor[0]] || "")) f.push(`(A38) lebt, fehlt im Raum: ${JSON.stringify([ka, kb, kc, getoetet, zettel.slice(vor[1]), gesagt.slice(vor[0])])}`); // prettier-ignore
+                    if (km !== null || getoetet.length !== 2 || zettel.length - vor[1] !== 2) f.push("(A38) Mutante „lebt = gesund“ blieb grün — der lebende Wächter ohne Raum bliebe liegen"); // prettier-ignore
+                    // ein Kranker, der nicht endet, wird nie doppelt gehoben; die letzte Zeile eines Stapels ist der Fehler, nie ein Rahmen
+                    const zaeh = await wd({ pid: 7, seit: T - 3600e3 }, true, T + 1, { herz: () => ({ pid: 7, um: T, raumUm: T - 600e3 }), toete: () => {}, warte: async () => {} }); // prettier-ignore
+                    WERKBANK_NAMEN.wacheWiederkehr.length = 0;
+                    const stapel = WERKBANK_NAMEN.wacheLetzteZeile("bereit\nC:\\x\\buch-wache.cjs:12\n    throw e;\nError: Sockel zu\n    at a (x.js:1:1)\n    at b (y.js:2:2)\n\nNode.js v22.1.0\n"); // prettier-ignore
+                    if (!/krank \(Prozess 7: .*\) und endet nicht/.test(String(zaeh)) || getoetet.length !== 2 || stapel !== "Error: Sockel zu" || WERKBANK_NAMEN.wacheLetzteZeile("\n\n") !== null) f.push(`(A38) der zähe Kranke oder die letzte Zeile: ${zaeh} · ${stapel}`); // prettier-ignore
                 }
                 // DIE REISE DES SPEICHERS (takt 7): Markt → Nami → Markt — die Rückkehr nennt den Rest am Abschied des Markts
                 const sA = { mb: 1400, isolate: [{ name: "seite", mb: 500 }, { name: "feld", mb: 900 }] };
