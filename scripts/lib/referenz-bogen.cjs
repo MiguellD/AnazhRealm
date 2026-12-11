@@ -1022,7 +1022,7 @@ async function spiegelMassSeite() {
     // um s/√N): die Kräuselung des Sees ist Rauschen, das mit 0,02 Zellen/s treibt (bild-sicht `kraeuselLage`) — ein Bild je Pose
     // an der Ladezeit war eine Stichprobe ihrer Phase, r derselben Pose sprang zwischen zwei Läufen um 0,27 (0,6/rainy 0,737 ↔
     // 0,469). Die Pose zählt ihre Blöcke über PHASEN Bilder im Abstand PHASE_S (100 s = zwei Zellen des Rauschens)
-    const [PHASEN, PHASE_S] = [8, 12.5];
+    const [PHASEN, PHASE_S, AUFWAERM] = [8, 12.5, 16]; // AUFWAERM: Bilder je Aufnahme, ein halber Halton-Zyklus (31)
     let tJetzt = T_HALT;
     Object.defineProperty(R, "_bildZeit", { configurable: true, enumerable: true, get: () => tJetzt, set() {} });
     // (B16 werkzeug1) DER HIMMEL IST EINE FUNKTION DER POSE (JCGM 200:2012 VIM 2.20: Wiederholbedingung heißt jede Eingabe gleich):
@@ -1044,9 +1044,23 @@ async function spiegelMassSeite() {
     const pose = async () => {
         // gelesen wird die Leinwand im selben Bild, das `bild` als ganz meldete (die Bühne darf ein Bild verweigern, wenn ihr Takt es
         // schon zeichnete oder die Leine hält: dann das nächste, ≤ 30 Bilder)
+        // (B16 platz7) DIE GESCHICHTE IST EINE FUNKTION DER AUFNAHME (Epic Movie Render Queue 2020: je Schuss verworfene
+        // Aufwärm-Bilder, bis die zeitliche Geschichte steht): die Zeit-Auflösung mittelt seit ihrem Neubeginn über die Halton-Folge
+        // (bild-kosten `_anlauf`, vendor TRAANode `_jitterIndex`) — die Aufnahme las, was die Phasen davor und der Takt hinterließen,
+        // und dieselbe Pose trug in Nebel und Regen zwischen zwei kalten Läufen r 0,177 auseinander (Sonne glatt ≤ 0,065). Jede
+        // Aufnahme beginnt die Geschichte neu, zieht Halton ab 0 und liest das Bild, das genau AUFWAERM Versätze trägt
         const lies = async () => {
+            const z = S.traaNode, neu = () => (S._traaR && (S._traaR.neu = true), z && (z._jitterIndex = 0)); // prettier-ignore
             let ganz = false;
-            for (let i = 0; i < 30 && !ganz; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne());
+            neu();
+            for (let i = 0; i < 30 + 4 * AUFWAERM; i++) {
+                await new Promise((ok) => requestAnimationFrame(ok));
+                ganz = zeichne();
+                const j = z ? z._jitterIndex : AUFWAERM;
+                if (ganz && j === AUFWAERM) break;
+                if (j > AUFWAERM) neu(); // der Takt zeichnete über das Fenster hinaus: neu beginnen
+                ganz = false;
+            }
             if (!ganz) return null;
             g.drawImage(S.renderer.domElement, 0, 0, W, H);
             const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
@@ -1141,6 +1155,8 @@ async function spiegelMassSeite() {
     // steht ab jetzt im Wort (derselbe Weg wie „schon dort, kein Übergang nötig“) — in `zeichne`, vor jedem Bild der Ruhe
     const wetterSetzen = (w) => (U && typeof U.wetter === "function" ? U.wetter(w) : R._setWeather(w, "human"));
     const ist = () => ({ wetter: S.weather, ms: R._windAt(see0.x, see0.z, R._bildZeit || 0).ms });
+    // (B16 platz7) DIE KRÄUSELUNG DER POSE steht in ihrer Zeile (`K`, uLakeRipple aus dem Wind des Worts): fünf kalte Läufe trugen
+    // je Wetter dieselbe (0,154 · 0,121 · 0,304), r derselben Pose wanderte dennoch bis 0,62 — der Wind des Sees ist es nicht
     // DER EINE SCHREIBER DER UHR DER BÜHNE (huelle `B.uhr`): er hält die Stunde gegen die Adresse — `setTimeOfDay` am Wirt allein
     // stand dagegen: die Reihe hielt `uhr=0.8699` in der Adresse, 12 Posen in der Nacht, spiegel_min 0,378 → −0,114 (C61 platz6 11.12.)
     const uhrSetzen = (u) => U.uhr(u);
@@ -1194,7 +1210,7 @@ async function spiegelMassSeite() {
             if (e.r != null) rs.push(e.r);
             if (e.steht) steht++;
             if (e.steht) ws.push(e.wasser);
-            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}${e.steht && e.phasen < PHASEN ? `/Phasen ${e.phasen} von ${PHASEN}` : ""}`); // prettier-ignore
+            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}${e.steht && e.phasen < PHASEN ? `/Phasen ${e.phasen} von ${PHASEN}` : ""}/K${S.hydroSurfaceUniforms && S.hydroSurfaceUniforms.lakeRipple ? (+S.hydroSurfaceUniforms.lakeRipple.value).toFixed(3) : "-"}`); // prettier-ignore
         }
     // DER ENTSCHEID-ZUG: Mittag, klar (Wind des Worts klar ≈ 1 m/s, Cox-Munk σ² 0,008) — spiegelt das Wasser hier, trägt das
     // Kräuseln aus dem Wind; Fresnel null heißt: kein Himmel im Spiegel (ROT)
@@ -1214,7 +1230,7 @@ async function spiegelMassSeite() {
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
-        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Geschichte neu + ${AUFWAERM} Bilder · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,
