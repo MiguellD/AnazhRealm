@@ -3623,7 +3623,7 @@
     // (`planetKrater`, Radius `KRATER.kachelKm`) — die Form in Metern der Welt um den Ort (x Ost, z Süd); Leser: gelaende-core
     // `kraterY` an der Höhe jeder Reise-Welt (der Anker trägt keinen: die Heimat liest den Planeten nie)
     d.krater = planetKrater(S.plan, breite, laenge, S.zeitMa, KRATER.kachelKm).map((k) => ({ x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM,
-      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0 }));
+      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0, frisch: k.frisch }));
     o.delta = d; return o;
   }
   // ortRoh liest den Anker der Heimat `hp`, den sein Aufrufer am Schlüssel des Ort-Gesetzes fand (planetOrt, ortAnkerRoh)
@@ -4221,7 +4221,17 @@
   const KRATER = Object.freeze({
     n20JeKm2A: 0.36e-14, steigung: 2, dMinM: 100, klassen: 11, uebergangKm: 3.2,
     tiefeA: 0.196, tiefeB: 1.01, randA: 0.036, randB: 1.01, komplexB: 0.301, bergA: 0.0049, bergB: 1.297, bodenAnteil: 0.4,
-    auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16,
+    auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16, frischWahl: 0.95, ddBand: 0.2,
+    // DER NAPF (C34): Tiefe über dem Boden ~ rho^napfN — USGS 3DEP West-Ost durch Meteor Crater (D 1170 m, d 163 m) trägt bei r/R
+    // 0,25 · 0,5 · 0,75 den Anteil 0,008 · 0,074 · 0,363 der Tiefe (`profilMeteor`), die Parabel (n 2) liegt 14,4 % daneben, n 3,5 0,5 %
+    napfN: 3.5, profilR: Object.freeze([0.25, 0.5, 0.75]), profilMeteor: Object.freeze([0.008, 0.074, 0.363]),
+    // DIE WAND: die Neigung am Rand ist n·d/R — Meteor (n 3,5, d 163 m, R 585 m) steht dort bei atan(0,975) = 44,3°, steiler hält
+    // der Schutt nicht; ein tieferer Napf (Pike d/D 0,19) flacht n auf tan(44°)·R/d ab, statt die Wand über den Schutt zu stellen
+    wandGrad: 44,
+    // DAS RELIEF (C34 R1): ein frischer Krater ist kein Drehkörper — Meteor Crater trägt den Rand 45 m über dem Umland (IUGS/Kring 2007)
+    // gegen Pike 0,036·D = 42 m, um den Umfang im Pike-Band ±25 % (Harmonische 2–6 aus der Saat, der Grundriss ist eckig, Shoemaker
+    // 1963); die Decke ist ein Hügel-Feld (hummocky, Melosh 1989 Kap. 6), dessen Höhe mit ihrer Dicke t(r) wächst, dazu radiale Rippen
+    randSchwank: 0.4, huegel: 0.5, huegelZellen: 48, huegelRho: 0.12, // Strahlen sind Albedo, kein Relief (Melosh 1989: duenne Streifen)
     vKmS: 20, rhoImpaktor: 2700, rhoZiel: 2500, winkelGrad: 45,
     vorbilder: Object.freeze([
       Object.freeze({ name: 'Meteor Crater', lM: 40, vKmS: 12, rho: 7800, winkelGrad: 45, dM: 1190 }),
@@ -4322,6 +4332,90 @@
         if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && k.tiefeM <= wahl.tiefeMaxM &&
           (!best || k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z)) best = k;
     return best;
+  }
+  // DER NERV DES NAPFS (S1): ein einfacher frischer Krater trägt Tiefe/Durchmesser 0,2 ± `ddBand` (Pike 1977 d = 0,196·D^1,01 km;
+  // Stopar et al. 2017, LOLA: 0,17–0,21) und am Boden der Welt die Tiefe seines Gesetzes — `istTiefeM` Rand bis Mitte an der Höhe des
+  // Wirts; O(1) auf Werten, die der Satz ohnehin rechnet → null | der Grund (verwitterte und komplexe Krater fragt er nicht)
+  function kraterHaelt(k, istTiefeM) {
+    if (!k || !(k.dM > 0) || !Number.isFinite(k.frisch)) return 'der Krater trägt keine Form (dM ' + (k && k.dM) + ', frisch ' + (k && k.frisch) + ')';
+    if (k.komplex || k.frisch < KRATER.frischWahl) return null;
+    const dd = k.tiefeM / (k.frisch * k.dM);
+    if (Math.abs(dd / 0.2 - 1) > KRATER.ddBand) return 'Tiefe/Durchmesser des Gesetzes ' + dd.toFixed(3) + ' liegt neben 0,2 ± ' + KRATER.ddBand * 100 + ' % (D ' + k.dM.toFixed(0) + ' m)';
+    const ab = istTiefeM / k.tiefeM - 1;
+    if (!(Math.abs(ab) <= KRATER.ddBand)) return 'der Boden trägt ' + (+istTiefeM).toFixed(1) + ' m statt ' + k.tiefeM.toFixed(1) + ' m Tiefe (' + (100 * ab).toFixed(0) + ' %, D ' + k.dM.toFixed(0) + ' m)';
+    return null;
+  }
+  // DIE FORM ÜBER DEM GRUND (C34, die eine Quelle für gelaende-core `kraterY` und das Studio): der Hub eines Kraters bei rho = r/R über
+  // dem geebneten Grund — innen der Napf randM − tiefeM·(1 − rho^napfN) (USGS 3DEP Meteor Crater), komplex der flache Boden bis 0,4 R
+  // mit Zentralberg (Hale & Grieve 1982), außen die Auswurf-Decke randM·(rho^−3 − 1/27)/(1 − 1/27) bis 3 R (McGetchin et al. 1973)
+  // der Exponent des Napfs: Meteors n, abgeflacht, wo n·d/R die Wand über tan(wandGrad) stellte (die Randneigung ist n·d/R)
+  const WAND_TAN = Math.tan((KRATER.wandGrad * Math.PI) / 180);
+  function kraterNapfN(k) {
+    return Math.min(KRATER.napfN, (WAND_TAN * k.dM) / (2 * k.tiefeM));
+  }
+  // die Neigung der Wand am Rand in Grad (die Steigung des Napfs bei rho 1)
+  function kraterWandGrad(k) {
+    return (Math.atan((kraterNapfN(k) * 2 * k.tiefeM) / k.dM) * 180) / Math.PI;
+  }
+  // die Saat eines Kraters (Ort und Größe; das Studio ohne Ort trägt 0) und ein Hash auf ihr → 0 … 1
+  function kraterSaat(k) {
+    return (Math.imul(Math.round(k.x || 0), 73856093) ^ Math.imul(Math.round(k.z || 0), 19349663) ^ Math.round(k.dM)) | 0;
+  }
+  function kraterHash(i, j, s) {
+    let h = Math.imul(i ^ Math.imul(j, 0x27d4eb2d) ^ Math.imul(s, 0x165667b1), 0x9e3779b1);
+    h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+    return (h >>> 0) / 4294967296;
+  }
+  // der Rand um den Umfang: Harmonische 2–6 mit Gewicht 1/m und Phasen aus der Saat → −1 … 1
+  function kraterRandSchwank(s, a) {
+    let v = 0, n = 0;
+    for (let m = 2; m <= 6; m++) { v += Math.cos(m * a + 2 * Math.PI * kraterHash(m, 0, s)) / m; n += 1 / m; }
+    return v / n;
+  }
+  // das Hügel-Feld der Decke: Wert-Rauschen polar (Zellen `huegelRho` radial, `huegelZellen` um den Umfang, periodisch), zwei Oktaven → −1 … 1
+  function kraterHuegel(s, rho, a) {
+    let v = 0;
+    for (let o = 0; o < 2; o++) {
+      const N = KRATER.huegelZellen << o, u = ((((a / (2 * Math.PI)) % 1) + 1) % 1) * N, w = (rho / KRATER.huegelRho) * (1 << o);
+      const i0 = Math.floor(u), j0 = Math.floor(w), fu = u - i0, fw = w - j0, su = fu * fu * (3 - 2 * fu), sw = fw * fw * (3 - 2 * fw);
+      const g = (i, j) => 2 * kraterHash(i % N, j, s + o) - 1;
+      v += ((g(i0, j0) * (1 - su) + g(i0 + 1, j0) * su) * (1 - sw) + (g(i0, j0 + 1) * (1 - su) + g(i0 + 1, j0 + 1) * su) * sw) / (1 + o);
+    }
+    return v / 1.5;
+  }
+  // kraterNapf(k, rho, a): ohne Azimut `a` der mittlere Drehkörper (Profil, d/D), mit ihm das Relief — der Rand randM·(1 + randSchwank·v(a))
+  // geht innen mit rho^n zur Mitte aus (die Tiefe unter der Ebene bleibt), außen trägt die Decke t·Rand·(1 + Hügel ab 1,3 R) + Rippen
+  function kraterNapf(k, rho, a) {
+    if (rho >= 3) return 0;
+    const az = Number.isFinite(a), s = az ? kraterSaat(k) : 0;
+    const g = az ? KRATER.randSchwank * kraterRandSchwank(s, a) : 0;
+    if (rho > 1) {
+      const t = (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
+      if (!az) return t;
+      const f = Math.min(1, (rho - 1) / 0.3), weich = f * f * (3 - 2 * f);
+      return t * (1 + g) * (1 + KRATER.huegel * weich * kraterHuegel(s, rho, a));
+    }
+    const rand = k.randM * g * Math.pow(rho, k.komplex ? 2 : kraterNapfN(k));
+    if (!k.komplex) return rand + k.randM - k.tiefeM * (1 - Math.pow(rho, kraterNapfN(k)));
+    if (rho > 0.4) return rand + k.randM - k.tiefeM * (1 - ((rho - 0.4) / 0.6) ** 2);
+    return rand + k.randM - k.tiefeM + k.bergM * Math.exp(-((rho / 0.12) ** 2));
+  }
+  // DER GRUND DES KRATERS (C34): welcher Stoff bei rho = r/R obenauf liegt, aus der Form selbst — innen der Fels der Wand, wo die Neigung
+  // des Napfs über 30° steht (der Schutt hält ≈ 30–35°, darunter rieselt die Brekzie zum Boden), außen die Auswurf-Decke, solange ihre
+  // Dicke (McGetchin et al. 1973, t ~ (r/R)^−3) über 1/8 des Rands liegt — bei ≈ 2 R, wo die geschlossene Decke endet (Melosh 1989)
+  // → { fels, auswurf } je 0 … 1 (fels nur innen, auswurf nur außen)
+  const FELS_TAN = [Math.tan(Math.PI / 9), Math.tan(Math.PI / 6)];
+  function kraterGrund(k, rho, a) {
+    if (!(rho >= 0) || !(k.randM > 0)) return { fels: 0, auswurf: 0 };
+    if (rho > 1) return { fels: 0, auswurf: Math.min(1, (8 * Math.max(0, kraterNapf(k, rho, a))) / k.randM) };
+    const n = k.komplex ? 2 : kraterNapfN(k), neig = (2 * k.tiefeM * n * Math.pow(rho, n - 1)) / k.dM;
+    return { fels: Math.max(0, Math.min(1, (neig - FELS_TAN[0]) / (FELS_TAN[1] - FELS_TAN[0]))), auswurf: 0 };
+  }
+  // das Profil eines Napfs gegen die gemessene Kurve: `anteil(f)` der Tiefe bei r/R f (Rand bis Mitte) → mittlere Abweichung in %
+  function kraterProfilAbw(anteil) {
+    let s = 0;
+    for (let i = 0; i < KRATER.profilR.length; i++) s += Math.abs(anteil(KRATER.profilR[i]) - KRATER.profilMeteor[i]);
+    return (100 * s) / KRATER.profilR.length;
   }
   // S2 DIE ENERGIE: die Abweichung des Gesetzes von den Vorbildern (Prozent, je Vorbild) auf der Schwere der Erde
   function kraterVorbildAbw() {
@@ -4439,7 +4533,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterNapfN, kraterWandGrad, kraterGrund, kraterProfilAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

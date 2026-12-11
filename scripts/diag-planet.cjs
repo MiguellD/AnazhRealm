@@ -2150,6 +2150,41 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   else if (argv[0] === '--bytes') drucken('Bytes', bytes());
   else if (argv[0] === '--anker') { const selbst = argv.includes('--selftest') || argv.includes('--selbsttest'), a = ns(), U = ankerWand(selbst); drucken('Anker' + (selbst ? ' Selbsttest' : '') + ' · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(1) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--jahreszeit') { const U = []; if (argv.includes('--selbsttest')) jahreszeitSelbsttest((name, ok, wert) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert })); jahreszeitZeile((name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }), jahreszeit(P, ortGesetz())); drucken('Jahreszeiten-Vertrag · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
+  else if (argv[0] === '--krater') { // Karte 2 planet.geologie.einschlag#1: die Krater der Kachel an 48 Orten gleicher Fläche, drei Saaten — das Maß über ALLE
+    // Krater (verwittert, komplex) gegen das Maß über die einfachen frischen, die das Wort nennt; der Nerv `kraterHaelt` still am Gesetz, provoziert feuernd
+    const U = [], abw = (k) => Math.abs(k.tiefeM / k.dM / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0; const a = ns();
+    for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen), R = plan.koerper.radiusKm * 1000; for (let i = 0; i < 16; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 16), l = (((i * 137.508) % 360) - 180) * Math.PI / 180;
+      // wie die Reise (voxel-worker `planet-krater`): der nächste wählbare Napf, dann die Kachel um ihn
+      const z = P.planetKraterNaechst(plan, b, l, 0, 12800, { frischMin: P.KRATER.frischWahl, dMinM: 200, tiefeMaxM: 100 }); if (!z) continue;
+      const bz = b - z.z / R, lz = l + z.x / (R * Math.max(1e-3, Math.cos(b)));
+      for (const k of P.planetKrater(plan, bz, lz, 0, P.KRATER.kachelKm)) { nAlle++; alle = Math.max(alle, abw(k)); if (k.komplex || k.frisch < P.KRATER.frischWahl) continue; nNapf++; napf = Math.max(napf, abw(k)); if (P.kraterHaelt(k, k.tiefeM)) bruch++; } } }
+    U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
+    U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
+    U.push({ name: 'Nerv still', urteil: bruch === 0 ? 'GRÜN' : 'ROT', wert: bruch });
+    // C34: das Profil des Napfs (planet-core kraterNapf) gegen Meteor Crater 3DEP, daneben die frühere Parabel
+    const kN = { dM: 1170, tiefeM: 163, randM: 40, komplex: 0 }, anteil = (n) => (f) => (n ? Math.pow(f, n) : (P.kraterNapf(kN, f) - P.kraterNapf(kN, 0)) / kN.tiefeM);
+    const pN = P.kraterProfilAbw(anteil(0)), pP = P.kraterProfilAbw(anteil(2));
+    U.push({ name: 'profil_reale_krater_pct (Kern, Napf gegen Meteor 3DEP)', urteil: pN <= 15 ? 'GRÜN' : 'ROT', wert: pN.toFixed(1) + ' % · Parabel ' + pP.toFixed(1) + ' %', schwelle: '≤ 15 %' });
+    // C34 die Wand: der frische Pike-Napf von Meteors Größe — Neigung am Rand mit Meteors n (vorher) und mit der Wand-Grenze (jetzt)
+    const FP = P.kraterForm(1170, 9.81), kP = { dM: 1170, tiefeM: FP.tiefeM, randM: FP.randM, komplex: 0 };
+    const wV = (Math.atan((P.KRATER.napfN * 2 * kP.tiefeM) / 1170) * 180) / Math.PI, wJ = P.kraterWandGrad(kP);
+    const pPike = P.kraterProfilAbw((f) => (P.kraterNapf(kP, f) - P.kraterNapf(kP, 0)) / kP.tiefeM);
+    U.push({ name: 'Wandneigung am Rand in Grad (Pike-Napf D 1170 m, d/D ' + (kP.tiefeM / 1170).toFixed(3) + ', n ' + P.kraterNapfN(kP).toFixed(2) + ')', urteil: wJ <= P.KRATER.wandGrad + 0.01 ? 'GRÜN' : 'ROT', wert: wV.toFixed(1) + ' -> ' + wJ.toFixed(1) + ' Grad · Profil gegen Meteor ' + pPike.toFixed(1) + ' %', schwelle: '≤ 44 · Profil ≤ 15 %' });
+    // C34 der Rand und der Grund: Randhöhe gegen Pike 1977 (h = 0,036 D^1,01 km, ±25 %), die geschlossene Decke (auswurf 1) bis ≈ 2 R
+    // (Melosh 1989, ±0,5 R), die Stoff-Klassen obenauf (Ebene · Auswurf · Brekzie · Fels) über rho 0 … 4 aus `kraterGrund`
+    const hPike = 40, hAbw = Math.abs(kP.randM / hPike - 1) * 100; let rDecke = 1, kl = new Set(); // Meteor 3DEP: der Rand 40 m über der Ebene
+    for (let i = 0; i <= 400; i++) { const r = i / 100, G = P.kraterGrund(kP, r); if (r > 1 && G.auswurf >= 1) rDecke = r; kl.add(r > 1 ? (G.auswurf >= 0.5 ? 'auswurf' : 'ebene') : G.fels >= 0.5 ? 'fels' : 'brekzie'); }
+    U.push({ name: 'Rand und Decke (Pike-Napf D 1170 m)', urteil: hAbw <= 25 && Math.abs(rDecke - 2) <= 0.5 && kl.size >= 4 ? 'GRÜN' : 'ROT', wert: 'Rand ' + kP.randM.toFixed(1) + ' m gegen Meteor 3DEP ' + hPike.toFixed(1) + ' m (' + hAbw.toFixed(1) + ' %) · Decke geschlossen bis ' + rDecke.toFixed(2) + ' R · Stoff-Klassen ' + kl.size, schwelle: '≤ 25 % · 2 ± 0,5 R · ≥ 4' });
+    // C34 das Relief aus der Saat (Shoemaker 1963 eckiger Grundriss, Melosh 1989 Hügel-Decke): Rand max/min 1,5 … 2,5, Decke bei 1,2 R
+    // streut ≥ 10 %, der Wall aus Augenhöhe 1,7 m bei 2,6 R steht über der Ebene: Meteor Rand 45 m / 936 m = 2,75 Grad ± 25 % (Kring 2007)
+    const kR = Object.assign({ x: 0, z: 0 }, kP), az = (r) => Array.from({ length: 360 }, (_, i) => P.kraterNapf(kR, r, (i * Math.PI) / 180));
+    const rR = az(1), rD = az(1.2), rE = az(2.6), mD = rD.reduce((s, v) => s + v, 0) / 360, sD = Math.sqrt(rD.reduce((s, v) => s + (v - mD) ** 2, 0) / 360) / mD * 100;
+    const mm = Math.max(...rR) / Math.min(...rR), wG = rR.reduce((s, v, i) => s + Math.atan((v - rE[i] - 1.7) / (1.6 * 585)), 0) / 360 * 180 / Math.PI;
+    U.push({ name: 'Relief aus der Saat (Rand max/min · Decke 1,2 R · Wall aus Augenhöhe bei 2,6 R)', urteil: mm >= 1.5 && mm <= 2.5 && sD >= 10 && wG >= 2.06 && wG <= 3.44 ? 'GRÜN' : 'ROT', wert: mm.toFixed(2) + ' · ' + sD.toFixed(1) + ' % · ' + wG.toFixed(2) + ' Grad', schwelle: '1,5 … 2,5 · ≥ 10 % · 2,75 ± 25 %' });
+    const F = P.kraterForm(400, 9.81), k0 ={ dM: 400, tiefeM: F.tiefeM, frisch: 1, komplex: 0 };
+    const p1 = P.kraterHaelt(k0, 0.5 * F.tiefeM), p2 = P.kraterHaelt(Object.assign({}, k0, { tiefeM: 0.3 * 400 }), 0.3 * 400);
+    U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3)', urteil: p1 && p2 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') });
+    drucken('Krater · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--lagerstaette') { // Karte 2 planet.geologie.lagerstaette#1: dieselbe Tafel wie die Reise (48 Orte gleicher Fläche) an drei Saaten + der Nerv provoziert
     const U = [], g = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 }; let mit = 0, passt = 0, jury = 0, bruch = 0, n = 0; const a = ns();
     for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen); for (let i = 0; i < 48; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 48), l = (((i * 137.508) % 360) - 180) * Math.PI / 180, L = P.planetLagerstaette(plan, b, l, 0); n++;

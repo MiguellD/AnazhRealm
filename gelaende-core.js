@@ -5722,10 +5722,7 @@
                 }
                 y += (1 - glatt(1, 1.5, rho)) * (hc - y);
             }
-            if (rho > 1) hub += (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
-            else if (!k.komplex) hub += k.randM - k.tiefeM * (1 - rho * rho);
-            else if (rho > 0.4) hub += k.randM - k.tiefeM * (1 - ((rho - 0.4) / 0.6) ** 2);
-            else hub += k.randM - k.tiefeM + k.bergM * Math.exp(-((rho / 0.12) ** 2));
+            hub += globalThis.__planetCore.kraterNapf(k, rho, Math.atan2(dz, dx)); // die Form trägt planet-core (C34: Napf nach Meteor Crater 3DEP, Relief aus der Saat)
         }
         y += hub;
         const boden = Math.min(h, L.baseHeight - 112);
