@@ -2154,11 +2154,20 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     // Krater (verwittert, komplex) gegen das Maß über die einfachen frischen, die das Wort nennt; der Nerv `kraterHaelt` still am Gesetz, provoziert feuernd
     // das Mass liest den gelegten Napf wie der Satz krater (planet-core kraterMass am Relief des Gesetzes), nie tiefeM/dM des Gesetzes selbst
     const hubVon = (k) => (x, z) => P.kraterNapf(k, Math.hypot(x - (k.x || 0), z - (k.z || 0)) / (k.dM / 2), Math.atan2(z - (k.z || 0), x - (k.x || 0)));
-    const U = [], abw = (k) => Math.abs((k.komplex || k.frisch < P.KRATER.frischWahl ? k.tiefeM / k.dM : P.kraterMass(k, hubVon(k)).dD) / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0; const a = ns();
+    const U = [], abw = (k) => Math.abs((k.komplex || k.frisch < P.KRATER.frischWahl ? k.tiefeM / k.dM : P.kraterMass(k, hubVon(k)).dD) / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0, tOrte = 0, tVorher = 0, tNachher = 0, tSprung = 0, tVoll = null; const a = ns();
     for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen), R = plan.koerper.radiusKm * 1000; for (let i = 0; i < 16; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 16), l = (((i * 137.508) % 360) - 180) * Math.PI / 180;
       // wie die Reise (voxel-worker `planet-krater`): der nächste wählbare Napf, dann die Kachel um ihn
       const z = P.planetKraterNaechst(plan, b, l, 0, 12800, { frischMin: P.KRATER.frischWahl, dMinM: 200, tiefeMaxM: 100 }); if (!z) continue;
       const bz = b - z.z / R, lz = l + z.x / (R * Math.max(1e-3, Math.cos(b)));
+      // B17: der Teil am Napf liest seine Krater als Funktion (kraterDesOrts) — vorher las er das Δ der Geburt, das einer Welt vor dem
+      // Gesetz fehlte (0 Krater); der Sprung der Uhr (t 0 → 40 Ma) rechnet im ersten Ruf, was kalt dort stünde
+      const teil = { samen, version: P.VERSION, breite: bz * 180 / Math.PI, laenge: lz * 180 / Math.PI, zeitMa: 0 };
+      // der Plan des Fadens (voxel-worker `planetPlanVon`: der Körper der Erde) — der Teil trägt kein g, also das der Erde
+      const pe = P.planetPlan(samen, P.PLANET_ERDE), nennt = P.planetKrater(pe, bz, lz, 0, P.KRATER.kachelKm).length, sprung = Object.assign({}, teil, { zeitMa: 40 });
+      if (nennt) { tVoll = teil; tOrte++; tVorher++; if (P.kraterDesOrts(teil).length !== nennt) tNachher++; }
+      // der Sprung an einem NEUEN Teil-Objekt und am SELBEN (die Uhr springt am Objekt, dessen Gedächtnis schon t 0 hält)
+      const n40 = P.planetKrater(pe, bz, lz, 40, P.KRATER.kachelKm).length, selb = Object.assign({}, teil); P.kraterDesOrts(selb); selb.zeitMa = 40;
+      if (P.kraterDesOrts(sprung).length !== n40 || P.kraterOrtHaelt(sprung) || P.kraterDesOrts(selb).length !== n40 || P.kraterOrtHaelt(selb)) tSprung++;
       for (const k of P.planetKrater(plan, bz, lz, 0, P.KRATER.kachelKm)) { nAlle++; alle = Math.max(alle, abw(k)); if (k.komplex || k.frisch < P.KRATER.frischWahl) continue; nNapf++; napf = Math.max(napf, abw(k)); if (P.kraterHaelt(k, P.kraterMass(k, hubVon(k)).tiefeM)) bruch++; } } }
     U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
     U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
@@ -2197,6 +2206,11 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     const p1 = P.kraterHaelt(k0, 0.5 * F.tiefeM), p2 = P.kraterHaelt(Object.assign({}, k0, { tiefeM: 0.3 * 400 }), 0.3 * 400);
     const p0 = P.kraterHaelt(k0, F.tiefeM); // ohne Bruch still: Tiefe und Grundriss (Ecke zu Seite 1,12 im Band 1,05–1,2) des Gesetzes
     U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3), ohne Bruch still', urteil: p1 && p2 && !p0 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') + ' · ' + (p0 || 'still') });
+    U.push({ name: 'B17 Teile ohne Liste, obwohl planetKrater einen nennt (Δ der Geburt vorher → Funktion nachher)', urteil: tOrte && tNachher === 0 ? 'GRÜN' : 'ROT', wert: tVorher + ' → ' + tNachher + ' von ' + tOrte, schwelle: '0' });
+    U.push({ name: 'B17 Sprung der Uhr 0 → 40 Ma (neues und selbes Teil-Objekt): Gedächtnis = kalt', urteil: tSprung === 0 ? 'GRÜN' : 'ROT', wert: tSprung, schwelle: '0' });
+    const tN = tVoll || { samen: 'nerv', version: P.VERSION, breite: 20, laenge: 10, zeitMa: 0 }, lN = P.kraterDesOrts(tN);
+    const q1 = P.kraterOrtHaelt(tN, lN.concat([{ x: 0, z: 0, dM: 400 }])), q2 = lN.length ? P.kraterOrtHaelt(tN, lN.map((c, i) => (i ? c : Object.assign({}, c, { dM: c.dM * 1.1 })))) : 'leer', q0 = P.kraterOrtHaelt(tN);
+    U.push({ name: 'B17 Nerv kraterOrtHaelt feuert provoziert (ein Krater zu viel, D +10 %), ohne Bruch still', urteil: q1 && q2 && !q0 ? 'GRÜN' : 'ROT', wert: (q1 || 'still') + ' · ' + (q2 || 'still') + ' · ' + (q0 || 'still') });
     drucken('Krater · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--lagerstaette') { // Karte 2 planet.geologie.lagerstaette#1: dieselbe Tafel wie die Reise (48 Orte gleicher Fläche) an drei Saaten + der Nerv provoziert
     const U = [], g = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 }; let mit = 0, passt = 0, jury = 0, bruch = 0, n = 0; const a = ns();
