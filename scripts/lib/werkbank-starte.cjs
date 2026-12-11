@@ -3644,6 +3644,10 @@ async function starte() {
             // `boot` (ihr Aufruf), ohne die tote Seite zu fragen; `/neustart` nimmt Stufe 2 der Treppe (`tuerNeustart`) — NUR an einer
             // toten Tür (eine lebende übergibt sich mit ihrem Browser). Die Antwort nennt Log und Schein, an denen der Rufer die Ankunft liest
             if (heil.tot && req.url === "/status") return send({ tot: heil.tot, boot: Object.assign({ art: bootArt() }, boot) });
+            // (A39b) DIE MEISTER-TÜR LÄDT FÜR KEINEN MACHER: laden, neu starten und stoppen prüft die Tür selbst (scripts/lib/wort.cjs
+            // `tuerWegAbsage`, OWASP 2021 A01 verweigern als Vorgabe) — vor jedem ladenden Weg, an der toten wie an der lebenden Tür
+            const meisterAbsage = require("./wort.cjs").tuerWegAbsage({ geraet: require("os").hostname(), port: PORT, weg: req.url, autor: req.headers["x-autor"] }); // prettier-ignore
+            if (meisterAbsage) return console.log(`[tür] ${meisterAbsage.split(" — ")[0]}`), send({ fehler: meisterAbsage, abgesagt: true });
             if (req.url === "/neustart") {
                 if (!heil.tot) return send({ fehler: `/neustart: die Tür :${PORT} lebt — sie übergibt sich (\`uebergabe\`), neu startet nur eine tote` }); // prettier-ignore
                 const log = ablage(`tuer-${PORT}.log`);
