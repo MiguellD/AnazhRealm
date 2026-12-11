@@ -1814,6 +1814,15 @@ function schlangeHier(root, o = {}) {
 }
 // (liest) die Schlüssel, die `lande` in den Rumpf schreibt: die Heim-Datei des Platzes (`schluessel`, gelegt von `brief`), sonst der Brief
 // des Machers im Wort-Strom (Zeile 1 der fünf, `briefZeilen` gegen die Schlange von jetzt) — nie die oberste freie Zeile des Buchs → { schluessel, fremd }
+// die fünf Zeilen des Briefs dieses Machers (A42: Zeile 1 → GLIED, Zeile 4 → GRIFF im Rumpf) — aus dem Wort-Strom, sonst null
+function briefFuenf(autor) {
+    try {
+        const b = JSON.parse(fs.readFileSync(require("./wort.cjs").BRIEFE_ORT, "utf8"))[autor];
+        return (b && b.fuenf) || null;
+    } catch {
+        return null;
+    }
+}
 function landeSchluessel(root, autor) {
     const h = require("./welt-boot.cjs").heimLesen(root);
     if (h && h.macher === autor && Array.isArray(h.schluessel) && h.schluessel.length) return { schluessel: h.schluessel, fremd: [] };
@@ -3221,7 +3230,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { zweigeDerZeile, zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
+module.exports = { zweigeDerZeile, zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

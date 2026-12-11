@@ -362,8 +362,47 @@ function rumpfMit(text, zeile, schon) {
     if (!zeile || schon.test(t)) return t;
     const i = t.search(/\n(?:Co-Authored-By|Signed-off-by):/i);
     if (i < 0) return `${t}${t.includes("\n") ? "\n" : "\n\n"}${zeile}`;
-    return `${t.slice(0, i).replace(/\s+$/, "")}\n${zeile}\n\n${t.slice(i + 1)}`;
+    const vor = t.slice(0, i).replace(/\s+$/, "");
+    return `${vor}${vor.includes("\n") ? "\n" : "\n\n"}${zeile}\n\n${t.slice(i + 1)}`; // nur Betreff vor der Fußzeile: eine Leerzeile, sonst wird die Zeile Teil des Betreffs
 }
+// DIE VIER BLÄTTER WANDERN IN DEN RUMPF (rein, A42; Shingo 1986 Poka-Yoke: der Fehler hält VOR dem Schritt, 0 Fehler nach dem Tor) —
+// die Blätter der Tür (A: LEHRE, I: QUELLE) und die fünf Zeilen des Briefs (1: GLIED, 4: WERKZEUG → GRIFF) → `<WORT> <macher>: …`; was
+// der Rumpf schon trägt (`rumpfFelder` der Mappe), bleibt; was fehlt, nennt `fehlt` mit dem Griff, der es liefert (`lande` hält davor)
+const RUMPF_VIER = Object.freeze([
+    ["lehre", "LEHRE", 'das A-Blatt: `schritt A --blatt "… ; LEHRE | <Satz, den der nächste Macher liest>"`'],
+    ["glied", "GLIED", "Zeile 1 des Briefs „GLIED: <Domäne>/<Glied> …“ (`brief … --fuenf <datei>`)"],
+    ["quelle", "QUELLE", 'das I-Blatt: `schritt I --blatt "… ; Q <Autor Jahr> | <Zahl mit Einheit>"`'],
+    ["griff", "GRIFF", "Zeile 4 des Briefs „WERKZEUG: <Bauteil, Kennwert, Nerv oder Griff>“ (`brief … --fuenf <datei>`)"],
+]);
+function rumpfVier(autor, blaetter, fuenf, rumpf, mutante) {
+    if (mutante === "Blatt nur im Schritt") return { zeilen: [], fehlt: [] };
+    const b = blaetter || {};
+    const f5 = fuenf || {};
+    const kurz = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 240);
+    const g = f5.gesetz ? require("./kette.cjs").gliedAusZeile1(String(f5.gesetz)) : null;
+    const gName = g && g.glied && g.glied.name;
+    const gRest = gName ? kurz(String(f5.gesetz).replace(/^.*?\bGLIED:\s*[^\s·,;—–()]+(?:\s*\/\s*[^\s·,;—–()]+)?[\s.·:—–-]*/, "")) : "";
+    const I = b.I || {};
+    const qs = [I.quelle, ...(I.quellen || [])].filter((q) => Array.isArray(q) && kurz(q[0])).map((q) => `${kurz(q[0])} — ${kurz(q[1])}`);
+    const wert = {
+        lehre: kurz(b.A && b.A.lehre),
+        glied: gName ? kurz(`${gName}${gRest ? ` · ${gRest}` : ""}`) : "",
+        quelle: kurz(qs.join(" ; ")),
+        griff: kurz(String(f5.werkzeug || "").replace(/^\s*(?:4[.)]\s*)?WERKZEUG:\s*/i, "")),
+    };
+    const da = require("./mappe.cjs").rumpfFelder(rumpf);
+    const zeilen = [];
+    const fehlt = [];
+    for (const [k, W, griff] of RUMPF_VIER) {
+        if (da[k]) continue;
+        if (wert[k]) zeilen.push(`${W} ${autor}: ${wert[k]}`);
+        else fehlt.push({ feld: W, griff });
+    }
+    return { zeilen, fehlt };
+}
+const RUMPF_VIER_ZEILE = (W) => new RegExp(`^${W} [\\w-]+: `, "m");
+// der Rumpf mit den vier Zeilen (rein): jede vor die Fußzeilen, keine doppelt
+const rumpfMitVier = (text, zeilen) => (zeilen || []).reduce((t, z) => rumpfMit(t, z, RUMPF_VIER_ZEILE(z.split(" ")[0])), String(text || ""));
 // DAS NUTZWERT-BLATT STEHT AUF DEM FUNDAMENT DER VISION (platz4 9.12., Schlange A14; Wort des Schöpfers 9.12., sein ALGEA-Blatt „Paarweiser
 // Vergleich · Erfüllungsgrad“ — bis hier schrieb jeder Macher Kriterien, Gewichte und Noten aus dem Bauch, der Brief legte ihm die
 // Median-Gewichte früherer Köpfe vor, `eStartzeilen`, gefallen): jedes E steht auf der BASIS — sieben Kriterien der Goldenen Definition,
@@ -2397,6 +2436,25 @@ function ortSelbsttest() {
     if (rumpfMitNutzwert("werkbank: x", z) !== `werkbank: x\n\n${z}`) f.push("ein Kopf ohne Rumpf trägt die Zeile nicht nach einer Leerzeile");
     if (nutzwertZeile("x", null) || nutzwertZeile("x", { art: "sollist", zeilen: [] })) f.push("ein fehlendes oder fremdes Blatt trägt eine Zeile NUTZWERT");
     f.push(...nutzwertSelbsttest());
+    // A42: vier Blätter in den Schritten, -m ohne Rumpf → der Rumpf trägt 4 von 4; die Mutante „Blatt nur im Schritt“ (die alte Regel)
+    // trägt 0 und ist rot; ein fehlendes Blatt nennt sich mit seinem Griff; was -m schon trägt, steht nicht doppelt
+    const RF = require("./mappe.cjs").rumpfFelder;
+    const bl4 = { A: { lehre: "der Rumpf erbt die Blätter" }, I: { quelle: ["Shingo 1986", "0 Fehler nach dem Tor"], quellen: [["Cooper 1990", "must-meet 100 %"]] } }; // prettier-ignore
+    const f4 = { gesetz: "GLIED: D9/Schlange. A42 der Schlange", werkzeug: "WERKZEUG: rumpfVier" };
+    const kopf4 = "werkbank: x · 0 → 1\n\nCo-Authored-By: C <n@a>";
+    const v4 = (mut, bl = bl4, f5 = f4, k = kopf4) => {
+        const r4 = rumpfVier("platz5", bl, f5, k, mut);
+        return { r4, t: rumpfMitVier(k, r4.zeilen) };
+    };
+    const n4 = (t) => Object.keys(RF(t)).length;
+    const a4 = v4();
+    if (n4(a4.t) !== 4 || a4.r4.fehlt.length || !/^werkbank: x · 0 → 1\n\nLEHRE platz5: /.test(a4.t) || !/GLIED platz5: \S+\/Schlange · A42/.test(a4.t) || !/QUELLE platz5: Shingo 1986 — 0 Fehler nach dem Tor ; Cooper 1990/.test(a4.t) || !/\n\nCo-Authored-By/.test(a4.t)) f.push(`A42: vier Blätter, leeres -m → ${n4(a4.t)} von 4: ${JSON.stringify(a4.t)}`); // prettier-ignore
+    if (n4(v4("Blatt nur im Schritt").t) === 4) f.push("A42: die Mutante „Blatt nur im Schritt“ trägt 4 von 4 — der Selbsttest sieht die alte Regel nicht");
+    const oh = v4(undefined, { I: bl4.I }, { gesetz: "GLIED: D9/Schlange" });
+    if (JSON.stringify(oh.r4.fehlt.map((x) => x.feld)) !== '["LEHRE","GRIFF"]' || !/schritt A --blatt/.test(oh.r4.fehlt[0].griff)) f.push(`A42: fehlende Blätter beim Namen ${JSON.stringify(oh.r4.fehlt)}`); // prettier-ignore
+    const mitL = v4(undefined, bl4, f4, "werkbank: x\n\nLEHRE: eigene Lehre\n\nCo-Authored-By: C <n@a>");
+    if ((mitL.t.match(/^LEHRE/gm) || []).length !== 1 || !/eigene Lehre/.test(mitL.t) || n4(mitL.t) !== 4) f.push(`A42: was -m trägt, steht doppelt oder fällt: ${JSON.stringify(mitL.t)}`); // prettier-ignore
+    if (rumpfMitVier(a4.t, a4.r4.zeilen) !== a4.t) f.push("A42: ein zweiter Lauf trägt die Zeilen doppelt");
     return f;
 }
 // DAS NUTZWERT-BLATT AUF DER BASIS (A14): die Gewichte aus dem paarweisen Vergleich (10 · 8,6 · 7,1 · 5,7 · 4,3 · 2,9 · 1,4), die Kurven
@@ -2840,4 +2898,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, mappeFuerLeser, pfadReist, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, mappeFuerLeser, pfadReist, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
