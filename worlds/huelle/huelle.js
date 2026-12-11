@@ -2138,6 +2138,22 @@
         if (!blob || !/Top-Level-Bindungen/.test(String(grund || ""))) return null;
         return "NERV tauschHeiss: " + datei + " lädt kalt an seinen Bindungen (const · let · class), obwohl der Umzug (klassischPlan) sie heiß trägt — Täter: der kalte Zweig des Tauschs (worlds/huelle/huelle.js tausch)"; // prettier-ignore
     }
+    // DER NAMENSRAUM EINES BUCHS (rein; platz1 A52, Fund a6b45c47e2): das `window.__x =` der OBERSTEN Ebene (geringste Einrückung, bei
+    // Gleichstand das erste), nie der erste Treffer — boden.js setzt `window.__g = fleck` in Zeile 491 mitten in einer Funktion, sein
+    // Namensraum `window.__boden` steht in 724; der erste Treffer hieß `__g`, der Zug brach „nicht angekommen“ und gab kein Bild.
+    // Kommentar-Zeilen tragen keinen. Band (Vite HMR 2024, vite.dev/guide/api-hmr): die Grenze eines Moduls ist seine oberste Ebene.
+    // → "__x" | null (kein Namensraum: das Buch lädt kalt beim Namen)
+    function namensraumVon(text) {
+        var t = String(text || ""), re = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/gm, m, best = null, tief = Infinity; // prettier-ignore
+        while ((m = re.exec(t))) {
+            var zeile = t.slice(t.lastIndexOf("\n", m.index - 1) + 1, m.index);
+            var ein = /^\s*/.exec(zeile)[0].length;
+            if (/^\s*(\/\/|\*|\/\*)/.test(zeile) || ein >= tief) continue;
+            best = m[1];
+            tief = ein;
+        }
+        return best;
+    }
     var nervGemeldet = new Set();
     var tauschAnnahme = null;
     // der Wirt der Bühne (jede zeichnet mit dem Renderer der Welt, `buehne`) — er trägt die Naht des Stamms
@@ -2305,9 +2321,9 @@
                     else kalt.push({ datei: d, grund: "ein Buch des Stamms — die Klasse der Welt, die die Bühne mit der Seite lädt" }); // prettier-ignore
                 }
                 else {
-                    var m2 = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m.exec((await lies(d)).text);
-                    if (!m2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
-                    else await nimm(d, m2[1]);
+                    var ns2 = namensraumVon((await lies(d)).text);
+                    if (!ns2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
+                    else await nimm(d, ns2);
                 }
             }
         } catch (e) {
@@ -5685,6 +5701,7 @@
         klassischPlan: klassischPlan,
         klassischAnnehmen: klassischAnnehmen,
         tauschHeiss: tauschHeiss,
+        namensraumVon: namensraumVon,
         gang: function () {
             return gang;
         },
