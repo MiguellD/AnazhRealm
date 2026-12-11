@@ -6461,14 +6461,29 @@
     // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
     // Die Wellenlänge folgt der dominanten Bank (C14): Currie, Patnode & Trump 1962 (GSA Bull. 73:655), λ ≈ 27 × Mächtigkeit.
     const FALTUNG = Object.freeze({ grad: 60, lambdaJeDicke: 27, lambda: 27 * FELS.bank * FELS.paketDicke[1], band: [19, 35] });
+    // DER KNICK (C14): eine Falte geschichteter Wechsellagerung ist ein Chevron — gerade Schenkel, enges Scharnier, kein Sinus
+    // (Ramsay 1974, GSA Bull. 85:1741: Scharnier-Radius ~ eine Bank-Dicke, Zwischenwinkel → 60°). Der Zug läuft in Zyklen u (k·h1/2π),
+    // phasengleich zu sin(2πu), Spitze ±1; r = Scharnier-Radius je Wellenlänge (eine Bank t bei λ = 27 t → r = 2/27, C1-glatt).
+    const KNICK = Object.freeze({ r: 2 / FALTUNG.lambdaJeDicke });
+    const _knickS0 = Math.sqrt(0.25 + KNICK.r * KNICK.r);
+    // die steilste Neigung des Zugs je Zyklus (r → 0: die Dreieckswelle, 4)
+    const KNICK_STEIL = 1 / (_knickS0 * (_knickS0 - KNICK.r));
+    function knickZugO(o, u) {
+        const z = o.mul(2, u),
+            n = o.floor(z),
+            e = o.sub(o.sub(z, n), 0.5), // Abstand zum nächsten Scharnier in Halb-Zyklen, −½..½
+            sg = o.sub(1, o.mul(2, o.sub(n, o.mul(2, o.floor(o.mul(n, 0.5)))))), // Sattel +1, Mulde −1
+            S = o.sqrt(o.add(o.mul(e, e), KNICK.r * KNICK.r));
+        return o.mul(sg, o.sub(1, o.mul(o.sub(S, KNICK.r), 1 / (_knickS0 - KNICK.r))));
+    }
     // DER NERV DER FALTE (C14): hält die gesetzte Geologie G das Gesetz? λ/t im Band der Quelle (27 ± 8) und kein Schenkel
-    // steiler als `FALTUNG.grad` (a·k ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
+    // steiler als `FALTUNG.grad` (a·k·KNICK_STEIL/2π ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
     function faltungHaelt(G) {
         if (!G) return null;
         if (!(G.k > 0)) return lagerFelsHaelt(G); // die Heimat ohne Falte — der Lager-Fels (C26) fragt mit
         const t = FELS.bank * FELS.paketDicke[1],
             lt = TAU / G.k / t,
-            steil = (Math.atan(Math.abs(G.amp * G.k)) * 180) / Math.PI;
+            steil = (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI;
         if (!(lt >= FALTUNG.band[0] && lt <= FALTUNG.band[1]))
             return `λ/t ${lt.toFixed(1)} außerhalb ${FALTUNG.band[0]}–${FALTUNG.band[1]} (Currie 1962: 27)`;
         if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
@@ -6477,10 +6492,12 @@
     // DER SELBSTTEST DES NERVS: die alte Falte (λ 400 m) feuert, ein Schenkel von 80° feuert, das Gesetz bleibt still. → [] oder die Verstöße
     function faltungHaeltSelbsttest() {
         const v = [],
-            k = TAU / FALTUNG.lambda;
+            k = TAU / FALTUNG.lambda,
+            a = (grad) => (Math.tan((grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL);
         if (!faltungHaelt({ k: TAU / 400, amp: 0 })) v.push("λ 400 m feuert nicht");
-        if (!faltungHaelt({ k, amp: Math.tan((80 * Math.PI) / 180) / k })) v.push("Schenkel 80° feuert nicht");
-        if (faltungHaelt({ k, amp: Math.tan((FALTUNG.grad * Math.PI) / 180) / k })) v.push("das Gesetz feuert");
+        if (!faltungHaelt({ k, amp: a(80) })) v.push("Schenkel 80° feuert nicht");
+        if (faltungHaelt({ k, amp: a(FALTUNG.grad) })) v.push("das Gesetz feuert");
+        if (faltungHaelt(felsGeoFalte(1, 0, 0))) v.push("die volle Falte feuert");
         if (faltungHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
         return v;
     }
@@ -6509,21 +6526,24 @@
             te: FELS_TE,
             cs: Math.cos(fall),
             sn: Math.sin(fall),
-            amp: Math.tan((Math.max(0, Math.min(1, faltung)) * FALTUNG.grad * Math.PI) / 180) / k,
+            amp: (Math.tan((Math.max(0, Math.min(1, faltung)) * FALTUNG.grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL),
             k,
             lager: lager | 0,
         });
     }
-    // Die Bank-Höhe über der Lage (y) an h1 — die Heimat ohne Falte rechnet genau die alte Summe.
+    // Die Bank-Höhe über der Lage (y) an h1, gefaltet im Knick-Zug — die Heimat ohne Falte rechnet genau die alte Summe.
     const bankYO = (o, G, y, h1) => {
         const s0 = o.add(y, o.mul(G.te, h1));
-        return G.amp === 0 ? s0 : o.add(s0, o.mul(G.amp, o.sin(o.mul(G.k, h1))));
+        return G.amp === 0 ? s0 : o.add(s0, o.mul(G.amp, knickZugO(o, o.mul(G.k / TAU, h1))));
     };
+    // Dieselbe Bank-Höhe als Zahl — der Leser außerhalb des Rechenwerks (die Felswand des Studios), kein Zwilling.
+    const felsBankY = (G, y, h1) => bankYO(ZAHL, G, y, h1);
     // DAS EINFALLEN an (x, z) der Lage L (rad): die Neigung der Bank-Fläche, |∂s/∂h1| — der Leser der Station (gebirge#1).
     function felsEinfall(L, x, z) {
-        const G = felsGeologie(L);
+        const G = felsGeologie(L),
+            d = 0.05;
         const h1 = x * G.cs + z * G.sn;
-        return Math.atan(Math.abs(G.te + G.amp * G.k * Math.cos(G.k * h1)));
+        return Math.atan(Math.abs((bankYO(ZAHL, G, 0, h1 + d) - bankYO(ZAHL, G, 0, h1 - d)) / (2 * d)));
     }
     // DAS MASS DER FALTE an der Wand (x, z) der Lage L, hangauf (fx, fz) — gelesen an DERSELBEN Bank-Fläche, die der Shader zeichnet
     // (`bankYO`): ein Scharnier ist, wo die Neigung der Bank das regionale Einfallen kreuzt (Scheitel und Mulde des Zugs). `lambdaJeDicke`
@@ -13994,6 +14014,8 @@
         felsWelle: felsWelleO,
         felsGeologie,
         felsGeoFalte,
+        felsBankY,
+        KNICK,
         felsEinfall,
         felsFalte,
         faltungHaelt,
