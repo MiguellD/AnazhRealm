@@ -997,11 +997,77 @@ function handStandVorspann(baum, cp = require("child_process"), proc = process) 
 // `heim(baum)` die Heim-Datei, `eigenes(baum)` die eigene Änderung des Baums (`handEigenes`). Hält ein anderer Prozess den Port (der Vorgänger im Wechsel des Wächters), lauscht
 // sie nach HAND.wiederMs erneut; `zu()` schließt sie (wer geht, nimmt keinen Griff mehr)
 // `eigen` ist der Baum des Wächters (`handBaumWahl`), `heime()` die Heime der Bäume des Klons
-function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => handEigenes(handGitIn(b)), hier = os.hostname(), aufloesen = (g) => g, sag = () => {}, melde = null, eigen = path.resolve(__dirname, "..", ".."), heime = () => heimeDerBaeume(eigen) }) { // prettier-ignore
+// DER GRIFF LÄUFT EINMAL (werkzeug1 11.12., Schlange A50; 11.12. abends rissen 8 Griffe mit ConnectionClosed an 3 Übergaben, und
+// hand.ps1 sandte nach einem Riss nie zweimal): jeder Griff trägt eine Kennung, sein Lauf steht im Journal des Geräts (Beginn, Herz
+// alle 5 s, Antwort) — dieselbe Kennung antwortet aus dem Gedächtnis, nie mit einem zweiten Lauf (Stripe 2024, Idempotent Requests:
+// 24 h je Kennung; RFC 9110 9.2.2). Die neue Hand nach der Übergabe wartet auf den Lauf der alten, die bis 600 s leert.
+const GRIFF = { dir: path.join(os.tmpdir(), "anazh-hand-journal"), herzMs: 5000, totMs: 20000, haltMs: 24 * 3600 * 1000, blickMs: 250, zweimal: ["akt", "lies", "blick", "bild", "schau", "schirm", "lande"] }; // prettier-ignore
+const griffDatei = (dir, id) => path.join(dir, `${id}.json`);
+function griffLies(dir, id) {
+    try {
+        return JSON.parse(fs.readFileSync(griffDatei(dir, id), "utf8"));
+    } catch {
+        return null;
+    }
+}
+function griffSchreib(dir, id, e) {
+    fs.mkdirSync(dir, { recursive: true });
+    const f = griffDatei(dir, id);
+    const tmp = `${f}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(e));
+    try {
+        fs.renameSync(tmp, f);
+    } catch {
+        fs.writeFileSync(f, JSON.stringify(e)), fs.rmSync(tmp, { force: true }); // ein Leser hielt sie (Windows EPERM): dann direkt
+    }
+}
+// die reine Wahl: was eine Kennung, die erneut kommt, bekommt — neu · antwort (aus dem Journal) · warte (der alte Lauf schlägt) · verloren
+function griffWiederWahl({ eintrag, jetzt = Date.now(), lebt: pidLebt = lebt, griff = "", ich = process.pid }) {
+    if (!eintrag) return { art: "neu" };
+    if (eintrag.antwort) return { art: "antwort", eintrag, wieder: { alt: eintrag.pid, neu: ich, lueckeMs: Math.max(0, jetzt - eintrag.ende), laufMs: eintrag.ende - eintrag.um } }; // prettier-ignore
+    const still = jetzt - (eintrag.herz || eintrag.um);
+    const tot = !pidLebt(eintrag.pid);
+    if (!tot && still < GRIFF.totMs) return { art: "warte" };
+    const grund = `der Griff ${eintrag.id} (${eintrag.griff}) begann ${new Date(eintrag.um).toLocaleTimeString("de-CH")} im Prozess ${eintrag.pid}, ${tot ? "der starb" : `dessen Herz seit ${Math.round(still / 1000)} s schweigt`} — er lief NICHT ganz (keine Antwort im Journal ${griffDatei(GRIFF.dir, eintrag.id)})`; // prettier-ignore
+    return GRIFF.zweimal.includes(griff || eintrag.griff) ? { art: "neu", grund: `${grund}; ${griff || eintrag.griff} ist sicher zweimal und geht neu` } : { art: "verloren", grund: `${grund}; lies den Stand (\`git log -1 origin/welt\`, \`schritt\`), bevor du ihn neu rufst` }; // prettier-ignore
+}
+// DER NERV griffEinmalHaelt: wo ein Lauf beginnt, darf seine Kennung weder eine Antwort noch einen schlagenden Lauf tragen — O(1), ein
+// Blick ins Journal, still bis zum Bruch (Schwelle: 1 Lauf je Kennung, Stripe 2024)
+function griffEinmalHaelt({ eintrag, jetzt = Date.now(), lebt: pidLebt = lebt, ich = null }) {
+    if (!eintrag) return null;
+    if (eintrag.antwort) return `NERV griffEinmalHaelt: die Kennung ${eintrag.id} (${eintrag.griff}) trägt schon die Antwort von ${new Date(eintrag.ende).toLocaleTimeString("de-CH")} und lief doch ein zweites Mal — 1 Lauf → 2 · Täter werkzeug1 (scripts/lib/raum-halter.cjs griffWiederWahl)`; // prettier-ignore
+    if (eintrag.lauf !== ich && pidLebt(eintrag.pid) && jetzt - (eintrag.herz || eintrag.um) < GRIFF.totMs) return `NERV griffEinmalHaelt: die Kennung ${eintrag.id} (${eintrag.griff}) schlägt noch im Prozess ${eintrag.pid} und begann doch ein zweites Mal — 1 Lauf → 2 · Täter werkzeug1 (scripts/lib/raum-halter.cjs griffWiederWahl)`; // prettier-ignore
+    return null;
+}
+
+function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => handEigenes(handGitIn(b)), hier = os.hostname(), aufloesen = (g) => g, sag = () => {}, melde = null, eigen = path.resolve(__dirname, "..", ".."), heime = () => heimeDerBaeume(eigen), journal = GRIFF.dir }) { // prettier-ignore
     const http = require("http");
     const st = { port: null, rufe: 0, n: 0, nerv: null };
     let server = null, geschlossen = false; // prettier-ignore
-    const antworte = (res, code, o) => (res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" }), res.end(JSON.stringify(o)));
+    // jede Antwort eines Griffs mit Kennung steht zuerst im Journal — reißt die Verbindung, holt dieselbe Kennung sie dort
+    const antworte = (res, code, o) => {
+        if (res.griff) {
+            clearInterval(res.griff.herz);
+            const e = { ...res.griff.e, ende: Date.now(), antwort: true, code, o };
+            res.griff = null;
+            try {
+                griffSchreib(journal, e.id, e);
+            } catch (x) {
+                sag(`die Hand: das Journal nahm die Antwort von ${e.id} nicht — ${x.message}`);
+            }
+        }
+        if (res.destroyed || (res.socket && res.socket.destroyed)) return;
+        res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(o));
+    };
+    const ausJournal = async (res, id, griff) => {
+        for (;;) {
+            const w = griffWiederWahl({ eintrag: griffLies(journal, id), griff });
+            if (w.art !== "warte") return w;
+            if (res.destroyed || (res.socket && res.socket.destroyed)) return null;
+            await new Promise((ja) => setTimeout(ja, GRIFF.blickMs));
+        }
+    };
     const bediene = async (req, res) => {
         if (req.method !== "POST" || req.url !== "/hand") return antworte(res, 404, { fehler: "die Hand kennt nur POST /hand" });
         let roh = "";
@@ -1015,6 +1081,27 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const t0 = Date.now();
         const roh0 = r && typeof r.baum === "string" ? path.resolve(r.baum) : null;
         const griff0 = r && Array.isArray(r.argv) ? String(r.argv[0]) : "";
+        const id = r && typeof r.id === "string" && /^[\w-]{8,64}$/.test(r.id) ? r.id : null;
+        let wiederGrund = null;
+        if (id) {
+            const w = await ausJournal(res, id, griff0);
+            if (!w) return;
+            if (w.art === "antwort") return antworte(res, w.eintrag.code, { ...w.eintrag.o, wieder: w.wieder });
+            if (w.art === "verloren") return antworte(res, 410, { fehler: `die Hand: ${w.grund}`, verloren: true });
+            wiederGrund = w.grund || null;
+            const lauf = `${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
+            const e = { id, griff: griff0, autor: r.autor || null, pid: process.pid, lauf, um: Date.now(), herz: Date.now() };
+            const nerv = griffEinmalHaelt({ eintrag: wiederGrund ? null : griffLies(journal, id), ich: lauf });
+            if (nerv) (st.nerv = { text: nerv, um: Date.now() }), sag(nerv);
+            griffSchreib(journal, id, e);
+            const herz = setInterval(() => {
+                try {
+                    griffSchreib(journal, id, { ...e, herz: Date.now() });
+                } catch {}
+            }, GRIFF.herzMs);
+            herz.unref();
+            res.griff = { e, herz };
+        }
         const wahl = roh0 ? handBaumWahl({ baum: roh0, eigen, autor: r.autor, griff: griff0, heime: roh0.toLowerCase() === path.resolve(eigen).toLowerCase() ? heime() : [] }) : { baum: null }; // prettier-ignore
         if (wahl.fehler) return antworte(res, 400, { fehler: wahl.fehler });
         const baum = wahl.baum;
@@ -1087,7 +1174,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             const belegZ = handBelegZeile({ griff: z.argv[0], host: z.host, hier: o.fernDatei ? o.fernDatei.hier : null });
             if (belegZ) (fracht = [fracht, belegZ].filter(Boolean).join("\n")), sag(belegZ);
             if (melde) melde({ ...st });
-            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}) }); // prettier-ignore
+            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}), ...(wiederGrund ? { wiederGrund } : {}) }); // prettier-ignore
         } catch (e) {
             return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
         } finally {
@@ -1097,6 +1184,10 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
     };
     const lausche = () => {
         if (geschlossen) return;
+        // das Journal hält 24 h (Stripe 2024), danach fällt die Kennung
+        try {
+            for (const f of fs.readdirSync(journal)) if (Date.now() - fs.statSync(path.join(journal, f)).mtimeMs > GRIFF.haltMs) fs.rmSync(path.join(journal, f), { force: true }); // prettier-ignore
+        } catch {}
         // wer geht, nimmt keinen Griff mehr — auch nicht auf einer offen gehaltenen Verbindung (keep-alive), beim Namen statt still
         const s = http.createServer((q, a) => (geschlossen ? Promise.resolve(antworte(a, 503, { fehler: "die Hand geht (der Wächter übergibt) — ruf in einigen Sekunden erneut" })) : bediene(q, a)).catch((e) => antworte(a, 500, { fehler: `die Hand warf: ${e.message}` })));
         s.once("error", (e) => {
@@ -1119,6 +1210,68 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             if (server) server.close();
         },
     };
+}
+
+// DER SELBSTTEST DES EINMAL-GRIFFS (werkzeug1, A50): die Wahl rein, der Nerv provoziert und still, die Brücke der Tür samt Mutante,
+// und zwei Hände an EINEM Journal — die erste reißt mitten im Griff, dieselbe Kennung an der zweiten holt die Antwort, gerechnet 1-mal
+async function griffSelbsttest() {
+    const f = [];
+    const TU = require("./tuer-uebergabe.cjs");
+    const jetzt = 1e6, tot = () => false, an = () => true; // prettier-ignore
+    const e = { id: "kennung01", griff: "tausch", pid: 4242, lauf: "a", um: jetzt - 9000, herz: jetzt - 1000 };
+    if (griffWiederWahl({ eintrag: null }).art !== "neu") f.push("ohne Eintrag geht der Griff nicht neu");
+    const wa = griffWiederWahl({ eintrag: { ...e, antwort: true, ende: jetzt - 300, code: 0, o: {} }, jetzt, ich: 77 });
+    if (wa.art !== "antwort" || wa.wieder.alt !== 4242 || wa.wieder.neu !== 77 || wa.wieder.lueckeMs !== 300) f.push(`die Antwort aus dem Journal nennt alt/neu/Lücke nicht: ${JSON.stringify(wa.wieder)}`); // prettier-ignore
+    if (griffWiederWahl({ eintrag: e, jetzt, lebt: an }).art !== "warte") f.push("ein schlagender Lauf wird nicht abgewartet");
+    const wv = griffWiederWahl({ eintrag: e, jetzt, lebt: tot });
+    if (wv.art !== "verloren" || !/NICHT ganz/.test(wv.grund)) f.push(`ein toter Lauf (tausch) endet nicht mit Grund: ${JSON.stringify(wv)}`);
+    if (griffWiederWahl({ eintrag: { ...e, griff: "lande" }, jetzt, lebt: tot }).art !== "neu") f.push("ein toter lande geht nicht sicher neu");
+    if (griffWiederWahl({ eintrag: e, jetzt: jetzt + GRIFF.totMs, lebt: an }).art !== "verloren") f.push("ein Herz, das 20 s schweigt, gilt als lebend"); // prettier-ignore
+    // der Nerv: provoziert feuert er, ohne Bruch schweigt er
+    if (!griffEinmalHaelt({ eintrag: { ...e, antwort: true, ende: jetzt }, jetzt })) f.push("NERV griffEinmalHaelt schweigt über einer Antwort");
+    if (!griffEinmalHaelt({ eintrag: e, jetzt, lebt: an, ich: "b" })) f.push("NERV griffEinmalHaelt schweigt über einem schlagenden Lauf");
+    if (griffEinmalHaelt({ eintrag: null }) || griffEinmalHaelt({ eintrag: e, jetzt, lebt: tot, ich: "b" })) f.push("NERV griffEinmalHaelt feuert ohne Bruch");
+    // die Tür: Brücke über die Übergabe, die Mutante ohne Nachfolger endet beim Namen
+    const L = { pid: 1, wer: "x" };
+    if (TU.tuerRissWahl({ code: "ECONNREFUSED", weg: "/tausch", laeuft: L }).art !== "bruecke") f.push("ECONNREFUSED während der Übergabe brückt nicht");
+    if (TU.tuerRissWahl({ laut: "DIE TÜR ÜBERGIBT SICH an den Prozess 9 (Akt 3) — dein Akt 4 lief nicht", weg: "/tausch", laeuft: null }).art !== "bruecke") f.push("der laute Akt der Übergabe brückt nicht"); // prettier-ignore
+    if (TU.tuerRissWahl({ code: "ECONNRESET", weg: "/lesen", laeuft: L }).art !== "bruecke") f.push("ein gerissener Lese-Weg brückt nicht");
+    if (TU.tuerRissWahl({ code: "ECONNRESET", weg: "/tausch", laeuft: L }).art !== "ende") f.push("ein gerissener Akt geht zweimal");
+    const mu = TU.tuerRissWahl({ code: "ECONNREFUSED", weg: "/tausch", laeuft: null });
+    if (mu.art !== "ende" || !/ohne Nachfolger/.test(mu.grund || "")) f.push(`MUTANTE: die Tür stirbt ohne Nachfolger und der Ruf endet ohne Grund: ${JSON.stringify(mu)}`); // prettier-ignore
+    // zwei Hände, ein Journal
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "griff-journal-"));
+    const baum = fs.mkdtempSync(path.join(os.tmpdir(), "griff-baum-"));
+    let gerechnet = 0;
+    const ruf = async () => (gerechnet++, await new Promise((ja) => setTimeout(ja, 400)), { befehl: { code: 0, aus: "GERECHNET", ms: 400 } });
+    const mach = () => handTuer({ port: 0, ruf, journal: dir, hier: "RADEON", eigen: os.tmpdir(), heime: () => [], heim: () => ({ geraet: "TESTGERAET" }), eigenes: () => null }); // prettier-ignore
+    const A = mach(), B = mach(); // prettier-ignore
+    try {
+        for (let n = 0; n < 40 && !(A.stand().port && B.stand().port); n++) await new Promise((ja) => setTimeout(ja, 25));
+        const k = { argv: ["akt"], autor: "werkzeug1", baum, id: "griffselbst01" };
+        const http = require("http");
+        await new Promise((ja) => {
+            const q = http.request({ host: "127.0.0.1", port: A.stand().port, path: "/hand", method: "POST" });
+            q.on("error", () => ja());
+            q.end(JSON.stringify(k));
+            setTimeout(() => (q.destroy(), ja()), 100); // der Riss mitten im Griff
+        });
+        const post = (p, b) => fetch(`http://127.0.0.1:${p}/hand`, { method: "POST", body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, o: await r.json() })); // prettier-ignore
+        const t0 = Date.now();
+        const r2 = await post(B.stand().port, k);
+        griffSelbsttest.zahl = { lueckeMs: r2.o.wieder ? r2.o.wieder.lueckeMs : null, wartMs: Date.now() - t0, gerechnet };
+        if (r2.status !== 200 || r2.o.aus !== "GERECHNET" || !r2.o.wieder || r2.o.wieder.alt !== process.pid) f.push(`dieselbe Kennung an der zweiten Hand holte die Antwort nicht: ${r2.status} ${JSON.stringify(r2.o).slice(0, 200)}`); // prettier-ignore
+        if (gerechnet !== 1) f.push(`der Griff lief ${gerechnet}-mal statt 1-mal`);
+        griffSchreib(dir, "griffselbst02", { id: "griffselbst02", griff: "tausch", pid: 999999, lauf: "x", um: Date.now() - 60000, herz: Date.now() - 60000 }); // prettier-ignore
+        const r3 = await post(B.stand().port, { ...k, argv: ["tausch", "stamm/x.js"], id: "griffselbst02" });
+        if (r3.status !== 410 || !/NICHT ganz/.test(r3.o.fehler || "")) f.push(`der verlorene Griff endet nicht mit Grund: ${r3.status} ${JSON.stringify(r3.o).slice(0, 200)}`); // prettier-ignore
+        if (gerechnet !== 1) f.push(`der verlorene tausch lief neu (${gerechnet})`);
+    } finally {
+        A.zu(), B.zu(); // prettier-ignore
+        fs.rmSync(dir, { recursive: true, force: true }), fs.rmSync(baum, { recursive: true, force: true }); // prettier-ignore
+    }
+    if (!f.length) console.log(`GRIFF-ZAHL: Riss mitten im Griff → dieselbe Kennung an der zweiten Hand: Antwort nach ${griffSelbsttest.zahl.wartMs} ms, Lücke ${griffSelbsttest.zahl.lueckeMs} ms, gerechnet ${griffSelbsttest.zahl.gerechnet}-mal · 16 Fälle`); // prettier-ignore
+    return f;
 }
 
 // DIE TÜR IN IHREM FADEN (platz6 9.12., Lauf 2; gemessen 18:52 an der Radeon: `hand.ps1 akt` 2 933 ms, dort 384 ms — 1 267 ms lag der Ruf
@@ -1650,7 +1803,7 @@ function ramSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handBaumWahl, heimeDerBaeume, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, handEigenes, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handBaumWahl, heimeDerBaeume, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, handEigenes, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, GRIFF, griffLies, griffSchreib, griffWiederWahl, griffEinmalHaelt, griffSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");
