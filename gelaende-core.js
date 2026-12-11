@@ -7640,7 +7640,25 @@
         kuppe: 0.3,
         hell: Object.freeze([0.62, 1.38]),
         gelb: 0.18,
+        // DIE DECKE (B15a platz5 11.12.): der Teppich LIEGT über dem Schutt — Federmoos 3–10 cm hoch (USDA FEIS, Tesky 1992) über
+        // Kieseln von 0,7 m Kante deckt Fuge und Kante; das Korn des Gerölls (`schuttKornO`) und die Bank/Kante des Felsens gehen
+        // unter dem Moos von ihrem Wert zur 1 (die Farbe des Polsters, geeicht ohne Schutt im Beet). Die Nässe des Moos-Gewichts
+        // (aMoos) von `decke[0]` (das Korn ganz) bis `decke[1]` (geschlossen, keine Fuge mehr) — die Grenze folgt dem Fleck, nie der Zelle.
+        decke: Object.freeze([0.15, 0.65]),
     });
+    // (rein, ein Rechenwerk für CPU und TSL) der Faktor eines Korns k unter dem Moos-Gewicht m: k + (1 − k)·glatt(decke, m)
+    function moosDeckeO(o, m, k) {
+        return o.add(k, o.mul(o.sub(1, k), o.glatt(MOOS.decke[0], MOOS.decke[1], m)));
+    }
+    // DER NERV DER DECKE (O(1) auf den Zahlen des Gesetzes): ohne Moos bleibt das Korn (die Wiese ohne Moos ändert sich nicht), unter
+    // geschlossenem Moos ist jede Fuge zu (Faktor 1: Tesky 1992, der Teppich deckt) — sonst der Bruch beim Namen.
+    function moosDeckeHaelt(m, k, f) {
+        if (m <= MOOS.decke[0] && Math.abs(f - k) > 1e-6)
+            return `moosDecke: ohne Moos (m ${m.toFixed(3)}) Korn ${k.toFixed(3)} → ${f.toFixed(3)} — die Wiese änderte sich, Täter MOOS.decke`;
+        if (m >= MOOS.decke[1] && f < 1 - 1e-6)
+            return `moosDecke: unter geschlossenem Moos (m ${m.toFixed(3)}) Fuge ${f.toFixed(3)} < 1 (Tesky 1992: der Teppich deckt) — Täter MOOS.decke`;
+        return null;
+    }
     function moosKlima(L) {
         const O = ortDer(L);
         const K = O.klimaHeute;
@@ -13729,6 +13747,8 @@
         HANG_SCHUTT: HANG_SCHUTT,
         HANG_SCHUTT_ST: HANG_SCHUTT_ST,
         MOOS: MOOS,
+        moosDecke: moosDeckeO,
+        moosDeckeHaelt: moosDeckeHaelt,
         moosKlima: moosKlima,
         ERDE_KLIMA: ERDE_KLIMA,
         ortErde: ortErde,

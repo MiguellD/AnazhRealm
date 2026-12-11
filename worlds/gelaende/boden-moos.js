@@ -64,7 +64,10 @@ function bodenMoosStart() {
         geo.setAttribute("color", new T.BufferAttribute(farbe, 4));
         geo.setAttribute("normal", vier([0, 1, 0, 0]));
         geo.setAttribute("aNormalZiel", vier([0, 1, 0, 1]));
-        geo.setAttribute("aFarbeZiel", new T.BufferAttribute(Float32Array.from(farbe), 4));
+        // der Boden des Beets liegt auf Schutt (aFarbeZiel.w = 1, `schutt` im Stoff): die Kiesel des Kraterorts (B15a) unter dem Teppich
+        const ziel = Float32Array.from(farbe);
+        for (let i = 0; i < n; i++) ziel[4 * i + 3] = 1;
+        geo.setAttribute("aFarbeZiel", new T.BufferAttribute(ziel, 4));
         geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
         geo.setAttribute("aStoff", new T.BufferAttribute(stoff, 1));
         geo.setAttribute("aMoos", new T.BufferAttribute(Float32Array.from(moosW), 1));
@@ -72,7 +75,83 @@ function bodenMoosStart() {
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.receiveShadow = true;
-        return { m, anteil: sum / n, geschlossen: voll / n };
+        return { m, anteil: sum / n, geschlossen: voll / n, pos: p.array, moosW };
+    };
+    // DIE DECKE (B15a): das Gesetz selbst (`schuttKorn`, `moosDecke` über ZAHL — dasselbe Rechenwerk wie der Stoff) an 3-cm-Punkten in
+    // 6 Fenstern 3 × 3 m um Ecken am Rand der Teppiche des nassen Streifens, das Moos-Gewicht bilinear zwischen den Ecken (wie das Netz).
+    // grenzeAufFuge: von den Punkten am Rand (0,3 ≤ m ≤ 0,7) auf einer Zellkante (Korn springt > 0,15 zum Nachbarn) der Anteil, an dem
+    // der Faktor des Bilds dort noch springt · fugeUnterDecke: von den Fugen (Korn < ½ Mittel) unter geschlossenem Moos (m ≥ 0,9) der
+    // Anteil mit Faktor < 0,8 (sichtbar dunkel) — je alt (Korn × Polster, der Stand vor B15a) und neu. Der Nerv `moosDeckeHaelt` an jedem Punkt.
+    const decke = (s) => {
+        const K = globalThis.__gelaendeCore;
+        const Z = K.ZAHL;
+        const P = s.pos;
+        const W = s.moosW;
+        const n = W.length;
+        let x0 = Infinity,
+            z0 = Infinity;
+        for (let i = 0; i < n; i++) (x0 = Math.min(x0, P[3 * i])), (z0 = Math.min(z0, P[3 * i + 2]));
+        const nx = BEET.breite + 1;
+        const nz = BEET.laenge + 1;
+        const G = new Float32Array(nx * nz);
+        for (let i = 0; i < n; i++) G[Math.round(P[3 * i + 2] - z0) * nx + Math.round(P[3 * i] - x0)] = W[i];
+        const mAt = (x, z) => {
+            const u = Math.min(nx - 1.001, Math.max(0, x - x0));
+            const v = Math.min(nz - 1.001, Math.max(0, z - z0));
+            const i = Math.floor(u);
+            const j = Math.floor(v);
+            const a = u - i;
+            const b = v - j;
+            const g = (c, r) => G[r * nx + c];
+            return (1 - b) * ((1 - a) * g(i, j) + a * g(i + 1, j)) + b * ((1 - a) * g(i, j + 1) + a * g(i + 1, j + 1));
+        };
+        const orte = [];
+        for (let i = 0; i < n && orte.length < 6; i++) {
+            const x = P[3 * i];
+            const z = P[3 * i + 2];
+            if (W[i] < 0.3 || W[i] > 0.7 || x - x0 < 3 || x - x0 > BEET.breite - 3 || z - z0 < 3 || z - z0 > BEET.laenge - 3) continue;
+            if (orte.every(([a, c]) => Math.hypot(a - x, c - z) > 12)) orte.push([x, z]);
+        }
+        const h = 0.03;
+        const N = 100;
+        const mittel = K.schuttMittel();
+        const zl = { kante: 0, altK: 0, neuK: 0, fuge: 0, altF: 0, neuF: 0, punkte: 0, bruch: null };
+        for (const [cx, cz] of orte) {
+            const k = new Float32Array((N + 1) * (N + 1));
+            const m = new Float32Array((N + 1) * (N + 1));
+            for (let r = 0; r <= N; r++)
+                for (let c = 0; c <= N; c++) {
+                    const x = cx - 1.5 + c * h;
+                    const y = cz - 1.5 + r * h;
+                    k[r * (N + 1) + c] = K.schuttKorn(Z, x, y);
+                    m[r * (N + 1) + c] = mAt(x, y);
+                }
+            const f = (q) => K.moosDecke(Z, m[q], k[q]);
+            for (let r = 0; r < N; r++)
+                for (let c = 0; c < N; c++) {
+                    const q = r * (N + 1) + c;
+                    const fq = f(q);
+                    zl.punkte++;
+                    if (!zl.bruch) zl.bruch = K.moosDeckeHaelt(m[q], k[q], fq);
+                    if (m[q] >= 0.3 && m[q] <= 0.7) {
+                        const sprung = (a, b) => Math.max(Math.abs(a(q) - a(q + 1)), Math.abs(a(q) - a(q + N + 1)));
+                        if (sprung((p) => k[p]) > 0.15) {
+                            zl.kante++;
+                            zl.altK++;
+                            if (sprung(f) > 0.15) zl.neuK++;
+                        }
+                    }
+                    if (m[q] >= 0.9 && k[q] < 0.5 * mittel) {
+                        zl.fuge++;
+                        if (k[q] < 0.8) zl.altF++;
+                        if (fq < 0.8) zl.neuF++;
+                    }
+                }
+        }
+        const pct = (a, b) => (b ? +((100 * a) / b).toFixed(1) : null);
+        // die Probe des Nervs: eine offene Fuge unter geschlossenem Moos MUSS feuern, die gedeckte schweigt
+        const nerv = !!K.moosDeckeHaelt(1, 0.2, 0.2) && !K.moosDeckeHaelt(1, 0.2, 1) && !K.moosDeckeHaelt(0, 0.2, 0.2);
+        return { fenster: orte.length, punkte: zl.punkte, grenzeAufFuge: [pct(zl.altK, zl.kante), pct(zl.neuK, zl.kante)], fugeUnterDecke: [pct(zl.altF, zl.fuge), pct(zl.neuF, zl.fuge)], nerv, bruch: zl.bruch }; // prettier-ignore
     };
     const beet = (wirt) => {
         const g = new window.THREE.Group();
@@ -93,6 +172,8 @@ function bodenMoosStart() {
         for (let x = BEET.x0; x <= BEET.x0 + 3 * BEET.breite; x += 4)
             for (let z = BEET.z0; z <= BEET.z0 + BEET.laenge; z += 4) grund = Math.max(grund, K.hoehe(L, x, z, false));
         stand.moos = { grund: +grund.toFixed(1), y: BEET.y, moos: moos.map((m) => +(100 * m).toFixed(1)), soll: BA.moos.map((m) => +(100 * m).toFixed(1)), anteileAbwPct: +(100 * Math.max(...abw)).toFixed(1), geschlossen: [2, 1, 0].map((k) => +(100 * sg[k].geschlossen).toFixed(1)), bruch: K.bodenAnteileHaelt({ moos, schuttFlach: 0 }) }; // prettier-ignore
+        stand.moos.decke = decke(sg[2]);
+        if (stand.moos.decke.bruch) wirt._bruchMelden(stand.moos.decke.bruch);
         return g;
     };
     const legen = () =>
