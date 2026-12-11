@@ -63,6 +63,25 @@ async function dslBefehl(a) {
     console.log([`DSL an ${o.tuer || tuerOrt("/dsl")} · ${JSON.stringify(D.program || worte).slice(0, 300)} · EIN Akt ${((Date.now() - t0) / 1000).toFixed(1)} s${D.ms != null ? `, im Spiel ${D.ms} ms` : ""}${D.programId ? ` · ${D.programId}` : ""}${D.feldWand ? " · die Wand des Felds hielt es" : ""}`, ...ev.map((z) => `  ${z}`), ...(o.fehler ? [`  ROT ${o.fehler}`] : []), ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
     if (o.fehler || !D.ok) process.exitCode = 1;
 }
+// DER SATZ ALS GRIFF (platz6 11.12., Schlange A40; der Weg `/satz` in scripts/lib/tuer-wege.cjs): `satz krater` — EIN Satz des Spiels
+// durch das EINE Tor des Chats an der Tür; er läuft nur, wenn sein Muster `reise: true` trägt (der Satz sagt es, hier steht keine Liste)
+async function satzBefehl(a) {
+    if (process.argv.includes("--selbsttest")) {
+        const { satzSelbsttest } = require("./tuer-wege.cjs");
+        const K = require("./stamm.cjs").ladeKlasse(root);
+        const { f, faelle, system, ohneTor } = await satzSelbsttest(Object.create(K.AnazhRealm.prototype));
+        console.log(`SATZ SELBSTTEST ${faelle} Fälle · System-Akte verweigert ${system}${ohneTor.length ? ` (davon ohne Muster ${ohneTor.join(", ")})` : ""} ·${f.length ? `ROT ${f.length} — ${f.join(" · ")}` : "grün, die Mutante „jeder Satz reist“ feuert"}`); // prettier-ignore
+        process.exitCode = f.length ? 1 : 0;
+        return;
+    }
+    const worte = a.filter((x, k) => !String(x).startsWith("--") && !String(a[k - 1] || "").startsWith("--"));
+    if (!worte.length) throw new Absage("satz <ein Satz des Spiels> — nur Sätze, deren Muster `reise: true` tragen (krater · reise <B> <L>); System-Akte verweigert das Tor · satz --selbsttest"); // prettier-ignore
+    const o = await rufe("/satz", { satz: worte.join(" "), datei: opt("--datei") || undefined });
+    const S = o.satz || {};
+    const z = (S.zeilen || []).map((q) => `  ${q.t}`);
+    console.log([`SATZ an ${o.tuer || tuerOrt("/satz")} · „${worte.join(" ")}“ → ${S.satz || "-"}${S.vorher ? ` · Ort ${S.vorher.join(", ")} → ${S.nachher.join(", ")}` : ""}${S.stehtS != null ? ` · steht nach ${S.stehtS} s` : ""}${S.bild ? ` · Bild ${S.bild}` : ""}`, ...z, ...(o.fehler ? [`  ROT ${o.fehler}`] : []), ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
+    if (o.fehler) process.exitCode = 1;
+}
 async function reiseBefehl(a) {
     const [x, z] = [Number(a[0]), Number(a[1])];
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--saison <wort>] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt"); // prettier-ignore
@@ -500,5 +519,5 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     return { reihe, pflicht: mutante === "buch vor kern" ? vorn.length + buecher.length + kerne.length : vorn.length + kerne.length, kerne, buecher, kalt };
 }
 
-Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN); } }; // prettier-ignore
