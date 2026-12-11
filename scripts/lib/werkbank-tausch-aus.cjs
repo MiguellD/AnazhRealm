@@ -418,7 +418,8 @@ function horizontKanteKm(R, hKm, grad) {
     const k = 1 - (R / Rh) ** 2;
     const s = Math.sin((grad * Math.PI) / 180);
     const kimmKm = Math.sqrt(Rh * Rh - R * R);
-    if (!(hKm > 0) || !(s * s >= k)) return null;
+    if (!(hKm > 0)) return null;
+    if (!(s * s >= k)) return { kanteKm: kimmKm, kimmKm }; // der Strahl streift über die Kugel: die Kante IST die Kimm
     return { kanteKm: (Rh * k) / (s + Math.sqrt(s * s - k)), kimmKm };
 }
 async function horizontZeile(datei, pose) {
@@ -459,5 +460,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungZeile, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
