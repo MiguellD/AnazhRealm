@@ -2520,6 +2520,7 @@
         meerSchicht: 50,
         uebergang: 13,
         traegt: 0.05,
+        dichteJeSalz: 0.00081,
     });
     // Der Wasserkörper mit dem Spiegel y über der Säule `tiefe`: sein Meer-Anteil, sein Gefrierpunkt (°C) und seine Trägheit
     // (Tage) aus dem Stoff des Wirts — Leser: `eisDicke` und die Linse, die das Wasser des Körpers misst.
@@ -2538,6 +2539,25 @@
             gefrier: W.tSchmelz - 273.15 + E.gefrierJeSalz * E.salzMeer * meer,
             traegTage: ((saeule + (E.meerSchicht - saeule) * meer) * (W.rho * W.c)) / E.kopplung / 86400,
         };
+    }
+    // DAS FREIBORD (B18, die Scholle schwimmt): Eis der Dicke h über dem Wasserkörper am Spiegel y ragt f = h · (1 − ρ_Eis/ρ_Wasser)
+    // über den Spiegel (Archimedes); ρ_Wasser wächst mit dem Salz des Körpers, ρ = ρ₀ · (1 + β · S · meer).
+    // Quelle: UNESCO EOS-80 1981 — β ≈ 0,81 kg/m³ je g/kg, S 35 → ρ 1028 kg/m³, mit ρ_Eis 917: f/h 0,108 (Süßwasser 0,083).
+    // Leser: der Grund des Körpers auf dem Eis (wasser-hydro `_eisAt`), der Hub der gezeichneten Decke (bild-himmel `_eisLinien`).
+    function eisFreibord(L, y, tiefe, stoff, h) {
+        if (!(h >= 0)) throw new Error("gelaende-core eisFreibord: die Dicke fehlt");
+        const meer = wasserKoerper(L, y, tiefe, stoff).meer;
+        const rhoW = stoff.wasser.rho * (1 + EIS.dichteJeSalz * EIS.salzMeer * meer);
+        return h * Math.max(0, 1 - stoff.eis.rho / rhoW);
+    }
+    // DER NERV DES FREIBORDS (die Ratsche): f/h liegt zwischen Süßwasser und Meer (EOS-80: 0,083 … 0,108, Band ± 20 %) —
+    // still bis zum Bruch, dann der Satz mit Wert und Schwelle (der Wirt meldet ihn am Setzer, `_eisLinien`).
+    function freibordHaelt(f, h) {
+        if (!(h > 1e-3)) return null;
+        const r = f / h;
+        return r >= 0.083 * 0.8 && r <= 0.108 * 1.2
+            ? null
+            : `Freibord ${f.toFixed(3)} m auf ${h.toFixed(3)} m Eis = ${r.toFixed(3)} h außerhalb 0,066 … 0,130 h (Archimedes, EOS-80 1981)`;
     }
     // DAS EIS DES KÖRPERS (B18): am Meer-Anteil das Meereis des Planeten (planet-core `meereisDicke`, C83: Stefan + Grad-Tag oben,
     // Mischschicht und Ozean-Grund unten; Perovich 2003 SHEBA: 1,9 m Ende Winter, 1,26 m Sommer-Schmelze), am Süßwasser Ashton —
@@ -14138,6 +14158,8 @@
         EIS: EIS,
         wasserKoerper: wasserKoerper,
         eisDicke: eisDicke,
+        eisFreibord: eisFreibord,
+        freibordHaelt: freibordHaelt,
         meerEis: meerEis,
         seeEisDicke: seeEisDicke,
         SCHMELZE: SCHMELZE,
