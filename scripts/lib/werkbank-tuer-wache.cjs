@@ -321,10 +321,19 @@ const prozessListeVorab = (p = WERKBANK_NAMEN.prozessVorab) => ((WERKBANK_NAMEN.
 // DER NERV DES MACHER-SCHRITTS: die Zeile der Welt und die Prozesse neben der Tür — `schritt` und `lande` drucken ihn, die Kachel trägt ihn
 // EIN FEHLENDES WERKZEUG IST KEIN VORWURF (fluss 41): lesen sich die Prozesse nicht, steht „ungelesen“ mit Grund beim Rufer, und
 // `schritt` schickt der Tür keinen Nerv — keine Kachel wird rot, weil der Rechner schwieg
+// der Grund einer Absage der Hand am stummen Heim (heimStumm, schritt.cjs) — ein anderer Fehler ist kein stummes Heim → null
+const nervStummesHeim = (e) => require("./schritt.cjs").heimStumm(e && (e.message || e));
 async function nervLesen(tuer) {
     const t0 = Date.now();
     // Tür und Prozesse zugleich (platz6, A21): beide warten nur auf andere Prozesse
-    const [akt, liste] = await Promise.all([werkbankRuf(tuer, "/akt").catch(() => null), prozessListeVorab()]);
+    let stumm = null;
+    const [akt, liste] = await Promise.all([
+        werkbankRuf(tuer, "/akt").catch((e) => ((stumm = nervStummesHeim(e)), null)),
+        prozessListeVorab(),
+    ]);
+    // A35 (Nygard 2007, Circuit Breaker: die Absage trägt ihren Grund in ≤ 2 s): schweigt das Heim, liegt keine Tür
+    // auf DIESEM Gerät — die Prozesse hier stehen nicht „neben der Tür“ (am stummen Heim 3 falsch rot → 0)
+    if (stumm) return { welt: `WELT: ${stumm} — die Welt des Heims steht still`, fremd: [], ungelesen: stumm, ms: Date.now() - t0 }; // prettier-ignore
     let fremd = [], ungelesen = null; // prettier-ignore
     try {
         if (liste.e) throw liste.e;
@@ -374,6 +383,8 @@ function schrittNervSelbsttest(mutante = false) {
     if (JSON.stringify(pz) !== JSON.stringify([{ pid: 12, ppid: 4, name: "node.exe", cmd: "node a.js\tb" }, { pid: 7, ppid: 1, name: "chrome.exe", cmd: "" }])) f.push(`prozessZeilen: ${JSON.stringify(pz)}`); // prettier-ignore
     const map = new Map([["werkbank1", { buchstabe: "R" }], ["phyto1", { buchstabe: "R" }]]);
     require("./schritt.cjs").nervSetzen(map, "werkbank1", [{ autor: "phyto1", zeile: "pid 7 node x" }, { autor: null, zeile: "pid 8 chrome y" }, { autor: null, zeile: "die Prozesse des Rechners lesen sich nicht (wmic: spawnSync wmic ENOENT)" }], 1000); // prettier-ignore
+    const st = [nervStummesHeim(new Error("HEIM STUMM — kein Wächter dieses Geräts im Raum")), nervStummesHeim(new Error("ECONNREFUSED 127.0.0.1:4496"))]; // prettier-ignore
+    if (!st[0] || st[1]) f.push(`nervStummesHeim (A35): die Absage am stummen Heim ${JSON.stringify(st[0])} (Soll ihr Grund), die tote Tür hier ${JSON.stringify(st[1])} (Soll null)`); // prettier-ignore
     if (map.get("phyto1").nerv.zeilen.join() !== "pid 7 node x" || map.get("werkbank1").nerv) f.push(`nervSetzen (eine Zeile ohne pid ist kein Prozess, einer ohne Macher färbt keine Kachel — tuer3): ${JSON.stringify([...map])}`); // prettier-ignore
     return f;
 }
