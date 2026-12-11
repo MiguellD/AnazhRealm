@@ -327,8 +327,9 @@
   // DAS MEEREIS IST EIN BESTAND (C83, GLIED D1/Wasser): die Dicke ist eine Funktion des Jahres-Gangs der Luft (tW, tS) und der Phase
   // ψ seit dem Mittwinter — Wachstum nach Stefan mit Übergang (Ashton 1989: h²/2k + h/H = ∫(Tf−T)dt / ρL, H 13 W/m²K), Schmelze
   // oben nach dem Grad-Tag-Gesetz über 0 °C (Braithwaite 1995: Eis 8 mm w.e. d⁻¹ K⁻¹ = 8,7 mm Eis; Ohmura 2001: die Gegenstrahlung
-  // trägt den Index — die fühlbare Wärme H·(T−Tf) allein ließ die Zentral-Arktis im Sommer nur 0,45 m schmelzen, SHEBA 1,26 m,
-  // Perovich et al. 2003), Ozean-Wärme von unten 2 W/m² (Maykut & Untersteiner 1971: 3 m mehrjähriges Gleichgewicht). Das Eis des
+  // trägt den Index), unten die Mischschicht über Tf mit H·(T−Tf) (Maykut & McPhee 1995: Sommerpuls bis 40 W/m²) — beide getrennt,
+  // wie SHEBA sie maß (Perovich et al. 2003: 0,64 m oben + 0,62 m unten = 1,26 m; H allein: 0,26 m) —, dazu der Ozean-Grund
+  // 2 W/m² (Maykut & Untersteiner 1971: 3 m mehrjähriges Gleichgewicht). Das Eis des
   // Vorjahres ist der Fixpunkt des Jahres (kein gehaltener Wert): h(Jahresende) = h0. Band: NSIDC 1981–2010 Arktis März 15,6 /
   // September 6,33 Mio km² → Winter/Sommer 2,46 ± 30 %.
   const MEEREIS = Object.freeze({ tfC: 35 * -0.054, k: 2.2, H: 13, rhoL: 917 * 334000, fwW: 2, kappeM: 30, schollM: 0.1, gradTagM: 0.008 / 0.917, schmelzC: 0 }); // prettier-ignore
