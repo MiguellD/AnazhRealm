@@ -295,10 +295,7 @@ class AnazhRealm_siedlung_ort {
         const trassen = ort ? this._trassenIm(ort, rahmen) : AnazhRealm.STAND_LEER;
         if (trassen.length) d.trassen = trassen;
         const nassR = ort ? globalThis.__fachwerkCore.wasserReich(d.nH, d.kachel) : 0; // 0: das Dorf und die Kachel lesen kein Wasser
-        const wasser =
-            nassR > 0 && this._ensureHydroTilesAround(ort.x, ort.z, nassR)
-                ? Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage))
-                : Promise.resolve();
+        const wasser = (nassR > 0 && this._hydroKasten(ort.x, ort.z, nassR)) || Promise.resolve(); // nur sein Kasten (B1d)
         const raster = ort
             ? wasser
                   .then(() =>
@@ -3409,7 +3406,8 @@ class AnazhRealm_siedlung_ort {
     // je Saat; vor dem Plan des Genesis-Orts (die Spawn-Klar-Wand misst an ihm) und bei kaltem Buch steht keiner, und nichts wird
     // gemerkt. Leser: das Wegenetz (`_wegenetzNachbarn`, offen mit ihm) und die Geburt (`_imReichEinesOrts`, offen: der Anker)
     // — bis tiere.K1#2 lebte die Frage im Wegenetz allein.
-    _zellOrt(k) {
+    // `warten` (optional): nimmt das Versprechen des Wassers einer offenen Stelle auf — der Frager wartet auf SEINEN Kasten (B1d)
+    _zellOrt(k, warten) {
         const ws = AnazhRealm._saatJe(this);
         if (!this._zellOrtMemo || this._zellOrtMemo.ws !== ws) this._zellOrtMemo = { ws, M: new Map() };
         const M = this._zellOrtMemo.M;
@@ -3434,7 +3432,11 @@ class AnazhRealm_siedlung_ort {
         // Hydro-Kachel, ist sie bestellt, und der Ort ist offen (undefined, nichts gemerkt); das Start-Dorf fragt sie selbst
         if (i === undefined) return undefined;
         const um = Math.max(...AnazhRealm.AUTO_SETTLEMENT.siteProbeR) * AnazhRealm._siedlungGesetz().cellM;
-        if (i && k !== "start" && this._ensureHydroTilesAround(i.x, i.z, um)) return undefined;
+        if (i && k !== "start") {
+            const w = warten ? this._hydroKasten(i.x, i.z, um) : this._ensureHydroTilesAround(i.x, i.z, um);
+            if (w && warten) warten.push(w);
+            if (w) return undefined;
+        }
         const s = i && (k === "start" ? i : this._autoSettlementFindSite(i));
         const bauBruch = s && globalThis.__gelaendeCore.kraterBauHaeltDer(this._gelaende(), s.x, s.z); // der Nerv des Baulands (B17)
         if (bauBruch)
@@ -6256,7 +6258,8 @@ class AnazhRealm_siedlung_ort {
     // merkte sie den offenen wie keinen Ort, die halbe Nachbarschaft für immer: am Gate (frische Welt) sind die sechs Orte der
     // Route bei der ersten Frage offen, f69173b0 merkte jeden ohne Nachbarn; ihr Wasser steht nach 2,1 s, mit ihm trägt jeder
     // 3–4 Nachbarn und die Route 8 Feldwege.
-    _wegenetzNachbarn(key) {
+    // `warten` (optional): die Versprechen des Wassers jeder offenen Stelle der Frage (`_zellOrt`)
+    _wegenetzNachbarn(key, warten) {
         const SG = AnazhRealm._siedlungGesetz();
         if (!SG) return [];
         const ws = AnazhRealm._saatJe(this);
@@ -6277,7 +6280,7 @@ class AnazhRealm_siedlung_ort {
                 const c = zellen[k];
                 return c && Number.isFinite(c.x) && Number.isFinite(c.z) ? { key: k, x: c.x, z: c.z, nH: c.nH } : null;
             }
-            const o = this._zellOrt(k);
+            const o = this._zellOrt(k, warten);
             return o && k !== "start" && !o.stadt && this._wortOrtVerdraengt(o) ? null : o;
         };
         const a = ort(key);
@@ -6324,11 +6327,12 @@ class AnazhRealm_siedlung_ort {
         // ist die Nachbarschaft offen, wartet der Anschluss auf das bestellte Wasser und fragt neu (wie `_ortWahlImFaden`)
         const legen = (runde) => {
             if (this._bewohnerSiedlungen !== B || B.get(key) !== S) return; // der Ort ging, ehe sein Wasser kam
-            const nb = this._wegenetzNachbarn(key);
+            const warten = [];
+            const nb = this._wegenetzNachbarn(key, warten);
             if (nb) {
                 for (const n of nb) if (B.has(n) && !B.get(n).gemeldet) this._wegenetzLegen(key, n); // ein gemeldeter Nachbar legt seinen Weg, wenn er erwacht
             } else if (runde < 8) {
-                Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage)).then(() => legen(runde + 1));
+                Promise.all(warten).then(() => legen(runde + 1)); // nur das Wasser der eigenen Nachbarschaft (B1d)
             } else this._bruchMelden(`WEGENETZ: die Nachbarschaft von ${key} bleibt offen — ihr Wasser kam nicht`);
         };
         legen(0);

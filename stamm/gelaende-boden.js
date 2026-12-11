@@ -760,7 +760,8 @@ class AnazhRealm_gelaende_boden {
     // ihrer Leser um den Spieler. Bis hier bestellte die Frage ± 2 048 m (`wasserStrom`) Kacheln, die der Räum-Gang
     // jenseits von 1 280 m (`_hydroReichweite`) warf, und die Frage bestellte sie neu: am Fluss −258 | −1133 in 60 s neunmal
     // geworfen, 4 · 3 · 5-mal bestellt, die Wasser-Wand der Nachwache 900 s in `__wasserDamm`.
-    _ensureHydroTilesAround(x, z, r) {
+    // `zusagen` (optional): nimmt das Versprechen jeder fehlenden Kachel des Kastens auf (`_hydroKasten`)
+    _ensureHydroTilesAround(x, z, r, zusagen) {
         const h = this.state.hydrosphere;
         if (!h || !h.ready) return 0; // vor dem Worldgen gibt es keine Wahrheit zu kacheln
         const size = AnazhRealm.HYDROSPHERE.regionSize;
@@ -780,11 +781,33 @@ class AnazhRealm_gelaende_boden {
                 H.set(key, jetzt);
                 if (this.state.hydroTiles.has(key)) continue;
                 fehlt++;
-                this._hydroBestellen(key, { x: rx * size - half, z: rz * size - half });
+                const zusage = this._hydroBestellen(key, { x: rx * size - half, z: rz * size - half });
+                if (zusagen) zusagen.push(zusage);
             }
         }
         if (H.size > AnazhRealm.HYDRO_HALTER.decke) this._hydroHalterDecke(jetzt);
         return fehlt;
+    }
+
+    // DAS WASSER EINES KASTENS (B1d; Cesium 2019 „Faster 3D Tiles“: nur die Kacheln des Ziels laden, 3D-Bauten 5,5× schneller): ein
+    // Leser (die Ort-Wahl, das Raster der Stadt, die Nachbarn eines Orts, sein Wegenetz) wartet auf die Kacheln SEINES Kastens, nie
+    // auf jede bestellte der Welt — bis hier hielt das Dorf am Sprung jede Kachel, die der Weg dorthin bestellt hatte. → null (der
+    // Kasten liegt) oder das Versprechen seiner fehlenden Kacheln; kommt es, fragt der Nerv (gelaende-core `hydroKastenHaelt`) den Kasten
+    _hydroKasten(x, z, r) {
+        const zusagen = [];
+        if (!this._ensureHydroTilesAround(x, z, r, zusagen)) return null;
+        const welt = this._hydroWelt | 0;
+        return Promise.all(zusagen).then(() => {
+            const T = this.state.hydroTiles;
+            if (welt !== (this._hydroWelt | 0) || !T) return; // eine neuere Welt kam ihm zuvor: ihr Kasten fragt neu
+            const K = globalThis.__gelaendeCore;
+            const fehlt = K.hydroKastenLuecke((k) => T.has(k), AnazhRealm.HYDROSPHERE.regionSize, x, z, r).length;
+            const grund = K.hydroKastenHaelt(fehlt, zusagen.length);
+            if (grund)
+                this._bruchMelden(
+                    `WASSER-KASTEN um ${Math.round(x)}/${Math.round(z)} (${Math.round(r)} m): ${grund} — Schwelle 0 (Cesium 2019) · Täter gelaende-boden _hydroKasten`
+                );
+        });
     }
 
     // DER HALTER EINER KACHEL (Leser: der Räum-Gang der Zell-Gedächtnisse, `lebt` der Einträge `_hydroBestellt` und
@@ -1913,8 +1936,9 @@ class AnazhRealm_gelaende_boden {
         const wasser = () =>
             gekachelt ||
             (gekachelt = (async () => {
-                if (!this._ensureHydroTilesAround(origin.x, origin.z, suche)) return;
-                await Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage));
+                const kasten = this._hydroKasten(origin.x, origin.z, suche); // nur das Wasser der Suche, nie das der Welt (B1d)
+                if (!kasten) return;
+                await kasten;
                 if (this._ensureHydroTilesAround(origin.x, origin.z, suche))
                     throw new Error(
                         `ORT: das Wasser um ${Math.round(origin.x)}/${Math.round(origin.z)} kam nicht aus dem Faden`
