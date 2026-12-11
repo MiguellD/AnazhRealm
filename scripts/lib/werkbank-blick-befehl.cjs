@@ -539,7 +539,7 @@ async function teilenBefehl(a) {
     console.log(`TEILEN A ${tuerOrt("/eval")} · Bauplan ${A.name} (${A.quelle} + 1 Teil = ${A.teile} Teile, Autor ${A.autor}) · Code ${A.laenge} Zeichen · Gestalt ${A.gestalt || "—"} · Abdruck ${A.abdruck} · ${A.ms} ms in der Seite, ${msA} ms Ruf`); // prettier-ignore
     if (hat("paar") && !host) throw new Absage("teilen --paar: das Paar braucht die zweite Tür (--an omen)");
     const tB = Date.now();
-    const rb = gw && gw.ok ? await amGrund({ code: T.teilenCodeB(A.code, gierB, null, true), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }) : host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB, null, grund), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }); // prettier-ignore
+    const rb = gw && gw.ok ? await amGrund({ code: T.teilenCodeB(A.code, gierB, null, gw.ort || true), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }) : host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB, null, grund), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }); // prettier-ignore
     const wandB = Date.now() - tB;
     const B = ergebnis(rb);
     const wo = host ? `${WL.GERAETE[host]} über den Raum` : tuerOrt("/eval");
