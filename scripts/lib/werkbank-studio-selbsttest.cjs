@@ -356,7 +356,7 @@ async function kOrtLos(autor) {
     const br = briefDesRufers(autor) || {};
     const eigen = ((await BR.gitLos(root, ["diff", "--name-only", "--merge-base", "origin/welt"])) || "").split("\n");
     const dateien = [...(String((br.fuenf && br.fuenf.ort) || br.ort || "").match(BR.ORT_DATEI) || []), ...eigen].map((d) => d.trim()).filter((d) => d && fs.existsSync(path.join(root, d))); // prettier-ignore
-    return { ...(await BR.ortWissen(root, dateien)), ms: Date.now() - t0 };
+    return { ...(await BR.ortWissen(root, dateien, undefined, (br.fuenf && br.fuenf.sprosse) || null)), ms: Date.now() - t0 };
 }
 const WL = () => require("./wort.cjs"); // DAS WORT (fluss 31): Griff, Wunden-Kopf und Wächter lesen EIN Protokoll je Gerät
 const HALTER_LIB = () => require("./raum-halter.cjs"); // DER HALTER DES RAUMS (platz8): der Sockel jedes Geräts zum Broker, außerhalb des Wächters

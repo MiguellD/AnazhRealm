@@ -123,9 +123,16 @@ async function ortWorte(root) {
     if (sha && W) gedaechtnisLegen("worte", { sha, W });
     return W;
 }
-async function ortWissen(root, dateien, worte = undefined) {
+async function ortWissen(root, dateien, worte = undefined, zeile = null) {
     const S = require("./schritt.cjs");
     const D = [...new Set(dateien || [])].filter(Boolean);
+    // (werkzeug2, A1) die Sprosse der eigenen Zeile steht VOR dem Ort (Stufe 0) — auch an einem Ort unter scripts/ oder ohne Datei
+    if (zeile) {
+        const W = worte === undefined ? await ortWorte(root) : worte;
+        const aus = await ortWissen(root, D, W);
+        const z = S.sprosseDerZeile(zeile, (W && W.sprossen) || []);
+        return z ? { ...aus, sprossen: [z, ...aus.sprossen.filter((x) => x.leiter !== z.leiter)] } : aus;
+    }
     if (!D.length) return { dateien: [], koepfe: [], sprossen: [], lehren: [] };
     const [koepfe, W] = await Promise.all([ortKoepfe(root, D, S.ORT.tage), worte === undefined ? ortWorte(root) : worte]);
     const texte = new Map();
@@ -1604,6 +1611,12 @@ function schlangeZahl(S, geraet = null) {
 }
 // rein: die Leiter einer Sprosse („erleben.spieler.praesenz S1“, „same.preis.ankunft#2“) → „erleben.spieler.praesenz“
 const leiterVon = (sp) => String(sp || "").split(/[\s#]/)[0];
+// (rein, werkzeug2 A1) die Sprosse der Zeile `id` der Schlange S als „leiter#n“ | null — das Feld der Zeile „<leiter> S<n>“ (A/B, cZeile)
+function zeileSprosse(S, id) {
+    const x = S && id ? [...(S.A || []), ...(S.B || []), ...(S.C || []), ...(S.jenseits || [])].find((z) => z.id === id) : null;
+    const m = /^\s*([a-z]+(?:\.[a-z-]+)+)\s*(?:S|#)(\d+)\s*$/.exec(String((x && x.sprosse) || ""));
+    return m ? `${m[1]}#${m[2]}` : null;
+}
 // (rein) DIE ZEILE C EINER SPROSSE (A20a (2)): `s` aus plan/worte.json an der Stelle `i` — Kennung C<i+1> (fest, solange die Fassung der
 // Wortliste steht; ein Zug kennt sie beim Namen), Buch aus der Zeile A/B derselben Leiter (die Hand nannte es) sonst das letzte Glied
 // des Leiter-Namens, Ort aus den Büchern, die `_sprosse("<leiter>", …)` rufen (`cOrte`), der Titel mit dem Wort der Liste; der Schlüssel
@@ -2012,6 +2025,9 @@ async function brief(buch, ctx) {
     if (belegt.widerspruch) throw new Absage(`brief --zeile ${zeileF}: Zeile 1 der fünf nennt ${belegt.widerspruch.join(", ")} — der Brief zieht nie eine andere Zeile als die genannte; schreibe „${zeileF} der Schlange“ in Zeile 1`); // prettier-ignore
     if (zeileF && !belegt.zeilen.includes(zeileF)) throw new Absage(`brief --zeile ${zeileF}: die Zeile steht nicht offen in der SCHLANGE (zu, oder nicht in PLAN.md) — \`brief --zeile ${zeileF} --name ${ctx.name || "<macher>"}\` nennt den Grund`); // prettier-ignore
     if (zeileF && !zeileVon(fuenf.fuenf.gesetz).includes(zeileF)) fuenf.fuenf.gesetz = `${zeileF} der Schlange · ${fuenf.fuenf.gesetz}`;
+    // (werkzeug2, A1) DIE SPROSSE DER ZEILE reist mit dem Brief: das Feld „Sprosse <leiter> S<n>“ der belegten Zeile wird `fuenf.sprosse`
+    // („leiter#n“) — das K-Tor (schritt.cjs kOhneSprosse) bietet sie als ERSTES an, vor jedem Ort (vorher erreichte sie es nie: 0 von 4)
+    if (fuenf && fuenf.fuenf) fuenf.fuenf.sprosse = zeileSprosse(S0, zeileF || belegt.zeilen[0]);
     glied("Schlange");
     const refVorrat = await require("./referenz.cjs").briefVorrat(root); // die Stempel im Pool, während runde1 in git rechnet
     glied("Vorrat");
@@ -2652,6 +2668,9 @@ function schlangeGesetzSelbsttest(worte = null) {
     const S0 = schlangeLesen(plan, worte, [], "Radeon");
     const key = (id) => ([...S0.A, ...S0.B].find((x) => x.id === id) || {}).schluessel;
     if (S0.A.map((x) => x.id).join() !== "A1,A2,A10,A11" || S0.fehlt.length !== 2 || !/kein Feld „Gerät/.test(S0.fehlt.join()) || !(S0.A[0].notiz || "").startsWith("halb 40cff2c0") || S0.A[1].notiz !== "halb 29bf41b5 (treppe1)" || S0.A[1].sprosse !== null || S0.A[1].geraet !== "beide" || S0.A[3].titel !== "ein Bruch meldet sich selbst (TOT · Scheibe)") f.push(`Schlange A10: die Zeilen mit Notiz lesen sich nicht — A ${S0.A.map((x) => x.id)} · fehlt ${S0.fehlt.join(" | ")}`); // prettier-ignore
+    // (werkzeug2 A1) die Sprosse der Zeile reist im fünf-Eintrag zum K-Tor: „e.f S3“ und „e.f#3“ → e.f#3, ohne Sprosse → null
+    const SZ = { A: [{ id: "A5", sprosse: "vulkan.glut S3" }, { id: "A6", sprosse: "vulkan.glut#4" }, { id: "A7", sprosse: null }] };
+    if (zeileSprosse(SZ, "A5") !== "vulkan.glut#3" || zeileSprosse(SZ, "A6") !== "vulkan.glut#4" || zeileSprosse(SZ, "A7") !== null || zeileSprosse(SZ, "A9") !== null) f.push(`zeileSprosse: ${["A5", "A6", "A7", "A9"].map((i) => zeileSprosse(SZ, i)).join()}`); // prettier-ignore
     // A2 trägt die Notiz VOR „Gerät“ (die Hand schrieb sie dorthin), A12 kein Gerät — sie steht beim Namen wie „A2x“
     // zeileVon: die Formen der fünf (Zeile 1) vom 8./9.12.
     const nennt = (t, m) => zeileVon(t, m).join("+");

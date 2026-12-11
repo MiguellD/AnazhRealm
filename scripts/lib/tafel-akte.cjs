@@ -84,6 +84,19 @@ function gegenAkteHaelt(akte) {
     return "NERV GEGEN-AKTE: " + akte.leiter + " S" + akte.sprosse + " — " + (w.map((x) => x.wort + " vorher " + zahl(x.vorher) + " → " + zahl(x.wert) + " (" + x.richtung + " " + x.soll + ")").join(", ") || "kein Wort") + ": kein Verlust in diesem Lauf, ein ungemessenes Wort nimmt nie · Täter " + (n.autor || "?") + " Tür " + (n.tuer || "?"); // prettier-ignore
 }
 
+// NERV blindHaelt (rein, werkzeug2 A1): ein GRÜN an einer Sprosse mit blindem Maß trägt jedes Muss-Wort ihrer blind-Posten gemessen im
+// Soll (mappe.cjs blindWoerter) — sonst bucht ein Maß, das ihr Wort nicht meint (vulkan#1: Abkühlkurve 11,8 % grün, Blindpaar 87,6 % >
+// 85 %; Schwelle aus dem Posten selbst, Green & Swets 1966). Still bis zum Bruch; der Riss nennt Ort, Wert, Schwelle und den Täter
+function blindHaelt(S) {
+    if (!S || S.urteil !== "GRÜN" || !S.W) return null;
+    const fehl = require("./mappe.cjs")
+        .blindWoerter(S.W.blind)
+        .map((b) => ({ b, w: (S.werte || []).find((x) => x.wort === b.wort) }))
+        .filter(({ b, w }) => !w || !Number.isFinite(w.wert) || !(b.richtung === "≤" ? w.wert <= b.soll : b.richtung === "<" ? w.wert < b.soll : b.richtung === ">" ? w.wert > b.soll : w.wert >= b.soll)); // prettier-ignore
+    if (!fehl.length) return null;
+    return `NERV blindHaelt: ${S.id} stand GRÜN, aber ${fehl.map(({ b, w }) => `${b.wort} ${w && Number.isFinite(w.wert) ? w.wert : "ungemessen"} (Soll ${b.richtung} ${b.soll}${b.einheit === "%" ? " %" : ""}, „${b.aus}“)`).join(", ")} — ein Maß, das ihr Wort nicht meint, bucht nie · Täter scripts/lib/mappe.cjs buchtAus`; // prettier-ignore
+}
+
 // DIE AKTEN AUS DEM K DER MAPPE (rein): o = { K (das Blatt K der Tür: { zeilen: [[Größe, Soll, vorher, nachher]] }), worte (worteAus),
 // heute (heuteAus), kopf (40 Zeichen), autor, geraet, tuer, mappe (Pfad der Seite), bild (Pfad oder null), datum }
 // → { akten: [{ datei, akte, zeile }], nicht: [{ id, grund }], zeile (Zeile 1 der Landung, mappe.cjs `buchungZeile`) }
@@ -93,10 +106,15 @@ function mappeAkten(o) {
     // eindeutige Abkürzung, sonst der zweite Schlüssel Richtung und Soll der Zeile; ein schweigendes Wort bucht nie. Hier entsteht nur die Akte
     // (platz8, A24a) das Wort kommt NUR aus dem Buch; ein Wort, das ein Pflichtenheft ins Buch setzte (mappe.cjs `wortInsBuch`), nennt
     // die Akte mit Quelle, Zeit, Setzer und Kopf (nerv.woerter[].gesetzt)
-    const B = require("./mappe.cjs").buchtAus(o.K, o.worte, { heute: o.heute, bild: o.bild });
+    const B = require("./mappe.cjs").buchtAus(o.K, o.worte, { heute: o.heute, bild: o.bild, mutante: o.mutante });
     for (const S of B.sprossen) {
         if (!S.urteil) {
             nicht.push({ id: S.id, grund: S.grund });
+            continue;
+        }
+        const riss0 = blindHaelt(S);
+        if (riss0) {
+            nicht.push({ id: S.id, grund: riss0 });
             continue;
         }
         const { W, werte, text, urteil } = S;
@@ -390,7 +408,13 @@ function selbsttest() {
             ["kein Maß", [["c.d#1 irgendwas", "≤ 1", "2", "0"]], {}, " | c.d#1: die Wortliste nennt ke"],
             ["ohne Namen", [["max_abweichung_ev", "≤ 0,3", "0,6", "0,18"]], {}, " | K: das K nennt keine Spro"],
             // die blinde Sprosse (vulkan#1 am 10.12.: GRÜN im K, 214 → 214 in der Buchung) schreibt keine Akte, sie nennt den Prüfer-Weg
-            ["blind", [["e.f#1 abw_pct", "≤ 30", "36", "14,5"]], {}, " | e.f#1: blind (Blindpaar Glutb"],
+            // (werkzeug2, A1) das blinde Maß ist ein Muss-Wort: ungemessen hält es (vulkan#1 am 11.12.: Abkühlkurve 11,8 % grün, das
+            // Blindpaar nie im K), außer Soll ist es rot (87,6 % > 85 %), gemessen im Soll geht die Sprosse zum Prüfer
+            ["blind", [["e.f#1 abw_pct", "≤ 30", "36", "14,5"], ["blindpaar_2afc_pct", "≤ 85 %", "97,5", "80"]], {}, " | e.f#1: blind (Blindpaar Glutb"],
+            ["blind ungemessen", [["e.f#1 abw_pct", "≤ 30", "36", "11,8"]], {}, " | e.f#1: das K trägt blindpaar_"],
+            ["blind rot", [["e.f#1 abw_pct", "≤ 30", "36", "11,8"], ["blindpaar_2afc_pct", "≤ 85 %", "97,5", "87,6"]], {}, " | e.f#1: außer Soll an einer un"],
+            // die Mutante (buchtAus ohne das blinde Wort, der Stand vor A1): GRÜN auf der Abkühlkurve allein → der Nerv reißt
+            ["Mutante blind", [["e.f#1 abw_pct", "≤ 30", "36", "11,8"]], { mutante: "blind" }, " | e.f#1: NERV blindHaelt: e.f#1"],
         ];
         for (const [name, zeilen, x, soll] of faelle) {
             const ist = kurz(A(zeilen, x));

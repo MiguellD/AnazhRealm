@@ -906,6 +906,22 @@ const zahlIn = (s) => {
 const wortNorm = (s) => String(s || "").trim().toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, ""); // prettier-ignore
 // DIE STRENGE RICHTUNG (Koordinator 4.12., Klasse Lesefehler): „<“ und „>“ halten nur echt darunter oder darüber, „≤“ und „≥“ auch an der Grenze
 const richtungHaelt = (r, x, soll) => (r === "≤" ? x <= soll : r === "<" ? x < soll : r === ">" ? x > soll : x >= soll);
+// (rein, werkzeug2 A1) DAS BLINDE MASS IST EIN WORT DES K: ein blind-Posten mit Schwelle („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“)
+// → { wort, richtung, soll, einheit, satz, blind } — ohne Zahl nichts (dort urteilt nur der Prüfer). Band: Green & Swets 1966, der
+// 2AFC-Ideal-Beobachter trifft bei d′ 1,47 85 %; Cooper 1990, ein ungemessenes Muss-Kriterium hält das Tor (vulkan#1 stand GRÜN auf
+// der Abkühlkurve 11,8 % bei Blindpaar 87,6 %)
+function blindWoerter(blind) {
+    const aus = [];
+    for (const b of blind || []) {
+        const t = String(b);
+        const m = /(≤|≥|<|>)\s*(\d+(?:[.,]\d+)?)\s*(%)?/.exec(t);
+        if (!m) continue;
+        const kopf = wortNorm(t.slice(0, m.index).split(/[(:]/).pop().split(/\s+/).filter((x) => x.length >= 3).slice(0, 3).join(" ")); // prettier-ignore
+        const wort = (/2AFC/i.test(t) ? "blindpaar_2afc" : "blind_" + (kopf || "urteil")) + (m[3] ? "_pct" : "");
+        if (!aus.some((x) => x.wort === wort)) aus.push({ wort, richtung: m[1], soll: Number(m[2].replace(",", ".")), einheit: m[3] ? "%" : "zahl", aus: t, satz: t, blind: true }); // prettier-ignore
+    }
+    return aus;
+}
 // die Soll-Zelle einer Zeile → { richtung, soll } („≥ 0,8“ → ≥ 0.8; „<= 2“ → ≤ 2; „0“ → null 0)
 const sollZelle = (s) => { const m = /(≤|≥|<=|>=|<|>)/.exec(String(s == null ? "" : s)); return { richtung: m ? { "<=": "≤", ">=": "≥" }[m[1]] || m[1] : null, soll: zahlIn(s) }; }; // prettier-ignore
 
@@ -1197,7 +1213,9 @@ function buchtAus(K, worte, o = {}) {
             aus(null, "das Wort " + still.map(([w, g]) => w + " schweigt (" + String(g).slice(0, 120) + ")").join(", ") + " — die Liste bucht es nicht, bis seine Quelle liegt"); // prettier-ignore
             continue;
         }
-        const werte = woerterLesen(woerter, Z.zeilen, o.mutante);
+        // (werkzeug2, A1) das blinde Maß mit Schwelle ist ein Muss-Wort derselben Buchung: ungemessen hält es, außer Soll ist es ROT
+        const blindW = o.mutante === "blind" ? [] : blindWoerter(W.blind).filter((b) => !woerter.some((w) => w.wort === b.wort));
+        const werte = woerterLesen([...woerter, ...blindW], Z.zeilen, o.mutante);
         const fehlt = werte.filter((w) => !Number.isFinite(w.wert));
         if (fehlt.length) {
             aus(null, "das K trägt " + fehlt.map((w) => w.wort + (w.mehr ? " (mehrdeutig)" : "")).join(", ") + " nicht mit Zahl — die Größe heißt `" + kurz + " <wort der Liste>`", werte); // prettier-ignore
@@ -1735,4 +1753,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
