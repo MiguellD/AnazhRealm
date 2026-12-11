@@ -286,7 +286,7 @@ hauptLauf(async () => {
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
-    if (cmd === "schritt" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...uhrSelbsttest()], "jeder Griff über 2 s nennt sein längstes Glied, darunter schweigt die Uhr;der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
+    if (cmd === "schritt" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...uhrSelbsttest(), ...(await require("./lib/schritt.cjs").ratscheSelbsttest())], "die Ratsche legt den Stand jedes Tors als Kopf in den Zweig des Platzes und der Brief legt ihn dem Nachfolger auf (Tor mit Werk · ohne Werk · fremder Baum · schon gelandet · eigene Änderungen);jeder Griff über 2 s nennt sein längstes Glied, darunter schweigt die Uhr;der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
     // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
     // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
     // reist im Stand des Wächters zu allen Geräten)
@@ -389,6 +389,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
         // DER NERV LÄUFT NEBEN DEM GRIFF (platz6, A21): Tür und Prozesse lesen sich, während Blatt, Journal und Brief rechnen
         const nervLos = nervLesen(tuer);
+        // (platz5, A32) DIE RATSCHE LÄUFT NEBEN DEM NERV: E · R · K · A legen den berührten Stand als Kopf in `origin/<platz>-<zeile>`
+        const ratscheLos = "ERKA".includes(String(a[0]).toUpperCase()) ? S.ratscheLegen(root, autor, String(a[0]).toUpperCase(), String(opt("--blatt", null) || a[1] || "")) : null; // prettier-ignore
         // (platz3, A22b) DAS WISSEN AM ORT LÄUFT NEBEN DEM NERV: ein K mit Blatt liest die Dateien seines Orts (Zeile 5 des Briefs und was
         // der Baum über der Linie ändert, EIN git-Ruf `diff --merge-base`) und ihre Köpfe async, während Tür und Prozesse antworten — bis
         // hier standen vier git-Rufe sync nach dem Blatt und hielten den Faden (das Glied Blatt 0,9–1,4 s, der Sockel des Nervs mit ihm)
@@ -517,6 +519,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (o.fehler && blatt && String(a[0]).toUpperCase() === "A" && /zeigt das Bild/.test(o.fehler)) throw new Absage(`schritt A: die Karte steht im Abnahme-Buch (\`lande\` liest sie), die Tür :${tuer} fährt Code vor werk19 und trägt sie erst nach ihrem Neustart in die Kachel — ${o.fehler}`); // prettier-ignore
         if (o.fehler) throw new Absage(o.fehler);
         rufGlied("Tür");
+        if (ratscheLos) console.log((await ratscheLos).text), rufGlied("Ratsche");
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
         // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
         // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung

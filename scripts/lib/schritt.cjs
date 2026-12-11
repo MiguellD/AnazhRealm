@@ -2484,4 +2484,145 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+// (platz5, A32) DIE RATSCHE: jedes Tor legt den berührten Stand des Baums als Kopf in den Zweig des Platzes am Ursprung — eigener Index,
+// `commit-tree` über HEAD, HEAD und Index des Machers bleiben unberührt, nie welt, nie main, ohne Wand und ohne Urteil; der Brief legt den
+// jüngsten ungelandeten Kopf der Zeile dem Nachfolger gestaged auf, gleich in welchem Baum, an welchem Gerät (bis hier lag der Stand eines
+// endenden Laufs nur im Baum: 4 von 12 Läufen ohne Kopf im Zweig, 10.12.). Quelle: Gray & Reuter 1993 (Write-Ahead: ein Stand gilt erst,
+// wenn er außerhalb des Prozesses liegt) · Chacon & Straub 2014 §10.2 (commit-tree über GIT_INDEX_FILE ohne HEAD) — Soll ≤ 3 000 ms je Tor
+const RATSCHE = Object.freeze({ zweig: /^([a-z][a-z-]{0,38}\d+)-([A-Za-z]\d+[a-z]?)$/, nie: /^(artifacts|node_modules|vendor)\//, bytesMax: 5 << 20, spitze: "origin/welt", koepfe: 6, blattMax: 240 }); // prettier-ignore
+const ratscheGit = (cwd, args, env = null) => new Promise((res) => require("child_process").execFile("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, ...(env ? { env: { ...process.env, ...env } } : {}) }, (err, out, serr) => res({ ok: !err, out: String(out || "").trim(), err: String(serr || (err && err.message) || "").trim().split("\n").pop() }))); // prettier-ignore
+// (rein) die ungeführten Dateien, die mit dem Stand reisen: nur unter einem Ordner (die Ablage der Wurzel bleibt), nie artifacts · node_modules · vendor
+const ratscheNeue = (liste) => String(liste || "").split("\0").filter((d) => d && d.includes("/") && !RATSCHE.nie.test(d));
+// (rein) gelandet heißt: der Stand vereint mit der Linie IST die Linie (merge-tree ergibt ihren Baum) — der Betreff entscheidet nie
+const ratscheGelandet = (vereint, linie) => !!vereint && vereint === linie;
+// der Baum, den Linie und Kopf vereint ergeben (merge-tree --write-tree, git ≥ 2.38); bei Konflikt null
+async function ratscheVereint(baum, kopf, spitze) {
+    const m = await ratscheGit(baum, ["merge-tree", "--write-tree", spitze, kopf]);
+    return m.ok ? m.out.split("\n")[0].trim() : null;
+}
+// das Tor: Zweig = der Ast des Baums `<platz>-<zeile>` → { art: werk|steht|ohne|rot, kopf, zweig, ms, text } — sperrt nie, schweigt nie
+async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE.spitze) {
+    const t0 = Date.now();
+    const aus = (art, text, x = {}) => ({ art, ms: Date.now() - t0, ...x, text: `RATSCHE ${buchstabe} · ${text} (${Date.now() - t0} ms)` });
+    const [ast, rp] = await Promise.all([ratscheGit(root, ["symbolic-ref", "--short", "-q", "HEAD"]), ratscheGit(root, ["rev-parse", "HEAD", `${spitze}^{tree}`, "--git-path", "index"])]); // prettier-ignore
+    const t = RATSCHE.zweig.exec(ast.out);
+    if (!t || t[1] !== autor) return aus("ohne", `der Baum steht auf „${ast.out || "ohne Ast"}“, nicht auf ${autor}-<zeile> — kein Zweig, kein Kopf (\`git switch -C ${autor}-<zeile>\`)`); // prettier-ignore
+    const [head, linie, idx] = rp.out.split("\n").map((s) => s.trim());
+    if (!rp.ok || !idx) return aus("rot", `ROT — rev-parse: ${rp.err} — der Stand liegt nur im Baum`);
+    const fs = require("fs"), os = require("os"), path = require("path"); // prettier-ignore
+    const tmp = path.join(os.tmpdir(), `anazh-ratsche-${process.pid}-${t0}.idx`);
+    try {
+        fs.copyFileSync(path.resolve(root, idx), tmp);
+        const env = { GIT_INDEX_FILE: tmp };
+        const [u, neu] = await Promise.all([ratscheGit(root, ["add", "-u"], env), ratscheGit(root, ["ls-files", "-z", "--others", "--exclude-standard"])]); // prettier-ignore
+        if (!u.ok) return aus("rot", `ROT — add -u: ${u.err} — der Stand liegt nur im Baum`);
+        const D = ratscheNeue(neu.out).filter((d) => { try { return fs.statSync(path.join(root, d)).size <= RATSCHE.bytesMax; } catch { return false; } }); // prettier-ignore
+        for (let i = 0; i < D.length; i += 200) {
+            const a = await ratscheGit(root, ["add", "--", ...D.slice(i, i + 200)], env);
+            if (!a.ok) return aus("rot", `ROT — add: ${a.err} — der Stand liegt nur im Baum`);
+        }
+        const w = await ratscheGit(root, ["write-tree"], env);
+        if (!w.ok) return aus("rot", `ROT — write-tree: ${w.err} — der Stand liegt nur im Baum`);
+        const msg = `RATSCHE ${autor} ${t[2]} · Tor ${buchstabe}\n\n${String(notiz || "").slice(0, 1500)}`;
+        // die Blätter reisen als Kette: liegt der vorige Kopf des Zweigs über HEAD, ist er der Vater (jedes Tor eine Zeile im Log des Zweigs)
+        const vor = (await ratscheGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${t[0]}`])).out;
+        const vater = /^[0-9a-f]{40}$/.test(vor) && vor !== head && (await ratscheGit(root, ["merge-base", "--is-ancestor", head, vor])).ok ? vor : head; // prettier-ignore
+        const kopf = (await ratscheGit(root, ["commit-tree", w.out, "-p", vater, "-m", msg])).out;
+        if (!/^[0-9a-f]{40}$/.test(kopf)) return aus("rot", "ROT — commit-tree ohne Kopf — der Stand liegt nur im Baum");
+        if (ratscheGelandet(await ratscheVereint(root, kopf, spitze), linie)) return aus("ohne", `ohne Werk — der Stand steht auf ${spitze}, kein Kopf`, { zweig: t[0] }); // prettier-ignore
+        const p = await ratscheGit(root, ["push", "-q", "origin", `+${kopf}:refs/heads/${t[0]}`]);
+        if (!p.ok) return aus("rot", `ROT — push origin ${t[0]}: ${p.err} — der Stand liegt nur im Baum`, { kopf, zweig: t[0] });
+        await ratscheGit(root, ["update-ref", `refs/remotes/origin/${t[0]}`, kopf]);
+        return aus("werk", `Kopf ${kopf.slice(0, 10)} → origin/${t[0]} (${D.length} neue Datei${D.length === 1 ? "" : "en"} mit)`, { kopf, zweig: t[0] }); // prettier-ignore
+    } catch (e) {
+        return aus("rot", `ROT — ${String((e && e.message) || e).split("\n")[0]} — der Stand liegt nur im Baum`);
+    } finally {
+        try { fs.unlinkSync(tmp); } catch {} // prettier-ignore
+    }
+}
+// der Brief: holt die Zweige der Zeile vom Ursprung (EIN fetch), nimmt den jüngsten ungelandeten Kopf und legt ihn dem Nachfolger auf —
+// ein sauberer Baum steht danach auf `<neu>-<zeile>` = Linie, der Stand gestaged ohne Commit; ein Baum mit eigenen Änderungen bleibt
+// unberührt und bekommt den Befehl → { art: auf|gelandet|keiner|steht|rot, zweig, kopf, blaetter, zeilen }
+async function ratscheAuflegen(baum, id, neu, spitze = RATSCHE.spitze) {
+    if (!/^[A-Za-z]\d+[a-z]?$/.test(String(id || ""))) return { art: "keiner", zeilen: [] };
+    const muster = `refs/remotes/origin/*-${id}`;
+    await ratscheGit(baum, ["fetch", "-q", "origin", `+refs/heads/*-${id}:${muster}`, `+refs/heads/${spitze.replace(/^origin\//, "")}:refs/remotes/${spitze}`]); // prettier-ignore
+    const refs = (await ratscheGit(baum, ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(objectname)", muster])).out.split("\n").filter(Boolean); // prettier-ignore
+    const linie = (await ratscheGit(baum, ["rev-parse", `${spitze}^{tree}`])).out;
+    for (const r of refs) {
+        const [zweig, kopf] = r.split("\t");
+        const name = zweig.replace(/^origin\//, "");
+        if (!RATSCHE.zweig.test(name)) continue;
+        const vereint = await ratscheVereint(baum, kopf, spitze);
+        if (ratscheGelandet(vereint, linie)) continue;
+        const log = (await ratscheGit(baum, ["log", "-n", String(RATSCHE.koepfe), "--format=%s%x1f%b%x1e", kopf, `^${spitze}`])).out;
+        const blaetter = log.split("\x1e").map((s) => s.trim()).filter((s) => /^RATSCHE /.test(s)).map((s) => { const [b, rumpf] = s.split("\x1f"); return `${b.replace(/^RATSCHE \S+ \S+ · /, "")}: ${String(rumpf || "").replace(/\s+/g, " ").trim().slice(0, RATSCHE.blattMax)}`; }); // prettier-ignore
+        const kopfZ = `- RATSCHE ${name} · Kopf ${kopf.slice(0, 10)} (${blaetter.length} Tor${blaetter.length === 1 ? "" : "e"} über ${spitze})`;
+        const hand = `git switch -C ${neu}-${id} ${spitze}; git read-tree -m -u HEAD ${vereint || kopf}`;
+        const B = blaetter.map((b) => `  · ${b}`);
+        if (!vereint) return { art: "rot", zweig: name, kopf, blaetter, zeilen: [kopfZ, `  ROT: der Kopf streitet mit ${spitze} (merge-tree: Konflikt) — von Hand: \`git switch -C ${neu}-${id} ${spitze}; git merge --squash --no-commit ${zweig}\``, ...B] }; // prettier-ignore
+        const st = await ratscheGit(baum, ["status", "--porcelain", "--untracked-files=no"]);
+        if (st.out) {
+            const schon = (await ratscheGit(baum, ["merge-base", "--is-ancestor", kopf, "HEAD"])).ok || (await ratscheGit(baum, ["rev-parse", "--abbrev-ref", "HEAD"])).out === name; // prettier-ignore
+            return { art: schon ? "steht" : "rot", zweig: name, kopf, blaetter, zeilen: [kopfZ, schon ? "  steht in deinem Baum (dein Ast trägt ihn)" : `  ROT: dein Baum trägt eigene Änderungen — nicht aufgelegt; von Hand: \`${hand}\``, ...B] }; // prettier-ignore
+        }
+        const sw = await ratscheGit(baum, ["switch", "-q", "-C", `${neu}-${id}`, spitze]);
+        const rt = sw.ok ? await ratscheGit(baum, ["read-tree", "-m", "-u", "HEAD", vereint]) : sw;
+        if (!rt.ok) return { art: "rot", zweig: name, kopf, blaetter, zeilen: [kopfZ, `  ROT: ${rt.err} — von Hand: \`${hand}\``, ...B] };
+        return { art: "auf", zweig: name, kopf, blaetter, zeilen: [kopfZ, `  AUFGELEGT: dein Baum steht auf ${neu}-${id} = ${spitze}, der Stand des Vorgängers liegt gestaged (\`git diff --cached --stat\`) — bau weiter, nicht neu`, ...B] }; // prettier-ignore
+    }
+    return { art: refs.length ? "gelandet" : "keiner", zeilen: [] };
+}
+// der Werktisch: ein Ursprung (bare) und Klone im tmpdir — (1) Tor mit Werk · (2) Tor ohne Werk · (3) Nachfolger im fremden Baum ·
+// (4) Zweig schon gelandet · (5) Nachfolger mit eigenen Änderungen bleibt unberührt
+async function ratscheSelbsttest() {
+    const f = [];
+    const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"); // prettier-ignore
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "anazh-ratsche-test-"));
+    const g = (cwd, ...a) => cp.execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim(); // prettier-ignore
+    const klon = (n) => { g(d, "clone", "-q", "-b", "welt", "ursprung.git", n); const k = path.join(d, n); g(k, "config", "user.name", "t"); g(k, "config", "user.email", "t@t"); return k; }; // prettier-ignore
+    const schreib = (k, datei, text) => (fs.mkdirSync(path.dirname(path.join(k, datei)), { recursive: true }), fs.writeFileSync(path.join(k, datei), text));
+    try {
+        g(d, "init", "-q", "--bare", "-b", "welt", "ursprung.git");
+        const s = path.join(d, "saat");
+        g(d, "init", "-q", "-b", "welt", "saat");
+        g(s, "config", "user.name", "t"), g(s, "config", "user.email", "t@t"), schreib(s, "scripts/x.js", "1\n"), g(s, "add", "-A"), g(s, "commit", "-qm", "saat"), g(s, "push", "-q", path.join(d, "ursprung.git"), "welt"); // prettier-ignore
+        const a = klon("a");
+        g(a, "switch", "-q", "-c", "platz5-A32");
+        schreib(a, "scripts/x.js", "2\n"), schreib(a, "scripts/neu.js", "neu\n"), schreib(a, "ablage-msg.txt", "ablage\n"), schreib(a, "artifacts/bild.txt", "b\n"); // prettier-ignore
+        const vorIdx = g(a, "diff", "--cached", "--name-only"), vorHead = g(a, "rev-parse", "HEAD"); // prettier-ignore
+        // (1) Tor mit Werk: Kopf am Ursprung, neue Datei mit, Ablage und artifacts nie, HEAD und Index unberührt
+        const r1 = await ratscheLegen(a, "platz5", "R", "Messung | 4 | 0");
+        const amUrsprung = r1.kopf && g(path.join(d, "ursprung.git"), "ls-tree", "-r", "--name-only", "refs/heads/platz5-A32");
+        if (r1.art !== "werk" || !/scripts\/neu\.js/.test(amUrsprung || "") || /ablage|artifacts/.test(amUrsprung || "") || g(a, "rev-parse", "HEAD") !== vorHead || g(a, "diff", "--cached", "--name-only") !== vorIdx) f.push(`(1) Tor mit Werk: ${r1.text} · am Ursprung ${JSON.stringify(amUrsprung)}`); // prettier-ignore
+        // (2) Tor ohne Werk: ein sauberer Baum auf der Linie legt keinen Kopf
+        const b = klon("b");
+        g(b, "switch", "-q", "-c", "platz6-A33");
+        const r2 = await ratscheLegen(b, "platz6", "E", "");
+        if (r2.art !== "ohne" || g(path.join(d, "ursprung.git"), "for-each-ref", "refs/heads/platz6-A33")) f.push(`(2) Tor ohne Werk: ${r2.text}`);
+        // (3) Nachfolger im fremden Baum (eigener Klon = anderes Gerät): der Stand liegt gestaged auf platz7-A32 = Linie, die Blätter reisen mit
+        const c = klon("c");
+        const r3 = await ratscheAuflegen(c, "A32", "platz7");
+        const c3 = r3.art === "auf" ? g(c, "diff", "--cached", "--name-only") : "";
+        if (r3.art !== "auf" || g(c, "rev-parse", "--abbrev-ref", "HEAD") !== "platz7-A32" || g(c, "rev-parse", "HEAD") !== g(c, "rev-parse", "origin/welt") || !/scripts\/neu\.js/.test(c3) || !/scripts\/x\.js/.test(c3) || !r3.zeilen.some((z) => /Tor R: Messung \| 4 \| 0/.test(z))) f.push(`(3) Nachfolger im fremden Baum: ${r3.art} · ${JSON.stringify(r3.zeilen)} · gestaged ${JSON.stringify(c3)}`); // prettier-ignore
+        // (5) Nachfolger mit eigenen Änderungen: unberührt, ROT mit dem Befehl
+        const e = klon("e");
+        schreib(e, "scripts/x.js", "eigen\n");
+        const r5 = await ratscheAuflegen(e, "A32", "platz8");
+        if (r5.art !== "rot" || !r5.zeilen.some((z) => /git switch -C platz8-A32/.test(z)) || fs.readFileSync(path.join(e, "scripts/x.js"), "utf8") !== "eigen\n" || g(e, "rev-parse", "--abbrev-ref", "HEAD") !== "welt") f.push(`(5) Nachfolger mit eigenen Änderungen: ${r5.art} · ${JSON.stringify(r5.zeilen)}`); // prettier-ignore
+        // (4) Zweig schon gelandet: der Stand steht (umgeschrieben, anderer Betreff) auf der Linie — der Brief legt nichts auf, das Tor legt keinen Kopf
+        g(a, "add", "-A", "scripts"), g(a, "commit", "-qm", "gelandet unter anderem Betreff"), g(a, "push", "-q", "origin", "HEAD:welt"), g(a, "fetch", "-q", "origin"); // prettier-ignore
+        const h = klon("h");
+        const r4 = await ratscheAuflegen(h, "A32", "platz9");
+        const r4b = await ratscheLegen(a, "platz5", "A", "");
+        if (r4.art !== "gelandet" || g(h, "status", "--porcelain", "--untracked-files=no") || r4b.art !== "ohne") f.push(`(4) Zweig schon gelandet: Brief ${r4.art} · Tor ${r4b.text}`); // prettier-ignore
+        if (ratscheGelandet("a", "b") || ratscheGelandet(null, null) || ratscheNeue("ablage.txt\0scripts/n.js\0artifacts/b.jpg\0vendor/v.js").join() !== "scripts/n.js") f.push("(rein) ratscheGelandet / ratscheNeue: zwei Bäume gelten als einer oder die Ablage reist mit"); // prettier-ignore
+    } catch (x) {
+        f.push(`Werktisch der Ratsche: ${String((x && x.message) || x).split("\n")[0]}`);
+    } finally {
+        try { fs.rmSync(d, { recursive: true, force: true }); } catch {} // prettier-ignore
+    }
+    return f;
+}
+
+module.exports = { RATSCHE, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
