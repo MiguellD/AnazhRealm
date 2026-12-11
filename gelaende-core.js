@@ -6400,6 +6400,10 @@
         bankStreu: 0.85, // die Grenze einer Bank wandert um ± bankStreu/2 Bänke (gleich verteilt)
         bankKontrast: 0.22, // Helligkeit je Bank ±
         akzentAnteil: 0.25, // Anteil der hellen (sandigen) Bänke
+        // Die harte Sandbank trägt ganz ihren grau-gelben Ton, der weiche Schiefer bleibt Grundton (Ramsay & Huber 1987: Kompetenz-
+        // Kontrast; Millook Haven, Crackington-Turbidite im Licht des Fotos: σL* 19,5 bei L* 36 — vorher 0,6 × [1,35 1,28 1,18]: σL* 13,4)
+        sandMisch: 1,
+        sandTon: Object.freeze([1.85, 1.8, 1.72]),
         fugeWelle: 0.25, // ± Bänke: jede Fuge wellt für sich (zwei Sinus, im Streichen und quer dazu)
         fugeLambda: [3.5, 12], // ihre Wellenlänge (m), je Fuge gezogen
         // Die Fuge ist eine KANTE, kein Strich: unter ihr die gerundete Oberkante der Bank (die Rinde, hell), über ihr die
@@ -6590,7 +6594,7 @@
             erde: erde ? Object.freeze({ dirt: Object.freeze([erde[0], erde[1], erde[2]]) }) : null,
             basis: b,
             dunkel: dunkel ? [dunkel[0] * f, dunkel[1] * f, dunkel[2] * f] : [b[0] * 0.45, b[1] * 0.45, b[2] * 0.45],
-            akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * 1.35, b[1] * 1.28, b[2] * 1.18],
+            akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * FELS.sandTon[0], b[1] * FELS.sandTon[1], b[2] * FELS.sandTon[2]], // prettier-ignore
         });
     }
     // DAS RAUSCH-GESETZ (Welle G; K17-2 Nachbesserung 1 aus dem Stamm in den Kern): das EINE Gradienten-Rauschen der Boden-
@@ -7152,7 +7156,7 @@
         const F = FELS;
         const FM = felsMittelWerte();
         const Yl = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        const aRel = 0.6 * (Yl(B.akzent) / Yl(B.basis) - 1);
+        const aRel = F.sandMisch * (Yl(B.akzent) / Yl(B.basis) - 1);
         const dRel = 1 - Yl(B.dunkel) / Yl(B.basis);
         const w = welle === undefined ? felsWelleO(o, x, y, z, G) : welle;
         const L = felsLageO(o, x, y, z, w, {}, G);
@@ -7276,9 +7280,9 @@
             b = B.basis[2] * m;
         // Bänke: die helle Bank und ihre Helligkeit.
         const akz = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < F.akzentAnteil ? 1 : 0) : 0) + (1 - tb) * M.akzent;
-        r += (B.akzent[0] - r) * akz * 0.6;
-        g += (B.akzent[1] - g) * akz * 0.6;
-        b += (B.akzent[2] - b) * akz * 0.6;
+        r += (B.akzent[0] - r) * akz * F.sandMisch;
+        g += (B.akzent[1] - g) * akz * F.sandMisch;
+        b += (B.akzent[2] - b) * akz * F.sandMisch;
         const hell = (tb > 0 ? tb * (1 + F.bankKontrast * (2 * fz(L.paket, L.bank, 3) - 1)) : 0) + (1 - tb) * M.hell;
         r *= hell;
         g *= hell;
