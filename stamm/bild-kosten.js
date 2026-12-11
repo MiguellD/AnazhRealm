@@ -140,12 +140,13 @@ class AnazhRealm_bild_kosten {
         const stoff = this._ensureHydroSurfaceMaterial(), fl = new Float32Array(2 * n); // prettier-ignore
         const S = gefaelle ? Math.hypot(gefaelle[0], gefaelle[1]) : 0;
         if (S > 0) {
-            const [ex, ez] = [gefaelle[0] / S, gefaelle[1] / S], adv = this.state.hydroSurfaceUniforms.flowSpeed.value; // prettier-ignore
+            // aFlow ist ein ANTEIL (|aFlow| ≤ 1, wie wasser-zellen.js): der Shader multipliziert mit WG.wellen.adv
+            const [ex, ez] = [gefaelle[0] / S, gefaelle[1] / S];
             const p = geo.attributes.position;
             for (let i = 0; i < n; i++) {
                 const [dx, dz] = [p.getX(i) - x, p.getZ(i) - z], quer = Math.abs(-ez * dx + ex * dz); // prettier-ignore
                 const c = Math.max(0, Math.min(1, (halb - quer) / (0.25 * halb)));
-                [fl[2 * i], fl[2 * i + 1]] = [ex * adv * c, ez * adv * c];
+                [fl[2 * i], fl[2 * i + 1]] = [ex * c, ez * c];
                 p.setY(i, p.getY(i) - S * (ex * dx + ez * dz));
             }
             // NERV bach-bergab (C76): Wasser fliesst bergab (Leopold & Maddock 1953: v waechst mit dem Gefaelle) — die Hoehe faellt
