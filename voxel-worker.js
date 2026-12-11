@@ -2144,7 +2144,7 @@ function planetLagerstaetteAuftrag(msg) {
         passt = 0,
         jury = 0,
         halte = 0;
-    const genesen = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 },
+    const genesen = { magmatisch: 0, metamorph: 0, sedimentaer: 0 },
         brueche = [];
     for (let i = 0; i < n; i++) {
         const b = Math.asin(1 - (2 * (i + 0.5)) / n),
