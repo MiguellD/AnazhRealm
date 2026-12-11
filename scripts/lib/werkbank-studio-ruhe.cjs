@@ -487,13 +487,61 @@ function sonneDerReferenz(licht, zeilen) {
     if (licht && Number.isFinite(licht.el) && !licht.unsicher && !licht.fehler) return { el: licht.el, grund: `LICHT der Referenz, el ${licht.el}°` }; // prettier-ignore
     const z = (zeilen || []).map((s) => String(s || "")).join(" ");
     const d = /aufgenommen\s+(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(z);
-    const o = /Ort\s+(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\b/.exec(z);
+    const o = /Ort\s+(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\b(?:\s+(\d+(?:[.,]\d+)?)\s*°?\s*([EWO])\b)?/.exec(z);
     const weg = licht && Number.isFinite(licht.el) ? `die Pose ist geschätzt (el ${licht.el}°, ${licht.fehler || "unsicher"})` : "kein LICHT der Hand"; // prettier-ignore
-    if (!d || !o) return { fehlt: `${weg} und ${!d ? "kein „aufgenommen JJJJ-MM-TT“" : "kein „Ort <Breite> N|S“"} in der INDEX-Zeile` }; // prettier-ignore
+    if (!d || !o) return { fehlt: `${weg} und ${!d ? "kein „aufgenommen JJJJ-MM-TT“" : "kein „Ort <Breite> N|S“"} in der INDEX-Zeile${/ohne Sonne:/.test(z) ? ` (${/ohne Sonne:\s*([^;"]*)/.exec(z)[1].trim()})` : ""}` }; // prettier-ignore
     const breite = (o[2] === "S" ? -1 : 1) * Number(o[1].replace(",", "."));
-    const uhr = d[4] != null ? +((+d[4] + +d[5] / 60) / 24).toFixed(4) : null;
+    const laenge = o[3] != null ? (o[4] === "W" ? -1 : 1) * Number(o[3].replace(",", ".")) : null;
     if (!(Math.abs(breite) <= 90)) return { fehlt: `Ort ${o[1]} ${o[2]} liegt außerhalb ±90°` };
-    return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3]), uhr }, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${uhr == null ? ", wahrer Mittag" : ` ${d[4]}:${d[5]}`} der Referenz` }; // prettier-ignore
+    // die Uhr der Kamera ist Zonenzeit, die Bahn rechnet wahre Sonnenzeit (Meteor 002: 12:41 MST = 12:10 wahr, sonst 1,25° zu tief)
+    const sz = d[4] != null && laenge != null ? sonnenZeitAusUhr(+d[1], +d[2], +d[3], +d[4] + +d[5] / 60, breite, laenge) : null; // prettier-ignore
+    const uhr = sz ? sz.uhr : d[4] != null ? +((+d[4] + +d[5] / 60) / 24).toFixed(4) : null;
+    const wann = uhr == null ? ", wahrer Mittag" : sz ? ` ${d[4]}:${d[5]} (UTC${sz.zone + sz.sommer >= 0 ? "+" : ""}${sz.zone + sz.sommer}, ${sz.tafel}, wahr ${String(Math.floor(uhr * 24)).padStart(2, "0")}:${String(Math.round((uhr * 24 * 60) % 60)).padStart(2, "0")})` : ` ${d[4]}:${d[5]} (Kamera-Uhr ohne Länge)`; // prettier-ignore
+    const nerv = sz ? sonnenZeitNerv(+d[4] + +d[5] / 60, sz.uhr, `Ort ${breite}° ${laenge}°`) : null;
+    return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3]), uhr }, nerv, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${wann} der Referenz${nerv ? ` · ${nerv}` : ""}` }; // prettier-ignore
+}
+// (rein; werkzeug2, A26) DIE ZONE AM ORT: Zonenzeit und Sommerzeit einer Kamera-Uhr aus Breite, Länge und Tag — Nordamerika an
+// Längenbändern (Arizona ohne Sommerzeit; Energy Policy Act 2005: ab 2007 2. So März bis 1. So Nov, davor 1. So Apr bis letzter So
+// Okt), Europa WEZ/MEZ/OEZ (Richtlinie 2000/84/EG: letzter So März bis letzter So Okt), sonst nautisch round(L/15) → { zone, sommer, tafel }
+function zoneAm(b, l, Y, M, D) {
+    const so = (m, n) => {
+        if (n > 0) return 1 + ((7 - new Date(Date.UTC(Y, m - 1, 1)).getUTCDay()) % 7) + 7 * (n - 1);
+        const e = new Date(Date.UTC(Y, m, 0));
+        return e.getUTCDate() - e.getUTCDay();
+    };
+    const tag = M * 100 + D;
+    const zwischen = (m1, d1, m2, d2) => tag >= m1 * 100 + d1 && tag < m2 * 100 + d2;
+    if (b >= 24 && b <= 72 && l >= -170 && l <= -52) {
+        const arizona = b >= 31.3 && b <= 37 && l >= -114.8 && l <= -109.05;
+        const zone = l < -141 ? -9 : l < -114.5 ? -8 : l < -101.5 ? -7 : l < -86.5 ? -6 : l > -67.5 && b > 44 ? -4 : -5;
+        const sommer = !arizona && (Y >= 2007 ? zwischen(3, so(3, 2), 11, so(11, 1)) : zwischen(4, so(4, 1), 10, so(10, -1))) ? 1 : 0;
+        return { zone, sommer, tafel: arizona ? "Arizona ohne Sommerzeit" : "Nordamerika" };
+    }
+    if (b >= 35 && b <= 72 && l >= -25 && l <= 45) {
+        const eu = Y >= 1996 && zwischen(3, so(3, -1), 10, so(10, -1)) ? 1 : 0;
+        if (b >= 63 && l < -13) return { zone: 0, sommer: 0, tafel: "Island" };
+        if ((b >= 49.9 && b <= 61 && l >= -10.7 && l <= 1.8 && !(l > 1.5 && b < 51)) || (b >= 36.9 && b <= 42.2 && l >= -9.6 && l <= -6.2)) return { zone: 0, sommer: eu, tafel: "WEZ" }; // prettier-ignore
+        if ((b >= 35.8 && b <= 42.1 && l >= 26 && l <= 45) || l >= 32 || (b > 51.3 && b < 56.2 && l > 23.5)) return { zone: 3, sommer: 0, tafel: "Türkei/Belarus/Russland" }; // prettier-ignore
+        return l >= 22.5 ? { zone: 2, sommer: eu, tafel: "OEZ" } : { zone: 1, sommer: eu, tafel: "MEZ" };
+    }
+    return { zone: Math.round(l / 15), sommer: 0, tafel: "nautisch" };
+}
+// (rein; werkzeug2, A26) DIE WAHRE SONNENZEIT EINER KAMERA-UHR (NOAA GML 2005 nach Meeus 1998: time_offset = eqtime + 4·L − 60·tz
+// min, Zeitgleichung −14..+16 min, Spencer 1971) → { uhr (0..1, 0,5 = wahrer Mittag), zone, sommer, eqt }; Meteor 002 12:41 → 0,5072
+function sonnenZeitAusUhr(Y, M, D, stunde, breite, laenge) {
+    const n = Math.round((Date.UTC(Y, M - 1, D) - Date.UTC(Y, 0, 1)) / 864e5) + 1;
+    const g = ((2 * Math.PI) / 365) * (n - 1 + (stunde - 12) / 24);
+    const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)); // prettier-ignore
+    const z = zoneAm(breite, laenge, Y, M, D);
+    const min = stunde * 60 + eqt + 4 * laenge - 60 * (z.zone + z.sommer);
+    return { uhr: +((((min / 1440) % 1) + 1) % 1).toFixed(4), zone: z.zone, sommer: z.sommer, tafel: z.tafel, eqt: +eqt.toFixed(2) };
+}
+// DER NERV DER SONNENZEIT (rein, O(1), still bis zum Bruch): keine Zonenzeit der Erde weicht mehr als ≈ 3 h von der wahren Sonnenzeit ab
+// (Kashgar 76° E in UTC+8: 2 h 56 min; Galicien 8,5° W in MESZ: 2 h 34 min) — über SONNEN_NERV_MIN irrt die Zone-Tafel → Text | null
+const SONNEN_NERV_MIN = 210;
+function sonnenZeitNerv(stunde, uhr, wo) {
+    const d = Math.abs(((((uhr * 24 - stunde) * 60) % 1440) + 2160) % 1440 - 720);
+    return d > SONNEN_NERV_MIN ? `NERV sonnenzeit: ${wo || "die Referenz"} — Kamera ${stunde.toFixed(2)} h → wahr ${(uhr * 24).toFixed(2)} h, ${Math.round(d)} min Abstand (Schwelle ${SONNEN_NERV_MIN} min, Kashgar 176 min) — Täter scripts/lib/werkbank-studio-ruhe.cjs zoneAm` : null; // prettier-ignore
 }
 // (Seite; werkzeug2, A26) die Höhe der Sonne am Ort und Tag der Referenz: dieselbe Bahn wie die Welt (`bahnImJahr`, planet-core
 // `sonnenLauf`), nur Breite und Phase der Aufnahme; ohne den Weg der Welt bricht sie beim Namen
@@ -778,5 +826,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore

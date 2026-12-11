@@ -1116,6 +1116,14 @@ async function studioHalter() {
             // steht VOR dem ersten Laden in der Adresse (vorher lud die Seite zweimal, ohne und mit `uhr=0.5`, je 5–7 s; Nielsen 1993: 10 s)
             const uhr = b.uhr != null ? stundeDerReihe(b.uhr).uhr : !vor && !(b.neben || []).length ? stundeDerReihe(null).uhr : null;
             // (platz5, C51) das Jahr des Rufers (`--jahr`), sonst der Aufnahme-Tag der Referenz (ihre INDEX-Zeile), sonst Hochsommer
+            // (werkzeug2, A26) Ort und Tag der Aufnahme: eine Commons-Referenz ohne Spalte „aufnahme“ fragt EINMAL ihre Metadaten,
+            // die Antwort ist Gedächtnis im INDEX (auch „ohne Sonne: …“) — danach rechnet `sonneDerReferenz` die Sonne jeder Reihe
+            for (const d of b.neben || []) {
+                const t = String(d).split(/[\\/]/).filter(Boolean);
+                const idx = path.join(root, "referenz", "anker", t[t.length - 2] || "-", "INDEX.csv");
+                const l = fs.existsSync(idx) ? fs.readFileSync(idx, "utf8").split(/\r?\n/).find((x) => x.startsWith(t[t.length - 1] + ";")) || "" : ""; // prettier-ignore
+                if (l && !/aufgenommen\s+\d{4}|ohne Sonne:/.test(l) && /wikimedia\.org/.test(l)) await require("./referenz.cjs").aufnahmenHolen(root, `${t[t.length - 2]}/${t[t.length - 1]}`).catch((e) => sag(`die Aufnahme der Referenz ${t[t.length - 1]}: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+            }
             const zeilen = (b.neben || []).map((d) => {
                 try {
                     // die Referenz heißt `<ordner>/<datei>` unter referenz/anker (am Gast-Gerät steht sie im Gast-Baum, nie am Pfad des Rufers)
