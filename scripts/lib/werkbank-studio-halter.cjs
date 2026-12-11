@@ -1101,7 +1101,9 @@ async function studioHalter() {
             // zwei Reihen ohne Änderung drucken dieselben Zahlen
             const vor = reihe && reihe.name === z.name && !neu ? reihe : null;
             // die Stunde des Rufers (`--uhr`, platz9 A21a), sonst stellt der erste Zug die Sonne der Referenz (`stundeDerReihe`, platz6 C61)
-            const uhr = b.uhr != null ? stundeDerReihe(b.uhr).uhr : null;
+            // (werkzeug1, A39d) EINE Seite je Reihe: ohne Referenz und ohne Vorgänger ist die Stunde die Vorgabe der reinen Funktion — sie
+            // steht VOR dem ersten Laden in der Adresse (vorher lud die Seite zweimal, ohne und mit `uhr=0.5`, je 5–7 s; Nielsen 1993: 10 s)
+            const uhr = b.uhr != null ? stundeDerReihe(b.uhr).uhr : !vor && !(b.neben || []).length ? stundeDerReihe(null).uhr : null;
             // (platz5, C51) das Jahr des Rufers (`--jahr`), sonst der Aufnahme-Tag der Referenz (ihre INDEX-Zeile), sonst Hochsommer
             const zeilen = (b.neben || []).map((d) => {
                 try {
