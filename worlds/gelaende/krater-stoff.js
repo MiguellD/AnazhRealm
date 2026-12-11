@@ -17,10 +17,11 @@
             const T0 = L0.ort.teil;
             const samen = (T0 && T0.samen) || "studio";
             const rad = 180 / Math.PI;
-            // der volle Plan trägt das Klima: der Napf liegt im Trockenen wie das Ziel der Reise (KRATER.zielWahl.trockenMax, UNEP 1992)
-            // dieselbe Wahl wie die Reise (KRATER.zielWahl: frisch wie Meteor, Boden der Welt, trocken), nur D ≥ dM, über den ganzen Planeten (πR)
-            const pe = P.planetPlan(samen, P.PLANET_ERDE);
-            const z0 = P.planetKraterNaechst(pe, 0.3, 0.2, 0, Math.PI * pe.koerper.radiusKm, Object.assign({}, P.KRATER.zielWahl, { dMinM: dM }));
+            const z0 = P.planetKraterNaechst(P.kraterPlan(samen, 9.81), 0.3, 0.2, 0, 12800, {
+                frischMin: P.KRATER.frischWahl,
+                dMinM: dM,
+                unterEbeneMaxM: P.KRATER.zielWahl.unterEbeneMaxM, // der Boden der Welt, wie die Reise (B17)
+            });
             if (!z0) throw new Error("krater-stoff: kein Napf ≥ " + dM + " m auf dem Planeten " + samen);
             const teil = { samen, version: P.VERSION, breite: z0.breite * rad, laenge: z0.laenge * rad, zeitMa: 0, delta: T0 && T0.delta };
             const k = P.kraterDesOrts(teil).reduce((a, c) => (Math.hypot(c.x, c.z) < Math.hypot(a.x, a.z) ? c : a));
