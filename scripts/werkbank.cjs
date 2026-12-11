@@ -2091,7 +2091,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         endeMit(kaputt.length ? `BÜHNE ROT: ${kaputt.join(" · ")}` : "BÜHNE GRÜN — sie misst; das Soll S1–S5 steht oben", !kaputt.length); // prettier-ignore
     } else if (cmd === "lauf") {
         if (SELBST) {
-            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x), ...(await AA.ersterTaktSelbsttest()).map((x) => "Erster Takt: " + x), ...AU.baenderSelbsttest().map((x) => "Bänder: " + x), ...AU.himmelSchwarzSelbsttest().map((x) => "Himmel: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
+            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x), ...(await AA.ersterTaktSelbsttest()).map((x) => "Erster Takt: " + x), ...(await AA.abgabeRennenSelbsttest()).fehler.map((x) => "Abgabe: " + x), ...AU.baenderSelbsttest().map((x) => "Bänder: " + x), ...AU.himmelSchwarzSelbsttest().map((x) => "Himmel: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
                 "(rein = der untere, anteilOben genau) und lässt einhöckrige Pässe ganz; die Belegung nennt eine Pflicht-Last je " +
                 "Bild beim Klassen-Namen über dem Boden des Geräts (Spiel ohne Last auf einem schnellen und einem langsamen GRÜN, mit 1,0 ms " +
                 "Last auf beiden ROT, mit 0,3 ms GRÜN, ohne Leer-Messung UNGEMESSEN beim Namen) und lässt vertagbare Zeitgeber im " +
