@@ -765,13 +765,13 @@ async function satzSelbsttest(welt) {
     const f = [];
     const tafel = welt.chatSystemPatterns;
     const reist = (t, T = tafel) => !welt.chatSatzReise(t, null, T).fehler;
-    for (const t of ["krater", "Krater", "reise 47 8", "reise 47 N 8 O 2 ma", "​krater "]) if (!reist(t)) f.push(`„${t}“ reist nicht`);
-    const SYSTEM = ["speichere zustand", "lade zustand", "lade datei x", "wechsle zu x", "lösche welt x", "optimiere physik", "behebe physik-tunneling", "reise heim", "aktiviere version 2", "spawne neue welt", "liste welten"]; // prettier-ignore
+    for (const t of ["krater", "Krater", "reise 47 8", "reise 47 N 8 O 2 ma", "reise heim","​krater "]) if (!reist(t)) f.push(`„${t}“ reist nicht`);
+    const SYSTEM = ["speichere zustand", "lade zustand", "lade datei x", "wechsle zu x", "lösche welt x", "optimiere physik", "behebe physik-tunneling", "aktiviere version 2", "spawne neue welt", "liste welten"]; // prettier-ignore
     const offenSys = SYSTEM.filter((t) => welt._chatSatzWahl(welt._chatSatzNorm(t), tafel) && reist(t));
     if (offenSys.length) f.push(`System-Akte über den Griff: ${offenSys.join(" · ")}`);
     const ohneTor = SYSTEM.filter((t) => !welt._chatSatzWahl(welt._chatSatzNorm(t), tafel));
     if (ohneTor.length > 3) f.push(`${ohneTor.length} System-Sätze treffen das Tor gar nicht (die Probe misst nichts): ${ohneTor.join(" · ")}`);
-    if (tafel.filter((p) => p.reise === true).length !== 2) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 2`);
+    if (tafel.filter((p) => p.reise === true).length !== 3) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 3 (krater · reise heim · reise B L, A53)`); // prettier-ignore
     const mutante = tafel.map((p) => Object.assign({}, p, { reise: true }));
     if (!SYSTEM.some((t) => reist(t, mutante))) f.push("die Mutante „jeder Satz reist“ blieb still");
     for (const m of [42, "", "  ", "krater\nspeichere zustand", "x".repeat(SATZ_BAND.zeichen + 1)]) if (!satzPruefen(m)) f.push(`die Mutante ${JSON.stringify(m).slice(0, 30)} fiel nicht`); // prettier-ignore
@@ -788,7 +788,7 @@ async function satzSelbsttest(welt) {
     if (!/sagte ab/.test(ab.fehler || "") || rufe.length !== 3) f.push(`die Absage (${rufe.length} Rufe der Tür, die Absage wartet nicht): ${JSON.stringify(ab).slice(0, 120)}`);
     const nein = await satz(stub({ fehler: "x" }), { satz: "krater\nx" });
     if (!/eine Zeile/.test(nein.fehler || "")) f.push(`der Text vor der Seite: ${JSON.stringify(nein)}`);
-    return { f, faelle: 5 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
+    return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
 module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest }; // prettier-ignore

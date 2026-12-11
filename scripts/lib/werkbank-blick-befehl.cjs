@@ -317,13 +317,50 @@ function blickWie(ab) {
     if (!Number.isFinite(+p.gier) || !Number.isFinite(+p.nick) || !Array.isArray(p.spieler)) return { grund: "die Abnahme trägt keine Pose (gier, nick, spieler)" }; // prettier-ignore
     return { stunde: al.uhr, saison: al.saison || null, phase: al.phase ?? null, gier: +p.gier, nick: +p.nick, spieler: p.spieler, welt: al.welt || null }; // prettier-ignore
 }
-// (werkzeug1 A45, rein) DAS NACHHER STEHT AM WELT-ORT DES VORHER: trägt das Vorher Saat@Ort und steht die Welt der Tür an einem
-// anderen, nimmt `blick --wie` KEIN Bild — Absage mit beiden Orten und dem Halter des jüngsten Akts (11.12. ≈ 16:08: die OMEN reiste per
-// „Satz krater“, ein Paar maß danach zwei Welten). Ein Vorher ohne Ort (vor A45) oder eine Tür ohne `_weltMetaDa` urteilt `paarGleich`
-function blickWieOrt(wie, jetzt, halter) {
-    const v = wie && wie.welt, j = jetzt && jetzt.welt; // prettier-ignore
-    if (!v || !j || v === j) return null;
-    return `die Welt der Tür steht am Welt-Ort ${j}, das Vorher am Welt-Ort ${v}${halter ? ` (jüngster Akt ${halter.nr} ${halter.autor} · ${halter.was})` : ""} — erst \`reise\` an den Ort des Vorher, oder ein neues Vorher hier`; // prettier-ignore
+// (werkzeug1 A53, rein) DER VERGLEICH STELLT SEINEN ORT SELBST: der Seed einer Welt (gelaende-core ortSaat „samen@B_L_Zma[~k]“, die
+// Heimat nur „samen“) wird der Satz, der die Tür dorthin trägt — statt die Absage „erst reise“, die kein Griff erfüllen konnte (`reise x z`
+// wechselt die Welt nie; A45b: 3 gültige Paare ohne Gegenstand). Band: Luo et al. 2014 (FSE, 201 Flaky-Fixes in 51 Projekten) — der
+// Order-Dependent-Test, der seinen Zustand vorfindet statt ihn zu stellen, ist eine der drei Hauptklassen
+function weltOrtLies(seed) {
+    const s = String(seed || "");
+    if (!s) return null;
+    if (!s.includes("@")) return { samen: s, heim: true };
+    const m = /^(.+?)@(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?(?:e-?\d+)?)(?:~(\d+))?$/.exec(s);
+    return m ? { samen: m[1], heim: false, breite: +m[2], laenge: +m[3], zeitMa: +m[4], k: m[5] ? +m[5] : 0 } : null; // prettier-ignore
+}
+// → null (gleich · kein Ziel · Tür ohne Seed: die Mutante blickt an der stehenden Welt) | {satz} | {grund} (anderer Planet, unlesbar)
+function weltWeg(ziel, jetzt) {
+    if (!ziel || !jetzt || ziel === jetzt) return null;
+    const Z = weltOrtLies(ziel), J = weltOrtLies(jetzt); // prettier-ignore
+    if (!Z) return { grund: `der Welt-Ort ${ziel} liest sich nicht (samen@B_L_Z)` };
+    if (J && J.samen !== Z.samen) return { grund: `das Ziel ${ziel} liegt auf einem anderen Planeten als die Tür (${jetzt}) — kein Satz reist zwischen Samen` }; // prettier-ignore
+    if (Z.heim) return { satz: "reise heim" };
+    const zeit = !Z.zeitMa ? "" : Number.isInteger(Z.zeitMa) ? ` ${Z.zeitMa} ma` : ` ${Math.round(Z.zeitMa * 1000)} ka`;
+    return { satz: `reise ${Z.breite.toFixed(2)} ${Z.laenge.toFixed(2)}${zeit}` };
+}
+const WELT_LESEN = "return { saison: r.state.season ?? null, welt: typeof r._weltMetaDa === 'function' ? String(r._weltMetaDa().seed || '') || null : null };"; // prettier-ignore
+// trägt die Tür an `ziel` (über /satz, das wartet, bis die Welt steht) und liest nach; der NERV: steht sie danach nicht dort → Absage
+// mit beiden Seeds (der Satz reiste an einen anderen Ort als den des Seeds — ein Bruch von weltWeg oder ortSaat, nie ein Paar ohne Gegenstand)
+async function weltReisen(ziel, wer) {
+    const lies = async () => ((await rufe("/lesen", { code: WELT_LESEN, name: wer }).catch(() => null)) || {}).ergebnis || {};
+    const jetzt = await lies();
+    const weg = weltWeg(ziel, jetzt.welt);
+    if (!weg) return { jetzt, satz: null };
+    if (weg.grund) throw new Absage(`${wer}: ${weg.grund}`, { hilfe: "" });
+    console.error(`${wer.toUpperCase()} reist an den Welt-Ort ${ziel} (die Tür stand an ${jetzt.welt}): satz „${weg.satz}“`);
+    const o = await rufe("/satz", { satz: weg.satz });
+    const nach = await lies();
+    if (nach.welt !== ziel) throw new Absage(`${wer}: NERV weltReisen — nach „${weg.satz}“ steht die Tür an ${nach.welt}, Soll ${ziel}${o && o.fehler ? ` (${o.fehler})` : ""} · Täter scripts/lib/werkbank-blick-befehl.cjs weltWeg`, { hilfe: "" }); // prettier-ignore
+    return { jetzt: nach, satz: weg.satz };
+}
+// der Welt-Ort, den der Brief der Zeile trägt (Felder Welt/Pose der Schlange, A53) — null ohne Brief oder ohne Feld
+function briefOrt() {
+    try {
+        const f = require("./brief.cjs").briefFuenf(autorName());
+        return { welt: (f && f.welt) || null, pose: (f && f.pose) || null };
+    } catch {
+        return { welt: null, pose: null };
+    }
 }
 const blickWieAkt = (wie, jetzt) => ({ stunde: wie.stunde, ...(wie.saison && jetzt && jetzt.saison !== wie.saison && { saison: wie.saison }) }); // prettier-ignore
 // das Urteil des Paars ist `paarGleich` der Mappe (Schwellen PAAR: Kamera 0,5 m, Blick 0,035 rad, Uhr 0,1 h) — hier nur die Zahlen dazu
@@ -347,9 +384,9 @@ async function blickBefehl() {
     const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
     if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür ${tuerOrt("/eval")} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
     // die Saison reist nur, wenn sie wechselt: `setSeason` springt die Phase in die Mitte der Jahreszeit (bild-himmel setSeason)
-    const jetzt = wie ? ((await rufe("/lesen", { code: "return { saison: r.state.season ?? null, welt: typeof r._weltMetaDa === 'function' ? String(r._weltMetaDa().seed || '') || null : null };", name: "blick-wie" }).catch(() => null)) || {}).ergebnis || {} : null; // prettier-ignore
-    const fremd = wie ? blickWieOrt(wie, jetzt, akt.halter) : null;
-    if (fremd) throw new Absage(`blick --wie ${wieDatei}: ${fremd}`, { hilfe: "" });
+    // A53: der Welt-Ort des Vorher (oder ohne --wie der der Zeile im Brief) wird gestellt, nie vorgefunden — ohne Ziel blickt er wie heute
+    const ziel = (wie && wie.welt) || briefOrt().welt;
+    const { jetzt } = ziel || wie ? await weltReisen(ziel, "blick") : { jetzt: null };
     const uhrAkt = wie ? blickWieAkt(wie, jetzt) : { stunde: stundeWort(), saison: saisonWort() };
     const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
     // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
@@ -461,10 +498,19 @@ function blickSelbsttest() {
     const gut = blickPaar(V, { alter: { ...V.alter, uhr: 0.02 }, pose: { ...V.pose, gier: 3.1 - 2 * Math.PI } });
     const lief = blickPaar(V, { alter: { ...V.alter, uhr: 23.98 + 0.1 }, pose: { ...V.pose, kamera: [10, 6.6, 21] } });
     if (!gut.ok || lief.ok || !/ΔUhr 6 min/.test(lief.zeile) || !/Kamera 1.00 m/.test(lief.zeile) || gut.dUhr !== 2.4) f.push(`das Paar-Urteil irrte: ${gut.zeile} | ${lief.zeile}`); // prettier-ignore
-    // (werkzeug1 A45) der Welt-Ort: --wie am Kraterort gegen ein Vorher der Heimat sagt ab, am selben Ort und ohne Ort nie; das Paar fällt
+    // (werkzeug1 A53) der Welt-Ort wird gestellt: Ort-Welt → „reise B L [Zeit]“, Heimat → „reise heim“, anderer Samen → Grund,
+    // gleich/ohne Ziel/Tür ohne Seed → null (die Mutante „Zeile ohne Welt-Feld“ blickt an der stehenden Welt wie heute); das Paar fällt
     const VH = { ...V, alter: { ...V.alter, welt: "anazh-realm-seed" } }, kr = "anazh-realm-seed@8.64_-126.46_0"; // prettier-ignore
-    const ab1 = blickWieOrt(blickWie(VH), { welt: kr }, { nr: 7, autor: "platz6", was: "reise" });
-    if (!ab1 || !/Welt-Ort anazh-realm-seed@8/.test(ab1) || !/platz6/.test(ab1) || blickWieOrt(blickWie(VH), { welt: "anazh-realm-seed" }) || blickWieOrt(blickWie(V), { welt: kr })) f.push(`--wie am fremden Welt-Ort: ${ab1}`); // prettier-ignore
+    const wege = [
+        [kr, "anazh-realm-seed", "reise 8.64 -126.46"],
+        ["anazh-realm-seed@22.49_-139.20_250", kr, "reise 22.49 -139.20 250 ma"],
+        ["anazh-realm-seed@22.49_-139.20_0.5", kr, "reise 22.49 -139.20 500 ka"],
+        ["anazh-realm-seed", kr, "reise heim"],
+    ];
+    for (const [z, j, soll] of wege) if ((weltWeg(z, j) || {}).satz !== soll) f.push(`weltWeg ${z} von ${j}: ${JSON.stringify(weltWeg(z, j))} statt „${soll}“`); // prettier-ignore
+    if (!(weltWeg("anderer-samen@1.00_2.00_0", kr) || {}).grund || !(weltWeg("kaputt@x", kr) || {}).grund) f.push("weltWeg reiste zu einem anderen Planeten oder einem unlesbaren Ort"); // prettier-ignore
+    if (weltWeg(kr, kr) || weltWeg(null, kr) || weltWeg(kr, null) || weltWeg(blickWie(V).welt, kr)) f.push("weltWeg reiste ohne Ziel, ohne Seed der Tür oder am Ziel"); // prettier-ignore
+    if (blickWie(VH).welt !== "anazh-realm-seed") f.push("blickWie verlor den Welt-Ort des Vorher");
     if (blickPaar(VH, { ...VH, alter: { ...VH.alter, welt: kr } }).ok) f.push("das Paar über zwei Welt-Orte stand gültig");
     if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
     // DER VERDACHT (platz7 9.12.): die Fläche der OMEN (σ 1,44), die junge Welt und der frische Tausch rufen die Serie, die stehende Welt nie
@@ -592,5 +638,5 @@ async function teilenBefehl(a) {
     if (!pu.gruen) process.exitCode = 1;
 }
 
-Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, ABNAHME_WEG, Absage, FREMD_FENSTER_MS, PORT, WERK_CODE, WERK_LIB, WL, abnahmeBasis, abnahmeBuchen, abnahmePatch, autorName, ergebnis, fs, gitDa, gitRuf, hat, jsonAb, opt, ordnerFuer, path, root, rufe, saisonWort, schauDruck, sleep, sprossenWechsel, stimmeNeu, stundeWort, stundeZeile, tuerOrt, werkBlob, werkbankRuf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

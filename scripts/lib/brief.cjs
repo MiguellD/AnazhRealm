@@ -913,7 +913,7 @@ const zugText = (z) =>
         : z.trocken
           ? `DIE SCHLANGE IST TROCKEN für ${z.macher}: keine Zeile zu ziehen (gehalten ${z.gehalten} · Ort gehalten ${z.ort} · anderes Gerät ${z.fremd}) — es gibt nichts zu bauen: \`wort --an koordinator "trocken"\`, dann endest du` // prettier-ignore
           : [
-                `DEIN ZUG${z.beimNamen ? " BEIM NAMEN" : ""}${z.schon ? " (schon gezogen)" : ""}: ${z.x.id} · ${z.x.buch} · ${z.x.titel}${z.x.ort ? ` · Ort ${z.x.ort}` : ""} — belegt für ${z.macher} seit ${new Date(z.um).toTimeString().slice(0, 8)} (vorläufiger Brief im Wort-Strom, reist ≤ 15 s an jedes Gerät; ein späterer Zug derselben Zeile verweigert beim Namen). Zeile 1 deiner fünf nennt „${z.x.id} der Schlange“, dann \`brief ${z.x.buch} --name ${z.macher} --baum ${z.baum || "<baum>"} --zeile ${z.x.id} --fuenf <datei>\``, // prettier-ignore
+                `DEIN ZUG${z.beimNamen ? " BEIM NAMEN" : ""}${z.schon ? " (schon gezogen)" : ""}: ${z.x.id} · ${z.x.buch} · ${z.x.titel}${z.x.ort ? ` · Ort ${z.x.ort}` : ""}${z.x.welt ? ` · Welt ${z.x.welt}` : ""}${z.x.pose ? ` · Pose ${z.x.pose} (\`bild\` ohne Pose und \`blick\` reisen selbst dorthin)` : ""} — belegt für ${z.macher} seit ${new Date(z.um).toTimeString().slice(0, 8)} (vorläufiger Brief im Wort-Strom, reist ≤ 15 s an jedes Gerät; ein späterer Zug derselben Zeile verweigert beim Namen). Zeile 1 deiner fünf nennt „${z.x.id} der Schlange“, dann \`brief ${z.x.buch} --name ${z.macher} --baum ${z.baum || "<baum>"} --zeile ${z.x.id} --fuenf <datei>\``, // prettier-ignore
                 ...((z.x.erbe || []).length ? [`DAS ERBE DER ZEILE ${z.x.id} (${z.x.erbe.length} Läufe, der jüngste zuerst — sein Nachher ist dein Vorher, ein verworfener Pfad ist im E rot):`, ...z.x.erbe.slice(0, 4).map((l) => `- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 300)}`)] : [`DAS ERBE DER ZEILE ${z.x.id}: kein früherer Lauf`]), // prettier-ignore
                 ...(z.ratsche && z.ratsche.zeilen.length ? [`DIE RATSCHE DER ZEILE ${z.x.id} (der Stand des Vorgängers vom Ursprung, mit seinen Blättern):`, ...z.ratsche.zeilen] : (z.zweige || []).length ? [`DIE ZWEIGE DER ZEILE ${z.x.id} (ungelandeter Stand früherer Plätze — übernimm ihn, statt ihn neu zu bauen):`, ...zweigErbeZeilen(z.zweige, z.x.id, z.neu)] : []), // prettier-ignore
                 ...ortZeilen(z.ort),
@@ -1079,11 +1079,16 @@ function schlangeBruch(z) {
 }
 // rein: die Felder hinter „Ort“ → { sprosse, geraet (null: die Zeile liest sich nicht), notiz }
 function schlangeFelder(rest) {
-    const o = { sprosse: null, geraet: null, notiz: [] };
+    // A53: der Welt-Ort einer Zeile ist ein Feld (Welt <seed>, Pose px,py,pz>lx,ly,lz), nie Notiz — blick/bild stellen ihn selbst.
+    const o = { sprosse: null, geraet: null, welt: null, pose: null, notiz: [] };
     for (const f of String(rest || "").split(/\s*·\s*/).map((x) => x.trim()).filter(Boolean)) {
         const g = /^Gerät\s+(radeon|omen|beide)\b\s*(.*)$/i.exec(f);
         const s = /^Sprosse\s+(.+)$/.exec(f);
-        if (g && !o.geraet) (o.geraet = g[1].toLowerCase()), g[2] && o.notiz.push(g[2]);
+        const w = /^Welt\s+(\S+)$/.exec(f);
+        const p = /^Pose\s+(-?[\d.]+(?:,-?[\d.]+){2}>-?[\d.]+(?:,-?[\d.]+){2})$/.exec(f);
+        if (w && !o.welt) o.welt = w[1];
+        else if (p && !o.pose) o.pose = p[1];
+        else if (g && !o.geraet) (o.geraet = g[1].toLowerCase()), g[2] && o.notiz.push(g[2]);
         else if (s && !o.sprosse && !o.geraet) o.sprosse = s[1].trim();
         else if (!/^[—-]$/.test(f)) o.notiz.push(f);
     }
@@ -1625,7 +1630,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
             continue;
         }
         const [, blk, n, buch, titel, ort] = m;
-        const x = { id: `${blk}${n}`, buch, titel, ort, sprosse: F.sprosse, geraet: F.geraet, notiz: F.notiz };
+        const x = { id: `${blk}${n}`, buch, titel, ort, sprosse: F.sprosse, geraet: F.geraet, welt: F.welt, pose: F.pose, notiz: F.notiz }; // prettier-ignore
         x.schluessel = schlangeSchluessel(x);
         gelesen.push([x, blk]);
     }
@@ -1682,6 +1687,11 @@ function zeileSprosse(S, id) {
     const x = S && id ? [...(S.A || []), ...(S.B || []), ...(S.C || []), ...(S.jenseits || [])].find((z) => z.id === id) : null;
     const m = /^\s*([a-z]+(?:\.[a-z-]+)+)\s*(?:S|#)(\d+)\s*$/.exec(String((x && x.sprosse) || ""));
     return m ? `${m[1]}#${m[2]}` : null;
+}
+// (rein, werkzeug1 A53) der Welt-Ort der Zeile `id` → {welt, pose} (die Felder „Welt <seed>“, „Pose px,py,pz>lx,ly,lz“; fehlt eines: null)
+function zeileOrt(S, id) {
+    const x = S && id ? [...(S.A || []), ...(S.B || []), ...(S.C || []), ...(S.jenseits || [])].find((z) => z.id === id) : null;
+    return { welt: (x && x.welt) || null, pose: (x && x.pose) || null };
 }
 // (rein) DIE ZEILE C EINER SPROSSE (A20a (2)): `s` aus plan/worte.json an der Stelle `i` — Kennung C<i+1> (fest, solange die Fassung der
 // Wortliste steht; ein Zug kennt sie beim Namen), Buch aus der Zeile A/B derselben Leiter (die Hand nannte es) sonst das letzte Glied
@@ -2096,6 +2106,7 @@ async function brief(buch, ctx) {
     // (werkzeug2, A1) DIE SPROSSE DER ZEILE reist mit dem Brief: das Feld „Sprosse <leiter> S<n>“ der belegten Zeile wird `fuenf.sprosse`
     // („leiter#n“) — das K-Tor (schritt.cjs kOhneSprosse) bietet sie als ERSTES an, vor jedem Ort (vorher erreichte sie es nie: 0 von 4)
     if (fuenf && fuenf.fuenf) fuenf.fuenf.sprosse = zeileSprosse(S0, zeileF || belegt.zeilen[0]);
+    if (fuenf && fuenf.fuenf) Object.assign(fuenf.fuenf, zeileOrt(S0, zeileF || belegt.zeilen[0])); // A53: blick/bild lesen welt/pose
     glied("Schlange");
     const refVorrat = await require("./referenz.cjs").briefVorrat(root); // die Stempel im Pool, während runde1 in git rechnet
     glied("Vorrat");
@@ -2798,6 +2809,11 @@ function schlangeGesetzSelbsttest(worte = null) {
     // (werkzeug2 A1) die Sprosse der Zeile reist im fünf-Eintrag zum K-Tor: „e.f S3“ und „e.f#3“ → e.f#3, ohne Sprosse → null
     const SZ = { A: [{ id: "A5", sprosse: "vulkan.glut S3" }, { id: "A6", sprosse: "vulkan.glut#4" }, { id: "A7", sprosse: null }] };
     if (zeileSprosse(SZ, "A5") !== "vulkan.glut#3" || zeileSprosse(SZ, "A6") !== "vulkan.glut#4" || zeileSprosse(SZ, "A7") !== null || zeileSprosse(SZ, "A9") !== null) f.push(`zeileSprosse: ${["A5", "A6", "A7", "A9"].map((i) => zeileSprosse(SZ, i)).join()}`); // prettier-ignore
+    // (werkzeug1 A53) Welt und Pose sind Felder der Zeile, nie Notiz; ohne Feld null (die Mutante blickt an der stehenden Welt)
+    const FW = schlangeFelder("Gerät omen · Welt anazh-realm-seed@22.49_-139.20_0 · Pose 1,40,2>10,38,-5 · rest");
+    if (FW.welt !== "anazh-realm-seed@22.49_-139.20_0" || FW.pose !== "1,40,2>10,38,-5" || FW.notiz !== "rest" || schlangeFelder("Gerät omen").welt !== null) f.push(`schlangeFelder Welt/Pose: ${JSON.stringify(FW)}`); // prettier-ignore
+    const OZ = zeileOrt({ A: [{ id: "A53", welt: FW.welt, pose: FW.pose }] }, "A53");
+    if (OZ.welt !== FW.welt || OZ.pose !== FW.pose || zeileOrt({ A: [] }, "A53").welt !== null) f.push(`zeileOrt: ${JSON.stringify(OZ)}`); // prettier-ignore
     // A2 trägt die Notiz VOR „Gerät“ (die Hand schrieb sie dorthin), A12 kein Gerät — sie steht beim Namen wie „A2x“
     // zeileVon: die Formen der fünf (Zeile 1) vom 8./9.12.
     const nennt = (t, m) => zeileVon(t, m).join("+");

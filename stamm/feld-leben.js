@@ -1703,6 +1703,7 @@ class AnazhRealm_feld_leben {
                 // dem Ziel-Satz und vor der Ähnlichkeit der Konsole (Gegner Spiel F4: „reise heim“ schlug „ziehe heim“ vor).
                 example: "reise heim",
                 re: /^reise\s+(?:heim|nach\s+hause|zurück)$/i,
+                reise: true, // A53: der Heimweg ist eine Reise wie „reise B L“ (switchToWorld tauscht in der Seite), `satz` trägt ihn
                 run: (m, append) => {
                     const wm = this.state.worldMeta || {};
                     const ht = wm.heimTor;

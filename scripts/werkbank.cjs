@@ -1068,7 +1068,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     } else if (cmd === "bild" && opt("--portraet") != null) o = await portraet(opt("--portraet"));
     else if (cmd === "bild") {
         // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
-        // sind Ort und Ziel in x und z Zahlen, die Höhen genannt
+        // sind Ort und Ziel in x und z Zahlen, die Höhen genannt. A53: ohne Pose nimmt `bild` die der Zeile im Brief (Feld „Pose“), und
+        // trägt die Zeile ein Feld „Welt“, reist die Tür vorher selbst dorthin (weltReisen) — ohne Feld bleibt alles wie vorher
+        const ortB = WERKBANK_NAMEN.briefOrt();
+        if (ortB.pose && !a.length && opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null) a.push(...ortB.pose.split(/[,>]/));
+        if (ortB.welt) await WERKBANK_NAMEN.weltReisen(ortB.welt, "bild");
         if (opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
             throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
