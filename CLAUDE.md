@@ -51,6 +51,9 @@ DEFINITION in CLAUDE.md — sie ist bindend." Ultracode-Arbeiter laufen als `cha
 (.claude/agents/champion.md), nie als Standard-Arbeiter. Jeder Arbeiter arbeitet nach IPERKA (champion.md):
 INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band, das Gesetz
 zitiert sie, nie ein kopiertes Asset (Schöpfer 23.11.: „lernt von den Profis und wird selber Profi“).
+Die EINE Ausnahme ist der freie Entwurf (Schöpfer 11.12. 20:30): er läuft als general-purpose ohne champion und
+ohne diesen Satz, nach `artifacts/meister-0812/freier-entwurf.md`, und landet nichts — Zielbild und Rezept einer
+Zeile mit Foto-Soll, deren Start-Zeile `brief koordinator` vor der des Machers nennt.
 
 ## DAS BETRIEBSGESETZ (bindend — die Maschine gegen den Agenten-Betriebsmodus)
 

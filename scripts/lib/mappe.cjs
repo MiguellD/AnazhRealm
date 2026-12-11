@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", fahrt: /^[\w.-]+?-(fahrt|reise)-/, serie: /-(s\d|gegen)\.jpe?g$/i }); // prettier-ignore
+const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", entwurfRolle: "Entwurf (Zielbild)", fahrt: /^[\w.-]+?-(fahrt|reise)-/, serie: /-(s\d|gegen)\.jpe?g$/i }); // prettier-ignore
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); // prettier-ignore
 const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0"); }; // prettier-ignore
 
@@ -49,7 +49,9 @@ function mappeBilder(s, dateien = [], refFoto = null, baum = BAUM_DES_MODULS, o 
     // (A18) das Foto der INDEX-Zeile zuerst, das Nachher (sonst das neueste eigene Bild) unmittelbar daneben — der Vergleich ohne Blättern
     // (platz5 A41) eine INDEX-Zeile ohne Foto an jedem Ort des Finders steht als rotes REF mit den gesuchten Orten (`o.refFehlt`)
     const rf = o.refFehlt && !refFoto ? { pfad: o.refFehlt.gesucht[0] || path.join(baum, "referenz", o.refFehlt.name), name: o.refFehlt.name, rolle: MAPPE.refRolle, fehlt: o.refFehlt.gesucht.length ? o.refFehlt.gesucht : [o.refFehlt.name] } : null; // prettier-ignore
-    const aus = refFoto || rf ? [refFoto ? { pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle } : rf, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
+    // (platz5, A51) das Zielbild des freien Entwurfs (`o.entwurf`, bild.jpg seiner Zeile) steht neben der Referenz, vor vorher und nachher
+    const en = o.entwurf ? { pfad: o.entwurf, name: path.basename(String(o.entwurf)), rolle: MAPPE.entwurfRolle } : null;
+    const aus = refFoto || rf || en ? [...(refFoto ? [{ pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle }] : rf ? [rf] : []), ...(en ? [en] : []), ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
     const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
     for (const d of [...dateien].sort((a, b) => b.ms - a.ms)) {
         if (!MAPPE.endung.test(d.pfad) || /-mappe\./.test(d.pfad) || da.has(path.resolve(d.pfad).toLowerCase())) continue;
@@ -902,7 +904,9 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
     const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p), streifen: streifenVon(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
-    const bilder = mappeBilder(s, dateien, ref.foto, root, { seit, ...(ref.zeile && !ref.foto ? { refFehlt: { name: ref.zeile.datei, gesucht: ref.gesucht || [] } } : {}) }); // prettier-ignore
+    // (platz5, A51) das Zielbild der Zeile aus artifacts/entwurf/INDEX.txt des Haupt-Klons (brief.cjs entwurfDerZeile)
+    const entwurf = (() => { const B = require("./brief.cjs"); const f = B.briefFuenf(autor); const ids = f && f.gesetz ? String(f.gesetz).match(/\b[ABC]\d+[a-z]?\b/g) || [] : []; const e = ids.length && WB.klonOrt(root) ? B.entwurfDerZeile(path.dirname(WB.klonOrt(root)), ids) : null; return e && fs.existsSync(e.bild) ? e.bild : null; })(); // prettier-ignore
+    const bilder = mappeBilder(s, dateien, ref.foto, root, { seit, entwurf, ...(ref.zeile && !ref.foto ? { refFehlt: { name: ref.zeile.datei, gesucht: ref.gesucht || [] } } : {}) }); // prettier-ignore
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
@@ -1354,6 +1358,9 @@ function mappeSelbsttest() {
     const s = { buchstabe: "K", verlauf: "IEK", zeile: "<script>", ort: "", blaetter: { I, E, K } };
     const bilder = mappeBilder(s, [{ pfad: "/b/n1-vorher.png", ms: 1 }, { pfad: "/b/n1-mappe.png", ms: 3 }, { pfad: "/b/n1-studio-neben.jpg", ms: 2 }]); // prettier-ignore
     if (bilder.map((b) => b.name).join() !== "n1-studio-neben.jpg,n1-vorher.png") f.push(`Bilder: ${bilder.map((b) => b.name)} (die Mappe nie, neueste zuerst)`);
+    // (platz5, A51) das Zielbild des Entwurfs steht unmittelbar neben der Referenz, vor jedem Bild des Laufs
+    const bE = mappeBilder(s, [{ pfad: "/b/n1-vorher.png", ms: 1 }], "/r/foto.jpg", "/b", { entwurf: "/k/artifacts/entwurf/moos/bild.jpg" });
+    if (bE.map((b) => b.rolle).slice(0, 2).join() !== `${MAPPE.refRolle},${MAPPE.entwurfRolle}` || bE[1].name !== "bild.jpg") f.push(`A51: das Zielbild neben der Referenz — ${bE.map((b) => `${b.rolle}:${b.name}`)}`); // prettier-ignore
     const soll = mappeSoll(s, bilder);
     const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
     if (rot.join() !== "Ort,P,K,Werktisch,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,A — fehlend und das rote Soll-Ist, das Studio-Bild steht, der Gegenstand „Bild über den Raum“ nennt keine Achse, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore

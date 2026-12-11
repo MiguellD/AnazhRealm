@@ -2521,8 +2521,9 @@ function koordinatorPunkte(md) {
 // trägt (2AFC), bekommt Zielbild und Rezept, BEVOR ein Macher sie zieht — fehlt sie in artifacts/entwurf/INDEX.txt (und hat ihr Gegenstand
 // keinen Ordner mit bild.jpg), nennt `brief koordinator` die fertige Start-Zeile des Entwurfs; der Brief des Machers nennt bild.jpg und
 // rezept.md, die Mappe legt das Zielbild neben die Referenz. Band: Shingo 1985 (SMED — äußeres Rüsten vor dem Lauf, Rüstzeit < 10 min statt
-// Stunden). Mutante „Entwurf ohne Foto“ (jede Zeile der Welt bekäme einen Entwurf). (rein bis auf entwurfIndexLesen)
-const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 3, foto: /2AFC|Blindpaar/i }); // prettier-ignore
+// Stunden). Mutante „Entwurf ohne Foto“ (jede Zeile der Welt bekäme einen Entwurf). EIN Entwurf zur Zeit (start: 1, Koordinator 11.12.: er
+// rechnet im Browser auf der Karte der Meister-Welt, sechs zugleich brachen sie ein). (rein bis auf entwurfIndexLesen)
+const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 1, foto: /2AFC|Blindpaar/i }); // prettier-ignore
 const entwurfFoto = (x, mutante = null) => istWelt(x) && (mutante === "Entwurf ohne Foto" || postenDerZeile(x).some((p) => ENTWURF.foto.test(JSON.stringify(p)))); // prettier-ignore
 const entwurfName = (s) => faltName(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const faltName = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
@@ -2573,7 +2574,7 @@ function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei 
     const SZ = startZeilen(frei, L.map((x) => x.macher), kreis, jetzt, mutante);
     const E = entwurf ? entwurfZeilen(S, entwurf.index, entwurf.anker, entwurf.klon, mutante, new Set(L.flatMap((x) => x.zeilen))) : null; // prettier-ignore
     return [
-        ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} — vor der Start-Zeile des Machers je Gegenstand EINE Zeile, die nächsten ${E.start.length}; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):`, ...E.start.map((z) => `- ${z}`)] : []), // prettier-ignore
+        ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} — vor der Start-Zeile des Machers EINE Zeile, EIN Entwurf zur Zeit, er rechnet auf der Karte der Meister-Welt; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):`, ...E.start.map((z) => `- ${z}`)] : []), // prettier-ignore
         ...(SZ.length ? [`**Frei geworden** (${SZ.length} — je Platz EINE Zeile, kopiert als Start-Prompt; die Zeile der Schlange zieht der Zug, Erbe und Plätze rechnet der Brief):`, ...SZ.map((z) => `- ${z}`)] : []), // prettier-ignore
         `**Die Plätze** (${L.length} lebend — gerechnet aus Brief, Lebenszeichen, Landung und Heim-Ende, kein Hand-Block):`,
         ...L.map((x) => { const s = (schritte || {})[x.macher]; const z = x.zeilen.map((id) => { const y = alle.find((q) => q.id === id); return y ? `${id} ${y.buch}${y.sprosse ? ` (${y.sprosse})` : ""}` : `${id} (zu)`; }); return `- ${x.macher}${s && s.buchstabe ? ` · ${s.buchstabe}` : ""} · ${z.join(" + ") || "keine Zeile"}${x.baum ? ` · Baum ${x.baum}` : ""}${x.geraet ? ` · ${x.geraet}${x.heim ? ` :${x.heim}` : ""}` : ""}`; }), // prettier-ignore
