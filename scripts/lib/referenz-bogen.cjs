@@ -1169,11 +1169,12 @@ async function stroemungMassSeite(optischerFluss) {
         ku.target.copy(P);
         if (ku.update) ku.update();
         const steht = await ruhe(), z = 0.00625 * h, t0 = 40 + k * 7.3; // prettier-ignore
-        HU.time.value = t0;
-        const g1 = await bildGanz(), u1 = HU.time.value, A = entzerrt(P, z); // prettier-ignore
-        await scheibe();
-        HU.time.value = t0 + 0.5;
-        const g2 = await bildGanz(), u2 = HU.time.value, Bb = entzerrt(P, z); // prettier-ignore
+        // der Grund ab (LSPIV, Fujita 1998: das zeitliche Mittel fällt vor der Suche): je Bild die Differenz t+0,1 − t — die Sohle
+        // unter klarem Wasser steht und fällt ganz, die Fläche wandert mit, und D(t + 0,5) ist D(t) um den Weg von 0,5 s verschoben
+        const auf = async (t) => { HU.time.value = t; const ok = await bildGanz(), u = HU.time.value, a = entzerrt(P, z); await scheibe(); return [ok && u === t, a]; }; // prettier-ignore
+        const differenz = async (t) => { const [o1, a1] = await auf(t), [o2, a2] = await auf(t + 0.1); for (let p = 0; p < a1.length; p++) a1[p] = a2[p] - a1[p]; return [o1 && o2, a1]; }; // prettier-ignore
+        const [g1, A] = await differenz(t0), [g2, Bb] = await differenz(t0 + 0.5); // prettier-ignore
+        const [u1, u2] = [g1 ? t0 : NaN, g2 ? t0 + 0.5 : NaN]; // prettier-ignore
         if (u1 === t0 && u2 === t0 + 0.5) uhrHaelt++;
         await scheibe();
         const vs = [];
