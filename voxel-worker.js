@@ -586,6 +586,9 @@ function nachricht(e) {
                 12800,
                 P.KRATER.zielWahl
             );
+            // der Nerv des Ziels (O(1) auf dem Wert der Wahl): ein Napf über P/PET 0,2 wird im Spiel zum See (UNEP 1992)
+            const bruch = P.kraterZielHaelt(k, P.KRATER.zielWahl);
+            if (bruch) throw new Error(`planet-krater: Ziel P/PET ${bruch.wert} > ${bruch.schwelle} — Täter ${bruch.taeter}`);
             const rM = plan.koerper.radiusKm * 1000;
             self.postMessage({
                 type: "planet-krater-result",
@@ -604,6 +607,7 @@ function nachricht(e) {
                     alterMa: k.alterMa,
                     impaktorM: k.impaktorM,
                     energieMt: k.energieMt,
+                    trocken: k.trocken,
                 },
                 vorbilder: P.kraterVorbildAbw(),
             });
