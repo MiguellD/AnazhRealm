@@ -105,6 +105,32 @@ const paarLesen = (paar) => {
     if (o.length !== 3 || !o.every(Number.isFinite)) throw new Error("werk-empfang: der Ort des Paars ist kein Punkt [x, y, z]"); // prettier-ignore
     return { versatz: v, blick: b, drehung: d, bild, pixel: Number.isFinite(pixel) ? pixel : null, ort: o };
 };
+// (rein) die Stellen eines Splats des Orts-Grunds als Quelltext der Seite — EINE Quelle für den Gang (`teilenCodeB`) und den Weg zu ihm
+// (`grundOrtCode`): im RAND jedes Splats (`hubRing` seiner Halbachsen, 8 Richtungen), an einer Trasse links und rechts der Achse
+const grundRingQuelle = () =>
+    `(p) => p.art === "trasse" ? [0.25, 0.5, 0.75].flatMap((t) => { const x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) || 1, o = 0.35 * (p.w || 4); return [[x + (o * (p.z1 - p.z0)) / l, z - (o * (p.x1 - p.x0)) / l], [x - (o * (p.z1 - p.z0)) / l, z + (o * (p.x1 - p.x0)) / l]]; }) : ${JSON.stringify(TEILEN.hubRing)}.flatMap((f) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const c = Math.cos(p.phi || 0), s = Math.sin(p.phi || 0), lx = f * (p.ex || 4) * Math.cos((k * Math.PI) / 4), lz = f * (p.ez || 4) * Math.sin((k * Math.PI) / 4); return [p.cx + lx * c + lz * s, p.cz - lx * s + lz * c]; }))`; // prettier-ignore
+// DER WEG ZUM GRUND (werkzeug1, B10c; Bettner & Terrano 2001, „1500 Archers on a 28.8“: jede Abweichung zweier Seiten heißt out of
+// sync — gemessen wird dort, wo die Welt wechselt): der Grund-Gang stand nur, wenn ein Orts-Grund binnen `hubUmkreis` beim Spieler lag
+// (OMEN 11.12.: der nächste 1 089 m fern, 0 Stellen im Umkreis — kein Fall gestellt). Ein LESE-Ruf (`/lesen`) nennt die freie Stelle des
+// Orts-Grunds, den B wählt, nächst der Mitte seines Kastens; der Akt `/schau` trägt den Spieler hin, B rechnet den Gang dort, der Akt
+// bringt ihn heim. Rückgabe { ok, ort, x, z, abstandM, frei, imUmkreis } | { ok: false, grund }
+function grundOrtCode() {
+    return `const st = r.state, E = r._weltMetaDa().erdbau || {}, e = st.camera.matrixWorld.elements, Pp = { x: e[12], z: e[14] };
+        const ab = (b) => Math.hypot(Math.max(b[0] - Pp.x, 0, Pp.x - b[1]), Math.max(b[2] - Pp.z, 0, Pp.z - b[3]));
+        const key = Object.keys(E).filter((k) => /^ort:/.test(k) && Array.isArray(E[k]) && E[k].length).sort((a, b) => ab(r._erdbauKasten(E[a])) - ab(r._erdbauKasten(E[b])))[0] || null;
+        if (!key) return { ok: false, grund: "kein Orts-Grund in der Welt" };
+        const K = r._erdbauKasten(E[key]), mx = (K[0] + K[1]) / 2, mz = (K[2] + K[3]) / 2, ring = ${grundRingQuelle()};
+        // die Bauten in Zellen von hubFrei: frei ist eine Frage an 3×3 Zellen, nie an jeden Bau (OMEN: 119 000 Stellen × 1 307 Bauten
+        // überliefen die 2 s des Lese-Rufs)
+        const F = ${TEILEN.hubFrei}, G = new Map(), zk = (i, j) => i + "," + j;
+        for (const a of st.architectures) if (a && a.position) { const k = zk(Math.floor(a.position.x / F), Math.floor(a.position.z / F)); (G.get(k) || G.set(k, []).get(k)).push(a.position); }
+        const frei = ([x, z]) => { const i = Math.floor(x / F), j = Math.floor(z / F); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const p of G.get(zk(i + di, j + dj)) || []) if (Math.hypot(p.x - x, p.z - z) < F) return false; return true; }; // prettier-ignore
+        const P = E[key].flatMap(ring).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z)).map(([x, z]) => [x, z, Math.hypot(x - mx, z - mz)]).sort((p, q) => p[2] - q[2]);
+        const s = P.find(frei);
+        if (!s) return { ok: false, ort: key, grund: "keine Stelle des Orts-Grunds frei von Bauten (" + E[key].length + " Splats)" };
+        const um = P.filter(([x, z]) => Math.hypot(x - s[0], z - s[1]) <= ${TEILEN.hubUmkreis}).filter(frei).length;
+        return { ok: true, ort: key, x: +s[0].toFixed(1), z: +s[1].toFixed(1), abstandM: +Math.hypot(s[0] - Pp.x, s[1] - Pp.z).toFixed(1), stellen: P.length, imUmkreis: um };`; // prettier-ignore
+}
 function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
     if (gier != null && !Number.isFinite(Number(gier))) throw new Error("werk-empfang: die Gier ist keine Zahl");
     const P2 = paarLesen(paar);
@@ -152,7 +178,7 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
                 const splats = E[key], nass = r._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(splats)), ausGesetz = !!(r._erdbauAusGesetz && r._erdbauAusGesetz.has(splats));
                 // B10c: die Stellen liegen im RAND jedes Splats, nie an seiner Mitte — an der Mitte eines Haus-Grunds liest '_ueberGrund' den
                 // Boden OHNE Erdbau (die eigen-Regel, speicher-laden.js), dort zeigte jede Haus-Mitte 0 cm Hub (die Linie: 84 cm an 16 Mitten)
-                const ring = (p) => p.art === "trasse" ? [0.25, 0.5, 0.75].flatMap((t) => { const x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) || 1, o = 0.35 * (p.w || 4); return [[x + (o * (p.z1 - p.z0)) / l, z - (o * (p.x1 - p.x0)) / l], [x - (o * (p.z1 - p.z0)) / l, z + (o * (p.x1 - p.x0)) / l]]; }) : ${JSON.stringify(TEILEN.hubRing)}.flatMap((f) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const c = Math.cos(p.phi || 0), s = Math.sin(p.phi || 0), lx = f * (p.ex || 4) * Math.cos((k * Math.PI) / 4), lz = f * (p.ez || 4) * Math.sin((k * Math.PI) / 4); return [p.cx + lx * c + lz * s, p.cz - lx * s + lz * c]; })); // prettier-ignore
+                const ring = ${grundRingQuelle()};
                 const mitten = splats.flatMap(ring).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - Pp.x, z - Pp.z) <= ${TEILEN.hubUmkreis} && !st.architectures.some((a) => a && a.position && Math.hypot(a.position.x - x, a.position.z - z) < ${TEILEN.hubFrei})).sort((p, q) => Math.hypot(p[0] - Pp.x, p[1] - Pp.z) - Math.hypot(q[0] - Pp.x, q[1] - Pp.z)).slice(0, ${TEILEN.hubKandidaten});
                 const h0 = mitten.map(([x, z]) => boden(x, z));
                 r._ortGrundFaellt(key, nass);
@@ -500,7 +526,17 @@ function teilenSelbsttest() {
     const codeG = teilenCodeB("anazh-werk:abc", null, null, true);
     if (!codeG.includes("if (true) {") || !codeG.includes('["at", ...wahl.stelle]')) f.push("--grund erreicht den Code von B nicht");
     if (teilenCodeB("anazh-werk:abc").includes("if (true) {")) f.push("ohne --grund wählt B den Ort des Hubs");
+    // DER WEG ZUM GRUND an einer Welt aus Papier: der Spieler 1 000 m vom Orts-Grund, ein Bau auf der Mitte des Kastens — die Stelle
+    // liegt im Rand eines Splats, frei vom Bau, ihr Umkreis zählt Stellen; ohne Orts-Grund und ganz verbaut nennt der Lese-Ruf den Grund
+    const welt = (erdbau, bauten) => ({ state: { camera: { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1000, 70, 0, 1] } }, architectures: bauten }, _weltMetaDa: () => ({ erdbau }), _erdbauKasten: (s) => [Math.min(...s.map((p) => p.cx - p.ex)), Math.max(...s.map((p) => p.cx + p.ex)), Math.min(...s.map((p) => p.cz - p.ez)), Math.max(...s.map((p) => p.cz + p.ez))] }); // prettier-ignore
+    const lauf = (w) => new Function("r", grundOrtCode())(w);
+    const splat = (cx, cz) => ({ cx, cz, ex: 6, ez: 6, phi: 0 });
+    const g1 = lauf(welt({ "ort:1:0,0": [splat(0, 0), splat(20, 0), splat(-20, 0)], "pfad:x": [splat(990, 0)] }, [{ position: { x: 0, z: 0 } }]));
+    if (!g1.ok || g1.ort !== "ort:1:0,0" || !(g1.abstandM > 900) || g1.imUmkreis !== 32 || Math.hypot(g1.x, g1.z) < TEILEN.hubFrei) f.push(`der Weg zum Grund findet die freie Stelle im Rand nicht: ${JSON.stringify(g1)}`); // prettier-ignore
+    if (lauf(welt({ "pfad:x": [splat(990, 0)] }, [])).ok) f.push("ohne Orts-Grund nennt der Weg zum Grund eine Stelle");
+    if (lauf(welt({ "ort:1:0,0": [splat(0, 0)] }, [{ position: { x: 0, z: 0 } }, { position: { x: 4, z: 0 } }, { position: { x: -4, z: 0 } }, { position: { x: 0, z: 4 } }, { position: { x: 0, z: -4 } }])).ok) f.push("ein ganz verbauter Orts-Grund nennt eine freie Stelle"); // prettier-ignore
+    if (!teilenCodeB("anazh-werk:abc", null, null, true).includes(grundRingQuelle())) f.push("der Gang und der Weg zum Grund lesen nicht DENSELBEN Rand");
     return f;
 }
 
-module.exports = { TEILEN, teilenCodeA, teilenCodeB, teilenUrteil, teileAbweichung, paarVon, paarUrteil, grundUrteil, teilenSelbsttest };
+module.exports = { TEILEN, teilenCodeA, teilenCodeB, grundOrtCode, teilenUrteil, teileAbweichung, paarVon, paarUrteil, grundUrteil, teilenSelbsttest };
