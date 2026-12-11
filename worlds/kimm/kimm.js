@@ -49,6 +49,10 @@
         boden.userData.theta = theta;
         boden.position.set(0, -R_M, 0);
         boden.frustumCulled = false;
+        // DAS WERK DER REIHE (C3 11.12., Wand „die Reihe nennt kein Werk“): die Kappe ist das Werk dieses Studios — der Guss der Bühne
+        // und `studio kimm reihe` finden es an `userData.werk` und `window.__g`, ohne dass ein `--nach` es legen muss
+        boden.userData.werk = { kind: "kimm", preset: "kugel", seed: 1 };
+        window.__g = boden;
         STUDIO.szene.add(boden);
     };
     // DIE KAMERA DES AUGES: h über dem Teller (das Werk liegt jenseits ihres fernen Endes), die Achse aus Azimut und Neigung
