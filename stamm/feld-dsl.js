@@ -1064,6 +1064,9 @@ class AnazhRealm_feld_dsl {
                     z: p.z,
                     r,
                     spuelM: spuel ? +spuel.tiefeM.toFixed(3) : 0,
+                    // C56 (Meyer-Peter & Müller 1948; Steinritz 2024 D/A 0,92, Band 1 ± 10 %): die Minuten bis 5 cm Sohle und die Bilanz
+                    // des Akts — der Bericht, den Spieler, Studio und Werkbank lesen, nie ein zweites Rechnen
+                    ...(spuel ? { spuelMin: +spuel.minuten.toFixed(2), bilanzPct: +((100 * Math.abs(spuel.D - spuel.A)) / Math.max(1e-9, spuel.A)).toFixed(1) } : {}), // prettier-ignore
                 });
             },
             // voxel_ebne(x, y, z, r) (relief4): der dritte Akt des Erdbaus — die Säule führt den Boden an (x, z) zurück an die

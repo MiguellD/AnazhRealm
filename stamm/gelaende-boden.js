@@ -1176,22 +1176,55 @@ class AnazhRealm_gelaende_boden {
         const spiegel = this._waterLevelAt(x, z);
         const h = Number(spiegel) - (y - r);
         if (!Number.isFinite(h) || h <= 0) return null;
-        const { dx: fx, dz: fz, S } = this._kegelAchse(x, z);
+        const { S } = this._kegelAchse(x, z);
         if (!(S > 0)) return null;
         const sp = G.grabenSpuelung(Math.min(h, r), S, P.kornMm, 2 * r);
-        if (!(sp.tiefeM > 0.005)) return null;
+        const { tauS, stufen } = G.spuelStufen(sp);
+        if (!stufen.length) return null;
+        // DIE GESCHICHTE (C56): der Graben zu seinem Stempel t0, danach die Sohle als Funktion der Uhr (`spuelStufen`, Sumer 1992:
+        // d∞·(1 − e^(−t/τ))) — je 5 cm ein Feld-Akt „spuel“ zu seiner Zeit in der EINEN Folge (`_feldAkt`, `_spuelWirkt`); nach
+        // einem Sprung der Uhr wirkt die Folge alle fälligen, wie ein kalter Lauf sie trüge. Bis C56 lag alles im Moment des Grabens.
+        const t0 = folge().w;
+        for (const s of stufen) this._feldAkt({ art: "spuel", w: t0 + s.dtS, x, z, a: [y, r, s.n] }, false);
+        // die Bilanz der ersten Stufe, wie ihr Akt sie legen wird (dieselbe reine Rechnung, nichts gelegt)
+        const { A, D } = this._spuelBilanz(x, y - stufen[0].d, z, r);
+        return {
+            tiefeM: G.spuelTiefeBei(P.dauerS, tauS),
+            minuten: stufen[0].dtS / 60,
+            tauS,
+            A,
+            D,
+            tauStern: sp.tauStern,
+        };
+    }
+    // die Bilanz einer Stufe: die Sohle auf ySohle über der Fläche der Karte JETZT (die Stufen davor stehen schon), der Fächer hangab
+    _spuelBilanz(x, ySohle, z, r) {
+        const G = globalThis.__gelaendeCore;
         const K = this._voxelEditKarte();
+        const { dx: fx, dz: fz } = this._kegelAchse(x, z);
         const flaeche = (qx, qz) => G.editHoehe(this._terrainSaatY(qx, qz), qx, qz, G.editsAm(K, qx, qz) || []);
-        const abriss = [{ x, y: y - sp.tiefeM, z, r, mode: "carve" }];
-        const { edits, A, D } = G.bilanzEdits(flaeche, abriss, {
+        const apex = {
             x: x + fx * (r + 1),
             z: z + fz * (r + 1),
             dx: fx,
             dz: fz,
             achse: (qx, qz) => this._kegelAchse(qx, qz),
-        });
-        this._bilanzLegen(edits, A, D, () => folge(), `graben ${Math.round(x)},${Math.round(z)}`);
-        return { tiefeM: sp.tiefeM, minuten: sp.minuten, A, D, tauStern: sp.tauStern };
+        };
+        return G.bilanzEdits(flaeche, [{ x, y: ySohle, z, r, mode: "carve" }], apex);
+    }
+    // DIE STUFE WIRKT (Feld-Akt „spuel“ zu seinem Stempel): nur, solange der Graben steht (zurückgenommen → nichts), und einmal
+    // (die Sohle der Stufe liegt schon → nichts); sonst Sohle und Fächer mit ihrer Bilanz (`_bilanzLegen`, der Nerv)
+    _spuelWirkt(akt) {
+        const G = globalThis.__gelaendeCore;
+        const [y, r, n] = akt.a || [];
+        const ySohle = y - n * G.SPUEL.sichtbarM;
+        const L = G.editsAm(this._voxelEditKarte(), akt.x, akt.z) || [];
+        const gleich = (e, yy) => e.mode === "carve" && Math.abs(e.x - akt.x) < 0.02 && Math.abs(e.z - akt.z) < 0.02 && Math.abs(e.r - r) < 0.02 && Math.abs(e.y - yy) < 0.02; // prettier-ignore
+        if (!L.some((e) => gleich(e, y)) || L.some((e) => gleich(e, ySohle))) return false;
+        const { edits, A, D } = this._spuelBilanz(akt.x, ySohle, akt.z, r);
+        const von = `spuel:${Math.round(akt.x)},${Math.round(akt.z)}`;
+        this._bilanzLegen(edits, A, D, (i) => ({ w: akt.w, von, n: i }), `graben ${von} Stufe ${n}`);
+        return true;
     }
 
     // DIE ACHSE DES FÄCHERS (C56): hangab der Saat am Ort, −∇ über ±2 m — eine FUNKTION von Saat und Ort, kein gehaltener Wert:

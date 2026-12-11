@@ -2912,6 +2912,8 @@ class AnazhRealm_feld_leben {
         if (akt.art === "brand") return this._brandFangen(akt.x, akt.z, akt.ein, akt.w);
         // die Rutschung eines Hangs legt Abriss und Ablagerung in die EINE Edit-Karte (`_hangWirkt`: einmal je Hang)
         if (akt.art === "hang") return this._hangWirkt(akt.x, akt.z, akt.w);
+        // die Stufe der Spülung eines Grabens (C56, `_spuelWirkt`): die Sohle zur Zeit ihrer Stufe, der Fächer mit seiner Bilanz
+        if (akt.art === "spuel") return this._spuelWirkt(akt);
         // das Werk wird Tat am Stempel seines Akts (`_werkAkt`): auf jeder Seite dieselbe Zeile im Gedächtnis der Welt
         if (akt.art === "werk" || akt.art === "werkAus")
             return void this._tatSchreiben(akt.art === "werk" ? "bauen" : "abriss", akt.x, akt.z, { h: Math.round(this._weltStunde(akt.w) * 1e4) / 1e4, id: akt.id, fl: akt.a, stempel: akt.w }); // prettier-ignore

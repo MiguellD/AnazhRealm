@@ -1225,6 +1225,11 @@
         const f = faecherMass(F[0]);
         if (!(Math.abs(f.grad - 90) <= 20)) v.push(`der Fächer ist kein Sektor von 90 ± 20°: ${f.grad}°`);
         if (!(f.hinterM <= 2.5)) v.push(`der Fächer reicht ${f.hinterM} m hinter den Scheitel`);
+        // die Uhr des Grabens (C56): die Stufen fallen in steigender Zeit, die Tiefe bei der Stufe ist ihr d, trockene Sohle hat keine
+        const U = spuelStufen(grabenSpuelung(0.5, 0.01, SPUEL.kornMm, 15));
+        const falsch = U.stufen.filter((s, i) => (i && s.dtS <= U.stufen[i - 1].dtS) || Math.abs(spuelTiefeBei(s.dtS, U.tauS) - s.d) > 1e-6);
+        if (!U.stufen.length || falsch.length) v.push(`die Uhr des Grabens bricht an Stufe ${falsch.map((s) => s.n)}`);
+        if (spuelStufen(grabenSpuelung(0.01, 0.0001, SPUEL.kornMm, 15)).stufen.length) v.push("ein stilles Rinnsal spült");
         return v;
     }
     // DAS WASSER IM GRABEN GRÄBT (planet.relief.wandel#1): die Schubspannung der Sohle τ = ρ_w·g·h·S, ihr Shields-Maß
@@ -1247,6 +1252,22 @@
             tiefeM: Math.min(SPUEL.maxM, rate * dauerS),
             minuten: rate > 0 ? SPUEL.sichtbarM / rate / 60 : Infinity,
         });
+    }
+    // DIE SPÜLUNG IST EINE FUNKTION DER UHR (C56): der Graben ist eine GESCHICHTE (t0, Ort), danach sinkt die Sohle nach
+    // Sumer, Fredsøe & Christiansen 1992 (Kolk) d(t) = d∞·(1 − e^(−(t−t0)/τ)), d∞ = `SPUEL.maxM`, τ = d∞ / Rate (die Rate des
+    // Anfangs nach Meyer-Peter & Müller, `grabenSpuelung`). Bis C56 lag die ganze Spülung im Moment des Grabens (0 min bis sichtbar).
+    // → d (m) nach dtS Sekunden; die STUFEN: je `sichtbarM` die Zeit, zu der d sie erreicht (die Feld-Akte des Grabens)
+    function spuelTiefeBei(dtS, tauS) {
+        return dtS > 0 && tauS > 0 ? SPUEL.maxM * (1 - Math.exp(-dtS / tauS)) : 0;
+    }
+    function spuelStufen(sp) {
+        const rate = sp && sp.minuten > 0 && Number.isFinite(sp.minuten) ? SPUEL.sichtbarM / (sp.minuten * 60) : 0;
+        if (!(rate > 0)) return { tauS: Infinity, stufen: [] };
+        const tauS = SPUEL.maxM / rate;
+        const stufen = [];
+        for (let n = 1; n * SPUEL.sichtbarM < SPUEL.maxM - 1e-9 && n <= 9; n++)
+            stufen.push({ n, d: n * SPUEL.sichtbarM, dtS: -tauS * Math.log(1 - (n * SPUEL.sichtbarM) / SPUEL.maxM) });
+        return { tauS, stufen };
     }
     // die Deckung des Bewuchses [0, 1] aus der Bestandsdichte sd (phyto-core forestStandDensity) — der EINE Regler
     function hangDeckung(sd) {
@@ -13771,6 +13792,8 @@
         bilanzHaeltSelbsttest: bilanzHaeltSelbsttest,
         SPUEL: SPUEL,
         grabenSpuelung: grabenSpuelung,
+        spuelTiefeBei: spuelTiefeBei,
+        spuelStufen: spuelStufen,
         hangDeckung: hangDeckung,
         hangWurzel: hangWurzel,
         hangWasser: hangWasser,
