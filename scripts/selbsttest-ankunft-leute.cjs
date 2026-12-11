@@ -34,8 +34,16 @@ pruefe(AnazhRealm.ankunftLeuteHaelt(10, 9, 0) !== null, "10 → 9 unter vorher: 
 pruefe(AnazhRealm.ankunftLeuteHaelt(10, 10, 1) !== null, "Schuld 1 am Urteil: der Nerv feuert");
 pruefe(AnazhRealm.ankunftLeuteHaelt(10, 10, 0) === null, "10 → 10: still");
 pruefe(AnazhRealm.ankunftLeuteHaelt(0, 0, 0) === null, "ohne Leute: still");
+// die Stimme des Tauschs (platz9 A2b): das Ende der Ankunft spricht einmal, weniger Leute am Urteil ist ROT
+const { ankunftEnde } = require("./lib/werkbank-ankunft-ende.cjs");
+const ank = (leute, s = 12, id = "a1") => ({ ankunft: { id, s, leute } });
+pruefe(ankunftEnde(ank([10, 0], 9, "a0"), ank([10, 0])).rot !== null, "Tausch provoziert 10 → 0: die Stimme ist ROT");
+pruefe(ankunftEnde({}, ank([10, 9])).rot !== null, "Tausch 10 → 9: die Stimme ist ROT");
+pruefe(ankunftEnde({}, ank([10, 10])).rot === null && /10 → 10/.test(ankunftEnde({}, ank([10, 10])).zeile), "Tausch 10 → 10: Zeile, still");
+pruefe(ankunftEnde(ank([10, 0]), ank([10, 0])).zeile === null, "dasselbe Ende wie vorher: die Stimme schweigt");
+pruefe(ankunftEnde({}, { ankunft: { id: "a1", ueberholt: "a2" } }).rot === null, "überholt: Zeile ohne Rot");
 if (fehler.length) {
     console.error("SELBSTTEST ankunft-leute ROT:\n  " + fehler.join("\n  "));
     process.exit(1);
 }
-console.log("SELBSTTEST ankunft-leute: 11 von 11 (feuert provoziert, still ohne Bruch)");
+console.log("SELBSTTEST ankunft-leute: 16 von 16 (feuert provoziert, still ohne Bruch)");
