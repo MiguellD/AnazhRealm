@@ -995,6 +995,7 @@ var __weltLicht = (function () {
             himmelTexel,
             himmelTexelUv,
             himmelBreite,
+            horizontEl,
             durchlass,
             RG,
             mediumBeta: null,

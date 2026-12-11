@@ -422,8 +422,45 @@ function horizontKanteKm(R, hKm, grad) {
     if (!(s * s >= k)) return { kanteKm: kimmKm, kimmKm }; // der Strahl streift über die Kugel: die Kante IST die Kimm
     return { kanteKm: (Rh * k) / (s + Math.sqrt(s * s - k)), kimmKm };
 }
+// DIE FARBE AN DER KIMM (rein, werkzeug2 11.12., B14c; Hoffman & Preetham 2002: L = L0·F_ex + L_in(∞)·(1 − F_ex) — bei τ ≥ 5 trägt der
+// Boden e^−5 = 0,7 %, der Boden an der Kimm IST die Luft der Richtung, er steht ohne Kante unter dem Himmel; CIEDE2000, Sharma 2005: ≤ 2
+// kaum sichtbar): je Bildzeile im Band ± 1° um die Kimm des Gesetzes (`zeile`, `pxGrad` Pixel je Grad) die Lab-Mitte über die inneren
+// 80 % der Breite. Kimm-Farbe = ΔE00 der Zeile 2 px unter der Kimm gegen die Zeile 0,5° über ihr · Sprung = größter ΔL* zweier
+// Nachbarzeilen · Streifen = Zeilen, deren p95 des ΔL* zweier Nachbar-Pixel über 3 liegt (dieselbe Schwelle wie der Sprung) ·
+// `nah` = die Lab-Mitte der Zeilen 85–95 % (der Boden mit dem kürzesten Weg im Bild), für den Vergleich gegen ein Vorher.
+// Endet der gezeichnete Boden VOR der Kimm (`kante`, die Linie des Lesers unter der des Gesetzes: 10 km, Tag, 0,45° = 145 km), liest
+// der Boden die Zeile 2 px unter der Kante — der Boden am Ende der Sicht, nicht der Himmel zwischen Kante und Kimm.
+function kimmFarbe(u8, W, H, zeile, pxGrad, K, kante = null) {
+    const [x0, x1] = [Math.floor(W * 0.1), Math.ceil(W * 0.9)];
+    const zeileLab = (y) => {
+        const s = [0, 0, 0];
+        let streu = [], vorL = null; // prettier-ignore
+        for (let x = x0; x < x1; x++) {
+            const i = 4 * (y * W + x);
+            const l = K.lab(u8[i], u8[i + 1], u8[i + 2]);
+            for (let k = 0; k < 3; k++) s[k] += l[k];
+            if (vorL != null) streu.push(Math.abs(l[0] - vorL));
+            vorL = l[0];
+        }
+        streu = streu.sort((a, b) => a - b);
+        return { lab: s.map((v) => v / (x1 - x0)), p95: streu[Math.floor(streu.length * 0.95)] || 0 };
+    };
+    const band = Math.max(2, Math.round(pxGrad));
+    const zk = Math.round(zeile);
+    const zeilen = [];
+    const zu = Math.max(zk, kante != null ? Math.round(kante) : zk) + band;
+    for (let y = Math.max(0, zk - band); y <= Math.min(H - 1, zu); y++) zeilen.push(zeileLab(y));
+    let sprung = 0;
+    for (let i = 1; i < zeilen.length; i++) sprung = Math.max(sprung, Math.abs(zeilen[i].lab[0] - zeilen[i - 1].lab[0]));
+    const mitte = (ys) => ys.map(zeileLab).reduce((s, z) => s.map((v, k) => v + z.lab[k] / ys.length), [0, 0, 0]);
+    const boden = zeileLab(Math.min(H - 1, Math.round(kante != null && kante > zeile ? kante : zeile) + 2)).lab;
+    const himmel = zeileLab(Math.max(0, zk - Math.round(0.5 * pxGrad))).lab;
+    const nahYs = [];
+    for (let y = Math.floor(H * 0.85); y < Math.floor(H * 0.95); y += 4) nahYs.push(y);
+    return { dE00: K.de00(boden, himmel), sprung, streifen: zeilen.filter((z) => z.p95 > 3).length, n: zeilen.length, boden, himmel, nah: mitte(nahYs) };
+}
 async function horizontZeile(datei, pose) {
-    if (!argv.includes("--horizont") || !datei || !fs.existsSync(datei)) return;
+    if (!(argv.includes("--horizont") || argv.includes("--kimm")) || !datei || !fs.existsSync(datei)) return;
     const P = require("../../planet-core.js");
     const [py, ly] = [Number(pose[1]), Number(pose[4])];
     const dx = Math.hypot(Number(pose[3]) - Number(pose[0]), Number(pose[5]) - Number(pose[2]));
@@ -442,6 +479,15 @@ async function horizontZeile(datei, pose) {
     const g = (x, n = 3) => (x == null ? "—" : x.toFixed(n).replace(".", ","));
     console.log(`  HORIZONT bei Auge ${g(hKm, 3)} km über dem Meer (R ${welt.R} km, Sichtfeld ${fov}°, Achse ${g(nick, 2)}°): im Bild ${L ? g(L.grad) : "—"}° (Zeile ${L ? g(L.zeile, 1) : "—"}, Streuung ${L ? g(L.streuungGrad, 3) : "—"}° über ${L ? L.baender : 0} Bänder) · Gesetz acos(R/(R+h)) ${g(soll)}° · horizont_senkung_bild_abw_grad ${L ? g(Math.abs(L.grad - soll)) : "—"} (Soll ≤ 0,1)`); // prettier-ignore
     const kd = L ? horizontKanteKm(welt.R, hKm, -L.grad) : null;
+    if (argv.includes("--kimm")) {
+        const K = require("./referenz-bogen.cjs").KERN();
+        const f = px.H / 2 / Math.tan((fov * Math.PI) / 360);
+        const k = kimmFarbe(px.u8, px.W, px.H, px.H / 2 - f * Math.tan(((soll - nick) * Math.PI) / 180), (f * Math.PI) / 180, K, L ? L.zeile : null);
+        const vor = opt("--kimm-vor");
+        const nahDe = typeof vor === "string" && fs.existsSync(vor) ? (() => { const q = AU.pngLesen(fs.readFileSync(vor)); return q.W === px.W && q.H === px.H ? K.de00(kimmFarbe(q.u8, q.W, q.H, px.H / 2, 2, K).nah, k.nah) : null; })() : null; // prettier-ignore
+        const lab = (v) => v.map((x) => g(x, 1)).join("/");
+        console.log(`  KIMM-FARBE an der Kimm des Gesetzes: Boden 2 px unter ihr Lab ${lab(k.boden)} gegen Himmel 0,5° über ihr ${lab(k.himmel)} — kimm_farbe_de00 ${g(k.dE00, 2)} (Soll ≤ 5) · kimm_sprung_dl ${g(k.sprung, 2)} (Soll ≤ 3) · kimm_streifen_zeilen ${k.streifen} von ${k.n} (Soll 0) · naher Boden Lab ${lab(k.nah)}${nahDe == null ? "" : ` · nah_de00_gegen_vorher ${g(nahDe, 2)} (Soll ≤ 1)`}`); // prettier-ignore
+    }
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)} (die Luft deckt den Boden dahinter: Glied Licht/Luft, nie der Bildwinkel)`); // prettier-ignore
     console.log(`  HORIZONT-PROBE des Kerns: Leser ±${g(pr.abwGrad, 4)}° · flacher Mutant ${g(pr.mutantAbwGrad, 2)}° ${pr.mutantAbwGrad > 0.1 ? "ROT (wie er soll)" : "GRÜN (der Leser sieht den flachen Boden nicht!)"} · Nerv horizontHaelt ${pr.nervFeuert && pr.nervStill ? "feuert gereizt, still am Planeten" : "TAUB"}`); // prettier-ignore
 }
@@ -460,5 +506,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungZeile, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
