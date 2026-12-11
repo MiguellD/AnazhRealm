@@ -494,7 +494,7 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
         // das der Brief ausschloss, und hielt den Kopf bis K3; der Werktisch steht dann im Morphkasten, `werktischZeile`)
         const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
         // (platz6 C61) Bilder des Blatts und die Referenz liest `lande` im Baum des Rufers wie die Mappe selbst (5e759db489), nie im Ort des Wächters
-        rot = M.mappeSoll(s, M.mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(M.lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
+        rot = M.mappeSoll(s, M.mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(M.lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
     } catch (e) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }

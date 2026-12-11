@@ -1195,6 +1195,8 @@ function schlussZeile(u) {
 }
 // der Griff je Lücke einer Zeile der Mappe (`rot` aus scripts/lib/mappe.cjs `mappeSoll`, „fehlt: <Soll>“)
 const LUECKE_GRIFF = Object.freeze([
+    // (platz9 A45) das Vorher am Ort steht am Tor E, vor dem Bauen; steht der Ort nicht in Reichweite, endet der Lauf nach I mit einem Fund
+    [/Vorher-Bild am Ort/, "`blick --serie --datei <mappe>/<name>-vorher.png` am Ort des Werks (Pose und Welt-Uhr legt die Abnahme daneben), dann `schritt E` erneut — steht der Ort nicht in Reichweite: `fund <datei> \"Ort nicht erreichbar: …\"` und Ende nach I"], // prettier-ignore
     [/Forderung ohne K-Zeile/, "miss sie: eine Zeile im K mit gleichem Soll wie in I oder einem Wort der Forderung im Namen (ein ungemessenes Vorher ist „–“)"],
     [/REF:/, "`referenz suche \"<wort>\"` oder `referenz neu …`, dann `schritt I --blatt \"… ; REF | <ordner>/<datei> ; PROFI | <wie> | <wer Jahr>\"`"],
     [/Paar/, "`blick --gier <r> --nick <r> --uhr <h>` vorher und nachher mit derselben Pose und Uhr, dann `schritt A --blatt …`"],
