@@ -1645,7 +1645,9 @@ class AnazhRealm_bild_sicht {
         // das des Meereises, sonst das der Säule unter dem Auge; derselbe Wert, auf dem der Körper steht (`_eisAt`)
         const EISK = globalThis.__gelaendeCore.EIS;
         const meerEisV = float(1.0).sub(smoothstep(float(EISK.brack[0]), float(EISK.brack[1]), yEis.sub(uEisMeer.x)));
-        const eisHebt = float(1.0).sub(fluessig).mul(mix(uEisMeer.w, uEisMeer.z, meerEisV));
+        const eisHebt = float(1.0)
+            .sub(fluessig)
+            .mul(mix(uEisMeer.w, uEisMeer.z, meerEisV));
 
         const p = positionLocal.add(vec3(float(0.0), gezeitHebt.add(eisHebt), float(0.0)));
         // Welt-verankert: mesh.position = (0,0,0), positionLocal.xz = Welt-xz. Offene SEE (`aWaveV`) trägt
