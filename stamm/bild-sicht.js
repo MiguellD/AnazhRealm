@@ -2948,7 +2948,7 @@ class AnazhRealm_bild_sicht {
             "        if (pos.y <= h.x) {\n" +
             "            var aB = tVor;\n" +
             "            var bB = t;\n" +
-            "            var tFein = t;\n" +
+            "            var tFein = select(t, tVor, tVor > 0.0);\n" +
             "            var hF = h;\n" +
             "            var relF = rel;\n" +
             "            var rF = r;\n" +
@@ -2958,7 +2958,9 @@ class AnazhRealm_bild_sicht {
             "                let relM = pm.xz - vec2<f32>(S.ankerX, S.ankerZ);\n" +
             "                let rM = length(relM);\n" +
             "                let hM = flaecheAn(relM, rM, pm, camPos, kruemm);\n" +
-            "                if (pm.y <= hM.x) { bB = m; tFein = m; hF = hM; relF = relM; rF = rM; } else { aB = m; }\n" +
+            // der Treffer endet auf der LICHT-Seite der Halbierung (aB, über dem Boden): auf der Seite darunter (bB) lag er bis 10 m unter
+            // dem Gesetz, `_horizontSicht` las ihn als Schatten (B14e: der Boden des Panoramas 5× dunkler als der Stoff des Marschs)
+            "                if (pm.y <= hM.x) { bB = m; hF = hM; relF = relM; rF = rM; } else { aB = m; tFein = m; }\n" +
             "            }\n" +
             "            pano[o] = hF.y; pano[o + 1u] = hF.z; pano[o + 2u] = hF.w; pano[o + 3u] = tFein; pano[o + 4u] = feldSchneeAn(relF, rF);\n" +
             "            return;\n" +
