@@ -2489,7 +2489,7 @@ function geraetWeckSelbsttest(m = null) {
 // jüngsten ungelandeten Kopf der Zeile dem Nachfolger gestaged auf, gleich in welchem Baum, an welchem Gerät (bis hier lag der Stand eines
 // endenden Laufs nur im Baum: 4 von 12 Läufen ohne Kopf im Zweig, 10.12.). Quelle: Gray & Reuter 1993 (Write-Ahead: ein Stand gilt erst,
 // wenn er außerhalb des Prozesses liegt) · Chacon & Straub 2014 §10.2 (commit-tree über GIT_INDEX_FILE ohne HEAD) — Soll ≤ 3 000 ms je Tor
-const RATSCHE = Object.freeze({ zweig: /^([a-z][a-z-]{0,38}\d+)-([A-Za-z]\d+[a-z]?)$/, nie: /^(artifacts|node_modules|vendor)\//, bytesMax: 5 << 20, spitze: "origin/welt", koepfe: 6, blattMax: 240 }); // prettier-ignore
+const RATSCHE = Object.freeze({ zweig: /^([a-z][a-z-]{0,38}\d+)-([A-Za-z]\d+[a-z]?)$/, nie: /^(artifacts|node_modules|vendor)\//, bytesMax: 5 << 20, summeMax: 20 << 20, spitze: "origin/welt", koepfe: 6, blattMax: 240 }); // prettier-ignore
 const ratscheGit = (cwd, args, env = null) => new Promise((res) => require("child_process").execFile("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, ...(env ? { env: { ...process.env, ...env } } : {}) }, (err, out, serr) => res({ ok: !err, out: String(out || "").trim(), err: String(serr || (err && err.message) || "").trim().split("\n").pop() }))); // prettier-ignore
 // (rein) die ungeführten Dateien, die mit dem Stand reisen: nur unter einem Ordner (die Ablage der Wurzel bleibt), nie artifacts · node_modules · vendor
 const ratscheNeue = (liste) => String(liste || "").split("\0").filter((d) => d && d.includes("/") && !RATSCHE.nie.test(d));
@@ -2522,7 +2522,15 @@ async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE
         const env = { GIT_INDEX_FILE: tmp };
         const [u, neu, vorR] = await Promise.all([ratscheGit(root, ["add", "-u"], env), ratscheGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]), ratscheGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${t[0]}`])]); // prettier-ignore
         if (!u.ok) return aus("rot", `ROT — add -u: ${u.err} — der Stand liegt nur im Baum`);
-        const D = ratscheNeue(neu.out).filter((d) => { try { return fs.statSync(path.join(root, d)).size <= RATSCHE.bytesMax; } catch { return false; } }); // prettier-ignore
+        // ungeführte Dateien reisen bis 5 MB je Datei und 20 MB in Summe; was darüber liegt, bleibt im Baum und steht beim Namen im Tor
+        const D = [], bleibt = []; // prettier-ignore
+        let summe = 0;
+        for (const d of ratscheNeue(neu.out)) {
+            let n = -1;
+            try { n = fs.statSync(path.join(root, d)).size; } catch {} // prettier-ignore
+            if (n >= 0 && n <= RATSCHE.bytesMax && summe + n <= RATSCHE.summeMax) D.push(d), (summe += n);
+            else if (n >= 0) bleibt.push(`${d} ${(n / 1048576).toFixed(1)} MB`);
+        }
         for (let i = 0; i < D.length; i += 200) {
             const a = await ratscheGit(root, ["add", "--", ...D.slice(i, i + 200)], env);
             if (!a.ok) return aus("rot", `ROT — add: ${a.err} — der Stand liegt nur im Baum`);
@@ -2533,15 +2541,30 @@ async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE
         // die Blätter reisen als Kette: liegt der vorige Kopf des Zweigs über HEAD, ist er der Vater (jedes Tor eine Zeile im Log des Zweigs)
         // ohne Werk: der Stand ist HEAD, und HEAD steht auf der Linie (ein Ruf, 0,05 s — merge-tree kostete 1,1 s je Tor)
         if (w.out === headBaum && (await ratscheGit(root, ["merge-base", "--is-ancestor", head, spitze])).ok) return aus("ohne", `ohne Werk — der Stand steht auf ${spitze}, kein Kopf`, { zweig: t[0] }); // prettier-ignore
-        const vor = vorR.out;
-        const vater = /^[0-9a-f]{40}$/.test(vor) && vor !== head && (await ratscheGit(root, ["merge-base", "--is-ancestor", head, vor])).ok ? vor : head; // prettier-ignore
-        const kopf = (await ratscheGit(root, ["commit-tree", w.out, "-p", vater, "-m", msg])).out;
+        // nie rückwärts: liegt der vorige Kopf nicht unter HEAD, wird er ZWEITER Vater — der Schub bleibt vorwärts, nie erzwungen (Koordinator 11.12.)
+        const vor = /^[0-9a-f]{40}$/.test(vorR.out) && vorR.out !== head ? vorR.out : null;
+        const anc = async (x, y) => (await ratscheGit(root, ["merge-base", "--is-ancestor", x, y])).ok;
+        const [headUnterVor, vorUnterHead] = vor ? await Promise.all([anc(head, vor), anc(vor, head)]) : [false, true];
+        const eltern = headUnterVor ? [vor] : vorUnterHead ? [head] : [head, vor];
+        const kopfBauen = async (el) => (await ratscheGit(root, ["commit-tree", w.out, ...el.flatMap((p) => ["-p", p]), "-m", msg])).out;
+        const kopf = await kopfBauen(eltern);
         if (!/^[0-9a-f]{40}$/.test(kopf)) return aus("rot", "ROT — commit-tree ohne Kopf — der Stand liegt nur im Baum");
-        const was = `Kopf ${kopf.slice(0, 10)} → origin/${t[0]} (${D.length} neue Datei${D.length === 1 ? "" : "en"} mit)`;
-        const schub = ratscheGit(root, ["push", "-q", "origin", `+${kopf}:refs/heads/${t[0]}`]).then(async (p) => { if (p.ok) await ratscheGit(root, ["update-ref", `refs/remotes/origin/${t[0]}`, kopf]); return p.ok ? { art: "werk", text: was } : { art: "rot", text: `push origin ${t[0]}: ${p.err} — der Stand liegt nur im Baum` }; }); // prettier-ignore
+        const was = `Kopf ${kopf.slice(0, 10)} → origin/${t[0]} (${D.length} neue Datei${D.length === 1 ? "" : "en"} mit${bleibt.length ? `; ${bleibt.length} bleiben im Baum: ${bleibt.slice(0, 3).join(", ")}` : ""})`; // prettier-ignore
+        const schieben = (k) => ratscheGit(root, ["push", "-q", "origin", `${k}:refs/heads/${t[0]}`]);
+        const schub = (async () => {
+            let k = kopf, p = await schieben(k); // prettier-ignore
+            if (!p.ok) {
+                // der Zweig ging am Ursprung weiter (ein anderer Baum desselben Platzes, ein alter Spiegel): sein Kopf wird Vater, nie überschrieben
+                const fe = await ratscheGit(root, ["fetch", "-q", "origin", `+refs/heads/${t[0]}:refs/remotes/origin/${t[0]}`]);
+                const fern = fe.ok ? (await ratscheGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${t[0]}`])).out : "";
+                if (/^[0-9a-f]{40}$/.test(fern) && !eltern.includes(fern)) (k = await kopfBauen([...eltern, fern])), (p = await schieben(k));
+            }
+            if (p.ok) await ratscheGit(root, ["update-ref", `refs/remotes/origin/${t[0]}`, k]);
+            return p.ok ? { art: "werk", kopf: k, text: was + (k !== kopf ? ` · der ferne Kopf ist zweiter Vater, Kopf ${k.slice(0, 10)}` : "") } : { art: "rot", kopf, text: `push origin ${t[0]}: ${p.err} — der Stand liegt nur im Baum` }; // prettier-ignore
+        })();
         if (!warte) return RATSCHE_SCHUB.set(root, schub), aus("werk", `${was}, der Schub läuft neben dem Griff — sein Bescheid steht im nächsten Tor`, { kopf, zweig: t[0] }); // prettier-ignore
         const p = await schub;
-        return aus(p.art, p.art === "rot" ? `ROT — ${p.text}` : was, { kopf, zweig: t[0] });
+        return aus(p.art, p.art === "rot" ? `ROT — ${p.text}` : p.text, { kopf: p.kopf, zweig: t[0] });
     } catch (e) {
         return aus("rot", `ROT — ${String((e && e.message) || e).split("\n")[0]} — der Stand liegt nur im Baum`);
     } finally {
@@ -2618,6 +2641,21 @@ async function ratscheSelbsttest() {
         schreib(e, "scripts/x.js", "eigen\n");
         const r5 = await ratscheAuflegen(e, "A32", "platz8");
         if (r5.art !== "rot" || !r5.zeilen.some((z) => /git switch -C platz8-A32/.test(z)) || fs.readFileSync(path.join(e, "scripts/x.js"), "utf8") !== "eigen\n" || g(e, "rev-parse", "--abbrev-ref", "HEAD") !== "welt") f.push(`(5) Nachfolger mit eigenen Änderungen: ${r5.art} · ${JSON.stringify(r5.zeilen)}`); // prettier-ignore
+        // (6) nie rückwärts + (7) der Haken: ein zweiter Baum desselben Platzes steht auf der Linie, der Kopf am Ursprung liegt nicht unter
+        // seinem HEAD — er wird zweiter Vater; der echte pre-push-Haken läuft und lässt einen Stand mit Lint-Fehler auf den Platz-Zweig
+        const fb = klon("f"), hk = path.join(d, "haken"), ws = (p) => p.replace(/\\/g, "/"); // prettier-ignore
+        fs.mkdirSync(hk), fs.writeFileSync(path.join(hk, "pre-push"), `#!/bin/sh\necho lief > "${ws(path.join(d, "haken-lief"))}"\nexec node "${ws(path.join(__dirname, "..", "hooks", "pre-push.cjs"))}" "$@"\n`); // prettier-ignore
+        g(fb, "config", "core.hooksPath", ws(hk)), g(fb, "switch", "-q", "-c", "platz5-A32"), schreib(fb, "scripts/kaputt.js", "const = ;\n"); // prettier-ignore
+        const r6 = await ratscheLegen(fb, "platz5", "K", "Messung | 0 | 0");
+        const o = path.join(d, "ursprung.git"), k6 = g(o, "rev-parse", "refs/heads/platz5-A32"); // prettier-ignore
+        const unter = (x, y) => { try { return g(o, "merge-base", "--is-ancestor", x, y), true; } catch { return false; } }; // prettier-ignore
+        if (r6.art !== "werk" || k6 !== r6.kopf || !unter(r1.kopf, k6) || !/scripts\/kaputt\.js/.test(g(o, "ls-tree", "-r", "--name-only", k6))) f.push(`(6) nie rückwärts: ${r6.text} · der alte Kopf ${unter(r1.kopf, k6) ? "liegt" : "liegt NICHT"} unter dem neuen`); // prettier-ignore
+        if (!fs.existsSync(path.join(d, "haken-lief"))) f.push("(7) der Haken im Schub lief nicht — der Fall beweist nichts");
+        // (8) ein alter Spiegel: Baum a kennt den Kopf von (6) nicht, sein Schub wird abgewiesen → holen, der ferne Kopf wird Vater, vorwärts
+        schreib(a, "scripts/a2.js", "a2\n");
+        const r8 = await ratscheLegen(a, "platz5", "R", "");
+        const k8 = g(o, "rev-parse", "refs/heads/platz5-A32");
+        if (r8.art !== "werk" || !/zweiter Vater/.test(r8.text) || !unter(k6, k8) || !unter(r1.kopf, k8)) f.push(`(8) alter Spiegel: ${r8.text}`);
         // (4) Zweig schon gelandet: der Stand steht (umgeschrieben, anderer Betreff) auf der Linie — der Brief legt nichts auf, das Tor legt keinen Kopf
         g(a, "add", "-A", "scripts"), g(a, "commit", "-qm", "gelandet unter anderem Betreff"), g(a, "push", "-q", "origin", "HEAD:welt"), g(a, "fetch", "-q", "origin"); // prettier-ignore
         const h = klon("h");
