@@ -860,7 +860,20 @@ function erstRuhe(frame, opt, wer) {
             // von 0 ms schob Frames schneller in den GPU-Prozess, als swiftshader sie rastert — die Rückmeldung jedes
             // asynchronen Pipeline-Baus wartete hinter dem Rückstau (Erst-Zeichnungs-Wand: Rückstau bis 63 s, ein unbeleuchteter
             // Würfel 46 s; mit Gegendruck Rückstau ≤ 3,8 s, die Probe 68 → 4 s)
-            await st.renderer?.backend?.device?.queue?.onSubmittedWorkDone?.();
+            // DIE FRIST GILT AUCH IM WARTEN (werkzeug2 B14a, Akt 2985: der Schuss aus 10 km hielt die Tür 180 s „seit Takt 0“ — das
+            // Versprechen der GPU kam nie, die Frist wurde erst NACH ihm gefragt): an der lebenden Welt läuft das Warten gegen
+            // `__bildBisUm` (W3C WebGPU 2024 §21.2: onSubmittedWorkDone hat keine Frist, ein verlorenes Gerät löst es nie)
+            const gpu = st.renderer?.backend?.device?.queue?.onSubmittedWorkDone?.();
+            if (gpu && window.__standFrist) {
+                globalThis.__wartet = { name: `${wer || "die Aufnahme"}: die GPU gibt Takt ${k} nicht ab (offen ${E.offen.size})`, n: k }; // prettier-ignore
+                let uhr;
+                const frist = new Promise((ok) => {
+                    const sieh = () => (window.__bildBisUm ? ok() : (uhr = setTimeout(sieh, 100)));
+                    sieh();
+                });
+                await Promise.race([gpu, frist]);
+                clearTimeout(uhr);
+            } else await gpu;
             await sleep(0);
             // der Blick steht, wenn ein Frame nichts baut, nichts verschiebt, kein Draw auf seine Pipeline wartet
             // und kein Bundle ohne einen Bürger versiegelt ist (der wartende Draw zählt auf jedem Backend)
