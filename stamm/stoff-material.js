@@ -1195,6 +1195,8 @@ class AnazhRealm_stoff_material {
         let _wieseGrund = null; // der Bestand der Wiese am Boden (`_terrainGeologyAlbedo` → `gruen`), sein Grund liest die Narbe
         let _moosHohl = null; // der Hohlschatten des Moos-Polsters (`_terrainGeologyAlbedo` → `hohl`), die Himmels-Sicht liest ihn
         let _moosHohlGelesen = false; // der Nerv `moosHohlHaelt` fragt, ob `mat.aoNode` ihn las
+        let _moosPolster = null; // die Höhe des Moos-Polsters als Kipp der Normale (`_terrainGeologyAlbedo` → `polster`)
+        let _moosPolsterGelesen = false; // der Nerv `moosReliefHaelt` fragt, ob die Normale ihn las
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
         let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
@@ -1388,6 +1390,7 @@ class AnazhRealm_stoff_material {
                             if (_terrRough.node) mat.roughnessNode = _terrRough.node;
                             _wieseGrund = _terrRough.gruen || null;
                             _moosHohl = _terrRough.hohl || null;
+                            _moosPolster = _terrRough.polster || null;
                         }
                     } else if (opts.pflanzenStoff) {
                         // Vegetation (Rinde + Laub) trägt die Per-Vertex-Albedo EXPLIZIT als colorNode (VOR der Response) —
@@ -2445,8 +2448,15 @@ class AnazhRealm_stoff_material {
                         // (1 m über dem Boden, ab 4 m flacher als die 13° des Reliefs) stand der Boden sonst als helle und schwarze
                         // Trapeze, ein Wellen-Muster wie Wasser (Dorf-Wiese, Nacht, 300 s)
                         const _mkS = _steinBelag ? _lod.mul(_Tn.float(1.0).sub(_steinBelag.stein)) : _lod;
-                        const _mkK = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
+                        const _mkA = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
+                        // DAS POLSTER BEGRÄBT DIE ERDE (B15a): unter geschlossenem Moos trägt der Boden kein Korn und keinen Kiesel —
+                        // die Normale kippt die Höhe der Kissen (`polster.kipp`, Federmoos 3–10 cm), nicht die Krume darunter
+                        const _mkK = _moosPolster ? _mkA.mul(_Tn.float(1.0).sub(_moosPolster.deckung)) : _mkA;
                         _baseN = _baseN.add(_begrabe(_mk.neigung.mul(_mkK), _B.strength / (2 * Math.PI * _B.freq)));
+                        if (_moosPolster) {
+                            _baseN = _baseN.add(_begrabe(_moosPolster.kipp, AnazhRealm.MOOS_POLSTER.hoehe));
+                            _moosPolsterGelesen = true;
+                        }
                         const _KS = AnazhRealm.Gesetz("porta:STEIN_GESETZ.kopfstein");
                         const _tiefeStein = _KS.fase * _KS.fall; // der Fall der gebrochenen Kante des Kopfs (m)
                         if (_steinBelag && _steinBelag.kipp)
@@ -2545,6 +2555,8 @@ class AnazhRealm_stoff_material {
             }
             const _hohlBruch = AnazhRealm.moosHohlHaelt(_moosHohl, _moosHohlGelesen);
             if (_hohlBruch) this._bruchMelden(_hohlBruch);
+            const _polsterBruch = AnazhRealm.moosReliefHaelt(_moosPolster, _moosPolsterGelesen);
+            if (_polsterBruch) this._bruchMelden(_polsterBruch);
             if (_mikroH) this._mikroStoff(THREE.TSL, mat, ..._mikroH, "erde");
             // DAS LICHT DES AUGES (K02a, K15, K11 — `_dayNightApplyAugenLicht`, `AUGEN_LICHT`) ist ein Platz des Licht-Pools mit
             // Himmels-Ersatz: es trägt nur, wo der Himmel fehlt — der Boden reicht dem Pool seine Himmels-Sicht (`aHimmel`) unten
@@ -2887,6 +2899,19 @@ class AnazhRealm_stoff_material {
     static moosHohlHaelt(hohl, aoLiest) {
         if (!hohl || aoLiest) return null;
         return "MOOS-HOHL: der Hohlschatten des Polsters liegt nicht in der Himmels-Sicht (aoNode) — Fuge vorher dunkel → jetzt hell · Schwelle: Verdeckung = AO bei Rauheit ≥ 0,9 (Lagarde 2014) · Täter stamm/stoff-material.js";
+    }
+
+    // NERV DES MOOS-RELIEFS (B15a): das Polster `{ kipp, deckung, hoeheM }` (`_terrainGeologyAlbedo`) hat Höhe — ±2σ seiner
+    // Oktaven-Summe liegt im Band des Federmooses (Tesky 1992, USDA FEIS: Pleurozium-Teppich 3–10 cm) und die Normale liest
+    // seinen Kipp. Sonst ist die Decke wieder Stoff ohne Relief. O(1) auf den Zahlen des Baus; → Bruch-Text | null.
+    static moosReliefHaelt(polster, normaleLiest) {
+        if (!polster) return null;
+        const [lo, hi] = AnazhRealm.MOOS_POLSTER.band;
+        if (!(polster.hoeheM >= lo && polster.hoeheM <= hi))
+            return `MOOS-RELIEF: die Höhe des Polsters ${AnazhRealm.MOOS_POLSTER.hoehe} m → ${polster.hoeheM} m · Schwelle ${lo}–${hi} m (Tesky 1992) · Täter stamm/stoff-material.js _terrainGeologyAlbedo`;
+        if (!normaleLiest)
+            return "MOOS-RELIEF: der Kipp des Polsters liegt nicht in der Normale — Kissen vorher plastisch → jetzt flacher Stoff · Schwelle 3–10 cm (Tesky 1992) · Täter stamm/stoff-material.js";
+        return null;
     }
 
     // DAS PFÜTZEN-GESETZ (wetter.K2) über einer Algebra A (k, mul, sub, max, klemm, ecke): `mulde` die Mulde des Gesetzes (0 … 1
@@ -4360,15 +4385,40 @@ class AnazhRealm_stoff_material {
                 // DAS KORN DES MOOSES (B15): wo das Gesetz Moos legt (`aMoos`), trägt der Teppich statt des Halms sein Polster —
                 // Kissen ~25 cm (4/m) mit lichtlosen Fugen, Sprosse ~2,5 cm (40/m); Foto moos-deckung-feuchte/002 σL* 20 (Band 14–26).
                 const _moosK = _T.float(1.0).sub(_keinMoos).mul(_nah).clamp(0.0, 1.0);
-                const _kissen = _ra.ebene(_T.vec2(wp.x.mul(_T.float(4.0)), wp.z.mul(_T.float(4.0))), 23, "y");
+                // je Oktave EINE Probe mit Wert und Neigung (`ebeneNeigung`: x der Wert, y z die Neigung je Zelle)
+                const _moosProbe = (f, k) =>
+                    _ra.ebeneNeigung(_T.vec2(wp.x.mul(_T.float(f)), wp.z.mul(_T.float(f))), k, "y");
+                const _kissenN = _moosProbe(4.0, 23);
                 // die Wedel (~8 cm, 12/m) zwischen Kissen und Spross: das Korn, das im Ego-Blick auf 3–10 m noch auflöst
-                const _wedel = _ra.ebene(_T.vec2(wp.x.mul(_T.float(12.0)), wp.z.mul(_T.float(12.0))), 31, "y");
-                const _spross = _ra.ebene(_T.vec2(wp.x.mul(_T.float(40.0)), wp.z.mul(_T.float(40.0))), 29, "y");
+                const _wedelN = _moosProbe(12.0, 31);
+                const _sprossN = _moosProbe(40.0, 29);
                 // DAS POLSTER HAT HÖHE (Kissen 3–10 cm): die Höhe ist die Summe der Oktaven, die Fuge liegt in ihrem Hohlschatten —
                 // tiefe Stellen zwischen Kissen UND Wedeln sehen nur einen Teil des Himmels (Hohlschatten 0,15 … 1 über der Höhe)
                 // dazu der Buckel (~80 cm, 1,25/m) über Wurzel und Stein, auf dem die Kissen sitzen: hell oben, dunkel in der Mulde
-                const _buckel = _ra.ebene(_T.vec2(wp.x.mul(_T.float(1.25)), wp.z.mul(_T.float(1.25))), 37, "y");
+                const _buckelN = _moosProbe(1.25, 37);
+                const [_kissen, _wedel, _spross, _buckel] = [_kissenN.x, _wedelN.x, _sprossN.x, _buckelN.x];
                 const _polster = _buckel.mul(0.3).add(_kissen.mul(0.45)).add(_wedel.mul(0.2)).add(_spross.mul(0.05));
+                // DIE HÖHE KIPPT DIE NORMALE (B15a; Tesky 1992: Federmoos-Teppich 3–10 cm): ±2σ der Summe spannen `MOOS_POLSTER.hoehe`
+                // (σ = Streuung der Ebene × |Gewichte|), die Neigung ist dieselbe Summe abgeleitet (je Oktave mal ihrer Frequenz,
+                // Mikkelsen 2010 · Quílez 2017) — ihr Fußabdruck blendet die Oktave unter dem Nyquist aus (`FEIN_FUSS`)
+                const _moosOkt = [[_buckelN, 1.25, 0.3], [_kissenN, 4.0, 0.45], [_wedelN, 12.0, 0.2], [_sprossN, 40.0, 0.05]]; // prettier-ignore
+                const _moosSig = _ra.streu * Math.hypot(..._moosOkt.map((o) => o[2]));
+                const _moosHf = AnazhRealm.MOOS_POLSTER.hoehe / (4 * _moosSig);
+                const _moosFF = AnazhRealm.FEIN_FUSS;
+                let _moosG = null;
+                for (const [e, f, w] of _moosOkt) {
+                    const s = _T
+                        .float(1.0)
+                        .sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(f)))
+                        .mul(-_moosHf * w * f);
+                    _moosG = _moosG ? _moosG.add(e.yz.mul(s)) : e.yz.mul(s);
+                }
+                if (roughOut)
+                    roughOut.polster = {
+                        kipp: _T.vec3(_moosG.x, 0.0, _moosG.y).mul(_moosK),
+                        deckung: _moosK,
+                        hoeheM: 4 * _moosSig * _moosHf,
+                    };
                 const _fuge = _T.smoothstep(_T.float(-0.45), _T.float(0.15), _polster).mul(0.85).add(0.15);
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
                 const _korn = _T.exp2(
@@ -4992,6 +5042,9 @@ AnazhRealm.LICHT_POOL = Object.freeze({ plaetze: 4, umkreisM: 56, wahlS: 0.25, w
 // in Zellen je Pixel — bis [0] trägt der Pixel die Oktave ganz, ab [1] nur ihr Mittel (die Zelle eine halbe Periode, Nyquist bei 1;
 // die Länge der Ableitung über drei Achsen schätzt bis √2 zu hoch, darum die Kante bei 1,4)
 AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
+// DIE HÖHE DES MOOS-POLSTERS (B15a; Tesky 1992, USDA FEIS Pleurozium schreberi: Teppich 3–10 cm): ±2σ der Oktaven-Summe
+// (Buckel · Kissen · Wedel · Spross) spannen `hoehe` m, `band` hält der Nerv `moosReliefHaelt`
+AnazhRealm.MOOS_POLSTER = Object.freeze({ hoehe: 0.065, band: Object.freeze([0.03, 0.1]) });
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des
