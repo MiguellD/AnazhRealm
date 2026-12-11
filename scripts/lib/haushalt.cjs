@@ -81,6 +81,14 @@ const LANDE_RE = /(?:node\s+\S*werkbank\.cjs|hand\.ps1)\s+lande\b/;
 const BRIEF_RE = /(?:node\s+\S*werkbank\.cjs|hand\.ps1)\s+brief\b/;
 const GRIFF_RE = /node\s+\S*werkbank\.cjs\s+([a-z][a-z-]*)/;
 const HAND_RE = /scripts[\\/]hand\.ps1\s+[a-z]/;
+// DER BLICK DES LAUFS (werkzeug2 11.12., Schlange A55; arXiv 2611.24073, 3D GameDev Arena 2026: die Sieger sahen in 8–11 % ihrer Rufe
+// ins Bild und brauchten 20–30 % weniger Rufe): ein Blick ist ein Read auf ein Bild, eine Antwort mit Bild oder ein Bild-Griff der
+// Werkbank; WERK ist ein Edit am Code, PAPIER ein Blatt, eine Mappe, ein Wort oder eine Notiz
+const BLICK_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:bild|blick|schau|paar)\b|\bstudio\s+\S+\s+sieh\b/;
+const PAPIER_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|wort|fund|referenz)\b/;
+const BILD_DATEI_RE = /\.(?:png|jpe?g|webp)$/i;
+const WERK_DATEI_RE = /\.(?:c?js|mjs|ts|json|glsl|wgsl|html|css)$/i;
+const FREMD_BILD_RE = /[\\/](?:referenz|entwurf)[\\/]/;
 // die Stufen eines Transkripts (rein): Zeilen (jsonl) → [{ b, von, bis, zuege, aus, cr, cw, ein, usd, kontext, lesen: Map, griffe: Map, warten: Map }]
 function journalAus(zeilen) {
     const ant = new Map(); // id → Antwort (je Antwort die Zeile mit der meisten Ausgabe)
@@ -91,6 +99,7 @@ function journalAus(zeilen) {
     const groesse = new Map(); // tool_use_id → Tokens (Zeichen / 4)
     const verdichtet = []; // ts jeder Verdichtung (compact)
     let brief = null;
+    const bildAntwort = new Set(); // tool_use_id, deren Antwort ein Bild trägt
     for (const l of zeilen) {
         if (!l || l[0] !== "{") continue;
         // die Antwort eines Werkzeugs trägt oft Megabyte Inhalt: nur ihre Kennung und ihre Zeit, ohne JSON.parse (der Preis des Lesens)
@@ -100,6 +109,7 @@ function journalAus(zeilen) {
             if (tz) for (const id of ids) ende.set(id, Date.parse(tz[1]) || 0), groesse.set(id, Math.round(l.length / 4 / ids.length));
             if (tz && /"compact_boundary"|"isCompactSummary":true/.test(l)) verdichtet.push(Date.parse(tz[1]) || 0);
             if (brief == null && !ids.length && l.indexOf('"type":"user"') >= 0) brief = Math.round(l.length / 4);
+            if (l.indexOf('"type":"image"') >= 0) for (const id of ids) bildAntwort.add(id);
             continue;
         }
         let j;
@@ -120,6 +130,12 @@ function journalAus(zeilen) {
                 const st = STUFE_RE.exec(cmd);
                 const g = GRIFF_RE.exec(cmd);
                 rufe.push({ ts, id: c.id, art: c.name, hand: HAND_RE.test(cmd), was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : null, lande: LANDE_RE.test(cmd), brief: BRIEF_RE.test(cmd), lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
+                const pfad = String(inp.file_path || "");
+                const r = rufe[rufe.length - 1];
+                r.blick = (c.name === "Read" && BILD_DATEI_RE.test(pfad)) || BLICK_RE.test(cmd);
+                r.fremdBild = c.name === "Read" && FREMD_BILD_RE.test(pfad);
+                r.werk = /^(?:Edit|Write|NotebookEdit)$/.test(c.name) && WERK_DATEI_RE.test(pfad) && !/[\\/]artifacts[\\/]/.test(pfad);
+                r.papier = PAPIER_RE.test(cmd) || (/^(?:Edit|Write)$/.test(c.name) && /\.(?:md|txt)$/i.test(pfad));
             }
         } else if (j.type === "user" && m && Array.isArray(m.content))
             for (const c of m.content) if (c && c.type === "tool_result" && c.tool_use_id) ende.set(c.tool_use_id, ts);
@@ -195,6 +211,11 @@ function journalAus(zeilen) {
         const V = A.filter((r) => r.ts <= erstI.ts);
         S.vorI = { zuege: V.length, rufe: rufe.filter((r) => r.ts <= erstI.ts).length, tok: V.reduce((a, r) => a + r.ein + r.cr + r.cw5 + r.cw1 + r.aus, 0), usd: V.reduce((a, r) => a + (r.usd || 0), 0), ms: erstI.ts - A[0].ts }; // prettier-ignore
     }
+    // der Lauf als Ganzes (A55): Rufe · Blicke · der Ruf des ersten EIGENEN Bilds (nicht referenz/, nicht entwurf/) · Werk gegen Papier
+    for (const r of rufe) if (bildAntwort.has(r.id)) r.blick = true;
+    const blicke = rufe.filter((r) => r.blick);
+    const erst = rufe.findIndex((r) => r.blick && !r.fremdBild);
+    S.lauf = { rufe: rufe.length, blicke: blicke.length, erstesBild: erst < 0 ? null : erst + 1, werk: rufe.filter((r) => r.werk).length, papier: rufe.filter((r) => r.papier).length }; // prettier-ignore
     return S;
 }
 // ── DIE LAST JE GRIFF IM KONTEXT (platz6 9.12., Schlange A24; Schöpfer 22:0x: „sind von 10, auf 7, auf 3 macher bei gleichem
@@ -686,24 +707,29 @@ function laufAusgang(z) {
     return null;
 }
 // die Summe über Macher (rein): Anteil je Stufe an Minuten und Dollar, die längsten Wartezeiten beim Namen
+// der Blick EINES Laufs (A55) → „w1 4 Rufe · 1 Blick (25 %) · erstes eigenes Bild Ruf 3 · Werk 0 : Papier 2“
+function blickText(name, L) {
+    const pct = Math.round((100 * L.blicke) / (L.rufe || 1));
+    return `${name} ${L.rufe} Rufe · ${L.blicke} ${L.blicke === 1 ? "Blick" : "Blicke"} (${pct} %) · erstes eigenes Bild ${L.erstesBild ? `Ruf ${L.erstesBild}` : "keins"} · Werk ${L.werk} : Papier ${L.papier}`; // prettier-ignore
+}
 function journalSumme(J) {
     const je = new Map(), warten = new Map(); // prettier-ignore
     let ms = 0, usd = 0; // prettier-ignore
-    const sc = { bash: 0, bashMs: 0, ps: 0, psMs: 0, mitBash: new Set(), mitHand: new Set() };
+    const sc = { mitHand: new Set() };
     for (const m of J)
         for (const s of m.stufen) {
             const e = je.get(s.b) || { ms: 0, usd: 0 };
             (e.ms += s.bis - s.von), (e.usd += s.usd), je.set(s.b, e), (ms += s.bis - s.von), (usd += s.usd);
             for (const [k, v] of s.warten) warten.set(`${k} (${m.name})`, (warten.get(`${k} (${m.name})`) || 0) + v);
-            if (s.schale) for (const k of ["bash", "bashMs", "ps", "psMs", "hand"]) sc[k] = (sc[k] || 0) + (s.schale[k] || 0);
-            if (s.schale && s.schale.bash) sc.mitBash.add(m.name);
             if (s.schale && s.schale.hand) sc.mitHand.add(m.name);
         }
     const anteil = ["Brief", ..."IPERKA"].filter((b) => je.has(b)).map((b) => `${b} ${Math.round((100 * je.get(b).ms) / (ms || 1))} % Zeit · ${Math.round((100 * je.get(b).usd) / (usd || 1))} % Kosten`); // prettier-ignore
-    // die Schale über alle Macher: Bash-Rufe je Macher-Lauf und ihr Anteil an der Zeit (Schlange A21, Soll Bash → 0)
-    const schale = sc.bash + sc.ps ? `Bash ${sc.bash} Rufe in ${J.length} Läufen (${(sc.bash / (J.length || 1)).toFixed(1).replace(".", ",")} je Lauf, ${Math.round(sc.bashMs / 1000)} s = ${Math.round((100 * sc.bashMs) / (ms || 1))} % der Zeit${sc.mitBash.size ? `; ${[...sc.mitBash].join(" · ")}` : ""})${schaleText({ ...sc, bash: 0, bashMs: 0 }).replace(/^ · Bash 0 Rufe/, "")}` : ""; // prettier-ignore
+    // die Schale fiel aus der Summe (A55: Bash 0 Rufe in 6 Läufen, das Soll von A21 hält; die Stufen-Zeile zählt sie weiter); an ihrem
+    // Platz der Blick je Macher (arXiv 2611.24073: Sieger 8–11 % Blicke) und die Läufe, denen die Rufe ausgingen, ohne zu landen
+    const blicke = J.filter((m) => m.stufen && m.stufen.lauf).map((m) => blickText(m.name, m.stufen.lauf)).join(" | ");
+    const aufgebraucht = J.filter((m) => m.last && m.last.rufe > LAST_SOLL.rufe && m.ausgang !== "gelandet").map((m) => m.name); // prettier-ignore
     const hand = `die Hand nutzten ${sc.mitHand.size} von ${J.length} Machern${sc.mitHand.size ? ` (${[...sc.mitHand].join(" · ")})` : ""}`;
-    return { anteil, usd, ms, schale, hand, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
+    return { anteil, usd, ms, blicke, aufgebraucht, hand, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
 }
 // das Journal eines Machers (Gerät): → { datei, stufen } | { fehlt }
 function journalVon(autor, wurzel) {
@@ -1138,7 +1164,14 @@ function haushaltSelbsttest() {
         if (journalAus(z.map((l) => l.replace("schritt I", "schritt --an w2 I"))).some((x) => x.b === "I")) f.push("eine Zeile an einen anderen Macher (`schritt --an`) schnitt eine Stufe");
         // die Schale (A21): zwei Bash-Rufe in I, einer wartete 35 s — dieselben Rufe über PowerShell zählen dort, Bash 0
         if (!/ · Bash 2 Rufe 35 s \(Mittel 17,5 s\)/.test(journalZeile(J[1]))) f.push(`die Schale der Stufe fehlt: ${journalZeile(J[1])}`);
-        if (!/^Bash 3 Rufe in 1 Läufen \(3,0 je Lauf, 35 s = \d+ % der Zeit; w1\)/.test(journalSumme([{ name: "w1", stufen: J }]).schale)) f.push(`die Schale der Summe: ${journalSumme([{ name: "w1", stufen: J }]).schale}`); // prettier-ignore
+        // (A55) der Blick des Laufs: `blick` ist Ruf 3, zwei Blätter sind Papier; ein Read auf referenz/ ist ein Blick, aber kein
+        // eigenes Bild, eine Antwort mit Bild ist einer; die Schale steht nicht mehr in der Summe; wer über das Soll rief, ohne zu landen
+        const su = journalSumme([{ name: "w1", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "halt" }, { name: "w2", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "gelandet" }]); // prettier-ignore
+        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 1 Blick (25 %) · erstes eigenes Bild Ruf 3 · Werk 0 : Papier 2" || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
+        const zr = z.map((l) => l.replace("C:/x/scripts/lib/brief.cjs", "C:/x/referenz/anker/a.png").replace("node scripts/werkbank.cjs blick --port 4496", "node scripts/x.cjs")); // prettier-ignore
+        zr.push(JSON.stringify({ type: "user", timestamp: t(96), message: { content: [{ type: "tool_result", tool_use_id: "s2", content: [{ type: "image" }] }] } })); // prettier-ignore
+        const Lr = journalAus(zr).lauf;
+        if (Lr.blicke !== 2 || Lr.erstesBild !== 4) f.push(`ein Bild der Referenz zählte als eigenes oder die Antwort mit Bild fehlt: ${JSON.stringify(Lr)}`); // prettier-ignore
         const P = journalAus(z.map((l) => l.replace(/"name":"Bash"/g, '"name":"PowerShell"')));
         if (P[1].schale.bash !== 0 || P[1].schale.ps !== 2 || !/ · Bash 0 Rufe · PowerShell 2 Rufe 35 s/.test(journalZeile(P[1]))) f.push(`die Schale zählt PowerShell nicht: ${journalZeile(P[1])}`); // prettier-ignore
         // die Hand (A22 Lauf 2): derselbe Blick über `scripts/hand.ps1` zählt als Hand, die Summe nennt den Macher; ohne Hand nennt sie 0

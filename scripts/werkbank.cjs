@@ -341,6 +341,7 @@ hauptLauf(async () => {
             const Su = HL.journalSumme(J);
             console.log(`HAUSHALT · Journal der jüngsten ${J.length} Macher: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${HL.usdText(Su.usd)})`); // prettier-ignore
             for (const j of J) console.log(`- ${j.name}: ${HL.journalKurz(j.stufen)}\n  ${HL.lastZeile(j.name, j.last).replace(/ ROT\b/g, " über Soll")}`); // Geschichte, kein Rot dieses Rufs
+            console.log(`BLICKE (A55) ${Su.blicke || "kein Lauf"} · Rufe aufgebraucht ohne Landung ${Su.aufgebraucht.length} von ${J.length}${Su.aufgebraucht.length ? ` (${Su.aufgebraucht.join(" · ")})` : ""}`); // prettier-ignore
             return null;
         }
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
