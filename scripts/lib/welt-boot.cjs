@@ -2639,8 +2639,13 @@ function heimZiel(argv, env, heim, hier) {
     if (i >= 0 && argv[i + 1]) return { host: require("./wort.cjs").geraetAufloesen(argv[i + 1], hier), port: null, quelle: "--geraet" };
     if (argv.includes("--port") || env.WERKBANK_PORT) return { host: null, port: null, quelle: "--port" };
     if (!heim) return { host: null, port: null, quelle: "ohne Heim" };
-    return { host: require("./wort.cjs").geraetAufloesen(heim.geraet, hier), port: heim.port, quelle: `Heim ${heim.geraet} :${heim.port}` };
+    const W = require("./wort.cjs");
+    const t = W.heimTausch(heim); // (A39) die Tausch-Tür: am Meister-Heim die Tausch-Welt, sonst das Heim selbst
+    const tausch = { host: W.geraetAufloesen(t.geraet, hier), port: t.port };
+    return { host: W.geraetAufloesen(heim.geraet, hier), port: heim.port, tausch, quelle: `Heim ${heim.geraet} :${heim.port}${t.geraet !== heim.geraet ? ` · Tausch ${t.geraet} :${t.port}` : ""}` }; // prettier-ignore
 }
+// (rein, A39) das Ziel eines Wegs aus `heimZiel`: Welt-Wege an die Tausch-Tür, der Stand (`/schritt`) und `--geraet` an das Heim
+const zielDesWegs = (ziel, weg) => (ziel.quelle !== "--geraet" && ziel.tausch && require("./wort.cjs").wegTauscht(weg) ? ziel.tausch : ziel); // prettier-ignore
 // wer eine Welt startet, stoppt, lädt oder übergibt, und jeder Selbsttest, fragt nie die Heim-Tür (werkbank.cjs PORT_OHNE_FLAG ebenso)
 const HEIM_OHNE = Object.freeze(["start", "stop", "reload", "folge", "uebergabe", "erwachen", "abdruck"]);
 const heimGilt = (argv, env) => !HEIM_OHNE.includes(argv[2]) && !argv.includes("--selbsttest") && !env.CI;
@@ -2650,7 +2655,7 @@ let fernZiel;
 const fernGeraet = (weg) => {
     // (tuer3) ein geschlossener Platz öffnet sich wieder, wenn SEIN Macher aus dem Baum ruft (`heimWieder`)
     if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? (heimWieder(ROOT, werkbankAutor()), heimLesen()) : null, require("./wort.cjs").geraetHier()); // prettier-ignore
-    return fernZiel.quelle === "--geraet" || require("./wort.cjs").wegReist(weg) ? fernZiel.host : null;
+    return fernZiel.quelle === "--geraet" || require("./wort.cjs").wegReist(weg) ? zielDesWegs(fernZiel, weg).host : null;
 };
 // (tuer3) das Gerät, an dem dieser Baum ohne Flag arbeitet — der Rechnername oder null (dieses Gerät): `studio` fährt dorthin als Befehl
 const fernHost = () => (fernGeraet("/akt"), fernZiel.host);
@@ -2659,7 +2664,8 @@ const fernHost = () => (fernGeraet("/akt"), fernZiel.host);
 function rufOrt(weg, port) {
     const fern = fernGeraet(weg);
     if (!fern) return `:${port}`;
-    return `${require("./wort.cjs").GERAETE[fern] || fern} ${fernZiel.port != null ? `:${fernZiel.port}` : "(die Tür des Geräts)"} über den Raum`;
+    const p = zielDesWegs(fernZiel, weg).port;
+    return `${require("./wort.cjs").GERAETE[fern] || fern} ${p != null ? `:${p}` : "(die Tür des Geräts)"} über den Raum`;
 }
 // die Linie ALLER Dateien eines Zugs in EINER Frage (A22c: git cat-file --batch, 76 Dateien 14,3 -> 1,1 s) für den Tausch über den Raum (wort.cjs `raumRuf` → `tauschAenderung`): ohne Holen — fehlt der Blob, reist der Text ganz
 const basenDerLinie = (namen) => { const t = require("./wort.cjs").gitBlobe(ROOT, namen.map((d) => `origin/welt:${d}`)); return Object.fromEntries(namen.map((d, i) => [d, t[i]])); }; // prettier-ignore
@@ -2685,7 +2691,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
     if (fern) {
         const WL = require("./wort.cjs");
         const t0 = Date.now();
-        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basenVon: basenDerLinie, port: wahl && wahl.host ? null : fernZiel.port }).then((o) => { // prettier-ignore
+        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basenVon: basenDerLinie, port: wahl && wahl.host ? null : zielDesWegs(fernZiel, weg).port }).then((o) => { // prettier-ignore
             console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}${o.halter ? `, Sockel seit ${new Date(o.halter.seit).toLocaleTimeString("de-DE")}${o.halter.waechter ? `, ${o.halter.waechter}. Wächter dahinter` : ""}, ${o.halter.abbrueche} Abbrüche` : ""})${o.fern.wieder ? ` · WIEDERHOLT ${o.fern.wieder}× nach einem Abbruch — derselbe Ruf, dort einmal gefahren` : ""} · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fern.glieder ? ` (${o.fern.glieder.text}, vor dem Raum ${Date.now() - t0 - o.fern.glieder.ganz} ms)` : ""}${o.fern.hin ? ` · hin ${o.fern.hin.zeichen} Zeichen in ${o.fern.hin.stuecke} Stück${o.fern.hin.stuecke === 1 ? "" : "en"}, her ${o.fern.her}` : ""}${o.raum ? ` · ${o.raum.aenderung} Datei${o.raum.aenderung === 1 ? "" : "en"} als Änderung, ${o.raum.ganz} ganz` : ""}${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
             return antwortLesen(o);
         }, (e) => Promise.reject(new Absage(e.message, { hilfe: "" }))); // die fremde Tür, die nicht antwortet, ist EINE Zeile beim Namen (werk 8)
@@ -2993,6 +2999,7 @@ module.exports = {
     HEIM_WIEDER_MS,
     plaetzeLesen,
     heimZiel,
+    zielDesWegs,
     rufOrt,
     fernHost,
     rufAls,
