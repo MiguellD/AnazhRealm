@@ -1,0 +1,9 @@
+Lizenzkorrektur Antarktis-Kameras, 10.12.2026 ab 19:34
+
+1. Ausgangspunkt: pruefung-quellen-1012l.csv in bilanz-1012l nennt Zenodo 15029323 (Limnopolar Lake, LL-CAM1B) als gesperrt, weil der Netz-Standort limnopolarlake1b in seiner Metadatei die strengere Lizenz nennt.
+2. Gesucht in /workspace/claude-paket-2611/antwort nach früheren Ordnern mit „de pablo“ oder „Phenomenological images“ in ANTWORT.md. Treffer: 1012f (25 Bilder), 1012h (12), 1012i (12).
+3. Metadateien gelesen: https://phenocam.nau.edu/data/archive/<site>/<site>_meta.txt für limnopolarlake1b, limnopolarlake2, craterlake1b (alle 200). craterlake2 ergab 404.
+4. Standortliste gelesen: https://phenocam.nau.edu/webcam/network/siteinfo/?format=json (1095 Standorte). Daraus die Einträge limnopolarlake1b, limnopolarlake2, craterlake1b, craterlake2.
+5. Zenodo-API gelesen: https://zenodo.org/api/records/<id> für 15029323, 15029094, 10932847, 10932805. Alle vier Lizenzfeld cc-by-4.0.
+6. Zuordnung über Urheber, Kameramodell, Dateinamen-Codes und, bei LL-CAM2, über Koordinaten und Höhe.
+7. Nicht betroffen: WFL54 (1012h) und WFL29 (1012i), Fotofallen an Seen in Finnisch-Lappland, Zenodo 15666188, anderer Urheber, kein Netz-Standort.

@@ -1,0 +1,175 @@
+Suchweg Runde 21 (1012m), Box, Laptop offline. Auftrag: Dorf ueber Monate mit fester Kamera und freier Ersatz fuer 49 Antarktis-Bilder (Schnee und Jahreslauf an See oder Kueste ausserhalb des PhenoCam-Netzes).
+
+1. Websuche nach Zeitraffer-Kameras bei Ny-Aalesund und nach Alpendorf-Webcams in Zenodo. Treffer: NPI Zeppelin Webcamera Time Series (Dorf Ny-Aalesund und Kongsfjorden, 10-Minuten-Bilder seit 2000), Schneeschmelze-Kameras PANGAEA 846617 (CC-BY-3.0), Svalbard-Kamerakatalog Zenodo 10125304 (nur Verzeichnis), Finnisches Webcam-Netz Monimet (Zenodo, 32 Datensaetze), Alpen-Schneeindex (nur CSV), MODIS-Schneekarten (keine Fotos).
+2. Zeppelin: Rechtsangabe am Datensatz (Datensatzseite, DataCite) und an den Anhaengen gelesen; Anhang-Suche ueber den Dienst (q=zeppCam1_Datum-T11-5), 24 Sollwerte, Pruefsumme je Bild mit dem Wert des Dienstes verglichen, 5-Tage-Fenster Mai bis Oktober, Auswahl nach Schaerfe; eigene Messung getrennt fuer Schnee- und Sommerbilder. Genommen: 22 Bilder.
+3. PhenoCam-Netz: Standortliste nur gelesen; naechster Standort 1650 km. Keine Metadatei noetig, weil kein Netz-Standort in der Naehe liegt.
+4. PANGAEA 846617 und fuenf Teildatensaetze: Lizenz je Datensatz CC-BY-3.0 gelesen, Bild-Links aus der Tabelle; die Bild-Server antworten mit 503 Please wait (Pruefseite), nicht umgangen. Offen fuer einen Browser: https://hs.pangaea.de/Images/Documentation/Scheteligfjellet/2012_raw/Schetelig_2012-05-04.jpg
+5. Zenodo, Monimet-Kameras (title Phenological time lapse images, 32 Datensaetze, alle cc-by-4.0): ausser MC130 Tvaerminne (schon in 1012l) keine See- oder Kuestenkamera; Waldbestaende, Moore und Fichtenwaelder. Nicht gewaehlt.
+6. Zenodo, Antarktis-Kameras (Phenomenological images, Limnopolar Lake und Crater Lake): 33 Datensaetze gelistet; 21 aus 2021 und 2023 ohne Lizenzfeld, 12 aus 2024 bis 2026 mit cc-by-4.0; alle Kameras stehen im PhenoCam-Netz, gesperrt (siehe Korrekturordner antarktis-kameras-limnopolar-crater-lake-lizenz-1012l-korr).
+7. Seen: Photi-LakeIce (Swiss lakes St. Moritz und Sihl, GitHub prs-eth, 4017 Bilder, Winter 2016/17 und 2017/18) hat im README keine Lizenzangabe, die Kameras drehen teilweise und die Bilder sind beschnitten: nicht frei belegt, nicht gewaehlt. Pyrenaeen-Seen (LIMS-TL, Aleman-Milan 2026): nur Artikel, kein Bilddatensatz gefunden. Finnisch-Lappland 10 Seen (Zenodo 15666188, 12,6 GB): schon in frueherer Runde geliefert, nach Angabe des Teams nicht betroffen. Nicht gefunden: weiterer freier Ersatz an einem See. Offen.
+
+Suchprotokoll (Zeit, Quelle, Suchanfrage, Ergebnis; Gesamtprotokoll der Runden 20 und 21):
+2026-12-10 18:45:34	ICOS Carbon Portal (SPARQL)	DataObjectSpec label fs:label ?label . filter(regex(?label,"image|photo|camera|pheno|picture","i")) }	17
+2026-12-10 18:45:34	ICOS Carbon Portal (SPARQL)	DataObjectSpec label pec ?label where { ?spec a cpmeta:DataObjectSpec ; rdfs:label ?label } limit 400	97
+2026-12-10 18:45:43	ICOS CP SPARQL	specs phenocam	9
+2026-12-10 18:45:43	ICOS CP SPARQL	objects per station ICOS ETC Daily phenocam images	org.eclipse.rdf4j.query.parser.sparql.ast.VisitorException: QName 'prov:wasAssociatedWith' uses an undefined prefix
+2026-12-10 18:45:44	ICOS CP SPARQL	objects per station Phenocam - Quality Filtered Images	org.eclipse.rdf4j.query.parser.sparql.ast.VisitorException: QName 'prov:wasAssociatedWith' uses an undefined prefix
+2026-12-10 18:45:44	ICOS CP SPARQL	objects per station Phenocam - Raw images	org.eclipse.rdf4j.query.parser.sparql.ast.VisitorException: QName 'prov:wasAssociatedWith' uses an undefined prefix
+2026-12-10 18:45:44	ICOS CP SPARQL	objects per station PHENOCAM daily images	org.eclipse.rdf4j.query.parser.sparql.ast.VisitorException: QName 'prov:wasAssociatedWith' uses an undefined prefix
+2026-12-10 18:45:52	ICOS/SITES SPARQL	Objekte je Station ICOS ETC Daily phenocam images	18
+2026-12-10 18:45:53	ICOS/SITES SPARQL	Objekte je Station PHENOCAM daily images	0
+2026-12-10 18:45:53	ICOS/SITES SPARQL	Objekte je Station SITES Phenocam - Raw images	0
+2026-12-10 18:45:54	ICOS/SITES SPARQL	Objekte je Station SITES Quality filtered	8
+2026-12-10 18:46:52	ICOS CP SPARQL	Objekte (neueste Version) Station Renon	240
+2026-12-10 18:46:53	ICOS CP SPARQL	Objekte (neueste Version) Station Zackenberg Fen	85
+2026-12-10 18:47:11	ICOS Data Portal (data.icos-cp.eu, HTTP-Range auf Tages-Zip)	Renon: 3 Bilder zu 3 Wunschdaten	3
+2026-12-10 18:47:34	ICOS Data Portal (data.icos-cp.eu, HTTP-Range auf Tages-Zip)	Zackenberg: 3 Bilder zu 3 Wunschdaten	3
+2026-12-10 18:48:01	SITES Data Portal (SPARQL meta.fieldsites.se)	Objekte quality-filtered-phenocamera-photos	70
+2026-12-10 18:48:02	SITES Data Portal (SPARQL meta.fieldsites.se)	Objekte phenocam-photos	0
+2026-12-10 18:48:02	SITES Data Portal (SPARQL meta.fieldsites.se)	Objekte rgb-phenocam-photos-daily	115
+2026-12-10 18:48:24	PhenoCam-Netzwerk nur Lesen der Standortliste (API cameras), um Ueberschneidung mit ICOS/SITES zu pruefen; keine Bilder	-
+2026-12-10 18:51:08	SITES Data Portal (data.fieldsites.se, HTTP-Range auf Zip _eH4XDbU40TFpwbVIyx9nFLu)	sites_abisko2021: 12 Bilder zu 12 Wunschdaten	12
+2026-12-10 18:52:07	Arctic Data Centre (adc.met.no) DOI-Landingpages Adventdalen	8 DOIs
+2026-12-10 18:52:58	Commons (API, Namespace 14)	phenology time-lapse coast year	0
+2026-12-10 18:52:58	Commons (API, Namespace 6)	phenology time-lapse coast year	3
+2026-12-10 18:52:58	Commons (API, Namespace 14)	salt marsh seasons same place photographs	0
+2026-12-10 18:52:59	Commons (API, Namespace 6)	salt marsh seasons same place photographs	12
+2026-12-10 18:53:00	Commons (API, Namespace 14)	rephotography coast vegetation	0
+2026-12-10 18:53:00	Commons (API, Namespace 6)	rephotography coast vegetation	1
+2026-12-10 18:53:01	Commons (API, Namespace 14)	same view four seasons coast	0
+2026-12-10 18:53:05	Commons (API, Namespace 6)	same view four seasons coast	12
+2026-12-10 18:53:06	Commons (API, Namespace 14)	seasonal change dune vegetation photographs series	0
+2026-12-10 18:53:06	Commons (API, Namespace 6)	seasonal change dune vegetation photographs series	12
+2026-12-10 18:53:07	Commons (API, Namespace 14)	webcam archive year cycle coast	0
+2026-12-10 18:53:07	Commons (API, Namespace 6)	webcam archive year cycle coast	0
+2026-12-10 18:53:08	Commons (API, Namespace 14)	Jahreszeiten Küste gleicher Standort Fotoserie	0
+2026-12-10 18:53:08	Commons (API, Namespace 6)	Jahreszeiten Küste gleicher Standort Fotoserie	0
+2026-12-10 18:53:09	Commons (API, Namespace 14)	four seasons same tree mountain photographs series	0
+2026-12-10 18:53:09	Commons (API, Namespace 6)	four seasons same tree mountain photographs series	12
+2026-12-10 18:53:09	Commons (API, Namespace 14)	repeat photography vegetation succession glacier forefield	0
+2026-12-10 18:53:10	Commons (API, Namespace 6)	repeat photography vegetation succession glacier forefield	0
+2026-12-10 18:53:11	Commons (API, Namespace 14)	phenology camera images station year	0
+2026-12-10 18:53:11	Commons (API, Namespace 6)	phenology camera images station year	12
+2026-12-10 18:53:12	Commons (API, Namespace 14)	Wiederholungsfotografie Vegetation Alpen	0
+2026-12-10 18:53:12	Commons (API, Namespace 6)	Wiederholungsfotografie Vegetation Alpen	0
+2026-12-10 18:53:17	Commons (API, Namespace 14)	phenology	24
+2026-12-10 18:53:17	Commons (API, Namespace 14)	rephotography	25
+2026-12-10 18:53:17	Commons (API, Namespace 14)	repeat photography	4
+2026-12-10 18:53:18	Commons (API, Namespace 14)	seasons timelapse	0
+2026-12-10 18:53:18	Commons (API, Namespace 14)	photo monitoring	20
+2026-12-10 18:53:18	Commons (API, Namespace 14)	Zackenberg	5
+2026-12-10 18:53:18	Commons (API, Namespace 14)	Svalbard phenology	0
+2026-12-10 18:53:19	Commons (API, Namespace 14)	tundra vegetation	2
+2026-12-10 18:53:19	Commons (API, Namespace 14)	salt marsh	25
+2026-12-10 18:53:19	Commons (API, Namespace 14)	coastal dune vegetation	3
+2026-12-10 18:53:19	Commons (API, Namespace 14)	Wadden Sea seasons	0
+2026-12-10 18:53:19	Commons (API, Namespace 14)	four seasons	25
+2026-12-10 18:53:32	Zenodo (API, alle Typen)	"time-lapse" camera coast vegetation images year	360124
+2026-12-10 18:53:33	Zenodo (API, alle Typen)	"time-lapse" photographs tundra fjord year camera images	292640
+2026-12-10 18:53:35	Zenodo (API, alle Typen)	phenology camera images coastal dune photographs	240007
+2026-12-10 18:53:36	Zenodo (API, alle Typen)	webcam images mountain valley year photographs archive	440661
+2026-12-10 18:53:37	Zenodo (API, alle Typen)	"repeat photography" coast vegetation	112722
+2026-12-10 18:53:38	Zenodo (API, alle Typen)	camera images salt marsh year time-lapse	403178
+2026-12-10 18:53:51	Zenodo (API, Record)	15029323	1
+2026-12-10 18:53:51	Zenodo (API, Record)	2424684	1
+2026-12-10 18:53:52	Zenodo (API, Record)	4976192	1
+2026-12-10 18:54:07	Zenodo (API)	"Phenomenological images" CALM site Antarctica Seite 1	117704
+2026-12-10 18:54:10	Zenodo (API)	"Phenomenological images" CALM site Antarctica Seite 2	117704
+2026-12-10 18:54:12	Zenodo (API)	"Phenomenological images" Limnopolar Seite 1	42
+2026-12-10 18:54:14	Zenodo (API)	"Phenomenological images" Limnopolar Seite 2	42
+2026-12-10 18:54:17	Zenodo (API)	"Phenomenological images" Crater Lake Deception Seite 1	63399
+2026-12-10 18:54:20	Zenodo (API)	"Phenomenological images" Crater Lake Deception Seite 2	63399
+2026-12-10 18:54:55	Zenodo 15029323 (HTTP-Range auf Zip)	zen_LLCAM1B_2024: 5 Bilder zu 5 Wunschdaten	5
+2026-12-10 18:55:06	Zenodo (API)	title:"Phenological time lapse images" Seite 1	32
+2026-12-10 18:55:08	Zenodo (API)	title:"Phenological time lapse images" Seite 2	32
+2026-12-10 18:55:11	Zenodo (API)	title:"Phenological time lapse images" Seite 3	32
+2026-12-10 18:55:13	Zenodo (API)	title:"Phenological time lapse images" Seite 4	32
+2026-12-10 18:55:24	Zenodo (API, Record)	3724962	1
+2026-12-10 18:55:24	Zenodo (API, Record)	3719160	1
+2026-12-10 18:55:25	Zenodo (API, Record)	815529	1
+2026-12-10 18:56:09	Zenodo 3724962 (HTTP-Range auf Zip)	zen_MC130_2017: 14 Bilder zu 14 Wunschdaten	14
+2026-12-10 18:56:42	Zenodo (API, type=image)	camera overlooking the village images daily	725902
+2026-12-10 18:56:44	Zenodo (API, type=image)	webcam village photographs time series dataset	45988
+2026-12-10 18:56:46	Zenodo (API, type=image)	daily photographs fixed camera village snow cover	31401
+2026-12-10 18:56:48	Zenodo (API, type=image)	webcam images alpine village snow	39666
+2026-12-10 18:56:50	Zenodo (API, type=image)	image time series town camera years fixed viewpoint	347104
+2026-12-10 18:56:53	Zenodo (API)	webcam images village year archive	358065
+2026-12-10 18:56:55	Zenodo (API)	fixed camera village photographs every day	393121
+2026-12-10 18:57:04	Commons (API, Namespace 6)	filetype:video timelapse village year	1
+2026-12-10 18:57:05	Commons (API, Namespace 6)	filetype:video time-lapse village seasons	0
+2026-12-10 18:57:06	Commons (API, Namespace 6)	filetype:video webcam village months	0
+2026-12-10 18:57:06	Commons (API, Namespace 6)	filetype:video time-lapse mountain village seasons	0
+2026-12-10 18:57:07	Commons (API, Namespace 6)	filetype:video time-lapse one year coast	1
+2026-12-10 18:57:08	Commons (API, Namespace 6)	filetype:video timelapse four seasons	2
+2026-12-10 18:57:08	Commons (API, Namespace 6)	filetype:video Zeitraffer Dorf Jahr	0
+2026-12-10 18:57:08	Commons (API, Namespace 6)	filetype:video Zeitraffer Jahreszeiten	0
+2026-12-10 18:57:09	Commons (API, Namespace 6)	filetype:video timelapse road traffic	7
+2026-12-10 18:57:10	Commons (API, Namespace 6)	filetype:video time-lapse highway cars night	0
+2026-12-10 18:57:10	Commons (API, Namespace 6)	filetype:video time-lapse street traffic day	20
+2026-12-10 18:57:11	Commons (API, Namespace 6)	filetype:video webcam timelapse snowfall	0
+2026-12-10 18:57:19	Commons (API, filetype:video)	Norris Junction timelapse	1 Treffer gezeigt
+2026-12-10 18:57:21	Commons (API, filetype:video)	Tower Fall parking area timelapse	1 Treffer gezeigt
+2026-12-10 18:57:22	Commons (API, filetype:video)	Hayden Valley timelapse	1 Treffer gezeigt
+2026-12-10 18:57:24	Commons (API, filetype:video)	Alaskan Way Viaduct timelapse	1 Treffer gezeigt
+2026-12-10 18:57:25	Commons (API, filetype:video)	Timelapse of I-285	1 Treffer gezeigt
+2026-12-10 18:57:37	Commons (Videovorschau, Seek-Thumbnails)	File:Norris Junction timelapse (36948405991).webm	8
+2026-12-10 18:57:38	Commons (Videovorschau, Seek-Thumbnails)	File:Tower Fall parking area timelapse (36948468311).webm	8
+2026-12-10 18:57:38	Commons (Videovorschau, Seek-Thumbnails)	File:Alaskan Way Viaduct timelapse.webm	8
+2026-12-10 18:57:39	Commons (Videovorschau, Seek-Thumbnails)	File:Hayden Valley timelapse (36276683443).webm	8
+2026-12-10 18:57:57	Digitraffic Weathercam API (CC BY 4.0)	Station C01526 history	1
+2026-12-10 18:57:58	Digitraffic Weathercam API (CC BY 4.0)	Station C01523 history	3
+2026-12-10 18:57:58	Digitraffic Weathercam API (CC BY 4.0)	Station C01503 history	3
+2026-12-10 18:57:59	Digitraffic Weathercam API (CC BY 4.0)	Station C01507 history	3
+2026-12-10 18:58:00	Digitraffic Weathercam API (CC BY 4.0)	Station C01532 history	5
+2026-12-10 18:58:28	Digitraffic Weathercam (CC BY 4.0)	C0152600: 14 Bilder von 136 der letzten 24 h	14
+2026-12-10 18:58:44	Digitraffic Weathercam (CC BY 4.0)	C0153201: 14 Bilder von 136 der letzten 24 h	14
+2026-12-10 18:59:20	Dryad (API v2, CC0)	time-lapse camera coast vegetation	0
+2026-12-10 18:59:22	Dryad (API v2, CC0)	phenology camera photographs year coastal	0
+2026-12-10 18:59:24	Dryad (API v2, CC0)	webcam village photographs	0
+2026-12-10 18:59:26	Dryad (API v2, CC0)	repeat photographs mountain vegetation	0
+2026-12-10 18:59:29	Figshare (API v2)	webcam images village	0
+2026-12-10 18:59:30	PANGAEA (search)	time-lapse photographs camera village	200
+2026-12-10 18:59:32	PANGAEA (search)	automatic camera photographs coast year	200
+2026-12-10 18:59:42	PANGAEA (Elasticsearch ws.pangaea.de)	time-lapse camera village	269169
+2026-12-10 18:59:43	PANGAEA (Elasticsearch ws.pangaea.de)	webcam images village	25082
+2026-12-10 18:59:45	PANGAEA (Elasticsearch ws.pangaea.de)	automatic camera images fjord coast vegetation year	51805
+2026-12-10 18:59:46	PANGAEA (Elasticsearch ws.pangaea.de)	time-lapse photographs tundra phenology	268877
+2026-12-10 18:59:48	PANGAEA (Elasticsearch ws.pangaea.de)	digital camera images mountain station daily snow	224955
+2026-12-10 18:59:50	PANGAEA (Elasticsearch ws.pangaea.de)	repeat photographs coast vegetation	14620
+2026-12-10 19:00:48	SITES Data Portal (meta.fieldsites.se Objekt-Metadaten)	_eH4XDbU40TFpwbVIyx9nFLu	1
+2026-12-10 19:01:03	ICOS Data Portal (data.icos-cp.eu, HTTP-Range auf Tages-Zip)	Zackenberg: 12 Bilder zu 12 Wunschdaten	12
+2026-12-10 19:01:17	Zenodo 15029323 (HTTP-Range auf Zip)	zen_LLCAM1B_2024: 12 Bilder zu 12 Wunschdaten	12
+2026-12-10 19:01:39	Zenodo (API, Record-Metadaten fuer Beleg)	3724962	1
+2026-12-10 19:01:39	Zenodo (API, Record-Metadaten fuer Beleg)	15029323	1
+2026-12-10 19:01:40	Zenodo (API, Record-Metadaten fuer Beleg)	2424684	1
+2026-12-10 19:01:51	ICOS Data Portal (Objekt-Metadaten)	fG4OK2HXYtS_mUxRDu6-EypS	1
+2026-12-10 19:01:52	ICOS Data Portal (Objekt-Metadaten)	VxazdMltYJfHAhuRAIve4hU_	1
+2026-12-10 19:01:52	ICOS Data Portal (Objekt-Metadaten)	L2nxemFACRjorc9ulTCZXaxr	1
+2026-12-10 19:01:53	ICOS Data Portal (Objekt-Metadaten)	0sHWe3ixtcCf9pe4cuRHTgxo	1
+2026-12-10 19:01:53	ICOS Data Portal (Objekt-Metadaten)	WMSyAjivO1X5sxDU7mWjE40q	1
+2026-12-10 19:01:54	ICOS Data Portal (Objekt-Metadaten)	7gAER-oMGu5fQnnAxUEuQrzs	1
+2026-12-10 19:01:55	ICOS Data Portal (Objekt-Metadaten)	19IeuZ_NQTyGsUWf3TOKxIfl	1
+2026-12-10 19:01:55	ICOS Data Portal (Objekt-Metadaten)	UU2oR_1DukmnvbOguNe14jCx	1
+2026-12-10 19:01:56	ICOS Data Portal (Objekt-Metadaten)	i1JHpJy_Q6YZwPjrtWUZqPem	1
+2026-12-10 19:01:56	ICOS Data Portal (Objekt-Metadaten)	1oBSeL51lbZHPqXV-zeJiRqP	1
+2026-12-10 19:01:57	ICOS Data Portal (Objekt-Metadaten)	17mMvkzLW3EVThAvjp-xHnbm	1
+2026-12-10 19:01:57	ICOS Data Portal (Objekt-Metadaten)	H4pEW70wVKh0F1e4bKW9pw0i	1
+2026-12-10 19:01:58	ICOS Data Portal (Objekt-Metadaten)	HFJkLUviP6G1o0l6iltQyZBF	1
+2026-12-10 19:01:58	ICOS Data Portal (Objekt-Metadaten)	6MHlPMbpNl4oyLDWeWrhCxze	1
+2026-12-10 19:02:01	Zenodo 2424684 (HTTP-Range auf Zip)	Suldenferner_daily_images_2016: 6 Bilder (Tag 46,106,167,228,289,350)	6
+2026-12-10 19:03:46	Digitraffic Weathercam (CC BY 4.0)	Station C01532 Preset C0153201: Verlauf der letzten 24 h (erneut, fuer Bild-URLs)	136
+2026-12-10 19:04:49	PhenoCam-Netz _meta.txt gelesen (nur Lizenzzeilen, keine Bilder)	renon, asa, nlloobs, ICOSFR-Fon1, vindeln2, NEON.D13.NIWO.DP1.00033, NEON.D01.HARV.DP1.00033	7
+2026-12-10 19:04:59	PhenoCam-Netz _meta.txt gelesen: limnopolarlake1b, limnopolarlake2, craterlake2 (Ueberschneidung mit Zenodo-Datensatz LL-CAM1B)	3
+2026-12-10 19:05:34	Zenodo 3724962 (HTTP-Range auf Zip 2018)	zen_MC130_2018: 14 Bilder zu 14 Wunschdaten	14
+2026-12-10 19:11:35	Zenodo (API, Record, Titel und Lizenzfeld zur Dokumentation)	4976192, 3719160, 815529	3
+2026-12-10 19:38:39	NPI Zeppelin Webcamera Time Series (CC BY 4.0), api.npolar.no Attachments	q=zeppCam1_<Datum>-T11-5 fuer 24 Daten 2025 (1. und 15. je Monat)	23
+2026-12-10 19:41:38	NPI Zeppelin Webcamera Time Series	Auswahl: klarstes Bild (Laplace-Varianz) aus 5 aufeinanderfolgenden Tagen 11:59 UTC, Mai bis Oktober	23
+2026-12-10 19:44:57	Websuche	Ny-Aalesund time-lapse camera images dataset CC BY Norwegian Polar Institute	5 Treffer (Zeppelin Webcamera, All-Sky-Kamera, Schneeschmelze-Kameras PANGAEA 846617)
+2026-12-10 19:44:57	Websuche	Zenodo webcam images alpine village daily time series snow dataset CC BY fixed camera several months	5 Treffer (Monimet-ESSD, Svalbard time-lapse cameras Katalog, MODIS Schneekarten, Snow Index CSV; kein Dorf-Bilderdatensatz)
+2026-12-10 19:44:57	NPI Datenzentrum (api.npolar.no, data.npolar.no)	Zeppelin Webcamera Time Series: Metadaten, Rechtsangabe, Anhang-Suche q=zeppCam1_<Datum>-T11-5	24 Daten, 23 Treffer plus 5-Tage-Fenster Mai bis Oktober
+2026-12-10 19:44:57	DataCite API	10.21334/npolar.2013.9fd6dae0 rightsList	cc-by-4.0
+2026-12-10 19:44:57	PANGAEA (doi.pangaea.de)	846617 und Teildatensaetze 846588, 846589, 846614, 846615, 846616 (Schneeschmelze-Kameras Ny-Aalesund, CC-BY-3.0)	5 Datensaetze, Bilder liegen hinter Bot-Pruefseite (503 Please wait) und wurden nicht umgangen
+2026-12-10 19:44:57	Zenodo (API)	title:"Phenological time lapse images" Seite 1 und 2, Titel und Lizenz je Datensatz erneut gelistet	32 Datensaetze; keine See- oder Kuestenkamera ausser MC130 Tvaerminne
+2026-12-10 19:44:57	PhenoCam-Netz (Standortliste, nur lesen)	Abstand Zeppelin-Observatorium zum naechsten Standort	vindeln2 1650 km; ueber 70 Grad Nord nur barrow und NEON BARR (Alaska)
+2026-12-10 19:47:12	Websuche	lake ice webcam image dataset St. Moritz Sils Silvaplana Zenodo license CC BY	Photi-LakeIce (GitHub prs-eth, 4017 Bilder, README ohne Lizenzangabe, Beschnitt, Kamera dreht) und Pyrenaeen-Studie LIMS-TL (nur Artikel)
+2026-12-10 19:47:12	Websuche	lake time-lapse camera daily images year dataset ice snow open data	Finnisch-Lappland 10 Seen (Zenodo 15666188, schon frueher geliefert, WFL54 und WFL29 laut Team nicht betroffen), PERMATHERMAL Antarktis (gesperrt)
