@@ -2167,9 +2167,12 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     U.push({ name: 'profil_reale_krater_pct (Kern, Napf gegen Meteor 3DEP)', urteil: pN <= 15 ? 'GRÜN' : 'ROT', wert: pN.toFixed(1) + ' % · Parabel ' + pP.toFixed(1) + ' %', schwelle: '≤ 15 %' });
     // C34 die Wand: der frische Pike-Napf von Meteors Größe — Neigung am Rand mit Meteors n (vorher) und mit der Wand-Grenze (jetzt)
     const FP = P.kraterForm(1170, 9.81), kP = { dM: 1170, tiefeM: FP.tiefeM, randM: FP.randM, komplex: 0 };
-    const wV = (Math.atan((P.KRATER.napfN * 2 * kP.tiefeM) / 1170) * 180) / Math.PI, wJ = P.kraterWandGrad(kP);
+    const wJ = P.kraterWandGrad(kP);
     const pPike = P.kraterProfilAbw((f) => (P.kraterNapf(kP, f) - P.kraterNapf(kP, 0)) / kP.tiefeM);
-    U.push({ name: 'Wandneigung am Rand in Grad (Pike-Napf D 1170 m, d/D ' + (kP.tiefeM / 1170).toFixed(3) + ', n ' + P.kraterNapfN(kP).toFixed(2) + ')', urteil: wJ <= P.KRATER.wandGrad + 0.01 ? 'GRÜN' : 'ROT', wert: wV.toFixed(1) + ' -> ' + wJ.toFixed(1) + ' Grad · Profil gegen Meteor ' + pPike.toFixed(1) + ' %', schwelle: '≤ 44 · Profil ≤ 15 %' });
+    U.push({ name: 'Wandneigung am Rand in Grad (Pike-Napf D 1170 m, d/D ' + (kP.tiefeM / 1170).toFixed(3) + ', n ' + P.kraterNapfN(kP).toFixed(2) + ', Fuellung q ' + P.KRATER.fuellQ + ')', urteil: wJ <= P.KRATER.wandGrad + 0.01 && pPike <= 15 ? 'GRÜN' : 'ROT', wert: wJ.toFixed(1) + ' Grad · Profil gegen Meteor ' + pPike.toFixed(1) + ' %', schwelle: '≤ 44 · Profil ≤ 15 %' });
+    // C34 der Boden: die Füllung im wahren Napf (Ackermann 1975) — Anteil der Tiefe bei 1/2 R am Pike-Napf D 200 m gegen Meteor 3DEP 0,074
+    const F2 = P.kraterForm(200, 9.81), k2 = { dM: 200, tiefeM: F2.tiefeM, randM: F2.randM, komplex: 0 }, pHalb = (P.kraterNapf(k2, 0.5) - P.kraterNapf(k2, 0)) / k2.tiefeM;
+    U.push({ name: 'Flachboden p(1/2R) (Pike-Napf D 200 m, Rand der Fuellung ' + P.kraterFuellRho(k2).toFixed(2) + ' R)', urteil: pHalb <= 0.09 ? 'GRÜN' : 'ROT', wert: pHalb.toFixed(3) + ' · Wand ' + P.kraterWandGrad(k2).toFixed(1) + ' Grad', schwelle: '≤ 0,09' });
     // C34 der Rand und der Grund: Randhöhe gegen Pike 1977 (h = 0,036 D^1,01 km, ±25 %), die geschlossene Decke (auswurf 1) bis ≈ 2 R
     // (Melosh 1989, ±0,5 R), die Stoff-Klassen obenauf (Ebene · Auswurf · Brekzie · Fels) über rho 0 … 4 aus `kraterGrund`
     const hPike = 40, hAbw = Math.abs(kP.randM / hPike - 1) * 100; let rDecke = 1, kl = new Set(); // Meteor 3DEP: der Rand 40 m über der Ebene

@@ -10,8 +10,12 @@
     const METEOR = { dM: 1170, tiefeM: 163, randM: 40 };
     const BUEHNE = ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss"];
     // die Farben der drei Stoffe (sRGB) — Ebene: das Gras der Bühne · Fels: Kaibab-Kalk der Wand · Brekzie: der Schutt am Boden ·
-    // Auswurf: der helle zerriebene Kalk der Decke (Meteor Crater, Bild einschlag-krater/001)
-    const FARBE = { ebene: [0.37, 0.42, 0.22], fels: [0.45, 0.39, 0.33], brekzie: [0.66, 0.58, 0.47], auswurf: [0.78, 0.71, 0.58] };
+    // Auswurf: der helle zerriebene Kalk der Decke (Meteor Crater, Bild einschlag-krater/001) · Füllung: der flache Seeboden
+    // über der Brekzien-Linse (Shoemaker & Kieffer 1974: ≈ 30 m Seesediment, hell und feinkörnig)
+    // die Ebene ist die Hochfläche um Meteor Crater (Kaibab-Kalk unter dünnem Steppengras, Bild 001), nie das Gras der Bühne
+    const FARBE = { ebene: [0.64, 0.56, 0.45], fels: [0.45, 0.39, 0.33], brekzie: [0.66, 0.58, 0.47], auswurf: [0.78, 0.71, 0.58], fuellung: [0.76, 0.7, 0.58] }; // prettier-ignore
+    // das Werk der Reihe (`--nach "__krater.lege()"`): der Guss der Bühne findet die Gruppe an `userData.werk` und macht sie `window.__g`
+    const WERK = Object.freeze({ kind: "gelaende", preset: "krater", seed: 1 });
     function lege(dM = 1170) {
         const P = globalThis.__planetCore;
         const T = window.THREE;
@@ -44,28 +48,43 @@
                 // dasselbe Relief wie die Welt (gelaende-core `kraterY` fragt kraterNapf mit atan2(dz, dx))
                 const a = (2 * Math.PI * w) / nw;
                 const G = P.kraterGrund(k, rho, a);
-                const c = (rho > 1 ? mix(FARBE.ebene, FARBE.auswurf, G.auswurf) : mix(FARBE.brekzie, FARBE.fels, G.fels)).map((v) => Math.pow(v, 2.2));
+                const innen = mix(mix(FARBE.brekzie, FARBE.fels, G.fels), FARBE.fuellung, G.fuellung || 0);
+                const c = (rho > 1 ? mix(FARBE.ebene, FARBE.auswurf, G.auswurf) : innen).map((v) => Math.pow(v, 2.2));
                 pos.set([rho * R * Math.cos(a), P.kraterNapf(k, rho, a), rho * R * Math.sin(a)], 3 * (r * nw + w));
                 farbe.set(c, 3 * (r * nw + w));
             }
         });
-        const idx = [];
-        for (let r = 0; r < ringe.length - 1; r++)
-            for (let w = 0; w < nw; w++) {
-                const a = r * nw + w, b = r * nw + ((w + 1) % nw);
-                idx.push(a, b, a + nw, b, b + nw, a + nw);
-            }
-        const g = new T.BufferGeometry();
-        g.setAttribute("position", new T.BufferAttribute(pos, 3));
-        g.setIndex(idx);
-        g.setAttribute("color", new T.BufferAttribute(farbe, 3));
-        g.computeVertexNormals();
+        // zwei Netze aus denselben Ringen: das WERK (Napf, Rand, Decke bis 1,5 R — das Motiv des Fotos, sein Kasten rahmt die Reihe) und
+        // das UMLAND (1,5–5 R: Decke und Ebene bis an die Sicht), Fuge auf demselben Ring
+        const netz = (von, bis) => {
+            const idx = [];
+            for (let r = 0; r < bis - von; r++)
+                for (let w = 0; w < nw; w++) {
+                    const a = r * nw + w, b = r * nw + ((w + 1) % nw); // prettier-ignore
+                    idx.push(a, b, a + nw, b, b + nw, a + nw);
+                }
+            const g = new T.BufferGeometry();
+            g.setAttribute("position", new T.BufferAttribute(pos.slice(von * nw * 3, (bis + 1) * nw * 3), 3));
+            g.setIndex(idx);
+            g.setAttribute("color", new T.BufferAttribute(farbe.slice(von * nw * 3, (bis + 1) * nw * 3), 3));
+            g.computeVertexNormals();
+            const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+            m.receiveShadow = m.castShadow = true;
+            return m;
+        };
+        const fuge = ringe.findIndex((rho) => rho >= 1.5);
         const gruppe = new T.Group();
         gruppe.name = "krater-griff";
+        gruppe.userData.werk = { ...WERK };
         gruppe.scale.setScalar(MASSSTAB);
-        const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-        m.receiveShadow = m.castShadow = true;
-        gruppe.add(m);
+        gruppe.add(netz(0, fuge));
+        const umland = netz(fuge, ringe.length - 1);
+        umland.name = "krater-griff";
+        umland.scale.setScalar(MASSSTAB);
+        S.szene.add(umland);
+        // jedes neue Legen ist das Werk der Reihe (`--nach "const r = __krater.lege(); window.__g = __krater.werk(); return r"`): der
+        // Guss der Last hielte sonst die abgeräumte Gruppe des vorigen Zugs
+        gelegt = gruppe;
         // die Kurve von Meteor Crater, auf den Durchmesser des Werks gestreckt (Rand und Tiefe als Anteil von D), Ebene z = 0
         const s = dM / METEOR.dM;
         const pt = [];
@@ -80,7 +99,10 @@
         S.wecke();
         const anteil = (f) => (P.kraterNapf(k, f) - P.kraterNapf(k, 0)) / k.tiefeM;
         return {
+            ...WERK,
             dM,
+            fuellRho: +P.kraterFuellRho(k).toFixed(2),
+            wandGrad: +P.kraterWandGrad(k).toFixed(1),
             tiefeM: +k.tiefeM.toFixed(1),
             randM: +k.randM.toFixed(1),
             dD: +(k.tiefeM / dM).toFixed(3),
@@ -109,5 +131,6 @@
             wallGrad: +mittel(wall).toFixed(2),
         };
     }
-    window.__krater = Object.freeze({ lege, MASSSTAB });
+    let gelegt = null;
+    window.__krater = Object.freeze({ lege, werk: () => gelegt, MASSSTAB });
 })();
