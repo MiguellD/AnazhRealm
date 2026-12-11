@@ -144,6 +144,16 @@ function studioGelesenNach(gelesen, ab, wurzel = root, mutante = null) {
     }
     return gesetzt;
 }
+// DER ZUG IST GANZ ODER ROT (platz5 A41; Haerder & Reuter 1983: Atomarität — 0 halbe Zustände): `gewollt` = die Bücher des Zugs, `t` = die
+// Antwort der Hülle (`getauscht` · `kalt` · `fehler`). Bis hier hieß jeder Zug mit EINEM getauschten Buch „tausch“ samt ALLEN gewollten —
+// brach der Stamm am ersten Buch (huelle `stammTausch`), stand das zweite alt und das Bild auch, ohne Rot. Rein: die gewollten, die die
+// Hülle nicht getauscht nennt, mit dem ersten Grund, den sie nannte; ein kalter Zug lädt die Seite (alle neu) — dort nichts
+function studioZugGanz(gewollt, t) {
+    if (!t || (t.kalt && t.kalt.length)) return [];
+    const da = new Set((t.getauscht || []).map((x) => String((x && x.datei) || x)));
+    const grund = (t.fehler || [])[0] || "die Hülle nannte es nicht getauscht";
+    return (gewollt || []).filter((d) => !da.has(String(d))).map((datei) => ({ datei: String(datei), grund }));
+}
 // DER TAKT DER ECHTZEIT (rein): `abdruck` = die geänderten Dateien mit Stand (leer = nichts geändert). Ein Zug fährt erst, wenn der
 // Abdruck seit `still` ms gleich blieb — ein Macher, der drei Dateien speichert, bekommt EINEN Zug, nicht drei halbe
 // DIE LÜCKE (abgenommen 5.12., `git checkout -- koerper-core.js`: Zug 18 lud die Seite, als das Buch fehlte — `__koerperCore` undefiniert —,
@@ -760,5 +770,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore
