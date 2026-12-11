@@ -2073,6 +2073,12 @@ AnazhRealm._vorhangSelbsttest = function () {
         NS = 2 + AnazhRealm.HALTER_STILL.meldeS;
     if (AnazhRealm.ankunftNachUrteil(NA, { leute: 3, wagen: 0 }, NS).join() !== "leute") bruch.push("ankunftNachUrteil: ein offener Nachfüller nach meldeS weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm.ankunftNachUrteil(NA, { leute: 3, wagen: 0 }, NS + 1).length || AnazhRealm.ankunftNachUrteil({ steht: 2, nach: {} }, { leute: 3 }, NS - 1).length) bruch.push("ankunftNachUrteil: ein gemeldeter oder junger Nachfüller feuert"); // prettier-ignore
+    // DER SPRUNG WECKT DIE FÄDEN (platz9 B1d, stamm/studio-bruecke.js): unter dem Vorhang alle Ruhenden, sonst einer nach W
+    const WW = AnazhRealm.FOUNDRY_WERK_WECK_MS;
+    if (AnazhRealm._foundryWeckZahl(2, true, 0, WW, true) !== 2) bruch.push("foundryWeckZahl: der Sprung weckt nicht alle Ruhenden zugleich"); // prettier-ignore
+    if (AnazhRealm._foundryWeckZahl(2, false, WW - 1, WW, false) || AnazhRealm._foundryWeckZahl(2, true, WW * 9, WW, false) || AnazhRealm._foundryWeckZahl(2, false, WW, WW, false) !== 1 || AnazhRealm._foundryWeckZahl(0, false, WW, WW, true)) bruch.push("foundryWeckZahl: ohne Sprung weckt er mehr als einen, vor W oder während einer Geburt"); // prettier-ignore
+    if (!AnazhRealm._foundryWeckHaelt(true, 11, 2, 3241, WW)) bruch.push("foundryWeckHaelt: zwei Schlafende unter dem Vorhang bei 3,2 s Warten wecken den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm._foundryWeckHaelt(false, 11, 2, 3241, WW) || AnazhRealm._foundryWeckHaelt(true, 11, 0, 3241, WW) || AnazhRealm._foundryWeckHaelt(true, 0, 2, 3241, WW) || AnazhRealm._foundryWeckHaelt(true, 11, 2, WW - 1, WW)) bruch.push("foundryWeckHaelt: ohne Vorhang, ohne Schläfer, ohne Auftrag oder vor W feuert"); // prettier-ignore
     return bruch;
 };
 // DER NERV „DAS TOR FRAGT AM FREMDEN ORT“ (ankunft2 B1b, die Ratsche von `_weltbildLuecken`): das Tor zählt seine Lücken am Ort, an

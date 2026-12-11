@@ -4558,15 +4558,16 @@ class AnazhRealm_studio_bruecke {
         const E = f.erneuert || { alt: 0, gleich: 0, ersetzt: 0 };
         const schuld = E.alt - E.gleich - E.ersetzt - (f.schuldFiel || 0) > 0;
         const im = new Set([...f.pending.keys()].map((k) => this._foundryBahn(k)));
+        const vorhang = !!this._sprungVorhang; // unter dem Vorhang eines Sprungs ruht keiner (`_foundryWeckZahl`)
         for (const h of f.helfer || []) {
-            if (!h.w || !h.bereit || schuld || im.has("werk" + h.k)) {
+            if (!h.w || !h.bereit || schuld || vorhang || im.has("werk" + h.k)) {
                 if (h.uhr) (clearTimeout(h.uhr), (h.uhr = null));
                 continue;
             }
             if (h.uhr) continue;
             h.uhr = setTimeout(() => {
                 h.uhr = null;
-                if (!h.w || !f.helfer || !f.helfer.includes(h)) return;
+                if (!h.w || !f.helfer || !f.helfer.includes(h) || this._sprungVorhang) return;
                 for (const k of f.pending.keys()) if (this._foundryBahn(k) === "werk" + h.k) return;
                 h.w.terminate();
                 Object.assign(h, { w: null, bereit: false });
@@ -4580,25 +4581,34 @@ class AnazhRealm_studio_bruecke {
     // neu — mit der Quelle von jetzt (die Adressen des Wirts) und, nach dem Weltbild, mit dem Nachprüfen; der nächste erst, wenn er steht.
     // Bis hier weckte jeder Auftrag, der hinter einem im Flug des Werks wartete (außer Blick nimmt ihn nur eine leere Bahn), alle drei
     // Ruhenden zugleich: Meister 6.12. 23:47–23:50 nach der Landung 9 gegangen, 6 geweckt in 2,5 min — jede Geburt lädt alle Kerne.
+    // Unter dem Vorhang eines Sprungs kommen alle Ruhenden zugleich (`_foundryWeckZahl`) — die Geburten liegen unter dem bedeckten
+    // Schirm, und der Nerv `_foundryWeckHaelt` meldet, wenn dort ein Auftrag W wartet, während einer schläft.
     _foundryWecken(f) {
         const q = f.warte || [];
         const schlafen = (f.helfer || []).filter((h) => !h.w);
         if (!q.length || !schlafen.length || !f.bootUrl || !f.start) return;
-        if ((f.helfer || []).some((h) => h.w && !h.bereit)) return; // eine Geburt zur Zeit: der Geborene ruft die Pumpe, wenn er steht
+        const geburt = (f.helfer || []).some((h) => h.w && !h.bereit); // ohne Sprung eine Geburt zur Zeit: der Geborene ruft die Pumpe
+        const sprung = !!this._sprungVorhang;
         const W = AnazhRealm.FOUNDRY_WERK_WECK_MS;
         const wartet = performance.now() - Math.min(...q.map((a) => a.t));
-        if (wartet < W) {
-            if (!f.weckUhr)
+        const n = AnazhRealm._foundryWeckZahl(schlafen.length, geburt, wartet, W, sprung);
+        if (!n) {
+            if (!geburt && wartet < W && !f.weckUhr)
                 f.weckUhr = setTimeout(() => {
                     f.weckUhr = null;
                     this._foundryPumpe(f);
                 }, W - wartet);
             return;
         }
-        const w = this._foundryHelferGeburt(f, schlafen[0]);
-        this._quelleReiche([w], { type: "foundry", b: f.start });
-        if (this.state._weltbildDa) w.postMessage({ type: "erneuern" });
-        (f.ruhe || (f.ruhe = { gingen: 0, kamen: 0 })).kamen++;
+        const neu = schlafen.slice(0, n).map((h) => this._foundryHelferGeburt(f, h));
+        this._quelleReiche(neu, { type: "foundry", b: f.start });
+        if (this.state._weltbildDa) for (const w of neu) w.postMessage({ type: "erneuern" });
+        const R = f.ruhe || (f.ruhe = { gingen: 0, kamen: 0, sprung: 0 });
+        R.kamen += n;
+        if (sprung) R.sprung = (R.sprung || 0) + n;
+        const nach = (f.helfer || []).filter((h) => !h.w).length;
+        const riss = AnazhRealm._foundryWeckHaelt(sprung, q.length, nach, wartet, W);
+        if (riss) this._bruchMelden(`WECKEN: ${riss} · Täter: stamm/studio-bruecke.js (_foundryWecken, _foundryWeckZahl)`); // prettier-ignore
     }
     // DIE QUELLE DER STUDIO-FÄDEN (w28-faden-quelle): kein Studio-Faden holt eine Datei selbst — der Faden der Quelle
     // (`_quelleFrage`, `_quelleFaden`) holt jede, die einer liest (das Manifest, je Kern Skripte und Brücke, die Engine samt den
@@ -8817,6 +8827,24 @@ AnazhRealm.FOUNDRY_WERK_RUHE_MS = 20000;
 // So lange darf ein Auftrag warten, bevor ein ruhender Helfer geweckt wird (`_foundryWecken`): die Hälfte einer Geburt (≈ 2 s) — wer
 // kürzer wartet, ist von den stehenden Bahnen bedient, bevor der Geborene stünde.
 AnazhRealm.FOUNDRY_WERK_WECK_MS = 1000;
+// DER SPRUNG WECKT DIE FÄDEN (platz9, B1d): wie viele ruhende Helfer jetzt geboren werden. Ohne Sprung einer, wenn der älteste
+// Auftrag W wartete und keine Geburt läuft (die Ruhe des Speichers, studio8); unter dem Vorhang eines Sprungs ALLE zugleich — der Schirm
+// ist bedeckt, die ganze Arbeit des neuen Orts kommt in einem Schub, und jede Sekunde auf einem von drei Fäden ist eine Sekunde Vorhang.
+// Gemessen OMEN 11.12. (Sprung 1577 m): beide Helfer schliefen bis ≥ 12,6 s, der Dienst des einen Fadens 851 → 1451 ms, wach erst bei
+// 27,5 s. Band: Cesium 2019 (Faster 3D Tiles: im Flug 5,5× schneller, wenn alle Lader zugleich die Blick-Mitte holen); Cerny 2019
+// (der Ladeschirm hält, bis der Ort steht — die Arbeit unter ihm gehört auf alle Kerne).
+AnazhRealm._foundryWeckZahl = function (schlafen, geburt, wartetMs, W, sprung) {
+    if (!(schlafen > 0)) return 0;
+    if (sprung) return schlafen;
+    if (geburt) return 0;
+    return wartetMs >= W ? 1 : 0;
+};
+// DER NERV DES WECKENS (Ratsche, still bis zum Bruch): unter dem Vorhang eines Sprungs wartet ein Auftrag länger als W, während ein
+// Helfer schläft — die Ankunft läuft auf weniger Fäden, als das Gerät hat. Grund-Text oder null.
+AnazhRealm._foundryWeckHaelt = function (sprung, wartend, schlafen, wartetMs, W) {
+    if (!sprung || !(wartend > 0) || !(schlafen > 0) || !(wartetMs > W)) return null;
+    return `${schlafen} Werk-Faden schläft unter dem Vorhang, ${wartend} Aufträge warten, der älteste ${Math.round(wartetMs)} ms (Schwelle ${W} ms)`; // prettier-ignore
+};
 // Wie lange ein abgelaufener Auftrag als Geist seinen Faden hält (× seine Frist, `_foundryFrist`): auf CPU-Raster unter
 // Fremdlast lief ein Karten-Bake über zwei Fristen (die frühere Feld-Linse der Bauten 05.10.: die Weide dreimal gesendet in ~1000 Takten) —
 // vier tragen ihn, ein toter Auftrag fällt.
