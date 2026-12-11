@@ -154,7 +154,9 @@ async function studioFensterFallen(sag, port = PORT) {
     }
 }
 async function browserAnschluss(port, wer) {
-    const s = await werkbankRuf(port, "/status");
+    // der Browser ist eine Datei DIESES Geräts (`DevToolsActivePort` im Profil): die Frage geht an die Tür hier, nie über den Raum —
+    // mit der Heim-Tür OMEN las das Studio am Laptop das Profil der OMEN und stand nie (2 × 90 s, C61 platz7 11.12.)
+    const s = await werkbankRuf(port, "/status", undefined, undefined, null, { hier: true });
     const profil = s && s.boot && s.boot.profil;
     if (!profil) throw new Error(`${wer}: die Werkbank :${port} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
     let dt;
