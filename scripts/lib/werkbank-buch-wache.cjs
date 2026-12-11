@@ -222,19 +222,20 @@ async function buchWache() {
             for (const a of S.arbeiter) a.buecher = a.buecher.slice(0, Math.max(4, a.buecher.length >> 1));
             data = JSON.stringify(S);
         }
-        // (A47) DER UMSCHLAG HÄLT: reichen die Bücher nicht, halbiert der Wächter das größte übrige Feld (Liste) oder leert es, bis der Stand
-        // unter WERK.groesse liegt — bis hier ging er übergroß hinaus und der Empfänger verwarf ihn still (≥ 2 × groesse)
-        const gekuerzt = [];
-        const fest = new Set(["type", "pv", "geraet", "rolle", "tuer", "kopf", "seit", "arbeiter"]);
-        for (let n = 0; data.length > WERK.groesse && n < 24; n++) {
-            const [k] = Object.keys(S).filter((x) => !fest.has(x) && S[x] != null).map((x) => [x, JSON.stringify(S[x]).length]).sort((a, b) => b[1] - a[1])[0] || []; // prettier-ignore
-            if (!k) break;
-            S[k] = Array.isArray(S[k]) && S[k].length > 1 ? S[k].slice(0, S[k].length >> 1) : null;
-            gekuerzt.includes(k) || gekuerzt.push(k);
-            data = JSON.stringify(S);
+        // (A47) DER UMSCHLAG HÄLT, TIEF (scripts/lib/schritt.cjs `standUmschlag`): reichen die Bücher nicht, kürzt der Wächter Texte, dann
+        // Listen in der Tiefe, zuletzt ein entbehrliches Feld — nie ein Feld der Ansicht (die Schlange mit Karte 2, die Welt, die Reihen);
+        // der Nerv des Umschlags spricht einmal je Bruch
+        if (data.length > WERK.groesse) {
+            const SL = require("./schritt.cjs");
+            const u = SL.standUmschlag(S, WERK.groesse);
+            const nerv = SL.standUmschlagHaelt(S, u.data);
+            if (nerv !== (ort.nervUmschlag || "")) (ort.nervUmschlag = nerv), nerv && sag(nerv);
+            const sig = u.gekuerzt.join(", ");
+            if (sig !== ort.umschlagSig) (ort.umschlagSig = sig), sag(`Stand gekürzt ${data.length} → ${u.data.length} Zeichen (Umschlag ${WERK.groesse}): ${sig}`); // prettier-ignore
+            data = u.data;
         }
-        if (gekuerzt.length) sag(`Stand gekürzt auf ${data.length} Zeichen (Umschlag ${WERK.groesse}): ${gekuerzt.join(", ")}`);
-        if (data.length >= 2 * WERK.groesse) return void (immer && stimme(`Stand ${data.length} Zeichen über dem Umschlag ${2 * WERK.groesse} — ${S.arbeiter.length} Arbeiter`)); // prettier-ignore
+        // über WERK.groesse verwirft ihn der Signal-Dienst (≤ 65 536) still — der Wächter sendet ihn nicht und nennt den Grund
+        if (data.length > WERK.groesse) return void (immer && stimme(`Stand ${data.length} Zeichen über dem Umschlag ${WERK.groesse} — ${S.arbeiter.length} Arbeiter`)); // prettier-ignore
         const neu = data.replace(/"seit":\d+,/, "") !== gesendet;
         if (!offen || (!immer && !neu)) return;
         gesendet = data.replace(/"seit":\d+,/, "");
