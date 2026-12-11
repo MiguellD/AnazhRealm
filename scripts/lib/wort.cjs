@@ -19,6 +19,17 @@ const crypto = require("crypto");
 const WORT = Object.freeze({ lebenMs: 3 * 24 * 3600e3, max: 120, textMax: 900, gesetzMax: 24, logMax: 512 * 1024, sendeB: 56000 });
 const WORT_LOG = path.join(os.tmpdir(), "anazh-werk-worte.log");
 const geraetHier = () => os.hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+// DER LESER IST DER RUFER (platz5, A38; RFC 7239 2014: `for=` trägt den Ursprung über jeden Hop, der Proxy setzt nie sich selbst): das
+// Kind des Wächters (`dort`, wacheKindEnv) liest für den Rufer an SEINEM Gerät — `WERKBANK_BAUM` = `<baum>@<gerät>` des Rufers. Bis hier
+// quittierte es als Koordinator des Wirts: 12 Stöße an koordinator@OMEN (11:01–11:28) standen „gehört“ (`geraetSitzt`), der Meister hörte 0
+const leserGeraet = (env = process.env, hier = geraetHier()) => (/@([\w.-]{1,40})$/.exec(String(env.WERKBANK_BAUM || "")) || [])[1] || hier;
+// DER NERV leser-geist (O(1), still bis zum Bruch): trägt eine Quittung ein anderes Gerät als das des Lesers → der Text des Bruchs, sonst null
+function leserGeist(werK, env = process.env, hier = geraetHier()) {
+    const soll = leserGeraet(env, hier);
+    const ist = String(werK || "").split("@")[1] || "";
+    if (ist.toLowerCase() === soll.toLowerCase()) return null;
+    return `NERV leser-geist: die Quittung ${werK} trägt das Gerät ${ist || "?"}, der Leser ist ${soll} (WERKBANK_BAUM ${env.WERKBANK_BAUM || "—"}; Schwelle 0 Ersetzungen, RFC 7239 2014) — ein Geist hält ${ist || "?"} für besetzt, der Meister vertritt es nicht · Täter wort (scripts/lib/werkbank-wort-griff.cjs worteKopf)`; // prettier-ignore
+}
 const buchVon = (autor) => String(autor || "").replace(/\d+$/, "");
 // (platz6, A21a; Koordinator 10.12.: „Die Hand verschluckt ,>' in Worten“) das Sieb streicht nur Steuerzeichen: es strich auch „<“ · „>“,
 // „0 -> 1“ kam als „0 -  1“ an — kein Leser der Worte setzt sie in HTML (Konsole, brief-Markdown), die Mappe setzt jede Zelle durch `esc`
@@ -1662,7 +1673,7 @@ function wortSelbsttest() {
 // Tor 1 von 600 Zeichen steht in einer Zeile ≤ 400 mit dem Griff in den ersten 130 und der Mappe; drei Zeilen von 300 sind drei
 // Ereignisse; der neu gestellte Ruf hält das Lehen, der frühere nicht mehr. Mutanten: „zeile-roh“ (der Stoß druckt den Rohtext, der
 // Stand bis hier) · „lehen-blind“ (jeder Ruf hält)
-const OHR_MUTANTEN = Object.freeze(["doppel-gehoert", "flut-blind", "post-weckt", "erbe-blind", "ohne-intervall", "zeile-roh", "lehen-blind"]);
+const OHR_MUTANTEN = Object.freeze(["doppel-gehoert", "flut-blind", "post-weckt", "erbe-blind", "ohne-intervall", "zeile-roh", "lehen-blind", "wirt-geraet"]);
 function ohrSelbsttest(mutante = null) {
     const f = [];
     const t = Date.parse("2026-12-09T13:30:00");
@@ -1782,6 +1793,17 @@ function ohrSelbsttest(mutante = null) {
     }
     const weltWartet = wecken.find((m) => m >= 5) - 5;
     if (Math.max(...wecken.map((m) => wecken.filter((n) => n >= m && n - m < 10).length)) > 3 || gel.size !== neubes.length || !(weltWartet <= KOORD.gruppeMs / 60e3 + 1 / 6)) f.push(`das Wecken: sechs Tore 1 und eine Welt in 10 min wecken bei ${wecken.map((m) => m.toFixed(1)).join(" · ")} min (Soll ≤ 3 in 10 min), gelesen ${gel.size} von ${neubes.length}, die Welt wartet ${Number.isFinite(weltWartet) ? weltWartet.toFixed(2) : "nie gelesen"} min (Soll ≤ 0,67)`); // prettier-ignore
+    // (platz5, A38) DER LESER IST DER RUFER: der Meister ruft `dort --geraet omen wort`, das Kind des Wächters an der OMEN liest die Stöße an
+    // koordinator@OMEN (11.12. 11:01–11:28: 12) — es quittiert als koordinator@<Meister>, die OMEN bleibt ohne Sitzung, der Meister vertritt sie
+    const kind = { WERKBANK_BAUM: `AnazhRealm-teile@${R}`, WERKBANK_GESAGT: "1" };
+    const lg = mutante === "wirt-geraet" ? () => O : leserGeraet;
+    const st12 = Array.from({ length: 12 }, (_, i) => wortNeu({ von: "andon", geraet: O, an: [`koordinator@${O}`], text: `ZWISCHENPRÄSENTATION platz${i} → R (IPER) · Ort „x“`, stoss: true }, t + i * 60e3)); // prettier-ignore
+    const qu = wer("koordinator", lg(kind, O));
+    const FQ = wortFalten([...st12.map((x) => ({ w: x })), ...st12.map((x) => ({ g: x.id, wer: qu, um: t + 13 * 60e3 }))], t + 14 * 60e3);
+    const geist = leserGeist(qu, kind, O);
+    const provoziert = leserGeist(wer("koordinator", O), kind, O);
+    const still = leserGeist(wer("koordinator", O), {}, O);
+    if (!wortVertritt(FQ, t + 14 * 60e3).has(O.toLowerCase()) || geist || !provoziert || still) f.push(`der Leser: 12 Stöße an koordinator@${O}, gelesen vom Kind des Wächters für ${R} — quittiert als ${qu} (Soll koordinator@${R}), der Meister vertritt ${O} ${wortVertritt(FQ,t + 14 * 60e3).has(O.toLowerCase()) ? "ja" : "NEIN"}, der Nerv leser-geist ${geist ? "feuert am Gesunden" : provoziert ? (still ? "feuert am Leser ohne Rufer" : "still") : "schweigt am Geist"}`); // prettier-ignore
     return f;
 }
 // DIE NACHT 9.12. (rein; Worte 01:46–02:06, Köpfe f84fb3a6 · 63af7dd5 · fb420f61 · e46069d4 · 8c802ef7 · a02b8fd3): scheibe1 will
@@ -1950,4 +1972,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
