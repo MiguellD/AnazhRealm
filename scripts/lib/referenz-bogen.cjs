@@ -894,8 +894,20 @@ async function spiegelMassSeite() {
             [sp[0], sp[3], sp[4]] = [sp[0] + zz[0], sp[3] + yy, sp[4] + yy];
             if (xx > 1e-6) sp[5] += yy * (xy / Math.sqrt(xx * yy));
         }
-        return { r: window.spiegelPearson(sp), wasser: nw / (W * H), bloecke: sp[0] };
+        // DIE FRESNEL-ZEILE (Schlick 1994, n 1,333: R(θ) = 0,02 + 0,98·(1 − cos θ)^5, R(80°) ≈ 0,40): das Wasser trägt linear den
+        // Anteil R des Himmels, den es spiegelt — Wasser-Pixel, deren Partner Himmel ist (Tiefe am fernen Rand); ohne Himmel null
+        const lin = (v) => (v / 255) ** 2.2;
+        let [fw, fh] = [0, 0];
+        for (let p = 0; pa && p < W * H; p++) if (m[p] === 1 && pa[p] >= 0 && m[pa[p]] !== 1 && tiefeW[pa[p]] >= 0.9999) [fw, fh] = [fw + lin(L[p]), fh + lin(L[pa[p]])]; // prettier-ignore
+        return { r: window.spiegelPearson(sp), wasser: nw / (W * H), bloecke: sp[0], fresnel: fh > 0 ? fw / fh : null };
     };
+    // DER EINE SCHREIBER DES WETTERS DER BÜHNE (huelle `B.wetter`): er hält das Wort gegen die Heimat (die laufende Welt reicht
+    // ihr Wetter je Takt, `B.heimat` → `state.weather`) — `_setWeather` am Wirt allein stand dagegen: 12 Posen im Regen der
+    // Heimat bei 5,9 m/s (C61); der Wind der Bühne ist das Feld des Worts (`_windAt` → `_wetterFeldAm`), er folgt dem Wort
+    const U = B.studio.buehne, see0 = see.geometry.boundingBox.getCenter(new T3.Vector3()); // prettier-ignore
+    const wetterSetzen = (w) => (U && typeof U.wetter === "function" ? U.wetter(w) : R._setWeather(w, "human"));
+    const ist = () => ({ wetter: S.weather, ms: R._windAt(see0.x, see0.z, R._bildZeit || 0).ms });
+    let folgt = 0;
     const zeilen = [], rs = []; // prettier-ignore
     // der Blick über den See (die Sicht `teich` der Reihe): vom Ufer 4 m hoch über die Wasserfläche zum Hang — die Kamera der
     // Reihe stand am Feld bei x 0, dort zählte nur das Gras am Pegel (Zug 34: Wasser 1 % des Bilds)
@@ -910,15 +922,22 @@ async function spiegelMassSeite() {
             R.setTimeOfDay(u, "regler");
             await scheibe();
             window.__spiegelSchritt = `${u}/${wt} Wetter`;
-            R._setWeather(wt, "human");
+            await wetterSetzen(wt);
             await scheibe();
             window.__spiegelSchritt = `${u}/${wt} Ruhe`;
             await ruhe();
             window.__spiegelSchritt = `${u}/${wt} Pose`;
-            const e = await pose();
+            const e = await pose(), w = ist(); // prettier-ignore
+            if (w.wetter === wt) folgt++;
             if (e.r != null) rs.push(e.r);
-            zeilen.push(`${u}/${wt}:${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}`);
+            zeilen.push(`${u}/${wt}:${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}`); // prettier-ignore
         }
+    // DER ENTSCHEID-ZUG: Mittag, klar (Wind des Worts klar ≈ 1 m/s, Cox-Munk σ² 0,008) — spiegelt das Wasser hier, trägt das
+    // Kräuseln aus dem Wind; Fresnel null heißt: kein Himmel im Spiegel (ROT)
+    R.setTimeOfDay(0.5, "regler");
+    await wetterSetzen("sunny");
+    await ruhe();
+    const ent = await pose(), wEnt = ist(); // prettier-ignore
     K.position.copy(alt[0]);
     ku.target.copy(alt[1]);
     if (ku.update) ku.update();
@@ -926,6 +945,10 @@ async function spiegelMassSeite() {
         spiegel_min: { wert: rs.length ? +Math.min(...rs).toFixed(3) : null, band: [0.6, 1] },
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
+        wetter_folgt: { wert: folgt, band: [12, 12] },
+        spiegel_mittag_klar: { wert: ent.r == null ? null : +ent.r.toFixed(3), band: [0.6, 1] },
+        wind_mittag_klar_ms: +wEnt.ms.toFixed(2),
+        fresnel_80: { wert: ent.fresnel == null ? null : +ent.fresnel.toFixed(3), band: [0.3, 1] },
         posen: zeilen.join(" "),
     };
 }
