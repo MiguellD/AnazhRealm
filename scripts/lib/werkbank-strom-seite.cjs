@@ -370,7 +370,7 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], lei
     if (reflex) await reflexEnde(was, reflex, vor, nach);
     if (reflex) rufGlied("Reflex-Ende");
     // DIE FALSCHEN ROT DER ZEUGEN (werk26, `zeugenBuchen`): die OFFEN-Zeilen „Rot des Zeugen“ dieses Tauschs ins Gedächtnis des Geräts, und
-    // jeder Zeuge mit zwei falschen Rot in 14 Tagen steht hier als Fund an den Halter seiner Wand
+    // jeder stehende Bruch geht hier einmal je Tag an den Halter seiner Datei (A54)
     for (const z of zeugenBuchen(strom.zeilen, "tausch", true)) console.log("  " + z);
     if (rot.length) {
         // (ankunft2, A23) DER BELEG VOR DEM ROT-ENDE (platz4 9.12., Akte 4458 und 4487: koerper-core.js + stamm/stoff-gang.js kamen an,
@@ -419,7 +419,7 @@ async function nachreichLauf(je, baum, id) {
         if (!je.get(baum) || je.get(baum).id !== id) return console.log(`${uhr()} [nachreich] ${B.was} (${baum}): abgelöst nach ${Math.round(gewartetMs / 1000)} s — ein jüngerer Tausch dieses Baums gilt`); // prettier-ignore
         const spaet = await weltStimme(gewartetMs);
         const u = tauschUrteil(B.vor, spaet, B.o, kopfKann(B.diff || ""), B.eigen || [], B.ich, true);
-        zeugenBuchen(u.strom.zeilen, "nachreich"); // die falschen Rot der Zeugen (werk26) — gemeldet erst in der Antwort eines Tauschs
+        zeugenBuchen(u.strom.zeilen, "nachreich"); // die stehenden Brüche (A54) — gemeldet erst in der Antwort eines Tauschs
         const z = nachreichZeilen(B.was, Math.round((Date.now() - B.t0) / 1000), u);
         console.log(`${uhr()} [nachreich] ${baum} · ${z.log.join("\n")}`);
         if (z.wort) await nachreichRot(B, u, z);

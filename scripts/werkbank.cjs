@@ -191,7 +191,7 @@
 //   node scripts/werkbank.cjs teilen …                      DAS TEILEN EINES WERKS (Urteil, Empfang als Werk-Code); `teilen --selbsttest`
 //   node scripts/werkbank.cjs horizont <bild.png> --auge-km <h>  DER HORIZONT-LESER an einem gespeicherten Bild (Bildwinkel aus seiner abnahme.json)
 //   node scripts/werkbank.cjs lebewesen tier|leib [<art|name|beruf>] [--sied <siedlung>]  DER EINE FINDER DER LEBEWESEN
-//   node scripts/werkbank.cjs zeugen [--aus <log,…>]        DIE FALSCHEN ZEUGEN: welcher Nerv wie oft falsch rief
+//   node scripts/werkbank.cjs zeugen [--aus <log,…>]        DIE STEHENDEN BRÜCHE: welches Buch wie oft vor dem Kopf brach
 //   node scripts/werkbank.cjs reload | status | stop
 //
 // DIE MESS-SERIE: jeder `start` fährt ein eigenes Browser-Profil (ERST-Boot), jedes `reload` einen ZWEIT-Boot; `--serie <name>`
@@ -1110,7 +1110,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!rauschSelbsttest("eine Hälfte").length) f.push("die Mutante „eine Hälfte“ (ein Ausschlag zählt) bleibt grün — der Fall misst nichts");
             f.push(...zeugenSelbsttest().map((x) => "ZEUGEN: " + x));
             if (!zeugenSelbsttest("jede Lesung").length) f.push("die Mutante „jede Lesung“ (Antwort und Nachreicher zählen denselben Augenblick zweimal) bleibt grün — der Fall misst nichts"); // prettier-ignore
-            selbsttestEnde(f, "das Rauschband der Wache: fünf falsche Rot vom 7.12. (_leuchtTakt im Rauschen von dirigent-kern, tickDayNight in bild-himmel, das Glied des Lesers akt:werk24, die Bildzeit 36 → 93 ms in der Spanne der Bildrate, die Aufrufe +12 % im Band) stehen als Rot des Zeugen; das echte Rot (ein Buch 0,5 → 8 ms in beiden Hälften, die Aufrufe 178 → 420) bleibt Rot des Buchs; ein Ausschlag in einer Hälfte ist Zeuge; ohne Geschichte urteilt die feste Untergrenze"); // prettier-ignore
+            selbsttestEnde(f, "das Rauschband der Wache: fünf falsche Rot vom 7.12. (_leuchtTakt im Rauschen von dirigent-kern, tickDayNight in bild-himmel, das Glied des Lesers akt:werk24, die Bildzeit 36 → 93 ms in der Spanne der Bildrate, die Aufrufe +12 % im Band) schreiben im Band keine Zeile; das echte Rot (ein Buch 0,5 → 8 ms in beiden Hälften, die Aufrufe 178 → 420) bleibt Rot des Buchs; ein Ausschlag in einer Hälfte schweigt; ohne Geschichte urteilt die feste Untergrenze; die stehenden Brüche BANK, FEUCHTE, VERKEHR und ein Nerv tragen ihre Datei an den Halter"); // prettier-ignore
             process.exit(0);
         }
         // DIE EINE REGEL ALLEIN (`tausch --regel --selbsttest`, das Glied der Statik): die Klasse des Baums im vm, ohne den Reflex der Kette —

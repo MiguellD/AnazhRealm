@@ -111,7 +111,9 @@ function rauschBand(r, abs, unten = false) {
 // das Urteil eines Zeugen (rein): sein Wert nachher `x`, die Hälften `h` ([erste, zweite] oder null), die Grenze `o` →
 // "buch" (darüber, in beiden Hälften) · "rauschen" (im Band) · "einzeln" (nur in einer Hälfte: ein Ausschlag)
 const zeugeUeber = (x, h, o) => (!(x > o) ? "rauschen" : Array.isArray(h) && h.every((v) => v != null) && !h.every((v) => v > o) ? "einzeln" : "buch"); // prettier-ignore
-const zeugeGrund = (u, satz) => (u === "einzeln" ? `stand nur in einer Hälfte des Fensters (ein Ausschlag, im nächsten Bild fort; ${satz})` : `im eigenen Rauschen (${satz})`); // prettier-ignore
+// WO EIN BAND URTEILT, SCHWEIGT DER ZEUGE (A54; Sendelbach & Funk 2013: 72–99 % der Alarme eines Monitors sind falsch, der Mensch
+// hört auf zu hören): im Rauschen oder in einer Hälfte schreibt das Urteil keine Zeile — nur ein Rot des Buchs spricht, die feste
+// Wand urteilt allein, wo die Wache noch keine Geschichte hat
 function folgeUrteil(vor, nach, taeter = [], kann = null) {
     const B = FOLGE_BILDZEIT;
     const rot = [];
@@ -131,7 +133,6 @@ function folgeUrteil(vor, nach, taeter = [], kann = null) {
     const uDc = bDc && zeugeUeber(nach.dc, H.dc, bDc.grenze), uDr = bDr && zeugeUeber(nach.dreiecke, H.dreiecke, bDr.grenze); // prettier-ignore
     const arbeit = bDc || bDr ? uDc === "buch" || uDr === "buch" : arbeitFest;
     const arbeitBand = arbeit && (bDc || bDr) ? ` · Rot des Buchs (${uDc === "buch" ? `Aufrufe über ${bDc.satz}` : `Dreiecke über ${bDr.satz}`}, in beiden Hälften des Fensters)` : ""; // prettier-ignore
-    if (!arbeit && arbeitFest) offen.push(`die Arbeit am Schirm ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke — Rot des Zeugen: ${bDc ? zeugeGrund(uDc, `Aufrufe ${bDc.satz}`) : ""}${bDc && bDr ? " · " : ""}${bDr ? zeugeGrund(uDr, `Dreiecke ${bDr.satz}`) : ""}`); // prettier-ignore
     const wer = !arbeit ? [] : klassenSprung(vor.klassen, nach.klassen);
     const eigen = kann ? wer.filter((x) => kann(x.klasse)) : wer;
     const fremd = !!kann && wer.length > 0 && !eigen.length; // keine Gruppe, die stieg, steht in einer Zeile des Kopfs
@@ -151,7 +152,6 @@ function folgeUrteil(vor, nach, taeter = [], kann = null) {
     const msSatz = bFps ? `Bildzeit-Band ≤ ${msOben.toFixed(1)} ms aus der Bildrate, ${bFps.satz}` : "";
     if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms${bFps ? ` · Rot des Buchs (${msSatz}, in beiden Hälften)` : ""}`);
     else if (zeit && arbeit && fremd) offen.push(`die Bildzeit springt mit der Arbeit, die der Kopf nicht trägt: ${vor.ms} → ${nach.ms} ms`);
-    if (!zeit && zeitFest && bFps) offen.push(`die Bildzeit ${vor.ms} → ${nach.ms} ms — Rot des Zeugen: ${zeugeGrund(uMs, msSatz)}`);
     const mitlast = zeit && !arbeit && !zeitRot ? " (bei gleicher Arbeit am Schirm: die Mitlast des Geräts, kein Befund)" : "";
     const g = gliedRiss(vor.glieder, nach.glieder, kann && kann.wort, taeter, R, nach.glieder0);
     rot.push(...g.rot);
@@ -180,19 +180,13 @@ function gliedRiss(gv, gn, kannWort = null, taeter = [], rausch = null, gn0 = nu
     if (!v.size || !n.size) return { rot, offen };
     for (const [g, [ms, buch]] of n) {
         const a = v.has(g) ? v.get(g)[0] : 0;
-        if (GLIED_MASS.ohne.includes(g) || ms <= GLIED_MASS.ms || a > GLIED_MASS.ms || ms < a * FOLGE_BILDZEIT.faktor) continue;
+        // das Buch des Lesers ist der Akt selbst, nie ein Kopf: still (A54, 109 Zeilen in 14 Tagen)
+        if (buch === GLIED_LESER || GLIED_MASS.ohne.includes(g) || ms <= GLIED_MASS.ms || a > GLIED_MASS.ms || ms < a * FOLGE_BILDZEIT.faktor) continue; // prettier-ignore
         const satz = `GLIED ${g} (${buch}) reißt sein Maß: ${a.toFixed(2)} → ${ms.toFixed(2)} ms je Bild im Mittel der Sekunde (Maß ${GLIED_MASS.ms} ms, ein Zehntel des Bild-Budgets 33,3 ms)`; // prettier-ignore
-        if (buch === GLIED_LESER) {
-            offen.push(`${satz} — Rot des Zeugen: das Buch ${GLIED_LESER} ist der Akt des Lesers selbst, kein Kopf trägt sein Glied`);
-            continue;
-        }
         const band = rauschBand(rausch && rausch["buch " + buch], SW_LIB().STROM_BAND.groessen.buch.abs);
         const s1 = summe(gn, buch), s0 = summe(gn0, buch); // prettier-ignore
         const u = band && s1 != null ? zeugeUeber(s1, s0 != null ? [s0, s1] : null, band.grenze) : null;
-        if (u && u !== "buch") {
-            offen.push(`${satz} — Rot des Zeugen: das Buch ${buch} ${s0 != null ? `${s0.toFixed(2)} · ` : ""}${s1.toFixed(2)} ms je Bild ${zeugeGrund(u, band.satz)}`); // prettier-ignore
-            continue;
-        }
+        if (u && u !== "buch") continue; // im Rauschen des Buchs oder ein Ausschlag in einer Hälfte: das Band urteilt still
         const urteil = band ? ` · Rot des Buchs (${buch} ${s0 != null ? `${s0.toFixed(2)} · ` : ""}${s1.toFixed(2)} ms über ${band.satz}, in beiden Hälften)` : " · ohne Geschichte des Buchs in der Wache: die feste Untergrenze urteilt"; // prettier-ignore
         if (!kannWort || kannWort(g)) rot.push(`${satz}${urteil}${taeter.length ? ` · Täter-Kopf ${taeter[0]}` : ""}`);
         else offen.push(`${satz} — keine Zeile des Kopfs nennt das Glied (ohne Täter)`);
@@ -212,42 +206,72 @@ function rauschSelbsttest(mutante = null) {
         const alle = [...u.rot.map((x) => "ROT " + x), ...u.offen.map((x) => "OFFEN " + x)];
         if (sollRot !== u.rot.length > 0) f.push(`${name}: ${sollRot ? "bleibt ohne Rot" : "steht ROT"} — ${alle.join(" | ").slice(0, 300)}`);
         else if (muster && !alle.some((x) => muster.test(x))) f.push(`${name}: die Zeile nennt das Urteil nicht — ${alle.join(" | ").slice(0, 300)}`);
+        else if (!muster && alle.length) f.push(`${name}: das Band urteilt nicht still — ${alle.join(" | ").slice(0, 300)}`);
     };
-    // fünf falsche Rot (die Glieder 12:33, 18:39, 18:34; die Bildzeit 16:03; die Aufrufe +12 %)
-    fall("_leuchtTakt 0,56 → 5,06 im Rauschen von dirigent-kern", { glieder: { "dirigent-kern": [["_leuchtTakt", 5.06]] }, glieder0: { "dirigent-kern": [["_leuchtTakt", 5.06]] } }, false, /OFFEN GLIED _leuchtTakt .*Rot des Zeugen: das Buch dirigent-kern .*im eigenen Rauschen \(Band ≤ 9,89/); // prettier-ignore
-    fall("tickDayNight 2,95 → 4,62 in bild-himmel", { glieder: { "bild-himmel": [["tickDayNight", 4.62]] }, glieder0: { "bild-himmel": [["tickDayNight", 4.6]] } }, false, /Rot des Zeugen/); // prettier-ignore
-    fall("das Glied des Lesers akt:werk24 2,96 → 7,66", { glieder: { werkbank: [["akt:werk24", 7.66]] } }, false, /OFFEN GLIED akt:werk24 .*Akt des Lesers selbst/); // prettier-ignore
-    fall("die Bildzeit 36 → 93 ms in der Spanne der Bildrate (5–28 je s)", { ms: 93, haelften: { ms: halb(91, 95) } }, false, /OFFEN die Bildzeit 36 → 93 ms — Rot des Zeugen: im eigenen Rauschen \(Bildzeit-Band ≤ 200/); // prettier-ignore
-    fall("die Aufrufe 178 → 200 (+12 %) im Band", { dc: 200, haelften: { dc: halb(199, 201) } }, false, /Rot des Zeugen: im eigenen Rauschen \(Aufrufe Band ≤ 339/);
+    // fünf falsche Rot (die Glieder 12:33, 18:39, 18:34; die Bildzeit 16:03; die Aufrufe +12 %): im Band kein Rot und keine Zeile
+    fall("_leuchtTakt 0,56 → 5,06 im Rauschen von dirigent-kern", { glieder: { "dirigent-kern": [["_leuchtTakt", 5.06]] }, glieder0: { "dirigent-kern": [["_leuchtTakt", 5.06]] } }, false); // prettier-ignore
+    fall("tickDayNight 2,95 → 4,62 in bild-himmel", { glieder: { "bild-himmel": [["tickDayNight", 4.62]] }, glieder0: { "bild-himmel": [["tickDayNight", 4.6]] } }, false); // prettier-ignore
+    fall("das Glied des Lesers akt:werk24 2,96 → 7,66", { glieder: { werkbank: [["akt:werk24", 7.66]] } }, false);
+    fall("die Bildzeit 36 → 93 ms in der Spanne der Bildrate (5–28 je s)", { ms: 93, haelften: { ms: halb(91, 95) } }, false);
+    fall("die Aufrufe 178 → 200 (+12 %) im Band", { dc: 200, haelften: { dc: halb(199, 201) } }, false);
     // das echte Rot bleibt: ein Buch 0,5 → 8 ms in beiden Hälften, die Aufrufe 178 → 420
     fall("ein Buch 0,5 → 8 ms in beiden Hälften", { glieder: { "bild-kosten": [["kosten", 8]] }, glieder0: { "bild-kosten": [["kosten", 7.9]] } }, true, /ROT GLIED kosten .*(Rot des Buchs \(bild-kosten 7.90 · 8.00 ms über Band ≤ 1,5|ohne Geschichte)/); // prettier-ignore
     fall("die Aufrufe 178 → 420 in beiden Hälften", { dc: 420, haelften: { dc: halb(418, 422) } }, true, /ROT die Arbeit am Schirm springt: 178 → 420/);
     // ein Ausschlag: das Buch nur am Ende des Fensters über dem Band, eine Sekunde früher im Band
-    fall("ein Ausschlag in einer Hälfte", { glieder: { "bild-kosten": [["kosten", 8]] }, glieder0: mutante === "eine Hälfte" ? null : { "bild-kosten": [["kosten", 0.5]] } }, false, /Rot des Zeugen: .*nur in einer Hälfte/); // prettier-ignore
+    fall("ein Ausschlag in einer Hälfte", { glieder: { "bild-kosten": [["kosten", 8]] }, glieder0: mutante === "eine Hälfte" ? null : { "bild-kosten": [["kosten", 0.5]] } }, false); // prettier-ignore
     // ohne Geschichte (die Wache lernt noch): die feste Untergrenze urteilt, beim Namen
     const jung = folgeUrteil(st({ rausch: { "buch bild-kosten": [0.5, 0.05, 0.4, 0.7, 3] } }), st({ glieder: { "bild-kosten": [["kosten", 8]] } }));
     if (!jung.rot.some((x) => /ohne Geschichte des Buchs/.test(x))) f.push(`ohne Geschichte: ${JSON.stringify(jung).slice(0, 300)}`);
     return f;
 }
-// DER ZÄHLER FALSCHER ROT JE ZEUGE (werk26; Wort des Schöpfers 7.12. ≈ 18:30: „sofern ein Nerv falsch feuert iteriert er dem Nerv
-// zuliebe … immer wieder deckel oder falsche banden, welche uns dann hemmen“; Gebot 10: was in 14 Tagen zweimal eine Landung kostet,
-// fällt beim Namen): ein falsches Rot ist eines, das ohne Tausch verschwand (ein Ausschlag in einer Hälfte), im eigenen Rauschen stand
-// (das Band der Wache, `zeugeGrund`) oder schon vorher stand (`stimmeSteht`, der Nerv vor dem Tausch) — die Richter schreiben diese
-// Zeilen ohnehin, hier fallen sie nur in EIN Gedächtnis je Gerät (GESCHICHTE: Ereignis mit Zeit, 14 Tage), keine Messung kommt dazu.
-// Band: Henderson et al., ICST 2023 („Flake-Aware Culprit Finding“, Google): je Zeuge seine Flake-Wahrscheinlichkeit schätzen statt
-// blind wiederholen; im Chromium-Datensatz verlöre, wer alles flaky Rot ignoriert, 76 % der echten Regressionen — gezählt, nie stumm
-const ZEUGEN_FALSCH = path.join(require("os").tmpdir(), "anazh-zeugen-falsch.json"); // je Gerät, wie die Wunden (`WERK_WUNDEN`)
-const ZEUGE = Object.freeze({ fensterMs: 14 * 864e5, gleichMs: 10 * 60e3, fundAb: 2, fundMs: 864e5, max: 400 });
-// der Zeuge einer Zeile (rein): → { id, datei, wand } oder null. Die Zeile kommt aus der Antwort (`  OFFEN …`), der Folge (`o.offen`,
-// `o.steht`) oder dem Reflex (`NERV <glied>: … — stand schon vorher`); die Datei ist die Wand, deren Halter den Fund liest
+// DER STEHENDE BRUCH AN SEINEM HALTER (A54; werk26 zählte hier „falsche Rot je Zeuge“ — 400 in 14 Tagen, 109 davon das Lese-Buch, und
+// schickte „Gebot 10: die Wand fällt“ an die Bücher, deren Glied im Band lag). Seit das Band still urteilt (folgeUrteil, gliedRiss),
+// bleibt nur EINE Art Zeile: der Bruch, der vor dem Kopf schon stand (`stimmeSteht` „steht seit …“, der Reflex „stand schon vorher“) —
+// er ist kein Rot eines Kopfs und nie falsches Rot, er ist ein offener Bruch seines Buchs und geht mit seiner Datei an dessen Halter.
+// Band: Sendelbach & Funk 2013 (AACN Adv Crit Care 24:378): 72–99 % der Alarme am Monitor sind falsch, die Antwort sinkt mit der Flut —
+// der Zeuge schweigt im Band; Henderson et al., ICST 2023 (Google): wer flaky Rot ignoriert, verliert 76 % der echten Regressionen —
+// der stehende Bruch verstummt nie, er wechselt nur den Leser (vom Kopf zum Halter). Gedächtnis je Gerät (GESCHICHTE, 14 Tage)
+const ZEUGEN_FALSCH = path.join(require("os").tmpdir(), "anazh-brueche-stehend.json"); // je Gerät; das Gedächtnis falscher Rot fiel (A54)
+const ZEUGE = Object.freeze({ fensterMs: 14 * 864e5, gleichMs: 10 * 60e3, fundAb: 1, fundMs: 864e5, max: 400 });
+// DIE DATEI EINES BRUCHS (rein bis auf das einmal gelesene Stamm-Verzeichnis): der Pfad, den die Zeile selbst nennt, sonst die Datei im
+// Stamm, deren Quelle das Präfix der Zeile („BANK: …“, „VERKEHR: …“) als Anfang eines Satzes am häufigsten schreibt → Pfad oder null
+let BRUCH_PRAEFIX = null;
+function bruchDatei(zeile) {
+    const s = String(zeile);
+    const p = /\b((?:stamm|worlds|scripts)\/[\w./-]+\.(?:c|m)?js)\b/.exec(s);
+    if (p && fs.existsSync(path.join(root, p[1]))) return p[1];
+    const m = /^(?:NERV )?([A-ZÄÖÜ][A-ZÄÖÜ-]{2,}(?: [A-ZÄÖÜ-]{3,})*):/.exec(s.trim());
+    if (!m) return null;
+    if (!BRUCH_PRAEFIX) {
+        BRUCH_PRAEFIX = new Map();
+        const dir = path.join(root, "stamm");
+        for (const d of fs.readdirSync(dir, { recursive: true })) {
+            if (!/\.(c|m)?js$/.test(d)) continue;
+            const t = fs.readFileSync(path.join(dir, d), "utf8");
+            for (const [, w] of t.matchAll(/[`"']([A-ZÄÖÜ][A-ZÄÖÜ-]{2,}(?: [A-ZÄÖÜ-]{3,})*): /g)) {
+                const j = BRUCH_PRAEFIX.get(w) || BRUCH_PRAEFIX.set(w, new Map()).get(w);
+                const rel = "stamm/" + String(d).replace(/\\/g, "/");
+                j.set(rel, (j.get(rel) || 0) + 1);
+            }
+        }
+    }
+    const j = BRUCH_PRAEFIX.get(m[1]);
+    return j ? [...j].sort((a, b) => b[1] - a[1])[0][0] : null;
+}
+// der stehende Bruch einer Zeile (rein): → { id, datei, wand } oder null. Die Zeile kommt aus der Antwort (`  OFFEN …`), der Folge
+// (`o.offen`, `o.steht`) oder dem Reflex (`NERV <glied>: … — stand schon vorher`); ohne Datei (die Welt im Betrieb, `bruchFremd`) null
 function zeugeVon(z) {
     const s = String(z).trim().replace(/^OFFEN:?\s+/, "").replace(/^\(an einer Welt im Bau\)\s+/, "").replace(/^Bruch-Buch: /, "");
-    let m;
-    if ((m = /^GLIED \S+ \(([\w./:-]+)\) reißt sein Maß.* — Rot des Zeugen/.exec(s))) return { id: `glied ${m[1]}`, datei: "scripts/werkbank.cjs", wand: "GLIED_MASS (gliedRiss)" }; // prettier-ignore
-    if (/^die Bildzeit .* — Rot des Zeugen/.test(s)) return { id: "bildzeit", datei: "scripts/werkbank.cjs", wand: "FOLGE_BILDZEIT (folgeUrteil)" };
-    if (/^die Arbeit am Schirm .* — Rot des Zeugen/.test(s)) return { id: "arbeit", datei: "scripts/werkbank.cjs", wand: "FOLGE_BILDZEIT.arbeit (folgeUrteil)" }; // prettier-ignore
-    if ((m = /^NERV ([\w./-]+)[: ].* — (steht seit \d\d:\d\d:\d\d, nicht mit diesem Kopf|stand schon vorher)/.exec(s))) return { id: `nerv ${m[1]}`, datei: /^[\w-]+$/.test(m[1]) && fs.existsSync(path.join(root, "scripts", m[1] + ".cjs")) ? `scripts/${m[1]}.cjs` : null, wand: `NERV ${m[1]}` }; // prettier-ignore
-    if ((m = /^([A-ZÄÖÜ][A-ZÄÖÜ-]{2,}(?: [A-ZÄÖÜ-]{3,})*)\b.* — steht seit \d\d:\d\d:\d\d, nicht mit diesem Kopf/.exec(s))) return { id: m[1].toLowerCase(), datei: null, wand: m[1] };
+    if (bruchFremd(s)) return null;
+    let m, datei; // prettier-ignore
+    if ((m = /^NERV ([\w./-]+)[: ].* — (steht seit \d\d:\d\d:\d\d, nicht mit diesem Kopf|stand schon vorher)/.exec(s))) {
+        datei = /^[\w-]+$/.test(m[1]) && fs.existsSync(path.join(root, "scripts", m[1] + ".cjs")) ? `scripts/${m[1]}.cjs` : bruchDatei(s);
+        return datei ? { id: `nerv ${m[1]}`, datei, wand: `NERV ${m[1]}` } : null;
+    }
+    if ((m = /^([A-ZÄÖÜ][A-ZÄÖÜ-]{2,}(?: [A-ZÄÖÜ-]{3,})*)\b.* — steht seit \d\d:\d\d:\d\d, nicht mit diesem Kopf/.exec(s))) {
+        datei = bruchDatei(s);
+        return datei ? { id: m[1].toLowerCase(), datei, wand: m[1] } : null;
+    }
     return null;
 }
 // das Gedächtnis fortschreiben (rein): `alt` { e: [Ereignis], funde: { id: ms } }, die Zeilen eines Lesers `quelle` → { e, funde, neu }.
@@ -268,7 +292,7 @@ function zeugenFort(alt, zeilen, quelle, jetzt, gleichMs = ZEUGE.gleichMs) {
     const funde = Object.fromEntries(Object.entries((alt && alt.funde) || {}).filter(([, um]) => jetzt - um < ZEUGE.fensterMs));
     return { e: e.slice(-ZEUGE.max), funde, neu };
 }
-// das Bild je Zeuge (rein, `/akt` → `zeugen`): die meisten falschen Rot zuerst — [Zeuge, Zahl in 14 Tagen, Wand, Datei, vor s, Leser, der
+// das Bild je Zeuge (rein, `/akt` → `zeugen`): die meisten stehenden Brüche zuerst — [Zeuge, Zahl in 14 Tagen, Wand, Datei, vor s, Leser, der
 // jüngste Satz, Fund gesandt vor s oder null]
 function zeugenBild(g, jetzt) {
     const je = new Map();
@@ -282,7 +306,7 @@ function zeugenBild(g, jetzt) {
     const s = (ms) => Math.round((jetzt - ms) / 1000);
     return [...je].sort((a, b) => b[1].n - a[1].n || b[1].x.um - a[1].x.um).map(([id, b]) => [id, b.n, b.x.wand, b.x.datei, s(b.x.um), [...b.quellen].join("+"), b.x.satz.slice(0, 160), g.funde && g.funde[id] ? s(g.funde[id]) : null]); // prettier-ignore
 }
-// die Funde (rein): je Zeuge mit ZEUGE.fundAb falschen Rot in 14 Tagen, dessen Fund älter als ZEUGE.fundMs ist → [{ id, n, wand, datei, satz }]
+// die Funde (rein): je stehendem Bruch (ab ZEUGE.fundAb in 14 Tagen), dessen Fund älter als ZEUGE.fundMs ist → [{ id, n, wand, datei, satz }]
 const zeugenFunde = (g, jetzt) => zeugenBild(g, jetzt).filter((z) => z[1] >= ZEUGE.fundAb && (z[7] == null || z[7] * 1000 >= ZEUGE.fundMs)).map(([id, n, wand, datei, , , satz]) => ({ id, n, wand, datei, satz })); // prettier-ignore
 // das Gedächtnis buchen und die Funde melden (die eine Stelle mit Platte und Wort): → die Zeilen der Antwort, je fälligem Fund eine; der
 // Fund geht als Wort an den Halter seiner Datei (`halterVon`, derselbe Weg wie `werkbank.cjs fund`), einmal je ZEUGE.fundMs
@@ -295,13 +319,7 @@ function zeugenBuchen(zeilen, quelle, melden = false, jetzt = Date.now()) {
     const aus = [];
     if (melden)
         for (const f of zeugenFunde(n, jetzt)) {
-            const text = `ZEUGE ${f.id} feuerte ${f.n} falsche Rot in 14 Tagen (Wand ${f.wand}; zuletzt: ${f.satz.slice(0, 140)}) — Gebot 10: die Wand fällt oder wird geheilt, nie einem Zeugen zuliebe iterieren`; // prettier-ignore
-            // ohne Datei kein Halter: der Zeuge steht in der Antwort und in `/akt`, nie als Zeile an den Koordinator
-            if (!f.datei) {
-                aus.push(`FUND ohne Halter: ${text} — keine Datei trägt den Zeugen (\`/akt\` → zeugen)`);
-                n.funde[f.id] = jetzt;
-                continue;
-            }
+            const text = `OFFENER BRUCH ${f.wand} in deinem Buch ${f.datei}, ${f.n}× gelesen in 14 Tagen, er stand schon vor dem Kopf (kein Rot eines Kopfs): ${f.satz.slice(0, 180)}`; // prettier-ignore
             let an = ["halter"];
             try {
                 an = halterVon(f.datei);
@@ -329,7 +347,7 @@ function zeugenSchreiben(n) {
         return `ZEUGEN: das Gedächtnis schreibt nicht — ${String((e && e.message) || e).slice(0, 120)}`;
     }
 }
-// `werkbank.cjs zeugen [--aus <folge-*.log>[,…]]`: die Tafel der falschen Rot je Zeuge (dieselbe wie `/akt` → zeugen); `--aus` legt die
+// `werkbank.cjs zeugen [--aus <folge-*.log>[,…]]`: die Tafel der stehenden Brüche je Buch (dieselbe wie `/akt` → zeugen); `--aus` legt die
 // Geschichte, die die Folge schon schrieb, ins Gedächtnis — ein Gerät beginnt nie bei null
 function zeugenGriff() {
     let g = werkJson(ZEUGEN_FALSCH) || {};
@@ -342,12 +360,12 @@ function zeugenGriff() {
             console.log(`ZEUGEN aus ${d}: ${reihe.length} Zeilen der Folge gelesen`);
         }
         const w = zeugenSchreiben(g);
-        console.log(w || `ZEUGEN: ${n} falsche Rot neu im Gedächtnis (${ZEUGEN_FALSCH})`);
+        console.log(w || `ZEUGEN: ${n} stehende Brüche neu im Gedächtnis (${ZEUGEN_FALSCH})`);
     }
     const b = zeugenBild(g, jetzt);
-    if (!b.length) return console.log("ZEUGEN: kein falsches Rot in 14 Tagen an diesem Gerät");
-    console.log(`ZEUGEN · falsche Rot je Zeuge in 14 Tagen (ab ${ZEUGE.fundAb}: Fund an den Halter)`);
-    for (const [id, n, wand, datei, s, quellen, satz, fund] of b) console.log(`  ${String(n).padStart(3)}  ${id} · Wand ${wand}${datei ? ` (${datei})` : " (ohne Datei)"} · zuletzt vor ${Math.round(s / 60)} min, gelesen von ${quellen}${fund != null ? ` · Fund vor ${Math.round(fund / 60)} min` : ""}\n       ${satz}`); // prettier-ignore
+    if (!b.length) return console.log("ZEUGEN: kein stehender Bruch in 14 Tagen an diesem Gerät");
+    console.log(`ZEUGEN · stehende Brüche je Buch in 14 Tagen (je Tag einmal an den Halter der Datei; das Band urteilt still)`);
+    for (const [id, n, wand, datei, s, quellen, satz, fund] of b) console.log(`  ${String(n).padStart(3)}  ${id} · Bruch ${wand} (${datei}) · zuletzt vor ${Math.round(s / 60)} min, gelesen von ${quellen}${fund != null ? ` · Fund vor ${Math.round(fund / 60)} min` : ""}\n       ${satz}`); // prettier-ignore
 }
 // DIE GESCHICHTE AUS DEM LOG DER FOLGE (rein, `zeugen --aus <folge-*.log>`): was die Folge schon schrieb, mit seiner Uhr — je Zeile
 // „  OFFEN: …“ und je Teil von „  STEHT (färbt den Kopf nicht): a | b“ ihr Augenblick aus der letzten „FOLGE hh:mm“; der Tag aus der Zeit
@@ -373,36 +391,38 @@ function zeugenAusLog(text, bisMs) {
 function zeugenSelbsttest(mutante = null) {
     const f = [];
     const T = 1796666546332;
+    // die Zeilen des Bands (früher „Rot des Zeugen“) zählen nie, die drei stehenden Brüche der 14 Tage tragen ihr Buch
     const glied = "OFFEN GLIED _leuchtTakt (dirigent-kern) reißt sein Maß: 0.56 → 5.06 ms je Bild im Mittel der Sekunde (Maß 3.3 ms) — Rot des Zeugen: das Buch dirigent-kern 5.06 ms je Bild im eigenen Rauschen (Band ≤ 9,89)"; // prettier-ignore
     const zeit = "  OFFEN die Bildzeit 36 → 93 ms — Rot des Zeugen: im eigenen Rauschen (Bildzeit-Band ≤ 200 ms)";
     const nerv = "NERV diag-sprache: rot — 2 Verletzung(en) — stand schon vorher (im Bruch-Buch vor dem Tausch)";
-    const steht = "NERV diag-profiband: P: baum projiziert 274938 Dreiecke — steht seit 18:31:02, nicht mit diesem Kopf";
+    const bank = "BANK: _bodenFarbeAt liest an der Kachel 12,-7 ohne ihre Hydrosphäre [Akt 4 · folge · lesen] — steht seit 07:55:57, nicht mit diesem Kopf"; // prettier-ignore
+    const feuchte = "FEUCHTE: _feuchteAt liest an der Kachel 3,9 ohne ihre Hydrosphäre — steht seit 08:12:40, nicht mit diesem Kopf";
+    const verkehr = "VERKEHR: die Spur 274938 bricht am Knoten — steht seit 18:31:02, nicht mit diesem Kopf";
     const echt = "ROT GLIED kosten (bild-kosten) reißt sein Maß: 0.50 → 8.00 ms · Rot des Buchs";
-    const id = (z) => (zeugeVon(z) || {}).id || null;
-    const ids = [glied, zeit, nerv, steht, echt, "  OFFEN Sprosse a.b reißt an 2 Orten: x"].map(id);
-    if (JSON.stringify(ids) !== '["glied dirigent-kern","bildzeit","nerv diag-sprache","nerv diag-profiband",null,null]') f.push(`die Zeugen der Zeilen: ${JSON.stringify(ids)}`); // prettier-ignore
-    if ((zeugeVon(nerv) || {}).datei !== "scripts/diag-sprache.cjs") f.push(`die Datei des Nervs: ${JSON.stringify(zeugeVon(nerv))}`);
-    const baum = zeugeVon("NERV ankunft3 · Baum 9611434c+WIP: der Glieder-Läufer endete (Ausgang 1) [Akt 900560 · ankunft3 · lesen] — steht seit 07:55:57, nicht mit diesem Kopf"); // prettier-ignore
-    if (!baum || baum.datei !== null) f.push(`der Nerv eines Baums trägt keine Datei: ${JSON.stringify(baum)}`);
-    // ein stehendes Rot ist EIN Ereignis, solange es steht (die Folge liest es an jedem Kopf neu)
-    const s2 = zeugenFort(zeugenFort({}, [steht], "folge", T), [steht.replace("274938", "275001")], "folge", T + 3600e3);
-    if (s2.e.length !== 1) f.push(`ein stehendes Rot an zwei Köpfen: ${s2.e.length} Ereignisse statt 1`);
+    const tuer = "TÜR: Akt 785 (wuchs3 · bild) hielt die Welt 60 s — steht seit 09:01:02, nicht mit diesem Kopf";
+    const baum = "NERV ankunft3 · Baum 9611434c+WIP: der Glieder-Läufer endete (Ausgang 1) [Akt 900560 · ankunft3 · lesen] — steht seit 07:55:57, nicht mit diesem Kopf"; // prettier-ignore
+    const wo = (z) => { const w = zeugeVon(z); return w ? `${w.id}@${w.datei}` : null; }; // prettier-ignore
+    const ids = [glied, zeit, nerv, bank, feuchte, verkehr, echt, tuer, baum, "  OFFEN Sprosse a.b reißt an 2 Orten: x"].map(wo);
+    if (JSON.stringify(ids) !== '[null,null,"nerv diag-sprache@scripts/diag-sprache.cjs","bank@stamm/gelaende-boden.js","feuchte@stamm/gelaende-boden.js","verkehr@stamm/siedlung-verkehr.js",null,null,null,null]') f.push(`die Brüche der Zeilen: ${JSON.stringify(ids)}`); // prettier-ignore
+    // ein stehender Bruch ist EIN Ereignis, solange er steht (die Folge liest ihn an jedem Kopf neu)
+    const s2 = zeugenFort(zeugenFort({}, [verkehr], "folge", T), [verkehr.replace("274938", "275001")], "folge", T + 3600e3);
+    if (s2.e.length !== 1) f.push(`ein stehender Bruch an zwei Köpfen: ${s2.e.length} Ereignisse statt 1`);
     // das Log der Folge: die Uhr der letzten Zeile „FOLGE hh:mm“, eine Uhr nach der Datei gehört dem Tag davor
     const bis = new Date(2026, 11, 7, 19, 30).getTime();
-    const lg = zeugenAusLog(`FOLGE 23:50 → origin/welt a: x\n  OFFEN: ${zeit.trim().replace(/^OFFEN /, "")}\nFOLGE 19:05 → origin/welt b: y\n  OFFEN: Sprosse a.b reißt\n  STEHT (färbt den Kopf nicht): ${steht} | HÖHE: x [Akt 1 · folge · lesen] — steht seit 17:46:39, nicht mit diesem Kopf … 4`, bis); // prettier-ignore
-    if (lg.length !== 4 || lg[0][1] !== new Date(2026, 11, 6, 23, 50).getTime() || lg[3][1] !== new Date(2026, 11, 7, 19, 5).getTime() || lg.map((x) => (zeugeVon(x[0]) || {}).id || "-").join() !== "bildzeit,-,nerv diag-profiband,höhe") f.push(`das Log der Folge: ${JSON.stringify(lg.map((x) => [x[0].slice(0, 30), x[1]]))}`); // prettier-ignore
+    const lg = zeugenAusLog(`FOLGE 23:50 → origin/welt a: x\n  OFFEN: ${zeit.trim().replace(/^OFFEN /, "")}\nFOLGE 19:05 → origin/welt b: y\n  OFFEN: Sprosse a.b reißt\n  STEHT (färbt den Kopf nicht): ${verkehr} | ${bank} … 4`, bis); // prettier-ignore
+    if (lg.length !== 4 || lg[0][1] !== new Date(2026, 11, 6, 23, 50).getTime() || lg[3][1] !== new Date(2026, 11, 7, 19, 5).getTime() || lg.map((x) => (zeugeVon(x[0]) || {}).id || "-").join() !== "-,-,verkehr,bank") f.push(`das Log der Folge: ${JSON.stringify(lg.map((x) => [x[0].slice(0, 30), x[1]]))}`); // prettier-ignore
     // dieselbe Form binnen 10 min ist ein Ereignis (Antwort, Nachreicher, Folge), eine Stunde später ein zweites
-    let g = zeugenFort({}, [glied, zeit, echt], "tausch", T);
-    g = zeugenFort(g, [glied.replace("5.06", "5.11")], "nachreich", T + 60e3, mutante === "jede Lesung" ? 0 : ZEUGE.gleichMs);
-    if (g.e.length !== 2) f.push(`ein Augenblick, zwei Leser: ${g.e.length} Ereignisse statt 2`);
-    g = zeugenFort(g, [glied], "folge", T + 3600e3);
+    let g = zeugenFort({}, [glied, zeit, nerv, echt], "tausch", T);
+    g = zeugenFort(g, [nerv.replace("2 Verletzung", "3 Verletzung")], "nachreich", T + 60e3, mutante === "jede Lesung" ? 0 : ZEUGE.gleichMs); // prettier-ignore
+    if (g.e.length !== 1) f.push(`ein Augenblick, zwei Leser: ${g.e.length} Ereignisse statt 1`);
+    g = zeugenFort(g, [nerv], "folge", T + 3600e3);
     let b = zeugenBild(g, T + 3600e3);
-    if (!b.length || b[0][0] !== "glied dirigent-kern" || b[0][1] !== 2 || b[0][5] !== "tausch+folge") f.push(`das Bild je Zeuge: ${JSON.stringify(b[0])}`); // prettier-ignore
+    if (!b.length || b[0][0] !== "nerv diag-sprache" || b[0][1] !== 2 || b[0][5] !== "tausch+folge") f.push(`das Bild je Bruch: ${JSON.stringify(b[0])}`); // prettier-ignore
     const fu = zeugenFunde(g, T + 3600e3);
-    if (fu.length !== 1 || fu[0].id !== "glied dirigent-kern" || fu[0].datei !== "scripts/werkbank.cjs") f.push(`der Fund ab zwei: ${JSON.stringify(fu)}`); // prettier-ignore
+    if (fu.length !== 1 || fu[0].id !== "nerv diag-sprache" || fu[0].datei !== "scripts/diag-sprache.cjs") f.push(`der Bruch an seinen Halter: ${JSON.stringify(fu)}`); // prettier-ignore
     // gesandt heißt still für einen Tag; nach 14 Tagen fällt das Ereignis aus dem Fenster
-    g.funde["glied dirigent-kern"] = T + 3600e3;
-    if (zeugenFunde(g, T + 7200e3).length) f.push("ein gesandter Fund kehrt binnen eines Tages wieder");
+    g.funde["nerv diag-sprache"] = T + 3600e3;
+    if (zeugenFunde(g, T + 7200e3).length) f.push("ein gesandter Bruch kehrt binnen eines Tages wieder");
     if (zeugenBild(zeugenFort(g, [], "folge", T + 15 * 864e5), T + 15 * 864e5).length) f.push("ein Ereignis älter als 14 Tage zählt noch");
     return f;
 }
@@ -491,5 +511,5 @@ function bruchFremd(b) {
     return null;
 }
 
-Object.assign(WERKBANK_NAMEN, { abdruckBefehl, FOLGE_OHNE_WELT, FOLGE_BILDZEIT, klassenSprung, RAUSCH, rauschBand, zeugeUeber, zeugeGrund, folgeUrteil, GLIED_MASS, GLIED_LESER, gliedRiss, rauschSelbsttest, ZEUGEN_FALSCH, ZEUGE, zeugeVon, zeugenFort, zeugenBild, zeugenFunde, zeugenBuchen, zeugenSchreiben, zeugenGriff, zeugenAusLog, zeugenSelbsttest, FOLGE_BLICK, blickWandert, KLASSE_FAMILIE, klasseName, wortImDiff, kopfKann, bruchForm, SPROSSE_BRUCH, BRUCH_STAND_JS, bruchAlt, bruchFormen, stimmeNeu, stimmeSteht, bruchFremd }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { abdruckBefehl, FOLGE_OHNE_WELT, FOLGE_BILDZEIT, klassenSprung, RAUSCH, rauschBand, zeugeUeber, folgeUrteil, GLIED_MASS, GLIED_LESER, gliedRiss, rauschSelbsttest, ZEUGEN_FALSCH, ZEUGE, bruchDatei, zeugeVon, zeugenFort, zeugenBild, zeugenFunde, zeugenBuchen, zeugenSchreiben, zeugenGriff, zeugenAusLog, zeugenSelbsttest, FOLGE_BLICK, blickWandert, KLASSE_FAMILIE, klasseName, wortImDiff, kopfKann, bruchForm, SPROSSE_BRUCH, BRUCH_STAND_JS, bruchAlt, bruchFormen, stimmeNeu, stimmeSteht, bruchFremd }); // prettier-ignore
 module.exports = { binden: () => { ({ SELBST, SW_LIB, WL, autorName, endeMit, fs, halterVon, hat, jsonLesen, opt, path, root, selbsttestEnde, werkJson } = WERKBANK_NAMEN); } }; // prettier-ignore
