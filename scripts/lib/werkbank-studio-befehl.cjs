@@ -394,7 +394,7 @@ function studioHilfe(name, wurzel = root) {
     ].join("\n");
 }
 // die Worte, die `studio <name> reihe` liest (die Reihe hier, Tür und Gerät der Werkbank) — jedes andere verweigert beim Namen
-const REIHE_WORTE = new Set(["tuer", "geraet", "gast-hier", "query", "wort", "werk", "fov", "nach", "mass", "rahmen", "kopf", "sicht-neu", "uhr", "welt", "sichten", "neben", "feld", "fahrt", "stelle", "port", "datei", "gast", "stand", "meister"]); // prettier-ignore
+const REIHE_WORTE = new Set(["tuer", "geraet", "gast-hier", "query", "wort", "werk", "fov", "nach", "mass", "rahmen", "kopf", "sicht-neu", "uhr", "jahr", "welt", "sichten", "neben", "feld", "fahrt", "stelle", "port", "datei", "gast", "stand", "meister"]); // prettier-ignore
 async function studioBefehl(a) {
     // (A21) `studio <name> hilfe` ist Text aus den Dateien, an jedem Gerät, vor jeder Tür
     if (a[1] === "hilfe") return console.log(studioHilfe(a[0]));
@@ -533,6 +533,8 @@ async function studioBefehl(a) {
             if (!(u >= 0 && u <= 24)) throw new Absage(`studio reihe --uhr: Bruchteil des Tags 0–1 oder Stunden bis 24 — „${opt("--uhr")}“`);
             b.uhr = +(u > 1 ? u / 24 : u).toFixed(4);
         }
+        // DAS JAHR DES RUFERS (platz5, C51; `jahrDerReihe` im Halter prüft es): 0–1 ab Frühlingsanfang oder fruehling|sommer|herbst|winter
+        if (opt("--jahr") != null) b.jahr = String(opt("--jahr"));
         // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
         if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
         b.sichten = studioSichten(opt("--sichten", ""));

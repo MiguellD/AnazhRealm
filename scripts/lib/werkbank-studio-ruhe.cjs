@@ -379,6 +379,41 @@ function studioEingepasstOhneWerk(wahl, neben) {
     if (!neben || !neben.length || !wahl || wahl.werk || wahl.gereicht || wahl.nach) return null;
     return "VERWEIGERT eingepasst: die Reihe nennt kein Werk (Wahl Vorgabe) — kein Bogen neben die Referenz (er zeigte, was die Szene trägt, nie das Werk der Reihe); `--nach` gibt { kind, preset, seed } zurück und legt window.__g, oder `--werk` reicht es"; // prettier-ignore
 }
+// (rein; platz5, C51) DAS JAHR DER REIHE: die Bühne stand im Jahr der Heimat-Welt (Dezember → Schnee auf dem Moos, L* 93,6 gegen 59,1
+// des Fotos). Die Reihe steht im Jahr des Rufers (`--jahr` 0..1 oder fruehling|sommer|herbst|winter), sonst im Tag der Aufnahme ihrer
+// Referenz („aufgenommen JJJJ-MM-TT“ in der INDEX-Zeile), sonst im Hochsommer. Phase 0 = Frühlingsanfang (Tag 79,5 des Jahrs, die
+// Tagundnachtgleiche um den 20. März); Halling 2013, geograph 3694361, aufgenommen 2013-10-05 → Phase 0,54 → { jahr, grund }
+const JAHR_WORTE = { fruehling: 0.125, sommer: 0.375, herbst: 0.625, winter: 0.875 };
+function jahrAusDatum(j, m, t) {
+    const tag = (Date.UTC(j, m - 1, t) - Date.UTC(j, 0, 1)) / 864e5;
+    return +(((((tag - 79.5) / 365.25) % 1) + 1) % 1).toFixed(4);
+}
+function jahrDerReihe(wort, zeilen) {
+    if (wort != null && wort !== "") {
+        const w = String(wort).trim().toLowerCase();
+        const n = w in JAHR_WORTE ? JAHR_WORTE[w] : Number(w.replace(",", "."));
+        if (!(n >= 0 && n <= 1)) throw new Absage(`studio reihe --jahr „${wort}“ — erwartet 0..1 (0 = Frühlingsanfang) oder fruehling|sommer|herbst|winter`); // prettier-ignore
+        return { jahr: n, grund: `--jahr ${w}` };
+    }
+    for (const z of zeilen || []) {
+        const m = /aufgenommen\s+(\d{4})-(\d{2})-(\d{2})/.exec(String(z || ""));
+        if (m) return { jahr: jahrAusDatum(+m[1], +m[2], +m[3]), grund: `die Referenz, aufgenommen ${m[1]}-${m[2]}-${m[3]}` };
+    }
+    return { jahr: JAHR_WORTE.sommer, grund: "Vorgabe Hochsommer (weder --jahr noch ein Aufnahme-Tag der Referenz)" };
+}
+function jahrInAdresse(query, jahr) {
+    const q = String(query || "");
+    if (typeof jahr !== "number" || !(jahr >= 0 && jahr <= 1) || /(^|&)jahr=/.test(q)) return q;
+    return `${q ? q + "&" : ""}jahr=${+jahr.toFixed(4)}`;
+}
+// (rein; platz5, C51) DIE SEITE ZEIGT DAS WERK DES RUFERS: trägt die Reihe `--nach` und keine `--sichten`, war die Seite die Kamera der
+// Bühne (gelaende :4475: das Lagerfeuer neben dem Moos). Die Seite rahmt window.__g wie `S.rahmen` der Hülle (25° neben der Achse,
+// Neigung 0,2, Abstand rad·1,12/sin(fov/2)) → Code, der { ort, ziel } oder null gibt; null verweigert beim Namen
+function studioSeiteDesWerks(fov) {
+    const f = Number(fov) > 0 ? Number(fov) : 50;
+    return `(() => { const g = window.__g; if (!g || !g.traverse) return null; g.updateMatrixWorld(true); let b = null; g.traverse((m) => { if (!m.geometry || m.visible === false) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingBox) return; const x = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); b = b ? b.union(x) : x; }); if (!b || b.isEmpty()) return null; const c = b.getCenter(b.min.clone()); const rad = Math.max(0.05, b.getSize(b.min.clone()).length() / 2); const weit = (rad * 1.12) / Math.sin((${f} * Math.PI) / 360); const az = 0.44, ne = 0.2; return { ort: [c.x + Math.sin(az) * Math.cos(ne) * weit, c.y + Math.sin(ne) * weit, c.z + Math.cos(az) * Math.cos(ne) * weit], ziel: [c.x, c.y, c.z] }; })()`; // prettier-ignore
+}
+const STUDIO_SEITE_OHNE_WERK = "VERWEIGERT Seite: `--nach` legte kein window.__g mit Geometrie — kein Bild der Bühnenkamera unter dem Namen des Werks (es zeigte, was die Bühne trägt)"; // prettier-ignore
 function studioLastZeile(last, vor) {
     if (last.unbekannt) return `  LAST ${last.werk ? `${last.werk} (${last.von}) — ` : ""}${last.unbekannt}`;
     const t = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
@@ -640,5 +675,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -2,7 +2,7 @@
 // werkbank-studio-halter.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioHalter
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
 
 async function studioHalter() {
     const meister = studioMeister();
@@ -466,7 +466,10 @@ async function studioHalter() {
         // sie ihr nicht (huelle `uhrDerAdresse`; kleid2 8.12.: Vorher Zug 98 nachts, Nachher Zug 105 mittags)
         const qy = RB_LIB().uhrInAdresse(z.query, reihe && reihe.name === z.name ? reihe.uhr : null);
         z.uhrAdresse = qy !== String(z.query || "") ? reihe.uhr : null;
-        const url = `${ORT}/${studioSeite(z.name)}${qy ? "?" + qy : ""}`;
+        // (platz5, C51) das Jahr der Reihe steht in der Adresse (`jahrDerReihe`): die Bühne nimmt es vor dem Jahr der Heimat-Welt
+        const qj = jahrInAdresse(qy, reihe && reihe.name === z.name ? reihe.jahr : null);
+        z.jahrAdresse = qj !== qy ? reihe.jahr : null;
+        const url = `${ORT}/${studioSeite(z.name)}${qj ? "?" + qj : ""}`;
         try {
             const geladen = new Promise((ja, nein) => {
                 const u = setTimeout(() => ((geladenWarter = null), nein(new Error(`studio: ${url} lud nicht binnen 120 s`))), 120000);
@@ -651,7 +654,14 @@ async function studioHalter() {
         if (R === reihe)
             phase = await werte(`(() => { const U = (window.__studio || {}).takt; if (!U || !U.stelle) return null; return +U.stelle(${R.phase == null ? "Math.round(U.uhr * 60) / 60" : Number(R.phase)}).toFixed(4); })()`).catch((e) => (o.fehler.push(`die Phase der Reihe: ${fehlerText(e).split("\n")[0]}`), null)); // prettier-ignore
         if (phase != null && R.phase == null) R.phase = phase;
-        const sichten = R.sichten && R.sichten.length ? R.sichten : [{ name: "seite" }];
+        let sichten = R.sichten && R.sichten.length ? R.sichten : [{ name: "seite" }];
+        // (platz5, C51) DIE SEITE ZEIGT DAS WERK DES RUFERS (`studioSeiteDesWerks`): mit `--nach` und ohne `--sichten` rahmt sie
+        // window.__g; legte `--nach` keins, verweigert sie beim Namen — nie die Kamera der Bühne unter dem Namen des Werks
+        if (R.nach && !(R.sichten && R.sichten.length) && !ohneWerk) {
+            const s = await werte(studioSeiteDesWerks(R.fov)).catch(() => null);
+            if (s && s.ort) sichten = [{ name: "seite", ort: s.ort, ziel: s.ziel }];
+            else (sichten = []), o.fehler.unshift(STUDIO_SEITE_OHNE_WERK);
+        }
         // das Nachher bleibt als Leinwand in der Seite (STUDIO_POSE `merke`); nur die Seite ohne Pose reist als PNG
         const nachher = {};
         for (const v of ohneWerk ? [] : sichten) {
@@ -685,7 +695,7 @@ async function studioHalter() {
         // das Werk der Brücke (`bruecke.werk()`, dasselbe, das die Welt durchs Tor bekommt) — die Last kennt es nur, wo ein Kern es baut
         const bw = await werte("(() => { try { const w = window.__studio.bruecke.werk(); return w ? { kind: w.kind || w.art || null, preset: w.preset || w.rezept || null, seed: w.seed == null ? null : w.seed } : null; } catch (e) { return null; } })()").catch(() => null); // prettier-ignore
         const bwName = bw && bw.kind ? `${bw.kind} ${bw.preset} Same ${bw.seed == null ? "?" : bw.seed}` : null;
-        const wahl = { werk: (R.nach && o.last && o.last.werk) || bwName || (o.last && o.last.werk) || null, query: String(z.query || "").split("&").filter((p) => p && !/^uhr=/.test(p)).join("&"), worte: z.worte || [], ...(z.werk ? { gereicht: z.werk } : {}), ...(Object.keys(nachArt).length ? { nach: nachArt } : {}) }; // prettier-ignore
+        const wahl = { werk: (R.nach && o.last && o.last.werk) || bwName || (o.last && o.last.werk) || null, query: String(z.query || "").split("&").filter((p) => p && !/^(uhr|jahr)=/.test(p)).join("&"), worte: z.worte || [], ...(z.werk ? { gereicht: z.werk } : {}), ...(Object.keys(nachArt).length ? { nach: nachArt } : {}) }; // prettier-ignore
         const la = (R.nach && o.last && o.last.art) || (bw && bw.kind ? bw : null) || (o.last && o.last.art) || {};
         // (platz5, C51) DIE EINGEPASSTE REIHE MISST DAS WERK DES RUFERS (`studioEingepasstOhneWerk`): ohne Werk kein Bogen, die
         // Verweigerung steht vorn; mit `--nach` nimmt das Einpassen nur window.__g, nie was die Szene sonst trägt
@@ -1069,8 +1079,20 @@ async function studioHalter() {
             const vor = reihe && reihe.name === z.name && !neu ? reihe : null;
             // die Stunde des Rufers (`--uhr`, platz9 A21a) vor der Stunde der Seite, die bleibt — nie die Stunde eines anderen Studios
             const uhr = b.uhr != null ? b.uhr : z.geladen && !neu ? await werte(STUDIO_UHR).catch(() => null) : null;
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
-            const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr);
+            // (platz5, C51) das Jahr des Rufers (`--jahr`), sonst der Aufnahme-Tag der Referenz (ihre INDEX-Zeile), sonst Hochsommer
+            const zeilen = (b.neben || []).map((d) => {
+                try {
+                    // die Referenz heißt `<ordner>/<datei>` unter referenz/anker (am Gast-Gerät steht sie im Gast-Baum, nie am Pfad des Rufers)
+                    const t = String(d).split(/[\\/]/).filter(Boolean);
+                    const n = t[t.length - 1];
+                    return fs.readFileSync(path.join(root, "referenz", "anker", t[t.length - 2] || "", "INDEX.csv"), "utf8").split(/\r?\n/).find((l) => l.startsWith(n + ";")) || ""; // prettier-ignore
+                } catch (e) {
+                    return "";
+                }
+            });
+            const jr = jahrDerReihe(b.jahr, zeilen);
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, jahr: jr.jahr, jahrGrund: jr.grund, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
+            const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr) && (/(^|&)jahr=/.test(z.query || "") || z.jahrAdresse === jr.jahr); // prettier-ignore
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }
         const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
@@ -1167,4 +1189,4 @@ async function studioHalter() {
 }
 
 Object.assign(WERKBANK_NAMEN, { studioHalter }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore
