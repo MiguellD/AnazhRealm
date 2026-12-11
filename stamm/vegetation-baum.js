@@ -10,23 +10,8 @@ class AnazhRealm_vegetation_baum {
     // Zustand, der vor ihm reiste. Der Faden rechnet nah zuerst nach `rang` (Abstand² der nächsten Zelle beim Senden, ohne Rang
     // zuerst) und merkt seine geborenen Darts am `stand` (`_waldStandSchluessel`; ohne ihn rechnet er jede Zelle neu). Leser:
     // die Schlange des Walds (`_waldFadenSchicken`).
-    // DIE BAHN DES AUFTRAGS (platz7 B1c, `WALD_PLAN.bahnen`): die lebende Bahn mit den wenigsten offenen Aufträgen; trägt jede
-    // schon einen und fehlt eine, wird die nächste geboren (`_nebenFaden`, derselbe volle Stand) — ohne Last bleibt es EIN Faden.
-    _waldBahn() {
-        const alle = this._nebenFaeden;
-        let wahl = "wald",
-            min = Infinity;
-        for (let i = 0; i < AnazhRealm.WALD_PLAN.bahnen; i++) {
-            const name = i ? "wald-" + (i + 1) : "wald";
-            const f = alle && alle.get(name);
-            const n = f ? f.pending.size : -1;
-            if (n < 0 && min > 0) return name; // die nächste Bahn entsteht erst, wenn jede lebende arbeitet
-            if (n >= 0 && n < min) [wahl, min] = [name, n];
-        }
-        return wahl;
-    }
     _voxelWorkerWaldDarts(zellen, seedInt, extras, rang, stand = null) {
-        return this._nebenAuftrag(this._waldBahn(), { type: "wald-darts", zellen, seedInt, extras, rang, stand }, [
+        return this._nebenAuftrag("wald", { type: "wald-darts", zellen, seedInt, extras, rang, stand }, [
             zellen.buffer,
         ]).then((msg) => ({
             anzahl: new Int32Array(msg.anzahl),
