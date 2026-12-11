@@ -2790,11 +2790,13 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
                     } catch {}
                     const h = t && t.halter;
                     const wartet = t && (t.reihe || []).some((a) => a.id === id);
-                    if (!h || h.id === id || !wartet) return h && h.id === id && ende(); // dran (oder fertig): die Wache schweigt
-                    const zeile = `[tür] ${weg} wartet auf Akt ${h.nr}: ${h.autor} · ${h.was}, seit ${h.seitS} s`;
-                    if (zeile.replace(/seit \d+ s/, "") !== gesagt || Date.now() - zuletzt > 15000) {
+                    // DIE PACHT (A48, `gliedBild`): zwischen den Akten eines fremden Paars ist die Tür leer und doch nicht frei — die Wache nennt Halter und Rest
+                    const g = t && t.glied && t.glied.autor !== werkbankAutor() ? t.glied : null;
+                    if ((!h && !g) || (h && h.id === id) || !wartet) return h && h.id === id && ende(); // dran (oder fertig): die Wache schweigt
+                    const zeile = `[tür] ${weg} wartet auf ${h ? `Akt ${h.nr}: ${h.autor} · ${h.was}, seit ${h.seitS} s` : ""}${g ? `${h ? " · " : ""}das Paar von ${g.autor} (${g.akte} Akte, Rest ≤ ${g.restS} s)` : ""}`; // prettier-ignore
+                    if (zeile.replace(/(seit|Rest ≤) \d+ s/g, "") !== gesagt || Date.now() - zuletzt > 15000) {
                         console.error(zeile);
-                        [gesagt, zuletzt] = [zeile.replace(/seit \d+ s/, ""), Date.now()];
+                        [gesagt, zuletzt] = [zeile.replace(/(seit|Rest ≤) \d+ s/g, ""), Date.now()];
                     }
                     if (frist && Date.now() - t0 > frist * 1000) {
                         ende();

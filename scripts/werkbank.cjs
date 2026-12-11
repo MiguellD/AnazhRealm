@@ -646,6 +646,18 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
     // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
     if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile; der EINE Finder findet jede Art in jedem Weg (Leib, Satz, Feld, Gespann, Instanz, Bestand) beim deutschen, Kern- und Seelen-Namen und den Bewohner ohne Leib an seinem Ort zur Stunde"); // prettier-ignore
+    // DIE PACHT DER TÜR (A48, scripts/lib/tuer-wege.cjs `gliedWahl`): `paar auf` hält die Tür für das eigene Paar, bevor das Vorher fällt,
+    // `paar zu` gibt sie frei (sonst schließen `tausch --zurueck` oder die Frist); `paar --selbsttest` spielt den 11.12. nach
+    if (cmd === "paar" && SELBST) {
+        const P = require("./lib/tuer-wege.cjs").paarSelbsttest();
+        console.log(`PAAR 11.12. 17:10–17:40 nachgespielt: verlorene Nachher ohne Pacht ${P.ohne.verloren} → mit Pacht ${P.mit.verloren} · Wartezeit eines Paars im Mittel ${P.ohne.wartenMittelS.toFixed(1)} → ${P.mit.wartenMittelS.toFixed(1)} s (längster Akt ${P.ohne.wartenMaxS} → ${P.mit.wartenMaxS} s) · NERV gliedHaelt: Mutante ${P.mutante.nerv}, mit Pacht ${P.mit.nerv}`); // prettier-ignore
+        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 90 s ein, die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt"); // prettier-ignore
+    }
+    if (cmd === "paar") {
+        const o = await rufe("/paar", { zu: argv[1] === "zu" });
+        console.log(o && o.fehler ? `paar: ${o.fehler}` : `paar ${o.paar} · ${o.autor || "?"} — die Pacht hält die Tür bis zur Gnade (90 s nach dem letzten eigenen Akt, höchstens 240 s)`); // prettier-ignore
+        return;
+    }
     if (cmd === "fahrt" && SELBST) return selbsttestEnde([...FAHRT_LIB().fahrtSelbsttest(), ...(await require("./lib/tuer-wege.cjs").wegeSelbsttest()).map((x) => "Wege der Tür: " + x), ...tuerWegeSelbsttest().map((x) => "Lader: " + x)], "die Wege der Tür (reise1): die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die Fahrt am Ort je Schritt ein Bild im Akt, am fernen Ort EINE Schau, die Bahn folgt dem Ding mit seiner Kennung; der Lader lädt einen getauschten Text, hält die vorige Fassung bei einem Wurf und lässt den Stempel ohne die heißen Wege; die Achse liest abstand (log), takt, regler:<id> und jede andere mit --stelle, weist Unsinn ab; der Sprung steht nach Iglewicz-Hoaglin (M > 3,5) bei der Reihe, die einmal springt, nie bei der fließenden und nie unter dem Boden des Bilds; die MUTANTE Mittel+σ verpasst ihn; ΔBild, die Fahrt mit Sprung beim Namen und der Streifen mit rotem Rand lesen sich"); // prettier-ignore
     if (cmd === "fahrt") return fahrtBefehl(a);
     if (cmd === "reise") return reiseBefehl(a);
