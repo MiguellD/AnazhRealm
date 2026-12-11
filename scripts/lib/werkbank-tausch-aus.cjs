@@ -409,6 +409,19 @@ function bildPoseLesen(datei) {
     if (!(fov > 0 && fov < 180)) throw new Absage(`--horizont: ${path.basename(String(datei))} trägt keine abnahme.json mit pose.fov — der Bildwinkel steht neben dem Bild, nie in der Hand`); // prettier-ignore
     return { fov, ort: Array.isArray(p.ort) ? p.ort.map(Number) : null, blick: Array.isArray(p.blick) ? p.blick.map(Number) : null };
 }
+// DIE KANTE AM BODEN (rein, werkzeug2 11.12., B14a): ein Strahl `grad` unter der Waagrechten aus h km über der Kugel R trifft sie in
+// t = (R+h)·k/(sin a + √(sin² a − k)), k = 1 − (R/(R+h))² (Strahl-Kugel-Schnitt wie feldPanorama), die Kimm liegt √((R+h)² − R²) fern
+// (Bowditch 2002: 10 km → 357 km). Liegt die Kante im Bild VOR der Kimm, zeigt das Bild den Boden dahinter nicht — das misst
+// die Luft (Extinktion), nicht den Bildwinkel (Vorversuch Studio kimm: fov 30 / 34,2 → 0,009 / 0,013°).
+function horizontKanteKm(R, hKm, grad) {
+    const Rh = R + hKm;
+    const k = 1 - (R / Rh) ** 2;
+    const s = Math.sin((grad * Math.PI) / 180);
+    const kimmKm = Math.sqrt(Rh * Rh - R * R);
+    if (!(hKm > 0)) return null;
+    if (!(s * s >= k)) return { kanteKm: kimmKm, kimmKm }; // der Strahl streift über die Kugel: die Kante IST die Kimm
+    return { kanteKm: (Rh * k) / (s + Math.sqrt(s * s - k)), kimmKm };
+}
 async function horizontZeile(datei, pose) {
     if (!argv.includes("--horizont") || !datei || !fs.existsSync(datei)) return;
     const P = require("../../planet-core.js");
@@ -428,6 +441,8 @@ async function horizontZeile(datei, pose) {
     const pr = P.horizontProbe(welt.R);
     const g = (x, n = 3) => (x == null ? "—" : x.toFixed(n).replace(".", ","));
     console.log(`  HORIZONT bei Auge ${g(hKm, 3)} km über dem Meer (R ${welt.R} km, Sichtfeld ${fov}°, Achse ${g(nick, 2)}°): im Bild ${L ? g(L.grad) : "—"}° (Zeile ${L ? g(L.zeile, 1) : "—"}, Streuung ${L ? g(L.streuungGrad, 3) : "—"}° über ${L ? L.baender : 0} Bänder) · Gesetz acos(R/(R+h)) ${g(soll)}° · horizont_senkung_bild_abw_grad ${L ? g(Math.abs(L.grad - soll)) : "—"} (Soll ≤ 0,1)`); // prettier-ignore
+    const kd = L ? horizontKanteKm(welt.R, hKm, -L.grad) : null;
+    if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)} (die Luft deckt den Boden dahinter: Glied Licht/Luft, nie der Bildwinkel)`); // prettier-ignore
     console.log(`  HORIZONT-PROBE des Kerns: Leser ±${g(pr.abwGrad, 4)}° · flacher Mutant ${g(pr.mutantAbwGrad, 2)}° ${pr.mutantAbwGrad > 0.1 ? "ROT (wie er soll)" : "GRÜN (der Leser sieht den flachen Boden nicht!)"} · Nerv horizontHaelt ${pr.nervFeuert && pr.nervStill ? "feuert gereizt, still am Planeten" : "TAUB"}`); // prettier-ignore
 }
 async function bildBeleg(o, pose = null) {
@@ -445,5 +460,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungZeile, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
