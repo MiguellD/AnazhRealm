@@ -6497,20 +6497,22 @@
         const lager = t0 && t0.lager >= 1 && t0.lager <= 3 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
         if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
         else if (!(faltung > 0) && !(m > 0)) G = Object.freeze({ ...FELS_GEO_HEIMAT, lager });
-        else {
-            const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
-            const k = TAU / FALTUNG.lambda;
-            G = Object.freeze({
-                te: FELS_TE,
-                cs: Math.cos(fall),
-                sn: Math.sin(fall),
-                amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
-                k,
-                lager,
-            });
-        }
+        else G = felsGeoFalte(faltung, m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen, lager);
         _felsGeoMemo.set(L.erbgut, G);
         return G;
+    }
+    // Die Geologie der gefalteten Lage aus dem Feld `faltung` 0..1, der Fallrichtung und dem Lager — reine Funktion, EINE Quelle
+    // für die Welt (felsGeologie) und die Felswand des Studios (C14; Currie, Patnode & Trump 1962: λ ≈ 27 t, Schenkel ≤ 60°).
+    function felsGeoFalte(faltung, fall, lager) {
+        const k = TAU / FALTUNG.lambda;
+        return Object.freeze({
+            te: FELS_TE,
+            cs: Math.cos(fall),
+            sn: Math.sin(fall),
+            amp: Math.tan((Math.max(0, Math.min(1, faltung)) * FALTUNG.grad * Math.PI) / 180) / k,
+            k,
+            lager: lager | 0,
+        });
     }
     // Die Bank-Höhe über der Lage (y) an h1 — die Heimat ohne Falte rechnet genau die alte Summe.
     const bankYO = (o, G, y, h1) => {
@@ -13822,6 +13824,7 @@
         felsFein: felsFeinO,
         felsWelle: felsWelleO,
         felsGeologie,
+        felsGeoFalte,
         felsEinfall,
         felsFalte,
         faltungHaelt,
