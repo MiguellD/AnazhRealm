@@ -760,7 +760,8 @@ class AnazhRealm_gelaende_boden {
     // ihrer Leser um den Spieler. Bis hier bestellte die Frage ± 2 048 m (`wasserStrom`) Kacheln, die der Räum-Gang
     // jenseits von 1 280 m (`_hydroReichweite`) warf, und die Frage bestellte sie neu: am Fluss −258 | −1133 in 60 s neunmal
     // geworfen, 4 · 3 · 5-mal bestellt, die Wasser-Wand der Nachwache 900 s in `__wasserDamm`.
-    _ensureHydroTilesAround(x, z, r) {
+    // `zusagen` (B1d): wer nur auf SEINEN Kasten wartet, sammelt hier die Zusagen der fehlenden Kacheln — nie die der Welt
+    _ensureHydroTilesAround(x, z, r, zusagen) {
         const h = this.state.hydrosphere;
         if (!h || !h.ready) return 0; // vor dem Worldgen gibt es keine Wahrheit zu kacheln
         const size = AnazhRealm.HYDROSPHERE.regionSize;
@@ -780,7 +781,8 @@ class AnazhRealm_gelaende_boden {
                 H.set(key, jetzt);
                 if (this.state.hydroTiles.has(key)) continue;
                 fehlt++;
-                this._hydroBestellen(key, { x: rx * size - half, z: rz * size - half });
+                const zusage = this._hydroBestellen(key, { x: rx * size - half, z: rz * size - half });
+                if (zusagen) zusagen.push(zusage);
             }
         }
         if (H.size > AnazhRealm.HYDRO_HALTER.decke) this._hydroHalterDecke(jetzt);

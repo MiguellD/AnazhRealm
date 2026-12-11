@@ -295,9 +295,12 @@ class AnazhRealm_siedlung_ort {
         const trassen = ort ? this._trassenIm(ort, rahmen) : AnazhRealm.STAND_LEER;
         if (trassen.length) d.trassen = trassen;
         const nassR = ort ? globalThis.__fachwerkCore.wasserReich(d.nH, d.kachel) : 0; // 0: das Dorf und die Kachel lesen kein Wasser
+        // DER PLAN WARTET NUR AUF SEIN WASSER (B1d; Cesium 2019, Faster 3D Tiles: was im Blick liegt, wird nach Bedeutung
+        // zuerst geladen, 2x bis 10x schneller): bis hier wartete er auf JEDE bestellte Kachel der Welt (Akt 3805: 18,6 s)
+        const eigene = [];
         const wasser =
-            nassR > 0 && this._ensureHydroTilesAround(ort.x, ort.z, nassR)
-                ? Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage))
+            nassR > 0 && this._ensureHydroTilesAround(ort.x, ort.z, nassR, eigene)
+                ? Promise.all(eigene)
                 : Promise.resolve();
         const raster = ort
             ? wasser
@@ -4221,7 +4224,11 @@ class AnazhRealm_siedlung_ort {
         // Spieler (`_siedlungsAnker`), sobald er im Vorlauf in seiner Reichweite stand: nH 300 reicht 422 m, der Vorlauf
         // beginnt bei 420 m — der Anker folgte seinem Schritt (GTX 22.10.: −835,27 ≠ −835,10 zwischen zwei Boots).
         const dp = { seed: i2.seed, nH: i2.nH, ...this._zellEingang(key, i2.seed) }; // die Epochen-Legende (V18.488), im Viertel die Zeit seiner Stadt
-        v.fertig = this._ortMitTrasse(dp, i2, null, key === "start", !!i2.fest).then((b) => {
+        // DER ORT IM ERSTEN BLICK IST KOPF (B1d, Cesium 2019: Rang nach Bedeutung im Blick): vor dem ersten Weltbild läuft
+        // der Plan eines Dorfs, das der Sprung ins Bild legt, in der leeren Bahn wie der Start — nie hinter einer Zelle
+        // ausser Blick
+        const kopf = key === "start" || (!!this.state.playerMesh && this._imErstenBlick(i2.x, i2.z, 120));
+        v.fertig = this._ortMitTrasse(dp, i2, null, kopf, !!i2.fest).then((b) => {
             if (!b || !b.plan) {
                 if (M.get(key) === v) M.delete(key); // der nächste Takt fragt neu — eine Trasse ohne Ruhe trägt kein Dorf
                 if (b && this._autoSettlementRejected) this._autoSettlementRejected.add(key);
