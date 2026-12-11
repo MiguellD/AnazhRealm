@@ -1048,6 +1048,7 @@ class AnazhRealm_daten {
             "chat.befehl.reise.form": ["So reist du: „reise <Breite> <Länge> [<Zeit in Mio. Jahren>]\" (Grad, Süden und Westen negativ oder mit N/S/O/W, die Zeit −4000 bis 1000, in Jahren mit „a“, in Jahrtausenden mit „ka“), „reise\" sagt den Ort, „reise heim\" führt zurück.", "To travel: “reise <latitude> <longitude> [<time in Ma>]” (degrees, south and west negative or with N/S/E/W, time −4000 to 1000, in years with “a”, in millennia with “ka”), “reise” tells the place, “reise heim” leads back."],
             "chat.befehl.reise.heim-fehlt": ["Die Heimat {welt}… liegt nicht im Speicher.", "The home world {welt}… is not in storage."],
             "chat.befehl.reise.nicht": ["Die Reise kam nicht an: {grund}", "The journey did not arrive: {grund}"],
+            "chat.befehl.reise.schon": ["Du stehst schon an diesem Ort — die Welt hier ist das Ziel.", "You already stand at this place — this world is the goal."],
             "chat.befehl.reise.zeugnis": ["Du reistest an einen anderen Ort des Planeten: {ort}.", "You travelled to another place of the planet: {ort}."],
             "chat.befehl.symphonie.aktiviert": ["Anazh-Symphonie aktiviert — die Welt klingt (und die Kreaturen beleben sich).", "Anazh Symphony activated — the world sings (and the creatures come alive)."],
             "chat.befehl.symphonie.ohne-klang": ["Anazh-Symphonie: Belebung aktiv; Klang konnte nicht starten (kein Audio-Kontext).", "Anazh Symphony: creatures enlivened; sound couldn't start (no audio context)."],
