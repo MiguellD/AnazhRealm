@@ -324,9 +324,12 @@
   // der Ziehung: die Gestalt des Landes aus G1 bleibt im Mittel). Gesetzt, nicht geeicht (Erde: Kanadischer Schild flach, Becken
   // und Bögen der jungen Plattformen; Literatur aus dem Gedächtnis, ungeprüft).
   function schildFaktor(plan, s) { return 1.9 - 1.8 * (plan.schollen[8 * s + 4] - 1500) / 2500; }
-  // Meereis: Luft über dem Meer im Winter-Mittel unter −12 °C friert die Oberfläche trotz des Wärmestroms aus dem Ozean (gesetzt;
-  // Meerwasser friert bei −1,8 °C). Die Kante folgt damit Breite UND Nähe zu winterkaltem Land.
-  const MEEREIS_WINTER_C = -12;
+  // DAS MEEREIS IST EIN BESTAND (C83, GLIED D1/Wasser): die Dicke ist eine Funktion des Jahres-Gangs der Luft (tW, tS) und der Phase
+  // ψ seit dem Mittwinter — Wachstum nach Stefan mit Übergang (Ashton 1989: h²/2k + h/H = ∫(Tf−T)dt / ρL, H 13 W/m²K), Schmelze
+  // H·(T−Tf)/ρL (Perovich et al. 2003, SHEBA: ≈ 1,5 cm/Tag), Ozean-Wärme von unten 2 W/m² (Maykut & Untersteiner 1971: 3 m
+  // mehrjähriges Gleichgewicht). Das Eis des Vorjahres ist der Fixpunkt des Jahres (kein gehaltener Wert): h(Jahresende) = h0.
+  // Band: NSIDC 1981–2010 Arktis März 15,6 / September 6,33 Mio km² → Winter/Sommer 2,46 ± 30 %.
+  const MEEREIS = Object.freeze({ tfC: 35 * -0.054, k: 2.2, H: 13, rhoL: 917 * 334000, fwW: 2, kappeM: 30, schollM: 0.1 });
   const DYN_KM = 2.0;                    // dynamische Topographie: Amplitude des Mantel-Felds (×fbm, Streuung ≈ 0,4 km)
   const SEDIMENT_FUELLT = 0.3;           // auf Kontinent bleibt von einem Mantel-Becken 30 %: Sediment füllt es zur Erosionsbasis auf (gesetzt)
   const KUESTE_GEWINN = 0.75;            // Gewinn je Oktave des Küsten-fBm; gemessen D 1,18 (kueste.dimension)
@@ -2142,8 +2145,8 @@
         Z.hoehe[idx] = planetPunktR(S, x, y, z, fuss, _kP);
         Z.platte[idx] = _kP.platte; Z.art[idx] = _kP.randArt; Z.alter[idx] = _kP.ozeanAlterMa; Z.vul[idx] = _kP.vulkanAktiv && _kP.vulkanAbstandKm < fuss * 0.8 ? 1 : 0;
         if (Z.klima) {
-          planetKlimaR(S, x, y, z, -1, _kK, _kP); planetBiom(_kK, _kP.hoeheM, _kB);
-          Z.kT[idx] = _kK.tJahrC; Z.kS[idx] = _kK.tSommerC; Z.kN[idx] = _kK.niederschlagMm; Z.kK[idx] = _kB.koeppen; Z.kW[idx] = _kK.tWinterC;
+          planetKlimaR(S, x, y, z, g.saison >= 0 ? g.saison : -1, _kK, _kP); planetBiom(_kK, _kP.hoeheM, _kB);
+          Z.kT[idx] = _kK.tJahrC; Z.kS[idx] = _kK.tSommerC; Z.kN[idx] = _kK.niederschlagMm; Z.kK[idx] = _kB.koeppen; Z.kW[idx] = _kP.hoeheM > 0 ? 0 : _kB.eisDickeM;
         }
       }
       Z.fertig[r] = 1;
@@ -2182,7 +2185,8 @@
           if (h > 0) { biomFarbe(kT[idx], kS[idx], kN[idx], f); for (let c = 0; c < 3; c++) f[c] *= sh; }
           else {
             const tief = glatt(-0.2, -4.5, h); f[0] = 34 + (8 - 34) * tief; f[1] = 78 + (22 - 78) * tief; f[2] = 118 + (58 - 118) * tief;
-            const eis = glatt(MEEREIS_WINTER_C + 3, MEEREIS_WINTER_C - 3, kW[idx]); f[0] += (232 - f[0]) * eis; f[1] += (238 - f[1]) * eis; f[2] += (244 - f[2]) * eis;
+            const eis = glatt(0.5 * MEEREIS.schollM, 3 * MEEREIS.schollM, kW[idx]); // die Scholle des Bestands (C83), kW trägt die Dicke
+            f[0] += (232 - f[0]) * eis; f[1] += (238 - f[1]) * eis; f[2] += (244 - f[2]) * eis;
             for (let c = 0; c < 3; c++) f[c] *= 0.85 + 0.15 * sh;
           }
         } else if (schicht === 'temperatur') {
@@ -2192,7 +2196,7 @@
         } else if (schicht === 'koeppen') {
           const kc = kK[idx];
           if (kc >= 0) { f[0] = KOEPPEN_FARBE[3 * kc]; f[1] = KOEPPEN_FARBE[3 * kc + 1]; f[2] = KOEPPEN_FARBE[3 * kc + 2]; for (let c = 0; c < 3; c++) f[c] *= 0.7 + 0.3 * sh; }
-          else { const eis = kW[idx] < MEEREIS_WINTER_C; f[0] = eis ? 225 : 22; f[1] = eis ? 232 : 34; f[2] = eis ? 240 : 64; }
+          else { const eis = kW[idx] >= MEEREIS.schollM; f[0] = eis ? 225 : 22; f[1] = eis ? 232 : 34; f[2] = eis ? 240 : 64; }
         } else {
           if (h > 0 || platte[idx] < 0) { const gg = 150 * sh; f[0] = gg; f[1] = gg; f[2] = gg; }
           else { farbeRampe(ALTER, alter[idx], f, 0); for (let c = 0; c < 3; c++) f[c] *= 0.8 + 0.2 * sh; }
@@ -2216,13 +2220,15 @@
     karteFarben(Z, r0, r1, out);
     return out;
   }
-  function planetKarte(S, breitePx, schicht, ziel, teil) {
+  // saison 0..1 (C83: das Meereis der Jahreszeit), ohne sie das Jahres-Bild
+  function planetKarte(S, breitePx, schicht, ziel, teil, saison) {
     pruefScheibe(S);
     const W = breitePx | 0, H = W >> 1; if (W < 8) throw new Error('planetKarte: breitePx zu klein');
     const fuss = TAU * S.R / W, cl = new Float64Array(W), sl = new Float64Array(W), cp = new Float64Array(H), sp = new Float64Array(H);
     for (let i = 0; i < W; i++) { const lam = -PI + TAU * (i + 0.5) / W; cl[i] = kcos(lam); sl[i] = ksin(lam); }
     for (let r = 0; r < H; r++) { const phi = HALBPI - PI * (r + 0.5) / H; cp[r] = kcos(phi); sp[r] = ksin(phi); }
-    const geo = { art: 'global', schluessel: W, fuss, umlauf: true,
+    const sa = saison >= 0 && saison <= 1 ? saison : -1;
+    const geo = { art: 'global', schluessel: W + '@' + sa, fuss, umlauf: true, saison: sa,
       richtung: (r, i, o) => { o[0] = cp[r] * cl[i]; o[1] = sp[r]; o[2] = cp[r] * sl[i]; },
       dxKm: (r) => fuss * Math.max(0.05, cp[r]) };
     return karteLauf(S, W, H, schicht, geo, ziel, teil);
@@ -3097,20 +3103,59 @@
       const lag = 0.04 + 0.04 * (1 - c), d = ksin(TAU * saison);
       o.tJetztC = 0.5 * (tS + tW) + 0.5 * (tS - tW) * sg * ksin(TAU * (saison - lag));
       o.pJetztMm = guertelP(phiG - beta * d * schub, w, G.zellen) * fT * fak;
-    } else { o.tJetztC = tJ; o.pJetztMm = pJahr; }
+      // die Phase seit dem Mittwinter des Orts (tJetzt = m − a·cos ψ): das Meereis liest denselben Gang (C83, `meereisDicke`)
+      o.winterPhase = TAU * (saison - lag) - (sg > 0 ? 1.5 : 0.5) * Math.PI;
+    } else { o.tJetztC = tJ; o.pJetztMm = pJahr; o.winterPhase = NaN; }
+    o.jahrTage = kp.jahrTage;
     return o;
   }
   const _r3k = new Float64Array(3);
   function planetKlima(S, breite, laenge, saison, aus, punkt) { planetRichtung(breite, laenge, _r3k); return planetKlimaR(S, _r3k[0], _r3k[1], _r3k[2], saison, aus, punkt); }
 
+  // C83 die Dicke des Meereises (m) bei der Phase ψ seit dem Mittwinter (NaN: das Jahres-Maximum) aus dem Gang der Luft
+  // T(ψ) = m − a·cos ψ (tW, tS °C) und der Länge des Jahres in Tagen — reine Funktion, Gesetz und Quellen bei `MEEREIS`
+  function meereisDicke(tW, tS, psi, jahrTage) {
+    if (!(Number.isFinite(tW) && Number.isFinite(tS) && jahrTage > 0)) throw new Error('meereisDicke: tW, tS und jahrTage aus Zahlen (K10)');
+    const E = MEEREIS, m = 0.5 * (tS + tW), a = Math.abs(0.5 * (tS - tW)), Y = (jahrTage * 86400) / TAU; // Sekunden je Radiant
+    const c = a > 1e-9 ? (m - E.tfC) / a : m < E.tfC ? -2 : 2;
+    if (c >= 1) return 0; // die Luft friert das Meer nie
+    const p0 = c <= -1 ? Math.PI : Math.acos(c), s0 = Math.sin(p0), kH = E.k / E.H;
+    const G = (h) => (h * h) / (2 * E.k) + h / E.H, Gi = (g) => -kH + Math.sqrt(kH * kH + 2 * E.k * g);
+    const kalt = (p) => (Y * ((E.tfC - m) * (p + p0) + a * (Math.sin(p) + s0))) / E.rhoL; // ∫(Tf−T)dt / ρL ab −ψ0
+    const warm = (p) => (Y * E.H * ((m - E.tfC) * (p - p0) - a * (Math.sin(p) - s0))) / E.rhoL; // H∫(T−Tf)dt / ρL ab ψ0
+    const unten = (dp) => (Y * dp * E.fwW) / E.rhoL;
+    const wachs = (h0, p) => Math.max(0, Gi(G(h0) + kalt(p)) - unten(p + p0));
+    const ende = (h0) => Math.max(0, wachs(h0, p0) - warm(TAU - p0) - unten(TAU - 2 * p0));
+    // der Fixpunkt des Jahres h0 = ende(h0): ende steigt flacher als 1 (G'(h0)/G'(h) ≤ 1) → Halbierung auf [0, Kappe]
+    let h0 = 0;
+    if (ende(0) > 0) {
+      let lo = 0, hi = E.kappeM;
+      if (ende(hi) >= hi) h0 = hi;
+      else { for (let i = 0; i < 40; i++) { const mi = 0.5 * (lo + hi); if (ende(mi) > mi) lo = mi; else hi = mi; } h0 = 0.5 * (lo + hi); }
+    }
+    if (!Number.isFinite(psi)) return Math.min(E.kappeM, wachs(h0, p0));
+    let p = psi - TAU * Math.floor((psi + Math.PI) / TAU); // [−π, π)
+    if (p >= -p0 && p <= p0) return Math.min(E.kappeM, wachs(h0, p));
+    if (p < -p0) p += TAU;
+    return Math.min(E.kappeM, Math.max(0, wachs(h0, p0) - warm(p) - unten(p - p0)));
+  }
+  // DER NERV DES MEEREISES (C83): O(1) auf der Dicke, die das Biom ohnehin rechnet — sie liegt in [0, Kappe], und wo der Winter das
+  // Meer nicht unter Tf (35 ‰ · −0,054 K/‰) kühlt, trägt es keine Scholle → null | der Grund
+  function meereisHaelt(h, tW, tS) {
+    if (!(h >= 0 && h <= MEEREIS.kappeM)) return 'die Dicke ' + h + ' m liegt neben [0, ' + MEEREIS.kappeM + '] (tW ' + tW + ', tS ' + tS + ' °C)';
+    if (h > 0 && Math.min(tW, tS) >= MEEREIS.tfC) return 'Eis ' + h.toFixed(2) + ' m über Meer, dessen kältestes Mittel ' + Math.min(tW, tS).toFixed(1) + ' °C nie unter Tf ' + MEEREIS.tfC.toFixed(2) + ' °C fällt';
+    return null;
+  }
   // Köppen (Peel et al. 2007) und Whittaker als reine Tafel über (tSommer, tWinter, tJahr, N, Sommer-Anteil); Monats-Gang als Sinus
   function planetBiom(K, hoeheM, aus) {
     const o = aus || {};
     const tS = K.tSommerC, tW = K.tWinterC, tJ = K.tJahrC, P = K.niederschlagMm, sa = K.sommerAnteil;
     if (!(Number.isFinite(tS) && Number.isFinite(tW) && Number.isFinite(P) && Number.isFinite(hoeheM))) throw new Error('planetBiom: Klima-Feld fehlt (K10)');
     if (!(hoeheM > 0)) {
-      // Meereis, wo der WINTER das Meer gefrieren lässt (Gegner 3: das Jahresmittel machte die Eiskante zur reinen Breitenfunktion)
-      o.koeppen = -1; o.hauptklasse = -1; o.eis = tW < MEEREIS_WINTER_C ? 2 : 0; o.biom = WHITTAKER.meer; return o;
+      // Meereis aus dem Bestand der Saison (C83): ohne Saison (−1) das Jahres-Maximum, die Kante des Spätwinters
+      const h = meereisDicke(tW, tS, K.winterPhase, K.jahrTage), bruch = meereisHaelt(h, tW, tS);
+      if (bruch) throw new Error('meereisHaelt: ' + bruch + ' (Täter planet-core meereisDicke, platz5 C83)');
+      o.koeppen = -1; o.hauptklasse = -1; o.eisDickeM = h; o.eis = h >= MEEREIS.schollM ? 2 : 0; o.biom = WHITTAKER.meer; return o;
     }
     let kc;
     const a = Math.max(-1, Math.min(1, PI * (sa - 0.5))), pMon = P / 12, pDry = pMon * (1 - (a < 0 ? -a : a)), pWet = pMon * (1 + (a < 0 ? -a : a));
@@ -4656,7 +4701,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
