@@ -95,7 +95,7 @@ const paarLesen = (paar) => {
     if (o.length !== 3 || !o.every(Number.isFinite)) throw new Error("werk-empfang: der Ort des Paars ist kein Punkt [x, y, z]"); // prettier-ignore
     return { versatz: v, blick: b, drehung: d, bild, pixel: Number.isFinite(pixel) ? pixel : null, ort: o };
 };
-function teilenCodeB(werkCode, gier = null, paar = null) {
+function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
     if (gier != null && !Number.isFinite(Number(gier))) throw new Error("werk-empfang: die Gier ist keine Zahl");
     const P2 = paarLesen(paar);
     if (typeof werkCode !== "string" || !werkCode.startsWith("anazh-werk:") || werkCode.length > 8192) throw new Error("werk-empfang: die Fracht ist kein Werk-Code"); // prettier-ignore
@@ -116,7 +116,7 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
     const zug = (e) => [e.mesh && e.mesh.parent ? 1 : 0, Array.isArray(e.instSlots) ? e.instSlots.length : 0, e._servedLod, e._lodLevel, e._nahWartet ? 1 : 0, e._bildWartet ? 1 : 0].join("|");
     let ganz = null, zugVor = null, zugGleich = 0, rahmen = null;
     let n = 0, phase = 0, nOhne = 0, e = null, res = null, erstes = null, ohne1 = null, ohne2 = null, mit = null, jpeg = null, pose = null, msEmpfang = null, tE = null;
-    let nPaar = 0, paarBild = null, paarPose = null, paarRahmen = null, paarZug = null, leibSicht = null, paarMit = null, paarOhne = null, nAb = 0, weg = null, pixelTest = null;
+    let grundGang = null, nPaar = 0, paarBild = null, paarPose = null, paarRahmen = null, paarZug = null, leibSicht = null, paarMit = null, paarOhne = null, nAb = 0, weg = null, pixelTest = null;
     // die Leinwand in der Höhe ${H} bei ihrem Seitenverhältnis: dieselbe Brennweite an jeder Tür (der Winkel der Kamera ist senkrecht)
     const hoch = (L) => { const c = document.createElement("canvas"); [c.width, c.height] = [Math.max(1, Math.round((${H} * L.width) / L.height)), ${H}]; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(L, 0, 0, c.width, c.height); return g; };
     const P2 = ${JSON.stringify(P2)};
@@ -169,6 +169,24 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
             phase = 3;
             n = 0;
             await warte(() => phase >= 7);
+            // DER GRUND WECHSELT UNTER DEM WERK (--grund, platz1, Schlange B10b): der Orts-Grund, der das Werk trägt, fällt (der Weg des
+            // Spiels, wenn seine Kachel schläft: '_ortGrundFaellt') und kommt wieder ('_erdbauSetzen', wie das Erwachen) — der Fuß über
+            // Grund vorher, gefallen, wieder (Soll: gleich ± ${TEILEN.paarLageCm} cm, Bettner & Terrano 2001); der Grund steht danach wie vorher
+            if (${grund === true} && e) {
+                const E = r._weltMetaDa().erdbau || {}, Rw = globalThis.__gelaendeCore.ERDBAU.reichweiteM, F = e.position;
+                const key = Object.keys(E).find((k) => { if (!/^ort:/.test(k) || !Array.isArray(E[k])) return false; const b = r._erdbauKasten(E[k]); return F.x >= b[0] - Rw && F.x <= b[1] + Rw && F.z >= b[2] - Rw && F.z <= b[3] + Rw; });
+                const werkJetzt = () => st.architectures.find((a) => a && a.id === res.id) || null;
+                const fuss = () => { const w = werkJetzt(), u = w ? r._ueberGrund(w.position) : NaN; return Number.isFinite(u) ? [+u.toFixed(3), +(w.position.y - u).toFixed(3)] : [null, null]; };
+                if (!key) grundGang = { ort: null, grund: "kein Orts-Grund trägt das Werk" };
+                else {
+                    const splats = E[key], nass = r._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(splats)), ausGesetz = !!(r._erdbauAusGesetz && r._erdbauAusGesetz.has(splats));
+                    const f0 = fuss(); r._ortGrundFaellt(key, nass);
+                    const f1 = fuss(); r._erdbauSetzen(key, splats, nass, ausGesetz);
+                    const f2 = fuss(); e = werkJetzt() || e;
+                    const cm = (a, b) => (a == null || b == null ? null : +((b - a) * 100).toFixed(1));
+                    grundGang = { ort: key, u: [f0[0], f1[0], f2[0]], grund: [f0[1], f1[1], f2[1]], hubCm: cm(f1[1], f0[1]), gefallenCm: cm(f0[0], f1[0]), wiederCm: cm(f0[0], f2[0]), zurueck: r._weltMetaDa().erdbau[key] === splats };
+                }
+            }
             // DAS PAAR: das Auge tritt in die Lage der anderen Seite relativ zum Fuß dieses Werks (die freie Sicht hält es dort)
             // steht es hier nach 'bilderMax' Bildern nicht GANZ (die nahe Stufe wartet auf die Foundry einer vollen Welt), nimmt das Paar
             // die gezeichnete Stufe — das Urteil vergleicht sie mit der, die B ganz zeigte ('paarZug')
@@ -234,7 +252,7 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
     // der Fuß ist Geschichte (Höhe über dem Grund, '_ueberGrund'), die Welt ist ihre Saat: zwei Türen vergleichen ihn nur in derselben Welt
     const u = e && e.position && typeof r._ueberGrund === "function" ? r._ueberGrund(e.position) : null;
     const saat = typeof r._weltMetaDa === "function" ? String(r._weltMetaDa().seed || "") || null : null;
-    return { ok: true, id: res.id, name: res.name, drehung, u: Number.isFinite(u) ? u : null, grund: Number.isFinite(u) && ort ? +(ort[1] - u).toFixed(2) : null, saat,paarBild, paarPose, paarRahmen, paarZug, pixelTest, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
+    return { ok: true, id: res.id, name: res.name, drehung, u: Number.isFinite(u) ? u : null, grund: Number.isFinite(u) && ort ? +(ort[1] - u).toFixed(2) : null, saat, grundGang, paarBild, paarPose, paarRahmen, paarZug, pixelTest, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
 }
 
 // (rein) DIE ABWEICHUNG DER TEILE eines eigenen Bauplans: je Teil und Feld, was A trug (`teileRoh`) und B speichert, dazu die Gestalt
@@ -332,6 +350,20 @@ function paarUrteil({ b, a, paar }) {
     return { rot, gruen: !rot.length, lageCm, blickGrad, ortCm, fussCm, uCm, grundCm, welt };
 }
 
+// (rein) DAS URTEIL DES GRUND-GANGS (`--grund`, B10b): der Fall steht nur, wenn der Orts-Grund am Fuß wirklich wechselte (Hub über dem
+// Band), dann hält der Fuß über Grund gefallen UND wieder ± `paarLageCm` (Bettner & Terrano 2001: gleiche Eingaben, gleiche Welt), und
+// der Grund steht danach wie vorher. → { gruen, rot: [], satz }
+function grundUrteil(g) {
+    const tol = TEILEN.paarLageCm, rot = [];
+    if (!g || !g.ort) return { gruen: false, rot: ["kein Fall"], satz: `kein Fall gestellt — ${(g && g.grund) || "B trug keinen Grund-Gang"}` };
+    if (g.hubCm == null || Math.abs(g.hubCm) <= tol) rot.push(`der Grund wechselte am Fuß nur ${g.hubCm} cm (≤ ${tol}): kein Fall`);
+    if (g.gefallenCm == null || Math.abs(g.gefallenCm) > tol) rot.push(`Fuß gefallen ${g.gefallenCm} cm > ${tol}`);
+    if (g.wiederCm == null || Math.abs(g.wiederCm) > tol) rot.push(`Fuß wieder ${g.wiederCm} cm > ${tol}`);
+    if (!g.zurueck) rot.push("der Orts-Grund steht danach nicht wie vorher");
+    const satz = `${g.ort} · Hub des Grunds ${g.hubCm} cm · Fuß über Grund ${g.u.join(" → ")} m (gefallen ${g.gefallenCm} cm, wieder ${g.wiederCm} cm; Soll ≤ ${tol}) · ${rot.length ? `ROT: ${rot.join(" · ")}` : "GRÜN"}`; // prettier-ignore
+    return { gruen: !rot.length, rot, satz };
+}
+
 function teilenSelbsttest() {
     const f = [];
     // DAS PAAR: B's Auge 6 m vor dem Werk, A trifft es auf den cm; ein verschobenes Auge, ein geschnittener Rahmen und ein gedrehtes Werk
@@ -397,7 +429,13 @@ function teilenSelbsttest() {
     if (!wurf) f.push("werk-empfang nahm eine Fracht, die kein Werk-Code ist");
     const c = teilenCodeB('anazh-werk:x"});alert(1);({"');
     if (!c.includes(JSON.stringify('anazh-werk:x"});alert(1);({"'))) f.push("der Werk-Code steht nicht als JSON-Text im Code von B");
+    // DER GRUND-GANG: der Fuß ohne Folgen (2,57 m Hub, die Linie vor B10b) ist rot, gefolgt grün, ohne Hub kein Fall
+    const gg = { ort: "ort:1:0,0", u: [0.5, 0.5, 0.5], hubCm: 257, gefallenCm: 0.4, wiederCm: 0.6, zurueck: true };
+    if (!grundUrteil(gg).gruen) f.push("der gefolgte Fuß ist im Grund-Gang rot");
+    if (grundUrteil({ ...gg, wiederCm: 257 }).gruen) f.push("der Fuß, der um den Hub schwebt, ist im Grund-Gang grün");
+    if (grundUrteil({ ...gg, hubCm: 1 }).gruen) f.push("ein Grund ohne Hub stellt den Fall");
+    if (!teilenCodeB("anazh-werk:abc", null, null, true).includes("if (true && e)")) f.push("--grund erreicht den Code von B nicht");
     return f;
 }
 
-module.exports = { TEILEN, teilenCodeA, teilenCodeB, teilenUrteil, teileAbweichung, paarVon, paarUrteil, teilenSelbsttest };
+module.exports = { TEILEN, teilenCodeA, teilenCodeB, teilenUrteil, teileAbweichung, paarVon, paarUrteil, grundUrteil, teilenSelbsttest };

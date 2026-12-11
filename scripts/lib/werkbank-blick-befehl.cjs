@@ -525,7 +525,9 @@ async function teilenBefehl(a) {
     const stunde = stundeWort(), uhr = stunde == null ? {} : { stunde };
     if (hat("paar") && !host) throw new Absage("teilen --paar: das Paar braucht die zweite Tür (--an omen)");
     const tB = Date.now();
-    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB), name: "werk-empfang", werkCode: A.code, gier: gierB, ...uhr }); // prettier-ignore
+    // `--grund` (platz1, B10b): B lässt den Orts-Grund unter dem empfangenen Werk fallen und wiederkommen — der Fuß über Grund dreimal
+    const grund = hat("grund");
+    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB, null, grund), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }); // prettier-ignore
     const wandB = Date.now() - tB;
     const B = ergebnis(rb);
     const wo = host ? `${WL.GERAETE[host]} über den Raum` : tuerOrt("/eval");
@@ -550,6 +552,11 @@ async function teilenBefehl(a) {
     else console.log(`TEILEN B ${wo} · Empfang ${B.msEmpfang} ms · erstes Bild mit Werk: ${B.erstes ? `Bild ${B.erstes.bild} nach ${B.erstes.ms} ms` : `keines in ${B.bilder} Bildern`} · ganz: ${B.ganz ? `Bild ${B.ganz.bild} nach ${B.ganz.ms} ms (${B.ganz.zug})` : "nie"} · Rahmen ${(B.rahmen || []).join(",")} · Werk-Pixel ${B.pixel} (${B.anteil == null ? "?" : (100 * B.anteil).toFixed(2)} %, Rauschen ohne Werk ${B.rausch}) · Abdruck A ${A.abdruck} → B ${B.abdruck} (gesehen ${B.gesehen}${B.abdruck !== A.abdruck ? `` : ""}) · Teile A ≠ B ${T.teileAbweichung(A, B).length}${T.teileAbweichung(A, B).length ? ` (${T.teileAbweichung(A, B).slice(0, 4).join(" · ")})` : ""} · Gestalt B ${(B.empfangen && B.empfangen.gestalt) || "—"} · Ort ${(B.ort || []).join(",")} · Spur ${B.spur ? `${B.spur.baupl} Baupläne, ${B.spur.werke} Werke` : "?"} · Sicht ${B.zurueck ? "zurück" : "NICHT zurück"}${datei ? ` · Bild ${datei}` : ""}`); // prettier-ignore
     console.log(`TEILEN → BILD ${msTeilen == null ? "—" : `${Math.round(msTeilen)} ms`} (Soll ≤ ${T.TEILEN.sollMs}; Geste ${A.ms} · Raum hin und rück ${msWeg == null ? "?" : msWeg} · Empfang bis ganz ${B.ganz ? B.ganz.ms : "—"} ms; Schranke mit der Buchführung der Tür ${msSchranke == null ? "—" : Math.round(msSchranke)} ms) · ${u.gruen ? "GRÜN" : `ROT: ${u.rot.join(" · ")}`}`); // prettier-ignore
     if (!u.gruen || !B.zurueck) process.exitCode = 1;
+    if (grund) {
+        const g = T.grundUrteil(B.grundGang);
+        console.log(`GRUND B ${wo}: ${g.satz}`);
+        if (!g.gruen) process.exitCode = 1;
+    }
     if (!hat("paar") || !B.ok) return;
     // DAS PAAR: A empfängt denselben Code zur selben Stunde, sein Auge in B's Lage zum Werk
     const P = T.paarVon(B);
