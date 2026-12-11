@@ -1982,10 +1982,14 @@ class AnazhRealm_siedlung_wege {
                     const c = n.abs();
                     const aa = _T.fwidth(c);
                     const rand = _T.smoothstep(_T.float(K.randDicke[0]), _T.float(K.randDicke[1]), L);
-                    // der Riss zeigt die Schmelze unter der Kruste: ihre Basis ist die 1070-°C-Isotherme (Hon 1994, `LAVA.krusteBasis`),
+                    // der Riss zeigt die Schmelze UNTER der Kruste: das Innere (`K.rissK`, Helz & Thornber 1987: Kilauea-Schmelze
+                    // 1140 °C; USGS HVO Wärmebild: Haut-Pixel < 900 °C über ~1140 °C), nie die 1070-°C-Basis der Kruste (Hon 1994) —
                     // er glüht, solange das Innere flüssig ist (das Byte A ≥ 1, `_lavaFlaeche`) — nie nur die ~100 s der Haut
                     const [td, t0] = this._lavaSpanne();
-                    const wr = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((globalThis.__gelaendeCore.LAVA.krusteBasis - td) / (t0 - td)))); // prettier-ignore
+                    // DER NERV DES RISSES (`lavaRissHaelt`, O(1) beim Bau, still bis zum Bruch)
+                    const rb = AnazhRealm.lavaRissHaelt(K.rissK, globalThis.__gelaendeCore.LAVA.krusteBasis, t0);
+                    if (rb) this._bruchMelden(`LAVA_KRUSTE: ${rb} · Täter: stamm/siedlung-wege.js (LAVA_KRUSTE.rissK)`, new Error("riss")); // prettier-ignore
+                    const wr = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
                     const o = wr.mul(K.offen).mul(rand);
@@ -5297,8 +5301,16 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     fugeTon: 0.45,
     ton: 0.25,
     relief: 0.06,
-    streck: 3,
+    streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·r.x (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
+    rissK: 1140 + 273.15, // das Innere, das der Riss zeigt (K): Helz & Thornber 1987, Kilauea-Schmelze 1140 °C
 });
+// DER NERV DES RISSES (rein, O(1)): der Riss zeigt die Schmelze — nie kälter als die Basis der Kruste (Hon 1994: 1070 °C), nie
+// heißer als der Ausbruch (`_lavaSpanne` t0); Rückgabe der Bruch als Satz oder null.
+AnazhRealm.lavaRissHaelt = (rissK, basisK, t0) =>
+    rissK >= basisK && rissK < t0 ? null : `Riss ${rissK} K ausserhalb [Basis ${basisK} K, Ausbruch ${t0} K)`;
+// Selbsttest des Nervs: provoziert feuert er, still ohne Bruch
+if (!AnazhRealm.lavaRissHaelt(1300, 1343.15, 1650) || AnazhRealm.lavaRissHaelt(1413.15, 1343.15, 1650))
+    throw new Error("lavaRissHaelt: der Selbsttest des Nervs riss");
 // DIE LAUB-STREU UNTER DEN KRONEN (`_kronenStreuNeu`, Welle 5 Boden): je Wege-Stufe eine R8-Karte im selben Fenster — `texelM` je Stufe
 // (nah 1 m, fern 4 m: 512² = 256 KB je Stufe); eine Krone legt `dichte` Laubstreu bis `kern` × Kronen-Radius, weich
 // fallend bis `rand` × Radius (die Krone des Studio-Baums reicht über den Schüchternheits-Radius hinaus, das Laub weht
