@@ -1,0 +1,2651 @@
+{
+ "hinweis": "Eigene Messungen Koordi 11.12.2026. Helligkeit: Graustufen 0-255, obere und untere 6 % (Aufdruck) ausgeblendet. Kantenversatz: Phasenkorrelation der Kantenbilder gegen das Referenzbild 1012h NJ_Shark_River_at_Belmar___2023-07-12T16-00-00Z.jpg, auf 960 px Breite. Sonnen- und Mondstand: eigene Naeherungsrechnung.",
+ "auswahl": {
+  "rows": [
+   {
+    "i": 0,
+    "nacht": {
+     "date": "2023-03-02",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2023-03-02T06-12-04Z.jpg",
+     "ok": true,
+     "bytes": 784512,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-03-02 01:12 EST",
+     "sun": -54.1,
+     "moon_alt": 29.1,
+     "moon_illum": 0.76,
+     "mean": 104.3,
+     "median": 92.0,
+     "p95": 180.0,
+     "dark": 0.0,
+     "bright": 3.58,
+     "sat": 27.5,
+     "sharp": 610.8,
+     "sha": "f42581a67017cedd4a39e3f811f01db6bf5d676828b0b7c61171a0557c04e1bd",
+     "k_dx": -0.58,
+     "k_dy": 0.48,
+     "k_resp": 0.1
+    },
+    "tag": {
+     "date": "2023-03-02",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2023-03-02T16-36-00Z.jpg",
+     "ok": true,
+     "bytes": 863818,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-03-02 11:36 EST",
+     "sun": 42.1,
+     "moon_alt": -11.2,
+     "moon_illum": 0.8,
+     "mean": 125.0,
+     "median": 127.0,
+     "p95": 199.0,
+     "dark": 1.3,
+     "bright": 3.99,
+     "sat": 31.7,
+     "sharp": 3583.3,
+     "sha": "cae6733453c64210d0eba18a3423bd1fee96f273a734209fe4a05309c478f192",
+     "k_dx": 0.21,
+     "k_dy": 0.46,
+     "k_resp": 0.231
+    },
+    "nacht_stats": {
+     "mean": 104.3,
+     "median": 92.0,
+     "dark16": 0.04,
+     "dark32": 0.08,
+     "p05": 56.0,
+     "p95": 180.0
+    },
+    "tag_stats": {
+     "mean": 125.0,
+     "median": 127.0,
+     "dark16": 1.35,
+     "dark32": 4.97,
+     "p05": 32.0,
+     "p95": 199.0
+    }
+   },
+   {
+    "i": 5,
+    "nacht": {
+     "date": "2023-05-11",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2023-05-11T05-00-03Z.jpg",
+     "ok": true,
+     "bytes": 756983,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-05-11 01:00 EDT",
+     "sun": -32.0,
+     "moon_alt": -5.2,
+     "moon_illum": 0.66,
+     "mean": 104.5,
+     "median": 92.0,
+     "p95": 202.0,
+     "dark": 0.0,
+     "bright": 5.18,
+     "sat": 0.0,
+     "sharp": 508.4,
+     "sha": "b6e091e179b8c5dc536d100342c3ee6e7976a4b9821d2ac9ca613f5dc2d4742a",
+     "k_dx": -0.6,
+     "k_dy": 0.79,
+     "k_resp": 0.107
+    },
+    "tag": {
+     "date": "2023-05-11",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2023-05-11T16-00-01Z.jpg",
+     "ok": true,
+     "bytes": 907426,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-05-11 12:00 EDT",
+     "sun": 65.0,
+     "moon_alt": -10.2,
+     "moon_illum": 0.61,
+     "mean": 127.5,
+     "median": 133.0,
+     "p95": 190.0,
+     "dark": 1.8,
+     "bright": 3.24,
+     "sat": 38.8,
+     "sharp": 4990.8,
+     "sha": "a819bb9004496f39f5089067c56e761d6fc6258c801b81c27c5fe0cc138de4a2",
+     "k_dx": 0.18,
+     "k_dy": -0.08,
+     "k_resp": 0.299
+    },
+    "nacht_stats": {
+     "mean": 104.5,
+     "median": 92.0,
+     "dark16": 0.05,
+     "dark32": 0.08,
+     "p05": 64.0,
+     "p95": 202.0
+    },
+    "tag_stats": {
+     "mean": 127.5,
+     "median": 133.0,
+     "dark16": 1.79,
+     "dark32": 5.37,
+     "p05": 30.0,
+     "p95": 190.0
+    }
+   },
+   {
+    "i": 10,
+    "nacht": {
+     "date": "2023-07-20",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2023-07-20T05-00-07Z.jpg",
+     "ok": true,
+     "bytes": 738739,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-07-20 01:00 EDT",
+     "sun": -29.1,
+     "moon_alt": -25.8,
+     "moon_illum": 0.06,
+     "mean": 110.9,
+     "median": 99.0,
+     "p95": 200.0,
+     "dark": 0.0,
+     "bright": 4.99,
+     "sat": 0.0,
+     "sharp": 455.0,
+     "sha": "66af8ba567eefb905bf1a200c64fc000f8d2d9083b3540420b57f054641dddcb",
+     "k_dx": -0.2,
+     "k_dy": 0.11,
+     "k_resp": 0.15
+    },
+    "tag": {
+     "date": "2023-07-20",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2023-07-20T15-24-01Z.jpg",
+     "ok": true,
+     "bytes": 907963,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-07-20 11:24 EDT",
+     "sun": 61.3,
+     "moon_alt": 34.4,
+     "moon_illum": 0.08,
+     "mean": 126.2,
+     "median": 132.0,
+     "p95": 193.0,
+     "dark": 0.7,
+     "bright": 4.65,
+     "sat": 40.8,
+     "sharp": 4188.6,
+     "sha": "4d0d2f6b6fb81063e99bd722953867a073a7cda5b5f85e979cd05452de79a81a",
+     "k_dx": 0.04,
+     "k_dy": -0.15,
+     "k_resp": 0.305
+    },
+    "nacht_stats": {
+     "mean": 110.9,
+     "median": 99.0,
+     "dark16": 0.05,
+     "dark32": 0.08,
+     "p05": 65.0,
+     "p95": 200.0
+    },
+    "tag_stats": {
+     "mean": 126.2,
+     "median": 132.0,
+     "dark16": 0.75,
+     "dark32": 2.46,
+     "p05": 48.0,
+     "p95": 193.0
+    }
+   },
+   {
+    "i": 14,
+    "nacht": {
+     "date": "2023-10-12",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2023-10-12T05-00-04Z.jpg",
+     "ok": true,
+     "bytes": 755103,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-10-12 01:00 EDT",
+     "sun": -56.9,
+     "moon_alt": -35.3,
+     "moon_illum": 0.06,
+     "mean": 106.0,
+     "median": 93.0,
+     "p95": 202.0,
+     "dark": 0.0,
+     "bright": 5.19,
+     "sat": 0.0,
+     "sharp": 471.2,
+     "sha": "2840fa9c65c8df4e83095981b72bc11305b8d89c44e83999566d1bcca9ed14b8",
+     "k_dx": -0.74,
+     "k_dy": 1.51,
+     "k_resp": 0.11
+    },
+    "tag": {
+     "date": "2023-10-12",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2023-10-12T16-00-02Z.jpg",
+     "ok": true,
+     "bytes": 1003203,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-10-12 12:00 EDT",
+     "sun": 41.3,
+     "moon_alt": 52.8,
+     "moon_illum": 0.04,
+     "mean": 123.4,
+     "median": 125.0,
+     "p95": 199.0,
+     "dark": 1.3,
+     "bright": 4.21,
+     "sat": 55.6,
+     "sharp": 4985.6,
+     "sha": "8d838757075c6e9b7763911aab442ff94e3526c4ac7ea663e9d42a55f76c303e",
+     "k_dx": 0.15,
+     "k_dy": 0.23,
+     "k_resp": 0.314
+    },
+    "nacht_stats": {
+     "mean": 106.0,
+     "median": 93.0,
+     "dark16": 0.04,
+     "dark32": 0.08,
+     "p05": 62.0,
+     "p95": 202.0
+    },
+    "tag_stats": {
+     "mean": 123.4,
+     "median": 125.0,
+     "dark16": 1.34,
+     "dark32": 4.11,
+     "p05": 36.0,
+     "p95": 199.0
+    }
+   },
+   {
+    "i": 19,
+    "nacht": {
+     "date": "2023-12-21",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2023-12-21T06-01-11Z.jpg",
+     "ok": true,
+     "bytes": 742143,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-12-21 01:01 EST",
+     "sun": -68.1,
+     "moon_alt": 5.0,
+     "moon_illum": 0.66,
+     "mean": 106.4,
+     "median": 94.0,
+     "p95": 213.0,
+     "dark": 0.1,
+     "bright": 6.21,
+     "sat": 0.0,
+     "sharp": 447.5,
+     "sha": "4346cc2a16b86afe024d0bb25b4eae5701d8efcc3291dc7acd700cf7dfa754f8",
+     "k_dx": -1.03,
+     "k_dy": 0.9,
+     "k_resp": 0.066
+    },
+    "tag": {
+     "date": "2023-12-21",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2023-12-21T17-00-01Z.jpg",
+     "ok": true,
+     "bytes": 859403,
+     "w": 3840,
+     "h": 2160,
+     "local": "2023-12-21 12:00 EST",
+     "sun": 26.4,
+     "moon_alt": -10.0,
+     "moon_illum": 0.71,
+     "mean": 122.6,
+     "median": 119.0,
+     "p95": 215.0,
+     "dark": 1.0,
+     "bright": 10.31,
+     "sat": 49.3,
+     "sharp": 3490.1,
+     "sha": "14f4627c9d121eb7ce8f5fe99f51186026f61882e2acaa9b8ec055a2d0d5f7e3",
+     "k_dx": 0.29,
+     "k_dy": 0.64,
+     "k_resp": 0.17
+    },
+    "nacht_stats": {
+     "mean": 106.4,
+     "median": 94.0,
+     "dark16": 0.05,
+     "dark32": 0.08,
+     "p05": 60.0,
+     "p95": 213.0
+    },
+    "tag_stats": {
+     "mean": 122.6,
+     "median": 119.0,
+     "dark16": 0.95,
+     "dark32": 3.36,
+     "p05": 38.0,
+     "p95": 215.0
+    }
+   },
+   {
+    "i": 21,
+    "nacht": {
+     "date": "2024-01-18",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2024-01-18T06-00-05Z.jpg",
+     "ok": true,
+     "bytes": 737316,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-01-18 01:00 EST",
+     "sun": -67.3,
+     "moon_alt": -6.2,
+     "moon_illum": 0.5,
+     "mean": 106.4,
+     "median": 93.0,
+     "p95": 230.0,
+     "dark": 0.0,
+     "bright": 7.26,
+     "sat": 0.0,
+     "sharp": 491.6,
+     "sha": "5fc1b44770f255e0cf2b68c025c00fca0da84fb324c204af38b1a9023cce3210",
+     "k_dx": -1.25,
+     "k_dy": 1.4,
+     "k_resp": 0.077
+    },
+    "tag": {
+     "date": "2024-01-18",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2024-01-18T17-00-00Z.jpg",
+     "ok": true,
+     "bytes": 842415,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-01-18 12:00 EST",
+     "sun": 29.3,
+     "moon_alt": 6.6,
+     "moon_illum": 0.55,
+     "mean": 124.8,
+     "median": 127.0,
+     "p95": 202.0,
+     "dark": 1.1,
+     "bright": 5.76,
+     "sat": 17.7,
+     "sharp": 3127.1,
+     "sha": "2032a1cf813b5562ac5a2509ef5a6fa3c9d70102621ef82368507c3b19388282",
+     "k_dx": 0.09,
+     "k_dy": 0.17,
+     "k_resp": 0.183
+    },
+    "nacht_stats": {
+     "mean": 106.4,
+     "median": 93.0,
+     "dark16": 0.05,
+     "dark32": 0.08,
+     "p05": 62.0,
+     "p95": 230.0
+    },
+    "tag_stats": {
+     "mean": 124.8,
+     "median": 127.0,
+     "dark16": 1.13,
+     "dark32": 4.7,
+     "p05": 33.0,
+     "p95": 202.0
+    }
+   },
+   {
+    "i": 28,
+    "nacht": {
+     "date": "2024-04-25",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2024-04-25T05-01-10Z.jpg",
+     "ok": true,
+     "bytes": 752255,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-04-25 01:01 EDT",
+     "sun": -36.4,
+     "moon_alt": 28.6,
+     "moon_illum": 0.99,
+     "mean": 110.8,
+     "median": 103.0,
+     "p95": 196.0,
+     "dark": 0.0,
+     "bright": 4.53,
+     "sat": 0.0,
+     "sharp": 503.7,
+     "sha": "dfb1c16ca61a984f78918eaf21649623603b0f1c5b1de7fcfc811e5b95a62aad",
+     "k_dx": -0.82,
+     "k_dy": 0.43,
+     "k_resp": 0.108
+    },
+    "tag": {
+     "date": "2024-04-25",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2024-04-25T16-00-02Z.jpg",
+     "ok": true,
+     "bytes": 881296,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-04-25 12:00 EDT",
+     "sun": 60.8,
+     "moon_alt": -58.5,
+     "moon_illum": 0.97,
+     "mean": 128.5,
+     "median": 129.0,
+     "p95": 202.0,
+     "dark": 1.0,
+     "bright": 6.32,
+     "sat": 30.9,
+     "sharp": 3536.3,
+     "sha": "2eaf744b90a2268350dcc913d63084f93463587e5ca6740ad15fbf236424cd7c",
+     "k_dx": 0.04,
+     "k_dy": 0.19,
+     "k_resp": 0.21
+    },
+    "nacht_stats": {
+     "mean": 110.8,
+     "median": 103.0,
+     "dark16": 0.04,
+     "dark32": 0.07,
+     "p05": 65.0,
+     "p95": 196.0
+    },
+    "tag_stats": {
+     "mean": 128.5,
+     "median": 129.0,
+     "dark16": 1.01,
+     "dark32": 3.48,
+     "p05": 39.0,
+     "p95": 202.0
+    }
+   },
+   {
+    "i": 34,
+    "nacht": {
+     "date": "2024-07-18",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2024-07-18T05-00-04Z.jpg",
+     "ok": true,
+     "bytes": 745286,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-07-18 01:00 EDT",
+     "sun": -28.9,
+     "moon_alt": 10.7,
+     "moon_illum": 0.87,
+     "mean": 110.5,
+     "median": 100.0,
+     "p95": 196.0,
+     "dark": 0.0,
+     "bright": 4.51,
+     "sat": 0.0,
+     "sharp": 503.6,
+     "sha": "d41c2b82ff7c1740adf93fd2adc11aed9f682ef900ab17a94732fba9a1d31574",
+     "k_dx": -0.37,
+     "k_dy": 0.64,
+     "k_resp": 0.131
+    },
+    "tag": {
+     "date": "2024-07-18",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2024-07-18T16-00-01Z.jpg",
+     "ok": true,
+     "bytes": 951069,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-07-18 12:00 EDT",
+     "sun": 66.5,
+     "moon_alt": -67.2,
+     "moon_illum": 0.9,
+     "mean": 125.2,
+     "median": 129.0,
+     "p95": 200.0,
+     "dark": 1.3,
+     "bright": 4.85,
+     "sat": 32.6,
+     "sharp": 4394.1,
+     "sha": "4ae153367d52af60659b6771715e6104c7ef40dd94059d4548e0379591ed5a2f",
+     "k_dx": 0.14,
+     "k_dy": 0.24,
+     "k_resp": 0.328
+    },
+    "nacht_stats": {
+     "mean": 110.5,
+     "median": 100.0,
+     "dark16": 0.04,
+     "dark32": 0.08,
+     "p05": 64.0,
+     "p95": 196.0
+    },
+    "tag_stats": {
+     "mean": 125.2,
+     "median": 129.0,
+     "dark16": 1.32,
+     "dark32": 4.21,
+     "p05": 35.0,
+     "p95": 200.0
+    }
+   },
+   {
+    "i": 40,
+    "nacht": {
+     "date": "2024-10-10",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2024-10-10T04-48-08Z.jpg",
+     "ok": true,
+     "bytes": 741700,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-10-10 00:48 EDT",
+     "sun": -56.6,
+     "moon_alt": -20.8,
+     "moon_illum": 0.45,
+     "mean": 109.4,
+     "median": 95.0,
+     "p95": 204.0,
+     "dark": 0.0,
+     "bright": 5.42,
+     "sat": 0.0,
+     "sharp": 478.1,
+     "sha": "7b31da72a1796a8c7cd0256edb8fa4b615902ced85ce0021e11256b006bf8542",
+     "k_dx": -1.09,
+     "k_dy": 0.19,
+     "k_resp": 0.109
+    },
+    "tag": {
+     "date": "2024-10-10",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2024-10-10T16-00-11Z.jpg",
+     "ok": true,
+     "bytes": 958491,
+     "w": 3840,
+     "h": 2160,
+     "local": "2024-10-10 12:00 EDT",
+     "sun": 41.8,
+     "moon_alt": -27.3,
+     "moon_illum": 0.5,
+     "mean": 122.4,
+     "median": 123.0,
+     "p95": 203.0,
+     "dark": 1.0,
+     "bright": 6.0,
+     "sat": 67.2,
+     "sharp": 4756.2,
+     "sha": "47480afa28c17b1a5596b8cd856c2ab690afeeeb9d283cc454186c860aa02a78",
+     "k_dx": 0.09,
+     "k_dy": 0.11,
+     "k_resp": 0.241
+    },
+    "nacht_stats": {
+     "mean": 109.4,
+     "median": 95.0,
+     "dark16": 0.04,
+     "dark32": 0.07,
+     "p05": 67.0,
+     "p95": 204.0
+    },
+    "tag_stats": {
+     "mean": 122.4,
+     "median": 123.0,
+     "dark16": 0.95,
+     "dark32": 3.07,
+     "p05": 42.0,
+     "p95": 203.0
+    }
+   },
+   {
+    "i": 46,
+    "nacht": {
+     "date": "2025-01-02",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2025-01-02T06-00-04Z.jpg",
+     "ok": true,
+     "bytes": 751484,
+     "w": 3840,
+     "h": 2160,
+     "local": "2025-01-02 01:00 EST",
+     "sun": -68.6,
+     "moon_alt": -67.5,
+     "moon_illum": 0.06,
+     "mean": 106.5,
+     "median": 91.0,
+     "p95": 213.0,
+     "dark": 0.0,
+     "bright": 6.16,
+     "sat": 0.0,
+     "sharp": 472.9,
+     "sha": "a95113a041ff5eb6424fd380b040d741a44f3382f24d951f7aa68e222e766fb2",
+     "k_dx": -0.84,
+     "k_dy": 0.54,
+     "k_resp": 0.064
+    },
+    "tag": {
+     "date": "2025-01-02",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2025-01-02T17-00-12Z.jpg",
+     "ok": true,
+     "bytes": 1077359,
+     "w": 3840,
+     "h": 2160,
+     "local": "2025-01-02 12:00 EST",
+     "sun": 27.0,
+     "moon_alt": 21.9,
+     "moon_illum": 0.08,
+     "mean": 124.6,
+     "median": 118.0,
+     "p95": 225.0,
+     "dark": 1.2,
+     "bright": 13.76,
+     "sat": 49.0,
+     "sharp": 4786.2,
+     "sha": "e8af9205dfb055606e471417f8379a2adf5e26f3ae8b02a0204965b2e0891c53",
+     "k_dx": 0.19,
+     "k_dy": 0.67,
+     "k_resp": 0.157
+    },
+    "nacht_stats": {
+     "mean": 106.5,
+     "median": 91.0,
+     "dark16": 0.04,
+     "dark32": 0.07,
+     "p05": 63.0,
+     "p95": 213.0
+    },
+    "tag_stats": {
+     "mean": 124.6,
+     "median": 118.0,
+     "dark16": 1.23,
+     "dark32": 3.55,
+     "p05": 37.0,
+     "p95": 225.0
+    }
+   },
+   {
+    "i": 50,
+    "nacht": {
+     "date": "2025-02-27",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2025-02-27T06-00-03Z.jpg",
+     "ok": true,
+     "bytes": 719188,
+     "w": 3840,
+     "h": 2160,
+     "local": "2025-02-27 01:00 EST",
+     "sun": -56.1,
+     "moon_alt": -57.5,
+     "moon_illum": 0.01,
+     "mean": 110.9,
+     "median": 102.0,
+     "p95": 198.0,
+     "dark": 0.0,
+     "bright": 4.78,
+     "sat": 0.0,
+     "sharp": 457.6,
+     "sha": "7e9d6f0957fb5644f6872056c5866325785ea1bcb235a05159a8fc4587c4f8bd",
+     "k_dx": -0.86,
+     "k_dy": 0.94,
+     "k_resp": 0.077
+    },
+    "tag": {
+     "date": "2025-02-27",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2025-02-27T17-00-04Z.jpg",
+     "ok": true,
+     "bytes": 848029,
+     "w": 3840,
+     "h": 2160,
+     "local": "2025-02-27 12:00 EST",
+     "sun": 41.7,
+     "moon_alt": 38.3,
+     "moon_illum": 0.0,
+     "mean": 125.4,
+     "median": 122.0,
+     "p95": 206.0,
+     "dark": 0.8,
+     "bright": 7.44,
+     "sat": 22.3,
+     "sharp": 2606.1,
+     "sha": "5194f0b90a82d40af90d7de0b6951062b35c944b0d3c06187d1e15f9e2e6b80b",
+     "k_dx": 0.01,
+     "k_dy": 0.54,
+     "k_resp": 0.214
+    },
+    "nacht_stats": {
+     "mean": 110.9,
+     "median": 102.0,
+     "dark16": 0.04,
+     "dark32": 0.07,
+     "p05": 66.0,
+     "p95": 198.0
+    },
+    "tag_stats": {
+     "mean": 125.4,
+     "median": 122.0,
+     "dark16": 0.77,
+     "dark32": 2.93,
+     "p05": 41.0,
+     "p95": 206.0
+    }
+   },
+   {
+    "i": 55,
+    "nacht": {
+     "date": "2025-05-08",
+     "kind": "nacht",
+     "file": "NJ_Shark_River_at_Belmar___2025-05-08T05-00-20Z.jpg",
+     "ok": true,
+     "bytes": 726277,
+     "w": 3840,
+     "h": 2160,
+     "local": "2025-05-08 01:00 EDT",
+     "sun": -32.6,
+     "moon_alt": 30.8,
+     "moon_illum": 0.83,
+     "mean": 110.0,
+     "median": 104.0,
+     "p95": 193.0,
+     "dark": 0.0,
+     "bright": 4.28,
+     "sat": 0.0,
+     "sharp": 239.3,
+     "sha": "a6efc9eb0e40f151d4aa1566d34b355acbd12504c55a1bbc79394b016f1c6f0c",
+     "k_dx": -0.68,
+     "k_dy": 0.46,
+     "k_resp": 0.122
+    },
+    "tag": {
+     "date": "2025-05-08",
+     "kind": "tag",
+     "file": "NJ_Shark_River_at_Belmar___2025-05-08T16-00-22Z.jpg",
+     "ok": true,
+     "bytes": 998118,
+     "w": 3840,
+     "h": 2160,
+     "local": "2025-05-08 12:00 EDT",
+     "sun": 64.5,
+     "moon_alt": -43.8,
+     "moon_illum": 0.86,
+     "mean": 126.8,
+     "median": 127.0,
+     "p95": 210.0,
+     "dark": 1.1,
+     "bright": 7.06,
+     "sat": 50.9,
+     "sharp": 4209.0,
+     "sha": "f70ac6c832dca7cb21ac6538001f39f0f3af101832c7b826806a1bcd44d7860d",
+     "k_dx": 0.06,
+     "k_dy": 0.2,
+     "k_resp": 0.26
+    },
+    "nacht_stats": {
+     "mean": 110.0,
+     "median": 104.0,
+     "dark16": 0.0,
+     "dark32": 0.0,
+     "p05": 64.0,
+     "p95": 193.0
+    },
+    "tag_stats": {
+     "mean": 126.8,
+     "median": 127.0,
+     "dark16": 1.11,
+     "dark32": 3.33,
+     "p05": 41.0,
+     "p95": 210.0
+    }
+   }
+  ],
+  "ny": [
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_01_20251018.jpg",
+    "mean": 13.4,
+    "median": 9.0,
+    "dark16": 66.51,
+    "dark32": 89.27,
+    "p05": 0.0,
+    "p95": 41.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_02_20251108.jpg",
+    "mean": 22.0,
+    "median": 19.0,
+    "dark16": 43.52,
+    "dark32": 72.49,
+    "p05": 0.0,
+    "p95": 54.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_03_20251115.jpg",
+    "mean": 13.2,
+    "median": 9.0,
+    "dark16": 67.25,
+    "dark32": 89.6,
+    "p05": 0.0,
+    "p95": 40.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_04_20251206.jpg",
+    "mean": 28.7,
+    "median": 27.0,
+    "dark16": 29.48,
+    "dark32": 58.1,
+    "p05": 0.0,
+    "p95": 62.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_05_20251220.jpg",
+    "mean": 12.7,
+    "median": 8.0,
+    "dark16": 68.74,
+    "dark32": 90.41,
+    "p05": 0.0,
+    "p95": 39.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_06_20260103.jpg",
+    "mean": 45.6,
+    "median": 46.0,
+    "dark16": 16.24,
+    "dark32": 33.32,
+    "p05": 3.0,
+    "p95": 87.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_07_20260117.jpg",
+    "mean": 14.0,
+    "median": 10.0,
+    "dark16": 64.49,
+    "dark32": 88.34,
+    "p05": 0.0,
+    "p95": 42.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_08_20260131.jpg",
+    "mean": 36.1,
+    "median": 36.0,
+    "dark16": 21.07,
+    "dark32": 42.89,
+    "p05": 2.0,
+    "p95": 71.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_09_20260207.jpg",
+    "mean": 12.6,
+    "median": 8.0,
+    "dark16": 69.14,
+    "dark32": 90.56,
+    "p05": 0.0,
+    "p95": 39.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_10_20260214.jpg",
+    "mean": 12.5,
+    "median": 8.0,
+    "dark16": 69.24,
+    "dark32": 90.74,
+    "p05": 0.0,
+    "p95": 39.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_11_20260228.jpg",
+    "mean": 22.7,
+    "median": 20.0,
+    "dark16": 42.29,
+    "dark32": 70.57,
+    "p05": 0.0,
+    "p95": 56.0
+   },
+   {
+    "file": "ny-aalesund-zeppelin-nacht-2025-26_12_20260307.jpg",
+    "mean": 24.0,
+    "median": 16.0,
+    "dark16": 49.31,
+    "dark32": 72.27,
+    "p05": 0.0,
+    "p95": 79.0
+   }
+  ]
+ },
+ "tagbilder_alle_versatz_gegen_1012h": [
+  {
+   "date": "2023-02-16",
+   "file": "NJ_Shark_River_at_Belmar___2023-02-16T16-56-01Z.jpg",
+   "local": "2023-02-16 11:56 EST",
+   "w": 3840,
+   "k_dx": 0.02,
+   "k_dy": 0.84,
+   "k_resp": 0.182
+  },
+  {
+   "date": "2023-02-16",
+   "file": "NJ_Shark_River_at_Belmar___2023-02-16T19-00-01Z.jpg",
+   "local": "2023-02-16 14:00 EST",
+   "w": 3840,
+   "k_dx": 0.14,
+   "k_dy": 0.11,
+   "k_resp": 0.209
+  },
+  {
+   "date": "2023-03-02",
+   "file": "NJ_Shark_River_at_Belmar___2023-03-02T16-36-00Z.jpg",
+   "local": "2023-03-02 11:36 EST",
+   "w": 3840,
+   "k_dx": 0.21,
+   "k_dy": 0.46,
+   "k_resp": 0.231
+  },
+  {
+   "date": "2023-03-02",
+   "file": "NJ_Shark_River_at_Belmar___2023-03-02T17-24-01Z.jpg",
+   "local": "2023-03-02 12:24 EST",
+   "w": 3840,
+   "k_dx": 0.07,
+   "k_dy": 0.15,
+   "k_resp": 0.203
+  },
+  {
+   "date": "2023-03-16",
+   "file": "NJ_Shark_River_at_Belmar___2023-03-16T15-48-00Z.jpg",
+   "local": "2023-03-16 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.02,
+   "k_dy": 0.39,
+   "k_resp": 0.255
+  },
+  {
+   "date": "2023-03-16",
+   "file": "NJ_Shark_River_at_Belmar___2023-03-16T16-24-01Z.jpg",
+   "local": "2023-03-16 12:24 EDT",
+   "w": 3840,
+   "k_dx": -0.05,
+   "k_dy": 0.31,
+   "k_resp": 0.246
+  },
+  {
+   "date": "2023-03-30",
+   "file": "NJ_Shark_River_at_Belmar___2023-03-30T16-36-00Z.jpg",
+   "local": "2023-03-30 12:36 EDT",
+   "w": 3840,
+   "k_dx": -0.05,
+   "k_dy": 0.14,
+   "k_resp": 0.276
+  },
+  {
+   "date": "2023-03-30",
+   "file": "NJ_Shark_River_at_Belmar___2023-03-30T17-00-01Z.jpg",
+   "local": "2023-03-30 13:00 EDT",
+   "w": 3840,
+   "k_dx": -0.04,
+   "k_dy": 0.14,
+   "k_resp": 0.255
+  },
+  {
+   "date": "2023-04-13",
+   "file": "NJ_Shark_River_at_Belmar___2023-04-13T15-24-01Z.jpg",
+   "local": "2023-04-13 11:24 EDT",
+   "w": 3840,
+   "k_dx": -0.01,
+   "k_dy": 0.05,
+   "k_resp": 0.279
+  },
+  {
+   "date": "2023-04-13",
+   "file": "NJ_Shark_River_at_Belmar___2023-04-13T16-49-08Z.jpg",
+   "local": "2023-04-13 12:49 EDT",
+   "w": 3840,
+   "k_dx": -0.04,
+   "k_dy": 0.14,
+   "k_resp": 0.241
+  },
+  {
+   "date": "2023-04-27",
+   "file": "NJ_Shark_River_at_Belmar___2023-04-27T15-36-01Z.jpg",
+   "local": "2023-04-27 11:36 EDT",
+   "w": 3840,
+   "k_dx": 0.1,
+   "k_dy": 0.64,
+   "k_resp": 0.202
+  },
+  {
+   "date": "2023-04-27",
+   "file": "NJ_Shark_River_at_Belmar___2023-04-27T15-12-01Z.jpg",
+   "local": "2023-04-27 11:12 EDT",
+   "w": 3840,
+   "k_dx": 0.08,
+   "k_dy": 0.64,
+   "k_resp": 0.225
+  },
+  {
+   "date": "2023-05-11",
+   "file": "NJ_Shark_River_at_Belmar___2023-05-11T16-00-01Z.jpg",
+   "local": "2023-05-11 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.18,
+   "k_dy": -0.08,
+   "k_resp": 0.299
+  },
+  {
+   "date": "2023-05-11",
+   "file": "NJ_Shark_River_at_Belmar___2023-05-11T16-12-00Z.jpg",
+   "local": "2023-05-11 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": -0.1,
+   "k_resp": 0.29
+  },
+  {
+   "date": "2023-05-25",
+   "file": "NJ_Shark_River_at_Belmar___2023-05-25T16-00-03Z.jpg",
+   "local": "2023-05-25 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.15,
+   "k_dy": 0.12,
+   "k_resp": 0.281
+  },
+  {
+   "date": "2023-05-25",
+   "file": "NJ_Shark_River_at_Belmar___2023-05-25T14-24-01Z.jpg",
+   "local": "2023-05-25 10:24 EDT",
+   "w": 3840,
+   "k_dx": 0.06,
+   "k_dy": -0.12,
+   "k_resp": 0.289
+  },
+  {
+   "date": "2023-06-08",
+   "file": "NJ_Shark_River_at_Belmar___2023-06-08T15-36-01Z.jpg",
+   "local": "2023-06-08 11:36 EDT",
+   "w": 3840,
+   "k_dx": -0.16,
+   "k_dy": 0.18,
+   "k_resp": 0.213
+  },
+  {
+   "date": "2023-06-08",
+   "file": "NJ_Shark_River_at_Belmar___2023-06-08T20-36-00Z.jpg",
+   "local": "2023-06-08 16:36 EDT",
+   "w": 3840,
+   "k_dx": 0.07,
+   "k_dy": 0.26,
+   "k_resp": 0.234
+  },
+  {
+   "date": "2023-06-22",
+   "file": "NJ_Shark_River_at_Belmar___2023-06-22T15-36-00Z.jpg",
+   "local": "2023-06-22 11:36 EDT",
+   "w": 3840,
+   "k_dx": -0.23,
+   "k_dy": 0.74,
+   "k_resp": 0.165
+  },
+  {
+   "date": "2023-06-22",
+   "file": "NJ_Shark_River_at_Belmar___2023-06-22T15-24-01Z.jpg",
+   "local": "2023-06-22 11:24 EDT",
+   "w": 3840,
+   "k_dx": -0.17,
+   "k_dy": 0.8,
+   "k_resp": 0.144
+  },
+  {
+   "date": "2023-07-06",
+   "file": "NJ_Shark_River_at_Belmar___2023-07-06T16-00-00Z.jpg",
+   "local": "2023-07-06 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.03,
+   "k_dy": -0.11,
+   "k_resp": 0.287
+  },
+  {
+   "date": "2023-07-06",
+   "file": "NJ_Shark_River_at_Belmar___2023-07-06T15-48-01Z.jpg",
+   "local": "2023-07-06 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.13,
+   "k_dy": 0.02,
+   "k_resp": 0.28
+  },
+  {
+   "date": "2023-07-20",
+   "file": "NJ_Shark_River_at_Belmar___2023-07-20T15-24-01Z.jpg",
+   "local": "2023-07-20 11:24 EDT",
+   "w": 3840,
+   "k_dx": 0.04,
+   "k_dy": -0.15,
+   "k_resp": 0.305
+  },
+  {
+   "date": "2023-07-20",
+   "file": "NJ_Shark_River_at_Belmar___2023-07-20T15-12-02Z.jpg",
+   "local": "2023-07-20 11:12 EDT",
+   "w": 3840,
+   "k_dx": 0.01,
+   "k_dy": -0.14,
+   "k_resp": 0.292
+  },
+  {
+   "date": "2023-08-03",
+   "file": "NJ_Shark_River_at_Belmar___2023-08-03T16-00-02Z.jpg",
+   "local": "2023-08-03 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.42,
+   "k_dy": -0.17,
+   "k_resp": 0.315
+  },
+  {
+   "date": "2023-08-03",
+   "file": "NJ_Shark_River_at_Belmar___2023-08-03T15-48-02Z.jpg",
+   "local": "2023-08-03 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.22,
+   "k_dy": -0.05,
+   "k_resp": 0.297
+  },
+  {
+   "date": "2023-08-17",
+   "file": "NJ_Shark_River_at_Belmar___2023-08-17T16-00-02Z.jpg",
+   "local": "2023-08-17 12:00 EDT",
+   "w": 3840,
+   "k_dx": -0.01,
+   "k_dy": -0.29,
+   "k_resp": 0.257
+  },
+  {
+   "date": "2023-08-17",
+   "file": "NJ_Shark_River_at_Belmar___2023-08-17T15-48-01Z.jpg",
+   "local": "2023-08-17 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.16,
+   "k_dy": -0.29,
+   "k_resp": 0.277
+  },
+  {
+   "date": "2023-08-31",
+   "file": "NJ_Shark_River_at_Belmar___2023-08-31T16-12-02Z.jpg",
+   "local": "2023-08-31 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.09,
+   "k_dy": -0.02,
+   "k_resp": 0.335
+  },
+  {
+   "date": "2023-08-31",
+   "file": "NJ_Shark_River_at_Belmar___2023-08-31T15-36-01Z.jpg",
+   "local": "2023-08-31 11:36 EDT",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": -0.12,
+   "k_resp": 0.329
+  },
+  {
+   "date": "2023-09-14",
+   "file": "NJ_Shark_River_at_Belmar___2023-09-14T15-24-01Z.jpg",
+   "local": "2023-09-14 11:24 EDT",
+   "w": 3840,
+   "k_dx": 0.18,
+   "k_dy": -0.15,
+   "k_resp": 0.36
+  },
+  {
+   "date": "2023-09-14",
+   "file": "NJ_Shark_River_at_Belmar___2023-09-14T16-36-01Z.jpg",
+   "local": "2023-09-14 12:36 EDT",
+   "w": 3840,
+   "k_dx": 0.07,
+   "k_dy": 0.09,
+   "k_resp": 0.353
+  },
+  {
+   "date": "2023-09-28",
+   "file": "NJ_Shark_River_at_Belmar___2023-09-28T16-00-02Z.jpg",
+   "local": "2023-09-28 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.13,
+   "k_dy": 0.32,
+   "k_resp": 0.288
+  },
+  {
+   "date": "2023-09-28",
+   "file": "NJ_Shark_River_at_Belmar___2023-09-28T15-48-01Z.jpg",
+   "local": "2023-09-28 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": 0.21,
+   "k_resp": 0.279
+  },
+  {
+   "date": "2023-10-12",
+   "file": "NJ_Shark_River_at_Belmar___2023-10-12T16-00-02Z.jpg",
+   "local": "2023-10-12 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.15,
+   "k_dy": 0.23,
+   "k_resp": 0.314
+  },
+  {
+   "date": "2023-10-12",
+   "file": "NJ_Shark_River_at_Belmar___2023-10-12T15-48-01Z.jpg",
+   "local": "2023-10-12 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": 0.22,
+   "k_resp": 0.329
+  },
+  {
+   "date": "2023-10-26",
+   "file": "NJ_Shark_River_at_Belmar___2023-10-26T16-00-01Z.jpg",
+   "local": "2023-10-26 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.21,
+   "k_dy": 0.56,
+   "k_resp": 0.232
+  },
+  {
+   "date": "2023-10-26",
+   "file": "NJ_Shark_River_at_Belmar___2023-10-26T15-48-01Z.jpg",
+   "local": "2023-10-26 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.03,
+   "k_dy": 1.03,
+   "k_resp": 0.27
+  },
+  {
+   "date": "2023-11-09",
+   "file": "NJ_Shark_River_at_Belmar___2023-11-09T17-00-01Z.jpg",
+   "local": "2023-11-09 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.12,
+   "k_dy": 0.32,
+   "k_resp": 0.272
+  },
+  {
+   "date": "2023-11-09",
+   "file": "NJ_Shark_River_at_Belmar___2023-11-09T16-48-00Z.jpg",
+   "local": "2023-11-09 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": 0.44,
+   "k_resp": 0.274
+  },
+  {
+   "date": "2023-11-23",
+   "file": "NJ_Shark_River_at_Belmar___2023-11-23T17-00-03Z.jpg",
+   "local": "2023-11-23 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.15,
+   "k_dy": 0.61,
+   "k_resp": 0.26
+  },
+  {
+   "date": "2023-11-23",
+   "file": "NJ_Shark_River_at_Belmar___2023-11-23T16-48-00Z.jpg",
+   "local": "2023-11-23 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.02,
+   "k_dy": 0.83,
+   "k_resp": 0.255
+  },
+  {
+   "date": "2023-12-07",
+   "file": "NJ_Shark_River_at_Belmar___2023-12-07T17-00-03Z.jpg",
+   "local": "2023-12-07 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.01,
+   "k_dy": 0.07,
+   "k_resp": 0.238
+  },
+  {
+   "date": "2023-12-07",
+   "file": "NJ_Shark_River_at_Belmar___2023-12-07T16-48-02Z.jpg",
+   "local": "2023-12-07 11:48 EST",
+   "w": 3840,
+   "k_dx": -0.16,
+   "k_dy": 0.04,
+   "k_resp": 0.229
+  },
+  {
+   "date": "2023-12-21",
+   "file": "NJ_Shark_River_at_Belmar___2023-12-21T17-00-01Z.jpg",
+   "local": "2023-12-21 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.29,
+   "k_dy": 0.64,
+   "k_resp": 0.17
+  },
+  {
+   "date": "2023-12-21",
+   "file": "NJ_Shark_River_at_Belmar___2023-12-21T16-48-00Z.jpg",
+   "local": "2023-12-21 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.15,
+   "k_dy": 0.78,
+   "k_resp": 0.189
+  },
+  {
+   "date": "2024-01-04",
+   "file": "NJ_Shark_River_at_Belmar___2024-01-04T17-00-02Z.jpg",
+   "local": "2024-01-04 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.13,
+   "k_dy": 0.72,
+   "k_resp": 0.159
+  },
+  {
+   "date": "2024-01-04",
+   "file": "NJ_Shark_River_at_Belmar___2024-01-04T16-48-01Z.jpg",
+   "local": "2024-01-04 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.07,
+   "k_dy": 0.53,
+   "k_resp": 0.173
+  },
+  {
+   "date": "2024-01-18",
+   "file": "NJ_Shark_River_at_Belmar___2024-01-18T17-00-00Z.jpg",
+   "local": "2024-01-18 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.09,
+   "k_dy": 0.17,
+   "k_resp": 0.183
+  },
+  {
+   "date": "2024-01-18",
+   "file": "NJ_Shark_River_at_Belmar___2024-01-18T17-12-01Z.jpg",
+   "local": "2024-01-18 12:12 EST",
+   "w": 3840,
+   "k_dx": -0.0,
+   "k_dy": 0.57,
+   "k_resp": 0.151
+  },
+  {
+   "date": "2024-02-01",
+   "file": "NJ_Shark_River_at_Belmar___2024-02-01T17-00-01Z.jpg",
+   "local": "2024-02-01 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.31,
+   "k_dy": 0.51,
+   "k_resp": 0.155
+  },
+  {
+   "date": "2024-02-01",
+   "file": "NJ_Shark_River_at_Belmar___2024-02-01T16-48-00Z.jpg",
+   "local": "2024-02-01 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.29,
+   "k_dy": 0.33,
+   "k_resp": 0.156
+  },
+  {
+   "date": "2024-02-15",
+   "file": "NJ_Shark_River_at_Belmar___2024-02-15T17-00-01Z.jpg",
+   "local": "2024-02-15 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.19,
+   "k_dy": 0.32,
+   "k_resp": 0.168
+  },
+  {
+   "date": "2024-02-15",
+   "file": "NJ_Shark_River_at_Belmar___2024-02-15T16-48-01Z.jpg",
+   "local": "2024-02-15 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.18,
+   "k_dy": 0.31,
+   "k_resp": 0.171
+  },
+  {
+   "date": "2024-02-29",
+   "file": "NJ_Shark_River_at_Belmar___2024-02-29T17-00-03Z.jpg",
+   "local": "2024-02-29 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.01,
+   "k_dy": 0.1,
+   "k_resp": 0.183
+  },
+  {
+   "date": "2024-02-29",
+   "file": "NJ_Shark_River_at_Belmar___2024-02-29T16-48-02Z.jpg",
+   "local": "2024-02-29 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.03,
+   "k_dy": 0.24,
+   "k_resp": 0.198
+  },
+  {
+   "date": "2024-03-14",
+   "file": "NJ_Shark_River_at_Belmar___2024-03-14T15-48-01Z.jpg",
+   "local": "2024-03-14 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.0,
+   "k_dy": 0.26,
+   "k_resp": 0.198
+  },
+  {
+   "date": "2024-03-14",
+   "file": "NJ_Shark_River_at_Belmar___2024-03-14T16-12-01Z.jpg",
+   "local": "2024-03-14 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.06,
+   "k_dy": 0.2,
+   "k_resp": 0.211
+  },
+  {
+   "date": "2024-03-28",
+   "file": "NJ_Shark_River_at_Belmar___2024-03-28T15-48-01Z.jpg",
+   "local": "2024-03-28 11:48 EDT",
+   "w": 3840,
+   "k_dx": -0.3,
+   "k_dy": 0.62,
+   "k_resp": 0.13
+  },
+  {
+   "date": "2024-03-28",
+   "file": "NJ_Shark_River_at_Belmar___2024-03-28T16-12-01Z.jpg",
+   "local": "2024-03-28 12:12 EDT",
+   "w": 3840,
+   "k_dx": -0.16,
+   "k_dy": 0.45,
+   "k_resp": 0.118
+  },
+  {
+   "date": "2024-04-11",
+   "file": "NJ_Shark_River_at_Belmar___2024-04-11T15-48-02Z.jpg",
+   "local": "2024-04-11 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.04,
+   "k_dy": 0.3,
+   "k_resp": 0.174
+  },
+  {
+   "date": "2024-04-11",
+   "file": "NJ_Shark_River_at_Belmar___2024-04-11T16-12-01Z.jpg",
+   "local": "2024-04-11 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.06,
+   "k_dy": 0.37,
+   "k_resp": 0.148
+  },
+  {
+   "date": "2024-04-25",
+   "file": "NJ_Shark_River_at_Belmar___2024-04-25T16-00-02Z.jpg",
+   "local": "2024-04-25 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.04,
+   "k_dy": 0.19,
+   "k_resp": 0.21
+  },
+  {
+   "date": "2024-04-25",
+   "file": "NJ_Shark_River_at_Belmar___2024-04-25T15-48-01Z.jpg",
+   "local": "2024-04-25 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.17,
+   "k_dy": 0.21,
+   "k_resp": 0.203
+  },
+  {
+   "date": "2024-05-09",
+   "file": "NJ_Shark_River_at_Belmar___2024-05-09T16-00-02Z.jpg",
+   "local": "2024-05-09 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.1,
+   "k_dy": -0.02,
+   "k_resp": 0.217
+  },
+  {
+   "date": "2024-05-09",
+   "file": "NJ_Shark_River_at_Belmar___2024-05-09T15-48-01Z.jpg",
+   "local": "2024-05-09 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.02,
+   "k_dy": 0.08,
+   "k_resp": 0.186
+  },
+  {
+   "date": "2024-05-23",
+   "file": "NJ_Shark_River_at_Belmar___2024-05-23T16-00-01Z.jpg",
+   "local": "2024-05-23 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.13,
+   "k_dy": 0.23,
+   "k_resp": 0.257
+  },
+  {
+   "date": "2024-05-23",
+   "file": "NJ_Shark_River_at_Belmar___2024-05-23T15-48-00Z.jpg",
+   "local": "2024-05-23 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.1,
+   "k_dy": 0.13,
+   "k_resp": 0.306
+  },
+  {
+   "date": "2024-06-06",
+   "file": "NJ_Shark_River_at_Belmar___2024-06-06T16-00-01Z.jpg",
+   "local": "2024-06-06 12:00 EDT",
+   "w": 3840,
+   "k_dx": -0.02,
+   "k_dy": 0.09,
+   "k_resp": 0.262
+  },
+  {
+   "date": "2024-06-06",
+   "file": "NJ_Shark_River_at_Belmar___2024-06-06T15-48-01Z.jpg",
+   "local": "2024-06-06 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.0,
+   "k_dy": -0.02,
+   "k_resp": 0.256
+  },
+  {
+   "date": "2024-06-20",
+   "file": "NJ_Shark_River_at_Belmar___2024-06-20T16-00-02Z.jpg",
+   "local": "2024-06-20 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.01,
+   "k_dy": 0.33,
+   "k_resp": 0.338
+  },
+  {
+   "date": "2024-06-20",
+   "file": "NJ_Shark_River_at_Belmar___2024-06-20T15-49-07Z.jpg",
+   "local": "2024-06-20 11:49 EDT",
+   "w": 3840,
+   "k_dx": 0.09,
+   "k_dy": 0.36,
+   "k_resp": 0.345
+  },
+  {
+   "date": "2024-07-04",
+   "file": "NJ_Shark_River_at_Belmar___2024-07-04T15-48-01Z.jpg",
+   "local": "2024-07-04 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.19,
+   "k_dy": 0.28,
+   "k_resp": 0.353
+  },
+  {
+   "date": "2024-07-04",
+   "file": "NJ_Shark_River_at_Belmar___2024-07-04T16-12-01Z.jpg",
+   "local": "2024-07-04 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.14,
+   "k_dy": 0.32,
+   "k_resp": 0.288
+  },
+  {
+   "date": "2024-07-18",
+   "file": "NJ_Shark_River_at_Belmar___2024-07-18T16-00-01Z.jpg",
+   "local": "2024-07-18 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.14,
+   "k_dy": 0.24,
+   "k_resp": 0.328
+  },
+  {
+   "date": "2024-07-18",
+   "file": "NJ_Shark_River_at_Belmar___2024-07-18T15-48-01Z.jpg",
+   "local": "2024-07-18 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": 0.25,
+   "k_resp": 0.27
+  },
+  {
+   "date": "2024-08-01",
+   "file": "NJ_Shark_River_at_Belmar___2024-08-01T16-00-01Z.jpg",
+   "local": "2024-08-01 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.12,
+   "k_dy": 0.23,
+   "k_resp": 0.34
+  },
+  {
+   "date": "2024-08-01",
+   "file": "NJ_Shark_River_at_Belmar___2024-08-01T15-48-00Z.jpg",
+   "local": "2024-08-01 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.13,
+   "k_dy": 0.27,
+   "k_resp": 0.347
+  },
+  {
+   "date": "2024-08-15",
+   "file": "NJ_Shark_River_at_Belmar___2024-08-15T16-00-04Z.jpg",
+   "local": "2024-08-15 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.14,
+   "k_dy": -0.27,
+   "k_resp": 0.349
+  },
+  {
+   "date": "2024-08-15",
+   "file": "NJ_Shark_River_at_Belmar___2024-08-15T16-12-22Z.jpg",
+   "local": "2024-08-15 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.14,
+   "k_dy": -0.34,
+   "k_resp": 0.358
+  },
+  {
+   "date": "2024-08-29",
+   "file": "NJ_Shark_River_at_Belmar___2024-08-29T15-48-21Z.jpg",
+   "local": "2024-08-29 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.18,
+   "k_dy": 0.16,
+   "k_resp": 0.311
+  },
+  {
+   "date": "2024-08-29",
+   "file": "NJ_Shark_River_at_Belmar___2024-08-29T16-12-22Z.jpg",
+   "local": "2024-08-29 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.11,
+   "k_dy": -0.03,
+   "k_resp": 0.322
+  },
+  {
+   "date": "2024-09-12",
+   "file": "NJ_Shark_River_at_Belmar___2024-09-12T15-48-21Z.jpg",
+   "local": "2024-09-12 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.1,
+   "k_dy": -0.2,
+   "k_resp": 0.305
+  },
+  {
+   "date": "2024-09-12",
+   "file": "NJ_Shark_River_at_Belmar___2024-09-12T16-12-22Z.jpg",
+   "local": "2024-09-12 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.22,
+   "k_dy": -0.2,
+   "k_resp": 0.266
+  },
+  {
+   "date": "2024-09-26",
+   "file": "NJ_Shark_River_at_Belmar___2024-09-26T15-48-21Z.jpg",
+   "local": "2024-09-26 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.08,
+   "k_dy": -0.14,
+   "k_resp": 0.247
+  },
+  {
+   "date": "2024-09-26",
+   "file": "NJ_Shark_River_at_Belmar___2024-09-26T16-12-21Z.jpg",
+   "local": "2024-09-26 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.05,
+   "k_dy": -0.05,
+   "k_resp": 0.226
+  },
+  {
+   "date": "2024-10-10",
+   "file": "NJ_Shark_River_at_Belmar___2024-10-10T16-00-11Z.jpg",
+   "local": "2024-10-10 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.09,
+   "k_dy": 0.11,
+   "k_resp": 0.241
+  },
+  {
+   "date": "2024-10-10",
+   "file": "NJ_Shark_River_at_Belmar___2024-10-10T15-48-22Z.jpg",
+   "local": "2024-10-10 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.18,
+   "k_dy": 0.01,
+   "k_resp": 0.241
+  },
+  {
+   "date": "2024-10-24",
+   "file": "NJ_Shark_River_at_Belmar___2024-10-24T15-48-22Z.jpg",
+   "local": "2024-10-24 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.06,
+   "k_dy": 0.1,
+   "k_resp": 0.233
+  },
+  {
+   "date": "2024-10-24",
+   "file": "NJ_Shark_River_at_Belmar___2024-10-24T16-12-22Z.jpg",
+   "local": "2024-10-24 12:12 EDT",
+   "w": 3840,
+   "k_dx": 0.02,
+   "k_dy": 0.17,
+   "k_resp": 0.233
+  },
+  {
+   "date": "2024-11-07",
+   "file": "NJ_Shark_River_at_Belmar___2024-11-07T16-48-21Z.jpg",
+   "local": "2024-11-07 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.07,
+   "k_dy": 0.09,
+   "k_resp": 0.163
+  },
+  {
+   "date": "2024-11-07",
+   "file": "NJ_Shark_River_at_Belmar___2024-11-07T17-12-22Z.jpg",
+   "local": "2024-11-07 12:12 EST",
+   "w": 3840,
+   "k_dx": 0.1,
+   "k_dy": 0.13,
+   "k_resp": 0.136
+  },
+  {
+   "date": "2024-11-21",
+   "file": "NJ_Shark_River_at_Belmar___2024-11-21T16-48-22Z.jpg",
+   "local": "2024-11-21 11:48 EST",
+   "w": 3840,
+   "k_dx": -0.36,
+   "k_dy": 0.18,
+   "k_resp": 0.142
+  },
+  {
+   "date": "2024-11-21",
+   "file": "NJ_Shark_River_at_Belmar___2024-11-21T17-12-21Z.jpg",
+   "local": "2024-11-21 12:12 EST",
+   "w": 3840,
+   "k_dx": -0.21,
+   "k_dy": 0.08,
+   "k_resp": 0.117
+  },
+  {
+   "date": "2024-12-05",
+   "file": "NJ_Shark_River_at_Belmar___2024-12-05T17-00-09Z.jpg",
+   "local": "2024-12-05 12:00 EST",
+   "w": 3840,
+   "k_dx": -0.64,
+   "k_dy": 0.35,
+   "k_resp": 0.136
+  },
+  {
+   "date": "2024-12-05",
+   "file": "NJ_Shark_River_at_Belmar___2024-12-05T16-48-23Z.jpg",
+   "local": "2024-12-05 11:48 EST",
+   "w": 3840,
+   "k_dx": -0.68,
+   "k_dy": 0.25,
+   "k_resp": 0.165
+  },
+  {
+   "date": "2024-12-19",
+   "file": "NJ_Shark_River_at_Belmar___2024-12-19T17-00-12Z.jpg",
+   "local": "2024-12-19 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.23,
+   "k_dy": 0.25,
+   "k_resp": 0.177
+  },
+  {
+   "date": "2024-12-19",
+   "file": "NJ_Shark_River_at_Belmar___2024-12-19T16-48-22Z.jpg",
+   "local": "2024-12-19 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.23,
+   "k_dy": 0.43,
+   "k_resp": 0.168
+  },
+  {
+   "date": "2025-01-02",
+   "file": "NJ_Shark_River_at_Belmar___2025-01-02T17-00-12Z.jpg",
+   "local": "2025-01-02 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.19,
+   "k_dy": 0.67,
+   "k_resp": 0.157
+  },
+  {
+   "date": "2025-01-02",
+   "file": "NJ_Shark_River_at_Belmar___2025-01-02T16-48-22Z.jpg",
+   "local": "2025-01-02 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.18,
+   "k_dy": 0.48,
+   "k_resp": 0.158
+  },
+  {
+   "date": "2025-01-16",
+   "file": "NJ_Shark_River_at_Belmar___2025-01-16T17-00-07Z.jpg",
+   "local": "2025-01-16 12:00 EST",
+   "w": 3840,
+   "k_dx": -0.01,
+   "k_dy": 0.13,
+   "k_resp": 0.165
+  },
+  {
+   "date": "2025-01-16",
+   "file": "NJ_Shark_River_at_Belmar___2025-01-16T16-48-21Z.jpg",
+   "local": "2025-01-16 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.09,
+   "k_dy": 0.16,
+   "k_resp": 0.182
+  },
+  {
+   "date": "2025-01-30",
+   "file": "NJ_Shark_River_at_Belmar___2025-01-30T17-00-13Z.jpg",
+   "local": "2025-01-30 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.2,
+   "k_dy": 0.7,
+   "k_resp": 0.221
+  },
+  {
+   "date": "2025-01-30",
+   "file": "NJ_Shark_River_at_Belmar___2025-01-30T16-48-21Z.jpg",
+   "local": "2025-01-30 11:48 EST",
+   "w": 3840,
+   "k_dx": 0.25,
+   "k_dy": 0.55,
+   "k_resp": 0.204
+  },
+  {
+   "date": "2025-02-13",
+   "file": "NJ_Shark_River_at_Belmar___2025-02-13T17-00-12Z.jpg",
+   "local": "2025-02-13 12:00 EST",
+   "w": 3840,
+   "k_dx": -0.23,
+   "k_dy": 0.24,
+   "k_resp": 0.128
+  },
+  {
+   "date": "2025-02-13",
+   "file": "NJ_Shark_River_at_Belmar___2025-02-13T16-48-22Z.jpg",
+   "local": "2025-02-13 11:48 EST",
+   "w": 3840,
+   "k_dx": -0.23,
+   "k_dy": 0.35,
+   "k_resp": 0.133
+  },
+  {
+   "date": "2025-02-27",
+   "file": "NJ_Shark_River_at_Belmar___2025-02-27T17-00-04Z.jpg",
+   "local": "2025-02-27 12:00 EST",
+   "w": 3840,
+   "k_dx": 0.01,
+   "k_dy": 0.54,
+   "k_resp": 0.214
+  },
+  {
+   "date": "2025-02-27",
+   "file": "NJ_Shark_River_at_Belmar___2025-02-27T16-48-21Z.jpg",
+   "local": "2025-02-27 11:48 EST",
+   "w": 3840,
+   "k_dx": -0.03,
+   "k_dy": 0.4,
+   "k_resp": 0.215
+  },
+  {
+   "date": "2025-03-13",
+   "file": "NJ_Shark_River_at_Belmar___2025-03-13T16-00-27Z.jpg",
+   "local": "2025-03-13 12:00 EDT",
+   "w": 3840,
+   "k_dx": -0.2,
+   "k_dy": 0.03,
+   "k_resp": 0.218
+  },
+  {
+   "date": "2025-03-13",
+   "file": "NJ_Shark_River_at_Belmar___2025-03-13T15-48-22Z.jpg",
+   "local": "2025-03-13 11:48 EDT",
+   "w": 3840,
+   "k_dx": -0.21,
+   "k_dy": -0.0,
+   "k_resp": 0.23
+  },
+  {
+   "date": "2025-03-27",
+   "file": "NJ_Shark_River_at_Belmar___2025-03-27T16-00-08Z.jpg",
+   "local": "2025-03-27 12:00 EDT",
+   "w": 3840,
+   "k_dx": -0.12,
+   "k_dy": 0.35,
+   "k_resp": 0.24
+  },
+  {
+   "date": "2025-03-27",
+   "file": "NJ_Shark_River_at_Belmar___2025-03-27T15-48-22Z.jpg",
+   "local": "2025-03-27 11:48 EDT",
+   "w": 3840,
+   "k_dx": -0.25,
+   "k_dy": 0.47,
+   "k_resp": 0.248
+  },
+  {
+   "date": "2025-04-10",
+   "file": "NJ_Shark_River_at_Belmar___2025-04-10T16-00-04Z.jpg",
+   "local": "2025-04-10 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.01,
+   "k_dy": 0.54,
+   "k_resp": 0.243
+  },
+  {
+   "date": "2025-04-10",
+   "file": "NJ_Shark_River_at_Belmar___2025-04-10T15-48-12Z.jpg",
+   "local": "2025-04-10 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.05,
+   "k_dy": 0.47,
+   "k_resp": 0.259
+  },
+  {
+   "date": "2025-04-24",
+   "file": "NJ_Shark_River_at_Belmar___2025-04-24T16-00-04Z.jpg",
+   "local": "2025-04-24 12:00 EDT",
+   "w": 3840,
+   "k_dx": -0.0,
+   "k_dy": 0.25,
+   "k_resp": 0.244
+  },
+  {
+   "date": "2025-04-24",
+   "file": "NJ_Shark_River_at_Belmar___2025-04-24T15-48-22Z.jpg",
+   "local": "2025-04-24 11:48 EDT",
+   "w": 3840,
+   "k_dx": -0.01,
+   "k_dy": 0.21,
+   "k_resp": 0.255
+  },
+  {
+   "date": "2025-05-08",
+   "file": "NJ_Shark_River_at_Belmar___2025-05-08T16-00-22Z.jpg",
+   "local": "2025-05-08 12:00 EDT",
+   "w": 3840,
+   "k_dx": 0.06,
+   "k_dy": 0.2,
+   "k_resp": 0.26
+  },
+  {
+   "date": "2025-05-08",
+   "file": "NJ_Shark_River_at_Belmar___2025-05-08T15-48-21Z.jpg",
+   "local": "2025-05-08 11:48 EDT",
+   "w": 3840,
+   "k_dx": 0.12,
+   "k_dy": 0.24,
+   "k_resp": 0.262
+  },
+  {
+   "date": "2025-05-22",
+   "file": "NJ_Shark_River_at_Belmar___2025-05-22T16-00-04Z.jpg",
+   "local": "2025-05-22 12:00 EDT",
+   "w": 3840,
+   "k_dx": 91.16,
+   "k_dy": -13.0,
+   "k_resp": 0.153
+  },
+  {
+   "date": "2025-05-22",
+   "file": "NJ_Shark_River_at_Belmar___2025-05-22T15-48-21Z.jpg",
+   "local": "2025-05-22 11:48 EDT",
+   "w": 3840,
+   "k_dx": 91.17,
+   "k_dy": -13.2,
+   "k_resp": 0.182
+  },
+  {
+   "date": "2025-06-05",
+   "file": "NJ_Shark_River_at_Belmar___2025-06-05T16-00-03Z.jpg",
+   "local": "2025-06-05 12:00 EDT",
+   "w": 3840,
+   "k_dx": 91.98,
+   "k_dy": -12.11,
+   "k_resp": 0.232
+  },
+  {
+   "date": "2025-06-05",
+   "file": "NJ_Shark_River_at_Belmar___2025-06-05T15-48-21Z.jpg",
+   "local": "2025-06-05 11:48 EDT",
+   "w": 3840,
+   "k_dx": 91.9,
+   "k_dy": -12.76,
+   "k_resp": 0.236
+  },
+  {
+   "date": "2025-06-19",
+   "file": "NJ_Shark_River_at_Belmar___2025-06-19T16-00-06Z.jpg",
+   "local": "2025-06-19 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.45,
+   "k_dy": -14.09,
+   "k_resp": 0.226
+  },
+  {
+   "date": "2025-06-19",
+   "file": "NJ_Shark_River_at_Belmar___2025-06-19T15-48-22Z.jpg",
+   "local": "2025-06-19 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.43,
+   "k_dy": -13.4,
+   "k_resp": 0.23
+  },
+  {
+   "date": "2025-07-03",
+   "file": "NJ_Shark_River_at_Belmar___2025-07-03T16-00-07Z.jpg",
+   "local": "2025-07-03 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.5,
+   "k_dy": -13.41,
+   "k_resp": 0.245
+  },
+  {
+   "date": "2025-07-03",
+   "file": "NJ_Shark_River_at_Belmar___2025-07-03T15-48-22Z.jpg",
+   "local": "2025-07-03 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.58,
+   "k_dy": -13.41,
+   "k_resp": 0.247
+  },
+  {
+   "date": "2025-07-17",
+   "file": "NJ_Shark_River_at_Belmar___2025-07-17T16-00-03Z.jpg",
+   "local": "2025-07-17 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.62,
+   "k_dy": -13.26,
+   "k_resp": 0.186
+  },
+  {
+   "date": "2025-07-17",
+   "file": "NJ_Shark_River_at_Belmar___2025-07-17T15-48-21Z.jpg",
+   "local": "2025-07-17 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.47,
+   "k_dy": -13.1,
+   "k_resp": 0.2
+  },
+  {
+   "date": "2025-07-31",
+   "file": "NJ_Shark_River_at_Belmar___2025-07-31T16-00-07Z.jpg",
+   "local": "2025-07-31 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.64,
+   "k_dy": -13.23,
+   "k_resp": 0.199
+  },
+  {
+   "date": "2025-07-31",
+   "file": "NJ_Shark_River_at_Belmar___2025-07-31T15-48-21Z.jpg",
+   "local": "2025-07-31 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.59,
+   "k_dy": -13.16,
+   "k_resp": 0.199
+  },
+  {
+   "date": "2025-08-14",
+   "file": "NJ_Shark_River_at_Belmar___2025-08-14T16-00-05Z.jpg",
+   "local": "2025-08-14 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.27,
+   "k_dy": -13.13,
+   "k_resp": 0.174
+  },
+  {
+   "date": "2025-08-14",
+   "file": "NJ_Shark_River_at_Belmar___2025-08-14T15-48-21Z.jpg",
+   "local": "2025-08-14 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.3,
+   "k_dy": -13.09,
+   "k_resp": 0.164
+  },
+  {
+   "date": "2025-08-28",
+   "file": "NJ_Shark_River_at_Belmar___2025-08-28T16-00-04Z.jpg",
+   "local": "2025-08-28 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.49,
+   "k_dy": -13.17,
+   "k_resp": 0.181
+  },
+  {
+   "date": "2025-08-28",
+   "file": "NJ_Shark_River_at_Belmar___2025-08-28T15-48-21Z.jpg",
+   "local": "2025-08-28 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.43,
+   "k_dy": -13.1,
+   "k_resp": 0.166
+  },
+  {
+   "date": "2025-09-11",
+   "file": "NJ_Shark_River_at_Belmar___2025-09-11T16-00-08Z.jpg",
+   "local": "2025-09-11 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.47,
+   "k_dy": -13.17,
+   "k_resp": 0.198
+  },
+  {
+   "date": "2025-09-11",
+   "file": "NJ_Shark_River_at_Belmar___2025-09-11T15-48-22Z.jpg",
+   "local": "2025-09-11 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.5,
+   "k_dy": -13.29,
+   "k_resp": 0.198
+  },
+  {
+   "date": "2025-09-25",
+   "file": "NJ_Shark_River_at_Belmar___2025-09-25T16-00-08Z.jpg",
+   "local": "2025-09-25 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.12,
+   "k_dy": -12.79,
+   "k_resp": 0.135
+  },
+  {
+   "date": "2025-09-25",
+   "file": "NJ_Shark_River_at_Belmar___2025-09-25T15-48-21Z.jpg",
+   "local": "2025-09-25 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.21,
+   "k_dy": -12.84,
+   "k_resp": 0.127
+  },
+  {
+   "date": "2025-10-09",
+   "file": "NJ_Shark_River_at_Belmar___2025-10-09T16-00-13Z.jpg",
+   "local": "2025-10-09 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.32,
+   "k_dy": -12.91,
+   "k_resp": 0.159
+  },
+  {
+   "date": "2025-10-09",
+   "file": "NJ_Shark_River_at_Belmar___2025-10-09T15-48-10Z.jpg",
+   "local": "2025-10-09 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.26,
+   "k_dy": -12.9,
+   "k_resp": 0.174
+  },
+  {
+   "date": "2025-10-23",
+   "file": "NJ_Shark_River_at_Belmar___2025-10-23T16-00-04Z.jpg",
+   "local": "2025-10-23 12:00 EDT",
+   "w": 3840,
+   "k_dx": 92.23,
+   "k_dy": -13.04,
+   "k_resp": 0.169
+  },
+  {
+   "date": "2025-10-23",
+   "file": "NJ_Shark_River_at_Belmar___2025-10-23T15-48-12Z.jpg",
+   "local": "2025-10-23 11:48 EDT",
+   "w": 3840,
+   "k_dx": 92.15,
+   "k_dy": -12.93,
+   "k_resp": 0.17
+  },
+  {
+   "date": "2025-11-06",
+   "file": "NJ_Shark_River_at_Belmar___2025-11-06T17-00-24Z.jpg",
+   "local": "2025-11-06 12:00 EST",
+   "w": 3840,
+   "k_dx": 91.79,
+   "k_dy": -12.02,
+   "k_resp": 0.155
+  },
+  {
+   "date": "2025-11-06",
+   "file": "NJ_Shark_River_at_Belmar___2025-11-06T16-48-21Z.jpg",
+   "local": "2025-11-06 11:48 EST",
+   "w": 3840,
+   "k_dx": 91.85,
+   "k_dy": -11.74,
+   "k_resp": 0.158
+  },
+  {
+   "date": "2025-11-20",
+   "file": "NJ_Shark_River_at_Belmar___2025-11-20T17-00-05Z.jpg",
+   "local": "2025-11-20 12:00 EST",
+   "w": 3840,
+   "k_dx": 92.12,
+   "k_dy": -12.51,
+   "k_resp": 0.146
+  },
+  {
+   "date": "2025-11-20",
+   "file": "NJ_Shark_River_at_Belmar___2025-11-20T16-48-22Z.jpg",
+   "local": "2025-11-20 11:48 EST",
+   "w": 3840,
+   "k_dx": 92.25,
+   "k_dy": -12.3,
+   "k_resp": 0.157
+  },
+  {
+   "date": "2025-12-04",
+   "file": "NJ_Shark_River_at_Belmar___2025-12-04T17-00-08Z.jpg",
+   "local": "2025-12-04 12:00 EST",
+   "w": 3840,
+   "k_dx": 91.74,
+   "k_dy": -11.89,
+   "k_resp": 0.135
+  },
+  {
+   "date": "2025-12-04",
+   "file": "NJ_Shark_River_at_Belmar___2025-12-04T16-48-21Z.jpg",
+   "local": "2025-12-04 11:48 EST",
+   "w": 3840,
+   "k_dx": 91.72,
+   "k_dy": -11.95,
+   "k_resp": 0.145
+  },
+  {
+   "date": "2026-02-12",
+   "file": "NJ_Shark_River_at_Belmar___2026-02-12T17-00-09Z.jpg",
+   "local": "2026-02-12 12:00 EST",
+   "w": 2688,
+   "k_dx": 31.55,
+   "k_dy": 33.4,
+   "k_resp": 0.009
+  },
+  {
+   "date": "2026-02-12",
+   "file": "NJ_Shark_River_at_Belmar___2026-02-12T16-48-22Z.jpg",
+   "local": "2026-02-12 11:48 EST",
+   "w": 2688,
+   "k_dx": 1.42,
+   "k_dy": 20.5,
+   "k_resp": 0.014
+  },
+  {
+   "date": "2026-02-26",
+   "file": "NJ_Shark_River_at_Belmar___2026-02-26T17-00-04Z.jpg",
+   "local": "2026-02-26 12:00 EST",
+   "w": 2688,
+   "k_dx": 5.63,
+   "k_dy": 34.02,
+   "k_resp": -0.003
+  },
+  {
+   "date": "2026-02-26",
+   "file": "NJ_Shark_River_at_Belmar___2026-02-26T16-48-21Z.jpg",
+   "local": "2026-02-26 11:48 EST",
+   "w": 2688,
+   "k_dx": -0.83,
+   "k_dy": 47.63,
+   "k_resp": 0.019
+  },
+  {
+   "date": "2026-03-12",
+   "file": "NJ_Shark_River_at_Belmar___2026-03-12T16-00-14Z.jpg",
+   "local": "2026-03-12 12:00 EDT",
+   "w": 2688,
+   "k_dx": -33.55,
+   "k_dy": 66.41,
+   "k_resp": 0.012
+  },
+  {
+   "date": "2026-03-12",
+   "file": "NJ_Shark_River_at_Belmar___2026-03-12T15-48-23Z.jpg",
+   "local": "2026-03-12 11:48 EDT",
+   "w": 2688,
+   "k_dx": 208.96,
+   "k_dy": 9.06,
+   "k_resp": 0.011
+  },
+  {
+   "date": "2026-03-26",
+   "file": "NJ_Shark_River_at_Belmar___2026-03-26T16-00-04Z.jpg",
+   "local": "2026-03-26 12:00 EDT",
+   "w": 2688,
+   "k_dx": -52.14,
+   "k_dy": 17.76,
+   "k_resp": 0.018
+  },
+  {
+   "date": "2026-03-26",
+   "file": "NJ_Shark_River_at_Belmar___2026-03-26T15-48-13Z.jpg",
+   "local": "2026-03-26 11:48 EDT",
+   "w": 2688,
+   "k_dx": 37.53,
+   "k_dy": 50.32,
+   "k_resp": 0.008
+  },
+  {
+   "date": "2026-04-09",
+   "file": "NJ_Shark_River_at_Belmar___2026-04-09T16-00-03Z.jpg",
+   "local": "2026-04-09 12:00 EDT",
+   "w": 2688,
+   "k_dx": 94.33,
+   "k_dy": 8.03,
+   "k_resp": 0.02
+  },
+  {
+   "date": "2026-04-09",
+   "file": "NJ_Shark_River_at_Belmar___2026-04-09T15-48-22Z.jpg",
+   "local": "2026-04-09 11:48 EDT",
+   "w": 2688,
+   "k_dx": 27.38,
+   "k_dy": 45.82,
+   "k_resp": -0.003
+  },
+  {
+   "date": "2026-04-23",
+   "file": "NJ_Shark_River_at_Belmar___2026-04-23T16-00-10Z.jpg",
+   "local": "2026-04-23 12:00 EDT",
+   "w": 2688,
+   "k_dx": -5.99,
+   "k_dy": 28.37,
+   "k_resp": 0.009
+  },
+  {
+   "date": "2026-04-23",
+   "file": "NJ_Shark_River_at_Belmar___2026-04-23T15-48-23Z.jpg",
+   "local": "2026-04-23 11:48 EDT",
+   "w": 2688,
+   "k_dx": 126.49,
+   "k_dy": 85.6,
+   "k_resp": 0.011
+  },
+  {
+   "date": "2026-05-07",
+   "file": "NJ_Shark_River_at_Belmar___2026-05-07T16-00-14Z.jpg",
+   "local": "2026-05-07 12:00 EDT",
+   "w": 2688,
+   "k_dx": -115.7,
+   "k_dy": 48.88,
+   "k_resp": 0.01
+  },
+  {
+   "date": "2026-05-07",
+   "file": "NJ_Shark_River_at_Belmar___2026-05-07T15-48-23Z.jpg",
+   "local": "2026-05-07 11:48 EDT",
+   "w": 2688,
+   "k_dx": 85.81,
+   "k_dy": 34.85,
+   "k_resp": -0.003
+  },
+  {
+   "date": "2026-05-21",
+   "file": "NJ_Shark_River_at_Belmar___2026-05-21T16-00-09Z.jpg",
+   "local": "2026-05-21 12:00 EDT",
+   "w": 2688,
+   "k_dx": 80.78,
+   "k_dy": 84.97,
+   "k_resp": 0.018
+  },
+  {
+   "date": "2026-05-21",
+   "file": "NJ_Shark_River_at_Belmar___2026-05-21T15-48-23Z.jpg",
+   "local": "2026-05-21 11:48 EDT",
+   "w": 2688,
+   "k_dx": -34.18,
+   "k_dy": 34.56,
+   "k_resp": -0.007
+  },
+  {
+   "date": "2026-06-04",
+   "file": "NJ_Shark_River_at_Belmar___2026-06-04T16-00-08Z.jpg",
+   "local": "2026-06-04 12:00 EDT",
+   "w": 2688,
+   "k_dx": -32.97,
+   "k_dy": 36.99,
+   "k_resp": 0.012
+  },
+  {
+   "date": "2026-06-04",
+   "file": "NJ_Shark_River_at_Belmar___2026-06-04T15-48-22Z.jpg",
+   "local": "2026-06-04 11:48 EDT",
+   "w": 2688,
+   "k_dx": -42.72,
+   "k_dy": 17.44,
+   "k_resp": 0.002
+  },
+  {
+   "date": "2026-06-18",
+   "file": "NJ_Shark_River_at_Belmar___2026-06-18T16-00-08Z.jpg",
+   "local": "2026-06-18 12:00 EDT",
+   "w": 2688,
+   "k_dx": 32.38,
+   "k_dy": 42.95,
+   "k_resp": 0.017
+  },
+  {
+   "date": "2026-06-18",
+   "file": "NJ_Shark_River_at_Belmar___2026-06-18T15-48-22Z.jpg",
+   "local": "2026-06-18 11:48 EDT",
+   "w": 2688,
+   "k_dx": 129.28,
+   "k_dy": 23.01,
+   "k_resp": 0.019
+  },
+  {
+   "date": "2026-07-02",
+   "file": "NJ_Shark_River_at_Belmar___2026-07-02T16-00-28Z.jpg",
+   "local": "2026-07-02 12:00 EDT",
+   "w": 2688,
+   "k_dx": 154.48,
+   "k_dy": 25.79,
+   "k_resp": 0.03
+  },
+  {
+   "date": "2026-07-02",
+   "file": "NJ_Shark_River_at_Belmar___2026-07-02T15-48-12Z.jpg",
+   "local": "2026-07-02 11:48 EDT",
+   "w": 2688,
+   "k_dx": -18.88,
+   "k_dy": 18.98,
+   "k_resp": 0.019
+  },
+  {
+   "date": "2026-07-16",
+   "file": "NJ_Shark_River_at_Belmar___2026-07-16T16-00-06Z.jpg",
+   "local": "2026-07-16 12:00 EDT",
+   "w": 2688,
+   "k_dx": 33.09,
+   "k_dy": 38.32,
+   "k_resp": 0.011
+  },
+  {
+   "date": "2026-07-16",
+   "file": "NJ_Shark_River_at_Belmar___2026-07-16T15-48-21Z.jpg",
+   "local": "2026-07-16 11:48 EDT",
+   "w": 2688,
+   "k_dx": 9.85,
+   "k_dy": 42.34,
+   "k_resp": 0.009
+  },
+  {
+   "date": "2026-07-30",
+   "file": "NJ_Shark_River_at_Belmar___2026-07-30T16-00-15Z.jpg",
+   "local": "2026-07-30 12:00 EDT",
+   "w": 2688,
+   "k_dx": 37.61,
+   "k_dy": 31.73,
+   "k_resp": 0.022
+  },
+  {
+   "date": "2026-07-30",
+   "file": "NJ_Shark_River_at_Belmar___2026-07-30T15-48-22Z.jpg",
+   "local": "2026-07-30 11:48 EDT",
+   "w": 2688,
+   "k_dx": 63.85,
+   "k_dy": 26.21,
+   "k_resp": 0.021
+  },
+  {
+   "date": "2026-08-13",
+   "file": "NJ_Shark_River_at_Belmar___2026-08-13T16-00-08Z.jpg",
+   "local": "2026-08-13 12:00 EDT",
+   "w": 2688,
+   "k_dx": 76.14,
+   "k_dy": 18.84,
+   "k_resp": 0.002
+  },
+  {
+   "date": "2026-08-13",
+   "file": "NJ_Shark_River_at_Belmar___2026-08-13T15-48-21Z.jpg",
+   "local": "2026-08-13 11:48 EDT",
+   "w": 2688,
+   "k_dx": 50.8,
+   "k_dy": 24.59,
+   "k_resp": -0.002
+  },
+  {
+   "date": "2026-08-27",
+   "file": "NJ_Shark_River_at_Belmar___2026-08-27T16-00-07Z.jpg",
+   "local": "2026-08-27 12:00 EDT",
+   "w": 2688,
+   "k_dx": 27.37,
+   "k_dy": 28.27,
+   "k_resp": 0.017
+  },
+  {
+   "date": "2026-08-27",
+   "file": "NJ_Shark_River_at_Belmar___2026-08-27T15-48-21Z.jpg",
+   "local": "2026-08-27 11:48 EDT",
+   "w": 2688,
+   "k_dx": 27.21,
+   "k_dy": 28.31,
+   "k_resp": 0.01
+  },
+  {
+   "date": "2026-09-10",
+   "file": "NJ_Shark_River_at_Belmar___2026-09-10T16-00-04Z.jpg",
+   "local": "2026-09-10 12:00 EDT",
+   "w": 2688,
+   "k_dx": 33.06,
+   "k_dy": 24.77,
+   "k_resp": -0.004
+  },
+  {
+   "date": "2026-09-10",
+   "file": "NJ_Shark_River_at_Belmar___2026-09-10T15-48-21Z.jpg",
+   "local": "2026-09-10 11:48 EDT",
+   "w": 2688,
+   "k_dx": 8.46,
+   "k_dy": 46.19,
+   "k_resp": 0.004
+  },
+  {
+   "date": "2026-09-24",
+   "file": "NJ_Shark_River_at_Belmar___2026-09-24T16-00-04Z.jpg",
+   "local": "2026-09-24 12:00 EDT",
+   "w": 2688,
+   "k_dx": 4.9,
+   "k_dy": 37.21,
+   "k_resp": 0.005
+  },
+  {
+   "date": "2026-09-24",
+   "file": "NJ_Shark_River_at_Belmar___2026-09-24T15-48-12Z.jpg",
+   "local": "2026-09-24 11:48 EDT",
+   "w": 2688,
+   "k_dx": 15.21,
+   "k_dy": 44.21,
+   "k_resp": 0.013
+  },
+  {
+   "date": "2026-10-08",
+   "file": "NJ_Shark_River_at_Belmar___2026-10-08T16-00-20Z.jpg",
+   "local": "2026-10-08 12:00 EDT",
+   "w": 2688,
+   "k_dx": 17.8,
+   "k_dy": 48.91,
+   "k_resp": 0.017
+  },
+  {
+   "date": "2026-10-08",
+   "file": "NJ_Shark_River_at_Belmar___2026-10-08T15-48-22Z.jpg",
+   "local": "2026-10-08 11:48 EDT",
+   "w": 2688,
+   "k_dx": 118.52,
+   "k_dy": 27.41,
+   "k_resp": 0.023
+  },
+  {
+   "date": "2026-10-22",
+   "file": "NJ_Shark_River_at_Belmar___2026-10-22T16-00-13Z.jpg",
+   "local": "2026-10-22 12:00 EDT",
+   "w": 2688,
+   "k_dx": -10.26,
+   "k_dy": 46.35,
+   "k_resp": -0.003
+  },
+  {
+   "date": "2026-10-22",
+   "file": "NJ_Shark_River_at_Belmar___2026-10-22T15-48-21Z.jpg",
+   "local": "2026-10-22 11:48 EDT",
+   "w": 2688,
+   "k_dx": -165.12,
+   "k_dy": 20.0,
+   "k_resp": 0.006
+  },
+  {
+   "date": "2026-11-05",
+   "file": "NJ_Shark_River_at_Belmar___2026-11-05T17-00-13Z.jpg",
+   "local": "2026-11-05 12:00 EST",
+   "w": 2688,
+   "k_dx": -12.52,
+   "k_dy": 42.51,
+   "k_resp": 0.009
+  },
+  {
+   "date": "2026-11-05",
+   "file": "NJ_Shark_River_at_Belmar___2026-11-05T16-48-12Z.jpg",
+   "local": "2026-11-05 11:48 EST",
+   "w": 2688,
+   "k_dx": 33.43,
+   "k_dy": -3.34,
+   "k_resp": 0.001
+  },
+  {
+   "date": "2026-11-19",
+   "file": "NJ_Shark_River_at_Belmar___2026-11-19T17-00-09Z.jpg",
+   "local": "2026-11-19 12:00 EST",
+   "w": 2688,
+   "k_dx": 82.34,
+   "k_dy": 83.32,
+   "k_resp": 0.02
+  },
+  {
+   "date": "2026-11-19",
+   "file": "NJ_Shark_River_at_Belmar___2026-11-19T16-48-07Z.jpg",
+   "local": "2026-11-19 11:48 EST",
+   "w": 2688,
+   "k_dx": 23.16,
+   "k_dy": 34.42,
+   "k_resp": 0.016
+  },
+  {
+   "date": "2026-12-03",
+   "file": "NJ_Shark_River_at_Belmar___2026-12-03T17-00-12Z.jpg",
+   "local": "2026-12-03 12:00 EST",
+   "w": 2688,
+   "k_dx": -18.33,
+   "k_dy": 25.55,
+   "k_resp": 0.008
+  },
+  {
+   "date": "2026-12-03",
+   "file": "NJ_Shark_River_at_Belmar___2026-12-03T16-48-22Z.jpg",
+   "local": "2026-12-03 11:48 EST",
+   "w": 2688,
+   "k_dx": 62.34,
+   "k_dy": 44.82,
+   "k_resp": 0.023
+  }
+ ]
+}

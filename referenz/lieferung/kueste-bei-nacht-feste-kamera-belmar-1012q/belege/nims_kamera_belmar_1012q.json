@@ -1,0 +1,27 @@
+{
+ "camId": "NJ_Shark_River_at_Belmar",
+ "nwisId": "01407770",
+ "camName": "Shark River at Belmar",
+ "camDesc": "Shark River at Belmar, NJ",
+ "lat": "40.18555556",
+ "lng": "-74.0261111",
+ "stateAbrv": "NJ",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-19T17:46:48.964Z",
+ "modifiedDate": "2024-06-19T17:46:48.964Z",
+ "newestImageDT": "2026-12-11T07:36:21.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-11T05:45:49.138Z",
+ "TL_lastImageUsedDT": "2026-12-11T05:36:21.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NJ_Shark_River_at_Belmar/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NJ_Shark_River_at_Belmar/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NJ_Shark_River_at_Belmar/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NJ_Shark_River_at_Belmar/",
+ "ingest": {
+  "period": "247",
+  "intr": 12,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

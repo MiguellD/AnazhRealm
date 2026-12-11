@@ -1,0 +1,14 @@
+Suchweg 1012q: Kueste bei Nacht, USGS-NIMS-Kamera NJ_Shark_River_at_Belmar (11.12.2026, 08:21 bis 08:50 Zuercher Zeit)
+
+Vorgabe: /workspace voll (1,9 GB frei). Alle Downloads und Arbeitsdateien liegen unter /var/tmp/koordi-arbeit/1012q. Nichts geloescht.
+
+1. Ausgangspunkt: Lueckenordner 1012p (Belmar nimmt rund um die Uhr auf; Dateiliste mit allen 24 UTC-Stunden am 10.12.2026). Werkzeuge: nims.py aus /workspace/koordi-1012i/tools (listFiles mit after/before je UTC-Tag, Bildverzeichnis overlayDir).
+2. Kameradaten: https://api.waterdata.usgs.gov/nims/v0/cameras?camId=NJ_Shark_River_at_Belmar (ingest period 247, alle 12 Minuten), belege/nims_kamera_belmar_1012q.json.
+3. Verfuegbarkeit: listFiles je Tag alle 14 Tage vom 16.02.2023 bis 03.12.2026; fuer Nachtbilder (Sonne unter -18 Grad) und Tagbilder per HTTP HEAD geprueft, ob die Datei abrufbar ist (belege/existenz_14tage.json). Viele gelistete Dateien aus 2023 sind 404.
+4. Vorsichtung: Vorschaubilder (thumbnail) der vorhandenen Bilder, Uebersicht.
+5. Volle Bilder: alle vorhandenen Nachtbilder der Stichprobentage bis 08.05.2025 und je zwei Tagbilder gegen 12 Uhr Ortszeit, dazu die spaeteren Tage zur Pruefung des Blicks (rund 3460 Dateien, 2,4 GB, nur auf /var/tmp).
+6. Messung: Helligkeit je Bild; Blick per Kanten-Phasenkorrelation gegen das Referenzbild 1012h vom 12.07.2023 (ORB versagt bei Nachtbildern). Tagesbilder zeigten den Blickwechsel zwischen 09.05.2025 und 12.05.2025 (taeglich eingegrenzt, belege/blick_grenze_mai2025.json).
+7. Auswahl: je Stichprobentag das Nachtbild am naechsten an 01:00 Uhr Ortszeit, 56 Naechte bis 08.05.2025 gesichtet; Naechte mit Tropfen, Schleier oder Lichtreflexen ausgeschieden; 12 Naechte aus allen Jahreszeiten gewaehlt, dazu je das Tagbild am naechsten an 12:00 Uhr Ortszeit.
+8. Sichtung: Kontaktbogen mit Nacht- und Tagbild je Paar, grosse Einzelansichten und Ausschnitte der Haeuserreihe.
+
+Nicht getan: keine Logins, Captchas oder Browser-Pruefseiten umgangen.
