@@ -845,6 +845,31 @@ const HEIM_TUEREN = Object.freeze({ meister: "Radeon", tausch: Object.freeze({ g
 const istMeister = (geraet) => [String(geraet || ""), GERAETE[geraet] || ""].some((g) => g.toLowerCase() === HEIM_TUEREN.meister.toLowerCase()); // prettier-ignore
 // (rein) die Tausch-Tür eines Heims { geraet, port } → { geraet, port }: am Meister die Tausch-Welt, sonst das Heim selbst; ohne Heim null
 const heimTausch = (heim) => (!heim || !heim.geraet ? null : istMeister(heim.geraet) ? { ...HEIM_TUEREN.tausch } : { geraet: heim.geraet, port: heim.port }); // prettier-ignore
+// (A28) DAS ENDE ERREICHT JEDE TÜR DES PLATZES (Gray & Cheriton 1989, Leases: ein Halter, der schweigt, verliert sein Recht binnen der
+// Frist, 10 s) — die Edits eines Machers liegen an der Tausch-Tür, sein Stand am Heim; das Ende ruft beide. (rein) Heim → [{ geraet, port, art }]
+const platzEndeTueren = (heim) => {
+    const t = heimTausch(heim);
+    if (!t) return [];
+    const h = { geraet: heim.geraet, port: heim.port, art: "heim" };
+    return t.geraet === h.geraet && Number(t.port) === Number(h.port) ? [h] : [h, { ...t, art: "tausch" }];
+};
+// (rein, NERV) die gerufenen Türen gegen die Türen des Heims → "" oder der Bruch mit der Tür, die das Ende nicht erreichte
+const platzEndeHaelt = (heim, gerufen) => {
+    const fehlt = platzEndeTueren(heim).filter((t) => !(gerufen || []).some((g) => g.geraet === t.geraet && Number(g.port) === Number(t.port)));
+    return fehlt.length ? `platzEnde: ${fehlt.map((t) => `${t.art} ${t.geraet} :${t.port}`).join(", ")} nicht gerufen — die Edits des Platzes bleiben dort stehen (Täter scripts/lib/werkbank-reflex-start.cjs platzEnde)` : ""; // prettier-ignore
+};
+function platzEndeSelbsttest() {
+    const f = [];
+    const r = platzEndeTueren({ geraet: "Radeon", port: 4496 });
+    if (r.length !== 2 || r[1].geraet !== "OMEN" || r[1].port !== 4851) f.push(`platzEndeTueren Radeon :4496 → ${JSON.stringify(r)} (Soll Heim + OMEN :4851)`);
+    const o = platzEndeTueren({ geraet: "OMEN", port: 4851 });
+    if (o.length !== 1) f.push(`platzEndeTueren OMEN :4851 → ${o.length} Türen (Soll 1)`);
+    if (platzEndeTueren(null).length) f.push("platzEndeTueren ohne Heim → Türen (Soll keine)");
+    if (platzEndeHaelt({ geraet: "Radeon", port: 4496 }, r)) f.push("Nerv platzEndeHaelt feuert bei allen Türen gerufen");
+    // die Mutante „nur das Heim“ (der Stand vor A28: platz5 ließ drei Edits an :4851 stehen) muss feuern
+    if (!/tausch OMEN :4851/.test(platzEndeHaelt({ geraet: "Radeon", port: 4496 }, [r[0]]))) f.push("Mutante nur-Heim: der Nerv platzEndeHaelt schweigt");
+    return f;
+}
 // (rein) geht ein reisender Weg an die Tausch-Tür? jeder Weg der Welt außer dem Stand des Machers (`/schritt` bleibt an der Stand-Tür)
 const wegTauscht = (weg) => wegReist(weg) && weg !== "/schritt";
 // (A39b) DIE MEISTER-TÜR LÄDT FÜR KEINEN MACHER (OWASP Top 10 2021 A01, 94 % der Apps geprüft, 3,81 % Inzidenz: „except for public
@@ -1566,7 +1591,7 @@ function halterKreisNerv(h) {
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
 // Gesetz bleibt, das Gelöste fällt, das Eigene kommt nicht zurück, ein Bruchstück im Protokoll bricht nichts
 function wortSelbsttest() {
-    const f = [];
+    const f = [...platzEndeSelbsttest()];
     // die Selbst-Sperre (A24a): der Rufer platz8 hält im eigenen Baum, was er im Gast-Baum landet — er geht an sich vorbei, nie an platz6;
     // die Mutante „ohne-ich“ (die Kennung fehlt in `auf`, der Stand vor A24a) muss feuern
     const vorbei = (auf) => [{ wer: "platz8" }, { wer: "platz6" }, { wer: "tuer3" }, { wer: "schnee4" }].filter((x) => !auf.has(x.wer)).map((x) => x.wer).join(); // prettier-ignore
@@ -2039,4 +2064,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, bildBelegPfad, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, bildBelegPfad, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, platzEndeTueren, platzEndeHaelt, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore

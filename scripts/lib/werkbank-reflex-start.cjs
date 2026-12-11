@@ -16,10 +16,24 @@ async function platzEnde(baum, grund, autor) {
     WB.heimSchliessen(baum, grund); // das Ende bleibt lesbar: derselbe Macher, der weiterruft, öffnet den Platz an derselben Tür (`heimWieder`)
     const halter = await studioHalterFallen(new Set([path.basename(baum), `gast-${path.basename(baum)}`]), `der Platz von ${wer} endet (${grund})`).catch(() => []); // prettier-ignore
     const zu = halter.length ? ` · Studio-Halter ${halter.join(", ")} geschlossen` : "";
-    const host = WL().geraetAufloesen(h.geraet);
-    if (!host) return `${wer} an ${h.geraet} :${h.port} endet (${grund})${zu}`;
-    const o = await WB.rufAls(host, "/schritt", { lande: grund }, { autor: wer, baum: path.basename(baum) }).catch((e) => ({ fehler: e.message }));
-    return `${wer} an ${h.geraet} :${h.port} endet (${grund})${zu} · ${o && o.fehler ? `die Tür dort nahm A nicht: ${String(o.fehler).slice(0, 160)}` : `A an der Tür dort`}`; // prettier-ignore
+    // (A28) jede Tür des Platzes trägt A: das Heim den Stand, die Tausch-Tür nimmt die Edits des Platzes zurück (platz5 ließ drei an :4851
+    // stehen, weil das Ende nur das Heim rief); das Heim an diesem Gerät trägt A sein Rufer selbst
+    const kopf = { autor: wer, baum: path.basename(baum) };
+    const gerufen = [];
+    const teile = [];
+    for (const t of WL().platzEndeTueren(h)) {
+        const host = WL().geraetAufloesen(t.geraet);
+        if (!host && t.art === "heim") {
+            gerufen.push(t);
+            continue;
+        }
+        const o = await (host ? WB.rufAls(host, "/schritt", { lande: grund }, kopf) : werkbankRuf(t.port, "/schritt", { lande: grund }, AbortSignal.timeout(10000), kopf)).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        if (!(o && o.fehler)) gerufen.push(t);
+        teile.push(o && o.fehler ? `die ${t.art === "heim" ? "Heim" : "Tausch"}-Tür ${t.geraet} :${t.port} nahm A nicht: ${String(o.fehler).slice(0, 160)}` : `A an der ${t.art === "heim" ? "Heim" : "Tausch"}-Tür ${t.geraet} :${t.port}`); // prettier-ignore
+    }
+    const nerv = WL().platzEndeHaelt(h, gerufen); // der Nerv steht in der Zeile des Endes, die `lande` und der Wächter dem Rufer nennen
+    if (nerv) teile.push(`NERV ${nerv}`);
+    return [`${wer} an ${h.geraet} :${h.port} endet (${grund})${zu}`, ...teile].join(" · ");
 }
 // DER PULS DES PLATZES (tuer3; Koordinator 18:25: die OMEN zeigte keine Kachel, obwohl schnee8 und patina7 dort tauschten — ein Gast
 // zählt nur, solange er binnen WERK.stillMs spricht, und wer liest, sucht, plant, spricht keine 10 min mit der Tür): sein Agent lebt an
