@@ -1677,7 +1677,8 @@ class AnazhRealm_bild_sicht {
             const K = AnazhRealm.WASSER_WELLE;
             const kraeuselLage = (weg, versatz) => {
                 const q = xz.sub(flowDir.mul(weg.mul(flowMix))).add(versatz);
-                return vnoise(q.mul(float(0.07)).add(uTime.mul(float(0.02)))).add(
+                // die Wind-Drift nur im stehenden Wasser: im Strom trägt der Fluss das Muster (C76, Richtung)
+                return vnoise(q.mul(float(0.07)).add(uTime.mul(float(0.02)).mul(float(1.0).sub(flowMix)))).add(
                     vnoise(q.mul(float(0.12))).mul(float(K.oktave))
                 );
             };
@@ -1840,15 +1841,30 @@ class AnazhRealm_bild_sicht {
         // Flow-Kräuselung über der Mesh-Nyquist (~2 m): 0.14 ≈ 7 m, 0.32 ≈ 3 m, Amplitude 0.2, `detailFade`
         // 45 m — glättet Fragment-Aliasing auf ruhigem/Rand-Wasser. Das Kern-Muster steiler Läufe sitzt
         // nicht hier, sondern an der Fresnel/Steilflächen-Normale (s. `fres`-Block). Shader-only.
+        // Die Kapillar-Oktave (λ ≈ 0,45 m, nah eingeblendet): Fujita 1998 LSPIV — Textur kleiner als das Fenster,
+        // sonst Blenden-Problem; arXiv 1607.04139 (2016) c_min 0,23 m/s ≪ Strom 1,2 m/s → sie reitet auf dem Fluss.
+        const feinNah = float(1.0).sub(smoothstep(15.0, 40.0, camDist));
+        // Neigung der Kapillaren: rms ≈ 0,09 (Cox & Munk 1954: σ² = 0,003 + 0,00512·U, U 3–5 m/s → σ 0,1–0,17) — die Strömung
+        // trägt sie (Turbulenz des Betts), nicht der Wind: Stärke ∝ fmag, ohne windF
+        const feinStaerke = float(0.6).mul(feinNah).mul(fmag).mul(detailFade).mul(fluessig);
+        const fein = (q) => vnoise(q.mul(2.2).add(23.1)).sub(0.5);
         const glitzerLage = (q) => vnoise(q.mul(0.14)).add(vnoise(q.mul(0.32).add(11.3)).mul(0.35));
         const flowRipple = mix(glitzerLage(advA), glitzerLage(advB), phaseBlend)
             .sub(0.675)
-            .mul(0.2)
-            .mul(fmag)
-            .mul(windF)
-            .mul(detailFade)
-            .mul(fluessig);
-        const nFlow = normalize(n.add(vec3(fdir.x.mul(flowRipple), float(0.0), fdir.y.mul(flowRipple))));
+            .mul(float(0.2).mul(fmag).mul(windF).mul(detailFade).mul(fluessig))
+            .add(mix(fein(advA), fein(advB), phaseBlend).mul(feinStaerke));
+        // die Kapillaren kippen die Fläche in BEIDE Achsen (isotrop, Cox & Munk 1954) — sonst trägt nur der Blick längs Textur
+        const LAGE_Q = vec2(5.7, 9.1);
+        const querRipple = mix(fein(advA.add(LAGE_Q)), fein(advB.add(LAGE_Q)), phaseBlend).mul(feinStaerke);
+        const nFlow = normalize(
+            n.add(
+                vec3(
+                    fdir.x.mul(flowRipple).sub(fdir.y.mul(querRipple)),
+                    float(0.0),
+                    fdir.y.mul(flowRipple).add(fdir.x.mul(querRipple))
+                )
+            )
+        );
         const viewDir = normalize(cameraPosition.sub(vWorldPos));
         const { eigen, fres } = this._wasserBlick(TSL, WG, {
             n: nFlow,
