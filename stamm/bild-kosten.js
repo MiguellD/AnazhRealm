@@ -113,7 +113,7 @@ class AnazhRealm_bild_kosten {
     // lag über dem Becken, das Wasser stand 0,1 m über einer grünen Platte (Weg 0,1 m: klar wie Glas, kein Spiegel, r 0,34); über
     // dem Becken verwirft er sein Fragment (`maskNode`), der See sieht in seine Tiefe
     // DER BACH DER BÜHNE (werkzeug1 11.12., Schlange C76): mit `gefaelle` [Sx, Sz] (m/m) fließt das Wasser — aFlow je Ecke = die
-    // Richtung des Gefälles × die Strömung des Gesetzes (`flowSpeed` = WASSER_GESETZ.wellen.adv, dieselbe Zeile wie `_waterFlowAt`)
+    // Richtung des Gefälles als Anteil (der Shader trägt die Strömung des Gesetzes, WG.wellen.adv, wie am Fluss der Welt)
     // × centerness (die Bank-Rampe quer zum Bett: 0 am Ufer, 1 ab einem Viertel der Breite); der Spiegel sinkt stromab um S je Meter.
     // Ohne Gefälle steht der See (aFlow 0). Mehrere Wasser schneiden je ein Loch in den Grund (die Masken greifen UND)
     _buehneWasser(halb, x = 0, z = 0, ueber = 0, tiefe = 3, teilung = 64, boden = null, gefaelle = null) {

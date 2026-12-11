@@ -1180,8 +1180,17 @@ async function stroemungMassSeite(optischerFluss) {
         const vs = [];
         for (let zk = 0; g1 && g2 && zk < 8; zk++) vs.push(...optischerFluss(A, Bb, n, { zeile: zk }), await scheibe());
         vs.splice(0, vs.length, ...vs.filter((v) => v && typeof v.dx === "number"));
+        // die Prüfung jedes Vektors an seinen Nachbarn (Westerweel & Scarano 2005, der normierte Median-Test: ε 0,1 Zellen, Schwelle 2;
+        // in LSPIV Standard, Muste 2008) — ein Block, der auf ein falsches Korrelations-Maximum sprang, fällt vor dem Mittel
+        const med0 = (s) => s.slice().sort((x, y) => x - y)[s.length >> 1];
+        const roh = vs.length, gilt = vs.filter((v) => {
+            const nb = vs.filter((w) => w !== v && Math.abs(w.x - v.x) <= 13 && Math.abs(w.y - v.y) <= 13);
+            if (nb.length < 2) return false;
+            return ["dx", "dy"].every((c) => { const m = med0(nb.map((w) => w[c])), r = med0(nb.map((w) => Math.abs(w[c] - m))); return Math.abs(v[c] - m) / (r + 0.1) <= 2; }); // prettier-ignore
+        });
+        vs.splice(0, vs.length, ...gilt);
         if (vs.length < 6) {
-            zeilen.push(`${k * 30}°/${h}m: ${steht ? "" : "Ruhe>2s "}${g1 && g2 ? "" : "kein Bild "}${vs.length} Blöcke`);
+            zeilen.push(`${k * 30}°/${h}m: ${steht ? "" : "Ruhe>2s "}${g1 && g2 ? "" : "kein Bild "}${vs.length}/${roh} Blöcke`);
             continue;
         }
         paare++;
@@ -1193,7 +1202,7 @@ async function stroemungMassSeite(optischerFluss) {
         lq.push(L / Math.max(Q, 1e-4));
         ab.push(wink);
         tempo.push(ml / 0.5);
-        zeilen.push(`${k * 30}°/${h}m: ${(L / Math.max(Q, 1e-4)).toFixed(2)} ${wink.toFixed(1)}° ${(ml / 0.5).toFixed(2)}m/s quer ${(mq / 0.5).toFixed(2)} ${vs.length}B`); // prettier-ignore
+        zeilen.push(`${k * 30}°/${h}m: ${(L / Math.max(Q, 1e-4)).toFixed(2)} ${wink.toFixed(1)}° ${(ml / 0.5).toFixed(2)}m/s quer ${(mq / 0.5).toFixed(2)} ${vs.length}/${roh}B`); // prettier-ignore
     }
     HU.time.value = uhr0;
     K.position.copy(alt[0]);
