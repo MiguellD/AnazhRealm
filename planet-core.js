@@ -4466,6 +4466,15 @@
     if (r > 1) return { fels: 0, auswurf: Math.min(1, (8 * Math.max(0, kraterNapf(k, rho, a))) / k.randM), fuellung: 0, saum };
     return Object.assign(kraterGrundRho(k, r), { saum });
   }
+  // DER SCHUTT DES NAPFS (C34, platz6): was der Grund als Blockschutt obenauf trägt, für den Stoff der Welt (gelaende-core `kraterY`
+  // legt ihn in `aus.schutt`, Chunk und `felsStoffPunkt` lesen ihn wie jeden Schutt) — außen die Decke (Melosh 1989: geschlossen 1–2 R
+  // über den Rand, Dicke ~ (r/R)^-3), innen die Brekzie unter der Wand, nie Fels und nie die Seesedimente der Füllung → 0 … 1
+  function kraterSchutt(k, rho, a) {
+    if (!(rho >= 0) || !(k.randM > 0)) return 0;
+    const G = kraterGrund(k, rho, a);
+    const r = Number.isFinite(a) ? rho / kraterGrundriss(kraterSaat(k), a) : rho; // dieselbe Krone wie kraterGrund
+    return r > 1 ? G.auswurf : Math.max(0, 1 - G.fels - G.fuellung);
+  }
   function kraterFelsAnteil(k, rho) {
     return kraterGrundRho(k, rho).fels;
   }
@@ -4614,7 +4623,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
