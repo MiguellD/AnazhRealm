@@ -38,11 +38,13 @@
         stand.klassen = FELD.streifen.map(([n]) => n);
     };
     // das Feld: eben, offen, die Ecken im Satz des Chunk-Bodens
-    const feld = (wirt) => {
+    // `mitte`/`halb`/`teilung`: derselbe Satz als Fleck um einen Ort (die Lava als Werk der Reihe, `lavaFleck`)
+    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung) => {
         const T = window.THREE;
         const A = wirt.constructor;
-        const geo = new T.PlaneGeometry(2 * FELD.halb, 2 * FELD.halb, FELD.teilung, FELD.teilung);
+        const geo = new T.PlaneGeometry(2 * halb, 2 * halb, teilung, teilung);
         geo.rotateX(-Math.PI / 2);
+        geo.translate(mitte[0], 0, mitte[1]);
         const n = geo.attributes.position.count;
         const erde = A.BODEN_FARBE.dirt;
         const vier = (f) => {
@@ -415,6 +417,21 @@
         const L = G.lava(alter, false, LAVA_ORT.luftC, st);
         const H = G.lavaGegenHon(st);
         stand.lava = { s: alter, ort: [LAVA_ORT.x, LAVA_ORT.z, LAVA_ORT.luftC], warm: +wirt._lavaWarmAt(LAVA_ORT.x, LAVA_ORT.z).toFixed(3), gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0) }; // prettier-ignore
+        // DER FLECK DER LAVA ALS WERK DER REIHE (C8 platz7): 3 × 3 m Chunk-Stoff um den Guss, 2 mm über dem Feld — window.__g mit
+        // userData.werk, damit die eingepasste Reihe die Glut neben dem Foto misst (`--nach '__boden.lava(10); return window.__g'`)
+        for (let o; (o = STUDIO.szene.getObjectByName("boden-lava")); ) {
+            STUDIO.szene.remove(o);
+            o.geometry.dispose();
+        }
+        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], 1.5, 30);
+        fleck.name = "boden-lava";
+        fleck.position.y = 0.004;
+        // `aStoff` 1: der ganze Fleck ist Stoff der Lava — das Blindpaar (`--stoff`) misst ihn gegen das Rechteck im Foto
+        const nF = fleck.geometry.attributes.position.count;
+        fleck.geometry.setAttribute("aStoff", new window.THREE.BufferAttribute(new Float32Array(nF).fill(1), 1));
+        fleck.userData.werk = { kind: "lava", preset: "pahoehoe", seed: Math.round(alter) };
+        STUDIO.szene.add(fleck);
+        window.__g = fleck;
         STUDIO.wecke();
         return stand.lava;
     };
