@@ -893,6 +893,7 @@ const zugText = (z) =>
           : [
                 `DEIN ZUG${z.beimNamen ? " BEIM NAMEN" : ""}${z.schon ? " (schon gezogen)" : ""}: ${z.x.id} · ${z.x.buch} · ${z.x.titel}${z.x.ort ? ` · Ort ${z.x.ort}` : ""} — belegt für ${z.macher} seit ${new Date(z.um).toTimeString().slice(0, 8)} (vorläufiger Brief im Wort-Strom, reist ≤ 15 s an jedes Gerät; ein späterer Zug derselben Zeile verweigert beim Namen). Zeile 1 deiner fünf nennt „${z.x.id} der Schlange“, dann \`brief ${z.x.buch} --name ${z.macher} --baum ${z.baum || "<baum>"} --zeile ${z.x.id} --fuenf <datei>\``, // prettier-ignore
                 ...((z.x.erbe || []).length ? [`DAS ERBE DER ZEILE ${z.x.id} (${z.x.erbe.length} Läufe, der jüngste zuerst — sein Nachher ist dein Vorher, ein verworfener Pfad ist im E rot):`, ...z.x.erbe.slice(0, 4).map((l) => `- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 300)}`)] : [`DAS ERBE DER ZEILE ${z.x.id}: kein früherer Lauf`]), // prettier-ignore
+                ...((z.zweige || []).length ? [`DIE ZWEIGE DER ZEILE ${z.x.id} (ungelandeter Stand früherer Plätze — übernimm ihn, statt ihn neu zu bauen):`, ...zweigErbeZeilen(z.zweige, z.x.id, z.neu)] : []), // prettier-ignore
                 ...ortZeilen(z.ort),
                 ...laufAuftrag(z.x.erbe, z.x.id),
                 // derselbe Kopf wie der jüngste Lauf der Zeile: DEIN LAUF trägt sein Offen schon — das Erbe des Platzes nennt nur Kopf und Lehre
@@ -1236,6 +1237,49 @@ function ortAusErbe(diff, texte) {
         if (n) aus.push({ datei, text: t, n, treffer, stellen });
     }
     return aus.sort((a, b) => b.n - a.n).slice(0, ORT_ERBE.dateien);
+}
+// (platz7, A28) DIE ZWEIGE DER ZEILE: ein Platz, der endet, lässt seinen Stand auf `<platz>-<zeile>` stehen; endet seine Pacht, übernimmt der
+// Nächste den Stand statt ihn neu zu bauen (Gray & Cheriton 1989, SOSP: Pacht 10 s, nach Ablauf erbt der nächste Halter) — bis hier las der
+// Brief nur die Linie, fünf Zeilen liefen doppelt (10.12.). Rein: `text` = for-each-ref (Name · Baum · Zeit · Betreff),
+// `plusVon(zweig)` = Köpfe des Zweigs, deren Betreff nicht auf der Linie steht; ein gelandeter Zweig (0) schweigt, ein Zweig älter als
+// ZWEIG_TAGE ist Geschichte (die Pacht der Zeile lief längst ab, ihr Erbe trägt die Schlange)
+const ZWEIG_TAGE = 4;
+function zweigeAus(text, id, plusVon, jetzt = Date.now(), baumVon = () => null) {
+    const m = new RegExp(`^([a-z][a-z-]{0,38}\\d+)-${String(id).replace(/[^A-Za-z0-9]/g, "")}$`, "i");
+    const aus = [];
+    for (const z of String(text || "").split("\n")) {
+        const [zweig, um, ...betreff] = z.split("\t");
+        const t = m.exec(zweig || "");
+        if (!t || !(jetzt - Number(um) * 1000 < ZWEIG_TAGE * 864e5)) continue;
+        const vor = plusVon(zweig);
+        if (vor > 0) aus.push({ zweig, platz: t[1], vor, baum: baumVon(zweig) || null, um: Number(um) * 1000 || 0, betreff: betreff.join("\t").slice(0, 120) });
+    }
+    return aus.sort((a, b) => b.um - a.um).slice(0, 4);
+}
+function zweigeDerZeile(root, id, spitze = "origin/welt") {
+    if (!/^[A-Za-z]\d+[a-z]?$/.test(String(id || ""))) return [];
+    const git = (a) => { try { return require("child_process").execFileSync("git", ["-C", root, ...a], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } }; // prettier-ignore
+    const muster = [...new Set([id, id.toUpperCase(), id.toLowerCase()])].map((v) => `refs/heads/*-${v}`);
+    // ohne %(ahead-behind) (0,9 s je Ruf auch ohne Treffer), ohne %(worktreepath) (0,75 s) und ohne `git cherry` (rechnet jeden Patch der
+    // Linie seit der Gabel: 19 s an C51, 10.12.) — die Landung trägt den Betreff des Kopfs unverändert, EIN Log der Linie seit der Pacht
+    // entscheidet für alle Zweige; ohne Namens-Treffer kostet die Zeile einen Ruf (0,3 s)
+    // erst die Namen (0,24 s), Datum und Betreff nur an Treffern (das Datum-Atom kostet 0,5 s auch ohne Treffer, 10.12.)
+    const namen = git(["for-each-ref", "--format=%(refname)", ...muster]).split("\n").filter(Boolean);
+    if (!namen.length) return [];
+    const kurz = namen.map((n) => n.replace(/^refs\/heads\//, ""));
+    const kopf = git(["show", "-s", "--format=%ct%x09%s", ...namen]).split("\n");
+    const text = kurz.map((z, i) => `${z}\t${kopf[i] || ""}`).join("\n");
+    // die Köpfe aller Treffer vor der Linie in EINEM Log (%S nennt den Zweig), der Betreff der Linie seit der Pacht nur, wenn einer vorn liegt
+    const vorn = new Map();
+    for (const l of git(["log", "--no-merges", "--source", "--format=%S%x09%s", "-n", "200", ...namen, `^${spitze}`]).split("\n")) { const [q, ...s] = l.split("\t"); const z = String(q || "").replace(/^refs\/heads\//, ""); if (z) vorn.set(z, [...(vorn.get(z) || []), s.join("\t")]); } // prettier-ignore
+    let linie = null, baeume = null; // prettier-ignore
+    const betreffe = () => linie || (linie = new Set(git(["log", "--no-merges", "--format=%s", `--since=${ZWEIG_TAGE + 2} days ago`, spitze]).split("\n"))); // prettier-ignore
+    const baumVon = (zweig) => (baeume || (baeume = new Map([...git(["worktree", "list", "--porcelain"]).matchAll(/^worktree (.+)\n(?:[^\n]+\n)*?branch refs\/heads\/(.+)$/gm)].map((t) => [t[2], t[1]]))), baeume.get(zweig) || null); // prettier-ignore
+    return zweigeAus(text, id, (zweig) => (vorn.get(zweig) || []).filter((s) => s && !betreffe().has(s)).length, Date.now(), baumVon); // prettier-ignore
+}
+// die Zeilen im Brief: je Zweig der Platz, die Köpfe ohne Landung, der Baum und der Start für den nächsten Macher
+function zweigErbeZeilen(zweige, id, neu = "<name>") {
+    return (zweige || []).map((z) => `- UNGELANDET · ${z.platz} · Zweig ${z.zweig} (${z.vor} Köpfe nicht auf der Linie: ${z.betreff}) · Baum ${z.baum || "keiner"} · Start: \`git switch -C ${neu}-${id} ${z.zweig}; git rebase origin/welt\``); // prettier-ignore
 }
 // der Ort des Zugs (liest git): die Köpfe des Erbes der Zeile (höchstens 4) → ihre Spannen an `spitze`; ohne Erbe die Dateien der Zeile
 function ortDesZugs(root, x, spitze = "origin/welt") {
@@ -1807,7 +1851,7 @@ async function brief(buch, ctx) {
         if (neu) S.zug = zugZiehen(S, { neu, gefragt, hier, zeile, auf, baum: baumZ });
         glied("Zug");
         // (platz8, A24a) nach dem Schloss: der Ort aus dem Erbe der Zeile (zwei git-Rufe), damit EIN Read je Spanne reicht
-        if (S.zug && S.zug.x) S.zug.ort = ortDesZugs(root, S.zug.x);
+        if (S.zug && S.zug.x) (S.zug.ort = ortDesZugs(root, S.zug.x)), (S.zug.zweige = zweigeDerZeile(root, S.zug.x.id)), (S.zug.neu = neu);
         // (platz8, A20) beim Namen zählt nur der Zug: die Tafel der Schlange las der Platz nie (17 Zeilen, ≈ 6 k Zeichen vor dem I)
         // (platz8, A24a) der Platz, der ohne Namen zieht, liest seinen Zug und die Schlange als Kennungen — die vollen Titel nur ohne Namen
         return zeile ? zugText(S.zug) : neu ? macherText(S) : schlangeText(S);
@@ -2151,6 +2195,9 @@ async function brief(buch, ctx) {
     // verweigert ihn beim Namen); trägt die Zeile zwei Läufe ohne GRÜN, steht ihr Hindernis als SOLL HEUTE da
     for (const id of belegt.zeilen) {
         const x = S0 && zeilenAlle(S0).find((y) => y.id === id);
+        // (platz7, A28) der ungelandete Stand eines früheren Platzes steht vor seinem Erbe: übernehmen statt neu bauen
+        const zw = zweigErbeZeilen(zweigeDerZeile(root, id), id, neu || "<name>");
+        if (zw.length) p(`**Die Zweige der Zeile ${id}** (ungelandeter Stand früherer Plätze — übernimm ihn, statt ihn neu zu bauen):`), zw.forEach((l) => p(l)); // prettier-ignore
         if (!x || !(x.erbe || []).length) continue;
         p(`**Das Erbe der Zeile ${id}** (${x.erbe.length} Läufe, der jüngste zuerst: sein Nachher ist dein Vorher)${x.laeufe ? ` · ${x.laeufe.n} ohne GRÜN — DEIN SOLL HEUTE, als M im Pflichtenheft: ${x.laeufe.hindernis || "die Zahl außer Soll des jüngsten Laufs"}` : ""}:`); // prettier-ignore
         // (platz8, A24a) die drei jüngsten Läufe zu je ≤ 300 Zeichen (bis hier sechs zu 400): der jüngste trägt das Vorher, `schritt E`
@@ -3113,6 +3160,20 @@ function briefSelbsttest() {
         if (!ob("stoff2", "/t/AnazhRealm-buendel", "ohne Leben", { leben: new Map() }).length) f.push("Mutante „ohne Leben“ (Ort) blieb grün — der tote Halter am Ort fällt nicht auf");
         if (belegtNein({}, h("09:15")) !== null) f.push("ohne Halter verweigert der Brief");
     }
+    // (platz7, A28) DIE ZWEIGE DER ZEILE: ein ungelandeter Zweig `<platz>-<zeile>` steht im Brief mit Start, ein gelandeter (cherry 0), ein
+    // Zweig ohne Vorsprung, ein fremder Name und eine fremde Zeile schweigen; die Mutante „plus immer 0“ lässt das Erbe still fallen
+    {
+        const T = ["ankunft2-C34\t1765400000\tbrief: ...", "platz6-c34\t1765300000\tgelandet per cherry-pick", "platz5-C34\t1765200000\talt", "platz6-C34b\t1765100000\tandere Zeile", "C34\t1765000000\tkein Platz"].join("\n"); // prettier-ignore
+        const plus = (z) => (z === "ankunft2-C34" ? 6 : /^platz[56]-c34$/i.test(z) ? 0 : 1);
+        const J = 1765400000e3 + 3600e3;
+        const Z = zweigeAus(T, "C34", plus, J, (z) => (z === "ankunft2-C34" ? "/t/AnazhRealm-mp" : null));
+        if (zweigeAus(T, "C34", plus, J + 5 * 864e5).length) f.push("Zweige der Zeile: ein Zweig älter als ZWEIG_TAGE spricht");
+        if (Z.map((z) => `${z.platz}:${z.vor}`).join() !== "ankunft2:6") f.push(`Zweige der Zeile: ${Z.map((z) => `${z.platz}:${z.vor}`).join() || "keiner"} (Soll ankunft2:6)`); // prettier-ignore
+        const L = zweigErbeZeilen(Z, "C34", "platz9").join("\n");
+        if (!/UNGELANDET · ankunft2 · Zweig ankunft2-C34 \(6 Köpfe.*Baum \/t\/AnazhRealm-mp · Start: `git switch -C platz9-C34 ankunft2-C34; git rebase origin\/welt`/.test(L)) f.push(`Zweige der Zeile: die Zeile trägt keinen Start: ${L}`); // prettier-ignore
+        if (zweigeAus(T, "C34", () => 0, J).length !== 0) f.push("Zweige der Zeile: ein gelandeter Zweig (Betreff auf der Linie) spricht");
+        if (zweigeAus(T, "C34", () => 0, J).length === Z.length) f.push("Mutante „plus immer 0“ (Zweige) blieb grün — das Erbe fällt nicht auf");
+    }
     // (kette1) DIE KETTE UND DER KREIS-NERV (scripts/lib/kette.cjs): der Kreis der Blende feuert, eine Kern-Funktion am Glied heilt ihn, Zeile
     // 1 ohne Glied wird erkannt — und der Betrieb nennt GLIED statt UMWEG im Rumpf
     for (const x of require("./kette.cjs").ketteSelbsttest()) f.push(`die Kette: ${x}`);
@@ -3120,7 +3181,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
+module.exports = { zweigeDerZeile, zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

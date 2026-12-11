@@ -2137,7 +2137,23 @@ function schrittSelbsttest() {
         if (!/SCHRITTE 1/.test(schritteTafel({ x1: undefined, y2: { buchstabe: "R", seitSchritt: 1, seitAufgabe: 2, versuche: 0 } }))) f.push("die Tafel fällt an einem Eintrag ohne Buchstaben");
     }
     f.push(...ortSelbsttest());
+    // (platz7, A28) die Edits des Platzes: was er in seinen Akten grub, fällt beim Ende zurück; fremde, schon zurückgenommene und die des
+    // Spielers (kein Akt) bleiben; die Mutante „nur der Edit-Autor“ ließe den Edit ohne Autor im eigenen Akt stehen
+    {
+        const B = [{ nr: 9, autor: "platz5", neu: [{ kennung: "f3ffdb1c", autor: "platz5" }, { kennung: "f2ef9763", autor: null }, { kennung: "8995c18d", autor: "platz5", zurueck: 1 }] }, { nr: 8, autor: "stoff2", neu: [{ kennung: "0a0b0c0d", autor: "stoff2" }] }, { nr: 7, autor: null, neu: [{ kennung: "11112222", autor: null }] }]; // prettier-ignore
+        if (erdbauDesPlatzes(B, "platz5").join() !== "f3ffdb1c,f2ef9763") f.push(`die Edits des Platzes: ${erdbauDesPlatzes(B, "platz5").join() || "keiner"} (Soll f3ffdb1c,f2ef9763)`); // prettier-ignore
+        if (erdbauDesPlatzes(B, "platz9").length || erdbauDesPlatzes(B, null).length) f.push("die Edits des Platzes: ein fremder Platz oder der Spieler nimmt zurück");
+    }
     return f;
+}
+// (platz7, A28) DIE EDITS DES PLATZES (rein): die Kennungen der Erdbau-Edits, die `wer` in seinen Akten an der Tür grub und die noch stehen —
+// ein Platz, der endet, nimmt sie zurück wie seine Tausche (bis hier standen platz5s drei Löcher an der OMEN nach seiner Rente, 10.12.);
+// der Spieler gräbt nie in einem Akt, also gehört jeder Edit eines Akts seinem Autor
+function erdbauDesPlatzes(buch, wer) {
+    if (!wer) return [];
+    const aus = [];
+    for (const e of buch || []) for (const x of (e && e.neu) || []) if (x && x.kennung && !x.zurueck && (x.autor === wer || (e.autor === wer && !x.autor)) && !aus.includes(x.kennung)) aus.push(x.kennung); // prettier-ignore
+    return aus;
 }
 // DAS WISSEN AM ORT (tuer5) — die Fälle des 8.12.: patina7 (schmiede-core.js, Rost) maß im K und nannte keine Sprosse; ein Werkzeug-Kopf
 // (scripts/) berührt keine; das E-Blatt überlebt die Landung als Zeile und kehrt als Startzeile mit Median-Gewicht zurück
@@ -2342,4 +2358,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { erdbauDesPlatzes, sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore

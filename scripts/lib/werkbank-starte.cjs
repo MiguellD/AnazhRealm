@@ -3612,6 +3612,14 @@ async function starte() {
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für
                 // drei seiner Dateien): seine Blobs sind die Linie, die Folge trägt sie — sie sperren keinen Griff und stehen nicht mehr als fremd
                 if (b.lande !== undefined) for (const t of tauschSeitLaden) if (t.autor === von && t.fremd) (t.gelandet = t.fremd), (t.fremd = null); // prettier-ignore
+                // (platz7, A28) DIE EDITS DES PLATZES fallen mit ihm: was er an dieser Tür grub, nimmt die Welt als Ereignis zurück (vorlauf2),
+                // nie ein Gegen-Ereignis — bis hier standen platz5s drei Löcher an der OMEN nach seiner Rente (10.12.)
+                const ks = b.lande !== undefined && page ? SCHRITT_LIB.erdbauDesPlatzes(erdbauBuch, von) : [];
+                if (ks.length) {
+                    const z = await page.evaluate((K) => K.map((k) => { try { return !!r._editZuruecknehmen(k); } catch { return false; } }), ks).catch(() => []); // prettier-ignore
+                    for (const e of erdbauBuch) for (const x of e.neu || []) if (ks.includes(x.kennung)) x.zurueck = Date.now();
+                    console.log(`[werkbank] ${von} endet: ${z.filter(Boolean).length} von ${ks.length} Erdbau-Edits zurück (${ks.join(" · ")})`);
+                }
                 tuer.schritte.set(von, r.e);
                 if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, von, r.zeile, "tür", Date.now()); // (werk 7) der verweigerte Studio-Zug: vorn in der Antwort des Studio-Griffs
                 // DER NERV (werkbank1): die Prozesse neben der Tür, die der Ruf des Machers sah — je an die Kachel ihres Machers (sonst des Rufers), ROT als Prozess-Wunde
