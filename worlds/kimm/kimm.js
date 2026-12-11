@@ -30,8 +30,19 @@
             stellen().catch((e) => (zustand.fehler = String((e && e.message) || e)));
         },
         // die Kamera des Auges HÄLT: eine Sicht der Werkbank (die Seite um ein Werk, der Bogen der Referenz) setzt sie nie still um
-        takt: () => (kameraHaelt(), zeigen(), true),
+        takt: () => (kameraHaelt(), kruemmHaelt(), zeigen(), true),
     });
+    // DER RAHMEN DER LUFT (werkzeug2 11.12., B14d): die Stoffe stehen hier auf einer echten Kugel (der Boden unten), die Welt rechnet
+    // die Höhe einer fernen Probe über dem Meer (bild-sicht `punktKugel`: gehoben um d²/2R) — die Luft der Bühne liest dieselbe Höhe,
+    // `kruemm` = 1/(2R) senkt die Probe um nichts, sie hebt die Kappe zurück auf Meereshöhe. Bis hier las sie den Boden in 211 km
+    // 3,5 km unter dem Meer: τ 13 statt 2,7, die Kimm ertrank. Fail-closed: ein Wirt ohne `kruemm` ist ein alter Kern, laut.
+    const kruemmHaelt = () => {
+        const w = STUDIO.buehne && STUDIO.buehne.wirt;
+        const luft = w && w.state && w.state.luft;
+        if (!luft) return;
+        if (!luft.U.kruemm) throw new Error("DIE KIMM: die Luft des Wirts trägt kein `kruemm` (stamm/bild-himmel `_luftEnsure`)");
+        luft.U.kruemm.value = 0.5 / R_M;
+    };
     // DER BODEN DER KUGEL (C3 11.12.; Koordinator: „fehlt dem Studio der Boden-Dunst, fehlt genau der Teil, der in der Welt springt“): eine
     // Kappe der Kugel vom Radius R um den Fußpunkt bis jenseits der Tangente, ein Stoff des Bodens — die Luft der Welt (`scene.fogNode`, die
     // die Bühne mit stamm `_luftDerWelt` legt, dieselben Knoten wie `imDunst` des Feld-Passes) dunstet sie; keine eigene Dunst-Formel.
