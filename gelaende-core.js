@@ -6534,7 +6534,8 @@
     // Die Bank-Höhe über der Lage (y) an h1, gefaltet im Knick-Zug — die Heimat ohne Falte rechnet genau die alte Summe.
     const bankYO = (o, G, y, h1) => {
         const s0 = o.add(y, o.mul(G.te, h1));
-        return G.amp === 0 ? s0 : o.add(s0, o.mul(G.amp, knickZugO(o, o.mul(G.k / TAU, h1))));
+        // G.k ist im Shader ein Uniform-Knoten (stoff-material `_geo`): `G.k / TAU` in JS gab NaN, das WGSL „NaN.0“ brach jedes Programm
+        return G.amp === 0 ? s0 : o.add(s0, o.mul(G.amp, knickZugO(o, o.mul(o.div(G.k, TAU), h1))));
     };
     // Dieselbe Bank-Höhe als Zahl — der Leser außerhalb des Rechenwerks (die Felswand des Studios), kein Zwilling.
     const felsBankY = (G, y, h1) => bankYO(ZAHL, G, y, h1);
