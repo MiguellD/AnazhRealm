@@ -397,7 +397,7 @@
             const x = FALTE.x + p.getX(i),
                 y = FALTE.hoehe / 2 + p.getY(i);
             const h1 = x * G.cs + FALTE.z * G.sn;
-            const sy = y + G.te * h1 + G.amp * Math.sin(G.k * h1); // die Bank-Fläche, dieselbe Summe wie `bankYO`
+            const sy = K.felsBankY(G, y, h1); // die Bank-Fläche des Kerns (der Knick-Zug), dieselbe, die der Shader zeichnet
             const w = 0.045 * x + 0.06 * y;
             // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
             p.setXYZ(i, x, y, FALTE.z - FALTE.neige * y + FALTE.rippe * Math.sin(kb * sy) + FALTE.wellung * Math.sin(w) * Math.cos(0.7 * w));
