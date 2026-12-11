@@ -6355,34 +6355,18 @@ class AnazhRealm_studio_bruecke {
         if (i >= q.length) return -1;
         const jetzt = performance.now();
         const A = AnazhRealm.FOUNDRY_ALTER_MS;
-        // DER HUNGER GILT NUR IM BLICK (B1d, Cesium 2019 „Faster 3D Tiles“: eine Anfrage, die den Blick verließ, wird nicht
-        // gestellt — Bauten im Flug 5,5× schneller): ein Alter außer Blick verhungert nicht, er ist nach einem Sprung bedeutungslos.
-        // Bis hier nahm jede zweite Wahl den Ältesten jeder Art — nach dem Sprung an den Ort mit 144 Wartenden gingen 9 von 13
-        // Hunger-Wahlen an Aufträge von vor dem Sprung, während ein Schild im Blick ohne Bild stand (OMEN, Akt 4216).
-        const imBild = (a) => AnazhRealm.hungerZaehlt(jetzt - a.t, !!(a.rang.kopf || this._rangImBild(a.rang)));
-        let alt = false;
-        for (let k = i; k < q.length && jetzt - q[k].t > A; k++)
-            if ((!darf || darf(q[k])) && imBild(q[k])) {
-                alt = halter.warteZug = !halter.warteZug;
-                break;
-            }
+        const alt = jetzt - q[i].t > A && (halter.warteZug = !halter.warteZug);
         const bahn = this._bedarfBahn(); // der Stand der Bahn EINMAL je Wahl
-        let best = Infinity;
-        for (let k = i; k < q.length; k++) {
+        let best = this._foundryAuftragD2(q[i].rang.wo, bahn, q[i].rang.n);
+        for (let k = i + 1; k < q.length; k++) {
             if (alt && !(jetzt - q[k].t > A)) break; // die Wahl der Alten endet am ersten Frischen
             if (darf && !darf(q[k])) continue;
-            if (alt && !imBild(q[k])) continue;
             const d2 = this._foundryAuftragD2(q[k].rang.wo, bahn, q[k].rang.n);
             if (d2 < best) {
                 best = d2;
                 i = k;
             }
         }
-        // DER NERV: eine Hunger-Wahl fällt nie auf einen Auftrag außer Blick (O(1), still bis zum Bruch)
-        if (alt && !imBild(q[i]))
-            this._bruchMelden(
-                `HUNGER AUSSER BLICK: _foundryWahl nahm ${q[i].praefix || "?"} nach ${Math.round(jetzt - q[i].t)} ms (Schwelle ${A} ms, nur im Blick) — Täter: stamm/studio-bruecke.js _foundryWahl`
-            );
         return i;
     }
     // Freigabe-Tick (EIN Aufruf je Frame), sekunden-normalisiert: n = round(INGEST_RATE_PER_S·dt),
@@ -8820,9 +8804,6 @@ AnazhRealm.FOUNDRY_SATZ_MERK = 512;
 // Faden, während der andere leer steht; der Vorrat außer Blick geht dann ohnehin nur in eine leere Bahn (B3d).
 AnazhRealm.FOUNDRY_IM_FLUG_ANKUNFT = 2;
 AnazhRealm.FOUNDRY_ALTER_MS = 6000;
-// Das Gesetz des Hungers (`_foundryWahl`): ein Auftrag zählt als hungrig, wenn er länger als FOUNDRY_ALTER_MS wartet UND im Blick
-// steht — Cesium 2019 „Faster 3D Tiles“: Anfragen außer Blick werden nicht gestellt, Bauten im Flug 5,5× schneller.
-AnazhRealm.hungerZaehlt = (wartetMs, imBlick) => imBlick && wartetMs > AnazhRealm.FOUNDRY_ALTER_MS;
 // Die Tiefe je Bahn ist ZEIT (`_foundryPumpe`, `_foundryDienst`): so viele Aufträge, wie ihr gemessener Dienst in diesem Vorlauf
 // abarbeitet, +1 — W3C Long Tasks (2017): 50 ms ist die Schwelle einer langen Aufgabe; ein Dringender wartet in der Bahn nie
 // länger als einen Vorlauf auf den Faden (gemessen stadt-zehntausend-5: Plan-Exporte 6,4 s im Median hinter Stufen 3 in der Bahn).
