@@ -327,7 +327,54 @@
         if (ferneTraegtLuft(T(NaN, s.sp, s.V), Ts) === null) f.push("β NaN still");
         return f;
     }
-    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe }); // prettier-ignore
+    // DIE TIEFE EINES WEGS DURCH DIE SCHICHTEN DER LUFT (werkzeug2 11.12., B14d; Hillaire 2020 „Sky Atmosphere“: Rayleigh H 8 km, Mie 1,2 km,
+    // je Art getrennt; U.S. Standard Atmosphere 1976 / Bucholtz 1995: H_R ≈ 8 km): je Art i ihre Dichte e^{−(y−y0)/H_i}; längs der Geraden
+    // vom Auge (yA) zum Punkt (yP, Weg d) τ = Σ β_i·d·e^{−(yA−y0)/H_i}·(1 − e^{−k})/k, k = (yP − yA)/H_i (k → 0: 1 − k/2). Bis hier trug die
+    // Ferne die GANZE Extinktion mit der Höhe des Dunsts (1 km): aus 10 km an den Boden in 211 km τ 1,52 statt 2,67 — der dunkle Boden schien
+    // zu 22 % durch. `schichten` = [[β (1/m am Bezug y0), H (m)], …]
+    function luftTiefe(schichten, yA, yP, d, y0 = 0) {
+        let tau = 0;
+        for (const [b, H] of schichten) {
+            const k = (yP - yA) / H;
+            const fk = Math.abs(k) < 1e-3 ? 1 - k / 2 : -Math.expm1(-k) / k;
+            tau += b * d * Math.exp(-(yA - y0) / H) * fk;
+        }
+        return tau;
+    }
+    // der Anteil der Rayleigh-Streuung an β(λ) des Mediums (0..1): die Teilung, mit der die Ferne je Art ihre Skalenhöhe trägt
+    const rayleighAnteil = (G, medium, lambdaNm, erde) => rayleighKanal(G, lambdaNm, erde) / luftBeta(G, medium, lambdaNm, erde);
+    // DER NERV DER TEILUNG (O(1), wo die Welt die Teilung setzt): jeder Anteil liegt in 0..1, und der Rayleigh-Teil im Grün (Anteil × β·s)
+    // ist β_R des Gesetzes bei 550 nm (Bucholtz 1995: 1,16·10⁻⁵/m; ± 1 %) — eine Teilung, die beim klaren Tag einfriert, während der
+    // Sturm kommt, ein Anteil von Hand, ein NaN reißen ihn → der Grund, sonst null
+    function teilungHaelt(G, beta, spektrum, anteil, erde) {
+        for (let c = 0; c < 3; c++) if (!(anteil[c] >= 0 && anteil[c] <= 1)) return `Anteil ${"RGB"[c]} ${anteil[c]} außerhalb 0..1`;
+        const soll = rayleighKanal(G, G.wellenNm[1], erde);
+        const q = (anteil[1] * beta * spektrum[1]) / soll;
+        return q >= 0.99 && q <= 1.01 ? null : `Rayleigh grün ${(q * soll).toExponential(3)} gegen ${soll.toExponential(3)} /m (×${q.toFixed(3)})`; // prettier-ignore
+    }
+    // der Selbsttest: die Teilung des Gesetzes lässt ihn still (klar, Sturm); die Teilung des klaren Tags im Sturm und ein NaN feuern;
+    // die Wache am Boden (Auge 2 m, Ziel gleich hoch in 1 und 10 km) weicht von β·d um ≤ 1 % ab → die Liste der Fehler (leer = grün)
+    function teilungProbe(G, klar, sturm) {
+        const teil = (f) => {
+            const M = luftMedium(G, luftWetter(G, f, klar, sturm));
+            const b = G.wellenNm.map((l) => luftBeta(G, M, l));
+            return { beta: M.beta, sp: b.map((x) => x / M.beta), a: G.wellenNm.map((l) => rayleighAnteil(G, M, l)) };
+        };
+        const [k, s] = [teil(klar), teil(sturm)];
+        const f = [];
+        if (teilungHaelt(G, k.beta, k.sp, k.a) !== null) f.push("klare Teilung feuert");
+        if (teilungHaelt(G, s.beta, s.sp, s.a) !== null) f.push("Sturm-Teilung feuert");
+        if (teilungHaelt(G, s.beta, s.sp, k.a) === null) f.push("Teilung des klaren Tags im Sturm still");
+        if (teilungHaelt(G, k.beta, k.sp, [NaN, k.a[1], k.a[2]]) === null) f.push("Anteil NaN still");
+        const bR = k.beta * k.sp[1] * k.a[1];
+        const lagen = [[bR, G.rayleighH], [k.beta * k.sp[1] - bR, G.luft.skalenHoeheM]];
+        for (const d of [1000, 10000]) {
+            const q = luftTiefe(lagen, 2, 2, d) / (k.beta * k.sp[1] * d);
+            if (!(Math.abs(q - 1) <= 0.01)) f.push(`Wache ${d} m: τ/βd ${q.toFixed(4)}`);
+        }
+        return f;
+    }
+    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe }); // prettier-ignore
 
     function selbsttest(W = WOLKE) {
         const bruch = [];
