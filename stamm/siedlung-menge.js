@@ -594,12 +594,16 @@ class AnazhRealm_siedlung_menge {
                         const kRad = F.kRad || 0;
                         b.bildZug = { x0: D.x, y0: D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }; // prettier-ignore
                         [b.bildFp, b.zugFp, b.zugStand, b.lageWeg] = [F, null, null, "zeile zug"];
+                        this._satzBahnNerv(S, b, D.x, D.y, D.z, ex, ey, ez, "zeile zug");
                         return;
                     }
                 }
             }
             F.s0 = s0; // (beginnt sie an ihrem Abgang fern vom gezeigten Ort, ist es ein Sprung: ihn nennt der Nerv in `lage`)
             [b.zugFp, b.bildZug, b.zugStand] = [F, null, null];
+            const [x0, z0, y0] = [F.x0 + F.ux * s0, F.z0 + F.uz * s0, F.y0 + F.gefaelle * s0 + fuss(g, b)];
+            const [ux, uz] = [F.x0 + F.ux * F.L, F.z0 + F.uz * F.L];
+            this._satzBahnNerv(S, b, x0, y0, z0, ux, F.y0 + F.gefaelle * F.L + fuss(g, b), uz, b.lageWeg);
         };
         // DER NERV DES RISSES (bewohner31; Schöpfer 7.12.: „die haut zerreist und kein nerv feuert, schmerzt?“): wo der Satz die
         // Matrix eines Leibs SETZT, fragt er den Kern, ob sie seine Hülle hält (koerper `leibHuelleHaelt`: jede Zahl endlich, der
@@ -1072,19 +1076,23 @@ class AnazhRealm_siedlung_menge {
     // in seiner Höhe trifft (Sohle `y` bis Scheitel `h`). `b` (frei): wessen Platz an einer Tafel in einem Sitz derselben Hülle
     // liegt (`orte.*.sitz`), dem ist diese Bank kein Hindernis — er kommt in ihr an, sitzt in ihr, steht aus ihr auf.
     // → [{ art: "spieler" | "bank", abstandM, ent }] (gemerkt im Feld des Wirts: der Ruf kostet keinen Müll)
-    _hindernisseAus(P, r, y, h, b = null) {
+    // DIE BAHN STATT DES PUNKTS (platz7 11.12., B2 der Schlange; Mononen 2009 Recast/Detour: der Weg fragt die Kante, nie den Punkt
+    // je Bild): `Q` (frei) ist das Ende einer Strecke P → Q — die Bahn eines Leibs im Satz, gefragt EINMAL, wenn sie gesetzt wird.
+    // Bis hier fragte nur der Nah-Leib seinen Punkt je Takt; der ferne Leib ging ungefragt durch die Bank.
+    _hindernisseAus(P, r, y, h, b = null, Q = P) {
         const aus = this._hindernisseFeld || (this._hindernisseFeld = []);
         aus.length = 0;
         const SP = this._bewohnerSpieler;
-        if (SP && SP.leib && SP.leib !== (b && b.leib)) {
+        // (der Spieler nur am Punkt: er steht nicht still, eine Bahn fragt nur die Bänke — ihn fragt der Nah-Leib je Takt)
+        if (Q === P && SP && SP.leib && SP.leib !== (b && b.leib)) {
             const d = Math.hypot(SP.leib.position.x - P.x, SP.leib.position.z - P.z);
             if (d < 2 * r) aus.push({ art: "spieler", abstandM: d, ent: null });
         }
         const KC = window.__koerperCore;
         const kand = this._hindernisseKand || (this._hindernisseKand = []);
         kand.length = 0;
-        this._blockerLaengs(P, P, r, 0, kand);
-        const plaetze = b && b.orte ? Object.values(b.orte).filter((q) => q && q.sitz === true) : [];
+        this._blockerLaengs(P, Q, r, 0, kand);
+        let plaetze = null; // (die eigenen Sitze erst, wenn eine Bank nah ist — die Bahn ohne Bank kostet keinen Müll)
         for (const ent of kand) {
             const boxen = ent.blockerAABBs;
             if (!boxen) continue;
@@ -1092,9 +1100,10 @@ class AnazhRealm_siedlung_menge {
             for (const box of boxen) {
                 if (KC.gangSperre(box, AnazhRealm.PLAYER_STEP_UP) !== 0 || box.botY > y + h || box.topY < y + 0.05)
                     continue;
-                best = Math.min(best, Math.sqrt(this._streckeBoxAbstand2(box, P.x, P.z, P.x, P.z)));
+                best = Math.min(best, Math.sqrt(this._streckeBoxAbstand2(box, P.x, P.z, Q.x, Q.z)));
             }
             if (!(best < r)) continue;
+            plaetze = plaetze || (b && b.orte ? Object.values(b.orte).filter((q) => q && q.sitz === true) : []);
             const eigen = plaetze.some((q) => boxen.some((s) => s.sitz === true && this._streckeBoxAbstand2(s, q.x, q.z, q.x, q.z) < 1e-12)); // prettier-ignore
             if (!eigen) aus.push({ art: "bank", abstandM: best, ent });
         }
@@ -1129,6 +1138,35 @@ class AnazhRealm_siedlung_menge {
             if (!Z.erst.has(o.art)) Z.erst.set(o.art, `#${b.nr} ${b.rolle} ${o.abstandM.toFixed(2)} m (Grenze ${U.grenze.toFixed(2)}) bei ${P.x.toFixed(1)},${P.z.toFixed(1)}`); // prettier-ignore
             this._bruchMelden(`LEIB IN KÖRPER: ein Gehender steht in ${o.art === "spieler" ? "dem Spieler" : o.art === "kamera" ? "der Kamera" : "einer Bank"} („${S.plan.name || S.key}“) — koerper leibDurchdringt; zuerst ${Z.erst.get(o.art)} · Täter: stamm/siedlung-bewohner.js (_bewohnerWand, _bewohnerAusweichen)`); // prettier-ignore
         }
+    }
+    // DER NERV DER BAHN (platz7 11.12., B2 der Schlange: „Menschen gehen nicht durch Bänke“; Fruin 1971: Körper-Tiefe 0,46 m, die
+    // Grenze ist ihre Hälfte, koerper `leibDurchdringt`; Mononen 2009 Recast/Detour: die Strecke fragt die Kante): der Satz zeichnet
+    // den fernen Leib als Funktion der Uhr längs einer GERADEN — der Zeile (`b.zugFp`) oder des Zugs des Bilds (`b.bildZug`). Wo er
+    // sie SETZT, fragt diese Funktion EINMAL die Bänke längs ihrer Kapsel (`_hindernisseAus` mit dem Ende `Q`): still, solange die
+    // Bahn neben jeder Bank geht; schneidet sie eine, meldet `_bruchMelden` im selben Bild Zweig, Leib, Abstand und Ort, und
+    // `S.durchdrungen` zählt „bahn“. Bis hier fragte nur der Nah-Leib seinen Punkt je Takt — die Bahn des fernen ging ungefragt;
+    // `S.bahnen` zählt die gefragten (Soll: jede gesetzte).
+    _satzBahnNerv(S, b, x0, y0, z0, x1, y1, z1, wie) {
+        if (b.drinnen) return null;
+        const C = window.__koerperCore;
+        const sk = (b.leib && b.leib.scale.y) || 1;
+        const P = this._bahnP || (this._bahnP = { x: 0, z: 0 });
+        const Q = this._bahnQ || (this._bahnQ = { x: 0, z: 0 });
+        [P.x, P.z, Q.x, Q.z] = [x0, z0, x1, z1];
+        const y = Math.min(y0, y1) - AnazhRealm.PLAYER_FOOT_OFFSET * sk;
+        const h = AnazhRealm.BEWOHNER.kopfM * sk + Math.abs(y1 - y0);
+        const H = this._hindernisseAus(P, 2 * C.LEIB_IN_KOERPER.tiefeM, y, h, b, Q);
+        S.bahnen = (S.bahnen || 0) + 1;
+        for (const o of H) {
+            const U = C.leibDurchdringt(o.abstandM, false);
+            if (!U) continue;
+            const Z = S.durchdrungen || (S.durchdrungen = { bank: 0, spieler: 0, kamera: 0, erst: new Map() });
+            Z.bahn = (Z.bahn || 0) + 1;
+            if (!Z.erst.has("bahn")) Z.erst.set("bahn", `#${b.nr} ${b.rolle} ${wie} ${o.abstandM.toFixed(2)} m (Grenze ${U.grenze.toFixed(2)}) ${x0.toFixed(1)},${z0.toFixed(1)} → ${x1.toFixed(1)},${z1.toFixed(1)}`); // prettier-ignore
+            this._bruchMelden(`LEIB IN KÖRPER: eine Bahn des Satzes geht durch eine Bank („${S.plan.name || S.key}“) — koerper leibDurchdringt; zuerst ${Z.erst.get("bahn")} · Täter: stamm/siedlung-menge.js (_bewohnerSatzSchreiben ${wie})`); // prettier-ignore
+            return U;
+        }
+        return null;
     }
     _leibStetigNerv(S, b, A, D, dt, wieA, wieD) {
         const C = window.__koerperCore;
@@ -1240,5 +1278,31 @@ AnazhRealm.satzSelbsttest = function (T = AnazhRealm.satzTraeger, N = AnazhRealm
     fall(N(null, b) !== null, "satzNerv: der Gesehene ohne Satz schweigt");
     fall(N({}, b) === null, "satzNerv: der Gesehene im Satz feuert");
     fall(N(null, { ...b, nah: true }) === null, "satzNerv: der Nahe (sein Rig zeichnet) feuert");
+    return bruch;
+};
+// der Beweis des Nervs der Bahn (platz7 11.12.): `A` die laufende Welt, die Bank eine Box 1,6 × 0,5 m — die Bahn quer durch sie
+// feuert, die Bahn 0,75 m daneben schweigt, und die beiden Enden der durchgehenden, als Punkt gefragt (der Nerv bis hier), schweigen:
+// die Lücke, die der Nerv der Bahn schließt. `N` eine fremde Fassung (der Mutant: `() => null`) — leer = hält
+AnazhRealm.bahnSelbsttest = function (A, N = A && A._satzBahnNerv) {
+    const bruch = [];
+    const fall = (ja, text) => ja || bruch.push(text);
+    const bank = { minX: -0.8, maxX: 0.8, minZ: -0.25, maxZ: 0.25, botY: 0, topY: 0.45, sitz: true };
+    const meld = [];
+    const W = Object.create(A);
+    W._blockerLaengs = (P, Q, r, n, kand) => kand.push({ blockerAABBs: [bank] });
+    [W._bewohnerSpieler, W._hindernisseFeld, W._hindernisseKand] = [null, [], []];
+    W._bruchMelden = (t) => meld.push(t);
+    const S = { key: "probe", plan: { name: "probe" } };
+    const b = { nr: 1, rolle: "probe", leib: null };
+    const y = AnazhRealm.PLAYER_FOOT_OFFSET;
+    fall(N.call(W, S, b, -3, y, 0, 3, y, 0, "probe") !== null, "satzBahnNerv: die Bahn durch die Bank schweigt");
+    fall(
+        meld.length === 1 && S.durchdrungen && S.durchdrungen.bahn === 1,
+        "satzBahnNerv: der Bruch ist nicht gemeldet"
+    );
+    fall(N.call(W, S, b, -3, y, 1, 3, y, 1, "probe") === null, "satzBahnNerv: die Bahn neben der Bank feuert");
+    fall(S.bahnen === 2, "satzBahnNerv: die gefragten Bahnen sind nicht gezählt");
+    const H = W._hindernisseAus({ x: -3, z: 0 }, 0.46, 0, 1.7, null).length + W._hindernisseAus({ x: 3, z: 0 }, 0.46, 0, 1.7, null).length; // prettier-ignore
+    fall(H === 0, "die Enden als Punkt sehen die Bank — die Probe zeigt die Lücke nicht");
     return bruch;
 };

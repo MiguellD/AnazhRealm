@@ -4435,7 +4435,17 @@ class AnazhRealm_siedlung_bewohner {
         }
         k.versatz = { m: r2(VZ.m), vielfach: Math.round(VZ.vielfach * 10) / 10, wer: VZ.wer, je_min: VZ.je_min, zweige: VZ.zweige, weitester: VZ.weitester && { m: r2(VZ.weitester.m), px: Math.round(VZ.weitester.px), d: Math.round(VZ.weitester.d), wer: VZ.weitester.wer, rolle: VZ.weitester.rolle, nr: VZ.weitester.nr, ort: VZ.weitester.ort } }; // prettier-ignore
         const W1 = k.versatz.weitester;
-        k.versatz.zeile = `Versatz: größter je Bild ${k.versatz.m} m (×${k.versatz.vielfach} Schritt, ${VZ.wer || "–"}), Sprünge im Blick ${VZ.je_min}/min${VZ.je_min ? ` (${Object.entries(VZ.zweige).map(([w, n]) => `${w} ${n}`).join(", ")}; weitester ${W1.m} m ${W1.px} px in ${W1.d} m, ${W1.rolle}#${W1.nr} ${W1.wer})` : ""}`; // prettier-ignore
+        // DIE BAHNEN DES SATZES (platz7 11.12., `_satzBahnNerv`): wie viele Geraden der Satz setzte und fragte, wie viele davon
+        // durch eine Bank gingen, die erste beim Namen — dieselbe Zeile, damit der Tausch den Durchgang im Fernen nennt
+        const BZ = { n: 0, bank: 0, erst: null };
+        for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            if (!S.lebt) continue;
+            BZ.n += S.bahnen || 0;
+            const D = S.durchdrungen;
+            if (D && D.bahn) [BZ.bank, BZ.erst] = [BZ.bank + D.bahn, BZ.erst || D.erst.get("bahn")];
+        }
+        k.versatz.bahnen = BZ;
+        k.versatz.zeile = `Versatz: größter je Bild ${k.versatz.m} m (×${k.versatz.vielfach} Schritt, ${VZ.wer || "–"}), Sprünge im Blick ${VZ.je_min}/min${VZ.je_min ? ` (${Object.entries(VZ.zweige).map(([w, n]) => `${w} ${n}`).join(", ")}; weitester ${W1.m} m ${W1.px} px in ${W1.d} m, ${W1.rolle}#${W1.nr} ${W1.wer})` : ""} · Bahnen gefragt ${BZ.n}, durch Bank ${BZ.bank}${BZ.erst ? ` (zuerst ${BZ.erst})` : ""}`; // prettier-ignore
         if (k.anstoss) k.anstoss.zeile += " · " + k.versatz.zeile;
         if (k.anstoss && k.glieder && k.glieder.length)
             k.anstoss.zeile += ` · Kosten: Bücher der Leute ${k.ms ?? "?"} ms, Takt ${k.takt} ms (${k.schritte} Schritte), teuerste ${k.glieder.slice(0, 3).map(([g, m]) => `${g} ${m}`).join(", ")}`; // prettier-ignore
@@ -9652,7 +9662,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             const L = lauf.L;
             const rest = frei && typeof frei.timeRemaining === "function" ? frei.timeRemaining() : 0;
-            const ganz = L.schritt(t0 + Math.max(1, Math.min(rest, AnazhRealm.HUELLE_SCHEIBE_MS - 1)));
+            const ganz = L.schritt(t0 + Math.max(1, Math.min(rest, AnazhRealm.HUELLE_FRIST_MS)));
             const ms = performance.now() - t0;
             [lauf.scheiben, lauf.max] = [lauf.scheiben + 1, Math.max(lauf.max, ms)];
             const nerv = AnazhRealm.huelleScheibeBruch(ms);
@@ -10053,6 +10063,8 @@ AnazhRealm.bewohnerHuellenLauf = (text, wurzeln = AnazhRealm.BEWOHNER_GEDAECHTNI
 // DER NERV DER SCHEIBE (rein, O(1); die Ratsche „die Hülle hält ein Bild“): eine Scheibe der Füllung im Leerlauf über dem Band hielt
 // den Haupt-Faden länger, als der Leerlauf ihr gab. Schwelle 5 ms (React Scheduler 2019, frameYieldMs) → null | die Zeile des Bruchs
 AnazhRealm.HUELLE_SCHEIBE_MS = 5;
+// Die Frist je Scheibe = Band − größter Halt − Rand: 5 ms (React Scheduler 2019) − 1,3 ms (GC-Halt, gemessen 11.12.) − 0,7 ms
+AnazhRealm.HUELLE_FRIST_MS = 3;
 AnazhRealm.huelleScheibeBruch = (ms) =>
     ms > AnazhRealm.HUELLE_SCHEIBE_MS
         ? `NERV HÜLLE IM LEERLAUF: eine Scheibe der Namen hielt ${Math.round(ms * 10) / 10} ms > ${AnazhRealm.HUELLE_SCHEIBE_MS} ms — Täter: stamm/siedlung-bewohner.js _bewohnerHuellenVorab (gedaechtnisNamenLauf)` // prettier-ignore
@@ -10147,6 +10159,8 @@ AnazhRealm._bewohnerGedaechtnisSelbsttest = () => {
         f.push("NERV huelleScheibeBruch: provoziert still");
     if (AnazhRealm.huelleScheibeBruch(AnazhRealm.HUELLE_SCHEIBE_MS - 1))
         f.push("NERV huelleScheibeBruch: feuert ohne Bruch");
+    if (AnazhRealm.huelleScheibeBruch(AnazhRealm.HUELLE_FRIST_MS + 1.3))
+        f.push("HUELLE_FRIST_MS: Frist + GC-Halt 1,3 ms liegt über dem Band");
     const bt = "const a = 1;\nconst b = 2;\n";
     if (AnazhRealm._buchGlieder(bt) !== AnazhRealm._buchGlieder(bt) || AnazhRealm._buchGlieder(bt, 4) === AnazhRealm._buchGlieder(bt) || AnazhRealm._buchGlieder(bt).g.size !== 2) f.push("_buchGlieder: derselbe Text zerlegt zweimal oder eine andere Ebene trifft ihn"); // prettier-ignore
     const S = AnazhRealm.gedaechtnisSchluessel;
