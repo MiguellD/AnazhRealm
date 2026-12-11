@@ -32,6 +32,7 @@ async function landeBefehl() {
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
     let eBlatt = null; // (tuer5) das Nutzwert-Blatt des Machers, wie die Tür es zur Landung nennt — es wird die Zeile NUTZWERT im Rumpf
     let vierQuelle = null; // (platz5, A42) Blätter der Tür und fünf Zeilen des Briefs — LEHRE · GLIED · QUELLE · GRIFF im Rumpf
+    let buchungZ = null; // (platz1, A1) die Zeile BUCHUNG mit der Sprosse der Plan-Zeile — sie geht in den Rumpf, nicht nur auf die Konsole
     let rotZuerstT = null; // (platz3) der Täter des Rot-Kopfs: sein eigener Weg durch das Urteil (`urteilDerTuer` o.rotZuerst)
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
@@ -58,11 +59,17 @@ async function landeBefehl() {
             if (v.fehlt.length) rot(`der Rumpf erbt nicht alle vier Blätter — es fehlt ${v.fehlt.map((x) => `${x.feld}: ${x.griff}`).join(" · ")}`);
         }
         // ZEILE 1 DER LANDUNG (buchung1 9.12.): welche Sprosse dieser Kopf trägt und ob sie bucht, mit dem Wort — vor allem anderen
+        let bz;
         try {
-            console.log(`LANDE · ${landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter, st && st.schritt)}`);
+            bz = landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter, st && st.schritt);
         } catch (e) {
-            console.log(`LANDE · BUCHUNG ROT — die Lesung des K warf: ${String((e && e.message) || e).slice(0, 160)}`);
+            bz = `BUCHUNG ROT — die Lesung des K warf: ${String((e && e.message) || e).slice(0, 160)}`;
         }
+        // die Sprosse der Plan-Zeile aus dem Brief (`fuenf.sprosse`, brief.cjs `zeileSprosse`) — trägt das K sie nicht, steht es hier beim Namen
+        const plan = (() => { try { return require("./brief.cjs").briefFuenf(autor).sprosse || null; } catch { return null; } })(); // prettier-ignore
+        buchungZ = require("./mappe.cjs").buchungRumpfZeile(bz, plan);
+        console.log(`LANDE · ${buchungZ}`);
+        if (plan && !require("./mappe.cjs").buchungTag([`SCHLANGE x\n${buchungZ}`]).planImK) console.log(`LANDE · NERV PLAN-SPROSSE: deine Plan-Zeile nennt ${plan}, dein K trägt sie nicht — die Landung bucht sie nicht (schritt K --blatt "${plan} <wort> | <Soll> | <vorher> | <nachher>")`); // prettier-ignore
         console.log("NERV vor der Landung:");
         nervDrucken(await nervLesen(tuer));
     }
@@ -172,7 +179,15 @@ async function landeBefehl() {
         // (platz5, A42) und die vier Blätter LEHRE · GLIED · QUELLE · GRIFF, die -m nicht schon trägt — dasselbe amend
         const vier = vierQuelle ? S.rumpfVier(autor, vierQuelle.blaetter, vierQuelle.fuenf, rumpf).zeilen : [];
         if (vier.length) console.log(`LANDE · der Rumpf erbt ${vier.map((z) => z.split(" ")[0]).join(" · ")} aus Schritt und Brief`);
-        const neu = S.rumpfMitVier(S.rumpfMit(BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ), proz && proz.zeile, RH.PROZESSE_RUMPF), vier); // prettier-ignore
+        const M = require("./mappe.cjs");
+        const neu = S.rumpfMit(S.rumpfMitVier(S.rumpfMit(BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ), proz && proz.zeile, RH.PROZESSE_RUMPF), vier), buchungZ, M.BUCHUNG_RUMPF); // prettier-ignore
+        // (platz1, A1) der Tag aus git, nie von Hand: die Köpfe der Linie seit Mitternacht und dieser — n von m tragen ihr Urteil im Rumpf
+        {
+            const mn = new Date();
+            mn.setHours(0, 0, 0, 0);
+            const tag = (g("log", `--since=${mn.toISOString()}`, "--first-parent", "--format=%B%x00", "origin/welt").stdout || "").split("\0").filter((x) => x.trim()); // prettier-ignore
+            console.log(`LANDE · ${M.buchungTag([...tag, neu]).zeile}`);
+        }
         if (neu !== rumpf && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
             const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
             fs.writeFileSync(tmp, neu + "\n");
