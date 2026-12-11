@@ -1058,6 +1058,22 @@ class AnazhRealm_siedlung_instanz {
         });
     }
 
+    // DIE GROBE STUFE ZUERST (B1c): ein kalter Bau im Blick der Ankunft (das erste Weltbild steht noch nicht, oder der Vorhang
+    // eines Sprungs hängt, `_sprungVorhang`) bestellt seine grobe Stufe als Rang-Satz mit n = 8 — der Bildfehler der groben
+    // Stufe ist ein Bruchteil des leeren Platzes, ihr Rang ((D/n)²) steht vor jeder feinen Stufe in derselben Ferne.
+    // Hoppe 1996 (Progressive Meshes): 150 von 13 546 Flächen tragen das erste erkennbare Bild; Cesium 3D Tiles 2019: grob vor
+    // fein nach Bildfehler, SSE 16 px. Bis hier bestellte nur der Wille-Bau grob zuerst — die Bauten eines Sprungs warteten auf
+    // ihre Stufe 0 (Radeon 9.12., Auge 700 m über dem Dorf: 31 Bauten im Blick ohne Bild, umstellen bauten 40,3 s).
+    // → der Rang-Satz oder null (kein Vorrang: außerhalb der Ankunft oder außer Blick)
+    _grobZuerst(entry) {
+        const st = this.state;
+        if (st._weltbildDa && !this._sprungVorhang) return null;
+        const p = entry && entry.position;
+        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null;
+        if (!this._imErstenBlick(p.x, p.z, AnazhRealm.GROB_ZUERST.radiusM)) return null;
+        return this._foundryRang(p, false, AnazhRealm.GROB_ZUERST.n);
+    }
+
     _foundryGrobStufe(entry, preset) {
         const w = Math.max(0, Math.min(2, entry._lodLevel | 0));
         if (this._foundryPresetIsTree(preset)) return w < 2 ? 2 : null;
@@ -1092,8 +1108,11 @@ class AnazhRealm_siedlung_instanz {
             // Daetert, Wille → Bild 1,876 s; die Stufe 3 stand nach 366 ms, das Werk wartete 1,2 s auf die Stufe 0 im Worker). Ein Baum
             // bestellt nichts (seine Brücke ist die gedockte Karte, unten).
             const grob = entry.instanced ? null : this._foundryGrobStufe(entry, fPreset);
-            if (grob !== null && !this._foundryPresetIsTree(fPreset) && this._willeLebt(entry))
-                this._foundryFlattenFor(entry, fPreset, grob);
+            if (grob !== null && !this._foundryPresetIsTree(fPreset)) {
+                const vorrang = this._grobZuerst(entry);
+                if (vorrang || this._willeLebt(entry))
+                    this._foundryFlattenFor(entry, fPreset, grob, undefined, vorrang);
+            }
             const fFlat = this._foundryFlattenFor(entry, fPreset, entry._lodLevel);
             if (fFlat && fFlat.instanceable) {
                 entry._bruecke = false;
@@ -1229,6 +1248,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_instanz]);
 // Die Instanz-Attribute der LOD-Fassade (`_lodInstanceFacade`) mit ihrer Breite: Sichthöhen (aH0/aH0L), Billboard-
 // die Karte (aKarte = Atlas-Schicht, Halbbreite, Höhe — template-lokal — und die Sichthöhe, negativ = verdeckt).
 AnazhRealm.LOD_INSTANZ_ATTRIBUTE = { aH0: 1, aH0L: 1, aKarte: 4, aEin: 1 };
+// Die grobe Stufe zuerst (`_grobZuerst`, B1c): ihr Vorrang n (der Rang (D/n)² steht vor der feinen Stufe bis zur n-fachen Ferne) und
+// der Rand des Blick-Tests (ein Haus der Siedlung, halbe Diagonale ≈ 12 m). Hoppe 1996: 150 von 13 546 Flächen tragen das erste Bild.
+AnazhRealm.GROB_ZUERST = { n: 8, radiusM: 12 };
 {
     // Die Ökologie der Streu ist das Gesetz des Kerns (phyto-core SCATTER_STRATUM), fail-closed — kein Zahlen-Zwilling hier.
     const _eco = (n) => {
