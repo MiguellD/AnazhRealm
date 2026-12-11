@@ -1264,10 +1264,27 @@ class AnazhRealm_stoff_karte {
     _karteWechselWarte(buch, z, e) {
         if (e === true) return;
         if (e === 0) return void buch.frist++;
-        const key = this._foundryKoerperKey(z.preset, z.variant, this._karteStufe(z.preset), z.ov);
-        if (z._platte === false) buch.platte++;
-        else if (this._foundryCacheGet(key) === undefined) buch.l1++;
-        else buch.buehne++;
+        buch[this._karteWartePlatz(z)]++;
+    }
+    // der Platz, an dem eine Karte wartet: die Frage an die Platte reist · ihre L1-Gestalt fehlt · die Bühne (Programme, eine halbe Karte)
+    _karteWartePlatz(z) {
+        if (z._platte === false) return "platte";
+        return this._karteL1Fehlt(z) ? "l1" : "buehne";
+    }
+    _karteL1Fehlt(z) {
+        return (
+            this._foundryCacheGet(this._foundryKoerperKey(z.preset, z.variant, this._karteStufe(z.preset), z.ov)) ===
+            undefined
+        );
+    }
+    // DIE L1 REIST MIT DER PLATTE (A46, `karteL1Vorziehen`): im offenen Wechsel bestellt die wartende Karte ihren Körper schon, während
+    // die Platte fragt — derselbe Zug je Schlüssel (`_foundryZug`), den der Bake bei einem Miss danach ohnehin bestellt
+    _karteL1Vorziehen(at, z) {
+        const W = at.gesetzWechsel;
+        const offen = !!W && W.neu > 0 && W.fertigS == null;
+        if (!AnazhRealm.karteL1Vorziehen(offen, z._platte === false, offen && this._karteL1Fehlt(z))) return;
+        const d2 = z._bedarfD2;
+        this._foundryZug(this._foundryKoerperKey(z.preset, z.variant, this._karteStufe(z.preset), z.ov), z.preset, z.variant, this._karteStufe(z.preset), z.ov || undefined, Number.isFinite(d2) ? d2 : undefined, null); // prettier-ignore
     }
     // der Stand nach dem Takt (`karteWechselOffen`, rein): die Sekunde, in der die letzte Karte im Schirm und die letzte überhaupt neu liegt
     _karteWechselStand(at, buch) {
@@ -1280,14 +1297,15 @@ class AnazhRealm_stoff_karte {
         if (buch.tZuletzt != null && t - buch.tZuletzt > 50 && (buch.lange || (buch.lange = [])).length < 200)
             buch.lange.push([s, Math.round(t - buch.tZuletzt)]);
         buch.tZuletzt = t;
-        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu, (z) => this._karteImBlick(z));
+        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu, (z) => this._karteImBlick(z), (z) => this._karteWartePlatz(z)); // prettier-ignore
         for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
         [W.offenJetzt, W.imSchirmJetzt] = [o.offen, o.imSchirm];
         if (o.imSchirm === 0 && W.imSchirmS == null) W.imSchirmS = s;
         if (o.offen === 0) W.fertigS = s;
         // DER NERV DES WECHSELS (`karteWechselRiss`, rein, O(1)): steht eine Karte im Schirm nach der Grenze noch unter dem alten Gesetz,
         // meldet er sich EINMAL je Wechsel mit der Zahl
-        const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm);
+        const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm, AnazhRealm.karteWechselWo(o.wo, buch.frist)); // prettier-ignore
+        if (riss) W.rissWo = o.wo;
         if (riss) {
             W.riss = true;
             this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
@@ -1535,7 +1553,7 @@ class AnazhRealm_stoff_karte {
         if (z._abzug) z._platte = null;
         if (bc && z._platte !== null) {
             this._kartePlatteFragen(z, jahr); // fragte sie ihr Leser nicht, fragt sie der Bake
-            if (z._platte === false) return null;
+            if (z._platte === false) return (this._karteL1Vorziehen(at, z), null);
             const k = z._platte;
             // die Lage der Bytes ist ein Gedächtnis ihres Plans: Maß, Ringe, Ansichten und das Karten-Gesetz im Schlüssel (karte2)
             const lage = this._gpuGedaechtnis(at, "lage", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at, true)); // prettier-ignore
@@ -3004,24 +3022,40 @@ AnazhRealm.karteZeigtAlt = (L, GJ, F, reihen, leer) => {
 // DER STAND EINES GESETZ-WECHSELS (platz8, A9; rein, O(Zellen)): eine gebackene Karte ist OFFEN, solange keine ihrer Schichten unter dem
 // Gesetz `F` liegt — sie steht leer (`_karteSchichtLeeren`); `imSchirm` die offenen, die der Kegel JETZT zeigt (`imBlick`, der Takt
 // reicht `_karteImBlick`; Satz 8: das erste Bild wie kalt geladen)
-AnazhRealm.karteWechselOffen = (zellen, F, imBlick = () => false) => {
+// `platz` (optional): der Warteplatz einer offenen Karte im Schirm ("platte" · "l1" · "buehne") → `wo` zählt sie je Platz (A46)
+AnazhRealm.karteWechselOffen = (zellen, F, imBlick = () => false, platz = null) => {
     let [offen, imSchirm] = [0, 0];
+    const wo = { platte: 0, l1: 0, buehne: 0 };
     for (const z of zellen) {
         if (!z || !z.gebacken || z.gescheitert || z._abzug) continue;
         const GJ = z._gesetzJe || {};
         if (Object.keys(GJ).some((s) => GJ[s] === F)) continue;
         offen++;
-        if (imBlick(z)) imSchirm++;
+        if (!imBlick(z)) continue;
+        imSchirm++;
+        const p = platz && platz(z);
+        if (p in wo) wo[p]++;
     }
-    return { offen, imSchirm };
+    return { offen, imSchirm, wo };
 };
+// WO DIE KARTEN IM SCHIRM WARTEN (A46, rein): `wo` je Platz (`karteWechselOffen`), `frist` die Takte ohne Frist → "platte 3 · l1 12 · buehne 0 · frist 40"
+AnazhRealm.karteWechselWo = (wo, frist) =>
+    `platte ${(wo && wo.platte) | 0} · l1 ${(wo && wo.l1) | 0} · buehne ${(wo && wo.buehne) | 0} · frist ${frist | 0}`;
+// DIE KETTE EINER LEEREN KARTE IM WECHSEL (A46; rein): unter einem neuen Gesetz ist die Frage an die Platte (Schlüssel `g<Gesetz>`) fast
+// sicher ein Miss, ihr folgte die L1 — an der OMEN je Takt 2 832 auf der Platte, 2 653 auf der L1, 22 im Schirm neu erst nach 15,2 s
+// (Grenze 10 s, Nielsen 1993). Wartet die Platte im offenen Wechsel, reist der Zug der L1 MIT ihr: die Kette kostet das Maximum
+// beider Wartezeiten statt ihrer Summe; trifft die Platte, liegt der Körper im Cache wie jeder andere.
+AnazhRealm.karteL1Vorziehen = (wechselOffen, platteWartet, l1Fehlt) =>
+    wechselOffen === true && platteWartet === true && l1Fehlt === true;
 // DIE GRENZE DES WECHSELS (Nielsen 1993, Usability Engineering: 10 s hält die Aufmerksamkeit an einer Aufgabe) — so lange darf eine Karte im
 // Schirm nach einem Gesetz-Wechsel ihre alte Schicht zeigen
 AnazhRealm.KARTE_WECHSEL_S = 10;
 // der Nerv (rein, O(1)): `s` Sekunden seit dem Wechsel, `imSchirm` jetzt alt im Schirm, `anfang` alt im Schirm beim Wechsel → "" oder der Bruch
-AnazhRealm.karteWechselRiss = (s, imSchirm, anfang) =>
+// `wo` (optional, `karteWechselWo`): wo sie warten
+AnazhRealm.karteWechselRiss = (s, imSchirm, anfang, wo) =>
     s >= AnazhRealm.KARTE_WECHSEL_S && imSchirm > 0
-        ? `${imSchirm} von ${anfang} Karten im Schirm nach ${s} s ohne Schicht des neuen Gesetzes (Grenze ${AnazhRealm.KARTE_WECHSEL_S} s)`
+        ? `${imSchirm} von ${anfang} Karten im Schirm nach ${s} s ohne Schicht des neuen Gesetzes (Grenze ${AnazhRealm.KARTE_WECHSEL_S} s)` +
+          (wo ? ` · warten: ${wo}` : "")
         : "";
 // DIE SCHEIBEN DER ABLAGE (platz8, A9c): die Ablage einer Karte ging als EIN Auftrag an die GPU — 99 ms an der OMEN (Stempel je Zug, Akt 703:
 // saumK Stufe 0 7 168 Gruppen 25–31 ms · bc5 448 Gruppen 10–13 · grenzeK 32 Gruppen 12 · bc1 1 792 Gruppen 6–10), das Bild danach wartete
@@ -3151,6 +3185,20 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (!R(12, 3, 32)) f.push("provoziert (3 im Schirm alt nach 12 s): der Nerv des Wechsels schwieg");
     if (R(5, 30, 32) || R(12, 0, 32))
         f.push("die Wahrheit (vor der Grenze · Schirm neu): der Nerv des Wechsels feuerte");
+    // A46: die Meldung nennt, wo die Karten warten; die offene im Schirm zählt an ihrem Platz; die L1 reist nur im offenen Wechsel mit der Platte
+    const wo = AnazhRealm.karteWechselOffen(
+        Z,
+        "b2",
+        (z) => z.vorn === true,
+        () => "l1"
+    ).wo;
+    if (wo.l1 !== 1 || wo.platte !== 0) f.push(`karteWechselOffen wo l1 ${wo.l1} platte ${wo.platte} statt 1/0`);
+    if (!/warten: platte 0 · l1 1 · buehne 0 · frist 4$/.test(R(12, 1, 32, AnazhRealm.karteWechselWo(wo, 4))))
+        f.push("provoziert (1 im Schirm auf der L1): die Meldung des Wechsels nennt den Platz nicht");
+    const V = AnazhRealm.karteL1Vorziehen;
+    if (!V(true, true, true)) f.push("provoziert (Wechsel offen · Platte wartet · L1 fehlt): die L1 reist nicht mit");
+    if (V(false, true, true) || V(true, false, true) || V(true, true, false))
+        f.push("die Wahrheit (kein Wechsel · Platte da · L1 im Cache): die L1 reiste vor");
     // die Reihen zeigen kein altes Gesetz: provoziert (die alte Schicht steht · die Schicht nie geleert) feuert, die leere und die neue
     // Schicht schweigen
     const A = AnazhRealm.karteZeigtAlt;
