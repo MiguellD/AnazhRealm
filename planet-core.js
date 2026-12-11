@@ -326,10 +326,13 @@
   function schildFaktor(plan, s) { return 1.9 - 1.8 * (plan.schollen[8 * s + 4] - 1500) / 2500; }
   // DAS MEEREIS IST EIN BESTAND (C83, GLIED D1/Wasser): die Dicke ist eine Funktion des Jahres-Gangs der Luft (tW, tS) und der Phase
   // ψ seit dem Mittwinter — Wachstum nach Stefan mit Übergang (Ashton 1989: h²/2k + h/H = ∫(Tf−T)dt / ρL, H 13 W/m²K), Schmelze
-  // H·(T−Tf)/ρL (Perovich et al. 2003, SHEBA: ≈ 1,5 cm/Tag), Ozean-Wärme von unten 2 W/m² (Maykut & Untersteiner 1971: 3 m
-  // mehrjähriges Gleichgewicht). Das Eis des Vorjahres ist der Fixpunkt des Jahres (kein gehaltener Wert): h(Jahresende) = h0.
-  // Band: NSIDC 1981–2010 Arktis März 15,6 / September 6,33 Mio km² → Winter/Sommer 2,46 ± 30 %.
-  const MEEREIS = Object.freeze({ tfC: 35 * -0.054, k: 2.2, H: 13, rhoL: 917 * 334000, fwW: 2, kappeM: 30, schollM: 0.1 });
+  // oben nach dem Grad-Tag-Gesetz über 0 °C (Braithwaite 1995: Eis 8 mm w.e. d⁻¹ K⁻¹ = 8,7 mm Eis; Ohmura 2001: die Gegenstrahlung
+  // trägt den Index), unten die Mischschicht über Tf mit H·(T−Tf) (Maykut & McPhee 1995: Sommerpuls bis 40 W/m²) — beide getrennt,
+  // wie SHEBA sie maß (Perovich et al. 2003: 0,64 m oben + 0,62 m unten = 1,26 m; H allein: 0,26 m) —, dazu der Ozean-Grund
+  // 2 W/m² (Maykut & Untersteiner 1971: 3 m mehrjähriges Gleichgewicht). Das Eis des
+  // Vorjahres ist der Fixpunkt des Jahres (kein gehaltener Wert): h(Jahresende) = h0. Band: NSIDC 1981–2010 Arktis März 15,6 /
+  // September 6,33 Mio km² → Winter/Sommer 2,46 ± 30 %.
+  const MEEREIS = Object.freeze({ tfC: 35 * -0.054, k: 2.2, H: 13, rhoL: 917 * 334000, fwW: 2, kappeM: 30, schollM: 0.1, gradTagM: 0.008 / 0.917, schmelzC: 0 }); // prettier-ignore
   const DYN_KM = 2.0;                    // dynamische Topographie: Amplitude des Mantel-Felds (×fbm, Streuung ≈ 0,4 km)
   const SEDIMENT_FUELLT = 0.3;           // auf Kontinent bleibt von einem Mantel-Becken 30 %: Sediment füllt es zur Erosionsbasis auf (gesetzt)
   const KUESTE_GEWINN = 0.75;            // Gewinn je Oktave des Küsten-fBm; gemessen D 1,18 (kueste.dimension)
@@ -3122,10 +3125,14 @@
     const p0 = c <= -1 ? Math.PI : Math.acos(c), s0 = Math.sin(p0), kH = E.k / E.H;
     const G = (h) => (h * h) / (2 * E.k) + h / E.H, Gi = (g) => -kH + Math.sqrt(kH * kH + 2 * E.k * g);
     const kalt = (p) => (Y * ((E.tfC - m) * (p + p0) + a * (Math.sin(p) + s0))) / E.rhoL; // ∫(Tf−T)dt / ρL ab −ψ0
-    const warm = (p) => (Y * E.H * ((m - E.tfC) * (p - p0) - a * (Math.sin(p) - s0))) / E.rhoL; // H∫(T−Tf)dt / ρL ab ψ0
+    // die Schmelze oben: Grad-Tage über 0 °C ab ψ1 (T = 0), geschlossen bis 2π − ψ1 (Braithwaite 1995, `gradTagM` m Eis je K·Tag)
+    const c1 = a > 1e-9 ? (m - E.schmelzC) / a : -2, p1 = c1 <= -1 ? Math.PI : Math.acos(c1), s1 = Math.sin(p1);
+    const warm = (p) => { if (p <= p1) return 0; const q = Math.min(p, TAU - p1); return (Y * E.gradTagM * ((m - E.schmelzC) * (q - p1) - a * (Math.sin(q) - s1))) / 86400; }; // prettier-ignore
+    // die Schmelze unten: der Ozean-Grund fwW das ganze Jahr, im Sommer dazu die Mischschicht über Tf, H·(T − Tf) (Maykut & McPhee 1995)
+    const meer = (p) => (Y * E.H * ((m - E.tfC) * (p - p0) - a * (Math.sin(p) - s0))) / E.rhoL;
     const unten = (dp) => (Y * dp * E.fwW) / E.rhoL;
     const wachs = (h0, p) => Math.max(0, Gi(G(h0) + kalt(p)) - unten(p + p0));
-    const ende = (h0) => Math.max(0, wachs(h0, p0) - warm(TAU - p0) - unten(TAU - 2 * p0));
+    const ende = (h0) => Math.max(0, wachs(h0, p0) - warm(TAU - p0) - meer(TAU - p0) - unten(TAU - 2 * p0));
     // der Fixpunkt des Jahres h0 = ende(h0): ende steigt flacher als 1 (G'(h0)/G'(h) ≤ 1) → Halbierung auf [0, Kappe]
     let h0 = 0;
     if (ende(0) > 0) {
@@ -3137,7 +3144,7 @@
     let p = psi - TAU * Math.floor((psi + Math.PI) / TAU); // [−π, π)
     if (p >= -p0 && p <= p0) return Math.min(E.kappeM, wachs(h0, p));
     if (p < -p0) p += TAU;
-    return Math.min(E.kappeM, Math.max(0, wachs(h0, p0) - warm(p) - unten(p - p0)));
+    return Math.min(E.kappeM, Math.max(0, wachs(h0, p0) - warm(p) - meer(p) - unten(p - p0)));
   }
   // DER NERV DES MEEREISES (C83): O(1) auf der Dicke, die das Biom ohnehin rechnet — sie liegt in [0, Kappe], und wo der Winter das
   // Meer nicht unter Tf (35 ‰ · −0,054 K/‰) kühlt, trägt es keine Scholle → null | der Grund
