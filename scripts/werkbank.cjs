@@ -112,6 +112,7 @@
 //   node scripts/werkbank.cjs studio <name> reihe [--nach "<code>"] [--sichten "a=x,y,z>x,y,z;b=…"] [--fov f] [--neben r.jpg[,r2.jpg]]
 //                                                           [--feld "Cv=x0,y0,x1,y1>x0,y0,x1,y1"]  das Korn im Feld (Werk > Referenz): Anteil, ΔE, Streckung, Rundheit im Bild
 //                                                           [--rahmen x0,y0,x1,y1]  der Rahmen um das Motiv in der Referenz (GrabCut)
+//                                                           [--stoff x0,y0,x1,y1]  das Rechteck auf dem Stoff im Foto (Teppich): 4b STOFF ΔE00 gegen die Werk-Pixel mit aStoff ≥ 0,9
 //                                                           [--mass "@name[,@name]" | "name=<code>"]  benannte Maße (scripts/lib/referenz-bogen.cjs MASSE)
 //                                                           [--sicht-neu]  die Sicht der Referenz neu suchen (sonst die gemerkte, ~/.anazh-werk-sicht.json)
 //                                                           [--kopf x,y]  der Kopf des Motivs in der Referenz (0 … 1): die Suche nimmt nur die Seite, auf die er schaut; ohne ihn merkt sie nur eine Seite, die der Umriss um 0,05 vorzieht

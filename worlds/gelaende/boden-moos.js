@@ -48,6 +48,8 @@ function bodenMoosStart() {
         let sum = 0,
             voll = 0;
         const farbe = new Float32Array(4 * n);
+        // das Stoff-Gewicht je Vertex (0 Erde … 1 Moos): die Farbe misst Moos gegen Moos (`studio reihe --stoff`, referenz-bogen EINPASSEN)
+        const stoff = new Float32Array(n);
         for (let i = 0; i < n; i++) {
             let zl = 0,
                 nn = 0;
@@ -59,6 +61,7 @@ function bodenMoosStart() {
             const w = nn > 0 ? zl / nn : 0;
             sum += w;
             if (w >= 0.9) voll++;
+            stoff[i] = w > 0 ? (w < 1 ? w : 1) : 0;
             farbe.set([C[3 * i], C[3 * i + 1], C[3 * i + 2], 0], 4 * i);
         }
         const vier = (f) => {
@@ -71,6 +74,7 @@ function bodenMoosStart() {
         geo.setAttribute("aNormalZiel", vier([0, 1, 0, 1]));
         geo.setAttribute("aFarbeZiel", new T.BufferAttribute(Float32Array.from(farbe), 4));
         geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
+        geo.setAttribute("aStoff", new T.BufferAttribute(stoff, 1));
         geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());

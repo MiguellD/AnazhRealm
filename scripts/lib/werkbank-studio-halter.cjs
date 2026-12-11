@@ -721,7 +721,7 @@ async function studioHalter() {
                 const licht = poseRef && poseRef.licht && !poseRef.licht.fehler ? poseRef.licht : null;
                 const schluessel = RB_LIB().sichtSchluessel({ ref: sha, rahmen: R.rahmen || null, kopf: R.kopf || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl), blick }); // prettier-ignore
                 const gm = R.sichtNeu ? null : studioSichtGedaechtnis(schluessel);
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach }); // prettier-ignore
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach }); // prettier-ignore
                 if (e.fehlt) throw new Error(e.fehlt);
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
@@ -1098,7 +1098,7 @@ async function studioHalter() {
                 }
             });
             const jr = jahrDerReihe(b.jahr, zeilen);
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, jahr: jr.jahr, jahrGrund: jr.grund, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, stoff: b.stoff || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, jahr: jr.jahr, jahrGrund: jr.grund, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
             const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr) && (/(^|&)jahr=/.test(z.query || "") || z.jahrAdresse === jr.jahr); // prettier-ignore
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }

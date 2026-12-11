@@ -397,7 +397,7 @@ function studioHilfe(name, wurzel = root) {
     ].join("\n");
 }
 // die Worte, die `studio <name> reihe` liest (die Reihe hier, Tür und Gerät der Werkbank) — jedes andere verweigert beim Namen
-const REIHE_WORTE = new Set(["tuer", "geraet", "gast-hier", "query", "wort", "werk", "fov", "nach", "mass", "rahmen", "kopf", "sicht-neu", "uhr", "jahr", "welt", "sichten", "neben", "feld", "fahrt", "stelle", "port", "datei", "gast", "stand", "meister"]); // prettier-ignore
+const REIHE_WORTE = new Set(["tuer", "geraet", "gast-hier", "query", "wort", "werk", "fov", "nach", "mass", "rahmen", "stoff", "kopf", "sicht-neu", "uhr", "jahr", "welt", "sichten", "neben", "feld", "fahrt", "stelle", "port", "datei", "gast", "stand", "meister"]); // prettier-ignore
 async function studioBefehl(a) {
     // (A21) `studio <name> hilfe` ist Text aus den Dateien, an jedem Gerät, vor jeder Tür
     if (a[1] === "hilfe") return console.log(studioHilfe(a[0]));
@@ -535,6 +535,8 @@ async function studioBefehl(a) {
         // das Maß trägt einen Namen (`massPlan` prüft hier, bevor der Halter es liest): `@name` aus der Bibliothek oder `name=<code>`
         if (opt("--mass") != null) require("./referenz-bogen.cjs").massPlan((b.mass = String(opt("--mass"))));
         b.rahmen = require("./referenz-bogen.cjs").rahmen(opt("--rahmen"));
+        // `--stoff x0,y0,x1,y1`: das Rechteck auf dem Stoff im Foto (ein Teppich, kein Umriss) — die Farbe misst es gegen die Pixel des Werks mit `aStoff` ≥ 0,9
+        b.stoff = require("./referenz-bogen.cjs").rahmen(opt("--stoff"));
         b.kopf = require("./referenz-bogen.cjs").kopf(opt("--kopf"));
         if (hat("sicht-neu")) b.sichtNeu = true; // die Sicht der Referenz neu suchen und im Gedächtnis überschreiben (werk30)
         // DIE STUNDE DES RUFERS (platz9, A21a): `--uhr` als Bruchteil des Tags (0–1, wie `werkbank bild --uhr`) oder in Stunden (> 1 bis

@@ -416,7 +416,7 @@ async function EINPASSEN(a, K, finde) {
         return { ort: kam.position.toArray(), ziel: C.clone().add(v).toArray(), fov };
     };
     let kippen = null; // liest das Render-Ziel von unten (WebGL) oder von oben (WebGPU)? — einmal geeicht
-    const maske = async (w) => {
+    const maske = async (w, schwelle = 96) => {
         const h = Math.max(8, Math.round(w / asp)), rt = ziel(w, h); // prettier-ignore
         if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
         const vor = R.getRenderTarget();
@@ -426,7 +426,7 @@ async function EINPASSEN(a, K, finde) {
         const px = R.readRenderTargetPixelsAsync ? await R.readRenderTargetPixelsAsync(rt, 0, 0, w, h) : (() => { const b = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, b); return b; })(); // prettier-ignore
         const zeile = Math.round(px.length / h / 4); // die Zeile des Lesens (WebGPU rundet sie auf 256 Byte)
         const m = new Uint8Array(w * h);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[(kippen ? h - 1 - y : y) * w + x] = px[4 * (y * zeile + x)] > 96 ? 1 : 0; // prettier-ignore
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[(kippen ? h - 1 - y : y) * w + x] = px[4 * (y * zeile + x)] > schwelle ? 1 : 0; // prettier-ignore
         return { m, w, h };
     };
     const abstand = (fov) => (rad / Math.sin(((fov / 2) * Math.PI) / 180)) * 1.05;
@@ -502,6 +502,41 @@ async function EINPASSEN(a, K, finde) {
     }
     pose = stelle(best.az, best.el, best.fov, d, sx, sy);
     const WF = await maske(FW);
+    // DER STOFF GEGEN DEN STOFF (platz7 C51, `--stoff x0,y0,x1,y1`): ein Teppich im Foto ist kein Umriss — die Farbe misst das Rechteck
+    // auf dem Stoff im Foto gegen die Pixel des Werks, deren Stoff-Gewicht je Vertex (`aStoff`, 0 … 1) die Schwelle 0,9 trägt (geschlossen
+    // wie `__bodenMoos.stand().geschlossen`); die Erde zwischen den Flecken fällt aus beiden Mitteln (geograph 3694361: ΔE00 21,6 Bild gegen
+    // Bild mischte Erde und Moos)
+    let stoff = null;
+    if (a.stoff) {
+        const st = a.stoff, sw = Math.max(8, Math.round((st[2] - st[0]) * bm.width)), sh = Math.max(8, Math.round((st[3] - st[1]) * bm.height)); // prettier-ignore
+        const k = Math.min(1, 256 / Math.max(sw, sh)), cw2 = Math.max(4, Math.round(sw * k)), ch2 = Math.max(4, Math.round(sh * k)); // prettier-ignore
+        const g2 = new OffscreenCanvas(cw2, ch2).getContext("2d", { willReadFrequently: true });
+        g2.drawImage(bm, st[0] * bm.width, st[1] * bm.height, sw, sh, 0, 0, cw2, ch2);
+        const px = g2.getImageData(0, 0, cw2, ch2).data, s = [0, 0, 0]; // prettier-ignore
+        for (let i = 0; i < cw2 * ch2; i++) K.lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]).forEach((v, c) => (s[c] += v));
+        const schwarz = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide }), mats = [], alt = []; // prettier-ignore
+        let traeger = 0;
+        klon.traverse((o) => {
+            if (!o.isMesh) return;
+            alt.push([o, o.geometry, o.material]);
+            const ga = o.geometry && o.geometry.attributes.aStoff;
+            if (!ga) return void (o.material = schwarz);
+            const g = new T.BufferGeometry();
+            g.setAttribute("position", o.geometry.attributes.position);
+            if (o.geometry.index) g.setIndex(o.geometry.index);
+            const c = new Float32Array(3 * ga.count);
+            for (let i = 0; i < ga.count; i++) c.fill(Math.min(1, Math.max(0, ga.getX(i))), 3 * i, 3 * i + 3);
+            g.setAttribute("color", new T.BufferAttribute(c, 3));
+            const m = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+            mats.push(m, g);
+            (o.geometry = g), (o.material = m), traeger++;
+        });
+        const SM = traeger ? await maske(FW, 230) : null;
+        alt.forEach(([o, g, m]) => ((o.geometry = g), (o.material = m)));
+        mats.forEach((m) => m.dispose());
+        schwarz.dispose();
+        stoff = { ref: s.map((v) => v / (cw2 * ch2)), maske: SM && SM.m, traeger };
+    }
     // vorher: die Kamera des Studios, Gestalt gegen Gestalt (Maßstab und Lage angeglichen) — so liest der Macher, wie weit seine Sicht trägt
     q.kamera.updateMatrixWorld(true);
     q.kamera.matrixWorld.decompose(kam.position, kam.quaternion, kam.scale);
@@ -521,7 +556,7 @@ async function EINPASSEN(a, K, finde) {
     rg.fillStyle = "#000";
     rg.fillRect(0, 0, rc.width, rc.height);
     rg.drawImage(bm, aus[0], aus[1], aus[2], aus[3], 0, 0, rc.width, rc.height);
-    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, feld };
+    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, feld, stoff };
     const r2 = (v) => +v.toFixed(2);
     return {
         pose: { ...pose, az: r2(((best.az % 360) + 360) % 360), el: r2(best.el), fov: best.fov, ort: pose.ort.map(r2), ziel: pose.ziel.map(r2), zumWerk: r2((((best.az - vornAz) % 360) + 360) % 360) }, // prettier-ignore
@@ -579,6 +614,13 @@ function ZEICHNEN(a, K) {
         werkL: +(mittel(pw, Z.werk, 0, w) || [0])[0].toFixed(1),
         refL: +(mittel(pr, Z.ref, 0, w) || [0])[0].toFixed(1),
     };
+    // der Stoff gegen den Stoff (EINPASSEN `stoff`): die Pixel des Werks mit Stoff-Gewicht ≥ 0,9 gegen das Rechteck im Foto, Kanal für Kanal
+    if (Z.stoff) {
+        const sm = Z.stoff.maske, wl = sm && mittel(pw, sm, 0, w), r1 = (v) => +v.toFixed(1); // prettier-ignore
+        let n = 0;
+        if (sm) for (let i = 0; i < sm.length; i++) n += sm[i];
+        farbe.stoff = { dE00: de(wl, Z.stoff.ref), werk: wl && wl.map(r1), ref: Z.stoff.ref.map(r1), n, traeger: Z.stoff.traeger };
+    }
     // die Zellen: der Umriss des anderen als Linie (Rand des Felds), das Feld der größten Abweichung als roter Rahmen
     const zelle = (bild, m, farbe_) => {
         const c = new OffscreenCanvas(bild.width, bild.height), g = c.getContext("2d"); // prettier-ignore
@@ -729,6 +771,7 @@ function zeile(r) {
         `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
+        f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)` : "", // prettier-ignore
         lichtZeile(r),
     ]
         .filter(Boolean)
