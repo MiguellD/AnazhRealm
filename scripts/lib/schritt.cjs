@@ -1156,7 +1156,10 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
         const u = u0 && u0.urteil === "GRÜN" && mutante !== "Rot schließt" ? { ...u0, urteil: "STUFE", zeile: String(u0.zeile).replace(/^(URTEIL \S+: )GRÜN/, "$1STUFE") } : u0; // prettier-ignore
         return u && u.zeile ? { ...u, zeile: `${u.zeile} · ROT ZUERST: ${rz} (das Urteil liest nur das Soll-Ist, die Zeile bleibt offen)`.slice(0, URTEIL.zeileMax) } : u; // prettier-ignore
     }
-    return motivStufe(landeUrteil(s, autor, pfadAus(s.blaetter), rot, mutante, (o && o.sollZeile) || []), o && o.motiv, mutante);
+    // (platz5, A21a) eine Zeile ohne Gegenstand draußen (der Werktisch ist die Werkbank, das Pflichtenheft nennt kein Ding der Wirklichkeit)
+    // trägt kein Motiv der Welt — ihr GRÜN hielt bis hier nur das fehlende Weltbild (platz9 f7bbd7807d: 8 von 8 im Soll, STUFE)
+    const motiv = o && o.motiv && mutante !== "Werkbank ohne Welt" && !require("./mappe.cjs").gegenstandDraussen(s).ja ? "" : o && o.motiv;
+    return motivStufe(landeUrteil(s, autor, pfadAus(s.blaetter), rot, mutante, (o && o.sollZeile) || []), motiv, mutante);
 }
 // (platz6, A21a; Fund 5: die Mappe C8 schloss GRÜN aus Studio-Zahlen, ihr Weltbild zeigte Schnee auf der Lava) GRÜN SCHLIESST NUR, WAS DAS
 // BILD DER WELT ZEIGT: `motiv` ist der Grund aus `motivDerWelt` (scripts/lib/mappe.cjs) — leer, wenn das Nachher der Karte A eine Abnahme
@@ -1818,9 +1821,15 @@ function schrittSelbsttest() {
         if (!rzSchliesst || rzSchliesst.urteil !== "GRÜN") f.push(`Mutante „Rot schließt“: ${rzSchliesst && rzSchliesst.urteil} (Soll GRÜN — der Stand bis hier)`);
         // (platz6, A21a) GRÜN SCHLIESST NUR, WAS DAS BILD DER WELT ZEIGT: ein Grund gegen das Motiv macht GRÜN zu STUFE, die Mutante
         // „Motiv schließt“ (der Stand bis hier) ist GRÜN mit Grund und der Nerv feuert; ohne Grund bleibt GRÜN und der Nerv still
-        const mo = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], null, { motiv: "Nachher ohne Serie (C8)" });
-        const moBlind = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], "Motiv schließt", { motiv: "Nachher ohne Serie (C8)" });
-        const moLeer = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], null, { motiv: "" });
+        // (platz5) mit Gegenstand draußen (ein Studio) trägt das Motiv; die Zeile der Werkbank (sK) trägt keins, ihre Mutante „Werkbank ohne Welt“ schon
+        const sKs = { ...sK, studio: "flora" };
+        const mo = urteilDerTuer({ schritte: { p1: sKs } }, "p1", 1, [], null, { motiv: "Nachher ohne Serie (C8)" });
+        const moBlind = urteilDerTuer({ schritte: { p1: sKs } }, "p1", 1, [], "Motiv schließt", { motiv: "Nachher ohne Serie (C8)" });
+        const moLeer = urteilDerTuer({ schritte: { p1: sKs } }, "p1", 1, [], null, { motiv: "" });
+        const moWb = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], null, { motiv: "Nachher ohne Serie (C8)" });
+        const moWbM = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], "Werkbank ohne Welt", { motiv: "Nachher ohne Serie (C8)" });
+        if (!moWb || moWb.urteil !== "GRÜN") f.push(`Werkbank-Zeile mit Motiv-Grund: ${moWb && moWb.urteil} (Soll GRÜN — kein Weltbild)`);
+        if (!moWbM || moWbM.urteil === "GRÜN") f.push(`Mutante „Werkbank ohne Welt“: ${moWbM && moWbM.urteil} (Soll nicht GRÜN)`);
         if (!mo || mo.urteil !== "STUFE" || !/MOTIV ohne Bild der Welt/.test(mo.zeile) || urteilHaelt(mo)) f.push(`Motiv: ${mo && mo.urteil} (Soll STUFE mit MOTIV, Nerv still)`); // prettier-ignore
         if (!moBlind || moBlind.urteil !== "GRÜN" || !/ohne Bild der Welt/.test(urteilHaelt(moBlind) || "")) f.push(`Mutante „Motiv schließt“: ${moBlind && moBlind.urteil} (Soll GRÜN und Nerv feuert)`); // prettier-ignore
         if (!moLeer || moLeer.urteil !== "GRÜN" || urteilHaelt(moLeer)) f.push(`Motiv leer: ${moLeer && moLeer.urteil} (Soll GRÜN, Nerv still)`);
