@@ -469,6 +469,12 @@ function nachricht(e) {
                 nass: pts ? pts.map((p) => nass(p.x, p.z)) : null,
                 ys: pts ? pts.map((p) => G.hoehe(state, msg.x + p.x, msg.z + p.z, true)) : null,
             });
+        } else if (msg.type === "planet-bucht") {
+            // DIE KÜSTEN DER HEIMAT AUF DEM PLANETEN (C70, gelaende-core `gezeitKuesten`): die Buchten des Planeten-Reliefs um den
+            // Anker und der Faktor der nächsten — die Gezeit der Welt (`_gezeitFaktor` des Wirts) und die Sprosse lesen sie
+            self.postMessage(
+                Object.assign({ type: "planet-bucht-result", requestId: msg.requestId }, planetBucht(msg))
+            );
         } else if (msg.type === "planet-anker") {
             // DER ANKER DES PLANETEN IM FADEN (Reise, `planetAnker`): der Ort der Welt auf ihrem Planeten — bestellt nach dem
             // ersten Weltbild (`_planetAnker` des Wirts), nie davor
@@ -1995,6 +2001,14 @@ function planetPlanVon(samen, koerper) {
         planetPlaene.set(key, plan);
     }
     return plan;
+}
+function planetBucht(msg) {
+    const plan = planetPlanVon(msg.samen, msg.koerper);
+    const P = self.__planetCore;
+    const A = P.planetAnker(plan, 0, G.ortGesetz());
+    const hoeheAt = G.gezeitPlanetHoehe(P, P.planetScheibe(plan, 0), A.breite, A.laenge, plan.koerper.radiusKm * 1e3);
+    const K = G.gezeitKuesten(hoeheAt, 0);
+    return { samen: msg.samen, faktor: K.faktor, kuesten: K.kuesten };
 }
 function planetAnker(msg) {
     const plan = planetPlanVon(msg.samen, msg.koerper); // der Leib der Welt (`_planetAuftrag`): die Heimat steht auf IHREM Planeten

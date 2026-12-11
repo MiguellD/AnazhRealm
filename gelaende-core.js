@@ -13386,23 +13386,23 @@
         const fu = gezeitGegenFundy();
         if (gezeitResonanzHaelt({ ...fu, periodeH: 12.42 })) f.push("der Nerv feuert an Fundy");
         if (fu.abwPct > 30) f.push("Fundy trägt " + fu.hubM.toFixed(1) + " m Hub statt 16 ±30 %");
-        // DIE BUCHT IM GELÄNDE: ein Kanal 270 km × 60 km, 75 m tief, im Land, der Mund offen — die Strahlen finden Fundy
-        const meer = (x, z) => (z > 0 && z < 270e3 && Math.abs(x) < 30e3) || z >= 270e3 ? -75 : 20;
+        // DIE BUCHT IM GELÄNDE: ein Kanal 270 km × 60 km, 75 m tief, im Land, der Mund am Schelfrand (dahinter 3 km Tiefsee)
+        const meer = (x, z) => (z >= 270e3 ? -3000 : z > 0 && Math.abs(x) < 30e3 ? -75 : 20);
         const b = gezeitBucht(meer, 0, 2e3, 0);
         if (Math.abs(b.laengeM - 270e3) > 8e3 || Math.abs(b.tiefeM - 75) > 1) f.push("die Strahlen messen die Kanal-Bucht " + (b.laengeM / 1e3).toFixed(0) + " km × " + b.tiefeM.toFixed(0) + " m statt 270 km × 75 m");
         // der Mund treibt mit A_M2 der Welt (1,505 m) statt Fundys 2,1 m — weniger Strom, weniger Reibung: die Bucht trägt > 8 m
         if (!(b.hubM > 8 && b.verstaerkung > fu.verstaerkung)) f.push("die Kanal-Bucht trägt " + b.hubM.toFixed(2) + " m bei " + b.verstaerkung.toFixed(2) + "× (Fundy " + fu.verstaerkung.toFixed(2) + "×) statt > 8 m");
-        const offen = gezeitBucht((x, z) => (z > 0 ? -30 : 20), 0, 1e3, 0);
+        const offen = gezeitBucht((x, z) => (z > 0 ? -300 : 20), 0, 1e3, 0);
         if (Math.abs(offen.verstaerkung - 1) > 0.05) f.push("die offene Küste verstärkt " + offen.verstaerkung.toFixed(2) + "× statt 1");
         return f;
     }
     // DIE BUCHT AN DER KÜSTE (C70): die Geometrie, die `gezeitResonanz` braucht, aus der Funktion des Geländes `hoeheAt(x, z)` am
     // Punkt (x, z) des Meers unter dem Ruhe-Spiegel `meerY` — gemessen, nie gesetzt. 16 Strahlen (Schritt 2 km, bis 300 km) suchen das
-    // Land; der weiteste Strahl ist der Mund, sein Gegenstrahl führt an den Kopf. Von dort läuft die Achse zum Mund, bis beide Seiten
-    // 30 km offen stehen (die Bucht öffnet ins Meer, Garrett 1972: der Mund liegt am Schelfrand) — die Länge ist der Weg, die Tiefe
+    // Land; der weiteste Strahl ist der Mund, sein Gegenstrahl führt an den Kopf. Von dort läuft die Achse zum Mund, bis das Meer
+    // tiefer als der Schelfrand (200 m) fällt (Garrett 1972: Fundy und der Golf von Maine schwingen EINS bis zum Schelfrand) — die Länge ist der Weg, die Tiefe
     // das Mittel der Achse. Die offene Küste (kein Kopf) hat Länge 0 und folgt dem Meer (A = 1). Der Mund treibt mit A_M2 der Welt.
     // Ein Generator (`gezeitBuchtLauf`, je Strahl und Achsen-Schritt ein `yield`), damit ein Gang ihn über Bilder verteilt.
-    const GEZEIT_BUCHT = Object.freeze({ strahlen: 16, schritt: 2e3, weit: 300e3, offen: 30e3 });
+    const GEZEIT_BUCHT = Object.freeze({ strahlen: 16, schritt: 2e3, weit: 300e3, schelfRandM: 200 });
     function* gezeitBuchtLauf(hoeheAt, x, z, meerY) {
         const B = GEZEIT_BUCHT;
         const nass = (px, pz) => hoeheAt(px, pz) < meerY;
@@ -13430,11 +13430,10 @@
             for (let s = B.schritt; s <= B.weit; s += B.schritt) {
                 const [px, pz] = [kx + ux * s, kz + uz * s];
                 const h = hoeheAt(px, pz);
-                if (!(h < meerY)) break;
+                if (!(h < meerY) || meerY - h > B.schelfRandM) break;
                 tiefe += meerY - h;
                 n++;
                 laenge = s;
-                if (strahl(px, pz, -uz, ux, B.offen) === Infinity && strahl(px, pz, uz, -ux, B.offen) === Infinity) break;
                 yield;
             }
         }
@@ -13448,6 +13447,44 @@
             const s = g.next();
             if (s.done) return s.value;
         }
+    }
+    // DIE KÜSTEN DES PLANETEN (C70): die Bucht der Fundy-Klasse (Viertelwelle zu M2 ≥ 80 km, Garrett 1972: 270 km) liegt jenseits des
+    // Geländes der Lage (Skala `kontinentLambda` 9 km, Meer ≤ 50 m tief) — sie steht im Relief des PLANETEN. `gezeitPlanetHoehe` ist
+    // seine Höhe über dem Meer der Zeit (m, planet-core `planetPunktR` mit dem Fuß `fussKm`) in der Tangential-Ebene am Ort
+    // (`breite`, `laenge` rad; x nach Ost, z nach Nord, m) — der Planet-Kern kommt als Parameter `P`, die Scheibe `S`.
+    const GEZEIT_KUESTE = Object.freeze({ fussKm: 2, strahlen: 32, schritt: 2e3, weit: 600e3 });
+    function gezeitPlanetHoehe(P, S, breite, laenge, radiusM, fussKm = GEZEIT_KUESTE.fussKm) {
+        const [cb, sb, cl, sl] = [Math.cos(breite), Math.sin(breite), Math.cos(laenge), Math.sin(laenge)];
+        return (x, z) => {
+            const [u, v] = [x / radiusM, z / radiusM];
+            const px = cb * cl - sl * u - sb * cl * v;
+            const py = sb + cb * v;
+            const pz = cb * sl + cl * u - sb * sl * v;
+            const m = Math.hypot(px, py, pz);
+            return P.planetPunktR(S, px / m, py / m, pz / m, fussKm);
+        };
+    }
+    // die Küsten um den Ort (0, 0): `strahlen` Strahlen (Schritt 2 km, bis 600 km) suchen je den ersten Übergang Land → Meer, an ihm
+    // misst `gezeitBucht` die Bucht. Die nächste Küste ist die des Orts: ihr `faktor` (die Verstärkung A) trägt der Träger der Gezeit
+    // (`gezeitStand`). → { kuesten: [{ x, z, abstandM, laengeM, tiefeM, verstaerkung, hubM, … }], faktor, naechste }
+    function gezeitKuesten(hoeheAt, meerY) {
+        const K = GEZEIT_KUESTE;
+        const kuesten = [];
+        for (let i = 0; i < K.strahlen; i++) {
+            const w = (2 * Math.PI * i) / K.strahlen;
+            const [ux, uz] = [Math.cos(w), Math.sin(w)];
+            let land = hoeheAt(0, 0) >= meerY;
+            for (let s = K.schritt; s <= K.weit; s += K.schritt) {
+                if (!(hoeheAt(ux * s, uz * s) < meerY)) land = true;
+                else if (land) {
+                    kuesten.push({ x: ux * s, z: uz * s, abstandM: s, ...gezeitBucht(hoeheAt, ux * s, uz * s, meerY) });
+                    break;
+                }
+            }
+        }
+        const naechste = kuesten.reduce((a, k) => (!a || k.abstandM < a.abstandM ? k : a), null);
+        if (!naechste) throw new Error("gelaende-core gezeitKuesten: kein Strahl fand das Meer binnen " + K.weit / 1e3 + " km");
+        return { kuesten, faktor: naechste.verstaerkung, naechste };
     }
     // DAS WATT IM BILD (der Bezug der Ufer-Bänder): der Anteil der Zeit, die der Grund `a` Meter über dem Ruhe-Spiegel unter Wasser
     // liegt (die Überflutungs-Dauer der Küsten-Ökologie) — unter dem Sinus der mittleren Tide A_M2: acos(a / A) / π, 1 unter dem
@@ -14244,6 +14281,9 @@
         gezeitGegenFundy: gezeitGegenFundy,
         gezeitResonanzSelbsttest: gezeitResonanzSelbsttest,
         gezeitBucht: gezeitBucht,
+        GEZEIT_KUESTE: GEZEIT_KUESTE,
+        gezeitPlanetHoehe: gezeitPlanetHoehe,
+        gezeitKuesten: gezeitKuesten,
         gezeitBuchtLauf: gezeitBuchtLauf,
         spiegelTeile: spiegelTeile,
         spiegelZurStufe: spiegelZurStufe,

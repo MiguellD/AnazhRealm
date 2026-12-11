@@ -881,6 +881,19 @@ class AnazhRealm_gelaende_chunks {
         p.catch(() => je.get(samen) === p && je.delete(samen));
         return p;
     }
+    // DIE KÜSTEN DER HEIMAT (C70, gelaende-core `gezeitKuesten` im Planet-Faden): { faktor, kuesten } je Samen, EIN Versprechen je
+    // Samen und Sitzung wie der Anker. Leser: die Gezeit der Welt (`_gezeitFaktor`) · die Sprosse planet.wasser.gezeiten#3.
+    _planetBucht(samen = this._planetSamen()) {
+        const je = this._planetBuchtJe || (this._planetBuchtJe = new Map());
+        if (!je.has(samen))
+            je.set(
+                samen,
+                this._fadenQuelle().then(() => this._planetAuftrag({ type: "planet-bucht", samen }, "Gezeit"))
+            );
+        const p = je.get(samen);
+        p.catch(() => je.get(samen) === p && je.delete(samen));
+        return p;
+    }
     // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
     // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core
     // `schichtZeiten`, planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolgeAus`): je Lage
@@ -3936,7 +3949,7 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 });
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
-AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung"]);
+AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit"]);
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
