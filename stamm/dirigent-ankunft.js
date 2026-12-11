@@ -1105,6 +1105,33 @@ class AnazhRealm_dirigent_ankunft {
         const nurBlick = !this.state._weltbildDa || !!this._sprungVorhang || this._ankunftWaldOffen();
         return !nurBlick || this._imErstenBlick(x, z, r > 0 ? r : E.dingM) ? 0 : E.ausserD2;
     }
+    // Der Term „dorf“ des Plans (B1d, `_weltbildLuecken`): liegt ein Plan vor (geplant `_autoSettlementPendingOrt`, unterwegs
+    // `_stlWegePending`, fällig `_dorfWiederkehrZelle`), hält er die Ankunft nur mit seinem Ort im Blick (`imBlick`, Radius das Reich
+    // des Orts). Der Nerv `dorfPlanHaelt`: ein Plan außer Blick über 3 s, während ein Ort im Blick fällig ist, bricht beim Namen.
+    // → true, wenn ein Plan vorliegt (im Blick oder nicht: dann gründet kein Start-Dorf dahinter).
+    _dorfPlanLuecke(p, imBlick, luecke) {
+        const geplant = !!this._autoSettlementPendingKey;
+        const unterwegs = geplant ? this._autoSettlementPendingOrt : this._stlWegePending;
+        const faellig = !unterwegs && !geplant && this._autoSettlementChannelLive() && this._dorfWiederkehrZelle(p);
+        const o = faellig ? faellig[1] : unterwegs;
+        if (!o && !geplant) return false;
+        const da = !o || !Number.isFinite(o.x) || imBlick(o.x, o.z, this._siedlungMehrM(o.nH));
+        if (da) luecke("dorf", [geplant ? "ankunft.dorf-geplant" : "ankunft.dorf-kehrt"], !faellig);
+        else if (unterwegs && !unterwegs.gemeldet && Number.isFinite(unterwegs.seit)) {
+            const wk = this._autoSettlementChannelLive() && this._dorfWiederkehrZelle(p);
+            const g =
+                wk && imBlick(wk[1].x, wk[1].z, this._siedlungMehrM(wk[1].nH))
+                    ? AnazhRealm.dorfPlanHaelt(false, (performance.now() - unterwegs.seit) / 1000)
+                    : "";
+            if (g) {
+                unterwegs.gemeldet = true;
+                this._bruchMelden(
+                    `DORF-PLAN bei ${Math.round(o.x)}/${Math.round(o.z)}: ${g} (Ort im Blick ${wk[0]}) — Täter stamm/siedlung-ort.js _dorfWiederkehrZelle (dorfOrtRang)`
+                );
+            }
+        }
+        return true;
+    }
     // Gilt ein Ding (Mitte x/z, Radius r) für die Ankunft JETZT? Bis das erste Weltbild steht nur im Blick, danach rundum —
     // die EINE Frage hinter dem Rang der Schlange und der Pflanzung (Lehre 14/25): die Saat eines Chunks (`_foliageChunkInRadius`),
     // eine neue Streu-Region (`_tickScatterStreaming`), der Baum der Pflanz-Schlange (`_tickPendingVegSpawns`, über
@@ -1374,11 +1401,16 @@ class AnazhRealm_dirigent_ankunft {
                     if (s && (hx - p.x) ** 2 + (hz - p.z) ** 2 <= R * R && imBlick(hx, hz)) haeuser++;
                 }
             if (haeuser) luecke("dorf", ["ankunft.dorf-haeuser", { n: haeuser }], false, haeuser);
-            else if (this._autoSettlementPendingKey) luecke("dorf", ["ankunft.dorf-geplant"], true);
-            // der Ort aus dem Gedächtnis (speicher.K3): sein Export ist unterwegs, oder er ist fällig
-            else if (this._stlWegePending || (this._autoSettlementChannelLive() && this._dorfWiederkehrZelle(p)))
-                luecke("dorf", ["ankunft.dorf-kehrt"], !!this._stlWegePending);
-            else if (!q && this._autoSettlementChannelLive() && this._startDorfFaellig(p))
+            // DER PLAN HÄLT NUR IM BLICK (B1d, Cesium 2019: was außer Blick liegt, wartet hinten): der Plan (`_autoSettlementPendingOrt`)
+            // und der Ort aus dem Gedächtnis (speicher.K3: sein Export ist unterwegs, `_stlWegePending`, oder er ist fällig,
+            // `_dorfWiederkehrZelle` im Rang des Blicks) halten die Ankunft, wenn ihr Ort im Blick liegt. Bis B1d hielt jeder Plan,
+            // auch der einer Zelle außer Blick (OMEN, Sprung an das Dorf 2,7: „das Dorf kehrt wieder“ hielt die Stufe bis 18,7 s).
+            else if (
+                !this._dorfPlanLuecke(p, imBlick, luecke) &&
+                !q &&
+                this._autoSettlementChannelLive() &&
+                this._startDorfFaellig(p)
+            )
                 luecke("dorf", ["ankunft.dorf-gegruendet"]);
         }
         // Die Pflanz-Schlange (`pendingVegSpawns`, K60): ein gepflanzter Baum der Mesh-Zone, der noch nicht gesetzt ist, ist
