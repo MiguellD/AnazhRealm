@@ -396,6 +396,7 @@
     // (`PLATZ`, Sicht nah), mit `phase("winter")` der Werktisch des Grunds ohne Schnee über 0 °C (Edwards 2015)
     const LAVA_HEIM = Object.freeze({ x: 8, z: 8, luftC: 20 });
     let LAVA_ORT = LAVA_HEIM;
+    const LAVA_ZEH_HALB = 0.505; // halbe Zehenlänge (m), Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen
     const lava = (wirt, s, ort) => {
         if (ort) LAVA_ORT = Object.freeze({ ...LAVA_HEIM, ...ort });
         const wk = wirt._wegeKarteEnsure();
@@ -417,13 +418,14 @@
         const L = G.lava(alter, false, LAVA_ORT.luftC, st);
         const H = G.lavaGegenHon(st);
         stand.lava = { s: alter, ort: [LAVA_ORT.x, LAVA_ORT.z, LAVA_ORT.luftC], warm: +wirt._lavaWarmAt(LAVA_ORT.x, LAVA_ORT.z).toFixed(3), gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0) }; // prettier-ignore
-        // DER FLECK DER LAVA ALS WERK DER REIHE (C8 platz7): 3 × 3 m Chunk-Stoff um den Guss, 2 mm über dem Feld — window.__g mit
-        // userData.werk, damit die eingepasste Reihe die Glut neben dem Foto misst (`--nach '__boden.lava(10); return window.__g'`)
+        // DER FLECK DER LAVA ALS WERK DER REIHE (C8 platz7): EIN Zeh im Mass des Fotos, Chunk-Stoff um den Guss, 2 mm über dem Feld —
+        // window.__g mit userData.werk, damit die eingepasste Reihe die Glut neben dem Foto im selben Massstab misst (ein 3-m-Fleck
+        // rahmte 8,7 m Boden gegen ~1 m im Foto). Crown & Baloga 1999 (Bull Volcanol 61:288, 445 Zehen Mauna Ulu): 101 × 74 cm
         for (let o; (o = STUDIO.szene.getObjectByName("boden-lava")); ) {
             STUDIO.szene.remove(o);
             o.geometry.dispose();
         }
-        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], 1.5, 30);
+        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], LAVA_ZEH_HALB, 30);
         fleck.name = "boden-lava";
         fleck.position.y = 0.004;
         // `aStoff` 1: der ganze Fleck ist Stoff der Lava — das Blindpaar (`--stoff`) misst ihn gegen das Rechteck im Foto
