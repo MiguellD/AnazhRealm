@@ -177,7 +177,11 @@ async function kaltTauschSelbsttest(mutante = null) {
 function zugSperre(lebend, griff, autor, auf = [], tot = [], kannFallen = true, mutante = null) {
     const L = lebend || [];
     const klein = (x) => String(x || "").toLowerCase();
-    const frei = new Set([...(auf || []), ...(tot || [])].map(klein));
+    // tot heißt: sein Ende kam NACH seinem letzten Akt an dieser Tür (`vorS` ≤ jüngstes `seitS`) — wer geweckt wieder tauschte, lebt
+    // (Koordinator 12.12.: werkzeug2 endete 05:32 am Ruf-Budget, tauschte ab 05:42 wieder an :4851); ein Name ohne Zeit ist ein Urteil
+    const juengst = (a) => Math.min(...L.filter((x) => klein(x.autor) === klein(a)).map((x) => Number(x.seitS) || 0));
+    const beendet = (tot || []).filter((t) => typeof t === "string" || Number(t.vorS) <= juengst(t.autor)).map((t) => (typeof t === "string" ? t : t.autor)); // prettier-ignore
+    const frei = new Set([...(auf || []), ...beendet].map(klein));
     const getroffen = halterSperre(L, griff, autor, []);
     const zuege = new Map();
     for (const h of getroffen) {
@@ -267,7 +271,13 @@ function tauschAusSelbsttest(mutante = null) {
     const zl = zugSperre(ZL, ZG, "werkzeug1", [], [], true, HM);
     const zlz = zl.verweigert.length ? zugSperreZeile(zl.verweigert, 4851) : "";
     if (zl.verweigert.length !== 1 || zl.faellt.length || !/^HALTER: werkzeug2 \(Baum AnazhRealm-blitz\) hält an :4851 seit 25 min den Zug Akt 5031 aus gelaende-core\.js, voxel-worker\.js, stamm\/gelaende-fern\.js — dein Griff träfe gelaende-core\.js und ließe voxel-worker\.js, stamm\/gelaende-fern\.js halb stehen — .*`wort --an werkzeug2/.test(zlz)) f.push(`der lebende Zug fällt nicht als Zug beim Namen: ${JSON.stringify(zl)} · ${zlz}`); // prettier-ignore
-    for (const [n, a, t] of [["--auf werkzeug2", ["werkzeug2"], []], ["der tote Halter", [], ["werkzeug2"]]]) {
+    // (Koordinator 12.12.) das Ende mit Zeit: endete er NACH seinem letzten Akt (vor 200 s, getauscht vor 300 s), ist er tot; endete er
+    // davor (vor 900 s) und tauschte geweckt wieder, lebt er — sein Zug fällt keinem Zweiten zum Opfer
+    if (zugSperre(ZL, ZG, "werkzeug1", [], [{ autor: "werkzeug2", vorS: 900 }], true, HM).verweigert.length !== 1) f.push("ein geweckter Halter (Ende vor seinem letzten Akt) galt als tot — sein Zug fiel einem Zweiten zum Opfer"); // prettier-ignore
+    // der Rücktausch eines Zweiten über einen fremden lebenden Zug steht in derselben Sperre (keine Hintertür)
+    const zr = zugSperre(ZL, halterGriff("/tausch", { zurueck: true, datei: "voxel-worker.js" }, [], (d) => ZL.some((x) => x.datei === d), () => null), "werkzeug1", [], [], true, HM); // prettier-ignore
+    if (zr.verweigert.length !== 1 || zr.verweigert[0].nr !== 5031) f.push(`der Rücktausch eines Zweiten ging am lebenden Zug vorbei: ${JSON.stringify(zr)}`);
+    for (const [n, a, t] of [["--auf werkzeug2", ["werkzeug2"], []], ["der tote Halter", [], ["werkzeug2"]], ["der Halter, der nach seinem letzten Akt endete", [], [{ autor: "werkzeug2", vorS: 200 }]]]) { // prettier-ignore
         const zt = zugSperre(ZL, ZG, "werkzeug1", a, t, true, HM);
         const zf = zt.faellt[0];
         if (zt.verweigert.length || zt.faellt.length !== 1 || JSON.stringify(zf.rest) !== '["voxel-worker.js","stamm/gelaende-fern.js"]' || !/^ZUG FÄLLT GANZ an :4851: Akt 5031 von werkzeug2 \(gelaende-core\.js, voxel-worker\.js, stamm\/gelaende-fern\.js\) — voxel-worker\.js, stamm\/gelaende-fern\.js zur Linie/.test(zugFaelltZeile(zt.faellt, 4851))) f.push(`${n}: der Zug fällt nicht ganz: ${JSON.stringify(zt)}`); // prettier-ignore
@@ -379,14 +389,20 @@ function totWort(akt0, jetzt = Date.now()) {
     } catch {
         /* ohne Marken zählt das Transkript allein */
     }
-    const tot = [...new Set(L.filter((h) => !h.tuer).map((h) => h.autor))].filter((a) => {
-        const seit = Math.max(...L.filter((h) => h.autor === a).map((h) => jetzt - h.seitS * 1000));
-        try {
-            if (require("./platz-leben.cjs").platzTot(a, jetzt)) return true;
-        } catch {}
-        return E.get(a) > seit;
-    });
+    // je Halter sein Ende mit Zeit (`vorS`): das Transkript, das endete oder schweigt (sein letzter Satz), sonst die Heim-Ende-Marke —
+    // ob es nach seinem letzten Akt kam, entscheidet `zugSperre` an der Tür (wer geweckt wieder tauschte, lebt)
+    const tot = [...new Set(L.filter((h) => !h.tuer).map((h) => h.autor))].map((a) => ({ autor: a, um: platzEndeUm(a, jetzt) || E.get(a) || 0 })).filter((t) => t.um > 0).map((t) => ({ autor: t.autor, vorS: Math.max(0, Math.round((jetzt - t.um) / 1000)) })); // prettier-ignore
     return tot.length ? { tot } : {};
+}
+// (rein bis auf das Transkript) wann der Platz eines Machers endete → ms | null (lebt er, null)
+function platzEndeUm(a, jetzt = Date.now()) {
+    try {
+        const P = require("./platz-leben.cjs");
+        const t = P.platzVon(a, jetzt);
+        return t && !P.platzLebt(t, jetzt).lebt ? t.ms : null;
+    } catch {
+        return null;
+    }
 }
 async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, zugDateien = null }) {
     const zurueck = hat("zurueck");
@@ -659,5 +675,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
