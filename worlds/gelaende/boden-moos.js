@@ -3,7 +3,8 @@
 // selbst, sobald der Wirt steht, und ein heißer Tausch dieser Datei nimmt ihr altes Beet und legt neu — die Bühne trägt nur ihr Skript.
 // Die Sicht der Werkbank (`studio gelaende reihe --sichten`): moos=-260,126,95>-260,88,205 (nass · feucht · trocken von links) ·
 // moosnah=-220,98,140>-220,88,178 (der nasse Streifen nah: die Teppiche geschlossen, dazwischen Erde) ·
-// polster=-220.32,88.16,177.7>-220,88.03,178 (die Polster der Triebe mit ihren Kapseln, 40 cm vor dem Auge).
+// polster=-220.32,88.16,177.7>-220,88.03,178 (die Polster der Triebe mit ihren Kapseln, 40 cm vor dem Auge) ·
+// kuppel=-219.96,88.124,178.19>-220,88.088,177.99 (das Auge des Entwurfs `K.MOOS_KUPPEL.kamera`, 20 cm über der Kuppel, B15d).
 // Der Griff: `__bodenMoos.stand()` → { grund, y, moos[3], soll[3], anteileAbwPct, geschlossen[3] (% der Fläche mit Gewicht ≥ 0,9), bruch } · `__bodenMoos.legen()` legt neu (nach dem
 // heißen Tausch des Kerns, der die Seite stehen lässt).
 "use strict";
@@ -183,11 +184,21 @@ function bodenMoosStart() {
         if (stand.moos.decke.bruch) wirt._bruchMelden(stand.moos.decke.bruch);
         // B15b: die Polster der Triebe auf dem nassen Streifen (das EINE Bauteil der Welt `_moosTriebeGruppe`, 7 cm Raster um
         // POLSTER), daneben der Nerv `moosTriebHaelt`: provoziert (Trieb 14 cm, 0,4 cm) feuert er, am Gesetz schweigt er
-        const st = [];
-        for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) st.push({ x: POLSTER.x + 0.07 * i, y: BEET.y + 0.002, z: POLSTER.z + 0.07 * j, d2: i * i + j * j }); // prettier-ignore
-        st.sort((p, q) => p.d2 - q.d2);
+        // B15d: EINE Stelle trägt die Kuppel des Entwurfs (`K.moosKuppel`: die Kolonien verschmolzen über der Felskuppe), der Fels
+        // darunter aus derselben reinen Funktion `K.moosKuppelFels` (cm → m)
+        const st = [{ x: POLSTER.x, y: BEET.y + 0.002, z: POLSTER.z, kuppel: true }];
+        const T3 = window.THREE;
+        const fg = new T3.PlaneGeometry(0.36, 0.28, 72, 56);
+        fg.rotateX(-Math.PI / 2);
+        const fp = fg.attributes.position;
+        for (let i = 0; i < fp.count; i++) fp.setY(i, 0.01 * Math.max(0, K.moosKuppelFels(100 * fp.getX(i), 100 * fp.getZ(i))) - 0.003); // prettier-ignore
+        fg.computeVertexNormals();
+        const fels = new T3.Mesh(fg, new T3.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.9 }));
+        fels.position.set(POLSTER.x, BEET.y + 0.002, POLSTER.z);
+        fels.receiveShadow = true;
+        g.add(fels);
         const t0 = performance.now();
-        const tg = wirt._moosTriebeGruppe(st, K.MOOS_TRIEB.triebeNah);
+        const tg = wirt._moosTriebeGruppe(st, K.MOOS_KUPPEL.triebe);
         const msBau = performance.now() - t0;
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);

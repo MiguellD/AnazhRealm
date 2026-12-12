@@ -2179,7 +2179,8 @@ class AnazhRealm_vegetation_wiese {
             const saat =
                 (Math.imul(Math.round(s.x * 100), 73856093) ^ Math.imul(Math.round(s.z * 100), 19349663)) >>> 0;
             const r = GK.moosZufall(saat);
-            const pol = GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r());
+            // eine Stelle `kuppel` trägt die Kuppel des Entwurfs (die Kolonien verschmolzen über dem Fels), sonst EINE Kolonie
+            const pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
             if (!pol.length) continue;
             if (n + pol.length > budget) break;
             // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
