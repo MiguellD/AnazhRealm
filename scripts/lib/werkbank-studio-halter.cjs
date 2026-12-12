@@ -4,6 +4,59 @@
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
 let { Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, STUDIO_SONNE_DER_REFERENZ, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
 
+// (in der Seite des Reiters) die Seite eines Entwurfs als Rahmen breit x hoch: laden, zwei Bilder stehen lassen, im dritten ihre
+// Leinwände zusammensetzen (die markierten `canvas[data-az]`, sonst jede sichtbare) über dem Grund der Seite — das Bild liegt in
+// `window.__studioGross` (der Halter liest es in Scheiben), die Antwort trägt seine Länge
+const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
+    const alt = document.getElementById("az-entwurf");
+    if (alt) alt.remove();
+    const f = document.createElement("iframe");
+    f.id = "az-entwurf";
+    f.style.cssText = `position:fixed;left:0;top:0;width:${a.breit}px;height:${a.hoch}px;border:0;margin:0;padding:0;pointer-events:none;z-index:2147483647;visibility:visible`;
+    const ende = Date.now() + a.frist;
+    const warte = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was} kam nicht binnen ${Math.round(a.frist / 1000)} s`)), Math.max(0, ende - Date.now())))]); // prettier-ignore
+    try {
+        const geladen = new Promise((ja) => (f.onload = ja));
+        f.src = a.url;
+        document.body.appendChild(f);
+        await warte(geladen, "das Laden der Seite");
+        const w = f.contentWindow, d = f.contentDocument; // prettier-ignore
+        if (!d || !d.body) return { fehler: "der Rahmen trägt kein Dokument" };
+        const bild = () => warte(new Promise((ja) => w.requestAnimationFrame(ja)), "ein gezeichnetes Bild");
+        await bild();
+        await bild();
+        if (w.__sichtFehler) return { fehler: `die Sicht der Seite warf „${String(w.__sichtFehler).slice(0, 200)}“ — kein Bild in falscher Sicht` };
+        return await warte(new Promise((ja, nein) => w.requestAnimationFrame(() => {
+            try {
+                const c = document.createElement("canvas");
+                c.width = a.breit;
+                c.height = a.hoch;
+                const g = c.getContext("2d");
+                const leer = (x) => !x || x === "transparent" || /^rgba\(.*,\s*0\)$/.test(x);
+                const gb = w.getComputedStyle(d.body).backgroundColor, gh = w.getComputedStyle(d.documentElement).backgroundColor; // prettier-ignore
+                g.fillStyle = !leer(gb) ? gb : !leer(gh) ? gh : "#ffffff"; // der Grund, den der Browser unter eine Seite ohne Farbe legt
+                g.fillRect(0, 0, a.breit, a.hoch);
+                const markiert = [...d.querySelectorAll("canvas[data-az]")];
+                let n = 0;
+                for (const cv of markiert.length ? markiert : [...d.querySelectorAll("canvas")]) {
+                    const r = cv.getBoundingClientRect();
+                    if (r.width < 1 || r.height < 1 || w.getComputedStyle(cv).visibility === "hidden" || !cv.width || !cv.height) continue;
+                    g.imageSmoothingEnabled = Math.abs(cv.width - r.width) > 0.5 || Math.abs(cv.height - r.height) > 0.5;
+                    g.drawImage(cv, r.left, r.top, r.width, r.height);
+                    n++;
+                }
+                if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
+                window.__studioGross = c.toDataURL(a.art, 0.9);
+                ja({ gross: window.__studioGross.length, leinwaende: n });
+            } catch (e) {
+                nein(e);
+            }
+        })), "das Bild");
+    } finally {
+        f.remove();
+    }
+});
+
 async function studioHalter() {
     const meister = studioMeister();
     const gelesen = new Map();
@@ -1179,9 +1232,29 @@ async function studioHalter() {
     };
     // DER STAND EINER ANTWORT der Akte eval · lesen · bild · oeffne: Studio, Parameter, Werk, Maß, Pose, die Fehler der Seite
     const stand = async () => ({ studio: z.name, query: z.query, worte: z.worte, gereicht: z.werk, ...(await werte(STUDIO_STAND)), fehler: fehler.slice(0, 20), ...(await baumStand()) }); // prettier-ignore
+    // DAS BILD EINES ENTWURFS AM WERKTISCH DES MACHERS (werkzeug1, A78; Fund: `entwurf bild` zeichnete Maske und zweites Foto an der
+    // Tür der Welt, ein Reiter dort hielt die Meister-Welt 6,6 s): die Seite des Entwurfs lädt als Rahmen IM Reiter dieses Halters (eigener
+    // Prozess, Zwilling-Ursprung), steht nach zwei gezeichneten Bildern (MDN 2024: zwei requestAnimationFrame = ein Bild steht) und wird
+    // im dritten Bild — nach dem Zeichnen der Seite, vor dem Zeigen — aus ihren Leinwänden `canvas[data-az]` zusammengesetzt, 1 CSS-px =
+    // 1 px wie `/mappe`; der Streifen der Bühne ohne Glätten, damit seine Bytes tragen. Antwort wie `/mappe`: { datei, ms }
+    const entwurfZeichnen = async (b) => {
+        const weg = String(b.weg || "").replace(/\\/g, "/");
+        if (!/^artifacts\/entwurf\/[\w-]+\/[\w.-]+\.html$/.test(weg) || !fs.existsSync(path.join(root, weg)) || !/\.(png|jpe?g)$/i.test(String(b.datei || ""))) throw new Error(`entwurf: { weg: artifacts/entwurf/<g>/<seite>.html, datei: <bild.png|jpg>, breit, hoch } — nicht ${weg}`); // prettier-ignore
+        if (!z.name) throw new Error(`entwurf: an der Tür :${STUDIO_TUER} steht kein Reiter (\`studio <name> reihe --tuer ${STUDIO_TUER} …\` öffnet ihn)`); // prettier-ignore
+        const t0 = Date.now();
+        const breit = Math.min(3840, Math.max(320, Math.round(Number(b.breit) || 1280))), hoch = Math.min(2160, Math.max(240, Math.round(Number(b.hoch) || 900))); // prettier-ignore
+        const jpg = /\.jpe?g$/i.test(b.datei);
+        const r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 25000 })})`, 30000)); // prettier-ignore
+        if (r.fehler) throw new Error(`entwurf ${weg}: ${r.fehler}`);
+        const daten = await grossHolen(r.gross);
+        fs.mkdirSync(path.dirname(b.datei), { recursive: true });
+        fs.writeFileSync(b.datei, Buffer.from(daten.slice(daten.indexOf(",") + 1), "base64"));
+        return { datei: b.datei, ms: Date.now() - t0, leinwaende: r.leinwaende, tuer: STUDIO_TUER };
+    };
     const tat = async (b) => {
         const v = b.verb;
         if (v === "ende") return { ende: true };
+        if (v === "entwurf") return entwurfZeichnen(b);
         // die Parameter bleiben stehen, bis ein Ruf sie nennt (ein anderes Studio beginnt bei seiner Vorgabe)
         const da = b.name === z.name;
         const soll = { name: b.name, query: b.query ?? (da ? z.query : ""), worte: b.worte ?? (da ? z.worte : []), werk: b.werk !== undefined ? b.werk : da ? z.werk : null }; // prettier-ignore

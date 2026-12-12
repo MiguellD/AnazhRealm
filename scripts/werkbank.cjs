@@ -449,8 +449,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         });
         return console.log(`ENTWURF BLÄTTER · eine Kamera ${z.filter((x) => x.eine).length} von ${z.length}\n${z.map((x) => x.zeile).join("\n")}`);
     }
+    // `entwurf bild --alle` (A78 → A78b): am Werktisch dieses Baums oder am Gerät des Studios — entwurfAlle, werkbank-werk-baum.cjs
+    if (cmd === "entwurf" && a[0] === "bild" && hat("alle")) return console.log(await WERKBANK_NAMEN.entwurfAlle({ port: hat("port") ? PORT : null })); // prettier-ignore
     if (cmd === "entwurf") {
-        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
+        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] · entwurf bild --alle');
         return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
     }
     if (cmd === "schritt" || cmd === "schritte") {
