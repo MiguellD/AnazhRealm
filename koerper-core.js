@@ -7740,6 +7740,121 @@
         anschlussN: 48, // so viele nächste Knoten fragt ein Ort nach seinem Anschluss
         ring: Object.freeze({ vor0M: 1.2, stufeM: 1.5, streuM: 2, winkelRad: 1.4, vorMinM: 0.6, jeStufe: 8, alle: 128 }),
     });
+    // DIE NAHEN PAARE EINES WEGE-NETZES (B3d, werkzeug2): je zwei Knoten {x, z}, die höchstens R auseinander liegen (über ein Raster
+    // der Weite R, je Knoten die neun Zellen um ihn), in der Reihe (d, i, j) — `ab` die Knoten je Paar (i < j), `d` das Quadrat des
+    // Abstands. Einmal je Grund (siedlung-bewohner `_bewohnerNetz`): die Naht liest sie in dieser Reihe, kein Neubau sortiert neu.
+    function wegNahPaare(knoten, R) {
+        var zelle = new Map(),
+            P = [],
+            i;
+        for (i = 0; i < knoten.length; i++) {
+            var k = Math.floor(knoten[i].x / R) + "," + Math.floor(knoten[i].z / R);
+            if (zelle.has(k)) zelle.get(k).push(i);
+            else zelle.set(k, [i]);
+        }
+        for (i = 0; i < knoten.length; i++) {
+            var q = knoten[i],
+                cx = Math.floor(q.x / R),
+                cz = Math.floor(q.z / R);
+            for (var u = -1; u <= 1; u++)
+                for (var v = -1; v <= 1; v++) {
+                    var Z = zelle.get(cx + u + "," + (cz + v)) || [];
+                    for (var m = 0; m < Z.length; m++) {
+                        var j = Z[m],
+                            dx = q.x - knoten[j].x,
+                            dz = q.z - knoten[j].z;
+                        if (j > i && dx * dx + dz * dz <= R * R) P.push([dx * dx + dz * dz, i, j]);
+                    }
+                }
+        }
+        P.sort(function (p, o) {
+            return p[0] - o[0] || p[1] - o[1] || p[2] - o[2];
+        });
+        var ab = new Int32Array(2 * P.length),
+            d = new Float64Array(P.length);
+        for (i = 0; i < P.length; i++) [d[i], ab[2 * i], ab[2 * i + 1]] = P[i];
+        return { ab: ab, d: d };
+    }
+    // DIE NÄHTE EINES ZERFALLENEN WEGE-NETZES (B3d, werkzeug2 — Kruskal 1956, der kürzeste Wald über ALLE Teile; Band: Boeing 2017,
+    // OSMnx — ein begehbares Netz ist EINE Komponente, 92,6 % der Knoten binnen 10 m am nächsten Weg): `teil` der Teil jedes
+    // Knotens über die freien Kanten (0..m−1), `ab`/`d` die nahen Paare in ihrer Reihe (`wegNahPaare`), `frei(i, j)` der Schritt i–j
+    // geht durch keine Wand. Jedes freie Paar zwischen zwei verschiedenen Teilen wird in der Reihe eine Naht und vereint sie. Bis
+    // hier nähte das Netz nur von Teil 0 aus (Prim): fand Teil 0 keinen freien Schritt, blieben alle übrigen Teile ungenäht, auch
+    // wo sie 3 m auseinander lagen — „kein Weg im Dorf-Plan“ zwischen Nachbarn (Daetert: Teil 0 zu Teil 19), und jede Runde
+    // sortierte alle Paare neu. → { naehte: [i, j, …], teil (neu gezählt in der Reihe der Knoten), teile, vorher }
+    function wegNaehte(teil, ab, d, frei) {
+        var n = teil.length,
+            m = 0,
+            i;
+        for (i = 0; i < n; i++) if (teil[i] + 1 > m) m = teil[i] + 1;
+        var w = new Int32Array(m);
+        for (i = 0; i < m; i++) w[i] = i;
+        var finde = function (a) {
+            while (w[a] !== a) a = w[a] = w[w[a]];
+            return a;
+        };
+        var naehte = [],
+            rest = m;
+        for (var p = 0; p < d.length && rest > 1; p++) {
+            var a = ab[2 * p],
+                b = ab[2 * p + 1],
+                ra = finde(teil[a]),
+                rb = finde(teil[b]);
+            if (ra === rb || !frei(a, b)) continue;
+            if (ra < rb) w[rb] = ra;
+            else w[ra] = rb;
+            naehte.push(a, b);
+            rest--;
+        }
+        var neu = new Int32Array(n),
+            nr = new Int32Array(m).fill(-1),
+            zahl = new Int32Array(m),
+            t = 0,
+            haupt = 0;
+        for (i = 0; i < n; i++) {
+            var r = finde(teil[i]);
+            if (nr[r] < 0) nr[r] = t++;
+            neu[i] = nr[r];
+            if (++zahl[nr[r]] > zahl[haupt]) haupt = nr[r];
+        }
+        // DAS NETZ IST SEINE GRÖSSTE KOMPONENTE (Boeing 2017, OSMnx retain_all=False): `haupt` trägt jeden Anschluss
+        // (`_bewohnerAnschluss`), Inseln ohne freien Schritt bis zur Naht (ein Hof hinter Mauern) bleiben ohne Weg hinein
+        return { naehte: naehte, teil: neu, teile: t, vorher: m, haupt: haupt, hauptN: n ? zahl[haupt] : 0, n: n };
+    }
+    // DER NERV DES NETZES (die Ratsche der Zelle, werkzeug2): auf dem Ergebnis der Naht, das das Netz ohnehin rechnet — O(1). Jede
+    // Naht vereint genau zwei Teile (teile = vorher − Nähte), und das Netz ist seine größte Komponente (Boeing 2017, OSMnx
+    // retain_all=False) — sie trägt mehr als die Hälfte der Knoten, sonst fiele mit den Inseln das Netz selbst. → null (still)
+    // oder { vorher, jetzt, schwelle, wie } — „zerfällt“: die größte Komponente trägt ≤ ½ der Knoten, „zählt falsch“: die Naht log.
+    function wegNetzZerfaellt(E) {
+        var falsch = E.teile !== E.vorher - E.naehte.length / 2 || !(E.teile >= 1);
+        if (!falsch && (E.teile <= 1 || 2 * E.hauptN > E.n)) return null;
+        return { vorher: E.vorher, jetzt: E.teile, schwelle: 0.5, anteil: E.n ? E.hauptN / E.n : 0, wie: falsch ? "zählt falsch" : "zerfällt" }; // prettier-ignore
+    }
+    // DER SELBSTTEST: Teil 0 hinter Wänden (seine nahen Schritte 19–20 m sind zu), drei Teile 10 m auseinander — die Naht von Teil 0 aus ließ 4 Teile,
+    // die über alle lässt 2 (Teil 0 und die genähten drei), die größte trägt 3 von 5 und der Nerv schweigt; zwei Hälften feuern; ein freies Netz endet in 1 Teil
+    // und der Nerv schweigt; eine Naht, die falsch zählt, feuert. → [] oder die Verstöße
+    function wegNaehteSelbsttest() {
+        var v = [],
+            K = [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 20, z: 0 }, { x: 30, z: 0 }, { x: 40, z: 0 }],
+            P = wegNahPaare(K, 25);
+        if (P.d.length !== 6 || P.d[0] !== 1 || P.ab[2] !== 2 || P.ab[3] !== 3) v.push("die nahen Paare liegen nicht in der Reihe (d, i, j)");
+        var E = wegNaehte(Int32Array.from([0, 0, 1, 2, 3]), P.ab, P.d, function (i, j) {
+            return i > 1 && j > 1;
+        });
+        if (E.teile !== 2 || E.naehte.join() !== "2,3,3,4" || E.teil.join() !== "0,0,1,1,1")
+            v.push("die Naht über alle Teile lässt " + E.teile + " Teile statt 2 (Nähte " + E.naehte.join() + ")");
+        if (E.haupt !== 1 || E.hauptN !== 3) v.push("die größte Komponente ist " + E.haupt + " mit " + E.hauptN + " statt 1 mit 3");
+        if (wegNetzZerfaellt(E)) v.push("der Nerv feuert, wo die größte Komponente 3 von 5 Knoten trägt");
+        var U = wegNetzZerfaellt({ teile: 2, vorher: 2, naehte: [], hauptN: 2, n: 4 });
+        if (!U || U.jetzt !== 2 || U.wie !== "zerfällt") v.push("der Nerv schweigt, wo keine Komponente mehr als die Hälfte trägt");
+        var Q = wegNahPaare([{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 10, z: 0 }], 25),
+            F = wegNaehte(Int32Array.from([0, 1, 2]), Q.ab, Q.d, function () {
+                return true;
+            });
+        if (F.teile !== 1 || wegNetzZerfaellt(F)) v.push("das freie Netz endet nicht in einem Teil oder der Nerv feuert");
+        if (!wegNetzZerfaellt({ teile: 1, vorher: 4, naehte: [2, 3], hauptN: 4, n: 4 })) v.push("der Nerv schweigt bei einer Naht, die falsch zählt");
+        return v;
+    }
     // DER v-TE PUNKT DES RINGS vor der Tür T {ex, ez, ux, uz} (der Eingang und die Richtung hinaus, fachwerk `eingangVor`), mit den
     // Würfeln wv (Weite) und wq (Winkel) aus [0, 1) — dieselbe Folge für Wirt und Plan.
     function zugangRingPunkt(T, v, wv, wq) {
@@ -18928,6 +19043,11 @@
         kameraImFels: kameraImFels,
         augeStufe: augeStufe,
         leibAmBodenSelbsttest: leibAmBodenSelbsttest,
+        // werkzeug2 — DAS WEGE-NETZ IST EINE KOMPONENTE (Leser: siedlung-bewohner `_bewohnerNetz`, Körper-Studio Selbsttest)
+        wegNahPaare: wegNahPaare,
+        wegNaehte: wegNaehte,
+        wegNetzZerfaellt: wegNetzZerfaellt,
+        wegNaehteSelbsttest: wegNaehteSelbsttest,
         // spieler1 — DER STEHENDE FUSS GLEITET NIE: das Gedächtnis des Stands, der Nerv, die Senke des Beckens (Leser: koerper-leib
         // _gaitApplyFussIK · _gaitLegIK, Körper-Studio playFussAmBoden · Spur)
         FUSS_GLEITEN: FUSS_GLEITEN,

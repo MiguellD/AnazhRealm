@@ -8530,66 +8530,40 @@ class AnazhRealm_siedlung_bewohner {
         // auseinander liegen (`ab` die Knoten je Paar, `d` das Quadrat ihres Abstands) — über ein Raster der Naht-Weite, je Knoten
         // die neun Zellen um ihn. Bis hier prüfte jeder Bau Teil 0 × alle Knoten: an Villaalto 2 467 Knoten in 18 Teilen ohne
         // freie Naht, jeder neue Stand, der eine Kante kippte, suchte sie ganz — die Kosten hingen an der Weltgröße (Gebot 7).
-        const nah = G.nahPaare || (G.nahPaare = (() => {
-            const R = AnazhRealm.BEWOHNER.naehtM;
-            const zelle = new Map();
-            const am = (q) => [Math.floor(q.x / R), Math.floor(q.z / R)];
-            for (const [i, q] of knoten.entries()) {
-                const k = am(q).join();
-                if (zelle.has(k)) zelle.get(k).push(i);
-                else zelle.set(k, [i]);
-            }
-            const [ab, d] = [[], []];
-            for (const [i, q] of knoten.entries()) {
-                const [cx, cz] = am(q);
-                for (let u = -1; u <= 1; u++)
-                    for (let v = -1; v <= 1; v++)
-                        for (const j of zelle.get(cx + u + "," + (cz + v)) || []) {
-                            const e = j > i && (q.x - knoten[j].x) ** 2 + (q.z - knoten[j].z) ** 2;
-                            if (e !== false && e <= R * R) (ab.push(i, j), d.push(e));
-                        }
-            }
-            return { ab: Int32Array.from(ab), d: Float64Array.from(d) };
-        })()); // prettier-ignore
-        for (;;) {
-            teil.fill(-1);
-            let n = 0;
-            for (let i = 0; i < knoten.length; i++) {
-                if (teil[i] >= 0) continue;
-                const offen = [i];
-                teil[i] = n;
-                while (offen.length) {
-                    const k = offen.pop();
-                    for (let e = 0; e < kanten[k].length; e += 2) {
-                        const j = kanten[k][e];
-                        if (teil[j] < 0 && this._bewohnerKante(N, k, j)) {
-                            teil[j] = n;
-                            offen.push(j);
-                        }
+        // Die Reihe (d, i, j) sortiert der Kern einmal je Grund (koerper-core `wegNahPaare`).
+        const KC = window.__koerperCore;
+        const nah = G.nahPaare || (G.nahPaare = KC.wegNahPaare(knoten, AnazhRealm.BEWOHNER.naehtM));
+        // DIE TEILE über die freien Kanten (ein Lauf), dann DIE NÄHTE über ALLE Teile (koerper-core `wegNaehte`, Kruskal 1956):
+        // bis hier nähte das Netz nur aus Teil 0 hinaus und brach ab, sobald Teil 0 keinen freien Schritt fand — alle übrigen
+        // Teile blieben ungenäht (Daetert: „kein Weg im Dorf-Plan“ Teil 0 zu Teil 19), und jede Runde sortierte alle Paare neu.
+        teil.fill(-1);
+        let n = 0;
+        for (let i = 0; i < knoten.length; i++) {
+            if (teil[i] >= 0) continue;
+            const offen = [i];
+            teil[i] = n;
+            while (offen.length) {
+                const k = offen.pop();
+                for (let e = 0; e < kanten[k].length; e += 2) {
+                    const j = kanten[k][e];
+                    if (teil[j] < 0 && this._bewohnerKante(N, k, j)) {
+                        teil[j] = n;
+                        offen.push(j);
                     }
                 }
-                n++;
             }
-            if (n < 2) break;
-            // der kürzeste freie Schritt aus dem Teil des ersten Knotens hinaus: die nahen Paare, deren eines Ende im Teil 0 liegt
-            // und das andere nicht, in der Reihe (d, i, j) — dieselbe, in der die Suche über Teil 0 × alle Knoten sie fand
-            const paare = [];
-            for (let p = 0; p < nah.d.length; p++) {
-                const [a, b] = [nah.ab[2 * p], nah.ab[2 * p + 1]];
-                if ((teil[a] === 0) !== (teil[b] === 0))
-                    paare.push(teil[a] === 0 ? [nah.d[p], a, b] : [nah.d[p], b, a]);
-            }
-            paare.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
-            const naht = paare.find(([, i, j]) => this._bewohnerKante(N, i, j));
-            if (!naht) {
-                this._bruchMelden(
-                    `BEWOHNER: das Wege-Netz von „${S.plan.name || "?"}" zerfällt in ${n} Teile (kein freier Schritt bis ${AnazhRealm.BEWOHNER.naehtM} m)`
-                );
-                break;
-            }
-            kante(kanten, naht[1], naht[2]);
+            n++;
         }
-        N.teil = teil; // (der Teil jedes Knotens, den die Nähte ließen: `_bewohnerStrecke` liest „kein Weg“ an ihm, je Paar einmal)
+        const E = KC.wegNaehte(teil, nah.ab, nah.d, (i, j) => this._bewohnerKante(N, i, j));
+        for (let p = 0; p < E.naehte.length; p += 2) kante(kanten, E.naehte[p], E.naehte[p + 1]);
+        // DER NERV DES NETZES (koerper-core `wegNetzZerfaellt`, Band: EINE Komponente, Boeing 2017): still, wo die Nähte alles banden
+        const U = KC.wegNetzZerfaellt(E);
+        if (U)
+            this._bruchMelden(
+                `BEWOHNER: das Wege-Netz von „${S.plan.name || "?"}" zerfällt in ${U.jetzt} Teile (vorher ${U.vorher}, ${E.naehte.length / 2} Nähte, ${U.wie}, die größte trägt ${(100 * U.anteil).toFixed(1)} % der Knoten, Schwelle > ${100 * U.schwelle} %, kein freier Schritt bis ${AnazhRealm.BEWOHNER.naehtM} m · Täter: koerper-core wegNaehte, werkzeug2)`
+            );
+        N.teil = E.teil; // (der Teil jedes Knotens, den die Nähte ließen: `_bewohnerStrecke` liest „kein Weg“ an ihm, je Paar einmal)
+        N.haupt = E.haupt; // (die größte Komponente: an ihr allein hängt jeder Anschluss, `_bewohnerAnschluss`)
         return (S.netz = N);
     }
 
@@ -8725,17 +8699,19 @@ class AnazhRealm_siedlung_bewohner {
     // `bisM`: kein Knoten weiter als bisM trägt die Frage (das Gesetz des Rufers schließt ihn aus, `_bewohnerListe` frei) — die
     // Knoten kommen nah zuerst, der erste jenseits endet den Gang ohne eine Wand zu fragen.
     // `bauten`: nur die Bauten sind Wand (die Frage der Liste, `_bewohnerListe` frei).
-    *_bewohnerGrundGang(G, p, bisM = Infinity, bauten = false) {
+    // `nur(i)`: nur Knoten, die es trägt (der Anschluss: die größte Komponente des Netzes, `_bewohnerAnschluss`).
+    *_bewohnerGrundGang(G, p, bisM = Infinity, bauten = false, nur = null) {
         const raster = G.raster || (G.raster = AnazhRealm._knotenRaster(G.knoten));
         for (const c of raster(p.x, p.z, AnazhRealm.BEWOHNER.anschlussN)) {
             if (c.d > bisM * bisM) return null;
+            if (nur && !nur(c.i)) continue;
             if (!this._bewohnerWand(p, c.k, false, 0, bauten)) return c;
             yield;
         }
         return null;
     }
-    _bewohnerGrundAn(G, p, bauten = false) {
-        const it = this._bewohnerGrundGang(G, p, Infinity, bauten);
+    _bewohnerGrundAn(G, p, bauten = false, nur = null) {
+        const it = this._bewohnerGrundGang(G, p, Infinity, bauten, nur);
         for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
     }
 
@@ -8791,8 +8767,12 @@ class AnazhRealm_siedlung_bewohner {
     // den Bruch meldet die Strecke, wo auch kein Ausweg trägt. Bis flucht-anschluss ordnete jede Frage JEDEN Knoten des Netzes
     // (map + sort), gemerkt am Objekt des Orts — die Flucht fragt frische Punkte: an stadt-voll 1 327 Fragen je Takt, 366 ms
     // des Takts (GTX 1060, kollektiv#2 Preis p95 41,63 ms).
+    // DER ANSCHLUSS GEHT NUR AN DIE GRÖSSTE KOMPONENTE (`N.haupt`, koerper-core `wegNaehte`; Boeing 2017, OSMnx retain_all=False):
+    // bis hier hing ein Ort am nächsten freien Knoten, auch auf einer Insel hinter Mauern — Daetwert 2 302 Knoten im Netz und 19
+    // auf drei Inseln, jeder Weg von dort „kein Weg im Dorf-Plan“. Liegen beide Enden am Netz, liegen sie in einem Teil.
     _bewohnerAnschluss(N, o) {
-        const c = this._bewohnerGrundAn(N.grund, o);
+        const H = N.teil && N.haupt >= 0 ? (i) => N.teil[i] === N.haupt : null;
+        const c = this._bewohnerGrundAn(N.grund, o, false, H);
         return c ? c.i : -1;
     }
 
