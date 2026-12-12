@@ -626,32 +626,6 @@ async function studioHalter() {
         }
         // dieses Speichern ist gefahren: sein Stand gilt als gelesen, auch wenn der Tausch brach (`studioGelesenNach`)
         if (o.weg !== "laden") studioGelesenNach(gelesen, ab);
-        // DIE REIHE STELLT DEN GEGENSTAND DES ENTWURFS (platz3 A71, entwurf-saug.cjs `wahlDesEntwurfs` · `entwurfFremd`; Hartley &
-        // Zisserman 2004: ein Abgleich gilt nur zwischen Bildern DESSELBEN Objekts): steht die Reihe neben artifacts/entwurf/<g>/bild.jpg
-        // und ohne `--nach`, liest sie, was die Seite zeigt (Sitzungen + `bruecke.werk()`); zeigt sie nicht <g>, spricht sie das Wort der
-        // Brücke, das <g> trägt, wartet auf das Stehen und liest ZURÜCK — zeigt sie noch immer ein fremdes Ding, ist die Reihe ROT mit
-        // beiden Namen und misst nichts; Maß, Last und Bogen hängen ab hier am Gegenstand des Entwurfs
-        const ES = require("./entwurf-saug.cjs");
-        const gEntwurf = R.nach ? null : ES.entwurfAusNeben(R.neben);
-        const GEZEIGT = "(() => { const t = []; try { for (const s of (window.__studio || {}).sitzungen || []) { try { const z = s.zustand ? s.zustand() : null; if (z) for (const v of Object.values(z)) if (typeof v === 'string') t.push(v); } catch (e) {} } const w = window.__studio.bruecke && window.__studio.bruecke.werk ? window.__studio.bruecke.werk() : null; if (w) t.push(w.kind || w.art || '', w.preset || w.rezept || ''); } catch (e) {} return t.filter(Boolean).join(' '); })()"; // prettier-ignore
-        o.gegenstand = null;
-        if (gEntwurf && o.weg !== "brach") {
-            let gezeigt = await werte(GEZEIGT).catch(() => "");
-            let wort = null;
-            if (!ES.gegenstandPasst(gEntwurf, gezeigt)) {
-                const dsl = await werte("(() => { try { return (window.__studio.bruecke.dsl || []).map(String); } catch (e) { return []; } })()").catch(() => []); // prettier-ignore
-                const eb = ES.entwurfBuehne(gEntwurf);
-                wort = ES.wahlDesEntwurfs(gEntwurf, dsl, eb && eb.vorzug);
-                if (wort) {
-                    await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(wort)}), true) : false; })()`).catch(() => false); // prettier-ignore
-                    await werte(stehtNach(1), 35000).catch(() => {});
-                    gezeigt = await werte(GEZEIGT).catch(() => "");
-                }
-            }
-            const fremd = ES.entwurfFremd(gEntwurf, gezeigt, wort);
-            o.gegenstand = { entwurf: gEntwurf, wort, gezeigt: String(gezeigt).slice(0, 120), fremd: !!fremd };
-            if (fremd) o.fehler.unshift(fremd);
-        }
         // DIE STUNDE DER REIHE (werk30; platz6 C61 `stundeDerReihe`): der erste Zug einer Reihe ohne `--uhr` stellt die Stunde der Sonne
         // ihrer Referenz (die Höhe el der Spalte LICHT auf der Bahn der Bühne), sonst den Mittag — nie die Stunde der Heimat (nachts: die
         // Seite schwarz); nennt die Adresse sie nicht, lädt er EINMAL mit ihr (`uhrInAdresse` in `laden`), ab da steht jeder Zug dort
@@ -686,6 +660,32 @@ async function studioHalter() {
                 } catch (e) {
                     o.fehler.push(`die Stunde der Reihe: ${fehlerText(e).split("\n")[0]}`);
                 }
+        }
+        // DIE REIHE STELLT DEN GEGENSTAND DES ENTWURFS (platz3 A71, entwurf-saug.cjs `wahlDesEntwurfs` · `entwurfFremd`; Hartley &
+        // Zisserman 2004: ein Abgleich gilt nur zwischen Bildern DESSELBEN Objekts): steht die Reihe neben artifacts/entwurf/<g>/bild.jpg
+        // und ohne `--nach`, liest sie, was die Seite zeigt (Sitzungen + `bruecke.werk()`); zeigt sie nicht <g>, spricht sie das Wort der
+        // Brücke, das <g> trägt, wartet auf das Stehen und liest ZURÜCK — zeigt sie noch immer ein fremdes Ding, ist die Reihe ROT mit
+        // beiden Namen und misst nichts; Maß, Last und Bogen hängen ab hier am Gegenstand des Entwurfs
+        const ES = require("./entwurf-saug.cjs");
+        const gEntwurf = R.nach ? null : ES.entwurfAusNeben(R.neben);
+        const GEZEIGT = "(() => { const t = []; try { for (const s of (window.__studio || {}).sitzungen || []) { try { const z = s.zustand ? s.zustand() : null; if (z) for (const v of Object.values(z)) if (typeof v === 'string') t.push(v); } catch (e) {} } const w = window.__studio.bruecke && window.__studio.bruecke.werk ? window.__studio.bruecke.werk() : null; if (w) t.push(w.kind || w.art || '', w.preset || w.rezept || ''); } catch (e) {} return t.filter(Boolean).join(' '); })()"; // prettier-ignore
+        o.gegenstand = null;
+        if (gEntwurf && o.weg !== "brach") {
+            let gezeigt = await werte(GEZEIGT).catch(() => "");
+            let wort = null;
+            if (!ES.gegenstandPasst(gEntwurf, gezeigt)) {
+                const dsl = await werte("(() => { try { return (window.__studio.bruecke.dsl || []).map(String); } catch (e) { return []; } })()").catch(() => []); // prettier-ignore
+                const eb = ES.entwurfBuehne(gEntwurf);
+                wort = ES.wahlDesEntwurfs(gEntwurf, dsl, eb && eb.vorzug);
+                if (wort) {
+                    await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(wort)}), true) : false; })()`).catch(() => false); // prettier-ignore
+                    await werte(stehtNach(1), 35000).catch(() => {});
+                    gezeigt = await werte(GEZEIGT).catch(() => "");
+                }
+            }
+            const fremd = ES.entwurfFremd(gEntwurf, gezeigt, wort);
+            o.gegenstand = { entwurf: gEntwurf, wort, gezeigt: String(gezeigt).slice(0, 120), fremd: !!fremd };
+            if (fremd) o.fehler.unshift(fremd);
         }
         schritt(o.weg === "laden" ? "laden" : "tausch");
         // (werkzeug2) das Werk der Reihe ist das Delta der Szene: vor `--nach` merkt die Seite ihre Objekte (`STUDIO_NACH_VOR`), der
