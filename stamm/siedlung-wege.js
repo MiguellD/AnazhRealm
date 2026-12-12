@@ -981,16 +981,15 @@ class AnazhRealm_siedlung_wege {
         const zv = acker ? AnazhRealm._zelgeCode(f.zelge, f.los) : 0;
         if (acker && f.typ === "kasten" && f._co === undefined) AnazhRealm._wegeFormAbstand(f, f.ax, f.az); // sein Rahmen (_co, _si)
         const KN = WK.kanaele;
-        // DER AUSBISS DES ERZKÖRPERS (B20, gelaende-core `lagerAusbiss`): der Rasen (Kanal 0 −) deckt den bloßen Fels der
-        // Lagerstätte nicht — sein Gewicht × (1 − Ausbiss), derselbe Ausbiss, den der Stoff je Ecke und am Punkt als Fels trägt.
-        // Bis B20 lag die Wiese des Dorfs über Eisenhut und Gangquarz (lager:2, Rasen über dem Ausbiss 100 %). Ohne Lagerstätte
-        // bleibt der Maler byte-gleich.
+        // DER AUSBISS DES ERZKÖRPERS (B20, gelaende-core `felsBoden`, 0 wo der Fels bloß liegt): der Rasen (Kanal 0 −) deckt den
+        // bloßen Fels der Lagerstätte nicht — sein Gewicht × felsBoden (st 0: die Steile liest `_bodenGruenAt` am Punkt).
+        // Bis B20 trug der Körper (Ausbiss = frei 0,9) 10 % Rasen. Ohne Lagerstätte bleibt der Maler byte-gleich.
         const GK = f.kanal === 0 && wert < 0 ? globalThis.__gelaendeCore : null;
         const geo = GK ? GK.felsGeologie(this._gelaende()) : null;
         const lager = geo && geo.lager ? geo : null;
         const lagerY = lager && !GK.LAGER_FELS.koerper[lager.lager].steil;
-        const ausbiss = lager
-            ? (px, pz) => GK.lagerAusbiss(lager, px, lagerY ? this.getTerrainHeightAt(px, pz) : 0, pz)
+        const lagerDeckt = lager
+            ? (px, pz) => GK.felsBoden(lager, 0, px, lagerY ? this.getTerrainHeightAt(px, pz) : 0, pz)
             : null;
         for (let j = j0; j <= j1; j++) {
             const pz = z0w + (j + 0.5) * t;
@@ -1057,7 +1056,7 @@ class AnazhRealm_siedlung_wege {
                 }
                 const k = k0 + f.kanal;
                 let m = q;
-                if (ausbiss) m *= 1 - ausbiss(px, pz);
+                if (lagerDeckt) m *= lagerDeckt(px, pz);
                 if (stein) {
                     m *= WK.gehAnteil;
                     if (fahr) m += AnazhRealm._wegeFahrLage(fahr, px, pz, fahrRand) * (1 - WK.gehAnteil);
