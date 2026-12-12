@@ -12160,6 +12160,269 @@
         }
     }
 
+    // ═══ DER AUFZUG (B24, aufzug-anatomie): eine Kabine, die in einem Schacht aus wenigen Maßen folgt und nach einem geschlossenen
+    //     Fahrplan von Ruhe zu Ruhe fährt. Der DOM-freie Kern des Entwurfs (artifacts/entwurf/aufzug/index.html, Marker KERN · ZUSTAND)
+    //     steht hier WÖRTLICH — `derive` (alle abgeleiteten Maße, dieselbe Quelle baut und prüft) · `evalLehren` (22 Lehren mit Band) ·
+    //     `planFahrt`/`planEval` (7 Segmente ± Ruck, geschlossen ausgewertet) · `AmaxEN` · die sechs Formen (PRESETS) und Kulturen. Eine
+    //     andere Form ist ein anderer Wert, kein neuer Bau. Der Prüfstand des Archivs läuft gegen DIESEN Block
+    //     (worlds/fachwerk/pruef/pruefstand_aufzug.mjs, 76 Prüfungen) und gleicht ihn gegen die Seite ab. Leser: das Labor (worlds/fachwerk).
+    //     Quelle: EN 81-20:2020 Tab. 6 (1000 kg → 2,40 m² Kabinenfläche) · Peters 1995 „Ideal Lift Kinematics“ (t = d/v + v/a + a/j).
+    var AUFZUG = (function () {
+        // ATMUNGS-Konstanten: EINE Quelle für Geometrie UND Lehre (Gesetz-Fusion — kein Auseinanderlaufen mehr)
+        const VENTK={sRows:2,sH:0.005,sCap:2.2,rH:0.006,tuerSpalt:0.005,fanR:0.075,gitN:3,gitH:0.006,gitL:0.078,glasGit:[0.30,0.09]};
+        // LICHT-Konstanten: Lumenquellen + Nutzwirkungsgrad je Deckentyp — E ≈ Φ·η/A (ehrliche Näherung, kein Raytracing)
+        const LUMK={spots:{lm:520,eff:0.20},voute:{lmM:420,eff:0.24},linie:{lmM:600,eff:0.30},raster:{lmM:900,eff:0.30},licht:{lmA:1900,eff:0.34},himmel:{lmStern:3,lmSpot:420,eff:0.30}};
+        // TRAGMITTEL-Konstanten: Maß, Mindest-Biegedurchmesser, Tragkraft je Strang, Rillenteilung, Reibwert-Gesetz
+        const SCHK=[ // T-Profil-Katalog (Nachweiswerte EN-81-50-Anhang): [Name, Fuss b, Wx, A]
+          ['T70', 0.070, 6.93e-6, 9.36e-4],
+          ['T89', 0.089, 20.4e-6, 15.7e-4],
+          ['T114',0.114, 39.4e-6, 21.7e-4]];
+        const TRAGK={
+          stahl :{d:0.010,minRatio:40,fmin:49000,kgm:0.40,gap:0.028,mu:function(g){return 0.09/Math.sin(g/2*Math.PI/180);}},  // Keilrille: mu_eff = mu0/sin(g/2)
+          riemen:{t:0.003,b:0.030,minD:0.13,fmin:30000,kgm:0.24,gap:0.042,mu:function(){return 0.25;}},                       // PU flach: Nachweis-mu 0,25, rillenfrei
+          aramid:{d:0.008,minRatio:25,fmin:58000,kgm:0.10,gap:0.024,mu:function(g){return 0.12/Math.sin(g/2*Math.PI/180);}},  // ummantelt in Rillen, mu0 hoeher
+        };
+        // AUSSENKAMERA: starres Folgen — der Nutzer-Offset zur Kabine bleibt EXAKT erhalten (Invarianz-BEWEIS im Prüfstand)
+        function folgeSchritt(camP,tgtP,fol,ziel,dt){const a=1-Math.pow(0.002,dt);
+          const nx=fol.x+(ziel.x-fol.x)*a,ny=fol.y+(ziel.y-fol.y)*a,nz=fol.z+(ziel.z-fol.z)*a;
+          const dx=nx-fol.x,dy=ny-fol.y,dz=nz-fol.z;
+          return{fol:{x:nx,y:ny,z:nz},cam:{x:camP.x+dx,y:camP.y+dy,z:camP.z+dz},tgt:{x:tgtP.x+dx,y:tgtP.y+dy,z:tgtP.z+dz}};}
+        // EN-81-20-Tabelle: maximale Kabinenfläche je Nennlast (verhindert Überladung)
+        function AmaxEN(Q){const T=[[100,0.37],[180,0.58],[225,0.70],[300,0.90],[375,1.10],[450,1.30],[525,1.45],[600,1.60],[630,1.66],
+          [675,1.75],[750,1.90],[800,2.00],[900,2.20],[1000,2.40],[1050,2.50],[1125,2.65],[1200,2.80],[1275,2.95],[1350,3.10],
+          [1425,3.25],[1500,3.40],[1600,3.56],[2000,4.20],[2500,5.00]];
+          if(Q<=T[0][0])return T[0][1]*Q/T[0][0];
+          for(let i=1;i<T.length;i++){if(Q<=T[i][0]){const a=T[i-1][0],b=T[i-1][1],c=T[i][0],d=T[i][1];return b+(d-b)*(Q-a)/(c-a);}}
+          const a=T[T.length-2][0],b=T[T.length-2][1],c=T[T.length-1][0],d=T[T.length-1][1];return d+(d-b)/(c-a)*(Q-c);}
+
+        // ── FAHRPLAN: ruckbegrenzte S-Kurve als ZEITGESETZ (rein, kopflos pruefbar) ──
+        //   Spitze wird auf den Weg EINGEPASST (Trapez-Formel wie dispatch, Dreieck-Fallback
+        //   fuer Mikro-Hub) — Wegbilanz je Halbrampe sH = V²/2aP + V·aP/2J = Form der B16-Theorie.
+        //   7 Segmente ±J, geschlossene Auswertung: kein Drift, kein Ueberschwingen, kein Servo.
+        function planFahrt(y0,y1,Vcap,A,J){
+          const D=Math.abs(y1-y0),s=(y1>=y0)?1:-1;
+          const bN=A*A/J,vTrap=(-bN+Math.sqrt(bN*bN+4*A*D))/2;                 // erreichbare Spitze (a saettigt)
+          let V=Math.max(1e-4,Math.min(Vcap,(vTrap>=bN)?vTrap:Math.cbrt(D*D*J/4)));  // sonst Dreieck-a
+          const aP=Math.min(A,Math.sqrt(Math.max(1e-9,V*J)));
+          const tj=aP/J,ta=Math.max(0,V/aP-aP/J);
+          const sH=V*V/(2*aP)+V*aP/(2*J),tc=Math.max(0,(D-2*sH)/Math.max(V,1e-9));
+          return {y0:y0,s:s,t:[tj,ta,tj,tc,tj,ta,tj],j:[J,0,-J,0,-J,0,J],T:4*tj+2*ta+tc};}
+        function planEval(pl,t){
+          let p=0,v=0,a=0,rem=Math.max(0,Math.min(t,pl.T));
+          for(let k=0;k<7&&rem>1e-12;k++){
+            const dk=Math.min(rem,pl.t[k]),j=pl.j[k];
+            p+=v*dk+a*dk*dk/2+j*dk*dk*dk/6;v+=a*dk+j*dk*dk/2;a+=j*dk;rem-=dk;}
+          return {y:pl.y0+pl.s*p,v:pl.s*v,a:pl.s*a};}
+
+        function derive(P){
+          const H=(P.etagen-1)*P.geschossH, Ht=H+P.kopf;
+          const A=P.kabB*P.kabT, As=P.schachtB*P.schachtT, Amax=AmaxEN(P.nennlast);
+          const sollG=Math.min(3.0,1.40+Math.max(0,P.geschw-1)*0.50);       // Grubentiefe wächst mit v (Puffer + Schutzraum)
+          const sollK=Math.min(5.4,3.60+Math.max(0,P.geschw-1)*0.45);       // Schachtkopf wächst mit v (Überfahrt + Schutzraum)
+          const glas=(P.wand==='glas');
+          const mKab=Math.round(320+260*A+(glas?120:0));                     // Kabinen-Eigengewicht aus der Fläche abgeleitet
+          const mGgw=Math.round(mKab+P.ausgleich*P.nennlast);                // GGW = Kabine + q·Q — halbiert die Antriebsarbeit
+          const pers=Math.max(1,Math.floor(P.nennlast/75));
+          const kW=(1-P.ausgleich)*P.nennlast*9.81*P.geschw/0.85/1000;       // P = (1−q)·Q·g·v/η — gearless, η≈0,85
+          const tH=Math.min(2.10,P.kabH-0.12);
+          const tEff=Math.max(0.55,Math.min(P.tuerB,P.kabB-0.08,P.schachtB-0.44)); // Türblätter müssen in Kabine & Schachtfront passen
+          const kbEx=P.kabB+0.07, xr=kbEx/2+0.10;                            // Fangrahmen + Schienenlage aus der Kabinenbreite
+          const durch=!!P.durchlader;
+          const seit=(P.ggwLage==='seitlich')||durch;                              // GESETZ: Durchlader hat hinten eine Tuer — GGW kann nur seitlich
+          const ratio=(P.aufhaengung===2)?2:1, nS=(P.schienen===4)?4:2;
+          const ggwT=seit?0.29:0.15;                                               // Paket-Tiefe: seitlich zweireihig
+          const zielH=Math.max(1.2,P.kopf-(ratio===2?1.10:0.85)-0.32);             // GGW-Stapel muss unter Rolle+Traeger passen
+          const gw=seit?Math.min(P.schachtT-0.64,Math.max(0.76,0.12+mGgw/(7850*0.90*ggwT*(0.116/0.128)*zielH)))
+                       :Math.min(P.schachtB*0.62,1.7);                             // seitlich waechst die LAENGE mit der Masse
+          const xg=gw/2+0.07;
+          const zKF=durch?(P.kabT/2):(P.schachtT/2-0.12), zK=zKF-P.kabT/2, zG=-P.schachtT/2+0.21;  // Durchlader: Kabine MITTIG — beide Schwellen zaehlen
+          const spalt=(P.schachtT/2-zKF)-0.090;                                   // Türebenenabstand − beide Blattlagen = Schwellenspalt
+          const xGov=(seit?-1:1)*Math.min(kbEx/2+0.22,P.schachtB/2-0.10);          // seitlich: GGW besetzt rechts -> Begrenzer nach links
+          const mPl=7850*0.90*(gw-0.12)*ggwT*0.116;                                // Plattenmasse aus Volumen x Dichte x Fuellgrad — kein Cap mehr
+          const plateN=Math.max(6,Math.ceil(mGgw/mPl)), ggwH=0.32+plateN*0.128;
+          const yTreib=Ht-0.42, yUml=yTreib-0.10, yHitch=yTreib+0.06;
+          const bufH=Math.max(0.10,Math.min(P.grube-0.35,0.0674*P.geschw*P.geschw+0.10));  // EN 81-20: Verzehrhub ~ 0,0674 v^2
+          const railZ=(nS===4)?[zK-(P.kabT/2-0.12),zK+(P.kabT/2-0.12)]:[zK];         // 4 Schienen: Tiefen-Paar gegen das Kippmoment
+          const schiene=(()=>{const k1=2,lB=2.5,Mt=mKab+P.nennlast,sig=148.5e6;     // Bremsfang k1=2, Buegelabstand-Nachweiswert 2,5 m
+            const Fv=k1*9.81*Mt/nS, Fx=k1*9.81*Mt*(P.kabB/8)/((P.kabH+0.5)*(nS/2));
+            const Mb=3*Fx*lB/16;let wahl=null,s=0;
+            for(const pr of SCHK){s=Mb/pr[2]+2*Fv/pr[3];if(s<=sig){wahl=pr;break;}}
+            if(!wahl){wahl=SCHK[SCHK.length-1];s=Mb/wahl[2]+2*Fv/wahl[3];}
+            return {name:wahl[0],b:wahl[1],sigma:s,zul:165e6,Fv:Fv,Fx:Fx};})();
+          const xgS=P.schachtB/2-0.26;
+          // ── TRAGMITTEL: Stahl / PU-Flachriemen / Aramid — EINE Quelle fuer Zahl, Radien, Reibwert, Bild ──
+          const art=P.tragmittel||'stahl',TK=TRAGK[art];
+          const minD=(art==='riemen')?TK.minD:TK.minRatio*TK.d;                        // Biegewechsel-Gesetz je Medium
+          const tn=Math.max(2,Math.min(12,Math.ceil(12*(mKab+P.nennlast)*9.81/(TK.fmin*ratio))));  // n aus Sicherheitsfaktor >= 12, nicht aus einer Fitkurve
+          const rTreib=(art==='stahl')?Math.max(minD/2,0.21+P.nennlast/40000)          // Maschine waechst mit Last …
+                      :(art==='riemen')?Math.max(minD/2,0.05+P.nennlast/60000)         // … und schrumpft mit dem Riemen: DER Verkaufsgrund
+                      :Math.max(minD/2,0.08+P.nennlast/45000);
+          const rUml=Math.max(minD/2,rTreib*0.6);
+          const trag={art:art,n:tn,d:(art==='riemen')?TK.t:TK.d,b:(art==='riemen')?TK.b:0,
+            gap:TK.gap,spread:TK.gap*(tn-1),bw:TK.gap*(tn-1)+0.11,fmin:TK.fmin,rTreib:rTreib,rUml:rUml,minD:minD,mu:TK.mu(P.rille||38)};
+          const seile=tn;
+          const tPos=seit?[rTreib,yTreib,zK]:[0,yTreib,zG];                            // Kabinen-Ablauf tangiert x=0 (seitlich)
+          const uPos=seit?[xgS-rUml,yTreib-0.02,zK]:[0,yUml,zK];                       // GGW-Ablauf tangiert x=xgS (seitlich)
+          const mSeil=tn*TK.kgm*H*(ratio===2?1.6:1.0);                             // haengende Trag-Strangmasse (Nennwert)
+          const komp={ja:mSeil>0.05*(mKab+0.5*P.nennlast),                         // Ausgleich, wenn das Seil die Balance merklich kippt
+            pos:seit?[xgS/2,-P.grube+0.30,zK]:[0,-P.grube+0.30,(zK+zG)/2],ax:seit?'z':'x'};
+          const floors=[];for(let i=0;i<P.etagen;i++)floors.push(i*P.geschossH);
+          // ── ATMUNG: eine Wahrheit für Schlitze, Türspalt, Gitter, Lüfter — Geometrie & Lehre lesen DIESELBEN Zahlen ──
+          const lueftN=Math.max(1,Math.ceil(A/2.2));                                 // Dachlüfter-Einheiten skalieren mit A
+          const sHL=Math.max(0.10,Math.min(P.kabT/2-0.35,VENTK.sCap));               // Sockelschlitz-Halblänge seitlich
+          const rHL=Math.min(P.kabB/2-0.20,0.85);                                    // … hinten
+          const vUnten=(glas?0:2*VENTK.sRows*(2*VENTK.sH)*(2*sHL))                   // Sockel seitlich (Glas: keine)
+            +((durch||glas)?0:VENTK.sRows*(2*VENTK.rH)*(2*rHL))                      // Sockel hinten
+            +(2*tH+tEff)*VENTK.tuerSpalt*(durch?2:1)                                 // Türblatt-Umfangsspalt je Front
+            +(glas?2*VENTK.glasGit[0]*VENTK.glasGit[1]:0);                           // Panorama: Bodenrand-Gitter
+          const vOben=lueftN*(Math.PI*VENTK.fanR*VENTK.fanR                          // Lüfterdurchlass
+            +VENTK.gitN*(2*VENTK.gitH)*(2*VENTK.gitL));                              // + Deckengitter-Schlitze
+          const ventXs=[];for(let i=0;i<lueftN;i++)ventXs.push((i-(lueftN-1)/2)*Math.min(0.62,P.kabB*0.9/Math.max(1,lueftN)));
+          const vent={n:lueftN,sHL:sHL,rHL:rHL,unten:vUnten,oben:vOben,soll:0.01*A,xs:ventXs,zRel:-P.kabT*0.15};
+          // ── LICHT: Leuchtenzahl aus der Deckengeometrie, Beleuchtungsstärke als Lehre (EN 5.4.10.1) ──
+          const dk=P.decke;let nx=0,nz=0,nT=0,nL=0,stars=0,assist=0,perim=0,lumen=0,eff=0.30;
+          if(dk==='spots'){nx=Math.max(2,Math.round((P.kabB-0.2)/0.55));nz=Math.max(2,Math.round((P.kabT-0.2)/0.55));lumen=nx*nz*LUMK.spots.lm;eff=LUMK.spots.eff;}
+          else if(dk==='voute'){perim=2*(P.kabB-0.32)+2*(P.kabT-0.32);lumen=perim*LUMK.voute.lmM;eff=LUMK.voute.eff;}
+          else if(dk==='linie'){nL=Math.max(1,Math.round(P.kabB));lumen=nL*(P.kabT-0.2)*LUMK.linie.lmM;eff=LUMK.linie.eff;}
+          else if(dk==='raster'){nT=Math.max(2,Math.round(P.kabB/0.8));lumen=nT*(P.kabT-0.36)*LUMK.raster.lmM;eff=LUMK.raster.eff;}
+          else if(dk==='licht'){lumen=(P.kabB-0.24)*(P.kabT-0.24)*LUMK.licht.lmA;eff=LUMK.licht.eff;}
+          else{stars=Math.round(A*22);assist=Math.max(2,Math.round(A*1.9));lumen=stars*LUMK.himmel.lmStern+assist*LUMK.himmel.lmSpot;eff=LUMK.himmel.eff;}
+          const lux=lumen*eff/A;
+          const lum={typ:dk,nx:nx,nz:nz,nT:nT,nL:nL,stars:stars,assist:assist,perim:perim,lumen:lumen,lux:lux};
+          // ── TABLEAU: Bedienfenster rückwärts aus EN 81-70 (0,90–1,20 m) — ab 7 Etagen Spaltenumbruch statt Normbruch ──
+          const copN=Math.min(P.etagen,12),copRows=Math.min(6,copN),copCols=Math.ceil(copN/6);
+          const copTop=Math.round((0.95+(copRows-1)*0.050)*1000)/1000;
+          const copZ=P.kabT/2-Math.min(0.45,Math.max(0.28,P.kabT*0.30));              // Eckabstand-Soll ≥ 0,40 m, wo die Tiefe es hergibt
+          // ── SPIEGEL / WENDERAUM (EN 81-70): Rücksicht beim Rückwärts-Ausfahren ──
+          const spiegelRueck=(!durch)&&(glas||P.spiegel!=='kein');
+          return {H:H,Ht:Ht,A:A,As:As,Amax:Amax,sollG:sollG,sollK:sollK,mKab:mKab,mGgw:mGgw,pers:pers,kW:kW,tH:tH,tEff:tEff,kbEx:kbEx,xr:xr,gw:gw,xg:xg,zKF:zKF,zK:zK,zG:zG,xGov:xGov,seile:seile,plateN:plateN,ggwH:ggwH,yTreib:yTreib,yUml:yUml,yHitch:yHitch,ratio:ratio,nS:nS,seit:seit,durch:durch,railZ:railZ,xgS:xgS,lueftN:lueftN,spalt:spalt,floors:floors,vent:vent,lum:lum,lux:lux,copN:copN,copRows:copRows,copCols:copCols,copTop:copTop,copZ:copZ,spiegelRueck:spiegelRueck,trag:trag,tPos:tPos,uPos:uPos,komp:komp,bufH:bufH,mSeil:mSeil,ggwT:ggwT,schiene:schiene,
+          sollK:Math.max(sollK,P.kabH+0.58+rUml+(ratio===2?0.41+rUml:0.27),ggwH+(ratio===2?0.79+rUml:0.74))};}  // GGW+2:1-Rolle brauchen Luft unter den Traegern
+
+        const LEHREN=[
+          {id:'norm',lab:'Fläche / Norm-Maximum', unit:'', dom:[.5,1.3], band:[.80,1.00],
+           fn:(P,D)=>D.A/D.Amax,
+           hint:'EN 81-20 Tab. 6: max. Kabinenfläche je Nennlast — verhindert Überladung. Nahe 1,0 = Fläche voll genutzt.'},
+          {id:'tuer',lab:'Türbreite (barrierefrei)', unit:' m', dom:[.6,1.6], band:[.90,1.20],
+           fn:(P)=>P.tuerB,
+           hint:'EN 81-70: ≥ 0,90 m für Rollstühle. Sehr breit = längere Türzeiten, größerer Schacht.'},
+          {id:'eff', lab:'Schachtwirkungsgrad', unit:'', dom:[.2,.7], band:[.36,.52],
+           fn:(P,D)=>D.A/D.As,
+           hint:'Kabinenfläche ÷ Schachtquerschnitt. Niedrig = Schacht verschwendet · sehr hoch = kein Platz für Gegengewicht, Schienen, Toleranzen.'},
+          {id:'zeit',lab:'Nenn-Fahrzeit H/v', unit:' s', dom:[4,60], band:[13,30],
+           fn:(P,D)=>D.H/P.geschw,
+           hint:'Volle Fahrt in Sekunden. Faustregel 15–30 s: darunter Express-Luxus, darüber zäh.'},
+          {id:'grube',lab:'Gruben-Reserve', unit:'', dom:[.4,1.8], band:[1.00,1.35],
+           fn:(P,D)=>P.grube/D.sollG,
+           hint:'Puffer + Schutzraum wachsen mit v (EN 81-20). Unter 1,0 nur mit Sondermaßnahmen (EN 81-21).'},
+          {id:'kopf',lab:'Schachtkopf-Reserve', unit:'', dom:[.4,1.7], band:[1.00,1.30],
+           fn:(P,D)=>P.kopf/D.sollK,
+           hint:'Überfahrt + Schutzraum auf dem Kabinendach, wächst mit v — UND die Umlenkrolle hängt über der Kabinenprojektion: kopf ≥ kabH + Rollenradius + Fangrahmen. Diese Lehre hat ihren Erbauer erwischt: der alte Homelift-Kopf (2,60 m) hängte die Rolle 26 cm in den Überfahrweg.'},
+          {id:'prop',lab:'Kabinen-Proportion B/T', unit:'', dom:[.3,2.0], band:[.72,1.25],
+           fn:(P)=>P.kabB/P.kabT,
+           hint:'Quer-Breite für flotten Personenwechsel. Sehr tief = Betten-/Lastenformat — sitzt bewusst ausserhalb.'},
+          {id:'trak',lab:'Seilzug-Verhältnis T₁/T₂', unit:'', dom:[1.0,2.4], band:[1.02,1.75],
+           fn:(P,D)=>{const load=P.zuladung/100*P.nennlast;const T1=D.mKab+load,T2=D.mGgw;return Math.max(T1,T2)/Math.max(1,Math.min(T1,T2));},
+           hint:'Lastverhältnis an der Treibscheibe — die NACHFRAGE an die Traktion, jetzt inkl. hängender Seilmasse in beiden Endlagen. Ab ~150 kg Seil (Express: 9×0,40 kg/m×41,8 m) kippt die Balance — DER Grund, warum das Ausgleichsmittel jetzt aus dieser Rechnung folgt statt aus einer Höhenschwelle.'},
+          {id:'trieb',lab:'Rutschsicherheit e^(µα)', unit:'×', dom:[0.6,2.2], band:[1.00,1.60],
+           fn:(P,D)=>{const mu=D.trag.mu,al=165*Math.PI/180;                       // mu kommt aus TRAGK: Medium bestimmt den Grip
+             const C1=(9.81+P.beschl)/(9.81-P.beschl);
+             const mS=D.mSeil*(D.komp.ja?0.12:1.0);                                 // Ausgleichsmittel neutralisiert das Seilgewicht
+             const rA=(D.mKab+1.25*P.nennlast+mS)/D.mGgw;                           // Fall 1: 125% Last unten, Seil auf Kabinenseite
+             const rB=(D.mGgw+mS)/Math.max(1,D.mKab);                               // Fall 2: Kabine leer oben, Seil auf GGW-Seite
+             return Math.exp(mu*al)/(C1*Math.max(rA,rB));},
+           hint:'Euler-Eytelwein: e^(µ·α) muss das schlechteste Seilzug-Verhältnis halten (µ_eff=µ₀/sin(γ/2), α=165°, C1=(g+a)/(g−a), 125 % Last unten / leer oben). Unter 1,0 rutscht das Seil · weit darüber rutscht es nicht mal, wenn es muss (Ggw auf Puffer).'},
+          {id:'exz',lab:'Exzentrizität (Führung)', unit:'', dom:[0,2.2], band:[0.03,0.85],
+           fn:(P)=>{const M=0.5*P.nennlast*9.81*(P.kabT/2);                          // Beladefall: F=Q/2 auf der Schwelle
+             const hv=P.kabH+0.55, dz=(P.schienen===4)?P.kabT*0.8:0;                 // 4 Schienen: zusätzlicher Tiefen-Hebel
+             return M/(9000*(hv+dz));},
+           hint:'Auffahr-Kippmoment ÷ Führungskapazität. 2 Schienen halten nur über den Schuhabstand h — 4 Schienen zusätzlich über die Tiefe. >0,85: Führung überlastet → 4-Schienen-System (Auto-/Lastenaufzug).'},
+          {id:'luft',lab:'Belüftung (EN 5.4.9)', unit:'×', dom:[0.2,4.2], band:[1.00,3.20],
+           fn:(P,D)=>Math.min(D.vent.unten,D.vent.oben)/D.vent.soll,
+           hint:'EN 81-20 5.4.9: Öffnungen je ≥ 1 % der Kabinenfläche oben UND unten. Sockelschlitze, Türblatt-Umfangsspalt, Deckengitter und Lüfterdurchlass kommen aus DENSELBEN Konstanten, die auch die Geometrie zeichnen — diese Lehre und ihr Bild können nicht mehr auseinanderlaufen. Der Lüfter skaliert mit A.'},
+          {id:'spalt',lab:'Schwellenspalt (EN 5.4.4)', unit:'×', dom:[0.1,1.6], band:[0.40,1.00],
+           fn:(P,D)=>D.spalt/0.035,
+           hint:'Horizontaler Abstand Kabinen- zu Schachttürschwelle: max. 35 mm (Stolper-/Klemmschutz). Beim DURCHLADER steht die Kabine mittig und beide Schwellen messen dasselbe — die Schachttiefe ist damit an die Kabinentiefe gekettet: st ≈ kabT + 0,24. Diese Lehre hat ihren Erbauer zweimal erwischt: erst 40 mm vorn, dann 1,04 m hinten am Autoaufzug.'},
+          {id:'sitzT',lab:'Tiefensitz Kabine', unit:'\u00d7', dom:[-16,24], band:[1.00,20.0],
+           fn:(P,D)=>{const grenze=(!D.seit&&!D.durch)?(D.zG+D.ggwT/2):(-P.schachtT/2);   // hinten: GGW-Vorderkante \u00b7 sonst: Schachtr\u00fcckwand innen
+             return ((D.zKF-P.kabT)-grenze)/0.05;},
+           hint:'R\u00fcckluft hinter der Kabine \u00f7 50-mm-Fahrspiel. Kettet die Schachttiefe f\u00fcr ALLE Gattungen an die Kabinentiefe \u2014 die Spalt-Lehre tut das nur beim Durchlader. Ohne dieses Gesetz standen 49\u202f702 Konfigurationen mit bis zu 425\u202fmm Wanddurchtritt bei gr\u00fcner Tafel (GEMESSEN, Gittersuche + Szenen-Box3). Grenze aus derive: GGW-Vorderkante (zG+ggwT/2) bzw. R\u00fcckwand \u2014 dieselbe Quelle, die auch baut.'},
+          {id:'hoehe',lab:'Lichte Kabinenhöhe', unit:' m', dom:[1.9,2.7], band:[2.00,2.55],
+           fn:(P)=>P.kabH,
+           hint:'EN 81-20 5.4.2.1: lichte Höhe ≥ 2,00 m. Darüber ist Großzügigkeit — bis die Decke den Schachtkopf frisst.'},
+          {id:'licht',lab:'Beleuchtung am Boden', unit:' lx', dom:[0,700], band:[100,450],
+           fn:(P,D)=>D.lux,
+           hint:'EN 81-20 5.4.10.1: ≥ 100 lx an Boden und Tableau. E ≈ Φ·η/A — Lumenquelle und Leuchtenzahl kommen aus der Deckengeometrie (derive), nicht aus Behauptung. Obergrenze = Blend-Komfort: Urteil, nicht Norm.'},
+          {id:'handlauf',lab:'Handlaufhöhe (EN 81-70)', unit:' m', dom:[0.75,1.15], band:[0.875,0.925],
+           fn:(P)=>P.handlaufH,
+           hint:'EN 81-70 5.4.3: Oberkante 900 mm ± 25. Die Hand findet ihn blind — deshalb ist dieses Band so schmal, wie kein anderes.'},
+          {id:'cop',lab:'Tableau-Bedienhöhe', unit:' m', dom:[0.6,1.6], band:[0.90,1.20],
+           fn:(P,D)=>D.copTop,
+           hint:'EN 81-70: Bedienelemente 0,90–1,20 m über Boden. Der OBERSTE Knopf ist der Richter — ab 7 Etagen bricht das Tableau in Spalten um, statt die Norm zu durchstoßen. Diese Lehre hat ihren Erbauer erwischt: der alte Knopfturm endete bei 1,38 m.'},
+          {id:'wende',lab:'Wenden / Rücksicht (81-70)', unit:'', dom:[0.4,1.6], band:[1.00,1.45],
+           fn:(P,D)=>{if(D.durch)return 1.25;const r=Math.min(P.kabB,P.kabT)/1.50;
+             return r>=1?r:(D.spiegelRueck?1.0:r);},
+           hint:'Rollstuhl-Wendekreis 1,50 m. Zu klein zum Wenden? Dann muss ein Spiegel (oder eine Glaswand) die Rücksicht beim Rückwärts-Ausfahren geben. Durchlader sind befreit: vorne rein, vorne raus.'},
+          {id:'biege',lab:'Biegeverhältnis D/d', unit:'×', dom:[0.6,2.2], band:[1.00,1.60],
+           fn:(P,D)=>2*D.trag.rTreib/D.trag.minD,
+           hint:'Biegewechsel-Gesetz (EN-81-50-Geist): Stahlseil verlangt D ≥ 40·d, Aramid ≈ 25·d, der PU-Flachriemen erlaubt Ø ≈ 130 mm — DER Grund, warum Riemenmaschinen so klein bauen. Der gezeichnete Scheibenradius und diese Lehre lesen dieselbe Quelle.'},
+          {id:'seilsich',lab:'Seilsicherheit n·F/(m·g)', unit:'×', dom:[8,26], band:[12.0,20.0],
+           fn:(P,D)=>D.trag.n*D.trag.fmin*D.ratio/((D.mKab+P.nennlast)*9.81),
+           hint:'EN-81-50-Geist: Sicherheitsfaktor ≥ 12 gegen die Mindestbruchkraft aller Tragstränge. Die GEZEICHNETE Seilzahl kommt aus exakt dieser Ungleichung — mehr Last oder schwächeres Medium ⇒ mehr Stränge im Bild. Kappt die Fertigung bei 12 Strängen, fällt die Lehre ehrlich auf Rot (z. B. Riemen am Autoaufzug).'},
+          {id:'bauraum',lab:'Tragwerk-Bauraum 2:1', unit:'×', dom:[0.2,3.4], band:[1.00,3.00],
+           fn:(P,D)=>{if(D.ratio!==2)return 1.50;
+             if(D.seit)return Math.min(2.8,(D.xgS-D.kbEx/2)/0.16);                  // seitlich: Versatz laeuft in z — nur Strangebenen-Luft noetig
+             return ((D.zK-P.kabT/2)-D.zG)/(2*D.trag.rUml+0.06);},
+           hint:'Der 2:1-Totpunktstrang läuft versetzt neben Kabine bzw. GGW — dieser Streifen muss FREI sein. Hinten heilt Schachttiefe; seitlich läuft der Versatz in z und braucht nur Strangebenen-Luft. Bei 1:1 gegenstandslos.'},
+          {id:'schiene',lab:'Schienen-Nachweis σzul/σ', unit:'×', dom:[0.5,3.2], band:[1.00,2.60],
+           fn:(P,D)=>D.schiene.zul/D.schiene.sigma,
+           hint:'Bremsfang-Lastfall (EN-81-50-Form, k1=2): Biegung aus Führungskraft über 2,5-m-Bügelfeld plus Fanglängskraft. Das GEZEICHNETE Profil ist das kleinste aus T70/T89/T114, das den Nachweis besteht — mehr Last ⇒ breiterer Schienenfuß im Bild. Reicht T114 nicht, wird die Lehre ehrlich rot.'},
+        ];
+        function evalLehren(P){const D=derive(P);return LEHREN.map(L=>{
+          const v=L.fn(P,D);const lo=L.band[0],hi=L.band[1];const bw=hi-lo;
+          let st='pass';if(v<lo-bw*0.18||v>hi+bw*0.18)st='fail';else if(v<lo||v>hi)st='warn';
+          return{L,v,st};});}
+
+        const CULTURES={   // Kultur = AUSBAU-Preset: schreibt die fünf Ausbau-Wahlen — mehr nicht, alles bleibt einzeln übersteuerbar
+          'Edelstahl':{wand:'geschliffen',boden:'feinstein',decke:'spots', spiegel:'band',griff:'edel'},
+          'Klassik'  :{wand:'laminat',    boden:'parkett',  decke:'voute', spiegel:'hoch',griff:'brass'},
+          'Panorama' :{wand:'glas',       boden:'stein',    decke:'linie', spiegel:'kein',griff:'edel'},
+          'Industrie':{wand:'pulver',     boden:'riffel',   decke:'raster',spiegel:'kein',griff:'steel'},
+        };
+        const P={schachtB:1.80,schachtT:1.90,grube:1.45,kopf:3.75,
+          kabB:1.10,kabT:1.40,kabH:2.25,tuerB:0.90,
+          nennlast:630,etagen:6,geschossH:2.90,
+          geschw:1.0,beschl:0.8,ruck:1.0,ausgleich:0.50,seilRate:95,daempfung:12,zuladung:35,rille:38,aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false,
+          wand:'geschliffen',boden:'feinstein',decke:'spots',spiegel:'band',griff:'edel',tragmittel:'stahl',handlaufH:0.90,
+          kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton'};
+        const PRESETS={
+          'Personenlift':{schachtB:1.80,schachtT:1.90,grube:1.45,kopf:3.75,kabB:1.10,kabT:1.40,kabH:2.25,tuerB:0.90,nennlast:630,etagen:6,geschossH:2.90,geschw:1.0,beschl:0.8,ruck:1.0,ausgleich:0.50,zuladung:35,kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
+          'Panorama':{schachtB:2.20,schachtT:2.10,grube:1.50,kopf:3.85,kabB:1.50,kabT:1.45,kabH:2.35,tuerB:1.00,nennlast:1000,etagen:5,geschossH:3.60,geschw:1.0,beschl:0.7,ruck:0.8,ausgleich:0.50,zuladung:30,kultur:'Panorama',panelHex:0xc8ccd2,schachtStil:'glas',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
+          'Bettenlift':{schachtB:2.40,schachtT:3.05,grube:1.55,kopf:3.95,kabB:1.40,kabT:2.40,kabH:2.30,tuerB:1.30,nennlast:2000,etagen:7,geschossH:3.20,geschw:1.0,beschl:0.6,ruck:0.6,ausgleich:0.48,zuladung:40,kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
+          'Homelift':{schachtB:1.35,schachtT:1.55,grube:0.60,kopf:3.20,kabB:0.95,kabT:1.05,kabH:2.10,tuerB:0.80,nennlast:385,etagen:3,geschossH:2.80,geschw:0.40,beschl:0.5,ruck:0.8,ausgleich:0.50,zuladung:25,kultur:'Klassik',panelHex:0xc8ccd2,schachtStil:'beton',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
+          'Express':{schachtB:2.30,schachtT:2.40,grube:2.55,kopf:4.70,kabB:1.60,kabT:1.55,kabH:2.40,tuerB:1.10,nennlast:1275,etagen:12,geschossH:3.80,geschw:2.5,beschl:1.1,ruck:1.3,ausgleich:0.50,zuladung:35,kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
+          'Autoaufzug':{schachtB:3.80,schachtT:6.04,grube:1.50,kopf:4.15,kabB:2.60,kabT:5.80,kabH:2.10,tuerB:2.40,nennlast:3000,etagen:4,geschossH:3.00,geschw:0.35,beschl:0.4,ruck:0.4,ausgleich:0.50,zuladung:60,rille:38,aufhaengung:2,schienen:4,ggwLage:'seitlich',durchlader:true,kultur:'Industrie',panelHex:0x9aa4ad,schachtStil:'beton'},
+        };
+
+        // Die Form beim Namen: Grundwerte, die Zeile der Form, dann die Kultur ihres Ausbaus (applyKultur des Entwurfs).
+        function form(name) {
+            if (!PRESETS[name]) throw new Error("fachwerk AUFZUG.form: keine Form " + name);
+            var p = Object.assign({}, P, PRESETS[name]);
+            return Object.assign(p, CULTURES[p.kultur]);
+        }
+        // DER NERV (Ratsche): wo die Kabine eine Fahrt SETZT, prüft er den Plan, den das Bild ohnehin rechnet — O(1), 7 Segmente. Jede
+        // Fahrt endet in Ruhe bündig an der Schwelle (Peters 1995: Ruhe zu Ruhe; Soll ≤ 5 mm, EN 81-20 5.12.1.1.1 Haltegenauigkeit ± 10 mm)
+        // und die Tür bleibt in der Fahrt zu (abschluss.md Befund 3). Still (null) bis zum Bruch, dann der Satz für `_bruchMelden`.
+        function fahrtHaelt(pl, y1, tuer01) {
+            var e = planEval(pl, pl.T),
+                dy = Math.abs(e.y - y1);
+            if (!(dy <= 0.005) || !(Math.abs(e.v) <= 1e-6))
+                return "aufzug: die Fahrt endet nicht bündig in Ruhe — Schwelle " + y1 + " m, Ende " + e.y + " m (|Δ| " + dy + " > 0,005), v " + e.v + " m/s · Täter fachwerk-core.js AUFZUG.planFahrt";
+            if (tuer01 > 0) return "aufzug: die Tür steht in der Fahrt " + tuer01 + " offen (Soll 0) · Täter der Leser, der die Tür in der Fahrt öffnet";
+            return null;
+        }
+        return Object.freeze({ AmaxEN: AmaxEN, derive: derive, evalLehren: evalLehren, LEHREN: LEHREN, folgeSchritt: folgeSchritt, VENTK: VENTK, CULTURES: CULTURES, P: P, PRESETS: PRESETS, planFahrt: planFahrt, planEval: planEval, form: form, fahrtHaelt: fahrtHaelt });
+    })();
+
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle
     //     mit dem Wickel-Halbmesser r (Bauch der Trommel + Halbmesser des Seils). Der Zustand ist der Kurbelwinkel φ (rad,
     //     0 = das Seil ganz abgewickelt, der Eimer taucht `eintauch` unter den Spiegel); der Hub des Eimers IST r·φ, begrenzt
@@ -19371,6 +19634,7 @@
         // DIE AUSSTATTUNG (Feuerstelle · Marktstand · Brunnen) — das Labor-Dorf baut seine Brunnen und Stände hierüber
         AUSSTATTUNG: AUSSTATTUNG,
         // brunnen-haspel — die einfache Maschine: Welle mit Kurbel (Hub = r·φ, Kraft = Last · r ÷ Arm); der Wirt dreht sie
+        AUFZUG: AUFZUG, // der Aufzug (B24): derive · evalLehren · planFahrt · planEval · form · fahrtHaelt (Leser: das Labor worlds/fachwerk, der Prüfstand)
         HASPEL: HASPEL,
         haspelMass: haspelMass,
         haspelLage: haspelLage,
