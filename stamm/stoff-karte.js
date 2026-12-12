@@ -1678,12 +1678,13 @@ class AnazhRealm_stoff_karte {
             B.ziel = B.ziele[B.ziele[0] === B.ziel ? 1 : 0];
         this._karteZielNerv(B, at, z);
         const iR = at.offen ? at.offen.r : 0; // der Ring dieses Schritts
-        // DIE SCHRITTE DES RINGS (w16-haenger): im ersten Ring je Richtung eine Sonnen-Kachel und die Leere (`kopf`), dann die V
-        // Ansichten — `v0` ist der erste Schritt dieses Aufrufs, `vBis` der des nächsten (der Ring steht, wenn er kopf + V ist)
-        const kopf = iR === 0 ? B.dirs.length + 1 : 0;
+        // DIE SCHRITTE DES RINGS (w16-haenger, A46c): im ersten Ring der Fächer der Sonnen-Kacheln und die Leere (`kopf`), dann der
+        // Fächer der V Ansichten — je Schritt EIN render() (bis A46c je Kachel und je Ansicht einer: 37 je Karte, 0,83 ms Haupt-Faden
+        // je Aufruf an der OMEN); `v0` ist der erste Schritt dieses Aufrufs, `vBis` der des nächsten (der Ring steht bei kopf + 1)
+        const kopf = iR === 0 ? 2 : 0;
         const v0 = at.offen ? at.offen.v | 0 : 0;
         const frist = bis === undefined ? this._bauFrist("karte") : bis;
-        let vBis = kopf + at.V;
+        let vBis = kopf + 1;
         const ringe = at.ringe.ringe;
         const ring = ringe[iR];
         const t0 = performance.now();
@@ -1841,25 +1842,28 @@ class AnazhRealm_stoff_karte {
             );
             // das Ziel der Karte: BC die Bühne (die Ablage legt sie in ihre Schicht), rgba8 ihre Schicht im Array-Ziel
             const schicht = bc ? 0 : zi;
-            for (let s = v0; s < kopf + V; s++) {
-                const j = s,
-                    v = s - kopf;
-                if (j < kopf - 1) {
-                    // die Sonnen-Kachel j: die Krone aus Richtung j (Baum-Raum, Drehung 0), ihre Tiefe liest danach die Sicht
-                    const d = B.dirs[j];
+            const pr = rend.getPixelRatio();
+            for (let s = v0; s < kopf + 1; s++) {
+                if (s < kopf - 1) {
+                    // DER FÄCHER DER SONNE: je Richtung j ihre Kachel, die Krone aus Richtung j (Baum-Raum), in EINEM render() —
+                    // ihre Tiefe liest danach die Sicht
+                    const FS = this._karteFaecher(B, "faecherSonne", B.dirs.length);
                     B.tiefe.value = B.leer.depthTexture;
-                    L.position.copy(B.mitte).addScaledVector(d, R * 3);
-                    if (Math.abs(d.y) > 0.99) L.up.set(1, 0, 0);
-                    else L.up.set(0, 1, 0);
-                    L.lookAt(B.mitte);
-                    L.updateMatrixWorld(true);
-                    L.updateProjectionMatrix();
-                    B.uVP[j].value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse);
-                    B.schatten.viewport.set(j * K, 0, K, K);
-                    rend.autoClear = j === 0;
+                    for (let j = 0; j < B.dirs.length; j++) {
+                        const d = B.dirs[j];
+                        L.position.copy(B.mitte).addScaledVector(d, R * 3);
+                        if (Math.abs(d.y) > 0.99) L.up.set(1, 0, 0);
+                        else L.up.set(0, 1, 0);
+                        L.lookAt(B.mitte);
+                        L.updateMatrixWorld(true);
+                        L.updateProjectionMatrix();
+                        B.uVP[j].value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse);
+                        this._karteFaecherKamera(FS, j, L, L.matrixWorld, j * K, 0, K, K, pr, `${z.key} Sonne`);
+                    }
+                    rend.autoClear = true;
                     rend.setRenderTarget(B.schatten);
-                    this._buehneRender(rend, B.szene, L, "Karten-Sonne");
-                } else if (v < 0) {
+                    this._buehneRender(rend, B.szene, FS, "Karten-Sonne");
+                } else if (s < kopf) {
                     // DIE LEERE (`B.leere`): gezeichnet über das ganze Ziel, der Pass leert nur die Tiefe
                     for (const t of B.ziel.textures) t.generateMipmaps = false;
                     B.ziel.viewport.set(0, 0, B.ziel.width, B.ziel.height);
@@ -1871,23 +1875,29 @@ class AnazhRealm_stoff_karte {
                     rend.autoClearColor = vor.acf;
                     rend.setMRT(B.mrt);
                 } else {
-                    // Ansicht v des Rings = die Gestalt aus Peilung v·360/V unter seiner Hebung (Kamera fest, Gestalt
-                    // gegengedreht) in ihrer Zelle; WebGPU zeichnet von oben — der Stoff liest gespiegelt
+                    // DER FÄCHER DES RINGS: Ansicht v = die Gestalt aus Peilung v·360/V unter seiner Hebung in ihrer Zelle, alle V
+                    // in EINEM render(). Die Gestalt steht, die Kamera v kreist um ihre Achse (Ry(v·360/V) · Kamera: dieselbe Sicht wie
+                    // bis A46c die gegengedrehte Gestalt vor fester Kamera), Welt = Baum (`uBaum` die Eins); WebGPU zeichnet von oben
+                    // — der Stoff liest gespiegelt
+                    const FR = this._karteFaecher(B, "faecherRing", V);
                     B.tiefe.value = B.schatten.depthTexture;
-                    B.wurzel.rotation.y = -v * dreh;
-                    B.wurzel.updateMatrixWorld(true);
-                    B.uBaum.value.makeRotationY(v * dreh); // Welt → Baum
+                    B.uBaum.value.identity();
+                    const dreh4 = B.drehY || (B.drehY = new T.Matrix4());
+                    for (let v = 0; v < V; v++) {
+                        const zx = (v % tR) * bw,
+                            zy = ring.y + Math.floor(v / tR) * bh;
+                        dreh4.makeRotationY(v * dreh).multiply(cam.matrixWorld);
+                        this._karteFaecherKamera(FR, v, cam, dreh4, zx, zy, bw, bh, pr, `${z.key} Ring ${iR}`);
+                    }
                     rend.autoClear = false; // die Schicht steht leer (die Leere des ersten Rings)
-                    const zx = (v % tR) * bw,
-                        zy = ring.y + Math.floor(v / tR) * bh;
-                    B.ziel.viewport.set(zx, zy, bw, bh);
-                    // rgba8: die Mips nach der letzten Ansicht des letzten Rings (BC: die Ablage)
-                    if (!bc) for (const t of B.ziel.textures) t.generateMipmaps = letzter && v === V - 1;
+                    B.ziel.viewport.set(0, 0, B.ziel.width, B.ziel.height);
+                    // rgba8: die Mips nach dem letzten Ring (BC: die Ablage)
+                    if (!bc) for (const t of B.ziel.textures) t.generateMipmaps = letzter;
                     rend.setRenderTarget(B.ziel, schicht);
-                    this._buehneRender(rend, B.szene, cam, "Karten-Bühne");
+                    this._buehneRender(rend, B.szene, FR, "Karten-Bühne");
                 }
                 at.blickeN = (at.blickeN | 0) + 1;
-                if (s + 1 < kopf + V && performance.now() >= frist) {
+                if (s + 1 < kopf + 1 && performance.now() >= frist) {
                     vBis = s + 1;
                     break;
                 }
@@ -1913,8 +1923,8 @@ class AnazhRealm_stoff_karte {
         }
         const summe = at.offen ? at.offen.ms : 0;
         (at.schrittMs || (at.schrittMs = [])).push(+(performance.now() - t0).toFixed(2));
-        if (vBis < kopf + V || !letzter) {
-            const halb = vBis < kopf + V;
+        if (vBis < kopf + 1 || !letzter) {
+            const halb = vBis < kopf + 1;
             at.offen = { z, B, r: halb ? iR : iR + 1, v: halb ? vBis : 0, ms: summe + performance.now() - t0, jahr, gesetz: gF }; // prettier-ignore
             return 0;
         }
@@ -2906,6 +2916,40 @@ class AnazhRealm_stoff_karte {
             `KARTE-ZIEL-FREI: die Bühne zeichnet ${z.key} in das Ziel, das die Ablage von ${at.ablage.z.key} noch liest (Scheibe ${at.ablage.i}) — vorher frei → jetzt belegt, Schwelle 0 geteilte Ziele (Akenine-Möller 2018 §2.1) · Täter stamm/stoff-karte.js _karteWeltBacken`
         );
     }
+    // DER FÄCHER DER BÜHNE (A46c, `karteFaecherZelle`): n Kameras in EINEM render() — der Renderer zeichnet jeden Bürger je
+    // Kamera in deren Zelle, in einem Pass (three r184 ArrayCamera: `cameraViewMatrices` je Kamera, `setViewport` je Zeichnung).
+    // Die Zellen stehen in Pixeln des Ziels; der Renderer multipliziert sie mit dem Pixel-Verhältnis der Leinwand — die reine
+    // Funktion teilt vor, der Nerv prüft, dass jede Zelle auf ihrem Pixel landet.
+    _karteFaecher(B, name, n) {
+        const T = THREE;
+        const F = B[name];
+        if (F && F.cameras.length === n) return F;
+        const cams = [];
+        for (let i = 0; i < n; i++) {
+            const c = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
+            c.viewport = new T.Vector4();
+            cams.push(c);
+        }
+        const A = new T.ArrayCamera(cams);
+        A.name = name === "faecherRing" ? "karte-ansicht" : "karte-sonne";
+        return (B[name] = A);
+    }
+    // die Kamera i des Fächers: die Lage `welt` (Matrix der Welt), der Ausschnitt von `vorbild`, die Zelle (x, y, w, h) im Ziel
+    _karteFaecherKamera(F, i, vorbild, welt, x, y, w, h, pr, wo) {
+        const c = F.cameras[i];
+        for (const k of ["left", "right", "top", "bottom", "near", "far", "zoom"]) c[k] = vorbild[k];
+        c.coordinateSystem = vorbild.coordinateSystem;
+        c.matrixAutoUpdate = false;
+        c.matrix.copy(welt);
+        c.updateMatrixWorld(true);
+        c.updateProjectionMatrix();
+        const z = AnazhRealm.karteFaecherZelle(x, y, w, h, pr);
+        c.viewport.set(z[0], z[1], z[2], z[3]);
+        if (AnazhRealm.karteFaecherTraegt(z, pr, x, y, w, h)) return;
+        this._bruchMelden(
+            `KARTE-FAECHER-ZELLE (${wo}): Kamera ${i} zeichnet in ${z.map((q) => Math.floor(q * pr)).join(",")} statt ${[x, y, w, h].map(Math.floor).join(",")} — vorher die Zelle → jetzt daneben, Schwelle 0 Pixel (three r184 ArrayCamera: Zelle × Pixel-Verhältnis ${pr}) · Täter stamm/stoff-karte.js _karteFaecherKamera`
+        );
+    }
     _karteArtenNerv(z, satz) {
         if (AnazhRealm.karteArtenTragen(z._arten, satz)) return;
         this._bruchMelden(`KARTE ARTEN WECHSELN (${z.key}): ${z._arten} → ${satz} · Täter: stamm/stoff-karte.js _karteWeltBacken (Arten der Bühne) · _karteGesetz(arten)`); // prettier-ignore
@@ -3850,6 +3894,13 @@ AnazhRealm.KARTE_FREMDE_ARTEN = Object.freeze(["hair", "haut", "skin", "fell", "
 AnazhRealm.karteArtenSatz = (arten, artLos) => (artLos || !arten || !arten.size ? null : [...arten].sort().join(","));
 // rein: die Arten, die die Platte nannte, trägt der Bau — ungewusst (null/undefined) vorher ist kein Bruch
 AnazhRealm.karteArtenTragen = (vorher, jetzt) => vorher == null || vorher === jetzt;
+// DIE ZELLE DES FÄCHERS (A46c, rein): three r184 setzt je Kamera `setViewport(floor(v · pr))` mit dem Pixel-Verhältnis der Leinwand,
+// auch im Ziel — die Zelle (x, y, w, h) in Pixeln des Ziels geht vorgeteilt hinein, um ein Viertel-Pixel gehoben, damit der Abrieb
+// der Gleitkomma nie unter die Kante fällt
+AnazhRealm.karteFaecherZelle = (x, y, w, h, pr) => [x, y, w, h].map((q) => (Math.floor(q) + 0.25) / pr);
+// der Nerv (rein, O(1)): jede Kante landet auf ihrem Pixel
+AnazhRealm.karteFaecherTraegt = (z, pr, x, y, w, h) =>
+    [x, y, w, h].every((q, i) => Math.floor(z[i] * pr) === Math.floor(q));
 // rein: die Art eines gebackenen Stoffs (`userData.foundryKind`) ist fremd — gleich oder ihr Anfang (`straehne3`)
 AnazhRealm.karteArtFremd = (art, fremd = AnazhRealm.KARTE_FREMDE_ARTEN) =>
     typeof art === "string" && fremd.some((f) => art === f || art.startsWith(f));
@@ -4221,6 +4272,19 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         AnazhRealm.karteArtenTragen("bark", satz)
     )
         f.push("karteArtenTragen: der Nerv der Arten schweigt nicht bei gleichen oder feuert nicht bei anderen");
+    // der Fächer (A46c): jede Zelle landet auf ihrem Pixel, bei jedem Pixel-Verhältnis; eine ungeteilte Zelle feuert
+    for (const pr of [1, 1.25, 1.5, 2, 2.625, 3])
+        for (const [x, y, w, h] of [
+            [0, 0, 128, 128],
+            [384, 1536, 128, 128],
+            [1792, 960, 256, 64],
+            [7, 3, 1, 1],
+        ])
+            // prettier-ignore
+            if (!AnazhRealm.karteFaecherTraegt(AnazhRealm.karteFaecherZelle(x, y, w, h, pr), pr, x, y, w, h))
+                f.push(`karteFaecherZelle: die Zelle ${x},${y},${w},${h} verfehlt ihr Pixel bei Pixel-Verhältnis ${pr}`);
+    if (AnazhRealm.karteFaecherTraegt([384, 0, 128, 128], 1.5, 384, 0, 128, 128))
+        f.push("karteFaecherTraegt: die ungeteilte Zelle bei Pixel-Verhältnis 1,5 feuert nicht");
     f.push(...AnazhRealm._karteDriftSelbsttest());
     return f;
 };
