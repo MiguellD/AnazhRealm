@@ -2149,7 +2149,10 @@
         while ((m = re.exec(t))) {
             var zeile = t.slice(t.lastIndexOf("\n", m.index - 1) + 1, m.index);
             var ein = /^\s*/.exec(zeile)[0].length;
-            if (/^\s*(\/\/|\*|\/\*)/.test(zeile) || ein > tief) continue;
+            // im Text, nie im Code (A52 Stufe 2): ein `root.__x =` in einem String oder hinter `//` derselben Zeile ist kein Namensraum —
+            // die Hülle nannte sich selbst `__x` aus ihrem eigenen Grund-Text (huelle.js 2342), die Hilfe druckte es
+            var imText = /\/\/|\/\*/.test(zeile) || ['"', "'", "`"].some((q) => zeile.split(q).length % 2 === 0); // prettier-ignore
+            if (/^\s*(\/\/|\*|\/\*)/.test(zeile) || ein > tief || imText) continue;
             var z = t.slice(0, m.index).split("\n").length, rein = /^\s*$/.test(zeile); // prettier-ignore
             if (ein === tief) {
                 // Gleichstand zählt nur zwischen zwei Zeilen, die MIT der Zuweisung beginnen (`_r = window.__x =` steht in einem Ausdruck)

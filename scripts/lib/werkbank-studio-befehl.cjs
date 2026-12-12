@@ -354,6 +354,11 @@ async function studioFern(host, a) {
 // WAS DAS STUDIO KANN (platz6, A21; Koordinator 10.12.: 14 Läufe, 0 Rufe `studio`, die Werkzeuge erklären ihren Weg nicht): rein aus
 // den Dateien von worlds/<name> — seine Kerne, seine Oberfläche (`window.__x` mit Datei:Zeile), seine Bedienung, die Verben, die Maße
 // des Bogens und WO man baut, was fehlt; ohne Tür, ohne Seite (Hick 1952: der fertige Weg statt der Wahl unter allen Befehlen)
+// die Funktion der Hülle selbst (wie der Selbsttest H16 sie liest), nie ein zweiter Regex: fehlt sie, steht das ROT je Buch beim Namen
+function namensraumDerHuelle(welten) {
+    const h = /    function namensraumVon\(text\) \{[\s\S]*?\n    \}\n/.exec(fs.readFileSync(path.join(welten, "huelle", "huelle.js"), "utf8"));
+    return h ? require("vm").runInNewContext(`${h[0]}; namensraumVon`, {}) : "ROT die Hülle trägt namensraumVon nicht (worlds/huelle/huelle.js)";
+}
 function studioHilfe(name, wurzel = root) {
     const welten = path.join(wurzel, "worlds");
     const alle = fs.existsSync(welten) ? fs.readdirSync(welten).filter((d) => fs.statSync(path.join(welten, d)).isDirectory()) : [];
@@ -362,8 +367,23 @@ function studioHilfe(name, wurzel = root) {
     const dateien = fs.readdirSync(dir).filter((d) => /\.(js|html|json|cjs|mjs)$/.test(d)).sort();
     const kerne = new Set(), sichten = new Map(); // prettier-ignore
     const flaeche = [];
+    // DER NAMENSRAUM DES TAUSCHS (platz1 A52, EINE Quelle: huelle `namensraumVon`, Vite HMR 2024: die Grenze eines Moduls ist seine
+    // oberste Ebene): die Oberfläche nennt je Buch, welchen Namen der heiße Tausch nimmt — ein verschachteltes `window.__g =` (boden.js
+    // 499 vor `__boden` 732) hieß hier bis A52 gleichrangig zuerst, die Hilfe las den ersten Treffer wie der alte Tausch
+    const nsVon = namensraumDerHuelle(welten);
+    const nsJe = new Map();
     for (const d of dateien) {
-        const zeilen = fs.readFileSync(path.join(dir, d), "utf8").split("\n");
+        const text = fs.readFileSync(path.join(dir, d), "utf8");
+        const zeilen = text.split("\n");
+        if (/\.(js|mjs|cjs)$/.test(d)) {
+            let ns;
+            try {
+                ns = typeof nsVon === "function" ? nsVon(text) : null;
+            } catch (e) {
+                ns = `ROT ${String(e.message).slice(0, 120)}`;
+            }
+            nsJe.set(d, typeof nsVon === "function" ? ns : nsVon);
+        }
         zeilen.forEach((z, i) => {
             for (const m of z.matchAll(/([\w-]+-core\.js)/g)) kerne.add(m[1]);
             // DIE SICHTEN (B16 platz5): ein Kommentar `name=x,y,z>x,y,z` ist ein Blick des Studios (`--sichten`, `__studioSicht`)
@@ -379,9 +399,12 @@ function studioHilfe(name, wurzel = root) {
                 const m = k === tief && /^\s*(?:async\s+|get\s+)?(\w+)\s*(?:[,:(]|$)/.exec(zeilen[j]);
                 if (m) keys.push(m[1]);
             }
-            flaeche.push(`  ${w[1]} — worlds/${name}/${d}:${i + 1} ${keys.length ? `{ ${keys.join(", ")} }` : w[2].replace(/\s+/g, " ")}`.slice(0, 200));
+            const rolle = nsJe.get(d) === w[1] ? "NAMENSRAUM des Tauschs · " : w[1] === "__g" ? "das Werk der Reihe · " : "";
+            flaeche.push(`  ${w[1]} — ${rolle}worlds/${name}/${d}:${i + 1} ${keys.length ? `{ ${keys.join(", ")} }` : w[2].replace(/\s+/g, " ")}`.slice(0, 200)); // prettier-ignore
         });
     }
+    // ein Buch ohne Namensraum tauscht nie heiß: es lädt die Studio-Seite kalt (huelle `tauschZug`), ein Gleichstand ist rot beim Namen
+    const tauschZeile = [...nsJe].map(([d, ns]) => `${d} ${ns === null ? "kalt (kein Namensraum)" : ns}`).join(" · ");
     const json = (d) => { try { return JSON.parse(fs.readFileSync(path.join(dir, d), "utf8")); } catch { return null; } }; // prettier-ignore
     const bed = json("bedienung.json") || json("manifest.json");
     const bedZ = bed ? Object.entries(bed).map(([k, v]) => `${k}${v && typeof v === "object" ? ` (${(Array.isArray(v) ? v.map((x) => (x && (x.name || x.titel || x.id)) || "").filter(Boolean) : Object.keys(v)).slice(0, 8).join(", ")})` : ""}`).join(" · ") : null; // prettier-ignore
@@ -394,6 +417,7 @@ function studioHilfe(name, wurzel = root) {
         `KERNE (die Gesetze, die es lädt): ${[...kerne].join(" · ") || "keiner"}`,
         `OBERFLÄCHE (was \`studio ${name} lesen\`/\`eval\` ruft):`,
         ...(flaeche.length ? flaeche : ["  keine `window.__x` — das Studio zeigt nur sein Bild"]),
+        `TAUSCH (der Namensraum je Buch, wie ihn die Hülle beim Speichern nimmt): ${tauschZeile || "-"}`,
         ...(bedZ ? [`BEDIENUNG (${json("bedienung.json") ? "bedienung.json" : "manifest.json"}): ${bedZ.slice(0, 300)}`] : []),
         `VERBEN: \`${st("oeffne --tuer 447x")}\` EINMAL · \`${st('reihe --tuer 447x --neben <ordner>/<datei> --mass "@kasten"')}\` (die Sicht der Referenz sucht sich, --fahrt <achse>=a>b:n legt den Streifen) · \`${st("sieh")}\` nach jedem Speichern, das Bild artifacts/werkbank/studio-<tür>.jpg (Vorher · Nachher · Referenz, UMRISS · MASSE · FARBE ΔE00) · lesen · eval · bild · welt · tausch · ende`, // prettier-ignore
         `SICHTEN (--sichten "name=ort>ziel", die Reihe und das Maß lesen sie beim Namen): ${[...sichten.values()].join(" · ") || "keine — ein Kommentar name=x,y,z>x,y,z im Studio legt eine"}`, // prettier-ignore
