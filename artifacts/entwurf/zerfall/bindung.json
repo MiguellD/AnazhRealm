@@ -2,55 +2,108 @@
   "entwurf": "zerfall",
   "parameter": {
     "stunden": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Tageszeit",
+      "haengt": "Zeit (Stunden bis Monate): Welt-Uhr t minus Todeszeitpunkt",
+      "achsen": [
+        "Tageszeit"
+      ],
       "quelle": "PARAMETER „h“",
       "aus": "Aufsauger"
     },
     "temperatur": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima · Jahreszeit · Tageszeit",
+      "achsen": [
+        "Standort",
+        "Jahreszeit",
+        "Tageszeit"
+      ],
       "quelle": "PARAMETER „°C“",
       "aus": "Aufsauger"
     },
     "feuchte": {
       "art": "welt",
-      "achse": "Standort",
+      "achse": "Ort",
+      "haengt": "Klima · Ort",
+      "achsen": [
+        "Ort",
+        "Standort"
+      ],
       "quelle": "PARAMETER „rel.“",
       "aus": "Aufsauger"
     },
     "masse": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Saat",
+      "haengt": "Saat (Alter, Geschlecht)",
+      "achsen": [
+        "Saat"
+      ],
       "quelle": "PARAMETER „kg“",
       "aus": "Aufsauger"
     },
     "alterWochen": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Saat",
+      "haengt": "Jahreszeit (Frischzeit März–Mai) · Saat",
+      "achsen": [
+        "Saat",
+        "Jahreszeit"
+      ],
       "quelle": "PARAMETER „Wochen“",
       "aus": "Aufsauger"
     },
     "haarDichte": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Jahreszeit · Klima",
+      "achsen": [
+        "Standort",
+        "Jahreszeit"
+      ],
       "quelle": "PARAMETER „1/cm²“",
       "aus": "Aufsauger"
     },
     "tageszeit": {
       "art": "welt",
       "achse": "Tageszeit",
+      "haengt": "Zeit (Tag)",
+      "achsen": [
+        "Tageszeit"
+      ],
       "quelle": "PARAMETER „h“",
       "aus": "Aufsauger"
     },
     "kornBoden": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort · Gestein · Klima",
+      "achsen": [
+        "Ort",
+        "Standort"
+      ],
       "quelle": "PARAMETER „mm“",
       "aus": "Aufsauger"
     },
     "kronenHoehe": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort (Bestand, Unterwuchs)",
+      "achsen": [
+        "Ort"
+      ],
       "quelle": "PARAMETER „m“",
       "aus": "Aufsauger"
     },
     "saat": {
       "art": "welt",
       "achse": "Saat",
+      "haengt": "Saat",
+      "achsen": [
+        "Saat"
+      ],
       "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
@@ -78,16 +131,22 @@
       "dwc": "occurrenceID",
       "welt": "stamm/feld-dsl.js:2299",
       "entwurf": [
+        "masse",
+        "alterWochen",
         "saat"
       ],
-      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+      "vorschlag": "p.masse, p.alterWochen, p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
     },
     "Ort": {
-      "zustand": "Lücke",
+      "zustand": "trägt",
       "dwc": "decimalLatitude/decimalLongitude",
       "welt": "stamm/feld-dsl.js:1203",
-      "entwurf": [],
-      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+      "entwurf": [
+        "feuchte",
+        "kornBoden",
+        "kronenHoehe"
+      ],
+      "vorschlag": "p.feuchte, p.kornBoden, p.kronenHoehe ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
     },
     "Kultur": {
       "zustand": "Lücke",
@@ -101,9 +160,12 @@
       "dwc": "habitat",
       "welt": "planet-core.js:3157",
       "entwurf": [
-        "feuchte"
+        "temperatur",
+        "feuchte",
+        "haarDichte",
+        "kornBoden"
       ],
-      "vorschlag": "p.feuchte ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+      "vorschlag": "p.temperatur, p.feuchte, p.haarDichte, p.kornBoden ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
     },
     "Epoche": {
       "zustand": "Lücke",
@@ -113,20 +175,26 @@
       "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
     },
     "Jahreszeit": {
-      "zustand": "Lücke",
+      "zustand": "trägt",
       "dwc": "month/startDayOfYear",
       "welt": "stamm/bild-himmel.js:1973",
-      "entwurf": [],
-      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+      "entwurf": [
+        "temperatur",
+        "alterWochen",
+        "haarDichte"
+      ],
+      "vorschlag": "p.temperatur, p.alterWochen, p.haarDichte ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
     },
     "Tageszeit": {
       "zustand": "trägt",
       "dwc": "eventTime",
       "welt": "worlds/huelle/huelle.js:3228",
       "entwurf": [
+        "stunden",
+        "temperatur",
         "tageszeit"
       ],
-      "vorschlag": "p.tageszeit ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+      "vorschlag": "p.stunden, p.temperatur, p.tageszeit ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
     },
     "Nähe": {
       "zustand": "Lücke",
