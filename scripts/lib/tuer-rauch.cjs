@@ -67,8 +67,35 @@ function rauchUrteil(L) {
     return { urteil: "GRÜN", zeile: `RAUCH DER TÜR GRÜN · ${s}: die Tür ohne Welt aus diesem Baum beantwortete ${L.antworten.map((a) => a.weg).join(" · ")} ohne Akt und lebt${L.waisen ? ` · ihr Chrome überlebte sie und fiel beim Namen (${L.waisen})` : ""}` }; // prettier-ignore
 }
 
+// DIE NAMEN DER TEILE (A65, 12.12. 07:16: `tuerCode` rief `linieLesung` und `linieUebergang`, die nur werkbank-zug-glied-selbsttest.cjs
+// erklärte und werkbank-starte.cjs nie band — die Tür der Radeon starb an jeder Anfrage, fünf Tode bis 07:28, und dieser Rauch stand
+// über seiner Frist OFFEN): ein Name, den ein Teil der Werkbank ruft, ohne ihn zu binden, und den ein anderer Teil an seinem Kopf
+// erklärt, hält ROT, bevor eine Tür startet (rein über die Texte: ESLint no-undef) → [„<teil>:<zeile> <name> (erklärt in <teil>)“]
+function rauchNamenAus(teile) {
+    const erklaert = new Map();
+    for (const [d, t] of teile) for (const m of t.matchAll(/^(?:async\s+)?(?:function\*?\s+|const\s+|let\s+|var\s+|class\s+)([A-Za-z_$][\w$]*)/gm)) if (!erklaert.has(m[1])) erklaert.set(m[1], d); // prettier-ignore
+    const linter = new (require("eslint").Linter)();
+    const conf = [{ languageOptions: { ecmaVersion: "latest", sourceType: "commonjs" }, rules: { "no-undef": "error" } }];
+    const aus = [];
+    for (const [d, t] of teile) {
+        for (const m of linter.verify(t, conf, d)) {
+            const n = /'([^']+)' is not defined/.exec(m.message || "");
+            if (n && erklaert.has(n[1]) && erklaert.get(n[1]) !== d) aus.push(`${d}:${m.line} ${n[1]} (erklärt in ${erklaert.get(n[1])})`);
+        }
+    }
+    return aus;
+}
+const rauchNamen = (cwd) => {
+    const fs = require("fs"), lib = path.join(cwd, "scripts", "lib"); // prettier-ignore
+    const teile = fs.readdirSync(lib).filter((d) => d.endsWith(".cjs")).map((d) => [d, fs.readFileSync(path.join(lib, d), "utf8")]);
+    return rauchNamenAus(teile.filter(([, t]) => t.includes('require("./werkbank-namen.cjs")')));
+};
+
 // DER LAUF: die Tür starten, fragen, beenden → das Urteil (immer, nie ein Wurf)
 async function tuerRauch({ cwd = path.resolve(__dirname, "../.."), fristMs = RAUCH.fristMs } = {}) {
+    const n0 = Date.now();
+    const namen = rauchNamen(cwd);
+    if (namen.length) return { urteil: "ROT", zeile: `RAUCH DER TÜR ROT · ${((Date.now() - n0) / 1000).toFixed(1).replace(".", ",")} s: ${namen.length} Name(n) ruft ein Teil der Werkbank, ohne ihn zu binden — die Tür stürbe am ersten Ruf: ${namen.slice(0, 6).join(" · ")}`, port: null, ms: Date.now() - n0 }; // prettier-ignore
     const t0 = Date.now();
     const port = await freierPort();
     if (!port) return { urteil: "OFFEN", zeile: `RAUCH DER TÜR OFFEN: kein freier Port in ${RAUCH.ports.join("–")} — der Schub geht laut` };
@@ -132,6 +159,13 @@ function selbsttest() {
     soll(u({ tot: null, antworten: [{ weg: "/status" }, { weg: "/akt" }, { weg: "/status" }] }), "GRÜN", "drei Antworten, die Tür lebt");
     soll(u({ tot: null, antworten: [{ weg: "/status" }, { weg: "/akt", fehler: "unbekannter Weg" }] }), "ROT", "eine Fehl-Antwort hält");
     soll(u({ tot: null, ueberFrist: true, antworten: [{ weg: "/status", fehler: "keine Antwort binnen 1500 ms" }] }), "OFFEN", "über der Frist hält nie");
+    // (A65) der Name, den ein Teil ruft und nur ein anderer erklärt: ungebunden ROT, gebunden still, ein Name des Browsers nie
+    const B = 'const WERKBANK_NAMEN = require("./werkbank-namen.cjs");\n';
+    const zug = ["werkbank-zug.cjs", B + "function linieLesung() { return 1; }\nObject.assign(WERKBANK_NAMEN, { linieLesung });\n"];
+    const ohne = ["werkbank-starte.cjs", B + "let { PORT } = WERKBANK_NAMEN;\nconst tuerCode = () => linieLesung() + PORT + window.x;\n"];
+    const mit = ["werkbank-starte.cjs", B + "let { PORT, linieLesung } = WERKBANK_NAMEN;\nconst tuerCode = () => linieLesung() + PORT + window.x;\n"];
+    soll(rauchNamenAus([zug, ohne]).join(), "werkbank-starte.cjs:3 linieLesung (erklärt in werkbank-zug.cjs)", "der ungebundene Name hält");
+    soll(rauchNamenAus([zug, mit]).length, 0, "der gebundene Name hält nie");
     // (11.12.) der fremde Lauscher: leerer Rumpf und JSON ohne `boot` heißen beim Namen, die eigene Tür und ihr Fehler nie
     soll(!!fremderLauscher({ code: 200, fehler: "keine JSON-Antwort: " }, 4581), true, "leerer Rumpf an /status ist ein fremder Lauscher");
     soll(!!fremderLauscher({ code: 200, json: { ok: 1 } }, 4581), true, "JSON ohne boot ist ein fremder Lauscher");
