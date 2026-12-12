@@ -406,7 +406,8 @@ async function blickBefehl() {
     const ziel = (wie && wie.welt) || briefOrt().welt;
     const { jetzt } = ziel || wie ? await weltReisen(ziel, "blick") : { jetzt: null };
     const uhrAkt = wie ? blickWieAkt(wie, jetzt) : { stunde: stundeWort(), saison: saisonWort() };
-    const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
+    // (A65) die Abnahme trägt, was der Rufer an der Linie maß (`antwortLesen` welt-boot.cjs): ein Bild einer stehenden Tür heißt es selbst
+    const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`), linieVoraus: akt.linieVoraus || null }; // prettier-ignore
     // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
     // Akt in der Reihe): solange `_weltOffen()` ein Feld trägt, fragt der Rufer neben der Reihe (`/lesen`, je BLICK_WARTE.alleMs) und
     // nimmt die Tür erst, wenn die Welt steht; bis `--warte` s (BLICK_WARTE.s). Band: Kubernetes readiness — der Verkehr geht erst an
@@ -432,7 +433,8 @@ async function blickBefehl() {
     if (abgewiesen) console.error(`BLICK ${tuerOrt("/eval")}: ${abgewiesen}× nach dem Lesen doch offen (die Welt regte sich zwischen Lesen und Akt)`);
     const e = B.e || {};
     const al = e.alter ? `Welt seit ${e.alter.seitLadenS} s geladen, Spielzeit ${e.alter.spielZeit} s` : "Alter unbekannt";
-    const tz = `Tür: Welt ${tuer.welt || "?"}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
+    const lv = tuer.linieVoraus;
+    const tz = `Tür: Welt ${tuer.welt || "?"}${lv && lv.spaet ? ` · LINIE VORAUS ${lv.hinter} Köpfe hinter ${lv.linie} seit ${Math.round(lv.alterS / 60)} min — das Bild zeigt die alte Welt` : ""}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
     if (!B.bild) {
         console.log(`BLICK ${tuerOrt("/eval")} ${B.grund} · ${al} · ${tz} — erneut rufen, wenn die Welt steht`);
         process.exitCode = 2;
