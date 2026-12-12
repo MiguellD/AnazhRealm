@@ -900,7 +900,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // [-- eval "<code>" | bild px py pz lx ly lz … | schirm]` — hin, warten, bis die Stufen der Ankunft stehen, der innere Akt, zurück
         const k = argv.indexOf("--");
         const vorn = a.indexOf("--") < 0 ? a : a.slice(0, a.indexOf("--"));
-        if (opt("--ort") == null && !([0, 1].every((i) => vorn[i] != null && Number.isFinite(Number(vorn[i])))))
+        // ein Werk-Ziel (`--ziel "werk <wort>"`, A76a) findet seinen Ort in der Seite, die Tür fragt sie nach seiner Lage
+        if (opt("--ort") == null && !/^\s*werk\s/i.test(String(opt("--ziel") || "")) && !([0, 1].every((i) => vorn[i] != null && Number.isFinite(Number(vorn[i])))))
             throw new Absage("schau: der Ort fehlt oder ist keine Zahl — `schau <x> <z>` oder `schau --ort <id>`; die Welt bleibt unberührt");
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));

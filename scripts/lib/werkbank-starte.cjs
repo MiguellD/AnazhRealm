@@ -4158,7 +4158,7 @@ async function starte() {
                     const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier|werk)\b/i.exec(String(b.ziel)) || [])[1] : null;
                     // DIE BÜHNE DES ENTWURFS (A76): ein Werk-Ziel trägt die Pose seiner Bühne (`artifacts/entwurf/<wort>/buehne.json`, `werkBuehnePose`)
                     const buehneDatei = dingArt && dingArt.toLowerCase() === "werk" ? path.join(root, "artifacts", "entwurf", String(b.ziel).trim().split(/\s+/).pop().toLowerCase(), "buehne.json") : null; // prettier-ignore
-                    const dingZiel = buehneDatei ? { ziel: b.ziel, buehne: fs.existsSync(buehneDatei) ? JSON.parse(fs.readFileSync(buehneDatei, "utf8")) : null } : b.ziel; // prettier-ignore
+                    const dingZiel = buehneDatei ? { ziel: b.ziel, buehne: fs.existsSync(buehneDatei) ? JSON.parse(fs.readFileSync(buehneDatei, "utf8")) : null, x: b.x != null ? +b.x : undefined, z: b.z != null ? +b.z : undefined } : b.ziel; // prettier-ignore
                     if (b.ziel && !dingArt) return send({ fehler: `schau: das Ziel „${b.ziel}“ ist keins von wagen <nr> · leib <name|nr> · bau <nr|rolle> · tier <art> (vorn optional „<Siedlung>:“); die Welt bleibt unberührt` }); // prettier-ignore
                     const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : dingArt ? ["boden"] : ["boden", "bauten"]; // prettier-ignore
                     const heimStufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten"];
@@ -4167,6 +4167,11 @@ async function starte() {
                     // `schau: true` (platz3 B3d, `schauAnkunft`): eine freie Stelle stellt nur, das Plateau der Schau ist ihre Ankunft
                     const zurueckLast = aktOrt ? { ort: aktOrt, sicht: aktSicht || undefined } : { x: +heim.x.toFixed(2), z: +heim.z.toFixed(2), schau: true }; // prettier-ignore
                     const ziel = b.ort ? { ort: b.ort, pose: b.pose, sicht: b.sicht } : { x: +b.x, z: +b.z, schau: true };
+                    // DAS WERK FINDET SEINEN ORT (A76a): `schau --ziel "werk <wort>"` ohne `<x> <z>` fragt die Seite nach der Lage des Werks
+                    if (buehneDatei && !b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) {
+                        const lage = await page.evaluate((d, t) => { const L = (0, eval)("(" + t + ")")(d); return L && L.lage; }, dingZiel, SCHAU_DING_TEXT).catch(() => null); // prettier-ignore
+                        if (Array.isArray(lage)) [ziel.x, ziel.z] = lage;
+                    }
                     if (!b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) return send({ fehler: "schau: der Ort fehlt — `--ort <id>` oder `<x> <z>`; die Welt bleibt unberührt" }); // prettier-ignore
                     const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
                     // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe TRÄGT (`SCHAU_RUHT`: leer, oder seit

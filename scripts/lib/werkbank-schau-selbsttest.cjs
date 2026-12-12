@@ -113,18 +113,31 @@ function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
     const f = [...lebewesenSelbsttest().map((x) => "Finder: " + x), ...AA.wahlReiheSelbsttest().map((x) => "Blick-Wahl: " + x)];
     if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
-    // die Pose des Entwurfs am Werk (A76): die Bühne des Motorrads, um 90° gedreht an (100, 5, -40) — Abstand 4,16 m, Höhe 19,5°,
-    // der waagrechte Bildwinkel bleibt; der Nerv schweigt an der Pose und feuert, wenn das Auge 5 % weiter steht
+    // die Pose des Entwurfs am Werk (A76a GANZ UND FREI): die Bühne des Motorrads, um 90° gedreht an (100, 5, -40) — das Auge zielt auf
+    // die Mitte der Kiste, der senkrechte Bildwinkel bleibt 36° an 16:9 (contain), jede der 8 Ecken steht im Rahmen; die alte Pose
+    // (Ursprung + Bühnen-Ziel, 29,1°) schnitt die Kiste; eine Bau-Kiste in der Sicht dreht das Auge, bis die Strecke frei ist; der Nerv
+    // schweigt an der Pose und feuert, wenn das Auge 5 % weiter steht oder eine Ecke den Rahmen verlässt
     {
-        const { werkBuehnePose: WP, werkBuehneHaelt: WH } = WERKBANK_NAMEN;
-        const B = { fov: 36, aspect: 1.4222, kamera: { ort: [2.25, 2.12, 3.22], ziel: [-0.03, 0.73, 0.03] } };
-        const P = WP({ x: 100, y: 5, z: -40, gier: Math.PI / 2 }, B, 16 / 9);
-        const dP = Math.hypot(P.px - P.lx, P.py - P.ly, P.pz - P.lz);
-        if (Math.abs(dP - 4.16) > 0.03 || Math.abs(P.px - P.lx - 3.19) > 0.02 || Math.abs(P.pz - P.lz + 2.28) > 0.02) f.push(`die Pose des Entwurfs steht falsch (${dP.toFixed(2)} m, Δx ${(P.px - P.lx).toFixed(2)}, Δz ${(P.pz - P.lz).toFixed(2)})`); // prettier-ignore
-        if (Math.abs(P.fov - 29.1) > 0.3) f.push(`der Bildwinkel der Pose hält den waagrechten des Entwurfs nicht (${P.fov}° statt 29,1°)`);
+        const { werkBuehnePose: WP, werkBuehneHaelt: WH, werkImRahmen: IR } = WERKBANK_NAMEN;
+        const B = { fov: 36, aspect: 1.4222, groesse: [2.13, 1.54, 0.57], kamera: { ort: [2.25, 2.12, 3.22], ziel: [-0.03, 0.73, 0.03] } };
+        const E = { x: 100, y: 5, z: -40, gier: Math.PI / 2 };
+        const P = WP(E, B, 16 / 9);
+        const R = IR(P, 16 / 9);
+        if (Math.abs(P.fov - 36) > 0.1) f.push(`der Bildwinkel der Pose enthält die Bühne nicht (${P.fov}° statt 36°)`);
+        if (R.drin !== 8) f.push(`die Pose trägt ${R.drin} von 8 Ecken des Werks im Rahmen (|ndc| ${R.max})`);
+        const alt = { px: 100 + 3.22, py: 5 + 2.12, pz: -40 - 2.25, lx: 100 + 0.03, ly: 5.73, lz: -40 + 0.03, fov: 29.1, punkte: P.punkte };
+        const RA = IR(alt, 16 / 9);
+        if (RA.drin === 8) f.push("die alte Pose (Ursprung + Bühnen-Ziel, 29,1°) trüge das Werk ganz — der Vorversuch misst nichts");
         if (WH(P, B)) f.push("der Nerv der Pose feuert an der Pose");
         const W = { ...P, px: P.lx + 1.05 * (P.px - P.lx), py: P.ly + 1.05 * (P.py - P.ly), pz: P.lz + 1.05 * (P.pz - P.lz) };
         if (!WH(W, B)) f.push("der Nerv der Pose schweigt bei 5 % Abstand");
+        if (!WH({ ...P, fov: 20 }, B)) f.push("der Nerv der Pose schweigt, wenn eine Ecke den Rahmen verlässt");
+        // eine Hauswand 2 × 2 m in der Sicht, 65 % des Wegs vom Werk zum Auge
+        const mx = P.lx + 0.65 * (P.px - P.lx), mz = P.lz + 0.65 * (P.pz - P.lz); // prettier-ignore
+        const Q = WP(E, B, 16 / 9, { bauten: [{ cx: mx, cz: mz, phi: 0.4, ex: 1, ez: 1 }] });
+        if (!Q.frei || Q.dreh === 0) f.push(`ein Haus in der Sicht dreht das Auge nicht (Drehung ${Q.dreh}°, frei ${Q.frei})`);
+        if (IR(Q, 16 / 9).drin !== 8) f.push("die gedrehte Pose trägt das Werk nicht ganz");
+        if (WP(E, B, 16 / 9, { bauten: [{ cx: P.lx, cz: P.lz, phi: 0, ex: 5, ez: 5 }] }).dreh !== 0) f.push("die Kiste um das Werk selbst dreht das Auge");
     }
     // die Sichtung reist als Text in die Seite: jede ihrer Bindungen wird dort eine Funktion (werk 33)
     {
