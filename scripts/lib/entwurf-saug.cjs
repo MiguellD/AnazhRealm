@@ -487,12 +487,48 @@ function entwurfDerReihe(worte, ordner = ORDNER) {
     const g = da.find((d) => w.has(d.toLowerCase()) && fs.existsSync(path.join(ordner, d, "bild.jpg")) && fs.existsSync(path.join(ordner, d, "index.html")));
     return g ? { gegenstand: g, bild: path.join(ordner, g, "bild.jpg"), html: path.join(ordner, g, "index.html") } : null;
 }
-// der Griff: Werk-Worte → { gegenstand, bild, sicht } in EINEM Ruf (null, wenn kein Entwurf)
+// der Griff: Werk-Worte → { gegenstand, bild, sicht, vorzug } in EINEM Ruf (null, wenn kein Entwurf)
 function entwurfBuehne(worte, ordner = ORDNER) {
     const e = entwurfDerReihe(worte, ordner);
     if (!e) return null;
-    const z = buehneZahlen(nurCode(fs.readFileSync(e.html, "utf8")));
-    return { ...e, zahlen: z, sicht: buehneSicht(z, e.gegenstand) };
+    const html = fs.readFileSync(e.html, "utf8");
+    const z = buehneZahlen(nurCode(html));
+    return { ...e, zahlen: z, sicht: buehneSicht(z, e.gegenstand), vorzug: entwurfVorzug(html) };
+}
+// DIE WAHL DES ENTWURFS (platz3 A71; Hartley & Zisserman 2004: ein Bildabgleich gilt nur über Korrespondenzen DESSELBEN Objekts —
+// ohne sie ist jede Überdeckung bedeutungslos): die Reihe neben artifacts/entwurf/<g>/bild.jpg zeigt <g> oder sie nennt keine Zahl
+const woerter = (s) => String(s || "").toLowerCase().split(/[^a-zäöüß0-9]+/).filter(Boolean); // prettier-ignore
+// (rein) der Gegenstand aus der Referenz der Reihe: …/entwurf/<g>/bild.jpg → <g>, sonst null
+function entwurfAusNeben(neben) {
+    for (const d of [].concat(neben || [])) {
+        const t = String(d).replace(/\\/g, "/").split("/");
+        const i = t.lastIndexOf("entwurf");
+        if (i >= 0 && t.length === i + 3 && /^bild\.(jpe?g|png)$/i.test(t[i + 2])) return t[i + 1].toLowerCase();
+    }
+    return null;
+}
+// (rein) der Vorzug der Entwurfs-Seite: der Knopf, den sie beim Laden anschaltet (`name==='Supersport') b.classList.add('on')`)
+function entwurfVorzug(html) {
+    const m = /===\s*['"]([^'"]+)['"]\s*\)\s*\w+\.classList\.add\(\s*['"]on['"]/.exec(String(html || ""));
+    return m ? m[1].toLowerCase() : null;
+}
+// (rein) passt, was die Seite zeigt, zum Gegenstand? — ein Wort des Gezeigten IST der Gegenstand (motorrad_supersport → motorrad)
+function gegenstandPasst(g, gezeigt) {
+    return !!g && woerter(gezeigt).includes(String(g).toLowerCase());
+}
+// (rein) das Wort der Brücke, das den Gegenstand zeigt: genau g · das Wort mit g UND dem Vorzug · das erste mit g — sonst null
+function wahlDesEntwurfs(g, dsl, vorzug) {
+    const L = [].concat(dsl || []).map(String);
+    if (!g) return null;
+    const mit = L.filter((w) => woerter(w).includes(g));
+    if (L.includes(g)) return g;
+    return mit.find((w) => vorzug && woerter(w).includes(vorzug)) || mit[0] || null;
+}
+// (rein) die Zeile der Gegenprobe: gezeigt ≠ Entwurf → ROT mit beiden Namen, nie eine Zahl; passt → null
+function entwurfFremd(g, gezeigt, wort) {
+    if (!g || gegenstandPasst(g, gezeigt)) return null;
+    const was = String(gezeigt || "—").replace(/\s+/g, " ").trim().slice(0, 80) || "—";
+    return `ENTWURF ${g} neben, die Seite zeigt „${was}“ — ${wort ? `das Wort „${wort}“ an die Brücke stellte ihn nicht` : `ihre Brücke trägt kein Wort mit „${g}“`}: kein Abgleich, keine Zahl`; // prettier-ignore
 }
 // (rein) die EINE Zeile der Reihe zum Entwurf: welcher die Sicht trägt — oder laut, dass die Wahl der Seite keinen trifft
 function entwurfZeile(eb, wahl, liste) {
@@ -675,6 +711,12 @@ function selbsttest() {
     const wahlGarage = entwurfDerReihe("garage Group motorrad_supersport motorrad_supersport", tmp);
     pruef("Wahl der Seite: presetId motorrad_supersport trifft motorrad (der Unterstrich trennt)", wahlGarage && wahlGarage.gegenstand === "motorrad", wahlGarage && wahlGarage.gegenstand); // prettier-ignore
     fs.rmSync(tmp, { recursive: true, force: true });
+    pruef("A71 Gegenstand aus neben: …/entwurf/motorrad/bild.jpg → motorrad, ein fremdes Bild → null", entwurfAusNeben(["artifacts\\entwurf\\motorrad\\bild.jpg"]) === "motorrad" && entwurfAusNeben(["referenz/anker/x/bild.jpg"]) === null, entwurfAusNeben(["artifacts/entwurf/motorrad/bild.jpg"])); // prettier-ignore
+    pruef("A71 Gegenprobe: gt neben motorrad ist fremd (ROT mit beiden Namen), motorrad_supersport passt", !gegenstandPasst("motorrad", "gt gt vehicle gt") && gegenstandPasst("motorrad", "vehicle motorrad_supersport") && /ENTWURF motorrad neben, die Seite zeigt „gt“.*keine Zahl/.test(entwurfFremd("motorrad", "gt", "motorrad_supersport")) && entwurfFremd("motorrad", "motorrad_cafe", "x") === null, entwurfFremd("motorrad", "gt", "motorrad_supersport")); // prettier-ignore
+    const dslG = ["gt", "supersport", "motorrad_cafe", "motorrad_supersport", "probefahrt"];
+    pruef("A71 Wort des Entwurfs: der Vorzug der Seite (supersport) vor der Reihenfolge, genau g vor allem, ohne Treffer null", wahlDesEntwurfs("motorrad", dslG, "supersport") === "motorrad_supersport" && wahlDesEntwurfs("motorrad", dslG, null) === "motorrad_cafe" && wahlDesEntwurfs("aufzug", ["haus", "aufzug", "dorf"], null) === "aufzug" && wahlDesEntwurfs("moos", dslG, null) === null, wahlDesEntwurfs("motorrad", dslG, "supersport")); // prettier-ignore
+    pruef("A71 Vorzug aus der Entwurfs-Seite: der Knopf, den sie anschaltet", entwurfVorzug("if(name==='Supersport')b.classList.add('on');") === "supersport" && entwurfVorzug("<html></html>") === null, entwurfVorzug("if(name==='Supersport')b.classList.add('on');")); // prettier-ignore
+    pruef("A71 gereichte Wahl findet keinen Entwurf: nur das Gezeigte zählt (gt mit Wahl-JSON presetId motorrad ist fremd)", !gegenstandPasst("motorrad", "garage vehicle gt") && entwurfFremd("aufzug", "haus", null) !== null, entwurfFremd("aufzug", "haus", null)); // prettier-ignore
     const zl = entwurfZeile(null, "gt gt", ["aufzug", "motorrad"]);
     const zt = entwurfZeile({ gegenstand: "aufzug", sicht: si }, "aufzug", []);
     pruef("Zeile: ohne Treffer laut mit Wahl und Liste, mit Treffer Gegenstand und fov", /ENTWURF keiner.*gt gt.*aufzug · motorrad/.test(zl) && /ENTWURF aufzug.*fov 34/.test(zt), zl + " | " + zt); // prettier-ignore
@@ -683,7 +725,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile };
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile, entwurfAusNeben, entwurfVorzug, gegenstandPasst, wahlDesEntwurfs, entwurfFremd }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
