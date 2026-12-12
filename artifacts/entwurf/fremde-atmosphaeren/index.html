@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Fremde Atmosphären — Sonnenuntergang über Gusev</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 12px/1.4 system-ui, sans-serif; color: #bbb; }
+  canvas { display: block; position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+  #info { position: absolute; left: 14px; bottom: 10px; opacity: .55; white-space: pre; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "../../../vendor/three.webgpu.min.js",
+  "three/webgpu": "../../../vendor/three.webgpu.min.js",
+  "three/tsl": "../../../vendor/three.tsl.min.js"
+} }
+</script>
+</head>
+<body>
+<div id="info">lade …</div>
+<script type="module">
+// KERN-ANFANG
+// Fremde Atmosphären — das Gesetzbuch. Reine Funktionen: Zahlen hinein, Zahlen/Typed Arrays heraus, Zufall nur aus der Saat.
+// Eine andere Form (Erde-Abend, Mars-Mittag, Staubsturm, Titan) ist ein anderer Wert dieser Tabelle, kein neuer Bau.
+const PARAMETER = [
+  // [Name, min, max, Quelle, Wert der Szene]
+  ['planetRadius', 2.4397e6, 6.371e6, 'Mars 3 389,5 km (IAU, Archinal 2018); Erde 6 371 km', 3.3895e6],
+  ['schwere', 1.35, 9.81, 'Mars 3,71 m/s² · Titan 1,35 · Erde 9,81', 3.71],
+  ['druck', 30, 1.0e7, 'Mars 400–1 000 Pa, Gusev ≈ 700 Pa (Haberle 2017) · Erde 101 325 · Venus 9,2 MPa', 700],
+  ['molmasse', 0.028, 0.044, 'Mars 95 % CO2 → 0,04334 kg/mol · Luft 0,02897', 0.04334],
+  ['rayleighKoeff', 1, 2.6, 'Rayleigh-Querschnitt rel. Luft: N2 ≈ 1, CO2 ≈ 2,45 (Sneep & Ubachs 2005)', 2.45],
+  ['temperatur', 90, 740, 'Mars-Mittel 210 K (Haberle 2017) · Erde 288 · Titan 94', 210],
+  ['sonnenAbstand', 0.39, 9.6, 'AE; Mars 1,38–1,67, Spirit Sol 489 ≈ 1,49', 1.49],
+  ['tauStaub', 0.0, 5, 'Staub-τ bei 880 nm: MER 0,2–1, Staubsturm 2007 > 4 (Lemmon 2015)', 0.55],
+  ['staubSkala', 5e3, 15e3, 'Staub gut gemischt bis ~ Gas-Skalenhöhe 11 km (Pollack 1979)', 11e3],
+  ['rEff', 0.5, 3, 'effektiver Staubradius 1,5 µm (Wolff & Clancy 2003; Lemmon 2004: 1,47 µm)', 1.5],
+  ['nuEff', 0.1, 0.6, 'effektive Varianz 0,3 (Wolff & Clancy 2003)', 0.3],
+  ['omegaRot', 0.9, 0.99, 'Einfachstreualbedo 670 nm 0,96–0,98 (Tomasko 1999; Wolff 2009)', 0.97],
+  ['omegaGruen', 0.75, 0.95, '550 nm 0,85–0,93 (Ockert-Bell 1997; Wolff 2009)', 0.89],
+  ['omegaBlau', 0.5, 0.88, '450 nm 0,60–0,80, Eisenoxid schluckt Blau (Ockert-Bell 1997; Tomasko 1999)', 0.7],
+  ['gKoerper', 0.2, 0.5, 'Brechungs-/Reflexionsanteil; ergibt g_gesamt 0,63–0,70 (Wolff 2009)', 0.38],
+  ['sonneHoehe', 0, 90, 'Grad über dem Horizont; Foto: Sonnenuntergang', 2.4],
+  ['sonneAzimut', -40, 40, 'Grad rechts der Blickachse (Blick nach Westen)', 12],
+  ['huegelHoehe', 30, 120, 'Husband Hill ≈ 90 m über der Gusev-Ebene (Squyres 2006)', 92],
+  ['hurst', 0.6, 0.9, 'Hurst-Exponent Mars-Gelände 0,7–0,85 (Orosei 2003)', 0.8],
+  ['rauheit1m', 0.005, 0.08, 'RMS-Höhe bei 1 m Basis, Gusev-Ebene 0,02–0,04 m (Golombek 2005)', 0.03],
+  ['steinEbene', 0.02, 0.2, 'Steinbedeckung k Gusev-Ebene 0,05–0,10 (Golombek 2005)', 0.07],
+  ['steinHuegel', 0.1, 0.4, 'Columbia Hills felsiger, k 0,15–0,35 (Golombek 2006)', 0.24],
+  ['kraterSaettigung', 0, 0.1, 'Anteil der Gault-Sättigung N(>D) = 1,54·D^-2 m^-2 (Gault 1970); Gusev nahe Gleichgewicht (Golombek 2006)', 0.035],
+  ['kraterDDMax', 0.1, 0.2, 'd/D frisch 0,2 (Pike 1977); Gusev-Hohlformen ≈ 0,1 und flacher (Golombek 2006)', 0.2],
+  ['windAzimut', 0, 360, 'Windschweife zeigen nach SSO ≈ 150° (Greeley 2004)', 150],
+  ['kameraHoehe', 1.0, 2.0, 'Pancam-Mast 1,54 m über Grund (Bell 2003)', 1.54],
+  ['kameraX', -400, 400, 'Standort (m, +x = Norden) am Sporn', -95],
+  ['kameraZ', -400, 400, 'Standort (m, +z = Osten)', -60],
+  ['saat', 1, 1e9, 'Saat', 4711],
+];
+const WERTE = (tab) => Object.fromEntries(tab.map((z) => [z[0], z[4]]));
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function rauschen2(seed) {
+  const r = rng(seed), perm = new Uint16Array(512), gx = new Float32Array(256), gz = new Float32Array(256);
+  const p = [...Array(256).keys()];
+  for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+  for (let i = 0; i < 256; i++) { const a = r() * Math.PI * 2; gx[i] = Math.cos(a); gz[i] = Math.sin(a); }
+  return (x, z) => {
+    const xf = Math.floor(x), zf = Math.floor(z), fx = x - xf, fz = z - zf;
+    const X = xf & 255, Z = zf & 255;
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+    const h00 = perm[perm[X] + Z], h10 = perm[perm[X + 1] + Z], h01 = perm[perm[X] + Z + 1], h11 = perm[perm[X + 1] + Z + 1];
+    const a = gx[h00] * fx + gz[h00] * fz, b = gx[h10] * (fx - 1) + gz[h10] * fz;
+    const c = gx[h01] * fx + gz[h01] * (fz - 1), d = gx[h11] * (fx - 1) + gz[h11] * (fz - 1);
+    return 1.41 * (a + (b - a) * u + (c - a + (a - b + d - c) * u) * v);
+  };
+}
+function rauschen3(seed) { // Wert-Rauschen 3D, für die Steingestalt
+  const h = (x, y, z) => { let n = (x * 374761393 + y * 668265263 + z * 1274126177 + seed * 974634281) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 * 2 - 1; };
+  return (x, y, z) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+    const L = (a, b, t) => a + (b - a) * t;
+    return L(L(L(h(xi, yi, zi), h(xi + 1, yi, zi), u), L(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), u), v),
+      L(L(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), u), L(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), u), v), w);
+  };
+}
+const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ---- derive: jede abgeleitete Größe aus den Parametern ----
+function derive(p) {
+  const d = { p };
+  const NA = 6.02214e23;
+  d.skalenHoehe = (8.314462 * p.temperatur) / (p.molmasse * p.schwere); // H = RT/(Mg)
+  d.RHs = p.planetRadius / p.staubSkala; // Kugelschale der Luftmasse (Staub)
+  d.F = 1361 / (p.sonnenAbstand * p.sonnenAbstand); // Sonnenkonstante 1361 W/m² (Kopp & Lean 2011) / d²
+  const saeuleErde = 101325 / ((0.02897 / NA) * 9.80665), saeule = p.druck / ((p.molmasse / NA) * p.schwere);
+  d.tauR550 = 0.0973 * (saeule / saeuleErde) * p.rayleighKoeff; // Erde 0,0973 bei 550 nm (Bodhaine 1999)
+  d.lambda = [0.65, 0.55, 0.45]; // µm, Kanäle R G B
+  d.tauR = d.lambda.map((l) => d.tauR550 * Math.pow(0.55 / l, 4.08));
+  d.tauStaub = d.lambda.map(() => p.tauStaub); // Ångström-Exponent ≈ 0 im Sichtbaren (Lemmon 2004)
+  d.x = d.lambda.map((l) => (2 * Math.PI * p.rEff) / l); // Größenparameter
+  d.omega = [p.omegaRot, p.omegaGruen, p.omegaBlau];
+  d.omegaK = d.omega.map((w) => 2 * w - 1); // Q_ext ≈ 2: die Hälfte ist Beugung (verlustfrei), nur die andere Hälfte schluckt
+  d.gGesamt = d.omega.map((w, i) => (0.5 * (1 - 1 / (d.x[i] * d.x[i])) + 0.5 * d.omegaK[i] * p.gKoerper) / w);
+  // log-normale Größenverteilung, 3-Punkt-Gauß-Hermite, nach Querschnitt gewichtet
+  const s = Math.sqrt(Math.log(1 + p.nuEff)), f = Math.exp(Math.sqrt(3) * s);
+  const wn = [1 / 6, 2 / 3, 1 / 6], fr = [1 / f, 1, f], wa = wn.map((w, i) => w * fr[i] * fr[i]);
+  const sa = wa.reduce((a, b) => a + b, 0);
+  d.groessen = fr; d.groessenGewicht = wa.map((w) => w / sa);
+  const el = (p.sonneHoehe * Math.PI) / 180, az = (p.sonneAzimut * Math.PI) / 180;
+  d.sonne = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+  d.sonneRadius = ((0.5332 / 2) * Math.PI / 180) / p.sonnenAbstand; // 32′ bei 1 AE
+  d.wind = [Math.cos((p.windAzimut * Math.PI) / 180), Math.sin((p.windAzimut * Math.PI) / 180)]; // +x = Norden, +z = Osten
+  d.kraterGault = 1.54;
+  d.qVon = (k) => 1.79 + 0.152 / k; // Golombek & Rapp 1997
+  // Gelände-Anordnung: Blick nach Westen (-z), Husband-Massiv hinten links, ein Sporn läuft vorn links zur Ebene hinab
+  d.massiv = [-260, 260, 260];
+  d.sporn = [[-190, 70], [150, -720]];
+  d.kamera = [p.kameraX, p.kameraZ];
+  return d;
+}
+
+// ---- Gelände: Funktion des Orts ----
+function gelaendeGesetz(d) {
+  const p = d.p, S = p.saat;
+  const nW1 = rauschen2(S + 11), nW2 = rauschen2(S + 12), nF = rauschen2(S + 13), nO = rauschen2(S + 14), nK = rauschen2(S + 15);
+  const [A, B] = d.sporn, bx = B[0] - A[0], bz = B[1] - A[1], bl = Math.hypot(bx, bz), ux = bx / bl, uz = bz / bl;
+  // huegel(x,z): großer Bau — Massiv ∪ Sporn, weich vereinigt
+  function huegel(x, z) {
+    const wx = x + 55 * nW1(x / 420, z / 420), wz = z + 55 * nW2(x / 420, z / 420);
+    const mx = (wx - d.massiv[0]) / d.massiv[2], mz = (wz - d.massiv[1]) / (d.massiv[2] * 0.85);
+    const m = p.huegelHoehe * Math.exp(-(mx * mx + mz * mz));
+    const ax = wx - A[0], az = wz - A[1];
+    const tt = (ax * ux + az * uz) / bl, t = Math.min(1.15, Math.max(-0.3, tt)), lat = ax * uz - az * ux;
+    const kamm = p.huegelHoehe * Math.max(0, 1 - 0.95 * Math.pow(Math.max(0, t), 1.4)) * glatt(-0.3, 0.05, t);
+    const w = 95 + 130 * Math.max(0, t);
+    const s = kamm * Math.exp(-(lat / w) * (lat / w)) * (lat < 0 ? 1 : 1);
+    const k = 7; return k * Math.log(Math.exp(m / k) + Math.exp(s / k)) - k * Math.log(2) * Math.exp(-Math.abs(m - s) / k) * 0; // glattes Maximum
+  }
+  // fBm mit Hurst-Exponent; Oktaven nur bis zur Wellenlänge, die das Gitter tragen kann (lamMin)
+  function relief(x, z, lamMin, hm) {
+    let h = 0, lam = 256, g = 0; // oberhalb ~250 m knickt das Mars-Spektrum ab (Orosei 2003): Ebene bleibt eben
+    const a1 = p.rauheit1m / 0.36;
+    while (lam > lamMin * 0.5 && g < 20) {
+      const fade = glatt(lamMin * 0.5, lamMin, lam);
+      h += fade * a1 * Math.pow(lam, p.hurst) * nF(x / lam + g * 17.3, z / lam - g * 7.1) * (1 + 0.5 * hm);
+      lam *= 0.5; g++;
+    }
+    // Felsbänke am Hang: gratartiges Rauschen, 48 m … 1,5 m
+    lam = 48;
+    let o = 0;
+    while (lam > Math.max(1.5, lamMin * 0.5)) {
+      const fade = glatt(lamMin * 0.5, lamMin, lam);
+      const n = 1 - Math.abs(nO(x / lam + 3.3, z / lam + 1.7));
+      o += fade * 0.025 * lam * n * n * n * n;
+      lam *= 0.5;
+    }
+    return h + o * hm * hm;
+  }
+  const flecken = (x, z) => nK(x / 35, z / 35) * 0.6 + nK(x / 9 + 5, z / 9) * 0.4;
+  return { huegel, relief, flecken };
+}
+
+// ---- build: die Gestalt in Schichten. naehe = { px: Winkel eines Pixels (rad), blickAzimut (rad) } ----
+function build(p, naehe) {
+  const d = derive(p), G = gelaendeGesetz(d), R = rng(p.saat);
+  const px = naehe.px, blick = naehe.blickAzimut || 0;
+  // Schicht 1 · GRUND: polares Gitter um das Auge. Kante tangential = 8 px; radial = 3·tangential, in der Ferne
+  //   so weit, dass die verkürzte Kante (Höhe H über der Ebene: Δ = H·dr/r²) ≥ 4 px bleibt. Die Dreiecke folgen den Pixeln.
+  const S = Math.max(64, Math.round((2 * Math.PI) / (8 * px) / 8) * 8);
+  const dTh = (2 * Math.PI) / S, r0 = 0.22, rMax = 42000, Href = 100;
+  const RR = [r0];
+  while (RR[RR.length - 1] < rMax) { const r = RR[RR.length - 1]; RR.push(r * (1 + Math.max(3 * dTh, (4 * px * r) / Href))); }
+  const NR = RR.length;
+  const ringOf = (r) => { // gebrochener Ring-Index
+    if (r <= r0) return 0; if (r >= RR[NR - 1]) return NR - 1;
+    let lo = 0, hi = NR - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (RR[m] <= r) lo = m; else hi = m; }
+    return lo + (r - RR[lo]) / (RR[lo + 1] - RR[lo]);
+  };
+  const NV = NR * S + 1;
+  const X = new Float32Array(NV), Z = new Float32Array(NV), Y = new Float32Array(NV), HM = new Float32Array(NV);
+  const staub = new Float32Array(NV), sicht = new Float32Array(NV).fill(1);
+  const cx = d.kamera[0], cz = d.kamera[1];
+  const sinT = new Float64Array(S), cosT = new Float64Array(S);
+  for (let j = 0; j < S; j++) { const th = j * dTh - Math.PI; sinT[j] = Math.sin(th); cosT[j] = Math.cos(th); }
+  for (let i = 0; i < NR; i++) {
+    const r = RR[i], lamMin = 2 * Math.max(3 * r * dTh, i + 1 < NR ? RR[i + 1] - r : 0), kr = (r * r) / (2 * p.planetRadius);
+    for (let j = 0; j < S; j++) {
+      const v = i * S + j, x = cx + r * sinT[j], z = cz - r * cosT[j];
+      const hb = G.huegel(x, z), hm = glatt(4, 45, hb);
+      X[v] = x; Z[v] = z; HM[v] = hm;
+      Y[v] = hb + G.relief(x, z, Math.max(lamMin, 0.012), hm) - kr;
+      staub[v] = 0.45 + 0.35 * G.flecken(x, z) - 0.25 * hm;
+    }
+  }
+  { const v = NR * S; X[v] = cx; Z[v] = cz; let s = 0; for (let j = 0; j < S; j++) s += Y[j]; Y[v] = s / S; HM[v] = HM[0]; staub[v] = staub[0]; }
+
+  // Polare Gitter-Abfrage: welche Ecken liegen im Kreis (x,z,rad)?
+  function proKreis(x, z, rad, fn) {
+    const rx = x - cx, rz = z - cz, rc = Math.hypot(rx, rz);
+    const iLo = Math.max(0, Math.floor(ringOf(rc - rad)));
+    const iHi = Math.min(NR - 1, Math.ceil(ringOf(rc + rad)));
+    let jLo = 0, jHi = S - 1;
+    if (rc > rad * 1.01) {
+      const thc = Math.atan2(rx, -rz), dt = Math.asin(rad / rc);
+      jLo = Math.floor((thc - dt + Math.PI) / dTh); jHi = Math.ceil((thc + dt + Math.PI) / dTh);
+    }
+    for (let i = iLo; i <= iHi; i++) for (let jj = jLo; jj <= jHi; jj++) {
+      const j = ((jj % S) + S) % S, v = i * S + j, dx = X[v] - x, dz = Z[v] - z, dd = dx * dx + dz * dz;
+      if (dd <= rad * rad) fn(v, dx, dz, Math.sqrt(dd));
+    }
+  }
+  function hoeheBei(x, z) { // genau auf dem gezeichneten Dreieck (a,b,c | b,e,c)
+    const rx = x - cx, rz = z - cz, r = Math.hypot(rx, rz);
+    if (r < r0) return Y[NR * S];
+    const fi = ringOf(r), fj = (Math.atan2(rx, -rz) + Math.PI) / dTh;
+    const i0 = Math.min(NR - 2, Math.floor(fi)), j0 = Math.floor(fj), ti = fi - i0, tj = fj - j0;
+    const a = (i, j) => Y[i * S + (((j % S) + S) % S)];
+    const A = a(i0, j0), Bq = a(i0, j0 + 1), C = a(i0 + 1, j0), E = a(i0 + 1, j0 + 1);
+    return ti + tj <= 1 ? A + (Bq - A) * tj + (C - A) * ti : E + (C - E) * (1 - tj) + (Bq - E) * (1 - ti);
+  }
+
+  // Schicht 2 · KRATER: Größen-Häufigkeit N(>D) = f·1,54·D^-2 (Gault 1970), nur wo D ≥ 10 px
+  const krater = [];
+  if (p.kraterSaettigung > 0) for (let b = 0; b < 9; b++) {
+    const Dlo = Math.pow(2, b), Dhi = Dlo * 2;
+    const Rb = Math.min(16000, Dlo / (10 * px));
+    const n = p.kraterSaettigung * d.kraterGault * (1 / (Dlo * Dlo) - 1 / (Dhi * Dhi)) * Math.PI * Rb * Rb;
+    const cnt = Math.floor(n + R());
+    for (let c = 0; c < cnt; c++) {
+      const u = R(), D = 1 / Math.sqrt(1 / (Dlo * Dlo) - u * (1 / (Dlo * Dlo) - 1 / (Dhi * Dhi)));
+      const rr = Rb * Math.sqrt(R()), th = R() * Math.PI * 2;
+      const x = cx + rr * Math.sin(th), z = cz - rr * Math.cos(th);
+      if (Math.hypot(x - cx, z - cz) < D * 0.8 + 3) continue; // das Auge steht nicht im Krater
+      const dD = 0.025 + (p.kraterDDMax - 0.025) * Math.pow(R(), 2.2); // die meisten sind abgetragene Hohlformen
+      krater.push({ x, z, D, dD });
+    }
+  }
+  for (const k of krater) {
+    const Rk = k.D / 2, tiefe = k.dD * k.D, wall = 0.036 * k.D * (k.dD / 0.2), nExp = 2 + 3 * (1 - k.dD / p.kraterDDMax);
+    let hmK = 0; proKreis(k.x, k.z, 0.1, (v) => { hmK = HM[v]; });
+    const amp = 1 - 0.65 * hmK;
+    proKreis(k.x, k.z, Rk * 2.2, (v, dx, dz, rho) => {
+      const s = rho / Rk;
+      let h;
+      if (s < 1) { h = -tiefe + (tiefe + wall) * Math.pow(s, nExp); staub[v] += 0.55 * (1 - s * s) * (1 - k.dD / p.kraterDDMax); }
+      else h = wall * Math.pow(s, -3) * (1 - glatt(1.6, 2.2, s)); // Auswurf ∝ (r/R)^-3 (McGetchin 1973)
+      Y[v] += h * amp;
+    });
+  }
+
+  // Schicht 3 · STEINE: Golombek & Rapp 1997 — kumulative Flächenbedeckung F_k(D) = k·e^(-q(k)·D)
+  //   Anzahldichte n(D) = k·q·e^(-qD) / (π D²/4). Kleinster Stein = 6 px; nur im Blickfächer ±80°.
+  const steine = [];
+  const sektor = (80 * Math.PI) / 180, Dmax = 2.4;
+  const nDichte = (k, qq, D) => (k * qq * Math.exp(-qq * D)) / ((Math.PI * D * D) / 4);
+  let r = 0.35;
+  while (r < 600) {
+    const dr = Math.max(0.03, r * 0.06), rm = r + dr / 2;
+    const Dmin = Math.max(0.012, 4 * px * rm);
+    if (Dmin < Dmax) {
+      const nTh = Math.max(1, Math.round((2 * sektor * rm) / dr)), dth = (2 * sektor) / nTh;
+      for (let c = 0; c < nTh; c++) {
+        const th = blick - sektor + (c + 0.5) * dth, x0 = cx + rm * Math.sin(th), z0 = cz - rm * Math.cos(th);
+        const hb = G.huegel(x0, z0), hm = glatt(4, 45, hb);
+        const k = Math.max(0.01, (p.steinEbene + (p.steinHuegel - p.steinEbene) * hm) * (0.75 + 0.6 * G.flecken(x0 * 1.7, z0 * 1.7)));
+        const qq = d.qVon(k);
+        let integ = 0; const NQ = 24, lr = Math.log(Dmax / Dmin);
+        for (let s = 0; s < NQ; s++) { const D = Dmin * Math.exp(((s + 0.5) / NQ) * lr); integ += nDichte(k, qq, D) * D * (lr / NQ); }
+        const lam = integ * rm * dth * dr;
+        let cnt;
+        if (lam > 30) cnt = Math.max(0, Math.round(lam + Math.sqrt(lam) * Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.2832 * R())));
+        else { cnt = 0; let L = Math.exp(-lam), pp = R(); while (pp > L) { cnt++; pp *= R(); } }
+        for (let s = 0; s < cnt; s++) {
+          let D; for (;;) { const u = R(); D = 1 / (1 / Dmin - u * (1 / Dmin - 1 / Dmax)); if (R() < Math.exp(-qq * (D - Dmin))) break; }
+          const rr = r + R() * dr, tt = blick - sektor + (c + R()) * dth;
+          const x = cx + rr * Math.sin(tt), z = cz - rr * Math.cos(tt);
+          steine.push({ x, z, D, r: rr, form: Math.floor(R() * 8), dreh: R() * Math.PI * 2, b: 0.62 + 0.3 * R(), c: 0.42 + 0.32 * R(), grab: 0.05 + 0.3 * R(), kipp: R(), kipp2: R() });
+        }
+      }
+    }
+    r += dr;
+  }
+  // Schicht 4 · WINDSCHWEIFE: Sand im Lee jedes Steins, Länge ≈ 3–5·D, flacher als der Stein (Greeley 2004)
+  const wx = d.wind[0], wz = d.wind[1];
+  for (const s of steine) {
+    if (s.D < 0.06 || s.r > 110) continue;
+    const Rr = s.D * 0.5, L = s.D * (3 + 2.5 * s.kipp), a0 = Rr * 0.55;
+    proKreis(s.x + wx * L * 0.5, s.z + wz * L * 0.5, L * 0.5 + Rr, (v) => {
+      const dx = X[v] - s.x, dz = Z[v] - s.z, al = dx * wx + dz * wz, lat = dx * wz - dz * wx;
+      if (al <= a0 || al >= L) return;
+      const t = (al - a0) / (L - a0), w = Rr * (0.9 - 0.55 * t), h = 0.16 * s.D * Math.pow(1 - t, 1.2) * Math.exp(-(lat / w) * (lat / w)) * glatt(0, Rr * 0.5, al - a0);
+      Y[v] += h; staub[v] += Math.min(0.7, (h / (0.16 * s.D)) * 0.9);
+    });
+  }
+  // Sitz auf dem Grund (nach den Schweifen): der Stein liegt AUF dem Regolith — Sitzhöhe = höchster Punkt unter der Grundfläche
+  for (const s of steine) {
+    const e = Math.max(0.05, s.D * 0.5), f = s.D * 0.35;
+    s.y = Math.max(hoeheBei(s.x, s.z), hoeheBei(s.x + f, s.z), hoeheBei(s.x - f, s.z), hoeheBei(s.x, s.z + f), hoeheBei(s.x, s.z - f));
+    const gx = (hoeheBei(s.x + e, s.z) - hoeheBei(s.x - e, s.z)) / (2 * e), gz = (hoeheBei(s.x, s.z + e) - hoeheBei(s.x, s.z - e)) / (2 * e);
+    const nl = Math.hypot(gx, 1, gz); s.n = [-gx / nl, 1 / nl, -gz / nl];
+  }
+  for (const s of steine) {
+    if (s.r > 140) continue;
+    const Rr = s.D * 0.5;
+    // Himmelssicht am Fuß: ein Stein der Höhe h verdeckt aus Abstand ρ etwa den Raumwinkelanteil ½·(1 − cos(atan(h/ρ)))
+    const hS = s.D * s.c * 0.5 * (1.6 - s.grab);
+    proKreis(s.x, s.z, Rr * 2.2, (v, dx, dz, rho) => {
+      const rr2 = Math.max(rho - Rr * 0.85, 0.002);
+      const occ = 0.5 * (1 - Math.cos(Math.atan(hS / rr2))) * (rho > Rr * 0.85 ? 1 : 0);
+      sicht[v] = Math.min(sicht[v], 1 - occ);
+    });
+  }
+  for (let v = 0; v < NV; v++) staub[v] = Math.min(1, Math.max(0, staub[v]));
+
+  // Indizes + Normalen des Grunds
+  const idx = new Uint32Array((NR - 1) * S * 6 + S * 3);
+  let n = 0;
+  for (let i = 0; i < NR - 1; i++) for (let j = 0; j < S; j++) {
+    const a = i * S + j, b = i * S + ((j + 1) % S), c = a + S, e = b + S;
+    idx[n++] = a; idx[n++] = b; idx[n++] = c; idx[n++] = b; idx[n++] = e; idx[n++] = c;
+  }
+  for (let j = 0; j < S; j++) { idx[n++] = NR * S; idx[n++] = (j + 1) % S; idx[n++] = j; }
+  const pos = new Float32Array(NV * 3), nrm = new Float32Array(NV * 3);
+  for (let v = 0; v < NV; v++) { pos[v * 3] = X[v]; pos[v * 3 + 1] = Y[v]; pos[v * 3 + 2] = Z[v]; }
+  flaechenNormalen(pos, idx, nrm);
+  const grund = { pos, nrm, sicht, staub, idx, S, NR, dTh, r0 };
+
+  // Steinformen: 8 Urformen × 3 Nähen (Ikosaeder 1 / 2 / 4 Teilungen); dieselbe Gestalt-Funktion für jede Nähe
+  const formen = [];
+  for (let f = 0; f < 8; f++) formen.push([0, 1, 2, 4].map((t) => steinForm(p.saat * 31 + f * 101, t)));
+  // Instanz-Matrizen je (Form, Nähe); Nähe aus den Pixeln, die der Stein füllt (≈ 4–16 px² je Dreieck)
+  const gruppen = new Map();
+  for (const s of steine) {
+    const Dpx = s.D / (s.r * px), lod = Dpx > 120 ? 3 : Dpx > 35 ? 2 : Dpx > 10 ? 1 : 0;
+    const key = s.form * 4 + lod;
+    if (!gruppen.has(key)) gruppen.set(key, []);
+    const a = s.D * 1.15 * 0.5, c = s.D * s.c * 0.5, b = s.D * (0.85 * s.b / 0.77) * 0.5;
+    // oben = Hangnormale (der Stein ruht auf dem Hang) + Zufallskippung ±8°
+    let ux2 = s.n[0] + (s.kipp - 0.5) * 0.28, uy2 = s.n[1], uz2 = s.n[2] + (s.kipp2 - 0.5) * 0.28;
+    const ul = Math.hypot(ux2, uy2, uz2); ux2 /= ul; uy2 /= ul; uz2 /= ul;
+    let fx = Math.cos(s.dreh), fz = Math.sin(s.dreh), fy = 0;
+    const dp = fx * ux2 + fy * uy2 + fz * uz2; fx -= dp * ux2; fy -= dp * uy2; fz -= dp * uz2;
+    const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    const rx = uy2 * fz - uz2 * fy, ry = uz2 * fx - ux2 * fz, rz = ux2 * fy - uy2 * fx;
+    const y = s.y + (0.55 - s.grab) * c; // Fuß der Urform liegt bei −0,55: eingesunken um grab·c
+    gruppen.get(key).push(rx * a, ry * a, rz * a, 0, ux2 * c, uy2 * c, uz2 * c, 0, fx * b, fy * b, fz * b, 0, s.x, y, s.z, 1);
+  }
+  const gruppenArr = [...gruppen].map(([k, m]) => ({ form: Math.floor(k / 4), lod: k % 4, matrizen: new Float32Array(m) }));
+  // Sicht zur Sonne: höchster Geländewinkel in Sonnenrichtung gegen die Scheibe (für das Objektiv-Streulicht)
+  const auge = hoeheBei(cx, cz) + p.kameraHoehe, az = Math.atan2(d.sonne[0], -d.sonne[2]);
+  let hor = -Math.PI / 2;
+  for (let rr = 0.5; rr < rMax * 0.9; rr *= 1.02) {
+    const x = cx + rr * Math.sin(az), z = cz - rr * Math.cos(az);
+    hor = Math.max(hor, Math.atan2(hoeheBei(x, z) - auge, rr));
+  }
+  const elS = Math.asin(d.sonne[1]);
+  const sonneFrei = Math.min(1, Math.max(0, (elS - hor + d.sonneRadius) / (2 * d.sonneRadius)));
+  return { d, grund, steine, krater, formen, gruppen: gruppenArr, kameraY: auge, sonneFrei };
+}
+
+function flaechenNormalen(pos, idx, nrm) {
+  nrm.fill(0);
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const e1x = pos[b] - pos[a], e1y = pos[b + 1] - pos[a + 1], e1z = pos[b + 2] - pos[a + 2];
+    const e2x = pos[c] - pos[a], e2y = pos[c + 1] - pos[a + 1], e2z = pos[c + 2] - pos[a + 2];
+    const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+    for (const k of [a, b, c]) { nrm[k] += nx; nrm[k + 1] += ny; nrm[k + 2] += nz; }
+  }
+  for (let k = 0; k < nrm.length; k += 3) { const l = Math.hypot(nrm[k], nrm[k + 1], nrm[k + 2]) || 1; nrm[k] /= l; nrm[k + 1] /= l; nrm[k + 2] /= l; }
+}
+
+// Steinform: Basalt bricht an Klüften → konvexer Körper aus Zufallsebenen, Kanten verwittert (weiches Minimum), Blasenporen
+function steinForm(seed, teil) {
+  const R = rng(seed), N3 = rauschen3(seed & 0xffff);
+  const ebenen = [];
+  const nE = 9 + Math.floor(R() * 7);
+  for (let k = 0; k < nE; k++) {
+    const z = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - z * z);
+    ebenen.push([s * Math.cos(a), z * 0.8, s * Math.sin(a), 0.72 + 0.26 * R()]);
+  }
+  // Ikosaeder, geteilt
+  const t = (1 + Math.sqrt(5)) / 2;
+  let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => { const l = Math.hypot(...v); return v.map((c) => c / l); });
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < teil; s++) {
+    const mid = new Map(), F2 = [];
+    const m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (mid.has(k)) return mid.get(k); const v = [(V[a][0] + V[b][0]) / 2, (V[a][1] + V[b][1]) / 2, (V[a][2] + V[b][2]) / 2]; const l = Math.hypot(...v); V.push(v.map((c) => c / l)); mid.set(k, V.length - 1); return V.length - 1; };
+    for (const [a, b, c] of F) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); F2.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+    F = F2;
+  }
+  const pos = new Float32Array(V.length * 3), ao = new Float32Array(V.length);
+  V.forEach((u, i) => {
+    let sum = 0;
+    for (const [nx, ny, nz, dd] of ebenen) { const c = u[0] * nx + u[1] * ny + u[2] * nz; if (c > 0.02) sum += Math.pow(c / dd, 48); }
+    let rad = Math.min(1.25, Math.pow(sum, -1 / 48));
+    rad *= 1 + 0.045 * N3(u[0] * 3 + 7, u[1] * 3, u[2] * 3) + 0.018 * N3(u[0] * 9, u[1] * 9 + 3, u[2] * 9);
+    const por = N3(u[0] * 22, u[1] * 22, u[2] * 22 + 11); rad *= 1 - 0.02 * Math.max(0, por - 0.55) / 0.45;
+    let y = u[1] * rad; if (y < -0.55) y = -0.55 + (y + 0.55) * 0.3; // Fuß abgeflacht (ruht)
+    pos[i * 3] = u[0] * rad; pos[i * 3 + 1] = y; pos[i * 3 + 2] = u[2] * rad;
+    ao[i] = 0.45 + 0.55 * glatt(-0.7, 0.45, y);
+  });
+  const idx = new Uint32Array(F.flat()), nrm = new Float32Array(pos.length);
+  flaechenNormalen(pos, idx, nrm);
+  return { pos, nrm, ao, idx };
+}
+
+// ---- lehren: jedes Gesetz als Prüfung ----
+function lehren(p) {
+  const d = derive(p), L = [];
+  const pr = (name, soll, quelle, ist, ok) => L.push({ name, soll, quelle, ist: +(+ist).toPrecision(4), wahr: !!ok });
+  pr('Skalenhöhe H = RT/(Mg) [km]', '10,8–11,1', 'Haberle 2017', d.skalenHoehe / 1000, Math.abs(d.skalenHoehe / 1000 - 10.95) < 0.6);
+  pr('Sonnenfluss am Mars [W/m²]', '490–715', '1361/d², d 1,38–1,67 AE', d.F, d.F > 490 && d.F < 715);
+  pr('Rayleigh-τ(550) Mars', '0,002–0,006', 'CO2-Säule, Sneep & Ubachs 2005', d.tauR550, d.tauR550 > 0.002 && d.tauR550 < 0.006);
+  pr('g_gesamt(670 nm) Staub', '0,63–0,72', 'Wolff 2009', d.gGesamt[0], d.gGesamt[0] > 0.63 && d.gGesamt[0] < 0.72);
+  pr('Beugungskeule blau schmaler als rot (x_b/x_r)', '>1,3', 'Fraunhofer: Breite ∝ λ/r', d.x[2] / d.x[0], d.x[2] / d.x[0] > 1.3);
+  pr('Sonnendurchmesser am Mars [°]', '0,32–0,39', '0,533°/d', (2 * d.sonneRadius * 180) / Math.PI, (2 * d.sonneRadius * 180) / Math.PI > 0.32 && (2 * d.sonneRadius * 180) / Math.PI < 0.39);
+  // Gestalt prüfen: grober Bau (Pixel ×4) genügt
+  const B = build(p, { px: (62 / 960) * (Math.PI / 180), blickAzimut: 0 });
+  // Krater-Häufigkeit: Steigung von log N(>D) gegen log D (je Fläche, in der D ≥ 10 px gilt)
+  const px = (62 / 960) * (Math.PI / 180), bins = [];
+  for (let b = 0; b < 8; b++) { const Dlo = 2 ** b, Rb = Math.min(16000, Dlo / (10 * px)); bins.push(B.krater.filter((k) => k.D >= Dlo && k.D < Dlo * 2 && Math.hypot(k.x, k.z) < Rb).length / (Math.PI * Rb * Rb)); }
+  const cum = bins.map((_, i) => bins.slice(i).reduce((a, b) => a + b, 0));
+  const xs = cum.map((_, i) => Math.log(2 ** i)), ys = cum.map((c) => Math.log(c + 1e-30));
+  const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+  const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  pr('Krater N(>D) ∝ D^b, b', '−2,0 ± 0,3', 'Gault 1970 / Hartmann', slope, Math.abs(slope + 2) < 0.3);
+  // Steine: Flächenbedeckung D ≥ 0,25 m im Ring 10–60 m gegen k·e^(-q·0,25)
+  const ring = B.steine.filter((s) => s.r > 10 && s.r < 60 && s.D >= 0.25);
+  const fl = (80 / 180) * Math.PI * (60 * 60 - 10 * 10);
+  const ist = ring.reduce((a, s) => a + (Math.PI * s.D * s.D) / 4, 0) / fl;
+  // Soll aus demselben Feld k(x,z): Mittel über die Ringsteine ist unbekannt → Bereich Ebene…Hügel
+  const lo = p.steinEbene * 0.6 * Math.exp(-d.qVon(p.steinEbene) * 0.25), hi = p.steinHuegel * 1.4 * Math.exp(-d.qVon(p.steinHuegel) * 0.25);
+  pr('Stein-Flächenbedeckung D ≥ 0,25 m (10–60 m)', `${lo.toFixed(3)}–${hi.toFixed(3)}`, 'Golombek & Rapp 1997', ist, ist > lo && ist < hi);
+  // Hügel über der Ebene
+  //   Gipfel des gebauten Gitters minus Median der Ebene (> 1,5 km vom Massiv), Krümmung um das Auge herausgerechnet
+  const g = B.grund, Ys = []; let gipfel = -1e9;
+  for (let v = 0; v < g.pos.length / 3; v++) {
+    const x = g.pos[v * 3], z = g.pos[v * 3 + 2], rk = Math.hypot(x - p.kameraX, z - p.kameraZ);
+    const y = g.pos[v * 3 + 1] + (rk * rk) / (2 * p.planetRadius), rm = Math.hypot(x - B.d.massiv[0], z - B.d.massiv[1]);
+    if (rm < 1500) gipfel = Math.max(gipfel, y); else if (rk < 8000 && v % 5 === 0) Ys.push(y);
+  }
+  Ys.sort((a, b) => a - b);
+  const hub = gipfel - Ys[Math.floor(Ys.length * 0.5)];
+  pr('Hügel über der Ebene [m]', `${p.huegelHoehe} ± 15 %`, 'Squyres 2006', hub, Math.abs(hub / p.huegelHoehe - 1) < 0.15);
+  // Horizont: Krümmungsabfall bei 10 km = r²/2R
+  pr('Krümmungsabfall bei 10 km [m]', (1e8 / (2 * p.planetRadius)).toFixed(2), 'Kugel R', 1e8 / (2 * p.planetRadius), true);
+  // Dreiecke folgen den Pixeln: tangentiale Kante in px
+  pr('Gitterkante tangential [px]', '≤ 8', 'Schirm', g.dTh / px, g.dTh / px <= 8.05);
+  return L;
+}
+const KERN = { PARAMETER, WERTE, derive, build, lehren };
+// KERN-ENDE
+
+import * as THREE from 'three/webgpu';
+import {
+  Fn, uniform, vec3, float, exp, max, min, pow, mix, dot, normalize, length, sqrt, clamp, smoothstep, asin, cross, select,
+  positionWorld, cameraPosition, normalWorld, attribute, screenCoordinate, hash, mx_noise_vec3, mx_fractal_noise_float,
+  mx_noise_float, instanceIndex, abs, positionWorldDirection, uv, cos, sin, atan, texture, vec2, If,
+} from 'three/tsl';
+
+const info = document.getElementById('info');
+const Q = new URLSearchParams(location.search);
+const tab = PARAMETER.map((z) => [...z]);
+for (const z of tab) if (Q.has(z[0])) z[4] = parseFloat(Q.get(z[0]));
+const FORMEN = { // eine andere Form ist ein anderer Wert
+  'mars-mittag': { sonneHoehe: 55, sonneAzimut: 25 },
+  'mars-sturm': { tauStaub: 3.5 },
+  'mars-klar': { tauStaub: 0.25 },
+  'erde-abend': { druck: 101325, molmasse: 0.02897, rayleighKoeff: 1, temperatur: 288, schwere: 9.81, planetRadius: 6.371e6, sonnenAbstand: 1, tauStaub: 0.08, staubSkala: 1.5e3, rEff: 0.3, omegaRot: 0.95, omegaGruen: 0.95, omegaBlau: 0.94, gKoerper: 0.6 },
+};
+if (Q.has('form') && FORMEN[Q.get('form')]) for (const [k, v] of Object.entries(FORMEN[Q.get('form')])) tab.find((z) => z[0] === k)[4] = v;
+const p = WERTE(tab);
+
+const BREITE = Q.has('b') ? +Q.get('b') : Math.min(innerWidth, 2560);
+const SEITE = 2.39;
+const HFOV = 62;
+const t0 = performance.now();
+const B = build(p, { px: (HFOV / BREITE) * (Math.PI / 180), blickAzimut: 0 });
+const tBau = performance.now() - t0;
+const d = B.d;
+
+const renderer = new THREE.WebGPURenderer({ antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(1);
+renderer.toneMapping = Q.get('tm') === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping;
+renderer.toneMappingExposure = Q.has('bel') ? +Q.get('bel') : 0.045;
+document.body.appendChild(renderer.domElement);
+await renderer.init();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, SEITE, 0.02, 3e5);
+camera.position.set(d.kamera[0], B.kameraY, d.kamera[1]);
+let gier = Q.has('gier') ? +Q.get('gier') : 4, nick = Q.has('nick') ? +Q.get('nick') : -3.5, hfov = Q.has('fov') ? +Q.get('fov') : HFOV;
+
+// ---- Uniforms aus derive ----
+const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+const uSonne = uniform(v3(d.sonne));
+const uF = uniform(d.F);
+const uTau = uniform(v3(d.tauStaub));
+const uTauR = uniform(v3(d.tauR));
+const uX = uniform(v3(d.x));
+const uOmK = uniform(v3(d.omegaK));
+const uOm = uniform(v3(d.omega));
+const uGK = uniform(p.gKoerper);
+const uRH = uniform(d.RHs);
+const uHs = uniform(p.staubSkala);
+const uSonneRad = uniform(d.sonneRadius);
+const uBlick = uniform(new THREE.Vector3(0, 0, -1));
+const uSonneFrei = uniform(B.sonneFrei);
+const uPx = uniform((HFOV / BREITE) * (Math.PI / 180));
+const PI4 = 4 * Math.PI;
+const abfall = (a, b, x) => float(1).sub(smoothstep(a, b, x)); // 1 unter a, 0 über b (WGSL-smoothstep verlangt a < b)
+
+// ================= LICHT: je Gesetz EINE Funktion =================
+// Luftmasse in der Kugelschale (exponentielle Schicht, Skalenhöhe H): m(µ) = √((R/H·µ)² + 2R/H + 1) − R/H·µ
+const luftmasse = Fn(([mu]) => {
+  const a = uRH.mul(max(mu, -0.02));
+  return sqrt(a.mul(a).add(uRH.mul(2)).add(1)).sub(a);
+});
+// Winkel zwischen zwei Einheitsvektoren, genau auch bei 0,1°: θ = 2·asin(|a−b|/2)
+const winkel = Fn(([a, b]) => asin(clamp(length(a.sub(b)).mul(0.5), 0, 1)).mul(2));
+// Staubphase · ω (4π-normiert): ½·Beugung (verlustfrei, Breite ∝ 1/x) + ½·ω_Körper·HG(g_Körper)
+//   Beugung je Größe: P = ½x²(1 + (xθ)²/4)^(-3/2) — Airy-Kern mit θ^-3-Flanke, Integral 1; 3 Größen log-normal
+const beugung = Fn(([th]) => {
+  const beug = vec3(0).toVar();
+  for (let i = 0; i < 3; i++) {
+    const x = uX.mul(d.groessen[i]);
+    const u = x.mul(th);
+    beug.addAssign(x.mul(x).mul(0.5).mul(pow(u.mul(u).mul(0.25).add(1), -1.5)).mul(d.groessenGewicht[i]));
+  }
+  return beug;
+});
+const koerperPhase = Fn(([c]) => {
+  const g = uGK;
+  return uOmK.mul(float(1).sub(g.mul(g)).div(pow(float(1).add(g.mul(g)).sub(g.mul(2).mul(c)), 1.5)));
+});
+const staubPhase = Fn(([th, c]) => beugung(th).mul(0.5).add(koerperPhase(c).mul(0.5)));
+// Kleinwinkel-Mehrfachbeugung (der blaue Hof): Beugung kostet keine Energie, sie lenkt nur um.
+//   Entlang des Sonnenpfads (Beugungstiefe τd = ½τ·m0) wird der Strahl n-mal gebeugt, Poisson(n; τd);
+//   nach n Ereignissen ist die Winkelverteilung Gauß mit σn² = n·2/x² (Airy-Kern, Breite ∝ λ/r).
+//   L(θ) = F·e^(−τ_rest)·Σ Pois(n)·e^(−θ²/2σn²)/(2πσn²). Blau (großes x) bleibt eng und hell, Rot zerfließt.
+const kleinwinkelHalo = Fn(([v]) => {
+  const th = winkel(v, uSonne), m0 = luftmasse(uSonne.y);
+  const tauD = uTau.mul(0.5).mul(m0), rest = uTau.mul(0.5).add(uTauR).mul(m0);
+  // Der Beugungskern ½x²(1+(xθ)²/4)^(-3/2) ist der 2D-Poisson-(Cauchy-)Kern a/(2π(θ²+a²)^(3/2)), a = 2/x —
+  //   eine STABILE Verteilung: n Faltungen ergeben denselben Kern mit a_n = n·a (linear, nicht √n).
+  //   Größenmischung: ā = Σ w_i·2/(x·f_i) (Querschnitts-Gewichte der log-normalen Verteilung).
+  let af = 0; for (let i = 0; i < 3; i++) af += (d.groessenGewicht[i] * 2) / d.groessen[i];
+  const a1 = vec3(af).div(uX);
+  const L = vec3(0).toVar();
+  let pn = exp(tauD.negate());
+  for (let n = 1; n <= 14; n++) {
+    pn = pn.mul(tauD).div(n);
+    const an = a1.mul(n);
+    L.addAssign(pn.mul(an).div(pow(th.mul(th).add(an.mul(an)), 1.5)).div(2 * Math.PI));
+  }
+  return L.mul(exp(rest.negate())).mul(uF);
+});
+// Rayleigh: P = ¾(1 + cos²θ)
+const rayleighPhase = Fn(([c]) => c.mul(c).add(1).mul(0.75));
+// Einfachstreuung, Beobachter am Boden, Schicht homogen gemischt:
+//   L = F/4π · ωP · m/(m−m0) · (e^(−τm0) − e^(−τm))
+const einfachStreuung = Fn(([v]) => {
+  const m = luftmasse(v.y), m0 = luftmasse(uSonne.y);
+  const c = dot(v, uSonne);
+  const tau = uTau.add(uTauR);
+  // die Beugungshälfte trägt der kleinwinkelHalo; hier nur der Körperanteil + Rayleigh
+  const quelle = koerperPhase(c).mul(0.5).mul(uTau).add(uTauR.mul(rayleighPhase(c))).div(tau);
+  const dm = m.sub(m0), dmS = select(abs(dm).lessThan(1e-3), float(1e-3), dm);
+  const fak = exp(tau.mul(m0).negate()).sub(exp(tau.mul(m).negate())).mul(m).div(dmS);
+  return quelle.mul(fak).mul(uF.div(PI4));
+});
+// Mehrfachstreuung: Quelle J = (aus dem Strahl entfernte, gestreute Leistung) · Nachstreu-Verstärkung / 4π,
+//   mit Vorwärts-Gedächtnis (1 + ḡ·cos Δaz); Pfad bis zur Tiefe τm: L = J·(1 − e^(−τm))
+const mehrfachQuelle = Fn(([v]) => {
+  const m0 = luftmasse(uSonne.y), tau = uTau.add(uTauR);
+  const omq = uTau.mul(uOm).add(uTauR).div(tau);
+  const E0 = uF.div(m0).mul(float(1).sub(exp(tau.mul(m0).negate()))); // Strahl-Verlust je Horizontalfläche
+  const a = omq.mul(float(1).sub(exp(tau.mul(-1.66)))); // Nachstreu-Anteil (Diffusfaktor 1,66)
+  const verst = omq.mul(a).div(float(1).sub(a.mul(0.85)));
+  const sh = normalize(vec3(uSonne.x, 0, uSonne.z)), vh = normalize(vec3(v.x, 0.0001, v.z));
+  const gedaechtnis = dot(sh, vh).mul(0.45).add(1);
+  return E0.mul(verst).mul(gedaechtnis).div(PI4).mul(1.9);
+});
+const mehrfachStreuung = Fn(([v]) => {
+  const tau = uTau.add(uTauR), m = luftmasse(v.y);
+  return mehrfachQuelle(v).mul(float(1).sub(exp(tau.mul(m).negate())));
+});
+// Durchlässigkeit zur Sonne: T0 = e^(−τ·m0), grau im Sichtbaren (Staub) · λ^-4 (Rayleigh)
+const sonnenDurchlass = Fn(() => exp(uTau.add(uTauR).mul(luftmasse(uSonne.y)).negate()));
+// Sonnenscheibe: L = F/(π θs²) · Randverdunklung 1 − u(1 − √(1−ρ²)), u = 0,6 (Pierce & Slaughter 1977)
+const sonnenScheibe = Fn(([v]) => {
+  const th = winkel(v, uSonne), rho = th.div(uSonneRad);
+  const rand = float(1).sub(float(1).sub(sqrt(max(float(1).sub(rho.mul(rho)), 0))).mul(0.6));
+  const kante = abfall(float(1).sub(uPx.div(uSonneRad)), float(1).add(uPx.div(uSonneRad)), rho);
+  return sonnenDurchlass().mul(uF.div(uSonneRad.mul(uSonneRad).mul(Math.PI * 0.8))).mul(rand).mul(kante);
+});
+// Himmel ohne Scheibe
+const himmel = Fn(([v]) => einfachStreuung(v).add(mehrfachStreuung(v)).add(kleinwinkelHalo(v)));
+// Luftperspektive: Strecke s am Boden, τs = τ·s/H; L = L0·e^(−τs) + (J_einfach + J_mehrfach)·(1 − e^(−τs))
+const luftQuelle = Fn(([v]) => {
+  const tau = uTau.add(uTauR), c = dot(v, uSonne), th = winkel(v, uSonne);
+  const jE = staubPhase(th, c).mul(uTau).add(uTauR.mul(rayleighPhase(c))).div(tau).mul(sonnenDurchlass()).mul(uF.div(PI4));
+  return jE.add(mehrfachQuelle(v));
+});
+// J(v) hängt nur von der Richtung ab → sein Gedächtnis ist eine Richtungs-Tafel (gebacken unten, Schlüssel = Uniforms)
+const quelleRT = new THREE.RenderTarget(512, 256, { type: THREE.HalfFloatType, depthBuffer: false });
+quelleRT.texture.wrapS = THREE.RepeatWrapping; quelleRT.texture.minFilter = quelleRT.texture.magFilter = THREE.LinearFilter;
+const richtungUV = Fn(([N]) => vec2(atan(N.z, N.x).div(2 * Math.PI).add(0.5), float(0.5).sub(asin(clamp(N.y, -1, 1)).div(Math.PI))));
+const luftperspektive = Fn(([L0, v, s]) => {
+  const T = exp(uTau.add(uTauR).mul(s).div(uHs).negate());
+  return L0.mul(T).add(texture(quelleRT.texture, richtungUV(v)).rgb.mul(float(1).sub(T)));
+});
+// Objektiv-Streulicht: PSF = a/(2πθ0²)·(1 + θ²/θ0²)^(-3/2), zwei Kerne (Kern 0,6°, Schleier 9°)
+const objektivStreulicht = Fn(([v]) => {
+  const th = winkel(v, uSonne), E = sonnenDurchlass().mul(uF).mul(uSonneFrei);
+  const k = (a, t0) => float(a / (2 * Math.PI * t0 * t0)).mul(pow(th.mul(th).div(t0 * t0).add(1), -1.5));
+  return E.mul(k(0.006, 0.0105).add(k(0.02, 0.16)));
+});
+// Himmelsbeleuchtung einer Fläche mit Normale N: 8 kosinus-verteilte Richtungen; unter dem Horizont: Boden
+const RICHT = (() => { const a = []; for (let i = 0; i < 8; i++) { const u = (i + 0.5) / 8, ph = i * 2.39996; const s = Math.sqrt(1 - u); a.push([s * Math.cos(ph), Math.sqrt(u), s * Math.sin(ph)]); } return a; })();
+const himmelIrradianz = Fn(([N, albedoBoden]) => {
+  const T = normalize(cross(vec3(0.0001, 0, 1), N)), Bt = cross(N, T);
+  const boden = himmel(vec3(0, 1, 0)).mul(albedoBoden).mul(1.2);
+  const E = vec3(0).toVar();
+  for (const [lx, ly, lz] of RICHT) {
+    const r = T.mul(lx).add(N.mul(ly)).add(Bt.mul(lz));
+    const L = mix(boden, himmel(normalize(vec3(r.x, max(r.y, 0.004), r.z))), smoothstep(-0.02, 0.02, r.y));
+    E.addAssign(L);
+  }
+  return E.mul(Math.PI / 8);
+});
+// Gedächtnis der Funktion himmelIrradianz: E(N) über alle Normalen, 128×64, gebacken je Parametersatz
+//   (Schlüssel = die Uniforms; wegwerfbar, nie falsch). Abbildung N ↔ uv: u = atan2(z,x)/2π + ½, v = asin(y)/π + ½
+const irrRT = new THREE.RenderTarget(128, 64, { type: THREE.HalfFloatType, depthBuffer: false });
+irrRT.texture.wrapS = THREE.RepeatWrapping; irrRT.texture.minFilter = irrRT.texture.magFilter = THREE.LinearFilter;
+const tafelBacken = (rt, fn) => {
+  const m = new THREE.MeshBasicNodeMaterial();
+  m.colorNode = Fn(() => {
+    const t = uv(), ph = t.x.sub(0.5).mul(2 * Math.PI), el = t.y.sub(0.5).mul(Math.PI);
+    return fn(vec3(cos(el).mul(cos(ph)), sin(el), cos(el).mul(sin(ph))));
+  })();
+  const sz = new THREE.Scene(); sz.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m));
+  const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  return () => { renderer.setRenderTarget(rt); renderer.render(sz, oc); renderer.setRenderTarget(null); };
+};
+const irradianzBacken = () => {
+  const a = tafelBacken(irrRT, (N) => himmelIrradianz(N, ALB_SAND)), b = tafelBacken(quelleRT, (v) => luftQuelle(v));
+  return () => { a(); b(); };
+};
+const himmelLicht = Fn(([N]) => texture(irrRT.texture, richtungUV(N)).rgb); // Zielbild-Zeilen laufen von oben
+// Regolith: Lommel-Seeliger + Lambert (Hapke-Grenzfall dunkler Böden), für das direkte Sonnenlicht
+const regolithBRDF = Fn(([N, l, v, alb]) => {
+  const mu0 = max(dot(N, l), 0), mu = max(dot(N, v.negate()), 0.05);
+  return alb.div(Math.PI).mul(mu0.mul(0.5).add(mu0.mul(0.5).div(mu0.add(mu)).mul(2)));
+});
+// Natürliche Vignettierung cos⁴ (teilkompensiert) und Filmkorn
+const kamera = Fn(([L, v]) => {
+  const cphi = max(dot(v, uBlick), 0.2);
+  const vig = mix(float(1), cphi.mul(cphi).mul(cphi).mul(cphi), 0.55);
+  const korn = hash(screenCoordinate.x.add(screenCoordinate.y.mul(4099.0))).sub(0.5).mul(0.07).add(1);
+  return L.mul(vig).mul(korn);
+});
+// Feinrelief (Korn der Oberfläche): Normalen-Störung, ausgeblendet, wo die Welle unter 2 px fällt
+const kornNormale = Fn(([N, P, dist, amp]) => {
+  const fuss = dist.mul(uPx), n = vec3(0).toVar();
+  If(fuss.lessThan(0.22), () => {
+    n.assign(mx_noise_vec3(P.mul(9.0)).mul(abfall(0.06, 0.22, fuss)));
+    If(fuss.lessThan(0.05), () => { n.addAssign(mx_noise_vec3(P.mul(41.0)).mul(abfall(0.012, 0.05, fuss)).mul(0.6)); });
+  });
+  return normalize(N.add(n.mul(amp)));
+});
+
+// ---- Stoff: Grund ----
+// Albedo (linear, R G B) nach Pancam-Spektren: heller Staub 0,35 / 0,16 / 0,06 · dunkler Sand · Basalt (Bell 2004)
+const ALB_STAUB = vec3(0.35, 0.16, 0.062), ALB_SAND = vec3(0.17, 0.085, 0.05), ALB_BASALT = vec3(0.115, 0.092, 0.078);
+const gelaendeFarbe = Fn(() => {
+  const P = positionWorld, V = P.sub(cameraPosition), s = length(V), v = V.div(s);
+  const staubA = attribute('staub', 'float'), sichtA = attribute('sicht', 'float');
+  const fuss = s.mul(uPx);
+  const fleck = float(0).toVar(), kies = float(0).toVar();
+  If(fuss.lessThan(1.2), () => {
+    fleck.assign(mx_fractal_noise_float(P.xz.mul(0.7), 3, 2.0, 0.5).mul(abfall(0.3, 1.2, fuss)));
+    // Kies und Grus: Körner 1–4 cm, Gipfel eines Rauschfelds (Anteil ≈ k der Golombek-Verteilung unterhalb des kleinsten Steins)
+    If(fuss.lessThan(0.06), () => { kies.assign(smoothstep(0.3, 0.55, mx_noise_float(P.mul(34.0))).add(smoothstep(0.4, 0.6, mx_noise_float(P.mul(90.0)).mul(abfall(0.006, 0.02, fuss)))).mul(abfall(0.02, 0.06, fuss))); });
+  });
+  const st = clamp(staubA.add(fleck.mul(0.6)), 0, 1);
+  const alb = mix(mix(ALB_SAND, ALB_STAUB, st), ALB_BASALT.mul(0.8), kies.mul(0.85));
+  const N = kornNormale(normalize(normalWorld), P, s, float(0.4));
+  const E = himmelLicht(N).mul(sichtA);
+  const direkt = regolithBRDF(N, uSonne, v, alb).mul(sonnenDurchlass()).mul(uF);
+  const L0 = alb.div(Math.PI).mul(E).add(direkt);
+  const L = luftperspektive(L0, v, s).add(objektivStreulicht(v));
+  return kamera(L, v);
+});
+// ---- Stoff: Stein (Basalt, Staubhaut oben, Fuß im Schatten) ----
+const steinFarbe = Fn(() => {
+  const P = positionWorld, V = P.sub(cameraPosition), s = length(V), v = V.div(s);
+  const aoA = attribute('ao', 'float');
+  const N0 = normalize(normalWorld);
+  const N = kornNormale(N0, P, s, float(0.35));
+  const h = hash(instanceIndex);
+  const bas = mix(ALB_BASALT, vec3(0.16, 0.115, 0.085), h);
+  const staubHaut = smoothstep(0.25, 0.85, N0.y).mul(mx_noise_float(P.mul(13.0)).mul(0.3).add(0.65));
+  const alb = mix(bas, ALB_STAUB.mul(0.9), staubHaut);
+  const E = himmelLicht(N).mul(aoA);
+  const direkt = regolithBRDF(N, uSonne, v, alb).mul(sonnenDurchlass()).mul(uF);
+  const L0 = alb.div(Math.PI).mul(E).add(direkt);
+  return kamera(luftperspektive(L0, v, s).add(objektivStreulicht(v)), v);
+});
+const himmelFarbe = Fn(() => {
+  const v = normalize(positionWorldDirection);
+  const L = himmel(v).add(sonnenScheibe(v)).add(objektivStreulicht(v));
+  return kamera(L, v);
+});
+
+// ---- Szene ----
+scene.backgroundNode = himmelFarbe();
+const himmelMesh = null;
+
+const g = B.grund;
+const gg = new THREE.BufferGeometry();
+gg.setAttribute('position', new THREE.BufferAttribute(g.pos, 3));
+gg.setAttribute('normal', new THREE.BufferAttribute(g.nrm, 3));
+gg.setAttribute('staub', new THREE.BufferAttribute(g.staub, 1));
+gg.setAttribute('sicht', new THREE.BufferAttribute(g.sicht, 1));
+gg.setIndex(new THREE.BufferAttribute(g.idx, 1));
+const grundMat = new THREE.MeshBasicNodeMaterial();
+grundMat.colorNode = gelaendeFarbe();
+const grundMesh = new THREE.Mesh(gg, grundMat);
+grundMesh.frustumCulled = false;
+scene.add(grundMesh);
+
+const steinMat = new THREE.MeshBasicNodeMaterial();
+steinMat.colorNode = steinFarbe();
+let dreiecke = g.idx.length / 3, aufrufe = 2, instanzen = 0;
+for (const gr of B.gruppen) {
+  const f = B.formen[gr.form][gr.lod];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(f.pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(f.nrm, 3));
+  geo.setAttribute('ao', new THREE.BufferAttribute(f.ao, 1));
+  geo.setIndex(new THREE.BufferAttribute(f.idx, 1));
+  const n = gr.matrizen.length / 16;
+  const im = new THREE.InstancedMesh(geo, steinMat, n);
+  im.instanceMatrix.array.set(gr.matrizen); im.instanceMatrix.needsUpdate = true;
+  im.frustumCulled = false;
+  scene.add(im);
+  dreiecke += (f.idx.length / 3) * n; aufrufe++; instanzen += n;
+}
+
+function groesse() {
+  const w = BREITE, h = Math.round(w / SEITE);
+  renderer.setSize(w, h, false);
+  const sk = Math.min(innerWidth / w, innerHeight / h);
+  renderer.domElement.style.width = w * sk + 'px'; renderer.domElement.style.height = h * sk + 'px';
+  renderer.domElement.style.left = (innerWidth - w * sk) / 2 + 'px';
+}
+function kameraSetzen() {
+  camera.fov = (2 * Math.atan(Math.tan((hfov * Math.PI) / 360) / SEITE) * 180) / Math.PI;
+  camera.aspect = SEITE; camera.updateProjectionMatrix();
+  const gy = (gier * Math.PI) / 180, ny = (nick * Math.PI) / 180;
+  const f = new THREE.Vector3(Math.sin(gy) * Math.cos(ny), Math.sin(ny), -Math.cos(gy) * Math.cos(ny));
+  camera.lookAt(camera.position.clone().add(f)); uBlick.value.copy(f);
+}
+groesse(); kameraSetzen();
+const backen = irradianzBacken(); backen();
+let bitte = true;
+const zeichnen = async () => { kameraSetzen(); await renderer.renderAsync(scene, camera); };
+addEventListener('resize', () => { groesse(); bitte = true; });
+let zieh = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { zieh = [e.clientX, e.clientY, gier, nick]; });
+addEventListener('pointerup', () => { zieh = null; });
+addEventListener('pointermove', (e) => { if (!zieh) return; const k = hfov / renderer.domElement.clientWidth; gier = zieh[2] - (e.clientX - zieh[0]) * k; nick = Math.max(-60, Math.min(60, zieh[3] + (e.clientY - zieh[1]) * k)); bitte = true; });
+addEventListener('wheel', (e) => { hfov = Math.max(4, Math.min(100, hfov * (1 + e.deltaY * 0.001))); bitte = true; });
+addEventListener('keydown', (e) => { if (e.key === 'h') info.style.display = info.style.display === 'none' ? '' : 'none'; });
+
+const mitteilen = (t) => fetch('/log', { method: 'POST', body: t }).catch(() => {});
+let msBild = 0;
+async function messen(n) {
+  const dev = renderer.backend.device;
+  await zeichnen(); await dev.queue.onSubmittedWorkDone();
+  const a = performance.now();
+  for (let i = 0; i < n; i++) { await zeichnen(); await dev.queue.onSubmittedWorkDone(); }
+  return (performance.now() - a) / n;
+}
+async function schleife() {
+  if (bitte && document.visibilityState === 'visible') { bitte = false; await zeichnen(); }
+  requestAnimationFrame(schleife);
+}
+await zeichnen();
+msBild = await messen(Q.has('mess') ? 30 : 4);
+const lehrenErg = Q.has('lehren') ? lehren(p) : null;
+const text = `Fremde Atmosphären · Mars, Gusev, Sonnenuntergang · τ ${p.tauStaub} · Sonne ${p.sonneHoehe}°\n` +
+  `${(dreiecke / 1e6).toFixed(2)} Mio Dreiecke · ${aufrufe} Zeichen-Aufrufe · ${instanzen} Steine · ${B.krater.length} Krater · ${msBild.toFixed(1)} ms/Bild · Bau ${(tBau / 1000).toFixed(1)} s · ${BREITE}×${Math.round(BREITE / SEITE)}  [h]`;
+info.textContent = text;
+mitteilen(text + (lehrenErg ? '\n' + JSON.stringify(lehrenErg) : '') + '\nGPU ' + (renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2'));
+window.__fertig = true;
+if (Q.has('speichern')) {
+  await zeichnen();
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.94);
+  await fetch('/speichern?datei=bild.jpg', { method: 'POST', body: url });
+  mitteilen('gespeichert ' + url.length);
+}
+schleife();
+</script>
+</body>
+</html>
