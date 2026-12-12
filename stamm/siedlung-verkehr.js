@@ -313,12 +313,18 @@ class AnazhRealm_siedlung_verkehr {
         const seed = S.plan.seed >>> 0;
         // die Gattung aus dem Anteil, der Pickup aus der Rolle des Hauses (vehicle-core `flotte`, `LAST_ROLLE`), die Form aus Rolle ×
         // Jahr × Kulturraum des Orts (`wagenFuer`, die Region des Plans)
+        // — und das Motorrad aus Gegenwart und Klima des Orts (vehicle-core `einspurAnteil`, B25); der Nerv des Anteils (Ratsche)
+        // liest denselben Wert, den die Flotte setzt
+        const ort = this._verkehrOrt(S.plan);
         const flotte = vcF.flotte(
             von.slots.length,
             seed,
-            von.slots.map((si) => S.plan.slots[si] && S.plan.slots[si].rolle)
+            von.slots.map((si) => S.plan.slots[si] && S.plan.slots[si].rolle),
+            ort
         );
-        const jahr = S.plan.jahr + (S.plan.spanne || 0);
+        const einRiss = vcF.einspurAnteilHaelt(ort, vcF.einspurAnteil(ort.jahr, ort));
+        if (einRiss) this._bruchMelden(`VERKEHR: am Ort „${S.plan.name || "?"}“ ${einRiss} — Täter vehicle-core einspurAnteil (platz3)`); // prettier-ignore
+        const jahr = ort.jahr;
         const grund = this._verkehrUntergrund(S); // (die Kufe gleitet auf dem Grund des Orts, `_verkehrFahrzeug`)
         const fahrzeuge = von.slots.map((_, w) =>
             AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region, grund, N && N.steig)
@@ -678,6 +684,12 @@ class AnazhRealm_siedlung_verkehr {
     // ist Gesetz des Plans (fachwerk `verkehrVon` → vehicle-core `flotte`, dieselbe Wahl wie `_verkehrAnlegen`), die Zeile liest
     // sie an jedem Ort, den die Sitzung kennt (`_stlWegeRaten`: der wache und der fern gemeldete), beim Samen seines Plans. Bis
     // hier las sie nur die Wagen der wachen Stadt und schwieg „1 von 3 Orten gesehen“ bei 100 %.
+    // DER ORT DER FLOTTE (platz3 12.12., B25): die Gegenwart des Plans (jahr + spanne, wie `_verkehrWagenStellen`) und die EINE
+    // Klima-Tafel des Orts (`_siedlungKlima`) — was vehicle-core `flotte` liest, damit das Motorrad fährt, wo Ort und Zeit es tragen
+    _verkehrOrt(plan) {
+        const K = this._siedlungKlima();
+        return { jahr: plan.jahr + (plan.spanne || 0), winter: K.winter, sommer: K.sommer };
+    }
     _flotteSprosse(plan) {
         const [FC, vcF] = [globalThis.__fachwerkCore, globalThis.__vehicleCore];
         if (!FC || typeof FC.verkehrVon !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:verkehrVon");
@@ -685,7 +697,10 @@ class AnazhRealm_siedlung_verkehr {
             return AnazhRealm._kernPflichtBruch("vehicle:flotte");
         const von = FC.verkehrVon(plan);
         if (!von.n || !von.slots.length) return;
-        const typen = vcF.flotte(von.slots.length, plan.seed >>> 0, von.slots.map((si) => plan.slots[si] && plan.slots[si].rolle)).slice(0, von.slots.length); // prettier-ignore
+        // (dieselbe Flotte, die die Straße fährt — mit dem Ort; das Band der Gestalt ist eines der Wagen, das Motorrad trägt keins
+        // in `GATTUNG_BAND`: es zählt hier nicht mit)
+        const typen = vcF.flotte(von.slots.length, plan.seed >>> 0, von.slots.map((si) => plan.slots[si] && plan.slots[si].rolle), this._verkehrOrt(plan)).slice(0, von.slots.length).filter((t) => !(vcF.PRESETS[t].fx && vcF.PRESETS[t].fx.einspur)); // prettier-ignore
+        if (!typen.length) return;
         const band = new Map(typen.map((t) => [t, vcF.gattungBand(t)]));
         const erkannt = typen.filter((t) => band.get(t) && band.get(t).erkannt).length;
         const vorbilder = [...new Set([...band.values()].filter(Boolean).map((b) => b.vorbild))];
