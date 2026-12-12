@@ -647,6 +647,7 @@ function selbsttest() {
             ["(async function () {\n    function f(){\n        window.__matrix = 1;\n    }\n    window.__uebersicht = {};\n})();", "__uebersicht"],
             ["(function(){\n    function f(){\n        window.__nur = 1;\n    }\n})();", null],
             ["function start(){\n  window.__app = {};\n}\nstart();", "__app"],
+            ["const a = 1;\nfunction f(){ return a; }\nf();", null],
             ["window.__k = {};\nfunction reihe(){\n  window.__reiheMass = 1;\n}\nwindow.reihe = reihe;", "__k"],
             ["(function(){\n    async function bau(){\n        window.__studio = {};\n    }\n    addEventListener('load', bau);\n})();", "__studio"],
         ];
