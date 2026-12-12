@@ -13709,24 +13709,36 @@
     // Puffer in der Grube, je Haltestelle Zarge und Schachttür; `fein` (Stufe 0) die Platten des Gewichts und jedes Seil.
     // DER STOFF JE TEIL DES AUFZUGS (B24a): die EINE Tafel, aus der jedes Teil Rolle und Farbe liest (sRGB-Absicht, der Vertex trägt
     // sie linear über `ausAuf`) — die Töne des Entwurfs (artifacts/entwurf/aufzug: steel · rail · edel · alu · ggw · platte · motor ·
-    // puffer · seilAra · kabBoden · beton), matt gerechnet (Rolle `stahl`, Metallanteil 0,25). Quelle: Edelstahl gebürstet ρ 0,50–0,60
-    // (Engineering ToolBox 2003), verzinkter Stahl neu ρ 0,35 (Sandia PVPMC 2014) — die hellen Bleche liegen bei Y 0,58, der Rahmen beschichtet 0,13.
+    // puffer · seilAra · kabBoden · beton), matt gerechnet (Rolle `stahl`, Metallanteil 0,25). DER FARBRAUM: der Entwurf (three r128,
+    // sRGB-Ausgabe, ohne Farbverwaltung) hält jedes Hex LINEAR — die Werte hier sind dieselben Töne in sRGB, gehoben vom Aufsauger
+    // (`node scripts/lib/entwurf-saug.cjs aufzug --heben`, STOFFE farbe; nie von Hand), damit `_linHex` sie genau einmal linearisiert.
+    // Beton: Albedo 0,18–0,35 (Pomerantz et al. 2003, LBNL-49283) — der Nerv `aufzugStoffHaelt` prüft es, wo ein Stoff seinen Ton SETZT.
     var AUFZUG_STOFF = {
-        rahmen: { rolle: "stahl", hex: 0x55677a }, // beschichteter Baustahl: Eckpfosten, Ringe, Fangrahmen, Träger, Gewichtsrahmen
-        schiene: { rolle: "stahl", hex: 0xb4c0cc }, // gezogenes T-Profil der Führung, blank
-        blech: { rolle: "stahl", hex: 0xc8ccd2 }, // Edelstahl der Kabine, Zargen und Türen
-        alu: { rolle: "stahl", hex: 0x9aa3ad }, // die Schwelle
-        gewicht: { rolle: "stahl", hex: 0x3a536a }, // der Körper des Gegengewichts (fern ein Block)
-        platte: { rolle: "stahl", hex: 0x4c5866 }, // die Guss-Platten des Gewichts
-        antrieb: { rolle: "stahl", hex: 0x3a536a }, // die Treibscheibe
-        puffer: { rolle: "stahl", hex: 0xc7a11a }, // der Polyurethan-Puffer, signalgelb
-        seil: { rolle: "stahl", hex: 0x1d2024 }, // das geschmierte Stahlseil
-        boden: { rolle: "stahl", hex: 0x2e3138 }, // der Kabinenboden (Gummi auf Blech)
-        beton: { rolle: "stein", hex: 0x353c46 }, // die Sohle der Grube
+        rahmen: { rolle: "stahl", hex: 0x9caab8 }, // beschichteter Baustahl: Eckpfosten, Ringe, Fangrahmen, Träger, Gewichtsrahmen (Entwurf `steel` 0x55677a linear)
+        schiene: { rolle: "stahl", hex: 0xdbe1e7 }, // gezogenes T-Profil der Führung, blank (`rail` 0xb4c0cc)
+        blech: { rolle: "stahl", hex: 0xe5e7ea }, // Edelstahl der Kabine, Zargen und Türen (`edel` 0xc8ccd2)
+        alu: { rolle: "stahl", hex: 0xccd1d7 }, // die Schwelle (`alu` 0x9aa3ad)
+        gewicht: { rolle: "stahl", hex: 0x839bad }, // der Körper des Gegengewichts, fern ein Block (`ggw` 0x3a536a)
+        platte: { rolle: "stahl", hex: 0x949faa }, // die Guss-Platten des Gewichts (`platte` 0x4c5866)
+        antrieb: { rolle: "stahl", hex: 0x839bad }, // die Treibscheibe und der Motor (`motor` 0x3a536a)
+        puffer: { rolle: "stahl", hex: 0xe5d05a }, // der Polyurethan-Puffer, signalgelb (`puffer` 0xc7a11a)
+        seil: { rolle: "stahl", hex: 0x5f6369 }, // das geschmierte Stahlseil (`seilAra` 0x1d2024)
+        boden: { rolle: "stahl", hex: 0x767981 }, // der Kabinenboden, Gummi auf Blech (`kabBoden` 0x2e3138)
+        beton: { rolle: "stein", hex: 0x7e858f, albedo: [0.18, 0.35] }, // die Sohle der Grube (`beton` 0x353c46)
         // die Vorräume: glatter Sichtbeton, matt wie alle Teile (Rolle `stahl` ohne Mineral-Karte und ohne Alterung) — Putz trüge Tünche und Flecken
-        vorraum: { rolle: "stahl", hex: 0x353c46 }, // die Platte des Vorraums (Entwurf `beton`, rau 0,92)
-        vorwand: { rolle: "stahl", hex: 0x3f4854 }, // die Rückwand des Vorraums (Entwurf `betonH`, rau 0,90)
+        vorraum: { rolle: "stahl", hex: 0x7e858f, albedo: [0.18, 0.35] }, // die Platte des Vorraums (`beton` 0x353c46, rau 0,92)
+        vorwand: { rolle: "stahl", hex: 0x88919b, albedo: [0.18, 0.35] }, // die Rückwand des Vorraums (`betonH` 0x3f4854, rau 0,90)
     };
+    // DER NERV DER STOFFE (Ratsche): wo `aufzugTeile` den Ton eines Stoffs SETZT (einmal je Stoff und Bau), liest er die Albedo, die
+    // `_linHex` ohnehin rechnet (Y nach ITU-R BT.709) — O(1). Ein Hex, das linear gemeint war und als sRGB steht, linearisiert doppelt:
+    // Beton fällt auf Y ≈ 0,04, unter das Band 0,18–0,35 (Pomerantz et al. 2003). null = hält, sonst der Satz des Bruchs.
+    function aufzugStoffHaelt(name, S) {
+        if (!S || !S.albedo) return null;
+        var c = _linHex(S.hex),
+            Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        if (Y >= S.albedo[0] - 1e-9 && Y <= S.albedo[1] + 1e-9) return null;
+        return "aufzug: der Stoff " + name + " hat Albedo " + Y.toFixed(3) + " (Soll " + S.albedo[0] + "–" + S.albedo[1] + ", Pomerantz et al. 2003) — Hex 0x" + S.hex.toString(16) + " linear statt sRGB? Werte aus `entwurf-saug.cjs aufzug --heben` · Täter fachwerk-core.js AUFZUG_STOFF";
+    }
     function aufzugTeile(m, fein, kol) {
         var P = m.P,
             D = m.D,
@@ -13738,7 +13750,11 @@
             if (!(x1 > x0 && y1 > y0 && z1 > z0)) return;
             var S = AUFZUG_STOFF[stoff];
             if (!S) throw new Error("fachwerk aufzugTeile: Stoff ohne Zeile in AUFZUG_STOFF: " + stoff);
-            if (!ton[stoff]) ton[stoff] = ausAuf(_linHex(S.hex), S.rolle, kol);
+            if (!ton[stoff]) {
+                var bruchS = aufzugStoffHaelt(stoff, S);
+                if (bruchS) throw new Error("fachwerk aufzugTeile: " + bruchS);
+                ton[stoff] = ausAuf(_linHex(S.hex), S.rolle, kol);
+            }
             T.push({ geo: ausSetze(ausKiste(x1 - x0, y1 - y0, z1 - z0, 0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), rolle: S.rolle, ton: ton[stoff], stoff: stoff, welle: zug, ebene: eb }); // prettier-ignore
         };
         var sB = P.schachtB / 2,
@@ -19986,6 +20002,8 @@
         haspelSchritt: haspelSchritt,
         haspelTeilMatrix: haspelTeilMatrix,
         aufzugMass: aufzugMass, // B24 — das Maß eines Aufzugs aus seiner Gestalt (Form + Hub des Hauses)
+        aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
+        AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)
         aufzugLauf: aufzugLauf, // B24 — der Lauf über der Welt-Uhr (Halt, Tür, Fahrt aus planFahrt) mit dem Nerv `aufzugFahrtHaelt`
         aufzugTeilMatrix: aufzugTeilMatrix, // B24 — die Matrix eines bewegten Teils (Kabine, Türen, Gewicht, Seile)
         aufzugTeile: aufzugTeile, // B24a — die Teile (Kiste, Rolle, Welle, Ebene) des Leibs, die EINE Liste für Bau und Zählung
