@@ -388,8 +388,14 @@ function KERN() {
     // (`hoehengleich`), deckt der Ausschnitt die GANZE Höhe des Bilds um die Bildmitte, Ränder links und rechts, nie beschnitten — der
     // Rahmen um den Umriss mal 1,3 zoomte die Maske gegen das Werk um bis zu 1,97/1,42 = 1,39 (Motorrad: die Maske lag neben dem Werk)
     // sonst (gesucht, Maßstab danach eingepasst): der Umriss `box` [x0, y0, x1, y1] in Pixeln des Bilds mal 1,3, auf das Seitenverhältnis
-    const ausschnitt = (bw, bh, asp, box, hoehengleich) => {
-        if (hoehengleich) return [bw / 2 - (bh * asp) / 2, 0, bh * asp, bh];
+    // höhengleich: ein Rechteck [x, y, w, h] im Bild A (aw × ah) → dasselbe Stück Welt im Bild B (bw × bh) derselben Kamera, gleicher
+    // vertikaler Bildwinkel, Bildmitte auf Bildmitte (Hor+) — auch maske.png (Bühne 1,42) gegen ein bild.jpg anderen Seitenverhältnisses
+    const hoehengleich = (aw, ah, bw, bh, r) => {
+        const k = bh / ah;
+        return [(r[0] - aw / 2) * k + bw / 2, r[1] * k, r[2] * k, r[3] * k];
+    };
+    const ausschnitt = (bw, bh, asp, box, hg) => {
+        if (hg) return hoehengleich(asp, 1, bw, bh, [0, 0, asp, 1]);
         let fw = (box[2] - box[0]) * 1.3, fh = (box[3] - box[1]) * 1.3; // prettier-ignore
         if (fw / fh < asp) fw = fh * asp;
         else fh = fw / asp;
@@ -406,7 +412,7 @@ function KERN() {
             }
         return { m, w: gw, h: gh };
     };
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, ausschnitt, gitter }; // prettier-ignore
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -479,9 +485,10 @@ async function EINPASSEN(a, K, finde) {
         const sm = atob(a.buehne.maskeB64), um = new Uint8Array(sm.length); // prettier-ignore
         for (let i = 0; i < sm.length; i++) um[i] = sm.charCodeAt(i);
         const mb = await createImageBitmap(new Blob([um], { type: "image/png" }));
-        const fx = mb.width / bm.width, fy = mb.height / bm.height; // prettier-ignore
+        // der Rahmen des Bilds → maske.png höhengleich (der Aufzug: bild.jpg 830 × 420, maske.png 1280 × 900 — fx ≠ fy zog die Maske)
+        const [qx, qy, qw, qh] = K.hoehengleich(bm.width, bm.height, mb.width, mb.height, [rx, ry, rw, rh]);
         const cm = new OffscreenCanvas(cw, ch), gm = cm.getContext("2d", { willReadFrequently: true }); // prettier-ignore
-        gm.drawImage(mb, rx * fx, ry * fy, rw * fx, rh * fy, 0, 0, cw, ch);
+        gm.drawImage(mb, qx, qy, qw, qh, 0, 0, cw, ch);
         const pm = gm.getImageData(0, 0, cw, ch).data;
         m0 = new Uint8Array(cw * ch);
         for (let i = 0; i < m0.length; i++) m0[i] = pm[i * 4] + pm[i * 4 + 1] + pm[i * 4 + 2] > 381 ? 1 : 0;
@@ -1669,24 +1676,27 @@ function selbsttest() {
             f.push(`ein Code der Seite lässt sich nicht lesen: ${e.message}`);
         }
     }
-    // A71 Lauf 6: ein Kreis von 1 m, 4 m vor der Kamera (fov 36° vertikal, 0,6 m rechts, 0,3 m unten), im Bild des Entwurfs und im Feld
-    // des Werks gleicher Kamera — höhengleich eingepasst deckt die Maske das Werk bei JEDEM Seitenverhältnis ≥ 95 %; der Rahmen um den
-    // Umriss mal 1,3 zoomt und fällt darunter (Lochkamera, Hartley & Zisserman 2004)
+    // A71 Lauf 6: ein Kreis von 1 m, 4 m vor der Kamera (fov 36° vertikal, 0,3 m rechts, 0,3 m unten), im Bild des Entwurfs und im Feld
+    // des Werks gleicher Kamera — höhengleich eingepasst deckt die Maske das Werk bei JEDEM Seitenverhältnis ≥ 95 %, die Referenz hochkant
+    // (0,75: Ränder links und rechts) wie breiter als das Feld (1,78 gegen 1: links und rechts fällt weg); der Rahmen um den Umriss mal 1,3
+    // zoomt und fällt darunter (Lochkamera, Hartley & Zisserman 2004)
     const kreis = (w, h, ox, oy) => {
         const fp = h / 2 / Math.tan((18 * Math.PI) / 180), cx = w / 2 + (fp * ox) / 4, cy = h / 2 - (fp * oy) / 4, r = (fp * 0.5) / 4, m = new Uint8Array(w * h); // prettier-ignore
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[y * w + x] = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r ? 1 : 0; // prettier-ignore
         return { m, box: [cx - r, cy - r, cx + r, cy + r] };
     };
     let altKlein = 1;
-    for (const ab of [1, 1.42, 1.78])
+    for (const ab of [0.75, 1, 1.42, 1.78])
         for (const asp of [1, 1.42, 1.97]) {
-            const bh = 600, bw = Math.round(bh * ab), B = kreis(bw, bh, 0.6, -0.3); // prettier-ignore
-            const gh = Math.max(8, Math.round(256 / asp)), W = kreis(256, gh, 0.6, -0.3); // prettier-ignore
+            const bh = 600, bw = Math.round(bh * ab), B = kreis(bw, bh, 0.3, -0.3); // prettier-ignore
+            const gh = Math.max(8, Math.round(256 / asp)), W = kreis(256, gh, 0.3, -0.3); // prettier-ignore
             const lies = (hg) => K.gitter(B.m, bw, bh, [0, 0, bw, bh], K.ausschnitt(bw, bh, asp, B.box, hg), 256, asp).m;
             const dn = K.deckung(lies(true), W.m);
             if (dn < 0.95) f.push(`Kreis 1 m höhengleich, Bild ${ab} · Werk ${asp}: Deckung ${dn.toFixed(3)} < 0,95`);
             altKlein = Math.min(altKlein, K.deckung(lies(false), W.m));
         }
+    const hq = K.hoehengleich(830, 420, 1280, 900, [0, 0, 830, 420]); // bild.jpg des Aufzugs → seine maske.png: volle Höhe, Mitte auf Mitte
+    if (Math.abs(hq[1]) > 1e-9 || Math.abs(hq[3] - 900) > 1e-9 || Math.abs(hq[0] + hq[2] / 2 - 640) > 1e-9) f.push(`höhengleich 830 × 420 → 1280 × 900: ${hq.map((v) => v.toFixed(1)).join(", ")}`); // prettier-ignore
     if (altKlein >= 0.95) f.push(`Kreis 1 m: der Rahmen mal 1,3 deckte ${altKlein.toFixed(3)} — der Fall misst den Maßstab nicht`);
     return f;
 }
