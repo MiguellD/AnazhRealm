@@ -578,13 +578,17 @@ class AnazhRealm_daten {
     // der Chunk-Stoff multiplizierte die Vertex-Farbe ein zweites Mal (Albedo = Farbe², ein zufälliges Gamma 2
     // für den Boden, das die Wiese MEADOW_GREEN·Farbe nur halb so hell ließ). Einmal je Sitzung dekodiert;
     // der Voxel-Worker bekommt DIESELBEN Zahlen im Init-Schnappschuss (`bodenPalette`), kein Spiegel. Ohne die
-    // Palette bricht der Boden laut (Kern-Pflicht).
+    // Palette bricht der Boden laut (Kern-Pflicht). Das Gedächtnis trägt seine Eingabe als Schlüssel (DENKWEISE Satz 8): die
+    // Palette des getauschten foundry-core gilt im nächsten Lesen (bis B19 hielt `_einmal` die alte Palette über den Tausch).
     static get BODEN_FARBE() {
         const PG =
             AnazhRealm.Gesetz("terrain:PORTAL_GROUND", null) || AnazhRealm._kernPflichtBruch("terrain:PORTAL_GROUND");
+        const m = AnazhRealm._bodenFarbeMerk;
+        if (m && m.pg === PG) return m.wert;
         const out = {};
         for (const k of Object.keys(PG)) out[k] = Object.freeze(AnazhRealm._srgbHexLinear(PG[k]));
-        return this._einmal("BODEN_FARBE", Object.freeze(out));
+        AnazhRealm._bodenFarbeMerk = { pg: PG, wert: Object.freeze(out) };
+        return AnazhRealm._bodenFarbeMerk.wert;
     }
 
     // Das FARB-GESETZ als EINE Rechnung: ein sRGB-Hex (die Absicht des Farbwählers) → [r, g, b] linear (die

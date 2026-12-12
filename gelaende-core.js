@@ -6491,6 +6491,7 @@
         moosDeckung: 0.314, // der Flächen-Anteil des Mooses, wo es ganz deckt (`moosTeppich`; Bartels 2018 Tab. 1: Nadelwald 30,99 %)
         moosLambda: 3.4, // m
         grundMax: 0.22, // der Grundton höchstens (Y linear): der Fels bleibt im Natur-Band ≤ 0,30
+        grundMin: 0.15, // der Grundton mindestens (Y linear): Uni Bremen IUP, trockener dunkler Boden 13 %, Sand 20–35 %; Millook besonnt L* 54
         korn: 0.12, // ± je Korn (Vertex-Hash, wo das Netz es trägt: die Gestalten)
         kornLambda: 0.12, // m
         // Die Klüfte: zwei steile Scharen (im Streichen und quer dazu), um `kluftSchraeg` gegen die Senkrechte geneigt; ihr
@@ -6660,6 +6661,23 @@
             dunkel: dunkel ? [dunkel[0] * f, dunkel[1] * f, dunkel[2] * f] : [b[0] * 0.45, b[1] * 0.45, b[2] * 0.45],
             akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * FELS.sandTon[0], b[1] * FELS.sandTon[1], b[2] * FELS.sandTon[2]], // prettier-ignore
         });
+    }
+    // DER NERV DES GRUNDTONS (werkzeug2 B19): hält der gesetzte Grundton das Natur-Band der Albedo (FELS.grundMin … grundMax,
+    // Uni Bremen IUP 2005: Sand/trockener Boden 20–35 %, dunkler Boden 13 %)? null = still, sonst der Bruch mit Wert und Band. O(1).
+    function felsGrundHaelt(fb) {
+        const b = fb && fb.basis;
+        const Y = b ? 0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2] : NaN;
+        if (Y >= FELS.grundMin - 1e-6 && Y <= FELS.grundMax + 1e-6) return null;
+        return `FELS: der Grundton Y ${Number.isFinite(Y) ? Y.toFixed(3) : "?"} liegt außer dem Natur-Band ${FELS.grundMin}–${FELS.grundMax} (Uni Bremen IUP: Sand 20–35 %)`;
+    }
+    // provoziert → feuert (der Fels vor B19, Y 0,126; ohne Zahl), ohne Bruch → still (die Palette nach B19, der gekappte Sandstein)
+    function felsGrundHaeltSelbsttest() {
+        const v = [];
+        if (!felsGrundHaelt(felsBasis([0.149, 0.122, 0.098]))) v.push("der Fels vor B19 (Y 0,126) feuert nicht");
+        if (!felsGrundHaelt({ basis: [NaN, 0, 0] })) v.push("ein Grundton ohne Zahl feuert nicht");
+        if (felsGrundHaelt(felsBasis([0.258, 0.216, 0.175]))) v.push("die Palette nach B19 (Y 0,222) feuert");
+        if (felsGrundHaelt(felsBasis([0.6, 0.55, 0.45]))) v.push("der gekappte helle Sandstein feuert");
+        return v;
     }
     // DAS RAUSCH-GESETZ (Welle G; K17-2 Nachbesserung 1 aus dem Stamm in den Kern): das EINE Gradienten-Rauschen der Boden-
     // Stoffe — das Perlin-Rauschen von MaterialX (three r184 `mx_noise_float`: die Gradienten-Menge nach `h & 15` aus dem
@@ -14820,6 +14838,8 @@
         MULDE: MULDE,
         muldeEcken: muldeEcken,
         felsBasis: felsBasis,
+        felsGrundHaelt: felsGrundHaelt,
+        felsGrundHaeltSelbsttest: felsGrundHaeltSelbsttest,
         felsFarbe: felsFarbe,
         felsKruemmung: felsKruemmung,
         felsNetz: felsNetz,

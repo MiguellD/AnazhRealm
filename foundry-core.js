@@ -117,7 +117,9 @@ var PORTAL_GROUND = {
     lit: 0x735a3c,
     mead: 0x55632f,
     dirt: 0x5c4a33,
-    rock: 0x6b6258,
+    // rock: der Heimat-Fels, Crackington-Turbidit (Millook-Foto besonnt L* 54,4, beschattet 17,2) — Albedo Y 0,22 an FELS.grundMax
+    // (Uni Bremen IUP: Sand/trockener Boden 20–35 %), Farbton wie vorher 0x6b6258 = Y 0,126 (besonnt L* 37,7 im Spiel)
+    rock: 0x8b8074,
     wet: 0x33402a,
     sand: 0xc9b791,
     schnee: 0xebedff,

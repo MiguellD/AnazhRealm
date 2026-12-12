@@ -4172,6 +4172,9 @@ class AnazhRealm_gelaende_boden {
             AnazhRealm._kernPflichtBruch("gelaende:felsFarbe");
         // der Grundton des Felsens und die Erde der Palette (der Anschnitt des Erdbaus, gelaende-core `anschnittErde`)
         const basis = GK.felsBasis(AnazhRealm.BODEN_FARBE.rock, null, null, AnazhRealm.BODEN_FARBE.dirt);
+        // DER NERV DES GRUNDTONS (werkzeug2 B19): hält der gesetzte Grundton das Natur-Band der Albedo (gelaende-core `felsGrundHaelt`)
+        const grundRiss = GK.felsGrundHaelt(basis);
+        if (grundRiss && globalThis.anazhRealm) globalThis.anazhRealm._bruchMelden(`${grundRiss} · vorher 0x6b6258 = Y 0,126 → jetzt foundry-core PORTAL_GROUND.rock · Täter: foundry-core.js (PORTAL_GROUND.rock) · stamm/gelaende-boden.js (FELS_STOFF)`); // prettier-ignore
         const G = AnazhRealm.TERRAIN_GEOLOGY;
         return this._einmal(
             "FELS_STOFF",
