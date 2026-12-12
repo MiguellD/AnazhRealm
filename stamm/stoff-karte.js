@@ -1231,6 +1231,13 @@ class AnazhRealm_stoff_karte {
                 tZuletzt: W.tA, // der erste Abstand trägt das Leeren der Reihen
                 zeilen: [], // je Takt des Bakes: [s, CPU ms, Blicke, Zeichen-Aufrufe, KB hoch, Karten, Scheiben der Ablage, Bild ms]
                 gpu: [], // je Auftrag der Karte: ms vom Binden bis zur Quittung
+                // die Arbeit der Karte in Σ (A46b, `karteArbeitJeBild`): ms Haupt-Faden · ms GPU der Ablage · ms der Bakes und ihre
+                // Zahl · die gezeichneten Bilder beim Anlegen (die Leine) · die Bildzeit davor
+                arbeitMs: 0,
+                gpuMs: 0,
+                backSum: 0,
+                bild0: this._gpuLeine ? this._gpuLeine.gerendert : -1,
+                bildVor: this.state.perfSense ? Math.round(this.state.perfSense.frameMs) || 0 : 0,
             })
         );
     }
@@ -1241,6 +1248,7 @@ class AnazhRealm_stoff_karte {
         const hoch = U ? U.b16K[1] + U.b256K[1] + U.b2M[1] + U.gross[1] : 0;
         const dc = (rend.info && rend.info.render && rend.info.render.drawCalls) || 0;
         if (!a) return { t: performance.now(), blicke: at.blickeN | 0, scheiben: at.scheibenN | 0, dc, hoch };
+        buch.arbeitMs += performance.now() - a.t; // die Summe trägt jeden Takt, auch über dem Deckel der Zeilen
         if (buch.zeilen.length >= 4000) return null;
         at.blickBuch = buch;
         const ps = this.state.perfSense;
@@ -1264,7 +1272,9 @@ class AnazhRealm_stoff_karte {
     // die ms je neu gebackener Karte (der Bake, `_karteWeltBacken`: ein Ruf, dessen Wert niemand nimmt — nie ein Glied des Gesetzes)
     _karteWechselGebacken(at, z, ms) {
         const W = at.gesetzWechsel;
-        if (W && W.buch) W.buch.backMs.push(this._karteImBlick(z) ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
+        if (!W || !W.buch) return;
+        W.buch.backMs.push(this._karteImBlick(z) ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
+        W.buch.backSum += Math.abs(ms);
     }
     _karteWechselWarte(buch, z, e) {
         if (e === true) return;
@@ -1314,7 +1324,18 @@ class AnazhRealm_stoff_karte {
         if (o.offen === 0) W.fertigS = s;
         // die Lesung des Wechsels (A46a, `karteWechselZeile`): gebacken n · im Schirm gelegt bis s — ohne Neubau „aus dem Gedächtnis“
         W.gebacken = buch.backMs.length;
+        // … und die Arbeit der Karte je gezeichnetes Bild (A46b, `karteArbeitJeBild`, rein): die Zahl, aus der die Scheibe folgt
+        const L = this._gpuLeine;
+        W.jeBild = L && buch.bild0 >= 0 ? AnazhRealm.karteArbeitJeBild(buch.arbeitMs, buch.gpuMs, L.gerendert - buch.bild0, ((t - W.t0) - W.standMs) / 1000) : null; // prettier-ignore
+        if (W.jeBild) W.jeBild.vor = buch.bildVor;
         W.zeile = AnazhRealm.karteWechselZeile(W, W.gebacken);
+        // DER NERV DER ARBEIT JE BILD (`karteArbeitRiss`, rein, O(1)): nimmt die Karte im Mittel mehr als das Anderthalbfache ihrer
+        // Scheibe im Blick (Haupt-Faden) oder der Gabe der Ablage (GPU), hält sie ihre Frist nicht — EINMAL je Wechsel
+        const ueber = !W.arbeitRiss && W.jeBild && AnazhRealm.karteArbeitRiss(W.jeBild);
+        if (ueber) {
+            W.arbeitRiss = true;
+            this._bruchMelden(`KARTE UEBER IHRER SCHEIBE: ${ueber} · Täter: stamm/stoff-karte.js _karteWeltReihe (Frist bis) · _karteAblage (Gabe)`); // prettier-ignore
+        }
         // DER NERV DES WECHSELS (`karteWechselRiss`, rein, O(1)): steht eine Karte im Schirm nach der Grenze noch unter dem alten Gesetz,
         // meldet er sich EINMAL je Wechsel mit der Zahl
         const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm, AnazhRealm.karteWechselWo(o.wo, buch.frist)); // prettier-ignore
@@ -2425,6 +2446,7 @@ class AnazhRealm_stoff_karte {
     // die gemessene GPU-Zeit einer Scheibe: ins Buch des Wechsels (`ablageGpu`, [ms, Modell]) und an den Nerv (`karteScheibeRiss`)
     _karteScheibeGemessen(at, ms, modell) {
         const W = at.gesetzWechsel && at.gesetzWechsel.buch;
+        if (W && ms >= 0) W.gpuMs += ms;
         if (W && (W.ablageGpu || (W.ablageGpu = [])).length < 4000)
             W.ablageGpu.push([+ms.toFixed(2), +modell.toFixed(2)]);
         // das Gerät in Σ (abklingend, `KARTE_GERAET`): die Zeit, die die Ablage am Gerät kostet, gegen ihr Modell (`karteGeraetFaktor`)
@@ -3109,7 +3131,52 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     ` · im Schirm ${W.imSchirm | 0} gelegt bis ${W.imSchirmS == null ? "offen" : W.imSchirmS + " s"}` +
     ` · alle bis ${W.fertigS == null ? "offen" : W.fertigS + " s"}` +
     ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
-    (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`);
+    (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`) +
+    (W.jeBild
+        ? ` · Karte je Bild ${W.jeBild.cpu.toFixed(1)} ms Haupt-Faden · ${W.jeBild.gpu.toFixed(1)} ms GPU · Bild ${W.jeBild.bildMs.toFixed(1)} ms` +
+          ` (vorher ${W.jeBild.vor | 0}) · ${W.jeBild.jeS.toFixed(1)} Bilder/s`
+        : "");
+// DIE ARBEIT DER KARTE JE BILD (A46b, rein, O(1)): Σ ms Haupt-Faden und Σ ms GPU der Ablage über die gezeichneten Bilder des Wechsels,
+// dazu die Bildzeit und die Bilder je Sekunde (ohne die Sekunden, in denen der Takt stand) — die Zahl, an der die feste Scheibe von
+// 10 ms je Bild an der Radeon (13 Bilder/s → 130 ms/s für 29 × 83 ms Bake) als 17,7 s im Schirm stand → null ohne Bild
+AnazhRealm.karteArbeitJeBild = (arbeitMs, gpuMs, bilder, sek) =>
+    bilder > 0 && sek > 0
+        ? { cpu: arbeitMs / bilder, gpu: gpuMs / bilder, bildMs: (sek * 1000) / bilder, jeS: bilder / sek, bilder }
+        : null;
+// DIE GRENZE DER DECKUNGSTREUEN WAHL (A46b, rein; das Gesetz von grenzeK in node): die Bits des M-größten positiven Schlüssels als
+// RADIX-AUSWAHL (Alabi et al. 2012: 8 Bit je Gang, 256 Fächer; die Bits nicht-negativer Zahlen ordnen wie ihr Wert) und die Lage j,
+// vor der genau M − (Schlüssel darüber) Gleichstände liegen → { bits, j } (M = 0: 3e38 und 0) — dieselben Bytes wie die Halbierung
+AnazhRealm.karteGrenzeWahl = (schl, M) => {
+    const f = schl instanceof Float32Array ? schl : Float32Array.from(schl);
+    const u = new Uint32Array(f.buffer, f.byteOffset, f.length);
+    if (!(M > 0)) return { bits: new Uint32Array(Float32Array.of(3.0e38).buffer)[0], j: 0 };
+    let pre = 0;
+    let rest = M;
+    const h = new Uint32Array(256);
+    for (let s = 0; s < 4; s++) {
+        const sh = 24 - 8 * s;
+        const hm = s === 0 ? 0 : (0xffffffff << (sh + 8)) >>> 0;
+        h.fill(0);
+        for (let i = 0; i < f.length; i++) if (f[i] > 0 && (u[i] & hm) >>> 0 === pre) h[(u[i] >>> sh) & 255]++;
+        let d = 255;
+        let acc = 0;
+        while (d > 0 && acc + h[d] < rest) acc += h[d--];
+        [pre, rest] = [(pre | (d << sh)) >>> 0, rest - acc];
+    }
+    let j = f.length;
+    for (let i = 0, r = rest; i < f.length; i++) if (u[i] === pre && --r === 0) [j, i] = [i + 1, f.length];
+    return { bits: pre, j };
+};
+// DER NERV DER ARBEIT (A46b, rein, O(1)): ab 100 Bildern nimmt die Karte im Mittel mehr als 1,5 × ihre Scheibe im Blick
+// (`TAKT_FRIST.blick`, Haupt-Faden; die Bakes sind Stücke, das längste trug 142 ms) oder 1,5 × die Gabe der Ablage
+// (`KARTE_ABLAGE.bildMs`, GPU) → "" oder der Bruch
+AnazhRealm.karteArbeitRiss = (J) => {
+    if (!J || !(J.bilder >= 100)) return "";
+    const cpu = (AnazhRealm.TAKT_FRIST && AnazhRealm.TAKT_FRIST.blick) || 10;
+    const gpu = AnazhRealm.KARTE_ABLAGE.bildMs;
+    const r = (was, ms, soll) => `Karte ${ms.toFixed(1)} ms ${was} je Bild über 1,5 × ${soll} ms (Bild ${J.bildMs.toFixed(1)} ms, ${J.bilder | 0} Bilder)`; // prettier-ignore
+    return J.cpu > 1.5 * cpu ? r("Haupt-Faden", J.cpu, cpu) : J.gpu > 1.5 * gpu ? r("GPU", J.gpu, gpu) : "";
+};
 // DIE GABE DER ABLAGE IN DER ZEIT DES GERÄTS (A46a, rein): das Modell der Scheibe (`usJeGruppe`) ist eine Decke, die GPU misst jede Scheibe
 // (`_karteScheibeGemessen`, Zeitstempel) — an der OMEN lag sie bei 0,535 des Modells (2 046 Scheiben, Σ 5 093 ms gemessen zu 9 423 ms im
 // Modell), und jedes Bild trug so 18 statt 34 ms Ablage: die 32 Karten im Schirm lagen nach 21,3 s. Die Gabe je Bild zählt die gemessene
@@ -3172,7 +3239,7 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
         summeK: 0.04,
         eigenK: 0.09,
         saumK: 4.2,
-        grenzeK: 375,
+        grenzeK: 60, // A46b: die Radix-Auswahl geht 5 statt 49 Mal über die Ansicht (375 · 5 / 49 = 38, dazu die Fächer)
         bc1: 6,
         normalK: 0.07,
         bc5: 26,
@@ -3307,6 +3374,63 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("der Nerv der Scheibe feuert ohne Bruch (300 von 1 507 · 49 von 50)");
     if (!/Takt stand 1200 ms$/.test(AnazhRealm.karteWechselZeile({ ...WZ, standMs: 1200 }, 62)))
         f.push("karteWechselZeile nennt nicht, wie lange der Takt stand");
+    // A46b: die Arbeit je Bild (Radeon: 13 Bilder/s, 10 ms Scheibe) · die Scheibe als Anteil der Bildzeit · der Nerv der Arbeit
+    const JB = AnazhRealm.karteArbeitJeBild(2300, 900, 230, 17.7);
+    if (!JB || Math.abs(JB.cpu - 10) > 1e-9 || Math.abs(JB.bildMs - 76.96) > 0.01 || Math.abs(JB.jeS - 12.99) > 0.01)
+        f.push(`karteArbeitJeBild rechnet ${JSON.stringify(JB)} — Soll cpu 10 · Bild 76,96 ms · 12,99 Bilder/s`);
+    if (AnazhRealm.karteArbeitJeBild(10, 0, 0, 1) !== null) f.push("karteArbeitJeBild rechnet ohne Bild");
+    if (
+        !/Karte je Bild 10\.0 ms Haupt-Faden/.test(
+            AnazhRealm.karteWechselZeile({ ...WZ, jeBild: { ...JB, vor: 70 } }, 62)
+        )
+    )
+        f.push("karteWechselZeile nennt die Arbeit der Karte je Bild nicht");
+    const AR = (cpu, gpu, bilder) => AnazhRealm.karteArbeitRiss({ cpu, gpu, bildMs: 77, bilder });
+    if (!AR(16, 10, 200) || !AR(9, 52, 200))
+        f.push("provoziert (16 ms Haupt-Faden · 52 ms GPU je Bild): der Nerv der Arbeit schweigt");
+    if (AR(10, 34, 200) || AR(40, 80, 50)) f.push("der Nerv der Arbeit feuert ohne Bruch (10 ms · 34 ms · 50 Bilder)");
+    // die Radix-Auswahl von grenzeK = die Halbierung, die sie ablöste (31 Bit-Schritte, dann die Lage): 400 Felder, viele Gleichstände
+    const halb = (k, M) => {
+        const b = new Float32Array(1);
+        const zahl = (pr) => k.reduce((s, x, i) => s + (pr(x, i) ? 1 : 0), 0);
+        let [lo, hi] = [0, 0x7f800000];
+        while (hi - lo > 1) {
+            const mid = lo + ((hi - lo) >>> 1);
+            new Uint32Array(b.buffer)[0] = mid;
+            if (zahl((x) => x >= b[0]) >= M) lo = mid;
+            else hi = mid;
+        }
+        new Uint32Array(b.buffer)[0] = lo;
+        const t = b[0];
+        const rest = M - zahl((x) => x > t);
+        let [jlo, jhi] = [0, k.length];
+        while (jhi - jlo > 1) {
+            const mid = jlo + ((jhi - jlo) >>> 1);
+            if (zahl((x, i) => i < mid && x === t) >= rest) jhi = mid;
+            else jlo = mid;
+        }
+        return { bits: lo, j: jhi };
+    };
+    let saat = 0x9e3779b9;
+    const zz = () => (saat = (Math.imul(saat ^ (saat >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 4294967296;
+    let gw = 0;
+    for (let n = 0; n < 400; n++) {
+        const k = new Float32Array(1 + Math.floor(zz() * (n % 4 === 0 ? 900 : 120)));
+        const stufen = 1 + Math.floor(zz() * 12);
+        for (let i = 0; i < k.length; i++)
+            k[i] = zz() < 0.3 ? 0 : n % 3 ? Math.ceil(zz() * stufen) / stufen : zz() * 50;
+        const pos = k.reduce((s, x) => s + (x > 0 ? 1 : 0), 0);
+        if (!pos) continue;
+        const M = 1 + Math.floor(zz() * pos);
+        const [a, h] = [AnazhRealm.karteGrenzeWahl(k, M), halb(k, M)];
+        if (a.bits === h.bits && a.j === h.j) gw++;
+        else if (f.length < 40)
+            f.push(`karteGrenzeWahl ≠ Halbierung (Feld ${n}, M ${M}): ${a.bits}/${a.j} statt ${h.bits}/${h.j}`);
+    }
+    AnazhRealm._karteGrenzeGleich = gw;
+    const G0 = AnazhRealm.karteGrenzeWahl(Float32Array.of(0, 1, 2), 0);
+    if (G0.bits !== new Uint32Array(Float32Array.of(3.0e38).buffer)[0] || G0.j !== 0)
+        f.push("karteGrenzeWahl bei M = 0 nicht 3e38 / 0");
     const GF = AnazhRealm.karteGeraetFaktor;
     if (GF(50, 99) !== 1 || GF(5093, 9423) !== 5093 / 9423 || GF(9000, 3000) !== 1 || GF(1, 1000) !== 0.25)
         f.push(
@@ -4275,92 +4399,103 @@ fn schluessel(i: u32) -> f32 {
 }
 
 // DIE DECKUNGSTREUE WAHL je Ansicht: genau M = min(positiv, round(Deckung₀ · nA)) Texel decken — die Grenze ist der
-// M-größte Schlüssel (Halbierung über die Bits nicht-negativer Zahlen: exakt, 31 Schritte); vom Grenzwert selbst decken nur
-// die ersten M − (Texel über ihm) nach ihrer Lage in der Ansicht (wie das Gesetz, phyto-core impostorMips): je Ansicht das
-// Paar (Grenzwert-Bits, Lage)
-var<workgroup> wz: atomic<u32>;
+// M-größte Schlüssel; vom Grenzwert selbst decken nur die ersten M − (Texel über ihm) nach ihrer Lage in der Ansicht (wie das
+// Gesetz, phyto-core impostorMips): je Ansicht das Paar (Grenzwert-Bits, Lage). Die RADIX-AUSWAHL (A46b, Alabi et al. 2012:
+// 8 Bit je Gang, ein Histogramm von 256 Fächern im geteilten Speicher; die Bits nicht-negativer Zahlen ordnen wie ihr Wert)
+// findet die Bits in 4 Gängen über die Ansicht und die Lage in einem — dieselben Bytes wie die Halbierung (31 + 16 Gänge),
+// in node gegen sie geprüft (karteGrenzeWahl, rein)
+var<workgroup> wh: array<atomic<u32>, 256>;
 var<workgroup> wc: u32;
+var<workgroup> wv: vec2<u32>;
 @compute @workgroup_size(256)
 fn grenzeK(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let v = wg.x + p.oy; // die Scheibe der Ablage: ihre erste Ansicht
     let f = feld(v);
     let nA = f.z * f.w;
-    if (li == 0u) { atomicStore(&wz, 0u); }
-    workgroupBarrier();
-    var n = 0u;
-    for (var i = li; i < nA; i += 256u) {
-        if (schluessel(imFeld(f, i)) > 0.0) { n++; }
-    }
-    atomicAdd(&wz, n);
-    workgroupBarrier();
-    if (li == 0u) {
-        let t = p.ringT[v / jeRing()];
-        let deck0 = f32(atomicLoad(&zahl[v])) / f32((p.w0 / t) * (p.hA0 / t));
-        // die Rundung des Gesetzes (Math.round: die Hälfte aufwärts) — round() rundet die Hälfte zur geraden Zahl: deckt Stufe 0
-        // 4 n + 2 Texel, wählte Stufe 1 bei geradem n einen weniger als der Kern (Radeon, Buche: 3 von 8 Ansichten, je ein Texel)
-        wc = min(atomicLoad(&wz), u32(floor(deck0 * f32(nA) + 0.5)));
-    }
-    let M = workgroupUniformLoad(&wc);
-    if (M == 0u) {
-        if (li == 0u) {
-            grenze[2u * (p.gi + v)] = bitcast<u32>(3.0e38);
-            grenze[2u * (p.gi + v) + 1u] = 0u;
-        }
-        return;
-    }
-    var lo = 0u;
-    var hi = 0x7f800000u;
-    loop {
-        if (hi - lo <= 1u) { break; }
-        let mid = lo + (hi - lo) / 2u;
-        let t = bitcast<f32>(mid);
+    var pre = 0u; // die Bits des Grenzwerts, Byte um Byte von oben
+    var rest = 0u; // wie viele noch zu wählen sind unter denen, die die Bits darüber teilen
+    for (var s = 0u; s < 4u; s++) {
+        let sh = 24u - 8u * s;
+        let hm = select(0xffffffffu << (sh + 8u), 0u, s == 0u); // die schon festen Bits
+        atomicStore(&wh[li], 0u);
         workgroupBarrier();
-        if (li == 0u) { atomicStore(&wz, 0u); }
-        workgroupBarrier();
-        var c = 0u;
         for (var i = li; i < nA; i += 256u) {
-            if (schluessel(imFeld(f, i)) >= t) { c++; }
+            let x = schluessel(imFeld(f, i));
+            let b = bitcast<u32>(x);
+            if (x > 0.0 && (b & hm) == pre) { atomicAdd(&wh[(b >> sh) & 255u], 1u); }
         }
-        atomicAdd(&wz, c);
         workgroupBarrier();
-        if (li == 0u) { wc = atomicLoad(&wz); }
-        let zahlT = workgroupUniformLoad(&wc);
-        if (zahlT >= M) { lo = mid; } else { hi = mid; }
-    }
-    // DER GLEICHSTAND: über dem Grenzwert t liegen c < M Texel; die Lage j, vor der genau M − c Gleichstände liegen (Halbierung)
-    let t = bitcast<f32>(lo);
-    workgroupBarrier();
-    if (li == 0u) { atomicStore(&wz, 0u); }
-    workgroupBarrier();
-    var cg = 0u;
-    for (var i = li; i < nA; i += 256u) {
-        if (schluessel(imFeld(f, i)) > t) { cg++; }
-    }
-    atomicAdd(&wz, cg);
-    workgroupBarrier();
-    if (li == 0u) { wc = M - atomicLoad(&wz); }
-    let rest = workgroupUniformLoad(&wc);
-    var jlo = 0u;
-    var jhi = nA;
-    loop {
-        if (jhi - jlo <= 1u) { break; }
-        let mid = jlo + (jhi - jlo) / 2u;
-        workgroupBarrier();
-        if (li == 0u) { atomicStore(&wz, 0u); }
-        workgroupBarrier();
-        var c = 0u;
-        for (var i = li; i < mid; i += 256u) {
-            if (schluessel(imFeld(f, i)) == t) { c++; }
+        if (li == 0u) {
+            var m = rest;
+            if (s == 0u) {
+                var n = 0u;
+                for (var d = 0u; d < 256u; d++) { n += atomicLoad(&wh[d]); }
+                let t = p.ringT[v / jeRing()];
+                let deck0 = f32(atomicLoad(&zahl[v])) / f32((p.w0 / t) * (p.hA0 / t));
+                // die Rundung des Gesetzes (Math.round: die Hälfte aufwärts) — round() rundet die Hälfte zur geraden Zahl: deckt Stufe 0
+                // 4 n + 2 Texel, wählte Stufe 1 bei geradem n einen weniger als der Kern (Radeon, Buche: 3 von 8 Ansichten, je ein Texel)
+                m = min(n, u32(floor(deck0 * f32(nA) + 0.5)));
+                wc = m;
+            }
+            // das Fach von oben, in dem der m-te liegt: über ihm liegen acc < m
+            var d = 255u;
+            var acc = 0u;
+            loop {
+                let h = atomicLoad(&wh[d]);
+                if (d == 0u || acc + h >= m) { break; }
+                acc += h;
+                d--;
+            }
+            wv = vec2<u32>(pre | (d << sh), m - acc);
         }
-        atomicAdd(&wz, c);
-        workgroupBarrier();
-        if (li == 0u) { wc = atomicLoad(&wz); }
-        let zahlJ = workgroupUniformLoad(&wc);
-        if (zahlJ >= rest) { jhi = mid; } else { jlo = mid; }
+        if (s == 0u) {
+            if (workgroupUniformLoad(&wc) == 0u) {
+                if (li == 0u) {
+                    grenze[2u * (p.gi + v)] = bitcast<u32>(3.0e38);
+                    grenze[2u * (p.gi + v) + 1u] = 0u;
+                }
+                return;
+            }
+        }
+        let w = workgroupUniformLoad(&wv);
+        pre = w.x;
+        rest = w.y;
     }
+    // DER GLEICHSTAND: über dem Grenzwert liegen M − rest Texel; die Lage j, vor der genau rest Gleichstände liegen — je Faden
+    // ein Block der Ansicht, die Summe der Blöcke wählt den Block, ein Faden zählt in ihm bis zum rest-ten
+    let jeB = (nA + 255u) / 256u;
+    let a0 = min(nA, li * jeB);
+    let a1 = min(nA, a0 + jeB);
+    var c = 0u;
+    for (var i = a0; i < a1; i++) {
+        if (bitcast<u32>(schluessel(imFeld(f, i))) == pre) { c++; }
+    }
+    atomicStore(&wh[li], c);
+    workgroupBarrier();
     if (li == 0u) {
-        grenze[2u * (p.gi + v)] = lo;
-        grenze[2u * (p.gi + v) + 1u] = jhi;
+        var acc = 0u;
+        var q = 0u;
+        loop {
+            let h = atomicLoad(&wh[q]);
+            if (q == 255u || acc + h >= rest) { break; }
+            acc += h;
+            q++;
+        }
+        let b0 = min(nA, q * jeB);
+        let b1 = min(nA, b0 + jeB);
+        var r = rest - acc;
+        var j = nA;
+        for (var i = b0; i < b1; i++) {
+            if (bitcast<u32>(schluessel(imFeld(f, i))) == pre) {
+                r--;
+                if (r == 0u) {
+                    j = i + 1u;
+                    break;
+                }
+            }
+        }
+        grenze[2u * (p.gi + v)] = pre;
+        grenze[2u * (p.gi + v) + 1u] = j;
     }
 }
 
