@@ -428,7 +428,7 @@ async function hole(root, name, o = {}) {
     genutzt();
     const r = raeumen(ort, { schone: [n], deckelMB: o.deckelMB });
     const anders = z.sha256 && z.sha256 !== sha ? ` · die Zeile nennt die Kopie des Lieferanten (${z.sha256.slice(0, 12)}…), geholt ist die Datei der Quelle` : ""; // prettier-ignore
-    return { pfad: p, wie: `geholt von ${new URL(url).host}, ${Math.round(bytes / 1024)} kB${anders} · Speicher ${r.nachherMB} von ${r.deckelMB} MB${r.gewichen.length ? `, gewichen ${r.gewichen.length} (längst ungenutzt)` : ""}`, sha }; // prettier-ignore
+    return { pfad: p, wie: `geholt von ${new URL(url).host}, ${Math.round(bytes / 1024)} kB${anders} · Speicher ${r.nachherMB} von ${r.deckelMB} MB${r.gewichen.length ? `, gewichen ${r.gewichen.length} (zuerst das im Eingang Doppelte, dann das längst Ungenutzte${r.verlorenMB ? `; ${r.verlorenMB} MB ohne zweiten Ort auf dem Gerät — der Deckel ${r.deckelMB} MB hielt nicht` : ""})` : ""}`, sha }; // prettier-ignore
 }
 
 // ── neu: die neue Quelle wird eine Zeile mit sha256 ──
@@ -1933,7 +1933,7 @@ async function referenzBefehl(argv, ctx) {
             if (!s) return console.log("REFERENZ-SPEICHER: keiner — `referenz ort <ordner> [--eingang <ordner>]`");
             const r = raeumen(s.ort);
             const lo = lieferungenOffen(root);
-            return console.log(`REFERENZ-SPEICHER ${s.ort} (Gerät ${s.geraet}) · ${r.dateien} Bilder, ${r.nachherMB} von ${r.deckelMB} MB · Eingang ${s.eingang || "—"}${lo.offen.length ? ` · UNGEBRÜCKT ${lo.offen.map((x) => `${x.name} (${x.stunden} h)`).join(", ")}` : ""}`); // prettier-ignore
+            return console.log(`REFERENZ-SPEICHER ${s.ort} (Gerät ${s.geraet}) · ${r.dateien} Bilder, ${r.nachherMB} von ${r.deckelMB} MB${r.gewichen.length ? ` · gewichen ${r.gewichen.length}, davon ${r.verlorenMB} MB ohne zweiten Ort (Eingang)` : ""} · Eingang ${s.eingang || "—"}${lo.offen.length ? ` · UNGEBRÜCKT ${lo.offen.map((x) => `${x.name} (${x.stunden} h)`).join(", ")}` : ""}`); // prettier-ignore
         }
         const s = ortSetzen(rest[0], { eingang: optAus(argv, "--eingang") });
         const r = raeumen(s.ort);
