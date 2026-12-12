@@ -151,8 +151,20 @@ function rufTuer(o, seit) {
     // das `ms` der Tür zählt ab der Ankunft (die Reihe darin), das `probeMs` der Probe nur den Griff
     const griff = Math.max(0, (+(x.probeMs ?? x.ms) || 0) - (x.probeMs == null ? reihe : 0));
     const s = (ms) => (ms / 1000).toFixed(1);
-    rufGlied("Tür und Tausch", `Reihe ${s(reihe)} s · Griff ${s(griff)} s · Wirkung und Weg ${s(Math.max(0, ganz - reihe - griff))} s`);
+    const bild = bildNachSpeichern(performance.now() - RUF_UHR.null - ganz, reihe, x.schritte);
+    rufGlied("Tür und Tausch", `Reihe ${s(reihe)} s · Griff ${s(griff)} s · Wirkung und Weg ${s(Math.max(0, ganz - reihe - griff))} s${bild == null ? "" : ` · BILD nach ${s(bild)} s ab dem Ruf (Soll ≤ ${FLUSS_BILD_MS / 1000} s)`}`); // prettier-ignore
     RUF_UHR.marken[RUF_UHR.marken.length - 1][3] = reihe;
+}
+// SPEICHERN BIS BILD (A31b, platz1; GLIED D9/Zeichnen: Arbeit → Schlange → Zeichnen → Bild): das Bild steht, sobald die Tür den
+// ersten Takt nach dem Tausch zeichnete — die Wache danach prüft nur. Band: React Fast Refresh 2019 (1–2 s), Vite-HMR 95–510 ms
+// (Vercel 2025), Nielsen 1993 (1 s hält den Fluss) — Soll ≤ 3 s vom Ruf. (rein) `vorTuer` ms vom Ruf bis zur Tür, `reihe` ms
+// in der Reihe der Tür, `schritte` [[Name, ms, …]] der Tür → ms bis zum Bild | null (kein Takt, kein Tausch: kein Bild)
+const FLUSS_BILD_MS = 3000;
+function bildNachSpeichern(vorTuer, reihe, schritte) {
+    if (!Array.isArray(schritte)) return null;
+    const bis = ["takt", "tausch"].map((n) => schritte.findIndex((z) => z && z[0] === n)).find((i) => i >= 0);
+    if (bis == null) return null;
+    return Math.round(Math.max(0, vorTuer) + (reihe || 0) + schritte.slice(0, bis + 1).reduce((s, z) => s + (+z[1] || 0), 0));
 }
 // (rein) die Zeile aus Marken [name, msSeitStart, extra], Nebenläufern [name, ms, extra] und dem längsten Halt des Fadens (ms)
 function rufUhrZeile(was, marken, neben, fadenMs) {

@@ -342,14 +342,18 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], lei
     const tv = Date.now();
     const o = await tat();
     rufTuer(o, tv);
+    // DAS BILD VOR DER PRÜFUNG (A31b; Band vite-plugin-checker: die Prüfung läuft neben dem HMR und hält ihn nie): `reflex` als
+    // Starter beginnt erst, wenn die Tür das Bild gab — seine 2,7 s (Akt 4743) stehen nie mehr zwischen Speichern und Bild
+    const starte = () => (typeof reflex === "function" ? (reflex = reflex()) : reflex);
     if (o && (o.fehler || (o.alt && o.alt.length))) {
-        if (reflex) await reflexEnde(was, reflex, vor, null);
+        if (starte()) await reflexEnde(was, reflex, vor, null);
         rufGlied("Reflex-Ende");
         return o;
     }
     const tt = Date.now();
     const nach = await weltStimme();
     rufGlied("Stimme nachher", nach.blickWarten ? `davon ${(nach.blickWarten / 1000).toFixed(1)} s hinter einem fremden Tausch` : "");
+    if (starte()) rufGlied("Reflex-Plan");
     const ich = autorName();
     const { strom, ab, rot, fremd } = tauschUrteil(vor, nach, o, kann, eigen, ich);
     strom.s = +((Date.now() - t0) / 1000).toFixed(1);
