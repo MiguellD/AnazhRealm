@@ -1536,6 +1536,8 @@ class AnazhRealm_studio_bruecke {
             const q = String(ort[k]);
             if (!anders(q, String(d.value))) continue;
             const warum = this._bauerWarum(q);
+            if (!warum.length && AnazhRealm._bauerBlind(AnazhRealm._codeKern(q)))
+                this._bruchMelden(`BAUER BLIND: ${String(k)} trägt zerlegtes TSL, BAUT sieht es nicht (0 Gründe → Tausch byte-alt; Schwelle 0, A31b) · Täter: stamm/studio-bruecke.js AnazhRealm.BAUT`); // prettier-ignore
             if (!warum.length) continue;
             if (this._bauerTraege(q, String(d.value), String(k))) traege.push(String(k));
             else (bauer.set(String(k), warum), vorher.set(String(k), d.value));
@@ -8217,9 +8219,15 @@ AnazhRealm.stammPfadBruch = (srcs, datei, basis) => {
     return null;
 };
 // WAS GIESST (die EINE Regel, `_bauerWarum` und `gestaltGleich` lesen sie): ein Netz, eine Geometrie, ein Stoff, eine Textur, ein
-// Attribut (`new THREE.…`) oder ein Knoten aus TSL, wie der Stamm ihn schreibt (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`)
-AnazhRealm.BAUT =
-    /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)/; // prettier-ignore
+// Attribut (`new THREE.…`) oder ein Knoten aus TSL, wie der Stamm ihn schreibt (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`) — auch
+// zerlegt (`const { vec3, mix } = TSL;`, `= T.TSL;`): wer den Bauer nicht erkennt, tauscht byte-alt (React Fast Refresh, Abramov 2019:
+// ein Modul, dessen Erzeugnis die Grenze nicht sieht, fällt auf vollen Neuaufbau, nie still alt; A31b: 4 von 5319 Methoden blind).
+// GEFROREN: die Regel ist Gesetz, kein Zustand (`zustandWert` hält jedes offene Objekt) — ein Tausch dieses Buchs trägt sie neu
+// prettier-ignore
+AnazhRealm.BAUT = Object.freeze(
+    /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)|\{[^{}]*\b(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract|positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b[^{}]*\}\s*=\s*(?:\w+\.)?(?:_?T[a-z]?|TSL)\s*;/);
+// NERV (O(1) am Tausch, die Ratsche): ein Text, der zerlegtes TSL trägt, ist ein Bauer — reißt das, meldet der Tausch den blinden Bauer
+AnazhRealm._bauerBlind = (q) => !AnazhRealm.BAUT.test(q) && /\}\s*=\s*(?:\w+\.)?TSL\s*;/.test(q);
 // EIN TAUSCH TAUSCHT DIE FUNKTION, NICHT DIE INSTANZEN (rein, umbau1 9.12., Schlange A3): eine Gestalt im Gedächtnis (die Vorlagen des
 // Ofens, die Leiber, die sie tragen) ist eine Funktion ihrer GIESSER — sie bleibt, solange der Code jeder Methode, die ihre Wurzeln
 // (`wurzeln`) rufen oder nennen, bis hinab gleich ist; jede andere Methode (der Gang, der Nerv, der Takt) liest der Leib beim nächsten
