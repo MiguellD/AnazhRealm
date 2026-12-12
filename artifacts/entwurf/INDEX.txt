@@ -7,5 +7,5 @@ wolken · C105 · 12.12.2026
 galaxien · C201 · 12.12.2026
 groesse · C479 · 12.12.2026
 sprache · C684 · 12.12.2026
-motorrad · B23 · 25.10.2026
+motorrad · B23 B23a · 25.10.2026
 aufzug · B24 B24a · 12.12.2026
