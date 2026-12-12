@@ -427,6 +427,17 @@ if (require.main === module) {
         const antrieb = !!provA && lautA.length === 0;
         nerv = nerv && antrieb;
         console.log(`${antrieb ? "NERV" : "NERV TAUB"} einspurAntriebHaelt: provoziert ${provA ? "feuert („" + provA + "“)" : "SCHWEIGT"} · im Gesetz ${lautA.length ? "FEUERT " + lautA.join(" · ") : "still in allen Gattungen und Kulturen"}`); // prettier-ignore
+        // der Selbsttest der blanken Stoffe (stoffBlankHaelt, A76b, McDermott 2018 ≥ 180 sRGB): der Satz des Kerns schweigt, die Felge
+        // mit dem alten linearen Hex des Entwurfs (0x9aa4ae, als sRGB gelesen 164) feuert
+        const stillB = VC.stoffBlankHaelt(M);
+        const provM = { rimM: M.rimM.clone() };
+        provM.rimM.userData = { __stoff: "blank" };
+        provM.rimM.color.setHex(0x9aa4ae);
+        VC.stoffFarbe(provM.rimM);
+        const provB = VC.stoffBlankHaelt(provM);
+        const blank = !!provB && !stillB;
+        nerv = nerv && blank;
+        console.log(`${blank ? "NERV" : "NERV TAUB"} stoffBlankHaelt: provoziert ${provB ? "feuert („" + provB + "“)" : "SCHWEIGT"} · im Satz ${stillB ? "FEUERT " + stillB : "still"}`); // prettier-ignore
     }
     process.exitCode = r.gleich === r.von && nerv ? 0 : 1;
     if (process.exitCode) console.log(`ABSAGE: ${g} ${r.gleich} von ${r.von} zahlengleich${nerv ? "" : ", ein Nerv taub"} — abweichend: ${r.gesetze.filter((x) => !(x.punkte && x.gleich === x.punkte)).map((x) => x.name).join(", ")}`); // prettier-ignore
