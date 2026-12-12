@@ -131,6 +131,10 @@ function reiheSchritt() {
     const e = reihe.shift();
     const t0 = performance.now();
     nachricht(e);
+    // DIE DECKE DES NETZES (B21, gelaende-core `netzDecke`): an der Grenze der Reihe hält kein Auftrag einen Knoten — hier fällt
+    // ein Netz-Gedächtnis über `NETZ_DECKEL` ganz, und der Nerv nennt den Ort, der allein mehr hielt
+    const decke = G.netzDecke();
+    if (decke) self.postMessage({ type: "error", op: "netz-decke", message: decke });
     gelaufen.push({ typ: (e.data && e.data.type) || "?", nr: ++reiheNr, ms: performance.now() - t0 });
     if (gelaufen.length > 64) gelaufen.shift();
     if (reihe.length) reiheTakt.port2.postMessage(0);
@@ -178,6 +182,10 @@ function nachricht(e) {
                     a.transfer
                 );
             }
+        } else if (msg.type === "netz-sprung") {
+            // DER SPRUNG DES SPIELERS (B21, der EINE Erkenner `_stromSprung` über den EINEN Sender): das Netz-Gedächtnis des
+            // verlassenen Orts fällt an derselben Stelle der Reihe in jedem Faden — der Auftrag dahinter rechnet wie kalt geladen
+            G.netzLassen();
         } else if (msg.type === "hydro-geht") {
             // DIE KACHELN FOLGEN DEM BLICK (w28-speicher-ring): was der Haupt-Faden aus seinem Register der Zell-Gedächtnisse
             // fallen ließ (`_hydroGeht`), lässt jeder Faden an derselben Stelle seiner Reihe — das Band folgt den bleibenden

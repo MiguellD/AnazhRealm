@@ -576,6 +576,39 @@
     // DAS NETZ einer Welt (je Saat, Regler, Basis und Wasserspiegel): die memoisierten Knoten und Zellen-Listen. Reine
     // Ableitung — jeder Wert ist eine Funktion von (Saat, Regler, Ebene, Zelle), nie von der Reihenfolge der Fragen.
     const NETZE = new Map();
+    // DAS GEDÄCHTNIS DES VERLASSENEN ORTS FÄLLT MIT DEM SPRUNG (B21; DENKWEISE Satz 8, Tarr 2016 hashlru: ein Gedächtnis hält ≤ 2 × max):
+    // die Knoten, Zellen, Talgründe und Wege jedes Netzes sind ein GEDÄCHTNIS der reinen Funktion (Saat, Regler, Ebene, Zelle) — sie
+    // fallen GANZ (der Fluss vergleicht Knoten an ihrer Identität: nie ein halbes Gedächtnis), wenn der Spieler springt (`netzLassen`,
+    // an der Grenze der Reihe jedes Fadens) oder ein Ort mehr als `NETZ_DECKEL` Knoten hält (`netzDecke`). Bis hier hielt jeder Faden
+    // die Knoten jedes besuchten Orts: nach drei Reisen fern 3,4 ×, feld 3,5 ×, die Bildzeit daheim 35,4 → 54,4 ms.
+    const NETZ_DECKEL = 300000;
+    let netzZahl = 0; // die Knoten seit dem letzten Fallen (O(1) je Bau)
+    let netzAlter = 0; // wie oft das Gedächtnis fiel (der Schlüssel der Mündungen trägt es)
+    function netzLassen() {
+        const vor = netzZahl;
+        for (const N of NETZE.values()) {
+            N.knoten = [new Map(), new Map(), new Map()];
+            N.profilBau = [0, 0, 0];
+            N.zellen = [new Map(), new Map(), new Map()];
+            N.zLetzt = [{ ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }];
+            N.tal = { M: new Map(), ci: NaN, cj: NaN, a: null };
+            N.talWege = null;
+            N.erneuert = (N.erneuert || 0) + 1;
+        }
+        netzZahl = 0;
+        netzAlter++;
+        return vor;
+    }
+    // DER NERV DER DECKE (die Ratsche): ein Ort, der allein mehr Knoten hält als die Decke, schneidet sein eigenes Gedächtnis —
+    // die Decke fiele mitten im Besuch, das Netz baute neu. → null still, sonst der Satz mit Wert und Schwelle.
+    function netzDeckeHaelt(zahl, decke = NETZ_DECKEL) {
+        return zahl > decke ? "gelaende-core netzDecke: ein Ort hielt " + zahl + " Knoten > Decke " + decke + " (NETZ_DECKEL) — das Gedächtnis fiel ohne Sprung" : null; // prettier-ignore
+    }
+    // An der Grenze der Reihe (kein Knoten in der Hand): über der Decke fällt das Gedächtnis → der Satz des Nervs oder null.
+    function netzDecke() {
+        if (netzZahl <= NETZ_DECKEL) return null;
+        return netzDeckeHaelt(netzLassen());
+    }
     // Der Heiß-Pfad (jede Spalte): die Lage merkt ihr Netz an der Identität ihrer Eingaben (Rausch-Strom, Erbgut-Normalform,
     // Basis, Wasser) — der Schlüssel-Text entsteht nur beim Wechsel.
     // Die zuletzt gefragte Lage steht vor der WeakMap (eine Welt fragt Spalte um Spalte dieselbe).
@@ -715,6 +748,7 @@
             seg: undefined, // das Talprofil des Knotens (`segment`), null = keins
         };
         M.set(key, kn);
+        netzZahl++;
         return kn;
     }
     function knotenGf(N, kn) {
@@ -12533,7 +12567,7 @@
     const MUENDUNG_GED = new WeakMap(); // GEDÄCHTNIS je Welt: Schlüssel Saat · Wasser · Grund · Wildnis, je Zelle (i, j)
     const MUND_PROBE = { hang: 0 };
     function muendungDerZelle(L, i, j) {
-        const lage = L.seed + "|" + L.waterLevel + "|" + L.baseHeight + "|" + L.erbgut.wildnis;
+        const lage = L.seed + "|" + L.waterLevel + "|" + L.baseHeight + "|" + L.erbgut.wildnis + "|" + netzAlter;
         let g = MUENDUNG_GED.get(L);
         if (!g || g.lage !== lage) MUENDUNG_GED.set(L, (g = { lage, sh: saatHash(String(L.seed) + ":muendung"), zellen: new Map() }));
         const k = i + "," + j;
@@ -14503,6 +14537,10 @@
         landformRegler: landformRegler,
         netzZaehler: netzZaehler,
         netzGedaechtnis: netzGedaechtnis,
+        netzLassen: netzLassen, // der Sprung des Spielers (Leser: voxel-worker `netz-sprung`, stamm `_stromSprung`)
+        netzDecke: netzDecke, // die Decke an der Grenze der Reihe (Leser: voxel-worker `reiheSchritt`)
+        netzDeckeHaelt: netzDeckeHaelt,
+        NETZ_DECKEL: NETZ_DECKEL,
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
         flussLaeufe: flussLaeufe,
