@@ -137,7 +137,20 @@ function selbsttest() {
         laut = Object.keys(ST).filter((k) => FC.aufzugStoffHaelt(k, ST[k]));
     if (laut.length || !FC.aufzugStoffHaelt("vorraum", Object.assign({}, ST.vorraum, { hex: 0x353c46 })))
         throw new Error("aufzug-leib Selbsttest: aufzugStoffHaelt schweigt am Bruch oder feuert am Kern (" + laut.join(", ") + ")");
-    return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still · Nerv maschineHaelt: D/d 30 feuert, das Maß des Kerns still · Nerv aufzugStoffHaelt: Beton linear 0x353c46 feuert, die 13 Stoffe des Kerns still";
+    // die Nerven des Stands (B24): am Haus (8 × 10 m, Front +z) der alte Stand — Tür zur Gasse, der Vorraum des Entwurfs 2,74 m
+    // vor der Front — feuert, der Stand mit Steg zur Seitenwand schweigt; die alte Vorraum-Säule im Grundriss des Hauses feuert
+    if (!FC.aufzugStandHaelt || !FC.aufzugTeilImGrund || !FC.aufzugGrundriss) throw new Error("aufzug-leib: FC.aufzugStandHaelt fehlt im Export");
+    const haupt = { x0: -4, x1: 4, z0: -5, z1: 5 },
+        mH = FC.aufzugMass(FC.aufzugGestaltAmHaus(4, 3, 2.45, 0.6)),
+        GH = FC.aufzugGrundriss(mH),
+        GS = FC.aufzugGrundriss(FC.aufzugMass(4)),
+        sT = mH.P.schachtT / 2,
+        neu = FC.aufzugStandHaelt(haupt, GH, 4 + GH.steg + sT + 0.06, 5 - GH.x1, -Math.PI / 2),
+        alt = FC.aufzugStandHaelt(haupt, GS, 4.6 + GS.x1, 5 + GS.z0, 0),
+        saeule = FC.aufzugTeilImGrund(GH, -(mH.P.schachtB / 2 + 1.5), mH.P.schachtB / 2 + 1.5, sT + 0.06, sT + 2.88),
+        steg = FC.aufzugTeilImGrund(GH, -GH.x1, GH.x1, sT, sT + 0.06 + GH.steg);
+    if (neu || !alt || !saeule || steg) throw new Error("aufzug-leib Selbsttest: die Nerven des Stands schweigen am Bruch oder feuern am Stand (" + [neu, alt, saeule, steg].join(" | ") + ")");
+    return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still · Nerv maschineHaelt: D/d 30 feuert, das Maß des Kerns still · Nerv aufzugStoffHaelt: Beton linear 0x353c46 feuert, die 13 Stoffe des Kerns still · Nerv aufzugStandHaelt: " + alt.split(" · ")[0] + " (alt) feuert, Steg zur Wand still · Nerv aufzugTeilImGrund: die Vorraum-Saeule feuert, der Steg still";
 }
 
 // DER AUFZUG AM HAUS (B24): die Geschosse der Häuser der Welt (3 × 2,90 · 4 × 3,05 · 5 × 3,10 · 7 × 3,40 m), gepackt wie
@@ -170,6 +183,12 @@ else {
         const S = maschineSicht(m1, boden),
             n = Object.values(S).filter((px) => px >= 4).length;
         console.log(`MASCHINE in Sicht ${boden ? "mit Boden y=0" : "ohne Boden (Entwurf)"} ${n} von 6 · ` + Object.entries(S).map(([k, px]) => `${k} ${px.toFixed(0)} px²`).join(" · "));
+    });
+    // DER GRUNDRISS AM HAUS (B24): wie weit ein Teil vor die Tür-Seite reicht (Studio: der Vorraum des Entwurfs; Haus: der Steg zur Wand)
+    [4].concat(HAUS).forEach((g) => {
+        const G = FC.aufzugGrundriss(FC.aufzugMass(g)),
+            sT = FC.aufzugMass(g).P.schachtT / 2;
+        console.log(`GRUNDRISS ${g} · vor der Tuer ${(G.z1 - sT).toFixed(2)} m · breit ${(G.x1 - G.x0).toFixed(2)} m · Steg ${G.steg.toFixed(2)} m`);
     });
     console.log(selbsttest());
 }

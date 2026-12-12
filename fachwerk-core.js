@@ -13701,8 +13701,10 @@
     // Haltestellen (Bit 3–7) und Geschosshöhe in cm (ab Bit 8), gepackt von `aufzugGestaltAmHaus`; die Gestalten 1..6 des
     // Studios bleiben die sechs Formen des Entwurfs. Die Kabine hält so an JEDEM Geschoss des Hauses (Barney 2003: ein Halt je
     // Geschoss), ihre Bündigkeit prüft derselbe Nerv `fahrtHaelt` (EN 81-20:2014 ±10 mm, Kern 5 mm).
-    function aufzugGestaltAmHaus(form, etagen, geschossH) {
-        return ((form & 7) | ((etagen & 31) << 3) | (Math.round(geschossH * 100) << 8)) >>> 0;
+    // Ab Bit 17 der STEG in dm (0 = 0,5 m): die Brücke von der Schachttür zur Seitenwand des Hauses — am Haus sind die Geschosse
+    // die Vorräume (DGUV 215-112 Kap. 7: 1,50 × 1,50 m Bewegungsfläche vor der Tür liegen im Haus), der Schacht trägt keinen Vorraum.
+    function aufzugGestaltAmHaus(form, etagen, geschossH, steg) {
+        return ((form & 7) | ((etagen & 31) << 3) | ((Math.round(geschossH * 100) & 511) << 8) | ((Math.round((steg || 0) * 10) & 31) << 17)) >>> 0;
     }
     function aufzugMass(gestalt) {
         var namen = Object.keys(AUFZUG.PRESETS),
@@ -13711,8 +13713,48 @@
             f = haus ? g & 7 : g,
             nm = namen[((((f | 0) - 1) % namen.length) + namen.length) % namen.length],
             P = AUFZUG.form(nm);
-        if (haus) P = Object.assign({}, P, { etagen: Math.max(2, (g >>> 3) & 31), geschossH: Math.max(2.4, (g >>> 8) / 100) });
+        if (haus) P = Object.assign({}, P, { etagen: Math.max(2, (g >>> 3) & 31), geschossH: Math.max(2.4, ((g >>> 8) & 511) / 100), amHaus: true, steg: Math.max(0.5, ((g >>> 17) & 31) / 10) });
         return { name: nm, P: P, D: AUFZUG.derive(P) };
+    }
+    // DER GRUNDRISS DES AUFZUGS (lokal, Ursprung Mitte des Schachts, +z die Tür): der Schacht ±(B/2 + 0,2) × ±(T/2 + 0,2) (Sohle
+    // der Grube), davor im Studio der Vorraum des Entwurfs (2,60 m hinter der Wand 0,14 m, Breite B + 3 m), am Haus nur der Steg bis
+    // zur Wand, breit wie die Tür + Stele (Ruftableau 0,5–0,6 m neben der Zarge). EINE Zahl für Stand (`ortAusstattung`) und Teile.
+    function aufzugGrundriss(m) {
+        var P = m.P,
+            sB = P.schachtB / 2,
+            sT = P.schachtT / 2,
+            tb = m.D.tEff / 2,
+            hX = P.amHaus ? Math.max(sB + 0.2, tb + 0.65) : sB + 1.5;
+        return { x0: -hX, x1: hX, z0: -sT - 0.2, z1: P.amHaus ? Math.max(sT + 0.2, sT + 0.06 + P.steg) : sT + 0.14 + 2.6 + 0.08, steg: P.amHaus ? P.steg : 0 };
+    }
+    // DIE NERVEN DES STANDS (Ratsche, B24): (1) jede Kiste, die `aufzugTeile` SETZT, liegt im Grundriss (O(1) je Kiste) — so kann
+    // kein Vorraum wieder vor das Haus wachsen, ohne dass sein Grundriss es sagt; (2) der Grundriss am Stand steht in der Flucht
+    // des Hauses (keine Kiste in der Gasse vor der Front, Toleranz 0,05 m) und schneidet seine Wand nicht. null = hält.
+    function aufzugTeilImGrund(G, x0, x1, z0, z1) {
+        var e = 1e-6;
+        if (x0 >= G.x0 - e && x1 <= G.x1 + e && z0 >= G.z0 - e && z1 <= G.z1 + e) return null;
+        return "aufzug: eine Kiste [" + x0.toFixed(2) + "…" + x1.toFixed(2) + " × " + z0.toFixed(2) + "…" + z1.toFixed(2) + "] liegt ausserhalb des Grundrisses [" + G.x0.toFixed(2) + "…" + G.x1.toFixed(2) + " × " + G.z0.toFixed(2) + "…" + G.z1.toFixed(2) + "] · Täter fachwerk-core.js aufzugTeile";
+    }
+    function aufzugStandHaelt(haupt, G, cx, cz, a) {
+        var c = Math.cos(a),
+            s = Math.sin(a),
+            X0 = Infinity,
+            X1 = -Infinity,
+            Z0 = Infinity,
+            Z1 = -Infinity;
+        [[G.x0, G.z0], [G.x1, G.z0], [G.x0, G.z1], [G.x1, G.z1]].forEach(function (p) {
+            var X = cx + p[0] * c + p[1] * s,
+                Z = cz - p[0] * s + p[1] * c;
+            X0 = Math.min(X0, X);
+            X1 = Math.max(X1, X);
+            Z0 = Math.min(Z0, Z);
+            Z1 = Math.max(Z1, Z);
+        });
+        var gasse = Math.max(haupt.z0 - Z0, Z1 - haupt.z1, 0);
+        if (gasse > 0.05) return "aufzug: der Grundriss steht " + gasse.toFixed(2) + " m vor der Flucht des Hauses in der Gasse (Soll 0, Toleranz 0,05 m) · Täter fachwerk-core.js ortAusstattung";
+        var tief = Math.min(X1, haupt.x1) - Math.max(X0, haupt.x0);
+        if (tief > 0.05) return "aufzug: der Grundriss schneidet " + tief.toFixed(2) + " m in die Wand des Hauses (Soll 0, Toleranz 0,05 m) · Täter fachwerk-core.js ortAusstattung";
+        return null;
     }
     // DIE TEILE DES AUFZUGS (EINE Form für Bau, Wurf und Hülle lesen DIESELBEN Zahlen des Kerns): der Schacht aus Beton (Grube,
     // Rück- und Seitenwände, Decke; die Glas-Form nur ihre Eckpfosten), die Führungsschienen, die Kabine im Fangrahmen an der
@@ -13754,11 +13796,14 @@
         var P = m.P,
             D = m.D,
             T = [],
-            ton = {};
+            ton = {},
+            G = aufzugGrundriss(m);
         var zug = null; // das bewegte Teil (`aufzugTeilMatrix`), das die folgenden Kisten trägt; null = steht
         var eb = "rahmen"; // die Ebene des Entwurfs (AUFZUG_EBENEN), in der die folgenden Kisten liegen
         var kiste = function (x0, x1, y0, y1, z0, z1, stoff) {
             if (!(x1 > x0 && y1 > y0 && z1 > z0)) return;
+            var bruchG = aufzugTeilImGrund(G, x0, x1, z0, z1);
+            if (bruchG) throw new Error("fachwerk aufzugTeile: " + bruchG);
             var S = AUFZUG_STOFF[stoff];
             if (!S) throw new Error("fachwerk aufzugTeile: Stoff ohne Zeile in AUFZUG_STOFF: " + stoff);
             if (!ton[stoff]) {
@@ -13900,14 +13945,21 @@
         // vor dem Schacht (Tiefe 2,60 m hinter der Wand 0,14 m, Breite Schacht + 3 m) und ihre Rückwand bis unter die nächste
         // Platte (oben 2,70 m); Bewegungsfläche vor der Aufzugstür ≥ 1,50 × 1,50 m (DGUV Information 215-112 Kap. 7) —
         // die Platte trägt 2,60 × (B + 3) m. Dazu Zarge, Sturz, Schwelle und Schachttür (zu).
+        // AM HAUS (Gestalt ≥ 8) sind die Geschosse die Vorräume: die Tür schaut zur Seitenwand, je Halt trägt ein Steg (Platte
+        // `vorraum`, darüber sein Dach `vorwand` auf Sturzhöhe) von der Schwelle bis zur Wand — kein Vorraum steht in der Gasse.
         var nH = D.floors.length,
             hB = sB + 1.5,
-            zW = sT + 0.14 + 2.6;
+            zW = sT + 0.14 + 2.6,
+            hS = G.x1,
+            zS = sT + 0.06 + G.steg;
         eb = "haut";
         // mittel: die Säule der Vorräume EIN Kasten (Stufe 1 ≤ 620 Dreiecke auch bei 12 Halten), gleiche Hülle wie fein
-        if (!fein) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
+        if (!fein && !P.amHaus) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
         D.floors.forEach(function (yf, hi) {
-            if (fein) {
+            if (P.amHaus) {
+                kiste(-hS, hS, yf - 0.18, yf, sT, zS, "vorraum");
+                if (fein) kiste(-hS, hS, yf + D.tH + 0.12, yf + D.tH + 0.3, sT + 0.06, zS, "vorwand");
+            } else if (fein) {
                 kiste(-hB, hB, yf - 0.18, yf, sT, zW, "vorraum");
                 kiste(-hB, hB, yf, yf + (hi < nH - 1 ? D.floors[hi + 1] - yf - 0.18 : 2.7), zW, zW + 0.08, "vorwand");
             }
@@ -16471,30 +16523,39 @@
                 nA = BA.dims.storeys || fl.length || 1,
                 amHaus = nA >= 3,
                 gH = amHaus && fl.length >= 2 ? Math.max(2.4, Math.min(4.5, (fl[fl.length - 1] - fl[0]) / (fl.length - 1))) : 2.8,
-                gA = amHaus ? aufzugGestaltAmHaus(nA <= 3 ? 4 : 1, Math.min(nA, 31), gH) : aufzugGestaltAmHaus(4, 3, 2.8),
-                mA = aufzugMass(gA),
-                bA = mA.P.schachtB / 2 + 0.2,
-                tA = mA.P.schachtT / 2 + 0.2,
-                rA = Math.hypot(bA, tA),
                 cA = Math.cos(qA.phi || 0),
                 sA = Math.sin(qA.phi || 0),
                 hwA = BA.dims.W / 2 + hauptA.ring,
                 hdA = BA.dims.D / 2 + hauptA.ring,
                 szA = BA.dims.tuer && BA.dims.tuer.z < 0 ? -1 : 1,
+                fA = nA <= 3 ? 4 : 1,
+                eA = amHaus ? Math.min(nA, 31) : 3,
                 stand = null;
             for (var sx = 1; sx >= -1 && !stand; sx -= 2) {
-                // jenseits des Ortgangs (`ovX`: der Schacht steigt über die Traufe, nie unter das Dach) und bündig in der Flucht der Front
+                // jenseits des Ortgangs (`ovX`: der Schacht steigt über die Traufe, nie unter das Dach), die Tür zur Seitenwand
+                // (gier −sx·90°), der Steg von der Schwelle bis zur Wand, die Seite des Schachts bündig in der Flucht der Front
                 var ovA = (hauptA.ovX || 0) + hauptA.ring,
-                    lx = sx > 0 ? Math.max(hwA, hauptA.x1 + ovA) + bA + 0.1 : Math.min(-hwA, hauptA.x0 - ovA) - bA - 0.1,
-                    lz = szA > 0 ? hauptA.z1 - tA : hauptA.z0 + tA,
-                    box = { x0: lx - bA, x1: lx + bA, y0: 0.1, y1: mA.D.Ht, z0: lz - tA, z1: lz + tA };
+                    kante = sx > 0 ? Math.max(hwA, hauptA.x1 + ovA) : Math.min(-hwA, hauptA.x0 - ovA),
+                    wand = sx > 0 ? Math.max(hwA, hauptA.x1) : Math.min(-hwA, hauptA.x0),
+                    stegA = Math.max(0.5, Math.min(3.1, Math.ceil((Math.abs(kante - wand) + 0.1) * 10) / 10)),
+                    gA = aufzugGestaltAmHaus(fA, eA, gH, stegA),
+                    mA = aufzugMass(gA),
+                    GA = aufzugGrundriss(mA),
+                    sTA = mA.P.schachtT / 2,
+                    aA = (-sx * Math.PI) / 2,
+                    lx = wand + sx * (GA.steg + sTA + 0.06),
+                    lz = szA > 0 ? hauptA.z1 - GA.x1 : hauptA.z0 + GA.x1,
+                    y0A = fl.length ? fl[0] : 0,
+                    box = { x0: sx > 0 ? wand : lx - sx * GA.z0, x1: sx > 0 ? lx - sx * GA.z0 : wand, y0: y0A + 0.1, y1: y0A + mA.D.Ht, z0: lz - GA.x1, z1: lz + GA.x1 };
                 if (schildStoesst(BA.masse, box)) continue;
                 var wA = { x: qA.x + lx * cA + lz * sA, z: qA.z - lx * sA + lz * cA };
-                if (fremd(wA.x, wA.z, qA) || !schachtFrei(wA.x, wA.z, rA, qA)) continue;
-                stand = wA;
+                if (fremd(wA.x, wA.z, qA) || !schachtFrei(wA.x, wA.z, Math.hypot(GA.x1, -GA.z0), qA)) continue;
+                var bruchA = aufzugStandHaelt(hauptA, GA, lx, lz, aA);
+                if (bruchA) throw new Error("fachwerk ortAusstattung: " + bruchA);
+                stand = { x: wA.x, z: wA.z, y: y0A, th: (qA.phi || 0) + aA, gestalt: gA };
             }
             if (!stand) continue;
-            aus.push({ art: "aufzug", x: stand.x, z: stand.z, th: (qA.phi || 0) + (szA < 0 ? Math.PI : 0), gestalt: gA, slot: slotVon[iA] });
+            aus.push({ art: "aufzug", x: stand.x, z: stand.z, y: stand.y, th: stand.th, gestalt: stand.gestalt, slot: slotVon[iA] });
             break;
         }
         return aus;
@@ -20085,6 +20146,9 @@
         haspelTeilMatrix: haspelTeilMatrix,
         aufzugMass: aufzugMass, // B24 — das Maß eines Aufzugs aus seiner Gestalt (Form + Hub des Hauses)
         aufzugGestaltAmHaus: aufzugGestaltAmHaus, // B24 — die Gestalt eines Aufzugs mit den Geschossen seines Hauses
+        aufzugGrundriss: aufzugGrundriss, // B24 — der Grundriss (Schacht + Vorraum im Studio, Steg am Haus), EINE Zahl für Stand und Teile
+        aufzugTeilImGrund: aufzugTeilImGrund, // B24 — Nerv: jede Kiste der Teile im Grundriss
+        aufzugStandHaelt: aufzugStandHaelt, // B24 — Nerv: der Grundriss am Stand in der Flucht des Hauses, nie in der Gasse, nie in der Wand
         aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
         AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)
         aufzugLauf: aufzugLauf, // B24 — der Lauf über der Welt-Uhr (Halt, Tür, Fahrt aus planFahrt) mit dem Nerv `aufzugFahrtHaelt`

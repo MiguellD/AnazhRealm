@@ -1150,7 +1150,7 @@ class AnazhRealm_siedlung_ort {
         if (this._dorfSteht(wx, wz, same)) return null;
         return this.spawnArchitecture(
             Z.bauplan,
-            { x: wx, y: sl.y + 0.5, z: wz },
+            { x: wx, y: sl.y + 0.5 + (Number.isFinite(q.y) ? q.y : 0), z: wz }, // `q.y`: haus-lokal (der Aufzug: Boden des untersten Geschosses)
             {
                 seed: same,
                 ...(Z.gier ? { rotationY: Z.gier(q, plan) } : null),
