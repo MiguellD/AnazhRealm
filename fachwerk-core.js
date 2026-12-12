@@ -13712,7 +13712,7 @@
             nm = namen[((((f | 0) - 1) % namen.length) + namen.length) % namen.length],
             P = AUFZUG.form(nm);
         if (haus) P = Object.assign({}, P, { etagen: Math.max(2, (g >>> 3) & 31), geschossH: Math.max(2.4, (g >>> 8) / 100) });
-        return { name: nm, P: P, D: AUFZUG.derive(P) };
+        return { name: nm, P: P, D: AUFZUG.derive(P), haus: haus };
     }
     // DIE TEILE DES AUFZUGS (EINE Form für Bau, Wurf und Hülle lesen DIESELBEN Zahlen des Kerns): der Schacht aus Beton (Grube,
     // Rück- und Seitenwände, Decke; die Glas-Form nur ihre Eckpfosten), die Führungsschienen, die Kabine im Fangrahmen an der
@@ -13776,7 +13776,14 @@
             yD = D.Ht;
         // der Schacht als GERÜST wie im Entwurf (buildFrame: Eckpfosten, Ringe an Grube, je Haltestelle und am Kopf; die Haut
         // dort 12 % deckend, „Schacht massiv“ aus) — durch ihn lesen Kabine, Seile, Gewicht; auf der Grube die Sohle
-        kiste(-sB - w, sB + w, y0 - w, y0, -sT - w, sT + w, "beton");
+        // DIE GRUBE ein Betontrog unter der untersten Haltestelle (EN 81-20:2014 5.2.5), sein Fundament frostfrei unter dem
+        // Gelände (DIN 1054: ≥ 0,8 m) — 1,2 m unter der Sohle trägt den Schacht auch, wo das Gelände unter dem Boden des Hauses fällt
+        var yF = y0 - w - 1.2;
+        kiste(-sB - w, sB + w, yF, y0, -sT - w, sT + w, "beton");
+        kiste(-sB - w, -sB, y0, -0.02, -sT - w, sT + w, "beton");
+        kiste(sB, sB + w, y0, -0.02, -sT - w, sT + w, "beton");
+        kiste(-sB, sB, y0, -0.02, -sT - w, -sT, "beton");
+        kiste(-sB, sB, y0, -0.02, sT, sT + w, "beton");
         [-1, 1].forEach(function (sx) {
             [-1, 1].forEach(function (sz) {
                 kiste(sx > 0 ? sB : -sB - p, sx > 0 ? sB + p : -sB, y0, yD + p, sz > 0 ? sT : -sT - p, sz > 0 ? sT + p : -sT, "rahmen");
@@ -13904,10 +13911,13 @@
             hB = sB + 1.5,
             zW = sT + 0.14 + 2.6;
         eb = "haut";
+        // AM HAUS (Gestalt ≥ 8) ist das Haus der Vorraum: der Schacht steht als Anbau an seiner Seitenwand, die Tür zum Haus —
+        // Platte, Rückwand und Stele des freien Turms fallen, sonst stünde die Säule der Vorräume als Block vor dem Schacht
+        var vor = !m.haus;
         // mittel: die Säule der Vorräume EIN Kasten (Stufe 1 ≤ 620 Dreiecke auch bei 12 Halten), gleiche Hülle wie fein
-        if (!fein) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
+        if (!fein && vor) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
         D.floors.forEach(function (yf, hi) {
-            if (fein) {
+            if (fein && vor) {
                 kiste(-hB, hB, yf - 0.18, yf, sT, zW, "vorraum");
                 kiste(-hB, hB, yf, yf + (hi < nH - 1 ? D.floors[hi + 1] - yf - 0.18 : 2.7), zW, zW + 0.08, "vorwand");
             }
@@ -13920,7 +13930,7 @@
             if (fein) {
                 // die drei Teile des Entwurfs je Halt, die dem Kern fehlten (buildLobbys Ruftableau-Stele 0,10 × 1,10 m · buildLanding
                 // Riegelhebel und Schließblech der Schachttür, EN 81-20:2014 5.3.9.1 Verriegelung je Schachttür): 11 Teile je Halt wie dort
-                kiste(tb + 0.5, tb + 0.6, yf, yf + 1.1, sT + 0.39, sT + 0.49, "blech");
+                if (vor) kiste(tb + 0.5, tb + 0.6, yf, yf + 1.1, sT + 0.39, sT + 0.49, "blech");
                 kiste(tb + 0.023, tb + 0.147, yf + D.tH - 0.151, yf + D.tH - 0.129, sT - 0.069, sT - 0.047, "schiene");
                 kiste(tb + 0.135, tb + 0.155, yf + D.tH - 0.201, yf + D.tH - 0.149, sT - 0.07, sT - 0.046, "rahmen");
                 zug = "aufzugSchachtL" + hi;
@@ -16473,28 +16483,31 @@
                 gH = amHaus && fl.length >= 2 ? Math.max(2.4, Math.min(4.5, (fl[fl.length - 1] - fl[0]) / (fl.length - 1))) : 2.8,
                 gA = amHaus ? aufzugGestaltAmHaus(nA <= 3 ? 4 : 1, Math.min(nA, 31), gH) : aufzugGestaltAmHaus(4, 3, 2.8),
                 mA = aufzugMass(gA),
-                bA = mA.P.schachtB / 2 + 0.2,
-                tA = mA.P.schachtT / 2 + 0.2,
+                bA = mA.P.schachtB / 2 + 0.2, // quer zur Tür: entlang der Seitenwand des Hauses
+                tA = mA.P.schachtT / 2 + 0.2, // die Tiefe zur Tür: vom Haus weg
                 rA = Math.hypot(bA, tA),
                 cA = Math.cos(qA.phi || 0),
                 sA = Math.sin(qA.phi || 0),
                 hwA = BA.dims.W / 2 + hauptA.ring,
                 hdA = BA.dims.D / 2 + hauptA.ring,
                 szA = BA.dims.tuer && BA.dims.tuer.z < 0 ? -1 : 1,
-                stand = null;
+                stand = null,
+                sxA = 0;
+            // die Tür ZUM Haus (der Anbau-Aufzug am Bestand: jede Haltestelle öffnet in ein Geschoss), die Gasse sieht das Gerüst und die Kabine
             for (var sx = 1; sx >= -1 && !stand; sx -= 2) {
                 // jenseits des Ortgangs (`ovX`: der Schacht steigt über die Traufe, nie unter das Dach) und bündig in der Flucht der Front
                 var ovA = (hauptA.ovX || 0) + hauptA.ring,
-                    lx = sx > 0 ? Math.max(hwA, hauptA.x1 + ovA) + bA + 0.1 : Math.min(-hwA, hauptA.x0 - ovA) - bA - 0.1,
-                    lz = szA > 0 ? hauptA.z1 - tA : hauptA.z0 + tA,
-                    box = { x0: lx - bA, x1: lx + bA, y0: 0.1, y1: mA.D.Ht, z0: lz - tA, z1: lz + tA };
+                    lx = sx > 0 ? Math.max(hwA, hauptA.x1 + ovA) + tA + 0.1 : Math.min(-hwA, hauptA.x0 - ovA) - tA - 0.1,
+                    lz = szA > 0 ? hauptA.z1 - bA : hauptA.z0 + bA,
+                    box = { x0: lx - tA, x1: lx + tA, y0: 0.1, y1: mA.D.Ht, z0: lz - bA, z1: lz + bA };
                 if (schildStoesst(BA.masse, box)) continue;
                 var wA = { x: qA.x + lx * cA + lz * sA, z: qA.z - lx * sA + lz * cA };
                 if (fremd(wA.x, wA.z, qA) || !schachtFrei(wA.x, wA.z, rA, qA)) continue;
                 stand = wA;
+                sxA = sx;
             }
             if (!stand) continue;
-            aus.push({ art: "aufzug", x: stand.x, z: stand.z, th: (qA.phi || 0) + (szA < 0 ? Math.PI : 0), gestalt: gA, slot: slotVon[iA] });
+            aus.push({ art: "aufzug", x: stand.x, z: stand.z, th: (qA.phi || 0) - (sxA * Math.PI) / 2, gestalt: gA, slot: slotVon[iA] });
             break;
         }
         return aus;

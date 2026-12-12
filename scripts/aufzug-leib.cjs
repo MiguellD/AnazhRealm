@@ -46,7 +46,8 @@ function gestaltZahl(g) {
     // die Ebene haut des Entwurfs je Haltestelle (artifacts/entwurf/aufzug/index.html buildLobbys 569 · buildLanding 581), ihre
     // Kästen ohne Schrift und Leuchtpunkt: Platte, Rückwand, Ruftableau-Stele, zwei Zargen, Sturz, Schwelle, zwei Schachttüren,
     // Riegelhebel, Schließblech = 11 (die Schachtwände des Entwurfs stehen zu 12 % deckend, der Kern zeigt dort das Gerüst)
-    const HAUT_JE_HALT = 11;
+    // am Haus (Gestalt ≥ 8) ist das Haus der Vorraum: ohne Platte, Rückwand und Stele bleiben 8 je Halt
+    const HAUT_JE_HALT = m.haus ? 8 : 11;
     const hautAbw = Math.abs(HAUT_JE_HALT * m.D.floors.length - (E1.haut ? E1.haut.teile : 0));
     const L1 = Object.values(E0).reduce((s, e) => s + e.dreiecke, 0);
     return { gestalt: g, name: m.name, halte: m.D.floors.length, nennlast: m.P.nennlast, personen: m.D.pers, E1, E0, ohne, hautAbw, L1, buendigMm: buendig, nervInFahrt: nerv, lodMm: lod };
