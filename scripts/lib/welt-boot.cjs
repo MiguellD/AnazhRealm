@@ -2484,8 +2484,58 @@ const attrappeAn = (port) => (ATTRAPPEN.add(Number(port)), Number(port));
 const selbsttestTuer = (port, ist = SELBSTTEST_PROZESS, ci = !!process.env.CI) =>
     ist && !ci && !ATTRAPPEN.has(Number(port)) ? `werkbankRuf: ein Selbsttest ruft nie eine lebende Tür (:${port}) — er spricht mit seiner Attrappe (\`attrappeAn(port)\`) oder rechnet ohne Port` : null; // prettier-ignore
 const FREMD_GESAGT = new Set();
+// (werkzeug2, A65) DER RUFER SIEHT DIE LINIE (rein; OMEN :4851 12.12.: die Tür stand drei Stunden an 24249ef081, 8 Köpfe hinter der
+// Linie, ihr alter Code trug keine Lesung und sagte `neuer` false): die Tür steht an `welt`, die Linie DIESES Rufers an `linie`, `zeiten`
+// die Commit-Zeiten (ms) der Köpfe welt..linie. Kubernetes 2024 (node-monitor-grace-period 40 s = 4 × 10 s; Deployment observedGeneration
+// gegen generation): der BEOBACHTER vergleicht, nie der Beobachtete allein — Schwelle max(60 s, 4 × Takt), gleich welchen Code die Tür
+// trägt. → { hinter, alterS, schwelleS, spaet, zeile }
+function linieVoraus({ welt = null, linie = null, zeiten = [], takt = null, wo = "der Tür", lesung = null, jetzt = Date.now() } = {}, mutante = null) {
+    const schwelleS = Math.max(60, 4 * (Number(takt) > 0 ? Number(takt) : 15));
+    const z = (zeiten || []).filter(Number.isFinite);
+    const aeltester = z.length ? Math.min(...z) : null;
+    const alterS = aeltester == null ? null : Math.max(0, Math.round((jetzt - aeltester) / 1000));
+    const spaet = mutante !== "blind" && alterS != null && alterS > schwelleS;
+    const k10 = (x) => (x ? String(x).slice(0, 10) : "?");
+    const uhr = (t) => new Date(t).toTimeString().slice(0, 8);
+    const grund = !lesung ? "die Tür trägt keine Lesung der Linie (ihr Code ist älter als fcd302df97) und kann es nicht selbst sagen" : lesung.still ? `ihre letzte Lesung der Linie ${lesung.gelesen ? uhr(Date.parse(lesung.gelesen)) : "fehlt"}` : `sie las die Linie zuletzt vor ${lesung.alterS} s, zog die Welt aber nicht nach`; // prettier-ignore
+    const zeile = spaet ? `LINIE VORAUS an ${wo}: die Tür steht an ${k10(welt)}, origin/welt dieses Rufers an ${k10(linie)} — ${z.length} Köpfe dahinter, der älteste seit ${uhr(aeltester)} (${Math.round(alterS / 60)} min, Schwelle ${schwelleS} s); ${grund} — die Folge an ihrem Gerät: \`node scripts/werkbank.cjs folge --von origin/welt\`` : null; // prettier-ignore
+    return { hinter: z.length, alterS, schwelleS, spaet, zeile };
+}
+// DER NERV DER STUMMEN TÜR (rein, an der Stelle, wo der Rufer `linieVoraus` setzt): steht die Tür über der Schwelle hinter der Linie, muss
+// ihre eigene Antwort es sagen (`tuer.linie.lesung.still`) — schweigt sie, ist ihre Lesung der Täter (werkbank-starte.cjs `tuerCode`) oder
+// ihr Code älter als die Lesung. → die Zeile des Bruchs oder null
+function linieStummNerv(V, tuerLinie) {
+    if (!V || !V.spaet || (tuerLinie && tuerLinie.lesung && tuerLinie.lesung.still)) return null;
+    return `NERV LINIE STUMM: die Tür sagt ${tuerLinie ? `\`neuer\` ${tuerLinie.neuer}${tuerLinie.lesung ? `, Lesung frisch vor ${tuerLinie.lesung.alterS} s` : ", keine Lesung"}` : "nichts über die Linie"}, der Rufer zählt ${V.hinter} Köpfe dahinter seit ${V.alterS} s (Schwelle ${V.schwelleS} s) — Täter: die Lesung der Tür (scripts/lib/werkbank-starte.cjs tuerCode) oder ihr alter Code`; // prettier-ignore
+}
+// das Gedächtnis des Rufers: EIN git-Ruf je (Weltkopf der Tür, Linie) und Prozess — die Linie ist origin/welt des eigenen Baums
+const LINIE_GEDAECHTNIS = new Map();
+function linieDesRufers(welt) {
+    if (!/^[0-9a-f]{7,40}$/.test(String(welt || ""))) return null;
+    const cp = require("child_process");
+    const git = (...a) => cp.spawnSync("git", ["-C", ROOT, ...a], { encoding: "utf8", windowsHide: true, timeout: 5000 });
+    const L = git("rev-parse", "--verify", "-q", "origin/welt");
+    const linie = L.status === 0 ? L.stdout.trim() : null;
+    if (!linie) return null;
+    const k = `${welt}|${linie}`;
+    if (!LINIE_GEDAECHTNIS.has(k)) {
+        const g = git("log", "--format=%ct", `${welt}..${linie}`);
+        LINIE_GEDAECHTNIS.set(k, g.status === 0 ? { linie, zeiten: g.stdout.split(/\r?\n/).filter(Boolean).map((s) => Number(s) * 1000) } : null); // prettier-ignore
+    }
+    return LINIE_GEDAECHTNIS.get(k);
+}
 // was jeder Rufer aus der Antwort der Tür vorn liest (die eigene und die fremde Tür über den Raum gleich)
-function antwortLesen(o) {
+function antwortLesen(o, wo = "der Tür") {
+    // (werkzeug2, A65) trägt die Antwort den Weltkopf der Tür (`/akt` welt), misst der Rufer ihn gegen seine Linie: einmal je Prozess und Stand
+    if (o && typeof o.welt === "string") {
+        const R = linieDesRufers(o.welt);
+        const tl = o.tuer && o.tuer.linie;
+        const V = R && linieVoraus({ welt: o.welt, linie: R.linie, zeiten: R.zeiten, wo, lesung: (tl && tl.lesung) || null });
+        if (V) o.linieVoraus = { hinter: V.hinter, alterS: V.alterS, schwelleS: V.schwelleS, spaet: V.spaet, linie: R.linie.slice(0, 10) };
+        if (V && V.zeile && !FREMD_GESAGT.has(V.zeile)) (FREMD_GESAGT.add(V.zeile), console.error(V.zeile));
+        const nerv = linieStummNerv(V, tl);
+        if (nerv) console.error(nerv);
+    }
     // was der Koordinator dem Autor legte (`werkbank.cjs schritt --an`), steht vorn in seiner Antwort (scripts/lib/schritt.cjs)
     if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
     // was der Akt an der Welt ließ (fluss 48, `wirkungZeile` der Tür): das längste Bild während des Akts — jeder Rufer sieht es
@@ -2725,7 +2775,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
         if (nerv) console.error(nerv);
         return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basenVon: basenDerLinie, port: zp }).then((o) => { // prettier-ignore
             console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}${o.halter ? `, Sockel seit ${new Date(o.halter.seit).toLocaleTimeString("de-DE")}${o.halter.waechter ? `, ${o.halter.waechter}. Wächter dahinter` : ""}, ${o.halter.abbrueche} Abbrüche${o.halter.tod ? `, der Wächter davor starb ${new Date(o.halter.tod.um).toLocaleTimeString("de-DE").slice(0, 5)} — ${o.halter.tod.grund}: „${o.halter.tod.zeile}“` : ""}` : ""})${o.fern.wieder ? ` · WIEDERHOLT ${o.fern.wieder}× nach einem Abbruch — derselbe Ruf, dort einmal gefahren` : ""} · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fern.glieder ? ` (${o.fern.glieder.text}, vor dem Raum ${Date.now() - t0 - o.fern.glieder.ganz} ms)` : ""}${o.fern.hin ? ` · hin ${o.fern.hin.zeichen} Zeichen in ${o.fern.hin.stuecke} Stück${o.fern.hin.stuecke === 1 ? "" : "en"}, her ${o.fern.her}` : ""}${o.raum ? ` · ${o.raum.aenderung} Datei${o.raum.aenderung === 1 ? "" : "en"} als Änderung, ${o.raum.ganz} ganz` : ""}${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
-            return antwortLesen(o);
+            return antwortLesen(o, `${WL.GERAETE[fern] || fern}${zp ? ` :${zp}` : ""}`);
         }, (e) => Promise.reject(new Absage(e.message, { hilfe: "" }))); // die fremde Tür, die nicht antwortet, ist EINE Zeile beim Namen (werk 8)
     }
     const id =`${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2765,7 +2815,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
                     const WL = require("./wort.cjs");
                     WL.bildVon(o, { tuer: `${WL.GERAETE[WL.geraetHier()] || WL.geraetHier()} :${port}`, kam: true });
                 }
-                res(o === undefined ? { roh: d } : kopfVon ? o : antwortLesen(o));
+                res(o === undefined ? { roh: d } : kopfVon ? o : antwortLesen(o, `:${port}`));
             });
         });
         // ein Riss nennt seinen Weg, seine Dauer und ob die Verbindung wiederverwendet war — nie nur „read ECONNRESET“
@@ -3026,6 +3076,8 @@ function frageJa() {
 }
 
 module.exports = {
+    linieVoraus,
+    linieStummNerv,
     HEIM_DATEI,
     HEIM_OHNE,
     heimGilt,

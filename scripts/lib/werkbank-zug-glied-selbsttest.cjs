@@ -452,6 +452,17 @@ function zugKaltSelbsttest(mutante = null) {
     let sv = null;
     const taten = reihe.map((L) => { const u = linieUebergang(sv, L, mutante === "blind" ? "je Takt" : null); sv = u.schl; return u.tat; }).filter(Boolean); // prettier-ignore
     if (taten.join(",") !== "sag,heil") f.push(`ein Stillstand von 43 min gibt ${taten.filter((t) => t === "sag").length} Stöße statt 1 (${taten.length} Taten)`); // prettier-ignore
+    // (A65, werkzeug2) der RUFER sieht die Linie: der Fall OMEN 12.12. (Tür an 24249ef081, 8 Köpfe dahinter, der älteste 06:31:22, Blick
+    // 09:14, alter Code ohne Lesung) sagt LINIE VORAUS und der Nerv LINIE STUMM feuert; sagt die Tür es selbst (still), schweigt der Nerv;
+    // ein Kopf vor 20 s und die Tür AN der Linie schweigen
+    const { linieVoraus, linieStummNerv } = require("./welt-boot.cjs");
+    const K0 = Date.parse("2026-12-12T06:31:22");
+    const zeiten = Array.from({ length: 8 }, (_, i) => K0 + i * 600e3);
+    const VO = linieVoraus({ welt: "24249ef081aa", linie: "b862efc7ab00", zeiten, wo: "OMEN :4851", jetzt: Date.parse("2026-12-12T09:14:00") }, mutante); // prettier-ignore
+    if (!VO.spaet || VO.hinter !== 8 || VO.schwelleS !== 60 || !/^LINIE VORAUS an OMEN :4851: die Tür steht an 24249ef081, origin\/welt dieses Rufers an b862efc7ab — 8 Köpfe dahinter, der älteste seit 06:31:22 \(163 min, Schwelle 60 s\); die Tür trägt keine Lesung/.test(VO.zeile || "")) f.push(`der Rufer vor der stehenden OMEN: ${JSON.stringify(VO)}`); // prettier-ignore
+    if (!/^NERV LINIE STUMM: die Tür sagt `neuer` false, keine Lesung, der Rufer zählt 8 Köpfe/.test(linieStummNerv(VO, { neuer: false }) || "")) f.push("der Nerv schweigt an der stummen Tür"); // prettier-ignore
+    if (linieStummNerv(VO, { neuer: false, lesung: { still: true, alterS: 9780 } })) f.push("der Nerv feuert, obwohl die Tür es selbst sagt");
+    for (const [was, z] of [["ein Kopf vor 20 s", [Date.parse("2026-12-12T09:13:40")]], ["an der Linie", []]]) { const V = linieVoraus({ zeiten: z, jetzt: Date.parse("2026-12-12T09:14:00") }, mutante); if (V.spaet || V.zeile || linieStummNerv(V, null)) f.push(`${was} heißt still: ${JSON.stringify(V)}`); } // prettier-ignore
     return f;
 }
 // → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
