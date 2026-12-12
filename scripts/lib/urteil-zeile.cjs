@@ -117,7 +117,7 @@ function abfluss() {
 function wache() {
     abfluss();
     if (process.__urteilWache || process.argv.some((x) => /^--sel(f|bs)t?test$/.test(x))) return;
-    process.__urteilWache = { erste: null, n: 0 };
+    process.__urteilWache = { erste: null, n: 0, letzte: "", ort: "", grund: false };
     const w = process.__urteilWache;
     for (const k of ["log", "error", "warn", "info"]) {
         const alt = console[k].bind(console);
@@ -125,12 +125,25 @@ function wache() {
             for (const z of a
                 .map((x) => (typeof x === "string" ? x : ""))
                 .join(" ")
-                .split("\n"))
+                .split("\n")) {
                 if (istRotZeile(z)) (w.n++, (w.erste ||= z.trim().slice(0, 300)));
+                if (z.trim()) w.letzte = z.trim();
+            }
             return alt(...a);
         };
     }
+    // (platz3, A33) DER AUSGANG TRÄGT SEINEN GRUND: jeder Ausgang ≠ 0 eines Prozesses, der die Wache lädt, endet mit einer Grund-Zeile
+    // (scripts/lib/absage.cjs `ausgangZeile`) — der Ort des process.exit steht dabei, ein stummes Ende ist unmöglich
+    const exitAlt = process.exit.bind(process);
+    process.exit = (c) => {
+        if (c && !w.ort) w.ort = require("./absage.cjs").ausgangOrt(new Error().stack);
+        return exitAlt(c);
+    };
     process.on("exit", (code) => {
+        if (code !== 0 && !w.grund) {
+            const z = require("./absage.cjs").ausgangZeile(code, w.letzte, w.ort, process.argv.slice(1));
+            if (z) process.stderr.write(z + "\n");
+        }
         if (code !== 0 || !w.n || w.selbst) return;
         process.stderr.write(
             `❌ URTEILS-WACHE: ${w.n} ROTE Zeile(n) bei Exit 0 — die erste: ${w.erste} (Exit wird 1; ein Vermerk heißt nie ROT/❌)\n`

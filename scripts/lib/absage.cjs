@@ -62,6 +62,28 @@ function fangSelbsttest(fang = fangAntwort) {
     const e = fang(new TypeError("Cannot read properties of undefined (reading 'x')"), "werkbank.cjs", () => "HILFE");
     if (e.exit !== 2 || !STAPEL_ZEILE.test(e.text) || !/^werkbank\.cjs ABSTURZ: TypeError/.test(e.text) || /HILFE/.test(e.text))
         f.push(`der echte Fehler antwortet Exit ${e.exit} ${STAPEL_ZEILE.test(e.text) ? "mit" : "OHNE"} Stapel: ${JSON.stringify(e.text.slice(0, 80))}`); // prettier-ignore
+    // (platz3, A33) der Ausgang ≠ 0 ohne Grund-Zeile: stumm (studio sieh, Exit 9), eine bloße letzte Zeile, eine Absage (schweigt)
+    const stumm = ausgangZeile(9, "", "scripts/lib/werkbank-studio-befehl.cjs:12", ["C:/b/scripts/werkbank.cjs", "studio", "garage", "sieh"]);
+    if (!stumm || !/^AUSGANG 9: werkbank\.cjs studio garage sieh .*keine Zeile.*Ort scripts\/lib\/werkbank-studio-befehl\.cjs:12$/.test(stumm)) f.push(`das stumme Ende (Exit 9) trägt keine Grund-Zeile mit Ort: ${stumm}`); // prettier-ignore
+    if (ausgangZeile(1, ABSAGE.grundVor + "tausch: x", "", []) !== null || ausgangZeile(1, "❌ SELBSTTEST ROT — x", "", []) !== null) f.push("die Grund-Zeile einer Absage bekommt eine zweite"); // prettier-ignore
+    if (!String(ausgangZeile(1, "tausch --aus: --zurueck abgelehnt", "", ["werkbank.cjs", "tausch"])).includes("„tausch --aus: --zurueck abgelehnt“")) f.push("die bloße letzte Zeile steht nicht im Grund"); // prettier-ignore
+    const ort = ausgangOrt("Error\n    at process.exit (C:\\b\\scripts\\lib\\urteil-zeile.cjs:130:20)\n    at studioBefehl (C:\\b\\scripts\\lib\\werkbank-studio-befehl.cjs:77:9)"); // prettier-ignore
+    if (ort !== "scripts/lib/werkbank-studio-befehl.cjs:77") f.push(`der Ort des Ausgangs liest „${ort}“ statt scripts/lib/werkbank-studio-befehl.cjs:77`);
     return f;
 }
-module.exports = { Absage, fangAntwort, fangSelbsttest, STAPEL_ZEILE };
+// (platz3, A33) DER AUSGANG TRÄGT SEINEN GRUND (Koordinator 12.12.: drei stumme oder grundlose Enden an einem Tag — studio sieh Exit 9
+// ohne Zeile, tausch --aus ohne den Griff, der geht): die EINE Stelle ist das Ende des Prozesses (urteil-zeile.cjs `wache`), nie ein Satz je
+// Befehl. Band wie oben: rustc (die letzte Meldung ist der Fehler) · Nielsen 1994 H9 · sysexits.h: ein Exit ≠ 0 ist eine Aussage, die einen
+// Grund trägt. Eine Grund-Zeile ist die Absage, der Absturz, ein roter Selbsttest oder diese Zeile selbst
+const GRUND_ZEILE = /^(?:ABSAGE: |AUSGANG \d|❌)|\bABSTURZ: /;
+function ausgangZeile(code, letzte, ort, argv = []) {
+    if (GRUND_ZEILE.test(String(letzte || ""))) return null;
+    const befehl = [String(argv[0] || "node").replace(/^.*[\\/]/, ""), ...argv.slice(1, 5)].join(" ").slice(0, 80);
+    return `AUSGANG ${code}: ${befehl} endete ohne Grund-Zeile — zuletzt ${letzte ? `„${String(letzte).slice(0, 160)}“` : "keine Zeile (stumm)"}${ort ? ` · Ort ${ort}` : ""}`; // prettier-ignore
+}
+function ausgangOrt(stack) {
+    const z = String(stack || "").split("\n").slice(1).find((x) => /\.c?js:\d+/.test(x) && !/urteil-zeile\.cjs/.test(x)) || ""; // prettier-ignore
+    const m = /([^\s(]+\.c?js):(\d+)/.exec(z);
+    return m ? `${m[1].replace(/\\/g, "/").replace(/^.*?(?=scripts\/)/, "")}:${m[2]}` : "";
+}
+module.exports = { Absage, fangAntwort, fangSelbsttest, STAPEL_ZEILE, ausgangZeile, ausgangOrt, GRUND_ZEILE };
