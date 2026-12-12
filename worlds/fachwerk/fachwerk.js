@@ -1198,13 +1198,15 @@ if(!WELTWERK) applyKultur($('pK').value, SEED); if($('pK').value==='samen') $('v
             });
         },
         label: "Fachwerkhaus — parametrisch, begehbar",
-        dsl: FC.KULTNAMES.concat(["dorf", "haus", "genesis"]),
+        // die Worte: die Kulturen, die Schalter UND jede Ausstattung des Kerns (A71: die Reihe neben dem Entwurf aufzug stellt aus=aufzug)
+        dsl: [...new Set(FC.KULTNAMES.concat(["dorf", "haus", "genesis"], Object.keys(FC.AUSSTATTUNG || {})))],
         wort: function (w) {
             if (w === "genesis") {
                 buildGenesis();
                 frameGenesis();
             } else if (w === "dorf") setCheck("pDorf", true);
             else if (w === "haus") setCheck("pDorf", false);
+            else if (FC.AUSSTATTUNG && FC.AUSSTATTUNG[w]) setSelect("pAus", w);
             else setSelect("pK", w);
         },
         esc: function () {

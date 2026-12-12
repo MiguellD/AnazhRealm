@@ -212,6 +212,8 @@ let gFrame,gJoints,gBody,gCal,gNeg,gPackage,gWheels;const doors=[];
 // die Schauseite des Wagens ist +x (die Fahrt läuft dorthin): `userData.schau` = ihr Azimut ab +z (huelle `studio` o.schau) — der
 // Referenz-Bogen liest so, wo vorn ist, und stellt den Blick der Referenz (Spalte `blick` ihres INDEX) richtig herum (pose1)
 const vehicle=new THREE.Group();vehicle.userData.schau=Math.PI/2;scene.add(vehicle);
+// das Fahrzeug IST das Werk der Seite (A71): Maß und Vorderseite der Werkbank hängen an ihm, nie an der Reihe daneben (gReihe)
+vehicle.userData.werk={kind:'vehicle',preset:null,seed:null};
 const gSprung=new THREE.Group();vehicle.add(gSprung);
 // DIE REIHE DER GATTUNGEN (B23a): steht ein Einspur an der Bühne, stehen die übrigen Einspur-Gattungen des Kerns neben ihm, jede
 // aus demselben Gesetz (vehicle-core `einspurPruefling`: einspurTeile + einspurRaeder) — der Vergleich der Haut auf einen Blick
@@ -314,7 +316,7 @@ function rebuild(){_wecke();RAEDER.length=0;sonne.shadow.needsUpdate=true;
   // LABOR = WELT (18.10.): der Wagen kommt vom Bauer der Welt (vehicle-core buildInstance — derselbe Bau wie der Foundry-Worker,
   // Baukörper · Haut · Räder, verjüngt und plan-konvex), mit den Hörern der Werkstatt (Lack, Türen, Rad-Ecken); die Ebenen
   // Rahmen · Gelenke · Lehren · Negativ legt die Werkstatt darüber.
-  [gPackage,gBody,gWheels]=VC.buildInstance(presetId,werkSame(),0,PE,ctx).children.slice();   // der Same des Werks (`werkSame`), bis 5.12. stand hier fest die 1
+  [gPackage,gBody,gWheels]=VC.buildInstance(presetId,werkSame(),0,PE,ctx).children.slice();vehicle.userData.werk.preset=presetId;vehicle.userData.werk.seed=werkSame();   // der Same des Werks (`werkSame`), bis 5.12. stand hier fest die 1
   gPackage.visible=V.pkg;gSprung.add(gPackage);gBody.visible=V.body;gSprung.add(gBody);
   gWheels.visible=V.wheels;vehicle.add(gWheels);  // ungefedert → bleibt am Boden geerdet
   // die Tiere vor dem Fuhrwerk, wie die Welt sie stellt — bricht ihr Guss, steht der Wagen ohne sie und die Konsole sagt es laut
@@ -910,9 +912,15 @@ AnazhHuelle.bruecke({
         return { THREE: THREE, renderer: R, scene: scene, kamera: cam };
     },
     label: "Anatomie · Fahrzeug",
-    dsl: ["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt"],
+    // die Worte: die Gattungen beim Namen UND jedes Preset des Kerns beim Schlüssel (A71: die Reihe neben einem Entwurf stellt so
+    // motorrad_supersport, ohne Knopf-Text zu raten)
+    dsl: [...new Set(["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt", ...Object.keys(VC.PRESETS)])],
     wort: function (w) {
-        if (w === "probefahrt") {
+        if (VC.PRESETS[w]) {
+            if (w === gattungId) return;
+            const b = pdiv.children[Object.keys(VC.PRESETS).indexOf(w)];
+            if (b) b.click();
+        } else if (w === "probefahrt") {
             if (startB) startB.click();
         } else if (w === "werkstatt") {
             if (mode === "fahren") exitDrive();

@@ -626,6 +626,32 @@ async function studioHalter() {
         }
         // dieses Speichern ist gefahren: sein Stand gilt als gelesen, auch wenn der Tausch brach (`studioGelesenNach`)
         if (o.weg !== "laden") studioGelesenNach(gelesen, ab);
+        // DIE REIHE STELLT DEN GEGENSTAND DES ENTWURFS (platz3 A71, entwurf-saug.cjs `wahlDesEntwurfs` · `entwurfFremd`; Hartley &
+        // Zisserman 2004: ein Abgleich gilt nur zwischen Bildern DESSELBEN Objekts): steht die Reihe neben artifacts/entwurf/<g>/bild.jpg
+        // und ohne `--nach`, liest sie, was die Seite zeigt (Sitzungen + `bruecke.werk()`); zeigt sie nicht <g>, spricht sie das Wort der
+        // Brücke, das <g> trägt, wartet auf das Stehen und liest ZURÜCK — zeigt sie noch immer ein fremdes Ding, ist die Reihe ROT mit
+        // beiden Namen und misst nichts; Maß, Last und Bogen hängen ab hier am Gegenstand des Entwurfs
+        const ES = require("./entwurf-saug.cjs");
+        const gEntwurf = R.nach ? null : ES.entwurfAusNeben(R.neben);
+        const GEZEIGT = "(() => { const t = []; try { for (const s of (window.__studio || {}).sitzungen || []) { try { const z = s.zustand ? s.zustand() : null; if (z) for (const v of Object.values(z)) if (typeof v === 'string') t.push(v); } catch (e) {} } const w = window.__studio.bruecke && window.__studio.bruecke.werk ? window.__studio.bruecke.werk() : null; if (w) t.push(w.kind || w.art || '', w.preset || w.rezept || ''); } catch (e) {} return t.filter(Boolean).join(' '); })()"; // prettier-ignore
+        o.gegenstand = null;
+        if (gEntwurf && o.weg !== "brach") {
+            let gezeigt = await werte(GEZEIGT).catch(() => "");
+            let wort = null;
+            if (!ES.gegenstandPasst(gEntwurf, gezeigt)) {
+                const dsl = await werte("(() => { try { return (window.__studio.bruecke.dsl || []).map(String); } catch (e) { return []; } })()").catch(() => []); // prettier-ignore
+                const eb = ES.entwurfBuehne(gEntwurf);
+                wort = ES.wahlDesEntwurfs(gEntwurf, dsl, eb && eb.vorzug);
+                if (wort) {
+                    await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(wort)}), true) : false; })()`).catch(() => false); // prettier-ignore
+                    await werte(stehtNach(1), 35000).catch(() => {});
+                    gezeigt = await werte(GEZEIGT).catch(() => "");
+                }
+            }
+            const fremd = ES.entwurfFremd(gEntwurf, gezeigt, wort);
+            o.gegenstand = { entwurf: gEntwurf, wort, gezeigt: String(gezeigt).slice(0, 120), fremd: !!fremd };
+            if (fremd) o.fehler.unshift(fremd);
+        }
         // DIE STUNDE DER REIHE (werk30; platz6 C61 `stundeDerReihe`): der erste Zug einer Reihe ohne `--uhr` stellt die Stunde der Sonne
         // ihrer Referenz (die Höhe el der Spalte LICHT auf der Bahn der Bühne), sonst den Mittag — nie die Stunde der Heimat (nachts: die
         // Seite schwarz); nennt die Adresse sie nicht, lädt er EINMAL mit ihr (`uhrInAdresse` in `laden`), ab da steht jeder Zug dort
@@ -746,13 +772,15 @@ async function studioHalter() {
         // die Worte des Werks: Name, Art, Preset, die Wahl des Zugs UND die Wahl der Seite (jede Sitzung `opt.zustand()`, live — Garage
         // presetId, Fachwerk Ausstattung; werkbank-studio-ruhe.cjs STUDIO_INSTALL merkt sie); trifft keines einen Entwurf, sagt die Reihe es
         const wahlSeite = ohneWerk || eingepasstOhne ? "" : await werte("(() => { try { return ((window.__studio || {}).sitzungen || []).map((s) => { try { const z = s.zustand ? s.zustand() : null; return z ? Object.values(z).filter((v) => typeof v === 'string').join(' ') : ''; } catch (e) { return ''; } }).join(' '); } catch (e) { return ''; } })()").catch(() => ""); // prettier-ignore
-        const ES = require("./entwurf-saug.cjs");
-        const worteWerk = [z.name, la.kind, la.preset, JSON.stringify(wahl), wahlSeite].filter(Boolean).join(" ");
-        const EB = ohneWerk || eingepasstOhne ? null : ES.entwurfBuehne(worteWerk);
+        // die Worte des GEZEIGTEN, nie der gereichten Wahl (A71: `JSON.stringify(wahl)` fand den Entwurf aus dem, was der Macher reichte,
+        // während die Seite gt zeigte — 3 von 3 Reihen nahmen ein fremdes Ding mit Zahl ab); der Entwurf aus `neben` geht vor
+        const fremdNeben = !!(o.gegenstand && o.gegenstand.fremd);
+        const worteWerk = [o.gegenstand && o.gegenstand.entwurf, z.name, la.kind, la.preset, wahlSeite].filter(Boolean).join(" ");
+        const EB = ohneWerk || eingepasstOhne || fremdNeben ? null : ES.entwurfBuehne(worteWerk);
         if (EB && !EB.sicht) o.fehler.push(`ENTWURF ${EB.gegenstand}: die Bühne nennt keine Kamera (PerspectiveCamera + position.set) — die Sicht wird gesucht`); // prettier-ignore
-        if (!(ohneWerk || eingepasstOhne)) o.entwurf = ES.entwurfZeile(EB, wahlSeite || la.preset || wahl.werk, ES.entwuerfe());
+        if (!(ohneWerk || eingepasstOhne || fremdNeben)) o.entwurf = ES.entwurfZeile(EB, wahlSeite || la.preset || wahl.werk, ES.entwuerfe());
         const nebenListe = [...new Set([...(EB ? [EB.bild] : []), ...(R.neben || [])].map((d) => path.resolve(root, d)))];
-        for (const [i, d] of (ohneWerk || eingepasstOhne ? [] : nebenListe).slice(0, 3).entries()) {
+        for (const [i, d] of (ohneWerk || eingepasstOhne || fremdNeben ? [] : nebenListe).slice(0, 3).entries()) {
             try {
                 const ausEntwurf = EB && EB.sicht && d === path.resolve(EB.bild) ? EB.sicht : null;
                 const roh = fs.readFileSync(d);
