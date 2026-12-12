@@ -330,12 +330,12 @@ function luecken(q, blk) {
 const VORKOMMEN = [
     { achse: "Art", dwc: "scientificName", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name", wort: /^(gattung|art|typ|sorte|spezies)$/i, name: "gattung" },
     { achse: "Saat", dwc: "occurrenceID", datei: "stamm/feld-dsl.js", muster: /_bauSame\("studio:"/, form: "seed ?? _bauSame(\"studio:\" + name) → ov.seed", wort: /^(saat|seed|same)$/i, name: "saat" },
-    { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, name: "ort" },
+    { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, etikett: /(breitengrad|längengrad|geogr)/i, name: "ort" },
     { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, name: "kultur" },
-    { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, name: "biom" },
-    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter|alter_ma|aera|baujahr)$/i, name: "jahr" },
-    { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, name: "saison" },
-    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, name: "t" },
+    { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, etikett: /(temp|niederschlag|feuchte|salz|klima|biom|taupunkt)/i, name: "biom" },
+    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr|\balter\b)/i, name: "jahr" },
+    { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, name: "saison" },
+    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, name: "t" },
     { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, name: "naehe" },
 ];
 
@@ -343,9 +343,14 @@ const VORKOMMEN = [
 function vorkommenParameter(code, B) {
     const P = {};
     const T = B && B.K && B.K.PARAMETER;
-    if (Array.isArray(T)) for (const e of T) P[e.name || e.id] = { art: e && (e.bereich || e.range) ? "regler" : "konstante", quelle: "PARAMETER" + (e && e.einheit ? " [" + e.einheit + "]" : "") };
-    else if (T && typeof T === "object") for (const k of Object.keys(T)) P[k] = { art: T[k] && (T[k].bereich || T[k].range) ? "regler" : "konstante", quelle: "PARAMETER" };
+    if (Array.isArray(T))
+        for (const e of T)
+            if (Array.isArray(e)) P[e[0]] = { art: typeof e[1] === "number" && typeof e[2] === "number" ? "regler" : "konstante", quelle: "PARAMETER" + (typeof e[3] === "string" ? " „" + e[3].slice(0, 40) + "“" : "") };
+            else if (e) P[e.name || e.id] = { art: e.bereich || e.range ? "regler" : "konstante", quelle: "PARAMETER" + (e.einheit ? " „" + e.einheit + "“" : "") };
+    if (T && !Array.isArray(T) && typeof T === "object") for (const k of Object.keys(T)) P[k] = { art: T[k] && (T[k].bereich || T[k].range) ? "regler" : "konstante", quelle: "PARAMETER" };
     for (const m of code.matchAll(/<label>([^<]*)<input\b[^>]*\bid="([\w.-]+)"[^>]*type="?range/g)) P[m[2]] = { art: "regler", quelle: "Schieber „" + m[1].trim() + "“" };
+    // die Zeilen-Tafel eines Pults: ['k', 'Etikett', min, max, …] → Regler mit Etikett
+    for (const m of code.matchAll(/\[\s*['"]([A-Za-z_]\w*)['"]\s*,\s*['"]([^'"\n]{2,40})['"]\s*,\s*-?[\d.]+(?:e-?\d+)?\s*,\s*-?[\d.]+/g)) if (!P[m[1]]) P[m[1]] = { art: "regler", quelle: "Pult „" + m[2].trim() + "“" }; // prettier-ignore
     for (const m of code.matchAll(/<input\b[^>]*\bid="([\w.-]+)"[^>]*type="?range/g)) if (!P[m[1]]) P[m[1]] = { art: "regler", quelle: "Schieber" };
     const tafel = code.match(/\bconst\s+(PRESETS|POPS|TYPEN|ARTEN|GATTUNGEN)\s*=\s*\{\s*['"]?([^'":\s]+)['"]?\s*:\s*\{([^}]*)\}/);
     if (tafel) {
@@ -364,7 +369,8 @@ function vorkommen(q, B, code = "", hand = null) {
     for (const [n, h] of Object.entries(hand || {})) if (h && h.aus !== "Aufsauger") P[n] = Object.assign({ art: h.art, quelle: "Hand", hand: true }, h.achse ? { achse: h.achse } : {});
     const achsen = VORKOMMEN.map((a) => {
         const welt = leserOrt(a);
-        const namen = Object.keys(P).filter((n) => a.wort.test(n) || P[n].achse === a.achse);
+        const etikett = (n) => (P[n].quelle.match(/„([^“]*)“/) || [])[1] || "";
+        const namen = Object.keys(P).filter((n) => a.wort.test(n) || P[n].achse === a.achse || (a.etikett && a.etikett.test(etikett(n))));
         for (const n of namen) if (!P[n].achse && !(P[n].hand && P[n].art !== "welt")) Object.assign(P[n], { art: "welt", achse: a.achse });
         const traeger = namen.filter((n) => P[n].achse === a.achse);
         let zustand = traeger.length ? "trägt" : "Lücke";
@@ -1767,12 +1773,32 @@ function saug(gegenstand) {
     const B = blk ? saugBlock(blk) : null;
     if (B) q.zufall = [...new Set([...q.zufall, ...B.zufall])].sort((a, b) => a - b);
     const L = luecken(q, B);
-    let hand = null;
+    const V = vorkommen(q, B, src, (bindungVon(gegenstand) || {}).parameter);
+    return { gegenstand, block: !!blk, blockZeile: blk ? blk.zeile : 0, q, B, L, V, ms: Date.now() - t0 };
+}
+function bindungVon(g) {
     try {
-        hand = JSON.parse(fs.readFileSync(path.join(ORDNER, gegenstand, "bindung.json"), "utf8")).parameter;
-    } catch {}
-    const V = vorkommen(q, B, code, hand);
-    return { gegenstand, block: !!blk, blockZeile: blk ? blk.zeile : 0, q, B, L, V, code, ms: Date.now() - t0 };
+        return JSON.parse(fs.readFileSync(path.join(ORDNER, g, "bindung.json"), "utf8"));
+    } catch {
+        return null;
+    }
+}
+// DER LEICHTE GRIFF des Vorkommens (A82): Seite, Block ohne Bau, Hand-Bindung — die Kosten hängen am Griff, nie an der Größe des Werks
+function saugVorkommen(g) {
+    const t0 = Date.now();
+    const src = fs.readFileSync(path.join(ORDNER, g, "index.html"), "utf8");
+    const blk = kernBlock(src);
+    const q = saugQuelltext(nurCode(src));
+    let B = null;
+    if (blk)
+        try {
+            const ctx = vm.createContext({ Math, console: { log() {}, warn() {}, error() {} }, Float32Array, Uint32Array, Uint16Array, Int32Array, Uint8Array, Float64Array, Array, Object, JSON, Number, Map, Set }); // prettier-ignore
+            B = { K: vm.runInContext(blk.text + "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined });", ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
+        } catch (e) {
+            B = { K: {}, fehler: ["Block läuft nicht: " + e.message] };
+        }
+    const alt = bindungVon(g);
+    return { g, q, B, src, alt, V: vorkommen(q, B, src, alt && alt.parameter), allein: vorkommen(q, B, src, null), ms: Date.now() - t0 };
 }
 
 function bericht(r) {
@@ -2002,7 +2028,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, vorkommen, vorkommenParameter, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
@@ -2024,13 +2050,10 @@ if (require.main === module) {
         let gebunden = 0;
         const zahl = {};
         for (const g of da) {
-            const r = saug(g);
-            const datei = path.join(ORDNER, g, "bindung.json");
-            let alt = null;
-            try {
-                alt = JSON.parse(fs.readFileSync(datei, "utf8"));
-            } catch {}
+            const r = saugVorkommen(g);
+            const alt = r.alt;
             const b = bindungMit(alt, g, r.V);
+            const datei = path.join(ORDNER, g, "bindung.json");
             fs.writeFileSync(datei, JSON.stringify(b, null, 2) + "\n");
             gebunden++;
             const nerv = vorkommenHaelt(r.V, g);
@@ -2039,10 +2062,10 @@ if (require.main === module) {
             const arten = Object.values(b.parameter).reduce((m, e) => ((m[e.art] = (m[e.art] || 0) + 1), m), {});
             // die Gegenprobe an der Hand: wie viele Hand-Parameter erkennt der Aufsauger allein mit derselben Art
             const handN = Object.entries((alt && alt.parameter) || {}).filter(([, h]) => h && h.aus !== "Aufsauger");
-            const allein = vorkommen(r.q, r.B, r.code, null).parameter;
+            const allein = r.allein.parameter;
             const gleich = handN.filter(([n, h]) => allein[n] && allein[n].art === h.art).length;
             if (handN.length) arten.hand = gleich + " von " + handN.length + " gleich erkannt";
-            console.log("VORKOMMEN " + g.padEnd(20) + " trägt " + traegt.length + " von " + r.V.achsen.length + " (" + traegt.map((x) => x.achse + "=" + (x.entwurf.join("+") || "build")).join(", ") + ") · Parameter " + Object.keys(b.parameter).length + " " + JSON.stringify(arten) + (alt ? " · Hand-Zeilen " + Object.keys(alt).length + " bleiben" : " · neu") + (nerv ? "\n  " + nerv : "")); // prettier-ignore
+            console.log("VORKOMMEN " + g.padEnd(20) + " trägt " + traegt.length + " von " + r.V.achsen.length + " (" + traegt.map((x) => x.achse + "=" + (x.entwurf.join("+") || "build")).join(", ") + ") · Parameter " + Object.keys(b.parameter).length + " " + JSON.stringify(arten) + (alt ? " · Hand-Zeilen " + Object.keys(alt).filter((k) => k !== "vorkommen").length + " bleiben" : " · neu") + " · " + r.ms + " ms" + (nerv ? "\n  " + nerv : "")); // prettier-ignore
         }
         console.log("VORKOMMEN " + gebunden + " von " + da.length + " Entwürfen gebunden in " + (Date.now() - t0) + " ms · je Achse tragend: " + VORKOMMEN.map((x) => x.achse + " " + (zahl[x.achse] || 0)).join(" · ")); // prettier-ignore
     } else if (a[0] === "--farbraum") {
