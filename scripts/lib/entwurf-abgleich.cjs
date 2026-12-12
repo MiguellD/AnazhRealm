@@ -270,7 +270,16 @@ if (require.main === module) {
     for (const x of r.gesetze)
         console.log(`${x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}: ${x.gleich}/${x.punkte} Punkte ≤ ${SCHWELLE}, größte Abweichung ${x.max.toExponential(2)}`); // prettier-ignore
     console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})`);
-    process.exitCode = r.gleich === r.von ? 0 : 1;
+    let nerv = true;
+    if (g === "motorrad") {
+        // der Selbsttest des Nervs (einspurLageHaelt, Cossalter 2006 φ = atan(a/g) ± 15 %): aufrecht im Bogen von 5 m/s² feuert,
+        // die Lage des Gesetzes schweigt, unter 3° Soll schweigt er immer
+        const VC = kernFahrzeug(), a = 5; // prettier-ignore
+        const feuert = VC.einspurLageHaelt(0, a, 9.81), still = VC.einspurLageHaelt(-Math.atan(a / 9.81), a, 9.81), klein = VC.einspurLageHaelt(0, 0.3, 9.81); // prettier-ignore
+        nerv = !!feuert && !still && !klein;
+        console.log(`${nerv ? "NERV" : "NERV TAUB"} einspurLageHaelt: provoziert ${feuert ? "feuert („" + feuert + "“)" : "SCHWEIGT"} · im Gesetz ${still ? "FEUERT" : "still"} · unter 3° ${klein ? "FEUERT" : "still"}`); // prettier-ignore
+    }
+    process.exitCode = r.gleich === r.von && nerv ? 0 : 1;
 }
 
 module.exports = { abgleich, jsFunktion, jsZeile, glslBlock, glslKanal, GEGENSTAND, SCHWELLE };

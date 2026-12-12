@@ -635,6 +635,11 @@
         return out;
     }
     function evalLehren(P) {
+        // das Einspur misst seine eigenen Lehren (EINSPUR_LEHREN, Cossalter 2006) — nie die des Wagens auf zwei Spuren
+        if (P && P.topo === "einspur") {
+            const DE = einspurAbleiten(P);
+            return EINSPUR_LEHREN.map((L, i) => ({ L: { id: L.id, lab: L.lab, pass: L.band, dom: "Einspur", unit: L.einheit || "", hint: "Cossalter 2006" }, v: L.fn(P, DE), st: einspurLehren(P, DE)[i].st })); // prettier-ignore
+        }
         const D = derive(P);
         return LEHREN.map((L) => {
             const v = MESS[L.id](P, D);
@@ -651,6 +656,7 @@
     // 2 · DER RAHMEN — Skelett aus benannten Hardpoints + Gliedern
     // ════════════════════════════════════════════════════════════════════
     function hardpoints(P) {
+        if (P && P.topo === "einspur") return einspurHardpoints(einspurAbleiten(P), P); // der Rahmen des Einspurs in der Seitenebene z = 0
         const D = derive(P);
         const hz = P.spur / 2;
         const rk = P.fahrhoehe;
@@ -692,6 +698,14 @@
     function buildFrame(H, P, ctx) {
         const M = (ctx && ctx.M) || materials();
         const g = new THREE.Group();
+        if (P && P.topo === "einspur") {
+            // DAS SKELETT DES EINSPURS (Cossalter 2006, Brückenrahmen): Lenkachse SK_T–SK_B, Gabel SK_B–A_F, Hauptträger
+            // SK_T–TANK_R–PIVOT, Unterzug SK_B–MOT–PIVOT, Schwinge PIVOT–A_R, Heck TANK_R–HECK
+            const lm = new THREE.LineBasicMaterial({ color: 0x4f8fa6, transparent: true, opacity: 0.85 });
+            for (const k in H) g.add(dot(H[k], M.hard));
+            for (const [a, b] of [["SK_T", "SK_B"], ["SK_B", "A_F"], ["SK_T", "TANK_R"], ["TANK_R", "PIVOT"], ["SK_B", "MOT"], ["MOT", "PIVOT"], ["PIVOT", "A_R"], ["TANK_R", "HECK"], ["SITZ", "HECK"]]) g.add(seg(H[a], H[b], lm)); // prettier-ignore
+            return g;
+        }
         const hz = P.spur / 2;
         const lineM = new THREE.LineBasicMaterial({ color: 0x4f8fa6, transparent: true, opacity: 0.75 });
         const ghM = new THREE.LineBasicMaterial({ color: 0x7aa0c0, transparent: true, opacity: 0.85 });
