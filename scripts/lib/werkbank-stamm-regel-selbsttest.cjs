@@ -418,10 +418,14 @@ function stammRegelSelbsttest(teile) {
     const paletteK = palette === fc ? null : ku(fc, palette);
     if (!paletteK) f.push("Namensraum-Wert: foundry-core.js trägt die Zeile `mead:` in PORTAL_GROUND nicht mehr — der Fall braucht einen neuen Anker"); // prettier-ignore
     else {
-        const [k] = paletteK.nsWert || [];
-        if (paletteK.welt.length || !k) f.push(`Namensraum-Wert: eine Farbe der Boden-Palette, die nur der Namensraum bindet, fragt die Seite — ${sag(paletteK)} · nsWert [${paletteK.nsWert}]`); // prettier-ignore
+        const [[k, felder] = []] = paletteK.nsWert || [];
+        if (paletteK.welt.length || !k || String(felder) !== "mead") f.push(`Namensraum-Wert: eine Farbe der Boden-Palette, die nur der Namensraum bindet, fragt die Seite mit ihrem Feld mead — ${sag(paletteK)} · nsWert [${paletteK.nsWert}]`); // prettier-ignore
         const dt = fs.readFileSync(path.join(root, "stamm/daten.js"), "utf8");
-        const G = k ? A._seiteGemerkt([dt], k) : null;
+        const G = k ? A._seiteGemerkt([dt], k, felder) : null;
+        // der Leser, der nur ein anderes Feld greift (das Studio des Geländes liest `schnee` beim Start seines Fadens), ist unberührt
+        const st = fs.readFileSync(path.join(root, "worlds/gelaende/studio.js"), "utf8");
+        const [Gm, Gs] = k ? [A._seiteGemerkt([st], k, ["mead"]), A._seiteGemerkt([st], k, ["schnee"])] : [];
+        if (Gm && (Gm.frei.length || !Gs.frei.length)) f.push(`Namensraum-Wert: ein Leser des Felds schnee ist frei nur, wenn schnee sich ändert — mead ${JSON.stringify(Gm)} · schnee ${JSON.stringify(Gs)}`); // prettier-ignore
         if (G && (G.frei.length || G.gemerkt.join() !== "BODEN_FARBE")) f.push(`Namensraum-Wert: daten.js liest ${k} nur im Gedächtnis BODEN_FARBE — ${JSON.stringify(G)}`); // prettier-ignore
         const Gf = k ? A._seiteGemerkt([dt, `function x() {\n    return globalThis.__terrainCore.${k}.mead;\n}\n`], k) : null;
         if (Gf && !Gf.frei.length) f.push(`Namensraum-Wert: eine freie Nennung außerhalb eines Gedächtnisses bleibt Ankunft — ${JSON.stringify(Gf)}`); // prettier-ignore
