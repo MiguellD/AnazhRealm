@@ -6597,8 +6597,8 @@
             lip.position.z = s * w * 0.32;
             g.add(lip);
         }
-        const hubR = 0.045;
-        g.add(C(0, 0, 0, "z", hubR, w * 0.55, blankStoff(M, "rimD"), 14));
+        const hubR = scheibe.trommel ? scheibe.rD : 0.045;
+        g.add(C(0, 0, 0, "z", hubR, scheibe.trommel ? w * 0.75 : w * 0.55, blankStoff(M, "rimD"), scheibe.trommel ? 24 : 14));
         if (art === "draht") {
             for (let i = 0; i < 16; i++) {
                 const a = (i / 16) * Math.PI * 2;
@@ -6627,9 +6627,10 @@
         hinten: { phi: (29 * Math.PI) / 180, rr: 0.02, tt: 0.032, spalt: 0.0095 },
     };
     function einspurBremse(P, K, LN) {
+        // die Trommel (vor der CB750, `EINSPUR_ZEIT`): die Nabe selbst bremst — kein Ring, keine Zange, die Speichen fassen ihren Rand
         return {
-            vorn: { rD: P.scheibeV / 2, z: [-0.064, 0.064] },
-            hinten: { rD: P.scheibeH / 2, z: [K.einarm ? -0.072 : LN.zArm - 0.023] },
+            vorn: P.trommelV ? { rD: P.scheibeV / 2, z: [], trommel: true } : { rD: P.scheibeV / 2, z: [-0.064, 0.064] },
+            hinten: P.trommelH ? { rD: P.scheibeH / 2, z: [], trommel: true } : { rD: P.scheibeH / 2, z: [K.einarm ? -0.072 : LN.zArm - 0.023] }, // prettier-ignore
         };
     }
     // Die Zange als reine Funktion von Achse, Scheibenradius und Lager: zwei Beläge beidseits der Scheibe, die Brücke über
@@ -6827,7 +6828,7 @@
             LN = einspurBahnen(P, K),
             M = einspurSatz(M0, K);
         const BR = einspurBremse(P, K, LN);
-        const vorn = einspurRad(P.radRv, 0.1, K.rad, M, BR.vorn);
+        const vorn = einspurRad(P.radRv, P.reifenV != null ? P.reifenV : 0.1, K.rad, M, BR.vorn); // (reifenV: der schmale Reifen der Epoche, `EINSPUR_ZEIT`)
         const hinten = einspurRad(P.radRh, P.reifenH, K.rad, M, BR.hinten);
         hinten.add(C(0, 0, LN.zc, "z", 0.105, 0.013, M.rimD, 24));
         return [
@@ -10782,7 +10783,7 @@ function einspurPaket(D,P2,cult,LN,M,lack){
     const LAST_ROLLE = Object.freeze(["hofhaus", "hofhaus_pastas", "scheune", "gaertnerei", "schmiede", "werkstatt", "gerberei", "backhaus", "kaufhaus", "kontor", "speicher"]);
     const GATTUNGEN = Object.keys(PRESETS).filter((k) => PRESETS[k].kind === "vehicle");
     const FLOTTE = { kompakt_fwd: 0.34, suv: 0.24, limousine: 0.18, transporter: 0.12, gt: 0.07, supersport: 0.05 };
-    function flotte(n, same, rollen) {
+    function flotte(n, same, rollen, ort) {
         n = Math.max(0, Math.floor(n));
         const ids = GATTUNGEN.filter((k) => FLOTTE[k] > 0);
         const sum = ids.reduce((a, k) => a + FLOTTE[k], 0);
@@ -10803,7 +10804,56 @@ function einspurPaket(D,P2,cult,LN,M,lack){
             [out[i], out[j]] = [out[j], out[i]];
         }
         if (Array.isArray(rollen)) for (let w = 0; w < out.length; w++) if (LAST_ROLLE.includes(rollen[w])) out[w] = "pickup";
+        // DAS EINSPURIGE AM ORT (platz3 12.12., B25): `ort` { jahr, winter, sommer } — die Gegenwart und das Klima des Orts. Von n
+        // Plätzen fahren round(n · einspurAnteil) ein Motorrad (`EINSPUR_GATTUNGEN`), nie ein Platz mit Last; welche, sagt der
+        // Same je Platz. Ohne `ort`, vor dem Motor oder bei einem Anteil unter einem halben Platz byte-gleich.
+        const k = ort ? Math.round(out.length * einspurAnteil(ort.jahr, ort)) : 0;
+        if (k > 0) {
+            const frei = [];
+            for (let w = 0; w < out.length; w++) if (out[w] !== "pickup") frei.push([einspurMisch(same, w), w]);
+            frei.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            for (let i = 0; i < Math.min(k, frei.length); i++)
+                out[frei[i][1]] = EINSPUR_GATTUNGEN[einspurMisch(same ^ 0x5bd1e995, frei[i][1]) % EINSPUR_GATTUNGEN.length];
+        }
         return out;
+    }
+    // DER EINSPURIGE ANTEIL (platz3 12.12., B25; GLIED D6/Aufbau): welcher Teil der Motor-Plätze eines Orts ein Motorrad fährt, ist
+    // eine Funktion seiner Gegenwart und seines Klimas — die Fahr-Saison (der Teil des Jahrs über 10 °C, `saisonAnteil`) mal dem
+    // Abstand zur Sättigung mit dem Auto (die Dichte `motorDichte`, 1970 = 1): wo das Auto noch selten ist, fährt die Saison fast
+    // ganz einspurig, im gesättigten Bestand bleibt der Sockel. Vor dem Motorrad (Daimler Reitwagen 1885, Serie Hildebrand & Wolfmüller
+    // 1894) 0. Quelle: Seasia Stats 2024 — Vietnam 96 % der Haushalte mit Motorrad (Indonesien 88, Thailand 69); KBA 1.1.2024 —
+    // Krafträder 4,78 Mio von 60,68 Mio Kfz = 7,9 % bei der Saison Deutschlands (DWD 1991–2020: Januar 0,9 °C, Juli 18,3 °C).
+    // Leser: `flotte` (der Verkehr der Siedlung, `_verkehrAnlegen` und `_flotteSprosse`). Noch nicht gelesen: der Wohlstand des Orts
+    // (fachwerk `DP.wohl` reist nicht im Plan) — die Dichte liest das Jahr allein.
+    const EINSPUR_GATTUNGEN = Object.freeze(GATTUNGEN.filter((k) => PRESETS[k].fx && PRESETS[k].fx.einspur));
+    const EINSPUR = Object.freeze({ ab: 1894, hoch: 0.96, satt: 0.079, saisonDe: [0.9, 18.3], schwelleC: 10 });
+    function saisonAnteil(winter, sommer) {
+        const t = EINSPUR.schwelleC;
+        if (!(sommer > winter)) return winter >= t ? 1 : 0;
+        const c = (t - (winter + sommer) / 2) / ((sommer - winter) / 2);
+        return Math.acos(Math.max(-1, Math.min(1, c))) / Math.PI;
+    }
+    function einspurAnteil(jahr, klima) {
+        const j = +jahr;
+        if (!(j >= EINSPUR.ab) || !klima || !Number.isFinite(klima.winter) || !Number.isFinite(klima.sommer)) return 0;
+        const tief = EINSPUR.satt / saisonAnteil(EINSPUR.saisonDe[0], EINSPUR.saisonDe[1]);
+        return saisonAnteil(klima.winter, klima.sommer) * (EINSPUR.hoch - (EINSPUR.hoch - tief) * Math.min(1, motorDichte(j)));
+    }
+    // DER NERV DES ANTEILS (Ratsche): auf dem Anteil `a`, den die Flotte am Ort `ort` setzte — vor dem Motorrad nie über 0, nie über
+    // dem Band der Quelle (96 %), im gesättigten Bestand nie unter dem Sockel der Saison. → null still | Grund mit Wert und Schwelle.
+    function einspurAnteilHaelt(ort, a) {
+        if (!ort || !(+ort.jahr >= EINSPUR.ab)) return a > 0 ? "einspurig " + a + " vor " + EINSPUR.ab + " (Soll 0, Jahr " + (ort && ort.jahr) + ")" : null; // prettier-ignore
+        if (!(a <= EINSPUR.hoch)) return "einspurig " + a + " über dem Band " + EINSPUR.hoch + " (Seasia 2024)";
+        const s = saisonAnteil(ort.winter, ort.sommer),
+            sockel = (s * EINSPUR.satt) / saisonAnteil(EINSPUR.saisonDe[0], EINSPUR.saisonDe[1]);
+        if (!(a >= sockel - 1e-12)) return "einspurig " + a + " unter dem Sockel " + sockel + " der Saison " + s + " (KBA 2024)";
+        return null;
+    }
+    function einspurMisch(same, w) {
+        let h = ((same >>> 0) ^ Math.imul(w + 1, 0x9e3779b1)) >>> 0;
+        h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+        return (h ^ (h >>> 16)) >>> 0;
     }
     // ── DER WAGEN DES ORTS (Koordinator 5.12., „Der Wagen liest die Epoche seines Orts“ — und „die alten Epochen sehen alle gleich
     // aus … in den frühen Jahrhunderten gab es sicher kulturelle Unterschiede“): ein Fahrzeug der Welt ist eine Funktion von
@@ -11636,19 +11686,31 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         while (S.ZEIT_GESETZ.regionen.indexOf(r) < 0 && RAUM_ERBT[r]) r = RAUM_ERBT[r];
         return S.epocheVon(j, r).i >= S.ZEIT_GESETZ.epochen.findIndex((e) => e.id === "mittelalter");
     }
+    // die Dichte des Motors im Jahr j (`WAGEN_ZEIT.motor`, 1970 = 1, linear zwischen den Knoten) — Leser: `wagenFuer` (wer schon Motor
+    // fährt) und `einspurAnteil` (der Abstand zur Sättigung)
+    function motorDichte(j) {
+        const M = WAGEN_ZEIT.motor;
+        let d = j >= M[M.length - 1][0] ? 1 : 0;
+        for (let i = 1; i < M.length; i++)
+            if (j >= M[i - 1][0] && j < M[i][0]) d = M[i - 1][1] + ((M[i][1] - M[i - 1][1]) * (j - M[i - 1][0])) / (M[i][0] - M[i - 1][0]); // prettier-ignore
+        return d;
+    }
     function wagenFuer(gattung, jahr, saat, kultur) {
         const j = +jahr;
         if (!Number.isFinite(j)) return { rezept: gattung, ov: null, stufe: "heute" }; // ohne Jahr der Wagen von heute (das Labor)
         if (j < WAGEN_ZEIT.rad) return { rezept: gattung, ov: { epoche: 0 }, stufe: "schlitten" };
-        const M = WAGEN_ZEIT.motor;
         let h = (saat >>> 0) ^ 0x85ebca6b; // der Same des Wagens → [0, 1): wer in der Spanne schon Motor fährt
         h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
         h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0;
         const u = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        // die Einspur fährt ab ihrem ersten Jahr ohne den Wurf des Fuhrwerks — ihren Anteil am Ort setzt schon die Flotte
+        // (`einspurAnteil`); die Gattung ihres Jahrs trägt die Gestalt ihrer Epoche (`einspurZeit`, B25)
+        if (EINSPUR_GATTUNGEN.includes(gattung) && j >= EINSPUR.ab) {
+            const rezept = gattungImJahr(gattung, j);
+            return { rezept, ov: einspurZeit(rezept, j), stufe: stufeBei(Math.max(3, epocheAusJahr(j))) };
+        }
         // der Pickup fährt Motor erst als Model T mit Pick-up-Kasten (1925, `WAGEN_ZEIT.pickup`) — vorher fährt seine Rolle das Fuhrwerk
-        let anteil = j >= M[M.length - 1][0] ? 1 : 0;
-        for (let i = 1; i < M.length; i++)
-            if (j >= M[i - 1][0] && j < M[i][0]) anteil = M[i - 1][1] + ((M[i][1] - M[i - 1][1]) * (j - M[i - 1][0])) / (M[i][0] - M[i - 1][0]); // prettier-ignore
+        const anteil = motorDichte(j);
         if (u >= anteil || (gattung === "pickup" && j < WAGEN_ZEIT.pickup)) {
             const Z = WAGEN_ZEIT,
                 band = j < Z.speiche ? "scheibe" : !wagenMittelalter(j, kultur) ? "antike" : j < Z.neuzeit ? "mittelalter" : j < Z.feder ? "neuzeit" : "feder", // prettier-ignore
@@ -11677,8 +11739,47 @@ function einspurPaket(D,P2,cult,LN,M,lack){
     // fährt ihre Rolle die ältere Art, die sie ablöste (`GATTUNG_VOR`): der Supersport als GT, der GT als Limousine. Ohne Jahr (das
     // Labor) und vor dem Motor (dort wählt die Rolle das Fuhrwerk) gilt die Gattung selbst. Leser: `wagenFuer` — die Flotte des
     // Orts (`_verkehrFahrzeug`) und das Bild des Wagens (`_verkehrWagenStellen`) lesen dieselbe Wahl.
-    const GATTUNG_AB = Object.freeze({ supersport: 1966 });
-    const GATTUNG_VOR = Object.freeze({ supersport: "gt", gt: "limousine" });
+    // Die Einspur ebenso (B25): der Supersport mit der Suzuki GSX-R750 (1985, Alu-Rahmen, Vollverkleidung), die Reiseenduro mit
+    // der BMW R 80 G/S (1980), der Café Racer mit den Sechzigern (Ace Cafe), der Cruiser mit der Harley EL Knucklehead (1936);
+    // davor fährt ihre Rolle das nackte Motorrad.
+    const GATTUNG_AB = Object.freeze({ supersport: 1966, motorrad_supersport: 1985, motorrad_adventure: 1980, motorrad_cafe: 1960, motorrad_cruiser: 1936 }); // prettier-ignore
+    const GATTUNG_VOR = Object.freeze({ supersport: "gt", gt: "limousine", motorrad_supersport: "motorrad_cafe", motorrad_cafe: "motorrad_naked", motorrad_adventure: "motorrad_naked", motorrad_cruiser: "motorrad_naked" }); // prettier-ignore
+    // ── DIE GESTALT DER EINSPUR IN IHRER ZEIT (B25, GLIED D6/Aufbau): das Rezept trägt das Motorrad von heute; im Jahr des Orts
+    // trägt es Rad, Reifen, Bremse, Kühlung und Kultur seiner Epoche als Wunsch über dem Rezept (`wagenFuer` → `_verkehrFahrzeug`
+    // → `exportDrive`). Quellen (Hersteller-Daten): BMW R 32 (1923) Radstand 1 380 mm, Reifen 26 × 3 Zoll (R 0,33 m, B 76 mm),
+    // Trommel 150 mm, Sitz 720 mm, Boxer · Triumph T120 (1959) 3.25-19 / 4.00-18 (R 0,324 / 0,330 m), Trommeln 203 / 178 mm,
+    // Radstand 1 400 mm, Twin · Honda CB750 (1969) die erste Serien-Scheibe 296 mm vorn, Trommel 180 mm hinten, Radstand 1 455 mm,
+    // luftgekühlter Reihen-Vierer. Ab 1985 (GSX-R750) gilt das Rezept. Cruiser und Reiseenduro (R 80 G/S, Boxer) behalten Motor,
+    // Radstand, Sitz und Kultur ihres Rezepts.
+    const EINSPUR_ZEIT = Object.freeze([
+        { bis: 1930, ov: { radstand: 1.38, radRv: 0.33, radRh: 0.33, reifenV: 0.076, reifenH: 0.076, gabelOffset: 0.038, scheibeV: 0.15, scheibeH: 0.15, trommelV: 1, trommelH: 1, sitzhoehe: 0.72, kuehl: 0, motor: "boxer", moKultur: "legende" } }, // prettier-ignore
+        { bis: 1969, ov: { radstand: 1.4, radRv: 0.324, radRh: 0.33, reifenV: 0.083, reifenH: 0.102, gabelOffset: 0.035, scheibeV: 0.203, scheibeH: 0.178, trommelV: 1, trommelH: 1, sitzhoehe: 0.79, kuehl: 0, motor: "twin", moKultur: "legende" } }, // prettier-ignore
+        { bis: 1985, ov: { radstand: 1.45, radRv: 0.324, radRh: 0.33, reifenV: 0.083, reifenH: 0.102, gabelOffset: 0.035, scheibeV: 0.296, scheibeH: 0.18, trommelV: 0, trommelH: 1, sitzhoehe: 0.81, kuehl: 0, motor: "reihe", moKultur: "legende" } }, // prettier-ignore
+    ]);
+    const EINSPUR_EIGEN = Object.freeze(["radstand", "sitzhoehe", "motor", "moKultur"]); // (was der Cruiser selbst trägt)
+    function einspurZeit(rezept, jahr) {
+        const pre = PRESETS[rezept];
+        if (!pre || !(pre.fx && pre.fx.einspur)) return null;
+        const K = EINSPUR_ZEIT.find((k) => +jahr < k.bis);
+        if (!K) return null;
+        if (pre.fx.verk !== "cruiser" && pre.fx.verk !== "adv") return Object.assign({}, K.ov); // (Cruiser und G/S tragen ihren Motor selbst)
+        const ov = {};
+        for (const k in K.ov) if (!EINSPUR_EIGEN.includes(k)) ov[k] = K.ov[k];
+        return ov;
+    }
+    // DER NERV DER ZEIT (Ratsche, O(1), still bis zum Bruch): liest die Wahl, die `wagenFuer` setzt — eine Gattung vor ihrem
+    // Antritt (`GATTUNG_AB`), eine Scheibe vorn vor der CB750 (1969), eine Vollverkleidung vor der GSX-R750 (1985). → Grund | null.
+    function einspurZeitHaelt(rezept, ov, jahr) {
+        const pre = PRESETS[rezept],
+            j = +jahr;
+        if (!pre || !(pre.fx && pre.fx.einspur) || !Number.isFinite(j)) return null;
+        const ab = gattungAb(rezept);
+        if (ab != null && j < ab) return `${rezept} ${j} vor ihrem Antritt ${ab}`;
+        const vorn = ov && ov.trommelV != null ? ov.trommelV : pre.s.trommelV;
+        if (!vorn && j < 1969) return `${rezept} ${j} trägt vorn eine Scheibe vor 1969 (Honda CB750)`;
+        if (pre.fx.verk === "voll" && j < 1985) return `${rezept} ${j} trägt die Vollverkleidung vor 1985 (Suzuki GSX-R750)`;
+        return null;
+    }
     function gattungAb(g) {
         if (GATTUNG_AB[g] != null) return GATTUNG_AB[g];
         let ab = null;
@@ -12681,6 +12782,28 @@ function einspurPaket(D,P2,cult,LN,M,lack){
             tanH = haltGrenze(Gh, -Math.atan(0.5 / 1.2), 1) / (9.81 * Math.sin(Math.atan(0.5 / 1.2)));
         if (still !== null || !starr || Math.abs(vF - 8.3) > 1e-9 || Math.abs(v0 - Math.sqrt(9 + 7 * 7.5)) > 1e-12 || Math.abs(tanH - 1) > 1e-9)
             throw new Error("vehicle radKontakt/folgeTempo/haltGrenze: der Nerv des Rads — gefedert „" + still + "“ (Soll still), starr „" + starr + "“ (Soll feuert); Folge im Gleichgewicht " + vF + " m/s (Soll 8,3); Haltepunkt ohne Zeit " + v0 + "; Heck an der Grenze " + tanH + " (Soll 1)"); // prettier-ignore
+        // (B25, platz3: der Anteil des Einspurigen — Deutschland 2024 trägt 7,9 % (KBA), die Tropen 1955 nahe dem Band 96 %, vor 1894 0;
+        // der Nerv schweigt auf dem Gesetz und feuert auf dem Motorrad von 1700 und dem Anteil 99 %. Die Flotte ohne Ort und vor dem
+        // Motor byte-gleich, Deutschland 2024 bei 30 Plätzen 2 Motorräder.)
+        const de = { jahr: 2024, winter: 0.9, sommer: 18.3 },
+            aDe = einspurAnteil(2024, de),
+            aTr = einspurAnteil(1955, { winter: 24, sommer: 29 }),
+            fAlt = flotte(30, 77).join(),
+            fNeu = flotte(30, 77, null, de),
+            nEin = fNeu.filter((g) => EINSPUR_GATTUNGEN.includes(g)).length;
+        if (Math.abs(aDe - 0.079) > 1e-9 || !(aTr > 0.6 && aTr <= 0.96) || einspurAnteil(1893, de) !== 0 || einspurAnteilHaelt(de, aDe) !== null || !einspurAnteilHaelt({ jahr: 1700, winter: 20, sommer: 30 }, 0.1) || !einspurAnteilHaelt(de, 0.99) || flotte(30, 77, null, { jahr: 1500, winter: 20, sommer: 30 }).join() !== fAlt || nEin !== 2) // prettier-ignore
+            throw new Error("vehicle einspurAnteil: der Anteil des Einspurigen — Deutschland 2024 " + aDe + " (Soll 0,079), Tropen 1955 " + aTr + " (Soll 0,6–0,96), Motorräder bei 30 Plätzen " + nEin + " (Soll 2)"); // prettier-ignore
+        // (die Zeit des Einspurigen, platz2 13.12.: jede Gattung in jedem Jahr still, der Nerv feuert an der Supersport von 1923)
+        const ezLaut = [];
+        for (const g of EINSPUR_GATTUNGEN)
+            for (const j of [1923, 1959, 1969, 1984, 2024]) {
+                const wz = wagenFuer(g, j, 77);
+                const grund = einspurZeitHaelt(wz.rezept, wz.ov || {}, j);
+                if (grund || !PRESETS[wz.rezept]) ezLaut.push(g + "@" + j + ": " + (grund || "kein Rezept " + wz.rezept));
+                if (j === 2024 && wz.ov) ezLaut.push(g + "@2024 trägt ov");
+            }
+        if (ezLaut.length || !einspurZeitHaelt("motorrad_supersport", {}, 1923) || !einspurZeitHaelt("motorrad_naked", { trommelV: 0 }, 1923) || einspurZeitHaelt("motorrad_naked", einspurZeit("motorrad_naked", 1923), 1923) !== null) // prettier-ignore
+            throw new Error("vehicle einspurZeit: die Gestalt des Einspurigen über die Jahre — " + (ezLaut.join(" · ") || "der Nerv schweigt am Bruch")); // prettier-ignore
         // (der Nerv der Lage des Bilds, platz7 9.12.: der Schlüssel des Zustands schweigt; der Wagen fährt 0,3 m weiter, die Lage
         // bleibt — er feuert; ohne Schlüssel feuert er auch)
         const zs = { x: 1, y: 2, z: 3, yaw: 0.5, einsinken: 0 },
@@ -12730,6 +12853,12 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         GATTUNGEN: GATTUNGEN,
         FLOTTE: FLOTTE,
         flotte: flotte,
+        einspurAnteil: einspurAnteil,
+        einspurAnteilHaelt: einspurAnteilHaelt,
+        // die Gestalt des Einspurigen über die Jahre (platz2 13.12.): Knoten R32 · T120 · CB750 → ov über dem Rezept, und sein Nerv
+        EINSPUR_ZEIT: EINSPUR_ZEIT,
+        einspurZeit: einspurZeit,
+        einspurZeitHaelt: einspurZeitHaelt,
         // der Wagen des Orts (Koordinator 5.12.): Gattung des Platzes × Jahr des Orts × Same → Rezept und Stufe der Zeit
         WAGEN_ZEIT: WAGEN_ZEIT,
         wagenFuer: wagenFuer,
