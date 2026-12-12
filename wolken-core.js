@@ -346,16 +346,19 @@
         return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
     };
     const erfPos = (x) => (x >= 0 ? 1 - erfcx(x) * Math.exp(-x * x) : erfcx(-x) * Math.exp(-x * x) - 1);
-    // ∫₀¹ e^{E − p·f − q·f²} df, q ≥ 0 (E die Dichte am Auge im Exponenten) — stabil: liegt der Scheitel außerhalb, trägt erfcx; innen erf
+    // ∫₀¹ e^{E − p·f − q·f²} df, q ≥ 0 (E die Dichte am Auge im Exponenten) — stabil: liegt der Scheitel außerhalb, trägt erfcx; innen erf.
+    // q < 10⁻³ (unter 4 km im Dunst, 10 km in der Rayleigh-Luft): die Gerade, um q/3 gemindert (|ε| ≤ 3·10⁻⁴) — dieselbe Rechnung wie
+    // die Luft der Stoffe (bild-himmel `schicht`, float32: erf kleiner Argumente verlöre dort seine Stellen)
     function haengIntegral(E, p, q) {
-        if (q < 1e-6) return Math.exp(E) * (Math.abs(p) < 1e-3 ? 1 - p / 2 : -Math.expm1(-p) / p);
+        if (Math.abs(q) < 1e-3) return Math.exp(E) * (Math.abs(p) < 1e-3 ? 1 - p / 2 : -Math.expm1(-p) / p) * (1 - q / 3);
         const s = Math.sqrt(q);
         const u0 = p / (2 * s),
             u1 = s + u0;
         const k = Math.sqrt(Math.PI) / (2 * s);
-        if (u0 >= 0) return k * Math.exp(E) * (erfcx(u0) - Math.exp(-(p + q)) * erfcx(u1));
-        if (u1 <= 0) return k * Math.exp(E) * (Math.exp(-(p + q)) * erfcx(-u1) - erfcx(-u0));
-        return k * Math.exp(E + u0 * u0) * (erfPos(u1) - erfPos(u0));
+        const ende = E - p - q; // −(yP − y0)/H: die Dichte am Punkt
+        if (u0 >= 0) return k * (Math.exp(E) * erfcx(u0) - Math.exp(ende) * erfcx(u1));
+        if (u1 <= 0) return k * (Math.exp(ende) * erfcx(-u1) - Math.exp(E) * erfcx(-u0));
+        return k * Math.exp(Math.min(E + u0 * u0, 80)) * (erfPos(u1) - erfPos(u0));
     }
     function luftTiefe(schichten, yA, yP, d, y0 = 0, bogen = 0, w = d) {
         const c = w * w * bogen;
@@ -400,12 +403,16 @@
     // trägt ein ferner Punkt, der nicht höher liegt als ein naher, nie weniger Luft — der nahe Boden trägt nie mehr Luft als der ferne.
     // `punkte` = Treffer [[x, y, z], …], `auge` [x, y, z]; je Paar (fern weiter UND nicht höher als 1 m über nah) muss τ steigen → der
     // Grund am ersten Riss, sonst null. O(Punkte); der Punkt liegt, wo das Bild ihn setzt
-    function ferneMonotonHaelt(schichten, auge, punkte, y0 = 0) {
+    // `bogen` = 1/(2R): der Weg hängt durch und trägt nie weniger Luft als die Gerade auf der Höhe (er sinkt nur) — ein Bogen mit
+    // falschem Vorzeichen oder ein Weg, der sich hebt, reißt ihn
+    function ferneMonotonHaelt(schichten, auge, punkte, y0 = 0, bogen = 0) {
         let vor = null;
         for (const p of punkte) {
             const d = Math.hypot(p[0] - auge[0], p[1] - auge[1], p[2] - auge[2]);
-            const tau = luftTiefe(schichten, auge[1], p[1], d, y0);
+            const tau = luftTiefe(schichten, auge[1], p[1], d, y0, bogen, Math.hypot(p[0] - auge[0], p[2] - auge[2]));
             if (!Number.isFinite(tau) || tau < 0) return `τ ${tau} in ${(d / 1000).toFixed(1)} km`;
+            const gerade = bogen === 0 ? tau : luftTiefe(schichten, auge[1], p[1], d, y0);
+            if (tau < gerade * (1 - 1e-6)) return `${(d / 1000).toFixed(1)} km: der Weg hebt sich, τ ${tau.toFixed(4)} < Gerade ${gerade.toFixed(4)}`; // prettier-ignore
             if (vor && d > vor.d && p[1] <= vor.y + 1 && tau < vor.tau * (1 - 1e-6))
                 return `${(d / 1000).toFixed(1)} km trägt τ ${tau.toFixed(4)} < ${vor.tau.toFixed(4)} in ${(vor.d / 1000).toFixed(1)} km`; // prettier-ignore
             if (!vor || d > vor.d) vor = { d, y: p[1], tau };
@@ -424,6 +431,25 @@
         for (const h of [100, 1000, 10000]) if (ferneMonotonHaelt(lagen(a), [0, h, 0], spalte(h)) !== null) f.push(`Gesetz aus ${h} m feuert`);
         if (ferneMonotonHaelt(lagen(-1), [0, 10000, 0], spalte(10000)) === null) f.push("Anteil -1 still");
         if (ferneMonotonHaelt([[NaN, 8000]], [0, 10000, 0], spalte(10000)) === null) f.push("NaN still");
+        // auf der Kugel (R 6 371 km, der Boden auf seiner Höhe 0 im gehobenen Rahmen) bis an die Kimm: aus 100 m, 1 km, 3 km, 10 km
+        // still, der hängende Weg = die Summe über 2 000 Abschnitte ± 0,5 %; ein Bogen −1/2R (der Weg hebt sich) feuert
+        const bogen = 0.5 / 6371000;
+        const kugel = (h) => [12, 16, 25, 50, 100, 200, 300, 357].filter((km) => km * 1000 < Math.sqrt(2 * 6371000 * h)).map((km) => [-km * 1000, 0, 0]); // prettier-ignore
+        for (const h of [100, 1000, 3000, 10000]) {
+            if (ferneMonotonHaelt(lagen(a), [0, h, 0], kugel(h), 0, bogen) !== null) f.push(`Kugel aus ${h} m feuert`);
+            for (const [w] of kugel(h)) {
+                const c = w * w * bogen;
+                let sum = 0;
+                for (let i = 0; i < 2000; i++) {
+                    const t = (i + 0.5) / 2000;
+                    for (const [bj, H] of lagen(a)) sum += bj * Math.exp(-(h + t * (-h - c) + t * t * c) / H) / 2000;
+                }
+                const d = Math.hypot(w, h);
+                const q = luftTiefe(lagen(a), h, 0, d, 0, bogen, -w) / (sum * d);
+                if (!(Math.abs(q - 1) <= 0.005)) f.push(`hängender Weg aus ${h} m in ${-w / 1000} km: ×${q.toFixed(4)} der Summe`);
+            }
+        }
+        if (ferneMonotonHaelt(lagen(a), [0, 10000, 0], kugel(10000), 0, -bogen) === null) f.push("Bogen −1/2R still");
         return f;
     }
     // DER ANTEIL DER LUFT UNTER DER DECKE (werkzeug2 12.12., B14e; Bohren 1987: unter der Decke streut die Luft das Licht ihrer
@@ -468,7 +494,7 @@
         if (deckHaelt(NaN, 2, 0, 802) === null) f.push("NaN still");
         return f;
     }
-    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe, deckAnteil, deckHaelt, deckProbe }); // prettier-ignore
+    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, haengIntegral, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe, deckAnteil, deckHaelt, deckProbe }); // prettier-ignore
 
     function selbsttest(W = WOLKE) {
         const bruch = [];
