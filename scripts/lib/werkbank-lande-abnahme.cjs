@@ -2,7 +2,7 @@
 // werkbank-lande-abnahme.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeAbnahme · landeZeilenZurueck · linieRote · rotTaeterSelbsttest · rotTaeter · abnahmePatch
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN; // prettier-ignore
+let { FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN; // prettier-ignore
 
 // die zurückgenommenen fremden Zeilen Linie → Kopf (git): die Plus-Zeilen ALLER Dateien zuerst — eine umgezogene Zeile braucht kein
 // blame (am Umzugs-Kopf 9aac2471 fielen so ≈ 8 000 von 8 268 Zeilen vor dem teuersten Ruf); je Datei EIN blame der übrigen an der
@@ -515,6 +515,34 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     }
     return aus;
 }
+// WAS DIE LANDUNG VERLANGEN WIRD, STEHT VOR IHR (werkzeug2, A68; Schlange 12.12.: drei von vier Läufen endeten STUFE, weil die Wand des
+// Bilds erst in `lande` sprach). EINE Rechnung für beide Leser: `lande` hält an ihr, der Fuß jeder Antwort ab E druckt sie vorn.
+// Band: Shingo 1986 (Poka-Yoke: der Fehler zeigt sich an seiner Quelle, nie erst in der Endkontrolle), Nielsen 1994 H1 (Sichtbarkeit des
+// Status ≤ 1 Antwort) · (rein) Dateien des Kopfs (`je`), Abnahme-Buch, Betreff → { fehlt: ["was — Griff"], jeWelt, ohneStudio, ohneWelt }.
+// „ohne Welt: <Grund>“ im Betreff nimmt nur die Bücher ohne Seitenbezug aus (art werk: ihr Leser ist kein Bild) — ein Buch, das die
+// stehende Welt heiß oder kalt trägt, braucht seinen Tausch immer. Mutante „ohne-welt-blind“: die Ausnahme greift nie
+const OHNE_WELT_RE = /ohne Welt: ([^·\n]+)/;
+const landeSkript = (x) => x.art === "werk" && /^scripts\/.+\.(cjs|ps1)$/.test(x.d);
+const landeOhneSeite = (x) => x.art === "werk" && FOLGE_OHNE_WELT.test(x.d) && !/^scripts\//.test(x.d) && !REITER_SEITE.test(x.d); // prettier-ignore
+function landungFehlt(je, buch, kopfText, jetzt, mutante = null) {
+    const kopf = String(kopfText || "").split("\n").find((z) => z.trim()) || "";
+    const rotKopf = landeRotZuerst(kopfText);
+    const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(kopf) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
+    const ohneWelt = mutante === "ohne-welt-blind" ? undefined : (OHNE_WELT_RE.exec(kopf) || [])[1];
+    const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
+    const fehlt = landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null });
+    return { fehlt, jeWelt, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) };
+}
+// (rein) die EINE Zeile vorn an der Antwort: "" ohne Lücke, sonst „zur Landung fehlt (n): <was — Griff> | …“ (gekappt, je Lücke ganz)
+function landungFehltZeile(r, max = 600) {
+    if (!r || !r.fehlt.length) return "";
+    let s = `zur Landung fehlt (${r.fehlt.length}): `;
+    for (const [i, f] of r.fehlt.entries()) {
+        if (s.length + f.length > max && i) return `${s}… und ${r.fehlt.length - i} weitere (\`lande --trocken\` nennt alle)`;
+        s += (i ? " | " : "") + f;
+    }
+    return s;
+}
 // DER GERUFENE NAME FÄLLT NIE STILL (werk 3; Fund der Radeon 7.12.: 38ff10d8 trug stamm/bild-diaet.js um 177 Zeilen gekürzt — drei
 // Glieder `AnazhRealm._diaet…` verschwanden, ihre Leser in diag-vendor-anker und diag-kamera-treue riefen sie weiter, `lande` ließ ihn
 // durch; 3f78db47 holte sie zurück). Rein: je Buch des Kopfs die Glieder `AnazhRealm.<name> =`, die an der Linie standen und am Kopf in
@@ -544,5 +572,5 @@ function buchGlieder(t, datei = "stamm/") {
     return aus;
 }
 
-Object.assign(WERKBANK_NAMEN, { landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
-module.exports = { binden: () => { ({ GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore
