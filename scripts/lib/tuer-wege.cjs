@@ -131,6 +131,8 @@ function gezeitVor(GF) {
 // die Welt-Uhr vorwärts auf `z` (der EINE Weg, `_weltUhrNimm`) und warten, bis der Takt der Gezeit den Träger auf die Stufe hob
 async function gezeitSpringen(z, warteMs) {
     if (z > st.spielZeit) r._weltUhrNimm(z); // eslint-disable-line no-undef
+    // der Takt des Pegels, den die Welt an der nächsten Sekunde ihrer Uhr ruft (`_pegelUhr`) — der ruhende Loop ruft ihn nicht (A59: k 37, Soll -38 nach 4 s)
+    r._pegelTakt(); // eslint-disable-line no-undef
     const t0 = performance.now();
     for (;;) {
         const [g, soll] = [r._gezeitTraeger, r._gezeitStand()]; // eslint-disable-line no-undef
