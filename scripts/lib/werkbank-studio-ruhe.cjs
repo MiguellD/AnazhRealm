@@ -292,6 +292,15 @@ function STUDIO_INSTALL() {
                     return X;
                 }, { __studio: true });
             }
+            // DIE WAHL DER SEITE (platz3 A71): jede Sitzung (`AnazhHuelle.sitzung(opt)`) merkt ihr opt — `opt.zustand()` nennt live,
+            // was die Seite gewählt hat (Garage presetId, Fachwerk Ausstattung); die Reihe findet daraus den Entwurf ihres Gegenstands
+            if (v && typeof v.sitzung === "function" && !v.sitzung.__studio) {
+                const u = v.sitzung;
+                v.sitzung = Object.assign(function (o) {
+                    (S.sitzungen = S.sitzungen || []).push(o || {});
+                    return u.apply(this, arguments);
+                }, { __studio: true });
+            }
             H = v;
         },
     });

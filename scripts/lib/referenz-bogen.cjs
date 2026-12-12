@@ -573,21 +573,28 @@ async function EINPASSEN(a, K, finde) {
     const BLICK_BAND = { az: 20, el: 4 };
     const imBand = (az, el) => !BL || ((!BLaz || Math.abs(((((az - vornAz - BL.az) % 360) + 540) % 360) - 180) <= BLICK_BAND.az + 1e-6) && Math.abs(el - BL.el) <= BLICK_BAND.el + 1e-6); // prettier-ignore
     if (G && !imBand(G.az, G.el)) G = null; // eine gemerkte Sicht außerhalb des Blicks der Referenz gilt nicht — gesucht wird neu
+    // DIE BÜHNE DES ENTWURFS (platz3 A71; Hartley & Zisserman 2004: die Kamera hat 11 Freiheitsgrade — Richtung, Höhe und Brennweite stehen
+    // im Quelltext des Entwurfs, es bleiben Abstand und Lage): reicht der Halter `a.buehne` (entwurf-saug.cjs buehneSicht), steht die
+    // Richtung ohne Suche, eingepasst werden nur Abstand und Lage (3 Bilder statt ≈ 100)
+    // die Richtung des Entwurfs zählt ab SEINER Schauseite +z (huelle `studio`), die des Werks ab `vornAz` — der Wagen der Garage fährt
+    // nach +x: ohne die Drehung stand das Motorrad gespiegelt, die rechte Flanke statt der linken (A71, Zug 2: Umriss 61 %)
+    const BU = !G && a.buehne && [a.buehne.az, a.buehne.el, a.buehne.fov].every(Number.isFinite) ? { ...a.buehne, az: vornAz + a.buehne.az } : null; // prettier-ignore
     // DER BODEN AUS AUGENHÖHE (platz6 C51): ein flaches Werk (Höhe < 2 % seiner Weite: ein Beet, ein Teppich) hat keinen Umriss — die
     // Suche stellte das Moos-Beet aus 17 m UNTER seiner Fläche. Die Referenz eines Bodens ist aus Augenhöhe aufgenommen: die Kamera
     // steht AUGE_M über der Mitte, geneigt um die Höhe des Blicks der Referenz (DIN 33402-2 2005: Augenhöhe stehend P50 1,51–1,63 m)
     const AUGE_M = 1.6;
-    if (!G && gr.y < 0.02 * Math.max(gr.x, gr.z)) { const el = Math.max(6, BL ? BL.el : 12); G = { az: vornAz + (BLaz ? BL.az : 0), el, fov: (BL && BL.fov) || 60, d: AUGE_M / Math.sin((el * Math.PI) / 180), sx: 0, sy: 0 }; } // prettier-ignore
-    if (G) best = { ...(await note(G.az, G.el, G.fov)), az: G.az, el: G.el, fov: G.fov };
-    if (!G && BL && !BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let az = 0; az < 360; az += 15) { const el = Math.max(-10, BL.el + del); nimm(await note(az, el, BL.fov || 30), { az, el, fov: BL.fov || 30 }); } // prettier-ignore
-    if (!G && BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let daz = -BLICK_BAND.az; daz <= BLICK_BAND.az; daz += 5) { const az = vornAz + BL.az + daz, el = Math.max(-10, BL.el + del), r = await note(az, el, BL.fov || 30); nimm({ ...r, ok: true }, { az, el, fov: BL.fov || 30 }); } // prettier-ignore
-    if (!G && !BL) for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) nimm(await note(az, el, 30), { az, el, fov: 30 }); // prettier-ignore
-    if (!G && best.d < 0) best = alle;
-    if (!G && !(BL && BL.fov)) for (const fov of [12, 20, 45, 60]) { const r = await note(best.az, best.el, fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, fov }; } // prettier-ignore
-    if (!G) for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { if (!imBand(best.az + daz, best.el)) continue; const r = await note(best.az + daz, best.el, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, az: best.az + daz }; } // prettier-ignore
-    if (!G) for (const del of [-6, -3, 3, 6]) { if (!imBand(best.az, best.el + del)) continue; const r = await note(best.az, best.el + del, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, el: best.el + del }; } // prettier-ignore
+    if (!G && !BU && gr.y < 0.02 * Math.max(gr.x, gr.z)) { const el = Math.max(6, BL ? BL.el : 12); G = { az: vornAz + (BLaz ? BL.az : 0), el, fov: (BL && BL.fov) || 60, d: AUGE_M / Math.sin((el * Math.PI) / 180), sx: 0, sy: 0 }; } // prettier-ignore
+    const fest = G || BU;
+    if (fest) best = { ...(await note(fest.az, fest.el, fest.fov)), az: fest.az, el: fest.el, fov: fest.fov };
+    if (!fest && BL && !BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let az = 0; az < 360; az += 15) { const el = Math.max(-10, BL.el + del); nimm(await note(az, el, BL.fov || 30), { az, el, fov: BL.fov || 30 }); } // prettier-ignore
+    if (!fest && BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let daz = -BLICK_BAND.az; daz <= BLICK_BAND.az; daz += 5) { const az = vornAz + BL.az + daz, el = Math.max(-10, BL.el + del), r = await note(az, el, BL.fov || 30); nimm({ ...r, ok: true }, { az, el, fov: BL.fov || 30 }); } // prettier-ignore
+    if (!fest && !BL) for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) nimm(await note(az, el, 30), { az, el, fov: 30 }); // prettier-ignore
+    if (!fest && best.d < 0) best = alle;
+    if (!fest && !(BL && BL.fov)) for (const fov of [12, 20, 45, 60]) { const r = await note(best.az, best.el, fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, fov }; } // prettier-ignore
+    if (!fest) for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { if (!imBand(best.az + daz, best.el)) continue; const r = await note(best.az + daz, best.el, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, az: best.az + daz }; } // prettier-ignore
+    if (!fest) for (const del of [-6, -3, 3, 6]) { if (!imBand(best.az, best.el + del)) continue; const r = await note(best.az, best.el + del, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, el: best.el + del }; } // prettier-ignore
     const SEITE_ABSTAND = 0.05; // so viel Note trennt die Seiten, bevor der Umriss allein entscheidet (Rauschen zweier gleicher Züge ≤ 0,01)
-    const entschieden = !!G || !!BLaz || kopfRef != null || Math.abs(jeSeite.links - jeSeite.rechts) >= SEITE_ABSTAND;
+    const entschieden = !!fest || !!BLaz || kopfRef != null || Math.abs(jeSeite.links - jeSeite.rechts) >= SEITE_ABSTAND;
     const seite = { vorn: +seiteVon(best.az).toFixed(2), kopf: kopfRef == null ? null : +kopfRef.toFixed(2), ok: !!best.ok, entschieden, jeSeite: { links: +jeSeite.links.toFixed(2), rechts: +jeSeite.rechts.toFixed(2) }, besterUmriss: alle.d > best.d + 0.005 ? { az: alle.az, d: +alle.d.toFixed(2) } : null }; // prettier-ignore
     // Maßstab und Lage: der Abstand nach der Wurzel des Flächenverhältnisses, die Verschiebung nach dem Abstand der Schwerpunkte
     const ref = K.flaeche(RF.m, RF.w, RF.h);
@@ -665,9 +672,12 @@ async function EINPASSEN(a, K, finde) {
         blick: BL ? { az: BL.az, el: BL.el, fov: BL.fov == null ? null : BL.fov } : null,
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
+        // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BU.abstand > 0 ? +(d / BU.abstand).toFixed(3) : null, luecken: BU.luecken || [] } : null, // prettier-ignore
         seite,
-        // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN)
-        merkbar: seite.ok && seite.entschieden && best.d >= a.deckungMin,
+        // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
+        // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
+        merkbar: !BU && seite.ok && seite.entschieden && best.d >= a.deckungMin,
         deckung: r2(deckung),
         deckungStudio: r2(deckungStudio),
         deckungGestalt: r2(best.d),
@@ -876,7 +886,8 @@ function zeile(r) {
     const f = r.farbe || {};
     return [
         `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
-        `1 SICHT ${r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})`,
+        `1 SICHT ${r.ausEntwurf ? `aus dem Entwurf ${r.ausEntwurf.gegenstand}` : r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})${r.ausEntwurf && r.ausEntwurf.mass ? ` · Maß 1 m Entwurf = ${z(r.ausEntwurf.mass)} m Werk` : ""}`, // prettier-ignore
+        ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
