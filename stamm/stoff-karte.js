@@ -727,8 +727,13 @@ class AnazhRealm_stoff_karte {
         const z = {
             // die Bedarfs-Weite² beim Lesen gerechnet (`_karteD2`), nie gehalten: der Text der Gesetz-Wurzel `_karteWeltBacken` bleibt
             // Byte für Byte, so backt ein Tausch des Rangs keine Karte neu (A17: der Rang ist kein Byte, Mokhov et al. 2018)
+            // DER RANG DER FRAGE IM WECHSEL (A46, `karteWechselD2`): im offenen Wechsel trägt die Karte, die der Kegel JETZT zeigt
+            // (`_karteImBlick`), Rang 0 vor jeder nahen Arbeit; der Getter ruft nur Glieder, die jeder Stand des Buchs trägt — eine
+            // Zelle überlebt den heißen Tausch zurück (A46: `R._karteBedarfD2 is not a function` warf 540-mal je Takt)
             get _bedarfD2() {
-                return R._karteD2(this);
+                const W = R._kartenAtlas && R._kartenAtlas.gesetzWechsel;
+                const offen = !!W && W.neu > 0 && W.fertigS == null;
+                return AnazhRealm.karteWechselD2(R._karteD2(this), offen, offen && R._karteImBlick(this));
             },
             key,
             idx: at.n++, // die erste Schicht (die Gestalt, die die Welt jetzt zeigt); die zweite legt `_karteZweiteBeginnt` (`zweitIdx`)
@@ -3047,6 +3052,12 @@ AnazhRealm.karteWechselWo = (wo, frist) =>
 // beider Wartezeiten statt ihrer Summe; trifft die Platte, liegt der Körper im Cache wie jeder andere.
 AnazhRealm.karteL1Vorziehen = (wechselOffen, platteWartet, l1Fehlt) =>
     wechselOffen === true && platteWartet === true && l1Fehlt === true;
+// DER RANG DER KARTE IM SCHIRM IM WECHSEL (A46; rein, O(1)): die Frage der Platte und der Zug der L1 reisten mit dem fernen Weg² `d2`
+// (200–800 m) in die EINE Wahl der Foundry (`_foundryWahl`: nah zuerst) — nach einem Kern-Tausch warteten sie hinter jedem nahen Körper
+// (OMEN 12.12., Gesetz 624f51d3 → ae775f8a: 5 986 Karten-Takte auf der Platte, im Schirm neu erst nach 70,6 s, Grenze 10 s, Nielsen 1993).
+// Profis laden, was der Schirm zeigt, zuerst (Cesium, „Faster 3D Tiles“ 2019: der Vorrang nach Bedeutung im Bild, etwa die halbe
+// Zeit): im offenen Wechsel ist die Karte im Kegel eine leere Fläche im Bild — ihr Rang ist 0; außer Blick und außerhalb bleibt `d2`
+AnazhRealm.karteWechselD2 = (d2, wechselOffen, imBlick) => (wechselOffen === true && imBlick === true ? 0 : d2);
 // DIE GRENZE DES WECHSELS (Nielsen 1993, Usability Engineering: 10 s hält die Aufmerksamkeit an einer Aufgabe) — so lange darf eine Karte im
 // Schirm nach einem Gesetz-Wechsel ihre alte Schicht zeigen
 AnazhRealm.KARTE_WECHSEL_S = 10;
@@ -3199,6 +3210,11 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (!V(true, true, true)) f.push("provoziert (Wechsel offen · Platte wartet · L1 fehlt): die L1 reist nicht mit");
     if (V(false, true, true) || V(true, false, true) || V(true, true, false))
         f.push("die Wahrheit (kein Wechsel · Platte da · L1 im Cache): die L1 reiste vor");
+    const D2 = AnazhRealm.karteWechselD2;
+    if (D2(250000, true, true) !== 0)
+        f.push("provoziert (Wechsel offen · im Schirm): die Frage reist mit dem fernen Weg²");
+    if (D2(250000, false, true) !== 250000 || D2(250000, true, false) !== 250000)
+        f.push("die Wahrheit (kein Wechsel · außer Blick): die Frage verlor ihren Weg²");
     // die Reihen zeigen kein altes Gesetz: provoziert (die alte Schicht steht · die Schicht nie geleert) feuert, die leere und die neue
     // Schicht schweigen
     const A = AnazhRealm.karteZeigtAlt;
