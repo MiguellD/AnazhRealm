@@ -1233,15 +1233,38 @@ function buehneZahlen(code) {
     if (grund) aus.grundL = Math.round(lStern(grund[1]) * 10) / 10;
     // was die Bühne trägt und das Studio nicht (Leser: worlds/huelle/huelle.js buehne)
     const luecke = [
-        [/\b(?:THREE\.)?Fog(?:Exp2)?\(|scene\.fog\b/, "Nebel"],
         [/Bokeh|DepthOfField|\bfocus\b|aperture/i, "Schärfentiefe"],
         [/SpotLight\([^)]*\)[\s\S]{0,400}?\.map\s*=|gobo/i, "Gobo"],
         [/\bfitCam\w*\(|\bfit(?:Camera|ToView)\w*\(/, "Laufzeit-Kamera"],
-        [/(?:Hemisphere|Point|Spot|RectArea)Light\(/, "Nebenlichter"],
     ];
     aus.luecken = luecke.filter(([re]) => re.test(code)).map(([, n]) => n);
-    if (lichter.length > 1) aus.luecken.push("Nebenlichter " + (lichter.length - 1));
-    aus.luecken = [...new Set(aus.luecken)];
+    // A78 die Nebenlichter und der Nebel MIT ihrer Zahl (die Führung trägt das Studio als Sonne, der Rest fehlt ihm): jede weitere
+    // DirectionalLight, Himmel-, Punkt-, Spot- und Flächenlicht mit Stärke, Summe in % der Führung; Nebel mit Dichte bzw. near–far
+    const k = (v) => String(v).replace(".", ",");
+    const neben = lichter.filter((l) => l !== fuehrung).map((l) => ({ wer: l.name, s: l.staerke }));
+    for (const m of code.matchAll(/new\s+(?:THREE\.)?(Hemisphere|Point|Spot|RectArea)Light\(([^)]*)\)/g)) {
+        const a = m[2].split(",").map((x) => parseFloat(x));
+        const s = m[1] === "Hemisphere" ? a[2] : a[1];
+        neben.push({ wer: { Hemisphere: "Himmel", Point: "Punkt", Spot: "Spot", RectArea: "Fläche" }[m[1]], s: Number.isFinite(s) ? s : 1 });
+    }
+    // an der Seite zur Kamera (Lambert, three legacy: diffus = Albedo · Stärke · N·L; die Fläche zeigt waagrecht zur Kamera, der Himmel
+    // trifft eine senkrechte Fläche halb): je Licht sein Beitrag an der Fläche, die das Foto zeigt — Richtung UND Stärke
+    const nK = cam && (() => { const c = [cam[0] - ziel[0], 0, cam[2] - ziel[2]], l = Math.hypot(...c) || 1; return c.map((v) => v / l); })(); // prettier-ignore
+    const nl = (name) => { const p = nK && name && zahl3(code.match(new RegExp("\\b" + name + "\\.position\\.set" + N3))); if (!p) return null; const d = p.map((v, i) => v - ziel[i]), l = Math.hypot(...d) || 1; return Math.max(0, (d[0] * nK[0] + d[2] * nK[2]) / l); }; // prettier-ignore
+    const r2 = (v) => Math.round(v * 100) / 100;
+    for (const l of neben) l.seite = r2(l.wer === "Himmel" ? l.s * 0.5 : l.s * (nl(l.wer) ?? 1));
+    if (neben.length) {
+        const summe = neben.reduce((t, l) => t + (l.s || 0), 0);
+        const fs_ = fuehrung && nl(fuehrung.name) != null ? r2(fuehrung.staerke * nl(fuehrung.name)) : null, ss = r2(neben.reduce((t, l) => t + l.seite, 0)); // prettier-ignore
+        aus.nebenlichter = { n: neben.length, summe: r2(summe), anteil: fuehrung && fuehrung.staerke ? Math.round((100 * summe) / fuehrung.staerke) : null, seite: ss, fuehrungSeite: fs_, anteilSeite: fs_ ? Math.round((100 * ss) / fs_) : null, je: neben }; // prettier-ignore
+        aus.luecken.push(`Nebenlichter ${neben.length} (${neben.map((l) => `${l.wer} ${k(l.s)}`).join(" + ")}${aus.nebenlichter.anteil == null ? "" : ` = ${aus.nebenlichter.anteil} % der Führung ${k(fuehrung.staerke)}`}; an der Seite zur Kamera ${neben.map((l) => `${l.wer} ${k(l.seite)}`).join(" + ")}${fs_ ? ` = ${aus.nebenlichter.anteilSeite} % der Führung ${k(fs_)}` : ""})`); // prettier-ignore
+    }
+    if (/scene\.environment\s*=/.test(code)) aus.luecken.push(`Umgebungslicht (scene.environment${(code.match(/envMapIntensity\s*:\s*([\d.]+)/) || [])[1] ? `, envMapIntensity bis ${k(Math.max(...[...code.matchAll(/envMapIntensity\s*:\s*([\d.]+)/g)].map((m) => +m[1])))}` : ""})`); // prettier-ignore
+    const tm = code.match(/toneMapping\s*=\s*THREE\.(\w+)ToneMapping[\s\S]{0,80}?toneMappingExposure\s*=\s*([\d.]+)/);
+    if (tm) aus.luecken.push(`Tonkurve ${tm[1]} · Belichtung ${k(tm[2])}`);
+    const nebel = code.match(/new\s+(?:THREE\.)?(FogExp2|Fog)\(\s*[^,)]+(?:,\s*([\d.]+))?(?:,\s*([\d.]+))?/);
+    if (nebel) aus.luecken.push(nebel[1] === "FogExp2" ? `Nebel Dichte ${k(nebel[2] || "?")} je m (Sicht ${nebel[2] ? Math.round(Math.sqrt(3.912) / +nebel[2]) : "?"} m, Koschmieder 2 %)` : `Nebel ${k(nebel[2] || "?")}–${k(nebel[3] || "?")} m`); // prettier-ignore
+    else if (/scene\.fog\b/.test(code)) aus.luecken.push("Nebel");
     return aus;
 }
 // (rein) die Sicht der Reihe aus den Bühnen-Zahlen: Richtung, Höhe, fov der Kamera, Licht relativ zu ihr
@@ -1605,7 +1628,7 @@ function selbsttest() {
     const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
     pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));
     const auz = bz("const camera=new THREE.PerspectiveCamera(34,1,0.1,99);camera.position.set(7.5,4.5,10.5);\noc.target.set(0,1.4,0);\nscene.fog=new THREE.Fog(0xffffff,10,90);\nscene.background=new THREE.Color(0x808080);\nconst s=new THREE.DirectionalLight(0xffffff,2);s.position.set(0,9,-9);\nconst h=new THREE.HemisphereLight(0xffffff,0x444444,1);");
-    pruef("Bühne: target.set, az 35,5 el 13,5, Nebel + Nebenlichter als Lücke, Grund-L* 54", auz.kamera && Math.abs(auz.kamera.az - 35.5) < 0.3 && Math.abs(auz.kamera.el - 13.5) < 0.3 && auz.luecken.includes("Nebel") && auz.luecken.includes("Nebenlichter") && Math.abs(auz.grundL - 53.6) < 1, JSON.stringify([auz.kamera, auz.luecken, auz.grundL]));
+    pruef("Bühne: target.set, az 35,5 el 13,5, Nebel + Nebenlichter als Lücke, Grund-L* 54", auz.kamera && Math.abs(auz.kamera.az - 35.5) < 0.3 && Math.abs(auz.kamera.el - 13.5) < 0.3 && auz.luecken.includes("Nebel 10–90 m") && auz.luecken.some((l) => /^Nebenlichter 1 \(Himmel 1/.test(l)) &&Math.abs(auz.grundL - 53.6) < 1, JSON.stringify([auz.kamera, auz.luecken, auz.grundL]));
     const si = buehneSicht(auz, "aufzug");
     pruef("Sicht: Sonne relativ zur Kamera (Gegenlicht ≈ ±145°), fov 34", si && si.fov === 34 && Math.abs(Math.abs(si.licht.az) - 144.5) < 1 && si.licht.el > 30, JSON.stringify(si && si.licht));
     pruef("Sicht ohne Kamera: null, nie eine erfundene Pose", buehneSicht(gegen, "x") === null || (gegen.kamera && gegen.kamera.az === 0), JSON.stringify(gegen.kamera));

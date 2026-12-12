@@ -845,7 +845,12 @@ async function studioHalter() {
                         const zr = await ruf(RB_LIB().ZURUECK_CODE, {}).catch((x) => ({ fehlt: fehlerText(x).split("\n")[0] }));
                         if (zr && zr.fehlt) o.fehler.push(`REFERENZ ${path.basename(d)}: die Bühne kam nicht zurück — ${zr.fehlt}`);
                     }
-                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, geschwisterAus: p.geschwister || 0, farbe, farbeBuehne, licht: L, poseRef: poseRef || { name: path.basename(d), licht: null, blick: null } }); // prettier-ignore
+                // A78 das Licht des Entwurfs IST das Licht der Referenz (sein Foto zeigt die Bühne des Entwurfs): poseRef trägt es mit seiner
+                // Herkunft, der Nerv `lichtSeiteHaelt` prüft die Seite im Licht an den Werten, die BUEHNE_LICHT ohnehin rechnet
+                const pr = ausEntwurf && ausEntwurf.licht ? { ...(poseRef || { name: path.basename(d), blick: null }), licht: { ...licht, quelle: `Entwurf ${EB.gegenstand}` } } : poseRef || { name: path.basename(d), licht: null, blick: null }; // prettier-ignore
+                const nerv = L && !L.fehlt ? RB_LIB().lichtSeiteHaelt(licht, L) : null;
+                if (nerv) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nerv}`);
+                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, geschwisterAus: p.geschwister || 0, farbe, farbeBuehne, licht: L, poseRef: pr }); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
             }

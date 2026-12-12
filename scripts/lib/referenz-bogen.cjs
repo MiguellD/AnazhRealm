@@ -886,7 +886,30 @@ async function BUEHNE_LICHT(a, finde, uhrDerSonne) {
     w.updateMatrixWorld(true);
     const r1 = (v) => +v.toFixed(1);
     const kAz2 = Math.atan2(ort[0] - z[0], ort[2] - z[2]) * G;
-    return { ort: ort.map((v) => +v.toFixed(3)), ziel: z, fov: a.fov, uhr: +uhr.toFixed(4), uhrVor: alt.uhr, mittagHoehe: Number.isFinite(US.mittagHoehe) ? r1(US.mittagHoehe) : null, ueberMittag: US.ueberMittag, dreh: r1(dreh), wetter, werkVon: W0.von, sonne: { az: r1(((((sAz - kAz2) % 360) + 540) % 360) - 180), el: r1(sEl) } }; // prettier-ignore
+    // A78 DIE LICHT-SEITE AM WERK: das Licht, das den Schatten wirft (DirectionalLight mit castShadow, Ort − Ziel in Welt), und welcher
+    // Anteil der Ecken, die zur gedrehten Kamera zeigen, von ihm beschienen ist (N·L > 0), mit mittlerem N·L — gemessen, nicht gestellt
+    let sl = null;
+    (B.szene || (q && q.scene)).traverse((x) => {
+        if (!sl && x.isDirectionalLight && x.castShadow && x.visible && x.intensity > 0) sl = x;
+    });
+    const sd = sl ? (sl.updateMatrixWorld(true), sl.target.updateMatrixWorld(true), new T.Vector3().setFromMatrixPosition(sl.matrixWorld).sub(new T.Vector3().setFromMatrixPosition(sl.target.matrixWorld)).normalize()) : d.clone().normalize(); // prettier-ignore
+    const kam = new T.Vector3(...ort), pv = new T.Vector3(), nv = new T.Vector3(), vv = new T.Vector3(); // prettier-ignore
+    let zu = 0, hell = 0, nl = 0; // prettier-ignore
+    w.traverse((m) => {
+        const P = m.isMesh && m.visible && m.geometry && m.geometry.attributes.position, N = P && m.geometry.attributes.normal; // prettier-ignore
+        if (!N) return;
+        const nm = new T.Matrix3().getNormalMatrix(m.matrixWorld), schritt = Math.max(1, Math.floor(P.count / 4000)); // prettier-ignore
+        for (let i = 0; i < P.count; i += schritt) {
+            pv.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+            nv.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+            if (nv.dot(vv.copy(kam).sub(pv).normalize()) <= 0.2) continue;
+            const k = nv.dot(sd);
+            (zu++, (nl += k), k > 0 && hell++);
+        }
+    });
+    const lAz = Math.atan2(sd.x, sd.z) * G;
+    const seite = { von: sl ? `Schatten-Licht ${sl.name || sl.type} ${r1(sl.intensity)}` : "B.welt.richtung (kein Schatten-Licht)", az: r1(((((lAz - kAz2) % 360) + 540) % 360) - 180), el: r1(Math.asin(Math.max(-1, Math.min(1, sd.y))) * G), n: zu, anteil: zu ? +(hell / zu).toFixed(3) : null, nl: zu ? +(nl / zu).toFixed(2) : null }; // prettier-ignore
+    return { ort: ort.map((v) => +v.toFixed(3)), ziel: z, fov: a.fov, uhr: +uhr.toFixed(4), uhrVor: alt.uhr, mittagHoehe: Number.isFinite(US.mittagHoehe) ? r1(US.mittagHoehe) : null, ueberMittag: US.ueberMittag, dreh: r1(dreh), wetter, werkVon: W0.von, sonne: { az: r1(((((sAz - kAz2) % 360) + 540) % 360) - 180), el: r1(sEl) }, seite }; // prettier-ignore
 }
 // die Bühne wie vor BUEHNE_LICHT: Werk, Uhr, Wetter
 async function BUEHNE_ZURUECK() {
@@ -968,7 +991,24 @@ function lichtZeile(r) {
     if (!L || L.fehlt) return `${blick} · LICHT der Referenz${her("licht")} az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} — die Bühne stellte es nicht: ${L ? L.fehlt : "kein Licht-Zug"}`; // prettier-ignore
     const fb = r.farbeBuehne || {};
     const d = fb.gesamt != null && r.farbe && r.farbe.gesamt != null ? +(fb.gesamt - r.farbe.gesamt).toFixed(1) : null;
-    return `${blick} · LICHT der Referenz${her("licht")} az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} → Bühne Sonne ${z(L.sonne.az)}°/${z(L.sonne.el)}° zur Kamera (Uhr ${z(L.uhr)}${L.ueberMittag ? `, ÜBER dem Mittag der Bahn ${z(L.mittagHoehe)}°` : ""}${L.wetter ? `, Wetter ${L.wetter}` : ""}), Werk und Kamera um ${z(L.dreh)}° gedreht · ΔE00 unter dem Licht der Bühne ${fb.gesamt == null ? "—" : z(fb.gesamt)} (L* ${z(fb.werkL)}) → unter dem der Referenz ${z(r.farbe.gesamt)} (L* ${z(r.farbe.werkL)})${d == null ? "" : ` — das Licht trug ${z(d)}`}`; // prettier-ignore
+    const wer = p.licht.quelle ? `LICHT aus dem ${p.licht.quelle}` : `LICHT der Referenz${her("licht")}`;
+    const S = L.seite;
+    const seite = S ? ` · LICHT-SEITE ${S.anteil == null ? "—" : `${Math.round(S.anteil * 100)} %`} der ${S.n} Ecken zur Kamera beschienen (N·L ${z(S.nl)}; ${S.von} ${z(S.az)}°/${z(S.el)}° zur Kamera, Soll |Δaz| ≤ ${LICHT_AZ_TOL}°)` : ""; // prettier-ignore
+    return `${blick} · ${wer} az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} → Bühne Sonne ${z(L.sonne.az)}°/${z(L.sonne.el)}° zur Kamera (Uhr ${z(L.uhr)}${L.ueberMittag ? `, ÜBER dem Mittag der Bahn ${z(L.mittagHoehe)}°` : ""}${L.wetter ? `, Wetter ${L.wetter}` : ""}), Werk und Kamera um ${z(L.dreh)}° gedreht · ΔE00 unter dem Licht der Bühne ${fb.gesamt == null ? "—" : z(fb.gesamt)} (L* ${z(fb.werkL)}) → unter dem der Referenz ${z(r.farbe.gesamt)} (L* ${z(r.farbe.werkL)})${d == null ? "" : ` — das Licht trug ${z(d)}`}${seite}`; // prettier-ignore
+}
+// DER NERV DER LICHT-SEITE (rein, O(1) auf Werten, die BUEHNE_LICHT ohnehin rechnet): das Licht, das den Schatten wirft, steht zur
+// Kamera, wie das Soll (Entwurf oder Pose der Referenz) es nennt — Koenderink, van Doorn & Pont 2003 (JOSA A 20:987): der Mensch liest
+// die Licht-Richtung auf ≈ 15° genau; zeigt das Soll die Kamera-Seite (|az| < 90°), muss mindestens die Hälfte der Ecken zur Kamera im
+// Licht stehen. → null (still) | Text mit Ort, Wert Soll → Ist, Schwelle, Täter
+const LICHT_AZ_TOL = 15;
+function lichtSeiteHaelt(soll, ist) {
+    const S = ist && ist.seite;
+    if (!soll || !Number.isFinite(soll.az) || !S || !Number.isFinite(S.az)) return null;
+    const da = Math.abs(((((S.az - soll.az) % 360) + 540) % 360) - 180);
+    const z = (v) => String(+(+v).toFixed(1)).replace(".", ",");
+    if (da > LICHT_AZ_TOL) return `NERV lichtSeiteHaelt: Licht zur Kamera Soll az ${z(soll.az)}° → Ist ${z(S.az)}° (${S.von}), Δ ${z(da)}° über ${LICHT_AZ_TOL}° (Koenderink 2003) — Täter BUEHNE_LICHT, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
+    if (Math.abs(soll.az) < 90 && S.anteil != null && S.anteil < 0.5) return `NERV lichtSeiteHaelt: Soll az ${z(soll.az)}° zeigt die Kamera-Seite im Licht, Ist ${Math.round(S.anteil * 100)} % der ${S.n} Ecken zur Kamera beschienen, unter 50 % — Täter BUEHNE_LICHT, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
+    return null;
 }
 
 // ── GLEICH MIT GLEICH (werk30, 8.12.; Brief Punkt 5: „vorher und nachher an GLEICHER Pose (Kamera, Ziel, Wahl)“ — fell2: die Sicht der
@@ -1669,6 +1709,13 @@ function selbsttest() {
     const lz = lichtZeile({ pose: { zumWerk: 282.5, el: 5 }, poseRef: pr, farbe: { gesamt: 18.4, werkL: 40 }, farbeBuehne: { gesamt: 26.9, werkL: 16 }, licht: { sonne: { az: 15, el: 49.8 }, uhr: 0.41, dreh: 120, ueberMittag: false } }); // prettier-ignore
     if (!/das Licht trug 8,5/.test(lz) || !/Sicht zum Werk 282,5°/.test(lz)) f.push(`die Zeile der Pose: ${lz}`);
     if (!/referenz pose o\/r\.jpg --licht/.test(lichtZeile({ pose: { zumWerk: 0, el: 0 }, poseRef: { name: "o/r.jpg", licht: null, blick: null } }))) f.push("ein fehlendes Licht nennt den Griff nicht"); // prettier-ignore
+    // A78 das Licht des Entwurfs steht beim Namen, die Licht-Seite mit Anteil; der Nerv: provoziert → feuert, im Band → still
+    const se = { von: "Schatten-Licht s 6,5", az: 12, el: 55, n: 1220, anteil: 1, nl: 0.47 };
+    const lze = lichtZeile({ pose: { zumWerk: 39, el: 20 }, poseRef: { name: "e", licht: { az: 10, el: 55, art: "sonne", quelle: "Entwurf aufzug" }, blick: null }, farbe: { gesamt: 40, werkL: 14 }, farbeBuehne: { gesamt: 41, werkL: 14 }, licht: { sonne: { az: 10, el: 55 }, uhr: 0.5, dreh: -30, seite: se } }); // prettier-ignore
+    if (!/LICHT aus dem Entwurf aufzug az 10°/.test(lze) || !/LICHT-SEITE 100 % der 1220 Ecken/.test(lze)) f.push(`die Zeile des Entwurf-Lichts: ${lze}`);
+    if (lichtSeiteHaelt({ az: 10 }, { seite: se }) !== null) f.push("der Nerv der Licht-Seite feuert im Band (Soll 10° ↔ Ist 12°)");
+    if (!/Δ 170° über 15°/.test(lichtSeiteHaelt({ az: 10 }, { seite: { ...se, az: -180 } }) || "")) f.push("der Nerv der Licht-Seite schweigt bei 180° Umkehr");
+    if (!/unter 50 %/.test(lichtSeiteHaelt({ az: 10 }, { seite: { ...se, anteil: 0.2 } }) || "")) f.push("der Nerv der Licht-Seite schweigt bei 20 % beschienen");
     for (const c of [EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, massPlan("@kasten,@streckung,@schwebe,@dreiecke").code]) {
         try {
             new Function(`return (async () => { return ${c.startsWith("(") ? c : "(async () => {" + c + "\n})"} })`);
@@ -1701,4 +1748,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
