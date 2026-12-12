@@ -1017,6 +1017,7 @@ async function spiegelMassSeite() {
     // kalten Läufen um 0,551 (Zug 32 → 33, an 0,75/rainy); das Maß hält sie auf dem Bild, das die Reihe zeigt (die Gezeit
     // liest dieselbe Uhr: eine feste 12,5 s senkte den Pegel, Wasser im Bild 41 → 31 %)
     // die Bild-Uhr hält, wo die Welt steht: eine feste Sekunde (12,5 · 600) entkoppelt sie vom See (Wasser 41 → 31 · 8 %)
+    const GANZ_N = 4; // ganze Bilder in Folge im gehaltenen Zustand je Lesung (`lies`): Spiegel und Geschichte tragen ihn
     const T_HALT = Number.isFinite(R._bildZeit) ? R._bildZeit : 12.5, bz = Object.getOwnPropertyDescriptor(R, "_bildZeit"); // prettier-ignore
     // (B16 werkzeug1) DIE POSE MISST EIN FENSTER, NIE EINEN AUGENBLICK (JCGM 100:2008 4.2.3: das Mittel aus N Beobachtungen streut
     // um s/√N): die Kräuselung des Sees ist Rauschen, das mit 0,02 Zellen/s treibt (bild-sicht `kraeuselLage`) — ein Bild je Pose
@@ -1042,12 +1043,19 @@ async function spiegelMassSeite() {
     const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0))); // das Studio trägt den Griff der Tür nicht
     let lese = null;
     const pose = async () => {
-        // gelesen wird die Leinwand im selben Bild, das `bild` als ganz meldete (die Bühne darf ein Bild verweigern, wenn ihr Takt es
-        // schon zeichnete oder die Leine hält: dann das nächste, ≤ 30 Bilder)
+        // gelesen wird die Leinwand im Bild, das `bild` als GANZ_N-tes ganzes in Folge im gehaltenen Zustand meldete (die Bühne darf
+        // ein Bild verweigern, wenn ihr Takt es schon zeichnete oder die Leine hält: dann das nächste, ≤ 60 Bilder). EIN ganzes Bild
+        // las den Spiegel des Bilds davor (`_spiegelPassZeichne` rechnet nach dem Bild für das nächste) und die zeitliche Geschichte
+        // der Phase oder Pose davor: dieselbe Pose trug zwischen zwei kalten Läufen r bis 0,52 auseinander (B16 platz1, 12.12.).
+        // Wiederholbedingung (JCGM 200:2012 VIM 2.20): jede Eingabe des gelesenen Bilds steht im Zustand der Lesung. Der Spiegel liest
+        // das gezeichnete Bild und rechnet im Stand nur je 500 ms UND 24 Bildern neu (dirigent-kern `_spiegelPassWach`, die Wand-Uhr):
+        // seine Signatur trägt die Phase des Wassers nicht, das Wasser jeder Lesung spiegelte das Bild einer früheren Phase, wann
+        // immer die Uhr zuletzt schlug. Je Bild der Lesung rechnet er neu (`sig.da`): ab dem zweiten trägt er den gehaltenen Zustand
         const lies = async () => {
-            let ganz = false;
-            for (let i = 0; i < 30 && !ganz; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne());
-            if (!ganz) return null;
+            let ganz = 0;
+            const sig = () => S.spiegelLeser && S.spiegelLeser.sig && (S.spiegelLeser.sig.da = false);
+            for (let i = 0; i < 60 && ganz < GANZ_N; i++) (await new Promise((ok) => requestAnimationFrame(ok))), sig(), (ganz = zeichne() ? ganz + 1 : 0); // prettier-ignore
+            if (ganz < GANZ_N) return null;
             g.drawImage(S.renderer.domElement, 0, 0, W, H);
             const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
             for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
@@ -1235,7 +1243,7 @@ async function spiegelMassSeite() {
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
-        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten) · Nässe des Worts (vorher ${nVor.length ? `${Math.min(...nVor).toFixed(2)}–${Math.max(...nVor).toFixed(2)}` : "-"}) · Pegel-Stempel ${stempel0 ? stempel0.length : "keine"} gehalten`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten) · Nässe des Worts (vorher ${nVor.length ? `${Math.min(...nVor).toFixed(2)}–${Math.max(...nVor).toFixed(2)}` : "-"}) · Pegel-Stempel ${stempel0 ? stempel0.length : "keine"} gehalten · ${GANZ_N} ganze Bilder je Lesung, Spiegel je Bild neu${S.spiegelLeser ? "" : " (kein Spiegel-Leser)"}`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,
