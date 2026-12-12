@@ -3153,6 +3153,33 @@
     if (h > 0 && Math.min(tW, tS) >= MEEREIS.tfC) return 'Eis ' + h.toFixed(2) + ' m über Meer, dessen kältestes Mittel ' + Math.min(tW, tS).toFixed(1) + ' °C nie unter Tf ' + MEEREIS.tfC.toFixed(2) + ' °C fällt';
     return null;
   }
+  // B18 DAS SCHOLLEN-FELD: die Dicke h gibt Lücke und Durchmesser D der Scholle — Pfannkuchen 0,3–3 m (Wadhams et al. 1987),
+  // Packeis Ende Winter mit Rinnen von 1–3 % der Fläche (egusphere-2025-6155), Schollen bis O(100) m (Stern et al. 2018).
+  // `rand` = halbe Lücke in Teilen des Inkreises: eine Zelle, um r·rand geschrumpft, deckt (1 − rand)². Der Shader (wasser-hydro
+  // `_eisDeckung`) rechnet dieselbe Formel aus `U.eisMeer.y` — EINE Quelle: diese Konstanten.
+  // Der FREIBORD (Archimedes: die Scholle schwimmt, ρ Eis 917 / Meer 1025 kg/m³ → fb = h · (1 − 917/1025) ≈ 0,105 h) hebt die
+  // gedeckte Fläche über den Spiegel — derselbe Shader liest `rhoEis`/`rhoMeer`.
+  const MEEREIS_SCHOLLE = Object.freeze({ winter: 0.02, jung: 0.6, hJung: 0.12, pfann: 1.5, hD: 0.1, dMax: 200, rhoEis: 917, rhoMeer: 1025 });
+  function meerSchollen(h, aus) {
+    if (!(h >= 0)) throw new Error('planet-core meerSchollen: die Dicke fehlt');
+    const S = MEEREIS_SCHOLLE;
+    const o = aus || {};
+    o.luecke = Math.min(1, S.winter + S.jung * Math.exp(-h / S.hJung));
+    o.D = Math.min(S.dMax, S.pfann * Math.exp(h / S.hD));
+    o.rand = 1 - Math.sqrt(1 - o.luecke);
+    o.fb = h * (1 - S.rhoEis / S.rhoMeer);
+    return o;
+  }
+  // der Nerv: Packeis (h ≥ 0,5 m) trägt Rinnen 0,5–4,5 % (Band 1–3 % ± 50 %) und Schollen ≥ 10 m, Pfannkuchen (h < 0,05 m) 0,3–3 m
+  function schollenHaelt(s, h) {
+    if (h >= 0.5 && !(s.luecke >= 0.005 && s.luecke <= 0.045 && s.D >= 10))
+      return 'Packeis ' + h.toFixed(2) + ' m: Lücke ' + (100 * s.luecke).toFixed(1) + ' % (Soll 0,5 … 4,5 %), Scholle ' + s.D.toFixed(1) + ' m (Soll ≥ 10 m) — egusphere-2025-6155';
+    if (h > 0 && !(Math.abs(s.fb / h / 0.105 - 1) <= 0.2))
+      return 'Freibord ' + s.fb.toFixed(3) + ' m bei ' + h.toFixed(2) + ' m Eis: ' + (s.fb / h).toFixed(3) + ' h (Soll 0,105 h ± 20 %, Archimedes 917/1025)';
+    if (h > 0 && h < 0.05 && !(s.D >= 0.3 && s.D <= 3))
+      return 'Pfannkuchen ' + h.toFixed(3) + ' m: Scholle ' + s.D.toFixed(2) + ' m außerhalb 0,3 … 3 m (Wadhams et al. 1987)';
+    return null;
+  }
   // Köppen (Peel et al. 2007) und Whittaker als reine Tafel über (tSommer, tWinter, tJahr, N, Sommer-Anteil); Monats-Gang als Sinus
   function planetBiom(K, hoeheM, aus) {
     const o = aus || {};
@@ -4752,7 +4779,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt, MEEREIS_SCHOLLE, meerSchollen, schollenHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
