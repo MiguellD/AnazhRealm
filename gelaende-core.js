@@ -7152,8 +7152,9 @@
     // Bank-Farbe spreizt sich um ihr Mittel, das Mittel bleibt; Millook Haven σL* 19,5 bei L* 36 (Heimat 1, die Falte FELS_SPREIZ_FALTE).
     const FELS_SPREIZ_FALTE = 3;
     const felsSpreizO = (o, G) => o.add(1, o.mul(FELS_SPREIZ_FALTE - 1, o.step(1e-6, G.amp)));
-    function felsWandZO(o, G, x, y, z, aus) {
-        const L = felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
+    // `lage`: die Lage des Fein-Terms (`felsFeinO(…).lage`) — der Boden des Spiels rechnet Körper und Farbe aus EINER Lage (B19)
+    function felsWandZO(o, G, x, y, z, aus, lage) {
+        const L = lage || felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
         const hart = o.fest(o.sub(1, o.step(felsSandO(o, G), fzO(o, L.paket, L.bank, 5))));
         const rand = o.glatt(0, WAND.kante, o.min(L.unten, L.oben));
         const bank = o.fest(o.mul(rand, o.sub(o.mul(hart, WAND.rippe + WAND.kehle), WAND.kehle)));
@@ -7182,12 +7183,25 @@
         if (!(sp <= WAND_SPANNE[1] + 1e-6)) return `Relief ${sp.toFixed(2)} m über ${WAND_SPANNE[1].toFixed(2)} m`;
         return null;
     }
-    // DER SELBSTTEST: die Platte (0 m) und der Absturz (30 m) feuern, die Wand des Gesetzes bleibt still. → [] oder die Verstöße
+    // DER SELBSTTEST: die Platte (0 m) und der Absturz (30 m) feuern, die Wand des Gesetzes bleibt still; der Körper aus der Lage
+    // des Fein-Terms ist byte-gleich dem Körper allein (EINE Lage, kein Zwilling, B19). → [] oder die Verstöße
     function felsWandHaeltSelbsttest() {
         const v = [];
         if (!felsWandHaelt(0, 0)) v.push("die Platte feuert nicht");
         if (!felsWandHaelt(-25, 5)) v.push("30 m feuern nicht");
         if (felsWandHaelt(-WAND.rinne[1] - WAND.versatz, WAND.rippe + WAND.versatz)) v.push("das Gesetz feuert");
+        const G = felsGeoFalte(1, 0, 0);
+        const B = { basis: [0.3, 0.3, 0.3], akzent: [0.4, 0.4, 0.4], dunkel: [0.1, 0.1, 0.1] }; // die Lage liest keine Farbe
+        for (let i = 0; i < 64; i++) {
+            const x = i * 3.7 - 90,
+                y = 40 + i * 1.3,
+                z = i * 2.9 - 60;
+            const L = felsFeinO(ZAHL, B, x, y, z, undefined, G).lage;
+            if (felsWandZO(ZAHL, G, x, y, z, null, L) !== felsWandZ(G, x, y, z)) {
+                v.push(`die Lage des Fein-Terms trägt einen anderen Körper bei ${x},${y},${z}`);
+                break;
+            }
+        }
         return v;
     }
     // DER NERV DES SANDS (C14): der gezählte Anteil harter Bank einer gesetzten Wand liegt im Band der Turbidit-Folgen (BGS Lexicon,
@@ -14247,6 +14261,7 @@
         felsGeoFalte,
         felsBankY,
         felsWandZ,
+        felsWand: felsWandZO,
         felsWandHaelt,
         felsWandHaeltSelbsttest,
         felsSandHaelt,
