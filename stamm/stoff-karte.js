@@ -1635,6 +1635,8 @@ class AnazhRealm_stoff_karte {
                 AnazhRealm._renderObjekteFolgen(m); // die Hülle des letzten Baus hält ihre Geometrie nicht (`_renderObjekteFolgen`)
             }
             m.material = c.material;
+            // DER NERV DER HÜLLE (Regel 6): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige nicht — einmal je Art
+            this._karteArtNerv(c.material.userData && c.material.userData.foundryKind, z.key);
             m.matrixAutoUpdate = false;
             m.matrix.copy(c.matrix);
             m.frustumCulled = false;
@@ -2759,6 +2761,13 @@ class AnazhRealm_stoff_karte {
     // DIE LEERE SCHICHT DES ATLAS (ein Gedächtnis ohne Eingabe): EINMAL je Atlas ein Platz (`at.leerIdx`), dessen Albedo nichts deckt —
     // BC1 je Block Endpunkte 0, Indizes 3 (transparent; WebGPU nullt, und Nullen decken schwarz), rgba8 genullt (Deckung 0, die Schicht
     // war nie ein Ziel). Das Wachsen kopiert sie mit, der Faden der Zelle leert sie mit allen. → ihr Index | null (ohne Platz in den Reihen)
+    // DER NERV DER HÜLLE (Regel 6, `KARTE_FREMDE_ARTEN`): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige
+    // nicht — einmal je Art; ein eigenes Glied, damit sein Melden kein Glied der Hülle wird (Regel 1: ein verworfener Satz)
+    _karteArtNerv(art, wo) {
+        if (!AnazhRealm.karteArtFremd(art) || (this._karteArtGemeldet ||= new Set()).has(art)) return;
+        this._karteArtGemeldet.add(art);
+        this._bruchMelden(`KARTE BACKT FREMDE ART: „${art}“ an ${wo} — die Hülle (Regel 6) trägt ihre Zweige nicht · Schwelle 0 · Täter: stamm/stoff-karte.js KARTE_FREMDE_ARTEN`); // prettier-ignore
+    }
     _karteLeerSchicht(at) {
         if (at.leerIdx != null) return at.leerIdx;
         if (at.vollU && at.n >= at.vollU.array.length) {
@@ -3392,9 +3401,12 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
         const stoff = (/^[^(]*\(\s*(\w+)/.exec(rest) || [])[1];
         return [...rest.matchAll(/\breturn\b\s*([^;}\n]*)/g)].every((m) => !m[1].trim() || m[1].trim() === stoff);
     };
+    // (6) ein Zweig einer FREMDEN ART (`artTotBereiche`): die Zweige der Leiber in einem Gießer vieler Arten formen kein Byte der Karte
+    const fremd = opt.fremd || AnazhRealm.KARTE_FREMDE_ARTEN || [];
+    const tot = (t) => AnazhRealm.bereicheVereint(lichtBereiche(t).concat(AnazhRealm.artTotBereiche(t, fremd)));
     const [von, offen, lichtG] = [new Map(), [...wurzel], new Set()];
     const lies = (t, nurSaetze) => {
-        const bereiche = lichtBereiche(t);
+        const bereiche = tot(t);
         for (const m of t.matchAll(ruft)) {
             const n = m[1];
             if (!m[2] && /^\s*=(?!=)/.test(t.slice(m.index + m[0].length))) gedaechtnis.add(n); // (5)
@@ -3433,7 +3445,7 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
             if (!wurzel.has(k) && !giesst(d)) continue; // ein Gehilfe: seine Rufe gießen nicht
             const t = ohneKommentar(String(d));
             let ohneLicht = t;
-            for (const [a, e] of lichtBereiche(t).reverse()) ohneLicht = ohneLicht.slice(0, a) + ohneLicht.slice(e);
+            for (const [a, e] of tot(t).reverse()) ohneLicht = ohneLicht.slice(0, a) + ohneLicht.slice(e);
             texte.push(ohneLicht);
             lies(t, false);
         }
@@ -3471,6 +3483,111 @@ AnazhRealm.gesetzWechselTraegt = (vor, jetzt) => {
 // opacityNode, alphaTestNode, maskNode), `setupNormal` (normalNode) und der Lage (positionNode); die Bühne der Karte schreibt nur
 // `diffuseColor`, `normalView`, die Tiefe und die Sonnen-Sicht (`_karteBuehne`, `B.mrt`), keines dieser Fächer formt ein Byte
 // (vendor/three.webgpu.min.js, NodeMaterial.setupLighting: backdropNode, backdropAlphaNode, emissiveNode, lightsNode, envNode, aoNode)
+// DIE ARTEN, DIE KEINE KARTE BACKT (Regel 6 der Hülle, Schlange A46): die Stoffe der Leiber — Haar, Haut, Fell, Strähne. Der Gießer
+// `_foundryTreeMaterial` gießt jede Art; über seine Leib-Zweige trug die Hülle der Karte 150 von 184 Gliedern (OMEN 12.12.), darunter
+// Wasser, Himmel, Sicht und Kosten — ein Tausch eines davon büke jede Karte neu, deren Bytes er nie berührt. Der Nerv an der Bühne
+// (`karteArtFremd` in `_karteWeltBacken`) meldet, sobald eine Karte doch einen Stoff dieser Arten backt: dann ist die Hülle zu eng.
+AnazhRealm.KARTE_FREMDE_ARTEN = Object.freeze(["hair", "haut", "skin", "fell", "fellSchale", "straehne"]);
+// rein: die Art eines gebackenen Stoffs (`userData.foundryKind`) ist fremd — gleich oder ihr Anfang (`straehne3`)
+AnazhRealm.karteArtFremd = (art, fremd = AnazhRealm.KARTE_FREMDE_ARTEN) =>
+    typeof art === "string" && fremd.some((f) => art === f || art.startsWith(f));
+// rein: Bereiche [[von, bis]] sortiert und verschmolzen — ein Text schneidet überlappende Bereiche nur so heil heraus
+AnazhRealm.bereicheVereint = (b) => {
+    const s = b.slice().sort((x, y) => x[0] - y[0]);
+    const r = [];
+    for (const [a, e] of s)
+        if (r.length && a <= r[r.length - 1][1]) r[r.length - 1][1] = Math.max(r[r.length - 1][1], e);
+        else r.push([a, e]);
+    return r;
+};
+// DIE TOTEN ZWEIGE EINER ART (rein, Regel 6): im Text `t` jeder Zweig, den nur eine Art aus `fremd` nimmt — `if (kind === "hair") …`,
+// `kind === "skin" || kind === "haut" ? a : b` (nur `a`), und jeder Name `const v = kind === "fell"`, der so eine Bedingung trägt.
+// Eine Bedingung ist tot, wenn jedes Glied ihres `||` tot ist und in ihm ein Glied des `&&`; alles andere (`!v`, ein Feld) lebt.
+// Quelle: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la Carte) — keine Neubau ohne geänderte Eingabe: ein Zweig, den die Karte
+// nie nimmt, ist keine Eingabe ihrer Bytes → [[von, bis]]
+AnazhRealm.artTotBereiche = (t, fremd) => {
+    if (!fremd || !fremd.length || !/\bkind\b/.test(t)) return [];
+    const auf = "([{";
+    const zu = ")]}";
+    const schliesst = (s, i) => {
+        for (let d = 0; i < s.length; i++)
+            if (auf.includes(s[i])) d++;
+            else if (zu.includes(s[i]) && --d === 0) return i;
+        return -1;
+    };
+    const teile = (s, op) => {
+        const r = [];
+        let [d, a] = [0, 0];
+        for (let i = 0; i < s.length; i++)
+            if (auf.includes(s[i])) d++;
+            else if (zu.includes(s[i])) d--;
+            else if (d === 0 && s.startsWith(op, i)) {
+                r.push(s.slice(a, i));
+                a = i + op.length;
+                i = a - 1;
+            }
+        r.push(s.slice(a));
+        return r;
+    };
+    const namen = new Set();
+    const istTot = (roh) => {
+        let s = roh.trim();
+        while (s[0] === "(" && schliesst(s, 0) === s.length - 1) s = s.slice(1, -1).trim();
+        const oder = teile(s, "||");
+        if (oder.length > 1) return oder.every(istTot);
+        const und = teile(s, "&&");
+        if (und.length > 1) return und.some(istTot);
+        const m =
+            /^kind\s*===\s*"(\w+)"$/.exec(s) ||
+            /^"(\w+)"\s*===\s*kind$/.exec(s) ||
+            /^kind\.(?:indexOf\("(\w+)"\)\s*===\s*0|startsWith\("(\w+)"\))$/.exec(s);
+        if (m) return fremd.includes(m[1] || m[2]);
+        return /^\w+$/.test(s) && namen.has(s);
+    };
+    // bis zum `;` (oder Zeilenende) der Tiefe 0 ab `i`
+    const satzEnde = (i) => {
+        for (let d = 0; i < t.length; i++)
+            if (auf.includes(t[i])) d++;
+            else if (zu.includes(t[i])) {
+                if (--d < 0) return i;
+            } else if (d === 0 && (t[i] === ";" || t[i] === "\n")) return i;
+        return t.length;
+    };
+    for (const m of t.matchAll(/\bconst\s+(\w+)\s*=\s*/g))
+        if (istTot(t.slice(m.index + m[0].length, satzEnde(m.index + m[0].length)))) namen.add(m[1]);
+    const b = [];
+    for (const m of t.matchAll(/\bif\s*\(/g)) {
+        const k = schliesst(t, m.index + m[0].length - 1);
+        if (k < 0 || !istTot(t.slice(m.index + m[0].length, k))) continue;
+        let i = k + 1;
+        while (/\s/.test(t[i] || "")) i++;
+        b.push([i, t[i] === "{" ? schliesst(t, i) + 1 : satzEnde(i)]);
+    }
+    for (const m of t.matchAll(/\?(?![.?])/g)) {
+        const q = m.index;
+        if (t[q - 1] === "?") continue;
+        let [k, d] = [q - 1, 0];
+        for (; k >= 0; k--) {
+            const c = t[k];
+            if (c === "}" && d === 0) break; // das Ende eines Blocks davor
+            if (zu.includes(c)) d++;
+            else if (auf.includes(c) && d-- === 0) break;
+            else if (d === 0 && (c === "," || c === ";" || c === "?" || c === ":")) break;
+            else if (d === 0 && c === "=" && !"=!<>".includes(t[k - 1]) && t[k + 1] !== "=" && t[k + 1] !== ">") break;
+        }
+        if (!istTot(t.slice(k + 1, q).replace(/^\s*return\b/, ""))) continue;
+        let [j, e, n] = [q + 1, 0, 0];
+        for (; j < t.length; j++) {
+            const c = t[j];
+            if (auf.includes(c)) e++;
+            else if (zu.includes(c) && --e < 0) break;
+            else if (e === 0 && c === "?" && t[j + 1] !== "." && t[j + 1] !== "?" && t[j - 1] !== "?") n++;
+            else if (e === 0 && c === ":" && n-- === 0) break;
+        }
+        b.push([q + 1, j]);
+    }
+    return b;
+};
 AnazhRealm.KARTE_LICHT_FAECHER = Object.freeze([
     "emissiveNode",
     "lightsNode",
@@ -3689,6 +3806,26 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         f.push("die Klasse trägt _karteSchluesselSelbsttest nicht");
     else f.push(...AnazhRealm._karteSchluesselSelbsttest());
     // … und die Nerven des Drifts und des Gesetz-Wechsels (`karteZeigtAlt`, `karteWechselRiss`: bis hier rief sie niemand)
+    // … Regel 6: der Zweig einer fremden Art ist kein Glied der Hülle, der Zweig der Rinde bleibt eins
+    const A6 = AnazhRealm.artTotBereiche;
+    const tx = 'w(kind){const schale=kind==="fell"||kind==="hair";if(schale){this.a()}if(kind==="bark"){this.b()}return kind==="haut"?this.c():this.d()}'; // prettier-ignore
+    const schnitt = A6(tx, ["hair", "fell", "haut"]).map(([a, e]) => tx.slice(a, e));
+    if (
+        schnitt.length !== 2 ||
+        !/this\.a\(\)/.test(schnitt.join()) ||
+        !/this\.c\(\)/.test(schnitt.join()) ||
+        /this\.[bd]\(\)/.test(schnitt.join())
+    )
+        // prettier-ignore
+        f.push(`artTotBereiche schneidet ${JSON.stringify(schnitt)} — Soll: den Zweig von a() und c(), nie b() oder d()`);
+    if (A6('w(kind){if(kind==="hair"||kind==="bark"){this.a()}}', ["hair"]).length)
+        f.push("artTotBereiche schneidet einen Zweig, den auch die Rinde nimmt");
+    const Z6 = { w(kind) { if (kind === "hair") return this.a(); return this.b(); }, a() { return 1; }, b() { return 2; } }; // prettier-ignore
+    const H6 = AnazhRealm.gesetzHuelle((k) => Z6[k], ["w"], { fremd: ["hair"] });
+    if (H6.namen.includes("a") || !H6.namen.includes("b"))
+        f.push(`gesetzHuelle (Regel 6) trägt ${H6.namen.join(",")} — Soll: b ohne a`);
+    if (!AnazhRealm.karteArtFremd("hair") || !AnazhRealm.karteArtFremd("straehne2") || AnazhRealm.karteArtFremd("bark"))
+        f.push("karteArtFremd verwechselt Haar und Rinde");
     f.push(...AnazhRealm._karteDriftSelbsttest());
     return f;
 };
