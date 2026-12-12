@@ -131,7 +131,13 @@ function selbsttest() {
     if (!A.maschineHaelt) throw new Error("aufzug-leib: AUFZUG.maschineHaelt fehlt im Export");
     const D2 = Object.assign({}, m.D, { trag: Object.assign({}, m.D.trag, { rTreib: (30 * m.D.trag.d) / 2 }) });
     if (A.maschineHaelt(m.D, m.P) || !A.maschineHaelt(D2, m.P)) throw new Error("aufzug-leib Selbsttest: maschineHaelt schweigt am Bruch oder feuert am Maß");
-    return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still · Nerv maschineHaelt: D/d 30 feuert, das Maß des Kerns still";
+    // der Nerv der Stoffe: das alte, linear gemeinte Beton-Hex 0x353c46 (Y ≈ 0,04 < 0,18, Pomerantz 2003) feuert, jeder Stoff des Kerns schweigt
+    if (!FC.aufzugStoffHaelt || !FC.AUFZUG_STOFF) throw new Error("aufzug-leib: FC.aufzugStoffHaelt fehlt im Export");
+    const ST = FC.AUFZUG_STOFF,
+        laut = Object.keys(ST).filter((k) => FC.aufzugStoffHaelt(k, ST[k]));
+    if (laut.length || !FC.aufzugStoffHaelt("vorraum", Object.assign({}, ST.vorraum, { hex: 0x353c46 })))
+        throw new Error("aufzug-leib Selbsttest: aufzugStoffHaelt schweigt am Bruch oder feuert am Kern (" + laut.join(", ") + ")");
+    return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still · Nerv maschineHaelt: D/d 30 feuert, das Maß des Kerns still · Nerv aufzugStoffHaelt: Beton linear 0x353c46 feuert, die 13 Stoffe des Kerns still";
 }
 
 const R = [1, 2, 3, 4, 5, 6].map(gestaltZahl);
