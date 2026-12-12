@@ -686,6 +686,30 @@ async function studioHalter() {
             const fremd = ES.entwurfFremd(gEntwurf, gezeigt, wort);
             o.gegenstand = { entwurf: gEntwurf, wort, gezeigt: String(gezeigt).slice(0, 120), fremd: !!fremd };
             if (fremd) o.fehler.unshift(fremd);
+            // GLEICH MIT GLEICH (platz2 A71, entwurf-saug.cjs `gestaltDesEntwurfs`; Hartley & Zisserman 2004: verglichen wird nur
+            // dasselbe Objekt in demselben Maß): trägt der Entwurf ein Maß (buehne.json groesse, Halte aus der Tafel seines Vorzugs),
+            // baut die Seite jede Gestalt des Kerns einmal, misst ihre Kiste, und die Reihe stellt den Same der nächsten Gestalt über das
+            // Feld der Hülle (`.h-same-feld`, der Weg der Hand) — über 20 % Höhe daneben ist ROT mit beiden Zahlen
+            const soll = !fremd ? ES.entwurfMassVon(gEntwurf) : null;
+            if (soll && soll.groesse) {
+                const GESTALTEN = "(() => { try { const w = window.__studio.bruecke.werk(); const K = Object.keys(window).filter((n) => /^__\\w+Core$/.test(n)).map((n) => window[n]).filter((k) => k && typeof k.buildInstance === 'function' && ((k.AUSSTATTUNG && k.AUSSTATTUNG[w.preset]) || (k.PARAMS_BY_KIND && k.PARAMS_BY_KIND[w.kind])))[0]; if (!K) return null; const A = (K.AUSSTATTUNG && K.AUSSTATTUNG[w.preset]) || {}; const V = A.gestalten | 0; if (!(V > 1)) return null; const T = window.THREE, out = []; for (let g = 1; g <= V; g++) { const i = K.buildInstance(w.preset, g, 2); i.updateMatrixWorld(true); const b = new T.Box3().setFromObject(i), s = b.getSize(new T.Vector3()); const m = typeof K[w.preset + 'Mass'] === 'function' ? K[w.preset + 'Mass'](g) : null; out.push({ gestalt: g, name: m && m.name, groesse: [s.x, s.y, s.z].map((x) => +x.toFixed(2)), halte: m && m.P && m.P.etagen }); i.traverse((o) => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); }); } return { V, seed: w.seed, out }; } catch (e) { return null; } })()"; // prettier-ignore
+                const kg = await werte(GESTALTEN, 20000).catch(() => null);
+                const gw = kg && kg.out ? ES.gestaltDesEntwurfs(soll, kg.out) : null;
+                if (gw) {
+                    gw.vorher = kg.seed;
+                    if (gw.gestalt && kg.seed !== gw.gestalt) {
+                        for (const s of ES.gestaltSame(gw.gestalt, kg.V)) {
+                            await werte(`(() => { const f = document.querySelector('.h-same-feld'); if (!f) return false; f.value = ${s}; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`).catch(() => false); // prettier-ignore
+                            await werte(stehtNach(1), 35000).catch(() => {});
+                            const ist = await werte("(() => { try { return window.__studio.bruecke.werk().seed; } catch (e) { return null; } })()").catch(() => null); // prettier-ignore
+                            if (ist === gw.gestalt) { gw.same = s; break; } // prettier-ignore
+                        }
+                        if (gw.same == null) gw.rot = gw.rot || `GLEICH MIT GLEICH ROT: das Feld der Hülle stellt Gestalt ${gw.gestalt} ${gw.name} nicht (Same ${kg.V} Versuche, steht ${kg.seed})`; // prettier-ignore
+                    }
+                    o.gestalt = gw;
+                    if (gw.rot) o.fehler.unshift(gw.rot);
+                }
+            }
         }
         schritt(o.weg === "laden" ? "laden" : "tausch");
         // (werkzeug2) das Werk der Reihe ist das Delta der Szene: vor `--nach` merkt die Seite ihre Objekte (`STUDIO_NACH_VOR`), der
@@ -794,8 +818,11 @@ async function studioHalter() {
                 const licht = ausEntwurf && ausEntwurf.licht ? { ...ausEntwurf.licht, art: "sonne" } : poseRef && poseRef.licht && !poseRef.licht.fehler ? poseRef.licht : null; // prettier-ignore
                 const schluessel = RB_LIB().sichtSchluessel({ ref: sha, rahmen: R.rahmen || null, kopf: R.kopf || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl), blick }); // prettier-ignore
                 const gm = R.sichtNeu || ausEntwurf ? null : studioSichtGedaechtnis(schluessel);
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf }); // prettier-ignore
+                // die Maske des Entwurfs geht mit (maske.png neben bild.jpg, `entwurf bild`): EINPASSEN nimmt sie statt der Schwelle des Fotos
+                const maskeB64 = ausEntwurf && ausEntwurf.maske && fs.existsSync(ausEntwurf.maske) ? fs.readFileSync(ausEntwurf.maske).toString("base64") : null; // prettier-ignore
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf && { ...ausEntwurf, maskeB64 } }); // prettier-ignore
                 if (e.fehlt) throw new Error(e.fehlt);
+                if (ausEntwurf && e.umrissVon !== "maske.png") o.fehler.push(`ENTWURF ${EB.gegenstand}: der Umriss der Referenz kam aus ${e.umrissVon || "?"}, nicht aus maske.png (${ausEntwurf.maske || "keine Datei"})`); // prettier-ignore
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
                 if (p.fehlt) throw new Error(p.fehlt);
@@ -818,7 +845,7 @@ async function studioHalter() {
                         const zr = await ruf(RB_LIB().ZURUECK_CODE, {}).catch((x) => ({ fehlt: fehlerText(x).split("\n")[0] }));
                         if (zr && zr.fehlt) o.fehler.push(`REFERENZ ${path.basename(d)}: die Bühne kam nicht zurück — ${zr.fehlt}`);
                     }
-                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, farbe, farbeBuehne, licht: L, poseRef: poseRef || { name: path.basename(d), licht: null, blick: null } }); // prettier-ignore
+                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, geschwisterAus: p.geschwister || 0, farbe, farbeBuehne, licht: L, poseRef: poseRef || { name: path.basename(d), licht: null, blick: null } }); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
             }

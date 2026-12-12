@@ -1,0 +1,51 @@
+{
+ "quelle": "seite",
+ "fov": 34,
+ "aspect": 1.4222,
+ "az": 10.8,
+ "el": 9.5,
+ "abstand": 20.38,
+ "ziel": [
+  -0.88,
+  2.75,
+  0.3
+ ],
+ "schau": 0,
+ "werk": false,
+ "groesse": [
+  10.22,
+  7.01,
+  12.74
+ ],
+ "kamera": {
+  "ort": [
+   4.01,
+   12.2,
+   15.1
+  ],
+  "ziel": [
+   0.26,
+   8.83,
+   -4.64
+  ]
+ },
+ "sonne": null,
+ "licht": null,
+ "weg": 50,
+ "breit": 1280,
+ "hoch": 900,
+ "maske": {
+  "datei": "maske.png",
+  "W": 1280,
+  "H": 900,
+  "flaeche": 0.011,
+  "umriss": [
+   0.159,
+   0.159,
+   0.826,
+   0.718
+  ],
+  "ganz": true
+ },
+ "art": "modul"
+}

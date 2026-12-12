@@ -448,7 +448,23 @@ async function EINPASSEN(a, K, finde) {
     const c0 = new OffscreenCanvas(cw, ch), g0 = c0.getContext("2d", { willReadFrequently: true }); // prettier-ignore
     g0.drawImage(bm, rx, ry, rw, rh, 0, 0, cw, ch);
     const innen = [Math.round(((rr[0] * bm.width - rx) / rw) * cw), Math.round(((rr[1] * bm.height - ry) / rh) * ch), Math.round(((rr[2] * bm.width - rx) / rw) * cw), Math.round(((rr[3] * bm.height - ry) / rh) * ch)]; // prettier-ignore
-    const m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
+    // DIE MASKE DES ENTWURFS (platz2 A71; Friedman & Jones 2015, Cryptomatte: die Maske kommt aus dem Renderer, nie aus einer
+    // Schwelle des Fotos): reicht der Halter `a.buehne.maskeB64` (maske.png aus `entwurf bild`, weiß = das Werk), ist sie der Umriss
+    // der Referenz im selben Ausschnitt — GrabCut rät nur, wo kein Entwurf seine Maske trägt
+    let m0 = null;
+    if (a.buehne && a.buehne.maskeB64) {
+        const sm = atob(a.buehne.maskeB64), um = new Uint8Array(sm.length); // prettier-ignore
+        for (let i = 0; i < sm.length; i++) um[i] = sm.charCodeAt(i);
+        const mb = await createImageBitmap(new Blob([um], { type: "image/png" }));
+        const fx = mb.width / bm.width, fy = mb.height / bm.height; // prettier-ignore
+        const cm = new OffscreenCanvas(cw, ch), gm = cm.getContext("2d", { willReadFrequently: true }); // prettier-ignore
+        gm.drawImage(mb, rx * fx, ry * fy, rw * fx, rh * fy, 0, 0, cw, ch);
+        const pm = gm.getImageData(0, 0, cw, ch).data;
+        m0 = new Uint8Array(cw * ch);
+        for (let i = 0; i < m0.length; i++) m0[i] = pm[i * 4] + pm[i * 4 + 1] + pm[i * 4 + 2] > 381 ? 1 : 0;
+    }
+    const umrissVon = m0 ? "maske.png" : "GrabCut";
+    if (!m0) m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
     const F0 = K.flaeche(m0, cw, ch);
     if (F0.n < 30) return { fehlt: `die Referenz zeigt im Rahmen keinen Umriss (${F0.n} Pixel) — \`--rahmen x0,y0,x1,y1\` um das Motiv legen` };
     let fw = ((F0.x1 - F0.x0 + 1) / cw) * rw * 1.3, fh = ((F0.y1 - F0.y0 + 1) / ch) * rh * 1.3; // prettier-ignore
@@ -699,6 +715,7 @@ async function EINPASSEN(a, K, finde) {
         masse: masse && { streckung: masse.streckung.map(r2), ober: { d: r2(masse.ober.d), bei: masse.ober.bei }, fuell: { d: r2(masse.fuell.d), bei: masse.fuell.bei } }, // prettier-ignore
         werkVon: W0.von,
         umrissRef: ref.n,
+        umrissVon,
         ms: Math.round(performance.now() - t0),
     };
 }
@@ -902,7 +919,7 @@ function zeile(r) {
         `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
         `1 SICHT ${r.ausEntwurf ? `aus dem Entwurf ${r.ausEntwurf.gegenstand}` : r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})${r.ausEntwurf && r.ausEntwurf.mass ? ` · Maß 1 m Entwurf = ${z(r.ausEntwurf.mass)} m Werk` : ""}`, // prettier-ignore
         ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)`] : []), // prettier-ignore
-        `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
+        `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
         f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)${f.stoff.zweiwahl ? ` · 2AFC ${z(f.stoff.zweiwahl.pc)} % (Soll ≤ 85; d′ ${f.stoff.zweiwahl.d} = Farbe ${f.stoff.zweiwahl.dFarbe} ⊕ Korn ${f.stoff.zweiwahl.dKorn}${f.stoff.zweiwahl.gestalt ? ` ⊕ Umriss ${f.stoff.zweiwahl.gestalt.dUmriss} ⊕ Relief ${f.stoff.zweiwahl.gestalt.dRelief} · Gestalt ${Math.round(100 * f.stoff.zweiwahl.gestalt.anteil)} % von d′² (cs ${f.stoff.zweiwahl.gestalt.csUmriss}/${f.stoff.zweiwahl.gestalt.csRelief})` : ""}, σ ${f.stoff.zweiwahl.sigFarbe}/${f.stoff.zweiwahl.sigKorn}, σL* ${f.stoff.zweiwahl.korn.join("/")})` : ""}` : "", // prettier-ignore

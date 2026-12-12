@@ -1,0 +1,29 @@
+{
+ "quelle": "uniform",
+ "fov": null,
+ "aspect": 1.4222,
+ "kamera": {
+  "ort": null,
+  "blick": [
+   0,
+   -0.2924,
+   0.9563
+  ],
+  "von": "uPitch (f = 0, −sin, cos)"
+ },
+ "seite": {
+  "az": -180,
+  "el": 17
+ },
+ "sonne": null,
+ "uniforms": [
+  "uPitch"
+ ],
+ "luecken": [
+  "keine Lage der Kamera in den Uniforms",
+  "keine Öffnung in den Uniforms",
+  "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
+ ],
+ "breit": 1280,
+ "hoch": 900
+}

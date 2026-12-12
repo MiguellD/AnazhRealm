@@ -25,6 +25,7 @@ function studioZugZeilen(o) {
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
         ...(o.entwurf ? ["  " + o.entwurf] : []),
+        ...(o.gestalt && o.gestalt.zeile ? ["  " + o.gestalt.zeile + (o.gestalt.same != null ? ` · Same ${o.gestalt.vorher} → ${o.gestalt.same}` : "")] : []), // prettier-ignore
         ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.dE00 == null ? "" : `ΔE00 zur Ref ${k.dE00} (L* ${k.ton[0].toFixed(1)}) · `}${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),

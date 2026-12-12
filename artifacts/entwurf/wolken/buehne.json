@@ -1,0 +1,37 @@
+{
+ "quelle": "uniform",
+ "fov": 37.9,
+ "aspect": 1.4222,
+ "kamera": {
+  "ort": [
+   0,
+   40,
+   0
+  ],
+  "blick": [
+   0.483,
+   0.2588,
+   0.8365
+  ],
+  "von": "−3. Spalte von uRot"
+ },
+ "seite": {
+  "az": -150,
+  "el": -15
+ },
+ "sonne": {
+  "az": -26,
+  "hoehe": 21
+ },
+ "uniforms": [
+  "uSun",
+  "uRot",
+  "uCam",
+  "uTanH"
+ ],
+ "luecken": [
+  "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
+ ],
+ "breit": 1280,
+ "hoch": 900
+}

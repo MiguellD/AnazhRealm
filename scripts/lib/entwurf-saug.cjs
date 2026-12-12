@@ -1275,6 +1275,9 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     const s0 = buehneSicht(z, e.gegenstand);
     if (!fs.existsSync(bj)) return { ...e, zahlen: z, sicht: s0, vorzug: entwurfVorzug(html) };
     const b = JSON.parse(fs.readFileSync(bj, "utf8"));
+    // eine Bühne aus den Uniforms (eigene Shader, kein Szenengraph): Öffnung und Seitenverhältnis gelten, Lage und Blick stehen im Rahmen
+    // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
+    if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
     return { ...e, zahlen: z, sicht, vorzug: entwurfVorzug(html) };
 }
@@ -1294,6 +1297,57 @@ function entwurfAusNeben(neben) {
 function entwurfVorzug(html) {
     const m = /===\s*['"]([^'"]+)['"]\s*\)\s*\w+\.classList\.add\(\s*['"]on['"]/.exec(String(html || ""));
     return m ? m[1].toLowerCase() : null;
+}
+// (rein) DAS MASS DES ENTWURFS (A71, gleich mit gleich): die Kiste des Werks aus buehne.json (`groesse` in Metern, gemessen in der Seite
+// NACH dem Bild) und die Halte seines Vorzugs aus der Parameter-Tafel der Seite (`'Personenlift':{… etagen:6 …}`) → { groesse, halte, vorzug }
+const HALTE_WORT = /\b(etagen|halte|haltestellen|stops)\s*:\s*(\d+)/i;
+function entwurfMass(html, buehne, vorzug) {
+    const groesse = buehne && Array.isArray(buehne.groesse) && buehne.groesse.length === 3 && buehne.groesse.every((v) => Number.isFinite(Number(v))) ? buehne.groesse.map(Number) : null; // prettier-ignore
+    let halte = null;
+    if (vorzug) {
+        const t = new RegExp(`['"]${String(vorzug).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}['"]\\s*:\\s*\\{([^{}]*)\\}`, "i").exec(String(html || ""));
+        const h = t && HALTE_WORT.exec(t[1]);
+        if (h) halte = Number(h[2]);
+    }
+    return { groesse, halte, vorzug: vorzug || null };
+}
+// der Leser: Gegenstand → das Maß seines Entwurfs (null ohne buehne.json — dann hat die Seite ihre Kiste nie genannt)
+function entwurfMassVon(g, ordner = ORDNER) {
+    const d = path.join(ordner, String(g || ""));
+    const bj = path.join(d, "buehne.json");
+    if (!g || !fs.existsSync(bj)) return null;
+    const seite = path.join(d, "index.html"); // die Seite des Entwurfs ist das Datum des Lesers, kein Quelltext des Spiels
+    const html = fs.readFileSync(seite, "utf8");
+    return entwurfMass(html, JSON.parse(fs.readFileSync(bj, "utf8")), entwurfVorzug(html));
+}
+// (rein) DIE GESTALT DES ENTWURFS (A71; Hartley & Zisserman 2004: ein Bildabgleich gilt nur zwischen Ansichten DESSELBEN Objekts): unter
+// den Gestalten des Kerns [{ gestalt, name, groesse:[x,y,z], halte }] die mit dem nächsten Maß — relativer Fehler der Höhe plus der der
+// Halte, wo beide sie nennen (die Höhe allein trennt Personenlift 19,70 m nicht von Panorama 19,75 m); liegt selbst die nächste Höhe
+// über `tol` (20 %) neben der des Entwurfs, ist es nicht dasselbe Ding: `rot` mit beiden Zahlen
+function gestaltDesEntwurfs(soll, kandidaten, tol = 0.2) {
+    const hs = soll && soll.groesse ? Number(soll.groesse[1]) : NaN;
+    if (!(hs > 0)) return null;
+    let best = null;
+    for (const k of kandidaten || []) {
+        const h = k && k.groesse ? Number(k.groesse[1]) : NaN;
+        if (!(h > 0)) continue;
+        const dh = (h - hs) / hs;
+        const dz = soll.halte > 0 && k.halte > 0 ? Math.abs(k.halte - soll.halte) / soll.halte : 0;
+        if (!best || Math.abs(dh) + dz < best.d) best = { gestalt: k.gestalt, name: k.name || null, hoehe: h, halte: k.halte > 0 ? k.halte : null, dh, dz, d: Math.abs(dh) + dz }; // prettier-ignore
+    }
+    if (!best) return null;
+    const m = (x) => (Math.round(x * 100) / 100).toString().replace(".", ",");
+    const pz = `${best.dh >= 0 ? "+" : "−"}${Math.round(Math.abs(best.dh) * 100)} %`;
+    const ent = `Entwurf ${soll.vorzug || "?"} ${m(hs)} m${soll.halte ? ` · ${soll.halte} Halte` : ""}`;
+    const werk = `Werk Gestalt ${best.gestalt}${best.name ? ` ${best.name}` : ""} ${m(best.hoehe)} m${best.halte ? ` · ${best.halte} Halte` : ""}`;
+    const rot = Math.abs(best.dh) > tol ? `GLEICH MIT GLEICH ROT: die nächste Gestalt steht ${pz} neben der Höhe des Entwurfs (${werk} gegen ${ent}, Band ±${Math.round(tol * 100)} %) — kein Vergleich desselben Dings` : null; // prettier-ignore
+    return { ...best, rot, zeile: `GLEICH MIT GLEICH · ${ent} ↔ ${werk} · Höhe ${pz}${best.dz ? ` · Halte ${Math.round(best.dz * 100)} % daneben` : ""} (aus ${kandidaten.length} Gestalten des Kerns)` }; // prettier-ignore
+}
+// (rein) der Same, der die Gestalt g stellt, wenn die Seite `gestalt = 1 + Same % V` rechnet (fachwerk.js `werkDerBuehne`), zuerst
+// geraten, dann die übrigen 1 … V — die Seite bestätigt jeden Versuch über `bruecke.werk().seed`
+function gestaltSame(g, V) {
+    const r = g > 1 ? g - 1 : V;
+    return [r, ...Array.from({ length: V }, (_, i) => i + 1).filter((s) => s !== r)];
 }
 // (rein) passt, was die Seite zeigt, zum Gegenstand? — ein Wort des Gezeigten IST der Gegenstand (motorrad_supersport → motorrad)
 function gegenstandPasst(g, gezeigt) {
@@ -1500,6 +1554,23 @@ function selbsttest() {
     pruef("A71 Wort des Entwurfs: der Vorzug der Seite (supersport) vor der Reihenfolge, genau g vor allem, ohne Treffer null", wahlDesEntwurfs("motorrad", dslG, "supersport") === "motorrad_supersport" && wahlDesEntwurfs("motorrad", dslG, null) === "motorrad_cafe" && wahlDesEntwurfs("aufzug", ["haus", "aufzug", "dorf"], null) === "aufzug" && wahlDesEntwurfs("moos", dslG, null) === null, wahlDesEntwurfs("motorrad", dslG, "supersport")); // prettier-ignore
     pruef("A71 Vorzug aus der Entwurfs-Seite: der Knopf, den sie anschaltet", entwurfVorzug("if(name==='Supersport')b.classList.add('on');") === "supersport" && entwurfVorzug("<html></html>") === null, entwurfVorzug("if(name==='Supersport')b.classList.add('on');")); // prettier-ignore
     pruef("A71 gereichte Wahl findet keinen Entwurf: nur das Gezeigte zählt (gt mit Wahl-JSON presetId motorrad ist fremd)", !gegenstandPasst("motorrad", "garage vehicle gt") && entwurfFremd("aufzug", "haus", null) !== null, entwurfFremd("aufzug", "haus", null)); // prettier-ignore
+    // A71 GLEICH MIT GLEICH: die Gestalten des Kerns aufzug (fachwerk-core aufzugMass 1 … 6: Höhe der Kiste, Halte)
+    const kandA = [["Personenlift", 19.7, 6], ["Panorama", 19.75, 5], ["Bettenlift", 24.7, 7], ["Homelift", 9.4, 3], ["Express", 49.05, 12], ["Autoaufzug", 14.65, 4]].map(([name, h, halte], i) => ({ gestalt: i + 1, name, groesse: [2, h, 2], halte })); // prettier-ignore
+    const tafel = "const PRESETS={'Personenlift':{schachtB:1.80,etagen:6,geschossH:2.90},'Panorama':{etagen:5}};";
+    const em = entwurfMass(tafel, { groesse: [4.8, 19.9, 4.8] }, "personenlift");
+    pruef("A71 Maß des Entwurfs: Kiste aus buehne.json, Halte aus der Tafel seines Vorzugs", em.groesse[1] === 19.9 && em.halte === 6 && entwurfMass(tafel, { groesse: [4.8, 19.9, 4.8] }, "panorama").halte === 5, JSON.stringify(em)); // prettier-ignore
+    const em0 = entwurfMass(tafel, {}, null);
+    pruef("A71 Maß ohne Kiste und ohne Vorzug: null, nie eine erfundene Zahl", em0.groesse === null && em0.halte === null, JSON.stringify(em0)); // prettier-ignore
+    const ga = gestaltDesEntwurfs(em, kandA);
+    pruef("A71 Gestalt neben dem Personenlift-Entwurf (19,9 m, 6 Halte): Gestalt 1 Personenlift, nie Homelift, Zeile GLEICH MIT GLEICH", ga && ga.gestalt === 1 && ga.name === "Personenlift" && !ga.rot && /^GLEICH MIT GLEICH · Entwurf personenlift 19,9 m · 6 Halte ↔ Werk Gestalt 1 Personenlift 19,7 m · 6 Halte · Höhe −1 %/.test(ga.zeile), ga && ga.zeile); // prettier-ignore
+    const gp = gestaltDesEntwurfs({ groesse: [4, 19.74, 4], halte: null }, kandA), gh = gestaltDesEntwurfs({ groesse: [4, 19.74, 4], halte: 6 }, kandA); // prettier-ignore
+    pruef("A71 die Halte trennen, was die Höhe nicht trennt: 19,74 m ohne Halte Panorama, mit 6 Halten Personenlift", gp.gestalt === 2 && gh.gestalt === 1, `${gp.name} / ${gh.name}`); // prettier-ignore
+    const gr = gestaltDesEntwurfs({ groesse: [1, 3, 1], halte: null, vorzug: "kiste" }, kandA);
+    pruef("A71 über 20 % daneben ist ROT mit beiden Zahlen (3 m gegen Homelift 9,4 m)", gr && /ROT.*\+213 %.*9,4 m.*3 m/.test(gr.rot || "") && gestaltDesEntwurfs({ groesse: [1, 0, 1] }, kandA) === null && gestaltDesEntwurfs(em, []) === null, gr && gr.rot); // prettier-ignore
+    const s1 = gestaltSame(1, 6), s4 = gestaltSame(4, 6);
+    pruef("A71 Same der Gestalt (1 + Same % V): zuerst geraten (6 für 1, 3 für 4), dann jede andere einmal", s1[0] === 6 && s4[0] === 3 && new Set(s4).size === 6 && s4.every((s) => s >= 1 && s <= 6), `${s1} | ${s4}`); // prettier-ignore
+    const ev = entwurfMassVon("aufzug");
+    pruef("A71 Maß des echten Entwurfs aufzug: buehne.json 19,9 m, Vorzug personenlift mit 6 Halten", ev && ev.groesse && ev.groesse[1] === 19.9 && ev.halte === 6 && ev.vorzug === "personenlift" && entwurfMassVon("gibtsnicht") === null, JSON.stringify(ev)); // prettier-ignore
     const zl = entwurfZeile(null, "gt gt", ["aufzug", "motorrad"]);
     const zt = entwurfZeile({ gegenstand: "aufzug", sicht: si }, "aufzug", []);
     pruef("Zeile: ohne Treffer laut mit Wahl und Liste, mit Treffer Gegenstand und fov", /ENTWURF keiner.*gt gt.*aufzug · motorrad/.test(zl) && /ENTWURF aufzug.*fov 34/.test(zt), zl + " | " + zt); // prettier-ignore
@@ -1560,7 +1631,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile, entwurfAusNeben, entwurfVorzug, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

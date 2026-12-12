@@ -1,0 +1,35 @@
+{
+ "quelle": "uniform",
+ "fov": null,
+ "aspect": 1.4222,
+ "kamera": {
+  "ort": [
+   0.25,
+   -9.63,
+   29.08
+  ],
+  "blick": [
+   -0.0046,
+   0.3092,
+   -0.951
+  ],
+  "von": "uFw"
+ },
+ "seite": {
+  "az": 0.3,
+  "el": -18
+ },
+ "sonne": null,
+ "uniforms": [
+  "uRo",
+  "uFw",
+  "uRi",
+  "uUp"
+ ],
+ "luecken": [
+  "keine Öffnung in den Uniforms",
+  "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
+ ],
+ "breit": 1280,
+ "hoch": 900
+}

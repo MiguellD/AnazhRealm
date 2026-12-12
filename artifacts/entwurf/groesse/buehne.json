@@ -1,0 +1,36 @@
+{
+ "quelle": "uniform",
+ "fov": 46,
+ "aspect": 1.4222,
+ "kamera": {
+  "ort": [
+   9,
+   9.4,
+   26.5
+  ],
+  "blick": [
+   -0.304,
+   -0.2273,
+   -0.9252
+  ],
+  "von": "4. Zeile von uVP"
+ },
+ "seite": {
+  "az": 18.2,
+  "el": 13.1
+ },
+ "sonne": {
+  "az": -110.6,
+  "hoehe": 31.3
+ },
+ "uniforms": [
+  "uVP",
+  "uCam",
+  "uSun"
+ ],
+ "luecken": [
+  "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
+ ],
+ "breit": 1280,
+ "hoch": 900
+}
