@@ -1897,14 +1897,63 @@ var __weltLicht = (function () {
         const max = (HG.mixN[0] + HG.mixN[1]) * (1 - 0.5 ** HG.fbm.okt);
         return (HG.dens[0] - max) / HG.dens[1];
     }
-    // DIE WOLKE DER KUPPEL in Richtung `dir` (normiert) vom Auge: Himmelsebenen-Projektion sp = dir.xz/(dir.y+projY) plus der Ort
-    // des Auges auf der Schicht (`auge.xz / ((1 + projY) · hoeheM)`, im Zenit genau die Lage über ihm) — die Kuppel zeigt das Feld
-    // der Welt, das die Karte des Wurfs trägt; Horizont-Ausklang; max(y, hor0) klemmt den Nenner unter dem Horizont (TSL brancht
-    // nicht wie das Studio) — sonst NaN.
+    // DER WEG DES BLICKS BIS ZUR SCHICHT (werkzeug2 12.12., Glied Licht/Luft, C105): der Strahl vom Auge mit dem Höhen-Sinus `y`
+    // trifft die Schale der Wolken `ueberM` über der Kugel R — |(0, R) + s·dir| = R + h ⇒ s = (2Rh + h²) ÷ (√((Ry)² + 2Rh + h²) + Ry)
+    // (die stabile Wurzel, ohne Auslöschung), in Einheiten von h: im Zenit genau 1, am Horizont √(2R/h + 1) ≈ 126 (800 m: 101 km).
+    // Fung et al. 2014 (AMT 7, 1693): der Zug des Schattens am Boden ist der der Wolke, RMSD 1,9 m/s gegen die Himmelskamera.
+    function wolkenWeg(y, ueberM = WOLKEN_SCHICHT.hoeheM, erdM = KOSMOS_ERDRADIUS_KM * 1000) {
+        const r = erdM / ueberM;
+        return (2 * r + 1) / (Math.sqrt(r * y * (r * y) + 2 * r + 1) + r * y);
+    }
+    // der Versatz der Kuppel gegen den Wurf (rein): die alte Himmelsebene dir.xz/(y + projY) zeigte die Wolke um 1 − y(1+p)/(y+p)
+    // zu nah (11,5°: 36 %) — die Schale trifft die flache Karte des Wurfs bis auf die Krümmung (11,5°: 0,5 %)
+    function wolkenVersatz(y, HG = KERN.HIMMEL_GESETZ, kugel = true) {
+        const flach = 1 / (y * (1 + HG.projY));
+        const kuppel = kugel ? wolkenWeg(y) / (1 + HG.projY) : 1 / (y + HG.projY);
+        return Math.abs(1 - kuppel / flach);
+    }
+    // DER NERV DER SCHALE (die Ratsche): der Punkt des Wegs liegt auf der Schale (±1 % von h) und der Weg wächst nie unter h — fällt
+    // er heraus, zeigt die Kuppel die Wolke woanders als ihren Schatten. Gelesen, wo `wolkenMenge` ihren Knoten baut (O(1)).
+    function wolkeTrifftSchicht(y, ueberM = WOLKEN_SCHICHT.hoeheM, erdM = KOSMOS_ERDRADIUS_KM * 1000) {
+        const s = wolkenWeg(y, ueberM, erdM) * ueberM;
+        const c = Math.sqrt(Math.max(0, 1 - y * y));
+        const fehl = Math.hypot(s * c, erdM + s * y) - erdM - ueberM;
+        if (Number.isFinite(s) && s >= ueberM * 0.99 && Math.abs(fehl) <= ueberM * 0.01) return true;
+        const msg = `welt-licht.wolkeTrifftSchicht: Weg ${s} m bei y ${y} trifft die Schale ${ueberM} m um ${fehl} m (Schwelle 1 % von h, Fung 2014) · Täter welt-licht.js wolkenWeg (werkzeug2)`;
+        const melde = typeof globalThis !== "undefined" && globalThis._bruchMelden;
+        if (typeof melde === "function") melde("welt-licht.wolkeTrifftSchicht", msg);
+        else console.warn("[BRUCH] " + msg);
+        return false;
+    }
+    // der Selbsttest: die Schale am Horizont, bei 11,5° und im Zenit still, eine Schicht ohne Höhe (NaN) und ein Höhen-Sinus über 1
+    // (kein Einheitsvektor: der Weg fällt unter h) feuern
+    function wolkenWegProbe() {
+        const f = [];
+        const melde = globalThis._bruchMelden;
+        globalThis._bruchMelden = () => {};
+        try {
+            for (const y of [0.015, 0.2, 1]) if (!wolkeTrifftSchicht(y)) f.push(`Schale bei y ${y} feuert`);
+            if (wolkeTrifftSchicht(0.2, NaN)) f.push("Schicht NaN still");
+            if (wolkeTrifftSchicht(2)) f.push("Höhen-Sinus 2 still");
+            if (Math.abs(wolkenWeg(1) - 1) > 1e-9) f.push(`Zenit ${wolkenWeg(1)} statt 1`);
+            if (!(wolkenVersatz(0.2) <= 0.05)) f.push(`Versatz bei 11,5° ${wolkenVersatz(0.2)} über 5 %`);
+        } finally {
+            globalThis._bruchMelden = melde;
+        }
+        return f;
+    }
+    // DIE WOLKE DER KUPPEL in Richtung `dir` (normiert) vom Auge: der Strahl trifft die Schale der Schicht (`wolkenWeg`, in h), der
+    // Ort auf der flachen Karte des Wurfs ist dir.xz · s ÷ ((1 + projY) · h) plus der Ort des Auges (`auge.xz / ((1 + projY) · hoeheM)`)
+    // — die Kuppel zeigt die Wolke dort, wo ihr Schatten fällt, und ihr Zug ist in jeder Höhe der des Schattens (bis 12.12. die
+    // Himmelsebene dir.xz/(y + projY): bei 11,5° 36 % zu nah und 29,8 statt 11 m/s). max(y, hor0) klemmt unter dem Horizont.
     function wolkenMenge(HG, H, dir) {
         const T = globalThis.THREE.TSL;
+        wolkeTrifftSchicht(HG.hor[0]);
+        const r = (KOSMOS_ERDRADIUS_KM * 1000) / WOLKEN_SCHICHT.hoeheM;
+        const ry = T.max(dir.y, T.float(HG.hor[0])).mul(r);
+        const weg = T.float(2 * r + 1).div(T.sqrt(ry.mul(ry).add(2 * r + 1)).add(ry));
         const anker = H.auge.xz.mul(1 / ((1 + HG.projY) * WOLKEN_SCHICHT.hoeheM));
-        const sp = dir.xz.div(T.max(dir.y, T.float(HG.hor[0])).add(HG.projY)).add(anker);
+        const sp = dir.xz.mul(weg.mul(1 / (1 + HG.projY))).add(anker);
         return wolkenFeld(HG, H, sp).mul(T.smoothstep(T.float(HG.hor[0]), T.float(HG.hor[1]), dir.y));
     }
     // DIE HIMMELS-SICHT in Richtung `vDir` (normiert, ein TSL-Knoten): die EINE Atmosphäre (`A`, die Tafeln) und die Wolken des
@@ -4919,6 +4968,10 @@ var __weltLicht = (function () {
         bestrahlungTonKnoten,
         stufeKonstant,
         WOLKEN_SCHICHT,
+        wolkenWeg,
+        wolkenVersatz,
+        wolkeTrifftSchicht,
+        wolkenWegProbe,
         GLANZ_RAUHEIT,
         wolkenFeld,
         deckungWolkenlos,
