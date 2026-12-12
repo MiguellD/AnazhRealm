@@ -324,6 +324,86 @@ function luecken(q, blk) {
     });
 }
 
+// A82 DAS VORKOMMEN eines Entwurfs: die Achsen, über die sein Gesetzbündel in Raum und Zeit in die Welt einfließt — je Achse der Leser
+// der Welt (Datei:Zeile frisch gelesen) und der Parameter des Entwurfs, der sie trägt (TDWG Darwin Core 2023: ein Vorkommen ist
+// Taxon + Location + Event, 47 Ort- und 27 Ereignis-Terme — decimalLatitude, habitat, year, month, eventTime — als Felder, nie als Prosa).
+const VORKOMMEN = [
+    { achse: "Art", dwc: "scientificName", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name", wort: /^(gattung|art|typ|sorte|spezies)$/i, name: "gattung" },
+    { achse: "Saat", dwc: "occurrenceID", datei: "stamm/feld-dsl.js", muster: /_bauSame\("studio:"/, form: "seed ?? _bauSame(\"studio:\" + name) → ov.seed", wort: /^(saat|seed|same)$/i, name: "saat" },
+    { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, name: "ort" },
+    { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, name: "kultur" },
+    { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, name: "biom" },
+    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter|alter_ma|aera|baujahr)$/i, name: "jahr" },
+    { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, name: "saison" },
+    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, name: "t" },
+    { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, name: "naehe" },
+];
+
+// (rein) die Parameter eines Entwurfs mit Art: Tafel des Blocks (Bereich → Regler), Schieber der Seite (Regler), Gattungs- und Kultur-Tafeln
+function vorkommenParameter(code, B) {
+    const P = {};
+    const T = B && B.K && B.K.PARAMETER;
+    if (Array.isArray(T)) for (const e of T) P[e.name || e.id] = { art: e && (e.bereich || e.range) ? "regler" : "konstante", quelle: "PARAMETER" + (e && e.einheit ? " [" + e.einheit + "]" : "") };
+    else if (T && typeof T === "object") for (const k of Object.keys(T)) P[k] = { art: T[k] && (T[k].bereich || T[k].range) ? "regler" : "konstante", quelle: "PARAMETER" };
+    for (const m of code.matchAll(/<label>([^<]*)<input\b[^>]*\bid="([\w.-]+)"[^>]*type="?range/g)) P[m[2]] = { art: "regler", quelle: "Schieber „" + m[1].trim() + "“" };
+    for (const m of code.matchAll(/<input\b[^>]*\bid="([\w.-]+)"[^>]*type="?range/g)) if (!P[m[1]]) P[m[1]] = { art: "regler", quelle: "Schieber" };
+    const tafel = code.match(/\bconst\s+(PRESETS|POPS|TYPEN|ARTEN|GATTUNGEN)\s*=\s*\{\s*['"]?([^'":\s]+)['"]?\s*:\s*\{([^}]*)\}/);
+    if (tafel) {
+        P.gattung = { art: "regler", quelle: tafel[1] + " (" + tafel[2] + ", …)" };
+        for (const m of tafel[3].matchAll(/([A-Za-z_]\w*)\s*:/g)) if (!P[m[1]]) P[m[1]] = { art: "konstante", quelle: tafel[1] + "." + tafel[2] };
+    }
+    const kult = code.match(/\bconst\s+(KULTUREN|KULTUR|CULTURES|MARKEN|REGIONEN|STILE)\s*=/);
+    if (kult) P.kultur = { art: "regler", quelle: kult[1] };
+    return P;
+}
+
+// (rein bis auf das Lesen der Leser) je Achse: trägt der Entwurf sie (Parameter → Welt), ist sie nah (die Seite rechnet sie mit eigener
+// Uhr oder eigenem Zufall) oder eine Lücke (der Vorschlag nennt den Parameter und seinen Leser der Welt); jeder Parameter hat EINE Art
+function vorkommen(q, B, code = "", hand = null) {
+    const P = vorkommenParameter(code, B);
+    for (const [n, h] of Object.entries(hand || {})) if (h && h.aus !== "Aufsauger") P[n] = Object.assign({ art: h.art, quelle: "Hand", hand: true }, h.achse ? { achse: h.achse } : {});
+    const achsen = VORKOMMEN.map((a) => {
+        const welt = leserOrt(a);
+        const namen = Object.keys(P).filter((n) => a.wort.test(n) || P[n].achse === a.achse);
+        for (const n of namen) if (!P[n].achse && !(P[n].hand && P[n].art !== "welt")) Object.assign(P[n], { art: "welt", achse: a.achse });
+        const traeger = namen.filter((n) => P[n].achse === a.achse);
+        let zustand = traeger.length ? "trägt" : "Lücke";
+        if (!traeger.length && a.achse === "Saat" && q.saat) zustand = "nah";
+        if (!traeger.length && a.achse === "Tageszeit" && q.uhr) zustand = "nah";
+        if (!traeger.length && a.achse === "Nähe" && B && B.bau && B.bau.length > 1 && B.bau[0].dreiecke > B.bau[B.bau.length - 1].dreiecke) zustand = "trägt";
+        const vorschlag =
+            zustand === "trägt"
+                ? (traeger.length ? "p." + traeger.join(", p.") : "build(p, naehe)") + " ← " + a.form
+                : "p." + a.name + " (" + a.dwc + ") ← " + a.form + (zustand === "nah" ? " — die Seite rechnet " + a.achse + " selbst (" + (a.achse === "Saat" ? "Z." + q.saat.zeile + " `" + q.saat.text + "`" : "Z." + q.uhr.zeile + " `" + q.uhr.text + "`") + ")" : "");
+        return { achse: a.achse, dwc: a.dwc, zustand, welt, entwurf: traeger, vorschlag };
+    });
+    return { achsen, parameter: P };
+}
+
+// DER NERV des Vorkommens (Ratsche, O(Achsen + Parameter)): jede Achse hat einen Leser der Welt an Datei:Zeile, jeder Parameter genau
+// eine Art (welt · regler · konstante), jeder Welt-Parameter eine Achse — reißt es, nennt er Ort, Wert und Täter
+function vorkommenHaelt(v, wer = "?") {
+    const riss = [];
+    for (const a of v.achsen) if (/:\?/.test(a.welt)) riss.push("Achse " + a.achse + " ohne Leser (" + a.welt + ")");
+    for (const [n, e] of Object.entries(v.parameter)) {
+        if (!["welt", "regler", "konstante"].includes(e.art)) riss.push("Parameter " + n + " ohne Art (" + e.art + ")");
+        else if (e.art === "welt" && !v.achsen.some((a) => a.achse === e.achse)) riss.push("Welt-Parameter " + n + " ohne Achse");
+    }
+    return riss.length ? "NERV vorkommen " + wer + ": " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 (Darwin Core 2023: jedes Feld eines Vorkommens hat einen Term) · Täter scripts/lib/entwurf-saug.cjs VORKOMMEN" : null;
+}
+
+// (rein) die Bindung: Hand-Zeilen bleiben, das Vorkommen ergänzt, was fehlt
+function bindungMit(alt, g, v) {
+    const b = Object.assign({ entwurf: g }, alt || {});
+    const par = {};
+    for (const [n, h] of Object.entries((b.parameter && typeof b.parameter === "object" && b.parameter) || {})) if (h && h.aus !== "Aufsauger") par[n] = Object.assign({}, h, !h.achse && v.parameter[n] && v.parameter[n].achse ? { achse: v.parameter[n].achse } : {}); // prettier-ignore
+    for (const [n, e] of Object.entries(v.parameter)) if (!par[n]) par[n] = Object.assign({ art: e.art }, e.achse ? { achse: e.achse } : {}, { quelle: e.quelle, aus: "Aufsauger" });
+    b.parameter = par;
+    b.vorkommen = {};
+    for (const a of v.achsen) b.vorkommen[a.achse] = { zustand: a.zustand, dwc: a.dwc, welt: a.welt, entwurf: a.entwurf, vorschlag: a.vorschlag };
+    return b;
+}
+
 // der Abgleich eines Entwurfs MIT Block, ohne Hand-Eintrag: jede Block-Funktion gegen die gleichnamige des Kerns an denselben Punkten
 function kernZwilling(name) {
     let man;
@@ -1687,7 +1767,12 @@ function saug(gegenstand) {
     const B = blk ? saugBlock(blk) : null;
     if (B) q.zufall = [...new Set([...q.zufall, ...B.zufall])].sort((a, b) => a - b);
     const L = luecken(q, B);
-    return { gegenstand, block: !!blk, blockZeile: blk ? blk.zeile : 0, q, B, L, ms: Date.now() - t0 };
+    let hand = null;
+    try {
+        hand = JSON.parse(fs.readFileSync(path.join(ORDNER, gegenstand, "bindung.json"), "utf8")).parameter;
+    } catch {}
+    const V = vorkommen(q, B, code, hand);
+    return { gegenstand, block: !!blk, blockZeile: blk ? blk.zeile : 0, q, B, L, V, code, ms: Date.now() - t0 };
 }
 
 function bericht(r) {
@@ -1904,12 +1989,20 @@ function selbsttest() {
     const lm = lMittelMaske(lp, Uint8Array.from([255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0]));
     pruef("lMittelMaske: Weiß und sRGB-Grau 119 in der Maske mitteln (100 + 50,0) / 2, das Schwarz außerhalb zählt nicht", Math.abs(lm - 75) <= 0.2, String(lm)); // prettier-ignore
     pruef("Nerv weltFoto: gemessen 31 ↔ gerechnet 27,6 still, 45 ↔ 27,6 feuert mit Täter", !weltFotoHaelt(31, 27.6) && /NERV weltFoto.*Täter/.test(weltFotoHaelt(45, 27.6) || ""), String(weltFotoHaelt(45, 27.6))); // prettier-ignore
+    // A82 das Vorkommen: Saat und Tag des Jahres tragen, Kultur ist Lücke mit Vorschlag, jede Achse hat Datei:Zeile, der Nerv still · provoziert feuert er
+    const vk = vorkommen(saugQuelltext(""), { K: { PARAMETER: [{ name: "saat", bereich: [0, 9] }, { name: "r", bereich: [1, 3] }, { name: "dicke" }] } }, '<label>Tag des Jahres <input id="doy" type="range" min="1" max="365"></label>'); // prettier-ignore
+    const va = (n) => vk.achsen.find((a) => a.achse === n);
+    pruef("Vorkommen: 9 Achsen mit Leser an Datei:Zeile, Saat und Jahreszeit tragen, Kultur Lücke mit p.kultur, r Regler, dicke Konstante, Nerv still", vk.achsen.length === VORKOMMEN.length && vk.achsen.every((a) => /:\d+$/.test(a.welt)) && va("Saat").zustand === "trägt" && va("Jahreszeit").entwurf[0] === "doy" && va("Kultur").zustand === "Lücke" && /p\.kultur/.test(va("Kultur").vorschlag) && vk.parameter.r.art === "regler" && vk.parameter.dicke.art === "konstante" && !vorkommenHaelt(vk), JSON.stringify(vk.achsen.map((a) => a.achse + ":" + a.zustand))); // prettier-ignore
+    const vb = { achsen: [Object.assign({}, vk.achsen[0], { welt: "x.js:? (Leser verschoben: y)" })], parameter: { q: { art: "?" }, w: { art: "welt", achse: "Mond" } } };
+    pruef("Nerv vorkommen feuert: Achse ohne Leser, Parameter ohne Art, Welt-Parameter ohne Achse (3 Risse, Täter VORKOMMEN)", /NERV vorkommen probe: 3 Riss.*Täter .*VORKOMMEN/.test(vorkommenHaelt(vb, "probe") || ""), String(vorkommenHaelt(vb, "probe"))); // prettier-ignore
+    const bh = bindungMit({ weg: "Hand", parameter: { gattung: { art: "welt", feld: "Hand" } } }, "probe", vk);
+    pruef("Bindung: die Hand-Zeile bleibt, das Vorkommen ergänzt saat, doy und 9 Achsen", bh.weg === "Hand" && bh.parameter.gattung.feld === "Hand" && bh.parameter.saat.art === "welt" && bh.parameter.doy.achse === "Jahreszeit" && Object.keys(bh.vorkommen).length === VORKOMMEN.length, JSON.stringify(Object.keys(bh.parameter))); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, vorkommen, vorkommenParameter, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
@@ -1924,6 +2017,34 @@ if (require.main === module) {
         const t0 = Date.now();
         for (const g of da) console.log(bericht(saug(g)) + "\n");
         console.log("ALLE " + da.length + " Entwürfe mit Liste in " + (Date.now() - t0) + " ms");
+    } else if (a[0] === "--vorkommen") {
+        // DER GRIFF (A82): je Entwurf sein Vorkommen in der Welt — die Achsen, ihr Leser, der tragende Parameter — in bindung.json, Hand-Zeilen bleiben
+        const da = a[1] ? [a[1]] : entwuerfe();
+        const t0 = Date.now();
+        let gebunden = 0;
+        const zahl = {};
+        for (const g of da) {
+            const r = saug(g);
+            const datei = path.join(ORDNER, g, "bindung.json");
+            let alt = null;
+            try {
+                alt = JSON.parse(fs.readFileSync(datei, "utf8"));
+            } catch {}
+            const b = bindungMit(alt, g, r.V);
+            fs.writeFileSync(datei, JSON.stringify(b, null, 2) + "\n");
+            gebunden++;
+            const nerv = vorkommenHaelt(r.V, g);
+            const traegt = r.V.achsen.filter((x) => x.zustand === "trägt");
+            for (const x of traegt) zahl[x.achse] = (zahl[x.achse] || 0) + 1;
+            const arten = Object.values(b.parameter).reduce((m, e) => ((m[e.art] = (m[e.art] || 0) + 1), m), {});
+            // die Gegenprobe an der Hand: wie viele Hand-Parameter erkennt der Aufsauger allein mit derselben Art
+            const handN = Object.entries((alt && alt.parameter) || {}).filter(([, h]) => h && h.aus !== "Aufsauger");
+            const allein = vorkommen(r.q, r.B, r.code, null).parameter;
+            const gleich = handN.filter(([n, h]) => allein[n] && allein[n].art === h.art).length;
+            if (handN.length) arten.hand = gleich + " von " + handN.length + " gleich erkannt";
+            console.log("VORKOMMEN " + g.padEnd(20) + " trägt " + traegt.length + " von " + r.V.achsen.length + " (" + traegt.map((x) => x.achse + "=" + (x.entwurf.join("+") || "build")).join(", ") + ") · Parameter " + Object.keys(b.parameter).length + " " + JSON.stringify(arten) + (alt ? " · Hand-Zeilen " + Object.keys(alt).length + " bleiben" : " · neu") + (nerv ? "\n  " + nerv : "")); // prettier-ignore
+        }
+        console.log("VORKOMMEN " + gebunden + " von " + da.length + " Entwürfen gebunden in " + (Date.now() - t0) + " ms · je Achse tragend: " + VORKOMMEN.map((x) => x.achse + " " + (zahl[x.achse] || 0)).join(" · ")); // prettier-ignore
     } else if (a[0] === "--farbraum") {
         // DER GRIFF (A78): je Entwurf der Farbraum aus seiner Seite, wie viele gehobene Stoffe ihr Hex wechseln, der Nerv vorher → nachher
         const sum = [0, 0, 0, 0];
