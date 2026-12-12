@@ -4139,6 +4139,9 @@ AnazhRealm.BAUER_BLICK = Object.freeze({
         const fr = w.state.fernRing;
         return fr && !fr.ready ? fr.totalVerts - fr.cursor : 0;
     },
+    // DIE KARTE IM OFFENEN WECHSEL DES GESETZES (A46b, stoff-karte `karteBlickOffen`): die Karten, die der Kegel noch unter dem
+    // alten Gesetz zeigt — bis hier nahm ihr Bauer nur das Pflicht-Stück (745 von 1 507 Takten ohne Frist, OMEN 12.12.)
+    karte: (w) => w._karteBlickOffen(),
 });
 // DIE OFFENE ARBEIT IM BLICK GEHT VOR (`_blickOffen`, die EINE Stelle des Planers): je Buch sein Blick-Leser — eine Methode, die
 // zählt, was am Auge noch entsteht. Zählt einer > 0, zieht der Render die Frist nicht ab, und der Zwischen-Takt bleibt beim Soll

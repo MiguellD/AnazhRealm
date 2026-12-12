@@ -1301,6 +1301,11 @@ class AnazhRealm_stoff_karte {
         // … und jeder Abstand über 50 ms mit seiner Sekunde (der Sprung im Neubau, Soll ≤ 50 ms): das Leeren ist der erste
         if (buch.tZuletzt != null && t - buch.tZuletzt > 50 && (buch.lange || (buch.lange = [])).length < 200)
             buch.lange.push([s, Math.round(t - buch.tZuletzt)]);
+        // … und wie lange der Takt STAND (A46b): die Summe der Abstände über 250 ms — ein Griff an der Tür, ein Neu-Bau des Shaders;
+        // die Lesung nennt sie, damit ein Wechsel, dessen Sekunden eine haltende Tür trägt, nie als Bau der Karte gilt
+        if (buch.tZuletzt != null && t - buch.tZuletzt > 250)
+            buch.standMs = (buch.standMs | 0) + Math.round(t - buch.tZuletzt);
+        W.standMs = buch.standMs | 0;
         buch.tZuletzt = t;
         const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu, (z) => this._karteImBlick(z), (z) => this._karteWartePlatz(z)); // prettier-ignore
         for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
@@ -1318,6 +1323,16 @@ class AnazhRealm_stoff_karte {
             W.riss = true;
             this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu} · gebacken ${W.gebacken}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
         }
+        // DER NERV DER SCHEIBE (`karteBlickRiss`): die Karte im Blick lief mehr als jeden zweiten Takt ohne Frist — EINMAL je Wechsel
+        const ohne = !W.blickRiss && o.imSchirm > 0 && AnazhRealm.karteBlickRiss(buch.takte, buch.frist);
+        if (ohne) {
+            W.blickRiss = true;
+            this._bruchMelden(`KARTE IM BLICK OHNE SCHEIBE: ${ohne} · Schwelle 0,5 (vorher 745 von 1 507) · Täter: stamm/dirigent-takt.js BAUER_BLICK karte`); // prettier-ignore
+        }
+    }
+    // der Leser des Tors (BAUER_BLICK `karte`, dirigent-takt): die Karten im Blick des offenen Wechsels (`karteBlickOffen`, rein)
+    _karteBlickOffen() {
+        return AnazhRealm.karteBlickOffen(this._kartenAtlas && this._kartenAtlas.gesetzWechsel);
     }
 
     // Die Bühne ruht: ist die Schlange leer, geben ihre Ziele und Rechen-Puffer (~19 MB VRAM mit den Hebungs-Ringen: die
@@ -3074,6 +3089,18 @@ AnazhRealm.karteWechselOffen = (zellen, F, imBlick = () => false, platz = null) 
 // WO DIE KARTEN IM SCHIRM WARTEN (A46, rein): `wo` je Platz (`karteWechselOffen`), `frist` die Takte ohne Frist → "platte 3 · l1 12 · buehne 0 · frist 40"
 AnazhRealm.karteWechselWo = (wo, frist) =>
     `platte ${(wo && wo.platte) | 0} · l1 ${(wo && wo.l1) | 0} · buehne ${(wo && wo.buehne) | 0} · frist ${frist | 0}`;
+// DIE KARTE IM BLICK (A46b, rein, O(1)): im offenen Wechsel mit Neubau zählen die Karten, die der Kegel noch unter dem alten
+// Gesetz zeigt (`imSchirmJetzt`, der Stand des letzten Takts; vor ihm die Zahl des Anlegens) — sie sind Arbeit im Blick und
+// nehmen am Tor die Scheibe des Blicks (TAKT_FRIST.blick 10 ms, Unity 2024 `backgroundLoadingPriority` Normal 10 ms je Bild)
+// statt des Pflicht-Stücks (3 ms): vorher stand der Bauer der Karte in 745 von 1 507 Takten ohne Frist (OMEN 12.12.)
+AnazhRealm.karteBlickOffen = (W) =>
+    W && W.neu > 0 && W.fertigS == null ? (W.imSchirmJetzt == null ? W.imSchirm : W.imSchirmJetzt) | 0 : 0;
+// DER NERV DER SCHEIBE (A46b, rein, O(1)): steht die Karte im Blick und lief mehr als jeder zweite Takt des Wechsels ohne Frist
+// (`frist` von `takte`, ab 100 Takten), bekommt sie die Scheibe nicht — die Schwelle ist das Vorher (745 von 1 507 = 0,49)
+AnazhRealm.karteBlickRiss = (takte, frist) =>
+    takte >= 100 && frist / takte > 0.5
+        ? `Karte im Blick ohne Scheibe: frist ${frist | 0} von ${takte | 0} Takten`
+        : "";
 // DIE ZEILE DES WECHSELS (A46a, rein): ein Wechsel MIT Neubau (`gebacken` > 0) trägt das Soll — die Karten im Schirm gelegt bis
 // `imSchirmS` ≤ 10 s (Nielsen 1993, Grenze der Aufmerksamkeit 10 s); einer ohne Neubau kam aus dem Gedächtnis (Platte, Schicht) und
 // trägt keins: A46 schloss an einem solchen (neu 55, gebacken 0, 0,6 s), während derselbe Wechsel mit Neubau 80,1 s brauchte
@@ -3081,7 +3108,8 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     `Gesetz ${W.von} → ${W.zu} · neu ${W.neu | 0} · gebacken ${gebacken | 0}` +
     ` · im Schirm ${W.imSchirm | 0} gelegt bis ${W.imSchirmS == null ? "offen" : W.imSchirmS + " s"}` +
     ` · alle bis ${W.fertigS == null ? "offen" : W.fertigS + " s"}` +
-    ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s");
+    ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
+    (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`);
 // DIE GABE DER ABLAGE IN DER ZEIT DES GERÄTS (A46a, rein): das Modell der Scheibe (`usJeGruppe`) ist eine Decke, die GPU misst jede Scheibe
 // (`_karteScheibeGemessen`, Zeitstempel) — an der OMEN lag sie bei 0,535 des Modells (2 046 Scheiben, Σ 5 093 ms gemessen zu 9 423 ms im
 // Modell), und jedes Bild trug so 18 statt 34 ms Ablage: die 32 Karten im Schirm lagen nach 21,3 s. Die Gabe je Bild zählt die gemessene
@@ -3267,6 +3295,18 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("karteWechselZeile nennt gebacken oder die Sekunde im Schirm nicht");
     if (!/gebacken 0 .*aus dem Gedächtnis/.test(AnazhRealm.karteWechselZeile(WZ, 0)))
         f.push("karteWechselZeile: ein Wechsel ohne Neubau heißt nicht „aus dem Gedächtnis“");
+    // A46b: die Karte im Blick zählt die Karten im Schirm des offenen Wechsels, sonst 0; der Nerv der Scheibe feuert über 0,5
+    const BO = AnazhRealm.karteBlickOffen;
+    if (BO({ neu: 5, imSchirm: 32, imSchirmJetzt: 3 }) !== 3 || BO({ neu: 5, imSchirm: 32 }) !== 32)
+        f.push("karteBlickOffen zählt die Karten im Schirm des offenen Wechsels nicht");
+    if (BO(null) !== 0 || BO({ neu: 5, imSchirm: 32, fertigS: 9 }) !== 0 || BO({ neu: 0, imSchirm: 32 }) !== 0)
+        f.push("karteBlickOffen zählt außerhalb des offenen Wechsels");
+    if (!AnazhRealm.karteBlickRiss(1507, 900))
+        f.push("provoziert (frist 900 von 1 507): der Nerv der Scheibe schweigt");
+    if (AnazhRealm.karteBlickRiss(1507, 300) || AnazhRealm.karteBlickRiss(50, 49))
+        f.push("der Nerv der Scheibe feuert ohne Bruch (300 von 1 507 · 49 von 50)");
+    if (!/Takt stand 1200 ms$/.test(AnazhRealm.karteWechselZeile({ ...WZ, standMs: 1200 }, 62)))
+        f.push("karteWechselZeile nennt nicht, wie lange der Takt stand");
     const GF = AnazhRealm.karteGeraetFaktor;
     if (GF(50, 99) !== 1 || GF(5093, 9423) !== 5093 / 9423 || GF(9000, 3000) !== 1 || GF(1, 1000) !== 0.25)
         f.push(
