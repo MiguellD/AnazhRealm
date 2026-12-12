@@ -272,17 +272,29 @@ function lagerFinde(k, N) {
     const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE);
     const L = f.lage;
     const h = (x, z) => k.G.hoehe(L, x, z, true);
-    const lx = r1(f.landung.x), lz = r1(f.landung.z); // prettier-ignore
-    const ziel = { x: r1(lx + 12), y: h(lx + 12, lz), z: lz };
-    const s = poseFrei(h, { x: lx, z: lz }, ziel, (g) => g > L.waterLevel + 0.5);
+    // A59: das Lager zeigt sich nur am offenen Fels (gelaende-core felsLagerStoff) — der nächste Hang ≥ 35° um die Landung ist der
+    // Gegenstand; trägt die Zelle bis 1,5 km keinen, heißt es beim Namen (Koordinator 12.12. 01:50: die Pose stand am Ursprung)
+    let ziel = null, gr = 0; // prettier-ignore
+    for (const [x, z] of ringe(16, 1500, 16)) {
+        const px = f.landung.x + x, pz = f.landung.z + z; // prettier-ignore
+        const gx = (h(px + 1, pz) - h(px - 1, pz)) / 2, gz = (h(px, pz + 1) - h(px, pz - 1)) / 2; // prettier-ignore
+        gr = Math.hypot(gx, gz);
+        if (gr >= Math.tan(35 * RAD) && h(px, pz) > L.waterLevel + 0.5) {
+            ziel = { x: r1(px), y: r1(h(px, pz)), z: r1(pz), gx: gx / gr, gz: gz / gr };
+            break;
+        }
+    }
+    if (!ziel) throw new Error(`ort --wo lager:${N}: unerfüllbar — die Zelle ${f.saat} trägt bis 1500 m um die Landung keinen offenen Fels ≥ 35°, an dem das Lager sichtbar wäre`);
+    const cam0 = { x: ziel.x - ziel.gx * 25, z: ziel.z - ziel.gz * 25 };
+    const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5);
     if (!s) return null;
     return {
         welt: f.saat,
-        pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},+0,${f1(ziel.z)}`,
+        pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
         gilt: () => art(plan, f.br, f.la),
         sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
         schwelle: N,
-        mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · ${sichtWort(s)}`,
+        mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · offener Fels ${Math.round(Math.atan(gr) / RAD)}° ${Math.round(Math.hypot(ziel.x - f.landung.x, ziel.z - f.landung.z))} m von der Landung · ${sichtWort(s)}`,
     };
 }
 
