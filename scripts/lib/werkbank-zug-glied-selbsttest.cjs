@@ -389,6 +389,29 @@ function tuerCodeStand({ kopf = null, linie = null, geaendert = [], heiss = [], 
     const zeile = !kopf ? `TÜR-CODE an :${port}: die Tür nennt keinen Kopf ihres Codes (älter als die Übergabe) — \`node scripts/werkbank.cjs uebergabe --port ${port}\` nennt, ob sie sich ohne Laden übergibt` : neuer ? `TÜR-CODE ÄLTER an :${port}: die Tür trägt Kopf ${k10(kopf)}, die Linie der Welt ${k10(linie)} ändert ihr Werkzeug (${werkzeug.slice(0, 4).join(", ")}${werkzeug.length > 4 ? ` … ${werkzeug.length}` : ""}) — Übergabe ohne Laden: \`${griff}\` (die Folge fährt sie nach jeder Landung ihres Werkzeugs)` : null; // prettier-ignore
     return { kopf: k10(kopf), linie: k10(linie), werkzeug, neuer, griff, zeile };
 }
+// DIE LESUNG DER LINIE (rein; A65, Koordinator 12.12. 06:40: die OMEN-Tür stand 42 min an 24249ef081, drei Köpfe hinter der Linie, `neuer`
+// false und kein Wort): der Blick der Tür auf die Linie ist ein GEDÄCHTNIS, sein Schlüssel trägt die Zeit der Lesung (`gelesen`, die Folge
+// meldet sie je Takt an `/weltkopf`). Kubernetes (kubelet 10 s, node-monitor-grace-period 40 s): ein Bericht gilt 4 Takte, danach heißt
+// der Status Unknown, nie Ready — hier Schwelle max(60 s, 4 × Takt). Eine Tür, an der sich nie eine Folge meldete (`geteilt` false, nie
+// gelesen), folgt nicht und sagt es in `folgt`, ohne Banner. → { gelesen, alterS, schwelleS, linie, folgt, still, zeile }
+function linieLesung({ gelesen = null, linie = null, welt = null, takt = null, geteilt = false, t0 = null, port = PORT, jetzt = Date.now() } = {}, mutante = null) {
+    const schwelleS = Math.max(60, 4 * (Number(takt) > 0 ? Number(takt) : 15));
+    const seit = Number.isFinite(gelesen) ? gelesen : geteilt && Number.isFinite(t0) ? t0 : null;
+    const alterS = seit == null ? null : Math.max(0, Math.round((jetzt - seit) / 1000));
+    const still = mutante !== "blind" && alterS != null && alterS > schwelleS;
+    const uhr = (t) => new Date(t).toTimeString().slice(0, 8);
+    const k10 = (x) => (x ? String(x).slice(0, 10) : "?");
+    const folgt = seit == null ? "nie — keine Folge meldete sich an dieser Tür" : still ? "steht" : "ja";
+    const zeile = !still ? null : `LINIE UNGELESEN an :${port}: ${Number.isFinite(gelesen) ? `die letzte Lesung der Linie war ${uhr(gelesen)} (Linie ${k10(linie)})` : `seit dem Start ${uhr(seit)} las keine Folge die Linie`}, älter als ${schwelleS} s — die Welt steht an ${k10(welt)}, ob die Linie weiter ist, weiß die Tür nicht; die Folge an diesem Gerät: \`node scripts/werkbank.cjs folge --von origin/welt\``; // prettier-ignore
+    return { gelesen: Number.isFinite(gelesen) ? new Date(gelesen).toISOString() : null, alterS, schwelleS, linie: linie ? k10(linie) : null, folgt, still, zeile };
+}
+// (rein) DER ÜBERGANG DER LESUNG: `vorher` der Schlüssel des letzten Stillstands (null = frisch), `L` die Lesung jetzt → { schl, tat }
+// — tat „sag“ (Streifen + EIN Stoß) nur am Übergang in einen NEUEN Stillstand, „heil“ (Streifen fällt) am Übergang zurück, sonst null
+function linieUebergang(vorher, L, mutante = null) {
+    const schl = L && L.still ? L.gelesen || "nie" : null;
+    if (schl === vorher && mutante !== "je Takt") return { schl, tat: null };
+    return { schl, tat: schl ? "sag" : vorher ? "heil" : null };
+}
 // der Selbsttest (`tausch --aus --selbsttest`): der Fall 18:56 (die Dateien von b9226d4d26), der kalte Kern, die Seite ohne Vertrag, die Naht,
 // der Nerv und der Code der Tür. Mutanten „alt“ (kein Urteil vor der Tür), „blind“ (die Tür nennt nie, dass die Linie neuer ist)
 function zugKaltSelbsttest(mutante = null) {
@@ -416,6 +439,19 @@ function zugKaltSelbsttest(mutante = null) {
     if (!C.neuer || C.griff !== "node scripts/werkbank.cjs uebergabe --port 4851" || !/^TÜR-CODE ÄLTER an :4851: die Tür trägt Kopf b454864735, die Linie der Welt c68f0c448a ändert ihr Werkzeug \(scripts\/werkbank\.cjs, scripts\/lib\/raum-halter\.cjs\)/.test(C.zeile || "")) f.push(`die Tür hinter der Linie: ${JSON.stringify(C)}`); // prettier-ignore
     const H = tuerCodeStand({ kopf: "a", linie: "b", geaendert: [TUER_HEISS[0], "stamm/x.js"], heiss: TUER_HEISS, port: 4496 }, mutante);
     if (H.neuer || H.zeile) f.push(`ein heißer Weg und ein Buch der Welt heißen „Tür älter“: ${JSON.stringify(H)}`);
+    // (A65) die Lesung der Linie: der Fall OMEN 12.12. (Übernahme 06:13:58, Lesung 06:13, Blick 06:56 → 43 min) sagt es; frisch (10 s),
+    // Takt 60 s nach 200 s (Schwelle 240 s) und eine Tür ohne Folge schweigen; eine geteilte Tür ohne Lesung zählt ab ihrem Start
+    const T0 = Date.parse("2026-12-12T06:13:58");
+    const LO = linieLesung({ gelesen: T0, linie: "24249ef081aa", welt: "24249ef081aa", takt: 15, geteilt: true, port: 4851, jetzt: T0 + 43 * 60e3 }, mutante); // prettier-ignore
+    if (!LO.still || LO.alterS !== 2580 || LO.schwelleS !== 60 || !/^LINIE UNGELESEN an :4851: die letzte Lesung der Linie war \d\d:\d\d:\d\d \(Linie 24249ef081\), älter als 60 s/.test(LO.zeile || "")) f.push(`die Tür an der stehenden Folge: ${JSON.stringify(LO)}`); // prettier-ignore
+    for (const [was, o] of [["frisch", { gelesen: T0, jetzt: T0 + 10e3 }], ["Takt 60 s", { gelesen: T0, takt: 60, jetzt: T0 + 200e3 }], ["ohne Folge", { jetzt: T0, t0: T0 - 3600e3 }]]) { const L = linieLesung({ geteilt: was !== "ohne Folge", ...o }, mutante); if (L.still || L.zeile) f.push(`die Lesung ${was} heißt still: ${JSON.stringify(L)}`); } // prettier-ignore
+    const LN = linieLesung({ geteilt: true, t0: T0, jetzt: T0 + 90e3, port: 4851 }, mutante);
+    if (!LN.still || !/seit dem Start \d\d:\d\d:\d\d las keine Folge/.test(LN.zeile || "")) f.push(`die geteilte Tür ohne Lesung schweigt: ${JSON.stringify(LN)}`); // prettier-ignore
+    // der Takt der Tür (15 s) über 43 min Stillstand und die Heilung: frisch · 172 × still · frisch → genau ein „sag“, ein „heil“
+    const reihe = [{ still: false }, ...Array.from({ length: 172 }, () => ({ still: true, gelesen: "2026-12-12T05:13:58.000Z" })), { still: false }]; // prettier-ignore
+    let sv = null;
+    const taten = reihe.map((L) => { const u = linieUebergang(sv, L, mutante === "blind" ? "je Takt" : null); sv = u.schl; return u.tat; }).filter(Boolean); // prettier-ignore
+    if (taten.join(",") !== "sag,heil") f.push(`ein Stillstand von 43 min gibt ${taten.filter((t) => t === "sag").length} Stöße statt 1 (${taten.length} Taten)`); // prettier-ignore
     return f;
 }
 // → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
@@ -471,5 +507,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore
