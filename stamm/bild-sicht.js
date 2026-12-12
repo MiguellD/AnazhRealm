@@ -1638,11 +1638,10 @@ class AnazhRealm_bild_sicht {
         // Gefrorenes Wasser wogt und kräuselt nicht (`fluessig` 0): die Deckung des Eises (`_eisDeckung`) an der Welt-Höhe
         // und der Säule, die auch die Farbe liest.
         const eisU = { eisNull: uEisNull, eisVoll: uEisVoll, eisSchnee: uEisSchnee, eisMeer: uEisMeer };
-        const fluessig = float(1.0).sub(
-            this._eisDeckung(TSL, eisU, modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y.add(gezeitHebt), aDepthV)
-        );
-
-        const p = positionLocal.add(vec3(float(0.0), gezeitHebt, float(0.0)));
+        const yWelt = modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y.add(gezeitHebt);
+        const fluessig = float(1.0).sub(this._eisDeckung(TSL, eisU, yWelt, aDepthV));
+        // der Freibord der Scholle (B18, Archimedes 0,105 h aus derselben Dicke) hebt die gedeckte Meer-Fläche
+        const p = positionLocal.add(vec3(float(0.0), gezeitHebt.add(this._meerFreibord(TSL, eisU, yWelt)), float(0.0)));
         // Welt-verankert: mesh.position = (0,0,0), positionLocal.xz = Welt-xz. Offene SEE (`aWaveV`) trägt
         // `oceanSwell`; See + Fluss eine organische, advektierte Mehr-Oktav-Noise-Kräuselung (keine Sinus-
         // Kämme, kein fixes Gitter → keine parallelen Linien/6-Ecke an Konfluenzen); der Fluss driftet
@@ -1908,7 +1907,7 @@ class AnazhRealm_bild_sicht {
             sunCol: uSunCol,
             sunDir: uSunDir,
             light: uLight,
-            eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV),
+            eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV, vWorldPos.xz),
             eisSchnee: this._eisSchneeDeckung(TSL, eisU, vWorldPos.y),
         });
         const fw = foamD.mul(0.7);
