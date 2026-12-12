@@ -678,6 +678,12 @@ function entwurfFarbraum(text) {
     const r = v ? +v : null;
     const aus = /outputEncoding\s*=\s*THREE\.sRGBEncoding/.test(s);
     const linear = r !== null && (r < 152 ? aus && !/ColorManagement\.legacyMode\s*=\s*false/.test(s) : /ColorManagement\.enabled\s*=\s*false/.test(s) && !/outputColorSpace\s*=\s*THREE\.LinearSRGBColorSpace/.test(s)); // prettier-ignore
+    // A78 ohne three: der eigene WebGL-Shader rechnet linear und trägt seine Kodierung selbst — die stückweise sRGB-Kurve (IEC 61966-2-1:
+    // 1,055·c^(1/2,4) − 0,055) oder die reine Potenz 1/2,2; ohne Kodierung ist, was er schreibt, schon Ausgabe
+    if (r === null && !/vendor\/three\./.test(s) && /getContext\(\s*['"](?:webgl2?|experimental-webgl)['"]/.test(s)) {
+        const oetf = /pow\([^;]{0,40}1\.0*\/2\.4\)+\s*-\s*0?\.055/.test(s) ? "sRGB-Kurve (IEC 61966-2-1)" : /pow\([^;]{0,40}(?:1\.0*\/2\.2|0\.4545)/.test(s) ? "Gamma 2,2" : null; // prettier-ignore
+        return { r, linear: !!oetf, shader: true, grund: oetf ? "eigener WebGL-Shader, rechnet linear, Ausgabe " + oetf + " — Farben sind linear" : "eigener WebGL-Shader ohne Kodierung — Farben sind Ausgabe (sRGB)" }; // prettier-ignore
+    }
     return { r, linear, grund: r === null ? (/vendor\/three\./.test(s) ? "three der Welt (vendor) — Hex ist sRGB" : "three-Version unbekannt — Hex gilt als sRGB") : linear ? "three r" + r + " ohne Farbverwaltung, Ausgabe sRGB — Hex ist linear" : "three r" + r + " — Hex ist sRGB" }; // prettier-ignore
 }
 // (rein) CIEDE2000 (Sharma, Wu, Dalal 2005, Gl. 1–22)
@@ -924,7 +930,7 @@ function hebeQuelle(src, gegenstand, o = {}) {
             if (x) {
                 hex = parseInt(x, 16);
                 farbe = "0x" + x.toLowerCase();
-                if (raum.linear) {
+                if (raum.linear && !raum.shader) {
                     hex = srgbHexAusLinear(hex);
                     farbe = "0x" + hex.toString(16).padStart(6, "0") + " (sRGB; der Entwurf hält 0x" + x.toLowerCase() + " linear, three r" + raum.r + ")";
                 }
@@ -1298,14 +1304,83 @@ function buehneZahlen(code) {
     const nebel = code.match(/new\s+(?:THREE\.)?(FogExp2|Fog)\(\s*[^,)]+(?:,\s*([\d.]+))?(?:,\s*([\d.]+))?/);
     if (nebel) aus.luecken.push(nebel[1] === "FogExp2" ? `Nebel Dichte ${k(nebel[2] || "?")} je m (Sicht ${nebel[2] ? Math.round(Math.sqrt(3.912) / +nebel[2]) : "?"} m, Koschmieder 2 %)` : `Nebel ${k(nebel[2] || "?")}–${k(nebel[3] || "?")} m`); // prettier-ignore
     else if (/scene\.fog\b/.test(code)) aus.luecken.push("Nebel");
+    // A78 DIE GLIEDER AM HELLSTEN DIFFUSEN STOFF (Leser: entwurfLichtAnteile über referenz-bogen zeile): kd = Y·(1 − metalness), F0 =
+    // 0,04·(1 − m) + Y·m (three MeshStandard), Führung F = kd·Stärke·N·L, Neben N = kd·Σ Seite, Umgebung U = (kd + F0)·L_env·envMapIntensity
+    const lin = entwurfFarbraum(code).linear;
+    const st = [...code.matchAll(/(\w+)\s*[:=]\s*new\s+(?:THREE\.)?Mesh(?:Standard|Physical|Lambert|Phong)Material\(\s*\{([^}]*)\}/g)].map((m) => { const c = m[2].match(/color\s*:\s*(?:0x|["']#)([0-9a-fA-F]{6})/), me = +((m[2].match(/metalness\s*:\s*([\d.]+)/) || [])[1] || 0), ei = +((m[2].match(/envMapIntensity\s*:\s*([\d.]+)/) || [])[1] || 1); if (!c || /emissive\s*:\s*(?:0x|["']#)(?!0{6})[0-9a-fA-F]{6}/.test(m[2])) return null; const Y = lumLinear(c[1], lin); return { name: m[1], Y, kd: Y * (1 - me), F0: 0.04 * (1 - me) + Y * me, ei }; }).filter(Boolean); // prettier-ignore
+    // der mittlere Stoff der Bühne (jeder beleuchtete gleich gewichtet — die Fläche je Stoff kennt erst das Bild): N/F hängt nicht am Stoff
+    // (beide ∝ kd), nur U trägt die Metalle (F0) und ihr envMapIntensity
+    const mi = (f) => st.reduce((t, s) => t + f(s), 0) / (st.length || 1);
+    const hell = st.length ? { name: "Mittel " + st.length + " Stoffe", kd: mi((s) => s.kd), F0: mi((s) => s.F0), ei: mi((s) => ((s.kd + s.F0) * s.ei)) / (mi((s) => s.kd + s.F0) || 1) } : null; // prettier-ignore
+    if (hell) {
+        const stops = /scene\.environment\s*=/.test(code) ? [...code.matchAll(/addColorStop\(\s*([\d.]+)\s*,\s*["']#([0-9a-fA-F]{6})["']/g)].map((m) => [+m[1], lumLinear(m[2], true)]) : []; // prettier-ignore
+        const fS = fuehrung ? fuehrung.staerke * ((nl(fuehrung.name) ?? 1) || 0) : 0;
+        const nS = neben.reduce((t, l) => t + (l.seite || 0), 0);
+        const fog = nebel && nebel[1] === "FogExp2" && cam ? { rho: +nebel[2], d: Math.hypot(...cam.map((v, i) => v - ziel[i])), Y: lumLinear((code.match(/FogExp2\(\s*(?:0x|["']#)([0-9a-fA-F]{6})/) || [])[1] || "000000", lin) } : null; // prettier-ignore
+        aus.lichtAnteil = { stoff: hell.name, F: r2(hell.kd * fS), N: r2(hell.kd * nS), U: r2((hell.kd + hell.F0) * umgebungMittel(stops) * hell.ei), kurve: tm ? tm[1] : null, k: tm ? +tm[2] : 1, nebel: fog }; // prettier-ignore
+    }
     return aus;
+}
+// (rein) Leuchtdichte Y eines Hex: linear gelesen (three r128 ohne Farbverwaltung, CanvasTexture ohne Kodierung) oder sRGB entschlüsselt
+function lumLinear(hex, linear) {
+    const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (linear ? v : v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); // prettier-ignore
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+// (rein) das Raumwinkel-Mittel eines Verlaufs der Umgebung (equirektangular, v = 0 oben): Gewicht sin θ je Zeile, linear zwischen Stopps
+function umgebungMittel(stops) {
+    if (!stops.length) return 0;
+    const s = [...stops].sort((a, b) => a[0] - b[0]);
+    const an = (v) => { if (v <= s[0][0]) return s[0][1]; for (let i = 1; i < s.length; i++) if (v <= s[i][0]) { const t = (v - s[i - 1][0]) / (s[i][0] - s[i - 1][0] || 1); return s[i - 1][1] + t * (s[i][1] - s[i - 1][1]); } return s[s.length - 1][1]; }; // prettier-ignore
+    let w = 0, y = 0; // prettier-ignore
+    for (let i = 0; i < 180; i++) { const v = (i + 0.5) / 180, g = Math.sin(v * Math.PI); w += g; y += g * an(v); } // prettier-ignore
+    return y / w;
+}
+// DIE TONKURVEN (rein, grau): three r128 ACESFilmic = Hill 2016 RRT+ODT-Fit auf Belichtung/0,6 (Narkowicz 2015: Weiß 1,0 → 0,80) · Khronos
+// PBR Neutral 2024 (Schwarz-Versatz 0,04, Schulter ab 0,76) ist die Kurve der Welt (dirigent-ankunft.js tonKurveSetzen) · Reinhard x/(1+x)
+const TONKURVE = Object.freeze({
+    ACESFilmic: (h) => { const v = h / 0.6; return Math.min(1, Math.max(0, (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081))); }, // prettier-ignore
+    Neutral: (h) => { const o = h < 0.08 ? h - 6.25 * h * h : 0.04, c = h - o; if (c < 0.76) return c; return 1 - (0.24 * 0.24) / (c + 0.24 - 0.76); }, // prettier-ignore
+    Reinhard: (h) => h / (1 + h),
+    Linear: (h) => Math.min(1, h),
+});
+const lAusY = (Y) => (Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y);
+const yAusL = (L) => (L > 8 ? ((L + 16) / 116) ** 3 : (L * 27) / 24389);
+// (rein) A78 DIE GLIEDER DES LICHTS am L* der Referenz: das Foto ist die Stütze — sein L* rückwärts durch Nebel und Tonkurve des Entwurfs
+// zur Leuchte H, dann je Glied der Schritt in L*, der Reihe nach: Nebel (Koschmieder: T = e^−(ρd)²) · Nebenlichter · Umgebung · Tonkurve
+// der Welt. a = buehneZahlen().lichtAnteil, lRef = L* der Referenz → { stufen: [{ glied, dL }], summe, ende } (dL > 0: das Glied hellt)
+function entwurfLichtAnteile(a, lRef) {
+    if (!a || !Number.isFinite(lRef)) return null;
+    const kurve = TONKURVE[a.kurve || "Linear"];
+    if (!kurve) return { fehler: "Tonkurve " + a.kurve + " ohne Gesetz" };
+    let Y = yAusL(lRef);
+    const stufen = [];
+    const schritt = (glied, Yn) => { stufen.push({ glied, dL: Math.round((lAusY(Y) - lAusY(Yn)) * 10) / 10 }); Y = Yn; }; // prettier-ignore
+    if (a.nebel) { const T = Math.exp(-((a.nebel.rho * a.nebel.d) ** 2)); schritt("Nebel", Math.max(0, (Y - a.nebel.Y * (1 - T)) / T)); } // prettier-ignore
+    let lo = 0, hi = 64; // prettier-ignore
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (kurve(m) < Y) lo = m; else hi = m; } // prettier-ignore
+    let H = (lo + hi) / 2;
+    const ganz = a.F + a.N + a.U || 1;
+    const glied = (name, teil) => { H *= teil; schritt(name, kurve(H)); }; // prettier-ignore
+    if (a.N) glied("Nebenlichter", (a.F + a.U) / ganz);
+    if (a.U) glied("Umgebung", a.F / ((a.F + a.U) || 1));
+    if (a.kurve !== "Neutral") schritt("Tonkurve " + (a.kurve || "keine") + " → Neutral", TONKURVE.Neutral(H));
+    return { stufen, summe: Math.round(stufen.reduce((t, s) => t + s.dL, 0) * 10) / 10, ende: Math.round(lAusY(Y) * 10) / 10 };
+}
+// NERV lichtAnteilHaelt (Ratsche): ein Licht WEGnehmen kann nur dunkeln — Nebenlichter und Umgebung tragen dL ≥ 0, und die Glieder
+// summieren genau L*(Referenz) − L*(Ende) (Teleskop) · still bis zum Bruch, Täter scripts/lib/entwurf-saug.cjs buehneZahlen lichtAnteil
+function lichtAnteilHaelt(r, lRef) {
+    if (!r || r.fehler) return null;
+    const neg = r.stufen.find((s) => /Neben|Umgebung/.test(s.glied) && s.dL < -0.05);
+    if (neg) return `NERV lichtAnteil: ${neg.glied} hellt um ${-neg.dL} L* beim WEGnehmen (Soll dL ≥ 0, ein Licht addiert Leuchtdichte) · Täter scripts/lib/entwurf-saug.cjs buehneZahlen lichtAnteil`; // prettier-ignore
+    if (Math.abs(r.summe - (lRef - r.ende)) > 0.3) return `NERV lichtAnteil: die Glieder summieren ${r.summe} statt ${Math.round((lRef - r.ende) * 10) / 10} L* (Teleskop) · Täter scripts/lib/entwurf-saug.cjs entwurfLichtAnteile`; // prettier-ignore
+    return null;
 }
 // (rein) die Sicht der Reihe aus den Bühnen-Zahlen: Richtung, Höhe, fov der Kamera, Licht relativ zu ihr
 function buehneSicht(z, gegenstand) {
     if (!z || !z.kamera || !Number.isFinite(z.kamera.fov)) return null;
     const k = z.kamera;
     const licht = z.sonne ? { az: Math.round((((z.sonne.az - k.az + 540) % 360) - 180) * 10) / 10, el: z.sonne.hoehe } : null;
-    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, ziel: k.ziel, gegenstand, luecken: z.luecken || [], licht };
+    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, ziel: k.ziel, gegenstand, luecken: z.luecken || [], licht, lichtAnteil: z.lichtAnteil || null }; // prettier-ignore
 }
 // der Entwurf der Reihe: ein Ordner artifacts/entwurf/<g> mit bild.jpg und index.html, dessen <g> ein Wort des Werks ist
 function entwurfDerReihe(worte, ordner = ORDNER) {
@@ -1785,12 +1860,18 @@ function selbsttest() {
     pruef("Nerv stoffAlbedoImBand: Beton linear-als-sRGB (Y 0,063) feuert, sRGB (Y 0,278) still, Stahl nie", /0,063|0\.063/.test(nv[0]) && !nv[1] && !nv[2], JSON.stringify(nv)); // prettier-ignore
     const hr = hebeQuelle('<script src="three@0.128.0/build/three.min.js"></script><script>R.outputEncoding=THREE.sRGBEncoding;const M={beton:new THREE.MeshStandardMaterial({color:0x3f4854})};</script>', "probe", { tafel: [{ name: "beton", lab: [60, 0, 0], unbelichtet: false }], zwilling: () => null }); // prettier-ignore
     pruef("Heben r128: beton kommt als sRGB 0x88919b, der Nerv steht still", hr.stoffe.length === 1 && /^0x88919b/.test(hr.stoffe[0].farbe) && !hr.stoffe[0].bruch, JSON.stringify(hr.stoffe)); // prettier-ignore
+    const sh = [entwurfFarbraum("c.getContext('webgl2');c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,st);"), entwurfFarbraum("getContext('webgl2');o=pow(c,vec3(1./2.2));"), entwurfFarbraum("getContext('webgl2');o=c;")]; // prettier-ignore
+    pruef("Farbraum Shader: sRGB-Kurve und Gamma 2,2 rechnen linear, ohne Kodierung ist es Ausgabe", sh.map((x) => x.shader + "/" + x.linear).join() === "true/true,true/true,true/false" && /IEC 61966/.test(sh[0].grund) && /2,2/.test(sh[1].grund), JSON.stringify(sh)); // prettier-ignore
+    const la = { stoff: "Mittel 28 Stoffe", F: 0.27, N: 0.28, U: 0.16, kurve: "ACESFilmic", k: 1.04, nebel: null }; // die Bühne des Aufzugs
+    const lr = entwurfLichtAnteile(la, 61.8), lb = entwurfLichtAnteile({ ...la, N: -0.1 }, 61.8); // prettier-ignore
+    pruef("Glieder des Lichts an der Bühne des Aufzugs: Neben + Umgebung + Tonkurve erklären ≥ 22 von 28 L*, die Nebenlichter sind das größte, der Nerv still", lr && lr.summe >= 22 && lr.stufen.reduce((m, s) => (s.dL > m.dL ? s : m)).glied === "Nebenlichter" && !lichtAnteilHaelt(lr, 61.8), JSON.stringify(lr)); // prettier-ignore
+    pruef("Nerv lichtAnteil feuert, wenn ein Nebenlicht beim Wegnehmen hellt", /NERV lichtAnteil/.test(lichtAnteilHaelt(lb, 61.8) || ""), JSON.stringify(lb)); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
@@ -1815,9 +1896,17 @@ if (require.main === module) {
             const vor = H.stoffe.filter((s) => !s.unbelichtet && stoffAlbedoImBand(s.name, parseInt(((s.farbe.match(/hält 0x([0-9a-f]{6})/) || s.farbe.match(/^0x([0-9a-f]{6})/) || [])[1] || "ffffff"), 16))).length; // prettier-ignore
             const nach = H.stoffe.filter((s) => s.bruch).length;
             [H.stoffe.length, um.length, vor, nach].forEach((x, i) => (sum[i] += x));
+            sum[4] = (sum[4] || 0) + (/unbekannt/.test(H.farbraum.grund) ? 0 : 1);
+            sum[5] = (sum[5] || 0) + 1;
             console.log(g.padEnd(16) + " " + H.farbraum.grund.padEnd(62) + " · Stoffe " + um.length + " von " + H.stoffe.length + " gehoben · Nerv Albedo " + vor + " → " + nach); // prettier-ignore
         }
-        console.log("FARBRAUM alle Entwürfe: " + sum[1] + " von " + sum[0] + " Stoffen nach sRGB gehoben · Nerv Albedo " + sum[2] + " → " + sum[3]);
+        console.log("FARBRAUM alle Entwürfe: benannt " + sum[4] + " von " + sum[5] + " · " + sum[1] + " von " + sum[0] + " Stoffen nach sRGB gehoben · Nerv Albedo " + sum[2] + " → " + sum[3]); // prettier-ignore
+    } else if (a[0] === "--licht") {
+        // DER GRIFF (A78): die Glieder des Lichts eines Entwurfs am L* seiner Referenz — `--licht <entwurf> <L* der Referenz>`
+        const seite = path.join(ORDNER, a[1], "index.html"); // die Seite des Entwurfs ist das Datum des Lesers, kein Quelltext des Spiels
+        const z = buehneZahlen(fs.readFileSync(seite, "utf8"));
+        const r = entwurfLichtAnteile(z.lichtAnteil, +String(a[2]).replace(",", "."));
+        console.log("LICHT " + a[1] + " · " + JSON.stringify(z.lichtAnteil) + "\n  " + (r ? r.stufen.map((s) => s.glied + " " + s.dL).join(" · ") + " = " + r.summe + " L* · Ende " + r.ende : "—") + (lichtAnteilHaelt(r, +String(a[2]).replace(",", ".")) ? "\n  " + lichtAnteilHaelt(r, +String(a[2]).replace(",", ".")) : "")); // prettier-ignore
     } else if (a.includes("--heben")) {
         const ni = a.indexOf("--nach");
         console.log(hebenBericht(heben(a[0], { nach: ni >= 0 ? a[ni + 1] : null })));

@@ -727,7 +727,7 @@ async function EINPASSEN(a, K, finde) {
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
         // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
-        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BU.abstand > 0 ? +(d / BU.abstand).toFixed(3) : null, luecken: BU.luecken || [] } : null, // prettier-ignore
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BU.abstand > 0 ? +(d / BU.abstand).toFixed(3) : null, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null } : null, // prettier-ignore
         seite,
         // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
         // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
@@ -955,6 +955,18 @@ function sichtSeite(r) {
     const umriss = s.besterUmriss ? ` · der Umriss allein wählte ${z(s.besterUmriss.az)}° (${z(s.besterUmriss.d)})` : "";
     return ` (${wo}${kopf_}${umriss}${nicht})`;
 }
+// A78 DIE GLIEDER DER LÜCKE (rein): je Lücke ihr Anteil am L* der Referenz (entwurf-saug entwurfLichtAnteile, das Foto als Stütze)
+// gegen den Abstand Referenz − Werk; der Nerv lichtAnteilHaelt steht in der Zeile, wenn er reißt
+function glieder(r) {
+    const f = r.farbe || {};
+    if (!r.ausEntwurf || !r.ausEntwurf.anteil || !Number.isFinite(f.refL) || !Number.isFinite(f.werkL)) return "";
+    const E = require("./entwurf-saug.cjs");
+    const g = E.entwurfLichtAnteile(r.ausEntwurf.anteil, f.refL);
+    if (!g || g.fehler) return g ? ` · GLIEDER ${g.fehler}` : "";
+    const z = (v) => String(v).replace(".", ",");
+    const nerv = E.lichtAnteilHaelt(g, f.refL);
+    return ` · GLIEDER am L* ${z(f.refL)} der Referenz (${r.ausEntwurf.anteil.stoff}): ${g.stufen.map((s) => `${s.glied} ${z(s.dL)}`).join(" · ")} = ${z(g.summe)} von ${z(Math.round((f.refL - f.werkL) * 10) / 10)} (Rest ${z(Math.round((f.refL - f.werkL - g.summe) * 10) / 10)} trägt das Licht der Welt)${nerv ? " · " + nerv : ""}`; // prettier-ignore
+}
 // DIE ZEILE DES BOGENS (rein): vier Werte, immer in derselben Reihenfolge
 function zeile(r) {
     const p = (v) => `${Math.round(v * 100)} %`;
@@ -965,7 +977,7 @@ function zeile(r) {
     return [
         `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
         `1 SICHT ${r.ausEntwurf ? `aus dem Entwurf ${r.ausEntwurf.gegenstand}` : r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})${r.ausEntwurf && r.ausEntwurf.mass ? ` · Maß 1 m Entwurf = ${z(r.ausEntwurf.mass)} m Werk` : ""}`, // prettier-ignore
-        ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)`] : []), // prettier-ignore
+        ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)${glieder(r)}`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
