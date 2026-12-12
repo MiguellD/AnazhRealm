@@ -337,6 +337,9 @@ function kernFahrzeug() {
 }
 // (rein bis auf das Lesen) der Abgleich: je Gesetz { name, punkte, gleich, max } und das Urteil n von m
 function abgleich(gegenstand, quelle, GK, n = 100) {
+    // ein Entwurf MIT Block (KERN-ANFANG … KERN-ENDE) braucht keinen Hand-Eintrag: jede Block-Funktion gegen die gleichnamige des Kerns
+    const saug = require("./entwurf-saug.cjs");
+    if (typeof quelle === "string" && saug.kernBlock(quelle)) return saug.abgleichBlock(quelle, n);
     const bau = GEGENSTAND[gegenstand];
     if (!bau) throw new Error("entwurf-abgleich: kein Abgleich für „" + gegenstand + "“ (" + Object.keys(GEGENSTAND).join(", ") + ")");
     const gesetze = bau(quelle, GK).map((g) => {
