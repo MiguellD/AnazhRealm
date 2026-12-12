@@ -281,7 +281,7 @@
         m.receiveShadow = true;
         return m;
     };
-    // DER AUFSCHLUSS DER LAGERSTÄTTE (C26): fünf Wände nebeneinander (x `AUF.x` ± …, Ebene z 0, Blick von +z) im Fels-Stoff des
+    // DER AUFSCHLUSS DER LAGERSTÄTTE (C26): fünf Wände nebeneinander (x `AUF.x` ± …, um z 0, jede dreht ihre Schauseite zur Sonne der Bühne) im Fels-Stoff des
     // Kerns (`felsFarbe` mit der Basis der Welt), je eine Art des Lager-Felses (`felsLagerStoff`): 0 der Fels ohne Lagerstätte ·
     // 1 Eisenhut (magmatisch, Sulfid) · 2 Glimmerschiefer mit Quarz-Boudins (metamorph) · 3 gebänderte Eisen-Lage (sedimentär) · 4 Chromitit-Schliere (magmatisch). Der
     // Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit
