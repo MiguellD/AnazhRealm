@@ -1144,11 +1144,30 @@ function kRundeSetzen(e, blatt) {
 // im Soll ist nie schlechter (das Soll ist der Vertrag). `weg`: der Anteil des Wegs vorher → Soll, den nachher ging (0–1)
 let richtungMutante = null; // „blind“: die Richtung des Solls fällt (größer ist immer besser) — der Selbsttest muss sie sehen
 const VORHER_LEER = /^(|–|—|-|ungemessen|ohne Zahl)$/i; // (A18) das Vorher ohne Messung
+// (werkzeug2 A61, Befund 12.12.) DIE ZELLE TRÄGT IHRE STREUUNG: „36,1 ±2,6“ oder „37,7 rück 33,5“ (die zweite Messung DESSELBEN Stands,
+// der Rückweg `tausch --zurueck` fährt sie ohnehin) → { wert: Mittel der Messungen, streu: ± oder ihre Spanne }; ohne beides wie bis hier
+// (streu 0). Bis hier hieß jede Zeile „schlechter“, deren Nachher um ein Zehntel weiter vom Soll lag — drei Züge der Nacht fielen so an
+// der Bildzeit von :4851, deren Rückweg dieselbe Spanne zeigte. Band: NIST/SEMATECH e-Handbook 2012 §1.3.5.3 (zwei Mittel verschieden
+// erst bei |T| > 1,9673, α 0,05); Georges, Buytaert & Eeckhout 2007 (bis 16 % der Vergleiche irreführend ohne Vertrauensband).
+// Mutante „Streuung blind“ (der Stand bis hier): die Zelle zählt nur ihre erste Zahl
+const STREU = Object.freeze({ pm: /(?:±|\+\/?-)\s*(\d+(?:[.,]\d+)?)/, rueck: /(?:zur(?:ü|ue)ck|r(?:ü|ue)ck)\s*:?\s*(-?\d+(?:[.,]\d+)?)/i }); // prettier-ignore
+function zelleMessung(x, zahl) {
+    const s = String(x == null ? "" : x);
+    const w = zahl(s);
+    if (zahl !== blattZahl || !Number.isFinite(w) || richtungMutante === "Streuung blind") return { wert: w, streu: 0 };
+    const pm = STREU.pm.exec(s);
+    const r = STREU.rueck.exec(s);
+    const b = r ? blattZahl(r[1]) : NaN;
+    const plus = pm ? blattZahl(pm[1]) : 0;
+    return Number.isFinite(b) ? { wert: (w + b) / 2, streu: Math.max(Math.abs(w - b), plus) } : { wert: w, streu: plus };
+}
+const streuWort = (s) => (s > 0 ? `über der Streuung ±${String(Math.round(s * 100) / 100).replace(".", ",")}` : "ohne Streuung");
 function richtungZeile(z) {
     if (!Array.isArray(z) || OHNE_SPROSSE.test(String(z[0] || "").trim())) return null;
     const { v: v0, a, b: hi, zahl } = sollTeile(z[1]);
     const v = richtungMutante === "blind" ? "≥" : v0;
-    const [vor, nach] = [zahl(z[2]), zahl(z[3])];
+    const [mv, mn] = [zelleMessung(z[2], zahl), zelleMessung(z[3], zahl)];
+    const [vor, nach, streu] = [mv.wert, mn.wert, Math.max(mv.streu, mn.streu)];
     // EIN UNGEMESSENES VORHER IST „–“, NIE 0 (platz8 9.12., Schlange A18; B2 wurde VERWORFEN, weil ein ungemessenes Vorher als 0 stand und
     // das erste gemessene −0,4 „schlechter“ hieß): „–“ · „—“ · „ungemessen“ · leer zählt die Zeile als NEU — im Soll gezählt, nie besser,
     // nie schlechter (es gibt keinen Vergleich); die Mutante „ungezaehlt“ zählt es wie bis hier nicht (der Macher schrieb darum 0)
@@ -1159,15 +1178,19 @@ function richtungZeile(z) {
     const abstand = (x) => (v === "∈" ? Math.max(0, a - x, x - hi) : v === "≤" || v === "<" ? Math.max(0, x - a) : v === "≥" || v === ">" ? Math.max(0, a - x) : Math.abs(x - a)); // prettier-ignore
     const dVor = abstand(vor);
     const dNach = imSoll ? 0 : abstand(nach);
-    const richtung = dNach < dVor ? "besser" : dNach > dVor && !imSoll ? "schlechter" : "gleich";
-    return { richtung, imSoll, weg: dVor > 0 ? Math.max(0, Math.min(1, (dVor - dNach) / dVor)) : imSoll ? 1 : 0 };
+    // ein Unterschied in der Streuung ist keine Richtung — weder besser noch schlechter (das Soll urteilt weiter am Mittel)
+    const rauschen = streu > 0 && Math.abs(nach - vor) <= streu;
+    const richtung = rauschen ? "gleich" : dNach < dVor ? "besser" : dNach > dVor && !imSoll ? "schlechter" : "gleich";
+    const weg = rauschen && !imSoll ? 0 : dVor > 0 ? Math.max(0, Math.min(1, (dVor - dNach) / dVor)) : imSoll ? 1 : 0;
+    return { richtung, imSoll, weg, streu };
 }
 // (rein) DAS URTEIL DER RICHTUNG über ein Soll-Ist → { je, schlechter: [Satz], offen: [Satz mit Prozent des Wegs], imSoll, gezaehlt }
 function richtungK(zeilen) {
     const Z = (zeilen || []).filter(Array.isArray);
     const je = Z.map(richtungZeile);
     const satz = (i) => `${Z[i][0]} ${Z[i][2]} → ${Z[i][3]} (Soll ${Z[i][1]})`;
-    const schlechter = je.flatMap((r, i) => (r && r.richtung === "schlechter" ? [satz(i)] : []));
+    // (A61) „schlechter“ nennt die Streuung, gegen die es urteilte — oder dass die Zeile keine trug
+    const schlechter = je.flatMap((r, i) => (r && r.richtung === "schlechter" ? [`${satz(i).slice(0, -1)}, ${streuWort(r.streu)})`] : [])); // prettier-ignore
     const offen = je.flatMap((r, i) => (r && !r.imSoll && r.richtung !== "schlechter" ? [`${satz(i)} ${Math.floor(r.weg * 100)} % des Wegs`] : [])); // prettier-ignore
     return { je, schlechter, offen, imSoll: je.filter((r) => r && r.imSoll).length, gezaehlt: je.filter(Boolean).length };
 }
@@ -2255,7 +2278,23 @@ function schrittSelbsttest() {
         const gut = landeUrteil({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, "p1", "Sieger I", ["fehlt: Studio-Bild"]);
         if (!w1 || w1.urteil !== "VERWORFEN" || w1.verworfen !== "verworfen: Sieger I weil keine Zahl besser: Leiber 3 → 3 (Soll ≤ 1) 0 % des Wegs") f.push(`gleich und außer Soll ist nicht VERWORFEN: ${JSON.stringify(w1)}`); // prettier-ignore
         if (!w2 || w2.urteil !== "STUFE" || w2.zeile !== "URTEIL p1: STUFE · 0 von 1 im Soll, 1 besser · Pfad Sieger I · K Leiber 3 → 2 (Soll ≤ 1, besser 50 %)" || n1 !== 1 || r.kRunden.length !== 3) f.push(`das Urteil (besser, außer Soll): ${JSON.stringify([w2, n1, r.kRunden.length])}`); // prettier-ignore
-        if (!w3 || w3.urteil !== "VERWORFEN" || w3.zeile || !/^verworfen: Sieger I weil eine Zeile ist schlechter als vorher: Leiber 3 → 4 \(Soll ≤ 1\)$/.test(w3.verworfen)) f.push(`das Urteil (schlechter): ${JSON.stringify(w3)}`); // prettier-ignore
+        if (!w3 || w3.urteil !== "VERWORFEN" || w3.zeile || !/^verworfen: Sieger I weil eine Zeile ist schlechter als vorher: Leiber 3 → 4 \(Soll ≤ 1, ohne Streuung\)$/.test(w3.verworfen)) f.push(`das Urteil (schlechter): ${JSON.stringify(w3)}`); // prettier-ignore
+        // (werkzeug2 A61) DIE STREUUNG: die drei Fälle der Nacht 12.12. (Bildzeit :4851, Hin und Rück desselben Zugs) neben einer besseren
+        // Zeile sind STUFE, nie VERWORFEN; „36,1 ±2,6“ → 37,7 ist gleich; ein Rückschritt über der Streuung bleibt VERWORFEN und nennt sie;
+        // die Mutante „Streuung blind“ (der Stand bis hier) verwirft alle drei
+        const streuK = (zeile) => ({ blaetter: { K: blattNorm("K", blattText("K", `Fehler im Werk | ≤ 0 | 3 | 1 ; ${zeile}`).roh).blatt } });
+        const nacht = ["Bildzeit B20 werkzeug1 | ≤ 33 ms | 43,5 rück 40,8 | 48,4 rück 33,1", "Bildzeit B19 werkzeug1 | ≤ 33 ms | 36,1 | 37,7 rück 33,5", "Bildzeit B19 werkzeug2 | ≤ 33 ms | 32,8 rück 33,7 | 36,6 rück 34", "Bildzeit pm | ≤ 33 ms | 36,1 ±2,6 | 37,7"]; // prettier-ignore
+        const falsch = () => nacht.filter((t) => (landeUrteil(streuK(t), "w2", "Sieger I") || {}).urteil !== "STUFE");
+        const echt = landeUrteil(streuK("Bildzeit echt | ≤ 33 ms | 33 rück 34 | 45 rück 44"), "w2", "Sieger I") || {};
+        const ohneStreu = landeUrteil(streuK("Bildzeit ohne | ≤ 33 ms | 32,8 | 36,6"), "w2", "Sieger I") || {};
+        const falschHeil = falsch();
+        richtungMutante = "Streuung blind";
+        const falschBlind = falsch();
+        richtungMutante = null;
+        if (falschHeil.length) f.push(`die Streuung: ${falschHeil.length} Fälle der Nacht nicht STUFE: ${falschHeil.join(" · ")}`);
+        if (falschBlind.length !== nacht.length) f.push(`die Mutante „Streuung blind“ verwirft ${falschBlind.length} von ${nacht.length} — der Selbsttest misst nichts`); // prettier-ignore
+        if (echt.urteil !== "VERWORFEN" || !/Bildzeit echt 33 rück 34 → 45 rück 44 \(Soll ≤ 33 ms, über der Streuung ±1\)/.test(echt.verworfen || "")) f.push(`ein Rückschritt über der Streuung ist nicht VERWORFEN mit ihr: ${JSON.stringify(echt)}`); // prettier-ignore
+        if (ohneStreu.urteil !== "VERWORFEN" || !/ohne Streuung\)/.test(ohneStreu.verworfen || "")) f.push(`eine Zeile ohne Streuung urteilt nicht wie bis hier: ${JSON.stringify(ohneStreu)}`); // prettier-ignore
         // (platz3) alles im Soll NEBEN einem fehlenden Blatt der Mappe ist HALT (bis hier GRÜN mit „Mappe offen“: f238953471, 2f6b60fff7);
         // ohne Lücke GRÜN, die Schluss-Zeile leer
         const gutGanz = landeUrteil({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, "p1", "Sieger I");
