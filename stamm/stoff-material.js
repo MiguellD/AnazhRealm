@@ -2491,23 +2491,9 @@ class AnazhRealm_stoff_material {
                     // der Flächengradient aus den Ableitungen des Schirms, ohne Tangenten): Rippe und Kehle der Bänke (Ramsay 1974),
                     // Versatz der Schollen und Rinnen kippen die Normale; bis hier stand die Wand des Spiels als glatte Haut.
                     // Die Neigung des Kipps hält `FELS_RELIEF_KIPP` (eine Kante der Scholle ist im Pixel ein Sprung, kein Gradient).
+                    // Der Kipp ist EIN Knoten (`_felsKipp`), den die Farbe des Steins schon las (seine Fläche): hier kippt er die Normale.
                     if (_felsRelief) {
-                        const _h = _felsRelief.hoehe;
-                        const _px = _Tn.dFdx(_Tn.positionWorld),
-                            _py = _Tn.dFdy(_Tn.positionWorld);
-                        const _r1 = _Tn.cross(_py, _nWahr),
-                            _r2 = _Tn.cross(_nWahr, _px);
-                        const _det = _Tn.dot(_px, _r1);
-                        const _detS = _Tn.select(_det.lessThan(0), _Tn.min(_det, -1e-9), _Tn.max(_det, 1e-9));
-                        const _grad = _r1
-                            .mul(_Tn.dFdx(_h))
-                            .add(_r2.mul(_Tn.dFdy(_h)))
-                            .div(_detS);
-                        const _kappe = _Tn.min(
-                            1,
-                            _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6))
-                        );
-                        _baseN = _Tn.normalize(_baseN).sub(_grad.mul(_kappe));
+                        _baseN = _Tn.normalize(_baseN).sub(_felsRelief.kipp.grad);
                         _felsReliefGelesen = true;
                     }
                     // DIE PFÜTZE (wetter.K2, `_pfuetzeKnoten`): ihr Spiegel steht waagrecht über der Mulde, im Regen kippen ihn die
@@ -4273,7 +4259,27 @@ class AnazhRealm_stoff_material {
             const _feinV = _feinV4.xyz.add(1);
             // DER KÖRPER DER WAND reist als HÖHE (m) an die Normale des Bodens (`_baseN`): mit dem Gewicht des Felsens und der
             // Blende der Bänke (`fern`); die Spanne des Gesetzes an der Lage des Orts hält der Nerv `felsReliefHaelt`
-            if (roughOut) roughOut.felsRelief = { hoehe: _feinV4.w.mul(_rockW.mul(_gRock)).mul(_nahB), geo: _geoLage };
+            // DER KIPP IST EIN KNOTEN (Mikkelsen 2010: n' = n − ∇h, die Kappe `FELS_RELIEF_KIPP`); die Farbe liest seine FLÄCHE
+            // (Schüssler 2017: die gekippte Facette trägt √(1+|∇h|²) — die normierte Normale dunkelte die Wand im Mittel um
+            // 1/√(1+g²), an der Kappe −29 %; Millook L* 56 ± 8), die Normale des Bodens liest seinen Gradienten
+            const _hRel = _feinV4.w.mul(_rockW.mul(_gRock)).mul(_nahB);
+            const _kipp = (() => {
+                const _px = _T.dFdx(_T.positionWorld),
+                    _py = _T.dFdy(_T.positionWorld);
+                const _nG = _T.normalWorldGeometry;
+                const _r1 = _T.cross(_py, _nG),
+                    _r2 = _T.cross(_nG, _px);
+                const _det = _T.dot(_px, _r1);
+                const _detS = _T.select(_det.lessThan(0), _T.min(_det, -1e-9), _T.max(_det, 1e-9));
+                const _g = _r1
+                    .mul(_T.dFdx(_hRel))
+                    .add(_r2.mul(_T.dFdy(_hRel)))
+                    .div(_detS);
+                const _kappe = _T.min(1, _T.float(AnazhRealm.FELS_RELIEF_KIPP).div(_T.max(_g.length(), 1e-6)));
+                const grad = _g.mul(_kappe);
+                return { grad, flaeche: _T.sqrt(_T.float(1).add(_T.dot(grad, grad))) };
+            })();
+            if (roughOut) roughOut.felsRelief = { hoehe: _hRel, geo: _geoLage, kipp: _kipp };
             // die Decke (B15a, `GK.moosDecke`): unter dem Moos gehen Bank/Kante des Felsens und das Korn des Gerölls zur 1 — der
             // Teppich liegt über Fuge und Kiesel, seine Grenze folgt dem Fleck, nie der Zelle (vorher Stein × Polster, doppelt)
             const _deckeM = _T.float(1).sub(_keinMoos);
@@ -4291,7 +4297,7 @@ class AnazhRealm_stoff_material {
                 .smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), albedo.y.sub(albedo.x.add(albedo.z).mul(0.5)))
                 .mul(_keinMoos);
             const _felsGrund = felsImVertex ? _T.mix(albedo, _FM, _eckeWiese) : _FM;
-            const _rockCol = _felsGrund.mul(_fein);
+            const _rockCol = _felsGrund.mul(_fein).mul(_kipp.flaeche);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
             // Die Steine liegen, wo das Gesetz Schutt sagt, ganz (`aSchutt` / `schutt`): die 15 % Boden im Ton des Vertex tragen
