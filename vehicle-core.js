@@ -127,6 +127,7 @@
                 envMapIntensity: 1.2,
             }),
             cal: new THREE.MeshStandardMaterial({ color: 0x962e22, roughness: 0.5, metalness: 0.3 }),
+            alu: new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: 0.35, metalness: 0.85, envMapIntensity: 1.4 }),
             pillar: new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.4, metalness: 0.4 }),
             steel: new THREE.MeshStandardMaterial({
                 color: 0x55677a,
@@ -224,6 +225,7 @@
             flanke: "stoff",
             rimM: "metall",
             rimD: "metall",
+            alu: "metall",
             cal: "stoff",
             pillar: "stoff",
             steel: "metall",
@@ -257,6 +259,7 @@
             flanke: "gummi",
             rimM: "blank",
             rimD: "metall",
+            alu: "blank",
             steel: "metall",
             batt: "metall",
             motor: "metall",
@@ -502,6 +505,53 @@
         if (axis === "z") me.rotation.x = Math.PI / 2;
         else if (axis === "x") me.rotation.z = Math.PI / 2;
         me.position.set(cx, cy, cz);
+        return me;
+    }
+    // Ellipsoid (skaliert am Mesh) · Ellipsoid mit der Skalierung IN der Geometrie (sculpt arbeitet in Weltmaßen) · freie
+    // Formgebung (x, y, z, tx, ty, tz) → [x, y, z], t ∈ [−1, 1] je Achse · Glied von a nach b (Rohr, unten r · 0,88) — die
+    // Helfer des Entwurfs (artifacts/entwurf/motorrad), die Haut und Paket des Einspurs lesen.
+    function ell(r, sc, m) {
+        const me = new THREE.Mesh(new THREE.SphereGeometry(r, teil(36, 12), teil(26, 9)), m);
+        if (sc) me.scale.set(sc[0], sc[1], sc[2]);
+        me.castShadow = me.receiveShadow = true;
+        return me;
+    }
+    function ellG(r, sc, m) {
+        const g = new THREE.SphereGeometry(r, teil(36, 12), teil(26, 9));
+        g.scale(sc[0], sc[1], sc[2]);
+        const me = new THREE.Mesh(g, m);
+        me.castShadow = me.receiveShadow = true;
+        return me;
+    }
+    function sculpt(mesh, fn) {
+        const pos = mesh.geometry.attributes.position;
+        const l = [1e9, 1e9, 1e9],
+            h = [-1e9, -1e9, -1e9];
+        for (let i = 0; i < pos.count; i++) {
+            const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+            for (let k = 0; k < 3; k++) {
+                if (p[k] < l[k]) l[k] = p[k];
+                if (p[k] > h[k]) h[k] = p[k];
+            }
+        }
+        const c = [0, 1, 2].map((k) => (l[k] + h[k]) / 2),
+            e = [0, 1, 2].map((k) => (h[k] - l[k]) / 2 || 1);
+        for (let i = 0; i < pos.count; i++) {
+            const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+            const q = fn(p[0], p[1], p[2], (p[0] - c[0]) / e[0], (p[1] - c[1]) / e[1], (p[2] - c[2]) / e[2]);
+            pos.setXYZ(i, q[0], q[1], q[2]);
+        }
+        mesh.geometry.computeVertexNormals();
+    }
+    function limb(a, b, r, m) {
+        const A = new THREE.Vector3(a[0], a[1], a[2]),
+            E = new THREE.Vector3(b[0], b[1], b[2]);
+        const d = E.clone().sub(A),
+            L = d.length() || 0.001;
+        const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.88, L, teil(12, 6)), m);
+        me.position.copy(A).addScaledVector(d, 0.5);
+        me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+        me.castShadow = me.receiveShadow = true;
         return me;
     }
     function dot(p, m, r) {
@@ -6341,11 +6391,11 @@
     // Schnitte der verbotenen Paare (der Entwurf: 154 Schnitte / 26 Kontakte vor den Bahnen, danach 0).
     // Die Kultur eines Wagens (CULTURES: cGrille) nennt die Kultur des Motorrads, sonst trägt das Rezept seine (`moKultur`).
     const EINSPUR_KULTUR = {
-        rosso: { lab: "Rosso", rahmen: "trellis", rad: "y5", topf: "unterheck", licht: "doppel", einarm: true },
-        klinge: { lab: "Klinge", rahmen: "beam", rad: "stern", topf: "tief", licht: "split", einarm: false },
-        kante: { lab: "Kante", rahmen: "trellis", rad: "y5", topf: "hoch", licht: "vertikal", einarm: false },
-        legende: { lab: "Legende", rahmen: "cradle", rad: "draht", topf: "chrom", licht: "rund", einarm: false },
-        eisen: { lab: "Eisen", rahmen: "cradle", rad: "draht", topf: "fett", licht: "rund-gross", einarm: false },
+        rosso: { lab: "Rosso", rahmen: "trellis", rahmenFarbe: 0xb01f24, rad: "y5", topf: "unterheck", licht: "doppel", einarm: true },
+        klinge: { lab: "Klinge", rahmen: "beam", rahmenFarbe: 0x8d97a2, rad: "stern", topf: "tief", licht: "split", einarm: false },
+        kante: { lab: "Kante", rahmen: "trellis", rahmenFarbe: 0xe2661a, rad: "y5", topf: "hoch", licht: "vertikal", einarm: false },
+        legende: { lab: "Legende", rahmen: "cradle", rahmenFarbe: 0x1b1e24, rad: "draht", topf: "chrom", licht: "rund", einarm: false },
+        eisen: { lab: "Eisen", rahmen: "cradle", rahmenFarbe: 0x15171c, rad: "draht", topf: "fett", licht: "rund-gross", einarm: false },
     };
     // Die Mindestluft zwischen zwei Teilen (m) und der Federweg, den jedes Einspur hält (m, eingefedert > 0: vorn entlang der
     // Lenkachse, hinten an der Achse; aus = Ausfedern beider) — Bau, Bahnen und die Linse lesen DIESE Zahlen.
@@ -6580,10 +6630,8 @@
             aussen = [];
         const I = (n, o) => innen.push(n ? tag(n, o) : o);
         const Au = (n, o) => aussen.push(n ? tag(n, o) : o);
-        const bf = P.bodenfrei,
-            o = P.gabelOffset,
+        const o = P.gabelOffset,
             zf = 0.105;
-        const fm = K.rahmen === "trellis" ? lack : K.rahmen === "beam" ? M.rimM : M.steel;
         // ── VORN: die Gabel federt IN SICH (Tauchrohr gleitet im Standrohr), Brücken, Lenker, Licht ──
         const yMid = D.sAF + (D.sB - D.sAF) * 0.55;
         for (const s of [-1, 1]) {
@@ -6619,65 +6667,8 @@
         const adv = P.verk === "adv";
         const frR = P.radRv + (adv ? 0.15 : 0.055);
         Au("fenderF", blechBogen(D.axF, frR, adv ? 0.5 : 0.35, adv ? 2.2 : 2.6, adv ? 0.11 : 0.135, 0.012, lack));
-        // ── DER RAHMEN der Kultur (ftube) ──
-        const pivT = [D.xPiv + 0.02, D.yPiv + 0.13],
-            pivB = [D.xPiv + 0.02, D.yPiv + 0.02];
-        const sN = [D.xSitzR - 0.02, D.sitz - 0.045],
-            tN = [D.xTail + 0.06, D.yTailFrei - 0.035];
-        if (K.rahmen === "trellis") {
-            const n = 4,
-                lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-            for (const s of [-1, 1]) {
-                const z = s * 0.09;
-                for (let i = 0; i < n; i++) {
-                    const t0 = i / n,
-                        t1 = (i + 1) / n;
-                    const a = lerp(D.skT, pivT, t0),
-                        b = lerp(D.skT, pivT, t1),
-                        c = lerp(D.skB, pivB, t0),
-                        d = lerp(D.skB, pivB, t1);
-                    I("ftube", rohr([...a, z], [...b, z], 0.011, fm));
-                    I("ftube", rohr([...c, z], [...d, z], 0.011, fm));
-                    I("ftube", rohr([...a, z], [...d, z], 0.009, fm));
-                }
-            }
-        } else if (K.rahmen === "beam") {
-            for (const s of [-1, 1]) {
-                const a = [(D.skB[0] + D.skT[0]) / 2, (D.skB[1] + D.skT[1]) / 2],
-                    b = [D.xPiv + 0.02, D.yPiv + 0.08];
-                I("ftube", strang([[...a, s * 0.086], [...b, s * 0.086]], [0, 0, 1], 0.03, 0.11, fm));
-            }
-        } else {
-            const dnF = [D.skB[0] - 0.03, bf + 0.06],
-                uE1 = [D.mx + 0.16, bf + 0.03],
-                uE2 = [D.xPiv - 0.03, bf + 0.035];
-            for (const s of [-1, 1]) {
-                const z = s * 0.056;
-                for (const [a, b] of [
-                    [D.skB, dnF],
-                    [dnF, uE1],
-                    [uE1, uE2],
-                    [uE2, pivB],
-                    [D.skT, sN],
-                    [sN, pivT],
-                ])
-                    I("ftube", rohr([...a, z], [...b, z], 0.013, fm));
-            }
-        }
-        for (const s of [-1, 1]) {
-            I("ftube", rohr([...pivT, s * LN.rail], [...tN, s * LN.rail], 0.011, fm));
-            I("ftube", rohr([...sN, s * LN.rail], [...tN, s * LN.rail], 0.01, fm));
-        }
         I(null, C(D.xPiv, D.yPiv, 0, "z", 0.024, 0.16, M.steel, 12));
-        // ── DER MOTOR der Gattung ──
-        const my = D.motorY;
-        I(null, B(D.mx, my, 0, 0.16, 0.1, 0.07, M.motor));
-        if (P.motor === "boxer") for (const s of [-1, 1]) I(null, C(D.mx + 0.06, my + 0.06, s * 0.17, "z", 0.055, 0.14, M.motor, 14));
-        else if (P.motor === "v2")
-            for (const a of [-0.45, 0.45]) I(null, B(D.mx + Math.sin(a) * 0.14, my + 0.17, 0, 0.055, 0.1, 0.055, M.motor, -a));
-        else I(null, B(D.mx + 0.05, my + 0.17, 0, P.motor === "twin" ? 0.07 : 0.09, 0.1, P.motor === "twin" ? 0.06 : 0.07, M.motor, -0.3));
-        if (P.kuehl) I(null, B(D.skB[0] - 0.07, my + 0.2, 0, 0.02, 0.14, 0.12, M.housing, -0.2));
-        // ── DAS HECK: Schwinge (Zweiarm / Einarm), Kette, Federbeine, Blech, Streben ──
+        // ── DAS HECK: Schwinge (Zweiarm / Einarm), Kette, Blech, Streben ──
         const piv = [D.xPiv, D.yPiv],
             ax = D.axR;
         const angS = Math.atan2(ax[1] - piv[1], ax[0] - piv[0]),
@@ -6692,15 +6683,6 @@
         I("chain", rohr([fs[0], fs[1] - 0.042, LN.zc], [ax[0], ax[1] - 0.1, LN.zc], 0.008, M.trim, 6));
         I(null, C(fs[0], fs[1], LN.zc, "z", 0.045, 0.014, M.rimD, 14));
         const naheS = (t, dy) => [piv[0] + (ax[0] - piv[0]) * t, piv[1] + (ax[1] - piv[1]) * t + dy];
-        if (einspurStereo(P, K)) {
-            for (const s of [-1, 1]) {
-                const u = naheS(0.72, 0.03);
-                I("shock", rohr([u[0], u[1], s * LN.zShock], [u[0] + 0.07, D.sitz - 0.05, s * LN.zShock], 0.02, M.steel, 12));
-            }
-        } else {
-            const u = naheS(0.3, 0.05);
-            I("shock", rohr([u[0], u[1], 0], [D.xPiv + 0.03, D.yPiv + 0.3, 0], 0.024, M.steel, 12));
-        }
         const deep = D.deep;
         const rr = D.blech.rr,
             rhw = D.blech.rhw,
@@ -6766,82 +6748,21 @@
                 }
             }
         }
-        // ── DER AUSPUFF: Krümmer vor dem Motor, Lauf unter ihm (zPipe), der Topf auf seiner Bahn ──
-        const stereo = einspurStereo(P, K);
-        const zMuf = stereo ? LN.zMufT : LN.zMufA;
-        const pm = K.topf === "chrom" || K.topf === "fett" ? M.rimM : M.steel;
-        // der Sammler steht VOR der Schwinge (ihre Stirn: das Lager + ihr Überstand, Rohr 0,024 + Mindestluft): dort wechselt
-        // der Lauf auf die Bahn des Topfs, nie durch den Arm
-        const armStirn = D.xPiv + 0.03 * Math.abs(Math.cos(angS)) + 0.032 * Math.abs(Math.sin(angS));
-        const kol = [Math.max(D.xPiv + 0.06, armStirn + 0.024 + LN.clr + 0.004), bf + 0.05, LN.zPipe];
-        const kop = [D.mx + 0.15, my + 0.1, LN.zPipe * 0.6],
-            vor = [D.mx + 0.22, bf + 0.07, LN.zPipe];
-        I("pipe", rohr(kop, vor, 0.022, pm));
-        I("pipe", rohr(vor, kol, 0.024, pm));
-        // der Raum unter dem Heck (Einarm-Kultur): Topf unter den Schienen und über dem eingefederten Blech, sonst tief
-        const fHmax = EINSPUR_FEDERWEG.hinten,
-            hhM = 0.055;
-        const blechTop = P.radRh + fHmax + rr + 0.012 + LN.clr;
-        const railY = (x) => pivT[1] + ((tN[1] - pivT[1]) * (x - pivT[0])) / (tN[0] - pivT[0]);
-        const xMufF = D.rAx + 0.12,
-            xMufR = D.xTail + 0.08;
-        const yMuf = Math.min(railY(xMufF), railY(xMufR)) - 0.011 - LN.clr - hhM;
-        const lauf = K.topf === "unterheck" && (!K.einarm || yMuf - hhM < blechTop) ? "tief" : K.topf;
-        if (lauf === "unterheck") {
-            const fussS = [D.xPiv - 0.02, bf + 0.08, LN.zClimb];
-            I("pipe", rohr(kol, fussS, 0.024, pm));
-            I("pipe", rohr(fussS, [xMufF, yMuf, LN.zClimb], 0.024, pm));
-            I("pipe", rohr([xMufF, yMuf, LN.zClimb], [xMufF, yMuf, 0.03], 0.024, pm));
-            I("pipe", B((xMufF + xMufR) / 2, yMuf, 0, (xMufF - xMufR) / 2, hhM, 0.06, pm));
-        } else {
-            const rT = K.topf === "fett" ? 0.043 : 0.042;
-            const hoch = lauf === "hoch";
-            const t0 = [kol[0], bf + (hoch ? 0.14 : 0.1), zMuf],
-                t1 = [D.rAx + (hoch ? 0.12 : 0.08), hoch ? D.sitz - 0.14 : P.radRh - 0.02, zMuf];
-            I("pipe", rohr(kol, t0, 0.024, pm));
-            I("pipe", rohr(t0, t1, rT, pm, 14));
-        }
-        for (const s of [-1, 1]) I(null, rohr([P.rastenX, P.rastenH, s * 0.12], [P.rastenX - 0.01, P.rastenH, s * 0.2], 0.012, M.steel, 6));
-        // ── DIE HAUT: Tank, Sitz, Heck, Licht, Verkleidung der Gattung ──
-        const tankC = [(D.xTankF + D.xTankR) / 2, D.tankTop - 0.09];
-        Au("tank", ei(tankC, P.tankL / 2 + 0.03, 0.1, 0.13, lack, -0.08));
-        const sEnd = P.verk === "cafe" ? D.hipX - 0.12 : D.hipX - 0.3;
-        Au("seat", B((D.xSitzR + sEnd) / 2, D.sitz - 0.02, 0, (D.xSitzR - sEnd) / 2, 0.035, P.verk === "cruiser" ? 0.17 : 0.12, M.seat));
-        // die Schalen der Gattung aus EINEM Gesetz (einspurSchale): das Profil extrudiert, die Kante um den Saum gewulstet
-        const SCH = einspurSchale(P, D);
-        const bruch = einspurSchaleHaelt(SCH, D, P);
-        if (bruch) console.error(`NERV einspurSchale (${P.verk}): ${bruch} — vehicle-core einspurSchale, Täter das Profil der Gattung`);
-        for (const t of SCH.teile) {
-            const tief = t.b - 2 * SCH.saum;
-            const g = new THREE.ExtrudeGeometry(new THREE.Shape(t.pts.map((p) => new THREE.Vector2(p[0], p[1]))), { depth: tief, bevelEnabled: true, bevelThickness: SCH.saum, bevelSize: SCH.saum, bevelSegments: teil(3, 1), curveSegments: 4 }); // prettier-ignore
-            g.translate(0, 0, -tief / 2);
-            const me = new THREE.Mesh(g, lack);
-            me.castShadow = me.receiveShadow = true;
-            Au(t.name, me);
-        }
-        if (deep) {
-            const hA = [sEnd + 0.05, D.sitz - 0.02],
-                hB = [D.xTail, D.yTailFrei];
-            Au("heck", B((hA[0] + hB[0]) / 2, (hA[1] + hB[1]) / 2 - 0.02, 0, Math.hypot(hB[0] - hA[0], hB[1] - hA[1]) / 2, 0.05, 0.1, lack, Math.atan2(hB[1] - hA[1], hB[0] - hA[0])));
-        } else Au("tail", B(D.xTail + 0.01, D.yTailFrei - 0.03, 0, 0.01, 0.025, 0.07, M.lensR));
+        // ── DAS PAKET und DIE HAUT des Entwurfs (einspurPaket · einspurHaut): Rahmen, Motor, Auspuff, Federbeine, Rasten innen;
+        // Tank, Sitz, Bürzel, Verkleidung, Licht der Kultur außen. Vorn bleibt das runde Licht der Front (buildFront).
+        const paket = einspurPaket(D, P, K, LN, M, lack),
+            haut = einspurHaut(D, P, K, M, lack);
+        const minY = new THREE.Box3().setFromObject(haut).min.y;
+        const bruch = einspurHautHaelt(minY, P);
+        if (bruch) console.error(`NERV einspurHaut (${P.verk}): ${bruch} — vehicle-core einspurHaut, Täter die Haut der Gattung`);
+        for (const m of [...paket.children]) innen.push(m);
+        for (const m of [...haut.children]) aussen.push(m);
         const rund = (K.licht === "rund" || K.licht === "rund-gross") && P.verk !== "voll" && P.verk !== "adv";
         if (rund) {
             const R0 = K.licht === "rund-gross" ? 0.125 : 0.1;
             const p = [D.skB[0] + 0.13, D.ySKb + 0.035];
             Au("licht", C(p[0], p[1], 0, "x", R0, 0.115, K.topf === "chrom" || K.topf === "fett" ? M.rimM : M.housing, 22));
             Au("licht", C(p[0] + 0.062, p[1], 0, "x", R0 * 0.88, 0.014, M.lensW, 22));
-        } else if (P.verk === "voll") {
-            // die Scheibe liegt auf der Oberkante der Schale (Kopf → Nase), die Augen in der Nase
-            const s0 = [D.skT[0] + 0.03, D.ySKt + 0.02],
-                s1 = [D.skB[0] + 0.24, D.ySKb + 0.05];
-            Au("scheibe", ei([(s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2 + 0.045], 0.17, 0.035, 0.13, M.glass, Math.atan2(s1[1] - s0[1], s1[0] - s0[0])));
-            for (const s of [-1, 1]) Au("licht", B(D.skB[0] + 0.34, D.ySKb - 0.04, s * 0.09, 0.03, 0.03, 0.05, M.lensW, -0.6));
-        } else {
-            const p = [D.skB[0] + 0.13, D.ySKb + 0.02];
-            const hoch = K.licht === "vertikal";
-            Au("licht", B(p[0], p[1], 0, 0.05, hoch ? 0.09 : 0.05, hoch ? 0.06 : 0.1, M.housing, -0.3));
-            Au("licht", B(p[0] + 0.05, p[1], 0, 0.006, hoch ? 0.07 : 0.035, hoch ? 0.045 : 0.085, M.lensW, -0.3));
-            if (adv) Au("scheibe", B(p[0] - 0.02, p[1] + 0.2, 0, 0.006, 0.14, 0.12, M.glass, -0.45));
         }
         return { innen, aussen, D, K, LN };
     }
@@ -6906,71 +6827,369 @@
             return { id: L.id, v, st };
         });
     }
+    // DIE HAUT UND DAS PAKET DES ENTWURFS (B23a, GLIED Fahrzeug/Aufbau): buildSkin und buildPackage aus
+    // artifacts/entwurf/motorrad/index.html wörtlich — die Haut: Tank mit Kniemulde an der Schenkel-Linie hip → knee, Schulter,
+    // Sitzbank, Bürzel, Verkleidung je Gattung, Licht der Kultur; das Paket: Rahmen der Kultur, Motor-Anatomie Kurbel → Getriebe
+    // → Ritzel, Krümmer an den Auslasskanälen, Auspuff auf seiner Bahn (LN), Federbeine, Rasten. Der Abgleich
+    // (scripts/lib/entwurf-abgleich.cjs) prüft beide je Gattung × Kultur gegen den Entwurf (BMW S1000RR 2010: L 2 056 · H 1 138 mm).
+function einspurHaut(D,P2,cult,M,lack){
+  const g=new THREE.Group();const verk=P2.verk;
+  // Tank: Hauptvolumen + Schulter am Steuerkopf, Deckel
+  const tl2=(D.xTankF-D.xTankR)/2,tc=(D.xTankF+D.xTankR)/2;
+  // Hauptvolumen mit KNIEMULDEN (hinteres Drittel, unterhalb der Mitte) und
+  // Unterkanten-Einzug — der Querschnitt lebt, die Seitensilhouette bleibt.
+  const tk=ellG(1,[tl2+0.045,(D.tankTop-D.sitz)*0.60,0.150],lack);
+  const tkX=tc+0.01, tkY=(D.tankTop+D.sitz)/2+0.02;
+  // Die Mulde ist KEINE Dekoration: sie folgt der Oberschenkellinie hip→knee
+  // aus derselben Ergonomie-Rechnung, die auch den Fahrer und die Hüftwinkel-Lehre speist.
+  const hx=D.hip[0],hy=D.hip[1],kx=D.knee[0],ky=D.knee[1];
+  const sdx=kx-hx,sdy=ky-hy,sL2=(sdx*sdx+sdy*sdy)||1;
+  sculpt(tk,(x,y,z,tx,ty,tz)=>{
+    const wx=x+tkX,wy=y+tkY;                                                  // Weltlage des Vertex
+    let s=((wx-hx)*sdx+(wy-hy)*sdy)/sL2; s=Math.max(0,Math.min(1,s));         // Fußpunkt auf dem Schenkel
+    const d=Math.hypot(wx-(hx+sdx*s),wy-(hy+sdy*s));
+    const knie=Math.exp(-Math.pow(d/0.115,2))*0.42;                           // Einzug ~ Nähe zum Schenkel
+    const bauch=Math.max(0,-ty-0.55)*0.26;                                    // Unterkante zieht ein
+    return [x, y, z*(1-Math.min(0.55,knie+bauch))];});
+  tk.position.set(tkX,tkY,0);g.add(tk);
+  // Schulter: nach vorn-oben voller, zur Naht hin verjüngt (kein zweites "Ei")
+  const sh2=ellG(1,[tl2*0.58,(D.tankTop-D.sitz)*0.52,0.168],lack);
+  sculpt(sh2,(x,y,z,tx,ty,tz)=>[x, y, z*(1-Math.max(0,-tx)*0.22)]);
+  sh2.position.set(tc+tl2*0.42,(D.tankTop+D.sitz)/2+0.045,0);g.add(sh2);
+  const cap=cyl(0.030,0.030,0.012,M.alu,16);cap.position.set(tc+tl2*0.25,D.tankTop-0.004,0);g.add(cap);
+  if(verk==='cruiser')g.add(B(tc,D.tankTop-0.03,0,tl2*0.7,0.006,0.020,M.rimM));       // Chrom-Konsole
+  // Sitzbank
+  const seatEnd=(verk==='cafe')?D.xSitzR-0.04:(verk==='cruiser'?D.xSitzR+0.16:D.xSitzR+0.10);
+  g.add(B((D.xTankR+seatEnd)/2,D.sitz-0.022,0,(seatEnd-D.xTankR)/2+0.05,0.030,0.120,M.seat));
+  // Heck / Bürzel (Keil steigt mit heckKick)
+  const hl=(D.xSitzR-D.xTail)/2,hc=(D.xSitzR+D.xTail)/2;
+  const hAng=Math.atan2(D.yTail-D.sitz,D.xTail-D.xSitzR);
+  if(verk!=='cruiser'){
+  const brz=Bsub(hc,(D.sitz+D.yTail)/2+0.012,0,hl+0.02,0.042,0.100,lack,8,3);brz.rotation.z=hAng;
+  sculpt(brz,(x,y,z,tx,ty,tz)=>[                                             // hAng≈170°: Heck=+tx, Welt-unten=+ty
+    x, y-Math.max(0,tx)*Math.max(0,ty)*0.034,                                // Welt-Unterkante steigt zum Heck
+    z*(1-Math.max(0,tx)*0.34)*(1-Math.max(0,-ty)*0.10)]);                    // Taillierung + Deck schmaler
+  g.add(brz);
+  if(verk==='cafe'){const hp2=ell(1,[0.135,0.075,0.100],lack);hp2.position.set(D.xSitzR+0.01,D.sitz+0.045,0);g.add(hp2);}
+  }                                                                            // Ende: kein Bürzel beim Cruiser
+  // Rücklicht + Kennzeichenhalter + Blinker — NICHT beim Cruiser: dort trägt
+  //   das SCHWINGEN-Blech den Cluster (buildRear), sonst schlüge das gefederte
+  //   Kennzeichen im Federweg aufs ungefederte Blech.
+  if(P2.verk!=='cruiser'){
+  g.add(tag('tail',B(D.xTail-0.005,D.yTail+0.012,0,0.010,0.020,0.055,M.lensR)));
+  g.add(tag('plate',limb([D.xTail+0.03,D.yTail-0.02,0],[D.xTail-0.02,D.yTail-0.095,0],0.007,M.housing)));
+  g.add(tag('plate',B(D.xTail-0.03,D.yTail-0.128,0,0.004,0.046,0.060,M.alu)));
+  for(const s of[-1,1]){
+    g.add(limb([D.xTail+0.01,D.yTail-0.03,s*0.02],[D.xTail-0.015,D.yTail-0.045,s*0.105],0.005,M.housing));
+    g.add(tag('tail',B(D.xTail-0.02,D.yTail-0.045,s*0.115,0.008,0.010,0.014,M.lensA)));}}
+  // Heck-Schutzblech: wohnt jetzt in buildRear — es sitzt an der SCHWINGE,
+  //   nicht an der gefederten Masse (sonst reisst es beim Nicken vom Rad weg).
+  // ── Verkleidung je Gattung ──
+  if(verk==='voll'){
+    const kz=ell(1,[0.165,0.125,0.140],lack);kz.position.set(D.skB[0]+0.10,D.ySKb+0.055,0);g.add(kz);
+    g.add(B(D.skB[0]+0.115,D.ySKt+0.085,0,0.006,0.095,0.120,M.glass,-0.60));           // Scheibe
+    // Seitenpanel: EIN Formteil je Seite statt zweier flacher Platten.
+    //   Bombierung nach aussen, Oberkante fällt zum Heck, untere Hinterkante
+    //   läuft keilförmig aus (Supersport-Cut), vorn schmiegt es an die Kanzel.
+    const pxc=(D.skB[0]+D.xPiv)/2+0.02, pyc=(D.ySKb+P2.bodenfrei)/2-0.005;
+    const phw=(D.skB[0]-D.xPiv)/2+0.10, phh=(D.ySKb-P2.bodenfrei)/2-0.02;
+    const woelb=(tx,ty)=>0.052*(1-tx*tx)*Math.pow(Math.max(0,1-ty*ty),0.6);   // eine Quelle für Fläche UND Kiemen
+    for(const s of[-1,1]){
+      const pan=Bsub(pxc,pyc,s*0.150,phw,phh,0.008,lack,12,7);pan.rotation.z=0.20;
+      sculpt(pan,(x,y,z,tx,ty,tz)=>{
+        const w=woelb(tx,ty);                                                  // Bombierung
+        const drop=Math.max(0,ty)*Math.max(0,0.25-tx)*0.17;                    // Oberkante fällt ab Kanzel zur Sitzlinie
+        const cut=Math.max(0,-ty)*Math.max(0,-tx-0.15)*0.14;                   // Heck-Unterkante läuft aus
+        const nose=Math.max(0,tx-0.55)*2.2*Math.max(0,ty+0.2)*0.030;          // Pfeilung an die Kanzel
+        return [x, y-drop+cut, z+s*(w-nose)];});
+      g.add(pan);
+      // Kiemen: drei Auslass-Lamellen — z liegt AUF der berechneten Wölbfläche
+      for(let k=0;k<3;k++){
+        const kx=pxc-phw*0.10-k*0.052, ky=pyc-0.012-k*0.020;
+        const kw=woelb((kx-pxc)/phw,(ky-pyc)/phh);
+        g.add(B(kx,ky,s*(0.150+0.004+kw-0.001),0.013,0.034,0.006,M.housing,-0.52));}
+    }
+    // Bug: Kielform — nach vorn verjüngt, V-Boden, Nase angehoben
+    const bug=Bsub(D.mx+0.02,P2.bodenfrei+0.045,0,0.24,0.048,0.125,lack,10,4);
+    sculpt(bug,(x,y,z,tx,ty,tz)=>[
+      x,
+      y+Math.max(0,-ty)*Math.abs(tz)*0.026+Math.max(0,tx-0.35)*Math.max(0,-ty)*0.052,
+      z*(1-Math.max(0,tx)*0.34)]);
+    g.add(bug);
+    g.add(B(D.skB[0]+0.19,D.ySKb-0.005,0,0.055,0.030,0.050,M.housing));                // Ram-Air (in die Nase eingerückt)
+  }else if(verk==='naked'){
+    const mk=ell(1,[0.050,0.068,0.078],lack);mk.position.set(D.skB[0]+0.075,D.ySKb+0.10,0);g.add(mk);
+    g.add(B(D.skB[0]+0.09,D.ySKt+0.055,0,0.005,0.045,0.075,M.glass,-0.55));            // Flyscreen
+    for(const s of[-1,1]){
+      const fl=Bsub(D.xTankF-0.02,D.sitz+0.10,s*0.155,0.10,0.075,0.007,lack,8,5);fl.rotation.z=-0.15;
+      sculpt(fl,(x,y,z,tx,ty,tz)=>[x,y,z+s*0.020*(1-tx*tx)*(1-ty*ty)]);       // bombierte Kühler-Flanke
+      g.add(fl);}
+    const sp=Bsub(D.mx+0.03,P2.bodenfrei+0.035,0,0.17,0.035,0.11,lack,8,3); // Bugspoiler: Kiel + Verjüngung
+    sculpt(sp,(x,y,z,tx,ty,tz)=>[x,y+Math.max(0,-ty)*Math.abs(tz)*0.020,z*(1-Math.max(0,tx)*0.30)]);
+    g.add(sp);
+  }else if(verk==='adv'){
+    const bk2=Bsub(D.skB[0]+0.11,D.ySKb-0.082,0,0.135,0.028,0.070,lack,8,3);bk2.rotation.z=-0.36;
+    sculpt(bk2,(x,y,z,tx,ty,tz)=>[x,y+Math.max(0,tx-0.3)*Math.max(0,-ty)*0.030,z*(1-Math.max(0,tx)*0.52)]);
+    g.add(bk2);                                                                        // Schnabel: verjüngt, Spitze hebt
+    g.add(B(D.skB[0]+0.065,D.ySKb+0.085,0,0.06,0.062,0.078,lack));                  // Maske
+    g.add(B(D.skB[0]+0.03,D.ySKt+0.16,0,0.006,0.125,0.105,M.glass,-0.42));             // hohe Scheibe
+    for(const s of[-1,1])g.add(B(D.xTankF+0.02,D.sitz+0.14,s*0.165,0.115,0.095,0.009,lack,-0.10));
+    g.add(B(D.mx,P2.bodenfrei-0.035,0,0.22,0.014,0.115,M.alu));                        // Motorschutzplatte
+  }
+  // ── feste Lichtsignatur (eckige Kulturen — oder Rund IN der Kanzel) ──
+  const steered=(cult.licht==='rund'||cult.licht==='rund-gross')&&verk!=='voll'&&verk!=='adv';
+  if(!steered){
+    const fx=(verk==='voll')?D.skB[0]+0.255:(verk==='adv'?D.skB[0]+0.10:D.skB[0]+0.115);
+    const fy=(verk==='adv')?D.ySKb+0.10:D.ySKb+0.065;
+    if(cult.licht==='vertikal'){for(const s of[-1,1])g.add(B(fx,fy,s*0.052,0.008,0.048,0.011,M.drl));
+      g.add(B(fx,fy-0.02,0,0.008,0.016,0.030,M.lensW));}
+    else if(cult.licht==='split'){for(const s of[-1,1]){g.add(B(fx,fy+0.022,s*0.062,0.008,0.010,0.040,M.drl));g.add(B(fx,fy-0.012,s*0.062,0.008,0.016,0.036,M.lensW));}}
+    else if(cult.licht==='doppel'){for(const s of[-1,1])g.add(B(fx,fy,s*0.068,0.008,0.024,0.042,M.lensW));
+      g.add(B(fx,fy+0.035,0,0.007,0.006,0.11,M.drl));}
+    else{const bk=cyl(0.095,0.088,0.10,M.housing,20);bk.rotation.z=-Math.PI/2;bk.position.set(fx-0.03,fy,0);g.add(bk);
+      const ln=cyl(0.085,0.085,0.012,M.lensW,20);ln.rotation.z=-Math.PI/2;ln.position.set(fx+0.026,fy,0);g.add(ln);}
+  }
+  return g;}
+    // Ein Federbein in Ruhe (federung des Entwurfs bei Nick 0, Schwinge 0): oben an der gefederten Masse, unten am Lager + lowL.
+    function einspurFederbeinRuhe(sh, D) {
+        const a = new THREE.Vector3(sh.up[0], sh.up[1], sh.up[2]);
+        const b = new THREE.Vector3(D.xPiv + sh.lowL[0], D.yPiv + sh.lowL[1], sh.lowL[2]);
+        const dir = b.clone().sub(a),
+            len = Math.max(1e-4, dir.length());
+        dir.normalize();
+        sh.shaft.position.copy(a).addScaledVector(dir, len * 0.5);
+        sh.shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        sh.shaft.scale.set(1, len, 1);
+        sh.body.position.copy(a).addScaledVector(dir, len * 0.72);
+        sh.body.quaternion.copy(sh.shaft.quaternion);
+        sh.body.scale.set(1, len * 0.52, 1);
+    }
+    // Der Rahmen-Stoff der Kultur (frameMat des Entwurfs): je Material-Satz und Farbe EIN geteiltes Material, Seh-Klasse und Stoff
+    // des Stahls (metall), die Farbe nach dem Farb-Gesetz.
+    const RAHMEN_STOFF = new WeakMap();
+    function rahmenStoff(M, col) {
+        let c = RAHMEN_STOFF.get(M);
+        if (!c) RAHMEN_STOFF.set(M, (c = {}));
+        if (!c[col]) {
+            const m = M.steel.clone();
+            m.color.setHex(col);
+            m.roughness = 0.42;
+            m.metalness = 0.6;
+            m.envMapIntensity = 1.15;
+            stoffFarbe(m);
+            c[col] = m;
+        }
+        return c[col];
+    }
+    // DER NERV DER HAUT (Ratsche): die Haut ist gefedert — ihr tiefster Punkt (die Box, die der Bau ohnehin rechnet) bleibt ganz
+    // eingefedert über dem Boden: Federweg (EINSPUR_FEDERWEG vorn 75 / hinten 60 mm = TRAVF/TRAVR des Entwurfs) + Mindestluft
+    // (EINSPUR_LUFT 6 mm); O(1), still bis zum Bruch, dann Ort, Wert und Schwelle.
+    function einspurHautHaelt(minY, P) {
+        const schwelle = Math.max(EINSPUR_FEDERWEG.vorn, EINSPUR_FEDERWEG.hinten) + EINSPUR_LUFT;
+        return minY < schwelle ? `${P.verk}: tiefster Punkt der Haut ${minY.toFixed(3)} m unter Federweg + Mindestluft ${schwelle.toFixed(3)} m (eingefedert am Boden)` : null;
+    }
+function einspurPaket(D,P2,cult,LN,M,lack){
+  const g=new THREE.Group();
+  const fm=rahmenStoff(M,cult.rahmenFarbe||0x3d4a57);
+  const tube=(a,b,r)=>g.add(tag('ftube',limb(a,b,r||0.015,fm)));
+  const bf=P2.bodenfrei;
+  // Knoten
+  const N1=[D.skT[0],D.skT[1]],N2=[D.skB[0],D.skB[1]];
+  const N3=[(D.skB[0]+D.xPiv)/2+0.05,D.sitz-0.005],N4=[D.xPiv+0.02,D.yPiv+0.15],N5=[D.xPiv,D.yPiv+0.02];
+  const dnF=[D.skB[0]-0.03,bf+0.06],uE1=[D.mx+0.16,bf+0.03],uE2=[D.xPiv-0.03,bf+0.035];
+  const sN=[D.xSitzR-0.02,D.sitz-0.045],tN=[D.xTail+0.06,D.yTail-0.035];
+  g.add(limb([N2[0],N2[1],0],[N1[0],N1[1],0],0.030,fm));                        // Steuerkopf-Hülse
+  if(cult.rahmen==='trellis'){                                                  // Gitterrohr (sichtbare Marken-DNA)
+    const zs=0.062;
+    for(const s of[-1,1]){const z=s*zs;
+      tube([N1[0],N1[1],z],[N3[0],N3[1],z],0.014);tube([N2[0],N2[1],z],[N3[0],N3[1],z],0.014);
+      tube([N3[0],N3[1],z],[N4[0],N4[1],z],0.014);
+      tube([N1[0],N1[1],z],[(N2[0]+N3[0])/2,(N2[1]+N3[1])/2,z],0.011);
+      tube([N2[0],N2[1],z],[(N1[0]+N3[0])/2,(N1[1]+N3[1])/2,z],0.011);
+      tube([N3[0],N3[1],z],[N5[0],N5[1],z],0.013);tube([N4[0],N4[1],z],[N5[0],N5[1],z],0.013);}
+    tube([N3[0],N3[1],-zs],[N3[0],N3[1],zs],0.012);tube([N4[0],N4[1],-zs],[N4[0],N4[1],zs],0.012);
+  }else if(cult.rahmen==='beam'){                                               // Alu-Brückenrahmen
+    for(const s of[-1,1]){
+      const a=[D.skB[0]-0.005,(D.skB[1]+D.skT[1])/2],b=[D.xPiv+0.02,D.yPiv+0.13];
+      const aB=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      g.add(tag('ftube',B((a[0]+b[0])/2,(a[1]+b[1])/2,s*0.086,Math.hypot(b[0]-a[0],b[1]-a[1])/2+0.035,0.056,0.015,M.alu,aB)));
+      g.add(tag('ftube',B(D.xPiv+0.01,D.yPiv+0.07,s*0.083,0.045,0.085,0.014,M.alu)));}
+  }else{                                                                        // Stahl-Doppelschleife (Cradle)
+    const zs=0.056;
+    for(const s of[-1,1]){const z=s*zs;
+      tube([N2[0],N2[1],z],[dnF[0],dnF[1],z],0.013);tube([dnF[0],dnF[1],z],[uE1[0],uE1[1],z],0.013);
+      tube([uE1[0],uE1[1],z],[uE2[0],uE2[1],z],0.013);tube([uE2[0],uE2[1],z],[N5[0],N5[1],z],0.013);
+      tube([N1[0],N1[1],z],[N3[0],N3[1],z],0.013);tube([N3[0],N3[1],z],[N4[0],N4[1],z],0.013);}
+    tube([dnF[0],dnF[1],-zs],[dnF[0],dnF[1],zs],0.011);
+  }
+  // Heckrahmen: die SITZSCHIENE läuft hoch (sN→Heckspitze), die Diagonale
+  // stützt von N4 zur Spitze — beide bleiben über dem Feder-SCHWEIF des
+  // ungefederten Blechs (Budget: Heckfederweg 60 mm + Rohr + Luft).
+  // Cruiser (deep): Schienen enden VOR dem Blech — das Blech IST das Heck.
+  for(const s of[-1,1]){const z=s*LN.rail;
+    if(P2.verk==='cruiser'){
+      const xE=D.rAx+0.92*P2.radRh+0.055;                        // Schienen enden VOR der deep-Blech-Kante (Gesetz, kein Literal)
+      tube([sN[0],sN[1],z],[xE,D.sitz,z],0.011);
+      tube([N4[0],N4[1],z],[xE+0.020,D.sitz-0.055,z],0.010);
+      tube([sN[0],sN[1],z],[N4[0],N4[1],z],0.010);
+    }else{
+      // Krone-Knoten: Feder-Budget über dem Hugger als GESETZ — Krone (2·radRh
+      // + Bogen 28 + Schale 12) + Heckfederweg 60 + Rohr 11 + Luft 6. Liegt die
+      // gerade Strebe ohnehin höher, degeneriert der Knick zur Geraden.
+      const xK=D.rAx+0.62*P2.radRh+0.015, yG=2*P2.radRh+0.117;   // Knoten an der Blech-VORDERKANTE (fcx+rhw): dort trifft die Strebe von unten ein
+      const tS=[D.xTail+0.05,D.yTail-0.012], tD=[D.xTail+0.10,D.yTail-0.016];
+      const atK=(a,b)=>a[1]+(b[1]-a[1])*(xK-a[0])/(b[0]-a[0]);
+      const yK1=Math.max(yG,atK(sN,tS)), yK2=Math.max(yG,atK(N4,tD));
+      tube([sN[0],sN[1],z],[xK,yK1,z],0.011);tube([xK,yK1,z],[tS[0],tS[1],z],0.011);
+      tube([N4[0],N4[1],z],[xK,yK2,z],0.010);tube([xK,yK2,z],[tD[0],tD[1],z],0.010);
+      tube([sN[0],sN[1],z],[N4[0],N4[1],z],0.010);}}
+  // ── MOTOR-ANATOMIE: Wellen zuerst — Kurbel → Getriebe → Ritzel (Kette).
+  //    Das Gehäuse folgt den Wellen, nicht umgekehrt. Kein Klotz:
+  //    Kurbel-Wölbung rund, Getriebeblock reicht BIS zum Ritzel (vorher
+  //    endete das Gehäuse 19 mm davor — die Kette trieb Luft an).
+  const my=bf+0.11;
+  const crk=[D.mx+0.01,my];                                    // Kurbelwellen-Achse
+  const spk=[D.xPiv+0.035,D.yPiv+0.004];                       // Ritzel = Getriebe-Ausgang (identisch mit Kette in buildRear)
+  const gAng=Math.atan2(spk[1]-crk[1],spk[0]-crk[0]);
+  const gLen=Math.hypot(spk[0]-crk[0],spk[1]-crk[1]);
+  const gbm=[(crk[0]+spk[0])/2,(crk[1]+spk[1])/2];
+  g.add(C(crk[0],crk[1],0,'z',0.094,0.235,M.motor,26));                        // Kurbel-Wölbung
+  g.add(B(crk[0]+0.01,crk[1]+0.045,0,0.125,0.062,0.115,M.motor));              // Oberkasten
+  g.add(B(gbm[0],gbm[1]+0.012,0,gLen/2+0.045,0.058,0.088,M.motor,gAng));       // Getriebeblock → Ritzel
+  g.add(C(spk[0],spk[1],0,'z',0.036,2*(Math.abs(LN.zc)-0.007),M.alu,16));      // Ausgangswellen-Boss BIS zum Ritzel (LN.zc)
+  g.add(B(spk[0]+0.01,spk[1]+0.040,LN.zc-0.014,0.052,0.030,0.004,M.trim));     // Ritzelabdeckung AUSSEN auf der Kettenbahn
+  if(P2.motor!=='boxer'){                                                      // Kupplungsdeckel (re) + Limadeckel (li)
+    const cc=[(crk[0]+gbm[0])/2-0.02,(crk[1]+gbm[1])/2+0.012];
+    g.add(C(cc[0],cc[1],0.118,'z',0.085,0.030,M.alu,22));
+    g.add(C(cc[0],cc[1],0.139,'z',0.056,0.014,M.alu,18));
+    for(let i=0;i<6;i++){const a2=i/6*Math.PI*2;
+      g.add(B(cc[0]+Math.cos(a2)*0.05,cc[1]+Math.sin(a2)*0.05,0.136,0.026,0.0045,0.006,M.alu,a2));}
+    g.add(C(crk[0]+0.015,crk[1],-0.122,'z',0.068,0.026,M.alu,20));
+    g.add(C(crk[0]+0.015,crk[1],-0.139,'z',0.028,0.010,M.alu,12));}
+  g.add(B(crk[0]-0.01,bf+0.048,0,0.145,0.048,0.088,M.trim));                   // Ölwanne (tiefgezogen)
+  for(const s of[-1,1])g.add(B(crk[0]-0.01,bf+0.028,s*0.060,0.128,0.026,0.028,M.trim));
+  g.add(C(crk[0]+0.128,bf+0.105,0.030,'x',0.031,0.055,M.alu,14));              // Ölfilter
+  g.add(C(gbm[0]+0.02,gbm[1]+0.078,0.052,'x',0.026,0.09,M.motor,12));          // Anlasser
+  // Motoraufhängung: Gehäuse ist mit dem Rahmen VERSCHRAUBT (vorher schwebte es frei)
+  const mtF=(cult.rahmen==='cradle')?uE1:[(N2[0]+N3[0])/2,(N2[1]+N3[1])/2-0.06];
+  g.add(limb([crk[0]+0.055,crk[1]+0.085,0],[mtF[0],mtF[1],0],0.013,fm));
+  g.add(C(mtF[0],mtF[1],0,'z',0.011,0.125,M.steel,10));
+  g.add(limb([gbm[0]+0.01,gbm[1]+0.055,0],[D.xPiv-0.012,D.yPiv+0.055,0],0.013,fm));
+  g.add(C(D.xPiv-0.012,D.yPiv+0.055,0,'z',0.011,0.125,M.steel,10));
+  // ── Auspuff: Krümmer-Primaries starten an ECHTEN Auslasskanälen und
+  //    sammeln sich am Kollektor hs — ab dort läuft die Kultur-Signatur unverändert.
+  const hs=(P2.motor==='boxer')?[D.mx+0.17,my-0.02]:[D.mx+0.15,my+0.10];
+  const prim=(pp,f)=>{
+    if(f[0]>=0){                                               // vorwärts austretend → Bogen abwärts zum Sammler
+      const e1=[pp[0]+f[0]*0.055,pp[1]+f[1]*0.055,pp[2]];
+      const e2=[hs[0]+0.035,(e1[1]+hs[1])/2,pp[2]*0.5];
+      g.add(limb(pp,e1,0.0145,M.steel));g.add(limb(e1,e2,0.0145,M.steel));
+      g.add(limb(e2,[hs[0],hs[1],pp[2]*0.2],0.0145,M.steel));
+    }else{                                                     // rückwärts (V2 hinten) → wickelt rechts herum nach vorn
+      const e1=[pp[0]-0.055,pp[1]-0.045,pp[2]];
+      const e2=[pp[0]-0.02,pp[1]-0.14,0.10+pp[2]*0.35];
+      const e3=[hs[0]-0.02,hs[1]+0.02,0.092];
+      g.add(limb(pp,e1,0.0145,M.steel));g.add(limb(e1,e2,0.0145,M.steel));
+      g.add(limb(e2,e3,0.0145,M.steel));g.add(limb(e3,[hs[0],hs[1],0.03],0.0145,M.steel));
+    }};
+  function zylBank(bx,by,rz,hw,hh,hd,nP,side){                 // Block · Rippen (nur luftgekühlt) · Kopf · Ventildeckel · Kanäle
+    const dir=[-Math.sin(rz),Math.cos(rz)],fx=Math.cos(rz)*side,fy=Math.sin(rz)*side;
+    g.add(B(bx+dir[0]*hh,by+dir[1]*hh,0,hw,hh,hd,M.motor,rz));
+    if(!P2.kuehl)for(let i=0;i<5;i++){const off=hh*0.25+i*hh*0.30;
+      g.add(B(bx+dir[0]*off,by+dir[1]*off,0,hw+0.010,0.0035,hd+0.010,M.alu,rz));}
+    const hx=bx+dir[0]*(2*hh+0.020),hy=by+dir[1]*(2*hh+0.020);
+    g.add(B(hx,hy,0,hw*0.97,0.027,hd*0.96,M.alu,rz));
+    const vx=bx+dir[0]*(2*hh+0.062),vy=by+dir[1]*(2*hh+0.062);
+    g.add(B(vx,vy,0,hw*0.80,0.021,hd*0.78,M.trim,rz));
+    for(const sc of[-1,1])g.add(C(vx,vy,sc*hd*0.66,'z',0.0155,0.018,M.alu,10));
+    for(let i=0;i<nP;i++){const z=nP===1?0:(-1+2*i/(nP-1))*hd*0.58;
+      const px=hx+fx*hw*0.97,py=hy+fy*hw*0.97;
+      g.add(C(px+fx*0.006,py+fy*0.006,z,'x',0.0165,0.024,M.steel,10));         // Kanal-Flansch
+      prim([px+fx*0.02,py+fy*0.02,z],[fx,fy]);}
+    return{hx,hy};}
+  if(P2.motor==='v2'){
+    zylBank(crk[0]+0.070,crk[1]+0.052,-0.70,0.058,0.098,0.080,2,1);            // vorderer Zylinder lehnt NACH VORN
+    zylBank(crk[0]-0.052,crk[1]+0.056, 0.38,0.058,0.098,0.080,2,-1);           // hinterer: Auslass nach hinten
+  }else if(P2.motor==='boxer'){
+    for(const s of[-1,1]){
+      g.add(C(crk[0]+0.02,my+0.05,s*0.195,'z',0.058,0.16,M.motor,16));
+      for(let i=0;i<5;i++)g.add(C(crk[0]+0.02,my+0.05,s*(0.135+i*0.030),'z',0.069,0.006,M.alu,16)); // Rippen = Boxer-Signatur
+      g.add(C(crk[0]+0.02,my+0.05,s*0.292,'z',0.070,0.042,M.alu,16));          // Ventildeckel
+      g.add(limb([crk[0]+0.075,my+0.03,s*0.245],[crk[0]+0.19,my-0.05,s*0.13],0.0145,M.steel));
+      g.add(limb([crk[0]+0.19,my-0.05,s*0.13],[hs[0],hs[1],s*0.05],0.0145,M.steel));}
+  }else if(P2.motor==='twin'){
+    const hb=zylBank(crk[0]+0.028,crk[1]+0.058,-0.20,0.072,0.088,0.098,2,1);
+    for(const sc of[-1,1])g.add(limb([hb.hx-0.058,hb.hy+0.02,sc*0.042],[(D.xTankF+D.xTankR)/2-0.05,D.sitz-0.015,sc*0.036],0.015,M.trim));
+  }else{
+    const hb=zylBank(crk[0]+0.030,crk[1]+0.058,-0.26,0.098,0.090,0.138,4,1);   // Reihe lehnt nach vorn (vorher rückwärts)
+    for(const sc of[-1,1])g.add(limb([hb.hx-0.068,hb.hy+0.015,sc*0.048],[(D.xTankF+D.xTankR)/2-0.05,D.sitz-0.015,sc*0.040],0.016,M.trim));} // Drosselklappen → Airbox
+  // Kühler + Schläuche (Vorlauf Kopf→Kühler · Rücklauf→Wasserpumpe)
+  if(P2.kuehl){g.add(B(D.skB[0]-0.02,bf+0.30,0,0.016,0.095,0.135,M.grille,-0.14));
+    for(const s of[-1,1])g.add(B(D.skB[0]-0.01,bf+0.30,s*0.145,0.014,0.09,0.012,M.housing,-0.14));
+    g.add(limb([crk[0]+0.10,crk[1]+0.155,0.055],[D.skB[0]-0.035,bf+0.365,0.045],0.011,M.trim));
+    g.add(limb([D.skB[0]-0.022,bf+0.225,-0.05],[crk[0]+0.085,crk[1]-0.01,-0.078],0.011,M.trim));
+    g.add(C(crk[0]+0.085,crk[1]-0.01,-0.108,'z',0.030,0.02,M.alu,12));}
+  // ── Auspuff: jede Route liest ihre Quer-Bahn aus LN — nie mehr durch
+  //    Kette (LN.zc), Schwingen-Wange (LN.zArm), Pneu (LN.tHalf), Rahmenrohr
+  //    (LN.zPipe/zClimb) oder Federholm (LN.zShock → Topf-Bahnen zMufT/zMufA).
+  const pr=0.024;
+  const twin=(P2.verk==='cruiser'||P2.verk==='cafe')&&!cult.einarm;  // Stereo-Holme? — GESETZ: Einarm fährt IMMER Zentralfederbein (links ist die z-Achse restlos belegt: Reifen→Kette→nichts; real: MV/Ducati-Einarm = Monoshock). Topf-Bahn zMuf folgt via zMufA automatisch.
+  const zMuf=twin?LN.zMufT:LN.zMufA;
+  const pipe=(a,b,r,m)=>g.add(tag('pipe',limb(a,b,r,m||M.steel)));
+  const route=(P2.verk==='cruiser'&&cult.topf==='unterheck')?'tief':cult.topf;
+  if(route==='unterheck'){
+    pipe([hs[0],hs[1],0.05],[D.mx+0.20,bf+0.05,0.075],pr);
+    pipe([D.mx+0.20,bf+0.05,0.075],[D.xPiv+0.02,bf+0.06,LN.zClimb],pr);
+    pipe([D.xPiv+0.02,bf+0.06,LN.zClimb],[D.xPiv-0.02,D.sitz-0.16,LN.zClimb],pr);   // Steigrohr AUSSEN am Rahmenprofil
+    pipe([D.xPiv-0.02,D.sitz-0.16,LN.zClimb],[D.xSitzR-0.09,D.sitz-0.10,0.060],pr);   // Quer-Sprung 70 mm HINTER der Brace
+    pipe([D.xSitzR-0.09,D.sitz-0.10,0.060],[D.xSitzR+0.02,D.sitz-0.055,0.045],pr);     // einwärts ZWISCHEN die Sitzschienen
+    for(const s of[-1,1]){pipe([D.xSitzR+0.02,D.sitz-0.055,s*0.040],[D.xTail+0.10,D.sitz+0.030,s*0.040],0.030);
+      g.add(tag('pipe',C(D.xTail+0.09,D.sitz+0.030,s*0.040,'x',0.033,0.03,M.housing,14)));}
+  }else if(route==='hoch'){
+    const zH=twin?-LN.zMufT:-0.150;                                             // Topf AUSSEN am Stereo-Holm (R nineT-Prinzip)
+    const zS=twin?zH-0.056:-0.196;                                              // Hitzeschild aussen auf dem Topf
+    pipe([hs[0],hs[1],-0.02],[D.mx+0.16,my+0.02,zH+0.020],pr);
+    pipe([D.mx+0.16,my+0.02,zH+0.015],[D.xPiv-0.02,D.sitz-0.06,zH],pr);
+    pipe([D.xPiv-0.02,D.sitz-0.06,zH],[D.xTail+0.16,D.sitz+0.02,zH],0.036);
+    g.add(tag('pipe',B((D.xPiv+D.xTail)/2,D.sitz-0.02,zS,0.16,0.012,0.018,M.rimM)));       // Hitzeschild
+  }else if(route==='fett'){
+    pipe([hs[0],hs[1],0.05],[D.mx+0.22,bf+0.060,LN.zPipe],0.026,M.rimM);
+    pipe([D.mx+0.22,bf+0.060,LN.zPipe],[D.mx+0.30,bf+0.060,zMuf],0.026,M.rimM);            // Ausleger auf die Topf-Bahn
+    for(const dy of[0,0.048]){                                                             // Doppel-Barrel UNTER der Rasten-Linie
+      pipe([D.mx+0.30,bf+0.060+dy,zMuf],[D.xTail+0.10,bf+0.085+dy,zMuf],0.040,M.rimM);
+      g.add(tag('pipe',C(D.xTail+0.09,bf+0.085+dy,zMuf,'x',0.043,0.03,M.housing,16)));}
+  }else{                                                                        // tief / chrom
+    const mm=(route==='chrom')?M.rimM:M.steel;
+    pipe([hs[0],hs[1],0.05],[D.mx+0.21,bf+0.055,LN.zPipe],pr,mm);
+    pipe([D.mx+0.21,bf+0.055,LN.zPipe],[D.xPiv+0.06,bf+0.06,LN.zPipe],pr,mm);
+    pipe([D.xPiv+0.06,bf+0.06,LN.zPipe],[D.xPiv+0.14,bf+0.075,zMuf],pr,mm);                // Ausleger auf die Topf-Bahn
+    pipe([D.xPiv+0.14,bf+0.075,zMuf],[D.xTail+0.18,D.sitz-0.24,zMuf],0.041,mm);
+    g.add(tag('pipe',C(D.xTail+0.17,D.sitz-0.245,zMuf,'x',0.044,0.028,M.housing,16)));
+  }
+  // ── Federung hinten: Stereo-Holme ODER Zentralfederbein — als DYNAMISCHE
+  //    Zweipunkt-Glieder: oben gefederte Masse, unten SCHWINGE (pivot-lokal).
+  //    federung() spannt sie jeden Frame neu — der Holm arbeitet, statt zu reissen.
+  const DYN={shocks:[]};
+  const mkShock=(up,lowL,rB,mB)=>{
+    const shaft=cyl(0.010,0.010,1,M.rimM,10);shaft.userData.tag='shock';g.add(shaft);
+    const body=cyl(rB,rB,1,mB||M.cal,12);body.userData.tag='shock';g.add(body);
+    DYN.shocks.push({shaft,body,up,lowL});};
+  if(twin){for(const s of[-1,1])
+    mkShock([D.xSitzR-0.03,D.sitz-0.02,s*LN.zShock],[D.rAx-D.xPiv+0.06,P2.radRh-D.yPiv+0.030,s*LN.zShock],0.020);}
+  else mkShock([D.hipX+0.04,D.sitz-0.06,0],[0.05,0.02,0],0.026);
+  // Batterie/Airbox
+  g.add(B(D.hipX+0.09,D.sitz-0.115,0,0.09,0.055,0.085,M.batt));
+  g.add(B((D.xTankF+D.xTankR)/2,D.sitz+0.01,0,0.13,0.045,0.095,M.trim));
+  // Rasten + Ausleger + Hebel
+  for(const s of[-1,1]){
+    g.add(C(P2.rastenX,P2.rastenH,s*0.185,'z',0.0125,0.085,M.housing,10));
+    g.add(limb([D.xPiv+0.01,D.yPiv+0.05,s*0.055],[P2.rastenX,P2.rastenH,s*0.15],0.009,M.steel));
+    g.add(limb([P2.rastenX,P2.rastenH,s*0.16],[P2.rastenX+0.09,P2.rastenH+0.005,s*0.16],0.006,M.rimD));}
+  // Seitenständer (eingeklappt)
+  g.add(limb([D.xPiv-0.02,D.yPiv-0.03,-0.06],[D.xPiv-0.30,D.yPiv-0.055,-0.085],0.009,M.steel));
+  for(const sh of DYN.shocks)einspurFederbeinRuhe(sh,D);
+  return g;}
     // Die benannten Punkte des Rahmens (hardpointsM des Entwurfs, Seitenebene z = 0)
-    // DIE HAUT DER GATTUNG (B23a, GLIED Fahrzeug/Aufbau): das Seitenprofil jeder Schale als Punkte in m über den Hardpoints der
-    // Ableitung — die Vollverkleidung läuft von der Nase um das eingefederte Vorderrad zum Bauch (BMW S1000RR 2010: L 2 056 · H 1 138
-    // · Radstand 1 432 mm), Naked und Adventure tragen Flanken am Tank, das Heck steigt mit dem Kick zur Spitze (Tail-up), der Café
-    // trägt den Höcker. Rein: P und D hinein, Polygone heraus; `saum` ist der Wulst, um den die Kante der Schale nach außen wächst.
-    function einspurSchale(P, D) {
-        const bf = P.bodenfrei,
-            saum = 0.032;
-        const S = { saum, teile: [] };
-        const cF = D.g2w(P.gabelOffset, D.sA + EINSPUR_FEDERWEG.vorn); // die Vorderachse voll eingefedert
-        const Rk = P.radRv + EINSPUR_LUFT + saum + 0.03;
-        if (P.verk === "voll") {
-            const pts = [
-                [D.skT[0] + 0.03, D.ySKt + 0.02],
-                [D.skB[0] + 0.24, D.ySKb + 0.05],
-                [D.skB[0] + 0.35, D.ySKb - 0.07],
-            ];
-            for (let a = 100; a <= 200; a += 20) pts.push([cF[0] + Rk * Math.cos((a * Math.PI) / 180), cF[1] + Rk * Math.sin((a * Math.PI) / 180)]);
-            const xB = pts[pts.length - 1][0] - 0.04;
-            pts.push([xB, bf + 0.04], [D.xPiv + 0.1, bf + 0.04], [D.xPiv + 0.02, bf + 0.22], [D.xTankF - 0.14, D.tankTop - 0.24], [D.xTankF + 0.03, D.tankTop - 0.1]);
-            S.teile.push({ name: "verkleidung", pts, b: 0.36 });
-        } else if (P.verk === "naked" || P.verk === "adv") {
-            const pts = [
-                [D.xTankF + 0.04, D.tankTop - 0.05],
-                [D.skB[0] + 0.12, D.ySKb - 0.08],
-                [D.skB[0] + 0.02, D.ySKb - 0.26],
-                [D.xTankF - 0.2, D.tankTop - 0.3],
-            ];
-            S.teile.push({ name: "flanke", pts, b: P.verk === "adv" ? 0.42 : 0.34 });
-        }
-        if (P.verk !== "cruiser") {
-            const sEnd = P.verk === "cafe" ? D.hipX - 0.12 : D.hipX - 0.3,
-                hump = P.verk === "cafe" ? 0.1 : 0;
-            S.teile.push({
-                name: P.verk === "cafe" ? "hoecker" : "heck",
-                pts: [
-                    [sEnd + 0.06, D.sitz - 0.005 + hump],
-                    [D.xTail, D.yTailFrei + 0.02],
-                    [D.xTail + 0.04, D.yTailFrei - 0.08],
-                    [sEnd + 0.16, D.sitz - 0.17],
-                ],
-                b: P.verk === "cafe" ? 0.26 : 0.2,
-            });
-        }
-        return S;
-    }
-    // DER NERV DER SCHALE (Ratsche): keine Kante unter der Bodenfreiheit, die das Rezept nennt, und das voll eingefederte Rad
-    // (EINSPUR_FEDERWEG) behält die Luft des Kerns (EINSPUR_LUFT) zu jeder Kante samt Saum — O(Punkte), auf Werten, die der Bau
-    // ohnehin rechnet; still bis zum Bruch, dann der Ort, Wert und Schwelle.
-    function einspurSchaleHaelt(S, D, P) {
-        const cF = D.g2w(P.gabelOffset, D.sA + EINSPUR_FEDERWEG.vorn),
-            cR = [D.rAx, P.radRh + EINSPUR_FEDERWEG.hinten];
-        for (const t of S.teile)
-            for (const p of t.pts) {
-                if (p[1] - S.saum < P.bodenfrei - 1e-6) return `${t.name}: Kante ${(p[1] - S.saum).toFixed(3)} m unter der Bodenfreiheit ${P.bodenfrei} m`;
-                for (const [c, r] of [
-                    [cF, P.radRv],
-                    [cR, P.radRh],
-                ]) {
-                    const d = Math.hypot(p[0] - c[0], p[1] - c[1]) - r - S.saum;
-                    if (d < EINSPUR_LUFT - 1e-6) return `${t.name}: Luft zum eingefederten Rad ${(d * 1000).toFixed(0)} mm unter ${EINSPUR_LUFT * 1000} mm`;
-                }
-            }
-        return null;
-    }
     function einspurHardpoints(D, P) {
         return {
             A_F: [D.fAx, P.radRv, 0],
@@ -12342,8 +12561,10 @@
         einspurKultur: einspurKultur,
         einspurPruefling: einspurPruefling,
         einspurLageHaelt: einspurLageHaelt,
-        einspurSchale: einspurSchale,
-        einspurSchaleHaelt: einspurSchaleHaelt,
+        einspurHaut: einspurHaut,
+        einspurPaket: einspurPaket,
+        einspurHautHaelt: einspurHautHaelt,
+        einspurFederbeinRuhe: einspurFederbeinRuhe,
         alterDerGestalt: alterDerGestalt, // das Alter des Wagens auf dem Platz seiner Saat im Jahr der Welt (patina6)
         // Mess- & Physik-Fläche (Shell + Wirt lesen dieselben Gesetze)
         derive: derive,
@@ -12408,6 +12629,7 @@
         A_LAT_MAX: A_LAT_MAX,
         // Bau-Fläche (die Shell baut ihre Ebenen aus DIESER Quelle)
         materials: materials,
+        stoffFarbe: stoffFarbe,
         // W5 — das Farb-Gesetz und der Lack der Gestalt (die Lack-Leiste der Shell liest dieselbe Kurve)
         farbeLinear: farbeLinear,
         lackIndex: lackIndex,

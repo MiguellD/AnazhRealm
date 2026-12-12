@@ -182,16 +182,51 @@ function moosGesetze(src, GK) {
         },
     ];
 }
-// DER ENTWURF MOTORRAD (B23 werkzeug2 12.12.): deriveM · evalLehren · deriveLanes · hardpointsM des Entwurfs gegen `einspurAbleiten`,
-// `einspurLehren`, `einspurBahnen`, `einspurHardpoints` des Fahrzeug-Kerns — je Gattung × Kultur (5 × 5) die größte Abweichung
+// (rein) die Federbeine des Entwurfs in Ruhe: der Schleifen-Block `for(const sh of DYN.shocks){…}` seiner federung, wörtlich
+function federungRuhe(src) {
+    const a = src.indexOf("for(const sh of DYN.shocks){", src.indexOf("const cp=Math.cos(phi)"));
+    if (a < 0) throw new Error("entwurf-abgleich motorrad: die Federbein-Schleife der federung fehlt");
+    let tiefe = 0;
+    for (let k = src.indexOf("{", a); k < src.length; k++)
+        if (src[k] === "{") tiefe++;
+        else if (src[k] === "}" && --tiefe === 0) return "const cp=Math.cos(phi),sp=Math.sin(phi);\n" + src.slice(a, k + 1);
+    throw new Error("entwurf-abgleich motorrad: die Federbein-Schleife schließt nicht");
+}
+// DER ENTWURF MOTORRAD (B23 werkzeug2 12.12.): deriveM · evalLehren · deriveLanes · hardpointsM · buildSkin · buildPackage des Entwurfs
+// gegen `einspurAbleiten`, `einspurLehren`, `einspurBahnen`, `einspurHardpoints`, `einspurHaut`, `einspurPaket` des Fahrzeug-Kerns —
+// je Gattung × Kultur (5 × 5) die größte Abweichung; Haut und Paket Stück für Stück (Box, Ecken, Name, Stoff)
 function motorradGesetze(src, VC) {
+    // Haut und Paket bauen beide Seiten aus EINEM Material-Satz (der Kern-Satz), der Lack ist sein paint
+    const M = VC.materials();
+    // der Entwurf steht auf der Engine der Welt (r184 liest ein Hex als sRGB): seine eigenen Stoffe (frameMat) gehen durch dasselbe
+    // Farb-Gesetz wie die des Kerns (`stoffFarbe`), sonst verglichen sich ein rohes und ein lineares Rot
+    const ENGINE_DER_WELT = Object.create(THREE);
+    ENGINE_DER_WELT.MeshStandardMaterial = class extends THREE.MeshStandardMaterial {
+        constructor(p) {
+            super(p);
+            VC.stoffFarbe(this);
+        }
+    };
     const ent = new Function(
+        "THREE",
+        "M",
         [jsFunktion(src, "circ2"), jsFunktion(src, "deriveM"), jsFunktion(src, "deriveLanes"), jsFunktion(src, "hardpointsM"), jsFunktion(src, "evalLehren")].join("\n") +
             "\nconst LEHREN=" + src.slice(src.indexOf("[", src.indexOf("const LEHREN=")), src.indexOf("];", src.indexOf("const LEHREN=")) + 1) + ";\n" +
             "const PRESETS=" + src.slice(src.indexOf("{", src.indexOf("const PRESETS=")), src.indexOf("};", src.indexOf("const PRESETS=")) + 1) + ";\n" +
             "const CULTURES=" + src.slice(src.indexOf("{", src.indexOf("const CULTURES=")), src.indexOf("};", src.indexOf("const CULTURES=")) + 1) + ";\n" +
-            "return {deriveM, deriveLanes, hardpointsM, evalLehren, PRESETS, CULTURES};"
-    )();
+            "\nlet bodyMat=M.paint;\nconst TAG=(n,o)=>{o.userData.tag=n;return o;};\nconst DYN={shocks:[]};\nconst FCACHE={};\nconst UPV=new THREE.Vector3(0,1,0);\n" +
+            ["ell", "box", "cyl", "B", "C", "Bsub", "sculpt", "ellG", "limb", "frameMat", "buildPackage", "buildSkin"].map((f) => jsFunktion(src, f)).join("\n") +
+            "\nfunction ruhe(D){const phi=0,c=1,s=0,Pv=[D.xPiv,D.yPiv],gSprung={position:{x:0,y:0}};\n" + federungRuhe(src) + "}\n" +
+            "return {deriveM, deriveLanes, hardpointsM, evalLehren, PRESETS, CULTURES, buildPackage, buildSkin, ruhe};"
+    )(ENGINE_DER_WELT, M);
+    const bauE = (q, art) => {
+        const D = ent.deriveM(q.PE);
+        if (art === "haut") return ent.buildSkin(D, q.PE, q.CE);
+        const g = ent.buildPackage(D, q.PE, q.CE);
+        ent.ruhe(D);
+        return g;
+    };
+    const koerper = (e, k) => koerperAbweichung(e, k, M);
     const GATTUNG = { Supersport: "supersport", Naked: "naked", "Café Racer": "cafe", Cruiser: "cruiser", Adventure: "adventure" };
     const paare = [];
     for (const ga of Object.keys(GATTUNG))
@@ -227,7 +262,42 @@ function motorradGesetze(src, VC) {
         },
         { name: "Bahnen (deriveLanes ↔ einspurBahnen)", punkte: je((q) => ab(ent.deriveLanes(q.PE, q.CE), VC.einspurBahnen(q.PK, q.KK))) },
         { name: "Rahmen-Punkte (hardpointsM ↔ einspurHardpoints)", punkte: je((q) => ab(ent.hardpointsM(ent.deriveM(q.PE), q.PE), VC.einspurHardpoints(VC.einspurAbleiten(q.PK), q.PK))) },
+        { name: "Haut (buildSkin ↔ einspurHaut)", punkte: je((q) => koerper(bauE(q, "haut"), VC.einspurHaut(VC.einspurAbleiten(q.PK), q.PK, q.KK, M, M.paint))) },
+        {
+            name: "Paket (buildPackage ↔ einspurPaket)",
+            punkte: je((q) => koerper(bauE(q, "paket"), VC.einspurPaket(VC.einspurAbleiten(q.PK), q.PK, q.KK, VC.einspurBahnen(q.PK, q.KK), M, M.paint))),
+        },
     ];
+}
+// das erste abweichende Stück (der Griff nennt es neben ABWEICHT)
+const ERSTE = { wo: "" };
+// (rein bis auf THREE) die Körper zweier Bauten Stück für Stück in ihrer Reihe: Welt-Box, Ecken-Zahl, Name und Stoff — die größte
+// Abweichung der Boxen; eine andere Zahl der Stücke, ein anderer Name, Stoff oder eine andere Ecken-Zahl zählt unendlich
+function stueckeVon(g, M) {
+    const name = new Map(Object.keys(M).map((k) => [M[k], k]));
+    const aus = [];
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+        if (!o.isMesh) return;
+        const b = new THREE.Box3().setFromObject(o);
+        const m = o.material;
+        aus.push({ b: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z], n: o.geometry.attributes.position.count, tag: o.userData.tag || "", stoff: name.get(m) || "#" + m.color.getHexString() });
+    });
+    return aus;
+}
+function koerperAbweichung(e, k, M) {
+    const a = stueckeVon(e, M),
+        b = stueckeVon(k, M);
+    const nenne = (s) => ((ERSTE.wo = ERSTE.wo || s), Infinity);
+    let m = 0;
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        const x = a[i],
+            y = b[i];
+        if (x.n !== y.n || x.tag !== y.tag || x.stoff !== y.stoff) return nenne(`Stück ${i}: Entwurf ${x.tag}/${x.stoff}/${x.n} ↔ Kern ${y.tag}/${y.stoff}/${y.n}`);
+        for (let j = 0; j < 6; j++) m = Math.max(m, Math.abs(x.b[j] - y.b[j]));
+        if (m > SCHWELLE) ERSTE.wo = ERSTE.wo || `Stück ${i} (${x.tag}/${x.stoff}): Box ${x.b.map((v) => v.toFixed(3))} ↔ ${y.b.map((v) => v.toFixed(3))}`;
+    }
+    return a.length !== b.length ? nenne(`Stücke: Entwurf ${a.length} ↔ Kern ${b.length}`) : m;
 }
 const GEGENSTAND = { moos: moosGesetze, motorrad: motorradGesetze };
 // der Kern je Gegenstand: das Moos rechnet der Gelände-Kern, das Motorrad der Fahrzeug-Kern (mit THREE wie im Studio)
@@ -239,7 +309,9 @@ function abgleich(gegenstand, quelle, GK, n = 100) {
     const bau = GEGENSTAND[gegenstand];
     if (!bau) throw new Error("entwurf-abgleich: kein Abgleich für „" + gegenstand + "“ (" + Object.keys(GEGENSTAND).join(", ") + ")");
     const gesetze = bau(quelle, GK).map((g) => {
+        ERSTE.wo = "";
         const a = g.punkte(n);
+        if (ERSTE.wo) console.log("  erstes abweichendes Stück in " + g.name + ": " + ERSTE.wo);
         const max = a.reduce((m, x) => (x > m || x !== x ? x : m), 0);
         return { name: g.name, punkte: a.length, gleich: a.filter((x) => x <= SCHWELLE).length, max };
     });
@@ -278,20 +350,23 @@ if (require.main === module) {
         const feuert = VC.einspurLageHaelt(0, a, 9.81), still = VC.einspurLageHaelt(-Math.atan(a / 9.81), a, 9.81), klein = VC.einspurLageHaelt(0, 0.3, 9.81); // prettier-ignore
         nerv = !!feuert && !still && !klein;
         console.log(`${nerv ? "NERV" : "NERV TAUB"} einspurLageHaelt: provoziert ${feuert ? "feuert („" + feuert + "“)" : "SCHWEIGT"} · im Gesetz ${still ? "FEUERT" : "still"} · unter 3° ${klein ? "FEUERT" : "still"}`); // prettier-ignore
-        // der Selbsttest der Schale (einspurSchaleHaelt, Bodenfreiheit + EINSPUR_LUFT zum eingefederten Rad): jede Gattung im Gesetz
-        // schweigt, die um 0,12 m gesenkte Schale feuert
+        // der Selbsttest der Haut (einspurHautHaelt, Lehre Bodenfreiheit / Rad-Ø, fail unter 0,182): jede Gattung × Kultur im Gesetz
+        // schweigt, die um 0,12 m gesenkte Haut feuert
         const laut = [];
         let prov = null;
+        const M = VC.materials();
         for (const id of Object.keys(VC.PRESETS).filter((k) => VC.PRESETS[k].fx && VC.PRESETS[k].fx.einspur)) {
-            const P = VC.einspurForm(Object.assign({}, VC.DEFAULT_P, VC.BASE_P, VC.PRESETS[id].s, VC.PRESETS[id].fx)), D = VC.einspurAbleiten(P), S = VC.einspurSchale(P, D); // prettier-ignore
-            const b = VC.einspurSchaleHaelt(S, D, P);
-            if (b) laut.push(id + ": " + b);
-            const tief = { saum: S.saum, teile: S.teile.map((t) => ({ name: t.name, pts: t.pts.map((p) => [p[0], p[1] - 0.12]), b: t.b })) };
-            prov = prov || VC.einspurSchaleHaelt(tief, D, P);
+            const P = VC.einspurForm(Object.assign({}, VC.DEFAULT_P, VC.BASE_P, VC.PRESETS[id].s, VC.PRESETS[id].fx)), D = VC.einspurAbleiten(P); // prettier-ignore
+            for (const ku of Object.keys(VC.EINSPUR_KULTUR)) {
+                const minY = new THREE.Box3().setFromObject(VC.einspurHaut(D, P, VC.EINSPUR_KULTUR[ku], M, M.paint)).min.y;
+                const b = VC.einspurHautHaelt(minY, P);
+                if (b) laut.push(id + "/" + ku + ": " + b);
+                prov = prov || VC.einspurHautHaelt(minY - 0.12, P);
+            }
         }
-        const schale = !!prov && laut.length === 0;
-        nerv = nerv && schale;
-        console.log(`${schale ? "NERV" : "NERV TAUB"} einspurSchaleHaelt: provoziert ${prov ? "feuert („" + prov + "“)" : "SCHWEIGT"} · im Gesetz ${laut.length ? "FEUERT " + laut.join(" · ") : "still in allen Gattungen"}`); // prettier-ignore
+        const haut = !!prov && laut.length === 0;
+        nerv = nerv && haut;
+        console.log(`${haut ? "NERV" : "NERV TAUB"} einspurHautHaelt: provoziert ${prov ? "feuert („" + prov + "“)" : "SCHWEIGT"} · im Gesetz ${laut.length ? "FEUERT " + laut.join(" · ") : "still in allen Gattungen und Kulturen"}`); // prettier-ignore
     }
     process.exitCode = r.gleich === r.von && nerv ? 0 : 1;
 }
