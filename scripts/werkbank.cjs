@@ -428,6 +428,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const S = require("./lib/entwurf-saug.cjs"); // Ordner → Lücken-Liste in EINEM Ruf (SCHLANGE A69)
         if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Block-Entwurf trägt lehren n von m, Dreiecke je Nähe, unbesäten Zufall mit Zeile und den Abgleich ohne Hand-Eintrag; ein Entwurf ohne Block trägt dieselbe Liste aus dem Quelltext"); // prettier-ignore
         if (!a[1] && !hat("alle")) throw new Absage("entwurf saug <gegenstand>|--alle — die Lücken-Liste des Entwurfs gegen Studio und Welt (Leser mit Datei:Zeile)");
+        // (platz2, A74) `--heben [--nach <datei>]`: das Blatt der Vorlage — reine Funktionen, PARAMETER, Zufall an p.saat, TEILE, STOFFE, ZWILLING
+        if (hat("heben")) return console.log(S.hebenBericht(S.heben(a[1], { nach: argv.includes("--nach") ? argv[argv.indexOf("--nach") + 1] : null }))); // prettier-ignore
         const namen = a[1] === "--alle" || hat("alle") ? S.entwuerfe() : [a[1]];
         return console.log(namen.map((g) => S.bericht(S.saug(g))).join("\n\n"));
     }

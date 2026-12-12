@@ -14,6 +14,7 @@ const WURZEL = path.resolve(__dirname, "..", "..");
 const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
 const NAEHEN = [1, 0.3, 0.05];
 const FRIST_MS = 10000;
+const BAU_MS = 1500;
 
 // (rein) Zeile (1-basiert) des Zeichens i
 const zeileAn = (src, i) => {
@@ -200,17 +201,32 @@ function saugBlock(block, naehen = NAEHEN) {
             aus.fehler.push("lehren(p) wirft: " + e.message);
         }
     else aus.fehler.push("lehren fehlt im Block");
-    if (K.build)
-        aus.bau = naehen.map((naehe) => {
+    // (platz2, A74) build laeuft IM Kontext unter BAU_MS, die kleinste Naehe zuerst; reisst sie, sind die groesseren laut uebersprungen —
+    // die Kosten des Aufsaugers haengen am Griff, nie an der Groesse des Werks (Nielsen 1993: Antwort <= 10 s, sonst verliert der Nutzer den Faden).
+    if (K.build) {
+        ctx.__K = K;
+        const bau = new Map();
+        let riss = null;
+        for (const naehe of [...naehen].sort((a, b) => a - b)) {
+            if (riss) {
+                bau.set(naehe, { naehe, fehler: "nicht gebaut: Naehe " + riss.naehe + " riss schon die Grenze " + BAU_MS + " ms" });
+                continue;
+            }
             const t0 = process.hrtime.bigint();
             try {
-                const b = K.build(p, naehe);
-                return { naehe, dreiecke: dreiecke(b), ms: Number(process.hrtime.bigint() - t0) / 1e6 };
+                ctx.__p = p;
+                ctx.__n = naehe;
+                const b = vm.runInContext("__K.build(__p, __n)", ctx, { timeout: BAU_MS });
+                bau.set(naehe, { naehe, dreiecke: dreiecke(b), ms: Number(process.hrtime.bigint() - t0) / 1e6 });
             } catch (e) {
-                return { naehe, fehler: e.message };
+                const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+                if (/timed out/.test(e.message)) riss = { naehe, ms };
+                bau.set(naehe, { naehe, fehler: riss && riss.naehe === naehe ? "Zeitgrenze " + BAU_MS + " ms gerissen nach " + ms.toFixed(0) + " ms" : e.message, ms });
             }
-        });
-    else aus.fehler.push("build fehlt im Block");
+        }
+        aus.bau = naehen.map((n) => bau.get(n));
+        if (riss) aus.fehler.push("BAU Naehe " + riss.naehe + " riss die Zeitgrenze " + BAU_MS + " ms — groessere Naehen nicht gebaut");
+    } else aus.fehler.push("build fehlt im Block");
     aus.zufall = [...new Set(zufall)].sort((a, b) => a - b);
     aus.K = K;
     aus.ctx = ctx;
@@ -334,11 +350,18 @@ function kernZwilling(name) {
         }
     return null;
 }
-function abw(a, b) {
-    if (typeof a === "number" && typeof b === "number") return Math.abs(a - b);
+// (rein) die größte Abweichung zweier Werte: Zahl, Feld (Länge gleich), Objekt (Tiefe ≤ 8); zwei Funktionen gelten gleich
+function abw(a, b, tiefe = 0) {
+    if (typeof a === "number" && typeof b === "number") return a === b || (a !== a && b !== b) ? 0 : a !== a || b !== b ? Infinity : Math.abs(a - b);
+    if (typeof a === "function" && typeof b === "function") return 0;
     if (a && b && typeof a === "object" && typeof b === "object") {
+        if (tiefe > 8) return 0;
+        if (Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== b.length)) return Infinity;
         let m = 0;
-        for (const k of Object.keys(a)) m = Math.max(m, abw(a[k], b[k]));
+        for (const k of Object.keys(a)) {
+            m = Math.max(m, abw(a[k], b[k], tiefe + 1));
+            if (m === Infinity) break;
+        }
         return m;
     }
     return a === b ? 0 : Infinity;
@@ -392,6 +415,759 @@ function nurCode(src) {
     let aus = src.replace(/<style[\s\S]*?<\/style>/gi, leer);
     if (/<script/i.test(aus)) aus = aus.replace(/(^|<\/script>)([\s\S]*?)(<script[^>]*>|$)/gi, (m, a, b, c) => a + leer(b) + c);
     return aus.replace(/\/\*[\s\S]*?\*\//g, leer).replace(/(^|[^:"'\\])\/\/[^\n]*/g, (m, a) => a + leer(m.slice(a.length)));
+}
+
+// ── HEBEN (SCHLANGE A74, Glied Studios/Rezept): der Entwurf wird EIN Blatt — eine Vorlage, nie ein Kern, nie gelandet, von keiner
+// Seite geladen. Reine Funktionen in Abhängigkeits-Folge, in node lauffähig, je Gesetz gegen den Kern-Zwilling an Saat-Punkten
+// (Feathers 2004, Working Effectively with Legacy Code: Extract Function + Charakterisierungs-Test) · PARAMETER mit Zeile · Zufall
+// an p.saat · die Form-Rufe als Teile-Liste · je Stoff ein Name der STOFF-Tafel oder der nächste nach CIEDE2000 als lauter Vorschlag
+// (Sharma, Wu, Dalal 2005: Paar 1 = 2,0425; ≈ 1 ΔE00 ist die Schwelle des Auges).
+const UNREIN_HEBEN = new RegExp(UNREIN.source.replace("|Math\\.random", ""));
+const SCHLUESSEL = new Set("break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new return super switch this throw try typeof var void while with yield async await of null true false static".split(" ")); // prettier-ignore
+const GLOBAL = new Set("Math Object Array Number String Boolean JSON Map Set WeakMap WeakSet Symbol Infinity NaN undefined isFinite isNaN parseInt parseFloat Float32Array Float64Array Uint8Array Uint16Array Uint32Array Int8Array Int16Array Int32Array Uint8ClampedArray ArrayBuffer DataView Error TypeError RangeError Promise BigInt Reflect console arguments globalThis structuredClone".split(" ")); // prettier-ignore
+const FORM = { Box: "quader", Cylinder: "zylinder", Sphere: "kugel", Torus: "torus", Cone: "kegel", Plane: "ebene", Circle: "scheibe", Ring: "ring", Tube: "rohr", Lathe: "drehkörper", Extrude: "extrusion", Capsule: "kapsel", Buffer: "puffer", Edges: "kanten", Shape: "fläche", Octahedron: "oktaeder", Icosahedron: "ikosaeder", Dodecahedron: "dodekaeder", TorusKnot: "torusknoten" }; // prettier-ignore
+const ROLLE = [
+    [/^(m|mat|mt|material|stoff)$/i, "stoff"],
+    [/^(g|grp|group|par|parent|ziel|into)$/i, "in"],
+    [/^(c?[xyz]\d?|[xyz][0-9ab]|p\d?|pos\w*|a|b|von|bis|axis|achse|rot\w*|r[xyz])$/i, "lage"],
+];
+const KOPF = [
+    "var p = { saat: 1 };",
+    "// Mulberry32 (Ettinger 2017): die besäte Folge; zufall() ersetzt jedes Math.random() des Entwurfs",
+    "function __folge(s) { s = s >>> 0; return function () { s = (s + 0x6d2b79f5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }", // prettier-ignore
+    "var zufall = __folge(p.saat);",
+    "function saeen(neu) { p = Object.assign({ saat: 1 }, neu); zufall = __folge(p.saat); return p; }",
+].join("\n");
+
+// (rein) Zeichenketten und Script-Marken werden Leerzeichen (gleiche Länge, Zeilen bleiben); ' und " enden spätestens am Zeilenende
+function ohneText(code) {
+    const a = code.split("");
+    for (let k = 0; k < a.length; k++) {
+        const c = a[k];
+        if (c !== '"' && c !== "'" && c !== "`") continue;
+        let e = k + 1;
+        while (e < a.length && a[e] !== c && !(c !== "`" && a[e] === "\n")) e += a[e] === "\\" ? 2 : 1;
+        for (let j = k + 1; j < e && j < a.length; j++) if (a[j] !== "\n") a[j] = " ";
+        k = e;
+    }
+    return a.join("").replace(/<\/?script[^>]*>/gi, (m) => " ".repeat(m.length));
+}
+// (rein) Tiefe der Klammern vor jedem Zeichen
+function tiefen(t) {
+    const d = new Int16Array(t.length + 1);
+    let z = 0;
+    for (let k = 0; k < t.length; k++) {
+        d[k] = z;
+        const c = t[k];
+        if (c === "{" || c === "(" || c === "[") z++;
+        else if (c === "}" || c === ")" || c === "]") z = Math.max(0, z - 1);
+    }
+    d[t.length] = z;
+    return d;
+}
+// (rein) vom Index der öffnenden Klammer bis zur schließenden (auf ohneText-Text)
+function klammerZu(t, a) {
+    let z = 0;
+    for (let k = a; k < t.length; k++) {
+        const c = t[k];
+        if (c === "(" || c === "[" || c === "{") z++;
+        else if ((c === ")" || c === "]" || c === "}") && --z === 0) return k;
+    }
+    return -1;
+}
+// (rein) die Argumente eines Rufs zwischen a = "(" und e = ")", Text aus dem Original
+function argumente(t, src, a, e) {
+    const aus = [];
+    let z = 0,
+        s = a + 1;
+    for (let k = a + 1; k <= e; k++) {
+        const c = t[k];
+        if (k === e || (z === 0 && c === ",")) {
+            const x = src.slice(s, k).trim();
+            if (x) aus.push({ text: x, von: s, bis: k });
+            s = k + 1;
+        } else if (c === "(" || c === "[" || c === "{") z++;
+        else if (c === ")" || c === "]" || c === "}") z--;
+    }
+    return aus;
+}
+// (rein) Zeile je Index über die Zeilen-Anfänge (binär)
+function zeilenRechner(src) {
+    const za = [0];
+    for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) za.push(i + 1);
+    return (i) => {
+        let lo = 0,
+            hi = za.length - 1;
+        while (lo < hi) {
+            const m = (lo + hi + 1) >> 1;
+            if (za[m] <= i) lo = m;
+            else hi = m - 1;
+        }
+        return lo + 1;
+    };
+}
+// (rein) die Deklarationen auf oberster Ebene: function · const/let/var (je Deklarator) · class → { name, art, von, bis, init, fn }
+function oberDeklarationen(t) {
+    const d = tiefen(t);
+    const aus = [];
+    const re = /\b(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(|\b(const|let|var|class)\s+/g;
+    let m;
+    while ((m = re.exec(t))) {
+        if (d[m.index] !== 0 || /[\w$.]/.test(t[m.index - 1] || "")) continue;
+        if (m[1]) {
+            const e = klammerEnde(t, re.lastIndex);
+            if (e < 0) continue;
+            aus.push({ name: m[1], art: "function", von: m.index, bis: e, init: m.index, fn: true });
+            re.lastIndex = e;
+            continue;
+        }
+        if (m[2] === "class") {
+            const n = t.slice(re.lastIndex).match(/^([A-Za-z_$][\w$]*)/);
+            const e = klammerEnde(t, re.lastIndex);
+            if (n && e > 0) aus.push({ name: n[1], art: "class", von: m.index, bis: e, init: m.index, fn: false });
+            if (e > 0) re.lastIndex = e;
+            continue;
+        }
+        const a = re.lastIndex;
+        let e = a;
+        for (; e < t.length; e++) {
+            if (d[e] !== 0) continue;
+            const c = t[e];
+            if (c === ";") break;
+            if (c === "\n") {
+                const vor = t.slice(a, e).replace(/\s+$/, "").slice(-1);
+                const nach = (t.slice(e, e + 400).match(/^\s*(\S)/) || [])[1] || "";
+                if (vor && !/[=,+\-*/?:&|(<>!{[]/.test(vor) && !/[.,?:+\-*/&|=)\]}]/.test(nach)) break;
+            }
+        }
+        let s = a;
+        for (let k = a; k <= e; k++) {
+            if (k < e && !(d[k] === 0 && t[k] === ",")) continue;
+            const stueck = t.slice(s, k);
+            const n = stueck.match(/^\s*([A-Za-z_$][\w$]*)\s*(=)?/);
+            if (n) {
+                const init = n[2] ? s + n[0].length : -1;
+                const it = init >= 0 ? t.slice(init, k) : "";
+                aus.push({ name: n[1], art: m[2], von: s, bis: k, init, fn: /^\s*(async\s+)?(function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/.test(it) });
+            } else {
+                const ent = stueck.match(/^\s*[{[]([^=]*)[}\]]\s*=/);
+                if (ent) for (const nm of ent[1].match(/[A-Za-z_$][\w$]*/g) || []) aus.push({ name: nm, art: m[2], von: s, bis: k, init: -1, fn: false, entpackt: true }); // prettier-ignore
+            }
+            s = k + 1;
+        }
+        re.lastIndex = Math.max(e, re.lastIndex);
+    }
+    return aus;
+}
+// (rein) die freien Namen eines Stücks (ohneText-Text): nicht Eigenschaft, nicht Schlüssel, nicht Schlüsselwort, nicht global, nicht lokal
+function freieNamen(t) {
+    const lokal = new Set();
+    const nimm = (s) => s.split(",").forEach((x) => (x.split("=")[0].match(/[A-Za-z_$][\w$]*/g) || []).forEach((n) => lokal.add(n)));
+    // Vorausschau statt Verbrauch: `const a=(()=>{const k1=2…` traegt die innere Deklaration in derselben Zeile
+    for (const m of t.matchAll(/\b(?:const|let|var)\s+(?=([^;\n]*))/g))
+        for (const st of m[1].split(",")) {
+            const n = st.match(/^\s*([A-Za-z_$][\w$]*)\s*(=|$|\b(?:of|in)\b)/);
+            if (n) lokal.add(n[1]);
+        }
+    for (const m of t.matchAll(/\b(?:const|let|var)\s*([{[][^=;]*?[}\]])\s*(?:=|\b(?:of|in)\b)/g)) nimm(m[1]);
+    for (const m of t.matchAll(/\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)?\s*\(([^)]*)\)/g)) {
+        if (m[1]) lokal.add(m[1]);
+        nimm(m[2]);
+    }
+    for (const m of t.matchAll(/\(([^()]*)\)\s*=>/g)) nimm(m[1]);
+    for (const m of t.matchAll(/([A-Za-z_$][\w$]*)\s*=>/g)) lokal.add(m[1]);
+    for (const m of t.matchAll(/\bcatch\s*\(([^)]*)\)/g)) nimm(m[1]);
+    const frei = new Set();
+    for (const m of t.matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g)) {
+        const n = m[0];
+        if (SCHLUESSEL.has(n) || GLOBAL.has(n) || lokal.has(n)) continue;
+        let j = m.index - 1;
+        while (j >= 0 && /\s/.test(t[j])) j--;
+        if (t[j] === "." && t.slice(j - 2, j + 1) !== "...") continue;
+        const nach = t.slice(m.index + n.length, m.index + n.length + 40).match(/^\s*(\S)/);
+        if (nach && nach[1] === ":" && (t[j] === "{" || t[j] === ",")) continue;
+        frei.add(n);
+    }
+    return frei;
+}
+// (rein) ein const-Behaelter, den irgendwo eine Zuweisung oder ein Mutator trifft, ist Zustand — nur das Parameter-Objekt nicht (es ist die Eingabe, im Blatt saeen(P))
+function veraendert(t, name, auchP = false) {
+    if (!auchP && /^(P|p|PARAMETER|PARAMS|params)$/.test(name)) return false;
+    const n = name.replace(/\$/g, "\\$");
+    return new RegExp("(?<![\\w$.])" + n + "(?:\\s*\\.\\s*[\\w$]+|\\s*\\[[^\\]\\n]*\\])+\\s*(?:[-+*/|&]?=(?!=)|\\+\\+|--)|(?<![\\w$.])" + n + "\\s*\\.\\s*(?:add|push|set|delete|clear|splice|pop|shift|unshift|sort|reverse|fill)\\s*\\(").test(t); // prettier-ignore
+}
+// (rein) je Deklaration der Grund, der sie unrein macht (null = rein): Zustand, Welt-Griff, oder ein Ruf auf Unreines
+function reinheit(decls, t) {
+    const by = new Map();
+    for (const d of decls) if (!by.has(d.name)) by.set(d.name, d);
+    const memo = new Map();
+    const pfad = new Set();
+    const pruef = (d) => {
+        if (memo.has(d.name)) return memo.get(d.name);
+        if (pfad.has(d.name)) return null;
+        pfad.add(d.name);
+        let r = null;
+        if (d.art === "let" || d.art === "var") r = "Zustand " + d.art + " " + d.name;
+        else if (d.art === "class") r = "Klasse";
+        else if (d.art === "const" && !d.fn && veraendert(t, d.name)) r = "Zustand const " + d.name + " (wird veraendert)";
+        else if (d.entpackt) r = "Entpackung";
+        else {
+            const koerper = t.slice(d.init >= 0 ? d.init : d.von, d.bis);
+            const u = koerper.match(UNREIN_HEBEN);
+            if (u) r = u[0];
+            // wer einen freien Namen beschreibt (auch das Parameter-Objekt: `P.kultur = …`), hat eine Wirkung, keinen Wert
+            else if (d.fn) for (const n of d.frei) if (veraendert(koerper, n, true)) (r = r || "schreibt " + n);
+        }
+        if (!r)
+            for (const n of d.frei) {
+                const z = by.get(n);
+                if (!z) r = "kennt " + n + " nicht";
+                else if (z.art === "let" || z.art === "var") r = "liest Zustand " + n;
+                else if (z.art === "const" && !z.fn && veraendert(t, n)) r = "liest Zustand " + n + " (const, wird veraendert)";
+                else {
+                    const g = pruef(z);
+                    if (g) r = "ruft " + n + " → " + g.split(" → ").slice(0, 2).join(" → ");
+                }
+                if (r) break;
+            }
+        pfad.delete(d.name);
+        memo.set(d.name, r);
+        return r;
+    };
+    for (const d of decls) pruef(d);
+    return memo;
+}
+function parameterVon(t, d) {
+    const s = t.slice(d.init >= 0 ? d.init : d.von, d.bis);
+    const m = s.match(/^\s*(?:async\s+)?function\s*\*?\s*[\w$]*\s*\(([^)]*)\)/) || s.match(/^\s*(?:async\s+)?\(([^)]*)\)\s*=>/) || s.match(/^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/); // prettier-ignore
+    return m ? m[1].split(",").map((x) => x.split("=")[0].replace(/[{}[\]\s.]/g, "")).filter(Boolean) : [];
+}
+// (rein) CIE Lab (D65) aus linearem RGB und aus sRGB-Hex (IEC 61966-2-1)
+function labAusLinear(v) {
+    const [r, g, b] = v;
+    const X = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b,
+        Y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+        Z = 0.0193339 * r + 0.119192 * g + 0.9503041 * b;
+    const f = (x) => (x > 216 / 24389 ? Math.cbrt(x) : ((24389 / 27) * x + 16) / 116);
+    const fx = f(X / 0.95047),
+        fy = f(Y),
+        fz = f(Z / 1.08883);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+const linAusHex = (hex) => [16, 8, 0].map((s) => ((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))(((hex >> s) & 255) / 255));
+// (rein) CIEDE2000 (Sharma, Wu, Dalal 2005, Gl. 1–22)
+function dE00(x, y) {
+    const [L1, a1, b1] = x,
+        [L2, a2, b2] = y;
+    const rad = Math.PI / 180;
+    const Cm = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2;
+    const G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7)));
+    const a1p = (1 + G) * a1,
+        a2p = (1 + G) * a2;
+    const C1p = Math.hypot(a1p, b1),
+        C2p = Math.hypot(a2p, b2);
+    const h = (u, v) => (u === 0 && v === 0 ? 0 : (Math.atan2(v, u) / rad + 360) % 360);
+    const h1p = h(a1p, b1),
+        h2p = h(a2p, b2);
+    let dhp = 0;
+    if (C1p * C2p !== 0) {
+        dhp = h2p - h1p;
+        if (dhp > 180) dhp -= 360;
+        else if (dhp < -180) dhp += 360;
+    }
+    const dLp = L2 - L1,
+        dCp = C2p - C1p,
+        dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp / 2) * rad);
+    const Lm = (L1 + L2) / 2,
+        Cmp = (C1p + C2p) / 2;
+    let hm = h1p + h2p;
+    if (C1p * C2p !== 0) hm = (Math.abs(h1p - h2p) > 180 ? hm + (hm < 360 ? 360 : -360) : hm) / 2;
+    const T = 1 - 0.17 * Math.cos((hm - 30) * rad) + 0.24 * Math.cos(2 * hm * rad) + 0.32 * Math.cos((3 * hm + 6) * rad) - 0.2 * Math.cos((4 * hm - 63) * rad); // prettier-ignore
+    const dTh = 30 * Math.exp(-(((hm - 275) / 25) ** 2));
+    const RC = 2 * Math.sqrt(Cmp ** 7 / (Cmp ** 7 + 25 ** 7));
+    const SL = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2),
+        SC = 1 + 0.045 * Cmp,
+        SH = 1 + 0.015 * Cmp * T;
+    const RT = -Math.sin(2 * dTh * rad) * RC;
+    return Math.sqrt((dLp / SL) ** 2 + (dCp / SC) ** 2 + (dHp / SH) ** 2 + RT * (dCp / SC) * (dHp / SH));
+}
+const UNBELICHTET = /^(MeshBasic|LineBasic|LineDashed|Sprite|Points|Shader|RawShader)Material$/;
+// die STOFF-Tafel der Welt mit Farbe: der Kern antwortet (materials(), Farben linear wie three.js sie hält)
+function weltTafel() {
+    try {
+        const M = require(path.join(WURZEL, "scripts", "lib", "welt-boot.cjs")).studioKern("vehicle-core.js", "__vehicleCore").materials();
+        return Object.keys(M)
+            .filter((k) => M[k] && M[k].color)
+            .map((k) => ({ name: k, lab: labAusLinear([M[k].color.r, M[k].color.g, M[k].color.b]), unbelichtet: UNBELICHTET.test(M[k].type || "") }));
+    } catch {
+        return [];
+    }
+}
+// (rein) der Name in der Tafel: gleich benannt → Tafel; sonst der nächste nach ΔE00 in derselben Licht-Klasse → Vorschlag
+function stoffName(name, hex, unbelichtet, tafel) {
+    const gleich = tafel.find((e) => e.name.toLowerCase() === String(name).toLowerCase());
+    if (gleich) return { tafel: gleich.name, art: "Tafel", de: 0 };
+    const lab = labAusLinear(linAusHex(hex));
+    const klasse = tafel.filter((e) => e.unbelichtet === unbelichtet);
+    let best = null;
+    for (const e of klasse.length ? klasse : tafel) {
+        const de = dE00(lab, e.lab);
+        if (!best || de < best.de) best = { tafel: e.name, art: "Vorschlag", de: +de.toFixed(2) };
+    }
+    return best || { tafel: null, art: "ohne Tafel", de: null };
+}
+// (rein) der Kern-Zwilling im Kern-Text: ein Kommentar „<name> des Entwurfs“ vor einer function (≤ 15 Zeilen), sonst gleicher Name
+// nach der Marke „entwurf/<gegenstand>“ → { kname, pos } | null
+function zwillingName(txt, name, marke) {
+    const zeilen = txt.split("\n");
+    // der Name als Verweis, nie als Ruf (`smooth(−0,35, …)` in einer Zeilen-Notiz nennt kein Gesetz), nur in reinen Kommentar-Zeilen
+    const reN = new RegExp("\\b" + name.replace(/\$/g, "\\$") + "\\b(?!\\s*\\()");
+    const streng = new RegExp("\\b" + name.replace(/\$/g, "\\$") + "\\)?\\s+des Entwurfs", "i");
+    for (const pass of [streng, null]) {
+        let pos = 0;
+        for (let i = 0; i < zeilen.length; i++) {
+            const z = zeilen[i];
+            const ok = /^\s*(\/\/|\/?\*)/.test(z) && (pass ? pass.test(z) : /des Entwurfs/i.test(z) && reN.test(z));
+            if (ok) {
+                let p2 = pos;
+                for (let j = i; j < Math.min(zeilen.length, i + 16); j++) {
+                    const f = zeilen[j].match(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/);
+                    if (f) return { kname: f[1], pos: p2 + f.index };
+                    p2 += zeilen[j].length + 1;
+                }
+            }
+            pos += z.length + 1;
+        }
+    }
+    const a = txt.indexOf(marke);
+    if (a < 0) return null;
+    const re = new RegExp("\\bfunction\\s+" + name.replace(/\$/g, "\\$") + "\\s*\\(", "g");
+    re.lastIndex = a;
+    const m = re.exec(txt);
+    return m ? { kname: name, pos: m.index } : null;
+}
+// die Kern-Zwillinge eines Gegenstands: nur Kerne, die „entwurf/<g>“ nennen; die Funktion aus ihrem Namensraum (Tiefe ≤ 2),
+// bei mehreren gleichnamigen die, deren Text an der gefundenen Stelle steht
+function zwillingeVon(gegenstand) {
+    let man;
+    try {
+        man = JSON.parse(fs.readFileSync(path.join(WURZEL, "cores.manifest.json"), "utf8"));
+    } catch {
+        return () => null;
+    }
+    const marke = "entwurf/" + gegenstand;
+    const quellen = [];
+    for (const k of man)
+        for (const s of k.scripts || []) {
+            let txt;
+            try {
+                txt = fs.readFileSync(path.join(WURZEL, s), "utf8");
+            } catch {
+                continue;
+            }
+            if (txt.includes(marke)) quellen.push({ k, s, txt, ns: undefined });
+        }
+    return (name) => {
+        for (const q of quellen) {
+            const z = zwillingName(q.txt, name, marke);
+            if (!z) continue;
+            if (q.ns === undefined)
+                try {
+                    q.ns = require("./welt-boot.cjs").studioKern(q.k.vertrag || q.s, q.k.ns) || null;
+                } catch {
+                    q.ns = null;
+                }
+            const kand = [];
+            const sieh = (o, tiefe) => {
+                if (!o || tiefe > 2) return;
+                for (const k of Object.keys(o)) {
+                    let v;
+                    try {
+                        v = o[k];
+                    } catch {
+                        continue;
+                    }
+                    if (k === z.kname && typeof v === "function") kand.push(v);
+                    else if (v && typeof v === "object" && !Array.isArray(v) && !ArrayBuffer.isView(v)) sieh(v, tiefe + 1);
+                }
+            };
+            sieh(q.ns, 0);
+            const f = kand.find((g) => q.txt.startsWith(String(g), z.pos)) || (kand.length === 1 ? kand[0] : null);
+            if (f) return { f, kname: z.kname, wo: q.s + ":" + q.txt.slice(0, z.pos).split("\n").length, kern: q.k.id };
+        }
+        return null;
+    };
+}
+
+// (rein bis auf das Laden im vm) der Entwurfs-Text → das Blatt mit allen Tafeln; o.tafel / o.zwilling für den Selbsttest
+function hebeQuelle(src, gegenstand, o = {}) {
+    const code = nurCode(src);
+    const t = ohneText(code);
+    const zeile = zeilenRechner(src);
+    const decls = oberDeklarationen(t);
+    for (const d of decls) {
+        d.frei = [...freieNamen(t.slice(d.init >= 0 ? d.init : d.von, d.bis))].filter((n) => n !== d.name);
+        d.zeile = zeile(d.von);
+    }
+    const grund = reinheit(decls, t);
+    const by = new Map();
+    for (const d of decls) if (!by.has(d.name)) by.set(d.name, d);
+    const huelle = (i) => decls.find((d) => d.von <= i && i < d.bis) || null;
+    // die reinen Deklarationen in Abhängigkeits-Folge, jede einzeln im vm geladen (ein Fehler trifft nur sie, mit Grund)
+    const rein = [...by.values()].filter((d) => !grund.get(d.name) && (d.art === "function" || d.art === "const"));
+    const byR = new Map(rein.map((d) => [d.name, d]));
+    const reihe = [];
+    const besucht = new Set();
+    const besuche = (d) => {
+        if (besucht.has(d.name)) return;
+        besucht.add(d.name);
+        for (const n of d.frei) if (byR.has(n)) besuche(byR.get(n));
+        reihe.push(d);
+    };
+    rein.forEach(besuche);
+    let zufallStellen = 0;
+    const stueck = (d) => {
+        const s = d.art === "function" ? src.slice(d.von, d.bis) : "var " + d.name + " = " + src.slice(d.init, d.bis).trim().replace(/;$/, "") + ";";
+        return s.replace(/Math\.random\(\)/g, () => (zufallStellen++, "zufall()"));
+    };
+    const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {}, info() {} } });
+    vm.runInContext(KOPF, ctx);
+    const geladen = [];
+    const fehler = new Map();
+    for (const d of reihe) {
+        const s = stueck(d);
+        try {
+            vm.runInContext(s, ctx, { timeout: 500 });
+            geladen.push({ d, s });
+        } catch (e) {
+            fehler.set(d.name, "lädt nicht: " + String((e && e.message) || e).slice(0, 70));
+        }
+    }
+    const imBlatt = new Set(geladen.map((x) => x.d.name));
+    // die flache Liste (funktionen()) → je Funktion lauffähig oder ihr Grund
+    const flach = funktionen(code).filter((f) => f.rein);
+    const liste = flach.map((f) => {
+        const d = by.get(f.name);
+        if (d && d.zeile === f.zeile) return { name: f.name, zeile: f.zeile, lauf: imBlatt.has(f.name), grund: imBlatt.has(f.name) ? "" : grund.get(f.name) || fehler.get(f.name) || "nicht oben" }; // prettier-ignore
+        const vor = src.split("\n").slice(0, f.zeile - 1).join("\n").length + 1;
+        const h = huelle(vor);
+        return { name: f.name, zeile: f.zeile, lauf: !!h && imBlatt.has(h.name), grund: h ? (imBlatt.has(h.name) ? "" : "in " + h.name + ": " + (grund.get(h.name) || fehler.get(h.name))) : "nicht oben", in: h ? h.name : null }; // prettier-ignore
+    });
+    // PARAMETER: die Einträge der Tafel P (oder PARAMETER) mit Wert und Zeile
+    const pd = by.get("P") || by.get("PARAMETER");
+    const parameter = [];
+    if (pd && pd.init >= 0) {
+        const a = t.indexOf("{", pd.init);
+        const e = a >= 0 && a < pd.bis ? klammerZu(t, a) : -1;
+        if (e > 0)
+            for (const arg of argumente(t, src, a, e)) {
+                const m = arg.text.match(/^["']?([\w$]+)["']?\s*:\s*([\s\S]*)$/);
+                if (!m) continue;
+                let wert = m[2].trim();
+                try {
+                    const v = vm.runInNewContext("(" + wert + ")", {}, { timeout: 50 });
+                    if (v === null || ["number", "string", "boolean"].includes(typeof v) || Array.isArray(v)) wert = v;
+                } catch {}
+                parameter.push({ name: m[1], wert, zeile: zeile(arg.von) });
+            }
+    }
+    const pWert = (n) => (parameter.find((x) => x.name === n) || {}).wert;
+    // STOFFE: jedes `new …Material(` mit Name, Farbe, Licht-Klasse → Name der Tafel oder Vorschlag nach ΔE00
+    const tafel = o.tafel || weltTafel();
+    const stoffe = [];
+    for (const m of t.matchAll(/new\s+(?:THREE\.)?(\w*Material)\s*\(/g)) {
+        const a = m.index + m[0].length - 1;
+        const e = klammerZu(t, a);
+        const args = e > 0 ? src.slice(a + 1, e) : "";
+        const h = huelle(m.index);
+        const vor = t.slice(Math.max(0, m.index - 60), m.index).match(/([A-Za-z_$][\w$]*)\s*[:=]\s*$/);
+        const name = vor ? vor[1] : (h ? h.name : "oben") + "@Z" + zeile(m.index);
+        let hex = 0xffffff,
+            farbe = "Vorgabe weiß";
+        const c = args.match(/\bcolor\s*:\s*([^,}\n]+)/);
+        if (c) {
+            const v = c[1].trim();
+            const lit = (s) => (s.match(/0x([0-9a-fA-F]{6})\b/) || s.match(/#([0-9a-fA-F]{6})\b/) || [])[1];
+            let x = lit(v);
+            if (!x && /^P\.([\w$]+)$/.test(v)) x = ((n) => (typeof n === "number" ? n.toString(16).padStart(6, "0") : lit(String(n || ""))))(pWert(v.slice(2)));
+            if (!x && /^[A-Za-z_$][\w$]*$/.test(v) && h) {
+                const lok = src.slice(h.von, m.index).match(new RegExp("\\b(?:const|let|var)\\s+" + v + "\\s*=\\s*([^;\\n]+)"));
+                if (lok) x = lit(lok[1]) || (/^P\.([\w$]+)/.test(lok[1].trim()) ? ((n) => (typeof n === "number" ? n.toString(16).padStart(6, "0") : null))(pWert(lok[1].trim().slice(2).match(/^[\w$]+/)[0])) : null); // prettier-ignore
+                else if (parameterVon(t, h).includes(v)) farbe = "vom Rufer";
+            }
+            if (x) {
+                hex = parseInt(x, 16);
+                farbe = "0x" + x.toLowerCase();
+            } else if (farbe === "Vorgabe weiß") farbe = "offen: " + v.slice(0, 24);
+        }
+        const unbelichtet = UNBELICHTET.test(m[1]);
+        stoffe.push(Object.assign({ name, art3: m[1], zeile: zeile(m.index), farbe, unbelichtet }, stoffName(name, hex, unbelichtet, tafel)));
+    }
+    // TEILE: die Form-Helfer (eine THREE-Geometrie im Rumpf, oder eine kurze Hülle um einen Helfer) und jeder ihrer Rufe
+    const helfer = new Map();
+    for (const d of decls)
+        if (d.fn || d.art === "function") {
+            const g = t.slice(d.von, d.bis).match(/new\s+THREE\.(\w+?)(?:Buffer)?Geometry\s*\(/);
+            if (g) helfer.set(d.name, { form: FORM[g[1]] || g[1].toLowerCase(), params: parameterVon(t, d) });
+        }
+    for (let r = 0; r < 2; r++)
+        for (const d of decls)
+            if ((d.fn || d.art === "function") && !helfer.has(d.name) && d.bis - d.von < 400) {
+                const h = d.frei.find((n) => helfer.has(n));
+                if (h) helfer.set(d.name, { form: helfer.get(h).form, params: parameterVon(t, d) });
+            }
+    const teile = [];
+    if (helfer.size) {
+        const re = new RegExp("(?<![\\w$.])(" + [...helfer.keys()].map((n) => n.replace(/\$/g, "\\$")).join("|") + ")\\s*\\(", "g");
+        for (const m of t.matchAll(re)) {
+            if (/function\s*$/.test(t.slice(Math.max(0, m.index - 12), m.index))) continue;
+            const h = huelle(m.index);
+            if (h && helfer.has(h.name)) continue;
+            const a = m.index + m[0].length - 1;
+            const e = klammerZu(t, a);
+            if (e < 0) continue;
+            const H = helfer.get(m[1]);
+            const teil = { form: H.form, helfer: m[1], zeile: zeile(m.index), in: h ? h.name : "oben", lage: {}, mass: {}, stoff: null };
+            argumente(t, src, a, e).forEach((arg, i) => {
+                const pn = H.params[i] || "arg" + i;
+                const rolle = (ROLLE.find(([re2]) => re2.test(pn)) || [null, "mass"])[1];
+                const v = arg.text.length > 40 ? arg.text.slice(0, 39) + "…" : arg.text;
+                if (rolle === "stoff") {
+                    let s = arg.text;
+                    if (/^[A-Za-z_$][\w$]*$/.test(s) && h) {
+                        const lok = src.slice(h.von, m.index).match(new RegExp("\\b(?:const|let|var)\\s+" + s + "\\s*=\\s*([^;\\n]+)"));
+                        if (lok) s = lok[1].trim();
+                    }
+                    const k = s.match(/^[\w$]+\(\s*['"]([\w$]+)['"]/) || s.match(/\b[\w$]+\.([\w$]+)\b/) || s.match(/\[['"]([\w$]+)['"]\]/);
+                    teil.stoff = k ? k[1] : "offen: " + v;
+                } else if (rolle === "in") teil.in = v;
+                else teil[rolle][pn] = v;
+            });
+            const st = teil.stoff && stoffe.find((x) => x.name === teil.stoff);
+            teil.tafel = st ? st.tafel : teil.stoff && !/^offen/.test(teil.stoff) ? stoffName(teil.stoff, 0xffffff, false, tafel).tafel : null;
+            teile.push(teil);
+        }
+    }
+    // ZWILLING: je Funktion im Blatt ihr Gesetz im Kern
+    const zw = o.zwilling || zwillingeVon(gegenstand);
+    const zwilling = {};
+    const zwF = new Map();
+    for (const { d } of geladen)
+        if (d.art === "function" || d.fn) {
+            const z = zw(d.name);
+            if (z) {
+                zwilling[d.name] = z.wo + " " + z.kname;
+                zwF.set(d.name, z);
+            }
+        }
+    const namen = geladen.map((x) => x.d.name);
+    const blatt = [
+        "// HEBEN " + gegenstand + " — Vorlage aus artifacts/entwurf/" + gegenstand + "/index.html (werkbank entwurf saug " + gegenstand + " --heben, SCHLANGE A74).",
+        "// Nie ein Kern, nie gelandet, von keiner Seite geladen: die reinen Funktionen in Abhängigkeits-Folge (node), der Zufall an p.saat,",
+        "// PARAMETER mit Zeile, TEILE der Form-Rufe, STOFFE mit Namen der STOFF-Tafel (Vorschlag nach CIEDE2000, Sharma 2005), ZWILLING im Kern.",
+        KOPF,
+        ...geladen.map((x) => "// Z." + x.d.zeile + "\n" + x.s),
+        'saeen(typeof P === "object" && P ? P : {});',
+        "var PARAMETER = " + JSON.stringify(parameter) + ";",
+        "var TEILE = " + JSON.stringify(teile) + ";",
+        "var STOFFE = " + JSON.stringify(stoffe) + ";",
+        "var ZWILLING = " + JSON.stringify(zwilling) + ";",
+        'if (typeof module === "object" && module) module.exports = { p: p, saeen: saeen, zufall: function () { return zufall(); }, PARAMETER: PARAMETER, TEILE: TEILE, STOFFE: STOFFE, ZWILLING: ZWILLING' + namen.map((n) => ", " + n + ": " + n).join("") + " };", // prettier-ignore
+    ].join("\n");
+    return { gegenstand, src, t, ctx, decls, by, huelle, grund, liste, namen, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler };
+}
+
+// DER GRIFF: entwurf saug <g> --heben [--nach <datei>] → das Blatt, standardmäßig artifacts/werkbank/heben-<g>.cjs
+function heben(gegenstand, o = {}) {
+    const t0 = Date.now();
+    const datei = path.join(ORDNER, gegenstand, "index.html");
+    if (!fs.existsSync(datei)) throw new Error("entwurf saug --heben: kein Entwurf „" + gegenstand + "“");
+    const H = hebeQuelle(fs.readFileSync(datei, "utf8"), gegenstand, o);
+    H.nach = o.nach ? path.resolve(o.nach) : path.join(WURZEL, "artifacts", "werkbank", "heben-" + gegenstand + ".cjs");
+    fs.mkdirSync(path.dirname(H.nach), { recursive: true });
+    fs.writeFileSync(H.nach, H.blatt);
+    H.ms = Date.now() - t0;
+    return H;
+}
+function hebenBericht(H) {
+    const o = [];
+    const lauf = H.liste.filter((f) => f.lauf);
+    o.push("HEBEN " + H.gegenstand + " → " + path.relative(WURZEL, H.nach || "") + " (Vorlage, nie Kern) · " + H.namen.length + " Deklarationen in Abhängigkeits-Folge · Zufall an p.saat: " + H.zufallStellen + " Stellen"); // prettier-ignore
+    o.push("  reine Funktionen (flach) " + H.liste.length + " · im Blatt lauffähig in node " + lauf.length + " · beim Namen mit Grund " + (H.liste.length - lauf.length));
+    for (const f of H.liste.filter((x) => !x.lauf)) o.push("    " + f.name.padEnd(18) + " Z." + String(f.zeile).padEnd(5) + " " + f.grund);
+    o.push("  PARAMETER " + H.parameter.length + (H.parameter.length ? " (" + H.parameter.slice(0, 6).map((x) => x.name + "=" + JSON.stringify(x.wert) + " Z." + x.zeile).join(", ") + (H.parameter.length > 6 ? ", …" : "") + ")" : "")); // prettier-ignore
+    const formen = {};
+    for (const x of H.teile) formen[x.form] = (formen[x.form] || 0) + 1;
+    o.push("  TEILE " + H.teile.length + " (" + Object.entries(formen).map(([k, v]) => k + " " + v).join(", ") + ") · mit Stoff-Namen der Tafel " + H.teile.filter((x) => x.tafel).length + " von " + H.teile.length); // prettier-ignore
+    const direkt = H.stoffe.filter((s) => s.art === "Tafel");
+    const vor = H.stoffe.filter((s) => s.art === "Vorschlag");
+    o.push("  STOFFE " + H.stoffe.length + " · mit Namen der STOFF-Tafel " + (direkt.length + vor.length) + " von " + H.stoffe.length + " (gleich benannt " + direkt.length + ", VORSCHLAG nach ΔE00 " + vor.length + ")"); // prettier-ignore
+    for (const s of vor) o.push("    VORSCHLAG " + s.name.padEnd(16) + " Z." + String(s.zeile).padEnd(5) + " " + s.farbe.padEnd(12) + (s.unbelichtet ? " unbelichtet" : " belichtet  ") + " → " + s.tafel + " ΔE00 " + s.de); // prettier-ignore
+    const zw = Object.entries(H.zwilling);
+    o.push("  ZWILLING im Kern " + zw.length + (zw.length ? ": " + zw.map(([k, v]) => k + " → " + v).join(" · ") : ""));
+    o.push("Antwort in " + H.ms + " ms");
+    return o.join("\n");
+}
+
+// der allgemeine Abgleich (SCHLANGE A74): jede gehobene reine Funktion mit Kern-Zwilling gegen ihn an Saat-Punkten, die Argumente
+// aus der ersten lösbaren Rufstelle des Entwurfs — ohne Hand-Funktion je Gegenstand. Gleich heißt Abweichung ≤ 1e-3 (oder beide werfen gleich).
+function rufStelle(H, name, ebene = 0) {
+    const re = new RegExp("(?<![\\w$.])" + name.replace(/\$/g, "\\$") + "\\s*\\(", "g");
+    let grund = "keine Rufstelle";
+    for (const m of H.t.matchAll(re)) {
+        if (/function\s*$/.test(H.t.slice(Math.max(0, m.index - 12), m.index))) continue;
+        const a = m.index + m[0].length - 1;
+        const e = klammerZu(H.t, a);
+        if (e < 0) continue;
+        const args = argumente(H.t, H.src, a, e);
+        const cont = H.huelle(m.index);
+        const vorspann = [];
+        const gesehen = new Set();
+        let fehlt = null;
+        const loese = (n, tiefe) => {
+            if (gesehen.has(n) || fehlt) return;
+            gesehen.add(n);
+            if (n === "P" || n === "p") return;
+            if (cont && cont.name !== name) {
+                // die letzte Zuweisung vor dem Ruf im Rufer (Deklaration oder `n = …`): die Definition, die den Ruf erreicht
+                const lok = [...H.t.slice(cont.von, m.index).matchAll(new RegExp("(?:\\b(?:const|let|var)\\s+|(?<![\\w$.]))" + n.replace(/\$/g, "\\$") + "\\s*=(?![=>])\\s*", "g"))].pop(); // prettier-ignore
+                if (lok) {
+                    const s = cont.von + lok.index + lok[0].length;
+                    let ende = s;
+                    for (let tf = 0; ende < H.t.length; ende++) {
+                        const c = H.t[ende];
+                        if ("([{".includes(c)) tf++;
+                        else if (")]}".includes(c)) {
+                            if (--tf < 0) break;
+                        } else if (tf === 0 && (c === ";" || c === "\n" || c === ",")) break;
+                    }
+                    if (tiefe < 8) for (const f of freieNamen(H.t.slice(s, ende))) loese(f, tiefe + 1);
+                    vorspann.push("var " + n + " = " + H.src.slice(s, ende).trim() + ";");
+                    return;
+                }
+                const pi = parameterVon(H.t, cont).indexOf(n);
+                if (pi >= 0) {
+                    // ein Parameter des Rufers: das Argument an SEINER Rufstelle (die Kette hinauf, hoechstens drei Rufer)
+                    const hoch = ebene < 3 && !cont.name.includes(" ") ? rufStelle(H, cont.name, ebene + 1) : null;
+                    if (hoch && hoch.args && hoch.args[pi] != null) {
+                        if (hoch.vorspann) vorspann.push(hoch.vorspann);
+                        vorspann.push("var " + n + " = " + hoch.args[pi] + ";");
+                        return;
+                    }
+                    return void (fehlt = "Parameter " + n + " von " + cont.name + (hoch && hoch.grund ? " (" + hoch.grund + ")" : ""));
+                }
+            }
+            const d = H.by.get(n);
+            // Zustand (let/var, veraenderter const-Behaelter) im kalt geladenen Stand: sein Initialwert
+            if (d && (d.art === "let" || d.art === "var" || (d.art === "const" && !d.fn && !(n in H.ctx))) && d.init >= 0) {
+                if (tiefe < 8) for (const f of d.frei) loese(f, tiefe + 1);
+                vorspann.push("var " + n + " = " + H.src.slice(d.init, d.bis).trim().replace(/;$/, "") + ";");
+                return;
+            }
+            if (!(n in H.ctx)) fehlt = n;
+        };
+        // ein Glied-Argument (`lift.plan`), das der Rufer vor dem Ruf zuweist, traegt den Ausdruck dieser Zuweisung
+        const texte = args.map((x) => {
+            const g = x.text.trim();
+            if (!cont || !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/.test(g)) return { text: x.text, frei: H.t.slice(x.von, x.bis) };
+            const z = [...H.t.slice(cont.von, m.index).matchAll(new RegExp("(?<![\\w$.])" + g.replace(/[.$]/g, "\\$&") + "\\s*=(?![=>])\\s*", "g"))].pop(); // prettier-ignore
+            if (!z) return { text: x.text, frei: H.t.slice(x.von, x.bis) };
+            const s = cont.von + z.index + z[0].length;
+            const e2 = s + H.t.slice(s).search(/[;\n]/);
+            return { text: "(" + H.src.slice(s, e2).trim() + ")", frei: H.t.slice(s, e2) };
+        });
+        for (const x of texte) for (const f of freieNamen(x.frei)) loese(f, 0);
+        if (fehlt) {
+            grund = "Rufstelle Z." + zeilenRechner(H.src)(m.index) + " braucht " + fehlt;
+            continue;
+        }
+        return { args: texte.map((x) => x.text), vorspann: vorspann.join("\n"), zeile: zeilenRechner(H.src)(m.index) };
+    }
+    return { grund };
+}
+// (rein) der Pfad der ersten Abweichung ueber 1e-3 zweier Werte: `.lanes[2].y 0.41 ↔ 0.38`
+function abwPfad(a, b, pfad = "", tiefe = 0) {
+    if (abw(a, b) <= 1e-3) return null;
+    if (a && b && typeof a === "object" && typeof b === "object" && tiefe < 8) {
+        if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return pfad + ".length " + a.length + " ↔ " + b.length;
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+            const w = abwPfad(a[k], b[k], pfad + (Array.isArray(a) ? "[" + k + "]" : "." + k), tiefe + 1);
+            if (w) return w;
+        }
+    }
+    const f = (v) => (typeof v === "number" ? +v.toPrecision(4) : v && typeof v === "object" ? (Array.isArray(v) ? "[…]" : "{…}") : String(v));
+    return (pfad || "Wert") + " " + f(a) + " ↔ " + f(b);
+}
+function abgleichBlatt(gegenstand, n = 100, o = {}) {
+    const seite = path.join(ORDNER, gegenstand, "index.html");
+    const H = o.H || hebeQuelle(o.quelle || fs.readFileSync(seite, "utf8"), gegenstand, o);
+    const ctx = H.ctx;
+    const r = folge(69);
+    const P0 = ctx.P && typeof ctx.P === "object" ? ctx.P : {};
+    const voll = (v) => Object.assign({}, ...Object.values(v).filter((x) => x && typeof x === "object" && !Array.isArray(x)), v);
+    const pres = ctx.PRESETS && typeof ctx.PRESETS === "object" ? Object.values(ctx.PRESETS).filter((v) => v && typeof v === "object") : [];
+    const punkte = Array.from({ length: n }, (_, i) => {
+        const p = Object.assign({}, P0, pres.length ? voll(pres[i % pres.length]) : {});
+        for (const k of Object.keys(p)) if (typeof p[k] === "number" && !Number.isInteger(p[k])) p[k] *= 0.9 + 0.2 * r();
+        return p;
+    });
+    const gesetze = [];
+    let ohne = 0;
+    for (const name of H.namen) {
+        const z = H.zwF.get(name);
+        if (!z) {
+            if (typeof ctx[name] === "function") ohne++;
+            continue;
+        }
+        const ruf = rufStelle(H, name);
+        if (!ruf.args) {
+            gesetze.push({ name, kname: z.kname, punkte: 0, gleich: 0, max: Infinity, wo: z.wo, grund: ruf.grund });
+            continue;
+        }
+        let werte;
+        try {
+            werte = vm.runInContext("(function (P, p) { return function () { " + ruf.vorspann + "\nreturn [" + ruf.args.join(", ") + "]; }; })", ctx);
+        } catch (e) {
+            gesetze.push({ name, kname: z.kname, punkte: 0, gleich: 0, max: Infinity, wo: z.wo, grund: "Rufstelle Z." + ruf.zeile + ": " + e.message });
+            continue;
+        }
+        let gleich = 0,
+            max = 0,
+            argFehler = null,
+            beideWerfen = 0,
+            wurf = "",
+            erste = "";
+        for (const p of punkte) {
+            let x;
+            try {
+                x = werte(p, p)(); // die Argumente EINMAL: wirft schon die Rufstelle, ist der Punkt kein Vergleich
+            } catch (e) {
+                argFehler = String((e && e.message) || e);
+                max = Infinity;
+                continue;
+            }
+            let a, b, fa = null, fb = null; // prettier-ignore
+            try {
+                a = ctx[name](...x);
+            } catch (e) {
+                fa = String((e && e.message) || e);
+            }
+            try {
+                b = z.f(...x);
+            } catch (e) {
+                fb = String((e && e.message) || e);
+            }
+            if (fa && fa === fb) (beideWerfen++, (wurf = fa));
+            const d = fa || fb ? (fa === fb ? 0 : Infinity) : abw(a, b);
+            if (d <= 1e-3) gleich++;
+            else erste = erste || (fa || fb ? (fa ? "Entwurf" : "Kern") + " wirft „" + (fa || fb) + "“" : "erste Abweichung " + abwPfad(a, b));
+            max = Math.max(max, d);
+        }
+        // werfen beide an JEDEM Punkt gleich, ist nichts verglichen: kein Gleich aus dem Fehler
+        const grund = argFehler && gleich === 0 ? "Rufstelle Z." + ruf.zeile + " wirft: " + argFehler : beideWerfen === punkte.length ? "beide werfen an jedem Punkt: " + wurf : null; // prettier-ignore
+        gesetze.push({ name, kname: z.kname, punkte: grund ? 0 : punkte.length, gleich: grund ? 0 : gleich, max: grund ? Infinity : max, wo: z.wo, ruf: ruf.zeile, grund, erste }); // prettier-ignore
+    }
+    return { gesetze, gleich: gesetze.filter((g) => g.punkte && g.gleich === g.punkte).length, von: gesetze.length, ohneZwilling: ohne, hand: 0 };
 }
 // eine Zahl aus dem echten Leser, frisch zur Rufzeit (nie eine Kopie hier)
 function leserZahl(datei, re) {
@@ -720,12 +1496,64 @@ function selbsttest() {
     const zl = entwurfZeile(null, "gt gt", ["aufzug", "motorrad"]);
     const zt = entwurfZeile({ gegenstand: "aufzug", sicht: si }, "aufzug", []);
     pruef("Zeile: ohne Treffer laut mit Wahl und Liste, mit Treffer Gegenstand und fov", /ENTWURF keiner.*gt gt.*aufzug · motorrad/.test(zl) && /ENTWURF aufzug.*fov 34/.test(zt), zl + " | " + zt); // prettier-ignore
+    // (platz2, A74) die Vorlage --heben und der allgemeine Abgleich
+    const de = dE00([50, 2.6772, -79.7751], [50, 0, -82.7485]);
+    pruef("ΔE00 Paar 1 nach Sharma 2005 = 2,0425", Math.abs(de - 2.0425) < 1e-4, de);
+    const fn = freieNamen("const a=(()=>{const k1=2;return k1+Q})();for(const cn in X){cn}");
+    pruef("freie Namen: innere Deklaration derselben Zeile und for-in sind lokal, Q und X frei", fn.has("Q") && fn.has("X") && !fn.has("k1") && !fn.has("cn"), [...fn].join(","));
+    const hs = [
+        "const P={a:2,b:0.5};",
+        "const M={steel:new THREE.MeshStandardMaterial({color:0x8a8f96}),stahl:new THREE.MeshStandardMaterial({color:0x8a8f97})};",
+        "function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);}",
+        "function B(x,y,z,w,h,d,m){const o=box(w,h,d,m);o.position.set(x,y,z);return o;}",
+        "function d(p){return {s:p.a*p.b};}",
+        "function law(D,p){return D.s+p.a;}",
+        "function rauschen(){return Math.random();}",
+        "function setze(k){P.k=k;}",
+        "let DER=d(P);",
+        "function bau(){DER=d(P);/*" + "ein Bauer ist lang, eine Hülle unter 400 Zeichen wäre selbst ein Helfer ".repeat(6) + "*/return [B(0,1,2,.5,.5,.5,M.steel), law(DER,P), rauschen()];}", // prettier-ignore
+    ].join("\n"); // prettier-ignore
+    const lab = labAusLinear(linAusHex(0x8a8f96));
+    const H = hebeQuelle(hs, "probe", { tafel: [{ name: "steel", lab, unbelichtet: false }], zwilling: () => null });
+    pruef("Reinheit transitiv: B ruft box → THREE, setze schreibt P, law und d rein", /THREE/.test(H.grund.get("B") || "") && /schreibt P/.test(H.grund.get("setze") || "") && !H.grund.get("law") && !H.grund.get("d"), [...H.grund].map((x) => x.join(":")).join(" ")); // prettier-ignore
+    const ex = { exports: {} };
+    let zwei = [];
+    try {
+        vm.runInNewContext(H.blatt, { module: ex, Math, Object, console: { log() {} } });
+        const e = ex.exports;
+        e.saeen({ saat: 7 });
+        const r1 = e.rauschen();
+        e.saeen({ saat: 7 });
+        const r2 = e.rauschen();
+        e.saeen({ saat: 8 });
+        zwei = [r1, r2, e.rauschen(), e.law({ s: 1 }, { a: 2 })];
+    } catch (e) {
+        zwei = [String(e.message)];
+    }
+    pruef("Blatt läuft im leeren Kontext, Zufall an p.saat (7 → gleich, 8 → anders), law rechnet 3", zwei.length === 4 && zwei[0] === zwei[1] && zwei[0] !== zwei[2] && zwei[3] === 3 && H.zufallStellen === 1, zwei.join(",") + " Stellen " + H.zufallStellen); // prettier-ignore
+    const tl = H.teile.find((x) => x.helfer === "B");
+    pruef("Teile-Liste: B(0,1,2,.5,.5,.5,M.steel) trägt Form, Lage, Maß und Stoff steel", tl && /box|quader/i.test(tl.form) && /"x":"0".*"z":"2"/.test(JSON.stringify(tl.lage)) && /\.5/.test(JSON.stringify(tl.mass)) && tl.stoff === "steel", JSON.stringify(H.teile)); // prettier-ignore
+    const st = JSON.stringify(H.stoffe);
+    pruef("Stoff: steel trifft die Tafel, stahl ist ein gezählter Vorschlag steel mit ΔE00 < 1", H.stoffe.length === 2 && /Tafel/.test(st) && /Vorschlag/.test(st) && H.stoffe.every((s) => /steel/.test(JSON.stringify(s))), st.slice(0, 200)); // prettier-ignore
+    const zw = zwillingName("// Gesetz (law des Entwurfs), ohne Welt\nfunction kernLaw(D,p){}\n// x: smooth(1) des Entwurfs\nfunction glatt(){}", "law", "@@");
+    const zs = zwillingName("// Notiz: smooth(1, 2) des Entwurfs\nfunction glatt(){}", "smooth", "@@");
+    pruef("Zwilling aus dem Kommentar: law → kernLaw, ein Ruf smooth(…) in der Notiz nennt keinen", zw && zw.kname === "kernLaw" && !zs, JSON.stringify([zw, zs]));
+    const glz = (f) => {
+        H.zwF = new Map([["law", { f, kname: "kernLaw", wo: "probe" }]]);
+        const A = abgleichBlatt("probe", 5, { H });
+        const g = A.gesetze.find((x) => x.name === "law");
+        return g ? g.gleich + "/" + g.punkte : "fehlt";
+    };
+    const gl = [glz((D, p) => D.s + p.a), glz((D, p) => D.s + p.a + 1)];
+    pruef("allgemeiner Abgleich: law(DER,P) mit DER aus der Zuweisung im Rufer — Zwilling gleich 5/5, verschoben 0/5", gl[0] === "5/5" && gl[1] === "0/5", gl.join(" ")); // prettier-ignore
+    const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return [];}", zeile: 1 }); // prettier-ignore
+    pruef("BAU unter der Zeitgrenze: Nähe 1 reißt laut, 0,05 und 0,3 gebaut, die Antwort hängt nicht", bzt.bau && /Zeitgrenze/.test(bzt.bau[0].fehler || "") && !bzt.bau[1].fehler && !bzt.bau[2].fehler && bzt.fehler.some((f) => /^BAU Naehe 1/.test(f)), JSON.stringify(bzt.bau)); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile, entwurfAusNeben, entwurfVorzug, gegenstandPasst, wahlDesEntwurfs, entwurfFremd }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile, entwurfAusNeben, entwurfVorzug, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
@@ -740,5 +1568,8 @@ if (require.main === module) {
         const t0 = Date.now();
         for (const g of da) console.log(bericht(saug(g)) + "\n");
         console.log("ALLE " + da.length + " Entwürfe mit Liste in " + (Date.now() - t0) + " ms");
+    } else if (a.includes("--heben")) {
+        const ni = a.indexOf("--nach");
+        console.log(hebenBericht(heben(a[0], { nach: ni >= 0 ? a[ni + 1] : null })));
     } else console.log(bericht(saug(a[0] || "groesse")));
 }

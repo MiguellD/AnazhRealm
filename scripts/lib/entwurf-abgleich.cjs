@@ -340,8 +340,10 @@ function abgleich(gegenstand, quelle, GK, n = 100) {
     // ein Entwurf MIT Block (KERN-ANFANG … KERN-ENDE) braucht keinen Hand-Eintrag: jede Block-Funktion gegen die gleichnamige des Kerns
     const saug = require("./entwurf-saug.cjs");
     if (typeof quelle === "string" && saug.kernBlock(quelle)) return saug.abgleichBlock(quelle, n);
+    // (platz2, A74) OHNE Block der allgemeine Weg: das gehobene Blatt (entwurf saug --heben) je Funktion gegen ihren Zwilling im Kern,
+    // die Argumente aus der Rufstelle des Entwurfs — keine Hand-Funktion je Gegenstand
     const bau = GEGENSTAND[gegenstand];
-    if (!bau) throw new Error("entwurf-abgleich: kein Abgleich für „" + gegenstand + "“ (" + Object.keys(GEGENSTAND).join(", ") + ")");
+    if (!bau || !GK) return saug.abgleichBlatt(gegenstand, n, { quelle });
     const gesetze = bau(quelle, GK).map((g) => {
         ERSTE.wo = "";
         const a = g.punkte(n);
@@ -372,10 +374,17 @@ if (require.main === module) {
     const pi = argv.indexOf("--punkte");
     const datei = vi >= 0 ? argv[vi + 1] : path.join(WURZEL, "artifacts", "entwurf", g, "index.html");
     const n = pi >= 0 ? Number(argv[pi + 1]) : 100;
-    const r = abgleich(g, fs.readFileSync(datei, "utf8"), g === "motorrad" ? kernFahrzeug() : kern(), n);
-    for (const x of r.gesetze)
-        console.log(`${x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}: ${x.gleich}/${x.punkte} Punkte ≤ ${SCHWELLE}, größte Abweichung ${x.max.toExponential(2)}`); // prettier-ignore
-    console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})`);
+    const quelle = fs.readFileSync(datei, "utf8");
+    const zeile = (x) => `${x.punkte && x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}${x.kname && x.kname !== x.name ? " ↔ " + x.kname : ""}: ${x.gleich}/${x.punkte} Punkte, größte Abweichung ${x.max.toExponential(2)}${x.grund || x.erste ? " — " + (x.grund || x.erste) : ""}`; // prettier-ignore
+    const r = abgleich(g, quelle, GEGENSTAND[g] ? (g === "motorrad" ? kernFahrzeug() : kern()) : null, n);
+    for (const x of r.gesetze) console.log(zeile(x));
+    console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})${r.hand === 0 ? " · allgemein, ohne Hand-Funktion" + (r.ohneZwilling ? ", " + r.ohneZwilling + " reine ohne Zwilling" : "") : " · Hand-Funktion"}`); // prettier-ignore
+    if (GEGENSTAND[g]) {
+        // derselbe Gegenstand auf dem allgemeinen Weg: was die Hand-Funktion noch traegt, steht hier als Luecke beim Namen
+        const A = require("./entwurf-saug.cjs").abgleichBlatt(g, n, { quelle });
+        for (const x of A.gesetze) console.log("  allgemein " + zeile(x));
+        console.log(`  ALLGEMEIN ${g}: ${A.gleich} von ${A.von} Funktionen zahlengleich (Hand: ${r.gleich} von ${r.von})`);
+    }
     let nerv = true;
     if (g === "motorrad") {
         // der Selbsttest des Nervs (einspurLageHaelt, Cossalter 2006 φ = atan(a/g) ± 15 %): aufrecht im Bogen von 5 m/s² feuert,
@@ -403,6 +412,7 @@ if (require.main === module) {
         console.log(`${haut ? "NERV" : "NERV TAUB"} einspurHautHaelt: provoziert ${prov ? "feuert („" + prov + "“)" : "SCHWEIGT"} · im Gesetz ${laut.length ? "FEUERT " + laut.join(" · ") : "still in allen Gattungen und Kulturen"}`); // prettier-ignore
     }
     process.exitCode = r.gleich === r.von && nerv ? 0 : 1;
+    if (process.exitCode) console.log(`ABSAGE: ${g} ${r.gleich} von ${r.von} zahlengleich${nerv ? "" : ", ein Nerv taub"} — abweichend: ${r.gesetze.filter((x) => !(x.punkte && x.gleich === x.punkte)).map((x) => x.name).join(", ")}`); // prettier-ignore
 }
 
 module.exports = { abgleich, jsFunktion, jsZeile, glslBlock, glslKanal, GEGENSTAND, SCHWELLE };
