@@ -1014,8 +1014,9 @@ class AnazhRealm_siedlung_menge {
     _bewohnerSichtTakt(S) {
         const K = this._sichtStand();
         const [F, fuss, kopf] = [AnazhRealm.SICHT, AnazhRealm.PLAYER_FOOT_OFFSET, AnazhRealm.BEWOHNER.kopfM];
-        const voll = !K || S.sichtGen !== K.gen || S.sichtListe !== S.liste || !S.koepfe;
-        [S.sichtGen, S.sichtListe] = [K && K.gen, S.liste];
+        // (das Gesetz gehört in den Schlüssel des Urteils, Satz 8: ein getauschtes Buch urteilt im ersten Takt neu)
+        const voll = !K || S.sichtGen !== K.gen || S.sichtListe !== S.liste || !S.koepfe || S.sichtGesetz !== F;
+        [S.sichtGen, S.sichtListe, S.sichtGesetz] = [K && K.gen, S.liste, F];
         const L = voll ? S.liste : S.koepfe;
         const rest = !voll && S.sichtOffen && S.sichtRest ? S.sichtRest : null;
         const takt = (S.sichtTakt = (S.sichtTakt | 0) + 1);
@@ -1031,7 +1032,7 @@ class AnazhRealm_siedlung_menge {
             let ja = !K || this._sichtKegel(x, y, z, kopf * s, K);
             if (ja && K) {
                 const V = b.sichtFrei;
-                const alt = !V || Math.hypot(V.x - x, V.z - z) > F.freiNeuM || K.auge.distanceTo(V.auge) > F.freiNeuM;
+                const alt = !V || V.gesetz !== F || Math.hypot(V.x - x, V.z - z) > F.freiNeuM || K.auge.distanceTo(V.auge) > F.freiNeuM; // prettier-ignore
                 if (alt) offen.push(b);
                 if (V) ja = V.frei;
             }
@@ -1053,7 +1054,7 @@ class AnazhRealm_siedlung_menge {
             const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
             const frei = this._sichtFrei(x, y, z, kopf * s, K);
             const V = b.sichtFrei || (b.sichtFrei = { auge: new THREE.Vector3() });
-            [V.x, V.z, V.frei, V.gen] = [x, z, frei, K.gen];
+            [V.x, V.z, V.frei, V.gen, V.gesetz] = [x, z, frei, K.gen, F];
             V.auge.copy(K.auge);
             if (frei !== b.gesehen) anders = this._sichtTritt(S, b, frei);
         }
