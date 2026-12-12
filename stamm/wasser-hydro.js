@@ -1186,6 +1186,8 @@ class AnazhRealm_wasser_hydro {
             fwidth,
             exp,
             sqrt,
+            pow,
+            step,
         } = TSL;
         if (!U.eisMeer)
             throw new Error("wasser-hydro _eisDeckung: U.eisMeer fehlt (B18, der Schreiber `_eisLinien` → applyToTSL)");
@@ -1200,29 +1202,57 @@ class AnazhRealm_wasser_hydro {
         const deckt = float(1.0).sub(luecke);
         let feld = deckt;
         if (xz) {
+            // die Größen-Verteilung (planet-core MEEREIS_SCHOLLE.A/teil, Toyota 2006 a = 1,87): drei Stufen D, D/3, D/9; die
+            // Zelle der Stufe ℓ zerfällt, wo ihr Zufall < teil[ℓ]; jede Stufe schrumpft um denselben Teil rand = 1 − √c, c aus
+            // `schollenZelle` (ein Newton-Schritt), und geht bei ihrem eigenen Pixel-Fuß in ihr Mittel c über
             const D = min(float(SC.dMax), float(SC.pfann).mul(exp(min(hM, float(3.0)).div(SC.hD))));
-            const rand = float(1.0).sub(sqrt(deckt));
-            const p = xz.div(max(D, float(0.1)));
-            const c = floor(p);
-            const f = fract(p);
-            let f1 = float(8.0);
-            let f2 = float(8.0);
-            for (let j = -1; j <= 1; j++)
-                for (let i = -1; i <= 1; i++) {
-                    const o = vec2(i, j);
-                    const q = c.add(o);
-                    const zuf = fract(
-                        sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))).mul(43758.5453)
-                    );
-                    const d = length(o.add(zuf.mul(0.7).add(0.15)).sub(f));
-                    f2 = min(f2, max(f1, d));
-                    f1 = min(f1, d);
-                }
-            const kante = f2.sub(f1).mul(0.5);
-            const w = rand.mul(0.5);
-            const fuss = fwidth(p.x).add(fwidth(p.y));
-            const maske = smoothstep(w, w.add(max(fuss, float(0.02))), kante);
-            feld = mix(maske, deckt, smoothstep(float(0.25), float(0.6), fuss));
+            const A = SC.A;
+            const c0 = pow(max(deckt, float(1e-4)), float(1 / SC.k));
+            const zelle = clamp(
+                c0.sub(
+                    c0
+                        .mul(A[0])
+                        .add(c0.mul(c0).mul(A[1]))
+                        .add(c0.mul(c0).mul(c0).mul(A[2]))
+                        .sub(deckt)
+                        .div(c0.mul(2 * A[1]).add(c0.mul(c0).mul(3 * A[2])).add(A[0]))
+                ),
+                0.0,
+                1.0
+            );
+            const w = float(1.0).sub(sqrt(zelle)).mul(0.5);
+            const stufe = (l) => {
+                const p = xz.div(max(D.div(Math.pow(SC.stufe, l)), float(0.05))).add(vec2(37.1 * l, 17.9 * l));
+                const c = floor(p);
+                const f = fract(p);
+                let f1 = float(8.0);
+                let f2 = float(8.0);
+                let id = float(0.0);
+                for (let j = -1; j <= 1; j++)
+                    for (let i = -1; i <= 1; i++) {
+                        const o = vec2(i, j);
+                        const q0 = c.add(o);
+                        const q = q0.sub(floor(q0.div(1024.0)).mul(1024.0));
+                        const zuf = fract(
+                            sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))).mul(43758.5453)
+                        );
+                        const d = length(o.add(zuf.mul(0.7).add(0.15)).sub(f));
+                        const naeher = step(d, f1);
+                        id = mix(id, fract(sin(dot(q, vec2(419.2, 371.9))).mul(43758.5453)), naeher);
+                        f2 = min(f2, max(f1, d));
+                        f1 = min(f1, d);
+                    }
+                const fuss = fwidth(p.x).add(fwidth(p.y));
+                const m = smoothstep(w, w.add(max(fuss, float(0.02))), f2.sub(f1).mul(0.5));
+                return { m: mix(m, zelle, smoothstep(float(0.25), float(0.6), fuss)), id, fuss };
+            };
+            const s0 = stufe(0);
+            const s1 = stufe(1);
+            const s2 = stufe(2);
+            const teil0 = float(1.0).sub(step(float(SC.teil[0]), s0.id));
+            const teil1 = float(1.0).sub(step(float(SC.teil[1]), s1.id));
+            const maske = s0.m.mul(mix(float(1.0), s1.m.mul(mix(float(1.0), s2.m, teil1)), teil0));
+            feld = mix(maske, deckt, smoothstep(float(0.25), float(0.6), s0.fuss));
         }
         const EIS = globalThis.__gelaendeCore.EIS;
         const S = EIS.saeule;

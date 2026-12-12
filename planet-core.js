@@ -3159,19 +3159,41 @@
   // `_eisDeckung`) rechnet dieselbe Formel aus `U.eisMeer.y` — EINE Quelle: diese Konstanten.
   // Der FREIBORD (Archimedes: die Scholle schwimmt, ρ Eis 917 / Meer 1025 kg/m³ → fb = h · (1 − 917/1025) ≈ 0,105 h) hebt die
   // gedeckte Fläche über den Spiegel — derselbe Shader liest `rhoEis`/`rhoMeer`.
-  const MEEREIS_SCHOLLE = Object.freeze({ winter: 0.02, jung: 0.6, hJung: 0.12, pfann: 1.5, hD: 0.1, dMax: 200, rhoEis: 917, rhoMeer: 1025 });
+  // DIE GRÖSSEN-VERTEILUNG (Toyota et al. 2006, GRL: N(>d) ∝ d^−1,87 über 40 m): drei geschachtelte Stufen D, D/3, D/9 — eine
+  // Zelle der Stufe ℓ zerfällt mit `teil[ℓ]` in Zellen der Stufe ℓ+1; die Flächen-Anteile A0..A2 folgen aus r^a (r = 3), sodass
+  // ln(N(>D/3)/N(>D))/ln 3 = a. Jede Stufe schrumpft ihre Zelle um denselben Teil `rand`, die Deckung einer Scholle der Stufe ℓ ist
+  // c^(ℓ+1); c löst A0·c + A1·c² + A2·c³ = 1 − Lücke (ein Newton-Schritt ab c = deckt^(1/k), k = A0 + 2A1 + 3A2 — Shader gleich).
+  const MEEREIS_SCHOLLE = (() => {
+    const a = 1.87, r = 3, ra = Math.pow(r, a), q1 = (ra - 1) / (r * r), q2 = (ra * ra - ra) / (r * r * r * r), s = 1 + q1 + q2;
+    const A = Object.freeze([1 / s, q1 / s, q2 / s]);
+    return Object.freeze({ winter: 0.02, jung: 0.6, hJung: 0.12, pfann: 1.5, hD: 0.1, dMax: 200, rhoEis: 917, rhoMeer: 1025, toyota: a, stufe: r, A, k: A[0] + 2 * A[1] + 3 * A[2], teil: Object.freeze([1 - A[0], A[2] / (A[1] + A[2])]) }); // prettier-ignore
+  })();
+  function schollenZelle(deckt) {
+    const S = MEEREIS_SCHOLLE, A = S.A, c0 = Math.pow(Math.max(deckt, 0), 1 / S.k);
+    const f = A[0] * c0 + A[1] * c0 * c0 + A[2] * c0 * c0 * c0 - deckt, df = A[0] + 2 * A[1] * c0 + 3 * A[2] * c0 * c0;
+    return Math.min(1, Math.max(0, c0 - f / df));
+  }
   function meerSchollen(h, aus) {
     if (!(h >= 0)) throw new Error('planet-core meerSchollen: die Dicke fehlt');
     const S = MEEREIS_SCHOLLE;
     const o = aus || {};
     o.luecke = Math.min(1, S.winter + S.jung * Math.exp(-h / S.hJung));
     o.D = Math.min(S.dMax, S.pfann * Math.exp(h / S.hD));
-    o.rand = 1 - Math.sqrt(1 - o.luecke);
+    o.zelle = schollenZelle(1 - o.luecke);
+    o.rand = 1 - Math.sqrt(o.zelle);
     o.fb = h * (1 - S.rhoEis / S.rhoMeer);
     return o;
   }
-  // der Nerv: Packeis (h ≥ 0,5 m) trägt Rinnen 0,5–4,5 % (Band 1–3 % ± 50 %) und Schollen ≥ 10 m, Pfannkuchen (h < 0,05 m) 0,3–3 m
-  function schollenHaelt(s, h) {
+  // der Nerv: Packeis (h ≥ 0,5 m) trägt Rinnen 0,5–4,5 % (Band 1–3 % ± 50 %) und Schollen ≥ 10 m, Pfannkuchen (h < 0,05 m) 0,3–3 m;
+  // die Stufen tragen den Exponenten 1,87 ± 0,3 (Toyota 2006) und die Zellen-Deckung c die Lücke auf ± 0,5 Prozentpunkte
+  function schollenHaelt(s, h, teil) {
+    const T = teil || MEEREIS_SCHOLLE.teil, A0 = 1 - T[0], A1 = T[0] * (1 - T[1]), A2 = T[0] * T[1];
+    const a01 = Math.log((A0 + 9 * A1) / A0) / Math.log(3), a12 = Math.log((A0 + 9 * A1 + 81 * A2) / (A0 + 9 * A1)) / Math.log(3);
+    if (!(Math.abs(a01 - 1.87) <= 0.3 && Math.abs(a12 - 1.87) <= 0.3))
+      return 'Größen-Verteilung: Exponent ' + a01.toFixed(2) + ' / ' + a12.toFixed(2) + ' (Soll 1,87 ± 0,3, Toyota et al. 2006)';
+    const c = s.zelle, deckt = A0 * c + A1 * c * c + A2 * c * c * c;
+    if (!(Math.abs(deckt - (1 - s.luecke)) <= 0.005))
+      return 'Schollen-Deckung ' + (100 * deckt).toFixed(1) + ' % gegen 1 − Lücke ' + (100 * (1 - s.luecke)).toFixed(1) + ' % (Soll ± 0,5 Punkte)';
     if (h >= 0.5 && !(s.luecke >= 0.005 && s.luecke <= 0.045 && s.D >= 10))
       return 'Packeis ' + h.toFixed(2) + ' m: Lücke ' + (100 * s.luecke).toFixed(1) + ' % (Soll 0,5 … 4,5 %), Scholle ' + s.D.toFixed(1) + ' m (Soll ≥ 10 m) — egusphere-2025-6155';
     if (h > 0 && !(Math.abs(s.fb / h / 0.105 - 1) <= 0.2))
@@ -4779,7 +4801,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt, MEEREIS_SCHOLLE, meerSchollen, schollenHaelt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt, MEEREIS_SCHOLLE, meerSchollen, schollenZelle, schollenHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,

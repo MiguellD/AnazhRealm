@@ -1656,29 +1656,55 @@ function selbsttest() {
         // 160 000 Orten die Lücke `meerSchollen` offen (± 35 %); Pfannkuchen, Jungeis, Packeis; der Nerv feuert an Packeis mit 10 % Rinnen
         const PK = require("./lib/welt-boot.cjs").fadenScope(["planet-core.js"]).__planetCore;
         const fr = (v) => v - Math.floor(v);
-        const maske = (x, z, s) => {
-            const px = x / s.D, pz = z / s.D, cx = Math.floor(px), cz = Math.floor(pz), fx = px - cx, fz = pz - cz;
-            let f1 = 8, f2 = 8;
+        // eine Stufe des Shaders: Kante zur Nachbar-Zelle und der Zufall der nächsten Zelle (Teilung), Zellen-Gitter mod 1024
+        const SC = PK.MEEREIS_SCHOLLE;
+        const stufe = (x, z, D, l) => {
+            const px = x / Math.max(D / Math.pow(SC.stufe, l), 0.05) + 37.1 * l, pz = z / Math.max(D / Math.pow(SC.stufe, l), 0.05) + 17.9 * l; // prettier-ignore
+            const cx = Math.floor(px), cz = Math.floor(pz), fx = px - cx, fz = pz - cz;
+            let f1 = 8, f2 = 8, id = 0;
             for (let j = -1; j <= 1; j++)
                 for (let i = -1; i <= 1; i++) {
-                    const qx = cx + i, qz = cz + j;
+                    const qx = (((cx + i) % 1024) + 1024) % 1024, qz = (((cz + j) % 1024) + 1024) % 1024;
                     const ux = fr(Math.sin(qx * 127.1 + qz * 311.7) * 43758.5453), uz = fr(Math.sin(qx * 269.5 + qz * 183.3) * 43758.5453); // prettier-ignore
                     const d = Math.hypot(i + ux * 0.7 + 0.15 - fx, j + uz * 0.7 + 0.15 - fz);
+                    if (d <= f1) id = fr(Math.sin(qx * 419.2 + qz * 371.9) * 43758.5453);
                     f2 = Math.min(f2, Math.max(f1, d));
                     f1 = Math.min(f1, d);
                 }
-            return (f2 - f1) * 0.5 > s.rand * 0.5 ? 1 : 0;
+            return { kante: (f2 - f1) * 0.5, id };
+        };
+        // die Maske und die Stufe der Scholle am Ort (0 · 1 · 2), wie wasser-hydro `_eisDeckung` nah am Auge
+        const maske = (x, z, s) => {
+            const w = s.rand * 0.5, a = stufe(x, z, s.D, 0);
+            if (!(a.id < SC.teil[0])) return { m: a.kante > w ? 1 : 0, l: 0 };
+            const b = stufe(x, z, s.D, 1);
+            if (!(b.id < SC.teil[1])) return { m: a.kante > w && b.kante > w ? 1 : 0, l: 1 };
+            return { m: a.kante > w && b.kante > w && stufe(x, z, s.D, 2).kante > w ? 1 : 0, l: 2 };
         };
         const n4 = [0.02, 0.15, 0.68].map((h) => {
             const s = PK.meerSchollen(h);
             let offen = 0;
-            for (let k = 0; k < 160000; k++) offen += 1 - maske((k % 400) * s.D * 0.05, Math.floor(k / 400) * s.D * 0.05, s);
-            return { h, luecke: +s.luecke.toFixed(3), offen: +(offen / 160000).toFixed(3), D: +s.D.toFixed(1), fbH: +(s.fb / h).toFixed(4), nerv: PK.schollenHaelt(s, h) }; // prettier-ignore
+            const flaeche = [0, 0, 0];
+            for (let k = 0; k < 160000; k++) {
+                const u = maske((k % 400) * s.D * 0.05, Math.floor(k / 400) * s.D * 0.05, s);
+                offen += 1 - u.m;
+                flaeche[u.l]++;
+            }
+            // der gemessene Exponent der Stufen aus den Flächen am Bild: N(>D/3)/N(>D) = (A0 + 9 A1)/A0
+            const [F0, F1, F2] = flaeche.map((v) => v / 160000);
+            const expo = Math.log((F0 + 9 * F1) / F0) / Math.log(3), expo2 = Math.log((F0 + 9 * F1 + 81 * F2) / (F0 + 9 * F1)) / Math.log(3); // prettier-ignore
+            return { h, luecke: +s.luecke.toFixed(3), offen: +(offen / 160000).toFixed(3), D: +s.D.toFixed(1), fbH: +(s.fb / h).toFixed(4), A: [F0, F1, F2].map((v) => +v.toFixed(3)), expo: +expo.toFixed(2), expo2: +expo2.toFixed(2), nerv: PK.schollenHaelt(s, h) }; // prettier-ignore
         });
-        // der Freibord gegen Archimedes (fb = h · (1 − 917/1025) = 0,1054 h, ± 20 %) und der Nerv zweimal provoziert: Rinnen 10 %, Freibord 0,29 h
-        const prov = PK.schollenHaelt({ luecke: 0.1, D: 200, rand: 0.05, fb: 0.0717 }, 0.68);
-        const provFb = PK.schollenHaelt({ luecke: 0.02, D: 200, rand: 0.01, fb: 0.2 }, 0.68);
-        const ok4 = n4.every((u) => Math.abs(u.offen / u.luecke - 1) <= 0.35 && Math.abs(u.fbH / 0.1054 - 1) <= 0.2 && !u.nerv) && !!prov && !!provFb; // prettier-ignore
+        // der Freibord gegen Archimedes (fb = h · (1 − 917/1025) = 0,1054 h, ± 20 %) und der Nerv viermal provoziert: Rinnen 10 %,
+        // Freibord 0,29 h, eine Größe allein (teil 0,05 · 0,05 → Exponent ≈ 0,1), die Zelle deckt 5 Punkte zu viel
+        const z68 = PK.schollenZelle(0.9);
+        const prov = PK.schollenHaelt({ luecke: 0.1, D: 200, zelle: z68, rand: 0.05, fb: 0.0717 }, 0.68);
+        const provFb = PK.schollenHaelt({ luecke: 0.02, D: 200, zelle: PK.schollenZelle(0.98), rand: 0.01, fb: 0.2 }, 0.68);
+        const provExpo = PK.schollenHaelt(PK.meerSchollen(0.68), 0.68, [0.05, 0.05]);
+        const provDeckt = PK.schollenHaelt({ ...PK.meerSchollen(0.68), zelle: PK.schollenZelle(1) }, 0.68);
+        const still = PK.schollenHaelt(PK.meerSchollen(0.68), 0.68);
+        const ok4 = n4.every((u) => Math.abs(u.offen / u.luecke - 1) <= 0.35 && Math.abs(u.fbH / 0.1054 - 1) <= 0.2 && Math.abs(u.expo - 1.87) <= 0.3 && Math.abs(u.expo2 - 1.87) <= 0.3 && !u.nerv) && !!prov && !!provFb && !!provExpo && !!provDeckt && !still; // prettier-ignore
+        console.log(`  ${provExpo && provDeckt && !still ? "✅" : "❌"} N4 Stufen-Nerv provoziert → ${provExpo || "still"} · ${provDeckt || "still"} · ohne Bruch → ${still || "still"}`); // prettier-ignore
         console.log(`  ${provFb ? "✅" : "❌"} N4 Freibord-Nerv provoziert → ${provFb || "still"}`);
         console.log(`  ${ok4 ? "✅" : "❌"} N4 SCHOLLEN-FELD: ${JSON.stringify(n4)} · Nerv provoziert → ${prov || "still"}`); // prettier-ignore
         if (!ok4) fehler.push("N4 SCHOLLEN-FELD (planet-core meerSchollen · wasser-hydro _eisDeckung)");
