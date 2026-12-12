@@ -1676,8 +1676,11 @@ const LUECKE_GRIFF = Object.freeze([
     [/Ort und Zahl/, "Zeile 5 des Briefs (`brief … --fuenf <datei>`)"],
 ]);
 const SERIE_ZEUGE = /Serie der Achse|Sprung der Uhr|NERV der Serie/;
+// (platz3, A33) der Griff folgt dem SOLL der Lücke, nie ihrem IST: das IST (mappe.cjs LUECKE_IST) trägt fremden Text, der ein Wort
+// eines anderen Griffs enthalten kann („REF:“, „Paar“) — dann nannte die Lücke den falschen Griff
 const lueckeMitGriff = (x) => {
-    const g = LUECKE_GRIFF.find(([re]) => re.test(String(x)));
+    const soll = String(x).split(require("./mappe.cjs").LUECKE_IST)[0];
+    const g = LUECKE_GRIFF.find(([re]) => re.test(soll));
     return g ? `${x} → ${typeof g[1] === "function" ? g[1](x) : g[1]}` : String(x);
 };
 // (rein, platz7 A29) DIE LÜCKE HÄLT AN DER STATION, AN DER SIE ENTSTEHT (Shingo 1986, Poka-yoke: 112 Vorrichtungen, die Prüfung steht an der
@@ -2206,6 +2209,11 @@ function schritteTafel(s) {
 const NUTZWERT_BEISPIEL = "I | II ; T1 | 1/1 | 0/1 ; T5 | 5 | 20 ; T2 | 1 | 2 ; T3 | 0 | 0,5 ; W4 | 3 | 1 ; W1 | 3 | 1 ; T4 | 0 | 1 ; W2 | 1 | 0 ; W3 | 60 | 30 ; Kacheln je Gerät | zu 0/9 | P 2 | 9 | 6 ; Tür-ms | ab 0/100 | P 1 | 20 | 50 ; Zeilen | opt 0/7/14 | P 0 | 7 | 10 ; MUSS | - | -"; // prettier-ignore
 function schrittSelbsttest() {
     const f = [...standUmschlagSelbsttest()];
+    // (A33) der Griff folgt dem Soll: ein IST mit „REF:“ macht aus der Lücke „Studio-Bild“ keine REF-Lücke
+    {
+        const l = lueckeMitGriff(`fehlt: Studio-Bild${require("./mappe.cjs").LUECKE_IST}REF: wolke/x.jpg`);
+        if (!l.includes("studio <name> sieh") || l.includes("referenz suche")) f.push(`der Griff der Lücke folgt dem IST statt dem Soll: ${l.slice(-90)}`); // prettier-ignore
+    }
     // (A55) die Karte füllt die Werkbank: „B | auto“ nimmt alle vier, ein getippter Pfad gewinnt, ein Unbekanntes bleibt leer, die
     // Werkbank selbst ohne B bleibt ohne Bild
     {
