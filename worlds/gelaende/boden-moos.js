@@ -196,13 +196,18 @@ function bodenMoosStart() {
         const fels = new T3.Mesh(fg, new T3.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.9 }));
         fels.position.set(POLSTER.x, BEET.y + 0.002, POLSTER.z);
         fels.receiveShadow = true;
-        g.add(fels);
+        // die Kuppel (Fels + Triebe) ist das Werk des Entwurfs (bild.jpg): sie allein ist window.__g, die Streifen sind ihr Boden
+        const kuppel = new T3.Group();
+        kuppel.name = "boden-moos-kuppel";
+        kuppel.add(fels);
+        g.add(kuppel);
+        g.userData.werk = kuppel;
         const t0 = performance.now();
         const tg = wirt._moosTriebeGruppe(st, K.MOOS_KUPPEL.triebe);
         const msBau = performance.now() - t0;
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);
-        g.add(tg);
+        kuppel.add(tg);
         // die Nerven: Trieb 14 cm · 0,4 cm feuern, 1× schweigt; der Stiel der Kapsel 12 cm feuert, die Vorlage schweigt; der Bau 0,2 s feuert
         const MT = K.MOOS_TRIEB;
         const nervT = !!K.moosTriebHaelt(0, 14 / MT.laenge) && !!K.moosTriebHaelt(0, 0.4 / MT.laenge) && !K.moosTriebHaelt(0, 1) && !!K.moosTriebHaelt(MT.sorten, 12 / MT.sporo[0].L) && !K.moosTriebHaelt(MT.sorten, 1) && !!K.moosTriebBauHaelt(200, 1) && !K.moosTriebBauHaelt(5, 1); // prettier-ignore
@@ -215,10 +220,10 @@ function bodenMoosStart() {
                 S.szene.remove(o);
                 o.traverse((t) => t.geometry && !t.isInstancedMesh && t.geometry.dispose()); // die Trieb-Geometrie hält der Wirt
             }
-            // das Beet ist das Werk der Reihe (`studio gelaende reihe --stoff`): es nennt sich selbst als window.__g, wo es gelegt wird
+            // die Kuppel des Beets ist das Werk der Reihe (B15d: der Umriss misst sie gegen bild.jpg, nicht die Streifen darunter)
             const g = beet(wirt);
             S.szene.add(g);
-            window.__g = g;
+            window.__g = g.userData.werk;
             S.wecke();
             return stand.moos;
         });
