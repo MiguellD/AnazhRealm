@@ -1076,12 +1076,38 @@ class AnazhRealm_stoff_karte {
             if (!AnazhRealm.scheibeDarf(D.konto, erwartet)) return 0;
         }
         const t0 = performance.now();
-        const bis = D ? Math.min(frist, t0 + D.konto) : frist;
+        // DIE DECKE JE BILD (A46c, `karteDeckeRest`, rein): die Takte eines Bilds (2,3 je Bild) backen zusammen nur in den Rest, den die
+        // Gabe der Ablage und die Takte davor diesem Bild ließen — die Frist je Takt allein gab jedem Takt seine ganze Scheibe
+        const J = Number.isFinite(frist) ? this._karteJeBild(at) : null;
+        const rest = J ? AnazhRealm.karteDeckeRest(J.cpu, J.gpu) : Infinity;
+        if (rest <= 0) {
+            if (buch) buch.decke = (buch.decke | 0) + 1;
+            return 0;
+        }
+        const bis = Math.min(frist, t0 + rest, D ? t0 + D.konto : Infinity);
         try {
             return this._karteWeltReihe(at, q, bis, frist, nurHalbe);
         } finally {
-            if (D) D.konto -= performance.now() - t0;
+            const dt = performance.now() - t0;
+            if (D) D.konto -= dt;
+            if (J) J.cpu += dt;
         }
+    }
+    // das Konto des gezeichneten Bilds (A46c): Bake (Haupt-Faden, gemessen) und Gabe (GPU, in der Zeit des Geräts) seit `L.gerendert`
+    // zuletzt stieg — ein Gedächtnis, sein Schlüssel ist das Bild; ohne Leine ist jeder Takt ein Bild. DER NERV DER DECKE
+    // (`karteDeckeRiss`) liest das Konto des vergangenen Bilds beim Wechsel, EINMAL je Atlas
+    _karteJeBild(at) {
+        const L = this._gpuLeine;
+        const J = at.jeBild || (at.jeBild = { bild: -1, cpu: 0, gpu: 0 });
+        const bild = L ? L.gerendert : J.bild + 1;
+        if (J.bild === bild) return J;
+        const riss = !at.deckeRiss && AnazhRealm.karteDeckeRiss(J.cpu, J.gpu);
+        if (riss) {
+            at.deckeRiss = true;
+            this._bruchMelden(`KARTE UEBER DER DECKE: ${riss} (Bild ${J.bild}) · Täter: stamm/stoff-karte.js _karteWeltReihe (bis) · _karteAblageTakt (Gabe) · _karteWeltBacken (Ansicht)`); // prettier-ignore
+        }
+        [J.bild, J.cpu, J.gpu] = [bild, 0, 0];
+        return J;
     }
     // Steht die Karte JETZT im Blick — der Kegel an einem ihrer Leser (`_leserBlick`, sonst der nächste), nie „einmal gesehen“
     _karteImBlick(z) {
@@ -1846,6 +1872,8 @@ class AnazhRealm_stoff_karte {
                     this._buehneRender(rend, B.szene, cam, "Karten-Bühne");
                 }
                 at.blickeN = (at.blickeN | 0) + 1;
+                // die Frist prüft NACH der Ansicht; was die letzte Ansicht eines Takts überläuft, zieht die Decke des Bilds dem
+                // nächsten Takt ab (A46c — die Vorschau „passt sie noch“ halbierte die Ansichten je Takt: im Schirm 5,9 → 22,4 s, OMEN)
                 if (s + 1 < kopf + V && performance.now() >= frist) {
                     vBis = s + 1;
                     break;
@@ -2486,22 +2514,22 @@ class AnazhRealm_stoff_karte {
             return 0;
         }
         B.zuletzt = performance.now(); // die Bühne ruht nicht, solange ihre Ablage geht (`_karteBuehneRuhe`)
-        const L = this._gpuLeine;
-        const bild = L ? L.gerendert : A.bild + 1; // ohne Leine ist jeder Takt ein Bild
-        if (A.bild !== bild) [A.bild, A.bildMs] = [bild, 0];
+        // die Gabe teilt die Decke des Bilds mit dem Bake (A46c, `karteDeckeRest`): die erste Scheibe eines Bilds geht, solange der
+        // Bake die Decke nicht schon nahm, jede weitere nur in den Rest
+        const J = this._karteJeBild(at);
         const KA = AnazhRealm.KARTE_ABLAGE;
         // die Gabe zählt in der Zeit des Geräts (A46a, `karteGeraetFaktor`): das Modell je Scheibe mal dem gemessenen Faktor
         const G = at.geraet;
         const kG = G ? AnazhRealm.karteGeraetFaktor(G.ms, G.modell) : 1;
+        const grenze = Math.min(KA.bildMs, AnazhRealm.KARTE_DECKE.ms - J.cpu);
         let n = 0;
         while (
             A.i < A.plan.scheiben.length &&
-            (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] * kG <= KA.bildMs)
+            ((J.gpu === 0 && grenze > 0) || J.gpu + A.plan.scheiben[A.i][2] * kG <= grenze)
         ) {
-            A.bildMs += A.plan.scheiben[A.i][2] * kG;
+            J.gpu += A.plan.scheiben[A.i][2] * kG;
             n++;
-            const riss =
-                !at.gabeRiss && AnazhRealm.karteGabeRiss(A.bildMs, KA.bildMs, A.plan.scheiben[A.i][2] * kG, kG);
+            const riss = !at.gabeRiss && AnazhRealm.karteGabeRiss(J.gpu, KA.bildMs, A.plan.scheiben[A.i][2] * kG, kG);
             if (riss) {
                 at.gabeRiss = true; // einmal je Atlas
                 this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblageTakt`);
@@ -3172,11 +3200,21 @@ AnazhRealm.karteGrenzeWahl = (schl, M) => {
 // (`KARTE_ABLAGE.bildMs`, GPU) → "" oder der Bruch
 AnazhRealm.karteArbeitRiss = (J) => {
     if (!J || !(J.bilder >= 100)) return "";
-    const cpu = (AnazhRealm.TAKT_FRIST && AnazhRealm.TAKT_FRIST.blick) || 10;
-    const gpu = AnazhRealm.KARTE_ABLAGE.bildMs;
-    const r = (was, ms, soll) => `Karte ${ms.toFixed(1)} ms ${was} je Bild über 1,5 × ${soll} ms (Bild ${J.bildMs.toFixed(1)} ms, ${J.bilder | 0} Bilder)`; // prettier-ignore
-    return J.cpu > 1.5 * cpu ? r("Haupt-Faden", J.cpu, cpu) : J.gpu > 1.5 * gpu ? r("GPU", J.gpu, gpu) : "";
+    const d = AnazhRealm.KARTE_DECKE.ms;
+    return J.cpu + J.gpu > 1.5 * d
+        ? `Karte ${J.cpu.toFixed(1)} ms Haupt-Faden + ${J.gpu.toFixed(1)} ms GPU je Bild über 1,5 × ${d} ms der Decke (Bild ${J.bildMs.toFixed(1)} ms, ${J.bilder | 0} Bilder)` // prettier-ignore
+        : "";
 };
+// DIE DECKE DER KARTE JE GEZEICHNETES BILD (A46c, rein): der Bake im Haupt-Faden und die Gabe der Ablage an die GPU teilen EIN Budget je
+// Bild (`_gpuLeine.gerendert`) — bis hier hatten sie zwei Kassen (die Frist je Takt, 2,3 Takte je Bild, und 34 ms Gabe je Bild), und die
+// Karte nahm an der Radeon 28 + 38 = 66 ms je Bild im Wechsel. Unity 2019 backgroundLoadingPriority: Hintergrund-Arbeit 4/10 ms je Bild;
+// das Profi-Band 33 ms je Bild (p95) → der Rest der Decke in ms (≤ 0: dieses Bild ist voll)
+AnazhRealm.KARTE_DECKE = Object.freeze({ ms: 33 });
+AnazhRealm.karteDeckeRest = (cpuMs, gpuMs, D = AnazhRealm.KARTE_DECKE) => D.ms - cpuMs - gpuMs;
+// DER NERV DER DECKE (A46c, rein, O(1)): ein Bild, dessen Karte mehr als zwei Decken nahm (eine Ansicht oder Scheibe darf die Decke
+// überschreiten, die nächste beginnt nie) → "" oder der Bruch
+AnazhRealm.karteDeckeRiss = (cpuMs, gpuMs, D = AnazhRealm.KARTE_DECKE) =>
+    cpuMs + gpuMs > 2 * D.ms ? `ein Bild trug ${cpuMs.toFixed(1)} ms Bake + ${gpuMs.toFixed(1)} ms Gabe über 2 × ${D.ms} ms der Decke` : ""; // prettier-ignore
 // DIE GABE DER ABLAGE IN DER ZEIT DES GERÄTS (A46a, rein): das Modell der Scheibe (`usJeGruppe`) ist eine Decke, die GPU misst jede Scheibe
 // (`_karteScheibeGemessen`, Zeitstempel) — an der OMEN lag sie bei 0,535 des Modells (2 046 Scheiben, Σ 5 093 ms gemessen zu 9 423 ms im
 // Modell), und jedes Bild trug so 18 statt 34 ms Ablage: die 32 Karten im Schirm lagen nach 21,3 s. Die Gabe je Bild zählt die gemessene
@@ -3386,9 +3424,15 @@ AnazhRealm._karteDriftSelbsttest = function () {
     )
         f.push("karteWechselZeile nennt die Arbeit der Karte je Bild nicht");
     const AR = (cpu, gpu, bilder) => AnazhRealm.karteArbeitRiss({ cpu, gpu, bildMs: 77, bilder });
-    if (!AR(16, 10, 200) || !AR(9, 52, 200))
-        f.push("provoziert (16 ms Haupt-Faden · 52 ms GPU je Bild): der Nerv der Arbeit schweigt");
-    if (AR(10, 34, 200) || AR(40, 80, 50)) f.push("der Nerv der Arbeit feuert ohne Bruch (10 ms · 34 ms · 50 Bilder)");
+    if (!AR(28, 38, 200) || !AR(9, 52, 200))
+        f.push("provoziert (28 + 38 · 9 + 52 ms je Bild): der Nerv der Arbeit schweigt");
+    if (AR(10, 23, 200) || AR(40, 80, 50)) f.push("der Nerv der Arbeit feuert ohne Bruch (10 + 23 ms · 50 Bilder)");
+    // A46c: die Decke je Bild teilt Bake und Gabe · ihr Nerv erst über zwei Decken
+    if (AnazhRealm.karteDeckeRest(10, 20) !== 3 || AnazhRealm.karteDeckeRest(0, 34) > 0)
+        f.push("karteDeckeRest teilt die 33 ms je Bild nicht (10 + 20 → 3 · 0 + 34 → ≤ 0)");
+    if (!AnazhRealm.karteDeckeRiss(40, 30))
+        f.push("provoziert (40 + 30 ms in einem Bild): der Nerv der Decke schweigt");
+    if (AnazhRealm.karteDeckeRiss(20, 30)) f.push("der Nerv der Decke feuert ohne Bruch (20 + 30 ms ≤ 66)");
     // die Radix-Auswahl von grenzeK = die Halbierung, die sie ablöste (31 Bit-Schritte, dann die Lage): 400 Felder, viele Gleichstände
     const halb = (k, M) => {
         const b = new Float32Array(1);
