@@ -215,6 +215,12 @@ function journalAus(zeilen) {
     const blicke = rufe.filter((r) => r.blick);
     const erst = rufe.findIndex((r) => r.blick && !r.fremdBild);
     S.lauf = { rufe: rufe.length, blicke: blicke.length, erstesBild: erst < 0 ? null : erst + 1, werk: rufe.filter((r) => r.werk).length, papier: rufe.filter((r) => r.papier).length }; // prettier-ignore
+    // (platz2, A68) VOM K BIS ZUR LANDUNG: die Rufe vom letzten `schritt K` vor dem ersten `lande` bis zum letzten `lande` (null ohne K
+    // oder ohne lande) — Cooper 1990: das Tor ist ein Punkt, kein Gang; das Soll der Zeile ≤ 10 Rufe
+    const iL = rufe.findIndex((r) => r.lande);
+    const iK = iL < 0 ? -1 : rufe.slice(0, iL).map((r) => r.stufe).lastIndexOf("K");
+    S.lauf.k = rufe.some((r) => r.stufe === "K");
+    S.lauf.kLande = iK < 0 ? null : rufe.map((r) => !!r.lande).lastIndexOf(true) - iK;
     return S;
 }
 // ── DIE LAST JE GRIFF IM KONTEXT (platz6 9.12., Schlange A24; Schöpfer 22:0x: „sind von 10, auf 7, auf 3 macher bei gleichem
@@ -334,15 +340,17 @@ function kontextLast(zeilen, mutante = null) {
 // (ankunft2 10.12., A24a Lauf 2) DIE STUFE IM TAKT: 7 Läufe griffen vor dem ersten `schritt I` 30–78 Rufe (Median ≈ 64) — Grep und Read,
 // nie gemeldet, weil der Fuß nur Ruf und Kontext kannte. Der Takt liest die Stempel (STUFE_RE) im selben Strom: vorI = der Ruf, der
 // `schritt I` rief; über TAKT.vorI ohne ihn nennt der Fuß den Verzug (champion.md: I ≤ ein Zehntel des Auftrags = 10 von 100 Rufen).
-const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, v: 2 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+// (platz2, A68) vorK: der Ruf des letzten `schritt K` — ab K nennt der Fuß „seit K n Rufe (Soll ≤ 10 bis `lande`)“ (BATS 2025, das
+// Verbleibende in jeder Antwort); v 3, weil der Zustand das Feld trägt
+const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, kLande: 10, v: 3 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
 function haushaltTakt(z, buf, groesse) {
-    let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, v: TAKT.v, ...(z || {}) };
+    let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, vorK: 0, v: TAKT.v, ...(z || {}) };
     let brach = null;
     // DER NERV haushaltTaktHaelt (O(1), auf Zahlen, die der Takt ohnehin hat): eine Datei wächst nur — ist sie kürzer als der Versatz,
     // wurde das Transkript ersetzt, und jede Zahl des Gedächtnisses lügt; die Zählung beginnt neu, der Bruch nennt vorher → jetzt
     if (groesse < s.versatz) {
         brach = `haushaltTaktHaelt: Transkript ${s.versatz} → ${groesse} Bytes, Schwelle: es wächst nur (Täter scripts/lib/haushalt.cjs haushaltAmFuss)`;
-        s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, v: TAKT.v };
+        s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, vorK: 0, v: TAKT.v };
         return { zustand: s, zeile: null, brach, neu: true };
     }
     const ende = buf ? buf.lastIndexOf(10) : -1;
@@ -363,7 +371,7 @@ function haushaltTakt(z, buf, groesse) {
             s.kontext = k;
             for (const c of m.content || []) {
                 const st = c && c.type === "tool_use" && STUFE_RE.exec(String((c.input && c.input.command) || ""));
-                if (st) (s.stufe = st[1]), st[1] === "I" && !s.vorI && (s.vorI = s.rufe);
+                if (st) (s.stufe = st[1]), st[1] === "I" && !s.vorI && (s.vorI = s.rufe), st[1] === "K" && (s.vorK = s.rufe);
             }
         }
         (s.ids = ids), (s.versatz += ende + 1);
@@ -371,10 +379,12 @@ function haushaltTakt(z, buf, groesse) {
     if (!(s.kontext >= 0)) brach = `haushaltTaktHaelt: Kontext ${s.kontext}, Schwelle ≥ 0 (Täter scripts/lib/haushalt.cjs haushaltTakt)`;
     // der Nerv an der Stufe (O(1)): der Ruf, der I stempelte, liegt im Lauf — sonst zählt das Gedächtnis zwei Läufe als einen
     if (s.vorI > s.rufe) brach = `haushaltTaktHaelt: I bei Ruf ${s.vorI} > Rufe ${s.rufe}, Schwelle vorI ≤ Rufe (Täter scripts/lib/haushalt.cjs haushaltTakt)`; // prettier-ignore
+    if ((s.vorK || 0) > s.rufe) brach = `haushaltTaktHaelt: K bei Ruf ${s.vorK} > Rufe ${s.rufe}, Schwelle vorK ≤ Rufe (Täter scripts/lib/haushalt.cjs haushaltTakt)`; // prettier-ignore
     if (s.rufe <= s.gemeldet) return { zustand: s, zeile: null, brach };
     s.gemeldet = s.rufe;
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
-    const stufe = s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : ""; // prettier-ignore
+    const seitK = s.vorK && /^[KA]$/.test(s.stufe || "") ? ` · seit K ${s.rufe - s.vorK} Rufe (Soll ≤ ${TAKT.kLande} bis \`lande\`${s.rufe - s.vorK > TAKT.kLande ? " — darüber: `schritt A`, dann `lande` jetzt" : ""})` : ""; // prettier-ignore
+    const stufe = (s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : "") + seitK; // prettier-ignore
     const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
     return { zustand: s, zeile, brach };
 }
@@ -413,6 +423,15 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
     const pN = naechste(fremd.filter((j) => beginn(j) >= kopfMs), true);
     const paar = (A) => (A.length ? String(A.filter((j) => j.ausgang === "paar").length) : "–");
     zeilen.push(`Läufe ohne Landung wegen fehlendem Paar je ${AUSGANG_FENSTER} beendete ${pN.map((j) => `${j.name}:${j.ausgang || "offen"}`).join(" ") || "kein Lauf"} | ≤ 0 | ${paar(pV)} | ${paar(pN)}`); // prettier-ignore
+    // (platz2, A68) der Endpunkt hinter dem Tor: beendete Läufe, die K stempelten und weder landeten noch verworfen wurden (offen · halt
+    // · paar · wand · rot), und die Rufe vom K bis zur Landung der gelandeten — je Seite dieselben 7 dem Kopf nächsten; ohne K-Lauf „–“
+    const hatK = (j) => !!(j.stufen && j.stufen.lauf && j.stufen.lauf.k);
+    const steht = (j) => hatK(j) && j.ausgang !== "gelandet" && j.ausgang !== "verworfen";
+    const stufeOhne = (A) => (A.some(hatK) ? String(A.filter(steht).length) : "–");
+    zeilen.push(`Läufe mit Urteil STUFE ohne Landung je ${AUSGANG_FENSTER} beendete ${pN.filter(hatK).map((j) => `${j.name}:${j.ausgang || "offen"}`).join(" ") || "kein Lauf mit K"} | ≤ 0 | ${stufeOhne(pV)} | ${stufeOhne(pN)}`); // prettier-ignore
+    const kl = (A) => A.filter((j) => j.ausgang === "gelandet" && hatK(j) && j.stufen.lauf.kLande != null);
+    const klHoch = (A) => (kl(A).length ? String(Math.max(...kl(A).map((j) => j.stufen.lauf.kLande))) : "–");
+    zeilen.push(`Rufe vom K bis zur Landung ${kl(pN).map((j) => `${j.name}:${j.stufen.lauf.kLande}`).join(" ") || "kein gelandeter Lauf"} | ≤ 10 | ${klHoch(pV)} | ${klHoch(pN)}`); // prettier-ignore
     const nerv = pN.filter((j) => j.ausgang === "paar").map((j) => `NERV paar-halt: ${j.name} endete nach dem Kopf ohne Landung, die letzte Antwort von lande: HALT, es fehlt das Paar (Schwelle 0 je ${AUSGANG_FENSTER} Läufe, Fleming & DeMets 1996) · Täter scripts/lib/mappe.cjs paarZeile`).join("\n"); // prettier-ignore
     return { nach, vor, zeilen, nerv };
 }
@@ -705,15 +724,38 @@ function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".c
 // (werkzeug2, A45) DER AUSGANG EINES LAUFS (rein, eine Zeile von hinten): die letzte Antwort von `lande` im Transkript entscheidet —
 // „gelandet“ (der Schub auf welt), „paar“ (HALT, dem Schluss der Zeile fehlt das Paar), „halt“ (HALT aus anderem Grund), sonst null
 // Fleming & DeMets 1996: der Endpunkt (gelandet?) zählt, nicht das Surrogat (ein grünes Blatt) — CAST: Surrogat gut, Tod 4,5 % ↔ 1,2 %
-const AUSGANG_LANDE = /Kopf\/Köpfe auf welt, Kopf [0-9a-f]{6}/;
+// (platz2, A68) DIE ANTWORT VON LANDE, NIE JEDE ANTWORT: nur ein tool_result, dessen Ruf `lande` rief, urteilt — „verworfen“ (NICHT BESSER),
+// „wand“ (DIE WAND DES BILDS), paar/halt, „gelandet“ (der Schub oder die Buchung der Schlange: der A70-Lauf landete 6a48489c61, seine
+// Antwort trug nur „LANDE · SCHLANGE …“ / „LANDE · BUCHUNG HEUTE“, der Stand hieß ihn „offen“ — 7 von 7 beendete Läufe hießen so), sonst
+// „rot“. Die Verweigerung steht vor dem Erfolg: dieselbe Antwort druckt die Schlange vor der Wand. Mutante „Stand“ (bis hier: jede
+// Antwort, nur der Kopf-Text, keine Klasse verworfen/wand).
+const AUSGANG_LANDE = /Kopf\/Köpfe auf welt, Kopf [0-9a-f]{6}|LANDE · (?:SCHLANGE \S+: S-|BUCHUNG HEUTE)/;
 const AUSGANG_HALT = /ZUM SCHLUSS DER ZEILE FEHLT \(HALT\):(.{0,400})/;
-function laufAusgang(z) {
+const AUSGANG_NEIN = /lande verweigert — NICHT BESSER/;
+const AUSGANG_WAND = /DIE WAND DES BILDS \(\d+ von \d+/;
+function laufAusgang(z, mutante = null) {
+    const L = new Set(); // die Kennungen der Rufe, die `lande` riefen
+    for (const s of z || [])
+        if (s && s.indexOf('"tool_use"') >= 0 && LANDE_RE.test(s))
+            try {
+                for (const c of (JSON.parse(s).message || {}).content || []) if (c && c.type === "tool_use" && LANDE_RE.test(String((c.input && c.input.command) || ""))) L.add(c.id); // prettier-ignore
+            } catch {}
     for (let i = (z || []).length - 1; i >= 0; i--) {
         const s = z[i];
         if (!s || s.indexOf('"tool_result"') < 0) continue;
-        if (AUSGANG_LANDE.test(s)) return "gelandet";
+        if (mutante === "Stand") {
+            if (/Kopf\/Köpfe auf welt, Kopf [0-9a-f]{6}/.test(s)) return "gelandet";
+            const h = AUSGANG_HALT.exec(s);
+            if (h) return /Paar/.test(h[1]) ? "paar" : "halt";
+            continue;
+        }
+        const id = /"tool_use_id":"([^"]+)"/.exec(s);
+        if (!id || !L.has(id[1])) continue;
+        if (AUSGANG_NEIN.test(s)) return "verworfen";
+        if (AUSGANG_WAND.test(s)) return "wand";
         const h = AUSGANG_HALT.exec(s);
         if (h) return /Paar/.test(h[1]) ? "paar" : "halt";
+        return AUSGANG_LANDE.test(s) ? "gelandet" : "rot";
     }
     return null;
 }
@@ -1078,6 +1120,13 @@ function haushaltSelbsttest() {
         const s11 = haushaltTakt(null, Buffer.from(Ts.slice(0, 11).join("\n") + "\n"), 1e9), s12 = haushaltTakt(s11.zustand, Buffer.from(Ts[11] + "\n"), 1e9); // prettier-ignore
         if (!/I fällig seit Ruf 10/.test(s11.zeile) || !/Stufe I \(I bei Ruf 12\)$/.test(s12.zeile) || s12.brach) f.push(`A24a: Stufe im Takt „${s11.zeile}“ · „${s12.zeile}“ · ${s12.brach}`); // prettier-ignore
         if (!/I bei Ruf 99 > Rufe 12/.test(haushaltTakt({ ...s12.zustand, vorI: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg an I hinter dem letzten Ruf"); // prettier-ignore
+        // (platz2, A68) seit K: der Ruf 13 stempelt K → „seit K 0 Rufe“, Ruf 14 → 1; zwölf Rufe nach K mahnt der Fuß A und lande; vor K
+        // schweigt er; K hinter dem letzten Ruf weckt den Nerv
+        const s13 = haushaltTakt(s12.zustand, Buffer.from(zug("sK", 30001, 5, [{ type: "tool_use", id: "uK", name: "PowerShell", input: { command: "& scripts/hand.ps1 schritt K 'x' --blatt 'y'" } }]) + "\n"), 1e9); // prettier-ignore
+        const s14 = haushaltTakt(s13.zustand, Buffer.from(zug("x1", 30002, 5, []) + "\n"), 1e9);
+        const s26 = haushaltTakt({ ...s14.zustand, vorK: 2, gemeldet: 0 }, Buffer.alloc(0), 1e9);
+        if (/seit K/.test(s12.zeile) || !/ · seit K 0 Rufe \(Soll ≤ 10 bis `lande`\)$/.test(s13.zeile) || !/ · seit K 1 Rufe/.test(s14.zeile) || !/seit K 12 Rufe .*darüber: `schritt A`, dann `lande` jetzt/.test(s26.zeile) || s14.brach) f.push(`A68: seit K im Takt „${s13.zeile}“ · „${s14.zeile}“ · „${s26.zeile}“`); // prettier-ignore
+        if (!/K bei Ruf 99 > Rufe 14/.test(haushaltTakt({ ...s14.zustand, vorK: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A68: der Nerv haushaltTaktHaelt schwieg an K hinter dem letzten Ruf"); // prettier-ignore
         // (platz8) die Ziellinie: Ruf 79 still, Ruf 80 in R → „noch 20 Rufe — nächster Stempel `schritt K`“, Ruf 95 in A → `lande`, Ruf 101 über dem Soll
         const zl = [zielLinie(79, "R"), zielLinie(80, "R"), zielLinie(95, "A"), zielLinie(101, "K")];
         if (zl[0] || !/noch 20 Rufe — nächster Stempel `schritt K`, dann A/.test(zl[1]) || !/noch 5 Rufe — nächster Stempel `lande`$/.test(zl[2]) || !/über dem Soll/.test(zl[3])) f.push(`A24a: Ziellinie ${JSON.stringify(zl)}`); // prettier-ignore
@@ -1090,10 +1139,24 @@ function haushaltSelbsttest() {
         if (jb.zeilen[3] !== "Bash-Rufe je Macher-Lauf platz5 platz6 | = 0 | 4 | 3" || journalNach([], 400).zeilen[3] !== "Bash-Rufe je Macher-Lauf kein Lauf | = 0 | – | –") f.push(`A21: journalNach Bash ${JSON.stringify(jb.zeilen[3])}`); // prettier-ignore
         // (werkzeug2, A45) der Ausgang von hinten: HALT-Paar nach dem Schub → paar · Schub nach HALT-Paar → gelandet · nur im Text des
         // Machers (kein tool_result) → null · HALT ohne Paar → halt; die Zeile zählt nur beendete Läufe mit Ausgang, je Seite höchstens 7
-        const tr = (s) => JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: s }] } });
+        const tr = (s, id = "uL") => JSON.stringify({ type: "user", message: { content: [{ tool_use_id: id, type: "tool_result", content: s }] } }); // prettier-ignore
+        const lu = JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: "uL", name: "PowerShell", input: { command: "& scripts/hand.ps1 lande -m 'x'" } }] } }); // prettier-ignore
         const hP = tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): fehlt: Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr");
         const sL = tr("LANDE · 1 Kopf/Köpfe auf welt, Kopf 0f7adc3dc5 über 1234abcd · platz1 · 9.0 s");
-        const la = [[sL, hP], [hP, sL], [JSON.stringify({ type: "assistant", text: "ZUM SCHLUSS DER ZEILE FEHLT (HALT): Paar" })], [tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): Forderung ohne K-Zeile: Boot-Zeit")]].map(laufAusgang); // prettier-ignore
+        const la = [[lu, sL, hP], [lu, hP, sL], [JSON.stringify({ type: "assistant", text: "ZUM SCHLUSS DER ZEILE FEHLT (HALT): Paar" })], [lu, tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): Forderung ohne K-Zeile: Boot-Zeit")]].map((z) => laufAusgang(z)); // prettier-ignore
+        // (platz2, A68) die Antwort von lande, nie jede: die Form des A70-Laufs (nur SCHLANGE + BUCHUNG) → gelandet · NICHT BESSER → verworfen ·
+        // die Schlange VOR der Wand derselben Antwort → wand · ein Grep, der dieselben Worte zeigt (Ruf ohne lande) → null · lande ohne
+        // bekannte Zeile → rot; die Mutante „Stand“ hieß den A70-Lauf null (offen) und den Grep gelandet — beide feuern
+        const a70 = tr("LANDE · SCHLANGE platz2: S-A70-4760a7 (STUFE — die Zeile bleibt oben offen)\nLANDE · BUCHUNG HEUTE: Urteil im Kopf 58 von 58");
+        const grep = tr("…haushalt.cjs:1095: LANDE · 1 Kopf/Köpfe auf welt, Kopf 0f7adc3dc5 · LANDE · SCHLANGE platz2: S-A70-4760a7", "uG");
+        const lb = [[lu, a70], [lu, tr("lande verweigert — NICHT BESSER: Rufe 12 → 14")], [lu, tr("LANDE · SCHLANGE platz2: S-A68-1 (STUFE)\nDIE WAND DES BILDS (1 von 2 Dateien ohne Beleg)")], [lu, grep], [lu, tr("lande: cannot lock ref")]].map((z) => laufAusgang(z)); // prettier-ignore
+        const lm = [laufAusgang([lu, a70], "Stand"), laufAusgang([lu, grep], "Stand")];
+        if (lb.join() !== "gelandet,verworfen,wand,,rot" || lm.join() !== ",gelandet") f.push(`A68: laufAusgang ${lb.join()} · Mutante Stand ${lm.join()}`); // prettier-ignore
+        // (platz2, A68) die zwei Zeilen hinter dem Tor: ein Lauf mit K, der nicht landete und nicht verworfen wurde, steht (halt, wand);
+        // ein Lauf ohne K zählt nicht; die Rufe K → Landung nur der gelandeten, je Seite der höchste
+        const Jk = [["b1", 100, "gelandet", 14], ["b2", 200, "halt", null], ["b3", 300, null, null, false], ["b4", 500, "gelandet", 6], ["b5", 600, "verworfen", null], ["b6", 700, "wand", null]].map(([name, von, ausgang, kLande, k = true]) => ({ name, ms: 2000, stufen: Object.assign([{ von }], { lauf: { k, kLande } }), last: { rufe: 9 }, ausgang })); // prettier-ignore
+        const jk = journalNach(Jk, 400, "", 1e7), j0 = journalNach([], 400);
+        if (jk.zeilen[5] !== "Läufe mit Urteil STUFE ohne Landung je 7 beendete b4:gelandet b5:verworfen b6:wand | ≤ 0 | 1 | 1" || jk.zeilen[6] !== "Rufe vom K bis zur Landung b4:6 | ≤ 10 | 14 | 6" || !/kein Lauf mit K \| ≤ 0 \| – \| –$/.test(j0.zeilen[5]) || !/kein gelandeter Lauf \| ≤ 10 \| – \| –$/.test(j0.zeilen[6])) f.push(`A68: journalNach ${JSON.stringify(jk.zeilen.slice(5))} · ${JSON.stringify(j0.zeilen.slice(5))}`); // prettier-ignore
         const Ja = [["a1", 100, "paar"], ["a2", 200, "gelandet"], ["a3", 500, "paar"], ["a4", 600, "gelandet"], ["a5", 700, "paar", 1e7], ["a6", 800, null]].map(([name, von, ausgang, ms]) => ({ name, ms: ms || 2000, stufen: [{ von }], last: { rufe: 9 }, ausgang })); // prettier-ignore
         const ja = journalNach(Ja, 400, "", 1e7);
         if (la.join() !== "paar,gelandet,,halt" || ja.zeilen[4] !== "Läufe ohne Landung wegen fehlendem Paar je 7 beendete a3:paar a4:gelandet a6:offen | ≤ 0 | 1 | 1" || !/^NERV paar-halt: a3 endete/.test(ja.nerv) || journalNach(Ja.slice(0, 2), 400, "", 1e7).nerv || !/\| ≤ 0 \| 1 \| –$/.test(journalNach(Ja.slice(0, 2), 400, "", 1e7).zeilen[4])) f.push(`A45: laufAusgang ${la.join()} · ${ja.zeilen[4]} · ${ja.nerv}`); // prettier-ignore
@@ -1173,6 +1236,10 @@ function haushaltSelbsttest() {
         if (sh !== "Brief:1:1000 I:1:2000 P:2:7000 E:2:11000 A:2:15000") f.push(`der Brief, die Hand, das nachgereichte Blatt oder lande schneiden falsch: ${sh}`); // prettier-ignore
         if (!Jh.vorI || Jh.vorI.zuege !== 2 || !/bis zum ersten `schritt I`: 2 Züge/.test(journalKurz(Jh))) f.push(`bis zum ersten schritt I: ${journalKurz(Jh)}`);
         if (journalAus(z.map((l) => l.replace("schritt I", "schritt --an w2 I"))).some((x) => x.b === "I")) f.push("eine Zeile an einen anderen Macher (`schritt --an`) schnitt eine Stufe");
+        // (platz2, A68) vom K bis zur Landung: K bei Ruf 6, lande bei 7 → 1; ein zweites lande (nach HALT) → 2; ohne K null
+        const zk = [...zh.slice(0, -2), a(165, "mk", 6500, [b(165, "k1", "& scripts/hand.ps1 schritt K \"x\"")]), ...zh.slice(-2)];
+        const kl1 = journalAus(zk).lauf, kl2 = journalAus([...zk, a(190, "m9", 9000, [b(190, "l2", "& scripts/hand.ps1 lande -m \"y\"")])]).lauf; // prettier-ignore
+        if (kl1.kLande !== 1 || !kl1.k || kl2.kLande !== 2 || Jh.lauf.kLande !== null || Jh.lauf.k) f.push(`A68: Rufe K → lande ${kl1.kLande} ${kl2.kLande} ${Jh.lauf.kLande}`); // prettier-ignore
         // die Schale (A21): zwei Bash-Rufe in I, einer wartete 35 s — dieselben Rufe über PowerShell zählen dort, Bash 0
         if (!/ · Bash 2 Rufe 35 s \(Mittel 17,5 s\)/.test(journalZeile(J[1]))) f.push(`die Schale der Stufe fehlt: ${journalZeile(J[1])}`);
         // (A55) der Blick des Laufs: der Griff `blick` (Ruf 3) ohne gelesenes Bild ist KEIN Blick, zwei Blätter sind Papier; ein Read auf referenz/ ist ein Blick, aber kein
