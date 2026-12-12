@@ -121,6 +121,8 @@ async function folgeSchritt(von, w = {}) {
     const haelt = folgeHolHaelt(holen.status, vorher, nachher, (a, b) => gitDa("merge-base", "--is-ancestor", a, b).status === 0); // prettier-ignore
     if (haelt) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
     const ziel = gitText("rev-parse", von);
+    // (A65) DIE LESUNG DER LINIE: je Takt nennt die Folge der Tür, was sie las und wann — schweigt sie, sagt die Tür es (`linieLesung`)
+    if (ziel) await rufe("/weltkopf", { linie: ziel, takt: w.takt || null }).catch(() => null);
     // DIE WELT TRÄGT IHREN KOPF (`/akt` welt: der Kopf, den die Seite zuletzt ganz trug — beim Laden, nach jedem ganzen Schritt):
     // verglichen wird Welt ↔ Linie, nie Baum ↔ Linie — wer den Baum ohne Tausch bewegte, ließ die Welt hinter sich, und die Folge
     // holt sie nach. Eine Welt ohne diese Zahl (vor dem Neustart der Werkbank) steht am Kopf des Baums

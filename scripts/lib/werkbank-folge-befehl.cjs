@@ -1239,7 +1239,7 @@ async function folgeBefehl() {
         const jung = await folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
         // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
-        const o = await folgeSchritt(von, { jung }).catch((e) => {
+        const o = await folgeSchritt(von, { jung, takt: takt / 1000 }).catch((e) => {
             const wort = String((e && e.message) || e).slice(0, 300);
             if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
             wurf = wort;

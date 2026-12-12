@@ -169,7 +169,7 @@ async function starte() {
     const WERKZEUG_STEMPEL = `${process.pid}:${Date.now()}`;
     const werk = { n: 0, letzt: null, laeuft: false };
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
-    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), schirmBuch: schirmBuchNeu(), aufruf: { datei: WERKBANK, argv: process.argv.slice(2) }, code: werkzeugStempel(), pid: process.pid, kopf: require("./tuer-uebergabe.cjs").codeKopf(root) }; // prettier-ignore
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), schirmBuch: schirmBuchNeu(), aufruf: { datei: WERKBANK, argv: process.argv.slice(2) }, code: werkzeugStempel(), pid: process.pid, t0: Date.now(), kopf: require("./tuer-uebergabe.cjs").codeKopf(root) }; // prettier-ignore
     // (ankunft2, A23 Lauf 2) DER CODE DER TÜR GEGEN DIE LINIE (`tuerCodeStand`, `/akt` tuer und jede Antwort): ein Gedächtnis je Paar (Kopf
     // des Codes, Kopf der Welt) — EIN git-Ruf, wenn die Folge die Welt weiterzieht oder die Tür sich übergibt, nie je Antwort
     let tuerCodeGedaechtnis = { schluessel: null, stand: null };
@@ -181,7 +181,10 @@ async function starte() {
             const g = boot.kopf && linie ? gitRuf("diff", "--name-only", `${boot.kopf}...${linie}`, "--", "scripts/werkbank.cjs", "scripts/lib") : null; // prettier-ignore
             tuerCodeGedaechtnis = { schluessel: k, stand: tuerCodeStand({ kopf: boot.kopf, linie, geaendert: g && g.status === 0 ? g.stdout.split(/\r?\n/).filter(Boolean) : [], heiss: TUER_HEISS, port: PORT }) }; // prettier-ignore
         }
-        return tuerCodeGedaechtnis.stand;
+        // (A65) die Lesung der Linie je Ruf (O(1)): ungelesen über der Schwelle heißt `neuer` null — „nicht älter“ weiß die Tür dann nicht
+        const L = linieLesung({ gelesen: welt.linie && welt.linie.t, linie: welt.linie && welt.linie.kopf, welt: linie, takt: welt.linie && welt.linie.takt, geteilt: !!welt.geteilt, t0: boot.t0, port: PORT }); // prettier-ignore
+        const s = tuerCodeGedaechtnis.stand;
+        return L.still ? Object.assign({}, s, { neuer: null, zeile: s.zeile || L.zeile, lesung: L }) : Object.assign({}, s, { lesung: L });
     };
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
@@ -3493,6 +3496,25 @@ async function starte() {
     };
     // ein Wurf des Schlags steht beim Namen und reißt nie die Werkbank (eine verworfene Zusage beendete den Prozess)
     setInterval(() => void bildPuls().catch((e) => tod(`der Herzschlag des Bilds warf: ${fehlerText(e).split("\n")[0]}`)), BILD_PULS.alleMs).unref(); // prettier-ignore
+    // (A65) DIE UNGELESENE LINIE SAGT SICH SELBST: am Übergang frisch → ungelesen steht der Streifen über dem Spiel, die Konsole der Tür
+    // nennt es und EIN Stoß geht an den Koordinator des Geräts (je Lesung einmal); liest die Folge wieder, fällt der Streifen
+    let linieStill = null;
+    setInterval(() => {
+        const L = tuerCode().lesung;
+        const schl = L && L.still ? L.gelesen || "nie" : null;
+        if (schl === linieStill) return;
+        linieStill = schl;
+        void page.evaluate((t) => r._kernBanner && r._kernBanner("linie-banner", t), schl ? L.zeile : null).catch(() => {});
+        if (!schl) return console.log(`[werkbank] die Linie ist wieder gelesen (${L.linie || "?"})`);
+        console.log(`[werkbank] ${L.zeile}`);
+        try {
+            const W = require("./wort.cjs");
+            const g = W.geraetHier();
+            W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: L.zeile, stoss: true }, Date.now()) }]); // prettier-ignore
+        } catch (e) {
+            console.log(`[werkbank] der Stoß der ungelesenen Linie warf: ${fehlerText(e).split("\n")[0]}`);
+        }
+    }, 15000).unref();
     // DER NACHFOLGER URTEILT ERST NACH DER ÜBERGABE (fluss 28; Tür 4496 6.12. 04:31:31: der neue Prozess schlug schon, während der
     // alte noch den Akt 1642 „himmel1 · probe“ hielt — seine Tür kannte keinen Halter, der Haupt-Faden stand seit 20 s, „DAS BILD IST
     // TOT“, die Welt lud für fünf Macher neu): der Schlag und die Heilung eines Nachfolgers beginnen, wenn die alte Tür abgab (unten)
@@ -3683,6 +3705,9 @@ async function starte() {
                 }
                 const k = b.kopf && gitKennung(`${b.kopf}^{commit}`);
                 if (k) welt.kopf = k;
+                // (A65) die Lesung der Linie: die Folge nennt je Takt, was sie las (`linie`, `takt`) — der Blick der Tür trägt seine Zeit
+                const gl = typeof b.linie === "string" && /^[0-9a-f]{7,40}$/.test(b.linie) ? b.linie : k;
+                if (gl) welt.linie = { kopf: gl, t: Date.now(), takt: Number(b.takt) > 0 ? Number(b.takt) : (welt.linie && welt.linie.takt) || null }; // prettier-ignore
                 welt.geteilt = true; // eine Folge meldet sich: die Welt ist geteilt (die Tür des Orts gehört dem Meister)
                 return send(k || !b.kopf ? { welt: welt.kopf, lebt: !!welt.lebt } : { fehler: `kein Kopf: ${b.kopf}` });
             }
@@ -6160,7 +6185,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt, linie: welt.linie || null }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
