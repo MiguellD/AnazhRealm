@@ -28,7 +28,11 @@ function seiteNennt(ziel, html, manifest) {
             const T = gitObjekte(quellen.map((p) => `${ziel}:${p}`));
             text = [String(html).replace(/<!--[\s\S]*?-->/g, ""), ...[...T.values()].filter(Boolean).map((b) => stammLib.ohneKommentare(b.toString("utf8")))].join("\n"); // prettier-ignore
         }
-        const name = d.split("/").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        // EIN index.html UNTER EINEM ORDNER TRÄGT SEINEN ORDNER IM NAMEN (koordinator 12.12. 20:55: eb695a037f lud die Meister-Welt 73 s
+        // kalt für artifacts/entwurf/lebenslauf/index.html, ef1486abc4 davor für erde — der bloße Name „index.html“ steht in jedem Text
+        // der Seite und nennt die Seite der Welt selbst, nie die Seite eines Entwurfs)
+        const teile = d.split("/");
+        const name = (teile.length > 1 && teile[teile.length - 1] === "index.html" ? teile.slice(-2).join("/") : teile[teile.length - 1]).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // prettier-ignore
         return new RegExp(`(?<![\\w.-])${name}(?![\\w-])`).test(text);
     };
 }

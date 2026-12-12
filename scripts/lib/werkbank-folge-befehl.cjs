@@ -421,6 +421,10 @@ async function folgeBefehl() {
                 // nennt die Seite — sie bleiben, was sie waren
                 const T = ladeTafel(["signaling-server.js", "save-server.js", "eslint.config.mjs", "start.bat", "voxel-worker.js", "speicher-faden.js", "klang-motor.worklet.js"], "HEAD", "HEAD"); // prettier-ignore
                 if (T.plan.fremd.join() !== "signaling-server.js,save-server.js,eslint.config.mjs,start.bat" || T.plan.dienste.join() !== "signaling-server.js (npm run signaling),save-server.js (npm run start)" || T.plan.laden.join() !== "speicher-faden.js" || T.grund === null) f.push(`ladeTafel Dateien, die die Seite nie nennt: fremd [${T.plan.fremd}] dienste [${T.plan.dienste}] laden [${T.plan.laden}] (Soll fremd signaling-server.js,save-server.js,eslint.config.mjs,start.bat · dienste mit npm run · laden speicher-faden.js)`); // prettier-ignore
+                // DIE SEITE EINES ENTWURFS IST NICHT DIE SEITE DER WELT (koordinator 12.12.: eb695a037f lud die Meister-Welt 73 s kalt): ihr
+                // index.html und ihr Bild nennt die Seite nie — nichts lädt
+                const TE = ladeTafel(["artifacts/entwurf/erde/index.html", "artifacts/entwurf/erde/bild.jpg"], "HEAD", "HEAD");
+                if (TE.plan.fremd.join() !== "artifacts/entwurf/erde/index.html,artifacts/entwurf/erde/bild.jpg" || TE.plan.laden.length) f.push(`ladeTafel Entwurfs-Seite: fremd [${TE.plan.fremd}] laden [${TE.plan.laden}] (Soll beide fremd, nichts lädt)`); // prettier-ignore
                 const g = folgeLadeGrund(["stamm/dirigent-kern.js", "worlds/x/a.css"], ["stamm/dirigent-kern.js"], "7ee5513882");
                 if (g !== "stamm/dirigent-kern.js (die Naht des Tauschs selbst), worlds/x/a.css (kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden) · Kopf 7ee55138") f.push(`folgeLadeGrund: ${g}`); // prettier-ignore
             }
