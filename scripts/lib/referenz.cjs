@@ -210,7 +210,40 @@ function zielbildNein(z) {
 const bestellWas = (x, s = null, sid = "") => `Quelle mit Zahl für: ${x.titel} (Schlange ${x.id}, Buch ${x.buch}, Ort ${x.ort}${s ? `; Sprosse ${sid}: ${s.richter}` : ""})`; // prettier-ignore
 // NERV fotoHaelt (werkzeug1, A75): das FOTO einer Start-Zeile liegt auf dem Gerät und ist ein Zielbild — geprüft an Werten, die der
 // Brief ohnehin rechnet (O(1) je Start); reißt es, steht der Ort, der Wert und der Täter (Shore 2004: fail fast, der Bruch beim Namen)
-const fotoNerv = (id, foto, zeile, steht = fs.existsSync) => { const nein = !foto || !steht(foto) ? "liegt nicht auf dem Gerät" : zielbildNein(zeile); return nein ? `NERV fotoHaelt: der Start ${id} trägt FOTO ${foto || "—"}, doch es ${nein.replace(/^kein/, "ist kein")} (Schwelle: liegt und ist Foto der Welt, Shore 2004 fail fast) · Täter scripts/lib/referenz.cjs fotoOrt/zielbildNein` : null; }; // prettier-ignore
+// (werkzeug1, A75) und es stammt aus einem Motiv-Ordner seiner Sprosse (`motiv` die Ordner aus motivOrdner): das Dorf am Hudson als FOTO der
+// fremden Atmosphären lag und war ein Foto — der Nerv sah es nicht, das Auge des Koordinators sah es
+const fotoNerv = (id, foto, zeile, steht = fs.existsSync, motiv = null) => { const nein = !foto || !steht(foto) ? "liegt nicht auf dem Gerät" : zielbildNein(zeile) || (motiv && !motiv.includes(zeile && zeile.ordner) ? `kein Motiv der Sprosse: Ordner ${(zeile && zeile.ordner) || "—"} statt ${motiv.join(" / ") || "—"}` : null); return nein ? `NERV fotoHaelt: der Start ${id} trägt FOTO ${foto || "—"}, doch es ${nein.replace(/^kein/, "ist kein")} (Schwelle: liegt, ist Foto der Welt und zeigt das Motiv, Shore 2004 fail fast) · Täter scripts/lib/referenz.cjs fotoOrt/zielbildNein/motivOrdner` : null; }; // prettier-ignore
+// (rein, werkzeug1 A75) DAS MOTIV EINER SPROSSE: die Anker-Ordner, die ihren Gegenstand ZEIGEN — Stufe 1 der Ordner der Sprosse selbst
+// (sprosse-<leiter>.<n>, V-<leiter>-S<n>[-…]), Stufe 2 einer ihrer Leiter (sprosse-<leiter>.*, V-<leiter>-*), Stufe 3 ein Ordner, der den
+// Gegenstand (das letzte Glied) im Namen trägt; die erste Stufe mit Ordnern gilt. Bis A75 wählten Methoden-Worte des Titels („gegen“,
+// „Bildreihe“, „Fotos“) den Anker: 6 von 6 Starts trugen ein fremdes Motiv. Band: Deng 2009 (ImageNet, CVPR) — das Bild einer Klasse kommt
+// aus dem Ordner ihres Synsets, ≈ 1 000 je Klasse, nie aus einem Stichwort-Treffer. `sprosse` „planet.wetter.fremde-atmosphaeren S1“ → [ordner]
+function motivOrdner(sprosse, ordner = []) {
+    const m = /^([a-z]+(?:\.[a-z0-9-]+)+)(?:\s+S(\d+))?/.exec(String(sprosse || "").trim());
+    if (!m) return [];
+    const [, l, n] = m;
+    const g = `-${l.split(".").pop()}-`;
+    const O = [...new Set(ordner)].filter(Boolean).sort();
+    const stufen = [(o) => n && (o === `sprosse-${l}.${n}` || o === `V-${l}-S${n}` || o.startsWith(`V-${l}-S${n}-`)), (o) => o.startsWith(`sprosse-${l}.`) || o.startsWith(`V-${l}-`), (o) => `-${o.replace(/[._]/g, "-")}-`.includes(g)]; // prettier-ignore
+    for (const f of stufen) {
+        const aus = O.filter(f);
+        if (aus.length) return aus;
+    }
+    return [];
+}
+// (rein, werkzeug1 A75) DAS BILD DER REIHE: aus den Foto-Zeilen der Motiv-Ordner das, dessen Wahrheit, Maß oder Dateiname die meisten
+// Worte des Titels trägt (Tageszeit, Wetter, Stufe — nie blind das erste); bei Gleichstand das liegende vor dem Namen. `liegt(z)` →
+// { pfad } | null wird nur für die Besten gefragt (≤ eine Gruppe stat). → { zeile, ort, punkte } | null (keine Foto-Zeile)
+function reiheWahl(zeilen, titel, liegt = () => null) {
+    const ws = [...new Set(faltWort(titel).split(/[^a-z0-9]+/).filter((w) => w.length >= ANKER.wortMin && !ANKER.leer.has(w)))];
+    const satz = (z) => new Set(faltWort(`${z.wahrheit || ""} ${z.mass || ""} ${z.datei || ""}`).split(/[^a-z0-9]+/));
+    const R = (zeilen || []).filter((z) => z && z.name && !zielbildNein(z)).map((z) => { const s = satz(z); return { z, p: ws.filter((w) => s.has(w)).length }; }); // prettier-ignore
+    if (!R.length) return null;
+    R.sort((a, b) => b.p - a.p || a.z.name.localeCompare(b.z.name));
+    const beste = R.filter((r) => r.p === R[0].p);
+    for (const r of beste) { const lg = liegt(r.z); if (lg) return { zeile: r.z, ort: lg.pfad, punkte: r.p }; } // prettier-ignore
+    return { zeile: R[0].z, ort: null, punkte: R[0].p };
+}
 // ── suche ──
 function suche(root, worte, o = {}) {
     const ws = String(worte || "")
@@ -2283,6 +2316,14 @@ zwei Zeilen";Museum;ok`,
                 !/^NERV fotoHaelt: der Start C1 .*liegt nicht auf dem Gerät/.test(fotoNerv("C1", path.join(t13, "weg.jpg"), { url: "https://a/b.jpg", wahrheit: "Foto" }) || "") && "(7a) der Nerv fotoHaelt schweigt am fehlenden Foto", // prettier-ignore
                 !/ist kein Zielbild/.test(fotoNerv("C2", o2.pfad, { url: "https://a/b.svg", wahrheit: "x" }) || "") && "(7b) der Nerv fotoHaelt schweigt am Schema",
                 fotoNerv("C3", o2.pfad, { url: "https://a/b.jpg", wahrheit: "Foto der Bergwiese" }) && "(7c) der Nerv fotoHaelt feuert ohne Bruch",
+                // (A75) das Motiv: das Dorf am Hudson als FOTO der fremden Atmosphären reißt den Nerv; der Mars-Abend schweigt
+                !/kein Motiv der Sprosse: Ordner hudson-dorf/.test(fotoNerv("C4", o2.pfad, { url: "https://a/b.jpg", wahrheit: "Foto", ordner: "hudson-dorf" }, fs.existsSync, ["sprosse-planet.wetter.fremde-atmosphaeren.1"]) || "") && "(7d) der Nerv fotoHaelt schweigt am fremden Motiv", // prettier-ignore
+                fotoNerv("C5", o2.pfad, { url: "https://a/b.jpg", wahrheit: "Foto", ordner: "sprosse-planet.wetter.fremde-atmosphaeren.1" }, fs.existsSync, ["sprosse-planet.wetter.fremde-atmosphaeren.1"]) && "(7e) der Nerv fotoHaelt feuert am Motiv der Sprosse", // prettier-ignore
+                motivOrdner("planet.wetter.fremde-atmosphaeren S1", ["hudson-dorf", "sprosse-planet.wetter.fremde-atmosphaeren.1", "sprosse-planet.wetter.fremde-atmosphaeren.2"]).join() !== "sprosse-planet.wetter.fremde-atmosphaeren.1" && "(9a) motivOrdner nimmt nicht den Ordner der Sprosse", // prettier-ignore
+                motivOrdner("leben.pflanzen.jahreslauf S3", ["V-leben.pflanzen.jahreslauf-S2-phenocam", "baum-jahreslauf", "x"]).join() !== "V-leben.pflanzen.jahreslauf-S2-phenocam" && "(9b) motivOrdner fällt nicht auf die Leiter", // prettier-ignore
+                motivOrdner("planet.vulkan.lava S1", ["vulkan-lava-kruste-hon1994", "lavendel"]).join() !== "vulkan-lava-kruste-hon1994" && "(9c) motivOrdner findet den Gegenstand im Namen nicht", // prettier-ignore
+                motivOrdner("mensch.stadt.messlatte S1", ["hudson-dorf", "latte"]).length && "(9d) motivOrdner erfindet ein Motiv (die Bestellung fiele still)", // prettier-ignore
+                (() => { const Z = [{ name: "m/1.jpg", datei: "1.jpg", url: "https://a/1.jpg", wahrheit: "Koerper: Mars; Tageszeit: Mittag" }, { name: "m/2.jpg", datei: "2.jpg", url: "https://a/2.jpg", wahrheit: "Koerper: Mars; Tageszeit: Abend (Sonnenuntergang)" }, { name: "m/3.svg", datei: "3.svg", url: "https://a/3.svg", wahrheit: "Abend Abend Sonnenuntergang" }]; const w = reiheWahl(Z, "Mars-Himmel am Abend gegen Fotos", (z) => (z.name === "m/2.jpg" ? { pfad: "/da/2.jpg" } : null)); const v = reiheWahl(Z, "Mars-Himmel am Abend", () => null); return !(w && w.zeile.name === "m/2.jpg" && w.ort === "/da/2.jpg" && v && v.zeile.name === "m/2.jpg" && v.ort === null) && `(10) reiheWahl nimmt nicht das Bild mit dem Wort des Titels: ${JSON.stringify([w, v])}`; })(), // prettier-ignore
                 bestellWas({ titel: "Nebel", id: "C9", buch: "wetter", ort: "a.js" }) !== "Quelle mit Zahl für: Nebel (Schlange C9, Buch wetter, Ort a.js)" && "(8) die Bestellung trägt nicht die Form der Reihe", // prettier-ignore
             ].filter(Boolean);
             if (fehl13b.length) f.push(`(13b) der Leser des Fotos: ${fehl13b.join(" · ")}`);
@@ -2473,7 +2514,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, fotoOrt, fotoOrte, zielbildNein, ZIELBILD, bestellWas, fotoNerv, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, fotoOrt, fotoOrte, zielbildNein, ZIELBILD, bestellWas, fotoNerv, motivOrdner, reiheWahl, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {

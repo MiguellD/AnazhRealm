@@ -2597,9 +2597,10 @@ function koordinatorPunkte(md) {
 // trägt (2AFC), bekommt Zielbild und Rezept, BEVOR ein Macher sie zieht — fehlt sie in artifacts/entwurf/INDEX.txt (und hat ihr Gegenstand
 // keinen Ordner mit bild.jpg), nennt `brief koordinator` die fertige Start-Zeile des Entwurfs; der Brief des Machers nennt bild.jpg und
 // rezept.md, die Mappe legt das Zielbild neben die Referenz. Band: Shingo 1985 (SMED — äußeres Rüsten vor dem Lauf, Rüstzeit < 10 min statt
-// Stunden). Mutante „Entwurf ohne Foto“ (jede Zeile der Welt bekäme einen Entwurf). EIN Entwurf zur Zeit (start: 1, Koordinator 11.12.: er
-// rechnet im Browser auf der Karte der Meister-Welt, sechs zugleich brachen sie ein). (rein bis auf entwurfIndexLesen)
-const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 1, foto: /2AFC|Blindpaar/i }); // prettier-ignore
+// Stunden). Mutante „Entwurf ohne Foto“ (jede Zeile der Welt bekäme einen Entwurf). EIN Entwurf zur Zeit (Koordinator 11.12.: er rechnet im
+// Browser auf der Karte der Meister-Welt, sechs zugleich brachen sie ein) — der Brief nennt die nächsten DREI (start: 3, A75), der
+// Koordinator wählt den engsten Gegenstand. (rein bis auf entwurfIndexLesen)
+const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 3, foto: /2AFC|Blindpaar/i }); // prettier-ignore
 const entwurfFoto = (x, mutante = null) => istWelt(x) && (mutante === "Entwurf ohne Foto" || postenDerZeile(x).some((p) => ENTWURF.foto.test(JSON.stringify(p)))); // prettier-ignore
 const entwurfName = (s) => faltName(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const faltName = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
@@ -2647,11 +2648,11 @@ function entwurfZeilen(S, index = [], anker = () => null, klon = "<klon>", mutan
         if (g && hat.has(g)) continue;
         ohne.push(x.id);
         if (!g || !a || !a.foto || !a.liegt) { fehlt.push({ id: x.id, pfad: (a && a.foto) || null, ...(a && a.grund ? { grund: a.grund } : {}), ...(a && a.bestellung ? { bestellung: a.bestellung } : {}) }); continue; } // prettier-ignore
-        if (!je.has(g)) je.set(g, { foto: a.foto, ids: [] });
+        if (!je.has(g)) je.set(g, { foto: a.foto, motiv: a.motiv || null, ids: [] });
         je.get(g).ids.push(x.id);
     }
     const k = String(klon).replace(/\\/g, "/");
-    const start = [...je].slice(0, ENTWURF.start).map(([g, v]) => `(Agent general-purpose, model opus, kein champion) Lies ${k}/${ENTWURF.blatt} GANZ und folge ihm. GEGENSTAND ${g} · ORDNER ${k}/${ENTWURF.ordner}/${g} · FOTO ${path.isAbsolute(v.foto) || /^[A-Za-z]:\//.test(v.foto) ? v.foto : `${k}/${v.foto}`} — danach die Zeile \`${g} · ${v.ids.join(" ")} · <Datum>\` in ${ENTWURF.ordner}/${ENTWURF.index}`); // prettier-ignore
+    const start = [...je].slice(0, ENTWURF.start).map(([g, v]) => `(Agent general-purpose, model opus, kein champion) Lies ${k}/${ENTWURF.blatt} GANZ und folge ihm. GEGENSTAND ${g} · ORDNER ${k}/${ENTWURF.ordner}/${g} · FOTO ${path.isAbsolute(v.foto) || /^[A-Za-z]:\//.test(v.foto) ? v.foto : `${k}/${v.foto}`}${v.motiv ? ` (MOTIV ${v.motiv})` : ""} — danach die Zeile \`${g} · ${v.ids.join(" ")} · <Datum>\` in ${ENTWURF.ordner}/${ENTWURF.index}`); // prettier-ignore
     return { ohne, start, fehlt, startbar: je.size };
 }
 // (rein) die Ids der Zeile → { gegenstand, bild, rezept } aus dem INDEX (die Familie erbt), sonst null; `klon` der Ort der Pfade
@@ -2669,7 +2670,7 @@ function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei 
     const SZ = startZeilen(frei, L.map((x) => x.macher), kreis, jetzt, mutante);
     const E = entwurf ? entwurfZeilen(S, entwurf.index, entwurf.anker, entwurf.klon, mutante, new Set(L.flatMap((x) => x.zeilen))) : null; // prettier-ignore
     return [
-        ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} · ${E.startbar} startbar${E.start.length ? ` — vor der Start-Zeile des Machers EINE Zeile, EIN Entwurf zur Zeit, er rechnet auf der Karte der Meister-Welt; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):` : " — keine Start-Zeile, erst die Bestellung):"}`, ...E.start.map((z) => `- ${z}`), ...(E.fehlt.length ? [`- Foto fehlt (die Bestellung, ${E.fehlt.length}): ${E.fehlt.map((f) => `${f.id} ${f.pfad || "kein Anker"}${f.grund ? ` (${f.grund})` : ""}${f.bestellung ? ` — Bestellung: „${f.bestellung}“` : ""}`).join(" · ")}`] : [])] : []), // prettier-ignore
+        ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} · ${E.startbar} startbar${E.start.length ? ` — die nächsten ${E.start.length}; vor der Start-Zeile des Machers startet der Koordinator EINE, den engsten Gegenstand, EIN Entwurf zur Zeit, er rechnet auf der Karte der Meister-Welt; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):` : " — keine Start-Zeile, erst die Bestellung):"}`, ...E.start.map((z) => `- ${z}`), ...(E.fehlt.length ? [`- Foto fehlt (die Bestellung, ${E.fehlt.length}): ${E.fehlt.map((f) => `${f.id} ${f.pfad || "kein Anker"}${f.grund ? ` (${f.grund})` : ""}${f.bestellung ? ` — Bestellung: „${f.bestellung}“` : ""}`).join(" · ")}`] : [])] : []), // prettier-ignore
         ...(SZ.length ? [`**Frei geworden** (${SZ.length} — je Platz EINE Zeile, kopiert als Start-Prompt; die Zeile der Schlange zieht der Zug, Erbe und Plätze rechnet der Brief):`, ...SZ.map((z) => `- ${z}`)] : []), // prettier-ignore
         `**Die Plätze** (${L.length} lebend — gerechnet aus Brief, Lebenszeichen, Landung und Heim-Ende, kein Hand-Block):`,
         ...L.map((x) => { const s = (schritte || {})[x.macher]; const z = x.zeilen.map((id) => { const y = alle.find((q) => q.id === id); return y ? `${id} ${y.buch}${y.sprosse ? ` (${y.sprosse})` : ""}` : `${id} (zu)`; }); return `- ${x.macher}${s && s.buchstabe ? ` · ${s.buchstabe}` : ""} · ${z.join(" + ") || "keine Zeile"}${x.baum ? ` · Baum ${x.baum}` : ""}${x.geraet ? ` · ${x.geraet}${x.heim ? ` :${x.heim}` : ""}` : ""}`; }), // prettier-ignore
@@ -2710,16 +2711,15 @@ async function briefKoordinator(ctx) {
     const klon = path.dirname(gemein);
     const R = require("./referenz.cjs");
     const ankerZ = (() => { try { return R.indexLesen(root); } catch { return []; } })(); // prettier-ignore
-    // (A70) der INDEX der Linie (schlangeHier), das Foto: der nächste Anker unter den Zeilen, deren Datei im Klon liegt (dieselbe Schwelle
-    // von ankerFuer: zwei geteilte Worte, 3 Punkte), sonst der nächste aller Zeilen mit liegt: false — die Bestellung nennt ihn
-    // das Foto liegt im Speicher des Geräts (referenz ort: <ort>/<ordner>/<datei>), der Anker-Ordner im Baum trägt nur INDEX.csv
-    // (werkzeug1, A75) der EINE Leser des Fotos (R.fotoOrt: Speicher, dann Eingang, ohne Kopie) — erst nach der Reihe der Punkte gefragt;
-    // als FOTO nur eine Zeile, die ein Foto der Welt trägt (R.zielbildNein); sonst steht der Anker mit Grund, ohne Anker die Bestellung
+    // (A70) der INDEX der Linie (schlangeHier); das Foto liegt im Speicher des Geräts (referenz ort: <ort>/<ordner>/<datei>), der
+    // Anker-Ordner im Baum trägt nur INDEX.csv — der EINE Leser ist R.fotoOrt (Speicher, dann Eingang, ohne Kopie), erst für die Besten
+    // der Reihe gefragt; als FOTO nur eine Zeile, die ein Foto der Welt trägt (R.zielbildNein)
     const orte = R.fotoOrte();
-    const ankerFoto = ankerZ.filter((z) => z && z.name && !R.zielbildNein(z));
-    const ankerZeile = (a, Z) => Z.find((z) => z.name === a.name) || {};
     const fotoNerven = [];
-    const entwurf = { index: (SK && SK.quellen && SK.quellen.entwurf) || [], klon, anker: (x) => { const a = R.ankerFuer(root, x.titel, { zeilen: ankerFoto, n: 1, liegt: (z) => R.fotoOrt(z.name, { orte }) })[0]; if (a) { const nv = R.fotoNerv(x.id, a.ort, ankerZeile(a, ankerFoto)); if (nv) fotoNerven.push(nv); return { foto: a.ort, ordner: a.ordner, liegt: true }; } const b = R.ankerFuer(root, x.titel, { zeilen: ankerZ, n: 1 })[0]; if (!b) return { foto: null, liegt: false, bestellung: R.bestellWas(x) }; const zb = ankerZeile(b, ankerZ); return { foto: b.pfad, ordner: zb.ordner, liegt: false, grund: R.zielbildNein(zb) || "liegt nicht auf dem Gerät (Speicher, Eingang)" }; } }; // prettier-ignore
+    // (werkzeug1, A75) das Foto kommt aus dem MOTIV-Ordner der Sprosse (R.motivOrdner), der Titel wählt darin das Bild (R.reiheWahl) — die
+    // Methoden-Worte des Titels wählten bis hier den Anker (6 von 6 Starts mit fremdem Motiv); ohne Motiv-Ordner die Bestellung des Motivs
+    const ankerNamen = [...new Set(ankerZ.map((z) => z && z.ordner))];
+    const entwurf = { index: (SK && SK.quellen && SK.quellen.entwurf) || [], klon, anker: (x) => { const mo = R.motivOrdner(x.sprosse, ankerNamen); const g = entwurfGegenstand(x); if (!mo.length) return { foto: null, liegt: false, bestellung: `Foto mit Motiv ${g || x.sprosse || "—"} (kein Anker-Ordner der Sprosse ${x.sprosse || "—"}) — ${R.bestellWas(x)}` }; const w = R.reiheWahl(ankerZ.filter((z) => z && mo.includes(z.ordner)), x.titel, (z) => R.fotoOrt(z.name, { orte })); if (!w) return { foto: null, liegt: false, grund: `${mo.join(" / ")} trägt kein Foto (nur Schema)` }; const motiv = String(w.zeile.wahrheit || w.zeile.datei).slice(0, 70); if (!w.ort) return { foto: `referenz/anker/${w.zeile.name}`, ordner: w.zeile.ordner, liegt: false, grund: `liegt nicht — \`referenz hole ${w.zeile.name}\` (${motiv})` }; const nv = R.fotoNerv(x.id, w.ort, w.zeile, fs.existsSync, mo); if (nv) fotoNerven.push(nv); return { foto: w.ort, ordner: w.zeile.ordner, liegt: true, motiv }; } }; // prettier-ignore
     for (const z of SK ? standZeilen(SK, schritte, Date.now(), null, freiePlaetzeLesen(root), path.join(klon, PLATZ_FREI.kreis).replace(/\\/g, "/"), entwurf) : ["**Die Plätze:** die Schlange liest sich nicht (origin/koordination:PLAN.md, origin/punkte-maschine)"]) p(z); // prettier-ignore
     for (const nv of fotoNerven) p(nv);
     p();
