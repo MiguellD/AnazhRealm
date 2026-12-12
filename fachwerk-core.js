@@ -3983,6 +3983,7 @@
         feuer: "glut",
         moebel: "stoff",
         metall: "metall",
+        stahl: "stoff",
         nagel: "stoff",
         lattung: "stoff",
         ziegel2: "stoff",
@@ -4018,7 +4019,8 @@
   feuer:  new THREE.MeshStandardMaterial({color:0xff8636,emissive:0xff5212,emissiveIntensity:1.5,roughness:.7}),
   moebel: new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:_holzRauh('moebel'),metalness:0,vertexColors:true}),
   metall: new THREE.MeshStandardMaterial({color:0x6b6b73,roughness:.5,metalness:.55}),
-  nagel:  new THREE.MeshStandardMaterial({color:0x402c1c,roughness:_holzRauh('nagel'),metalness:0,vertexColors:true}),
+  stahl:  new THREE.MeshStandardMaterial({vertexColors:true,color:0xa0a4a8,roughness:.5,metalness:.25}),   // DER BAUSTAHL DES AUFZUGS (AUFZUG_STOFF): beschichtet/verzinkt, matt — die Farbe je Teil trägt der Vertex (das Metall oben spiegelte die Umgebung als Schwarz-Grün und kannte keinen Ton)
+  nagel: new THREE.MeshStandardMaterial({color:0x402c1c,roughness:_holzRauh('nagel'),metalness:0,vertexColors:true}),
   lattung:new THREE.MeshStandardMaterial({color:_holzTon('lattung'),roughness:_holzRauh('lattung'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
   ziegel2:new THREE.MeshStandardMaterial({color:0x803a28,map:_texZi2||null,roughness:.85,metalness:0,side:THREE.DoubleSide}),
   backstein:new THREE.MeshStandardMaterial({vertexColors:true,color:0x8c5746,map:_texBk||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),
@@ -4067,7 +4069,7 @@
     //  bleibt Shell-Glue — sie liest bauRezept aus DIESER Quelle.
     // ═══════════════════════════════════════════════════════════════════════
     // prettier-ignore
-    const DEFCOL={holz:'eiche:umbra', gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:'fichte:geoelt', glas:0x2a363f, glasfern:0x4a5056, metall:0x6b6b73, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
+    const DEFCOL={holz:'eiche:umbra', gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:'fichte:geoelt', glas:0x2a363f, glasfern:0x4a5056, metall:0x6b6b73, stahl:0xa0a4a8, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
     // prettier-ignore
     const KULTUR={
   alemannisch:     { label:'Alemannisch · steil, hell',   pitch:55, W:8,  D:9,  st:2, brace:'andreas', stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:geoelt', gefach:0xe9e3d6, ziegel:0x9c4a35, ziegel2:0x7e3826} },
@@ -13692,20 +13694,36 @@
     // Rück- und Seitenwände, Decke; die Glas-Form nur ihre Eckpfosten), die Führungsschienen, die Kabine im Fangrahmen an der
     // untersten Haltestelle (die Tür zu), die Seile über Treibscheibe und Umlenkrolle, das Gegengewicht oben im Rahmen, die
     // Puffer in der Grube, je Haltestelle Zarge und Schachttür; `fein` (Stufe 0) die Platten des Gewichts und jedes Seil.
+    // DER STOFF JE TEIL DES AUFZUGS (B24a): die EINE Tafel, aus der jedes Teil Rolle und Farbe liest (sRGB-Absicht, der Vertex trägt
+    // sie linear über `ausAuf`) — die Töne des Entwurfs (artifacts/entwurf/aufzug: steel · rail · edel · alu · ggw · platte · motor ·
+    // puffer · seilAra · kabBoden · beton), matt gerechnet (Rolle `stahl`, Metallanteil 0,25). Quelle: Edelstahl gebürstet ρ 0,50–0,60
+    // (Engineering ToolBox 2003), verzinkter Stahl neu ρ 0,35 (Sandia PVPMC 2014) — die hellen Bleche liegen bei Y 0,58, der Rahmen beschichtet 0,13.
+    var AUFZUG_STOFF = {
+        rahmen: { rolle: "stahl", hex: 0x55677a }, // beschichteter Baustahl: Eckpfosten, Ringe, Fangrahmen, Träger, Gewichtsrahmen
+        schiene: { rolle: "stahl", hex: 0xb4c0cc }, // gezogenes T-Profil der Führung, blank
+        blech: { rolle: "stahl", hex: 0xc8ccd2 }, // Edelstahl der Kabine, Zargen und Türen
+        alu: { rolle: "stahl", hex: 0x9aa3ad }, // die Schwelle
+        gewicht: { rolle: "stahl", hex: 0x3a536a }, // der Körper des Gegengewichts (fern ein Block)
+        platte: { rolle: "stahl", hex: 0x4c5866 }, // die Guss-Platten des Gewichts
+        antrieb: { rolle: "stahl", hex: 0x3a536a }, // die Treibscheibe
+        puffer: { rolle: "stahl", hex: 0xc7a11a }, // der Polyurethan-Puffer, signalgelb
+        seil: { rolle: "stahl", hex: 0x1d2024 }, // das geschmierte Stahlseil
+        boden: { rolle: "stahl", hex: 0x2e3138 }, // der Kabinenboden (Gummi auf Blech)
+        beton: { rolle: "stein", hex: 0x353c46 }, // die Sohle der Grube
+    };
     function aufzugTeile(m, fein, kol) {
         var P = m.P,
             D = m.D,
             T = [],
-            bt = ausAuf([0.36, 0.35, 0.33], "stein", kol),
-            stahl = ausAuf([0.3, 0.31, 0.33], "metall", kol),
-            dunkel = ausAuf([0.11, 0.11, 0.12], "metall", kol),
-            blatt = ausAuf([0.5, 0.51, 0.52], "metall", kol),
-            boden = ausAuf([0.3, 0.24, 0.17], "holz", kol);
+            ton = {};
         var zug = null; // das bewegte Teil (`aufzugTeilMatrix`), das die folgenden Kisten trägt; null = steht
         var eb = "rahmen"; // die Ebene des Entwurfs (AUFZUG_EBENEN), in der die folgenden Kisten liegen
-        var kiste = function (x0, x1, y0, y1, z0, z1, rolle, ton) {
+        var kiste = function (x0, x1, y0, y1, z0, z1, stoff) {
             if (!(x1 > x0 && y1 > y0 && z1 > z0)) return;
-            T.push({ geo: ausSetze(ausKiste(x1 - x0, y1 - y0, z1 - z0, 0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), rolle: rolle, ton: ton, welle: zug, ebene: eb }); // prettier-ignore
+            var S = AUFZUG_STOFF[stoff];
+            if (!S) throw new Error("fachwerk aufzugTeile: Stoff ohne Zeile in AUFZUG_STOFF: " + stoff);
+            if (!ton[stoff]) ton[stoff] = ausAuf(_linHex(S.hex), S.rolle, kol);
+            T.push({ geo: ausSetze(ausKiste(x1 - x0, y1 - y0, z1 - z0, 0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), rolle: S.rolle, ton: ton[stoff], stoff: stoff, welle: zug, ebene: eb }); // prettier-ignore
         };
         var sB = P.schachtB / 2,
             sT = P.schachtT / 2,
@@ -13715,17 +13733,17 @@
             yD = D.Ht;
         // der Schacht als GERÜST wie im Entwurf (buildFrame: Eckpfosten, Ringe an Grube, je Haltestelle und am Kopf; die Haut
         // dort 12 % deckend, „Schacht massiv“ aus) — durch ihn lesen Kabine, Seile, Gewicht; auf der Grube die Sohle
-        kiste(-sB - w, sB + w, y0 - w, y0, -sT - w, sT + w, "stein", bt);
+        kiste(-sB - w, sB + w, y0 - w, y0, -sT - w, sT + w, "beton");
         [-1, 1].forEach(function (sx) {
             [-1, 1].forEach(function (sz) {
-                kiste(sx > 0 ? sB : -sB - p, sx > 0 ? sB + p : -sB, y0, yD + p, sz > 0 ? sT : -sT - p, sz > 0 ? sT + p : -sT, "metall", stahl);
+                kiste(sx > 0 ? sB : -sB - p, sx > 0 ? sB + p : -sB, y0, yD + p, sz > 0 ? sT : -sT - p, sz > 0 ? sT + p : -sT, "rahmen");
             });
         });
         var ring = function (y) {
-            kiste(-sB, sB, y - p, y, -sT - p, -sT, "metall", stahl);
-            kiste(-sB, sB, y - p, y, sT, sT + p, "metall", stahl);
-            kiste(-sB - p, -sB, y - p, y, -sT, sT, "metall", stahl);
-            kiste(sB, sB + p, y - p, y, -sT, sT, "metall", stahl);
+            kiste(-sB, sB, y - p, y, -sT - p, -sT, "rahmen");
+            kiste(-sB, sB, y - p, y, sT, sT + p, "rahmen");
+            kiste(-sB - p, -sB, y - p, y, -sT, sT, "rahmen");
+            kiste(sB, sB + p, y - p, y, -sT, sT, "rahmen");
         };
         ring(y0 + p);
         if (fein)
@@ -13738,9 +13756,9 @@
         D.railZ.forEach(function (rz) {
             [-1, 1].forEach(function (sx) {
                 eb = "rahmen";
-                kiste(sx * D.xr - sb, sx * D.xr + sb, y0, yD - 0.15, rz - sb, rz + sb, "metall", dunkel);
+                kiste(sx * D.xr - sb, sx * D.xr + sb, y0, yD - 0.15, rz - sb, rz + sb, "schiene");
                 eb = "gelenke";
-                if (fein) for (var yk = y0 + 0.6; yk < yD - 0.3; yk += 1.8) kiste(Math.min(sx * D.xr, sx * sB), Math.max(sx * D.xr, sx * sB), yk, yk + 0.06, rz - 0.04, rz + 0.04, "metall", stahl);
+                if (fein) for (var yk = y0 + 0.6; yk < yD - 0.3; yk += 1.8) kiste(Math.min(sx * D.xr, sx * sB), Math.max(sx * D.xr, sx * sB), yk, yk + 0.06, rz - 0.04, rz + 0.04, "rahmen");
             });
         });
         eb = "rahmen";
@@ -13749,8 +13767,8 @@
             gHx = D.seit ? D.ggwT / 2 : D.gw / 2,
             gHz = D.seit ? D.gw / 2 : D.ggwT / 2;
         [-1, 1].forEach(function (s) {
-            if (D.seit) kiste(gx - 0.03, gx + 0.03, y0, yD - 0.15, gz + s * (gHz + 0.07) - 0.03, gz + s * (gHz + 0.07) + 0.03, "metall", dunkel);
-            else kiste(gx + s * D.xg - 0.03, gx + s * D.xg + 0.03, y0, yD - 0.15, gz - 0.03, gz + 0.03, "metall", dunkel);
+            if (D.seit) kiste(gx - 0.03, gx + 0.03, y0, yD - 0.15, gz + s * (gHz + 0.07) - 0.03, gz + s * (gHz + 0.07) + 0.03, "schiene");
+            else kiste(gx + s * D.xg - 0.03, gx + s * D.xg + 0.03, y0, yD - 0.15, gz - 0.03, gz + 0.03, "schiene");
         });
         // die Kabine an der untersten Haltestelle: Boden, Decke, Rück- und Seitenwände, die Front mit der Tür (zu), der Fangrahmen
         var kx = D.kbEx / 2,
@@ -13760,44 +13778,44 @@
             tb = D.tEff / 2;
         zug = "aufzugKabine";
         eb = "kabine";
-        kiste(-kx, kx, -0.12, 0, z0, z1, "holz", boden);
-        if (!fein) kiste(-kx, kx, 0, kH + 0.1, z0, z1, "metall", blatt); // mittel: die Kabine EIN Kasten
+        kiste(-kx, kx, -0.12, 0, z0, z1, "boden");
+        if (!fein) kiste(-kx, kx, 0, kH + 0.1, z0, z1, "blech"); // mittel: die Kabine EIN Kasten
         else {
-        kiste(-kx, kx, kH, kH + 0.1, z0, z1, "metall", stahl);
-        kiste(-kx, kx, 0, kH, z0, z0 + 0.04, "metall", blatt);
-        kiste(-kx, -kx + 0.04, 0, kH, z0, z1, "metall", blatt);
-        kiste(kx - 0.04, kx, 0, kH, z0, z1, "metall", blatt);
-        kiste(-kx, -tb, 0, kH, z1 - 0.04, z1, "metall", blatt);
-        kiste(tb, kx, 0, kH, z1 - 0.04, z1, "metall", blatt);
-        kiste(-tb, tb, D.tH, kH, z1 - 0.04, z1, "metall", blatt);
+        kiste(-kx, kx, kH, kH + 0.1, z0, z1, "rahmen");
+        kiste(-kx, kx, 0, kH, z0, z0 + 0.04, "blech");
+        kiste(-kx, -kx + 0.04, 0, kH, z0, z1, "blech");
+        kiste(kx - 0.04, kx, 0, kH, z0, z1, "blech");
+        kiste(-kx, -tb, 0, kH, z1 - 0.04, z1, "blech");
+        kiste(tb, kx, 0, kH, z1 - 0.04, z1, "blech");
+        kiste(-tb, tb, D.tH, kH, z1 - 0.04, z1, "blech");
         zug = "aufzugTuerL";
-        kiste(-tb, 0, 0, D.tH, z1 - 0.03, z1 + 0.01, "metall", stahl);
+        kiste(-tb, 0, 0, D.tH, z1 - 0.03, z1 + 0.01, "blech");
         zug = "aufzugTuerR";
-        kiste(0.004, tb, 0, D.tH, z1 - 0.03, z1 + 0.01, "metall", stahl);
+        kiste(0.004, tb, 0, D.tH, z1 - 0.03, z1 + 0.01, "blech");
         zug = "aufzugKabine";
         }
         var yJ = kH + 0.35;
         eb = "rahmen"; // der Fangrahmen der Kabine (Entwurf: das Skelett in gKab)
         [-1, 1].forEach(function (sx) {
-            kiste(sx * (kx + 0.06) - 0.04, sx * (kx + 0.06) + 0.04, -0.2, yJ, D.zK - 0.06, D.zK + 0.06, "metall", stahl);
+            kiste(sx * (kx + 0.06) - 0.04, sx * (kx + 0.06) + 0.04, -0.2, yJ, D.zK - 0.06, D.zK + 0.06, "rahmen");
         });
-        kiste(-kx - 0.1, kx + 0.1, yJ - 0.16, yJ, D.zK - 0.08, D.zK + 0.08, "metall", stahl);
+        kiste(-kx - 0.1, kx + 0.1, yJ - 0.16, yJ, D.zK - 0.08, D.zK + 0.08, "rahmen");
         // das Gegengewicht: oben, wenn die Kabine unten steht (1:1 gegenläufig), Rahmen und Platten
         var yGo = D.yTreib - D.trag.rTreib - 0.4,
             yGu = Math.max(y0 + D.bufH + 0.3, yGo - D.ggwH);
         zug = "aufzugGewicht";
         eb = "baukoerper";
-        kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGo - 0.08, yGo, gz - gHz - 0.02, gz + gHz + 0.02, "metall", stahl);
-        kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGu, yGu + 0.08, gz - gHz - 0.02, gz + gHz + 0.02, "metall", stahl);
+        kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGo - 0.08, yGo, gz - gHz - 0.02, gz + gHz + 0.02, "rahmen");
+        kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGu, yGu + 0.08, gz - gHz - 0.02, gz + gHz + 0.02, "rahmen");
         if (fein) {
             var nP = Math.min(D.plateN, 40),
                 hP = (yGo - yGu - 0.16) / nP;
-            for (var i = 0; i < nP; i++) kiste(gx - gHx, gx + gHx, yGu + 0.08 + i * hP + 0.004, yGu + 0.08 + (i + 1) * hP - 0.004, gz - gHz, gz + gHz, "metall", dunkel);
-        } else kiste(gx - gHx, gx + gHx, yGu + 0.08, yGo - 0.08, gz - gHz, gz + gHz, "metall", dunkel);
+            for (var i = 0; i < nP; i++) kiste(gx - gHx, gx + gHx, yGu + 0.08 + i * hP + 0.004, yGu + 0.08 + (i + 1) * hP - 0.004, gz - gHz, gz + gHz, "platte");
+        } else kiste(gx - gHx, gx + gHx, yGu + 0.08, yGo - 0.08, gz - gHz, gz + gHz, "gewicht");
         zug = null;
         // die Puffer in der Grube unter Kabine und Gewicht
-        kiste(-0.08, 0.08, y0, y0 + D.bufH + 0.2, D.zK - 0.08, D.zK + 0.08, "metall", dunkel);
-        kiste(gx - 0.07, gx + 0.07, y0, y0 + D.bufH + 0.2, gz - 0.07, gz + 0.07, "metall", dunkel);
+        kiste(-0.08, 0.08, y0, y0 + D.bufH + 0.2, D.zK - 0.08, D.zK + 0.08, "puffer");
+        kiste(gx - 0.07, gx + 0.07, y0, y0 + D.bufH + 0.2, gz - 0.07, gz + 0.07, "puffer");
         // die Treibscheibe über dem Gewicht, die Umlenkrolle über der Kabine, die Seile dazwischen (n = `trag.n`)
         var rT = D.trag.rTreib,
             yS = D.yTreib + rT,
@@ -13807,40 +13825,40 @@
         // die Maschinenträger unter der Treibscheibe (Entwurf: yTreib − 0,14) quer über den Schacht, der Antrieb im Baukörper
         [-1, 1].forEach(function (s) {
             var zt = D.tPos[2] + s * (rT + 0.08);
-            kiste(-sB, sB, D.yTreib - rT - 0.14, D.yTreib - rT, zt - 0.06, zt + 0.06, "metall", stahl);
+            kiste(-sB, sB, D.yTreib - rT - 0.14, D.yTreib - rT, zt - 0.06, zt + 0.06, "rahmen");
         });
         eb = "seile";
-        kiste(D.tPos[0] - (quer === "x" ? D.trag.bw / 2 : rT), D.tPos[0] + (quer === "x" ? D.trag.bw / 2 : rT), D.yTreib - rT, yS, D.tPos[2] - (quer === "x" ? rT : D.trag.bw / 2), D.tPos[2] + (quer === "x" ? rT : D.trag.bw / 2), "metall", stahl);
+        kiste(D.tPos[0] - (quer === "x" ? D.trag.bw / 2 : rT), D.tPos[0] + (quer === "x" ? D.trag.bw / 2 : rT), D.yTreib - rT, yS, D.tPos[2] - (quer === "x" ? rT : D.trag.bw / 2), D.tPos[2] + (quer === "x" ? rT : D.trag.bw / 2), "antrieb");
         var seil = function (u) {
             var d = Math.max(0.01, D.trag.d / 1000 || 0.01) / 2,
                 ox = quer === "x" ? u : 0,
                 oz = quer === "z" ? u : 0;
             zug = fein ? "aufzugSeilK" : null; // fern (L1) steht das Seil fest: über der Kabine verdeckt, die Lücke am Gewicht ≤ 1 cm
-            kiste(cx + ox - d, cx + ox + d, yJ, yS, cz + oz - d, cz + oz + d, "metall", dunkel);
+            kiste(cx + ox - d, cx + ox + d, yJ, yS, cz + oz - d, cz + oz + d, "seil");
             zug = fein ? "aufzugSeilG" : null;
-            kiste(gx + ox - d, gx + ox + d, yGo, yS, gz + oz - d, gz + oz + d, "metall", dunkel);
+            kiste(gx + ox - d, gx + ox + d, yGo, yS, gz + oz - d, gz + oz + d, "seil");
             zug = null;
-            kiste(Math.min(cx, gx) + ox - d, Math.max(cx, gx) + ox + d, yS - 2 * d, yS, Math.min(cz, gz) + oz - d, Math.max(cz, gz) + oz + d, "metall", dunkel);
+            kiste(Math.min(cx, gx) + ox - d, Math.max(cx, gx) + ox + d, yS - 2 * d, yS, Math.min(cz, gz) + oz - d, Math.max(cz, gz) + oz + d, "seil");
         };
         var n = fein ? D.trag.n : 1;
         for (var k = 0; k < n; k++) seil(n > 1 ? -D.trag.spread / 2 + (k * D.trag.spread) / (n - 1) : 0);
         // je Haltestelle die Zarge und die Schachttür (zu), die Schwelle — das Portal im Rahmen, die Türen in der Kabinen-Ebene
         D.floors.forEach(function (yf, hi) {
             eb = "rahmen";
-            if (!fein) return kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf + D.tH + 0.1, sT, sT + 0.06, "metall", blatt); // mittel: Zarge und Tür EIN Kasten (Stufe 1 ≤ 620 Dreiecke)
-            kiste(-tb - 0.08, tb + 0.08, yf + D.tH, yf + D.tH + 0.1, sT, sT + 0.06, "metall", stahl);
+            if (!fein) return kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf + D.tH + 0.1, sT, sT + 0.06, "blech"); // mittel: Zarge und Tür EIN Kasten (Stufe 1 ≤ 620 Dreiecke)
+            kiste(-tb - 0.08, tb + 0.08, yf + D.tH, yf + D.tH + 0.1, sT, sT + 0.06, "blech");
             [-1, 1].forEach(function (sx) {
-                kiste(sx > 0 ? tb : -tb - 0.08, sx > 0 ? tb + 0.08 : -tb, yf, yf + D.tH, sT, sT + 0.06, "metall", stahl);
+                kiste(sx > 0 ? tb : -tb - 0.08, sx > 0 ? tb + 0.08 : -tb, yf, yf + D.tH, sT, sT + 0.06, "blech");
             });
-            kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "metall", dunkel);
+            kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "alu");
             eb = "kabine";
             if (fein) {
                 zug = "aufzugSchachtL" + hi;
-                kiste(-tb, -0.002, yf, yf + D.tH, sT + 0.01, sT + 0.04, "metall", blatt);
+                kiste(-tb, -0.002, yf, yf + D.tH, sT + 0.01, sT + 0.04, "blech");
                 zug = "aufzugSchachtR" + hi;
-                kiste(0.002, tb, yf, yf + D.tH, sT + 0.01, sT + 0.04, "metall", blatt);
+                kiste(0.002, tb, yf, yf + D.tH, sT + 0.01, sT + 0.04, "blech");
                 zug = null;
-            } else kiste(-tb, tb, yf, yf + D.tH, sT + 0.01, sT + 0.04, "metall", blatt);
+            } else kiste(-tb, tb, yf, yf + D.tH, sT + 0.01, sT + 0.04, "blech");
         });
         return T;
     }
@@ -19929,6 +19947,7 @@
         aufzugTeilMatrix: aufzugTeilMatrix, // B24 — die Matrix eines bewegten Teils (Kabine, Türen, Gewicht, Seile)
         aufzugTeile: aufzugTeile, // B24a — die Teile (Kiste, Rolle, Welle, Ebene) des Leibs, die EINE Liste für Bau und Zählung
         aufzugEbenen: aufzugEbenen, // B24a — Teile und Dreiecke je Ebene des Entwurfs aus `aufzugTeile`
+        AUFZUG_STOFF: AUFZUG_STOFF, // B24a — der Stoff je Teil des Aufzugs (Rolle, sRGB-Absicht)
         AUFZUG_EBENEN: AUFZUG_EBENEN,
         // N5.7 — der Settlement-Export + die Dorf-Quelle (Shell-Aliasse lesen sie)
         exportSettlement: exportSettlement,
