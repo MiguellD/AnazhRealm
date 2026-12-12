@@ -975,7 +975,7 @@ function blattFehlt(e) {
 }
 const fehltText = (f) => [...String(f || "")].map((b) => `${b} ohne ${BLATT_NAME[b]}`).join(" · ");
 // die Form je Blatt in EINER Zeile (`blattText`) — die Weigerung nennt sie, damit das Nachreichen ein Ruf ist
-const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <ordner>/<datei> aus einem INDEX unter referenz/anker ; PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>", P: `<Teilfunktion> | <Lösung> | *<gewählt> ; … ; ${VORVERSUCH_FORM}`, E: `I | II ; ${NUTZWERT_BASIS.kriterien.map((k) => (k.k === "T1" ? `T1 ${k.groesse} | <n/m I> | <n/m II>` : `${k.k} ${k.groesse} | <X I> | <X II>`)).join(" ; ")} ; <eigenes Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege im Paar> | <X I> | <X II> ; (3 bis 5 eigene) ; MUSS | - | <gebrochen: ${NUTZWERT_BASIS.muss.join(" ")}>`, K: "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; <Größe> | …", A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
+const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <ordner>/<datei> aus einem INDEX unter referenz/anker ; PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>", P: `<Teilfunktion> | <Lösung> | *<gewählt> ; … ; ${VORVERSUCH_FORM}`, E: `I | II ; ${NUTZWERT_BASIS.kriterien.map((k) => (k.k === "T1" ? `T1 ${k.groesse} | <n/m I> | <n/m II>` : `${k.k} ${k.groesse} | <X I> | <X II>`)).join(" ; ")} ; <eigenes Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege im Paar> | <X I> | <X II> ; (3 bis 5 eigene) ; MUSS | - | <gebrochen: ${NUTZWERT_BASIS.muss.join(" ")}>`, K: "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; Bildzeit ms | ≤ 33 | <a> rück <b> | <c> rück <d> ; <Größe> | …", A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
 // DER SPRUNG FÄLLT AN DER QUELLE (werk 7; Schöpfer 6.12. 19:08 „System statt Hand“ und IPERKA: „ein Buchstabe, dessen Vorgänger kein
 // Blatt trägt, wird nie gesetzt; der Macher liest die Weigerung in SEINER Antwort, der Koordinator wird dafür nie geweckt“; Fund Radeon
 // 7.12. ≈ 06:20: 5 von 5 Machern sprangen I → R ohne P und E — takt30, fluss54, ankunft1, takt31, bewohner26 —, jedes Mal ein Stoß der
@@ -1149,25 +1149,45 @@ const VORHER_LEER = /^(|–|—|-|ungemessen|ohne Zahl)$/i; // (A18) das Vorher 
 // (streu 0). Bis hier hieß jede Zeile „schlechter“, deren Nachher um ein Zehntel weiter vom Soll lag — drei Züge der Nacht fielen so an
 // der Bildzeit von :4851, deren Rückweg dieselbe Spanne zeigte. Band: NIST/SEMATECH e-Handbook 2012 §1.3.5.3 (zwei Mittel verschieden
 // erst bei |T| > 1,9673, α 0,05); Georges, Buytaert & Eeckhout 2007 (bis 16 % der Vergleiche irreführend ohne Vertrauensband).
-// Mutante „Streuung blind“ (der Stand bis hier): die Zelle zählt nur ihre erste Zahl
-const STREU = Object.freeze({ pm: /(?:±|\+\/?-)\s*(\d+(?:[.,]\d+)?)/, rueck: /(?:zur(?:ü|ue)ck|r(?:ü|ue)ck)\s*:?\s*(-?\d+(?:[.,]\d+)?)/i }); // prettier-ignore
+// Mutante „Streuung blind“ (der Stand bis hier): die Zelle zählt nur ihre erste Zahl.
+// GEMESSEN ODER BEHAUPTET (Koordinator 12.12.: „ein freihändiges ± wäscht jeden echten Rückschritt durch“): „rück b“ ist gemessen, ein
+// nacktes „±s“ behauptet; ein behauptetes Band über 10 % des Werts (`behauptetMax`, die Schwelle des Koordinators) urteilt wie ohne
+// Streuung. Mutante „Behauptung frei“: jedes ± gilt
+const STREU = Object.freeze({ pm: /(?:±|\+\/?-)\s*(\d+(?:[.,]\d+)?)/, rueck: /(?:zur(?:ü|ue)ck|r(?:ü|ue)ck)\s*:?\s*(-?\d+(?:[.,]\d+)?)/i, behauptetMax: 0.1 }); // prettier-ignore
 function zelleMessung(x, zahl) {
     const s = String(x == null ? "" : x);
     const w = zahl(s);
-    if (zahl !== blattZahl || !Number.isFinite(w) || richtungMutante === "Streuung blind") return { wert: w, streu: 0 };
+    if (zahl !== blattZahl || !Number.isFinite(w) || richtungMutante === "Streuung blind") return { wert: w, streu: 0, art: "" };
     const pm = STREU.pm.exec(s);
     const r = STREU.rueck.exec(s);
     const b = r ? blattZahl(r[1]) : NaN;
+    if (Number.isFinite(b)) return { wert: (w + b) / 2, streu: Math.abs(w - b), art: "gemessen" };
     const plus = pm ? blattZahl(pm[1]) : 0;
-    return Number.isFinite(b) ? { wert: (w + b) / 2, streu: Math.max(Math.abs(w - b), plus) } : { wert: w, streu: plus };
+    if (!(plus > 0)) return { wert: w, streu: 0, art: "" };
+    const zuWeit = plus > STREU.behauptetMax * Math.abs(w) && richtungMutante !== "Behauptung frei";
+    return { wert: w, streu: zuWeit ? 0 : plus, art: zuWeit ? "zu weit" : "behauptet", plus };
 }
-const streuWort = (s) => (s > 0 ? `über der Streuung ±${String(Math.round(s * 100) / 100).replace(".", ",")}` : "ohne Streuung");
+const komma = (x) => String(Math.round(x * 100) / 100).replace(".", ",");
+const streuWort = (r) =>
+    r.streu > 0
+        ? `über der ${r.streuArt === "gemessen" ? "gemessenen" : "behaupteten"} Streuung ±${komma(r.streu)}`
+        : r.streuArt === "zu weit"
+          ? `ohne Streuung: das behauptete ±${komma(r.plus)} liegt über ${STREU.behauptetMax * 100} % des Werts, miss die Rückfahrt (rück b)`
+          : "ohne Streuung";
+// (A61) DIE SCHREIBWEISE AM ORT DES SCHREIBENS: ein K mit einer Zeile in ms ohne gemessene Streuung → der Satz, der sie nennt, sonst null
+function streuHinweis(zeilen) {
+    const ms = (zeilen || []).filter((z) => Array.isArray(z) && /\bms\b|bildzeit/i.test(`${z[0]} ${z[1]}`) && Number.isFinite(blattZahl(String(z[3] || ""))));
+    const ohne = ms.filter((z) => ![z[2], z[3]].some((c) => zelleMessung(c, blattZahl).art === "gemessen"));
+    if (!ohne.length) return null;
+    return `STREUUNG · ${ohne.map((z) => z[0]).join(" · ")} ohne gemessene Streuung — schreib die Bildzeit als hin \`a rück b\` → \`c rück d\` (die Rückfahrt fährst du ohnehin: \`tausch --zurueck\`); ohne sie heißt jede Zehntel-ms weiter vom Soll „schlechter“`; // prettier-ignore
+}
 function richtungZeile(z) {
     if (!Array.isArray(z) || OHNE_SPROSSE.test(String(z[0] || "").trim())) return null;
     const { v: v0, a, b: hi, zahl } = sollTeile(z[1]);
     const v = richtungMutante === "blind" ? "≥" : v0;
     const [mv, mn] = [zelleMessung(z[2], zahl), zelleMessung(z[3], zahl)];
-    const [vor, nach, streu] = [mv.wert, mn.wert, Math.max(mv.streu, mn.streu)];
+    const groesser = mn.streu > mv.streu || (!mv.art && mn.art) ? mn : mv;
+    const [vor, nach, streu] = [mv.wert, mn.wert, groesser.streu];
     // EIN UNGEMESSENES VORHER IST „–“, NIE 0 (platz8 9.12., Schlange A18; B2 wurde VERWORFEN, weil ein ungemessenes Vorher als 0 stand und
     // das erste gemessene −0,4 „schlechter“ hieß): „–“ · „—“ · „ungemessen“ · leer zählt die Zeile als NEU — im Soll gezählt, nie besser,
     // nie schlechter (es gibt keinen Vergleich); die Mutante „ungezaehlt“ zählt es wie bis hier nicht (der Macher schrieb darum 0)
@@ -1182,7 +1202,7 @@ function richtungZeile(z) {
     const rauschen = streu > 0 && Math.abs(nach - vor) <= streu;
     const richtung = rauschen ? "gleich" : dNach < dVor ? "besser" : dNach > dVor && !imSoll ? "schlechter" : "gleich";
     const weg = rauschen && !imSoll ? 0 : dVor > 0 ? Math.max(0, Math.min(1, (dVor - dNach) / dVor)) : imSoll ? 1 : 0;
-    return { richtung, imSoll, weg, streu };
+    return { richtung, imSoll, weg, streu, streuArt: groesser.art, plus: groesser.plus };
 }
 // (rein) DAS URTEIL DER RICHTUNG über ein Soll-Ist → { je, schlechter: [Satz], offen: [Satz mit Prozent des Wegs], imSoll, gezaehlt }
 function richtungK(zeilen) {
@@ -1190,7 +1210,7 @@ function richtungK(zeilen) {
     const je = Z.map(richtungZeile);
     const satz = (i) => `${Z[i][0]} ${Z[i][2]} → ${Z[i][3]} (Soll ${Z[i][1]})`;
     // (A61) „schlechter“ nennt die Streuung, gegen die es urteilte — oder dass die Zeile keine trug
-    const schlechter = je.flatMap((r, i) => (r && r.richtung === "schlechter" ? [`${satz(i).slice(0, -1)}, ${streuWort(r.streu)})`] : [])); // prettier-ignore
+    const schlechter = je.flatMap((r, i) => (r && r.richtung === "schlechter" ? [`${satz(i).slice(0, -1)}, ${streuWort(r)})`] : [])); // prettier-ignore
     const offen = je.flatMap((r, i) => (r && !r.imSoll && r.richtung !== "schlechter" ? [`${satz(i)} ${Math.floor(r.weg * 100)} % des Wegs`] : [])); // prettier-ignore
     return { je, schlechter, offen, imSoll: je.filter((r) => r && r.imSoll).length, gezaehlt: je.filter(Boolean).length };
 }
@@ -2293,7 +2313,20 @@ function schrittSelbsttest() {
         richtungMutante = null;
         if (falschHeil.length) f.push(`die Streuung: ${falschHeil.length} Fälle der Nacht nicht STUFE: ${falschHeil.join(" · ")}`);
         if (falschBlind.length !== nacht.length) f.push(`die Mutante „Streuung blind“ verwirft ${falschBlind.length} von ${nacht.length} — der Selbsttest misst nichts`); // prettier-ignore
-        if (echt.urteil !== "VERWORFEN" || !/Bildzeit echt 33 rück 34 → 45 rück 44 \(Soll ≤ 33 ms, über der Streuung ±1\)/.test(echt.verworfen || "")) f.push(`ein Rückschritt über der Streuung ist nicht VERWORFEN mit ihr: ${JSON.stringify(echt)}`); // prettier-ignore
+        if (echt.urteil !== "VERWORFEN" || !/Bildzeit echt 33 rück 34 → 45 rück 44 \(Soll ≤ 33 ms, über der gemessenen Streuung ±1\)/.test(echt.verworfen || "")) f.push(`ein Rückschritt über der Streuung ist nicht VERWORFEN mit ihr: ${JSON.stringify(echt)}`); // prettier-ignore
+        // (A61, Koordinator 12.12.) GEMESSEN ODER BEHAUPTET: 33 → „45 ±15“ (ein freihändiges Band, 33 % des Werts) bleibt VERWORFEN und
+        // nennt die Rückfahrt; „36,1 ±2,6“ (7 %) gilt als behauptet; die Mutante „Behauptung frei“ wäscht den Rückschritt durch
+        const wasch = () => landeUrteil(streuK("Bildzeit frei | ≤ 33 ms | 33 | 45 ±15"), "w2", "Sieger I") || {};
+        const waschJetzt = wasch();
+        richtungMutante = "Behauptung frei";
+        const waschFrei = wasch();
+        richtungMutante = null;
+        const behauptet = (landeUrteil(streuK("Bildzeit b | ≤ 33 ms | 33 ±1 | 45"), "w2", "Sieger I") || {}).verworfen || "";
+        if (waschJetzt.urteil !== "VERWORFEN" || !/ohne Streuung: das behauptete ±15 liegt über 10 % des Werts, miss die Rückfahrt/.test(waschJetzt.verworfen || "") || waschFrei.urteil === "VERWORFEN") f.push(`ein behauptetes ±15 wäscht den Rückschritt: jetzt ${waschJetzt.urteil} ${waschJetzt.verworfen} · Mutante ${waschFrei.urteil} (Soll VERWORFEN · nicht VERWORFEN)`); // prettier-ignore
+        if (!/über der behaupteten Streuung ±1\)/.test(behauptet)) f.push(`ein behauptetes ±1 heißt nicht behauptet: ${behauptet}`);
+        // die Schreibweise am Ort: eine ms-Zeile ohne „rück“ hört den Satz, mit „rück“ und ohne ms-Zeile still; die Form des K nennt sie
+        const hin = streuHinweis([["Bildzeit :4851", "≤ 33 ms", "32,8", "36,6"], ["Fehler", "≤ 0", "3", "1"]]) || "";
+        if (!/^STREUUNG · Bildzeit :4851 ohne gemessene Streuung — .*`a rück b` → `c rück d`.*tausch --zurueck/.test(hin) || streuHinweis([["Bildzeit", "≤ 33 ms", "32,8 rück 33,7", "36,6 rück 34"]]) || streuHinweis([["Fehler", "≤ 0", "3", "1"]]) || !/Bildzeit ms \| ≤ 33 \| <a> rück <b> \| <c> rück <d>/.test(BLATT_FORM.K)) f.push(`die Schreibweise der Streuung steht nicht am Ort: „${hin}“ · Form ${BLATT_FORM.K}`); // prettier-ignore
         if (ohneStreu.urteil !== "VERWORFEN" || !/ohne Streuung\)/.test(ohneStreu.verworfen || "")) f.push(`eine Zeile ohne Streuung urteilt nicht wie bis hier: ${JSON.stringify(ohneStreu)}`); // prettier-ignore
         // (platz3) alles im Soll NEBEN einem fehlenden Blatt der Mappe ist HALT (bis hier GRÜN mit „Mappe offen“: f238953471, 2f6b60fff7);
         // ohne Lücke GRÜN, die Schluss-Zeile leer
@@ -3259,4 +3292,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
