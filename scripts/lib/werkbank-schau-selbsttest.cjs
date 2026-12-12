@@ -138,6 +138,33 @@ function schauSelbsttest() {
         if (!Q.frei || Q.dreh === 0) f.push(`ein Haus in der Sicht dreht das Auge nicht (Drehung ${Q.dreh}°, frei ${Q.frei})`);
         if (IR(Q, 16 / 9).drin !== 8) f.push("die gedrehte Pose trägt das Werk nicht ganz");
         if (WP(E, B, 16 / 9, { bauten: [{ cx: P.lx, cz: P.lz, phi: 0, ex: 5, ez: 5 }] }).dreh !== 0) f.push("die Kiste um das Werk selbst dreht das Auge");
+        // A77 DIE MITTE DER GEZEICHNETEN KISTE: das Netz des Motorrads (Rumpf 2,13 × 1,54 × 0,57 m) mit einem verborgenen Passagier bis
+        // 2,6 m, einem Glanz-Sprite und zwei Instanz-Rädern — die Kiste nimmt nur, was gezeichnet wird; die Mitte steht bei 50 ± 8 % der
+        // Höhe, die Mutante „Ziel am Fußpunkt“ (das Auge bleibt, es blickt auf e.y) trägt das Werk in die obere Hälfte, der Nerv feuert
+        const { werkKiste: WK, WERK_RAHMEN: WR } = WERKBANK_NAMEN;
+        const T = (x, y, z) => ({ elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1] });
+        const kk = (a, b) => ({ boundingBox: { min: { x: a[0], y: a[1], z: a[2] }, max: { x: b[0], y: b[1], z: b[2] } } });
+        const rad = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.7, 0.33, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.7, 0.33, 0, 1];
+        const netz = { visible: true, parent: { visible: true }, children: [
+            { isMesh: true, visible: true, geometry: kk([-1.065, 0, -0.285], [1.065, 1.54, 0.285]), matrixWorld: T(100, 5, -40), children: [] },
+            { isMesh: true, visible: false, geometry: kk([-0.3, 0.6, -0.3], [0.3, 2.6, 0.3]), matrixWorld: T(100, 5, -40), children: [] },
+            { isSprite: true, visible: true, geometry: kk([-3, -3, 0], [3, 3, 0]), matrixWorld: T(101, 5.9, -40), children: [] },
+            { isMesh: true, isInstancedMesh: true, visible: true, count: 2, instanceMatrix: { array: rad }, geometry: kk([-0.33, -0.33, -0.06], [0.33, 0.33, 0.06]), matrixWorld: T(100, 5, -40), children: [] },
+        ] }; // prettier-ignore
+        const ek = WK(netz);
+        const hoch = ek ? Math.max(...ek.map((p) => p[1])) - Math.min(...ek.map((p) => p[1])) : null;
+        if (!ek || Math.abs(hoch - 1.54) > 1e-6) f.push(`die Kiste des Netzes nimmt Verborgenes oder Glanz mit (Höhe ${hoch} m statt 1,54)`);
+        if (WK({ ...netz, parent: { visible: false } }) !== null) f.push("die Kiste eines verborgenen Netzes ist nicht leer");
+        const PK = WP(E, B, 16 / 9, { ecken: ek });
+        const [RK, RM] = [IR(PK, 16 / 9), IR(WP(E, { ...B, mitte: [0.044, 0.673, 0.002] }, 16 / 9), 16 / 9)];
+        const fuss = { ...PK, ly: E.y };
+        const RF = IR(fuss, 16 / 9);
+        if (!(Math.abs(RK.mitte - WR.mitte) <= WR.mitteBand) || RK.drin !== 8) f.push(`die Pose am Netz trägt die Mitte der Kiste bei ${RK.mitte} % (Soll ${WR.mitte} ± ${WR.mitteBand}), ${RK.drin} von 8 Ecken`); // prettier-ignore
+        if (!(Math.abs(RM.mitte - WR.mitte) <= WR.mitteBand) || RM.drin !== 8) f.push(`die Pose um buehne.mitte trägt die Mitte bei ${RM.mitte} %, ${RM.drin} von 8 Ecken`);
+        if (Math.abs(RF.mitte - WR.mitte) <= WR.mitteBand) f.push(`die Mutante „Ziel am Fußpunkt“ trägt die Mitte bei ${RF.mitte} % — der Vorversuch misst nichts`);
+        if (WH(PK, B)) f.push(`der Nerv der Pose feuert an der Pose am Netz (${JSON.stringify(WH(PK, B))})`);
+        if (!WH(fuss, B)) f.push("der Nerv der Pose schweigt an der Mutante „Ziel am Fußpunkt“");
+        console.log(`SCHAU POSE AM WERK (A77): Mitte der Kiste ${RK.mitte} % der Höhe am Netz · ${RM.mitte} % um buehne.mitte · Mutante Ziel am Fußpunkt ${RF.mitte} % · Ecken ${RK.drin} von 8 · Netz-Höhe ${hoch && hoch.toFixed(2)} m (verborgen bis 2,6 m)`); // prettier-ignore
     }
     // die Sichtung reist als Text in die Seite: jede ihrer Bindungen wird dort eine Funktion (werk 33)
     {
