@@ -8572,12 +8572,14 @@
         if (!bodenAnteileHaelt({ moos: [0.1, 0.2, 0.3], schuttFlach: 0 })) f.push("umgekehrtes Moos feuert nicht");
         if (!bodenAnteileHaelt({ moos: [0.3, 0.2, 0.1], schuttFlach: 0.1 })) f.push("Schutt am Flachen feuert nicht");
         if (bodenAnteileHaelt({ moos: [0.3, 0.2, 0.03], schuttFlach: 0 })) f.push("Band ohne Bruch feuert");
-        // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1)
+        // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1). Die Punkte liegen
+        // im Raum wie die der Welt (y frei, nie auf der Gitter-Ebene y = 0 des Rauschens: dort ist wert3 breiter verteilt, das Mittel lag
+        // seit C51 bei 0,059/0,248/0,342 statt 0,03/0,2/0,31 — der Zeuge maß die Ebene, nicht das Gesetz; B15d platz2 12.12.)
         for (const D of [0.03, 0.2, 0.31]) {
             let s = 0,
                 voll = 0;
             for (let k = 0; k < 4096; k++) {
-                const w = moosTeppich((k * 7.31) % 977, 0, ((k * 13.7) % 1013) + k * 0.01, 1, 1, D);
+                const w = moosTeppich((k * 7.31) % 977, (k * 0.7548776662) % 64, ((k * 13.7) % 1013) + k * 0.01, 1, 1, D);
                 s += w;
                 if (w > 0.999) voll++;
             }
