@@ -12425,7 +12425,20 @@
             if (tuer01 > 0) return "aufzug: die Tür steht in der Fahrt " + tuer01 + " offen (Soll 0) · Täter der Leser, der die Tür in der Fahrt öffnet";
             return null;
         }
-        return Object.freeze({ AmaxEN: AmaxEN, derive: derive, evalLehren: evalLehren, LEHREN: LEHREN, folgeSchritt: folgeSchritt, VENTK: VENTK, CULTURES: CULTURES, P: P, PRESETS: PRESETS, planFahrt: planFahrt, planEval: planEval, form: form, fahrtHaelt: fahrtHaelt });
+        // DER NERV DER MASCHINE (Ratsche): wo `aufzugTeile` Treibscheibe und Gegengewicht SETZT, prüft er die Werte, die `derive`
+        // ohnehin rechnet — O(1). EN 81-20:2014 5.5.2.2.1: Treibscheibe D/d ≥ 40 für Stahlseile (Aramid 25, Riemen D ≥ minD);
+        // Gegengewicht = Kabine + q·Q mit q 0,40–0,50 (Janovský 1999, Elevator Mechanical Design: Ausgleich 40–50 % der Nennlast).
+        function maschineHaelt(D, P) {
+            var t = D.trag,
+                Dd = (2 * t.rTreib) / t.d,
+                K = TRAGK[t.art];
+            if (t.art === "riemen" ? !(2 * t.rTreib >= t.minD - 1e-9) : !(Dd >= K.minRatio - 1e-9))
+                return "aufzug: die Treibscheibe ist zu klein — D " + (2 * t.rTreib).toFixed(3) + " m, D/d " + Dd.toFixed(1) + " (Soll ≥ " + (K.minRatio || "minD " + t.minD) + ", EN 81-20 5.5.2.2.1) · Täter fachwerk-core.js AUFZUG.derive rTreib";
+            var q = (D.mGgw - D.mKab) / P.nennlast;
+            if (!(q >= 0.35 - 1e-6 && q <= 0.6 + 1e-6)) return "aufzug: das Gegengewicht gleicht " + (q * 100).toFixed(0) + " % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
+            return null;
+        }
+        return Object.freeze({ AmaxEN: AmaxEN, derive: derive, evalLehren: evalLehren, LEHREN: LEHREN, folgeSchritt: folgeSchritt, VENTK: VENTK, CULTURES: CULTURES, P: P, PRESETS: PRESETS, planFahrt: planFahrt, planEval: planEval, form: form, fahrtHaelt: fahrtHaelt, maschineHaelt: maschineHaelt });
     })();
 
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle
@@ -13832,8 +13845,19 @@
         });
         eb = "seile";
         kiste(D.tPos[0] - (quer === "x" ? D.trag.bw / 2 : rT), D.tPos[0] + (quer === "x" ? D.trag.bw / 2 : rT), D.yTreib - rT, yS, D.tPos[2] - (quer === "x" ? rT : D.trag.bw / 2), D.tPos[2] + (quer === "x" ? rT : D.trag.bw / 2), "antrieb");
+        // die MASCHINE an der Treibscheibe (Entwurf buildPkg 679–680): der getriebelose Motor Ø 0,40 × 0,34 m und die
+        // Bremsscheibe Ø 0,31 × 0,03 m auf derselben Welle (Achse x), über dem Gewicht (seitlich: über der Kabine, x + 0,30)
+        var bruch = AUFZUG.maschineHaelt(D, P);
+        if (bruch) throw new Error("fachwerk aufzugTeile: " + bruch);
+        var mx = D.seit ? 0.3 : 0,
+            mz = D.seit ? D.zK : D.zG;
+        eb = "baukoerper";
+        kiste(mx - 0.72, mx - 0.38, D.yTreib - 0.2, D.yTreib + 0.2, mz - 0.2, mz + 0.2, "antrieb");
+        kiste(mx - 0.315, mx - 0.285, D.yTreib - 0.155, D.yTreib + 0.155, mz - 0.155, mz + 0.155, "schiene");
+        T[T.length - 1].teil = "bremse";
+        eb = "seile";
         var seil = function (u) {
-            var d = Math.max(0.01, D.trag.d / 1000 || 0.01) / 2,
+            var d = D.trag.d / 2, // TRAGK trägt d in Metern (Stahl 0,010 · Aramid 0,008 · Riemen 0,003)
                 ox = quer === "x" ? u : 0,
                 oz = quer === "z" ? u : 0;
             zug = fein ? "aufzugSeilK" : null; // fern (L1) steht das Seil fest: über der Kabine verdeckt, die Lücke am Gewicht ≤ 1 cm
