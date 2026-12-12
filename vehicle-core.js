@@ -8084,9 +8084,10 @@
             kamera: FAHR.kamera,
         };
         // das Einspur: der Fahrer sitzt an der Hüfte des Entwurfs, die Fahrt legt es in den Bogen (fahrStand)
-        if (P.einspur) {
-            const E = einspurAbleiten(P);
-            satz.sitz = { x: E.hipX + 0.05, y: P.sitzhoehe + 0.015, z: 0 };
+        const PE = P.einspur ? P : Pm && Pm.einspur ? einspurForm(Pm) : null; // das Rezept trägt das Einspur, auch ohne Wunsch
+        if (PE) {
+            const E = einspurAbleiten(PE);
+            satz.sitz = { x: E.hipX + 0.05, y: PE.sitzhoehe + 0.015, z: 0 };
             satz.einspur = { neigung: true };
         }
         return satz;
