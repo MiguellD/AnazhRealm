@@ -189,6 +189,8 @@ function refZeileMappe(I, ref) {
     if (!I) return [soll, "kein Pflichtenheft", false];
     const z = ref && ref.zeile;
     const pr = Array.isArray(I.profi) && I.profi[0] ? I.profi : null;
+    // (platz1 A62) eine Zeile ohne Gegenstand (`schritt I` mit „REF | -“ an einer Karte ohne Weltbild) trägt keine Referenz — kein fremdes Foto
+    if (I.ohneGegenstand) return [soll, `keine Referenz — die Zeile trägt keinen Gegenstand (die Werkbank selbst) · ${pr ? `PROFI ${pr.filter(Boolean).join(" — ")}` : "PROFI fehlt"}`, !!pr]; // prettier-ignore
     const ist = `${z ? `${z.name} · ${z.lizenz || "ohne Lizenz"} · ${z.mass || "ohne Maß"}${ref.foto ? " · Foto neben dem Nachher" : " · Foto nicht im Speicher (`referenz hole`)"}` : `${I.referenz ? `„${I.referenz}“` : "kein REF"} — keine Zeile eines INDEX (\`referenz suche\` · \`referenz neu\`)`} · ${pr ? `PROFI ${pr.filter(Boolean).join(" — ")}` : "PROFI fehlt"}`; // prettier-ignore
     return [soll, ist, !!z && !!pr];
 }
@@ -1813,6 +1815,9 @@ function mappeSelbsttest() {
         const refRot = (I0, ref) => !refZeileMappe(I0, ref)[2];
         const zS = { name: "schneegrenze/001_schneegrenze.jpg", lizenz: "CC BY 2.5", mass: "1098 m" };
         if (!refRot({ referenz: "platz3-schluss-4496.jpg", profi: ["a", "b 2009"] }, { zeile: null }) || !refRot({ referenz: zS.name }, { zeile: zS }) || refRot({ referenz: zS.name, profi: ["Bild neben Referenz", "ISO 3664 2009"] }, { zeile: zS })) f.push("die Zeile REF: ein bloßer Name oder ein REF ohne PROFI steht grün, oder die INDEX-Zeile mit PROFI rot"); // prettier-ignore
+        // (platz1 A62) eine Zeile ohne Gegenstand trägt keine Referenz und steht mit PROFI grün, ohne Foto
+        const rO = refZeileMappe({ ohneGegenstand: true, referenz: null, profi: ["Stage-Gate", "Cooper 1990"] }, { zeile: null, foto: null });
+        if (!rO[2] || !/^keine Referenz — die Zeile trägt keinen Gegenstand/.test(rO[1])) f.push(`A62: die Zeile ohne Gegenstand trägt eine Referenz: ${rO[1]}`);
         const sA = { blaetter: { A: { bilder: ["/b/r.jpg", "/b/v.jpg", "/b/n.jpg", "/b/s.jpg"] } } };
         const bR = mappeBilder(sA, [], "/speicher/schneegrenze/001_schneegrenze.jpg").map((b) => b.rolle);
         if (bR.slice(0, 2).join() !== `${MAPPE.refRolle},nachher`) f.push(`das Foto des INDEX liegt nicht neben dem Nachher: ${bR}`);

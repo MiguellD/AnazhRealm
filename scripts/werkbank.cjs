@@ -463,14 +463,27 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (nein) throw new Absage(nein, { hilfe: "" });
                 console.log(`SPROSSE AM ORT · ${ow.sprossen.length ? ow.sprossen.map(S.sprosseText).join(" | ") : `keine an ${ow.dateien.length} Dateien`}`);
             }
+            // (platz1 A62) die Grenze der Größen beim Schreiben, bevor ein Macher an der zehnten eine echte Zeile streicht
+            if (B === "K" && n.blatt.grenze) console.log(`GRENZE · ${n.blatt.grenze}`);
             // DIE REFERENZ IST EINE ZEILE EINES INDEX (platz8 9.12., Schlange A18): REF nennt eine Zeile unter referenz/anker, sonst weist
             // der Ruf ab und nennt die Anker, die zum Ort des Briefs passen (`refNein`, scripts/lib/referenz.cjs) — passt keiner, ist der
             // Weg `referenz neu`, kein Verbot. Das Blatt reist mit URL, Lizenz und Maß seiner Zeile zur Tür (die Kachel und die Mappe tragen sie)
             if (B === "I") {
                 const RF = require("./lib/referenz.cjs");
                 const br = briefDesRufers(autor) || {};
-                const nein = RF.refNein(root, n.blatt.referenz, `${(br.fuenf && br.fuenf.gesetz) || ""} ${br.ort || ""} ${(br.fuenf && br.fuenf.ort) || ""} ${a[1] || ""}`);
+                // (platz1 A62, Fund 37e266e90b) EINE ZEILE OHNE GEGENSTAND TRÄGT KEINE REFERENZ statt eines fremden Fotos: trägt die Karte des
+                // Briefs kein Weltbild (`karteBilder` 0, die Werkbank selbst), nimmt der Griff „REF | -“ — die Mappe zeigte sonst ein Stage-Gate-Bild
+                const ohneGegenstand = /^[-–—]?$/.test(String(n.blatt.referenz || "").trim()) && S.karteBilder(S.briefSicht(br)) === 0;
+                if (ohneGegenstand) {
+                    blatt = { ...blatt, referenz: null, ohneGegenstand: true };
+                    console.log(`REF · keine — die Zeile trägt keinen Gegenstand (die Karte ohne Weltbild) · PROFI ${n.blatt.profi.filter(Boolean).join(" — ")}`); // prettier-ignore
+                }
+                const nein = ohneGegenstand ? null : RF.refNein(root, n.blatt.referenz, `${(br.fuenf && br.fuenf.gesetz) || ""} ${br.ort || ""} ${(br.fuenf && br.fuenf.ort) || ""} ${a[1] || ""}`);
                 if (nein) throw new Absage(nein, { hilfe: "" });
+            }
+            if (B === "I" && !blatt.ohneGegenstand) {
+                const RF = require("./lib/referenz.cjs");
+                const br = briefDesRufers(autor) || {};
                 const z = RF.refZeile(root, n.blatt.referenz);
                 blatt = { ...blatt, referenz: z.name, ref: { url: z.url, lizenz: z.lizenz, mass: z.mass || z.wahrheit || "" } };
                 console.log(`REF · ${z.name} · ${z.lizenz || "ohne Lizenz"} · ${z.mass || z.wahrheit || "ohne Maß"} · PROFI ${n.blatt.profi.filter(Boolean).join(" — ")}`);
