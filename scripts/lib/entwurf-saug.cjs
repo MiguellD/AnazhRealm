@@ -1453,6 +1453,58 @@ function selbsttest() {
     const zl = entwurfZeile(null, "gt gt", ["aufzug", "motorrad"]);
     const zt = entwurfZeile({ gegenstand: "aufzug", sicht: si }, "aufzug", []);
     pruef("Zeile: ohne Treffer laut mit Wahl und Liste, mit Treffer Gegenstand und fov", /ENTWURF keiner.*gt gt.*aufzug · motorrad/.test(zl) && /ENTWURF aufzug.*fov 34/.test(zt), zl + " | " + zt); // prettier-ignore
+    // (platz2, A74) die Vorlage --heben und der allgemeine Abgleich
+    const de = dE00([50, 2.6772, -79.7751], [50, 0, -82.7485]);
+    pruef("ΔE00 Paar 1 nach Sharma 2005 = 2,0425", Math.abs(de - 2.0425) < 1e-4, de);
+    const fn = freieNamen("const a=(()=>{const k1=2;return k1+Q})();for(const cn in X){cn}");
+    pruef("freie Namen: innere Deklaration derselben Zeile und for-in sind lokal, Q und X frei", fn.has("Q") && fn.has("X") && !fn.has("k1") && !fn.has("cn"), [...fn].join(","));
+    const hs = [
+        "const P={a:2,b:0.5};",
+        "const M={steel:new THREE.MeshStandardMaterial({color:0x8a8f96}),stahl:new THREE.MeshStandardMaterial({color:0x8a8f97})};",
+        "function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);}",
+        "function B(x,y,z,w,h,d,m){const o=box(w,h,d,m);o.position.set(x,y,z);return o;}",
+        "function d(p){return {s:p.a*p.b};}",
+        "function law(D,p){return D.s+p.a;}",
+        "function rauschen(){return Math.random();}",
+        "function setze(k){P.k=k;}",
+        "let DER=d(P);",
+        "function bau(){DER=d(P);/*" + "ein Bauer ist lang, eine Hülle unter 400 Zeichen wäre selbst ein Helfer ".repeat(6) + "*/return [B(0,1,2,.5,.5,.5,M.steel), law(DER,P), rauschen()];}", // prettier-ignore
+    ].join("\n"); // prettier-ignore
+    const lab = labAusLinear(linAusHex(0x8a8f96));
+    const H = hebeQuelle(hs, "probe", { tafel: [{ name: "steel", lab, unbelichtet: false }], zwilling: () => null });
+    pruef("Reinheit transitiv: B ruft box → THREE, setze schreibt P, law und d rein", /THREE/.test(H.grund.get("B") || "") && /schreibt P/.test(H.grund.get("setze") || "") && !H.grund.get("law") && !H.grund.get("d"), [...H.grund].map((x) => x.join(":")).join(" ")); // prettier-ignore
+    const ex = { exports: {} };
+    let zwei = [];
+    try {
+        vm.runInNewContext(H.blatt, { module: ex, Math, Object, console: { log() {} } });
+        const e = ex.exports;
+        e.saeen({ saat: 7 });
+        const r1 = e.rauschen();
+        e.saeen({ saat: 7 });
+        const r2 = e.rauschen();
+        e.saeen({ saat: 8 });
+        zwei = [r1, r2, e.rauschen(), e.law({ s: 1 }, { a: 2 })];
+    } catch (e) {
+        zwei = [String(e.message)];
+    }
+    pruef("Blatt läuft im leeren Kontext, Zufall an p.saat (7 → gleich, 8 → anders), law rechnet 3", zwei.length === 4 && zwei[0] === zwei[1] && zwei[0] !== zwei[2] && zwei[3] === 3 && H.zufallStellen === 1, zwei.join(",") + " Stellen " + H.zufallStellen); // prettier-ignore
+    const tl = H.teile.find((x) => x.helfer === "B");
+    pruef("Teile-Liste: B(0,1,2,.5,.5,.5,M.steel) trägt Form, Lage, Maß und Stoff steel", tl && /box|quader/i.test(tl.form) && /"x":"0".*"z":"2"/.test(JSON.stringify(tl.lage)) && /\.5/.test(JSON.stringify(tl.mass)) && tl.stoff === "steel", JSON.stringify(H.teile)); // prettier-ignore
+    const st = JSON.stringify(H.stoffe);
+    pruef("Stoff: steel trifft die Tafel, stahl ist ein gezählter Vorschlag steel mit ΔE00 < 1", H.stoffe.length === 2 && /Tafel/.test(st) && /Vorschlag/.test(st) && H.stoffe.every((s) => /steel/.test(JSON.stringify(s))), st.slice(0, 200)); // prettier-ignore
+    const zw = zwillingName("// Gesetz (law des Entwurfs), ohne Welt\nfunction kernLaw(D,p){}\n// x: smooth(1) des Entwurfs\nfunction glatt(){}", "law", "@@");
+    const zs = zwillingName("// Notiz: smooth(1, 2) des Entwurfs\nfunction glatt(){}", "smooth", "@@");
+    pruef("Zwilling aus dem Kommentar: law → kernLaw, ein Ruf smooth(…) in der Notiz nennt keinen", zw && zw.kname === "kernLaw" && !zs, JSON.stringify([zw, zs]));
+    const glz = (f) => {
+        H.zwF = new Map([["law", { f, kname: "kernLaw", wo: "probe" }]]);
+        const A = abgleichBlatt("probe", 5, { H });
+        const g = A.gesetze.find((x) => x.name === "law");
+        return g ? g.gleich + "/" + g.punkte : "fehlt";
+    };
+    const gl = [glz((D, p) => D.s + p.a), glz((D, p) => D.s + p.a + 1)];
+    pruef("allgemeiner Abgleich: law(DER,P) mit DER aus der Zuweisung im Rufer — Zwilling gleich 5/5, verschoben 0/5", gl[0] === "5/5" && gl[1] === "0/5", gl.join(" ")); // prettier-ignore
+    const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return [];}", zeile: 1 }); // prettier-ignore
+    pruef("BAU unter der Zeitgrenze: Nähe 1 reißt laut, 0,05 und 0,3 gebaut, die Antwort hängt nicht", bzt.bau && /Zeitgrenze/.test(bzt.bau[0].fehler || "") && !bzt.bau[1].fehler && !bzt.bau[2].fehler && bzt.fehler.some((f) => /^BAU Naehe 1/.test(f)), JSON.stringify(bzt.bau)); // prettier-ignore
     return fall;
 }
 
