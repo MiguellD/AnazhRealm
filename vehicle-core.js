@@ -6392,7 +6392,7 @@
     // Die Kultur eines Wagens (CULTURES: cGrille) nennt die Kultur des Motorrads, sonst trägt das Rezept seine (`moKultur`).
     const EINSPUR_KULTUR = {
         rosso: { lab: "Rosso", rahmen: "trellis", rahmenFarbe: 0xb01f24, rad: "y5", topf: "unterheck", licht: "doppel", einarm: true },
-        klinge: { lab: "Klinge", rahmen: "beam", rahmenFarbe: 0x8d97a2, rad: "stern", topf: "tief", licht: "split", einarm: false },
+        klinge: { lab: "Klinge", rahmen: "beam", rahmenFarbe: 0x8d97a2, rad: "stern", topf: "tief", licht: "split", einarm: false, felge: 0xe9ebee, zange: 0xe8651c },
         kante: { lab: "Kante", rahmen: "trellis", rahmenFarbe: 0xe2661a, rad: "y5", topf: "hoch", licht: "vertikal", einarm: false },
         legende: { lab: "Legende", rahmen: "cradle", rahmenFarbe: 0x1b1e24, rad: "draht", topf: "chrom", licht: "rund", einarm: false },
         eisen: { lab: "Eisen", rahmen: "cradle", rahmenFarbe: 0x15171c, rad: "draht", topf: "fett", licht: "rund-gross", einarm: false },
@@ -6662,10 +6662,11 @@
     // DIE TEILE des Einspur-Baus — getaggt (die Linse liest die Tags), ungefaltet; der Bau faltet sie je Stoff (baugruppe).
     // innen = Rahmen · Gabel · Schwinge · Kette · Federbeine · Motor · Auspuff · Rasten; aussen = die Haut (Tank, Sitz, Heck,
     // Verkleidung, Bleche, Licht). Die Räder baut buildWheels an den Achsen derselben Ableitung (`einspurRaeder`).
-    function einspurTeile(P, M, lack) {
+    function einspurTeile(P, M0, lack) {
         const D = einspurAbleiten(P),
             K = einspurKultur(P),
-            LN = einspurBahnen(P, K);
+            LN = einspurBahnen(P, K),
+            M = einspurSatz(M0, K);
         const innen = [],
             aussen = [];
         const I = (n, o) => innen.push(n ? tag(n, o) : o);
@@ -6820,10 +6821,11 @@
     }
     // Die Räder an den Achsen derselben Ableitung (Breite vorn 0,10 m, hinten die Reifenbreite des Rezepts), je Rad das
     // Ritzel bzw. die Scheiben auf ihrer Bahn.
-    function einspurRaeder(P, M) {
+    function einspurRaeder(P, M0) {
         const D = einspurAbleiten(P),
             K = einspurKultur(P),
-            LN = einspurBahnen(P, K);
+            LN = einspurBahnen(P, K),
+            M = einspurSatz(M0, K);
         const BR = einspurBremse(P, K, LN);
         const vorn = einspurRad(P.radRv, 0.1, K.rad, M, BR.vorn);
         const hinten = einspurRad(P.radRh, P.reifenH, K.rad, M, BR.hinten);
@@ -7021,7 +7023,8 @@ function einspurHaut(D,P2,cult,M,lack){
     // des Stahls (metall), die Farbe nach dem Farb-Gesetz.
     // Der Stoff folgt dem Werkstoff der Bauart (BMW Motorrad 2019, S 1000 RR: Aluminium-Brückenrahmen; Gitterrohr und Wiege
     // sind Stahlrohr): Aluminium rostet nicht, es verliert Glanz (blank), Stahl rostet (metall).
-    const RAHMEN_WORT = { beam: "blank", trellis: "metall", cradle: "metall" };
+    // Der Stahlrahmen liegt nie blank im Wetter: Gitterrohr und Wiege sind pulverbeschichtet (lack: Bleiche, nie Rost).
+    const RAHMEN_WORT = { beam: "blank", trellis: "lack", cradle: "lack" };
     const RAHMEN_STOFF = new WeakMap();
     function rahmenStoff(M, col, rahmen) {
         const wort = RAHMEN_WORT[rahmen] || "metall";
@@ -7043,16 +7046,50 @@ function einspurHaut(D,P2,cult,M,lack){
     // Rostfreie Teile des Einspurs (Brembo: Scheibe aus martensitischem Edelstahl X20Cr13; Standrohr hartverchromt; Nabe Alu-Guss)
     // tragen die Farbe ihres Satz-Stoffs, aber das Wort blank: Glanz und Bleiche, nie Rost.
     const BLANK_STOFF = new WeakMap();
-    function blankStoff(M, key) {
+    function satzStoff(M, key, wort, col) {
         let c = BLANK_STOFF.get(M);
         if (!c) BLANK_STOFF.set(M, (c = {}));
-        if (!c[key]) {
+        const k = key + "|" + wort + "|" + (col == null ? "" : col);
+        if (!c[k]) {
             const m = M[key].clone();
-            m.userData.__stoff = "blank";
-            stoffFarbe(m);
-            c[key] = m;
+            m.userData.__stoff = wort;
+            // die Farbe des Klons steht schon im Raum der Welt; nur eine NEUE Farbe geht durch das Farb-Gesetz
+            if (col != null) {
+                m.color.setHex(col);
+                m.metalness = Math.min(m.metalness, 0.35);
+                stoffFarbe(m);
+            }
+            c[k] = m;
         }
-        return c[key];
+        return c[k];
+    }
+    function blankStoff(M, key) {
+        return satzStoff(M, key, "blank");
+    }
+    // DER WERKSTOFF DES EINSPURS — ein Satz je Material-Satz und Kultur, gelesen von Teilen, Paket und Rädern: am Motorrad liegt
+    // kein Stahl blank im Wetter (Speiche verzinkt, Achse, Lenker, Krümmer verchromt oder Edelstahl, Motor Alu-Guss; Davis 1999,
+    // ASM Corrosion of Aluminum: 2–3 nm Oxid statt Rost) — steel · rimD · motor · brake tragen blank, die Batterie Kunststoff;
+    // die Kultur färbt Felge (rimM, Lack) und Zange (cal) als ihr Datum (Klinge: Felge weiß, Zange orange wie der Entwurf).
+    const EINSPUR_SATZ = new WeakMap();
+    const EINSPUR_BLANK = ["steel", "rimD", "motor", "brake"];
+    function einspurSatz(M, K) {
+        let c = EINSPUR_SATZ.get(M);
+        if (!c) EINSPUR_SATZ.set(M, (c = {}));
+        if (c[K.lab]) return c[K.lab];
+        const S = Object.assign({}, M);
+        for (const key of EINSPUR_BLANK) if (M[key]) S[key] = blankStoff(M, key);
+        if (M.batt) S.batt = satzStoff(M, "batt", "kunststoff");
+        if (K.felge != null) S.rimM = satzStoff(M, "rimM", "lack", K.felge);
+        if (K.zange != null) S.cal = satzStoff(M, "cal", "lack", K.zange);
+        const bruch = einspurSatzHaelt(S, K);
+        if (bruch) console.error(`NERV einspurSatz (${K.lab}): ${bruch} — vehicle-core einspurSatz, Täter der Werkstoff des Satzes`);
+        return (c[K.lab] = S);
+    }
+    // DER NERV DES WERKSTOFFS (Ratsche): kein Material, das der Einspur liest, trägt den Stoff „metall“ (blanker Stahl rostet
+    // unter verschleissGruppe in zwei Jahren voll: Glanz 0,85 → 0,06) — O(1) je Satz, still bis zum Bruch.
+    function einspurSatzHaelt(S, K) {
+        const roh = EINSPUR_BLANK.concat(["batt", "rimM", "cal"]).filter((k) => S[k] && S[k].userData && S[k].userData.__stoff === "metall");
+        return roh.length ? `${K.lab}: ${roh.join(", ")} tragen Stoff metall (Schwelle 0 Teile — Rost im Wetter)` : null;
     }
     // DER NERV DER HAUT (Ratsche): die Haut ist gefedert — ihr tiefster Punkt (die Box, die der Bau ohnehin rechnet) bleibt ganz
     // eingefedert über dem Boden: Federweg (EINSPUR_FEDERWEG vorn 75 / hinten 60 mm = TRAVF/TRAVR des Entwurfs) + Mindestluft
@@ -12715,6 +12752,7 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         einspurHaut: einspurHaut,
         einspurPaket: einspurPaket,
         einspurHautHaelt: einspurHautHaelt,
+        einspurSatzHaelt: einspurSatzHaelt,
         einspurBremse: einspurBremse,
         einspurZange: einspurZange,
         einspurZangeHaelt: einspurZangeHaelt,
