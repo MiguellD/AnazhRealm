@@ -634,6 +634,11 @@ function selbsttest() {
             ["var __kern = {};\nfunction f(){ window.__g = 1; }", "__kern"],
             ["// window.__alt = 1\n(function(root){\n    root.__neu = {};\n})(window);", "__neu"],
             ["(function(){ const a = 1; if (window.__x == a) return; })();", null],
+            // A52 Stufe 2: im Text, nie im Code — ein String oder ein Zeilen-Kommentar mit `root.__x =` nennt keinen Namensraum
+            ['(function(){\n    var s = "window.__falsch = 1";\n})();', null],
+            ["(function(){\n    function f(){\n        k.push({ grund: \"kein Namensraum (`var __x =` · `root.__x =`)\" });\n    }\n})();", null],
+            ["(function(){\n    var a = 1; // war: window.__alt = 1\n        window.__g = 2;\n})();", "__g"],
+            ["(function(){\n    var b = 'x'; window.__echt = {};\n})();", "__echt"],
         ];
         const falsch = faelle.filter(([t, soll]) => ns(t) !== soll).map(([, soll]) => String(soll));
         const erst = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m;

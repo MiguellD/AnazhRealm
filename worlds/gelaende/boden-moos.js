@@ -187,7 +187,7 @@ function bodenMoosStart() {
                 S.szene.remove(o);
                 o.traverse((t) => t.geometry && t.geometry.dispose());
             }
-            // das Beet ist das Werk der Reihe (`studio gelaende reihe --stoff`): es nennt sich selbst als window.__g, wo es gelegt wird (Probe-Zug)
+            // das Beet ist das Werk der Reihe (`studio gelaende reihe --stoff`): es nennt sich selbst als window.__g, wo es gelegt wird
             const g = beet(wirt);
             S.szene.add(g);
             window.__g = g;
