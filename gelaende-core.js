@@ -472,7 +472,7 @@
     const ORT_GEOLOGIE = Object.freeze([
         { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
         // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
-        { id: "lager", min: 0, max: 3, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
+        { id: "lager", min: 0, max: 4, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
     ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
