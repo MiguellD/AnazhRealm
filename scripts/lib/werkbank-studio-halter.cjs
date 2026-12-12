@@ -636,8 +636,11 @@ async function studioHalter() {
             // (werkzeug2, A26) die Sonne der Referenz: ein sicheres LICHT der Hand, sonst Ort und Tag der Aufnahme über `bahnImJahr`
             const sr = sonneDerReferenz(licht, R.zeilen);
             const so = sr.ort ? await ruf(STUDIO_SONNE_DER_REFERENZ, sr.ort).catch((e) => ({ fehlt: fehlerText(e).split("\n")[0] })) : null; // prettier-ignore
-            const el = Number.isFinite(sr.el) ? sr.el : so && Number.isFinite(so.el) ? so.el : null;
-            R.sonne = { el, grund: el == null ? (so && so.fehlt) || sr.fehlt : sr.grund, dekl: so ? so.dekl : undefined };
+            // (platz3 A71) ist die Referenz das bild.jpg eines Entwurfs, steht seine Sonne im Quelltext seiner Bühne — nie verweigert
+            const ebL = !Number.isFinite(sr.el) && d0 && path.basename(d0) === "bild.jpg" ? require("./entwurf-saug.cjs").entwurfBuehne(path.basename(path.dirname(d0)), path.dirname(path.dirname(d0))) : null; // prettier-ignore
+            const elE = ebL && ebL.sicht && ebL.sicht.licht && Number.isFinite(ebL.sicht.licht.el) ? ebL.sicht.licht.el : null;
+            const el = Number.isFinite(sr.el) ? sr.el : elE != null ? elE : so && Number.isFinite(so.el) ? so.el : null;
+            R.sonne = { el, grund: el == null ? (so && so.fehlt) || sr.fehlt : elE != null && !Number.isFinite(sr.el) ? `Sonne aus der Bühne des Entwurfs ${ebL.gegenstand}` : sr.grund, dekl: so ? so.dekl : undefined }; // prettier-ignore
             // eine Referenz ohne sichere Sonne (kein LICHT der Hand, kein Ort und Tag) verweigert beim Namen — nie still die Vorgabe
             // (platz7 C51: die Reihe stand mit 4°, a* +15 kam vom Licht); der Rufer nennt `--uhr` oder die INDEX-Zeile Ort und Tag
             if (el == null && d0) o.fehler.push(`VERWEIGERT Sonne der Reihe: ${R.sonne.grund} — kein Bild neben ${path.basename(d0)} unter einer geratenen Sonne; die INDEX-Zeile nennt „aufgenommen JJJJ-MM-TT“ und „Ort <Breite> N|S“, oder die Reihe trägt --uhr`); // prettier-ignore

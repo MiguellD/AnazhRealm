@@ -576,7 +576,9 @@ async function EINPASSEN(a, K, finde) {
     // DIE BÜHNE DES ENTWURFS (platz3 A71; Hartley & Zisserman 2004: die Kamera hat 11 Freiheitsgrade — Richtung, Höhe und Brennweite stehen
     // im Quelltext des Entwurfs, es bleiben Abstand und Lage): reicht der Halter `a.buehne` (entwurf-saug.cjs buehneSicht), steht die
     // Richtung ohne Suche, eingepasst werden nur Abstand und Lage (3 Bilder statt ≈ 100)
-    const BU = !G && a.buehne && [a.buehne.az, a.buehne.el, a.buehne.fov].every(Number.isFinite) ? a.buehne : null;
+    // die Richtung des Entwurfs zählt ab SEINER Schauseite +z (huelle `studio`), die des Werks ab `vornAz` — der Wagen der Garage fährt
+    // nach +x: ohne die Drehung stand das Motorrad gespiegelt, die rechte Flanke statt der linken (A71, Zug 2: Umriss 61 %)
+    const BU = !G && a.buehne && [a.buehne.az, a.buehne.el, a.buehne.fov].every(Number.isFinite) ? { ...a.buehne, az: vornAz + a.buehne.az } : null; // prettier-ignore
     // DER BODEN AUS AUGENHÖHE (platz6 C51): ein flaches Werk (Höhe < 2 % seiner Weite: ein Beet, ein Teppich) hat keinen Umriss — die
     // Suche stellte das Moos-Beet aus 17 m UNTER seiner Fläche. Die Referenz eines Bodens ist aus Augenhöhe aufgenommen: die Kamera
     // steht AUGE_M über der Mitte, geneigt um die Höhe des Blicks der Referenz (DIN 33402-2 2005: Augenhöhe stehend P50 1,51–1,63 m)
