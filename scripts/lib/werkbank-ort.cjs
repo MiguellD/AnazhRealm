@@ -252,16 +252,21 @@ function kugelFinde(k, test, nach) {
             if (!(P.planetPunkt(S, br * RAD, la * RAD, 16) > 0)) continue;
             const t = test(plan, S, og, br, la);
             if (t == null) continue;
-            const { teil, terme } = ortTeil(k, plan, S, og, br, la);
-            const w = G.ortSaatWahl(teil, terme, SN);
-            const lp = w.landung || G.LANDUNG;
-            if (!lp || !Number.isFinite(lp.x)) throw new Error(`ort: die Reise-Welt ${w.saat} trägt keine Landung`);
-            const f = { br, la, dg, teil, terme, saat: w.saat, landung: lp, wert: t, lage: ortLage(k, teil, terme, w.saat) };
+            const f = reiseWelt(k, plan, S, og, br, la, dg, t);
             const e = nach ? nach(f) : f;
             if (e) return e;
         }
     }
     return null;
+}
+// die Reise-Welt an (br, la) in Grad, wie die Welt sie baut: Teil, Erbgut, Saat, Landung und Lage
+function reiseWelt(k, plan, S, og, br, la, dg, wert) {
+    const { G, SN } = k;
+    const { teil, terme } = ortTeil(k, plan, S, og, br, la);
+    const w = G.ortSaatWahl(teil, terme, SN);
+    const lp = w.landung || G.LANDUNG;
+    if (!lp || !Number.isFinite(lp.x)) throw new Error(`ort: die Reise-Welt ${w.saat} trägt keine Landung`);
+    return { br, la, dg, teil, terme, saat: w.saat, landung: lp, wert, lage: ortLage(k, teil, terme, w.saat) };
 }
 
 function lagerFinde(k, N) {
@@ -344,32 +349,90 @@ function eisFinde(k, N) {
 // (gelaende-core gezeitKuesten · gezeitHubMittel, derselbe Weg wie voxel-worker `planetBucht`); die Küste ist die erste
 // Wasserlinie um die Heimat, nass auch bei Ebbe neben trocken auch bei Flut, mit flachem Strand (Gefälle ≤ 0,35: der Streifen
 // zwischen Ebbe und Flut ist ≥ Hub / 0,35 breit). Quelle: NOAA CO-OPS M2 28,984104 °/h → 12,42 h; Ebbe ↔ Flut 6,21 h.
-const BUCHT = { gefaelle: 0.35, blick: 35, rand: 0.5 };
-function buchtHub(k) {
+const BUCHT = { gefaelle: 0.35, blick: 35, rand: 0.5, mitteGrad: 8, kugelBis: 24 };
+// der Hub am ORT der Welt (C70): die Heimat misst um den Anker, eine Reise-Welt um ihre Breite/Länge (rad) — derselbe Weg wie
+// voxel-worker `planetBucht` mit dem Ort der Welt (stamm/gelaende-chunks `_planetOrtDerWelt`)
+function buchtHub(k, breite, laenge) {
     const { G, P, EINGANG } = k;
     const plan = P.planetPlan(EINGANG, P.PLANET_ERDE);
-    const A = P.planetAnker(plan, 0, G.ortGesetz());
-    const hoeheAt = G.gezeitPlanetHoehe(P, P.planetScheibe(plan, 0), A.breite, A.laenge, plan.koerper.radiusKm * 1e3);
-    const K = G.gezeitKuesten(hoeheAt, 0);
-    return { hub: G.gezeitHubMittel(K.faktor), faktor: K.faktor };
+    const A = Number.isFinite(breite) && Number.isFinite(laenge) ? { breite, laenge } : P.planetAnker(plan, 0, G.ortGesetz());
+    const R = plan.koerper.radiusKm * 1e3;
+    const K = G.gezeitKuesten(G.gezeitPlanetHoehe(P, P.planetScheibe(plan, 0), A.breite, A.laenge, R), 0);
+    return { hub: G.gezeitHubMittel(K.faktor), faktor: K.faktor, kuesten: K.kuesten, breite: A.breite, laenge: A.laenge, R };
 }
+// die Tangente der Gezeit umgekehrt (gelaende-core `gezeitPlanetHoehe`): Meter (x, z) um (b0, l0) → Breite/Länge in rad
+function tangenteOrt(b0, l0, R, x, z) {
+    const cb = Math.cos(b0), sb = Math.sin(b0), cl = Math.cos(l0), sl = Math.sin(l0), u = x / R, v = z / R; // prettier-ignore
+    const px = cb * cl - sl * u - sb * cl * v, py = sb + cb * v, pz = cb * sl + cl * u - sb * sl * v; // prettier-ignore
+    const m = Math.hypot(px, py, pz);
+    return { breite: Math.asin(py / m), laenge: Math.atan2(pz, px) };
+}
+// Die Bucht ≥ N m: die Heimat, wenn ihr Hub reicht; sonst die Küsten der Heimat-Liste (32 Strahlen bis 600 km) mit hubM ≥ N, der
+// Ort 2–8 km landwärts ihrer Wasserlinie auf der Kugel — die Reise-Welt dort trägt den Faktor IHRER nächsten Küste (am Ort gemessen)
 function buchtFinde(k, N, o) {
-    const { G } = k;
+    const { G, P, EINGANG } = k;
     const hb = buchtHub(k);
-    if (!(hb.hub >= N)) throw new Error(`ort --wo bucht:${N}: unerfüllbar — der mittlere Hub dieser Saat ist ${f1(hb.hub)} m < ${N} m (gezeitKuesten Faktor ${f1(hb.faktor)}); eine andere Saat erreicht kein Satz`);
-    // erst die Heimat, dann die Kugel: der Kandidat mit Meer unter der Ebbe (Saat der Heimat), die Küste an seiner echten Saat
-    const heim = kuesteAn(k, k.heim, 0, 0, o.ab, o.bis, hb, N, k.EINGANG, "von der Heimat");
-    if (heim) return heim;
-    return kugelFinde(
-        k,
-        (plan, S, og, br, la) => {
-            const t = ortTeil(k, plan, S, og, br, la);
-            const L = ortLage(k, t.teil, t.terme, k.EINGANG);
-            for (const [x, z] of ringe(64, 3000, 128)) if (G.hoehe(L, x, z, true) < L.waterLevel - hb.hub / 2) return 1;
-            return null;
-        },
-        (f) => kuesteAn(k, f.lage, f.landung.x, f.landung.z, 16, 3000, hb, N, f.saat, `von der Landung · ${f.br}° ${f.la}° · ${f.dg}° vom Anker`),
-    );
+    if (hb.hub >= N) {
+        const heim = kuesteAn(k, k.heim, 0, 0, o.ab, o.bis, hb, N, EINGANG, "von der Heimat");
+        if (heim) return heim;
+    }
+    const plan = P.planetPlan(EINGANG, P.PLANET_ERDE);
+    const S = P.planetScheibe(plan, 0);
+    const og = G.ortGesetz();
+    // die Mitten der Suche: der Anker, dann Ringe im Abstand BUCHT.mitteGrad (die Strahlen reichen 600 km ≈ 5,4°) bis SUCHE.kugelBis
+    const b0 = hb.breite, l0 = hb.laenge; // prettier-ignore
+    let kuesten = 0, groesste = 0, kandidaten = 0, mitten = 1; // prettier-ignore
+    const grund = { meer: 0, hub: 0, linie: 0 }; // warum ein Kandidat fiel: der Ort im Meer · der Hub am Ort · keine Wasserlinie
+    const an = (ctr) => {
+        kuesten += ctr.kuesten.length;
+        for (const c of ctr.kuesten) groesste = Math.max(groesste, c.hubM);
+        const kand = ctr.kuesten.filter((c) => c.hubM >= N).sort((a, b) => b.hubM - a.hubM);
+        kandidaten += kand.length;
+        for (const c of kand) {
+            const ux = c.x / c.abstandM, uz = c.z / c.abstandM; // prettier-ignore
+            for (const zurueck of [2e3, 4e3, 8e3]) {
+                const t = tangenteOrt(ctr.breite, ctr.laenge, ctr.R, c.x - ux * zurueck, c.z - uz * zurueck);
+                const br = Math.round((t.breite / RAD) * 100) / 100, la = Math.round((t.laenge / RAD) * 100) / 100; // prettier-ignore
+                if (!(P.planetPunkt(S, br * RAD, la * RAD, 16) > 0)) {
+                    grund.meer++;
+                    continue;
+                }
+                const ho = buchtHub(k, br * RAD, la * RAD);
+                if (!(ho.hub >= N)) {
+                    grund.hub = Math.max(grund.hub, ho.hub);
+                    continue;
+                }
+                grund.linie++;
+                const dg = Math.round(Math.acos(Math.min(1, Math.sin(b0) * Math.sin(br * RAD) + Math.cos(b0) * Math.cos(br * RAD) * Math.cos(la * RAD - l0))) / RAD); // prettier-ignore
+                const f = reiseWelt(k, plan, S, og, br, la, dg, ho.hub);
+                const e = kuesteAn(k, f.lage, f.landung.x, f.landung.z, 16, 3000, ho, N, f.saat, `von der Landung · reise ${br} ${la} · ${dg}° vom Anker`);
+                if (e) return e;
+            }
+        }
+        return null;
+    };
+    const e0 = an(hb);
+    if (e0) return e0;
+    for (let dg = BUCHT.mitteGrad; dg <= BUCHT.kugelBis; dg += BUCHT.mitteGrad) {
+        const d = dg * RAD;
+        const na = Math.max(6, Math.round((360 * Math.sin(d)) / BUCHT.mitteGrad));
+        for (let j = 0; j < na; j++) {
+            const az = (2 * Math.PI * j) / na;
+            const b = Math.asin(Math.sin(b0) * Math.cos(d) + Math.cos(b0) * Math.sin(d) * Math.cos(az));
+            const l = l0 + Math.atan2(Math.sin(az) * Math.sin(d) * Math.cos(b0), Math.cos(d) - Math.sin(b0) * Math.sin(b));
+            let ctr;
+            try {
+                ctr = buchtHub(k, b, Math.atan2(Math.sin(l), Math.cos(l)));
+            } catch (err) {
+                if (/kein Strahl fand das Meer/.test(err.message)) continue; // eine Mitte im Binnenland trägt keine Küste
+                throw err;
+            }
+            mitten++;
+            const e = an(ctr);
+            if (e) return e;
+        }
+    }
+    throw new Error(`ort --wo bucht:${N}: unerfüllbar — die Heimat trägt ${f1(hb.hub)} m; ${kuesten} Küsten an ${mitten} Mitten bis ${BUCHT.kugelBis}° um den Anker, die größte Bucht ${f1(groesste)} m, ${kandidaten} ≥ ${N} m ohne Ort mit Hub und Wasserlinie (${grund.meer}× der Ort im Meer, der Hub am Ort höchstens ${f1(grund.hub)} m, ${grund.linie}× keine flache Wasserlinie um die Landung; gezeitKuesten)`);
 }
 // die erste flache Wasserlinie um (cx, cz) in der Lage L: nass bei Ebbe neben trocken bei Flut, auf die Linie halbiert
 function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
@@ -380,7 +443,10 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
     for (const [rx, rz] of ringe(ab, bis, d)) {
         const x = cx + rx, z = cz + rz; // prettier-ignore
         if (!(h(x, z) < wl - halb)) continue;
-        for (const [x1, z1] of [[x + d, z], [x, z + d], [x - d, z], [x, z - d]]) { // prettier-ignore
+        // der Nachbar liegt jenseits des Streifens zwischen Ebbe und Flut (≥ Hub / Gefälle breit): bei 16 m Raster verlangte ein
+        // Hub ≥ 8 m sonst ein Gefälle ≥ 0,53 und keine flache Linie fände sich je (A59 → C70)
+        const dn = Math.max(d, Math.ceil((hb.hub + BUCHT.rand) / BUCHT.gefaelle));
+        for (const [x1, z1] of [[x + dn, z], [x, z + dn], [x - dn, z], [x, z - dn]]) { // prettier-ignore
             if (!(h(x1, z1) > wl + halb + BUCHT.rand)) continue;
             let a = 0, b = 1; // prettier-ignore
             for (let i = 0; i < 16; i++) {
@@ -403,7 +469,7 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
             return {
                 welt,
                 pose: `${f1(f.x)},+1.6,${f1(f.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
-                gilt: () => (h(kx - nx * 3, kz - nz * 3) < wl && h(kx + nx * 3, kz + nz * 3) > wl ? buchtHub(k).hub : 0),
+                gilt: () => (h(kx - nx * 3, kz - nz * 3) < wl && h(kx + nx * 3, kz + nz * 3) > wl ? buchtHub(k, hb.breite, hb.laenge).hub : 0),
                 sicht: () => sichtVerdeckt(h, { x: f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
                 schwelle: N,
                 mass: `Bucht mit mittlerem Hub ${f1(hb.hub)} m ≥ ${N} m (Faktor ${f1(hb.faktor)}), Wasserlinie ${kx},${kz} · Strand-Gefälle ${f1(100 * g)} % → ${Math.round(hb.hub / g)} m zwischen Ebbe und Flut · ${Math.round(Math.hypot(kx - cx, kz - cz))} m ${woher} · Ebbe ↔ Flut 6,21 h (M2 12,42 h) · ${sichtWort(f)}`,

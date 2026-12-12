@@ -883,16 +883,32 @@ class AnazhRealm_gelaende_chunks {
     }
     // DIE KÜSTEN DER HEIMAT (C70, gelaende-core `gezeitKuesten` im Planet-Faden): { faktor, kuesten } je Samen, EIN Versprechen je
     // Samen und Sitzung wie der Anker. Leser: die Gezeit der Welt (`_gezeitFaktor`) · die Sprosse planet.wasser.gezeiten#3.
-    _planetBucht(samen = this._planetSamen()) {
+    // `ort` (rad, `_planetOrtDerWelt`) misst um den Ort einer Reise-Welt statt um den Anker — EIN Versprechen je Samen und Ort.
+    _planetBucht(samen = this._planetSamen(), ort = null) {
         const je = this._planetBuchtJe || (this._planetBuchtJe = new Map());
-        if (!je.has(samen))
+        const key = ort ? samen + "|" + ort.breite + "|" + ort.laenge : samen;
+        if (!je.has(key))
             je.set(
-                samen,
-                this._fadenQuelle().then(() => this._planetAuftrag({ type: "planet-bucht", samen }, "Gezeit"))
+                key,
+                this._fadenQuelle().then(() =>
+                    this._planetAuftrag(
+                        ort
+                            ? { type: "planet-bucht", samen, breite: ort.breite, laenge: ort.laenge }
+                            : { type: "planet-bucht", samen },
+                        "Gezeit"
+                    )
+                )
             );
-        const p = je.get(samen);
-        p.catch(() => je.get(samen) === p && je.delete(samen));
+        const p = je.get(key);
+        p.catch(() => je.get(key) === p && je.delete(key));
         return p;
+    }
+    // DER ORT DER WELT AUF IHREM PLANETEN (rad) für die Gezeit: eine Reise-Welt trägt Breite/Länge in Grad im Teil `ort`
+    // (werkbank-ort `ortTeil`, stamm/gelaende-boden `_reiseSaat`), die Heimat null (der Anker im Planet-Faden).
+    _planetOrtDerWelt() {
+        const teil = this._gelaende().ort.teil;
+        if (!teil || !Number.isFinite(teil.breite) || !Number.isFinite(teil.laenge)) return null;
+        return { breite: (teil.breite * Math.PI) / 180, laenge: (teil.laenge * Math.PI) / 180 };
     }
     // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
     // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core

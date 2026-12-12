@@ -432,17 +432,20 @@ class AnazhRealm_wasser_hydro {
         return neu;
     }
     // DER FAKTOR DER BUCHT (C70, Garrett 1972: Fundy und der Golf von Maine schwingen mit 13,3 h gegen M2 12,42 h, der Hub steigt
-    // bis 16 m): die Verstärkung A der nächsten Küste der Heimat auf ihrem Planeten (`_planetBucht` → gelaende-core
-    // `gezeitKuesten`), ein GEDÄCHTNIS je Samen — eine reine Funktion des Samens, im Planet-Faden gerechnet. Bis seine Antwort
+    // bis 16 m): die Verstärkung A der nächsten Küste am ORT der Welt auf ihrem Planeten (`_planetBucht` → gelaende-core
+    // `gezeitKuesten`), ein GEDÄCHTNIS je Samen und Ort — eine reine Funktion beider, im Planet-Faden gerechnet. Bis seine Antwort
     // steht, trägt die Welt das offene Meer (A = 1); die Antwort ist das Ereignis, der Takt der Gezeit (`_pegelTakt`, je Sekunde)
     // hebt danach genau die Chunks, deren Stufe wechselt. Der Faden, der keine Küste findet, meldet sich beim Namen.
     _gezeitFaktor() {
+        // der Schlüssel trägt den ORT: eine Reise-Welt an einer Fundy-Bucht schwingt mit IHRER Küste, nie mit der der Heimat
         const samen = this._planetSamen();
+        const ort = this._planetOrtDerWelt();
+        const key = ort ? samen + "|" + ort.breite + "|" + ort.laenge : samen;
         const je = this._gezeitFaktorJe || (this._gezeitFaktorJe = new Map());
-        if (je.has(samen)) return je.get(samen) ?? 1;
-        je.set(samen, null);
-        this._planetBucht(samen).then(
-            (B) => je.set(samen, B.faktor),
+        if (je.has(key)) return je.get(key) ?? 1;
+        je.set(key, null);
+        this._planetBucht(samen, ort).then(
+            (B) => je.set(key, B.faktor),
             (e) =>
                 this._bruchMelden(
                     "GEZEIT (C70): der Faktor der Bucht fehlt, die Welt trägt das offene Meer — " + e.message

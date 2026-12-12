@@ -2005,7 +2005,8 @@ function planetPlanVon(samen, koerper) {
 function planetBucht(msg) {
     const plan = planetPlanVon(msg.samen, msg.koerper);
     const P = self.__planetCore;
-    const A = P.planetAnker(plan, 0, G.ortGesetz());
+    // der ORT der Welt (rad): eine Reise-Welt misst ihre eigene nächste Küste, die Heimat den Anker (C70: der Faktor gilt am Ort)
+    const A = Number.isFinite(msg.breite) && Number.isFinite(msg.laenge) ? msg : P.planetAnker(plan, 0, G.ortGesetz());
     const hoeheAt = G.gezeitPlanetHoehe(P, P.planetScheibe(plan, 0), A.breite, A.laenge, plan.koerper.radiusKm * 1e3);
     const K = G.gezeitKuesten(hoeheAt, 0);
     return { samen: msg.samen, faktor: K.faktor, kuesten: K.kuesten };
