@@ -7676,25 +7676,42 @@
     // B20: der Abstand (m) zum Kontakt des nächsten Erzkörpers, < 0 innen — eine Funktion des Orts (x, sy, z) und des Streichens.
     // Der steile Gang ist ein Quergang: er schneidet die Bank diskordant, seine Ebene steht quer zu ihrem Streichen — längs der Bank
     // lag er in den Schichtstufen (lager:2, Welt-Paar mittel |ΔL| 10,5, nur Bandversatz) und war im Bild stumm.
+    // Im Rechenwerk (`ZAHL` hier, TSL im Stoff `_terrainGeologyAlbedo`): EIN Gesetz für Ecke, Punkt und Fragment — die Welle des
+    // Kontakts aus EINER Probe des Rausch-Raums (`o.rausch`, der Atlas im Shader), die Mächtigkeit je Körper aus `o.zufall`.
+    function lagerKontaktO(o, K, x, sy, z, cs, sn) {
+        const xs = o.add(o.mul(x, cs), o.mul(z, sn)),
+            q = o.fest(o.wahl(K.steil, xs, sy)),
+            u = o.wahl(K.steil, o.sub(o.mul(z, cs), o.mul(x, sn)), xs),
+            s = o.fest(o.add(q, o.mul(K.welle, o.rausch(o.div(u, K.welleL), o.div(q, K.welleL), 0.37)))),
+            i = o.floor(o.div(s, K.abstand)),
+            m = o.mul(o.mul(0.5, K.maechtig), o.add(0.6, o.mul(0.8, o.zufall(LAGER_SAAT, i, 7, 0))));
+        return o.sub(o.abs(o.sub(s, o.mul(o.add(i, 0.5), K.abstand))), m);
+    }
     function lagerKontakt(K, x, sy, z, cs, sn) {
-        const q = K.steil ? x * cs + z * sn : sy,
-            u = K.steil ? z * cs - x * sn : x * cs + z * sn,
-            s = q + K.welle * (2 * wert3(u / K.welleL, q / K.welleL, 0, LAGER_SAAT ^ 0x6c) - 1),
-            i = Math.floor(s / K.abstand),
-            m = 0.5 * K.maechtig * (0.6 + 0.8 * zufall(LAGER_SAAT, i, 7, 0));
-        return Math.abs(s - (i + 0.5) * K.abstand) - m;
+        return lagerKontaktO(ZAHL, K, x, sy, z, cs, sn);
     }
     // DER AUSBISS DES ERZKÖRPERS (B20, GLIED D1/Boden): wo der Körper die Oberfläche schneidet, liegt der Fels bloß, gleich wie
     // steil — EIN Gewicht 0 … `LAGER_FELS.frei` für jeden Leser: der Stoff je Ecke und am Punkt (`felsStoff`, `felsStoffPunkt`:
     // wr = max(Steile, Ausbiss)) und der Maler des Rasens (Stamm `_wegeKarteMale`: Rasen × (1 − Ausbiss)). Innen voll, über Hof
     // und Rand (saum + rand) zum Nebengestein auf 0; ohne Lagerstätte 0. Quelle: USGS OF 1984-0096 (Gossan ohne Boden, Goethit 13 %
     // Reflexion bei 0,75 µm). (x, y, z) der Punkt in Welt-Metern.
+    // Im Rechenwerk: K trägt `steil`, `maechtig`, `abstand`, `welle`, `welleL` und `aus` (= saum + rand) — im Fragment als
+    // Uniforms der Lage (Stoff `_lagerU`), das Gewicht ist dort das Fels-Gewicht der Ebene (max(Steile, Ausbiss)).
+    function lagerAusbissO(o, G, K, x, y, z) {
+        const sy = o.wahl(K.steil, 0, bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)))),
+            e = lagerKontaktO(o, K, x, sy, z, G.cs, G.sn);
+        return o.mul(LAGER_FELS.frei, o.sub(1, o.glatt(0, K.aus, e)));
+    }
+    // die Uniform-Form eines Körpers (der Leser im Fragment und `lagerAusbiss`): ohne Lager ein Körper ohne Mächtigkeit
+    const lagerKoerperU = (G) => {
+        const K = G && G.lager ? LAGER_FELS.koerper[G.lager] : null;
+        return K
+            ? { an: 1, steil: K.steil, maechtig: K.maechtig, abstand: K.abstand, welle: K.welle, welleL: K.welleL, aus: K.saum + K.rand }
+            : { an: 0, steil: 1, maechtig: 0, abstand: 1, welle: 0, welleL: 1, aus: 1 };
+    };
     function lagerAusbiss(G, x, y, z) {
         if (!G || !G.lager) return 0;
-        const K = LAGER_FELS.koerper[G.lager],
-            sy = K.steil ? 0 : bankYO(ZAHL, G, y, x * G.cs + z * G.sn),
-            e = lagerKontakt(K, x, sy, z, G.cs, G.sn);
-        return e <= 0 ? LAGER_FELS.frei : LAGER_FELS.frei * (1 - glatt(0, K.saum + K.rand, e));
+        return lagerAusbissO(ZAHL, G, lagerKoerperU(G), x, y, z);
     }
     // linear sRGB → CIELAB (D65), die Haut des Nervs
     function linLab(r, g, b) {
@@ -14997,6 +15014,8 @@
         felsLagerStoff,
         lagerKontakt,
         lagerAusbiss,
+        lagerAusbissO,
+        lagerKoerperU,
         lagerFelsHaelt,
         lagerFelsHaeltSelbsttest,
         FELS_GEO_HEIMAT,

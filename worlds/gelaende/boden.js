@@ -296,6 +296,33 @@
             B = 200 * (Y - Z);
         return [116 * Y - 16, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
     };
+    // CIEDE2000 zweier Farben in L*, C*, h_ab (Sharma, Wu, Dalal 2005, Gl. 1–22) — der Abstand Lager ↔ Nebengestein am Aufschluss
+    const dE00 = ([L1, C1, h1], [L2, C2, h2]) => {
+        const rad = Math.PI / 180,
+            ab = (C, h) => [C * Math.cos(h * rad), C * Math.sin(h * rad)],
+            [a1, b1] = ab(C1, h1),
+            [a2, b2] = ab(C2, h2),
+            Cm = (C1 + C2) / 2,
+            G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7))),
+            c1 = Math.hypot((1 + G) * a1, b1),
+            c2 = Math.hypot((1 + G) * a2, b2),
+            hp = (a, b) => (a === 0 && b === 0 ? 0 : (Math.atan2(b, a) / rad + 360) % 360),
+            p1 = hp((1 + G) * a1, b1),
+            p2 = hp((1 + G) * a2, b2);
+        let dh = c1 * c2 ? p2 - p1 : 0;
+        dh += dh > 180 ? -360 : dh < -180 ? 360 : 0;
+        let hm = p1 + p2;
+        if (c1 * c2) hm = (Math.abs(p1 - p2) > 180 ? hm + (hm < 360 ? 360 : -360) : hm) / 2;
+        const Lm = (L1 + L2) / 2,
+            Cp = (c1 + c2) / 2,
+            T = 1 - 0.17 * Math.cos((hm - 30) * rad) + 0.24 * Math.cos(2 * hm * rad) + 0.32 * Math.cos((3 * hm + 6) * rad) - 0.2 * Math.cos((4 * hm - 63) * rad), // prettier-ignore
+            RC = 2 * Math.sqrt(Cp ** 7 / (Cp ** 7 + 25 ** 7)),
+            RT = -RC * Math.sin(2 * 30 * Math.exp(-(((hm - 275) / 25) ** 2)) * rad),
+            dL = (L2 - L1) / (1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2)),
+            dC = (c2 - c1) / (1 + 0.045 * Cp),
+            dH = (2 * Math.sqrt(c1 * c2) * Math.sin((dh / 2) * rad)) / (1 + 0.015 * Cp * T);
+        return Math.sqrt(dL * dL + dC * dC + dH * dH + RT * dC * dH);
+    };
     const aufschluss = (wirt) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
@@ -328,6 +355,7 @@
                 H = [];
             // der Rost (Goethit-Ocker: C* ≥ 35, h_ab 40–80°) je Fläche, in der Mulde und auf der Kuppe
             const rost = { alle: 0, mulde: 0, nm: 0, kuppe: 0, nk: 0 };
+            const seite = { lager: [], neben: [] };
             for (let i = 0; i < n; i++) {
                 const k = krumm[i];
                 K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), k, 1, 0.2, 0.25, out, 0, G);
@@ -336,6 +364,10 @@
                 L.push(lab[0]);
                 C.push(lab[1]);
                 H.push(lab[2]);
+                // B20: im Erzkörper (Ausbiss voll) oder im Nebengestein (0) — die zwei Seiten des Kontakts
+                const aus = K.lagerAusbiss(G, p.getX(i), p.getY(i), p.getZ(i));
+                if (aus >= K.LAGER_FELS.frei) seite.lager.push(lab);
+                else if (aus === 0) seite.neben.push(lab);
                 const ist = lab[1] >= 35 && lab[2] >= 40 && lab[2] <= 80 ? 1 : 0;
                 rost.alle += ist;
                 if (k < -0.06) (rost.mulde += ist), rost.nm++;
@@ -344,7 +376,15 @@
             const med = (v) => +v.sort((a, b) => a - b)[v.length >> 1].toFixed(0);
             const spanne = (v) => +(v[Math.floor(v.length * 0.95)] - v[Math.floor(v.length * 0.05)]).toFixed(0);
             const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+            // der Median je Seite (L*, C*, h_ab) und ihr CIEDE2000 — die Zeile „ΔE00 Lager ↔ Nebengestein ≥ 10“ der Schlange B20
+            const mitte = (v) => (v.length ? [0, 1, 2].map((j) => med(v.map((l) => l[j]))) : null);
+            const lager = mitte(seite.lager),
+                neben = mitte(seite.neben);
             stand.aufschluss.push({
+                lager,
+                neben,
+                anteil: pct(seite.lager.length, n),
+                dE00: lager && neben ? +dE00(lager, neben).toFixed(1) : null,
                 art,
                 L: med(L),
                 C: med(C),
