@@ -1729,6 +1729,7 @@ async function reiheDesHangs(o) {
   var mass = { selbsttest: KC.fussGleitenSelbsttest().length };
   await scheibe();
   mass.selbsttest += KC.leibAmBodenSelbsttest().length;
+  mass.selbsttest += KC.wegNaehteSelbsttest().length; // (das Wege-Netz der Bewohner: die Naht über alle Teile, werkzeug2)
   Object.keys(je).forEach(function (r) { Object.keys(je[r]).forEach(function (k) { if (je[r][k] != null) mass[r + '_' + k] = je[r][k]; }); });
   return (window.__reiheMass = mass);
 }
