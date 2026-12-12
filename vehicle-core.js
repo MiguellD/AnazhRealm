@@ -65,21 +65,21 @@
         return _vd === FAHRZEUG_DETAIL ? n : Math.max(min, Math.round(n * _vd.k));
     }
 
-    // ── Materialien (geteilt, nie disposen) ── — lazy (der Validator-vm lädt ohne THREE; erst der erste Bau ruft sie)
+    // ── Materialien (geteilt, nie disposen) ── — lazy (der Validator-vm lädt ohne THREE; erst der erste Bau ruft sie). Die 14 Stoffe des Entwurfs tragen sein sRGB-Soll aus dem Aufsauger (entwurf-saug --heben: der Entwurf auf r128 hält Hex linear, die Welt liest sRGB, IEC 61966-2-1); blanke Metalle 180–255 sRGB (McDermott 2018, PBR Guide 2), der Nerv stoffBlankHaelt prüft es
     let M = null;
     function materials() {
         if (M) return M;
         M = {
-            hard: new THREE.MeshBasicMaterial({ color: 0x6fd0e8 }),
-            joint: new THREE.MeshBasicMaterial({ color: 0xffb24a }),
+            hard: new THREE.MeshBasicMaterial({ color: 0xb0e9f5 }),
+            joint: new THREE.MeshBasicMaterial({ color: 0xffda93 }),
             clay: new THREE.MeshStandardMaterial({
-                color: 0x8d9499,
+                color: 0xc4c8cb,
                 roughness: 0.88,
                 metalness: 0.02,
                 envMapIntensity: 0.7,
             }),
             paint: new THREE.MeshPhysicalMaterial({
-                color: 0x26384a,
+                color: 0x6c8193,
                 metalness: 0.85,
                 roughness: 0.22,
                 clearcoat: 1.0,
@@ -92,7 +92,7 @@
             // gestalt4 (OMEN 5.12.: „Scheiben dunkel getönt, das Innere nur als Dunkel zu ahnen“): Deckkraft 0,42 → 0,92 — bei 0,42
             // stand die Kabine als offener Raum hinter fast unsichtbarem Glas, das Gerippe davor las sich als Käfig (0,8 und 0,88 ließen es im Licht der Bühne noch sehen)
             glass: new THREE.MeshStandardMaterial({
-                color: 0x0a0f18,
+                color: 0x384556,
                 metalness: 0,
                 roughness: 0.02,
                 transparent: true,
@@ -115,22 +115,22 @@
                 side: THREE.DoubleSide,
             }),
             rimM: new THREE.MeshStandardMaterial({
-                color: 0xb4c0cc,
+                color: 0xdbe1e7,
                 roughness: 0.3,
                 metalness: 0.85,
                 envMapIntensity: 1.6,
             }),
             rimD: new THREE.MeshStandardMaterial({
-                color: 0x788494,
+                color: 0xb6bec8,
                 roughness: 0.4,
                 metalness: 0.8,
                 envMapIntensity: 1.2,
             }),
-            cal: new THREE.MeshStandardMaterial({ color: 0x962e22, roughness: 0.5, metalness: 0.3 }),
-            alu: new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: 0.35, metalness: 0.85, envMapIntensity: 1.4 }),
+            cal: new THREE.MeshStandardMaterial({ color: 0xca7666, roughness: 0.5, metalness: 0.3 }),
+            alu: new THREE.MeshStandardMaterial({ color: 0xccd2d7, roughness: 0.35, metalness: 0.85, envMapIntensity: 1.4 }),
             pillar: new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.4, metalness: 0.4 }),
             steel: new THREE.MeshStandardMaterial({
-                color: 0x55677a,
+                color: 0x9caab8,
                 roughness: 0.45,
                 metalness: 0.85,
                 envMapIntensity: 1.2,
@@ -171,28 +171,28 @@
             }),
             // ── Lichtsignatur (emissiv → glüht im WebGL; Basisfarbe trägt auch ungelitt) ──
             drl: new THREE.MeshStandardMaterial({
-                color: 0xe6f0ff,
+                color: 0xf4f8ff,
                 emissive: 0xbcd8ff,
                 emissiveIntensity: 0.9,
                 roughness: 0.3,
                 metalness: 0.1,
             }),
             lensW: new THREE.MeshStandardMaterial({
-                color: 0xeef5ff,
+                color: 0xf7fbff,
                 emissive: 0xcfe6ff,
                 emissiveIntensity: 1.1,
                 roughness: 0.25,
                 metalness: 0.0,
             }),
             lensR: new THREE.MeshStandardMaterial({
-                color: 0xd0271a,
+                color: 0xe96d5a,
                 emissive: 0xff2616,
                 emissiveIntensity: 0.85,
                 roughness: 0.32,
                 metalness: 0.0,
             }),
             lensA: new THREE.MeshStandardMaterial({
-                color: 0xff9a1f,
+                color: 0xffcc62,
                 emissive: 0xff7400,
                 emissiveIntensity: 0.8,
                 roughness: 0.32,
@@ -280,7 +280,22 @@
             if (STOFF[k]) M[k].userData.__stoff = STOFF[k];
             stoffFarbe(M[k]);
         }
+        const riss = stoffBlankHaelt(M);
+        if (riss) console.error(`NERV stoffBlankHaelt: ${riss} — vehicle-core materials(), Täter das Hex des Stoffs`);
         return M;
+    }
+    // DER NERV DER BLANKEN STOFFE (Ratsche, A76b): ein blankes Metall reflektiert 70–100 % — seine Albedo liegt im Mittel der
+    // Kanäle bei ≥ 180 sRGB (McDermott 2018, The PBR Guide Teil 2: rohes Metall 180–255 sRGB). Liest die lineare Albedo, die der
+    // Bau ohnehin setzt (stoffFarbe), O(1) je Stoff, still bis zum Bruch, dann Stoff, Wert und Schwelle.
+    function stoffBlankHaelt(MM) {
+        const srgb = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+        for (const k in MM) {
+            const m = MM[k];
+            if (!m || !m.userData || m.userData.__stoff !== "blank" || !m.color) continue;
+            const mitte = (srgb(m.color.r) + srgb(m.color.g) + srgb(m.color.b)) / 3;
+            if (mitte < 180) return `${k}: Albedo ${mitte.toFixed(0)} sRGB unter 180 (blankes Metall 180–255, McDermott 2018)`;
+        }
+        return null;
     }
 
     // DAS FARB-GESETZ DER GEGENSTÄNDE (W5, 05.10.): ein Paletten-Hex ist eine sRGB-ABSICHT (Farbwähler — wie im Kreatur-
@@ -7109,10 +7124,11 @@ function einspurHaut(D,P2,cult,M,lack){
         const twin = (P2.verk === "cruiser" || P2.verk === "cafe") && !cult.einarm; // Stereo-Holme — Einarm fährt IMMER Zentralfederbein
         const zMuf = s * (twin ? LN.zMufT : LN.zMufA);
         const route = P2.verk === "cruiser" && cult.topf === "unterheck" ? "tief" : cult.topf;
-        const rohre = [],
-            kappen = [],
-            schilde = [];
-        const R = (a, b, r, m) => rohre.push({ a, b, r: r || pr, m: m || "steel" });
+        // EINE Reihe der Teile in der Lege-Folge des Entwurfs (Rohr, Kappe, Schild gemischt): der Abgleich vergleicht Stück für Stück
+        const teile = [];
+        const R = (a, b, r, m) => teile.push({ art: "rohr", a, b, r: r || pr, m: m || "steel" });
+        const K = (k) => teile.push(Object.assign({ art: "kappe" }, k)),
+            S = (k) => teile.push(Object.assign({ art: "schild" }, k));
         let topf = null;
         if (route === "unterheck") {
             R([hs[0], hs[1], 0.05], [D.mx + 0.2, bf + 0.05, 0.075]);
@@ -7122,7 +7138,7 @@ function einspurHaut(D,P2,cult,M,lack){
             R([D.xSitzR - 0.09, D.sitz - 0.1, 0.06], [D.xSitzR + 0.02, D.sitz - 0.055, 0.045]); // einwärts ZWISCHEN die Sitzschienen
             for (const z of [-0.04, 0.04]) {
                 R([D.xSitzR + 0.02, D.sitz - 0.055, z], [D.xTail + 0.1, D.sitz + 0.03, z], 0.03);
-                kappen.push({ p: [D.xTail + 0.09, D.sitz + 0.03, z], r: 0.033, l: 0.03, m: "housing", n: 14 });
+                K({ p: [D.xTail + 0.09, D.sitz + 0.03, z], r: 0.033, l: 0.03, m: "housing", n: 14 });
             }
         } else if (route === "hoch") {
             const zH = twin ? -LN.zMufT : -0.15, // Topf AUSSEN am Stereo-Holm (R nineT-Prinzip)
@@ -7130,14 +7146,14 @@ function einspurHaut(D,P2,cult,M,lack){
             R([hs[0], hs[1], -0.02], [D.mx + 0.16, my + 0.02, zH + 0.02]);
             R([D.mx + 0.16, my + 0.02, zH + 0.015], [D.xPiv - 0.02, D.sitz - 0.06, zH]);
             R([D.xPiv - 0.02, D.sitz - 0.06, zH], [D.xTail + 0.16, D.sitz + 0.02, zH], 0.036);
-            schilde.push({ p: [(D.xPiv + D.xTail) / 2, D.sitz - 0.02, zS], w: 0.16, h: 0.012, d: 0.018, m: "rimM" });
+            S({ p: [(D.xPiv + D.xTail) / 2, D.sitz - 0.02, zS], w: 0.16, h: 0.012, d: 0.018, m: "rimM" });
         } else if (route === "fett") {
             R([hs[0], hs[1], s * 0.05], [D.mx + 0.22, bf + 0.06, s * LN.zPipe], 0.026, "rimM");
             R([D.mx + 0.22, bf + 0.06, s * LN.zPipe], [D.mx + 0.3, bf + 0.06, zMuf], 0.026, "rimM"); // Ausleger auf die Topf-Bahn
             for (const dy of [0, 0.048]) {
                 // Doppel-Barrel UNTER der Rasten-Linie
                 R([D.mx + 0.3, bf + 0.06 + dy, zMuf], [D.xTail + 0.1, bf + 0.085 + dy, zMuf], 0.04, "rimM");
-                kappen.push({ p: [D.xTail + 0.09, bf + 0.085 + dy, zMuf], r: 0.043, l: 0.03, m: "housing", n: 16 });
+                K({ p: [D.xTail + 0.09, bf + 0.085 + dy, zMuf], r: 0.043, l: 0.03, m: "housing", n: 16 });
             }
             topf = { z: zMuf, r: 0.04 };
         } else {
@@ -7157,10 +7173,10 @@ function einspurHaut(D,P2,cult,M,lack){
                 R([D.xPiv + 0.06, bf + 0.06, zP], [D.xPiv + 0.14, bf + 0.075, zMuf], pr, mm); // Ausleger auf die Topf-Bahn
             }
             R([D.xPiv + 0.14, bf + 0.075, zMuf], [D.xTail + 0.18, D.sitz - 0.24, zMuf], 0.041, mm);
-            kappen.push({ p: [D.xTail + 0.17, D.sitz - 0.245, zMuf], r: 0.044, l: 0.028, m: "housing", n: 16 });
+            K({ p: [D.xTail + 0.17, D.sitz - 0.245, zMuf], r: 0.044, l: 0.028, m: "housing", n: 16 });
             topf = { z: zMuf, r: 0.044 };
         }
-        return { route, seite: s, twin, rohre, kappen, schilde, topf };
+        return { route, seite: s, twin, teile, topf };
     }
     // DER NERV des Antriebs (O(1), still bis zum Bruch): der Topf an der Flanke liegt der Kette gegenüber und hält zum Pneu die Luft
     // des Entwurfs (BENCHMARK: engste Stelle 4,59 mm, Gesetz ≥ 4 mm).
@@ -7317,9 +7333,7 @@ function einspurPaket(D,P2,cult,LN,M,lack){
   // DER ANTRIEB als Gesetz (GLIED D6/Antrieb): Route, Seite, Rohre und Topf rechnet einspurAntrieb rein; hier legt nur der Stoff
   const A=einspurAntrieb(D,P2,cult,LN,hs,my),twin=A.twin;
   const stoff=(k)=>M[k]||M.steel;
-  for(const r of A.rohre)g.add(tag('pipe',limb(r.a,r.b,r.r,stoff(r.m))));
-  for(const k of A.kappen)g.add(tag('pipe',C(k.p[0],k.p[1],k.p[2],'x',k.r,k.l,stoff(k.m),k.n)));
-  for(const s of A.schilde)g.add(tag('pipe',B(s.p[0],s.p[1],s.p[2],s.w,s.h,s.d,stoff(s.m))));
+  for(const t of A.teile)g.add(tag('pipe',t.art==='rohr'?limb(t.a,t.b,t.r,stoff(t.m)):t.art==='kappe'?C(t.p[0],t.p[1],t.p[2],'x',t.r,t.l,stoff(t.m),t.n):B(t.p[0],t.p[1],t.p[2],t.w,t.h,t.d,stoff(t.m))));
   const riss=einspurAntriebHaelt(A,LN);
   if(riss)console.error(`NERV einspurAntrieb (${P2.verk}): ${riss} — vehicle-core einspurAntrieb, Täter die Route der Kultur`);
   // ── Federung hinten: Stereo-Holme ODER Zentralfederbein — als DYNAMISCHE
@@ -12802,6 +12816,7 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         einspurAntriebHaelt: einspurAntriebHaelt,
         einspurHautHaelt: einspurHautHaelt,
         einspurSatzHaelt: einspurSatzHaelt,
+        stoffBlankHaelt: stoffBlankHaelt,
         einspurBremse: einspurBremse,
         einspurZange: einspurZange,
         einspurZangeHaelt: einspurZangeHaelt,
