@@ -2136,9 +2136,11 @@ class AnazhRealm_bild_himmel {
     // eine Küste der Heimat entscheidet es nie (C70: Heimat 4,6 m, die entfalteten bis 14 m; Garrett 1972: Fundy bis 16 m).
     _buchtSprosse() {
         const samen = this._planetSamen();
-        if (this._buchtSchl === samen) return;
-        this._buchtSchl = samen;
+        // der Schlüssel trägt jede Eingabe: Samen und die Zahl der Saaten (ein heißer Tausch des Buchs urteilt neu)
         const saaten = [samen, ...[1, 2, 3, 4].map((i) => samen + "/" + i)];
+        const schl = saaten.join("|");
+        if (this._buchtSchl === schl) return;
+        this._buchtSchl = schl;
         Promise.all(saaten.map((s) => this._planetBucht(s))).then(
             (alle) => this._buchtUrteil(samen, alle[0], alle),
             (e) =>
