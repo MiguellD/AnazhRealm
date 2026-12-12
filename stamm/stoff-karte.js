@@ -3143,6 +3143,30 @@ AnazhRealm.karteArbeitJeBild = (arbeitMs, gpuMs, bilder, sek) =>
     bilder > 0 && sek > 0
         ? { cpu: arbeitMs / bilder, gpu: gpuMs / bilder, bildMs: (sek * 1000) / bilder, jeS: bilder / sek, bilder }
         : null;
+// DIE GRENZE DER DECKUNGSTREUEN WAHL (A46b, rein; das Gesetz von grenzeK in node): die Bits des M-größten positiven Schlüssels als
+// RADIX-AUSWAHL (Alabi et al. 2012: 8 Bit je Gang, 256 Fächer; die Bits nicht-negativer Zahlen ordnen wie ihr Wert) und die Lage j,
+// vor der genau M − (Schlüssel darüber) Gleichstände liegen → { bits, j } (M = 0: 3e38 und 0) — dieselben Bytes wie die Halbierung
+AnazhRealm.karteGrenzeWahl = (schl, M) => {
+    const f = schl instanceof Float32Array ? schl : Float32Array.from(schl);
+    const u = new Uint32Array(f.buffer, f.byteOffset, f.length);
+    if (!(M > 0)) return { bits: new Uint32Array(Float32Array.of(3.0e38).buffer)[0], j: 0 };
+    let pre = 0;
+    let rest = M;
+    const h = new Uint32Array(256);
+    for (let s = 0; s < 4; s++) {
+        const sh = 24 - 8 * s;
+        const hm = s === 0 ? 0 : (0xffffffff << (sh + 8)) >>> 0;
+        h.fill(0);
+        for (let i = 0; i < f.length; i++) if (f[i] > 0 && (u[i] & hm) >>> 0 === pre) h[(u[i] >>> sh) & 255]++;
+        let d = 255;
+        let acc = 0;
+        while (d > 0 && acc + h[d] < rest) acc += h[d--];
+        [pre, rest] = [(pre | (d << sh)) >>> 0, rest - acc];
+    }
+    let j = f.length;
+    for (let i = 0, r = rest; i < f.length; i++) if (u[i] === pre && --r === 0) [j, i] = [i + 1, f.length];
+    return { bits: pre, j };
+};
 // DER NERV DER ARBEIT (A46b, rein, O(1)): ab 100 Bildern nimmt die Karte im Mittel mehr als 1,5 × ihre Scheibe im Blick
 // (`TAKT_FRIST.blick`, Haupt-Faden; die Bakes sind Stücke, das längste trug 142 ms) oder 1,5 × die Gabe der Ablage
 // (`KARTE_ABLAGE.bildMs`, GPU) → "" oder der Bruch
@@ -3215,7 +3239,7 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
         summeK: 0.04,
         eigenK: 0.09,
         saumK: 4.2,
-        grenzeK: 375,
+        grenzeK: 60, // A46b: die Radix-Auswahl geht 5 statt 49 Mal über die Ansicht (375 · 5 / 49 = 38, dazu die Fächer)
         bc1: 6,
         normalK: 0.07,
         bc5: 26,
@@ -3365,6 +3389,48 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (!AR(16, 10, 200) || !AR(9, 52, 200))
         f.push("provoziert (16 ms Haupt-Faden · 52 ms GPU je Bild): der Nerv der Arbeit schweigt");
     if (AR(10, 34, 200) || AR(40, 80, 50)) f.push("der Nerv der Arbeit feuert ohne Bruch (10 ms · 34 ms · 50 Bilder)");
+    // die Radix-Auswahl von grenzeK = die Halbierung, die sie ablöste (31 Bit-Schritte, dann die Lage): 400 Felder, viele Gleichstände
+    const halb = (k, M) => {
+        const b = new Float32Array(1);
+        const zahl = (pr) => k.reduce((s, x, i) => s + (pr(x, i) ? 1 : 0), 0);
+        let [lo, hi] = [0, 0x7f800000];
+        while (hi - lo > 1) {
+            const mid = lo + ((hi - lo) >>> 1);
+            new Uint32Array(b.buffer)[0] = mid;
+            if (zahl((x) => x >= b[0]) >= M) lo = mid;
+            else hi = mid;
+        }
+        new Uint32Array(b.buffer)[0] = lo;
+        const t = b[0];
+        const rest = M - zahl((x) => x > t);
+        let [jlo, jhi] = [0, k.length];
+        while (jhi - jlo > 1) {
+            const mid = jlo + ((jhi - jlo) >>> 1);
+            if (zahl((x, i) => i < mid && x === t) >= rest) jhi = mid;
+            else jlo = mid;
+        }
+        return { bits: lo, j: jhi };
+    };
+    let saat = 0x9e3779b9;
+    const zz = () => (saat = (Math.imul(saat ^ (saat >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 4294967296;
+    let gw = 0;
+    for (let n = 0; n < 400; n++) {
+        const k = new Float32Array(1 + Math.floor(zz() * (n % 4 === 0 ? 900 : 120)));
+        const stufen = 1 + Math.floor(zz() * 12);
+        for (let i = 0; i < k.length; i++)
+            k[i] = zz() < 0.3 ? 0 : n % 3 ? Math.ceil(zz() * stufen) / stufen : zz() * 50;
+        const pos = k.reduce((s, x) => s + (x > 0 ? 1 : 0), 0);
+        if (!pos) continue;
+        const M = 1 + Math.floor(zz() * pos);
+        const [a, h] = [AnazhRealm.karteGrenzeWahl(k, M), halb(k, M)];
+        if (a.bits === h.bits && a.j === h.j) gw++;
+        else if (f.length < 40)
+            f.push(`karteGrenzeWahl ≠ Halbierung (Feld ${n}, M ${M}): ${a.bits}/${a.j} statt ${h.bits}/${h.j}`);
+    }
+    AnazhRealm._karteGrenzeGleich = gw;
+    const G0 = AnazhRealm.karteGrenzeWahl(Float32Array.of(0, 1, 2), 0);
+    if (G0.bits !== new Uint32Array(Float32Array.of(3.0e38).buffer)[0] || G0.j !== 0)
+        f.push("karteGrenzeWahl bei M = 0 nicht 3e38 / 0");
     const GF = AnazhRealm.karteGeraetFaktor;
     if (GF(50, 99) !== 1 || GF(5093, 9423) !== 5093 / 9423 || GF(9000, 3000) !== 1 || GF(1, 1000) !== 0.25)
         f.push(
@@ -4333,92 +4399,103 @@ fn schluessel(i: u32) -> f32 {
 }
 
 // DIE DECKUNGSTREUE WAHL je Ansicht: genau M = min(positiv, round(Deckung₀ · nA)) Texel decken — die Grenze ist der
-// M-größte Schlüssel (Halbierung über die Bits nicht-negativer Zahlen: exakt, 31 Schritte); vom Grenzwert selbst decken nur
-// die ersten M − (Texel über ihm) nach ihrer Lage in der Ansicht (wie das Gesetz, phyto-core impostorMips): je Ansicht das
-// Paar (Grenzwert-Bits, Lage)
-var<workgroup> wz: atomic<u32>;
+// M-größte Schlüssel; vom Grenzwert selbst decken nur die ersten M − (Texel über ihm) nach ihrer Lage in der Ansicht (wie das
+// Gesetz, phyto-core impostorMips): je Ansicht das Paar (Grenzwert-Bits, Lage). Die RADIX-AUSWAHL (A46b, Alabi et al. 2012:
+// 8 Bit je Gang, ein Histogramm von 256 Fächern im geteilten Speicher; die Bits nicht-negativer Zahlen ordnen wie ihr Wert)
+// findet die Bits in 4 Gängen über die Ansicht und die Lage in einem — dieselben Bytes wie die Halbierung (31 + 16 Gänge),
+// in node gegen sie geprüft (karteGrenzeWahl, rein)
+var<workgroup> wh: array<atomic<u32>, 256>;
 var<workgroup> wc: u32;
+var<workgroup> wv: vec2<u32>;
 @compute @workgroup_size(256)
 fn grenzeK(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let v = wg.x + p.oy; // die Scheibe der Ablage: ihre erste Ansicht
     let f = feld(v);
     let nA = f.z * f.w;
-    if (li == 0u) { atomicStore(&wz, 0u); }
-    workgroupBarrier();
-    var n = 0u;
-    for (var i = li; i < nA; i += 256u) {
-        if (schluessel(imFeld(f, i)) > 0.0) { n++; }
-    }
-    atomicAdd(&wz, n);
-    workgroupBarrier();
-    if (li == 0u) {
-        let t = p.ringT[v / jeRing()];
-        let deck0 = f32(atomicLoad(&zahl[v])) / f32((p.w0 / t) * (p.hA0 / t));
-        // die Rundung des Gesetzes (Math.round: die Hälfte aufwärts) — round() rundet die Hälfte zur geraden Zahl: deckt Stufe 0
-        // 4 n + 2 Texel, wählte Stufe 1 bei geradem n einen weniger als der Kern (Radeon, Buche: 3 von 8 Ansichten, je ein Texel)
-        wc = min(atomicLoad(&wz), u32(floor(deck0 * f32(nA) + 0.5)));
-    }
-    let M = workgroupUniformLoad(&wc);
-    if (M == 0u) {
-        if (li == 0u) {
-            grenze[2u * (p.gi + v)] = bitcast<u32>(3.0e38);
-            grenze[2u * (p.gi + v) + 1u] = 0u;
-        }
-        return;
-    }
-    var lo = 0u;
-    var hi = 0x7f800000u;
-    loop {
-        if (hi - lo <= 1u) { break; }
-        let mid = lo + (hi - lo) / 2u;
-        let t = bitcast<f32>(mid);
+    var pre = 0u; // die Bits des Grenzwerts, Byte um Byte von oben
+    var rest = 0u; // wie viele noch zu wählen sind unter denen, die die Bits darüber teilen
+    for (var s = 0u; s < 4u; s++) {
+        let sh = 24u - 8u * s;
+        let hm = select(0xffffffffu << (sh + 8u), 0u, s == 0u); // die schon festen Bits
+        atomicStore(&wh[li], 0u);
         workgroupBarrier();
-        if (li == 0u) { atomicStore(&wz, 0u); }
-        workgroupBarrier();
-        var c = 0u;
         for (var i = li; i < nA; i += 256u) {
-            if (schluessel(imFeld(f, i)) >= t) { c++; }
+            let x = schluessel(imFeld(f, i));
+            let b = bitcast<u32>(x);
+            if (x > 0.0 && (b & hm) == pre) { atomicAdd(&wh[(b >> sh) & 255u], 1u); }
         }
-        atomicAdd(&wz, c);
         workgroupBarrier();
-        if (li == 0u) { wc = atomicLoad(&wz); }
-        let zahlT = workgroupUniformLoad(&wc);
-        if (zahlT >= M) { lo = mid; } else { hi = mid; }
-    }
-    // DER GLEICHSTAND: über dem Grenzwert t liegen c < M Texel; die Lage j, vor der genau M − c Gleichstände liegen (Halbierung)
-    let t = bitcast<f32>(lo);
-    workgroupBarrier();
-    if (li == 0u) { atomicStore(&wz, 0u); }
-    workgroupBarrier();
-    var cg = 0u;
-    for (var i = li; i < nA; i += 256u) {
-        if (schluessel(imFeld(f, i)) > t) { cg++; }
-    }
-    atomicAdd(&wz, cg);
-    workgroupBarrier();
-    if (li == 0u) { wc = M - atomicLoad(&wz); }
-    let rest = workgroupUniformLoad(&wc);
-    var jlo = 0u;
-    var jhi = nA;
-    loop {
-        if (jhi - jlo <= 1u) { break; }
-        let mid = jlo + (jhi - jlo) / 2u;
-        workgroupBarrier();
-        if (li == 0u) { atomicStore(&wz, 0u); }
-        workgroupBarrier();
-        var c = 0u;
-        for (var i = li; i < mid; i += 256u) {
-            if (schluessel(imFeld(f, i)) == t) { c++; }
+        if (li == 0u) {
+            var m = rest;
+            if (s == 0u) {
+                var n = 0u;
+                for (var d = 0u; d < 256u; d++) { n += atomicLoad(&wh[d]); }
+                let t = p.ringT[v / jeRing()];
+                let deck0 = f32(atomicLoad(&zahl[v])) / f32((p.w0 / t) * (p.hA0 / t));
+                // die Rundung des Gesetzes (Math.round: die Hälfte aufwärts) — round() rundet die Hälfte zur geraden Zahl: deckt Stufe 0
+                // 4 n + 2 Texel, wählte Stufe 1 bei geradem n einen weniger als der Kern (Radeon, Buche: 3 von 8 Ansichten, je ein Texel)
+                m = min(n, u32(floor(deck0 * f32(nA) + 0.5)));
+                wc = m;
+            }
+            // das Fach von oben, in dem der m-te liegt: über ihm liegen acc < m
+            var d = 255u;
+            var acc = 0u;
+            loop {
+                let h = atomicLoad(&wh[d]);
+                if (d == 0u || acc + h >= m) { break; }
+                acc += h;
+                d--;
+            }
+            wv = vec2<u32>(pre | (d << sh), m - acc);
         }
-        atomicAdd(&wz, c);
-        workgroupBarrier();
-        if (li == 0u) { wc = atomicLoad(&wz); }
-        let zahlJ = workgroupUniformLoad(&wc);
-        if (zahlJ >= rest) { jhi = mid; } else { jlo = mid; }
+        if (s == 0u) {
+            if (workgroupUniformLoad(&wc) == 0u) {
+                if (li == 0u) {
+                    grenze[2u * (p.gi + v)] = bitcast<u32>(3.0e38);
+                    grenze[2u * (p.gi + v) + 1u] = 0u;
+                }
+                return;
+            }
+        }
+        let w = workgroupUniformLoad(&wv);
+        pre = w.x;
+        rest = w.y;
     }
+    // DER GLEICHSTAND: über dem Grenzwert liegen M − rest Texel; die Lage j, vor der genau rest Gleichstände liegen — je Faden
+    // ein Block der Ansicht, die Summe der Blöcke wählt den Block, ein Faden zählt in ihm bis zum rest-ten
+    let jeB = (nA + 255u) / 256u;
+    let a0 = min(nA, li * jeB);
+    let a1 = min(nA, a0 + jeB);
+    var c = 0u;
+    for (var i = a0; i < a1; i++) {
+        if (bitcast<u32>(schluessel(imFeld(f, i))) == pre) { c++; }
+    }
+    atomicStore(&wh[li], c);
+    workgroupBarrier();
     if (li == 0u) {
-        grenze[2u * (p.gi + v)] = lo;
-        grenze[2u * (p.gi + v) + 1u] = jhi;
+        var acc = 0u;
+        var q = 0u;
+        loop {
+            let h = atomicLoad(&wh[q]);
+            if (q == 255u || acc + h >= rest) { break; }
+            acc += h;
+            q++;
+        }
+        let b0 = min(nA, q * jeB);
+        let b1 = min(nA, b0 + jeB);
+        var r = rest - acc;
+        var j = nA;
+        for (var i = b0; i < b1; i++) {
+            if (bitcast<u32>(schluessel(imFeld(f, i))) == pre) {
+                r--;
+                if (r == 0u) {
+                    j = i + 1u;
+                    break;
+                }
+            }
+        }
+        grenze[2u * (p.gi + v)] = pre;
+        grenze[2u * (p.gi + v) + 1u] = j;
     }
 }
 
