@@ -5,6 +5,7 @@ const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
 let { ausDatei, fs, gitRuf, path, root, stammKopfUrteil, stammLib } = WERKBANK_NAMEN; // prettier-ignore
 
 function stammRegelSelbsttest(teile) {
+    const fcQuelle = fs.readFileSync(path.join(root, "foundry-core.js"), "utf8"); // EIN Leser des Ofens: Bäcker-Fall und Tafel-Zeile (A72)
     const f = [];
     let K;
     try {
@@ -82,7 +83,7 @@ function stammRegelSelbsttest(teile) {
             // am echten Buch: der Bäcker des Ofens (foundry-core, ganze Hülle) und die Gießer der Seite lesen das Bein (leibBauAuf), nie das
             // Tempo (leibGehen) — ein Tausch des Tempos lässt jeden Leib stehen, ein Tausch des Baus gießt
             const kt = fs.readFileSync(path.join(root, "koerper-core.js"), "utf8");
-            const fc = fs.readFileSync(path.join(root, "foundry-core.js"), "utf8");
+            const fc = fcQuelle;
             const ex = A.exportGlieder(A._buchGlieder(kt).rumpf, null);
             const FG = A._buchGlieder(fc).g;
             const baecker = ((/var BAKERS_BY_KIND = \{([^}]*)\}/.exec(fc) || [])[1] || "").split(",").map((s) => s.split(":")[1]).filter(Boolean).map((s) => s.trim()); // prettier-ignore
@@ -396,7 +397,7 @@ function stammRegelSelbsttest(teile) {
     const gleichE = ku(fam(), fam());
     if (gleichE.welt.length || gleichE.ruf.size) f.push(`Ruf: ein gleicher Text ist weder Ankunft noch Ruf — ${sag(gleichE)}`);
     // DIE ZEILE EINER TAFEL (A72): am echten LOD_AUGE — eine neue Zeile, die kein Leser wählt, ist Ruf; die Zeile, die er wählt, bleibt Ankunft mit Namen
-    const fc = require("fs").readFileSync(require("path").join(root, "foundry-core.js"), "utf8");
+    const fc = fcQuelle;
     const anker = fc.match(/\n( +)denkmal: \[[^\]\n]*\],\n/);
     if (!anker) f.push("Tafel-Zeile: foundry-core.js trägt die Zeile `denkmal:` in LOD_AUGE.fehler.ausstattung nicht mehr — der Fall braucht einen neuen Anker"); // prettier-ignore
     else {
