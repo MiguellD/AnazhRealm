@@ -64,6 +64,80 @@ function* ringe(ab, bis, d) {
 }
 
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
+const r1 = (v) => Math.round(v * 10) / 10;
+
+// DIE SICHTLINIE (A59): die Pose ist eine Funktion der Höhe — vom Auge (Grund + 1,6 m) zum Gegenstand läuft die Mittel-Linie, je
+// Meter ein Treffer, wo das Gelände über ihr steht; dazu ein Raster nx × ny Strahlen über das Bild (fov 75 °, 16:9): ein Strahl ist
+// VERDECKT, wenn er vor 0,75 des Abstands Gelände über Augenhöhe trifft (abwärts trifft er nur den Boden vor den Füßen).
+// Quelle: Franklin & Ray 1994 (Viewshed R3): je Ziel eine Sichtlinie gegen das Höhenmodell, abgetastet je Zellweite (hier 1 m).
+const SICHT = { fov: 75, aspekt: 16 / 9, nx: 16, ny: 9, schritt: 1, nah: 0.75, rand: 1.5, auge: 1.6, schwelle: 0.05 };
+const DREH = [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120, 180];
+
+// → {verdeckt ∈ [0,1], treffer} für das Auge `cam` {x,y,z} und den Gegenstand `ziel` {x,y,z} über der Höhe h(x,z)
+function sichtVerdeckt(h, cam, ziel) {
+    const dx = ziel.x - cam.x, dy = ziel.y - cam.y, dz = ziel.z - cam.z; // prettier-ignore
+    const D = Math.hypot(dx, dy, dz), Dh = Math.hypot(dx, dz); // prettier-ignore
+    if (!(D > SICHT.rand)) return { verdeckt: 0, treffer: 0 };
+    let treffer = 0;
+    for (let s = SICHT.schritt; s < D - SICHT.rand; s += SICHT.schritt) {
+        const f = s / D;
+        if (h(cam.x + dx * f, cam.z + dz * f) > cam.y + dy * f) treffer++;
+    }
+    const fx = dx / D, fy = dy / D, fz = dz / D; // prettier-ignore
+    const rl = Math.hypot(fx, fz) || 1;
+    const rx = -fz / rl, rz = fx / rl; // prettier-ignore
+    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy; // prettier-ignore
+    const tv = Math.tan((SICHT.fov * RAD) / 2), th = tv * SICHT.aspekt; // prettier-ignore
+    const weit = SICHT.nah * Dh;
+    let zu = 0;
+    for (let j = 0; j < SICHT.ny; j++) {
+        const b = (((j + 0.5) / SICHT.ny) * 2 - 1) * tv;
+        for (let i = 0; i < SICHT.nx; i++) {
+            const a = (((i + 0.5) / SICHT.nx) * 2 - 1) * th;
+            let vx = fx + rx * a + ux * b, vy = fy + uy * b, vz = fz + rz * a + uz * b; // prettier-ignore
+            const vl = Math.hypot(vx, vy, vz);
+            vx /= vl;
+            vy /= vl;
+            vz /= vl;
+            const vh = Math.hypot(vx, vz);
+            if (vy < 0 || vh < 1e-6) continue;
+            for (let s = SICHT.schritt; s * vh < weit; s += SICHT.schritt) {
+                if (h(cam.x + vx * s, cam.z + vz * s) >= cam.y + vy * s) {
+                    zu++;
+                    break;
+                }
+            }
+        }
+    }
+    return { verdeckt: zu / (SICHT.nx * SICHT.ny), treffer };
+}
+
+// Die Pose rückt um den Gegenstand (Drehung × Abstand), bis die Sicht frei ist: 0 Treffer, verdeckt ≤ 5 %; das Auge steht, wo
+// `trocken(grund)` gilt, auf dem GEDRUCKTEN (gerundeten) Punkt → {x, z, verdeckt, treffer, drehung, abstand, vorher} | null
+function poseFrei(h, cam0, ziel, trocken) {
+    const ox = cam0.x - ziel.x, oz = cam0.z - ziel.z; // prettier-ignore
+    const r0 = Math.hypot(ox, oz), a0 = Math.atan2(oz, ox); // prettier-ignore
+    let vorher = null;
+    for (const k of [1, 0.7, 1.4]) {
+        for (const w of DREH) {
+            const x = r1(ziel.x + r0 * k * Math.cos(a0 + w * RAD)), z = r1(ziel.z + r0 * k * Math.sin(a0 + w * RAD)); // prettier-ignore
+            const g = h(x, z);
+            if (!trocken(g)) continue;
+            const s = sichtVerdeckt(h, { x, y: g + SICHT.auge, z }, ziel);
+            if (!vorher && k === 1 && w === 0) vorher = s;
+            if (s.treffer === 0 && s.verdeckt <= SICHT.schwelle) return Object.assign(s, { x, z, drehung: w, abstand: k, vorher });
+        }
+    }
+    return null;
+}
+
+// Der Nerv `sichtHaelt`: am gedruckten Ort ist die Sicht frei (0 Treffer, verdeckt ≤ 5 %) — sonst bricht er beim Namen
+function sichtHaelt(wo, s) {
+    if (!(s.treffer === 0 && s.verdeckt <= SICHT.schwelle))
+        throw new Error(`sichtHaelt: ${wo} — die Sicht am gedruckten Ort ist zu (${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} % > ${100 * SICHT.schwelle} %) — Täter scripts/lib/werkbank-ort.cjs`);
+    return s;
+}
+const sichtWort = (s) => `Sicht frei: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
 
 function steilFinde(k, N, o) {
     const { G, heim: L } = k;
@@ -76,6 +150,7 @@ function steilFinde(k, N, o) {
     };
     const d = SUCHE.raster;
     const grob = 0.6 * Math.min(N, d * STEIL);
+    let erste = null;
     for (const [x, z] of ringe(o.ab, o.bis, d)) {
         const h0 = h(x, z);
         for (const [x1, z1] of [[x + d, z], [x, z + d]]) { // prettier-ignore
@@ -83,14 +158,20 @@ function steilFinde(k, N, o) {
             const m = steilMass(G, L, (x + x1) / 2, (z + z1) / 2);
             if (!(m.hoch >= N) || !(m.fuss.y > L.waterLevel + 1)) continue;
             const ab = Math.max(25, 1.2 * m.hoch); // die ganze Wand im Bild: der Abstand wächst mit ihrer Höhe (fov 75 °)
-            const cx = m.fuss.x - m.u.x * ab, cz = m.fuss.z - m.u.z * ab; // prettier-ignore
-            const lx = (m.fuss.x + m.kopf.x) / 2, lz = (m.fuss.z + m.kopf.z) / 2, ly = (m.fuss.y + m.kopf.y) / 2; // prettier-ignore
+            const ziel = { x: r1((m.fuss.x + m.kopf.x) / 2), y: r1((m.fuss.y + m.kopf.y) / 2), z: r1((m.fuss.z + m.kopf.z) / 2) };
+            const cam0 = { x: r1(m.fuss.x - m.u.x * ab), z: r1(m.fuss.z - m.u.z * ab) };
+            // vorher: die Pose vor A59 (nur der Abstand) an der ERSTEN Wand — dieselbe Bedingung für das Soll-Ist
+            if (!erste) erste = sichtVerdeckt(h, { x: cam0.x, y: h(cam0.x, cam0.z) + SICHT.auge, z: cam0.z }, ziel);
+            const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5);
+            if (!s) continue; // keine freie Pose um diese Wand — die nächste
+            s.vorher = erste;
             return {
                 welt: k.EINGANG,
-                pose: `${f1(cx)},+1.6,${f1(cz)}>${f1(lx)},${f1(ly)},${f1(lz)}`,
-                gilt: () => steilMass(G, L, Math.round(lx * 10) / 10, Math.round(lz * 10) / 10).hoch,
+                pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
+                gilt: () => steilMass(G, L, ziel.x, ziel.z).hoch,
+                sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
                 schwelle: N,
-                mass: `Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · ${Math.round(Math.hypot(lx, lz))} m von der Heimat`,
+                mass: `Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · ${Math.round(Math.hypot(ziel.x, ziel.z))} m von der Heimat · ${sichtWort(s)}`,
             };
         }
     }
@@ -117,20 +198,42 @@ function seeFinde(k, o) {
         let s = 4;
         while (s < 400 && !(G.hoehe(L, best.x + s * ux, best.z + s * uz, true) > hs + 2)) s += 4;
         s += 15;
-        const sx = Math.round(best.x * 10) / 10, sz = Math.round(best.z * 10) / 10; // prettier-ignore
+        const sx = r1(best.x), sz = r1(best.z); // prettier-ignore
+        const h = (x, z) => G.hoehe(L, x, z, true);
+        const ziel = { x: sx, y: hs + 2, z: sz };
+        const f = poseFrei(h, { x: best.x + s * ux, z: best.z + s * uz }, ziel, (g) => g > hs + 2);
+        if (!f) continue;
         return {
             welt: k.EINGANG,
-            pose: `${f1(best.x + s * ux)},+1.6,${f1(best.z + s * uz)}>${f1(sx)},+2,${f1(sz)}`,
+            pose: `${f1(f.x)},+1.6,${f1(f.z)}>${f1(sx)},+2,${f1(sz)}`,
             gilt: () => (G.talWeg(L, sx, sz).senke === 1 ? 1 : 0),
+            sicht: () => sichtVerdeckt(h, { x: f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
             schwelle: 1,
-            mass: `benannter See (Senke 1) · ${Math.round(best.r)} m von der Heimat, Kamera ${s} m am Ufer`,
+            mass: `benannter See (Senke 1) · ${Math.round(best.r)} m von der Heimat, Kamera ${s} m am Ufer · ${sichtWort(f)}`,
         };
     }
     return null;
 }
 
+// Der Ort der Reise WIE DIE WELT ihn baut: planetOrt mit dem Plan und das Feld des Groß-Terms (voxel-worker `planetOrtAuftrag`) gehen
+// in das Erbgut (stamm/gelaende-boden `_reiseSaat`: ortErbgut(Heimat, wildnis, gross)) → {teil, terme}
+function ortTeil(k, plan, S, og, br, la) {
+    const { G, P, EINGANG } = k;
+    const o = P.planetOrt(S, br * RAD, la * RAD, og, undefined, plan);
+    const delta = o.delta;
+    const gross = P.planetGrossFeld(S, br * RAD, la * RAD, o.stauchung);
+    const teil = { samen: EINGANG, version: P.VERSION, breite: br, laenge: la, zeitMa: 0, delta: { klima: delta.klima, meer: delta.meer, wetter: delta.wetter, wuchs: delta.wuchs, eis: delta.eis, wildnis: delta.wildnis } }; // prettier-ignore
+    return { teil, terme: G.erbgutNormal(G.ortErbgut(k.heim.erbgut.terme, delta.wildnis, gross)) };
+}
+// die Lage der Reise-Welt mit ihrer Saat — dieselben Felder wie gelaende-core `ortSaatWahl`
+function ortLage(k, teil, terme, saat) {
+    const { G, SN } = k;
+    return G.lageAus({ seed: saat, baseHeight: G.GRUND.basis, waterLevel: G.GRUND.basis - G.ortGesetz(teil).meerUnterBasisM, ort: teil, erbgut: { terme, wildnis: terme[0] && terme[0].art === "wildnis" ? 1 : 0 }, regionSize: G.GRUND.kachel }, SN); // prettier-ignore
+}
+
 // Kugel-Ringe um den Anker des Planeten, nur Land, auf gerundeten Grad — wie die Reise sie fragt (diag-planet 639–645)
-function kugelFinde(k, test) {
+// `nach(f)` prüft den Treffer an der Lage seiner ECHTEN Saat (Wasser, Küste, Sicht) — null heißt weiter suchen
+function kugelFinde(k, test, nach) {
     const { G, P, SN, EINGANG } = k;
     const plan = P.planetPlan(EINGANG, P.PLANET_ERDE);
     const S = P.planetScheibe(plan, 0);
@@ -149,12 +252,13 @@ function kugelFinde(k, test) {
             if (!(P.planetPunkt(S, br * RAD, la * RAD, 16) > 0)) continue;
             const t = test(plan, S, og, br, la);
             if (t == null) continue;
-            const delta = P.planetOrt(S, br * RAD, la * RAD, og).delta;
-            const teil = { samen: EINGANG, version: P.VERSION, breite: br, laenge: la, zeitMa: 0, delta: { klima: delta.klima, meer: delta.meer, wetter: delta.wetter, wuchs: delta.wuchs, eis: delta.eis, wildnis: delta.wildnis } }; // prettier-ignore
-            const w = G.ortSaatWahl(teil, G.erbgutNormal(G.ortErbgut(k.heim.erbgut.terme, delta.wildnis)), SN);
+            const { teil, terme } = ortTeil(k, plan, S, og, br, la);
+            const w = G.ortSaatWahl(teil, terme, SN);
             const lp = w.landung || G.LANDUNG;
             if (!lp || !Number.isFinite(lp.x)) throw new Error(`ort: die Reise-Welt ${w.saat} trägt keine Landung`);
-            return { br, la, dg, teil, saat: w.saat, landung: lp, wert: t };
+            const f = { br, la, dg, teil, terme, saat: w.saat, landung: lp, wert: t, lage: ortLage(k, teil, terme, w.saat) };
+            const e = nach ? nach(f) : f;
+            if (e) return e;
         }
     }
     return null;
@@ -166,48 +270,135 @@ function lagerFinde(k, N) {
     const f = kugelFinde(k, (plan, S, og, br, la) => (art(plan, br, la) === N ? N : null));
     if (!f) return null;
     const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE);
-    const lx = f.landung.x, lz = f.landung.z; // prettier-ignore
+    const L = f.lage;
+    const h = (x, z) => k.G.hoehe(L, x, z, true);
+    const lx = r1(f.landung.x), lz = r1(f.landung.z); // prettier-ignore
+    const ziel = { x: r1(lx + 12), y: h(lx + 12, lz), z: lz };
+    const s = poseFrei(h, { x: lx, z: lz }, ziel, (g) => g > L.waterLevel + 0.5);
+    if (!s) return null;
     return {
         welt: f.saat,
-        pose: `${f1(lx)},+1.6,${f1(lz)}>${f1(lx + 12)},+0,${f1(lz)}`,
+        pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},+0,${f1(ziel.z)}`,
         gilt: () => art(plan, f.br, f.la),
+        sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
         schwelle: N,
-        mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker`,
+        mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · ${sichtWort(s)}`,
     };
 }
 
 function eisFinde(k, N) {
-    const { G, SN } = k;
-    const lage = (teil, saat) => G.lageAus({ seed: saat, baseHeight: k.heim.baseHeight, waterLevel: k.heim.waterLevel, ort: teil, erbgut: k.heim.erbgut, regionSize: k.heim.regionSize }, SN); // prettier-ignore
+    const { G } = k;
     const dicke = (L) => {
         let m = 0;
         for (let s = 0; s < 12; s++) m = Math.max(m, G.meerEis(L, L.waterLevel, s / 12).h);
         return m;
     };
+    // die Probe je Kandidat: Ort, Groß-Term und Meer wie die Welt, die Saat der Heimat (die Wahl der Saat zahlt nur der Treffer)
     const f = kugelFinde(k, (plan, S, og, br, la) => {
-        const delta = k.P.planetOrt(S, br * RAD, la * RAD, og).delta;
-        const teil = { samen: k.EINGANG, version: k.P.VERSION, breite: br, laenge: la, zeitMa: 0, delta: { klima: delta.klima, meer: delta.meer, wetter: delta.wetter, wuchs: delta.wuchs, eis: delta.eis, wildnis: delta.wildnis } }; // prettier-ignore
-        const h = dicke(lage(teil, k.EINGANG));
-        return h >= N ? h : null;
-    });
-    if (!f) return null;
-    const L = lage(f.teil, k.EINGANG);
-    let wx = null, wz = null; // prettier-ignore
+        const o = ortTeil(k, plan, S, og, br, la);
+        const v = dicke(ortLage(k, o.teil, o.terme, k.EINGANG));
+        return v >= N ? v : null;
+    }, eisZeigt);
+    return f;
+    // an der echten Saat: das nächste Wasser um die Landung, das Auge 40 m davon an Land, gerückt bis die Sicht frei ist
+    function eisZeigt(f) {
+    const L = f.lage;
+    if (!(dicke(L) >= N)) return null;
+    const h = (x, z) => G.hoehe(L, x, z, true);
+    let w = null;
     for (const [x, z] of ringe(16, 3000, 32)) {
-        if (G.hoehe(L, f.landung.x + x, f.landung.z + z, true) < L.waterLevel - 1) {
-            wx = f.landung.x + x;
-            wz = f.landung.z + z;
+        if (h(f.landung.x + x, f.landung.z + z) < L.waterLevel - 1) {
+            w = { x: r1(f.landung.x + x), y: r1(L.waterLevel), z: r1(f.landung.z + z) };
             break;
         }
     }
-    const lx = f.landung.x, lz = f.landung.z; // prettier-ignore
+    if (!w) return null;
+    const ex = f.landung.x - w.x, ez = f.landung.z - w.z, el = Math.hypot(ex, ez) || 1; // prettier-ignore
+    const a = Math.min(40, el);
+    const s = poseFrei(h, { x: w.x + (ex / el) * a, z: w.z + (ez / el) * a }, w, (g) => g > L.waterLevel + 0.5);
+    if (!s) return null;
     return {
         welt: f.saat,
-        pose: wx == null ? `${f1(lx)},+1.6,${f1(lz)}>${f1(lx + 12)},+0,${f1(lz)}` : `${f1(lx)},+1.6,${f1(lz)}>${f1(wx)},${f1(L.waterLevel)},${f1(wz)}`,
-        gilt: () => dicke(lage(f.teil, k.EINGANG)),
+        pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(w.x)},${f1(w.y)},${f1(w.z)}`,
+        gilt: () => dicke(L),
+        sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, w),
         schwelle: N,
-        mass: `Meereis bis ${f1(f.wert)} m ≥ ${N} m bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker${wx == null ? " · kein Wasser bis 3 km um die Landung" : ""}`,
+        mass: `Meereis bis ${f1(dicke(L))} m ≥ ${N} m bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · Wasser ${Math.round(el)} m von der Landung · ${sichtWort(s)}`,
     };
+    }
+}
+
+// DIE BUCHT (A59): der mittlere Hub der Saat ist EIN Gedächtnis je Planet — die Resonanz der nächsten Küste um den Anker
+// (gelaende-core gezeitKuesten · gezeitHubMittel, derselbe Weg wie voxel-worker `planetBucht`); die Küste ist die erste
+// Wasserlinie um die Heimat, nass auch bei Ebbe neben trocken auch bei Flut, mit flachem Strand (Gefälle ≤ 0,35: der Streifen
+// zwischen Ebbe und Flut ist ≥ Hub / 0,35 breit). Quelle: NOAA CO-OPS M2 28,984104 °/h → 12,42 h; Ebbe ↔ Flut 6,21 h.
+const BUCHT = { gefaelle: 0.35, blick: 35, rand: 0.5 };
+function buchtHub(k) {
+    const { G, P, EINGANG } = k;
+    const plan = P.planetPlan(EINGANG, P.PLANET_ERDE);
+    const A = P.planetAnker(plan, 0, G.ortGesetz());
+    const hoeheAt = G.gezeitPlanetHoehe(P, P.planetScheibe(plan, 0), A.breite, A.laenge, plan.koerper.radiusKm * 1e3);
+    const K = G.gezeitKuesten(hoeheAt, 0);
+    return { hub: G.gezeitHubMittel(K.faktor), faktor: K.faktor };
+}
+function buchtFinde(k, N, o) {
+    const { G } = k;
+    const hb = buchtHub(k);
+    if (!(hb.hub >= N)) throw new Error(`ort --wo bucht:${N}: unerfüllbar — der mittlere Hub dieser Saat ist ${f1(hb.hub)} m < ${N} m (gezeitKuesten Faktor ${f1(hb.faktor)}); eine andere Saat erreicht kein Satz`);
+    // erst die Heimat, dann die Kugel: der Kandidat mit Meer unter der Ebbe (Saat der Heimat), die Küste an seiner echten Saat
+    const heim = kuesteAn(k, k.heim, 0, 0, o.ab, o.bis, hb, N, k.EINGANG, "von der Heimat");
+    if (heim) return heim;
+    return kugelFinde(
+        k,
+        (plan, S, og, br, la) => {
+            const t = ortTeil(k, plan, S, og, br, la);
+            const L = ortLage(k, t.teil, t.terme, k.EINGANG);
+            for (const [x, z] of ringe(64, 3000, 128)) if (G.hoehe(L, x, z, true) < L.waterLevel - hb.hub / 2) return 1;
+            return null;
+        },
+        (f) => kuesteAn(k, f.lage, f.landung.x, f.landung.z, 16, 3000, hb, N, f.saat, `von der Landung · ${f.br}° ${f.la}° · ${f.dg}° vom Anker`),
+    );
+}
+// die erste flache Wasserlinie um (cx, cz) in der Lage L: nass bei Ebbe neben trocken bei Flut, auf die Linie halbiert
+function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
+    const { G } = k;
+    const wl = L.waterLevel, halb = hb.hub / 2; // prettier-ignore
+    const h = (x, z) => G.hoehe(L, x, z, true);
+    const d = SUCHE.raster;
+    for (const [rx, rz] of ringe(ab, bis, d)) {
+        const x = cx + rx, z = cz + rz; // prettier-ignore
+        if (!(h(x, z) < wl - halb)) continue;
+        for (const [x1, z1] of [[x + d, z], [x, z + d], [x - d, z], [x, z - d]]) { // prettier-ignore
+            if (!(h(x1, z1) > wl + halb + BUCHT.rand)) continue;
+            let a = 0, b = 1; // prettier-ignore
+            for (let i = 0; i < 16; i++) {
+                const m = (a + b) / 2;
+                if (h(x + (x1 - x) * m, z + (z1 - z) * m) < wl) a = m;
+                else b = m;
+            }
+            const wx = x + (x1 - x) * a, wz = z + (z1 - z) * a; // prettier-ignore
+            const gx = (h(wx + 1, wz) - h(wx - 1, wz)) / 2, gz = (h(wx, wz + 1) - h(wx, wz - 1)) / 2; // prettier-ignore
+            const g = Math.hypot(gx, gz);
+            if (!(g > 0 && g <= BUCHT.gefaelle)) continue;
+            const nx = gx / g, nz = gz / g, tx = -nz, tz = nx; // prettier-ignore
+            let s = 2;
+            while (s < 200 && !(h(wx + nx * s, wz + nz * s) > wl + halb + BUCHT.rand)) s += 2;
+            const ziel = { x: r1(wx + tx * BUCHT.blick), y: r1(wl), z: r1(wz + tz * BUCHT.blick) };
+            const cam0 = { x: wx + nx * (s + 8) - tx * BUCHT.blick, z: wz + nz * (s + 8) - tz * BUCHT.blick };
+            const f = poseFrei(h, cam0, ziel, (gr) => gr > wl + halb + BUCHT.rand);
+            if (!f) continue;
+            const kx = r1(wx), kz = r1(wz); // prettier-ignore
+            return {
+                welt,
+                pose: `${f1(f.x)},+1.6,${f1(f.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
+                gilt: () => (h(kx - nx * 3, kz - nz * 3) < wl && h(kx + nx * 3, kz + nz * 3) > wl ? buchtHub(k).hub : 0),
+                sicht: () => sichtVerdeckt(h, { x: f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
+                schwelle: N,
+                mass: `Bucht mit mittlerem Hub ${f1(hb.hub)} m ≥ ${N} m (Faktor ${f1(hb.faktor)}), Wasserlinie ${kx},${kz} · Strand-Gefälle ${f1(100 * g)} % → ${Math.round(hb.hub / g)} m zwischen Ebbe und Flut · ${Math.round(Math.hypot(kx - cx, kz - cz))} m ${woher} · Ebbe ↔ Flut 6,21 h (M2 12,42 h) · ${sichtWort(f)}`,
+            };
+        }
+    }
+    return null;
 }
 
 // Der Nerv `ortHaelt`: die Bedingung gilt am GEDRUCKTEN (gerundeten) Ort — sonst bricht er beim Namen, Täter dieses Buch
@@ -221,8 +412,8 @@ function ortHaelt(wo, f) {
 function ortFinde(wo, o = {}) {
     const root = o.root || path.join(__dirname, "..", "..");
     const t0 = Date.now();
-    const m = /^(steil|lager|eis|see)(?::(\d+(?:[.,]\d+)?))?$/.exec(String(wo || "").trim());
-    if (!m) throw new Error(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-4> · eis:<m> · see`);
+    const m = /^(steil|lager|eis|see|bucht)(?::(\d+(?:[.,]\d+)?))?$/.exec(String(wo || "").trim());
+    if (!m) throw new Error(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-4> · eis:<m> · bucht:<m Hub> · see`);
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
     if (art !== "see" && !(N > 0)) throw new Error(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
@@ -230,13 +421,15 @@ function ortFinde(wo, o = {}) {
     let f;
     if (art === "steil") f = steilFinde(k, N, such);
     else if (art === "see") f = seeFinde(k, such);
+    else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
         if (!Number.isInteger(N) || N < 1 || N > 4) throw new Error(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (gelaende-core lagerArt)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
     if (!f) throw new Error(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
     f.wert = ortHaelt(wo, f);
-    return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, ms: Date.now() - t0 };
+    const s = sichtHaelt(wo, f.sicht());
+    return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0 };
 }
 
 function ortBefehl(argv, { selbsttestEnde }) {
@@ -247,17 +440,35 @@ function ortBefehl(argv, { selbsttestEnde }) {
     if (argv.includes("--selbsttest")) {
         const fehler = [];
         const zeilen = [];
-        for (const wo of ["steil:10", "see", "lager:1", "eis:0.5"]) {
+        const bed = ["steil:10", "see", "lager:1", "eis:0.5", "bucht:1"];
+        let frei = 0;
+        for (const wo of bed) {
             try {
                 const r = ortFinde(wo);
                 const v = r.gilt();
                 if (!(v >= r.schwelle)) fehler.push(`${wo}: gilt am gedruckten Ort nicht (${v})`);
+                if (r.sicht.treffer === 0 && r.sicht.verdeckt <= SICHT.schwelle) frei++;
                 zeilen.push(`${wo} → Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
             } catch (e) {
                 fehler.push(`${wo}: ${e.message}`);
             }
         }
-        for (const wo of ["steil:5000", "lager:7", "steil", "fels:3"]) {
+        zeilen.push(`SICHT: 0 Treffer an ${frei} von ${bed.length} Bedingungen`);
+        // der Nerv sichtHaelt: eine Wand zwischen Auge und Ziel feuert, die offene Ebene schweigt
+        const wand = (x) => (x > 10 && x < 12 ? 30 : 0);
+        let sf = false, ss = true; // prettier-ignore
+        try {
+            sichtHaelt("probe", sichtVerdeckt((x) => wand(x), { x: 0, y: 1.6, z: 0 }, { x: 30, y: 0, z: 0 }));
+        } catch {
+            sf = true;
+        }
+        try {
+            sichtHaelt("probe", sichtVerdeckt(() => 0, { x: 0, y: 1.6, z: 0 }, { x: 30, y: 0, z: 0 }));
+        } catch {
+            ss = false;
+        }
+        if (!sf || !ss) fehler.push(`der Nerv sichtHaelt: provoziert ${sf ? "feuert" : "still"} · unberührt ${ss ? "still" : "feuert"}`);
+        for (const wo of ["steil:5000", "lager:7", "steil", "fels:3", "bucht:50"]) {
             try {
                 ortFinde(wo, wo === "steil:5000" ? { bis: 600 } : {});
                 fehler.push(`${wo}: druckt einen Ort statt einer Absage`);
@@ -279,13 +490,13 @@ function ortBefehl(argv, { selbsttestEnde }) {
             still = false;
         }
         if (!feuert || !still) fehler.push(`der Nerv ortHaelt: provoziert ${feuert ? "feuert" : "still"} · unberührt ${still ? "still" : "feuert"}`);
-        return selbsttestEnde(fehler, `ort: 4 Bedingungen gelten am gedruckten Ort im Kern, 4 unerfüllbare heißen beim Namen, der Nerv ortHaelt feuert nur am Bruch\n${zeilen.join("\n")}`);
+        return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
-    if (!wo) throw new Error("ort --wo <steil:m|lager:1-4|eis:m|see> [--ab m] [--bis m]");
+    if (!wo) throw new Error("ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
 }
 
-module.exports = { ortFinde, ortBefehl, steilMass, ortHaelt };
+module.exports = { ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, buchtHub };
