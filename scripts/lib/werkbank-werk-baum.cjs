@@ -407,7 +407,7 @@ function entwurfBuehneAusStreifen(d) {
     const z = dreh(ziel.map((v, i) => v - fuss[i]));
     const so = d.sonne ? dreh(d.sonne) : null;
     const sonne = so ? { az: grad(Math.atan2(so[0], so[2])), hoehe: grad(Math.asin(Math.max(-1, Math.min(1, so[1])))), staerke: d.sonne[3] } : null; // prettier-ignore
-    return { quelle: "seite", fov: d.fov, aspect: d.aspect, az, el, abstand: r(lc), ziel: z.map((v) => r(v)), schau: grad(s), werk: d.werk, groesse: [0, 1, 2].map((i) => r(hi[i] - lo[i])), kamera: { ort: d.ort.map((v) => r(v)), ziel: ziel.map((v) => r(v)) }, sonne, licht: sonne ? { az: r((((sonne.az - az + 540) % 360) - 180), 10), el: sonne.hoehe } : null, weg: d.weg, breit: d.breit, hoch: d.hoch }; // prettier-ignore
+    return { quelle: "seite", fov: d.fov, aspect: d.aspect, az, el, abstand: r(lc), ziel: z.map((v) => r(v)), schau: grad(s), werk: d.werk, groesse: [0, 1, 2].map((i) => r(hi[i] - lo[i])), mitte: m.map((v) => r(v, 1000)), kamera: { ort: d.ort.map((v) => r(v)), ziel: ziel.map((v) => r(v)) }, sonne, licht: sonne ? { az: r((((sonne.az - az + 540) % 360) - 180), 10), el: sonne.hoehe } : null, weg: d.weg, breit: d.breit, hoch: d.hoch }; // prettier-ignore
 }
 // (rein) DIE ART DER SEITE (platz2 A71): wie ihr Bild entsteht — `global` (klassisches <script src=…three…>), `modul` (Import-Map „three“),
 // `webgpu` (Import-Map „three/webgpu“), `webgl2` (eigene Shader, die Kamera in Uniforms) oder `ohne`
@@ -575,7 +575,7 @@ async function entwurfBild(g, wahl = {}) {
     const t0 = Date.now();
     // DIE FRIST (A71): ein Zug, der länger als 30 s zeichnet, hält an und nennt, woran — er hält die Welt nicht fest
     const FRIST = 30000;
-    const frist = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was} rechnete länger als ${FRIST / 1000} s (die Seite zeichnet nach dem Laden nicht fertig) — abgebrochen`)), FRIST - (Date.now() - t0)).unref())]); // prettier-ignore
+    const frist = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was}: binnen ${FRIST / 1000} s kam kein Bild von der Tür — abgebrochen, der Zug hält die Welt nicht`)), FRIST - (Date.now() - t0)).unref())]); // prettier-ignore
     let html = quelle;
     if (!heim && seite !== fs.readFileSync(quelle, "utf8")) {
         html = path.join(ordner, "_az-sicht.html"); // im Ordner des Entwurfs: relative Pfade der Seite gelten
@@ -637,7 +637,7 @@ async function entwurfBild(g, wahl = {}) {
     // DIE BÜHNE SPRICHT METER (BIPM 2019): eine Seite in cm („Einheit: 1 = 1 cm“) legt Abstand, Ziel, Kiste und Kamera × 0,01 ab
     if (em !== 1) {
         const m = (v) => Math.round(v * em * 1e4) / 1e4;
-        Object.assign(bue, { abstand: m(bue.abstand), ziel: bue.ziel.map(m), groesse: bue.groesse.map(m), kamera: { ort: bue.kamera.ort.map(m), ziel: bue.kamera.ziel.map(m) }, einheit: em }); // prettier-ignore
+        Object.assign(bue, { abstand: m(bue.abstand), ziel: bue.ziel.map(m), groesse: bue.groesse.map(m), mitte: bue.mitte.map(m), kamera: { ort: bue.kamera.ort.map(m), ziel: bue.kamera.ziel.map(m) }, einheit: em }); // prettier-ignore
     }
     bue.foto = foto;
     const rgb = Buffer.alloc(px.W * px.H * 3);

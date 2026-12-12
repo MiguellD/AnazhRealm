@@ -1,7 +1,7 @@
 {
  "quelle": "uniform",
  "fov": 46,
- "aspect": 1.4222,
+ "aspect": 1.7778,
  "kamera": {
   "ort": [
    9,
@@ -31,6 +31,12 @@
  "luecken": [
   "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
  ],
- "breit": 1280,
- "hoch": 900
+ "breit": 2560,
+ "hoch": 1440,
+ "foto": {
+  "datei": "bild.jpg",
+  "W": 2560,
+  "H": 1440,
+  "sha1": "5c6fcb4ed9d12d02e2dde763624520e67f13a4f0"
+ }
 }

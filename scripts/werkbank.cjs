@@ -444,7 +444,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const d = path.join(ord, g);
             const art = WERKBANK_NAMEN.entwurfArt(fs.readFileSync(path.join(d, "index.html"), "utf8"));
             const k = S.entwurfBlaetter(d);
-            const was = k.eine ? "EINE KAMERA" : !k.buehne && art === "ohne" ? "BÜHNE FEHLT: die Seite trägt weder three noch WebGL (Art ohne) — kein Werk, keine Kamera zu lesen" : `ZWEI KAMERAS: ${k.gruende.join(" · ")}`; // prettier-ignore
+            const was = k.eine ? "EINE KAMERA" + (k.mittePx ? ` · Mitte des Werks bei ${k.mittePx.join(",")} px in der Maske ${k.buehne.maske.umriss.map((v, i) => Math.round(v * (i % 2 ? k.bild.H : k.bild.W))).join(",")}` : "") : !k.buehne && art === "ohne" ? "BÜHNE FEHLT: die Seite trägt weder three noch WebGL (Art ohne) — kein Werk, keine Kamera zu lesen" : `ZWEI KAMERAS: ${k.gruende.join(" · ")}`; // prettier-ignore
             return { eine: k.eine, zeile: `${g.padEnd(10)} ${art.padEnd(7)} Foto ${k.bild ? `${k.bild.W}x${k.bild.H}` : "-"} · ${was}` };
         });
         return console.log(`ENTWURF BLÄTTER · eine Kamera ${z.filter((x) => x.eine).length} von ${z.length}\n${z.map((x) => x.zeile).join("\n")}`);

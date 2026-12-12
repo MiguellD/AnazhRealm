@@ -17,6 +17,11 @@
   1.54,
   0.57
  ],
+ "mitte": [
+  0.044,
+  0.673,
+  0.002
+ ],
  "kamera": {
   "ort": [
    2.25,
@@ -41,17 +46,24 @@
  "weg": 110,
  "breit": 1280,
  "hoch": 900,
+ "foto": {
+  "datei": "bild.jpg",
+  "W": 1280,
+  "H": 900,
+  "sha1": "9815f1452d5bfb7a17cf0688bbfd4766253bbc2d"
+ },
  "maske": {
   "datei": "maske.png",
   "W": 1280,
   "H": 900,
-  "flaeche": 0.122,
+  "flaeche": 0.123,
   "umriss": [
    0.319,
-   0.349,
-   0.75,
+   0.064,
+   0.966,
    0.823
   ],
   "ganz": true
- }
+ },
+ "art": "global"
 }

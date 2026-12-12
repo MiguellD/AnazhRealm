@@ -1285,7 +1285,19 @@ function bildKopfMass(b) {
     }
     return null;
 }
-// (rein) die drei Blätter eines Entwurfs → { eine, gruende[] }: das Foto ist das der Bühne (sha1, W×H), die Maske hat sein Raster
+// (rein) ein Weltpunkt durch die Kamera der Bühne (Lochkamera, Hartley & Zisserman 2004 Gl. 6.1; oben = +y) → [u, v] in 0…1 des Bilds
+function bildPunkt(b, p) {
+    const O = b.kamera.ort, T = b.kamera.ziel; // prettier-ignore
+    const n = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }; // prettier-ignore
+    const kreuz = (a, c) => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
+    const pu = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+    const f = n(T.map((t, i) => t - O[i])), r = n(kreuz(f, [0, 1, 0])), u = kreuz(r, f); // prettier-ignore
+    const q = p.map((x, i) => x - O[i]), z = pu(q, f); // prettier-ignore
+    const tv = Math.tan((b.fov * Math.PI) / 360), th = tv * (b.aspect || (b.breit && b.hoch ? b.breit / b.hoch : 1)); // prettier-ignore
+    return z > 0 ? [0.5 + pu(q, r) / (z * th) / 2, 0.5 - pu(q, u) / (z * tv) / 2] : null;
+}
+// (rein) die drei Blätter eines Entwurfs → { eine, gruende[] }: das Foto ist das der Bühne (sha1, W×H), die Maske hat sein Raster,
+// und die Mitte des Werks (`mitte`, Welt) fällt durch die Kamera der Bühne in den Umriss der Maske (± 5 px des Fotos)
 function entwurfEineKamera({ bild, maske, buehne }) {
     if (!buehne) return { eine: false, gruende: ["keine buehne.json"] };
     const g = [];
@@ -1298,7 +1310,14 @@ function entwurfEineKamera({ bild, maske, buehne }) {
         if (!maske) g.push(`${buehne.maske.datei} fehlt`);
         else if (bild && (maske.W !== bild.W || maske.H !== bild.H)) g.push(`Maske ${maske.W}x${maske.H} ≠ Foto ${bild.W}x${bild.H}`);
     }
-    return { eine: g.length === 0, gruende: g };
+    const U = buehne.maske && buehne.maske.umriss;
+    const P = U && Array.isArray(buehne.mitte) && buehne.kamera && Number.isFinite(buehne.fov) ? bildPunkt(buehne, buehne.mitte) : null;
+    if (P && bild) {
+        const tol = 5 / bild.W, tolV = 5 / bild.H; // prettier-ignore
+        const aus = [Math.max(0, U[0] - tol - P[0], P[0] - U[2] - tol) * bild.W, Math.max(0, U[1] - tolV - P[1], P[1] - U[3] - tolV) * bild.H]; // prettier-ignore
+        if (aus[0] > 0 || aus[1] > 0) g.push(`die Mitte des Werks fällt bei ${Math.round(P[0] * bild.W)},${Math.round(P[1] * bild.H)} px, ${Math.round(Math.hypot(...aus))} px neben dem Umriss der Maske`); // prettier-ignore
+    }
+    return { eine: g.length === 0, gruende: g, mittePx: P && bild ? [Math.round(P[0] * bild.W), Math.round(P[1] * bild.H)] : null };
 }
 // der Leser am Ordner: bild.jpg, maske.png, buehne.json lesen → entwurfEineKamera (+ die Datei des Fotos)
 function entwurfBlaetter(dir, bild = "bild.jpg") {
@@ -1607,6 +1626,10 @@ function selbsttest() {
     const still = entwurfEineKamera({ bild: { W: 1280, H: 900, sha1: "aa11" }, maske: { W: 1280, H: 900 }, buehne: { foto: fo, maske: { datei: "maske.png" } } }); // prettier-ignore
     const laut = entwurfEineKamera({ bild: { W: 830, H: 420, sha1: "bb22" }, maske: { W: 1280, H: 900 }, buehne: { foto: fo, maske: { datei: "maske.png" } } }); // prettier-ignore
     const alt = entwurfEineKamera({ bild: { W: 1280, H: 900, sha1: "aa11" }, maske: null, buehne: { quelle: "uniform" } });
+    const kb = { foto: fo, maske: { datei: "maske.png", umriss: [0.45, 0.4, 0.55, 0.6] }, kamera: { ort: [0, 1, 5], ziel: [0, 1, 0] }, fov: 50, aspect: 1280 / 900 }; // prettier-ignore
+    const mitteIn = entwurfEineKamera({ bild: { W: 1280, H: 900, sha1: "aa11" }, maske: { W: 1280, H: 900 }, buehne: { ...kb, mitte: [0, 1, 0] } }); // prettier-ignore
+    const mitteNeben = entwurfEineKamera({ bild: { W: 1280, H: 900, sha1: "aa11" }, maske: { W: 1280, H: 900 }, buehne: { ...kb, mitte: [1, 1, 0] } }); // prettier-ignore
+    pruef("A71 Mitte des Werks durch die Kamera der Bühne: auf der Achse = Bildmitte im Umriss still, 1 m daneben nennt die px", mitteIn.eine && mitteIn.mittePx[0] === 640 && mitteIn.mittePx[1] === 450 && !mitteNeben.eine && /px neben dem Umriss/.test(mitteNeben.gruende[0]), JSON.stringify([mitteIn, mitteNeben])); // prettier-ignore
     pruef("A71 eine Kamera: gleiches Foto still, fremdes Foto nennt sha1 + Raster + Maske, Bühne ohne Fingerabdruck nennt ihn", still.eine && !still.gruende.length && !laut.eine && laut.gruende.length === 3 && /sha1 bb22 ≠ aa11/.test(laut.gruende[0]) && /Maske 1280x900 ≠ Foto 830x420/.test(laut.gruende[2]) && !alt.eine && /Fingerabdruck/.test(alt.gruende[0]) && !entwurfEineKamera({ buehne: null }).eine, JSON.stringify([still, laut, alt])); // prettier-ignore
     pruef("A71 Einheit der Seite: „Einheit: 1 = 1 cm“ → 0,01 m, „1 = 1 m“ → 1, ohne Wort 1 (moos zeichnet in cm)", einheitDerSeite("//  Einheit: 1 = 1 cm.  y = oben.") === 0.01 && einheitDerSeite("Einheit 1 = 1 m") === 1 && einheitDerSeite("<p>x</p>") === 1, einheitDerSeite("//  Einheit: 1 = 1 cm.")); // prettier-ignore
     const mt = path.join(tmp, "motorrad");
