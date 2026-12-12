@@ -14226,9 +14226,16 @@
         const f = seegangStreich(L, x, z, trocken),
             F = f * f * S.fRef;
         if (!(F > 0)) return 0;
+        const W = wellenGrund(F, tiefe, U, G);
+        return (Math.PI * W.H) / (W.T * Math.sinh(W.k * tiefe));
+    }
+    // DIE SEE ÜBER DEM GRUND (die EINE Rechnung des Seegangs am Bett, gelesen von `seegangBett` und `rippelBett`): über der
+    // Streichlänge F (m) in der Tiefe `tiefe` (m) unter dem Wind U (m/s) bei der Schwere G (m/s², positiv) die signifikante Höhe Hs,
+    // die größte H (beide an der Brech-Grenze 0,78·h), die Periode T (SPM 1984 Gl. 3-34) und die Wellenzahl k der Dispersion.
+    function wellenGrund(F, tiefe, U, G) {
+        const S = STREICH;
         const Hs = Math.min(S.hsA * U * Math.sqrt(F / G), (S.hsVoll * U * U) / G),
             T = Math.min(BETT.tpA * (U / G) * Math.cbrt((G * F) / (U * U)), (BETT.tpVoll * U) / G),
-            H = Math.min(BETT.hMax * Hs, BETT.bruch * tiefe),
             w = (2 * Math.PI) / T;
         // die Wellenzahl: Newton auf g·k·tanh(k·h) − ω² ab der Tiefwasser-Zahl
         let k = Math.max((w * w) / G, w / Math.sqrt(G * tiefe));
@@ -14238,13 +14245,86 @@
                 dk = G * th + G * k * tiefe * (1 - th * th);
             k -= fk / dk;
         }
-        return (Math.PI * H) / (T * Math.sinh(k * tiefe));
+        return {
+            Hs: Math.min(Hs, BETT.bruch * tiefe),
+            H: Math.min(BETT.hMax * Hs, BETT.bruch * tiefe),
+            T: T,
+            k: k,
+        };
+    }
+
+    // DIE RIPPEL DES GRUNDS (C93, planet.wasser.tiefsee): der Sand unter der See legt sich in Rippel, deren Abstand der Weg des
+    // Wassers am Grund setzt — der Orbital-Durchmesser d0 = Hs / sinh(k·h) der See über ihm (`wellenGrund`). Yue et al. 2023
+    // (J. Fluid Mech. 960 A40, CC BY 4.0): λ/d0 ≈ 0,65, η/λ ≈ 0,17; Wiberg & Harris 1994 (JGR 99 C1): orbital bis d0/D50 1 754,
+    // anorbital ab 5 587 mit λ = 535·D50, dazwischen suborbital (log-linear); Komar & Miller 1973: der Sand (D < 0,5 mm) wandert
+    // ab u²/((s−1)·g·D) = 0,21·(d0/D)^½ — darunter liegt der Grund glatt; Dingler & Inman 1976: über der Zahl der Bewegung
+    // ψ = u²/((s−1)·g·D) ≈ 240 wäscht die Schicht-Strömung die Rippel flach (die Brandung). `band` ist das Soll der Zeile (≤ 30 %).
+    const RIPPEL = Object.freeze({ lamD0: 0.65, etaLam: 0.17, orbBis: 1754, anorbAb: 5587, anorbLam: 535, kmA: 0.21, psiFlach: 240, s: 2.65, d50: 0.00025, band: 0.3 }); // prettier-ignore
+    // → { d0, um, lambda, eta, regime, aktiv } am Grund der Tiefe `tiefe` (m) unter der See der Streichlänge F (m), dem Wind U (m/s),
+    // der Schwere g und dem Korn d50 (m; fehlt es, der Sand 0,25 mm)
+    function rippelBett(F, tiefe, U, g, d50) {
+        const R = RIPPEL,
+            G = Math.abs(g),
+            D = d50 > 0 ? d50 : R.d50;
+        if (!(G > 0)) throw new Error("rippelBett: die Schwere der Welt fehlt (state.gravity)");
+        if (!(tiefe > 0) || !(U > 0) || !(F > 0)) return { d0: 0, um: 0, lambda: 0, eta: 0, regime: "ruhe", aktiv: false };
+        const W = wellenGrund(F, tiefe, U, G),
+            sh = Math.sinh(W.k * tiefe),
+            d0 = W.Hs / sh,
+            um = (Math.PI * W.Hs) / (W.T * sh),
+            r = d0 / D,
+            psi = (um * um) / ((R.s - 1) * G * D),
+            aktiv = psi >= R.kmA * Math.sqrt(r) && psi < R.psiFlach;
+        let lambda, regime;
+        if (r <= R.orbBis) {
+            lambda = R.lamD0 * d0;
+            regime = "orbital";
+        } else if (r >= R.anorbAb) {
+            lambda = R.anorbLam * D;
+            regime = "anorbital";
+        } else {
+            const a = R.lamD0 * R.orbBis * D,
+                t = Math.log(r / R.orbBis) / Math.log(R.anorbAb / R.orbBis);
+            lambda = a * Math.pow((R.anorbLam * D) / a, t);
+            regime = "suborbital";
+        }
+        return { d0: d0, um: um, lambda: lambda, eta: aktiv ? R.etaLam * lambda : 0, regime: regime, aktiv: aktiv };
+    }
+    // DAS GEDÄCHTNIS DER RIPPEL (der Boden-Stoff liest es als Tafel über der Tiefe): `n` Zeilen von 0 bis `tiefeMax` (m), je
+    // { tiefe, d0, lambda, eta, regime } — der Schlüssel trägt jede Eingabe (F, U, g, d50, tiefeMax, n), die Tafel ist wegwerfbar
+    function rippelTafel(F, U, g, d50, tiefeMax, n) {
+        const zeilen = [];
+        for (let i = 0; i < n; i++) {
+            const h = (tiefeMax * i) / (n - 1),
+                b = rippelBett(F, h, U, g, d50);
+            zeilen.push({ tiefe: h, d0: b.d0, lambda: b.lambda, eta: b.eta, regime: b.regime });
+        }
+        return zeilen;
+    }
+    // DER NERV DER RIPPEL (RIPPEL-ORBITAL): jede orbitale Zeile der Tafel, die der Stoff zeichnet (`lambda` nach seiner Quantelung),
+    // steht im Band der Quelle um 0,65·d0 und ihre Steile η/λ nie über 0,17 (Yue 2023); O(n) auf der Tafel, die der Stoff ohnehin
+    // füllt. → null (hält) oder der Grund
+    function rippelOrbitalHaelt(zeilen) {
+        const R = RIPPEL;
+        for (const z of zeilen) {
+            if (!Number.isFinite(z.lambda) || !Number.isFinite(z.eta)) return "Rippel ohne endliche Zahl in " + z.tiefe + " m";
+            if (z.regime !== "orbital" || !(z.eta > 0)) continue;
+            const abw = Math.abs(z.lambda / (R.lamD0 * z.d0) - 1);
+            if (abw > R.band) return "Rippel in " + z.tiefe.toFixed(1) + " m: λ " + (z.lambda * 100).toFixed(1) + " cm weicht " + (abw * 100).toFixed(0) + " % von 0,65·d0 (" + (R.lamD0 * z.d0 * 100).toFixed(1) + " cm) — Band 30 %"; // prettier-ignore
+            if (z.eta / z.lambda > R.etaLam + 1e-3) return "Rippel in " + z.tiefe.toFixed(1) + " m: Steile η/λ " + (z.eta / z.lambda).toFixed(3) + " über 0,17"; // prettier-ignore
+        }
+        return null;
     }
 
     root.__gelaendeCore = Object.freeze({
         STREICH: STREICH,
         BETT: BETT,
         seegangBett: seegangBett,
+        wellenGrund: wellenGrund,
+        RIPPEL: RIPPEL,
+        rippelBett: rippelBett,
+        rippelTafel: rippelTafel,
+        rippelOrbitalHaelt: rippelOrbitalHaelt,
         streichLaenge: streichLaenge,
         streichUvoll: streichUvoll,
         seegangStreich: seegangStreich,
