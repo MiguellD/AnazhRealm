@@ -72,7 +72,7 @@
     // DER PLATZ IM SCHNEE (B13 platz3 9.12.; Auge des Koordinators: „flaches Weiß mit Moiré-Ringen“ am Markt): eine ebene Fläche über
     // der vollen Decke jeder Phase (`PLATZ.y` über dem Band des Winters), weit genug für NAH · MITTEL · FERN aus Augenhöhe (1,7 m) —
     // der Werktisch der Fläche des Schnees über den Abstand. Netz 1 m wie der Chunk, der Stoff des Chunk-Bodens, die Zunge je Ecke.
-    // Die Sichten: nah=-260,61.7,96>-260,60,93 · mittel=-260,61.7,110>-260,60,80 · fern=-260,61.7,115>-260,61,-100
+    // Die Sichten: nah=-260,61.7,96>-260,60,93 · mittel=-260,61.7,110>-260,60,80 · fern=-260,61.7,115>-260,61,-100 (Probe-Zug)
     const PLATZ = Object.freeze({ x: -260, z: 0, halb: 120, y: 60 });
     const schneePlatz = (wirt) => {
         const T = window.THREE;
