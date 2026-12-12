@@ -55,6 +55,27 @@ function ortImAbstand(ort, ziel, d) {
     return v.map((x, i) => +(ziel[i] + (x / l) * d).toFixed(3));
 }
 
+// DIE ACHSE DER GEZEIT (A59, D6/Kamera): das Meer folgt der Welt-Uhr (`_gezeitStunde` = tagStunden × `_weltTag`), nie der
+// Seh-Uhr — `fahrt uhr` stellt nur die Stunde des Lichts. Die Fahrt `gezeit=0>6.2:2` springt die Welt-Uhr VORWÄRTS (sie geht nie
+// zurück) und hält die Seh-Stunde. NOAA CO-OPS 2023: M2 28,984104 °/h → 12,42 h, Hoch- gegen Niedrigwasser 6,21 h.
+const GEZEIT_FAHRT = Object.freeze({ periodeH: 12.42, dh: 0.05, maxH: 25 });
+// Kalender-Stunden der Gezeit → Sekunden der Welt-Uhr (rein): dStunde = tagStunden × dz / tagS (der Kalender ist linear im Gang)
+function gezeitSprungS(stunden, K) {
+    if (!(K && K.tagS > 0 && K.tagStunden > 0)) throw new Error(`gezeitSprungS: der Kalender fehlt (${JSON.stringify(K)})`);
+    if (!(stunden >= 0)) throw new Error(`gezeitSprungS: ${stunden} h — die Welt-Uhr geht nur vorwärts`);
+    return (stunden * K.tagS) / K.tagStunden;
+}
+// das nächste Hochwasser (rein): die Stufen k der Gezeit je `dh` Stunden ab jetzt über eine M2-Periode → die Stunde des ersten
+// Maximums (Plateaus der 5-cm-Stufe nehmen ihre Mitte) — von dort steht das Paar Flut (0 h) gegen Ebbe (+6,21 h)
+function gezeitHochH(k, dh = GEZEIT_FAHRT.dh) {
+    if (!(Array.isArray(k) && k.length >= 3)) throw new Error("gezeitHochH: keine Stufen");
+    const max = Math.max(...k);
+    const i0 = k.indexOf(max);
+    let i1 = i0;
+    while (i1 + 1 < k.length && k[i1 + 1] === max) i1++;
+    return +(((i0 + i1) / 2) * dh).toFixed(3);
+}
+
 // DAS MASS DES BILDS (rein): ein Bild (RGBA, W × H) → die Luma auf 64 × 36 (Kasten-Mittel), dasselbe Maß wie in der Seite
 function daumen(u8, W, H, [w, h] = FAHRT.daumen) {
     const L = new Float32Array(w * h);
@@ -298,7 +319,22 @@ function fahrtSelbsttest() {
     if (flaeche(sw).leer || flaeche(sw).schwarz < 0.98) f.push(`flaeche: die Sternennacht ist eine Fläche (${JSON.stringify(flaeche(sw))})`);
     if (!flaeche(new Float32Array(2304)).leer) f.push("flaeche: das schwarze Bild ist keine Fläche");
     if (flaeche(welt()).leer) f.push("flaeche: die Welt ist eine Fläche");
+    // DIE GEZEIT (A59): am 8-min-Tag sind 6,21 h der Gezeit 124,2 s Welt-Uhr; das Hochwasser einer M2-Welle mit Hochwasser bei 3 h
+    // liegt bei 3 h (5-cm-Stufen, 1,5 m Amplitude); rückwärts wirft; die MUTANTE „Index statt Stunde“ fällt
+    const K8 = { tagS: 480, tagStunden: 24 };
+    if (Math.abs(gezeitSprungS(6.21, K8) - 124.2) > 1e-9) f.push(`gezeitSprungS: ${gezeitSprungS(6.21, K8)} s statt 124,2`);
+    try {
+        gezeitSprungS(-1, K8);
+        f.push("gezeitSprungS: rückwärts nimmt an");
+    } catch {}
+    const dh = GEZEIT_FAHRT.dh;
+    const kM2 = Array.from({ length: Math.ceil(GEZEIT_FAHRT.periodeH / dh) }, (_, i) => Math.round((1.5 * Math.cos((2 * Math.PI * (i * dh - 3)) / GEZEIT_FAHRT.periodeH)) / 0.05)); // prettier-ignore
+    const h = gezeitHochH(kM2);
+    if (Math.abs(h - 3) > 0.1) f.push(`gezeitHochH: ${h} h statt 3`);
+    const ebbe = kM2[Math.round((h + GEZEIT_FAHRT.periodeH / 2) / dh) % kM2.length];
+    if (Math.abs(kM2[Math.round(h / dh)] - ebbe) * 0.05 < 2.9) f.push(`gezeit: Flut gegen Ebbe ${kM2[Math.round(h / dh)]} → ${ebbe} Stufen, unter 2 × 1,45 m`);
+    if (Math.abs(kM2.indexOf(Math.max(...kM2)) - 3) < 0.1) f.push("MUTANTE Index statt Stunde fällt nicht");
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, achse, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };
