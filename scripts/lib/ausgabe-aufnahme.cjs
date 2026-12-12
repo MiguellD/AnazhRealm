@@ -864,15 +864,15 @@ function erstRuhe(frame, opt, wer) {
             // GPU nie abgab, hielt den Schuss aus 10 km 180 s an der Wand der Tür („Erst-Zeichnung seit Takt 0“, Akt 2985), die 8 s des
             // Schusses und die 120 s ohne Fortschritt fragte niemand; jetzt endet es an der ersten Frist, laut
             const fristMs = opt?.erstFristMs > 0 ? opt.erstFristMs : 120000;
-            const gab = await window.__abgabeRennen(st.renderer?.backend?.device?.queue?.onSubmittedWorkDone?.(), () => (window.__standFrist && window.__bildBisUm) || performance.now() - tFort > fristMs || performance.now() - tE > 5 * fristMs); // prettier-ignore
+            const gab = await window.__abgabeRennen(st.renderer?.backend?.device?.queue?.onSubmittedWorkDone?.(), () => window.__bildBisUm || performance.now() - tFort > fristMs || performance.now() - tE > 5 * fristMs); // prettier-ignore
             if (!gab) E.abgabeOffen = { takt: k, s: Math.round((performance.now() - tE) / 1000) };
             await sleep(0);
             // der Blick steht, wenn ein Frame nichts baut, nichts verschiebt, kein Draw auf seine Pipeline wartet
             // und kein Bundle ohne einen Bürger versiegelt ist (der wartende Draw zählt auf jedem Backend)
             if ((!offenZaehlt || E.offen.size === 0) && E.bauN === b0 && E.verschoben === v0 && E.wartetN === w0) break;
-            // DIE FRIST DES SCHUSSES an der lebenden Welt (`__bildBisUm`, die Tür setzt sie je Bild-Akt): der Schuss nimmt das Bild
+            // DIE FRIST DES SCHUSSES an jeder Welt (`__bildBisUm`, die Tür setzt sie je Bild-Akt aus `bildFrist`, A60): der Schuss nimmt das Bild
             // mit dem, was steht, und nennt das Offene (`anFrist` → `buehne.stroemte`), statt an der Wand der Tür stumm zu sterben
-            if (window.__standFrist && window.__bildBisUm) {
+            if (window.__bildBisUm) {
                 anFrist = true;
                 break;
             }
@@ -1360,7 +1360,7 @@ async function blickWahl(opt) {
     let masken = 0;
     for (const { k, p } of reihe) {
         // an der Frist des Schusses (`__bildBisUm`, die lebende Welt) endet die Wahl beim Namen — der Schuss steht an der bestellten Pose
-        if (window.__standFrist && window.__bildBisUm) {
+        if (window.__bildBisUm) {
             posen.push({ k, kamera: p.map((x) => Math.round(x * 10) / 10), rot: [`die Frist des Schusses: die Wahl endet nach ${posen.length} Posen`], ms: 0 }); // prettier-ignore
             break;
         }
@@ -1705,7 +1705,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
             const nWarm = Math.max(warm ?? 1, st.traaNode ? 32 : 0);
             // an der Frist des Schusses (`__bildBisUm`, nur an der lebenden Welt) endet die Geschichte, wo sie steht — beim Namen im Bild
             let gw = 0;
-            for (; gw < nWarm && !(gw && window.__standFrist && window.__bildBisUm); gw++) {
+            for (; gw < nWarm && !(gw && window.__bildBisUm); gw++) {
                 globalThis.__wartet = { name: "der Schuss: die Geschichte der zeitlichen Auflösung", n: gw };
                 frame();
             }

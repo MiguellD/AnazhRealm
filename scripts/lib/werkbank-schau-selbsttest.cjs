@@ -90,7 +90,7 @@ async function reiseBefehl(a) {
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}${sa ? `-${sa}` : ""}`); // prettier-ignore
     const t0 = Date.now();
-    const o = await rufe("/reise", { x, z, ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
+    const o = await rufe("/reise", { x, z, ...(opt("--blick") != null ? { blick: String(opt("--blick")) } : {}), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
     const aktS = +((Date.now() - t0) / 1000).toFixed(1);
     const R = o.reise;
     if (!R) {
