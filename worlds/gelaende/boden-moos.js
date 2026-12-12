@@ -224,6 +224,8 @@ function bodenMoosStart() {
         // das Werk der Reihe ist die Kuppel selbst (Fels + Triebe), nie das ganze Beet: so misst UMRISS das Polster, nicht den Boden
         const kuppel = new T3.Group();
         kuppel.name = "moos-kuppel";
+        // das Werk nennt seine Art (die Reihe neben artifacts/entwurf/moos/bild.jpg erkennt es beim Wort „moos“)
+        kuppel.userData.werk = { kind: "moos", preset: "kuppel", seed: 1 };
         kuppel.add(fels);
         g.add(kuppel);
         const t0 = performance.now();

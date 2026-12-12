@@ -8128,6 +8128,8 @@
         sonne: Object.freeze([-0.28, 0.4, -1]),
         // die Kugel des Walds (moosKuppelGrund): Halbmesser cm, Felder (≈ 3,75° je Feld über der Unschärfe 0,12 des Entwurfs), Sicht cm ums Auge
         grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), sicht: 15 }),
+        // die Decke (cm): wo der Fels trägt, schließt ein Polster ohne Lücke (bild.jpg: EINE Kuppel) — die Kolonien heben nur die Buckel
+        decke: 1.0,
         triebe: 9000,
     });
     // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte (der Entwurf `rockH` ohne sein Rauschen); −∞ fern
@@ -8268,7 +8270,7 @@
     // Zelle, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Normale von Grund + Hülle, 0,35 aufwärts),
     // Drehung, Maßstab (Wuchskraft der Kolonie, die dort am höchsten steht) und Sorte; die Kapseln aus einer eigenen Folge in den
     // fertilen Kolonien (0,85 R, `sporoP`) — Kosten ∝ Fläche / Zelle², nie an der Welt
-    function moosKolonieTriebe(seed, kol, grund, x0, x1, z0, z1) {
+    function moosKolonieTriebe(seed, kol, grund, x0, x1, z0, z1, decke = null) {
         const rg = moosZufall(seed);
         const rs = moosZufall((seed ^ 0x5bd1e995) >>> 0);
         const Z = MOOS_TRIEB.zelle;
@@ -8282,12 +8284,14 @@
             const nz = grund(a, b - e) - grund(a, b + e);
             return (2 * e) / Math.hypot(nx, 2 * e, nz);
         };
-        const E = (a, b) => grund(a, b) + moosPolsterHuelle(a, b, kol, ny(a, b));
+        // die Hülle: die Kolonien in der 4-Norm, darunter die Decke des Grunds (decke(x, z, ny) cm), wo einer sie reicht
+        const huelle = (a, b, n) => (decke ? Math.max(moosPolsterHuelle(a, b, kol, n), decke(a, b, n)) : moosPolsterHuelle(a, b, kol, n));
+        const E = (a, b) => grund(a, b) + huelle(a, b, ny(a, b));
         for (let x = x0; x < x1; x += Z)
             for (let z = z0; z < z1; z += Z) {
                 const px = x + rg() * Z;
                 const pz = z + rg() * Z;
-                const T = moosPolsterHuelle(px, pz, kol, ny(px, pz));
+                const T = huelle(px, pz, ny(px, pz));
                 if (T < 0.22) continue;
                 const e = 0.35;
                 const n = [E(px - e, pz) - E(px + e, pz), 2 * e, E(px, pz - e) - E(px, pz + e)];
@@ -8326,7 +8330,8 @@
     function moosKuppel(seed, K = MOOS_KUPPEL) {
         const kol = moosKuppelKolonien(seed, K);
         const grund = (x, z) => Math.max(0, moosKuppelFels(x, z, K.fels));
-        return moosKolonieTriebe(seed, kol, grund, -18, 18, -14, 14);
+        const decke = (x, z, n) => K.decke * glatt(K.traegt, K.traegt + 1.5, moosKuppelFels(x, z, K.fels)) * glatt(0.25, 0.5, n);
+        return moosKolonieTriebe(seed, kol, grund, -18, 18, -14, 14, decke);
     }
     // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
     // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
