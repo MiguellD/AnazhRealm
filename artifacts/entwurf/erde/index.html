@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Erde · Spätjura, 152 Ma · Morrison-Aue</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+  #hud { position: fixed; left: 8px; bottom: 6px; font: 11px/1.35 ui-monospace, Consolas, monospace; color: #d8cbb8; opacity: .8; white-space: pre; text-shadow: 0 1px 2px #000; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three/webgpu": "../../../vendor/three.webgpu.min.js", "three/tsl": "../../../vendor/three.tsl.min.js" } }
+</script>
+</head>
+<body>
+<div id="hud">rechne die Erde …</div>
+<script type="module">
+// KERN-ANFANG
+// ─────────────────────────────────────────────────────────────────────────────
+// DIE ERDE ALS FUNKTION IHRES ALTERS.
+// Eine Erde ist ein Ort auf einem Planeten zu einer Zeit: Sonne, Tag, Luft, Fluss, Sand und
+// Pflanzendecke folgen aus Alter, Breite, Druck und Wasser. Reine Funktionen, Zufall nur aus der Saat.
+// ─────────────────────────────────────────────────────────────────────────────
+const PARAMETER = [
+  { name: 'alter_Ma', bereich: [0, 4540], quelle: 'ICS-Zeittafel 2023/09 (Kimmeridgium 154,8–149,2 Ma)', wert: 152 },
+  { name: 'planet_radius_km', bereich: [2440, 6371], quelle: 'NASA Planetary Fact Sheet (Merkur 2440 · Mars 3390 · Erde 6371)', wert: 6371 },
+  { name: 'druck_bar', bereich: [0.006, 92], quelle: 'NASA Planetary Fact Sheet (Mars 0,006 · Erde 1,013 · Venus 92)', wert: 1.013 },
+  { name: 'palaeobreite_grad', bereich: [-90, 90], quelle: 'Kent & Irving 2010: Morrison-Becken 35–42° N im Spätjura', wert: 38 },
+  { name: 'jahrestag', bereich: [1, 365], quelle: 'Cooper 1969: Deklination 23,44°·sin(2π(284+n)/365)', wert: 200 },
+  { name: 'ortszeit_h', bereich: [0, 24], quelle: 'wahre Ortszeit in Stunden des Tages der Epoche', wert: 17.95 },
+  { name: 'blick_azimut_grad', bereich: [0, 360], quelle: 'Kamera, Nord = 0, im Uhrzeigersinn', wert: 309 },
+  { name: 'augenhoehe_m', bereich: [0.2, 30], quelle: 'Mensch stehend 1,5–1,7 m', wert: 1.7 },
+  { name: 'blick_neigung_grad', bereich: [-40, 30], quelle: 'Kamera', wert: -3.4 },
+  { name: 'brennweite_mm', bereich: [14, 200], quelle: 'Kleinbild 36×24 mm', wert: 30 },
+  { name: 'trockenheit', bereich: [0, 1], quelle: 'Demko & Parrish 1998: Morrison halbtrocken, saisonal (0,5–0,7)', wert: 0.6 },
+  { name: 'korn_mm', bereich: [0.0625, 2], quelle: 'Wentworth 1922 (Sand); Morrison-Rinnensande 0,1–0,5 mm', wert: 0.22 },
+  { name: 'fluss_breite_m', bereich: [5, 500], quelle: 'Miall 1996: Morrison-Rinnen 10–100 m', wert: 52 },
+  { name: 'fluss_abstand_m', bereich: [10, 2000], quelle: 'Lage der Kamera zur Rinnenmitte', wert: 40 },
+  { name: 'maeander_winkel_grad', bereich: [0, 110], quelle: 'Langbein & Leopold 1966: ω 30–110°', wert: 58 },
+  { name: 'maeander_phase', bereich: [0, 1], quelle: 'Lage der Kamera im Bogen', wert: 0.62 },
+  { name: 'breite_tiefe', bereich: [5, 60], quelle: 'Schumm 1960: Sandbettflüsse w/d 10–40', wert: 17 },
+  { name: 'pegel_m', bereich: [-3, 0.5], quelle: 'Niedrigwasser der Trockenzeit unter der Aue', wert: -1.25 },
+  { name: 'wind_ms', bereich: [0, 20], quelle: 'Cox & Munk 1954: gemessen 1–14 m/s', wert: 2.2 },
+  { name: 'deckung', bereich: [0, 1.5], quelle: 'Pflanzendecke relativ; Rees et al. 2004 (Jura-Biome)', wert: 1 },
+  { name: 'saat', bereich: [0, 4294967295], quelle: '—', wert: 152007 },
+];
+function werte(tab) { const p = {}; for (const e of tab) p[e.name] = e.wert; return p; }
+
+const RAD = Math.PI / 180, GOLD = 137.50776 * RAD;
+const lerp = (a, b, t) => a + (b - a) * t;
+const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
+const sstep = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function tafel(T, x) { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; }
+function hash2(ix, iz, s) { let h = (Math.imul(ix | 0, 374761393) + Math.imul(iz | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+function zufall(s) { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rausch(x, z, s) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  const a = hash2(ix, iz, s), b = hash2(ix + 1, iz, s), c = hash2(ix, iz + 1, s), e = hash2(ix + 1, iz + 1, s);
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v) * 2 - 1;
+}
+// Bandbegrenztes fbm: Oktaven, deren Welle kürzer als 4 Gitterabstände ist, fallen weich weg (kein Flimmern).
+function fbm(x, z, s, okt, welle, delta) {
+  let sum = 0, amp = 1, norm = 0, f = 1 / welle;
+  for (let o = 0; o < okt; o++) {
+    const w = delta > 0 ? klemm(1 / f / (4 * delta) - 1, 0, 1) : 1;
+    sum += amp * w * rausch(x * f + o * 17.31, z * f - o * 9.13, s + o * 101); norm += amp; amp *= 0.5; f *= 2.03;
+  }
+  return sum / norm;
+}
+function besselJ0(x) { let s = 0, t = 1; for (let k = 0; k < 20; k++) { if (k > 0) t *= -(x * x / 4) / (k * k); s += t; } return s; }
+
+// Erstes und letztes Auftreten (Ma) der Gruppen, die die Gestalt tragen.
+const FLORA = {
+  farn: [360, -1, 'Pryer et al. 2004: Polypodiopsida-Kronengruppe ≥ 360 Ma'],
+  baumfarn: [300, -1, 'Psaronius (Karbon); Cyatheales ab Jura'],
+  schachtelhalm: [380, -1, 'Equisetales ab Devon; Equisetites Trias–Kreide'],
+  palmfarn: [280, -1, 'Cycadales ab Unterperm (Mamay 1969)'],
+  bennettit: [230, 66, 'Bennettitales Trias–Kreide/Paläogen-Grenze'],
+  araukarie: [240, -1, 'Araucariaceae ab Trias (Stockey 1982)'],
+  bedecktsamer: [136, -1, 'Herendeen et al. 2017: älteste Blütenpflanzen ≤ 136 Ma'],
+  gras: [66, -1, 'Prasad et al. 2005: Gras-Phytolithe Oberkreide'],
+  sauropode: [201, 66, 'Sauropoda Unterjura bis K-Pg-Grenze'],
+};
+function flora(alter) { const f = {}; for (const k in FLORA) { const [a, b] = FLORA[k]; f[k] = sstep(a, a - 8, alter) * (b < 0 ? 1 : sstep(b - 1, b + 4, alter)); } return f; }
+// CO2 über die Erdgeschichte, geglättet nach Foster, Royer & Lunt 2017 (Nature Comms 8:14845).
+const CO2 = [[0, 280], [5, 350], [20, 400], [34, 800], [50, 1100], [66, 700], [100, 1100], [150, 1300], [200, 1500], [250, 1200], [300, 400], [360, 800], [420, 2500], [470, 4000], [540, 4500], [4540, 4500]];
+
+// Luftmasse nach Kasten & Young 1989.
+function luftmasse(hGrad) { const h = Math.max(hGrad, -1.5); return 1 / (Math.sin(Math.max(h, 0) * RAD) + 0.50572 * Math.pow(h + 6.07995, -1.6364)); }
+// Himmelslicht in Einfachstreuung (Rayleigh λ⁻⁴ + Mie/Henyey-Greenstein) — dieselbe Formel rechnet der Shader `himmelLicht`.
+function himmelJS(d, dir) {
+  const mu = dir[0] * d.sonne[0] + dir[1] * d.sonne[1] + dir[2] * d.sonne[2];
+  const m = luftmasse(Math.asin(klemm(dir[1], 0, 1)) / RAD);
+  const pR = (3 / (16 * Math.PI)) * (1 + mu * mu), g = d.g;
+  const pM = (1 - g * g) / (4 * Math.PI * Math.pow(1 + g * g - 2 * g * mu, 1.5));
+  const out = [0, 0, 0];
+  for (let c = 0; c < 3; c++) {
+    const tR = d.betaR[c] * d.HR * m, tM = d.betaM * 1.11 * d.HM * m, tau = tR + tM;
+    const streu = (d.betaR[c] * d.HR * pR + d.betaM * d.HM * pM) * m;
+    out[c] = d.sonneOben[c] * streu * (1 - Math.exp(-tau)) / Math.max(tau, 1e-5) + d.vielfach * d.sonneOben[c] * d.betaR[c] * d.HR;
+  }
+  return out;
+}
+
+function derive(p) {
+  const d = { s: p.saat >>> 0 };
+  // ── Zeit: die Sonne wird heller, der Tag länger ──
+  d.sonnenalter_Ga = 4.567 - p.alter_Ma / 1000;
+  d.leuchtkraft = 1 / (1 + 0.4 * (1 - d.sonnenalter_Ga / 4.567));                   // Gough 1981
+  d.tag_h = 24 - (2.1 * p.alter_Ma) / 620;                                            // Williams 2000: 21,9 h vor 620 Ma
+  d.co2_ppm = tafel(CO2, p.alter_Ma);
+  d.T_global = 14 + 3 * Math.log2(d.co2_ppm / 280) + 0.8 * ((1361 * (d.leuchtkraft - 1)) / 4) * 0.7; // ECS 3 K, λ 0,8 K/(W/m²)
+  d.flora = flora(p.alter_Ma);
+  // ── Sonnenstand ──
+  const dekl = 23.44 * RAD * Math.sin((2 * Math.PI * (284 + p.jahrestag)) / 365);
+  const om = (2 * Math.PI * (p.ortszeit_h - d.tag_h / 2)) / d.tag_h, phi = p.palaeobreite_grad * RAD;
+  const E = -Math.cos(dekl) * Math.sin(om), N = Math.sin(dekl) * Math.cos(phi) - Math.cos(dekl) * Math.cos(om) * Math.sin(phi);
+  const U = Math.sin(dekl) * Math.sin(phi) + Math.cos(dekl) * Math.cos(om) * Math.cos(phi);
+  d.sonne_hoehe_grad = Math.asin(U) / RAD;
+  d.sonne_azimut_grad = ((Math.atan2(E, N) / RAD) + 360) % 360;
+  const rel = Math.atan2(E, N) - p.blick_azimut_grad * RAD, hor = Math.hypot(E, N);
+  d.sonne = [Math.sin(rel) * hor, U, -Math.cos(rel) * hor];
+  // ── Luft: Rayleigh ∝ Dichte·λ⁻⁴, Mie aus Staub der Trockenzeit ──
+  const dichte = p.druck_bar / 1.013;
+  d.betaR = [5.802e-6, 13.558e-6, 33.1e-6].map((b) => b * dichte);                 // Bruneton 2017, 680/550/440 nm
+  d.HR = 8000; d.HM = 1200; d.g = 0.8;
+  d.betaM = 3.996e-6 * dichte * (1 + 22 * p.trockenheit);   // Staub der Trockenzeit: Sichtweite ≈ 3,9/β ≈ 60 km
+  d.vielfach = 0.06;   // Mehrfachstreuung als Grundhelle (Bruneton 2017: ≈ +30–100 % bei tiefer Sonne)
+  const m = luftmasse(d.sonne_hoehe_grad);
+  d.sonneBoden = [0, 1, 2].map((c) => d.leuchtkraft * Math.exp(-(d.betaR[c] * d.HR + d.betaM * 1.11 * d.HM) * m));
+  d.sonneOben = [0, 1, 2].map((c) => d.leuchtkraft * Math.exp(-0.5 * (d.betaR[c] * d.HR + d.betaM * 1.11 * d.HM) * m));
+  // mittlere Himmelsstrahldichte über die Halbkugel (für das Himmelslicht der Flächen)
+  let hs = [0, 0, 0], n = 0;
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 24; j++) {
+    const el = Math.asin((i + 0.5) / 12), az = (j / 24) * 2 * Math.PI, w = Math.cos(el) * 0 + 1;
+    const dir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
+    const L = himmelJS(d, dir); hs = hs.map((v, c) => v + L[c] * w * dir[1] * 2); n += w;
+  }
+  d.himmelMittel = hs.map((v) => v / n);
+  // ── Kamera ──
+  d.kamera = { augenhoehe: p.augenhoehe_m, neigung: p.blick_neigung_grad * RAD, fovV: 2 * Math.atan(12 / p.brennweite_mm) };
+  d.R = p.planet_radius_km * 1000;
+  // ── Fluss: sinusgenerierte Mäander (Langbein & Leopold 1966), λ_Tal ≈ 11 w (Leopold & Wolman 1960) ──
+  d.w = p.fluss_breite_m; d.B = d.w / 2; d.D = d.w / p.breite_tiefe; d.pegel = p.pegel_m;
+  d.om = p.maeander_winkel_grad * RAD; d.lamTal = 11 * d.w; d.M = d.lamTal / besselJ0(d.om);
+  const nT = 6001, x0 = -6000, dx = 2;
+  d.flussZ = new Float32Array(nT); d.flussTh = new Float32Array(nT); d.flussKa = new Float32Array(nT);
+  { let x = x0 - 400, z = 0, s = -2.4 * d.M, k = 0; const ds = 0.5;
+    while (k < nT) {
+      const ph = 2 * Math.PI * (s / d.M + p.maeander_phase), th = d.om * Math.sin(ph);
+      const nx = x + Math.cos(th) * ds, nz = z + Math.sin(th) * ds;
+      while (k < nT && x0 + k * dx <= nx) { const t = (x0 + k * dx - x) / (nx - x); d.flussZ[k] = lerp(z, nz, t); d.flussTh[k] = th; d.flussKa[k] = ((d.om * 2 * Math.PI) / d.M) * Math.cos(ph); k++; }
+      x = nx; z = nz; s += ds;
+    }
+    const z0 = d.flussZ[(0 - x0) / dx];
+    for (let i = 0; i < nT; i++) d.flussZ[i] += -p.fluss_abstand_m - z0;
+  }
+  d.fluss_x0 = x0; d.fluss_dx = dx;
+  // ── Sand ──
+  d.korn = p.korn_mm / 1000;
+  d.rippelL = 1000 * d.korn;                                // Yalin 1985: Strömungsrippel λ ≈ 1000 d
+  d.rippelH = d.rippelL / 11;                               // Rippelindex 8–15 (Allen 1968)
+  d.kapillar = (2 * 0.0728) / (1000 * 9.81 * 0.2 * d.korn); // Kapillarsaum, Porenradius ≈ 0,2 d
+  d.haematit = 0.1 + 0.45 * p.trockenheit;                  // Rotfärbung bei Austrocknung (Walker 1967)
+  d.sand = [lerp(0.52, 0.56, d.haematit), lerp(0.42, 0.34, d.haematit), lerp(0.28, 0.19, d.haematit)];
+  d.schlamm = [0.30, 0.29, 0.25];
+  d.glanzSigma2 = 0.003 + 0.00512 * p.wind_ms;              // Cox & Munk 1954
+  d.trockenheit = p.trockenheit; d.deckung = p.deckung;
+  return d;
+}
+
+// ── Das Gelände als Funktion: Aue · Rinne · Uferwall · Rippel · Hügel · Gebirge · Krümmung ──
+function rinne(d, x) {
+  const f = klemm((x - d.fluss_x0) / d.fluss_dx, 0, d.flussZ.length - 1.001), i = Math.floor(f), t = f - i;
+  return [lerp(d.flussZ[i], d.flussZ[i + 1], t), lerp(d.flussTh[i], d.flussTh[i + 1], t), lerp(d.flussKa[i], d.flussKa[i + 1], t)];
+}
+function gelaendeHoehe(d, x, z, delta) {
+  const [zc, th, ka] = rinne(d, x);
+  const n = (z - zc) * Math.cos(th);               // quer zur Rinne, + zur Kamera
+  const B = d.B, an = Math.abs(n);
+  // Aue: flache Mulden und Rücken
+  let y = 0.55 * fbm(x, z, d.s + 1, 5, 70, delta) + 0.1 * fbm(x, z, d.s + 2, 4, 7, delta);
+  // Uferwall (natural levee): Feinsand fällt am Rinnenrand aus
+  y += 0.45 * Math.exp(-(((an - B * 1.15) / (0.55 * B)) ** 2));
+  // jenseits: Terrasse, Hügelland, ferne Hochländer (Westen des Morrison-Beckens)
+  const jenseits = -n - B * 2.2;
+  if (jenseits > 0) {
+    y += 3.2 * sstep(0, 220, jenseits) + 26 * sstep(250, 2200, jenseits) * (0.55 + 0.45 * fbm(x, z, d.s + 3, 5, 900, delta));
+    y += 14 * sstep(400, 3000, jenseits) * fbm(x, z, d.s + 4, 4, 260, delta);
+  }
+  const rr = Math.hypot(x, z);
+  if (rr > 7000) {
+    const g = sstep(9000, 22000, rr);
+    const rid = 1 - Math.abs(fbm(x, z, d.s + 5, 6, 5200, delta));
+    y += g * (1900 * rid * rid + 400 * fbm(x, z, d.s + 6, 4, 1500, delta));
+  }
+  // die Rinne: Prallhang steil außen, Gleithang flach innen (Asymmetrie aus der Krümmung)
+  if (an < B * 1.25) {
+    const a = klemm(ka * B * 3, -0.75, 0.75);       // >0: Bogen zur Kamera hin, Gleithang auf Kamera-Seite
+    const t = n / B, tTh = -a * 0.55;
+    const u = t >= tTh ? (t - tTh) / (1 - tTh) : (tTh - t) / (1 + tTh);
+    const innen = (t >= tTh) === (a >= 0);
+    const prof = 1 - Math.pow(klemm(u, 0, 1), innen ? 1.25 : 3.4);
+    const dunen = 0.18 * Math.sin((x * Math.cos(th) + z * Math.sin(th)) / (d.D * 1.1) + 2 * fbm(x, z, d.s + 7, 2, 30, delta));
+    const bett = -d.D * prof + dunen * prof;
+    y = lerp(y, Math.min(y, bett), sstep(B * 1.22, B * 0.92, an));
+  }
+  // Rippel: Strömungsrippel auf frisch überflutetem Sand, flache Windrippel darüber
+  const hw = y - d.pegel;
+  if (delta < d.rippelL / 3) {
+    const fade = klemm(d.rippelL / (3 * delta) - 1, 0, 1);
+    const strom = sstep(1.6, 0.3, hw) * sstep(-0.6, -0.05, hw);
+    const ax = Math.cos(th), az = Math.sin(th);
+    const warp = 0.9 * fbm(x, z, d.s + 8, 3, 1.3, 0);
+    const ph = (x * ax + z * az) / d.rippelL + warp, f = ph - Math.floor(ph);
+    const prof = f < 0.72 ? f / 0.72 : (1 - f) / 0.28;
+    const wph = (x * 0.8 - z * 0.6) / (d.rippelL * 0.45) + 0.6 * warp, wf = wph - Math.floor(wph);
+    const wind = wf < 0.7 ? wf / 0.7 : (1 - wf) / 0.3;
+    y += fade * (strom * d.rippelH * (prof * prof * (3 - 2 * prof) - 0.5) + (1 - strom) * 0.25 * d.rippelH * (wind - 0.5) * sstep(-0.2, 0.6, hw));
+  }
+  // Erdkrümmung: der Horizont sinkt um r²/2R
+  y -= (rr * rr) / (2 * d.R);
+  return y;
+}
+// Lebensraum je Gruppe: Höhe über dem Wasserspiegel (Grundwasser) und Abstand zur Rinne.
+function lebensraum(d, art, x, z, y) {
+  const hw = y - d.pegel, [zc, th] = rinne(d, x), n = (z - zc) * Math.cos(th), an = Math.abs(n), F = d.flora;
+  const fleck = 0.5 + 0.5 * fbm(x, z, d.s + 30 + art.length, 3, 18, 0);
+  switch (art) {
+    case 'schachtelhalm': return F.schachtelhalm * sstep(0.02, 0.18, hw) * sstep(1.2, 0.45, hw) * sstep(0.35, 0.65, fleck) * 1.6;
+    case 'farn': return F.farn * sstep(0.6, 1.0, hw) * sstep(4.5, 2.5, hw) * sstep(0.38, 0.62, fleck) * (an > d.B * 1.3 ? 1 : 0);
+    case 'baumfarn': return F.baumfarn * sstep(0.8, 1.2, hw) * sstep(5, 3, hw) * sstep(d.B * 6, d.B * 3, an) * sstep(0.35, 0.55, fleck) * (an > d.B * 1.3 ? 1 : 0);
+    case 'palmfarn': return Math.max(F.palmfarn, F.bennettit) * sstep(1.0, 1.6, hw) * (0.35 + 0.65 * sstep(0.3, 0.6, fleck)) * (an > d.B * 1.4 ? 1 : 0);
+    case 'araukarie': return F.araukarie * sstep(2.2, 4, hw) * sstep(0.42, 0.62, fleck);
+    case 'streu': return Math.max(lebensraum(d, 'farn', x, z, y), lebensraum(d, 'palmfarn', x, z, y) * 0.6);
+  }
+  return 0;
+}
+
+// ── Bau-Werkzeug: Gestalt = Positionen, Normalen, Merkmal (vec3), Indizes ──
+function neuBau() { return { p: [], n: [], a: [], i: [] }; }
+function vert(b, x, y, z, a0, a1, a2) { b.p.push(x, y, z); b.n.push(0, 0, 0); b.a.push(a0, a1, a2); return b.p.length / 3 - 1; }
+function normalenGlatt(b) {
+  const P = b.p, N = b.n, I = b.i;
+  for (let k = 0; k < I.length; k += 3) {
+    const ia = I[k] * 3, ib = I[k + 1] * 3, ic = I[k + 2] * 3;
+    const ux = P[ib] - P[ia], uy = P[ib + 1] - P[ia + 1], uz = P[ib + 2] - P[ia + 2], vx = P[ic] - P[ia], vy = P[ic + 1] - P[ia + 1], vz = P[ic + 2] - P[ia + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const j of [ia, ib, ic]) { N[j] += nx; N[j + 1] += ny; N[j + 2] += nz; }
+  }
+  for (let j = 0; j < N.length; j += 3) { const l = Math.hypot(N[j], N[j + 1], N[j + 2]) || 1; N[j] /= l; N[j + 1] /= l; N[j + 2] /= l; }
+}
+function fertig(b, ohneNormalen) {
+  if (!ohneNormalen) normalenGlatt(b);
+  return { pos: new Float32Array(b.p), nor: new Float32Array(b.n), merk: new Float32Array(b.a), idx: new Uint32Array(b.i), dreiecke: b.i.length / 3 };
+}
+const v3 = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
+// Rohr entlang einer Mittellinie (parallel transportierter Rahmen); rad(k, φ) erlaubt Oberflächenrelief.
+function rohr(b, pts, rad, seiten, merk, kappen) {
+  const base = b.p.length / 3, K = pts.length;
+  let T = v3.norm(v3.sub(pts[1], pts[0]));
+  let Nn = Math.abs(T[1]) < 0.9 ? v3.norm(v3.cross(T, [0, 1, 0])) : v3.norm(v3.cross(T, [1, 0, 0]));
+  for (let k = 0; k < K; k++) {
+    const Tk = v3.norm(v3.sub(pts[Math.min(K - 1, k + 1)], pts[Math.max(0, k - 1)]));
+    Nn = v3.norm(v3.sub(Nn, v3.mul(Tk, v3.dot(Nn, Tk)))); const Bn = v3.cross(Tk, Nn); T = Tk;
+    for (let j = 0; j <= seiten; j++) {
+      const f = (j / seiten) * 2 * Math.PI, c = Math.cos(f), s = Math.sin(f), r = rad(k, f);
+      const q = [pts[k][0] + (Nn[0] * c + Bn[0] * s) * r, pts[k][1] + (Nn[1] * c + Bn[1] * s) * r, pts[k][2] + (Nn[2] * c + Bn[2] * s) * r];
+      const m = merk(k, j / seiten); vert(b, q[0], q[1], q[2], m[0], m[1], m[2]);
+    }
+  }
+  for (let k = 0; k < K - 1; k++) for (let j = 0; j < seiten; j++) {
+    const a = base + k * (seiten + 1) + j, c = a + seiten + 1;
+    b.i.push(a, c, a + 1, a + 1, c, c + 1);
+  }
+  if (kappen) for (const [k, flip] of [[0, true], [K - 1, false]]) {
+    const m = merk(k, 0), mid = vert(b, pts[k][0], pts[k][1], pts[k][2], m[0], m[1], m[2]), r0 = base + k * (seiten + 1);
+    for (let j = 0; j < seiten; j++) flip ? b.i.push(mid, r0 + j + 1, r0 + j) : b.i.push(mid, r0 + j, r0 + j + 1);
+  }
+}
+function ikosphaere(teil) {
+  const t = (1 + Math.sqrt(5)) / 2; let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v3.norm);
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < teil; s++) {
+    const cache = new Map(), mid = (a, b) => { const k = a < b ? a + ',' + b : b + ',' + a; if (!cache.has(k)) { P.push(v3.norm(v3.mul(v3.add(P[a], P[b]), 0.5))); cache.set(k, P.length - 1); } return cache.get(k); };
+    const G = []; for (const [a, b, c] of F) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); G.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } F = G;
+  }
+  return { P, F };
+}
+// Instanz-Matrix (spaltenweise): Verschiebung · Drehung um y (Gier) · Kippung um z · Skalierung
+function matrix(out, o, tx, ty, tz, gier, kipp, sx, sy, sz) {
+  const cy = Math.cos(gier), sy_ = Math.sin(gier), ck = Math.cos(kipp), sk = Math.sin(kipp);
+  // R = Ry · Rz
+  const r00 = cy * ck, r01 = -cy * sk, r02 = sy_, r10 = sk, r11 = ck, r12 = 0, r20 = -sy_ * ck, r21 = sy_ * sk, r22 = cy;
+  out[o] = r00 * sx; out[o + 1] = r10 * sx; out[o + 2] = r20 * sx; out[o + 3] = 0;
+  out[o + 4] = r01 * sy; out[o + 5] = r11 * sy; out[o + 6] = r21 * sy; out[o + 7] = 0;
+  out[o + 8] = r02 * sz; out[o + 9] = r12 * sz; out[o + 10] = r22 * sz; out[o + 11] = 0;
+  out[o + 12] = tx; out[o + 13] = ty; out[o + 14] = tz; out[o + 15] = 1;
+}
+
+// ── Der Wedel: Rhachis als Kragträger unter Eigenlast, Fiedern entlang, je Art einfach oder doppelt gefiedert ──
+// Biegelinie des gleichmäßig belasteten Kragarms: w'(s) ∝ s(3 − 3s + s²) (Gere & Timoshenko).
+function wedelGestalt(o) {
+  const b = neuBau(), S = o.segR, ds = 1 / S, P = [[0, 0, 0]], TH = [];
+  for (let k = 0; k <= S; k++) {
+    const s = k / S; let th = o.elev - o.biege * Math.cos(o.elev) * s * (3 - 3 * s + s * s);
+    th = Math.max(th, -1.45); TH.push(th);
+    if (k < S) { const q = P[k]; P.push([q[0] + Math.cos(th) * ds, q[1] + Math.sin(th) * ds, 0]); }
+  }
+  const at = (s) => { const f = klemm(s * S, 0, S - 1e-4), k = Math.floor(f), t = f - k; return [v3.add(P[k], v3.mul(v3.sub(P[k + 1], P[k]), t)), lerp(TH[k], TH[k + 1], t)]; };
+  rohr(b, P, (k) => o.rR * (1 - 0.75 * (k / S)), o.rSeiten, (k) => [k / S, 0, 3], false);
+  const Z = [0, 0, 1];
+  for (let i = 0; i < o.paare; i++) {
+    const s = o.start + ((1 - o.start) * (i + 0.5)) / o.paare;
+    const [c0, th] = at(s), T = [Math.cos(th), Math.sin(th), 0], U = [-Math.sin(th), Math.cos(th), 0];
+    const len = o.fLen(s);
+    for (const side of [-1, 1]) {
+      const fw = o.fWinkel(s);
+      const dir = v3.norm(v3.add(v3.add(v3.mul(T, Math.cos(fw)), v3.mul(Z, side * Math.sin(fw))), v3.mul(U, o.kiel)));
+      const wv = v3.norm(v3.cross(dir, U)), nv = v3.cross(wv, dir);
+      const base = v3.add(c0, v3.mul(Z, side * o.rR * 0.6));
+      if (!o.doppelt) {
+        const m = o.fSeg, quer = o.falz > 0 ? 3 : 2, b0 = b.p.length / 3;
+        for (let j = 0; j <= m; j++) {
+          const u = j / m, c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]);
+          const hw = 0.5 * o.fBreite * len * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * u)), 0.6);
+          if (quer === 3) {
+            const fa = -o.falz * hw;
+            const L = v3.add(v3.add(c, v3.mul(wv, -hw)), v3.mul(nv, fa)), R = v3.add(v3.add(c, v3.mul(wv, hw)), v3.mul(nv, fa));
+            vert(b, L[0], L[1], L[2], s, u, -1); vert(b, c[0], c[1], c[2], s, u, 0); vert(b, R[0], R[1], R[2], s, u, 1);
+          } else {
+            const L = v3.add(c, v3.mul(wv, -hw)), R = v3.add(c, v3.mul(wv, hw));
+            vert(b, L[0], L[1], L[2], s, u, -1); vert(b, R[0], R[1], R[2], s, u, 1);
+          }
+        }
+        for (let j = 0; j < m; j++) for (let q = 0; q < quer - 1; q++) {
+          const a = b0 + j * quer + q, c = a + quer; b.i.push(a, c, a + 1, a + 1, c, c + 1);
+        }
+      } else if (o.fiederchen > 0) {
+        // doppelt gefiedert: Fiederchen beidseits der Fiederachse (Fiederblättchen als Raute mit runder Spitze)
+        const Q = Math.max(3, Math.round(o.fiederchen * (0.45 + 0.55 * len / o.fLenMax)));
+        const ax0 = b.p.length / 3;
+        for (let j = 0; j <= 3; j++) { const u = j / 3, c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]); const hw = 0.004 * (1 - u * 0.7); const L = v3.add(c, v3.mul(wv, -hw)), R = v3.add(c, v3.mul(wv, hw)); vert(b, L[0], L[1], L[2], s, u, 4); vert(b, R[0], R[1], R[2], s, u, 4); }
+        for (let j = 0; j < 3; j++) { const a = ax0 + j * 2; b.i.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+        for (let q = 0; q < Q; q++) {
+          const u = 0.06 + (0.9 * (q + 0.5)) / Q;
+          const c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]);
+          const pl = o.f2Len * len * Math.pow(1 - u, 0.55) + 0.004;
+          for (const s2 of [-1, 1]) {
+            const pd = v3.norm(v3.add(v3.add(v3.mul(dir, 0.42), v3.mul(wv, s2 * 0.9)), v3.mul(nv, -0.18)));
+            const pw = v3.norm(v3.cross(pd, nv)), wid = pl * 0.2;
+            const A = c, M1 = v3.add(v3.add(c, v3.mul(pd, pl * 0.45)), v3.mul(pw, -wid)), M2 = v3.add(v3.add(c, v3.mul(pd, pl * 0.45)), v3.mul(pw, wid)), Tp = v3.add(c, v3.mul(pd, pl));
+            const t2 = v3.add(v3.add(c, v3.mul(pd, pl * 0.82)), v3.mul(pw, -wid * 0.55)), t3 = v3.add(v3.add(c, v3.mul(pd, pl * 0.82)), v3.mul(pw, wid * 0.55));
+            const ia = vert(b, A[0], A[1], A[2], s, u, 0), i1 = vert(b, M1[0], M1[1], M1[2], s, u, -1), i2 = vert(b, M2[0], M2[1], M2[2], s, u, 1);
+            const i3 = vert(b, t2[0], t2[1], t2[2], s, u, -0.6), i4 = vert(b, t3[0], t3[1], t3[2], s, u, 0.6), it = vert(b, Tp[0], Tp[1], Tp[2], s, u, 0);
+            b.i.push(ia, i1, i2, i1, i3, i2, i2, i3, i4, i3, it, i4);
+          }
+        }
+      } else {
+        // fern: die Fieder als Fläche (gezähnter Umriss fällt unter den Pixel)
+        const m = o.weitStreifen ? 1 : 4, b0 = b.p.length / 3;
+        for (let j = 0; j <= m; j++) {
+          const u = j / m, c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]);
+          const hw = (o.f2Len * len * Math.pow(1 - u * 0.85, 0.55) + 0.004) * 0.6;
+          const L = v3.add(c, v3.mul(wv, -hw)), R = v3.add(c, v3.mul(wv, hw));
+          vert(b, L[0], L[1], L[2], s, u, -1); vert(b, R[0], R[1], R[2], s, u, 1);
+        }
+        for (let j = 0; j < m; j++) { const a = b0 + j * 2; b.i.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+    }
+  }
+  return fertig(b);
+}
+// Der eingerollte junge Wedel (Crozier): logarithmische Spirale r = r₀·e^(−bφ).
+function crozierGestalt() {
+  const b = neuBau(), pts = [];
+  for (let k = 0; k <= 40; k++) { const t = k / 40; if (t < 0.45) pts.push([0, t * 0.7, 0]); else { const ph = ((t - 0.45) / 0.55) * 4.2 * Math.PI, r = 0.09 * Math.exp(-0.22 * ph); pts.push([0.09 - r * Math.cos(ph), 0.315 + 0.09 + r * Math.sin(ph) * 0 + r * Math.sin(ph), 0]); } }
+  rohr(b, pts, (k) => 0.022 * (1 - (k / 40) * 0.6), 8, (k) => [k / 40, 0, 2], true);
+  return fertig(b);
+}
+// Blattbasen-Panzer: Voronoi-Polster auf dem phyllotaktischen Gitter (Divergenz 137,5°).
+function blattbasis(phi, y, R, dh) {
+  const n0 = Math.round(y / dh); let d1 = 1e9, d2 = 1e9;
+  for (let n = n0 - 14; n <= n0 + 14; n++) {
+    let dp = (((phi - n * GOLD) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const dd = Math.hypot(dp * R, (y - n * dh) * 1.25);
+    if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+  }
+  return [d1, d2];
+}
+function palmfarnStamm(b, x, y, z, H, R, typ, seiten, reihen, rnd) {
+  const dh = R * 0.16, pts = [], K = reihen;
+  const neig = (rnd() - 0.5) * 0.12, neigR = rnd() * 6.28;
+  for (let k = 0; k <= K; k++) { const t = k / K; pts.push([x + Math.cos(neigR) * neig * t * H, y - 0.1 + t * (H + 0.1), z + Math.sin(neigR) * neig * t * H]); }
+  rohr(b, pts, (k, f) => {
+    const t = k / K, hy = t * H;
+    const prof = typ === 0 ? 0.82 + 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08)), 0.6) : 1 - 0.15 * t;
+    const [d1, d2] = blattbasis(f, hy, R, dh), kante = sstep(0, dh * 0.35, d2 - d1);
+    const kuppe = t > 0.97 ? 1 - (t - 0.97) / 0.03 * 0.7 : 1;
+    return R * prof * kuppe * (1 + 0.09 * kante - 0.03 * d1 / dh);
+  }, seiten, (k, u) => { const [d1, d2] = blattbasis(u * 2 * Math.PI, (k / K) * H, R, dh); return [sstep(0, dh * 0.35, d2 - d1), k / K, 1]; }, true);
+}
+function baumfarnStamm(b, x, y, z, H, R, seiten, reihen, rnd) {
+  const pts = [], K = reihen, krumm = (rnd() - 0.5) * 0.5, kr = rnd() * 6.28;
+  for (let k = 0; k <= K; k++) { const t = k / K, bog = krumm * Math.sin(Math.PI * t * 0.8); pts.push([x + Math.cos(kr) * bog * H * 0.12, y - 0.15 + t * (H + 0.15), z + Math.sin(kr) * bog * H * 0.12]); }
+  const dh = R * 0.45;
+  rohr(b, pts, (k, f) => {
+    const t = k / K, hy = t * H;
+    const mantel = 1 + 1.5 * Math.exp(-hy / 0.55);              // Wurzelmantel am Fuß
+    const faser = 0.05 * Math.sin(f * 23 + hy * 3) * Math.exp(-hy / 1.2) + 0.03 * rausch(f * 6, hy * 9, 77);
+    const [d1, d2] = blattbasis(f, hy, R, dh), stumpf = sstep(0.55, 0.85, t) * sstep(dh * 0.45, 0, d1) * 0.5;
+    const kuppe = t > 0.96 ? 1 - ((t - 0.96) / 0.04) * 0.6 : 1;
+    return R * kuppe * (mantel + faser + stumpf);
+  }, seiten, (k, u) => { const hy = (k / K) * H, [d1] = blattbasis(u * 2 * Math.PI, hy, R, dh); return [sstep(dh * 0.45, 0, d1) * sstep(0.55, 0.85, k / K), k / K, 2]; }, true);
+  return pts[K];
+}
+// Schachtelhalm: gegliederter Halm, Knoten mit Scheide, Sporenähre an manchen Spitzen.
+function halmGestalt(biege, dick, seiten, glieder) {
+  const b = neuBau(), K = glieder * 3, pts = [];
+  for (let k = 0; k <= K; k++) { const t = k / K; pts.push([biege * t * t, t, 0]); }
+  rohr(b, pts, (k) => { const t = k / K, kn = k % 3 === 0 ? 1.18 : 1; return dick * (1 - 0.35 * t) * kn * (t > 0.985 ? 0.4 : 1); }, seiten, (k) => [k / K, k % 3 === 0 ? 1 : 0, 0], true);
+  return fertig(b);
+}
+// Araukarie: Stamm, Astquirle (5 je Stockwerk, Wachstum in Schüben); jung kegelig, alt schirmförmig (Astreinigung unten).
+// Das Astgesetz: Höhe t, Richtung a, Astlänge, Neigung — dieselbe Liste trägt die nahe Krone (Astsprays) und die ferne (Büschel).
+function araukarieAeste(alt, rnd) {
+  const L = [], stock = alt ? 5 : 10, ab = alt ? 0.7 : 0.28;
+  for (let w = 0; w < stock; w++) {
+    const t = ab + ((1 - ab) * (w + 0.5)) / stock + (rnd() - 0.5) * 0.02, rel = (t - ab) / (1 - ab);
+    const ast = alt ? 0.2 * (1 - rel * 0.45) : 0.25 * (1 - t) + 0.035, el = alt ? (8 + 18 * rel) * RAD : (-12 + 30 * rel) * RAD;
+    for (let q = 0; q < 5; q++) L.push([t, w * 0.62 + (q / 5) * 2 * Math.PI + (rnd() - 0.5) * 0.5, ast * (0.85 + 0.3 * rnd()), el + (rnd() - 0.5) * 0.2]);
+  }
+  return L;
+}
+function araukarieGestalt(alt, stufe, rnd) {
+  const b = neuBau(), fein = stufe === 2;
+  rohr(b, [[0, -0.02, 0], [0, 0.5, 0], [0, 1, 0]], (k) => 0.012 * (1 - k * 0.4), fein ? 7 : 3, () => [0, 0, 0], false);
+  if (stufe >= 1) return fertig(b);   // nah: nur der Stamm; die Krone wächst als Astsprays (Schar 'ast')
+  const kugel = ikosphaere(stufe >= 1 ? 1 : 0);
+  const stock = stufe === 0 ? (alt ? 1 : 3) : alt ? 4 : 9, ab = alt ? 0.72 : 0.3;
+  for (let w = 0; w < stock; w++) {
+    const t = ab + ((1 - ab) * (w + 0.5)) / stock, ast = alt ? 0.2 * (1 - (t - ab) / (1 - ab) * 0.4) : 0.26 * (1 - t) + 0.03;
+    for (let q = 0; q < 5; q++) {
+      const a = w * 0.6 + (q / 5) * 2 * Math.PI + rnd() * 0.3;
+      const nb = fein ? 3 : 1;
+      for (let k = 0; k < nb; k++) {
+        const u = (k + 1) / nb, cx = Math.cos(a) * ast * u * 0.95, cz = Math.sin(a) * ast * u * 0.95, cy = t + (alt ? 0.02 : -0.03) * u + 0.025 * u * u;
+        const r = (alt ? 0.06 : 0.055) * (0.75 + 0.5 * (1 - u * 0.5)) * (fein ? 1 : 1.6) * (stufe === 0 ? (alt ? 2.2 : 1.6) : 1), base = b.p.length / 3;
+        for (const q2 of kugel.P) {
+          const ns = 0.65 + 0.35 * rausch(q2[0] * 2 + a * 7, q2[2] * 2 + w * 3 + k, 31);
+          vert(b, cx + q2[0] * r * 1.5 * ns, cy + q2[1] * r * 0.8 * ns, cz + q2[2] * r * 1.5 * ns, 1, t, 0);
+        }
+        for (const [i, j, l] of kugel.F) b.i.push(base + i, base + j, base + l);
+      }
+    }
+  }
+  return fertig(b);
+}
+function steinGestalt(s) {
+  const k = ikosphaere(1), b = neuBau();
+  for (const q of k.P) { const r = 1 + 0.28 * rausch(q[0] * 1.7 + s, q[2] * 1.7 - s, s) + 0.12 * rausch(q[1] * 3 + s, q[0] * 3, s + 9); vert(b, q[0] * r, q[1] * r * 0.55, q[2] * r, 0, 0, 0); }
+  for (const f of k.F) b.i.push(f[0], f[1], f[2]);
+  return fertig(b);
+}
+function zweigGestalt() {
+  const b = neuBau(), pts = []; for (let k = 0; k <= 6; k++) pts.push([k / 6, 0.012 + 0.02 * Math.sin(k * 1.7), 0.03 * Math.sin(k * 2.3)]);
+  rohr(b, pts, (k) => 0.012 * (1 - k / 9), 5, () => [0, 0, 0], true);
+  return fertig(b);
+}
+
+// ── Sauropode (Diplodocus-Bauplan): Rumpf als Querschnitts-Sweep, Säulenbeine; Masse folgt dem Volumen ──
+const SAURO_RUMPF = [ // x, y, Halbbreite, Halbhöhe, Bauchversatz  (Hüfte bei x = 0, Boden y = 0; nach Hatcher 1901, Gilmore 1932)
+  [-14.2, 1.15, 0.025, 0.035, 0], [-12, 1.45, 0.06, 0.08, 0], [-9.5, 1.95, 0.12, 0.16, 0], [-7, 2.55, 0.2, 0.27, 0], [-4.5, 3.1, 0.32, 0.43, -0.03],
+  [-2, 3.5, 0.48, 0.62, -0.1], [0, 3.6, 0.58, 0.75, -0.18], [1.8, 3.5, 0.66, 0.88, -0.32], [3.4, 3.3, 0.64, 0.86, -0.34], [4.9, 3.12, 0.52, 0.7, -0.2], [6.1, 3.2, 0.36, 0.48, -0.06],
+];
+const SAURO_HALS = [[1.55, 0.29, 0.37], [1.55, 0.23, 0.3], [1.5, 0.185, 0.24], [1.4, 0.15, 0.19], [0.45, 0.15, 0.2], [0.42, 0.12, 0.15], [0.28, 0.05, 0.06]]; // Länge, a, b
+function sauropodeGestalt(b, o, fein) {
+  const pts = [], ab = [];
+  const sw = o.schwanz || 0;
+  for (const [x, y, a, bb, off] of SAURO_RUMPF) { const t = x < 0 ? Math.pow(-x / 14.2, 1.6) : 0; pts.push([x, y + off * 0.5, sw * t * 3]); ab.push([a, bb]); }
+  let q = pts[pts.length - 1].slice(), el = o.hebung, gi = 0;
+  for (let k = 0; k < SAURO_HALS.length; k++) {
+    const [L, a, bb] = SAURO_HALS[k];
+    el += k < 4 ? o.hebungK : k === 4 ? o.kopf : 0; gi += k < 4 ? o.drehung / 4 : 0;
+    q = [q[0] + Math.cos(el) * Math.cos(gi) * L, q[1] + Math.sin(el) * L, q[2] + Math.cos(el) * Math.sin(gi) * L]; pts.push(q); ab.push([a, bb]);
+  }
+  // Catmull-Rom verfeinern
+  const fein_ = [], abf = [], N = fein ? 6 : 3;
+  for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < N; t++) {
+    const u = t / N, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cr = (c) => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * u + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * u * u + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * u * u * u);
+    fein_.push([cr(0), cr(1), cr(2)]); abf.push([lerp(ab[i][0], ab[i + 1][0], u), lerp(ab[i][1], ab[i + 1][1], u)]);
+  }
+  fein_.push(pts[pts.length - 1]); abf.push(ab[ab.length - 1]);
+  const seiten = fein ? 28 : 12, K = fein_.length;
+  const welt = (p) => { const c = Math.cos(o.gier), s = Math.sin(o.gier); return [o.x + (p[0] * c + p[2] * s) * o.s, o.y + p[1] * o.s, o.z + (-p[0] * s + p[2] * c) * o.s]; };
+  const base = b.p.length / 3;
+  for (let k = 0; k < K; k++) {
+    const T = v3.norm(v3.sub(fein_[Math.min(K - 1, k + 1)], fein_[Math.max(0, k - 1)]));
+    const side = v3.norm(v3.cross(T, [0, 1, 0])), up = v3.cross(side, T);
+    const [a, bb] = abf[k];
+    for (let j = 0; j <= seiten; j++) {
+      const f = (j / seiten) * 2 * Math.PI, c = Math.cos(f), s = Math.sin(f);
+      const ex = 2 / 2.4, cx = Math.sign(c) * Math.pow(Math.abs(c), ex), sy = Math.sign(s) * Math.pow(Math.abs(s), ex);
+      const kamm = 1 + 0.08 * Math.exp(-((f - Math.PI / 2) ** 2) / 0.04);
+      const p = v3.add(v3.add(fein_[k], v3.mul(side, cx * a)), v3.mul(up, sy * bb * (s > 0 ? kamm : 1)));
+      const w = welt(p); vert(b, w[0], w[1], w[2], s, k / (K - 1), 5);
+    }
+  }
+  for (let k = 0; k < K - 1; k++) for (let j = 0; j < seiten; j++) { const a = base + k * (seiten + 1) + j, c = a + seiten + 1; b.i.push(a, a + 1, c, a + 1, c + 1, c); }
+  for (const [k, flip] of [[0, false], [K - 1, true]]) { const w = welt(fein_[k]), mid = vert(b, w[0], w[1], w[2], 0, k / (K - 1), 5), r0 = base + k * (seiten + 1); for (let j = 0; j < seiten; j++) flip ? b.i.push(mid, r0 + j + 1, r0 + j) : b.i.push(mid, r0 + j, r0 + j + 1); }
+  // Beine: Säulen mit Knie, Elefantenfuß
+  const beine = [[0.25, 2.95, 0.42, 0.5, 1.6, 0.47, 0.3, 0, 0.52, 0.29, 0.2, 0.25], [4.95, 2.6, 0.44, 4.8, 1.45, 0.5, 4.95, 0, 0.53, 0.24, 0.16, 0.22]];
+  for (const [hx, hy, hz, kx, ky, kz, fx, fy, fz, r0, r1, rf] of beine) for (const sd of [-1, 1]) {
+    const schritt = o.schritt * (sd > 0 ? 1 : -1) * (hx > 1 ? -1 : 1);
+    const lp = [[hx, hy, hz * sd], [kx + schritt * 0.4, ky, kz * sd], [fx + schritt, fy + 0.35, fz * sd], [fx + schritt, fy, fz * sd]].map(welt);
+    const rr = [r0, r1, r1 * 0.85, rf];
+    rohr(b, lp, (k) => rr[k] * o.s, fein ? 14 : 6, (k) => [0, k / 3, 6], true);
+  }
+}
+function volumen(g) { let v = 0; const P = g.pos, I = g.idx; for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3; v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6; } return Math.abs(v); }
+
+// ── Das Gelände als Gitter, das den Pixeln folgt: Polarnetz um die Kamera, Winkelschritt = px_dreieck Pixel ──
+function gelaende(d, N, kamera) {
+  const W = N.breite_px, Hp = N.hoehe_px, pxd = N.px_dreieck;
+  const fovV = d.kamera.fovV, fovH = 2 * Math.atan((Math.tan(fovV / 2) * W) / Hp);
+  const dth = (pxd * fovH) / W, halb = fovH / 2 + 0.28, nA = Math.ceil((2 * halb) / dth) + 1;
+  const h = d.kamera.augenhoehe, unten = -d.kamera.neigung + fovV / 2;
+  const r0 = Math.max(0.3, (0.75 * h) / Math.tan(Math.min(1.45, unten)));
+  const ringe = [r0]; let r = r0;
+  while (r < 32000) { r += dth * r * Math.min(r / h, 6); ringe.push(r); }
+  const nR = ringe.length, nV = nR * nA;
+  const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), merk = new Float32Array(nV * 3);
+  for (let i = 0; i < nR; i++) {
+    const ri = ringe[i], dr = (ringe[Math.min(nR - 1, i + 1)] - ringe[Math.max(0, i - 1)]) / 2, delta = Math.max(dr, ri * dth);
+    for (let j = 0; j < nA; j++) {
+      const a = -halb + (j * 2 * halb) / (nA - 1), x = kamera[0] + Math.sin(a) * ri, z = kamera[2] - Math.cos(a) * ri;
+      const y = gelaendeHoehe(d, x, z, delta), o = (i * nA + j) * 3;
+      pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+      const hw = y - d.pegel;
+      merk[o] = hw < 0 ? 1 : 1 - sstep(0, d.kapillar * 1.6, hw);                                   // nass
+      merk[o + 1] = ri < 400 ? klemm(lebensraum(d, 'streu', x, z, y) * 1.4, 0, 1) : 0;              // Streu
+      merk[o + 2] = sstep(0.05, -0.25, 0.55 * fbm(x, z, d.s + 1, 3, 70, delta)) * sstep(0.2, 1.2, hw); // Schlamm in Mulden
+      // fern als Fläche: Wald auf den Hügeln jenseits, wo die Körper aufhören
+      if (ri > 1400) merk[o + 1] = -sstep(0.15, 0.45, lebensraum(d, 'araukarie', x, z, y) + 0.2 * fbm(x, z, d.s + 40, 3, 300, delta)) * sstep(1400, 2200, ri);
+    }
+  }
+  for (let i = 0; i < nR; i++) for (let j = 0; j < nA; j++) {
+    const o = (i * nA + j) * 3, iP = Math.min(nR - 1, i + 1), iM = Math.max(0, i - 1), jP = Math.min(nA - 1, j + 1), jM = Math.max(0, j - 1);
+    const a = (iP * nA + j) * 3, bq = (iM * nA + j) * 3, c = (i * nA + jP) * 3, e = (i * nA + jM) * 3;
+    const ux = pos[a] - pos[bq], uy = pos[a + 1] - pos[bq + 1], uz = pos[a + 2] - pos[bq + 2], vx = pos[c] - pos[e], vy = pos[c + 1] - pos[e + 1], vz = pos[c + 2] - pos[e + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const l = Math.hypot(nx, ny, nz) || 1; nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l;
+  }
+  const idx = new Uint32Array((nR - 1) * (nA - 1) * 6); let k = 0;
+  for (let i = 0; i < nR - 1; i++) for (let j = 0; j < nA - 1; j++) { const a = i * nA + j, b = a + nA; idx[k++] = a; idx[k++] = a + 1; idx[k++] = b; idx[k++] = a + 1; idx[k++] = b + 1; idx[k++] = b; }
+  return { pos, nor, merk, idx, dreiecke: idx.length / 3, ringe: nR, strahlen: nA };
+}
+
+// ── build: die Gestalt in Schichten vom Gerüst zur Haut ──
+function build(p, naehe) {
+  const d = derive(p);
+  const N = Object.assign({ breite_px: 1920, hoehe_px: 1080, px_dreieck: 3, nurGelaende: false }, naehe || {});
+  const kamera = [0, gelaendeHoehe(d, 0, 0, 0.05) + d.kamera.augenhoehe, 0];
+  const S = { kamera, d, schichten: {} };
+  S.schichten.gelaende = gelaende(d, N, kamera);
+  if (N.nurGelaende) return S;
+  const fovH = 2 * Math.atan((Math.tan(d.kamera.fovV / 2) * N.breite_px) / N.hoehe_px), pxRad = N.hoehe_px / d.kamera.fovV;
+  const imBild = (x, z, rand) => { const a = Math.atan2(x - kamera[0], -(z - kamera[2])); return Math.abs(a) < fovH / 2 + rand; };
+  const pixel = (groesse, x, y, z) => (groesse / Math.max(0.5, Math.hypot(x - kamera[0], y - kamera[1], z - kamera[2]))) * pxRad;
+  const H = (x, z) => gelaendeHoehe(d, x, z, 0.05);
+  const rnd = zufall(d.s ^ 0x5eed);
+
+  // Vorlagen (Gedächtnis je Schlüssel)
+  const vorlagen = new Map(), vorlage = (k, f) => { if (!vorlagen.has(k)) vorlagen.set(k, f()); return vorlagen.get(k); };
+  const ELEV = [-60, -35, -15, 0, 15, 30, 45, 60, 75].map((e) => e * RAD);
+  const elevIdx = (e) => { let bi = 0; for (let i = 1; i < ELEV.length; i++) if (Math.abs(ELEV[i] - e) < Math.abs(ELEV[bi] - e)) bi = i; return bi; };
+  const ARTEN = {
+    palmfarn: (e, fein) => ({ elev: e, biege: 0.55, segR: fein ? 22 : 8, rSeiten: fein ? 6 : 3, rR: 0.012, paare: fein ? 56 : 40, start: 0.2, fLen: (s) => 0.2 * Math.pow(Math.sin((Math.PI * (s - 0.2)) / 0.8 * 0.97 + 0.05), 0.5) + 0.03, fLenMax: 0.23, fBreite: 0.055, fWinkel: () => 62 * RAD, kiel: 0.42, haengen: 0.1, fSeg: fein ? 3 : 1, falz: fein ? 0.35 : 0, doppelt: false }),
+    farn: (e, fein) => ({ elev: e, biege: 0.75, segR: fein ? 18 : 8, rSeiten: fein ? 5 : 3, rR: 0.008, paare: fein ? 22 : 18, start: 0.22, fLen: (s) => 0.24 * Math.pow(Math.sin(Math.PI * Math.pow((s - 0.22) / 0.78, 0.8) * 0.96 + 0.04), 0.8) + 0.02, fLenMax: 0.26, fWinkel: (s) => (70 - 20 * s) * RAD, kiel: 0.18, haengen: 0.12, doppelt: true, fiederchen: fein ? 12 : 0, f2Len: 0.15 }),
+    ast: (e, fein) => ({ elev: e, biege: 0.3, segR: fein ? 14 : 5, rSeiten: fein ? 5 : 3, rR: 0.018, paare: fein ? 26 : 18, start: 0.1, paareWeit: 18, fLen: (s) => 0.22 * (1 - s * 0.55) + 0.04, fLenMax: 0.26, fBreite: 0.62, fWinkel: () => 58 * RAD, kiel: -0.22, haengen: 0.45, fSeg: fein ? 3 : 1, falz: 0, doppelt: false }),
+    baumfarn: (e, fein) => ({ elev: e, biege: 1.25, segR: fein ? 22 : 8, rSeiten: fein ? 6 : 3, rR: 0.012, paare: fein ? 30 : 22, start: 0.16, fLen: (s) => 0.26 * Math.pow(Math.sin(Math.PI * Math.pow((s - 0.16) / 0.84, 0.75) * 0.96 + 0.04), 0.7) + 0.02, fLenMax: 0.28, fWinkel: (s) => (75 - 25 * s) * RAD, kiel: 0.12, haengen: 0.16, doppelt: true, fiederchen: fein ? 15 : 0, f2Len: 0.13 }),
+  };
+  // weit: die Fieder als ein Streifen, wenige Paare — die Krone als Fläche, die Zahl folgt den Pixeln
+  const weit = (o, lod) => (lod !== 'weit' ? o : Object.assign(o, { segR: 4, rSeiten: 3, paare: o.paareWeit || 12, fSeg: 1, falz: 0, fiederchen: 0, weitStreifen: true }));
+  const lodVon = (px, nah, fern) => (px > nah ? true : px > fern ? false : 'weit');
+  const scharen = new Map(); // Schlüssel → { gestalt, m: [], dat: [] }
+  // Schattenwurf nur, wo die Schattenkarte liegt: die Schar teilt sich in Werfer und Nicht-Werfer
+  const imSchatten = (x, z) => Math.hypot(x - 0.5, z + 15) < 40;
+  const schar = (vkey, gf, stoff, schatten, x, z) => { const s = !!schatten && imSchatten(x, z), key = vkey + (s ? ':s' : ''); if (!scharen.has(key)) scharen.set(key, { gestalt: vorlage(vkey, gf), stoff, schatten: s, m: [], dat: [] }); return scharen.get(key); };
+  const legeWedel = (art, x, y, z, gier, elev, L, alter, ao, fein) => {
+    const ei = elevIdx(elev), lod = fein === true ? 'nah' : fein === 'weit' ? 'weit' : 'fern', k = art + ':' + lod + ':' + ei;
+    const sc = schar(k, () => wedelGestalt(weit(ARTEN[art](ELEV[ei], lod === 'nah'), lod)), 'blatt', lod !== 'weit', x, z);
+    sc.m.push([x, y, z, gier, 0, L, L, L]); sc.dat.push(alter, (rnd() - 0.5) * 2, ao, art === 'palmfarn' ? 0 : art === 'farn' ? 1 : art === 'ast' ? 3 : 2);
+  };
+  const stammBau = neuBau(), stammFern = neuBau();
+  const zaehl = { palmfarn: 0, baumfarn: 0, farn: 0, schachtelhalm: 0, araukarie: 0 };
+  const divergenzen = [];
+
+  // Palmfarn / Bennettit: Krone in Goldwinkel-Spirale, junge Wedel steil, alte hängend und braun
+  const palmfarn = (x, z, Hst, L, typ, held) => {
+    const y = H(x, z), px = pixel(L * 2, x, y, z), fein = held || lodVon(px, 140, 30);
+    const R = typ === 0 ? 0.24 + 0.1 * rnd() : 0.14 + 0.05 * rnd();
+    palmfarnStamm(fein === true ? stammBau : stammFern, x, y, z, Hst, R, typ, fein === true ? 44 : fein ? 10 : 5, fein === true ? 40 : fein ? 5 : 2, rnd);
+    const nf = Math.round(lerp(22, 36, rnd())), phi0 = rnd() * 6.28;
+    for (let k = 0; k < nf; k++) {
+      const a = k / (nf - 1), gier = phi0 + k * GOLD; if (k > 0 && zaehl.palmfarn === 0) divergenzen.push(gier - (phi0 + (k - 1) * GOLD));
+      let elev = lerp(68, -22, Math.pow(a, 0.85)) * RAD + (rnd() - 0.5) * 0.15, alter = a > 0.82 ? lerp(0.6, 1, (a - 0.82) / 0.18) : a * 0.25;
+      if (a > 0.9) elev = -55 * RAD + (rnd() - 0.5) * 0.3;
+      const rb = R * (0.35 + 0.45 * a), yb = y + Hst - 0.04 - a * 0.12;
+      legeWedel('palmfarn', x + Math.cos(-gier) * rb, yb, z + Math.sin(-gier) * rb, gier, elev, L * (0.8 + 0.25 * Math.sin(Math.PI * Math.min(1, a * 1.3))) * (0.9 + 0.2 * rnd()), alter, 0.35 + 0.5 * (1 - a), fein);
+    }
+    zaehl.palmfarn++;
+  };
+  const baumfarn = (x, z, Hst, L, held) => {
+    const y = H(x, z), px = pixel(Hst + L, x, y, z), fein = held || lodVon(px, 180, 45), R = 0.12 + 0.07 * rnd();
+    const top = baumfarnStamm(fein === true ? stammBau : stammFern, x, y, z, Hst, R, fein === true ? 18 : fein ? 6 : 4, fein === true ? 48 : fein ? 10 : 4, rnd);
+    const nf = Math.round(lerp(18, 26, rnd())), phi0 = rnd() * 6.28;
+    for (let k = 0; k < nf; k++) {
+      const a = k / (nf - 1), gier = phi0 + k * GOLD;
+      let elev = lerp(58, -25, Math.pow(a, 0.8)) * RAD + (rnd() - 0.5) * 0.14, alter = a * 0.3;
+      const rb = R * 0.8;
+      legeWedel('baumfarn', top[0] + Math.cos(-gier) * rb, top[1] - 0.05 - a * 0.1, top[2] + Math.sin(-gier) * rb, gier, elev, L * (0.85 + 0.25 * Math.sin(Math.PI * a)), alter, 0.4 + 0.4 * (1 - a), fein);
+    }
+    // Rock aus toten Wedeln, eng am Stamm hängend (Dicksonia)
+    for (let k = 0; k < 4; k++) { const gier = rnd() * 6.28; legeWedel('baumfarn', top[0] + Math.cos(-gier) * R, top[1] - 0.15, top[2] + Math.sin(-gier) * R, gier, -35 * RAD, L * 0.75, 0.92, 0.3, fein === true ? false : 'weit'); }
+    // Croziers: die jüngsten Wedel sind noch eingerollt
+    if (fein === true) for (let k = 0; k < 3; k++) { const sc = schar('crozier', crozierGestalt, 'blatt', true, x, z), gier = rnd() * 6.28; sc.m.push([top[0] + Math.cos(gier) * 0.05, top[1] - 0.04, top[2] + Math.sin(gier) * 0.05, gier, (rnd() - 0.5) * 0.4, 0.55 + rnd() * 0.3, 0.55 + rnd() * 0.3, 0.55 + rnd() * 0.3]); sc.dat.push(0.05, 0, 0.9, 2); }
+    zaehl.baumfarn++;
+  };
+  const farn = (x, z, L, held) => {
+    const y = H(x, z), px = pixel(L, x, y, z), fein = held || lodVon(px, 110, 22), nf = Math.round(lerp(7, 13, rnd())), phi0 = rnd() * 6.28;
+    for (let k = 0; k < nf; k++) {
+      const a = k / (nf - 1), gier = phi0 + k * GOLD, elev = lerp(70, 10, a) * RAD + (rnd() - 0.5) * 0.25;
+      legeWedel('farn', x + Math.cos(-gier) * 0.03, y - 0.02, z + Math.sin(-gier) * 0.03, gier, elev, L * (0.7 + 0.4 * rnd()), a > 0.85 ? 0.75 : a * 0.3, 0.3 + 0.5 * (1 - a), fein);
+    }
+    zaehl.farn++;
+  };
+  const halme = (x, z, n, Hm) => {
+    const y = H(x, z), pxh = pixel(Hm, x, y, z), fein = pxh > 60, mini = pxh < 18;
+    for (let k = 0; k < n; k++) {
+      const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 0.5 * Math.sqrt(n / 20), bv = Math.floor(rnd() * 3), sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r;
+      const key = 'halm:' + (fein ? 'nah:' : mini ? 'weit:' : 'fern:') + bv, h = Hm * (0.55 + 0.6 * rnd());
+      const sc = schar(key, () => halmGestalt([0.0, 0.06, 0.14][bv], 0.011, fein ? 8 : mini ? 3 : 4, fein ? 14 : mini ? 1 : 4), 'halm', !mini, sx, sz);
+      sc.m.push([sx, H(sx, sz) - 0.03, sz, rnd() * 6.28, (rnd() - 0.5) * 0.15, h, h, h]); sc.dat.push(rnd(), rnd() < 0.18 ? 1 : 0, 0, 3);
+    }
+    zaehl.schachtelhalm++;
+  };
+
+  // Komposition des Vordergrunds (gesetzte Helden, alles andere wächst aus dem Lebensraum)
+  palmfarn(2.15, -4.6, 0.75, 1.55, 0, true);
+  palmfarn(-1.65, -6.9, 0.45, 1.2, 0, true);
+  baumfarn(-3.3, -10.5, 4.6, 2.5, true);
+  baumfarn(7.4, -18.5, 5.8, 2.7, true);
+  palmfarn(7.5, -11.5, 2.2, 1.6, 1, true);
+  baumfarn(-8.5, -21, 3.9, 2.4, true);
+  farn(0.9, -3.4, 0.75, true); farn(-0.6, -4.2, 0.6, true); farn(3.6, -7.2, 0.9, true); farn(-2.9, -5.1, 0.85, true);
+  const frei = (x, z) => Math.hypot(x - 0.4, z + 30) < 0 ? false : !(Math.abs(x - 0.6 + z * 0.02) < 1.6 && z < -3 && z > -40);
+
+  // Wuchs aus dem Lebensraum: gejittertes Raster, Dichte = Lebensraum · Deckung
+  const saeen = (zelle, rmax, art, dichte, f) => {
+    const n = Math.ceil(rmax / zelle);
+    for (let iz = -n; iz <= 1; iz++) for (let ix = -n; ix <= n; ix++) {
+      const x = (ix + hash2(ix, iz, d.s + art.length * 7)) * zelle, z = (iz + hash2(ix, iz, d.s + art.length * 13 + 1)) * zelle;
+      const r = Math.hypot(x, z); if (r > rmax || r < 4 || !imBild(x, z, 0.3)) continue;
+      const y = H(x, z), w = lebensraum(d, art, x, z, y) * dichte * d.deckung;
+      if (hash2(ix, iz, d.s + art.length * 31 + 5) < w && frei(x, z)) f(x, z, y, r);
+    }
+  };
+  saeen(2.6, 120, 'farn', 0.8, (x, z) => farn(x, z, 0.5 + 0.6 * rnd(), false));
+  saeen(6.5, 260, 'palmfarn', 0.5, (x, z) => palmfarn(x, z, rnd() < 0.5 ? 0.3 + rnd() * 0.6 : 0.8 + rnd() * 1.8, 1.0 + rnd() * 0.6, rnd() < 0.55 ? 0 : 1, false));
+  saeen(9, 300, 'baumfarn', 0.35, (x, z) => baumfarn(x, z, 2.5 + rnd() * 4, 1.9 + rnd() * 0.8, false));
+  saeen(2.4, 300, 'schachtelhalm', 0.9, (x, z) => halme(x, z, 10 + Math.floor(rnd() * 40), 1.1 + rnd() * 1.4));
+  // Araukarien: hohe Stockwerke jenseits, Körper bis 1,8 km
+  {
+    const zelle = 15, rmax = 1500, n = Math.ceil(rmax / zelle);
+    for (let iz = -n; iz <= 0; iz++) for (let ix = -n; ix <= n; ix++) {
+      const x = (ix + hash2(ix, iz, d.s + 91)) * zelle, z = (iz + hash2(ix, iz, d.s + 92)) * zelle, r = Math.hypot(x, z);
+      if (r > rmax || r < 70 || !imBild(x, z, 0.12)) continue;
+      const y = H(x, z), w = lebensraum(d, 'araukarie', x, z, y) * 0.6 * d.deckung;
+      if (hash2(ix, iz, d.s + 93) >= w) continue;
+      const h = 22 + 22 * hash2(ix, iz, d.s + 94), alt = hash2(ix, iz, d.s + 95) < 0.55, pxh = pixel(h, x, y, z), stufe = pxh > 160 ? 2 : pxh > 45 ? 1 : 0;
+      const v = Math.floor(hash2(ix, iz, d.s + 98) * 3), sc = schar('arauk:' + (alt ? 'alt' : 'jung') + ':' + stufe + ':' + v, () => araukarieGestalt(alt, stufe, zufall((alt ? 7 : 8) + v * 101)), 'nadel', true, x, z);
+      const gier0 = hash2(ix, iz, d.s + 96) * 6.28;
+      sc.m.push([x, y - 0.3, z, gier0, 0, h, h, h]); sc.dat.push(hash2(ix, iz, d.s + 97), 0, 0, 4);
+      if (stufe >= 1) for (const [t, a, ast, el] of araukarieAeste(alt, zufall(ix * 7919 + iz * 104729 + d.s))) {
+        const g = a + gier0, L = ast * h * 1.15;
+        legeWedel('ast', x + Math.cos(-g) * 0.25, y - 0.3 + t * h, z + Math.sin(-g) * 0.25, g, el, L, 0.1 + 0.2 * hash2(ix, iz, d.s + 97), 0.5, lodVon(pixel(L, x, y + t * h, z), 160, 35));
+      }
+      zaehl.araukarie++;
+    }
+  }
+  // Streu: Kiesel, Zweige, gefallene Wedel im Nahbereich
+  for (let k = 0; k < 2600; k++) {
+    const r = 2.5 + Math.pow(rnd(), 1.7) * 26, a = (rnd() - 0.5) * (fovH + 0.4), x = Math.sin(a) * r, z = -Math.cos(a) * r, y = H(x, z);
+    if (y < d.pegel + 0.02) continue;
+    const u = rnd();
+    if (u < 0.55) { const v = Math.floor(rnd() * 3), s = 0.012 + Math.pow(rnd(), 3) * 0.07, sc = schar('stein:' + v, () => steinGestalt(v * 13 + 1), 'stein', s > 0.03, x, z); sc.m.push([x, y + s * 0.15, z, rnd() * 6.28, 0, s, s, s * (0.7 + rnd() * 0.6)]); sc.dat.push(rnd(), 0, 0, 5); }
+    else if (u < 0.85) { if (lebensraum(d, 'streu', x, z, y) < 0.15 && rnd() < 0.7) continue; const s = 0.15 + rnd() * 0.6, sc = schar('zweig', zweigGestalt, 'holz', true, x, z); sc.m.push([x, y, z, rnd() * 6.28, 0, s, s, s]); sc.dat.push(rnd(), 0, 0, 6); }
+    else if (rnd() < 0.3 && (lebensraum(d, 'streu', x, z, y) > 0.1 || rnd() < 0.25)) legeWedel(rnd() < 0.6 ? 'palmfarn' : 'farn', x, y + 0.03, z, rnd() * 6.28, 0, 0.5 + rnd() * 0.8, 0.85 + rnd() * 0.15, 0.6, r < 18 ? true : false);
+  }
+  // Sauropoden jenseits der Rinne: einer trinkt, zwei ziehen, ein Junges
+  const sauro = neuBau(); let sauroMasse = 0;
+  if (d.flora.sauropode > 0.5) {
+    const tiere = [
+      { x: -9, n: -0.55, gier: -0.75, s: 0.92, hebung: 0.0, hebungK: -0.2, kopf: -0.75, drehung: 0.35, schwanz: 0.1, schritt: 0.25 },
+      { x: 13, n: -2.1, gier: Math.PI + 0.35, s: 1.0, hebung: 0.25, hebungK: 0.05, kopf: -0.35, drehung: -0.2, schwanz: -0.12, schritt: 0.55 },
+      { x: 27, n: -2.3, gier: Math.PI + 0.2, s: 0.6, hebung: 0.3, hebungK: 0.04, kopf: -0.3, drehung: 0.25, schwanz: 0.15, schritt: -0.4 },
+      { x: -48, n: -3.4, gier: 0.5, s: 0.95, hebung: 0.4, hebungK: 0.06, kopf: -0.4, drehung: -0.3, schwanz: 0.05, schritt: 0.3 },
+    ];
+    // Lage quer zur Rinne in Halbbreiten (n < 0: jenseits); die Füße stehen im Bett oder am Ufer
+    for (const t of tiere) { const [zc, th] = rinne(d, t.x); t.z = zc + (t.n * d.B) / Math.cos(th); t.y = H(t.x, t.z) - 0.2; sauropodeGestalt(sauro, t, true); }
+  }
+  // Masse des Bauplans (Maßstab 1) aus dem Volumen der Gestalt, Dichte 0,8 t/m³ (Wedel 2005)
+  { const vb = neuBau(); sauropodeGestalt(vb, { x: 0, y: 0, z: 0, gier: 0, s: 1, hebung: 0.3, hebungK: 0, kopf: -0.3, drehung: 0, schwanz: 0, schritt: 0 }, true); sauroMasse = (volumen(fertig(vb, true)) * 0.8); }
+
+  // Scharen zu Typed Arrays
+  const out = [];
+  for (const [key, sc] of scharen) {
+    const n = sc.m.length, M = new Float32Array(n * 16);
+    sc.m.forEach((q, i) => matrix(M, i * 16, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]));
+    out.push({ name: key, gestalt: sc.gestalt, matrizen: M, daten: new Float32Array(sc.dat), anzahl: n, stoff: sc.stoff, schatten: sc.schatten });
+  }
+  S.schichten.scharen = out;
+  S.schichten.staemme = fertig(stammBau);
+  S.schichten.staemmeFern = fertig(stammFern);
+  S.schichten.sauropoden = fertig(sauro);
+  S.schichten.wasser = { hoehe: d.pegel };
+  S.zaehl = zaehl; S.divergenzen = divergenzen; S.sauroMasse_t = sauroMasse;
+  S.dreiecke = S.schichten.gelaende.dreiecke + S.schichten.staemme.dreiecke + S.schichten.staemmeFern.dreiecke + S.schichten.sauropoden.dreiecke + out.reduce((s, q) => s + q.gestalt.dreiecke * q.anzahl, 0);
+  return S;
+}
+
+// ── lehren: jedes Gesetz als Prüfung gegen eine Zahl aus der Quelle ──
+function lehren(p) {
+  const L = [], pr = (name, soll, ist, wahr, quelle) => L.push({ name, soll, ist: +(+ist).toFixed(4), wahr: !!wahr, quelle });
+  const d = derive(p);
+  const d0 = derive({ ...p, alter_Ma: 4567 });
+  pr('Junge Sonne: Leuchtkraft beim Start', '0,70 ± 0,03 L☉', d0.leuchtkraft, Math.abs(d0.leuchtkraft - 0.7) < 0.03, 'Gough 1981; Bahcall et al. 2001');
+  const d620 = derive({ ...p, alter_Ma: 620 });
+  pr('Tageslänge vor 620 Ma', '21,9 ± 0,4 h', d620.tag_h, Math.abs(d620.tag_h - 21.9) <= 0.4, 'Williams 2000 (Gezeiten-Rhythmite, Elatina)');
+  const deq = derive({ ...p, jahrestag: 80, ortszeit_h: d.tag_h / 2 });
+  pr('Sonnenhöhe Tagundnachtgleiche, Mittag', (90 - p.palaeobreite_grad).toFixed(1) + '° ± 0,8°', deq.sonne_hoehe_grad, Math.abs(deq.sonne_hoehe_grad - (90 - p.palaeobreite_grad)) < 0.8, 'sphärische Astronomie: h = 90° − φ + δ, δ(21.3.) ≈ 0');
+  pr('Rayleigh blau/rot', '(680/440)⁴ = 5,70 ± 0,1', d.betaR[2] / d.betaR[0], Math.abs(d.betaR[2] / d.betaR[0] - Math.pow(680 / 440, 4)) < 0.1, 'Rayleigh 1871: β ∝ λ⁻⁴');
+  pr('Globaltemperatur im Kimmeridgium', '17–24 °C', d.T_global, d.T_global > 17 && d.T_global < 24, 'Scotese et al. 2021: Spätjura ≈ 20 °C');
+  // Mäander: gemessene Wellenlänge der gebauten Mittellinie
+  { let ex = []; for (let i = 1; i < d.flussZ.length - 1; i++) if (d.flussZ[i] > d.flussZ[i - 1] && d.flussZ[i] >= d.flussZ[i + 1]) ex.push(d.fluss_x0 + i * d.fluss_dx);
+    const lam = ex.length > 2 ? (ex[ex.length - 2] - ex[1]) / (ex.length - 3) : 0;
+    pr('Mäanderwellenlänge / Breite', '10–14', lam / d.w, lam / d.w >= 10 && lam / d.w <= 14, 'Leopold & Wolman 1960: λ ≈ 11 w'); }
+  { let tief = 0; for (let n = -d.B; n <= d.B; n += 0.25) { const [zc] = rinne(d, 0); tief = Math.max(tief, -gelaendeHoehe(d, 0, zc + n, 0.5)); }
+    const wd = d.w / tief; pr('Rinne Breite / Tiefe (gebaut)', '10–40', wd, wd >= 10 && wd <= 40, 'Schumm 1960: Sandbettflüsse'); }
+  pr('Rippelwellenlänge / Korn', '≈ 1000 (600–1500)', d.rippelL / d.korn, d.rippelL / d.korn >= 600 && d.rippelL / d.korn <= 1500, 'Yalin 1985; Baas 1999');
+  pr('Rippelindex λ/H', '8–15', d.rippelL / d.rippelH, d.rippelL / d.rippelH >= 8 && d.rippelL / d.rippelH <= 15, 'Allen 1968');
+  pr('Kapillarsaum Feinsand', '0,1–1,0 m', d.kapillar, d.kapillar > 0.1 && d.kapillar < 1.0, 'Lane & Washburn 1946: Feinsand 0,4 m');
+  pr('Blütenpflanzen im Kimmeridgium', '0', d.flora.bedecktsamer, d.flora.bedecktsamer === 0, 'Herendeen et al. 2017');
+  pr('Gräser im Kimmeridgium', '0', d.flora.gras, d.flora.gras === 0, 'Prasad et al. 2005; Strömberg 2011');
+  const S = build(p, { breite_px: 480, hoehe_px: 270, px_dreieck: 3 });
+  const dv = S.divergenzen.map((g) => (((g / RAD) % 360) + 360) % 360);
+  const dvm = dv.length ? dv.reduce((a, b) => a + b, 0) / dv.length : 0;
+  pr('Divergenzwinkel der Wedelkrone', '137,5° ± 0,5°', dvm, Math.abs(dvm - 137.5) < 0.5, 'Fibonacci-Phyllotaxis (Jean 1994)');
+  pr('Sauropode Diplodocus: Masse aus Volumen', '10–17 t', S.sauroMasse_t, S.sauroMasse_t >= 10 && S.sauroMasse_t <= 17, 'Benson et al. 2014; Campione & Evans 2012 (12–16 t)');
+  const g1 = build(p, { breite_px: 1920, hoehe_px: 1080, px_dreieck: 3, nurGelaende: true }).schichten.gelaende.dreiecke;
+  const g2 = build(p, { breite_px: 960, hoehe_px: 540, px_dreieck: 3, nurGelaende: true }).schichten.gelaende.dreiecke;
+  pr('Geländedreiecke folgen den Pixeln (4× Pixel)', '3–5× Dreiecke', g1 / g2, g1 / g2 >= 3 && g1 / g2 <= 5, 'Bauregel: Dreieck ≈ 3 px');
+  return L;
+}
+const KERN = { PARAMETER, werte, derive, build, lehren };
+if (typeof module !== 'undefined') module.exports = KERN;
+// KERN-ENDE
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BÜHNE: three.js r184 · WebGPURenderer · Stoff und Licht als TSL-Knoten
+// ─────────────────────────────────────────────────────────────────────────────
+import * as THREE from 'three/webgpu';
+import { Fn, uniform, attribute, float, vec2, vec3, vec4, positionWorld, positionView, normalView, normalViewGeometry, normalWorld, cameraPosition,
+  dot, normalize, length, mix, smoothstep, clamp, max, min, exp, pow, abs, sin, cos, fract, floor, sqrt, cross, sign, dFdx, dFdy, asin,
+  mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, fog, pass, renderOutput, screenUV, screenCoordinate, hash, time, select, PI, reflector, luminance, frameId } from 'three/tsl';
+
+const hud = document.getElementById('hud');
+const q = new URLSearchParams(location.search);
+const p = werte(PARAMETER);
+for (const e of PARAMETER) if (q.has(e.name)) p[e.name] = +q.get(e.name);
+const W = +q.get('w') || Math.round(innerWidth * Math.min(devicePixelRatio, 1.5)), Hh = +q.get('h') || Math.round(innerHeight * Math.min(devicePixelRatio, 1.5));
+const t0 = performance.now();
+const WELT = build(p, { breite_px: W, hoehe_px: Hh, px_dreieck: +q.get('px') || 2.5 });
+const tBau = performance.now() - t0;
+const d = WELT.d;
+
+const renderer = new THREE.WebGPURenderer({ antialias: false, reversedDepthBuffer: q.get('tiefe') === 'umgekehrt', logarithmicDepthBuffer: q.get('tiefe') !== 'umgekehrt', trackTimestamp: true });
+await renderer.init();
+renderer.setPixelRatio(1); renderer.setSize(W, Hh, false);
+renderer.toneMapping = q.get('tm') === 'agx' ? THREE.AgXToneMapping : q.get('tm') === 'neutral' ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = +q.get('belichtung') || 2.2;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(d.kamera.fovV / RAD, W / Hh, 0.08, 45000);
+camera.position.set(...WELT.kamera); camera.rotation.set(d.kamera.neigung, 0, 0);
+
+// ── Uniforms: ein Licht-Gesetz für Himmel, Sonne, Luft ──
+const U = {
+  sonne: uniform(new THREE.Vector3(...d.sonne)), sonneOben: uniform(new THREE.Vector3(...d.sonneOben)), sonneBoden: uniform(new THREE.Vector3(...d.sonneBoden)),
+  betaR: uniform(new THREE.Vector3(...d.betaR)), betaM: uniform(d.betaM), HR: uniform(d.HR), HM: uniform(d.HM), g: uniform(d.g), vielfach: uniform(d.vielfach),
+  sand: uniform(new THREE.Vector3(...d.sand)), schlamm: uniform(new THREE.Vector3(...d.schlamm)), pegel: uniform(d.pegel), rippelL: uniform(d.rippelL), rippelH: uniform(d.rippelH),
+  sigma2: uniform(d.glanzSigma2), trocken: uniform(d.trockenheit), kamY: uniform(WELT.kamera[1]),
+};
+const E_SONNE = 3.0; // Bestrahlungsstärke-Maßstab (Belichtung gleicht aus)
+
+// Kasten & Young: Luftmasse
+const luftmasseT = Fn(([sinH]) => { const hg = asin(clamp(sinH, 0.0, 1.0)).mul(57.29578); return float(1).div(max(sinH, 0.0).add(pow(hg.add(6.07995), -1.6364).mul(0.50572))); });
+// Phasenfunktionen
+const phaseRayleigh = Fn(([mu]) => mu.mul(mu).add(1).mul(3 / (16 * Math.PI)));
+const phaseMie = Fn(([mu, g]) => { const g2 = g.mul(g); return g2.oneMinus().div(pow(g2.add(1).sub(g.mul(mu).mul(2)), 1.5).mul(4 * Math.PI)); });
+// Himmelslicht: Einfachstreuung Rayleigh + Mie entlang der Luftmasse (= himmelJS im Kern)
+const himmelLicht = Fn(([dir]) => {
+  const mu = dot(dir, U.sonne), m = luftmasseT(dir.y);
+  const tau = U.betaR.mul(U.HR).add(vec3(U.betaM.mul(1.11).mul(U.HM))).mul(m);
+  const streu = U.betaR.mul(U.HR).mul(phaseRayleigh(mu)).add(vec3(U.betaM.mul(U.HM).mul(phaseMie(mu, U.g)))).mul(m);
+  const L = U.sonneOben.mul(streu).mul(exp(tau.negate()).oneMinus()).div(max(tau, vec3(1e-5))).add(U.sonneOben.mul(U.betaR).mul(U.HR).mul(U.vielfach));
+  // Sonnenscheibe mit Randverdunklung (Eddington)
+  const c = dot(dir, U.sonne), r = clamp(float(1).sub(c).div(1 - Math.cos(0.267 * RAD)), 0, 1);
+  const scheibe = select(c.greaterThan(Math.cos(0.267 * RAD)), sqrt(r.oneMinus()).mul(0.6).add(0.4).mul(2200), float(0));
+  const boden = smoothstep(-0.02, 0.0, dir.y);
+  return L.add(U.sonneBoden.mul(scheibe).mul(boden)).mul(E_SONNE);
+});
+// Luftperspektive: Transmission über die Strecke, Einstreuung mit Höhenprofil der Teilchen
+const luftStrecke = Fn(() => {
+  const dv = positionWorld.sub(cameraPosition), s = length(dv), dir = dv.div(max(s, 1e-3));
+  const yM = positionWorld.y.add(cameraPosition.y).mul(0.5).max(0);
+  const rhoR = exp(yM.negate().div(U.HR)), rhoM = exp(yM.negate().div(U.HM));
+  const bR = U.betaR.mul(rhoR), bM = U.betaM.mul(rhoM);
+  const tau = bR.add(vec3(bM.mul(1.11))).mul(s);
+  const mu = dot(dir, U.sonne);
+  const ein = bR.mul(phaseRayleigh(mu)).add(vec3(bM.mul(phaseMie(mu, U.g)))).div(bR.add(vec3(bM.mul(1.11))));
+  const L = U.sonneOben.mul(ein.add(U.betaR.mul(U.HR).mul(U.vielfach))).mul(exp(tau.negate()).oneMinus()).mul(E_SONNE);
+  const f = exp(tau.y.negate()).oneMinus();
+  return vec4(L.div(max(f, 1e-4)), f);
+});
+const luft = luftStrecke(); scene.fogNode = fog(luft.xyz, luft.w);
+
+// Himmel als Kugel (der Shader gibt Licht, keine Gestalt)
+{
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+  m.fog = false;
+  m.colorNode = himmelLicht(normalize(positionWorld.sub(cameraPosition)));
+  const kugel = new THREE.Mesh(new THREE.SphereGeometry(40000, 96, 48), m);
+  kugel.position.copy(camera.position); kugel.frustumCulled = false; kugel.renderOrder = -1;
+  scene.add(kugel);
+}
+// Sonne + Himmelslicht (Halbkugel), beide aus demselben Gesetz
+const sonneV = new THREE.Vector3(...d.sonne);
+const sonneL = new THREE.DirectionalLight(new THREE.Color(...d.sonneBoden.map((v) => v / Math.max(...d.sonneBoden))), E_SONNE * Math.max(...d.sonneBoden));
+const fokus = new THREE.Vector3(0.5, 0, -15);
+sonneL.position.copy(fokus).addScaledVector(sonneV, 300); sonneL.target.position.copy(fokus);
+sonneL.castShadow = true; sonneL.shadow.mapSize.set(4096, 4096);
+Object.assign(sonneL.shadow.camera, { left: -30, right: 30, top: 22, bottom: -22, near: 200, far: 420 });
+sonneL.shadow.bias = -0.0004; sonneL.shadow.normalBias = 0.025; sonneL.shadow.radius = 2;
+scene.add(sonneL, sonneL.target);
+const hm = d.himmelMittel, hmMax = Math.max(...hm);
+const himmelL = new THREE.HemisphereLight(new THREE.Color(...hm.map((v) => v / hmMax)), new THREE.Color(...d.sand.map((v, i) => v * d.sonneBoden[i])), Math.PI * hmMax * E_SONNE);
+scene.add(himmelL);
+
+// Normale aus einer Höhenfunktion im Schirmraum (Mikkelsen, Oberflächengradient) — das Korn der Oberfläche
+const kornNormale = Fn(([h]) => {
+  const N = normalViewGeometry, dpx = dFdx(positionView), dpy = dFdy(positionView);
+  const r1 = cross(dpy, N), r2 = cross(N, dpx), det = dot(dpx, r1);
+  const grad = sign(det).mul(dFdx(h).mul(r1).add(dFdy(h).mul(r2)));
+  return normalize(abs(det).mul(N).sub(grad));
+});
+// Lekner & Dorf 1988: nasser Sand ist dunkler (innere Totalreflexion im Wasserfilm, n = 1,33)
+const nassDunkel = Fn(([A, nass]) => { const ri = 1 - 0.98 / (1.33 * 1.33); const Aw = A.mul(0.98 * (1 - ri)).div(A.mul(-ri).add(1).mul(1.33 * 1.33)); return mix(A, Aw, nass); });
+// Rippel als Stoff in der Ferne (die Gestalt trägt sie nah; hier nur, wo das Gitter sie nicht mehr fasst)
+const rippelFern = Fn(([P]) => {
+  const ph = P.x.mul(0.8).sub(P.z.mul(0.6)).div(U.rippelL.mul(0.45)).add(mx_noise_float(P.xz.mul(0.7)).mul(0.9));
+  const fw = length(vec2(dFdx(ph), dFdy(ph)));
+  return fract(ph).mul(1.4).min(fract(ph).oneMinus().mul(3.3)).mul(U.rippelH.mul(0.25)).mul(smoothstep(0.6, 0.25, fw)).mul(smoothstep(0.08, 0.02, fw).oneMinus());
+});
+// Sand, Schlamm, Streu, Nässe
+const sandStoff = (() => {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const merk = attribute('merk', 'vec3'), P = positionWorld;
+  const flecken = mx_fractal_noise_float(P.xz.mul(0.18), 4, 2.0, 0.5, 1.0), fein = mx_noise_float(P.xz.mul(7.0));
+  const korn = mx_noise_float(P.xz.mul(260.0)).mul(0.5).add(mx_noise_float(P.xz.mul(41.0)).mul(0.5));
+  let A = mix(U.sand, U.schlamm, merk.z.mul(0.8)).mul(flecken.mul(0.22).add(0.95)).mul(fein.mul(0.05).add(1)).mul(korn.mul(0.08).add(1));
+  // Streu: Blattreste und Holzstückchen auf dem Boden unter den Pflanzen
+  const streuN = mx_worley_noise_float(P.xz.mul(5.5)).add(mx_noise_float(P.xz.mul(2.2)).mul(0.3));
+  const streu = smoothstep(0.62, 0.38, streuN.sub(merk.y.max(0).mul(0.45)).add(0.25)).mul(merk.y.max(0).mul(1.2).min(1));
+  const streuF = mix(vec3(0.16, 0.11, 0.06), vec3(0.3, 0.24, 0.13), mx_noise_float(P.xz.mul(13.0)).mul(0.5).add(0.5));
+  A = mix(A, streuF, streu.mul(0.85));
+  // fern als Fläche: Wald jenseits (merk.y < 0)
+  const wald = merk.y.min(0).negate();
+  A = mix(A, vec3(0.035, 0.05, 0.025).mul(mx_noise_float(P.xz.mul(0.02)).mul(0.4).add(1)), wald);
+  m.colorNode = nassDunkel(A, merk.x);
+  m.roughnessNode = mix(float(0.92), float(0.42), pow(merk.x, 3.0));
+  const h = korn.mul(0.0012).add(rippelFern(P)).add(fein.mul(0.004));
+  m.normalNode = kornNormale(h);
+  return m;
+})();
+// Blatt: Chlorophyll, Alterung (gelb → braun), Spitzenbräune der Trockenzeit, Mittelrippe — Licht geht durch den Stoff
+const blattFarbe = Fn(([gruen]) => {
+  const wd = attribute('merk', 'vec3'), id = attribute('iDaten', 'vec4'), P = positionWorld;
+  const alter = id.x, jit = id.y, ao = id.z;
+  let c = gruen.mul(jit.mul(0.12).add(1)).mul(mx_noise_float(P.mul(3.0)).mul(0.12).add(1));
+  c = mix(c, vec3(0.32, 0.27, 0.07), smoothstep(0.5, 0.78, alter));
+  c = mix(c, vec3(0.2, 0.12, 0.055), smoothstep(0.78, 0.96, alter));
+  const spitze = smoothstep(0.78, 1.0, wd.y).mul(U.trocken).mul(0.75).mul(smoothstep(0.3, 1.0, wd.x));
+  c = mix(c, vec3(0.28, 0.2, 0.08), spitze);
+  c = mix(c, c.mul(1.35).add(vec3(0.02, 0.02, 0.0)), smoothstep(0.2, 0.0, abs(wd.z)).mul(select(wd.z.lessThan(2.5), float(1), float(0))));
+  // Rhachis und Fiederachsen: grünbraun
+  c = select(wd.z.greaterThan(2.5), mix(vec3(0.12, 0.11, 0.05), vec3(0.2, 0.14, 0.07), alter), c);
+  // Crozier: braune Spreuschuppen
+  c = select(abs(wd.z.sub(2.0)).lessThan(0.1), mix(vec3(0.16, 0.2, 0.06), vec3(0.24, 0.13, 0.06), mx_noise_float(P.mul(60.0)).mul(0.5).add(0.5)), c);
+  return c.mul(float(1).sub(ao.mul(0.45).mul(smoothstep(0.7, 0.1, wd.x))));
+});
+const blattStoff = (art) => {
+  const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });
+  const gruen = [vec3(0.05, 0.095, 0.025), vec3(0.075, 0.12, 0.035), vec3(0.07, 0.115, 0.035), vec3(0.022, 0.036, 0.02)][art];
+  const c = blattFarbe(gruen);
+  m.colorNode = c;
+  m.roughnessNode = float([0.42, 0.62, 0.58, 0.7][art]);
+  m.thicknessColorNode = c.mul(vec3(1.15, 1.2, 0.6));
+  m.thicknessDistortionNode = float(0.25); m.thicknessAmbientNode = float(0.0); m.thicknessAttenuationNode = float(1.0);
+  m.thicknessPowerNode = float(6.0); m.thicknessScaleNode = float(1.6);
+  return m;
+};
+// Rinde: Blattbasen-Polster (Palmfarn), Faser und Wurzelmantel (Baumfarn)
+const rindeStoff = (() => {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const rd = attribute('merk', 'vec3'), P = positionWorld;
+  const n = mx_noise_float(P.mul(vec3(30, 4, 30))).mul(0.5).add(0.5), n2 = mx_noise_float(P.mul(140.0)).mul(0.5).add(0.5);
+  const palm = mix(vec3(0.075, 0.06, 0.04), vec3(0.24, 0.19, 0.12).mul(n.mul(0.4).add(0.8)), rd.x).mul(n2.mul(0.3).add(0.85));
+  const baum = mix(vec3(0.06, 0.045, 0.03), vec3(0.15, 0.1, 0.06), n).mul(rd.x.mul(0.7).add(1)).mul(n2.mul(0.35).add(0.8));
+  m.colorNode = select(rd.z.lessThan(1.5), palm, baum);
+  m.roughnessNode = float(0.88);
+  m.normalNode = kornNormale(n.mul(0.004).add(n2.mul(0.0015)));
+  return m;
+})();
+const halmStoff = (() => {
+  const m = new THREE.MeshSSSNodeMaterial();
+  const hd = attribute('merk', 'vec3'), id = attribute('iDaten', 'vec4'), P = positionWorld;
+  const gr = mix(vec3(0.07, 0.1, 0.035), vec3(0.13, 0.13, 0.05), id.x).mul(mx_noise_float(P.mul(vec3(8, 1, 8))).mul(0.2).add(1));
+  const rille = sin(P.x.add(P.z).mul(0).add(attribute('merk', 'vec3').y)).mul(0);
+  let c = mix(gr, vec3(0.05, 0.045, 0.03), hd.y.add(rille));
+  c = select(hd.x.greaterThan(0.93).and(id.y.greaterThan(0.5)), vec3(0.2, 0.15, 0.07), c); // Sporenähre
+  m.colorNode = c; m.roughnessNode = float(0.5);
+  m.thicknessColorNode = c.mul(vec3(1.0, 1.4, 0.5)); m.thicknessPowerNode = float(6); m.thicknessScaleNode = float(1.6); m.thicknessAttenuationNode = float(1);
+  return m;
+})();
+const nadelStoff = (() => {
+  const m = new THREE.MeshSSSNodeMaterial();
+  const nd = attribute('merk', 'vec3'), id = attribute('iDaten', 'vec4'), P = positionWorld;
+  const n = mx_noise_float(P.mul(0.9)).mul(0.5).add(0.5);
+  const c = select(nd.x.greaterThan(0.5), mix(vec3(0.035, 0.055, 0.025), vec3(0.07, 0.085, 0.035), n.mul(id.x.mul(0.5).add(0.5))), vec3(0.09, 0.07, 0.05));
+  m.colorNode = c; m.roughnessNode = float(0.85);
+  m.thicknessColorNode = c.mul(vec3(1.2, 1.3, 0.7)).mul(nd.x); m.thicknessPowerNode = float(4); m.thicknessScaleNode = float(1.2); m.thicknessDistortionNode = float(0.5); m.thicknessAttenuationNode = float(1);
+  return m;
+})();
+const steinStoff = (() => { const m = new THREE.MeshStandardNodeMaterial(); const id = attribute('iDaten', 'vec4'); const P = positionWorld; m.colorNode = mix(vec3(0.33, 0.27, 0.2), vec3(0.45, 0.38, 0.3), id.x).mul(mx_noise_float(P.mul(90.0)).mul(0.15).add(0.92)); m.roughnessNode = float(0.8); return m; })();
+const holzStoff = (() => { const m = new THREE.MeshStandardNodeMaterial(); const id = attribute('iDaten', 'vec4'); m.colorNode = mix(vec3(0.14, 0.1, 0.065), vec3(0.3, 0.24, 0.17), id.x); m.roughnessNode = float(0.9); return m; })();
+// Haut: Schuppenrosetten (Worley), Gegenschattierung, Schlamm an den Beinen bis über die Wasserlinie
+const hautStoff = (() => {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const P = positionWorld, hm = attribute('merk', 'vec3');
+  const sch = mx_worley_noise_float(P.mul(7.0)), gross = mx_noise_float(P.mul(0.6)).mul(0.5).add(0.5);
+  let c = mix(vec3(0.17, 0.15, 0.12), vec3(0.27, 0.23, 0.18), smoothstep(0.2, -0.6, normalWorld.y)).mul(gross.mul(0.3).add(0.85));
+  c = c.mul(sch.mul(0.35).add(0.8));
+  const schl = smoothstep(U.pegel.add(1.2), U.pegel.add(0.3), P.y);
+  c = mix(c, vec3(0.13, 0.1, 0.07), schl.mul(0.85));
+  m.colorNode = c; m.roughnessNode = mix(float(0.75), float(0.35), schl);
+  m.normalNode = kornNormale(sch.mul(0.02).add(mx_noise_float(P.mul(vec3(2.5, 9, 2.5))).mul(0.012)));
+  return m;
+})();
+
+// Wasser: Spiegel mit Wellenverzerrung, Fresnel (n = 1,333), trübe Fracht, Sonnenglitzern nach Cox & Munk
+const spiegel = reflector({ resolutionScale: +q.get('spiegel') || 0.5 });
+spiegel.target.rotateX(-Math.PI / 2); spiegel.target.position.y = d.pegel; scene.add(spiegel.target);
+const wasserStoff = (() => {
+  const m = new THREE.MeshBasicNodeMaterial();
+  const P = positionWorld, t = time.mul(0.35);
+  const wx = mx_noise_float(vec3(P.x.mul(0.9), P.z.mul(2.2), t)).add(mx_noise_float(vec3(P.x.mul(3.1), P.z.mul(5.3), t.mul(1.7))).mul(0.4));
+  const wz = mx_noise_float(vec3(P.x.mul(1.1).add(31), P.z.mul(2.0), t)).add(mx_noise_float(vec3(P.x.mul(2.7), P.z.mul(6.1).add(7), t.mul(1.5))).mul(0.4));
+  const N = normalize(vec3(wx.mul(0.05), 1, wz.mul(0.05)));
+  const V = normalize(cameraPosition.sub(P)), cosV = max(dot(N, V), 0.001);
+  const F = pow(cosV.oneMinus(), 5).mul(0.98).add(0.02);
+  spiegel.uvNode = spiegel.uvNode.add(vec2(wx, wz).mul(0.012).div(length(cameraPosition.sub(P)).mul(0.02).add(1)));
+  const ref = spiegel.rgb;
+  // Glitzern: Facettenverteilung nach Cox & Munk, σ² = 0,003 + 0,00512·U
+  const Hn = normalize(U.sonne.add(V)), hy = max(Hn.y, 0.01), tan2 = hy.mul(hy).oneMinus().div(hy.mul(hy));
+  const pf = exp(tan2.negate().div(U.sigma2)).div(U.sigma2.mul(Math.PI).mul(pow(hy, 4)));
+  const glanz = U.sonneBoden.mul(pf).mul(F).div(cosV.mul(4)).mul(E_SONNE).mul(0.5);
+  const koerper = vec3(0.085, 0.075, 0.05).mul(U.sonneBoden.mul(max(U.sonne.y, 0)).add(vec3(...hm).mul(Math.PI))).mul(E_SONNE / Math.PI);
+  m.colorNode = q.get('dbg') === 'spiegel' ? ref : mix(koerper, ref, F.mul(0.85).add(0.1)).add(glanz);
+  return m;
+})();
+
+// ── Gestalt → Szene ──
+function geo(g) {
+  const b = new THREE.BufferGeometry();
+  b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3));
+  b.setAttribute('merk', new THREE.BufferAttribute(g.merk, 3)); b.setIndex(new THREE.BufferAttribute(g.idx, 1));
+  b.computeBoundingSphere(); return b;
+}
+const L_ = WELT.schichten;
+{ const m = new THREE.Mesh(geo(L_.gelaende), sandStoff); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+{ const m = new THREE.Mesh(geo(L_.staemme), rindeStoff); m.castShadow = m.receiveShadow = true; scene.add(m); }
+{ const m = new THREE.Mesh(geo(L_.staemmeFern), rindeStoff); m.castShadow = m.receiveShadow = true; scene.add(m); }
+if (L_.sauropoden.dreiecke) { const m = new THREE.Mesh(geo(L_.sauropoden), hautStoff); m.castShadow = m.receiveShadow = true; scene.add(m); }
+{
+  const wg = new THREE.PlaneGeometry(9000, 9000, 1, 1); wg.rotateX(-Math.PI / 2);
+  const w = new THREE.Mesh(wg, wasserStoff); w.position.set(0, d.pegel, -4500 + 3); w.receiveShadow = false; scene.add(w);
+}
+const STOFFE = { blatt: [blattStoff(0), blattStoff(1), blattStoff(2), blattStoff(3)], halm: halmStoff, nadel: nadelStoff, stein: steinStoff, holz: holzStoff };
+for (const sc of L_.scharen) {
+  const g = geo(sc.gestalt);
+  g.setAttribute('iDaten', new THREE.InstancedBufferAttribute(sc.daten, 4));
+  const art = sc.name.startsWith('palmfarn') ? 0 : sc.name.startsWith('farn') ? 1 : sc.name.startsWith('ast') ? 3 : 2;
+  const mat = sc.stoff === 'blatt' ? STOFFE.blatt[art] : STOFFE[sc.stoff];
+  const m = new THREE.InstancedMesh(g, mat, sc.anzahl);
+  m.instanceMatrix.array.set(sc.matrizen); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
+  m.castShadow = sc.schatten; m.receiveShadow = true; scene.add(m);
+}
+
+// ── Bild: Szene → Objektiv (cos⁴-Randabfall) → AgX → Filmkorn ──
+const pipeline = new THREE.RenderPipeline(renderer);
+const szene = pass(scene, camera, { samples: +q.get('msaa') || 4 });
+const roh = szene.getTextureNode('output');
+const film = Fn(() => {
+  const asp = W / Hh, off = screenUV.sub(0.5).mul(vec2(asp, 1)).mul(2 * Math.tan(d.kamera.fovV / 2));
+  const r2 = dot(off, off), cos4 = float(1).div(r2.add(1).mul(r2.add(1)));
+  const lin = roh.rgb.mul(cos4.mul(0.55).add(0.45));
+  const tm = renderOutput(vec4(lin, 1)).rgb;
+  const k = hash(screenCoordinate.xy.add(vec2(frameId.mod(64).mul(17.0), 3.1)).dot(vec2(1, 1913))).sub(0.5);
+  return vec4(tm.add(k.mul(0.028).mul(smoothstep(0.0, 0.25, luminance(tm)).mul(smoothstep(1.0, 0.6, luminance(tm))))), 1);
+});
+pipeline.outputNode = film();
+pipeline.outputColorTransform = false;
+
+// ── Laufen: rechnet nur, solange der Tab sichtbar ist (rAF) ──
+let ms = [], gpu = [], frames = 0, laufend = q.get('lauf') === '1';
+const lehrenErgebnis = q.has('lehren') ? lehren(p) : null;
+function info() {
+  const r = renderer.info.render;
+  const lw = lehrenErgebnis ? `\nlehren ${lehrenErgebnis.filter((x) => x.wahr).length} von ${lehrenErgebnis.length} wahr` : '';
+  const cpu = ms.length ? (ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(1) : '–', g = gpu.length ? (gpu.reduce((a, b) => a + b, 0) / gpu.length).toFixed(1) : '–';
+  hud.textContent = `Erde · ${p.alter_Ma} Ma · Sonne ${d.sonne_hoehe_grad.toFixed(1)}° · Tag ${d.tag_h.toFixed(2)} h · CO₂ ${d.co2_ppm} ppm · ${d.T_global.toFixed(1)} °C\n` +
+    `${W}×${Hh} · Dreiecke gebaut ${(WELT.dreiecke / 1e6).toFixed(2)} M · gezeichnet ${(r.triangles / 1e6).toFixed(2)} M · Aufrufe ${r.drawCalls ?? r.calls} · Bau ${tBau.toFixed(0)} ms · GPU ${g} ms · CPU ${cpu} ms` + lw;
+  if (q.has('clean')) hud.style.display = 'none';
+}
+async function bild() {
+  const a = performance.now();
+  pipeline.render();
+  ms.push(performance.now() - a); if (ms.length > 30) ms.shift();
+  frames++;
+  if (renderer.backend.trackTimestamp && frames % 4 === 0) { try { await renderer.resolveTimestampsAsync(THREE.TimestampQuery.RENDER); const t = renderer.info.render.timestamp; if (t) { gpu.push(t); if (gpu.length > 20) gpu.shift(); } } catch (e) {} }
+}
+async function schleife() { await bild(); info(); if (laufend || frames < 40) requestAnimationFrame(schleife); }
+requestAnimationFrame(schleife);
+window.ERDE = { WELT, lehren: () => lehren(p), d, renderer, scene, camera,
+  async speichern(name = 'bild.jpg', ort = '') {
+    pipeline.render();
+    const blob = await new Promise((res) => renderer.domElement.toBlob(res, 'image/jpeg', 0.93));
+    const r = await fetch('/speichern?name=' + name + (ort ? '&ort=' + ort : ''), { method: 'POST', body: blob });
+    return r.text();
+  } };
+</script>
+</body>
+</html>

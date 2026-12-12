@@ -9,3 +9,4 @@ groesse · C479 · 12.12.2026
 sprache · C684 · 12.12.2026
 motorrad · B23 B23a · 25.10.2026
 aufzug · B24 B24a · 12.12.2026
+erde · C755 · 12.12.2026
