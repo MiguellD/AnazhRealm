@@ -449,8 +449,24 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         });
         return console.log(`ENTWURF BLÄTTER · eine Kamera ${z.filter((x) => x.eine).length} von ${z.length}\n${z.map((x) => x.zeile).join("\n")}`);
     }
+    // (werkzeug1, A78) `entwurf bild --alle`: EIN Ruf legt Maske, Bühne und zweites Foto jedes Entwurfs am Werktisch dieses Baums — je
+    // Ordner eine Zeile, der Kopf zählt die zweiten Fotos (das Foto im Licht der Welt) und nennt, warum eines fehlt
+    if (cmd === "entwurf" && a[0] === "bild" && hat("alle")) {
+        const fs = require("fs");
+        const ord = path.join(root, "artifacts", "entwurf");
+        const namen = fs.readdirSync(ord).filter((n) => fs.existsSync(path.join(ord, n, "index.html")));
+        const z = [];
+        for (const g of namen) {
+            const t0 = Date.now();
+            const k = await WERKBANK_NAMEN.entwurfBild(g, { port: hat("port") ? PORT : null }).then((s) => ({ s }), (e) => ({ fehler: String(e.message || e).split("\n")[0] })); // prettier-ignore
+            const welt = fs.existsSync(path.join(ord, g, "bild-welt.png"));
+            const grund = k.fehler ? k.fehler.slice(0, 160) : welt ? "" : ((k.s.match(/IM LICHT DER WELT GERECHNET \(([^)]*)\)/) || k.s.match(/BÜHNE FEHLT[^—\n]*/) || [k.s.split("\n")[0]])[1] || "").slice(0, 120); // prettier-ignore
+            z.push({ welt, zeile: `${g.padEnd(22)} ${welt ? "ZWEITES FOTO" : "ohne       "} ${String(Date.now() - t0).padStart(6)} ms${grund ? " · " + grund : ""}` });
+        }
+        return console.log(`ENTWURF BILD --alle · zweites Foto ${z.filter((x) => x.welt).length} von ${z.length} · am Werktisch, nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`); // prettier-ignore
+    }
     if (cmd === "entwurf") {
-        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
+        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] · entwurf bild --alle');
         return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
     }
     if (cmd === "schritt" || cmd === "schritte") {
