@@ -2684,8 +2684,7 @@ class AnazhRealm_stoff_material {
         // wo der Grund liegt: der Fels der Steile, der Schutt und die Höhle tragen ihn nicht (das Gewicht des Fels-Stoffs, gelaende-
         // core `felsStoff`: max(1 − Himmel, Steile + Schutt)), wie bis hier, als die Farbe ihn vor dem Fels trug. Die Decke ist ein
         // GEWICHT (`schnee`), die Farbe trägt sie nicht: der Stoff legt sie über den Belag der Wege-Karte (`_schneeUeberBelag`).
-        this._ensureHydroSurfaceMaterial();
-        const HU = this.state.hydroSurfaceUniforms;
+        const HU = this._hydroUniformen();
         if (!HU || !HU.eisSchnee)
             throw new Error("Boden-Stoff: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
         const FN = AnazhRealm.FELS_STOFF.netz;

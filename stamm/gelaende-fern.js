@@ -2537,8 +2537,7 @@ class AnazhRealm_gelaende_fern {
     // der Welt (`_weltLicht`) und im Glanz des Wasser-Stoffs (`hydroSurfaceUniforms`), sein Eis an der Säule des
     // Fern-Wassers (`FAR_WATER.depth`, `_eisDeckung`). Ohne Wasser-Stoff bricht er laut.
     _fernWasserBlickNode(_T) {
-        this._ensureHydroSurfaceMaterial();
-        const U = this.state.hydroSurfaceUniforms;
+        const U = this._hydroUniformen();
         if (!U || !U.sunCol || !U.sunDir || !U.light || !U.eisNull || !U.eisVoll || !U.eisSchnee)
             throw new Error("Fern-Ring: der Blick des Wassers braucht den Wasser-Stoff (hydroSurfaceUniforms)");
         const WG =

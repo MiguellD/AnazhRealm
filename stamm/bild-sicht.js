@@ -1432,6 +1432,43 @@ class AnazhRealm_bild_sicht {
         return st.spiegelPass;
     }
 
+    // DIE UNIFORMS DES WASSERS haben eine eigene Heimat, getrennt vom Material: der Schnee, die Bodenstufe, die Ferne und das
+    // Panorama lesen das Band und das Licht von hier, nie über den Bau des Wassers (bis A31b riefen sie
+    // `_ensureHydroSurfaceMaterial` nur der Uniforms wegen — die Hülle des Karten-Gesetzes umschloss so den ganzen
+    // Wasser-Shader, und jeder heiße Tausch am Wasser buk 28 von 42 Baum-Karten neu: 22,5 s „Welt im Bau“; Ziel nach
+    // Nielsen 1993 / Fast Refresh 2019: Speichern bis Bild ≤ 3 s). Ein Neubau des Materials reitet dieselben Uniforms,
+    // die Schreiber und die Stoffe, die sie halten, bleiben gebunden.
+    _hydroUniformen() {
+        const st = this.state;
+        if (st.hydroSurfaceUniforms) return st.hydroSurfaceUniforms;
+        const uniform = THREE.TSL.uniform;
+        const WG =
+            AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
+        // die Regler initialisiert der persistierte Atmosphäre-Wert (Settings-Slider, überlebt Reload), sonst Default;
+        // minDepth: Mindest-Wasser-Dicke (m optischer Weg), live über setWaterCull
+        const atmoW = st.atmosphere || {};
+        st.hydroSurfaceUniforms = this._uniformHeimatTeilen({
+            time: uniform(0.0),
+            flowSpeed: uniform(WG.wellen.adv),
+            flowPeriod: uniform(AnazhRealm.WASSER_WELLE.phase),
+            foam: uniform(new THREE.Color().setRGB(WG.schaum.farbe[0], WG.schaum.farbe[1], WG.schaum.farbe[2])),
+            sunDir: uniform(new THREE.Vector3(1, 1, 1).normalize()),
+            sunCol: uniform(new THREE.Color(1, 0.96, 0.85)),
+            light: uniform(1.0),
+            emotion: uniform(0.0), // der Kopplungs-Haken (0 = neutral)
+            minDepth: uniform(Number.isFinite(atmoW.waterCull) ? atmoW.waterCull : 0.0025),
+            depthFoam: uniform(Number.isFinite(atmoW.waterDepthFoam) ? atmoW.waterDepthFoam : 1.2),
+            lakeRipple: uniform(0),
+            wind: uniform(0.06),
+            eisNull: uniform(new THREE.Vector4(1e6, 1e6, 1e6, 1e6)),
+            eisVoll: uniform(new THREE.Vector4(1e6, 1e6, 1e6, 1e6)),
+            eisSchnee: uniform(new THREE.Vector2(1e6, 1e6 + 1)),
+            eisMeer: uniform(new THREE.Vector2(-1e6, 0)),
+            gezeit: uniform(this._gezeitHubBild()),
+        });
+        return st.hydroSurfaceUniforms;
+    }
+
     _ensureHydroSurfaceMaterial() {
         if (this.state.hydroSurfaceMaterial) return this.state.hydroSurfaceMaterial;
         if (typeof THREE === "undefined") return null;
@@ -1493,14 +1530,15 @@ class AnazhRealm_bild_sicht {
         // Die Live-Uniforms (uniform-Knoten mit .value-Setter). Die Strömung des Bilds ist die des Gesetzes
         // (`wellen.adv`, m/s im Kern — dieselbe Zeile, die das Studio-Bach-Bild trägt): Strähnen, Kräusel und Glitzer
         // reiten DASSELBE Wasser (bis V18.531 1,5 · 0,5 · 0,9 m/s, drei Literale).
-        const uTime = uniform(0.0);
-        const uFlowSpeed = uniform(WG.wellen.adv);
+        const HU = this._hydroUniformen();
+        const uTime = HU.time;
+        const uFlowSpeed = HU.flowSpeed;
         // DIE FLUSS-PHASE (Flowmap mit Rücksetzung, Vlachos/Portal 2): jede advektierte Lage wandert höchstens eine Phase
         // weit (v · P Meter) und kehrt dann zurück; zwei Lagen, um eine halbe Phase versetzt, die Dreiecks-Blende
         // versteckt die Rücksetzung. Bis V18.531 war der Versatz `uTime · v` — mit der Spielzeit unbegrenzt, und wo die
         // Strömung quer zum Fluss ausblendet, wuchs sein Gefälle mit: frisch weich, nach Minuten Höhenlinien-Bänder, nach
         // einer Stunde Rauschen (das weiße Zebra, gate:wasser-leben B2).
-        const uFlowPeriod = uniform(AnazhRealm.WASSER_WELLE.phase);
+        const uFlowPeriod = HU.flowPeriod;
         const phaseA = fract(uTime.div(uFlowPeriod));
         const phaseB = fract(uTime.div(uFlowPeriod).add(0.5));
         const phaseBlend = abs(phaseA.mul(2.0).sub(1.0)); // 0 → Lage A allein, 1 → Lage B allein (A kehrt zurück)
@@ -1512,45 +1550,34 @@ class AnazhRealm_bild_sicht {
         // unter-wasser die Look-Zahl wK mit b_b 0,1 für jedes Wasser: 0,005/0,016/0,025. Bis 05.10. stand hier das tiefe
         // Anzeige-Blau des Studios (exp(−wK·tief), als sRGB-Absicht dekodiert 0,0003/0,027/0,107): aus 45 m ein
         // leuchtendes Königsblau. Schaum: weiß, eine diffuse Fläche.
-        const uFoam = uniform(new THREE.Color().setRGB(WG.schaum.farbe[0], WG.schaum.farbe[1], WG.schaum.farbe[2]));
+        const uFoam = HU.foam;
         // Das Licht des Orts (unten, am Ort des Fragments: `licht`) und der Glanz in der Rayleigh-Sonnenfarbe (uSunCol × uLight = die
         // Sonne selbst).
-        const uSunCol = uniform(new THREE.Color(1, 0.96, 0.85));
-        const uSunDir = uniform(new THREE.Vector3(1, 1, 1).normalize());
-        const uLight = uniform(1.0);
-        // uEmotion ist der Kopplungs-Haken (0 = neutral). Die Regler initialisiert der persistierte Atmosphäre-
-        // Wert (Settings-Slider, überlebt Reload), sonst Default.
-        const atmoW = this.state.atmosphere || {};
-        const uEmotion = uniform(0.0);
-        // Mindest-Wasser-Dicke (Meter optischer Weg): Fragmente darunter fallen per alphaTest (der 16-m-Atlas-
-        // Spiegel blutet minimal über Voxel-Grate → flaches Blatt); tiefes Wasser bleibt. Default 0 (der
-        // Durchlass macht dünnes Wasser schon durchsichtig), live über setWaterCull.
-        const initMinDepth =
-            this.state.atmosphere && Number.isFinite(this.state.atmosphere.waterCull)
-                ? this.state.atmosphere.waterCull
-                : 0.0025;
-        const uMinDepth = uniform(initMinDepth);
+        const uSunCol = HU.sunCol;
+        const uSunDir = HU.sunDir;
+        const uLight = HU.light;
+        const uEmotion = HU.emotion;
+        const uMinDepth = HU.minDepth;
         // V18.14 — die MAKRO-bewusste Schaum-Tiefe (M1): der Schaum schäumt nur, wo die
         // ECHTE Wassertiefe `aDepth` < uDepthFoam (die echte Uferlinie), NICHT den ganzen
         // flachen Fluss (gemessen median 1.31 m). In METERN (nicht Lineardepth), Slider.
-        const uDepthFoam = uniform(Number.isFinite(atmoW.waterDepthFoam) ? atmoW.waterDepthFoam : 1.2);
+        const uDepthFoam = HU.depthFoam;
         // V18.17 (Phase 3 sichtbar) — der See-Wellen-FLOOR: auch See/Fluss (aWave=0) bekommen
         // diesen Anteil der Wellen-Amplitude → SICHTBARES sanftes Kräuseln (Default 0.2 statt der
         // zu subtilen 0.06; 0 = flach, 1 = wie Ozean). Ein persistierter Slider-Wert wird respektiert.
         // C61: die Kräusel-Stärke aus dem Wind (`kraeuselAusWind`), Schreiber `_wasserWindTakt` je Bild in Welt und Bühne
-        const uLakeRipple = uniform(0);
+        const uLakeRipple = HU.lakeRipple;
         // DER WIND BEWEGT DAS WASSER (W-R3): die Wind-Zeile des Gesetzes (WASSER_GESETZ.wind, Amplitude × (w0 + w1·Wind))
         // skaliert Kräuselung, Dünung und Glitzer — `uWind` ist der Wind des Wetters (0 ruhig … 1 Sturm, Schreiber
         // `_dayNightApplyWaterMaterials`). Bis V18.531 las die Welt die Zeile nicht: Sturm und Sonne zeigten denselben See.
-        const uWind = uniform(0.06);
+        const uWind = HU.wind;
         // DAS EIS (stoffe.K3): je Knoten der Säule die Höhe, über der das Eis beginnt und über der es trägt (`_eisLinien`,
-        // Schreiber `_dayNightApplyWaterMaterials`; ohne Schreiber nie).
-        const uEisNull = uniform(new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
-        const uEisVoll = uniform(new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
-        // der Schnee auf dem Eis: das Band der Schneegrenze in Welt-Höhe (`_eisSchneeBand`, derselbe Schreiber)
-        const uEisSchnee = uniform(new THREE.Vector2(1e6, 1e6 + 1));
-        // das Meer: Spiegel und Dicke des Meereises (B18, `meerEis`; ohne Schreiber kein Meer-Anteil)
-        const uEisMeer = uniform(new THREE.Vector2(-1e6, 0));
+        // Schreiber `_dayNightApplyWaterMaterials`; ohne Schreiber nie); der Schnee auf dem Eis: das Band der Schneegrenze
+        // in Welt-Höhe (`_eisSchneeBand`); das Meer: Spiegel und Dicke des Meereises (B18, `meerEis`).
+        const uEisNull = HU.eisNull;
+        const uEisVoll = HU.eisVoll;
+        const uEisSchnee = HU.eisSchnee;
+        const uEisMeer = HU.eisMeer;
         const windF = float(WG.wind[0]).add(uWind.mul(WG.wind[1]));
 
         // 2D-Hash + Value-Noise. Der Hash ist pcg2d (Jarzynski & Olano 2020, derselbe wie `_pcg2d`) auf dem ganzzahligen
@@ -1628,7 +1655,7 @@ class AnazhRealm_bild_sicht {
         // DIE GEZEIT IM BILD (planet.wasser.gezeiten #1): der Vertex des Meers liegt in seiner Ruhe-Höhe (`aMeer` 1, der Sheet-Bau
         // `_computeWaterSheetData`), der Hub der Stufe, die jetzt gilt (`uGezeit` = `_gezeitHubBild`, derselbe, den der Körper in
         // `_wasserNetzHoehe` addiert), hebt Fläche und Säule — kein Neubau je Stufe für die Höhe
-        const uGezeit = uniform(this._gezeitHubBild());
+        const uGezeit = HU.gezeit;
         const aMeerV = attribute("aMeer", "float");
         const gezeitHebt = uGezeit.mul(aMeerV);
         const aDepthV = attribute("aDepth", "float").add(gezeitHebt).max(float(0.0));
@@ -1973,30 +2000,8 @@ class AnazhRealm_bild_sicht {
         // Blick trägt der Voll-Bild-Tint (playerEyesUnderwater), nicht das Mesh.
         mat.side = THREE.BackSide;
 
-        this.state.hydroSurfaceUniforms = {
-            time: uTime,
-            flowSpeed: uFlowSpeed,
-            flowPeriod: uFlowPeriod,
-            foam: uFoam,
-            sunDir: uSunDir,
-            sunCol: uSunCol,
-            light: uLight,
-            // emotion ist der V14-Haken.
-            emotion: uEmotion,
-            minDepth: uMinDepth,
-            depthFoam: uDepthFoam,
-            lakeRipple: uLakeRipple,
-            wind: uWind,
-            eisNull: uEisNull,
-            eisVoll: uEisVoll,
-            eisSchnee: uEisSchnee,
-            eisMeer: uEisMeer,
-            gezeit: uGezeit,
-            koerperTyp,
-        };
-        // UNIFORM-HEIMAT (Pflicht-Paar der Diät, die jeder Welt-Stoff bei seiner Erst-Zeichnung trägt): alle Takt-Uniforms
-        // des Wassers sind geteilt → der Monitor darf auf die equals()-Bahn.
-        this._uniformHeimatTeilen(this.state.hydroSurfaceUniforms);
+        HU.koerperTyp = koerperTyp;
+        this._uniformHeimatTeilen(HU);
         this.state.hydroSurfaceMaterial = mat;
         return mat;
     }
@@ -2667,8 +2672,7 @@ class AnazhRealm_bild_sicht {
         mat.fog = false;
         mat.vertexNode = TSL.vec4(TSL.positionGeometry.x, TSL.positionGeometry.y, 0.999999, 1.0);
         // DAS LICHT DER WELT auf der Ferne (`_weltLicht`): das Gelände liegt flach, die Normale oben
-        this._ensureHydroSurfaceMaterial();
-        const HU = st.hydroSurfaceUniforms;
+        const HU = this._hydroUniformen();
         if (!HU || !HU.eisSchnee)
             throw new Error("FELD-PANORAMA: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
         const pano = panorama({
@@ -3828,4 +3832,3 @@ AnazhRealm.kraeuselAusWind = (ms, sturmMS) => {
 // ein Schreiber einen anderen Wind als das Gesetz (Täter: wer `lakeRipple` neben `_wasserWindTakt` setzt)
 AnazhRealm.kraeuselHaelt = (ms, r) =>
     Number.isFinite(r) && r >= 0 && r <= 1 && (ms < AnazhRealm.KRAEUSEL_STILL_MS ? r === 0 : r > 0);
-// (platz5 A31b Vorversuch: Zug mit Kommentar)

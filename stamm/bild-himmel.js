@@ -5310,8 +5310,7 @@ class AnazhRealm_bild_himmel {
     // das Gewicht der Decke (0…1) an der Höhe `y` + Zunge auf dem Teil `frei` — der Fern-Ring legt es über den Belag der Wege-Karte
     // (stoff-material, `_schneeUeberBelag`), wie der Chunk das seines Boden-Stoffs
     _schneeDecke(T, y, zunge, frei) {
-        this._ensureHydroSurfaceMaterial();
-        const HU = this.state.hydroSurfaceUniforms;
+        const HU = this._hydroUniformen();
         if (!HU || !HU.eisSchnee)
             throw new Error("Schnee der Ferne: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
         return T.smoothstep(HU.eisSchnee.x, HU.eisSchnee.y, y.add(zunge)).mul(frei);
@@ -5405,8 +5404,7 @@ class AnazhRealm_bild_himmel {
     // `_eisSchneeBand`) und die Zunge des Kerns (`_schneeZungeFn`), bit-nah zum Kern `schnee` (Anteil 0…1). `y` die Höhe (float),
     // `xz` der Ort (vec2, Welt). Leser: der Halm (`_halmImJahr`): wo die Decke liegt, steht kein Halm über ihr.
     _schneeDeckeAm(T, y, xz) {
-        this._ensureHydroSurfaceMaterial();
-        const HU = this.state.hydroSurfaceUniforms;
+        const HU = this._hydroUniformen();
         if (!HU || !HU.eisSchnee)
             throw new Error("Decke des Schnees: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
         const tafel = this._schneeZungeTafel();
