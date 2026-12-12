@@ -424,6 +424,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
     // (platz3, A67) DAS STANDBILD EINES ENTWURFS: `entwurf bild <gegenstand> [--sicht "<js>"] [--breit --hoch] [--datei]` — die Seite
     // artifacts/entwurf/<gegenstand>/index.html in ihrer Sicht, gezeichnet im Reiter der lebenden Tür (werkbank-werk-baum.cjs `entwurfBild`)
+    if (cmd === "entwurf" && a[0] === "saug") {
+        const S = require("./lib/entwurf-saug.cjs"); // Ordner → Lücken-Liste in EINEM Ruf (SCHLANGE A69)
+        if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Block-Entwurf trägt lehren n von m, Dreiecke je Nähe, unbesäten Zufall mit Zeile und den Abgleich ohne Hand-Eintrag; ein Entwurf ohne Block trägt dieselbe Liste aus dem Quelltext"); // prettier-ignore
+        if (!a[1] && !hat("alle")) throw new Absage("entwurf saug <gegenstand>|--alle — die Lücken-Liste des Entwurfs gegen Studio und Welt (Leser mit Datei:Zeile)");
+        const namen = a[1] === "--alle" || hat("alle") ? S.entwuerfe() : [a[1]];
+        return console.log(namen.map((g) => S.bericht(S.saug(g))).join("\n\n"));
+    }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, ohne Sicht bleibt die Seite byte-gleich, ein </script> in der Sicht hält an"); // prettier-ignore
     if (cmd === "entwurf") {
         if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
