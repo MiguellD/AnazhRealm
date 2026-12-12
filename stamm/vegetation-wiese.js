@@ -2150,97 +2150,6 @@ class AnazhRealm_vegetation_wiese {
         return n;
     }
 
-    // DIE TRIEBE DES MOOSES AM AUGE (B15b, gelaende-core `moosPolster` · `moosTriebGeometrie`, der Entwurf moos 11.12.): wo das
-    // Gesetz der Decke das Moos legt (`aMoos` der nahen Chunks, B15), steht im Kreis `MOOS_TRIEB.nahM` um das Auge je Ecke ein
-    // Polster aus Trieb-Körpern — ein Klon, jeder Trieb eine Instanz seiner Sorte (7 Aufrufe). Fern trägt die Decke des Stoffs
-    // (B15a). Zwei Gedächtnisse: die Stellen eines Netzes (Schlüssel: seine Geometrie — die Ecken mit Polster
-    // nach der Dichte der Decke, `moosPolsterDichte`, einmal je Bau) und die Gruppe am Auge (Zelle, Blick-Oktant, Netze im Kreis).
-    // DER FADEN IST EIN FEGE-TAKT (B15c): die Stand-Wache trägt ihn (`_standRuht("moosTriebe")`, Ort = Zelle des Auges +
-    // Blick-Oktant, der Karten-Stempel weckt ihn bei jedem neuen Netz) — im Stand kostet er eine Wache, gebaut wird nur ein neuer Ort.
-    _moosTriebeTakt() {
-        const t0 = performance.now();
-        const GK = globalThis.__gelaendeCore;
-        const MT = GK.MOOS_TRIEB;
-        const a = this._lodAuge();
-        const vc = this.state.voxelChunks;
-        if (!a || !vc) return;
-        const blick = this.state.camera.getWorldDirection(this._moosBlick || (this._moosBlick = new THREE.Vector3()));
-        const zelle = Math.round(a.x / MT.zelleAugeM) + "," + Math.round(a.z / MT.zelleAugeM) + "," + Math.round(Math.atan2(blick.x, blick.z) / 0.785); // prettier-ignore
-        const stand = this._moosStand || (this._moosStand = { stellen: 0, netze: 0, polster: 0, triebe: 0, dreiecke: 0, aufrufe: 0, msTakt: 0, msBau: 0, baue: 0 }); // prettier-ignore
-        if (!window.__moosTrieb) window.__moosTrieb = { stand };
-        if (this._standRuht("moosTriebe", 1, zelle, "karte")) {
-            stand.msTakt = performance.now() - t0;
-            return;
-        }
-        const span = this._voxelChunkConfig(0).span;
-        const R = MT.nahM;
-        const netze = [];
-        for (let cz = Math.floor((a.z - R) / span); cz <= Math.floor((a.z + R) / span); cz++)
-            for (let cx = Math.floor((a.x - R) / span); cx <= Math.floor((a.x + R) / span); cx++) {
-                const e = vc.get(cx + "," + cz);
-                if (e && e.mesh && (e.lod | 0) === 0) netze.push(e.mesh);
-            }
-        const schluessel = zelle + ":" + netze.map((m) => m.geometry.uuid).join(",");
-        const alt = this.state.moosTriebe;
-        if (alt && alt.schluessel === schluessel) {
-            this._standMeldet("moosTriebe", 1, false, false);
-            stand.msTakt = performance.now() - t0;
-            return;
-        }
-        // der Blick: nur Ecken vor dem Auge (im Kegel ±60° der Blickrichtung, ab 0,4 m) tragen ein Polster
-        const f = blick;
-        const fl = Math.hypot(f.x, f.z) || 1;
-        const fx = f.x / fl;
-        const fz = f.z / fl;
-        const stellen = [];
-        for (const m of netze) {
-            const g = m.geometry;
-            let mem = g.userData.moosStellen;
-            if (!mem) {
-                // die Stellen des Netzes (Welt-Ort, Float32 x·y·z): eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der
-                // Dichte der Decke liegt — eine Funktion des Orts, gleich bei jedem Bau desselben Bodens
-                const P = g.attributes.position;
-                const W = g.attributes.aMoos;
-                const N = g.attributes.normal;
-                const out = [];
-                if (P && W && N)
-                    for (let i = 0; i < P.count; i++) {
-                        const p = GK.moosPolsterDichte(W.getX(i));
-                        if (p <= 0 || N.getY(i) < MT.steile) continue;
-                        const x = P.getX(i) + m.position.x;
-                        const z = P.getZ(i) + m.position.z;
-                        const h =
-                            (Math.imul(Math.round(x * 100), 83492791) ^ Math.imul(Math.round(z * 100), 2654435761)) >>>
-                            0;
-                        if (h / 4294967296 < p) out.push(x, P.getY(i) + m.position.y, z);
-                    }
-                mem = g.userData.moosStellen = new Float32Array(out);
-            }
-            for (let i = 0; i < mem.length; i += 3) {
-                const x = mem[i];
-                const z = mem[i + 2];
-                const d2 = (x - a.x) * (x - a.x) + (z - a.z) * (z - a.z);
-                const vor = (x - a.x) * fx + (z - a.z) * fz;
-                if (d2 <= R * R && d2 >= 0.16 && vor > 0.5 * Math.sqrt(d2)) stellen.push({ x, y: mem[i + 1], z, d2 });
-            }
-        }
-        stellen.sort((p, q) => p.d2 - q.d2);
-        const gruppe = this._moosTriebeGruppe(stellen, MT.triebeNah);
-        if (alt) {
-            this.state.scene.remove(alt.gruppe);
-            for (const im of alt.gruppe.children) im.dispose(); // die Matrizen der Instanzen; die Sorten-Geometrien bleiben
-        }
-        this.state.scene.add(gruppe);
-        this.state.moosTriebe = { schluessel, gruppe };
-        Object.assign(stand, { stellen: stellen.length, netze: netze.length }, gruppe.userData.stand);
-        stand.msBau = stand.msTakt = performance.now() - t0;
-        stand.baue++;
-        // der Nerv (O(1) auf der Zeit, die der Bau ohnehin nimmt): ein Ort baut in einem Bild, nie länger als 0,1 s
-        const bruch = GK.moosTriebBauHaelt(stand.msBau, stand.polster);
-        if (bruch) this._bruchMelden(bruch);
-        this._standMeldet("moosTriebe", 1, true, false);
-    }
-
     // (das EINE Bauteil für Welt und Studio) die Polster an den Stellen [{ x, y, z }] (m), höchstens `budget` Triebe: je Stelle ein
     // Klon (`moosPolster`, Saat aus dem Ort), je Sorte EIN InstancedMesh ihrer Kern-Geometrie, die Farbe je Ecke aus Alter × Licht
     _moosTriebeGruppe(stellen, budget) {
@@ -2332,7 +2241,6 @@ class AnazhRealm_vegetation_wiese {
         // DIE STAND-WACHE: stehen Auge, Chunks, Ernte und Buch, steht jede Kachel in ihrem Zustand — kein Gang.
         const a = this._lodAuge(); // das EINE Auge der Stufen
         if (!a) return 0;
-        this._moosTriebeTakt(); // die Triebe des Mooses am Auge (B15b): ihr Schlüssel steht, solange Auge und Netze stehen
         const cam = { x: a.x, y: a.y, z: a.z };
         if (this._standRuht("nahStreu", 1, { pos: cam, rand: AnazhRealm.STAND_RAND_M }, "karte")) return 0;
         let gefallen = 0;
