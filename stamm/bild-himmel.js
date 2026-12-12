@@ -4491,10 +4491,28 @@ class AnazhRealm_bild_himmel {
                 T.float(1)
             );
             const klarLicht = A.himmelFarbe(blick, tx).mul(schatten);
+            // DIE DECKE TRÄGT NUR DIE LUFT UNTER IHR (werkzeug2 12.12., B14e; wolken-core `LUFT_GLIED.deckAnteil`, Bohren 1987): die
+            // Deckung `hier.x` gilt nur für den Teil der optischen Tiefe unter der Decke; sie hängt nach der Regel der Kuppel `hoeheM`
+            // über dem Auge, solange es unter ihr steht, sonst `hoeheM` über dem Meer. Am Boden liegt der Weg ganz unter ihr (Anteil 1:
+            // das Bild bleibt); aus 10 km trägt der Boden an der Kimm das Licht des Himmels über der Decke (Anteil ≈ 0,2)
+            const W = __weltLicht.WOLKEN_SCHICHT;
+            const hAuge = A.U.hKm.mul(1000);
+            const unter = T.float(1).sub(T.smoothstep(W.hoeheM, W.hoeheM + W.dickeM, hAuge));
+            const yD = auge.y.sub(hAuge).add(W.hoeheM).add(hAuge.mul(unter));
+            const lo = T.min(auge.y, punkt.y).toVar();
+            const hi = T.max(T.max(auge.y, punkt.y), lo.add(1));
+            const m = T.clamp(yD, lo, hi);
+            const saeule = (a, b, H) =>
+                T.exp(a.sub(U.bezugY).div(H).negate())
+                    .sub(T.exp(b.sub(U.bezugY).div(H).negate()))
+                    .mul(H);
+            const teil = (a, b) =>
+                U.anteilR.y.mul(saeule(a, b, U.hoeheR).sub(saeule(a, b, U.hoehe))).add(saeule(a, b, U.hoehe));
+            const anteil = T.clamp(teil(lo, m).div(T.max(teil(lo, hi), 1e-6)), 0, 1);
             return T.select(
                 U.unterWasser.greaterThan(0.5),
                 U.farbe,
-                __weltLicht.luftUnterDecke(A, HG, hier, klarLicht, lichtDecke)
+                __weltLicht.luftUnterDecke(A, HG, T.vec2(hier.x.mul(anteil), hier.y), klarLicht, lichtDecke)
             );
         });
         // der Schirm-Pass (Feld, Panorama, Spiegel) kennt nur das Pixel: sein Strahl rechnet den Luftschatten und die Front dort,
