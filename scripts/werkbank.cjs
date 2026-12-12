@@ -223,6 +223,40 @@ Object.assign(WERKBANK_NAMEN, { SKRIPTE: __dirname, WERKBANK: __filename, WERKBA
 for (const t of WERKBANK_TEILE) require(t);
 for (const t of WERKBANK_TEILE) require(t).binden();
 const { AA, AU, Absage, BAND, DIAET, FAHRT_LIB, FLUSS_MS, GPU_TOD, HALTER_LIB, HL, KALT_WEG, KOPF_NACH, LEBEWESEN, LEITER_WORT, LL, MACHER_LINIE, NERV_DIENST, PORT, REFLEX, SCHAU_DING_TEXT, SELBST, SICHT, SK, SP, STAMM_BUCH, SW_LIB, TUER_HEISS, WACHE, WERK_HL, WERK_PROZESS, WERK_WUNDEN, WL, WUNDEN_BEFEHLE, WW, ZL, abdruckBefehl, ablage, ableitungUrteil, abnahmeBuchen, abnahmePatchGetauscht, argv, aufWort, ausDatei, autorName, befehlArgv, befehlUrteil, bildBeleg, bildLast, bildNervSelbsttest, blickBefehl, blickSelbsttest, boeSelbsttest, briefDesRufers, buchBefehl, buchWache, buehneSelbsttest, dateiAb, dortBefehl, eErbeNein, eigeneWelt, endeMit, ergebnis, erwachenBefehl, evalName, evalRuf, fahrtBefehl, fernHost, folgeBefehl, folgeUrteil, frontBereich, frontenLesen, fs, geraetHierSelbsttest, geraetStillSelbsttest, gitDa, gitKennung, gitRuf, gitText, gliedName, gliederStand, gpuSelbsttestAlle, gpuTodLesen, gpuTodLog, gpuTodSelbsttest, gpuTodZuordnen, groesseWechsel, groesseWechselSelbsttest, hakenSetzen, halterNein, hat, hauptLauf, hilfeBefehl, hilfeZu, bildPoseLesen, horizontZeile, istSoll, jsonAb, jsonLesen, jsonSchreiben, kOrtLos, kachelLoch, kachelLochSelbsttest, kaltBuecher, kaltNein, kaltTauschSelbsttest, kaltWort, karteMappeBefehl, karteStand, kerneKalt, klonWert, kopfBefehl, kopfKann, ladeOrtMutanten, ladeOrtSelbsttest, landeBefehl, landeSelbsttest, landungenBild, leiternAmBuch, linieRote, macherDerLinie, mappeGriff, masseWechsel, nachreichImpuls, nachreichLauf, nachreichZeilen, nahFolgtSelbsttest, nahtZeile, nebenRuf, nervBefehl, nervDrucken, nervEigen, nervGlied, nervLesen, nervSelbsttest, opt, platzEnde, pngDatei, popGang, portVorWeltSelbsttest, portraet, praegeBefehl, praegeFaelle, profilVorStartSelbsttest, prozessJetzt, raumUrteilSelbsttest, rauschSelbsttest, referenzAlsBild, reflexEnde, reflexPlan, reflexStart, reiseBefehl, root, rotTaeterSelbsttest, rufGlied, rufNeben, rufTuer, rufUhrAn, rufe, saisonWort, schauDruck, schauSelbsttest, schrittNervSelbsttest, schrittText, schussSelbsttest, seitenTeile, selbsttestEnde, sprossenWechsel, stammLib, stammRegelSelbsttest, standKontrolle, standKontrolleSelbsttest, starte, stichSeiteSelbsttest, stimmeNeu, stromDerTuer, stromKann, stromUrteil, studioBefehl, studioHalter, studioSelbsttest, stundeWort, stundeZeile, tauschAus, tauschAusBaum, tauschAusSelbsttest, tauschDiff, tauschUrteil, teilenBefehl, teilenSelbsttestGanz, treueLicht, treueLichtSelbsttest, tuerOrt, tuerUebergeben, tuerWacheSelbsttest, tuerWegeSelbsttest, uhrSelbsttest, umstellen, unterStimme, urteilBefehl, urteilEnde, urteilLeitern, urteilVon, wacheBaumWahl, wacheBefehlSelbsttest, wacheNervSelbsttest, weltStimme, weltZustand, werkBlob, werkJson, werkOffenSelbsttest, werkStandSelbsttest, werkVor, werkbankRuf, wortGriff, worteKopf, wundenKopf, wundenZeilen, wurfWechsel, wurfWechselSelbsttest, zeugenGriff, zeugenSelbsttest, zugGanzSelbsttest, zugGliedSelbsttest, zugKaltSelbsttest, zugOrdnungSelbsttest, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
+// (werkzeug2 A37) DER MESSER DES LAUFS: das Tor P legt die Messer des Blatts mit dem Schlüssel des Laufs (die Heim-Datei des Briefs) neben
+// das Vorher-Bild (scripts/lib/mappe.cjs `vorherDatei`), der erste Tausch füllt ihr Vorher — ein Gedächtnis, dessen Schlüssel der Lauf ist
+const S0 = () => require("./lib/schritt.cjs");
+const messerDatei = (baum, wer) => require("path").join(baum, "artifacts", "werkbank", `${wer}.messer.json`);
+function messerLies(baum, wer) {
+    const h = require("./lib/welt-boot.cjs").heimLesen(baum);
+    const lauf = h && h.macher === wer && Array.isArray(h.schluessel) && h.schluessel.length ? h.schluessel.join(",") : null;
+    let stand = null;
+    try { const j = JSON.parse(require("fs").readFileSync(messerDatei(baum, wer), "utf8")); stand = j && j.lauf === lauf && Array.isArray(j.messer) ? j : null; } catch { stand = null; } // prettier-ignore
+    return { lauf, stand };
+}
+function messerFest(baum, wer, stand) {
+    const fs = require("fs"), d = messerDatei(baum, wer); // prettier-ignore
+    fs.mkdirSync(require("path").dirname(d), { recursive: true });
+    fs.writeFileSync(d, JSON.stringify(stand, null, 1));
+}
+// (liest) DAS VORHER EINES MESSERS: ein Griff „lies …“ an der Tür (vor dem Tausch, also das Bild ohne das Werk), ein Beleg als Datei des
+// Baums oder `<rev>:<datei>` (Größe und Blob) → {wert} oder {nein: Grund}
+async function messerNehmen(baum, griff) {
+    const g = require("./lib/schritt.cjs").messerGriff(griff);
+    if (!g) return { nein: "weder Griff noch Beleg" };
+    if (g.art === "lies") {
+        const o = await rufe("/lesen", { code: /\breturn\b/.test(g.code) ? g.code : `return (${g.code})` }).catch((e) => ({ fehler: e.message }));
+        return o && !o.fehler && o.ergebnis !== undefined ? { wert: o.ergebnis } : { nein: `lies an der Tür: ${String((o && o.fehler) || "kein Ergebnis").slice(0, 120)}` }; // prettier-ignore
+    }
+    const { execFileSync } = require("child_process");
+    try {
+        if (g.rev) return { wert: { beleg: `${g.rev}:${g.datei}`, blob: execFileSync("git", ["rev-parse", `${g.rev}:${g.datei}`], { cwd: baum, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() } }; // prettier-ignore
+        const p = require("path").resolve(baum, g.datei);
+        return { wert: { beleg: g.datei, bytes: require("fs").statSync(p).size } };
+    } catch {
+        return { nein: `Beleg ${g.rev ? `${g.rev}:` : ""}${g.datei} fehlt` };
+    }
+}
 hauptLauf(async () => {
     const cmd = argv[0];
     // DAS GESAGTE (platz6, Schlange A24): die Antwort an einen Macher nennt nur, was dieser Lauf noch nicht las — 27 % jeder Antwort
@@ -453,6 +487,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             }
             const n = S.blattNorm(B, blatt, B === "A" ? { karte: karteN } : {}); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür; (platz7 A29) die Karte A aus dem Brief
             if (n.fehler) throw new Absage(n.fehler);
+            // (werkzeug2 A37) TOR P NENNT DEN MESSER JEDER ZAHL: jede Zahl der Zeile und der Sprosse (das Soll des Laufs, brief.cjs `landeSoll`)
+            // trägt im Blatt P ihre Zeile „Messer | …“, sonst weigert sich P beim Namen der Zahl; das Blatt legt die Messer für den ersten Tausch
+            if (B === "P" && /\d$/.test(autor) && n.blatt) {
+                const fehlt = S.messerLuecken(require("./lib/brief.cjs").landeSoll(root, autor), n.blatt.messer);
+                if (fehlt.length) throw new Absage(`TOR P · P ohne Messer: ${fehlt.join(" · ")} — je Zahl der Zeile und der Sprosse eine Zeile „${S.MESSER_FORM}“ neben dem Kasten; der erste Tausch nimmt mit ihr das Vorher selbst (A37; iSixSigma 2024: die Baseline liegt VOR der Änderung)`, { hilfe: "" }); // prettier-ignore
+                const ms = messerLies(root, autor);
+                if (ms.lauf) messerFest(root, autor, { lauf: ms.lauf, messer: n.blatt.messer || [], vorher: (ms.stand && ms.stand.vorher) || {}, um: Date.now() });
+            }
             // K OHNE SPROSSE WEIGERT SICH (tuer5, `kOhneSprosse`): der Ort des Kopfs — Zeile 5 seines Briefs und was sein Baum über der Linie
             // ändert — berührt Sprossen der Wortliste (`ortWissen`); nennt das Soll-Ist keine davon (und keine Zeile „ohne Sprosse | <Grund>“),
             // bucht `lande` nichts: die Weigerung nennt das Angebot mit Wort und Soll, bevor die Tür das Blatt nimmt
@@ -1336,6 +1378,28 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!hat("zurueck")) {
             const nein = halterNein(`tausch ${wb}${mit.length ? " " + mit.join(" ") : ""}`, zugDateien || (buch ? [buch] : zeile.scripts));
             if (nein) throw new Absage(nein, { hilfe: "" });
+        }
+        // (werkzeug2 A37) DER ERSTE TAUSCH NIMMT DAS VORHER SELBST: ein Lauf mit Soll tauscht erst, wenn jeder Messer seines Blatts P ein Vorher
+        // trägt — fehlt es, nimmt dieser Tausch es VOR dem Werk (lies an der Tür, Beleg im Baum), sonst weigert er sich beim Namen des Messers
+        // (B3d Ruf 105/106, B19 Ruf 108 endeten ohne Landung, weil das Vorher nach dem Tausch nicht mehr zu haben war)
+        if (!hat("zurueck") && /\d$/.test(autor) && require("./lib/brief.cjs").landeSoll(root, autor).length) {
+            const ms = messerLies(root, autor);
+            if (ms.lauf) {
+                if (!ms.stand) throw new Absage(`ERSTER TAUSCH OHNE MESSER · der Lauf ${ms.lauf} nennt im Blatt P keinen Messer — kein Buch getauscht; reiche P nach: schritt P --blatt "<Kasten> ; Vorversuch | … ; ${S0().MESSER_FORM}" (A37)`, { hilfe: "" }); // prettier-ignore
+                const v = { ...(ms.stand.vorher || {}) };
+                const nein = [];
+                for (const m of ms.stand.messer.filter((x) => !v[x[0]])) {
+                    const r = await messerNehmen(root, m[1]);
+                    if (r.nein) nein.push(`${m[0]} (${r.nein})`);
+                    else v[m[0]] = { um: Date.now(), wert: r.wert };
+                }
+                messerFest(root, autor, { ...ms.stand, vorher: v });
+                if (nein.length) throw new Absage(`ERSTER TAUSCH OHNE VORHER · ${nein.join(" · ")} — kein Buch getauscht; der Messer liest nicht, heile seine Zeile im Blatt P (A37)`, { hilfe: "" }); // prettier-ignore
+                const bruch = S0().messerHaelt({ ...ms.stand, vorher: v }, Date.now());
+                if (bruch) throw new Absage(bruch, { hilfe: "" });
+                const neu = ms.stand.messer.filter((x) => !(ms.stand.vorher || {})[x[0]]);
+                if (neu.length) console.log(`VORHER DES LAUFS · ${neu.map((x) => `${x[0]} = ${JSON.stringify(v[x[0]].wert).slice(0, 60)}`).join(" · ")} — genommen vor dem Werk (${messerDatei(root, autor).replace(/\\/g, "/").replace(`${root.replace(/\\/g, "/")}/`, "")})`); // prettier-ignore
+            }
         }
         if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf, mit, wort: wb, zugDateien }));
         if (zugGriffe) {
