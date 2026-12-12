@@ -114,6 +114,12 @@ function label(text,hex,scale,pip){scale=scale||0.42;
 const corners=[];        // {grp,wheelSpin,front,phase}
 function buildJoints(H,P){const g=new THREE.Group();              // nur DOF-Hinweise (Hilfsgeometrie, ohne Rad)
   const dofM=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.5});
+  if(P.einspur){   // DAS EINSPUR (Cossalter 2006): drei Gelenke — Lenkachse (SK_T–SK_B), Schwingenlager (PIVOT), Achsen vorn/hinten
+    for(const[k,r]of[['A_F',P.radRv*0.5],['A_R',P.radRh*0.5],['PIVOT',0.06]]){const p=H[k];g.add(dot(p,M.joint,0.03));const ri=ring(r,dofM);ri.position.set(p[0],p[1],p[2]);g.add(ri);}
+    const a=H.SK_T,b=H.SK_B,dx=b[0]-a[0],dy=b[1]-a[1];g.add(dot(a,M.joint,0.03));g.add(dot(b,M.joint,0.03));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0]-dx*0.4,a[1]-dy*0.4,0),new THREE.Vector3(b[0]+dx*2.2,b[1]+dy*2.2,0)]),new THREE.LineBasicMaterial({color:0xffd27a})));   // die Lenkachse bis zum Boden: ihr Fußpunkt vor dem Latsch ist der Nachlauf
+    const l=label('DOF: Lenkung + Federweg (Gabel) · Schwinge · Drehung','#ffd27a',0.24);l.position.set(H.SK_T[0],H.SK_T[1]+0.35,0);g.add(l);
+    return g;}
   for(const k of['HUB_FL','HUB_FR','HUB_RL','HUB_RR']){const p=H[k];
     g.add(dot(p,M.joint,0.03));                                   // Gelenk-Marker
     const rSpin=ring(P.radR*0.5,dofM);rSpin.position.set(p[0],p[1],p[2]);g.add(rSpin);} // Drehung — EINE Ringmarkierung
@@ -309,9 +315,11 @@ function rebuild(){_wecke();RAEDER.length=0;sonne.shadow.needsUpdate=true;
   try{gespannStellen();}catch(e){console.error('GESPANN: '+(e&&e.message||e));}
   gFrame=VC.buildFrame(H,PE,ctx); gFrame.visible=V.frame;   gSprung.add(gFrame);
   gJoints=buildJoints(H,PE);gJoints.visible=V.joints;gSprung.add(gJoints);
-  gCal=buildCalipers(H,PE,res,proj==='seite');gCal.visible=V.cal;   gSprung.add(gCal);
-  gNeg=buildNeg(H,PE);     gNeg.visible=V.neg;        gSprung.add(gNeg);
-  taperBody(gFrame,scal(H,PE),PE);   // der Rahmen folgt derselben Sektion wie Karosserie und Bauraum
+  // das Einspur trägt keine Lehren-Taster und kein Negativ des Wagens auf zwei Spuren (Spur, Schweller, Radhaus): seine Lehren
+  // stehen in der Tafel (EINSPUR_LEHREN), sein Rahmen ist ein Rohr in der Seitenebene, kein verjüngter Kasten
+  gCal=PE.einspur?new THREE.Group():buildCalipers(H,PE,res,proj==='seite');gCal.visible=V.cal;   gSprung.add(gCal);
+  gNeg=PE.einspur?new THREE.Group():buildNeg(H,PE);     gNeg.visible=V.neg;        gSprung.add(gNeg);
+  if(!PE.einspur)taperBody(gFrame,scal(H,PE),PE);   // der Rahmen folgt derselben Sektion wie Karosserie und Bauraum
   gSprung.position.set(0,0,0);gSprung.rotation.set(0,0,0);
   const gelenke=new Set([...corners.flatMap(c=>[c.grp,c.wheelSpin]),...doors.map(d=>d.pv)]);
   for(const s of[gPackage,gBody,gWheels,gFrame])falten(s,gelenke);
@@ -495,7 +503,7 @@ const adiv=document.getElementById('ansicht');
 for(const p in PROJ){const b=document.createElement('button');b.className='btn'+(p===proj?' on':'');b.dataset.ansicht=p;
   b.textContent=PROJ[p].lab;b.title='Taste '+PROJ[p].taste;b.onclick=()=>projSetzen(p);adiv.appendChild(b);}
 // die Lehren legen sich in die Ebene der Ansicht (Riss in der Seite, am Boden sonst) — nur die Maße bauen neu, nie der Wagen
-function lehrenNeu(){const PE=VC.epocheForm(P),H=hardpoints(PE);clear(gCal);gCal=buildCalipers(H,PE,evalLehren(PE),proj==='seite');gCal.visible=sicht().cal;gSprung.add(gCal);}
+function lehrenNeu(){const PE=VC.epocheForm(P),H=hardpoints(PE);if(PE.einspur)return;clear(gCal);gCal=buildCalipers(H,PE,evalLehren(PE),proj==='seite');gCal.visible=sicht().cal;gSprung.add(gCal);}
 function projSetzen(p){const riss=proj==='seite';proj=p;if(riss!==(p==='seite')&&gCal)lehrenNeu();[...adiv.children].forEach(b=>b.classList.toggle('on',b.dataset.ansicht===p));
   const Q=PROJ[p];if(Q.el!==undefined){oc.az=rast(oc.az,Q);oc.el=Q.el;oc.vAz=oc.vEl=0;einpassen();}_wecke();}
 // EINPASSEN: die Hülle des Wagens und seiner Maß-Schilder (ohne Explosion) in die Achsen des Blicks gelegt — die Bildhöhe, in der er
