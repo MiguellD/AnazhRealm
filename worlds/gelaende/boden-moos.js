@@ -2,7 +2,8 @@
 // … Moos im Feuchten wie im Foto-Korpus“). Eine eigene Datei der Bühne des Bodens (`boden.js`, ihr `__boden.studio`): sie legt sich
 // selbst, sobald der Wirt steht, und ein heißer Tausch dieser Datei nimmt ihr altes Beet und legt neu — die Bühne trägt nur ihr Skript.
 // Die Sicht der Werkbank (`studio gelaende reihe --sichten`): moos=-260,126,95>-260,88,205 (nass · feucht · trocken von links) ·
-// moosnah=-220,98,140>-220,88,178 (der nasse Streifen nah: die Teppiche geschlossen, dazwischen Erde).
+// moosnah=-220,98,140>-220,88,178 (der nasse Streifen nah: die Teppiche geschlossen, dazwischen Erde) ·
+// polster=-220.32,88.16,177.7>-220,88.03,178 (die Polster der Triebe mit ihren Kapseln, 40 cm vor dem Auge).
 // Der Griff: `__bodenMoos.stand()` → { grund, y, moos[3], soll[3], anteileAbwPct, geschlossen[3] (% der Fläche mit Gewicht ≥ 0,9), bruch } · `__bodenMoos.legen()` legt neu (nach dem
 // heißen Tausch des Kerns, der die Seite stehen lässt).
 "use strict";
@@ -22,6 +23,7 @@ function bodenMoosStart() {
     // wm = (C − C₀)·(M − C₀) / |M − C₀|², gegen Bartels et al. 2018 (Front. Plant Sci. 9:858: 31,0 / 19,8 / 2,8 % nass · feucht · trocken).
     // Die Höhe 88 m liegt über dem Grund (86,4 m).
     const BEET = Object.freeze({ x0: -320, breite: 40, z0: 125, laenge: 160, y: 88 });
+    const POLSTER = Object.freeze({ x: -220, z: 178 }); // die Mitte der Polster auf dem nassen Streifen (B15b)
     const feuchte = (x) => Math.min(1, Math.max(0, (x - BEET.x0) / (3 * BEET.breite)));
     const streifen = (wirt, k) => {
         const T = window.THREE;
@@ -179,13 +181,28 @@ function bodenMoosStart() {
         stand.moos = { grund: +grund.toFixed(1), y: BEET.y, moos: moos.map((m) => +(100 * m).toFixed(1)), soll: BA.moos.map((m) => +(100 * m).toFixed(1)), anteileAbwPct: +(100 * Math.max(...abw)).toFixed(1), geschlossen: [2, 1, 0].map((k) => +(100 * sg[k].geschlossen).toFixed(1)), bruch: K.bodenAnteileHaelt({ moos, schuttFlach: 0 }) }; // prettier-ignore
         stand.moos.decke = decke(sg[2]);
         if (stand.moos.decke.bruch) wirt._bruchMelden(stand.moos.decke.bruch);
+        // B15b: die Polster der Triebe auf dem nassen Streifen (das EINE Bauteil der Welt `_moosTriebeGruppe`, 7 cm Raster um
+        // POLSTER), daneben der Nerv `moosTriebHaelt`: provoziert (Trieb 14 cm, 0,4 cm) feuert er, am Gesetz schweigt er
+        const st = [];
+        for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) st.push({ x: POLSTER.x + 0.07 * i, y: BEET.y + 0.002, z: POLSTER.z + 0.07 * j, d2: i * i + j * j }); // prettier-ignore
+        st.sort((p, q) => p.d2 - q.d2);
+        const t0 = performance.now();
+        const tg = wirt._moosTriebeGruppe(st, K.MOOS_TRIEB.triebeNah);
+        const msBau = performance.now() - t0;
+        const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
+        if (bruchBau) wirt._bruchMelden(bruchBau);
+        g.add(tg);
+        // die Nerven: Trieb 14 cm · 0,4 cm feuern, 1× schweigt; der Stiel der Kapsel 12 cm feuert, die Vorlage schweigt; der Bau 0,2 s feuert
+        const MT = K.MOOS_TRIEB;
+        const nervT = !!K.moosTriebHaelt(0, 14 / MT.laenge) && !!K.moosTriebHaelt(0, 0.4 / MT.laenge) && !K.moosTriebHaelt(0, 1) && !!K.moosTriebHaelt(MT.sorten, 12 / MT.sporo[0].L) && !K.moosTriebHaelt(MT.sorten, 1) && !!K.moosTriebBauHaelt(200, 1) && !K.moosTriebBauHaelt(5, 1); // prettier-ignore
+        stand.moos.triebe = Object.assign({ nerv: nervT, msBau: +msBau.toFixed(1), bruchBau }, tg.userData.stand);
         return g;
     };
     const legen = () =>
         S.buehne.engine().then((wirt) => {
             for (let o; (o = S.szene.getObjectByName("boden-moos")); ) {
                 S.szene.remove(o);
-                o.traverse((t) => t.geometry && t.geometry.dispose());
+                o.traverse((t) => t.geometry && !t.isInstancedMesh && t.geometry.dispose()); // die Trieb-Geometrie hält der Wirt
             }
             // das Beet ist das Werk der Reihe (`studio gelaende reihe --stoff`): es nennt sich selbst als window.__g, wo es gelegt wird
             const g = beet(wirt);
