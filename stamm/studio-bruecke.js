@@ -867,13 +867,26 @@ class AnazhRealm_studio_bruecke {
         const rumpf = W.betroffen.size ? W.liest(rn) : new Set();
         const rumpfFest = W.betroffen.size ? W.liest(LN.rest.join("\n")) : new Set(); // der Rumpf ohne seine Listen
         const funktion = (t) => /^\s*(?:async\s+)?function\b/.test(t || "");
+        // DIE NEUE ZEILE EINER TAFEL IM NAMENSRAUM (A72): liest der Rumpf die Tafel nur, um sie neu zu binden (`__xCore.k = k;`), und
+        // kommt nur eine Zeile HINZU (`_tafelZeilen` neu), hat sie keinen alten Leser — die Seite holt die Tafel zur Rufzeit über den
+        // Namensraum; eine geänderte Zeile bleibt Ankunft, beim Namen der Zeile
+        const bindet = (k) =>
+            W.N.rumpf.filter((z) => W.liest(z).has(k)).every((z) => new RegExp(`^\\s*[\\w$.]+\\.${k}\\s*=\\s*${k}\\s*;?\\s*$`).test(z)); // prettier-ignore
         for (const k of W.betroffen) {
             const nurListe = rumpf.has(k) && !rumpfFest.has(k) && LN.namen.has(k);
             if (koerper.has(k)) werke.add(k);
             else if (grenze.has(k)) ofen.add(k);
             else if (nurListe && !W.A.g.has(k)) ruf.add(k);
             else if (nurListe && funktion(W.A.g.get(k)) && funktion(W.N.g.get(k))) (ruf.add(k), rufHalt.add(k));
-            else if (rumpf.has(k)) welt.push(`${k} (der Rumpf liest es)`);
+            else if (
+                rumpf.has(k) &&
+                W.zeilen.has(k) &&
+                [...(W.leser.get(k) || [])].every((l) => W.verschont.has(l)) &&
+                bindet(k)
+            )
+                ruf.add(k); // prettier-ignore
+            else if (rumpf.has(k))
+                welt.push(`${k} (der Rumpf liest es${W.zeilen.has(k) ? ` · Zeile ${W.zeilen.get(k).name}` : ""})`); // prettier-ignore
             else if (W.N.ebene > 0)
                 continue; // ein Glied einer IIFE liest nur das Buch selbst
             else if (!(W.leser.get(k) || []).length) welt.push(`${k} (kein Glied liest es — ein Leser außerhalb)`);
@@ -3409,15 +3422,116 @@ class AnazhRealm_studio_bruecke {
         if (geaendert.length)
             for (const [k, t] of N.g)
                 for (const n of liest(t)) if (n !== k && N.g.has(n)) (leser.get(n) || leser.set(n, []).get(n)).push(k);
-        const betroffen = new Set(geaendert);
+        // DIE ZEILE EINER TAFEL (A72): ändert sich an einem Glied nur ein Eintrag seiner Tafel (`_tafelZeilen`), erreicht es nur die
+        // Leser, die diesen Eintrag lesen — wer beim Namen eine andere Zeile wählt (`"tree"`), bleibt stehen (`verschont`)
+        const zeilen = new Map();
+        for (const k of geaendert) {
+            const Z = A.g.has(k) && N.g.has(k) && leser.has(k) ? AnazhRealm._tafelZeilen(A.g.get(k), N.g.get(k)) : null;
+            if (Z) zeilen.set(k, Z);
+        }
+        const [betroffen, verschont] = [new Set(geaendert), new Map()];
         const offen = geaendert.filter((k) => !grenze.has(k));
-        while (offen.length)
-            for (const k of leser.get(offen.pop()) || [])
+        while (offen.length) {
+            const q = offen.pop();
+            for (const k of leser.get(q) || [])
                 if (!betroffen.has(k)) {
+                    if (zeilen.has(q) && !zeilen.get(q).liest(N.g.get(k), q)) {
+                        verschont.set(k, `${q}.${zeilen.get(q).name}`);
+                        continue;
+                    }
                     betroffen.add(k);
+                    verschont.delete(k);
                     if (!grenze.has(k)) offen.push(k);
                 }
-        return { A, N, geaendert, betroffen, leser, liest };
+        }
+        return { A, N, geaendert, betroffen, leser, liest, zeilen, verschont };
+    }
+    // DIE GEÄNDERTEN ZEILEN EINER TAFEL (rein, A72 — aeba93ac81 legte `aufzug: [0.04]` in `LOD_AUGE.fehler.ausstattung`, das Urteil
+    // las LOD_AUGE als EIN Symbol, und der Wald von phyto kam am Ort neu an, die Tür 45,4 s gehalten): `alt` → `neu` eines Glieds, das
+    // sich nur in ganzen einzeiligen Einträgen eines Objekt-Literals unterscheidet (`k: …,` · `get k() {…}`, das Komma am Ende und
+    // Kommentare zählen nicht) → { zeilen (die Schlüssel der Einträge), pfad (die Schlüssel der Einträge, die sie umschließen),
+    // geschwister (die Schlüssel daneben auf jeder Ebene des Pfads), neu (nur hinzugefügt), name, liest(text) }; jede andere
+    // Änderung → null (das Glied gilt ganz). `liest`: ein Leser liest die Zeile, wenn er einen Schlüssel des Pfads oder der Zeile nennt
+    // oder keine Geschwister-Zeile beim Namen (`"k"`, `'k'`, `.k`) wählt — wer `"tree"` wählt und nichts vom Pfad nennt, liest sie nicht.
+    // Band: Arnold & Kaashoek 2009 (Ksplice, EuroSys) — 64 von 64 Kernel-Flicken ohne Neustart, weil der Flicken am geänderten Glied
+    // des Objektcodes ansetzt, nie am ganzen Kern
+    static _tafelZeilen(alt, neu) {
+        const code = (z) => AnazhRealm._codeKern(z).replace(/,$/, "");
+        const roh = (t) => String(t).split("\n");
+        const [ZA, ZN] = [roh(alt), roh(neu)];
+        const [CA, CN] = [
+            ZA.map((z, i) => [code(z), i]).filter(([c]) => c),
+            ZN.map((z, i) => [code(z), i]).filter(([c]) => c),
+        ];
+        let [p, s] = [0, 0];
+        while (p < CA.length && p < CN.length && CA[p][0] === CN[p][0]) p++;
+        while (s < CA.length - p && s < CN.length - p && CA[CA.length - 1 - s][0] === CN[CN.length - 1 - s][0]) s++;
+        const [RA, RN] = [CA.slice(p, CA.length - s), CN.slice(p, CN.length - s)];
+        if (!RA.length && !RN.length) return null;
+        const schluessel = /^\s*(?:get\s+)?(["']?)([A-Za-z_$][\w$]*)\1\s*(?:\(\s*\)\s*)?[:{]/;
+        const eintrag = (c, z) => {
+            const m = schluessel.exec(z);
+            if (!m) return null;
+            let tiefe = 0;
+            for (const ch of c.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""'))
+                if ("([{".includes(ch)) tiefe++;
+                else if (")]}".includes(ch) && --tiefe < 0) return null;
+            return tiefe === 0 ? m[2] : null;
+        };
+        const ein = (z) => z.length - z.trimStart().length;
+        const [zeilen, pfad, geschwister] = [new Set(), new Set(), new Set()];
+        const ebene = (T, j, kind) => {
+            // die Schlüssel auf der Einrückung `kind` im Block des Eintrags an Zeile j (bis zur nächsten Code-Zeile, die nicht tiefer steht)
+            const e = ein(T[j]);
+            for (let i = j + 1; i < T.length; i++) {
+                if (!code(T[i])) continue;
+                if (ein(T[i]) <= e) break;
+                const m = ein(T[i]) === kind && schluessel.exec(T[i]);
+                if (m) geschwister.add(m[2]);
+            }
+        };
+        for (const [T, R] of [
+            [ZA, RA],
+            [ZN, RN],
+        ])
+            for (const [c, i] of R) {
+                const k = eintrag(c, T[i]);
+                if (!k) return null;
+                zeilen.add(k);
+                let [cur, kind] = [ein(T[i]), ein(T[i])];
+                for (let j = i - 1; j >= 0 && cur > 0; j--) {
+                    if (!code(T[j]) || ein(T[j]) >= cur) continue;
+                    cur = ein(T[j]);
+                    const m = schluessel.exec(T[j]);
+                    if (!m) continue;
+                    ebene(T, j, kind);
+                    pfad.add(m[2]);
+                    kind = cur;
+                }
+            }
+        if (!pfad.size) return null; // eine Zeile ohne umschließenden Eintrag ist keine Tafel-Zeile
+        for (const k of [...zeilen, ...pfad]) geschwister.delete(k);
+        const nennt = [...zeilen, ...pfad].map((k) => new RegExp(`(?<![\\w$])${k.replace(/\$/g, "\\$")}(?![\\w$])`));
+        const waehlt = [...geschwister].map((k) => new RegExp(`["'.]${k.replace(/\$/g, "\\$")}(?![\\w$])`));
+        const name = [...pfad].reverse().join(".") + "." + [...zeilen].join("|");
+        // (Koordinator Tor 1: im Zweifel Ankunft) verschont ist ein Leser nur, wenn JEDE seiner Zeilen, die das Glied `g` greift, eine
+        // Geschwister-Zeile beim Namen wählt — wer die Tafel einmal mit einer Variablen (`detail(t, art)`) oder ganz (`Object.keys`) greift, liest sie
+        const liest = (text, g) => {
+            const c = AnazhRealm._codeKern(text || "");
+            if (nennt.some((r) => r.test(c))) return true;
+            const greift = g
+                ? c.split("\n").filter((z) => new RegExp(`(?<![\\w$])${g.replace(/\$/g, "\\$")}(?![\\w$])`).test(z))
+                : [];
+            return (greift.length ? greift : [c]).some((z) => !waehlt.some((r) => r.test(z)));
+        };
+        return {
+            zeilen: [...zeilen],
+            pfad: [...pfad].reverse(),
+            geschwister: [...geschwister],
+            neu: !RA.length,
+            name,
+            liest,
+        };
     }
     // DER TAUSCH DES FADENS DES GESETZES (heiss-tausch-2 Scheibe D; Folge-Welt der Radeon am main ae2b040c: ein Kopf berührte
     // voxel-worker.js, die Welt lud KALT neu, zwei Brüche, Bildzeit 26,2 → 47,1 ms): der Text des Fadens (`FADEN_QUELLE.faden`) steht

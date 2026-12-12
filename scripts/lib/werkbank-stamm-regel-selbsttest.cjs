@@ -395,6 +395,22 @@ function stammRegelSelbsttest(teile) {
     if (!zeileD.welt.some((w) => /der Rumpf/.test(w))) f.push(`Gegenfall: eine Liste in EINER Zeile bleibt Rumpf — ${sag(zeileD)}`);
     const gleichE = ku(fam(), fam());
     if (gleichE.welt.length || gleichE.ruf.size) f.push(`Ruf: ein gleicher Text ist weder Ankunft noch Ruf — ${sag(gleichE)}`);
+    // DIE ZEILE EINER TAFEL (A72): am echten LOD_AUGE — eine neue Zeile, die kein Leser wählt, ist Ruf; die Zeile, die er wählt, bleibt Ankunft mit Namen
+    const fc = require("fs").readFileSync(require("path").join(root, "foundry-core.js"), "utf8");
+    const anker = fc.match(/\n( +)denkmal: \[[^\]\n]*\],\n/);
+    if (!anker) f.push("Tafel-Zeile: foundry-core.js trägt die Zeile `denkmal:` in LOD_AUGE.fehler.ausstattung nicht mehr — der Fall braucht einen neuen Anker"); // prettier-ignore
+    else {
+        const zeileF = ku(fc, fc.replace(anker[0], `${anker[0]}${anker[1]}probeA72: [0.05],\n`));
+        if (zeileF.welt.length || !zeileF.ruf.has("LOD_AUGE")) f.push(`Tafel-Zeile: eine neue Zeile in LOD_AUGE.fehler.ausstattung ist Ruf, keine Ankunft — ${sag(zeileF)}`); // prettier-ignore
+        const wegJ = ku(fc.replace(anker[0], `${anker[0]}${anker[1]}probeA72: [0.05],\n`), fc); // der Rückweg der Probe: die Zeile fällt
+        if (wegJ.welt.length || !wegJ.ruf.has("LOD_AUGE")) f.push(`Tafel-Zeile: eine Zeile, die kein Leser wählt, fällt als Ruf, keine Ankunft — ${sag(wegJ)}`); // prettier-ignore
+        const baumG = ku(fc, fc.replace('tree: je({ "*": [0.001421,', 'tree: je({ "*": [0.0015,'));
+        if (!baumG.welt.some((w) => /Zeile fehler\.tree/.test(w))) f.push(`Tafel-Zeile: die Zeile fehler.tree, die der Baum liest, bleibt Ankunft mit ihrem Namen — ${sag(baumG)}`); // prettier-ignore
+        const zweifelI = ku(fc, fc.replace(anker[0], `${anker[0]}${anker[1]}probeA72: [0.05],\n`).replace('return LOD_AUGE.detail(LOD_AUGE.tafel(), "tree", stufe);', 'if (stufe > 9) return LOD_AUGE.detail(LOD_AUGE.tafel(), art, stufe);\n    return LOD_AUGE.detail(LOD_AUGE.tafel(), "tree", stufe);')); // prettier-ignore
+        if (!zweifelI.welt.length) f.push(`Tafel-Zeile: ein Leser, der die Tafel einmal mit einer Variablen greift, bleibt Ankunft (im Zweifel) — ${sag(zweifelI)}`); // prettier-ignore
+        const kopfH = ku(fc, fc.replace("var LOD_AUGE = (function () {", "var LOD_AUGE = (function () {\n    var probeA72 = 1;"));
+        if (!kopfH.welt.length) f.push(`Tafel-Zeile: eine Zeile, die kein Eintrag ist, bleibt Ankunft — ${sag(kopfH)}`);
+    }
     // DIE GEDÄCHTNISSE DER KARTE (karte2 9.12.): ihr Schlüssel trägt jede gelesene Eingabe (`schluesselVollstaendig`), der Mutant ohne das WGSL
     // fällt, das Gesetz des Bakes (`gesetzHuelle`) trägt jedes gelesene Gesetz — die Quelle (stamm/stoff-karte.js) ist ihr Gegenstand
     if (typeof A._karteGedaechtnisSelbsttest !== "function") f.push("die Klasse trägt _karteGedaechtnisSelbsttest nicht — die Karte bliebe nach einem Tausch des Bakes still alt"); // prettier-ignore
