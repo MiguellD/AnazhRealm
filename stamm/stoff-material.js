@@ -4173,6 +4173,7 @@ class AnazhRealm_stoff_material {
                 sn: _geoU((g) => g.sn),
                 amp: _geoU((g) => g.amp),
                 k: _geoU((g) => g.k),
+                lager: _geoU((g) => g.lager || 0),
             };
             // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
@@ -4210,7 +4211,29 @@ class AnazhRealm_stoff_material {
                 _deckeM,
                 _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF))
             );
-            const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
+            // DER FELS DER LAGERSTÄTTE JE PIXEL (B20): die Lamelle (cm) und der Boudin (dm) liegen unter dem Abstand der Vertices
+            // (≥ 1 m) — dort faltete der Vertex sie zu Rauschen (Nyquist: zwei Proben je Periode). Derselbe Kern `felsLagerO`, den
+            // der Vertex, das Studio und der Nerv als `felsLagerStoff` lesen, rechnet hier je Pixel; je Art ein Zweig über der
+            // Uniform der Lage, nur wo Fels frei liegt, und das Auge blendet ihn mit den Bänken aus (`_nahB`). Goscombe 2004: L/T 2–4.
+            const _syL = GK.bankYO(_O, _geo, wp.y, wp.x.mul(_geo.cs).add(wp.z.mul(_geo.sn)));
+            const _lagerV = _T.Fn(() => {
+                const v = _T.vec4(0, 0, 0, 0).toVar("felsLager");
+                // die Bank-Höhe als EINE Variable vor den Zweigen (r184 baute sie sonst je Zweig neu, vgl. `wahl`)
+                const sy = _syL.toVar("felsLagerSy");
+                _T.If(_rockW.mul(_gRock).mul(_nahB).greaterThan(1e-3), () => {
+                    for (const art of [1, 2, 3, 4])
+                        _T.If(_geo.lager.sub(art).abs().lessThan(0.5), () => {
+                            const c = GK.felsLagerO(_O, art, wp.x, sy, wp.z, _geo.cs, _geo.sn, 0);
+                            v.assign(_T.vec4(c[0], c[1], c[2], c[3]));
+                        });
+                });
+                return v;
+            })();
+            const _felsGrund = _T.mix(
+                felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]),
+                _lagerV.xyz,
+                _lagerV.w.mul(_nahB)
+            );
             const _rockCol = _felsGrund.mul(_fein);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).

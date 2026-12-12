@@ -472,7 +472,7 @@
     const ORT_GEOLOGIE = Object.freeze([
         { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
         // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
-        { id: "lager", min: 0, max: 3, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
+        { id: "lager", min: 0, max: 4, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
     ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
@@ -7515,81 +7515,101 @@
     // → Deckung w ∈ [0, 1]; out ← die Farbe des Lager-Felses (linear). x, z Welt (m), sy die Bank-Koordinate, cs/sn das Streichen,
     // krumm die mittlere Krümmung (1/m, < 0 die Mulde) — der Rost des Eisenhuts sitzt in Poren und Nischen (Blanchard 1968: der
     // Goethit-Ocker füllt die Zellen des Boxworks, die Kuppe trägt die dunkle Kruste).
-    function felsLagerStoff(art, x, sy, z, cs, sn, out, krumm) {
+    // DAS LAGER IM RECHENWERK (B20): EIN Gesetz für den Vertex (Zahl: Studio, Nerv) und den Boden-Shader (TSL, `_terrainGeologyAlbedo`)
+    // — die Lamellen (cm) und Boudins (dm) liegen unter dem Abstand der Vertices der Welt (≥ 1 m), der Pixel tastet sie ab
+    // (Abtastung ≥ 2 je Periode). Das Wert-Rauschen des Vertex wird das EINE Gradienten-Rauschen `rausch` (Rausch-Gesetz: der
+    // Shader zieht keine acht Hashes je Wert), auf [0, 1] gespreizt; der Kanal k verschiebt den Ort, nie die Saat.
+    function lagerRauschO(o, a, b, c, k) {
+        return o.clamp01(o.add(0.5, o.mul(0.75, o.rausch(o.add(a, 31.7 * k), o.add(b, 17.3 * k), o.add(c, 11.9 * k)))));
+    }
+    // → [r, g, b, w] (linear, Deckung w); art 1–4 ist eine Zahl des Orts (der Shader baut je Art einen Zweig), sonst [0, 0, 0, 0]
+    function felsLagerO(o, art, x, sy, z, cs, sn, krumm) {
         const P = LAGER_FELS;
-        let a, c, t;
+        const n3 = (a, b, c, k) => lagerRauschO(o, a, b, c, k);
+        const mix = (a, b, t) => o.add(a, o.mul(o.sub(b, a), t));
         if (art === 1) {
             // der Grund: schwarzbraune Kruste, weich zum Limonit und zum Hämatit getönt — kein Fleck mit Rand
-            t = 0.3 * glatt(0.35, 0.85, wert3(x / P.ton, sy / P.ton, z / P.ton, LAGER_SAAT));
-            const th = 0.35 * glatt(0.45, 0.8, wert3(x / (2 * P.ton), sy / (2 * P.ton), z / (2 * P.ton), LAGER_SAAT ^ 0x3c));
+            const t = o.fest(o.mul(0.3, o.glatt(0.35, 0.85, n3(o.div(x, P.ton), o.div(sy, P.ton), o.div(z, P.ton), 1))));
+            const t2 = 2 * P.ton;
+            const th = o.fest(o.mul(0.35, o.glatt(0.45, 0.8, n3(o.div(x, t2), o.div(sy, t2), o.div(z, t2), 2))));
             // die Pore des Boxworks (zwei Oktaven, das Korn ≈ P.pore/3) und die Nische: in der Mulde voll, auf der Kuppe gedämpft
             const f = P.pore / 3,
-                korn = wert3(x / f, sy / f, z / f, LAGER_SAAT ^ 0x5a),
-                pn = 0.6 * wert3(x / P.pore, sy / P.pore, z / P.pore, LAGER_SAAT ^ 0x77) + 0.4 * korn,
-                nische = glatt(FELS.muldeK[0], FELS.muldeK[1], krumm < 0 ? -krumm : 0),
-                kuppe = glatt(FELS.kanteK[0], FELS.kanteK[1], krumm > 0 ? krumm : 0),
-                rost = Math.min(1, glatt(0.6, 0.72, pn) * (0.4 + 0.6 * nische) + 0.6 * nische * glatt(0.48, 0.62, pn)),
-                lack = (1 - 0.2 * kuppe) * (0.75 + 0.5 * korn);
-            for (let i = 0; i < 3; i++) {
-                const g0 = (P.grund[i] + (P.limonit[i] - P.grund[i]) * t) * (1 - th) + P.haematit[i] * th;
-                out[i] = g0 * lack + (P.goethit[i] - g0 * lack) * rost;
-            }
-            return P.deckung[1];
+                korn = o.fest(n3(o.div(x, f), o.div(sy, f), o.div(z, f), 3)),
+                pn = o.fest(o.add(o.mul(0.6, n3(o.div(x, P.pore), o.div(sy, P.pore), o.div(z, P.pore), 4)), o.mul(0.4, korn))),
+                nische = o.glatt(FELS.muldeK[0], FELS.muldeK[1], o.max(o.sub(0, krumm), 0)),
+                kuppe = o.glatt(FELS.kanteK[0], FELS.kanteK[1], o.max(krumm, 0)),
+                rost = o.fest(o.min(1, o.add(o.mul(o.glatt(0.6, 0.72, pn), o.add(0.4, o.mul(0.6, nische))), o.mul(o.mul(0.6, nische), o.glatt(0.48, 0.62, pn))))), // prettier-ignore
+                lack = o.fest(o.mul(o.sub(1, o.mul(0.2, kuppe)), o.add(0.75, o.mul(0.5, korn))));
+            const c = [0, 1, 2].map((i) => {
+                const g0 = o.mul(o.add(o.mul(mix(P.grund[i], P.limonit[i], t), o.sub(1, th)), o.mul(P.haematit[i], th)), lack);
+                return mix(g0, P.goethit[i], rost);
+            });
+            return [c[0], c[1], c[2], P.deckung[1]];
         }
         if (art === 2) {
             // der Glimmerschiefer des Orogens (metamorph): die Schieferung liegt längs der Bank (sy), gefaltet längs des Streichens
             // (u), fein gebändert — Glimmer-Lamellen dunkel, Quarz-Feldspat-Lamellen hell; in ihr die Quarz-Boudins: je Lage eine
             // Kette milchiger Linsen, Länge/Dicke 2–4 (Goscombe et al. 2004), an den Hälsen abgeschnürt, umhüllt vom Biotit-Salband
-            const u = x * cs + z * sn,
-                f = P.faltA * Math.sin((TAU * u) / P.faltL + 2 * wert3(u / (3 * P.faltL), sy / P.faltL, 0, LAGER_SAAT ^ 0x55)),
-                s = sy + f,
-                lam = glatt(0.3, 0.7, 0.5 + 0.5 * Math.sin((TAU * s) / P.lamelle + 2 * wert3(u / 1.5, s / 1.5, z / 1.5, LAGER_SAAT ^ 0x33))),
-                i = Math.floor(s / P.boudAbstand),
-                si = (i + 0.3 + 0.4 * zufall(LAGER_SAAT, i, 0, 0)) * P.boudAbstand,
-                bl = P.boudL * (0.7 + 0.6 * zufall(LAGER_SAAT, i, 1, 0)),
-                pu = u / bl + zufall(LAGER_SAAT, i, 2, 0),
-                k = Math.floor(pu),
-                hl = 0.5 * P.boudVoll * bl,
-                a = (pu - k - 0.5) * bl,
-                seite = Math.max(0, 1 - (a / hl) * (a / hl)),
-                hd = (hl / (2 + 2 * zufall(LAGER_SAAT, i, k, 3))) * Math.pow(seite, 0.6) * (zufall(LAGER_SAAT, i, k, 4) < P.boudDichte ? 1 : 0),
-                d = Math.abs(s - si) + 0.01 * (2 * wert3(u / 0.2, s / 0.2, 0, LAGER_SAAT ^ 0x99) - 1),
-                quarz = hd > 0.01 ? 1 - glatt(hd, hd + 0.01, d) : 0,
-                saum = hd > 0.01 ? (1 - quarz) * (1 - glatt(hd + P.salbandBreite, hd + P.salbandBreite + 0.05, d)) : 0,
-                q = 0.4 * glatt(0.4, 0.75, wert3(u / 0.15, s / 0.15, z / 0.15, LAGER_SAAT ^ 0x77));
-            for (let j = 0; j < 3; j++) {
-                const fels = P.schieferDunkel[j] + (P.schieferHell[j] - P.schieferDunkel[j]) * lam;
-                out[j] = fels + (P.salband[j] - fels) * saum + (P.quarz[j] + (P.quarzGrau[j] - P.quarz[j]) * q - fels) * quarz;
-            }
-            return P.deckung[2];
+            const u = o.fest(o.add(o.mul(x, cs), o.mul(z, sn))),
+                f = o.mul(P.faltA, o.sin(o.add(o.mul(u, TAU / P.faltL), o.mul(2, n3(o.div(u, 3 * P.faltL), o.div(sy, P.faltL), 0, 5))))),
+                s = o.fest(o.add(sy, f)),
+                lam = o.fest(o.glatt(0.3, 0.7, o.add(0.5, o.mul(0.5, o.sin(o.add(o.mul(s, TAU / P.lamelle), o.mul(2, n3(o.div(u, 1.5), o.div(s, 1.5), o.div(z, 1.5), 6)))))))), // prettier-ignore
+                i = o.fest(o.floor(o.div(s, P.boudAbstand))),
+                si = o.mul(o.add(o.add(i, 0.3), o.mul(0.4, o.zufall(LAGER_SAAT, i, 0, 0))), P.boudAbstand),
+                bl = o.fest(o.mul(P.boudL, o.add(0.7, o.mul(0.6, o.zufall(LAGER_SAAT, i, 1, 0))))),
+                pu = o.fest(o.add(o.div(u, bl), o.zufall(LAGER_SAAT, i, 2, 0))),
+                k = o.fest(o.floor(pu)),
+                hl = o.fest(o.mul(0.5 * P.boudVoll, bl)),
+                a = o.div(o.mul(o.sub(o.sub(pu, k), 0.5), bl), hl),
+                // die Flanke der Linse: √seite (die Linse wölbt wie eine Ellipse, L/T aus boudVoll·boudL gegen hd)
+                seite = o.max(0, o.sub(1, o.mul(a, a))),
+                dicht = o.sub(1, o.step(P.boudDichte, o.zufall(LAGER_SAAT, i, k, 4))),
+                hd = o.fest(o.mul(o.mul(o.div(hl, o.add(2, o.mul(2, o.zufall(LAGER_SAAT, i, k, 3)))), o.sqrt(seite)), dicht)),
+                d = o.fest(o.add(o.abs(o.sub(s, si)), o.mul(0.01, o.sub(o.mul(2, n3(o.div(u, 0.2), o.div(s, 0.2), 0, 7)), 1)))),
+                da = o.step(0.01, hd),
+                quarz = o.fest(o.mul(da, o.sub(1, o.glatt(hd, o.add(hd, 0.01), d)))),
+                sb = o.add(hd, P.salbandBreite),
+                saum = o.fest(o.mul(o.mul(da, o.sub(1, quarz)), o.sub(1, o.glatt(sb, o.add(sb, 0.05), d)))),
+                q = o.fest(o.mul(0.4, o.glatt(0.4, 0.75, n3(o.div(u, 0.15), o.div(s, 0.15), o.div(z, 0.15), 8))));
+            const c = [0, 1, 2].map((j) => {
+                const fels = o.fest(mix(P.schieferDunkel[j], P.schieferHell[j], lam));
+                return o.add(o.add(fels, o.mul(o.sub(P.salband[j], fels), saum)), o.mul(o.sub(mix(P.quarz[j], P.quarzGrau[j], q), fels), quarz)); // prettier-ignore
+            });
+            return [c[0], c[1], c[2], P.deckung[2]];
         }
         if (art === 3) {
-            const q = sy / P.bandDicke;
-            t = glatt(0.25, 0.75, 0.5 + 0.5 * Math.sin(TAU * q));
-            a = P.bandHell;
-            c = P.bandRot;
-            for (let j = 0; j < 3; j++) out[j] = a[j] + (c[j] - a[j]) * t;
-            return P.deckung[3];
+            const t = o.fest(o.glatt(0.25, 0.75, o.add(0.5, o.mul(0.5, o.sin(o.mul(sy, TAU / P.bandDicke))))));
+            const c = [0, 1, 2].map((j) => mix(P.bandHell[j], P.bandRot[j], t));
+            return [c[0], c[1], c[2], P.deckung[3]];
         }
         if (art === 4) {
             // die Schliere: Lagen längs der Bank (sy), gewellt längs des Streichens (u); je Lage eine eigene Dicke, sie keilt
             // auf keilL aus, und wo das zweite Rauschen steigt, teilt ein Anorthosit-Keil sie in zwei (die Gabelung der UG1)
-            const u = x * cs + z * sn,
-                s = sy + P.welle * (2 * wert3(u / P.welleL, sy / P.welleL, 0, LAGER_SAAT ^ 0x4c) - 1),
-                i = Math.floor(s / P.schlierAbstand),
-                d = Math.abs(s - (i + 0.5) * P.schlierAbstand) + 0.02 * (2 * wert3(u / 0.4, s / 0.4, i, LAGER_SAAT ^ 0x4d) - 1),
-                keil = glatt(0.3, 0.45, wert3(u / P.keilL, i * 3.1, 0, LAGER_SAAT ^ 0x21)),
-                hb = 0.5 * P.schlierDicke * (0.4 + 1.2 * zufall(LAGER_SAAT, i, 2, 0)) * keil,
-                gb = 0.4 * hb * glatt(0.5, 0.65, wert3(u / P.keilL, i * 5.7, 1, LAGER_SAAT ^ 0x2f)),
-                lage = (1 - glatt(hb, hb + 0.015, d)) * (gb > 0.01 ? glatt(gb, gb + 0.015, d) : 1),
-                sp = 0.35 * glatt(0.55, 0.8, wert3(x / 0.35, s / 0.35, z / 0.35, LAGER_SAAT ^ 0x6b));
-            for (let j = 0; j < 3; j++) {
-                const wirt = P.anorthosit[j] + (P.pyroxen[j] - P.anorthosit[j]) * sp;
-                out[j] = wirt + (P.chromit[j] - wirt) * lage;
-            }
-            return P.deckung[4];
+            const u = o.fest(o.add(o.mul(x, cs), o.mul(z, sn))),
+                s = o.fest(o.add(sy, o.mul(P.welle, o.sub(o.mul(2, n3(o.div(u, P.welleL), o.div(sy, P.welleL), 0, 9)), 1)))),
+                i = o.fest(o.floor(o.div(s, P.schlierAbstand))),
+                d = o.fest(o.add(o.abs(o.sub(s, o.mul(o.add(i, 0.5), P.schlierAbstand))), o.mul(0.02, o.sub(o.mul(2, n3(o.div(u, 0.4), o.div(s, 0.4), i, 10)), 1)))), // prettier-ignore
+                keil = o.glatt(0.3, 0.45, n3(o.div(u, P.keilL), o.mul(i, 3.1), 0, 11)),
+                hb = o.fest(o.mul(o.mul(0.5 * P.schlierDicke, o.add(0.4, o.mul(1.2, o.zufall(LAGER_SAAT, i, 2, 0)))), keil)),
+                gb = o.fest(o.mul(o.mul(0.4, hb), o.glatt(0.5, 0.65, n3(o.div(u, P.keilL), o.mul(i, 5.7), 1, 12)))),
+                ga = o.step(0.01, gb),
+                lage = o.fest(o.mul(o.sub(1, o.glatt(hb, o.add(hb, 0.015), d)), o.add(o.mul(ga, o.glatt(gb, o.add(gb, 0.015), d)), o.sub(1, ga)))), // prettier-ignore
+                sp = o.fest(o.mul(0.35, o.glatt(0.55, 0.8, n3(o.div(x, 0.35), o.div(s, 0.35), o.div(z, 0.35), 13))));
+            const c = [0, 1, 2].map((j) => {
+                const wirt = o.fest(mix(P.anorthosit[j], P.pyroxen[j], sp));
+                return mix(wirt, P.chromit[j], lage);
+            });
+            return [c[0], c[1], c[2], P.deckung[4]];
         }
-        return 0;
+        return [0, 0, 0, 0];
+    }
+    // die Zahl des Gesetzes (Vertex, Studio, Nerv): out ← die Farbe, → die Deckung
+    function felsLagerStoff(art, x, sy, z, cs, sn, out, krumm) {
+        const v = felsLagerO(ZAHL, art, x, sy, z, cs, sn, krumm);
+        out[0] = v[0];
+        out[1] = v[1];
+        out[2] = v[2];
+        return v[3];
     }
     const _lagerFarbe = [0, 0, 0];
     // linear sRGB → CIELAB (D65), die Haut des Nervs
@@ -14260,6 +14280,8 @@
         LAGER_FELS,
         lagerArt,
         felsLagerStoff,
+        felsLagerO,
+        bankYO,
         lagerFelsHaelt,
         lagerFelsHaeltSelbsttest,
         FELS_GEO_HEIMAT,
