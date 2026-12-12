@@ -719,7 +719,21 @@ async function EINPASSEN(a, K, finde) {
     rg.fillStyle = "#000";
     rg.fillRect(0, 0, rc.width, rc.height);
     rg.drawImage(bm, aus[0], aus[1], aus[2], aus[3], 0, 0, rc.width, rc.height);
-    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, feld, stoff };
+    // A78 DAS FOTO IM LICHT DER WELT (`<foto>-welt.png`, dieselbe Kamera, Fenster der Maske): derselbe Ausschnitt, höhengleich wie die Maske
+    // — gegen dieses Bild misst ZEICHNEN Farbe und L*, das Foto der Seite bleibt die Stütze der Glieder (fotoL)
+    let rw_ = null;
+    if (a.buehne && a.buehne.weltB64) {
+        const sw = atob(a.buehne.weltB64), uw = new Uint8Array(sw.length); // prettier-ignore
+        for (let i = 0; i < sw.length; i++) uw[i] = sw.charCodeAt(i);
+        const wb = await createImageBitmap(new Blob([uw], { type: "image/png" }));
+        const [wx, wy, ww, wh] = K.hoehengleich(bm.width, bm.height, wb.width, wb.height, aus);
+        rw_ = new OffscreenCanvas(rc.width, rc.height);
+        const wg = rw_.getContext("2d");
+        wg.fillStyle = "#000";
+        wg.fillRect(0, 0, rc.width, rc.height);
+        wg.drawImage(wb, wx, wy, ww, wh, 0, 0, rc.width, rc.height);
+    }
+    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, bildWelt: rw_, feld, stoff };
     const r2 = (v) => +v.toFixed(2);
     return {
         pose: { ...pose, az: r2(((best.az % 360) + 360) % 360), el: r2(best.el), fov: best.fov, ort: pose.ort.map(r2), ziel: pose.ziel.map(r2), zumWerk: r2((((best.az - vornAz) % 360) + 360) % 360) }, // prettier-ignore
@@ -727,7 +741,7 @@ async function EINPASSEN(a, K, finde) {
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
         // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
-        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BU.abstand > 0 ? +(d / BU.abstand).toFixed(3) : null, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null } : null, // prettier-ignore
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BU.abstand > 0 ? +(d / BU.abstand).toFixed(3) : null, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
         seite,
         // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
         // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
@@ -771,7 +785,8 @@ function ZEICHNEN(a, K) {
             }
         return n ? s.map((v) => v / n) : null;
     };
-    const pw = lies(sicht), pr = lies(Z.bild); // prettier-ignore
+    // A78 Farbe und L* gegen das Foto im Licht der Welt, wo es liegt; das L* des Fotos der Seite bleibt (`fotoL`, die Stütze der Glieder)
+    const pw = lies(sicht), pf = lies(Z.bild), pr = Z.bildWelt ? lies(Z.bildWelt) : pf; // prettier-ignore
     const Fw = K.flaeche(Z.werk, w, h), Fr = K.flaeche(Z.ref, w, h); // prettier-ignore
     const drittel = (F, k) => [F.x0 + Math.floor(((F.x1 - F.x0 + 1) * k) / 3), F.x0 + Math.floor(((F.x1 - F.x0 + 1) * (k + 1)) / 3)];
     const de = (a_, b_) => (a_ && b_ ? +K.de00(a_, b_).toFixed(1) : null);
@@ -780,6 +795,8 @@ function ZEICHNEN(a, K) {
         drittel: [0, 1, 2].map((k) => de(mittel(pw, Z.werk, ...drittel(Fw, k)), mittel(pr, Z.ref, ...drittel(Fr, k)))),
         werkL: +(mittel(pw, Z.werk, 0, w) || [0])[0].toFixed(1),
         refL: +(mittel(pr, Z.ref, 0, w) || [0])[0].toFixed(1),
+        fotoL: +(mittel(pf, Z.ref, 0, w) || [0])[0].toFixed(1),
+        gegen: Z.bildWelt ? "welt" : "foto",
     };
     // der Stoff gegen den Stoff (EINPASSEN `stoff`): die Pixel des Werks mit Stoff-Gewicht ≥ 0,9 gegen das Rechteck im Foto, Kanal für Kanal
     if (Z.stoff) {
@@ -959,13 +976,24 @@ function sichtSeite(r) {
 // gegen den Abstand Referenz − Werk; der Nerv lichtAnteilHaelt steht in der Zeile, wenn er reißt
 function glieder(r) {
     const f = r.farbe || {};
-    if (!r.ausEntwurf || !r.ausEntwurf.anteil || !Number.isFinite(f.refL) || !Number.isFinite(f.werkL)) return "";
+    const lF = f.gegen === "welt" ? f.fotoL : f.refL;
+    if (!r.ausEntwurf || !r.ausEntwurf.anteil || !Number.isFinite(lF) || !Number.isFinite(f.werkL)) return "";
     const E = require("./entwurf-saug.cjs");
-    const g = E.entwurfLichtAnteile(r.ausEntwurf.anteil, f.refL);
+    const g = E.entwurfLichtAnteile(r.ausEntwurf.anteil, lF);
     if (!g || g.fehler) return g ? ` · GLIEDER ${g.fehler}` : "";
     const z = (v) => String(v).replace(".", ",");
-    const nerv = E.lichtAnteilHaelt(g, f.refL);
-    return ` · GLIEDER am L* ${z(f.refL)} der Referenz (${r.ausEntwurf.anteil.stoff}): ${g.stufen.map((s) => `${s.glied} ${z(s.dL)}`).join(" · ")} = ${z(g.summe)} von ${z(Math.round((f.refL - f.werkL) * 10) / 10)} (Rest ${z(Math.round((f.refL - f.werkL - g.summe) * 10) / 10)} trägt das Licht der Welt)${nerv ? " · " + nerv : ""}`; // prettier-ignore
+    const nerv = E.lichtAnteilHaelt(g, lF);
+    // A78 liegt das Foto im Licht der Welt, sind die Glieder sein Zeuge: gerechnetes Ende ↔ gemessenes L* (Nerv weltFotoHaelt)
+    const zeuge = f.gegen === "welt" ? E.weltFotoHaelt(f.refL, g.ende) : null;
+    return ` · GLIEDER am L* ${z(lF)} des Fotos der Seite (${r.ausEntwurf.anteil.stoff}): ${g.stufen.map((s) => `${s.glied} ${z(s.dL)}`).join(" · ")} = ${z(g.summe)} → gerechnet ${z(g.ende)}${f.gegen === "welt" ? `, gemessen im Licht der Welt ${z(f.refL)}` : ` von ${z(Math.round((f.refL - f.werkL) * 10) / 10)} (Rest ${z(Math.round((f.refL - f.werkL - g.summe) * 10) / 10)} trägt das Licht der Welt)`}${nerv ? " · " + nerv : ""}${zeuge ? " · " + zeuge : ""}`; // prettier-ignore
+}
+// A78 wogegen Zeile 4 misst: das Foto im Licht der Welt (gemessen) oder — wo die Seite ihr Licht nicht hergibt — das gerechnete L*
+function gegenWelt(r) {
+    const f = r.farbe || {}, z = (v) => String(v).replace(".", ","); // prettier-ignore
+    if (f.gegen === "welt") return ` gegen die Referenz im Licht der Welt (${r.ausEntwurf.welt}; aus: ${(r.ausEntwurf.weltAus || []).join(", ") || "nichts"}; Foto der Seite L* ${z(f.fotoL)})`; // prettier-ignore
+    if (!r.ausEntwurf || !r.ausEntwurf.anteil || !Number.isFinite(f.refL)) return "";
+    const g = require("./entwurf-saug.cjs").entwurfLichtAnteile(r.ausEntwurf.anteil, f.refL);
+    return g && !g.fehler ? ` gegen das Foto der Seite · L* im Licht der Welt GERECHNET ${z(g.ende)} (Abstand ${z(Math.round(Math.abs(f.werkL - g.ende) * 10) / 10)})` : ""; // prettier-ignore
 }
 // DIE ZEILE DES BOGENS (rein): vier Werte, immer in derselben Reihenfolge
 function zeile(r) {
@@ -980,7 +1008,7 @@ function zeile(r) {
         ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)${glieder(r)}`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
-        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
+        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})${gegenWelt(r)}`, // prettier-ignore
         f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)${f.stoff.zweiwahl ? ` · 2AFC ${z(f.stoff.zweiwahl.pc)} % (Soll ≤ 85; d′ ${f.stoff.zweiwahl.d} = Farbe ${f.stoff.zweiwahl.dFarbe} ⊕ Korn ${f.stoff.zweiwahl.dKorn}${f.stoff.zweiwahl.gestalt ? ` ⊕ Umriss ${f.stoff.zweiwahl.gestalt.dUmriss} ⊕ Relief ${f.stoff.zweiwahl.gestalt.dRelief} · Gestalt ${Math.round(100 * f.stoff.zweiwahl.gestalt.anteil)} % von d′² (cs ${f.stoff.zweiwahl.gestalt.csUmriss}/${f.stoff.zweiwahl.gestalt.csRelief})` : ""}, σ ${f.stoff.zweiwahl.sigFarbe}/${f.stoff.zweiwahl.sigKorn}, σL* ${f.stoff.zweiwahl.korn.join("/")})` : ""}` : "", // prettier-ignore
         lichtZeile(r),
     ]

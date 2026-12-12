@@ -71,5 +71,19 @@
   "von": 8,
   "max": 0.9,
   "rahmen": 4.4092
+ },
+ "welt": {
+  "datei": "bild-welt.png",
+  "W": 830,
+  "H": 420,
+  "foto": "1fc6fb073a8c8e46059a8f52ffc917fc612e6417",
+  "L": 31.2,
+  "fuehrung": "key 2,4",
+  "aus": [
+   "Nebenlichter 4",
+   "Umgebungslicht",
+   "Tonkurve ACESFilmic"
+  ],
+  "kurve": "Neutral (Khronos 2024)"
  }
 }
