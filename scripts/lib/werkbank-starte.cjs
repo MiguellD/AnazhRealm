@@ -3569,7 +3569,7 @@ async function starte() {
                 // einen Autor trägt vorn, was sein Koordinator ihm legte (`schritt --an`) — kein Warten, kein Postfach
                 const wer = String(req.headers["x-autor"] || "");
                 if (akt && akt.weg === "/tausch") {
-                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { zug: !o.fehler }, Date.now(), tuer.dauern, akt.autor);
+                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { zug: !o.fehler }, Date.now(), tuer.dauern, akt.autor, werkJson(WERK_BRIEFE) || {});
                     if (r.e) tuer.schritte.set(akt.autor, r.e);
                     if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
                 }
@@ -3649,7 +3649,7 @@ async function starte() {
                     if (lebt) tuer.schritte.set(von, { ...e, kontakt: Date.now() });
                     return send({ puls: lebt });
                 }
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}), ...(b.brief && Number.isFinite(b.brief.um) ? { briefUm: b.brief.um } : {}), ...(b.brief && typeof b.brief === "object" ? { karte: SCHRITT_LIB.karteBilder(SCHRITT_LIB.briefSicht(b.brief)) } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}), ...(b.brief && Number.isFinite(b.brief.um) ? { briefUm: b.brief.um } : {}), ...(b.brief && typeof b.brief === "object" ? { karte: SCHRITT_LIB.karteBilder(SCHRITT_LIB.briefSicht(b.brief)) } : {}) }, Date.now(), tuer.dauern, von, werkJson(WERK_BRIEFE) || {}); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 if (b.brief && typeof b.brief === "object") briefAnnehmen(von, b.brief);
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für
@@ -3796,7 +3796,7 @@ async function starte() {
                 // das Ende eines Wartens in der Reihe ist ein Lebenszeichen der Kachel (werk 14): die Zeit hinter der Tür zählt nie als Stillstand
                 // (werk 7) ein verweigerter abgeleiteter Sprung (Tausch → R, Bild → K ohne Blatt, `sprungFehlt`) steht vorn in der Antwort dieses Akts
                 for (const art of [wartete > 500 && tuer.schritte.has(akt.autor) ? "gewartet" : null, artAkt].filter(Boolean)) {
-                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern, akt.autor);
+                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern, akt.autor, werkJson(WERK_BRIEFE) || {});
                     tuer.schritte.set(akt.autor, r.e);
                     // (tuer1) ein Rufer eines anderen Geräts (`x-baum` <baum>@<gerät>) führt seine Blätter an der Tür SEINES Geräts — hier
                     // fehlen sie immer; die Weigerung „R ohne Pflichtenheft“ wäre ein falscher Zeuge in jeder seiner Antworten
