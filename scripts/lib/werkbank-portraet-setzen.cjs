@@ -312,11 +312,26 @@ async function portraet(art) {
 // Läuft als Text in der Seite: `SCHAU_DING_TEXT` trägt den Finder und seine Pose mit
 // so weit darf das Ding vom Spieler stehen, ehe das Auge zu ihm geht (die Gestalt der Nähe entsteht am Spieler)
 const SCHAU_NAH_M = 30;
-const SCHAU_DING = function (ziel) {
-    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier)\s+(.+?)\s*$/i.exec(String(ziel));
+const SCHAU_DING = function (zielArg) {
+    const [ziel, buehne] = zielArg && typeof zielArg === "object" ? [zielArg.ziel, zielArg.buehne] : [zielArg, null];
+    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk)\s+(.+?)\s*$/i.exec(String(ziel));
     if (!m) return { fehler: `kein Ziel „${ziel}“` };
     const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), m[3].toLowerCase()];
     const p = st.playerMesh.position;
+    // DAS WERK (A76, `werk <wort>`): das zuletzt gesetzte Werk des Studios, das das Wort trifft (`spawn_studio` → `_studioStampFor`,
+    // `_willeT` des Akts), das Auge an der Pose der Bühne seines Entwurfs (`werkBuehnePose`) — ohne Bühne schräg vor ihm wie ein Wagen
+    if (art === "werk") {
+        const t = typeof r._studioWortTreffer === "function" ? r._studioWortTreffer(wer) : null;
+        const typ = t ? t.ziel : wer;
+        let e = null;
+        for (const q of st.architectures || []) if (q && q.werk && q.type === typ && (!e || (q._willeT || 0) >= (e._willeT || 0))) e = q;
+        if (!e) return { fehler: `kein Werk „${wer}“ (${typ}) in der Welt — erst \`dsl '["spawn_studio","${wer}",["near_player",4],1,7]'\``, steht: false }; // prettier-ignore
+        const E = { x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, scale: e.scale };
+        const c = st.camera || {};
+        const pose = werkBuehnePose(E, buehne, c.aspect) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
+        const steht = typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent);
+        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e }; // prettier-ignore
+    }
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
         .sort((a, b) => Math.hypot(a.ox - p.x, a.oz - p.z) - Math.hypot(b.ox - p.x, b.oz - p.z));
@@ -348,8 +363,37 @@ const SCHAU_DING = function (ziel) {
     for (const k in pose) pose[k] = +pose[k].toFixed(2);
     return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding }; // prettier-ignore
 };
+// DIE POSE DES ENTWURFS AM WERK (A76, rein): das Auge steht, wo die Bühne des Entwurfs es stellte (`artifacts/entwurf/<wort>/buehne.json`:
+// kamera.ort/ziel im Raum des Werks, Boden y = 0, Front +x) — gedreht um die Gier des Werks, skaliert, an seinen Ort gelegt; der
+// waagrechte Bildwinkel bleibt der des Entwurfs (fovV' = 2·atan(tan(fov/2)·aspect/aspect')). e = { x, y, z, gier, scale }.
+// Quelle: Bike EXIF 2017 (Motorcycle Photography 101) — Dreiviertel von vorn, ≥ 50 mm KB = hfov ≤ 39,6°; der Entwurf nimmt 49,6°
+const werkBuehnePose = function (e, buehne, aspect) {
+    const k = buehne && buehne.kamera;
+    if (!k || !Array.isArray(k.ort) || !Array.isArray(k.ziel)) return null;
+    const s = Number.isFinite(+e.scale) && +e.scale > 0 ? +e.scale : 1;
+    const [c, n] = [Math.cos(e.gier || 0), Math.sin(e.gier || 0)];
+    const welt = (v) => [e.x + s * (v[0] * c + v[2] * n), e.y + s * v[1], e.z + s * (-v[0] * n + v[2] * c)];
+    const [o, z] = [welt(k.ort), welt(k.ziel)];
+    const a0 = Number(buehne.aspect) || 16 / 9;
+    const fov = (2 * Math.atan(Math.tan(((Number(buehne.fov) || 36) * Math.PI) / 360) * (a0 / (Number(aspect) || a0))) * 180) / Math.PI;
+    const pose = { px: o[0], py: o[1], pz: o[2], lx: z[0], ly: z[1], lz: z[2], fov };
+    for (const q in pose) pose[q] = +pose[q].toFixed(2);
+    return pose;
+};
+// DER NERV DER POSE (rein, O(1)): Abstand und Höhenwinkel des Auges zum Werk wie in der Bühne — Abstand ± 2 %, Höhe ± 0,5° (die Bühne
+// trägt 4,16 m und 19,5°); bricht er, nennt er Wert vorher → jetzt, sonst null
+const werkBuehneHaelt = function (pose, buehne, scale = 1) {
+    const k = buehne && buehne.kamera;
+    if (!pose || !k) return null;
+    const d0 = Math.hypot(k.ort[0] - k.ziel[0], k.ort[1] - k.ziel[1], k.ort[2] - k.ziel[2]) * scale;
+    const d1 = Math.hypot(pose.px - pose.lx, pose.py - pose.ly, pose.pz - pose.lz);
+    const el = (dy, d) => (Math.asin(dy / d) * 180) / Math.PI;
+    const [e0, e1] = [el((k.ort[1] - k.ziel[1]) * scale, d0), el(pose.py - pose.ly, d1)];
+    if (Math.abs(d1 - d0) <= 0.02 * d0 && Math.abs(e1 - e0) <= 0.5) return null;
+    return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}°`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}°`, schwelle: "± 2 % · ± 0,5° (buehne.json)", taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
+};
 // das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
-const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose})`;
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose})`;
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
@@ -453,5 +497,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

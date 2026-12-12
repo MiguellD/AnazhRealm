@@ -2298,6 +2298,11 @@ class AnazhRealm_feld_dsl {
         const baseSeed =
             seed != null && Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : this._bauSame("studio:" + name);
         const wurf = this._samenStrom(baseSeed);
+        // DIE SAAT DER OP WÄHLT DIE GESTALT (A76, bindung.json „saat: Op-Feld seed, sonst die Saat des Orts“): ein Satz mit Same
+        // stempelt seine Gestalt 1..V (`__gestalt`, Leser `_foundryGestaltFor`) — das Motorrad mit Same 7 trägt den Lack des
+        // Entwurfs (vehicle-core `lackIndex(7)` = 8, Perlweiß), bis hier entschied der Ort (Azurblau); ohne Same bleibt der Ort
+        const gestaltV = seed != null && Number.isFinite(Number(seed)) ? this._foundryGestalten(name) : 0;
+        const stempel = (s) => (gestaltV > 0 ? Object.assign({}, stamp || {}, { __gestalt: 1 + ((s - 1 + gestaltV) % gestaltV) }) : stamp); // prettier-ignore
         let spawned = 0;
         const weicht = {};
         const absage = (wo) => (weicht[wo] = (weicht[wo] || 0) + 1);
@@ -2317,7 +2322,7 @@ class AnazhRealm_feld_dsl {
             if (grundriss) {
                 // DAS WERK MIT GRUNDRISS: Drehung und Same zuerst (der Grundriss dreht mit), dann der Ort, der es trägt
                 opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: true };
-                if (stamp) opts.studioOv = stamp;
+                if (stempel(opts.seed)) opts.studioOv = stempel(opts.seed);
                 const off = n > 1 ? Math.max(jitter, 2.5) : 0;
                 const ziel = { x: pos.x + (wurf() - 0.5) * 2 * off, y: pos.y, z: pos.z + (wurf() - 0.5) * 2 * off };
                 gewollt = ziel;
@@ -2355,7 +2360,7 @@ class AnazhRealm_feld_dsl {
             if (!opts) {
                 opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: true };
                 if (istBaum) opts.scale = 0.8 + wurf() * 0.45;
-                if (stamp) opts.studioOv = stamp;
+                if (stempel(opts.seed)) opts.studioOv = stempel(opts.seed);
                 opts.bestellt = this._werkBestellt(ctx, gewollt);
             }
             const ort = { x, y, z };
