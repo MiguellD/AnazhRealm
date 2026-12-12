@@ -1076,12 +1076,38 @@ class AnazhRealm_stoff_karte {
             if (!AnazhRealm.scheibeDarf(D.konto, erwartet)) return 0;
         }
         const t0 = performance.now();
-        const bis = D ? Math.min(frist, t0 + D.konto) : frist;
+        // DIE DECKE JE BILD (A46c, `karteDeckeRest`, rein): die Takte eines Bilds (2,3 je Bild) backen zusammen nur in den Rest, den die
+        // Gabe der Ablage und die Takte davor diesem Bild ließen — die Frist je Takt allein gab jedem Takt seine ganze Scheibe
+        const J = Number.isFinite(frist) ? this._karteJeBild(at) : null;
+        const rest = J ? AnazhRealm.karteDeckeRest(J.cpu, J.gpu) : Infinity;
+        if (rest <= 0) {
+            if (buch) buch.decke = (buch.decke | 0) + 1;
+            return 0;
+        }
+        const bis = Math.min(frist, t0 + rest, D ? t0 + D.konto : Infinity);
         try {
             return this._karteWeltReihe(at, q, bis, frist, nurHalbe);
         } finally {
-            if (D) D.konto -= performance.now() - t0;
+            const dt = performance.now() - t0;
+            if (D) D.konto -= dt;
+            if (J) J.cpu += dt;
         }
+    }
+    // das Konto des gezeichneten Bilds (A46c): Bake (Haupt-Faden, gemessen) und Gabe (GPU, in der Zeit des Geräts) seit `L.gerendert`
+    // zuletzt stieg — ein Gedächtnis, sein Schlüssel ist das Bild; ohne Leine ist jeder Takt ein Bild. DER NERV DER DECKE
+    // (`karteDeckeRiss`) liest das Konto des vergangenen Bilds beim Wechsel, EINMAL je Atlas
+    _karteJeBild(at) {
+        const L = this._gpuLeine;
+        const J = at.jeBild || (at.jeBild = { bild: -1, cpu: 0, gpu: 0 });
+        const bild = L ? L.gerendert : J.bild + 1;
+        if (J.bild === bild) return J;
+        const riss = !at.deckeRiss && AnazhRealm.karteDeckeRiss(J.cpu, J.gpu);
+        if (riss) {
+            at.deckeRiss = true;
+            this._bruchMelden(`KARTE UEBER DER DECKE: ${riss} (Bild ${J.bild}) · Täter: stamm/stoff-karte.js _karteWeltReihe (bis) · _karteAblageTakt (Gabe) · _karteWeltBacken (Ansicht)`); // prettier-ignore
+        }
+        [J.bild, J.cpu, J.gpu] = [bild, 0, 0];
+        return J;
     }
     // Steht die Karte JETZT im Blick — der Kegel an einem ihrer Leser (`_leserBlick`, sonst der nächste), nie „einmal gesehen“
     _karteImBlick(z) {
@@ -1846,6 +1872,8 @@ class AnazhRealm_stoff_karte {
                     this._buehneRender(rend, B.szene, cam, "Karten-Bühne");
                 }
                 at.blickeN = (at.blickeN | 0) + 1;
+                // die Frist prüft NACH der Ansicht; was die letzte Ansicht eines Takts überläuft, zieht die Decke des Bilds dem
+                // nächsten Takt ab (A46c — die Vorschau „passt sie noch“ halbierte die Ansichten je Takt: im Schirm 5,9 → 22,4 s, OMEN)
                 if (s + 1 < kopf + V && performance.now() >= frist) {
                     vBis = s + 1;
                     break;
@@ -2486,22 +2514,22 @@ class AnazhRealm_stoff_karte {
             return 0;
         }
         B.zuletzt = performance.now(); // die Bühne ruht nicht, solange ihre Ablage geht (`_karteBuehneRuhe`)
-        const L = this._gpuLeine;
-        const bild = L ? L.gerendert : A.bild + 1; // ohne Leine ist jeder Takt ein Bild
-        if (A.bild !== bild) [A.bild, A.bildMs] = [bild, 0];
+        // die Gabe teilt die Decke des Bilds mit dem Bake (A46c, `karteDeckeRest`): die erste Scheibe eines Bilds geht, solange der
+        // Bake die Decke nicht schon nahm, jede weitere nur in den Rest
+        const J = this._karteJeBild(at);
         const KA = AnazhRealm.KARTE_ABLAGE;
         // die Gabe zählt in der Zeit des Geräts (A46a, `karteGeraetFaktor`): das Modell je Scheibe mal dem gemessenen Faktor
         const G = at.geraet;
         const kG = G ? AnazhRealm.karteGeraetFaktor(G.ms, G.modell) : 1;
+        const grenze = Math.min(KA.bildMs, AnazhRealm.KARTE_DECKE.ms - J.cpu);
         let n = 0;
         while (
             A.i < A.plan.scheiben.length &&
-            (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] * kG <= KA.bildMs)
+            ((J.gpu === 0 && grenze > 0) || J.gpu + A.plan.scheiben[A.i][2] * kG <= grenze)
         ) {
-            A.bildMs += A.plan.scheiben[A.i][2] * kG;
+            J.gpu += A.plan.scheiben[A.i][2] * kG;
             n++;
-            const riss =
-                !at.gabeRiss && AnazhRealm.karteGabeRiss(A.bildMs, KA.bildMs, A.plan.scheiben[A.i][2] * kG, kG);
+            const riss = !at.gabeRiss && AnazhRealm.karteGabeRiss(J.gpu, KA.bildMs, A.plan.scheiben[A.i][2] * kG, kG);
             if (riss) {
                 at.gabeRiss = true; // einmal je Atlas
                 this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblageTakt`);
@@ -3172,11 +3200,21 @@ AnazhRealm.karteGrenzeWahl = (schl, M) => {
 // (`KARTE_ABLAGE.bildMs`, GPU) → "" oder der Bruch
 AnazhRealm.karteArbeitRiss = (J) => {
     if (!J || !(J.bilder >= 100)) return "";
-    const cpu = (AnazhRealm.TAKT_FRIST && AnazhRealm.TAKT_FRIST.blick) || 10;
-    const gpu = AnazhRealm.KARTE_ABLAGE.bildMs;
-    const r = (was, ms, soll) => `Karte ${ms.toFixed(1)} ms ${was} je Bild über 1,5 × ${soll} ms (Bild ${J.bildMs.toFixed(1)} ms, ${J.bilder | 0} Bilder)`; // prettier-ignore
-    return J.cpu > 1.5 * cpu ? r("Haupt-Faden", J.cpu, cpu) : J.gpu > 1.5 * gpu ? r("GPU", J.gpu, gpu) : "";
+    const d = AnazhRealm.KARTE_DECKE.ms;
+    return J.cpu + J.gpu > 1.5 * d
+        ? `Karte ${J.cpu.toFixed(1)} ms Haupt-Faden + ${J.gpu.toFixed(1)} ms GPU je Bild über 1,5 × ${d} ms der Decke (Bild ${J.bildMs.toFixed(1)} ms, ${J.bilder | 0} Bilder)` // prettier-ignore
+        : "";
 };
+// DIE DECKE DER KARTE JE GEZEICHNETES BILD (A46c, rein): der Bake im Haupt-Faden und die Gabe der Ablage an die GPU teilen EIN Budget je
+// Bild (`_gpuLeine.gerendert`) — bis hier hatten sie zwei Kassen (die Frist je Takt, 2,3 Takte je Bild, und 34 ms Gabe je Bild), und die
+// Karte nahm an der Radeon 28 + 38 = 66 ms je Bild im Wechsel. Unity 2019 backgroundLoadingPriority: Hintergrund-Arbeit 4/10 ms je Bild;
+// das Profi-Band 33 ms je Bild (p95) → der Rest der Decke in ms (≤ 0: dieses Bild ist voll)
+AnazhRealm.KARTE_DECKE = Object.freeze({ ms: 33 });
+AnazhRealm.karteDeckeRest = (cpuMs, gpuMs, D = AnazhRealm.KARTE_DECKE) => D.ms - cpuMs - gpuMs;
+// DER NERV DER DECKE (A46c, rein, O(1)): ein Bild, dessen Karte mehr als zwei Decken nahm (eine Ansicht oder Scheibe darf die Decke
+// überschreiten, die nächste beginnt nie) → "" oder der Bruch
+AnazhRealm.karteDeckeRiss = (cpuMs, gpuMs, D = AnazhRealm.KARTE_DECKE) =>
+    cpuMs + gpuMs > 2 * D.ms ? `ein Bild trug ${cpuMs.toFixed(1)} ms Bake + ${gpuMs.toFixed(1)} ms Gabe über 2 × ${D.ms} ms der Decke` : ""; // prettier-ignore
 // DIE GABE DER ABLAGE IN DER ZEIT DES GERÄTS (A46a, rein): das Modell der Scheibe (`usJeGruppe`) ist eine Decke, die GPU misst jede Scheibe
 // (`_karteScheibeGemessen`, Zeitstempel) — an der OMEN lag sie bei 0,535 des Modells (2 046 Scheiben, Σ 5 093 ms gemessen zu 9 423 ms im
 // Modell), und jedes Bild trug so 18 statt 34 ms Ablage: die 32 Karten im Schirm lagen nach 21,3 s. Die Gabe je Bild zählt die gemessene
@@ -3238,7 +3276,7 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
         stufe0: 0.14,
         summeK: 0.04,
         eigenK: 0.09,
-        saumK: 4.2,
+        saumK: 1.7, // A46c: die Kachel des Saums (68 statt 289 Abgriffe des Bands, Podlozhnyuk 2007); gemessen an der OMEN: die Karte 35,8 → 25,7 ms GPU, der Saum 16,8 → 6,7 (4,2 / 2,5)
         grenzeK: 60, // A46b: die Radix-Auswahl geht 5 statt 49 Mal über die Ansicht (375 · 5 / 49 = 38, dazu die Fächer)
         bc1: 6,
         normalK: 0.07,
@@ -3386,9 +3424,15 @@ AnazhRealm._karteDriftSelbsttest = function () {
     )
         f.push("karteWechselZeile nennt die Arbeit der Karte je Bild nicht");
     const AR = (cpu, gpu, bilder) => AnazhRealm.karteArbeitRiss({ cpu, gpu, bildMs: 77, bilder });
-    if (!AR(16, 10, 200) || !AR(9, 52, 200))
-        f.push("provoziert (16 ms Haupt-Faden · 52 ms GPU je Bild): der Nerv der Arbeit schweigt");
-    if (AR(10, 34, 200) || AR(40, 80, 50)) f.push("der Nerv der Arbeit feuert ohne Bruch (10 ms · 34 ms · 50 Bilder)");
+    if (!AR(28, 38, 200) || !AR(9, 52, 200))
+        f.push("provoziert (28 + 38 · 9 + 52 ms je Bild): der Nerv der Arbeit schweigt");
+    if (AR(10, 23, 200) || AR(40, 80, 50)) f.push("der Nerv der Arbeit feuert ohne Bruch (10 + 23 ms · 50 Bilder)");
+    // A46c: die Decke je Bild teilt Bake und Gabe · ihr Nerv erst über zwei Decken
+    if (AnazhRealm.karteDeckeRest(10, 20) !== 3 || AnazhRealm.karteDeckeRest(0, 34) > 0)
+        f.push("karteDeckeRest teilt die 33 ms je Bild nicht (10 + 20 → 3 · 0 + 34 → ≤ 0)");
+    if (!AnazhRealm.karteDeckeRiss(40, 30))
+        f.push("provoziert (40 + 30 ms in einem Bild): der Nerv der Decke schweigt");
+    if (AnazhRealm.karteDeckeRiss(20, 30)) f.push("der Nerv der Decke feuert ohne Bruch (20 + 30 ms ≤ 66)");
     // die Radix-Auswahl von grenzeK = die Halbierung, die sie ablöste (31 Bit-Schritte, dann die Lage): 400 Felder, viele Gleichstände
     const halb = (k, M) => {
         const b = new Float32Array(1);
@@ -4327,7 +4371,10 @@ fn gestaltW(x: u32, y: u32, fe: vec4<u32>, ri: u32) -> f32 {
             j += wy * wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
         }
     }
-    j = j / (sb * sb);
+    return gestaltAus(j / (sb * sb));
+}
+// die Kohärenz des Tensors j (im Kern gewogen) → das Gewicht der Gestalt (gestaltW und die Kachel des Saums)
+fn gestaltAus(j: vec3<f32>) -> f32 {
     let tr = j.x + j.y;
     var koh = 1.0;
     if (tr > 1e-12) { koh = ((j.x - j.y) * (j.x - j.y) + 4.0 * j.z * j.z) / (tr * tr); }
@@ -4359,9 +4406,106 @@ fn stammK(x: u32, y: u32, fe: vec4<u32>, c: f32) -> f32 {
     }
     return select(0.0, 3.0 + c, vor < floor(sum + 0.5));
 }
+// DIE KACHEL DES SAUMS (A46c; Podlozhnyuk 2007, NVIDIA „Image Convolution with CUDA“: ein separabler Kern kostet 2(2r + 1) statt
+// (2r + 1)² Abgriffe je Pixel): der binomiale Kern von Band und Gestalt ist das Produkt seiner Achsen — liegen die 16 × 16 Texel
+// einer Gruppe in EINER Ansicht und beginnt sie über dem Kronen-Fuß, summiert sie erst die Zeilen ihrer Schürze (R ≤ 80) in den
+// geteilten Speicher, dann jedes Texel seine Spalte: bandZug (289 Lesungen je Texel) und gestaltW (1 156) fallen auf 17 · R / 16
+// und 68 · R / 16. Abgriffe, Rundung und leerer Rand sind die des direkten Kerns, nur die Reihenfolge der Summe wechselt; jede
+// andere Gruppe rechnet direkt
+var<workgroup> kA: array<f32, 1280>;
+var<workgroup> kB: array<f32, 1280>;
+var<workgroup> kC: array<f32, 1280>;
 @compute @workgroup_size(16, 16)
-fn saumK(@builtin(global_invocation_id) g0: vec3<u32>) {
+fn saumK(
+    @builtin(global_invocation_id) g0: vec3<u32>,
+    @builtin(workgroup_id) grp: vec3<u32>,
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(local_invocation_index) li: u32,
+) {
     let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
+    // die Kachel ist gleichförmig: Gruppe, Plan und Saum
+    let tx = grp.x * 16u;
+    let ty = grp.y * 16u + p.oy;
+    let n = i32(saum.band.x);
+    var kachel = tx + 16u <= p.w && ty + 16u <= p.h;
+    var kv = 0u;
+    if (kachel) { kv = ansicht(tx, ty); }
+    let kri = kv / jeRing();
+    let kfe = feld(kv);
+    let kst = schritt(kri);
+    let ks = saum.seite[kri];
+    let kgs = saum.gestalt.z * vec2<f32>(max(1.0 / ks, 1.0), max(ks, 1.0));
+    let bo = i32(round(f32(n) * kst.y));
+    let go0 = i32(floor(f32(-n) * kgs.y + 0.5));
+    let rB = 16 + 2 * bo;
+    let rG = 16 + i32(floor(f32(n) * kgs.y + 0.5)) - go0;
+    kachel = kachel && tx >= kfe.x && tx + 16u <= kfe.x + kfe.z && ty >= kfe.y && ty + 16u <= kfe.y + kfe.w &&
+        (f32(ty - kfe.y) + 0.5) * f32(1u << p.k) <= saum.fuss[kri] && rB <= 80 && rG <= 80;
+    var bzK = vec3<f32>(0.0);
+    var jK = vec3<f32>(0.0);
+    if (kachel) {
+        let x0 = i32(kfe.x);
+        let x1 = i32(kfe.x + kfe.z) - 1;
+        let y0 = i32(kfe.y);
+        let y1 = i32(kfe.y + kfe.w) - 1;
+        // das Band: je Zeile der Schürze die Deckung und ihr Moment längs x
+        for (var e = li; e < u32(rB) * 16u; e += 256u) {
+            let x = i32(tx + e % 16u);
+            let yy = i32(ty) - bo + i32(e / 16u);
+            var h = vec2<f32>(0.0);
+            if (yy >= y0 && yy <= y1) {
+                var wx = 0.0;
+                for (var dx = -n; dx <= n; dx++) {
+                    wx = bw(wx, dx, n);
+                    let xx = x + i32(round(f32(dx) * kst.x));
+                    if (xx < x0 || xx > x1) { continue; }
+                    h += wx * farbSumme(u32(xx), u32(yy)).a * vec2<f32>(1.0, f32(dx));
+                }
+            }
+            kA[e] = h.x;
+            kB[e] = h.y;
+        }
+        workgroupBarrier();
+        var wy = 0.0;
+        for (var dy = -n; dy <= n; dy++) {
+            wy = bw(wy, dy, n);
+            let e = u32(i32(lid.y) + i32(round(f32(dy) * kst.y)) + bo) * 16u + lid.x;
+            bzK += wy * vec3<f32>(kA[e], kB[e], f32(dy) * kA[e]);
+        }
+        workgroupBarrier();
+        // die Gestalt: je Zeile der Schürze der Struktur-Tensor der eigenen Deckung längs x
+        for (var e = li; e < u32(rG) * 16u; e += 256u) {
+            let x = i32(tx + e % 16u);
+            let yy = i32(ty) + go0 + i32(e / 16u);
+            var h = vec3<f32>(0.0);
+            if (yy >= y0 && yy <= y1) {
+                var wx = 0.0;
+                for (var dx = -n; dx <= n; dx++) {
+                    wx = bw(wx, dx, n);
+                    let xx = x + i32(floor(f32(dx) * kgs.x + 0.5));
+                    if (xx < x0 || xx > x1) { continue; }
+                    var gx = 0.0;
+                    var gy = 0.0;
+                    if (xx > x0 && xx < x1) { gx = (eigenAn(xx + 1, yy) - eigenAn(xx - 1, yy)) * 0.5; }
+                    if (yy > y0 && yy < y1) { gy = (eigenAn(xx, yy + 1) - eigenAn(xx, yy - 1)) * 0.5; }
+                    h += wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
+                }
+            }
+            kA[e] = h.x;
+            kB[e] = h.y;
+            kC[e] = h.z;
+        }
+        workgroupBarrier();
+        wy = 0.0;
+        for (var dy = -n; dy <= n; dy++) {
+            wy = bw(wy, dy, n);
+            let e = u32(i32(lid.y) + i32(floor(f32(dy) * kgs.y + 0.5)) - go0) * 16u + lid.x;
+            jK += wy * vec3<f32>(kA[e], kB[e], kC[e]);
+        }
+        let sb = exp2(f32(2 * n));
+        bzK = bzK / (sb * sb);
+        jK = jK / (sb * sb);
+    }
     if (g.x >= p.w || g.y >= p.h) { return; }
     let i = g.y * p.w + g.x;
     let c = farbSumme(g.x, g.y).a / f32(p.fuss);
@@ -4376,14 +4520,17 @@ fn saumK(@builtin(global_invocation_id) g0: vec3<u32>) {
         if (c > 0.0) { kk = stammK(g.x, g.y, fe, c); }
     } else {
         let st = schritt(ri);
-        let bz = bandZug(g.x, g.y, fe, st) / f32(p.fuss);
+        var bz = bzK;
+        if (!kachel) { bz = bandZug(g.x, g.y, fe, st); }
+        bz = bz / f32(p.fuss);
         let gb = bz.x;
         if (gb >= saum.art.w || c > 0.0) {
             let gg = clamp(gb, 0.001, 0.999);
             let zug = -sqrt(saum.band.x / 2.0) * f * log(gg / (1.0 - gg)) / 1.702 / max(1e-6, length(bz.yz));
             let q = vec2<f32>(X / st.x, Y / st.y) + bz.yz * zug;
             let m = saumMuster(q.x, q.y, saum.art.z * f, saum.art.x > 0.5);
-            let wg = gestaltW(g.x, g.y, fe, ri);
+            var wg = 0.0;
+            if (kachel) { wg = gestaltAus(jK); } else { wg = gestaltW(g.x, g.y, fe, ri); }
             kk = max(1e-9, gb + wg * (eigenAn(i32(g.x), i32(g.y)) - gb) + select(0.0, 2.0 * saum.art.y, gb >= 1.0) + (1.0 - wg) * saum.art.y * 4.0 * gg * (1.0 - gg) * (m - 0.5));
         }
     }
