@@ -363,13 +363,61 @@ function entwurfRender(ohneBoden, kamera) {
     if (!ohneBoden && !kamera) return "";
     const K = kamera ? entwurfKamera(kamera) : null;
     const k = K ? `if(c&&c.isPerspectiveCamera){c.position.set(${K.pos});c.lookAt(${K.ziel});${K.fov ? `if(c.fov!==${K.fov}){c.fov=${K.fov};c.updateProjectionMatrix()}` : ""}}` : ""; // prettier-ignore
-    return `if(!window.THREE||!THREE.WebGLRenderer)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden greifen nur dort");const R=THREE.WebGLRenderer.prototype,r0=R.render;R.render=function(sc,c){${ohneBoden ? "if(sc&&sc.traverse)sc.traverse(o=>{if(o.isGridHelper)o.visible=false});" : ""}${k}return r0.call(this,sc,c)};`; // prettier-ignore
+    return `${ENTWURF_HAKEN_DA}window.__azHaken.push(function(weiter,sc,c){${ohneBoden ? "if(sc&&sc.traverse)sc.traverse(o=>{if(o.isGridHelper)o.visible=false});" : ""}${k}return weiter(sc,c)});`; // prettier-ignore
 }
-function entwurfSeite(html, sicht = "", nackt = false, ohneBoden = false, kamera = "") {
-    const s = `${entwurfRender(ohneBoden, kamera)}${nackt ? ENTWURF_NACKT : ""}${String(sicht || "").trim()}`;
+// DER HAKEN AM RENDERER (A71): three r128 legt `render` je Renderer an (nicht am Prototyp) — der Haken am Prototyp griff dort nie, die
+// Maske des Aufzugs blieb das Bild der Seite (Kopf des Streifens 7,7 statt 65,90). Vor dem ersten Skript der Seite fängt `ENTWURF_FANG`
+// den Bau von THREE.WebGLRenderer (auch den UMD-Bau `THREE = {}`, dann `THREE.WebGLRenderer = …`) und hüllt `render` JEDES Renderers in
+// die Kette `window.__azHaken` (je Glied `function(weiter, szene, kamera)`), die die Sicht beim Laden füllt
+const ENTWURF_FANG = `<script>(()=>{const H=window.__azHaken=[];const wickle=(C)=>{if(typeof C!=="function"||C.__az)return C;const W=function(...a){const r=new C(...a),r0=r.render;r.render=function(sc,c){let i=0;const weiter=(s,k)=>(i<H.length?H[i++].call(this,weiter,s,k):r0.call(this,s,k));return weiter(sc,c)};return r};W.prototype=C.prototype;Object.setPrototypeOf(W,C);W.__az=1;return W};const fange=(T)=>{if(!T||typeof T!=="object")return;let C=T.WebGLRenderer;if(C){try{T.WebGLRenderer=wickle(C)}catch(e){}return}Object.defineProperty(T,"WebGLRenderer",{configurable:true,enumerable:true,get(){return C},set(v){C=wickle(v)}})};if(window.THREE)return fange(window.THREE);let T0;Object.defineProperty(window,"THREE",{configurable:true,enumerable:true,get(){return T0},set(v){T0=v;fange(v)}})})();</script>`; // prettier-ignore
+const ENTWURF_HAKEN_DA = `if(!window.THREE||!THREE.WebGLRenderer||!window.__azHaken)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden/die Maske greifen nur dort");`; // prettier-ignore
+// DIE BÜHNE AUS DER LEBENDEN SEITE (A71; Hartley & Zisserman 2004: P = K[R|t], 11 Freiheitsgrade — verglichen wird nur mit der Kamera,
+// die das Bild nahm; Friedman & Jones 2015 Cryptomatte: die Maske kommt vom Renderer, nie aus der Schwelle des Fotos): `maske` zeichnet
+// jedes Bild der Seite weiß auf schwarz — nur das Werk (`userData.werk`, sonst jedes Netz ohne Boden, Himmel, Raster, Schild) — und legt
+// die Kamera NACH dem Bild (fitCam, --kamera), die stärkste Sonne, die Schauseite und die Kiste des Werks als Streifen von Byte-Blöcken
+// (3 px, Kopf „AZ“ + Länge, Prüfsumme) oben links in die Seite; `entwurfStreifen` liest ihn aus dem PNG zurück
+const ENTWURF_MASKE = `${ENTWURF_HAKEN_DA}{const weiss=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),schwarz=new THREE.Color(0),bx=new THREE.Box3(),v=new THREE.Vector3(),u=new THREE.Vector3(),r4=(x)=>Math.round(x*1e4)/1e4;let streifen=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});const unter=(o)=>{for(let p=o;p;p=p.parent)if(p===werk)return true;return false};sc.updateMatrixWorld(true);const weg=[];sc.traverse(o=>{if(!o.visible)return;let aus=o.isGridHelper||o.isSprite||o.isLine||o.isPoints;if(!aus&&o.isMesh){aus=!!werk&&!unter(o);if(!aus){bx.setFromObject(o);bx.getSize(v);const g=Math.max(v.x,v.y,v.z);aus=g>40||(Math.min(v.x,v.y,v.z)<0.02*g&&g>2)||(o.material&&o.material.side===THREE.BackSide)}}if(aus){weg.push(o);o.visible=false}});const alt={bg:sc.background,fog:sc.fog,ov:sc.overrideMaterial,tm:this.toneMapping};sc.background=schwarz;sc.fog=null;sc.overrideMaterial=weiss;this.toneMapping=THREE.NoToneMapping;let r;try{r=weiter(sc,c)}finally{const kb=new THREE.Box3();sc.traverse(o=>{if(o.isMesh&&o.visible)kb.union(bx.setFromObject(o))});sc.background=alt.bg;sc.fog=alt.fog;sc.overrideMaterial=alt.ov;this.toneMapping=alt.tm;for(const o of weg)o.visible=true;let sonne=null,st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;o.getWorldPosition(v);(o.target?o.target.getWorldPosition(u):u.set(0,0,0));v.sub(u).normalize();sonne=[r4(v.x),r4(v.y),r4(v.z),r4(o.intensity)]}});let schau=werk&&Number.isFinite(werk.userData.schau)?werk.userData.schau:null;if(schau==null)sc.traverse(o=>{if(schau==null&&o.userData&&Number.isFinite(o.userData.schau))schau=o.userData.schau});c.updateMatrixWorld(true);c.getWorldPosition(v);c.getWorldDirection(u);const d=JSON.stringify({v:1,ort:[r4(v.x),r4(v.y),r4(v.z)],blick:[r4(u.x),r4(u.y),r4(u.z)],fov:r4(c.fov),aspect:r4(c.aspect),box:kb.isEmpty()?null:[kb.min.toArray().map(r4),kb.max.toArray().map(r4)],sonne,schau,werk:!!werk,weg:weg.length,breit:innerWidth,hoch:innerHeight});const b=[...new TextEncoder().encode(d)];const n=b.length,k=[65,90,n>>8,n&255,...b,b.reduce((a,x)=>(a+x)&255,0)];if(!streifen){streifen=document.createElement("canvas");streifen.style.cssText="position:fixed;left:0;top:0;z-index:2147483647;image-rendering:pixelated;pointer-events:none";document.body.appendChild(streifen);streifen.dataset.az=1;const st=document.createElement("style");st.textContent="body *{visibility:hidden!important}[data-az]{visibility:visible!important}";document.head.appendChild(st)}if(this.domElement)this.domElement.dataset.az=1;const je=Math.floor(innerWidth/3),zl=Math.ceil(k.length/je);streifen.width=je*3;streifen.height=zl*3;streifen.style.width=je*3+"px";streifen.style.height=zl*3+"px";const g=streifen.getContext("2d");for(let i=0;i<k.length;i++){g.fillStyle="rgb("+k[i]+","+k[i]+","+k[i]+")";g.fillRect((i%je)*3,Math.floor(i/je)*3,3,3)}}return r})}`; // prettier-ignore
+// (rein) der Streifen aus den Pixeln {W, H, u8 RGBA} eines Bilds, das die Seite in `breit` CSS-Pixeln zeigte → { daten, zeilen } — eine
+// falsche Prüfsumme oder ein fehlender Kopf hält laut an (der Kanal lügt nie still)
+function entwurfStreifen(px, breit) {
+    const s = px.W / (Number(breit) || px.W);
+    const je = Math.floor((Number(breit) || px.W) / 3);
+    const byte = (i) => px.u8[(Math.floor((Math.floor(i / je) * 3 + 1.5) * s) * px.W + Math.floor(((i % je) * 3 + 1.5) * s)) * 4];
+    if (byte(0) !== 65 || byte(1) !== 90) throw new Absage(`entwurf bild: der Streifen der Bühne fehlt im Bild der Maske (Kopf ${byte(0)},${byte(1)} statt 65,90) — die Seite zeichnete nicht durch THREE.WebGLRenderer.render`); // prettier-ignore
+    const n = byte(2) * 256 + byte(3), b = Buffer.alloc(n); // prettier-ignore
+    let summe = 0;
+    for (let i = 0; i < n; i++) summe = (summe + (b[i] = byte(4 + i))) & 255;
+    if (summe !== byte(4 + n)) throw new Absage(`entwurf bild: die Prüfsumme des Streifens bricht (${summe} statt ${byte(4 + n)}) — der Kanal trug nicht verlustfrei`);
+    return { daten: JSON.parse(b.toString("utf8")), zeilen: Math.ceil((n + 5) / je) * 3 * s };
+}
+// (rein) die Bühne in Metern aus dem Streifen: Kamera, Ziel und Sonne im Rahmen der Schauseite des Werks (+z = vorn, wie EINPASSEN
+// `vornAz` sie liest), das Ziel über dem Fuß des Werks — so steht die Kamera 1 m = 1 m an jedem Werk, das seine Schauseite nennt
+function entwurfBuehneAusStreifen(d) {
+    if (!d || !d.box || !Array.isArray(d.ort) || !Array.isArray(d.blick)) return null;
+    const [lo, hi] = d.box;
+    const m = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2), fuss = [m[0], lo[1], m[2]]; // prettier-ignore
+    const t = (m[0] - d.ort[0]) * d.blick[0] + (m[1] - d.ort[1]) * d.blick[1] + (m[2] - d.ort[2]) * d.blick[2];
+    const ziel = d.ort.map((o, i) => o + d.blick[i] * t);
+    const s = Number(d.schau) || 0, cs = Math.cos(s), sn = Math.sin(s); // prettier-ignore
+    const dreh = (x) => [x[0] * cs - x[2] * sn, x[1], x[0] * sn + x[2] * cs];
+    const r = (x, k = 100) => Math.round(x * k) / k;
+    const grad = (w) => r((w * 180) / Math.PI, 10);
+    const c = dreh(d.ort.map((o, i) => o - ziel[i])), lc = Math.hypot(...c) || 1; // prettier-ignore
+    const az = grad(Math.atan2(c[0], c[2])), el = grad(Math.asin(c[1] / lc)); // prettier-ignore
+    const z = dreh(ziel.map((v, i) => v - fuss[i]));
+    const so = d.sonne ? dreh(d.sonne) : null;
+    const sonne = so ? { az: grad(Math.atan2(so[0], so[2])), hoehe: grad(Math.asin(Math.max(-1, Math.min(1, so[1])))), staerke: d.sonne[3] } : null; // prettier-ignore
+    return { quelle: "seite", fov: d.fov, aspect: d.aspect, az, el, abstand: r(lc), ziel: z.map((v) => r(v)), schau: grad(s), werk: d.werk, groesse: [0, 1, 2].map((i) => r(hi[i] - lo[i])), kamera: { ort: d.ort.map((v) => r(v)), ziel: ziel.map((v) => r(v)) }, sonne, licht: sonne ? { az: r((((sonne.az - az + 540) % 360) - 180), 10), el: sonne.hoehe } : null, weg: d.weg, breit: d.breit, hoch: d.hoch }; // prettier-ignore
+}
+function entwurfSeite(html, sicht = "", nackt = false, ohneBoden = false, kamera = "", maske = false) {
+    const s = `${entwurfRender(ohneBoden, kamera)}${maske ? ENTWURF_MASKE : ""}${nackt ? ENTWURF_NACKT : ""}${String(sicht || "").trim()}`;
     if (!s) return String(html);
     if (/<\/script/i.test(s)) throw new Absage("entwurf bild --sicht: der Code der Sicht trägt kein </script>");
     const kern = `<script>window.addEventListener("load",()=>{try{${s}\n}catch(e){window.__sichtFehler=String((e&&e.message)||e)}});</script>`;
+    if (ohneBoden || kamera || maske) {
+        const a = String(html).search(/<script/i);
+        html = a < 0 ? `${ENTWURF_FANG}${html}` : `${String(html).slice(0, a)}${ENTWURF_FANG}${String(html).slice(a)}`;
+    }
     const i = String(html).toLowerCase().lastIndexOf("</body>");
     return i < 0 ? `${html}${kern}` : `${String(html).slice(0, i)}${kern}${String(html).slice(i)}`;
 }
@@ -428,7 +476,41 @@ async function entwurfBild(g, wahl = {}) {
         fs.copyFileSync(b.datei, datei);
     }
     const kb = Math.round(fs.statSync(datei).size / 1024);
-    return `ENTWURF ${g} · BILD ${path.relative(root, datei).replace(/\\/g, "/")} · ${breit}x${hoch} · ${kb} KB · ${Date.now() - t0} ms ${heim ? `an der Heim-Tür (${heim})` : `an der Tür :${tuer}`} · Sicht ${wahl.sicht ? `„${String(wahl.sicht).slice(0, 80)}“` : "der Start der Seite"}${wahl.nackt ? " · nackt" : ""}${wahl.ohneBoden ? " · ohne Boden" : ""}${wahl.kamera ? ` · Kamera ${wahl.kamera}` : ""}`; // prettier-ignore
+    // DIE MASKE UND DIE BÜHNE derselben Seite in derselben Sicht, als PNG (verlustfrei, der Streifen trägt Bytes): neben bild.jpg liegen
+    // maske.png (das Werk weiß auf schwarz) und buehne.json (die Kamera, die das Bild nahm) — ihre Leser: entwurf-saug `entwurfBuehne`
+    // Nur eine Seite mit globalem THREE (klassisches <script src=…three…>) trägt den Haken; ES-Modul, WebGPU oder ohne three nennt der Kopf beim Namen
+    const html0 = fs.readFileSync(quelle, "utf8");
+    const kopfB = !/<script[^>]*src=[^>]*three[^>]*\.js/i.test(html0) ? `ENTWURF ${g} · BÜHNE FEHLT: die Seite trägt kein globales THREE (${/WebGPU/.test(html0) ? "WebGPU" : /from\s*["']three["']/.test(html0) ? "ES-Modul" : "ohne three"}) — keine buehne.json, keine maske.png` : await (async () => { // prettier-ignore
+    const mSeite = entwurfSeite(html0, wahl.sicht, !!wahl.nackt, !!wahl.ohneBoden, wahl.kamera || "", true);
+    const mRoh = path.join(root, "artifacts", "werkbank", `entwurf-${g}-maske-roh.png`);
+    const mHtml = path.join(root, "artifacts", "werkbank", `entwurf-${g}-maske.html`);
+    fs.mkdirSync(path.dirname(mRoh), { recursive: true });
+    if (!heim) fs.writeFileSync(mHtml, mSeite);
+    const bm = await (heim ? werkbankRuf(tuer, "/mappe", { seite: mSeite, datei: mRoh, breit, hoch }, undefined, null, { host: heim }) : werkbankRuf(tuer, "/mappe", { html: mHtml, datei: mRoh, breit, hoch })).catch((e) => ({ fehler: e.message })); // prettier-ignore
+    if (!bm || !bm.datei || !fs.existsSync(bm.datei)) throw new Absage(`entwurf bild ${g}: die Tür zeichnete die Maske nicht — ${(bm && bm.fehler) || "keine Datei"}`); // prettier-ignore
+    const px = require("./abnahme-urteil.cjs").pngLesen(fs.readFileSync(bm.datei));
+    const st = entwurfStreifen(px, breit);
+    const bue = entwurfBuehneAusStreifen(st.daten);
+    if (!bue) throw new Absage(`entwurf bild ${g}: der Streifen trägt kein Werk (keine Kiste) — die Maske blieb schwarz: ${JSON.stringify(st.daten).slice(0, 200)}`); // prettier-ignore
+    const rgb = Buffer.alloc(px.W * px.H * 3);
+    let weiss = 0, x0 = px.W, y0 = px.H, x1 = -1, y1 = -1; // prettier-ignore
+    for (let y = Math.ceil(st.zeilen); y < px.H; y++)
+        for (let x = 0; x < px.W; x++) {
+            const i = y * px.W + x;
+            if (px.u8[i * 4] <= 127) continue;
+            rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = 255;
+            weiss++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); // prettier-ignore
+        }
+    const ziel = path.dirname(datei);
+    fs.writeFileSync(path.join(ziel, "maske.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche: r3(weiss / (px.W * px.H)), umriss: x1 < 0 ? null : [r3(x0 / px.W), r3(y0 / px.H), r3((x1 + 1) / px.W), r3((y1 + 1) / px.H)], ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
+    fs.writeFileSync(path.join(ziel, "buehne.json"), JSON.stringify(bue, null, 1));
+    const kopfM = `ENTWURF ${g} · BÜHNE az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"}`; // prettier-ignore
+    fs.rmSync(mHtml, { force: true });
+    return kopfM;
+    })();
+    return `${kopfB}\nENTWURF ${g} · BILD ${path.relative(root, datei).replace(/\\/g, "/")} · ${breit}x${hoch} · ${kb} KB · ${Date.now() - t0} ms ${heim ? `an der Heim-Tür (${heim})` : `an der Tür :${tuer}`} · Sicht ${wahl.sicht ? `„${String(wahl.sicht).slice(0, 80)}“` : "der Start der Seite"}${wahl.nackt ? " · nackt" : ""}${wahl.ohneBoden ? " · ohne Boden" : ""}${wahl.kamera ? ` · Kamera ${wahl.kamera}` : ""}`; // prettier-ignore
 }
 async function mappeLesen(wer, port = null, kopf = "") {
     if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");

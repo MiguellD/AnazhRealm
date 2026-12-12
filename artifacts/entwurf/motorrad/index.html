@@ -1014,6 +1014,8 @@ const PARAMS=[
 const show={frame:false,joints:false,cal:true,pkg:true,rad:true,body:true,fahrer:false};
 let gFrame,gJoints,gCal,gPkg,gBody,gFahrer,gFront,gRear,FRONT=null,REAR=null,curD=null;
 const vehicle=new THREE.Group();vehicle.rotation.order='YXZ';scene.add(vehicle);
+// das Werk und seine Schauseite fuer die Werkbank (entwurf bild: Maske und buehne.json) — das Motorrad faehrt nach +x (fAx = radstand/2)
+vehicle.userData.werk=true;vehicle.userData.schau=Math.PI/2;
 const gSprung=new THREE.Group();vehicle.add(gSprung);            // gefederte Masse: nickt/hebt · Schräglage legt das GANZE vehicle
 
 function clear(g){if(!g)return;if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();
