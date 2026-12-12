@@ -1,0 +1,11 @@
+Freie Entwürfe — je Gegenstand EIN Ordner (index.html · bild.jpg · rezept.md). Zielbild, Rezept und Gesetze: die Funktionen ziehen zahlengleich in den Kern (entwurf-abgleich), die Seite selbst zieht nie ins Spiel.
+gegenstand · Zeilen der Schlange · Datum
+moos · B15 B15a · 11.12.2026
+felswand · C14 · 11.12.2026
+eis · B18 · 11.12.2026
+wolken · C105 · 12.12.2026
+galaxien · C201 · 12.12.2026
+groesse · C479 · 12.12.2026
+sprache · C684 · 12.12.2026
+motorrad · B23 · 25.10.2026
+aufzug · B24 B24a · 12.12.2026
