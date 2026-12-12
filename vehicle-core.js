@@ -7225,6 +7225,56 @@ function einspurPaket(D,P2,cult,LN,M,lack){
     function scheinwerferAm(radstand) {
         return Object.freeze(Object.assign({}, SCHEINWERFER, { vorM: radstand / 2 }));
     }
+    // DIE SAAT-ACHSE DES EINSPURS (A76, GLIED D6/Aufbau): der Same zieht Radstand, Lenkkopf und Sitzhöhe im Band der Klasse —
+    // zwei Maschinen einer Gattung stehen wie zwei Modelle am Markt, nie als Klon. Ganzzahl-Hash der Saat, Raster mm und 0,1°.
+    // Quelle: Datenblätter Supersport 2023–2026 (Panigale V4 R 1 471 mm / 24,5° / 850 mm · YZF-R1 1 405 mm · S 1000 RR 1 457 mm / 824 mm · ZX-10RR 1 450 mm / 25°).
+    // Eine Gattung ohne Band ihrer Quelle bleibt seed-invariant (die übertragene Streuung ± 2,4 % riss am Naked die Lehren hueft
+    // und sh: 13 von 32 Saaten, der Nerv fing es).
+    const EINSPUR_SAAT_BAND = Object.freeze({ motorrad_supersport: Object.freeze({ radstand: [1.4, 1.47], lenkkopf: [23.5, 25], sitzhoehe: [0.82, 0.86] }) }); // prettier-ignore
+    const EINSPUR_SAAT_RASTER = Object.freeze({ radstand: 1000, lenkkopf: 10, sitzhoehe: 1000 });
+    function einspurSaatBand(rezeptId) {
+        const pre = PRESETS[rezeptId];
+        return pre && pre.fx && pre.fx.einspur && EINSPUR_SAAT_BAND[rezeptId] ? EINSPUR_SAAT_BAND[rezeptId] : null;
+    }
+    // der Anteil k der Saat in [0, 1): ganzzahlig gemischt (murmur3 fmix32), auf jeder Plattform dieselbe Zahl
+    function saatAnteil(seed, k) {
+        let h = (Math.floor(Number(seed) || 0) ^ Math.imul(k + 1, 0x9e3779b1)) >>> 0;
+        h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function einspurSaat(rezeptId, seed) {
+        const B = einspurSaatBand(rezeptId);
+        if (!B) return null;
+        const o = {};
+        ["radstand", "lenkkopf", "sitzhoehe"].forEach((m, k) => {
+            const q = EINSPUR_SAAT_RASTER[m],
+                a = Math.ceil(B[m][0] * q - 1e-9),
+                b = Math.floor(B[m][1] * q + 1e-9);
+            o[m] = (a + Math.floor(saatAnteil(seed, k) * (b - a + 1))) / q;
+        });
+        o.scheinwerfer = scheinwerferAm(o.radstand);
+        return o;
+    }
+    // DER NERV DER SAAT (Ratsche): jedes gezogene Maß liegt im Band seiner Quelle, und keine Lehre des Entwurfs (EINSPUR_LEHREN)
+    // steht schlechter als am Preset der Gattung. Rein, auf dem P, das der Bau ohnehin rechnet; still (null) bis zum Bruch,
+    // dann der Satz für `_bruchMelden`. Leser: buildInstance (userData.saatRiss) und der Vertrag (diag-vehicle-contract).
+    function einspurSaatHaelt(rezeptId, P, D) {
+        const B = einspurSaatBand(rezeptId);
+        if (!B || !P) return null;
+        for (const m of ["radstand", "lenkkopf", "sitzhoehe"]) {
+            const v = P[m];
+            if (!Number.isFinite(v) || v < B[m][0] - 1e-9 || v > B[m][1] + 1e-9) return `${m} ${v} außerhalb des Saat-Bands [${B[m][0].toFixed(3)}, ${B[m][1].toFixed(3)}] von ${rezeptId}`; // prettier-ignore
+        }
+        const pre = PRESETS[rezeptId],
+            P0 = einspurForm(Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx)),
+            L0 = einspurLehren(P0, einspurAbleiten(P0)),
+            L = einspurLehren(P, D || einspurAbleiten(P)),
+            rang = { pass: 0, warn: 1, fail: 2 };
+        for (let i = 0; i < L.length; i++)
+            if (rang[L[i].st] > rang[L0[i].st]) return `Lehre ${L[i].id} ${L0[i].st} → ${L[i].st} (${L0[i].v.toFixed(3)} → ${L[i].v.toFixed(3)}) bei ${rezeptId}, Saat r ${P.radstand} · ε ${P.lenkkopf}° · s ${P.sitzhoehe}`; // prettier-ignore
+        return null;
+    }
     // DER NERV DES SCHEINWERFERS (Ratsche, Valeo 2024): bei voller Dämmerung (Kanal `nacht` ≥ 0,5, Sonne ≤ −3°, E ≪ 1 000 lx)
     // brennt die Lampe ganz, über dem Horizont (`nacht` 0, E ≥ 3 000 lx bei freiem Himmel) brennt sie nicht. Rein, O(1), auf dem
     // Anteil, den der Licht-Takt ohnehin rechnet.
@@ -10534,8 +10584,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         motorrad_supersport: {
             kind: "vehicle",
             lab: "Motorrad Supersport",
-            s: { leistung: 430, cw: 0.36, radstand: 1.4, lenkkopf: 23.5, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
-            fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "rosso", scheinwerfer: scheinwerferAm(1.4) },
+            s: { leistung: 430, cw: 0.36, radstand: 1.44, lenkkopf: 24.2, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
+            fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "rosso", scheinwerfer: scheinwerferAm(1.44) },
         },
         motorrad_naked: {
             kind: "vehicle",
@@ -12293,8 +12343,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         return S.STOFF_GESETZ;
     }
     // ── B2: buildInstance(rezeptId, seed, lod, ov?) — die EINE Bau-Funktion ──
-    // Deterministisch (rein aus den Parametern); die GEOMETRIE ist seed-invariant, der Same wählt den LACK der Gestalt
-    // (`lackIndex`, W5 — Goldens cv:3 neu gemintet); lod wählt die Stufe (kindStages.vehicle = [0, 1], K43-2: ab 1 die
+    // Deterministisch (rein aus den Parametern); der Same wählt den LACK der Gestalt (`lackIndex`, W5) und beim Einspur die
+    // Maße im Band der Klasse (`einspurSaat`, A76); die übrige GEOMETRIE ist seed-invariant; lod wählt die Stufe (kindStages.vehicle = [0, 1], K43-2: ab 1 die
     // Stufe 1 unter FAHRZEUG_DETAIL_1; die Karte gradet der Wirt). ov reist
     // als Parameter-Override (z. B. CULTURES[x].fx). Ausgang: EINE THREE.Group
     // (Baukörper + Haut + Räder, Querschnitt-verjüngt + plan-konvex), Welt-Matrizen
@@ -12303,8 +12353,10 @@ function einspurPaket(D,P2,cult,LN,M,lack){
     function buildInstance(rezeptId, seed, lod, ov, werk) {
         const pre = PRESETS[rezeptId];
         if (!pre) return null;
-        // die Zeit-Achse (EPOCHE_GESETZ): ohne `epoche` bzw. auf „heute" dasselbe P
-        const P = einspurForm(epocheForm(Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx, ov || {})));
+        // die Zeit-Achse (EPOCHE_GESETZ): ohne `epoche` bzw. auf „heute" dasselbe P; die Saat-Achse des Einspurs (`einspurSaat`)
+        // zieht Radstand, Lenkkopf und Sitz im Band der Klasse, ein ov der Werkstatt gewinnt
+        const saat = einspurSaat(rezeptId, seed);
+        const P = einspurForm(epocheForm(Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx, saat || {}, ov || {})));
         // die gezeigte Stufe (kindStages.vehicle = [0, 1]): die größte deklarierte ≤ dem Wunsch
         const st = lod >= 1 ? 1 : 0;
         // DIE STUFE TRÄGT IHRE ZEILE (pipeline.K3, B2c — auch am Rand jedes Reglers): trägt der Bau mehr Dreiecke als die
@@ -12334,6 +12386,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
                 const alter = alterDerGestalt(P, seed);
                 if (alter > 0) schmiedeStoff().verschleissGruppe(g, alter, P.klima, P.gebrauch);
                 g.userData.__alter = alter;
+                // der Nerv der Saat (einspurSaatHaelt) auf dem P dieses Baus — nur wo die Saat zog und kein ov ein Maß setzte
+                if (saat && !(ov && ("radstand" in ov || "lenkkopf" in ov || "sitzhoehe" in ov || "epoche" in ov))) g.userData.saatRiss = einspurSaatHaelt(rezeptId, P); // prettier-ignore
                 return g;
             }
             g.traverse((o) => o.geometry && o.geometry.dispose());
@@ -12575,6 +12629,9 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         einspurKreis: einspurKreis,
         einspurBahnen: einspurBahnen,
         einspurLehren: einspurLehren,
+        einspurSaat: einspurSaat,
+        einspurSaatBand: einspurSaatBand,
+        einspurSaatHaelt: einspurSaatHaelt,
         einspurHardpoints: einspurHardpoints,
         einspurStereo: einspurStereo,
         einspurKultur: einspurKultur,
