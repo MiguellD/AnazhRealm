@@ -2,7 +2,7 @@
 // werkbank-lande-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeSelbsttest
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
+let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
 
 function landeSelbsttest() {
     const f = [...WERKBANK_NAMEN.baumAenderungSelbsttest()]; // die neue Datei der Platte steht in Halter, Blick und Buch (platz5 C51)
@@ -98,6 +98,17 @@ function landeSelbsttest() {
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
         if (landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J, "ohne-bild").length) f.push("Mutante „ohne-bild“ (der Tausch allein genügt) nimmt den Kopf ohne Bild nicht — der Fall misst nichts"); // prettier-ignore
         if (!landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J).length) f.push("die Landung ohne Bild nach dem Tausch geht durch");
+        // WAS DIE LANDUNG VERLANGEN WIRD (werkzeug2, A68): dieselbe Rechnung für `lande` und den Fuß jeder Antwort ab E — je Fall die Zeile
+        const lf = (je, kopf, mut = null) => landungFehlt(je, buch, kopf, J, mut);
+        const kern = lf([{ d: "stamm/c.js", blob: b3, art: "heiss" }], "werkbank: x");
+        if (!(kern.fehlt.length === 2 && /^zur Landung fehlt \(2\): stamm\/c\.js /.test(landungFehltZeile(kern)) && kern.fehlt.some((z) => /^stamm\/c\.js nie getauscht — `werkbank probe stamm\/c\.js -- bild/.test(z)))) f.push(`landungFehlt (Kern-Datei ohne Welt-Beleg): ${landungFehltZeile(kern)}`); // prettier-ignore
+        const studio = lf([{ d: "worlds/x/a.js", blob: b1, art: "werk" }], "studio x: y");
+        if (!studio.fehlt.some((z) => /^worlds\/x\/a\.js \(a1000000\): nie getauscht — Speichern im Studio/.test(z))) f.push(`landungFehlt (Studio-Datei ungespeichert): ${JSON.stringify(studio.fehlt)}`); // prettier-ignore
+        const ohneW = lf([{ d: "src/x.js", blob: b1, art: "werk" }, { d: "stamm/c.js", blob: b3, art: "heiss" }], "werkbank: x · ohne Welt: Apparat der Werkbank");
+        if (!(ohneW.ohneWelt === "Apparat der Werkbank" && ohneW.fehlt.length === 2 && ohneW.fehlt.every((z) => /^stamm\/c\.js /.test(z)))) f.push(`landungFehlt (Zeile ohne Welt: nur das Buch ohne Seitenbezug fällt aus, der Kern bleibt): ${JSON.stringify(ohneW.fehlt)}`); // prettier-ignore
+        if (lf([{ d: "src/x.js", blob: b1, art: "werk" }], "werkbank: x · ohne Welt: Apparat", "ohne-welt-blind").fehlt.length !== 1) f.push("Mutante „ohne-welt-blind“ nimmt die Zeile ohne Welt trotzdem — der Fall misst nichts"); // prettier-ignore
+        const skr = lf([{ d: "scripts/lib/x.cjs", blob: b2, art: "werk" }, { d: "docs/y.md", blob: b2, art: "werk" }], "werkbank: x");
+        if (skr.fehlt.length || skr.skript.length !== 1 || skr.ohneSeite.length !== 1 || landungFehltZeile(skr) !== "") f.push(`landungFehlt (Skript und Blatt ohne Seite verlangen kein Bild): ${JSON.stringify(skr.fehlt)}`); // prettier-ignore
         // DER LETZTE KALTE WEG (giesserei1 9.12., Fall foundry-core 22 `const` → `var`): die Welt hält die Bindungen der Linie lexikalisch,
         // der Tausch verweigert heiß (`neuLaden` beim Namen) und kalt (`--echt`) — davor fiel der Kopf an „nie getauscht“. Jetzt nimmt
         // die Wand den Übergang, sofern die Probe ihn befindet; die Mutante „ohne-befund“ nähme auch einen weiter kalten Kopf
@@ -429,4 +440,4 @@ function landeSelbsttest() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeSelbsttest }); // prettier-ignore
-module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
