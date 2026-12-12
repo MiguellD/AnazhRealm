@@ -4160,7 +4160,10 @@ class AnazhRealm_gelaende_boden {
     // Grundton (`felsBasis`: die dunkle Lage und die helle Bank aus ihm), der Kante des Nah-Netzes (1,8 m: was es nicht trägt,
     // trägt sein Mittel) und dem Mittel für die Ferne (`felsMittel`). Ohne den Kern bricht der Boden laut (Kern-Pflicht).
     static get FELS_STOFF() {
+        // das Gedächtnis je Namensraum beider Kerne (B19, `_gemerkt`): ein heißer Tausch der Palette oder des Fels-Gesetzes trägt
         const GK = globalThis.__gelaendeCore;
+        const m = AnazhRealm._gemerkt("FELS_STOFF", GK, globalThis.__terrainCore);
+        if (m) return m;
         if (
             !GK ||
             typeof GK.felsFarbe !== "function" ||
@@ -4173,7 +4176,7 @@ class AnazhRealm_gelaende_boden {
         // der Grundton des Felsens und die Erde der Palette (der Anschnitt des Erdbaus, gelaende-core `anschnittErde`)
         const basis = GK.felsBasis(AnazhRealm.BODEN_FARBE.rock, null, null, AnazhRealm.BODEN_FARBE.dirt);
         const G = AnazhRealm.TERRAIN_GEOLOGY;
-        return this._einmal(
+        return AnazhRealm._merke(
             "FELS_STOFF",
             Object.freeze({
                 gesetz: GK.FELS,
@@ -4189,7 +4192,9 @@ class AnazhRealm_gelaende_boden {
                 }),
                 mittel: Object.freeze(GK.felsMittel(basis)),
                 mittelWerte: GK.felsMittelWerte(),
-            })
+            }),
+            GK,
+            globalThis.__terrainCore
         );
     }
 

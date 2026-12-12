@@ -11,8 +11,11 @@ class AnazhRealm_daten {
     // das Labor (lightMul = WX_LICHT.sockel + WX_LICHT.sonne · sun). K2: hier stand die alte Sonnen-Spalte als zweite Tafel
     // (skyMul 1,0/0,55/0,42) — der Sturm des Gesetzes (0,15) erreichte den Himmel nie.
     static get WEATHER_TINTS() {
+        const PC = globalThis.__phytoCore;
+        const m = AnazhRealm._gemerkt("WEATHER_TINTS", PC);
+        if (m) return m;
         const F = AnazhRealm.WEATHER_FIELD;
-        const L = globalThis.__phytoCore.WX_LICHT;
+        const L = PC.WX_LICHT;
         if (!L || ![L.sockel, L.sonne, L.direktHoch, L.himmelHub, L.himmelGrau].every(Number.isFinite))
             throw new Error("phyto-core fehlt: WX_LICHT (das Wetter-Licht der Welt)");
         // DIE DECKE TEILT DAS LICHT (w28-licht-regen): lightMul ist das GESAMTE Licht der Zeile; `direkt` der Anteil, den die
@@ -27,9 +30,10 @@ class AnazhRealm_daten {
                 himmel: 1 + L.himmelHub * f.grey,
                 grau: Math.max(0, Math.min(1, L.himmelGrau * f.grey)),
             });
-        return this._einmal(
+        return AnazhRealm._merke(
             "WEATHER_TINTS",
-            Object.freeze(Object.fromEntries(Object.keys(F).map((w) => [w, zeile(F[w])])))
+            Object.freeze(Object.fromEntries(Object.keys(F).map((w) => [w, zeile(F[w])]))),
+            PC
         );
     }
     // Wetter = INTENSITÄTS-ACHSE, kein Binär-Paar: jeder wetter-abhängige Skalar lerpt über sie
@@ -76,6 +80,13 @@ class AnazhRealm_daten {
     // DIE SCHWERE DER ERDE liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²; GRS80 am Anker 9,8112) — bis E5 hielt der
     // Wirt die Zahl hier selbst; ohne planet-core bricht die Welt beim Namen (KERN-PFLICHT).
     static get WELT_GESETZ_ERDE() {
+        const m = AnazhRealm._gemerkt(
+            "WELT_GESETZ_ERDE",
+            globalThis.__terrainCore,
+            globalThis.__planetCore,
+            globalThis.__gelaendeCore
+        );
+        if (m) return m;
         const A = AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ");
         const P = globalThis.__planetCore;
         if (!(P && P.PLANET_ERDE && P.PLANET_ERDE.g > 0)) AnazhRealm._kernPflichtBruch("planet:PLANET_ERDE.g");
@@ -83,7 +94,7 @@ class AnazhRealm_daten {
         const E = P.PLANET_ERDE;
         const T = globalThis.__gelaendeCore && globalThis.__gelaendeCore.TEMPERATUR;
         if (!(T && T.jahrTage > 0)) throw new Error("gelaende-core fehlt: TEMPERATUR.jahrTage (der Kalender der Welt)");
-        return this._einmal(
+        return AnazhRealm._merke(
             "WELT_GESETZ_ERDE",
             Object.freeze({
                 schwere: -E.g,
@@ -92,7 +103,10 @@ class AnazhRealm_daten {
                 gelaende: null,
                 // prettier-ignore
                 kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / P.RAFFUNG.jahrS }),
-            })
+            }),
+            globalThis.__terrainCore,
+            P,
+            globalThis.__gelaendeCore
         );
     }
     // DIE WELTEN DES ULTIVERSUMS (ultiversum.K1): je Name EIN Gesetz, das ein Welt-Tor (`portalMeta.gesetz`) bei der Geburt seiner
@@ -129,7 +143,10 @@ class AnazhRealm_daten {
     // WX_GESETZ, je Wort seine Zeile `WETTER_ZEILE`, das Labor liest dieselbe Tafel) — fail-closed, kein Zahlen-Zwilling (K2:
     // der Sturm hatte hier Sonne 0,42 gegen 0,15 im Gesetz).
     static get WEATHER_FIELD() {
-        const WX = globalThis.__phytoCore.WX_GESETZ;
+        const PC = globalThis.__phytoCore;
+        const m = AnazhRealm._gemerkt("WEATHER_FIELD", PC);
+        if (m) return m;
+        const WX = PC.WX_GESETZ;
         const zeile = (w) => {
             const r = WX[w];
             if (!r || ![r.fog, r.sun, r.grey, r.wind, r.rain].every(Number.isFinite))
@@ -137,9 +154,10 @@ class AnazhRealm_daten {
             return Object.freeze({ fog: r.fog, sun: r.sun, grey: r.grey, wind: r.wind, rain: r.rain });
         };
         const Z = AnazhRealm.WETTER_ZEILE;
-        return this._einmal(
+        return AnazhRealm._merke(
             "WEATHER_FIELD",
-            Object.freeze(Object.fromEntries(Object.keys(Z).map((w) => [w, zeile(Z[w])])))
+            Object.freeze(Object.fromEntries(Object.keys(Z).map((w) => [w, zeile(Z[w])]))),
+            PC
         );
     }
     // V6 — grey→Licht-Entsättigung: der grey-Kanal zieht das RICHTLICHT so weit
@@ -206,7 +224,10 @@ class AnazhRealm_daten {
     // Hydrosphären-Atlas: das Drainage-Netz rechnet über eine feste Region um den Ursprung (Flow-
     // Accumulation braucht eine endliche Wasserscheide); cell 16 m → 128² Zellen im Perf-Budget.
     static get HYDROSPHERE() {
-        return this._einmal(
+        const GK = globalThis.__gelaendeCore;
+        const m = AnazhRealm._gemerkt("HYDROSPHERE", GK);
+        if (m) return m;
+        return AnazhRealm._merke(
             "HYDROSPHERE",
             Object.freeze({
                 regionSize: globalThis.__gelaendeCore.GRUND.kachel, // Region-Kantenlänge in m (um den Welt-Ursprung; der Grund des Kerns)
@@ -259,7 +280,8 @@ class AnazhRealm_daten {
                 quellWeitung: 0.25,
                 carveLakeBedDepth: 8, // m — der See-Boden liegt ~so weit unter dem Spiegel
                 carveBucketSize: 32, // m — Kantenlänge einer Fluss-Index-Bucket-Zelle
-            })
+            }),
+            GK
         );
     }
 
@@ -576,15 +598,28 @@ class AnazhRealm_daten {
     // ABSICHT, die Albedo sein linearer Wert. Bis V18.530 trug die Welt ihren eigenen Zwilling (stone · earth ·
     // dampEarth …) mit Absichts-Werten ROH als linear (Stein 0,42/0,44/0,49 statt 0,15, Sand 0,87 statt 0,58);
     // der Chunk-Stoff multiplizierte die Vertex-Farbe ein zweites Mal (Albedo = Farbe², ein zufälliges Gamma 2
-    // für den Boden, das die Wiese MEADOW_GREEN·Farbe nur halb so hell ließ). Einmal je Sitzung dekodiert;
-    // der Voxel-Worker bekommt DIESELBEN Zahlen im Init-Schnappschuss (`bodenPalette`), kein Spiegel. Ohne die
-    // Palette bricht der Boden laut (Kern-Pflicht).
+    // für den Boden, das die Wiese MEADOW_GREEN·Farbe nur halb so hell ließ). Dekodiert je Namensraum des Kerns (`_gemerkt`,
+    // B19: der heiße Tausch von PORTAL_GROUND färbt den Boden ohne Neu-Laden); der Voxel-Worker bekommt DIESELBEN Zahlen im
+    // Init-Schnappschuss (`bodenPalette`), kein Spiegel. Ohne die Palette bricht der Boden laut (Kern-Pflicht).
     static get BODEN_FARBE() {
+        const K = globalThis.__terrainCore;
+        const m = AnazhRealm._gemerkt("BODEN_FARBE", K);
+        if (m) {
+            // der Nerv (O(Felder), auf der Palette, die der Leser ohnehin hält): eine Änderung am Ort bricht laut und rechnet neu
+            const grund = AnazhRealm.bodenPaletteHaelt(m.hex, K.PORTAL_GROUND);
+            if (!grund) return m;
+            const welt = globalThis.anazhRealm;
+            const text = `BODEN: die Palette des Gedächtnisses ist nicht mehr die des Kerns — ${grund} · Täter: wer PORTAL_GROUND am Ort schreibt (foundry-core ist die Quelle, der Tausch der Weg) · Buch stamm/daten.js BODEN_FARBE`; // prettier-ignore
+            if (welt && typeof welt._bruchMelden === "function") welt._bruchMelden(text);
+            else console.error(text);
+        }
         const PG =
             AnazhRealm.Gesetz("terrain:PORTAL_GROUND", null) || AnazhRealm._kernPflichtBruch("terrain:PORTAL_GROUND");
         const out = {};
         for (const k of Object.keys(PG)) out[k] = Object.freeze(AnazhRealm._srgbHexLinear(PG[k]));
-        return this._einmal("BODEN_FARBE", Object.freeze(out));
+        // (die Hex-Werte, aus denen es rechnete, liegen unaufzählbar daneben: der Nerv liest sie, kein Leser der Farben sieht sie)
+        Object.defineProperty(out, "hex", { value: Object.freeze(Object.assign({}, PG)) });
+        return AnazhRealm._merke("BODEN_FARBE", Object.freeze(out), K);
     }
 
     // Das FARB-GESETZ als EINE Rechnung: ein sRGB-Hex (die Absicht des Farbwählers) → [r, g, b] linear (die
@@ -610,6 +645,9 @@ class AnazhRealm_daten {
     // Mittel (`terrain:wiesenTintMittel`, die Arten und ihr Alter nach Licht und Feuchte, wie `wiesenTint` je Büschel), offen
     // (Licht 1: die Kronen legt der Boden-Stoff auf), an `tint.n` Stützen der Feuchte 0 … 1 (der Faden liest dieselbe Tafel).
     static get WIESEN_GRUND() {
+        const K = globalThis.__terrainCore;
+        const m = AnazhRealm._gemerkt("WIESEN_GRUND", K);
+        if (m) return m;
         const mg = AnazhRealm.MEADOW_GREEN;
         const sp = AnazhRealm.GRAS_SPITZE;
         const halm = [0, 1, 2].map((i) => 0.383 * mg[i] + 0.442 * sp[i]);
@@ -618,7 +656,7 @@ class AnazhRealm_daten {
             AnazhRealm._kernPflichtBruch("terrain:wiesenTintMittel");
         const tint = new Array(9 * 3);
         for (let j = 0; j < 9; j++) WTM(1, j / 8, tint, j * 3);
-        return this._einmal(
+        return AnazhRealm._merke(
             "WIESEN_GRUND",
             Object.freeze({
                 tint: Object.freeze(tint),
@@ -626,7 +664,8 @@ class AnazhRealm_daten {
                 farbe: Object.freeze(halm.map((x) => x * AnazhRealm.FERN_FARBE.halmSchatten)),
                 schwelle: AnazhRealm.TERRAIN_GEOLOGY.gruenSchwelle,
                 rauschM: 1 / 0.13,
-            })
+            }),
+            K
         );
     }
 
@@ -644,11 +683,14 @@ class AnazhRealm_daten {
     // der Boden-Wiese (`_terrainGeologyAlbedo`). Bis 06.10. hellte der Stamm in sRGB auf (0,187/0,383/0,049, ein Zwilling
     // der Studio-Formel mit eigener Rechnung).
     static get GRAS_SPITZE() {
+        const K = globalThis.__terrainCore;
+        const m = AnazhRealm._gemerkt("GRAS_SPITZE", K);
+        if (m) return m;
         const ac = AnazhRealm._saisonGesetz().stuetzen[1].ac;
         if (!Number.isFinite(ac)) AnazhRealm._kernPflichtBruch("terrain:SAISON_GESETZ.stuetzen[1].ac");
         const hell = AnazhRealm.Gesetz("terrain:GRAS_SPITZE_HELL", null);
         if (!Number.isFinite(hell)) AnazhRealm._kernPflichtBruch("terrain:GRAS_SPITZE_HELL");
-        return this._einmal("GRAS_SPITZE", Object.freeze(AnazhRealm._srgbHexLinear(ac).map((v) => v * hell)));
+        return AnazhRealm._merke("GRAS_SPITZE", Object.freeze(AnazhRealm._srgbHexLinear(ac).map((v) => v * hell)), K);
     }
 
     // Per-Fragment-Multi-Klassen-Geologie: die Klassen emergieren aus der Welt-Wahrheit — steile Hänge
@@ -658,8 +700,11 @@ class AnazhRealm_daten {
         // Fels- und Moos-Tint SIND die Boden-Palette (rock · wet). Die Schwellen sind linear (der Vertex trägt
         // seit dem Farb-Gesetz die Albedo): `gruenSchwelle` ist die EINE Wiesen-Wache (g − (r+b)/2), die das
         // Boden-Fragment UND der Grün-Kanal der Boden-Karte lesen (Wiese 0,066, Streu und Fels < 0).
+        const K = globalThis.__terrainCore;
+        const m = AnazhRealm._gemerkt("TERRAIN_GEOLOGY", K);
+        if (m) return m;
         const P = AnazhRealm.BODEN_FARBE;
-        return this._einmal(
+        return AnazhRealm._merke(
             "TERRAIN_GEOLOGY",
             Object.freeze({
                 // die Freilegung des Felses (35° → 45°) ist EIN Gesetz im Kern: gelaende-core `felsFrei` (B19)
@@ -679,7 +724,8 @@ class AnazhRealm_daten {
                 //                  variiert sie ums Korn (Erhebung rau, Mulde glänzt), Moos wird matter,
                 //                  feuchte kahle Niederung glänzt → das Licht fängt den Boden lebendig
                 //                  statt eines toten uniformen Sheens unterm Sky-IBL.
-            })
+            }),
+            K
         );
     }
 
@@ -3452,6 +3498,32 @@ class AnazhRealm_daten {
     static _einmal(name, wert) {
         Object.defineProperty(this, name, { value: wert, configurable: true });
         return wert;
+    }
+
+    // DAS GEDÄCHTNIS EINES KERNS (B19, DENKWEISE Satz 8: sein Schlüssel trägt jede Eingabe, es ist wegwerfbar und nie falsch):
+    // ein Wert, den ein Getter aus einem Gesetz-Kern rechnet, steht unter der IDENTITÄT der Namensräume, aus denen er liest —
+    // der heiße Kern-Tausch setzt einen neuen Namensraum (`kernTausch`), der nächste Leser rechnet aus ihm, ohne Neu-Laden
+    // (Frykholm 2012, „Cutting the Pipe“: eine Änderung steht < 1 s später im Bild). Bis B19 hielt `_einmal` den Wert der ersten
+    // Lesung für die Sitzung: ein getauschtes PORTAL_GROUND erreichte den Boden nie. Ohne Tausch kostet die Lesung drei
+    // Vergleiche und 0 Rechnungen; `n` zählt die Rechnungen je Name (der Beleg, dass ohne Tausch keine fällt).
+    static _gemerkt(name, a, b = null, c = null) {
+        const m = (AnazhRealm._merkMemo || (AnazhRealm._merkMemo = Object.create(null)))[name];
+        return m && m.a === a && m.b === b && m.c === c ? m.wert : undefined;
+    }
+    static _merke(name, wert, a, b = null, c = null) {
+        const M = AnazhRealm._merkMemo || (AnazhRealm._merkMemo = Object.create(null));
+        M[name] = { a, b, c, wert, n: (M[name] ? M[name].n : 0) + 1 };
+        return wert;
+    }
+
+    // DER NERV DER PALETTE (B19): das Gedächtnis hält die Palette unter dem Namensraum; ändert ein Leser die Palette AM ORT (ein
+    // Feld von PORTAL_GROUND überschrieben, derselbe Namensraum), wäre es falsch. Rein: die Hex-Werte, aus denen es rechnete,
+    // gegen die jetzige Palette — null, wenn jedes Feld gleich ist, sonst der Grund mit Feld, vorher → jetzt.
+    static bodenPaletteHaelt(hexAlt, PG) {
+        for (const k in PG)
+            if (hexAlt[k] !== PG[k])
+                return `${k} 0x${(hexAlt[k] >>> 0).toString(16)} → 0x${(PG[k] >>> 0).toString(16)} (am Ort, ohne Tausch)`;
+        return null;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_daten]);
