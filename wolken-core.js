@@ -404,7 +404,49 @@
         if (ferneMonotonHaelt([[NaN, 8000]], [0, 10000, 0], spalte(10000)) === null) f.push("NaN still");
         return f;
     }
-    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe }); // prettier-ignore
+    // DER ANTEIL DER LUFT UNTER DER DECKE (werkzeug2 12.12., B14e; Bohren 1987: unter der Decke streut die Luft das Licht ihrer
+    // Unterseite, darüber das des klaren Himmels; Hillaire 2020 je Schicht e^{−(y−y0)/H}): der Teil der optischen Tiefe der Geraden
+    // vom Auge (yA) zum Punkt (yP), der unter der Decke (yD) liegt — je Schicht die Säule H·(e^{−(lo−y0)/H} − e^{−(hi−y0)/H}), gemischt
+    // wie die Dichte (`a` = Anteil der ersten Schicht). Beide unter der Decke 1, beide darüber 0; ein Weg, flacher als 1 m, gilt als
+    // 1 m dick (die Grenze stetig, ohne Sprung). Bis hier las die Luft aus 10 km über der Decke unter der Kimm das Licht der Unterseite
+    // (Y 0,218 rosa-grau statt 0,298 des Himmels an der Kimm) — die Kuppel kannte das Auge über der Decke, die Luft der Stoffe nicht
+    function deckAnteil(schichten, yA, yP, yD, y0 = 0) {
+        const lo = Math.min(yA, yP);
+        const hi = Math.max(yA, yP, lo + 1);
+        const m = Math.min(Math.max(yD, lo), hi);
+        let unten = 0,
+            ganz = 0;
+        for (const [w, H] of schichten) {
+            const e = (y) => Math.exp(-(y - y0) / H);
+            unten += w * H * (e(lo) - e(m));
+            ganz += w * H * (e(lo) - e(hi));
+        }
+        return ganz > 0 ? unten / ganz : yD > lo ? 1 : 0;
+    }
+    // DER NERV DER DECKE (O(1), wo die Luft ihr Licht wählt): der Anteil liegt in 0..1, ist 1, wenn Auge und Punkt unter der Decke
+    // liegen, und 0, wenn beide darüber — ein Anteil, der das Auge über der Decke unter die Decke legt (der Bruch bis B14e: 1 aus
+    // 10 km), oder ein NaN reißen ihn → der Grund, sonst null
+    function deckHaelt(anteil, yA, yP, yD) {
+        if (!(anteil >= 0 && anteil <= 1)) return `Anteil ${anteil} außerhalb 0..1`;
+        if (yA <= yD && yP <= yD && anteil < 1 - 1e-9) return `Auge ${yA} m und Punkt ${yP} m unter der Decke ${yD} m, Anteil ${anteil}`;
+        if (yA >= yD + 1 && yP >= yD + 1 && anteil > 1e-9) return `Auge ${yA} m und Punkt ${yP} m über der Decke ${yD} m, Anteil ${anteil}`;
+        return null;
+    }
+    // der Selbsttest: Auge 2 m an den Boden in 16 km 1 (die Wache), aus 10 km über der Decke 800 m an den Boden in 0..1 und < 0,5
+    // (die dichte Luft liegt unten, Mie 1,2 km), aus 10 km an einen Punkt in 5 km 0; der alte Anteil 1 aus 10 km und ein NaN feuern
+    function deckProbe() {
+        const lagen = [[0.4, 8000], [0.6, 1200]]; // Hillaire 2020: H_R 8 km, H_M 1,2 km
+        const f = [];
+        const fall = (yA, yP, yD) => [deckAnteil(lagen, yA, yP, yD), yA, yP, yD];
+        const [wache, hoch, oben] = [fall(2, 0, 802), fall(10000, 0, 800), fall(10000, 5000, 800)];
+        if (deckHaelt(...wache) !== null || wache[0] !== 1) f.push(`Wache 2 m: ${wache[0]}`);
+        if (deckHaelt(...hoch) !== null || !(hoch[0] > 0.1 && hoch[0] < 0.5)) f.push(`aus 10 km an den Boden: ${hoch[0]}`);
+        if (deckHaelt(...oben) !== null || oben[0] !== 0) f.push(`aus 10 km in 5 km: ${oben[0]}`);
+        if (deckHaelt(1, 10000, 5000, 800) === null) f.push("Anteil 1 über der Decke still");
+        if (deckHaelt(NaN, 2, 0, 802) === null) f.push("NaN still");
+        return f;
+    }
+    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe, deckAnteil, deckHaelt, deckProbe }); // prettier-ignore
 
     function selbsttest(W = WOLKE) {
         const bruch = [];
@@ -412,6 +454,7 @@
             const L = LEHREN.find((l) => l.lehre === lehre);
             if (!(x >= L.min && x <= L.max)) bruch.push(lehre + ": " + x + " außerhalb [" + L.min + ", " + L.max + "] (" + L.quelle + ")");
         };
+        for (const x of deckProbe()) bruch.push("deck: " + x);
         band("espy", lcl(18, 10, W));
         band("magnus", taupunkt(20, 0.5, W));
         band("schatten", schatten(1, W));
