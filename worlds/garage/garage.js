@@ -404,7 +404,9 @@ function jahrDerEpoche(e){const J=VC.EPOCHE_GESETZ.map(E=>E.jahr),i=Math.max(0,M
 // DER WAGEN DER WELT AN DIESEM ORT: Gattung, Jahr, Same und Region → das Rezept und sein ov (vehicle `wagenFuer`)
 const wagenDerZeit=z=>VC.wagenFuer(gattungId,z.jahr,werkSame()||0,z.region);
 function zeitSetzen(z){zeitStand=z;const w=wagenDerZeit(z);presetId=w.rezept;
-  for(const k in P)delete P[k];Object.assign(P,VC.DEFAULT_P,VC.presetPatch(presetId),w.ov||{});syncSliders();rebuild();reiheBauen();}
+  for(const k in P)delete P[k];Object.assign(P,VC.DEFAULT_P,VC.presetPatch(presetId),w.ov||{});syncSliders();rebuild();
+  if(mode!=='fahren'&&proj==='persp')einpassen();   // ein neuer Wagen (Gattung, Jahr) füllt auch perspektivisch das Bild — der Regler behält den Blick
+  reiheBauen();}
 function presetSetzen(pid){gattungId=pid;zeitSetzen(zeitStand||STUDIO.zeit.stand());}   // die Gattung wählt die Rolle, nie die Zeit
 const pdiv=document.getElementById('presets');
 for(const pid in VC.PRESETS){const b=document.createElement('button');b.className='btn';b.textContent=VC.PRESETS[pid].lab;
