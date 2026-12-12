@@ -7670,10 +7670,12 @@
         return 0;
     }
     const _lagerFarbe = [0, 0, 0];
-    // B20: der Abstand (m) zum Kontakt des nächsten Erzkörpers, < 0 innen — eine Funktion des Orts (x, sy, z) und des Streichens
+    // B20: der Abstand (m) zum Kontakt des nächsten Erzkörpers, < 0 innen — eine Funktion des Orts (x, sy, z) und des Streichens.
+    // Der steile Gang ist ein Quergang: er schneidet die Bank diskordant, seine Ebene steht quer zu ihrem Streichen — längs der Bank
+    // lag er in den Schichtstufen (lager:2, Welt-Paar mittel |ΔL| 10,5, nur Bandversatz) und war im Bild stumm.
     function lagerKontakt(K, x, sy, z, cs, sn) {
-        const q = K.steil ? z * cs - x * sn : sy,
-            u = x * cs + z * sn,
+        const q = K.steil ? x * cs + z * sn : sy,
+            u = K.steil ? z * cs - x * sn : x * cs + z * sn,
             s = q + K.welle * (2 * wert3(u / K.welleL, q / K.welleL, 0, LAGER_SAAT ^ 0x6c) - 1),
             i = Math.floor(s / K.abstand),
             m = 0.5 * K.maechtig * (0.6 + 0.8 * zufall(LAGER_SAAT, i, 7, 0));
@@ -7707,7 +7709,7 @@
         let innen = 0;
         for (let i = 0; i < 240; i++) {
             const q = (i / 240) * 4 * K.abstand;
-            if (lagerKontakt(K, K.steil ? -q * G.sn : 0, K.steil ? 0 : q, K.steil ? q * G.cs : 0, G.cs, G.sn) <= 0) innen++;
+            if (lagerKontakt(K, K.steil ? q * G.cs : 0, K.steil ? 0 : q, K.steil ? q * G.sn : 0, G.cs, G.sn) <= 0) innen++;
         }
         if (!(innen / 240 >= KA[0] && innen / 240 <= KA[1]))
             return `LAGER-KÖRPER (B20 lagerKontakt) ${art}: ${((100 * innen) / 240).toFixed(0)} % der Querung im Erzkörper, außerhalb ${100 * KA[0]}–${100 * KA[1]} % (GNS 2024: Scherzone ≤ 8 m im Nebengestein)`;
