@@ -472,7 +472,7 @@
     const ORT_GEOLOGIE = Object.freeze([
         { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
         // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
-        { id: "lager", min: 0, max: 3, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
+        { id: "lager", min: 0, max: 4, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
     ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
@@ -6516,14 +6516,14 @@
     // steiler als `FALTUNG.grad` (a·k·KNICK_STEIL/2π ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
     function faltungHaelt(G) {
         if (!G) return null;
-        if (!(G.k > 0)) return lagerFelsHaelt(G); // die Heimat ohne Falte — der Lager-Fels (C26) fragt mit
+        if (!(G.k > 0)) return null; // die Heimat ohne Falte (den Lager-Fels fragt der Stamm selbst, `lagerFelsHaelt`)
         const t = FELS.bank * FELS.paketDicke[1],
             lt = TAU / G.k / t,
             steil = (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI;
         if (!(lt >= FALTUNG.band[0] && lt <= FALTUNG.band[1]))
             return `λ/t ${lt.toFixed(1)} außerhalb ${FALTUNG.band[0]}–${FALTUNG.band[1]} (Currie 1962: 27)`;
         if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
-        return lagerFelsHaelt(G);
+        return null;
     }
     // DER SELBSTTEST DES NERVS: die alte Falte (λ 400 m) feuert, ein Schenkel von 80° feuert, das Gesetz bleibt still. → [] oder die Verstöße
     function faltungHaeltSelbsttest() {
@@ -7440,11 +7440,28 @@
         }
         // Der Fels der Lagerstätte (C26): die Genese des Orts IST der Stein — er liegt über Bank, Korn und Rinde (der Rost sitzt
         // selbst in der Mulde, `krumm`), nur Flechte und Moos wachsen darüber.
+        // Der Erzkörper (B20) ist eine Zone mit Mächtigkeit im Nebengestein, kein ganzer Hang: außerhalb steht der Fels des Orts,
+        // am Kontakt der Hof (Salband), innen der Stoff der Lagerstätte.
         if (G.lager) {
-            const w = felsLagerStoff(G.lager, x, sy, z, G.cs, G.sn, _lagerFarbe, k);
-            r += (_lagerFarbe[0] - r) * w;
-            g += (_lagerFarbe[1] - g) * w;
-            b += (_lagerFarbe[2] - b) * w;
+            const K = LAGER_FELS.koerper[G.lager],
+                e = lagerKontakt(K, x, sy, z, G.cs, G.sn);
+            if (e < K.saum) {
+                let w;
+                if (e <= 0) {
+                    w = felsLagerStoff(G.lager, x, sy, z, G.cs, G.sn, _lagerFarbe, k);
+                    // die Mitte des Körpers: der Gangquarz, das Band, der Chromitit-Flöz (K.kern m hinter dem Kontakt)
+                    const q = K.kern > 0 ? glatt(K.kern, K.kern + 0.3, -e) : 0;
+                    if (q > 0) {
+                        _lagerFarbe[0] += (K.kernFarbe[0] - _lagerFarbe[0]) * q;
+                        _lagerFarbe[1] += (K.kernFarbe[1] - _lagerFarbe[1]) * q;
+                        _lagerFarbe[2] += (K.kernFarbe[2] - _lagerFarbe[2]) * q;
+                        w = Math.max(w, q);
+                    }
+                } else (w = 1 - glatt(0.5 * K.saum, K.saum, e)), (_lagerFarbe[0] = K.hof[0]), (_lagerFarbe[1] = K.hof[1]), (_lagerFarbe[2] = K.hof[2]);
+                r += (_lagerFarbe[0] - r) * w;
+                g += (_lagerFarbe[1] - g) * w;
+                b += (_lagerFarbe[2] - b) * w;
+            }
         }
         // Flechte am trockenen Licht, Moos am feuchten Sims — beide nur unter dem Himmel, in Flecken (das Rauschen nur, wo
         // das Netz die Flecken trägt).
@@ -7511,6 +7528,19 @@
         welleL: 4, // m, ihre Wellenlänge längs des Streichens
         keilL: 6, // m, auf dieser Länge keilt eine Lage aus oder gabelt sich
         deckung: [0, 1, 1, 0.85, 1],
+        // B20 DER KÖRPER: das Lager ist eine Zone im Nebengestein — steil quer zum Streichen (Gang, Scherzone, Gossan über der
+        // Sulfid-Linse) oder längs der Bank (Lager, Schliere); je Körper Mächtigkeit × 0,6–1,4, der Kontakt gewellt, außen der Hof.
+        // GNS 2024 Orogenic (San Albino): Scherzonen bis 8 m mächtig · Barnes 2025 UG1: ≈ 2 m · USGS: Salband 0,1–1 m.
+        koerper: Object.freeze([
+            null,
+            { steil: 1, maechtig: 6, abstand: 26, saum: 0.35, hof: [0.155, 0.061, 0.017], welle: 0.8, welleL: 9, rand: 0.15, kern: 0 },
+            // der Gang: milchiger Gangquarz in der Mitte (USGS Gunsight 2012: Quarzgang mit Salband 0,1–1 m)
+            { steil: 1, maechtig: 5, abstand: 24, saum: 0.8, hof: [0.06, 0.058, 0.052], welle: 0.8, welleL: 9, rand: 0.15, kern: 0.6, kernFarbe: [0.56, 0.55, 0.52] },
+            { steil: 0, maechtig: 5, abstand: 16, saum: 0, hof: [0, 0, 0], welle: 0.4, welleL: 12, rand: 0.15, kern: 1, kernFarbe: [0.262, 0.061, 0.026] },
+            // der Flöz: massiver Chromitit bis 2 m (Barnes 2025 UG1)
+            { steil: 0, maechtig: 2.5, abstand: 14, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 8, rand: 0.1, kern: 0.05, kernFarbe: [0.038, 0.043, 0.05] },
+        ]),
+        koerperAnteil: [0.08, 0.6], // der Anteil des Körpers längs einer Querung: es gibt ihn, und es gibt Nebengestein
         band: Object.freeze([
             null,
             { l: [25, 45], h: [30, 80], c: 12 },
@@ -7606,6 +7636,15 @@
         return 0;
     }
     const _lagerFarbe = [0, 0, 0];
+    // B20: der Abstand (m) zum Kontakt des nächsten Erzkörpers, < 0 innen — eine Funktion des Orts (x, sy, z) und des Streichens
+    function lagerKontakt(K, x, sy, z, cs, sn) {
+        const q = K.steil ? z * cs - x * sn : sy,
+            u = x * cs + z * sn,
+            s = q + K.welle * (2 * wert3(u / K.welleL, q / K.welleL, 0, LAGER_SAAT ^ 0x6c) - 1),
+            i = Math.floor(s / K.abstand),
+            m = 0.5 * K.maechtig * (0.6 + 0.8 * zufall(LAGER_SAAT, i, 7, 0));
+        return Math.abs(s - (i + 0.5) * K.abstand) - m;
+    }
     // linear sRGB → CIELAB (D65), die Haut des Nervs
     function linLab(r, g, b) {
         const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
@@ -7625,9 +7664,19 @@
     // Munsell-Band der Quelle (Eisenhut L* 25–45, h_ab 30–80°, C* ≥ 12 · Glimmerschiefer L* 45–62, C* ≤ 12 mit Boudin-Quarz L* ≥ 70 ·
     // Bänder L* 25–70, ΔL* ≥ 15 · Schliere Chromitit L* ≤ 32 gegen Wirt L* ≥ 60, ΔL* ≥ 35).
     // → null (hält) oder der Grund
-    function lagerFelsHaelt(G, stoff) {
+    function lagerFelsHaelt(G, stoff, koerper) {
         const art = G && G.lager;
         if (!art) return null;
+        // B20 der Körper: längs einer Querung von vier Abständen (240 Proben) liegt Körper UND Nebengestein
+        const K = koerper || LAGER_FELS.koerper[art],
+            KA = LAGER_FELS.koerperAnteil;
+        let innen = 0;
+        for (let i = 0; i < 240; i++) {
+            const q = (i / 240) * 4 * K.abstand;
+            if (lagerKontakt(K, K.steil ? -q * G.sn : 0, K.steil ? 0 : q, K.steil ? q * G.cs : 0, G.cs, G.sn) <= 0) innen++;
+        }
+        if (!(innen / 240 >= KA[0] && innen / 240 <= KA[1]))
+            return `LAGER-KÖRPER (B20 lagerKontakt) ${art}: ${((100 * innen) / 240).toFixed(0)} % der Querung im Erzkörper, außerhalb ${100 * KA[0]}–${100 * KA[1]} % (GNS 2024: Scherzone ≤ 8 m im Nebengestein)`;
         const fn = stoff || felsLagerStoff,
             o = [0, 0, 0],
             cs = G.cs,
@@ -7692,6 +7741,9 @@
         if (!lagerFelsHaelt(G(1), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.25), (o[2] = 0.05), 1))) v.push("heller Eisenhut feuert nicht");
         if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.55), 1))) v.push("Quarz ohne Schiefer feuert nicht");
         if (!lagerFelsHaelt(G(4), grau)) v.push("Schliere ohne Lagen feuert nicht");
+        const K2 = LAGER_FELS.koerper[2];
+        if (!lagerFelsHaelt(G(2), null, { ...K2, maechtig: 2 * K2.abstand })) v.push("ein Körper über den ganzen Hang feuert nicht");
+        if (!lagerFelsHaelt(G(2), null, { ...K2, maechtig: 0.05 })) v.push("ein Körper ohne Mächtigkeit feuert nicht");
         if (lagerArt("schliere") !== 4 || lagerArt("linse") !== 1) v.push("die magmatische Genese fällt nicht auf die Schliere");
         for (const a of [1, 2, 3, 4]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
         if (lagerFelsHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
@@ -14275,6 +14327,7 @@
         LAGER_FELS,
         lagerArt,
         felsLagerStoff,
+        lagerKontakt,
         lagerFelsHaelt,
         lagerFelsHaeltSelbsttest,
         FELS_GEO_HEIMAT,

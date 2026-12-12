@@ -4220,6 +4220,9 @@ class AnazhRealm_stoff_material {
                     _geoNervG = g;
                     const grund = GK.faltungHaelt(g);
                     if (grund) this._bruchMelden(`FALTUNG der Lage: ${grund} (Täter: gelaende-core FALTUNG)`);
+                    // der Nerv der Lagerstätte (B20): Körper und Nebengestein, der Stoff des Erzkörpers im Band der Quelle
+                    const lager = GK.lagerFelsHaelt(g, GK.felsLagerStoff);
+                    if (lager) this._bruchMelden(`${lager} (Täter: gelaende-core LAGER_FELS)`);
                 }
                 return g;
             };
