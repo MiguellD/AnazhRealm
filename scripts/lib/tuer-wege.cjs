@@ -570,17 +570,50 @@ function gliedNach(glied, akt, jetzt, band = PAAR_BAND) {
     const oeffnet = GLIED_MACHER.test(autor) && !akt.zu && !akt.zurueck && (gliedAendert(akt) || akt.weg === "/paar");
     return !g && oeffnet ? { autor, seit: jetzt, bis: jetzt + band.gnadeS * 1000, akte: 1, weg: akt.weg } : g;
 }
-// die Wahl des Nächsten: offen tritt nur der Halter (und die Tür selbst) ein, sonst wählt die Reihe wie bisher (`wahl` = tuerWahl);
-// -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
+// DER LESER GEHT VOR (A60): ein Bild, ein Blick, ein Schirm, ein erklärtes Lese-eval ändern die Welt nicht (die Sicht und die Uhr gehen
+// zurück, `UHR_WEG`) — die Pacht hält nur Schreiber; vorher wartete ein `bild` 149,9 s hinter dem Paar von werkzeug2 (75–90 s) und zwei
+// fremden Tauschen (≥ 16 s). Die Schau (das ferne Bild) reist und baut kalt: sie ist ein Schreiber.
+// Quelle: Gray & Cheriton 1989 (SOSP, Leases): Leser lesen ohne Warten auf die Pacht, Schreiber warten ihre Frist; Soll Lese-Wartezeit ≤ 10 s.
+const REIHE_BAND = Object.freeze({ leserWartetS: 10, paarMs: 1000 });
+const gliedLiest = (a) => !!a && (/^\/(bild|blick|schirm)$/.test(a.weg || "") || (a.weg === "/eval" && a.art === "liest"));
+// die Wahl des Nächsten: die Tür selbst vorn, dann der erste Leser (er hält die Tür Sekunden, kürzester Akt zuerst), offen dann nur der
+// Halter, sonst die Reihe wie bisher (`wahl` = tuerWahl); -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
 function gliedWahl(reihe, letzter, glied, jetzt, wahl) {
     if (!reihe.length) return -1;
+    if (GLIED_IMMER.has(reihe[0].autor)) return 0;
+    const leser = reihe.findIndex(gliedLiest);
+    if (leser >= 0) return leser;
     if (!gliedOffen(glied, jetzt)) return wahl(reihe, letzter);
     return reihe.findIndex((a) => !a.autor || a.autor === glied.autor || GLIED_IMMER.has(a.autor));
+}
+// DAS BUCH DER REIHE (A60, reine Funktion): jeder Wartende bucht die Zeit seit seiner letzten Buchung auf den, der ihn hielt — den Halter
+// der Tür („<Macher> <Akt>“), sonst die fremde Pacht („<Macher> Paar“), sonst die Tür selbst; gerufen, bevor Halter oder Pacht wechseln
+function reiheBuchen(reihe, halter, glied, jetzt) {
+    const paar = gliedOffen(glied, jetzt) ? glied.autor : null;
+    for (const a of reihe) {
+        const von = a.gebucht || a.ankunft || jetzt;
+        a.gebucht = jetzt;
+        if (jetzt <= von) continue;
+        const grund = halter ? `${halter.autor} ${String(halter.weg || "/?").slice(1)}` : paar && paar !== a.autor ? `${paar} Paar` : "Tür";
+        a.halterMs = a.halterMs || {};
+        a.halterMs[grund] = (a.halterMs[grund] || 0) + (jetzt - von);
+    }
+}
+// die Zeile jeder Antwort: „Reihe X s · Halter <Macher> <Akt>“ — der größte Posten des Buchs, „frei“ ohne Wartezeit
+function reiheZeile(warteMs, halterMs) {
+    const [grund] = Object.entries(halterMs || {}).sort((x, y) => y[1] - x[1])[0] || [];
+    return `Reihe ${(Math.max(0, warteMs || 0) / 1000).toFixed(1).replace(".", ",")} s · Halter ${grund && warteMs >= 100 ? grund : "frei"}`;
+}
+// NERV reiheHaelt (O(1) je Posten, am Eintritt eines Akts): ein Leser bezahlte eine fremde Pacht — die Wahl hielt ihn hinter dem Paar
+function reiheHaelt(a) {
+    if (!gliedLiest(a) || !a.halterMs) return null;
+    const paar = Object.entries(a.halterMs).find(([g, ms]) => / Paar$/.test(g) && ms > REIHE_BAND.paarMs);
+    return paar ? `NERV reiheHaelt: Akt ${a.nr || "?"} (${a.autor} · ${a.weg}) wartete ${(paar[1] / 1000).toFixed(1)} s hinter der Pacht von ${paar[0].replace(/ Paar$/, "")} (Schwelle ${REIHE_BAND.paarMs} ms; Gray & Cheriton 1989: die Pacht hält nur Schreiber) · Täter scripts/lib/tuer-wege.cjs gliedWahl` : null; // prettier-ignore
 }
 const gliedBild = (g, jetzt) => (gliedOffen(g, jetzt) ? { autor: g.autor, weg: g.weg, akte: g.akte, seitS: Math.round((jetzt - g.seit) / 1000), restS: Math.ceil((g.bis - jetzt) / 1000) } : null); // prettier-ignore
 // NERV gliedHaelt (O(1), am Eintritt jedes Akts): ein fremder Akt tritt in eine offene Pacht — die Wahl brach das Paar
 function gliedHaelt(glied, akt, jetzt) {
-    if (!gliedOffen(glied, jetzt) || !akt || !akt.autor || akt.autor === glied.autor || GLIED_IMMER.has(akt.autor)) return null;
+    if (!gliedOffen(glied, jetzt) || !akt || !akt.autor || akt.autor === glied.autor || GLIED_IMMER.has(akt.autor) || gliedLiest(akt)) return null;
     return `NERV gliedHaelt: Akt ${akt.nr || "?"} (${akt.autor} · ${akt.weg || "?"}) trat in das offene Paar von ${glied.autor} (Rest ${Math.ceil((glied.bis - jetzt) / 1000)} s, Frist ≤ ${PAAR_BAND.fristS} s, Gray & Cheriton 1989) — sein Nachher sieht eine fremde Welt · Täter scripts/lib/werkbank-starte.cjs tuerWeiter (gliedWahl, scripts/lib/tuer-wege.cjs)`; // prettier-ignore
 }
 // der Weg `/paar` (auf | zu): die Pacht selbst hält die Tür (`gliedNach` am Ende des Akts), der Weg nennt ihren Stand
@@ -623,7 +656,7 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
         });
     }
     const paarWarten = macher.map((m) => lauf.filter((x) => x.autor === m.autor).reduce((s, x) => s + x.warten, 0));
-    return { verloren, nerv, wartenMittelS: paarWarten.reduce((s, x) => s + x, 0) / paarWarten.length, wartenMaxS: Math.max(...lauf.map((x) => x.warten)), dauerS: t }; // prettier-ignore
+    return { verloren, nerv, wartenMittelS: paarWarten.reduce((s, x) => s + x, 0) / paarWarten.length, wartenMaxS: Math.max(...lauf.map((x) => x.warten)), lesenMaxS: Math.max(0, ...lauf.filter(gliedLiest).map((x) => x.warten)), dauerS: t }; // prettier-ignore
 }
 // 11.12. 17:10–17:40: werkzeug1 C76 (Tausch, Blick), platz9 B1d (Sprung, Bild), platz6 B17 (Tausch planet-core.js, Kaltaufbau, Bild)
 const PAAR_REIHE_1112 = Object.freeze([
@@ -640,6 +673,7 @@ function paarSelbsttest() {
     if (mit.verloren !== PAAR_BAND.verlorenJeStunde) f.push(`mit Pacht ${mit.verloren} verlorene Nachher (Soll 0)`);
     if (mit.wartenMittelS > PAAR_BAND.wartenMittelS) f.push(`Wartezeit eines Paars im Mittel ${mit.wartenMittelS} s > ${PAAR_BAND.wartenMittelS} s`); // prettier-ignore
     if (mit.nerv) f.push(`der Nerv gliedHaelt feuerte ohne Bruch (${mit.nerv})`);
+    if (mit.lesenMaxS > REIHE_BAND.leserWartetS) f.push(`ein Leser wartete mit Pacht ${mit.lesenMaxS} s > ${REIHE_BAND.leserWartetS} s`);
     if (!mutante.nerv) f.push("die Mutante (die Wahl übergeht die Pacht) und der Nerv schweigt");
     // die Frist: ein Halter, der geht, hält die Tür höchstens die Gnade — danach tritt der Fremde ein
     const g = gliedNach(null, { autor: "platz6", weg: "/tausch" }, 0);
@@ -653,6 +687,25 @@ function paarSelbsttest() {
     if (gliedNach(g, { autor: "platz6", weg: "/tausch", zurueck: true }, 5000) !== null) f.push("tausch --zurueck schloss die Pacht nicht");
     if (gliedNach(null, { autor: "folge", weg: "/tausch" }, 0)) f.push("die Folge öffnete eine Pacht");
     if (!gliedNach(null, { autor: "werkzeug1", weg: "/satz" }, 0)) f.push("die Reise per /satz (weltReisen) öffnete keine Pacht");
+    // DIE REIHE DER LESER (A60): der Leser geht durch die Pacht und vor den Schreiber, der Schreiber und die Schau warten weiter
+    const bild = { autor: "platz1", weg: "/bild", ankunft: 0 };
+    const tausch = { autor: "werkzeug1", weg: "/tausch", ankunft: 0 };
+    if (gliedWahl([tausch, bild], "x", g, 1000, w) !== 1) f.push("der Leser wartete hinter der fremden Pacht");
+    if (gliedWahl([tausch], "x", g, 1000, w) !== -1) f.push("der fremde Schreiber trat in die offene Pacht");
+    if (gliedWahl([{ autor: "platz1", weg: "/schau" }], "x", g, 1000, w) !== -1) f.push("die Schau (ferne Reise) trat in die offene Pacht");
+    if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", art: "liest" }], "x", null, 1000, w) !== 1) f.push("das Lese-eval wartete hinter einem Tausch");
+    if (gliedWahl([{ autor: "werkbank", weg: "/heilen" }, bild], "x", g, 1000, w) !== 0) f.push("der Leser trat vor die Tür selbst");
+    if (gliedHaelt(g, { ...bild, nr: 1 }, 1000)) f.push("gliedHaelt feuerte am Leser");
+    // das Buch: 30 s fremder Tausch, dann 60 s Paar — der Halter ist das Paar, die Zeile nennt es
+    const wartend = [{ autor: "platz1", weg: "/tausch", ankunft: 0 }];
+    reiheBuchen(wartend, { autor: "werkzeug1", weg: "/tausch" }, null, 30000);
+    reiheBuchen(wartend, null, { autor: "werkzeug2", seit: 0, bis: 999000 }, 90000);
+    const zeile = reiheZeile(90000, wartend[0].halterMs);
+    if (zeile !== "Reihe 90,0 s · Halter werkzeug2 Paar") f.push(`die Zeile der Reihe: „${zeile}“ (Soll „Reihe 90,0 s · Halter werkzeug2 Paar“)`);
+    if (reiheZeile(40, {}) !== "Reihe 0,0 s · Halter frei") f.push(`ohne Warten: „${reiheZeile(40, {})}“`);
+    // der Nerv: provoziert (ein Leser bezahlte 60 s Paar) feuert er, am Schreiber und ohne Paar schweigt er
+    if (!reiheHaelt({ ...bild, halterMs: { "werkzeug2 Paar": 60000 } })) f.push("die Mutante (Leser hinter der Pacht) und reiheHaelt schweigt");
+    if (reiheHaelt({ ...bild, halterMs: { "werkzeug1 tausch": 16000 } }) || reiheHaelt(wartend[0])) f.push("reiheHaelt feuerte ohne Bruch");
     return { ok: !f.length, fehler: f, ohne, mit, mutante };
 }
 
@@ -827,4 +880,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheHaelt }; // prettier-ignore
