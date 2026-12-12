@@ -1152,10 +1152,45 @@
         const q = traegt / steil;
         return q >= FELS_FREI_BAND.traegt ? null : { wert: q, schwelle: FELS_FREI_BAND.traegt };
     }
+    // DIE STEILE JE ECKE AUS IHREN FLÄCHEN (B19): je Dreieck 1 − |n_y| der Fläche, je Ecke das Maximum der anliegenden
+    // → Float32Array(n) oder null (ohne Index)
+    function felsFlaecheSteil(P, I, n) {
+        if (!I) return null;
+        const S = new Float32Array(n);
+        for (let t = 0; t + 2 < I.length; t += 3) {
+            const a = 3 * I[t],
+                b = 3 * I[t + 1],
+                c = 3 * I[t + 2];
+            const ux = P[b] - P[a],
+                uy = P[b + 1] - P[a + 1],
+                uz = P[b + 2] - P[a + 2];
+            const vx = P[c] - P[a],
+                vy = P[c + 1] - P[a + 1],
+                vz = P[c + 2] - P[a + 2];
+            const nx = uy * vz - uz * vy,
+                ny = uz * vx - ux * vz,
+                nz = ux * vy - uy * vx;
+            const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (!(l > 0)) continue;
+            const st = 1 - Math.abs(ny) / l;
+            if (st > S[I[t]]) S[I[t]] = st;
+            if (st > S[I[t + 1]]) S[I[t + 1]] = st;
+            if (st > S[I[t + 2]]) S[I[t + 2]] = st;
+        }
+        return S;
+    }
     // DER SELBSTTEST: 34° ohne Fels, 40° die Hälfte (0,5 ± 0,1), 46° voller Fels; die halbe Wand feuert, die volle und
-    // keine Wand bleiben still. → [] oder die Verstöße
+    // keine Wand bleiben still; die Falte aus einer 30°- und einer 50°-Fläche trägt an ihrer Kante die Steile der 50°-Fläche
+    // (die gemittelte Normale dort ≈ 40°). → [] oder die Verstöße
     function felsFreiHaeltSelbsttest() {
         const v = [];
+        const tn = (g) => Math.tan((g * Math.PI) / 180);
+        // Kante bei x = 0 (Ecken 0, 1), die 30°-Fläche nach −x (Ecke 2), die 50°-Fläche nach +x (Ecke 3)
+        const FP = [0, 0, 0, 0, 0, 1, -1, -tn(30), 0.5, 1, tn(50), 0.5];
+        const FS = felsFlaecheSteil(FP, [0, 1, 2, 1, 0, 3], 4);
+        const kante = felsFrei(FS[0]);
+        if (kante !== 1) v.push(`die Kante der Falte 30°|50° trägt Fels ${kante.toFixed(3)} statt 1 (die Fläche, nicht die Ecke)`);
+        if (felsFrei(FS[2]) !== 0) v.push(`die Ecke nur an der 30°-Fläche trägt Fels ${felsFrei(FS[2]).toFixed(3)} statt 0`);
         const w = (g) => felsFrei(1 - Math.cos((g * Math.PI) / 180));
         if (w(34) !== 0) v.push(`34° trägt Fels ${w(34).toFixed(3)} statt 0`);
         if (!(Math.abs(w(40) - 0.5) <= 0.1)) v.push(`40° trägt ${w(40).toFixed(3)} statt 0,5 ± 0,1 (Catani 2010)`);
@@ -10176,8 +10211,11 @@
             sy = 0,
             sz = 0,
             sn = 0;
+        // Catani 2010 (Boden-Decke über der Neigung: 40° die Hälfte, ab 45° nackt) gilt je FLÄCHE: die Ecke trägt den Fels ihrer
+        // steilsten Fläche — die gemittelte Normale der groben Ecke lag flacher und legte Wiese unter die Wand (der Schleier, B19)
+        const SF = felsFlaecheSteil(P, I, n);
         for (let i = 0; i < n; i++) {
-            const st = 1 - N[3 * i + 1];
+            const st = SF && SF[i] > 1 - N[3 * i + 1] ? SF[i] : 1 - N[3 * i + 1];
             const wr = felsFrei(st);
             if (st >= FELS_FREI_BAND.st && (!H || H[i] >= 1)) {
                 frei[0]++;
