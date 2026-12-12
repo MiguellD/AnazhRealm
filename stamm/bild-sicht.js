@@ -1953,7 +1953,7 @@ class AnazhRealm_bild_sicht {
         // Material mit ihm (`_tiefenKnotenTausch`), liest das Bild und baut es im selben Akt ohne ihn neu. Messer: spiegel_anteil =
         // F ÷ F_exakt(θ je Pixel).
         const mess = this._spiegelMess === true;
-        mat.colorNode = mess ? vec4(fres, float(0.5), fw, float(1.0)) : vec4(farbe, alphaCulled);
+        mat.colorNode = mess ? vec4(fres, float(0.5), fw, float(1.0)) : vec4(farbe.mul(vec3(1.0, 0.35, 0.35)), alphaCulled);
         if (mess) mat.fog = false;
         mat.transparent = true;
         // V13.9 — Cull-Schwelle: Fragmente mit Alpha≈0 (oben gecullt) werden verworfen. 0.0001 liegt weit unter
