@@ -637,10 +637,24 @@ function selbsttest() {
             // A52 Stufe 2: im Text, nie im Code — ein String oder ein Zeilen-Kommentar mit `root.__x =` nennt keinen Namensraum
             ['(function(){\n    var s = "window.__falsch = 1";\n})();', null],
             ["(function(){\n    function f(){\n        k.push({ grund: \"kein Namensraum (`var __x =` · `root.__x =`)\" });\n    }\n})();", null],
-            ["(function(){\n    var a = 1; // war: window.__alt = 1\n        window.__g = 2;\n})();", "__g"],
+            ["(function(){\n    var a = 1; // war: window.__alt = 1\n    window.__g = 2;\n})();", "__g"],
             ["(function(){\n    var b = 'x'; window.__echt = {};\n})();", "__echt"],
+            // A52 Stufe 3: die Ebene des MODULS — ein Wert in einer Funktion eines klassischen Buchs (koerperstudio `__reiheSichten`)
+            // ist nie der Namensraum, auch als flachster Treffer; Spalte 0 ohne Hülle und der Körper der Hülle nach "use strict" schon
+            ["const p = 1;\nfunction reihe(){\n  window.__reiheSichten = 'a';\n  return (window.__reiheMass = {});\n}", null],
+            ["function f(){}\nwindow.__klassik = { f };", "__klassik"],
+            ['"use strict";\n(function(){\n    function f(){\n        window.__g = 1;\n    }\n    window.__boden = {};\n})();', "__boden"],
+            ["(async function () {\n    function f(){\n        window.__matrix = 1;\n    }\n    window.__uebersicht = {};\n})();", "__uebersicht"],
+            ["(function(){\n    function f(){\n        window.__nur = 1;\n    }\n})();", null],
+            ["function start(){\n  window.__app = {};\n}\nstart();", "__app"],
+            ["const a = 1;\nfunction f(){ return a; }\nf();", null],
+            ["window.__k = {};\nfunction reihe(){\n  window.__reiheMass = 1;\n}\nwindow.reihe = reihe;", "__k"],
+            ["(function(){\n    async function bau(){\n        window.__studio = {};\n    }\n    addEventListener('load', bau);\n})();", "__studio"],
         ];
         const falsch = faelle.filter(([t, soll]) => ns(t) !== soll).map(([, soll]) => String(soll));
+        // DAS SOLL JE BUCH DER KLASSE (gelesen an der Quelle: der Namensraum, den der Tausch nach dem Laden neu stehen sieht)
+        const SOLL = { "gelaende/boden-moos.js": "__bodenMoos", "gelaende/boden.js": "__boden", "huelle/huelle.js": null, "huelle/uebersicht.js": "__uebersicht", "kimm/kimm.js": "__kimm", "koerperstudio/koerperstudio.js": null }; // prettier-ignore
+        const sollFalsch = [];
         const erst = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m;
         const klasse = [];
         let buecher = 0;
@@ -650,9 +664,11 @@ function selbsttest() {
                 const a = (erst.exec(t) || [])[1] || null;
                 buecher++;
                 if (a !== ns(t)) klasse.push(`${w.name}/${f}: ${a} → ${ns(t)}`);
+                const k = `${w.name}/${f}`;
+                if (k in SOLL ? ns(t) !== SOLL[k] : a !== ns(t)) sollFalsch.push(`${k}: ${ns(t)} statt ${k in SOLL ? SOLL[k] : a}`);
             }
-        h16ok = !falsch.length;
-        console.log(`${h16ok ? "✅" : "❌"} SELBST-TEST H16 namensraumVon: ${faelle.length - falsch.length} von ${faelle.length} Fällen${falsch.length ? " — falsch: " + falsch.join(", ") : ""} · die Klasse: ${klasse.length} von ${buecher} Büchern unter worlds/ nannten mit dem ersten Treffer einen falschen Namensraum (${klasse.join(" · ") || "-"})`); // prettier-ignore
+        h16ok = !falsch.length && !sollFalsch.length;
+        console.log(`${h16ok ? "✅" : "❌"} SELBST-TEST H16 namensraumVon: ${faelle.length - falsch.length} von ${faelle.length} Fällen${falsch.length ? " — falsch: " + falsch.join(", ") : ""} · richtig gelesen ${buecher - sollFalsch.length} von ${buecher} Büchern (die Klasse ${Object.keys(SOLL).length - sollFalsch.filter((x) => x.split(":")[0] in SOLL).length} von ${Object.keys(SOLL).length})${sollFalsch.length ? " — falsch: " + sollFalsch.join(" · ") : ""} · die Klasse: ${klasse.length} von ${buecher} Büchern unter worlds/ nannten mit dem ersten Treffer einen falschen Namensraum (${klasse.join(" · ") || "-"})`); // prettier-ignore
     } else console.log("❌ SELBST-TEST H16 die Hülle trägt namensraumVon nicht");
     return ok && h9ok && h14ok && h16ok && !gangBasis.length;
 }

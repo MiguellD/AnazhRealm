@@ -2143,12 +2143,33 @@
     // Namensraum `window.__boden` steht in 724; der erste Treffer hieß `__g`, der Zug brach „nicht angekommen“ und gab kein Bild.
     // Zwei VERSCHIEDENE Namen auf der geringsten Einrückung sind rot beim Namen (beide Zeilen), nie still der erste.
     // Kommentar-Zeilen tragen keinen. Band (Vite HMR 2024, vite.dev/guide/api-hmr): die Grenze eines Moduls ist seine oberste Ebene.
+    // DER WEG DES LADENS (A52 Stufe 3; ECMA-262 §16.1: beim Laden läuft der ScriptBody, ein FunctionBody nur, wenn ihn jemand
+    // ruft): steht ein `window.__x =` in einer Funktion der obersten Ebene des Moduls (Spalte 0, oder der Körper der EINEN Hülle
+    // `(function () {` der ersten Code-Zeile), die das Buch nirgends nennt, setzt das Laden ihn nie — er ist kein Namensraum.
+    // Die Ausgabe `window.f = f` ist keine Nennung: sie reicht f dem Leser, das Laden ruft es nicht.
+    // koerperstudio nannte `__reiheSichten` (ein Wert in reiheDesHangs, Zeile 1727, nur von `studio reihe --nach` gerufen).
     // → "__x" | null (kein Namensraum: das Buch lädt kalt beim Namen) · wirft beim Gleichstand
     function namensraumVon(text) {
         var t = String(text || ""), re = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/gm, m, best = null, tief = Infinity, nr = 0, gleich = null, bestRein = false; // prettier-ignore
+        var zeilen = t.split("\n"), istCode = (z) => /\S/.test(z) && !/^\s*(\/\/|\/\*|\*|["']use strict["'];?\s*$)/.test(z);
+        var code = zeilen.filter(istCode), codeText = code.join("\n"), genannt = {};
+        var huelle = code.length && /^[;!]?\(\s*(async\s+)?(function\b[^{]*|\([^)]*\)\s*=>)\s*\{\s*$/.test(code[0]);
+        var ebene = huelle ? Math.min.apply(null, code.slice(1).filter((z) => !/^\s*[}\])]/.test(z)).map((z) => /^\s*/.exec(z)[0].length).concat([Infinity])) : /^\s*/.exec(code[0] || "")[0].length; // prettier-ignore
+        var ungerufen = function (i) {
+            for (var j = i - 1; j >= 0; j--) {
+                if (!istCode(zeilen[j]) || /^\s*/.exec(zeilen[j])[0].length > ebene) continue;
+                var f = /^\s*(?:async\s+)?function\s*\*?\s*([\w$]+)\s*\(/.exec(zeilen[j]);
+                if (!f) return false;
+                var n = f[1].replace(/\$/g, "\\$"), aus = new RegExp("\\b(?:root|self|globalThis|window)\\." + n + "\\s*=\\s*" + n + "(?![\\w$])", "g"); // prettier-ignore
+                if (!(f[1] in genannt)) genannt[f[1]] = (codeText.replace(aus, "").match(new RegExp("(^|[^\\w$])" + n + "(?![\\w$])", "g")) || []).length; // prettier-ignore
+                return genannt[f[1]] <= 1;
+            }
+            return false;
+        };
         while ((m = re.exec(t))) {
             var zeile = t.slice(t.lastIndexOf("\n", m.index - 1) + 1, m.index);
             var ein = /^\s*/.exec(zeile)[0].length;
+            if (ein > ebene && ein <= tief && ungerufen(t.slice(0, m.index).split("\n").length - 1)) continue;
             // im Text, nie im Code (A52 Stufe 2): ein `root.__x =` in einem String oder hinter `//` derselben Zeile ist kein Namensraum —
             // die Hülle nannte sich selbst `__x` aus ihrem eigenen Grund-Text (huelle.js 2342), die Hilfe druckte es
             var imText = /\/\/|\/\*/.test(zeile) || ['"', "'", "`"].some((q) => zeile.split(q).length % 2 === 0); // prettier-ignore
