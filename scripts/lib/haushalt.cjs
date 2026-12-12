@@ -529,7 +529,19 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
             }
             // (ankunft2, A24a Lauf 2) im Faden der Hand (raum-halter.cjs handStandFaden) trägt der Strom keine fd: fd 1 war die Konsole des
             // Wächters, der Fuß erreichte keinen Macher (0 von 12 Hand-Antworten trugen ihn) — dort schreibt der Strom selbst
-            const t = (rest ? rest + "\n" : "") + nerv + fuss + fussH;
+            // (werkzeug2, A68) ab der Zwischenpräsentation trägt jede Antwort, was `lande` aus diesem Baum jetzt verlangte — dieselbe
+            // Rechnung wie die Wand (`landungFehltJetzt`, werkbank-lande-befehl.cjs); außerhalb der Werkbank lebt der Name nicht
+            let fehlt = "";
+            const N = require("./werkbank-namen.cjs");
+            if (takt && /^[ERK]$/.test(takt.stufe || "") && typeof N.landungFehltJetzt === "function") {
+                try {
+                    const z = N.landungFehltJetzt(autor, jetzt);
+                    fehlt = z ? z + "\n" : "";
+                } catch (e) {
+                    fehlt = `NERV landungFehltJetzt: ${String((e && e.message) || e).split("\n")[0].slice(0, 160)} (Täter scripts/lib/werkbank-lande-befehl.cjs landungFehltJetzt)\n`; // prettier-ignore
+                }
+            }
+            const t = (rest ? rest + "\n" : "") + nerv + fuss + fehlt + fussH;
             if (t) aus.fd != null || require("worker_threads").isMainThread ? fs.writeSync(aus.fd != null ? aus.fd : 1, t) : orig(t);
             fs.writeFileSync(datei, JSON.stringify({ seit, h: [...gesagt].slice(-GESAGT.max), ...(takt ? { takt } : {}) }));
         } catch {}
