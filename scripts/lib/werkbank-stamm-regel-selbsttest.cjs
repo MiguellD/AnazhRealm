@@ -412,6 +412,29 @@ function stammRegelSelbsttest(teile) {
         const kopfH = ku(fc, fc.replace("var LOD_AUGE = (function () {", "var LOD_AUGE = (function () {\n    var probeA72 = 1;"));
         if (!kopfH.welt.length) f.push(`Tafel-Zeile: eine Zeile, die kein Eintrag ist, bleibt Ankunft — ${sag(kopfH)}`);
     }
+    // DER WERT IM NAMENSRAUM (B19): eine Farbe der Boden-Palette bindet der Rumpf nur an __terrainCore, die Seite liest sie nur im
+    // Gedächtnis BODEN_FARBE (daten.js) — Ruf mit dem Leser _bodenNeu; jede freie Nennung bleibt Ankunft, der Nerv feuert am alten Wert
+    const palette = fc.replace(/(\n +mead: )0x[0-9a-f]{6},/, "$10x2f6355,");
+    const paletteK = palette === fc ? null : ku(fc, palette);
+    if (!paletteK) f.push("Namensraum-Wert: foundry-core.js trägt die Zeile `mead:` in PORTAL_GROUND nicht mehr — der Fall braucht einen neuen Anker"); // prettier-ignore
+    else {
+        const [k] = paletteK.nsWert || [];
+        if (paletteK.welt.length || !k) f.push(`Namensraum-Wert: eine Farbe der Boden-Palette, die nur der Namensraum bindet, fragt die Seite — ${sag(paletteK)} · nsWert [${paletteK.nsWert}]`); // prettier-ignore
+        const dt = fs.readFileSync(path.join(root, "stamm/daten.js"), "utf8");
+        const G = k ? A._seiteGemerkt([dt], k) : null;
+        if (G && (G.frei.length || G.gemerkt.join() !== "BODEN_FARBE")) f.push(`Namensraum-Wert: daten.js liest ${k} nur im Gedächtnis BODEN_FARBE — ${JSON.stringify(G)}`); // prettier-ignore
+        const Gf = k ? A._seiteGemerkt([dt, `function x() {\n    return globalThis.__terrainCore.${k}.mead;\n}\n`], k) : null;
+        if (Gf && !Gf.frei.length) f.push(`Namensraum-Wert: eine freie Nennung außerhalb eines Gedächtnisses bleibt Ankunft — ${JSON.stringify(Gf)}`); // prettier-ignore
+        const Gk = k ? A._seiteGemerkt([`// ${k} im Kommentar\n/* ${k} */\nvar s = "${k}";\n`], k) : null;
+        if (Gk && Gk.frei.length > 1) f.push(`Namensraum-Wert: ein Kommentar ist keine Nennung — ${JSON.stringify(Gk)}`);
+    }
+    const baumN = ku(fc, fc.replace('tree: je({ "*": [0.001421,', 'tree: je({ "*": [0.0015,'));
+    if (!baumN.welt.length) f.push(`Namensraum-Wert: ein Rezept, das der Rumpf liest, bleibt Ankunft — ${sag(baumN)}`);
+    const gN = { name: "BODEN_FARBE", leser: "_bodenNeu" };
+    if (A.gemerktFolgtBruch(gN, {}, {}, { _bodenNeu() {} }) !== null) f.push("Nerv des Gedächtnisses: ein neuer Wert mit Leser ist still");
+    if (!A.gemerktFolgtBruch(gN, gN, gN, { _bodenNeu() {} })) f.push("Nerv des Gedächtnisses: derselbe Wert nach dem Leser feuert");
+    if (!A.gemerktFolgtBruch(gN, {}, {}, {})) f.push("Nerv des Gedächtnisses: ein fehlender Leser feuert");
+    if (A.GEMERKT_LESER.BODEN_FARBE !== "_bodenNeu" || typeof A.prototype._bodenNeu !== "function") f.push("Nerv des Gedächtnisses: GEMERKT_LESER.BODEN_FARBE nennt den Leser _bodenNeu der Klasse"); // prettier-ignore
     // DIE GEDÄCHTNISSE DER KARTE (karte2 9.12.): ihr Schlüssel trägt jede gelesene Eingabe (`schluesselVollstaendig`), der Mutant ohne das WGSL
     // fällt, das Gesetz des Bakes (`gesetzHuelle`) trägt jedes gelesene Gesetz — die Quelle (stamm/stoff-karte.js) ist ihr Gegenstand
     if (typeof A._karteGedaechtnisSelbsttest !== "function") f.push("die Klasse trägt _karteGedaechtnisSelbsttest nicht — die Karte bliebe nach einem Tausch des Bakes still alt"); // prettier-ignore
