@@ -1,0 +1,2 @@
+datei;url;lizenz;wahrheit;beleg;status;mass;sha256
+001_event.png;https://dwc.tdwg.org/cm/event.png;CC-BY-4.0;"Vorkommen = Taxon + Location + Event; jedes Feld eines Datensatzes bindet an EINEN Term (Location 47, Event 27 Terme), nie Prosa";TDWG Darwin Core conceptual model, Figure 2 Event, CC BY 4.0;ok;"Vorkommen = Taxon + Location + Event; jedes Feld eines Datensatzes bindet an EINEN Term (Location 47, Event 27 Terme), nie Prosa";1d8810e22ef310edbb5c4ba0fd0d2a5bc52e8fb8905d01cbbeceb76ba0cdb4b2
