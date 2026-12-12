@@ -116,7 +116,10 @@ async function folgeSchritt(von, w = {}) {
     const fern = /^origin\/(.+)$/.exec(von);
     const refAm = () => gitKennung(von) || null;
     const vorher = fern ? refAm() : null;
-    const holen = fern ? gitRuf("fetch", "-q", "origin", fern[1]) : { status: 0 };
+    // das Holen hat eine Frist (A65: ein fetch ohne Frist hielt die Folge der OMEN stumm, der Wachhund des Hüters sah es erst
+    // nach 300 s): 45 s am Stück, ein Fluss unter 1 kB/s über 30 s bricht ab (git-config http.lowSpeedLimit/lowSpeedTime)
+    const holen = fern ? require("child_process").spawnSync("git", ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=30", "fetch", "-q", "origin", fern[1]], { cwd: root, encoding: "utf8", timeout: 45000, windowsHide: true }) : { status: 0 }; // prettier-ignore
+    if (holen.error) holen.stderr = `die Frist des Holens (45 s) riss — ${holen.error.code || holen.error.message}`;
     const nachher = holen.status !== 0 ? refAm() : null;
     const haelt = folgeHolHaelt(holen.status, vorher, nachher, (a, b) => gitDa("merge-base", "--is-ancestor", a, b).status === 0); // prettier-ignore
     if (haelt) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
