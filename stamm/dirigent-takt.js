@@ -317,6 +317,9 @@ class AnazhRealm_dirigent_takt {
                 // ### Die Haspel ### (brunnen-haspel — die gekurbelte Welle dreht der Hand nach, Seil und Eimer folgen ihr)
                 this._tickHaspel(delta);
                 this._perfSenseLap("_tickHaspel");
+                // ### Der Aufzug ### (B24 — die Kabine fährt aus der Welt-Uhr, `aufzugLauf(t)`, nur die gezeichneten)
+                this._tickAufzug();
+                this._perfSenseLap("_tickAufzug");
 
                 // ### Der Genesis-Ort ### (Ring der Kern-Portale + Portal-Vorschauen, vor jedem Budget)
                 this._tickGenesisOrt(spielZeit);

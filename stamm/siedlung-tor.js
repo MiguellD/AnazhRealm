@@ -903,7 +903,8 @@ class AnazhRealm_siedlung_tor {
         const teile = [];
         // ein schon gesammeltes Teil (dieselbe Marke in derselben Gruppe, auch nach einem Umzug des Slots) behält seine Ruhe —
         // seine Matrix steht schon auf φ
-        const alt = new Map((entry._haspelTeile || []).map((t) => [t.ref, t]));
+        const alt = new Map((entry._haspelTeile || []).concat(entry._aufzugTeile || []).map((t) => [t.ref, t]));
+        const lift = []; // die Teile des Aufzugs (B24, `aufzug*`): Kabine, Gegengewicht, Seile, Türen — sie fährt `_tickAufzug`
         for (const quelle of [entry.instSlots, entry.instSlotsBand])
             for (const s of quelle || []) {
                 const g = groups && groups.get(s.key);
@@ -912,11 +913,53 @@ class AnazhRealm_siedlung_tor {
                 const a = alt.get(s);
                 let ruhe = a && a.g === g ? a.ruhe : null;
                 if (!ruhe) g.mesh.getMatrixAt(s.slot, (ruhe = new THREE.Matrix4()));
-                teile.push({ g, ref: s, teil: w.teil, ruhe, quelle });
+                (w.teil.startsWith("aufzug") ? lift : teile).push({ g, ref: s, teil: w.teil, ruhe, quelle });
             }
         entry._haspelSlots = entry.instSlots;
         entry._haspelTeile = teile;
+        entry._aufzugTeile = lift;
         if (teile.length && entry._haspel) this._haspelSetzen(entry, entry._haspelGezeigt);
+        if (lift.length) (this._aufzugWach || (this._aufzugWach = new Set())).add(entry);
+        else if (this._aufzugWach) this._aufzugWach.delete(entry);
+        if (lift.length) this._aufzugSetzen(entry, this.state.spielZeit);
+    }
+    // DER AUFZUG AM HAUS (B24, mensch.fahrzeug): die Kabine ist eine FUNKTION der Welt-Uhr (fachwerk `aufzugLauf(t)`: Fahrt nach
+    // Ruck · Beschleunigung · Nenngeschwindigkeit, Halt mit Tür-Zyklus je Geschoss — Barney 2003: Tür auf/zu je ≈ 2,5 s), kein
+    // gehaltener Zustand: nach einem Sprung der Uhr steht sie im ersten Bild, wo sie kalt stünde. Der Takt setzt nur die Aufzüge,
+    // deren Slots leben (`_aufzugWach`, gefüllt von `_haspelLeib`) — Kosten am Schirm. DER NERV (`AUFZUG.fahrtHaelt`, EN 81-20
+    // 2014 §5.12.1: Haltegenauigkeit ±10 mm, das Band hier 5 mm): reißt die Fahrt ihr Gesetz, meldet `_bruchMelden` Ort und Wert.
+    _aufzugMass(entry) {
+        if (entry._aufzugM) return entry._aufzugM;
+        const g = entry.studioOv && entry.studioOv.__gestalt;
+        if (!Number.isInteger(g))
+            throw new Error(`AUFZUG: der Eintrag ${entry.id} trägt Aufzugs-Teile ohne Gestalt (studioOv.__gestalt)`);
+        return (entry._aufzugM = globalThis.__fachwerkCore.aufzugMass(g));
+    }
+    _aufzugSetzen(entry, t) {
+        const FC = globalThis.__fachwerkCore;
+        const M = this._aufzugMass(entry);
+        const m = this._haspelTmp || (this._haspelTmp = new THREE.Matrix4());
+        let n = 0;
+        for (const x of entry._aufzugTeile || []) {
+            if (!(x.ref.slot >= 0) || (x.quelle !== entry.instSlots && x.quelle !== entry.instSlotsBand)) continue;
+            m.fromArray(FC.aufzugTeilMatrix(M, x.teil, t)).premultiply(x.ruhe);
+            x.g.mesh.setMatrixAt(x.ref.slot, m);
+            x.g.mesh.instanceMatrix.needsUpdate = true;
+            x.g.mesh.boundingSphere = null;
+            n++;
+        }
+        const Z = FC.aufzugLauf(M, t);
+        if (Z.bruch && !entry._aufzugRiss) {
+            entry._aufzugRiss = true; // (EINE Meldung je Aufzug: der Riss ist ein Ereignis)
+            this._bruchMelden(`AUFZUG: die Fahrt reißt ihr Gesetz am Eintrag ${entry.id} (t ${t.toFixed(2)} s, y ${Z.y.toFixed(3)} m) — ${Z.bruch} · Schwelle EN 81-20 ±10 mm, Band 5 mm · Täter: fachwerk-core.js (aufzugLauf) · stamm/siedlung-tor.js (_aufzugSetzen)`); // prettier-ignore
+        }
+        return n;
+    }
+    _tickAufzug() {
+        const wach = this._aufzugWach;
+        if (!wach || !wach.size) return;
+        const t = this.state.spielZeit;
+        for (const e of wach) if (!this._aufzugSetzen(e, t)) wach.delete(e);
     }
     // Die Maße der Haspel des Eintrags: der Kern aus den Reglern seiner Gestalt (Rezept + Guss-Stempel `studioOv`).
     _haspelMass(entry) {

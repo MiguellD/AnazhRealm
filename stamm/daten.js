@@ -874,6 +874,7 @@ class AnazhRealm_daten {
             "bau.schild": ["Schild", "Sign"],
             "bau.relief": ["Hauszeichen", "House sign"],
             "bau.denkmal": ["Marktkreuz", "Market cross"],
+            "bau.aufzug": ["Aufzug", "Elevator"],
             "bau.kiefer": ["Kiefer", "Pine"],
             "bau.kiesel": ["Kiesel", "Pebbles"],
             "bau.kiste": ["Kiste", "Crate"],
