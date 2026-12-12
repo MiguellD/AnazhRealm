@@ -759,6 +759,25 @@ function blattOrtVon(baum, jetzt = Date.now()) {
     const tag = String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0");
     return path.resolve((vorlage || `${path.dirname(gemein).replace(/\\/g, "/")}/artifacts/meister-{tag}`).replace("{tag}", tag));
 }
+// (A68) HIER, vor dem ersten tausch/probe des Laufs (mappe.cjs `vorherSelbst`): die Hand fährt den Blick an derselben Tür, legt seine
+// Fracht ab und schreibt `<autor>.vorher.json` — das Nachher erbt es als --wie (`blickMitVorher`), `lande` findet das Paar. Ein Vorher,
+// das nicht kam, steht als VORHER ROT beim Namen in der Antwort des Zugs; der Zug geht (das Vorher ist Beleg, nie Tor des Werks)
+async function handVorherNehmen({ ruf, host, argv, autor, baum, schreibe = (p, t) => fs.writeFileSync(p, t), jetzt = Date.now }) {
+    try {
+        const o = await ruf(host, { argv, texte: {}, binaer: {} }, { autor, baum: path.basename(baum) }, path.join(baum, "artifacts", "werkbank"));
+        const b = (o && o.befehl) || {};
+        if (b.fracht) handFrachtAblegen({ baum, fracht: b.fracht, host, fern: o.fernDatei || null });
+        const hier = o && o.fernDatei && o.fernDatei.hier;
+        const beleg = hier ? require("./wort.cjs").bildBelegPfad(hier) : null;
+        if (b.code !== 0 || !hier || !beleg || !fs.existsSync(beleg)) return `VORHER ROT: der Blick vor dem ersten Zug kam ohne Bild mit Abnahme (Code ${b.code}${hier ? `, Bild ${hier}` : ""}) — ${String(b.aus || b.err || (o && o.fehler) || "").split("\n").filter(Boolean).slice(-1)[0] || "keine Zeile"}`.slice(0, 400); // prettier-ignore
+        const M = require("./mappe.cjs");
+        const rel = path.relative(baum, hier).replace(/\\/g, "/");
+        schreibe(M.vorherDatei(baum, autor), JSON.stringify({ bild: rel, um: jetzt(), selbst: true }));
+        return `VORHER genommen von der Hand vor dem ersten Zug: ${rel} (Abnahme daneben) — das Nachher-blick erbt es als --wie`;
+    } catch (e) {
+        return `VORHER ROT: ${e.message}`.slice(0, 400);
+    }
+}
 // DORT, vor dem Griff (der Wächter des Heims, werkbank.cjs `wacheBefehl`): wo der Griff schreiben wird — das Buch des Baums, in dem er
 // rechnet (Gast-Baum oder Baum des Wächters), mit seiner Länge, und der Blatt-Ort dieses Geräts
 function handFrachtVor(cwd, jetzt = Date.now()) {
@@ -1153,6 +1172,10 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const reist = Object.keys(texte).length + Object.keys(binaer).length;
         const stand = reist ? eig.basis : null;
         const argv = stand ? [...z.argv, "--gast", path.basename(baum), "--stand", stand] : z.argv;
+        const M = require("./mappe.cjs");
+        const vs = baum ? M.vorherSelbst(z.argv, { autor: r.autor, baum, seit: M.laufSeit(r.autor, null) }) : { argv: null };
+        const vorherZ = vs.argv ? await handVorherNehmen({ ruf, host: z.host, argv: vs.argv, autor: r.autor, baum }) : "";
+        if (vorherZ) sag(vorherZ);
         st.rufe++;
         st.n++;
         if (melde) melde({ ...st });
@@ -1173,6 +1196,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             }
             const belegZ = handBelegZeile({ griff: z.argv[0], host: z.host, hier: o.fernDatei ? o.fernDatei.hier : null });
             if (belegZ) (fracht = [fracht, belegZ].filter(Boolean).join("\n")), sag(belegZ);
+            if (vorherZ) fracht = [vorherZ, fracht].filter(Boolean).join("\n");
             if (melde) melde({ ...st });
             return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}), ...(wiederGrund ? { wiederGrund } : {}) }); // prettier-ignore
         } catch (e) {
@@ -1328,6 +1352,21 @@ async function handSelbsttest() {
     const nv = z(["blick", "--port", "4851"], { istDatei: (r) => r === "x/v.jpg" || r === "x/v.abnahme.json", vorher: vh });
     if (nv.fehler || nv.argv.join(" ") !== "blick --port 4851 --wie x/v.jpg" || nv.dateien.join("|") !== "x/v.jpg|x/v.abnahme.json") f.push(`blick nach E erbte das Vorher nicht: ${JSON.stringify(nv)}`); // prettier-ignore
     if (z(["blick", "--uhr", "12"], { vorher: vh }).argv.includes("--wie")) f.push("blick mit eigener Uhr erbte das Vorher");
+    // (A68) die Hand nimmt das Vorher selbst: ein Bild mit Abnahme → `<autor>.vorher.json` · ein Blick ohne Bild → VORHER ROT, nichts geschrieben
+    {
+        const tb = fs.mkdtempSync(path.join(require("os").tmpdir(), "hand-vorher-"));
+        const hier = path.join(tb, "artifacts", "werkbank", "blick-1.jpg");
+        fs.mkdirSync(path.dirname(hier), { recursive: true });
+        fs.writeFileSync(hier, "x");
+        fs.writeFileSync(require("./wort.cjs").bildBelegPfad(hier), "{}");
+        const geschrieben = [];
+        const nimm = (code, h) => handVorherNehmen({ ruf: async () => ({ befehl: { code, aus: "BLICK x" }, fernDatei: h ? { dort: h, hier: h } : null }), host: "H", argv: ["blick", "--einzeln"], autor: "pX", baum: tb, schreibe: (p, t) => geschrieben.push([p, JSON.parse(t)]), jetzt: () => 7 }); // prettier-ignore
+        const gut = await nimm(0, hier);
+        if (!/^VORHER genommen/.test(gut) || geschrieben.length !== 1 || geschrieben[0][1].bild !== "artifacts/werkbank/blick-1.jpg" || geschrieben[0][1].um !== 7) f.push(`handVorherNehmen: das Bild mit Abnahme wurde nicht das Vorher des Laufs: ${gut} ${JSON.stringify(geschrieben)}`); // prettier-ignore
+        const rot = await nimm(2, null);
+        if (!/^VORHER ROT/.test(rot) || geschrieben.length !== 1) f.push(`handVorherNehmen: ein Blick ohne Bild schrieb ein Vorher oder schwieg: ${rot}`);
+        fs.rmSync(tb, { recursive: true, force: true });
+    }
     // (A39) ein Baum mit Heim an der Meister-Radeon tauscht über die Hand an der OMEN, nie an der Meister-Welt
     const mr = z(["tausch", "stamm/x.js"], { heim: { geraet: "Radeon", port: 4496 } });
     if (mr.fehler || mr.host !== "LAPTOP") f.push(`tausch am Meister-Heim: ${JSON.stringify(mr).slice(0, 200)} (Soll an LAPTOP)`);
@@ -1455,6 +1494,9 @@ async function handSelbsttest() {
     const baum = path.join(tmp, "AnazhRealm-test");
     fs.mkdirSync(path.join(baum, "stamm"), { recursive: true });
     fs.writeFileSync(path.join(baum, "stamm", "x.js"), "// Text des Machers\n");
+    // (A68) der Lauf hat sein Vorher schon: die Fälle dieses Dienstes prüfen den Zug, den Vorher-Blick prüft der Fall „hand-vorher“
+    fs.mkdirSync(path.join(baum, "artifacts", "werkbank"), { recursive: true });
+    fs.writeFileSync(path.join(baum, "artifacts", "werkbank", "platz6.vorher.json"), JSON.stringify({ bild: "artifacts/werkbank/v.jpg", um: Date.now() })); // prettier-ignore
     fs.writeFileSync(path.join(baum, ".git"), `gitdir: ${path.join(tmp, "gd")}\n`);
     fs.mkdirSync(path.join(tmp, "gd"));
     fs.writeFileSync(path.join(tmp, "gd", "HEAD"), `${"c".repeat(40)}\n`);
@@ -1500,6 +1542,7 @@ async function handSelbsttest() {
         if (rf.status !== 200 || rf.o.code !== 0 || gefahren[gefahren.length - 1].last.argv.join(" ") !== "akt") f.push(`die Tür im Faden: ${JSON.stringify(rf).slice(0, 300)}`); // prettier-ignore
         // (A24a) DIE HERMETISCHE HAND: der Blick nennt keine Datei und trägt doch den ganzen Diff des Baums (Werk, Skript, Löschung) an seiner
         // Basis — die Mutante „der rohe Blick“ (keine eigene Änderung, wie bis 10.12.) trägt nichts, und dieselbe Prüfung feuert
+        fs.rmSync(path.join(baum, "artifacts", "werkbank", "platz6.vorher.json"), { force: true }); // (A68) der Blick ohne geerbtes --wie
         fs.mkdirSync(path.join(baum, "worlds", "w"), { recursive: true });
         fs.writeFileSync(path.join(baum, "worlds", "w", "w.js"), "// Werk\n");
         // (platz6, A21a) und ein Binärer des Zugs (die Referenz eines Studios, kein UTF-8) reist als base64 im Feld `binaer`, nie in `ohne`

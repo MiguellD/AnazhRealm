@@ -430,6 +430,17 @@ function blickMitVorher(argv, { autor, baum, seit = 0, lies = null, mutante = nu
     const gilt = j && typeof j.bild === "string" && j.bild && (mutante === "Lauf blind" || Number(j.um) >= seit);
     return gilt ? { argv: [...argv, "--wie", j.bild], vorher: j.bild } : { argv, vorher: null };
 }
+// (A68) DAS VORHER NIMMT DIE WERKBANK, NIE DER MACHER (Shingo 1986, Poka-Yoke: der Fehler wird an der Quelle verhütet, 0 statt geprüft;
+// 3 von 4 Läufen hielten STUFE am fehlenden Vorher): vor dem ersten tausch/probe des Laufs ohne gültiges `<autor>.vorher.json` nennt sie
+// den Blick, den die Hand VOR dem Zug fährt (raum-halter.cjs `handVorherNehmen`) — nie bei --zurueck, nie ein zweites Mal im Lauf.
+// Mutanten „Vorher nie“ (der Stand bis hier) · „Vorher immer“ (jeder Zug überschreibt das Vorher mit dem eigenen Werk)
+const VORHER_ZUG = Object.freeze(["tausch", "probe"]);
+function vorherSelbst(argv, { autor, baum, seit = 0, lies = null, mutante = null } = {}) {
+    if (!Array.isArray(argv) || !VORHER_ZUG.includes(argv[0]) || argv.includes("--zurueck") || mutante === "Vorher nie") return { argv: null, grund: "kein Zug ins Werk" }; // prettier-ignore
+    const j = (lies || ((p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; } }))(vorherDatei(baum, autor)); // prettier-ignore
+    if (j && typeof j.bild === "string" && j.bild && Number(j.um) >= seit && mutante !== "Vorher immer") return { argv: null, grund: `das Vorher des Laufs steht (${j.bild})` }; // prettier-ignore
+    return { argv: ["blick", "--einzeln"], grund: j ? "das Vorher stammt aus einem früheren Lauf" : "der Lauf hat kein Vorher" };
+}
 function motivInhalt(b, baum = BAUM_DES_MODULS, o = {}) {
     const lies = o.lies || ((p) => bildVon(p, baum));
     const B = b.slice(0, 3).map((p) => [p, lies(p)]);
@@ -2012,6 +2023,14 @@ function mappeSelbsttest() {
             if (bm(["blick", "--gier", "1"]).vorher || bm(["blick", "--frei"]).argv.includes("--frei") || bm(["blick", "--frei"]).vorher) f.push("blickMitVorher: eine eigene Pose oder --frei erbt dennoch"); // prettier-ignore
             if (bm(["blick"], null, 3000).vorher) f.push("blickMitVorher: das Vorher eines früheren Laufs (vor dem Brief) gilt");
             if (bm(["blick", "--port", "4851"], "Nachher frei").vorher || !bm(["blick"], "Lauf blind", 3000).vorher) f.push("blickMitVorher: eine Mutante (Nachher frei · Lauf blind) zeigt ihren Stand nicht"); // prettier-ignore
+            // (A68) vorherSelbst: der erste Zug nimmt · der zweite nicht · --zurueck nie · ein Blick nie · ein altes Vorher nimmt neu · zwei Mutanten
+            const vs = (argv, j, mut) => vorherSelbst(argv, { autor: "pX", baum: T, seit: 4000, lies: () => j, mutante: mut }).argv;
+            const jetztV = { bild: "artifacts/werkbank/v.jpg", um: 5000 };
+            if (!vs(["tausch", "stamm/x.js"], null) || !vs(["probe", "stamm/x.js", "--", "bild"], null)) f.push("vorherSelbst: der erste tausch/probe des Laufs nimmt kein Vorher"); // prettier-ignore
+            if (vs(["tausch", "stamm/x.js"], jetztV)) f.push("vorherSelbst: der zweite Zug des Laufs nimmt ein neues Vorher (es zeigte das eigene Werk)");
+            if (vs(["tausch", "stamm/x.js", "--zurueck"], null) || vs(["blick"], null)) f.push("vorherSelbst: --zurueck oder ein Blick nimmt ein Vorher");
+            if (!vs(["tausch", "stamm/x.js"], { ...jetztV, um: 3000 })) f.push("vorherSelbst: das Vorher eines früheren Laufs gilt");
+            if (vs(["tausch", "stamm/x.js"], null, "Vorher nie") || !vs(["tausch", "stamm/x.js"], jetztV, "Vorher immer")) f.push("vorherSelbst: eine Mutante (Vorher nie · Vorher immer) zeigt ihren Stand nicht"); // prettier-ignore
             const e = mappeSoll(welt, [], null, "", { ref: { zeile: null }, root: T, seit: 0, lies: () => grau(0) }).find((z) => z.soll === VORHER_SOLL); // prettier-ignore
             if (!e || e.ok || require("./schritt.cjs").torLuecken("E", [lueckeMitIst(e)]).length !== 1 || require("./schritt.cjs").torLuecken("P", [lueckeMitIst(e)]).length) f.push("mappeSoll: das Tor E hält die Zeile Vorher nicht (oder schon das Tor P)"); // prettier-ignore
             fs.copyFileSync(path.join(W, "v.png"), path.join(W, "studio-4476.jpg")), fs.copyFileSync(path.join(W, "v.png"), path.join(W, "studio-4476b.jpg")); // prettier-ignore
@@ -2029,4 +2048,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { gegenstandImPaar, weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
+module.exports = { gegenstandImPaar, weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
