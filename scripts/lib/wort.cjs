@@ -1343,11 +1343,15 @@ const HALTER = Object.freeze({ abstand: 0, gitMs: 20e3, dateienMax: 40 });
 // (rein) die Hunks eines `git diff -U0` → { [datei]: [{ b: [lo, hi], k }] } auf der ALTEN Seite: ersetzte Zeilen [s, s+n-1], ein Einfügen
 // nach s als Punkt s + ½ (zwischen zwei Zeilen); `k` die Prüfsumme seines Inhalts (die Zeilen −/+, ohne Ort — sie überlebt Rebase,
 // Stash und Pop); eine Binärdatei trägt die ganze Datei
+// DIE SCHLÜSSEL-TAFEL (A64, scripts/lib/tabelle.cjs): ein Hunk einer Tafel mit Schlüssel trägt die Schlüssel seiner Zeilen (`schl`) —
+// zwei solche Hunks berühren sich nur, wenn sie einen Schlüssel teilen (Shapiro 2011: die Menge je Schlüssel vereint ohne Konflikt; der
+// Register-Treiber vereint sie im Merge ebenso); eine Zeile ohne ganzen Satz (der Kopf, ein Feld über den Umbruch) lässt die Spanne gelten
+const TAFEL = require("./tabelle.cjs");
 function hunksDerBasis(diff) {
     const aus = {};
     let d = null;
     let h = null;
-    const zu = () => h && (h.k = crypto.createHash("sha1").update(h.text).digest("hex").slice(0, 16), delete h.text, (h = null)); // prettier-ignore
+    const zu = () => h && (h.k = crypto.createHash("sha1").update(h.text).digest("hex").slice(0, 16), TAFEL.tabelleVon(d) && (h.schl = TAFEL.schluesselDerZeilen(TAFEL.tabelleVon(d), h.text)), delete h.text, (h = null)); // prettier-ignore
     for (const z of String(diff || "").split("\n")) {
         const g = /^diff --git a\/.+ b\/(.+)$/.exec(z);
         if (g) (zu(), (d = g[1])), aus[d] || (aus[d] = []);
@@ -1389,8 +1393,9 @@ function hunksVoll(diff) {
     }
     return aus;
 }
-// (rein) zwei Hunks konfligieren, wenn sie sich überlappen oder ohne trennende Zeile anstoßen (`abstand` 0, git xdiff)
-const hunksStossen = (a, b, abstand = HALTER.abstand) => a[0] <= b[1] + 1 + abstand && b[0] <= a[1] + 1 + abstand;
+// (rein) zwei Hunks konfligieren, wenn sie sich überlappen oder ohne trennende Zeile anstoßen (`abstand` 0, git xdiff); tragen beide die
+// Schlüssel ihrer Tafel-Zeilen (Feld 3, A64), konfligieren sie genau dann, wenn sie einen Schlüssel teilen
+const hunksStossen = (a, b, abstand = HALTER.abstand) => (Array.isArray(a[3]) && Array.isArray(b[3]) ? a[3].some((k) => b[3].includes(k)) : a[0] <= b[1] + 1 + abstand && b[0] <= a[1] + 1 + abstand); // prettier-ignore
 // DAS GESETZ (rein): `ich` { dateien: { [d]: { hunks: [[lo, hi]], seit } } } — die Hunks auf der Basis des Rufers; `andere` [{ baum, wer, geraet,
 // lebt, dateien: { [d]: { hunks, seit } } }] dieselben Tatsachen je anderem Baum, schon auf die Basis des Rufers abgebildet →
 // { halter: [{ d, wer, geraet, baum, seit, meinSeit }], gefallen: [{ wer, baum, dateien: [d] }] }. Halter ist, wer LEBT, dessen Hunks die
@@ -1483,7 +1488,7 @@ function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now()) {
             hunks: hunks[d].map((h) => {
                 const s = Math.min(erst[`${d}\0${h.k}`] ?? Infinity, neu);
                 neuErst[`${d}\0${h.k}`] = s;
-                return [h.b[0], h.b[1], s];
+                return h.schl ? [h.b[0], h.b[1], s, h.schl] : [h.b[0], h.b[1], s];
             }),
             seit: neu,
         };
@@ -1546,7 +1551,7 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
         const T = baumTatsachen(p, ds, seitVon(B), jetzt) || ganz(ds, seitVon(B));
         if (T.basis && I.basis && T.basis !== I.basis && Object.keys(T.dateien).length) {
             const ab = hunksVoll(I.git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", T.basis, I.basis, "--", ...Object.keys(T.dateien)) || ""); // prettier-ignore
-            for (const [d, D] of Object.entries(T.dateien)) if (ab[d]) D.hunks = D.hunks.map((h) => [...bereichAbbilden(h, ab[d]), h[2]]);
+            for (const [d, D] of Object.entries(T.dateien)) if (ab[d]) D.hunks = D.hunks.map((h) => [...bereichAbbilden(h, ab[d]), h[2], ...h.slice(3)]);
         }
         andere.push({ baum: path.basename(p), pfad: p, wer: B.name, geraet: blatt.geraet, lebt: platzLebt(p), dateien: T.dateien, T });
     }
@@ -1568,7 +1573,7 @@ function fremdAbbilden(A, ich, dateien) {
         if (diff != null) ab = hunksVoll(diff);
     }
     const D = {};
-    for (const [d, hs] of Object.entries(roh)) D[d] = { seit: A.start, hunks: ab ? (ab[d] ? hs.map((h) => [...bereichAbbilden(h, ab[d]), h[2]]) : hs) : [[1, Infinity, A.start]] }; // prettier-ignore
+    for (const [d, hs] of Object.entries(roh)) D[d] = { seit: A.start, hunks: ab ? (ab[d] ? hs.map((h) => [...bereichAbbilden(h, ab[d]), h[2], ...h.slice(3)]) : hs) : [[1, Infinity, A.start]] }; // prettier-ignore
     return { baum: A.baum, wer: A.wer, geraet: A.geraet, lebt: A.lebt, basis: A.basis, start: A.start, dateien: D, ganz: !ab };
 }
 // `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat, `tatsachen` (blatt, baum, dateien, auchIch, jetzt) →
@@ -1616,7 +1621,7 @@ function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = hal
         const s = Math.min(x.seit, ...F);
         if (baumVor({ s, wer: x.wer }, mein)) aus.push({ ...x, seit: s, meinSeit: Number.isFinite(m) ? m : null, ichWer: mein.wer });
     }
-    const nerv = halterKreisNerv(aus);
+    const nerv = halterKreisNerv(aus) || halterTafelNerv(aus);
     if (nerv) Object.defineProperty(aus, "nerv", { enumerable: false, value: nerv });
     Object.defineProperty(aus, "gefallen", { enumerable: false, value: gefallen });
     return aus;
@@ -1628,7 +1633,7 @@ function halterZeile(tat, h) {
     for (const x of h) je.set(x.d, [...(je.get(x.d) || []), x]);
     const wer = [...new Set(h.map((x) => x.wer))];
     // die Berührung beim Namen: seine Zeilen und deine, je an ihrer Basis (der Täter liest, WO zwei Züge sich treffen, nie nur DASS)
-    const zr = ([lo, hi]) => (hi === Infinity ? `${Math.max(1, Math.floor(lo))}–Ende` : lo % 1 ? `nach ${Math.floor(lo)}` : lo === hi ? `${lo}` : `${lo}–${hi}`); // prettier-ignore
+    const zr = ([lo, hi, , k]) => (Array.isArray(k) ? `Schlüssel ${k.join(", ")}` : hi === Infinity ? `${Math.max(1, Math.floor(lo))}–Ende` : lo % 1 ? `nach ${Math.floor(lo)}` : lo === hi ? `${lo}` : `${lo}–${hi}`); // prettier-ignore
     const bs = (b) => (b ? String(b).slice(0, 10) : "?");
     const wo = h.filter((x) => x.seine && x.meine).map((x) => `${x.d}: seine ${x.seine.map(zr).join(", ")} (Basis ${bs(x.basis)}) an deinen ${x.meine.map(zr).join(", ")} (Basis ${bs(x.meinBasis)})`); // prettier-ignore
     const buch = [...new Set(h.filter((x) => x.nachBuch).map((x) => `${x.wer}@${x.geraet}`))];
@@ -1641,6 +1646,14 @@ function halterKreisNerv(h) {
     const t = (um) => (Number.isFinite(um) ? new Date(um).toTimeString().slice(0, 5) : "–");
     const x = (h || []).find((y) => !baumVor({ s: y.seit, wer: y.wer }, { s: Number.isFinite(y.meinSeit) ? y.meinSeit : Infinity, wer: y.ichWer }));
     return x ? `NERV halter-kreis: ${x.wer} hält ${x.d} ab ${t(x.seit)}, der Rufer ${x.ichWer || "?"} begann ${t(x.meinSeit)} — der Halter steht nicht vor ihm, die Ordnung der Bäume trägt einen Kreis · Täter wort (scripts/lib/wort.cjs halterGesetz · halterVon)` : null; // prettier-ignore
+}
+// DER NERV DER TAFEL (platz1 12.12., Schlange A64; rein, auf den Hunks, die das Gesetz ohnehin hält): ein Halter an einer Tafel, dessen
+// Hunks beide Schlüssel tragen und keinen teilen, hält eine Zeile, die der Treiber merge=register konfliktfrei vereint — Shapiro 2011
+// (G-Set: die Vereinigung ist kommutativ, 0 Konflikte); die Schwelle ist 0 solcher Halter
+function halterTafelNerv(h) {
+    const k = (x) => Array.isArray(x[3]);
+    const x = (h || []).find((y) => (y.seine || []).some((s) => k(s) && (y.meine || []).length && y.meine.every((m) => k(m) && !s[3].some((q) => m[3].includes(q))))); // prettier-ignore
+    return x ? `NERV halter-tafel: ${x.wer} hält ${x.d} an Schlüsseln, die der Rufer nicht berührt (1 → Schwelle 0, Shapiro 2011) · Täter wort (scripts/lib/wort.cjs hunksStossen)` : null; // prettier-ignore
 }
 
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
@@ -1960,7 +1973,7 @@ function ohrSelbsttest(mutante = null) {
 // dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
 // Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
 // erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
-const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt"]);
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz"]);
 function halterSelbsttest(mutante = null) {
     const f = [];
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
@@ -2022,6 +2035,21 @@ function halterSelbsttest(mutante = null) {
     const zA = halterZeile("tausch", haelt);
     if (frei.length || haelt.length !== 1 || ende.length || ende.gefallen.length !== 1 || blind.length !== 1) f.push(`der Fall 11.12.: ohne Berührung ${frei.length} Halter (Soll 0), mit Berührung ${haelt.length} (Soll 1), im Ende-Blatt ${ende.length} (Soll 0, gefallen 1), unbekannte Basis ${blind.length} (Soll 1)`); // prettier-ignore
     else if (!/seine 14010–14018 \(Basis 1a0c7d572e\) an deinen 14017–14020 \(Basis 283efa3e78\)/.test(zA)) f.push(`der Fall 11.12.: die Absage nennt Zeilen und Basen nicht: ${zA}`); // prettier-ignore
+    // DIE NACHT 12.12. (platz1, A64): werkzeug1 (B19, 02:35) und platz1 (A52, 05:58) fügen je eine Zeile in referenz/REIHE.csv nach 57 ein —
+    // als Spanne stoßen beide (Abstand 0), als Schlüssel nicht: 0 Halter, der Treiber merge=register vereint beide. Derselbe Schlüssel in zwei
+    // Bäumen hält (1), die Absage nennt Halter und Schlüssel; der Kopf ist kein Satz (die Spanne gilt). Mutante „tafel-ganz“: ohne Schlüssel
+    const zeile = (p, wer, s) => `diff --git a/${RE} b/${RE}\n--- a/${RE}\n+++ b/${RE}\n@@ -57,0 +58 @@\n+5${p};${p};offen;;;Probe ${p};das Soll;${wer};${s};\n`; // prettier-ignore
+    const T = (diff, um) => ({ hunks: hunksDerBasis(diff)[RE].map((h) => (h.schl && mutante !== "tafel-ganz" ? [h.b[0], h.b[1], um, h.schl] : [h.b[0], h.b[1], um])), seit: um }); // prettier-ignore
+    const wz = { baum: "AnazhRealm-acker", wer: "werkzeug1", geraet: "MiguellD", lebt: true, dateien: { [RE]: T(zeile(86, "werkzeug1", "2026-12-12 02:35"), N("02:35")) } }; // prettier-ignore
+    const mich = (p, wer, s) => ({ wer: "platz1", dateien: { [RE]: T(zeile(p, wer, s), N("05:58")) } });
+    const nacht12 = halterGesetz(mich(87, "platz1", "2026-12-12 05:58"), [wz], N("06:00")).halter;
+    const gleich = halterGesetz(mich(86, "werkzeug1", "2026-12-12 02:35"), [wz], N("06:00")).halter;
+    const zT = halterZeile("lande", gleich.map((h) => ({ ...h, buch: "werkbank" })));
+    if (nacht12.length || gleich.length !== 1) f.push(`die Nacht 12.12.: zwei Schlüssel an derselben Stelle ${nacht12.length} Halter (Soll 0), derselbe Schlüssel ${gleich.length} (Soll 1)`); // prettier-ignore
+    else if (!/REIHE\.csv hält werkzeug1@MiguellD .*seine Schlüssel 86 · werkzeug1 · 2026-12-12 02:35/.test(zT)) f.push(`die Nacht 12.12.: die Absage nennt Halter und Schlüssel nicht: ${zT}`); // prettier-ignore
+    if (TAFEL.schluesselDerZeilen(TAFEL.tabelleVon(RE), `+${TAFEL.REIHE_KOPF.join(";")}\n`) !== null) f.push("der Kopf der Tafel trägt einen Schlüssel (Soll: die Spanne gilt)"); // prettier-ignore
+    const tn = halterTafelNerv([{ d: RE, wer: "werkzeug1", seine: [[57.5, 57.5, 0, ["a"]]], meine: [[57.5, 57.5, 0, ["b"]]] }]);
+    if (!/^NERV halter-tafel: werkzeug1/.test(tn || "") || halterTafelNerv(gleich) !== null) f.push("der Nerv halter-tafel feuert nicht oder ohne Bruch");
     return f;
 }
 // DAS SCHLOSS AN ECHTEN BÄUMEN (git, ein Wegwerf-Klon mit fünf Bäumen): scheibe1 ändert Zeile 10 (eine Tat sieht es um T1), reise1 Zeile 11
