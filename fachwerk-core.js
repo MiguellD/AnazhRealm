@@ -13710,6 +13710,9 @@
         seil: { rolle: "stahl", hex: 0x1d2024 }, // das geschmierte Stahlseil
         boden: { rolle: "stahl", hex: 0x2e3138 }, // der Kabinenboden (Gummi auf Blech)
         beton: { rolle: "stein", hex: 0x353c46 }, // die Sohle der Grube
+        // die Vorräume: glatter Sichtbeton, matt wie alle Teile (Rolle `stahl` ohne Mineral-Karte und ohne Alterung) — Putz trüge Tünche und Flecken
+        vorraum: { rolle: "stahl", hex: 0x353c46 }, // die Platte des Vorraums (Entwurf `beton`, rau 0,92)
+        vorwand: { rolle: "stahl", hex: 0x3f4854 }, // die Rückwand des Vorraums (Entwurf `betonH`, rau 0,90)
     };
     function aufzugTeile(m, fein, kol) {
         var P = m.P,
@@ -13842,16 +13845,27 @@
         };
         var n = fein ? D.trag.n : 1;
         for (var k = 0; k < n; k++) seil(n > 1 ? -D.trag.spread / 2 + (k * D.trag.spread) / (n - 1) : 0);
-        // je Haltestelle die Zarge und die Schachttür (zu), die Schwelle — das Portal im Rahmen, die Türen in der Kabinen-Ebene
+        // je Haltestelle der VORRAUM und das Portal — die Ebene „haut“ des Entwurfs (buildLobbys · buildLanding): die Platte
+        // vor dem Schacht (Tiefe 2,60 m hinter der Wand 0,14 m, Breite Schacht + 3 m) und ihre Rückwand bis unter die nächste
+        // Platte (oben 2,70 m); Bewegungsfläche vor der Aufzugstür ≥ 1,50 × 1,50 m (DGUV Information 215-112 Kap. 7) —
+        // die Platte trägt 2,60 × (B + 3) m. Dazu Zarge, Sturz, Schwelle und Schachttür (zu).
+        var nH = D.floors.length,
+            hB = sB + 1.5,
+            zW = sT + 0.14 + 2.6;
+        eb = "haut";
+        // mittel: die Säule der Vorräume EIN Kasten (Stufe 1 ≤ 620 Dreiecke auch bei 12 Halten), gleiche Hülle wie fein
+        if (!fein) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
         D.floors.forEach(function (yf, hi) {
-            eb = "rahmen";
+            if (fein) {
+                kiste(-hB, hB, yf - 0.18, yf, sT, zW, "vorraum");
+                kiste(-hB, hB, yf, yf + (hi < nH - 1 ? D.floors[hi + 1] - yf - 0.18 : 2.7), zW, zW + 0.08, "vorwand");
+            }
             if (!fein) return kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf + D.tH + 0.1, sT, sT + 0.06, "blech"); // mittel: Zarge und Tür EIN Kasten (Stufe 1 ≤ 620 Dreiecke)
             kiste(-tb - 0.08, tb + 0.08, yf + D.tH, yf + D.tH + 0.1, sT, sT + 0.06, "blech");
             [-1, 1].forEach(function (sx) {
                 kiste(sx > 0 ? tb : -tb - 0.08, sx > 0 ? tb + 0.08 : -tb, yf, yf + D.tH, sT, sT + 0.06, "blech");
             });
             kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "alu");
-            eb = "kabine";
             if (fein) {
                 zug = "aufzugSchachtL" + hi;
                 kiste(-tb, -0.002, yf, yf + D.tH, sT + 0.01, sT + 0.04, "blech");
@@ -13864,7 +13878,7 @@
     }
     // DIE EBENEN DES ENTWURFS (Schalter 1–5 in artifacts/entwurf/aufzug: frame · joints · pkg · seile · haut) und je Ebene
     // die Teile und Dreiecke des Kerns aus DERSELBEN Liste `aufzugTeile` — der Abgleich zählt Kern gegen Entwurf.
-    var AUFZUG_EBENEN = ["rahmen", "gelenke", "baukoerper", "seile", "kabine"];
+    var AUFZUG_EBENEN = ["rahmen", "gelenke", "baukoerper", "seile", "haut", "kabine"];
     function aufzugEbenen(gestalt, fein) {
         var Z = {};
         AUFZUG_EBENEN.forEach(function (e) {

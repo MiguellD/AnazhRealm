@@ -43,7 +43,10 @@ function gestaltZahl(g) {
         const dy = FC.aufzugTeilMatrix(m, "aufzugKabine", (s / 40) * L.T)[13];
         lod = Math.max(lod, Math.abs(b0 + dy - (b1 + dy)) * 1000);
     }
-    return { gestalt: g, name: m.name, halte: m.D.floors.length, nennlast: m.P.nennlast, personen: m.D.pers, E1, E0, ohne, buendigMm: buendig, nervInFahrt: nerv, lodMm: lod };
+    // die Ebene haut des Entwurfs je Haltestelle (buildLobbys · buildLanding): Platte, Rückwand, zwei Zargen, Sturz, Schwelle, zwei Schachttüren
+    const hautAbw = Math.abs(8 * m.D.floors.length - (E1.haut ? E1.haut.teile : 0));
+    const L1 = Object.values(E0).reduce((s, e) => s + e.dreiecke, 0);
+    return { gestalt: g, name: m.name, halte: m.D.floors.length, nennlast: m.P.nennlast, personen: m.D.pers, E1, E0, ohne, hautAbw, L1, buendigMm: buendig, nervInFahrt: nerv, lodMm: lod };
 }
 
 function selbsttest() {
@@ -62,7 +65,7 @@ if (process.argv.includes("--json")) console.log(JSON.stringify(R, null, 1));
 else {
     R.forEach((r) => {
         const e = FC.AUFZUG_EBENEN.map((k) => `${k} ${r.E1[k].teile}/${r.E1[k].dreiecke}`).join(" · ");
-        console.log(`${r.gestalt} ${r.name} · Halte ${r.halte} · ${r.nennlast} kg = ${r.personen} Pers. · buendig ${r.buendigMm.toFixed(2)} mm · Nerv in Fahrt ${r.nervInFahrt} · L0/L1 ${r.lodMm.toFixed(2)} mm · Ebenen ohne Teil ${r.ohne.length} · L0 ${e}`);
+        console.log(`${r.gestalt} ${r.name} · Halte ${r.halte} · ${r.nennlast} kg = ${r.personen} Pers. · buendig ${r.buendigMm.toFixed(2)} mm · Nerv in Fahrt ${r.nervInFahrt} · L0/L1 ${r.lodMm.toFixed(2)} mm · Ebenen ohne Teil ${r.ohne.length} · haut abweichend ${r.hautAbw} · L1 ${r.L1} Dreiecke · L0 ${e}`);
     });
     // das Maß der REF (aufzug-schild/001: Kabinenschild 280 kg) durch DASSELBE derive: EN 81-20 rechnet 75 kg je Person
     const Q = A.derive(Object.assign({}, FC.aufzugMass(4).P, { nennlast: 280 }));
