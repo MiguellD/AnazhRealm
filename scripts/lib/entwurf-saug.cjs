@@ -655,6 +655,31 @@ function labAusLinear(v) {
     return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
 }
 const linAusHex = (hex) => [16, 8, 0].map((s) => ((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))(((hex >> s) & 255) / 255));
+// (rein, A78) die Gegenrichtung: ein linear gehaltenes Hex → sRGB-Hex (IEC 61966-2-1, Gamma-Knick 0,0031308)
+const srgbHexAusLinear = (hex) => [16, 8, 0].reduce((a, s) => a | (Math.round(255 * ((c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055))(((hex >> s) & 255) / 255)) << s), 0); // prettier-ignore
+// (rein, A78) DER FARBRAUM DES ENTWURFS: three vor r152 (ColorManagement erst ab r152 Vorgabe, three.js Migrationsleitfaden r152)
+// mit outputEncoding sRGBEncoding hält jede Hex-Farbe LINEAR; die Welt (r184) liest Hex als sRGB — wörtlich übernommen fällt die
+// Albedo (Aufzug-Beton 0x3f4854: Y 0,063 statt 0,278, Band Beton 0,18–0,35, Pomerantz/Akbari LBNL 2003)
+// (rein, A78) DER NERV stoffAlbedoImBand: ein Stoff, der sich Beton nennt, trägt eine Albedo (Y aus sRGB-Hex) im Band 0,18–0,35
+// (Pomerantz/Akbari, LBNL 2003: Portland-Beton neu 0,35–0,40, gealtert 0,20–0,30; Band mit Toleranz) — still im Band, sonst Ort,
+// Wert und Schwelle; O(1) auf dem Hex, das das Heben ohnehin liest
+const ALBEDO_BAND = { beton: [0.18, 0.35] };
+function stoffAlbedoImBand(name, hex) {
+    const art = /beton|concrete|zement|estrich/i.test(String(name)) ? "beton" : "";
+    if (!art) return "";
+    const [r, g, b] = linAusHex(hex);
+    const Y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
+    const [lo, hi] = ALBEDO_BAND[art];
+    return Y >= lo && Y <= hi ? "" : "Albedo Y " + Y.toFixed(3) + " außerhalb des Bands " + art + " " + lo + "–" + hi + " (0x" + hex.toString(16).padStart(6, "0") + ") · Täter: das Hex des Entwurfs oder sein Farbraum"; // prettier-ignore
+}
+function entwurfFarbraum(text) {
+    const s = String(text || "");
+    const v = (s.match(/three@0\.(\d+)\./) || s.match(/three(?:\.min)?\.js[^"'\n]*?\br(\d{3})\b/) || s.match(/\/r(\d{3})\/three/) || [])[1];
+    const r = v ? +v : null;
+    const aus = /outputEncoding\s*=\s*THREE\.sRGBEncoding/.test(s);
+    const linear = r !== null && (r < 152 ? aus && !/ColorManagement\.legacyMode\s*=\s*false/.test(s) : /ColorManagement\.enabled\s*=\s*false/.test(s) && !/outputColorSpace\s*=\s*THREE\.LinearSRGBColorSpace/.test(s)); // prettier-ignore
+    return { r, linear, grund: r === null ? (/vendor\/three\./.test(s) ? "three der Welt (vendor) — Hex ist sRGB" : "three-Version unbekannt — Hex gilt als sRGB") : linear ? "three r" + r + " ohne Farbverwaltung, Ausgabe sRGB — Hex ist linear" : "three r" + r + " — Hex ist sRGB" }; // prettier-ignore
+}
 // (rein) CIEDE2000 (Sharma, Wu, Dalal 2005, Gl. 1–22)
 function dE00(x, y) {
     const [L1, a1, b1] = x,
@@ -875,6 +900,7 @@ function hebeQuelle(src, gegenstand, o = {}) {
     // STOFFE: jedes `new …Material(` mit Name, Farbe, Licht-Klasse → Name der Tafel oder Vorschlag nach ΔE00
     const tafel = o.tafel || weltTafel();
     const stoffe = [];
+    const raum = entwurfFarbraum(src);
     for (const m of t.matchAll(/new\s+(?:THREE\.)?(\w*Material)\s*\(/g)) {
         const a = m.index + m[0].length - 1;
         const e = klammerZu(t, a);
@@ -898,10 +924,15 @@ function hebeQuelle(src, gegenstand, o = {}) {
             if (x) {
                 hex = parseInt(x, 16);
                 farbe = "0x" + x.toLowerCase();
+                if (raum.linear) {
+                    hex = srgbHexAusLinear(hex);
+                    farbe = "0x" + hex.toString(16).padStart(6, "0") + " (sRGB; der Entwurf hält 0x" + x.toLowerCase() + " linear, three r" + raum.r + ")";
+                }
             } else if (farbe === "Vorgabe weiß") farbe = "offen: " + v.slice(0, 24);
         }
         const unbelichtet = UNBELICHTET.test(m[1]);
-        stoffe.push(Object.assign({ name, art3: m[1], zeile: zeile(m.index), farbe, unbelichtet }, stoffName(name, hex, unbelichtet, tafel)));
+        const bruch = unbelichtet ? "" : stoffAlbedoImBand(name, hex);
+        stoffe.push(Object.assign({ name, art3: m[1], zeile: zeile(m.index), farbe, unbelichtet, bruch }, stoffName(name, hex, unbelichtet, tafel))); // prettier-ignore
     }
     // TEILE: die Form-Helfer (eine THREE-Geometrie im Rumpf, oder eine kurze Hülle um einen Helfer) und jeder ihrer Rufe
     const helfer = new Map();
@@ -974,7 +1005,7 @@ function hebeQuelle(src, gegenstand, o = {}) {
         "var ZWILLING = " + JSON.stringify(zwilling) + ";",
         'if (typeof module === "object" && module) module.exports = { p: p, saeen: saeen, zufall: function () { return zufall(); }, PARAMETER: PARAMETER, TEILE: TEILE, STOFFE: STOFFE, ZWILLING: ZWILLING' + namen.map((n) => ", " + n + ": " + n).join("") + " };", // prettier-ignore
     ].join("\n");
-    return { gegenstand, src, t, ctx, decls, by, huelle, grund, liste, namen, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler };
+    return { gegenstand, src, t, ctx, decls, by, huelle, grund, liste, namen, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler, farbraum: raum }; // prettier-ignore
 }
 
 // DER GRIFF: entwurf saug <g> --heben [--nach <datei>] → das Blatt, standardmäßig artifacts/werkbank/heben-<g>.cjs
@@ -1003,6 +1034,8 @@ function hebenBericht(H) {
     const vor = H.stoffe.filter((s) => s.art === "Vorschlag");
     o.push("  STOFFE " + H.stoffe.length + " · mit Namen der STOFF-Tafel " + (direkt.length + vor.length) + " von " + H.stoffe.length + " (gleich benannt " + direkt.length + ", VORSCHLAG nach ΔE00 " + vor.length + ")"); // prettier-ignore
     for (const s of vor) o.push("    VORSCHLAG " + s.name.padEnd(16) + " Z." + String(s.zeile).padEnd(5) + " " + s.farbe.padEnd(12) + (s.unbelichtet ? " unbelichtet" : " belichtet  ") + " → " + s.tafel + " ΔE00 " + s.de); // prettier-ignore
+    if (H.farbraum) o.push("  FARBRAUM " + H.farbraum.grund + (H.farbraum.linear ? " · " + H.stoffe.filter((s) => /linear/.test(s.farbe)).length + " Stoffe nach sRGB gehoben" : "")); // prettier-ignore
+    for (const s of H.stoffe.filter((x) => x.bruch)) o.push("    NERV " + s.name + " Z." + s.zeile + ": " + s.bruch);
     const zw = Object.entries(H.zwilling);
     o.push("  ZWILLING im Kern " + zw.length + (zw.length ? ": " + zw.map(([k, v]) => k + " → " + v).join(" · ") : ""));
     o.push("Antwort in " + H.ms + " ms");
@@ -1745,6 +1778,13 @@ function selbsttest() {
     pruef("allgemeiner Abgleich: law(DER,P) mit DER aus der Zuweisung im Rufer — Zwilling gleich 5/5, verschoben 0/5", gl[0] === "5/5" && gl[1] === "0/5", gl.join(" ")); // prettier-ignore
     const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return [];}", zeile: 1 }); // prettier-ignore
     pruef("BAU unter der Zeitgrenze: Nähe 1 reißt laut, 0,05 und 0,3 gebaut, die Antwort hängt nicht", bzt.bau && /Zeitgrenze/.test(bzt.bau[0].fehler || "") && !bzt.bau[1].fehler && !bzt.bau[2].fehler && bzt.fehler.some((f) => /^BAU Naehe 1/.test(f)), JSON.stringify(bzt.bau)); // prettier-ignore
+    // A78: der Farbraum (r128 + sRGB-Ausgabe → linear, r152 → sRGB, ohne Version → sRGB) und der Nerv am Beton (provoziert → feuert, im Band → still)
+    const fr = [entwurfFarbraum('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>R.outputEncoding=THREE.sRGBEncoding;'), entwurfFarbraum("three@0.152.0/build R.outputEncoding=THREE.sRGBEncoding;"), entwurfFarbraum("three@0.128.0/x"), entwurfFarbraum("")]; // prettier-ignore
+    pruef("Farbraum: r128 mit sRGB-Ausgabe hält linear, r152 und r128 ohne sRGB-Ausgabe und ohne Version sRGB; 0x3f4854 → 0x88919b", fr.map((x) => x.linear).join() === "true,false,false,false" && srgbHexAusLinear(0x3f4854) === 0x88919b && srgbHexAusLinear(0x353c46) === 0x7e858f, JSON.stringify(fr) + " " + srgbHexAusLinear(0x3f4854).toString(16)); // prettier-ignore
+    const nv = [stoffAlbedoImBand("betonH", 0x3f4854), stoffAlbedoImBand("betonH", 0x88919b), stoffAlbedoImBand("steel", 0x101010)];
+    pruef("Nerv stoffAlbedoImBand: Beton linear-als-sRGB (Y 0,063) feuert, sRGB (Y 0,278) still, Stahl nie", /0,063|0\.063/.test(nv[0]) && !nv[1] && !nv[2], JSON.stringify(nv)); // prettier-ignore
+    const hr = hebeQuelle('<script src="three@0.128.0/build/three.min.js"></script><script>R.outputEncoding=THREE.sRGBEncoding;const M={beton:new THREE.MeshStandardMaterial({color:0x3f4854})};</script>', "probe", { tafel: [{ name: "beton", lab: [60, 0, 0], unbelichtet: false }], zwilling: () => null }); // prettier-ignore
+    pruef("Heben r128: beton kommt als sRGB 0x88919b, der Nerv steht still", hr.stoffe.length === 1 && /^0x88919b/.test(hr.stoffe[0].farbe) && !hr.stoffe[0].bruch, JSON.stringify(hr.stoffe)); // prettier-ignore
     return fall;
 }
 
@@ -1765,6 +1805,19 @@ if (require.main === module) {
         const t0 = Date.now();
         for (const g of da) console.log(bericht(saug(g)) + "\n");
         console.log("ALLE " + da.length + " Entwürfe mit Liste in " + (Date.now() - t0) + " ms");
+    } else if (a[0] === "--farbraum") {
+        // DER GRIFF (A78): je Entwurf der Farbraum aus seiner Seite, wie viele gehobene Stoffe ihr Hex wechseln, der Nerv vorher → nachher
+        const sum = [0, 0, 0, 0];
+        for (const g of entwuerfe()) {
+            const seite = path.join(ORDNER, g, "index.html"); // die Seite des Entwurfs ist das Datum des Lesers, kein Quelltext des Spiels
+            const H = hebeQuelle(fs.readFileSync(seite, "utf8"), g);
+            const um = H.stoffe.filter((s) => /linear/.test(s.farbe));
+            const vor = H.stoffe.filter((s) => !s.unbelichtet && stoffAlbedoImBand(s.name, parseInt(((s.farbe.match(/hält 0x([0-9a-f]{6})/) || s.farbe.match(/^0x([0-9a-f]{6})/) || [])[1] || "ffffff"), 16))).length; // prettier-ignore
+            const nach = H.stoffe.filter((s) => s.bruch).length;
+            [H.stoffe.length, um.length, vor, nach].forEach((x, i) => (sum[i] += x));
+            console.log(g.padEnd(16) + " " + H.farbraum.grund.padEnd(62) + " · Stoffe " + um.length + " von " + H.stoffe.length + " gehoben · Nerv Albedo " + vor + " → " + nach); // prettier-ignore
+        }
+        console.log("FARBRAUM alle Entwürfe: " + sum[1] + " von " + sum[0] + " Stoffen nach sRGB gehoben · Nerv Albedo " + sum[2] + " → " + sum[3]);
     } else if (a.includes("--heben")) {
         const ni = a.indexOf("--nach");
         console.log(hebenBericht(heben(a[0], { nach: ni >= 0 ? a[ni + 1] : null })));
