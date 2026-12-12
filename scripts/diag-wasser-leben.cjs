@@ -1673,10 +1673,13 @@ function selbsttest() {
             const s = PK.meerSchollen(h);
             let offen = 0;
             for (let k = 0; k < 160000; k++) offen += 1 - maske((k % 400) * s.D * 0.05, Math.floor(k / 400) * s.D * 0.05, s);
-            return { h, luecke: +s.luecke.toFixed(3), offen: +(offen / 160000).toFixed(3), D: +s.D.toFixed(1), nerv: PK.schollenHaelt(s, h) }; // prettier-ignore
+            return { h, luecke: +s.luecke.toFixed(3), offen: +(offen / 160000).toFixed(3), D: +s.D.toFixed(1), fbH: +(s.fb / h).toFixed(4), nerv: PK.schollenHaelt(s, h) }; // prettier-ignore
         });
-        const prov = PK.schollenHaelt({ luecke: 0.1, D: 200, rand: 0.05 }, 0.68);
-        const ok4 = n4.every((u) => Math.abs(u.offen / u.luecke - 1) <= 0.35 && !u.nerv) && !!prov;
+        // der Freibord gegen Archimedes (fb = h · (1 − 917/1025) = 0,1054 h, ± 20 %) und der Nerv zweimal provoziert: Rinnen 10 %, Freibord 0,29 h
+        const prov = PK.schollenHaelt({ luecke: 0.1, D: 200, rand: 0.05, fb: 0.0717 }, 0.68);
+        const provFb = PK.schollenHaelt({ luecke: 0.02, D: 200, rand: 0.01, fb: 0.2 }, 0.68);
+        const ok4 = n4.every((u) => Math.abs(u.offen / u.luecke - 1) <= 0.35 && Math.abs(u.fbH / 0.1054 - 1) <= 0.2 && !u.nerv) && !!prov && !!provFb; // prettier-ignore
+        console.log(`  ${provFb ? "✅" : "❌"} N4 Freibord-Nerv provoziert → ${provFb || "still"}`);
         console.log(`  ${ok4 ? "✅" : "❌"} N4 SCHOLLEN-FELD: ${JSON.stringify(n4)} · Nerv provoziert → ${prov || "still"}`); // prettier-ignore
         if (!ok4) fehler.push("N4 SCHOLLEN-FELD (planet-core meerSchollen · wasser-hydro _eisDeckung)");
     }

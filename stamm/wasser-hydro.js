@@ -1235,6 +1235,18 @@ class AnazhRealm_wasser_hydro {
         return mix(see, smoothstep(float(1e-3), float(EIS.traegt), U.eisMeer.y).mul(feld), meer);
     }
 
+    // DER FREIBORD DES MEERES (B18, planet-core `meerSchollen.fb`, Archimedes 917/1025 → 0,105 h): die Scholle schwimmt, ihre
+    // Fläche steht fb über dem Spiegel — im Vertex das Mittel über die Deckung, am Meer-Anteil derselben Höhe `y` wie `_eisDeckung`.
+    _meerFreibord(TSL, U, y) {
+        const { float, max, min, exp, smoothstep } = TSL;
+        const SC = globalThis.__planetCore.MEEREIS_SCHOLLE;
+        const EIS = globalThis.__gelaendeCore.EIS;
+        const hM = max(U.eisMeer.y, float(0.0));
+        const deckt = float(1.0).sub(min(float(1.0), float(SC.jung).mul(exp(hM.div(-SC.hJung))).add(SC.winter)));
+        const meer = float(1.0).sub(smoothstep(float(EIS.brack[0]), float(EIS.brack[1]), y.sub(U.eisMeer.x)));
+        return hM.mul(1 - SC.rhoEis / SC.rhoMeer).mul(deckt).mul(meer);
+    }
+
     // DER SCHNEE AUF DEM EIS (leben.wasser.bild#1): der Anteil 0…1 der Decke an der Welt-Höhe `y` — das Band der Schneegrenze
     // am Versatz, den die Welt trägt (`U.eisSchnee`: Beginn und volle Decke in Welt-Höhe, Schreiber `_eisSchneeBand`), mit
     // derselben Glättung wie der Boden (Kern `schnee`); die Zungen des Bands (Rauschen ohne Mittel) trägt die flache Fläche im
