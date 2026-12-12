@@ -148,7 +148,12 @@
 //   node scripts/werkbank.cjs schritte                     je Macher des Geräts sein Buchstabe, seine Zeile und sein Alter (`/akt` → `schritte`)
 //   node scripts/werkbank.cjs ort [<datei> …] [--kopf <hash>]  DAS WISSEN AM ORT (scripts/lib/brief.cjs `ortWissen`): die Sprossen, die die
 //                                                           Dateien berühren (dasselbe Angebot, mit dem `schritt K` ein Soll-Ist ohne Sprosse verweigert),
-//                                                           die Lehren der Köpfe an ihnen; `--kopf` nimmt die Dateien eines gelandeten Kopfs
+//                                                           die Lehren der Köpfe an ihnen; `--kopf` nimmt die Dateien eines gelandeten Kopfs;
+//                                                           `ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]` sucht den Ort eines
+//                                                           Gegenstands aus der Funktion des Kerns (scripts/lib/werkbank-ort.cjs, A58)
+//   node scripts/werkbank.cjs dsl <op> <zahl…> | dsl '["lava",-40,0,8]'  nur benannte Ops des Spiels (dslEffects), nie Code
+//   node scripts/werkbank.cjs satz "<satz>" [--selbsttest]    ein Satz an die KI-Schöpfung der Welt (Satz → DSL-Op), der Selbsttest ohne Tür
+//   node scripts/werkbank.cjs paar auf|zu [--selbsttest]      DIE PACHT DER TÜR (A48): hält die Tür für das eigene Paar vorher↔nachher
 //   node scripts/werkbank.cjs brief <buch> --name <macher> [--baum <pfad>] [--fuenf <datei>] [--blaetter <ordner mit {tag}>]  DER BRIEF eines Buchs aus
 //                                                           den Quellen (scripts/lib/brief.cjs) — der Name, wie seine Zweige heißen (relief, wuchs, werk)
 //   node scripts/werkbank.cjs wort ["<text>" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]] | wort --los <id>  DAS WORT (scripts/lib/wort.cjs):
@@ -304,7 +309,7 @@ hauptLauf(async () => {
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "wo") return require("./lib/brief.cjs").woBefehl(root, argv.slice(1)); // (ankunft2, A24a) ein Wort → sein Block: EIN Read statt Grep + geratenes limit
-    if (cmd === "ort") return require("./lib/werkbank-ort.cjs").ortBefehl(argv.slice(1), { selbsttestEnde }); // der Ort des Gegenstands aus der Funktion des Kerns (A58)
+    if (cmd === "ort" && (argv.includes("--wo") || SELBST)) return require("./lib/werkbank-ort.cjs").ortBefehl(argv.slice(1), { selbsttestEnde }); // der Ort des Gegenstands aus der Funktion des Kerns (A58); ohne --wo das Wissen am Ort (unten)
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)
     if (cmd === "brief" && SELBST) return selbsttestEnde(require("./lib/brief.cjs").briefSelbsttest(), "die Baum-Zeile nennt bei Arbeit nie den Wechsel (brief-takt, brief-werk, brief-fluss; Mutante wechsel-immer fällt), der Betrieb trägt jede seiner Regeln (11 seit werk19: Selbsttest-Pflicht und „kaltes Laden ist nie Abnahme“ fielen); die Rolle, nie das Wort (werk 11): die Fünfzeiler werk9/werk10/werk11 gelten ohne ROTE Fach-Zeile, 2 Abnahmen mit Neu-Laden fallen, 3 ROT-Urteile zählen, 2 Prosa-Zeilen nie, 4 Mutanten fallen"); // prettier-ignore
     if (cmd === "brief") {

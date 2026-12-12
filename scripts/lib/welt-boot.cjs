@@ -2378,6 +2378,7 @@ const hauptLauf = (rumpf, zuletzt, hilfe) =>
     (SELBSTTEST_PROZESS || process.env.CI ? Promise.resolve() : griffAufWelt()).then(() => rumpf()).catch((e) => {
         const f = fangAntwort(e, path.basename(process.argv[1] || "-e"), hilfe);
         console.error(f.text);
+        if (process.__urteilWache) process.__urteilWache.grund = true; // der Fang nannte den Grund (absage.cjs `ausgangZeile` schweigt)
         if (zuletzt) zuletzt();
         process.exit(f.exit);
     });
