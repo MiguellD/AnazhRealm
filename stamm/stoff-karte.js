@@ -5011,6 +5011,7 @@ fn ablageNT(x: u32, y: u32) -> vec3<f32> {
 }
 // DIE ZEILEN DER FÜLLUNG (A46c): je Texel der Normal-Stufe die Summe längs x von Normale und Tiefe im Band seines Felds —
 // Feld, Ansicht und Schritt eines Texels sind die jedes Texels seiner Spalte im selben Feld, die Spalte in ablageNT ist exakt
+// (17 + 17 statt 289 Abgriffe je leerem Texel: Podlozhnyuk 2007)
 @compute @workgroup_size(16, 16)
 fn normalH(@builtin(global_invocation_id) g0: vec3<u32>) {
     let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
