@@ -916,7 +916,29 @@ class AnazhRealm_siedlung_tor {
             }
         entry._haspelSlots = entry.instSlots;
         entry._haspelTeile = teile;
-        if (teile.length && entry._haspel) this._haspelSetzen(entry, entry._haspelGezeigt);
+        // DER AUFZUG (B24): seine Teile (aufzugKabine · Türen · Gewicht · Seile) fahren über der Welt-Uhr — der Takt setzt sie in jedem Bild
+        if (teile.some((t) => String(t.teil).startsWith("aufzug"))) {
+            (this._aufzugWach || (this._aufzugWach = new Set())).add(entry);
+            this._aufzugSetzen(entry);
+        } else if (teile.length && entry._haspel) this._haspelSetzen(entry, entry._haspelGezeigt);
+    }
+    // Setzt jedes Teil eines Aufzugs auf seinen Lauf zur Welt-Uhr (fachwerk `aufzugLauf`: eine Funktion von t, kein gehaltener Wert);
+    // der Nerv `aufzugFahrtHaelt` (EN 81-20 Tab. 6: bündig ±10 mm, Kern 5 mm; die Tür zu in der Fahrt) meldet einmal je Eintrag.
+    _aufzugSetzen(entry) {
+        const FC = globalThis.__fachwerkCore;
+        const M = entry._aufzugM || (entry._aufzugM = FC.aufzugMass((entry.studioOv && entry.studioOv.__gestalt) | 0));
+        const t = this.state.spielZeit;
+        const Z = FC.aufzugLauf(M, t);
+        if (Z.bruch && !entry._aufzugBruch)
+            this._bruchMelden((entry._aufzugBruch = `NERV aufzugFahrtHaelt · ${entry.id}: ${Z.bruch}`));
+        const m = this._haspelTmp || (this._haspelTmp = new THREE.Matrix4());
+        for (const s of entry._haspelTeile || []) {
+            if (!(s.ref.slot >= 0) || (s.quelle !== entry.instSlots && s.quelle !== entry.instSlotsBand)) continue;
+            m.fromArray(FC.aufzugTeilMatrix(M, s.teil, t)).premultiply(s.ruhe);
+            s.g.mesh.setMatrixAt(s.ref.slot, m);
+            s.g.mesh.instanceMatrix.needsUpdate = true;
+            s.g.mesh.boundingSphere = null;
+        }
     }
     // Die Maße der Haspel des Eintrags: der Kern aus den Reglern seiner Gestalt (Rezept + Guss-Stempel `studioOv`).
     _haspelMass(entry) {
@@ -954,6 +976,11 @@ class AnazhRealm_siedlung_tor {
     // DER TAKT DER HASPEL: jede Kurbel, deren gezeigtes φ noch nicht am Zustand steht, dreht ihm nach (die Drehzahl der Hand aus
     // dem Gesetz, `HASPEL.kurbelMaxUmdrS`) — Kosten nur an der bewegten Kurbel.
     _tickHaspel(dt) {
+        for (const e of this._aufzugWach || []) {
+            if (e._haspelSlots !== e.instSlots || !(e._haspelTeile || []).length)
+                this._aufzugWach.delete(e); // die Stufe fiel: die nächste sammelt neu
+            else this._aufzugSetzen(e);
+        }
         const wach = this._haspelWach;
         if (!wach || !wach.size) return;
         const om = 2 * Math.PI * globalThis.__fachwerkCore.HASPEL.kurbelMaxUmdrS * Math.max(0, Math.min(0.1, dt || 0));

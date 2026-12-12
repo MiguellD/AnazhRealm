@@ -1691,6 +1691,24 @@ class AnazhRealm_bau_vorlagen {
                     },
                 ],
             },
+            // DER AUFZUG AM HAUS (B24, fachwerk `ortAusstattung`, am Slot seines Hauses in `gegenstaende`): die GESTALT baut das
+            // Gesetzbuch (fachwerk AUSSTATTUNG `aufzug`, `aufzugMass`: Form | Hub in cm); Kabine, Türen, Gewicht und Seile fahren
+            // über der Welt-Uhr (`aufzugTeilMatrix`, der Wirt der Wellen). Der Part ist die Hülle des Schachts (AUSSTATTUNG.aufzug.tritt).
+            aufzug_dorf: {
+                name: "aufzug_dorf",
+                etikett: ["bau.aufzug"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "aufzug",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "metall",
+                        position: { x: 0, y: 4, z: 0 },
+                        size: { x: 2.4, y: 8, z: 2.6 },
+                    },
+                ],
+            },
             // W6.G P3 Phase 1 — Felsformationen (emergente Welt-Bürger)
             felsbogen: {
                 name: "felsbogen",
