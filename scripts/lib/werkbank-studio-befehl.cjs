@@ -264,7 +264,8 @@ function studioRuf(tuer, weg, b) {
 // Leitung nur, was sich änderte); rsync (Tridgell & Mackerras 1996): nur die Differenz reist, 24 MB → 2,26 MB
 const STUDIO_GAST = Object.freeze({ dateiMax: 4 << 20, nie: /^(artifacts|node_modules)\//, manifest: "gast-texte.json" });
 // (bis aufs Lesen) die Änderung des Baums gegen die Linie: { stand, texte: { datei: text | null (gelöscht) }, ohne: [binär oder zu groß] }
-async function studioAenderung() {
+// `auch`: ein Präfix unter STUDIO_GAST.nie, das dennoch reist (A78b: der Ordner eines Entwurfs, `artifacts/entwurf/<g>/`)
+async function studioAenderung(auch = "") {
     // drei Fragen an git zugleich (nacheinander 2,9 s an der Radeon, der größte Teil des Wegs Speichern → Bild vor dem Zug)
     const frage = (...x) => new Promise((ja, nein) => require("child_process").execFile("git", x, { cwd: root, windowsHide: true, maxBuffer: 1 << 26 }, (e, o) => (e ? nein(new Error(`git ${x.join(" ")}: ${e.message}`)) : ja(String(o).trim())))); // prettier-ignore
     // der Stand ist die Gabel des Baums mit der Linie (`merge-base`), nie ihr Kopf: zog die Linie weiter, trüge sonst jeder Ruf die Köpfe
@@ -276,7 +277,7 @@ async function studioAenderung() {
     const [stand, platte] = await Promise.all([frage("merge-base", "HEAD", "origin/welt"), platteRoh()]);
     const gebucht = await frage("diff", "--name-only", stand, "HEAD");
     const [geaendert, neu] = [gebucht, platte.split("\0").filter((z) => z.length > 3).map((z) => z.slice(3)).join("\n")];
-    const namen = [...geaendert.split("\n"), ...neu.split("\n")].map((d) => d.trim()).filter((d) => d && !STUDIO_GAST.nie.test(d));
+    const namen = [...geaendert.split("\n"), ...neu.split("\n")].map((d) => d.trim()).filter((d) => d && (!STUDIO_GAST.nie.test(d) || (auch && d.startsWith(auch))));
     const texte = {};
     const binaer = {};
     const ohne = [];
@@ -308,14 +309,16 @@ const gastTuerAusArgv = (argv) => {
 };
 // (Datei-Probe) trägt `studio <n> eval|lesen <x>` statt Code den Pfad einer .js-Datei? → bool
 const studioCodeDatei = (x) => typeof x === "string" && x.length < 400 && /\.(c?js|mjs)$/i.test(x.trim()) && !/[\n;{}()]/.test(x) && fs.existsSync(path.resolve(x)); // prettier-ignore
-async function studioFern(host, a) {
+// `w` (A78b, der Rufer im Kern statt auf der Kommandozeile): argv · auch (ein Ordner unter artifacts/ reist mit) · bild (wohin das Bild
+// kommt) · still (die Antwort kommt als { text, code, … } zurück, statt hier zu stehen)
+async function studioFern(host, a, w = {}) {
     const t0 = Date.now();
     const [name, verb = "oeffne"] = a;
-    const { stand, texte, binaer, ohne } = await studioAenderung();
-    let bild = verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`);
+    const { stand, texte, binaer, ohne } = await studioAenderung(w.auch);
+    let bild = w.bild || (verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`));
     const weg = (x, i, l) => !["--geraet", "--port", "--datei"].includes(x) && !["--geraet", "--port", "--datei"].includes(l[i - 1]) && x !== "--gast-hier";
     // ohne Namen (`studio`: die Slaves jenes Geräts) reist nur der Befehl, kein Gast-Baum
-    const argv = [...process.argv.slice(2).filter(weg), ...(name ? ["--gast", path.basename(root), "--stand", stand] : [])];
+    const argv = [...(w.argv || process.argv.slice(2).filter(weg)), ...(name ? ["--gast", path.basename(root), "--stand", stand] : [])];
     if (!name) [texte, binaer].forEach((x) => Object.keys(x).forEach((d) => delete x[d]));
     const ort = host ? `${WL().GERAETE[host] || host} über den Raum` : "dieses Gerät (--gast-hier)";
     const zahl = Object.keys(texte).length;
@@ -327,15 +330,20 @@ async function studioFern(host, a) {
     const b = o.befehl;
     // (platz5, C51) DAS BLATT TRÄGT DIE TÜR DES GASTS: der Wächter dort wählt sie (`tuerDesGasts`) und hängt sie als letztes `--tuer` an
     // b.argv — bis hier hieß das Blatt hier nach der Vorgabe dieses Baums (4470), `studio-<tür>.jpg` der eigenen Tür blieb alt
-    const tuerDort = verb === "bild" ? null : gastTuerAusArgv(b.argv);
+    const tuerDort = verb === "bild" || w.bild ? null : gastTuerAusArgv(b.argv);
     if (tuerDort && tuerDort !== STUDIO_TUER) {
         const neu = ablage(`studio-${tuerDort}.jpg`);
         if (host && fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000) fs.renameSync(bild, neu);
         bild = neu;
     }
     // die Antwort von eval|lesen ist neu je Ruf — sie steht ganz, am Gedächtnis des Gesagten vorbei (`gesagtAnlegen` hüllt nur stdout.write)
-    if (b.aus) ["eval", "lesen"].includes(verb) ? fs.writeSync(1, b.aus) : process.stdout.write(b.aus);
+    if (b.aus && !w.still) ["eval", "lesen"].includes(verb) ? fs.writeSync(1, b.aus) : process.stdout.write(b.aus);
     if (b.err) process.stderr.write(b.err);
+    if (w.still) {
+        if (!host && o.datei && fs.existsSync(o.datei) && path.resolve(o.datei) !== path.resolve(bild)) (fs.mkdirSync(path.dirname(bild), { recursive: true }), fs.copyFileSync(o.datei, bild)); // prettier-ignore
+        const da = fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000;
+        return { text: b.aus || "", err: b.err || "", code: b.code, s: (Date.now() - t0) / 1000, dortS: b.ms / 1000, gast: b.gast, ort, da, bild, tuer: gastTuerAusArgv(b.argv), zahl }; // prettier-ignore
+    }
     // DER ZUG DORT BUCHT HIER (platz8, FUND 7a1561faa9): die Zeile des Zugs im Gast-Baum geht ins EINE Buch dieses Baums, das `lande` liest
     const gebucht = raumZugBuchen(b.abnahme, host ? WL().GERAETE[host] || host : WL().geraetHier());
     if (gebucht) console.log(gebucht);
@@ -350,6 +358,76 @@ async function studioFern(host, a) {
     process.exitCode = b.code;
     // der Kopf des Rufers kommt NACH dem Bild (`KOPF_NACH`): Wunden und Worte stehen in derselben Antwort, nur hinter dem Bild
     if (KOPF_NACH.an) (wundenKopf(), worteKopf());
+}
+// (A78b) DORT, im Gast-Baum am Gerät des Studios: entwurfBild an der Tür, die der Wächter gab — das zweite Foto reist als BILD (die erste
+// Zeile, die der Wächter liest), Foto, Maske und Bühne als BEILAGE (Base64 in der Ausgabe, ≤ 380 KB: der Wächter kappt bei 512 KB)
+const ENTWURF_BEILAGE = /^BEILAGE (artifacts\/entwurf\/[\w-]+\/[\w.-]+) ([A-Za-z0-9+/=]+)$/;
+async function studioEntwurfHier(g) {
+    const text = await WERKBANK_NAMEN.entwurfBild(g, { port: STUDIO_TUER, sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", "") }); // prettier-ignore
+    const ord = path.join(root, "artifacts", "entwurf", String(g));
+    // was dieser Zug legte, steht im Ordner (ein Foto, das Byte für Byte stand, behält seine Zeit — es zählt, was da ist, nicht wann)
+    const frisch = (f) => fs.existsSync(path.join(ord, f));
+    const welt = path.join(ord, "bild-welt.png");
+    if (/IM LICHT DER WELT artifacts\/entwurf\/[\w-]+\/bild-welt\.png/.test(text) && frisch("bild-welt.png")) console.log(`BILD ${welt.replace(/\\/g, "/")}`); // prettier-ignore
+    console.log(text);
+    let rest = 380 * 1024;
+    const blieb = [];
+    for (const f of ["buehne.json", "maske.png", "bild.jpg"].filter(frisch)) {
+        const b64 = fs.readFileSync(path.join(ord, f)).toString("base64");
+        if (b64.length > rest) blieb.push(f);
+        else (rest -= b64.length), console.log(`BEILAGE artifacts/entwurf/${g}/${f} ${b64}`);
+    }
+    if (blieb.length) console.log(`BEILAGE BLIEB DORT: ${blieb.join(", ")} (über 380 KB)`);
+}
+// (A78b) HIER, der Rufer ohne Werktisch: `entwurf bild <g>` geht denselben Weg wie `studio <name> reihe` (studioFern) — der Ordner des
+// Entwurfs reist mit, das zweite Foto kommt als Bild zurück, Foto, Maske und Bühne als Beilagen; fehlt dort der Halter, öffnet EIN Ruf ihn
+async function entwurfFern(host, g, wahl = {}, absage = null) {
+    const T = STUDIO_TUEREN;
+    // das Heim-Gerät zeichnet (fernHost — die Last-Wahl `studioGeraetWaehlen` kostete den Vorversuch 34 s vor dem Ruf, Nielsen 1993: 10 s)
+    if (!host) host = fernHost();
+    if (!host) throw absage || new Absage("entwurf bild: kein Werktisch hier und kein fernes Gerät im Raum");
+    const ord = path.join(root, "artifacts", "entwurf");
+    if (!g) {
+        const namen = fs.readdirSync(ord).filter((n) => fs.existsSync(path.join(ord, n, "index.html")));
+        const z = [];
+        for (const n of namen) {
+            const t0 = Date.now();
+            const k = await entwurfFern(host, n, { ...wahl, datei: "" }).then((s) => ({ s }), (e) => ({ fehler: String(e.message || e).split("\n")[0] })); // prettier-ignore
+            const welt = /ZWEITES FOTO hier/.test(k.s || "");
+            const grund = k.fehler ? k.fehler.slice(0, 160) : welt ? "" : ((k.s.match(/IM LICHT DER WELT GERECHNET \(([^)]*)\)/) || k.s.match(/BÜHNE FEHLT[^—\n]*/) || [k.s.split("\n")[0]])[1] || "").slice(0, 120); // prettier-ignore
+            z.push({ welt, zeile: `${n.padEnd(22)} ${welt ? "ZWEITES FOTO" : "ohne       "} ${String(Date.now() - t0).padStart(6)} ms${grund ? " · " + grund : ""}` });
+        }
+        return `ENTWURF BILD --alle · zweites Foto ${z.filter((x) => x.welt).length} von ${z.length} · am Gerät des Studios (${WL().GERAETE[host] || host}), nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
+    }
+    const name = wahl.studio || "bild";
+    const pass = [["--sicht", wahl.sicht], ["--breit", wahl.breit], ["--hoch", wahl.hoch], ["--kamera", wahl.kamera]].filter(([, v]) => v).flat().map(String); // prettier-ignore
+    const argv = ["studio", name, "entwurf", g, ...pass, ...(wahl.ohneBoden ? ["--ohne-boden"] : [])];
+    const tmp = ablage(`entwurf-fern-${g}.png`);
+    const zug = () => studioFern(host, [name, "entwurf"], { argv, auch: `artifacts/entwurf/${g}/`, bild: tmp, still: true });
+    let r = await zug().catch((e) => e);
+    if (r instanceof Error && /kein Halter/.test(r.message)) {
+        await studioFern(host, [name, "oeffne"], { argv: ["studio", name, "oeffne"], still: true });
+        r = await zug();
+    } else if (r instanceof Error) throw r;
+    if (r.code) throw new Absage(`entwurf bild ${g} am Gerät des Studios (${r.ort}): Ausgang ${r.code} — ${(r.err || r.text).trim().split("\n").slice(-3).join(" · ").slice(0, 400)}`); // prettier-ignore
+    // die Beilagen an ihren Ort: ohne --datei in den Ordner des Entwurfs, mit --datei neben sie (das Foto heißt wie die Datei)
+    const datei = wahl.datei ? path.resolve(wahl.datei) : null;
+    const zielVon = (rel) => (datei ? (/\/bild\.jpg$/.test(rel) ? datei : path.join(path.dirname(datei), path.basename(rel))) : path.join(root, rel)); // prettier-ignore
+    let n = 0;
+    const text = [];
+    for (const z of r.text.split("\n")) {
+        const m = z.match(ENTWURF_BEILAGE);
+        if (m) (fs.mkdirSync(path.dirname(zielVon(m[1])), { recursive: true }), fs.writeFileSync(zielVon(m[1]), Buffer.from(m[2], "base64")), n++);
+        else if (!/^BILD \S+-welt\.png$/.test(z)) text.push(z);
+    }
+    const weltDort = /^BILD \S+-welt\.png$/m.test(r.text);
+    const welt = datei ? datei.replace(/\.(jpe?g|png)$/i, "-welt.png") : path.join(ord, g, "bild-welt.png");
+    const da = weltDort && r.da;
+    if (da) fs.mkdirSync(path.dirname(welt), { recursive: true }), fs.renameSync(tmp, welt);
+    else fs.rmSync(tmp, { force: true });
+    const nerv = WERKBANK_NAMEN.entwurfFernHaelt({ tuer: r.tuer, weltDort, da, s: r.s }, T);
+    if (nerv) process.exitCode = 1;
+    return `${text.join("\n").trim()}\nENTWURF FERN · ${r.ort} · ${r.s.toFixed(1)} s, davon dort ${r.dortS.toFixed(1)} s · Tür dort :${r.tuer || "?"} · ${da ? `ZWEITES FOTO hier ${path.relative(root, welt).replace(/\\/g, "/")}` : "kein zweites Foto zurück"} · Beilagen ${n}${nerv ? "\n" + nerv : ""}`; // prettier-ignore
 }
 // DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt; `studio` ohne Namen nennt
 // je Slave des Geräts eine Zeile
@@ -618,7 +696,7 @@ async function studioBefehl(a) {
         if (!x) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
         return console.log(`STUDIO ${x.war.studio || "-"} geschlossen (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s; sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`); // prettier-ignore
     }
-    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — hilfe · oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt", "entwurf"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — hilfe · oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · entwurf · ende`); // prettier-ignore
     studioSeite(name);
     const t0 = Date.now();
     // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
@@ -667,6 +745,13 @@ async function studioBefehl(a) {
             if (tot !== null || n > 360) throw new Error(`studio: der Halter stand nicht an der Tür :${STUDIO_TUER} (${tot !== null ? "endete mit " + tot : "90 s"}) — ${log}`); // prettier-ignore
             await sleep(250);
         }
+    }
+    // (A78b) `studio <name> entwurf <g>|--alle`: der Halter dieses Baums zeichnet Foto, Maske und zweites Foto (entwurfBild an SEINER Tür);
+    // ohne offenes Studio öffnet er erst <name> — sein Reiter trägt das Fenster des Entwurfs
+    if (verb === "entwurf") {
+        const s = await lebt();
+        if (!s || !s.studio) await ruf({ name, verb: "oeffne" });
+        return studioEntwurfHier(a[2]);
     }
     // nur genannte Parameter reisen (`--query`, `--wort a,b`, `--werk '{"kind","preset","seed","ov"}'`); `--werk null` nimmt das Werk zurück
     const b = { name, verb };
@@ -784,5 +869,5 @@ function studioHorizontZeile(datei) {
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)}`); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, studioWahlWeltFrei, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, studioWahlWeltFrei, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, bildPoseLesen, fernHost, horizontKanteKm, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
