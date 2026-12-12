@@ -738,8 +738,20 @@ async function studioHalter() {
         // Verweigerung steht vorn; mit `--nach` nimmt das Einpassen nur window.__g, nie was die Szene sonst trägt
         const eingepasstOhne = ohneWerk ? null : studioEingepasstOhneWerk(wahl, R.neben);
         if (eingepasstOhne) o.fehler.unshift(eingepasstOhne);
-        for (const [i, d] of [...new Set(ohneWerk || eingepasstOhne ? [] : R.neben || [])].slice(0, 3).entries()) {
+        // DIE BÜHNE DES ENTWURFS (platz3 A71, scripts/lib/entwurf-saug.cjs `entwurfBuehne`): trägt ein Wort des Werks einen Entwurf mit
+        // bild.jpg, ist sein Bild die erste Referenz und seine Kamera die Sicht — ohne Suche, ohne Gedächtnis; die Sonne stellt das Licht
+        // die Worte des Werks: Name, Art, Preset, die Wahl des Zugs UND die Wahl der Seite (jede Sitzung `opt.zustand()`, live — Garage
+        // presetId, Fachwerk Ausstattung; werkbank-studio-ruhe.cjs STUDIO_INSTALL merkt sie); trifft keines einen Entwurf, sagt die Reihe es
+        const wahlSeite = ohneWerk || eingepasstOhne ? "" : await werte("(() => { try { return ((window.__studio || {}).sitzungen || []).map((s) => { try { const z = s.zustand ? s.zustand() : null; return z ? Object.values(z).filter((v) => typeof v === 'string').join(' ') : ''; } catch (e) { return ''; } }).join(' '); } catch (e) { return ''; } })()").catch(() => ""); // prettier-ignore
+        const ES = require("./entwurf-saug.cjs");
+        const worteWerk = [z.name, la.kind, la.preset, JSON.stringify(wahl), wahlSeite].filter(Boolean).join(" ");
+        const EB = ohneWerk || eingepasstOhne ? null : ES.entwurfBuehne(worteWerk);
+        if (EB && !EB.sicht) o.fehler.push(`ENTWURF ${EB.gegenstand}: die Bühne nennt keine Kamera (PerspectiveCamera + position.set) — die Sicht wird gesucht`); // prettier-ignore
+        if (!(ohneWerk || eingepasstOhne)) o.entwurf = ES.entwurfZeile(EB, wahlSeite || la.preset || wahl.werk, ES.entwuerfe());
+        const nebenListe = [...new Set([...(EB ? [EB.bild] : []), ...(R.neben || [])].map((d) => path.resolve(root, d)))];
+        for (const [i, d] of (ohneWerk || eingepasstOhne ? [] : nebenListe).slice(0, 3).entries()) {
             try {
+                const ausEntwurf = EB && EB.sicht && d === path.resolve(EB.bild) ? EB.sicht : null;
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
                 // DIE POSE DER REFERENZ (pose1 8.12., scripts/lib/referenz.cjs `poseZumBild`: die Spalten licht · blick ihres INDEX, gefunden
@@ -748,10 +760,10 @@ async function studioHalter() {
                 const sha = require("crypto").createHash("sha256").update(roh).digest("hex");
                 const poseRef = require("./referenz.cjs").poseZumBild(root, sha);
                 const blick = poseRef && poseRef.blick && !poseRef.blick.fehler ? poseRef.blick : null;
-                const licht = poseRef && poseRef.licht && !poseRef.licht.fehler ? poseRef.licht : null;
+                const licht = ausEntwurf && ausEntwurf.licht ? { ...ausEntwurf.licht, art: "sonne" } : poseRef && poseRef.licht && !poseRef.licht.fehler ? poseRef.licht : null; // prettier-ignore
                 const schluessel = RB_LIB().sichtSchluessel({ ref: sha, rahmen: R.rahmen || null, kopf: R.kopf || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl), blick }); // prettier-ignore
-                const gm = R.sichtNeu ? null : studioSichtGedaechtnis(schluessel);
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach }); // prettier-ignore
+                const gm = R.sichtNeu || ausEntwurf ? null : studioSichtGedaechtnis(schluessel);
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf }); // prettier-ignore
                 if (e.fehlt) throw new Error(e.fehlt);
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
