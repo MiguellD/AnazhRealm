@@ -1687,47 +1687,60 @@ class AnazhRealm_stoff_karte {
         const ringe = at.ringe.ringe;
         const ring = ringe[iR];
         const t0 = performance.now();
-        // die Gestalt auf die Bühne: dieselben Geometrien und Stoffe, die die Welt zeichnet
-        B.wurzel.clear();
+        // DIE GESTALT BLEIBT AUF DER BÜHNE (A46c, ein Gedächtnis mit Schlüssel Zelle · Gestalt · Bühne): der zweite Schritt einer Karte
+        // baute Hüllen, Rahmen-Scan, Box und Laub der Gestalt neu, die der erste schon gelegt hatte — der feste Preis je Schritt
+        // (Leiserson et al. 2020, Science 368: die Arbeit, die eine Schleife je Durchgang wiederholt, fällt vor die Schleife)
+        const S = at.offen && AnazhRealm.karteBuehneHaelt(B.stand, z, g, B.wurzel.children.length) ? B.stand : null;
+        if (at.offen && !S) this._karteBuehneNerv(B, z, g);
         B.wurzel.rotation.set(0, 0, 0);
-        let rad2 = 0;
-        let h = 0;
-        const laub = []; // die Laub-Hüllen: ihr tiefster Punkt ist der Kronen-Fuß des Saums (`_karteSaumVon`)
-        z._jahrArten = this._karteJahrArten(g); // die Arten, deren Jahr die Gestalt liest: der Schlüssel des Jahres-Takts
-        const arten = new Set(); // die Stoff-Arten der Gestalt (`foundryKind`): die Eingabe ihrer Fassung (`_karteGesetz(arten)`)
-        let artLos = false; // ein Teil ohne Art: die Gestalt liest, was die ganze Fassung trägt
-        for (const c of g.children) {
-            if (!c.isMesh || c.isInstancedMesh || !c.geometry || !c.material) continue;
-            // der Wurf-Teil (S3 `teil: "schatten"`) lebt nur in den Kaskaden — das Auge sieht ihn nie
-            if (c.userData && typeof c.userData.__teil === "string") continue;
-            const m = B.huellen[h] || (B.huellen[h] = new T.Mesh());
-            h++;
-            if (m.geometry !== c.geometry) {
-                m.geometry = c.geometry;
-                AnazhRealm._renderObjekteFolgen(m); // die Hülle des letzten Baus hält ihre Geometrie nicht (`_renderObjekteFolgen`)
+        let rad2 = S ? S.rad2 : 0;
+        if (!S) {
+            // die Gestalt auf die Bühne: dieselben Geometrien und Stoffe, die die Welt zeichnet
+            B.wurzel.clear();
+            B.stand = null;
+            let h = 0;
+            const laub = []; // die Laub-Hüllen: ihr tiefster Punkt ist der Kronen-Fuß des Saums (`_karteSaumVon`)
+            z._jahrArten = this._karteJahrArten(g); // die Arten, deren Jahr die Gestalt liest: der Schlüssel des Jahres-Takts
+            const arten = new Set(); // die Stoff-Arten der Gestalt (`foundryKind`): die Eingabe ihrer Fassung (`_karteGesetz(arten)`)
+            let artLos = false; // ein Teil ohne Art: die Gestalt liest, was die ganze Fassung trägt
+            for (const c of g.children) {
+                if (!c.isMesh || c.isInstancedMesh || !c.geometry || !c.material) continue;
+                // der Wurf-Teil (S3 `teil: "schatten"`) lebt nur in den Kaskaden — das Auge sieht ihn nie
+                if (c.userData && typeof c.userData.__teil === "string") continue;
+                const m = B.huellen[h] || (B.huellen[h] = new T.Mesh());
+                h++;
+                if (m.geometry !== c.geometry) {
+                    m.geometry = c.geometry;
+                    AnazhRealm._renderObjekteFolgen(m); // die Hülle des letzten Baus hält ihre Geometrie nicht (`_renderObjekteFolgen`)
+                }
+                m.material = c.material;
+                // DER NERV DER HÜLLE (Regel 6): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige nicht — einmal je Art
+                const art = c.material.userData && c.material.userData.foundryKind;
+                this._karteArtNerv(art, z.key);
+                if (typeof art === "string" && art) arten.add(art);
+                else artLos = true;
+                m.matrixAutoUpdate = false;
+                m.matrix.copy(c.matrix);
+                m.frustumCulled = false;
+                B.wurzel.add(m);
+                // die Sippe ist die EINE Material-Identität des Gesetzes (phyto-core `budgetStoff`): sie beginnt mit der Art
+                if (/^foliage/.test(c.userData.__sippe || "")) laub.push(m);
+                rad2 = core.scanRadialXZ(c.geometry.attributes.position.array, rad2);
             }
-            m.material = c.material;
-            // DER NERV DER HÜLLE (Regel 6): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige nicht — einmal je Art
-            const art = c.material.userData && c.material.userData.foundryKind;
-            this._karteArtNerv(art, z.key);
-            if (typeof art === "string" && art) arten.add(art);
-            else artLos = true;
-            m.matrixAutoUpdate = false;
-            m.matrix.copy(c.matrix);
-            m.frustumCulled = false;
-            B.wurzel.add(m);
-            // die Sippe ist die EINE Material-Identität des Gesetzes (phyto-core `budgetStoff`): sie beginnt mit der Art
-            if (/^foliage/.test(c.userData.__sippe || "")) laub.push(m);
-            rad2 = core.scanRadialXZ(c.geometry.attributes.position.array, rad2);
+            // DER NERV DER ARTEN (`karteArtenTragen`, rein, O(1)): die Platte nannte die Arten der Gestalt, ihr Bau backt andere — dann trug
+            // die Fassung der gelegten Schicht nicht ihre Eingaben
+            const satz = AnazhRealm.karteArtenSatz(arten, artLos);
+            this._karteArtenNerv(z, satz);
+            z._arten = satz;
+            B.wurzel.updateMatrixWorld(true);
+            B.laub.makeEmpty();
+            for (const m of laub) B.laub.expandByObject(m);
+            B.stand = { z, g, h, rad2, satz, jahrArten: z._jahrArten, box: B.box.setFromObject(B.wurzel).clone() };
+        } else {
+            z._jahrArten = S.jahrArten;
+            z._arten = S.satz;
+            B.wurzel.updateMatrixWorld(true);
         }
-        // DER NERV DER ARTEN (`karteArtenTragen`, rein, O(1)): die Platte nannte die Arten der Gestalt, ihr Bau backt andere — dann trug
-        // die Fassung der gelegten Schicht nicht ihre Eingaben
-        const satz = AnazhRealm.karteArtenSatz(arten, artLos);
-        this._karteArtenNerv(z, satz);
-        z._arten = satz;
-        B.wurzel.updateMatrixWorld(true);
-        B.laub.makeEmpty();
-        for (const m of laub) B.laub.expandByObject(m);
         const vor = {
             rt: rend.getRenderTarget(),
             face: rend.getActiveCubeFace(),
@@ -1738,7 +1751,7 @@ class AnazhRealm_stoff_karte {
             farbe: rend.getClearColor(B.farbe),
             alpha: rend.getClearAlpha(),
         };
-        const box = B.box.setFromObject(B.wurzel);
+        const box = B.box.copy(B.stand.box);
         const fr = core.impostorFrame(box.max.y, Math.sqrt(rad2));
         // DER RING DER HEBUNG (lod.K3): die Kamera blickt aus der Hebung e auf die Mitte des Rahmens (Stammachse, halfH), ihr
         // Ausschnitt deckt den Zylinder des Rahmens (phyto-core `karteRingHalbe`, dieselbe Formel liest der Stoff); der Ring 0°
@@ -1821,6 +1834,7 @@ class AnazhRealm_stoff_karte {
         const offen = E.wartetN + E.verschoben;
         B.versuch = "karte|" + ++B.versuchN;
         let ganz = false;
+        let [tS, tE, bl0] = [t0, t0, at.blickeN | 0];
         try {
             rend.setMRT(B.mrt);
             rend.setClearColor(0x000000, 0);
@@ -1841,6 +1855,7 @@ class AnazhRealm_stoff_karte {
             );
             // das Ziel der Karte: BC die Bühne (die Ablage legt sie in ihre Schicht), rgba8 ihre Schicht im Array-Ziel
             const schicht = bc ? 0 : zi;
+            [tS, bl0] = [performance.now(), at.blickeN | 0];
             for (let s = v0; s < kopf + V; s++) {
                 const j = s,
                     v = s - kopf;
@@ -1894,6 +1909,7 @@ class AnazhRealm_stoff_karte {
             }
             ganz = E.wartetN + E.verschoben === offen;
         } finally {
+            tE = performance.now();
             if (!bc) for (const t of at.rt.textures) t.generateMipmaps = true;
             for (const rt of [B.ziel, B.schatten]) rt.viewport.set(0, 0, rt.width, rt.height);
             rend.setRenderTarget(vor.rt, vor.face, vor.mip);
@@ -1905,8 +1921,11 @@ class AnazhRealm_stoff_karte {
                 if (u.value && u.value.copy && typeof w === "object") u.value.copy(w);
                 else u.value = w;
             }
-            B.wurzel.clear();
         }
+        // DER PREIS DES SCHRITTS beim Namen (A46c): fest (Bühne, Uniformen, Zurücksetzen) gegen die Blicke, im Buch des Wechsels
+        const WB = this._karteWechselBuch(at);
+        if (WB)
+            AnazhRealm.karteSchrittBuchen(WB, tS - t0 + (performance.now() - tE), tE - tS, (at.blickeN | 0) - bl0, !!S);
         if (!ganz) {
             if (at.offen) at.offen.frage = true; // ihr nächster Ring fragt wieder die Leine (`_tickKarteWelt`)
             return null;
@@ -2912,6 +2931,13 @@ class AnazhRealm_stoff_karte {
     }
     // DER NERV DER HÜLLE (Regel 6, `KARTE_FREMDE_ARTEN`): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige
     // nicht — einmal je Art; ein eigenes Glied, damit sein Melden kein Glied der Hülle wird (Regel 1: ein verworfener Satz)
+    // DER NERV DER BÜHNE (A46c, O(1)): dieselbe Zelle und Gestalt, aber die Bühne trägt nicht die Hüllen ihres Gedächtnisses — einmal
+    _karteBuehneNerv(B, z, g) {
+        const st = B.stand;
+        if (!st || st.z !== z || st.g !== g || this._karteBuehneGemeldet) return;
+        this._karteBuehneGemeldet = true;
+        this._bruchMelden(`KARTE: die Gestalt auf der Bühne trägt ${B.wurzel.children.length} Hüllen, ihr Gedächtnis ${st.h} · Schwelle gleich · Täter: stamm/stoff-karte.js _karteWeltBacken (B.stand)`); // prettier-ignore
+    }
     _karteArtNerv(art, wo) {
         if (!AnazhRealm.karteArtFremd(art) || (this._karteArtGemeldet ||= new Set()).has(art)) return;
         this._karteArtGemeldet.add(art);
@@ -3261,7 +3287,35 @@ AnazhRealm.karteArbeitJeKarte = (buch, gebacken) => {
         ` · Arbeit je Karte ${((buch.arbeitMs + buch.gpuMs) / gebacken).toFixed(0)} ms` +
         ` (Haupt-Faden ${(buch.arbeitMs / gebacken).toFixed(0)} · GPU ${(buch.gpuMs / gebacken).toFixed(0)}` +
         (g.length ? ": " + g.map(([p, ms]) => `${p} ${(ms / gebacken).toFixed(1)}`).join(" · ") : "") +
-        ")"
+        ")" +
+        AnazhRealm.karteSchrittZeile(buch, gebacken)
+    );
+};
+// DAS GEDÄCHTNIS DER BÜHNE (A46c, rein, O(1)): die Gestalt der Zelle liegt noch auf der Bühne — dieselbe Zelle, dieselbe Gestalt und so
+// viele Hüllen, wie ihr Bau legte; sonst baut der Schritt neu → bool
+AnazhRealm.karteBuehneHaelt = (stand, z, g, n) => !!stand && stand.z === z && stand.g === g && stand.h === n;
+// DER PREIS DES SCHRITTS (A46c, rein): ms fest (ohne Blick) und ms der Blicke je Ring-Schritt, getrennt nach Neu-Bau der Bühne und
+// Gedächtnis — Σ fest ist der Preis, den jede Teilung der Karte in Schritte doppelt zahlt
+AnazhRealm.karteSchrittBuchen = (buch, festMs, blickMs, blicke, gedaechtnis) => {
+    const S = buch.schritt || (buch.schritt = { n: 0, gedaechtnis: 0, festMs: 0, festNeuMs: 0, blickMs: 0, blicke: 0 });
+    S.n++;
+    S.festMs += festMs;
+    if (gedaechtnis) S.gedaechtnis++;
+    else S.festNeuMs += festMs;
+    S.blickMs += blickMs;
+    S.blicke += blicke;
+    return S;
+};
+// … und seine Zeile: Schritte je Karte · fest je Schritt (neu | Gedächtnis) · ms je Blick → "" ohne Schritt
+AnazhRealm.karteSchrittZeile = (buch, gebacken) => {
+    const S = buch && buch.schritt;
+    if (!S || !(S.n > 0) || !(gebacken > 0)) return "";
+    const neu = S.n - S.gedaechtnis;
+    const f = (x) => x.toFixed(2);
+    return (
+        ` · Schritt ${(S.n / gebacken).toFixed(1)} je Karte, fest ${f(S.festMs / S.n)} ms` +
+        ` (neu ${neu ? f(S.festNeuMs / neu) : "–"} · Gedächtnis ${S.gedaechtnis ? f((S.festMs - S.festNeuMs) / S.gedaechtnis) : "–"})` +
+        ` · je Blick ${S.blicke ? f(S.blickMs / S.blicke) : "–"} ms`
     );
 };
 // DIE GRENZE DER DECKUNGSTREUEN WAHL (A46b, rein; das Gesetz von grenzeK in node): die Bits des M-größten positiven Schlüssels als
@@ -3516,6 +3570,25 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (!JB || Math.abs(JB.cpu - 10) > 1e-9 || Math.abs(JB.bildMs - 76.96) > 0.01 || Math.abs(JB.jeS - 12.99) > 0.01)
         f.push(`karteArbeitJeBild rechnet ${JSON.stringify(JB)} — Soll cpu 10 · Bild 76,96 ms · 12,99 Bilder/s`);
     if (AnazhRealm.karteArbeitJeBild(10, 0, 0, 1) !== null) f.push("karteArbeitJeBild rechnet ohne Bild");
+    // A46c: der Preis des Schritts (fest neu 3 ms, Gedächtnis 0,5 ms, je Blick 1 ms) und das Gedächtnis der Bühne (provoziert: eine Hülle fehlt)
+    const SB = {};
+    AnazhRealm.karteSchrittBuchen(SB, 3, 4, 4, false);
+    AnazhRealm.karteSchrittBuchen(SB, 0.5, 2, 2, true);
+    const SZ = AnazhRealm.karteSchrittZeile(SB, 1);
+    if (!/Schritt 2\.0 je Karte, fest 1\.75 ms \(neu 3\.00 · Gedächtnis 0\.50\) · je Blick 1\.00 ms/.test(SZ))
+        f.push(`karteSchrittZeile nennt „${SZ}“ — Soll 2 Schritte, fest 1,75 (neu 3 · Gedächtnis 0,5), je Blick 1 ms`);
+    if (AnazhRealm.karteSchrittZeile({}, 1) !== "") f.push("karteSchrittZeile nennt einen Schritt ohne Schritt");
+    const zB = {},
+        gB = {};
+    const stB = { z: zB, g: gB, h: 3 };
+    if (
+        !AnazhRealm.karteBuehneHaelt(stB, zB, gB, 3) ||
+        AnazhRealm.karteBuehneHaelt(stB, zB, gB, 2) ||
+        AnazhRealm.karteBuehneHaelt(stB, zB, {}, 3) ||
+        AnazhRealm.karteBuehneHaelt(null, zB, gB, 3)
+    )
+        // prettier-ignore
+        f.push("karteBuehneHaelt hält eine Bühne, die eine andere Gestalt oder eine fehlende Hülle trägt");
     if (
         !/Karte je Bild 10\.0 ms Haupt-Faden/.test(
             AnazhRealm.karteWechselZeile({ ...WZ, jeBild: { ...JB, vor: 70 } }, 62)
