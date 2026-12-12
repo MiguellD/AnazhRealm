@@ -555,6 +555,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const u = await urteilVon(autor, tuer, null, o.schritt ? { schritte: { [autor]: o.schritt } } : null);
             rufGlied("Urteil");
             if (u && B0 === "K") console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u)); // prettier-ignore
+            // (werkzeug2 A61) eine Bildzeit ohne gemessene Streuung hört die Schreibweise dort, wo sie geschrieben wird
+            const streuSatz = B0 === "K" && S.streuHinweis(((((o.schritt || {}).blaetter || {}).K || {}).zeilen) || []);
+            if (streuSatz) console.log(streuSatz);
             const tor = S.torLuecken(B0, (u && u.fehlt) || []);
             if (tor.length) throw new Absage(`TOR ${B0} (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${tor.length} Lücke${tor.length === 1 ? "" : "n"}, dasselbe Urteil wie \`lande\`; das Blatt steht, reiche nach: ${tor.join(" · ")}`, { hilfe: "" }); // prettier-ignore
             // (platz1 A45 Punkt 2) das bestandene E legt sein Vorher als Geschichte in den Baum — das Nachher erbt es (`blickMitVorher`)
