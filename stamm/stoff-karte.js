@@ -2303,7 +2303,6 @@ class AnazhRealm_stoff_karte {
     // 24,8 → 51,7 ms, Akt 699). Die Scheiben rechnen dieselben Züge in derselben Reihe — dieselben Bytes. → true, wenn die letzte ging
     _karteAblage(at, A) {
         const masse = at.masse; // das Maß dieser Ablage (der Nerv liest ihre Bytes nur, solange es steht)
-        void "A46b-nachher-frisch-1212";
         const rend = this.state.renderer;
         const dev = rend.backend.device;
         const R = this._karteRechner();
