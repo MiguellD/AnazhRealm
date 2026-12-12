@@ -7686,7 +7686,7 @@
     }
     // DER AUSBISS DES ERZKÖRPERS (B20, GLIED D1/Boden): wo der Körper die Oberfläche schneidet, liegt der Fels bloß, gleich wie
     // steil — EIN Gewicht 0 … `LAGER_FELS.frei` für jeden Leser: der Stoff je Ecke und am Punkt (`felsStoff`, `felsStoffPunkt`:
-    // wr = max(Steile, Ausbiss)) und der Maler des Rasens (Stamm `_wegeKarteMale`: Rasen × (1 − Ausbiss)). Innen voll, über Hof
+    // wr = max(Steile, Ausbiss)); der Bewuchs liest ihn als `felsBoden` (Rasen-Maler, Grün der Nah-Wiese). Innen voll, über Hof
     // und Rand (saum + rand) zum Nebengestein auf 0; ohne Lagerstätte 0. Quelle: USGS OF 1984-0096 (Gossan ohne Boden, Goethit 13 %
     // Reflexion bei 0,75 µm). (x, y, z) der Punkt in Welt-Metern.
     function lagerAusbiss(G, x, y, z) {
@@ -7695,6 +7695,18 @@
             sy = K.steil ? 0 : bankYO(ZAHL, G, y, x * G.cs + z * G.sn),
             e = lagerKontakt(K, x, sy, z, G.cs, G.sn);
         return e <= 0 ? LAGER_FELS.frei : LAGER_FELS.frei * (1 - glatt(0, K.saum + K.rand, e));
+    }
+    // DER BODEN ÜBER DEM FELS (B20, GLIED D1/Boden): der Anteil der Fläche, der Boden und Bewuchs trägt — 1 − glatt(0, ½, wr)
+    // mit wr = max(Steile `felsFrei(st)`, Ausbiss), demselben Fels-Gewicht, das `felsStoffPunkt` als Farbe mischt: wo der Fels
+    // bloß liegt (wr ≥ ½, das Maß von `lagerFelsHaelt`) 0, über den Saum zum Boden auf 1. EIN Faktor für jeden Leser des
+    // Bewuchses: das Grün des Gesetzes (Stamm `_bodenGruenAt` → Halme der Nah-Wiese, Reibung, Auge) und der Maler des Rasens
+    // (`_wegeKarteMale`, st 0). Bis B20 trug der Ausbiss den Grasrest des Mixes (frei 0,9: 758 von 758 Punkten an lager:2 Grün
+    // > 0,05, Mittel 0,28) und der freie Steilfels den gemalten Rasen des Dorfs (330 von 418 Punkten, Mittel 0,78).
+    // Quelle: USGS OF 1984-0096 (Gossan-Ausbisse ohne Boden und Bewuchs, Deckung 0 %). st = 1 − n_y.
+    function felsBoden(G, st, x, y, z) {
+        const a = G && G.lager ? lagerAusbiss(G, x, y, z) : 0,
+            f = felsFrei(st);
+        return 1 - glatt(0, 0.5, f > a ? f : a);
     }
     // linear sRGB → CIELAB (D65), die Haut des Nervs
     function linLab(r, g, b) {
@@ -7715,16 +7727,18 @@
     // Munsell-Band der Quelle (Eisenhut L* 25–45, h_ab 30–80°, C* ≥ 12 · Glimmerschiefer L* 45–62, C* ≤ 12 mit Boudin-Quarz L* ≥ 70 ·
     // Bänder L* 25–70, ΔL* ≥ 15 · Schliere Chromitit L* ≤ 32 gegen Wirt L* ≥ 60, ΔL* ≥ 35).
     // → null (hält) oder der Grund
-    function lagerFelsHaelt(G, stoff, koerper, ausbiss) {
+    function lagerFelsHaelt(G, stoff, koerper, ausbiss, boden) {
         const art = G && G.lager;
         if (!art) return null;
         // B20 der Körper: längs einer Querung von vier Abständen (240 Proben) liegt Körper UND Nebengestein
         const K = koerper || LAGER_FELS.koerper[art],
             KA = LAGER_FELS.koerperAnteil,
-            ab = ausbiss || lagerAusbiss;
+            ab = ausbiss || lagerAusbiss,
+            bo = boden || felsBoden;
         let innen = 0,
             bloss = 0,
-            gedeckt = 0;
+            gedeckt = 0,
+            bewachsen = 0;
         for (let i = 0; i < 240; i++) {
             const q = (i / 240) * 4 * K.abstand,
                 x = K.steil ? q * G.cs : 0,
@@ -7736,12 +7750,16 @@
                 const a = ab(G, x, 0, z);
                 if (drin && a >= 0.5) bloss++;
                 if (!drin && a < 0.5) gedeckt++;
+                // B20 der Boden: wo der Fels bloß liegt, trägt die Fläche keinen Bewuchs (`felsBoden` = 0)
+                if (a >= 0.5 && bo(G, 0, x, 0, z) > 0.01) bewachsen++;
             }
         }
         if (!(innen / 240 >= KA[0] && innen / 240 <= KA[1]))
             return `LAGER-KÖRPER (B20 lagerKontakt) ${art}: ${((100 * innen) / 240).toFixed(0)} % der Querung im Erzkörper, außerhalb ${100 * KA[0]}–${100 * KA[1]} % (GNS 2024: Scherzone ≤ 8 m im Nebengestein)`;
         if (K.steil && !koerper && !(bloss === innen && gedeckt >= 0.5 * (240 - innen)))
             return `LAGER-AUSBISS (B20 lagerAusbiss) ${art}: ${bloss} von ${innen} Proben im Körper bloß, ${gedeckt} von ${240 - innen} im Nebengestein gedeckt — Soll alle bloß, ≥ die Hälfte gedeckt (USGS OF 1984-0096: Gossan ohne Boden)`;
+        if (bewachsen)
+            return `LAGER-BODEN (B20 felsBoden) ${art}: ${bewachsen} von ${innen} Proben im Körper tragen Boden > 0,01 — Soll 0 (USGS OF 1984-0096: Gossan-Ausbiss ohne Bewuchs, Deckung 0 %)`;
         const fn = stoff || felsLagerStoff,
             o = [0, 0, 0],
             cs = G.cs,
@@ -7812,6 +7830,9 @@
         if (!lagerFelsHaelt(G(2), null, { ...K2, maechtig: 0.05 })) v.push("ein Körper ohne Mächtigkeit feuert nicht");
         if (!lagerFelsHaelt(G(2), null, null, () => 0)) v.push("ein Gang unter Rasen feuert nicht");
         if (!lagerFelsHaelt(G(1), null, null, () => LAGER_FELS.frei)) v.push("ein Hang ohne Boden feuert nicht");
+        if (!lagerFelsHaelt(G(2), null, null, null, () => 0.1)) v.push("ein Gang unter Gras feuert nicht");
+        if (felsBoden(FELS_GEO_HEIMAT, 0, 3, 0, 5) !== 1) v.push("die flache Heimat trägt keinen Boden");
+        if (felsBoden(FELS_GEO_HEIMAT, 1, 3, 0, 5) !== 0) v.push("eine senkrechte Wand trägt Boden");
         if (lagerAusbiss(FELS_GEO_HEIMAT, 3, 0, 5) !== 0) v.push("die Heimat trägt einen Ausbiss");
         for (const a of [1, 2, 3, 4]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
         if (lagerFelsHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
@@ -14997,6 +15018,7 @@
         felsLagerStoff,
         lagerKontakt,
         lagerAusbiss,
+        felsBoden,
         lagerFelsHaelt,
         lagerFelsHaeltSelbsttest,
         FELS_GEO_HEIMAT,
