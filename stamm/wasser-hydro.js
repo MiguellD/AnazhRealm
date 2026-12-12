@@ -1322,7 +1322,7 @@ class AnazhRealm_wasser_hydro {
         if (!w || !e || !(w.n > 1) || !(e.n > 1))
             AnazhRealm._kernPflichtBruch("STOFF-ZEILE wasser/eis: die Brechzahl n");
         const n = SG.kanaele(w);
-        return { n, f0: n.map(SG.fresnel0), f0Eis: SG.kanaele(e).map(SG.fresnel0) };
+        return { n, f0: [1, 1, 1], f0Eis: SG.kanaele(e).map(SG.fresnel0) }; // PROBE B16 Wasser = Himmel
     }
     // … als Uniforms des Bilds (EIN Satz für den Wasser-Stoff und den Fern-Ring); eine geänderte Zeile wirkt sofort
     // (`_wasserOptikWirkt`, gerufen vom Schreiber der Spalten n und abbe).
