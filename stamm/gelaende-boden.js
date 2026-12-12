@@ -3671,6 +3671,12 @@ class AnazhRealm_gelaende_boden {
         const S = this.state.saeulenVorlaeufig;
         if (S && S.size)
             for (const s of S.values()) if ((x - s.x) ** 2 + (z - s.z) ** 2 < s.rr && !(y > s.krone)) return 0;
+        // DER AUSBISS TRÄGT KEINEN BODEN (B20, gelaende-core `lagerBoden` = 1 − lagerAusbiss ÷ frei): das Grün × der Anteil mit
+        // Boden — im Körper des Lagers 0, also keine Halme, kein Gras unter Rad und Fuß. Bis hier blieb der Rest-Grasanteil des
+        // Fels-Mixes (frei 0,9) über der Wache: an lager:2 trugen 758 von 758 Punkten des Ausbisses Grün > 0,05 (Mittel 0,28).
+        const GK = globalThis.__gelaendeCore;
+        const deckt = GK.lagerBoden(GK.felsGeologie(this._gelaende()), x, y, z);
+        if (!(deckt > 0)) return 0;
         // DER BELAG ZUERST (Kopf Grün der Kachel, Nami 5.12.): das Grün ist max(Wache, Rasen) × (1 − Pflaster), die Wache ≤ 1 —
         // deckt das Pflaster ganz, ist es 0, grünt der Rasen ganz, ist es der Rasen; die Farbe und der Fels-Stoff am Punkt (74 µs
         // je Zelle, `felsStoffPunkt` davon 46) fragt nur, wer zwischen beiden liegt. In Nami 58 % der Zellen Rasen, 17 % Pflaster:
@@ -3679,7 +3685,7 @@ class AnazhRealm_gelaende_boden {
         this._wegeBelagAt(x, z, B);
         // der offene Boden einer Grube trägt keine Narbe (relief5, `_wegeBelagAt` … `decke`): das Grün ist das der Decke
         if (B.pflaster >= 1 || !(B.decke > 0)) return 0;
-        if (B.rasen >= 1) return B.rasen * (1 - B.pflaster) * B.decke;
+        if (B.rasen >= 1) return B.rasen * (1 - B.pflaster) * B.decke * deckt;
         const c = this._bodenGruenFarbe || (this._bodenGruenFarbe = [0, 0, 0]);
         this._bodenFarbeAt(x, y, z, c);
         const boden = (px, pz) => {
@@ -3706,7 +3712,7 @@ class AnazhRealm_gelaende_boden {
         );
         const t = Math.max(0, Math.min(1, (c[1] - 0.5 * (c[0] + c[2])) / AnazhRealm.TERRAIN_GEOLOGY.gruenSchwelle));
         const g = t * t * (3 - 2 * t);
-        return (g > B.rasen ? g : B.rasen) * (1 - B.pflaster) * B.decke;
+        return (g > B.rasen ? g : B.rasen) * (1 - B.pflaster) * B.decke * deckt;
     }
 
     // DAS GRÜN UNTER DEM KONTAKT (fahrt-weltzeit 22.11.): das Grün des GESETZES (`_bodenGruenAt`), auf dem ein Rad, ein Fuß oder ein
