@@ -931,6 +931,20 @@ class AnazhRealm_siedlung_menge {
     // kreuzt. Wand ist nur der Bau (`_istNatur` nie: ein Stamm verdeckt keinen Menschen ganz; die Trittfläche `tritt` nie, der
     // fahrende Wagen nie); was am Ziel selbst steht (der letzte halbe Meter), auch nicht — Tisch und Bank, an denen er sitzt. Frei,
     // sobald eine Probe frei ist.
+    // DER BODEN VERDECKT AUCH (Lloyd & Egbert 2002, Horizont-Verdeckung im Gelände: wer hinter dem Kamm steht, fällt, ehe ein Bau
+    // gefragt wird): der Strahl vom Auge (E + t·(dx, dy, dz)) über das Gelände, je `SICHT.bodenSchrittM` eine Probe, ohne den
+    // ersten und den letzten halben Meter (Fuß des Auges, Fuß des Ziels). Bis hier fragte die Sicht nur den Bau: an der OMEN
+    // (Pelfmuon, Auge vor einem Hang) zählte sie 29 von 29 Gesehenen, die hinter dem Boden standen — das Bild zeigte keinen.
+    _sichtUeberBoden(E, dx, dy, dz, L) {
+        if (typeof this.getTerrainHeightAt !== "function") return true;
+        const n = Math.min(AnazhRealm.SICHT.bodenProben, Math.ceil(L / AnazhRealm.SICHT.bodenSchrittM));
+        const [t0, t1] = [0.5 / L, 1 - 0.5 / L];
+        for (let i = 0; i <= n; i++) {
+            const t = t0 + ((t1 - t0) * i) / Math.max(1, n);
+            if (this.getTerrainHeightAt(E.x + dx * t, E.z + dz * t) > E.y + dy * t) return false;
+        }
+        return true;
+    }
     _sichtFrei(x, y, z, h, K) {
         const E = K.auge;
         const kand = this._sichtKand || (this._sichtKand = []);
@@ -944,7 +958,7 @@ class AnazhRealm_siedlung_menge {
         const tEnde = 1 - 0.5 / L;
         for (const a of AnazhRealm.SICHT.proben) {
             const dy = y + a * h - E.y;
-            let frei = true;
+            let frei = this._sichtUeberBoden(E, dx, dy, dz, L);
             for (let i = 0; frei && i < kand.length; i++) {
                 const ent = kand[i];
                 if (!ent.blockerAABBs || ent._verkehrFaehrt || this._istNatur(ent)) continue;
@@ -1209,7 +1223,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // DIE SICHT (`_sieht`, bewohner4): `drehRad` weitet die Kugel je Meter Ferne (≈ 7°: die Drehung eines Takts bei schnellem Blick),
 // `proben` die Anteile der Körperhöhe, an denen der Strahl fragt (Mitte, Kopf), `freiNeuM` so weit wandern Auge oder Leib, bis
 // die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je Takt und Siedlung
-AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.5, 0.92]), freiNeuM: 0.5, freiMs: 0.6 });
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.5, 0.92]), freiNeuM: 0.5, freiMs: 0.6, bodenSchrittM: 3, bodenProben: 24 }); // prettier-ignore
 // DIE RECHNUNG FOLGT SCHIRM UND ÄNDERUNG (menge3 9.12., D9 Ankunft/Bild; DENKWEISE Satz 8, Gebot 7): ein Agent der Menge (ein Leib
 // des Satzes, ein Gerufener des Zugs) steht im Takt nur, wenn der Schirm ihn zeigt (`schirm` nicht false — ungeurteilt gilt er
 // gezeigt) oder wenn sich seit seiner letzten Rechnung etwas änderte: an ihm (`agent.t`, seine Geschichte) oder an der Welt
