@@ -381,7 +381,7 @@
     // DIE FELSWAND DER KOLLISIONSZONE (C14 platz1): EINE Wand quer zur Faltenachse, ihr Fels aus `felsGeoFalte(faltung)` — dem
     // Gesetz, das die Welt an jedem Ort mit `faltung` > 0 liest (Currie, Patnode & Trump 1962: λ ≈ 27 Bankdicken, Schenkel ≤ 60°).
     // Die harten Bänke stehen als Rippen vor (Ramsay & Huber 1987: Kompetenz-Kontrast), die Wand trägt `aStoff` 1 — das Blindpaar
-    // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
+    // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,-105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
     // Der Körper der Wand ist `felsWandZ` des Kerns (Rippe, Kehle, Scholle, Rinne) — die Wand liest ihn, sie rechnet keinen eigenen.
     const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 400, ny: 170, neige: 0.45 });
     const falte = (wirt, faltung) => {
@@ -434,6 +434,10 @@
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.name = "boden-falte";
+        // die Wand schaut zur Mittagssonne der Bühne (Süden, −z), wie die Klippe im Foto im Licht steht — die gleiche Bedingung
+        // des Paars (B22: nach Norden gewandt stand sie im Gegenlicht, linear 0,107 statt 0,222, L* 27,2 gegen ein besonntes Foto)
+        m.rotation.y = Math.PI;
+        m.position.set(2 * FALTE.x, 0, 2 * FALTE.z);
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };

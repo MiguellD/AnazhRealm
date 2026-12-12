@@ -1942,6 +1942,49 @@ var __weltLicht = (function () {
         }
         return f;
     }
+    // DAS GLIED FLÄCHE (werkzeug1 12.12., B22): was eine um β geneigte Fläche empfängt, je Anteil — die Sonne über cos θ, der Himmel
+    // über seinen Sichtfaktor (1 + cos β)/2, der Boden über (1 − cos β)/2 mit der Albedo ρ unter der Bestrahlung der Waagrechten.
+    // Liu & Jordan 1963 (Solar Energy 7, 53): E(β) = S·cos θ + D·(1 + cos β)/2 + ρ·G·(1 − cos β)/2; die senkrechte Wand sieht ½ Himmel, ½ Boden.
+    function einfallGeneigt(sonneN, cosTheta, himmelH, rho, globalH, cosBeta) {
+        const sonne = sonneN * Math.max(0, cosTheta);
+        const himmel = (himmelH * (1 + cosBeta)) / 2;
+        const boden = (rho * globalH * (1 - cosBeta)) / 2;
+        return { sonne, himmel, boden, summe: sonne + himmel + boden };
+    }
+    // DER NERV DER FLÄCHE (die Ratsche): der Rückstrahl, den die Bühne der Schattenwand reicht (Strahldichte L des Grunds, π·L =
+    // ρ·G), hält Liu & Jordan — 0 ≤ π·L ≤ G je Kanal (ein Grund gibt nie mehr zurück, als er empfängt) und ±1 % am Gesetz.
+    // Gelesen, wo `lichtNachWurf` die Uniform setzt (O(1)); reißt er, empfängt jede Wand der Bühne falsch.
+    function flaecheEmpfaengt(L, rho, globalH) {
+        for (let c = 0; c < 3; c++) {
+            const g = globalH[c];
+            const soll = einfallGeneigt(0, 0, 0, rho[c], g, -1).boden;
+            const ist = Math.PI * L[c];
+            if (Number.isFinite(ist) && ist >= 0 && ist <= g * 1.0001 && Math.abs(ist - soll) <= 0.01 * Math.max(soll, 1e-6)) continue;
+            const msg = `welt-licht.flaecheEmpfaengt: Rückstrahl π·L ${ist} statt ρ·G ${soll} (Kanal ${c}, G ${g}; Schwelle ±1 %, 0 ≤ π·L ≤ G, Liu & Jordan 1963) · Täter welt-licht.js lichtNachWurf (werkzeug1)`;
+            const melde = typeof globalThis !== "undefined" && globalThis._bruchMelden;
+            if (typeof melde === "function") melde("welt-licht.flaecheEmpfaengt", msg);
+            else console.warn("[BRUCH] " + msg);
+            return false;
+        }
+        return true;
+    }
+    // der Selbsttest: die senkrechte Wand unter Mittagssonne (½ Himmel, ½ Boden) und der Rückstrahl der Bühne still, ein Grund
+    // heller als sein Licht (ρ 1,2) und ein NaN feuern
+    function flaecheProbe() {
+        const f = [];
+        const melde = globalThis._bruchMelden;
+        globalThis._bruchMelden = () => {};
+        try {
+            const w = einfallGeneigt(1, 0.5, 0.2, 0.2, 1, 0);
+            if (Math.abs(w.himmel - 0.1) > 1e-9 || Math.abs(w.boden - 0.1) > 1e-9 || Math.abs(w.sonne - 0.5) > 1e-9) f.push(`Wand ${JSON.stringify(w)}`);
+            if (!flaecheEmpfaengt([0.2 / Math.PI, 0.2 / Math.PI, 0.2 / Math.PI], [0.2, 0.2, 0.2], [1, 1, 1])) f.push("Rückstrahl ρ 0,2 feuert");
+            if (flaecheEmpfaengt([1.2 / Math.PI, 0, 0], [1.2, 0, 0], [1, 1, 1])) f.push("Grund ρ 1,2 still");
+            if (flaecheEmpfaengt([NaN, 0, 0], [0.2, 0, 0], [1, 1, 1])) f.push("NaN still");
+        } finally {
+            globalThis._bruchMelden = melde;
+        }
+        return f;
+    }
     // DIE WOLKE DER KUPPEL in Richtung `dir` (normiert) vom Auge: der Strahl trifft die Schale der Schicht (`wolkenWeg`, in h), der
     // Ort auf der flachen Karte des Wurfs ist dir.xz · s ÷ ((1 + projY) · h) plus der Ort des Auges (`auge.xz / ((1 + projY) · hoeheM)`)
     // — die Kuppel zeigt die Wolke dort, wo ihr Schatten fällt, und ihr Zug ist in jeder Höhe der des Schattens (bis 12.12. die
@@ -3097,8 +3140,12 @@ var __weltLicht = (function () {
             sonne.intensity = B.staerke = staerkeKlar * d;
             if (!B.bestrahlung) return;
             const [Eh, Es] = B.bestrahlung;
-            RS.boden.value.set(...bodenTon.map((v, c) => (v * (Eh[c] + Es[c] * d)) / Math.PI));
+            const G = Eh.map((h, c) => h + Es[c] * d);
+            // der Rückstrahl ist der Boden-Anteil von Liu & Jordan an der Senkrechten, doppelt (Sichtfaktor ½), durch π
+            const L = bodenTon.map((v, c) => (2 * einfallGeneigt(0, 0, 0, v, G[c], 0).boden) / Math.PI);
+            RS.boden.value.set(...L);
             RS.an.value = 1;
+            flaecheEmpfaengt(RS.boden.value.toArray(), bodenTon, G);
         };
         // DER HIMMEL AN SEINEM ORT: der Zustand in die Uniforms, die Tafel neu gemalt (EIN Schirm-Pass, nur bei Wechsel — die
         // Bühne steht, ihre Wolken ziehen nicht; der Ort des Auges auf der Schicht ist der der Bühne, das Werk wenige Meter daneben
@@ -4972,6 +5019,9 @@ var __weltLicht = (function () {
         wolkenVersatz,
         wolkeTrifftSchicht,
         wolkenWegProbe,
+        einfallGeneigt,
+        flaecheEmpfaengt,
+        flaecheProbe,
         GLANZ_RAUHEIT,
         wolkenFeld,
         deckungWolkenlos,
