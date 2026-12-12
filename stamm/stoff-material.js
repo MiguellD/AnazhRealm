@@ -696,6 +696,19 @@ class AnazhRealm_stoff_material {
         AnazhRealm._zweigMemo = { T, fn };
         return fn;
     }
+    // DER ZWEIG MIT VIER WERTEN (B19): der Fein-Term des Felsens trägt als vierten den Körper der Wand (`felsWand`, außerhalb 0)
+    static _zweig4TSL(T) {
+        if (AnazhRealm._zweig4Memo && AnazhRealm._zweig4Memo.T === T) return AnazhRealm._zweig4Memo.fn;
+        const fn = T.Fn(([inhalt, gewicht]) => {
+            const v = T.vec4(1, 1, 1, 0).toVar("zweig4");
+            T.If(gewicht.greaterThan(1e-3), () => {
+                v.assign(inhalt);
+            });
+            return v;
+        });
+        AnazhRealm._zweig4Memo = { T, fn };
+        return fn;
+    }
 
     // DAS MITTEL EINER FORM DES RAUSCHENS (E[form(n)] über gelaende-core `rauschRaum`, dasselbe Rauschen wie der Atlas): wohin ein Term
     // geht, dessen Oktave der Pixel nicht mehr trägt (`_substanceCharacter`, Quílez 2013: eine ungetragene Oktave ist ihr Mittel) —
@@ -1197,6 +1210,8 @@ class AnazhRealm_stoff_material {
         let _moosHohlGelesen = false; // der Nerv `moosHohlHaelt` fragt, ob `mat.aoNode` ihn las
         let _moosPolster = null; // die Höhe des Moos-Polsters als Kipp der Normale (`_terrainGeologyAlbedo` → `polster`)
         let _moosPolsterGelesen = false; // der Nerv `moosReliefHaelt` fragt, ob die Normale ihn las
+        let _felsRelief = null; // der Körper der Felswand als Höhe (`_terrainGeologyAlbedo` → `felsRelief`, gelaende-core `felsWand`)
+        let _felsReliefGelesen = false; // der Nerv `felsReliefHaelt` fragt, ob die Normale ihn las
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
         let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
@@ -1391,6 +1406,7 @@ class AnazhRealm_stoff_material {
                             _wieseGrund = _terrRough.gruen || null;
                             _moosHohl = _terrRough.hohl || null;
                             _moosPolster = _terrRough.polster || null;
+                            _felsRelief = _terrRough.felsRelief || null;
                         }
                     } else if (opts.pflanzenStoff) {
                         // Vegetation (Rinde + Laub) trägt die Per-Vertex-Albedo EXPLIZIT als colorNode (VOR der Response) —
@@ -2484,6 +2500,29 @@ class AnazhRealm_stoff_material {
                         }
                         _mikroH = [_mk.hoehe, _mkKorn];
                     }
+                    // DER KÖRPER DER FELSWAND (B19; Mikkelsen 2010 „Bump Mapping Unparametrized Surfaces on the GPU“: n' = n − ∇ₛh,
+                    // der Flächengradient aus den Ableitungen des Schirms, ohne Tangenten): Rippe 1,35 m und Kehle 0,66 m der Bänke
+                    // (Ramsay 1974), Versatz der Schollen und Rinnen kippen die Normale; bis hier stand die Wand als glatte Haut.
+                    // Die Neigung des Kipps hält `FELS_RELIEF_KIPP` (eine Kante der Scholle ist im Pixel ein Sprung, kein Gradient).
+                    if (_felsRelief) {
+                        const _h = _felsRelief.hoehe;
+                        const _px = _Tn.dFdx(_Tn.positionWorld),
+                            _py = _Tn.dFdy(_Tn.positionWorld);
+                        const _r1 = _Tn.cross(_py, _nWahr),
+                            _r2 = _Tn.cross(_nWahr, _px);
+                        const _det = _Tn.dot(_px, _r1);
+                        const _detS = _Tn.select(_det.lessThan(0), _Tn.min(_det, -1e-9), _Tn.max(_det, 1e-9));
+                        const _grad = _r1
+                            .mul(_Tn.dFdx(_h))
+                            .add(_r2.mul(_Tn.dFdy(_h)))
+                            .div(_detS);
+                        const _kappe = _Tn.min(
+                            1,
+                            _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6))
+                        );
+                        _baseN = _baseN.sub(_grad.mul(_kappe));
+                        _felsReliefGelesen = true;
+                    }
                     // DIE PFÜTZE (wetter.K2, `_pfuetzeKnoten`): ihr Spiegel steht waagrecht über der Mulde, im Regen kippen ihn die
                     // Ringe der Tropfen — die Normale des Bodens geht mit ihrer Deckung in die des Wassers über
                     if (opts.geomorph) {
@@ -2557,6 +2596,8 @@ class AnazhRealm_stoff_material {
             if (_hohlBruch) this._bruchMelden(_hohlBruch);
             const _polsterBruch = AnazhRealm.moosReliefHaelt(_moosPolster, _moosPolsterGelesen);
             if (_polsterBruch) this._bruchMelden(_polsterBruch);
+            const _felsBruch = AnazhRealm.felsReliefHaelt(_felsRelief, _felsReliefGelesen);
+            if (_felsBruch) this._bruchMelden(_felsBruch);
             if (_mikroH) this._mikroStoff(THREE.TSL, mat, ..._mikroH, "erde");
             // DAS LICHT DES AUGES (K02a, K15, K11 — `_dayNightApplyAugenLicht`, `AUGEN_LICHT`) ist ein Platz des Licht-Pools mit
             // Himmels-Ersatz: es trägt nur, wo der Himmel fehlt — der Boden reicht dem Pool seine Himmels-Sicht (`aHimmel`) unten
@@ -2904,6 +2945,35 @@ class AnazhRealm_stoff_material {
     // NERV DES MOOS-RELIEFS (B15a): das Polster `{ kipp, deckung, hoeheM }` (`_terrainGeologyAlbedo`) hat Höhe — ±2σ seiner
     // Oktaven-Summe liegt im Band des Federmooses (Tesky 1992, USDA FEIS: Pleurozium-Teppich 3–10 cm) und die Normale liest
     // seinen Kipp. Sonst ist die Decke wieder Stoff ohne Relief. O(1) auf den Zahlen des Baus; → Bruch-Text | null.
+    // NERV DES KÖRPERS DER FELSWAND (B19): der Körper `{ hoehe, geo }` (`_terrainGeologyAlbedo`) erreicht die Normale, und seine
+    // Spanne an der Lage des Orts (32 Proben des Gesetzes `felsWandZ` auf 170 m) liegt im Band `felsWandHaelt` (Rippe + Kehle,
+    // Ramsay 1974, bis Bank + Scholle + Rinne). Sonst ist die Wand wieder eine glatte Haut. O(1) je Bau; → Bruch-Text | null.
+    static felsReliefHaelt(relief, normaleLiest) {
+        if (!relief) return null;
+        const ort = "FELS-RELIEF (stamm/stoff-material.js, B19)";
+        if (!normaleLiest) return `${ort}: der Körper der Wand erreicht die Normale nicht`;
+        const GK = globalThis.__gelaendeCore,
+            G = relief.geo();
+        let lo = Infinity,
+            hi = -Infinity;
+        for (let i = 0; i < 32; i++) {
+            const h = GK.felsWandZ(G, i * 5.3, 40 + i * 0.7, i * 1.9);
+            lo = Math.min(lo, h);
+            hi = Math.max(hi, h);
+        }
+        const grund = GK.felsWandHaelt(lo, hi);
+        return grund ? `${ort}: ${grund}` : null;
+    }
+    // DER SELBSTTEST: ohne Körper still, ein Körper ohne Leser feuert, der Körper der Falte mit Leser bleibt still. → [] | Verstöße
+    static felsReliefHaeltSelbsttest() {
+        const v = [];
+        const GK = globalThis.__gelaendeCore;
+        const falte = { hoehe: null, geo: () => GK.felsGeoFalte(1, 0, 0) };
+        if (AnazhRealm.felsReliefHaelt(null, false)) v.push("ohne Körper feuert");
+        if (!AnazhRealm.felsReliefHaelt(falte, false)) v.push("der ungelesene Körper feuert nicht");
+        if (AnazhRealm.felsReliefHaelt(falte, true)) v.push("die Falte feuert");
+        return v;
+    }
     static moosReliefHaelt(polster, normaleLiest) {
         if (!polster) return null;
         const [lo, hi] = AnazhRealm.MOOS_POLSTER.band;
@@ -4180,12 +4250,19 @@ class AnazhRealm_stoff_material {
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
                 .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
-                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
+                    const _G = { te, cs, sn, amp, k };
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G);
+                    // DER KÖRPER DER WAND (B19, gelaende-core `felsWand`): Rippe, Kehle, Scholle und Rinne aus DERSELBEN Lage
+                    return _T.vec4(
+                        _f.bank,
+                        _f.kante,
+                        GK.schuttKorn(_O, x, z),
+                        GK.felsWand(_O, _G, x, y, z, null, _f.lage)
+                    );
                 })
                 .setLayout({
                     name: "felsFein",
-                    type: "vec3",
+                    type: "vec4",
                     inputs: [
                         { name: "x", type: "float" },
                         { name: "y", type: "float" },
@@ -4198,10 +4275,13 @@ class AnazhRealm_stoff_material {
                         { name: "k", type: "float" },
                     ],
                 });
-            const _feinV = AnazhRealm._zweigTSL(_T)(
+            const _feinV = AnazhRealm._zweig4TSL(_T)(
                 _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
                 _gate
             );
+            // DER KÖRPER DER WAND reist als HÖHE (m, über der Masche) an die Normale des Bodens (`_baseN`, Mikkelsen 2010): mit dem
+            // Gewicht des Felsens und der Blende der Bänke (`fern`); die Spanne des Gesetzes an der Lage des Orts hält der Nerv
+            if (roughOut) roughOut.felsRelief = { hoehe: _feinV.w.mul(_rockW.mul(_gRock)).mul(_nahB), geo: _geoLage };
             // die Decke (B15a, `GK.moosDecke`): unter dem Moos gehen Bank/Kante des Felsens und das Korn des Gerölls zur 1 — der
             // Teppich liegt über Fuge und Kiesel, seine Grenze folgt dem Fleck, nie der Zelle (vorher Stein × Polster, doppelt)
             const _deckeM = _T.float(1).sub(_keinMoos);
@@ -5049,6 +5129,9 @@ AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
 // DIE HÖHE DES MOOS-POLSTERS (B15a; Tesky 1992, USDA FEIS Pleurozium schreberi: Teppich 3–10 cm): ±2σ der Oktaven-Summe
 // (Buckel · Kissen · Wedel · Spross) spannen `hoehe` m, `band` hält der Nerv `moosReliefHaelt`
 AnazhRealm.MOOS_POLSTER = Object.freeze({ hoehe: 0.065, band: Object.freeze([0.03, 0.1]) });
+// DIE KAPPE DES KIPPS DER FELSWAND (B19, `felsRelief`): |∇ₛh| ≤ tan 45° — die Stirn einer Rippe kippt die Normale höchstens
+// so weit, wie die Freilegung selbst reicht (`felsFrei` voll bei 45°); K1 mit tan 70° gab harte Gesimse, Pc 83 → 94 %
+AnazhRealm.FELS_RELIEF_KIPP = 1.0;
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des
