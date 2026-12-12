@@ -1231,6 +1231,13 @@ class AnazhRealm_stoff_karte {
                 tZuletzt: W.tA, // der erste Abstand trägt das Leeren der Reihen
                 zeilen: [], // je Takt des Bakes: [s, CPU ms, Blicke, Zeichen-Aufrufe, KB hoch, Karten, Scheiben der Ablage, Bild ms]
                 gpu: [], // je Auftrag der Karte: ms vom Binden bis zur Quittung
+                // die Arbeit der Karte in Σ (A46b, `karteArbeitJeBild`): ms Haupt-Faden · ms GPU der Ablage · ms der Bakes und ihre
+                // Zahl · die gezeichneten Bilder beim Anlegen (die Leine) · die Bildzeit davor
+                arbeitMs: 0,
+                gpuMs: 0,
+                backSum: 0,
+                bild0: this._gpuLeine ? this._gpuLeine.gerendert : -1,
+                bildVor: this.state.perfSense ? Math.round(this.state.perfSense.frameMs) || 0 : 0,
             })
         );
     }
@@ -1241,6 +1248,7 @@ class AnazhRealm_stoff_karte {
         const hoch = U ? U.b16K[1] + U.b256K[1] + U.b2M[1] + U.gross[1] : 0;
         const dc = (rend.info && rend.info.render && rend.info.render.drawCalls) || 0;
         if (!a) return { t: performance.now(), blicke: at.blickeN | 0, scheiben: at.scheibenN | 0, dc, hoch };
+        buch.arbeitMs += performance.now() - a.t; // die Summe trägt jeden Takt, auch über dem Deckel der Zeilen
         if (buch.zeilen.length >= 4000) return null;
         at.blickBuch = buch;
         const ps = this.state.perfSense;
@@ -1264,7 +1272,23 @@ class AnazhRealm_stoff_karte {
     // die ms je neu gebackener Karte (der Bake, `_karteWeltBacken`: ein Ruf, dessen Wert niemand nimmt — nie ein Glied des Gesetzes)
     _karteWechselGebacken(at, z, ms) {
         const W = at.gesetzWechsel;
-        if (W && W.buch) W.buch.backMs.push(this._karteImBlick(z) ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
+        if (!W || !W.buch) return;
+        W.buch.backMs.push(this._karteImBlick(z) ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
+        W.buch.backSum += Math.abs(ms);
+    }
+    // DIE SCHEIBE, DIE DIE KARTE IM BLICK BRAUCHT (A46b, der Leser von BLICK_SCHEIBE in dirigent-takt): die offene Arbeit der Karten
+    // im Schirm (ihre Zahl × ms je Bake bisher) über die Restzeit bis zum Ziel (`KARTE_WECHSEL_ZIEL` der Grenze; der Rest trägt die
+    // Ablage der GPU) in der gemessenen Bildzeit (`blickScheibeMs`, rein) — 0 ohne Karte im Blick oder ohne einen Bake
+    _karteBlickScheibe() {
+        const W = this._kartenAtlas && this._kartenAtlas.gesetzWechsel;
+        const n = AnazhRealm.karteBlickOffen(W);
+        const B = n > 0 ? W.buch : null;
+        if (!B || !(B.backMs.length > 0)) return 0;
+        const ps = this.state.perfSense;
+        const restS = AnazhRealm.KARTE_WECHSEL_S * AnazhRealm.KARTE_WECHSEL_ZIEL - (performance.now() - W.t0) / 1000;
+        const ms = AnazhRealm.blickScheibeMs((n * B.backSum) / B.backMs.length, restS, ps ? ps.frameMs : 0);
+        if (!(W.scheibeMax >= ms)) W.scheibeMax = Math.round(ms);
+        return ms;
     }
     _karteWechselWarte(buch, z, e) {
         if (e === true) return;
@@ -1314,7 +1338,19 @@ class AnazhRealm_stoff_karte {
         if (o.offen === 0) W.fertigS = s;
         // die Lesung des Wechsels (A46a, `karteWechselZeile`): gebacken n · im Schirm gelegt bis s — ohne Neubau „aus dem Gedächtnis“
         W.gebacken = buch.backMs.length;
+        // … und die Arbeit der Karte je gezeichnetes Bild (A46b, `karteArbeitJeBild`, rein): die Zahl, aus der die Scheibe folgt
+        const L = this._gpuLeine;
+        W.jeBild = L && buch.bild0 >= 0 ? AnazhRealm.karteArbeitJeBild(buch.arbeitMs, buch.gpuMs, L.gerendert - buch.bild0, ((t - W.t0) - W.standMs) / 1000) : null; // prettier-ignore
+        if (W.jeBild) [W.jeBild.vor, W.jeBild.scheibe] = [buch.bildVor, W.scheibeMax | 0];
         W.zeile = AnazhRealm.karteWechselZeile(W, W.gebacken);
+        // DER NERV DER ARBEIT JE BILD (`karteArbeitRiss`, rein, O(1)): nimmt die Karte im Mittel mehr als das Anderthalbfache der höchsten
+        // Scheibe, die das Gesetz ihr bei dieser Bildzeit gibt, hält sie ihre Frist nicht — EINMAL je Wechsel
+        const ueber =
+            !W.arbeitRiss && W.jeBild && AnazhRealm.karteArbeitRiss(W.jeBild.cpu, W.jeBild.bildMs, W.jeBild.bilder);
+        if (ueber) {
+            W.arbeitRiss = true;
+            this._bruchMelden(`KARTE UEBER IHRER SCHEIBE: ${ueber} · Täter: stamm/stoff-karte.js _karteWeltReihe (Frist bis) · Gesetz blickScheibeMs`); // prettier-ignore
+        }
         // DER NERV DES WECHSELS (`karteWechselRiss`, rein, O(1)): steht eine Karte im Schirm nach der Grenze noch unter dem alten Gesetz,
         // meldet er sich EINMAL je Wechsel mit der Zahl
         const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm, AnazhRealm.karteWechselWo(o.wo, buch.frist)); // prettier-ignore
@@ -2425,6 +2461,7 @@ class AnazhRealm_stoff_karte {
     // die gemessene GPU-Zeit einer Scheibe: ins Buch des Wechsels (`ablageGpu`, [ms, Modell]) und an den Nerv (`karteScheibeRiss`)
     _karteScheibeGemessen(at, ms, modell) {
         const W = at.gesetzWechsel && at.gesetzWechsel.buch;
+        if (W && ms >= 0) W.gpuMs += ms;
         if (W && (W.ablageGpu || (W.ablageGpu = [])).length < 4000)
             W.ablageGpu.push([+ms.toFixed(2), +modell.toFixed(2)]);
         // das Gerät in Σ (abklingend, `KARTE_GERAET`): die Zeit, die die Ablage am Gerät kostet, gegen ihr Modell (`karteGeraetFaktor`)
@@ -3109,7 +3146,27 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     ` · im Schirm ${W.imSchirm | 0} gelegt bis ${W.imSchirmS == null ? "offen" : W.imSchirmS + " s"}` +
     ` · alle bis ${W.fertigS == null ? "offen" : W.fertigS + " s"}` +
     ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
-    (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`);
+    (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`) +
+    (W.jeBild
+        ? ` · Karte je Bild ${W.jeBild.cpu.toFixed(1)} ms Haupt-Faden · ${W.jeBild.gpu.toFixed(1)} ms GPU · Bild ${W.jeBild.bildMs.toFixed(1)} ms` +
+          ` (vorher ${W.jeBild.vor | 0}) · ${W.jeBild.jeS.toFixed(1)} Bilder/s · Scheibe bis ${W.jeBild.scheibe | 0} ms`
+        : "");
+// DIE ARBEIT DER KARTE JE BILD (A46b, rein, O(1)): Σ ms Haupt-Faden und Σ ms GPU der Ablage über die gezeichneten Bilder des Wechsels,
+// dazu die Bildzeit und die Bilder je Sekunde (ohne die Sekunden, in denen der Takt stand) — die Zahl, an der die feste Scheibe von
+// 10 ms je Bild an der Radeon (13 Bilder/s → 130 ms/s für 29 × 83 ms Bake) als 17,7 s im Schirm stand → null ohne Bild
+AnazhRealm.karteArbeitJeBild = (arbeitMs, gpuMs, bilder, sek) =>
+    bilder > 0 && sek > 0
+        ? { cpu: arbeitMs / bilder, gpu: gpuMs / bilder, bildMs: (sek * 1000) / bilder, jeS: bilder / sek, bilder }
+        : null;
+// DER NERV DER ARBEIT (A46b, rein, O(1)): ab 100 Bildern nimmt die Karte im Mittel mehr als 1,5 × die höchste Scheibe, die
+// `blickScheibeMs` bei dieser Bildzeit gibt (die Bakes sind Stücke, das längste trug 142 ms) → "" oder der Bruch
+AnazhRealm.karteArbeitRiss = (cpuJeBild, bildMs, bilder) => {
+    const F = AnazhRealm.TAKT_FRIST;
+    const hoch = Math.min(F.blickHoch, F.blick + F.blickBild * bildMs);
+    return bilder >= 100 && cpuJeBild > 1.5 * hoch
+        ? `Karte ${cpuJeBild.toFixed(1)} ms je Bild über 1,5 × ${hoch.toFixed(1)} ms Scheibe (Bild ${bildMs.toFixed(1)} ms, ${bilder | 0} Bilder)`
+        : "";
+};
 // DIE GABE DER ABLAGE IN DER ZEIT DES GERÄTS (A46a, rein): das Modell der Scheibe (`usJeGruppe`) ist eine Decke, die GPU misst jede Scheibe
 // (`_karteScheibeGemessen`, Zeitstempel) — an der OMEN lag sie bei 0,535 des Modells (2 046 Scheiben, Σ 5 093 ms gemessen zu 9 423 ms im
 // Modell), und jedes Bild trug so 18 statt 34 ms Ablage: die 32 Karten im Schirm lagen nach 21,3 s. Die Gabe je Bild zählt die gemessene
@@ -3144,6 +3201,9 @@ AnazhRealm.karteWechselD2 = (d2, wechselOffen, imBlick) => (wechselOffen === tru
 // DIE GRENZE DES WECHSELS (Nielsen 1993, Usability Engineering: 10 s hält die Aufmerksamkeit an einer Aufgabe) — so lange darf eine Karte im
 // Schirm nach einem Gesetz-Wechsel ihre alte Schicht zeigen
 AnazhRealm.KARTE_WECHSEL_S = 10;
+// das Ziel der Scheibe im Blick als Anteil der Grenze (A46b, `_karteBlickScheibe`): die Bakes der Karten im Schirm sollen bei 8 s stehen,
+// die letzten 2 s trägt die Ablage der GPU (34 ms je Bild, `KARTE_ABLAGE.bildMs`) der zuletzt gebackenen
+AnazhRealm.KARTE_WECHSEL_ZIEL = 0.8;
 // der Nerv (rein, O(1)): `s` Sekunden seit dem Wechsel, `imSchirm` jetzt alt im Schirm, `anfang` alt im Schirm beim Wechsel → "" oder der Bruch
 // `wo` (optional, `karteWechselWo`): wo sie warten
 AnazhRealm.karteWechselRiss = (s, imSchirm, anfang, wo) =>
@@ -3307,6 +3367,34 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("der Nerv der Scheibe feuert ohne Bruch (300 von 1 507 · 49 von 50)");
     if (!/Takt stand 1200 ms$/.test(AnazhRealm.karteWechselZeile({ ...WZ, standMs: 1200 }, 62)))
         f.push("karteWechselZeile nennt nicht, wie lange der Takt stand");
+    // A46b: die Arbeit je Bild (Radeon: 13 Bilder/s, 10 ms Scheibe) · die Scheibe als Anteil der Bildzeit · der Nerv der Arbeit
+    const JB = AnazhRealm.karteArbeitJeBild(2300, 900, 230, 17.7);
+    if (!JB || Math.abs(JB.cpu - 10) > 1e-9 || Math.abs(JB.bildMs - 76.96) > 0.01 || Math.abs(JB.jeS - 12.99) > 0.01)
+        f.push(`karteArbeitJeBild rechnet ${JSON.stringify(JB)} — Soll cpu 10 · Bild 76,96 ms · 12,99 Bilder/s`);
+    if (AnazhRealm.karteArbeitJeBild(10, 0, 0, 1) !== null) f.push("karteArbeitJeBild rechnet ohne Bild");
+    if (
+        !/Karte je Bild 10\.0 ms Haupt-Faden/.test(
+            AnazhRealm.karteWechselZeile({ ...WZ, jeBild: { ...JB, vor: 70, scheibe: 25 } }, 62)
+        )
+    )
+        f.push("karteWechselZeile nennt die Arbeit der Karte je Bild nicht");
+    const SM = AnazhRealm.blickScheibeMs;
+    // Radeon: 29 × 83 ms offen, Bild 77 ms: 8 s Rest → 23,17 ms; 6 s Rest → 30,9 ms, Decke 10 + 0,2 × 77 = 25,4; OMEN 16 ms Bild,
+    // 2 s Rest → Decke 13,2; ohne Arbeit 10
+    const SR = [SM(2407, 8, 77), SM(2407, 6, 77), SM(2407, 2, 16), SM(0, 8, 77)];
+    if (
+        Math.abs(SR[0] - 23.166) > 0.01 ||
+        Math.abs(SR[1] - 25.4) > 1e-9 ||
+        Math.abs(SR[2] - 13.2) > 1e-9 ||
+        SR[3] !== 10
+    )
+        f.push(`blickScheibeMs ${SR.join(" · ")} — Soll 23,17 · 25,4 · 13,2 · 10`);
+    if (SM(500, 8, 77) !== 10 || SM(1e6, -3, 400) !== 50 || SM(100, 8, NaN) !== 10)
+        f.push("blickScheibeMs verlässt [Normal 10, High 50] oder rechnet ohne Bildzeit");
+    if (!AnazhRealm.karteArbeitRiss(40, 77, 200))
+        f.push("provoziert (40 ms je Bild bei Scheibe 25,4): der Nerv der Arbeit schweigt");
+    if (AnazhRealm.karteArbeitRiss(20, 77, 200) || AnazhRealm.karteArbeitRiss(40, 77, 50))
+        f.push("der Nerv der Arbeit feuert ohne Bruch (20 ms · 50 Bilder)");
     const GF = AnazhRealm.karteGeraetFaktor;
     if (GF(50, 99) !== 1 || GF(5093, 9423) !== 5093 / 9423 || GF(9000, 3000) !== 1 || GF(1, 1000) !== 0.25)
         f.push(

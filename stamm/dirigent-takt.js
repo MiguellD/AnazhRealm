@@ -3214,7 +3214,8 @@ class AnazhRealm_dirigent_takt {
     // Pflicht-Stück (`_pflichtBlind`, 3 ms): das Werk der Liste Daetert (Meister-Welt 6.12., 15 Bilder/s) ≈ 1,5 ms je Takt, 7 402
     // Takte vom Beginn bis die Liste lebte, die ersten Leute standen 672 s nach dem Laden.
     // Das Band: Unity `Application.backgroundLoadingPriority` — die Zeit je Bild, die alle Lade-Arbeit im Haupt-Faden nehmen
-    // darf: Low 2 · BelowNormal 4 · Normal 10 · High 50 ms (die Scheibe hier: Normal, solange Arbeit im Blick offen ist).
+    // darf: Low 2 · BelowNormal 4 · Normal 10 · High 50 ms (die Scheibe hier: Normal, solange Arbeit im Blick offen ist; trägt
+    // ein Buch eine Frist, ein Anteil der Bildzeit bis High — `_blickScheibeMs`, A46b).
     _bauBlickGang(T, W) {
         let bis = 0;
         for (let k = 0; k < W.length; k += 3) {
@@ -3222,7 +3223,7 @@ class AnazhRealm_dirigent_takt {
             if (wer === null || !this._bauerImBlick(wer)) continue;
             const [lauf, a] = [W[k + 1], W[k + 2]];
             const start = this._perfSenseLap("_bauPflichtGang", true);
-            if (!bis) bis = Math.max(start, T.bis) + AnazhRealm.TAKT_FRIST.blick;
+            if (!bis) bis = Math.max(start, T.bis) + this._blickScheibeMs();
             if (start >= bis) break;
             const h = this._bauHungerVon(wer);
             W[k] = null;
@@ -3236,6 +3237,12 @@ class AnazhRealm_dirigent_takt {
             T.vortritt = null;
             this._bauNachFrist(T, h, this._perfSenseLap(wer, true) - start);
         }
+    }
+    // die Scheibe des Blicks dieses Takts (A46b): die größte, die ein Leser in BLICK_SCHEIBE nennt, wenigstens TAKT_FRIST.blick
+    _blickScheibeMs() {
+        let ms = AnazhRealm.TAKT_FRIST.blick;
+        for (const f of AnazhRealm.BLICK_SCHEIBE) ms = Math.max(ms, f(this) || 0);
+        return ms;
     }
     // DAS STÜCK EINES LESERS OHNE TOR (der Knoten-Bau im Render: sein Gang liegt im Bild, nie im Planer): vor der Frist geht es
     // immer; nach ihr (`nach`) nur sein erstes dieser Aufgabe — und im Spiel nur, wenn das EINE Pflicht-Stück des Takts noch frei
@@ -4108,7 +4115,28 @@ AnazhRealm.TAKT_FRIST = Object.freeze({
     stueckAb: 0.25,
     vortritt: 3,
     blick: 10,
+    blickHoch: 50,
+    blickBild: 0.2,
+    blickRestS: 1,
 });
+// DIE SCHEIBE DES BLICKS IST EIN ANTEIL DER BILDZEIT (A46b, rein, O(1)): eine feste Zahl ms je Bild gibt einem Gerät mit 13 Bildern/s
+// 130 ms Arbeit je Sekunde, einem mit 60 Bildern/s 600 — an der Radeon standen so 29 Karten × 83 ms erst nach 17,7 s (Grenze 10 s,
+// Nielsen 1993). Die Scheibe ist die offene Arbeit `offenMs` über die Restzeit `restS` (wenigstens `blickRestS`), umgerechnet in die
+// gemessene Bildzeit `bildMs` — nie unter `blick` (Unity 2024 backgroundLoadingPriority Normal 10 ms), nie über `blickHoch` (High 50 ms)
+// und nie über `blick` + `blickBild` × Bildzeit (das Bild wird im Wechsel höchstens um ein Fünftel länger; Epic 2025: Lade-Budgets
+// folgen der Bildzeit, nicht einer festen Zahl). Ohne Arbeit oder ohne Bildzeit gilt `blick` → ms je Takt
+AnazhRealm.blickScheibeMs = (offenMs, restS, bildMs) => {
+    const F = AnazhRealm.TAKT_FRIST;
+    if (!(offenMs > 0) || !(bildMs > 0)) return F.blick;
+    const w = (offenMs * bildMs) / (Math.max(restS, F.blickRestS) * 1000);
+    return Math.min(Math.max(F.blick, w), Math.min(F.blickHoch, F.blick + F.blickBild * bildMs));
+};
+// DIE LESER DER SCHEIBE (A46b, `_blickScheibeMs`): je Buch, dessen Arbeit im Blick eine Frist trägt, EINE Zeile — sie nennt die Scheibe,
+// die seine offene Arbeit braucht (0: keine); das Tor gibt allen Blick-Bauern dieses Takts die größte, wenigstens `TAKT_FRIST.blick`
+AnazhRealm.BLICK_SCHEIBE = Object.freeze([
+    // die Karte im offenen Wechsel des Gesetzes (stoff-karte `_karteBlickScheibe`)
+    (w) => w._karteBlickScheibe(),
+]);
 // DER BLICK EINES BAUERS (bewohner13, `_bauerImBlick`): je Bauer des Tors, dessen Gang nimmt, was der Schirm zeigt, EINE Zeile —
 // sein Leser zählt die offene Arbeit im Blick. Zählt er > 0, gehört ihm die Scheibe des Blicks je Takt (`_bauBlickGang`,
 // TAKT_FRIST.blick), und unter dem Ladeschirm baut er ohne Frist (`_bauFrist`, P1b). Ein Buch, das eine Menge gebiert (Leute,
