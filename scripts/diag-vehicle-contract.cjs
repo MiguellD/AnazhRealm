@@ -136,15 +136,34 @@ function tafelWand() {
     // 1) Alle Fälle bauen + fingerprinten (und Determinismus im Lauf: doppelt bauen).
     const actual = vertragIst(CASES, buildCase, check, caseKey);
 
-    // 2) Seed-Semantik (cv:3): die GEOMETRIE ist seed-invariant.
-    let seedInv = true;
-    for (const g of GATTUNGEN)
-        if (
-            fingerprint(VC.buildInstance(g, 7, 0), true).sha256 !==
-            fingerprint(VC.buildInstance(g, 12345, 0), true).sha256
-        )
-            seedInv = false;
-    check("Seed-Invarianz der Geometrie: seed 7 == seed 12345 je Gattung (kein stochastischer Term)", seedInv);
+    // 2) Seed-Semantik (cv:3, A76): die GEOMETRIE ist seed-invariant, AUSSER der deklarierten Saat-Achse des Einspurs
+    //    (`einspurSaat`: Radstand, Lenkkopf, Sitz im Band der Klasse) — dort MUSS die Saat die Gestalt ändern, und ihr Nerv
+    //    (`einspurSaatHaelt`) steht über den Saaten 1..8 still; provoziert (Radstand über dem Band, Lenkkopf 31°) feuert er.
+    let seedInv = true,
+        saatAchse = 0,
+        saatGattungen = 0;
+    const saatRisse = [];
+    for (const g of GATTUNGEN) {
+        const gleich =
+            fingerprint(VC.buildInstance(g, 7, 0), true).sha256 ===
+            fingerprint(VC.buildInstance(g, 12345, 0), true).sha256;
+        if (VC.einspurSaatBand(g)) {
+            saatGattungen++;
+            if (!gleich) saatAchse++;
+            for (let s = 1; s <= 8; s++) {
+                const r = VC.buildInstance(g, s, 0).userData.saatRiss;
+                if (r) saatRisse.push(r);
+            }
+        } else if (!gleich) seedInv = false;
+    }
+    check("Seed-Invarianz der Geometrie: seed 7 == seed 12345 je Gattung ohne Saat-Achse (kein stochastischer Term)", seedInv);
+    check(`Saat-Achse des Einspurs: seed 7 ≠ seed 12345 in ${saatAchse} von ${saatGattungen} Gattungen`, saatGattungen > 0 && saatAchse === saatGattungen); // prettier-ignore
+    check(`Nerv der Saat still über Saaten 1..8 je Einspur-Gattung (${saatRisse.length} Risse)`, saatRisse.length === 0, saatRisse.slice(0, 3).join(" · ") || undefined); // prettier-ignore
+    {
+        const zuLang = VC.einspurSaatHaelt("motorrad_supersport", Object.assign({}, VC.einspurSaat("motorrad_supersport", 1), { radstand: 1.6 })); // prettier-ignore
+        const steil = VC.einspurSaatHaelt("motorrad_supersport", Object.assign({}, VC.einspurSaat("motorrad_supersport", 1), { lenkkopf: 31 })); // prettier-ignore
+        check(`Nerv der Saat feuert provoziert (Radstand 1,6 m: ${zuLang ? "feuert" : "SCHWEIGT"} · Lenkkopf 31°: ${steil ? "feuert" : "SCHWEIGT"})`, !!zuLang && !!steil); // prettier-ignore
+    }
     // 3) dass der ov-Kanal wirkt (jede der fünf Kulturen formt den GT anders), hält gate:charakter-achsen K — hier stand bis
     //    w12-fahrzeug-decke ein Zwilling an EINER Kultur (gt ≠ gt+toro)
 
@@ -163,5 +182,5 @@ function tafelWand() {
     // gegen das Ist selbst (S1 Wände): der Selbst-Test misst auch auf einem roten Stand, was er misst
     goldenSelbsttest(actual, check);
 
-    wandEnde(errs, "der Fahrzeug-Asset-Vertrag steht: buildInstance ist deterministisch, die Geometrie seed-invariant, die Goldens sind byte-exakt, der Selbst-Test beweist die Linse feuert.");
+    wandEnde(errs, "der Fahrzeug-Asset-Vertrag steht: buildInstance ist deterministisch, die Geometrie seed-invariant ausser der Saat-Achse des Einspurs mit Band ihrer Quelle, die Goldens sind byte-exakt, der Selbst-Test beweist die Linse feuert.");
 })();
