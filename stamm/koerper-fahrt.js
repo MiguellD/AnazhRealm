@@ -1497,6 +1497,8 @@ class AnazhRealm_koerper_fahrt {
                 masseKg: this._fahrMasse(entry, prof.zweispur.mass),
                 // der schwimmende Rumpf (same.physik.flug#3): im Wasser trägt ihn das Wasser, nie ein Reifen
                 rumpf: prof.rumpf || undefined,
+                // das Einspur (exportDrive satz.einspur): es legt sich in den Bogen, statt nach außen zu federn
+                einspur: prof.einspur || undefined,
             },
             this._rittAufstand(entry)
         );
@@ -1633,6 +1635,15 @@ class AnazhRealm_koerper_fahrt {
         entry._terrainRollZiel = entry._rideRoll = fz.wank + (K ? fz.kipp : 0);
         entry._ridePitch = -fz.fNick;
         entry._rideKurvenRoll = fz.fWank;
+        // DER NERV DER SCHRÄGLAGE (Cossalter 2006: φ = atan(a_quer/g), Toleranz 15 %): das Einspur liegt, wie sein Gesetz es setzt —
+        // O(1) auf Werten, die die Lage ohnehin liest; still bis zum Bruch, dann EINMAL je Werk laut (vehicle-core einspurLageHaelt)
+        const S = entry._fahrSatz;
+        if (S && S.einspur && !entry._einspurLageBrach) {
+            const vc = AnazhRealm._fahrSchrittGesetz().vc;
+            const aQ = Math.max(-S.aLatMax, Math.min(S.aLatMax, fz.aLat || 0));
+            const b = vc.einspurLageHaelt(fz.fWank, aQ, S.g);
+            if (b) (entry._einspurLageBrach = true), this._bruchMelden(`SCHRÄGLAGE „${entry.type}“: ${b} — Täter vehicle-core fahrSchritt (G.einspur) oder wer fWank danach setzt (werkzeug2)`); // prettier-ignore
+        }
         entry._rideHeave = fz.fHub;
         entry._rideSp = fz.speed;
         if (Number.isFinite(entry._rideYaw)) entry.rotationY = this._rittGier(entry, entry._rideYaw);
