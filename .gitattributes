@@ -5,3 +5,7 @@
 /spec/stamm/modul-karte.json merge=register
 /index.html merge=register
 /worlds/*/index.html merge=register
+# DIE SCHLÜSSEL-TAFELN (A64, scripts/lib/tabelle.cjs) vereinen je Zeilen-Schlüssel, nie je Zeilennummer
+/referenz/REIHE.csv merge=register
+/referenz/LIEFERUNGEN.csv merge=register
+/referenz/anker/*/INDEX.csv merge=register

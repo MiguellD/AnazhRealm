@@ -40,39 +40,12 @@ const REFERENZ = {
 const BILD_ENDUNG = /\.(jpe?g|png|webp|gif|tiff?)$/i;
 const TEXT_ENDUNG = /\.(md|txt|csv|tsv|json)$/i;
 const SKRIPT_ENDUNG = /\.(py|ps1|sh|bat|cmd|js|cjs|mjs|exe|vbs)$/i;
-const KOPF = ["datei", "url", "lizenz", "wahrheit", "beleg", "status", "mass", "sha256"];
+const KOPF = require("./tabelle.cjs").INDEX_KOPF;
 const STAND = path.join(os.homedir(), ".anazh-werk-referenz.json");
 const AGENT = "referenz-griff/1.0 (nur Abruf freier Dateien)";
 
-// ── CSV mit `;` (Felder in "…", "" ist ein Anführungszeichen, ein Feld darf Zeilen umbrechen) ──
-function csvSaetze(text) {
-    const saetze = [];
-    let i = 0;
-    const n = text.length;
-    while (i < n) {
-        const start = i;
-        const felder = [];
-        let feld = "";
-        let inQ = false;
-        for (; i < n; i++) {
-            const c = text[i];
-            if (inQ) {
-                if (c === '"' && text[i + 1] === '"') (feld += '"'), i++;
-                else if (c === '"') inQ = false;
-                else feld += c;
-            } else if (c === '"') inQ = true;
-            else if (c === ";") felder.push(feld), (feld = "");
-            else if (c === "\n" || c === "\r") break;
-            else feld += c;
-        }
-        felder.push(feld);
-        const ende = i;
-        if (text[i] === "\r") i++;
-        if (text[i] === "\n") i++;
-        if (ende > start) saetze.push({ felder, start, ende, roh: text.slice(start, ende) });
-    }
-    return saetze;
-}
+// ── CSV mit `;` und die Köpfe der Tafeln: die EINE Quelle ist die Schlüssel-Tafel (scripts/lib/tabelle.cjs, A64) ──
+const { csvSaetze, csvFeld, REIHE_KOPF, reiheOrdnung } = require("./tabelle.cjs");
 // eine Tafel aus einer Datei: der erste Satz ist der Kopf; ein Satz mit MEHR Feldern als der Kopf fällt LAUT (OMEN 6.12.: ein `;` ohne
 // Anführung in `mass` schnitt die Zeile still am 8. Trenner, die Maße fehlten) — nie gekürzt, beim Namen: Datei, Zeile, Feldzahl und
 // das Feld, das den Trenner trägt (das Feld vor dem ersten, das mit Leerzeichen beginnt; sonst das letzte des Kopfs)
@@ -89,7 +62,6 @@ function csvTafel(datei, text = fs.readFileSync(datei, "utf8")) {
     }
     return ss;
 }
-const csvFeld = (v) => (/[;"\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const shaDatei = (p) => sha256(fs.readFileSync(p));
@@ -1376,7 +1348,6 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "", 
 // setzt „gebrückt“ an jeder offenen Zeile, die VOR der Lieferung bestellt war (eine Kennung ohne Buchstaben deckt ihre Buchstaben).
 // Band: Kanban-Pull (Anderson 2010: die Bestellung steht in der Eingangs-Schlange, bevor ein Platz frei wird — 6,5-fache Durchlaufzeit
 // brachte über 30-fach mehr Fehler) und Toyota Kata (Rother 2009: die Vorbereitung liegt am Ort des nächsten Versuchs).
-const REIHE_KOPF = ["rang", "punkt", "stand", "buch", "sprosse", "was", "mass", "von", "seit", "lieferung"];
 const REIHE_RANG = { einschub: 1, macher: 500, vorlauf: 1000 };
 const REIHE_VON = Object.freeze({ schlange: "schlange (PLAN.md)", vorlauf: "vorlauf (Karte 2)" });
 const lokal = (ms = Date.now()) => {
@@ -1392,8 +1363,7 @@ function csvObjekte(datei) {
 }
 const reiheLesen = (root) => csvObjekte(reiheDatei(root)).map((z) => ({ ...z, rang: Number(z.rang) || 0 }));
 function reiheSchreiben(root, zeilen, o = {}) {
-    const ord = (z) => (z.stand === "offen" ? 0 : z.stand === "gebrückt" || z.stand === "belegt" ? 1 : 2);
-    zeilen.sort((a, b) => ord(a) - ord(b) || (ord(a) === 0 ? a.rang - b.rang || a.seit.localeCompare(b.seit) : b.seit.localeCompare(a.seit)));
+    zeilen.sort(reiheOrdnung);
     fs.mkdirSync(path.dirname(reiheDatei(root)), { recursive: true });
     fs.writeFileSync(reiheDatei(root), [REIHE_KOPF.join(";"), ...zeilen.map((z) => REIHE_KOPF.map((k) => csvFeld(z[k] != null ? z[k] : "")).join(";"))].join("\n") + "\n"); // prettier-ignore
     if (o.puls) pulsSchreiben(o.repo || root, zeilen, typeof o.puls === "string" ? o.puls : null);

@@ -133,9 +133,24 @@ function stempelDatei(...T) {
     const z = m.text.split("\n").map((x) => ((stamm.tagsVon(x)[0] || {}).pfad === PLATZ ? stamm.tagsSetzen(x, r.a) : x));
     return { a: v.a ? stempeln(z.join("\n"), v.a) : z.join("\n"), streit: [...v.streit, ...r.streit], n: m.n };
 }
+// DIE SCHLÜSSEL-TAFEL (A64, scripts/lib/tabelle.cjs): je Zeilen-Schlüssel in drei Wegen, eine Zeile ist ihr Text; trägt die Tafel eine
+// Ordnung (die Reihe), ist die Reihenfolge eine Funktion der Zeilen und nie ein Streit. DER NERV: eine Zeile, die eine Seite neu brachte,
+// fehlt im Ergebnis → laut beim Schlüssel, Exit 1 (Shapiro 2011: die Vereinigung wächst monoton)
+const tabelle = require("./lib/tabelle.cjs");
+function tafel(spez, ...T) {
+    const [O, A, B] = T.map((t) => tabelle.tafelZerlegen(t, spez));
+    if (A.kopf.join(";") !== B.kopf.join(";")) throw new Error(`Tafel ${spez.name}: die Köpfe sind verschieden`);
+    const r = liste(...[O, A, B].map((X) => X.zeilen), (z) => z[0]);
+    if (spez.ordnung) r.streit = r.streit.filter((s) => s !== "Reihe");
+    const zeilen = spez.ordnung ? [...r.a].sort((x, y) => spez.ordnung(x[2], y[2])) : r.a;
+    const fehlt = tabelle.tafelVerliert(O, A, B, { zeilen });
+    if (fehlt.length) r.streit.push(...fehlt.map((k) => `NERV tafelVerliert ${k}: neu 1 → 0 im Ergebnis (Schwelle 0, Shapiro 2011; Täter scripts/bump-version.cjs tafel)`)); // prettier-ignore
+    return { a: tabelle.tafelText(A.kopfRoh, zeilen, A.nl), streit: r.streit };
+}
 const ARTEN = [
     [/^spec\/stamm\/modul-karte\.json$/, karte],
     [/^(?:worlds\/[^/]+\/)?index\.html$/, stempelDatei],
+    ...tabelle.TABELLEN.map((t) => [t.muster, (...T) => tafel(t, ...T)]),
 ];
 const textMerge = (a, o, b) => stamm.textMerge(a, o, b, { groesse: L });
 
@@ -182,6 +197,29 @@ function selbsttest() {
     const html = (v, p, ...s) => [...["a.js", "stamm/x.js", ...s, "stamm/y.js"].map((x) => `<script src="${x}?v=${v}" defer></script>`), p, ""].join("\n");
     const hB = html("1.0.0", "<b>", "stamm/z.js");
     fall("index.html: ?v=, Stamm-Tag, Text", "index.html", html("1.0.0", "<p>"), html("1.0.1", "<p>"), hB, stempeln(hB, "1.0.1"));
+    // DIE SCHLÜSSEL-TAFEL (A64) — die zwei Fälle der Nacht 12.12. an der echten Reihe: B19 (derselbe punkt, ein anderer Baum: werkzeug1
+    // und werkzeug2 zogen beide 86) und A52 (ein anderer punkt an derselben Einfüge-Stelle); beide Zeilen stehen, sortiert wie die Reihe
+    const rp = "referenz/REIHE.csv";
+    const rt = fs.readFileSync(path.join(root, rp), "utf8");
+    const rz = (rang, punkt, von, seit) => `${rang};${punkt};offen;;;Probe der Tafel ${von};Mass;${von};${seit};`;
+    const reihe = (...neu) => tabelle.tafelText(tabelle.REIHE_KOPF.join(";"), [...tabelle.tafelZerlegen(rt, tabelle.TABELLEN[0]).zeilen, ...neu.map((z) => tabelle.tafelZerlegen(`${tabelle.REIHE_KOPF.join(";")}\n${z}\n`, tabelle.TABELLEN[0]).zeilen[0])].sort((x, y) => tabelle.reiheOrdnung(x[2], y[2]))); // prettier-ignore
+    const [b19a, b19b, a52] = [rz(999998, 9086, "probe-werkzeug1", "2099-12-12 02:35"), rz(999998, 9086, "probe-werkzeug2", "2099-12-12 02:31"), rz(999999, 9087, "probe-platz1", "2099-12-12 05:58")]; // prettier-ignore
+    pruef("Fixpunkt referenz/REIHE.csv", tafel(tabelle.TABELLEN[0], rt, rt, rt).a === rt && reihe() === rt);
+    fall("Reihe B19: derselbe punkt aus zwei Bäumen, beide Zeilen stehen", rp, rt, reihe(b19a), reihe(b19b), reihe(b19a, b19b));
+    fall("Reihe A52: zwei punkte an derselben Einfüge-Stelle, beide Zeilen stehen", rp, rt, reihe(b19a), reihe(a52), reihe(b19a, a52));
+    const b19x = b19a.replace("Probe der Tafel", "Andere Probe");
+    fall("Mutante Reihe: derselbe Schlüssel beidseitig verschieden bleibt Streit", rp, rt, reihe(b19a), reihe(b19x), null);
+    pruef("Mutante Reihe: der Streit beim Schlüssel", tafel(tabelle.TABELLEN[0], rt, reihe(b19a), reihe(b19x)).streit.join() === "9086 · probe-werkzeug1 · 2099-12-12 02:35"); // prettier-ignore
+    const ik = tabelle.INDEX_KOPF.join(";") + "\n001_a.jpg;u;CC0;w;b;ok;m;\n";
+    // (ohne Ordnung: die Zeile von theirs steht hinter ihrem Vorgänger, wie jede Liste der Register-Klasse)
+    fall("INDEX: zwei neue Dateien angehängt, beide stehen", "referenz/anker/probe/INDEX.csv", ik, ik + "002_b.jpg;u;CC0;w;b;ok;m;\n", ik + "003_c.jpg;u;CC0;w;b;ok;m;\n", ik + "003_c.jpg;u;CC0;w;b;ok;m;\n002_b.jpg;u;CC0;w;b;ok;m;\n"); // prettier-ignore
+    // der Nerv provoziert: ein Ergebnis ohne die neue Zeile von theirs feuert, das vereinte schweigt
+    const Z = (t) => tabelle.tafelZerlegen(t, tabelle.TABELLEN[2]);
+    pruef("Nerv tafelVerliert feuert ohne die neue Zeile, schweigt am Vereinten", tabelle.tafelVerliert(Z(ik), Z(ik + "002_b.jpg;u;;;;;;\n"), Z(ik + "003_c.jpg;u;;;;;;\n"), Z(ik + "002_b.jpg;u;;;;;;\n")).join() === "003_c.jpg" && !tabelle.tafelVerliert(Z(ik), Z(ik + "002_b.jpg;u;;;;;;\n"), Z(ik), Z(ik + "002_b.jpg;u;;;;;;\n")).length); // prettier-ignore
+    for (const p of ["referenz/LIEFERUNGEN.csv", "referenz/anker/werkbank-zug-lease/INDEX.csv"]) {
+        const t = fs.readFileSync(path.join(root, p), "utf8");
+        pruef(`Fixpunkt ${p}`, tafel(tabelle.tabelleVon(p), t, t, t).a === t);
+    }
     for (const [p, f] of [[stamm.KARTE, karte], ["index.html", stempelDatei]]) {
         const t = fs.readFileSync(path.join(root, p), "utf8");
         pruef(`Fixpunkt ${p}`, f(t, t, t).a === t);
