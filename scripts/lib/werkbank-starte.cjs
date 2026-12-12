@@ -4301,9 +4301,12 @@ async function starte() {
                 }
                 if (req.url === "/umstellen") {
                     // DER SPEICHER DER REISE (takt 7, `speicherReise`): das Lebende am verlassenen Ort, dann am neuen
-                    const sv = await speicherGehalten();
+                    // der Halt einer Schau ist keine Reise (`schauAnkunft` speicher, platz3 B3d): er liest den Speicher nicht
+                    const { speicher: reist, ...ankunftArt } = tuerWege().modul().schauAnkunft(b);
+                    const sv = reist ? await speicherGehalten() : null;
                     const von = aktOrt || (heil.ort ? heil.ort.join(" ") : "Start");
                     const speicherNach = async (ort) => {
+                        if (!reist) return null;
                         const R = speicherReise(sv, await speicherGehalten(), von, ort, speicher.orte);
                         speicher.orte = speicherOrte(speicher.orte, R);
                         return ohneStand(R);
@@ -4397,7 +4400,7 @@ async function starte() {
                     // Welt wie im Spiel (`dorfZug` an). Bis hier ging sie ohne Ort, und der Haken `__anazhAutoSettlement` des VORIGEN Orts
                     // blieb stehen — nach wiese, genesis, buehne, kueste oder ufer (`dorfZug: false`) erwachte an keiner freien Stelle je
                     // ein Dorf, die Seite lebte, der Zug schlief
-                    const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true, ...tuerWege().modul().schauAnkunft(b) });
+                    const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true, ...ankunftArt });
                     const sp = await speicherNach(`${Math.round(+b.x)} ${Math.round(+b.z)}`);
                     return send(Object.assign(o, { speicher: sp, ankunft: await ankunftLesen() }, akt && akt.haelt && { haelt: akt.haelt }));
                 }

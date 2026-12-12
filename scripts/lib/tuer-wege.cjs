@@ -584,14 +584,17 @@ const REIHE_BAND = Object.freeze({ leserWartetS: 10, paarMs: 1000 });
 // lebenden Welt scharf: an der Tür der OMEN riss jedes Bild an B20 bei 60,8 s, die Seite wartete auf „spiegel 15“, PNG 0 von 1.
 // Jetzt gilt EINE Frist, aus der Restfrist des Rufers abgeleitet (Fristen pflanzen sich fort, nie wachsen sie): schussMs = min(Schuss,
 // Rest − Reserve); scharf an JEDER Welt, `--ist` (die Tafel) wartet auf Ruhe bis an dieselbe Grenze. Reserve = Rückgabe + PNG + Weg
-const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, reserveMs: 12000, mindestMs: 1000 });
-// `getragen` (platz3 B3d): die Schau trug ihr Plateau schon (`SCHAU_RUHT`) — ihr Schuss wartet keine zweite Ruhe (am Hang 4 s auf „Bauten 1 · Leute 1“)
+// `getragen` (platz3 B3d): die Schau trug ihr Plateau schon (`SCHAU_RUHT`) — ihr Schuss wartet keine zweite Ruhe (am Hang 4 s auf „Bauten 1 · Leute 1“).
+// Die Frist steht dabei SCHARF (1 ms, `getragenMs`), nie aus: `ruheMs` 0 schaltet den Schuss auf die strenge Ruhe der ganzen Welt
+// (ausgabe-aufnahme `__weltStehtNach`, dann der Wurf) — am Hang warf `bild` so „DIE WELT STEHT NICHT … Welt-Regung“ nach 0,6 s, PNG 0 von 1
+const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, reserveMs: 12000, mindestMs: 1000, getragenMs: 1 });
 function bildFrist({ lebt, ist, restMs, getragen } = {}) {
     const B = BILD_FRIST_BAND;
     const rest = Number.isFinite(restMs) ? Math.max(0, restMs) : Infinity;
     const grenze = Math.max(B.mindestMs, rest - B.reserveMs);
     const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : 5 * 60000) : Math.min(B.schussMs, grenze));
-    return { ruheMs: lebt && !ist && !getragen ? Math.min(B.ruheMs, schussMs) : 0, schussMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+    const ruheMs = getragen && !ist ? B.getragenMs : lebt && !ist ? Math.min(B.ruheMs, schussMs) : 0;
+    return { ruheMs, schussMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
 }
 // DIE ANKUNFT DER SCHAU IST DAS AUGE (platz3 12.12., Schlange B3d, Glied D9 Ankunft/Schlange): `bild` an der Hang-Pose kehrte nach
 // 27,4 s zurück — hin 12,3 s wartete `umstellen` den GANZEN Ring (bis 12) und die Ruhe der Welt, danach wartete die Schau ihr Plateau
@@ -600,7 +603,13 @@ function bildFrist({ lebt, ist, restMs, getragen } = {}) {
 // bloßes `umstellen` warten wie bisher. Band: Nielsen 1993 (Usability Engineering, 5.5: 10 s hält die Aufmerksamkeit); Epic Games
 // 2022 (World Partition: die Quelle ist da, wenn die Zellen in IHREM Ladekreis stehen, nicht die ganze Welt)
 const SCHAU_BAND = Object.freeze({ grenzeS: 10 });
-const schauAnkunft = (last) => ({ ring: !(last && last.schau && !last.ort) }); // `ring: false` — weder der volle Ring noch die Ruhe der Welt
+// `ring: false` — weder der volle Ring noch die Ruhe der Welt; `speicher: false` — der Halt einer Schau ist keine Reise: sie kehrt heim
+// (`_stromHalten`), ihr Akt bucht seinen Speicher wie jeder (`speicherZeile`); bis hier sammelte jeder Halt zweimal den Collector in
+// Seite und allen Workern (`speicherGehalten`, Deckel 5 s + Heap 3 s), vier Lesungen je Schau — hin 8,3 · zurück 5,4 s am Hang
+const schauAnkunft = (last) => {
+    const halt = !!(last && last.schau && !last.ort);
+    return { ring: !halt, speicher: !halt };
+};
 // NERV schauHaelt (O(1), am Ende jeder Schau auf ihren Gliedern, die sie ohnehin zählt): die Schau hielt länger als die Grenze —
 // das längste Glied beim Namen, mit der Schau davor an derselben Tür (`vorherS`), still bis zum Bruch
 function schauHaelt(aus, vorherS) {
@@ -770,8 +779,10 @@ function paarSelbsttest() {
     if (!bildFristHaelt(fa, 60800)) f.push("die Mutante (der Schuss hielt 60,8 s, wie an B20) und bildFristHaelt schweigt");
     if (bildFristHaelt(fa, 14000) || bildFristHaelt({ ...fa, weg: "/tausch" }, 60800)) f.push("bildFristHaelt feuerte ohne Bruch");
     // DIE ANKUNFT DER SCHAU (platz3 B3d): die Schau stellt nur, ihr Schuss wartet keine zweite Ruhe; ein Ort und ein bloßes umstellen warten
-    if (bildFrist({ lebt: true, restMs: 60000, getragen: true }).ruheMs !== 0) f.push("der getragene Schuss wartet eine zweite Ruhe");
-    if (schauAnkunft({ x: 1, z: 2, schau: true }).ring || !schauAnkunft({ x: 1, z: 2 }).ring || !schauAnkunft({ ort: "wiese", schau: true }).ring) f.push("schauAnkunft: Schau, umstellen oder Ort falsch"); // prettier-ignore
+    // getragen an jeder Welt: die Frist steht scharf auf 1 ms (nie 0 — 0 hieße die strenge Ruhe der ganzen Welt und den Wurf)
+    for (const lebt of [true, false]) if (bildFrist({ lebt, restMs: 60000, getragen: true }).ruheMs !== 1) f.push(`der getragene Schuss (lebt ${lebt}) wartet eine zweite Ruhe oder steht ohne Frist`); // prettier-ignore
+    const [sa, su, so] = [schauAnkunft({ x: 1, z: 2, schau: true }), schauAnkunft({ x: 1, z: 2 }), schauAnkunft({ ort: "wiese", schau: true })]; // prettier-ignore
+    if (sa.ring || sa.speicher || !su.ring || !su.speicher || !so.ring || !so.speicher) f.push("schauAnkunft: Schau, umstellen oder Ort falsch (Ring, Speicher der Reise)"); // prettier-ignore
     // der Nerv: provoziert (die Hang-Pose von vorher, 25,4 s, hin 12,3) feuert er beim längsten Glied, unter der Schwelle schweigt er
     const hang = { ziel: "-1158.4 -641.8", schauS: 25.4, hin: { umstellenS: 12.3, wartS: 2.1 }, innenS: 6.3, innenWeg: "bild", zurueck: { umstellenS: 4.5 } }; // prettier-ignore
     if (!/hin umstellen 12\.3 s/.test(schauHaelt(hang, 27.4) || "")) f.push(`die Mutante (Hang 25,4 s) und schauHaelt schweigt oder nennt das falsche Glied: ${schauHaelt(hang)}`); // prettier-ignore
