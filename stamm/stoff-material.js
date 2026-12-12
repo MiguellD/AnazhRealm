@@ -4142,8 +4142,53 @@ class AnazhRealm_stoff_material {
             // die Freilegung des Kerns (gelaende-core `felsFrei`, B19: 35° → 45°), EINE Kurve mit Ecke, Punkt und Schnee
             const _FF = globalThis.__gelaendeCore.FELS_FREI_ST;
             const _rockSteil = _T.smoothstep(_T.float(_FF[0]), _T.float(_FF[1]), _steep);
+            const GK = globalThis.__gelaendeCore;
+            // DIE GEOLOGIE DER LAGE (Karte 2 planet.geologie.gebirge#1): Streichen, Einfallen und Faltung der Bänke sind Gesetz des
+            // Orts (gelaende-core `felsGeologie`) — fünf Uniforms, je Bild aus der Lage der Welt gelesen (gemerkt je Erbgut); der
+            // Vertex (`felsStoff`) liest dieselbe Geologie. Die Heimat trägt `FELS_GEO_HEIMAT` (Faltung 0: dieselbe Fläche).
+            // Der Nerv der Falte (gelaende-core `faltungHaelt`, C14): je NEUER Geologie einmal gefragt, still bis zum Bruch.
+            let _geoNervG = null;
+            const _geoLage = () => {
+                const g = GK.felsGeologie(this._gelaende());
+                if (g !== _geoNervG) {
+                    _geoNervG = g;
+                    const grund = GK.faltungHaelt(g);
+                    if (grund) this._bruchMelden(`FALTUNG der Lage: ${grund} (Täter: gelaende-core FALTUNG)`);
+                    // der Nerv der Lagerstätte (B20): Körper und Nebengestein, der Stoff des Erzkörpers im Band der Quelle
+                    const lager = GK.lagerFelsHaelt(g, GK.felsLagerStoff);
+                    if (lager) this._bruchMelden(`${lager} (Täter: gelaende-core LAGER_FELS)`);
+                }
+                return g;
+            };
+            const _geoU = (f) => _T.uniform(f(_geoLage())).onRenderUpdate(() => f(_geoLage()));
+            const _geo = {
+                te: _geoU((g) => g.te),
+                cs: _geoU((g) => g.cs),
+                sn: _geoU((g) => g.sn),
+                amp: _geoU((g) => g.amp),
+                k: _geoU((g) => g.k),
+            };
+            const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
+            // DER AUSBISS DES ERZKÖRPERS IM FRAGMENT (B20, gelaende-core `lagerAusbissO`): wo der Körper der Lage die Fläche schneidet,
+            // liegt der Fels bloß, gleich wie steil — dasselbe Gesetz wie Ecke und Punkt (`felsStoff`: wr = max(Steile, Ausbiss)), hier
+            // im Rechenwerk; bis hier trug nur die Farbe der Ecke den Gang, das Fels-Gewicht des Fragments sah nur die Steile (Halm,
+            // Relief, Härte lagen auf dem flachen Gangquarz). USGS OF 1984-0096: Gossan-Ausbisse ohne Boden und Bewuchs.
+            const _lagerU = (f) => _geoU((g) => f(GK.lagerKoerperU(g)));
+            const _lagerK = {
+                steil: _lagerU((k) => k.steil),
+                maechtig: _lagerU((k) => k.maechtig),
+                abstand: _lagerU((k) => k.abstand),
+                welle: _lagerU((k) => k.welle),
+                welleL: _lagerU((k) => k.welleL),
+                aus: _lagerU((k) => k.aus),
+            };
+            const _ausbiss = felsImVertex
+                ? GK.lagerAusbissO(_O, _geo, _lagerK, wp.x, wp.y, wp.z).mul(_lagerU((k) => k.an))
+                : _T.float(0);
             // im Schnitt eines Edits nur im R (`felsProfil`, relief6): der Chunk trägt das Profil, die Ferne kein Edit
-            const _rockW = felsImVertex ? _rockSteil.mul(this._bodenStufenKnoten().felsProfil) : _rockSteil;
+            const _rockW = felsImVertex
+                ? _T.max(_rockSteil, _ausbiss).mul(this._bodenStufenKnoten().felsProfil)
+                : _rockSteil;
             // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
             // `moosW`); Halm, Krone und Wiesen-Grund lesen Grün × (1 − Moos). Bis hier hielt `_green` jedes grüne Polster für Gras
             // und legte die Halme mit 0,95 darüber — keine Farbe des Moos-Gesetzes erreichte das Fragment. Die Ferne trägt kein Moos-Gewicht.
@@ -4176,14 +4221,12 @@ class AnazhRealm_stoff_material {
             // geraden Strich-Fugen und je Bank neu ansetzenden Klüften als Ziegelmauer.
             const FS = AnazhRealm.FELS_STOFF;
             const FF = FS.gesetz.fein;
-            const GK = globalThis.__gelaendeCore;
             // EIN Rechenwerk (K17, Nachbesserung 2): der Fein-Term IST das Gesetz (gelaende-core `felsFein`, `schuttKorn`) —
             // derselbe Code wie im Vertex, hier mit TSL-Knoten gerechnet (`_felsRechenwerkTSL`, dieselbe 32-Bit-Ziehung, die Welle
             // aus EINER Probe im Rausch-Atlas — der Vertex liest denselben Wert, gelaende-core `rauschRaum`). Er läuft nur, wo Fels oder Schutt liegt (ein Zweig: die Wiese zahlt ihn nicht), das Auge blendet aus, was
             // der Pixel nicht trägt: Bänke und Klüfte `fern` m, Kanten `fugeFern` m, das Schutt-Korn nach seinen Pixeln (die
             // Kante eines Steins unter 1,5 … 4 Pixeln — Schirm-Meter je Pixel aus Abstand, Projektion und Schirmhöhe).
-            const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
-            const _camD = wp.sub(_T.cameraPosition).length();
+            const _camD =wp.sub(_T.cameraPosition).length();
             const _nahB = _T.float(1).sub(_T.smoothstep(FF.fern[0], FF.fern[1], _camD));
             const _pxM = _camD
                 .mul(2)
@@ -4209,31 +4252,6 @@ class AnazhRealm_stoff_material {
             // (`felsZufall`) — ausgeschrieben stand jede Ziehung 78-mal im Boden-Programm (96 050 → 149 521 Zeichen WGSL), und
             // swiftshader übersetzte sie vor dem ersten Bild. Die Welle liest der Graph (EINE Probe im Rausch-Atlas, `felsWelle`)
             // und reicht sie hinein; der Aufruf steht im Zweig (die Wiese zahlt ihn nicht).
-            // DIE GEOLOGIE DER LAGE (Karte 2 planet.geologie.gebirge#1): Streichen, Einfallen und Faltung der Bänke sind Gesetz des
-            // Orts (gelaende-core `felsGeologie`) — fünf Uniforms, je Bild aus der Lage der Welt gelesen (gemerkt je Erbgut); der
-            // Vertex (`felsStoff`) liest dieselbe Geologie. Die Heimat trägt `FELS_GEO_HEIMAT` (Faltung 0: dieselbe Fläche).
-            // Der Nerv der Falte (gelaende-core `faltungHaelt`, C14): je NEUER Geologie einmal gefragt, still bis zum Bruch.
-            let _geoNervG = null;
-            const _geoLage = () => {
-                const g = GK.felsGeologie(this._gelaende());
-                if (g !== _geoNervG) {
-                    _geoNervG = g;
-                    const grund = GK.faltungHaelt(g);
-                    if (grund) this._bruchMelden(`FALTUNG der Lage: ${grund} (Täter: gelaende-core FALTUNG)`);
-                    // der Nerv der Lagerstätte (B20): Körper und Nebengestein, der Stoff des Erzkörpers im Band der Quelle
-                    const lager = GK.lagerFelsHaelt(g, GK.felsLagerStoff);
-                    if (lager) this._bruchMelden(`${lager} (Täter: gelaende-core LAGER_FELS)`);
-                }
-                return g;
-            };
-            const _geoU = (f) => _T.uniform(f(_geoLage())).onRenderUpdate(() => f(_geoLage()));
-            const _geo = {
-                te: _geoU((g) => g.te),
-                cs: _geoU((g) => g.cs),
-                sn: _geoU((g) => g.sn),
-                amp: _geoU((g) => g.amp),
-                k: _geoU((g) => g.k),
-            };
             // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
