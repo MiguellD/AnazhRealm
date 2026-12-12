@@ -473,7 +473,7 @@ function buehneSicht(z, gegenstand) {
     if (!z || !z.kamera || !Number.isFinite(z.kamera.fov)) return null;
     const k = z.kamera;
     const licht = z.sonne ? { az: Math.round((((z.sonne.az - k.az + 540) % 360) - 180) * 10) / 10, el: z.sonne.hoehe } : null;
-    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, gegenstand, luecken: z.luecken || [], licht };
+    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, ziel: k.ziel, gegenstand, luecken: z.luecken || [], licht };
 }
 // der Entwurf der Reihe: ein Ordner artifacts/entwurf/<g> mit bild.jpg und index.html, dessen <g> ein Wort des Werks ist
 function entwurfDerReihe(worte, ordner = ORDNER) {

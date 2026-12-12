@@ -599,7 +599,21 @@ async function EINPASSEN(a, K, finde) {
     // Maßstab und Lage: der Abstand nach der Wurzel des Flächenverhältnisses, die Verschiebung nach dem Abstand der Schwerpunkte
     const ref = K.flaeche(RF.m, RF.w, RF.h);
     let d = G ? G.d : abstand(best.fov), sx = G ? G.sx : 0, sy = G ? G.sy : 0, pose = null; // prettier-ignore
-    for (let n = 0; n < (G ? 0 : 3); n++) {
+    // DIE BÜHNE IN METERN (Koordinator 12.12., A71): trägt die Bühne des Entwurfs Abstand und Ziel, steht die Kamera 1 m = 1 m dort, wo
+    // sie im Entwurf steht — um den Fuß des Werks, nie nach dem Flächenverhältnis der Masken eingepasst. Die Maske von bild.jpg nahm den
+    // hellen Boden der Bühne als Gestalt (Motorrad: „1 m Entwurf = 0,29 m Werk“, das Vorderrad füllte das Bild und trug 65 % Umriss);
+    // was jetzt neben dem Entwurf anders steht, IST der Unterschied der Gestalt
+    const BM = !!BU && BU.abstand > 0;
+    if (BM) {
+        const zl = Array.isArray(BU.ziel) ? BU.ziel : [0, 0, 0], vz = (vornAz * Math.PI) / 180; // prettier-ignore
+        const dv = new T.Vector3(zl[0] * Math.cos(vz) + zl[2] * Math.sin(vz), box.min.y + zl[1] - C.y, -zl[0] * Math.sin(vz) + zl[2] * Math.cos(vz));
+        stelle(best.az, best.el, best.fov, BU.abstand, 0, 0);
+        const re = new T.Vector3(1, 0, 0).applyQuaternion(kam.quaternion), ob = new T.Vector3(0, 1, 0).applyQuaternion(kam.quaternion), vor = new T.Vector3(0, 0, -1).applyQuaternion(kam.quaternion); // prettier-ignore
+        sx = dv.dot(re);
+        sy = dv.dot(ob);
+        d = BU.abstand - dv.dot(vor);
+    }
+    for (let n = 0; n < (G || BM ? 0 : 3); n++) {
         pose = stelle(best.az, best.el, best.fov, d, sx, sy);
         const W = K.flaeche((await maske(FW)).m, FW, RF.h);
         if (!W.n) break;
