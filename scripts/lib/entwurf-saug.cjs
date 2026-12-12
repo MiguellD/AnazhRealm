@@ -1263,6 +1263,53 @@ function entwurfDerReihe(worte, ordner = ORDNER) {
     const g = da.find((d) => w.has(d.toLowerCase()) && fs.existsSync(path.join(ordner, d, "bild.jpg")) && fs.existsSync(path.join(ordner, d, "index.html")));
     return g ? { gegenstand: g, bild: path.join(ordner, g, "bild.jpg"), html: path.join(ordner, g, "index.html") } : null;
 }
+// DIE EINHEIT DER SEITE (A71; BIPM 2019, SI-Broschüre: 1 cm = 0,01 m): eine Seite, die „Einheit: 1 = 1 cm“ sagt, zeichnet in
+// Zentimetern; die Bühne spricht Meter — (rein) Quelltext → Meter je Einheit der Seite (1 ohne Wort)
+const EINHEIT_M = { mm: 0.001, cm: 0.01, dm: 0.1, m: 1, km: 1000 };
+function einheitDerSeite(html) {
+    const m = /Einheit\s*:?\s*1\s*(?:=|entspricht)\s*1\s*(mm|cm|dm|m|km)\b/i.exec(String(html || ""));
+    return m ? EINHEIT_M[m[1].toLowerCase()] : 1;
+}
+// EINE KAMERA (A71; Hartley & Zisserman 2004: P = K[R|t] gilt für EIN Bild; Friedman & Jones 2015, Cryptomatte: die Maske gilt nur
+// aus demselben Lauf wie das Bild): `entwurf bild` legt Foto, Maske und Bühne in EINEM Zug, buehne.json trägt den Fingerabdruck des
+// Fotos (`foto`: Datei, W, H, sha1) — (rein) Bild-Kopf → { W, H } aus SOF0…2 (JPG) oder IHDR (PNG), null sonst
+function bildKopfMass(b) {
+    if (!b || b.length < 24) return null;
+    if (b[0] === 0x89 && b[1] === 0x50) return { W: b.readUInt32BE(16), H: b.readUInt32BE(20) };
+    if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+    for (let p = 2; p + 9 < b.length; ) {
+        if (b[p] !== 0xff) return null;
+        const m = b[p + 1];
+        if (m >= 0xc0 && m <= 0xc2) return { W: b.readUInt16BE(p + 7), H: b.readUInt16BE(p + 5) };
+        p += 2 + b.readUInt16BE(p + 2);
+    }
+    return null;
+}
+// (rein) die drei Blätter eines Entwurfs → { eine, gruende[] }: das Foto ist das der Bühne (sha1, W×H), die Maske hat sein Raster
+function entwurfEineKamera({ bild, maske, buehne }) {
+    if (!buehne) return { eine: false, gruende: ["keine buehne.json"] };
+    const g = [];
+    const f = buehne.foto;
+    if (!bild) g.push("kein Foto");
+    if (!f || !f.sha1) g.push("buehne.json ohne Fingerabdruck des Fotos (vor A71 gezeichnet)");
+    else if (bild && f.sha1 !== bild.sha1) g.push(`das Foto ist nicht das der Bühne (sha1 ${String(bild.sha1).slice(0, 8)} ≠ ${String(f.sha1).slice(0, 8)})`); // prettier-ignore
+    if (f && bild && (f.W !== bild.W || f.H !== bild.H)) g.push(`Foto ${bild.W}x${bild.H} ≠ Bühne ${f.W}x${f.H}`);
+    if (buehne.maske && buehne.maske.datei) {
+        if (!maske) g.push(`${buehne.maske.datei} fehlt`);
+        else if (bild && (maske.W !== bild.W || maske.H !== bild.H)) g.push(`Maske ${maske.W}x${maske.H} ≠ Foto ${bild.W}x${bild.H}`);
+    }
+    return { eine: g.length === 0, gruende: g };
+}
+// der Leser am Ordner: bild.jpg, maske.png, buehne.json lesen → entwurfEineKamera (+ die Datei des Fotos)
+function entwurfBlaetter(dir, bild = "bild.jpg") {
+    const lies = (d) => (fs.existsSync(d) ? fs.readFileSync(d) : null);
+    const bb = lies(path.join(dir, bild));
+    const bj = lies(path.join(dir, "buehne.json"));
+    const buehne = bj ? JSON.parse(bj.toString("utf8")) : null;
+    const mb = buehne && buehne.maske && buehne.maske.datei ? lies(path.join(dir, buehne.maske.datei)) : null;
+    const bildK = bb ? { ...bildKopfMass(bb), sha1: require("crypto").createHash("sha1").update(bb).digest("hex") } : null;
+    return { ...entwurfEineKamera({ bild: bildK, maske: mb ? bildKopfMass(mb) : null, buehne }), bild: bildK, buehne };
+}
 // der Griff: Werk-Worte → { gegenstand, bild, sicht, vorzug } in EINEM Ruf (null, wenn kein Entwurf)
 function entwurfBuehne(worte, ordner = ORDNER) {
     const e = entwurfDerReihe(worte, ordner);
@@ -1275,6 +1322,10 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     const s0 = buehneSicht(z, e.gegenstand);
     if (!fs.existsSync(bj)) return { ...e, zahlen: z, sicht: s0, vorzug: entwurfVorzug(html) };
     const b = JSON.parse(fs.readFileSync(bj, "utf8"));
+    // ZWEI KAMERAS GELTEN NICHT: stammt das Foto nicht aus dem Zug der Bühne, misst kein Umriss über zwei Kameras — die Sicht bleibt
+    // die des Quelltexts, ohne Maske, der Bruch steht beim Namen in den Lücken (`entwurf blaetter` nennt ihn je Ordner)
+    const ek = entwurfBlaetter(path.dirname(e.bild), path.basename(e.bild));
+    if (!ek.eine) return { ...e, zahlen: z, sicht: { ...s0, maske: null, maskeGanz: false, luecken: [...((s0 && s0.luecken) || []), `ZWEI KAMERAS (${ek.gruende.join(" · ")}) — \`werkbank.cjs entwurf bild ${e.gegenstand}\` legt Foto, Maske und Bühne in einem Zug`] }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     // eine Bühne aus den Uniforms (eigene Shader, kein Szenengraph): Öffnung und Seitenverhältnis gelten, Lage und Blick stehen im Rahmen
     // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
     if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore
@@ -1547,6 +1598,26 @@ function selbsttest() {
     pruef("Entwurf der Reihe: Wort motorrad trifft, moos ohne bild.jpg und auto treffen nicht", treff && treff.gegenstand === "motorrad" && !entwurfDerReihe("moos auto", tmp), treff && treff.gegenstand);
     const wahlGarage = entwurfDerReihe("garage Group motorrad_supersport motorrad_supersport", tmp);
     pruef("Wahl der Seite: presetId motorrad_supersport trifft motorrad (der Unterstrich trennt)", wahlGarage && wahlGarage.gegenstand === "motorrad", wahlGarage && wahlGarage.gegenstand); // prettier-ignore
+    // A71 EINE KAMERA: der Nerv provoziert (fremdes Foto, Maske im anderen Raster, Bühne ohne Fingerabdruck) → er nennt; ohne Bruch still
+    const jpg = (W, H) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, H >> 8, H & 255, W >> 8, W & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]); // prettier-ignore
+    const png = (W, H) => { const b = Buffer.alloc(33); b.set([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); b.writeUInt32BE(W, 16); b.writeUInt32BE(H, 20); return b; }; // prettier-ignore
+    const km = bildKopfMass(jpg(830, 420)), kp = bildKopfMass(png(1280, 900));
+    pruef("A71 Kopf des Bilds: JPG 830x420 aus SOF0, PNG 1280x900 aus IHDR, Fremdes null", km && km.W === 830 && km.H === 420 && kp && kp.W === 1280 && kp.H === 900 && bildKopfMass(Buffer.from("hallo welt, kein bild hier")) === null, JSON.stringify([km, kp])); // prettier-ignore
+    const fo = { datei: "bild.jpg", W: 1280, H: 900, sha1: "aa11" };
+    const still = entwurfEineKamera({ bild: { W: 1280, H: 900, sha1: "aa11" }, maske: { W: 1280, H: 900 }, buehne: { foto: fo, maske: { datei: "maske.png" } } }); // prettier-ignore
+    const laut = entwurfEineKamera({ bild: { W: 830, H: 420, sha1: "bb22" }, maske: { W: 1280, H: 900 }, buehne: { foto: fo, maske: { datei: "maske.png" } } }); // prettier-ignore
+    const alt = entwurfEineKamera({ bild: { W: 1280, H: 900, sha1: "aa11" }, maske: null, buehne: { quelle: "uniform" } });
+    pruef("A71 eine Kamera: gleiches Foto still, fremdes Foto nennt sha1 + Raster + Maske, Bühne ohne Fingerabdruck nennt ihn", still.eine && !still.gruende.length && !laut.eine && laut.gruende.length === 3 && /sha1 bb22 ≠ aa11/.test(laut.gruende[0]) && /Maske 1280x900 ≠ Foto 830x420/.test(laut.gruende[2]) && !alt.eine && /Fingerabdruck/.test(alt.gruende[0]) && !entwurfEineKamera({ buehne: null }).eine, JSON.stringify([still, laut, alt])); // prettier-ignore
+    pruef("A71 Einheit der Seite: „Einheit: 1 = 1 cm“ → 0,01 m, „1 = 1 m“ → 1, ohne Wort 1 (moos zeichnet in cm)", einheitDerSeite("//  Einheit: 1 = 1 cm.  y = oben.") === 0.01 && einheitDerSeite("Einheit 1 = 1 m") === 1 && einheitDerSeite("<p>x</p>") === 1, einheitDerSeite("//  Einheit: 1 = 1 cm.")); // prettier-ignore
+    const mt = path.join(tmp, "motorrad");
+    const bildB = jpg(1280, 900);
+    fs.writeFileSync(path.join(mt, "bild.jpg"), bildB);
+    fs.writeFileSync(path.join(mt, "maske.png"), png(1280, 900));
+    fs.writeFileSync(path.join(mt, "buehne.json"), JSON.stringify({ quelle: "seite", az: -54, el: 19, fov: 36, abstand: 4.2, ziel: [0, 0.8, 0], foto: { datei: "bild.jpg", W: 1280, H: 900, sha1: require("crypto").createHash("sha1").update(bildB).digest("hex") }, maske: { datei: "maske.png", ganz: true } })); // prettier-ignore
+    const b1 = entwurfBuehne("motorrad", tmp);
+    fs.writeFileSync(path.join(mt, "bild.jpg"), jpg(830, 420));
+    const b2 = entwurfBuehne("motorrad", tmp);
+    pruef("A71 der Leser misst nie über zwei Kameras: eine Kamera → Maske und az der Bühne, fremdes Foto → keine Maske, ZWEI KAMERAS in den Lücken", b1 && b1.sicht.maske && b1.sicht.az === -54 && b2 && b2.sicht.maske === null && (b2.sicht.luecken || []).some((l) => /^ZWEI KAMERAS \(das Foto ist nicht das der Bühne/.test(l)), JSON.stringify([b1 && b1.sicht.maske, b2 && b2.sicht.luecken])); // prettier-ignore
     fs.rmSync(tmp, { recursive: true, force: true });
     pruef("A71 Gegenstand aus neben: …/entwurf/motorrad/bild.jpg → motorrad, ein fremdes Bild → null", entwurfAusNeben(["artifacts\\entwurf\\motorrad\\bild.jpg"]) === "motorrad" && entwurfAusNeben(["referenz/anker/x/bild.jpg"]) === null, entwurfAusNeben(["artifacts/entwurf/motorrad/bild.jpg"])); // prettier-ignore
     pruef("A71 Gegenprobe: gt neben motorrad ist fremd (ROT mit beiden Namen), motorrad_supersport passt", !gegenstandPasst("motorrad", "gt gt vehicle gt") && gegenstandPasst("motorrad", "vehicle motorrad_supersport") && /ENTWURF motorrad neben, die Seite zeigt „gt“.*keine Zahl/.test(entwurfFremd("motorrad", "gt", "motorrad_supersport")) && entwurfFremd("motorrad", "motorrad_cafe", "x") === null, entwurfFremd("motorrad", "gt", "motorrad_supersport")); // prettier-ignore
@@ -1631,7 +1702,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

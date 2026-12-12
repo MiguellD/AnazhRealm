@@ -434,6 +434,21 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         return console.log(namen.map((g) => S.bericht(S.saug(g))).join("\n\n"));
     }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, ohne Sicht bleibt die Seite byte-gleich, ein </script> in der Sicht hält an"); // prettier-ignore
+    // (platz2, A71) `entwurf blaetter [<gegenstand>]`: je Ordner, ob Foto, Maske und Bühne aus EINER Kamera stammen, oder der Bruch beim
+    // Namen (entwurf-saug.cjs `entwurfBlaetter`) — die Zeile, die `entwurf bild <g>` heilt
+    if (cmd === "entwurf" && a[0] === "blaetter") {
+        const S = require("./lib/entwurf-saug.cjs"), fs = require("fs"); // prettier-ignore
+        const ord = path.join(root, "artifacts", "entwurf");
+        const namen = a[1] ? [a[1]] : fs.readdirSync(ord).filter((n) => fs.existsSync(path.join(ord, n, "index.html")));
+        const z = namen.map((g) => {
+            const d = path.join(ord, g);
+            const art = WERKBANK_NAMEN.entwurfArt(fs.readFileSync(path.join(d, "index.html"), "utf8"));
+            const k = S.entwurfBlaetter(d);
+            const was = k.eine ? "EINE KAMERA" : !k.buehne && art === "ohne" ? "BÜHNE FEHLT: die Seite trägt weder three noch WebGL (Art ohne) — kein Werk, keine Kamera zu lesen" : `ZWEI KAMERAS: ${k.gruende.join(" · ")}`; // prettier-ignore
+            return { eine: k.eine, zeile: `${g.padEnd(10)} ${art.padEnd(7)} Foto ${k.bild ? `${k.bild.W}x${k.bild.H}` : "-"} · ${was}` };
+        });
+        return console.log(`ENTWURF BLÄTTER · eine Kamera ${z.filter((x) => x.eine).length} von ${z.length}\n${z.map((x) => x.zeile).join("\n")}`);
+    }
     if (cmd === "entwurf") {
         if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
         return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), nackt: hat("nackt"), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
