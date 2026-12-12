@@ -590,7 +590,7 @@ class AnazhRealm_stoff_karte {
             }
             const B = this._karteBuehneSatz;
             if (B) {
-                if (at.fmt === "bc" && B.ziel && B.ziel !== at.rt) B.ziel.setSize(M.w, M.h);
+                if (at.fmt === "bc") for (const rt of B.ziele || [B.ziel]) if (rt && rt !== at.rt) rt.setSize(M.w, M.h);
                 if (B.rechen) for (const b of B.rechen.puffer) b.destroy();
                 B.rechen = null;
                 B.bereit = false;
@@ -1038,7 +1038,8 @@ class AnazhRealm_stoff_karte {
                 return 0;
             }
             this._karteAblageTakt(at);
-            if (at.ablage) return 0; // lag die Karte mit der letzten Scheibe, beginnt derselbe Takt die nächste
+            // die Bühne zeichnet ins andere Ziel (`_karteBuehne`): derselbe Takt beginnt die nächste Karte, solange nur EINE wartet
+            if (at.ablageNach) return 0;
         }
         if (nurHalbe && !(at.offen && !at.offen.frage)) {
             if (buch) buch.leine++;
@@ -1159,7 +1160,9 @@ class AnazhRealm_stoff_karte {
             const e = this._karteWeltBacken(at, z, bis);
             if (buch) this._karteWechselWarte(buch, z, e);
             if (jeKarte) binden();
-            if (at.ablage) break; // die Ansichten stehen, die Bühne trägt die Ablage: ihre Scheiben gehen in den nächsten Takten
+            // die Ansichten stehen, die Bühne trägt die Ablage: ihre Scheiben gehen in den nächsten Takten; geht die Ablage einer
+            // anderen Karte, zeichnet die Bühne diese ins andere Ziel weiter
+            if (at.ablageNach || (e === 0 && at.ablage && at.ablage.z === z)) break;
             // null: die L1 reist, ein Bürger der Bühne wartet auf seine Pipeline oder die Bühne trägt eine halbe Karte;
             // 0: ein Ring steht — im Budget backt derselbe Takt den nächsten
             if (e === null || e === 0) {
@@ -1362,12 +1365,31 @@ class AnazhRealm_stoff_karte {
     _karteBuehneRuhe() {
         const B = this._karteBuehneSatz;
         if (!B || !B.bereit || performance.now() - B.zuletzt < AnazhRealm.KARTE_BUEHNE_RUHE_MS) return 0;
-        for (const rt of [B.ziel, B.schatten, B.leer])
+        for (const rt of [...(B.ziele || [B.ziel]), B.schatten, B.leer])
             if (rt && rt !== (this._kartenAtlas && this._kartenAtlas.rt)) rt.dispose();
         if (B.rechen) for (const b of B.rechen.puffer) b.destroy();
         B.rechen = null;
         B.bereit = false;
         return 0;
+    }
+    // DAS ZWEITE ZIEL DER BÜHNE (A46c): mit BC zeichnet die Bühne in zwei Ziele im Wechsel (je 7,3 MB) — die Ansichten der nächsten
+    // Karte, während die Scheiben die vorige ablegen; das zweite trägt Maß, Formate und Namen des ersten (dieselben Programme)
+    _karteZweitesZiel(B) {
+        const T = THREE;
+        const a = B.ziel;
+        const rt = new T.RenderTarget(a.width, a.height, {
+            count: 3,
+            depthBuffer: true,
+            generateMipmaps: false,
+            minFilter: T.NearestFilter,
+            magFilter: T.NearestFilter,
+        });
+        rt.depthTexture = new T.DepthTexture(a.width, a.height);
+        rt.depthTexture.type = T.FloatType;
+        rt.textures.forEach((t, i) => (t.name = a.textures[i].name));
+        rt.textures[0].colorSpace = T.SRGBColorSpace;
+        if (B.bereit) this.state.renderer.initRenderTarget(rt);
+        B.ziele = [a, rt];
     }
 
     // Die Bühne der Welt-Karte: EINE Szene, EINE Wurzel, EIN Satz Hüllen (Mesh je Teil, wiederverwendet), die Ortho-Kamera
@@ -1640,12 +1662,23 @@ class AnazhRealm_stoff_karte {
         const core = globalThis.__phytoCore;
         const SZ = AnazhRealm.KARTE_SONNEN_SICHT;
         const B = this._karteBuehne(at);
+        if (at.fmt === "bc" && !B.ziele) this._karteZweitesZiel(B);
         // die Pässe der Bühne beim Namen im Buch der GPU-Zeit (`_gpuPassName`: einmal:karte-ansicht · karte-sonne · karte-leere)
         [B.kamera.name, B.licht.name, B.leere.szene.name] = ["karte-ansicht", "karte-sonne", "karte-leere"];
         if (at.offen && at.offen.z !== z) return null; // die Bühne trägt die halbe Karte einer anderen Zelle
-        if (at.ablage) return null; // … oder die Ablage einer Karte, deren Scheiben noch gehen (`_karteAblageTakt`)
+        // … oder zwei Karten warten auf ihre Scheiben: die eine geht, die nächste liegt gezeichnet im anderen Ziel (`_karteAblageTakt`)
+        if (at.ablageNach || (at.ablage && at.ablage.z === z)) return null; // die eigene Karte geht schon in Scheiben
         // fiel die Bühne zwischen zwei Ringen (Ruhe, ein anderer Renderer), beginnt die Karte beim ersten
         if (at.offen && (at.offen.B !== B || !B.bereit)) at.offen = null;
+        // DIE ZWEI ZIELE IM WECHSEL (Akenine-Möller/Haines/Hoffman 2018, Real-Time Rendering 4. Aufl. §2.1: der Durchsatz einer
+        // Pipeline ist ihre langsamste Stufe, nie die Summe): die Ansichten der nächsten Karte zeichnen ins andere Ziel, während die
+        // Scheiben der vorigen ihr Ziel noch lesen — die Bühne wartet nicht mehr auf die Ablage (Durchsatz = die langsamste Stufe)
+        if (!at.offen && B.ziele && at.ablage && at.ablage.ziel === B.ziel)
+            B.ziel = B.ziele[B.ziele[0] === B.ziel ? 1 : 0];
+        if (B.ziele && !AnazhRealm.karteZielFrei(B.ziel, at.ablage && at.ablage.ziel))
+            this._bruchMelden(
+                `KARTE-ZIEL-FREI: die Bühne zeichnet ${z.key} in das Ziel, das die Ablage von ${at.ablage.z.key} noch liest (Scheibe ${at.ablage.i}) — vorher frei → jetzt belegt, Schwelle 0 geteilte Ziele (Akenine-Möller 2018 §2.1) · Täter stamm/stoff-karte.js _karteWeltBacken`
+            );
         const iR = at.offen ? at.offen.r : 0; // der Ring dieses Schritts
         // DIE SCHRITTE DES RINGS (w16-haenger): im ersten Ring je Richtung eine Sonnen-Kachel und die Leere (`kopf`), dann die V
         // Ansichten — `v0` ist der erste Schritt dieses Aufrufs, `vBis` der des nächsten (der Ring steht, wenn er kopf + V ist)
@@ -1757,7 +1790,7 @@ class AnazhRealm_stoff_karte {
         // (Epic Impostor Baker: 2048er Atlas, 12 × 12 Ansichten; Brucks, Octahedral Impostors 2018).
         still(lu && lu.uBlattOktave, (w, u) => (u.value = 0));
         if (!B.bereit) {
-            for (const rt of bc ? [B.ziel, B.schatten, B.leer] : [B.schatten, B.leer]) rend.initRenderTarget(rt);
+            for (const rt of bc ? [...B.ziele, B.schatten, B.leer] : [B.schatten, B.leer]) rend.initRenderTarget(rt);
             B.bereit = true;
         }
         if (!bc && !at.rtBereit) {
@@ -1902,7 +1935,9 @@ class AnazhRealm_stoff_karte {
         // der letzten — bis dahin trägt die Bühne sie, und die Karte steht in der Schlange (0: die Reihe endet, `_karteWeltReihe`)
         A.saum = this._karteSaumVon(at, z, fr, B.laub);
         A.plan = this._gpuGedaechtnis(B, "rechen", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at)); // prettier-ignore
-        at.ablage = A;
+        if (at.ablage)
+            at.ablageNach = A; // die vorige geht noch in Scheiben: diese wartet gezeichnet im anderen Ziel
+        else at.ablage = A;
         return 0;
     }
 
@@ -2332,11 +2367,15 @@ class AnazhRealm_stoff_karte {
         const quellen = A.ziel.textures.map((t) => be.get(t).texture);
         // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout); die Bühne
         // zeichnet in zwei Ziele im Wechsel (`_karteBuehne`): die Gruppe folgt dem Ziel, das diese Ablage liest
-        if (!plan.gruppe || plan.layout !== R.layout || plan.quellen.some((q, i) => q !== quellen[i])) {
+        // — je Ziel EINE Gruppe im Gedächtnis des Plans (zwei Ziele: zwei Gruppen, keine neue je Karte)
+        const gruppen = plan.gruppen || (plan.gruppen = []);
+        let G = gruppen.find((x) => x.layout === R.layout && x.quellen.every((q, i) => q === quellen[i]));
+        if (!G) {
             const P = plan.P;
-            plan.quellen = quellen;
-            plan.layout = R.layout;
-            plan.gruppe = dev.createBindGroup({
+            if (gruppen.length >= 2) gruppen.shift();
+            G = { quellen, layout: R.layout, gruppe: null };
+            gruppen.push(G);
+            G.gruppe = dev.createBindGroup({
                 label: "karte-rechner",
                 layout: R.layout,
                 entries: [
@@ -2369,7 +2408,7 @@ class AnazhRealm_stoff_karte {
         for (let i = S[0]; i < S[1]; i++) {
             const z = plan.zuege[i];
             pass.setPipeline(R.pipes[z.pipe]);
-            pass.setBindGroup(0, plan.gruppe, [z.slot * 256]);
+            pass.setBindGroup(0, G.gruppe, [z.slot * 256]);
             pass.dispatchWorkgroups(z.x, z.y);
         }
         pass.end();
@@ -2485,7 +2524,7 @@ class AnazhRealm_stoff_karte {
             at.zellen.get(z.key) !== z
         ) {
             // prettier-ignore
-            at.ablage = null;
+            [at.ablage, at.ablageNach] = [at.ablageNach || null, null]; // die nächste prüft der nächste Takt ebenso
             return 0;
         }
         B.zuletzt = performance.now(); // die Bühne ruht nicht, solange ihre Ablage geht (`_karteBuehneRuhe`)
@@ -2510,7 +2549,8 @@ class AnazhRealm_stoff_karte {
                 this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblageTakt`);
             }
             if (this._karteAblage(at, A)) {
-                at.ablage = null;
+                // die Karte im anderen Ziel geht als nächste in Scheiben (ab dem nächsten Bild: dieses trug seine Gabe)
+                [at.ablage, at.ablageNach] = [at.ablageNach || null, null];
                 this._karteAblageFertig(at, A);
                 break;
             }
@@ -2768,7 +2808,8 @@ class AnazhRealm_stoff_karte {
         // die halbe Karte backte unter dem alten Gesetz — auch eine, die zum ersten Mal backt (sie legte sonst ihre Ringe unter dem
         // alten Gesetz und stünde, bis das nächste wechselt: 4496 9.12., `fimp:tanne|1|ov` nach dem Tausch gegen die Linie)
         if (at.offen && at.offen.gesetz !== F) at.offen = null;
-        if (at.ablage && at.ablage.gF !== F) at.ablage = null; // … und die Karte, deren Ablage in Scheiben geht
+        if (at.ablageNach && at.ablageNach.gF !== F) at.ablageNach = null; // … die Karte, die im anderen Ziel wartet
+        if (at.ablage && at.ablage.gF !== F) [at.ablage, at.ablageNach] = [at.ablageNach, null]; // … und die, deren Ablage in Scheiben geht
         const tA = performance.now(); // der Beginn des Wechsels: das längste Bild trägt sein Leeren (`_karteWechselStand`)
         let [n, imSchirm] = [0, 0];
         for (const z of at.zellen.values()) {
@@ -3223,6 +3264,9 @@ AnazhRealm.karteGabeRiss = (gabeMs, bildMs, scheibeMs, k) => {
     if (gabeMs > bildMs + scheibeMs) return `Gabe eines Bilds ${gabeMs.toFixed(1)} ms über ${bildMs} + ${scheibeMs} ms`;
     return "";
 };
+// DER NERV DER ZWEI ZIELE (A46c, rein, O(1)): die Bühne zeichnet nie in das Ziel, das eine gehende Ablage liest — ein geteiltes
+// Ziel überschriebe die Ansichten der vorigen Karte vor ihrer letzten Scheibe (Akenine-Möller 2018 §2.1: Doppelpuffer der Stufen)
+AnazhRealm.karteZielFrei = (zeichnet, liest) => !zeichnet || !liest || zeichnet !== liest;
 // DIE KETTE EINER LEEREN KARTE IM WECHSEL (A46; rein): unter einem neuen Gesetz ist die Frage an die Platte (Schlüssel `g<Gesetz>`) fast
 // sicher ein Miss, ihr folgte die L1 — an der OMEN je Takt 2 832 auf der Platte, 2 653 auf der L1, 22 im Schirm neu erst nach 15,2 s
 // (Grenze 10 s, Nielsen 1993). Wartet die Platte im offenen Wechsel, reist der Zug der L1 MIT ihr: die Kette kostet das Maximum
@@ -3468,6 +3512,10 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("provoziert (Gabe 60 über 34 + 6 ms): der Nerv der Gabe schweigt");
     if (!AnazhRealm.karteGabeRiss(10, 34, 6, 1.5)) f.push("provoziert (Faktor 1,5): der Nerv der Gabe schweigt");
     if (AnazhRealm.karteGabeRiss(38, 34, 6, 0.54)) f.push("der Nerv der Gabe feuert ohne Bruch");
+    const ZF = AnazhRealm.karteZielFrei;
+    const [z0, z1] = [{}, {}];
+    if (ZF(z0, z0)) f.push("provoziert (Bühne und Ablage im selben Ziel): der Nerv der zwei Ziele schweigt");
+    if (!ZF(z1, z0) || !ZF(z0, null)) f.push("der Nerv der zwei Ziele feuert ohne Bruch (anderes Ziel · keine Ablage)");
     const V = AnazhRealm.karteL1Vorziehen;
     if (!V(true, true, true)) f.push("provoziert (Wechsel offen · Platte wartet · L1 fehlt): die L1 reist nicht mit");
     if (V(false, true, true) || V(true, false, true) || V(true, true, false))
