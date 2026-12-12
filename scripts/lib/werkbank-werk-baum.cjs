@@ -394,6 +394,11 @@ const ENTWURF_FANG = `<script>(()=>{const H=window.__azHaken=[];const wickle=(C)
 // die Kamera NACH dem Bild (fitCam, --kamera), die stärkste Sonne, die Schauseite und die Kiste des Werks als Streifen von Byte-Blöcken
 // (3 px, Kopf „AZ“ + Länge, Prüfsumme) oben links in die Seite; `entwurfStreifen` liest ihn aus dem PNG zurück
 const ENTWURF_MASKE = `${ENTWURF_HAKEN_DA}{const weiss=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),schwarz=new THREE.Color(0),bx=new THREE.Box3(),v=new THREE.Vector3(),u=new THREE.Vector3(),r4=(x)=>Math.round(x*1e4)/1e4;let streifen=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const weg=[],B=__azBoden(sc,werk);sc.traverse(o=>{if(o.visible&&(B.has(o)||__azWerkAus(o,werk))){weg.push(o);o.visible=false}});const alt={bg:sc.background,fog:sc.fog,ov:sc.overrideMaterial,tm:this.toneMapping};sc.background=schwarz;sc.fog=null;sc.overrideMaterial=weiss;this.toneMapping=THREE.NoToneMapping;let r;try{r=weiter(sc,c)}finally{const kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh)kb.union(bx.setFromObject(o))});sc.background=alt.bg;sc.fog=alt.fog;sc.overrideMaterial=alt.ov;this.toneMapping=alt.tm;for(const o of weg)o.visible=true;let sonne=null,st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;o.getWorldPosition(v);(o.target?o.target.getWorldPosition(u):u.set(0,0,0));v.sub(u).normalize();sonne=[r4(v.x),r4(v.y),r4(v.z),r4(o.intensity)]}});let schau=werk&&Number.isFinite(werk.userData.schau)?werk.userData.schau:null;if(schau==null)sc.traverse(o=>{if(schau==null&&o.userData&&Number.isFinite(o.userData.schau))schau=o.userData.schau});c.updateMatrixWorld(true);c.getWorldPosition(v);c.getWorldDirection(u);const d=JSON.stringify({v:1,ort:[r4(v.x),r4(v.y),r4(v.z)],blick:[r4(u.x),r4(u.y),r4(u.z)],fov:r4(c.fov),aspect:r4(c.aspect),box:kb.isEmpty()?null:[kb.min.toArray().map(r4),kb.max.toArray().map(r4)],sonne,schau,werk:!!werk,weg:weg.length,rahmen:r4(window.__azRahmen||0),breit:innerWidth,hoch:innerHeight});const b=[...new TextEncoder().encode(d)];const n=b.length,k=[65,90,n>>8,n&255,...b,b.reduce((a,x)=>(a+x)&255,0)];if(!streifen){streifen=document.createElement("canvas");streifen.style.cssText="position:fixed;left:0;top:0;z-index:2147483647;image-rendering:pixelated;pointer-events:none";document.body.appendChild(streifen);streifen.dataset.az=1}const je=Math.floor(innerWidth/3),zl=Math.ceil(k.length/je);streifen.width=je*3;streifen.height=zl*3;streifen.style.width=je*3+"px";streifen.style.height=zl*3+"px";const g=streifen.getContext("2d");for(let i=0;i<k.length;i++){g.fillStyle="rgb("+k[i]+","+k[i]+","+k[i]+")";g.fillRect((i%je)*3,Math.floor(i/je)*3,3,3)}}return r})}`; // prettier-ignore
+// DAS FOTO IM LICHT DER WELT (A78): die Welt trägt EIN Licht (welt-licht.js, die Sonne) und die Tonkurve Khronos PBR Neutral; die Seite
+// zeichnet ihr Werk hier unter demselben — nur ihr Führungslicht (das stärkste DirectionalLight) bleibt, jedes andere Licht und
+// scene.environment fallen, die Tonkurve wird Neutral (three r128 kennt sie nicht: ihr GLSL ersetzt CustomToneMapping im Chunk)
+// Khronos 2024, PBR Neutral: startCompression 0,8 − 0,04 = 0,76, desaturation 0,15, Fuß x < 0,08 ? x − 6,25 x² : 0,04
+const ENTWURF_WELT = `${ENTWURF_HAKEN_DA}{if(!THREE.NeutralToneMapping){const S=THREE.ShaderChunk,t=S&&S.tonemapping_pars_fragment,a=t?t.indexOf("vec3 CustomToneMapping("):-1;if(a<0)throw new Error("die Tonkurve der Welt: tonemapping_pars_fragment traegt kein CustomToneMapping");const e=t.indexOf("}",a)+1;S.tonemapping_pars_fragment=t.slice(0,a)+"vec3 CustomToneMapping( vec3 color ){color*=toneMappingExposure;float x=min(color.r,min(color.g,color.b));float o=x<0.08?x-6.25*x*x:0.04;color-=o;float p=max(color.r,max(color.g,color.b));if(p<0.76)return color;float n=1.0-0.0576/(p-0.52);color*=n/p;float g=1.0-1.0/(0.15*(p-n)+1.0);return mix(color,vec3(n),g);}"+t.slice(e)}const K=THREE.NeutralToneMapping||THREE.CustomToneMapping;let f=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene)return weiter(sc,c);if(!f){let st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;f=o}})}sc.traverse(o=>{if(o.isLight&&o!==f&&o.visible)o.visible=false});sc.environment=null;this.toneMapping=K;return weiter(sc,c)})}`; // prettier-ignore
 // (rein) der Streifen aus den Pixeln {W, H, u8 RGBA} eines Bilds, das die Seite in `breit` CSS-Pixeln zeigte → { daten, zeilen } — eine
 // falsche Prüfsumme oder ein fehlender Kopf hält laut an (der Kanal lügt nie still)
 function entwurfStreifen(px, breit) {
@@ -510,15 +515,15 @@ function entwurfBuehneAusUniform(d) {
 // `einheit` (Meter je Einheit der Seite, entwurf-saug `einheitDerSeite`): die Schwellen der Maske (Boden > 40 m, Platte > 2 m) gelten
 // in Metern — eine Seite in cm trüge ihr Moospolster (30 cm = 30 Einheiten, flach) sonst als Boden aus der Maske
 // Jede Seite trägt die LEINWAND; nach --kamera/--ohne-boden trägt jede three-Seite den RAHMEN (Foto und Maske dieselbe Kamera), dann die Maske
-function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = false, einheit = 1) {
+function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = false, einheit = 1, welt = false) {
     const art = entwurfArt(html);
     // der Rahmen greift, wo die Seite ihr THREE beim Laden trägt (global, Modul); WebGPU (erde) zeichnet ohne ihn — sein Renderer hängt
     // am Modul-Haken erst nach dem Laden, der Fehler der Sicht nähme ihm das Foto
     const drei = art === "global" || art === "modul";
     if (/<\/script/i.test(String(sicht || ""))) throw new Absage("entwurf bild --sicht: der Code der Sicht trägt kein </script>");
-    const s = `${ENTWURF_LEINWAND}${entwurfRender(ohneBoden, kamera)}${drei ? `var __azE=${Number(einheit) > 0 ? Number(einheit) : 1};${ENTWURF_RAHMEN}` : ""}${maske ? ENTWURF_MASKE : ""}${String(sicht || "").trim()}`; // prettier-ignore
+    const s = `${ENTWURF_LEINWAND}${entwurfRender(ohneBoden, kamera)}${drei ? `var __azE=${Number(einheit) > 0 ? Number(einheit) : 1};${ENTWURF_RAHMEN}` : ""}${maske ? ENTWURF_MASKE : ""}${welt ? ENTWURF_WELT : ""}${String(sicht || "").trim()}`; // prettier-ignore
     const kern = `<script>window.addEventListener("load",()=>{try{${s}\n}catch(e){window.__sichtFehler=String((e&&e.message)||e)}});</script>`;
-    if (drei || ohneBoden || kamera || maske) {
+    if (drei || ohneBoden || kamera || maske || welt) {
         // ein Modul-Entwurf (three aus der Import-Map) trägt den Haken in der Kopie seiner Import-Map — der Fang davor ist derselbe
         if (art === "modul" || art === "webgpu") html = entwurfModulHaken(html).html;
         const a = String(html).search(/<script/i);
@@ -559,6 +564,8 @@ function entwurfSelbsttest() {
     if (!mm || mm["az-echt/three"] !== "https://x/three.module.js" || mm["three/addons/"] !== "https://x/jsm/" || !/export \* from "az-echt\/three"/.test(mc) || !/window\.THREE=N/.test(mc) || !/export const WebGLRenderer=window\.THREE\.WebGLRenderer/.test(mc)) f.push(`entwurfModulHaken: die Import-Map trägt den Haken nicht: ${mc}`); // prettier-ignore
     const gh = entwurfModulHaken(im({ "three/webgpu": "../v/three.webgpu.js" }));
     if (!gh || gh.renderer !== "WebGPURenderer" || !/N\.WebGLRenderer=T\.WebGPURenderer/.test(decodeURIComponent(gh.html))) f.push("entwurfModulHaken: WebGPU fängt den WebGPURenderer nicht");
+    const w3 = entwurfSeite(`<script src="../../vendor/three.min.js"></script>`, "", false, "", false, 1, true);
+    if (!/CustomToneMapping\( vec3 color \)\{color\*=toneMappingExposure/.test(w3) || !/sc\.environment=null/.test(w3) || !/o\.isLight&&o!==f/.test(w3) || w3.indexOf("__azHaken=[]") > w3.indexOf("three.min.js")) f.push("entwurfSeite welt: der Haken der Welt (Neutral, ein Licht, keine Umgebung) steht nicht hinter dem Fang"); // prettier-ignore
     if (!/__azHaken|getUniformLocation/.test(entwurfSeite(im({ three: "x" }), "", false, "", true)) || !/az-echt\/three/.test(entwurfSeite(im({ three: "x" }), "", false, "", true))) f.push("entwurfSeite: die Maske eines Modul-Entwurfs trägt Fang und Haken nicht"); // prettier-ignore
     const fw = entwurfBuehneAusUniform({ quelle: "uniform", u: { uCamPos: [0, 2, 10], uCamTgt: [0, 2, 0], uFov: [42], uSunDir: [0, 1, 0] }, breit: 1280, hoch: 900 }); // prettier-ignore
     if (!fw || fw.fov !== 42 || !fw.seite || fw.seite.az !== 0 || fw.seite.el !== 0 || !fw.sonne || fw.sonne.hoehe !== 90) f.push(`entwurfBuehneAusUniform (Lage + Ziel + fov in Grad): ${JSON.stringify(fw)}`); // prettier-ignore
@@ -628,12 +635,13 @@ async function entwurfBild(g, wahl = {}) {
     const art = entwurfArt(html0);
     const mRoh = path.join(root, "artifacts", "werkbank", `entwurf-${g}-maske-roh.png`);
     const mHtml = path.join(ordner, "_az-maske.html");
-    const zeichne = async (mSeite) => {
-        fs.mkdirSync(path.dirname(mRoh), { recursive: true });
+    const zeichne = async (mSeite, zielPng = mRoh, was = "die Maske") => {
+        fs.mkdirSync(path.dirname(zielPng), { recursive: true });
         if (!heim) fs.writeFileSync(mHtml, mSeite);
         try {
-            const bm = await frist(heim ? werkbankRuf(tuer, "/mappe", { seite: mitBasis(mSeite), datei: mRoh, breit, hoch }, undefined, null, { host: heim }) : werkbankRuf(tuer, "/mappe", { html: mHtml, datei: mRoh, breit, hoch }), "die Maske").catch((e) => ({ fehler: e.message })); // prettier-ignore
-            if (!bm || !bm.datei || !fs.existsSync(bm.datei)) throw new Absage(`entwurf bild ${g}: die Tür zeichnete die Bühne (${art}) nicht — ${(bm && bm.fehler) || "keine Datei"}`); // prettier-ignore
+            const bm = await frist(heim ? werkbankRuf(tuer, "/mappe", { seite: mitBasis(mSeite), datei: zielPng, breit, hoch }, undefined, null, { host: heim }) : werkbankRuf(tuer, "/mappe", { html: mHtml, datei: zielPng, breit, hoch }), was).catch((e) => ({ fehler: e.message })); // prettier-ignore
+            if (!bm || !bm.datei || !fs.existsSync(bm.datei)) throw new Absage(`entwurf bild ${g}: die Tür zeichnete ${was} (${art}) nicht — ${(bm && bm.fehler) || "keine Datei"}`); // prettier-ignore
+            if (path.resolve(bm.datei) !== path.resolve(zielPng)) fs.copyFileSync(bm.datei, zielPng);
             return require("./abnahme-urteil.cjs").pngLesen(fs.readFileSync(bm.datei));
         } finally {
             fs.rmSync(mHtml, { force: true });
@@ -652,7 +660,7 @@ async function entwurfBild(g, wahl = {}) {
     bue.foto = foto;
     fs.writeFileSync(path.join(path.dirname(datei), "buehne.json"), JSON.stringify(bue, null, 1));
     fs.rmSync(path.join(path.dirname(datei), "maske.png"), { force: true });
-    return `ENTWURF ${g} · BÜHNE aus den Uniforms (${bue.uniforms.join(" ")}) · Kamera ${bue.kamera ? `${bue.kamera.ort || "?"} Blick ${bue.kamera.blick || "?"} (${bue.kamera.von || "kein Blick"})` : "keine"} · fov ${bue.fov == null ? "?" : bue.fov + "°"}${bue.sonne ? ` · Sonne az ${bue.sonne.az}° h ${bue.sonne.hoehe}°` : ""} · LÜCKE ${bue.luecken.join(" · ")}`; // prettier-ignore
+    return `ENTWURF ${g} · BÜHNE aus den Uniforms (${bue.uniforms.join(" ")}) · Kamera ${bue.kamera ? `${bue.kamera.ort || "?"} Blick ${bue.kamera.blick || "?"} (${bue.kamera.von || "kein Blick"})` : "keine"} · fov ${bue.fov == null ? "?" : bue.fov + "°"}${bue.sonne ? ` · Sonne az ${bue.sonne.az}° h ${bue.sonne.hoehe}°` : ""} · LÜCKE ${bue.luecken.join(" · ")}\nENTWURF ${g} · IM LICHT DER WELT GERECHNET (webgl2: eigene Shader, kein Licht der Seite zum Abschalten) — der Bogen rechnet L* aus den Gliedern`; // prettier-ignore
     })() : await (async () => { // prettier-ignore
     const em = ES.einheitDerSeite(html0);
     const mSeite = entwurfSeite(html0, wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", true, em);
@@ -686,8 +694,18 @@ async function entwurfBild(g, wahl = {}) {
     const ecken = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map((a) => ((i >> a) & 1 ? hi[a] : lo[a])));
     const wr = WERKBANK_NAMEN.werkImRahmen({ px: D.ort[0], py: D.ort[1], pz: D.ort[2], lx: D.ort[0] + D.blick[0], ly: D.ort[1] + D.blick[1], lz: D.ort[2] + D.blick[2], fov: D.fov, punkte: ecken }, D.aspect); // prettier-ignore
     bue.ecken = { drin: wr.drin, von: wr.von, max: wr.max, rahmen: Number(D.rahmen) || 0 };
+    // DAS FOTO IM LICHT DER WELT (A78): dieselbe Seite, dieselbe Kamera, als PNG neben dem Foto (`<foto>-welt.png`) — nur das Führungslicht,
+    // die Tonkurve Neutral (ENTWURF_WELT); WebGPU zeichnet seine Tonkurve im Knoten-Graph, dort RECHNET der Bogen das L* (entwurfLichtAnteile)
+    const weltDatei = path.join(ziel, `${path.basename(datei).replace(/\.(jpe?g|png)$/i, "")}-welt.png`);
+    fs.rmSync(weltDatei, { force: true });
+    if (art === "global" || art === "modul") {
+        const wpx = await zeichne(entwurfSeite(html0, wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", false, em, true), weltDatei, "das Foto im Licht der Welt"); // prettier-ignore
+        const wa = ES.weltLichtAus(html0);
+        bue.welt = { datei: path.basename(weltDatei), W: wpx.W, H: wpx.H, foto: foto.sha1, L: ES.lMittelMaske(wpx, rgb, st.zeilen), fuehrung: wa.fuehrung, aus: wa.aus, kurve: "Neutral (Khronos 2024)" }; // prettier-ignore
+    }
     fs.writeFileSync(path.join(ziel, "buehne.json"), JSON.stringify(bue, null, 1));
-    const kopfM = `ENTWURF ${g} · BÜHNE (${art}) az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"} · ECKEN ${bue.ecken.drin}/${bue.ecken.von} im Rahmen (|ndc| max ${bue.ecken.max}, Kamera ${bue.ecken.rahmen > 0 ? `${Math.round(bue.ecken.rahmen * 100) / 100} zurück` : "stand schon"})`; // prettier-ignore
+    const kopfW = bue.welt ? `\nENTWURF ${g} · IM LICHT DER WELT ${path.relative(root, weltDatei).replace(/\\/g, "/")} · L* in der Maske ${bue.welt.L} · Führung ${bue.welt.fuehrung || "?"} · aus: ${bue.welt.aus.join(" · ") || "kein Licht der Seite"} · Tonkurve Neutral` : `\nENTWURF ${g} · IM LICHT DER WELT GERECHNET (${art}: die Tonkurve liegt im Knoten-Graph, kein ShaderChunk) — der Bogen rechnet L* aus den Gliedern`; // prettier-ignore
+    const kopfM = `ENTWURF ${g} · BÜHNE (${art}) az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"} · ECKEN ${bue.ecken.drin}/${bue.ecken.von} im Rahmen (|ndc| max ${bue.ecken.max}, Kamera ${bue.ecken.rahmen > 0 ? `${Math.round(bue.ecken.rahmen * 100) / 100} zurück` : "stand schon"})${kopfW}`; // prettier-ignore
     return kopfM;
     })();
     // der Zeuge des Zugs: liegen Foto, Maske und Bühne jetzt aus EINER Kamera? (ohne Bühne gibt es nichts zu vergleichen)

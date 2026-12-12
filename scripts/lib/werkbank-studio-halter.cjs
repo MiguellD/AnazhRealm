@@ -820,7 +820,9 @@ async function studioHalter() {
                 const gm = R.sichtNeu || ausEntwurf ? null : studioSichtGedaechtnis(schluessel);
                 // die Maske des Entwurfs geht mit (maske.png neben bild.jpg, `entwurf bild`): EINPASSEN nimmt sie statt der Schwelle des Fotos
                 const maskeB64 = ausEntwurf && ausEntwurf.maske && fs.existsSync(ausEntwurf.maske) ? fs.readFileSync(ausEntwurf.maske).toString("base64") : null; // prettier-ignore
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf && { ...ausEntwurf, maskeB64 } }); // prettier-ignore
+                // A78 das Foto im Licht der Welt (`<foto>-welt.png`, entwurfBuehne `welt`): Farbe und L* messen gegen es, der Umriss bleibt der des Fotos
+                const weltB64 = ausEntwurf && ausEntwurf.welt && fs.existsSync(ausEntwurf.welt) ? fs.readFileSync(ausEntwurf.welt).toString("base64") : null; // prettier-ignore
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf && { ...ausEntwurf, maskeB64, weltB64 } }); // prettier-ignore
                 if (e.fehlt) throw new Error(e.fehlt);
                 if (ausEntwurf && e.umrissVon !== "maske.png") o.fehler.push(`ENTWURF ${EB.gegenstand}: der Umriss der Referenz kam aus ${e.umrissVon || "?"}, nicht aus maske.png (${ausEntwurf.maske || "keine Datei"})`); // prettier-ignore
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
