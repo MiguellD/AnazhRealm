@@ -922,16 +922,10 @@ class AnazhRealm_gelaende_boden {
         return Math.hypot(dxh, dzh);
     }
 
-    // Rock-Exposure: slope-getrieben, `smoothstep(0.75, 1.45, slope)` — die Kliffs und Flanken des Flussnetzes tragen
-    // den Fels (K16: der Massiv-Bias des Ein-Massiv-Ankers fiel mit ihm). Returnt [0, 1].
+    // Rock-Exposure: die Freilegung des Kerns (gelaende-core `felsFrei`, B19: 35° → 45°) am Gefälle tan β → [0, 1]
     _rockExposureAt(x, z) {
-        const slope = this._slopeAt(x, z);
-        const ss = (e0, e1, v) => {
-            let t = (v - e0) / (e1 - e0);
-            t = t < 0 ? 0 : t > 1 ? 1 : t;
-            return t * t * (3 - 2 * t);
-        };
-        return ss(0.75, 1.45, slope);
+        const tan = this._slopeAt(x, z);
+        return globalThis.__gelaendeCore.felsFrei(1 - 1 / Math.sqrt(1 + tan * tan));
     }
 
     // DIE EINE 2D-HÖHE der Welt: das Gelände-Gesetzbuch (gelaende-core.js `hoehe` — der Term-Auswerter des Erbguts,
@@ -3442,6 +3436,9 @@ class AnazhRealm_gelaende_boden {
             pos.count,
             (x, z, y) => this._feuchteAt(x, z, y)
         );
+        // DER NERV DER FREILEGUNG (B19): jede Ecke unter dem Himmel steiler als 45° trägt den Fels — still bis zum Bruch
+        const riss = globalThis.__gelaendeCore.felsFreiHaelt(S.frei[0], S.frei[1]);
+        if (riss) this._bruchMelden(`FELS OHNE FREILEGUNG (gelaende-core felsFreiHaelt, B19): ${S.frei[1]} von ${S.frei[0]} Ecken über 45° tragen den Fels (${riss.wert.toFixed(3)} < ${riss.schwelle}) · Täter gelaende-core felsFrei`); // prettier-ignore
         // die Linse (`gate:hoehlen-sicht` (k)) liest, womit das Moos gerechnet wurde
         if (S.feuchte !== undefined) geom.userData.felsFeuchte = S.feuchte;
         // DER BODEN UNTER DER DECKE (relief4, gelaende-core `editAnschnitt`, wie der Faden in `buildChunkMesh`): die Edits des
@@ -4185,8 +4182,6 @@ class AnazhRealm_gelaende_boden {
                 // die Geologie des Boden-Netzes für gelaende-core `felsStoff` — der Stamm (Sync-Bau) und der voxel-worker (der
                 // Init-Schnappschuss `felsStoff`) lesen DIESELBEN Zahlen
                 netz: Object.freeze({
-                    rockLo: G.rockLo,
-                    rockHi: G.rockHi,
                     schuttKandidat: G.schuttKandidat,
                     schuttGitter: G.schuttGitter,
                     schutt: G.schutt,
