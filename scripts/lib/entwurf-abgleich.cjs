@@ -410,6 +410,23 @@ if (require.main === module) {
         const haut = !!prov && laut.length === 0;
         nerv = nerv && haut;
         console.log(`${haut ? "NERV" : "NERV TAUB"} einspurHautHaelt: provoziert ${prov ? "feuert („" + prov + "“)" : "SCHWEIGT"} · im Gesetz ${laut.length ? "FEUERT " + laut.join(" · ") : "still in allen Gattungen und Kulturen"}`); // prettier-ignore
+        // der Selbsttest des Antriebs (einspurAntriebHaelt, A76b, BENCHMARK des Entwurfs ≥ 4 mm): jede Gattung × Kultur im Gesetz
+        // schweigt, die gespiegelte Kette (Topf auf ihrer Seite) feuert
+        const lautA = [];
+        let provA = null;
+        for (const id of Object.keys(VC.PRESETS).filter((k) => VC.PRESETS[k].fx && VC.PRESETS[k].fx.einspur)) {
+            const P = VC.einspurForm(Object.assign({}, VC.DEFAULT_P, VC.BASE_P, VC.PRESETS[id].s, VC.PRESETS[id].fx)), D = VC.einspurAbleiten(P); // prettier-ignore
+            for (const ku of Object.keys(VC.EINSPUR_KULTUR)) {
+                const K = VC.EINSPUR_KULTUR[ku], LN = VC.einspurBahnen(P, K); // prettier-ignore
+                const A = VC.einspurAntrieb(D, P, K, LN, [D.mx + 0.15, D.motorY + 0.1], D.motorY);
+                const b = VC.einspurAntriebHaelt(A, LN);
+                if (b) lautA.push(id + "/" + ku + ": " + b);
+                provA = provA || VC.einspurAntriebHaelt(A, Object.assign({}, LN, { zc: -LN.zc }));
+            }
+        }
+        const antrieb = !!provA && lautA.length === 0;
+        nerv = nerv && antrieb;
+        console.log(`${antrieb ? "NERV" : "NERV TAUB"} einspurAntriebHaelt: provoziert ${provA ? "feuert („" + provA + "“)" : "SCHWEIGT"} · im Gesetz ${lautA.length ? "FEUERT " + lautA.join(" · ") : "still in allen Gattungen und Kulturen"}`); // prettier-ignore
     }
     process.exitCode = r.gleich === r.von && nerv ? 0 : 1;
     if (process.exitCode) console.log(`ABSAGE: ${g} ${r.gleich} von ${r.von} zahlengleich${nerv ? "" : ", ein Nerv taub"} — abweichend: ${r.gesetze.filter((x) => !(x.punkte && x.gleich === x.punkte)).map((x) => x.name).join(", ")}`); // prettier-ignore

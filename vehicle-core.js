@@ -7098,6 +7098,78 @@ function einspurHaut(D,P2,cult,M,lack){
         const schwelle = Math.max(EINSPUR_FEDERWEG.vorn, EINSPUR_FEDERWEG.hinten) + EINSPUR_LUFT;
         return minY < schwelle ? `${P.verk}: tiefster Punkt der Haut ${minY.toFixed(3)} m unter Federweg + Mindestluft ${schwelle.toFixed(3)} m (eingefedert am Boden)` : null;
     }
+    // DER ANTRIEB DES EINSPURS (GLIED D6/Antrieb, A76b): vom Sammler hs der Krümmer bis zum Topf — Route der Kultur, Seite aus der
+    // Kette (der Topf liegt ihr gegenüber), Quer-Lage aus den Bahnen LN, beim Vollverkleideten der Vorschalldämpfer unter dem Motor.
+    // Quelle: BMW Motorrad PressClub 2014, S 1000 RR: Reihen-Vierer 999 cm³, 146 kW, 113 N·m, Kette links, Vorschalldämpfer unter
+    // dem Motor, Endtopf rechts. Rein: nur Punkte, Radien und Stoff-Schlüssel (M[m]); das Paket legt sie, der Nerv prüft sie.
+    function einspurAntrieb(D, P2, cult, LN, hs, my) {
+        const bf = P2.bodenfrei,
+            pr = 0.024,
+            s = LN.zc < 0 ? 1 : -1; // die Seite des Topfs: gegenüber der Kette
+        const twin = (P2.verk === "cruiser" || P2.verk === "cafe") && !cult.einarm; // Stereo-Holme — Einarm fährt IMMER Zentralfederbein
+        const zMuf = s * (twin ? LN.zMufT : LN.zMufA);
+        const route = P2.verk === "cruiser" && cult.topf === "unterheck" ? "tief" : cult.topf;
+        const rohre = [],
+            kappen = [],
+            schilde = [];
+        const R = (a, b, r, m) => rohre.push({ a, b, r: r || pr, m: m || "steel" });
+        let topf = null;
+        if (route === "unterheck") {
+            R([hs[0], hs[1], 0.05], [D.mx + 0.2, bf + 0.05, 0.075]);
+            R([D.mx + 0.2, bf + 0.05, 0.075], [D.xPiv + 0.02, bf + 0.06, LN.zClimb]);
+            R([D.xPiv + 0.02, bf + 0.06, LN.zClimb], [D.xPiv - 0.02, D.sitz - 0.16, LN.zClimb]); // Steigrohr AUSSEN am Rahmenprofil
+            R([D.xPiv - 0.02, D.sitz - 0.16, LN.zClimb], [D.xSitzR - 0.09, D.sitz - 0.1, 0.06]); // Quer-Sprung 70 mm HINTER der Brace
+            R([D.xSitzR - 0.09, D.sitz - 0.1, 0.06], [D.xSitzR + 0.02, D.sitz - 0.055, 0.045]); // einwärts ZWISCHEN die Sitzschienen
+            for (const z of [-0.04, 0.04]) {
+                R([D.xSitzR + 0.02, D.sitz - 0.055, z], [D.xTail + 0.1, D.sitz + 0.03, z], 0.03);
+                kappen.push({ p: [D.xTail + 0.09, D.sitz + 0.03, z], r: 0.033, l: 0.03, m: "housing", n: 14 });
+            }
+        } else if (route === "hoch") {
+            const zH = twin ? -LN.zMufT : -0.15, // Topf AUSSEN am Stereo-Holm (R nineT-Prinzip)
+                zS = twin ? zH - 0.056 : -0.196; // Hitzeschild außen auf dem Topf
+            R([hs[0], hs[1], -0.02], [D.mx + 0.16, my + 0.02, zH + 0.02]);
+            R([D.mx + 0.16, my + 0.02, zH + 0.015], [D.xPiv - 0.02, D.sitz - 0.06, zH]);
+            R([D.xPiv - 0.02, D.sitz - 0.06, zH], [D.xTail + 0.16, D.sitz + 0.02, zH], 0.036);
+            schilde.push({ p: [(D.xPiv + D.xTail) / 2, D.sitz - 0.02, zS], w: 0.16, h: 0.012, d: 0.018, m: "rimM" });
+        } else if (route === "fett") {
+            R([hs[0], hs[1], s * 0.05], [D.mx + 0.22, bf + 0.06, s * LN.zPipe], 0.026, "rimM");
+            R([D.mx + 0.22, bf + 0.06, s * LN.zPipe], [D.mx + 0.3, bf + 0.06, zMuf], 0.026, "rimM"); // Ausleger auf die Topf-Bahn
+            for (const dy of [0, 0.048]) {
+                // Doppel-Barrel UNTER der Rasten-Linie
+                R([D.mx + 0.3, bf + 0.06 + dy, zMuf], [D.xTail + 0.1, bf + 0.085 + dy, zMuf], 0.04, "rimM");
+                kappen.push({ p: [D.xTail + 0.09, bf + 0.085 + dy, zMuf], r: 0.043, l: 0.03, m: "housing", n: 16 });
+            }
+            topf = { z: zMuf, r: 0.04 };
+        } else {
+            // tief / chrom
+            const mm = route === "chrom" ? "rimM" : "steel",
+                zP = s * LN.zPipe;
+            if (P2.verk === "voll") {
+                // der Vorschalldämpfer: der Kasten unter dem Motor, quer auf der Mitte zwischen Kurbel und Krümmerlauf
+                const zV = zP * 0.5,
+                    yV = bf + 0.068;
+                R([hs[0], hs[1], s * 0.05], [D.mx + 0.2, yV, zV], pr, mm);
+                R([D.mx + 0.19, yV, zV], [D.xPiv + 0.11, yV, zV], 0.052, "housing");
+                R([D.xPiv + 0.11, yV, zV], [D.xPiv + 0.14, bf + 0.075, zMuf], pr, mm); // Ausleger auf die Topf-Bahn
+            } else {
+                R([hs[0], hs[1], s * 0.05], [D.mx + 0.21, bf + 0.055, zP], pr, mm);
+                R([D.mx + 0.21, bf + 0.055, zP], [D.xPiv + 0.06, bf + 0.06, zP], pr, mm);
+                R([D.xPiv + 0.06, bf + 0.06, zP], [D.xPiv + 0.14, bf + 0.075, zMuf], pr, mm); // Ausleger auf die Topf-Bahn
+            }
+            R([D.xPiv + 0.14, bf + 0.075, zMuf], [D.xTail + 0.18, D.sitz - 0.24, zMuf], 0.041, mm);
+            kappen.push({ p: [D.xTail + 0.17, D.sitz - 0.245, zMuf], r: 0.044, l: 0.028, m: "housing", n: 16 });
+            topf = { z: zMuf, r: 0.044 };
+        }
+        return { route, seite: s, twin, rohre, kappen, schilde, topf };
+    }
+    // DER NERV des Antriebs (O(1), still bis zum Bruch): der Topf an der Flanke liegt der Kette gegenüber und hält zum Pneu die Luft
+    // des Entwurfs (BENCHMARK: engste Stelle 4,59 mm, Gesetz ≥ 4 mm).
+    function einspurAntriebHaelt(A, LN) {
+        if (!A.topf) return null;
+        if (Math.sign(A.topf.z) === Math.sign(LN.zc)) return `${A.route}: Topf z ${A.topf.z.toFixed(3)} m auf der Seite der Kette z ${LN.zc.toFixed(3)} m`;
+        const luft = Math.abs(A.topf.z) - A.topf.r - LN.tHalf;
+        return luft < 0.004 ? `${A.route}: Luft Topf–Pneu ${(luft * 1000).toFixed(1)} mm unter 4 mm (Topf z ${A.topf.z.toFixed(3)} m, r ${A.topf.r} m, Pneu ${LN.tHalf.toFixed(3)} m)` : null;
+    }
 function einspurPaket(D,P2,cult,LN,M,lack){
   const g=new THREE.Group();
   const fm=rahmenStoff(M,cult.rahmenFarbe||0x3d4a57,cult.rahmen);
@@ -7242,40 +7314,14 @@ function einspurPaket(D,P2,cult,LN,M,lack){
   // ── Auspuff: jede Route liest ihre Quer-Bahn aus LN — nie mehr durch
   //    Kette (LN.zc), Schwingen-Wange (LN.zArm), Pneu (LN.tHalf), Rahmenrohr
   //    (LN.zPipe/zClimb) oder Federholm (LN.zShock → Topf-Bahnen zMufT/zMufA).
-  const pr=0.024;
-  const twin=(P2.verk==='cruiser'||P2.verk==='cafe')&&!cult.einarm;  // Stereo-Holme? — GESETZ: Einarm fährt IMMER Zentralfederbein (links ist die z-Achse restlos belegt: Reifen→Kette→nichts; real: MV/Ducati-Einarm = Monoshock). Topf-Bahn zMuf folgt via zMufA automatisch.
-  const zMuf=twin?LN.zMufT:LN.zMufA;
-  const pipe=(a,b,r,m)=>g.add(tag('pipe',limb(a,b,r,m||M.steel)));
-  const route=(P2.verk==='cruiser'&&cult.topf==='unterheck')?'tief':cult.topf;
-  if(route==='unterheck'){
-    pipe([hs[0],hs[1],0.05],[D.mx+0.20,bf+0.05,0.075],pr);
-    pipe([D.mx+0.20,bf+0.05,0.075],[D.xPiv+0.02,bf+0.06,LN.zClimb],pr);
-    pipe([D.xPiv+0.02,bf+0.06,LN.zClimb],[D.xPiv-0.02,D.sitz-0.16,LN.zClimb],pr);   // Steigrohr AUSSEN am Rahmenprofil
-    pipe([D.xPiv-0.02,D.sitz-0.16,LN.zClimb],[D.xSitzR-0.09,D.sitz-0.10,0.060],pr);   // Quer-Sprung 70 mm HINTER der Brace
-    pipe([D.xSitzR-0.09,D.sitz-0.10,0.060],[D.xSitzR+0.02,D.sitz-0.055,0.045],pr);     // einwärts ZWISCHEN die Sitzschienen
-    for(const s of[-1,1]){pipe([D.xSitzR+0.02,D.sitz-0.055,s*0.040],[D.xTail+0.10,D.sitz+0.030,s*0.040],0.030);
-      g.add(tag('pipe',C(D.xTail+0.09,D.sitz+0.030,s*0.040,'x',0.033,0.03,M.housing,14)));}
-  }else if(route==='hoch'){
-    const zH=twin?-LN.zMufT:-0.150;                                             // Topf AUSSEN am Stereo-Holm (R nineT-Prinzip)
-    const zS=twin?zH-0.056:-0.196;                                              // Hitzeschild aussen auf dem Topf
-    pipe([hs[0],hs[1],-0.02],[D.mx+0.16,my+0.02,zH+0.020],pr);
-    pipe([D.mx+0.16,my+0.02,zH+0.015],[D.xPiv-0.02,D.sitz-0.06,zH],pr);
-    pipe([D.xPiv-0.02,D.sitz-0.06,zH],[D.xTail+0.16,D.sitz+0.02,zH],0.036);
-    g.add(tag('pipe',B((D.xPiv+D.xTail)/2,D.sitz-0.02,zS,0.16,0.012,0.018,M.rimM)));       // Hitzeschild
-  }else if(route==='fett'){
-    pipe([hs[0],hs[1],0.05],[D.mx+0.22,bf+0.060,LN.zPipe],0.026,M.rimM);
-    pipe([D.mx+0.22,bf+0.060,LN.zPipe],[D.mx+0.30,bf+0.060,zMuf],0.026,M.rimM);            // Ausleger auf die Topf-Bahn
-    for(const dy of[0,0.048]){                                                             // Doppel-Barrel UNTER der Rasten-Linie
-      pipe([D.mx+0.30,bf+0.060+dy,zMuf],[D.xTail+0.10,bf+0.085+dy,zMuf],0.040,M.rimM);
-      g.add(tag('pipe',C(D.xTail+0.09,bf+0.085+dy,zMuf,'x',0.043,0.03,M.housing,16)));}
-  }else{                                                                        // tief / chrom
-    const mm=(route==='chrom')?M.rimM:M.steel;
-    pipe([hs[0],hs[1],0.05],[D.mx+0.21,bf+0.055,LN.zPipe],pr,mm);
-    pipe([D.mx+0.21,bf+0.055,LN.zPipe],[D.xPiv+0.06,bf+0.06,LN.zPipe],pr,mm);
-    pipe([D.xPiv+0.06,bf+0.06,LN.zPipe],[D.xPiv+0.14,bf+0.075,zMuf],pr,mm);                // Ausleger auf die Topf-Bahn
-    pipe([D.xPiv+0.14,bf+0.075,zMuf],[D.xTail+0.18,D.sitz-0.24,zMuf],0.041,mm);
-    g.add(tag('pipe',C(D.xTail+0.17,D.sitz-0.245,zMuf,'x',0.044,0.028,M.housing,16)));
-  }
+  // DER ANTRIEB als Gesetz (GLIED D6/Antrieb): Route, Seite, Rohre und Topf rechnet einspurAntrieb rein; hier legt nur der Stoff
+  const A=einspurAntrieb(D,P2,cult,LN,hs,my),twin=A.twin;
+  const stoff=(k)=>M[k]||M.steel;
+  for(const r of A.rohre)g.add(tag('pipe',limb(r.a,r.b,r.r,stoff(r.m))));
+  for(const k of A.kappen)g.add(tag('pipe',C(k.p[0],k.p[1],k.p[2],'x',k.r,k.l,stoff(k.m),k.n)));
+  for(const s of A.schilde)g.add(tag('pipe',B(s.p[0],s.p[1],s.p[2],s.w,s.h,s.d,stoff(s.m))));
+  const riss=einspurAntriebHaelt(A,LN);
+  if(riss)console.error(`NERV einspurAntrieb (${P2.verk}): ${riss} — vehicle-core einspurAntrieb, Täter die Route der Kultur`);
   // ── Federung hinten: Stereo-Holme ODER Zentralfederbein — als DYNAMISCHE
   //    Zweipunkt-Glieder: oben gefederte Masse, unten SCHWINGE (pivot-lokal).
   //    federung() spannt sie jeden Frame neu — der Holm arbeitet, statt zu reissen.
@@ -7340,7 +7386,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
     // Quelle: Datenblätter Supersport 2023–2026 (Panigale V4 R 1 471 mm / 24,5° / 850 mm · YZF-R1 1 405 mm · S 1000 RR 1 457 mm / 824 mm · ZX-10RR 1 450 mm / 25°).
     // Eine Gattung ohne Band ihrer Quelle bleibt seed-invariant (die übertragene Streuung ± 2,4 % riss am Naked die Lehren hueft
     // und sh: 13 von 32 Saaten, der Nerv fing es).
-    const EINSPUR_SAAT_BAND = Object.freeze({ motorrad_supersport: Object.freeze({ radstand: [1.4, 1.47], lenkkopf: [23.5, 25], sitzhoehe: [0.82, 0.86] }) }); // prettier-ignore
+    // A76b: der Radstand steht auf dem Maß des Fotos der Gattung (BMW Motorrad PressClub 2014, S 1000 RR: 1 438 mm) ± 10 mm
+    const EINSPUR_SAAT_BAND = Object.freeze({ motorrad_supersport: Object.freeze({ radstand: [1.428, 1.448], lenkkopf: [23.5, 25], sitzhoehe: [0.82, 0.86] }) }); // prettier-ignore
     const EINSPUR_SAAT_RASTER = Object.freeze({ radstand: 1000, lenkkopf: 10, sitzhoehe: 1000 });
     function einspurSaatBand(rezeptId) {
         const pre = PRESETS[rezeptId];
@@ -12751,6 +12798,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         scheinwerferHaelt: scheinwerferHaelt,
         einspurHaut: einspurHaut,
         einspurPaket: einspurPaket,
+        einspurAntrieb: einspurAntrieb,
+        einspurAntriebHaelt: einspurAntriebHaelt,
         einspurHautHaelt: einspurHautHaelt,
         einspurSatzHaelt: einspurSatzHaelt,
         einspurBremse: einspurBremse,
