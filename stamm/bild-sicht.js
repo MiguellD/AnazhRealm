@@ -3200,13 +3200,15 @@ class AnazhRealm_bild_sicht {
                     const aG = L.anteilR.value.y;
                     const lagen = [[bG * aG, L.hoeheR.value], [bG * (1 - aG), L.hoehe.value]]; // prettier-ignore
                     const punkte = [];
+                    const bogen = fp.U.kruemm.value; // der Treffer auf der Kugel (`punktKugel`), der Weg hängt durch (bild-himmel `schicht`)
                     for (let z = 0, n = PS.length / nAz; z < n; z++) {
                         const t = werte[z * nAz * 5 + 3];
                         if (!(t > 0)) continue;
                         const e = AnazhRealm.feldPanoZeileE(z, fp.U.elevMitte.value, fp.U.elevMax.value);
-                        punkte.push([cx - Math.cos(e) * t, cy + Math.sin(e) * t, cz]); // Spalte 0: Azimut −π (`feldPanorama`)
+                        const w = Math.cos(e) * t;
+                        punkte.push([cx - w, cy + Math.sin(e) * t + w * w * bogen, cz]); // Spalte 0: Azimut −π (`feldPanorama`)
                     }
-                    const riss = this._luftGlied().ferneMonotonHaelt(lagen, [cx, cy, cz], punkte, L.bezugY.value);
+                    const riss = this._luftGlied().ferneMonotonHaelt(lagen, [cx, cy, cz], punkte, L.bezugY.value, bogen);
                     if (riss && fp.ferneBruch !== riss)
                         this._bruchMelden(`FERNE IN DER SPALTE: der nahe Boden trägt mehr Luft als der ferne — ${riss} · Täter: stamm/bild-sicht.js (feldPanorama)`, new Error("ferne-spalte")); // prettier-ignore
                     fp.ferneBruch = riss;
