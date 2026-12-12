@@ -332,6 +332,8 @@ function paarZeile(A, abn, baum = BAUM_DES_MODULS, o = {}) {
     if (!abn || o.lies) for (const p of [b[1], b[2]]) { const x = lies(p), ab = (abn && abn[p === b[1] ? 0 : 1]) || abnahmeNeben(p, baum); const m = x && !x.fehlt ? bildOhneMotiv(x, ab && ab.alter) : ""; if (m) return [soll, `Bild ohne Motiv: ${path.basename(p)} ${m}`, false]; } // prettier-ignore
     const [a, n] = abn || [abnahmeNeben(b[1], baum), abnahmeNeben(b[2], baum)];
     if (!a && !n && /studio/i.test(path.basename(b[1])) && /studio/i.test(path.basename(b[2]))) return [soll, "Studio: dieselbe Sicht der Reihe", "ohne"]; // prettier-ignore
+    // (werkzeug1 A80) eine Seite der Welt, die das Werk nicht trägt, ist kein Paar — dieselbe Regel wie das Vorher am Tor E
+    for (const [x, q] of [[a, b[1]], [n, b[2]]]) { const w = x ? bildAmWerk(x, o.werkOrt) : ""; if (w) return [soll, `${path.basename(q)}: ${w}`, false]; } // prettier-ignore
     const p = paarGleich(a, n);
     return [soll, `${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`, p.gleich];
 }
@@ -343,6 +345,8 @@ function motivDerWelt(A, abn, baum = BAUM_DES_MODULS, o = {}) {
     if (b.length < 3) return "Karte A ohne Referenz · vorher · nachher";
     const [a, n] = abn || [abnahmeNeben(b[1], baum), abnahmeNeben(b[2], baum)];
     if (!n) return `das Nachher ${path.basename(b[2])} ist kein Bild der Welt (keine Abnahme von blick)`;
+    const w = bildAmWerk(n, o.werkOrt) || (a ? bildAmWerk(a, o.werkOrt) : "");
+    if (w) return `${path.basename(bildAmWerk(n, o.werkOrt) ? b[2] : b[1])}: ${w}`;
     const u = n.serie && n.serie.urteil;
     if (u !== "STEHT") return `das Nachher ${path.basename(b[2])} steht nicht (Serie ${u || "fehlt"} — blick --serie)`;
     const p = paarGleich(a, n);
@@ -376,6 +380,47 @@ function bildOhneMotiv(b, alter = null) {
     const ohneSonne = alter && typeof alter.sonne !== "number" ? " — der Beleg trägt keine Sonnenhöhe (alter.sonne), es gilt die Regel des Tags" : ""; // prettier-ignore
     return dunkel / n >= MOTIV.dunkelAnteil ? `schwarz: Y' < ${MOTIV.dunkelY} auf ${Math.round((100 * dunkel) / n)} % der Fläche (Band ≥ ${MOTIV.dunkelAnteil * 100} %, FFmpeg blackdetect)${ohneSonne}` : ""; // prettier-ignore
 }
+// (rein; werkzeug1 A80) DAS BILD TRÄGT DAS WERK: Vorher, Paar und Motiv nahmen jedes Bild mit Pose und Licht — drei Nachher standen am
+// Startpunkt (3, −3) und zeigten Wiese statt Werk. Ein Bild der Welt gilt, wenn seine Abnahme das Ziel trägt (`schau --ziel <ding> -- bild`:
+// ziel.imBild und ziel.gezeichnet) oder seine Kamera dem Ort des Werks aus dem Brief (`ortDesWerks`) näher steht als ZIEL_NAH.
+// Quelle: Johnson 1958 — Entdeckung bei 1,0 ± 0,25 Linienpaaren über die kleinste Abmessung; 640×360 bei fov 75° sind 4,26 mrad/px, eine
+// Abmessung von 0,5 m trägt ein Linienpaar (2 px) bis 58,6 m. Mutante „Startpunkt blind“: der Stand bis hier (jedes Bild gilt)
+const ZIEL_NAH = Object.freeze({ linienpaare: 1, massM: 0.5, zeilen: 360, fovGrad: 75 });
+const zielNahM = (z = ZIEL_NAH) => z.massM / (2 * z.linienpaare * ((2 * Math.tan((z.fovGrad * Math.PI) / 360)) / z.zeilen));
+const START_ORT = Object.freeze({ x: 3, z: -3, r: 2 }); // die Kamera des Startpunkts (Abnahmen 12.12.: kamera [3, 91.33, −3]) — nur der Name des Grunds
+let werkMutante = null;
+function bildAmWerk(a, ort = null, mutante = werkMutante) {
+    if (mutante === "Startpunkt blind" || !a) return "";
+    const z = a.ziel;
+    if (z && z.imBild && z.gezeichnet) return "";
+    const k = a.pose && Array.isArray(a.pose.kamera) ? a.pose.kamera.map(Number) : null;
+    const nah = zielNahM();
+    const d = k && ort ? Math.hypot(k[0] - ort.x, k[2] - ort.z) : null;
+    if (d != null && d < nah) return "";
+    const amStart = k && Math.hypot(k[0] - START_ORT.x, k[2] - START_ORT.z) <= START_ORT.r;
+    const zielGrund = z ? `Ziel „${z.name || "?"}“ ${!z.imBild ? "nicht im Bild" : "nicht gezeichnet"}` : "kein Ziel im Bild (`schau --ziel <ding> -- bild`)";
+    const ortGrund = d != null ? `Kamera ${Math.round(d)} m vom Ort des Werks (${ort.x} ${ort.z}), Band < ${Math.round(nah)} m (Johnson 1958)` : "kein Ort (x z) im Brief"; // prettier-ignore
+    return `${amStart ? "Bild am Startpunkt, kein Werk — " : ""}${zielGrund} und ${ortGrund}`;
+}
+// (rein, O(1)) DER NERV DER ZELLE — WERK-ORT: eine Abnahme, die das Ziel im Bild trägt (`ziel.abstand` m vor der Kamera), steht mit ihm
+// am Ort des Werks; liegt das Ziel weiter als ZIEL_NAH vom Ort des Briefs, ist es ein anderes Ding als das Werk (oder der Brief nennt den
+// falschen Ort) → "" (still) oder der Bruch beim Namen. `mappeSoll` fragt ihn auf den Abnahmen des Paars, die es ohnehin liest
+function werkHaelt(abn, ort) {
+    for (const a of abn || []) {
+        const z = a && a.ziel, k = a && a.pose && a.pose.kamera; // prettier-ignore
+        if (!ort || !z || !z.imBild || !z.gezeichnet || !Array.isArray(k) || typeof z.abstand !== "number") continue;
+        const weg = Math.hypot(k[0] - ort.x, k[2] - ort.z) - z.abstand;
+        if (weg > zielNahM()) return `NERV WERK-ORT: Ziel „${z.name || "?"}“ ${Math.round(weg)} m vom Ort des Werks (${ort.x} ${ort.z}) — vorher < ${Math.round(zielNahM())} m (Johnson 1958), das Ziel ist nicht das Werk des Briefs · Täter scripts/lib/mappe.cjs bildAmWerk`; // prettier-ignore
+    }
+    return "";
+}
+// (rein) der Ort des Werks aus dem Brief (Zeile 5 und 2): „reise <x> <z>“ oder „x=<x> z=<z>“ — null, wenn der Brief keinen nennt
+function ortDesWerks(s) {
+    const t = `${(s && s.ort) || ""} ${(s && s.werktisch) || ""}`;
+    const zahl = "(-?\\d+(?:[.,]\\d+)?)";
+    const m = t.match(new RegExp(`reise\\s+${zahl}\\s+${zahl}`, "i")) || t.match(new RegExp(`\\bx\\s*[=:]\\s*${zahl}[\\s,;·]+(?:y\\s*[=:]\\s*-?[\\d.,]+[\\s,;·]+)?z\\s*[=:]\\s*${zahl}`, "i")); // prettier-ignore
+    return m ? { x: Number(m[1].replace(",", ".")), z: Number(m[2].replace(",", ".")) } : null;
+}
 // (rein über `o.liste`/`o.zeit`/`o.lies`/`o.liesAbnahme`; platz9 A45, Cooper 1990 Stage-Gate: das Vorher ist ein Liefergegenstand des Tors VOR dem
 // Bauen, nie erst der Landung — FUND: 3 von 7 Läufen landeten nicht, weil das Paar erst bei `lande` fehlte) DIE ZEILE VORHER: ein Brief mit Ort
 // der Welt trägt seit Beginn des Laufs (`o.seit`) EIN Bild der Welt mit Abnahme (Pose, Uhr) und Motiv; ihr Soll beginnt mit „E “ — das Tor der
@@ -383,6 +428,7 @@ function bildOhneMotiv(b, alter = null) {
 const VORHER_SOLL = "E Vorher-Bild am Ort des Werks: Bild der Welt mit Abnahme (Pose, Uhr) und Motiv, vor dem Bauen";
 function vorherZeile(art, anWelt, bilder = [], o = {}) {
     if (o.mutante === "Vorher blind" || art === "ohne" || art === "leer" || (art === "ohneStudio" && !anWelt)) return [VORHER_SOLL, art === "ohneStudio" ? "ohne Ort der Welt — kein Vorher der Welt" : "ohne Brief mit Ort", "ohne"]; // prettier-ignore
+    if (o.ohneWelt) return [VORHER_SOLL, "ohne Welt — das Bild ist das Studio neben der Referenz", "ohne"];
     const baum = o.root || BAUM_DES_MODULS;
     const seit = typeof o.seit === "number" ? o.seit : 0;
     const liste = o.liste || ((d) => { try { return fs.readdirSync(d); } catch { return []; } }); // prettier-ignore
@@ -402,7 +448,7 @@ function vorherZeile(art, anWelt, bilder = [], o = {}) {
         const stamm = j.replace(/\.abnahme\.json$/i, "");
         const bild = ["png", "jpg", "jpeg", "webp"].map((e) => `${stamm}.${e}`).find((p) => inhalt.get(path.dirname(p)).has(path.basename(p)));
         if (!a || !a.pose || !bild) { gruende.push(`${path.basename(stamm)}: ${!bild ? "kein Bild neben der Abnahme" : "Abnahme ohne Pose"}`); continue; } // prettier-ignore
-        const m = bildOhneMotiv(lies(bild), a.alter);
+        const m = bildAmWerk(a, o.werkOrt) || bildOhneMotiv(lies(bild), a.alter);
         if (!m && o.gefunden) o.gefunden(bild);
         if (!m) return [VORHER_SOLL, `${path.basename(bild)} · Uhr ${a.alter && a.alter.uhr != null ? a.alter.uhr : "–"} · Sonne ${a.alter && typeof a.alter.sonne === "number" ? `${a.alter.sonne}°` : "–"} · Motiv`, true]; // prettier-ignore
         gruende.push(`${path.basename(bild)}: ${m}`);
@@ -418,7 +464,8 @@ const VORHER_POSE = Object.freeze(["--wie", "--uhr", "--gier", "--nick", "--frei
 const vorherDatei = (baum, autor) => path.join(baum, "artifacts", "werkbank", `${String(autor || "").replace(/[^\w.-]/g, "") || "fern"}.vorher.json`); // prettier-ignore
 function vorherFest(baum, autor, s, o = {}) {
     let bild = null;
-    const z = vorherZeile(briefArt(s), require("./schritt.cjs").briefAnWelt(s), [], { ...o, root: baum, seit: laufSeit(autor, s, o.briefe), gefunden: (b) => (bild = b) }); // prettier-ignore
+    const sch = require("./schritt.cjs");
+    const z = vorherZeile(briefArt(s), sch.briefAnWelt(s), [], { ...o, root: baum, seit: laufSeit(autor, s, o.briefe), gefunden: (b) => (bild = b), ohneWelt: sch.briefOhneWelt(s), werkOrt: ortDesWerks(s) }); // prettier-ignore
     if (z[2] !== true || !bild) return null;
     const rel = path.relative(baum, bild).replace(/\\/g, "/");
     (o.schreibe || ((p, t) => fs.writeFileSync(p, t)))(vorherDatei(baum, autor), JSON.stringify({ bild: rel, um: o.jetzt || Date.now() }));
@@ -757,6 +804,10 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     // Serie DER ACHSE des Gegenstands (`serieZeilen`); der Streifen, dem der Rufer kein Blatt mitgab (`urteilVon`), liest es hier
     // (platz3, A18) ein Werktisch „die Werkbank selbst“ hat keinen Ort der Welt, auch wenn sein Ort von „der Mappe jedes Laufs an der Welt“ spricht
     const anWelt = art === "ohneStudio" && require("./schritt.cjs").briefAnWelt(s); // (platz7 A29) die EINE Regel des Briefs, scripts/lib/schritt.cjs
+    // (werkzeug1 A80) ein Brief „ohne Welt“ verlangt kein Bild der Welt (sein Bild ist das Studio neben der Referenz); das Bild einer Welt
+    // gilt nur am Ort des Werks (`bildAmWerk`) — Vorher, Paar und Motiv lesen denselben Ort
+    const welt = { ohneWelt: art !== "ohne" && require("./schritt.cjs").briefOhneWelt(s), werkOrt: art === "ohne" ? null : ortDesWerks(s) };
+    o = { ...o, ...welt };
     const mitStreifen = bilder.map((b) => (/^(Fahrt|Reise)$/.test(b.rolle) && b.streifen === undefined ? { ...b, streifen: streifenVon(b.pfad) } : b)); // prettier-ignore
     const serie = art === "studio" || art === "leer" || anWelt ? serieZeilen(gegenstandText(s), mitStreifen, o.karte || null, o.mutante) : [];
     const nerv = serieHaelt(serie, mitStreifen);
@@ -796,8 +847,11 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         refZahlZeile(s, ref, o.mutante),
         // (platz3) das Paar ist eines der WELT (Pose und Welt-Uhr): ein Brief ohne Studio und ohne Ort der Welt (die Werkbank selbst) hat keins —
         // bis hier stand es dort rot und hielt mit HALT jeden Kopf der Werkbank
-        art === "ohneStudio" && !anWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme, o.root), // prettier-ignore
+        (art === "ohneStudio" && !anWelt) || welt.ohneWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", welt.ohneWelt ? "ohne Welt — das Bild ist das Studio neben der Referenz" : "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme, o.root, { werkOrt: welt.werkOrt }), // prettier-ignore
     ];
+    const ab = B.A && Array.isArray(B.A.bilder) && B.A.bilder.length >= 3 ? o.abnahme || [1, 2].map((i) => abnahmeNeben(String(B.A.bilder[i]), o.root || BAUM_DES_MODULS)) : []; // prettier-ignore
+    const werkNerv = welt.werkOrt && !welt.ohneWelt ? werkHaelt(ab, welt.werkOrt) : "";
+    if (werkNerv) z.push(["NERV des Werk-Orts: das Ziel im Bild steht am Ort des Briefs", werkNerv, false]);
     return z.map(([soll, ist, st, extra]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}), ...(extra ? { serie: extra } : {}) })); // prettier-ignore
 }
 
@@ -1013,7 +1067,8 @@ function mappeUrteil(root, autor, s, o = {}) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }
     // (platz6, A21a) GRÜN schließt nur, was das Bild der Welt zeigt: der Grund gegen das Motiv der Karte A
-    u.motiv = motivDerWelt(s.blaetter && s.blaetter.A, undefined, root);
+    // (werkzeug1 A80) ein Brief „ohne Welt“ hat kein Motiv der Welt; mit Welt gilt das Bild nur am Ort des Werks (`bildAmWerk`)
+    u.motiv = require("./schritt.cjs").briefOhneWelt(s) ? "" : motivDerWelt(s.blaetter && s.blaetter.A, undefined, root, { werkOrt: ortDesWerks(s) }); // prettier-ignore
     // (werkzeug2 A45b) ein Blindpaar gegen ein Foto im Soll der Zeile: das Welt-Paar trägt seinen Gegenstand als Zahl, sonst höchstens STUFE
     const wp = weltPaarGegenstand(s.blaetter && s.blaetter.A, u.sollZeile, root);
     if (wp) (u.weltPaar = wp.grund), (u.weltPaarZeile = `${wp.soll} ${wp.ist == null ? "ungemessen" : `${wp.ist} %`} (Soll > 0)`);
@@ -1837,7 +1892,7 @@ function mappeSelbsttest() {
         const hR = mappeHtml("p1", sA, { bilder: mappeBilder(sA, [], "/speicher/x.jpg"), soll: [], ordner: "/b", jetzt: 0 });
         if (!/<h2>Referenz \(INDEX\) ↔ nachher/.test(hR)) f.push("die Seite zeigt Referenz und Nachher nicht nebeneinander");
         // das Paar: gleiche Pose und Uhr grün; eine Stunde, ein Meter, eine fehlende Uhr (Blicke vor dem 9.12.) und ein fehlendes Vorher rot
-        const ab = (uhr, x = 0, gier = 0.5) => ({ pose: { kamera: [x, 2, 0], gier, nick: -0.1 }, alter: { uhr, saison: "winter" } });
+        const ab = (uhr, x = 0, gier = 0.5) => ({ pose: { kamera: [x, 2, 0], gier, nick: -0.1 }, alter: { uhr, saison: "winter" }, ziel: { name: "werk", imBild: true, gezeichnet: true } });
         const pf = [[ab(14), ab(14.05), true], [ab(14), ab(15), false], [ab(14), ab(14, 1), false], [ab(14), ab(14, 0, 0.6), false], [ab(null), ab(14), false], [null, ab(14), false], [ab(23.98), ab(0.02), true]]; // prettier-ignore
         // das Welt-Bild `bild`: Uhr als Bruchteil des Tags in `buehne`, die Pose als Blick-Vektor — gleich grün, 1,2 h oder 10° rot
         const bi = (uhr, blick = [0.668, -0.328, 0.668]) => ({ pose: { kamera: [-110, 150, -110], blick }, buehne: { uhr, saison: "summer" } });
@@ -1982,7 +2037,7 @@ function mappeSelbsttest() {
         const vorCwd = process.cwd();
         try {
             fs.mkdirSync(W, { recursive: true });
-            const ab = (x, uhr) => ({ pose: { kamera: [x, 0, 0], blick: [1, 0, 0] }, alter: { uhr, saison: 0 }, serie: { urteil: "STEHT" } });
+            const ab = (x, uhr) => ({ pose: { kamera: [x, 0, 0], blick: [1, 0, 0] }, alter: { uhr, saison: 0 }, serie: { urteil: "STEHT" }, ziel: { name: "werk", imBild: true, gezeichnet: true } });
             for (const [n, j] of [["v", ab(0, 12)], ["n", ab(0.21, 12.01)]]) fs.writeFileSync(path.join(W, `${n}.png`), n), fs.writeFileSync(path.join(W, `${n}.abnahme.json`), JSON.stringify(j)); // prettier-ignore
             const A = { bilder: ["r.png", "artifacts/werkbank/v.png", "artifacts/werkbank/n.png", "s.png"] };
             process.chdir(F);
@@ -1991,6 +2046,26 @@ function mappeSelbsttest() {
             const lies = (p) => ({ w: 4, h: 4, rgb: Uint8Array.from({ length: 48 }, (_, i) => (/n\.png/.test(p) || /^r/.test(p) ? [200, 60, 60] : [128, 128, 128])[i % 3]) }); // prettier-ignore
             const mw = motivDerWelt(A, undefined, T, { lies });
             if (mw !== "") f.push(`motivDerWelt: aus fremdem cwd „${mw}“ (Soll leer)`);
+            // (werkzeug1 A80) DAS BILD TRÄGT DAS WERK: ein Bild am Startpunkt ohne Ziel fällt an Vorher, Paar und Motiv; Ziel oder Nähe hält
+            const st = { pose: { kamera: [3, 91.33, -3] }, alter: { uhr: 12, saison: 0 }, serie: { urteil: "STEHT" } };
+            const sch = require("./schritt.cjs");
+            const amW = [
+                [/Startpunkt, kein Werk/.test(bildAmWerk(st, null)), "Startpunkt ohne Ziel fällt nicht"],
+                [bildAmWerk(st, null, "Startpunkt blind") === "", "Mutante Startpunkt blind ist nicht der Stand bis hier"],
+                [bildAmWerk(ab(0, 12), null) === "", "Ziel im Bild fällt"],
+                [bildAmWerk({ pose: { kamera: [100, 0, 100] } }, { x: 130, z: 120 }) === "", "Kamera 36 m vom Ort fällt"],
+                [/Kamera 200 m/.test(bildAmWerk({ pose: { kamera: [100, 0, 100] } }, { x: 300, z: 100 })), "Kamera 200 m vom Ort hält"],
+                [zielNahM() > 55 && zielNahM() < 62, `ZIEL_NAH ${zielNahM()} m neben Johnson 1958 (58,6 m)`],
+                [/Startpunkt/.test(String(paarZeile(A, [st, st], T)[1])) && paarZeile(A, [st, st], T)[2] === false, "paarZeile nimmt das Startbild"],
+                [/Startpunkt/.test(motivDerWelt(A, [st, st], T)), "motivDerWelt nimmt das Startbild"],
+                [JSON.stringify(ortDesWerks({ ort: "reise 120 -45 --uhr 9" })) === '{"x":120,"z":-45}' && JSON.stringify(ortDesWerks({ werktisch: "Tür 4851, x=5 z=7,5" })) === '{"x":5,"z":7.5}' && ortDesWerks({ ort: "Markt" }) === null, "ortDesWerks liest den Ort nicht"], // prettier-ignore
+                [sch.briefOhneWelt({ werktisch: "worlds/aufzug, ohne Welt: Studio an Tür 4471" }) && !sch.briefOhneWelt({ werktisch: "ohne Weltbild-Zwang" }), "briefOhneWelt"], // prettier-ignore
+                [sch.karteBilder({ ort: "worlds/aufzug", werktisch: "Studio, ohne Welt" }) === 0 && !sch.briefAnWelt({ ort: "x", werktisch: "ohne Studio: Tür 4471" }), "ohne Welt / Studio-Tür verlangt ein Weltbild"], // prettier-ignore
+                [vorherZeile("studio", false, [], { ohneWelt: true })[2] === "ohne", "vorherZeile ohne Welt verlangt ein Vorher der Welt"],
+                [/NERV WERK-ORT/.test(werkHaelt([{ ...ab(0, 12), ziel: { ...ab(0, 12).ziel, abstand: 4 } }], { x: 500, z: 0 })), "Nerv WERK-ORT feuert nicht bei 496 m"], // prettier-ignore
+                [werkHaelt([{ ...ab(0, 12), ziel: { ...ab(0, 12).ziel, abstand: 4 } }], { x: 10, z: 0 }) === "", "Nerv WERK-ORT feuert ohne Bruch"], // prettier-ignore
+            ];
+            for (const [ok, g] of amW) if (!ok) f.push(`bildAmWerk: ${g}`);
             // (platz5, Fund 00530e89c6) dasselbe Bild auf beiden Seiten — kopiert oder derselbe Pfad — ist kein Paar
             fs.copyFileSync(path.join(W, "v.png"), path.join(W, "k.png"));
             for (const nb of ["artifacts/werkbank/k.png", "artifacts/werkbank/v.png"]) { const pk = paarZeile({ bilder: ["r.png", "artifacts/werkbank/v.png", nb] }, undefined, T); if (pk[2] !== false || !/Paar gleich/.test(pk[1])) f.push(`paarZeile: gleiche Seiten ${nb} nimmt die Wand an (${pk[1]})`); } // prettier-ignore
@@ -2050,4 +2125,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { gegenstandImPaar, weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
+module.exports = { gegenstandImPaar, weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };

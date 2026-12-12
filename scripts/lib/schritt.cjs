@@ -743,7 +743,8 @@ const REF_NAME = /^[A-Za-z0-9][\w.-]*\/[^/\\:]+$/;
 // hat kein Weltbild — bis hier forderten das Tor (`blattNorm` A) und die Mappe genau vier Bilder, und ein Apparat-Kopf erfand sie
 // (Selbsttest der Mappe: r/v/n/s.png) oder hielt mit HALT. Band: Shingo 1986 (Zero Quality Control, Poka-yoke: 0 Fehlteile, weil die
 // Prüfung an der Station steht, an der der Fehler entsteht — eine Regel, gelesen am Tor, an der Tür und in der Mappe)
-const KARTE = Object.freeze({ welt: 4, werkbank: 0, weltOrt: /eingef(ä|ae)delt|spawn|markt|dorf|t(ü|ue)r\s*\d{4}|:\d{4}\b|\bomen\b|radeon|an der welt/i }); // prettier-ignore
+// (werkzeug1 A80) die Tür eines Studios (447x) ist kein Ort der Welt — bis hier machte „Tür 4471“ den Brief zu einem an der Welt
+const KARTE = Object.freeze({ welt: 4, werkbank: 0, weltOrt: /eingef(ä|ae)delt|spawn|markt|dorf|t(ü|ue)r\s*(?!447\d)\d{4}|:(?!447\d)\d{4}\b|\bomen\b|radeon|an der welt/i }); // prettier-ignore
 let karteMutante = null; // „vier immer“: die Karte fordert vier Bilder wie bis hier — der Selbsttest muss sie sehen
 // der Brief des Rufers (`briefVon`, `briefDesRufers`) → { ort, werktisch } — die Sicht, die schrittBild, Tor und Mappe lesen
 function briefSicht(br) {
@@ -752,11 +753,17 @@ function briefSicht(br) {
 // (rein) nennt ein Brief ohne Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …)? „die Werkbank selbst“ nie
 function briefAnWelt(s) {
     const w = String((s && s.werktisch) || "");
-    return /ohne Studio/i.test(w) && !/die werkbank selbst/i.test(w) && KARTE.weltOrt.test(`${w} ${(s && s.ort) || ""}`);
+    return /ohne Studio/i.test(w) && !/die werkbank selbst/i.test(w) && !briefOhneWelt(s) && KARTE.weltOrt.test(`${w} ${(s && s.ort) || ""}`);
+}
+// (rein; werkzeug1 A80) sagt der Brief „ohne Welt“ (oder „keine Welt“)? Dann verlangen Karte, Vorher, Paar und Motiv kein Bild der Welt —
+// sein Bild ist das Studio neben der Referenz (bis hier forderten Vorher und Paar eines; 2 von 2 Briefen „ohne Welt“ am 12.12.)
+function briefOhneWelt(s) {
+    return /\b(ohne|keine) Welt(?![\wäöüß])/i.test(`${(s && s.werktisch) || ""} ${(s && s.ort) || ""}`);
 }
 // (rein) die Zahl der Bilder, die die Karte A trägt: 0 für die Werkbank selbst (ohne Studio, ohne Ort der Welt), sonst 4 — ohne Brief 4
 function karteBilder(s) {
     if (!s || (s.ort === undefined && s.werktisch === undefined)) return KARTE.welt;
+    if (briefOhneWelt(s)) return KARTE.werkbank;
     return /ohne Studio/i.test(String(s.werktisch || "")) && !briefAnWelt(s) ? KARTE.werkbank : KARTE.welt;
 }
 // (rein; werkzeug2 11.12., Schlange A55) DIE KARTE FÜLLT DIE WERKBANK: die vier Bilder der Karte kennt die Werkbank — die Referenz aus
@@ -3667,4 +3674,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
