@@ -383,7 +383,30 @@ function KERN() {
         const anteil = d > 0 ? (dUmriss ** 2 + dRelief ** 2) / d ** 2 : 0;
         return { pc: 100 * phi(d / Math.SQRT2), d, dFarbe, dKorn, sigFarbe, sigKorn, korn: [w.sL, r.sL], gestalt: g && { dUmriss, dRelief, csUmriss: g.umriss.cs, csRelief: g.relief.cs, sigUmriss: g.umriss.sig, sigRelief: g.relief.sig, anteil } }; // prettier-ignore
     };
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl }; // prettier-ignore
+    // DER AUSSCHNITT DER REFERENZ (A71 Lauf 6; Hartley & Zisserman 2004: Bildhöhe = f·H/Z, f = (h/2)/tan(fov_v/2) — three.js hält fov
+    // vertikal, die Breite wächst mit dem Seitenverhältnis, Hor+): steht die Kamera des Werks dort, wo die Bühne des Entwurfs sie hat
+    // (`hoehengleich`), deckt der Ausschnitt die GANZE Höhe des Bilds um die Bildmitte, Ränder links und rechts, nie beschnitten — der
+    // Rahmen um den Umriss mal 1,3 zoomte die Maske gegen das Werk um bis zu 1,97/1,42 = 1,39 (Motorrad: die Maske lag neben dem Werk)
+    // sonst (gesucht, Maßstab danach eingepasst): der Umriss `box` [x0, y0, x1, y1] in Pixeln des Bilds mal 1,3, auf das Seitenverhältnis
+    const ausschnitt = (bw, bh, asp, box, hoehengleich) => {
+        if (hoehengleich) return [bw / 2 - (bh * asp) / 2, 0, bh * asp, bh];
+        let fw = (box[2] - box[0]) * 1.3, fh = (box[3] - box[1]) * 1.3; // prettier-ignore
+        if (fw / fh < asp) fw = fh * asp;
+        else fh = fw / asp;
+        return [(box[0] + box[2]) / 2 - fw / 2, (box[1] + box[3]) / 2 - fh / 2, fw, fh];
+    };
+    // ein Gitter der Referenz (Breite gw, Höhe im Seitenverhältnis asp): jeder Punkt des Ausschnitts `aus` (Pixel des Bilds) → Pixel der
+    // Maske m0 (cw × ch, sie deckt den Rahmen [rx, ry, rw, rh] des Bilds) → Umriss; außerhalb des Rahmens Grund
+    const gitter = (m0, cw, ch, ring, aus, gw, asp) => {
+        const [rx, ry, rw, rh] = ring, gh = Math.max(8, Math.round(gw / asp)), m = new Uint8Array(gw * gh); // prettier-ignore
+        for (let y = 0; y < gh; y++)
+            for (let x = 0; x < gw; x++) {
+                const X = Math.floor(((aus[0] + ((x + 0.5) / gw) * aus[2] - rx) / rw) * cw), Y = Math.floor(((aus[1] + ((y + 0.5) / gh) * aus[3] - ry) / rh) * ch); // prettier-ignore
+                m[y * gw + x] = X >= 0 && Y >= 0 && X < cw && Y < ch ? m0[Y * cw + X] : 0;
+            }
+        return { m, w: gw, h: gh };
+    };
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, ausschnitt, gitter }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -467,23 +490,11 @@ async function EINPASSEN(a, K, finde) {
     if (!m0) m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
     const F0 = K.flaeche(m0, cw, ch);
     if (F0.n < 30) return { fehlt: `die Referenz zeigt im Rahmen keinen Umriss (${F0.n} Pixel) — \`--rahmen x0,y0,x1,y1\` um das Motiv legen` };
-    let fw = ((F0.x1 - F0.x0 + 1) / cw) * rw * 1.3, fh = ((F0.y1 - F0.y0 + 1) / ch) * rh * 1.3; // prettier-ignore
-    if (fw / fh < asp) fw = fh * asp;
-    else fh = fw / asp;
-    const mx = rx + (((F0.x0 + F0.x1 + 1) / 2) / cw) * rw, my = ry + (((F0.y0 + F0.y1 + 1) / 2) / ch) * rh; // prettier-ignore
-    const aus = [mx - fw / 2, my - fh / 2, fw, fh]; // der Ausschnitt der Referenz in Pixeln des Bilds
-    // ein Gitter der Referenz (Breite gw, Höhe im Seitenverhältnis): jeder Punkt → Pixel des Rahmens → Umriss (außerhalb: Grund)
-    const gitter = (gw) => {
-        const gh = Math.max(8, Math.round(gw / asp)), m = new Uint8Array(gw * gh); // prettier-ignore
-        for (let y = 0; y < gh; y++)
-            for (let x = 0; x < gw; x++) {
-                const X = Math.floor(((aus[0] + ((x + 0.5) / gw) * aus[2] - rx) / rw) * cw), Y = Math.floor(((aus[1] + ((y + 0.5) / gh) * aus[3] - ry) / rh) * ch); // prettier-ignore
-                m[y * gw + x] = X >= 0 && Y >= 0 && X < cw && Y < ch ? m0[Y * cw + X] : 0;
-            }
-        return { m, w: gw, h: gh };
-    };
+    const box0 = [rx + (F0.x0 / cw) * rw, ry + (F0.y0 / ch) * rh, rx + ((F0.x1 + 1) / cw) * rw, ry + ((F0.y1 + 1) / ch) * rh]; // prettier-ignore
+    let aus = K.ausschnitt(bm.width, bm.height, asp, box0, false); // der Ausschnitt der Referenz in Pixeln des Bilds
+    const gitter = (gw) => K.gitter(m0, cw, ch, [rx, ry, rw, rh], aus, gw, asp);
     const SW = 128, FW = 256; // Vielfache von 64: eine Zeile des Lesens = 256 Byte (WebGPU bytesPerRow)
-    const RS = gitter(SW), RF = gitter(FW); // prettier-ignore
+    let RS = gitter(SW), RF = gitter(FW); // prettier-ignore
     // das Werk: ein Klon in eigener Szene (die Knochen bleiben die des Studios), weiß und beidseitig, auf schwarzem Grund
     const obj = W0.obj;
     obj.updateMatrixWorld(true);
@@ -555,10 +566,6 @@ async function EINPASSEN(a, K, finde) {
         const e = await maske(64);
         kippen = K.flaeche(e.m, e.w, e.h).cy > e.h / 2;
     }
-    // der Kopf im Foto (`a.kopf` in Bruchteilen des Bilds) → links (−) oder rechts (+) der Mitte des Umrisses der Referenz, im Maß der Breite
-    const RSF = K.flaeche(RS.m, RS.w, RS.h);
-    const kopfRef = a.kopf ? (((a.kopf[0] * bm.width - aus[0]) / aus[2]) * RS.w - RSF.cx) / (RS.w / 2) : null;
-    const passt = (az, kw) => (kopfRef == null ? seiteVon(az) >= -0.26 : (Math.abs(kopfRef) < 0.08 && Math.abs(kw) < 0.08) || Math.sign(kopfRef) === Math.sign(kw)); // prettier-ignore
     const note = async (az, el, fov) => {
         stelle(az, el, fov, abstand(fov));
         const kw = kopfWerk();
@@ -595,6 +602,16 @@ async function EINPASSEN(a, K, finde) {
     // die Richtung des Entwurfs zählt ab SEINER Schauseite +z (huelle `studio`), die des Werks ab `vornAz` — der Wagen der Garage fährt
     // nach +x: ohne die Drehung stand das Motorrad gespiegelt, die rechte Flanke statt der linken (A71, Zug 2: Umriss 61 %)
     const BU = !G && a.buehne && [a.buehne.az, a.buehne.el, a.buehne.fov].every(Number.isFinite) ? { ...a.buehne, az: vornAz + a.buehne.az } : null; // prettier-ignore
+    // steht die Kamera 1 m = 1 m in der Bühne (`abstand`), liegt die Referenz höhengleich im Feld des Werks (K.ausschnitt)
+    if (BU && BU.abstand > 0) {
+        aus = K.ausschnitt(bm.width, bm.height, asp, box0, true);
+        RS = gitter(SW);
+        RF = gitter(FW);
+    }
+    // der Kopf im Foto (`a.kopf` in Bruchteilen des Bilds) → links (−) oder rechts (+) der Mitte des Umrisses der Referenz, im Maß der Breite
+    const RSF = K.flaeche(RS.m, RS.w, RS.h);
+    const kopfRef = a.kopf ? (((a.kopf[0] * bm.width - aus[0]) / aus[2]) * RS.w - RSF.cx) / (RS.w / 2) : null;
+    const passt = (az, kw) => (kopfRef == null ? seiteVon(az) >= -0.26 : (Math.abs(kopfRef) < 0.08 && Math.abs(kw) < 0.08) || Math.sign(kopfRef) === Math.sign(kw)); // prettier-ignore
     // DER BODEN AUS AUGENHÖHE (platz6 C51): ein flaches Werk (Höhe < 2 % seiner Weite: ein Beet, ein Teppich) hat keinen Umriss — die
     // Suche stellte das Moos-Beet aus 17 m UNTER seiner Fläche. Die Referenz eines Bodens ist aus Augenhöhe aufgenommen: die Kamera
     // steht AUGE_M über der Mitte, geneigt um die Höhe des Blicks der Referenz (DIN 33402-2 2005: Augenhöhe stehend P50 1,51–1,63 m)
@@ -1652,6 +1669,25 @@ function selbsttest() {
             f.push(`ein Code der Seite lässt sich nicht lesen: ${e.message}`);
         }
     }
+    // A71 Lauf 6: ein Kreis von 1 m, 4 m vor der Kamera (fov 36° vertikal, 0,6 m rechts, 0,3 m unten), im Bild des Entwurfs und im Feld
+    // des Werks gleicher Kamera — höhengleich eingepasst deckt die Maske das Werk bei JEDEM Seitenverhältnis ≥ 95 %; der Rahmen um den
+    // Umriss mal 1,3 zoomt und fällt darunter (Lochkamera, Hartley & Zisserman 2004)
+    const kreis = (w, h, ox, oy) => {
+        const fp = h / 2 / Math.tan((18 * Math.PI) / 180), cx = w / 2 + (fp * ox) / 4, cy = h / 2 - (fp * oy) / 4, r = (fp * 0.5) / 4, m = new Uint8Array(w * h); // prettier-ignore
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[y * w + x] = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r ? 1 : 0; // prettier-ignore
+        return { m, box: [cx - r, cy - r, cx + r, cy + r] };
+    };
+    let altKlein = 1;
+    for (const ab of [1, 1.42, 1.78])
+        for (const asp of [1, 1.42, 1.97]) {
+            const bh = 600, bw = Math.round(bh * ab), B = kreis(bw, bh, 0.6, -0.3); // prettier-ignore
+            const gh = Math.max(8, Math.round(256 / asp)), W = kreis(256, gh, 0.6, -0.3); // prettier-ignore
+            const lies = (hg) => K.gitter(B.m, bw, bh, [0, 0, bw, bh], K.ausschnitt(bw, bh, asp, B.box, hg), 256, asp).m;
+            const dn = K.deckung(lies(true), W.m);
+            if (dn < 0.95) f.push(`Kreis 1 m höhengleich, Bild ${ab} · Werk ${asp}: Deckung ${dn.toFixed(3)} < 0,95`);
+            altKlein = Math.min(altKlein, K.deckung(lies(false), W.m));
+        }
+    if (altKlein >= 0.95) f.push(`Kreis 1 m: der Rahmen mal 1,3 deckte ${altKlein.toFixed(3)} — der Fall misst den Maßstab nicht`);
     return f;
 }
 
