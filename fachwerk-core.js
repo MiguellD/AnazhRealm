@@ -16426,6 +16426,77 @@
                     break;
                 }
         }
+        // DER AUFZUG AM HAUS (B24): das Haus mit den meisten Geschossen trägt EINEN Schacht an seiner Seitenwand, bündig zur Front,
+        // die Tür zur Front; ab 3 Geschossen hält er an jedem (die Gestalt trägt Etagen und Geschoss-Höhe des Hauses,
+        // `aufzugGestaltAmHaus`, EN 81-20 2014: Haltegenauigkeit ±10 mm), darunter steht er als eigener Turm des Homelifts (3 Halte).
+        // Frei, wo der Schacht weder die Massen des Hauses, noch Weg, Laterne, Brunnen, Stand oder fremden Grund trifft.
+        var hausW = [];
+        for (var ai = 0; ai < Bs.length; ai++) if (Bs[ai] && pl[ai] && slotVon[ai] !== undefined && Bs[ai].dims) hausW.push(ai);
+        hausW.sort(function (a, b) {
+            var na = Bs[a].dims.storeys || 1,
+                nb = Bs[b].dims.storeys || 1;
+            return nb - na || a - b;
+        });
+        var wegeA = (lay.roads || []).map(function (rd) {
+            return { pts: rd.pts, h: lay.wegRand ? lay.wegRand(rd) : rd.w / 2 };
+        }).concat((lay.feldwege || []).map(function (fw) {
+            return { pts: fw.pts, h: fw.w / 2 };
+        }));
+        var schachtFrei = function (x, z, r, selbst) {
+            var o, k2, P;
+            for (o = 0; o < (lay.staende || []).length; o++) if (Math.hypot(x - lay.staende[o].x, z - lay.staende[o].z) < r + 1.2) return false;
+            for (o = 0; o < (lay.brunnen || []).length; o++) if (Math.hypot(x - lay.brunnen[o].x, z - lay.brunnen[o].z) < AUSSTATTUNG.brunnen.tritt.r + r) return false;
+            for (o = 0; o < lay.laternen.length; o++) {
+                var L = lay.laternen[o];
+                if (Math.hypot(x - L.x, z - L.z) < (L.wand ? 0.3 : AUSSTATTUNG.laterne.tritt.r) + r) return false; // jede Laterne, auch die Wandlaterne (des Hauses `i` oder des Nachbarn)
+            }
+            for (o = 0; o < wegeA.length; o++)
+                for (P = wegeA[o].pts, k2 = 0; k2 + 1 < P.length; k2++) {
+                    var ax = P[k2].x, az = P[k2].z, dx = P[k2 + 1].x - ax, dz = P[k2 + 1].z - az, L2 = dx * dx + dz * dz,
+                        tt = L2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+                    if (Math.hypot(x - ax - dx * tt, z - az - dz * tt) < wegeA[o].h + r) return false;
+                }
+            for (o = 0; o < pl.length; o++) if (pl[o] && pl[o] !== selbst && pl[o].obb && distPunktOBB(x, z, pl[o].obb) < r + 0.3) return false;
+            return true;
+        };
+        for (var hi = 0; hi < hausW.length; hi++) {
+            var iA = hausW[hi],
+                BA = Bs[iA],
+                qA = pl[iA],
+                hauptA = BA.masse.find(function (x) {
+                    return x.art === "haupt";
+                });
+            if (!hauptA) continue;
+            var fl = BA.dims.levelsY || [], // die Böden der Geschosse (haus-lokal)
+                nA = BA.dims.storeys || fl.length || 1,
+                amHaus = nA >= 3,
+                gH = amHaus && fl.length >= 2 ? Math.max(2.4, Math.min(4.5, (fl[fl.length - 1] - fl[0]) / (fl.length - 1))) : 2.8,
+                gA = amHaus ? aufzugGestaltAmHaus(nA <= 3 ? 4 : 1, Math.min(nA, 31), gH) : aufzugGestaltAmHaus(4, 3, 2.8),
+                mA = aufzugMass(gA),
+                bA = mA.P.schachtB / 2 + 0.2,
+                tA = mA.P.schachtT / 2 + 0.2,
+                rA = Math.hypot(bA, tA),
+                cA = Math.cos(qA.phi || 0),
+                sA = Math.sin(qA.phi || 0),
+                hwA = BA.dims.W / 2 + hauptA.ring,
+                hdA = BA.dims.D / 2 + hauptA.ring,
+                szA = BA.dims.tuer && BA.dims.tuer.z < 0 ? -1 : 1,
+                stand = null;
+            for (var sx = 1; sx >= -1 && !stand; sx -= 2) {
+                // jenseits des Ortgangs (`ovX`: der Schacht steigt über die Traufe, nie unter das Dach) und bündig in der Flucht der Front
+                var ovA = (hauptA.ovX || 0) + hauptA.ring,
+                    lx = sx > 0 ? Math.max(hwA, hauptA.x1 + ovA) + bA + 0.1 : Math.min(-hwA, hauptA.x0 - ovA) - bA - 0.1,
+                    lz = szA > 0 ? hauptA.z1 - tA : hauptA.z0 + tA,
+                    box = { x0: lx - bA, x1: lx + bA, y0: 0.1, y1: mA.D.Ht, z0: lz - tA, z1: lz + tA };
+                if (schildStoesst(BA.masse, box)) continue;
+                var wA = { x: qA.x + lx * cA + lz * sA, z: qA.z - lx * sA + lz * cA };
+                if (fremd(wA.x, wA.z, qA) || !schachtFrei(wA.x, wA.z, rA, qA)) continue;
+                stand = wA;
+            }
+            if (!stand) continue;
+            aus.push({ art: "aufzug", x: stand.x, z: stand.z, th: (qA.phi || 0) + (szA < 0 ? Math.PI : 0), gestalt: gA, slot: slotVon[iA] });
+            break;
+        }
         return aus;
     }
     // DIE GRENZE ZWEIER KULTUREN (mensch.kultur.diffusion S1): der Wirt nennt die Orte fremder Region binnen NACHBAR_M (`dp.nachbarn`
