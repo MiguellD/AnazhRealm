@@ -7118,6 +7118,10 @@
     // Heimat `FELS.akzentAnteil`. Körper (felsWandZO), Farbe (felsKette) und Fein-Term (felsFeinO) lesen DIESE Funktion. → 0..1
     const FELS_SAND_FALTE = 0.5;
     const felsSandO = (o, G) => o.add(FELS.akzentAnteil, o.mul(FELS_SAND_FALTE - FELS.akzentAnteil, o.step(1e-6, G.amp)));
+    // Die SPREIZUNG der Folge: der Tonstein der Turbidite ist dunkelgrau, der Sandstein hell (BGS Lexicon, Crackington Fm.) — die
+    // Bank-Farbe spreizt sich um ihr Mittel, das Mittel bleibt; Millook Haven σL* 19,5 bei L* 36 (Heimat 1, die Falte FELS_SPREIZ_FALTE).
+    const FELS_SPREIZ_FALTE = 3;
+    const felsSpreizO = (o, G) => o.add(1, o.mul(FELS_SPREIZ_FALTE - 1, o.step(1e-6, G.amp)));
     function felsWandZO(o, G, x, y, z, aus) {
         const L = felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
         const hart = o.fest(o.sub(1, o.step(felsSandO(o, G), fzO(o, L.paket, L.bank, 5))));
@@ -7183,10 +7187,13 @@
         const L = felsLageO(o, x, y, z, w, {}, G);
         const K = felsKantenO(o, L, {});
         const hell = o.div(o.add(1, o.mul(F.bankKontrast, o.sub(o.mul(2, fzO(o, L.paket, L.bank, 3)), 1))), FM.hell);
-        const sand = felsSandO(o, G);
+        const sand = felsSandO(o, G),
+            spreiz = felsSpreizO(o, G);
+        const mitte = o.mul(FM.akzent, o.div(sand, F.akzentAnteil));
+        const hart = o.sub(1, o.step(sand, fzO(o, L.paket, L.bank, 5)));
         const akz = o.div(
-            o.add(1, o.mul(aRel, o.sub(1, o.step(sand, fzO(o, L.paket, L.bank, 5))))),
-            o.add(1, o.mul(aRel * FM.akzent, o.div(sand, F.akzentAnteil)))
+            o.add(o.add(1, o.mul(aRel, o.mul(spreiz, hart))), o.mul(o.mul(aRel, o.sub(1, spreiz)), mitte)),
+            o.add(1, o.mul(aRel, mitte))
         );
         const kluft = o.div(o.sub(1, o.mul(K.kluft, F.kluftDunkel * dRel)), 1 - FM.kluft * F.kluftDunkel * dRel);
         const kehle = o.div(o.sub(1, o.mul(K.kehle, F.fuge * dRel)), 1 - FM.kehle * F.fuge * dRel);
@@ -7294,7 +7301,7 @@
     }
     // Die Kette Paket · Bank · Kanten · Klüfte (die Bank `L` und ihre Kanten `K`, wo das Netz sie trägt, sonst ihre Mittel)
     // vom Grundton × m (m das Paket) nach out.
-    function felsKette(B, m, L, K, T, out, sand) {
+    function felsKette(B, m, L, K, T, out, sand, spreiz) {
         const F = FELS;
         const M = _felsMittelMemo || felsMittelWerte();
         const tb = L ? T.tb : 0,
@@ -7304,7 +7311,9 @@
             g = B.basis[1] * m,
             b = B.basis[2] * m;
         // Bänke: die helle Bank (ihr Anteil `sand` aus der Geologie, felsSandO) und ihre Helligkeit.
-        const akz = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < sand ? 1 : 0) : 0) + (1 - tb) * M.akzent * (sand / F.akzentAnteil);
+        const mitte = M.akzent * (sand / F.akzentAnteil);
+        const akz0 = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < sand ? 1 : 0) : 0) + (1 - tb) * mitte;
+        const akz = spreiz === 1 ? akz0 : mitte + spreiz * (akz0 - mitte);
         r += (B.akzent[0] - r) * akz * F.sandMisch;
         g += (B.akzent[1] - g) * akz * F.sandMisch;
         b += (B.akzent[2] - b) * akz * F.sandMisch;
@@ -7335,8 +7344,8 @@
     function felsAffin(B, T, sand) {
         let A = _affinMemo.get(B);
         if (A && A.fuss === T.fuss && A.sand === sand) return A;
-        const c0 = felsKette(B, 0, null, null, T, [0, 0, 0], sand);
-        const c1 = felsKette(B, 1, null, null, T, [0, 0, 0], sand);
+        const c0 = felsKette(B, 0, null, null, T, [0, 0, 0], sand, 1);
+        const c1 = felsKette(B, 1, null, null, T, [0, 0, 0], sand, 1);
         A = { fuss: T.fuss, sand, c0, d: [c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]] };
         _affinMemo.set(B, A);
         return A;
@@ -7354,7 +7363,7 @@
         const m = T.tp > 0 ? 1 + T.tp * F.paketKontrast * (2 * fz(L ? L.paket : paketAn(sy), 11, 0) - 1) : 1;
         let r, g, b;
         if (L) {
-            felsKette(B, m, L, felsKanten(L, _kanten), T, out, felsSandO(ZAHL, G));
+            felsKette(B, m, L, felsKanten(L, _kanten), T, out, felsSandO(ZAHL, G), felsSpreizO(ZAHL, G));
             r = out[0];
             g = out[1];
             b = out[2];
