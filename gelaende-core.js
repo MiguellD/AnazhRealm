@@ -8126,8 +8126,12 @@
         held: Object.freeze([[1.5, 2], [-4.5, -2], [5, -4]]), // prettier-ignore
         kamera: Object.freeze({ fov: 34, auge: Object.freeze([4, 12.2, 19]), ziel: Object.freeze([0, 8.6, -1]) }),
         sonne: Object.freeze([-0.28, 0.4, -1]),
-        // die Kugel des Walds (moosKuppelGrund): Halbmesser cm, Felder (≈ 3,75° je Feld über der Unschärfe 0,12 des Entwurfs), Sicht cm ums Auge
-        grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), sicht: 15 }),
+        // die Kugel des Walds (moosKuppelGrund): Halbmesser cm, Felder (≈ 3,75° je Feld über der Unschärfe 0,12 des Entwurfs); das Auge
+        // sieht sie von innen, solange es im Anteil `innen` ihres Halbmessers steht (jede Makro-Sicht unter 0,9 m, nie die Sicht des Beets)
+        grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), innen: 0.9 }),
+        // der Lückenschluss (Collins 1976: Polytrichum-Kolonien wachsen zu geschlossenen Bänken zusammen): nach den Kolonien des Entwurfs
+        // keimt je ungedeckter Stelle des tragenden Felsens eine weitere, bis `deckung` der Stellen (Raster 1 cm) unter einer Hülle steht
+        deckung: 0.97,
         triebe: 9000,
     });
     // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte (der Entwurf `rockH` ohne sein Rauschen); −∞ fern
@@ -8262,7 +8266,25 @@
             for (const c of kol) if (!c.fert && (!best || Math.hypot(c.x - hx, c.z - hz) < Math.hypot(best.x - hx, best.z - hz))) best = c; // prettier-ignore
             if (best) best.fert = true;
         }
+        // der Lückenschluss (Collins 1976: die Kolonien wachsen zur geschlossenen Bank): eine Stelle des Rasters 1 cm über tragendem
+        // Fels ist gedeckt, wo eine Hülle ≥ 0,22 cm steht (die Schwelle der Triebe); je Runde keimt auf einer ungedeckten eine Kolonie
+        const stellen = [];
+        for (let x = -16; x <= 16; x++) for (let z = -12; z <= 12; z++) if (moosKuppelFels(x, z, K.fels) >= K.traegt) stellen.push([x, z]); // prettier-ignore
+        const offen = () => stellen.filter(([x, z]) => !kol.some((c) => { const r2 = (x - c.x) ** 2 + (z - c.z) ** 2; return r2 < c.R * c.R && c.Hc * Math.sqrt(1 - r2 / (c.R * c.R)) >= 0.22; })); // prettier-ignore
+        let lue = offen();
+        for (let n = 0; stellen.length && lue.length > (1 - K.deckung) * stellen.length && n < 200; n++) {
+            const [x, z] = lue[Math.floor(rg() * lue.length)];
+            kol.push({ x, z, R: K.R[0] + (K.R[1] - K.R[0]) * rg(), Hc: K.Hc[0] + (K.Hc[1] - K.Hc[0]) * rg(), vig: K.vig[0] + (K.vig[1] - K.vig[0]) * rg(), fert: false }); // prettier-ignore
+            lue = offen();
+        }
+        kol.deckung = stellen.length ? 1 - lue.length / stellen.length : 1;
         return kol;
+    }
+    // (rein) der Nerv der Deckung: die Kolonien der Kuppel decken den Anteil `K.deckung` des tragenden Felsens (Collins 1976: die
+    // Bank schließt) — darunter steht nackter Fels zwischen den Polstern, wo der Entwurf eine geschlossene Kuppel zeigt
+    function moosKuppelDeckungHaelt(kol, K = MOOS_KUPPEL) {
+        if (!(kol.deckung >= K.deckung)) return "gelaende-core moosKuppelKolonien: die Kolonien decken " + kol.deckung + " des tragenden Felsens < " + K.deckung + " (Collins 1976, die Bank schließt) — Täter moosKuppelKolonien (Lückenschluss)"; // prettier-ignore
+        return null;
     }
     // (rein) die Triebe der Kolonien `kol` über dem Grund `grund(x, z)` (cm) im Rechteck [x0, x1) × [z0, z1): das gejitterte Raster der
     // Zelle, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Normale von Grund + Hülle, 0,35 aufwärts),
@@ -14975,6 +14997,7 @@
         moosKuppelGrund: moosKuppelGrund,
         moosKuppelGrundHaelt: moosKuppelGrundHaelt,
         moosKuppelKolonien: moosKuppelKolonien,
+        moosKuppelDeckungHaelt: moosKuppelDeckungHaelt,
         moosKolonieTriebe: moosKolonieTriebe,
         moosKuppel: moosKuppel,
         moosTriebHaelt: moosTriebHaelt,

@@ -26,11 +26,11 @@ function bodenMoosStart() {
     const BEET = Object.freeze({ x0: -320, breite: 40, z0: 125, laenge: 160, y: 88 });
     const POLSTER = Object.freeze({ x: -220, z: 178 }); // die Mitte der Polster auf dem nassen Streifen (B15b)
     // die Kugel des Grunds: Halbmesser 1 m (hinter dem Fels, 0,18 m), 96 × 48 Felder (≈ 3,75° je Feld, die Unschärfe 0,12 des Entwurfs),
-    // sichtbar nur einem Auge näher als 0,15 m an ihrer Mitte (die Sicht `polster` steht 0,4 m fern und sieht sie nie)
+    // sichtbar jedem Auge im Anteil `innen` ihres Halbmessers (jede Makro-Sicht der Kuppel; ein Auge über dem Beet steht draußen)
     // die Zahlen stehen im Kern (`MOOS_KUPPEL.grund`, cm des Entwurfs → m); der Kern ist erst im Bau des Beets da
     const grundVon = (K) => {
         const GK = K.MOOS_KUPPEL.grund;
-        return { r: GK.r / 100, seg: GK.seg, sicht: GK.sicht / 100 };
+        return { r: GK.r / 100, seg: GK.seg, sicht: (GK.r * GK.innen) / 100 };
     };
     const kuppelGrund = { kugel: null, sicht: 0 };
     // die Szene blendet die Kugel vor dem Ausschnitt (`onBeforeRender` der Szene läuft vor `_projectObject`, WebGL wie WebGPU); der Haken
@@ -271,6 +271,13 @@ function bodenMoosStart() {
         const MT = K.MOOS_TRIEB;
         const nervT = !!K.moosTriebHaelt(0, 14 / MT.laenge) && !!K.moosTriebHaelt(0, 0.4 / MT.laenge) && !K.moosTriebHaelt(0, 1) && !!K.moosTriebHaelt(MT.sorten, 12 / MT.sporo[0].L) && !K.moosTriebHaelt(MT.sorten, 1) && !!K.moosTriebBauHaelt(200, 1) && !K.moosTriebBauHaelt(5, 1); // prettier-ignore
         stand.moos.triebe = Object.assign({ nerv: nervT, msBau: +msBau.toFixed(1), bruchBau }, tg.userData.stand);
+        // der Nerv der Deckung (Collins 1976, die Bank schließt): die Kolonien der Saat dieser Stelle (die Saat wie stamm/vegetation-wiese.js
+        // `_moosTriebeGruppe`) decken den tragenden Fels; der Selbsttest: keine Kolonie feuert, die Kolonien der Saat schweigen
+        const kolS = K.moosKuppelKolonien((Math.imul(Math.round(st[0].x * 100), 73856093) ^ Math.imul(Math.round(st[0].z * 100), 19349663)) >>> 0); // prettier-ignore
+        const bruchD = K.moosKuppelDeckungHaelt(kolS);
+        if (bruchD) wirt._bruchMelden(bruchD);
+        const nervD = !!K.moosKuppelDeckungHaelt(Object.assign([], { deckung: 0.4 })) && !bruchD;
+        stand.moos.deckung = { kolonien: kolS.length, deckung: +kolS.deckung.toFixed(3), nerv: nervD, bruch: bruchD };
         return g;
     };
     const legen = () =>
