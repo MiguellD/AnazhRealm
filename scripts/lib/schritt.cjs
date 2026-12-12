@@ -1496,7 +1496,7 @@ function kZeileGrund(z) {
     if (!Number.isFinite(a)) return { art: "Soll ohne Zahl", grund: `Soll ohne Zahl („${zelle(z[1], "leer")}“ trägt keinen Vergleich mit Zahl)`, form: `${name} | ≤ <Zahl> | ${zelle(z[2], "–")} | ${zelle(z[3], "<nachher>")}` }; // prettier-ignore
     if (!Number.isFinite(nach) || (!Number.isFinite(vor) && !VORHER_LEER.test(zelle(z[2], "")))) return { art: "Messung ohne Zahl", grund: `Messung ohne Zahl (vorher „${zelle(z[2], "leer")}“, nachher „${zelle(z[3], "leer")}“; ein ungemessenes Vorher ist „–“)`, form: `${name} | ${zelle(z[1], "")} | ${Number.isFinite(vor) ? z[2] : "–"} | <Zahl>` }; // prettier-ignore
     const neu = `${name.replace(/\s*[-\w]*gleich\b/gi, "").trim() || name} Abweichungen`.slice(0, BLATT.zelleMax);
-    return { art: "Referenz gegen sich selbst", grund: `Referenz gegen sich selbst (Soll ${a} ohne Vergleich, vorher = nachher = Soll — kein Vergleich, keine Messung)`, form: `${neu} | ≤ 0 | 0 | 0` }; // prettier-ignore
+    return { art: "Referenz gegen sich selbst", grund: `Referenz gegen sich selbst (Soll ${a} ohne Vergleich, vorher = nachher = Soll — kein Vergleich, keine Messung; die Größe zählt dann die ABWEICHUNG, nie das Gleiche)`, form: `${neu} | ≤ 0 | 0 | 0` }; // prettier-ignore
 }
 const teiltWort = (a, b) => a.some((x) => b.some((y) => x.startsWith(y) || y.startsWith(x)));
 const nennt = (x, y) => { const [p, q] = [kNorm(x), kNorm(y)]; return (!!p && !!q && (p.includes(q) || q.includes(p))) || teiltWort(kWorte(x), kWorte(y)); }; // prettier-ignore
