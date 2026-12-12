@@ -585,12 +585,29 @@ const REIHE_BAND = Object.freeze({ leserWartetS: 10, paarMs: 1000 });
 // Jetzt gilt EINE Frist, aus der Restfrist des Rufers abgeleitet (Fristen pflanzen sich fort, nie wachsen sie): schussMs = min(Schuss,
 // Rest − Reserve); scharf an JEDER Welt, `--ist` (die Tafel) wartet auf Ruhe bis an dieselbe Grenze. Reserve = Rückgabe + PNG + Weg
 const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, reserveMs: 12000, mindestMs: 1000 });
-function bildFrist({ lebt, ist, restMs } = {}) {
+// `getragen` (platz3 B3d): die Schau trug ihr Plateau schon (`SCHAU_RUHT`) — ihr Schuss wartet keine zweite Ruhe (am Hang 4 s auf „Bauten 1 · Leute 1“)
+function bildFrist({ lebt, ist, restMs, getragen } = {}) {
     const B = BILD_FRIST_BAND;
     const rest = Number.isFinite(restMs) ? Math.max(0, restMs) : Infinity;
     const grenze = Math.max(B.mindestMs, rest - B.reserveMs);
     const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : 5 * 60000) : Math.min(B.schussMs, grenze));
-    return { ruheMs: lebt && !ist ? Math.min(B.ruheMs, schussMs) : 0, schussMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+    return { ruheMs: lebt && !ist && !getragen ? Math.min(B.ruheMs, schussMs) : 0, schussMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+}
+// DIE ANKUNFT DER SCHAU IST DAS AUGE (platz3 12.12., Schlange B3d, Glied D9 Ankunft/Schlange): `bild` an der Hang-Pose kehrte nach
+// 27,4 s zurück — hin 12,3 s wartete `umstellen` den GANZEN Ring (bis 12) und die Ruhe der Welt, danach wartete die Schau ihr Plateau
+// über das, was die Ankunft im Blick offen hat (`SCHAU_RUHT` über `_ankunftOffen`, 2,1 s), dann der Schuss seine Ruhe (4 s): drei Uhren
+// für EINE Ankunft. Eine Schau stellt nur (`ring` und `ruhe` aus), ihr Plateau ist die Ankunft; ein Ort (Spec, Messbedingung) und ein
+// bloßes `umstellen` warten wie bisher. Band: Nielsen 1993 (Usability Engineering, 5.5: 10 s hält die Aufmerksamkeit); Epic Games
+// 2022 (World Partition: die Quelle ist da, wenn die Zellen in IHREM Ladekreis stehen, nicht die ganze Welt)
+const SCHAU_BAND = Object.freeze({ grenzeS: 10 });
+const schauAnkunft = (last) => ({ ring: !(last && last.schau && !last.ort) }); // `ring: false` — weder der volle Ring noch die Ruhe der Welt
+// NERV schauHaelt (O(1), am Ende jeder Schau auf ihren Gliedern, die sie ohnehin zählt): die Schau hielt länger als die Grenze —
+// das längste Glied beim Namen, mit der Schau davor an derselben Tür (`vorherS`), still bis zum Bruch
+function schauHaelt(aus, vorherS) {
+    if (!aus || !Number.isFinite(aus.schauS) || aus.schauS <= SCHAU_BAND.grenzeS) return null;
+    const g = [["hin umstellen", aus.hin, "umstellenS"], ["hin warten", aus.hin, "wartS"], ["am Ding", aus.nah, "umstellenS"], [aus.innenWeg || "innen", aus, "innenS"], ["zurück umstellen", aus.zurueck, "umstellenS"], ["zurück warten", aus.zurueck, "wartS"]].filter(([, x, k]) => x && Number.isFinite(x[k])); // prettier-ignore
+    const [n, x, k] = g.reduce((a, b) => (b[1][b[2]] > a[1][a[2]] ? b : a), g[0] || ["?", { s: 0 }, "s"]);
+    return `NERV schauHaelt: die Schau ${aus.ziel || "?"} hielt ${Number.isFinite(vorherS) ? `${vorherS} → ` : ""}${aus.schauS} s (Schwelle ${SCHAU_BAND.grenzeS} s, Nielsen 1993), das längste Glied ${n} ${x[k]} s · Täter scripts/lib/tuer-wege.cjs schauAnkunft (das Warten der Schau, werkbank-starte.cjs umstellen)`; // prettier-ignore
 }
 // NERV bildFristHaelt (O(1), am Ende eines Bild-Akts): der Schuss hielt die Tür länger, als seine Frist und die Reserve erlauben — die
 // Frist der Seite griff nicht (eine zweite Uhr hielt), still bis zum Bruch
@@ -752,6 +769,13 @@ function paarSelbsttest() {
     const fa = { nr: 1, autor: "platz1", weg: "/bild", frist: tuerWelt };
     if (!bildFristHaelt(fa, 60800)) f.push("die Mutante (der Schuss hielt 60,8 s, wie an B20) und bildFristHaelt schweigt");
     if (bildFristHaelt(fa, 14000) || bildFristHaelt({ ...fa, weg: "/tausch" }, 60800)) f.push("bildFristHaelt feuerte ohne Bruch");
+    // DIE ANKUNFT DER SCHAU (platz3 B3d): die Schau stellt nur, ihr Schuss wartet keine zweite Ruhe; ein Ort und ein bloßes umstellen warten
+    if (bildFrist({ lebt: true, restMs: 60000, getragen: true }).ruheMs !== 0) f.push("der getragene Schuss wartet eine zweite Ruhe");
+    if (schauAnkunft({ x: 1, z: 2, schau: true }).ring || !schauAnkunft({ x: 1, z: 2 }).ring || !schauAnkunft({ ort: "wiese", schau: true }).ring) f.push("schauAnkunft: Schau, umstellen oder Ort falsch"); // prettier-ignore
+    // der Nerv: provoziert (die Hang-Pose von vorher, 25,4 s, hin 12,3) feuert er beim längsten Glied, unter der Schwelle schweigt er
+    const hang = { ziel: "-1158.4 -641.8", schauS: 25.4, hin: { umstellenS: 12.3, wartS: 2.1 }, innenS: 6.3, innenWeg: "bild", zurueck: { umstellenS: 4.5 } }; // prettier-ignore
+    if (!/hin umstellen 12\.3 s/.test(schauHaelt(hang, 27.4) || "")) f.push(`die Mutante (Hang 25,4 s) und schauHaelt schweigt oder nennt das falsche Glied: ${schauHaelt(hang)}`); // prettier-ignore
+    if (schauHaelt({ ...hang, schauS: 8.6 }) || schauHaelt(null)) f.push("schauHaelt feuerte ohne Bruch");
     return { ok: !f.length, fehler: f, ohne, mit, mutante };
 }
 
@@ -926,4 +950,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, SCHAU_BAND, schauAnkunft, schauHaelt }; // prettier-ignore

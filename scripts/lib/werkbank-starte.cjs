@@ -1134,15 +1134,19 @@ async function starte() {
                     if (st._activeRingRadius < ziel) st._activeRingRadius = ziel;
                     return __werkTakt();
                 };
-                let takte;
+                let takte = 0;
                 try {
-                    takte = await __gebautNach(`Messort ${o ? o.ort : `${x} ${z}`}: der Ring ${ziel}`, {
-                        fertig: () => r._builtRingRadius() >= ziel,
-                        takt,
-                        max: 1800,
-                        warum: () => `der Ring steht bei ${r._builtRingRadius()}`,
-                    });
-                    takte += await __weltStehtNach(takt);
+                    // DIE SCHAU STELLT NUR (platz3 B3d, tuer-wege.cjs `schauAnkunft`): ihr Plateau über das, was die Ankunft im Blick offen
+                    // hat (`SCHAU_RUHT`), ist ihre Ankunft — der volle Ring und die Ruhe der Welt davor waren am Hang 12,3 von 27,4 s
+                    if (o?.ring !== false) {
+                        takte = await __gebautNach(`Messort ${o ? o.ort : `${x} ${z}`}: der Ring ${ziel}`, {
+                            fertig: () => r._builtRingRadius() >= ziel,
+                            takt,
+                            max: 1800,
+                            warum: () => `der Ring steht bei ${r._builtRingRadius()}`,
+                        });
+                        takte += await __weltStehtNach(takt);
+                    }
                     // die Bahn der Gründung erst, wenn die Welt am Anlauf steht: der Zug legt die Wege der Stadt nach ihrem Gedächtnis
                     const k = (g && o.bahn) || [];
                     for (let i = 1; i < k.length; i++)
@@ -4149,8 +4153,9 @@ async function starte() {
                     const heimStufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten"];
                     const warteMs = 1000 * (Number(b.warteS) || 90);
                     const heim = await page.evaluate(() => ({ x: st.playerMesh.position.x, z: st.playerMesh.position.z, gier: st.yaw, nick: st.pitch, kamera: st.cameraMode })); // prettier-ignore
-                    const zurueckLast = aktOrt ? { ort: aktOrt, sicht: aktSicht || undefined } : { x: +heim.x.toFixed(2), z: +heim.z.toFixed(2) };
-                    const ziel = b.ort ? { ort: b.ort, pose: b.pose, sicht: b.sicht } : { x: +b.x, z: +b.z };
+                    // `schau: true` (platz3 B3d, `schauAnkunft`): eine freie Stelle stellt nur, das Plateau der Schau ist ihre Ankunft
+                    const zurueckLast = aktOrt ? { ort: aktOrt, sicht: aktSicht || undefined } : { x: +heim.x.toFixed(2), z: +heim.z.toFixed(2), schau: true }; // prettier-ignore
+                    const ziel = b.ort ? { ort: b.ort, pose: b.pose, sicht: b.sicht } : { x: +b.x, z: +b.z, schau: true };
                     if (!b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) return send({ fehler: "schau: der Ort fehlt — `--ort <id>` oder `<x> <z>`; die Welt bleibt unberührt" }); // prettier-ignore
                     const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
                     // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe TRÄGT (`SCHAU_RUHT`: leer, oder seit
@@ -4216,7 +4221,7 @@ async function starte() {
                         if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht)) {
                             const t2 = Date.now();
                             if (D.abstandM > SCHAU_NAH_M || lebt) {
-                                const nah = await imAktRuf(sa, "/umstellen", { x: D.pose.px, z: D.pose.pz });
+                                const nah = await imAktRuf(sa, "/umstellen", { x: D.pose.px, z: D.pose.pz, schau: true });
                                 if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
                             }
                             aus.nah = { umstellenS: sek(t2) };
@@ -4262,7 +4267,8 @@ async function starte() {
                         if (aus.ort.wurf) throw new Error(`WURF — ${aus.ort.wurf}: das Auge bei ${aus.ort.auge.join(" ")}, das Ziel ${aus.ort.ziel.join(" ")} — kein Bild am falschen Ort`); // prettier-ignore
                         if (innen) {
                             const t3 = Date.now();
-                            aus.innen = await imAktRuf(sa, innen.weg, innen.last);
+                            // das Plateau der Schau trug die Ankunft: ihr Schuss wartet keine zweite Ruhe (`bildFrist` `getragen`, platz3 B3d)
+                            aus.innen = await imAktRuf(sa, innen.weg, bildPose ? { ...innen.last, getragen: true } : innen.last);
                             [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
                         }
                     } catch (e) {
@@ -4287,6 +4293,9 @@ async function starte() {
                     }
                     aus.schauS = sek(t0);
                     aus.glieder = schauGlieder(aus);
+                    // NERV schauHaelt (platz3 B3d): die Schau über 10 s (Nielsen 1993) nennt ihr längstes Glied, still bis zum Bruch
+                    const schauNerv = tuerWege().modul().schauHaelt(aus);
+                    if (schauNerv) (tod(schauNerv), void page.evaluate((t) => r._bruchMelden(t), schauNerv).catch(() => {}));
                     console.log(`[tür] Akt ${sa.nr} (${sa.autor} · schau): ${aus.glieder}${aus.ort ? ` · Auge ${aus.ort.abstandM} m vom Ziel${aus.ort.blickGrad != null ? `, ${aus.ort.blickGrad}° neben dem Blick` : ""}` : ""}${aus.fehler ? ` · ROT ${aus.fehler.slice(0, 160)}` : ""}`); // prettier-ignore
                     return send(aus);
                 }
@@ -4388,7 +4397,7 @@ async function starte() {
                     // Welt wie im Spiel (`dorfZug` an). Bis hier ging sie ohne Ort, und der Haken `__anazhAutoSettlement` des VORIGEN Orts
                     // blieb stehen — nach wiese, genesis, buehne, kueste oder ufer (`dorfZug: false`) erwachte an keiner freien Stelle je
                     // ein Dorf, die Seite lebte, der Zug schlief
-                    const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true });
+                    const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true, ...tuerWege().modul().schauAnkunft(b) });
                     const sp = await speicherNach(`${Math.round(+b.x)} ${Math.round(+b.z)}`);
                     return send(Object.assign(o, { speicher: sp, ankunft: await ankunftLesen() }, akt && akt.haelt && { haelt: akt.haelt }));
                 }
@@ -4479,7 +4488,7 @@ async function starte() {
                     // hat TUER_HALT_MS, das Bild im Umzug (Schau, Reise) keinen Rest — und an JEDER Welt scharf; bis hier stand der Schuss nur
                     // an der lebenden Welt unter Frist, an der Tür-Welt wartete die Erst-Zeichnung 120 s und die Tür beendete ihn bei 60 s
                     const fh = akt || (imAkt ? tuer.halter : null);
-                    const frist = tuerWege().modul().bildFrist({ lebt: welt.lebt, ist: !!b.ist, restMs: fh && fh.seit && !UMZUG_WEG.test(fh.weg || "") ? TUER_HALT_MS - (Date.now() - fh.seit) : null }); // prettier-ignore
+                    const frist = tuerWege().modul().bildFrist({ lebt: welt.lebt, ist: !!b.ist, getragen: !!b.getragen, restMs: fh && fh.seit && !UMZUG_WEG.test(fh.weg || "") ? TUER_HALT_MS - (Date.now() - fh.seit) : null }); // prettier-ignore
                     if (akt) akt.frist = frist;
                     await page.evaluate((f, fs) => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = false; if (f) window.__standUhr = setTimeout(() => (window.__standUm = true), f); window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs); window.__standStroemte = window.__bildKurz = null; }, frist.ruheMs, frist.schussMs); // prettier-ignore
                     try {
