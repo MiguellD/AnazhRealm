@@ -3702,17 +3702,7 @@ class AnazhRealm_gelaende_boden {
             this._feuchteLeser ||
             (this._feuchteLeser = (px, pz, py) =>
                 px === this._bfFx && pz === this._bfFz && py === this._bfFy ? this._bfF : this._feuchteAt(px, pz, py));
-        globalThis.__gelaendeCore.felsStoffPunkt(
-            this._gelaende(),
-            FS.basis,
-            FS.netz,
-            x,
-            y,
-            z,
-            ny,
-            c,
-            fe
-        );
+        globalThis.__gelaendeCore.felsStoffPunkt(this._gelaende(), FS.basis, FS.netz, x, y, z, ny, c, fe);
         const t = Math.max(0, Math.min(1, (c[1] - 0.5 * (c[0] + c[2])) / AnazhRealm.TERRAIN_GEOLOGY.gruenSchwelle));
         const g = t * t * (3 - 2 * t);
         // hier liegt der Hang ohnehin vor (der Rasen der Wege-Karte 0,95 < 1 kommt hierher): die Steile legt den Fels frei
