@@ -315,16 +315,16 @@ class AnazhRealm_siedlung_verkehr {
         // Jahr × Kulturraum des Orts (`wagenFuer`, die Region des Plans)
         // — und das Motorrad aus Gegenwart und Klima des Orts (vehicle-core `einspurAnteil`, B25); der Nerv des Anteils (Ratsche)
         // liest denselben Wert, den die Flotte setzt
-        const ort = this._verkehrOrt(S.plan);
+        const lage = this._verkehrOrt(S.plan);
         const flotte = vcF.flotte(
             von.slots.length,
             seed,
             von.slots.map((si) => S.plan.slots[si] && S.plan.slots[si].rolle),
-            ort
+            lage
         );
-        const einRiss = vcF.einspurAnteilHaelt(ort, vcF.einspurAnteil(ort.jahr, ort));
+        const einRiss = vcF.einspurAnteilHaelt(lage, vcF.einspurAnteil(lage.jahr, lage));
         if (einRiss) this._bruchMelden(`VERKEHR: am Ort „${S.plan.name || "?"}“ ${einRiss} — Täter vehicle-core einspurAnteil (platz3)`); // prettier-ignore
-        const jahr = ort.jahr;
+        const jahr = lage.jahr;
         const grund = this._verkehrUntergrund(S); // (die Kufe gleitet auf dem Grund des Orts, `_verkehrFahrzeug`)
         const fahrzeuge = von.slots.map((_, w) =>
             AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region, grund, N && N.steig)
