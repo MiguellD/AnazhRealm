@@ -1,0 +1,286 @@
+{
+  "entwurf": "dichte",
+  "parameter": {
+    "art": {
+      "art": "welt",
+      "achse": "Art",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "seite": {
+      "art": "regler",
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "sdiRel": {
+      "art": "regler",
+      "quelle": "PARAMETER „SDI/SDImax“",
+      "aus": "Aufsauger"
+    },
+    "qFaktor": {
+      "art": "regler",
+      "quelle": "PARAMETER „je 5-cm-Stufe“",
+      "aus": "Aufsauger"
+    },
+    "dMin": {
+      "art": "regler",
+      "quelle": "PARAMETER „cm“",
+      "aus": "Aufsauger"
+    },
+    "dMax": {
+      "art": "regler",
+      "quelle": "PARAMETER „cm“",
+      "aus": "Aufsauger"
+    },
+    "huteBaeume": {
+      "art": "regler",
+      "quelle": "PARAMETER „Stk/ha“",
+      "aus": "Aufsauger"
+    },
+    "dHute": {
+      "art": "regler",
+      "quelle": "PARAMETER „cm“",
+      "aus": "Aufsauger"
+    },
+    "doy": {
+      "art": "welt",
+      "achse": "Jahreszeit",
+      "quelle": "PARAMETER „Tag“",
+      "aus": "Aufsauger"
+    },
+    "totholz": {
+      "art": "regler",
+      "quelle": "PARAMETER „m³/ha“",
+      "aus": "Aufsauger"
+    },
+    "sichtweite": {
+      "art": "regler",
+      "quelle": "PARAMETER „km“",
+      "aus": "Aufsauger"
+    },
+    "sonnenHoehe": {
+      "art": "regler",
+      "quelle": "PARAMETER „°“",
+      "aus": "Aufsauger"
+    },
+    "sonnenAzimut": {
+      "art": "regler",
+      "quelle": "PARAMETER „°“",
+      "aus": "Aufsauger"
+    },
+    "bewoelkung": {
+      "art": "regler",
+      "quelle": "PARAMETER „1“",
+      "aus": "Aufsauger"
+    },
+    "gattung": {
+      "art": "welt",
+      "achse": "Art",
+      "quelle": "ARTEN (buche, …)",
+      "aus": "Aufsauger"
+    },
+    "latein": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "reinekeB": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "nMax25": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "nasA": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "nasB": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "kroneA": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "kroneB": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "kronenAnteil": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "laiMax": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "kExt": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "klumpung": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "blattL": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "blattB": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "blattA": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "blaetterJeTrieb": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "phyllo": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "kegel": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "huelleExp": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "astWinkel": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "tropismus": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "latAbstand": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "latAnteil": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "verfaerbDoy": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "verfaerbBreite": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    },
+    "nadel": {
+      "art": "konstante",
+      "quelle": "ARTEN.buche",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "trägt",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:901",
+      "entwurf": [
+        "art",
+        "gattung"
+      ],
+      "vorschlag": "p.art, p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2299",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+    },
+    "Ort": {
+      "zustand": "Lücke",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1203",
+      "entwurf": [],
+      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4421",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+    },
+    "Standort": {
+      "zustand": "Lücke",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [],
+      "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+    },
+    "Epoche": {
+      "zustand": "Lücke",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [],
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Jahreszeit": {
+      "zustand": "trägt",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [
+        "doy"
+      ],
+      "vorschlag": "p.doy ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+    },
+    "Tageszeit": {
+      "zustand": "nah",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3228",
+      "entwurf": [],
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.627 `const t0 = performance.now();`)"
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:2949",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+    }
+  }
+}
