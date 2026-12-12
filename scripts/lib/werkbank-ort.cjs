@@ -573,7 +573,7 @@ function ortBefehl(argv, { selbsttestEnde }) {
         return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
-    if (!wo) throw new Absage("ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
+    if (!wo) throw new Absage("ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
