@@ -643,14 +643,16 @@ function selbsttest() {
         const falsch = faelle.filter(([t, soll]) => ns(t) !== soll).map(([, soll]) => String(soll));
         const erst = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m;
         const klasse = [];
+        let buecher = 0;
         for (const w of fs.readdirSync(path.join(ROOT, "worlds"), { withFileTypes: true }).filter((e) => e.isDirectory()))
             for (const f of fs.readdirSync(path.join(ROOT, "worlds", w.name)).filter((f) => /\.js$/.test(f))) {
                 const t = fs.readFileSync(path.join(ROOT, "worlds", w.name, f), "utf8");
                 const a = (erst.exec(t) || [])[1] || null;
+                buecher++;
                 if (a !== ns(t)) klasse.push(`${w.name}/${f}: ${a} → ${ns(t)}`);
             }
         h16ok = !falsch.length;
-        console.log(`${h16ok ? "✅" : "❌"} SELBST-TEST H16 namensraumVon: ${faelle.length - falsch.length} von ${faelle.length} Fällen${falsch.length ? " — falsch: " + falsch.join(", ") : ""} · die Klasse: ${klasse.length} Bücher nannten mit dem ersten Treffer einen falschen Namensraum (${klasse.join(" · ") || "-"})`); // prettier-ignore
+        console.log(`${h16ok ? "✅" : "❌"} SELBST-TEST H16 namensraumVon: ${faelle.length - falsch.length} von ${faelle.length} Fällen${falsch.length ? " — falsch: " + falsch.join(", ") : ""} · die Klasse: ${klasse.length} von ${buecher} Büchern unter worlds/ nannten mit dem ersten Treffer einen falschen Namensraum (${klasse.join(" · ") || "-"})`); // prettier-ignore
     } else console.log("❌ SELBST-TEST H16 die Hülle trägt namensraumVon nicht");
     return ok && h9ok && h14ok && h16ok && !gangBasis.length;
 }
