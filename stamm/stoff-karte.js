@@ -1307,13 +1307,16 @@ class AnazhRealm_stoff_karte {
         [W.offenJetzt, W.imSchirmJetzt] = [o.offen, o.imSchirm];
         if (o.imSchirm === 0 && W.imSchirmS == null) W.imSchirmS = s;
         if (o.offen === 0) W.fertigS = s;
+        // die Lesung des Wechsels (A46a, `karteWechselZeile`): gebacken n · im Schirm gelegt bis s — ohne Neubau „aus dem Gedächtnis“
+        W.gebacken = buch.backMs.length;
+        W.zeile = AnazhRealm.karteWechselZeile(W, W.gebacken);
         // DER NERV DES WECHSELS (`karteWechselRiss`, rein, O(1)): steht eine Karte im Schirm nach der Grenze noch unter dem alten Gesetz,
         // meldet er sich EINMAL je Wechsel mit der Zahl
         const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm, AnazhRealm.karteWechselWo(o.wo, buch.frist)); // prettier-ignore
         if (riss) W.rissWo = o.wo;
         if (riss) {
             W.riss = true;
-            this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
+            this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu} · gebacken ${W.gebacken}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
         }
     }
 
@@ -2409,6 +2412,10 @@ class AnazhRealm_stoff_karte {
         const W = at.gesetzWechsel && at.gesetzWechsel.buch;
         if (W && (W.ablageGpu || (W.ablageGpu = [])).length < 4000)
             W.ablageGpu.push([+ms.toFixed(2), +modell.toFixed(2)]);
+        // das Gerät in Σ (abklingend, `KARTE_GERAET`): die Zeit, die die Ablage am Gerät kostet, gegen ihr Modell (`karteGeraetFaktor`)
+        const G = at.geraet || (at.geraet = { ms: 0, modell: 0 });
+        const a = AnazhRealm.KARTE_GERAET.abkling;
+        if (ms >= 0 && modell > 0) [G.ms, G.modell] = [G.ms * a + ms, G.modell * a + modell];
         const riss = !at.scheibeRiss && AnazhRealm.karteScheibeRiss(ms, modell);
         if (riss) {
             at.scheibeRiss = true; // einmal je Atlas: der Nerv nennt den Bruch, nie jedes Bild
@@ -2446,10 +2453,22 @@ class AnazhRealm_stoff_karte {
         const bild = L ? L.gerendert : A.bild + 1; // ohne Leine ist jeder Takt ein Bild
         if (A.bild !== bild) [A.bild, A.bildMs] = [bild, 0];
         const KA = AnazhRealm.KARTE_ABLAGE;
+        // die Gabe zählt in der Zeit des Geräts (A46a, `karteGeraetFaktor`): das Modell je Scheibe mal dem gemessenen Faktor
+        const G = at.geraet;
+        const kG = G ? AnazhRealm.karteGeraetFaktor(G.ms, G.modell) : 1;
         let n = 0;
-        while (A.i < A.plan.scheiben.length && (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] <= KA.bildMs)) {
-            A.bildMs += A.plan.scheiben[A.i][2];
+        while (
+            A.i < A.plan.scheiben.length &&
+            (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] * kG <= KA.bildMs)
+        ) {
+            A.bildMs += A.plan.scheiben[A.i][2] * kG;
             n++;
+            const riss =
+                !at.gabeRiss && AnazhRealm.karteGabeRiss(A.bildMs, KA.bildMs, A.plan.scheiben[A.i][2] * kG, kG);
+            if (riss) {
+                at.gabeRiss = true; // einmal je Atlas
+                this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblageTakt`);
+            }
             if (this._karteAblage(at, A)) {
                 at.ablage = null;
                 this._karteAblageFertig(at, A);
@@ -3055,6 +3074,33 @@ AnazhRealm.karteWechselOffen = (zellen, F, imBlick = () => false, platz = null) 
 // WO DIE KARTEN IM SCHIRM WARTEN (A46, rein): `wo` je Platz (`karteWechselOffen`), `frist` die Takte ohne Frist → "platte 3 · l1 12 · buehne 0 · frist 40"
 AnazhRealm.karteWechselWo = (wo, frist) =>
     `platte ${(wo && wo.platte) | 0} · l1 ${(wo && wo.l1) | 0} · buehne ${(wo && wo.buehne) | 0} · frist ${frist | 0}`;
+// DIE ZEILE DES WECHSELS (A46a, rein): ein Wechsel MIT Neubau (`gebacken` > 0) trägt das Soll — die Karten im Schirm gelegt bis
+// `imSchirmS` ≤ 10 s (Nielsen 1993, Grenze der Aufmerksamkeit 10 s); einer ohne Neubau kam aus dem Gedächtnis (Platte, Schicht) und
+// trägt keins: A46 schloss an einem solchen (neu 55, gebacken 0, 0,6 s), während derselbe Wechsel mit Neubau 80,1 s brauchte
+AnazhRealm.karteWechselZeile = (W, gebacken) =>
+    `Gesetz ${W.von} → ${W.zu} · neu ${W.neu | 0} · gebacken ${gebacken | 0}` +
+    ` · im Schirm ${W.imSchirm | 0} gelegt bis ${W.imSchirmS == null ? "offen" : W.imSchirmS + " s"}` +
+    ` · alle bis ${W.fertigS == null ? "offen" : W.fertigS + " s"}` +
+    ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s");
+// DIE GABE DER ABLAGE IN DER ZEIT DES GERÄTS (A46a, rein): das Modell der Scheibe (`usJeGruppe`) ist eine Decke, die GPU misst jede Scheibe
+// (`_karteScheibeGemessen`, Zeitstempel) — an der OMEN lag sie bei 0,535 des Modells (2 046 Scheiben, Σ 5 093 ms gemessen zu 9 423 ms im
+// Modell), und jedes Bild trug so 18 statt 34 ms Ablage: die 32 Karten im Schirm lagen nach 21,3 s. Die Gabe je Bild zählt die gemessene
+// Zeit (Profi-Band: die Last nach der gemessenen GPU-Zeit regeln, Binks 2011 „Dynamic Resolution Rendering“, Intel), nie mehr als das
+// Modell (k ≤ 1: ein langsameres Gerät bleibt am Modell) und nie unter einem Viertel; ohne 100 ms Messung gilt das Modell → der Faktor
+AnazhRealm.KARTE_GERAET = Object.freeze({ abkling: 0.98, mindestMs: 100, min: 0.25, max: 1 });
+AnazhRealm.karteGeraetFaktor = (sMs, sModell) => {
+    const G = AnazhRealm.KARTE_GERAET;
+    if (!(sModell >= G.mindestMs) || !(sMs >= 0)) return 1;
+    return Math.min(G.max, Math.max(G.min, sMs / sModell));
+};
+// DER NERV DER GABE (A46a, rein, O(1)): die Gabe eines Bilds in der Zeit des Geräts übersteigt `bildMs` um mehr als eine Scheibe, oder der
+// Faktor verließ [min, max] → "" oder der Bruch
+AnazhRealm.karteGabeRiss = (gabeMs, bildMs, scheibeMs, k) => {
+    const G = AnazhRealm.KARTE_GERAET;
+    if (!(k >= G.min && k <= G.max)) return `Faktor des Geräts ${k} außer [${G.min}, ${G.max}]`;
+    if (gabeMs > bildMs + scheibeMs) return `Gabe eines Bilds ${gabeMs.toFixed(1)} ms über ${bildMs} + ${scheibeMs} ms`;
+    return "";
+};
 // DIE KETTE EINER LEEREN KARTE IM WECHSEL (A46; rein): unter einem neuen Gesetz ist die Frage an die Platte (Schlüssel `g<Gesetz>`) fast
 // sicher ein Miss, ihr folgte die L1 — an der OMEN je Takt 2 832 auf der Platte, 2 653 auf der L1, 22 im Schirm neu erst nach 15,2 s
 // (Grenze 10 s, Nielsen 1993). Wartet die Platte im offenen Wechsel, reist der Zug der L1 MIT ihr: die Kette kostet das Maximum
@@ -3215,6 +3261,21 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (wo.l1 !== 1 || wo.platte !== 0) f.push(`karteWechselOffen wo l1 ${wo.l1} platte ${wo.platte} statt 1/0`);
     if (!/warten: platte 0 · l1 1 · buehne 0 · frist 4$/.test(R(12, 1, 32, AnazhRealm.karteWechselWo(wo, 4))))
         f.push("provoziert (1 im Schirm auf der L1): die Meldung des Wechsels nennt den Platz nicht");
+    // A46a: die Zeile nennt gebacken und die Sekunde im Schirm; ohne Neubau „aus dem Gedächtnis“
+    const WZ = { von: "a", zu: "b", neu: 62, imSchirm: 32, imSchirmS: 9.4, fertigS: 20.1 };
+    if (!/gebacken 62 · im Schirm 32 gelegt bis 9\.4 s .*Soll/.test(AnazhRealm.karteWechselZeile(WZ, 62)))
+        f.push("karteWechselZeile nennt gebacken oder die Sekunde im Schirm nicht");
+    if (!/gebacken 0 .*aus dem Gedächtnis/.test(AnazhRealm.karteWechselZeile(WZ, 0)))
+        f.push("karteWechselZeile: ein Wechsel ohne Neubau heißt nicht „aus dem Gedächtnis“");
+    const GF = AnazhRealm.karteGeraetFaktor;
+    if (GF(50, 99) !== 1 || GF(5093, 9423) !== 5093 / 9423 || GF(9000, 3000) !== 1 || GF(1, 1000) !== 0.25)
+        f.push(
+            `karteGeraetFaktor ${GF(50, 99)} ${GF(5093, 9423)} ${GF(9000, 3000)} ${GF(1, 1000)} statt 1 · 0,54 · 1 · 0,25`
+        );
+    if (!AnazhRealm.karteGabeRiss(60, 34, 6, 0.5))
+        f.push("provoziert (Gabe 60 über 34 + 6 ms): der Nerv der Gabe schweigt");
+    if (!AnazhRealm.karteGabeRiss(10, 34, 6, 1.5)) f.push("provoziert (Faktor 1,5): der Nerv der Gabe schweigt");
+    if (AnazhRealm.karteGabeRiss(38, 34, 6, 0.54)) f.push("der Nerv der Gabe feuert ohne Bruch");
     const V = AnazhRealm.karteL1Vorziehen;
     if (!V(true, true, true)) f.push("provoziert (Wechsel offen · Platte wartet · L1 fehlt): die L1 reist nicht mit");
     if (V(false, true, true) || V(true, false, true) || V(true, true, false))
