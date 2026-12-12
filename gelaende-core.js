@@ -8057,6 +8057,8 @@
         held: Object.freeze([[1.5, 2], [-4.5, -2], [5, -4]]), // prettier-ignore
         kamera: Object.freeze({ fov: 34, auge: Object.freeze([4, 12.2, 19]), ziel: Object.freeze([0, 8.6, -1]) }),
         sonne: Object.freeze([-0.28, 0.4, -1]),
+        // die Kugel des Walds (moosKuppelGrund): Halbmesser cm, Felder (≈ 3,75° je Feld über der Unschärfe 0,12 des Entwurfs), Sicht cm ums Auge
+        grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), sicht: 15 }),
         triebe: 9000,
     });
     // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte (der Entwurf `rockH` ohne sein Rauschen); −∞ fern

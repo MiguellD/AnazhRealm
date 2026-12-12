@@ -27,8 +27,12 @@ function bodenMoosStart() {
     const POLSTER = Object.freeze({ x: -220, z: 178 }); // die Mitte der Polster auf dem nassen Streifen (B15b)
     // die Kugel des Grunds: Halbmesser 1 m (hinter dem Fels, 0,18 m), 96 × 48 Felder (≈ 3,75° je Feld, die Unschärfe 0,12 des Entwurfs),
     // sichtbar nur einem Auge näher als 0,15 m an ihrer Mitte (die Sicht `polster` steht 0,4 m fern und sieht sie nie)
-    const GRUND = Object.freeze({ r: 1, seg: [96, 48], sicht: 0.15 });
-    const kuppelGrund = { kugel: null };
+    // die Zahlen stehen im Kern (`MOOS_KUPPEL.grund`, cm des Entwurfs → m); der Kern ist erst im Bau des Beets da
+    const grundVon = (K) => {
+        const GK = K.MOOS_KUPPEL.grund;
+        return { r: GK.r / 100, seg: GK.seg, sicht: GK.sicht / 100 };
+    };
+    const kuppelGrund = { kugel: null, sicht: 0 };
     // die Szene blendet die Kugel vor dem Ausschnitt (`onBeforeRender` der Szene läuft vor `_projectObject`, WebGL wie WebGPU); der Haken
     // kettet sich an den Haken, den die Seite vor dem ersten Laden trug (einmal gemerkt); ein heißer Tausch dieser Datei ersetzt den Haken
     // ganz; das Auge wird vor dem Maß gerechnet (eine eben gestellte Kamera trägt sonst die Matrix des letzten Bilds)
@@ -41,7 +45,7 @@ function bodenMoosStart() {
             cam.updateMatrixWorld();
             const e = cam.matrixWorld.elements;
             const p = H.kugel.matrixWorld.copy(H.kuppel.matrixWorld).multiply(H.lokal).elements;
-            H.kugel.visible = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) < GRUND.sicht;
+            H.kugel.visible = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) < H.sicht;
         }
         return vor.apply(this, arguments);
     };
@@ -233,6 +237,7 @@ function bodenMoosStart() {
         // (die Sicht `kuppel`), jede andere Sicht und die Welt sehen sie nie (die Szene blendet sie vor dem Ausschnitt).
         const t1 = performance.now();
         const A = K.MOOS_KUPPEL.kamera.auge;
+        const GRUND = grundVon(K);
         const kg = new T3.SphereGeometry(GRUND.r, GRUND.seg[0], GRUND.seg[1]);
         const kp = kg.attributes.position;
         const kc = new Float32Array(3 * kp.count);
@@ -255,7 +260,7 @@ function bodenMoosStart() {
         const lokal = kuppel.worldToLocal(kugel.getWorldPosition(new T3.Vector3()));
         kugel.matrixAutoUpdate = false;
         kugel.matrixWorldAutoUpdate = false;
-        Object.assign(kuppelGrund, { kugel, kuppel, lokal: new T3.Matrix4().makeTranslation(lokal.x, lokal.y, lokal.z) });
+        Object.assign(kuppelGrund, { kugel, kuppel, sicht: GRUND.sicht, lokal: new T3.Matrix4().makeTranslation(lokal.x, lokal.y, lokal.z) });
         const msGrund = performance.now() - t1;
         const yGrund = yS / kp.count;
         const bruchGrund = K.moosKuppelGrundHaelt(yGrund, msGrund);
