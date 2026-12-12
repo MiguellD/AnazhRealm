@@ -446,7 +446,33 @@
         if (deckHaelt(NaN, 2, 0, 802) === null) f.push("NaN still");
         return f;
     }
-    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe, deckAnteil, deckHaelt, deckProbe }); // prettier-ignore
+    // DIE KIMM AUF DER TEXEL-MITTE (werkzeug2 12.12., B14e; Hillaire 2020: Sky-View-Tafel, Breite x quadratisch um den Horizont,
+    // x = 0,5 + 0,5·√a mit a dem Anteil der Höhe über der Kimm): bei gerader Zeilenzahl n liegt die Kimm (x = 0,5) genau auf der
+    // Naht zwischen der letzten Boden- und der ersten Himmelszeile — die Luftfarbe der Kimm las bilinear zur Hälfte den Boden
+    // (aus 10 km Boden/Kimm-Himmel 0,65 statt ≥ 0,73, Hoffman & Preetham 2002). Der Anteil a, dessen Breite die Mitte der ersten
+    // Himmelszeile k = ⌈(n−1)/2⌉ trifft: x = k/(n−1) → a = (2x−1)²; bei 108 Zeilen 1/107² (0,014° über der Kimm aus 10 km)
+    function kimmAnteil(zeilen) {
+        const x = Math.ceil((zeilen - 1) / 2) / (zeilen - 1);
+        return (2 * x - 1) * (2 * x - 1);
+    }
+    // DER NERV DER KIMM (O(1), wo die Luft ihre Kimm-Richtung setzt): die Lage der Kimm in Zeilen (x·(n−1)) liegt auf der Mitte
+    // der ersten Himmelszeile, höchstens eine halbe Zeile darüber — unter ihr mischt das Filter den Boden in die Luft, darüber
+    // liest sie einen Himmel, den die Kimm nicht trägt; ein NaN reißt ihn → der Grund, sonst null
+    function kimmNahtHaelt(anteil, zeilen) {
+        const lage = (0.5 + 0.5 * Math.sqrt(anteil)) * (zeilen - 1);
+        const k = Math.ceil((zeilen - 1) / 2);
+        if (!(lage >= k - 1e-6 && lage <= k + 0.5)) return `Kimm auf Zeile ${lage} von ${zeilen}, Soll ${k}..${k + 0.5} (Anteil ${anteil})`;
+        return null;
+    }
+    // der Selbsttest: 108 und 109 Zeilen halten, der alte Anteil 0 (die Naht) und ein NaN feuern
+    function kimmProbe() {
+        const f = [];
+        for (const n of [108, 109, 64]) if (kimmNahtHaelt(kimmAnteil(n), n) !== null) f.push(`Gesetz bei ${n} Zeilen feuert`);
+        if (kimmNahtHaelt(0, 108) === null) f.push("Anteil 0 (die Naht) still");
+        if (kimmNahtHaelt(NaN, 108) === null) f.push("NaN still");
+        return f;
+    }
+    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe, deckAnteil, deckHaelt, deckProbe, kimmAnteil, kimmNahtHaelt, kimmProbe }); // prettier-ignore
 
     function selbsttest(W = WOLKE) {
         const bruch = [];
@@ -455,6 +481,7 @@
             if (!(x >= L.min && x <= L.max)) bruch.push(lehre + ": " + x + " außerhalb [" + L.min + ", " + L.max + "] (" + L.quelle + ")");
         };
         for (const x of deckProbe()) bruch.push("deck: " + x);
+        for (const x of kimmProbe()) bruch.push("kimm: " + x);
         band("espy", lcl(18, 10, W));
         band("magnus", taupunkt(20, 0.5, W));
         band("schatten", schatten(1, W));

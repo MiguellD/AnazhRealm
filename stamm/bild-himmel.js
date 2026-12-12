@@ -4476,9 +4476,18 @@ class AnazhRealm_bild_himmel {
         // ist eine Größe der Richtung allein, die Länge des Wegs trägt nur das Gewicht 1 − F_ex (`faktor`, die Mischung unten);
         // `sicht` ist der Luftschatten des Strahls, keine Trübe (R2 las ihn als 1 − F_ex: sonnige Luft hat sicht ≈ 1, die Klemme
         // fiel auf 0° zurück, Kimm-Farbe ΔE00 6,26 → 14,18). Am Boden (2 m) liegt die Kimm 0,05° unter der Waagrechten: naher
-        // Boden liest den Himmel wie bisher.
+        // Boden liest den Himmel wie bisher. Die Klemme liegt auf der Mitte der ersten Himmelszeile, nicht auf der Kimm selbst
+        // (werkzeug2 12.12., B14e; wolken-core `LUFT_GLIED.kimmAnteil`): die Kimm ist die Naht zwischen Boden- und Himmelszeile
+        // der Tafel, die Luftfarbe las dort bilinear zur Hälfte den Boden — aus 10 km stand der Boden unter der Kimm bei 0,65 des
+        // Kimm-Himmels statt ≥ 0,73 (Hoffman & Preetham 2002: L ≥ (1 − e^{−τ})·L_in bei τ ≥ 1,3).
+        const LG = this._luftGlied();
+        const zeilen = AnazhRealm.ATMO_LUT.himmel[1];
+        const kimmA = LG.kimmAnteil(zeilen);
+        const kimmRiss = LG.kimmNahtHaelt(kimmA, zeilen);
+        if (kimmRiss) this._bruchMelden(`LUFT/KIMM: ${kimmRiss} — Täter stamm/bild-himmel.js kimmBlick (werkzeug2 B14e)`);
+        const kimmEl = () => A.horizontEl().add(T.float(Math.PI / 2).sub(A.horizontEl()).mul(kimmA));
         const kimmBlick = (dir) => {
-            const el = T.max(T.asin(T.clamp(dir.y, -1, 1)), A.horizontEl()).toVar();
+            const el = T.max(T.asin(T.clamp(dir.y, -1, 1)), kimmEl()).toVar();
             const xz = T.vec2(dir.x, dir.z).toVar();
             const quer = xz.div(T.max(xz.length(), 1e-6)).mul(T.cos(el));
             return T.vec3(quer.x, T.sin(el), quer.y);
