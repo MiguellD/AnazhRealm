@@ -4,34 +4,34 @@
  "aspect": 1.9762,
  "az": 39.4,
  "el": 10.2,
- "abstand": 40.35,
+ "abstand": 16.75,
  "ziel": [
-  0.59,
+  0.6,
   10.22,
-  -0.54
+  -0.56
  ],
  "schau": 0,
  "werk": false,
  "groesse": [
   4.8,
   19.9,
-  4.88
+  4.8
  ],
  "mitte": [
   0,
   8.3,
-  1.25
+  1.29
  ],
  "kamera": {
   "ort": [
-   25.78,
-   15.75,
-   31.4
+   11.06,
+   11.55,
+   13.47
   ],
   "ziel": [
-   0.59,
+   0.6,
    8.57,
-   0.71
+   0.73
   ]
  },
  "sonne": {
@@ -43,33 +43,27 @@
   "az": 10,
   "el": 67.5
  },
- "weg": 93,
+ "weg": 97,
  "breit": 830,
  "hoch": 420,
  "foto": {
   "datei": "bild.jpg",
   "W": 830,
   "H": 420,
-  "sha1": "d950b6aa2cb661d04d5b1c4753f90db655b34f3f"
+  "sha1": "cc139a606d010096a6f4d08b44899dd5580c4a84"
  },
  "maske": {
   "datei": "maske.png",
   "W": 830,
   "H": 420,
-  "flaeche": 0.032,
+  "flaeche": 0.095,
   "umriss": [
-   0.411,
-   0.095,
-   0.529,
-   0.9
+   0.281,
+   0.007,
+   0.958,
+   1
   ],
-  "ganz": true
+  "ganz": false
  },
- "art": "global",
- "ecken": {
-  "drin": 8,
-  "von": 8,
-  "max": 0.9,
-  "rahmen": 58.8435
- }
+ "art": "global"
 }
