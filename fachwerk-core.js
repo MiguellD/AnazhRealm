@@ -11279,6 +11279,9 @@
         // DAS MARKTKREUZ (ort-ausstattung, rein additiv): das Zeichen des Marktrechts auf dem Platz — drei Stufen, die Säule, das
         // Kapitell, das Kreuz in der Form seiner Epoche (Tatzen · Balken · Kugel), gesetzt von `ortAusstattung` neben der Gasse des Markts
         denkmal: { lab: "Marktkreuz · Stufen, Säule, Kreuz", gestalten: 3, siteTag: "platz", salz: 0xae83, tritt: { typ: "kasten", ex: 1.2, ez: 1.2 } },
+        // DER AUFZUG (B24, rein additiv): Schacht, Schienen, Kabine, Seile, Gegengewicht und Treibscheibe aus `AUFZUG.derive` —
+        // die sechs Gestalten sind die sechs Formen des Kerns (Personenlift … Express), kein Maß von Hand
+        aufzug: { lab: "Aufzug · Schacht, Kabine, Seile, Gegengewicht", gestalten: 6, siteTag: "schacht", salz: 0xa7b9, tritt: { typ: "kasten", ex: 1.2, ez: 1.3 } },
     };
     // DER STAND JEDES WERKS (B12): dieselbe Zeile wie am Haus — `buildAusstattung` liest ihn als Schaden Sw = 0,3 · (1 − s)² (samen-core
     // `standSchaden`, Silva, de Brito et al. 2021: Lebensende 0,20–0,30) und derselbe Chokepoint (`_gefuegeStoff`) zeigt ihn am Holz
@@ -13677,11 +13680,165 @@
         dazu(huelleTeil("box", -b, b, 0, m.yS, -b, b, F("stein")));
         dazu(huelleTeil("box", -m.kap[0] / 2, m.kap[0] / 2, m.yS, m.h, -m.kap[0] / 2, m.kap[0] / 2, F("stein")));
     }
+    // ═══ DER AUFZUG (B24) — die Form der Gestalt `gestalt` (1 … 6 = die Formen des Kerns in ihrer Folge), ihr Plan aus dem Kern ═══
+    // Ursprung die Mitte des Schachts auf der untersten Haltestelle (y = 0, die Grube darunter), +z die Tür-Seite.
+    function aufzugMass(gestalt) {
+        var namen = Object.keys(AUFZUG.PRESETS),
+            nm = namen[((((gestalt | 0) - 1) % namen.length) + namen.length) % namen.length],
+            P = AUFZUG.form(nm);
+        return { name: nm, P: P, D: AUFZUG.derive(P) };
+    }
+    // DIE TEILE DES AUFZUGS (EINE Form für Bau, Wurf und Hülle lesen DIESELBEN Zahlen des Kerns): der Schacht aus Beton (Grube,
+    // Rück- und Seitenwände, Decke; die Glas-Form nur ihre Eckpfosten), die Führungsschienen, die Kabine im Fangrahmen an der
+    // untersten Haltestelle (die Tür zu), die Seile über Treibscheibe und Umlenkrolle, das Gegengewicht oben im Rahmen, die
+    // Puffer in der Grube, je Haltestelle Zarge und Schachttür; `fein` (Stufe 0) die Platten des Gewichts und jedes Seil.
+    function aufzugTeile(m, fein, kol) {
+        var P = m.P,
+            D = m.D,
+            T = [],
+            bt = ausAuf([0.36, 0.35, 0.33], "stein", kol),
+            stahl = ausAuf([0.3, 0.31, 0.33], "metall", kol),
+            dunkel = ausAuf([0.11, 0.11, 0.12], "metall", kol),
+            blatt = ausAuf([0.5, 0.51, 0.52], "metall", kol),
+            boden = ausAuf([0.3, 0.24, 0.17], "holz", kol);
+        var kiste = function (x0, x1, y0, y1, z0, z1, rolle, ton) {
+            if (!(x1 > x0 && y1 > y0 && z1 > z0)) return;
+            T.push({ geo: ausSetze(ausKiste(x1 - x0, y1 - y0, z1 - z0, 0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), rolle: rolle, ton: ton });
+        };
+        var sB = P.schachtB / 2,
+            sT = P.schachtT / 2,
+            w = 0.2,
+            y0 = -P.grube,
+            yD = D.Ht;
+        // der Schacht
+        kiste(-sB - w, sB + w, y0 - w, y0, -sT - w, sT + w, "stein", bt);
+        if (P.wand === "glas")
+            [-1, 1].forEach(function (sx) {
+                [-1, 1].forEach(function (sz) {
+                    kiste(sx > 0 ? sB : -sB - 0.12, sx > 0 ? sB + 0.12 : -sB, y0, yD, sz > 0 ? sT : -sT - 0.12, sz > 0 ? sT + 0.12 : -sT, "metall", stahl);
+                });
+            });
+        else {
+            kiste(-sB - w, sB + w, y0, yD, -sT - w, -sT, "stein", bt);
+            kiste(-sB - w, -sB, y0, yD, -sT, sT, "stein", bt);
+            kiste(sB, sB + w, y0, yD, -sT, sT, "stein", bt);
+        }
+        kiste(-sB - w, sB + w, yD, yD + 0.25, -sT - w, sT + w, "stein", bt);
+        // die Schienen der Kabine (je Lage ein Profil der Breite `schiene.b`) und des Gewichts
+        var sb = Math.max(0.05, (D.schiene.b || 70) / 1000) / 2;
+        D.railZ.forEach(function (rz) {
+            [-1, 1].forEach(function (sx) {
+                kiste(sx * D.xr - sb, sx * D.xr + sb, y0, yD - 0.15, rz - sb, rz + sb, "metall", dunkel);
+            });
+        });
+        var gx = D.seit ? D.xgS : 0,
+            gz = D.seit ? D.zK : D.zG,
+            gHx = D.seit ? D.ggwT / 2 : D.gw / 2,
+            gHz = D.seit ? D.gw / 2 : D.ggwT / 2;
+        [-1, 1].forEach(function (s) {
+            if (D.seit) kiste(gx - 0.03, gx + 0.03, y0, yD - 0.15, gz + s * (gHz + 0.07) - 0.03, gz + s * (gHz + 0.07) + 0.03, "metall", dunkel);
+            else kiste(gx + s * D.xg - 0.03, gx + s * D.xg + 0.03, y0, yD - 0.15, gz - 0.03, gz + 0.03, "metall", dunkel);
+        });
+        // die Kabine an der untersten Haltestelle: Boden, Decke, Rück- und Seitenwände, die Front mit der Tür (zu), der Fangrahmen
+        var kx = D.kbEx / 2,
+            z0 = D.zK - P.kabT / 2,
+            z1 = D.zKF,
+            kH = P.kabH,
+            tb = D.tEff / 2;
+        kiste(-kx, kx, -0.12, 0, z0, z1, "holz", boden);
+        if (!fein) kiste(-kx, kx, 0, kH + 0.1, z0, z1, "metall", blatt); // mittel: die Kabine EIN Kasten
+        else {
+        kiste(-kx, kx, kH, kH + 0.1, z0, z1, "metall", stahl);
+        kiste(-kx, kx, 0, kH, z0, z0 + 0.04, "metall", blatt);
+        kiste(-kx, -kx + 0.04, 0, kH, z0, z1, "metall", blatt);
+        kiste(kx - 0.04, kx, 0, kH, z0, z1, "metall", blatt);
+        kiste(-kx, -tb, 0, kH, z1 - 0.04, z1, "metall", blatt);
+        kiste(tb, kx, 0, kH, z1 - 0.04, z1, "metall", blatt);
+        kiste(-tb, tb, D.tH, kH, z1 - 0.04, z1, "metall", blatt);
+        kiste(-tb, 0, 0, D.tH, z1 - 0.03, z1 + 0.01, "metall", stahl);
+        kiste(0.004, tb, 0, D.tH, z1 - 0.03, z1 + 0.01, "metall", stahl);
+        }
+        var yJ = kH + 0.35;
+        [-1, 1].forEach(function (sx) {
+            kiste(sx * (kx + 0.06) - 0.04, sx * (kx + 0.06) + 0.04, -0.2, yJ, D.zK - 0.06, D.zK + 0.06, "metall", stahl);
+        });
+        kiste(-kx - 0.1, kx + 0.1, yJ - 0.16, yJ, D.zK - 0.08, D.zK + 0.08, "metall", stahl);
+        // das Gegengewicht: oben, wenn die Kabine unten steht (1:1 gegenläufig), Rahmen und Platten
+        var yGo = D.yTreib - D.trag.rTreib - 0.4,
+            yGu = Math.max(y0 + D.bufH + 0.3, yGo - D.ggwH);
+        kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGo - 0.08, yGo, gz - gHz - 0.02, gz + gHz + 0.02, "metall", stahl);
+        kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGu, yGu + 0.08, gz - gHz - 0.02, gz + gHz + 0.02, "metall", stahl);
+        if (fein) {
+            var nP = Math.min(D.plateN, 40),
+                hP = (yGo - yGu - 0.16) / nP;
+            for (var i = 0; i < nP; i++) kiste(gx - gHx, gx + gHx, yGu + 0.08 + i * hP + 0.004, yGu + 0.08 + (i + 1) * hP - 0.004, gz - gHz, gz + gHz, "metall", dunkel);
+        } else kiste(gx - gHx, gx + gHx, yGu + 0.08, yGo - 0.08, gz - gHz, gz + gHz, "metall", dunkel);
+        // die Puffer in der Grube unter Kabine und Gewicht
+        kiste(-0.08, 0.08, y0, y0 + D.bufH + 0.2, D.zK - 0.08, D.zK + 0.08, "metall", dunkel);
+        kiste(gx - 0.07, gx + 0.07, y0, y0 + D.bufH + 0.2, gz - 0.07, gz + 0.07, "metall", dunkel);
+        // die Treibscheibe über dem Gewicht, die Umlenkrolle über der Kabine, die Seile dazwischen (n = `trag.n`)
+        var rT = D.trag.rTreib,
+            yS = D.yTreib + rT,
+            cx = 0,
+            cz = D.zK,
+            quer = D.seit ? "z" : "x";
+        kiste(D.tPos[0] - (quer === "x" ? D.trag.bw / 2 : rT), D.tPos[0] + (quer === "x" ? D.trag.bw / 2 : rT), D.yTreib - rT, yS, D.tPos[2] - (quer === "x" ? rT : D.trag.bw / 2), D.tPos[2] + (quer === "x" ? rT : D.trag.bw / 2), "metall", stahl);
+        var seil = function (u) {
+            var d = Math.max(0.01, D.trag.d / 1000 || 0.01) / 2,
+                ox = quer === "x" ? u : 0,
+                oz = quer === "z" ? u : 0;
+            kiste(cx + ox - d, cx + ox + d, yJ, yS, cz + oz - d, cz + oz + d, "metall", dunkel);
+            kiste(gx + ox - d, gx + ox + d, yGo, yS, gz + oz - d, gz + oz + d, "metall", dunkel);
+            kiste(Math.min(cx, gx) + ox - d, Math.max(cx, gx) + ox + d, yS - 2 * d, yS, Math.min(cz, gz) + oz - d, Math.max(cz, gz) + oz + d, "metall", dunkel);
+        };
+        var n = fein ? D.trag.n : 1;
+        for (var k = 0; k < n; k++) seil(n > 1 ? -D.trag.spread / 2 + (k * D.trag.spread) / (n - 1) : 0);
+        // je Haltestelle die Zarge und die Schachttür (zu), die Schwelle
+        D.floors.forEach(function (yf) {
+            if (!fein) return kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf + D.tH + 0.1, sT, sT + 0.06, "metall", blatt); // mittel: Zarge und Tür EIN Kasten (Stufe 1 ≤ 620 Dreiecke)
+            kiste(-tb - 0.08, tb + 0.08, yf + D.tH, yf + D.tH + 0.1, sT, sT + 0.06, "metall", stahl);
+            [-1, 1].forEach(function (sx) {
+                kiste(sx > 0 ? tb : -tb - 0.08, sx > 0 ? tb + 0.08 : -tb, yf, yf + D.tH, sT, sT + 0.06, "metall", stahl);
+            });
+            kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "metall", dunkel);
+            if (fein) {
+                kiste(-tb, -0.002, yf, yf + D.tH, sT + 0.01, sT + 0.04, "metall", blatt);
+                kiste(0.002, tb, yf, yf + D.tH, sT + 0.01, sT + 0.04, "metall", blatt);
+            } else kiste(-tb, tb, yf, yf + D.tH, sT + 0.01, sT + 0.04, "metall", blatt);
+        });
+        return T;
+    }
+    function ausAufzug(g, p, seed, stufe, kol) {
+        var m = aufzugMass(((seed >>> 0) ^ AUSSTATTUNG.aufzug.salz) >>> 0),
+            W = p.verwitterung;
+        aufzugTeile(m, stufe === 0, kol).forEach(function (t) {
+            ausFaerbe(t.geo, t.rolle, W, function () {
+                return { ton: t.ton };
+            });
+            ausTeil(g, t.geo, t.rolle);
+        });
+    }
+    // Der Wurf des Aufzugs (Stufe 3): der Schacht als EIN Kasten von der Grube bis zur Decke (12 Dreiecke ≤ 48)
+    function aufzugWurf(wahl, p, flaeche) {
+        var m = aufzugMass(wahl.gestalt),
+            b = m.P.schachtB / 2 + 0.2,
+            t = m.P.schachtT / 2 + 0.2;
+        flaeche(wurfQuader(-b, b, -m.P.grube, m.D.Ht + 0.25, -t, t));
+    }
+    function aufzugHuelle(wahl, p, dazu, F) {
+        var m = aufzugMass(wahl.gestalt),
+            b = m.P.schachtB / 2 + 0.2,
+            t = m.P.schachtT / 2 + 0.2;
+        dazu(huelleTeil("box", -b, b, 0, m.D.Ht + 0.25, -t, t, F("stein")));
+    }
     // DIE STÜCKE DES ORTS (ort-ausstattung) in den Tafeln der Ausstattung: ihr Wurf, ihre Hülle, ihre Farben — die Gestalt trägt
     // ihr Wort (ihr Motiv, ihre Epoche) im Samen (`ausWahl`: gestalt = sd ^ salz), Bau, Wurf und Hülle lesen DIESELBE Maß-Funktion.
-    var ORT_STUECK_WURF = { schild: schildWurf, markstein: marksteinWurf, relief: reliefWurf, denkmal: denkmalWurf },
-        ORT_STUECK_HUELLE = { schild: schildHuelle, markstein: marksteinHuelle, relief: reliefHuelle, denkmal: denkmalHuelle },
+    var ORT_STUECK_WURF = { schild: schildWurf, markstein: marksteinWurf, relief: reliefWurf, denkmal: denkmalWurf, aufzug: aufzugWurf },
+        ORT_STUECK_HUELLE = { schild: schildHuelle, markstein: marksteinHuelle, relief: reliefHuelle, denkmal: denkmalHuelle, aufzug: aufzugHuelle },
         ORT_STUECK_FARBE = {
+            aufzug: function (pick) {
+                return { stein: pick([0x9c9a94, 0xa29e96]), metall: pick([0x8a9096, 0x7d8288]), holz: pick([0x8e7860, 0x977f66]) }; // Sichtbeton, gebürsteter Stahl, das Holz des Kabinenbodens
+            },
             relief: function (pick) {
                 return { stein: pick([0xb4ab9a, 0xa89f8e]) }; // der Grund des Bake: die Töne des Rahmens, des Felds und des Golds sind Ziele
             },
@@ -13839,6 +13996,7 @@
     AUS_BAU.markstein = ausMarkstein;
     AUS_BAU.relief = ausRelief;
     AUS_BAU.denkmal = ausDenkmal;
+    AUS_BAU.aufzug = ausAufzug;
     // DER LEIB EINER LEUCHTE (schatten.K5, rein additiv): der Halbmesser ihres Glas-Kopfs um den Licht-Mittelpunkt `yL` (die Mitte
     // des Kopfs) — der Boden des Kopfs liegt `yL − yK0` unter dem Licht (die Platte der Stufe 3 genau dort, Halbweite kb/2 + 0,02),
     // die Eck-Stäbe in kb/2, die Haube über `yK1`. Was im Leib liegt, wirft das eigene Licht nicht: die Welt stellt die nahe Ebene
@@ -14200,6 +14358,9 @@
     };
     AUS_MASS.denkmal = function (G) {
         return denkmalMass(G, 1);
+    };
+    AUS_MASS.aufzug = function () {
+        return aufzugMass(1);
     };
     // ── DIE GERÄTE (w4-koerper-park): die Maße (Norm, Meter, Ursprung am Boden in der Mitte, +z die Front), der Bau je Stufe, die
     //    Substanz, der Wurf, die Hülle und das Angebot — alle aus DERSELBEN Maß-Funktion (`AUS_MASS[id]`). ──
