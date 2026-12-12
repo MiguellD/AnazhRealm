@@ -1116,6 +1116,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("bodenblind").length) f.push("die Mutante „bodenblind“ (die Wache sieht die Chunks und den Fern-Ring nicht als Ableitung) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("eine Datei").length) f.push("die Mutante „eine Datei“ (A63: die Tür nimmt die eine Datei eines fremden Zugs an, der Rest steht halb) bleibt grün — der Fall misst nichts"); // prettier-ignore
             for (const m of ["urteilt offen", "wachsen zählt"]) if (!tauschAusSelbsttest(m).length) f.push(`die Mutante „${m}“ (A31b: die Wache urteilt die offene Ableitung · A48c: Wachsen als Fortschritt) bleibt grün — der Fall misst nichts`); // prettier-ignore
             // DER ZUG AUS KERN UND BUCH (zug1, `zugOrdnung`): Kerne → Pflicht → Bücher; die Mutante „buch vor kern“ (der Fall der Nacht) fällt
             f.push(...zugOrdnungSelbsttest().map((x) => "ZUG: " + x));
