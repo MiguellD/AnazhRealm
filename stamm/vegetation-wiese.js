@@ -2156,10 +2156,13 @@ class AnazhRealm_vegetation_wiese {
         const GK = globalThis.__gelaendeCore;
         const MT = GK.MOOS_TRIEB;
         if (!this._moosTriebSorten) {
-            const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
+            // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core `laubDurchlass`)
+            const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
+            this._laubLichtStoff(mat, false);
             this._moosTriebSorten = [];
-            for (let v = 0; v < MT.sorten; v++) {
-                const T = GK.moosTriebGeometrie(v, 100 + v);
+            // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
+            for (let v = 0; v < MT.sorten + MT.sporo.length; v++) {
+                const T = v < MT.sorten ? GK.moosTriebGeometrie(v, 100 + v) : GK.moosSporophytGeometrie(v - MT.sorten, 500 + v); // prettier-ignore
                 const geo = new THREE.BufferGeometry();
                 geo.setAttribute("position", new THREE.BufferAttribute(T.pos, 3));
                 geo.setAttribute("color", new THREE.BufferAttribute(T.col, 3));
@@ -2171,6 +2174,7 @@ class AnazhRealm_vegetation_wiese {
         const je = this._moosTriebSorten.map(() => []);
         let n = 0;
         let polster = 0;
+        let kapseln = 0;
         for (const s of stellen) {
             const saat =
                 (Math.imul(Math.round(s.x * 100), 73856093) ^ Math.imul(Math.round(s.z * 100), 19349663)) >>> 0;
@@ -2181,7 +2185,13 @@ class AnazhRealm_vegetation_wiese {
             // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
             const bruch = GK.moosTriebHaelt(pol[0].sorte, pol[0].sc);
             if (bruch) this._bruchMelden(bruch);
-            for (const t of pol) je[t.sorte].push(s, t);
+            const kap = pol[pol.length - 1];
+            const bruchK = kap.sorte >= MT.sorten ? GK.moosTriebHaelt(kap.sorte, kap.sc) : null; // die letzte ist eine Kapsel, wenn das Polster weiblich ist
+            if (bruchK) this._bruchMelden(bruchK);
+            for (const t of pol) {
+                je[t.sorte].push(s, t);
+                if (t.sorte >= MT.sorten) kapseln++;
+            }
             n += pol.length;
             polster++;
         }
@@ -2215,7 +2225,7 @@ class AnazhRealm_vegetation_wiese {
             dreiecke += k * S.dreiecke;
             aufrufe++;
         });
-        gruppe.userData.stand = { polster, triebe: n, dreiecke, aufrufe };
+        gruppe.userData.stand = { polster, triebe: n - kapseln, kapseln, dreiecke, aufrufe };
         return gruppe;
     }
 
