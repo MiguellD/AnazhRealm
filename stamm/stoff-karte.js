@@ -2351,6 +2351,7 @@ class AnazhRealm_stoff_karte {
     // 703), das Bild danach wartete auf ihn, und jede neu gebackene Karte war ein Stocker (längstes Bild im Wechsel 299 ms, die Bildzeit
     // 24,8 → 51,7 ms, Akt 699). Die Scheiben rechnen dieselben Züge in derselben Reihe — dieselben Bytes. → true, wenn die letzte ging
     _karteAblage(at, A) {
+        // der Saum dieser Ablage ist die separable Kachel `saumK` (Podlozhnyuk 2007: 2(2r+1) statt (2r+1)² Abgriffe; A46c OMEN 16,8 → 6,7 ms)
         const masse = at.masse; // das Maß dieser Ablage (der Nerv liest ihre Bytes nur, solange es steht)
         const rend = this.state.renderer;
         const dev = rend.backend.device;
