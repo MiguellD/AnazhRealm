@@ -1047,15 +1047,14 @@ async function spiegelMassSeite() {
         // ein Bild verweigern, wenn ihr Takt es schon zeichnete oder die Leine hält: dann das nächste, ≤ 60 Bilder). EIN ganzes Bild
         // las den Spiegel des Bilds davor (`_spiegelPassZeichne` rechnet nach dem Bild für das nächste) und die zeitliche Geschichte
         // der Phase oder Pose davor: dieselbe Pose trug zwischen zwei kalten Läufen r bis 0,52 auseinander (B16 platz1, 12.12.).
-        // Wiederholbedingung (JCGM 200:2012 VIM 2.20): jede Eingabe des gelesenen Bilds steht im Zustand der Lesung. Die Bühne ruft
-        // die Reprojektion der Welt nie (`_traaReprojektion`): ihr Anlauf lief ohne Ende, das Mittel trug jede Phase davor. Das erste
-        // Bild der Lesung beginnt die Geschichte neu (`_traaR.sprung`, wie ein Sprung des Auges; Salvi 2016: das Jetzt allein), die
-        // folgenden mitteln nur den gehaltenen Zustand
+        // Wiederholbedingung (JCGM 200:2012 VIM 2.20): jede Eingabe des gelesenen Bilds steht im Zustand der Lesung. Der Spiegel liest
+        // das gezeichnete Bild und rechnet im Stand nur je 500 ms UND 24 Bildern neu (dirigent-kern `_spiegelPassWach`, die Wand-Uhr):
+        // seine Signatur trägt die Phase des Wassers nicht, das Wasser jeder Lesung spiegelte das Bild einer früheren Phase, wann
+        // immer die Uhr zuletzt schlug. Je Bild der Lesung rechnet er neu (`sig.da`): ab dem zweiten trägt er den gehaltenen Zustand
         const lies = async () => {
             let ganz = 0;
-            const tr = S._traaR, neu = (v) => tr && (tr.sprung = v); // prettier-ignore
-            neu(true);
-            for (let i = 0; i < 60 && ganz < GANZ_N; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne() ? ganz + 1 : 0), neu(false); // prettier-ignore
+            const sig = () => S.spiegelLeser && S.spiegelLeser.sig && (S.spiegelLeser.sig.da = false);
+            for (let i = 0; i < 60 && ganz < GANZ_N; i++) (await new Promise((ok) => requestAnimationFrame(ok))), sig(), (ganz = zeichne() ? ganz + 1 : 0); // prettier-ignore
             if (ganz < GANZ_N) return null;
             g.drawImage(S.renderer.domElement, 0, 0, W, H);
             const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
@@ -1244,7 +1243,7 @@ async function spiegelMassSeite() {
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
-        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten) · Nässe des Worts (vorher ${nVor.length ? `${Math.min(...nVor).toFixed(2)}–${Math.max(...nVor).toFixed(2)}` : "-"}) · Pegel-Stempel ${stempel0 ? stempel0.length : "keine"} gehalten · ${GANZ_N} ganze Bilder je Lesung${S._traaR ? ", Geschichte neu je Lesung" : ", ohne zeitliche Auflösung"}`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten) · Nässe des Worts (vorher ${nVor.length ? `${Math.min(...nVor).toFixed(2)}–${Math.max(...nVor).toFixed(2)}` : "-"}) · Pegel-Stempel ${stempel0 ? stempel0.length : "keine"} gehalten · ${GANZ_N} ganze Bilder je Lesung, Spiegel je Bild neu${S.spiegelLeser ? "" : " (kein Spiegel-Leser)"}`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,
