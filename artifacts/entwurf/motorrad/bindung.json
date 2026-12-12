@@ -1,0 +1,55 @@
+{
+  "entwurf": "artifacts/entwurf/motorrad/index.html",
+  "werk": "vehicle-core.js PRESETS motorrad_supersport | naked | cafe | cruiser | adventure (Stufen s, fx.scheinwerfer)",
+  "weg": "Satz -> feld-dsl.js:1203 Op spawn_studio -> feld-dsl.js:2273 _studioStampFor (werkstatt-vorschau.js:901) -> fahrzeug_motorrad_<gattung>",
+  "luecken": {
+    "saat": {
+      "welt": "Op-Feld seed, sonst die Saat des Orts",
+      "kern": "stamm/feld-dsl.js:2299 _bauSame(\"studio:\"+name) -> feld-dsl.js:2300 _samenStrom(baseSeed)"
+    },
+    "ort": {
+      "welt": "Op-Feld at / der Blick des Spielers, Boden unter dem Fuss",
+      "kern": "stamm/feld-dsl.js:2345 _landAt(x,z,0.2) -> feld-dsl.js:2140 _werkFuss(x,z,y)"
+    },
+    "welt_uhr": {
+      "welt": "state.timeOfDay / Sonnenhoehe (huelle.js:3228)",
+      "kern": "stamm/dirigent-kern.js:2916 _zeitplanJetzt -> dirigent-kern.js:2904 _lichtZeitplan (Kanal nacht)"
+    },
+    "naehe": {
+      "welt": "Abstand zum Spieler (huelle.js:2949)",
+      "kern": "fachwerk-core.js lichtReichweiteM(L) ueber stamm/dirigent-kern.js:2851 _scheinwerferDatum (Pool nur im Schirm)"
+    },
+    "stoffnamen": {
+      "welt": "Stoffe des Fahrzeug-Kerns",
+      "kern": "vehicle-core.js:250 (Stoff-Tafel; Rahmen, Tank, Reifen, Glas nach Namen)"
+    },
+    "tag": {
+      "welt": "Kanal nacht der Tag-Achse (0 ueber dem Horizont, 1 ab -6 Grad)",
+      "kern": "stamm/dirigent-kern.js:2895 _lichtSchaltplan(L) mit SCHEINWERFER.zeit; Nerv vehicle-core.js scheinwerferHaelt"
+    }
+  },
+  "parameter": {
+    "gattung": { "art": "welt", "feld": "Wort des Satzes -> studio-wort.js:308 _studioWortTreffer (motorrad -> supersport)" },
+    "kultur": { "art": "welt", "feld": "Epoche/Kultur des Orts ueber den Stempel (werkstatt-vorschau.js:901)" },
+    "radstand": { "art": "konstante", "wert": 1.4, "quelle": "Entwurf index.html:979 Supersport 1,40 m; Band REF 1,43 +- 0,05 m (BMW S 1000 RR)" },
+    "lenkkopf": { "art": "konstante", "wert": 23.5, "quelle": "index.html:979; Cossalter 2006 Rake 22-27 Grad" },
+    "gabelOffset": { "art": "konstante", "wert": 0.032, "quelle": "index.html:979; Nachlauf (R sin e - Offset)/cos e = 96 mm (REF 96 mm)" },
+    "heckKick": { "art": "konstante", "wert": 17, "quelle": "index.html:979" },
+    "radRv": { "art": "konstante", "wert": 0.31, "quelle": "index.html:979; 120/70 ZR17" },
+    "radRh": { "art": "konstante", "wert": 0.32, "quelle": "index.html:979; 190/55 ZR17" },
+    "bodenfrei": { "art": "konstante", "wert": 0.15, "quelle": "index.html:979; Nerv einspurHautHaelt" },
+    "sitzhoehe": { "art": "konstante", "wert": 0.84, "quelle": "index.html:979; REF 0,82 m +- 0,03" },
+    "tankL": { "art": "konstante", "wert": 0.52, "quelle": "index.html:979" },
+    "tankH": { "art": "konstante", "wert": 1.05, "quelle": "index.html:979" },
+    "lenkerH": { "art": "konstante", "wert": 0.97, "quelle": "index.html:979" },
+    "lenkerX": { "art": "konstante", "wert": 0.02, "quelle": "index.html:979" },
+    "rastenX": { "art": "konstante", "wert": -0.18, "quelle": "index.html:979" },
+    "rastenH": { "art": "konstante", "wert": 0.4, "quelle": "index.html:979" },
+    "springRate": { "art": "regler", "feld": "Werkstatt-Regler der Stufe s (vehicle-core.js:10537)", "quelle": "index.html:979 125 N/mm" },
+    "leistung": { "art": "regler", "feld": "Werkstatt-Regler der Stufe s (vehicle-core.js:10537)", "quelle": "430 (Kern-Einheit)" },
+    "scheinwerfer.lm": { "art": "konstante", "wert": 1500, "quelle": "ECE R37 H7 1 500 lm +- 10 %" },
+    "scheinwerfer.kelvin": { "art": "konstante", "wert": 3200, "quelle": "ECE R37 Halogen 3 200 K" },
+    "scheinwerfer.hoeheM": { "art": "konstante", "wert": 0.85, "quelle": "BMW S 1000 RR Kopf 0,85 m" },
+    "scheinwerfer.an": { "art": "welt", "feld": "Kanal nacht der Welt-Uhr", "quelle": "Valeo 2024: an <= 1 000 lx, aus >= 3 000 lx" }
+  }
+}
