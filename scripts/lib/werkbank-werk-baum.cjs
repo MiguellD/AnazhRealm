@@ -381,7 +381,7 @@ function entwurfSelbsttest() {
     return f;
 }
 async function entwurfBild(g, wahl = {}) {
-    const form = 'entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] [--port <tür>] — die Ordner: artifacts/entwurf/INDEX.txt'; // prettier-ignore
+    const form = 'entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] [--port <tür>] — die Ordner: artifacts/entwurf/INDEX.txt'; // prettier-ignore
     if (!g || !/^[\w-]+$/.test(String(g))) throw new Absage(form);
     const ordner = path.join(root, "artifacts", "entwurf", String(g));
     const quelle = path.join(ordner, "index.html");

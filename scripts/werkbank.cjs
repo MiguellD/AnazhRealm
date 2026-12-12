@@ -426,7 +426,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // artifacts/entwurf/<gegenstand>/index.html in ihrer Sicht, gezeichnet im Reiter der lebenden Tür (werkbank-werk-baum.cjs `entwurfBild`)
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, ohne Sicht bleibt die Seite byte-gleich, ein </script> in der Sicht hält an"); // prettier-ignore
     if (cmd === "entwurf") {
-        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
+        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
         return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), nackt: hat("nackt"), port: hat("port") ? PORT : null })); // prettier-ignore
     }
     if (cmd === "schritt" || cmd === "schritte") {
