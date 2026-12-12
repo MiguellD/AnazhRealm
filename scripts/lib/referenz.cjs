@@ -176,6 +176,41 @@ function ortSetzen(pfad, o = {}) {
     fs.writeFileSync(o.stand || STAND, JSON.stringify(s, null, 1));
     return s;
 }
+// DER EINE LESER DES FOTOS (werkzeug1, A75): ein Anker-Pfad („referenz/anker/<ordner>/<datei>“ oder „<ordner>/<datei>“, datei auch
+// „bilder/…“) → die Datei, wo sie auf dem Gerät liegt — zuerst der Speicher (`referenz ort`), dann der Eingang der Lieferung — als
+// Funktion von Pfad und Dateien, ohne Kopie (die Suchliste der Profis: PATH, ld.so; Nielsen 1993: die Antwort bleibt unter 10 s, kein
+// Kopierlauf). Brief, Mappe und `hole` lesen ihn; `orte` aus fotoOrte(), `steht` (Test) ersetzt fs.existsSync
+const fotoOrte = (o = {}) => {
+    const s = o.ort !== undefined && o.eingang !== undefined ? {} : standLesen(o.stand) || {};
+    return { ort: o.ort !== undefined ? o.ort : s.ort || null, eingang: o.eingang !== undefined ? o.eingang : s.eingang || null };
+};
+function fotoOrt(name, o = {}) {
+    const n = String(name || "").replace(/\\/g, "/").replace(/^referenz\/anker\//, "");
+    if (!/^[^/.][^/]*\/[^/]/.test(n) || n.split("/").includes("..")) return null;
+    const orte = o.orte || fotoOrte(o);
+    const steht = o.steht || fs.existsSync;
+    for (const [aus, d] of [["speicher", orte.ort], ["eingang", orte.eingang]]) {
+        if (!d) continue;
+        const p = path.join(d, ...n.split("/"));
+        if (steht(p)) return { pfad: p.replace(/\\/g, "/"), aus };
+    }
+    return null;
+}
+// (werkzeug1, A75) EIN ZIELBILD IST EIN FOTO DER WELT: eine INDEX-Zeile, deren Quelle eine Vektor-Zeichnung ist (Commons „….svg“, als PNG
+// gerastert) oder deren Wahrheit mit Schema · Diagramm · Grafik · Plot · Skizze · Bildschirmfoto beginnt, trägt kein Zielbild — der
+// Brief nimmt sie nie als FOTO, die Bestellung nennt sie mit dem Grund; eine Webcam-Aufnahme bleibt ein Foto → Grund | null
+const ZIELBILD = Object.freeze({ vektor: /\.svg(\?|$|\/|\.png$)|[-_]svg[-_.]/i, schema: /^\W*(schema|schematisch|diagramm|diagram|grafik|graph|plot|kurve|skizze|zeichnung|bildschirmfoto|screenshot)\b/i }); // prettier-ignore
+function zielbildNein(z) {
+    if (!z) return "kein Zielbild: keine INDEX-Zeile";
+    if (ZIELBILD.vektor.test(String(z.url || "")) || ZIELBILD.vektor.test(String(z.datei || ""))) return "kein Zielbild: Schema (Vektor-Zeichnung)"; // prettier-ignore
+    const w = ZIELBILD.schema.exec(String(z.wahrheit || ""));
+    return w ? `kein Zielbild: ${w[1]} statt Foto` : null;
+}
+// (werkzeug1, A75) die Bestellung einer Zeile an den Lieferanten — die EINE Form, die `referenz reihe` schreibt und der Brief nennt
+const bestellWas = (x, s = null, sid = "") => `Quelle mit Zahl für: ${x.titel} (Schlange ${x.id}, Buch ${x.buch}, Ort ${x.ort}${s ? `; Sprosse ${sid}: ${s.richter}` : ""})`; // prettier-ignore
+// NERV fotoHaelt (werkzeug1, A75): das FOTO einer Start-Zeile liegt auf dem Gerät und ist ein Zielbild — geprüft an Werten, die der
+// Brief ohnehin rechnet (O(1) je Start); reißt es, steht der Ort, der Wert und der Täter (Shore 2004: fail fast, der Bruch beim Namen)
+const fotoNerv = (id, foto, zeile, steht = fs.existsSync) => { const nein = !foto || !steht(foto) ? "liegt nicht auf dem Gerät" : zielbildNein(zeile); return nein ? `NERV fotoHaelt: der Start ${id} trägt FOTO ${foto || "—"}, doch es ${nein.replace(/^kein/, "ist kein")} (Schwelle: liegt und ist Foto der Welt, Shore 2004 fail fast) · Täter scripts/lib/referenz.cjs fotoOrt/zielbildNein` : null; }; // prettier-ignore
 // ── suche ──
 function suche(root, worte, o = {}) {
     const ws = String(worte || "")
@@ -253,8 +288,11 @@ function ankerFuer(root, text, o = {}) {
     for (const t of treffer) {
         if (aus.length >= (o.n || ANKER.n)) break;
         if ((je.get(t.z.ordner) || 0) >= ANKER.jeOrdner) continue;
+        // (werkzeug1, A75) `liegt(z)` → { pfad } | null erst hier, nach der Reihe der Punkte: wenige stat je Zeile statt einer je INDEX-Zeile
+        const lg = o.liegt ? o.liegt(t.z) : null;
+        if (o.liegt && !lg) continue;
         je.set(t.z.ordner, (je.get(t.z.ordner) || 0) + 1);
-        aus.push({ name: t.z.name, pfad: `referenz/anker/${t.z.name}`, wahrheit: String(t.z.wahrheit || "").slice(0, 90), mass: String(t.z.mass || "").slice(0, 90), lizenz: t.z.lizenz || "", punkte: t.p }); // prettier-ignore
+        aus.push({ name: t.z.name, pfad: `referenz/anker/${t.z.name}`, ...(lg ? { ort: lg.pfad, ordner: t.z.ordner } : {}), wahrheit: String(t.z.wahrheit || "").slice(0, 90), mass: String(t.z.mass || "").slice(0, 90), lizenz: t.z.lizenz || "", punkte: t.p }); // prettier-ignore
     }
     return aus;
 }
@@ -339,16 +377,22 @@ function raeumen(ort, o = {}) {
     let summe = alle.reduce((x, f) => x + f.bytes, 0);
     const vorher = summe;
     const gewichen = [];
-    for (const f of alle.sort((x, y) => x.zuletzt - y.zuletzt)) {
+    // (werkzeug1, A75) zuerst weicht, was im Eingang der Lieferung doppelt liegt — fotoOrt findet es dort, das Gerät verliert 0 MB; erst
+    // dann das längst Ungenutzte (gefragt nur über dem Deckel: ein stat je Datei)
+    const ein = o.eingang !== undefined ? o.eingang : fotoOrte({ stand: o.stand }).eingang;
+    if (summe > deckel && ein) for (const f of alle) f.doppelt = fs.existsSync(path.join(ein, ...f.n.split("/")));
+    let verloren = 0;
+    for (const f of alle.sort((x, y) => (y.doppelt ? 1 : 0) - (x.doppelt ? 1 : 0) || x.zuletzt - y.zuletzt)) {
         if (summe <= deckel) break;
         if (o.schone && o.schone.includes(f.n)) continue;
         fs.rmSync(f.p, { force: true });
         summe -= f.bytes;
+        if (!f.doppelt) verloren += f.bytes;
         gewichen.push(f.n);
         delete b.genutzt[f.n];
     }
     if (gewichen.length) buchSchreiben(ort, b);
-    return { vorherMB: +(vorher / 2 ** 20).toFixed(1), nachherMB: +(summe / 2 ** 20).toFixed(1), deckelMB: deckel / 2 ** 20, gewichen, dateien: alle.length - gewichen.length }; // prettier-ignore
+    return { vorherMB: +(vorher / 2 ** 20).toFixed(1), nachherMB: +(summe / 2 ** 20).toFixed(1), deckelMB: deckel / 2 ** 20, gewichen, verlorenMB: +(verloren / 2 ** 20).toFixed(1), dateien: alle.length - gewichen.length }; // prettier-ignore
 }
 async function hole(root, name, o = {}) {
     const n = String(name || "").replace(/\\/g, "/");
@@ -373,6 +417,9 @@ async function hole(root, name, o = {}) {
         if (ab[n] && ab[n].sha256 === sha) return genutzt({ pfad: p, wie: "Speicher, sha256 der eigenen Abholung", sha });
         throw new Error(`referenz hole: ${p} trägt sha256 ${sha.slice(0, 12)}…, ${z.sha256 ? `die Zeile nennt ${z.sha256.slice(0, 12)}…` : "weder die Zeile noch die eigene Abholung nennt eine"} — die Datei ist verändert oder fremd; gelöscht holt der Griff sie neu`); // prettier-ignore
     }
+    // (werkzeug1, A75) im Eingang der Lieferung liegt sie schon: der EINE Leser gibt ihren Ort, keine Kopie, kein Abruf
+    const ein = fotoOrt(n, { orte: { ort: null, eingang: o.eingang !== undefined ? o.eingang : fotoOrte({ stand: o.stand }).eingang } });
+    if (ein) return { pfad: ein.pfad, wie: "Eingang der Lieferung (fotoOrt, ohne Kopie)", sha: shaDatei(ein.pfad) };
     if (!lizenzFrei(z.lizenz)) throw new Absage(`referenz hole: ${n} trägt die Lizenz „${String(z.lizenz).slice(0, 80)}“ — geholt wird nur PD · CC0 · CC BY · CC BY-SA`); // prettier-ignore
     if (!z.url) throw new Error(`referenz hole: die Zeile ${n} nennt keine URL`);
     const url = abrufUrl(z.url);
@@ -1501,7 +1548,7 @@ function reiheAusBacklog(zeilen, { schlange = null, worte = null, belegt = () =>
         const sid = x.sprosse ? String(x.sprosse).trim().replace(/\s+S(\d+)$/, "#$1") : "";
         const s = je.get(sid);
         const w = /^A/i.test(x.id) ? { ja: false, grund: "Zeile des Blocks A (die Werkbank selbst)" } : gegenstandWirklich(s ? `${x.titel}; ${s.richter}` : x.titel); // prettier-ignore
-        posten.push({ wirklich: w, punkt: `S-${x.id}-${hex6(x.titel)}`, id: x.id, von: REIHE_VON.schlange, sprosse: sid, buch: x.buch || "", frei: !x.halter, was: `Quelle mit Zahl für: ${x.titel} (Schlange ${x.id}, Buch ${x.buch}, Ort ${x.ort}${s ? `; Sprosse ${sid}: ${s.richter}` : ""})`, mass: massText(s) }); // prettier-ignore
+        posten.push({ wirklich: w, punkt: `S-${x.id}-${hex6(x.titel)}`, id: x.id, von: REIHE_VON.schlange, sprosse: sid, buch: x.buch || "", frei: !x.halter, was: bestellWas(x, s, sid), mass: massText(s) }); // prettier-ignore
     }
     const sp = sprossenReihe(worte);
     for (const s of sp) posten.push({ wirklich: gegenstandWirklich(s.richter), punkt: `V-${s.leiter}-S${s.n}`, id: null, von: REIHE_VON.vorlauf, sprosse: `${s.leiter}#${s.n}`, buch: "", frei: true, was: `Quelle mit Zahl für: ${s.richter}`, mass: massText(s) }); // prettier-ignore
@@ -2203,6 +2250,45 @@ zwei Zeilen";Museum;ok`,
         // (13) der Deckel: über ihm weicht das längst Ungenutzte, das Geschonte nie
         const r13 = raeumen(ort, { deckelMB: 60 / 2 ** 20, schone: ["haus/005_neu.png"] });
         if (!r13.gewichen.length || r13.gewichen.includes("haus/005_neu.png") || !fs.existsSync(path.join(ort, "haus", "005_neu.png")) || r13.nachherMB * 2 ** 20 > 60) f.push(`(13) Deckel: ${JSON.stringify(r13)}`); // prettier-ignore
+        // (13b, werkzeug1 A75) der EINE Leser des Fotos: Speicher, dann Eingang, ohne Kopie · ein Schema ist kein Zielbild · ankerFuer nimmt
+        // nur, was liegt · der Deckel verdrängt zuerst das im Eingang Doppelte · der Nerv fotoHaelt feuert am provozierten Bruch
+        const t13 = fs.mkdtempSync(path.join(os.tmpdir(), "anazh-fotoort-"));
+        try {
+            const sp = path.join(t13, "sp");
+            const ei = path.join(t13, "ein");
+            const leg = (d, n, bytes = 40) => { fs.mkdirSync(path.dirname(path.join(d, n)), { recursive: true }); fs.writeFileSync(path.join(d, n), Buffer.alloc(bytes, 7)); }; // prettier-ignore
+            leg(sp, "haus/a.jpg");
+            leg(ei, "haus/a.jpg");
+            leg(ei, "fern/bilder/b.jpg");
+            leg(sp, "haus/c.jpg");
+            fs.utimesSync(path.join(sp, "haus", "c.jpg"), new Date(2020, 0, 1), new Date(2020, 0, 1));
+            const orte = { ort: sp, eingang: ei };
+            const o1 = fotoOrt("referenz/anker/haus/a.jpg", { orte });
+            const o2 = fotoOrt("fern/bilder/b.jpg", { orte });
+            const Z = [
+                { ordner: "bergwiese-nebel", datei: "x.jpg", name: "bergwiese-nebel/x.jpg", wahrheit: "", mass: "", beleg: "" },
+                { ordner: "bergwiese-webcam", datei: "y.jpg", name: "bergwiese-webcam/y.jpg", wahrheit: "", mass: "", beleg: "" },
+            ];
+            const a5 = ankerFuer(root, "Webcam Bergwiese Nebel Morgen", { zeilen: Z, n: 1, liegt: (z) => (z.ordner === "bergwiese-webcam" ? { pfad: "/da/y.jpg" } : null) })[0]; // prettier-ignore
+            const r6 = raeumen(sp, { deckelMB: 50 / 2 ** 20, eingang: ei });
+            const fehl13b = [
+                !(o1 && o1.aus === "speicher" && o1.pfad === path.join(sp, "haus", "a.jpg").replace(/\\/g, "/")) && `(1) Speicher zuerst: ${JSON.stringify(o1)}`,
+                !(o2 && o2.aus === "eingang" && /\/fern\/bilder\/b\.jpg$/.test(o2.pfad)) && `(2) Eingang mit bilder/…: ${JSON.stringify(o2)}`,
+                (fotoOrt("haus/fehlt.jpg", { orte }) || fotoOrt("../haus/a.jpg", { orte }) || fotoOrt("a.jpg", { orte })) && "(3) ein fehlendes oder fremdes Foto fand einen Ort", // prettier-ignore
+                !/Schema \(Vektor/.test(zielbildNein({ datei: "001_criss-cross-merge-fix.png", url: "https://commons.wikimedia.org/wiki/Special:FilePath/Criss-cross-merge-fix.svg?width=900", wahrheit: "Drei-Wege-Mischung" }) || "") && "(4a) die gerasterte SVG gilt als Zielbild", // prettier-ignore
+                !/Diagramm statt Foto/.test(zielbildNein({ datei: "x.png", url: "https://a/x.png", wahrheit: "Diagramm diffuse Albedo je Oberflaeche" }) || "") && "(4b) das Diagramm gilt als Zielbild", // prettier-ignore
+                zielbildNein({ datei: "bilder/rainier_0400PM.jpg", url: "https://commons.wikimedia.org/wiki/File:Air_Web_Cam_Photo.jpg", wahrheit: "Webcam-Bild, Blick vom Paradise Ski Dorm" }) && "(4c) das Webcam-Foto fiel als Schema", // prettier-ignore
+                !(a5 && a5.name === "bergwiese-webcam/y.jpg" && a5.ort === "/da/y.jpg") && `(5) ankerFuer nahm, was nicht liegt: ${JSON.stringify(a5)}`,
+                !(r6.gewichen.length === 1 && r6.gewichen[0] === "haus/a.jpg" && r6.verlorenMB === 0 && fs.existsSync(path.join(sp, "haus", "c.jpg"))) && `(6) der Deckel verdrängte nicht zuerst das Doppelte: ${JSON.stringify(r6)}`, // prettier-ignore
+                !/^NERV fotoHaelt: der Start C1 .*liegt nicht auf dem Gerät/.test(fotoNerv("C1", path.join(t13, "weg.jpg"), { url: "https://a/b.jpg", wahrheit: "Foto" }) || "") && "(7a) der Nerv fotoHaelt schweigt am fehlenden Foto", // prettier-ignore
+                !/ist kein Zielbild/.test(fotoNerv("C2", o2.pfad, { url: "https://a/b.svg", wahrheit: "x" }) || "") && "(7b) der Nerv fotoHaelt schweigt am Schema",
+                fotoNerv("C3", o2.pfad, { url: "https://a/b.jpg", wahrheit: "Foto der Bergwiese" }) && "(7c) der Nerv fotoHaelt feuert ohne Bruch",
+                bestellWas({ titel: "Nebel", id: "C9", buch: "wetter", ort: "a.js" }) !== "Quelle mit Zahl für: Nebel (Schlange C9, Buch wetter, Ort a.js)" && "(8) die Bestellung trägt nicht die Form der Reihe", // prettier-ignore
+            ].filter(Boolean);
+            if (fehl13b.length) f.push(`(13b) der Leser des Fotos: ${fehl13b.join(" · ")}`);
+        } finally {
+            fs.rmSync(t13, { recursive: true, force: true });
+        }
         // (14) die Reihe: der Einschub steht über allem, der Macher hinter dem Bestand, jede nächste Sprosse eine Bestellung, die belegte keine
         // (ein Ordner richtet sie genau); eine Lieferung schließt nur, was VOR ihr bestellt war (24 deckt 24a, nie das spätere 24b)
         const zr = [
@@ -2387,7 +2473,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, fotoOrt, fotoOrte, zielbildNein, ZIELBILD, bestellWas, fotoNerv, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {

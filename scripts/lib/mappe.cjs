@@ -105,7 +105,7 @@ function karteBildFinden(p, o = {}) {
     // oder „<ordner>/<datei>“ fragt dort; die Hand-Kopie `fern-platz7-*.png` in den Baum fällt. `o.speicher` ersetzt den Ort im Selbsttest.
     const rel = path.relative(baum, voll).replace(/\\/g, "/").replace(/^referenz\/anker\//, "");
     const gesucht = [voll];
-    if (/^[^/.][^/]*\/[^/]+$/.test(rel)) {
+    if (/^[^/.][^/]*\/.+$/.test(rel) && !rel.split("/").includes("..")) {
         // (platz5 A41) der Baum trägt Referenzen unter referenz/anker/<ordner> UND referenz/<ordner> (B15: moos-deckung-feuchte lag unter
         // referenz/, die Mappe suchte im Baum-Kopf und stürzte) — EIN Finder für Karte und INDEX, vor dem Speicher des Geräts
         for (const imBaum of [path.join(baum, "referenz", "anker", ...rel.split("/")), path.join(baum, "referenz", ...rel.split("/"))]) {
@@ -113,14 +113,16 @@ function karteBildFinden(p, o = {}) {
             if (steht(imBaum)) return { pfad: imBaum, aus: "baum", gesucht: [...gesucht, imBaum], abnahme: false };
             gesucht.push(imBaum);
         }
-        let sp = null;
-        if ("speicher" in o) sp = o.speicher;
-        else try { sp = require("./referenz.cjs").speicherOrt(); } catch { sp = null; } // prettier-ignore
-        if (sp) {
-            const imSpeicher = path.join(sp, ...rel.split("/"));
-            if (steht(imSpeicher)) return { pfad: imSpeicher, aus: "speicher", gesucht: [...gesucht, imSpeicher], abnahme: false };
-            gesucht.push(imSpeicher);
-        } else gesucht.push(`Speicher des Geräts (ungenannt: \`referenz ort <ordner>\`)/${rel}`);
+        // (werkzeug1 A75) der EINE Leser des Fotos (referenz.cjs `fotoOrt`): Speicher, dann Eingang der Lieferung, ohne Kopie
+        const R = require("./referenz.cjs");
+        let orte = { ort: null, eingang: null };
+        if ("speicher" in o) orte = { ort: o.speicher, eingang: o.eingang || null };
+        else try { orte = R.fotoOrte(); } catch { orte = { ort: null, eingang: null }; } // prettier-ignore
+        const f = R.fotoOrt(rel, { orte, steht });
+        if (f) return { pfad: path.resolve(f.pfad), aus: f.aus, gesucht: [...gesucht, f.pfad], abnahme: false };
+        if (orte.ort) gesucht.push(path.join(orte.ort, ...rel.split("/")));
+        else gesucht.push(`Speicher des Geräts (ungenannt: \`referenz ort <ordner>\`)/${rel}`);
+        if (orte.eingang) gesucht.push(path.join(orte.eingang, ...rel.split("/")));
     }
     const name = path.basename(voll);
     const treffer = liste(ordner)
