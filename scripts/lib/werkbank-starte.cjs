@@ -4155,7 +4155,10 @@ async function starte() {
                     // mit Ziel auf den Boden und das Ding mit seiner Gestalt; das Bild nimmt die Pose am Ding (die Blick-Wahl des Bilds sucht
                     // den freien Blick), ein `eval` liest es als `__schauDing`. Zurück wartet jede Schau auf Boden und Bauten (was das Auge am
                     // Ort zuerst sieht) — Leute und Wagen kommen weiter an, `/akt` nennt ihre Sekunden
-                    const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier)\b/i.exec(String(b.ziel)) || [])[1] : null;
+                    const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier|werk)\b/i.exec(String(b.ziel)) || [])[1] : null;
+                    // DIE BÜHNE DES ENTWURFS (A76): ein Werk-Ziel trägt die Pose seiner Bühne (`artifacts/entwurf/<wort>/buehne.json`, `werkBuehnePose`)
+                    const buehneDatei = dingArt && dingArt.toLowerCase() === "werk" ? path.join(root, "artifacts", "entwurf", String(b.ziel).trim().split(/\s+/).pop().toLowerCase(), "buehne.json") : null; // prettier-ignore
+                    const dingZiel = buehneDatei ? { ziel: b.ziel, buehne: fs.existsSync(buehneDatei) ? JSON.parse(fs.readFileSync(buehneDatei, "utf8")) : null } : b.ziel; // prettier-ignore
                     if (b.ziel && !dingArt) return send({ fehler: `schau: das Ziel „${b.ziel}“ ist keins von wagen <nr> · leib <name|nr> · bau <nr|rolle> · tier <art> (vorn optional „<Siedlung>:“); die Welt bleibt unberührt` }); // prettier-ignore
                     const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : dingArt ? ["boden"] : ["boden", "bauten"]; // prettier-ignore
                     const heimStufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten"];
@@ -4215,7 +4218,7 @@ async function starte() {
                             const offen = await page.evaluate(() => Object.fromEntries(Object.entries((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).filter((e) => e[1]))).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
                             aus.erst = Object.assign(await imAktRuf(sa, b.erst.weg, b.erst.last), { offen, erstS: sek(te) });
                         }
-                        aus.hin.ankunft = await warten(stufen, b.ziel);
+                        aus.hin.ankunft = await warten(stufen, dingZiel);
                         aus.hin.wartS = aus.hin.ankunft.wartS;
                         let D = aus.hin.ankunft.ding;
                         // DAS AUGE GEHT ZUM DING (takt 9: `wagen 0` am Markt stand 162 m vom Spieler — die Gestalt der Nähe entsteht am Spieler,
@@ -4226,14 +4229,14 @@ async function starte() {
                         // halten ihren Ort (`__halten` tiere, derselbe Halter wie der Schuss: der Fuchs flieht nicht vor dem Auge, das ihn sucht)
                         const lebt = D && !D.fehler && D.gezeichnet !== undefined;
                         if (lebt && dingArt === "tier") aus.hieltTiere = await page.evaluate(() => { const h = !!window.__gehalten?.has("tiere"); __halten(["tiere"]); return h; }); // prettier-ignore
-                        if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht)) {
+                        if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht || D.immerNah)) {
                             const t2 = Date.now();
-                            if (D.abstandM > SCHAU_NAH_M || lebt) {
+                            if (D.abstandM > SCHAU_NAH_M || lebt || D.immerNah) {
                                 const nah = await imAktRuf(sa, "/umstellen", { x: D.pose.px, z: D.pose.pz, schau: true });
                                 if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
                             }
                             aus.nah = { umstellenS: sek(t2) };
-                            aus.nah.ankunft = await warten(["boden"], b.ziel, true);
+                            aus.nah.ankunft = await warten(["boden"], dingZiel, true);
                             aus.nah.wartS = aus.nah.ankunft.wartS;
                             D = aus.nah.ankunft.ding;
                         }
@@ -4241,7 +4244,7 @@ async function starte() {
                         // das Bild am Ding: ohne Pose der Rufer steht das Auge am Ding (`D.pose`), die Blick-Wahl des Bilds sucht den freien Blick
                         const innen = b.innen || (b.ziel ? { weg: "/bild", last: {} } : null);
                         const bildPose = innen && innen.weg === "/bild";
-                        if (bildPose && D && !Number.isFinite(Number(innen.last.px))) Object.assign(innen.last, D.pose, { ziel: b.ziel, ort: undefined }); // prettier-ignore
+                        if (bildPose && D && !Number.isFinite(Number(innen.last.px))) Object.assign(innen.last, D.pose, { ziel: b.ziel, ort: undefined }, D.buehne && innen.last.wahl == null && { wahl: 0 }); // prettier-ignore — die Pose der Bühne wählt keine Blick-Wahl um (A76)
                         // DER ORT VOR DEM BILD (takt 13, `schauOrt`): das Ziel ist das Ding (sein Blickpunkt), sonst der Blickpunkt des Bilds,
                         // sonst der Ort der Schau. Ein Schirm oder eval am Ding blickt auf es (Ego, Gier und Nick zum Ding — bis hier nahm der
                         // Schirm den Blick, den der Spieler am Markt trug); dann liest die Schau das Auge, wie die Kamera es trägt. Ein Auge am
