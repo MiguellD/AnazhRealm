@@ -1691,6 +1691,26 @@ class AnazhRealm_bau_vorlagen {
                     },
                 ],
             },
+            // DER AUFZUG AM HAUS (B24) — der Schacht an der Seitenwand des höchsten Hauses (fachwerk `ortAusstattung`, `slot` des
+            // Hauses), gehoben über `_hausStueckSetzen`. Die GESTALT baut das Gesetzbuch (fachwerk AUSSTATTUNG `aufzug`: Schacht,
+            // Kabine, Gegengewicht, Seile, Türen je Halt aus `aufzugMass`), die Kabine fährt der Wirt (`_tickAufzug`) aus der
+            // Welt-Uhr; der Part ist die Substanz des kleinsten Schachts (Homelift, 3 Halte: 1,75 × 1,95 m, bis 8,8 m) — Wurf und
+            // Hülle nennt das Gesetzbuch je Gestalt (`aufzugWurf`, `aufzugHuelle`)
+            aufzug_dorf: {
+                name: "aufzug_dorf",
+                etikett: ["bau.aufzug"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "aufzug",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "stein",
+                        position: { x: 0, y: 4.4, z: 0 },
+                        size: { x: 1.75, y: 8.8, z: 1.95 },
+                    },
+                ],
+            },
             // W6.G P3 Phase 1 — Felsformationen (emergente Welt-Bürger)
             felsbogen: {
                 name: "felsbogen",

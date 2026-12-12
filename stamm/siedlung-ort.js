@@ -7084,6 +7084,16 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
         schicht: "gegenstaende",
         gier: (q) => q.th || 0,
     }),
+    // DER AUFZUG AM HAUS (B24, fachwerk `ortAusstattung`): das Haus mit den meisten Geschossen (ab 3) trägt EINEN Schacht an
+    // seiner Seitenwand, die Gestalt trägt seine Etagen und Geschoss-Höhe (`aufzugGestaltAmHaus`); die Kabine fährt der Wirt
+    // (`_tickAufzug`) aus der Welt-Uhr (`aufzugLauf`), kein gehaltener Zustand
+    aufzug: Object.freeze({
+        ab: 163,
+        kappe: 1,
+        bauplan: "aufzug_dorf",
+        schicht: "gegenstaende",
+        gier: (q) => q.th || 0,
+    }),
 });
 // DAS WACHSTUM DER ORTE IN DER WELT (siedlung.K4 Staffel 2, `_ortWachstumTakt`): je so viele s der Welt-Uhr rechnet ein naher
 // Ort sein Gesetz (fachwerk `wachstum`, taktfrei: ein seltenerer Takt holt nach) und zeigt, was gewachsen ist
