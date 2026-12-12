@@ -285,7 +285,8 @@ function wacheGleichesSelbsttest() {
     const F = {
         F1: { v: takte(12, ...leine(13.4)), n: takte(40, [50.1, true]), alt: [8.4, 50.1], echt: false },
         F2: { v: takte(12, [100.3, true], [16.4, false], [16.4, false]), n: takte(40, [117.1, true]), alt: [16.4, 117.1], echt: false },
-        F3: { v: takte(30, [41.6, true]), n: takte(200, [117.4, true]), alt: [41.6, 117.4], echt: true, ende: null },
+        // A31b: die offene Ableitung urteilt nicht mehr die Wache, sondern der Nachreicher an der geschlossenen Welt — F3 steht dort (ende 0)
+        F3: { v: takte(30, [41.6, true]), n: takte(200, [117.4, true]), alt: [41.6, 117.4], echt: true, ende: 0 },
         M1: { v: takte(12, ...leine(13.4)), n: takte(40, ...leine(63.4)), echt: true },
         M3: { v: takte(30, [41.6, true]), n: takte(40, [91.6, true]), echt: true },
     };
