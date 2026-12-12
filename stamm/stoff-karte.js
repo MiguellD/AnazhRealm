@@ -2398,14 +2398,14 @@ class AnazhRealm_stoff_karte {
         A.i++;
         at.scheibenN = (at.scheibenN | 0) + 1; // die Zahl der Scheiben (`_karteBlickZeile`)
         if (qb) {
-            const modell = S[2];
+            const [modell, gaenge] = [S[2], S[3]];
             qb.mapAsync(GPUMapMode.READ).then(
                 () => {
                     const t = new BigUint64Array(qb.getMappedRange());
                     const ms = Number(t[1] - t[0]) / 1e6;
                     qb.unmap();
                     qb.destroy();
-                    this._karteScheibeGemessen(at, ms, modell);
+                    this._karteScheibeGemessen(at, ms, modell, gaenge);
                 },
                 () => qb.destroy()
             );
@@ -2444,9 +2444,12 @@ class AnazhRealm_stoff_karte {
         });
     }
     // die gemessene GPU-Zeit einer Scheibe: ins Buch des Wechsels (`ablageGpu`, [ms, Modell]) und an den Nerv (`karteScheibeRiss`)
-    _karteScheibeGemessen(at, ms, modell) {
+    _karteScheibeGemessen(at, ms, modell, gaenge) {
         const W = at.gesetzWechsel && at.gesetzWechsel.buch;
         if (W && ms >= 0) W.gpuMs += ms;
+        // … und je Gang (A46c, `karteGangTeilen`, rein): der Stempel der Scheibe nach dem Anteil ihrer Gänge im Modell — die Lesung
+        // nennt den größten Posten der Ablage beim Namen der Pipe statt einer Summe
+        if (W && ms >= 0) AnazhRealm.karteGangTeilen(W.gang || (W.gang = {}), ms, gaenge);
         if (W && (W.ablageGpu || (W.ablageGpu = [])).length < 4000)
             W.ablageGpu.push([+ms.toFixed(2), +modell.toFixed(2)]);
         // das Gerät in Σ (abklingend, `KARTE_GERAET`): die Zeit, die die Ablage am Gerät kostet, gegen ihr Modell (`karteGeraetFaktor`)
@@ -3132,6 +3135,7 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     ` · alle bis ${W.fertigS == null ? "offen" : W.fertigS + " s"}` +
     ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
     (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`) +
+    AnazhRealm.karteArbeitJeKarte(W.buch, gebacken) +
     (W.jeBild
         ? ` · Karte je Bild ${W.jeBild.cpu.toFixed(1)} ms Haupt-Faden · ${W.jeBild.gpu.toFixed(1)} ms GPU · Bild ${W.jeBild.bildMs.toFixed(1)} ms` +
           ` (vorher ${W.jeBild.vor | 0}) · ${W.jeBild.jeS.toFixed(1)} Bilder/s`
@@ -3143,6 +3147,27 @@ AnazhRealm.karteArbeitJeBild = (arbeitMs, gpuMs, bilder, sek) =>
     bilder > 0 && sek > 0
         ? { cpu: arbeitMs / bilder, gpu: gpuMs / bilder, bildMs: (sek * 1000) / bilder, jeS: bilder / sek, bilder }
         : null;
+// DER POSTEN JE GANG (A46c, rein, O(Gänge)): der Stempel einer Scheibe (ms GPU) fällt auf ihre Gänge nach deren Anteil am Modell
+// (`usJeGruppe`) — eine Scheibe trägt meist EINEN Gang, die Teilung irrt nur in den Mischscheiben; Σ bleibt der Stempel
+AnazhRealm.karteGangTeilen = (gang, ms, gaenge) => {
+    let summe = 0;
+    for (const p in gaenge || {}) summe += gaenge[p];
+    if (!(summe > 0)) gang["?"] = (gang["?"] || 0) + ms;
+    else for (const p in gaenge) gang[p] = (gang[p] || 0) + (ms * gaenge[p]) / summe;
+    return gang;
+};
+// DIE ARBEIT JE KARTE (A46c, rein): Haupt-Faden und GPU des Wechsels je gebackene Karte und die vier größten Gänge der Ablage je
+// Karte — das Soll der Schlange (≤ 60 ms je Karte an der Radeon) liest an ihr, welcher Posten es hält → "" ohne Karte
+AnazhRealm.karteArbeitJeKarte = (buch, gebacken) => {
+    if (!buch || !(gebacken > 0)) return "";
+    const g = Object.entries(buch.gang || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    return (
+        ` · Arbeit je Karte ${((buch.arbeitMs + buch.gpuMs) / gebacken).toFixed(0)} ms` +
+        ` (Haupt-Faden ${(buch.arbeitMs / gebacken).toFixed(0)} · GPU ${(buch.gpuMs / gebacken).toFixed(0)}` +
+        (g.length ? ": " + g.map(([p, ms]) => `${p} ${(ms / gebacken).toFixed(1)}`).join(" · ") : "") +
+        ")"
+    );
+};
 // DIE GRENZE DER DECKUNGSTREUEN WAHL (A46b, rein; das Gesetz von grenzeK in node): die Bits des M-größten positiven Schlüssels als
 // RADIX-AUSWAHL (Alabi et al. 2012: 8 Bit je Gang, 256 Fächer; die Bits nicht-negativer Zahlen ordnen wie ihr Wert) und die Lage j,
 // vor der genau M − (Schlüssel darüber) Gleichstände liegen → { bits, j } (M = 0: 3e38 und 0) — dieselben Bytes wie die Halbierung
@@ -3281,9 +3306,10 @@ AnazhRealm.karteAblageScheiben = (zuege, KA) => {
     const scheiben = [];
     let s = null;
     aus.forEach((z, i) => {
-        if (!s || (s[2] > 0 && s[2] + z.ms > KA.scheibeMs)) scheiben.push((s = [i, i, 0]));
+        if (!s || (s[2] > 0 && s[2] + z.ms > KA.scheibeMs)) scheiben.push((s = [i, i, 0, {}]));
         s[1] = i + 1;
         s[2] += z.ms;
+        s[3][z.pipe] = (s[3][z.pipe] || 0) + z.ms; // die Gänge der Scheibe im Modell (`_karteScheibeGemessen` teilt den Stempel danach)
     });
     return { zuege: aus, scheiben };
 };
