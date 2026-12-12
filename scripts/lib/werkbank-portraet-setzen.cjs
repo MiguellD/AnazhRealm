@@ -354,7 +354,7 @@ const SCHAU_DING = function (zielArg) {
         const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
         const k = L[0];
         if (!k) return { fehler: `kein ${art} „${wer}“ ${art === "tier" ? "in einem Weg der Welt (Leib, Satz, Feld, Gespann, Instanz, Bestand)" : `in ${sied ? sied : `den ${S.length} lebenden Siedlungen`}`}`, steht: false }; // prettier-ignore
-        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, fell: k.fell, ...(k.drinnen && { drinnen: true }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
+        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, fell: k.fell, ...(k.drinnen && { drinnen: true }), ...(k.term && { term: k.term }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
     }
     let d = null;
     for (const s of S) {
@@ -632,7 +632,7 @@ function schauDruck(o, innenName) {
     for (const h of [...schauHalter(o.hin), ...schauVerlauf(o.hin)]) console.log("    " + h);
     if (o.nah) console.log("  " + zeile("am Ding", o.nah));
     const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
-    if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : D.gezeichnet ? "gezeichnet, ohne feine Stufe" : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}${D.weg ? ` · Weg ${D.weg}` : ""}${D.fell != null ? ` · Fell ${D.fell ? "an" : "aus"}` : ""}${D.weitere ? ` · ${D.weitere} weitere` : ""}`}`); // prettier-ignore
+    if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : D.gezeichnet ? "gezeichnet, ohne feine Stufe" : "steht nicht"}${D.term ? ` · Term ${D.term}` : ""} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}${D.weg ? ` · Weg ${D.weg}` : ""}${D.fell != null ? ` · Fell ${D.fell ? "an" : "aus"}` : ""}${D.weitere ? ` · ${D.weitere} weitere` : ""}`}`); // prettier-ignore
     if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
     console.log("  " + zeile("zurück", o.zurueck));
     console.log("  " + schauHeim(o));

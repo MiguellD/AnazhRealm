@@ -179,7 +179,10 @@ const LEBEWESEN = function (r, frage, p) {
                 }
                 const steht = szene || imSatz || !!zeile;
                 const gr = 1.75 * ((l && l.scale && l.scale.y) || 1);
-                aus.push({ art: "leib", weg: szene ? "leib" : zeile ? "zeile" : imSatz ? "satz" : "funktion", name: `${S.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, namen: N, x: lage.x, y: lage.y, z: lage.z, gier: b.blick || (l && l.rotation && l.rotation.y) || 0, gr, hoch: 0.9 * gr, steht, nah: szene && !!b.nah && !!(l.userData && l.userData.rig), fell: null, drinnen, ding: b }); // prettier-ignore
+                // DER TERM (platz2 A79b): dieselbe Funktion, die der Zähler der Gesehenen liest (`AnazhRealm.bewohnerTerm`)
+                const T = r.constructor && r.constructor.bewohnerTerm;
+                const term = T ? T(b) : "ohne Gesetz (bewohnerTerm fehlt der Klasse)";
+                aus.push({ art: "leib", weg: szene ? "leib" : zeile ? "zeile" : imSatz ? "satz" : "funktion", name: `${S.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, namen: N, x: lage.x, y: lage.y, z: lage.z, gier: b.blick || (l && l.rotation && l.rotation.y) || 0, gr, hoch: 0.9 * gr, steht, nah: szene && !!b.nah && !!(l.userData && l.userData.rig), fell: null, drinnen, term, ding: b }); // prettier-ignore
             }
     }
     for (const k of aus) k.abstandM = Math.round(ab(k.x, k.z));
