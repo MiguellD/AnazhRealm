@@ -1037,10 +1037,20 @@ class AnazhRealm_siedlung_menge {
             const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
             let ja = !K || this._sichtKegel(x, y, z, kopf * s, K);
             if (ja && K) {
+                // DAS FENSTER DER RATE VERLÄNGERT NUR GEDÄCHTNIS (platz2 A79b, Satz 8): wer ohne Urteil in den Kegel tritt oder
+                // dessen Urteil an einem anderen Ort gefällt wurde (Auge oder Leib jenseits `freiAltM`: der Sprung, die Reise, die
+                // Ankunft), wird in DIESEM Bild gefragt — nur ein Urteil von nebenan wartet in der Reihe. Bis hier galt das alte
+                // Urteil, bis die Rate kam, und wer keins trug, galt als gesehen: OMEN 12.12. reise Pelfmuon 12 Uhr, im ersten Bild
+                // 0 Leute, gestanden (13 s) 11 — der Zähler zählte am Hang 3–5, das Bild zeigte keinen.
                 const V = b.sichtFrei;
-                const alt = !V || V.gesetz !== F || Math.hypot(V.x - x, V.z - z) > F.freiNeuM || K.auge.distanceTo(V.auge) > F.freiNeuM; // prettier-ignore
-                if (alt) offen.push(b);
-                if (V) ja = V.frei;
+                const wie = AnazhRealm.sichtUrteil(V, x, z, K.auge, F);
+                if (wie === "leer") ja = this._sichtUrteilen(b, x, y, z, kopf * s, K, F);
+                else {
+                    if (wie === "alt") offen.push(b);
+                    const grund = AnazhRealm.sichtGedaechtnisNerv(V, x, z, K.auge, F);
+                    if (grund && !S.sichtNervGemeldet && (S.sichtNervGemeldet = true)) this._bruchMelden(`SICHT: „${S.plan.name || S.key}“ #${b.nr} — ${grund} · Täter: stamm/siedlung-menge.js (_bewohnerSichtTakt)`); // prettier-ignore
+                    ja = V.frei;
+                }
             }
             if (ja !== b.gesehen) anders = this._sichtTritt(S, b, ja);
             else if (ja && b.ableitStand !== S.ableitStand) this._bewohnerAbleitEintritt(S, b); // (aus dem Haus in den Schirm)
@@ -1062,11 +1072,7 @@ class AnazhRealm_siedlung_menge {
             const b = offen[i];
             const g = b.leib;
             const s = g.scale.y || 1;
-            const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
-            const frei = this._sichtFrei(x, y, z, kopf * s, K);
-            const V = b.sichtFrei || (b.sichtFrei = { auge: new THREE.Vector3() });
-            [V.x, V.z, V.frei, V.gen, V.gesetz] = [x, z, frei, K.gen, F];
-            V.auge.copy(K.auge);
+            const frei = this._sichtUrteilen(b, g.position.x, g.position.y - fuss * s, g.position.z, kopf * s, K, F);
             if (frei !== b.gesehen) anders = this._sichtTritt(S, b, frei);
         }
         S.sichtOffen = i < offen.length; // (die Frist riss: der nächste Takt trägt den Rest weiter)
@@ -1077,6 +1083,15 @@ class AnazhRealm_siedlung_menge {
             this._bruchMelden(`SICHT ÜBER DER FRIST: die Verdeckung von „${S.plan.name || S.key}“ — ${grund} · Täter: stamm/siedlung-menge.js (_bewohnerSichtTakt)`); // prettier-ignore
         }
         return anders;
+    }
+    // DAS URTEIL EINES LEIBS (`_bewohnerSichtTakt`): die Verdeckung (`_sichtFrei`) an seinem Ort, gemerkt mit ihrem Schlüssel
+    // (Ort, Auge, Takt des Kegels, Gesetz) in `b.sichtFrei` → frei
+    _sichtUrteilen(b, x, y, z, h, K, F) {
+        const frei = this._sichtFrei(x, y, z, h, K);
+        const V = b.sichtFrei || (b.sichtFrei = { auge: new THREE.Vector3() });
+        [V.x, V.z, V.frei, V.gen, V.gesetz] = [x, z, frei, K.gen, F];
+        V.auge.copy(K.auge);
+        return frei;
     }
     // DAS URTEIL DES SCHIRMS WECHSELT (`_bewohnerSichtTakt`): wer aus dem Ungezeigten in den Schirm tritt, ist ein Ereignis — die
     // Stufe des Satzes rechnet ihn in diesem Takt (`S.eingetreten`, `_bewohnerSatzStufen`). → true (eine Wahl wechselte)
@@ -1242,7 +1257,54 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je BILD über alle Siedlungen (platz2 12.12.; bis hier je Takt und
 // Siedlung 0,6 ms: am Hang bei Tag 0,87 ms je Bild), `proben` fallend (der Kopf zuerst: der Boden ist monoton, `_sichtFrei`)
 // Band: Epic, Animation Budget Allocator (UE5, 2022): a.Budget.BudgetMs 1,0 ms je Bild für alle Agenten, nicht je Gruppe.
-AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiMs: 0.45, bodenSchrittM: 3, bodenProben: 24 }); // prettier-ignore
+// `freiAltM` (platz2 A79b): bis so weit trägt ein Urteil als Gedächtnis (die Rate fragt es neu); jenseits ist es leer und der Takt
+// fragt im selben Bild — zwei Schritte des Laufs (2 × 1 m): das Auge, das weiter kam, steht an einem anderen Ort (der Sprung).
+// Band: Nielsen 1993 (0,1 s gilt als sofort — wer neu im Blick ist, steht im Bild, in dem er es wurde).
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSchrittM: 3, bodenProben: 24 }); // prettier-ignore
+// DAS URTEIL IST GEDÄCHTNIS, NIE GESCHICHTE (rein, platz2 A79b; DENKWEISE Satz 8): `V` das Urteil eines Leibs (`x`, `z`, `auge`,
+// `gesetz`), (`x`, `z`) sein Ort jetzt, `auge` das Auge jetzt, `F` das Gesetz (SICHT) → "frisch" (es gilt) · "alt" (es gilt als
+// Gedächtnis, bis die Rate neu fragt: Auge oder Leib wanderten über `freiNeuM`) · "leer" (keins, ein anderes Gesetz, oder sein
+// Schlüssel liegt jenseits `freiAltM`: der Takt fragt im selben Bild)
+AnazhRealm.sichtUrteil = function (V, x, z, auge, F) {
+    if (!V || V.gesetz !== F || !V.auge) return "leer";
+    const m = Math.max(
+        Math.hypot(V.x - x, V.z - z),
+        Math.hypot(V.auge.x - auge.x, V.auge.y - auge.y, V.auge.z - auge.z)
+    );
+    return !(m <= F.freiAltM) ? "leer" : m > F.freiNeuM ? "alt" : "frisch";
+};
+// DER NERV DES GEDÄCHTNISSES (die Ratsche, O(1)): wo der Takt ein Urteil als Gedächtnis liest (`ja = V.frei`), lag sein Schlüssel
+// binnen `freiAltM` — sonst stand ein Leib nach einem Sprung unter dem Urteil eines anderen Orts im Bild (null: hält)
+AnazhRealm.sichtGedaechtnisNerv = function (V, x, z, auge, F) {
+    const leib = V ? Math.hypot(V.x - x, V.z - z) : NaN;
+    const blick = V && V.auge ? Math.hypot(V.auge.x - auge.x, V.auge.y - auge.y, V.auge.z - auge.z) : NaN;
+    if (Math.max(leib, blick) <= F.freiAltM) return null;
+    return `ein Urteil der Verdeckung gilt als Gedächtnis jenseits seines Orts: Leib ${leib.toFixed(1)} m, Auge ${blick.toFixed(1)} m seit ihm (Schwelle freiAltM ${F.freiAltM} m, Nielsen 1993)`; // prettier-ignore
+};
+// der Beweis (rein): `U`/`N` eine fremde Fassung (der Mutant: die alte Rate `() => "alt"`, ein tauber Nerv `() => null`) — leer = hält
+AnazhRealm.sichtUrteilSelbsttest = function (U = AnazhRealm.sichtUrteil, N = AnazhRealm.sichtGedaechtnisNerv) {
+    const bruch = [];
+    const fall = (ja, text) => ja || bruch.push(text);
+    const F = AnazhRealm.SICHT;
+    const V = { x: 10, z: 0, auge: { x: 0, y: 1.6, z: 0 }, gesetz: F, frei: false };
+    fall(U(null, 10, 0, V.auge, F) === "leer", "sichtUrteil: wer kein Urteil trägt, gilt ohne Frage");
+    fall(U(V, 10, 0, V.auge, F) === "frisch", "sichtUrteil: das Urteil am selben Ort gilt nicht");
+    fall(U(V, 11, 0, V.auge, F) === "alt", "sichtUrteil: 1 m Weg des Leibs fragt nicht neu in der Reihe");
+    fall(
+        U(V, 10, 0, { x: 0, y: 1.6, z: 124 }, F) === "leer",
+        "sichtUrteil: nach dem Sprung des Auges (124 m) gilt das alte Urteil"
+    );
+    fall(
+        U(Object.assign({}, V, { gesetz: {} }), 10, 0, V.auge, F) === "leer",
+        "sichtUrteil: ein getauschtes Gesetz trägt das alte Urteil"
+    );
+    fall(
+        N(V, 10, 0, { x: 0, y: 1.6, z: 124 }, F) !== null,
+        "sichtGedaechtnisNerv: das Urteil eines anderen Orts als Gedächtnis schweigt"
+    );
+    fall(N(V, 11, 0, V.auge, F) === null, "sichtGedaechtnisNerv: ein Urteil von nebenan feuert");
+    return bruch;
+};
 // DIE RATE DER SICHT JE BILD (rein): `R` das Buch, `bild` die Nummer des Takts (`_bauFristBuch.nr`; NaN: jeder Ruf seine Frist),
 // `jetzt` ms — ein neues Bild setzt die Frist `bis` und leert die Zähler (`nach`: Strahlen nach der Frist, `siedlungen`: wer fragte)
 AnazhRealm.sichtRate = function (R, bild, jetzt, fristMs) {
