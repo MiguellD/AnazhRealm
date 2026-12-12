@@ -1308,7 +1308,7 @@ class AnazhRealm_wasser_hydro {
         const BF = AnazhRealm.BODEN_FARBE;
         const eisKoerper = mix(vec3(...BF.eis), vec3(...BF.schnee), o.eisSchnee);
         return {
-            eigen: mix(eigen, mix(eisKoerper.mul(o.irr), himmel, fresK), eis),
+            eigen: mix(eigen, mix(eisKoerper.mul(o.irr), himmel, fresK), eis).mul(vec3(1.0, 0.1, 1.0)).add(vec3(0.6, 0.0, 0.6)),
             fres: mix(fres, float(1.0), eis),
         };
     }
