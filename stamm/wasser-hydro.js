@@ -1322,14 +1322,21 @@ class AnazhRealm_wasser_hydro {
         if (!w || !e || !(w.n > 1) || !(e.n > 1))
             AnazhRealm._kernPflichtBruch("STOFF-ZEILE wasser/eis: die Brechzahl n");
         const n = SG.kanaele(w);
-        return { n, f0: [1, 1, 1], f0Eis: SG.kanaele(e).map(SG.fresnel0) }; // PROBE B16 Wasser = Himmel
+        return { n, f0: n.map(SG.fresnel0), f0Eis: SG.kanaele(e).map(SG.fresnel0) };
     }
     // … als Uniforms des Bilds (EIN Satz für den Wasser-Stoff und den Fern-Ring); eine geänderte Zeile wirkt sofort
     // (`_wasserOptikWirkt`, gerufen vom Schreiber der Spalten n und abbe).
+    // (B16 werkzeug1) DAS GEDÄCHTNIS TRÄGT SEINE FUNKTION (Satz 8): ein heißer Tausch des Buchs tauscht `_wasserOptik`, der neu
+    // gebaute Stoff las die Uniforms der alten — Probe f0 1 im Buch, der Shader 0,021 (Zug 60). Der Schlüssel ist die Funktion;
+    // dieselben Uniforms (der Fern-Ring hält sie) tragen dann den Wert der neuen Funktion.
     _wasserOptikLeser(TSL) {
-        if (this._wasserOptikU) return this._wasserOptikU;
+        const U = this._wasserOptikU;
+        if (U && U.von === this._wasserOptik) return U;
+        if (U) return (this._wasserOptikWirkt(), U);
         const O = this._wasserOptik();
+        this._wasserOptikHaelt(O);
         return (this._wasserOptikU = {
+            von: this._wasserOptik,
             f0: TSL.uniform(new THREE.Vector3(...O.f0)),
             f0Eis: TSL.uniform(new THREE.Vector3(...O.f0Eis)),
         });
@@ -1339,8 +1346,20 @@ class AnazhRealm_wasser_hydro {
         const U = this._wasserOptikU;
         if (!U) return;
         const O = this._wasserOptik();
+        this._wasserOptikHaelt(O);
         U.f0.value.set(...O.f0);
         U.f0Eis.value.set(...O.f0Eis);
+        U.von = this._wasserOptik;
+    }
+    // DER NERV DER OPTIK (Ratsche, O(1) auf den Werten, die der Schreiber ohnehin rechnet): F0 je Kanal ist das Gesetz seiner
+    // Brechzahl, F0 = ((n − 1)/(n + 1))² — Mobley 2021 (Ocean Optics Web Book, Fresnel): R(0) = 0,021 bei n 1,34; reißt es,
+    // spiegelte der See einen Glanz, den kein Wasser trägt (die Probe „Wasser = Himmel“, F0 1 bei n 1,33, feuert ihn)
+    _wasserOptikHaelt(O) {
+        const k = O.n.findIndex((n, i) => !(Math.abs(O.f0[i] - ((n - 1) / (n + 1)) ** 2) <= 1e-4));
+        if (k >= 0)
+            this._bruchMelden(
+                `WASSER-OPTIK: F0 des Kanals ${k} steht bei ${O.f0[k]} — das Gesetz der Brechzahl n ${O.n[k]} trägt ${(((O.n[k] - 1) / (O.n[k] + 1)) ** 2).toFixed(4)} (Mobley 2021: 0,021 bei n 1,34), Täter das Buch stamm/wasser-hydro.js _wasserOptik`
+            );
     }
 
     // DER BODEN UNTER EINEM WERK (Leben-Schau 2, 09.10.): der Boden des Körpers (`_koerperBodenUnter`) ab der Höhe des
