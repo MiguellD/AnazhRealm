@@ -25,6 +25,27 @@ function bodenMoosStart() {
     // Die Höhe 88 m liegt über dem Grund (86,4 m).
     const BEET = Object.freeze({ x0: -320, breite: 40, z0: 125, laenge: 160, y: 88 });
     const POLSTER = Object.freeze({ x: -220, z: 178 }); // die Mitte der Polster auf dem nassen Streifen (B15b)
+    // die Kugel des Grunds: Halbmesser 1 m (hinter dem Fels, 0,18 m), 96 × 48 Felder (≈ 3,75° je Feld, die Unschärfe 0,12 des Entwurfs),
+    // sichtbar nur einem Auge näher als 0,15 m an ihrer Mitte (die Sicht `polster` steht 0,4 m fern und sieht sie nie)
+    const GRUND = Object.freeze({ r: 1, seg: [96, 48], sicht: 0.15 });
+    const kuppelGrund = { kugel: null };
+    // die Szene blendet die Kugel vor dem Ausschnitt (`onBeforeRender` der Szene läuft vor `_projectObject`, WebGL wie WebGPU); der Haken
+    // kettet sich an den Haken, den die Seite vor dem ersten Laden trug (einmal gemerkt); ein heißer Tausch dieser Datei ersetzt den Haken
+    // ganz; das Auge wird vor dem Maß gerechnet (eine eben gestellte Kamera trägt sonst die Matrix des letzten Bilds)
+    const SZ = S.szene;
+    if (!("moosGrundVor" in SZ.userData)) SZ.userData.moosGrundVor = SZ.onBeforeRender;
+    const vor = SZ.userData.moosGrundVor;
+    SZ.onBeforeRender = function (r, sc, cam) {
+        const H = SZ.userData.moosGrund;
+        if (H && H.kugel) {
+            cam.updateMatrixWorld();
+            const e = cam.matrixWorld.elements;
+            const p = H.kugel.matrixWorld.copy(H.kuppel.matrixWorld).multiply(H.lokal).elements;
+            H.kugel.visible = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) < GRUND.sicht;
+        }
+        return vor.apply(this, arguments);
+    };
+    SZ.userData.moosGrund = kuppelGrund;
     const feuchte = (x) => Math.min(1, Math.max(0, (x - BEET.x0) / (3 * BEET.breite)));
     const streifen = (wirt, k) => {
         const T = window.THREE;
@@ -196,13 +217,51 @@ function bodenMoosStart() {
         const fels = new T3.Mesh(fg, new T3.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.9 }));
         fels.position.set(POLSTER.x, BEET.y + 0.002, POLSTER.z);
         fels.receiveShadow = true;
-        g.add(fels);
+        // das Werk der Reihe ist die Kuppel selbst (Fels + Triebe), nie das ganze Beet: so misst UMRISS das Polster, nicht den Boden
+        const kuppel = new T3.Group();
+        kuppel.name = "moos-kuppel";
+        kuppel.add(fels);
+        g.add(kuppel);
         const t0 = performance.now();
         const tg = wirt._moosTriebeGruppe(st, K.MOOS_KUPPEL.triebe);
         const msBau = performance.now() - t0;
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);
-        g.add(tg);
+        kuppel.add(tg);
+        // DER GRUND (B15d): hinter der Kuppel steht der Wald des Entwurfs als Kern-Funktion `K.moosKuppelGrund` je Ecke einer Kugel um
+        // das Auge des Entwurfs (`MOOS_KUPPEL.kamera.auge`, cm → m); sie zeigt sich nur einem Auge näher als `GRUND.sicht` an ihrer Mitte
+        // (die Sicht `kuppel`), jede andere Sicht und die Welt sehen sie nie (die Szene blendet sie vor dem Ausschnitt).
+        const t1 = performance.now();
+        const A = K.MOOS_KUPPEL.kamera.auge;
+        const kg = new T3.SphereGeometry(GRUND.r, GRUND.seg[0], GRUND.seg[1]);
+        const kp = kg.attributes.position;
+        const kc = new Float32Array(3 * kp.count);
+        let yS = 0;
+        for (let i = 0; i < kp.count; i++) {
+            const c = K.moosKuppelGrund(kp.getX(i), kp.getY(i), kp.getZ(i));
+            kc.set(c, 3 * i);
+            yS += 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        }
+        kg.setAttribute("color", new T3.BufferAttribute(kc, 3));
+        const kugel = new T3.Mesh(kg, new T3.MeshBasicMaterial({ vertexColors: true, side: T3.BackSide, fog: false })); // prettier-ignore
+        kugel.name = "moos-kuppel-grund";
+        kugel.position.set(POLSTER.x + A[0] / 100, BEET.y + 0.002 + A[1] / 100, POLSTER.z + A[2] / 100);
+        // sie schreibt Tiefe: der Himmel der Bühne dahinter fällt am Tiefentest, nie überdeckt er den Wald
+        kugel.frustumCulled = false;
+        kugel.visible = false;
+        g.add(kugel);
+        // sie hängt am Rahmen der Kuppel (dreht die Bühne Werk und Auge nach der Sonne, dreht der Wald mit), zählt aber nicht zu ihrem Umriss
+        g.updateMatrixWorld(true);
+        const lokal = kuppel.worldToLocal(kugel.getWorldPosition(new T3.Vector3()));
+        kugel.matrixAutoUpdate = false;
+        kugel.matrixWorldAutoUpdate = false;
+        Object.assign(kuppelGrund, { kugel, kuppel, lokal: new T3.Matrix4().makeTranslation(lokal.x, lokal.y, lokal.z) });
+        const msGrund = performance.now() - t1;
+        const yGrund = yS / kp.count;
+        const bruchGrund = K.moosKuppelGrundHaelt(yGrund, msGrund);
+        if (bruchGrund) wirt._bruchMelden(bruchGrund);
+        const nervG = !!K.moosKuppelGrundHaelt(0.01, 5) && !!K.moosKuppelGrundHaelt(0.2, 200) && !K.moosKuppelGrundHaelt(0.2, 5); // prettier-ignore
+        stand.moos.grundKarte = { ecken: kp.count, ms: +msGrund.toFixed(1), yMittel: +yGrund.toFixed(3), nerv: nervG, bruch: bruchGrund }; // prettier-ignore
         // die Nerven: Trieb 14 cm · 0,4 cm feuern, 1× schweigt; der Stiel der Kapsel 12 cm feuert, die Vorlage schweigt; der Bau 0,2 s feuert
         const MT = K.MOOS_TRIEB;
         const nervT = !!K.moosTriebHaelt(0, 14 / MT.laenge) && !!K.moosTriebHaelt(0, 0.4 / MT.laenge) && !K.moosTriebHaelt(0, 1) && !!K.moosTriebHaelt(MT.sorten, 12 / MT.sporo[0].L) && !K.moosTriebHaelt(MT.sorten, 1) && !!K.moosTriebBauHaelt(200, 1) && !K.moosTriebBauHaelt(5, 1); // prettier-ignore
@@ -215,10 +274,10 @@ function bodenMoosStart() {
                 S.szene.remove(o);
                 o.traverse((t) => t.geometry && !t.isInstancedMesh && t.geometry.dispose()); // die Trieb-Geometrie hält der Wirt
             }
-            // das Beet ist das Werk der Reihe (`studio gelaende reihe --stoff`): es nennt sich selbst als window.__g, wo es gelegt wird
+            // das Werk der Reihe ist die Kuppel (B15d `moos-kuppel`): sie nennt sich selbst als window.__g, wo das Beet gelegt wird
             const g = beet(wirt);
             S.szene.add(g);
-            window.__g = g;
+            window.__g = g.getObjectByName("moos-kuppel");
             S.wecke();
             return stand.moos;
         });

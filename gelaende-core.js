@@ -8069,6 +8069,107 @@
         if (d2 >= 1) return -F.tief;
         return F.H * Math.pow(1 - d2, F.exp) - F.tief;
     }
+    // (rein) der Grund hinter der Kuppel: die Strahldichte (linear, HDR) des Waldes in Richtung (dx, dy, dz) — der `skyMat` des Entwurfs
+    // (artifacts/entwurf/moos) als Funktion: Dunst zur Sonne, Kronendach mit Lücken, Unterwuchs im Gegenlicht, Stämme in Luftperspektive,
+    // Lichtpunkte, Waldboden unter dem Horizont. Hintergrund im Makro-Gegenlicht: Blattgrün transmittiert 5–10 % (Jacquemoud & Ustin 2019).
+    const _mgFr = (v) => v - Math.floor(v);
+    function _mgHash(x, y, z) {
+        x = _mgFr(x * 0.1031);
+        y = _mgFr(y * 0.1031);
+        z = _mgFr(z * 0.1031);
+        const d = x * (z + 31.32) + y * (y + 31.32) + z * (x + 31.32);
+        x += d;
+        y += d;
+        z += d;
+        return _mgFr((x + y) * z);
+    }
+    function _mgNoise(x, y, z) {
+        const ix = Math.floor(x),
+            iy = Math.floor(y),
+            iz = Math.floor(z);
+        const fx = x - ix,
+            fy = y - iy,
+            fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx),
+            uy = fy * fy * (3 - 2 * fy),
+            uz = fz * fz * (3 - 2 * fz);
+        const h = (a, b, c) => _mgHash(ix + a, iy + b, iz + c);
+        const l = (a, b, t) => a + (b - a) * t;
+        const z0 = l(l(h(0, 0, 0), h(1, 0, 0), ux), l(h(0, 1, 0), h(1, 1, 0), ux), uy);
+        const z1 = l(l(h(0, 0, 1), h(1, 0, 1), ux), l(h(0, 1, 1), h(1, 1, 1), ux), uy);
+        return l(z0, z1, uz);
+    }
+    function _mgFbm(x, y, z) {
+        let s = 0,
+            a = 0.5;
+        for (let i = 0; i < 5; i++) {
+            s += a * _mgNoise(x, y, z);
+            x = x * 2.03 + 1.7;
+            y = y * 2.03 + 9.2;
+            z = z * 2.03 + 3.1;
+            a *= 0.5;
+        }
+        return s;
+    }
+    const _mgSm = (a, b, x) => {
+        const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+    };
+    function moosKuppelGrund(dx, dy, dz, S = MOOS_KUPPEL.sonne) {
+        const dl = Math.hypot(dx, dy, dz) || 1;
+        const x = dx / dl,
+            el = dy / dl,
+            z = dz / dl;
+        const sl = Math.hypot(S[0], S[1], S[2]);
+        const sx = S[0] / sl,
+            sy = S[1] / sl,
+            sz = S[2] / sl;
+        const az = Math.atan2(z, x);
+        const sd = Math.max(x * sx + el * sy + z * sz, 0);
+        const hl = Math.hypot(x, z) || 1;
+        const shl = Math.hypot(sx, sz) || 1;
+        const toward = Math.max((x * sx + z * sz) / (hl * shl), 0);
+        const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        const hk = 0.55 + 1.6 * toward ** 3 + 2.5 * sd ** 12;
+        const haze = [0.33 * hk, 0.35 * hk, 0.16 * hk];
+        const sk = 2.2 * (1 + 6 * sd ** 10);
+        const leafy = _mgFbm(x * 13 + 2, el * 13 + 2, z * 13 + 2);
+        const gap = _mgSm(0.57, 0.63, leafy + 0.05 * (el - 0.5));
+        const lk = (0.4 + 1.6 * toward * toward) * _mgSm(0.4, 0.56, leafy);
+        const lit = [0.25 * lk, 0.42 * lk, 0.05 * lk];
+        const up = mix([0.012 + lit[0], 0.02 + lit[1], 0.007 + lit[2]], [1.4 * sk, 1.6 * sk, 1.8 * sk], gap);
+        const ca = _mgSm(0.04, 0.4, el);
+        const us = _mgFbm(az * 16, el * 30, 1);
+        const us2 = _mgFbm(az * 16 * 2.3 + 5, el * 30 * 2.3 + 5, 2.3 + 5);
+        const usMask = 1 - _mgSm(0.05, 0.3, el);
+        const uk = (0.3 + 1.6 * toward * toward) * (0.6 + 0.8 * us2);
+        let under = mix([0.012, 0.022, 0.006], [0.28 * uk, 0.46 * uk, 0.06 * uk], _mgSm(0.45, 0.62, us2));
+        under = mix(under, [haze[0] * 1.3, haze[1] * 1.3, haze[2] * 1.3], _mgSm(0.6, 0.68, us));
+        let col = mix(mix(haze, under, usMask), up, ca);
+        const wob = (_mgNoise(az * 6, el * 3, 5) - 0.5) * 0.12 * el;
+        const t1 = _mgSm(0.76, 0.79, _mgNoise((az + wob) * 11, 1, 1) + 0.04 * el);
+        const t2 = _mgSm(0.75, 0.775, _mgNoise((az + wob * 0.6) * 33, 3, 7));
+        const t3 = _mgSm(0.72, 0.74, _mgNoise(az * 80, 9, 2));
+        const tv = _mgSm(-0.02, 0.06, el) * (1 - ca * 0.4);
+        const hs = (k) => [haze[0] * k, haze[1] * k, haze[2] * k];
+        col = mix(col, hs(0.72), t3 * tv * 0.7);
+        col = mix(col, hs(0.42), t2 * tv * 0.85);
+        col = mix(col, [0.012 + haze[0] * 0.1 + lit[0] * 0.2, 0.014 + haze[1] * 0.1 + lit[1] * 0.2, 0.01 + haze[2] * 0.1 + lit[2] * 0.2], t1 * tv); // prettier-ignore
+        const sp = _mgNoise(x * 150, el * 150, z * 150);
+        const sp2 = _mgNoise(x * 61 + 4, el * 61 + 4, z * 61 + 4);
+        const pk = _mgSm(0.9, 0.97, sp) * _mgSm(0.5, 0.7, sp2) * (3 + 14 * toward ** 3) * _mgSm(-0.03, 0.25, el) * (1 - gap * 0.5);
+        col = [col[0] + pk, col[1] + 0.9 * pk, col[2] + 0.65 * pk];
+        if (el < 0) col = mix(col, [0.02, 0.017, 0.01], _mgSm(0, -0.1, el));
+        const g = 6 * sd ** 60;
+        return [col[0] + g, col[1] + 0.82 * g, col[2] + 0.58 * g];
+    }
+    // (rein) der Nerv des Grunds: das Mittel der Leuchtdichte Y (linear) der Karte liegt im Band des Entwurfs-Waldes im Gegenlicht
+    // (0,05 … 0,6; dunkler ist ein schwarzes Loch, heller ein Himmel ohne Kronendach) und die Karte baut unter `bauMs` (60 ms)
+    function moosKuppelGrundHaelt(yMittel, ms, bauMs = 60) {
+        if (!(yMittel >= 0.05 && yMittel <= 0.6)) return "gelaende-core moosKuppelGrund: das Mittel Y der Grund-Karte " + yMittel + " liegt außer dem Band 0,05 … 0,6 (Wald im Gegenlicht des Entwurfs) — Täter moosKuppelGrund"; // prettier-ignore
+        if (!(ms <= bauMs)) return "worlds/gelaende/boden-moos.js: die Grund-Karte baute " + ms + " ms > " + bauMs + " ms — Täter beet (moosKuppelGrund je Ecke)"; // prettier-ignore
+        return null;
+    }
     // (rein) die Kolonien der Kuppel: Saat → [{ x, z, R, Hc, vig, fert }] (cm, relativ zur Mitte), der Wurf des Entwurfs (`polyCol`)
     function moosKuppelKolonien(seed, K = MOOS_KUPPEL) {
         const rg = moosZufall(seed);
@@ -14798,6 +14899,8 @@
         moosPolster: moosPolster,
         MOOS_KUPPEL: MOOS_KUPPEL,
         moosKuppelFels: moosKuppelFels,
+        moosKuppelGrund: moosKuppelGrund,
+        moosKuppelGrundHaelt: moosKuppelGrundHaelt,
         moosKuppelKolonien: moosKuppelKolonien,
         moosKolonieTriebe: moosKolonieTriebe,
         moosKuppel: moosKuppel,
