@@ -8560,9 +8560,10 @@ class AnazhRealm_siedlung_bewohner {
         const U = KC.wegNetzZerfaellt(E);
         if (U)
             this._bruchMelden(
-                `BEWOHNER: das Wege-Netz von „${S.plan.name || "?"}" zerfällt in ${U.jetzt} Teile (vorher ${U.vorher}, ${E.naehte.length / 2} Nähte, ${U.wie}, kein freier Schritt bis ${AnazhRealm.BEWOHNER.naehtM} m · Täter: koerper-core wegNaehte, werkzeug2)`
+                `BEWOHNER: das Wege-Netz von „${S.plan.name || "?"}" zerfällt in ${U.jetzt} Teile (vorher ${U.vorher}, ${E.naehte.length / 2} Nähte, ${U.wie}, die größte trägt ${(100 * U.anteil).toFixed(1)} % der Knoten, Schwelle > ${100 * U.schwelle} %, kein freier Schritt bis ${AnazhRealm.BEWOHNER.naehtM} m · Täter: koerper-core wegNaehte, werkzeug2)`
             );
         N.teil = E.teil; // (der Teil jedes Knotens, den die Nähte ließen: `_bewohnerStrecke` liest „kein Weg“ an ihm, je Paar einmal)
+        N.haupt = E.haupt; // (die größte Komponente: an ihr allein hängt jeder Anschluss, `_bewohnerAnschluss`)
         return (S.netz = N);
     }
 
@@ -8698,17 +8699,19 @@ class AnazhRealm_siedlung_bewohner {
     // `bisM`: kein Knoten weiter als bisM trägt die Frage (das Gesetz des Rufers schließt ihn aus, `_bewohnerListe` frei) — die
     // Knoten kommen nah zuerst, der erste jenseits endet den Gang ohne eine Wand zu fragen.
     // `bauten`: nur die Bauten sind Wand (die Frage der Liste, `_bewohnerListe` frei).
-    *_bewohnerGrundGang(G, p, bisM = Infinity, bauten = false) {
+    // `nur(i)`: nur Knoten, die es trägt (der Anschluss: die größte Komponente des Netzes, `_bewohnerAnschluss`).
+    *_bewohnerGrundGang(G, p, bisM = Infinity, bauten = false, nur = null) {
         const raster = G.raster || (G.raster = AnazhRealm._knotenRaster(G.knoten));
         for (const c of raster(p.x, p.z, AnazhRealm.BEWOHNER.anschlussN)) {
             if (c.d > bisM * bisM) return null;
+            if (nur && !nur(c.i)) continue;
             if (!this._bewohnerWand(p, c.k, false, 0, bauten)) return c;
             yield;
         }
         return null;
     }
-    _bewohnerGrundAn(G, p, bauten = false) {
-        const it = this._bewohnerGrundGang(G, p, Infinity, bauten);
+    _bewohnerGrundAn(G, p, bauten = false, nur = null) {
+        const it = this._bewohnerGrundGang(G, p, Infinity, bauten, nur);
         for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
     }
 
@@ -8764,8 +8767,12 @@ class AnazhRealm_siedlung_bewohner {
     // den Bruch meldet die Strecke, wo auch kein Ausweg trägt. Bis flucht-anschluss ordnete jede Frage JEDEN Knoten des Netzes
     // (map + sort), gemerkt am Objekt des Orts — die Flucht fragt frische Punkte: an stadt-voll 1 327 Fragen je Takt, 366 ms
     // des Takts (GTX 1060, kollektiv#2 Preis p95 41,63 ms).
+    // DER ANSCHLUSS GEHT NUR AN DIE GRÖSSTE KOMPONENTE (`N.haupt`, koerper-core `wegNaehte`; Boeing 2017, OSMnx retain_all=False):
+    // bis hier hing ein Ort am nächsten freien Knoten, auch auf einer Insel hinter Mauern — Daetwert 2 302 Knoten im Netz und 19
+    // auf drei Inseln, jeder Weg von dort „kein Weg im Dorf-Plan“. Liegen beide Enden am Netz, liegen sie in einem Teil.
     _bewohnerAnschluss(N, o) {
-        const c = this._bewohnerGrundAn(N.grund, o);
+        const H = N.teil && N.haupt >= 0 ? (i) => N.teil[i] === N.haupt : null;
+        const c = this._bewohnerGrundAn(N.grund, o, false, H);
         return c ? c.i : -1;
     }
 

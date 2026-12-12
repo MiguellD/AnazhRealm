@@ -7808,24 +7808,30 @@
         }
         var neu = new Int32Array(n),
             nr = new Int32Array(m).fill(-1),
-            t = 0;
+            zahl = new Int32Array(m),
+            t = 0,
+            haupt = 0;
         for (i = 0; i < n; i++) {
             var r = finde(teil[i]);
             if (nr[r] < 0) nr[r] = t++;
             neu[i] = nr[r];
+            if (++zahl[nr[r]] > zahl[haupt]) haupt = nr[r];
         }
-        return { naehte: naehte, teil: neu, teile: t, vorher: m };
+        // DAS NETZ IST SEINE GRÖSSTE KOMPONENTE (Boeing 2017, OSMnx retain_all=False): `haupt` trägt jeden Anschluss
+        // (`_bewohnerAnschluss`), Inseln ohne freien Schritt bis zur Naht (ein Hof hinter Mauern) bleiben ohne Weg hinein
+        return { naehte: naehte, teil: neu, teile: t, vorher: m, haupt: haupt, hauptN: n ? zahl[haupt] : 0, n: n };
     }
     // DER NERV DES NETZES (die Ratsche der Zelle, werkzeug2): auf dem Ergebnis der Naht, das das Netz ohnehin rechnet — O(1). Jede
-    // Naht vereint genau zwei Teile (teile = vorher − Nähte), und das Band ist EINE Komponente (Boeing 2017). → null (still) oder
-    // { vorher, jetzt, schwelle, wie } — „zerfällt“: Teile ohne freien Schritt im Band bleiben, „zählt falsch“: die Naht log.
+    // Naht vereint genau zwei Teile (teile = vorher − Nähte), und das Netz ist seine größte Komponente (Boeing 2017, OSMnx
+    // retain_all=False) — sie trägt mehr als die Hälfte der Knoten, sonst fiele mit den Inseln das Netz selbst. → null (still)
+    // oder { vorher, jetzt, schwelle, wie } — „zerfällt“: die größte Komponente trägt ≤ ½ der Knoten, „zählt falsch“: die Naht log.
     function wegNetzZerfaellt(E) {
         var falsch = E.teile !== E.vorher - E.naehte.length / 2 || !(E.teile >= 1);
-        if (!falsch && E.teile <= 1) return null;
-        return { vorher: E.vorher, jetzt: E.teile, schwelle: 1, wie: falsch ? "zählt falsch" : "zerfällt" };
+        if (!falsch && (E.teile <= 1 || 2 * E.hauptN > E.n)) return null;
+        return { vorher: E.vorher, jetzt: E.teile, schwelle: 0.5, anteil: E.n ? E.hauptN / E.n : 0, wie: falsch ? "zählt falsch" : "zerfällt" }; // prettier-ignore
     }
     // DER SELBSTTEST: Teil 0 hinter Wänden (seine nahen Schritte 19–20 m sind zu), drei Teile 10 m auseinander — die Naht von Teil 0 aus ließ 4 Teile,
-    // die über alle lässt 2 (Teil 0 und die genähten drei), der Nerv feuert „zerfällt“ mit 4 → 2; ein freies Netz endet in 1 Teil
+    // die über alle lässt 2 (Teil 0 und die genähten drei), die größte trägt 3 von 5 und der Nerv schweigt; zwei Hälften feuern; ein freies Netz endet in 1 Teil
     // und der Nerv schweigt; eine Naht, die falsch zählt, feuert. → [] oder die Verstöße
     function wegNaehteSelbsttest() {
         var v = [],
@@ -7837,14 +7843,16 @@
         });
         if (E.teile !== 2 || E.naehte.join() !== "2,3,3,4" || E.teil.join() !== "0,0,1,1,1")
             v.push("die Naht über alle Teile lässt " + E.teile + " Teile statt 2 (Nähte " + E.naehte.join() + ")");
-        var U = wegNetzZerfaellt(E);
-        if (!U || U.vorher !== 4 || U.jetzt !== 2 || U.wie !== "zerfällt") v.push("der Nerv schweigt beim zerfallenen Netz");
+        if (E.haupt !== 1 || E.hauptN !== 3) v.push("die größte Komponente ist " + E.haupt + " mit " + E.hauptN + " statt 1 mit 3");
+        if (wegNetzZerfaellt(E)) v.push("der Nerv feuert, wo die größte Komponente 3 von 5 Knoten trägt");
+        var U = wegNetzZerfaellt({ teile: 2, vorher: 2, naehte: [], hauptN: 2, n: 4 });
+        if (!U || U.jetzt !== 2 || U.wie !== "zerfällt") v.push("der Nerv schweigt, wo keine Komponente mehr als die Hälfte trägt");
         var Q = wegNahPaare([{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 10, z: 0 }], 25),
             F = wegNaehte(Int32Array.from([0, 1, 2]), Q.ab, Q.d, function () {
                 return true;
             });
         if (F.teile !== 1 || wegNetzZerfaellt(F)) v.push("das freie Netz endet nicht in einem Teil oder der Nerv feuert");
-        if (!wegNetzZerfaellt({ teile: 1, vorher: 4, naehte: [2, 3] })) v.push("der Nerv schweigt bei einer Naht, die falsch zählt");
+        if (!wegNetzZerfaellt({ teile: 1, vorher: 4, naehte: [2, 3], hauptN: 4, n: 4 })) v.push("der Nerv schweigt bei einer Naht, die falsch zählt");
         return v;
     }
     // DER v-TE PUNKT DES RINGS vor der Tür T {ex, ez, ux, uz} (der Eingang und die Richtung hinaus, fachwerk `eingangVor`), mit den
