@@ -217,7 +217,7 @@ vehicle.userData.werk={kind:'vehicle',preset:null,seed:null};
 const gSprung=new THREE.Group();vehicle.add(gSprung);
 // DIE REIHE DER GATTUNGEN (B23a): steht ein Einspur an der Bühne, stehen die übrigen Einspur-Gattungen des Kerns neben ihm, jede
 // aus demselben Gesetz (vehicle-core `einspurPruefling`: einspurTeile + einspurRaeder) — der Vergleich der Haut auf einen Blick
-const gReihe=new THREE.Group();scene.add(gReihe);
+const gReihe=new THREE.Group();gReihe.userData.geschwister=true;scene.add(gReihe); // das eingepasste Bild blendet sie aus (werkbank-studio-ruhe STUDIO_POSE)
 function reiheBauen(){for(const c of [...gReihe.children])clear(c);const pre=VC.PRESETS[presetId];if(!(pre&&pre.fx&&pre.fx.einspur))return;let i=0;
   for(const pid in VC.PRESETS){if(pid===presetId||!(VC.PRESETS[pid].fx&&VC.PRESETS[pid].fx.einspur))continue;i++;
     const b=VC.einspurPruefling(pid);b.g.position.set(0,0,-i*1.15);gReihe.add(b.g);}

@@ -1275,6 +1275,9 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     const s0 = buehneSicht(z, e.gegenstand);
     if (!fs.existsSync(bj)) return { ...e, zahlen: z, sicht: s0, vorzug: entwurfVorzug(html) };
     const b = JSON.parse(fs.readFileSync(bj, "utf8"));
+    // eine Bühne aus den Uniforms (eigene Shader, kein Szenengraph): Öffnung und Seitenverhältnis gelten, Lage und Blick stehen im Rahmen
+    // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
+    if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
     return { ...e, zahlen: z, sicht, vorzug: entwurfVorzug(html) };
 }

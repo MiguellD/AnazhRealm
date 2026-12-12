@@ -762,7 +762,16 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
         g.drawImage(c, 0, 0, d.width, d.height);
         return g.getImageData(0, 0, d.width, d.height).data;
     };
+    // DIE GESCHWISTER (platz2 A71; Hartley & Zisserman 2004: verglichen wird nur dasselbe Objekt): was ein Studio als Reihe NEBEN das
+    // Werk stellt (`userData.geschwister`, garage gReihe), steht im eingepassten Bild nicht — ausgeblendet für die Abzüge, danach wie vorher
+    const geschw = [];
+    for (const sz of new Set([B && B.szene, q.scene].filter((x) => x && typeof x.traverse === "function")))
+        sz.traverse((o) => {
+            if (o.visible && o.userData && o.userData.geschwister) geschw.push(o);
+        });
+    for (const o of geschw) o.visible = false;
     let alt = null, n = 0, bild = null; // prettier-ignore
+    try {
     for (; n < 12; n++) {
         let ok = false;
         for (let j = 0; j < 120 && !(ok = zeichne()); j++) await takt();
@@ -772,6 +781,9 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
         if (alt && d.length === alt.length && d.every((v, i) => v === alt[i])) break;
         alt = d;
         await takt();
+    }
+    } finally {
+        for (const o of geschw) o.visible = true;
     }
     let gross = 0;
     if (merke) (window.__studioSicht = window.__studioSicht || {})[merke] = bild;
@@ -788,7 +800,7 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     }
     const d = K.getWorldDirection(new T.Vector3());
     dispatchEvent(new Event("resize"));
-    return { gross, gleich: n < 12 ? n + 1 : null, pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
+    return { gross, gleich: n < 12 ? n + 1 : null, geschwister: geschw.length, pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
 }
 // DIE SICHT DER SEITE (`bild --sicht <Name>`): ein Knopf `[data-ansicht]` der Seite (die Garage: Perspektive · Isometrie · Seite), über
 // ihren echten Weg geklickt; das Bild gilt, wenn zwei Abzüge nacheinander gleich sind (die Kugel rastet gedämpft ein). Dazu die Zeile der
