@@ -83,6 +83,12 @@ class AnazhRealm_gelaende_fern {
         const H = this._stromHalt();
         const e = this._daseinAuge();
         const [ax, az] = e ? [e.x, e.z] : [x, z];
+        // DAS NETZ DES VERLASSENEN ORTS FÄLLT (B21, gelaende-core `netzLassen`): liegt die Ankunft jenseits des Rings um den
+        // Absprung, fällt das Netz-Gedächtnis in der Seite jetzt und in jedem Faden an derselben Stelle seiner Reihe
+        if (!this._stromImRing(x, z, ax, az)) {
+            globalThis.__gelaendeCore.netzLassen();
+            this._voxelZustandPost({ type: "netz-sprung" });
+        }
         const besuch = H && H.an && this._stromImRing(x, z, H.an[0], H.an[1]) && !this._stromImRing(ax, az, H.x, H.z);
         if (H && Math.hypot(H.x - x, H.z - z) <= S.gleichM) {
             H.bis = Math.max(H.bis, st.spielZeit + S.fristS);
