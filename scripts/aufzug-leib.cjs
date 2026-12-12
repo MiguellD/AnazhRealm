@@ -52,6 +52,73 @@ function gestaltZahl(g) {
     return { gestalt: g, name: m.name, halte: m.D.floors.length, nennlast: m.P.nennlast, personen: m.D.pers, E1, E0, ohne, hautAbw, L1, buendigMm: buendig, nervInFahrt: nerv, lodMm: lod };
 }
 
+// DIE MASCHINE IN DER SICHT DES STANDBILDS (B24a): je Klasse (Kabine · Tür · Seile · Gegengewicht · Antrieb · Puffer) die
+// Fläche in Pixeln, die aus der Kamera der Bühne (artifacts/entwurf/aufzug/buehne.json: fov 34°, 830 × 420) frei liegt — die
+// der Kamera zugewandten Seiten jeder Kiste zu 5 × 5 Punkten, jeder Strahl gegen alle anderen Kisten (Slab-Test) und, mit Boden,
+// gegen die Ebene y = 0. Sichtbar heißt ≥ 4 px² frei (2 × 2 px, die kleinste Fläche, die das Bild trägt).
+const MASCHINE = { Kabine: (t) => t.welle === "aufzugKabine", "Tür": (t) => t.welle === "aufzugTuerL" || t.welle === "aufzugTuerR", Seile: (t) => t.stoff === "seil", Gegengewicht: (t) => t.welle === "aufzugGewicht", Antrieb: (t) => t.stoff === "antrieb" || t.teil === "bremse", Puffer: (t) => t.stoff === "puffer" };
+function kisteVon(t) {
+    const p = t.geo.attributes ? t.geo.attributes.position.array : t.geo.position || t.geo.p,
+        a = [Infinity, Infinity, Infinity],
+        b = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) (a[k] = Math.min(a[k], p[i + k])), (b[k] = Math.max(b[k], p[i + k]));
+    return { a, b, t };
+}
+function trifft(o, d, K, tMax) {
+    let t0 = 1e-4,
+        t1 = tMax;
+    for (let k = 0; k < 3; k++) {
+        if (Math.abs(d[k]) < 1e-12) {
+            if (o[k] < K.a[k] || o[k] > K.b[k]) return false;
+            continue;
+        }
+        let u = (K.a[k] - o[k]) / d[k],
+            v = (K.b[k] - o[k]) / d[k];
+        if (u > v) [u, v] = [v, u];
+        t0 = Math.max(t0, u);
+        t1 = Math.min(t1, v);
+        if (t0 > t1) return false;
+    }
+    return true;
+}
+function maschineSicht(m, boden) {
+    const B = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../artifacts/entwurf/aufzug/buehne.json"), "utf8")),
+        cam = B.kamera.ort,
+        H = B.hoch,
+        fov = B.fov * (Math.PI / 180),
+        K = FC.aufzugTeile(m, true, null).map(kisteVon),
+        aus = {};
+    Object.keys(MASCHINE).forEach((name) => {
+        let px = 0;
+        K.forEach((Q) => {
+            if (!MASCHINE[name](Q.t)) return;
+            for (let ax = 0; ax < 3; ax++) {
+                const s = cam[ax] > Q.b[ax] ? 1 : cam[ax] < Q.a[ax] ? -1 : 0;
+                if (!s) continue;
+                const u = (ax + 1) % 3,
+                    v = (ax + 2) % 3,
+                    fl = (Q.b[u] - Q.a[u]) * (Q.b[v] - Q.a[v]);
+                for (let i = 0; i < 5; i++)
+                    for (let j = 0; j < 5; j++) {
+                        const P = [0, 0, 0];
+                        P[ax] = s > 0 ? Q.b[ax] : Q.a[ax];
+                        P[u] = Q.a[u] + ((i + 0.5) / 5) * (Q.b[u] - Q.a[u]);
+                        P[v] = Q.a[v] + ((j + 0.5) / 5) * (Q.b[v] - Q.a[v]);
+                        const d = [P[0] - cam[0], P[1] - cam[1], P[2] - cam[2]],
+                            L = Math.hypot(d[0], d[1], d[2]);
+                        if (boden && P[1] < -1e-6 && cam[1] > 0) continue; // die Ebene y = 0 deckt alles darunter
+                        if (K.some((R) => R !== Q && trifft(cam, d, R, 1 - 1e-6))) continue;
+                        const cos = Math.abs(d[ax]) / L,
+                            pxM = H / (2 * L * Math.tan(fov / 2));
+                        px += (fl / 25) * cos * pxM * pxM;
+                    }
+            }
+        });
+        aus[name] = px;
+    });
+    return aus;
+}
+
 function selbsttest() {
     const m = FC.aufzugMass(1),
         L = (FC.aufzugLauf(m, 0), m.__lauf),
@@ -60,7 +127,11 @@ function selbsttest() {
     const still = A.fahrtHaelt(b.pl, m.D.floors[b.b], 0),
         feuert = A.fahrtHaelt(b.pl, m.D.floors[b.b] + 0.02, 0);
     if (still || !feuert) throw new Error("aufzug-leib Selbsttest: der Nerv schweigt am Bruch oder feuert am Ziel");
-    return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still";
+    // der Nerv der Maschine: eine Treibscheibe mit D/d 30 (< 40, EN 81-20 5.5.2.2.1) feuert, das Maß des Kerns schweigt
+    if (!A.maschineHaelt) throw new Error("aufzug-leib: AUFZUG.maschineHaelt fehlt im Export");
+    const D2 = Object.assign({}, m.D, { trag: Object.assign({}, m.D.trag, { rTreib: (30 * m.D.trag.d) / 2 }) });
+    if (A.maschineHaelt(m.D, m.P) || !A.maschineHaelt(D2, m.P)) throw new Error("aufzug-leib Selbsttest: maschineHaelt schweigt am Bruch oder feuert am Maß");
+    return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still · Nerv maschineHaelt: D/d 30 feuert, das Maß des Kerns still";
 }
 
 const R = [1, 2, 3, 4, 5, 6].map(gestaltZahl);
@@ -73,5 +144,13 @@ else {
     // das Maß der REF (aufzug-schild/001: Kabinenschild 280 kg) durch DASSELBE derive: EN 81-20 rechnet 75 kg je Person
     const Q = A.derive(Object.assign({}, FC.aufzugMass(4).P, { nennlast: 280 }));
     console.log(`REF 280 kg -> ${Q.pers} Personen (Schild 4 zu 70 kg, EN 81-20 75 kg)`);
+    const m1 = FC.aufzugMass(1),
+        Dd = (2 * m1.D.trag.rTreib) / m1.D.trag.d; // TRAGK trägt d in Metern
+    console.log(`Treibscheibe D/d ${Dd.toFixed(1)} (Soll >= 40, EN 81-20 5.5.2.2.1)`);
+    [true, false].forEach((boden) => {
+        const S = maschineSicht(m1, boden),
+            n = Object.values(S).filter((px) => px >= 4).length;
+        console.log(`MASCHINE in Sicht ${boden ? "mit Boden y=0" : "ohne Boden (Entwurf)"} ${n} von 6 · ` + Object.entries(S).map(([k, px]) => `${k} ${px.toFixed(0)} px²`).join(" · "));
+    });
     console.log(selbsttest());
 }
