@@ -1269,7 +1269,14 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     if (!e) return null;
     const html = fs.readFileSync(e.html, "utf8");
     const z = buehneZahlen(nurCode(html));
-    return { ...e, zahlen: z, sicht: buehneSicht(z, e.gegenstand), vorzug: entwurfVorzug(html) };
+    // ZUERST DIE BÜHNE DER SEITE (A71; Hartley & Zisserman 2004: P = K[R|t], 11 Freiheiten — die Kamera, die das Bild NAHM, nicht die
+    // im Quelltext): `entwurf bild` las sie zur Laufzeit im Rahmen der Schauseite und legte buehne.json + maske.png neben bild.jpg
+    const bj = path.join(path.dirname(e.bild), "buehne.json");
+    const s0 = buehneSicht(z, e.gegenstand);
+    if (!fs.existsSync(bj)) return { ...e, zahlen: z, sicht: s0, vorzug: entwurfVorzug(html) };
+    const b = JSON.parse(fs.readFileSync(bj, "utf8"));
+    const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
+    return { ...e, zahlen: z, sicht, vorzug: entwurfVorzug(html) };
 }
 // DIE WAHL DES ENTWURFS (platz3 A71; Hartley & Zisserman 2004: ein Bildabgleich gilt nur über Korrespondenzen DESSELBEN Objekts —
 // ohne sie ist jede Überdeckung bedeutungslos): die Reihe neben artifacts/entwurf/<g>/bild.jpg zeigt <g> oder sie nennt keine Zahl

@@ -1,0 +1,57 @@
+{
+ "quelle": "seite",
+ "fov": 34,
+ "aspect": 1.4222,
+ "az": 39.4,
+ "el": 10.2,
+ "abstand": 16.75,
+ "ziel": [
+  0.6,
+  10.22,
+  -0.56
+ ],
+ "schau": 0,
+ "werk": false,
+ "groesse": [
+  4.8,
+  19.9,
+  4.8
+ ],
+ "kamera": {
+  "ort": [
+   11.06,
+   11.55,
+   13.47
+  ],
+  "ziel": [
+   0.6,
+   8.57,
+   0.73
+  ]
+ },
+ "sonne": {
+  "az": 49.4,
+  "hoehe": 67.5,
+  "staerke": 2.4
+ },
+ "licht": {
+  "az": 10,
+  "el": 67.5
+ },
+ "weg": 97,
+ "breit": 1280,
+ "hoch": 900,
+ "maske": {
+  "datei": "maske.png",
+  "W": 1280,
+  "H": 900,
+  "flaeche": 0.124,
+  "umriss": [
+   0.195,
+   0.003,
+   0.591,
+   1
+  ],
+  "ganz": false
+ }
+}
