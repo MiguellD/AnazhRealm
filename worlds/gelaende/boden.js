@@ -780,6 +780,20 @@
             }),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
+        // DAS MEEREIS DER BÜHNE (B18 platz1 12.12.): der See sinkt auf den Spiegel des Meeres (`_eisLinien().wl`) — dort deckt ihn,
+        // wie jedes Meer der Welt, die EINE Dicke des Gesetzes (gelaende-core `meerEis` → Uniform `eisMeer`, Schreiber
+        // `_dayNightApplyWaterMaterials` je Bild) mit dem Schollen-Feld des Kerns (planet-core `meerSchollen`); `phase` springt die Dicke
+        meer: () =>
+            STUDIO.buehne.engine().then((wirt) => {
+                const see = STUDIO.szene.getObjectByName("boden-see");
+                const E = wirt._eisLinien();
+                see.position.y = E.wl - stand.seePegel;
+                see.updateMatrixWorld(true);
+                stand.meer = { wl: E.wl, h: +E.meer.toFixed(3), ...globalThis.__planetCore.meerSchollen(E.meer) };
+                STUDIO.wecke();
+                window.__g = see;
+                return see;
+            }),
         // die Lava der Bühne (`lava`): ein Guss an `LAVA_ORT`, `s` Sekunden alt
         lava: (s, ort) =>
             (gelegt || STUDIO.buehne.engine()).then(() => STUDIO.buehne.engine()).then((wirt) => lava(wirt, s, ort)),
