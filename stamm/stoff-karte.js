@@ -1156,7 +1156,9 @@ class AnazhRealm_stoff_karte {
                 continue;
             }
             // an gespannter Leine nur die begonnene Karte
-            if (!(at.offen && at.offen.z === z) && (nurHalbe || (jeKarte && this._karteLeineStraff(at)))) break;
+            // (A46c) jede Karte fragt die Leine: an voller Leine der Bilder trägt dieses Bild nur die eine, die es begann
+            if (!(at.offen && at.offen.z === z) && (nurHalbe || this._karteLeineStraff(at))) break;
+            if (this._gpuLeine) at.beginnBild = this._gpuLeine.gerendert;
             const e = this._karteWeltBacken(at, z, bis);
             if (buch) this._karteWechselWarte(buch, z, e);
             if (jeKarte) binden();
@@ -1193,7 +1195,12 @@ class AnazhRealm_stoff_karte {
     _karteLeineStraff(at) {
         const L = this._gpuLeine;
         if (!L || !this._gpuLeineQueue()) return false;
-        return (at.imFlug | 0) > 0 || L.imFlug > AnazhRealm.GPU_FRAMES_IM_FLUG;
+        return AnazhRealm.karteLeineStraff(
+            at.imFlug,
+            L.imFlug,
+            AnazhRealm.GPU_FRAMES_IM_FLUG,
+            at.beginnBild === L.gerendert
+        );
     }
     // … was sie zeichnete, bindet sich an die Leine der Bilder (das Buch der GPU, das nächste Bild wartet) UND an ihren Platz — die
     // Ansichten an `imFlug` (die nächste Karte beginnt erst nach ihnen), die Scheiben der Ablage an `scheibenImFlug` (`_tickKarteWelt`):
@@ -1348,6 +1355,12 @@ class AnazhRealm_stoff_karte {
             this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu} · gebacken ${W.gebacken}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
         }
         // DER NERV DER SCHEIBE (`karteBlickRiss`): die Karte im Blick lief mehr als jeden zweiten Takt ohne Frist — EINMAL je Wechsel
+        // DER NERV DES LEERLAUFS (`karteLeerlaufRiss`, A46c): mehr als jeder zweite Takt stand an der Leine — EINMAL je Wechsel
+        const leer = !W.leerRiss && o.imSchirm > 0 && AnazhRealm.karteLeerlaufRiss(buch.takte, buch.leine);
+        if (leer) {
+            W.leerRiss = true;
+            this._bruchMelden(`KARTE IM LEERLAUF: ${leer} · Schwelle 0,5 (glTFast 2024: jedes Bild arbeitet) · Täter: stamm/stoff-karte.js _karteLeineStraff`); // prettier-ignore
+        }
         const ohne = !W.blickRiss && o.imSchirm > 0 && AnazhRealm.karteBlickRiss(buch.takte, buch.frist);
         if (ohne) {
             W.blickRiss = true;
@@ -3220,6 +3233,21 @@ AnazhRealm.karteBlickRiss = (takte, frist) =>
     takte >= 100 && frist / takte > 0.5
         ? `Karte im Blick ohne Scheibe: frist ${frist | 0} von ${takte | 0} Takten`
         : "";
+// DIE LEINE DER KARTE (A46c, rein): gespannt, solange der letzte Auftrag der Karte unterwegs ist — oder die Leine der Bilder voll
+// ist UND dieses gezeichnete Bild schon eine Karte begann. Bis hier hielt die volle Leine jeden Beginn: auf einer Welt, deren Bild die
+// GPU füllt (Radeon), wartete der Wechsel 20 s im Schirm bei 0,9 s Arbeit. Unity glTFast 2024 (TimeBudgetPerFrame 0,5 der Bildzeit):
+// jedes Bild trägt Arbeit, der Rest geht ins nächste — so trägt jedes gezeichnete Bild eine Karte, nie mehr (wie die Gabe der Ablage)
+AnazhRealm.karteLeineStraff = (karteImFlug, bilderImFlug, grenze, bildBegann) =>
+    (karteImFlug | 0) > 0 || (bilderImFlug > grenze && bildBegann === true);
+// DAS WARTEN DES WECHSELS (A46c, rein): die Takte des Wechsels und wofür sie ohne Karte standen (Leine · Frist · Platte · L1 · Bühne)
+AnazhRealm.karteWarteZeile = (b) =>
+    b && b.takte > 0
+        ? ` · Takte ${b.takte | 0}: Leine ${b.leine | 0} · Frist ${b.frist | 0} · Platte ${b.platte | 0} · L1 ${b.l1 | 0} · Bühne ${b.buehne | 0}`
+        : "";
+// DER NERV DES LEERLAUFS (A46c, rein, O(1)): standen mehr als die Hälfte der Takte an der Leine, arbeitet der Wechsel nicht in jedem
+// Bild (Schwelle 0,5 — glTFast 2024: jedes Bild arbeitet bis zur Hälfte seiner Zeit)
+AnazhRealm.karteLeerlaufRiss = (takte, leine) =>
+    takte >= 100 && leine / takte > 0.5 ? `Wechsel im Leerlauf: Leine ${leine | 0} von ${takte | 0} Takten` : "";
 // DIE ZEILE DES WECHSELS (A46a, rein): ein Wechsel MIT Neubau (`gebacken` > 0) trägt das Soll — die Karten im Schirm gelegt bis
 // `imSchirmS` ≤ 10 s (Nielsen 1993, Grenze der Aufmerksamkeit 10 s); einer ohne Neubau kam aus dem Gedächtnis (Platte, Schicht) und
 // trägt keins: A46 schloss an einem solchen (neu 55, gebacken 0, 0,6 s), während derselbe Wechsel mit Neubau 80,1 s brauchte
@@ -3230,6 +3258,7 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
     (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`) +
     AnazhRealm.karteArbeitJeKarte(W.buch, gebacken) +
+    AnazhRealm.karteWarteZeile(W.buch) +
     (W.jeBild
         ? ` · Karte je Bild ${W.jeBild.cpu.toFixed(1)} ms Haupt-Faden · ${W.jeBild.gpu.toFixed(1)} ms GPU · Bild ${W.jeBild.bildMs.toFixed(1)} ms` +
           ` (vorher ${W.jeBild.vor | 0}) · ${W.jeBild.jeS.toFixed(1)} Bilder/s`
@@ -3505,6 +3534,28 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("provoziert (frist 900 von 1 507): der Nerv der Scheibe schweigt");
     if (AnazhRealm.karteBlickRiss(1507, 300) || AnazhRealm.karteBlickRiss(50, 49))
         f.push("der Nerv der Scheibe feuert ohne Bruch (300 von 1 507 · 49 von 50)");
+    // (A46c) die Leine: volle Leine der Bilder hält erst die ZWEITE Karte desselben Bilds, der Auftrag unterwegs hält immer
+    if (
+        AnazhRealm.karteLeineStraff(0, 4, 2, false) ||
+        !AnazhRealm.karteLeineStraff(0, 4, 2, true) ||
+        !AnazhRealm.karteLeineStraff(1, 0, 2, false)
+    )
+        f.push(
+            "die Leine der Karte: volle Leine sperrt den ersten Beginn des Bilds oder lässt den zweiten / den Auftrag unterwegs durch"
+        );
+    if (
+        !AnazhRealm.karteLeerlaufRiss(1507, 1200) ||
+        AnazhRealm.karteLeerlaufRiss(1507, 400) ||
+        AnazhRealm.karteLeerlaufRiss(50, 49)
+    )
+        f.push(
+            "der Nerv des Leerlaufs: schweigt provoziert (1 200 von 1 507) oder feuert ohne Bruch (400 von 1 507 · 49 von 50)"
+        );
+    if (
+        !/Leine 7 · Frist 2/.test(AnazhRealm.karteWarteZeile({ takte: 12, leine: 7, frist: 2 })) ||
+        AnazhRealm.karteWarteZeile(null) !== ""
+    )
+        f.push("die Zeile des Wartens nennt die Takte je Grund nicht");
     if (!/Takt stand 1200 ms$/.test(AnazhRealm.karteWechselZeile({ ...WZ, standMs: 1200 }, 62)))
         f.push("karteWechselZeile nennt nicht, wie lange der Takt stand");
     // A46b: die Arbeit je Bild (Radeon: 13 Bilder/s, 10 ms Scheibe) · die Scheibe als Anteil der Bildzeit · der Nerv der Arbeit
