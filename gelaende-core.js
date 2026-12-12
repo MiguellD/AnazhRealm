@@ -1099,7 +1099,37 @@
     // aus (Heimsath et al. 1997, Nature 388: der Boden dünnt mit der Krümmung und Steile; Catani et al. 2010: über ≈ 40° Fels) —
     // wo kein Boden liegt, rutscht keiner
     function hangTiefe(tan) {
-        return HANG.bodenM * (1 - glatt(HANG.felsTan[0], HANG.felsTan[1], tan));
+        return HANG.bodenM * (1 - felsFrei(1 - 1 / Math.sqrt(1 + tan * tan)));
+    }
+    // DIE FREILEGUNG DES FELSES (B19, GLIED D1/Boden): EIN Gesetz für jeden Leser — der Stoff je Ecke und am Punkt
+    // (`felsStoff`, `felsStoffPunkt`), das Fragment und der Schnee (`FELS_FREI_ST` im Knoten), die Platzierung
+    // (`_rockExposureAt`) und der Hangboden (`hangTiefe`). Über der Steile st = 1 − ny glatt von 0 bei 35° auf 1 bei 45°
+    // (`HANG.felsTan`). Quelle: Catani et al. 2010, ESPL 35: über ≈ 40° Fels; DiBiase et al. 2012, ESPL 37: entblößt ab 30°, Modus 37°.
+    const FELS_FREI_ST = Object.freeze(HANG.felsTan.map((t) => 1 - 1 / Math.sqrt(1 + t * t)));
+    function felsFrei(st) {
+        return glatt(FELS_FREI_ST[0], FELS_FREI_ST[1], st);
+    }
+    // DER NERV DER FREILEGUNG (die Ratsche in `felsStoff`): von den Ecken unter dem Himmel steiler als 45° (die Quelle, nicht
+    // `HANG.felsTan` — stellt jemand das Gesetz flacher oder steiler, reißt er) trägt jede den vollen Fels? → null still, sonst
+    // { wert, schwelle }
+    const FELS_FREI_BAND = Object.freeze({ st: 1 - Math.cos(Math.PI / 4), traegt: 0.99 });
+    function felsFreiHaelt(steil, traegt) {
+        if (!(steil > 0)) return null;
+        const q = traegt / steil;
+        return q >= FELS_FREI_BAND.traegt ? null : { wert: q, schwelle: FELS_FREI_BAND.traegt };
+    }
+    // DER SELBSTTEST: 34° ohne Fels, 40° die Hälfte (0,5 ± 0,1), 46° voller Fels; die halbe Wand feuert, die volle und
+    // keine Wand bleiben still. → [] oder die Verstöße
+    function felsFreiHaeltSelbsttest() {
+        const v = [];
+        const w = (g) => felsFrei(1 - Math.cos((g * Math.PI) / 180));
+        if (w(34) !== 0) v.push(`34° trägt Fels ${w(34).toFixed(3)} statt 0`);
+        if (!(Math.abs(w(40) - 0.5) <= 0.1)) v.push(`40° trägt ${w(40).toFixed(3)} statt 0,5 ± 0,1 (Catani 2010)`);
+        if (w(46) !== 1) v.push(`46° trägt ${w(46).toFixed(3)} statt 1`);
+        if (!felsFreiHaelt(10, 5)) v.push("die halbe Wand feuert nicht");
+        if (felsFreiHaelt(10, 10)) v.push("die volle Wand feuert");
+        if (felsFreiHaelt(0, 0)) v.push("ohne Wand feuert");
+        return v;
     }
     // DIE BILANZ VON ABTRAG UND ABLAGE (planet.relief.wandel#1, C56) — Exner 1925: was die Sohle verliert, trägt der Fuß,
     // (1 − λ)·∂η/∂t = −∇·q_s; kein Korn entsteht, keins verschwindet. EIN Gitter (`schrittM`) über den Kreisen ALLER Edits samt
@@ -9421,11 +9451,11 @@
     // Chunk-Bau und reicht ihn per Transfer, der Haupt-Thread rechnet ihn nur im Sync-Bau): die Säulen-Farbe C ist eine Funktion
     // von (x, z); wo das Netz Fels ist, trägt der Vertex den Fels-Stoff (`felsFarbe`: Pakete, Rinde an konvexen Kanten aus der
     // Krümmung des Netzes, Mulden, Flechte am trockenen Licht, Moos am feuchten Sims). Das Gewicht je Vertex: was den Himmel
-    // nicht sieht (1 − H, die Höhle), was steil steht (die Steile der Normale über `rockLo` … `rockHi`) und darunter der Schutt
+    // nicht sieht (1 − H, die Höhle), was steil steht (die Steile der Normale, `felsFrei`: 35° … 45°) und darunter der Schutt
     // des Schicht-Gesetzes (`hoehe(…, aus).schutt` auf einem Gitter der Kante `schuttGitter` über die Vertices unter dem Himmel,
     // die steiler als `schuttKandidat` stehen, bilinear gelesen; × `schutt`), je das größere. Die Krümmung nur an Fels und Höhle
     // (der Schutt bricht, er rundet nicht), die Feuchte EINMAL je Netz am Schwerpunkt seines Felsens unter dem Himmel.
-    // L die Gelände-Lage · B `felsBasis` · o { rockLo, rockHi, schuttKandidat, schuttGitter, schutt, fuss } · P N I das Netz
+    // L die Gelände-Lage · B `felsBasis` · o { schuttKandidat, schuttGitter, schutt, fuss } · P N I das Netz
     // (n Vertices) · H `himmelsSicht` (null: alles unter dem Himmel) · C die Säulen-Farbe (wird zum Stoff gemischt) ·
     // feuchte(x, z, y) die Feuchte des Wirts. → { schutt: Float32Array(n) (das Gewicht des Schutts, der Detail-Term legt sein
     // Korn auf), feuchte (womit das Moos gerechnet wurde; undefined ohne Fels) }.
@@ -9561,6 +9591,8 @@
         const moos = moosErde(L, P, N, H, C, n, feuchte, km, o.fuss, moosW);
         const W = new Float32Array(n);
         const KM = new Uint8Array(n);
+        // der Zeuge der Freilegung (`felsFreiHaelt`): Ecken unter dem Himmel steiler als die Quelle · davon mit vollem Fels
+        const frei = [0, 0];
         let EA = null;
         let jeder = 0;
         let kante = 0;
@@ -9570,7 +9602,11 @@
             sn = 0;
         for (let i = 0; i < n; i++) {
             const st = 1 - N[3 * i + 1];
-            const wr = felsSteile(o, st);
+            const wr = felsFrei(st);
+            if (st >= FELS_FREI_BAND.st && (!H || H[i] >= 1)) {
+                frei[0]++;
+                if (wr >= 0.99) frei[1]++;
+            }
             const hs = H && H[i] < 1 ? 0 : hangSchutt(P[3 * i], P[3 * i + 2], st);
             const ew = EW ? EW[i] : 0;
             const ws = felsSchutt(o, wr, ew, SW[i], hs);
@@ -9617,7 +9653,7 @@
                 C[3 * i + 2] += (E[2] - t[2]) * e;
             }
         }
-        return { schutt: SW, feuchte: fe, moos, moosW };
+        return { schutt: SW, feuchte: fe, moos, moosW, frei };
     }
     // DER BODEN UNTER DER DECKE (relief4, Wort des Schöpfers 5.12.: „beim Graben wird einfach das darübergelegte Pflaster wieder
     // drauf gelegt, nicht der echte Boden darunter"): wo ein Edit die Fläche des Gesetzes öffnet oder überschüttet, liegt das
@@ -10327,18 +10363,12 @@
         }
         return zahl;
     }
-    // Das Gewicht des Felsens aus der Steile st (1 − ny): voll ab `rockHi`, 0 bis `rockLo` (der Fels-Stoff je Vertex und am Punkt).
-    function felsSteile(o, st) {
-        let t = (st - o.rockLo) / (o.rockHi - o.rockLo);
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        return t * t * (3 - 2 * t);
-    }
     // DER SCHUTT AM STEILEN (karte2.planet.relief.boden#1): wo der Hang die Erde nicht mehr hält, liegt der Schutt frei — unter
     // 30° ist der Fels kaum entblößt, darüber steigt der entblößte Anteil steil mit der Neigung, und Schutt-Keile im Schüttwinkel
     // halten die häufigste Neigung nahe 37° (DiBiase, Heimsath & Whipple 2012, ESPL 37:855, der Index der Entblößung geeicht an
     // Panorama-Fotos von 500 km² LiDAR der San Gabriel Mountains; der Schüttwinkel des Gerölls 35 … 40°, Statham 1976). Der
     // Anteil `hangSchuttAnteil(st)` der Fläche bei der Steile st (1 − ny) ist 0 bis `ab`° und 1 ab `voll`°, dazwischen glatt;
-    // jenseits von `rockLo` trägt ihn der Fels (`felsSteile`). Er liegt in FLECKEN, nie als grauer Schleier: `hangSchutt(x, z, st)`
+    // jenseits von 35° trägt ihn der Fels (`felsFrei`). Er liegt in FLECKEN, nie als grauer Schleier: `hangSchutt(x, z, st)`
     // ist 1, wo das Rauschen der Kante `lambda` m unter seinem Quantil des Anteils liegt (das Quantil aus der Verteilung des
     // Rauschens selbst, beim Laden aus `HANG_SCHUTT.proben` Proben gezogen) — das Mittel der Flecken IST der Anteil.
     const HANG_SCHUTT = Object.freeze({ ab: 30, voll: 50, lambda: 9, oktave: 0.35, rand: 0.03, proben: 4096 });
@@ -10383,7 +10413,7 @@
     // bis die Linie von ihrer Krone den Schattenwinkel unterschreitet: Evans & Hungr (1993, Can. Geotech. J. 30:620) messen an
     // 16 Steinschlag-Hängen den Schattenwinkel (Fuß der Wand → Ende des Schutts) 27,5° im Mittel, 22° am weitesten. Die Wand ist der
     // Hang, an dem der Schutt voll liegt (`HANG_SCHUTT.voll` 50°, über einen Schritt von 2 m mit Detail gemessen — die Heimat trägt
-    // im Höhenfeld keine Fels-Wand über 55°, `felsSteile`); der Fächer ist 1, wo ein Punkt der Wand bergauf (Richtung des Gefälles,
+    // im Höhenfeld selten eine Fels-Wand über 45°, `felsFrei`); der Fächer ist 1, wo ein Punkt der Wand bergauf (Richtung des Gefälles,
     // bis `reichweite` m) über `schatten` ± `rand` Grad über dem Punkt steht. Leser: `felsStoff` (das Gitter der Wand, gedeckelt
     // `gitterMax`² Punkte, nur auf Vertices steiler als `schuttKandidat`) und `felsStoffPunkt` (dieselbe Schwelle) — der Fächer
     // geht in den Schutt der Natur ein (`felsSchutt` `sw`, × `schutt` wie der Schutthang).
@@ -10464,7 +10494,7 @@
             C[1] += (M[1] - C[1]) * wm;
             C[2] += (M[2] - C[2]) * wm;
         }
-        const wr = istFern ? 0 : felsSteile(o, st);
+        const wr = istFern ? 0 : felsFrei(st);
         if (!istFern) hoehe(L, x, z, false, _felsPunktAus);
         const sh = istFern ? fern : _felsPunktAus.schutt > 0 ? _felsPunktAus.schutt : 0;
         // der Fächer unter der Wand (`schuttFaecher`), wie am Vertex nur steiler als `schuttKandidat`
@@ -14402,6 +14432,10 @@
         HANG: HANG,
         hangBoden: hangBoden,
         hangTiefe: hangTiefe,
+        FELS_FREI_ST: FELS_FREI_ST,
+        felsFrei: felsFrei,
+        felsFreiHaelt: felsFreiHaelt,
+        felsFreiHaeltSelbsttest: felsFreiHaeltSelbsttest,
         BILANZ: BILANZ,
         bilanzEdits: bilanzEdits,
         kegelStufe: kegelStufe,

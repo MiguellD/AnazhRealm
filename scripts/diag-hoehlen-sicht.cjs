@@ -1519,7 +1519,7 @@ const server = statikServer();
                         wf.streuung = m > 0 ? +(s / m).toFixed(3) : 0;
                     }
                     for (let i = 0; i < nV; i++) {
-                        if (naht[i] || HA.getX(i) < 0.999 || 1 - N3[3 * i + 1] < G.rockHi) continue;
+                        if (naht[i] || HA.getX(i) < 0.999 || 1 - N3[3 * i + 1] < globalThis.__gelaendeCore.FELS_FREI_ST[1]) continue;
                         kl.steil++;
                         pruefe(i, HA.getX(i), kl);
                     }
