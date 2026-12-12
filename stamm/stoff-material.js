@@ -2520,7 +2520,16 @@ class AnazhRealm_stoff_material {
                             1,
                             _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6))
                         );
-                        _baseN = _baseN.sub(_grad.mul(_kappe));
+                        const _gEff = _grad.mul(_kappe);
+                        _baseN = _baseN.sub(_gEff);
+                        // DIE FLÄCHE DES KIPPS (Schüssler et al. 2017 „Microfacet-based Normal Mapping“: die gekippte Facette
+                        // trägt √(1+|∇h|²) Fläche je Schirm-Fläche, ohne sie verliert die Normal-Karte Energie): (n − ∇h)·L im
+                        // Mittel einer Periode = n·L — der Körper wirft Licht und Schatten, das Mittel der Wand bleibt hell.
+                        if (mat.colorNode)
+                            mat.colorNode = _Tn.vec4(
+                                mat.colorNode.rgb.mul(_Tn.sqrt(_Tn.dot(_gEff, _gEff).add(1))),
+                                mat.colorNode.a
+                            );
                         _felsReliefGelesen = true;
                     }
                     // DIE PFÜTZE (wetter.K2, `_pfuetzeKnoten`): ihr Spiegel steht waagrecht über der Mulde, im Regen kippen ihn die
