@@ -945,20 +945,26 @@ class AnazhRealm_siedlung_menge {
         }
         return true;
     }
+    // DER BODEN ZUERST, AM HÖCHSTEN STRAHL (platz2 12.12., Lloyd & Egbert 2002): die Proben stehen vom Kopf abwärts (`SICHT.proben`
+    // fallend), und der Boden ist monoton in der Höhe des Ziels — an jeder Stelle t liegt der tiefere Strahl unter dem höheren;
+    // verdeckt der Kamm den Kopf, verdeckt er jede tiefere Probe: verborgen, ehe ein Bau gefragt ist (`_blockerLaengs` geht nie).
+    // Bis hier ging jeder hinter dem Hang durch die Blocker-Zellen und zweimal über den Boden.
     _sichtFrei(x, y, z, h, K) {
         const E = K.auge;
+        const [dx, dz] = [x - E.x, z - E.z];
+        const L = Math.hypot(dx, dz);
+        if (!(L > 0.5)) return true;
+        const pr = AnazhRealm.SICHT.proben;
+        if (!this._sichtUeberBoden(E, dx, y + pr[0] * h - E.y, dz, L)) return false;
         const kand = this._sichtKand || (this._sichtKand = []);
         const P = this._sichtP || (this._sichtP = { x: 0, z: 0 });
         [P.x, P.z] = [x, z];
         kand.length = 0;
         this._blockerLaengs(E, P, 0, 0, kand);
-        const [dx, dz] = [x - E.x, z - E.z];
-        const L = Math.hypot(dx, dz);
-        if (!(L > 0.5)) return true;
         const tEnde = 1 - 0.5 / L;
-        for (const a of AnazhRealm.SICHT.proben) {
-            const dy = y + a * h - E.y;
-            let frei = this._sichtUeberBoden(E, dx, dy, dz, L);
+        for (let j = 0; j < pr.length; j++) {
+            const dy = y + pr[j] * h - E.y;
+            let frei = j === 0 || this._sichtUeberBoden(E, dx, dy, dz, L);
             for (let i = 0; frei && i < kand.length; i++) {
                 const ent = kand[i];
                 if (!ent.blockerAABBs || ent._verkehrFaehrt || this._istNatur(ent)) continue;
@@ -1045,9 +1051,14 @@ class AnazhRealm_siedlung_menge {
         const alter = (a, c) => (a.sichtFrei ? a.sichtFrei.gen : -1) - (c.sichtFrei ? c.sichtFrei.gen : -1);
         if (!alt0) offen.sort(alter);
         else if (offen.length > alt0) offen.splice(alt0, offen.length - alt0, ...offen.slice(alt0).sort(alter));
-        const bis = performance.now() + F.freiMs;
+        // EINE Frist je Bild für alle Siedlungen (`sichtRate`, Epic BudgetMs): jede Siedlung trägt mindestens einen Strahl
+        const T = this._bauFristBuch;
+        const R = AnazhRealm.sichtRate(this._sichtRateBuch || (this._sichtRateBuch = {}), T ? T.nr : NaN, performance.now(), F.freiMs); // prettier-ignore
         let i = 0;
-        for (; i < offen.length && (i === 0 || performance.now() < bis); i++) {
+        for (; i < offen.length; i++) {
+            const spaet = performance.now() >= R.bis;
+            if (spaet && i > 0) break;
+            if (spaet) R.nach++;
             const b = offen[i];
             const g = b.leib;
             const s = g.scale.y || 1;
@@ -1060,6 +1071,11 @@ class AnazhRealm_siedlung_menge {
         }
         S.sichtOffen = i < offen.length; // (die Frist riss: der nächste Takt trägt den Rest weiter)
         if (S.sichtOffen) S.sichtRest = offen.slice(i);
+        const grund = AnazhRealm.sichtRateNerv(R);
+        if (grund && !R.gemeldet) {
+            R.gemeldet = true;
+            this._bruchMelden(`SICHT ÜBER DER FRIST: die Verdeckung von „${S.plan.name || S.key}“ — ${grund} · Täter: stamm/siedlung-menge.js (_bewohnerSichtTakt)`); // prettier-ignore
+        }
         return anders;
     }
     // DAS URTEIL DES SCHIRMS WECHSELT (`_bewohnerSichtTakt`): wer aus dem Ungezeigten in den Schirm tritt, ist ein Ereignis — die
@@ -1223,8 +1239,38 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // ===== ATLAS · Siedlung/menge — Außen-Konstanten =====
 // DIE SICHT (`_sieht`, bewohner4): `drehRad` weitet die Kugel je Meter Ferne (≈ 7°: die Drehung eines Takts bei schnellem Blick),
 // `proben` die Anteile der Körperhöhe, an denen der Strahl fragt (Mitte, Kopf), `freiNeuM` so weit wandern Auge oder Leib, bis
-// die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je Takt und Siedlung
-AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.5, 0.92]), freiNeuM: 0.5, freiMs: 0.6, bodenSchrittM: 3, bodenProben: 24 }); // prettier-ignore
+// die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je BILD über alle Siedlungen (platz2 12.12.; bis hier je Takt und
+// Siedlung 0,6 ms: am Hang bei Tag 0,87 ms je Bild), `proben` fallend (der Kopf zuerst: der Boden ist monoton, `_sichtFrei`)
+// Band: Epic, Animation Budget Allocator (UE5, 2022): a.Budget.BudgetMs 1,0 ms je Bild für alle Agenten, nicht je Gruppe.
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiMs: 0.45, bodenSchrittM: 3, bodenProben: 24 }); // prettier-ignore
+// DIE RATE DER SICHT JE BILD (rein): `R` das Buch, `bild` die Nummer des Takts (`_bauFristBuch.nr`; NaN: jeder Ruf seine Frist),
+// `jetzt` ms — ein neues Bild setzt die Frist `bis` und leert die Zähler (`nach`: Strahlen nach der Frist, `siedlungen`: wer fragte)
+AnazhRealm.sichtRate = function (R, bild, jetzt, fristMs) {
+    if (!(R.bild === bild)) [R.bild, R.bis, R.nach, R.siedlungen, R.gemeldet] = [bild, jetzt + fristMs, 0, 0, false];
+    R.siedlungen++;
+    return R;
+};
+// DER NERV DER RATE (die Ratsche): nach der Frist trägt jede Siedlung höchstens ihren EINEN Strahl — mehr heißt, eine Siedlung
+// ging an der Frist des Bilds vorbei (null: hält)
+AnazhRealm.sichtRateNerv = function (R) {
+    if (!(R.nach > R.siedlungen)) return null;
+    return `${R.nach} Strahlen nach der Frist in ${R.siedlungen} Siedlungen eines Bilds — mehr als einer je Siedlung (Epic BudgetMs)`;
+};
+// der Beweis (rein): `Q`/`N` eine fremde Fassung (der Mutant: die alte Frist je Siedlung `(R, b, j, f) => ({ bis: j + f, … })`,
+// ein tauber Nerv `() => null`) — leer = sie hält
+AnazhRealm.sichtRateSelbsttest = function (Q = AnazhRealm.sichtRate, N = AnazhRealm.sichtRateNerv) {
+    const bruch = [];
+    const fall = (ja, text) => ja || bruch.push(text);
+    const R = {};
+    const a = Q(R, 7, 100, 0.45).bis;
+    fall(Q(R, 7, 105, 0.45).bis === a, "sichtRate: die zweite Siedlung desselben Bilds trägt eine eigene Frist");
+    fall(R.siedlungen === 2, "sichtRate: zählt die Siedlungen des Bilds nicht");
+    fall(Q(R, 8, 120, 0.45).bis === 120.45 && R.siedlungen === 1, "sichtRate: das neue Bild setzt die Frist nicht neu");
+    fall(Q({}, NaN, 5, 1).bis === 6 && Q(Object.assign({}, R, { bild: NaN }), NaN, 9, 1).bis === 10, "sichtRate: ohne Takt-Nummer gilt keine eigene Frist je Ruf"); // prettier-ignore
+    fall(N({ nach: 2, siedlungen: 2 }) === null, "sichtRateNerv: ein Strahl je Siedlung feuert");
+    fall(N({ nach: 3, siedlungen: 2 }) !== null, "sichtRateNerv: der dritte Strahl nach der Frist schweigt");
+    return bruch;
+};
 // DIE RECHNUNG FOLGT SCHIRM UND ÄNDERUNG (menge3 9.12., D9 Ankunft/Bild; DENKWEISE Satz 8, Gebot 7): ein Agent der Menge (ein Leib
 // des Satzes, ein Gerufener des Zugs) steht im Takt nur, wenn der Schirm ihn zeigt (`schirm` nicht false — ungeurteilt gilt er
 // gezeigt) oder wenn sich seit seiner letzten Rechnung etwas änderte: an ihm (`agent.t`, seine Geschichte) oder an der Welt
