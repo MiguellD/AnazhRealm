@@ -255,15 +255,16 @@ const folgeHerzUrteil = ({ herz, jetzt, frist }) => {
     return { lebt: jetzt - herz <= frist, alterS: Math.round((jetzt - herz) / 1000), fristS };
 };
 const folgeBaumEnde = (kind) => {
-    // erst die Enkel (git, der fetch ohne Frist) über den Baum, dann das Kind selbst sofort (TerminateProcess) — nie auf taskkill warten
-    if (process.platform === "win32") require("child_process").spawn("taskkill", ["/T", "/F", "/PID", String(kind.pid)], { windowsHide: true, stdio: "ignore" }).on("error", () => {}); // prettier-ignore
+    // die Enkel (git, der fetch ohne Frist) endet der abgelöste Helfer einzeln nach Startzeit (baum-ende.cjs, nie /T: ein Fremder mit
+    // totem Elter derselben Nummer fiele mit), das Kind selbst sofort (TerminateProcess) — nie auf den Helfer warten
+    require("./baum-ende.cjs").baumEndeLos([kind]);
     kind.kill("SIGKILL");
 };
 async function folgeHueter(uhr, { argv = [WERKBANK, ...process.argv.slice(2)], frist = folgeHerzFrist(0), max = Infinity, sag = console.log } = {}) { // prettier-ignore
     const tode = [];
     for (let lauf = 0; lauf < max; lauf++) {
         const t0 = Date.now();
-        const kind = require("child_process").spawn(process.execPath, argv, { cwd: root, stdio: ["inherit", "inherit", "inherit", "ipc"], windowsHide: true, env: { ...process.env, WERKBANK_FOLGE_HUETER: String(process.pid) } }); // prettier-ignore
+        const kind = require("./baum-ende.cjs").stempel(require("child_process").spawn(process.execPath, argv, { cwd: root, stdio: ["inherit", "inherit", "inherit", "ipc"], windowsHide: true, env: { ...process.env, WERKBANK_FOLGE_HUETER: String(process.pid) } }), t0); // prettier-ignore
         let herz = 0, was = "—", hing = null; // prettier-ignore
         kind.on("message", (m) => m && m.herz && ((herz = Date.now()), (was = String(m.was || "—"))));
         const hund = setInterval(() => {
