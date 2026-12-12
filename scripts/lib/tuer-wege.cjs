@@ -43,6 +43,7 @@ const streifenAb = (T, name, bilder, rot) => {
 const WEGE_BAND = Object.freeze({
     warteS: 8, // das Warten der Schau auf Boden und Bauten (hin wie zurück): zwei Warten + Bilder bleiben unter dem Deckel eines Akts (30 s)
     warteMaxS: 20,
+    bahnNahM: 60, // (platz3, B3d) der Kreis um den Spieler, in dem Leute als Leib oder Satz im Bild stehen — ferner schaut die Bahn hin
     dingHochM: -0.1, // (abstand mit Ziel) der Ursprung des Leibs steht 0,5 · Größe über der Sohle — das Auge zielt 0,4 m über sie: Fuß und Grund im Bild
     deckelS: 30, // der Deckel der Tür je Akt (der Koordinator 8.12.: „Akte ≤ 30 s“)
     bodenM: 1.2, // das Auge am Ding steht mindestens so hoch über dem Boden unter ihm (nah1 8.12.: das Auge einmal auf y = 64 unter dem Boden)
@@ -210,6 +211,9 @@ const zahl3 = (v, k) => {
     return x;
 };
 // trägt die Welt am Ort einen Chunk? (in der Seite; wie die Pforte des Bilds in der Tür)
+// der Spieler steht ferner als der Kreis der nahen Leiber vom Ort (die Leute dort stehen dann nur als Funktion, nicht im Bild)
+// prettier-ignore
+const spielerFern = (T, x, z) => T.page.evaluate((x, z, r) => { const p = st.playerMesh.position; return Math.hypot(p.x - x, p.z - z) > r; }, x, z, WEGE_BAND.bahnNahM); // eslint-disable-line no-undef
 const geladenAm = (T, x, z) => T.page.evaluate((x, z) => !!st.voxelChunks && st.voxelChunks.has(`${Math.floor(x / r._voxelChunkConfig(0).span)},${Math.floor(z / r._voxelChunkConfig(0).span)}`), x, z); // eslint-disable-line no-undef
 
 // ── /reise ── → { reise: { ort, erst: { datei, offen, s }, steht: { datei, offen, wartS }, halter, glieder, schauS, fehler } }
@@ -321,7 +325,11 @@ async function fahrt(T, b) {
         return { fehler: `fahrt: ${e.message} — die Welt bleibt unberührt` };
     }
     // DER FERNE ORT: EINE Schau dorthin, die Fahrt läuft in ihr (im Akt gerufen, `amOrt`) — nie eine Schau je Schritt
-    if (!b.amOrt && !(await geladenAm(T, auf[0], auf[2]))) {
+    // (platz3, B3d) DIE BAHN SUCHT AM ZIEL: ein Ding mit Ziel (`abstand`, `takt`) wird am Ort `--auf` gesucht, nicht am Spieler, und
+    // steht der Spieler ferner als der Kreis der Leiber, schaut die Fahrt hin — bis hier fand `fahrt abstand --auf <Hang> --ziel "leib a"`
+    // den Gänger im Dorf am Spieler (OMEN 12.12., Ding -2,2 -6,3 statt -1158 -642): 0 von 3 Bildern am Hang, obwohl der Hang geladen stand
+    const amZiel = !!b.ziel && (a.name === "abstand" || a.name === "takt");
+    if (!b.amOrt && (!(await geladenAm(T, auf[0], auf[2])) || (amZiel && (await spielerFern(T, auf[0], auf[2]))))) {
         const o = await T.innen("/schau", { x: auf[0], z: auf[2], warteS: Math.min(WEGE_BAND.warteMaxS, Number(b.warteS) || WEGE_BAND.warteS), was: "fahrt", innen: { weg: "/fahrt", last: { ...b, amOrt: true } } }); // prettier-ignore
         const innen = o.innen || {};
         return Object.assign({}, innen.fahrt ? innen : { fehler: innen.fehler || o.fehler || "die Schau gab keine Fahrt zurück" }, { schau: { heim: o.heim || null, glieder: o.glieder || null, schauS: o.schauS ?? null, fehler: o.fehler || null, zurueckRot: o.zurueckRot || null } }); // prettier-ignore
@@ -361,7 +369,7 @@ async function fahrt(T, b) {
             const schritt = { x };
             if (bahn) {
                 if (i && a.name === "takt") bahn.takt.push(await T.page.evaluate(taktLaufen, x - werte[i - 1], WEGE_BAND.taktBilder));
-                const D = await T.page.evaluate(bahnText(bahn.ziel, bahn.id, bahn.lage.length ? bahn.lage[bahn.lage.length - 1] : null));
+                const D = await T.page.evaluate(bahnText(bahn.ziel, bahn.id, bahn.lage.length ? bahn.lage[bahn.lage.length - 1] : [auf[0], auf[2]])); // prettier-ignore
                 if (D.fehler) throw new Error(`Schritt ${i + 1}: ${D.fehler}`);
                 if (!bahn.id) Object.assign(bahn, { id: D.id, name: D.name, weg: D.weg });
                 bahn.lage.push(D.lage);
