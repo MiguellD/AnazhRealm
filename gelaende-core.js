@@ -14259,7 +14259,10 @@
     // anorbital ab 5 587 mit λ = 535·D50, dazwischen suborbital (log-linear); Komar & Miller 1973: der Sand (D < 0,5 mm) wandert
     // ab u²/((s−1)·g·D) = 0,21·(d0/D)^½ — darunter liegt der Grund glatt; Dingler & Inman 1976: über der Zahl der Bewegung
     // ψ = u²/((s−1)·g·D) ≈ 240 wäscht die Schicht-Strömung die Rippel flach (die Brandung). `band` ist das Soll der Zeile (≤ 30 %).
-    const RIPPEL = Object.freeze({ lamD0: 0.65, etaLam: 0.17, orbBis: 1754, anorbAb: 5587, anorbLam: 535, kmA: 0.21, psiFlach: 240, s: 2.65, d50: 0.00025, band: 0.3 }); // prettier-ignore
+    // Der Stoff (`_rippelKnoten`) liest die Tafel über `tafelM` m in `zeilen` Zeilen (1 m je Zeile); `richtung` ist die Lauf-Richtung
+    // der See (Einheit in x, z — die Welt trägt kein Feld der Wellen-Richtung, eine Hand-Zahl), `windung` der Versatz des Kamms in
+    // Perioden über `kamm` Abstände längs des Kamms (2D-Rippel mit leichter Windung, Hand-Zahl)
+    const RIPPEL = Object.freeze({ lamD0: 0.65, etaLam: 0.17, orbBis: 1754, anorbAb: 5587, anorbLam: 535, kmA: 0.21, psiFlach: 240, s: 2.65, d50: 0.00025, band: 0.3, tafelM: 32, zeilen: 33, richtung: Object.freeze([0.8, 0.6]), windung: 0.12, kamm: 6 }); // prettier-ignore
     // → { d0, um, lambda, eta, regime, aktiv } am Grund der Tiefe `tiefe` (m) unter der See der Streichlänge F (m), dem Wind U (m/s),
     // der Schwere g und dem Korn d50 (m; fehlt es, der Sand 0,25 mm)
     function rippelBett(F, tiefe, U, g, d50) {

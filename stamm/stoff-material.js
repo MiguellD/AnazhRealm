@@ -2467,6 +2467,9 @@ class AnazhRealm_stoff_material {
                         // die Form des Ackers, ohne die Blende des Mikro-Reliefs — unter dünnem Schnee bleibt die Furche lesbar
                         if (_ackerKipp)
                             _baseN = _baseN.add(_begrabe(_ackerKipp, globalThis.__flurCore.FLUR_GESETZ.woelbung.minM));
+                        // DIE RIPPEL DES GRUNDS (C93, `_rippelKnoten`): unter dem Spiegel der See kippt der Sand in seinen Rippeln,
+                        // ihre Höhe (η ≤ 0,17·λ, wenige cm) begräbt dieselbe Decke
+                        _baseN = _baseN.add(_begrabe(this._rippelKnoten(_Tn, _wp).mul(_lod), 0.02));
                         // DAS KORN DER ERDE (B13 platz8, gelaende-core `kornUnterDecke`, Warren 1982): die Albedo-Blende des Mikro-Reliefs
                         // (`_mikroStoff`) ist ein Kanal derselben Schicht — unter der Decke trägt sie (1 − f) wie die Farbe; bis hier lag das
                         // Korn der Erde über dem Weiß (Mulden im Platz des Schnees ΔL* 5,1 nah)
@@ -3423,6 +3426,55 @@ class AnazhRealm_stoff_material {
         return this._rauschAtlasCache;
     }
 
+    // DIE RIPPEL DES GRUNDS (C93, gelaende-core `rippelTafel`; Yue et al. 2023, J. Fluid Mech. 960 A40: λ = 0,65·d0, η/λ = 0,17):
+    // unter dem Spiegel der See (`waterLevel`) liest der Boden die Tiefe h = Spiegel − y im Schirm und aus der Tafel des Kerns (das
+    // Gedächtnis der Funktion `rippelBett` über h, Schlüssel: Streichlänge der offenen See, Wind der Böen-Mitte, Schwere, Korn) die
+    // zwei Zeilen um h. Jede Zeile ist ein Feld fester Wellenlänge λ_i quer zur Lauf-Richtung (`RIPPEL.richtung`), die Felder
+    // mischen nach dem Bruch der Tiefe — so trägt jeder Ort den Abstand seiner Tiefe, ohne dass die Phase über die Weite zirpt.
+    // Was feiner als der Pixel ist, trägt nichts (`FEIN_FUSS`, Quílez 2013). Rückgabe: der Kipp der Normale (Welt, −∇h).
+    _rippelKnoten(T, wp) {
+        const gk = globalThis.__gelaendeCore;
+        const R = gk.RIPPEL;
+        const U = AnazhRealm.WIND_BOE.mitte * globalThis.__phytoCore.WIND_FELD.sturmMS;
+        const tafel = gk.rippelTafel(gk.STREICH.fRef, U, this.state.gravity, R.d50, R.tafelM, R.zeilen);
+        // DER NERV (RIPPEL-ORBITAL): die Tafel, die der Stoff zeichnet, steht im Band der Quelle — einmal je Stoff, O(n) beim Bau
+        const bruch = gk.rippelOrbitalHaelt(tafel);
+        if (bruch) this._bruchMelden("RIPPEL-ORBITAL (stamm/stoff-material.js, C93): " + bruch);
+        const lamA = T.uniformArray(
+            tafel.map((z) => (z.lambda > 0 ? z.lambda : 1)),
+            "float"
+        ).setName("rippelLambda");
+        const etaA = T.uniformArray(
+            tafel.map((z) => z.eta),
+            "float"
+        ).setName("rippelEta");
+        // der Spiegel der See wie ihn der Spiegel des Wassers liest (bild-sicht `uni[14]`, gelaende-core `atlasSpiegel`: ohne Zahl 0)
+        const spiegel = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
+        const tiefe = T.float(spiegel).sub(wp.y);
+        const f = tiefe.div(R.tafelM / (R.zeilen - 1)).clamp(0.0, R.zeilen - 1.001);
+        const i0 = f.floor();
+        const w1 = f.sub(i0);
+        const [dx, dz] = R.richtung;
+        const xz = T.vec2(wp.x, wp.z);
+        const s = T.dot(xz, T.vec2(dx, dz));
+        const q = T.dot(xz, T.vec2(-dz, dx));
+        const px = T.max(T.dFdx(wp).length(), T.dFdy(wp).length());
+        const FF = AnazhRealm.FEIN_FUSS;
+        const zweiPi = 2 * Math.PI;
+        // je Zeile: h_i = η_i/2 · sin φ, φ = 2π·(s/λ + windung·sin(2π·q/(kamm·λ))); ∇φ = 2π/λ·(d + windung·2π/kamm·cos(…)·d⊥)
+        const feld = (i, w) => {
+            const lam = lamA.element(i.toInt());
+            const eta = etaA.element(i.toInt());
+            const wq = T.fract(q.div(lam.mul(R.kamm))).mul(zweiPi);
+            const phi = T.fract(s.div(lam)).mul(zweiPi).add(T.sin(wq).mul(zweiPi * R.windung));
+            const dq = T.cos(wq).mul((zweiPi * R.windung) / R.kamm);
+            const fuss = T.float(1.0).sub(T.smoothstep(FF[0], FF[1], px.div(lam)));
+            const a = eta.mul(0.5).mul(T.cos(phi)).mul(zweiPi).div(lam).mul(w).mul(fuss);
+            return T.vec3(T.float(dx).sub(dq.mul(dz)), 0.0, T.float(dz).add(dq.mul(dx))).mul(a);
+        };
+        const grad = feld(i0, T.float(1.0).sub(w1)).add(feld(i0.add(1.0), w1));
+        return grad.mul(T.smoothstep(0.0, 0.3, tiefe)).negate();
+    }
     // DAS MIKRO-RELIEF (TERRAIN_BUMP, material.K2): Neigung und Kavität einer Fläche aus dem Rausch-Gesetz in Oktaven, die der
     // Pixel trägt. Drei Oktaven folgen der Pixelgröße (`fwidth` der Welt-Lage): die feinste trägt `mikroPx` Pixel je Periode (zwei Zellen),
     // jede weitere die halbe Frequenz, und zwischen zwei Stufen blendet die feinste ein, die gröbste aus (Gewichte fract · 1 ·
