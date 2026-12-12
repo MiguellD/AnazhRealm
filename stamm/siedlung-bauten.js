@@ -187,9 +187,15 @@ class AnazhRealm_siedlung_bauten {
         // Gang am Wechsel-Budget, bleibt der Rest vorn
         const gang = W.gang;
         gang.length = 0;
+        for (const e of W.vorn) {
+            if (gang.length >= AnazhRealm.STUFEN_GANG) break;
+            if (W.wach.has(e)) gang.push(e);
+        }
+        W.vorn.clear();
+        const schon = gang.length ? new Set(gang) : null;
         for (const e of W.wach) {
             if (gang.length >= AnazhRealm.STUFEN_GANG) break;
-            gang.push(e);
+            if (!schon || !schon.has(e)) gang.push(e);
         }
         let besucht = 0;
         let wartet = null; // der erste, dessen Urteil wartet (`z.offen`) — der Name, wenn die Welt auf die Stufen-Wahl wartet
@@ -212,7 +218,7 @@ class AnazhRealm_siedlung_bauten {
             // .hysteresis), der seine Wunsch-Stufe verschieben kann. Bis hier fragte er in jedem Gang neu.
             if (rest < 0 && Z.size) {
                 const wer = entry._stufeWer || (entry._stufeWer = {});
-                this._schlafen(wer, Z, null, () => this._stufeWecken(entry));
+                this._schlafen(wer, Z, null, () => this._stufeWecken(entry, "zusage"));
                 W.zusage.add(entry); // er wartet: die Stufen-Wahl bleibt offen, bis seine Zusage kam
                 rest = AnazhRealm.LOD_DISTANCES.hysteresis;
             }
@@ -303,11 +309,12 @@ class AnazhRealm_siedlung_bauten {
         const epoche = [liste, this._baumGrenzen, this._schirm().wahl, this._standStempelWunsch()];
         const stempel = this._standWache.stempel; // `_standStempelWunsch` las ihn eben
         let W = this._stufenWacheStand;
-        if (!W || W.epoche.some((x, i) => x !== epoche[i])) {
+        if (!W || !W.vorn || W.epoche.some((x, i) => x !== epoche[i])) {
             for (const e of liste) if (e) e._stufeEimer = undefined;
             W = this._stufenWacheStand = {
                 epoche,
-                wach: new Set(liste),
+                wach: new Set(this._stufenNahZuerst(liste, auge)),
+                vorn: new Set(), // wessen Zusage kam (`_stufeWecken` „zusage“): der nächste Gang urteilt ihn zuerst
                 eimer: new Map(),
                 gang: [],
                 zusagen: new Map(), // der Sammler der Zusagen eines Urteils (`_zusagenVon`)
@@ -362,8 +369,30 @@ class AnazhRealm_siedlung_bauten {
             W.wach.add(e);
             geweckt++;
         }
+        // DER SPRUNG WECKT IN DER REIHE DES ABSTANDS (Epic 2017, Texture Streaming 4.15: die Ladereihe nimmt zuerst, was sichtbar
+        // und am weitesten von seinem Ziel ist): weckt ein Schub mehr als einen Gang, geht der Gang das Nahe zuerst — bis hier
+        // urteilte er in der Reihe der Liste, das Motorrad 6,7 m vor dem Auge stand an Stelle 43 von 379 und 2,4 s als Karte
+        if (geweckt > AnazhRealm.STUFEN_GANG) W.wach = new Set(this._stufenNahZuerst(W.wach, auge));
         if (geweckt) this._stufeRundeNeu(W);
         return W;
+    }
+
+    // DIE REIHE DES ABSTANDS (reine Funktion): die Einträge nach ihrem Abstand zum Auge in der Ebene, ohne Lücken — O(n log n),
+    // nur bei einer neuen Epoche oder einem Weck-Schub (Gebot 7: Kosten an die Änderung)
+    _stufenNahZuerst(liste, auge) {
+        const a = [];
+        for (const e of liste)
+            if (e && e.position) a.push([(e.position.x - auge.x) ** 2 + (e.position.z - auge.z) ** 2, e]);
+        a.sort((p, q) => p[0] - q[0]);
+        return a.map((p) => p[1]);
+    }
+
+    // DER NERV DER NAHEN KARTE (Ratsche, reine Funktion): ein Werk im Nahfeld (≤ `nahM`), das eine feinere Stufe wünscht, als
+    // es zeigt, und als Karte (Stufe ≥ 2) auf sie wartet, darf das höchstens `fristS` Sekunden — sonst der Riss als Satz.
+    // Schwellen aus der Zeile A46b (Nahfeld 10 m, die Karten im Schirm ≤ 10 s); die Werte rechnet das Urteil ohnehin.
+    _karteNahRiss(d, gezeigt, wunsch, seitS, jetztS, nahM = 10, fristS = 10) {
+        if (!(d <= nahM) || !(gezeigt >= 2) || !(wunsch < gezeigt) || !(jetztS - seitS > fristS)) return null;
+        return `DIE NAHE KARTE HÄLT: Stufe ${gezeigt} statt ${wunsch} in ${d.toFixed(1)} m seit ${(jetztS - seitS).toFixed(1)} s (Schwelle ${fristS} s, A46b) · Täter werkzeug2 (siedlung-bauten.js _stufenWache)`;
     }
 
     // EIN GEWECKTER BEGINNT DIE RUNDE NEU (w18-stand-treue): wer in die Wache tritt (Eimer, Nachlese, Weckruf), gehört in die
@@ -380,7 +409,7 @@ class AnazhRealm_siedlung_bauten {
     // geht): er urteilt im nächsten Gang. `art` "weg": er verlässt den Bestand.
     _stufeWecken(entry, art) {
         const W = this._stufenWacheStand;
-        if (!W || !entry || W.epoche[0] !== this.state.architectures) return;
+        if (!W || !W.vorn || !entry || W.epoche[0] !== this.state.architectures) return;
         // DER FAHRENDE URTEILT SICH SELBST (`_archFahrende`: der Wagen des Verkehrs zwischen Einsteigen und Parken) — in jedem
         // Takt, in dem er oder das Auge wandert (`_archBewegteUrteilen`); sein Schritt weckt keinen Gang über die Wachen („die
         // Kosten tragen die Bewegten, nie die Menge“), wer parkt, tritt wieder in die Wache (`_archFahrt`). Bis hier begann
@@ -391,7 +420,7 @@ class AnazhRealm_siedlung_bauten {
         // Seine ZUSAGE aber löst der Weckruf auch ihm (`W.zusage`: wer auf sie schläft, hält die Wahl offen): bis hier kehrte er vor
         // ihr um, die Zusage kam und blieb gehalten — „archLod wartet (1 Zusagen, zuerst fahrzeug_limousine L2 in 87 m)“, die Welt
         // stand an stadt und stadt-voll nie (gpu-probe 66a4c85b, Radeon, 2114 und 2639 Takte)
-        if (art === undefined && this._archFahrende && this._archFahrende.has(entry)) {
+        if ((art === undefined || art === "zusage") && this._archFahrende && this._archFahrende.has(entry)) {
             W.zusage.delete(entry);
             return;
         }
@@ -405,6 +434,7 @@ class AnazhRealm_siedlung_bauten {
         if (entry._stufeEimer === -1 && art !== "ein") return;
         entry._stufeEimer = undefined;
         if (entry._stufeWer) entry._stufeWer._schlaf = null; // der Schlaf auf seiner Zusage endet (`_schlafen`)
+        if (art === "zusage") W.vorn.add(entry); // seine Stufe kam: der nächste Gang urteilt ihn vor der Reihe (A46b)
         if (W.wach.has(entry)) return;
         W.wach.add(entry);
         this._stufeRundeNeu(W); // ein Geweckter weckt den Takt, der ihn urteilt, in einer neuen Runde
@@ -589,6 +619,7 @@ class AnazhRealm_siedlung_bauten {
         }
         if (newLOD !== entry._lodLevel && augeZiel !== undefined && !augeImKegel) newLOD = entry._lodLevel; // nicht im Kegel: kein Guss
         if (newLOD === entry._lodLevel) {
+            entry._nahKarteSeit = undefined; // die Stufe steht am Wunsch: die Ratsche der nahen Karte ruht
             // Die Distanz-Wahl ist selbst die Karte: die Brücke ist keine mehr, die Karte blendet wie jede Fernstufe.
             if (entry._bruecke) {
                 entry._bruecke = false;
@@ -624,7 +655,15 @@ class AnazhRealm_siedlung_bauten {
             // fehlt (die L1 jenseits des Bands vor der ungebackenen Karte war sonst ganz verworfen: ein Loch)
             z.offen++;
             if (st.foundryCrossfade === true && this._updateFoundryLodBand(entry, distAuge)) z.regung++;
+            // die Ratsche der nahen Karte: still, bis ein Werk im Nahfeld länger als die Frist als Karte wartet
+            const t = st.spielZeit || 0;
+            if (!(dist <= 10 && entry._lodLevel >= 2)) entry._nahKarteSeit = undefined;
+            else if (entry._nahKarteSeit === undefined) entry._nahKarteSeit = t;
+            const riss = this._karteNahRiss(dist, entry._lodLevel, newLOD, entry._nahKarteSeit, t);
+            if (riss && !entry._nahKarteGemeldet) ((entry._nahKarteGemeldet = true), this._bruchMelden(riss));
+            return -1;
         }
+        entry._nahKarteSeit = undefined;
         return -1; // gewechselt oder wartend: der nächste Gang urteilt ihn wieder
     }
 
