@@ -13710,8 +13710,8 @@
         seil: { rolle: "stahl", hex: 0x1d2024 }, // das geschmierte Stahlseil
         boden: { rolle: "stahl", hex: 0x2e3138 }, // der Kabinenboden (Gummi auf Blech)
         beton: { rolle: "stein", hex: 0x353c46 }, // die Sohle der Grube
-        vorraum: { rolle: "stein", hex: 0x353c46 }, // die Platte des Vorraums (Entwurf `beton`)
-        vorwand: { rolle: "stein", hex: 0x3f4854 }, // die Rückwand des Vorraums (Entwurf `betonH`)
+        vorraum: { rolle: "putz", hex: 0x353c46 }, // die Platte des Vorraums: glatter Beton (Entwurf `beton`, rau 0,92) — kein Quaderverband
+        vorwand: { rolle: "putz", hex: 0x3f4854 }, // die Rückwand des Vorraums: glatter Beton (Entwurf `betonH`, rau 0,90)
     };
     function aufzugTeile(m, fein, kol) {
         var P = m.P,
