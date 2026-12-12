@@ -433,7 +433,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const namen = a[1] === "--alle" || hat("alle") ? S.entwuerfe() : [a[1]];
         return console.log(namen.map((g) => S.bericht(S.saug(g))).join("\n\n"));
     }
-    if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, ohne Sicht bleibt die Seite byte-gleich, ein </script> in der Sicht hält an"); // prettier-ignore
+    if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, jede Seite zeigt die Leinwand allein, jede three-Seite trägt den Rahmen (rahmenAbstand) vor ihrem ersten Skript, ein </script> in der Sicht hält an"); // prettier-ignore
     // (platz2, A71) `entwurf blaetter [<gegenstand>]`: je Ordner, ob Foto, Maske und Bühne aus EINER Kamera stammen, oder der Bruch beim
     // Namen (entwurf-saug.cjs `entwurfBlaetter`) — die Zeile, die `entwurf bild <g>` heilt
     if (cmd === "entwurf" && a[0] === "blaetter") {
@@ -450,8 +450,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         return console.log(`ENTWURF BLÄTTER · eine Kamera ${z.filter((x) => x.eine).length} von ${z.length}\n${z.map((x) => x.zeile).join("\n")}`);
     }
     if (cmd === "entwurf") {
-        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
-        return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), nackt: hat("nackt"), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
+        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
+        return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
     }
     if (cmd === "schritt" || cmd === "schritte") {
         rufGlied("Wunden-Kopf");
