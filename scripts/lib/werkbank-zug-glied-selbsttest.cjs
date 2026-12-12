@@ -405,6 +405,13 @@ function linieLesung({ gelesen = null, linie = null, welt = null, takt = null, g
     const zeile = !still ? null : `LINIE UNGELESEN an :${port}: ${Number.isFinite(gelesen) ? `die letzte Lesung der Linie war ${uhr(gelesen)} (Linie ${k10(linie)})` : `seit dem Start ${uhr(seit)} las keine Folge die Linie`}, älter als ${schwelleS} s — die Welt steht an ${k10(welt)}, ob die Linie weiter ist, weiß die Tür nicht; die Folge an diesem Gerät: \`node scripts/werkbank.cjs folge --von origin/welt\``; // prettier-ignore
     return { gelesen: Number.isFinite(gelesen) ? new Date(gelesen).toISOString() : null, alterS, schwelleS, linie: linie ? k10(linie) : null, folgt, still, zeile };
 }
+// (rein) DER ÜBERGANG DER LESUNG: `vorher` der Schlüssel des letzten Stillstands (null = frisch), `L` die Lesung jetzt → { schl, tat }
+// — tat „sag“ (Streifen + EIN Stoß) nur am Übergang in einen NEUEN Stillstand, „heil“ (Streifen fällt) am Übergang zurück, sonst null
+function linieUebergang(vorher, L, mutante = null) {
+    const schl = L && L.still ? L.gelesen || "nie" : null;
+    if (schl === vorher && mutante !== "je Takt") return { schl, tat: null };
+    return { schl, tat: schl ? "sag" : vorher ? "heil" : null };
+}
 // der Selbsttest (`tausch --aus --selbsttest`): der Fall 18:56 (die Dateien von b9226d4d26), der kalte Kern, die Seite ohne Vertrag, die Naht,
 // der Nerv und der Code der Tür. Mutanten „alt“ (kein Urteil vor der Tür), „blind“ (die Tür nennt nie, dass die Linie neuer ist)
 function zugKaltSelbsttest(mutante = null) {
@@ -440,6 +447,11 @@ function zugKaltSelbsttest(mutante = null) {
     for (const [was, o] of [["frisch", { gelesen: T0, jetzt: T0 + 10e3 }], ["Takt 60 s", { gelesen: T0, takt: 60, jetzt: T0 + 200e3 }], ["ohne Folge", { jetzt: T0, t0: T0 - 3600e3 }]]) { const L = linieLesung({ geteilt: was !== "ohne Folge", ...o }, mutante); if (L.still || L.zeile) f.push(`die Lesung ${was} heißt still: ${JSON.stringify(L)}`); } // prettier-ignore
     const LN = linieLesung({ geteilt: true, t0: T0, jetzt: T0 + 90e3, port: 4851 }, mutante);
     if (!LN.still || !/seit dem Start \d\d:\d\d:\d\d las keine Folge/.test(LN.zeile || "")) f.push(`die geteilte Tür ohne Lesung schweigt: ${JSON.stringify(LN)}`); // prettier-ignore
+    // der Takt der Tür (15 s) über 43 min Stillstand und die Heilung: frisch · 172 × still · frisch → genau ein „sag“, ein „heil“
+    const reihe = [{ still: false }, ...Array.from({ length: 172 }, () => ({ still: true, gelesen: "2026-12-12T05:13:58.000Z" })), { still: false }]; // prettier-ignore
+    let sv = null;
+    const taten = reihe.map((L) => { const u = linieUebergang(sv, L, mutante === "blind" ? "je Takt" : null); sv = u.schl; return u.tat; }).filter(Boolean); // prettier-ignore
+    if (taten.join(",") !== "sag,heil") f.push(`ein Stillstand von 43 min gibt ${taten.filter((t) => t === "sag").length} Stöße statt 1 (${taten.length} Taten)`); // prettier-ignore
     return f;
 }
 // → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
@@ -495,5 +507,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -3501,11 +3501,11 @@ async function starte() {
     let linieStill = null;
     setInterval(() => {
         const L = tuerCode().lesung;
-        const schl = L && L.still ? L.gelesen || "nie" : null;
-        if (schl === linieStill) return;
-        linieStill = schl;
-        void page.evaluate((t) => r._kernBanner && r._kernBanner("linie-banner", t), schl ? L.zeile : null).catch(() => {});
-        if (!schl) return console.log(`[werkbank] die Linie ist wieder gelesen (${L.linie || "?"})`);
+        const u = linieUebergang(linieStill, L);
+        linieStill = u.schl;
+        if (!u.tat) return;
+        void page.evaluate((t) => r._kernBanner && r._kernBanner("linie-banner", t), u.schl ? L.zeile : null).catch(() => {});
+        if (u.tat === "heil") return console.log(`[werkbank] die Linie ist wieder gelesen (${L.linie || "?"})`);
         console.log(`[werkbank] ${L.zeile}`);
         try {
             const W = require("./wort.cjs");
