@@ -337,7 +337,98 @@ function mappeSeiteFern(weg, last, wer, ordner) {
     fs.mkdirSync(ordner, { recursive: true });
     const html = path.join(ordner, `${String((wer && wer.autor) || "fern").replace(/[^\w.-]/g, "") || "fern"}-mappe.html`);
     fs.writeFileSync(html, last.seite);
-    return { html, datei: html.replace(/\.html$/, ".png") };
+    // (platz3, A67) das Standbild eines Entwurfs reist als JPG in seiner Fenstergröße (`entwurfBild`) — die Endung und das Fenster des Rufers gelten
+    const jpg = /\.jpe?g$/i.test(String(last.datei || ""));
+    const fenster = Number(last.breit) > 0 && Number(last.hoch) > 0 ? { breit: Number(last.breit), hoch: Number(last.hoch) } : {};
+    return { html, datei: html.replace(/\.html$/, jpg ? ".jpg" : ".png"), ...fenster };
+}
+// (platz3, A67) DAS STANDBILD EINES ENTWURFS (Schöpfer 12.12.: „die effiziente integration der entwürfe, in die studio, in die gesamtwelt“):
+// die Seite artifacts/entwurf/<gegenstand>/index.html in einer genannten Sicht — Pose, Brennweite, Schalter der Seite als ihr eigener
+// Code — gezeichnet im Reiter einer lebenden Tür (`/mappe`, nie headless), nach zwei gezeichneten Bildern (MDN 2024 requestAnimationFrame:
+// zwei Rückrufe = ein Bild steht, 16,7 ms je Bild bei 60 Hz; Playwright 2021 toHaveScreenshot: geschossen wird ein stehendes Bild, Frist 5 s)
+// (rein) die Seite mit ihrer Sicht: der Code läuft nach dem Laden im Namensraum der Seite (ihre obersten const wie cam, oc, scene); ein
+// Fehler der Sicht steht in `window.__sichtFehler`, die Tür antwortet ihn als Fehler — kein Bild in falscher Sicht
+// `nackt`: die Bedienung der Seite tritt zurück — jedes oberste Element ohne Leinwand in sich, damit das Bild nur das Werk trägt
+const ENTWURF_NACKT = "for(const e of document.querySelectorAll('body > *'))if(e.tagName!=='CANVAS'&&e.tagName!=='SCRIPT'&&!e.querySelector('canvas'))e.style.display='none';"; // prettier-ignore
+// `kamera` „x,y,z>tx,ty,tz[,fov]“ und `ohneBoden`: jedes Bild der Seite geht durch THREE.WebGLRenderer.render — dort stellt der Griff
+// die Kamera (Lage, Ziel, Öffnung) und blendet jedes GridHelper-Raster aus; ohne globales THREE meldet die Seite den Fehler, kein stilles Bild
+function entwurfKamera(k) {
+    const m = String(k || "").trim().match(/^([^>]+)>(.+)$/);
+    const a = m ? m[1].split(",").map(Number) : [], b = m ? m[2].split(",").map(Number) : []; // prettier-ignore
+    if (!m || a.length !== 3 || (b.length !== 3 && b.length !== 4) || [...a, ...b].some((v) => !Number.isFinite(v))) throw new Absage(`entwurf bild --kamera „x,y,z>tx,ty,tz[,fov]“ (Meter, fov Grad), nicht „${k}“`); // prettier-ignore
+    if (b.length === 4 && !(b[3] >= 5 && b[3] <= 120)) throw new Absage(`entwurf bild --kamera: fov ${b[3]} liegt außerhalb 5 … 120 Grad`);
+    return { pos: a, ziel: b.slice(0, 3), fov: b.length === 4 ? b[3] : 0 };
+}
+function entwurfRender(ohneBoden, kamera) {
+    if (!ohneBoden && !kamera) return "";
+    const K = kamera ? entwurfKamera(kamera) : null;
+    const k = K ? `if(c&&c.isPerspectiveCamera){c.position.set(${K.pos});c.lookAt(${K.ziel});${K.fov ? `if(c.fov!==${K.fov}){c.fov=${K.fov};c.updateProjectionMatrix()}` : ""}}` : ""; // prettier-ignore
+    return `if(!window.THREE||!THREE.WebGLRenderer)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden greifen nur dort");const R=THREE.WebGLRenderer.prototype,r0=R.render;R.render=function(sc,c){${ohneBoden ? "if(sc&&sc.traverse)sc.traverse(o=>{if(o.isGridHelper)o.visible=false});" : ""}${k}return r0.call(this,sc,c)};`; // prettier-ignore
+}
+function entwurfSeite(html, sicht = "", nackt = false, ohneBoden = false, kamera = "") {
+    const s = `${entwurfRender(ohneBoden, kamera)}${nackt ? ENTWURF_NACKT : ""}${String(sicht || "").trim()}`;
+    if (!s) return String(html);
+    if (/<\/script/i.test(s)) throw new Absage("entwurf bild --sicht: der Code der Sicht trägt kein </script>");
+    const kern = `<script>window.addEventListener("load",()=>{try{${s}\n}catch(e){window.__sichtFehler=String((e&&e.message)||e)}});</script>`;
+    const i = String(html).toLowerCase().lastIndexOf("</body>");
+    return i < 0 ? `${html}${kern}` : `${String(html).slice(0, i)}${kern}${String(html).slice(i)}`;
+}
+function entwurfSelbsttest() {
+    const f = [];
+    const h = "<html><body><canvas></canvas><script>const cam={z:1};</script></body></html>";
+    if (entwurfSeite(h, "") !== h || entwurfSeite(h, "  ") !== h) f.push("ohne Sicht änderte sich die Seite");
+    const s = entwurfSeite(h, "cam.z=9");
+    const i = s.indexOf("cam.z=9"), j = s.lastIndexOf("</body>"), k = s.indexOf("const cam"); // prettier-ignore
+    if (!(i > k && i < j) || !/addEventListener\("load"/.test(s) || !/__sichtFehler/.test(s)) f.push(`die Sicht steht nicht nach der Seite vor </body> im load: ${s}`); // prettier-ignore
+    if (!entwurfSeite("<p>x</p>", "a=1").startsWith("<p>x</p><script>")) f.push("eine Seite ohne </body> trug die Sicht nicht am Ende");
+    let warf = false;
+    try { entwurfSeite(h, "x='</script>'"); } catch { warf = true; } // prettier-ignore
+    if (!warf) f.push("ein </script> in der Sicht hielt nicht an");
+    const r = entwurfSeite(h, "", false, true, "5,1,0>0,0.6,0,30");
+    if (!/isGridHelper/.test(r) || !/position\.set\(5,1,0\)/.test(r) || !/lookAt\(0,0\.6,0\)/.test(r) || !/c\.fov=30/.test(r) || !/kein globales THREE/.test(r)) f.push(`Kamera und Boden stehen nicht im Render-Haken: ${r}`); // prettier-ignore
+    let schief = 0;
+    for (const k of ["5,1>0,0,0", "a,b,c>0,0,0", "1,1,1>0,0,0,200"]) try { entwurfKamera(k); } catch { schief++; } // prettier-ignore
+    if (schief !== 3) f.push(`eine schiefe --kamera hielt nicht an (${schief} von 3)`);
+    const d =fs.mkdtempSync(path.join(require("os").tmpdir(), "anazh-entwurf-"));
+    try {
+        const L = mappeSeiteFern("/mappe", { seite: "<p>x</p>", datei: "C:/rufer/bild.jpg", breit: 1600, hoch: 1000 }, { autor: "platz3" }, d);
+        if (!L || !/\.jpg$/.test(L.datei) || L.breit !== 1600 || L.hoch !== 1000) f.push(`die ferne Seite trug JPG und Fenster nicht: ${JSON.stringify(L)}`); // prettier-ignore
+        const P = mappeSeiteFern("/mappe", { seite: "<p>x</p>", datei: "C:/rufer/m.png" }, { autor: "platz3" }, d);
+        if (!P || !/\.png$/.test(P.datei) || "breit" in P) f.push(`die ferne Mappe blieb nicht PNG ohne Fenster: ${JSON.stringify(P)}`); // prettier-ignore
+    } finally {
+        fs.rmSync(d, { recursive: true, force: true });
+    }
+    return f;
+}
+async function entwurfBild(g, wahl = {}) {
+    const form = 'entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] [--port <tür>] — die Ordner: artifacts/entwurf/INDEX.txt'; // prettier-ignore
+    if (!g || !/^[\w-]+$/.test(String(g))) throw new Absage(form);
+    const ordner = path.join(root, "artifacts", "entwurf", String(g));
+    const quelle = path.join(ordner, "index.html");
+    if (!fs.existsSync(quelle)) throw new Absage(`entwurf bild: ${path.relative(root, quelle).replace(/\\/g, "/")} fehlt in diesem Baum — ${form}`);
+    const datei = path.resolve(wahl.datei || path.join(ordner, "bild.jpg"));
+    if (!/\.(jpe?g|png)$/i.test(datei)) throw new Absage(`entwurf bild --datei: ein Bild (.jpg oder .png), nicht ${datei}`);
+    const breit = Math.round(Number(wahl.breit) || 1280), hoch = Math.round(Number(wahl.hoch) || 900); // prettier-ignore
+    if (!(breit >= 320 && breit <= 3840 && hoch >= 240 && hoch <= 2160)) throw new Absage(`entwurf bild: das Fenster ${breit}x${hoch} liegt außerhalb 320x240 … 3840x2160`); // prettier-ignore
+    const seite = entwurfSeite(fs.readFileSync(quelle, "utf8"), wahl.sicht, !!wahl.nackt, !!wahl.ohneBoden, wahl.kamera || "");
+    const tuer = wahl.port || Number(klonWert("werkbank.welt")) || PORT;
+    const heim = fernHost();
+    const t0 = Date.now();
+    let html = quelle;
+    if (!heim && seite !== fs.readFileSync(quelle, "utf8")) {
+        html = path.join(root, "artifacts", "werkbank", `entwurf-${g}-sicht.html`);
+        fs.mkdirSync(path.dirname(html), { recursive: true });
+        fs.writeFileSync(html, seite);
+    }
+    const b = await (heim ? werkbankRuf(tuer, "/mappe", { seite, datei, breit, hoch }, undefined, null, { host: heim }) : werkbankRuf(tuer, "/mappe", { html, datei, breit, hoch })).catch((e) => ({ fehler: e.message })); // prettier-ignore
+    if (!b || !b.datei || !fs.existsSync(b.datei)) throw new Absage(`entwurf bild ${g}: die Tür :${tuer}${heim ? ` an ${heim}` : ""} zeichnete nicht — ${(b && b.fehler) || "keine Datei"}`); // prettier-ignore
+    if (path.resolve(b.datei) !== datei) {
+        if (path.extname(b.datei).toLowerCase().replace("jpeg", "jpg") !== path.extname(datei).toLowerCase().replace("jpeg", "jpg")) throw new Absage(`entwurf bild ${g}: die Tür schrieb ${path.extname(b.datei)} statt ${path.extname(datei)} — ihr Code ist älter als die Linie (\`werkbank.cjs uebergabe --port ${tuer}\`)`); // prettier-ignore
+        fs.mkdirSync(path.dirname(datei), { recursive: true });
+        fs.copyFileSync(b.datei, datei);
+    }
+    const kb = Math.round(fs.statSync(datei).size / 1024);
+    return `ENTWURF ${g} · BILD ${path.relative(root, datei).replace(/\\/g, "/")} · ${breit}x${hoch} · ${kb} KB · ${Date.now() - t0} ms ${heim ? `an der Heim-Tür (${heim})` : `an der Tür :${tuer}`} · Sicht ${wahl.sicht ? `„${String(wahl.sicht).slice(0, 80)}“` : "der Start der Seite"}${wahl.nackt ? " · nackt" : ""}${wahl.ohneBoden ? " · ohne Boden" : ""}${wahl.kamera ? ` · Kamera ${wahl.kamera}` : ""}`; // prettier-ignore
 }
 async function mappeLesen(wer, port = null, kopf = "") {
     if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
@@ -537,5 +628,5 @@ function erdbauLebt(v, t, o) {
     return { zustand, worte };
 }
 
-Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfSelbsttest, entwurfBild, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, PORT, WERK, WERK_EIGEN_TAT, WL, buchVon, fernHost, fs, klonWert, opt, path, root, werkBlob, werkLinieAusFetch, werkRegung, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore

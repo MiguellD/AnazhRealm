@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Felswand — Chevron-Falten, Millook Haven</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;aspect-ratio:16/9;width:100%;height:auto}
+  #st{position:absolute;left:8px;bottom:6px;font:11px/1.3 monospace;color:#888;opacity:.0;pointer-events:none}
+  body:hover #st{opacity:.7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="st"></div>
+<script id="vs" type="x-shader">#version 300 es
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }
+</script>
+
+<script id="common" type="x-shader">
+#define PI 3.14159265359
+// ---------------------------------------------------------------- Weltparameter (jede Form = andere Werte)
+uniform vec4 uFold;   // K=cot(Schenkelwinkel zur Achsenebene), H Scharnierabstand [m], theta Achsenebenen-Neigung [rad], c Scharnierschaerfe
+uniform vec4 uFold2;  // Abtauchen der Faltenachse, Wellung der Achsenflaechen [m], Phasen-Unruhe, Scharnier-Rippe [m]
+uniform vec4 uBed;    // Zellendicke [m], Sandanteil, Amalgamations-Wahrsch., max. Tonstein-Auswitterung [m]
+uniform vec4 uBed2;   // Kluftabstand-Faktor, Ausbruch-Wahrsch., Abbruch-Stufen [m], Rauheit [m]
+uniform vec4 uCliff;  // Wandhoehe [m], Rueckneigung [m/m], Hangneigung oben, Buchtkruemmung
+uniform vec4 uLife;   // Gischt-Skala, Bewuchs, Sickerstreifen, Brandungs-Abrieb-Hoehe [m]
+uniform vec3 uSunDir;
+uniform float uSunI;
+uniform float uHaze;
+uniform int uZero;   // 0 — verhindert, dass der Compiler Schleifen ausrollt
+
+float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
+float hash12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+vec2 hash22(vec2 p){ vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); p3+=dot(p3,p3.yzx+33.33); return fract((p3.xx+p3.yz)*p3.zy); }
+vec4 hash42(vec2 p){ vec4 p4=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099)); p4+=dot(p4,p4.wzxy+33.33); return fract((p4.xxyz+p4.yzzw)*p4.zywx); }
+float hash13(vec3 p3){ p3=fract(p3*.1031); p3+=dot(p3,p3.zyx+31.32); return fract((p3.x+p3.y)*p3.z); }
+
+float gnoise(vec2 p){
+  vec2 i=floor(p), f=fract(p); vec2 u=f*f*f*(f*(f*6.-15.)+10.);
+  vec2 ga=hash22(i)*2.-1., gb=hash22(i+vec2(1,0))*2.-1., gc=hash22(i+vec2(0,1))*2.-1., gd=hash22(i+vec2(1,1))*2.-1.;
+  return mix(mix(dot(ga,f),dot(gb,f-vec2(1,0)),u.x), mix(dot(gc,f-vec2(0,1)),dot(gd,f-vec2(1,1)),u.x),u.y)*1.4;
+}
+float vnoise3(vec3 p){
+  vec3 i=floor(p), f=fract(p); vec3 u=f*f*(3.-2.*f);
+  return mix(mix(mix(hash13(i),hash13(i+vec3(1,0,0)),u.x),mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),u.x),u.y),
+             mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),u.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),u.x),u.y),u.z)*2.-1.;
+}
+const mat2 RM=mat2(.8,.6,-.6,.8);
+float fbm2(vec2 p,int o){ float a=.5,s=0.; for(int i=uZero;i<8;i++){ if(i>=o)break; s+=a*gnoise(p); p=RM*p*2.03+3.1; a*=.5;} return s; }
+
+// ---------------------------------------------------------------- Kueste: Grundriss + Strand
+float zBase(float x){ return x<0. ? uCliff.w*x*x : 2.*uCliff.w*x*x; }
+float zBaseD(float x){ return x<0. ? 2.*uCliff.w*x : 4.*uCliff.w*x; }
+// Gesetz 5: Kliff-Gliederung — kluftgebundene Pfeiler und Rinnen, Facetten mit eigener Streichrichtung
+float wobK(float y,float k){ return 1.6*gnoise(vec2(y*.06,k*3.3))+.5*gnoise(vec2(y*.3,k)); }
+float faultCell(float x,float y){ float c=floor(x/17.); if(x<c*17.-wobK(y,c)) c-=1.; else if(x>=(c+1.)*17.-wobK(y,c+1.)) c+=1.; return c; }
+float facetA(float c){ return .5*(hash11(c*3.7+1.)-.5); }
+float facet(float x,float y,out float dzdx){
+  const float CW=17.; float u=x/CW; float c=floor(u), f=fract(u);
+  float a0=facetA(c), a1=facetA(c+1.);
+  float z0=a0*(x-(c+.5)*CW), z1=a1*(x-(c+1.5)*CW);
+  float w=smoothstep(.72,1.,f);
+  float gd=(1.2+2.3*hash11(c*9.1))*step(.5,hash11(c*5.3));
+  float gw=(1.5+2.*hash11(c*2.9));
+  float dx=x-((c+1.)*CW-wobK(y,c+1.)); float dx2=x-(c*CW-wobK(y,c));
+  float gouge=-.35*(1.-smoothstep(.0,.45,abs(dx)))-.35*(1.-smoothstep(.0,.45,abs(dx2)));
+  float gul=gouge-gd*(1.-smoothstep(0.,gw,abs(dx)))-(1.2+2.3*hash11((c-1.)*9.1))*step(.5,hash11((c-1.)*5.3))*(1.-smoothstep(0.,1.5+2.*hash11((c-1.)*2.9),abs(dx2)));
+  dzdx=abs(mix(a0,a1,w))+abs(z1-z0)*3.5/CW+gd/gw;
+  return mix(z0,z1,w)+gul;
+}
+float topH(float x){ return uCliff.x + 5.*gnoise(vec2(x*.018,3.1)) + 2.*gnoise(vec2(x*.07,7.7)); }
+float groundH(vec2 xz){
+  float dz=xz.y-zBase(xz.x);
+  return 0.9*exp(-max(dz,0.)/5.) - .028*dz + .22*gnoise(xz*.11) + .07*gnoise(xz*.43+5.);
+}
+float groundH0(vec2 xz){
+  float dz=xz.y-zBase(xz.x);
+  return 0.9*exp(-max(dz,0.)/5.) - .028*dz + .22*gnoise(xz*.11);
+}
+
+// ---------------------------------------------------------------- Gesetz 1: Chevron-Faltung (Knickfalten, Ramsay 1974)
+struct CI { float T,a,ch,id,f,fr,sand,block,top,hh; };
+CI gCI;
+
+float chev(float ph){ float c=uFold.w; return asin(c*sin(6.2831853*ph))/asin(c); }
+
+// ---------------------------------------------------------------- Felswand als Hoehenfeld z(x,y)
+float spallH(vec2 c){ float h=hash12(c+17.3); return h<.35 ? 0. : uBed2.z*(h-.35)*(-1.6) + (hash12(c+5.1)<.25? uBed2.z*.5:0.); }
+float spallRow(float i,float ay){
+  float yy=ay+.37*i+.5*hash11(i*1.7); float j=floor(yy), fy=fract(yy);
+  return mix(spallH(vec2(i,j)), spallH(vec2(i,j+1.)), smoothstep(.97,1.,fy));
+}
+
+float cliffZ(vec3 p, float fp, out CI ci){
+  float x=p.x, y=p.y;
+  float zb=zBase(x);
+  float Ht=topH(x);
+  // gefaltete Schichtung: Achsenebene um theta geneigt, Achse taucht mit uFold2.x ab
+  float th=uFold.z, K=uFold.x, H=uFold.y;
+  // Verwerfungen: jede Pfeiler-Scholle ist gegen die Nachbarn versetzt (die Rinnen folgen den Stoerungen)
+  float fc=faultCell(x,y);
+  float thr=uFold2.y*2.2*(hash11(fc*7.7)-.5);
+  float xu= x*cos(th)+y*sin(th) + thr*1.3;
+  float yu=-x*sin(th)+y*cos(th) + thr + uFold2.x*(p.z-zb) + uFold2.y*(sin(x*.045+.7)+.6*sin(x*.11+2.));
+  float ph=yu/H + uFold2.z*sin(yu*.13+1.3);
+  float c=chev(ph);
+  float s=xu + K*H*.25*c;
+  float sq=sqrt(1.+K*K);
+  float T=s/sq;
+  float a=yu*sq;
+  // Gesetz 2: Turbidit-Rhythmus (Bouma: scharfe Sandsteinbasis, nach oben Ton)
+  float w=T/uBed.x + .33*sin(T*2.3) + .2*sin(T*6.1+1.7);
+  float id=floor(w), f=fract(w);
+  float cellT=uBed.x;
+  float h1=hash11(id*1.37+.5), h2=hash11(id*3.11+2.1), h3=hash11(id*5.3+7.);
+  float pk=.5*sin(id*.13)+gnoise(vec2(id*.045,1.3));
+  float fr=clamp(uBed.y+.9*(h1-.5)+.25*pk,.06,.94);
+  if(h2<uBed.z) fr=1.;
+  float sand=step(f,fr);
+  float hh=y-groundH0(vec2(x,zb+.5));
+  float base=smoothstep(.5,uLife.w,hh);              // Brandungsabrieb glaettet unten
+  float cap=1.-smoothstep(Ht-1.5,Ht+.5,y);            // oben Boden/Gras
+  // Gesetz 3: differentielle Erosion — Sandstein steht, Tonstein wittert zurueck, Kluftbloecke brechen
+  float relief=0., blk=1.;
+  if(sand>.5){
+    float dS=min(f, fr-f+(fr>=1.?1.:0.))*cellT;
+    float chip=.5+.5*gnoise(vec2(a*2.3,id*1.7));
+    relief=-(.015+.05*chip*chip)*(1.-smoothstep(0.,.02+.07*chip,dS));
+    // Kluefte senkrecht zur Schicht, Abstand ~ 1,25 x Bankdicke (Narr & Suppe 1991)
+    float sg=cos(6.2831853*ph)>=0.?1.:-1.;
+    float ap=(yu-sg*K*xu)/sq;
+    float L=max(.12,fr*cellT)*1.25*mix(.7,1.4,h3)*uBed2.x;
+    float aj=ap/L+hash11(id*9.7)+.55*gnoise(vec2(ap*.35,id*1.3))+.25*gnoise(vec2(ap*1.3,id*.7+T*.5));
+    float j=floor(aj), fj=fract(aj);
+    float hb=hash12(vec2(id,j));
+    float g=min(fj,1.-fj)*L;
+    float off= hb<uBed2.y ? -(.04+.14*hash12(vec2(j,id+3.))) : .035*(hb-.5);
+    off+=(hash12(vec2(j,id)+.7)-.5)*.06*(fj-.5)*L;
+    relief+= off*smoothstep(0.,.03,g) - .035*(1.-smoothstep(0.,.018,g));
+    blk=hb;
+  } else {
+    float tk=(1.-fr)*cellT;
+    float dSh=min(f-fr,1.-f)*cellT;
+    float depth=min(.8*tk+.02, uBed.w)*(.35+.9*(.5+.5*gnoise(vec2(a*.45,id*2.1))));
+    relief=-depth*sqrt(smoothstep(0.,.5*tk+.005,dSh));
+    relief+=.25*depth*max(0.,gnoise(vec2(a*3.1,T*9.)+id))*smoothstep(.0,.3*tk+.01,dSh); // Grus in der Kehle
+  }
+  // Pakete: sandreiche Folgen stehen als breite Rippen, tonreiche wittern als Kehlen
+  float pkS=.5*sin(w*.13)+gnoise(vec2(w*.045,1.3));
+  relief+=.45*pkS;
+  relief*=mix(.6,1.,base);
+  // Abbruch-Stufen entlang Schichtfugen und Kluefte
+  float sx=T/1.9, si=floor(sx), sfx=fract(sx);
+  float ay=a/4.3;
+  float spall=mix(spallRow(si,ay), spallRow(si+1.,ay), smoothstep(.975,1.,sfx));
+  spall*=mix(.4,1.,base);
+  // Rauheit, anisotrop entlang der Schichtung
+  // Sandstein bricht in ebenen Bruchflaechen mit kleinen Stufen (terrassiertes Rauschen), Tonstein blaettert entlang der Schichtung (gratiges, gestrecktes Rauschen)
+  float rough=0., amp=uBed2.w, fq=2.;
+  vec2 q= sand>.5 ? vec2(x+.6*y,y-.4*x)*1.1 : vec2(T*5.,a*.7);
+  for(int i=uZero;i<6;i++){
+    if(1./fq<2.2*fp) break;
+    float nz=gnoise(q*fq+float(i)*7.1);
+    if(sand>.5 && i<3){ float tt=nz*2.5; nz=(floor(tt)+smoothstep(.75,1.,fract(tt)))/2.5; }
+    if(sand<.5) nz=.6-abs(nz);
+    rough+=amp*nz; fq*=2.1; amp*=.5;
+  }
+  rough*= sand>.5 ? .7 : .6;
+  rough*=mix(.45,1.,base);
+  float big=2.6*fbm2(vec2(x,y*.7)*.03,3) + .6*gnoise(vec2(x,y)*.17);
+  float ridge=uFold2.w*smoothstep(.75,1.,abs(c));
+  float notch=.25*exp(-pow((hh-1.1)/1.,2.));
+  float fdx; float fac=facet(x,y,fdx);
+  float zf=zb - uCliff.y*y + big + fac + (ridge+spall+relief+rough)*cap - notch;
+  // Kliffkante: weicher Knick in den Grashang
+  float k=1.4, e=(y-Ht)/k;
+  float sp=k*(e>8.?e:log(1.+exp(e)));
+  zf-=uCliff.z*sp;
+  // Heide und Stechginster als Polster
+  float bush=max(0.,gnoise(vec2(x,y)*.55)+.5*gnoise(vec2(x,y)*1.7)-.05);
+  zf+=(1.-cap)*(.06*gnoise(vec2(x,y)*3.)+.18*gnoise(vec2(x,y)*.9)+.9*bush);
+  ci.T=T; ci.a=a; ci.ch=c; ci.id=id; ci.f=f; ci.fr=fr; ci.sand=sand; ci.block=blk; ci.top=Ht; ci.hh=hh;
+  return zf;
+}
+
+float cliffSDF(vec3 p,float fp){
+  float zb=zBase(p.x), gx=zBaseD(p.x);
+  if(p.z-zb>5.) return (p.z-zb-4.5)/sqrt(1.+gx*gx);
+  float fdx; facet(p.x,p.y,fdx); gx=abs(gx)+fdx;
+  float zf=cliffZ(p,fp,gCI);
+  float Ht=gCI.top;
+  float sg=1./(1.+exp(-(p.y-Ht)/1.4));
+  float gy=uCliff.y+uCliff.z*sg;
+  float d=(p.z-zf)*.55/sqrt(1.+gx*gx+gy*gy);
+  return max(d,p.y-(Ht+24.));
+}
+
+// ---------------------------------------------------------------- Gesetz 4: Brandungsgeroell (gerundete Bloecke, Groessen ~ Potenzgesetz)
+float sdEll(vec3 p,vec3 r){ float k0=length(p/r), k1=length(p/(r*r)); return k0*(k0-1.)/k1; }
+vec2 boulderLayer(vec3 p,float cell,float rmin,float rmax,float dens,float seed){
+  vec2 c=floor(p.xz/cell); float d=1e9, idb=0.; vec3 bq=vec3(0); float br=1.;
+  for(int k=uZero;k<9;k++){
+    vec2 id=c+vec2(float(k%3-1),float(k/3-1));
+    vec4 h=hash42(id+seed);
+    if(h.w>dens) continue;
+    vec2 cen=(id+.25+.5*h.xy)*cell;
+    float r=mix(rmin,rmax,h.z*h.z);
+    float g=groundH0(cen);
+    float ang=h.x*6.283;
+    vec3 q=p-vec3(cen.x,g,cen.y);
+    q.xz=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*q.xz;
+    vec3 rad=vec3(r, r*mix(.34,.62,h.y), r*mix(.6,.95,fract(h.z*7.3)));
+    q.y-=rad.y*mix(.15,.45,h.w/dens);
+    float db=sdEll(q,rad);
+    if(db<d){ d=db; idb=hash12(id+seed*1.3); bq=q/r; br=r; }
+  }
+  // Abrollform: keine Eier — Dellen und Kanten aus der Bruchgestalt
+  if(d<.3*br) d+=br*(.07*vnoise3(bq*1.8+idb*40.)+.025*vnoise3(bq*5.+idb*17.));
+  return vec2(d,idb);
+}
+// Kies: dicht gepackte, abgeplattete Gerolle als Hoehenfeld (Kugelkappen)
+vec2 pebbles(vec2 xz){
+  const float CS=.21; vec2 c=floor(xz/CS); float h=0., id=0.;
+  for(int k=uZero;k<9;k++){
+    vec2 cc=c+vec2(float(k%3-1),float(k/3-1)); vec4 r=hash42(cc+71.);
+    vec2 d=xz-(cc+.25+.5*r.xy)*CS; float rad=CS*mix(.4,.78,r.z);
+    float an=r.w*6.283; d=mat2(cos(an),sin(an),-sin(an),cos(an))*d; d.x/=mix(1.,1.5,r.y);
+    float q=1.-dot(d,d)/(rad*rad);
+    if(q>0.){ float hh=rad*mix(.35,.6,r.y)*sqrt(q); if(hh>h){ h=hh; id=r.w; } }
+  }
+  return vec2(h,id);
+}
+float smin(float a,float b,float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+
+float gPeb;
+float beachSDF(vec3 p,float fp,out float mat,out float bid){
+  float g=groundH(p.xz);
+  float d=(p.y-g)*.8; gPeb=0.;
+  if(fp<.03 && d<.25){ vec2 pb=pebbles(p.xz); d=(p.y-g-pb.x)*.7; gPeb=pb.y+step(.004,pb.x); }
+  mat=1.; bid=0.;
+  if(p.y-g>1.6) return d;
+  float bd=1e9;
+  for(int l=uZero;l<2;l++){
+    vec2 b= l==0 ? boulderLayer(p,2.1,.2,.95,.9,0.) : boulderLayer(p,.6,.07,.27,1.,31.);
+    if(b.x<bd){ bd=b.x; bid=b.y+float(l)*.5; }
+  }
+  if(fp<.03 && bd<.05) bd+=.006*vnoise3(p*9.);
+  if(bd<d) mat=2.;
+  return smin(d,bd,.05);
+}
+
+// map haelt fest, was es am letzten Punkt fand: Stoff 0 Wand, 1 Kies, 2 Block — der Shader liest es, statt neu zu rechnen
+float gMat, gBid;
+float map(vec3 p,float fp){
+  float d=cliffSDF(p,fp); gMat=0.; gBid=0.;
+  if(p.y<3.5){ float m,b; float db=beachSDF(p,fp,m,b); if(db<d){ d=db; gMat=m; gBid=b; } }
+  return d;
+}
+
+// ---------------------------------------------------------------- Atmosphaere (Rayleigh + Mie, Einfachstreuung, Nishita 1993)
+const float Re=6360e3, Ra=6420e3;
+const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6);
+const float bM=21e-6;
+vec2 rs(vec3 ro,vec3 rd,float r){ float b=dot(ro,rd), c=dot(ro,ro)-r*r, d=b*b-c; if(d<0.) return vec2(1e9,-1e9); d=sqrt(d); return vec2(-b-d,-b+d); }
+vec3 sunTrans(vec3 L){
+  vec3 ro=vec3(0,Re+10.,0); float tl=rs(ro,L,Ra).y; float dl=tl/12.; float oR=0.,oM=0.;
+  for(int j=uZero;j<12;j++){ vec3 q=ro+L*(dl*(float(j)+.5)); float h=length(q)-Re; oR+=exp(-h/8000.)*dl; oM+=exp(-h/1200.)*dl; }
+  return exp(-(bR*oR + bM*1.11*uHaze*oM));
+}
+vec3 atmo(vec3 rd,vec3 L){
+  vec3 ro=vec3(0,Re+10.,0);
+  float tmax=rs(ro,rd,Ra).y; vec2 te=rs(ro,rd,Re); if(te.x>0.) tmax=min(tmax,te.x);
+  const int N=16; float dt=tmax/float(N);
+  vec3 sR=vec3(0),sM=vec3(0); float oR=0.,oM=0.;
+  float mu=dot(rd,L), g=.76;
+  float pR=3./(16.*PI)*(1.+mu*mu);
+  float pM=3./(8.*PI)*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
+  for(int i=uZero;i<N;i++){
+    vec3 p=ro+rd*(dt*(float(i)+.5)); float h=length(p)-Re;
+    float hr=exp(-h/8000.)*dt, hm=exp(-h/1200.)*dt*uHaze; oR+=hr; oM+=hm;
+    float tl=rs(p,L,Ra).y; float dl=tl/6.; float lR=0.,lM=0.; bool ok=true;
+    for(int j=uZero;j<6;j++){ vec3 q=p+L*(dl*(float(j)+.5)); float hl=length(q)-Re; if(hl<0.){ok=false;break;} lR+=exp(-hl/8000.)*dl; lM+=exp(-hl/1200.)*dl*uHaze; }
+    if(ok){ vec3 at=exp(-(bR*(oR+lR)+bM*1.11*(oM+lM))); sR+=at*hr; sM+=at*hm; }
+  }
+  return uSunI*(sR*bR*pR + sM*bM*pM);
+}
+</script>
+
+<script id="fsSky" type="x-shader">#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 uSz;
+//COMMON
+void main(){
+  vec2 uv=gl_FragCoord.xy/uSz;
+  float phi=(uv.x-.5)*2.*PI, el=(uv.y-.5)*PI;
+  vec3 d=vec3(cos(el)*cos(phi), sin(el), cos(el)*sin(phi));
+  vec3 dd=d; dd.y=max(dd.y,.002);
+  o=vec4(atmo(normalize(dd),uSunDir),1.);
+}
+</script>
+
+<script id="fsTrace" type="x-shader">#version 300 es
+precision highp float;
+precision highp int;
+out vec4 o;
+uniform vec2 uRes;
+uniform int uFrame;
+uniform vec3 uCamPos, uCamTgt;
+uniform float uFov;
+uniform sampler2D uSky;
+//COMMON
+
+vec3 skyTex(vec3 d){ float u=atan(d.z,d.x)/(2.*PI)+.5; float v=asin(clamp(d.y,-1.,1.))/PI+.5; return texture(uSky,vec2(u,v)).rgb; }
+vec2 R2(float n){ return fract(vec2(.7548776662,.5698402910)*n+.5); }
+vec3 cosDir(vec3 n,vec2 u){
+  float r=sqrt(u.x), ph=6.2831853*u.y;
+  vec3 t=normalize(abs(n.y)<.99?cross(n,vec3(0,1,0)):cross(n,vec3(1,0,0))); vec3 b=cross(n,t);
+  return normalize(t*r*cos(ph)+b*r*sin(ph)+n*sqrt(max(0.,1.-u.x)));
+}
+float pixA;
+
+// EIN Marsch fuer Treffer und Schatten (ein einziger Ort, an dem der Compiler map einsetzt)
+float march(vec3 ro,vec3 rd,float tmax,int ms,float t0cam,float fpm,bool sh){
+  float t=0., hl=1e9;
+  for(int i=uZero;i<400;i++){
+    if(i>=ms) break;
+    vec3 p=ro+rd*t;
+    float fp=(t0cam+t)*pixA*fpm;
+    float h=map(p,fp); hl=h;
+    if(sh){ if(h<.0003+fp*.2) return 0.; t+=max(h,.006+t*.004); if(t>tmax) return 1.; }
+    else { if(abs(h)<max(.0004,fp*.35)) return t; t+=h; if(t>tmax) return -1.; }
+  }
+  return sh ? 1. : (hl<.5 ? t : -1.);
+}
+vec3 calcN(vec3 p,float fp){
+  float e=max(.0015,fp*.7);
+  vec3 n=vec3(0);
+  for(int i=uZero;i<5;i++){
+    vec3 s= i<4 ? .5773*(2.*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.) : vec3(0);
+    n+=s*map(p+s*e,fp);   // i=4: am Punkt selbst -> gMat, gBid, gCI, gPeb gelten fuer p
+  }
+  return normalize(n);
+}
+
+// ---------------------------------------------------------------- Stoff: Farben aus Gestein + Leben
+vec3 albedo(vec3 p,vec3 n,float fp,out float sigma,out float spec){
+  float bid=gBid; float m=gMat;
+  sigma=.45; spec=.0;
+  if(m>1.5){ // Brandungsblock: gerundete Grauwacke, wenige Tonstein-Gerolle, Quarz
+    float h=fract(bid*7.13), h2=fract(bid*13.7);
+    vec3 c=mix(vec3(.21,.21,.205),vec3(.27,.25,.22),h);
+    c=mix(c,vec3(.24,.25,.27),step(.6,h2)*.6);
+    if(h2<.14) c=vec3(.11,.11,.12);
+    if(h2>.965) c=vec3(.62,.60,.56);
+    float vein=step(.993,abs(sin(dot(p,normalize(vec3(h-.5,.3,h2-.5)))*9.+h*6.)))*step(.9,fract(bid*31.7));
+    c=mix(c,vec3(.7,.69,.66),vein);
+    c*=.82+.36*(.5+.5*vnoise3(p*23.));
+    c*=.9+.2*(.5+.5*vnoise3(p*3.7));
+    sigma=.3; spec=.25;
+    return c;
+  }
+  if(m>.5){ // Kies und Grus
+    vec2 pb=vec2(fract(gPeb),step(1.,gPeb));
+    float n1=.5+.5*gnoise(p.xz*14.);
+    vec3 c=vec3(.07,.068,.064)*(.8+.4*n1);
+    vec3 pc=mix(vec3(.15,.15,.145),vec3(.26,.245,.22),fract(pb.y*7.1));
+    pc=mix(pc,vec3(.08,.08,.088),step(.82,fract(pb.y*3.3)));
+    pc=mix(pc,vec3(.55,.53,.5),step(.97,fract(pb.y*13.7)));
+    c=mix(c,pc*(.85+.3*(.5+.5*vnoise3(p*30.))),pb.y);
+    sigma=.6; return c;
+  }
+  CI ci=gCI;
+  float hh=ci.hh;
+  vec3 sandC=mix(vec3(.23,.222,.21),vec3(.19,.198,.205),hash11(ci.id*2.3));
+  sandC=mix(sandC,vec3(.28,.21,.14),.55*smoothstep(.6,.92,hash11(ci.id*4.1)));
+  float grd= ci.fr<.99 ? smoothstep(.45,1.,ci.f/max(ci.fr,1e-3)) : 0.;
+  sandC=mix(sandC,vec3(.16,.16,.165),grd*.55);
+  vec3 shaleC=mix(vec3(.06,.06,.066),vec3(.10,.095,.086),hash11(ci.id*6.7));
+  float sw=ci.sand;
+  vec3 c=mix(shaleC,sandC,sw);
+  // frische Ausbruchsnarben
+  c=mix(c,vec3(.29,.29,.28),.35*sw*step(ci.block,uBed2.y));
+  // Eisenoxid-Krusten (Limonit) entlang Klueften
+  float fe=smoothstep(.45,.85,fbm2(p.xy*.5,3)+.35*gnoise(p.xy*3.3));
+  c=mix(c,c*vec3(1.45,.95,.55),fe*.65*sw);
+  // Quarz in den Sattelriffen der Scharniere
+  float qz=smoothstep(.994,.999,abs(ci.ch))*(1.-sw)*step(.82,hash11(ci.id*8.3))*step(.3,gnoise(p.xy*.3));
+  c=mix(c,vec3(.72,.70,.66),qz);
+  c*=.8+.4*(.5+.5*gnoise(vec2(ci.T*70.,ci.a*22.)));
+  c*=.88+.24*(.5+.5*gnoise(p.xy*1.7));
+  c*=.78+.44*(.5+.5*fbm2(p.xy*.12+9.,3));
+  c=mix(c,c*vec3(1.25,1.,.78),smoothstep(.1,.6,fbm2(p.xy*.07+3.,2)));
+  // Zonierung durch Gischt (Flechten-Guertel) — Biologie
+  float S=uLife.x;
+  c=mix(c,vec3(.2,.2,.198)*(.9+.2*hash11(ci.id)),.2*(1.-smoothstep(.6*uLife.w,uLife.w,hh)));
+  float vb=smoothstep(1.8*S,2.8*S,hh)*(1.-smoothstep(4.*S,5.6*S,hh));
+  c=mix(c,vec3(.03,.03,.034),vb*smoothstep(-.15,.2,fbm2(p.xy*1.2,3))*.9);
+  float ob=smoothstep(3.6*S,5.*S,hh)*(1.-smoothstep(8.*S,15.*S,hh));
+  float on=smoothstep(.55,.75,gnoise(p.xy*1.4)+.4*gnoise(p.xy*6.3));
+  c=mix(c,vec3(.64,.34,.06),ob*on*.85*sw);
+  float gl=smoothstep(5.*S,10.*S,hh)*smoothstep(.15,.7,fbm2(p.xy*.3+5.,3))*(.55+.45*gnoise(p.xy*5.+3.));
+  c=mix(c,vec3(.44,.45,.42),clamp(gl,0.,1.)*.4);
+  // Sickerwasser-Streifen
+  float st=smoothstep(.45,.9,gnoise(vec2(p.x*.8,p.y*.035+3.))+.35*gnoise(vec2(p.x*2.6,p.y*.15)));
+  c*=1.-.5*uLife.z*st*smoothstep(3.,9.,hh);
+  // Bewuchs auf Simsen (Grasnelke, Rotschwingel)
+  float veg=smoothstep(.35,.75,n.y)*smoothstep(7.,16.,hh)*smoothstep(-.05,.35,gnoise(p.xy*1.9)+.25)*uLife.y;
+  vec3 vc=mix(vec3(.06,.085,.03),vec3(.19,.17,.09),hash12(floor(p.xy*3.)));
+  c=mix(c,vc,veg);
+  // Kliffkante: Hangschutt-Boden, dann Gras
+  float soil=smoothstep(ci.top-1.6,ci.top-.4,p.y);
+  c=mix(c,vec3(.17,.12,.08)*(.8+.4*(.5+.5*gnoise(p.xy*4.))),soil*(1.-smoothstep(ci.top,ci.top+1.,p.y)));
+  float gr=smoothstep(ci.top-.2,ci.top+1.2,p.y);
+  vec3 grass=mix(vec3(.035,.05,.018),vec3(.15,.12,.06),smoothstep(-.1,.7,gnoise(p.xy*.45)+.5*gnoise(p.xy*3.)));
+  grass*=.6+.8*(.5+.5*gnoise(p.xy*14.));
+  float bush=max(0.,gnoise(p.xy*.55)+.5*gnoise(p.xy*1.7)-.05);
+  grass=mix(grass,vec3(.022,.034,.012)*(.7+.6*(.5+.5*gnoise(p.xy*9.))),smoothstep(0.,.25,bush));
+  grass=mix(grass,vec3(.55,.42,.04),step(.6,gnoise(p.xy*13.))*smoothstep(.1,.4,bush)*.7);
+  c=mix(c,grass,gr);
+  sigma=mix(.5,.85,gr);
+  spec=.08*sw*(1.-gr);
+  return c;
+}
+
+float orenNayar(vec3 n,vec3 l,vec3 v,float s){
+  float nl=dot(n,l), nv=dot(n,v);
+  float s2=s*s; float A=1.-.5*s2/(s2+.33), B=.45*s2/(s2+.09);
+  float ga=dot(normalize(v-n*nv+1e-5),normalize(l-n*nl+1e-5));
+  float ti=acos(clamp(nl,-1.,1.)), tr=acos(clamp(nv,-1.,1.));
+  float al=max(ti,tr), be=min(ti,tr);
+  return A+B*max(0.,ga)*sin(al)*tan(min(be,1.5));
+}
+
+// Wolken: duenner Altocumulus, Licht durch die Schicht
+vec3 clouds(vec3 ro,vec3 rd,vec3 sky,vec3 sunE){
+  if(rd.y<.01) return sky;
+  float t=(1900.-ro.y)/rd.y; vec2 q=(ro.xz+rd.xz*t)*.00042+vec2(3.1,1.7);
+  float d=fbm2(q,6); d+=.35*fbm2(q*3.1+7.,4);
+  float cov=smoothstep(-.15,.45,d);
+  float dl=fbm2(q+uSunDir.xz*.06,4)+.35*fbm2((q+uSunDir.xz*.06)*3.1+7.,3);
+  float lit=exp(-2.2*max(0.,dl-.1));
+  float mu=dot(rd,uSunDir);
+  float ph=.6+.8*pow(max(mu,0.),6.);
+  vec3 cc=sunE*.16*lit*ph + skyTex(vec3(0,1,0))*.55*(1.-.3*cov);
+  float fade=smoothstep(.01,.12,rd.y);
+  return mix(sky,cc,cov*.85*fade);
+}
+
+void main(){
+  vec2 fc=gl_FragCoord.xy;
+  float fn=float(uFrame);
+  vec2 po=hash22(fc*1.37+.11);
+  vec2 jit=fract(R2(fn)+po);
+  float th=tan(radians(uFov)*.5);
+  pixA=2.*th/uRes.y;
+  vec2 ndc=(2.*(fc-.5+jit)-uRes)/uRes.y;
+  vec3 fw=normalize(uCamTgt-uCamPos), rt=normalize(cross(fw,vec3(0,1,0))), up=cross(rt,fw);
+  vec3 rd=normalize(fw+(ndc.x*rt+ndc.y*up)*th);
+  vec3 ro=uCamPos;
+  vec3 sunT=sunTrans(uSunDir);
+  vec3 Esun=uSunI*sunT;
+  // Sonnenscheibe 0,27 Grad: weicher Halbschatten durch Akkumulation
+  vec2 u1=fract(R2(fn*1.618+3.)+hash22(fc*.71+4.3));
+  vec3 sT=normalize(cross(uSunDir,vec3(0,1,0))), sB=cross(sT,uSunDir);
+  float rr=.0047*sqrt(u1.x), aa=6.2831853*u1.y;
+  vec3 Lj=normalize(uSunDir+sT*rr*cos(aa)+sB*rr*sin(aa));
+  vec2 u2=fract(R2(fn*2.414+7.)+hash22(fc*1.91+8.7));
+  // Pfad in vier Abschnitten: 0 Sicht-Treffer, 1 Sonnen-Schatten, 2 diffuse Reflexion, 3 deren Schatten.
+  // Ein Schleifenrumpf, EIN march-Aufruf: der Compiler setzt das Gelaende nur einmal ein.
+  vec3 acc=vec3(0), thr=vec3(1);
+  float tcam=0., tHit=0., ndl=0., sigma=.5, spec=0.;
+  vec3 n=vec3(0,1,0), alb=vec3(0), po2=ro, L=Lj, V=-rd;
+  for(int s=uZero;s<4;s++){
+    bool sh=(s&1)==1;
+    float t=march(sh?po2:ro, sh?L:rd, s==0?1200.:s==1?250.:s==2?160.:150., s==0?360:s==2?110:120, sh?tcam+tHit:tcam, s==0?1.:sh?2.:3., sh);
+    if(!sh){
+      if(t<0.){
+        vec3 sky= rd.y>0. ? skyTex(rd) : vec3(.07,.068,.062)*Esun/PI*.3;
+        if(s==0) sky=clouds(ro,rd,sky,Esun);
+        acc+=thr*sky; break;
+      }
+      tHit=t;
+      vec3 p=ro+rd*t;
+      float fp=max((tcam+t)*pixA*(s==0?1.:3.), s==0?0.:.02);
+      n=calcN(p,fp);
+      alb=albedo(p,n,fp,sigma,spec);
+      L= s==0 ? Lj : uSunDir;
+      V=-rd;
+      ndl=dot(n,L);
+      po2=p+n*max(.004,fp*1.5);
+      if(s==0){
+        // Luftperspektive: Kuestendunst (Mie) + Rayleigh
+        vec3 Tr=exp(-(bR+bM*uHaze*4.)*t);
+        acc+=skyTex(normalize(vec3(rd.x,max(rd.y,.03),rd.z)))*(1.-Tr);
+        thr=Tr;
+      }
+      if(ndl<=0.){ // kein Sonnenlicht: Schattenstrahl entfaellt
+        if(s==0){ thr*=alb; ro=po2; rd=cosDir(n,u2); tcam=tHit; s++; continue; }
+        acc+=thr*alb*skyTex(normalize(n+vec3(0,1,0)))*.45; break;
+      }
+    } else {
+      float on= s==1 ? orenNayar(n,L,V,sigma) : 1.;
+      vec3 hv=normalize(L+V); float nh=max(dot(n,hv),0.);
+      float sp= s==1 ? spec*pow(nh,24.)*(.04+.96*pow(1.-max(dot(hv,V),0.),5.))*8. : 0.;
+      vec3 Ld=Esun*ndl*t*(alb/PI*on + sp);
+      if(s==1){ acc+=thr*Ld; thr*=alb; ro=po2; rd=cosDir(n,u2); tcam=tHit; }
+      else acc+=thr*(Ld + alb*skyTex(normalize(n+vec3(0,1,0)))*.45);
+    }
+  }
+  o=vec4(acc,1.);
+}
+</script>
+
+<script id="fsShow" type="x-shader">#version 300 es
+precision highp float;
+out vec4 o;
+uniform sampler2D uAcc;
+uniform float uN, uExp;
+uniform vec2 uRes;
+const mat3 AI=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);
+const mat3 AO=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
+vec3 rrt(vec3 v){ vec3 a=v*(v+.0245786)-.000090537; vec3 b=v*(.983729*v+.4329510)+.238081; return a/b; }
+float h12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+void main(){
+  vec2 fc=gl_FragCoord.xy;
+  vec3 c=texelFetch(uAcc,ivec2(fc),0).rgb/max(uN,1.);
+  c*=uExp;
+  vec2 uv=fc/uRes; vec2 d=(uv-.5)*vec2(uRes.x/uRes.y,1.);
+  c*=mix(.62,1.,1.-smoothstep(.25,1.05,length(d)));
+  c=clamp(AO*rrt(AI*c),0.,1.);
+  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
+  c+=(h12(fc)+h12(fc+.37)-1.)*.012;
+  o=vec4(c,1.);
+}
+</script>
+
+<script>
+'use strict';
+const Q=new URLSearchParams(location.search);
+const num=(k,d)=>Q.has(k)?+Q.get(k):d;
+const vec=(k,d)=>Q.has(k)?Q.get(k).split(',').map(Number):d;
+const deg=Math.PI/180;
+// ------------------------------------------------------------ DIE FORM: Millook Haven (Crackington-Formation, Oberkarbon)
+const W0={
+  limb: num('limb',35),          // Schenkel gegen Achsenebene [deg] -> Oeffnungswinkel 70
+  hinge: num('hinge',13.0),       // Scharnierabstand senkrecht zur Achsenebene [m]
+  axial: num('axial',6),         // Achsenebene gegen horizontal [deg]: 0 liegend, 90 aufrecht
+  sharp: num('sharp',.997),      // 1 = Knick, 0.5 = sinusfoermig
+  plunge: num('plunge',.22), undul: num('undul',1.3), jitter: num('jitter',.06), ridge: num('ridge',.3),
+  cell: num('cell',.42), sand: num('sand',.5), amalg: num('amalg',.14), shale: num('shale',.22),
+  joint: num('joint',1), fall: num('fall',.2), step: num('step',.55), rough: num('rough',.05),
+  height: num('height',48), lean: num('lean',.07), slope: num('slope',.9), bay: num('bay',.0008),
+  spray: num('spray',1), veg: num('veg',1), seep: num('seep',1), abr: num('abr',3.2),
+  sunEl: num('sunel',12), sunAz: num('sunaz',68), sunI: num('suni',22), haze: num('haze',1.8),
+  ev: num('ev',.85),
+  cam: vec('cam',[4,1.2,27]), tgt: vec('tgt',[-8,14.5,0]), fov: num('fov',64),
+};
+const SCALE=num('s',1), SPP=num('spp',64);
+const W=Math.round(1920*SCALE), H=Math.round(1080*SCALE);
+const cv=document.getElementById('c'); cv.width=W; cv.height=H;
+const gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true,alpha:false,powerPreference:'high-performance'});
+const st=document.getElementById('st');
+if(!gl){ st.textContent='WebGL2 fehlt'; throw 0; }
+gl.getExtension('EXT_color_buffer_float');
+const fblend=gl.getExtension('EXT_float_blend');
+const tq=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+const src=id=>document.getElementById(id).textContent;
+const COMMON=src('common');
+const kpc=gl.getExtension('KHR_parallel_shader_compile');
+function prog(fsId){
+  const mk=(t,s)=>{const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh;};
+  const p=gl.createProgram();
+  const vs=mk(gl.VERTEX_SHADER,src('vs')), fs=mk(gl.FRAGMENT_SHADER,src(fsId).replace('//COMMON',COMMON));
+  gl.attachShader(p,vs); gl.attachShader(p,fs);
+  gl.linkProgram(p);
+  return {p,fs,u:{}};
+}
+function finish(pr){
+  if(!gl.getProgramParameter(pr.p,gl.LINK_STATUS)){ const e=gl.getShaderInfoLog(pr.fs)+'\n'+gl.getProgramInfoLog(pr.p); st.style.opacity=1; st.textContent=e; window.__err=e; console.error(e); throw e; }
+  const n=gl.getProgramParameter(pr.p,gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<n;i++){ const a=gl.getActiveUniform(pr.p,i); pr.u[a.name]=gl.getUniformLocation(pr.p,a.name); }
+}
+const t0=performance.now();
+const P={sky:prog('fsSky'),tr:prog('fsTrace'),sh:prog('fsShow')};
+let compileMs=0;
+function ready(){ return !kpc || Object.values(P).every(pr=>gl.getProgramParameter(pr.p,kpc.COMPLETION_STATUS_KHR)); }
+function waitCompile(){ if(!ready()){ setTimeout(waitCompile,50); return; } compileMs=performance.now()-t0; Object.values(P).forEach(finish); start(); }
+setTimeout(waitCompile,0);
+function start(){
+gl.bindVertexArray(gl.createVertexArray());
+function tex(w,h,fmt,flt=gl.LINEAR){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texStorage2D(gl.TEXTURE_2D,1,fmt,w,h);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,flt); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,flt);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  return {t,f}; }
+const SKY=tex(512,256,gl.RGBA16F);
+const ACC=tex(W,H,fblend?gl.RGBA32F:gl.RGBA16F,gl.NEAREST);
+window.__dbg={gl,SKY,ACC,P,read(T,x,y){ gl.bindFramebuffer(gl.FRAMEBUFFER,T.f); const a=new Float32Array(4); gl.readPixels(x,y,1,1,gl.RGBA,gl.FLOAT,a); return Array.from(a).map(v=>+v.toFixed(3)); }};
+const sunDir=[Math.cos(W0.sunEl*deg)*Math.sin(W0.sunAz*deg), Math.sin(W0.sunEl*deg), Math.cos(W0.sunEl*deg)*Math.cos(W0.sunAz*deg)];
+function setWorld(pr){
+  const u=pr.u, f=(n,...v)=>{ if(u[n]) gl['uniform'+v.length+'f'](u[n],...v); };
+  f('uFold',1/Math.tan(W0.limb*deg),W0.hinge,W0.axial*deg,W0.sharp);
+  f('uFold2',W0.plunge,W0.undul,W0.jitter,W0.ridge);
+  f('uBed',W0.cell,W0.sand,W0.amalg,W0.shale);
+  f('uBed2',W0.joint,W0.fall,W0.step,W0.rough);
+  f('uCliff',W0.height,W0.lean,W0.slope,W0.bay);
+  f('uLife',W0.spray,W0.veg,W0.seep,W0.abr);
+  f('uSunDir',...sunDir); f('uSunI',W0.sunI); f('uHaze',W0.haze);
+}
+// Himmel einmal
+gl.useProgram(P.sky.p); setWorld(P.sky); gl.uniform2f(P.sky.u.uSz,512,256);
+gl.bindFramebuffer(gl.FRAMEBUFFER,SKY.f); gl.viewport(0,0,512,256); gl.drawArrays(gl.TRIANGLES,0,3);
+gl.bindFramebuffer(gl.FRAMEBUFFER,ACC.f); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+gl.useProgram(P.tr.p); setWorld(P.tr);
+gl.uniform2f(P.tr.u.uRes,W,H); gl.uniform3f(P.tr.u.uCamPos,...W0.cam); gl.uniform3f(P.tr.u.uCamTgt,...W0.tgt); gl.uniform1f(P.tr.u.uFov,W0.fov);
+gl.uniform1i(P.tr.u.uSky,0);
+// Kacheln: jede Teilzeichnung bleibt unter ~35 ms GPU, damit der Treiber-Waechter (TDR) und die geteilte Welt nicht leiden
+let TILES=num('tiles',Math.max(1,Math.ceil(W*H/60000)));
+let sample=0, tile=0, draws=0, gpuMs=0, gpuN=0; const pend=[];
+const stat=window.__stat={W,H,TILES,SPP,compileMs:Math.round(compileMs),spp:0,done:false,gpuMsPerSample:null,wallMsPerSample:null,drawsPerSample:TILES+1,tris:1,format:fblend?'RGBA32F':'RGBA16F',timer:!!tq};
+let tS=performance.now();
+function show(){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+  gl.useProgram(P.sh.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,ACC.t);
+  gl.uniform1i(P.sh.u.uAcc,0); gl.uniform1f(P.sh.u.uN,sample); gl.uniform1f(P.sh.u.uExp,W0.ev); gl.uniform2f(P.sh.u.uRes,W,H);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function poll(){
+  while(pend.length){ const q=pend[0]; if(!gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE)) break;
+    if(!gl.getParameter(tq.GPU_DISJOINT_EXT)){ gpuMs+=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6; gpuN++; }
+    gl.deleteQuery(q); pend.shift(); }
+  if(gpuN) stat.gpuMsPerSample=+(gpuMs/gpuN*TILES).toFixed(1);  // Mittel je Kachel x Kacheln
+}
+function frame(){
+  if(tq) poll();
+  if(sample>=SPP){ stat.done=true; if(tq && pend.length) requestAnimationFrame(frame); return; }
+  if(document.hidden){ requestAnimationFrame(frame); return; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,ACC.f); gl.viewport(0,0,W,H);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE);
+  gl.enable(gl.SCISSOR_TEST);
+  const y0=Math.floor(tile*H/TILES), y1=Math.floor((tile+1)*H/TILES);
+  gl.scissor(0,y0,W,y1-y0);
+  gl.useProgram(P.tr.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,SKY.t);
+  gl.uniform1i(P.tr.u.uFrame,sample);
+  let q=null; if(tq){ q=gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT,q); }
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  if(q){ gl.endQuery(tq.TIME_ELAPSED_EXT); pend.push(q); }
+  tile++;
+  if(tile===TILES){ tile=0; sample++; show(); stat.spp=sample;
+    if(!Q.has('tiles') && stat.gpuMsPerSample){ const nt=Math.min(96,Math.max(1,Math.ceil(stat.gpuMsPerSample/35))); if(nt!==TILES){ TILES=nt; gpuMs=0; gpuN=0; } stat.TILES=TILES; stat.drawsPerSample=TILES+1; }
+    const now=performance.now(); stat.wallMsPerSample=Math.round((now-tS)/sample);
+    st.textContent=`${W}x${H} · ${sample}/${SPP} spp · ${stat.gpuMsPerSample??'?'} ms GPU/spp · ${TILES} Kacheln`; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+window.__stat={compiling:true};
+cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); window.__stat.lost=true; st.style.opacity=1; st.textContent='GPU-Kontext verloren — neu laden'; });
+window.__save=async()=>{ const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.93)); const res=await fetch('/bild',{method:'POST',body:b}); return res.text(); };
+</script>
+</body>
+</html>

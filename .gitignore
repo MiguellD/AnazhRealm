@@ -8,6 +8,9 @@ artifacts/*
 artifacts/profiband/*
 !artifacts/profiband/werkzeug/
 artifacts/profiband/werkzeug/*
+# die Entwürfe (artifacts/meister-0812/freier-entwurf.md: Seite · Rezept · Standbild je Gegenstand) sind die EINE Quelle, die brief,
+# mappe und entwurf-abgleich in jedem Baum lesen — sie landen per Zug, sonst kennt sie nur der Baum, in dem sie entstanden
+!artifacts/entwurf/
 
 # Runtime-Save-Artefakt vom save-server. Wird bei jedem saveState neu
 # geschrieben (write-only via fs.writeFile in save-server.js), die App

@@ -422,6 +422,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // „<Gegenstand> im Welt-Paar am Ort“ eines Paars VOR dem Landen (dieselbe Funktion wie das Urteil, `weltPaarGegenstand`), mit der Kachel-Karte
     if (cmd === "mappe" && hat("gegenstand")) return console.log(require("./lib/mappe.cjs").weltPaarText(String(opt("--gegenstand", "")).split(","), String(opt("--soll", "") || "Blindpaar Gegenstand gegen Foto"))); // prettier-ignore
     if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
+    // (platz3, A67) DAS STANDBILD EINES ENTWURFS: `entwurf bild <gegenstand> [--sicht "<js>"] [--breit --hoch] [--datei]` — die Seite
+    // artifacts/entwurf/<gegenstand>/index.html in ihrer Sicht, gezeichnet im Reiter der lebenden Tür (werkbank-werk-baum.cjs `entwurfBild`)
+    if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, ohne Sicht bleibt die Seite byte-gleich, ein </script> in der Sicht hält an"); // prettier-ignore
+    if (cmd === "entwurf") {
+        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--nackt] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>]');
+        return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), nackt: hat("nackt"), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
+    }
     if (cmd === "schritt" || cmd === "schritte") {
         rufGlied("Wunden-Kopf");
         const tuer = hat("port") ? PORT : Number(klonWert("werkbank.welt")) || PORT;
