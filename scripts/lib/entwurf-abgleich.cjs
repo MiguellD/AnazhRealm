@@ -180,6 +180,37 @@ function moosGesetze(src, GK) {
                 return aus;
             },
         },
+        {
+            // Gesetz 5 (B15d platz2 12.12.): die Szenen-Zahlen der Kuppel — Felskuppe, Wurf der Kolonien, fertile Helden, Auge und
+            // Sonne des Entwurfs gegen MOOS_KUPPEL (Orte relativ zur Mitte des Felsens); n Punkte = die Zahlen reihum
+            name: "Szene der Kuppel (MOOS_KUPPEL)",
+            punkte(n) {
+                const zahl = (re, was) => {
+                    const m = src.match(re);
+                    if (!m) throw new Error("entwurf-abgleich moos: die Szenen-Zahl „" + was + "“ fehlt im Entwurf");
+                    return m.slice(1).map(Number);
+                };
+                const [cx, cz, rx, rz, H, rot] = zahl(/const ROCK=\{cx:([-\d.]+),cz:([-\d.]+),rx:([\d.]+),rz:([\d.]+),H:([\d.]+),rot:([\d.]+)\}/, "ROCK"); // prettier-ignore
+                const kol = zahl(/while\(polyCol\.length<(\d+)/, "Kolonien");
+                const abst = zahl(/Math\.hypot\(c\.x-x,c\.z-z\)<([\d.]+)/, "Abstand");
+                const rh = zahl(/polyCol\.push\(\{x,z,R:rand\(([\d.]+),([\d.]+)\),Hc:rand\(([\d.]+),([\d.]+)\)/, "R/Hc");
+                const steil = zahl(/if\(n\.y<([\d.]+)\)continue/, "steile");
+                const heldM = src.match(/const hero=(\[\[[-\d.,[\]]*\]\]);/);
+                if (!heldM) throw new Error("entwurf-abgleich moos: die Szenen-Zahl „hero“ fehlt im Entwurf");
+                const held = JSON.parse(heldM[1]);
+                const fov = zahl(/new THREE\.PerspectiveCamera\((\d+)/, "fov");
+                const kam = zahl(/CAM_BASE=new V3\(([-\d.]+),([-\d.]+),([-\d.]+)\),CAM_LOOK=new V3\(([-\d.]+),([-\d.]+),([-\d.]+)\)/, "Auge"); // prettier-ignore
+                const sonne = zahl(/SUN_DIR=new V3\(([-\d.]+),([-\d.]+),([-\d.]+)\)/, "Sonne");
+                const K = GK.MOOS_KUPPEL;
+                const e = [rx, rz, H, rot, ...kol, ...abst, ...rh, ...steil, held.length, ...held.flatMap(([x, z]) => [x - cx, z - cz]), ...fov]; // prettier-ignore
+                e.push(kam[0] - cx, kam[1], kam[2] - cz, kam[3] - cx, kam[4], kam[5] - cz, ...sonne);
+                const k = [K.fels.rx, K.fels.rz, K.fels.H, K.fels.rot, K.kolonien, K.abstand, ...K.R, ...K.Hc, K.steile, K.fertil, ...K.held.flat(), K.kamera.fov]; // prettier-ignore
+                k.push(...K.kamera.auge, ...K.kamera.ziel, ...K.sonne);
+                const aus = [];
+                for (let i = 0; i < n; i++) aus.push(e.length === k.length ? Math.abs(e[i % e.length] - k[i % k.length]) : NaN);
+                return aus;
+            },
+        },
     ];
 }
 // DER ENTWURF MOTORRAD (B23 werkzeug2 12.12.): deriveM · evalLehren · deriveLanes · hardpointsM des Entwurfs gegen `einspurAbleiten`,
