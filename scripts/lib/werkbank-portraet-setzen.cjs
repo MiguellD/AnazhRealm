@@ -312,11 +312,26 @@ async function portraet(art) {
 // Läuft als Text in der Seite: `SCHAU_DING_TEXT` trägt den Finder und seine Pose mit
 // so weit darf das Ding vom Spieler stehen, ehe das Auge zu ihm geht (die Gestalt der Nähe entsteht am Spieler)
 const SCHAU_NAH_M = 30;
-const SCHAU_DING = function (ziel) {
-    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier)\s+(.+?)\s*$/i.exec(String(ziel));
+const SCHAU_DING = function (zielArg) {
+    const [ziel, buehne] = zielArg && typeof zielArg === "object" ? [zielArg.ziel, zielArg.buehne] : [zielArg, null];
+    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk)\s+(.+?)\s*$/i.exec(String(ziel));
     if (!m) return { fehler: `kein Ziel „${ziel}“` };
     const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), m[3].toLowerCase()];
     const p = st.playerMesh.position;
+    // DAS WERK (A76, `werk <wort>`): das zuletzt gesetzte Werk des Studios, das das Wort trifft (`spawn_studio` → `_studioStampFor`,
+    // `_willeT` des Akts), das Auge an der Pose der Bühne seines Entwurfs (`werkBuehnePose`) — ohne Bühne schräg vor ihm wie ein Wagen
+    if (art === "werk") {
+        const t = typeof r._studioWortTreffer === "function" ? r._studioWortTreffer(wer) : null;
+        const typ = t ? t.ziel : wer;
+        let e = null;
+        for (const q of st.architectures || []) if (q && q.werk && q.type === typ && (!e || (q._willeT || 0) >= (e._willeT || 0))) e = q;
+        if (!e) return { fehler: `kein Werk „${wer}“ (${typ}) in der Welt — erst \`dsl '["spawn_studio","${wer}",["near_player",4],1,7]'\``, steht: false }; // prettier-ignore
+        const E = { x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, scale: e.scale };
+        const c = st.camera || {};
+        const pose = werkBuehnePose(E, buehne, c.aspect) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
+        const steht = typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent);
+        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e }; // prettier-ignore
+    }
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
         .sort((a, b) => Math.hypot(a.ox - p.x, a.oz - p.z) - Math.hypot(b.ox - p.x, b.oz - p.z));
