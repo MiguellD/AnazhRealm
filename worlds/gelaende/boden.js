@@ -396,7 +396,8 @@
         const krumm = new Float32Array(n);
         const teil = { bank: 0, hart: 0 };
         let lo = Infinity,
-            hi = -Infinity;
+            hi = -Infinity,
+            hart = 0;
         for (let i = 0; i < n; i++) {
             const x = FALTE.x + p.getX(i),
                 y = FALTE.hoehe / 2 + p.getY(i);
@@ -405,6 +406,7 @@
             const dz = K.felsWandZ(G, x, y, z0, teil);
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
+            hart += teil.hart;
             p.setXYZ(i, x, y, z0 + dz);
             krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
         }
@@ -435,7 +437,7 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
-        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) }; // prettier-ignore
+        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || K.felsSandHaelt(hart / n) }; // prettier-ignore
         return m;
     };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
