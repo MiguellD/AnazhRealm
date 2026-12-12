@@ -3834,11 +3834,13 @@
   const LAGER_SETTING = Object.freeze([
     // die Genese ist die des GESTEINS (Gesteinskreislauf): Porphyr, Basalt, Gabbro erstarrten aus Schmelze; der Glimmerschiefer des
     // Orogens ist umgeprägt — orogenes Gold fällt aus metamorphen Fluiden der Grünschiefer-/Amphibolit-Fazies (Groves et al. 1998)
-    Object.freeze({ name: 'bogen', genese: 'magmatisch', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies' }),
-    Object.freeze({ name: 'orogen', genese: 'metamorph', form: 'gang', wirt: 'glimmerschiefer', erz: 'gold-quarz' }),
-    Object.freeze({ name: 'ruecken', genese: 'magmatisch', form: 'linse', wirt: 'basalt', erz: 'massivsulfid' }),
-    Object.freeze({ name: 'plume', genese: 'magmatisch', form: 'schliere', wirt: 'gabbro', erz: 'pentlandit' }),
-    Object.freeze({ name: 'schelf', genese: 'sedimentaer', form: 'lager', wirt: 'kalk', erz: 'eisenoolith' }),
+    // `fels`: der Stein, den die Genese an den Tag legt (gelaende-core `felsLagerStoff`, ORT_GEOLOGIE lager) — 1 Eisenhut über Sulfid ·
+    // 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere
+    Object.freeze({ name: 'bogen', genese: 'magmatisch', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies', fels: 1 }),
+    Object.freeze({ name: 'orogen', genese: 'metamorph', form: 'gang', wirt: 'glimmerschiefer', erz: 'gold-quarz', fels: 2 }),
+    Object.freeze({ name: 'ruecken', genese: 'magmatisch', form: 'linse', wirt: 'basalt', erz: 'massivsulfid', fels: 1 }),
+    Object.freeze({ name: 'plume', genese: 'magmatisch', form: 'schliere', wirt: 'gabbro', erz: 'pentlandit', fels: 4 }),
+    Object.freeze({ name: 'schelf', genese: 'sedimentaer', form: 'lager', wirt: 'kalk', erz: 'eisenoolith', fels: 3 }),
   ]);
   // die Kraft des Settings i (0…1) am Punkt P — dieselbe Zeile liest der Nerv
   function lagerKraft(P, i) {
@@ -3870,9 +3872,9 @@
       }
     }
     o.halte = halte;
-    if (best < LAGER.schwelle) { o.genese = 'keine'; o.setting = null; o.form = null; o.wirt = null; o.erz = null; o.alterMa = 0; o.kraft = 0; o.wert = best; return o; }
+    if (best < LAGER.schwelle) { o.genese = 'keine'; o.setting = null; o.form = null; o.wirt = null; o.erz = null; o.fels = 0; o.alterMa = 0; o.kraft = 0; o.wert = best; return o; }
     const Z = LAGER_SETTING[bi];
-    o.genese = Z.genese; o.setting = Z.name; o.form = Z.form; o.wirt = Z.wirt; o.erz = Z.erz;
+    o.genese = Z.genese; o.setting = Z.name; o.form = Z.form; o.wirt = Z.wirt; o.erz = Z.erz; o.fels = Z.fels;
     o.alterMa = zeitMa - bt; o.kraft = bk; o.wert = best; o.breiteDamals = bb; o.laengeDamals = bl;
     return o;
   }
