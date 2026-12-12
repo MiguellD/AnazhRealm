@@ -2417,8 +2417,7 @@ async function starte() {
     // 18,3 s ein, als Schau am Hang nach 27,5 s): Ruhe bis BILD_RUHE_MS, die Geschichte des Schusses bis BILD_SCHUSS_MS, der Rest
     // (Rücklese, Abnahme, PNG, Weg) bleibt in der Frist
     const BILD_FRIST_MS = 10000;
-    const BILD_RUHE_MS = 4000;
-    const BILD_SCHUSS_MS = 8000;
+    const { ruheMs: BILD_RUHE_MS } = require("./tuer-wege.cjs").BILD_FRIST_BAND; // EINE Quelle: der Schuss selbst ist `bildFrist`
     const tuerLaut = [];
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
@@ -2912,6 +2911,8 @@ async function starte() {
     const tuerAus = (a) => {
         clearTimeout(a.uhr);
         tuerWege().modul().reiheBuchen(tuer.reihe, tuer.halter, tuer.glied, Date.now()); // der Halter bucht, bevor er geht (A60)
+        const fristNerv = a.seit && tuerWege().modul().bildFristHaelt(a, Date.now() - a.seit); // die Schussfrist hielt ihr Band (A60)
+        if (fristNerv) (tod(fristNerv), void page.evaluate((t) => r._bruchMelden(t), fristNerv).catch(() => {}));
         if (tuer.halter === a) {
             const gabe = loopGabe(welt.lebt, a, tuer.halter);
             tuer.halter = null;
@@ -4166,6 +4167,8 @@ async function starte() {
                         const hin = await imAktRuf(sa, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
                         aus.hin = { umstellenS: sek(t1), speicher: hin.speicher };
+                        // DER BLICK DER REISE (A60, `reise --blick`): das Auge steht nach der Ankunft vor dem ersten Bild auf dem Ziel
+                        if (Array.isArray(b.blick) && b.blick.every(Number.isFinite)) aus.hin.blick = await page.evaluate(async (l) => { if (st.cameraMode !== "first") r.setCameraMode("first"); await __werkTakt(); const c = st.camera.position; [st.yaw, st.pitch] = [Math.atan2(l[0] - c.x, l[2] - c.z), Math.atan2(l[1] - c.y, Math.hypot(l[0] - c.x, l[2] - c.z))]; await __werkTakt(); return [+st.yaw.toFixed(3), +st.pitch.toFixed(3)]; }, b.blick); // prettier-ignore
                         // DAS ERSTE BILD NACH DEM SPRUNG (`erst`, reise1 8.12.; Satz 8 der Denkweise als Fähigkeit): der innere Ruf gleich
                         // nach der Ankunft, vor jedem Warten — mit dem, was die Ankunft in diesem Augenblick offen hatte (`_ankunftOffen`);
                         // das Innen-Glied danach ist das gestandene Bild. Beide im SELBEN Akt, am selben Ort, zur selben Zeit
@@ -4206,7 +4209,7 @@ async function starte() {
                         // Schirm den Blick, den der Spieler am Markt trug); dann liest die Schau das Auge, wie die Kamera es trägt. Ein Auge am
                         // falschen Ort oder mit dem Ziel außerhalb des Bildwinkels ist ein WURF: kein Bild, ROT beim Namen
                         const L = innen && innen.last ? innen.last : {};
-                        const blick = D ? [D.pose.lx, D.pose.ly, D.pose.lz] : bildPose && Number.isFinite(Number(L.lx)) ? [+L.lx, +L.ly, +L.lz] : null; // prettier-ignore
+                        const blick = D ? [D.pose.lx, D.pose.ly, D.pose.lz] : bildPose && Number.isFinite(Number(L.lx)) ? [+L.lx, +L.ly, +L.lz] : Array.isArray(b.blick) && b.blick.every(Number.isFinite) ? b.blick : null; // prettier-ignore
                         const ort = b.ort ? (Array.isArray(hin.spieler) ? hin.spieler : [NaN, NaN]) : [ziel.x, ziel.z]; // der Platz des Orts, wie `umstellen` ihn stellte
                         let auge, vorn;
                         if (bildPose && Number.isFinite(Number(L.px))) {
@@ -4229,7 +4232,7 @@ async function starte() {
                             [auge, vorn] = [K.auge, blick ? K.vorn : null];
                         }
                         const zielPunkt = blick || [ort[0], null, ort[1]];
-                        const grenzeM = D ? Math.max(SCHAU_NAH_M, 1.5 * Math.hypot(D.pose.px - D.pose.lx, D.pose.pz - D.pose.lz)) : bildPose && blick ? Infinity : SCHAU_NAH_M; // prettier-ignore
+                        const grenzeM = D ? Math.max(SCHAU_NAH_M, 1.5 * Math.hypot(D.pose.px - D.pose.lx, D.pose.pz - D.pose.lz)) : (bildPose || Array.isArray(b.blick)) && blick ? Infinity : SCHAU_NAH_M; // prettier-ignore
                         aus.ort = schauOrt({ auge, vorn, ziel: zielPunkt, grenzeM });
                         if (aus.ort.wurf) throw new Error(`WURF — ${aus.ort.wurf}: das Auge bei ${aus.ort.auge.join(" ")}, das Ziel ${aus.ort.ziel.join(" ")} — kein Bild am falschen Ort`); // prettier-ignore
                         if (innen) {
@@ -4447,7 +4450,13 @@ async function starte() {
                     // je Sekunde, p95 2,5 s je Bild, der Schuss braucht Erst-Zeichnung + 33 Bilder Geschichte): ab BILD_SCHUSS_MS schließt der
                     // Schuss Erst-Zeichnung und Geschichte, wo sie stehen, und schreibt es ins Bild (`__bildKurz` → `buehne.stroemte`) —
                     // ein Bild mit ehrlichem Vermerk statt keines. Nach dem Akt fällt jede Frist (`__standFrist` aus), kein fremder Schuss erbt sie
-                    await page.evaluate((f, fs) => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = false; if (f) (window.__standUhr = setTimeout(() => (window.__standUm = true), f)), (window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs)); window.__standStroemte = window.__bildKurz = null; }, welt.lebt && !b.ist ? BILD_RUHE_MS : 0, BILD_SCHUSS_MS); // prettier-ignore
+                    // DIE EINE FRIST (A60, `bildFrist` in scripts/lib/tuer-wege.cjs): aus der Restfrist des Halters abgeleitet — der eigene Akt
+                    // hat TUER_HALT_MS, das Bild im Umzug (Schau, Reise) keinen Rest — und an JEDER Welt scharf; bis hier stand der Schuss nur
+                    // an der lebenden Welt unter Frist, an der Tür-Welt wartete die Erst-Zeichnung 120 s und die Tür beendete ihn bei 60 s
+                    const fh = akt || (imAkt ? tuer.halter : null);
+                    const frist = tuerWege().modul().bildFrist({ lebt: welt.lebt, ist: !!b.ist, restMs: fh && fh.seit && !UMZUG_WEG.test(fh.weg || "") ? TUER_HALT_MS - (Date.now() - fh.seit) : null }); // prettier-ignore
+                    if (akt) akt.frist = frist;
+                    await page.evaluate((f, fs) => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = false; if (f) window.__standUhr = setTimeout(() => (window.__standUm = true), f); window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs); window.__standStroemte = window.__bildKurz = null; }, frist.ruheMs, frist.schussMs); // prettier-ignore
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")

@@ -218,7 +218,10 @@ async function reise(T, b) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return { fehler: "reise: der Ort fehlt oder ist keine Zahl (x, z) — die Welt bleibt unberührt" };
     const warteS = Math.min(WEGE_BAND.warteMaxS, Number(b.warteS) || WEGE_BAND.warteS);
     const datei = (wie) => T.ablage(`reise-${T.port}-${wie}.png`);
-    const o = await T.innen("/schau", { x, z, warteS, was: "reise", erst: { weg: "/reise-erst", last: { datei: datei("erst") } }, innen: { weg: "/reise-steht", last: { datei: datei("steht"), warteS: WEGE_BAND.stehtS } } }); // prettier-ignore
+    // DAS AUGE DER REISE BLICKT AUF IHR ZIEL (A60, Fund 3f3dba9ac4): `--blick lx,ly,lz` reist als Blickpunkt an die Schau, die Gier und
+    // Nick nach der Ankunft vor dem ersten Bild auf ihn stellt — bis hier nahmen beide Bilder den Blick, den der Spieler daheim trug
+    const blick = b.blick != null ? zahl3(b.blick, "reise --blick") : null;
+    const o = await T.innen("/schau", { x, z, warteS, was: "reise", ...(blick && { blick }), erst: { weg: "/reise-erst", last: { datei: datei("erst") } }, innen: { weg: "/reise-steht", last: { datei: datei("steht"), warteS: WEGE_BAND.stehtS } } }); // prettier-ignore
     // eine Stufe trägt eine Zahl, einen Satz oder ein Feld (`terme`: je Term sein Rest) — das Feld reist als Satz seiner offenen Werte,
     // nie als „[object Object]“ beim Rufer (4496 8.12.)
     const satz = (v) => (v && typeof v === "object" ? Object.entries(v).filter((e) => e[1]).map(([k, w]) => `${k} ${w && typeof w === "object" ? Object.values(w).filter(Boolean).join(" · ") : w}`).join(", ") : v); // prettier-ignore
@@ -575,6 +578,27 @@ function gliedNach(glied, akt, jetzt, band = PAAR_BAND) {
 // fremden Tauschen (≥ 16 s). Die Schau (das ferne Bild) reist und baut kalt: sie ist ein Schreiber.
 // Quelle: Gray & Cheriton 1989 (SOSP, Leases): Leser lesen ohne Warten auf die Pacht, Schreiber warten ihre Frist; Soll Lese-Wartezeit ≤ 10 s.
 const REIHE_BAND = Object.freeze({ leserWartetS: 10, paarMs: 1000 });
+// DIE EINE FRIST DES SCHUSSES (A60; Gray & Cheriton 1989: eine Frist ist länger als der längste legitime Halter und endet vor dem Recht,
+// das sie trägt — hier die Tür, 60 s): bis hier zählten zwei Uhren gegeneinander — die Erst-Zeichnung wartete 120 s ohne Fortschritt
+// (ausgabe-aufnahme `erstRuhe`), die Tür beendete den Akt nach 60 s, und die Frist des Schusses (`__bildBisUm`) stand nur an der
+// lebenden Welt scharf: an der Tür der OMEN riss jedes Bild an B20 bei 60,8 s, die Seite wartete auf „spiegel 15“, PNG 0 von 1.
+// Jetzt gilt EINE Frist, aus der Restfrist des Rufers abgeleitet (Fristen pflanzen sich fort, nie wachsen sie): schussMs = min(Schuss,
+// Rest − Reserve); scharf an JEDER Welt, `--ist` (die Tafel) wartet auf Ruhe bis an dieselbe Grenze. Reserve = Rückgabe + PNG + Weg
+const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, reserveMs: 12000, mindestMs: 1000 });
+function bildFrist({ lebt, ist, restMs } = {}) {
+    const B = BILD_FRIST_BAND;
+    const rest = Number.isFinite(restMs) ? Math.max(0, restMs) : Infinity;
+    const grenze = Math.max(B.mindestMs, rest - B.reserveMs);
+    const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : 5 * 60000) : Math.min(B.schussMs, grenze));
+    return { ruheMs: lebt && !ist ? Math.min(B.ruheMs, schussMs) : 0, schussMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+}
+// NERV bildFristHaelt (O(1), am Ende eines Bild-Akts): der Schuss hielt die Tür länger, als seine Frist und die Reserve erlauben — die
+// Frist der Seite griff nicht (eine zweite Uhr hielt), still bis zum Bruch
+function bildFristHaelt(a, dauerMs) {
+    if (!a || !/^\/bild$/.test(a.weg || "") || !a.frist || !Number.isFinite(dauerMs)) return null;
+    const grenze = a.frist.schussMs + BILD_FRIST_BAND.reserveMs;
+    return dauerMs > grenze ? `NERV bildFristHaelt: Akt ${a.nr || "?"} (${a.autor} · ${a.weg}) hielt ${(dauerMs / 1000).toFixed(1)} s, die Frist des Schusses war ${(a.frist.schussMs / 1000).toFixed(1)} s (Grenze ${(grenze / 1000).toFixed(1)} s, Gray & Cheriton 1989: die Frist endet vor dem Recht der Tür) — eine zweite Uhr hielt den Schuss · Täter scripts/lib/ausgabe-aufnahme.cjs erstRuhe (bildFrist, scripts/lib/tuer-wege.cjs)` : null; // prettier-ignore
+}
 const gliedLiest = (a) => !!a && (/^\/(bild|blick|schirm)$/.test(a.weg || "") || (a.weg === "/eval" && a.art === "liest"));
 // die Wahl des Nächsten: die Tür selbst vorn, dann der erste Leser (er hält die Tür Sekunden, kürzester Akt zuerst), offen dann nur der
 // Halter, sonst die Reihe wie bisher (`wahl` = tuerWahl); -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
@@ -706,6 +730,19 @@ function paarSelbsttest() {
     // der Nerv: provoziert (ein Leser bezahlte 60 s Paar) feuert er, am Schreiber und ohne Paar schweigt er
     if (!reiheHaelt({ ...bild, halterMs: { "werkzeug2 Paar": 60000 } })) f.push("die Mutante (Leser hinter der Pacht) und reiheHaelt schweigt");
     if (reiheHaelt({ ...bild, halterMs: { "werkzeug1 tausch": 16000 } }) || reiheHaelt(wartend[0])) f.push("reiheHaelt feuerte ohne Bruch");
+    // DIE EINE FRIST (A60): an der Tür-Welt (lebt false) ist der Schuss scharf, die Ruhe nicht; der Rest der Tür kürzt, nie wächst sie
+    const tuerWelt = bildFrist({ lebt: false, restMs: 60000 });
+    if (tuerWelt.schussMs !== 8000 || tuerWelt.ruheMs !== 0) f.push(`an der Tür-Welt: ${JSON.stringify(tuerWelt)} (Soll Schuss 8000, Ruhe 0)`);
+    const lebend = bildFrist({ lebt: true, restMs: 60000 });
+    if (lebend.schussMs !== 8000 || lebend.ruheMs !== 4000) f.push(`an der lebenden Welt: ${JSON.stringify(lebend)} (Soll 8000/4000)`);
+    const knapp = bildFrist({ lebt: false, restMs: 15000 });
+    if (knapp.schussMs !== 3000) f.push(`mit 15 s Rest: Schuss ${knapp.schussMs} ms (Soll 3000 — Rest minus Reserve)`);
+    const tafel = bildFrist({ ist: true, restMs: 60000 });
+    if (tafel.schussMs !== 48000 || tafel.ruheMs !== 0) f.push(`die Tafel (--ist): ${JSON.stringify(tafel)} (Soll 48000/0 — sie endet vor der Tür)`);
+    if (bildFrist({ lebt: false }).schussMs !== 8000) f.push("im Umzug (ohne Rest) fiel die Frist des Schusses");
+    const fa = { nr: 1, autor: "platz1", weg: "/bild", frist: tuerWelt };
+    if (!bildFristHaelt(fa, 60800)) f.push("die Mutante (der Schuss hielt 60,8 s, wie an B20) und bildFristHaelt schweigt");
+    if (bildFristHaelt(fa, 14000) || bildFristHaelt({ ...fa, weg: "/tausch" }, 60800)) f.push("bildFristHaelt feuerte ohne Bruch");
     return { ok: !f.length, fehler: f, ohne, mit, mutante };
 }
 
@@ -880,4 +917,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt }; // prettier-ignore
