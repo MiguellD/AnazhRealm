@@ -1090,6 +1090,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
         // sind Ort und Ziel in x und z Zahlen, die Höhen genannt. A53: ohne Pose nimmt `bild` die der Zeile im Brief (Feld „Pose“), und
         // trägt die Zeile ein Feld „Welt“, reist die Tür vorher selbst dorthin (weltReisen) — ohne Feld bleibt alles wie vorher
+        // (A65) das Bild einer stehenden Tür sagt es vorn: `/akt` ist frei an der Tür, `antwortLesen` misst ihren Weltkopf gegen die Linie
+        await rufe("/akt").catch(() => null);
         const ortB = WERKBANK_NAMEN.briefOrt();
         if (ortB.pose && !a.length && opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null) a.push(...ortB.pose.split(/[,>]/));
         if (ortB.welt) await WERKBANK_NAMEN.weltReisen(ortB.welt, "bild");
