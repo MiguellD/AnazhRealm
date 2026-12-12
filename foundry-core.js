@@ -13772,6 +13772,8 @@ var LOD_AUGE = (function () {
                             markstein: [0.0043],
                             relief: [0],
                             denkmal: [0.0007],
+                            // Aufzug L0→L1: Front, Türblätter und Dach der Kabine (Tiefe 0,04 m) fallen in einen Kasten — EN 81-20 (2014) Kabine bündig ±10 mm
+                            aufzug: [0.04],
                         })
                     ));
                     },
