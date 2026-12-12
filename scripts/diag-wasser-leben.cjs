@@ -1652,6 +1652,36 @@ function selbsttest() {
         const ok2 = !n2.fehler && !!m2.fehler && !!m3.fehler;
         console.log(`  ${ok2 ? "✅" : "❌"} N2 EIS an der Quelle: ${n2.fehler || "das Eis trägt nach der Feldregel " + JSON.stringify(n2.zahl)} · Mutante Summe von H = 20 (L × 0,695) → ${m2.fehler || "blieb grün"} · Mutante Summe des Stefan ohne Übergang (L × 0,22) → ${m3.fehler || "blieb grün"}`);
         if (!ok2) fehler.push("N2 EIS (gelaende-core eisDicke · _eisAt): " + (n2.fehler || "die Mutante fiel nicht"));
+        // N4 DAS SCHOLLEN-FELD (B18): die Maske des Wasser-Stoffs (wasser-hydro `_eisDeckung`, dieselbe Rechnung in node) lässt an
+        // 160 000 Orten die Lücke `meerSchollen` offen (± 35 %); Pfannkuchen, Jungeis, Packeis; der Nerv feuert an Packeis mit 10 % Rinnen
+        const PK = require("./lib/welt-boot.cjs").fadenScope(["planet-core.js"]).__planetCore;
+        const fr = (v) => v - Math.floor(v);
+        const maske = (x, z, s) => {
+            const px = x / s.D, pz = z / s.D, cx = Math.floor(px), cz = Math.floor(pz), fx = px - cx, fz = pz - cz;
+            let f1 = 8, f2 = 8;
+            for (let j = -1; j <= 1; j++)
+                for (let i = -1; i <= 1; i++) {
+                    const qx = cx + i, qz = cz + j;
+                    const ux = fr(Math.sin(qx * 127.1 + qz * 311.7) * 43758.5453), uz = fr(Math.sin(qx * 269.5 + qz * 183.3) * 43758.5453); // prettier-ignore
+                    const d = Math.hypot(i + ux * 0.7 + 0.15 - fx, j + uz * 0.7 + 0.15 - fz);
+                    f2 = Math.min(f2, Math.max(f1, d));
+                    f1 = Math.min(f1, d);
+                }
+            return (f2 - f1) * 0.5 > s.rand * 0.5 ? 1 : 0;
+        };
+        const n4 = [0.02, 0.15, 0.68].map((h) => {
+            const s = PK.meerSchollen(h);
+            let offen = 0;
+            for (let k = 0; k < 160000; k++) offen += 1 - maske((k % 400) * s.D * 0.05, Math.floor(k / 400) * s.D * 0.05, s);
+            return { h, luecke: +s.luecke.toFixed(3), offen: +(offen / 160000).toFixed(3), D: +s.D.toFixed(1), fbH: +(s.fb / h).toFixed(4), nerv: PK.schollenHaelt(s, h) }; // prettier-ignore
+        });
+        // der Freibord gegen Archimedes (fb = h · (1 − 917/1025) = 0,1054 h, ± 20 %) und der Nerv zweimal provoziert: Rinnen 10 %, Freibord 0,29 h
+        const prov = PK.schollenHaelt({ luecke: 0.1, D: 200, rand: 0.05, fb: 0.0717 }, 0.68);
+        const provFb = PK.schollenHaelt({ luecke: 0.02, D: 200, rand: 0.01, fb: 0.2 }, 0.68);
+        const ok4 = n4.every((u) => Math.abs(u.offen / u.luecke - 1) <= 0.35 && Math.abs(u.fbH / 0.1054 - 1) <= 0.2 && !u.nerv) && !!prov && !!provFb; // prettier-ignore
+        console.log(`  ${provFb ? "✅" : "❌"} N4 Freibord-Nerv provoziert → ${provFb || "still"}`);
+        console.log(`  ${ok4 ? "✅" : "❌"} N4 SCHOLLEN-FELD: ${JSON.stringify(n4)} · Nerv provoziert → ${prov || "still"}`); // prettier-ignore
+        if (!ok4) fehler.push("N4 SCHOLLEN-FELD (planet-core meerSchollen · wasser-hydro _eisDeckung)");
     }
     // R DER HANG an der lebenden Quelle (ohne Browser, der Wirt in node): 12 h Sturm reißen den offenen Hang, der Wald hält, trocken
     // geht nichts — und jede Mutante fällt beim Namen: der Bewuchs ohne Deckung (`_hangDeckung` 0: die Wurzel ohne Halt), der Hang
