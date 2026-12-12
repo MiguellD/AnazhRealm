@@ -6598,7 +6598,7 @@
             g.add(lip);
         }
         const hubR = 0.045;
-        g.add(C(0, 0, 0, "z", hubR, w * 0.55, M.rimD, 14));
+        g.add(C(0, 0, 0, "z", hubR, w * 0.55, blankStoff(M, "rimD"), 14));
         if (art === "draht") {
             for (let i = 0; i < 16; i++) {
                 const a = (i / 16) * Math.PI * 2;
@@ -6613,7 +6613,7 @@
                 }
         }
         for (const z of scheibe.z) {
-            const d = new THREE.Mesh(new THREE.TorusGeometry(scheibe.rD, 0.0055, teil(6, 3), teil(30, 10)), M.rimD);
+            const d = new THREE.Mesh(new THREE.TorusGeometry(scheibe.rD, 0.0055, teil(6, 3), teil(30, 10)), blankStoff(M, "rimD"));
             d.position.z = z;
             g.add(d);
         }
@@ -6676,7 +6676,7 @@
         const yMid = D.sAF + (D.sB - D.sAF) * 0.55;
         for (const s of [-1, 1]) {
             const z = s * zf;
-            I("fork", rohr([...D.g2w(o, D.sAF - 0.03), z], [...D.g2w(o, yMid + 0.03), z], 0.0235, M.steel, 14));
+            I("fork", rohr([...D.g2w(o, D.sAF - 0.03), z], [...D.g2w(o, yMid + 0.03), z], 0.0235, blankStoff(M, "steel"), 14));
             I("fork", rohr([...D.g2w(o, yMid - 0.05), z], [...D.g2w(o, D.sT + 0.03), z], 0.0165, M.rimM, 12));
         }
         for (const [v, hh] of [
@@ -7019,20 +7019,40 @@ function einspurHaut(D,P2,cult,M,lack){
     }
     // Der Rahmen-Stoff der Kultur (frameMat des Entwurfs): je Material-Satz und Farbe EIN geteiltes Material, Seh-Klasse und Stoff
     // des Stahls (metall), die Farbe nach dem Farb-Gesetz.
+    // Der Stoff folgt dem Werkstoff der Bauart (BMW Motorrad 2019, S 1000 RR: Aluminium-Brückenrahmen; Gitterrohr und Wiege
+    // sind Stahlrohr): Aluminium rostet nicht, es verliert Glanz (blank), Stahl rostet (metall).
+    const RAHMEN_WORT = { beam: "blank", trellis: "metall", cradle: "metall" };
     const RAHMEN_STOFF = new WeakMap();
-    function rahmenStoff(M, col) {
+    function rahmenStoff(M, col, rahmen) {
+        const wort = RAHMEN_WORT[rahmen] || "metall";
+        const k = col + "|" + wort;
         let c = RAHMEN_STOFF.get(M);
         if (!c) RAHMEN_STOFF.set(M, (c = {}));
-        if (!c[col]) {
+        if (!c[k]) {
             const m = M.steel.clone();
             m.color.setHex(col);
             m.roughness = 0.42;
             m.metalness = 0.6;
             m.envMapIntensity = 1.15;
+            m.userData.__stoff = wort;
             stoffFarbe(m);
-            c[col] = m;
+            c[k] = m;
         }
-        return c[col];
+        return c[k];
+    }
+    // Rostfreie Teile des Einspurs (Brembo: Scheibe aus martensitischem Edelstahl X20Cr13; Standrohr hartverchromt; Nabe Alu-Guss)
+    // tragen die Farbe ihres Satz-Stoffs, aber das Wort blank: Glanz und Bleiche, nie Rost.
+    const BLANK_STOFF = new WeakMap();
+    function blankStoff(M, key) {
+        let c = BLANK_STOFF.get(M);
+        if (!c) BLANK_STOFF.set(M, (c = {}));
+        if (!c[key]) {
+            const m = M[key].clone();
+            m.userData.__stoff = "blank";
+            stoffFarbe(m);
+            c[key] = m;
+        }
+        return c[key];
     }
     // DER NERV DER HAUT (Ratsche): die Haut ist gefedert — ihr tiefster Punkt (die Box, die der Bau ohnehin rechnet) bleibt ganz
     // eingefedert über dem Boden: Federweg (EINSPUR_FEDERWEG vorn 75 / hinten 60 mm = TRAVF/TRAVR des Entwurfs) + Mindestluft
@@ -7043,7 +7063,7 @@ function einspurHaut(D,P2,cult,M,lack){
     }
 function einspurPaket(D,P2,cult,LN,M,lack){
   const g=new THREE.Group();
-  const fm=rahmenStoff(M,cult.rahmenFarbe||0x3d4a57);
+  const fm=rahmenStoff(M,cult.rahmenFarbe||0x3d4a57,cult.rahmen);
   const tube=(a,b,r)=>g.add(tag('ftube',limb(a,b,r||0.015,fm)));
   const bf=P2.bodenfrei;
   // Knoten
