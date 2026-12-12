@@ -2369,10 +2369,10 @@ class AnazhRealm_stoff_karte {
     _karteAblage(at, A) {
         const masse = at.masse; // das Maß dieser Ablage (der Nerv liest ihre Bytes nur, solange es steht)
         const rend = this.state.renderer;
-        const be = rend.backend;
-        const dev = be.device;
-        const R = this._karteRechner();
+        const dev = rend.backend.device;
         const plan = A.plan;
+        const R = this._karteRechner();
+        const be = rend.backend;
         const quellen = A.ziel.textures.map((t) => be.get(t).texture);
         // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout); die Bühne
         // zeichnet in zwei Ziele im Wechsel (`_karteBuehne`): die Gruppe folgt dem Ziel, das diese Ablage liest
