@@ -241,20 +241,50 @@ async function folgeUebergabeTakt(z, mein, tuerBild, sag) {
 // ist nur diese Funktion. Zieht das Kind sein Werkzeug nach, endet es mit `FOLGE_NEU` und einer Zeile, der Hüter startet es sofort
 // neu; stirbt es anders, nennt er Ausgang, Signal und Dauer in EINER Zeile und startet sofort neu — dreimal binnen 10 min, dann
 // bleibt er liegen (Exit 1), nie eine Schleife des Absturzes. Das Kind lebt nur, solange sein Hüter lebt (`folgeHueterLebt`)
+// DER WACHHUND DES HÜTERS (SCHLANGE A65, 12.12.: die Folge der OMEN hing seit 06:13 — sie lebte, zog drei Köpfe der Linie nicht, und
+// der Hüter sah nur Tode): das Kind schlägt je Runde seiner Schleife (`process.send({ herz, was })`); schweigt es länger als
+// `folgeHerzFrist`, nennt der Hüter es HING beim Namen (Alter, Frist, der Schritt, in dem es zuletzt schlug), beendet seinen Baum
+// und startet es sofort neu — ein Hang zählt nie als Tod. Vor dem ersten Schlag bleibt der Hund still: ein Kind alter Fassung
+// schlägt nie und wird nie beendet. Frist = max(300 s, 10 Takte): der längste gesunde Schritt (Neu-Laden ≈ 102 s, Tausch-Frist 65 s,
+// Holen 45 s) passt zweimal hinein. Poettering, systemd sd_watchdog_enabled(3) 2024: Schlag je 0,5 WatchdogSec, sonst endet der Dienst
 const FOLGE_NEU = 75;
-async function folgeHueter(uhr) {
+const folgeHerzFrist = (taktMs) => Math.max(300000, 10 * (Number(taktMs) || 0));
+const folgeHerzUrteil = ({ herz, jetzt, frist }) => {
+    const fristS = Math.round(frist / 1000);
+    if (!herz) return { lebt: true, alterS: null, fristS };
+    return { lebt: jetzt - herz <= frist, alterS: Math.round((jetzt - herz) / 1000), fristS };
+};
+const folgeBaumEnde = (kind) => {
+    // die Enkel (git, der fetch ohne Frist) endet der abgelöste Helfer einzeln nach Startzeit (baum-ende.cjs, nie /T: ein Fremder mit
+    // totem Elter derselben Nummer fiele mit), das Kind selbst sofort (TerminateProcess) — nie auf den Helfer warten
+    require("./baum-ende.cjs").baumEndeLos([kind]);
+    kind.kill("SIGKILL");
+};
+async function folgeHueter(uhr, { argv = [WERKBANK, ...process.argv.slice(2)], frist = folgeHerzFrist(0), max = Infinity, sag = console.log } = {}) { // prettier-ignore
     const tode = [];
-    for (;;) {
+    for (let lauf = 0; lauf < max; lauf++) {
         const t0 = Date.now();
-        const kind = require("child_process").spawn(process.execPath, [WERKBANK, ...process.argv.slice(2)], { cwd: root, stdio: "inherit", windowsHide: true, env: { ...process.env, WERKBANK_FOLGE_HUETER: String(process.pid) } }); // prettier-ignore
+        const kind = require("./baum-ende.cjs").stempel(require("child_process").spawn(process.execPath, argv, { cwd: root, stdio: ["inherit", "inherit", "inherit", "ipc"], windowsHide: true, env: { ...process.env, WERKBANK_FOLGE_HUETER: String(process.pid) } }), t0); // prettier-ignore
+        let herz = 0, was = "—", hing = null; // prettier-ignore
+        kind.on("message", (m) => m && m.herz && ((herz = Date.now()), (was = String(m.was || "—"))));
+        const hund = setInterval(() => {
+            const u = folgeHerzUrteil({ herz, jetzt: Date.now(), frist });
+            if (u.lebt || hing) return;
+            hing = u;
+            sag(`FOLGE ${uhr()} HING: kein Herzschlag seit ${u.alterS} s (Schwelle ${u.fristS} s, systemd WatchdogSec 2024) · zuletzt in „${was}“ · Pid ${kind.pid} — der Hüter beendet ihren Baum und startet sie sofort neu`); // prettier-ignore
+            folgeBaumEnde(kind);
+        }, Math.max(250, Math.min(15000, frist / 4)));
         const [code, signal] = await new Promise((ja) => kind.on("exit", (c, s) => ja([c, s])).on("error", (e) => ja([null, e.message])));
-        if (code === FOLGE_NEU) continue;
+        clearInterval(hund);
+        if (code === FOLGE_NEU || hing) continue;
         tode.push(Date.now());
         const n = tode.filter((t) => Date.now() - t < 600000).length;
-        console.log(`FOLGE ${uhr()} STARB: Ausgang ${code == null ? "—" : code}${signal ? ` (${signal})` : ""} nach ${Math.round((Date.now() - t0) / 1000)} s — ${n >= 3 ? `${n}-mal binnen 10 min, der Hüter bleibt liegen` : "der Hüter startet sie sofort neu (drei Tode binnen 10 min halten ihn)"}`); // prettier-ignore
+        sag(`FOLGE ${uhr()} STARB: Ausgang ${code == null ? "—" : code}${signal ? ` (${signal})` : ""} nach ${Math.round((Date.now() - t0) / 1000)} s — ${n >= 3 ? `${n}-mal binnen 10 min, der Hüter bleibt liegen` : "der Hüter startet sie sofort neu (drei Tode binnen 10 min halten ihn)"}`); // prettier-ignore
         if (n >= 3) process.exit(1);
     }
 }
+// der Schlag des Kinds an seinen Hüter (ohne Hüter, `--einmal`, schweigt er)
+const folgeHerz = (was) => process.send && process.connected && process.send({ herz: Date.now(), was });
 const folgeHueterLebt = (pid) => {
     try {
         return process.kill(pid, 0), true;
@@ -641,5 +671,5 @@ function weltFassung(traegt, d, ladeKopf, show) {
     return g.stdout;
 }
 
-Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, tuerDesGasts, tuerFremd, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeHueter, folgeHueterLebt, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, tuerDesGasts, tuerFremd, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeHueter, folgeHueterLebt, folgeHerzFrist, folgeHerzUrteil, folgeHerz, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, studioCodeDatei, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
