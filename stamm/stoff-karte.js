@@ -2398,14 +2398,14 @@ class AnazhRealm_stoff_karte {
         A.i++;
         at.scheibenN = (at.scheibenN | 0) + 1; // die Zahl der Scheiben (`_karteBlickZeile`)
         if (qb) {
-            const modell = S[2];
+            const [modell, gaenge] = [S[2], S[3]];
             qb.mapAsync(GPUMapMode.READ).then(
                 () => {
                     const t = new BigUint64Array(qb.getMappedRange());
                     const ms = Number(t[1] - t[0]) / 1e6;
                     qb.unmap();
                     qb.destroy();
-                    this._karteScheibeGemessen(at, ms, modell);
+                    this._karteScheibeGemessen(at, ms, modell, gaenge);
                 },
                 () => qb.destroy()
             );
@@ -2444,9 +2444,12 @@ class AnazhRealm_stoff_karte {
         });
     }
     // die gemessene GPU-Zeit einer Scheibe: ins Buch des Wechsels (`ablageGpu`, [ms, Modell]) und an den Nerv (`karteScheibeRiss`)
-    _karteScheibeGemessen(at, ms, modell) {
+    _karteScheibeGemessen(at, ms, modell, gaenge) {
         const W = at.gesetzWechsel && at.gesetzWechsel.buch;
         if (W && ms >= 0) W.gpuMs += ms;
+        // … und je Gang (A46c, `karteGangTeilen`, rein): der Stempel der Scheibe nach dem Anteil ihrer Gänge im Modell — die Lesung
+        // nennt den größten Posten der Ablage beim Namen der Pipe statt einer Summe
+        if (W && ms >= 0) AnazhRealm.karteGangTeilen(W.gang || (W.gang = {}), ms, gaenge);
         if (W && (W.ablageGpu || (W.ablageGpu = [])).length < 4000)
             W.ablageGpu.push([+ms.toFixed(2), +modell.toFixed(2)]);
         // das Gerät in Σ (abklingend, `KARTE_GERAET`): die Zeit, die die Ablage am Gerät kostet, gegen ihr Modell (`karteGeraetFaktor`)
@@ -3132,6 +3135,7 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     ` · alle bis ${W.fertigS == null ? "offen" : W.fertigS + " s"}` +
     ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
     (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`) +
+    AnazhRealm.karteArbeitJeKarte(W.buch, gebacken) +
     (W.jeBild
         ? ` · Karte je Bild ${W.jeBild.cpu.toFixed(1)} ms Haupt-Faden · ${W.jeBild.gpu.toFixed(1)} ms GPU · Bild ${W.jeBild.bildMs.toFixed(1)} ms` +
           ` (vorher ${W.jeBild.vor | 0}) · ${W.jeBild.jeS.toFixed(1)} Bilder/s`
@@ -3143,6 +3147,29 @@ AnazhRealm.karteArbeitJeBild = (arbeitMs, gpuMs, bilder, sek) =>
     bilder > 0 && sek > 0
         ? { cpu: arbeitMs / bilder, gpu: gpuMs / bilder, bildMs: (sek * 1000) / bilder, jeS: bilder / sek, bilder }
         : null;
+// DER POSTEN JE GANG (A46c, rein, O(Gänge)): der Stempel einer Scheibe (ms GPU) fällt auf ihre Gänge nach deren Anteil am Modell
+// (`usJeGruppe`) — eine Scheibe trägt meist EINEN Gang, die Teilung irrt nur in den Mischscheiben; Σ bleibt der Stempel
+AnazhRealm.karteGangTeilen = (gang, ms, gaenge) => {
+    let summe = 0;
+    for (const p in gaenge || {}) summe += gaenge[p];
+    if (!(summe > 0)) gang["?"] = (gang["?"] || 0) + ms;
+    else for (const p in gaenge) gang[p] = (gang[p] || 0) + (ms * gaenge[p]) / summe;
+    return gang;
+};
+// DIE ARBEIT JE KARTE (A46c, rein): Haupt-Faden und GPU des Wechsels je gebackene Karte und die vier größten Gänge der Ablage je
+// Karte — das Soll der Schlange (≤ 60 ms je Karte an der Radeon) liest an ihr, welcher Posten es hält → "" ohne Karte
+AnazhRealm.karteArbeitJeKarte = (buch, gebacken) => {
+    if (!buch || !(gebacken > 0)) return "";
+    const g = Object.entries(buch.gang || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+    return (
+        ` · Arbeit je Karte ${((buch.arbeitMs + buch.gpuMs) / gebacken).toFixed(0)} ms` +
+        ` (Haupt-Faden ${(buch.arbeitMs / gebacken).toFixed(0)} · GPU ${(buch.gpuMs / gebacken).toFixed(0)}` +
+        (g.length ? ": " + g.map(([p, ms]) => `${p} ${(ms / gebacken).toFixed(1)}`).join(" · ") : "") +
+        ")"
+    );
+};
 // DIE GRENZE DER DECKUNGSTREUEN WAHL (A46b, rein; das Gesetz von grenzeK in node): die Bits des M-größten positiven Schlüssels als
 // RADIX-AUSWAHL (Alabi et al. 2012: 8 Bit je Gang, 256 Fächer; die Bits nicht-negativer Zahlen ordnen wie ihr Wert) und die Lage j,
 // vor der genau M − (Schlüssel darüber) Gleichstände liegen → { bits, j } (M = 0: 3e38 und 0) — dieselben Bytes wie die Halbierung
@@ -3238,7 +3265,7 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
         stufe0: 0.14,
         summeK: 0.04,
         eigenK: 0.09,
-        saumK: 4.2,
+        saumK: 1.7, // A46c: die Kachel des Saums (68 statt 289 Abgriffe des Bands, Podlozhnyuk 2007); gemessen an der OMEN: die Karte 35,8 → 25,7 ms GPU, der Saum 16,8 → 6,7 (4,2 / 2,5)
         grenzeK: 60, // A46b: die Radix-Auswahl geht 5 statt 49 Mal über die Ansicht (375 · 5 / 49 = 38, dazu die Fächer)
         bc1: 6,
         normalK: 0.07,
@@ -3281,9 +3308,10 @@ AnazhRealm.karteAblageScheiben = (zuege, KA) => {
     const scheiben = [];
     let s = null;
     aus.forEach((z, i) => {
-        if (!s || (s[2] > 0 && s[2] + z.ms > KA.scheibeMs)) scheiben.push((s = [i, i, 0]));
+        if (!s || (s[2] > 0 && s[2] + z.ms > KA.scheibeMs)) scheiben.push((s = [i, i, 0, {}]));
         s[1] = i + 1;
         s[2] += z.ms;
+        s[3][z.pipe] = (s[3][z.pipe] || 0) + z.ms; // die Gänge der Scheibe im Modell (`_karteScheibeGemessen` teilt den Stempel danach)
     });
     return { zuege: aus, scheiben };
 };
@@ -4327,7 +4355,10 @@ fn gestaltW(x: u32, y: u32, fe: vec4<u32>, ri: u32) -> f32 {
             j += wy * wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
         }
     }
-    j = j / (sb * sb);
+    return gestaltAus(j / (sb * sb));
+}
+// die Kohärenz des Tensors j (im Kern gewogen) → das Gewicht der Gestalt (gestaltW und die Kachel des Saums)
+fn gestaltAus(j: vec3<f32>) -> f32 {
     let tr = j.x + j.y;
     var koh = 1.0;
     if (tr > 1e-12) { koh = ((j.x - j.y) * (j.x - j.y) + 4.0 * j.z * j.z) / (tr * tr); }
@@ -4359,9 +4390,106 @@ fn stammK(x: u32, y: u32, fe: vec4<u32>, c: f32) -> f32 {
     }
     return select(0.0, 3.0 + c, vor < floor(sum + 0.5));
 }
+// DIE KACHEL DES SAUMS (A46c; Podlozhnyuk 2007, NVIDIA „Image Convolution with CUDA“: ein separabler Kern kostet 2(2r + 1) statt
+// (2r + 1)² Abgriffe je Pixel): der binomiale Kern von Band und Gestalt ist das Produkt seiner Achsen — liegen die 16 × 16 Texel
+// einer Gruppe in EINER Ansicht und beginnt sie über dem Kronen-Fuß, summiert sie erst die Zeilen ihrer Schürze (R ≤ 80) in den
+// geteilten Speicher, dann jedes Texel seine Spalte: bandZug (289 Lesungen je Texel) und gestaltW (1 156) fallen auf 17 · R / 16
+// und 68 · R / 16. Abgriffe, Rundung und leerer Rand sind die des direkten Kerns, nur die Reihenfolge der Summe wechselt; jede
+// andere Gruppe rechnet direkt
+var<workgroup> kA: array<f32, 1280>;
+var<workgroup> kB: array<f32, 1280>;
+var<workgroup> kC: array<f32, 1280>;
 @compute @workgroup_size(16, 16)
-fn saumK(@builtin(global_invocation_id) g0: vec3<u32>) {
+fn saumK(
+    @builtin(global_invocation_id) g0: vec3<u32>,
+    @builtin(workgroup_id) grp: vec3<u32>,
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(local_invocation_index) li: u32,
+) {
     let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
+    // die Kachel ist gleichförmig: Gruppe, Plan und Saum
+    let tx = grp.x * 16u;
+    let ty = grp.y * 16u + p.oy;
+    let n = i32(saum.band.x);
+    var kachel = tx + 16u <= p.w && ty + 16u <= p.h;
+    var kv = 0u;
+    if (kachel) { kv = ansicht(tx, ty); }
+    let kri = kv / jeRing();
+    let kfe = feld(kv);
+    let kst = schritt(kri);
+    let ks = saum.seite[kri];
+    let kgs = saum.gestalt.z * vec2<f32>(max(1.0 / ks, 1.0), max(ks, 1.0));
+    let bo = i32(round(f32(n) * kst.y));
+    let go0 = i32(floor(f32(-n) * kgs.y + 0.5));
+    let rB = 16 + 2 * bo;
+    let rG = 16 + i32(floor(f32(n) * kgs.y + 0.5)) - go0;
+    kachel = kachel && tx >= kfe.x && tx + 16u <= kfe.x + kfe.z && ty >= kfe.y && ty + 16u <= kfe.y + kfe.w &&
+        (f32(ty - kfe.y) + 0.5) * f32(1u << p.k) <= saum.fuss[kri] && rB <= 80 && rG <= 80;
+    var bzK = vec3<f32>(0.0);
+    var jK = vec3<f32>(0.0);
+    if (kachel) {
+        let x0 = i32(kfe.x);
+        let x1 = i32(kfe.x + kfe.z) - 1;
+        let y0 = i32(kfe.y);
+        let y1 = i32(kfe.y + kfe.w) - 1;
+        // das Band: je Zeile der Schürze die Deckung und ihr Moment längs x
+        for (var e = li; e < u32(rB) * 16u; e += 256u) {
+            let x = i32(tx + e % 16u);
+            let yy = i32(ty) - bo + i32(e / 16u);
+            var h = vec2<f32>(0.0);
+            if (yy >= y0 && yy <= y1) {
+                var wx = 0.0;
+                for (var dx = -n; dx <= n; dx++) {
+                    wx = bw(wx, dx, n);
+                    let xx = x + i32(round(f32(dx) * kst.x));
+                    if (xx < x0 || xx > x1) { continue; }
+                    h += wx * farbSumme(u32(xx), u32(yy)).a * vec2<f32>(1.0, f32(dx));
+                }
+            }
+            kA[e] = h.x;
+            kB[e] = h.y;
+        }
+        workgroupBarrier();
+        var wy = 0.0;
+        for (var dy = -n; dy <= n; dy++) {
+            wy = bw(wy, dy, n);
+            let e = u32(i32(lid.y) + i32(round(f32(dy) * kst.y)) + bo) * 16u + lid.x;
+            bzK += wy * vec3<f32>(kA[e], kB[e], f32(dy) * kA[e]);
+        }
+        workgroupBarrier();
+        // die Gestalt: je Zeile der Schürze der Struktur-Tensor der eigenen Deckung längs x
+        for (var e = li; e < u32(rG) * 16u; e += 256u) {
+            let x = i32(tx + e % 16u);
+            let yy = i32(ty) + go0 + i32(e / 16u);
+            var h = vec3<f32>(0.0);
+            if (yy >= y0 && yy <= y1) {
+                var wx = 0.0;
+                for (var dx = -n; dx <= n; dx++) {
+                    wx = bw(wx, dx, n);
+                    let xx = x + i32(floor(f32(dx) * kgs.x + 0.5));
+                    if (xx < x0 || xx > x1) { continue; }
+                    var gx = 0.0;
+                    var gy = 0.0;
+                    if (xx > x0 && xx < x1) { gx = (eigenAn(xx + 1, yy) - eigenAn(xx - 1, yy)) * 0.5; }
+                    if (yy > y0 && yy < y1) { gy = (eigenAn(xx, yy + 1) - eigenAn(xx, yy - 1)) * 0.5; }
+                    h += wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
+                }
+            }
+            kA[e] = h.x;
+            kB[e] = h.y;
+            kC[e] = h.z;
+        }
+        workgroupBarrier();
+        wy = 0.0;
+        for (var dy = -n; dy <= n; dy++) {
+            wy = bw(wy, dy, n);
+            let e = u32(i32(lid.y) + i32(floor(f32(dy) * kgs.y + 0.5)) - go0) * 16u + lid.x;
+            jK += wy * vec3<f32>(kA[e], kB[e], kC[e]);
+        }
+        let sb = exp2(f32(2 * n));
+        bzK = bzK / (sb * sb);
+        jK = jK / (sb * sb);
+    }
     if (g.x >= p.w || g.y >= p.h) { return; }
     let i = g.y * p.w + g.x;
     let c = farbSumme(g.x, g.y).a / f32(p.fuss);
@@ -4376,14 +4504,17 @@ fn saumK(@builtin(global_invocation_id) g0: vec3<u32>) {
         if (c > 0.0) { kk = stammK(g.x, g.y, fe, c); }
     } else {
         let st = schritt(ri);
-        let bz = bandZug(g.x, g.y, fe, st) / f32(p.fuss);
+        var bz = bzK;
+        if (!kachel) { bz = bandZug(g.x, g.y, fe, st); }
+        bz = bz / f32(p.fuss);
         let gb = bz.x;
         if (gb >= saum.art.w || c > 0.0) {
             let gg = clamp(gb, 0.001, 0.999);
             let zug = -sqrt(saum.band.x / 2.0) * f * log(gg / (1.0 - gg)) / 1.702 / max(1e-6, length(bz.yz));
             let q = vec2<f32>(X / st.x, Y / st.y) + bz.yz * zug;
             let m = saumMuster(q.x, q.y, saum.art.z * f, saum.art.x > 0.5);
-            let wg = gestaltW(g.x, g.y, fe, ri);
+            var wg = 0.0;
+            if (kachel) { wg = gestaltAus(jK); } else { wg = gestaltW(g.x, g.y, fe, ri); }
             kk = max(1e-9, gb + wg * (eigenAn(i32(g.x), i32(g.y)) - gb) + select(0.0, 2.0 * saum.art.y, gb >= 1.0) + (1.0 - wg) * saum.art.y * 4.0 * gg * (1.0 - gg) * (m - 0.5));
         }
     }
@@ -4704,6 +4835,10 @@ fn ablageNT(x: u32, y: u32) -> vec3<f32> {
             }
         }
     }
+    return ablageSchluss(s, d);
+}
+// die Richtung der Summe und das Mittel der deckenden (ohne sie (0, 0, 1) und ½) — der Schluss von ablageNT und seiner Kachel
+fn ablageSchluss(s: vec3<f32>, d: vec2<f32>) -> vec3<f32> {
     let l = length(s);
     return vec3<f32>(oktZu(select(vec3<f32>(0.0, 0.0, 1.0), s / l, l > 1e-6)), select(0.5, d.x / d.y, d.y > 0.0));
 }
@@ -4735,18 +4870,102 @@ fn bc4(w: array<f32, 16>) -> vec2<u32> {
     }
     return vec2<u32>(e0 | (e1 << 8u) | ((lo & 0xffffu) << 16u), (lo >> 16u) | (hi << 16u));
 }
+// DIE KACHEL DER ABLAGE (A46c; Podlozhnyuk 2007: separabel 2(2r + 1) statt (2r + 1)² Abgriffe): liegen die 32 × 32 Texel
+// einer Gruppe in EINER Ansicht und reicht ihre Schürze ≤ 80 Zeilen, summiert sie je Streifen von 8 Spalten erst die Zeilen
+// von Normale und Tiefe in den geteilten Speicher, dann jeder leere Texel seine Spalte — der Kronen-Fuß trennt dort die Zeilen
+// wie im direkten Kern (ablageNT, 289 Lesungen je leerem Texel); jede andere Gruppe rechnet direkt
+var<workgroup> kN: array<vec4<f32>, 640>;
+var<workgroup> kD: array<vec2<f32>, 640>;
 @compute @workgroup_size(8, 8)
-fn bc5(@builtin(global_invocation_id) g0: vec3<u32>) {
+fn bc5(
+    @builtin(global_invocation_id) g0: vec3<u32>,
+    @builtin(workgroup_id) grp: vec3<u32>,
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(local_invocation_index) li: u32,
+) {
     let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
-    if (g.x >= p.w / 4u || g.y >= p.h / 4u) { return; }
     var rx: array<f32, 16>;
     var ry: array<f32, 16>;
     var rt: array<f32, 16>;
-    for (var t = 0u; t < 16u; t++) {
-        let n = ablageNT(g.x * 4u + (t & 3u), g.y * 4u + (t >> 2u));
-        rx[t] = n.x * 0.5 + 0.5;
-        ry[t] = n.y * 0.5 + 0.5;
-        rt[t] = n.z;
+    let tx = grp.x * 32u;
+    let ty = (grp.y * 8u + p.oy) * 4u;
+    let n = i32(saum.band.x);
+    var kachel = tx + 32u <= p.w && ty + 32u <= p.h;
+    var kv = 0u;
+    if (kachel) { kv = ansicht(tx, ty); }
+    let kri = kv / jeRing();
+    let kfe = feld(kv);
+    let kst = schritt(kri);
+    let bo = i32(round(f32(n) * kst.y));
+    let rN = 32 + 2 * bo;
+    kachel = kachel && tx >= kfe.x && tx + 32u <= kfe.x + kfe.z && ty >= kfe.y && ty + 32u <= kfe.y + kfe.w && rN <= 80;
+    if (kachel) {
+        let x0 = i32(kfe.x);
+        let x1 = i32(kfe.x + kfe.z) - 1;
+        let y0 = i32(kfe.y);
+        let y1 = i32(kfe.y + kfe.w) - 1;
+        let fuss = saum.fuss[kri];
+        let fz = f32(1u << p.k);
+        for (var c = 0u; c < 4u; c++) {
+            // je Zeile der Schürze die Summe längs x im Streifen c
+            for (var e = li; e < u32(rN) * 8u; e += 64u) {
+                let x = i32(tx + c * 8u + e % 8u);
+                let yy = i32(ty) - bo + i32(e / 8u);
+                var hs = vec3<f32>(0.0);
+                var hd = vec2<f32>(0.0);
+                if (yy >= y0 && yy <= y1) {
+                    var wx = 0.0;
+                    for (var dx = -n; dx <= n; dx++) {
+                        wx = bw(wx, dx, n);
+                        let xx = x + i32(round(f32(dx) * kst.x));
+                        if (xx < x0 || xx > x1) { continue; }
+                        let q = p.ziel + u32(yy) * p.w + u32(xx);
+                        hs += wx * nsum[q].xyz;
+                        hd += wx * tsum[q];
+                    }
+                }
+                kN[e] = vec4<f32>(hs, 0.0);
+                kD[e] = hd;
+            }
+            workgroupBarrier();
+            if (lid.x / 2u == c) {
+                for (var t = 0u; t < 16u; t++) {
+                    let x = g.x * 4u + (t & 3u);
+                    let y = g.y * 4u + (t >> 2u);
+                    var s = nsum[p.ziel + y * p.w + x].xyz;
+                    var d = tsum[p.ziel + y * p.w + x];
+                    if (dot(s, s) < 1e-12) {
+                        let unten = (f32(y - kfe.y) + 0.5) * fz > fuss;
+                        let lc = x - tx - c * 8u;
+                        var wy = 0.0;
+                        for (var dy = -n; dy <= n; dy++) {
+                            wy = bw(wy, dy, n);
+                            let oy = i32(round(f32(dy) * kst.y));
+                            let yy = i32(y) + oy;
+                            if (yy < y0 || yy > y1) { continue; }
+                            if (((f32(yy - y0) + 0.5) * fz > fuss) != unten) { continue; }
+                            let e = u32(i32(y - ty) + oy + bo) * 8u + lc;
+                            s += wy * kN[e].xyz;
+                            d += wy * kD[e];
+                        }
+                    }
+                    let nt = ablageSchluss(s, d);
+                    rx[t] = nt.x * 0.5 + 0.5;
+                    ry[t] = nt.y * 0.5 + 0.5;
+                    rt[t] = nt.z;
+                }
+            }
+            workgroupBarrier();
+        }
+    }
+    if (g.x >= p.w / 4u || g.y >= p.h / 4u) { return; }
+    if (!kachel) {
+        for (var t = 0u; t < 16u; t++) {
+            let nt = ablageNT(g.x * 4u + (t & 3u), g.y * 4u + (t >> 2u));
+            rx[t] = nt.x * 0.5 + 0.5;
+            ry[t] = nt.y * 0.5 + 0.5;
+            rt[t] = nt.z;
+        }
     }
     let a = bc4(rx);
     let b = bc4(ry);
