@@ -2499,8 +2499,14 @@ class AnazhRealm_stoff_material {
                             _r2 = _Tn.cross(_nWahr, _px);
                         const _det = _Tn.dot(_px, _r1);
                         const _detS = _Tn.select(_det.lessThan(0), _Tn.min(_det, -1e-9), _Tn.max(_det, 1e-9));
-                        const _grad = _r1.mul(_Tn.dFdx(_h)).add(_r2.mul(_Tn.dFdy(_h))).div(_detS);
-                        const _kappe = _Tn.min(1, _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6)));
+                        const _grad = _r1
+                            .mul(_Tn.dFdx(_h))
+                            .add(_r2.mul(_Tn.dFdy(_h)))
+                            .div(_detS);
+                        const _kappe = _Tn.min(
+                            1,
+                            _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6))
+                        );
                         _baseN = _Tn.normalize(_baseN).sub(_grad.mul(_kappe));
                         _felsReliefGelesen = true;
                     }
