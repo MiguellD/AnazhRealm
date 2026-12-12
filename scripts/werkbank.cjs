@@ -675,8 +675,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // `paar zu` gibt sie frei (sonst schließen `tausch --zurueck` oder die Frist); `paar --selbsttest` spielt den 11.12. nach
     if (cmd === "paar" && SELBST) {
         const P = require("./lib/tuer-wege.cjs").paarSelbsttest();
-        console.log(`PAAR 11.12. 17:10–17:40 nachgespielt: verlorene Nachher ohne Pacht ${P.ohne.verloren} → mit Pacht ${P.mit.verloren} · Wartezeit eines Paars im Mittel ${P.ohne.wartenMittelS.toFixed(1)} → ${P.mit.wartenMittelS.toFixed(1)} s (längster Akt ${P.ohne.wartenMaxS} → ${P.mit.wartenMaxS} s) · NERV gliedHaelt: Mutante ${P.mutante.nerv}, mit Pacht ${P.mit.nerv}`); // prettier-ignore
-        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 90 s ein, die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt"); // prettier-ignore
+        console.log(`PAAR 11.12. 17:10–17:40 nachgespielt: verlorene Nachher ohne Pacht ${P.ohne.verloren} → mit Pacht ${P.mit.verloren} · Wartezeit eines Paars im Mittel ${P.ohne.wartenMittelS.toFixed(1)} → ${P.mit.wartenMittelS.toFixed(1)} s (längster Akt ${P.ohne.wartenMaxS} → ${P.mit.wartenMaxS} s, längster Leser mit Pacht ${P.mit.lesenMaxS} s) · NERV gliedHaelt: Mutante ${P.mutante.nerv}, mit Pacht ${P.mit.nerv}`); // prettier-ignore
+        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 90 s ein, die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt; (A60) der Leser (bild, blick, schirm, Lese-eval) geht durch die fremde Pacht und vor den Tausch, Schreiber und Schau warten, die Tür selbst bleibt vorn; das Buch nennt „Reihe X s · Halter <Macher> <Akt>“, der Nerv reiheHaelt feuert am Leser hinter der Pacht"); // prettier-ignore
     }
     if (cmd === "paar") {
         const o = await rufe("/paar", { zu: argv[1] === "zu" });
@@ -1084,6 +1084,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
         stundeZeile(o);
+        if (o && o.reihe) console.log(`TÜR ${o.reihe}`); // A60: wer die Reihe hielt (tuer-wege.cjs reiheZeile)
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {
             if (schauDruck(o, "bild")) process.exit(1);
