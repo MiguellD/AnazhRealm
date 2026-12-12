@@ -2,7 +2,7 @@
 // DER ORT AUS DER FUNKTION (A58): `werkbank.cjs ort --wo <bedingung>` sucht den nächsten Ort zur Heimat, an dem eine Bedingung des
 // Kerns gilt, und druckt „Welt <saat> · Pose px,py,pz>lx,ly,lz“ mit dem Blick AUF den Gegenstand — `blick`/`bild` nehmen `--wo`
 // direkt (werkbank-blick-befehl `briefOrt`). Kein Zwilling: jede Bedingung ruft die reinen Funktionen von gelaende-core/planet-core
-// (hoehe, benannteSeen/talWeg, planetLagerstaette/lagerArt, meerEis, ortSaatWahl), die die Welt selbst liest.
+// (hoehe, benannteSeen/talWeg, planetLagerstaette `fels`, meerEis, ortSaatWahl), die die Welt selbst liest.
 // Quelle: Hargitai 2015 (Encyclopedia of Planetary Landforms, „angle of repose“): Schüttwinkel ≈ 35 °, Steilhang 30–40 ° — die Stufe zählt,
 // solange die Neigung ≥ tan 35 ° = 0,700 bleibt.
 const path = require("path");
@@ -270,8 +270,9 @@ function reiseWelt(k, plan, S, og, br, la, dg, wert) {
 }
 
 function lagerFinde(k, N) {
-    const { G, P } = k;
-    const art = (plan, br, la) => G.lagerArt(P.planetLagerstaette(plan, br * RAD, la * RAD, 0).form);
+    const { P } = k;
+    // die Art des Felses: planet-core LAGER_SETTING `fels`, dieselbe Zeile, die die Welt ins Erbgut legt (B20)
+    const art = (plan, br, la) => P.planetLagerstaette(plan, br * RAD, la * RAD, 0).fels;
     const f = kugelFinde(k, (plan, S, og, br, la) => (art(plan, br, la) === N ? N : null));
     if (!f) return null;
     const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE);
@@ -501,7 +502,7 @@ function ortFinde(wo, o = {}) {
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
-        if (!Number.isInteger(N) || N < 1 || N > 4) throw new Error(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (gelaende-core lagerArt)`);
+        if (!Number.isInteger(N) || N < 1 || N > 4) throw new Error(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
     if (!f) throw new Error(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
