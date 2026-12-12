@@ -4720,14 +4720,24 @@ async function starte() {
                 // DIE SPERRE DES EINEN HALTERS (schloss1, `halterSperre`): vor jedem Griff des Akts — die Reihe ist seriell, kein zweiter
                 // Griff rennt dazwischen — fällt jeder Tausch und jede Probe, die einen fremden lebenden Blob überschriebe, beim Namen; der
                 // Halter hört es als Wort (Perforce: „also opened by“ steht bei beiden). `--auf <halter>` übernimmt ihn, und auch das hört er
+                let zugRest = [];
+                let zugFiel = null;
                 if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest) {
                     const akt0 = akt || { nr: "innen", autor: rufer, was: req.url.slice(1) };
                     const lebend = lebendeHalter();
                     const traegt = (d) => lebend.some((x) => x.datei === d);
                     const auf = String(b.auf || "").split(",").map((x) => x.trim()).filter(Boolean);
                     const griff = lebend.length ? halterGriff(req.url, b, jsonLesen("cores.manifest.json"), traegt, (d, t) => gitBlob(d, Buffer.from(String(t)))) : []; // prettier-ignore
-                    const h = halterSperre(lebend, griff, akt0.autor, auf);
-                    const ueber = auf.length ? halterSperre(lebend, griff, akt0.autor, []) : [];
+                    // EIN TAUSCH IST EIN ZUG (platz1, A63, `zugSperre`): die Sperre gilt dem ganzen Akt des Halters — lebt er, fällt der Griff
+                    // mit Halter, Akt und allen Dateien seines Zugs; ist er übernommen (`--auf`) oder beendet (`tot`: der Rufer bringt, was
+                    // sein Gerät weiß, die Tür, was ihres weiß), geht der Rest seines Zugs im selben Akt zur Linie (`zugRest`, unten)
+                    const tot = [...new Set([...(Array.isArray(b.tot) ? b.tot : []), ...[...new Set(lebend.map((x) => x.autor))].filter((a) => { try { return require("./platz-leben.cjs").platzTot(a); } catch { return false; } })])]; // prettier-ignore
+                    const Z = lebend.length ? WERKBANK_NAMEN.zugSperre(lebend, griff, akt0.autor, auf, tot, req.url === "/tausch" && !!(b.texte || b.zurueck) && !b.tuer) : { verweigert: [], faellt: [] }; // prettier-ignore
+                    const zugTraeger = (L) => L.flatMap((z) => z.dateien.map((d) => ({ datei: d, autor: z.autor, blob: (lebend.find((x) => x.datei === d) || {}).blob || "" })));
+                    const h = Z.verweigert.length ? zugTraeger(Z.verweigert) : [];
+                    const ueber = zugTraeger(Z.faellt);
+                    zugRest = Z.faellt.flatMap((z) => z.rest);
+                    zugFiel = Z.faellt.length ? WERKBANK_NAMEN.zugFaelltZeile(Z.faellt, PORT) : null;
                     const wer = (L) => [...new Set(L.map((x) => x.autor))];
                     const melde = (an, text) => {
                         try {
@@ -4737,14 +4747,14 @@ async function starte() {
                         }
                     };
                     if (h.length) {
-                        const zeile = halterSperreZeile(h, PORT);
+                        const zeile = WERKBANK_NAMEN.zugSperreZeile(Z.verweigert, PORT);
                         console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) VERWEIGERT: ${zeile}`);
-                        melde(wer(h), `${akt0.autor} wollte „${akt0.was}“ an :${PORT} und wurde verweigert — dein lebender Blob ${h.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}`).join(", ")} bleibt; lande ihn, tausch zurück, oder ${akt0.autor} übernimmt mit \`--auf\``); // prettier-ignore
-                        return send({ fehler: zeile, halter: h, verweigert: true });
+                        melde(wer(h), `${akt0.autor} wollte „${akt0.was}“ an :${PORT} und wurde verweigert — dein lebender Zug ${Z.verweigert.map((z) => `Akt ${z.nr} (${z.dateien.join(", ")})`).join(" · ")} bleibt; lande ihn, tausch zurück, oder ${akt0.autor} übernimmt ihn ganz mit \`--auf\``); // prettier-ignore
+                        return send({ fehler: zeile, halter: h, zuege: Z.verweigert, verweigert: true });
                     }
                     if (ueber.length) {
-                        console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) ÜBERNIMMT --auf ${auf.join(",")}: ${ueber.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)} von ${x.autor}`).join(" · ")}`); // prettier-ignore
-                        melde(wer(ueber), `${akt0.autor} übernahm an :${PORT} mit --auf deinen lebenden Blob ${ueber.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}`).join(", ")} („${akt0.was}“) — die Welt trägt jetzt seinen`); // prettier-ignore
+                        console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) ${zugFiel}${auf.length ? ` (--auf ${auf.join(",")})` : ""}${tot.length ? ` (beendet: ${tot.join(",")})` : ""}`); // prettier-ignore
+                        melde(wer(ueber), `${akt0.autor} nahm an :${PORT} deinen ganzen Zug ${Z.faellt.map((z) => `Akt ${z.nr} (${z.dateien.join(", ")})`).join(" · ")} („${akt0.was}“) — ${zugRest.length ? `${zugRest.join(", ")} ging zur Linie, ` : ""}die Welt trägt jetzt seinen`); // prettier-ignore
                     }
                 }
                 // DER TAUSCH EINES WEGS DER TÜR (reise1, `tuerWegeLader`): `tuer` { datei: text } (oder `zurueck`) — der Code der Tür, nie
@@ -4778,7 +4788,9 @@ async function starte() {
                     // DEINER ist — bis hier nahm ein Kern alle seine Dateien zurück, samt fremder Blobs (Akt 2153)
                     const zd = b.zurueck ? zurueckDateien({ wort: b.datei || b.kern, zeile: b.datei ? null : zeileK, mit: Array.isArray(b.mit) ? b.mit : [], tausch: tauschSeitLaden, autor: akt.autor }) : null; // prettier-ignore
                     if (zd && zd.fehler) return send({ kern: b.kern, fehler: zd.fehler });
-                    const texte = b.zurueck ? Object.fromEntries(zd.dateien.map((d) => [d, amKopf(d)])) : b.texte;
+                    const texte0 = b.zurueck ? Object.fromEntries(zd.dateien.map((d) => [d, amKopf(d)])) : b.texte;
+                    // der Rest eines gefallenen fremden Zugs (`zugSperre`) geht im SELBEN Akt zur Linie — nie bleibt er halb stehen
+                    const texte = zugRest.length ? { ...texte0, ...Object.fromEntries(zugRest.filter((d) => texte0[d] === undefined).map((d) => [d, amKopf(d)])) } : texte0; // prettier-ignore
                     const manifest = b.zurueck ? manifest0 : JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
                     const args = tauschArgs(texte, manifest);
                     if (!args.length) return send({ fehler: "tausch --aus: keine Datei im Akt", ms: Date.now() - t0 });
@@ -4917,7 +4929,7 @@ async function starte() {
                             if (texte[d] !== undefined && kaltFracht.delete(d)) console.log(`[tür] KALTE FRACHT FÄLLT: ${d} — heiß getauscht in Akt ${akt.nr} (${akt.autor})`); // prettier-ignore
                         }
                     await tauschMess.nach();
-                    return send({ zug, takte: 1, aus: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck, bauten, naht, bild, schritte, stehtMs: Date.now() - t0 }); // prettier-ignore
+                    return send({ zug, takte: 1, aus: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck, bauten, naht, bild, schritte, stehtMs: Date.now() - t0, ...(zugFiel ? { zugFiel } : {}) }); // prettier-ignore
                 }
                 // DER ZUG DER FOLGE UND DAS EINZELNE BUCH SIND EINE TRANSAKTION (werk23, Teile 1 und 2; bis hier fielen beide halb: ein
                 // Fehler im dritten Buch eines Zugs ließ die ersten zwei getauscht, ein werfender erster Takt ließ den Zug stehen)
