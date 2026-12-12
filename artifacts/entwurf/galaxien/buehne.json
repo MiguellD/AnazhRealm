@@ -1,7 +1,7 @@
 {
  "quelle": "uniform",
  "fov": null,
- "aspect": 1.4222,
+ "aspect": 1.7778,
  "kamera": {
   "ort": null,
   "blick": [
@@ -24,6 +24,12 @@
   "keine Öffnung in den Uniforms",
   "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
  ],
- "breit": 1280,
- "hoch": 900
+ "breit": 1920,
+ "hoch": 1080,
+ "foto": {
+  "datei": "bild.jpg",
+  "W": 1920,
+  "H": 1080,
+  "sha1": "a52e4fb161362680f2bf920fec2863afcc3c7926"
+ }
 }
