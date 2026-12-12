@@ -8021,16 +8021,21 @@
         winkel: 2.39996, // rad, der Goldene Winkel der Blattstellung
         sorten: 7,
         zelle: 0.3,
-        // das Nahfeld der Welt: im Kreis nahM (m) um das Auge trägt jede Ecke mit Moos ≥ schwelle und Normale ≥ steile ein Polster,
-        // höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb: 1 M Dreiecke in 7 Aufrufen); das Gedächtnis rückt je zelleAugeM nach
-        nahM: 3,
+        // das Nahfeld der Welt: im Kreis nahM (m) um das Auge trägt eine Ecke mit Normale ≥ steile ein Polster mit der Dichte der
+        // Decke (`moosPolsterDichte`: dieselbe Rampe, die die Fuge schließt), höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb:
+        // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
+        nahM: 4,
         zelleAugeM: 0.5,
-        schwelle: 0.5,
         steile: 0.6,
         triebeNah: 1800,
         // die Palette des Entwurfs (linear): jung · reif · alt · tot · Spitze · Durchlicht lebend · Durchlicht tot, `green` cm bis tot, `occK` 1/cm
         farbe: Object.freeze({ young: [0.15, 0.26, 0.035], mature: [0.03, 0.085, 0.016], old: [0.065, 0.055, 0.018], dead: [0.045, 0.028, 0.014], tip: [0.12, 0.05, 0.02], transG: [0.28, 0.46, 0.05], transB: [0.22, 0.1, 0.025], green: 1.45, occK: 1.35 }), // prettier-ignore
     });
+    // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
+    // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
+    function moosPolsterDichte(m) {
+        return glatt(MOOS.decke[0], MOOS.decke[1], m);
+    }
     // (rein) die Sorte v ∈ [0, 7) des Triebs: die Parameter, mit denen der Entwurf seine sieben Vorlagen baut
     function moosTriebSorte(v) {
         return { leafN: 31 + ((v * 3) % 7), dMax: 1.95, green: 1.45, spread: 1.08 + 0.07 * (v % 4), recurve: 0.35 + 0.08 * (v % 5), leafLen: 0.5 + 0.035 * (v % 5), leafW: 0.052, cup: 0.5, bend: 0.08 + 0.05 * (v % 3) }; // prettier-ignore
@@ -14555,6 +14560,7 @@
         moosDeckeHaelt: moosDeckeHaelt,
         moosKlima: moosKlima,
         MOOS_TRIEB: MOOS_TRIEB,
+        moosPolsterDichte: moosPolsterDichte,
         moosTriebSorte: moosTriebSorte,
         moosZufall: moosZufall,
         moosTriebBlatt: moosTriebBlatt,
