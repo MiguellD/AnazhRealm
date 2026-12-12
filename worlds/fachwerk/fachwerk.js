@@ -767,7 +767,24 @@ const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),0.0);
 const anatomie=new THREE.Group(); STUDIO.teller.add(anatomie);
 let schnitt=null;
 import('three/webgpu').then(W=>{ schnitt=new W.ClippingGroup(); schnitt.clippingPlanes=[clip]; schnitt.enabled=$('cut').checked&&mode!=='walk';
-  STUDIO.teller.add(schnitt); schnitt.add(anatomie); STUDIO.wecke(); });
+  STUDIO.teller.add(schnitt); schnitt.add(anatomie);
+  // der Längsschnitt des Aufzugs (B24a, der Entwurf `aufzug/index.html` „Schnitt Längs“): die Ebene x = 0, die Hälfte −x fällt
+  schnittWerk=new W.ClippingGroup(); schnittWerk.clippingPlanes=[new THREE.Plane(new THREE.Vector3(1,0,0),0.001)]; STUDIO.teller.add(schnittWerk); STUDIO.wecke(); });
+let schnittWerk=null;
+// DER AUFZUG LÄUFT (B24a): jedes bewegte Teil (Kabine · Türen · Seile · Gegengewicht · Schachttüren) ist eine Funktion der Uhr aus dem
+// Kern (`aufzugTeilMatrix` ← `aufzugLauf`, Barney 2003: Tür 2,5 s), auf jeder Stufe dieselbe; `AUFZUG_UHR` hält die Uhr fest
+let aufzugUhr=0, aufzugWerk=null;
+function aufzugStellen(g){ aufzugWerk=null; if(schnittWerk) schnittWerk.clear();
+  if(($('pAus')?$('pAus').value:'haus')!=='aufzug') return;
+  const teile=[]; g.traverse(o=>{ if(o.userData.__schwenk&&o.userData.__schwenk.welle) teile.push(o); });
+  aufzugWerk={m:FC.aufzugMass(((werkDerBuehne().seed>>>0)^FC.AUSSTATTUNG.aufzug.salz)>>>0), teile, bruch:null};
+  if(schnittWerk) schnittWerk.add(g); aufzugTakt(0); }
+function aufzugTakt(dt){ if(!aufzugWerk) return false;
+  const fest=Number.isFinite(window.AUFZUG_UHR); aufzugUhr=fest?window.AUFZUG_UHR:aufzugUhr+dt;
+  for(const o of aufzugWerk.teile){ o.matrixAutoUpdate=false; o.matrix.fromArray(FC.aufzugTeilMatrix(aufzugWerk.m,o.userData.__schwenk.welle,aufzugUhr)); o.matrixWorldNeedsUpdate=true; }
+  // DER NERV `aufzugFahrtHaelt` (EN 81-20 ±10 mm, Kern 5 mm): still bis zum Bruch, dann EINMAL mit Ort, Wert und Täter
+  const Z=FC.aufzugLauf(aufzugWerk.m,aufzugUhr); if(Z.bruch&&!aufzugWerk.bruch){ aufzugWerk.bruch=Z.bruch; console.error('BRUCH '+Z.bruch+' · Uhr '+aufzugUhr.toFixed(2)+' s'); }
+  return !fest; }
 // die Sichtweite des Orts (die Zellen dahinter kosten keinen Draw): das Haus 150 m, das Dorf aus seinem Radius, die Genesis 1 800 m
 let sichtWeit=150;
 let rahmenBitte=false;
@@ -775,7 +792,7 @@ function ortSzene(){ hausFort(); sondeFort(); STUDIO.teller.visible=false; const
 function werkSzene(){ STUDIO.teller.visible=true; const g=STUDIO.buehne.grund(); if(g) g.visible=true; sichtWeit=150; }
 // DAS WERK STEHT (der Ofen der Welt lieferte): es ist die Wurzel der Bühne (`houseGroup`, die Station und die Brücke lesen sie)
 function werkGebaut(g){
-  houseGroup=g;
+  houseGroup=g; aufzugStellen(g);
   const gr=STUDIO.buehne.grund(); if(gr) gr.visible=STUDIO.teller.visible;
   if(rahmenBitte){ rahmenBitte=false; STUDIO.rahmen(); }
   const aus=$('pAus')?$('pAus').value:'haus';
@@ -1154,7 +1171,8 @@ if(dorf&&dorfB){ lodTick(performance.now());
     for(let k=dorfRauch.teilchen.length-1;k>=0;k--){ const T2=dorfRauch.teilchen[k];
       T2.m.position.y+=T2.vy; T2.m.position.x+=T2.dx; T2.a-=fade; T2.m.material.opacity=T2.a; T2.m.scale.multiplyScalar(scaleMul);
       if(T2.a<=aKill){ scene.remove(T2.m); T2.m.geometry.dispose(); T2.m.material.dispose(); dorfRauch.teilchen.splice(k,1); } } } }
-return mode==='walk'||!!(dorf&&dorfB); }
+const laeuft=aufzugTakt(dt);
+return laeuft||mode==='walk'||!!(dorf&&dorfB); }
 
 // ── Start ──
 // DIE BÜHNE STARTET IM WERK (studios.K4, Labor = Welt): die Kultur aus dem Samen — das Haus, das „In der Welt ansehen" trägt
