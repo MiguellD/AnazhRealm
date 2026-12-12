@@ -1,0 +1,218 @@
+{
+  "entwurf": "fremde-atmosphaeren",
+  "parameter": {
+    "planetRadius": {
+      "art": "regler",
+      "quelle": "PARAMETER „Mars 3 389,5 km (IAU, Archinal 2018); Er“",
+      "aus": "Aufsauger"
+    },
+    "schwere": {
+      "art": "regler",
+      "quelle": "PARAMETER „Mars 3,71 m/s² · Titan 1,35 · Erde 9,81“",
+      "aus": "Aufsauger"
+    },
+    "druck": {
+      "art": "regler",
+      "quelle": "PARAMETER „Mars 400–1 000 Pa, Gusev ≈ 700 Pa (Haber“",
+      "aus": "Aufsauger"
+    },
+    "molmasse": {
+      "art": "regler",
+      "quelle": "PARAMETER „Mars 95 % CO2 → 0,04334 kg/mol · Luft 0,“",
+      "aus": "Aufsauger"
+    },
+    "rayleighKoeff": {
+      "art": "regler",
+      "quelle": "PARAMETER „Rayleigh-Querschnitt rel. Luft: N2 ≈ 1, “",
+      "aus": "Aufsauger"
+    },
+    "temperatur": {
+      "art": "regler",
+      "quelle": "PARAMETER „Mars-Mittel 210 K (Haberle 2017) · Erde “",
+      "aus": "Aufsauger"
+    },
+    "sonnenAbstand": {
+      "art": "regler",
+      "quelle": "PARAMETER „AE; Mars 1,38–1,67, Spirit Sol 489 ≈ 1,4“",
+      "aus": "Aufsauger"
+    },
+    "tauStaub": {
+      "art": "regler",
+      "quelle": "PARAMETER „Staub-τ bei 880 nm: MER 0,2–1, Staubstur“",
+      "aus": "Aufsauger"
+    },
+    "staubSkala": {
+      "art": "regler",
+      "quelle": "PARAMETER „Staub gut gemischt bis ~ Gas-Skalenhöhe “",
+      "aus": "Aufsauger"
+    },
+    "rEff": {
+      "art": "regler",
+      "quelle": "PARAMETER „effektiver Staubradius 1,5 µm (Wolff & C“",
+      "aus": "Aufsauger"
+    },
+    "nuEff": {
+      "art": "regler",
+      "quelle": "PARAMETER „effektive Varianz 0,3 (Wolff & Clancy 20“",
+      "aus": "Aufsauger"
+    },
+    "omegaRot": {
+      "art": "regler",
+      "quelle": "PARAMETER „Einfachstreualbedo 670 nm 0,96–0,98 (Tom“",
+      "aus": "Aufsauger"
+    },
+    "omegaGruen": {
+      "art": "regler",
+      "quelle": "PARAMETER „550 nm 0,85–0,93 (Ockert-Bell 1997; Wolf“",
+      "aus": "Aufsauger"
+    },
+    "omegaBlau": {
+      "art": "regler",
+      "quelle": "PARAMETER „450 nm 0,60–0,80, Eisenoxid schluckt Bla“",
+      "aus": "Aufsauger"
+    },
+    "gKoerper": {
+      "art": "regler",
+      "quelle": "PARAMETER „Brechungs-/Reflexionsanteil; ergibt g_ge“",
+      "aus": "Aufsauger"
+    },
+    "sonneHoehe": {
+      "art": "regler",
+      "quelle": "PARAMETER „Grad über dem Horizont; Foto: Sonnenunte“",
+      "aus": "Aufsauger"
+    },
+    "sonneAzimut": {
+      "art": "regler",
+      "quelle": "PARAMETER „Grad rechts der Blickachse (Blick nach W“",
+      "aus": "Aufsauger"
+    },
+    "huegelHoehe": {
+      "art": "regler",
+      "quelle": "PARAMETER „Husband Hill ≈ 90 m über der Gusev-Ebene“",
+      "aus": "Aufsauger"
+    },
+    "hurst": {
+      "art": "regler",
+      "quelle": "PARAMETER „Hurst-Exponent Mars-Gelände 0,7–0,85 (Or“",
+      "aus": "Aufsauger"
+    },
+    "rauheit1m": {
+      "art": "regler",
+      "quelle": "PARAMETER „RMS-Höhe bei 1 m Basis, Gusev-Ebene 0,02“",
+      "aus": "Aufsauger"
+    },
+    "steinEbene": {
+      "art": "regler",
+      "quelle": "PARAMETER „Steinbedeckung k Gusev-Ebene 0,05–0,10 (“",
+      "aus": "Aufsauger"
+    },
+    "steinHuegel": {
+      "art": "regler",
+      "quelle": "PARAMETER „Columbia Hills felsiger, k 0,15–0,35 (Go“",
+      "aus": "Aufsauger"
+    },
+    "kraterSaettigung": {
+      "art": "regler",
+      "quelle": "PARAMETER „Anteil der Gault-Sättigung N(>D) = 1,54·“",
+      "aus": "Aufsauger"
+    },
+    "kraterDDMax": {
+      "art": "regler",
+      "quelle": "PARAMETER „d/D frisch 0,2 (Pike 1977); Gusev-Hohlfo“",
+      "aus": "Aufsauger"
+    },
+    "windAzimut": {
+      "art": "regler",
+      "quelle": "PARAMETER „Windschweife zeigen nach SSO ≈ 150° (Gre“",
+      "aus": "Aufsauger"
+    },
+    "kameraHoehe": {
+      "art": "regler",
+      "quelle": "PARAMETER „Pancam-Mast 1,54 m über Grund (Bell 2003“",
+      "aus": "Aufsauger"
+    },
+    "kameraX": {
+      "art": "regler",
+      "quelle": "PARAMETER „Standort (m, +x = Norden) am Sporn“",
+      "aus": "Aufsauger"
+    },
+    "kameraZ": {
+      "art": "regler",
+      "quelle": "PARAMETER „Standort (m, +z = Osten)“",
+      "aus": "Aufsauger"
+    },
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "quelle": "PARAMETER „Saat“",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "Lücke",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:901",
+      "entwurf": [],
+      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2299",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+    },
+    "Ort": {
+      "zustand": "Lücke",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1203",
+      "entwurf": [],
+      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4421",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+    },
+    "Standort": {
+      "zustand": "Lücke",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [],
+      "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+    },
+    "Epoche": {
+      "zustand": "Lücke",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [],
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Jahreszeit": {
+      "zustand": "Lücke",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [],
+      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+    },
+    "Tageszeit": {
+      "zustand": "nah",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3228",
+      "entwurf": [],
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.486 `const t0 = performance.now();`)"
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:2949",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+    }
+  }
+}

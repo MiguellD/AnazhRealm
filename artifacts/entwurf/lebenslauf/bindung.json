@@ -1,0 +1,196 @@
+{
+  "entwurf": "lebenslauf",
+  "parameter": {
+    "alter": {
+      "art": "welt",
+      "achse": "Epoche",
+      "quelle": "PARAMETER „Jahre seit Keimung (je Keimling)“",
+      "aus": "Aufsauger"
+    },
+    "hypokotyl_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "hypokotyl_r_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "epikotyl_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "keimblatt_breite_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "keimblatt_laenge_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "blatt1_laenge_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "blatt_laenge_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "seitenverhaeltnis": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "nervenpaare": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "nervenwinkel_grad": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "internodium_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "zickzack_grad": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "blaetter_jahr2": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "nuss_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "cupula_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "moos_dichte": {
+      "art": "regler",
+      "quelle": "PARAMETER „Sprosse/cm2“",
+      "aus": "Aufsauger"
+    },
+    "moos_hoehe_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "moos_lai": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "licht_k": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "seta_cm": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "sporophyt_dichte": {
+      "art": "regler",
+      "quelle": "PARAMETER „/cm2 in Flecken“",
+      "aus": "Aufsauger"
+    },
+    "farnmoos_dichte": {
+      "art": "regler",
+      "quelle": "PARAMETER „/cm2 in Flecken“",
+      "aus": "Aufsauger"
+    },
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "Lücke",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:901",
+      "entwurf": [],
+      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2299",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+    },
+    "Ort": {
+      "zustand": "Lücke",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1203",
+      "entwurf": [],
+      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4421",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+    },
+    "Standort": {
+      "zustand": "Lücke",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [],
+      "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+    },
+    "Epoche": {
+      "zustand": "trägt",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [
+        "alter"
+      ],
+      "vorschlag": "p.alter ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Jahreszeit": {
+      "zustand": "Lücke",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [],
+      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+    },
+    "Tageszeit": {
+      "zustand": "nah",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3228",
+      "entwurf": [],
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.591 `const t0 = performance.now();`)"
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:2949",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+    }
+  }
+}

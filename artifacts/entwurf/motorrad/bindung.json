@@ -29,27 +29,202 @@
     }
   },
   "parameter": {
-    "gattung": { "art": "welt", "feld": "Wort des Satzes -> studio-wort.js:308 _studioWortTreffer (motorrad -> supersport)" },
-    "kultur": { "art": "welt", "feld": "Epoche/Kultur des Orts ueber den Stempel (werkstatt-vorschau.js:901)" },
-    "radstand": { "art": "konstante", "wert": 1.4, "quelle": "Entwurf index.html:979 Supersport 1,40 m; Band REF 1,43 +- 0,05 m (BMW S 1000 RR)" },
-    "lenkkopf": { "art": "konstante", "wert": 23.5, "quelle": "index.html:979; Cossalter 2006 Rake 22-27 Grad" },
-    "gabelOffset": { "art": "konstante", "wert": 0.032, "quelle": "index.html:979; Nachlauf (R sin e - Offset)/cos e = 96 mm (REF 96 mm)" },
-    "heckKick": { "art": "konstante", "wert": 17, "quelle": "index.html:979" },
-    "radRv": { "art": "konstante", "wert": 0.31, "quelle": "index.html:979; 120/70 ZR17" },
-    "radRh": { "art": "konstante", "wert": 0.32, "quelle": "index.html:979; 190/55 ZR17" },
-    "bodenfrei": { "art": "konstante", "wert": 0.15, "quelle": "index.html:979; Nerv einspurHautHaelt" },
-    "sitzhoehe": { "art": "konstante", "wert": 0.84, "quelle": "index.html:979; REF 0,82 m +- 0,03" },
-    "tankL": { "art": "konstante", "wert": 0.52, "quelle": "index.html:979" },
-    "tankH": { "art": "konstante", "wert": 1.05, "quelle": "index.html:979" },
-    "lenkerH": { "art": "konstante", "wert": 0.97, "quelle": "index.html:979" },
-    "lenkerX": { "art": "konstante", "wert": 0.02, "quelle": "index.html:979" },
-    "rastenX": { "art": "konstante", "wert": -0.18, "quelle": "index.html:979" },
-    "rastenH": { "art": "konstante", "wert": 0.4, "quelle": "index.html:979" },
-    "springRate": { "art": "regler", "feld": "Werkstatt-Regler der Stufe s (vehicle-core.js:10537)", "quelle": "index.html:979 125 N/mm" },
-    "leistung": { "art": "regler", "feld": "Werkstatt-Regler der Stufe s (vehicle-core.js:10537)", "quelle": "430 (Kern-Einheit)" },
-    "scheinwerfer.lm": { "art": "konstante", "wert": 1500, "quelle": "ECE R37 H7 1 500 lm +- 10 %" },
-    "scheinwerfer.kelvin": { "art": "konstante", "wert": 3200, "quelle": "ECE R37 Halogen 3 200 K" },
-    "scheinwerfer.hoeheM": { "art": "konstante", "wert": 0.85, "quelle": "BMW S 1000 RR Kopf 0,85 m" },
-    "scheinwerfer.an": { "art": "welt", "feld": "Kanal nacht der Welt-Uhr", "quelle": "Valeo 2024: an <= 1 000 lx, aus >= 3 000 lx" }
+    "gattung": {
+      "art": "welt",
+      "feld": "Wort des Satzes -> studio-wort.js:308 _studioWortTreffer (motorrad -> supersport)",
+      "achse": "Art"
+    },
+    "kultur": {
+      "art": "welt",
+      "feld": "Epoche/Kultur des Orts ueber den Stempel (werkstatt-vorschau.js:901)",
+      "achse": "Kultur"
+    },
+    "radstand": {
+      "art": "konstante",
+      "wert": 1.4,
+      "quelle": "Entwurf index.html:979 Supersport 1,40 m; Band REF 1,43 +- 0,05 m (BMW S 1000 RR)"
+    },
+    "lenkkopf": {
+      "art": "konstante",
+      "wert": 23.5,
+      "quelle": "index.html:979; Cossalter 2006 Rake 22-27 Grad"
+    },
+    "gabelOffset": {
+      "art": "konstante",
+      "wert": 0.032,
+      "quelle": "index.html:979; Nachlauf (R sin e - Offset)/cos e = 96 mm (REF 96 mm)"
+    },
+    "heckKick": {
+      "art": "konstante",
+      "wert": 17,
+      "quelle": "index.html:979"
+    },
+    "radRv": {
+      "art": "konstante",
+      "wert": 0.31,
+      "quelle": "index.html:979; 120/70 ZR17"
+    },
+    "radRh": {
+      "art": "konstante",
+      "wert": 0.32,
+      "quelle": "index.html:979; 190/55 ZR17"
+    },
+    "bodenfrei": {
+      "art": "konstante",
+      "wert": 0.15,
+      "quelle": "index.html:979; Nerv einspurHautHaelt"
+    },
+    "sitzhoehe": {
+      "art": "konstante",
+      "wert": 0.84,
+      "quelle": "index.html:979; REF 0,82 m +- 0,03"
+    },
+    "tankL": {
+      "art": "konstante",
+      "wert": 0.52,
+      "quelle": "index.html:979"
+    },
+    "tankH": {
+      "art": "konstante",
+      "wert": 1.05,
+      "quelle": "index.html:979"
+    },
+    "lenkerH": {
+      "art": "konstante",
+      "wert": 0.97,
+      "quelle": "index.html:979"
+    },
+    "lenkerX": {
+      "art": "konstante",
+      "wert": 0.02,
+      "quelle": "index.html:979"
+    },
+    "rastenX": {
+      "art": "konstante",
+      "wert": -0.18,
+      "quelle": "index.html:979"
+    },
+    "rastenH": {
+      "art": "konstante",
+      "wert": 0.4,
+      "quelle": "index.html:979"
+    },
+    "springRate": {
+      "art": "regler",
+      "feld": "Werkstatt-Regler der Stufe s (vehicle-core.js:10537)",
+      "quelle": "index.html:979 125 N/mm"
+    },
+    "leistung": {
+      "art": "regler",
+      "feld": "Werkstatt-Regler der Stufe s (vehicle-core.js:10537)",
+      "quelle": "430 (Kern-Einheit)"
+    },
+    "scheinwerfer.lm": {
+      "art": "konstante",
+      "wert": 1500,
+      "quelle": "ECE R37 H7 1 500 lm +- 10 %"
+    },
+    "scheinwerfer.kelvin": {
+      "art": "konstante",
+      "wert": 3200,
+      "quelle": "ECE R37 Halogen 3 200 K"
+    },
+    "scheinwerfer.hoeheM": {
+      "art": "konstante",
+      "wert": 0.85,
+      "quelle": "BMW S 1000 RR Kopf 0,85 m"
+    },
+    "scheinwerfer.an": {
+      "art": "welt",
+      "feld": "Kanal nacht der Welt-Uhr",
+      "quelle": "Valeo 2024: an <= 1 000 lx, aus >= 3 000 lx",
+      "achse": "Tageszeit"
+    },
+    "verk": {
+      "art": "konstante",
+      "quelle": "PRESETS.Supersport",
+      "aus": "Aufsauger"
+    },
+    "motor": {
+      "art": "konstante",
+      "quelle": "PRESETS.Supersport",
+      "aus": "Aufsauger"
+    },
+    "kuehl": {
+      "art": "konstante",
+      "quelle": "PRESETS.Supersport",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "trägt",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:901",
+      "entwurf": [
+        "gattung"
+      ],
+      "vorschlag": "p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+    },
+    "Saat": {
+      "zustand": "Lücke",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2299",
+      "entwurf": [],
+      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+    },
+    "Ort": {
+      "zustand": "Lücke",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1203",
+      "entwurf": [],
+      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+    },
+    "Kultur": {
+      "zustand": "trägt",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4421",
+      "entwurf": [
+        "kultur"
+      ],
+      "vorschlag": "p.kultur ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+    },
+    "Standort": {
+      "zustand": "Lücke",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [],
+      "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+    },
+    "Epoche": {
+      "zustand": "Lücke",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [],
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Jahreszeit": {
+      "zustand": "Lücke",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [],
+      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+    },
+    "Tageszeit": {
+      "zustand": "trägt",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3228",
+      "entwurf": [
+        "scheinwerfer.an"
+      ],
+      "vorschlag": "p.scheinwerfer.an ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:2949",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+    }
   }
 }

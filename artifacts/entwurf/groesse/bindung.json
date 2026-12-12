@@ -1,0 +1,93 @@
+{
+  "entwurf": "groesse",
+  "parameter": {
+    "gattung": {
+      "art": "welt",
+      "achse": "Art",
+      "quelle": "POPS (jp, …)",
+      "aus": "Aufsauger"
+    },
+    "m": {
+      "art": "konstante",
+      "quelle": "POPS.jp",
+      "aus": "Aufsauger"
+    },
+    "f": {
+      "art": "konstante",
+      "quelle": "POPS.jp",
+      "aus": "Aufsauger"
+    },
+    "g": {
+      "art": "konstante",
+      "quelle": "POPS.jp",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "trägt",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:901",
+      "entwurf": [
+        "gattung"
+      ],
+      "vorschlag": "p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+    },
+    "Saat": {
+      "zustand": "nah",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2299",
+      "entwurf": [],
+      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.30 `function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^`)"
+    },
+    "Ort": {
+      "zustand": "Lücke",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1203",
+      "entwurf": [],
+      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4421",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+    },
+    "Standort": {
+      "zustand": "Lücke",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [],
+      "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+    },
+    "Epoche": {
+      "zustand": "Lücke",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [],
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Jahreszeit": {
+      "zustand": "Lücke",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [],
+      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+    },
+    "Tageszeit": {
+      "zustand": "nah",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3228",
+      "entwurf": [],
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.589 `inShadow=false,simT=P.t0,last=performance.now(),frame=0,msAvg=0,gpuMs=0,query=null,draws=0,trisFrame`)"
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:2949",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+    }
+  }
+}

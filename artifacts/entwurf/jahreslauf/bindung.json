@@ -1,0 +1,222 @@
+{
+  "entwurf": "jahreslauf",
+  "parameter": {
+    "breite": {
+      "art": "welt",
+      "achse": "Ort",
+      "quelle": "PARAMETER „° N“",
+      "aus": "Aufsauger"
+    },
+    "tag": {
+      "art": "welt",
+      "achse": "Jahreszeit",
+      "quelle": "PARAMETER „Tag im Jahr“",
+      "aus": "Aufsauger"
+    },
+    "stunde": {
+      "art": "welt",
+      "achse": "Tageszeit",
+      "quelle": "PARAMETER „h Sonnenzeit“",
+      "aus": "Aufsauger"
+    },
+    "blickAz": {
+      "art": "regler",
+      "quelle": "PARAMETER „° von N“",
+      "aus": "Aufsauger"
+    },
+    "hoeheKamera": {
+      "art": "regler",
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "hoeheStation": {
+      "art": "regler",
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "tJahr": {
+      "art": "welt",
+      "achse": "Standort",
+      "quelle": "PARAMETER „°C“",
+      "aus": "Aufsauger"
+    },
+    "tAmplitude": {
+      "art": "regler",
+      "quelle": "PARAMETER „K“",
+      "aus": "Aufsauger"
+    },
+    "tSchmelzLast": {
+      "art": "regler",
+      "quelle": "PARAMETER „K“",
+      "aus": "Aufsauger"
+    },
+    "tWaermsterTag": {
+      "art": "regler",
+      "quelle": "PARAMETER „Tag“",
+      "aus": "Aufsauger"
+    },
+    "gradient": {
+      "art": "regler",
+      "quelle": "PARAMETER „K/km“",
+      "aus": "Aufsauger"
+    },
+    "tagesSpanne": {
+      "art": "regler",
+      "quelle": "PARAMETER „K“",
+      "aus": "Aufsauger"
+    },
+    "niederschlag": {
+      "art": "welt",
+      "achse": "Standort",
+      "quelle": "PARAMETER „mm/a“",
+      "aus": "Aufsauger"
+    },
+    "nsSaison": {
+      "art": "regler",
+      "quelle": "PARAMETER „1“",
+      "aus": "Aufsauger"
+    },
+    "nsNassTag": {
+      "art": "regler",
+      "quelle": "PARAMETER „Tag“",
+      "aus": "Aufsauger"
+    },
+    "nsGradient": {
+      "art": "regler",
+      "quelle": "PARAMETER „1/km“",
+      "aus": "Aufsauger"
+    },
+    "schneeSchwelle": {
+      "art": "regler",
+      "quelle": "PARAMETER „°C“",
+      "aus": "Aufsauger"
+    },
+    "gradTagFaktor": {
+      "art": "regler",
+      "quelle": "PARAMETER „mm/(K·d)“",
+      "aus": "Aufsauger"
+    },
+    "saisonMin": {
+      "art": "regler",
+      "quelle": "PARAMETER „d“",
+      "aus": "Aufsauger"
+    },
+    "saisonVoll": {
+      "art": "regler",
+      "quelle": "PARAMETER „d“",
+      "aus": "Aufsauger"
+    },
+    "baumDichte": {
+      "art": "regler",
+      "quelle": "PARAMETER „Bäume/ha“",
+      "aus": "Aufsauger"
+    },
+    "baumHoehe": {
+      "art": "regler",
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "anteilHemlock": {
+      "art": "regler",
+      "quelle": "PARAMETER „1“",
+      "aus": "Aufsauger"
+    },
+    "sichtweite": {
+      "art": "regler",
+      "quelle": "PARAMETER „km“",
+      "aus": "Aufsauger"
+    },
+    "aerosolHoehe": {
+      "art": "regler",
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "graserDichte": {
+      "art": "regler",
+      "quelle": "PARAMETER „Halme/m²“",
+      "aus": "Aufsauger"
+    },
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "Lücke",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:901",
+      "entwurf": [],
+      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2299",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1203",
+      "entwurf": [
+        "breite"
+      ],
+      "vorschlag": "p.breite ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4421",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+    },
+    "Standort": {
+      "zustand": "trägt",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [
+        "tJahr",
+        "niederschlag"
+      ],
+      "vorschlag": "p.tJahr, p.niederschlag ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+    },
+    "Epoche": {
+      "zustand": "Lücke",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [],
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Jahreszeit": {
+      "zustand": "trägt",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [
+        "tag"
+      ],
+      "vorschlag": "p.tag ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+    },
+    "Tageszeit": {
+      "zustand": "trägt",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3228",
+      "entwurf": [
+        "stunde"
+      ],
+      "vorschlag": "p.stunde ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:2949",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+    }
+  }
+}
