@@ -684,20 +684,30 @@ class AnazhRealm_stoff_material {
     // Shader-Kosten-Linse (`stoffGraph`) kennt diesen Rumpf (`zweig`); jeder andere Fn ohne Layout bleibt `verborgen` (bis
     // K17-2 trug der Fels-Term seinen Inhalt im Rumpf: RAUSCH-GESETZ (B) 1 verborgener Rumpf). EIN Zweig je TSL-Modul.
     // zweig(inhalt: vec3, gewicht: float) → inhalt, wo gewicht > 1e-3, sonst vec3(1).
-    // `vier`: der Zweig trägt einen vierten Wert, außerhalb 0 (der Körper der Felswand, `felsFein` → `felsWand`, B19)
-    static _zweigTSL(T, vier) {
-        const M = AnazhRealm._zweigMemo && AnazhRealm._zweigMemo.T === T ? AnazhRealm._zweigMemo : { T };
-        AnazhRealm._zweigMemo = M;
-        const sch = vier ? "v4" : "v3";
-        if (M[sch]) return M[sch];
-        M[sch] = T.Fn(([inhalt, gewicht]) => {
-            const v = (vier ? T.vec4(1, 1, 1, 0) : T.vec3(1, 1, 1)).toVar("zweig");
+    static _zweigTSL(T) {
+        if (AnazhRealm._zweigMemo && AnazhRealm._zweigMemo.T === T) return AnazhRealm._zweigMemo.fn;
+        const fn = T.Fn(([inhalt, gewicht]) => {
+            const v = T.vec3(1, 1, 1).toVar("zweig");
             T.If(gewicht.greaterThan(1e-3), () => {
                 v.assign(inhalt);
             });
             return v;
         });
-        return M[sch];
+        AnazhRealm._zweigMemo = { T, fn };
+        return fn;
+    }
+    // DER ZWEIG MIT VIER WERTEN (B19): der Fein-Term des Felsens trägt als vierten den Körper der Wand (`felsWand`, außerhalb 0)
+    static _zweig4TSL(T) {
+        if (AnazhRealm._zweig4Memo && AnazhRealm._zweig4Memo.T === T) return AnazhRealm._zweig4Memo.fn;
+        const fn = T.Fn(([inhalt, gewicht]) => {
+            const v = T.vec4(1, 1, 1, 0).toVar("zweig4");
+            T.If(gewicht.greaterThan(1e-3), () => {
+                v.assign(inhalt);
+            });
+            return v;
+        });
+        AnazhRealm._zweig4Memo = { T, fn };
+        return fn;
     }
 
     // DAS MITTEL EINER FORM DES RAUSCHENS (E[form(n)] über gelaende-core `rauschRaum`, dasselbe Rauschen wie der Atlas): wohin ein Term
@@ -2502,8 +2512,14 @@ class AnazhRealm_stoff_material {
                             _r2 = _Tn.cross(_nWahr, _px);
                         const _det = _Tn.dot(_px, _r1);
                         const _detS = _Tn.select(_det.lessThan(0), _Tn.min(_det, -1e-9), _Tn.max(_det, 1e-9));
-                        const _grad = _r1.mul(_Tn.dFdx(_h)).add(_r2.mul(_Tn.dFdy(_h))).div(_detS);
-                        const _kappe = _Tn.min(1, _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6)));
+                        const _grad = _r1
+                            .mul(_Tn.dFdx(_h))
+                            .add(_r2.mul(_Tn.dFdy(_h)))
+                            .div(_detS);
+                        const _kappe = _Tn.min(
+                            1,
+                            _Tn.float(AnazhRealm.FELS_RELIEF_KIPP).div(_Tn.max(_grad.length(), 1e-6))
+                        );
                         _baseN = _baseN.sub(_grad.mul(_kappe));
                         _felsReliefGelesen = true;
                     }
@@ -4237,7 +4253,12 @@ class AnazhRealm_stoff_material {
                     const _G = { te, cs, sn, amp, k };
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G);
                     // DER KÖRPER DER WAND (B19, gelaende-core `felsWand`): Rippe, Kehle, Scholle und Rinne aus DERSELBEN Lage
-                    return _T.vec4(_f.bank, _f.kante, GK.schuttKorn(_O, x, z), GK.felsWand(_O, _G, x, y, z, null, _f.lage));
+                    return _T.vec4(
+                        _f.bank,
+                        _f.kante,
+                        GK.schuttKorn(_O, x, z),
+                        GK.felsWand(_O, _G, x, y, z, null, _f.lage)
+                    );
                 })
                 .setLayout({
                     name: "felsFein",
@@ -4254,7 +4275,7 @@ class AnazhRealm_stoff_material {
                         { name: "k", type: "float" },
                     ],
                 });
-            const _feinV = AnazhRealm._zweigTSL(_T, true)(
+            const _feinV = AnazhRealm._zweig4TSL(_T)(
                 _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
                 _gate
             );
@@ -5108,9 +5129,9 @@ AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
 // DIE HÖHE DES MOOS-POLSTERS (B15a; Tesky 1992, USDA FEIS Pleurozium schreberi: Teppich 3–10 cm): ±2σ der Oktaven-Summe
 // (Buckel · Kissen · Wedel · Spross) spannen `hoehe` m, `band` hält der Nerv `moosReliefHaelt`
 AnazhRealm.MOOS_POLSTER = Object.freeze({ hoehe: 0.065, band: Object.freeze([0.03, 0.1]) });
-// DIE KAPPE DES KIPPS DER FELSWAND (B19, `felsRelief`): |∇ₛh| ≤ tan 70° — die Stirn einer Rippe steht steil, der Sprung an der
-// Kante einer Scholle (im Pixel ein Gradient ohne Grenze) legt die Normale nie in die Fläche
-AnazhRealm.FELS_RELIEF_KIPP = 2.75;
+// DIE KAPPE DES KIPPS DER FELSWAND (B19, `felsRelief`): |∇ₛh| ≤ tan 45° — die Stirn einer Rippe kippt die Normale höchstens
+// so weit, wie die Freilegung selbst reicht (`felsFrei` voll bei 45°); K1 mit tan 70° gab harte Gesimse, Pc 83 → 94 %
+AnazhRealm.FELS_RELIEF_KIPP = 1.0;
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des
