@@ -323,14 +323,36 @@ const SCHAU_DING = function (zielArg) {
     if (art === "werk") {
         const t = typeof r._studioWortTreffer === "function" ? r._studioWortTreffer(wer) : null;
         const typ = t ? t.ziel : wer;
+        // mit Ort (`x z` des Rufs) das Werk nächst dem Ort, ohne Ort das zuletzt gesetzte — der Ruf braucht keinen Ort (A76a)
+        const [ox, oz] = [Number(zielArg && zielArg.x), Number(zielArg && zielArg.z)];
+        const mitOrt = Number.isFinite(ox) && Number.isFinite(oz);
+        const besser = (q, e0) => (mitOrt ? Math.hypot(q.position.x - ox, q.position.z - oz) < Math.hypot(e0.position.x - ox, e0.position.z - oz) : (q._willeT || 0) >= (e0._willeT || 0)); // prettier-ignore
         let e = null;
-        for (const q of st.architectures || []) if (q && q.werk && q.type === typ && (!e || (q._willeT || 0) >= (e._willeT || 0))) e = q;
+        for (const q of st.architectures || []) if (q && q.werk && q.type === typ && q.position && (!e || besser(q, e))) e = q;
         if (!e) return { fehler: `kein Werk „${wer}“ (${typ}) in der Welt — erst \`dsl '["spawn_studio","${wer}",["near_player",4],1,7]'\``, steht: false }; // prettier-ignore
         const E = { x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, scale: e.scale };
         const c = st.camera || {};
-        const pose = werkBuehnePose(E, buehne, c.aspect) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
+        // die Kiste des Werks: die gemessene Box3 seines Netzes (unter 60 m, sonst die des Entwurfs) · die Bau-Kisten der Siedlungen im
+        // Umkreis von 60 m (plan.slots[].obb, Ort relativ zum Ursprung der Siedlung), gegen die die Sicht frei sein muss
+        let ecken = null;
+        if (typeof THREE !== "undefined" && e.mesh && e.mesh.parent) {
+            const b = new THREE.Box3().setFromObject(e.mesh);
+            const g = b.getSize(new THREE.Vector3());
+            if (!b.isEmpty() && Math.max(g.x, g.y, g.z) < 60) {
+                ecken = [];
+                for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) ecken.push([x, y, z]);
+            }
+        }
+        const bauten = [];
+        for (const s of r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])
+            for (const sl of (s && s.plan && s.plan.slots) || []) {
+                const o = sl && sl.obb;
+                if (!o || Math.hypot(s.ox + o.cx - E.x, s.oz + o.cz - E.z) > 60) continue;
+                bauten.push({ cx: s.ox + o.cx, cz: s.oz + o.cz, phi: o.phi || 0, ex: o.ex, ez: o.ez });
+            }
+        const pose = werkBuehnePose(E, buehne, c.aspect, { ecken, bauten }) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
         const steht = typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent);
-        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e }; // prettier-ignore
+        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e, kiste: pose.kiste, dreh: pose.dreh, frei: pose.frei, bauten: bauten.length }; // prettier-ignore
     }
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
@@ -573,5 +595,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, werkImRahmen, WERK_RAHMEN, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
