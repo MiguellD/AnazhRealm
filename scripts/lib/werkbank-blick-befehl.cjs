@@ -446,6 +446,16 @@ async function blickBefehl() {
     // „reise 22.49 -139.20“ stand sie unter dem Boden, das Paar hieß gültig und trug keinen Gegenstand) — ohne Ziel blickt er wie heute
     const unten = ziel ? poseUnten(p) : null;
     if (unten) throw new Absage(`blick: NERV Pose — ${unten} am Welt-Ort ${ziel} (Bild ${datei}); \`bild ${(briefOrt().pose || "<px py pz lx ly lz>").split(/[,>]/).join(" ")}\` stellt den Spieler über die gebaute Fläche`, { hilfe: "" }); // prettier-ignore
+    // A59 DIE FREMDE POSE: hielt zuletzt ein ANDERER Macher die Tür und steht die Kamera > 2 m neben der Pose der Zeile (oder hat die
+    // Zeile keine), heißt der Blick den Halter beim Namen — 12.12.: ein Bildpaar trug den Gras-Hang des Vorgängers statt der Küste
+    const name = (a) => String(a || "").split("@")[0];
+    const fremd = tuer.halter && tuer.halter.autor && name(tuer.halter.autor) !== name(process.env.WERKBANK_AUTOR) ? tuer.halter.autor : null;
+    if (fremd && !wie) {
+        const soll = briefOrt().pose ? String(briefOrt().pose).split(">")[0].split(",").map(Number) : null;
+        const k = Array.isArray(p.kamera) ? p.kamera : null;
+        const weg = soll && k && Number.isFinite(soll[0]) && Number.isFinite(soll[2]) ? Math.hypot(k[0] - soll[0], k[2] - soll[2]) : null;
+        if (weg == null || weg > 2) throw new Absage(`blick: die Pose der Tür stammt von ${fremd} (Akt ${tuer.halter.nr} · ${tuer.halter.was})${weg != null ? `, ${Math.round(weg)} m neben der Pose der Zeile` : ", die Zeile nennt keine Pose"} — \`bild --wo <bedingung>\` stellt den Ort, dann blick (Bild ${datei})`, { hilfe: "" }); // prettier-ignore
+    }
     // DER BLICK ALS SERIE BEI VERDACHT (platz7 9.12., fahrt.cjs `blickSerie`): zeigt das Bild eine Fläche, ist die Welt jung oder ein
     // Tausch frisch, nimmt der Griff dieselbe Pose noch zweimal über ≥ 2 s und einmal die Gegenrichtung (Gier + π) — ein gesunder Blick
     // bleibt EIN Bild. Bis hier ging die braune Fläche an der OMEN (17:21–17:34, Gier −0,92) als „Schleier der Blende“ an einen Macher
