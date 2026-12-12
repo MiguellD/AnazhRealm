@@ -431,6 +431,8 @@ function tuerGedaechtnis(t, um) {
         leistung: t.leistung && Number.isFinite(t.leistung.p95) ? { p95: t.leistung.p95 } : null,
         haushalt: geraete ? { ich: txt(t.haushalt.ich || null), geraete } : null,
         fremd: (Array.isArray(t.fremd) ? t.fremd : []).slice(0, G.fremd).filter((h) => h && typeof h === "object").map((h) => ({ autor: txt(h.autor), datei: txt(h.datei), baum: txt(h.baum) })), // prettier-ignore
+        // (A25) die Bäume der lebenden Studio-Halter des Geräts (der Wächter zählt seine Studio-Türen) | null = ein Wächter ohne Zählung
+        studios: Array.isArray(t.studios) ? t.studios.slice(0, 20).map((s) => txt(String(s))) : null,
     };
 }
 // (rein) das Gedächtnis zur Stunde `jetzt` → das `akt` des Briefs (seitSchritt gealtert) | { fehler } — der NERV: fehlt es oder ist es

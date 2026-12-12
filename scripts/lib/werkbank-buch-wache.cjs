@@ -2,7 +2,7 @@
 // werkbank-buch-wache.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): buchWache
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { BLICK_BILDER, BLICK_SPIELER, GL, GL_FRAGE, HALTER_LIB, PORT, RAUM_SEITE, TEILEN_LIB, WACHE_HERZ, WERK, WERK_BRIEFE, WERK_CODE, WERK_HL, WERK_LIB, WERK_VORSCHAU, WERK_WUNDEN, WERK_ZEICHEN, WL, WUNDE_STILL_MS, andonWorte, arbeiterName, bildLebt, bildLesung, erdbauLebt, folgeWundenSieben, fremdAusBlatt, fs, gitDa, gitKennung, gitRuf, gliederStand, kaltVorab, klonWert, linieStossLesen, linieStossen, mappeSeiteFern, nervGlied, path, raumUrteil, root, rotWunde, scheibeRiss, verwaistHeilen, wacheBefehl, wacheGesund, wacheLebend, wacheTod, weltZustand, werkBaeume, werkBaum, werkBlob, werkBroker, werkGeraetStand, werkGeraeteKacheln, werkHaushaltStand, werkJson, werkMeister, werkSpuer, werkWacheStarte, werkbankRuf, wundenAmTaeter } = WERKBANK_NAMEN; // prettier-ignore
+let { BLICK_BILDER, BLICK_SPIELER, GL, GL_FRAGE, HALTER_LIB, PORT, RAUM_SEITE, TEILEN_LIB, WACHE_HERZ, WERK, WERK_BRIEFE, WERK_CODE, WERK_HL, WERK_LIB, WERK_VORSCHAU, WERK_WUNDEN, WERK_ZEICHEN, STUDIO_TUEREN, studioAkt, WL, WUNDE_STILL_MS, andonWorte, arbeiterName, bildLebt, bildLesung, erdbauLebt, folgeWundenSieben, fremdAusBlatt, fs, gitDa, gitKennung, gitRuf, gliederStand, kaltVorab, klonWert, linieStossLesen, linieStossen, mappeSeiteFern, nervGlied, path, raumUrteil, root, rotWunde, scheibeRiss, verwaistHeilen, wacheBefehl, wacheGesund, wacheLebend, wacheTod, weltZustand, werkBaeume, werkBaum, werkBlob, werkBroker, werkGeraetStand, werkGeraeteKacheln, werkHaushaltStand, werkJson, werkMeister, werkSpuer, werkWacheStarte, werkbankRuf, wundenAmTaeter } = WERKBANK_NAMEN; // prettier-ignore
 
 // DER WÄCHTER DES GERÄTS (`buch --wache`): Teilnehmer im Raum der Werkstatt, Leser der Bäume — Kosten an der Änderung
 async function buchWache() {
@@ -311,6 +311,9 @@ async function buchWache() {
     };
     const abgleich = async () => {
         if (ort.abloesung) return; // abgelöst: der Nachfolger gleicht ab, dieser wartet nur noch auf seinen Beitritt
+        // (A25) DIE HALTER DIESES GERÄTS: seine Studio-Türen neben dem `/akt` (≤ 600 ms, nie die Welt) — die Zahl reist im Gedächtnis der
+        // Tür zum anderen Gerät, dessen Studio-Wahl sie liest statt der Tausch-Gäste (Mitzenmacher 2000: alte Last ohne Deutung = Herde)
+        const studioPoll = Promise.all(Array.from({ length: STUDIO_TUEREN.bis - STUDIO_TUEREN.von + 1 }, (_, k) => STUDIO_TUEREN.von + k).filter((p) => p !== ort.tuer).map((p) => studioAkt(p, 600))); // prettier-ignore
         try {
             const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
             const t = await a.json();
@@ -330,7 +333,8 @@ async function buchWache() {
             ort.zustand = weltZustand(t);
             ort.glieder = gliederStand(t.glieder);
             // DAS GEDÄCHTNIS DER TÜR (A21, Satz 8): dasselbe `/akt` klein mit Zeit im werk-stand — der Brief am anderen Gerät liest es statt eines Rufs
-            ort.akt = require("./brief.cjs").tuerGedaechtnis(t, Date.now());
+            const studios = (await studioPoll).filter((h) => h && h.studio).map((h) => path.basename(String(h.baum || "")));
+            ort.akt = require("./brief.cjs").tuerGedaechtnis({ ...t, studios }, Date.now());
         } catch {
             je = {}; // die Tür schweigt: kein Akt, die Bäume bleiben die Tatsache
             ort.zustand = weltZustand(null);
@@ -707,4 +711,4 @@ async function buchWache() {
 }
 
 Object.assign(WERKBANK_NAMEN, { buchWache }); // prettier-ignore
-module.exports = { binden: () => { ({ BLICK_BILDER, BLICK_SPIELER, GL, GL_FRAGE, HALTER_LIB, PORT, RAUM_SEITE, TEILEN_LIB, WACHE_HERZ, WERK, WERK_BRIEFE, WERK_CODE, WERK_HL, WERK_LIB, WERK_VORSCHAU, WERK_WUNDEN, WERK_ZEICHEN, WL, WUNDE_STILL_MS, andonWorte, arbeiterName, bildLebt, bildLesung, erdbauLebt, folgeWundenSieben, fremdAusBlatt, fs, gitDa, gitKennung, gitRuf, gliederStand, kaltVorab, klonWert, linieStossLesen, linieStossen, mappeSeiteFern, nervGlied, path, raumUrteil, root, rotWunde, scheibeRiss, verwaistHeilen, wacheBefehl, wacheGesund, wacheLebend, wacheTod, weltZustand, werkBaeume, werkBaum, werkBlob, werkBroker, werkGeraetStand, werkGeraeteKacheln, werkHaushaltStand, werkJson, werkMeister, werkSpuer, werkWacheStarte, werkbankRuf, wundenAmTaeter } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ BLICK_BILDER, BLICK_SPIELER, GL, GL_FRAGE, HALTER_LIB, PORT, RAUM_SEITE, TEILEN_LIB, WACHE_HERZ, WERK, WERK_BRIEFE, WERK_CODE, WERK_HL, WERK_LIB, WERK_VORSCHAU, WERK_WUNDEN, WERK_ZEICHEN, STUDIO_TUEREN, studioAkt, WL, WUNDE_STILL_MS, andonWorte, arbeiterName, bildLebt, bildLesung, erdbauLebt, folgeWundenSieben, fremdAusBlatt, fs, gitDa, gitKennung, gitRuf, gliederStand, kaltVorab, klonWert, linieStossLesen, linieStossen, mappeSeiteFern, nervGlied, path, raumUrteil, root, rotWunde, scheibeRiss, verwaistHeilen, wacheBefehl, wacheGesund, wacheLebend, wacheTod, weltZustand, werkBaeume, werkBaum, werkBlob, werkBroker, werkGeraetStand, werkGeraeteKacheln, werkHaushaltStand, werkJson, werkMeister, werkSpuer, werkWacheStarte, werkbankRuf, wundenAmTaeter } = WERKBANK_NAMEN); } }; // prettier-ignore
