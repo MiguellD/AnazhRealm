@@ -4381,23 +4381,61 @@ class AnazhRealm_bild_himmel {
             const w = punkt.xz.sub(auge.xz);
             return punkt.add(T.vec3(0, w.dot(w).mul(U.kruemm), 0));
         };
-        // ∫ Dichte längs der Geraden ÷ Weg für EINE Schicht der Höhe H: e^{−(yA−y0)/H}·(1 − e^{−k})/k, k = Δy/H (k → 0: 1 − k/2)
-        const schicht = (auge, vy, H) => {
-            const k = vy.div(H);
-            const klein = k.abs().lessThan(1e-3);
-            const kSicher = T.select(klein, T.float(1e-3), k);
-            const fk = T.select(
+        // DER WEG HÄNGT DURCH (werkzeug2 12.12., B14e; Chapman 1931, Schüler 2012 „Chapman grazing incidence“; wolken-core `luftTiefe`):
+        // die Gerade im Raum sinkt über der Kugel auf ihre Höhe yA + f·(Δy − c) + f²·c, c = w²/2R — je Schicht ∫₀¹ e^{E−pf−qf²} df
+        // geschlossen über erfcx (Abramowitz & Stegun 7.1.26). Die Gerade auf der Höhe hielt aus 10 km an der Kimm (357 km) τ 1,19
+        // statt 1,47, aus 100 m 2,75 statt 3,91: der dunkle Boden schien durch, die Kimm sprang (Boden ÷ Himmel 0,87).
+        const bogen = T.float(0.5).div(A.U.RG.mul(1000));
+        const erfcx = (x) => {
+            const t = T.float(1).div(x.mul(0.3275911).add(1));
+            const nah = t.mul(t.mul(t.mul(t.mul(t.mul(1.061405429).sub(1.453152027)).add(1.421413741)).sub(0.284496736)).add(0.254829592)); // prettier-ignore
+            const i = T.float(1).div(x.mul(x));
+            const fern = T.float(1)
+                .sub(i.mul(0.5))
+                .add(i.mul(i).mul(0.75))
+                .sub(i.mul(i).mul(i).mul(1.875))
+                .div(x.mul(1.7724539));
+            return T.select(x.greaterThan(2.5), fern, nah);
+        };
+        const erf = (x) => {
+            const a = x.abs();
+            return T.sign(x).mul(T.float(1).sub(erfcx(a).mul(T.exp(a.mul(a).negate()))));
+        };
+        // ∫ Dichte längs des Wegs ÷ Weg für EINE Schicht der Höhe H; q = c/H < 1e-3 (unter 4 km im Dunst): die Gerade, um q/3 gemindert
+        const schicht = (auge, vy, c, H) => {
+            const E = auge.y.sub(U.bezugY).div(H).negate();
+            const p = vy.sub(c).div(H);
+            const q = c.div(H);
+            const klein = p.abs().lessThan(1e-3);
+            const pSicher = T.select(klein, T.float(1e-3), p);
+            const gerade = T.select(
                 klein,
-                T.float(1).sub(k.mul(0.5)),
-                T.float(1).sub(T.exp(kSicher.negate())).div(kSicher)
-            );
-            return T.exp(auge.y.sub(U.bezugY).div(H).negate()).mul(fk);
+                T.float(1).sub(p.mul(0.5)),
+                T.float(1).sub(T.exp(pSicher.negate())).div(pSicher)
+            )
+                .mul(T.float(1).sub(q.div(3)))
+                .mul(T.exp(E));
+            const s = T.sqrt(T.max(q, 1e-3));
+            const u0 = p.div(s.mul(2));
+            const u1 = u0.add(s);
+            const k = T.float(0.8862269).div(s);
+            const ende = E.sub(p).sub(q); // −(yP − y0)/H: der Punkt
+            const steigt = T.exp(E)
+                .mul(erfcx(u0.max(0)))
+                .sub(T.exp(ende).mul(erfcx(u1.max(0))));
+            const sinkt = T.exp(ende)
+                .mul(erfcx(u1.negate().max(0)))
+                .sub(T.exp(E).mul(erfcx(u0.negate().max(0))));
+            const tal = T.exp(T.min(E.add(u0.mul(u0)), 80)).mul(erf(u1).sub(erf(u0)));
+            const haeng = k.mul(T.select(u0.greaterThanEqual(0), steigt, T.select(u1.lessThanEqual(0), sinkt, tal)));
+            return T.select(q.lessThan(1e-3), gerade, haeng);
         };
         const faktor = T.Fn(([auge, punkt]) => {
             const v = gehoben(auge, punkt).sub(auge);
             const d = v.length();
-            const m = schicht(auge, v.y, U.hoehe);
-            const weg = U.anteilR.mul(schicht(auge, v.y, U.hoeheR).sub(m)).add(m);
+            const c = v.xz.dot(v.xz).mul(bogen);
+            const m = schicht(auge, v.y, c, U.hoehe);
+            const weg = U.anteilR.mul(schicht(auge, v.y, c, U.hoeheR).sub(m)).add(m);
             const tau = U.beta.mul(U.spektrum).mul(weg).mul(d);
             return T.vec3(1).sub(T.exp(tau.negate()));
         });
@@ -4430,9 +4468,14 @@ class AnazhRealm_bild_himmel {
             const v = gehoben(auge, punkt).sub(auge).toVar();
             const b = U.beta.mul(U.spektrum.y).mul(v.length().div(n)).toVar();
             const inTafel = tauSonne(A.U.hKm).toVar();
+            const c = v.xz.dot(v.xz).mul(bogen).toVar(); // der hängende Weg wie `faktor`: die Probe sinkt um (f − f²)·c
             const [tau, summe, licht] = [T.float(0).toVar(), T.float(0).toVar(), T.float(0).toVar()];
             T.Loop(n, ({ i }) => {
-                const p = auge.add(v.mul(T.float(i).add(0.5).div(n))).toVar();
+                const f = T.float(i).add(0.5).div(n);
+                const p = auge
+                    .add(v.mul(f))
+                    .sub(T.vec3(0, f.sub(f.mul(f)).mul(c), 0))
+                    .toVar();
                 const dtau = b.mul(dichte(p.y).y).toVar();
                 // DER ANTEIL DES ABSCHNITTS exakt nach Beer-Lambert: e^{−τ}·(1 − e^{−Δτ}) = e^{−τ}·Δτ·φ(Δτ), φ(x) = (1 − e^{−x})/x,
                 // x→0: 1 − x/2 (wie `fk`); die Summe ist 1 − e^{−τ}. Die Mittelpunkt-Regel Δτ·e^{−τ−Δτ/2} fiel in dichter Luft unter
