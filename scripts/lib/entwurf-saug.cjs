@@ -1375,6 +1375,28 @@ function lichtAnteilHaelt(r, lRef) {
     if (Math.abs(r.summe - (lRef - r.ende)) > 0.3) return `NERV lichtAnteil: die Glieder summieren ${r.summe} statt ${Math.round((lRef - r.ende) * 10) / 10} L* (Teleskop) · Täter scripts/lib/entwurf-saug.cjs entwurfLichtAnteile`; // prettier-ignore
     return null;
 }
+// (rein) A78 das mittlere L* (CIE 1976, sRGB IEC 61966-2-1) der Pixel eines RGBA-Bilds {W, H, u8}, wo die Maske (RGB, Kanal 0 > 127)
+// das Werk trägt, ab Zeile y0 (über ihr liegt der Streifen der Bühne) — wie der Bogen `mittel` es je Pixel mittelt
+function lMittelMaske(px, maskeRgb, y0 = 0) {
+    const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    let s = 0, n = 0; // prettier-ignore
+    for (let y = Math.ceil(y0); y < px.H; y++)
+        for (let x = 0; x < px.W; x++) {
+            const i = y * px.W + x;
+            if (maskeRgb[i * 3] <= 127) continue;
+            s += lAusY(0.2126 * lin(px.u8[i * 4]) + 0.7152 * lin(px.u8[i * 4 + 1]) + 0.0722 * lin(px.u8[i * 4 + 2]));
+            n++;
+        }
+    return n ? Math.round((s / n) * 10) / 10 : null;
+}
+// NERV weltFotoHaelt (Zeuge, A78): das Foto im Licht der Welt ist GEMESSEN, `entwurfLichtAnteile` RECHNET dasselbe aus dem Foto der Seite —
+// liegen beide weiter als 10 L* auseinander (Band des Pflichtenhefts: L*-Abstand ≤ 10), rechnet eines der Glieder falsch oder der Haken
+// nahm ein Licht nicht · still bis zum Bruch, Täter scripts/lib/werkbank-werk-baum.cjs ENTWURF_WELT oder entwurf-saug entwurfLichtAnteile
+function weltFotoHaelt(gemessen, gerechnet, band = 10) {
+    if (!Number.isFinite(gemessen) || !Number.isFinite(gerechnet)) return null;
+    const d = Math.round(Math.abs(gemessen - gerechnet) * 10) / 10;
+    return d > band ? `NERV weltFoto: L* im Licht der Welt gemessen ${gemessen} ↔ gerechnet ${gerechnet} (Abstand ${d} > ${band}) · Täter scripts/lib/werkbank-werk-baum.cjs ENTWURF_WELT oder scripts/lib/entwurf-saug.cjs entwurfLichtAnteile` : null; // prettier-ignore
+}
 // (rein) die Sicht der Reihe aus den Bühnen-Zahlen: Richtung, Höhe, fov der Kamera, Licht relativ zu ihr
 function buehneSicht(z, gegenstand) {
     if (!z || !z.kamera || !Number.isFinite(z.kamera.fov)) return null;
@@ -1482,7 +1504,18 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
     if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
+    // DAS FOTO IM LICHT DER WELT (A78): stammt es aus dem Zug dieses Fotos (sein Fingerabdruck), ist es die Referenz von Farbe und L* —
+    // Nebenlichter, Umgebung und Tonkurve der Seite trägt es nicht mehr, sie sind keine Lücke der Bühne
+    const wd = b.welt && b.welt.datei && path.join(path.dirname(e.bild), b.welt.datei);
+    if (wd && fs.existsSync(wd) && b.foto && b.welt.foto === b.foto.sha1) Object.assign(sicht, { welt: wd, weltL: b.welt.L, weltAus: b.welt.aus || [], luecken: sicht.luecken.filter((l) => !WELT_TRAEGT.test(l)) }); // prettier-ignore
     return { ...e, zahlen: z, sicht, vorzug: entwurfVorzug(html) };
+}
+// die Lücken der Bühne, die das Foto im Licht der Welt schließt (ENTWURF_WELT nimmt sie der Seite)
+const WELT_TRAEGT = /^(Nebenlichter|Umgebungslicht|Tonkurve)/;
+// (rein) A78 was ENTWURF_WELT der Seite nimmt, aus ihrem Quelltext: { fuehrung, aus: ["Nebenlichter 3", "Umgebungslicht", "Tonkurve ACESFilmic"] }
+function weltLichtAus(html) {
+    const z = buehneZahlen(nurCode(String(html || "")));
+    return { fuehrung: z.fuehrung, aus: (z.luecken || []).filter((l) => WELT_TRAEGT.test(l)).map((l) => l.replace(/\s*[(·].*$/, "")) };
 }
 // DIE WAHL DES ENTWURFS (platz3 A71; Hartley & Zisserman 2004: ein Bildabgleich gilt nur über Korrespondenzen DESSELBEN Objekts —
 // ohne sie ist jede Überdeckung bedeutungslos): die Reihe neben artifacts/entwurf/<g>/bild.jpg zeigt <g> oder sie nennt keine Zahl
@@ -1866,12 +1899,17 @@ function selbsttest() {
     const lr = entwurfLichtAnteile(la, 61.8), lb = entwurfLichtAnteile({ ...la, N: -0.1 }, 61.8); // prettier-ignore
     pruef("Glieder des Lichts an der Bühne des Aufzugs: Neben + Umgebung + Tonkurve erklären ≥ 22 von 28 L*, die Nebenlichter sind das größte, der Nerv still", lr && lr.summe >= 22 && lr.stufen.reduce((m, s) => (s.dL > m.dL ? s : m)).glied === "Nebenlichter" && !lichtAnteilHaelt(lr, 61.8), JSON.stringify(lr)); // prettier-ignore
     pruef("Nerv lichtAnteil feuert, wenn ein Nebenlicht beim Wegnehmen hellt", /NERV lichtAnteil/.test(lichtAnteilHaelt(lb, 61.8) || ""), JSON.stringify(lb)); // prettier-ignore
+    // A78 das Foto im Licht der Welt: L* in der Maske (Weiß 100, sRGB-Grau 119 → 50,0, Schwarz außerhalb zählt nicht) · der Zeuge
+    const lp = { W: 2, H: 2, u8: Uint8Array.from([255, 255, 255, 255, 119, 119, 119, 255, 0, 0, 0, 255, 0, 0, 0, 255]) }; // prettier-ignore
+    const lm = lMittelMaske(lp, Uint8Array.from([255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0]));
+    pruef("lMittelMaske: Weiß und sRGB-Grau 119 in der Maske mitteln (100 + 50,0) / 2, das Schwarz außerhalb zählt nicht", Math.abs(lm - 75) <= 0.2, String(lm)); // prettier-ignore
+    pruef("Nerv weltFoto: gemessen 31 ↔ gerechnet 27,6 still, 45 ↔ 27,6 feuert mit Täter", !weltFotoHaelt(31, 27.6) && /NERV weltFoto.*Täter/.test(weltFotoHaelt(45, 27.6) || ""), String(weltFotoHaelt(45, 27.6))); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
