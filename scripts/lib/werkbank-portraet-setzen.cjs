@@ -332,17 +332,10 @@ const SCHAU_DING = function (zielArg) {
         if (!e) return { fehler: `kein Werk „${wer}“ (${typ}) in der Welt — erst \`dsl '["spawn_studio","${wer}",["near_player",4],1,7]'\``, steht: false }; // prettier-ignore
         const E = { x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, scale: e.scale };
         const c = st.camera || {};
-        // die Kiste des Werks: die gemessene Box3 seines Netzes (unter 60 m, sonst die des Entwurfs) · die Bau-Kisten der Siedlungen im
-        // Umkreis von 60 m (plan.slots[].obb, Ort relativ zum Ursprung der Siedlung), gegen die die Sicht frei sein muss
-        let ecken = null;
-        if (typeof THREE !== "undefined" && e.mesh && e.mesh.parent) {
-            const b = new THREE.Box3().setFromObject(e.mesh);
-            const g = b.getSize(new THREE.Vector3());
-            if (!b.isEmpty() && Math.max(g.x, g.y, g.z) < 60) {
-                ecken = [];
-                for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) ecken.push([x, y, z]);
-            }
-        }
+        // die Kiste des Werks: die Kiste dessen, was sein Netz zeichnet (`werkKiste`, unter 60 m, sonst die des Entwurfs) · die Bau-Kisten
+        // der Siedlungen im Umkreis von 60 m (plan.slots[].obb, Ort relativ zum Ursprung der Siedlung), gegen die die Sicht frei sein muss
+        if (e.mesh && typeof e.mesh.updateWorldMatrix === "function") e.mesh.updateWorldMatrix(true, true);
+        const ecken = e.mesh && e.mesh.parent ? werkKiste(e.mesh) : null;
         const bauten = [];
         for (const s of r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])
             for (const sl of (s && s.plan && s.plan.slots) || []) {
@@ -352,7 +345,7 @@ const SCHAU_DING = function (zielArg) {
             }
         const pose = werkBuehnePose(E, buehne, c.aspect, { ecken, bauten }) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
         const steht = typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent);
-        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e, kiste: pose.kiste, dreh: pose.dreh, frei: pose.frei, bauten: bauten.length }; // prettier-ignore
+        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e, kiste: pose.kiste, dreh: pose.dreh, frei: pose.frei, bauten: bauten.length, skala: +E.scale > 0 ? +E.scale : 1, aspect: c.aspect }; // prettier-ignore
     }
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
@@ -395,7 +388,7 @@ const SCHAU_DING = function (zielArg) {
 // der Abstand wächst, bis jede Ecke mit Rand im Rahmen steht (je Ecke exakt d ≥ w + |x|/(rand·tan h)) · das Auge dreht um die Kiste
 // in 30°-Schritten, bis die Strecke Auge → Mitte keine Bau-Kiste (`o.bauten`, {cx, cz, phi, ex, ez} in der Welt, Saum 0,5 m) kreuzt.
 // Quelle: Microsoft XNA Game Studio 2007 / Blender view_selected — d = r / sin(fov/2), Rand 1,1–1,2 r (Giro3d 2023): rand 0,9 ≈ 1,1 r
-const WERK_RAHMEN = Object.freeze({ rand: 0.9, pruef: 0.95, saumM: 0.5, schrittGrad: 30 });
+const WERK_RAHMEN = Object.freeze({ rand: 0.9, pruef: 0.95, saumM: 0.5, schrittGrad: 30, mitte: 50, mitteBand: 8 });
 const werkBuehnePose = function (e, buehne, aspect, o = {}) {
     const k = buehne && buehne.kamera;
     if (!k || !Array.isArray(k.ort) || !Array.isArray(k.ziel)) return null;
@@ -410,9 +403,11 @@ const werkBuehnePose = function (e, buehne, aspect, o = {}) {
     let ecken = Array.isArray(o.ecken) && o.ecken.length >= 8 ? o.ecken : null;
     const kiste = ecken ? "gemessen" : "entwurf";
     if (!ecken) {
+        // ohne Netz die Kiste des Entwurfs um ihre gemessene Mitte (`buehne.mitte`, A77), nie um das Bühnen-Ziel ab dem Fußpunkt
         const g = Array.isArray(buehne.groesse) ? buehne.groesse : [2, 1.5, 0.6];
+        const m = Array.isArray(buehne.mitte) ? buehne.mitte : [k.ziel[0], g[1] / 2, k.ziel[2]];
         ecken = [];
-        for (const i of [-0.5, 0.5]) for (const j of [0, 1]) for (const l of [-0.5, 0.5]) ecken.push(welt([k.ziel[0] + i * g[0], j * g[1], k.ziel[2] + l * g[2]]));
+        for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const l of [-0.5, 0.5]) ecken.push(welt([m[0] + i * g[0], m[1] + j * g[1], m[2] + l * g[2]]));
     }
     const lo = [0, 1, 2].map((i) => Math.min(...ecken.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...ecken.map((p) => p[i]))); // prettier-ignore
     const C = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2);
@@ -454,12 +449,62 @@ const werkBuehnePose = function (e, buehne, aspect, o = {}) {
         const z = [g, -g].map((x) => [x, stelle(az0 + (x * Math.PI) / 180)]).find(([, v]) => !v.sperre);
         if (z) [dreh, st] = z;
     }
-    const pose = { px: st.P[0], py: st.P[1], pz: st.P[2], lx: C[0], ly: C[1], lz: C[2], fov: (2 * Math.atan(tV) * 180) / Math.PI };
+    // DIE MITTE, WIE DAS AUGE SIE SIEHT (A77): von oben geblickt rückt die perspektivische Kiste unter die Mitte des Rahmens (das
+    // Motorrad bei 19,5°: 56 % der Höhe) — Auge und Ziel gleiten gemeinsam in der Bildebene (Abstand, Höhenwinkel und Drehung bleiben),
+    // bis die Kiste senkrecht mittig steht. Quelle: Amazon Seller Central 2024 — das Produkt zentriert, 85 % des Rahmens
+    const [P, L] = [st.P.slice(), C.slice()];
+    const f = [0, 1, 2].map((i) => (C[i] - st.P[i]) / st.d);
+    const rr = [-f[2], 0, f[0]].map((v) => v / Math.hypot(f[0], f[2]));
+    const uu = [rr[1] * f[2] - rr[2] * f[1], rr[2] * f[0] - rr[0] * f[2], rr[0] * f[1] - rr[1] * f[0]];
+    for (let i = 0; i < 3; i++) {
+        let [ob, un] = [-Infinity, Infinity];
+        for (const p of ecken) {
+            const v = [p[0] - P[0], p[1] - P[1], p[2] - P[2]];
+            const y = (v[0] * uu[0] + v[1] * uu[1] + v[2] * uu[2]) / ((v[0] * f[0] + v[1] * f[1] + v[2] * f[2]) * tV);
+            [ob, un] = [Math.max(ob, y), Math.min(un, y)];
+        }
+        const sm = ((ob + un) / 2) * st.d * tV;
+        for (let j = 0; j < 3; j++) [P[j], L[j]] = [P[j] + uu[j] * sm, L[j] + uu[j] * sm];
+    }
+    const pose = { px: P[0], py: P[1], pz: P[2], lx: L[0], ly: L[1], lz: L[2], fov: (2 * Math.atan(tV) * 180) / Math.PI };
     for (const q in pose) pose[q] = +pose[q].toFixed(2);
     return Object.assign(pose, { dreh, weit: +(st.d / d0).toFixed(3), frei: !st.sperre, kiste, punkte: ecken.map((p) => p.map((v) => +v.toFixed(2))) }); // prettier-ignore
 };
+// DIE KISTE DESSEN, WAS DIE WELT ZEICHNET (A77, rein, O(Netze), ohne THREE): jedes sichtbare Netz unter dem Werk (Mesh und Instanz, die
+// Kette seiner Vorfahren sichtbar, nie Sprite, Linie, Punkt, Licht), die Kiste seiner Geometrie durch matrixWorld (je Instanz mal ihrer
+// Matrix) — nie Box3.setFromObject: sie zählt Verborgenes mit (Passagiere, Fernform, Glanz). 8 Ecken in der Welt oder null (leer, ≥ 60 m)
+const werkKiste = function (wurzel, grenzeM = 60) {
+    for (let q = wurzel; q; q = q.parent) if (q.visible === false) return null;
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; // prettier-ignore
+    const mal = (a, b) => { const o = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) o[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3]; return o; }; // prettier-ignore
+    const nimm = (bb, m) => {
+        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+            const p = [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; // prettier-ignore
+            for (let i = 0; i < 3; i++) [lo[i], hi[i]] = [Math.min(lo[i], p[i]), Math.max(hi[i], p[i])];
+        } // prettier-ignore
+    };
+    const geh = (o) => {
+        if (!o || o.visible === false) return;
+        const g = o.isMesh && !o.isSprite ? o.geometry : null;
+        if (g && o.matrixWorld) {
+            if (!g.boundingBox && typeof g.computeBoundingBox === "function") g.computeBoundingBox();
+            const bb = g.boundingBox, M = o.matrixWorld.elements; // prettier-ignore
+            if (bb && Number.isFinite(bb.min.x) && Number.isFinite(bb.max.x)) {
+                if (o.isInstancedMesh && o.instanceMatrix) for (let i = 0; i < Math.min(o.count, 4096); i++) nimm(bb, mal(M, Array.prototype.slice.call(o.instanceMatrix.array, i * 16, i * 16 + 16))); // prettier-ignore
+                else nimm(bb, M);
+            }
+        }
+        for (const k of o.children || []) geh(k);
+    };
+    geh(wurzel);
+    if (!(hi[0] >= lo[0]) || Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) >= grenzeM) return null;
+    const ecken = [];
+    for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) ecken.push([x, y, z]);
+    return ecken;
+};
 // WIE VIEL VOM WERK DER RAHMEN TRÄGT (rein, O(8)): die Ecken (`pose.punkte`) durch die Pose projiziert — drin, wenn |ndc| ≤ 0,95 (das Maß
-// der Abnahme, kamera-nah.cjs `drin`); max ist die größte |ndc|, ein Rand außerhalb > 1
+// der Abnahme, kamera-nah.cjs `drin`); max ist die größte |ndc|, ein Rand außerhalb > 1; mitte ist die Mitte der Kiste im Bild senkrecht in %
+// der Höhe von oben (A77: 50 = die Mitte des Rahmens; die Bühne vom 12.12. ohne Ort trug 75 %, das untere Drittel)
 const werkImRahmen = function (pose, aspect) {
     const P = (pose && pose.punkte) || [];
     const f0 = [pose.lx - pose.px, pose.ly - pose.py, pose.lz - pose.pz];
@@ -467,15 +512,18 @@ const werkImRahmen = function (pose, aspect) {
     const r = [-f[2], 0, f[0]].map((v) => v / Math.hypot(f[0], f[2]));
     const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
     const tV = Math.tan(((pose.fov || 36) * Math.PI) / 360), tH = tV * (Number(aspect) || 16 / 9); // prettier-ignore
-    let [drin, max] = [0, 0];
+    let [drin, max, oben, unten] = [0, 0, -Infinity, Infinity];
     for (const p of P) {
         const v = [p[0] - pose.px, p[1] - pose.py, p[2] - pose.pz];
         const z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
-        const m = z <= 0 ? Infinity : Math.max(Math.abs(v[0] * r[0] + v[2] * r[2]) / (z * tH), Math.abs(v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / (z * tV)); // prettier-ignore
+        const y = z <= 0 ? NaN : (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / (z * tV);
+        const m = z <= 0 ? Infinity : Math.max(Math.abs(v[0] * r[0] + v[2] * r[2]) / (z * tH), Math.abs(y)); // prettier-ignore
         if (m <= WERK_RAHMEN.pruef) drin++;
         max = Math.max(max, m);
+        if (Number.isFinite(y)) [oben, unten] = [Math.max(oben, y), Math.min(unten, y)];
     }
-    return { drin, von: P.length, max: +max.toFixed(3) };
+    const mitte = Number.isFinite(oben) ? +((1 - (oben + unten) / 2) * 50).toFixed(1) : null;
+    return { drin, von: P.length, max: +max.toFixed(3), mitte };
 };
 // DER NERV DER POSE (rein, O(8)): der Höhenwinkel wie in der Bühne (± 0,5°), der Abstand wie in der Bühne mal dem Faktor, den der Rahmen
 // verlangte (`weit`, ± 2 %), und jede Ecke der Kiste im Rahmen; bricht er, nennt er Wert vorher → jetzt, sonst null
@@ -486,12 +534,13 @@ const werkBuehneHaelt = function (pose, buehne, scale = 1, aspect = 16 / 9) {
     const d1 = Math.hypot(pose.px - pose.lx, pose.py - pose.ly, pose.pz - pose.lz);
     const el = (dy, d) => (Math.asin(dy / d) * 180) / Math.PI;
     const [e0, e1] = [el((k.ort[1] - k.ziel[1]) * scale * (pose.weit || 1), d0), el(pose.py - pose.ly, d1)];
-    const ra = pose.punkte ? werkImRahmen(pose, aspect) : { drin: 0, von: 0, max: 0 };
-    if (Math.abs(d1 - d0) <= 0.02 * d0 && Math.abs(e1 - e0) <= 0.5 && ra.drin === ra.von) return null;
-    return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}° · ${ra.von} von ${ra.von} Ecken`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}° · ${ra.drin} von ${ra.von} Ecken (|ndc| ${ra.max})`, schwelle: "± 2 % · ± 0,5° (buehne.json) · |ndc| ≤ 0,95 (XNA 2007 Frame Selected)", taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
+    const ra = pose.punkte ? werkImRahmen(pose, aspect) : { drin: 0, von: 0, max: 0, mitte: null };
+    const mitteHaelt = ra.mitte == null || Math.abs(ra.mitte - WERK_RAHMEN.mitte) <= WERK_RAHMEN.mitteBand;
+    if (Math.abs(d1 - d0) <= 0.02 * d0 && Math.abs(e1 - e0) <= 0.5 && ra.drin === ra.von && mitteHaelt) return null;
+    return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}° · ${ra.von} von ${ra.von} Ecken · Mitte ${WERK_RAHMEN.mitte} %`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}° · ${ra.drin} von ${ra.von} Ecken (|ndc| ${ra.max}) · Mitte ${ra.mitte} %`, schwelle: `± 2 % · ± 0,5° (buehne.json) · |ndc| ≤ 0,95 (XNA 2007 Frame Selected) · Mitte ${WERK_RAHMEN.mitte} ± ${WERK_RAHMEN.mitteBand} % der Höhe (Amazon Seller Central 2024: zentriert, 85 % Füllung)`, taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
 };
 // das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
-const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose})`;
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste})`; // prettier-ignore
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
@@ -595,5 +644,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, werkImRahmen, WERK_RAHMEN, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, WERK_RAHMEN, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
