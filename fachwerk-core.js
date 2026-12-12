@@ -13867,6 +13867,11 @@
             });
             kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "alu");
             if (fein) {
+                // die drei Teile des Entwurfs je Halt, die dem Kern fehlten (buildLobbys Ruftableau-Stele 0,10 × 1,10 m · buildLanding
+                // Riegelhebel und Schließblech der Schachttür, EN 81-20:2014 5.3.9.1 Verriegelung je Schachttür): 11 Teile je Halt wie dort
+                kiste(tb + 0.5, tb + 0.6, yf, yf + 1.1, sT + 0.39, sT + 0.49, "blech");
+                kiste(tb + 0.023, tb + 0.147, yf + D.tH - 0.151, yf + D.tH - 0.129, sT - 0.069, sT - 0.047, "schiene");
+                kiste(tb + 0.135, tb + 0.155, yf + D.tH - 0.201, yf + D.tH - 0.149, sT - 0.07, sT - 0.046, "rahmen");
                 zug = "aufzugSchachtL" + hi;
                 kiste(-tb, -0.002, yf, yf + D.tH, sT + 0.01, sT + 0.04, "blech");
                 zug = "aufzugSchachtR" + hi;
