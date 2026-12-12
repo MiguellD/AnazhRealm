@@ -4833,6 +4833,10 @@ fn ablageNT(x: u32, y: u32) -> vec3<f32> {
             }
         }
     }
+    return ablageSchluss(s, d);
+}
+// die Richtung der Summe und das Mittel der deckenden (ohne sie (0, 0, 1) und ½) — der Schluss von ablageNT und seiner Kachel
+fn ablageSchluss(s: vec3<f32>, d: vec2<f32>) -> vec3<f32> {
     let l = length(s);
     return vec3<f32>(oktZu(select(vec3<f32>(0.0, 0.0, 1.0), s / l, l > 1e-6)), select(0.5, d.x / d.y, d.y > 0.0));
 }
@@ -4864,18 +4868,102 @@ fn bc4(w: array<f32, 16>) -> vec2<u32> {
     }
     return vec2<u32>(e0 | (e1 << 8u) | ((lo & 0xffffu) << 16u), (lo >> 16u) | (hi << 16u));
 }
+// DIE KACHEL DER ABLAGE (A46c; Podlozhnyuk 2007: separabel 2(2r + 1) statt (2r + 1)² Abgriffe): liegen die 32 × 32 Texel
+// einer Gruppe in EINER Ansicht und reicht ihre Schürze ≤ 80 Zeilen, summiert sie je Streifen von 8 Spalten erst die Zeilen
+// von Normale und Tiefe in den geteilten Speicher, dann jeder leere Texel seine Spalte — der Kronen-Fuß trennt dort die Zeilen
+// wie im direkten Kern (ablageNT, 289 Lesungen je leerem Texel); jede andere Gruppe rechnet direkt
+var<workgroup> kN: array<vec4<f32>, 640>;
+var<workgroup> kD: array<vec2<f32>, 640>;
 @compute @workgroup_size(8, 8)
-fn bc5(@builtin(global_invocation_id) g0: vec3<u32>) {
+fn bc5(
+    @builtin(global_invocation_id) g0: vec3<u32>,
+    @builtin(workgroup_id) grp: vec3<u32>,
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(local_invocation_index) li: u32,
+) {
     let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
-    if (g.x >= p.w / 4u || g.y >= p.h / 4u) { return; }
     var rx: array<f32, 16>;
     var ry: array<f32, 16>;
     var rt: array<f32, 16>;
-    for (var t = 0u; t < 16u; t++) {
-        let n = ablageNT(g.x * 4u + (t & 3u), g.y * 4u + (t >> 2u));
-        rx[t] = n.x * 0.5 + 0.5;
-        ry[t] = n.y * 0.5 + 0.5;
-        rt[t] = n.z;
+    let tx = grp.x * 32u;
+    let ty = (grp.y * 8u + p.oy) * 4u;
+    let n = i32(saum.band.x);
+    var kachel = tx + 32u <= p.w && ty + 32u <= p.h;
+    var kv = 0u;
+    if (kachel) { kv = ansicht(tx, ty); }
+    let kri = kv / jeRing();
+    let kfe = feld(kv);
+    let kst = schritt(kri);
+    let bo = i32(round(f32(n) * kst.y));
+    let rN = 32 + 2 * bo;
+    kachel = kachel && tx >= kfe.x && tx + 32u <= kfe.x + kfe.z && ty >= kfe.y && ty + 32u <= kfe.y + kfe.w && rN <= 80;
+    if (kachel) {
+        let x0 = i32(kfe.x);
+        let x1 = i32(kfe.x + kfe.z) - 1;
+        let y0 = i32(kfe.y);
+        let y1 = i32(kfe.y + kfe.w) - 1;
+        let fuss = saum.fuss[kri];
+        let fz = f32(1u << p.k);
+        for (var c = 0u; c < 4u; c++) {
+            // je Zeile der Schürze die Summe längs x im Streifen c
+            for (var e = li; e < u32(rN) * 8u; e += 64u) {
+                let x = i32(tx + c * 8u + e % 8u);
+                let yy = i32(ty) - bo + i32(e / 8u);
+                var hs = vec3<f32>(0.0);
+                var hd = vec2<f32>(0.0);
+                if (yy >= y0 && yy <= y1) {
+                    var wx = 0.0;
+                    for (var dx = -n; dx <= n; dx++) {
+                        wx = bw(wx, dx, n);
+                        let xx = x + i32(round(f32(dx) * kst.x));
+                        if (xx < x0 || xx > x1) { continue; }
+                        let q = p.ziel + u32(yy) * p.w + u32(xx);
+                        hs += wx * nsum[q].xyz;
+                        hd += wx * tsum[q];
+                    }
+                }
+                kN[e] = vec4<f32>(hs, 0.0);
+                kD[e] = hd;
+            }
+            workgroupBarrier();
+            if (lid.x / 2u == c) {
+                for (var t = 0u; t < 16u; t++) {
+                    let x = g.x * 4u + (t & 3u);
+                    let y = g.y * 4u + (t >> 2u);
+                    var s = nsum[p.ziel + y * p.w + x].xyz;
+                    var d = tsum[p.ziel + y * p.w + x];
+                    if (dot(s, s) < 1e-12) {
+                        let unten = (f32(y - kfe.y) + 0.5) * fz > fuss;
+                        let lc = x - tx - c * 8u;
+                        var wy = 0.0;
+                        for (var dy = -n; dy <= n; dy++) {
+                            wy = bw(wy, dy, n);
+                            let oy = i32(round(f32(dy) * kst.y));
+                            let yy = i32(y) + oy;
+                            if (yy < y0 || yy > y1) { continue; }
+                            if (((f32(yy - y0) + 0.5) * fz > fuss) != unten) { continue; }
+                            let e = u32(i32(y - ty) + oy + bo) * 8u + lc;
+                            s += wy * kN[e].xyz;
+                            d += wy * kD[e];
+                        }
+                    }
+                    let nt = ablageSchluss(s, d);
+                    rx[t] = nt.x * 0.5 + 0.5;
+                    ry[t] = nt.y * 0.5 + 0.5;
+                    rt[t] = nt.z;
+                }
+            }
+            workgroupBarrier();
+        }
+    }
+    if (g.x >= p.w / 4u || g.y >= p.h / 4u) { return; }
+    if (!kachel) {
+        for (var t = 0u; t < 16u; t++) {
+            let nt = ablageNT(g.x * 4u + (t & 3u), g.y * 4u + (t >> 2u));
+            rx[t] = nt.x * 0.5 + 0.5;
+            ry[t] = nt.y * 0.5 + 0.5;
+            rt[t] = nt.z;
+        }
     }
     let a = bc4(rx);
     let b = bc4(ry);
