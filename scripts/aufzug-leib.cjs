@@ -147,11 +147,12 @@ const HAUS = [
     [1, 4, 3.05],
     [1, 5, 3.1],
     [1, 7, 3.4],
+    [4, 3, 2.45], // das Fachwerk-Haus der Welt (`dims.levelsY`: 2,45 m je Geschoss, 7 von 8 Orten)
 ].map(([f, n, h]) => FC.aufzugGestaltAmHaus(f, n, h));
 const R = [1, 2, 3, 4, 5, 6].concat(HAUS).map(gestaltZahl);
 HAUS.forEach((g, i) => {
     const r = R[6 + i];
-    if (r.halte !== [3, 4, 5, 7][i] || r.buendigMm > 5 || r.nervInFahrt) throw new Error(`aufzug-leib: der Aufzug am Haus ${g} haelt ${r.halte} mal, buendig ${r.buendigMm} mm, Nerv ${r.nervInFahrt}`);
+    if (r.halte !== [3, 4, 5, 7, 3][i] || r.buendigMm > 5 || r.nervInFahrt) throw new Error(`aufzug-leib: der Aufzug am Haus ${g} haelt ${r.halte} mal, buendig ${r.buendigMm} mm, Nerv ${r.nervInFahrt}`);
 });
 if (process.argv.includes("--json")) console.log(JSON.stringify(R, null, 1));
 else {
