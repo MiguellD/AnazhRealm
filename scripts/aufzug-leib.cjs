@@ -140,7 +140,19 @@ function selbsttest() {
     return "Nerv fahrtHaelt: 20 mm daneben feuert, am Ziel still · Nerv maschineHaelt: D/d 30 feuert, das Maß des Kerns still · Nerv aufzugStoffHaelt: Beton linear 0x353c46 feuert, die 13 Stoffe des Kerns still";
 }
 
-const R = [1, 2, 3, 4, 5, 6].map(gestaltZahl);
+// DER AUFZUG AM HAUS (B24): die Geschosse der Häuser der Welt (3 × 2,90 · 4 × 3,05 · 5 × 3,10 · 7 × 3,40 m), gepackt wie
+// `ortAusstattung` sie packt — dieselbe Bündigkeit an jeder Haltestelle des Hauses
+const HAUS = [
+    [4, 3, 2.9],
+    [1, 4, 3.05],
+    [1, 5, 3.1],
+    [1, 7, 3.4],
+].map(([f, n, h]) => FC.aufzugGestaltAmHaus(f, n, h));
+const R = [1, 2, 3, 4, 5, 6].concat(HAUS).map(gestaltZahl);
+HAUS.forEach((g, i) => {
+    const r = R[6 + i];
+    if (r.halte !== [3, 4, 5, 7][i] || r.buendigMm > 5 || r.nervInFahrt) throw new Error(`aufzug-leib: der Aufzug am Haus ${g} haelt ${r.halte} mal, buendig ${r.buendigMm} mm, Nerv ${r.nervInFahrt}`);
+});
 if (process.argv.includes("--json")) console.log(JSON.stringify(R, null, 1));
 else {
     R.forEach((r) => {

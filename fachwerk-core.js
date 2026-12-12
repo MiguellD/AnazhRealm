@@ -13697,10 +13697,21 @@
     }
     // ═══ DER AUFZUG (B24) — die Form der Gestalt `gestalt` (1 … 6 = die Formen des Kerns in ihrer Folge), ihr Plan aus dem Kern ═══
     // Ursprung die Mitte des Schachts auf der untersten Haltestelle (y = 0, die Grube darunter), +z die Tür-Seite.
+    // DER AUFZUG AM HAUS (B24): eine Gestalt ≥ 8 trägt die Geschosse des Hauses, an dem er steht — Form (Bit 0–2, 1..6),
+    // Haltestellen (Bit 3–7) und Geschosshöhe in cm (ab Bit 8), gepackt von `aufzugGestaltAmHaus`; die Gestalten 1..6 des
+    // Studios bleiben die sechs Formen des Entwurfs. Die Kabine hält so an JEDEM Geschoss des Hauses (Barney 2003: ein Halt je
+    // Geschoss), ihre Bündigkeit prüft derselbe Nerv `fahrtHaelt` (EN 81-20:2014 ±10 mm, Kern 5 mm).
+    function aufzugGestaltAmHaus(form, etagen, geschossH) {
+        return ((form & 7) | ((etagen & 31) << 3) | (Math.round(geschossH * 100) << 8)) >>> 0;
+    }
     function aufzugMass(gestalt) {
         var namen = Object.keys(AUFZUG.PRESETS),
-            nm = namen[((((gestalt | 0) - 1) % namen.length) + namen.length) % namen.length],
+            g = gestalt >>> 0,
+            haus = g >= 8,
+            f = haus ? g & 7 : g,
+            nm = namen[((((f | 0) - 1) % namen.length) + namen.length) % namen.length],
             P = AUFZUG.form(nm);
+        if (haus) P = Object.assign({}, P, { etagen: Math.max(2, (g >>> 3) & 31), geschossH: Math.max(2.4, (g >>> 8) / 100) });
         return { name: nm, P: P, D: AUFZUG.derive(P) };
     }
     // DIE TEILE DES AUFZUGS (EINE Form für Bau, Wurf und Hülle lesen DIESELBEN Zahlen des Kerns): der Schacht aus Beton (Grube,
@@ -20002,6 +20013,7 @@
         haspelSchritt: haspelSchritt,
         haspelTeilMatrix: haspelTeilMatrix,
         aufzugMass: aufzugMass, // B24 — das Maß eines Aufzugs aus seiner Gestalt (Form + Hub des Hauses)
+        aufzugGestaltAmHaus: aufzugGestaltAmHaus, // B24 — die Gestalt eines Aufzugs mit den Geschossen seines Hauses
         aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
         AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)
         aufzugLauf: aufzugLauf, // B24 — der Lauf über der Welt-Uhr (Halt, Tür, Fahrt aus planFahrt) mit dem Nerv `aufzugFahrtHaelt`
