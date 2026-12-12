@@ -827,7 +827,13 @@ function blattNorm(buchstabe, roh, o = {}) {
         const vv = (Array.isArray(roh.vorversuch) ? roh.vorversuch : []).map(Z).filter(Boolean);
         if (vv.length < 2) return { fehler: `schritt --blatt P: der Vorversuch fehlt (A37; Boehm 1988: jede Runde beginnt mit dem größten Risiko) — die Zeile „${VORVERSUCH_FORM}“ neben dem Kasten${vv.length ? `, genannt nur „${vv[0]}“` : ""}` }; // prettier-ignore
         b = { art, kopf: ["Teilfunktion", ...Array.from({ length: breit - 1 }, (_, i) => String(i + 1))], zeilen: zeilen.map((z) => [...z.map(Z), ...Array(breit - z.length).fill("")]), mark: pfad.map((p, i) => [i, p]), rot: [], vorversuch: [vv[0], vv.slice(1).join(" | ")] }; // prettier-ignore
-        b.summe = `Pfad ${pfad.join("·")} aus ${zeilen.reduce((n, z) => n * (z.length - 1), 1)} Kombinationen · Vorversuch „${b.vorversuch[0]}“ an ${b.vorversuch[1]}`; // prettier-ignore
+        // (werkzeug2 A37) jeder Messer trägt seine Zahl und einen Griff oder Beleg, den der erste Tausch lesen kann (`messerGriff`)
+        // der Griff ist ein Pfad oder ein Ausdruck: er trägt 160 Zeichen, nie die 40 einer Zelle (ein abgeschnittener Pfad läse nichts)
+        const ms = (Array.isArray(roh.messer) ? roh.messer : []).filter(Array.isArray).map((m) => m.map((c, i) => (i ? zeichenHeil(c).replace(/[\u0000-\u001f]/g, "").slice(0, 160) : Z(c))).filter(Boolean)); // eslint-disable-line no-control-regex
+        const halb = ms.find((m) => m.length < 2 || !messerGriff(m.slice(1).join(" | ")));
+        if (halb) return { fehler: `schritt --blatt P: der Messer „${halb[0] || "?"}“ trägt ${halb.length < 2 ? "keinen Griff oder Beleg" : `„${halb.slice(1).join(" | ")}“ — weder Griff noch Beleg`} (A37) — „${MESSER_FORM}“` }; // prettier-ignore
+        if (ms.length) b.messer = ms.map((m) => [m[0], m.slice(1).join(" | ")]);
+        b.summe = `Pfad ${pfad.join("·")} aus ${zeilen.reduce((n, z) => n * (z.length - 1), 1)} Kombinationen · Vorversuch „${b.vorversuch[0]}“ an ${b.vorversuch[1]}${ms.length ? ` · ${ms.length} Messer` : ""}`; // prettier-ignore
     } else if (art === "nutzwert") {
         // DAS NUTZWERT-BLATT AUF DER BASIS (A14, `nutzwertRechnen`): die sieben Kriterien der Basis mit ihrer Zahl X, 3 bis 5 eigene mit Kurve
         // und Siegen P, die Zeile MUSS — die Tür rechnet Gewicht, Erfüllung, Filter, Vorsprung und Sieger; der Macher schreibt nie eine Note
@@ -902,6 +908,38 @@ const REFLEXION = Object.freeze(["umweg", "quelle", "griff"]);
 const CHOKE = /^Chokepoint\b/i;
 const VORVERSUCH = /^Vor-?\s*versuch\b/i;
 const VORVERSUCH_FORM = "Vorversuch | <riskanteste Teilfunktion> | <kleinster Ort, der sie zeigt>";
+// (werkzeug2 A37; Fund 42494d3974: B3d Ruf 106 und 105, B19 Ruf 108 endeten ohne Landung — das Vorher einer Zahl fehlte, als das Werk
+// schon getauscht stand) DER MESSER JEDER ZAHL: das Blatt P nennt neben dem Kasten für jede Zahl der Zeile und der Sprosse
+// (brief.cjs `postenDerZeile`) ihren Messer — einen Griff („lies <ausdruck>“, an der Tür gelesen) oder einen Beleg (<datei> oder
+// <rev>:<datei>); der ERSTE Tausch des Laufs nimmt mit ihm das Vorher selbst oder weigert sich beim Namen des Messers. Band: iSixSigma 2024
+// (die Baseline sind die Punkte VOR der Änderung, nach ihr ist sie nicht mehr zu haben); Shingo 1986 (Poka-Yoke: die Form hält den Fehler)
+const MESSER = /^Messer:?$/i; // die Zelle allein (wie REF, PROFI): eine Teilfunktion „Messer in Blatt P“ bleibt Teilfunktion
+const MESSER_FORM = 'Messer | <Zahl der Zeile oder Sprosse> | lies "<ausdruck>" oder <datei> oder <rev>:<datei>';
+// (rein) der Griff eines Messers: {art:"lies", code} · {art:"beleg", rev, datei} · null (weder Griff noch Beleg)
+function messerGriff(g) {
+    const s = zeichenHeil(String(g == null ? "" : g)).trim();
+    let m = /^lies\s+[„“"'`]?(.+?)[“”"'`]?$/i.exec(s);
+    if (m) return { art: "lies", code: m[1] };
+    m = /^(?:beleg\s+)?(?:([\w./-]{2,}):)?((?:[A-Za-z]:)?[\w./\\-]+\.\w+)$/i.exec(s);
+    return m ? { art: "beleg", rev: m[1] || null, datei: m[2].replace(/\\/g, "/") } : null;
+}
+// (rein) die Posten ohne Messer: ein Posten ist gedeckt, wenn ein Messer ihn nennt (ein tragendes Wort geteilt, `kWorte`, oder der eine
+// Name enthält den anderen, `kNorm`) → [Name]. Mutante „Messer blind“ (der Stand bis hier: P ohne Messer ging durch)
+function messerLuecken(posten, messer, mutante = null) {
+    if (mutante === "Messer blind") return [];
+    const M = (Array.isArray(messer) ? messer : []).filter(Array.isArray).map((m) => ({ n: kNorm(m[0]), w: kWorte(m[0]) }));
+    const teilt = (a, b) => a.some((x) => b.some((y) => x.startsWith(y) || y.startsWith(x)));
+    const namen = (Array.isArray(posten) ? posten : []).map((p) => String(p && typeof p === "object" ? p.name || "" : p || "").trim()).filter(Boolean); // prettier-ignore
+    return [...new Set(namen)].filter((name) => { const k = kNorm(name); return !M.some((m) => (m.n && k && (m.n.includes(k) || k.includes(m.n))) || teilt(m.w, kWorte(name))); }); // prettier-ignore
+}
+// (rein) DER NERV DES ERSTEN TAUSCHS — `messerHaelt`: geht ein Tausch des Laufs, steht für JEDEN Messer ein Vorher, genommen vor ihm
+// (stand = {messer:[[zahl, griff]], vorher:{zahl:{um,wert}}}) → null oder der Bruch mit Ort, Wert und Täter. Mutante „Vorher blind“
+function messerHaelt(stand, tauschUm, mutante = null) {
+    if (mutante === "Vorher blind" || !stand || !Array.isArray(stand.messer)) return null;
+    const v = stand.vorher || {};
+    const ohne = stand.messer.filter((m) => !(v[m[0]] && Number.isFinite(v[m[0]].um) && v[m[0]].um <= tauschUm)).map((m) => m[0]);
+    return ohne.length ? `NERV messerHaelt · ${ohne.length} von ${stand.messer.length} Messern ohne Vorher vor dem Tausch (${ohne.join(", ")}) · Schwelle 0 (iSixSigma 2024: die Baseline liegt VOR der Änderung) · Täter: scripts/werkbank.cjs tausch` : null; // prettier-ignore
+}
 const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" });
 function blattText(buchstabe, text) {
     let zeilen =String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
@@ -942,13 +980,16 @@ function blattText(buchstabe, text) {
         const STERN = /^(?:([IVX]+)\s+)?\*\s*/;
         const vi = zeilen.findIndex((z) => VORVERSUCH.test(z[0]));
         const vorversuch = vi < 0 ? null : zeilen.splice(vi, 1)[0].slice(1).map((c) => c.replace(STERN, (_, r) => (r ? `${r} ` : "")));
+        // (werkzeug2 A37) die Zeilen „Messer | <Zahl> | <Griff oder Beleg>“ stehen neben dem Kasten wie der Vorversuch
+        const messer = [];
+        for (let i = zeilen.length - 1; i >= 0; i--) if (MESSER.test(zeilen[i][0])) messer.unshift(zeilen.splice(i, 1)[0].slice(1));
         // (platz6, A21) die Kopfzeile „Teilfunktion | Lösung 1 | …“ (ohne Stern) ist der Kopf der Tabelle, keine Teilfunktion — 11 Absagen des P
         if (zeilen.length > 1 && /^(Teil-?\s*funktion(en)?|Funktion)\b/i.test(zeilen[0][0]) && !zeilen[0].some((c) => STERN.test(c))) zeilen.shift(); // prettier-ignore
         const pfad = zeilen.map((z) => z.slice(1).findIndex((c) => STERN.test(c)) + 1);
         // die Absage zeigt die Form aus den EIGENEN Zellen: die Zeile ohne Stern, ihre letzte Lösung gesternt (Shingo 1986: der Fehler zeigt seine Heilung)
         const ohne = zeilen[pfad.findIndex((x) => x < 1)];
         if (ohne) return { fehler: `schritt --blatt P: markiere je Teilfunktion die gewählte Lösung mit * („${ohne[0]}“ trägt keinen) — je Zeile EINE Teilfunktion mit 2 bis 5 Lösungen, z. B. „${ohne.length > 2 ? [...ohne.slice(0, -1), `*${ohne[ohne.length - 1]}`].join(" | ") : `${ohne[0]} | ${ohne[1] || "<Lösung>"} | *<gewählt>`}“` }; // prettier-ignore
-        return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(STERN, (_, r) => (r ? `${r} ` : "")))), pfad, ...(vorversuch ? { vorversuch } : {}) } }; // prettier-ignore
+        return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(STERN, (_, r) => (r ? `${r} ` : "")))), pfad, ...(vorversuch ? { vorversuch } : {}), ...(messer.length ? { messer } : {}) } }; // prettier-ignore
     }
     if (buchstabe === "A") {
         const b = zeilen.find((z) => z[0] === "B");
@@ -2760,6 +2801,20 @@ function schrittSelbsttest() {
         const vvP = chokeP("Ort | a | *b ; Vorversuch | *Ort | node, 1 Bild");
         if (vvP.fehler || vvP.blatt.zeilen.length !== 1 || vvP.blatt.vorversuch.join("|") !== "Ort|node, 1 Bild" || !/aus 2 Kombinationen · Vorversuch „Ort“ an node, 1 Bild$/.test(vvP.blatt.summe)) f.push(`A37: der Vorversuch im P ${vvP.fehler || JSON.stringify(vvP.blatt)}`); // prettier-ignore
         if (!/der Vorversuch fehlt/.test(chokeP("Ort | a | *b").fehler || "") || !/der Vorversuch fehlt .*genannt nur „Ort“/.test(chokeP("Ort | a | *b ; Vorversuch | Ort").fehler || "") || !/die Zeile „Chokepoint“ fiel \(A37\)/.test(blattText("P", "Ort | a | *b ; Chokepoint | c ; Vorversuch | Ort | node").fehler || "")) f.push("A37: ein P ohne Vorversuch oder mit der Zeile Chokepoint gilt"); // prettier-ignore
+        // (werkzeug2 A37) DIE DREI LÄUFE OHNE LANDUNG, nachgespielt: B19 Ruf 108 (drei Zahlen der Sprosse, das P ohne Messer — Absage mit allen
+        // drei Namen), B3d Ruf 106 (Messer genannt, getauscht ohne Vorher) und Ruf 105 (das Vorher NACH dem Tausch genommen) — der Nerv feuert;
+        // mit Messer und Vorher davor still; die Mutanten (der Stand bis hier) schweigen
+        const b19 = [{ name: "blindpaar_2afc_pct", soll: "≤ 75" }, { name: "kollisionszonen_pct", soll: "≥ 60" }, { name: "alten_kraton_pct", soll: "≥ 40" }]; // prettier-ignore
+        const msP = chokeP('Ort | a | *b ; Vorversuch | Ort | node ; Messer | blindpaar_2afc_pct | origin/punkte-maschine:vision/richter/planet.geologie.gebirge.1.4226e621-mappe.json ; Messer | Kollisionszonen | lies "Anazh.gebirge.zonen()"'); // prettier-ignore
+        const g19 = messerGriff("origin/punkte-maschine:vision/richter/planet.geologie.gebirge.1.4226e621-mappe.json");
+        if (msP.fehler || (msP.blatt.messer || []).length !== 2 || msP.blatt.zeilen.length !== 1 || !/ · 2 Messer$/.test(msP.blatt.summe)) f.push(`A37: der Messer im P ${msP.fehler || JSON.stringify(msP.blatt)}`); // prettier-ignore
+        if (!g19 || g19.art !== "beleg" || g19.rev !== "origin/punkte-maschine" || !/4226e621-mappe\.json$/.test(g19.datei) || (messerGriff('lies "1+1"') || {}).code !== "1+1" || messerGriff("im Kopf")) f.push(`A37: der Griff eines Messers ${JSON.stringify(g19)}`); // prettier-ignore
+        if (!/der Messer „x“ trägt keinen Griff/.test(chokeP("Ort | a | *b ; Vorversuch | Ort | node ; Messer | x").fehler || "") || !/weder Griff noch Beleg/.test(chokeP("Ort | a | *b ; Vorversuch | Ort | node ; Messer | x | schaue ich nach").fehler || "")) f.push("A37: ein Messer ohne Griff oder Beleg gilt"); // prettier-ignore
+        const l19 = messerLuecken(b19, []);
+        if (l19.join(",") !== "blindpaar_2afc_pct,kollisionszonen_pct,alten_kraton_pct" || messerLuecken(b19, msP.blatt.messer).join(",") !== "alten_kraton_pct" || messerLuecken(b19, [...msP.blatt.messer, ["Alten Kraton", "a.json"]]).length || messerLuecken(b19, [], "Messer blind").length) f.push(`A37: der Abgleich Posten ↔ Messer ${l19.join(",")}`); // prettier-ignore
+        const st = (v) => ({ messer: [["Haare Saum px", 'lies "1"'], ["Rock Falte dE", "a.json"]], vorher: v });
+        const n106 = messerHaelt(st({}), 100), n105 = messerHaelt(st({ "Haare Saum px": { um: 90, wert: 1 }, "Rock Falte dE": { um: 120, wert: 2 } }), 100); // prettier-ignore
+        if (!/2 von 2 Messern ohne Vorher/.test(n106 || "") || !/1 von 2 .*Rock Falte dE/.test(n105 || "") || messerHaelt(st({ "Haare Saum px": { um: 90 }, "Rock Falte dE": { um: 95 } }), 100) || messerHaelt(st({}), 100, "Vorher blind")) f.push(`A37: der Nerv messerHaelt ${n106} · ${n105}`); // prettier-ignore
         // (platz8, A24a) die echten Absagen der 46 Läufe 9./10.12.: PROFI fehlt als Zeile (gilt die Quelle), PROFI durch „;“ geteilt (der Rest
         // gehört zu ihr), „Q | Autor Jahr | Zahl“, „II *Raster“ im P, T1 in % gegen m; mehrdeutig bleibt Absage — „M a | 1 ; b | 2“, 60 % bei m 4
         const ohnePr = blattNorm("I", blattText("I", "M a | ≥ 1 ; Q Shingo 1986 | 112 Vorrichtungen ; Q | Postel 1981 | 1 Regel ; REF | haus/a.jpg").roh); // prettier-ignore
@@ -3440,4 +3495,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
