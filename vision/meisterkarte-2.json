@@ -205,10 +205,10 @@
    "summe": {
     "kriterien": 26,
     "sprossen": 180,
-    "heute": 22,
+    "heute": 23,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 9.9,
+    "anteilHeute": 10.3,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -1263,7 +1263,7 @@
        "richter": "Bild der Gezeit eines Doppelmond-Planeten; Wärmefluss eines Eismonds gegen Exzentrizität Rang ≥ 0,7"
       }
      ],
-     "heute": 2,
+     "heute": 3,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Stand 0: Meeresspiegel ist eine Konstante, Basis − 3 m (gelaende-core.js:2687); 0 Treffer für Gezeit/Tide/Ebbe.",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 217,
+  "heute": 218,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 129
+  "nachwache": 130
  },
  "zusammengelegt": [
   {

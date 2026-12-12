@@ -1,0 +1,53 @@
+{
+ "leiter": "planet.wasser.gezeiten",
+ "sprosse": 3,
+ "sha": "af5bb597b759a00218aa6dda1af3affd85f9633b",
+ "datum": "2026-12-12T00:26:53.450Z",
+ "soll": "20 Küsten aus 5 Saaten: Hub gegen Resonanz-Vorhersage ±30 %; ≥ 1 Bucht > 8 m je 10⁴ km² Küste",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "hub_resonanz_vorhersage_abw_pct 2.07 % (≤ 30) · bucht 30 (≥ 1) · bucht_m 14.37 Erd-m (> 8)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "werkzeug2",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1212/werkzeug2-mappe.html",
+  "bild": "artifacts/meister-1212/werkzeug2-nachher.png",
+  "woerter": [
+   {
+    "wort": "hub_resonanz_vorhersage_abw_pct",
+    "vorher": 22.62,
+    "wert": 2.07,
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "bucht",
+    "vorher": 0,
+    "wert": 30,
+    "richtung": "≥",
+    "soll": 1,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "bucht_m",
+    "vorher": 4.57,
+    "wert": 14.37,
+    "richtung": ">",
+    "soll": 8,
+    "einheit": "Erd-m"
+   }
+  ]
+ }
+}
