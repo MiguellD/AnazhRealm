@@ -8039,6 +8039,123 @@
         // die Palette des Entwurfs (linear): jung · reif · alt · tot · Spitze · Durchlicht lebend · Durchlicht tot, `green` cm bis tot, `occK` 1/cm
         farbe: Object.freeze({ young: [0.15, 0.26, 0.035], mature: [0.03, 0.085, 0.016], old: [0.065, 0.055, 0.018], dead: [0.045, 0.028, 0.014], tip: [0.12, 0.05, 0.02], transG: [0.28, 0.46, 0.05], transB: [0.22, 0.1, 0.025], green: 1.45, occK: 1.35 }), // prettier-ignore
     });
+    // DIE KUPPEL (B15d, die Szene des Entwurfs `artifacts/entwurf/moos/index.html`, cm): ein Polster ist nie EINE Kolonie, es ist die
+    // 4-Norm-Hülle der Kolonien je einer Spore über einer Felskuppe (`ROCK`, `polyCol`): `kolonien` im Abstand ≥ `abstand`, nur wo der
+    // Fels trägt (`fels` über dem Boden) und flach steht (Normale y ≥ `steile`), die `fertil` Kolonien nächst `held` tragen die Kapseln.
+    // Die Triebe stehen im Raster `MOOS_TRIEB.zelle` 0,3 cm (≈ 11 je cm²): unter der Blattlänge 6–8 mm (FNA Bd. 28, P. commune), die
+    // Rosetten schließen die Kuppel. `kamera`/`sonne`: das Auge des Entwurfs (fov 34°, Auge und Ziel relativ zur Mitte des Felsens).
+    const MOOS_KUPPEL = Object.freeze({
+        fels: Object.freeze({ rx: 14.5, rz: 10, H: 8.2, rot: 0.3, exp: 0.42, tief: 2.4 }),
+        kolonien: 19,
+        abstand: 3.2,
+        R: Object.freeze([1.8, 4.0]),
+        Hc: Object.freeze([0.9, 1.9]),
+        vig: Object.freeze([0.82, 1.12]),
+        steile: 0.6,
+        traegt: 0.35, // cm Fels über dem Boden, ab dem er trägt (rw ≥ 0,85 des Entwurfs: smooth(−0,35, 0,35, Fels − Boden))
+        fertil: 3,
+        held: Object.freeze([[1.5, 2], [-4.5, -2], [5, -4]]), // prettier-ignore
+        kamera: Object.freeze({ fov: 34, auge: Object.freeze([4, 12.2, 19]), ziel: Object.freeze([0, 8.6, -1]) }),
+        sonne: Object.freeze([-0.28, 0.4, -1]),
+        triebe: 9000,
+    });
+    // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte (der Entwurf `rockH` ohne sein Rauschen); −∞ fern
+    function moosKuppelFels(x, z, F = MOOS_KUPPEL.fels) {
+        const c = Math.cos(F.rot);
+        const s = Math.sin(F.rot);
+        const qx = (c * x - s * z) / F.rx;
+        const qz = (s * x + c * z) / F.rz;
+        const d2 = qx * qx + qz * qz;
+        if (d2 >= 1) return -F.tief;
+        return F.H * Math.pow(1 - d2, F.exp) - F.tief;
+    }
+    // (rein) die Kolonien der Kuppel: Saat → [{ x, z, R, Hc, vig, fert }] (cm, relativ zur Mitte), der Wurf des Entwurfs (`polyCol`)
+    function moosKuppelKolonien(seed, K = MOOS_KUPPEL) {
+        const rg = moosZufall(seed);
+        const kol = [];
+        const g = (x, z) => Math.max(0, moosKuppelFels(x, z, K.fels));
+        for (let n = 0; kol.length < K.kolonien && n < 20000; n++) {
+            const x = -16 + 32 * rg();
+            const z = -12 + 24 * rg();
+            if (moosKuppelFels(x, z, K.fels) < K.traegt) continue;
+            const e = 0.14;
+            const nx = g(x - e, z) - g(x + e, z);
+            const nz = g(x, z - e) - g(x, z + e);
+            if (2 * e < K.steile * Math.hypot(nx, 2 * e, nz)) continue;
+            if (kol.some((c) => Math.hypot(c.x - x, c.z - z) < K.abstand)) continue;
+            kol.push({ x, z, R: K.R[0] + (K.R[1] - K.R[0]) * rg(), Hc: K.Hc[0] + (K.Hc[1] - K.Hc[0]) * rg(), vig: K.vig[0] + (K.vig[1] - K.vig[0]) * rg(), fert: false }); // prettier-ignore
+        }
+        for (const [hx, hz] of K.held.slice(0, K.fertil)) {
+            let best = null;
+            for (const c of kol) if (!c.fert && (!best || Math.hypot(c.x - hx, c.z - hz) < Math.hypot(best.x - hx, best.z - hz))) best = c; // prettier-ignore
+            if (best) best.fert = true;
+        }
+        return kol;
+    }
+    // (rein) die Triebe der Kolonien `kol` über dem Grund `grund(x, z)` (cm) im Rechteck [x0, x1) × [z0, z1): das gejitterte Raster der
+    // Zelle, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Normale von Grund + Hülle, 0,35 aufwärts),
+    // Drehung, Maßstab (Wuchskraft der Kolonie, die dort am höchsten steht) und Sorte; die Kapseln aus einer eigenen Folge in den
+    // fertilen Kolonien (0,85 R, `sporoP`) — Kosten ∝ Fläche / Zelle², nie an der Welt
+    function moosKolonieTriebe(seed, kol, grund, x0, x1, z0, z1) {
+        const rg = moosZufall(seed);
+        const rs = moosZufall((seed ^ 0x5bd1e995) >>> 0);
+        const Z = MOOS_TRIEB.zelle;
+        const L = MOOS_TRIEB.laenge;
+        const S = MOOS_TRIEB.sporo.length;
+        const aus = [];
+        const kapseln = [];
+        const ny = (a, b) => {
+            const e = 0.14;
+            const nx = grund(a - e, b) - grund(a + e, b);
+            const nz = grund(a, b - e) - grund(a, b + e);
+            return (2 * e) / Math.hypot(nx, 2 * e, nz);
+        };
+        const E = (a, b) => grund(a, b) + moosPolsterHuelle(a, b, kol, ny(a, b));
+        for (let x = x0; x < x1; x += Z)
+            for (let z = z0; z < z1; z += Z) {
+                const px = x + rg() * Z;
+                const pz = z + rg() * Z;
+                const T = moosPolsterHuelle(px, pz, kol, ny(px, pz));
+                if (T < 0.22) continue;
+                const e = 0.35;
+                const n = [E(px - e, pz) - E(px + e, pz), 2 * e, E(px, pz - e) - E(px, pz + e)];
+                let nn = Math.hypot(n[0], n[1], n[2]);
+                let dir = [n[0] / nn + (rg() - 0.5) * 0.2, n[1] / nn + 0.35, n[2] / nn + (rg() - 0.5) * 0.2];
+                nn = Math.hypot(dir[0], dir[1], dir[2]);
+                dir = [dir[0] / nn, dir[1] / nn, dir[2] / nn];
+                let dom = kol[0];
+                let bt = -1;
+                for (const c of kol) {
+                    const r2 = (px - c.x) ** 2 + (pz - c.z) ** 2;
+                    if (r2 < c.R * c.R && c.Hc * Math.sqrt(1 - r2 / (c.R * c.R)) > bt) {
+                        bt = c.Hc * Math.sqrt(1 - r2 / (c.R * c.R));
+                        dom = c;
+                    }
+                }
+                const sc = dom.vig * (0.9 + 0.18 * rg());
+                const h = (T + (-0.18 + 0.3 * rg())) / Math.max(dir[1], 0.45);
+                const gy = grund(px, pz);
+                const fuss = [px + dir[0] * (h - L * sc), gy + dir[1] * (h - L * sc), pz + dir[2] * (h - L * sc)];
+                aus.push({ fuss: fuss.map((q) => q * MOOS_TRIEB.cm), dir, spin: rg() * 6.283, sc, sorte: Math.floor(rg() * MOOS_TRIEB.sorten) });
+                // der Sporophyt steigt aus der Spitze des Triebs (0,25 cm unter ihr), aufrecht mit 0,45 der Trieb-Richtung
+                if (kol.some((c) => c.fert && (px - c.x) ** 2 + (pz - c.z) ** 2 < 0.7225 * c.R * c.R) && rs() < MOOS_TRIEB.sporoP) {
+                    const sv = Math.floor(rs() * S);
+                    let sd = [dir[0] * 0.45 + (rs() - 0.5) * 0.24, 1 + dir[1] * 0.45, dir[2] * 0.45 + (rs() - 0.5) * 0.24];
+                    const sl = Math.hypot(sd[0], sd[1], sd[2]);
+                    sd = [sd[0] / sl, sd[1] / sl, sd[2] / sl];
+                    const k = L * sc - 0.25;
+                    const f = [fuss[0] + dir[0] * k, fuss[1] + dir[1] * k, fuss[2] + dir[2] * k];
+                    kapseln.push({ fuss: f.map((q) => q * MOOS_TRIEB.cm), dir: sd, spin: rs() * 6.283, sc: 0.85 + 0.3 * rs(), sorte: MOOS_TRIEB.sorten + sv }); // prettier-ignore
+                }
+            }
+        return aus.concat(kapseln);
+    }
+    // (rein) DIE KUPPEL des Entwurfs aus der Saat: die Kolonien über der Felskuppe, ihre Triebe und Kapseln (Fuß in m relativ zur Mitte)
+    function moosKuppel(seed, K = MOOS_KUPPEL) {
+        const kol = moosKuppelKolonien(seed, K);
+        const grund = (x, z) => Math.max(0, moosKuppelFels(x, z, K.fels));
+        return moosKolonieTriebe(seed, kol, grund, -18, 18, -14, 14);
+    }
     // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
     // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
     function moosPolsterDichte(m) {
@@ -8330,46 +8447,10 @@
     // (rein) EIN Polster (Klon einer Spore) mit Radius R und Höhe Hc (cm) um (0, 0): die Triebe auf dem gejitterten Raster der Zelle
     // 0,3 cm, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Hüllen-Normale + 0,35 aufwärts), Drehung,
     // Maßstab (Wuchskraft vig) und Sorte — Kosten ∝ (R/Zelle)², nie an der Welt
+    // (der Sonderfall der Kuppel: EINE Kolonie auf ebenem Grund, `moosKolonieTriebe`; weiblich mit `fertil` aus der Folge der Saat)
     function moosPolster(seed, R, Hc, vig = 1) {
-        const rg = moosZufall(seed);
-        const kol = [{ x: 0, z: 0, R, Hc }];
-        const Z = MOOS_TRIEB.zelle;
-        const L = MOOS_TRIEB.laenge;
-        const aus = [];
-        const E = (a, b) => moosPolsterHuelle(a, b, kol, 1);
-        // die Kapseln ziehen aus einer eigenen Folge: die Triebe bleiben dieselben, ob das Polster weiblich ist oder nicht
-        const rs = moosZufall((seed ^ 0x5bd1e995) >>> 0);
-        const fertil = rs() < MOOS_TRIEB.fertil;
-        const S = MOOS_TRIEB.sporo.length;
-        const kapseln = [];
-        for (let x = -R; x < R; x += Z)
-            for (let z = -R; z < R; z += Z) {
-                const px = x + rg() * Z;
-                const pz = z + rg() * Z;
-                const T = E(px, pz);
-                if (T < 0.22) continue;
-                const e = 0.35;
-                let n = [E(px - e, pz) - E(px + e, pz), 2 * e, E(px, pz - e) - E(px, pz + e)];
-                let nn = Math.hypot(n[0], n[1], n[2]);
-                let dir = [n[0] / nn + (rg() - 0.5) * 0.2, n[1] / nn + 0.35, n[2] / nn + (rg() - 0.5) * 0.2];
-                nn = Math.hypot(dir[0], dir[1], dir[2]);
-                dir = [dir[0] / nn, dir[1] / nn, dir[2] / nn];
-                const sc = vig * (0.9 + 0.18 * rg());
-                const h = (T + (-0.18 + 0.3 * rg())) / Math.max(dir[1], 0.45);
-                const fuss = [px + dir[0] * (h - L * sc), dir[1] * (h - L * sc), pz + dir[2] * (h - L * sc)];
-                aus.push({ fuss: fuss.map((q) => q * MOOS_TRIEB.cm), dir, spin: rg() * 6.283, sc, sorte: Math.floor(rg() * MOOS_TRIEB.sorten) });
-                // der Sporophyt steigt aus der Spitze des Triebs (0,25 cm unter ihr), aufrecht mit 0,45 der Trieb-Richtung
-                if (fertil && px * px + pz * pz < 0.7225 * R * R && rs() < MOOS_TRIEB.sporoP) {
-                    const sv = Math.floor(rs() * S);
-                    let sd = [dir[0] * 0.45 + (rs() - 0.5) * 0.24, 1 + dir[1] * 0.45, dir[2] * 0.45 + (rs() - 0.5) * 0.24];
-                    const sl = Math.hypot(sd[0], sd[1], sd[2]);
-                    sd = [sd[0] / sl, sd[1] / sl, sd[2] / sl];
-                    const k = L * sc - 0.25;
-                    const f = [fuss[0] + dir[0] * k, fuss[1] + dir[1] * k, fuss[2] + dir[2] * k];
-                    kapseln.push({ fuss: f.map((q) => q * MOOS_TRIEB.cm), dir: sd, spin: rs() * 6.283, sc: 0.85 + 0.3 * rs(), sorte: MOOS_TRIEB.sorten + sv }); // prettier-ignore
-                }
-            }
-        return aus.concat(kapseln);
+        const fert = moosZufall((seed ^ 0x2545f491) >>> 0)() < MOOS_TRIEB.fertil;
+        return moosKolonieTriebe(seed, [{ x: 0, z: 0, R, Hc, vig, fert }], () => 0, -R, R, -R, R);
     }
     // DER NERV DES TRIEBS (O(1), auf den Zahlen, die das Polster ohnehin rechnet): der Trieb liegt im Band der Quelle (Smith Merrill 2007:
     // 1–10 cm), seine Sorte trägt 31–37 Blättchen — sonst der Bruch beim Namen
@@ -8572,12 +8653,14 @@
         if (!bodenAnteileHaelt({ moos: [0.1, 0.2, 0.3], schuttFlach: 0 })) f.push("umgekehrtes Moos feuert nicht");
         if (!bodenAnteileHaelt({ moos: [0.3, 0.2, 0.1], schuttFlach: 0.1 })) f.push("Schutt am Flachen feuert nicht");
         if (bodenAnteileHaelt({ moos: [0.3, 0.2, 0.03], schuttFlach: 0 })) f.push("Band ohne Bruch feuert");
-        // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1)
+        // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1). Die Punkte liegen
+        // im Raum wie die der Welt (y frei, nie auf der Gitter-Ebene y = 0 des Rauschens: dort ist wert3 breiter verteilt, das Mittel lag
+        // seit C51 bei 0,059/0,248/0,342 statt 0,03/0,2/0,31 — der Zeuge maß die Ebene, nicht das Gesetz; B15d platz2 12.12.)
         for (const D of [0.03, 0.2, 0.31]) {
             let s = 0,
                 voll = 0;
             for (let k = 0; k < 4096; k++) {
-                const w = moosTeppich((k * 7.31) % 977, 0, ((k * 13.7) % 1013) + k * 0.01, 1, 1, D);
+                const w = moosTeppich((k * 7.31) % 977, (k * 0.7548776662) % 64, ((k * 13.7) % 1013) + k * 0.01, 1, 1, D);
                 s += w;
                 if (w > 0.999) voll++;
             }
@@ -14713,6 +14796,11 @@
         moosTriebFarbe: moosTriebFarbe,
         moosTriebGeometrie: moosTriebGeometrie,
         moosPolster: moosPolster,
+        MOOS_KUPPEL: MOOS_KUPPEL,
+        moosKuppelFels: moosKuppelFels,
+        moosKuppelKolonien: moosKuppelKolonien,
+        moosKolonieTriebe: moosKolonieTriebe,
+        moosKuppel: moosKuppel,
         moosTriebHaelt: moosTriebHaelt,
         ERDE_KLIMA: ERDE_KLIMA,
         ortErde: ortErde,
