@@ -343,9 +343,11 @@ const SCHAU_DING = function (zielArg) {
                 if (!o || Math.hypot(s.ox + o.cx - E.x, s.oz + o.cz - E.z) > 60) continue;
                 bauten.push({ cx: s.ox + o.cx, cz: s.oz + o.cz, phi: o.phi || 0, ex: o.ex, ez: o.ez });
             }
-        const pose = werkBuehnePose(E, buehne, c.aspect, { ecken, bauten }) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
+        // der Boden, wie das Auge ihn sieht (`_bodenSichtAt`, sonst die Fläche der Voxel) — die Pose hebt sich über die Böschung (A81)
+        const bodenAt = typeof r._bodenSichtAt === "function" ? (x, z) => r._bodenSichtAt(x, z) : typeof r._voxelSurfaceY === "function" ? (x, z) => r._voxelSurfaceY(x, z) : null; // prettier-ignore
+        const pose = werkBuehnePose(E, buehne, c.aspect, { ecken, bauten, boden: bodenAt }) || (() => { const a = 6, w = E.gier + 0.6; return { px: +(E.x + Math.sin(w) * a).toFixed(2), py: +(E.y + 1 + 0.35 * a).toFixed(2), pz: +(E.z + Math.cos(w) * a).toFixed(2), lx: +E.x.toFixed(2), ly: +(E.y + 0.7).toFixed(2), lz: +E.z.toFixed(2) }; })(); // prettier-ignore
         const steht = typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent);
-        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, ding: e, kiste: pose.kiste, dreh: pose.dreh, frei: pose.frei, bauten: bauten.length, skala: +E.scale > 0 ? +E.scale : 1, aspect: c.aspect }; // prettier-ignore
+        return { art, name: `werk ${typ} (Same ${e.seed}, Gestalt ${(e.studioOv && e.studioOv.__gestalt) ?? "des Orts"})`, lage: [Math.round(E.x), Math.round(E.z)], abstandM: Math.round(Math.hypot(E.x - p.x, E.z - p.z)), steht, immerNah: true, buehne: !!(buehne && pose.fov), pose, stand: werkSpielerStand(pose, bauten), ding: e, kiste: pose.kiste, dreh: pose.dreh, heb: pose.heb, frei: pose.frei, ...(pose.boden && { boden: pose.boden }), bauten: bauten.length, skala: +E.scale > 0 ? +E.scale : 1, aspect: c.aspect }; // prettier-ignore
     }
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
@@ -412,7 +414,21 @@ const werkBuehnePose = function (e, buehne, aspect, o = {}) {
     const lo = [0, 1, 2].map((i) => Math.min(...ecken.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...ecken.map((p) => p[i]))); // prettier-ignore
     const C = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2);
     const d0 = Math.hypot(ow[0] - zw[0], ow[1] - zw[1], ow[2] - zw[2]);
-    const el = Math.asin((ow[1] - zw[1]) / d0), az0 = Math.atan2(ow[0] - zw[0], ow[2] - zw[2]); // prettier-ignore
+    const el0 = Math.asin((ow[1] - zw[1]) / d0), az0 = Math.atan2(ow[0] - zw[0], ow[2] - zw[2]); // prettier-ignore
+    // A81 DER BODEN IN DER SICHT: `o.boden(x, z)` (die Höhe des Geländes) — das Auge steht ≥ augeM über Grund und die Strecke Auge → Mitte
+    // ≥ saumBodenM über ihm, sonst dreht es weiter oder hebt sich in 10°-Schritten (am Hang 14 −2 stand es 1,4 m vor der Böschung,
+    // Gelände 69,4 % des Bilds). Quelle: Unity Cinemachine ThirdPersonFollow 2023 — Camera Radius hält die Kamera frei vom Hindernis
+    const B = { augeM: 1.5, saumBodenM: 0.3, hebGrad: [0, 10, 20, 30] };
+    const bodenFrei = (P, C) => {
+        if (typeof o.boden !== "function") return true;
+        for (let i = 0; i <= 8; i++) {
+            const t = i / 10, [x, y, z] = [0, 1, 2].map((j) => P[j] + t * (C[j] - P[j])); // prettier-ignore
+            const g = Number(o.boden(x, z));
+            if (Number.isFinite(g) && y - g < (i === 0 ? B.augeM : B.saumBodenM)) return false;
+        }
+        return true;
+    };
+    let el = el0;
     // je Drehung: Richtung zum Auge, Abstand aus den Ecken, Strecke gegen die Bau-Kisten (die Kiste um die Mitte selbst zählt nie)
     const stelle = (az) => {
         const D = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
@@ -441,13 +457,19 @@ const werkBuehnePose = function (e, buehne, aspect, o = {}) {
             }
             return true;
         };
-        const sperre = (o.bauten || []).find(sperrt);
+        const sperre = (o.bauten || []).find(sperrt) || (!bodenFrei(P, C) && { boden: true });
         return { P, d, sperre };
     };
-    let dreh = 0, st = stelle(az0); // prettier-ignore
-    for (let g = R.schrittGrad; st.sperre && g <= 180; g += R.schrittGrad) {
-        const z = [g, -g].map((x) => [x, stelle(az0 + (x * Math.PI) / 180)]).find(([, v]) => !v.sperre);
-        if (z) [dreh, st] = z;
+    let [dreh, heb, st] = [0, 0, null];
+    for (const h of B.hebGrad) {
+        el = Math.min(el0 + (h * Math.PI) / 180, (80 * Math.PI) / 180);
+        let [dr, s] = [0, stelle(az0)];
+        for (let g = R.schrittGrad; s.sperre && g <= 180; g += R.schrittGrad) {
+            const z = [g, -g].map((x) => [x, stelle(az0 + (x * Math.PI) / 180)]).find(([, v]) => !v.sperre);
+            if (z) [dr, s] = z;
+        }
+        if (!st || (st.sperre && !s.sperre)) [dreh, heb, st] = [dr, h, s];
+        if (!s.sperre) break;
     }
     // DIE MITTE, WIE DAS AUGE SIE SIEHT (A77): von oben geblickt rückt die perspektivische Kiste unter die Mitte des Rahmens (das
     // Motorrad bei 19,5°: 56 % der Höhe) — Auge und Ziel gleiten gemeinsam in der Bildebene (Abstand, Höhenwinkel und Drehung bleiben),
@@ -468,7 +490,62 @@ const werkBuehnePose = function (e, buehne, aspect, o = {}) {
     }
     const pose = { px: P[0], py: P[1], pz: P[2], lx: L[0], ly: L[1], lz: L[2], fov: (2 * Math.atan(tV) * 180) / Math.PI };
     for (const q in pose) pose[q] = +pose[q].toFixed(2);
-    return Object.assign(pose, { dreh, weit: +(st.d / d0).toFixed(3), frei: !st.sperre, kiste, punkte: ecken.map((p) => p.map((v) => +v.toFixed(2))) }); // prettier-ignore
+    return Object.assign(pose, { dreh, heb, weit: +(st.d / d0).toFixed(3), frei: !st.sperre, ...(st.sperre && st.sperre.boden && { boden: "verdeckt" }), kiste, punkte: ecken.map((p) => p.map((v) => +v.toFixed(2))) }); // prettier-ignore
+};
+// A81 DER SPIELER STEHT HINTER DER KAMERA (rein, O(Bauten)): bis hier trat er auf die xz-Lage des Auges, sein Leib stand im Bild
+// (platz3 12.12.: 84,7 % und 100 % des Bilds) — jetzt `hinterM` hinter dem Auge auf der Achse Werk → Auge, außerhalb jeder Bau-Kiste
+// (sonst 45° und 90° zur Seite). Quelle: Unity Cinemachine ThirdPersonFollow 2023 — Kamera 2 m hinter der Hand, das Ziel nie Verdecker;
+// der Griff von Hand trug 2,7 m (koordinator-a76b-vorher-nah.png)
+const WERK_SPIELER = Object.freeze({ hinterM: 2.7, saumM: 0.6 });
+const werkSpielerStand = function (pose, bauten = []) {
+    const S = { hinterM: 2.7, saumM: 0.6 }; // = WERK_SPIELER (die Funktion reist als Text in die Seite)
+    const [hx, hz] = [pose.px - pose.lx, pose.pz - pose.lz];
+    const n = Math.hypot(hx, hz) || 1;
+    const drin = (x, z) =>
+        bauten.some((b) => {
+            const [c, s] = [Math.cos(b.phi || 0), Math.sin(b.phi || 0)];
+            const [u, v] = [(x - b.cx) * c - (z - b.cz) * s, (x - b.cx) * s + (z - b.cz) * c];
+            return Math.abs(u) < b.ex + S.saumM && Math.abs(v) < b.ez + S.saumM;
+        });
+    for (const g of [0, 45, -45, 90, -90]) {
+        const w = Math.atan2(hx / n, hz / n) + (g * Math.PI) / 180;
+        const [x, z] = [pose.px + Math.sin(w) * S.hinterM, pose.pz + Math.cos(w) * S.hinterM];
+        if (!drin(x, z)) return { x: +x.toFixed(2), z: +z.toFixed(2), seitGrad: g };
+    }
+    return { x: +(pose.px + (hx / n) * S.hinterM).toFixed(2), z: +(pose.pz + (hz / n) * S.hinterM).toFixed(2), seitGrad: 0, imBau: true }; // prettier-ignore
+};
+// DER NERV DES STANDS (rein, O(1)): der Spieler (Kopf 1,7 m über seinem Fuß) steht nie vor dem Auge im Bildwinkel — sonst Wert
+// vorher → jetzt beim Namen; `spieler` = [x, y, z] des Fußes, wie die Welt ihn trägt
+const werkSpielerHaelt = function (pose, spieler, aspect = 16 / 9) {
+    if (!pose || !Array.isArray(spieler)) return null;
+    const f = [pose.lx - pose.px, pose.ly - pose.py, pose.lz - pose.pz];
+    const fn = Math.hypot(...f) || 1;
+    let vor = -Infinity, imBild = false; // prettier-ignore
+    // das Auge über dem Leib (Kapsel 0,6 m um die Achse, Fuß bis 2,6 m: Kopf 1,8 m und die Nähe der Linse): der Leib füllt das
+    // Bild (84,7 % und 100 % am 12.12., das Auge stand 2,1 m über dem Fuß)
+    if (Math.hypot(spieler[0] - pose.px, spieler[2] - pose.pz) < 0.6 && pose.py > spieler[1] - 0.2 && pose.py < spieler[1] + 2.6) (imBild = true), (vor = 0); // prettier-ignore
+    for (const h of [0.2, 1.0, 1.7]) {
+        const v = [spieler[0] - pose.px, spieler[1] + h - pose.py, spieler[2] - pose.pz];
+        const t = (v[0] * f[0] + v[1] * f[1] + v[2] * f[2]) / fn;
+        vor = Math.max(vor, t);
+        if (t <= 0.05) continue;
+        const quer = Math.sqrt(Math.max(0, v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - t * t));
+        const tV = Math.tan(((pose.fov || 36) * Math.PI) / 360);
+        if (quer / t < tV * Math.max(1, aspect) + 0.4 / t) imBild = true;
+    }
+    if (!imBild) return null;
+    return { ort: "werkSpielerStand", vorher: `Spieler ${WERK_SPIELER.hinterM} m hinter dem Auge, nicht im Bildwinkel`, jetzt: `Spieler ${vor.toFixed(2)} m vor dem Auge im Bildwinkel (Fuß ${spieler.map((q) => q.toFixed(1)).join(" ")})`, schwelle: "0 % Leib im Bild (Cinemachine 2023: das Ziel nie Verdecker)", taeter: "werkbank-portraet-setzen.cjs werkSpielerStand · werkbank-starte.cjs /schau" }; // prettier-ignore
+};
+// A81 DIE FESTE POSE, DIE DIE WELT NICHT NIMMT (rein): verlangt der Rufer ein Auge und schießt das Bild ein anderes (die Blick-Wahl
+// rückte es um), steht das Bild ROT mit verlangt ↔ genommen — bis hier ging das still (verlangt 17,6 87,7 −2,2 → 12,69 97,41 −0,67)
+const POSE_TOL_M = 0.5;
+const poseGenommen = function (verlangt, genommen, tolM = POSE_TOL_M) {
+    if (!Array.isArray(verlangt) || !Array.isArray(genommen) || verlangt.length < 3 || genommen.length < 3) return null;
+    if (![...verlangt, ...genommen].slice(0, 6).every((v) => Number.isFinite(+v))) return null;
+    const dm = Math.hypot(genommen[0] - verlangt[0], genommen[1] - verlangt[1], genommen[2] - verlangt[2]);
+    if (dm <= tolM) return null;
+    const f = (p) => p.slice(0, 3).map((v) => (+v).toFixed(2)).join(" ");
+    return { feld: "pose.genommen", schluessel: "pose.genommen", grund: `feste Pose nicht genommen: verlangt Auge ${f(verlangt)} → genommen ${f(genommen)} (${dm.toFixed(2)} m, Schwelle ${tolM} m; \`--wahl n\` lässt die Blick-Wahl umsetzen)` }; // prettier-ignore
 };
 // DIE KISTE DESSEN, WAS DIE WELT ZEICHNET (A77, rein, O(Netze), ohne THREE): jedes sichtbare Netz unter dem Werk (Mesh und Instanz, die
 // Kette seiner Vorfahren sichtbar, nie Sprite, Linie, Punkt, Licht), die Kiste seiner Geometrie durch matrixWorld (je Instanz mal ihrer
@@ -533,14 +610,14 @@ const werkBuehneHaelt = function (pose, buehne, scale = 1, aspect = 16 / 9) {
     const d0 = Math.hypot(k.ort[0] - k.ziel[0], k.ort[1] - k.ziel[1], k.ort[2] - k.ziel[2]) * scale * (pose.weit || 1);
     const d1 = Math.hypot(pose.px - pose.lx, pose.py - pose.ly, pose.pz - pose.lz);
     const el = (dy, d) => (Math.asin(dy / d) * 180) / Math.PI;
-    const [e0, e1] = [el((k.ort[1] - k.ziel[1]) * scale * (pose.weit || 1), d0), el(pose.py - pose.ly, d1)];
+    const [e0, e1] = [Math.min(el((k.ort[1] - k.ziel[1]) * scale * (pose.weit || 1), d0) + (pose.heb || 0), 80), el(pose.py - pose.ly, d1)]; // die Hebung über den Boden (A81) zählt zum Soll
     const ra = pose.punkte ? werkImRahmen(pose, aspect) : { drin: 0, von: 0, max: 0, mitte: null };
     const mitteHaelt = ra.mitte == null || Math.abs(ra.mitte - WERK_RAHMEN.mitte) <= WERK_RAHMEN.mitteBand;
     if (Math.abs(d1 - d0) <= 0.02 * d0 && Math.abs(e1 - e0) <= 0.5 && ra.drin === ra.von && mitteHaelt) return null;
     return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}° · ${ra.von} von ${ra.von} Ecken · Mitte ${WERK_RAHMEN.mitte} %`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}° · ${ra.drin} von ${ra.von} Ecken (|ndc| ${ra.max}) · Mitte ${ra.mitte} %`, schwelle: `± 2 % · ± 0,5° (buehne.json) · |ndc| ≤ 0,95 (XNA 2007 Frame Selected) · Mitte ${WERK_RAHMEN.mitte} ± ${WERK_RAHMEN.mitteBand} % der Höhe (Amazon Seller Central 2024: zentriert, 85 % Füllung)`, taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
 };
 // das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
-const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste})`; // prettier-ignore
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste, werkSpielerStand) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste}, ${werkSpielerStand})`; // prettier-ignore
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
@@ -644,5 +721,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, WERK_RAHMEN, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
