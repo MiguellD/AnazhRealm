@@ -1196,7 +1196,9 @@ der Stufe `gezeitStufe(stunde, mond, hafen)`, der Hafenzeit der Welt `gezeitHafe
 Mittel, die Ebbe läuft), dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, mond, hafen, k}`; nur das Meer hebt sich. Die Bucht schwingt
 (C70, Garrett 1972): `gezeitResonanz` (Viertelwellen-Kanal mit Lorentz-Reibung) mit Nerv `gezeitResonanzHaelt`, Bild
 `gezeitGegenFundy`, Selbsttest `gezeitResonanzSelbsttest`; ihre Geometrie misst `gezeitBucht` (als Gang `gezeitBuchtLauf`) aus
-der Funktion des Geländes. Der Spiegel in
+der Funktion des Geländes, an der Küste des Planeten `gezeitPlanetHoehe` und `gezeitKuesten` (`GEZEIT_KUESTE`); den Faktor A der
+nächsten Bucht trägt die Stufe `gezeitStufe(stunde, mond, hafen, faktor)` mit Nerv `gezeitTraegerHaelt`, Hub `gezeitHubMittel`
+und Hochstand `gezeitHoch`. Der Spiegel in
 seinen Teilen `spiegelTeile` (`SPIEGEL_TEILE` je Punkt) und ihre EINE Zusammensetzung `spiegelZurStufe` — `atlasSpiegel` ruft
 sie, der Fern-Ring setzt mit ihr je Stufe neu — über `spiegelMitGezeit`, `spiegelMeer`, `spiegelNiedrigst` und
 `gezeitHubStufe`; das Watt `hydroWatt` (je Zelle die Flut-Schwelle) mit seinem Schlick `wattSchlick`; das höchste Hochwasser
