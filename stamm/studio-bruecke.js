@@ -6811,6 +6811,8 @@ class AnazhRealm_studio_bruecke {
     // etwa der halben Zeit). Bis hier rangierte nur der Weg: headless an „dorf 7 10000“ warteten die Pläne der Ferne 15–20 s beim
     // Host hinter 86–115 Stufen 3 in 100–800 m.
     _foundryAuftragD2(wo, bahn, n) {
+        // ein Rang als Funktion (A46b, die Frage der Platte: `() => z._bedarfD2`) wird bei JEDER Wahl gelesen, nie beim Fragen gehalten
+        if (typeof wo === "function") wo = wo();
         // eine Zahl trägt den Blick-Schlüssel ihres Lesers (`_blickRang`, die Karte) — wie beim Ort gilt er nur vor dem Bild
         if (typeof wo === "number") {
             const A = AnazhRealm.ERSTER_BLICK.ausserD2;

@@ -730,9 +730,12 @@ class AnazhRealm_stoff_karte {
             // DER RANG DER FRAGE IM WECHSEL (A46, `karteWechselD2`): im offenen Wechsel trägt die Karte, die der Kegel JETZT zeigt
             // (`_karteImBlick`), Rang 0 vor jeder nahen Arbeit; der Getter ruft nur Glieder, die jeder Stand des Buchs trägt — eine
             // Zelle überlebt den heißen Tausch zurück (A46: `R._karteBedarfD2 is not a function` warf 540-mal je Takt)
+            // … und in der Ankunft (A46b: vor dem Weltbild, unter dem Vorhang des Sprungs, solange der Wald offen ist — `_karteRangVon`)
             get _bedarfD2() {
                 const W = R._kartenAtlas && R._kartenAtlas.gesetzWechsel;
-                const offen = !!W && W.neu > 0 && W.fertigS == null;
+                const st = R.state || {};
+                const ankunft = !st._weltbildDa || !!R._sprungVorhang || R._ankunftWaldOffen();
+                const offen = ankunft || (!!W && W.neu > 0 && W.fertigS == null);
                 return AnazhRealm.karteWechselD2(R._karteD2(this), offen, offen && R._karteImBlick(this));
             },
             key,
@@ -1005,9 +1008,13 @@ class AnazhRealm_stoff_karte {
         const f = this._ensureAssetFoundry();
         if (!f || !f.ready || !this._impostorAtlasTexturen(at)) return 0;
         // die halbe Karte (`at.offen`: ihr nächster Ring); fiel ihre Zelle, ist die Bühne frei
+        // … und wartet sie nicht mehr in der Schlange (`karteOffenFaellt`), ließ ihr Weg die Bühne liegen: der Nerv nennt ihn
         if (at.offen) {
             const o = at.offen.z;
-            if (o.gescheitert || at.zellen.get(o.key) !== o) at.offen = null;
+            const grund = AnazhRealm.karteOffenFaellt(at.zellen.get(o.key) === o, o.gescheitert, q.includes(o.key));
+            if (grund === AnazhRealm.KARTE_OFFEN_LIEGT)
+                this._bruchMelden(`KARTE HÄLT DIE BÜHNE: ${o.key} (Ring ${at.offen.r}) ${grund}, ${q.length} warten dahinter · Täter: stamm/stoff-karte.js _karteWeltReihe`); // prettier-ignore
+            if (grund) at.offen = null;
         }
         // DIE LEINE FRAGT DIE KARTE, NIE DEN RING (lod.K3): die Karte ist GPU-Arbeit wie das Bild — sie BEGINNT an der EINEN
         // Leine (`_gpuLeineStraff`), und jeder Takt, der zeichnete, bindet sich an (`_gpuLeineBinden`): auf einer langsamen GPU
@@ -1595,7 +1602,9 @@ class AnazhRealm_stoff_karte {
         };
         const wort = `FOUNDRY TIMEOUT: karte(${z.key}) nach 45 s Arbeit ohne Reply → sie backt`;
         const g = z._platteGesetz;
-        this._foundryAuftrag(this._foundry, "krt", frage, z._bedarfD2, 45000, wort).then((m) => {
+        // DER RANG DER FRAGE LEBT (A46b): die Wahl der Foundry liest ihn je Wahl (`_foundryAuftragD2`) — als Zahl beim Fragen gehalten,
+        // wartete die Frage nach einer Reise mit dem Weg² des alten Orts hinter jedem nahen Körper der Ankunft
+        this._foundryAuftrag(this._foundry, "krt", frage, () => z._bedarfD2, 45000, wort).then((m) => {
             // DIE ANTWORT TRÄGT DAS GESETZ IHRER FRAGE (platz8, A9): wechselte das Gesetz, während sie reiste, fragte die Zelle neu
             // (`_karteGesetzFolgt`) — die alte Antwort legte sonst die Bytes des alten Gesetzes unter dem Namen des neuen
             if (z._platteGesetz !== g || z._platte !== false) return;
@@ -3405,6 +3414,12 @@ AnazhRealm.karteL1Vorziehen = (wechselOffen, platteWartet, l1Fehlt) =>
 // Profis laden, was der Schirm zeigt, zuerst (Cesium, „Faster 3D Tiles“ 2019: der Vorrang nach Bedeutung im Bild, etwa die halbe
 // Zeit): im offenen Wechsel ist die Karte im Kegel eine leere Fläche im Bild — ihr Rang ist 0; außer Blick und außerhalb bleibt `d2`
 AnazhRealm.karteWechselD2 = (d2, wechselOffen, imBlick) => (wechselOffen === true && imBlick === true ? 0 : d2);
+// DIE HALBE KARTE IST EINE FUNKTION DER SCHLANGE (A46b; rein, O(1)): `at.offen` trägt die Bühne nur, solange ihre Zelle lebt, nicht scheiterte
+// UND in der Schlange wartet — sonst wartet jede andere Karte an der Bühne (`_karteWeltBacken`: „die halbe Karte einer anderen Zelle“) ohne
+// Ende (4496 12.12.: nach Reise und Heimkehr Schlange 6–7, die Ankunft stand 151 s, Grenze 10 s, Nielsen 1993) → "" (sie gilt) oder der Grund
+AnazhRealm.KARTE_OFFEN_LIEGT = "ihre Zelle wartet nicht mehr in der Schlange";
+AnazhRealm.karteOffenFaellt = (lebt, gescheitert, wartet) =>
+    lebt !== true ? "ihre Zelle fiel" : gescheitert === true ? "ihre Zelle scheiterte" : wartet !== true ? AnazhRealm.KARTE_OFFEN_LIEGT : ""; // prettier-ignore
 // DIE GRENZE DES WECHSELS (Nielsen 1993, Usability Engineering: 10 s hält die Aufmerksamkeit an einer Aufgabe) — so lange darf eine Karte im
 // Schirm nach einem Gesetz-Wechsel ihre alte Schicht zeigen
 AnazhRealm.KARTE_WECHSEL_S = 10;
@@ -3685,6 +3700,12 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("provoziert (Wechsel offen · im Schirm): die Frage reist mit dem fernen Weg²");
     if (D2(250000, false, true) !== 250000 || D2(250000, true, false) !== 250000)
         f.push("die Wahrheit (kein Wechsel · außer Blick): die Frage verlor ihren Weg²");
+    // die halbe Karte: provoziert (ihre Zelle liegt, wartet nicht mehr) feuert den Nerv, die wartende schweigt
+    const OF = AnazhRealm.karteOffenFaellt;
+    if (OF(true, false, false) !== AnazhRealm.KARTE_OFFEN_LIEGT)
+        f.push("provoziert (die halbe Karte wartet nicht mehr): sie hielt die Bühne");
+    if (OF(true, false, true) || !OF(false, false, true) || !OF(true, true, true))
+        f.push("die Wahrheit (wartet · fiel · scheiterte): die halbe Karte urteilte falsch");
     // die Reihen zeigen kein altes Gesetz: provoziert (die alte Schicht steht · die Schicht nie geleert) feuert, die leere und die neue
     // Schicht schweigen
     const A = AnazhRealm.karteZeigtAlt;
