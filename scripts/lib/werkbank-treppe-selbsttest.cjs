@@ -160,7 +160,7 @@ function treppeSelbsttest() {
     if (tauschRueckzug(teuer, true, "kostet") === null) f.push("(h) die Mutante „kostet“ blieb — der Fall misst nichts");
     // (j) DIE WACHE URTEILT NACH DER ABLEITUNG (tuer6; FUND 24d3603afd, Akt 2984 33,5 → 117,1 ms): eine provozierte lange Ableitung
     // (60 Bilder à 117 ms, dann 20 à 30 ms — die Ableitung trägt drei Viertel der Bilder, wie an der Welt bis zu 40 danach) wird getragen; ein echter Rückschritt danach (20 à 117 ms) fällt; eine Ableitung, die in
-    // der Frist nicht schließt, ist das Bild und fällt; ein Tausch ohne Ableitung urteilt wie bis hier ab dem vierten Bild. Die Mutante
+    // der Frist nicht schließt, urteilt der Nachreicher (A31b); ein Tausch ohne Ableitung urteilt wie bis hier ab dem vierten Bild. Die Mutante
     // „ab Bild 3“ (das Urteil bis tuer6) nimmt die lange Ableitung zurück — ROT; der Nerv feuert an ihr und schweigt am Gesetz
     const reihe = (...t) => t.flatMap(([n, ms]) => Array(n).fill(ms));
     const wJ = (d, ende, mutante = false) => {
@@ -173,8 +173,9 @@ function treppeSelbsttest() {
     if (wacheNachAbleitung(wJ(lang, 60))) f.push("(j) der Nerv feuerte am Gesetz");
     const j2 = tauschRueckGrund(V(33.5), wJ(reihe([30, 117], [20, 117]), 30), null);
     if (!j2 || !/nach dem Ende der Ableitung in Bild 30/.test(j2)) f.push(`(j) der echte Rückschritt nach der Ableitung blieb: ${j2}`);
+    // A31b: die Ableitung, die in der Frist nicht schließt, urteilt die Wache nie — der Nachreicher urteilt an der geschlossenen Welt
     const j3 = tauschRueckGrund(V(33.5), wJ(reihe([100, 117]), null), null);
-    if (!j3 || !/schloss in 20 s nicht/.test(j3)) f.push(`(j) die Ableitung ohne Ende blieb: ${j3}`);
+    if (j3) f.push(`(j) die Wache urteilte die offene Ableitung statt des Nachreichers: ${j3}`);
     if (tauschRueckGrund(V(33.5), wJ(reihe([100, 117]), null), null, TAUSCH_BAND, true)) f.push("(j) die Ankunft am Ort ohne Ende urteilte die Bildzeit");
     const ohne = reihe([3, 400], [20, 30]);
     if (bildNachAbleitung(ohne, 0).ab !== 3 || tauschRueckGrund(V(30), wJ(ohne, 0), null)) f.push("(j) ohne Ableitung urteilt die Wache nicht ab dem vierten Bild");

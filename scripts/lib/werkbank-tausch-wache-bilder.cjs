@@ -276,15 +276,18 @@ const tauschRueckzug = (grund, zurueck, mutante = null) => (grund && (!zurueck |
 // gelang; das Budget des Starts ist failureThreshold × periodSeconds (das Beispiel 30 × 10 s), reißt es, greift der Neustart
 // DIE FRIST LÄUFT AB DEM LETZTEN FORTSCHRITT (A48c, platz6; 11.12. 20:05 zog die OMEN den B17-Zug — planet-core, voxel-worker,
 // feld-leben, daten — zweimal SELBST zurück, 28,8 → 60,6 und 37,4 → 58,1 ms, Boden 15 und Wald 488 offen: der Gelände-Arbeiter
-// startete neu und leitete noch ab). Band: Kubernetes Deployment progressDeadlineSeconds (2024, Standard 600 s) — gezählt ab dem
-// letzten Fortschritt, nicht ab dem Start. `still` die Frist ohne ein fertiges Stück; schreitet die Ableitung noch fort, urteilt die
-// Wache die Bildzeit nicht und nennt, worauf sie wartet; steht sie still (der Arbeiter antwortet nie), urteilt sie wie bisher
-const TAUSCH_ABLEITUNG = Object.freeze({ ms: 20000, blickMs: 250, ruhig: 2, zaehltNie: 3, still: 10000 });
+// startete neu und leitete noch ab). DIE TÜR HÄLT NIE LÄNGER ALS DER FLUSS (A31b, platz1 12.12.: Akt 4743 hielt die Wache 20,2 s an
+// einer Ableitung — Wald 35, Foundry 72, Karten 44 —, die in der Frist nicht schloss; das Bild stand nach 7,8 s, die Antwort nach 34 s):
+// `ms` ist die Frist, in der die Wache die Bilder der Ableitung zählt; schloss die Ableitung nicht, urteilt sie die Bildzeit nie —
+// das Urteil an der geschlossenen Welt reicht der Nachreicher nach (`nachreichLauf`, dasselbe `tauschUrteil`, ein Wort bei ROT).
+// Band: Nielsen 1993 (1 s hält den Fluss, 10 s die Aufmerksamkeit), React Fast Refresh 2019 (1–2 s), vite-plugin-checker (die
+// Prüfung läuft neben dem HMR und hält ihn nie) — die Wache hält die Tür ≤ 2 s
+const TAUSCH_ABLEITUNG = Object.freeze({ ms: 2000, blickMs: 250, ruhig: 2, zaehltNie: 3 });
 // (rein) ein Fortschritt zwischen zwei Blicken: ein Feld sank (oder fiel unter den Stand davor und verschwand) — ein Stück wurde
 // fertig; Wachsen allein (neue Aufträge) ist keiner
 const ableitungFortschritt = (alt, neu) => Object.keys(alt || {}).some((k) => ((neu || {})[k] | 0) < (alt[k] | 0));
-// (rein) wartet die Wache auf die Ableitung? — sie schloss nicht und ihr letzter Fortschritt liegt keine `still` ms zurück
-const ableitungWartet = (A, K = TAUSCH_ABLEITUNG) => !!A && A.ende == null && A.stillMs != null && A.stillMs < K.still;
+// (rein) urteilt die Wache die Bildzeit nicht? — die Ableitung schloss in der Frist nicht: ihre Bilder sind ihre, nie der Tausch
+const ableitungWartet = (A) => !!A && A.ende == null;
 // (rein) `d` die Bildzeiten ab dem Tausch, `ende` das Bild, in dem die Ableitung schloss (null: nicht in der Frist) → { ab, ms, n }:
 // der Median der Bilder ab `ende` + zaehltNie (ohne Ableitung ist `ende` 0 — genau das Urteil bis hier: Bilder ab dem vierten)
 const bildNachAbleitung = (d, ende, B = TAUSCH_BAND, A = TAUSCH_ABLEITUNG) => {
@@ -299,11 +302,16 @@ const wacheNachAbleitung = (w, A = TAUSCH_ABLEITUNG) => {
     if (!w || w.ruht || !w.ableitung || w.urteilAb == null) return null;
     const e = w.ableitung.ende;
     if (e != null && w.urteilAb < e + A.zaehltNie) return `NERV wache-ableitung: die Bildzeit ${w.bildMs} ms urteilt ab Bild ${w.urteilAb}, die Ableitung schloss erst in Bild ${e} (Schwelle Ende + ${A.zaehltNie}) — die Wache misst die Ableitung als Rückschritt`; // prettier-ignore
-    // NERV wache-stillstand (A48c): die Wache wartet nur auf eine Ableitung, die in der Frist ein Stück fertig bekam — wartet sie
-    // länger als `still` ohne einen einzigen Fortschritt, wartet sie auf einen Arbeiter, der nie antwortet
-    const L = w.ableitung;
-    if (ableitungWartet(L, A) && !(L.schritte > 0) && L.ms >= A.still) return `NERV wache-stillstand: die Wache wartete ${L.ms} ms auf die Ableitung (${L.offen || "?"}) ohne ein fertiges Stück, still ${L.stillMs} ms (Frist ${A.still} ms ab dem letzten Fortschritt, Kubernetes progressDeadlineSeconds) — Täter tauschWacheBilder (scripts/lib/werkbank-tausch-wache-bilder.cjs, die Uhr des Fortschritts)`; // prettier-ignore
     return null;
+};
+// NERV wache-frist (A31b, die Ratsche): die Wache hält die Tür nie länger als ihre Frist und die Naht der Bilder — `w.ableitung.ms`
+// (gemessen ab dem Tausch) über `ms` + `fristMs` + einem Blick hält die Tür, während das Bild schon steht. Schwelle: Nielsen 1993
+// (10 s verliert die Aufmerksamkeit) mit der Frist der Bilder. → null (still) | die Zeile des Bruchs
+const wacheFrist = (w, fristMs, A = TAUSCH_ABLEITUNG) => {
+    const L = w && !w.ruht && w.ableitung;
+    const grenze = A.ms + (fristMs | 0) + A.blickMs;
+    if (!L || !(L.ms > grenze)) return null;
+    return `NERV wache-frist: die Wache hielt die Tür ${L.ms} ms nach dem Tausch (Schwelle ${grenze} ms = Frist ${A.ms} + Naht ${fristMs | 0} + Blick ${A.blickMs}; Nielsen 1993: 10 s) an der Ableitung ${L.offen || "–"} — Täter tauschWacheBilder (scripts/lib/werkbank-tausch-wache-bilder.cjs, fertig())`; // prettier-ignore
 };
 // DIE BILDER DER WACHE (Seite, `tauschWache` nach dem ersten Takt — beschrieben dort; auf Modul-Ebene, damit `lies` sie am stehenden Bild liest)
 async function tauschWacheBilder(vor, n, B, fristMs, A, offenQuelle, uhrQuelle, art, fortQuelle) {
@@ -394,8 +402,8 @@ function ableitungOffenSeite(vor, felder = ["foundry", "alter", "karten", "chunk
 }
 // die Zeile der Ableitung in der Antwort des Tauschs (rein): „, geurteilt nach dem Ende der Ableitung in Bild e (s, Median ihrer Bilder m ms: …)“
 // A48c: schritt die offene Ableitung noch fort (`ableitungWartet`), nennt sie, worauf die Wache wartete und wie lange, statt zu urteilen
-const ableitungWarteZeile = (A, K = TAUSCH_ABLEITUNG) => `die Ableitung schritt nach ${Math.round(A.ms / 1000)} s noch fort (offen ${A.zuletzt || A.offen || "?"}, im Meisten ${A.offen || "?"}; ${A.schritte | 0} Fortschritte, der letzte vor ${(A.stillMs / 1000).toFixed(1)} s, Frist ohne Fortschritt ${K.still / 1000} s) — die Bildzeit ist ihre, nicht geurteilt`; // prettier-ignore
-const ableitungZeile = (A) => (!A || !(A.ende > 0) && A.ende != null ? "" : ableitungWartet(A) ? `, ${ableitungWarteZeile(A)}` : A.ende == null ? `, die Ableitung schloss in ${Math.round(A.ms / 1000)} s nicht (${A.offen || "?"}${A.stillMs != null ? `, stand ${(A.stillMs / 1000).toFixed(1)} s still` : ""}) — geurteilt über die letzten Bilder` :`, geurteilt nach dem Ende der Ableitung in Bild ${A.ende} nach ${(A.endeMs / 1000).toFixed(1)} s (ihr Median ${A.mitteMs} ms: ${A.offen || "–"})`); // prettier-ignore
+const ableitungWarteZeile = (A, K = TAUSCH_ABLEITUNG) => `die Ableitung war nach ${(A.ms / 1000).toFixed(1)} s offen (offen ${A.zuletzt || A.offen || "?"}, im Meisten ${A.offen || "?"}; ${A.schritte | 0} Fortschritte) — die Bildzeit ist ihre, die Wache gab die Tür nach ihrer Frist ${K.ms / 1000} s frei, das Urteil an der geschlossenen Welt reicht der Nachreicher nach`; // prettier-ignore
+const ableitungZeile = (A) => (!A || !(A.ende > 0) && A.ende != null ? "" : ableitungWartet(A) ? `, ${ableitungWarteZeile(A)}` : `, geurteilt nach dem Ende der Ableitung in Bild ${A.ende} nach ${(A.endeMs / 1000).toFixed(1)} s (ihr Median ${A.mitteMs} ms: ${A.offen || "–"})`); // prettier-ignore
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
@@ -404,11 +412,10 @@ const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     const schwarz = hs ? schwarzUrteil(hs, w.rufe) : null;
     if (schwarz) return schwarz;
     const A = w.ableitung || null;
-    const offen = A && A.ende == null;
-    const nach = A ? (offen ? ` — die Ableitung schloss in ${Math.round(A.ms / 1000)} s nicht (${A.offen || "?"}${A.stillMs != null ? `, stand ${(A.stillMs / 1000).toFixed(1)} s still` : ""}), ihre Kosten sind das Bild` : A.ende > 0 ? ` (nach dem Ende der Ableitung in Bild ${A.ende}, ${(A.endeMs / 1000).toFixed(1)} s)` : "") : ""; // prettier-ignore
-    // dieselbe Größe (`wacheGroesse` still) und der Schritt der Reihen über der Toleranz (`bildZeitUrteil`) — nie zwei Mediane; schreitet
-    // die offene Ableitung noch fort (A48c, `ableitungWartet`), urteilt die Bildzeit nicht — die Antwort nennt das Warten
-    const u = !ableitungWartet(A) && !(amOrt && (!A || offen)) && vor && !wacheGroesse(vor, w) ? bildZeitUrteil(vor.reihe, w.reihe, B) : null; // prettier-ignore
+    const nach = A && A.ende > 0 ? ` (nach dem Ende der Ableitung in Bild ${A.ende}, ${(A.endeMs / 1000).toFixed(1)} s)` : ""; // prettier-ignore
+    // dieselbe Größe (`wacheGroesse` still) und der Schritt der Reihen über der Toleranz (`bildZeitUrteil`) — nie zwei Mediane; schloss
+    // die Ableitung in der Frist nicht (A31b, `ableitungWartet`), urteilt die Bildzeit der Nachreicher an der geschlossenen Welt
+    const u = !ableitungWartet(A) && !(amOrt && !A) && vor && !wacheGroesse(vor, w) ? bildZeitUrteil(vor.reihe, w.reihe, B) : null; // prettier-ignore
     if (u && u.schlechter) return `die Bildzeit stieg über das Band: ${u.vorMs.toFixed(1)} → ${u.nachMs.toFixed(1)} ms je gezeichnetes Bild, Schritt +${u.schritt} ms (98 %: ${u.unten} … ${u.oben})${nach} (Band: Schritt über ${u.toleranz} ms = ${B.toleranz} × davor und über ${B.ms} ms)`; // prettier-ignore
     return null;
 };
@@ -454,5 +461,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, tauschRueckGrund, mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, tauschRueckGrund, mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
