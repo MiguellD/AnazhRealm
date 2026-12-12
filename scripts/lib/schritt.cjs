@@ -1142,8 +1142,11 @@ function schrittAltern(map, je, jetzt) {
 // der nächste Eintrag (rein bis auf `dauern`): `ev` ist { buchstabe, zeile } (der Ruf des Machers), { zug: true|false } (ein Tausch-Akt
 // mit seinem Urteil) oder { lande: "<Betreff>" }. Rückgabe { e, zeile? } — `zeile` geht vor seine nächste Antwort
 // `autor` (werk 7): ein Name mit Ziffer ist ein Macher — für ihn gilt `sprungFehlt` an jedem Weg in einen Buchstaben
-function schrittFort(e, ev, jetzt, dauern, autor = null) {
-    const r = schrittFortRoh(e, ev, jetzt, dauern, /\d$/.test(String(autor || "")));
+// `briefe` (A73, die Briefe der Tür): jeder Weg in den Stand — Wort, Zug, Akt — liest die Zeit des eigenen Briefs (`laufStand`)
+function schrittFort(e, ev, jetzt, dauern, autor = null, briefe = null) {
+    const br = autor ? briefVon(briefe, autor) : null;
+    const bu = Math.max(Number(ev && ev.briefUm) || 0, br && !br.fremd ? Number(br.um) || 0 : 0);
+    const r = schrittFortRoh(e, bu ? { ...ev, briefUm: bu } : ev, jetzt, dauern, /\d$/.test(String(autor || "")));
     if (r.e) r.e = { ...r.e, kontakt: jetzt }; // jeder Ruf, Zug, jede Landung ist Kontakt (`schrittAus`)
     // … und ein Lebenszeichen der Kachel (`kachelStufe`), außer ein Lese-Akt: wer nur fragt, regt die Arbeit nicht
     // DIE LÜCKE IST DAS MASS DES GERÄTS (werk 6): die Zeit vom letzten Lebenszeichen bis zu diesem, solange er an DERSELBEN Aufgabe
@@ -1726,7 +1729,7 @@ function laufLuecken(s, rot = [], mutante = null, Z = null) {
 // `landeRotZuerst`) — der eigene Weg: das Urteil liest nur die K-Tafel (keine Mappe, keine Forderung), die stumme Tür hält ihn nie (er heilt
 // vielleicht gerade sie). `o.briefUm` (dasselbe Wort: „das Urteil liest den LAUF, nicht den Namen“ — platz7 bekam 19:39 „K 6 von 7 im Soll“
 // eines gestoppten Vorgängers, platz2 erbte K1–K3, FUND bcfaadd4a6): ist der Brief des Platzes jünger als die Aufgabe seines Stands, sind
-// die Blätter die eines vorigen Lebens — HALT, `schritt I` beginnt den Lauf frisch (`neuerBrief` in `schrittFortRoh`). Mutanten „stumm
+// die Blätter die eines vorigen Lebens — HALT, `schritt I` beginnt den Lauf frisch (`laufStand` in `schrittFortRoh`). Mutanten „stumm
 // geht“ (der Stand bis hier) · „Lauf blind“ (die Tafel des Vorgängers urteilt)
 // (platz7, 11.12.; FUND fec75633e1, Koordinator: „lande urteilt mit der K-Tafel einer FREMDEN Zeile“ — dreimal an einem Morgen: S-C56 STUFE
 // aus der Tafel des Vorgängers unter 5e759db489, C61 unter a3905ddb63, C3 STUFE unter 53e5142031, obwohl seine Zahl 0,502 → 0,503 schlechter
@@ -1737,6 +1740,30 @@ function laufLuecken(s, rot = [], mutante = null, Z = null) {
 function blaetterDesLaufs(B, seit, mutante = null) {
     if (mutante === "Lauf blind") return B || {};
     return Object.fromEntries(Object.entries(B || {}).filter(([, b]) => b && (Number(b.um) || 0) >= seit));
+}
+// DER LAUF BEGINNT MIT SEINEM BRIEF AN DER TÜR (werkzeug1, A73; 12.12.: 3 von 3 Toren meldeten nach einem neuen Brief den Buchstaben des
+// Laufs davor, die Mappe trug seine Tafeln, die Wache stieß „ohne Lebenszeichen“ in seinem K): ist der Brief jünger als die Aufgabe des
+// Eintrags, steht der Macher in „?“ — Buchstabe, Zeile, Verlauf, Blätter, Vorversuch und K-Runden des Laufs davor liegen in `vorig` (EINE
+// Ebene, nicht gelöscht). EIN Gesetz für jeden Leser: das Bild der Tür (`schrittBild` → Mappe, Tor, Wache, Urteil) und ihr
+// Fortschreiben (`schrittFortRoh`). Gray & Cheriton 1989 (Leases: ein Recht gilt in seiner Frist, danach fragt der Halter neu — kein
+// Leser bedient den Wert der abgelaufenen), Soll Stände aus dem Lauf davor 0. (rein) Eintrag, Brief-Zeit → Eintrag des Laufs
+let laufMutante = null; // Selbsttest: „Lauf erbt“ — der Stand reist über den Brief (der Nerv `laufErbt` feuert)
+function laufStand(e, briefUm) {
+    const bu = Number(briefUm) || 0;
+    if (!e || laufMutante === "Lauf erbt" || !(bu > (Number(e.aufgabe) || 0))) return e;
+    const { versuch, kRunden, zugSeitK, ...rest } = e; // eslint-disable-line no-unused-vars
+    const vorig = { buchstabe: e.buchstabe, zeile: e.zeile || "", aufgabe: e.aufgabe, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, ...(versuch ? { versuch } : {}), ...(kRunden ? { kRunden } : {}), bis: bu }; // prettier-ignore
+    return { ...rest, buchstabe: "?", zeile: "", seit: Math.max(bu, Number(e.seit) || 0), aufgabe: bu, versuche: 0, verlauf: "", blaetter: {}, stufen: {}, vorig }; // prettier-ignore
+}
+// DER NERV DES LAUFS (rein, O(Blätter ≤ 6), still bis zum Bruch): trägt das Bild eines Machers ein Blatt, einen Vorversuch oder eine
+// K-Runde, die vor seinem Brief entstanden, erbt der Stand den Lauf davor — Ort, Wert, Schwelle (der Brief), Täter `laufStand`
+function laufErbt(autor, s, briefUm) {
+    const bu = Number(briefUm) || 0;
+    if (!s || !bu) return "";
+    const alt = Object.entries(s.blaetter || {}).filter(([, b]) => b && (Number(b.um) || 0) < bu).map(([b]) => b); // prettier-ignore
+    if (s.versuch && (Number(s.versuch.um) || 0) < bu) alt.push("Vorversuch");
+    if (!alt.length && !((Number(s.aufgabeUm != null ? s.aufgabeUm : s.aufgabe) || 0) < bu && s.buchstabe !== "?")) return ""; // prettier-ignore
+    return `NERV laufErbt: ${autor} trägt nach seinem Brief (${new Date(bu).toISOString().slice(11, 16)}) ${alt.length ? alt.join(" · ") : `„${s.buchstabe}“`} des Laufs davor (Schwelle 0, Gray & Cheriton 1989) — Täter scripts/lib/schritt.cjs laufStand`; // prettier-ignore
 }
 // (rein, platz7, FUND fec75633e1) DER TEXT, AUS DEM `lande` „Rot zuerst“ LIEST, IST NUR DER DES EIGENEN KOPFS: mit `-m`/`-F` entsteht der Kopf
 // neu, sein Text ist Betreff oder Datei; ohne sie trägt ihn der gebaute Kopf, nur solange er nicht schon auf der Linie steht. Bis hier las
@@ -1758,7 +1785,7 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     const seit = Math.max(bu, auf);
     const s = { ...s0, blaetter: blaetterDesLaufs(s0.blaetter, seit, mutante) };
     const hh = (ms) => new Date(ms).toTimeString().slice(0, 5);
-    const kAlt = s0.blaetter && s0.blaetter.K;
+    const kAlt = (s0.blaetter && s0.blaetter.K) || (s0.vorig && s0.vorig.K); // (A73) das Bild der Tür trägt das K des Laufs davor in `vorig`
     if (!s.blaetter.K) return halt(`${kAlt ? `deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : `dein Lauf (seit ${hh(seit)}) trägt keine K-Tafel`} — \`schritt K --blatt …\` aus diesem Lauf, dann lande`, laufLuecken(s, rot, mutante).fehlt); // prettier-ignore
     if (rz) {
         const u0 = landeUrteil(s, autor, pfadAus(s.blaetter), [], "Forderung blind", (o && o.sollZeile) || []);
@@ -1887,11 +1914,12 @@ function pfadVerworfen(pfad, verworfen = []) {
 // (A18) das E kennt die Zahl der Forderungen (M) seines I: T1 zählt gegen sie („n/m“, `nutzwertRechnen`)
 const mitM = (b, roh, B) => (b === "E" && roh && typeof roh === "object" && B && B.I && Array.isArray(B.I.zeilen) ? { ...roh, mZahl: B.I.zeilen.filter((z) => Array.isArray(z) && z[0] === "M").length } : roh);
 function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
+    e = laufStand(e, ev && ev.briefUm); // (A73) ein Brief jünger als die Aufgabe: der Stand beginnt in „?“, das Vorige in `vorig`
     // `frisch`: eine neue Aufgabe — Blätter und Verlauf der alten fallen; sonst reisen sie mit, der Verlauf nimmt den Buchstaben auf
     const neu = (buchstabe, zeile, aufgabe, frisch) => {
         const alt = !frisch && e ? e : {};
         const verlauf = (alt.verlauf || "") + (SCHRITT.buchstaben.includes(buchstabe) && !(alt.verlauf || "").includes(buchstabe) ? buchstabe : ""); // prettier-ignore
-        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), ...(e && e.baum ? { baum: e.baum } : {}), verlauf, blaetter: alt.blaetter || {}, ...(alt.versuch ? { versuch: alt.versuch } : {}), ...(alt.kRunden ? { kRunden: alt.kRunden, zugSeitK: !!alt.zugSeitK } : {}), stufen: stufenFort(alt, buchstabe, jetzt) }; // prettier-ignore
+        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), ...(e && e.baum ? { baum: e.baum } : {}), ...(e && e.vorig ? { vorig: e.vorig } : {}), verlauf, blaetter: alt.blaetter || {}, ...(alt.versuch ? { versuch: alt.versuch } : {}), ...(alt.kRunden ? { kRunden: alt.kRunden, zugSeitK: !!alt.zugSeitK } : {}), stufen: stufenFort(alt, buchstabe, jetzt) }; // prettier-ignore
     };
     // ein Zug (Tausch, Studio) nach einem Soll-Ist öffnet die nächste Runde: das nächste K-Blatt ist K2, K3 (`kRundeSetzen`)
     const gezogen = (r) => (r && r.e && r.e.kRunden ? { ...r, e: { ...r.e, zugSeitK: true } } : r);
@@ -1903,8 +1931,8 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         // (platz3) auch, wenn der Brief jünger ist als die Aufgabe: ein Leben, das ohne A endete (der Koordinator stoppte platz7 9.12. nach
         // fünf Minuten), reichte P · E · K an das I des nächsten Lebens desselben Namens weiter — die Mappe trug „K 6 von 7 im Soll“ eines
         // fremden Laufs. Der Brief beginnt den Lauf (scripts/lib/mappe.cjs `laufSeit`), sein I beginnt die Aufgabe
-        const neuerBrief = b === "I" && Number(ev.briefUm) > Number((e && e.aufgabe) || 0);
-        const frisch = !e || (b === "I" && /^(A|\?$)/.test(e.buchstabe)) || neuerBrief; // (tuer3) auch nach „?“: die Lese-Akte vor dem Brief sind keine Aufgabe (patina7 an der OMEN „ohne Brief gestartet“)
+        // (werkzeug1, A73) der Brief erneuert den Stand schon oben (`laufStand` → „?“), sein I ist darum frisch
+        const frisch = !e || (b === "I" && /^(A|\?$)/.test(e.buchstabe)); // (tuer3) auch nach „?“: die Lese-Akte vor dem Brief sind keine Aufgabe (patina7 an der OMEN „ohne Brief gestartet“)
         // DAS BLATT NACHREICHEN (werk 15): ein Blatt OHNE Zeile für einen Buchstaben vor dem jetzigen hängt sich an, der Stand bleibt
         // (`schritt P --blatt "…"` aus R heraus ist kein Rückschritt nach P)
         const i = SCHRITT.buchstaben.indexOf(b);
@@ -2173,11 +2201,15 @@ function kachelHier(autor, briefe, e = null) {
 function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, nurPlaetze = false) {
     const o = {};
     const erbe = vererbtVon(briefe);
-    for (const [autor, e] of map) {
+    for (const [autor, e0] of map) {
+        // (A73) der Stand des Laufs, den der eigene Brief öffnete — derselbe für Mappe, Tor, Wache und Urteil (`laufStand`)
+        const br0 = briefVon(briefe, autor);
+        const bu = br0 && !br0.fremd ? Number(br0.um) || 0 : 0;
+        const e = laufStand(e0, bu);
         if (schrittAus(e, je, autor, jetzt) || (nurPlaetze && !kachelHier(autor, briefe, e))) continue;
         const im = jetzt - e.seit;
         const lang = im > PROZESS.altMs; // ALT: der Leitstand (werkstatt-hud `.iperka.lang`) zeichnet ihn hell
-        const prozess = prozessWunden(autor, e, je, jetzt, briefe);
+        const prozess = [...prozessWunden(autor, e, je, jetzt, briefe), laufErbt(autor, e, bu)].filter(Boolean); // (A73) der Nerv des Laufs in der Kachel
         const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
         // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
@@ -2193,7 +2225,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, nurP
             o[autor] = { buchstabe: "A", zeile: `vererbt an ${an} · ${e.buchstabe} ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax), vererbtAn: an, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang: false, alt: false, prozess: [], verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: "", kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe({ ...e, buchstabe: "A" }, jetzt) }; // prettier-ignore
             continue;
         }
-        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(briefSicht(br) || {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), ...(e.versuch ? { versuch: e.versuch } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
+        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(briefSicht(br) || {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), ...(e.versuch ? { versuch: e.versuch } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), ...(e.vorig ? { vorig: { buchstabe: e.vorig.buchstabe, aufgabeUm: e.vorig.aufgabe, bis: e.vorig.bis, blaetter: Object.keys(e.vorig.blaetter || {}).join(""), ...(e.vorig.blaetter && e.vorig.blaetter.K ? { K: { um: e.vorig.blaetter.K.um } } : {}) } } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }
@@ -2826,6 +2858,35 @@ function schrittSelbsttest() {
             const nI = schrittFortRoh(alt, { buchstabe: "I", zeile: "neu", blatt: blattText("I", "M Boot-Zeit | ≤ 46 s ; Q Few 2006 | 2–5 Bereiche ; REF | haus/a.jpg ; PROFI | Bild neben Referenz | ISO 3664 2009").roh, briefUm: 2e6 }, 3e6, {}).e || {}; // prettier-ignore
             const aI = schrittFortRoh(alt, { buchstabe: "I", zeile: "alt", briefUm: 5e5 }, 3e6, {}).e || {};
             if (Object.keys(nI.blaetter || {}).join() !== "I" || nI.kRunden || nI.aufgabe !== 3e6 || !(aI.blaetter && aI.blaetter.K) || aI.aufgabe !== 1e6) f.push(`das vorige Leben: mit jüngerem Brief ${Object.keys(nI.blaetter || {})} (Soll I) · mit älterem ${Object.keys(aI.blaetter || {})} (Soll I,K)`); // prettier-ignore
+            // (A73) DER LAUF BEGINNT MIT DEM BRIEF — für jeden Leser: /akt (Mappe, Tor, Wache) liest denselben Stand wie das Urteil. Vier
+            // Fälle: neuer Brief über altem K (Tore 0) · alte Referenz und Blätter (archiviert, nicht gelöscht) · alter Vorversuch · die
+            // Wache nach dem Neustart; die Mutante „Lauf erbt“ stellt den Vorher-Stand her (3 von 3 Toren feuern), der Nerv meldet ihn
+            {
+                const J = Date.parse("2026-12-12T10:00:00Z");
+                const T0 = J - 40 * 60e3;
+                const V = { um: T0, zeile: "vorversuch alt" };
+                const aK = { buchstabe: "K", zeile: "k alt", seit: T0, aufgabe: T0, regung: T0, versuche: 0, an: [], verlauf: "IPERK", blaetter: { I: { ...I, um: T0 }, K: { ...K2, um: T0 } }, versuch: V, kRunden: [K2] }; // prettier-ignore
+                const aA = { ...aK, buchstabe: "A", zeile: "gelandet: abc · alt", seit: J - 60e3, regung: J - 60e3, verlauf: "IPERKA" };
+                const B = { neu1: { um: J - 20 * 60e3, fuenf: { ort: "neu" } }, neu2: { um: J - 20 * 60e3, fuenf: { ort: "neu" } } };
+                const tore = (sb) => [praesentWort("neu1", sb.neu1, "Radeon"), kachelWort("neu1", sb.neu1, "Radeon"), abschlussWort("neu2", sb.neu2, "Radeon")].filter(Boolean).length; // prettier-ignore
+                const sb = schrittBild(new Map([["neu1", aK], ["neu2", aA]]), {}, J, {}, B);
+                const n = tore(sb);
+                if (sb.neu1.buchstabe !== "?" || sb.neu2.buchstabe !== "?" || n) f.push(`Lauf: neuer Brief über altem K/A steht ${sb.neu1.buchstabe}/${sb.neu2.buchstabe} mit ${n} Toren (Soll ?/? · 0)`); // prettier-ignore
+                if (Object.keys(sb.neu1.blaetter || {}).length || !/I/.test((sb.neu1.vorig || {}).blaetter || "") || !(sb.neu1.vorig.K && sb.neu1.vorig.K.um === T0)) f.push(`Lauf: Blätter/Referenz des Laufs davor ${Object.keys(sb.neu1.blaetter || {})} · archiviert ${JSON.stringify(sb.neu1.vorig)}`); // prettier-ignore
+                if (sb.neu1.versuch || sb.neu1.kRunden) f.push(`Lauf: der Vorversuch des Laufs davor steht noch (${JSON.stringify(sb.neu1.versuch)})`);
+                if (sb.neu1.prozess.some((p) => /^NERV laufErbt/.test(p))) f.push(`Nerv laufErbt feuert ohne Bruch: ${sb.neu1.prozess.join(" | ")}`);
+                // die Wache nach dem Neustart: die Tür schreibt beim ersten Ruf (schrittFort mit der Brief-Tafel) den frischen Stand, I beginnt leer
+                const w = schrittFort(aK, { buchstabe: "?" }, J, {}, "neu1", B);
+                const wi = schrittFort(aK, { buchstabe: "I", zeile: "neu" }, J, {}, "neu1", B);
+                const we = (w && w.e) || {};
+                const wie = (wi && wi.e) || {};
+                if (we.versuch || Object.keys(we.blaetter || {}).length || wie.kRunden || Object.keys(wie.blaetter || {}).some((b) => b !== "I") || wie.aufgabe !== J) f.push(`Lauf: die Tür schreibt nach dem Neustart ${we.buchstabe} ${Object.keys(we.blaetter || {})} · I ${Object.keys(wie.blaetter || {})} aufgabe ${wie.aufgabe}`); // prettier-ignore
+                laufMutante = "Lauf erbt";
+                const sm = schrittBild(new Map([["neu1", aK], ["neu2", aA]]), {}, J, {}, B);
+                const nm = tore(sm);
+                laufMutante = null;
+                if (nm !== 3 || !sm.neu1.prozess.some((p) => /^NERV laufErbt: neu1 .*Vorversuch .*Täter scripts\/lib\/schritt\.cjs laufStand/.test(p))) f.push(`Mutante „Lauf erbt“: ${nm} Tore (Soll 3) · Nerv ${sm.neu1.prozess.join(" | ").slice(0, 200)}`); // prettier-ignore
+            }
             if ((landeUrteil({ blaetter: { I, K: K1 } }, "p1", "", [], "Forderung blind") || {}).urteil !== "GRÜN") f.push("Mutante „Forderung blind“ blieb ohne Wirkung");
             const rI = schrittFortRoh({ buchstabe: "R", zeile: "", seit: 1e6, aufgabe: 1e6, versuche: 0, an: [], verlauf: "IPER", blaetter: { I } }, { buchstabe: "K", zeile: "k", blatt: { zeilen: K1.zeilen } }, 1e6, {}) || {}; // prettier-ignore
             if (/SOLL STEHT/.test(rI.zeile || "") || !/Forderung ohne K-Zeile: Boot-Zeit/.test(rI.zeile || "")) f.push(`die Antwort des K nennt die Forderung ohne Zeile nicht: ${rI.zeile || rI.fehler}`);
@@ -3606,4 +3667,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
