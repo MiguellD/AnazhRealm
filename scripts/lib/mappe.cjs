@@ -868,8 +868,13 @@ function rundenTabelle(K, runden) {
     const { sollErfuellt, richtungZeile } = require("./schritt.cjs");
     const R = runden && runden.length ? runden : [K];
     const kopf = `<tr><th>Größe</th><th>Soll</th><th>vorher</th>${R.map((_, i) => `<th>K${i + 1}</th>`).join("")}<th>Richtung</th></tr>`;
-    const zeilen = (K.zeilen || []).map((z) => {
-        const je = R.map((r) => ((r.zeilen || []).find((x) => x[0] === z[0]) || [])[3]);
+    // (platz1 A62) die Zeile hält ihren GANZEN Namen und ihre Stelle unter Gleichnamigen: drei Namen mit denselben ersten 40 Zeichen
+    // (B14e) zeigten bis hier dreimal den Wert der ersten (`find` am Namen); Mutante „Name zuerst“ (der Stand bis hier)
+    const nter = (zs, i) => zs.slice(0, i).filter((x) => x[0] === zs[i][0]).length;
+    const kz = K.zeilen || [];
+    const zeilen = kz.map((z, i) => {
+        const n = mappeMutante === "Name zuerst" ? 0 : nter(kz, i);
+        const je = R.map((r) => ((r.zeilen || []).filter((x) => x[0] === z[0])[n] || [])[3]);
         const ri = richtungZeile(z);
         const richtung = !ri ? "<td>—</td>" : `<td class="${ri.richtung === "schlechter" ? "rot" : ri.richtung === "besser" ? "gut" : ""}">${ri.richtung}${ri.imSoll ? "" : ` ${Math.floor(ri.weg * 100)} %`}</td>`; // prettier-ignore
         return `<tr><td>${esc(z[0])}</td><td>${esc(z[1])}</td><td>${esc(z[2])}</td>${je.map((v) => { const o = v == null ? null : sollErfuellt(z[1], v); return `<td class="${o === true ? "gut" : o === false ? "rot" : ""}">${esc(v == null ? "—" : v)}</td>`; }).join("")}${richtung}</tr>`; // prettier-ignore
@@ -1881,6 +1886,14 @@ function mappeSelbsttest() {
         const k1 = kZ("Fehler | ≤ 0 | 2 | 0 ; ohne Sprosse | ein Apparat-Kopf | — | —");
         const k2 = kZ("Fehler | ≤ 0 | 2 | 0 ; Zeit | ≤ 5 | 9 | 7");
         if (!k1 || !k1.ok || !k2 || k2.ok) f.push(`die Zeile K: mit „ohne Sprosse“ ${k1 && k1.ist} (Soll grün) · mit einer Zahl außer Soll ${k2 && k2.ist} (Soll rot)`);
+        // (platz1 A62, FUND 13edf86ec5) drei Namen mit denselben ersten 40 Zeichen (B14e): je Runde zeigt jede Zeile IHREN Wert
+        const kN = { zeilen: [["Boden unter der Kimm / Kimm-Himmel (y20", "≥ 1", "0", "7"], ["Boden unter der Kimm / Kimm-Himmel (y20", "≥ 1", "0", "8"], ["Boden unter der Kimm / Kimm-Himmel (y20", "≥ 1", "0", "9"]] }; // prettier-ignore
+        const nN = (t) => [...t.matchAll(/<tr><td>[^<]*<\/td><td>[^<]*<\/td><td>[^<]*<\/td><td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]).join(" ");
+        const nNa = nN(rundenTabelle(kN, [kN]));
+        mappeMutante = "Name zuerst";
+        const nNb = nN(rundenTabelle(kN, [kN]));
+        mappeMutante = null;
+        if (nNa !== "7 8 9" || nNb !== "7 7 7") f.push(`die Mappe hält gleichnamige Zeilen an ihrer Stelle: ${nNa} (Soll 7 8 9) · Mutante „Name zuerst“ ${nNb} (Soll 7 7 7)`);
         // das Paar der Welt: ohne Studio und ohne Ort der Welt „ohne“; ohne Studio AN der Welt (Tür 4496) weiter rot
         const pW = (wt) => mappeSoll({ ...sA, werktisch: wt, ort: "x" }, [], null, "", { ref: { zeile: null }, abnahme: [ab(14), ab(16)] }).find((z) => /^Paar/.test(z.soll)); // prettier-ignore
         if (!pW("ohne Studio: die Werkbank selbst").ohne || pW("ohne Studio: eingefädelt an Tür 4496").ok) f.push("das Paar der Welt gilt an der Werkbank oder fällt an der Welt");
