@@ -3160,7 +3160,9 @@ AnazhRealm.karteGangTeilen = (gang, ms, gaenge) => {
 // Karte — das Soll der Schlange (≤ 60 ms je Karte an der Radeon) liest an ihr, welcher Posten es hält → "" ohne Karte
 AnazhRealm.karteArbeitJeKarte = (buch, gebacken) => {
     if (!buch || !(gebacken > 0)) return "";
-    const g = Object.entries(buch.gang || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const g = Object.entries(buch.gang || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
     return (
         ` · Arbeit je Karte ${((buch.arbeitMs + buch.gpuMs) / gebacken).toFixed(0)} ms` +
         ` (Haupt-Faden ${(buch.arbeitMs / gebacken).toFixed(0)} · GPU ${(buch.gpuMs / gebacken).toFixed(0)}` +
