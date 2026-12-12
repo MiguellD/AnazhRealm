@@ -2816,10 +2816,12 @@ async function starte() {
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
     const gliedJetzt = () => tuerWege().modul().gliedBild(tuer.glied, Date.now()); // das offene Paar: Halter, Rest, Akte (A48)
     const tuerWeiter = () => {
-        if (tuer.halter || !tuer.reihe.length) return;
-        // DIE PACHT (A48, scripts/lib/tuer-wege.cjs `gliedWahl`): in einem offenen Paar tritt nur sein Halter ein — der Fremde wartet bis
-        // zur Freigabe oder zur Frist (`tuer.gliedUhr` weckt die Reihe an `glied.bis`)
+        // DAS BUCH DER REIHE (A60, `reiheBuchen`): jeder Wartende bucht seine Zeit auf den, der ihn hielt — die Antwort nennt ihn
         const P = tuerWege().modul();
+        P.reiheBuchen(tuer.reihe, tuer.halter, tuer.glied, Date.now());
+        if (tuer.halter || !tuer.reihe.length) return;
+        // DIE PACHT (A48, scripts/lib/tuer-wege.cjs `gliedWahl`): in einem offenen Paar tritt nur sein Halter ein, der Leser geht durch (A60) —
+        // der fremde Schreiber wartet bis zur Freigabe oder zur Frist (`tuer.gliedUhr` weckt die Reihe an `glied.bis`)
         const jetzt = Date.now();
         const i = P.gliedWahl(tuer.reihe, tuer.letzter, tuer.glied, jetzt, tuerWahl);
         if (i < 0) {
@@ -2830,8 +2832,8 @@ async function starte() {
         const a = (tuer.halter = tuer.reihe.splice(i, 1)[0]);
         tuer.letzter = a.autor;
         a.seit = Date.now();
-        const nerv = P.gliedHaelt(tuer.glied, a, a.seit);
-        if (nerv) (tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {}));
+        a.reihe = P.reiheZeile(a.seit - a.ankunft, a.halterMs);
+        for (const nerv of [P.gliedHaelt(tuer.glied, a, a.seit), P.reiheHaelt(a)]) if (nerv) (tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {})); // prettier-ignore
         a.los(true);
         // die Folge ist frei, nur ihr TAUSCH und ihr STAND nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s, ihr Stand
         // wartete auf eine lebende Welt) — fällt der Tausch, lädt sie neu; fällt der Stand, steht er beim Namen
@@ -2909,6 +2911,7 @@ async function starte() {
     // Nächste eintritt (die Seite nimmt die Rufe in ihrer Reihe, sein erster Griff kommt danach)
     const tuerAus = (a) => {
         clearTimeout(a.uhr);
+        tuerWege().modul().reiheBuchen(tuer.reihe, tuer.halter, tuer.glied, Date.now()); // der Halter bucht, bevor er geht (A60)
         if (tuer.halter === a) {
             const gabe = loopGabe(welt.lebt, a, tuer.halter);
             tuer.halter = null;
@@ -3563,7 +3566,7 @@ async function starte() {
                     if (schwarz && schwarz.mitte) schnappStand.mitte = schwarz.mitte;
                     if (bild && bild.erdbau && akt) erdbauBuch.unshift({ nr: akt.nr, autor: akt.autor, was: String(akt.was).slice(0, 80), um: Date.now(), ...bild.erdbau }), erdbauBuch.splice(8);
                     const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum, mitte) + (gu ? ` · ${gu.zeile}` : "") + wacheZeile(puls.wache) : null; // prettier-ignore
-                    res.end(JSON.stringify(Object.assign(tot ? { bildTot: tot } : {}, { ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                    res.end(JSON.stringify(Object.assign(tot ? { bildTot: tot } : {}, { ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.reihe ? { reihe: akt.reihe } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
                 // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist

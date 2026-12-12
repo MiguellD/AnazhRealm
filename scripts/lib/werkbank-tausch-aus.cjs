@@ -539,6 +539,8 @@ async function horizontZeile(datei, pose) {
 async function bildBeleg(o, pose = null) {
     const datei = o && (o.datei || (o.ergebnis && o.ergebnis.datei));
     if (!datei || typeof datei !== "string") return;
+    // die Zeile, an der die Hand das Bild in den Baum des Rufers trägt (A60, werkbank-tuer-uebergeben.cjs wacheBefehl: BILD|BLICK <pfad>)
+    console.log(`BILD ${require("path").resolve(datei)}`);
     nahtZeile(datei);
     fleckZeile(datei);
     if (pose) await horizontZeile(datei, pose);
