@@ -328,15 +328,15 @@ function luecken(q, blk) {
 // der Welt (Datei:Zeile frisch gelesen) und der Parameter des Entwurfs, der sie trägt (TDWG Darwin Core 2023: ein Vorkommen ist
 // Taxon + Location + Event, 47 Ort- und 27 Ereignis-Terme — decimalLatitude, habitat, year, month, eventTime — als Felder, nie als Prosa).
 const VORKOMMEN = [
-    { achse: "Art", dwc: "scientificName", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name", wort: /^(gattung|art|typ|sorte|spezies)$/i, name: "gattung" },
-    { achse: "Saat", dwc: "occurrenceID", datei: "stamm/feld-dsl.js", muster: /_bauSame\("studio:"/, form: "seed ?? _bauSame(\"studio:\" + name) → ov.seed", wort: /^(saat|seed|same)$/i, name: "saat" },
-    { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, etikett: /(breitengrad|längengrad|geogr)/i, name: "ort" },
-    { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, name: "kultur" },
-    { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, etikett: /(temp|niederschlag|feuchte|salz|klima|biom|taupunkt)/i, name: "biom" },
-    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr|\balter\b)/i, name: "jahr" },
-    { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, name: "saison" },
-    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, name: "t" },
-    { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, name: "naehe" },
+    { achse: "Art", dwc: "scientificName", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name", wort: /^(gattung|art|typ|sorte|spezies)$/i, haengt: /(?<![\wäöüß])(art|gattung|sorte|spezies)(?![\wäöüß])/i, name: "gattung" },
+    { achse: "Saat", dwc: "occurrenceID", datei: "stamm/feld-dsl.js", muster: /_bauSame\("studio:"/, form: "seed ?? _bauSame(\"studio:\" + name) → ov.seed", wort: /^(saat|seed|same)$/i, haengt: /(?<![\wäöüß])(saat|seed)(?![\wäöüß])/i, name: "saat" },
+    { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, etikett: /(breitengrad|längengrad|geogr)/i, haengt: /(?<![\wäöüß])(ort|lage|breite|länge)(?![\wäöüß])/i, name: "ort" },
+    { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, haengt: /(?<![\wäöüß])(kultur|region|volk|stil)(?![\wäöüß])/i, name: "kultur" },
+    { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, etikett: /(temp|niederschlag|feuchte|salz|klima|biom|taupunkt)/i, haengt: /(?<![\wäöüß])(klima|standort|biom|habitat|niederschlag)(?![\wäöüß])/i, name: "biom" },
+    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr|\balter\b)/i, haengt: /(?<![\wäöüß])(epoche|zeitalter|jahr|ära|baujahr)(?![\wäöüß])/i, name: "jahr" },
+    { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, haengt: /(?<![\wäöüß])(jahreszeit|saison|monat|tag des jahres)(?![\wäöüß])/i, name: "saison" },
+    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, haengt: /(?<![\wäöüß])(tageszeit|uhrzeit|uhr|tag(?! des jahres))(?![\wäöüß])/i, name: "t" },
+    { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, haengt: /(?<![\wäöüß])(nähe|abstand|lod|stufe)(?![\wäöüß])/i, name: "naehe" },
 ];
 
 // (rein) die Parameter eines Entwurfs mit Art: Tafel des Blocks (Bereich → Regler), Schieber der Seite (Regler), Gattungs- und Kultur-Tafeln
@@ -346,7 +346,7 @@ function vorkommenParameter(code, B) {
     if (Array.isArray(T))
         for (const e of T)
             if (Array.isArray(e)) P[e[0]] = { art: typeof e[1] === "number" && typeof e[2] === "number" ? "regler" : "konstante", quelle: "PARAMETER" + (typeof e[3] === "string" ? " „" + e[3].slice(0, 40) + "“" : "") };
-            else if (e) P[e.name || e.id] = { art: e.bereich || e.range ? "regler" : "konstante", quelle: "PARAMETER" + (e.einheit ? " „" + e.einheit + "“" : "") };
+            else if (e) P[e.name || e.id] = Object.assign({ art: e.bereich || e.range ? "regler" : "konstante", quelle: "PARAMETER" + (e.einheit ? " „" + e.einheit + "“" : "") }, typeof e.haengt === "string" && e.haengt.trim() ? { haengt: e.haengt.trim() } : {}); // prettier-ignore
     if (T && !Array.isArray(T) && typeof T === "object") for (const k of Object.keys(T)) P[k] = { art: T[k] && (T[k].bereich || T[k].range) ? "regler" : "konstante", quelle: "PARAMETER" };
     for (const m of code.matchAll(/<label>([^<]*)<input\b[^>]*\bid="([\w.-]+)"[^>]*type="?range/g)) P[m[2]] = { art: "regler", quelle: "Schieber „" + m[1].trim() + "“" };
     // die Zeilen-Tafel eines Pults: ['k', 'Etikett', min, max, …] → Regler mit Etikett
@@ -370,9 +370,11 @@ function vorkommen(q, B, code = "", hand = null) {
     const achsen = VORKOMMEN.map((a) => {
         const welt = leserOrt(a);
         const etikett = (n) => (P[n].quelle.match(/„([^“]*)“/) || [])[1] || "";
-        const namen = Object.keys(P).filter((n) => a.wort.test(n) || P[n].achse === a.achse || (a.etikett && a.etikett.test(etikett(n))));
+        // A78 das Feld `haengt` eines Parameters ist sein Term-Satz (Darwin Core: jedes Feld bindet an einen Term) — er trägt jede Achse, die er nennt
+        const haengtAn = (n) => !!(P[n].haengt && a.haengt.test(P[n].haengt));
+        const namen = Object.keys(P).filter((n) => a.wort.test(n) || P[n].achse === a.achse || haengtAn(n) || (a.etikett && a.etikett.test(etikett(n))));
         for (const n of namen) if (!P[n].achse && !(P[n].hand && P[n].art !== "welt")) Object.assign(P[n], { art: "welt", achse: a.achse });
-        const traeger = namen.filter((n) => P[n].achse === a.achse);
+        const traeger = namen.filter((n) => P[n].achse === a.achse || (haengtAn(n) && P[n].art === "welt"));
         let zustand = traeger.length ? "trägt" : "Lücke";
         if (!traeger.length && a.achse === "Saat" && q.saat) zustand = "nah";
         if (!traeger.length && a.achse === "Tageszeit" && q.uhr) zustand = "nah";
@@ -394,6 +396,7 @@ function vorkommenHaelt(v, wer = "?") {
     for (const [n, e] of Object.entries(v.parameter)) {
         if (!["welt", "regler", "konstante"].includes(e.art)) riss.push("Parameter " + n + " ohne Art (" + e.art + ")");
         else if (e.art === "welt" && !v.achsen.some((a) => a.achse === e.achse)) riss.push("Welt-Parameter " + n + " ohne Achse");
+        if (e.haengt && !e.hand && !v.achsen.some((a) => a.entwurf.includes(n))) riss.push("Parameter " + n + " hängt an „" + e.haengt.slice(0, 40) + "“ ohne Achse");
     }
     return riss.length ? "NERV vorkommen " + wer + ": " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 (Darwin Core 2023: jedes Feld eines Vorkommens hat einen Term) · Täter scripts/lib/entwurf-saug.cjs VORKOMMEN" : null;
 }
@@ -403,7 +406,7 @@ function bindungMit(alt, g, v) {
     const b = Object.assign({ entwurf: g }, alt || {});
     const par = {};
     for (const [n, h] of Object.entries((b.parameter && typeof b.parameter === "object" && b.parameter) || {})) if (h && h.aus !== "Aufsauger") par[n] = Object.assign({}, h, !h.achse && v.parameter[n] && v.parameter[n].achse ? { achse: v.parameter[n].achse } : {}); // prettier-ignore
-    for (const [n, e] of Object.entries(v.parameter)) if (!par[n]) par[n] = Object.assign({ art: e.art }, e.achse ? { achse: e.achse } : {}, { quelle: e.quelle, aus: "Aufsauger" });
+    for (const [n, e] of Object.entries(v.parameter)) if (!par[n]) par[n] = Object.assign({ art: e.art }, e.achse ? { achse: e.achse } : {}, e.haengt ? { haengt: e.haengt, achsen: v.achsen.filter((a) => a.entwurf.includes(n)).map((a) => a.achse) } : {}, { quelle: e.quelle, aus: "Aufsauger" }); // prettier-ignore
     b.parameter = par;
     b.vorkommen = {};
     for (const a of v.achsen) b.vorkommen[a.achse] = { zustand: a.zustand, dwc: a.dwc, welt: a.welt, entwurf: a.entwurf, vorschlag: a.vorschlag };
@@ -2024,6 +2027,12 @@ function selbsttest() {
     pruef("Nerv vorkommen feuert: Achse ohne Leser, Parameter ohne Art, Welt-Parameter ohne Achse (3 Risse, Täter VORKOMMEN)", /NERV vorkommen probe: 3 Riss.*Täter .*VORKOMMEN/.test(vorkommenHaelt(vb, "probe") || ""), String(vorkommenHaelt(vb, "probe"))); // prettier-ignore
     const bh = bindungMit({ weg: "Hand", parameter: { gattung: { art: "welt", feld: "Hand" } } }, "probe", vk);
     pruef("Bindung: die Hand-Zeile bleibt, das Vorkommen ergänzt saat, doy und 9 Achsen", bh.weg === "Hand" && bh.parameter.gattung.feld === "Hand" && bh.parameter.saat.art === "welt" && bh.parameter.doy.achse === "Jahreszeit" && Object.keys(bh.vorkommen).length === VORKOMMEN.length, JSON.stringify(Object.keys(bh.parameter))); // prettier-ignore
+    // A78 `haengt` trägt: „Klima · Jahreszeit · Tageszeit“ trägt drei Achsen, „Zeit (Stunden bis Monate): Welt-Uhr t“ die Tageszeit, nie die Jahreszeit; ein Satz ohne Achse reißt den Nerv
+    const vh = vorkommen(saugQuelltext(""), { K: { PARAMETER: [{ name: "temperatur", bereich: [-5, 38], haengt: "Klima · Jahreszeit · Tageszeit" }, { name: "stunden", bereich: [0, 2400], haengt: "Zeit (Stunden bis Monate): Welt-Uhr t" }, { name: "korn", bereich: [1, 9], haengt: "Ort · Gestein" }, { name: "x", bereich: [0, 1], haengt: "Gestein" }] } }); // prettier-ignore
+    const vt = (n) => vh.achsen.find((a) => a.achse === n).entwurf;
+    pruef("haengt: temperatur trägt Standort+Jahreszeit+Tageszeit, stunden nur Tageszeit, korn Ort, Epoche leer, „Gestein“ allein reißt den Nerv (1 Riss)", vt("Standort").includes("temperatur") && vt("Jahreszeit").join() === "temperatur" && vt("Tageszeit").join() === "temperatur,stunden" && vt("Ort").join() === "korn" && !vt("Epoche").length && /1 Riss.*x hängt an „Gestein“ ohne Achse/.test(vorkommenHaelt(vh, "probe") || ""), JSON.stringify(vh.achsen.map((a) => a.achse + ":" + a.entwurf.join("+"))) + " " + vorkommenHaelt(vh, "probe")); // prettier-ignore
+    const bhg = bindungMit(null, "probe", vh);
+    pruef("Bindung trägt haengt und die Achsen des Satzes (temperatur → Standort, Jahreszeit, Tageszeit)", bhg.parameter.temperatur.haengt === "Klima · Jahreszeit · Tageszeit" && bhg.parameter.temperatur.achsen.join() === "Standort,Jahreszeit,Tageszeit", JSON.stringify(bhg.parameter.temperatur)); // prettier-ignore
     return fall;
 }
 
