@@ -4266,10 +4266,27 @@ class AnazhRealm_stoff_material {
                         { name: "k", type: "float" },
                     ],
                 });
+            // DER KÖRPER DES LAGERS TRÄGT KEINE BANK (B20, gelaende-core `lagerAusbissO`, dasselbe Gesetz wie Ecke und Punkt): wo
+            // der Erzkörper die Fläche schneidet, gehen Bank, Kante, Korn und Wand-Relief des Nebengesteins zur 1 — der Gang ist EIN
+            // Körper im Ton seines Stoffs (die Ecke trägt ihn schon), sein Rand folgt dem Kontakt; voll ab Ausbiss ½ (das Maß von
+            // `felsBoden` und `lagerFelsHaelt`). Bis hier liefen die Bänke als Treppe quer über den Quarz. Das Fels-Gewicht hebt der
+            // Ausbiss hier NICHT (verworfen 12.12.: das Fein dunkelte den Quarz, ΔE00 10,4 → 8,4). USGS OF 1984-0096: Gossan ohne Boden.
+            const _lagerU = (f) => _geoU((g) => f(GK.lagerKoerperU(g)));
+            const _lagerK = {
+                steil: _lagerU((k) => k.steil),
+                maechtig: _lagerU((k) => k.maechtig),
+                abstand: _lagerU((k) => k.abstand),
+                welle: _lagerU((k) => k.welle),
+                welleL: _lagerU((k) => k.welleL),
+                aus: _lagerU((k) => k.aus),
+            };
+            const _lagerFrei = felsImVertex
+                ? _T.min(1, GK.lagerAusbissO(_O, _geo, _lagerK, wp.x, wp.y, wp.z).mul(_lagerU((k) => 2 * k.an)))
+                : _T.float(0);
             const _feinV4 = AnazhRealm._zweig4TSL(_T)(
                 _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
                 _gate
-            );
+            ).mul(_T.float(1).sub(_lagerFrei));
             const _feinV = _feinV4.xyz.add(1);
             // DER KÖRPER DER WAND reist als HÖHE (m) an die Normale des Bodens (`_baseN`): mit dem Gewicht des Felsens und der
             // Blende der Bänke (`fern`); die Spanne des Gesetzes an der Lage des Orts hält der Nerv `felsReliefHaelt`
