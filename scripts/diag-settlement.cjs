@@ -5544,9 +5544,7 @@ hauptLauf(async () => {
                                         if (fernFehl.length < 4)
                                             fernFehl.push([x, y, z, hub].map((v) => Math.round(v * 100) / 100));
                                     }
-                                    let t = (st - GG.rockLo) / (GG.rockHi - GG.rockLo);
-                                    t = t < 0 ? 0 : t > 1 ? 1 : t;
-                                    if (t * t * (3 - 2 * t) + w.schutt[i] < 0.5) {
+                                    if (globalThis.__gelaendeCore.felsFrei(st) + w.schutt[i] < 0.5) {
                                         wiese++;
                                         if (fehl.length < 6)
                                             fehl.push(

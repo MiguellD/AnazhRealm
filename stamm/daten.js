@@ -662,8 +662,7 @@ class AnazhRealm_daten {
         return this._einmal(
             "TERRAIN_GEOLOGY",
             Object.freeze({
-                rockLo: 0.42, // ab dieser Steile (≈55°) beginnt der Fels
-                rockHi: 0.7, // ab hier (≈73°) voll Fels (die Klippe/der Grat)
+                // die Freilegung des Felses (35° → 45°) ist EIN Gesetz im Kern: gelaende-core `felsFrei` (B19)
                 // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt (gelaende-core `hoehe(…, aus).schutt`: der Abschnitt
                 // Schutthang der Treppe × Stil), nie nach der Steile der Masche — `schutt` sein Gewicht im Vertex (`_felsStoff`, an
                 // `aSchutt` weitergereicht, der Detail-Term legt sein Korn auf). Das Gesetz fragt der Chunk nur, wo ein Vertex unter

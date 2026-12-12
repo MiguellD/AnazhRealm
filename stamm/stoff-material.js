@@ -2688,7 +2688,7 @@ class AnazhRealm_stoff_material {
         const HU = this.state.hydroSurfaceUniforms;
         if (!HU || !HU.eisSchnee)
             throw new Error("Boden-Stoff: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
-        const FN = AnazhRealm.FELS_STOFF.netz;
+        const FF = globalThis.__gelaendeCore.FELS_FREI_ST;
         const schneeAnteil = T.smoothstep(
             HU.eisSchnee.x,
             HU.eisSchnee.y,
@@ -2696,7 +2696,7 @@ class AnazhRealm_stoff_material {
         );
         const felsW = T.max(
             T.float(1).sub(nZ4.w),
-            T.smoothstep(FN.rockLo, FN.rockHi, T.float(1).sub(nLokal.y)).add(fZ4.w)
+            T.smoothstep(FF[0], FF[1], T.float(1).sub(nLokal.y)).add(fZ4.w)
         ).clamp(0, 1);
         // DER SCHNEE WEICHT UNTER DER DECKE (A12, zweite Hälfte; EN 1991-1-3: der Schnee liegt auf dem Dach, der Grund darunter trägt
         // keinen): das Gewicht × die Überdachung (`_offenerHimmel`: die Reihe der Decken im Umkreis, das Gesetz des Kerns
@@ -4082,7 +4082,9 @@ class AnazhRealm_stoff_material {
             // STEILE ∈ [0,1] aus der ROHEN Geometrie-Normale (NICHT der geflatteten
             // Shading-Normale, die `normalWorld` im Farb-Knoten trägt) = die echte Hangneigung.
             const _steep = _T.float(1.0).sub(_T.normalWorldGeometry.y).clamp(0.0, 1.0);
-            const _rockSteil = _T.smoothstep(_T.float(G.rockLo), _T.float(G.rockHi), _steep);
+            // die Freilegung des Kerns (gelaende-core `felsFrei`, B19: 35° → 45°), EINE Kurve mit Ecke, Punkt und Schnee
+            const _FF = globalThis.__gelaendeCore.FELS_FREI_ST;
+            const _rockSteil = _T.smoothstep(_T.float(_FF[0]), _T.float(_FF[1]), _steep);
             // im Schnitt eines Edits nur im R (`felsProfil`, relief6): der Chunk trägt das Profil, die Ferne kein Edit
             const _rockW = felsImVertex ? _rockSteil.mul(this._bodenStufenKnoten().felsProfil) : _rockSteil;
             // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
