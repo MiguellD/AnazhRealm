@@ -4453,6 +4453,48 @@ class AnazhRealm_studio_bruecke {
         this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
         return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(performance.now() - t0)} ms`; // prettier-ignore
     }
+    // DER LESER DER PALETTE (B19, GEMERKT_LESER.BODEN_FARBE): die Palette ist NUR Farbe — gebacken in die Farben der Chunks (der
+    // Werker, `attachFieldColors` aus `state.bodenPalette`), die Ferne und den Stein-Stoff (`FELS_STOFF` liest das Gedächtnis selbst).
+    // Bis hier lief der ganze Boden-Leser `_bodenNeu`: Saat-Lagen `gelaende.*`, Erdbau, Erbgut, Gras, Dichte und ein neues Programm
+    // des Bodens (Stoff-Kompilat, längstes Bild 4 168 ms) — Bauten auf dem Grat standen danach anders oder nicht mehr. Jetzt geht
+    // ein Delta an den Werker, der Gitter-Speicher (er trägt die alten Farben) fällt, die Chunks gehen in den Neubau-Satz, den der
+    // Takt in Scheiben schneidet, der Blick zuerst. RAIL (Google 2015): ein Bild ≤ 50 ms; Nielsen 1993: Antwort ≤ 10 s.
+    _bodenFarbeNeu(id) {
+        const st = this.state;
+        const t0 = performance.now();
+        const M = this._saatGedaechtnis;
+        const vor = { saat: M ? M.je.size : 0, erdbau: !!this._erdbauGemerkt, gras: st.grassDirtyChunks ? st.grassDirtyChunks.size : 0 }; // prettier-ignore
+        this._voxelZustandPost({ type: "state-update", delta: { bodenPalette: AnazhRealm.BODEN_FARBE } });
+        const mc = st.voxelMeshCache;
+        if (mc) {
+            for (const v of mc.values()) this._bodenFrei(v);
+            mc.clear();
+        }
+        const vc = st.voxelChunks || new Map();
+        const D = st.dirtyVoxelChunks || (st.dirtyVoxelChunks = new Set());
+        for (const k of vc.keys()) D.add(k);
+        this._weltRegt(true);
+        this._fernMemoGen = (this._fernMemoGen | 0) + 1;
+        if (st.fernRing) this._fernRingNeuBestellen(st.fernRing);
+        const nach = { saat: M ? M.je.size : 0, erdbau: !!this._erdbauGemerkt, gras: st.grassDirtyChunks ? st.grassDirtyChunks.size : 0 }; // prettier-ignore
+        const riss = AnazhRealm.bodenFarbeTauschHaelt(vor, nach);
+        if (riss) this._bruchMelden(`NERV bodenFarbeTauschHaelt · ${riss} · Schwelle 0 · Täter: stamm/studio-bruecke.js _bodenFarbeNeu`); // prettier-ignore
+        this._bodenNeuLauf = {
+            kern: id,
+            seit: Date.now(),
+            chunks: [...vc.keys()],
+            schirm: 0,
+            hydro: "steht",
+            stoff: 0,
+        };
+        return `${vc.size} Chunks neu gefärbt (Takt in Scheiben, Blick zuerst) · Ferne neu · Saat, Erdbau, Gras, Stoff stehen · ${Math.round(performance.now() - t0)} ms`; // prettier-ignore
+    }
+    // DER NERV DES PALETTEN-TAUSCHS (rein, O(1)): die Palette ist Farbe — die Saat-Lagen, der Erdbau und das Gras (aus ihnen stehen
+    // Bauten und Wuchs) sind vor und nach ihrem Leser dieselben. null oder der Riss mit Feld, vorher → jetzt
+    static bodenFarbeTauschHaelt(vor, nach) {
+        for (const k of ["saat", "erdbau", "gras"]) if (vor[k] !== nach[k]) return `${k} ${vor[k]} → ${nach[k]}`;
+        return null;
+    }
     // WIE WEIT DER BODEN NACH SEINEM TAUSCH STEHT (`_bodenNeu`; der Leser der Folge und jedes Machers, `/akt` → `lies`): die Chunks
     // des Tauschs, die noch im Neubau-Satz warten, und die Sekunden seit ihm — „neu“ heißt eingebaut aus dem neuen Buch
     _bodenNeuStand() {
@@ -8743,7 +8785,7 @@ AnazhRealm.tierMemoOhneAbleitung = (texte, memo) => {
 // DIE GRENZE DES RUFS ZUR RUFZEIT (`_rufHalter`, laut in jeder Antwort eines Tauschs mit Ruf): was weder Text noch Linse sieht
 // DIE LESER DER GEDÄCHTNISSE DER SEITE (B19, `_seiteGemerkt`): je Gedächtnis unter der Identität eines Kerns der Leser, der ableitet,
 // was es gebacken hat — die Boden-Palette sitzt in Chunks, Fern-Ring und Boden-Stoff, `_bodenNeu` baut sie am Ort neu
-AnazhRealm.GEMERKT_LESER = Object.freeze({ BODEN_FARBE: "_bodenNeu" });
+AnazhRealm.GEMERKT_LESER = Object.freeze({ BODEN_FARBE: "_bodenFarbeNeu" });
 AnazhRealm.RUF_GRENZE =
     "Grenze: ein Closure, das den Namensraum selbst über seinen Ruf hinaus fängt, sieht kein Text, die Linse sieht nur Felder";
 // Die Wirts-Zeilen der Arten mit Wirts-Verben (synchron vor dem Buch, Lockstep); jede andere Art bringt ihre Zeile im Buch
