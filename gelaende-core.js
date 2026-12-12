@@ -8005,6 +8005,397 @@
         const I = K.niederschlagMm / (t > 1 ? t : 1);
         return glatt(MOOS.martonne[0], MOOS.martonne[1], I) * (O.wuchs ? O.wuchs.oase : 1);
     }
+    // DER TRIEB DES POLSTERS (B15b, der freie Entwurf moos 11.12.: die Gesetze 1–4 seines Rezepts als reine Funktionen, zahlengleich
+    // am Abgleich `scripts/lib/entwurf-abgleich.cjs moos` an 100 Punkten): (1) der Trieb ist ein Körper — ein Stämmchen mit 31–37
+    // Blättchen im Goldenen Winkel, oben die Knospe, unten angedrückt (`moosTriebBlatt`, `moosTriebGeometrie`); (2) Licht im Polster —
+    // das Himmelslicht fällt mit der Tiefe d unter der Spitze nach Beer-Lambert e^(−k·d), das durchfallende Licht ist gelbgrün, solange
+    // das Blättchen lebt (`moosLicht`); (3) Wachstum nur an der Spitze — die Farbe ist eine Funktion des Abstands zur Spitze: jung, reif,
+    // alt, unter 1,45 cm tot (`moosAlter`); (4) das Polster ist ein Klon — die Hülle t = H·√(1 − r²/R²), die Triebe stehen auf ihrer
+    // Normalen (`moosPolsterHuelle`, `moosPolster`). Einheit cm wie im Entwurf; `cm` führt in Meter der Welt.
+    // Quelle: Smith Merrill 2007 (Flora of North America Bd. 27, Polytrichum: Trieb 1–10 cm) · Entwurf: Trieb 3,6 cm, Zelle 0,3 cm.
+    const MOOS_TRIEB = Object.freeze({
+        cm: 0.01,
+        laenge: 3.6,
+        band: Object.freeze([1, 10]),
+        blaetter: Object.freeze([31, 37]),
+        winkel: 2.39996, // rad, der Goldene Winkel der Blattstellung
+        sorten: 7,
+        zelle: 0.3,
+        // das Nahfeld der Welt: im Kreis nahM (m) um das Auge trägt eine Ecke mit Normale ≥ steile ein Polster mit der Dichte der
+        // Decke (`moosPolsterDichte`: dieselbe Rampe, die die Fuge schließt), höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb:
+        // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
+        nahM: 4,
+        zelleAugeM: 0.5,
+        steile: 0.6,
+        triebeNah: 1800,
+        bauMs: 100, // ms, der Bau eines Orts am Auge hält kein Bild länger (Nielsen 1993: 0,1 s gilt als sofort)
+        // DER SPOROPHYT (die Kapsel auf dem Stiel, der Entwurf `buildSporo`): fünf Vorlagen L Stiel (cm) · incl Neigung der Kapsel
+        // (rad) · cal Haube; ein Polster ist weiblich mit `fertil`, dort trägt ein Trieb im Kern (0,85 R) mit `sporoP` seine Kapsel.
+        // Band des Stiels 3–9 cm: Polytrichum commune 5–9 cm, P. juniperinum (1–)3–5, Polytrichastrum formosum 3–6 (FNA Bd. 28)
+        sporo: Object.freeze([{ L: 4.2, incl: 0.25, cal: true }, { L: 5.0, incl: 1.05, cal: false }, { L: 4.6, incl: 1.35, cal: false }, { L: 3.6, incl: 0.4, cal: true }, { L: 5.4, incl: 0.9, cal: false }]), // prettier-ignore
+        seta: Object.freeze([3, 9]),
+        fertil: 0.35,
+        sporoP: 0.05,
+        // die Palette des Entwurfs (linear): jung · reif · alt · tot · Spitze · Durchlicht lebend · Durchlicht tot, `green` cm bis tot, `occK` 1/cm
+        farbe: Object.freeze({ young: [0.15, 0.26, 0.035], mature: [0.03, 0.085, 0.016], old: [0.065, 0.055, 0.018], dead: [0.045, 0.028, 0.014], tip: [0.12, 0.05, 0.02], transG: [0.28, 0.46, 0.05], transB: [0.22, 0.1, 0.025], green: 1.45, occK: 1.35 }), // prettier-ignore
+    });
+    // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
+    // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
+    function moosPolsterDichte(m) {
+        return glatt(MOOS.decke[0], MOOS.decke[1], m);
+    }
+    // (rein) die Sorte v ∈ [0, 7) des Triebs: die Parameter, mit denen der Entwurf seine sieben Vorlagen baut
+    function moosTriebSorte(v) {
+        return { leafN: 31 + ((v * 3) % 7), dMax: 1.95, green: 1.45, spread: 1.08 + 0.07 * (v % 4), recurve: 0.35 + 0.08 * (v % 5), leafLen: 0.5 + 0.035 * (v % 5), leafW: 0.052, cup: 0.5, bend: 0.08 + 0.05 * (v % 3) }; // prettier-ignore
+    }
+    // (rein) der Zufall des Entwurfs (mulberry32), damit Kern und Entwurf dieselbe Folge ziehen
+    function moosZufall(a) {
+        return function () {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    const moosMix = (a, b, t) => a + (b - a) * t;
+    // (rein) GESETZ 1: das Blättchen i von N am Trieb der Sorte o — d Abstand zur Spitze (cm), t Ort am Stämmchen, phi Azimut im
+    // Goldenen Winkel, theta Abstand vom Stämmchen, len Länge, rec Rückbiegung, W Breite; rg zieht fünf Zahlen je Blättchen
+    function moosTriebBlatt(i, N, o, rg) {
+        const fi = i / (N - 1);
+        const d = o.dMax * Math.pow(fi, 1.3) + 0.015;
+        const t = 1 - d / MOOS_TRIEB.laenge;
+        const phi = i * MOOS_TRIEB.winkel + (rg() - 0.5) * 0.3;
+        const youth = glatt(0, 0.5, d);
+        let theta, len, rec;
+        let W = o.leafW * (0.9 + 0.2 * rg());
+        if (d < o.green) {
+            theta = moosMix(0.1, o.spread, glatt(0.02, 0.6, d)) + (rg() - 0.5) * 0.18;
+            len = o.leafLen * (0.3 + 0.7 * youth) * (0.88 + 0.24 * rg());
+            rec = o.recurve * youth * (0.7 + 0.6 * rg());
+        } else {
+            theta = moosMix(o.spread * 0.85, 0.3, glatt(o.green, o.green + 0.7, d)) + (rg() - 0.5) * 0.25;
+            len = o.leafLen * (0.55 + 0.4 * rg());
+            rec = -0.25 + 0.5 * rg();
+            W *= 0.8;
+        }
+        return { d, t, phi, theta, len, rec, W };
+    }
+    // (rein) GESETZ 3: die Albedo eines Blättchens im Abstand d (cm) zur Spitze — jung → reif → alt → tot (P die Palette)
+    function moosAlter(d, P = MOOS_TRIEB.farbe) {
+        const a = glatt(0.04, 0.55, d);
+        const b = glatt(P.green * 0.75, P.green * 1.1, d);
+        const c = glatt(P.green * 1.1, P.green * 1.6, d);
+        const o = [0, 0, 0];
+        for (let k = 0; k < 3; k++) o[k] = moosMix(moosMix(moosMix(P.young[k], P.mature[k], a), P.old[k], b), P.dead[k], c);
+        return o;
+    }
+    // (rein) GESETZ 2: das Licht im Polster an der Tiefe d (cm) und dem Ort quer im Blättchen au (0 Rippe … 1 Rand) — occ der Anteil
+    // des Himmels (Beer-Lambert, geklemmt ≥ 0,035), live das Leben, tr das durchfallende Licht je Kanal
+    function moosLicht(d, au, P = MOOS_TRIEB.farbe) {
+        const live = 1 - glatt(P.green * 0.85, P.green * 1.3, d);
+        const g = 1 + 0.5 * (1 - glatt(0, 0.5, d));
+        const q = moosMix(1, 0.65, glatt(0, 0.6, au));
+        const tr = [0, 0, 0];
+        for (let k = 0; k < 3; k++) tr[k] = moosMix(P.transB[k], P.transG[k] * g, live) * q;
+        const occ = Math.min(1, Math.max(0.035, Math.exp(-d * P.occK)));
+        return { occ, live, tr };
+    }
+    // (rein) GESETZ 4: die Höhe (cm) der Polster-Hülle am Ort (x, z) aus den Kolonien kol [{ x, z, R, Hc }] — t = Hc·√(1 − r²/R²), die
+    // Hüllen verschmelzen in der 4-Norm; ny die Steile des Grunds (das Polster nur auf flachem, stabilem Grund)
+    function moosPolsterHuelle(x, z, kol, ny) {
+        let acc = 0;
+        for (const c of kol) {
+            const dx = x - c.x;
+            const dz = z - c.z;
+            const r2 = dx * dx + dz * dz;
+            if (r2 >= c.R * c.R) continue;
+            const t = c.Hc * Math.sqrt(1 - r2 / (c.R * c.R));
+            acc += t * t * t * t;
+        }
+        if (acc === 0) return 0;
+        return Math.pow(acc, 0.25) * glatt(0.35, 0.62, ny);
+    }
+    // (rein) die Farbe eines Punkts am Trieb (d Tiefe cm, l Ort längs des Blättchens, u quer: −1 … 1 Blatt, 2 Stämmchen) — Albedo des
+    // Alters mal Himmel des Polsters; das Gegenlicht trägt die EINE Licht-Kette des Laubs (`_laubLichtStoff`, phyto-core `laubDurchlass`)
+    function moosTriebFarbe(d, l, u, P = MOOS_TRIEB.farbe) {
+        const au = Math.abs(u);
+        if (u > 1.5) {
+            const occ = Math.min(1, Math.max(0.03, Math.exp(-d * P.occK)));
+            return [0.05 * occ, 0.022 * occ, 0.01 * occ];
+        }
+        const alb = moosAlter(d, P);
+        const L = moosLicht(d, au, P);
+        const rippe = moosMix(1.3, 0.8, glatt(0, 0.55, au));
+        const spitze = glatt(0.8, 1, l) * 0.7;
+        const o = [0, 0, 0];
+        for (let k = 0; k < 3; k++) o[k] = moosMix(alb[k] * rippe, P.tip[k], spitze) * L.occ;
+        return o;
+    }
+    // (rein) eine Röhre um die Punkte pts (cm) wie im Entwurf: Tangente aus der Mitten-Differenz, die Normale nachgeführt, je Ring
+    // `seiten` Ecken mit Radius rad(t, a) und Farbe farbe(t, a); ecke(x, y, z, rgb) legt eine Ecke, I die Dreiecke
+    function moosRoehre(pts, seiten, rad, farbe, ecke, I) {
+        const n = pts.length;
+        const T = pts.map((p, i) => {
+            const a = pts[Math.max(0, i - 1)];
+            const b = pts[Math.min(n - 1, i + 1)];
+            const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            const l = Math.hypot(d[0], d[1], d[2]) || 1;
+            return [d[0] / l, d[1] / l, d[2] / l];
+        });
+        let nr = Math.abs(T[0][1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        let erste = -1;
+        for (let i = 0; i < n; i++) {
+            const t = T[i];
+            const dn = nr[0] * t[0] + nr[1] * t[1] + nr[2] * t[2];
+            nr = [nr[0] - t[0] * dn, nr[1] - t[1] * dn, nr[2] - t[2] * dn];
+            const nn = Math.hypot(nr[0], nr[1], nr[2]) || 1;
+            nr = [nr[0] / nn, nr[1] / nn, nr[2] / nn];
+            const b = [t[1] * nr[2] - t[2] * nr[1], t[2] * nr[0] - t[0] * nr[2], t[0] * nr[1] - t[1] * nr[0]];
+            const u = n > 1 ? i / (n - 1) : 0;
+            const p = pts[i];
+            for (let k = 0; k < seiten; k++) {
+                const a = (k / seiten) * Math.PI * 2;
+                const r = rad(u, a);
+                const ca = Math.cos(a) * r;
+                const sa = Math.sin(a) * r;
+                const e = ecke(p[0] + nr[0] * ca + b[0] * sa, p[1] + nr[1] * ca + b[1] * sa, p[2] + nr[2] * ca + b[2] * sa, farbe(u, a)); // prettier-ignore
+                if (erste < 0) erste = e;
+            }
+        }
+        for (let i = 0; i < n - 1; i++)
+            for (let k = 0; k < seiten; k++) {
+                const a = erste + i * seiten + k;
+                const b = erste + i * seiten + ((k + 1) % seiten);
+                I.push(a, a + seiten, b, b, a + seiten, b + seiten);
+            }
+    }
+    // (rein) die Geometrie EINES Sporophyten der Vorlage v ∈ [0, 5) (Saat seed) in Metern, y = Wuchsrichtung: der Stiel (Seta, 16
+    // Glieder, 5 Seiten), oben in die Neigung incl gebogen, die vierkantige Kapsel (0,42 cm, 12 Seiten), die Haube (Calyptra) über ihr
+    // — Maße und Farben des Entwurfs `buildSporo`; die Farbe je Ecke ist die Albedo, das Gegenlicht trägt die Licht-Kette des Laubs
+    function moosSporophytGeometrie(v, seed) {
+        const o = MOOS_TRIEB.sporo[v];
+        const rg = moosZufall(seed);
+        const s = MOOS_TRIEB.cm;
+        const P = [];
+        const C = [];
+        const I = [];
+        const ecke = (x, y, z, c) => {
+            P.push(x * s, y * s, z * s);
+            C.push(c[0], c[1], c[2]);
+            return P.length / 3 - 1;
+        };
+        const mix3 = (a, b, t) => [moosMix(a[0], b[0], t), moosMix(a[1], b[1], t), moosMix(a[2], b[2], t)];
+        const norm = (a) => {
+            const l = Math.hypot(a[0], a[1], a[2]) || 1;
+            return [a[0] / l, a[1] / l, a[2] / l];
+        };
+        // der Stiel: aufrecht, ein Hauch Schwanken, im oberen Fünftel in die Neigung der Kapsel
+        const az = rg() * 6.283;
+        const dx = Math.cos(az);
+        const dz = Math.sin(az);
+        const glieder = 16;
+        let dir = norm([0.05 * dx, 1, 0.05 * dz]);
+        const seta = [[0, 0, 0]];
+        let p = [0, 0, 0];
+        for (let i = 1; i <= glieder; i++) {
+            const t = i / glieder;
+            const biege = t > 0.82 ? o.incl / ((1 - 0.82) * glieder) : 0.02 * Math.sin(t * 6);
+            dir = norm([dir[0] + dx * biege, dir[1], dir[2] + dz * biege]);
+            p = [p[0] + (dir[0] * o.L) / glieder, p[1] + (dir[1] * o.L) / glieder, p[2] + (dir[2] * o.L) / glieder];
+            seta.push(p);
+        }
+        moosRoehre(seta, 5, (t) => 0.013 * (1 - 0.25 * t), (t) => {
+            const alb = mix3([0.08, 0.02, 0.007], [0.26, 0.12, 0.025], t);
+            const occ = moosMix(0.25, 1, glatt(0, 0.35, t));
+            return [alb[0] * occ, alb[1] * occ, alb[2] * occ];
+        }, ecke, I); // prettier-ignore
+        // die Kapsel: längs der letzten Richtung, vierkantig im Bauch (die 4-Norm des Kreises)
+        const ax = dir;
+        const top = p;
+        const cl = 0.42;
+        const prof = (t) => (t < 0.12 ? moosMix(0.016, 0.07, glatt(0, 0.12, t)) : t < 0.78 ? 0.074 + 0.006 * Math.sin(3 * t) : moosMix(0.074, 0.01, glatt(0.78, 1, t))); // prettier-ignore
+        const sq = (a) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4), 0.25);
+        const kap = [];
+        for (let i = 0; i <= 10; i++) kap.push([top[0] + ax[0] * cl * (i / 10), top[1] + ax[1] * cl * (i / 10), top[2] + ax[2] * cl * (i / 10)]); // prettier-ignore
+        moosRoehre(kap, 12, (t, a) => prof(t) * (t > 0.15 && t < 0.78 ? sq(a) * 0.88 : 1), (t) => {
+            const alb = mix3([0.11, 0.09, 0.03], [0.2, 0.1, 0.03], glatt(0.6, 1, t));
+            return mix3(alb, [0.3, 0.07, 0.02], glatt(0.85, 0.95, t));
+        }, ecke, I); // prettier-ignore
+        // die Haube (junge Kapsel): ein behaarter Kegel über der Kapsel
+        if (o.cal) {
+            const hl = cl + 0.22;
+            const hb = [top[0] - ax[0] * 0.12, top[1] - ax[1] * 0.12, top[2] - ax[2] * 0.12];
+            const hau = [];
+            for (let i = 0; i <= 10; i++) hau.push([hb[0] + ax[0] * hl * (i / 10), hb[1] + ax[1] * hl * (i / 10), hb[2] + ax[2] * hl * (i / 10)]); // prettier-ignore
+            const haar = (t, a) => 0.5 + 0.5 * Math.sin(7 * a + 20 * t);
+            moosRoehre(hau, 10, (t, a) => moosMix(0.1, 0.02, Math.pow(t, 1.6)) * (1 + 0.12 * Math.sin(7 * a + 20 * t)), (t, a) => {
+                const k = 0.7 + 0.5 * haar(t, a);
+                return [0.42 * k, 0.3 * k, 0.11 * k];
+            }, ecke, I); // prettier-ignore
+        }
+        return { pos: new Float32Array(P), col: new Float32Array(C), idx: new Uint32Array(I), seta: o.L };
+    }
+    // (rein) die Geometrie EINES Triebs der Sorte v (Saat seed) in Metern, y = Wuchsrichtung: pos/col je Ecke, idx je Dreieck — das
+    // Stämmchen als Röhre (5 Seiten, 10 Ringe), jedes Blättchen als Fläche mit Rinne (3 Ecken quer, 5 Reihen längs)
+    function moosTriebGeometrie(v, seed) {
+        const o = moosTriebSorte(v);
+        const rg = moosZufall(seed);
+        const L = MOOS_TRIEB.laenge;
+        const s = MOOS_TRIEB.cm;
+        const P = [];
+        const C = [];
+        const I = [];
+        const ecke = (x, y, z, d, l, u) => {
+            P.push(x * s, y * s, z * s);
+            C.push(...moosTriebFarbe(d, l, u));
+            return P.length / 3 - 1;
+        };
+        const baz = rg() * 6.283;
+        const cb = Math.cos(baz) * o.bend;
+        const sb = Math.sin(baz) * o.bend;
+        const stamm = (t) => [cb * t * t, t * L, sb * t * t];
+        const tangente = (t) => {
+            const a = [2 * cb * t, L, 2 * sb * t];
+            const n = Math.hypot(a[0], a[1], a[2]);
+            return [a[0] / n, a[1] / n, a[2] / n];
+        };
+        // das Stämmchen: Rahmen wie im Entwurf (Normale gegen die Tangente nachgeführt)
+        const ringe = 10;
+        const seiten = 5;
+        let nr = [1, 0, 0];
+        for (let i = 0; i <= ringe; i++) {
+            const t = i / ringe;
+            const T = tangente(t);
+            const p = stamm(t);
+            const dn = nr[0] * T[0] + nr[1] * T[1] + nr[2] * T[2];
+            nr = [nr[0] - T[0] * dn, nr[1] - T[1] * dn, nr[2] - T[2] * dn];
+            const nn = Math.hypot(nr[0], nr[1], nr[2]);
+            nr = [nr[0] / nn, nr[1] / nn, nr[2] / nn];
+            const b = [T[1] * nr[2] - T[2] * nr[1], T[2] * nr[0] - T[0] * nr[2], T[0] * nr[1] - T[1] * nr[0]];
+            const r = 0.022 * (1 - 0.35 * t);
+            for (let k = 0; k < seiten; k++) {
+                const a = (k / seiten) * Math.PI * 2;
+                const ca = Math.cos(a) * r;
+                const sa = Math.sin(a) * r;
+                ecke(p[0] + nr[0] * ca + b[0] * sa, p[1] + nr[1] * ca + b[1] * sa, p[2] + nr[2] * ca + b[2] * sa, (1 - t) * L, 0, 2);
+            }
+        }
+        for (let i = 0; i < ringe; i++)
+            for (let k = 0; k < seiten; k++) {
+                const a = i * seiten + k;
+                const b = i * seiten + ((k + 1) % seiten);
+                I.push(a, a + seiten, b, b, a + seiten, b + seiten);
+            }
+        // die Blättchen: Scheide breit, dann die schmale Spreite (Profil des Entwurfs)
+        const prof = (l) => (l < 0.14 ? 1.0 : 0.62 * Math.pow(1 - (l - 0.14) / 0.86, 0.7));
+        const LS = [0, 0.14, 0.42, 0.72, 1];
+        for (let i = 0; i < o.leafN; i++) {
+            const B = moosTriebBlatt(i, o.leafN, o, rg);
+            const up = tangente(B.t);
+            const pos = stamm(B.t);
+            let r = [Math.cos(B.phi), 0, Math.sin(B.phi)];
+            const ru = r[0] * up[0] + r[2] * up[2];
+            r = [r[0] - up[0] * ru, r[1] - up[1] * ru, r[2] - up[2] * ru];
+            const rn = Math.hypot(r[0], r[1], r[2]) || 1;
+            r = [r[0] / rn, r[1] / rn, r[2] / rn];
+            let w = [up[1] * r[2] - up[2] * r[1], up[2] * r[0] - up[0] * r[2], up[0] * r[1] - up[1] * r[0]];
+            const wn = Math.hypot(w[0], w[1], w[2]);
+            w = [w[0] / wn, w[1] / wn, w[2] / wn];
+            let prevL = 0;
+            const reihen = [];
+            for (let k = 0; k < LS.length; k++) {
+                const l = LS[k];
+                const a = B.theta + B.rec * l * l;
+                const n = [up[0] * Math.sin(a) - r[0] * Math.cos(a), up[1] * Math.sin(a) - r[1] * Math.cos(a), up[2] * Math.sin(a) - r[2] * Math.cos(a)]; // prettier-ignore
+                if (k > 0) {
+                    const am = B.theta + B.rec * ((l + prevL) / 2) ** 2;
+                    const f = (l - prevL) * B.len;
+                    for (let j = 0; j < 3; j++) pos[j] += (up[j] * Math.cos(am) + r[j] * Math.sin(am)) * f;
+                }
+                prevL = l;
+                const hw = B.W * prof(l);
+                const c = hw * o.cup;
+                const q = (sw, sn, u) => ecke(pos[0] + w[0] * sw + n[0] * sn, pos[1] + w[1] * sw + n[1] * sn, pos[2] + w[2] * sw + n[2] * sn, B.d, l, u); // prettier-ignore
+                reihen.push([q(-hw, c, -1), q(0, -hw * 0.12, 0), q(hw, c, 1)]);
+            }
+            for (let k = 0; k < reihen.length - 1; k++) {
+                const [a0, a1, a2] = reihen[k];
+                const [b0, b1, b2] = reihen[k + 1];
+                I.push(a0, a1, b0, a1, b1, b0, a1, a2, b1, a2, b2, b1);
+            }
+        }
+        return { pos: new Float32Array(P), col: new Float32Array(C), idx: new Uint32Array(I), blaetter: o.leafN };
+    }
+    // (rein) EIN Polster (Klon einer Spore) mit Radius R und Höhe Hc (cm) um (0, 0): die Triebe auf dem gejitterten Raster der Zelle
+    // 0,3 cm, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Hüllen-Normale + 0,35 aufwärts), Drehung,
+    // Maßstab (Wuchskraft vig) und Sorte — Kosten ∝ (R/Zelle)², nie an der Welt
+    function moosPolster(seed, R, Hc, vig = 1) {
+        const rg = moosZufall(seed);
+        const kol = [{ x: 0, z: 0, R, Hc }];
+        const Z = MOOS_TRIEB.zelle;
+        const L = MOOS_TRIEB.laenge;
+        const aus = [];
+        const E = (a, b) => moosPolsterHuelle(a, b, kol, 1);
+        // die Kapseln ziehen aus einer eigenen Folge: die Triebe bleiben dieselben, ob das Polster weiblich ist oder nicht
+        const rs = moosZufall((seed ^ 0x5bd1e995) >>> 0);
+        const fertil = rs() < MOOS_TRIEB.fertil;
+        const S = MOOS_TRIEB.sporo.length;
+        const kapseln = [];
+        for (let x = -R; x < R; x += Z)
+            for (let z = -R; z < R; z += Z) {
+                const px = x + rg() * Z;
+                const pz = z + rg() * Z;
+                const T = E(px, pz);
+                if (T < 0.22) continue;
+                const e = 0.35;
+                let n = [E(px - e, pz) - E(px + e, pz), 2 * e, E(px, pz - e) - E(px, pz + e)];
+                let nn = Math.hypot(n[0], n[1], n[2]);
+                let dir = [n[0] / nn + (rg() - 0.5) * 0.2, n[1] / nn + 0.35, n[2] / nn + (rg() - 0.5) * 0.2];
+                nn = Math.hypot(dir[0], dir[1], dir[2]);
+                dir = [dir[0] / nn, dir[1] / nn, dir[2] / nn];
+                const sc = vig * (0.9 + 0.18 * rg());
+                const h = (T + (-0.18 + 0.3 * rg())) / Math.max(dir[1], 0.45);
+                const fuss = [px + dir[0] * (h - L * sc), dir[1] * (h - L * sc), pz + dir[2] * (h - L * sc)];
+                aus.push({ fuss: fuss.map((q) => q * MOOS_TRIEB.cm), dir, spin: rg() * 6.283, sc, sorte: Math.floor(rg() * MOOS_TRIEB.sorten) });
+                // der Sporophyt steigt aus der Spitze des Triebs (0,25 cm unter ihr), aufrecht mit 0,45 der Trieb-Richtung
+                if (fertil && px * px + pz * pz < 0.7225 * R * R && rs() < MOOS_TRIEB.sporoP) {
+                    const sv = Math.floor(rs() * S);
+                    let sd = [dir[0] * 0.45 + (rs() - 0.5) * 0.24, 1 + dir[1] * 0.45, dir[2] * 0.45 + (rs() - 0.5) * 0.24];
+                    const sl = Math.hypot(sd[0], sd[1], sd[2]);
+                    sd = [sd[0] / sl, sd[1] / sl, sd[2] / sl];
+                    const k = L * sc - 0.25;
+                    const f = [fuss[0] + dir[0] * k, fuss[1] + dir[1] * k, fuss[2] + dir[2] * k];
+                    kapseln.push({ fuss: f.map((q) => q * MOOS_TRIEB.cm), dir: sd, spin: rs() * 6.283, sc: 0.85 + 0.3 * rs(), sorte: MOOS_TRIEB.sorten + sv }); // prettier-ignore
+                }
+            }
+        return aus.concat(kapseln);
+    }
+    // DER NERV DES TRIEBS (O(1), auf den Zahlen, die das Polster ohnehin rechnet): der Trieb liegt im Band der Quelle (Smith Merrill 2007:
+    // 1–10 cm), seine Sorte trägt 31–37 Blättchen — sonst der Bruch beim Namen
+    function moosTriebHaelt(sorte, sc) {
+        if (sorte >= MOOS_TRIEB.sorten) {
+            const L = MOOS_TRIEB.sporo[sorte - MOOS_TRIEB.sorten];
+            const h = L ? L.L * sc : NaN;
+            if (!(h >= MOOS_TRIEB.seta[0] && h <= MOOS_TRIEB.seta[1]))
+                return `moosTrieb: Stiel der Kapsel ${h.toFixed(2)} cm außerhalb ${MOOS_TRIEB.seta.join("–")} cm (FNA Bd. 28, Polytrichum) — Täter MOOS_TRIEB.sporo/moosPolster`; // prettier-ignore
+            return null;
+        }
+        const h = MOOS_TRIEB.laenge * sc;
+        if (h < MOOS_TRIEB.band[0] || h > MOOS_TRIEB.band[1])
+            return `moosTrieb: Trieb ${h.toFixed(2)} cm außerhalb ${MOOS_TRIEB.band.join("–")} cm (Smith Merrill 2007) — Täter MOOS_TRIEB/moosPolster`;
+        const N = moosTriebSorte(sorte).leafN;
+        if (N < MOOS_TRIEB.blaetter[0] || N > MOOS_TRIEB.blaetter[1])
+            return `moosTrieb: Sorte ${sorte} trägt ${N} Blättchen außerhalb ${MOOS_TRIEB.blaetter.join("–")} — Täter moosTriebSorte`;
+        return null;
+    }
+    // (rein) der Nerv des Baus am Auge (B15c): ein Ort baut seine Triebe in EINEM Bild — hält der Bau länger als 0,1 s, steht
+    // das Bild (Nielsen 1993: 0,1 s gilt als sofort); `ms` der Bau, `polster` seine Polster
+    function moosTriebBauHaelt(ms, polster) {
+        if (ms > MOOS_TRIEB.bauMs)
+            return `moosTrieb: der Bau am Auge hielt das Bild ${ms.toFixed(1)} ms für ${polster} Polster (Schwelle ${MOOS_TRIEB.bauMs} ms, Nielsen 1993) — Täter _moosTriebeGruppe/moosPolster`;
+        return null;
+    }
     // DIE FARBE DER ERDE NACH DEM KLIMA DES ORTS (karte2.planet.relief.boden#1) — die Erde (`dirt`, die einzige nackte Boden-Klasse der
     // Palette: `mead`/`wet` sind Wiesen-Grund, der kahle heiße Trockenort trägt `wueste`) ist nie eine Konstante, sie ist das Klima:
     //   HUMUS   Jenny (1930, Missouri AES Res. Bull. 152; 1941 „Factors of Soil Formation“): der organische Stoff (N) des Oberbodens
@@ -14309,6 +14700,20 @@
         moosDecke: moosDeckeO,
         moosDeckeHaelt: moosDeckeHaelt,
         moosKlima: moosKlima,
+        MOOS_TRIEB: MOOS_TRIEB,
+        moosPolsterDichte: moosPolsterDichte,
+        moosTriebBauHaelt: moosTriebBauHaelt,
+        moosSporophytGeometrie: moosSporophytGeometrie,
+        moosTriebSorte: moosTriebSorte,
+        moosZufall: moosZufall,
+        moosTriebBlatt: moosTriebBlatt,
+        moosAlter: moosAlter,
+        moosLicht: moosLicht,
+        moosPolsterHuelle: moosPolsterHuelle,
+        moosTriebFarbe: moosTriebFarbe,
+        moosTriebGeometrie: moosTriebGeometrie,
+        moosPolster: moosPolster,
+        moosTriebHaelt: moosTriebHaelt,
         ERDE_KLIMA: ERDE_KLIMA,
         ortErde: ortErde,
         anschnittErde: anschnittErde,

@@ -2150,6 +2150,85 @@ class AnazhRealm_vegetation_wiese {
         return n;
     }
 
+    // (das EINE Bauteil für Welt und Studio) die Polster an den Stellen [{ x, y, z }] (m), höchstens `budget` Triebe: je Stelle ein
+    // Klon (`moosPolster`, Saat aus dem Ort), je Sorte EIN InstancedMesh ihrer Kern-Geometrie, die Farbe je Ecke aus Alter × Licht
+    _moosTriebeGruppe(stellen, budget) {
+        const GK = globalThis.__gelaendeCore;
+        const MT = GK.MOOS_TRIEB;
+        if (!this._moosTriebSorten) {
+            // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core `laubDurchlass`)
+            const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
+            this._laubLichtStoff(mat, false);
+            this._moosTriebSorten = [];
+            // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
+            for (let v = 0; v < MT.sorten + MT.sporo.length; v++) {
+                const T = v < MT.sorten ? GK.moosTriebGeometrie(v, 100 + v) : GK.moosSporophytGeometrie(v - MT.sorten, 500 + v); // prettier-ignore
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute("position", new THREE.BufferAttribute(T.pos, 3));
+                geo.setAttribute("color", new THREE.BufferAttribute(T.col, 3));
+                geo.setIndex(new THREE.BufferAttribute(T.idx, 1));
+                geo.computeVertexNormals();
+                this._moosTriebSorten.push({ geo, mat, dreiecke: T.idx.length / 3 });
+            }
+        }
+        const je = this._moosTriebSorten.map(() => []);
+        let n = 0;
+        let polster = 0;
+        let kapseln = 0;
+        for (const s of stellen) {
+            const saat =
+                (Math.imul(Math.round(s.x * 100), 73856093) ^ Math.imul(Math.round(s.z * 100), 19349663)) >>> 0;
+            const r = GK.moosZufall(saat);
+            const pol = GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r());
+            if (!pol.length) continue;
+            if (n + pol.length > budget) break;
+            // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
+            const bruch = GK.moosTriebHaelt(pol[0].sorte, pol[0].sc);
+            if (bruch) this._bruchMelden(bruch);
+            const kap = pol[pol.length - 1];
+            const bruchK = kap.sorte >= MT.sorten ? GK.moosTriebHaelt(kap.sorte, kap.sc) : null; // die letzte ist eine Kapsel, wenn das Polster weiblich ist
+            if (bruchK) this._bruchMelden(bruchK);
+            for (const t of pol) {
+                je[t.sorte].push(s, t);
+                if (t.sorte >= MT.sorten) kapseln++;
+            }
+            n += pol.length;
+            polster++;
+        }
+        const gruppe = new THREE.Group();
+        gruppe.name = "moos-triebe";
+        const M = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const qs = new THREE.Quaternion();
+        const p = new THREE.Vector3();
+        const sk = new THREE.Vector3();
+        const Y = new THREE.Vector3(0, 1, 0);
+        const d = new THREE.Vector3();
+        let dreiecke = 0;
+        let aufrufe = 0;
+        je.forEach((liste, v) => {
+            const k = liste.length / 2;
+            if (!k) return;
+            const S = this._moosTriebSorten[v];
+            const im = new THREE.InstancedMesh(S.geo, S.mat, k);
+            for (let i = 0; i < k; i++) {
+                const s = liste[2 * i];
+                const t = liste[2 * i + 1];
+                p.set(s.x + t.fuss[0], s.y + t.fuss[1], s.z + t.fuss[2]);
+                q.setFromUnitVectors(Y, d.set(t.dir[0], t.dir[1], t.dir[2]));
+                q.multiply(qs.setFromAxisAngle(Y, t.spin));
+                im.setMatrixAt(i, M.compose(p, q, sk.setScalar(t.sc)));
+            }
+            im.instanceMatrix.needsUpdate = true;
+            im.computeBoundingSphere();
+            gruppe.add(im);
+            dreiecke += k * S.dreiecke;
+            aufrufe++;
+        });
+        gruppe.userData.stand = { polster, triebe: n - kapseln, kapseln, dreiecke, aufrufe };
+        return gruppe;
+    }
+
     // Je Takt (scatterDeco, prio 2): Kacheln im Ring um die KAMERA anlegen (nah zuerst, ≤ kachelnJeTakt Neubauten),
     // außerhalb fällt die Kachel; jede Kachel trägt jede ihrer Pflanzen in BEIDEN Stufen ihrer Art (die Armlänge `stufe0` trägt
     // L0, sonst die leichteste deklarierte Stufe — `_foundryDeclaredStage`), mit ihrer Weite (das Rand-Band, `_streuWeite`) —
