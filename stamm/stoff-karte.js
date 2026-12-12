@@ -2110,12 +2110,13 @@ class AnazhRealm_stoff_karte {
                 ...[4, 5, 6, 7, 8, 9].map(puffer),
                 S(10, { buffer: { type: "uniform" } }), // der Saum der Karte (`_karteSaumVon`), je Bake
                 puffer(11), // die Tiefe je Texel (w4-laub-karte): Summe und Zahl der deckenden je Stufe der Normale
+                puffer(12), // die Zeilen des Saums (saumH → saumK): je Texel der Stufe Band und Struktur-Tensor längs x
             ],
         });
         const modul = dev.createShaderModule({ label: "karte-rechner", code: AnazhRealm.KARTE_RECHNER_WGSL });
         const satz = { bereit: false, layout, pipes: {}, dev };
         const pl = dev.createPipelineLayout({ bindGroupLayouts: [layout] });
-        const namen = ["stufe0", "summeK", "eigenK", "saumK", "grenzeK", "bc1", "normalK", "bc5", "sicht"];
+        const namen = ["stufe0", "summeK", "eigenK", "saumH", "saumK", "grenzeK", "bc1", "normalK", "bc5", "sicht"];
         Promise.all(
             namen.map((n) =>
                 dev
@@ -2227,12 +2228,9 @@ class AnazhRealm_stoff_karte {
                 fuss = 1 << (2 * k);
             if (k === 0) {
                 eigen(wk, hk, k, fuss, 0);
-                zug(
-                    "saumK",
-                    Object.assign({}, base, { w: wk, h: hk, k, fuss }),
-                    Math.ceil(wk / 16),
-                    Math.ceil(hk / 16)
-                );
+                // der Saum in zwei Gängen (A46c, Podlozhnyuk 2007): saumH die Zeilen in `zeile` (5 Werte je Texel), saumK die Spalte
+                for (const n of ["saumH", "saumK"])
+                    zug(n, Object.assign({}, base, { w: wk, h: hk, k, fuss }), Math.ceil(wk / 16), Math.ceil(hk / 16));
                 zug("grenzeK", Object.assign({}, base, { w: wk, h: hk, k, fuss, gi: 0 }), V, 1);
             } else {
                 zug(
@@ -2244,13 +2242,14 @@ class AnazhRealm_stoff_karte {
                 eigen(wk, hk, k, fuss, so);
                 // DER SAUM (phyto-core `karteSaumSchluessel`): der Schlüssel der Wahl — über dem Kronen-Fuß das Band, die
                 // eigene Deckung der Gestalt und das Muster der Art, darunter der Stamm zeilenweise massentreu — in den Puffer
-                // der Schlüssel; Grenze und Ablage lesen ihn
-                zug(
-                    "saumK",
-                    Object.assign({}, base, { w: wk, h: hk, k, ziel: so, fuss }),
-                    Math.ceil(wk / 16),
-                    Math.ceil(hk / 16)
-                );
+                // der Schlüssel; Grenze und Ablage lesen ihn — in zwei Gängen, saumH die Zeilen, saumK die Spalte
+                for (const n of ["saumH", "saumK"])
+                    zug(
+                        n,
+                        Object.assign({}, base, { w: wk, h: hk, k, ziel: so, fuss }),
+                        Math.ceil(wk / 16),
+                        Math.ceil(hk / 16)
+                    );
                 zug("grenzeK", Object.assign({}, base, { w: wk, h: hk, k, ziel: so, fuss, gi: k * V }), V, 1);
             }
             const a = ablage(0, k, wk, hk, 8);
@@ -2341,6 +2340,7 @@ class AnazhRealm_stoff_karte {
             aus: mk("aus", ausB, U.STORAGE | U.COPY_SRC),
             saum: mk("saum", 80, U.UNIFORM | U.COPY_DST), // [Seitenmaß und Kronen-Fuß je Ring, Art, Band, Gestalt] je Bake (`_karteSaumVon`)
             tsum: mk("tsum", Math.max(no * 8, (W >> 1) * (H >> 1) * 4), U.STORAGE), // die Tiefe je Stufe der Normale: (Σ t, Zahl der deckenden Texel)
+            zeile: mk("zeile", W * H * 5 * 4, U.STORAGE), // die Zeilen des Saums je Texel der Stufe (saumH): Band .x .y, Tensor xx yy xy
         };
         const roh = new Uint8Array(slots.length * 256);
         slots.forEach((u, i) => roh.set(new Uint8Array(u.buffer), i * 256));
@@ -2390,7 +2390,7 @@ class AnazhRealm_stoff_karte {
                 entries: [
                     { binding: 0, resource: { buffer: P.param, size: 96 } },
                     ...quellen.map((q, i) => ({ binding: 1 + i, resource: q.createView() })),
-                    ...["summe", "nsum", "dA", "zahl", "grenze", "aus", "saum", "tsum"].map((n, i) => ({
+                    ...["summe", "nsum", "dA", "zahl", "grenze", "aus", "saum", "tsum", "zeile"].map((n, i) => ({
                         binding: 4 + i,
                         resource: { buffer: P[n] },
                     })),
@@ -3362,7 +3362,10 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
         stufe0: 0.14,
         summeK: 0.04,
         eigenK: 0.09,
-        saumK: 1.7, // A46c: die Kachel des Saums (68 statt 289 Abgriffe des Bands, Podlozhnyuk 2007); gemessen an der OMEN: die Karte 35,8 → 25,7 ms GPU, der Saum 16,8 → 6,7 (4,2 / 2,5)
+        // A46c: der Saum in zwei Gängen (Podlozhnyuk 2007: 2(2r + 1) statt (2r + 1)² Abgriffe) — saumH 17 Deckungen und 68 eigene
+        // je Texel, saumK 34 Zeilen aus dem Puffer; vorher die Kachel mit Rückfall: 1,7 µs je Gruppe, 19,7 ms je Karte an der OMEN
+        saumH: 0.5,
+        saumK: 0.4,
         grenzeK: 60, // A46b: die Radix-Auswahl geht 5 statt 49 Mal über die Ansicht (375 · 5 / 49 = 38, dazu die Fächer)
         bc1: 6,
         normalK: 0.07,
@@ -3374,6 +3377,7 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
         stufe0: 16,
         summeK: 16,
         eigenK: 16,
+        saumH: 16,
         saumK: 16,
         normalK: 16,
         bc1: 8,
@@ -3618,6 +3622,7 @@ AnazhRealm._karteDriftSelbsttest = function () {
     const KA = AnazhRealm.KARTE_ABLAGE;
     const plan = [
         { pipe: "stufe0", x: 112, y: 448 },
+        { pipe: "saumH", x: 16, y: 448 },
         { pipe: "saumK", x: 16, y: 448 },
         { pipe: "grenzeK", x: 32, y: 1 },
         { pipe: "bc1", x: 8, y: 224 },
@@ -4423,27 +4428,6 @@ fn band(x: u32, y: u32, fe: vec4<u32>, st: vec2<f32>) -> vec4<f32> {
     }
     return s / (sb * sb);
 }
-// Die Deckung des Bands mit ihrem ersten Moment (phyto-core karteSaumBand moment 1 / 2): .x wie band().a, .yz die Richtung zur
-// Masse in Schritten des Kerns — das Gefälle der Deckung, im selben Lauf über den Kern
-fn bandZug(x: u32, y: u32, fe: vec4<u32>, st: vec2<f32>) -> vec3<f32> {
-    let n = i32(saum.band.x);
-    let sb = exp2(f32(2 * n));
-    var s = vec3<f32>(0.0);
-    var wy = 0.0;
-    for (var dy = -n; dy <= n; dy++) {
-        wy = bw(wy, dy, n);
-        let yy = i32(y) + i32(round(f32(dy) * st.y));
-        if (yy < i32(fe.y) || yy >= i32(fe.y + fe.w)) { continue; }
-        var wx = 0.0;
-        for (var dx = -n; dx <= n; dx++) {
-            wx = bw(wx, dx, n);
-            let xx = i32(x) + i32(round(f32(dx) * st.x));
-            if (xx < i32(fe.x) || xx >= i32(fe.x + fe.z)) { continue; }
-            s += wy * wx * farbSumme(u32(xx), u32(yy)).a * vec3<f32>(1.0, f32(dx), f32(dy));
-        }
-    }
-    return s / (sb * sb);
-}
 // DIE EIGENE DECKUNG DER STUFE (w28-karte-stamm, phyto-core karteSaumEigen): ein binomialer 3×3-Gang über die Deckung jedes
 // Texels in seiner Ansicht (der Rand geklemmt, wie glaette) — der Plan reiht KARTEN_GESETZ.saumEigen Gänge, sie pendeln
 // zwischen zwei Feldern, die in der Kette der Albedo frei sind: nsum (je Texel ein f32, das Ergebnis) und der Partner — auf
@@ -4478,40 +4462,9 @@ fn eigenAn(x: i32, y: i32) -> f32 {
     return nsum[i / 4u][i % 4u];
 }
 // DAS GEWICHT DER GESTALT (phyto-core karteSaumGestalt): die Geradheit des eigenen Umrisses um das Texel — die Kohärenz des
-// Struktur-Tensors der eigenen Deckung (ihr Gefälle als zentrale Differenz, auf dem Rahmen der Ansicht 0) im binomialen Kern
-// des Bands, sein Schritt gestalt.z Texel der gröberen Achse, der Abgriff bei ⌊d · Schritt + ½⌋ (die Rundung des Gesetzes:
-// der Schritt 2,5 trifft halbe Texel). 1: der Umriss ist fransig, die Stufe wählt ihre eigene Deckung; 0: er ist gerade, sie
-// erfindet den Saum
-fn gestaltW(x: u32, y: u32, fe: vec4<u32>, ri: u32) -> f32 {
-    let s = saum.seite[ri];
-    let st = saum.gestalt.z * vec2<f32>(max(1.0 / s, 1.0), max(s, 1.0));
-    let n = i32(saum.band.x);
-    let sb = exp2(f32(2 * n));
-    let x0 = i32(fe.x);
-    let x1 = i32(fe.x + fe.z) - 1;
-    let y0 = i32(fe.y);
-    let y1 = i32(fe.y + fe.w) - 1;
-    var j = vec3<f32>(0.0);
-    var wy = 0.0;
-    for (var dy = -n; dy <= n; dy++) {
-        wy = bw(wy, dy, n);
-        let yy = i32(y) + i32(floor(f32(dy) * st.y + 0.5));
-        if (yy < y0 || yy > y1) { continue; }
-        var wx = 0.0;
-        for (var dx = -n; dx <= n; dx++) {
-            wx = bw(wx, dx, n);
-            let xx = i32(x) + i32(floor(f32(dx) * st.x + 0.5));
-            if (xx < x0 || xx > x1) { continue; }
-            var gx = 0.0;
-            var gy = 0.0;
-            if (xx > x0 && xx < x1) { gx = (eigenAn(xx + 1, yy) - eigenAn(xx - 1, yy)) * 0.5; }
-            if (yy > y0 && yy < y1) { gy = (eigenAn(xx, yy + 1) - eigenAn(xx, yy - 1)) * 0.5; }
-            j += wy * wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
-        }
-    }
-    return gestaltAus(j / (sb * sb));
-}
-// die Kohärenz des Tensors j (im Kern gewogen) → das Gewicht der Gestalt (gestaltW und die Kachel des Saums)
+// Struktur-Tensors j der eigenen Deckung (ihr Gefälle als zentrale Differenz, auf dem Rahmen der Ansicht 0) im binomialen Kern
+// des Bands, sein Schritt gestalt.z Texel der gröberen Achse, der Abgriff bei ⌊d · Schritt + ½⌋ (saumH die Zeile, saumK die
+// Spalte). 1: der Umriss ist fransig, die Stufe wählt ihre eigene Deckung; 0: er ist gerade, sie erfindet den Saum
 fn gestaltAus(j: vec3<f32>) -> f32 {
     let tr = j.x + j.y;
     var koh = 1.0;
@@ -4544,106 +4497,58 @@ fn stammK(x: u32, y: u32, fe: vec4<u32>, c: f32) -> f32 {
     }
     return select(0.0, 3.0 + c, vor < floor(sum + 0.5));
 }
-// DIE KACHEL DES SAUMS (A46c; Podlozhnyuk 2007, NVIDIA „Image Convolution with CUDA“: ein separabler Kern kostet 2(2r + 1) statt
-// (2r + 1)² Abgriffe je Pixel): der binomiale Kern von Band und Gestalt ist das Produkt seiner Achsen — liegen die 16 × 16 Texel
-// einer Gruppe in EINER Ansicht und beginnt sie über dem Kronen-Fuß, summiert sie erst die Zeilen ihrer Schürze (R ≤ 80) in den
-// geteilten Speicher, dann jedes Texel seine Spalte: bandZug (289 Lesungen je Texel) und gestaltW (1 156) fallen auf 17 · R / 16
-// und 68 · R / 16. Abgriffe, Rundung und leerer Rand sind die des direkten Kerns, nur die Reihenfolge der Summe wechselt; jede
-// andere Gruppe rechnet direkt
-var<workgroup> kA: array<f32, 1280>;
-var<workgroup> kB: array<f32, 1280>;
-var<workgroup> kC: array<f32, 1280>;
+// DER SAUM IN ZWEI GÄNGEN (A46c; Podlozhnyuk 2007, NVIDIA „Image Convolution with CUDA“: ein separabler Kern kostet 2(2r + 1)
+// statt (2r + 1)² Abgriffe je Texel, r = 8: 34 statt 289): der binomiale Kern von Band und Gestalt ist das Produkt seiner Achsen,
+// und Feld, Ansicht und Schritt eines Texels sind die jedes Texels seiner Spalte im selben Feld — saumH summiert je Texel der
+// Stufe seine Zeile (Deckung und ihr Moment längs x, den Struktur-Tensor der eigenen Deckung) in den Puffer zeile, saumK nur
+// noch die Spalte: Abgriffe, Rundung und leerer Rand sind die des Kerns, nur die Reihenfolge der Summe wechselt — jedes Texel
+// jeder Stufe, kein Rückfall (vorher: die Kachel nur in einer Ansicht über dem Kronen-Fuß, sonst 289 + 1 156 Lesungen je Texel)
+@group(0) @binding(12) var<storage, read_write> zeile: array<f32>;
+fn gestaltSchritt(ri: u32) -> vec2<f32> {
+    let s = saum.seite[ri];
+    return saum.gestalt.z * vec2<f32>(max(1.0 / s, 1.0), max(s, 1.0));
+}
 @compute @workgroup_size(16, 16)
-fn saumK(
-    @builtin(global_invocation_id) g0: vec3<u32>,
-    @builtin(workgroup_id) grp: vec3<u32>,
-    @builtin(local_invocation_id) lid: vec3<u32>,
-    @builtin(local_invocation_index) li: u32,
-) {
+fn saumH(@builtin(global_invocation_id) g0: vec3<u32>) {
     let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
-    // die Kachel ist gleichförmig: Gruppe, Plan und Saum
-    let tx = grp.x * 16u;
-    let ty = grp.y * 16u + p.oy;
+    if (g.x >= p.w || g.y >= p.h) { return; }
     let n = i32(saum.band.x);
-    var kachel = tx + 16u <= p.w && ty + 16u <= p.h;
-    var kv = 0u;
-    if (kachel) { kv = ansicht(tx, ty); }
-    let kri = kv / jeRing();
-    let kfe = feld(kv);
-    let kst = schritt(kri);
-    let ks = saum.seite[kri];
-    let kgs = saum.gestalt.z * vec2<f32>(max(1.0 / ks, 1.0), max(ks, 1.0));
-    let bo = i32(round(f32(n) * kst.y));
-    let go0 = i32(floor(f32(-n) * kgs.y + 0.5));
-    let rB = 16 + 2 * bo;
-    let rG = 16 + i32(floor(f32(n) * kgs.y + 0.5)) - go0;
-    kachel = kachel && tx >= kfe.x && tx + 16u <= kfe.x + kfe.z && ty >= kfe.y && ty + 16u <= kfe.y + kfe.w &&
-        (f32(ty - kfe.y) + 0.5) * f32(1u << p.k) <= saum.fuss[kri] && rB <= 80 && rG <= 80;
-    var bzK = vec3<f32>(0.0);
-    var jK = vec3<f32>(0.0);
-    if (kachel) {
-        let x0 = i32(kfe.x);
-        let x1 = i32(kfe.x + kfe.z) - 1;
-        let y0 = i32(kfe.y);
-        let y1 = i32(kfe.y + kfe.w) - 1;
-        // das Band: je Zeile der Schürze die Deckung und ihr Moment längs x
-        for (var e = li; e < u32(rB) * 16u; e += 256u) {
-            let x = i32(tx + e % 16u);
-            let yy = i32(ty) - bo + i32(e / 16u);
-            var h = vec2<f32>(0.0);
-            if (yy >= y0 && yy <= y1) {
-                var wx = 0.0;
-                for (var dx = -n; dx <= n; dx++) {
-                    wx = bw(wx, dx, n);
-                    let xx = x + i32(round(f32(dx) * kst.x));
-                    if (xx < x0 || xx > x1) { continue; }
-                    h += wx * farbSumme(u32(xx), u32(yy)).a * vec2<f32>(1.0, f32(dx));
-                }
-            }
-            kA[e] = h.x;
-            kB[e] = h.y;
+    let ri = ansicht(g.x, g.y) / jeRing();
+    let fe = feld(ansicht(g.x, g.y));
+    let st = schritt(ri);
+    let gs = gestaltSchritt(ri);
+    let x0 = i32(fe.x);
+    let x1 = i32(fe.x + fe.z) - 1;
+    let y0 = i32(fe.y);
+    let y1 = i32(fe.y + fe.w) - 1;
+    let x = i32(g.x);
+    let y = i32(g.y);
+    var h = vec2<f32>(0.0);
+    var j = vec3<f32>(0.0);
+    var wx = 0.0;
+    for (var dx = -n; dx <= n; dx++) {
+        wx = bw(wx, dx, n);
+        let xa = x + i32(round(f32(dx) * st.x));
+        if (xa >= x0 && xa <= x1) { h += wx * farbSumme(u32(xa), g.y).a * vec2<f32>(1.0, f32(dx)); }
+        let xb = x + i32(floor(f32(dx) * gs.x + 0.5));
+        if (xb >= x0 && xb <= x1) {
+            var gx = 0.0;
+            var gy = 0.0;
+            if (xb > x0 && xb < x1) { gx = (eigenAn(xb + 1, y) - eigenAn(xb - 1, y)) * 0.5; }
+            if (y > y0 && y < y1) { gy = (eigenAn(xb, y + 1) - eigenAn(xb, y - 1)) * 0.5; }
+            j += wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
         }
-        workgroupBarrier();
-        var wy = 0.0;
-        for (var dy = -n; dy <= n; dy++) {
-            wy = bw(wy, dy, n);
-            let e = u32(i32(lid.y) + i32(round(f32(dy) * kst.y)) + bo) * 16u + lid.x;
-            bzK += wy * vec3<f32>(kA[e], kB[e], f32(dy) * kA[e]);
-        }
-        workgroupBarrier();
-        // die Gestalt: je Zeile der Schürze der Struktur-Tensor der eigenen Deckung längs x
-        for (var e = li; e < u32(rG) * 16u; e += 256u) {
-            let x = i32(tx + e % 16u);
-            let yy = i32(ty) + go0 + i32(e / 16u);
-            var h = vec3<f32>(0.0);
-            if (yy >= y0 && yy <= y1) {
-                var wx = 0.0;
-                for (var dx = -n; dx <= n; dx++) {
-                    wx = bw(wx, dx, n);
-                    let xx = x + i32(floor(f32(dx) * kgs.x + 0.5));
-                    if (xx < x0 || xx > x1) { continue; }
-                    var gx = 0.0;
-                    var gy = 0.0;
-                    if (xx > x0 && xx < x1) { gx = (eigenAn(xx + 1, yy) - eigenAn(xx - 1, yy)) * 0.5; }
-                    if (yy > y0 && yy < y1) { gy = (eigenAn(xx, yy + 1) - eigenAn(xx, yy - 1)) * 0.5; }
-                    h += wx * vec3<f32>(gx * gx, gy * gy, gx * gy);
-                }
-            }
-            kA[e] = h.x;
-            kB[e] = h.y;
-            kC[e] = h.z;
-        }
-        workgroupBarrier();
-        wy = 0.0;
-        for (var dy = -n; dy <= n; dy++) {
-            wy = bw(wy, dy, n);
-            let e = u32(i32(lid.y) + i32(floor(f32(dy) * kgs.y + 0.5)) - go0) * 16u + lid.x;
-            jK += wy * vec3<f32>(kA[e], kB[e], kC[e]);
-        }
-        let sb = exp2(f32(2 * n));
-        bzK = bzK / (sb * sb);
-        jK = jK / (sb * sb);
     }
+    let o = (g.y * p.w + g.x) * 5u;
+    zeile[o] = h.x;
+    zeile[o + 1u] = h.y;
+    zeile[o + 2u] = j.x;
+    zeile[o + 3u] = j.y;
+    zeile[o + 4u] = j.z;
+}
+@compute @workgroup_size(16, 16)
+fn saumK(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w || g.y >= p.h) { return; }
     let i = g.y * p.w + g.x;
     let c = farbSumme(g.x, g.y).a / f32(p.fuss);
@@ -4658,17 +4563,36 @@ fn saumK(
         if (c > 0.0) { kk = stammK(g.x, g.y, fe, c); }
     } else {
         let st = schritt(ri);
-        var bz = bzK;
-        if (!kachel) { bz = bandZug(g.x, g.y, fe, st); }
-        bz = bz / f32(p.fuss);
+        let gs = gestaltSchritt(ri);
+        let n = i32(saum.band.x);
+        let y0 = i32(fe.y);
+        let y1 = i32(fe.y + fe.w) - 1;
+        // die Spalte über den Zeilen aus saumH: das Band (.x Deckung, .yz ihr Moment) und der Struktur-Tensor der Gestalt
+        var bz = vec3<f32>(0.0);
+        var j = vec3<f32>(0.0);
+        var wy = 0.0;
+        for (var dy = -n; dy <= n; dy++) {
+            wy = bw(wy, dy, n);
+            let ya = i32(g.y) + i32(round(f32(dy) * st.y));
+            if (ya >= y0 && ya <= y1) {
+                let o = (u32(ya) * p.w + g.x) * 5u;
+                bz += wy * vec3<f32>(zeile[o], zeile[o + 1u], f32(dy) * zeile[o]);
+            }
+            let yb = i32(g.y) + i32(floor(f32(dy) * gs.y + 0.5));
+            if (yb >= y0 && yb <= y1) {
+                let o = (u32(yb) * p.w + g.x) * 5u;
+                j += wy * vec3<f32>(zeile[o + 2u], zeile[o + 3u], zeile[o + 4u]);
+            }
+        }
+        let sb = exp2(f32(2 * n));
+        bz = bz / (sb * sb * f32(p.fuss));
         let gb = bz.x;
         if (gb >= saum.art.w || c > 0.0) {
             let gg = clamp(gb, 0.001, 0.999);
             let zug = -sqrt(saum.band.x / 2.0) * f * log(gg / (1.0 - gg)) / 1.702 / max(1e-6, length(bz.yz));
             let q = vec2<f32>(X / st.x, Y / st.y) + bz.yz * zug;
             let m = saumMuster(q.x, q.y, saum.art.z * f, saum.art.x > 0.5);
-            var wg = 0.0;
-            if (kachel) { wg = gestaltAus(jK); } else { wg = gestaltW(g.x, g.y, fe, ri); }
+            let wg = gestaltAus(j / (sb * sb));
             kk = max(1e-9, gb + wg * (eigenAn(i32(g.x), i32(g.y)) - gb) + select(0.0, 2.0 * saum.art.y, gb >= 1.0) + (1.0 - wg) * saum.art.y * 4.0 * gg * (1.0 - gg) * (m - 0.5));
         }
     }
