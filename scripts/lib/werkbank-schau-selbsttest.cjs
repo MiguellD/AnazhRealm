@@ -138,6 +138,28 @@ function schauSelbsttest() {
         if (!Q.frei || Q.dreh === 0) f.push(`ein Haus in der Sicht dreht das Auge nicht (Drehung ${Q.dreh}°, frei ${Q.frei})`);
         if (IR(Q, 16 / 9).drin !== 8) f.push("die gedrehte Pose trägt das Werk nicht ganz");
         if (WP(E, B, 16 / 9, { bauten: [{ cx: P.lx, cz: P.lz, phi: 0, ex: 5, ez: 5 }] }).dreh !== 0) f.push("die Kiste um das Werk selbst dreht das Auge");
+        // A81 DER BODEN IN DER SICHT: ein Hang, der zum Auge hin steigt (0,6 m je m, wie 14 −2), hebt oder dreht das Auge über die
+        // Böschung; der ebene Boden auf Höhe des Werks lässt die Pose, wie sie ist
+        const { werkSpielerStand: SS, werkSpielerHaelt: SH, poseGenommen: PG, WERK_SPIELER: WS } = WERKBANK_NAMEN;
+        const [hx, hz] = [P.px - P.lx, P.pz - P.lz].map((v) => v / Math.hypot(P.px - P.lx, P.pz - P.lz));
+        const hang = (x, z) => 5 + Math.max(0, 0.6 * ((x - E.x) * hx + (z - E.z) * hz));
+        const PH = WP(E, B, 16 / 9, { boden: hang });
+        if (!PH.frei || (PH.heb === 0 && PH.dreh === 0)) f.push(`der Hang in der Sicht hebt und dreht das Auge nicht (Hebung ${PH.heb}°, Drehung ${PH.dreh}°, frei ${PH.frei})`); // prettier-ignore
+        const PE = WP(E, B, 16 / 9, { boden: () => 5 });
+        if (PE.heb !== 0 || PE.dreh !== 0 || Math.abs(PE.px - P.px) > 1e-9) f.push(`der ebene Boden rückt das Auge (Hebung ${PE.heb}°, Drehung ${PE.dreh}°)`); // prettier-ignore
+        if (WH(PH, B)) f.push("der Nerv der Pose feuert an der gehobenen Pose");
+        // A81 DER SPIELER HINTER DEM AUGE: sein Stand liegt 2,7 m hinter dem Auge, der Nerv schweigt dort und feuert am alten Stand
+        // (der Fuß auf der Lage des Auges — 84,7 % Leib im Bild)
+        const S = SS(P);
+        if (Math.abs(Math.hypot(S.x - P.px, S.z - P.pz) - WS.hinterM) > 0.02) f.push(`der Stand liegt nicht ${WS.hinterM} m hinter dem Auge`);
+        if (SH(P, [S.x, 5, S.z])) f.push("der Nerv des Stands feuert am Stand hinter dem Auge");
+        if (!SH(P, [P.px, 5, P.pz])) f.push("der Nerv des Stands schweigt, wenn der Spieler unter dem Auge steht");
+        if (!SH(P, [P.lx + 0.5 * (P.px - P.lx), 5, P.lz + 0.5 * (P.pz - P.lz)])) f.push("der Nerv des Stands schweigt, wenn der Spieler zwischen Auge und Werk steht"); // prettier-ignore
+        const SB = SS(P, [{ cx: S.x, cz: S.z, phi: 0, ex: 1, ez: 1 }]);
+        if (SB.seitGrad === 0) f.push("ein Haus am Stand rückt den Spieler nicht zur Seite");
+        // A81 DIE FESTE POSE: verlangt 17,6 87,7 −2,2, genommen 12,69 97,41 −0,67 (der Fall vom 12.12.) ist ROT, dieselbe Pose still
+        if (!PG([17.6, 87.7, -2.2], [12.69, 97.41, -0.67])) f.push("die umgesetzte feste Pose steht nicht ROT");
+        if (PG([17.6, 87.7, -2.2], [17.6, 87.7, -2.2])) f.push("die genommene feste Pose steht ROT");
         // A77 DIE MITTE DER GEZEICHNETEN KISTE: das Netz des Motorrads (Rumpf 2,13 × 1,54 × 0,57 m) mit einem verborgenen Passagier bis
         // 2,6 m, einem Glanz-Sprite und zwei Instanz-Rädern — die Kiste nimmt nur, was gezeichnet wird; die Mitte steht bei 50 ± 8 % der
         // Höhe, die Mutante „Ziel am Fußpunkt“ (das Auge bleibt, es blickt auf e.y) trägt das Werk in die obere Hälfte, der Nerv feuert
