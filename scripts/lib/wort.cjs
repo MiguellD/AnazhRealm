@@ -924,20 +924,32 @@ const tuerGleich = (a, b) => { const [x, y] = [a, b].map((t) => /^(\S+)(?: :(\d+
 // fernen Antwort wird der Pfad hier, wenn seine Datei mitreiste (`kamDort` → `kamPfad`), sonst sein Ort im Baum mit der Tür, an der er
 // liegt — nie ein Pfad, der hier ins Leere zeigt. Band: Waldo, Wyant, Wollrath, Kendall 1994 (Sun TR-94-29) — Schwelle 0 fremde Pfade. (rein)
 const PFAD_IM_TEXT = /(?<![\w/\\.])(?:[A-Za-z]:[\\/]|\/(?:home|Users|mnt)\/)[^\s"'`„“|,;()[\]<>]*[^\s"'`„“|,;()[\]<>.:…]/g;
-const pfadEins = (p) => String(p || "").split("\\").join("/");
-function pfadeAmLeser(s, { tuer, kamPfad = null, kamDort = null }) {
+// (platz1, A60) EIN PFAD, EINE SCHREIBWEISE: jeder Lauf von Trennern ist EIN „/“ — der Text einer fernen Antwort trägt JSON (`\\`), und bis
+// hier blieb „artifacts//werkbank//bild-….png (an OMEN)“ am Leser stehen, obwohl genau diese Datei mitreiste (Akt 4968: die Zeile log 1 von 1)
+const pfadEins = (p) => String(p || "").replace(/[\\/]+/g, "/");
+const pfadGleich = (a, b) => !!a && !!b && pfadEins(a).toLowerCase() === pfadEins(b).toLowerCase();
+// (rein) DER NERV DER REISE: ein Pfad, der auf die mitgereiste Datei endet, steht noch als Ort der Tür im Text — still, solange pfadGleich trägt
+function reiseHaelt(q, { kamPfad, kamDort, tuer }) {
+    const name = kamDort && pfadEins(kamDort).split("/").pop().toLowerCase();
+    if (!name || !kamPfad || pfadGleich(q, kamDort) || pfadEins(q).split("/").pop().toLowerCase() !== name) return null;
+    return `NERV reiseHaelt: die mitgereiste Datei ${name} stand im Text als Ort der Tür ${tuer} (${q} ≠ ${pfadEins(kamDort)}; Schwelle 0 fremde Pfade, Waldo 1994) — Täter scripts/lib/wort.cjs pfadEins`; // prettier-ignore
+}
+function pfadeAmLeser(s, { tuer, kamPfad = null, kamDort = null, nerven = null }) {
     return String(s).replace(PFAD_IM_TEXT, (p) => {
         const q = pfadEins(p);
         // nur der Pfad einer DATEI (Bild, Seite, Log, Stand) — ein Baum ohne Endung ist ein Name des Geräts (`baum`, Heim), kein Leseort
-        if (!/\.[A-Za-z0-9]{2,5}$/.test(q) || (kamPfad && q === pfadEins(kamPfad))) return p;
-        if (kamDort && kamPfad && q === pfadEins(kamDort)) return pfadEins(kamPfad);
+        if (!/\.[A-Za-z0-9]{2,5}$/.test(q) || pfadGleich(q, kamPfad)) return p;
+        if (kamDort && kamPfad && pfadGleich(q, kamDort)) return pfadEins(kamPfad);
+        const nerv = reiseHaelt(q, { kamPfad, kamDort, tuer });
+        if (nerv && nerven) nerven.push(nerv);
         const r = /\/((?:artifacts|scripts|worlds|referenz|vision|docs|ablage)\/.*)$/.exec(q);
         return `${r ? r[1] : q.split("/").pop()} (an ${tuer})`;
     });
 }
 function bildVon(o, { tuer, kam = false, kamPfad = null, kamDort = null } = {}) {
     let fiel = 0;
-    const text = (v) => (!kam && typeof v === "string" && v.length < 200000 ? pfadeAmLeser(v, { tuer, kamPfad, kamDort }) : v);
+    const nerven = [];
+    const text = (v) => (!kam && typeof v === "string" && v.length < 200000 ? pfadeAmLeser(v, { tuer, kamPfad, kamDort, nerven }) : v);
     const geh = (x, t) => {
         if (!x || typeof x !== "object" || t > BILD_VON.tiefe) return;
         if (Array.isArray(x)) {
@@ -960,6 +972,7 @@ function bildVon(o, { tuer, kam = false, kamPfad = null, kamDort = null } = {}) 
         }
     };
     geh(o, 0);
+    if (nerven.length && o && typeof o === "object") o.reiseNerv = nerven[0]; // der Rufer (raum-halter.cjs, Hand) trägt ihn in seine Zeile
     return fiel;
 }
 function bildVonSelbsttest() {
@@ -988,6 +1001,13 @@ function bildVonSelbsttest() {
     const lo = { aus: "BILD D:/omen/wt/offen/artifacts/werkbank/x.jpg" };
     if (bildVon(lo, { tuer: "Radeon :4496", kam: true }) !== 0 || lo.aus !== "BILD D:/omen/wt/offen/artifacts/werkbank/x.jpg") f.push(`pfad-reist: lokal wurde der Text umgeschrieben: ${lo.aus}`); // prettier-ignore
     if (!fremd("BILD D:/omen/wt/offen/artifacts/werkbank/x.jpg")) f.push("die Mutante „der Pfad reist“ blieb still");
+    // (A60, Akt 4968) der Text ist JSON: „D:\\omen\\…\\s.png“ IST die mitgereiste Datei → der Pfad hier, kein „(an OMEN)“, der Nerv still;
+    // die Mutante (der alte Spalter, nur EIN „\“ je Trenner) läge als „artifacts//werkbank//s.png (an OMEN :4851)“ → reiseHaelt feuert
+    const js = { aus: '"datei": "D:\\\\omen\\\\wt\\\\offen\\\\artifacts\\\\werkbank\\\\s.png", "seite": "D:\\\\omen\\\\wt\\\\offen\\\\artifacts\\\\m.html"' }; // prettier-ignore
+    bildVon(js, { tuer: "OMEN :4851", kamPfad: "C:/hier/fern-omen-s.png", kamDort: "D:\\omen\\wt\\offen\\artifacts\\werkbank\\s.png" });
+    if (!js.aus.includes('"datei": "C:/hier/fern-omen-s.png"') || /s\.png \(an/.test(js.aus) || !js.aus.includes("artifacts/m.html (an OMEN :4851)") || js.reiseNerv) f.push(`json-pfad: die mitgereiste Datei blieb Ort der Tür: ${js.aus} ${js.reiseNerv || ""}`); // prettier-ignore
+    if (!reiseHaelt("D:/omen/wt/gast-x/artifacts/werkbank/s.png", { kamPfad: "C:/hier/fern-omen-s.png", kamDort: "D:/omen/wt/offen/artifacts/werkbank/s.png", tuer: "OMEN :4851" })) f.push("reiseHaelt schweigt, obwohl die mitgereiste Datei als Ort der Tür steht"); // prettier-ignore
+    if (reiseHaelt("D:/omen/wt/offen/artifacts/werkbank/s.png", { kamPfad: "C:/hier/x.png", kamDort: "D:\\omen\\wt\\offen\\artifacts\\werkbank\\s.png", tuer: "OMEN" }) || reiseHaelt("D:/omen/a/b.png", { kamPfad: "C:/hier/x.png", kamDort: "D:/omen/s.png", tuer: "OMEN" })) f.push("reiseHaelt feuert ohne Bruch"); // prettier-ignore
     return f;
 }
 

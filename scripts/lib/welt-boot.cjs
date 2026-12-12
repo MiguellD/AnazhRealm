@@ -2490,6 +2490,11 @@ function antwortLesen(o) {
     if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
     // was der Akt an der Welt ließ (fluss 48, `wirkungZeile` der Tür): das längste Bild während des Akts — jeder Rufer sieht es
     if (o && typeof o.wirkung === "string") console.log(`WIRKUNG · Akt ${o.akt} · ${o.wirkung}`);
+    // (platz1, A60) JEDE Antwort eines Akts nennt, wer die Reihe hielt (tuer-wege.cjs `reiheZeile`) — bis hier nur `bild`, `blick` schwieg;
+    // gleiche Zeile einmal je Prozess, ein Akt ohne Zeile ist der Nerv (`reiheAntwort`)
+    const ra = o && require("./tuer-wege.cjs").reiheAntwort(o);
+    if (ra && ra.zeile && !FREMD_GESAGT.has(ra.zeile)) (FREMD_GESAGT.add(ra.zeile), console.log(ra.zeile));
+    if (ra && ra.nerv) console.error(ra.nerv);
     // ein fremder Blob lebt in dieser Welt (`tausch --aus`, die Tür trägt `fremdZeile` in jeder Antwort): einmal je Prozess und Stand, auf stderr
     if (o && typeof o.fremdZeile === "string") {
         const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");

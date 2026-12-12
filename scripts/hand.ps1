@@ -65,8 +65,8 @@ if ($o.fracht) { Write-Output $o.fracht }
 if ($o.wieder) { Write-Output "HAND UEBERBRUECKT: die Kennung $id lief im Prozess $($o.wieder.alt) ($($o.wieder.laufMs) ms), die Antwort kam aus dem Journal durch Prozess $($o.wieder.neu) - Luecke $($o.wieder.lueckeMs) ms, $risse Riss(e)" }
 if ($o.wiederGrund) { Write-Output "HAND NEU: $($o.wiederGrund)" }
 $ms = [int]((Get-Date) - $t0).TotalMilliseconds
-$bild = if ($o.datei) { " - BILD hier $($o.datei)" } else { '' }
+$bild = if ($o.datei) { " - 1 Bild zurueck: BILD hier $($o.datei)" } else { '' }
 $gast = if ($o.gast) { " - $($o.gast)" } else { '' }
 $nerv = if ($o.nerv) { " - $($o.nerv)" } else { '' }
-Write-Output ("HAND $($argv[0]) an $($o.host): $ms ms, davon dort $($o.dortMs) ms - an diesem Geraet kein Prozess - $($o.texte) Datei(en) gereist$gast$bild$nerv")
+Write-Output ("HAND $($argv[0]) an $($o.host): $ms ms, davon dort $($o.dortMs) ms - an diesem Geraet kein Prozess - $($o.texte) Datei(en) des Baums hin$gast$bild$nerv")
 exit $o.code

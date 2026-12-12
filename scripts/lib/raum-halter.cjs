@@ -1162,7 +1162,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             if (!b) return antworte(res, 502, { fehler: `die Hand: ${z.host} führte ${z.argv[0]} nicht aus — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}` }); // prettier-ignore
             const ms = Date.now() - t0;
             // DER NERV an der Stelle, wo die Antwort steht: der Weg über dem Rechnen dort
-            const nerv = handNerv({ griff: z.argv[0], ms, dortMs: b.ms });
+            const nerv = [handNerv({ griff: z.argv[0], ms, dortMs: b.ms }), o.reiseNerv].filter(Boolean).join(" · ") || null; // (A60) wort.cjs reiseHaelt
             if (nerv) (st.nerv = { text: nerv, um: Date.now() }), sag(nerv);
             // die Fracht an ihren Ort (nach der Zahl des Wegs: das Ablegen ist Arbeit hier, nie Weg); ein Wächter dort ohne Fracht sagt es
             let fracht = "";

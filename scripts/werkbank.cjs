@@ -1084,7 +1084,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
         stundeZeile(o);
-        if (o && o.reihe) console.log(`TÜR ${o.reihe}`); // A60: wer die Reihe hielt (tuer-wege.cjs reiheZeile)
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {
             if (schauDruck(o, "bild")) process.exit(1);

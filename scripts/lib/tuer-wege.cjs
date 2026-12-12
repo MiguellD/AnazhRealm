@@ -628,6 +628,13 @@ function reiheZeile(warteMs, halterMs) {
     const [grund] = Object.entries(halterMs || {}).sort((x, y) => y[1] - x[1])[0] || [];
     return `Reihe ${(Math.max(0, warteMs || 0) / 1000).toFixed(1).replace(".", ",")} s · Halter ${grund && warteMs >= 100 ? grund : "frei"}`;
 }
+// (rein; platz1, A60) DIE ZEILE AM RUFER: die Antwort eines Akts (sie trägt `akt` und `wirkung`, werkbank-starte.cjs Antwort der Tür) nennt
+// „TÜR Reihe X s · Halter …“; trägt sie keine, ist das der Nerv — Band: Gray & Cheriton 1989, eine Pacht nennt ihren Halter
+function reiheAntwort(o) {
+    if (!o || o.akt == null) return null;
+    if (typeof o.reihe === "string") return { zeile: `TÜR ${o.reihe}` };
+    return typeof o.wirkung === "string" ? { nerv: `NERV reiheAntwort: die Antwort des Akts ${o.akt} trägt keine Reihe (Soll 1 Zeile je Akt, Gray & Cheriton 1989) — Täter scripts/lib/werkbank-starte.cjs tuerWeiter (a.reihe)` } : null; // prettier-ignore
+}
 // NERV reiheHaelt (O(1) je Posten, am Eintritt eines Akts): ein Leser bezahlte eine fremde Pacht — die Wahl hielt ihn hinter dem Paar
 function reiheHaelt(a) {
     if (!gliedLiest(a) || !a.halterMs) return null;
@@ -727,6 +734,8 @@ function paarSelbsttest() {
     const zeile = reiheZeile(90000, wartend[0].halterMs);
     if (zeile !== "Reihe 90,0 s · Halter werkzeug2 Paar") f.push(`die Zeile der Reihe: „${zeile}“ (Soll „Reihe 90,0 s · Halter werkzeug2 Paar“)`);
     if (reiheZeile(40, {}) !== "Reihe 0,0 s · Halter frei") f.push(`ohne Warten: „${reiheZeile(40, {})}“`);
+    // (A60) die Zeile am Rufer: der Akt mit Reihe nennt sie, der Akt mit Wirkung ohne Reihe feuert den Nerv, ein Lese-Weg ohne Akt schweigt
+    if ((reiheAntwort({ akt: 7, wirkung: "w", reihe: "Reihe 0,0 s · Halter frei" }) || {}).zeile !== "TÜR Reihe 0,0 s · Halter frei" || !/^NERV reiheAntwort/.test((reiheAntwort({ akt: 7, wirkung: "w" }) || {}).nerv) || reiheAntwort({ ergebnis: 1 }) || reiheAntwort({ akt: 7 })) f.push("reiheAntwort: Zeile, Nerv oder Stille falsch"); // prettier-ignore
     // der Nerv: provoziert (ein Leser bezahlte 60 s Paar) feuert er, am Schreiber und ohne Paar schweigt er
     if (!reiheHaelt({ ...bild, halterMs: { "werkzeug2 Paar": 60000 } })) f.push("die Mutante (Leser hinter der Pacht) und reiheHaelt schweigt");
     if (reiheHaelt({ ...bild, halterMs: { "werkzeug1 tausch": 16000 } }) || reiheHaelt(wartend[0])) f.push("reiheHaelt feuerte ohne Bruch");
@@ -917,4 +926,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt }; // prettier-ignore
