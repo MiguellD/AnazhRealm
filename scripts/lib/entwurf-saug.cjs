@@ -1278,7 +1278,10 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     // eine Bühne aus den Uniforms (eigene Shader, kein Szenengraph): Öffnung und Seitenverhältnis gelten, Lage und Blick stehen im Rahmen
     // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
     if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore
-    const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
+    // DIE EINHEIT DER SEITE (platz1 B15d; BIPM SI-Broschüre 2019, 1 cm = 0,01 m): ein Makro-Entwurf rechnet in cm (das Moos-Polster
+    // 10 cm) — `einheit` (m je Einheit der Seite) stellt Abstand, Ziel und Kiste in Meter, sonst stand die Kamera 100× zu weit (20 m)
+    const em = einheitVon(b);
+    const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand * em, ziel: Array.isArray(b.ziel) ? b.ziel.map((v) => v * em) : b.ziel, aspect: b.aspect, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
     return { ...e, zahlen: z, sicht, vorzug: entwurfVorzug(html) };
 }
 // DIE WAHL DES ENTWURFS (platz3 A71; Hartley & Zisserman 2004: ein Bildabgleich gilt nur über Korrespondenzen DESSELBEN Objekts —
@@ -1301,8 +1304,13 @@ function entwurfVorzug(html) {
 // (rein) DAS MASS DES ENTWURFS (A71, gleich mit gleich): die Kiste des Werks aus buehne.json (`groesse` in Metern, gemessen in der Seite
 // NACH dem Bild) und die Halte seines Vorzugs aus der Parameter-Tafel der Seite (`'Personenlift':{… etagen:6 …}`) → { groesse, halte, vorzug }
 const HALTE_WORT = /\b(etagen|halte|haltestellen|stops)\s*:\s*(\d+)/i;
+// (rein) Meter je Einheit der Seite aus buehne.json `einheit` (0,01 für eine Seite in cm), ohne sie 1
+function einheitVon(b) {
+    const e = b && Number(b.einheit);
+    return Number.isFinite(e) && e > 0 ? e : 1;
+}
 function entwurfMass(html, buehne, vorzug) {
-    const groesse = buehne && Array.isArray(buehne.groesse) && buehne.groesse.length === 3 && buehne.groesse.every((v) => Number.isFinite(Number(v))) ? buehne.groesse.map(Number) : null; // prettier-ignore
+    const groesse = buehne && Array.isArray(buehne.groesse) && buehne.groesse.length === 3 && buehne.groesse.every((v) => Number.isFinite(Number(v))) ? buehne.groesse.map((v) => Number(v) * einheitVon(buehne)) : null; // prettier-ignore
     let halte = null;
     if (vorzug) {
         const t = new RegExp(`['"]${String(vorzug).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}['"]\\s*:\\s*\\{([^{}]*)\\}`, "i").exec(String(html || ""));
@@ -1558,6 +1566,7 @@ function selbsttest() {
     const kandA = [["Personenlift", 19.7, 6], ["Panorama", 19.75, 5], ["Bettenlift", 24.7, 7], ["Homelift", 9.4, 3], ["Express", 49.05, 12], ["Autoaufzug", 14.65, 4]].map(([name, h, halte], i) => ({ gestalt: i + 1, name, groesse: [2, h, 2], halte })); // prettier-ignore
     const tafel = "const PRESETS={'Personenlift':{schachtB:1.80,etagen:6,geschossH:2.90},'Panorama':{etagen:5}};";
     const em = entwurfMass(tafel, { groesse: [4.8, 19.9, 4.8] }, "personenlift");
+    pruef("B15d Einheit der Seite: eine Kiste in cm steht in Metern, ohne Einheit 1", Math.abs(entwurfMass("", { groesse: [10, 7, 12], einheit: 0.01 }).groesse[0] - 0.1) < 1e-9 && einheitVon({}) === 1 && einheitVon({ einheit: -1 }) === 1); // prettier-ignore
     pruef("A71 Maß des Entwurfs: Kiste aus buehne.json, Halte aus der Tafel seines Vorzugs", em.groesse[1] === 19.9 && em.halte === 6 && entwurfMass(tafel, { groesse: [4.8, 19.9, 4.8] }, "panorama").halte === 5, JSON.stringify(em)); // prettier-ignore
     const em0 = entwurfMass(tafel, {}, null);
     pruef("A71 Maß ohne Kiste und ohne Vorzug: null, nie eine erfundene Zahl", em0.groesse === null && em0.halte === null, JSON.stringify(em0)); // prettier-ignore
