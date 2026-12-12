@@ -4731,7 +4731,7 @@ async function starte() {
                     // EIN TAUSCH IST EIN ZUG (platz1, A63, `zugSperre`): die Sperre gilt dem ganzen Akt des Halters — lebt er, fällt der Griff
                     // mit Halter, Akt und allen Dateien seines Zugs; ist er übernommen (`--auf`) oder beendet (`tot`: der Rufer bringt, was
                     // sein Gerät weiß, die Tür, was ihres weiß), geht der Rest seines Zugs im selben Akt zur Linie (`zugRest`, unten)
-                    const tot = [...new Set([...(Array.isArray(b.tot) ? b.tot : []), ...[...new Set(lebend.map((x) => x.autor))].filter((a) => { try { return require("./platz-leben.cjs").platzTot(a); } catch { return false; } })])]; // prettier-ignore
+                    const tot = [...(Array.isArray(b.tot) ? b.tot.filter((t) => t && typeof t === "object") : []), ...[...new Set(lebend.map((x) => x.autor))].map((a) => ({ autor: a, um: WERKBANK_NAMEN.platzEndeUm(a) })).filter((t) => t.um).map((t) => ({ autor: t.autor, vorS: Math.max(0, Math.round((Date.now() - t.um) / 1000)) }))]; // prettier-ignore
                     const Z = lebend.length ? WERKBANK_NAMEN.zugSperre(lebend, griff, akt0.autor, auf, tot, req.url === "/tausch" && !!(b.texte || b.zurueck) && !b.tuer) : { verweigert: [], faellt: [] }; // prettier-ignore
                     const zugTraeger = (L) => L.flatMap((z) => z.dateien.map((d) => ({ datei: d, autor: z.autor, blob: (lebend.find((x) => x.datei === d) || {}).blob || "" })));
                     const h = Z.verweigert.length ? zugTraeger(Z.verweigert) : [];
