@@ -1351,7 +1351,30 @@ function pruefstandAus(kopf) {
     const zahl = n ? ZAHLWORT[n.toLowerCase()] || Number(n) || 1 : 1;
     return /nach dem Kopf|nach der Landung|anderer (?:Plätze|Macher)/i.test(k) || zahl >= 2 ? zahl : 0;
 }
-function sollPosten(titel) {
+// (platz1, A62) DIE KLAMMER IST EIN GLIED: der Titel A62 „Landeversuche, die an der Form des K scheitern, an einem echten Blatt (das K
+// von B14e, artifacts/meister-1212) 2 → 0“ zerfiel am Komma IN der Klammer — der Posten hieß „artifacts/meister-1212)“, sein Subjekt
+// fiel als Stück ohne Zahl weg, und keine K-Zeile konnte ihn decken (URTEIL STUFE, 1 von 4 offen). Getrennt wird nur auf Klammer-Tiefe 0,
+// ein Stück ohne Zahl ist der Anfang des Namens des nächsten Postens im selben Abschnitt (bis „;“ oder „·“). Band: Sassaman, Patterson,
+// Bratus 2013 (LangSec: zwei Leser derselben Zeile, Schwelle der Abweichung 0). Mutante „Klammer blind“ (der Stand bis hier)
+function sollGlieder(rest, mutante) {
+    if (mutante === "Klammer blind") return rest.split(/(\s·\s|,\s|;\s)/).reduce((a, x, i) => (i % 2 ? (a[a.length - 1].ende = !/,/.test(x), a) : [...a, { t: x, ende: true }]), []); // prettier-ignore
+    const r = [];
+    let tiefe = 0;
+    let von = 0;
+    for (let i = 0; i < rest.length; i++) {
+        const c = rest[i];
+        if (c === "(") tiefe++;
+        else if (c === ")") tiefe = Math.max(0, tiefe - 1);
+        if (tiefe) continue;
+        const sep = /^(?:\s·\s|,\s|;\s)/.exec(rest.slice(i, i + 3));
+        if (!sep) continue;
+        r.push({ t: rest.slice(von, i), ende: !/,/.test(sep[0]) });
+        von = i + sep[0].length;
+        i = von - 1;
+    }
+    return [...r, { t: rest.slice(von), ende: true }];
+}
+function sollPosten(titel, mutante = null) {
     const t = String(titel || "");
     const m = SOLL_KOPF.exec(t) || SOLL_WORT.exec(t);
     if (!m) return [];
@@ -1359,7 +1382,23 @@ function sollPosten(titel) {
     const e = SOLL_ENDE.exec(rest);
     if (e) rest = rest.slice(0, e.index);
     const fremd = pruefstandAus(m[0]);
-    return rest.split(/\s·\s|,\s|;\s/).map(postenAus).filter(Boolean).map((p) => (fremd ? { ...p, fremd } : p));
+    const posten = [];
+    let vor = [];
+    for (const { t: teil, ende } of sollGlieder(rest, mutante)) {
+        const p = postenAus(teil);
+        if (p) posten.push(vor.length && mutante !== "Klammer blind" ? { ...p, name: [...vor, p.name].join(", ") } : p);
+        vor = p || ende ? [] : [...vor, teil.trim()].filter(Boolean);
+    }
+    return posten.map((p) => (fremd ? { ...p, fremd } : p));
+}
+// (platz1, A62, rein) DIE K-SCHREIBWEISE EINES POSTENS: ein Name über BLATT.zelleMax kappt die Zelle mitten im Wort („…am B14e-Blat“) —
+// der Brief nennt statt seiner die tragenden Wörter in ihrer Folge, bis 40 Zeichen; sie deckt den Posten, wenn der Macher sie abschreibt
+function postenK(p) {
+    const name = String((p && p.name) || "");
+    if (name.length <= BLATT.zelleMax) return name;
+    const w = name.split(/[^0-9A-Za-zÄÖÜäöüß-]+/).filter((x) => kWorte(x).length);
+    const k = w.reduce((a, x) => (`${a} ${x}`.trim().length <= BLATT.zelleMax ? `${a} ${x}`.trim() : a), "");
+    return k || name.slice(0, BLATT.zelleMax);
 }
 // (rein) die Macher, die der Name einer K-Zeile nennt, außer dem Autor („Rufe ankunft2 platz7“ → 2) — ein Macher-Name endet auf Ziffern
 const MACHER_IM_NAMEN = /\b[a-z][a-z-]{2,}\d+[a-z]?\b/g;
@@ -1375,7 +1414,10 @@ function sollOhneK(posten = [], Z = [], mutante = null, autor = "") {
     if (mutante === "Zeilen-Soll blind" || !(posten || []).length) return [];
     const Zs = (Z || []).filter(Array.isArray);
     const r = richtungK(Zs);
-    const K = Zs.filter((_, i) => r.je[i] && (r.je[i].imSoll || mutante === "Wert blind")).map((z) => ({ soll: z[1], worte: kWorte(z[0]), fremd: fremdeMacher(z[0], autor) })); // prettier-ignore
+    // (platz1, A62) die Zelle, die BLATT.zelleMax kappte, endet in einem Stummel („…am B14e-Blat“): er zählt als Anfang eines Worts
+    // (geteilt liest Anfänge ohnehin); Mutante „Stummel blind“ (der Stand bis hier: kWorte warf ihn unter 5 Zeichen weg)
+    const stummel = (n) => { const s = String(n == null ? "" : n); const x = s.length >= BLATT.zelleMax && mutante !== "Stummel blind" ? /([A-Za-zÄÖÜäöüß]{4})$/.exec(s) : null; return x ? kWorte(`${x[1]}x`).map((y) => y.slice(0, -1)) : []; }; // prettier-ignore
+    const K = Zs.filter((_, i) => r.je[i] && (r.je[i].imSoll || mutante === "Wert blind")).map((z) => ({ soll: z[1], worte: [...kWorte(z[0]), ...stummel(z[0])], fremd: fremdeMacher(z[0], autor) })); // prettier-ignore
     const geteilt = (a, b) => b.filter((y) => a.some((x) => x.startsWith(y) || y.startsWith(x))).length;
     const einWort = mutante === "ein Wort deckt";
     return posten.filter((p) => {
@@ -2560,6 +2602,13 @@ function schrittSelbsttest() {
         if (kFc.length !== 4 || kFc[2].join("|") !== "Ruf 40 platz7 platz5 ankunft2|≤ 110 k|94 k|104 k" || kFc[1][0] !== "Rufe platz7 ankunft2" || oFc.length || oFcB.length !== 2 || kE3.length !== 3 || kE3[0].slice(2).join("|") !== "1,9 (n 7)|2,4 (n 22)" || kE3[1][0] !== "erleben.spieler.praesenz#1 Fuss-Fehler i") f.push(`kAusUrteil verliert den Wert mit Einheit: fc284e8a47 ${JSON.stringify(kFc)} offen ${oFc.length} (Soll 4 Zeilen, 0 offen, Mutante „Einheit blind“ ${oFcB.length}, Soll 2) · e31cd7f88a ${JSON.stringify(kE3)} (Soll 3)`); // prettier-ignore
         const b3c = sollPosten("Gang am Hang · Soll Hub-Fehler p95 ≤ 3 cm (fuss_p95_cm), 0 neue Puffer, Bildzeit nicht schlechter; im Bild eine Serie (nah · mittel · fern) · Ort stamm/stoff-gang.js"); // prettier-ignore
         if (b3c.map((p) => `${p.name}=${p.soll}`).join("|") !== "Hub-Fehler p95=≤ 3 cm|neue Puffer== 0") f.push(`sollPosten liest „Soll“ ohne Doppelpunkt und die bloße Zahl nicht: ${JSON.stringify(b3c)}`); // prettier-ignore
+        // (platz1, A62) die Klammer ist ein Glied: der Titel A62 (PLAN.md 12.12.) und die K-Zeile des Laufs 8452192625, an 40 Zeichen gekappt
+        const t62 = "Befund. Soll: die vier Fälle der Nacht als Selbsttest, von `schritt K` angenommen und von `lande` verweigert 4 → 0; Landeversuche, die an der Form des K scheitern, an einem echten Blatt (das K von B14e, artifacts/meister-1212) 2 → 0; Mappe-Zeilen mit falschem Wert 2 → 0; die Form im Brief nennt die Reihenfolge der Rückfahrt 0 → 1. Kein neuer Prüfer"; // prettier-ignore
+        const z62 = [["die vier Faelle von schritt K angenommen", "≤ 0", "4", "0"], ["Landeversuche an der K-Form am B14e-Blat", "≤ 0", "2", "0"], ["Mappe-Zeilen mit falschem Wert", "≤ 0", "2", "0"], ["Form im Brief nennt Reihenfolge Rueckfahrt", "≥ 1", "0", "1"]]; // prettier-ignore
+        const [p62, p62k] = [sollPosten(t62), sollPosten(t62, "Klammer blind")];
+        const k62 = p62[1] ? postenK(p62[1]) : "";
+        const o62 = [sollOhneK(p62, z62), sollOhneK(p62k, z62), sollOhneK(p62, z62, "Stummel blind"), sollOhneK(p62, z62.map((z, i) => (i === 1 ? [k62, ...z.slice(1)] : z)), "Stummel blind")]; // prettier-ignore
+        if (p62.length !== 4 || !/^Landeversuche, die .*\(das K von B14e, artifacts\/meister-1212\)$/.test(p62[1].name) || o62.map((o) => o.length).join() !== "0,1,1,0" || !/^artifacts\/meister-1212\)/.test(o62[1][0] || "") || k62.length > BLATT.zelleMax || !/^Landeversuche /.test(k62)) f.push(`die Klammer ist ein Glied (A62): Posten ${JSON.stringify(p62.map((p) => p.name))} · offen ${o62.map((o) => o.length).join()} (Soll 0,1,1,0: Klammer · Mutante „Klammer blind“ · Mutante „Stummel blind“ · K-Schreibweise „${k62}“ ohne Stummel)`); // prettier-ignore
         const a16w = sollPosten("Tausch des Koerper-Buchs · Soll: kein Bild über 50 ms, Rufe höchstens 100, Treffer mindestens 3 · Ort stamm/x.js"); // prettier-ignore
         if (a16w.map((p) => `${p.name}=${p.soll}`).join("|") !== "Bild=≤ 50 ms|Rufe=≤ 100|Treffer=≥ 3") f.push(`sollPosten liest den Vergleich in Worten nicht („kein Bild über 50 ms“ = ≤ 50 ms): ${JSON.stringify(a16w)}`); // prettier-ignore
         if (a18.length !== 3 || a18[0].soll !== "≤ 0" || a24.map((p) => p.soll).join("|") !== "≤ 110 k|≤ 150 k|≤ 100" || c3.length !== 1 || c3[0].soll !== "≤ 0.1 °") f.push(`sollPosten liest die Titel nicht: A18 ${JSON.stringify(a18)} · A24a ${JSON.stringify(a24)} · C3 ${JSON.stringify(c3)}`); // prettier-ignore
@@ -3371,4 +3420,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
