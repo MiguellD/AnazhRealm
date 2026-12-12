@@ -1320,7 +1320,7 @@ class AnazhRealm_stoff_karte {
             buch.standMs = (buch.standMs | 0) + Math.round(t - buch.tZuletzt);
         W.standMs = buch.standMs | 0;
         buch.tZuletzt = t;
-        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu, (z) => this._karteImBlick(z), (z) => this._karteWartePlatz(z)); // prettier-ignore
+        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), (z) => this._karteGesetz(z._arten), (z) => this._karteImBlick(z), (z) => this._karteWartePlatz(z)); // prettier-ignore
         for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
         [W.offenJetzt, W.imSchirmJetzt] = [o.offen, o.imSchirm];
         if (o.imSchirm === 0 && W.imSchirmS == null) W.imSchirmS = s;
@@ -2370,8 +2370,8 @@ class AnazhRealm_stoff_karte {
         const masse = at.masse; // das Maß dieser Ablage (der Nerv liest ihre Bytes nur, solange es steht)
         const rend = this.state.renderer;
         const dev = rend.backend.device;
-        const R = this._karteRechner();
         const plan = A.plan;
+        const R = this._karteRechner();
         const be = rend.backend;
         const quellen = A.ziel.textures.map((t) => be.get(t).texture);
         // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout); die Bühne
@@ -3186,13 +3186,17 @@ AnazhRealm.karteZeigtAlt = (L, GJ, F, reihen, leer) => {
 // Gesetz `F` liegt — sie steht leer (`_karteSchichtLeeren`); `imSchirm` die offenen, die der Kegel JETZT zeigt (`imBlick`, der Takt
 // reicht `_karteImBlick`; Satz 8: das erste Bild wie kalt geladen)
 // `platz` (optional): der Warteplatz einer offenen Karte im Schirm ("platte" · "l1" · "buehne") → `wo` zählt sie je Platz (A46)
+// `F` ist die Fassung je Karte (z) → Fassung ihrer Arten, A46c): der Bake legt die Schicht unter der Fassung IHRER Arten
+// (`_karteJahrGelegt`), nie unter dem ganzen Gesetz — gegen das ganze gelesen stand jede gelegte Karte „offen“ (OMEN 12.12.: gebacken 34,
+// im Schirm 35 offen nach 30 s) und die Scheibe des Blicks hielt bis zum nächsten Wechsel (Mokhov 2018: neu ist, was SEINE Eingabe trägt)
 AnazhRealm.karteWechselOffen = (zellen, F, imBlick = () => false, platz = null) => {
     let [offen, imSchirm] = [0, 0];
     const wo = { platte: 0, l1: 0, buehne: 0 };
     for (const z of zellen) {
         if (!z || !z.gebacken || z.gescheitert || z._abzug) continue;
         const GJ = z._gesetzJe || {};
-        if (Object.keys(GJ).some((s) => GJ[s] === F)) continue;
+        const Fz = typeof F === "function" ? F(z) : F;
+        if (Object.keys(GJ).some((s) => GJ[s] === Fz)) continue;
         offen++;
         if (!imBlick(z)) continue;
         imSchirm++;
@@ -3433,6 +3437,14 @@ AnazhRealm._karteDriftSelbsttest = function () {
     ];
     const o = AnazhRealm.karteWechselOffen(Z, "b2", (z) => z.vorn === true);
     if (o.offen !== 2 || o.imSchirm !== 1) f.push(`karteWechselOffen ${o.offen}/${o.imSchirm} statt 2/1`);
+    // … je Karte die Fassung IHRER Arten (A46c): die Karte der Arten „x“ liegt unter „c3“ — gegen das ganze Gesetz „b2“ wäre sie offen
+    const ZA = [{ gebacken: true, _arten: "x", _gesetzJe: { voll: "c3" }, vorn: true }, ...Z];
+    const oa = AnazhRealm.karteWechselOffen(
+        ZA,
+        (z) => (z._arten === "x" ? "c3" : "b2"),
+        (z) => z.vorn === true
+    );
+    if (oa.offen !== 2 || oa.imSchirm !== 1) f.push(`karteWechselOffen je Arten ${oa.offen}/${oa.imSchirm} statt 2/1`);
     // DER RANG AUS DEM SCHIRM (`karteRang`, A17): der Abzug zuerst, die Karte im Blick vor der nahen außer Blick, der Drift zuletzt —
     // und wer sich dreht, ordnet um: dieselbe nahe Karte, eben noch im Blick vorn, fällt außer Blick hinter die ferne im Blick
     const KR = globalThis.__phytoCore && globalThis.__phytoCore.karteRang;
