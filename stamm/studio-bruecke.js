@@ -830,7 +830,7 @@ class AnazhRealm_studio_bruecke {
                 for (const k of U.W.betroffen) betroffen.add(k);
                 welt.push(...U.welt);
                 fragen.push(...U.fragen);
-                for (const k of U.nsWert) nsWert.push([d, k]);
+                for (const [k, felder] of U.nsWert) nsWert.push([d, k, felder]);
                 if (U.rumpfNeu) rumpfNeu = true;
                 for (const [Z, Q] of [[werke, U.werke], [ofen, U.ofen], [ruf, U.ruf], [rufHalt, U.rufHalt]]) for (const k of Q) Z.add(k); // prettier-ignore
             }
@@ -846,9 +846,9 @@ class AnazhRealm_studio_bruecke {
         // DER WERT IM NAMENSRAUM (B19): bindet der Rumpf ihn nur an den Namensraum und liest ihn kein Glied des Buchs, fragt das
         // Urteil die Seite (`_seiteGemerkt`) — liest sie ihn nur in Gedächtnissen unter der Identität des Kerns, ist er Ruf, und der
         // Leser jedes Gedächtnisses (`GEMERKT_LESER`) leitet ab, was es gebacken hat; jede andere Nennung, und keine, bleibt Ankunft
-        for (const [d, k] of welt.length ? [] : nsWert) {
+        for (const [d, k, felder] of welt.length ? [] : nsWert) {
             if (!seite.has(d)) seite.set(d, await this._seitenTexte([d]));
-            const G = AnazhRealm._seiteGemerkt(seite.get(d), k);
+            const G = AnazhRealm._seiteGemerkt(seite.get(d), k, felder);
             if (G.frei.length || !G.gemerkt.length)
                 welt.push(`${k} (der Rumpf bindet es, die Seite liest es${G.frei.length ? ` in ${G.frei.slice(0, 3).join(", ")}` : " ohne Gedächtnis"})`); // prettier-ignore
             else (ruf.add(k), G.gemerkt.forEach((n) => gemerkt.add(n)));
@@ -914,7 +914,8 @@ class AnazhRealm_studio_bruecke {
             )
                 ruf.add(k); // prettier-ignore
             // ein Wert, den der Rumpf nur an den Namensraum bindet (`__xCore.k = k;`) und kein Glied liest: die Seite urteilt (B19)
-            else if (rumpf.has(k) && !(W.leser.get(k) || []).length && bindet(k)) nsWert.push(k);
+            else if (rumpf.has(k) && !(W.leser.get(k) || []).length && bindet(k))
+                nsWert.push([k, AnazhRealm._literalFelder(alt, neu, k)]); // prettier-ignore
             else if (rumpf.has(k))
                 welt.push(`${k} (der Rumpf liest es${W.zeilen.has(k) ? ` · Zeile ${W.zeilen.get(k).name}` : ""})`); // prettier-ignore
             else if (W.N.ebene > 0)
@@ -929,13 +930,27 @@ class AnazhRealm_studio_bruecke {
     // `_merke("N", …)`, daten.js), und `GEMERKT_LESER` nennt den Leser, der ableitet, was N gebacken hat → `gemerkt` [N]; jede andere
     // Nennung → `frei` [Getter oder Zeile]. Ein neuer Namensraum ist ein neuer Schlüssel: der nächste Ruf rechnet N am neuen Wert.
     // Band: Vite HMR (vite.dev/guide/api-hmr, 2024) — ein Update mit accept-Grenze lädt nur, was hinter ihr hängt, ohne Grenze alles
-    static _seiteGemerkt(texte, k) {
+    // Ein Leser, der nur Felder greift, die die Änderung nicht trägt (`felder`, `_literalFelder`), ist unberührt: sein Ausdruck
+    // (`…k….f` oder `const X = …k…;` und `X.f` in den drei Zeilen danach) nennt jedes gelesene Feld — sonst ist er frei
+    static _seiteGemerkt(texte, k, felder = null) {
         const [gemerkt, frei] = [new Set(), new Set()];
+        const unberuehrt = (t, i) => {
+            if (!felder) return false;
+            const zeilen = t.slice(i).split("\n").slice(0, 4);
+            const direkt = /^(?:"(?:, ?[^)\n]*)?\))?\.([A-Za-z_$][\w$]*)/.exec(t.slice(i + k.length)); // `k.f` · `"ns:k").f` · `"ns:k", null).f` // prettier-ignore
+            const kopf = t.slice(t.lastIndexOf("\n", i) + 1, i);
+            const x = /(?:const|let|var) ([A-Za-z_$][\w$]*) = [^;\n]*$/.exec(kopf);
+            const f = new Set(direkt && !x ? [direkt[1]] : []);
+            if (x) for (const m of zeilen.slice(1).join("\n").matchAll(new RegExp(`(?<![\\w$.!])${x[1]}(?:\\.([A-Za-z_$][\\w$]*)|(?![\\w$]))`, "g"))) f.add(m[1] || "*"); // prettier-ignore
+            return f.size > 0 && !f.has("*") && [...f].every((n) => !felder.includes(n));
+        };
         const wort = new RegExp(`(?<![\\w$])${k}(?![\\w$])`, "g");
         const leer = (m) => m.replace(/[^\n]/g, " ");
         for (const roh of texte || []) {
             if (!roh || !roh.includes(k)) continue;
-            const t = roh.replace(/\/\*[\s\S]*?\*\//g, leer).replace(/(^|\s)\/\/.*$/gm, (m, a) => a + leer(m.slice(a.length)));
+            const t = roh
+                .replace(/\/\*[\s\S]*?\*\//g, leer)
+                .replace(/(^|\s)\/\/.*$/gm, (m, a) => a + leer(m.slice(a.length)));
             const getter = [];
             for (const m of t.matchAll(wort)) {
                 const vor = t.lastIndexOf("static get ", m.index);
@@ -959,15 +974,37 @@ class AnazhRealm_studio_bruecke {
                 const n = g && g[1];
                 const merkt = koerper && koerper.includes(`_gemerkt("${n}"`) && koerper.includes(`_merke("${n}"`) && /globalThis\.__\w+Core\b/.test(koerper); // prettier-ignore
                 if (merkt && AnazhRealm.GEMERKT_LESER[n]) gemerkt.add(n);
+                else if (!merkt && unberuehrt(t, m.index)) continue;
                 else frei.add(merkt ? `${n} (gemerkt ohne Leser)` : koerper ? n : `Zeile ${t.slice(0, m.index).split("\n").length}`); // prettier-ignore
             }
         }
         return { gemerkt: [...gemerkt], frei: [...frei] };
     }
+    // DIE GEÄNDERTEN FELDER EINES WERTS (B19, rein): `var k = {` … `};` in beiden Texten, je Zeile genau ein Eintrag `name: wert,`
+    // — die Namen, deren Zeile sich änderte, kam oder fiel; null, wo eine Zeile kein Eintrag ist (dann trägt die Änderung alles)
+    static _literalFelder(alt, neu, k) {
+        const lies = (t) => {
+            const a = (t || "").indexOf(`\nvar ${k} = {\n`);
+            const e = a < 0 ? -1 : t.indexOf("\n};", a + 1);
+            if (e < 0) return null;
+            const M = new Map();
+            for (const z of t.slice(a + k.length + 10, e).split("\n")) {
+                if (/^ {4}\/\/ /.test(z)) continue; // ein Kommentar trägt keinen Wert (eine Änderung nur dort ändert kein Feld)
+                const m = /^ {4}([A-Za-z_$][\w$]*): ([^\n]*),$/.exec(z);
+                if (!m || M.has(m[1])) return null;
+                M.set(m[1], m[2]);
+            }
+            return M;
+        };
+        const [A, N] = [lies(alt), lies(neu)];
+        if (!A || !N) return null;
+        return [...new Set([...A.keys(), ...N.keys()])].filter((n) => A.get(n) !== N.get(n));
+    }
     // DER NERV DES GEDÄCHTNIS-LESERS (B19, rein, O(1)): nach dem Leser `g.leser` des Gedächtnisses `g.name` ist sein Wert ein NEUER
     // (`jetzt !== vor`: der Schlüssel trug den neuen Namensraum) und der Leser lebt am Wirt — sonst der Grund des Bruchs, still null
     static gemerktFolgtBruch(g, vor, jetzt, wirt) {
-        if (!g || typeof (wirt && wirt[g.leser]) !== "function") return `${g && g.name}: kein Leser ${g && g.leser} am Wirt`;
+        if (!g || typeof (wirt && wirt[g.leser]) !== "function")
+            return `${g && g.name}: kein Leser ${g && g.leser} am Wirt`;
         if (jetzt === vor) return `${g.name}: nach ${g.leser} derselbe Wert wie vor dem Tausch — das Gedächtnis trug den alten Namensraum`; // prettier-ignore
         return null;
     }
