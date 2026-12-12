@@ -6807,10 +6807,23 @@
         Au("tank", ei(tankC, P.tankL / 2 + 0.03, 0.1, 0.13, lack, -0.08));
         const sEnd = P.verk === "cafe" ? D.hipX - 0.12 : D.hipX - 0.3;
         Au("seat", B((D.xSitzR + sEnd) / 2, D.sitz - 0.02, 0, (D.xSitzR - sEnd) / 2, 0.035, P.verk === "cruiser" ? 0.17 : 0.12, M.seat));
-        const hA = [sEnd + 0.05, D.sitz - 0.02],
-            hB = [D.xTail, D.yTailFrei];
-        Au("heck", B((hA[0] + hB[0]) / 2, (hA[1] + hB[1]) / 2 - 0.02, 0, Math.hypot(hB[0] - hA[0], hB[1] - hA[1]) / 2, 0.05, 0.1, lack, Math.atan2(hB[1] - hA[1], hB[0] - hA[0])));
-        if (!deep) Au("tail", B(D.xTail - 0.005, D.yTailFrei - 0.03, 0, 0.01, 0.018, 0.06, M.lensR));
+        // die Schalen der Gattung aus EINEM Gesetz (einspurSchale): das Profil extrudiert, die Kante um den Saum gewulstet
+        const SCH = einspurSchale(P, D);
+        const bruch = einspurSchaleHaelt(SCH, D, P);
+        if (bruch) console.error(`NERV einspurSchale (${P.verk}): ${bruch} — vehicle-core einspurSchale, Täter das Profil der Gattung`);
+        for (const t of SCH.teile) {
+            const tief = t.b - 2 * SCH.saum;
+            const g = new THREE.ExtrudeGeometry(new THREE.Shape(t.pts.map((p) => new THREE.Vector2(p[0], p[1]))), { depth: tief, bevelEnabled: true, bevelThickness: SCH.saum, bevelSize: SCH.saum, bevelSegments: teil(3, 1), curveSegments: 4 }); // prettier-ignore
+            g.translate(0, 0, -tief / 2);
+            const me = new THREE.Mesh(g, lack);
+            me.castShadow = me.receiveShadow = true;
+            Au(t.name, me);
+        }
+        if (deep) {
+            const hA = [sEnd + 0.05, D.sitz - 0.02],
+                hB = [D.xTail, D.yTailFrei];
+            Au("heck", B((hA[0] + hB[0]) / 2, (hA[1] + hB[1]) / 2 - 0.02, 0, Math.hypot(hB[0] - hA[0], hB[1] - hA[1]) / 2, 0.05, 0.1, lack, Math.atan2(hB[1] - hA[1], hB[0] - hA[0])));
+        } else Au("tail", B(D.xTail + 0.01, D.yTailFrei - 0.03, 0, 0.01, 0.025, 0.07, M.lensR));
         const rund = (K.licht === "rund" || K.licht === "rund-gross") && P.verk !== "voll" && P.verk !== "adv";
         if (rund) {
             const R0 = K.licht === "rund-gross" ? 0.125 : 0.1;
@@ -6818,10 +6831,11 @@
             Au("licht", C(p[0], p[1], 0, "x", R0, 0.115, K.topf === "chrom" || K.topf === "fett" ? M.rimM : M.housing, 22));
             Au("licht", C(p[0] + 0.062, p[1], 0, "x", R0 * 0.88, 0.014, M.lensW, 22));
         } else if (P.verk === "voll") {
-            Au("verkleidung", ei([D.skB[0] + 0.1, D.ySKb - 0.02], 0.3, 0.2, 0.19, lack, -0.25));
-            Au("verkleidung", ei([D.mx + 0.12, my + 0.12], 0.34, 0.17, 0.15, lack, -0.1));
-            Au("scheibe", ei([D.skT[0] + 0.05, D.ySKt + 0.04], 0.16, 0.05, 0.13, M.glass, 0.55));
-            for (const s of [-1, 1]) Au("licht", B(D.skB[0] + 0.33, D.ySKb - 0.02, s * 0.07, 0.02, 0.022, 0.045, M.lensW, -0.4));
+            // die Scheibe liegt auf der Oberkante der Schale (Kopf → Nase), die Augen in der Nase
+            const s0 = [D.skT[0] + 0.03, D.ySKt + 0.02],
+                s1 = [D.skB[0] + 0.24, D.ySKb + 0.05];
+            Au("scheibe", ei([(s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2 + 0.045], 0.17, 0.035, 0.13, M.glass, Math.atan2(s1[1] - s0[1], s1[0] - s0[0])));
+            for (const s of [-1, 1]) Au("licht", B(D.skB[0] + 0.34, D.ySKb - 0.04, s * 0.09, 0.03, 0.03, 0.05, M.lensW, -0.6));
         } else {
             const p = [D.skB[0] + 0.13, D.ySKb + 0.02];
             const hoch = K.licht === "vertikal";
@@ -6893,6 +6907,70 @@
         });
     }
     // Die benannten Punkte des Rahmens (hardpointsM des Entwurfs, Seitenebene z = 0)
+    // DIE HAUT DER GATTUNG (B23a, GLIED Fahrzeug/Aufbau): das Seitenprofil jeder Schale als Punkte in m über den Hardpoints der
+    // Ableitung — die Vollverkleidung läuft von der Nase um das eingefederte Vorderrad zum Bauch (BMW S1000RR 2010: L 2 056 · H 1 138
+    // · Radstand 1 432 mm), Naked und Adventure tragen Flanken am Tank, das Heck steigt mit dem Kick zur Spitze (Tail-up), der Café
+    // trägt den Höcker. Rein: P und D hinein, Polygone heraus; `saum` ist der Wulst, um den die Kante der Schale nach außen wächst.
+    function einspurSchale(P, D) {
+        const bf = P.bodenfrei,
+            saum = 0.032;
+        const S = { saum, teile: [] };
+        const cF = D.g2w(P.gabelOffset, D.sA + EINSPUR_FEDERWEG.vorn); // die Vorderachse voll eingefedert
+        const Rk = P.radRv + EINSPUR_LUFT + saum + 0.03;
+        if (P.verk === "voll") {
+            const pts = [
+                [D.skT[0] + 0.03, D.ySKt + 0.02],
+                [D.skB[0] + 0.24, D.ySKb + 0.05],
+                [D.skB[0] + 0.35, D.ySKb - 0.07],
+            ];
+            for (let a = 100; a <= 200; a += 20) pts.push([cF[0] + Rk * Math.cos((a * Math.PI) / 180), cF[1] + Rk * Math.sin((a * Math.PI) / 180)]);
+            const xB = pts[pts.length - 1][0] - 0.04;
+            pts.push([xB, bf + 0.04], [D.xPiv + 0.1, bf + 0.04], [D.xPiv + 0.02, bf + 0.22], [D.xTankF - 0.14, D.tankTop - 0.24], [D.xTankF + 0.03, D.tankTop - 0.1]);
+            S.teile.push({ name: "verkleidung", pts, b: 0.36 });
+        } else if (P.verk === "naked" || P.verk === "adv") {
+            const pts = [
+                [D.xTankF + 0.04, D.tankTop - 0.05],
+                [D.skB[0] + 0.12, D.ySKb - 0.08],
+                [D.skB[0] + 0.02, D.ySKb - 0.26],
+                [D.xTankF - 0.2, D.tankTop - 0.3],
+            ];
+            S.teile.push({ name: "flanke", pts, b: P.verk === "adv" ? 0.42 : 0.34 });
+        }
+        if (P.verk !== "cruiser") {
+            const sEnd = P.verk === "cafe" ? D.hipX - 0.12 : D.hipX - 0.3,
+                hump = P.verk === "cafe" ? 0.1 : 0;
+            S.teile.push({
+                name: P.verk === "cafe" ? "hoecker" : "heck",
+                pts: [
+                    [sEnd + 0.06, D.sitz - 0.005 + hump],
+                    [D.xTail, D.yTailFrei + 0.02],
+                    [D.xTail + 0.04, D.yTailFrei - 0.08],
+                    [sEnd + 0.16, D.sitz - 0.17],
+                ],
+                b: P.verk === "cafe" ? 0.26 : 0.2,
+            });
+        }
+        return S;
+    }
+    // DER NERV DER SCHALE (Ratsche): keine Kante unter der Bodenfreiheit, die das Rezept nennt, und das voll eingefederte Rad
+    // (EINSPUR_FEDERWEG) behält die Luft des Kerns (EINSPUR_LUFT) zu jeder Kante samt Saum — O(Punkte), auf Werten, die der Bau
+    // ohnehin rechnet; still bis zum Bruch, dann der Ort, Wert und Schwelle.
+    function einspurSchaleHaelt(S, D, P) {
+        const cF = D.g2w(P.gabelOffset, D.sA + EINSPUR_FEDERWEG.vorn),
+            cR = [D.rAx, P.radRh + EINSPUR_FEDERWEG.hinten];
+        for (const t of S.teile)
+            for (const p of t.pts) {
+                if (p[1] - S.saum < P.bodenfrei - 1e-6) return `${t.name}: Kante ${(p[1] - S.saum).toFixed(3)} m unter der Bodenfreiheit ${P.bodenfrei} m`;
+                for (const [c, r] of [
+                    [cF, P.radRv],
+                    [cR, P.radRh],
+                ]) {
+                    const d = Math.hypot(p[0] - c[0], p[1] - c[1]) - r - S.saum;
+                    if (d < EINSPUR_LUFT - 1e-6) return `${t.name}: Luft zum eingefederten Rad ${(d * 1000).toFixed(0)} mm unter ${EINSPUR_LUFT * 1000} mm`;
+                }
+            }
+        return null;
+    }
     function einspurHardpoints(D, P) {
         return {
             A_F: [D.fAx, P.radRv, 0],
@@ -12264,6 +12342,8 @@
         einspurKultur: einspurKultur,
         einspurPruefling: einspurPruefling,
         einspurLageHaelt: einspurLageHaelt,
+        einspurSchale: einspurSchale,
+        einspurSchaleHaelt: einspurSchaleHaelt,
         alterDerGestalt: alterDerGestalt, // das Alter des Wagens auf dem Platz seiner Saat im Jahr der Welt (patina6)
         // Mess- & Physik-Fläche (Shell + Wirt lesen dieselben Gesetze)
         derive: derive,

@@ -212,7 +212,14 @@ let gFrame,gJoints,gBody,gCal,gNeg,gPackage,gWheels;const doors=[];
 // die Schauseite des Wagens ist +x (die Fahrt läuft dorthin): `userData.schau` = ihr Azimut ab +z (huelle `studio` o.schau) — der
 // Referenz-Bogen liest so, wo vorn ist, und stellt den Blick der Referenz (Spalte `blick` ihres INDEX) richtig herum (pose1)
 const vehicle=new THREE.Group();vehicle.userData.schau=Math.PI/2;scene.add(vehicle);
-const gSprung=new THREE.Group();vehicle.add(gSprung);   // gefederte Masse (Aufbau) — nickt/wankt/hebt auf den Federn
+const gSprung=new THREE.Group();vehicle.add(gSprung);
+// DIE REIHE DER GATTUNGEN (B23a): steht ein Einspur an der Bühne, stehen die übrigen Einspur-Gattungen des Kerns neben ihm, jede
+// aus demselben Gesetz (vehicle-core `einspurPruefling`: einspurTeile + einspurRaeder) — der Vergleich der Haut auf einen Blick
+const gReihe=new THREE.Group();scene.add(gReihe);
+function reiheBauen(){clear(gReihe);const pre=VC.PRESETS[presetId];if(!(pre&&pre.fx&&pre.fx.einspur))return;let i=0;
+  for(const pid in VC.PRESETS){if(pid===presetId||!(VC.PRESETS[pid].fx&&VC.PRESETS[pid].fx.einspur))continue;i++;
+    const b=VC.einspurPruefling(pid);b.g.position.set(0,0,(i%2?-1:1)*Math.ceil(i/2)*1.15);gReihe.add(b.g);}
+  gReihe.position.copy(vehicle.position);gReihe.rotation.copy(vehicle.rotation);}   // gefederte Masse (Aufbau) — nickt/wankt/hebt auf den Federn
 // DAS GESPANN AUF DER BÜHNE (Koordinator 6.12., „ohne Rind liest der 牛車 wie ein Stock mit Brett“): vor dem Fuhrwerk stehen die
 // Tiere, die der Kern ihm gibt (vehicle-core `exportDrive.gespann` — dieselbe Quelle wie die Welt, stamm `_verkehrGespannBauen`:
 // Art, Form, je Tier der Boden-Punkt unter der Mitte seines Rumpfs im Rahmen des Wagens, Bug +x). Der Leib ist der Guss der Welt
@@ -388,14 +395,14 @@ function werkSetzen(w){const ov=w.ov||{};
   for(const k in P)delete P[k];Object.assign(P,basis,ov);
   zeitStand={region:(zeitStand||STUDIO.zeit.stand()).region,jahr:jahrDerEpoche(Number.isFinite(+ov.epoche)?+ov.epoche:HEUTE_EPOCHE)};STUDIO.zeit.setzen(zeitStand);
   werkSaat=w.seed;lackSetzen(VC.lackIndex(werkSaat));
-  marken(PARAMS.every(z=>z.dyn||z.id==='epoche'||P[z.id]===basis[z.id]));syncSliders();rebuild();}
+  marken(PARAMS.every(z=>z.dyn||z.id==='epoche'||P[z.id]===basis[z.id]));syncSliders();rebuild();reiheBauen();}
 // die Achse der Epoche zurück ins Jahr (vehicle EPOCHE_GESETZ: die Stufen an ihren Jahren, dazwischen stetig — die Umkehr von `epocheAusJahr`)
 const HEUTE_EPOCHE=VC.EPOCHE_GESETZ.findIndex(E=>E.id==='heute');
 function jahrDerEpoche(e){const J=VC.EPOCHE_GESETZ.map(E=>E.jahr),i=Math.max(0,Math.min(J.length-2,Math.floor(e)));return Math.round(J[i]+(Math.max(0,Math.min(J.length-1,e))-i)*(J[i+1]-J[i]));}
 // DER WAGEN DER WELT AN DIESEM ORT: Gattung, Jahr, Same und Region → das Rezept und sein ov (vehicle `wagenFuer`)
 const wagenDerZeit=z=>VC.wagenFuer(gattungId,z.jahr,werkSame()||0,z.region);
 function zeitSetzen(z){zeitStand=z;const w=wagenDerZeit(z);presetId=w.rezept;
-  for(const k in P)delete P[k];Object.assign(P,VC.DEFAULT_P,VC.presetPatch(presetId),w.ov||{});syncSliders();rebuild();}
+  for(const k in P)delete P[k];Object.assign(P,VC.DEFAULT_P,VC.presetPatch(presetId),w.ov||{});syncSliders();rebuild();reiheBauen();}
 function presetSetzen(pid){gattungId=pid;zeitSetzen(zeitStand||STUDIO.zeit.stand());}   // die Gattung wählt die Rolle, nie die Zeit
 const pdiv=document.getElementById('presets');
 for(const pid in VC.PRESETS){const b=document.createElement('button');b.className='btn';b.textContent=VC.PRESETS[pid].lab;

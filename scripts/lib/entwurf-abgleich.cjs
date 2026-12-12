@@ -278,6 +278,20 @@ if (require.main === module) {
         const feuert = VC.einspurLageHaelt(0, a, 9.81), still = VC.einspurLageHaelt(-Math.atan(a / 9.81), a, 9.81), klein = VC.einspurLageHaelt(0, 0.3, 9.81); // prettier-ignore
         nerv = !!feuert && !still && !klein;
         console.log(`${nerv ? "NERV" : "NERV TAUB"} einspurLageHaelt: provoziert ${feuert ? "feuert („" + feuert + "“)" : "SCHWEIGT"} · im Gesetz ${still ? "FEUERT" : "still"} · unter 3° ${klein ? "FEUERT" : "still"}`); // prettier-ignore
+        // der Selbsttest der Schale (einspurSchaleHaelt, Bodenfreiheit + EINSPUR_LUFT zum eingefederten Rad): jede Gattung im Gesetz
+        // schweigt, die um 0,12 m gesenkte Schale feuert
+        const laut = [];
+        let prov = null;
+        for (const id of Object.keys(VC.PRESETS).filter((k) => VC.PRESETS[k].fx && VC.PRESETS[k].fx.einspur)) {
+            const P = VC.einspurForm(Object.assign({}, VC.DEFAULT_P, VC.BASE_P, VC.PRESETS[id].s, VC.PRESETS[id].fx)), D = VC.einspurAbleiten(P), S = VC.einspurSchale(P, D); // prettier-ignore
+            const b = VC.einspurSchaleHaelt(S, D, P);
+            if (b) laut.push(id + ": " + b);
+            const tief = { saum: S.saum, teile: S.teile.map((t) => ({ name: t.name, pts: t.pts.map((p) => [p[0], p[1] - 0.12]), b: t.b })) };
+            prov = prov || VC.einspurSchaleHaelt(tief, D, P);
+        }
+        const schale = !!prov && laut.length === 0;
+        nerv = nerv && schale;
+        console.log(`${schale ? "NERV" : "NERV TAUB"} einspurSchaleHaelt: provoziert ${prov ? "feuert („" + prov + "“)" : "SCHWEIGT"} · im Gesetz ${laut.length ? "FEUERT " + laut.join(" · ") : "still in allen Gattungen"}`); // prettier-ignore
     }
     process.exitCode = r.gleich === r.von && nerv ? 0 : 1;
 }
