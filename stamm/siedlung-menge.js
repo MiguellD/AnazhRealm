@@ -1266,9 +1266,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // `freiAltM` (platz2 A79b): bis so weit trägt ein Urteil als Gedächtnis (die Rate fragt es neu); jenseits ist es leer und der Takt
 // fragt im selben Bild — zwei Schritte des Laufs (2 × 1 m): das Auge, das weiter kam, steht an einem anderen Ort (der Sprung).
 // Band: Nielsen 1993 (0,1 s gilt als sofort — wer neu im Blick ist, steht im Bild, in dem er es wurde).
-// `bodenSteig` (platz2 A79b) die Schranke der Steigung des Geländes (1 m/m = 45°), `bodenMinM` der kürzeste Schritt des Marschs,
+// `bodenSteig` (platz2 A79b) die Schranke der Steigung des Geländes (1,5 m/m = 56°; an der OMEN 12.12. stieg es 1,43 m/m zwischen zwei Proben), `bodenMinM` der kürzeste Schritt des Marschs,
 // `bodenProben` seine Decke je Strahl (`sichtBoden`). Band: Hart 1996, Sphere Tracing — Schritt = Lücke / Lipschitz-Schranke.
-AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSteig: 1, bodenMinM: 0.5, bodenProben: 64 }); // prettier-ignore
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSteig: 1.5, bodenMinM: 0.5, bodenProben: 64 }); // prettier-ignore
 // DER STRAHL ÜBER DEN BODEN ALS MARSCH DER LÜCKE (rein, platz2 A79b; Hart 1996, Sphere Tracing: wer λ-Lipschitz ist, ändert sich
 // binnen Δ um höchstens λ·Δ): `H` trägt `getTerrainHeightAt`, `E` das Auge, (dx, dy, dz) der Strahl bis zum Ziel, `L` seine Länge
 // in der Ebene, `F` das Gesetz (SICHT). Die Lücke g = Strahl − Boden ändert sich je Meter um höchstens `bodenSteig` + |dy|/L —
