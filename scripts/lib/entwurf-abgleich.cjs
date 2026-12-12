@@ -1,0 +1,276 @@
+"use strict";
+// DER ABGLEICH EINES ENTWURFS (B15b platz2 12.12.): ein freier Entwurf (`artifacts/entwurf/<gegenstand>/index.html`, der Entwurf des
+// Schöpfers nach `artifacts/meister-0812/freier-entwurf.md`) trägt sein Gesetz als Funktion im Quelltext; der Kern trägt es als reine
+// Funktion. Der Griff zieht die Funktion des Entwurfs AUS SEINEM QUELLTEXT (keine Kopie der Formel, die still auseinanderläuft), rechnet
+// beide an denselben Punkten und nennt je Gesetz die größte Abweichung — zahlengleich heißt ≤ 1e-3 an jedem der Punkte.
+//   node scripts/lib/entwurf-abgleich.cjs <gegenstand> [--von <pfad/index.html>] [--punkte 100]
+// Ein neuer Entwurf ist ein neuer Eintrag in GEGENSTAND: je Gesetz { name, kern, entwurf(quelle), punkte(n) } — die Werkzeuge zum
+// Ziehen (`jsFunktion`, `jsZeile`, `glslBlock`, `glslKanal`) sind für jeden Entwurf dieselben.
+const fs = require("fs");
+const path = require("path");
+
+const WURZEL = path.resolve(__dirname, "..", "..");
+const SCHWELLE = 1e-3;
+
+// (rein) der Quelltext der benannten JS-Funktion `function name(…){…}` (Klammern gezählt, Zeichenketten übersprungen)
+function jsFunktion(src, name) {
+    const i = src.search(new RegExp("function\\s+" + name + "\\s*\\("));
+    if (i < 0) throw new Error("entwurf-abgleich: die Funktion " + name + " fehlt im Entwurf");
+    let k = src.indexOf("{", i);
+    let tiefe = 0;
+    for (; k < src.length; k++) {
+        const c = src[k];
+        if (c === '"' || c === "'" || c === "`") {
+            const e = src.indexOf(c, k + 1);
+            k = e < 0 ? src.length : e;
+            continue;
+        }
+        if (c === "{") tiefe++;
+        else if (c === "}" && --tiefe === 0) return src.slice(i, k + 1);
+    }
+    throw new Error("entwurf-abgleich: " + name + " schließt nicht");
+}
+// (rein) die Zeile `const name=…;` des Entwurfs
+function jsZeile(src, name) {
+    const m = src.match(new RegExp("^\\s*const\\s+" + name + "\\s*=.*$", "m"));
+    if (!m) throw new Error("entwurf-abgleich: const " + name + " fehlt im Entwurf");
+    return m[0].trim();
+}
+// (rein) der Block eines Shaders zwischen zwei Marken, ohne Kommentare, als Liste seiner Anweisungen
+function glslBlock(src, von, bis) {
+    const a = src.indexOf(von);
+    const b = src.indexOf(bis, a + von.length);
+    if (a < 0 || b < 0) throw new Error("entwurf-abgleich: der Shader-Block " + von + " … " + bis + " fehlt");
+    return src
+        .slice(a + von.length, b)
+        .replace(/\/\/[^\n]*/g, "")
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean);
+}
+// (rein) GLSL-Anweisungen je Kanal als JS: Typen fallen, die eingebauten Funktionen sind die von GLSL (smoothstep = Hermite)
+const GLSL = {
+    smoothstep: (a, b, x) => {
+        const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+    },
+    mix: (a, b, t) => a + (b - a) * t,
+    clamp: (x, a, b) => Math.min(b, Math.max(a, x)),
+    exp: Math.exp,
+    abs: Math.abs,
+    sin: Math.sin,
+    max: Math.max,
+    min: Math.min,
+    pow: Math.pow,
+};
+function glslKanal(anweisungen, eingaenge, ausgaenge) {
+    const namen = Object.keys(GLSL).concat(eingaenge);
+    const koerper =
+        "let " + ausgaenge.map((a) => a + "=0").join(",") + ";\n" +
+        anweisungen.map((s) => s.replace(/^(float|vec3)\s+/, "") + ";").join("\n") +
+        "\nreturn [" + ausgaenge.join(",") + "];"; // prettier-ignore
+    const f = new Function(...namen, koerper);
+    return (werte) => f(...Object.values(GLSL), ...eingaenge.map((e) => werte[e]));
+}
+// (rein) eine Folge von Zufallszahlen für die Punkte, gleich für jeden Lauf
+function folge(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+const abw = (a, b) => {
+    let m = 0;
+    for (let k = 0; k < a.length; k++) m = Math.max(m, Math.abs(a[k] - b[k]));
+    return m;
+};
+
+// DER ENTWURF MOOS (11.12.): die Gesetze 1–4 seines Rezepts gegen `moosTriebBlatt`, `moosLicht`, `moosAlter`, `moosPolsterHuelle`
+function moosGesetze(src, GK) {
+    const P = GK.MOOS_TRIEB.farbe;
+    const block = glslBlock(src, "if(u<1.5){", "} else if(u<2.5)");
+    const kanal = (k) => ({ uYoung: P.young[k], uMature: P.mature[k], uOld: P.old[k], uDead: P.dead[k], uTransB: P.transB[k], uTransG: P.transG[k], uGreen: P.green, uOccK: P.occK }); // prettier-ignore
+    const EIN = ["d", "au", "l", "uYoung", "uMature", "uOld", "uDead", "uTransB", "uTransG", "uGreen", "uOccK"];
+    const alter = glslKanal(block.filter((s) => /^alb=mix\(/.test(s) && /uYoung|uOld|uDead/.test(s)), EIN, ["alb"]);
+    const licht = glslKanal(block.filter((s) => /^(float\s+)?(live|tr|occ)=/.test(s)), EIN, ["live", "tr", "occ"]);
+    if (block.filter((s) => /^alb=mix\(/.test(s) && /uYoung|uOld|uDead/.test(s)).length !== 3)
+        throw new Error("entwurf-abgleich moos: die Alters-Kette des Shaders trägt nicht drei Stufen");
+    // Gesetz 1: buildPoly des Entwurfs mit Stümpfen der Geometrie — er nennt je Blättchen seine Zahlen dem `leaf`
+    const umgebung =
+        jsFunktion(src, "mulberry32") + "\n" + jsZeile(src, "smooth") + "\n" + jsZeile(src, "lerp") + "\n" +
+        "const POLY_L=" + GK.MOOS_TRIEB.laenge + ";const profPoly=null;\n" +
+        "class V3{constructor(x,y,z){this.x=x;this.y=y;this.z=z;}normalize(){const n=Math.hypot(this.x,this.y,this.z);this.x/=n;this.y/=n;this.z/=n;return this;}}\n" +
+        "class GeoBuf{build(){return null;}}\nfunction tube(){}\nlet _blaetter=[];\n" +
+        "function leaf(G,base,up,phi,theta,rec,len,W,d){_blaetter.push([d,base.y,phi,theta,rec,len,W]);}\n" +
+        jsFunktion(src, "buildPoly") + "\n" +
+        "return (seed,o)=>{_blaetter=[];buildPoly(seed,o);return _blaetter;};"; // prettier-ignore
+    const buildPoly = new Function(umgebung)();
+    const sorteM = src.match(/buildPoly\(100\+v,(\{[^}]*\})\)/);
+    if (!sorteM) throw new Error("entwurf-abgleich moos: die Sorten des Entwurfs (buildPoly(100+v,{…})) fehlen");
+    const sorteE = new Function("v", "return " + sorteM[1] + ";");
+    // Gesetz 4: polyT des Entwurfs, sein Rauschen auf die Mitte (fbm2 = 0,5: beide Rausch-Faktoren werden 1)
+    const polyT = new Function("polyCol", jsZeile(src, "smooth") + "\nconst fbm2=()=>0.5;\n" + jsFunktion(src, "polyT") + "\nreturn polyT;");
+    return [
+        {
+            name: "Trieb (moosTriebBlatt, moosTriebSorte)",
+            punkte(n) {
+                const aus = [];
+                for (let v = 0; v < GK.MOOS_TRIEB.sorten && aus.length < n; v++) {
+                    const oE = sorteE(v);
+                    const oK = GK.moosTriebSorte(v);
+                    const e = buildPoly(100 + v, oE);
+                    const rg = GK.moosZufall(100 + v);
+                    rg();
+                    for (let i = 0; i < oK.leafN && aus.length < n; i++) {
+                        const B = GK.moosTriebBlatt(i, oK.leafN, oK, rg);
+                        const k = [B.d, B.t * GK.MOOS_TRIEB.laenge, B.phi, B.theta, B.rec, B.len, B.W];
+                        aus.push(abw(k, e[i] || [NaN]) + abw([oK.leafN, oK.spread, oK.recurve, oK.leafLen, oK.bend], [oE.leafN, oE.spread, oE.recurve, oE.leafLen, oE.bend])); // prettier-ignore
+                    }
+                }
+                return aus;
+            },
+        },
+        {
+            name: "Licht im Polster (moosLicht)",
+            punkte(n) {
+                const r = folge(2);
+                const aus = [];
+                for (let i = 0; i < n; i++) {
+                    const d = r() * 2.4;
+                    const au = r();
+                    const K = GK.moosLicht(d, au, P);
+                    let m = 0;
+                    for (let k = 0; k < 3; k++) {
+                        const [live, tr, occ] = licht({ d, au, l: 0.5, ...kanal(k) });
+                        m = Math.max(m, abw([K.live, K.tr[k], K.occ], [live, tr, occ]));
+                    }
+                    aus.push(m);
+                }
+                return aus;
+            },
+        },
+        {
+            name: "Wachstum an der Spitze (moosAlter)",
+            punkte(n) {
+                const aus = [];
+                for (let i = 0; i < n; i++) {
+                    const d = (i / (n - 1)) * 2.6;
+                    const K = GK.moosAlter(d, P);
+                    aus.push(abw(K, [0, 1, 2].map((k) => alter({ d, au: 0, l: 0, ...kanal(k) })[0])));
+                }
+                return aus;
+            },
+        },
+        {
+            name: "Polster ist ein Klon (moosPolsterHuelle)",
+            punkte(n) {
+                const r = folge(4);
+                const kol = [0, 1, 2].map(() => ({ x: r() * 6 - 3, z: r() * 6 - 3, R: 1.8 + r() * 2.2, Hc: 0.9 + r() * 1.0 }));
+                const t = polyT(kol);
+                const aus = [];
+                for (let i = 0; i < n; i++) {
+                    const x = r() * 10 - 5;
+                    const z = r() * 10 - 5;
+                    const ny = 0.3 + r() * 0.7;
+                    aus.push(Math.abs(GK.moosPolsterHuelle(x, z, kol, ny) - t(x, z, { lw: 0 }, { y: ny })));
+                }
+                return aus;
+            },
+        },
+    ];
+}
+// DER ENTWURF MOTORRAD (B23 werkzeug2 12.12.): deriveM · evalLehren · deriveLanes · hardpointsM des Entwurfs gegen `einspurAbleiten`,
+// `einspurLehren`, `einspurBahnen`, `einspurHardpoints` des Fahrzeug-Kerns — je Gattung × Kultur (5 × 5) die größte Abweichung
+function motorradGesetze(src, VC) {
+    const ent = new Function(
+        [jsFunktion(src, "circ2"), jsFunktion(src, "deriveM"), jsFunktion(src, "deriveLanes"), jsFunktion(src, "hardpointsM"), jsFunktion(src, "evalLehren")].join("\n") +
+            "\nconst LEHREN=" + src.slice(src.indexOf("[", src.indexOf("const LEHREN=")), src.indexOf("];", src.indexOf("const LEHREN=")) + 1) + ";\n" +
+            "const PRESETS=" + src.slice(src.indexOf("{", src.indexOf("const PRESETS=")), src.indexOf("};", src.indexOf("const PRESETS=")) + 1) + ";\n" +
+            "const CULTURES=" + src.slice(src.indexOf("{", src.indexOf("const CULTURES=")), src.indexOf("};", src.indexOf("const CULTURES=")) + 1) + ";\n" +
+            "return {deriveM, deriveLanes, hardpointsM, evalLehren, PRESETS, CULTURES};"
+    )();
+    const GATTUNG = { Supersport: "supersport", Naked: "naked", "Café Racer": "cafe", Cruiser: "cruiser", Adventure: "adventure" };
+    const paare = [];
+    for (const ga of Object.keys(GATTUNG))
+        for (const ku of Object.keys(ent.CULTURES)) {
+            const pre = VC.PRESETS["motorrad_" + GATTUNG[ga]];
+            if (!pre) throw new Error("entwurf-abgleich motorrad: der Kern trägt motorrad_" + GATTUNG[ga] + " nicht");
+            const PE = ent.PRESETS[ga],
+                PK = Object.assign({}, pre.s, pre.fx);
+            paare.push({ PE, PK, CE: ent.CULTURES[ku], KK: VC.EINSPUR_KULTUR[ku.toLowerCase()] });
+        }
+    // die größte Abweichung über jede gemeinsame Zahl (auch in Listen); ein fehlendes Feld zählt unendlich
+    const ab = (a, b) => {
+        let m = 0;
+        for (const k of Object.keys(a)) {
+            const x = a[k],
+                y = b[k];
+            if (typeof x === "number") m = Math.max(m, typeof y === "number" ? Math.abs(x - y) : Infinity);
+            else if (Array.isArray(x)) for (let i = 0; i < x.length; i++) m = Math.max(m, Array.isArray(y) ? Math.abs(x[i] - y[i]) : Infinity);
+            else if (typeof x === "boolean" || typeof x === "string") m = Math.max(m, x === y ? 0 : Infinity);
+        }
+        return m;
+    };
+    const je = (f) => (n) => paare.slice(0, n).map(f);
+    return [
+        { name: "Geometrie und Fahrer (deriveM ↔ einspurAbleiten)", punkte: je((q) => ab(ent.deriveM(q.PE), VC.einspurAbleiten(q.PK))) },
+        {
+            name: "Lehren (evalLehren ↔ einspurLehren)",
+            punkte: je((q) => {
+                const e = ent.evalLehren(q.PE, ent.deriveM(q.PE)),
+                    k = VC.einspurLehren(q.PK, VC.einspurAbleiten(q.PK));
+                return e.reduce((m, x, i) => Math.max(m, x.L.id === k[i].id && x.st === k[i].st ? Math.abs(x.v - k[i].v) : Infinity), 0);
+            }),
+        },
+        { name: "Bahnen (deriveLanes ↔ einspurBahnen)", punkte: je((q) => ab(ent.deriveLanes(q.PE, q.CE), VC.einspurBahnen(q.PK, q.KK))) },
+        { name: "Rahmen-Punkte (hardpointsM ↔ einspurHardpoints)", punkte: je((q) => ab(ent.hardpointsM(ent.deriveM(q.PE), q.PE), VC.einspurHardpoints(VC.einspurAbleiten(q.PK), q.PK))) },
+    ];
+}
+const GEGENSTAND = { moos: moosGesetze, motorrad: motorradGesetze };
+// der Kern je Gegenstand: das Moos rechnet der Gelände-Kern, das Motorrad der Fahrzeug-Kern (mit THREE wie im Studio)
+function kernFahrzeug() {
+    return require(path.join(WURZEL, "scripts", "lib", "welt-boot.cjs")).studioKern("vehicle-core.js", "__vehicleCore");
+}
+// (rein bis auf das Lesen) der Abgleich: je Gesetz { name, punkte, gleich, max } und das Urteil n von m
+function abgleich(gegenstand, quelle, GK, n = 100) {
+    const bau = GEGENSTAND[gegenstand];
+    if (!bau) throw new Error("entwurf-abgleich: kein Abgleich für „" + gegenstand + "“ (" + Object.keys(GEGENSTAND).join(", ") + ")");
+    const gesetze = bau(quelle, GK).map((g) => {
+        const a = g.punkte(n);
+        const max = a.reduce((m, x) => (x > m || x !== x ? x : m), 0);
+        return { name: g.name, punkte: a.length, gleich: a.filter((x) => x <= SCHWELLE).length, max };
+    });
+    return { gesetze, gleich: gesetze.filter((g) => g.punkte >= n && g.gleich === g.punkte).length, von: gesetze.length };
+}
+
+// der Kern in node in der Reihe des Manifests (samen-core.js lädt vor gelaende-core.js), nur die reinen Kerne davor
+function kern() {
+    const kerne = JSON.parse(fs.readFileSync(path.join(WURZEL, "cores.manifest.json"), "utf8"));
+    const reihe = [];
+    for (const k of kerne) for (const s of k.scripts) reihe.push(s);
+    const bis = reihe.indexOf("gelaende-core.js");
+    if (bis < 0) throw new Error("entwurf-abgleich: gelaende-core.js fehlt im Manifest");
+    if (reihe.indexOf("samen-core.js") > bis) throw new Error("entwurf-abgleich: samen-core.js lädt nach gelaende-core.js");
+    require(path.join(WURZEL, "samen-core.js"));
+    require(path.join(WURZEL, "gelaende-core.js"));
+    return globalThis.__gelaendeCore;
+}
+
+if (require.main === module) {
+    const argv = process.argv.slice(2);
+    const g = argv[0] || "moos";
+    const vi = argv.indexOf("--von");
+    const pi = argv.indexOf("--punkte");
+    const datei = vi >= 0 ? argv[vi + 1] : path.join(WURZEL, "artifacts", "entwurf", g, "index.html");
+    const n = pi >= 0 ? Number(argv[pi + 1]) : 100;
+    const r = abgleich(g, fs.readFileSync(datei, "utf8"), g === "motorrad" ? kernFahrzeug() : kern(), n);
+    for (const x of r.gesetze)
+        console.log(`${x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}: ${x.gleich}/${x.punkte} Punkte ≤ ${SCHWELLE}, größte Abweichung ${x.max.toExponential(2)}`); // prettier-ignore
+    console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})`);
+    process.exitCode = r.gleich === r.von ? 0 : 1;
+}
+
+module.exports = { abgleich, jsFunktion, jsZeile, glslBlock, glslKanal, GEGENSTAND, SCHWELLE };
