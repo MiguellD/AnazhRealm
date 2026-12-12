@@ -14281,6 +14281,7 @@
         lagerArt,
         felsLagerStoff,
         felsLagerO,
+        bankYO,
         lagerFelsHaelt,
         lagerFelsHaeltSelbsttest,
         FELS_GEO_HEIMAT,
