@@ -3929,14 +3929,22 @@ async function starte() {
                 // DIE MAPPE ALS BILD (scripts/lib/mappe.cjs): die Seite des Machers in einem Reiter dieses Browsers, ganz geschossen, der Reiter
                 // geht und die Welt steht wieder vorn — die Welt selbst liest und ändert nichts
                 if (req.url === "/mappe") {
-                    if (!/\.html$/i.test(String(b.html || "")) || !fs.existsSync(b.html) || !/\.png$/i.test(String(b.datei || ""))) return send({ fehler: "/mappe: { html: <seite.html>, datei: <bild.png> }" }); // prettier-ignore
+                    if (!/\.html$/i.test(String(b.html || "")) || !fs.existsSync(b.html) || !/\.(png|jpe?g)$/i.test(String(b.datei || ""))) return send({ fehler: "/mappe: { html: <seite.html>, datei: <bild.png|jpg>, breit?, hoch? }" }); // prettier-ignore
                     const t0 = Date.now();
                     const reiter = await browser.newPage();
+                    // (platz3, A67) das Standbild eines Entwurfs (werkbank-werk-baum.cjs `entwurfBild`): sein Fenster, geschossen nach zwei
+                    // gezeichneten Bildern (MDN 2024: zwei requestAnimationFrame = ein Bild steht), als JPG im Fenster; die Mappe bleibt PNG, ganz
+                    const jpg = /\.jpe?g$/i.test(b.datei);
+                    const breit = Math.min(3840, Math.max(320, Math.round(Number(b.breit) || 1280)));
+                    const hoch = Math.min(2160, Math.max(240, Math.round(Number(b.hoch) || 900)));
                     try {
-                        await reiter.setViewport({ width: 1280, height: 900 });
+                        await reiter.setViewport({ width: breit, height: hoch });
                         await reiter.goto(require("url").pathToFileURL(b.html).href, { waitUntil: "load", timeout: 20000 });
+                        await reiter.evaluate(() => new Promise((ja) => requestAnimationFrame(() => requestAnimationFrame(ja))));
+                        const sichtFehler = await reiter.evaluate(() => window.__sichtFehler || null);
+                        if (sichtFehler) return send({ fehler: `/mappe: die Sicht der Seite warf „${String(sichtFehler).slice(0, 200)}“ — kein Bild in falscher Sicht` }); // prettier-ignore
                         ordnerFuer(b.datei);
-                        await reiter.screenshot({ path: b.datei, fullPage: true });
+                        await reiter.screenshot(jpg ? { path: b.datei, type: "jpeg", quality: 90 } : { path: b.datei, fullPage: true });
                     } finally {
                         await reiter.close().catch(() => {});
                         await page.bringToFront().catch(() => {});
