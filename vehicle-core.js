@@ -6598,7 +6598,7 @@
             g.add(lip);
         }
         const hubR = 0.045;
-        g.add(C(0, 0, 0, "z", hubR, w * 0.55, M.rimD, 14));
+        g.add(C(0, 0, 0, "z", hubR, w * 0.55, blankStoff(M, "rimD"), 14));
         if (art === "draht") {
             for (let i = 0; i < 16; i++) {
                 const a = (i / 16) * Math.PI * 2;
@@ -6612,12 +6612,52 @@
                     g.add(B((Math.cos(a) * (rimR + hubR)) / 2, (Math.sin(a) * (rimR + hubR)) / 2, 0, (rimR - hubR) / 2, r * (art === "stern" ? 0.05 : 0.028), w * 0.07, M.rimM, a));
                 }
         }
-        for (const z of scheibe) {
-            const d = new THREE.Mesh(new THREE.TorusGeometry(r * 0.48, 0.0055, teil(6, 3), teil(30, 10)), M.rimD);
+        for (const z of scheibe.z) {
+            const d = new THREE.Mesh(new THREE.TorusGeometry(scheibe.rD, 0.0055, teil(6, 3), teil(30, 10)), blankStoff(M, "rimD"));
             d.position.z = z;
             g.add(d);
         }
         return g;
+    }
+    // DIE BREMSE — Scheibe und Zange aus dem Durchmesser der Scheibe, einem Datum der Gattung (BMW Motorrad 2019, S 1000 RR:
+    // 2 × 320 mm vorn mit radialer 4-Kolben-Festzange, 220 mm hinten mit 1-Kolben-Schwimmsattel). Die Zange greift den
+    // äußeren Ring ihrer Scheibe unter dem Winkel ihres Lagers: vorn hinter dem Gabelfuß, hinten auf der Schwinge.
+    const EINSPUR_ZANGE = {
+        vorn: { phi: (250 * Math.PI) / 180, rr: 0.024, tt: 0.042, spalt: 0.0115 },
+        hinten: { phi: (29 * Math.PI) / 180, rr: 0.02, tt: 0.032, spalt: 0.0095 },
+    };
+    function einspurBremse(P, K, LN) {
+        return {
+            vorn: { rD: P.scheibeV / 2, z: [-0.064, 0.064] },
+            hinten: { rD: P.scheibeH / 2, z: [K.einarm ? -0.072 : LN.zArm - 0.023] },
+        };
+    }
+    // Die Zange als reine Funktion von Achse, Scheibenradius und Lager: zwei Beläge beidseits der Scheibe, die Brücke über
+    // dem Rand, je Anker ein Halter. Liefert die Teile und den Radius ihrer Mitte (der Nerv einspurZangeHaelt liest ihn).
+    function einspurZange(ax, rD, z, art, M, anker) {
+        const Z = EINSPUR_ZANGE[art],
+            c = Math.cos(Z.phi),
+            s = Math.sin(Z.phi);
+        const rc = rD - Z.rr * 0.5,
+            cx = ax[0] + c * rc,
+            cy = ax[1] + s * rc;
+        const teile = [];
+        for (const q of [-1, 1]) teile.push(B(cx, cy, z + q * Z.spalt, Z.rr, Z.tt, 0.006, M.cal, Z.phi));
+        const rb = rD + Z.rr * 0.5 + 0.004;
+        teile.push(B(ax[0] + c * rb, ax[1] + s * rb, z, 0.007, Z.tt * 0.85, Z.spalt + 0.006, M.cal, Z.phi));
+        for (let i = 0; i < anker.length; i++) {
+            const q = i % 2 ? 1 : -1,
+                ende = [cx - s * q * Z.tt * 0.8, cy + c * q * Z.tt * 0.8, anker[i][2]];
+            teile.push(limb(ende, anker[i], 0.0075, M.alu));
+            teile.push(dot(anker[i], M.housing, 0.008));
+        }
+        return { teile, rc };
+    }
+    // DER NERV der Zange (O(1), still bis zum Bruch): die Mitte der Zange liegt auf dem Ring ihrer Scheibe, die Scheibe im Reifen.
+    function einspurZangeHaelt(rc, rD, r, art) {
+        const Z = EINSPUR_ZANGE[art];
+        if (!(rD > 0) || !(rD < r)) return `${art}: Scheibe r ${rD} m nicht im Rad r ${r} m`;
+        return Math.abs(rc - rD) > Z.rr ? `${art}: Zange r ${rc.toFixed(3)} m greift den Ring r ${rD.toFixed(3)} m nicht (Schwelle ${Z.rr} m)` : null;
     }
     // DIE TEILE des Einspur-Baus — getaggt (die Linse liest die Tags), ungefaltet; der Bau faltet sie je Stoff (baugruppe).
     // innen = Rahmen · Gabel · Schwinge · Kette · Federbeine · Motor · Auspuff · Rasten; aussen = die Haut (Tank, Sitz, Heck,
@@ -6636,7 +6676,7 @@
         const yMid = D.sAF + (D.sB - D.sAF) * 0.55;
         for (const s of [-1, 1]) {
             const z = s * zf;
-            I("fork", rohr([...D.g2w(o, D.sAF - 0.03), z], [...D.g2w(o, yMid + 0.03), z], 0.0235, M.steel, 14));
+            I("fork", rohr([...D.g2w(o, D.sAF - 0.03), z], [...D.g2w(o, yMid + 0.03), z], 0.0235, blankStoff(M, "steel"), 14));
             I("fork", rohr([...D.g2w(o, yMid - 0.05), z], [...D.g2w(o, D.sT + 0.03), z], 0.0165, M.rimM, 12));
         }
         for (const [v, hh] of [
@@ -6648,7 +6688,19 @@
         }
         I(null, rohr([...D.g2w(0, D.sB - 0.01), 0], [...D.g2w(0, D.sT + 0.01), 0], 0.026, M.steel, 12));
         I(null, C(D.axF[0], D.axF[1], 0, "z", 0.014, 0.26, M.rimD, 10));
-        for (const s of [-1, 1]) I(null, B(D.axF[0] - 0.05, D.axF[1] - P.radRv * 0.34, s * 0.064, 0.024, 0.04, 0.012, M.cal, 0.35));
+        // die Zangen beider Räder (einspurBremse · einspurZange), vorn je Scheibe am Gabelfuß, hinten auf der Schwinge
+        const BR = einspurBremse(P, K, LN);
+        const zangen = [];
+        for (const z of BR.vorn.z) {
+            const s = Math.sign(z);
+            zangen.push(["vorn", P.radRv, BR.vorn.rD, einspurZange(D.axF, BR.vorn.rD, z, "vorn", M, [[...D.g2w(o, D.sAF + 0.05), s * 0.082], [...D.g2w(o, D.sAF - 0.01), s * 0.082]])]); // prettier-ignore
+        }
+        for (const z of BR.hinten.z) zangen.push(["hinten", P.radRh, BR.hinten.rD, einspurZange(D.axR, BR.hinten.rD, z, "hinten", M, [[D.axR[0] + 0.03, D.axR[1] + 0.012, z - 0.01]])]); // prettier-ignore
+        for (const [art, r, rD, Zg] of zangen) {
+            for (const m of Zg.teile) I("zange", m);
+            const riss = einspurZangeHaelt(Zg.rc, rD, r, art);
+            if (riss) console.error(`NERV einspurZange (${P.verk}): ${riss} — vehicle-core einspurZange, Täter die Bremse der Gattung`);
+        }
         const lp = [D.gx, D.gy];
         for (const s of [-1, 1]) {
             if (D.clip) I(null, rohr([...D.g2w(o, D.sT + 0.03), s * zf], [lp[0] - 0.02, lp[1], s * (D.barHalf - 0.09)], 0.0125, M.housing));
@@ -6772,8 +6824,9 @@
         const D = einspurAbleiten(P),
             K = einspurKultur(P),
             LN = einspurBahnen(P, K);
-        const vorn = einspurRad(P.radRv, 0.1, K.rad, M, [-0.064, 0.064]);
-        const hinten = einspurRad(P.radRh, P.reifenH, K.rad, M, [K.einarm ? -0.072 : LN.zArm - 0.023]);
+        const BR = einspurBremse(P, K, LN);
+        const vorn = einspurRad(P.radRv, 0.1, K.rad, M, BR.vorn);
+        const hinten = einspurRad(P.radRh, P.reifenH, K.rad, M, BR.hinten);
         hinten.add(C(0, 0, LN.zc, "z", 0.105, 0.013, M.rimD, 24));
         return [
             { pos: [D.axF[0], D.axF[1], 0], front: true, rad: vorn },
@@ -6966,20 +7019,40 @@ function einspurHaut(D,P2,cult,M,lack){
     }
     // Der Rahmen-Stoff der Kultur (frameMat des Entwurfs): je Material-Satz und Farbe EIN geteiltes Material, Seh-Klasse und Stoff
     // des Stahls (metall), die Farbe nach dem Farb-Gesetz.
+    // Der Stoff folgt dem Werkstoff der Bauart (BMW Motorrad 2019, S 1000 RR: Aluminium-Brückenrahmen; Gitterrohr und Wiege
+    // sind Stahlrohr): Aluminium rostet nicht, es verliert Glanz (blank), Stahl rostet (metall).
+    const RAHMEN_WORT = { beam: "blank", trellis: "metall", cradle: "metall" };
     const RAHMEN_STOFF = new WeakMap();
-    function rahmenStoff(M, col) {
+    function rahmenStoff(M, col, rahmen) {
+        const wort = RAHMEN_WORT[rahmen] || "metall";
+        const k = col + "|" + wort;
         let c = RAHMEN_STOFF.get(M);
         if (!c) RAHMEN_STOFF.set(M, (c = {}));
-        if (!c[col]) {
+        if (!c[k]) {
             const m = M.steel.clone();
             m.color.setHex(col);
             m.roughness = 0.42;
             m.metalness = 0.6;
             m.envMapIntensity = 1.15;
+            m.userData.__stoff = wort;
             stoffFarbe(m);
-            c[col] = m;
+            c[k] = m;
         }
-        return c[col];
+        return c[k];
+    }
+    // Rostfreie Teile des Einspurs (Brembo: Scheibe aus martensitischem Edelstahl X20Cr13; Standrohr hartverchromt; Nabe Alu-Guss)
+    // tragen die Farbe ihres Satz-Stoffs, aber das Wort blank: Glanz und Bleiche, nie Rost.
+    const BLANK_STOFF = new WeakMap();
+    function blankStoff(M, key) {
+        let c = BLANK_STOFF.get(M);
+        if (!c) BLANK_STOFF.set(M, (c = {}));
+        if (!c[key]) {
+            const m = M[key].clone();
+            m.userData.__stoff = "blank";
+            stoffFarbe(m);
+            c[key] = m;
+        }
+        return c[key];
     }
     // DER NERV DER HAUT (Ratsche): die Haut ist gefedert — ihr tiefster Punkt (die Box, die der Bau ohnehin rechnet) bleibt ganz
     // eingefedert über dem Boden: Federweg (EINSPUR_FEDERWEG vorn 75 / hinten 60 mm = TRAVF/TRAVR des Entwurfs) + Mindestluft
@@ -6990,7 +7063,7 @@ function einspurHaut(D,P2,cult,M,lack){
     }
 function einspurPaket(D,P2,cult,LN,M,lack){
   const g=new THREE.Group();
-  const fm=rahmenStoff(M,cult.rahmenFarbe||0x3d4a57);
+  const fm=rahmenStoff(M,cult.rahmenFarbe||0x3d4a57,cult.rahmen);
   const tube=(a,b,r)=>g.add(tag('ftube',limb(a,b,r||0.015,fm)));
   const bf=P2.bodenfrei;
   // Knoten
@@ -10584,31 +10657,31 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         motorrad_supersport: {
             kind: "vehicle",
             lab: "Motorrad Supersport",
-            s: { leistung: 430, cw: 0.36, radstand: 1.44, lenkkopf: 24.2, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
-            fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "rosso", scheinwerfer: scheinwerferAm(1.44) },
+            s: { leistung: 430, cw: 0.36, radstand: 1.44, lenkkopf: 24.2, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, scheibeV: 0.32, scheibeH: 0.22, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
+            fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "klinge", scheinwerfer: scheinwerferAm(1.44) },
         },
         motorrad_naked: {
             kind: "vehicle",
             lab: "Motorrad Naked",
-            s: { leistung: 360, cw: 0.5, radstand: 1.44, lenkkopf: 24.5, gabelOffset: 0.035, heckKick: 13, radRv: 0.31, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.16, sitzhoehe: 0.82, tankL: 0.5, tankH: 1.07, lenkerH: 1.08, lenkerX: 0.15, rastenX: -0.15, rastenH: 0.36, springRate: 105 },
+            s: { leistung: 360, cw: 0.5, radstand: 1.44, lenkkopf: 24.5, gabelOffset: 0.035, heckKick: 13, radRv: 0.31, radRh: 0.32, reifenH: 0.155, scheibeV: 0.32, scheibeH: 0.22, bodenfrei: 0.16, sitzhoehe: 0.82, tankL: 0.5, tankH: 1.07, lenkerH: 1.08, lenkerX: 0.15, rastenX: -0.15, rastenH: 0.36, springRate: 105 },
             fx: { einspur: true, topo: "einspur", verk: "naked", motor: "reihe", kuehl: 1, moKultur: "klinge", scheinwerfer: scheinwerferAm(1.44) },
         },
         motorrad_cafe: {
             kind: "vehicle",
             lab: "Motorrad Café",
-            s: { leistung: 230, cw: 0.48, radstand: 1.45, lenkkopf: 26.5, gabelOffset: 0.048, heckKick: 3, radRv: 0.325, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.15, sitzhoehe: 0.79, tankL: 0.6, tankH: 1.0, lenkerH: 0.93, lenkerX: 0.05, rastenX: -0.22, rastenH: 0.35, springRate: 85 },
+            s: { leistung: 230, cw: 0.48, radstand: 1.45, lenkkopf: 26.5, gabelOffset: 0.048, heckKick: 3, radRv: 0.325, radRh: 0.32, reifenH: 0.155, scheibeV: 0.31, scheibeH: 0.22, bodenfrei: 0.15, sitzhoehe: 0.79, tankL: 0.6, tankH: 1.0, lenkerH: 0.93, lenkerX: 0.05, rastenX: -0.22, rastenH: 0.35, springRate: 85 },
             fx: { einspur: true, topo: "einspur", verk: "cafe", motor: "twin", kuehl: 0, moKultur: "legende", scheinwerfer: scheinwerferAm(1.45) },
         },
         motorrad_cruiser: {
             kind: "vehicle",
             lab: "Motorrad Cruiser",
-            s: { leistung: 200, cw: 0.62, radstand: 1.63, lenkkopf: 32, gabelOffset: 0.052, heckKick: 2, radRv: 0.34, radRh: 0.325, reifenH: 0.155, bodenfrei: 0.13, sitzhoehe: 0.69, tankL: 0.55, tankH: 0.92, lenkerH: 1.12, lenkerX: 0.34, rastenX: 0.38, rastenH: 0.3, springRate: 68 },
+            s: { leistung: 200, cw: 0.62, radstand: 1.63, lenkkopf: 32, gabelOffset: 0.052, heckKick: 2, radRv: 0.34, radRh: 0.325, reifenH: 0.155, scheibeV: 0.3, scheibeH: 0.292, bodenfrei: 0.13, sitzhoehe: 0.69, tankL: 0.55, tankH: 0.92, lenkerH: 1.12, lenkerX: 0.34, rastenX: 0.38, rastenH: 0.3, springRate: 68 },
             fx: { einspur: true, topo: "einspur", verk: "cruiser", motor: "v2", kuehl: 0, moKultur: "eisen", scheinwerfer: scheinwerferAm(1.63) },
         },
         motorrad_adventure: {
             kind: "vehicle",
             lab: "Motorrad Adventure",
-            s: { leistung: 280, cw: 0.58, radstand: 1.52, lenkkopf: 26, gabelOffset: 0.054, heckKick: 14, radRv: 0.35, radRh: 0.33, reifenH: 0.155, bodenfrei: 0.26, sitzhoehe: 0.87, tankL: 0.55, tankH: 1.12, lenkerH: 1.18, lenkerX: 0.18, rastenX: -0.05, rastenH: 0.33, springRate: 90 },
+            s: { leistung: 280, cw: 0.58, radstand: 1.52, lenkkopf: 26, gabelOffset: 0.054, heckKick: 14, radRv: 0.35, radRh: 0.33, reifenH: 0.155, scheibeV: 0.305, scheibeH: 0.276, bodenfrei: 0.26, sitzhoehe: 0.87, tankL: 0.55, tankH: 1.12, lenkerH: 1.18, lenkerX: 0.18, rastenX: -0.05, rastenH: 0.33, springRate: 90 },
             fx: { einspur: true, topo: "einspur", verk: "adv", motor: "boxer", kuehl: 1, moKultur: "kante", scheinwerfer: scheinwerferAm(1.52) },
         },
     };
@@ -12642,6 +12715,9 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         einspurHaut: einspurHaut,
         einspurPaket: einspurPaket,
         einspurHautHaelt: einspurHautHaelt,
+        einspurBremse: einspurBremse,
+        einspurZange: einspurZange,
+        einspurZangeHaelt: einspurZangeHaelt,
         einspurFederbeinRuhe: einspurFederbeinRuhe,
         alterDerGestalt: alterDerGestalt, // das Alter des Wagens auf dem Platz seiner Saat im Jahr der Welt (patina6)
         // Mess- & Physik-Fläche (Shell + Wirt lesen dieselben Gesetze)
