@@ -8028,6 +8028,7 @@
         zelleAugeM: 0.5,
         steile: 0.6,
         triebeNah: 1800,
+        bauMs: 100, // ms, der Bau eines Orts am Auge hält kein Bild länger (Nielsen 1993: 0,1 s gilt als sofort)
         // die Palette des Entwurfs (linear): jung · reif · alt · tot · Spitze · Durchlicht lebend · Durchlicht tot, `green` cm bis tot, `occK` 1/cm
         farbe: Object.freeze({ young: [0.15, 0.26, 0.035], mature: [0.03, 0.085, 0.016], old: [0.065, 0.055, 0.018], dead: [0.045, 0.028, 0.014], tip: [0.12, 0.05, 0.02], transG: [0.28, 0.46, 0.05], transB: [0.22, 0.1, 0.025], green: 1.45, occK: 1.35 }), // prettier-ignore
     });
@@ -8253,6 +8254,13 @@
         const N = moosTriebSorte(sorte).leafN;
         if (N < MOOS_TRIEB.blaetter[0] || N > MOOS_TRIEB.blaetter[1])
             return `moosTrieb: Sorte ${sorte} trägt ${N} Blättchen außerhalb ${MOOS_TRIEB.blaetter.join("–")} — Täter moosTriebSorte`;
+        return null;
+    }
+    // (rein) der Nerv des Baus am Auge (B15c): ein Ort baut seine Triebe in EINEM Bild — hält der Bau länger als 0,1 s, steht
+    // das Bild (Nielsen 1993: 0,1 s gilt als sofort); `ms` der Bau, `polster` seine Polster
+    function moosTriebBauHaelt(ms, polster) {
+        if (ms > MOOS_TRIEB.bauMs)
+            return `moosTrieb: der Bau am Auge hielt das Bild ${ms.toFixed(1)} ms für ${polster} Polster (Schwelle ${MOOS_TRIEB.bauMs} ms, Nielsen 1993) — Täter _moosTriebeTakt/moosPolster`;
         return null;
     }
     // DIE FARBE DER ERDE NACH DEM KLIMA DES ORTS (karte2.planet.relief.boden#1) — die Erde (`dirt`, die einzige nackte Boden-Klasse der
@@ -14561,6 +14569,7 @@
         moosKlima: moosKlima,
         MOOS_TRIEB: MOOS_TRIEB,
         moosPolsterDichte: moosPolsterDichte,
+        moosTriebBauHaelt: moosTriebBauHaelt,
         moosTriebSorte: moosTriebSorte,
         moosZufall: moosZufall,
         moosTriebBlatt: moosTriebBlatt,

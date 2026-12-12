@@ -2155,12 +2155,23 @@ class AnazhRealm_vegetation_wiese {
     // Polster aus Trieb-Körpern — ein Klon, jeder Trieb eine Instanz seiner Sorte (7 Aufrufe). Fern trägt die Decke des Stoffs
     // (B15a). Zwei Gedächtnisse: die Stellen eines Netzes (Schlüssel: seine Geometrie — die Ecken mit Polster
     // nach der Dichte der Decke, `moosPolsterDichte`, einmal je Bau) und die Gruppe am Auge (Zelle, Blick-Oktant, Netze im Kreis).
+    // DER FADEN IST EIN FEGE-TAKT (B15c): die Stand-Wache trägt ihn (`_standRuht("moosTriebe")`, Ort = Zelle des Auges +
+    // Blick-Oktant, der Karten-Stempel weckt ihn bei jedem neuen Netz) — im Stand kostet er eine Wache, gebaut wird nur ein neuer Ort.
     _moosTriebeTakt() {
+        const t0 = performance.now();
         const GK = globalThis.__gelaendeCore;
         const MT = GK.MOOS_TRIEB;
         const a = this._lodAuge();
         const vc = this.state.voxelChunks;
         if (!a || !vc) return;
+        const blick = this.state.camera.getWorldDirection(this._moosBlick || (this._moosBlick = new THREE.Vector3()));
+        const zelle = Math.round(a.x / MT.zelleAugeM) + "," + Math.round(a.z / MT.zelleAugeM) + "," + Math.round(Math.atan2(blick.x, blick.z) / 0.785); // prettier-ignore
+        const stand = this._moosStand || (this._moosStand = { stellen: 0, netze: 0, polster: 0, triebe: 0, dreiecke: 0, aufrufe: 0, msTakt: 0, msBau: 0, baue: 0 }); // prettier-ignore
+        if (!window.__moosTrieb) window.__moosTrieb = { stand };
+        if (this._standRuht("moosTriebe", 1, zelle, "karte")) {
+            stand.msTakt = performance.now() - t0;
+            return;
+        }
         const span = this._voxelChunkConfig(0).span;
         const R = MT.nahM;
         const netze = [];
@@ -2169,11 +2180,13 @@ class AnazhRealm_vegetation_wiese {
                 const e = vc.get(cx + "," + cz);
                 if (e && e.mesh && (e.lod | 0) === 0) netze.push(e.mesh);
             }
-        const blick = this.state.camera.getWorldDirection(new THREE.Vector3());
-        const zelle = Math.round(a.x / MT.zelleAugeM) + "," + Math.round(a.z / MT.zelleAugeM) + "," + Math.round(Math.atan2(blick.x, blick.z) / 0.785); // prettier-ignore
         const schluessel = zelle + ":" + netze.map((m) => m.geometry.uuid).join(",");
         const alt = this.state.moosTriebe;
-        if (alt && alt.schluessel === schluessel) return;
+        if (alt && alt.schluessel === schluessel) {
+            this._standMeldet("moosTriebe", 1, false, false);
+            stand.msTakt = performance.now() - t0;
+            return;
+        }
         // der Blick: nur Ecken vor dem Auge (im Kegel ±60° der Blickrichtung, ab 0,4 m) tragen ein Polster
         const f = blick;
         const fl = Math.hypot(f.x, f.z) || 1;
@@ -2219,9 +2232,13 @@ class AnazhRealm_vegetation_wiese {
         }
         this.state.scene.add(gruppe);
         this.state.moosTriebe = { schluessel, gruppe };
-        window.__moosTrieb = {
-            stand: Object.assign({ stellen: stellen.length, netze: netze.length }, gruppe.userData.stand),
-        };
+        Object.assign(stand, { stellen: stellen.length, netze: netze.length }, gruppe.userData.stand);
+        stand.msBau = stand.msTakt = performance.now() - t0;
+        stand.baue++;
+        // der Nerv (O(1) auf der Zeit, die der Bau ohnehin nimmt): ein Ort baut in einem Bild, nie länger als 0,1 s
+        const bruch = GK.moosTriebBauHaelt(stand.msBau, stand.polster);
+        if (bruch) this._bruchMelden(bruch);
+        this._standMeldet("moosTriebe", 1, true, false);
     }
 
     // (das EINE Bauteil für Welt und Studio) die Polster an den Stellen [{ x, y, z }] (m), höchstens `budget` Triebe: je Stelle ein
