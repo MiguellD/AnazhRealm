@@ -6,6 +6,7 @@
 // Quelle: Hargitai 2015 (Encyclopedia of Planetary Landforms, „angle of repose“): Schüttwinkel ≈ 35 °, Steilhang 30–40 ° — die Stufe zählt,
 // solange die Neigung ≥ tan 35 ° = 0,700 bleibt.
 const path = require("path");
+const { Absage } = require("./absage.cjs"); // die EINE Art des Bedienfehlers: ort --wo ohne Bedingung oder unerfüllbar ist Absage, kein Stapel
 
 const STEIL = Math.tan((35 * Math.PI) / 180);
 const RAD = Math.PI / 180;
@@ -290,7 +291,7 @@ function lagerFinde(k, N) {
             break;
         }
     }
-    if (!ziel) throw new Error(`ort --wo lager:${N}: unerfüllbar — die Zelle ${f.saat} trägt bis 1500 m um die Landung keinen offenen Fels ≥ 35°, an dem das Lager sichtbar wäre`);
+    if (!ziel) throw new Absage(`ort --wo lager:${N}: unerfüllbar — die Zelle ${f.saat} trägt bis 1500 m um die Landung keinen offenen Fels ≥ 35°, an dem das Lager sichtbar wäre`);
     const cam0 = { x: ziel.x - ziel.gx * 25, z: ziel.z - ziel.gz * 25 };
     const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5);
     if (!s) return null;
@@ -433,7 +434,7 @@ function buchtFinde(k, N, o) {
             if (e) return e;
         }
     }
-    throw new Error(`ort --wo bucht:${N}: unerfüllbar — die Heimat trägt ${f1(hb.hub)} m; ${kuesten} Küsten an ${mitten} Mitten bis ${BUCHT.kugelBis}° um den Anker, die größte Bucht ${f1(groesste)} m, ${kandidaten} ≥ ${N} m ohne Ort mit Hub und Wasserlinie (${grund.meer}× der Ort im Meer, der Hub am Ort höchstens ${f1(grund.hub)} m, ${grund.linie}× keine flache Wasserlinie um die Landung; gezeitKuesten)`);
+    throw new Absage(`ort --wo bucht:${N}: unerfüllbar — die Heimat trägt ${f1(hb.hub)} m; ${kuesten} Küsten an ${mitten} Mitten bis ${BUCHT.kugelBis}° um den Anker, die größte Bucht ${f1(groesste)} m, ${kandidaten} ≥ ${N} m ohne Ort mit Hub und Wasserlinie (${grund.meer}× der Ort im Meer, der Hub am Ort höchstens ${f1(grund.hub)} m, ${grund.linie}× keine flache Wasserlinie um die Landung; gezeitKuesten)`);
 }
 // die erste flache Wasserlinie um (cx, cz) in der Lage L: nass bei Ebbe neben trocken bei Flut, auf die Linie halbiert
 function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
@@ -492,9 +493,9 @@ function ortFinde(wo, o = {}) {
     const root = o.root || path.join(__dirname, "..", "..");
     const t0 = Date.now();
     const m = /^(steil|lager|eis|see|bucht)(?::(\d+(?:[.,]\d+)?))?$/.exec(String(wo || "").trim());
-    if (!m) throw new Error(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-4> · eis:<m> · bucht:<m Hub> · see`);
+    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-4> · eis:<m> · bucht:<m Hub> · see`);
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
-    if (art !== "see" && !(N > 0)) throw new Error(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
+    if (art !== "see" && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
     const such = { ab: o.ab != null ? o.ab : SUCHE.ab, bis: o.bis != null ? o.bis : SUCHE.bis };
     let f;
@@ -502,10 +503,10 @@ function ortFinde(wo, o = {}) {
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
-        if (!Number.isInteger(N) || N < 1 || N > 4) throw new Error(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (planet-core LAGER_SETTING fels)`);
+        if (!Number.isInteger(N) || N < 1 || N > 4) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
-    if (!f) throw new Error(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
+    if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
     f.wert = ortHaelt(wo, f);
     const s = sichtHaelt(wo, f.sicht());
     return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0 };
@@ -572,7 +573,7 @@ function ortBefehl(argv, { selbsttestEnde }) {
         return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
-    if (!wo) throw new Error("ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
+    if (!wo) throw new Absage("ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);

@@ -553,7 +553,7 @@ function hilfeZu(befehl) {
 // iterativen): 10 Läufe am 10.12. suchten die Form eines Griffs 9,4-mal je Lauf im Quelltext oder im ganzen Kopf (37 k Zeichen) —
 // `hilfe` ohne Wort ist eine Zeile je Befehl, `hilfe <wort>` (kein Befehl) jeder Block, der das Wort trägt: bis HILFE.ganz Blöcke
 // ganz, darüber je Block die Befehlszeile und die Zeilen mit dem Wort
-const HILFE = { registerMax: 8000, registerZeile: 88, zeile: 150, ganz: 3, trefferMax: 60 };
+const HILFE = { registerMax: 8000, registerZeile: 80, zeile: 150, ganz: 3, trefferMax: 60 };
 const hilfeKurz = (z, n = HILFE.zeile) => (z.length > n ? z.slice(0, n - 1) + "…" : z);
 // DIE ACHT GRIFFE EINES LAUFS VORN (platz6, A21; Koordinator 10.12.: 89 Befehle gleichrangig, ≈ 60 davon Linsen, 0 Rufe `studio` in
 // 14 Läufen): Hick 1952 / Hyman 1953, T = b·log2(n+1) — die Wahl unter 89 kostet 6,5 bit, unter 8 Griffen 3,2 bit; die Linsen und der
