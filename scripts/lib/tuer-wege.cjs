@@ -328,7 +328,9 @@ async function fahrt(T, b) {
     // (platz3, B3d) DIE BAHN SUCHT AM ZIEL: ein Ding mit Ziel (`abstand`, `takt`) wird am Ort `--auf` gesucht, nicht am Spieler, und
     // steht der Spieler ferner als der Kreis der Leiber, schaut die Fahrt hin — bis hier fand `fahrt abstand --auf <Hang> --ziel "leib a"`
     // den Gänger im Dorf am Spieler (OMEN 12.12., Ding -2,2 -6,3 statt -1158 -642): 0 von 3 Bildern am Hang, obwohl der Hang geladen stand
-    const amZiel = !!b.ziel && (a.name === "abstand" || a.name === "takt");
+    // `gang` geht mit dem Leib des Spielers: er steht am Ort `--auf` oder die Schau trägt ihn hin (am Hang wohnt niemand, alle
+    // Siedlungen liegen 1 330 m fern — der Gänger am Hang ist der Spieler)
+    const amZiel = (!!b.ziel && (a.name === "abstand" || a.name === "takt")) || a.name === "gang";
     if (!b.amOrt && (!(await geladenAm(T, auf[0], auf[2])) || (amZiel && (await spielerFern(T, auf[0], auf[2]))))) {
         const o = await T.innen("/schau", { x: auf[0], z: auf[2], warteS: Math.min(WEGE_BAND.warteMaxS, Number(b.warteS) || WEGE_BAND.warteS), was: "fahrt", innen: { weg: "/fahrt", last: { ...b, amOrt: true } } }); // prettier-ignore
         const innen = o.innen || {};
