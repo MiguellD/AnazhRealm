@@ -711,6 +711,9 @@ function schauDruck(o, innenName) {
     const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
     if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : D.gezeichnet ? "gezeichnet, ohne feine Stufe" : "steht nicht"}${D.term ? ` · Term ${D.term}` : ""} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}${D.weg ? ` · Weg ${D.weg}` : ""}${D.fell != null ? ` · Fell ${D.fell ? "an" : "aus"}` : ""}${D.weitere ? ` · ${D.weitere} weitere` : ""}`}`); // prettier-ignore
     if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
+    // (A81) DAS BILD DER SCHAU REIST ZUM RUFER: die Hand nimmt nur ein Bild, das eine Zeile `BILD <pfad>` nennt (werkbank-tuer-uebergeben.cjs
+    // `bildZ`) — bis hier stand das Bild am Werk nur als „Bild … (an OMEN)“ in der Zeile ort, und der Macher sah sein Werk nie (12.12.: 0 von 1)
+    if (o.innen && typeof o.innen.datei === "string" && /\.(?:png|jpe?g)$/i.test(o.innen.datei)) console.log(`BILD ${o.innen.datei}`);
     console.log("  " + zeile("zurück", o.zurueck));
     console.log("  " + schauHeim(o));
     for (const h of schauHalter(o.zurueck)) console.log("    " + h);
