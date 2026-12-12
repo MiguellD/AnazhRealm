@@ -348,8 +348,37 @@ const SCHAU_DING = function (ziel) {
     for (const k in pose) pose[k] = +pose[k].toFixed(2);
     return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding }; // prettier-ignore
 };
+// DIE POSE DES ENTWURFS AM WERK (A76, rein): das Auge steht, wo die Bühne des Entwurfs es stellte (`artifacts/entwurf/<wort>/buehne.json`:
+// kamera.ort/ziel im Raum des Werks, Boden y = 0, Front +x) — gedreht um die Gier des Werks, skaliert, an seinen Ort gelegt; der
+// waagrechte Bildwinkel bleibt der des Entwurfs (fovV' = 2·atan(tan(fov/2)·aspect/aspect')). e = { x, y, z, gier, scale }.
+// Quelle: Bike EXIF 2017 (Motorcycle Photography 101) — Dreiviertel von vorn, ≥ 50 mm KB = hfov ≤ 39,6°; der Entwurf nimmt 49,6°
+const werkBuehnePose = function (e, buehne, aspect) {
+    const k = buehne && buehne.kamera;
+    if (!k || !Array.isArray(k.ort) || !Array.isArray(k.ziel)) return null;
+    const s = Number.isFinite(+e.scale) && +e.scale > 0 ? +e.scale : 1;
+    const [c, n] = [Math.cos(e.gier || 0), Math.sin(e.gier || 0)];
+    const welt = (v) => [e.x + s * (v[0] * c + v[2] * n), e.y + s * v[1], e.z + s * (-v[0] * n + v[2] * c)];
+    const [o, z] = [welt(k.ort), welt(k.ziel)];
+    const a0 = Number(buehne.aspect) || 16 / 9;
+    const fov = (2 * Math.atan(Math.tan(((Number(buehne.fov) || 36) * Math.PI) / 360) * (a0 / (Number(aspect) || a0))) * 180) / Math.PI;
+    const pose = { px: o[0], py: o[1], pz: o[2], lx: z[0], ly: z[1], lz: z[2], fov };
+    for (const q in pose) pose[q] = +pose[q].toFixed(2);
+    return pose;
+};
+// DER NERV DER POSE (rein, O(1)): Abstand und Höhenwinkel des Auges zum Werk wie in der Bühne — Abstand ± 2 %, Höhe ± 0,5° (die Bühne
+// trägt 4,16 m und 19,5°); bricht er, nennt er Wert vorher → jetzt, sonst null
+const werkBuehneHaelt = function (pose, buehne, scale = 1) {
+    const k = buehne && buehne.kamera;
+    if (!pose || !k) return null;
+    const d0 = Math.hypot(k.ort[0] - k.ziel[0], k.ort[1] - k.ziel[1], k.ort[2] - k.ziel[2]) * scale;
+    const d1 = Math.hypot(pose.px - pose.lx, pose.py - pose.ly, pose.pz - pose.lz);
+    const el = (dy, d) => (Math.asin(dy / d) * 180) / Math.PI;
+    const [e0, e1] = [el((k.ort[1] - k.ziel[1]) * scale, d0), el(pose.py - pose.ly, d1)];
+    if (Math.abs(d1 - d0) <= 0.02 * d0 && Math.abs(e1 - e0) <= 0.5) return null;
+    return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}°`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}°`, schwelle: "± 2 % · ± 0,5° (buehne.json)", taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
+};
 // das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
-const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose})`;
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose})`;
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
@@ -453,5 +482,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

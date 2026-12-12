@@ -113,6 +113,19 @@ function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
     const f = [...lebewesenSelbsttest().map((x) => "Finder: " + x), ...AA.wahlReiheSelbsttest().map((x) => "Blick-Wahl: " + x)];
     if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
+    // die Pose des Entwurfs am Werk (A76): die Bühne des Motorrads, um 90° gedreht an (100, 5, -40) — Abstand 4,16 m, Höhe 19,5°,
+    // der waagrechte Bildwinkel bleibt; der Nerv schweigt an der Pose und feuert, wenn das Auge 5 % weiter steht
+    {
+        const { werkBuehnePose: WP, werkBuehneHaelt: WH } = WERKBANK_NAMEN;
+        const B = { fov: 36, aspect: 1.4222, kamera: { ort: [2.25, 2.12, 3.22], ziel: [-0.03, 0.73, 0.03] } };
+        const P = WP({ x: 100, y: 5, z: -40, gier: Math.PI / 2 }, B, 16 / 9);
+        const dP = Math.hypot(P.px - P.lx, P.py - P.ly, P.pz - P.lz);
+        if (Math.abs(dP - 4.16) > 0.03 || Math.abs(P.px - P.lx - 3.19) > 0.02 || Math.abs(P.pz - P.lz + 2.28) > 0.02) f.push(`die Pose des Entwurfs steht falsch (${dP.toFixed(2)} m, Δx ${(P.px - P.lx).toFixed(2)}, Δz ${(P.pz - P.lz).toFixed(2)})`); // prettier-ignore
+        if (Math.abs(P.fov - 29.1) > 0.3) f.push(`der Bildwinkel der Pose hält den waagrechten des Entwurfs nicht (${P.fov}° statt 29,1°)`);
+        if (WH(P, B)) f.push("der Nerv der Pose feuert an der Pose");
+        const W = { ...P, px: P.lx + 1.05 * (P.px - P.lx), py: P.ly + 1.05 * (P.py - P.ly), pz: P.lz + 1.05 * (P.pz - P.lz) };
+        if (!WH(W, B)) f.push("der Nerv der Pose schweigt bei 5 % Abstand");
+    }
     // die Sichtung reist als Text in die Seite: jede ihrer Bindungen wird dort eine Funktion (werk 33)
     {
         const w = {};
