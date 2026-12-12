@@ -2524,7 +2524,14 @@ async function starte() {
                     if (datei && datei === AnazhRealm.FADEN_QUELLE.faden) return { ok: await r.fadenTausch(datei) };
                     return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id) };
                 } catch (e) {
-                    return { fehler: String((e && e.message) || e) };
+                    // DER ORT DES WURFS (koordinator 12.12., Akt 6515/6517 an :4496: „vehicle: der heiße Weg warf — Cannot read properties
+                    // of null (reading 'x')“ in drei Akten ohne Ort, vier Leser kamen in Frage): die erste Zeile des Stapels, die eine
+                    // Datei der Seite nennt, als „<funktion> <datei>:<zeile>“ — sonst die erste Zeile des Stapels, wie sie steht
+                    const stapel = String((e && e.stack) || "");
+                    const d = /\n\s*at\s+(?:async\s+)?(?:([^\s(]+)\s+\()?https?:\/\/[^/\s]+\/([^?\s:)]+\.js)[^:\s)]*:(\d+):\d+/.exec(stapel);
+                    const roh = /\n\s*at\s+([^\n]{1,120})/.exec(stapel);
+                    const ort = d ? `${d[1] ? d[1].replace(/^(?:Object|AnazhRealm)\./, "") + " " : ""}${d[2]}:${d[3]}` : roh ? roh[1].trim() : "";
+                    return { fehler: String((e && e.message) || e) + (ort ? ` · bei ${ort}` : "") };
                 } finally {
                     window.fetch = echt;
                 }
