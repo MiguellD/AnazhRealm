@@ -823,7 +823,7 @@ class AnazhRealm_siedlung_menge {
     // DER SICHT-LESER (bewohner4, Gebot 7 — die Kosten am Schirm, nie an der Kopfzahl): SIEHT DIE KAMERA DIESES DING? Ein Körper
     // (Fuß bei x, y, z, Höhe h) kostet Dreiecke und Aufrufe nur, wenn er im Kegel des Bilds steht (`_sichtKegel`: das Frustum der
     // Kamera, um `SICHT.drehRad` geweitet, und groß genug: seine
-    // Höhe trägt am Schirm LOD_SCHIRM.px) und nicht verdeckt ist (`_sichtFrei`: der Strahl vom Auge zu Kopf und Mitte geht durch
+    // Höhe trägt am Schirm LOD_SCHIRM.px) und nicht verdeckt ist (`_sichtVerdeckt`: der Strahl vom Auge zu Kopf und Mitte geht durch
     // keine Box eines Baus im Blocker-Netz). Der Profi: Assassin's Creed Unity (Cournoyer, GDC 2015) zeichnet die Menge in drei
     // Stufen (bis 12 m, 12–40 m, darüber ≈ 2 000 Dreiecke) unter einem Haushalt von 300 000 Dreiecken; Haar & Aaltonen (SIGGRAPH
     // 2015) verwerfen jede Instanz vor dem Zug an Frustum und Verdeckung. Leser: die Menge der Bewohner (`_bewohnerSichtTakt`:
@@ -831,7 +831,7 @@ class AnazhRealm_siedlung_menge {
     // fragen dieselbe Methode. Ohne Kamera (kein Bild) sieht er alles.
     _sieht(x, y, z, h) {
         const K = this._sichtStand();
-        return !K || (this._sichtKegel(x, y, z, h, K) && this._sichtFrei(x, y, z, h, K));
+        return !K || (this._sichtKegel(x, y, z, h, K) && !this._sichtVerdeckt(x, y, z, h, K));
     }
     // DER PREIS EINES LEIBS AM SCHIRM (bewohner6, Gebot 7 — der Preis zählt, was das Bild trägt): Dreiecke und Zeichen-Aufrufe der
     // Stufe, die seine Gelenk-Gestalt ZEIGT (`_gelenk.istFern`: nah oder grob; die andere liegt auf Ebene 0 und zeichnet nie), je
@@ -932,30 +932,32 @@ class AnazhRealm_siedlung_menge {
     // fahrende Wagen nie); was am Ziel selbst steht (der letzte halbe Meter), auch nicht — Tisch und Bank, an denen er sitzt. Frei,
     // sobald eine Probe frei ist.
     // DER BODEN VERDECKT AUCH (Lloyd & Egbert 2002, Horizont-Verdeckung im Gelände: wer hinter dem Kamm steht, fällt, ehe ein Bau
-    // gefragt wird): der Strahl vom Auge (E + t·(dx, dy, dz)) über das Gelände, je `SICHT.bodenSchrittM` eine Probe, ohne den
-    // ersten und den letzten halben Meter (Fuß des Auges, Fuß des Ziels). Bis hier fragte die Sicht nur den Bau: an der OMEN
-    // (Pelfmuon, Auge vor einem Hang) zählte sie 29 von 29 Gesehenen, die hinter dem Boden standen — das Bild zeigte keinen.
+    // gefragt wird): der Strahl vom Auge (E + t·(dx, dy, dz)) über das Gelände, ohne den ersten und den letzten halben Meter (Fuß
+    // des Auges, Fuß des Ziels), als Marsch der Lücke (`AnazhRealm.sichtBoden`). Bis hier fragte die Sicht erst nur den Bau (an
+    // der OMEN 29 von 29 Gesehenen hinter dem Boden), dann den Boden je 3 m an festen Stellen — ein Grat 0,55 m über dem Strahl
+    // zwischen zwei Proben (26,5 m vor dem Auge) ließ den Leib dahinter „gezeigt“ stehen, das Bild zeigte ihn nicht.
     _sichtUeberBoden(E, dx, dy, dz, L) {
         if (typeof this.getTerrainHeightAt !== "function") return true;
-        const n = Math.min(AnazhRealm.SICHT.bodenProben, Math.ceil(L / AnazhRealm.SICHT.bodenSchrittM));
-        const [t0, t1] = [0.5 / L, 1 - 0.5 / L];
-        for (let i = 0; i <= n; i++) {
-            const t = t0 + ((t1 - t0) * i) / Math.max(1, n);
-            if (this.getTerrainHeightAt(E.x + dx * t, E.z + dz * t) > E.y + dy * t) return false;
-        }
-        return true;
+        const aus = this._sichtBodenAus || (this._sichtBodenAus = { steil: 0, proben: 0 });
+        const frei = AnazhRealm.sichtBoden(this, E, dx, dy, dz, L, AnazhRealm.SICHT, aus);
+        const grund = !this._sichtBodenGemeldet && AnazhRealm.sichtBodenNerv(aus, AnazhRealm.SICHT);
+        if (grund && (this._sichtBodenGemeldet = true)) this._bruchMelden(`SICHT ÜBER DEN BODEN: ${grund} bei (${E.x.toFixed(0)}, ${E.z.toFixed(0)}) · Täter: stamm/siedlung-menge.js (sichtBoden)`); // prettier-ignore
+        return frei;
     }
     // DER BODEN ZUERST, AM HÖCHSTEN STRAHL (platz2 12.12., Lloyd & Egbert 2002): die Proben stehen vom Kopf abwärts (`SICHT.proben`
     // fallend), und der Boden ist monoton in der Höhe des Ziels — an jeder Stelle t liegt der tiefere Strahl unter dem höheren;
     // verdeckt der Kamm den Kopf, verdeckt er jede tiefere Probe: verborgen, ehe ein Bau gefragt ist (`_blockerLaengs` geht nie).
     // Bis hier ging jeder hinter dem Hang durch die Blocker-Zellen und zweimal über den Boden.
-    _sichtFrei(x, y, z, h, K) {
+    // DER GRUND DER VERDECKUNG (platz2 12.12., A79b): null = frei, sonst „boden“ oder „bau“ — der Term des Leibs
+    // (`AnazhRealm.bewohnerTerm`) trägt ihn, die Schau nennt ihn, der Zähler (`_bewohnerGesehen`) liest denselben Term.
+    _sichtVerdeckt(x, y, z, h, K) {
         const E = K.auge;
         const [dx, dz] = [x - E.x, z - E.z];
         const L = Math.hypot(dx, dz);
-        if (!(L > 0.5)) return true;
+        if (!(L > 0.5)) return null;
         const pr = AnazhRealm.SICHT.proben;
-        if (!this._sichtUeberBoden(E, dx, y + pr[0] * h - E.y, dz, L)) return false;
+        if (!this._sichtUeberBoden(E, dx, y + pr[0] * h - E.y, dz, L)) return "boden";
+        let weil = "boden";
         const kand = this._sichtKand || (this._sichtKand = []);
         const P = this._sichtP || (this._sichtP = { x: 0, z: 0 });
         [P.x, P.z] = [x, z];
@@ -995,14 +997,14 @@ class AnazhRealm_siedlung_menge {
                     if (!(t0 <= t1)) continue;
                     const [ya, yb] = [E.y + dy * t0, E.y + dy * t1];
                     if (Math.max(ya, yb) >= box.botY && Math.min(ya, yb) <= box.topY) {
-                        frei = false;
+                        [frei, weil] = [false, "bau"];
                         break;
                     }
                 }
             }
-            if (frei) return true;
+            if (frei) return null;
         }
-        return false;
+        return weil;
     }
     // DIE SICHT DER MENGE JE TAKT (bewohner4, der Leser `_sieht` für jeden Leib draußen): Kegel und Größe je Takt für jeden (Mikro-
     // sekunden), die Verdeckung in Raten (`SICHT.freiMs` je Takt, mindestens ein Strahl) — neu gefragt, wer im Kegel steht und noch
@@ -1035,7 +1037,8 @@ class AnazhRealm_siedlung_menge {
             if (!g || !b.kreis || b.ruht === "fern") continue;
             const s = g.scale.y || 1;
             const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
-            let ja = !K || this._sichtKegel(x, y, z, kopf * s, K);
+            const kegel = !K || this._sichtKegel(x, y, z, kopf * s, K);
+            let ja = kegel;
             if (ja && K) {
                 // DAS FENSTER DER RATE VERLÄNGERT NUR GEDÄCHTNIS (platz2 A79b, Satz 8): wer ohne Urteil in den Kegel tritt oder
                 // dessen Urteil an einem anderen Ort gefällt wurde (Auge oder Leib jenseits `freiAltM`: der Sprung, die Reise, die
@@ -1052,6 +1055,7 @@ class AnazhRealm_siedlung_menge {
                     ja = V.frei;
                 }
             }
+            b.sichtWeil = ja ? null : !kegel ? "blick" : (b.sichtFrei && b.sichtFrei.weil) || "blick";
             if (ja !== b.gesehen) anders = this._sichtTritt(S, b, ja);
             else if (ja && b.ableitStand !== S.ableitStand) this._bewohnerAbleitEintritt(S, b); // (aus dem Haus in den Schirm)
         }
@@ -1073,6 +1077,7 @@ class AnazhRealm_siedlung_menge {
             const g = b.leib;
             const s = g.scale.y || 1;
             const frei = this._sichtUrteilen(b, g.position.x, g.position.y - fuss * s, g.position.z, kopf * s, K, F);
+            b.sichtWeil = frei ? null : b.sichtFrei.weil;
             if (frei !== b.gesehen) anders = this._sichtTritt(S, b, frei);
         }
         S.sichtOffen = i < offen.length; // (die Frist riss: der nächste Takt trägt den Rest weiter)
@@ -1084,12 +1089,13 @@ class AnazhRealm_siedlung_menge {
         }
         return anders;
     }
-    // DAS URTEIL EINES LEIBS (`_bewohnerSichtTakt`): die Verdeckung (`_sichtFrei`) an seinem Ort, gemerkt mit ihrem Schlüssel
-    // (Ort, Auge, Takt des Kegels, Gesetz) in `b.sichtFrei` → frei
+    // DAS URTEIL EINES LEIBS (`_bewohnerSichtTakt`): die Verdeckung (`_sichtVerdeckt`) an seinem Ort, gemerkt mit ihrem Schlüssel
+    // (Ort, Auge, Takt des Kegels, Gesetz) in `b.sichtFrei` → frei, und ihr Grund (`weil`: „boden“ · „bau“)
     _sichtUrteilen(b, x, y, z, h, K, F) {
-        const frei = this._sichtFrei(x, y, z, h, K);
+        const weil = this._sichtVerdeckt(x, y, z, h, K);
+        const frei = !weil;
         const V = b.sichtFrei || (b.sichtFrei = { auge: new THREE.Vector3() });
-        [V.x, V.z, V.frei, V.gen, V.gesetz] = [x, z, frei, K.gen, F];
+        [V.x, V.z, V.frei, V.weil, V.gen, V.gesetz] = [x, z, frei, weil, K.gen, F];
         V.auge.copy(K.auge);
         return frei;
     }
@@ -1255,12 +1261,76 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // DIE SICHT (`_sieht`, bewohner4): `drehRad` weitet die Kugel je Meter Ferne (≈ 7°: die Drehung eines Takts bei schnellem Blick),
 // `proben` die Anteile der Körperhöhe, an denen der Strahl fragt (Mitte, Kopf), `freiNeuM` so weit wandern Auge oder Leib, bis
 // die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je BILD über alle Siedlungen (platz2 12.12.; bis hier je Takt und
-// Siedlung 0,6 ms: am Hang bei Tag 0,87 ms je Bild), `proben` fallend (der Kopf zuerst: der Boden ist monoton, `_sichtFrei`)
+// Siedlung 0,6 ms: am Hang bei Tag 0,87 ms je Bild), `proben` fallend (der Kopf zuerst: der Boden ist monoton, `_sichtVerdeckt`)
 // Band: Epic, Animation Budget Allocator (UE5, 2022): a.Budget.BudgetMs 1,0 ms je Bild für alle Agenten, nicht je Gruppe.
 // `freiAltM` (platz2 A79b): bis so weit trägt ein Urteil als Gedächtnis (die Rate fragt es neu); jenseits ist es leer und der Takt
 // fragt im selben Bild — zwei Schritte des Laufs (2 × 1 m): das Auge, das weiter kam, steht an einem anderen Ort (der Sprung).
 // Band: Nielsen 1993 (0,1 s gilt als sofort — wer neu im Blick ist, steht im Bild, in dem er es wurde).
-AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSchrittM: 3, bodenProben: 24 }); // prettier-ignore
+// `bodenSteig` (platz2 A79b) die Schranke der Steigung des Geländes (1 m/m = 45°), `bodenMinM` der kürzeste Schritt des Marschs,
+// `bodenProben` seine Decke je Strahl (`sichtBoden`). Band: Hart 1996, Sphere Tracing — Schritt = Lücke / Lipschitz-Schranke.
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSteig: 1, bodenMinM: 0.5, bodenProben: 64 }); // prettier-ignore
+// DER STRAHL ÜBER DEN BODEN ALS MARSCH DER LÜCKE (rein, platz2 A79b; Hart 1996, Sphere Tracing: wer λ-Lipschitz ist, ändert sich
+// binnen Δ um höchstens λ·Δ): `H` trägt `getTerrainHeightAt`, `E` das Auge, (dx, dy, dz) der Strahl bis zum Ziel, `L` seine Länge
+// in der Ebene, `F` das Gesetz (SICHT). Die Lücke g = Strahl − Boden ändert sich je Meter um höchstens `bodenSteig` + |dy|/L —
+// der nächste Schritt ist g / dieser Schranke (mindestens `bodenMinM`, höchstens `bodenProben` Proben), vom ersten bis zum letzten
+// halben Meter. `aus` (frei) nimmt die steilste gemessene Steigung (`steil`) und die Zahl der Proben. → true (frei) · false
+AnazhRealm.sichtBoden = function (H, E, dx, dy, dz, L, F, aus) {
+    const k = F.bodenSteig + Math.abs(dy) / L;
+    const ende = Math.max(0.5, L - 0.5);
+    let [s, n, hv, sv] = [Math.min(0.5, L / 2), 0, 0, 0];
+    if (aus) [aus.steil, aus.proben] = [0, 0];
+    for (;;) {
+        const t = s / L;
+        const hh = H.getTerrainHeightAt(E.x + dx * t, E.z + dz * t);
+        if (aus && n > 0 && s > sv) aus.steil = Math.max(aus.steil, Math.abs(hh - hv) / (s - sv));
+        if (aus) aus.proben = ++n;
+        else n++;
+        const g = E.y + dy * t - hh;
+        if (g < 0) return false;
+        if (s >= ende || n >= F.bodenProben) return true;
+        [hv, sv] = [hh, s];
+        s = Math.min(ende, s + Math.max(F.bodenMinM, g / k, (ende - s) / Math.max(1, F.bodenProben - n)));
+    }
+};
+// DER NERV DES MARSCHS (die Ratsche, O(1) auf den Proben, die der Strahl ohnehin nahm): die Schritte gelten nur, solange das
+// Gelände steigt wie die Schranke sagt — zwei Proben steiler als `bodenSteig` heißen, ein Grat kann zwischen zwei Schritten liegen
+AnazhRealm.sichtBodenNerv = function (aus, F) {
+    if (!aus || !(aus.steil > F.bodenSteig * 1.05)) return null;
+    return `der Boden steigt zwischen zwei Proben des Strahls ${aus.steil.toFixed(2)} m/m (Schwelle bodenSteig ${F.bodenSteig} m/m, Hart 1996: Schritt = Lücke / Schranke) — ein Grat kann übersprungen sein`; // prettier-ignore
+};
+// DER TERM EINES BEWOHNERS (rein, platz2 A79b): was die Welt mit ihm im Bild tut — der Zähler (`_bewohnerGesehen`) zählt
+// „gezeigt“, die Schau (`schau --ziel leib`) nennt denselben Term: ungeboren (kein Leib) · drinnen · fern (außer dem Kreis der
+// Leiber) · gezeigt · verdeckt Boden · verdeckt Bau (`b.sichtWeil` aus `_sichtVerdeckt`) · ausser Blick (außer dem Kegel)
+AnazhRealm.bewohnerTerm = function (b) {
+    if (!b || !b.leib) return "ungeboren";
+    if (b.drinnen) return "drinnen";
+    if (!b.kreis) return "fern";
+    if (b.gesehen !== false) return "gezeigt";
+    return b.sichtWeil === "boden" ? "verdeckt Boden" : b.sichtWeil === "bau" ? "verdeckt Bau" : "ausser Blick";
+};
+// der Beweis (rein): `B`/`N`/`T` eine fremde Fassung (der Mutant: die alten festen Proben je 3 m, ein tauber Nerv) — leer = hält
+AnazhRealm.sichtBodenSelbsttest = function (B = AnazhRealm.sichtBoden, N = AnazhRealm.sichtBodenNerv, T = AnazhRealm.bewohnerTerm) {
+    const bruch = [];
+    const fall = (ja, text) => ja || bruch.push(text);
+    const F = AnazhRealm.SICHT;
+    const E = { x: 0, y: 1.6, z: 0 };
+    // der Grat der OMEN (12.12.): 26,5 m vor dem Auge 0,55 m über dem Strahl zum Kopf 40 m fern, 1,1 m breit
+    const grat = { getTerrainHeightAt: (x) => Math.max(0, 2.126 - Math.abs(x - 26.5)) };
+    const eben = { getTerrainHeightAt: () => 0 };
+    const aus = { steil: 0, proben: 0 };
+    fall(B(grat, E, 40, -0.036, 0, 40, F, aus) === false, "sichtBoden: der Grat zwischen zwei Proben verdeckt nicht");
+    fall(B(eben, E, 40, -0.036, 0, 40, F) === true, "sichtBoden: ebener Boden verdeckt");
+    fall(B(eben, E, 200, 0, 0, 200, F, aus) === true && aus.proben <= F.bodenProben, "sichtBoden: der Strahl über 200 m Ebene nimmt mehr Proben als seine Decke"); // prettier-ignore
+    fall(N({ steil: 3 }, F) !== null, "sichtBodenNerv: eine Klippe zwischen zwei Proben schweigt");
+    fall(N({ steil: 0.4 }, F) === null, "sichtBodenNerv: ein Hang unter der Schranke feuert");
+    const L = {};
+    fall(T({}) === "ungeboren" && T({ leib: L, drinnen: true }) === "drinnen", "bewohnerTerm: ungeboren · drinnen");
+    fall(T({ leib: L, kreis: false }) === "fern" && T({ leib: L, kreis: true }) === "gezeigt", "bewohnerTerm: fern · gezeigt"); // prettier-ignore
+    fall(T({ leib: L, kreis: true, gesehen: false, sichtWeil: "boden" }) === "verdeckt Boden", "bewohnerTerm: verdeckt Boden");
+    fall(T({ leib: L, kreis: true, gesehen: false, sichtWeil: "bau" }) === "verdeckt Bau", "bewohnerTerm: verdeckt Bau");
+    fall(T({ leib: L, kreis: true, gesehen: false, sichtWeil: "blick" }) === "ausser Blick", "bewohnerTerm: ausser Blick");
+    return bruch;
+};
 // DAS URTEIL IST GEDÄCHTNIS, NIE GESCHICHTE (rein, platz2 A79b; DENKWEISE Satz 8): `V` das Urteil eines Leibs (`x`, `z`, `auge`,
 // `gesetz`), (`x`, `z`) sein Ort jetzt, `auge` das Auge jetzt, `F` das Gesetz (SICHT) → "frisch" (es gilt) · "alt" (es gilt als
 // Gedächtnis, bis die Rate neu fragt: Auge oder Leib wanderten über `freiNeuM`) · "leer" (keins, ein anderes Gesetz, oder sein

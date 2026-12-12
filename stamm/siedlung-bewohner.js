@@ -4115,12 +4115,12 @@ class AnazhRealm_siedlung_bewohner {
         return n;
     }
     // DIE GESEHENEN (bewohner14, der Leser der Ankunft `_ankunftStufenTakt`): je lebende Liste, wer draußen seinen Leib trägt und den
-    // die Kamera sieht (`b.gesehen`, dasselbe Urteil wie `imBlick` in `_bewohnerBlickStand`, ohne die Frage des Tags)
+    // die Kamera sieht (`b.gesehen`, dasselbe Urteil wie `imBlick` in `_bewohnerBlickStand`, ohne die Frage des Tags) — gezählt wird
+    // der Term „gezeigt“ (`AnazhRealm.bewohnerTerm`, platz2 A79b), derselbe, den die Schau am Ziel nennt
     _bewohnerGesehen() {
         let n = 0;
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
-            if (S.lebt && S.liste)
-                for (const b of S.liste) if (b.leib && !b.drinnen && b.kreis && b.gesehen !== false) n++;
+            if (S.lebt && S.liste) for (const b of S.liste) if (AnazhRealm.bewohnerTerm(b) === "gezeigt") n++;
         return n;
     }
     _bewohnerWerkBlick(S, p) {
