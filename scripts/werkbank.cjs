@@ -610,6 +610,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const u = await urteilVon(autor, tuer, null, o.schritt ? { schritte: { [autor]: o.schritt } } : null);
             rufGlied("Urteil");
             if (u && B0 === "K") console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u)); // prettier-ignore
+            // (platz3 A66) jede Zeile, die das Urteil nicht zählt, mit Grund und der Schreibweise, die zählt — dieselbe Liste wie `lande`
+            if (u && B0 === "K") for (const z of u.ungezaehlt || []) console.log(z);
             // (werkzeug2 A61) eine Bildzeit ohne gemessene Streuung hört die Schreibweise dort, wo sie geschrieben wird
             const streuSatz = B0 === "K" && S.streuHinweis(((((o.schritt || {}).blaetter || {}).K || {}).zeilen) || []);
             if (streuSatz) console.log(streuSatz);

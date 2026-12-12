@@ -135,11 +135,11 @@ async function landeBefehl() {
         }
         // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen, ein Blatt der Mappe fehlt oder die Tür schweigt — die EINE
         // Zeile mit den Griffen, nichts ins Erbe; derselbe Ruf `lande -m …` trägt ihn, sobald sie steht
-        if (u && u.urteil === "HALT") rot(`lande verweigert — ${require("./schritt.cjs").schlussZeile(u)}`);
+        if (u && u.urteil === "HALT") rot(`lande verweigert — ${require("./schritt.cjs").schlussZeile(u)}${require("./schritt.cjs").ungezaehltText(u)}`); // prettier-ignore
         const nervL = require("./schritt.cjs").urteilHaelt(u); // der Nerv der Zelle: ein landendes Urteil trägt nie eine Lücke
         if (nervL) rot(nervL);
         if (u && u.zeile) (urteil = u), console.log(`LANDE · ${u.zeile}`);
-        if (u && u.urteil === "STUFE") console.log(`LANDE · ${require("./schritt.cjs").schlussZeile(u)} — dein Nachher ist das Vorher des nächsten Laufs`);
+        if (u && u.urteil === "STUFE") console.log(`LANDE · ${require("./schritt.cjs").schlussZeile(u)} — dein Nachher ist das Vorher des nächsten Laufs${require("./schritt.cjs").ungezaehltText(u)}`); // prettier-ignore
     }
     if (index) {
         console.log(index);
