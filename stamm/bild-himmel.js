@@ -5524,6 +5524,10 @@ class AnazhRealm_bild_himmel {
         const grund = globalThis.__planetCore.meereisHaelt(M.h, M.tW, M.tS);
         if (grund)
             this._bruchMelden("MEEREIS: " + grund + " — Täter gelaende-core meerEis (B18, Quelle Perovich 2003)");
+        // das Schollen-Feld derselben Dicke (Lücke, D, Freibord), das der Shader rechnet — still bis zum Bruch
+        const scholle = globalThis.__planetCore.schollenHaelt(globalThis.__planetCore.meerSchollen(M.h), M.h);
+        if (scholle)
+            this._bruchMelden("SCHOLLE: " + scholle + " — Täter planet-core MEEREIS_SCHOLLE (B18, werkzeug2)");
         const linie = (tiefe, soll) => {
             const dicke = (y) => K.seeEisDicke(L, y, saison, tiefe, (tr) => this._temperaturFeld(y, tr), stoff);
             let [lo, hi] = [unten, oben];
