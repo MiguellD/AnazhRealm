@@ -1063,9 +1063,6 @@ class AnazhRealm_stoff_karte {
         // (platz8, A9; verworfen an der OMEN: nur im Bild-Takt 8 von 82 Karten in 25 s, Akt 618 — aus einem Konto von 3,3 ms je Takt
         // keine in 100 s, Akt 594); seine Karten zeigen bis dahin die leere Schicht (`_karteSchichtLeeren`)
         if (nach && this._bauFristTakt && this._bauFristTakt.zwischen === true) return 0;
-        // DER WECHSEL ZUERST (A46c): solange ein Gesetz-Wechsel offen ist (`_karteGabeJetzt` verteilt seine Ablage auf das Ziel), wartet
-        // die zweite Schicht — sie backte sonst in die Ablage des Wechsels (OMEN: Haupt-Faden je Karte 16 → 34 ms, Bild 83–86 ms ab 4,5 s)
-        if (nach && buch) return 0;
         // DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12.): ein Ring-Schritt ist unteilbar und kostet 4–27 ms (`at.schrittMs`, OMEN Markt) —
         // die feste Scheibe von 1 ms prüfte die Frist erst NACH ihm, und das Buch nahm im stehenden Schirm 1,12 ms je Bild über seiner
         // Scheibe (der frühere Nerv der ruhenden Bücher). Jetzt schreibt jedes Bild des Drifts dem Konto `driftAnteil` der
@@ -1159,9 +1156,7 @@ class AnazhRealm_stoff_karte {
                 continue;
             }
             // an gespannter Leine nur die begonnene Karte
-            // (A46c) jede Karte fragt die Leine: an voller Leine der Bilder trägt dieses Bild nur die eine, die es begann
-            if (!(at.offen && at.offen.z === z) && (nurHalbe || this._karteLeineStraff(at))) break;
-            if (this._gpuLeine) at.beginnBild = this._gpuLeine.gerendert;
+            if (!(at.offen && at.offen.z === z) && (nurHalbe || (jeKarte && this._karteLeineStraff(at)))) break;
             const e = this._karteWeltBacken(at, z, bis);
             if (buch) this._karteWechselWarte(buch, z, e);
             if (jeKarte) binden();
@@ -1198,12 +1193,7 @@ class AnazhRealm_stoff_karte {
     _karteLeineStraff(at) {
         const L = this._gpuLeine;
         if (!L || !this._gpuLeineQueue()) return false;
-        return AnazhRealm.karteLeineStraff(
-            at.imFlug,
-            L.imFlug,
-            AnazhRealm.GPU_FRAMES_IM_FLUG,
-            at.beginnBild === L.gerendert
-        );
+        return (at.imFlug | 0) > 0 || L.imFlug > AnazhRealm.GPU_FRAMES_IM_FLUG;
     }
     // … was sie zeichnete, bindet sich an die Leine der Bilder (das Buch der GPU, das nächste Bild wartet) UND an ihren Platz — die
     // Ansichten an `imFlug` (die nächste Karte beginnt erst nach ihnen), die Scheiben der Ablage an `scheibenImFlug` (`_tickKarteWelt`):
@@ -1358,12 +1348,6 @@ class AnazhRealm_stoff_karte {
             this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu} · gebacken ${W.gebacken}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
         }
         // DER NERV DER SCHEIBE (`karteBlickRiss`): die Karte im Blick lief mehr als jeden zweiten Takt ohne Frist — EINMAL je Wechsel
-        // DER NERV DES LEERLAUFS (`karteLeerlaufRiss`, A46c): mehr als jeder zweite Takt stand an der Leine — EINMAL je Wechsel
-        const leer = !W.leerRiss && o.imSchirm > 0 && AnazhRealm.karteLeerlaufRiss(buch.takte, buch.leine);
-        if (leer) {
-            W.leerRiss = true;
-            this._bruchMelden(`KARTE IM LEERLAUF: ${leer} · Schwelle 0,5 (glTFast 2024: jedes Bild arbeitet) · Täter: stamm/stoff-karte.js _karteLeineStraff`); // prettier-ignore
-        }
         const ohne = !W.blickRiss && o.imSchirm > 0 && AnazhRealm.karteBlickRiss(buch.takte, buch.frist);
         if (ohne) {
             W.blickRiss = true;
@@ -2526,32 +2510,6 @@ class AnazhRealm_stoff_karte {
             this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblage`);
         }
     }
-    // DIE GABE DIESES BILDS (A46c, `karteGabe`): im offenen Gesetz-Wechsel der Rest der Ablage (die offene Karte ab ihrer Scheibe, jede
-    // weitere offene ganz, in der Zeit des Geräts) über die Bilder bis zum Ziel — außerhalb des Wechsels die volle Gabe. Der Rest je Plan
-    // ist ein Gedächtnis (WeakMap am Plan: seine Scheiben ändern sich nie, ein neuer Plan ist ein neuer Schlüssel)
-    _karteGabeJetzt(at, A, kG) {
-        const W = at.gesetzWechsel;
-        const KA = AnazhRealm.KARTE_ABLAGE;
-        if (!W || !(W.neu > 0) || W.fertigS != null) return KA.bildMs;
-        const M = this._karteRestMemo || (this._karteRestMemo = new WeakMap());
-        let rest = M.get(A.plan);
-        if (!rest) M.set(A.plan, (rest = AnazhRealm.karteScheibenRest(A.plan.scheiben)));
-        const restMs = ((rest[A.i] || 0) + Math.max(0, (W.offenJetzt | 0) - 1) * rest[0]) * kG;
-        const restS = AnazhRealm.KARTE_WECHSEL_S * AnazhRealm.KARTE_GABE.zielAnteil - (performance.now() - W.t0) / 1000;
-        const sense = this.state.perfSense;
-        const f = sense && sense.frameMs;
-        const g = AnazhRealm.karteGabe(restMs, restS, f, KA.bildGrenzeMs - f);
-        // DER NERV DER GABE AUS DEM REST (`karteGabeTraegt`, rein, O(1)): trägt die Gabe den Rest bis zum Ziel nicht — EINMAL je Wechsel
-        const riss = !W.gabeRestRiss && AnazhRealm.karteGabeTraegt(g, restMs, restS, f);
-        if (riss) {
-            W.gabeRestRiss = true;
-            this._bruchMelden(
-                `KARTE: ${riss} (Gesetz ${W.von} → ${W.zu}) · Täter: stamm/stoff-karte.js _karteGabeJetzt`
-            );
-        }
-        W.gabeMs = g;
-        return g;
-    }
     // DER TAKT DER ABLAGE (`_karteWeltReihe`, je Takt zuerst): die Scheiben der offenen Ablage, solange das Bild ihr Maß trägt
     // (`KARTE_ABLAGE.bildMs` je gezeichnetes Bild, wenigstens eine) — ihre Arbeit bindet sich an die Leine der Karte. Nach der letzten
     // liegt die Karte (`_karteAblageFertig`). → die Zahl der Scheiben dieses Takts
@@ -2582,15 +2540,19 @@ class AnazhRealm_stoff_karte {
         const L = this._gpuLeine;
         const bild = L ? L.gerendert : A.bild + 1; // ohne Leine ist jeder Takt ein Bild
         if (A.bild !== bild) [A.bild, A.bildMs] = [bild, 0];
+        const KA = AnazhRealm.KARTE_ABLAGE;
         // die Gabe zählt in der Zeit des Geräts (A46a, `karteGeraetFaktor`): das Modell je Scheibe mal dem gemessenen Faktor
         const G = at.geraet;
         const kG = G ? AnazhRealm.karteGeraetFaktor(G.ms, G.modell) : 1;
-        const gabe = this._karteGabeJetzt(at, A, kG);
         let n = 0;
-        while (A.i < A.plan.scheiben.length && (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] * kG <= gabe)) {
+        while (
+            A.i < A.plan.scheiben.length &&
+            (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] * kG <= KA.bildMs)
+        ) {
             A.bildMs += A.plan.scheiben[A.i][2] * kG;
             n++;
-            const riss = !at.gabeRiss && AnazhRealm.karteGabeRiss(A.bildMs, gabe, A.plan.scheiben[A.i][2] * kG, kG);
+            const riss =
+                !at.gabeRiss && AnazhRealm.karteGabeRiss(A.bildMs, KA.bildMs, A.plan.scheiben[A.i][2] * kG, kG);
             if (riss) {
                 at.gabeRiss = true; // einmal je Atlas
                 this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblageTakt`);
@@ -3258,21 +3220,6 @@ AnazhRealm.karteBlickRiss = (takte, frist) =>
     takte >= 100 && frist / takte > 0.5
         ? `Karte im Blick ohne Scheibe: frist ${frist | 0} von ${takte | 0} Takten`
         : "";
-// DIE LEINE DER KARTE (A46c, rein): gespannt, solange der letzte Auftrag der Karte unterwegs ist — oder die Leine der Bilder voll
-// ist UND dieses gezeichnete Bild schon eine Karte begann. Bis hier hielt die volle Leine jeden Beginn: auf einer Welt, deren Bild die
-// GPU füllt (Radeon), wartete der Wechsel 20 s im Schirm bei 0,9 s Arbeit. Unity glTFast 2024 (TimeBudgetPerFrame 0,5 der Bildzeit):
-// jedes Bild trägt Arbeit, der Rest geht ins nächste — so trägt jedes gezeichnete Bild eine Karte, nie mehr (wie die Gabe der Ablage)
-AnazhRealm.karteLeineStraff = (karteImFlug, bilderImFlug, grenze, bildBegann) =>
-    (karteImFlug | 0) > 0 || (bilderImFlug > grenze && bildBegann === true);
-// DAS WARTEN DES WECHSELS (A46c, rein): die Takte des Wechsels und wofür sie ohne Karte standen (Leine · Frist · Platte · L1 · Bühne)
-AnazhRealm.karteWarteZeile = (b) =>
-    b && b.takte > 0
-        ? ` · Takte ${b.takte | 0}: Leine ${b.leine | 0} · Frist ${b.frist | 0} · Platte ${b.platte | 0} · L1 ${b.l1 | 0} · Bühne ${b.buehne | 0}`
-        : "";
-// DER NERV DES LEERLAUFS (A46c, rein, O(1)): standen mehr als die Hälfte der Takte an der Leine, arbeitet der Wechsel nicht in jedem
-// Bild (Schwelle 0,5 — glTFast 2024: jedes Bild arbeitet bis zur Hälfte seiner Zeit)
-AnazhRealm.karteLeerlaufRiss = (takte, leine) =>
-    takte >= 100 && leine / takte > 0.5 ? `Wechsel im Leerlauf: Leine ${leine | 0} von ${takte | 0} Takten` : "";
 // DIE ZEILE DES WECHSELS (A46a, rein): ein Wechsel MIT Neubau (`gebacken` > 0) trägt das Soll — die Karten im Schirm gelegt bis
 // `imSchirmS` ≤ 10 s (Nielsen 1993, Grenze der Aufmerksamkeit 10 s); einer ohne Neubau kam aus dem Gedächtnis (Platte, Schicht) und
 // trägt keins: A46 schloss an einem solchen (neu 55, gebacken 0, 0,6 s), während derselbe Wechsel mit Neubau 80,1 s brauchte
@@ -3283,7 +3230,6 @@ AnazhRealm.karteWechselZeile = (W, gebacken) =>
     ((gebacken | 0) === 0 ? " · aus dem Gedächtnis (ohne Soll)" : " · Soll im Schirm ≤ 10 s") +
     (W.standMs == null ? "" : ` · Takt stand ${W.standMs | 0} ms`) +
     AnazhRealm.karteArbeitJeKarte(W.buch, gebacken) +
-    AnazhRealm.karteWarteZeile(W.buch) +
     (W.jeBild
         ? ` · Karte je Bild ${W.jeBild.cpu.toFixed(1)} ms Haupt-Faden · ${W.jeBild.gpu.toFixed(1)} ms GPU · Bild ${W.jeBild.bildMs.toFixed(1)} ms` +
           ` (vorher ${W.jeBild.vor | 0}) · ${W.jeBild.jeS.toFixed(1)} Bilder/s`
@@ -3369,34 +3315,6 @@ AnazhRealm.karteGabeRiss = (gabeMs, bildMs, scheibeMs, k) => {
     const G = AnazhRealm.KARTE_GERAET;
     if (!(k >= G.min && k <= G.max)) return `Faktor des Geräts ${k} außer [${G.min}, ${G.max}]`;
     if (gabeMs > bildMs + scheibeMs) return `Gabe eines Bilds ${gabeMs.toFixed(1)} ms über ${bildMs} + ${scheibeMs} ms`;
-    return "";
-};
-// DIE GABE AUS DEM REST (A46c, rein, O(1)): die feste Gabe (`bildMs` 34 ms GPU je Bild, gemessen für 32 Karten im Schirm) backte an der
-// OMEN 14 Karten in 2,7 s und hob das Bild 50 → 68,5 ms (Karte je Bild 14,9 ms GPU, 8,6 ms Haupt-Faden) — viermal schneller, als das Ziel
-// verlangt. Die Gabe trägt den Rest der Arbeit `restMs` über die Bilder bis zum Ziel `restS` (die Hälfte der 10 s, Nielsen 1993) bei der
-// Bildzeit `bildMs`, oder die Hälfte des Spielraums unter dem Zielbild, wenn mehr frei ist (Unity glTFast 2024, TimeBudgetPerFrame 0,5;
-// Binks 2011: die Last nach der gemessenen Zeit regeln) — nie unter einer Scheibe, nie über der festen Gabe; Ziel vorbei: die volle
-AnazhRealm.KARTE_GABE = Object.freeze({ zielAnteil: 0.5, spielraumAnteil: 0.5 });
-AnazhRealm.karteGabe = (restMs, restS, bildMs, spielraumMs) => {
-    const KA = AnazhRealm.KARTE_ABLAGE;
-    if (!(restS > 0) || !(bildMs > 0) || !(restMs >= 0)) return KA.bildMs;
-    const noetig = (restMs * bildMs) / (restS * 1000);
-    const frei = AnazhRealm.KARTE_GABE.spielraumAnteil * Math.max(0, spielraumMs || 0);
-    return Math.min(KA.bildMs, Math.max(KA.scheibeMs, noetig, frei));
-};
-// der Rest je Scheibe (rein): rest[i] = Σ ms der Scheiben ab i, rest[n] = 0
-AnazhRealm.karteScheibenRest = (scheiben) => {
-    const r = new Float64Array(scheiben.length + 1);
-    for (let i = scheiben.length - 1; i >= 0; i--) r[i] = r[i + 1] + (scheiben[i][2] || 0);
-    return r;
-};
-// DER NERV DER GABE AUS DEM REST (rein, O(1)): die Gabe `g` unter der festen trägt über die Bilder bis zum Ziel weniger als den Rest, oder
-// sie liegt außer [Scheibe, feste Gabe] → "" oder der Bruch
-AnazhRealm.karteGabeTraegt = (g, restMs, restS, bildMs) => {
-    const KA = AnazhRealm.KARTE_ABLAGE;
-    if (!(g >= KA.scheibeMs && g <= KA.bildMs)) return `Gabe ${g} ms außer [${KA.scheibeMs}, ${KA.bildMs}]`;
-    if (g < KA.bildMs && restS > 0 && bildMs > 0 && (g * restS * 1000) / bildMs < restMs - 1e-6)
-        return `Gabe ${g.toFixed(1)} ms je Bild trägt in ${restS.toFixed(1)} s bei ${bildMs.toFixed(1)} ms je Bild nur ${((g * restS * 1000) / bildMs).toFixed(0)} von ${restMs.toFixed(0)} ms Rest`; // prettier-ignore
     return "";
 };
 // DER NERV DER ZWEI ZIELE (A46c, rein, O(1)): die Bühne zeichnet nie in das Ziel, das eine gehende Ablage liest — ein geteiltes
@@ -3575,23 +3493,6 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (wo.l1 !== 1 || wo.platte !== 0) f.push(`karteWechselOffen wo l1 ${wo.l1} platte ${wo.platte} statt 1/0`);
     if (!/warten: platte 0 · l1 1 · buehne 0 · frist 4$/.test(R(12, 1, 32, AnazhRealm.karteWechselWo(wo, 4))))
         f.push("provoziert (1 im Schirm auf der L1): die Meldung des Wechsels nennt den Platz nicht");
-    // A46c: die Gabe aus dem Rest — 9 Karten zu 43 ms in 5 s bei 50 ms je Bild tragen 3,9 ms: die Scheibe; ein großer Rest seine Zahl;
-    // Spielraum gibt die Hälfte; Ziel vorbei die volle Gabe; der Nerv schweigt an der Gabe und feuert an einer zu kleinen
-    const KG = AnazhRealm.karteGabe;
-    if (
-        KG(387, 5, 50, -16.7) !== 6 ||
-        Math.abs(KG(3000, 5, 50, -16.7) - 30) > 1e-9 ||
-        Math.abs(KG(387, 5, 20, 13.3) - 6.65) > 1e-9 ||
-        KG(387, -1, 50, 0) !== 34
-    )
-        // prettier-ignore
-        f.push("A46c: die Gabe aus dem Rest folgt nicht Rest, Ziel und Spielraum");
-    const SR = AnazhRealm.karteScheibenRest([[0, 0, 2], [1, 1, 3]]); // prettier-ignore
-    if (SR[0] !== 5 || SR[1] !== 3 || SR[2] !== 0) f.push("A46c: der Rest je Scheibe summiert nicht");
-    if (AnazhRealm.karteGabeTraegt(6, 387, 5, 50) !== "")
-        f.push("A46c: der Nerv der Gabe feuert an einer tragenden Gabe");
-    if (!AnazhRealm.karteGabeTraegt(6, 3000, 5, 50) || !AnazhRealm.karteGabeTraegt(NaN, 0, 5, 50))
-        f.push("provoziert (Gabe 6 ms für 3 000 ms Rest in 5 s): der Nerv der Gabe schweigt");
     // A46a: die Zeile nennt gebacken und die Sekunde im Schirm; ohne Neubau „aus dem Gedächtnis“
     const WZ = { von: "a", zu: "b", neu: 62, imSchirm: 32, imSchirmS: 9.4, fertigS: 20.1 };
     if (!/gebacken 62 · im Schirm 32 gelegt bis 9\.4 s .*Soll/.test(AnazhRealm.karteWechselZeile(WZ, 62)))
@@ -3608,28 +3509,6 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("provoziert (frist 900 von 1 507): der Nerv der Scheibe schweigt");
     if (AnazhRealm.karteBlickRiss(1507, 300) || AnazhRealm.karteBlickRiss(50, 49))
         f.push("der Nerv der Scheibe feuert ohne Bruch (300 von 1 507 · 49 von 50)");
-    // (A46c) die Leine: volle Leine der Bilder hält erst die ZWEITE Karte desselben Bilds, der Auftrag unterwegs hält immer
-    if (
-        AnazhRealm.karteLeineStraff(0, 4, 2, false) ||
-        !AnazhRealm.karteLeineStraff(0, 4, 2, true) ||
-        !AnazhRealm.karteLeineStraff(1, 0, 2, false)
-    )
-        f.push(
-            "die Leine der Karte: volle Leine sperrt den ersten Beginn des Bilds oder lässt den zweiten / den Auftrag unterwegs durch"
-        );
-    if (
-        !AnazhRealm.karteLeerlaufRiss(1507, 1200) ||
-        AnazhRealm.karteLeerlaufRiss(1507, 400) ||
-        AnazhRealm.karteLeerlaufRiss(50, 49)
-    )
-        f.push(
-            "der Nerv des Leerlaufs: schweigt provoziert (1 200 von 1 507) oder feuert ohne Bruch (400 von 1 507 · 49 von 50)"
-        );
-    if (
-        !/Leine 7 · Frist 2/.test(AnazhRealm.karteWarteZeile({ takte: 12, leine: 7, frist: 2 })) ||
-        AnazhRealm.karteWarteZeile(null) !== ""
-    )
-        f.push("die Zeile des Wartens nennt die Takte je Grund nicht");
     if (!/Takt stand 1200 ms$/.test(AnazhRealm.karteWechselZeile({ ...WZ, standMs: 1200 }, 62)))
         f.push("karteWechselZeile nennt nicht, wie lange der Takt stand");
     // A46b: die Arbeit je Bild (Radeon: 13 Bilder/s, 10 ms Scheibe) · die Scheibe als Anteil der Bildzeit · der Nerv der Arbeit
