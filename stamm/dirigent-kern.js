@@ -2706,7 +2706,10 @@ class AnazhRealm {
             const vor = L.vorM ? L.vorM * sk : 0;
             const ry = vor && Number.isFinite(e.rotationY) ? e.rotationY : 0;
             if (vor && !e._scheinwerferBrach) {
-                const b = globalThis.__vehicleCore.scheinwerferHaelt(this._lichtSchaltplan(L), this._zeitplanJetzt().nacht);
+                const b = globalThis.__vehicleCore.scheinwerferHaelt(
+                    this._lichtSchaltplan(L),
+                    this._zeitplanJetzt().nacht
+                );
                 if (b) (e._scheinwerferBrach = true), this._bruchMelden(`SCHEINWERFER „${e.type}“: ${b} — Täter vehicle-core SCHEINWERFER.zeit oder dirigent-kern _lichtSchaltplan (platz3)`); // prettier-ignore
             }
             // DER LEIB DER QUELLE (schatten.K5): die Gestalt trägt ihren Kopf (fachwerk `lichtLeib`, die nahe Ebene des Wurfs); eine
