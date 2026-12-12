@@ -590,7 +590,7 @@ class AnazhRealm_stoff_karte {
             }
             const B = this._karteBuehneSatz;
             if (B) {
-                if (at.fmt === "bc" && B.ziel && B.ziel !== at.rt) B.ziel.setSize(M.w, M.h);
+                if (at.fmt === "bc") for (const rt of B.ziele || [B.ziel]) if (rt && rt !== at.rt) rt.setSize(M.w, M.h);
                 if (B.rechen) for (const b of B.rechen.puffer) b.destroy();
                 B.rechen = null;
                 B.bereit = false;
@@ -1038,7 +1038,8 @@ class AnazhRealm_stoff_karte {
                 return 0;
             }
             this._karteAblageTakt(at);
-            if (at.ablage) return 0; // lag die Karte mit der letzten Scheibe, beginnt derselbe Takt die nächste
+            // die Bühne zeichnet ins andere Ziel (`_karteBuehne`): derselbe Takt beginnt die nächste Karte, solange nur EINE wartet
+            if (at.ablageNach) return 0;
         }
         if (nurHalbe && !(at.offen && !at.offen.frage)) {
             if (buch) buch.leine++;
@@ -1159,7 +1160,9 @@ class AnazhRealm_stoff_karte {
             const e = this._karteWeltBacken(at, z, bis);
             if (buch) this._karteWechselWarte(buch, z, e);
             if (jeKarte) binden();
-            if (at.ablage) break; // die Ansichten stehen, die Bühne trägt die Ablage: ihre Scheiben gehen in den nächsten Takten
+            // die Ansichten stehen, die Bühne trägt die Ablage: ihre Scheiben gehen in den nächsten Takten; geht die Ablage einer
+            // anderen Karte, zeichnet die Bühne diese ins andere Ziel weiter
+            if (at.ablageNach || (e === 0 && at.ablage && at.ablage.z === z)) break;
             // null: die L1 reist, ein Bürger der Bühne wartet auf seine Pipeline oder die Bühne trägt eine halbe Karte;
             // 0: ein Ring steht — im Budget backt derselbe Takt den nächsten
             if (e === null || e === 0) {
@@ -1362,12 +1365,31 @@ class AnazhRealm_stoff_karte {
     _karteBuehneRuhe() {
         const B = this._karteBuehneSatz;
         if (!B || !B.bereit || performance.now() - B.zuletzt < AnazhRealm.KARTE_BUEHNE_RUHE_MS) return 0;
-        for (const rt of [B.ziel, B.schatten, B.leer])
+        for (const rt of [...(B.ziele || [B.ziel]), B.schatten, B.leer])
             if (rt && rt !== (this._kartenAtlas && this._kartenAtlas.rt)) rt.dispose();
         if (B.rechen) for (const b of B.rechen.puffer) b.destroy();
         B.rechen = null;
         B.bereit = false;
         return 0;
+    }
+    // DAS ZWEITE ZIEL DER BÜHNE (A46c): mit BC zeichnet die Bühne in zwei Ziele im Wechsel (je 7,3 MB) — die Ansichten der nächsten
+    // Karte, während die Scheiben die vorige ablegen; das zweite trägt Maß, Formate und Namen des ersten (dieselben Programme)
+    _karteZweitesZiel(B) {
+        const T = THREE;
+        const a = B.ziel;
+        const rt = new T.RenderTarget(a.width, a.height, {
+            count: 3,
+            depthBuffer: true,
+            generateMipmaps: false,
+            minFilter: T.NearestFilter,
+            magFilter: T.NearestFilter,
+        });
+        rt.depthTexture = new T.DepthTexture(a.width, a.height);
+        rt.depthTexture.type = T.FloatType;
+        rt.textures.forEach((t, i) => (t.name = a.textures[i].name));
+        rt.textures[0].colorSpace = T.SRGBColorSpace;
+        if (B.bereit) this.state.renderer.initRenderTarget(rt);
+        B.ziele = [a, rt];
     }
 
     // Die Bühne der Welt-Karte: EINE Szene, EINE Wurzel, EIN Satz Hüllen (Mesh je Teil, wiederverwendet), die Ortho-Kamera
@@ -1614,6 +1636,7 @@ class AnazhRealm_stoff_karte {
                         { width: q.w, height: q.h, depthOrArrayLayers: 1 }
                     );
                 this._foundryLiefer(this._foundry, "platte", "karte", z._liefer, performance.now() - t0);
+                if (k.frame && typeof k.frame.arten === "string") z._arten = k.frame.arten; // die Arten der Gestalt, die die Platte nennt
                 this._karteJahrGelegt(z, z._platteJahr || jahr, z._platteGesetz); // die Bytes tragen das Gesetz ihres Rests
                 z._deckung = this._karteDeckung(k.bytes, lage.kopien, at.ringe.ringe); // der Nerv: Laub je Ring
                 if (!z.gebacken) this._karteGebacken(z, k.frame);
@@ -1640,12 +1663,20 @@ class AnazhRealm_stoff_karte {
         const core = globalThis.__phytoCore;
         const SZ = AnazhRealm.KARTE_SONNEN_SICHT;
         const B = this._karteBuehne(at);
+        if (at.fmt === "bc" && !B.ziele) this._karteZweitesZiel(B);
         // die Pässe der Bühne beim Namen im Buch der GPU-Zeit (`_gpuPassName`: einmal:karte-ansicht · karte-sonne · karte-leere)
         [B.kamera.name, B.licht.name, B.leere.szene.name] = ["karte-ansicht", "karte-sonne", "karte-leere"];
         if (at.offen && at.offen.z !== z) return null; // die Bühne trägt die halbe Karte einer anderen Zelle
-        if (at.ablage) return null; // … oder die Ablage einer Karte, deren Scheiben noch gehen (`_karteAblageTakt`)
+        // … oder zwei Karten warten auf ihre Scheiben: die eine geht, die nächste liegt gezeichnet im anderen Ziel (`_karteAblageTakt`)
+        if (at.ablageNach || (at.ablage && at.ablage.z === z)) return null; // die eigene Karte geht schon in Scheiben
         // fiel die Bühne zwischen zwei Ringen (Ruhe, ein anderer Renderer), beginnt die Karte beim ersten
         if (at.offen && (at.offen.B !== B || !B.bereit)) at.offen = null;
+        // DIE ZWEI ZIELE IM WECHSEL (Akenine-Möller/Haines/Hoffman 2018, Real-Time Rendering 4. Aufl. §2.1: der Durchsatz einer
+        // Pipeline ist ihre langsamste Stufe, nie die Summe): die Ansichten der nächsten Karte zeichnen ins andere Ziel, während die
+        // Scheiben der vorigen ihr Ziel noch lesen — die Bühne wartet nicht mehr auf die Ablage (Durchsatz = die langsamste Stufe)
+        if (!at.offen && B.ziele && at.ablage && at.ablage.ziel === B.ziel)
+            B.ziel = B.ziele[B.ziele[0] === B.ziel ? 1 : 0];
+        this._karteZielNerv(B, at, z);
         const iR = at.offen ? at.offen.r : 0; // der Ring dieses Schritts
         // DIE SCHRITTE DES RINGS (w16-haenger): im ersten Ring je Richtung eine Sonnen-Kachel und die Leere (`kopf`), dann die V
         // Ansichten — `v0` ist der erste Schritt dieses Aufrufs, `vBis` der des nächsten (der Ring steht, wenn er kopf + V ist)
@@ -1663,6 +1694,8 @@ class AnazhRealm_stoff_karte {
         let h = 0;
         const laub = []; // die Laub-Hüllen: ihr tiefster Punkt ist der Kronen-Fuß des Saums (`_karteSaumVon`)
         z._jahrArten = this._karteJahrArten(g); // die Arten, deren Jahr die Gestalt liest: der Schlüssel des Jahres-Takts
+        const arten = new Set(); // die Stoff-Arten der Gestalt (`foundryKind`): die Eingabe ihrer Fassung (`_karteGesetz(arten)`)
+        let artLos = false; // ein Teil ohne Art: die Gestalt liest, was die ganze Fassung trägt
         for (const c of g.children) {
             if (!c.isMesh || c.isInstancedMesh || !c.geometry || !c.material) continue;
             // der Wurf-Teil (S3 `teil: "schatten"`) lebt nur in den Kaskaden — das Auge sieht ihn nie
@@ -1675,7 +1708,10 @@ class AnazhRealm_stoff_karte {
             }
             m.material = c.material;
             // DER NERV DER HÜLLE (Regel 6): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige nicht — einmal je Art
-            this._karteArtNerv(c.material.userData && c.material.userData.foundryKind, z.key);
+            const art = c.material.userData && c.material.userData.foundryKind;
+            this._karteArtNerv(art, z.key);
+            if (typeof art === "string" && art) arten.add(art);
+            else artLos = true;
             m.matrixAutoUpdate = false;
             m.matrix.copy(c.matrix);
             m.frustumCulled = false;
@@ -1684,6 +1720,11 @@ class AnazhRealm_stoff_karte {
             if (/^foliage/.test(c.userData.__sippe || "")) laub.push(m);
             rad2 = core.scanRadialXZ(c.geometry.attributes.position.array, rad2);
         }
+        // DER NERV DER ARTEN (`karteArtenTragen`, rein, O(1)): die Platte nannte die Arten der Gestalt, ihr Bau backt andere — dann trug
+        // die Fassung der gelegten Schicht nicht ihre Eingaben
+        const satz = AnazhRealm.karteArtenSatz(arten, artLos);
+        this._karteArtenNerv(z, satz);
+        z._arten = satz;
         B.wurzel.updateMatrixWorld(true);
         B.laub.makeEmpty();
         for (const m of laub) B.laub.expandByObject(m);
@@ -1757,7 +1798,7 @@ class AnazhRealm_stoff_karte {
         // (Epic Impostor Baker: 2048er Atlas, 12 × 12 Ansichten; Brucks, Octahedral Impostors 2018).
         still(lu && lu.uBlattOktave, (w, u) => (u.value = 0));
         if (!B.bereit) {
-            for (const rt of bc ? [B.ziel, B.schatten, B.leer] : [B.schatten, B.leer]) rend.initRenderTarget(rt);
+            for (const rt of bc ? [...B.ziele, B.schatten, B.leer] : [B.schatten, B.leer]) rend.initRenderTarget(rt);
             B.bereit = true;
         }
         if (!bc && !at.rtBereit) {
@@ -1887,7 +1928,8 @@ class AnazhRealm_stoff_karte {
                 preset: z.preset,
                 rest: z._liefer.rest,
                 koerper: this._foundryPlattenRest(key), // der Rest auf der Platte: ohne die Zahl des Tauschs
-                frame: { halfW: fr.halfW, halfH: fr.halfH },
+                frame: { halfW: fr.halfW, halfH: fr.halfH, arten: z._arten || null }, // die Arten: der Schlüssel der Schicht beim Legen
+
                 jahr: jahr.stufe,
             };
         // der Abzug des Labors liest die Schicht, bevor die nächste Karte die Bühne trägt (`_karteAbzug`)
@@ -1902,7 +1944,9 @@ class AnazhRealm_stoff_karte {
         // der letzten — bis dahin trägt die Bühne sie, und die Karte steht in der Schlange (0: die Reihe endet, `_karteWeltReihe`)
         A.saum = this._karteSaumVon(at, z, fr, B.laub);
         A.plan = this._gpuGedaechtnis(B, "rechen", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at)); // prettier-ignore
-        at.ablage = A;
+        if (at.ablage)
+            at.ablageNach = A; // die vorige geht noch in Scheiben: diese wartet gezeichnet im anderen Ziel
+        else at.ablage = A;
         return 0;
     }
 
@@ -2332,11 +2376,15 @@ class AnazhRealm_stoff_karte {
         const quellen = A.ziel.textures.map((t) => be.get(t).texture);
         // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout); die Bühne
         // zeichnet in zwei Ziele im Wechsel (`_karteBuehne`): die Gruppe folgt dem Ziel, das diese Ablage liest
-        if (!plan.gruppe || plan.layout !== R.layout || plan.quellen.some((q, i) => q !== quellen[i])) {
+        // — je Ziel EINE Gruppe im Gedächtnis des Plans (zwei Ziele: zwei Gruppen, keine neue je Karte)
+        const gruppen = plan.gruppen || (plan.gruppen = []);
+        let G = gruppen.find((x) => x.layout === R.layout && x.quellen.every((q, i) => q === quellen[i]));
+        if (!G) {
             const P = plan.P;
-            plan.quellen = quellen;
-            plan.layout = R.layout;
-            plan.gruppe = dev.createBindGroup({
+            if (gruppen.length >= 2) gruppen.shift();
+            G = { quellen, layout: R.layout, gruppe: null };
+            gruppen.push(G);
+            G.gruppe = dev.createBindGroup({
                 label: "karte-rechner",
                 layout: R.layout,
                 entries: [
@@ -2369,7 +2417,7 @@ class AnazhRealm_stoff_karte {
         for (let i = S[0]; i < S[1]; i++) {
             const z = plan.zuege[i];
             pass.setPipeline(R.pipes[z.pipe]);
-            pass.setBindGroup(0, plan.gruppe, [z.slot * 256]);
+            pass.setBindGroup(0, G.gruppe, [z.slot * 256]);
             pass.dispatchWorkgroups(z.x, z.y);
         }
         pass.end();
@@ -2485,7 +2533,7 @@ class AnazhRealm_stoff_karte {
             at.zellen.get(z.key) !== z
         ) {
             // prettier-ignore
-            at.ablage = null;
+            [at.ablage, at.ablageNach] = [at.ablageNach || null, null]; // die nächste prüft der nächste Takt ebenso
             return 0;
         }
         B.zuletzt = performance.now(); // die Bühne ruht nicht, solange ihre Ablage geht (`_karteBuehneRuhe`)
@@ -2510,7 +2558,8 @@ class AnazhRealm_stoff_karte {
                 this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblageTakt`);
             }
             if (this._karteAblage(at, A)) {
-                at.ablage = null;
+                // die Karte im anderen Ziel geht als nächste in Scheiben (ab dem nächsten Bild: dieses trug seine Gabe)
+                [at.ablage, at.ablageNach] = [at.ablageNach || null, null];
                 this._karteAblageFertig(at, A);
                 break;
             }
@@ -2689,7 +2738,9 @@ class AnazhRealm_stoff_karte {
         this._karteJahrSetzen(z, jahr, lage);
         const L = z._liegt || (z._liegt = {});
         const GJ = z._gesetzJe || (z._gesetzJe = {}); // je Gestalt das Gesetz, unter dem ihre Schicht liegt (karte2)
-        const F = gesetz || this._karteGesetz();
+        // der Schlüssel der Schicht ist die Fassung IHRER Arten (`z._arten`), solange der Bake unter dem Gesetz von jetzt lief — sonst
+        // bleibt die alte Fassung stehen und die Zelle folgt beim nächsten Lesen (`_karteGesetzFolgt`)
+        const F = !gesetz || gesetz === this._karteGesetz() ? this._karteGesetz(z._arten) : gesetz;
         // DER NERV DES GEDÄCHTNISSES (karte1, `gedaechtnisTraegt`): der Schlüssel einer Schicht ist ihre Gestalt im Maß des Atlas UND unter
         // dem Gesetz ihres Bakes (karte2) — lag sie schon so, rechnete der Bake bei gleichem Schlüssel (der Abzug des Labors backt bewusst neu)
         const M = this._kartenAtlas && this._kartenAtlas.masse;
@@ -2739,11 +2790,28 @@ class AnazhRealm_stoff_karte {
     // der Hülle der Wurzeln des Bakes (`KARTE_GESETZ_WURZELN`, die Regel der Gießer `gesetzHuelle`: Code ohne Kommentar, gelesene Werte,
     // das KARTEN_GESETZ des Kerns) — ein Tausch, der sie nicht ändert, lässt jede Karte stehen. Gelesen wird sie je Takt über die
     // Identität ihrer Glieder (O(n), n ≈ die Hülle); gerechnet nur, wenn eines wechselte. → die Fassung (8 Hex-Zeichen)
-    _karteGesetz() {
+    // `arten` (die Arten EINER Gestalt, sortiert mit „,“ — `z._arten`): die Fassung ihres Arten-Satzes — die Hülle ohne die Zweige, die
+    // keine ihrer Arten nimmt (Regel 6 mit `lebend`); Mokhov 2018: ein Tausch eines Zweigs der Gräser backt keine Tanne neu. Je Satz
+    // EIN Gedächtnis, das mit der ganzen Fassung fällt; ohne Arten (ungewusst) gilt die ganze.
+    _karteGesetz(arten) {
+        const core = globalThis.__phytoCore;
+        const ding = AnazhRealm._klassenDing;
+        const S0 = this._karteGesetzSatz;
+        const voll = S0 && S0.core === core && S0.namen.every((n, i) => ding(n) === S0.dinge[i]) ? S0.fassung : this._karteGesetzVoll(); // prettier-ignore
+        if (typeof arten !== "string") return voll;
+        const je = this._karteGesetzSatz.je;
+        if (!je.has(arten)) {
+            const H = AnazhRealm.gesetzHuelle(ding, AnazhRealm.KARTE_GESETZ_WURZELN, {
+                lebend: arten ? arten.split(",") : [],
+            });
+            je.set(arten, AnazhRealm.gesetzFassung(H, (core && core.KARTEN_GESETZ) || null));
+        }
+        return je.get(arten);
+    }
+    _karteGesetzVoll() {
         const core = globalThis.__phytoCore;
         const ding = AnazhRealm._klassenDing;
         const S = this._karteGesetzSatz;
-        if (S && S.core === core && S.namen.every((n, i) => ding(n) === S.dinge[i])) return S.fassung;
         const H = AnazhRealm.gesetzHuelle(ding, AnazhRealm.KARTE_GESETZ_WURZELN);
         const fassung = AnazhRealm.gesetzFassung(H, (core && core.KARTEN_GESETZ) || null);
         // DER NERV DER FASSUNG (karte3, `gesetzWechselTraegt`): ein neues Gesetz trägt eine neue FUNKTION — wechselt die Fassung, während
@@ -2751,7 +2819,7 @@ class AnazhRealm_stoff_karte {
         const riss =
             S && S.core === core && AnazhRealm.gesetzWechselTraegt(S, { namen: H.namen, dinge: H.dinge, fassung });
         if (riss) this._bruchMelden(`KARTEN-GESETZ OHNE FUNKTION: ${riss} · Täter: stamm/stoff-karte.js gesetzHuelle`);
-        this._karteGesetzSatz = { core, namen: H.namen, dinge: H.dinge, fassung };
+        this._karteGesetzSatz = { core, namen: H.namen, dinge: H.dinge, fassung, je: new Map() };
         return fassung;
     }
     // DAS GEDÄCHTNIS DER SCHICHTEN WIRD GELESEN (der Karten-Takt und der Jahres-Takt, vor jedem Urteil): trägt eine gebackene Schicht ein
@@ -2768,14 +2836,22 @@ class AnazhRealm_stoff_karte {
         // die halbe Karte backte unter dem alten Gesetz — auch eine, die zum ersten Mal backt (sie legte sonst ihre Ringe unter dem
         // alten Gesetz und stünde, bis das nächste wechselt: 4496 9.12., `fimp:tanne|1|ov` nach dem Tausch gegen die Linie)
         if (at.offen && at.offen.gesetz !== F) at.offen = null;
-        if (at.ablage && at.ablage.gF !== F) at.ablage = null; // … und die Karte, deren Ablage in Scheiben geht
+        if (at.ablageNach && at.ablageNach.gF !== F) at.ablageNach = null; // … die Karte, die im anderen Ziel wartet
+        if (at.ablage && at.ablage.gF !== F) [at.ablage, at.ablageNach] = [at.ablageNach, null]; // … und die, deren Ablage in Scheiben geht
         const tA = performance.now(); // der Beginn des Wechsels: das längste Bild trägt sein Leeren (`_karteWechselStand`)
         let [n, imSchirm] = [0, 0];
+        const jeArten = {}; // je Arten-Satz: [neu, stehen] — die Lesung nennt, welche Gestalten das geänderte Glied lesen
         for (const z of at.zellen.values()) {
             if (!z.gebacken || z.gescheitert || z._abzug) continue;
             const L = z._liegt || {};
             const GJ = z._gesetzJe || {};
-            if (Object.keys(L).every((s) => GJ[s] === F) && Object.keys(L).length) continue;
+            const Fz = this._karteGesetz(z._arten); // die Fassung der Arten dieser Gestalt (ungewusst: die ganze)
+            const zahl = jeArten[z._arten || "?"] || (jeArten[z._arten || "?"] = [0, 0]);
+            if (Object.keys(L).every((s) => GJ[s] === Fz) && Object.keys(L).length) {
+                zahl[1]++;
+                continue;
+            }
+            zahl[0]++;
             // zuerst die Gestalt, die die Welt zeigt — eine Gestalt ohne Jahr (`_jahrArten` leer) trägt nur die eine, die liegt
             const ohneJahr = !!z._jahrArten && !z._jahrArten.length && L[braucht] === undefined;
             const s = ohneJahr && Object.keys(L).length ? Object.keys(L)[0] : braucht;
@@ -2801,6 +2877,7 @@ class AnazhRealm_stoff_karte {
             neu: n,
             stehen,
             imSchirm,
+            jeArten,
             tA,
             t0,
             folgtMs: +(t0 - tA).toFixed(2),
@@ -2820,6 +2897,19 @@ class AnazhRealm_stoff_karte {
     // DIE LEERE SCHICHT DES ATLAS (ein Gedächtnis ohne Eingabe): EINMAL je Atlas ein Platz (`at.leerIdx`), dessen Albedo nichts deckt —
     // BC1 je Block Endpunkte 0, Indizes 3 (transparent; WebGPU nullt, und Nullen decken schwarz), rgba8 genullt (Deckung 0, die Schicht
     // war nie ein Ziel). Das Wachsen kopiert sie mit, der Faden der Zelle leert sie mit allen. → ihr Index | null (ohne Platz in den Reihen)
+    // DER NERV DER ARTEN (`karteArtenTragen`, rein, O(1)): die Platte nannte die Arten der Gestalt, ihr Bau backt andere — dann trug die
+    // Fassung der gelegten Schicht (`_karteGesetz(arten)`) nicht ihre Eingaben; ein eigenes Glied wie `_karteArtNerv`
+    // DER NERV DER ZWEI ZIELE (`karteZielFrei`, rein, O(1)): die Bühne zeichnet nie in das Ziel, das die Ablage noch liest
+    _karteZielNerv(B, at, z) {
+        if (!B.ziele || AnazhRealm.karteZielFrei(B.ziel, at.ablage && at.ablage.ziel)) return;
+        this._bruchMelden(
+            `KARTE-ZIEL-FREI: die Bühne zeichnet ${z.key} in das Ziel, das die Ablage von ${at.ablage.z.key} noch liest (Scheibe ${at.ablage.i}) — vorher frei → jetzt belegt, Schwelle 0 geteilte Ziele (Akenine-Möller 2018 §2.1) · Täter stamm/stoff-karte.js _karteWeltBacken`
+        );
+    }
+    _karteArtenNerv(z, satz) {
+        if (AnazhRealm.karteArtenTragen(z._arten, satz)) return;
+        this._bruchMelden(`KARTE ARTEN WECHSELN (${z.key}): ${z._arten} → ${satz} · Täter: stamm/stoff-karte.js _karteWeltBacken (Arten der Bühne) · _karteGesetz(arten)`); // prettier-ignore
+    }
     // DER NERV DER HÜLLE (Regel 6, `KARTE_FREMDE_ARTEN`): backt die Karte den Stoff einer fremden Art, trägt die Fassung seine Zweige
     // nicht — einmal je Art; ein eigenes Glied, damit sein Melden kein Glied der Hülle wird (Regel 1: ein verworfener Satz)
     _karteArtNerv(art, wo) {
@@ -2888,7 +2978,7 @@ class AnazhRealm_stoff_karte {
         if (!z.gebacken || !at.gesetz || !at.vollU) return 0;
         const R = [at.vollU.array[z.idx], at.kahlU.array[z.idx]];
         const leer = z._leer === true ? [at.leerIdx, z.idx] : [at.leerIdx];
-        const riss = AnazhRealm.karteZeigtAlt(z._liegt || {}, z._gesetzJe || {}, at.gesetz, R, leer);
+        const riss = AnazhRealm.karteZeigtAlt(z._liegt || {}, z._gesetzJe || {}, this._karteGesetz(z._arten), R, leer);
         if (riss)
             this._bruchMelden(`KARTE ZEIGT ALT: ${z.key} ${riss} · Täter: stamm/stoff-karte.js _karteGesetzFolgt`);
         return riss ? 1 : 0;
@@ -3002,7 +3092,7 @@ class AnazhRealm_stoff_karte {
             // der Nerv des Gedächtnisses (`gedaechtnisTraegt`): fehlt die Gestalt, die das Jahr jetzt braucht, und rechnet keiner an
             // ihr (weder offen noch in der Schlange), wechselte der Schlüssel ohne Rechnung — eine Gestalt ohne Jahr braucht keine
             // … der Schlüssel trägt das Gesetz des Bakes (karte2): eine Schicht unter einem anderen Gesetz ist keine
-            const F = this._karteGesetz();
+            const F = this._karteGesetz(z._arten); // die Fassung der Arten dieser Gestalt
             const liegt = L[braucht] !== undefined && z._gesetzJe && z._gesetzJe[braucht] === F;
             if (!liegt && !z._abzug && (!z._jahrArten || z._jahrArten.length)) {
                 const q = this._impostorBakeQueue;
@@ -3223,6 +3313,9 @@ AnazhRealm.karteGabeRiss = (gabeMs, bildMs, scheibeMs, k) => {
     if (gabeMs > bildMs + scheibeMs) return `Gabe eines Bilds ${gabeMs.toFixed(1)} ms über ${bildMs} + ${scheibeMs} ms`;
     return "";
 };
+// DER NERV DER ZWEI ZIELE (A46c, rein, O(1)): die Bühne zeichnet nie in das Ziel, das eine gehende Ablage liest — ein geteiltes
+// Ziel überschriebe die Ansichten der vorigen Karte vor ihrer letzten Scheibe (Akenine-Möller 2018 §2.1: Doppelpuffer der Stufen)
+AnazhRealm.karteZielFrei = (zeichnet, liest) => !zeichnet || !liest || zeichnet !== liest;
 // DIE KETTE EINER LEEREN KARTE IM WECHSEL (A46; rein): unter einem neuen Gesetz ist die Frage an die Platte (Schlüssel `g<Gesetz>`) fast
 // sicher ein Miss, ihr folgte die L1 — an der OMEN je Takt 2 832 auf der Platte, 2 653 auf der L1, 22 im Schirm neu erst nach 15,2 s
 // (Grenze 10 s, Nielsen 1993). Wartet die Platte im offenen Wechsel, reist der Zug der L1 MIT ihr: die Kette kostet das Maximum
@@ -3468,6 +3561,10 @@ AnazhRealm._karteDriftSelbsttest = function () {
         f.push("provoziert (Gabe 60 über 34 + 6 ms): der Nerv der Gabe schweigt");
     if (!AnazhRealm.karteGabeRiss(10, 34, 6, 1.5)) f.push("provoziert (Faktor 1,5): der Nerv der Gabe schweigt");
     if (AnazhRealm.karteGabeRiss(38, 34, 6, 0.54)) f.push("der Nerv der Gabe feuert ohne Bruch");
+    const ZF = AnazhRealm.karteZielFrei;
+    const [z0, z1] = [{}, {}];
+    if (ZF(z0, z0)) f.push("provoziert (Bühne und Ablage im selben Ziel): der Nerv der zwei Ziele schweigt");
+    if (!ZF(z1, z0) || !ZF(z0, null)) f.push("der Nerv der zwei Ziele feuert ohne Bruch (anderes Ziel · keine Ablage)");
     const V = AnazhRealm.karteL1Vorziehen;
     if (!V(true, true, true)) f.push("provoziert (Wechsel offen · Platte wartet · L1 fehlt): die L1 reist nicht mit");
     if (V(false, true, true) || V(true, false, true) || V(true, true, false))
@@ -3656,7 +3753,9 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
     };
     // (6) ein Zweig einer FREMDEN ART (`artTotBereiche`): die Zweige der Leiber in einem Gießer vieler Arten formen kein Byte der Karte
     const fremd = opt.fremd || AnazhRealm.KARTE_FREMDE_ARTEN || [];
-    const tot = (t) => AnazhRealm.bereicheVereint(lichtBereiche(t).concat(AnazhRealm.artTotBereiche(t, fremd)));
+    // … und mit `opt.lebend` (die Arten EINER Gestalt) jeder Zweig, den keine ihrer Arten nimmt: die Fassung je Arten-Satz
+    const tot = (t) =>
+        AnazhRealm.bereicheVereint(lichtBereiche(t).concat(AnazhRealm.artTotBereiche(t, fremd, opt.lebend || null)));
     const [von, offen, lichtG] = [new Map(), [...wurzel], new Set()];
     const lies = (t, nurSaetze) => {
         const bereiche = tot(t);
@@ -3684,7 +3783,7 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
             else offen.push(n);
         }
     };
-    const [feld, texte, gedaechtnis] = [[], [], new Set()];
+    const [feld, texte, gedaechtnis, lebt] = [[], [], new Set(), new Map()];
     const schreite = () => {
         while (offen.length) {
             const k = offen.pop();
@@ -3700,6 +3799,7 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
             let ohneLicht = t;
             for (const [a, e] of tot(t).reverse()) ohneLicht = ohneLicht.slice(0, a) + ohneLicht.slice(e);
             texte.push(ohneLicht);
+            lebt.set(k, ohneLicht); // der LEBENDE Text ist die Eingabe: ein toter Zweig ändert keine Fassung
             lies(t, false);
         }
     };
@@ -3720,7 +3820,12 @@ AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
             else feld.push([n, f]);
     }
     const namen = [...von.keys()].filter((n) => !gedaechtnis.has(n)).sort();
-    return { namen, dinge: namen.map((n) => von.get(n)), licht: [...lichtG].sort() };
+    return {
+        namen,
+        dinge: namen.map((n) => von.get(n)),
+        licht: [...lichtG].sort(),
+        texte: namen.map((n) => lebt.get(n)),
+    };
 };
 // DER NERV DES WECHSELS (rein, karte3): `vor`, `jetzt` je { namen, dinge, fassung } — eine neue Fassung ist nur ein neues Gesetz, wenn
 // mindestens EINE Funktion der Hülle eine andere ist (ein Tausch) oder die Hülle andere Glieder trägt; wechselten nur Werte, ist ein
@@ -3741,6 +3846,10 @@ AnazhRealm.gesetzWechselTraegt = (vor, jetzt) => {
 // Wasser, Himmel, Sicht und Kosten — ein Tausch eines davon büke jede Karte neu, deren Bytes er nie berührt. Der Nerv an der Bühne
 // (`karteArtFremd` in `_karteWeltBacken`) meldet, sobald eine Karte doch einen Stoff dieser Arten backt: dann ist die Hülle zu eng.
 AnazhRealm.KARTE_FREMDE_ARTEN = Object.freeze(["hair", "haut", "skin", "fell", "fellSchale", "straehne"]);
+// rein: der Arten-Satz einer Gestalt als Text (sortiert, Komma) — ein Teil ohne Art oder kein Teil: null (die ganze Fassung)
+AnazhRealm.karteArtenSatz = (arten, artLos) => (artLos || !arten || !arten.size ? null : [...arten].sort().join(","));
+// rein: die Arten, die die Platte nannte, trägt der Bau — ungewusst (null/undefined) vorher ist kein Bruch
+AnazhRealm.karteArtenTragen = (vorher, jetzt) => vorher == null || vorher === jetzt;
 // rein: die Art eines gebackenen Stoffs (`userData.foundryKind`) ist fremd — gleich oder ihr Anfang (`straehne3`)
 AnazhRealm.karteArtFremd = (art, fremd = AnazhRealm.KARTE_FREMDE_ARTEN) =>
     typeof art === "string" && fremd.some((f) => art === f || art.startsWith(f));
@@ -3758,8 +3867,14 @@ AnazhRealm.bereicheVereint = (b) => {
 // Eine Bedingung ist tot, wenn jedes Glied ihres `||` tot ist und in ihm ein Glied des `&&`; alles andere (`!v`, ein Feld) lebt.
 // Quelle: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la Carte) — keine Neubau ohne geänderte Eingabe: ein Zweig, den die Karte
 // nie nimmt, ist keine Eingabe ihrer Bytes → [[von, bis]]
-AnazhRealm.artTotBereiche = (t, fremd) => {
-    if (!fremd || !fremd.length || !/\bkind\b/.test(t)) return [];
+// `lebend` (die Arten EINER Gestalt, `foundryKind` ihrer Teile): dann ist auch jeder Zweig tot, den keine ihrer Arten nimmt — nur in
+// einem Gießer, dessen ERSTER Parameter `kind` ist und der ihn nie neu setzt (sonst hieße `kind` dort etwas anderes)
+AnazhRealm.artTotBereiche = (t, fremd, lebend) => {
+    if (lebend && (!/^[^(]*\(\s*kind\s*[,)=]/.test(t) || /\bkind\s*=(?!=)/.test(t.slice(t.indexOf(")")))))
+        lebend = null;
+    if ((!fremd || !fremd.length) && !lebend) return [];
+    if (!/\bkind\b/.test(t)) return [];
+    fremd = fremd || [];
     const auf = "([{";
     const zu = ")]}";
     const schliesst = (s, i) => {
@@ -3794,7 +3909,11 @@ AnazhRealm.artTotBereiche = (t, fremd) => {
             /^kind\s*===\s*"(\w+)"$/.exec(s) ||
             /^"(\w+)"\s*===\s*kind$/.exec(s) ||
             /^kind\.(?:indexOf\("(\w+)"\)\s*===\s*0|startsWith\("(\w+)"\))$/.exec(s);
-        if (m) return fremd.includes(m[1] || m[2]);
+        if (m) {
+            const [x, anfang] = [m[1] || m[2], s.startsWith("kind.")];
+            const nimmt = (a) => (anfang ? a.startsWith(x) : a === x);
+            return fremd.includes(x) || (!!lebend && !lebend.some(nimmt));
+        }
         return /^\w+$/.test(s) && namen.has(s);
     };
     // bis zum `;` (oder Zeilenende) der Tiefe 0 ab `i`
@@ -3862,7 +3981,9 @@ AnazhRealm.KARTE_LICHT_FAECHER = Object.freeze([
 AnazhRealm.gesetzFassung = (H, kern) => {
     const teil = (d) =>
         typeof d === "function" || typeof d === "string" ? AnazhRealm._codeKern(String(d)) : JSON.stringify(d);
-    const texte = H.namen.map((n, i) => n + "=" + teil(H.dinge[i]));
+    // eine Funktion zählt mit ihrem LEBENDEN Text (`H.texte`: ohne Licht-Fächer und tote Art-Zweige) — sonst büke ein Tausch eines
+    // Zweigs, den die Hülle selbst als tot nennt, jede Karte neu
+    const texte = H.namen.map((n, i) => n + "=" + (H.texte && H.texte[i] !== undefined ? AnazhRealm._codeKern(H.texte[i]) : teil(H.dinge[i]))); // prettier-ignore
     texte.push("kern=" + JSON.stringify(kern === undefined ? null : kern));
     return AnazhRealm._fassungHash(texte);
 };
@@ -3962,7 +4083,7 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         "_leuchtStoff",
     ])
         // prettier-ignore
-        if (H.namen.includes(w)) f.push(`gesetzHuelle: ${w} steht in der Hülle — ein Tausch, der nur ihn ändert, büke jede Karte neu`);
+        if (H.namen.includes(w)) f.push(`gesetzHuelle: ${w} steht in der Hülle (genannt von ${H.namen.filter((n, i) => H.texte[i] && H.texte[i].includes(w + "(")).join(", ") || "?"}) — ein Tausch, der nur ihn ändert, büke jede Karte neu`);
     // die vier Regeln an der kleinen Klasse, je mit Mutant: (1) der verworfene Ruf, (2) das Licht-Fach, (3) die Frist an der Uhr, (4) das Feld
     const RG = {
         w: function (mat) { this._melde(1); const frist = this._frist(); if (performance.now() >= frist) return null; this._licht(mat); mat.colorNode = this._farbe(); mat.positionNode = this._beutel().lebt; return this._wert(2) + AnazhRealm.X; }, // prettier-ignore
@@ -4040,15 +4161,16 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         if (fehlt.length) f.push(`gesetzHuelle: ${w} liest ${fehlt.join(", ")} außerhalb der Fassung`);
     }
     // die Fassung: eine geänderte Zeile des Saums ändert sie, ein Kommentar nie
-    const F0 = AnazhRealm.gesetzFassung(H, { saum: 1 });
+    // (an den Dingen der Hülle, ohne ihre lebenden Texte: der Vergleich nimmt beide Seiten aus derselben Quelle)
     const mit = (text) => ({
         namen: H.namen,
         dinge: H.dinge.map((d, i) => (H.namen[i] === "_karteSaumVon" ? text : d)),
     });
     const saum = String(ding("_karteSaumVon"));
+    const F0 = AnazhRealm.gesetzFassung(mit(saum), { saum: 1 });
     if (AnazhRealm.gesetzFassung(mit(saum.replace("{", "{\n        // ein Kommentar\n")), { saum: 1 }) !== F0) f.push("gesetzFassung: ein Kommentar ändert das Gesetz"); // prettier-ignore
     if (AnazhRealm.gesetzFassung(mit(saum.replace("{", "{ const neu = 1;")), { saum: 1 }) === F0) f.push("gesetzFassung: eine neue Zeile Code des Saums bleibt unerkannt"); // prettier-ignore
-    if (AnazhRealm.gesetzFassung(H, { saum: 2 }) === F0)
+    if (AnazhRealm.gesetzFassung(mit(saum), { saum: 2 }) === F0)
         f.push("gesetzFassung: ein neues KARTEN_GESETZ bleibt unerkannt");
     // der Nerv über den Schlüssel mit Gesetz: dieselbe Gestalt unter einem anderen Gesetz ist ein anderer Schlüssel
     const G = AnazhRealm.gedaechtnisTraegt;
@@ -4079,6 +4201,26 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         f.push(`gesetzHuelle (Regel 6) trägt ${H6.namen.join(",")} — Soll: b ohne a`);
     if (!AnazhRealm.karteArtFremd("hair") || !AnazhRealm.karteArtFremd("straehne2") || AnazhRealm.karteArtFremd("bark"))
         f.push("karteArtFremd verwechselt Haar und Rinde");
+    // … die Fassung je Arten-Satz (A46c): mit `lebend` fällt jeder Zweig, den keine Art der Gestalt nimmt — der Anfang (`startsWith`) bleibt
+    const tl = 'w(kind,x){if(kind==="grass"){this.a()}if(kind.startsWith("fol")){this.b()}this.c()}';
+    const sl = A6(tl, [], ["bark", "foliageTex"]).map(([a, e]) => tl.slice(a, e));
+    if (sl.length !== 1 || !/this\.a\(\)/.test(sl[0]) || /this\.[bc]\(\)/.test(sl.join()))
+        f.push(`artTotBereiche (lebend) schneidet ${JSON.stringify(sl)} — Soll: nur den Zweig von a()`);
+    if (A6('w(x,kind){if(kind==="grass"){this.a()}}', [], ["bark"]).length)
+        f.push("artTotBereiche (lebend) schneidet, wo `kind` nicht der erste Parameter ist");
+    const H7 = AnazhRealm.gesetzHuelle((k) => Z6[k], ["w"], { fremd: [], lebend: ["bark"] });
+    if (H7.namen.includes("a") || !H7.namen.includes("b") || !H7.texte || H7.texte.length !== H7.namen.length)
+        f.push(`gesetzHuelle (lebend) trägt ${H7.namen.join(",")} — Soll: b ohne a, je Glied sein lebender Text`);
+    // … der Nerv der Arten: still bei gleichen oder ungewussten, feuert bei anderen
+    const satz = AnazhRealm.karteArtenSatz(new Set(["foliageTex", "bark"]), false);
+    if (satz !== "bark,foliageTex" || AnazhRealm.karteArtenSatz(new Set(["bark"]), true) !== null)
+        f.push(`karteArtenSatz nennt ${satz} — Soll: bark,foliageTex, ein Teil ohne Art: null`);
+    if (
+        !AnazhRealm.karteArtenTragen(null, satz) ||
+        !AnazhRealm.karteArtenTragen(satz, satz) ||
+        AnazhRealm.karteArtenTragen("bark", satz)
+    )
+        f.push("karteArtenTragen: der Nerv der Arten schweigt nicht bei gleichen oder feuert nicht bei anderen");
     f.push(...AnazhRealm._karteDriftSelbsttest());
     return f;
 };
