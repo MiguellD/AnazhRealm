@@ -420,16 +420,23 @@ function buehneZahlen(code) {
     const fuehrung = lichter.slice().sort((a, b) => b.staerke - a.staerke)[0];
     const fov = (code.match(/PerspectiveCamera\(\s*([\d.]+)/) || [])[1];
     const cam = (camVar && zahl3(code.match(new RegExp("\\b" + camVar + "\\.position\\.set" + N3)))) || zahl3(code.match(new RegExp("\\bCAM_(?:BASE|POS)\\w*" + V + N3)));
-    const ziel = zahl3(code.match(new RegExp("(?:\\b" + (camVar || "camera") + "\\.lookAt|target\\.set|\\bCAM_(?:LOOK|ZIEL|TARGET)\\w*" + V + ")" + N3))) || [0, 0, 0];
+    const ziel = zahl3(code.match(new RegExp("(?:\\b" + (camVar || "camera") + "\\.lookAt|target\\.set|\\btarget" + V + "|\\bCAM_(?:LOOK|ZIEL|TARGET)\\w*" + V + ")" + N3))) || [0, 0, 0];
     const sunPos = fuehrung ? zahl3(code.match(new RegExp("\\b" + fuehrung.name + "\\.position\\.set" + N3))) : null;
     const sunDir = sunPos ? null : zahl3(code.match(new RegExp("\\b(?:SUN|SONNE)_?(?:DIR|RICHTUNG)?\\w*" + V + N3, "i")));
     const sun = sunPos || sunDir;
     const aus = { fov: fov ? +fov : null, lichter, fuehrung: fuehrung ? fuehrung.name + " " + String(fuehrung.staerke).replace(".", ",") : null };
-    if (cam) aus.abstand = Math.round(Math.hypot(...cam.map((v, i) => v - ziel[i])) * 10) / 10;
+    const grad = (r) => Math.round((r * 1800) / Math.PI) / 10;
+    if (cam) {
+        aus.abstand = Math.round(Math.hypot(...cam.map((v, i) => v - ziel[i])) * 10) / 10;
+        const c = cam.map((v, i) => v - ziel[i]);
+        // die Pose als Zahl: Richtung von +z gegen +x (az) und Höhe (el), wie referenz-bogen stelle() sie liest
+        aus.kamera = { ort: cam, ziel, fov: aus.fov, az: grad(Math.atan2(c[0], c[2])), el: grad(Math.asin(c[1] / (Math.hypot(...c) || 1))) };
+    }
     if (sun) {
         const s = sun.map((v, i) => v - (sunPos ? ziel[i] : 0));
         const ls = Math.hypot(...s) || 1;
         aus.sonneHoehe = Math.round((Math.asin(s[1] / ls) * 180) / Math.PI);
+        aus.sonne = { az: grad(Math.atan2(s[0], s[2])), hoehe: aus.sonneHoehe };
         if (cam) {
             const c = cam.map((v, i) => v - ziel[i]);
             const d = (s[0] * c[0] + s[2] * c[2]) / ((Math.hypot(s[0], s[2]) || 1) * (Math.hypot(c[0], c[2]) || 1));
@@ -446,7 +453,46 @@ function buehneZahlen(code) {
     const stoffe = [...code.matchAll(/(?:(?:const|let|var)\s+|\b)(\w+)\s*[:=]\s*new\s+(?:THREE\.)?\w*Material\(/g)].map((m) => m[1]);
     aus.stoffe = [...code.matchAll(/new\s+(?:THREE\.)?\w*Material\(/g)].length;
     aus.stoffNamen = [...new Set(stoffe)];
+    const grund = code.match(/(?:scene\.background\s*=\s*new\s+(?:THREE\.)?Color\(|setClearColor\()\s*(?:0x|["']#)([0-9a-fA-F]{6})/);
+    if (grund) aus.grundL = Math.round(lStern(grund[1]) * 10) / 10;
+    // was die Bühne trägt und das Studio nicht (Leser: worlds/huelle/huelle.js buehne)
+    const luecke = [
+        [/\b(?:THREE\.)?Fog(?:Exp2)?\(|scene\.fog\b/, "Nebel"],
+        [/Bokeh|DepthOfField|\bfocus\b|aperture/i, "Schärfentiefe"],
+        [/SpotLight\([^)]*\)[\s\S]{0,400}?\.map\s*=|gobo/i, "Gobo"],
+        [/\bfitCam\w*\(|\bfit(?:Camera|ToView)\w*\(/, "Laufzeit-Kamera"],
+        [/(?:Hemisphere|Point|Spot|RectArea)Light\(/, "Nebenlichter"],
+    ];
+    aus.luecken = luecke.filter(([re]) => re.test(code)).map(([, n]) => n);
+    if (lichter.length > 1) aus.luecken.push("Nebenlichter " + (lichter.length - 1));
+    aus.luecken = [...new Set(aus.luecken)];
     return aus;
+}
+// (rein) die Sicht der Reihe aus den Bühnen-Zahlen: Richtung, Höhe, fov der Kamera, Licht relativ zu ihr
+function buehneSicht(z, gegenstand) {
+    if (!z || !z.kamera || !Number.isFinite(z.kamera.fov)) return null;
+    const k = z.kamera;
+    const licht = z.sonne ? { az: Math.round((((z.sonne.az - k.az + 540) % 360) - 180) * 10) / 10, el: z.sonne.hoehe } : null;
+    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, gegenstand, luecken: z.luecken || [], licht };
+}
+// der Entwurf der Reihe: ein Ordner artifacts/entwurf/<g> mit bild.jpg und index.html, dessen <g> ein Wort des Werks ist
+function entwurfDerReihe(worte, ordner = ORDNER) {
+    const w = new Set(
+        String(worte || "")
+            .toLowerCase()
+            .split(/[^a-zäöüß0-9]+/)
+            .filter(Boolean),
+    );
+    const da = fs.existsSync(ordner) ? fs.readdirSync(ordner) : [];
+    const g = da.find((d) => w.has(d.toLowerCase()) && fs.existsSync(path.join(ordner, d, "bild.jpg")) && fs.existsSync(path.join(ordner, d, "index.html")));
+    return g ? { gegenstand: g, bild: path.join(ordner, g, "bild.jpg"), html: path.join(ordner, g, "index.html") } : null;
+}
+// der Griff: Werk-Worte → { gegenstand, bild, sicht } in EINEM Ruf (null, wenn kein Entwurf)
+function entwurfBuehne(worte, ordner = ORDNER) {
+    const e = entwurfDerReihe(worte, ordner);
+    if (!e) return null;
+    const z = buehneZahlen(nurCode(fs.readFileSync(e.html, "utf8")));
+    return { ...e, zahlen: z, sicht: buehneSicht(z, e.gegenstand) };
 }
 // die Stoff-Namen der Welt, frisch aus ihrem Leser (vehicle-core.js STOFF)
 function weltStoffe() {
@@ -603,12 +649,29 @@ function selbsttest() {
     pruef("Bühne: fov 34, Sonne hinter dem Ziel = Gegenlicht, Boden-L* 50 ± 1, 1 Stoff, CSS zählt nicht", gegen.fov === 34 && gegen.licht === "Gegenlicht" && Math.abs(gegen.bodenL - 50) < 1 && gegen.stoffe === 1, JSON.stringify(gegen));
     const auf = bz("const camera=new THREE.PerspectiveCamera(50,1,0.1,99);camera.position.set(0,2,10);\nconst sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(1,9,12);");
     pruef("Bühne: Sonne hinter der Kamera = Auflicht, Höhe > 30°", auf.licht === "Auflicht" && auf.sonneHoehe > 30, JSON.stringify(auf));
+    // A71: die ganze Bühne als Zahl — Pose, Sonne relativ, Lücken
+    const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
+    pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));
+    const auz = bz("const camera=new THREE.PerspectiveCamera(34,1,0.1,99);camera.position.set(7.5,4.5,10.5);\noc.target.set(0,1.4,0);\nscene.fog=new THREE.Fog(0xffffff,10,90);\nscene.background=new THREE.Color(0x808080);\nconst s=new THREE.DirectionalLight(0xffffff,2);s.position.set(0,9,-9);\nconst h=new THREE.HemisphereLight(0xffffff,0x444444,1);");
+    pruef("Bühne: target.set, az 35,5 el 13,5, Nebel + Nebenlichter als Lücke, Grund-L* 54", auz.kamera && Math.abs(auz.kamera.az - 35.5) < 0.3 && Math.abs(auz.kamera.el - 13.5) < 0.3 && auz.luecken.includes("Nebel") && auz.luecken.includes("Nebenlichter") && Math.abs(auz.grundL - 53.6) < 1, JSON.stringify([auz.kamera, auz.luecken, auz.grundL]));
+    const si = buehneSicht(auz, "aufzug");
+    pruef("Sicht: Sonne relativ zur Kamera (Gegenlicht ≈ ±145°), fov 34", si && si.fov === 34 && Math.abs(Math.abs(si.licht.az) - 144.5) < 1 && si.licht.el > 30, JSON.stringify(si && si.licht));
+    pruef("Sicht ohne Kamera: null, nie eine erfundene Pose", buehneSicht(gegen, "x") === null || (gegen.kamera && gegen.kamera.az === 0), JSON.stringify(gegen.kamera));
+    const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "entwurf-"));
+    fs.mkdirSync(path.join(tmp, "motorrad"));
+    fs.writeFileSync(path.join(tmp, "motorrad", "bild.jpg"), "");
+    fs.writeFileSync(path.join(tmp, "motorrad", "index.html"), "");
+    fs.mkdirSync(path.join(tmp, "moos"));
+    fs.writeFileSync(path.join(tmp, "moos", "index.html"), "");
+    const treff = entwurfDerReihe("wagen kind:motorrad preset scrambler", tmp);
+    pruef("Entwurf der Reihe: Wort motorrad trifft, moos ohne bild.jpg und auto treffen nicht", treff && treff.gegenstand === "motorrad" && !entwurfDerReihe("moos auto", tmp), treff && treff.gegenstand);
+    fs.rmSync(tmp, { recursive: true, force: true });
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER };
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne };
 
 if (require.main === module) {
     const a = process.argv.slice(2);
