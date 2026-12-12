@@ -7575,6 +7575,9 @@
             { steil: 0, maechtig: 2.5, abstand: 14, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 8, rand: 0.1, kern: 0.05, kernFarbe: [0.038, 0.043, 0.05] },
         ]),
         koerperAnteil: [0.08, 0.6], // der Anteil des Körpers längs einer Querung: es gibt ihn, und es gibt Nebengestein
+        // der Ausbiss: der vererzte Fels steht frei, auch auf der flachen Stufe — er schützt seinen Kopf vor der Abtragung, auf
+        // ihm nur felsige Steppe (Séleck et al. 2019, Tenke-Fungurume: Cu 250–900 mg/kg am Ausbiss, Rasen erst bei 4 152 mg/kg)
+        frei: 0.9,
         band: Object.freeze([
             null,
             { l: [25, 45], h: [30, 80], c: 12 },
@@ -7681,6 +7684,16 @@
             m = 0.5 * K.maechtig * (0.6 + 0.8 * zufall(LAGER_SAAT, i, 7, 0));
         return Math.abs(s - (i + 0.5) * K.abstand) - m;
     }
+    // B20 DER AUSBISS: das Gewicht des freien Felses (0 … LAGER_FELS.frei), das der Erzkörper am Ort legt — innen voll, über
+    // Hof und Rand zum Boden; außerhalb einer Lagerstätte 0. Die Ecke nimmt max(felsFrei(Steile), lagerFrei): der Gang liegt
+    // nicht nur an der Stufenkante frei, sondern quer über jede Stufe (Welt-Paar lager:2 vorher mittel |ΔL| 10,5, nur Bandversatz).
+    function lagerFrei(G, x, y, z) {
+        if (!G || !G.lager) return 0;
+        const K = LAGER_FELS.koerper[G.lager],
+            sy = K.steil ? 0 : bankYO(ZAHL, G, y, x * G.cs + z * G.sn),
+            e = lagerKontakt(K, x, sy, z, G.cs, G.sn);
+        return e <= 0 ? LAGER_FELS.frei : LAGER_FELS.frei * (1 - glatt(0, K.saum + K.rand, e));
+    }
     // linear sRGB → CIELAB (D65), die Haut des Nervs
     function linLab(r, g, b) {
         const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
@@ -7783,6 +7796,11 @@
         if (!lagerFelsHaelt(G(2), null, { ...K2, maechtig: 0.05 })) v.push("ein Körper ohne Mächtigkeit feuert nicht");
         for (const a of [1, 2, 3, 4]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
         if (lagerFelsHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
+        // der Ausbiss (B20 lagerFrei): die Heimat legt keinen, längs einer Querung des Gangs liegt er frei und nicht überall
+        if (lagerFrei(FELS_GEO_HEIMAT, 0, 0, 0) !== 0) v.push("die Heimat legt einen Ausbiss");
+        let fr = 0;
+        for (let i = 0; i < 96; i++) if (lagerFrei(G(2), (i / 96) * 2 * K2.abstand, 0, 0) >= LAGER_FELS.frei) fr++;
+        if (!(fr > 0 && fr < 96)) v.push(`der Ausbiss liegt auf ${fr} von 96 Proben der Querung`);
         return v;
     }
     // Die mittlere Krümmung je Vertex (1/m, > 0 konvex) eines indizierten Netzes: je Kante (i, j) −2 n_i · (p_j − p_i) /
@@ -9704,7 +9722,7 @@
             sn = 0;
         for (let i = 0; i < n; i++) {
             const st = 1 - N[3 * i + 1];
-            const wr = felsFrei(st);
+            const wr = Math.max(felsFrei(st), lagerFrei(G, P[3 * i], P[3 * i + 1], P[3 * i + 2]));
             if (st >= FELS_FREI_BAND.st && (!H || H[i] >= 1)) {
                 frei[0]++;
                 if (wr >= 0.99) frei[1]++;
@@ -10596,7 +10614,7 @@
             C[1] += (M[1] - C[1]) * wm;
             C[2] += (M[2] - C[2]) * wm;
         }
-        const wr = istFern ? 0 : felsFrei(st);
+        const wr = istFern ? 0 : Math.max(felsFrei(st), lagerFrei(felsGeologie(L), x, y, z));
         if (!istFern) hoehe(L, x, z, false, _felsPunktAus);
         const sh = istFern ? fern : _felsPunktAus.schutt > 0 ? _felsPunktAus.schutt : 0;
         // der Fächer unter der Wand (`schuttFaecher`), wie am Vertex nur steiler als `schuttKandidat`
