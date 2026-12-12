@@ -296,7 +296,20 @@
             B = 200 * (Y - Z);
         return [116 * Y - 16, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
     };
-    const aufschluss = (wirt) => {
+    // die Sonne der Bühne waagrecht (x, z) aus ihrem gerichteten Licht — ohne Licht kein Aufschluss
+    const sonneIn = (szene) => {
+        let s = null;
+        szene.traverse((o) => {
+            if (!s && o.isDirectionalLight) {
+                const d = o.position.clone().sub(o.target.position);
+                const l = Math.hypot(d.x, d.z);
+                if (l > 1e-6) s = [d.x / l, d.z / l];
+            }
+        });
+        if (!s) throw new Error("der Aufschluss braucht die Sonne der Bühne (kein gerichtetes Licht in der Szene)");
+        return s;
+    };
+    const aufschluss = (wirt, sonne) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
         const BF = wirt.constructor.BODEN_FARBE;
@@ -320,6 +333,10 @@
                 krumm[i] = 0.5 * AUF.relief * (0.5 * 0.97 * Math.sin(a) + 0.25 * 8.18 * Math.sin(b));
             }
             geo.computeVertexNormals();
+            // die Schauseite im Licht (C26 platz1): die Wand dreht um ihre Achse, bis ihre Normale waagrecht zur Sonne der Buehne
+            // zeigt — ein Aufschluss wird im Streiflicht der Sonne gelesen (Compton 1985, Manual of Field Geology: Gefuege und Farbe am
+            // besonnten Anschnitt); bis hier zeigte die Wand +z, die Sonne der Uhr 0,5 stand hinter ihr (Wand-Bild L* 18,5 gegen 48,7)
+            geo.translate(-cx, 0, 0).rotateY(Math.atan2(sonne[0], sonne[1])).translate(cx, 0, 0);
             const N = geo.attributes.normal;
             const farbe = new Float32Array(n * 3);
             const out = [0, 0, 0];
@@ -535,7 +552,7 @@
             const h = hang(wirt);
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
-            for (const w of aufschluss(wirt)) S.szene.add(w);
+            for (const w of aufschluss(wirt, sonneIn(S.szene))) S.szene.add(w);
             for (const w of graben(wirt)) S.szene.add(w);
             standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nGraben x ${GRABEN.x}: Sohle ${stand.graben.sohleM} m in ${stand.graben.minuten5cm} min bis 5 cm · Ablage/Abtrag ${stand.graben.DA}\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Schiefer · Bänder · Schliere): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
             // DER SEE (C61 platz6 10.12.): Wasser im Stoff der Welt vor dem Hang, der Spiegel des Wirts zeichnet den Hang hinein
@@ -761,7 +778,7 @@
                     STUDIO.szene.remove(o);
                     o.geometry.dispose();
                 }
-                for (const w of aufschluss(wirt)) STUDIO.szene.add(w);
+                for (const w of aufschluss(wirt, sonneIn(STUDIO.szene))) STUDIO.szene.add(w);
                 STUDIO.wecke();
                 return stand.aufschluss;
             }),
