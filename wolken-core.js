@@ -332,13 +332,35 @@
     // vom Auge (yA) zum Punkt (yP, Weg d) τ = Σ β_i·d·e^{−(yA−y0)/H_i}·(1 − e^{−k})/k, k = (yP − yA)/H_i (k → 0: 1 − k/2). Bis hier trug die
     // Ferne die GANZE Extinktion mit der Höhe des Dunsts (1 km): aus 10 km an den Boden in 211 km τ 1,52 statt 2,67 — der dunkle Boden schien
     // zu 22 % durch. `schichten` = [[β (1/m am Bezug y0), H (m)], …]
-    function luftTiefe(schichten, yA, yP, d, y0 = 0) {
-        let tau = 0;
-        for (const [b, H] of schichten) {
-            const k = (yP - yA) / H;
-            const fk = Math.abs(k) < 1e-3 ? 1 - k / 2 : -Math.expm1(-k) / k;
-            tau += b * d * Math.exp(-(yA - y0) / H) * fk;
+    // DER WEG HÄNGT DURCH (werkzeug2 12.12., B14e; Chapman 1931, Schüler 2012 „Chapman grazing incidence“): auf der Kugel liegt die Gerade vom
+    // Auge zum Punkt in der Höhe über dem Meer nicht linear, sie hängt um f(1−f)·c durch, c = w²/(2R) (w waagrecht) — `bogen` = 1/(2R).
+    // Höhe(f) = yA + f·(yP − yA − c) + f²·c; je Art ∫₀¹ e^{−(Höhe−y0)/H} df geschlossen über erf. Aus 10 km an die Kimm (357 km) trug die
+    // Gerade die Dichte von 10 km bis ans Ende: τ_R 1,2 statt ≈ 6, der dunkle Boden schien unter der Kimm zu 30 % durch (Studio kimm 0,87)
+    const erfcx = (x) => {
+        // e^{x²}·erfc(x), x ≥ 0: Abramowitz & Stegun 7.1.26 (|ε| ≤ 1,5·10⁻⁷ in erfc) bis 2,5, darüber die Reihe 1/(x√π)·(1 − 1/2x² + 3/4x⁴ − 15/8x⁶)
+        if (x > 2.5) {
+            const i = 1 / (x * x);
+            return (1 - i / 2 + 0.75 * i * i - 1.875 * i * i * i) / (x * Math.sqrt(Math.PI));
         }
+        const t = 1 / (1 + 0.3275911 * x);
+        return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+    };
+    const erfPos = (x) => (x >= 0 ? 1 - erfcx(x) * Math.exp(-x * x) : erfcx(-x) * Math.exp(-x * x) - 1);
+    // ∫₀¹ e^{E − p·f − q·f²} df, q ≥ 0 (E die Dichte am Auge im Exponenten) — stabil: liegt der Scheitel außerhalb, trägt erfcx; innen erf
+    function haengIntegral(E, p, q) {
+        if (q < 1e-6) return Math.exp(E) * (Math.abs(p) < 1e-3 ? 1 - p / 2 : -Math.expm1(-p) / p);
+        const s = Math.sqrt(q);
+        const u0 = p / (2 * s),
+            u1 = s + u0;
+        const k = Math.sqrt(Math.PI) / (2 * s);
+        if (u0 >= 0) return k * Math.exp(E) * (erfcx(u0) - Math.exp(-(p + q)) * erfcx(u1));
+        if (u1 <= 0) return k * Math.exp(E) * (Math.exp(-(p + q)) * erfcx(-u1) - erfcx(-u0));
+        return k * Math.exp(E + u0 * u0) * (erfPos(u1) - erfPos(u0));
+    }
+    function luftTiefe(schichten, yA, yP, d, y0 = 0, bogen = 0, w = d) {
+        const c = w * w * bogen;
+        let tau = 0;
+        for (const [b, H] of schichten) tau += b * d * haengIntegral(-(yA - y0) / H, (yP - yA - c) / H, c / H);
         return tau;
     }
     // der Anteil der Rayleigh-Streuung an β(λ) des Mediums (0..1): die Teilung, mit der die Ferne je Art ihre Skalenhöhe trägt
