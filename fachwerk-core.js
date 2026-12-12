@@ -13709,10 +13709,12 @@
         puffer: { rolle: "stahl", hex: 0xc7a11a }, // der Polyurethan-Puffer, signalgelb
         seil: { rolle: "stahl", hex: 0x1d2024 }, // das geschmierte Stahlseil
         boden: { rolle: "stahl", hex: 0x2e3138 }, // der Kabinenboden (Gummi auf Blech)
-        beton: { rolle: "stein", hex: 0x353c46 }, // die Sohle der Grube
+        // der Beton (A78): der Entwurf (three r128, ohne ColorManagement) hielt 0x353c46/0x3f4854 LINEAR — als sRGB gelesen fiel die
+        // Albedo auf Y 0,05/0,06, unter das Band; sRGB-kodiert (IEC 61966-2-1) Y 0,23/0,28 im Band Beton 0,18–0,35 (Pomerantz/Akbari 2003)
+        beton: { rolle: "stein", hex: 0x7e858f }, // die Sohle der Grube
         // die Vorräume: glatter Sichtbeton, matt wie alle Teile (Rolle `stahl` ohne Mineral-Karte und ohne Alterung) — Putz trüge Tünche und Flecken
-        vorraum: { rolle: "stahl", hex: 0x353c46 }, // die Platte des Vorraums (Entwurf `beton`, rau 0,92)
-        vorwand: { rolle: "stahl", hex: 0x3f4854 }, // die Rückwand des Vorraums (Entwurf `betonH`, rau 0,90)
+        vorraum: { rolle: "stahl", hex: 0x7e858f }, // die Platte des Vorraums (Entwurf `beton` 0x353c46 linear, rau 0,92)
+        vorwand: { rolle: "stahl", hex: 0x88919b }, // die Rückwand des Vorraums (Entwurf `betonH` 0x3f4854 linear, rau 0,90)
     };
     function aufzugTeile(m, fein, kol) {
         var P = m.P,
