@@ -96,7 +96,8 @@ function nahtRegel(text, name) {
 function naht(text) {
     const kern = (/^AnazhRealm\.KERN_BUCH = "([\w/.-]+)";$/m.exec(String(text || "")) || [])[1];
     if (!kern) throw new Error("die Naht trägt `AnazhRealm.KERN_BUCH` nicht — die Probe kennt den Kern der Seite nicht");
-    return { kern, codeKern: nahtRegel(text, "_codeKern"), kernZone: nahtRegel(text, "_kernZone") };
+    // der Code des Kerns ist `_codeKernRein` (rein): `_codeKern` ist sein Gedächtnis an `AnazhRealm` (1155d84e43), das die Probe ohne Seite nicht trägt
+    return { kern, codeKern: nahtRegel(text, "_codeKernRein"), kernZone: nahtRegel(text, "_kernZone") };
 }
 // die Bücher, die die Seite lädt (index.html, `<script src="stamm/…">`) → Set
 const seiteVon = (html) => new Set([...String(html || "").matchAll(/<script[^>]*\ssrc="(stamm\/[\w-]+\.js)(?:\?[^"]*)?"/g)].map((m) => m[1])); // prettier-ignore
