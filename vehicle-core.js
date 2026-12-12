@@ -7215,6 +7215,25 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         const d = Math.abs(ist - soll) / soll;
         return d > 0.15 ? "Schräglage " + ((ist * 180) / Math.PI).toFixed(1) + "° gegen atan(a/g) " + ((soll * 180) / Math.PI).toFixed(1) + "° (" + (d * 100).toFixed(0) + " % > 15 %)" : null; // prettier-ignore
     }
+    // DER SCHEINWERFER DES EINSPURS (A76): die Lampe trägt ihren Lichtstrom, ihre Farbe und ihren Ort am Werk (Kopf `hoeheM` über
+    // dem Boden, `vorM` vor der Mitte des Radstands); ihr Zeitplan ist der Dämmerungsschalter auf der EINEN Tag-Achse der Welt
+    // (der Wirt `_lichtSchaltplan`: aus über dem Horizont, ganz an ab −3°) — Lichtstärke, Kern und Reichweite rechnet der Wirt mit
+    // dem Gesetz jeder Leuchte (fachwerk `lichtFlammeM`, `lichtReichweiteM`). Leser: der Licht-Takt der Welt (`_lichtDatumDerGestalt`).
+    // Quelle: ECE R37 (H7 1 500 lm ± 10 %, 3 200 K) · Valeo 2024 (Lichtsensor: Abblendlicht an ≤ 1 000 lx, aus ≥ 3 000 lx) · BMW S 1000 RR (Kopf 0,85 m).
+    const SCHEINWERFER = Object.freeze({ lm: 1500, kelvin: 3200, hoeheM: 0.85, abfall: 2, schaltet: true, zeit: Object.freeze({ mittag: 0, morgen: 1, abend: 1, nacht: 1 }) }); // prettier-ignore
+    // der Kopf steht über der Vorderachse (Radstand ÷ 2 vor der Mitte, +x ist vorn: Rasten −x, Lenker +x)
+    function scheinwerferAm(radstand) {
+        return Object.freeze(Object.assign({}, SCHEINWERFER, { vorM: radstand / 2 }));
+    }
+    // DER NERV DES SCHEINWERFERS (Ratsche, Valeo 2024): bei voller Dämmerung (Kanal `nacht` ≥ 0,5, Sonne ≤ −3°, E ≪ 1 000 lx)
+    // brennt die Lampe ganz, über dem Horizont (`nacht` 0, E ≥ 3 000 lx bei freiem Himmel) brennt sie nicht. Rein, O(1), auf dem
+    // Anteil, den der Licht-Takt ohnehin rechnet.
+    function scheinwerferHaelt(anteil, nacht) {
+        if (!Number.isFinite(anteil) || !Number.isFinite(nacht)) return "Scheinwerfer nicht endlich: Anteil " + anteil + ", nacht " + nacht;
+        if (nacht >= 0.5 && anteil < 1) return "Scheinwerfer " + anteil.toFixed(2) + " in der Nacht (Kanal nacht " + nacht.toFixed(2) + " ≥ 0,5, Soll 1: ≤ 1 000 lx an)"; // prettier-ignore
+        if (nacht <= 0 && anteil > 0) return "Scheinwerfer " + anteil.toFixed(2) + " am Tag (Kanal nacht 0, Soll 0: ≥ 3 000 lx aus)";
+        return null;
+    }
     // die Gestalten mit eigenem Zug (Seil, Joch): `buildDeichsel` zeichnet für sie nichts
     const EIGENER_ZUG = new Set(["schleife", "scheibenkarren", "saum", "saenfte"]);
     const TOPO = {
@@ -10516,31 +10535,31 @@ function einspurPaket(D,P2,cult,LN,M,lack){
             kind: "vehicle",
             lab: "Motorrad Supersport",
             s: { leistung: 430, cw: 0.36, radstand: 1.4, lenkkopf: 23.5, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
-            fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "rosso" },
+            fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "rosso", scheinwerfer: scheinwerferAm(1.4) },
         },
         motorrad_naked: {
             kind: "vehicle",
             lab: "Motorrad Naked",
             s: { leistung: 360, cw: 0.5, radstand: 1.44, lenkkopf: 24.5, gabelOffset: 0.035, heckKick: 13, radRv: 0.31, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.16, sitzhoehe: 0.82, tankL: 0.5, tankH: 1.07, lenkerH: 1.08, lenkerX: 0.15, rastenX: -0.15, rastenH: 0.36, springRate: 105 },
-            fx: { einspur: true, topo: "einspur", verk: "naked", motor: "reihe", kuehl: 1, moKultur: "klinge" },
+            fx: { einspur: true, topo: "einspur", verk: "naked", motor: "reihe", kuehl: 1, moKultur: "klinge", scheinwerfer: scheinwerferAm(1.44) },
         },
         motorrad_cafe: {
             kind: "vehicle",
             lab: "Motorrad Café",
             s: { leistung: 230, cw: 0.48, radstand: 1.45, lenkkopf: 26.5, gabelOffset: 0.048, heckKick: 3, radRv: 0.325, radRh: 0.32, reifenH: 0.155, bodenfrei: 0.15, sitzhoehe: 0.79, tankL: 0.6, tankH: 1.0, lenkerH: 0.93, lenkerX: 0.05, rastenX: -0.22, rastenH: 0.35, springRate: 85 },
-            fx: { einspur: true, topo: "einspur", verk: "cafe", motor: "twin", kuehl: 0, moKultur: "legende" },
+            fx: { einspur: true, topo: "einspur", verk: "cafe", motor: "twin", kuehl: 0, moKultur: "legende", scheinwerfer: scheinwerferAm(1.45) },
         },
         motorrad_cruiser: {
             kind: "vehicle",
             lab: "Motorrad Cruiser",
             s: { leistung: 200, cw: 0.62, radstand: 1.63, lenkkopf: 32, gabelOffset: 0.052, heckKick: 2, radRv: 0.34, radRh: 0.325, reifenH: 0.155, bodenfrei: 0.13, sitzhoehe: 0.69, tankL: 0.55, tankH: 0.92, lenkerH: 1.12, lenkerX: 0.34, rastenX: 0.38, rastenH: 0.3, springRate: 68 },
-            fx: { einspur: true, topo: "einspur", verk: "cruiser", motor: "v2", kuehl: 0, moKultur: "eisen" },
+            fx: { einspur: true, topo: "einspur", verk: "cruiser", motor: "v2", kuehl: 0, moKultur: "eisen", scheinwerfer: scheinwerferAm(1.63) },
         },
         motorrad_adventure: {
             kind: "vehicle",
             lab: "Motorrad Adventure",
             s: { leistung: 280, cw: 0.58, radstand: 1.52, lenkkopf: 26, gabelOffset: 0.054, heckKick: 14, radRv: 0.35, radRh: 0.33, reifenH: 0.155, bodenfrei: 0.26, sitzhoehe: 0.87, tankL: 0.55, tankH: 1.12, lenkerH: 1.18, lenkerX: 0.18, rastenX: -0.05, rastenH: 0.33, springRate: 90 },
-            fx: { einspur: true, topo: "einspur", verk: "adv", motor: "boxer", kuehl: 1, moKultur: "kante" },
+            fx: { einspur: true, topo: "einspur", verk: "adv", motor: "boxer", kuehl: 1, moKultur: "kante", scheinwerfer: scheinwerferAm(1.52) },
         },
     };
     // ── DIE FLOTTE (fahrzeug-gattungen, rein additiv): welche Gattungen eine Stadt fährt, ist Gesetz des Kerns — die Gattungen
@@ -12561,6 +12580,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         einspurKultur: einspurKultur,
         einspurPruefling: einspurPruefling,
         einspurLageHaelt: einspurLageHaelt,
+        SCHEINWERFER: SCHEINWERFER,
+        scheinwerferHaelt: scheinwerferHaelt,
         einspurHaut: einspurHaut,
         einspurPaket: einspurPaket,
         einspurHautHaelt: einspurHautHaelt,

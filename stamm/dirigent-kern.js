@@ -2701,14 +2701,22 @@ class AnazhRealm {
             const sk = Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1;
             const gestalt = !!this._lichtDatumDerGestalt(e);
             const a = gestalt ? 0 : this._glutFlaeche(e);
+            // der Scheinwerfer steht `vorM` vor der Mitte (+x des Werks ist vorn); sein Nerv (vehicle-core scheinwerferHaelt, Valeo 2024)
+            // prüft den Anteil, den der Schaltplan ohnehin rechnet — still bis zum Bruch, dann EINMAL je Werk laut
+            const vor = L.vorM ? L.vorM * sk : 0;
+            const ry = vor && Number.isFinite(e.rotationY) ? e.rotationY : 0;
+            if (vor && !e._scheinwerferBrach) {
+                const b = globalThis.__vehicleCore.scheinwerferHaelt(this._lichtSchaltplan(L), this._zeitplanJetzt().nacht);
+                if (b) (e._scheinwerferBrach = true), this._bruchMelden(`SCHEINWERFER „${e.type}“: ${b} — Täter vehicle-core SCHEINWERFER.zeit oder dirigent-kern _lichtSchaltplan (platz3)`); // prettier-ignore
+            }
             // DER LEIB DER QUELLE (schatten.K5): die Gestalt trägt ihren Kopf (fachwerk `lichtLeib`, die nahe Ebene des Wurfs); eine
             // Glut ohne Gestalt brennt `hoeheM` über IHREM Bett (`_glutBett`) — das Licht der Esse stand 0,35 m über dem Boden IN
             // ihrem Herd (Feuerbox 1,1 m, das Bett darauf), und jede Wand des Herds warf ihr ganzes Licht
             nimm(e, {
                 quelle: e.type,
-                x: p.x,
+                x: p.x + vor * Math.cos(ry),
                 y: p.y - 0.5 + ((gestalt ? 0 : this._glutBett(e)) + (L.hoeheM || 0)) * sk,
-                z: p.z,
+                z: p.z - vor * Math.sin(ry),
                 L,
                 leibM: gestalt ? this._lichtLeibDerGestalt(e) * sk : 0,
                 masse: a > 0 ? a / bezug : sk * sk,
@@ -2830,7 +2838,28 @@ class AnazhRealm {
         const FC = globalThis.__fachwerkCore;
         const bp = this.state.blueprints && typeof entry.type === "string" ? this.state.blueprints[entry.type] : null;
         const pre = bp && typeof bp.studioGestalt === "string" ? FC.PRESETS[bp.studioGestalt] : null;
-        return pre && pre.fx && pre.fx.licht ? pre.fx.licht : null;
+        if (pre && pre.fx && pre.fx.licht) return pre.fx.licht;
+        return this._scheinwerferDatum(entry);
+    }
+
+    // DER SCHEINWERFER EINES FAHRZEUGS (A76): trägt das Rezept des Fahrzeug-Kerns eine Lampe (`fx.scheinwerfer`: Lichtstrom,
+    // Farbe, Kopf, Zeitplan), rechnet der Wirt ihr Datum mit dem Gesetz jeder Leuchte (cd = lm ÷ 4π, fachwerk `lichtFlammeM`,
+    // `lichtReichweiteM`) — dieselbe Quelle im EINEN Lichtweg wie die Laterne, geschaltet vom Zeitplan der Tag-Achse. Je Rezept gemerkt.
+    _scheinwerferDatum(entry) {
+        const id = typeof entry.type === "string" && entry.type.startsWith("fahrzeug_") ? entry.type.slice(9) : null;
+        const vc = id ? globalThis.__vehicleCore : null;
+        const S = vc && vc.PRESETS[id] && vc.PRESETS[id].fx ? vc.PRESETS[id].fx.scheinwerfer : null;
+        if (!S) return null;
+        const memo = this._scheinwerferMemo || (this._scheinwerferMemo = new Map());
+        let L = memo.get(S);
+        if (!L) {
+            const FC = globalThis.__fachwerkCore;
+            L = Object.assign({}, S, { cd: Math.round((10 * S.lm) / (4 * Math.PI)) / 10 });
+            L.kernM = FC.lichtFlammeM(L);
+            L.reichweiteM = FC.lichtReichweiteM(L);
+            memo.set(S, L);
+        }
+        return L;
     }
 
     // Der Leib der Studio-Gestalt eines Eintrags um ihren Licht-Mittelpunkt (fachwerk `lichtLeib`: der Glas-Kopf einer Leuchte;
