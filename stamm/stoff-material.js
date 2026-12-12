@@ -4273,7 +4273,15 @@ class AnazhRealm_stoff_material {
                 _deckeM,
                 _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF))
             );
-            const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
+            // DER GRUND DES FELS-PIXELS IST STEIN (B19; Geiss 2007: das Gewicht des Stoffs je Pixel aus der Steile, sein Ton aus
+            // dem Stoff, nie aus dem Netz): wo die Ecke Wiese trägt (der Grün-Treiber `gruenSchwelle`, ohne das Moos des Gesetzes),
+            // liegt unter dem Fels des Pixels das Mittel des Kerns `FS.mittel` — bis hier trug die Wand dort das Grün der groben
+            // Ecke, mit den Bänken des Fein darin (Pc 89,3 % gegen Millook, der Schleier der Rückwand)
+            const _FM = _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
+            const _eckeWiese = _T
+                .smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), albedo.y.sub(albedo.x.add(albedo.z).mul(0.5)))
+                .mul(_keinMoos);
+            const _felsGrund = felsImVertex ? _T.mix(albedo, _FM, _eckeWiese) : _FM;
             const _rockCol = _felsGrund.mul(_fein);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
