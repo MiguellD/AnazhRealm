@@ -1,11 +1,14 @@
 // DIE BÜHNE DES ENTWURFS zerfall — GESCHRIEBEN von `werkbank entwurf einbau zerfall` aus artifacts/entwurf/zerfall/index.html (BÜHNE nach
 // KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: tetrapoda-core.js ZERFALL (wirt.kern).
-// buehne({ renderer, kern, suche }) → das Fenster der Seite (ihre Oberfläche, z. B. fenster.ZERFALL); die Seite zeichnet auf dem Renderer des Wirts.
+// bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).
 import * as __THREE from 'three/webgpu';
 import { Fn, attribute, uniform, float, vec2, vec3, vec4, mix, smoothstep, clamp, saturate, abs, max, pow, exp, dot, normalize, length, fract,
   positionWorld, normalWorld, cameraPosition, uv, instancedBufferAttribute, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float,
   pass, screenUV, screenSize, perspectiveDepthToViewZ, hash, oneMinus, sin } from 'three/tsl';
 export const KERN = {"entwurf":"zerfall","datei":"tetrapoda-core.js","ns":"ZERFALL","namen":["PARAMETER","szene","derive","build","lehren"]};
+// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
+// Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
+export const WAHL = {"neben":[],"nebel":null,"auge":null,"umgebung":{"staerke":1}};
 // DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen
 // mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)
 export async function bauer(wirt) {
@@ -15,14 +18,15 @@ const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamer
 // DIE NÄHE (Kosten je Nähe aus dem Kern): wirt.naehe (Pixel, die das Werk am Schirm des Wirts füllt) geht als Adresse `naehe` an die
 // Seite; ohne sie misst die Seite an IHRER Kamera auf dem Schirm des Wirts — der stumme Renderer trägt dessen Maß, nie 0 (zerfall:
 // naeheJetzt() las domElement.height = 0 → build(p, 0), die gröbste Stufe, 48 532 Dreiecke, der Streifen des Kleids zerfiel im Gitter)
-const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {} }; // prettier-ignore
+const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {}, addEventListener() {}, removeEventListener() {} }; // prettier-ignore
 const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : __stumm[k]) });
 if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore
-const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
+const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
 const gruppe = new __THREE.Group();
+// nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne
 // das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m
 // für PMREMGenerator.fromScene; sie im Werk blähte die Kiste auf 36 m, das Studio rahmte eine Kugel statt des Leichnams)
-for (const s of __szenen.slice(0, 1)) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore
+for (const s of __szenen.slice(0, 1)) for (const o of ((w) => (w.length ? w : [...s.children]))(s.children.filter((o) => o.userData && o.userData.werk === true))) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore
 gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };
 // DIE SICHT DER ADRESSE: die Kamera der Seite (Ort, Blick, Öffnung), wie der Entwurf sich selbst zeigt — das Ziel ist der Punkt
 // ihrer Achse, der dem Mittelpunkt des Werks am nächsten liegt; das Studio rahmt das Werk dort (studioSeiteDesWerks)
@@ -30,50 +34,15 @@ const __k0 = __kameras[__kameras.length - 1];
 if (__k0) { __k0.updateMatrixWorld(true); const b = new __THREE.Box3().setFromObject(gruppe), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = __k0.getWorldDirection(new __THREE.Vector3()), z = __k0.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(__k0.position).dot(d))); gruppe.userData.sicht = { ort: __k0.position.toArray(), ziel: z.toArray(), fov: __k0.fov }; } // prettier-ignore
 return { gruppe, fenster };
 }
-// DIE BÜHNE: die Seite auf dem Renderer des Wirts — ALLE ihre Lichter, ihre Umgebung, ihr Boden, ihre Tonkurve und Linse — → ihr
-// Fenster (z. B. fenster.ZERFALL); fenster.werk ist ihre erste Szene: sie trägt das Werk (userData.werk, .sicht) und zeichnet sich
-// selbst in jeder Pose des Wirts (userData.zeichne(K): die Kamera der Seite an Ort, Blick und Öffnung von K durch die Kette der Seite)
-// — der Wirt legt kein Licht, keinen Grund und keine Tonkurve daneben (Shingo 1985: Umrüsten ohne Nachstellen, < 10 min)
-export async function buehne(wirt) {
-const __r = wirt.renderer;
-const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };
-const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore
-const __ketten = [], RenderPipeline = __THREE.RenderPipeline && class extends __THREE.RenderPipeline { constructor(...a) { super(...a); __ketten.push(this); } }; // prettier-ignore
-// der Zustand des Renderers gehört dem, der zeichnet: die Seite schreibt Tonkurve, Farbraum und Schatten in IHR Fach (__fach), nie in den
-// Renderer des Wirts — kein Foto des Wirts vor dem Warten, das danach alt zurückfiele (A111: die Welt trug nach der Bühne die Tonkurve
-// vom Laden statt ihrer Kurve, „Belichtung 0.677 statt 0.677“); Größe, Dichte, Init und Schleife bleiben beim Wirt; nur in zeichne() liegt
-// ihr Fach auf dem Renderer, und was die Kette der Seite dort setzt, nimmt das Fach danach mit (Shingo 1985: Umrüsten ohne Nachstellen)
-const __zustand = () => ({ toneMapping: __r.toneMapping, toneMappingExposure: __r.toneMappingExposure, outputColorSpace: __r.outputColorSpace, schatten: __r.shadowMap.enabled, schattenArt: __r.shadowMap.type }); // prettier-ignore
-const __setze = (z) => { __r.toneMapping = z.toneMapping; __r.toneMappingExposure = z.toneMappingExposure; __r.outputColorSpace = z.outputColorSpace; __r.shadowMap.enabled = z.schatten; __r.shadowMap.type = z.schattenArt; }; // prettier-ignore
-let __fach = __zustand(), __zeichnet = false;
-const __schatten = { get enabled() { return __fach.schatten; }, set enabled(v) { __fach.schatten = v; }, get type() { return __fach.schattenArt; }, set type(v) { __fach.schattenArt = v; } }; // prettier-ignore
-const __still = { init: 1, setSize: 1, setPixelRatio: 1, setAnimationLoop: 1 }, __eigen = { toneMapping: 1, toneMappingExposure: 1, outputColorSpace: 1 }; // prettier-ignore
-const __rs = new Proxy(__r, { get: (o, k) => (k in __still ? (k === 'init' ? async () => __rs : () => {}) : !__zeichnet && k in __eigen ? __fach[k] : !__zeichnet && k === 'shadowMap' ? __schatten : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k, v) => (!__zeichnet && k in __eigen ? (__fach[k] = v) : k === 'shadowMap' || (o[k] = v), true) }); // prettier-ignore
-const fenster = await seite(wirt, { WebGPURenderer: function () { return __rs; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore
-const szene = __szenen[0], kamera = __kameras[__kameras.length - 1], kette = __ketten[0], oberflaeche = fenster[KERN.ns] || {}; // prettier-ignore
-if (!szene || !kamera) throw new Error(`buehne ${KERN.entwurf}: die Seite legte ${__szenen.length} Szenen und ${__kameras.length} Kameras — keine Bühne zu tragen`); // prettier-ignore
-szene.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };
-kamera.updateMatrixWorld(true);
-{ const b = new __THREE.Box3().setFromObject(szene), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = kamera.getWorldDirection(new __THREE.Vector3()), z = kamera.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(kamera.position).dot(d))); szene.userData.sicht = { ort: kamera.position.toArray(), ziel: z.toArray(), fov: kamera.fov }; } // prettier-ignore
-// DER GRUND IST NICHT DAS DING (Hartley & Zisserman 2004: verglichen wird nur dasselbe Objekt): was flach liegt (Höhe < 10 % seiner Breite)
-// und ≥ 80 % der Breite der Bühne deckt — Boden, Krümel, Streu —, trägt userData.grund; das Studio misst Umriss und Farbe ohne ihn
-// — nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist Grund alles außerhalb davon
-{ let w = null; szene.traverse((o) => { if (!w && o !== szene && o.userData && o.userData.werk === true) w = o; }); const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; if (w) { let p = o; while (p && p !== w) p = p.parent; if (!p) o.userData.grund = true; return; } const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore
-szene.userData.zeichne = (K) => {
-  if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore
-  const davor = __zustand(); __setze(__fach); __zeichnet = true;
-  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __zeichnet = false; __fach = __zustand(); __setze(davor); } // prettier-ignore
-  return true;
-};
-fenster.werk = szene;
-return fenster;
-}
 async function seite(wirt, tausch) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
 const { PARAMETER, szene, derive, build, lehren } = __k;
 const THREE = Object.assign({}, __THREE, tausch);
-const __el = () => ({ value: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {} });
-const document = { body: __el(), getElementById: __el, createElement: __el, querySelector: __el, title: '' };
+// das Dokument der Seite: ihre Knöpfe und Regler sind stumm (jeder unbekannte Griff ein stummer Knoten), eine Leinwand ist echt —
+// die Seite malt Umgebung und Rauch auf getContext('2d')
+const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore
+const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore
+const document = { body: __el(), getElementById: __el, createElement: (t) => (t === 'canvas' && globalThis.document ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [], title: '' }; // prettier-ignore
 const addEventListener = () => {}, location = { search: wirt.suche || '' }; // prettier-ignore
 // das Fenster der Seite liest Getter und Methoden des echten Fensters AN IHM (Object.create(globalThis) rief sie am falschen Träger:
 // „Illegal invocation“ bei devicePixelRatio, requestAnimationFrame — platz6 A107) und schreibt in sein eigenes Fach, nie ins Spiel
