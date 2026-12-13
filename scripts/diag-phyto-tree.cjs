@@ -573,14 +573,14 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const ohneTod = (gx, gz, geboren) => geboren(gx, gz).filter((d) => !d.gelichtet);
     const M = urteil(0.6, ohneTod).out.join(" | ");
     ok("Bestand Selbsttest: ohne den Tod (jeder Geborene steht) fällt die Steigung an forestStehende", /^forestStehende: Reineke-Steigung -?\d/.test(M), M || "die Mutante blieb grün");
-    // DIE DICHTE DES BESTANDS (C225): das Rezept des Buchen-Altbestands (artifacts/entwurf/dichte/rezept.md) zahlengleich —
-    // 608 Bäume/ha, G 40,5 m²/ha, Dq 29,1 cm, LAI 6,19 (Bréda 2003: Buche 6–8), Licht am Boden 6,2 % (Monsi & Saeki 1953)
-    const BP = PK.BESTAND_DICHTE.altbestand;
-    const BD = PK.bestandDichte(BP);
+    // DIE DICHTE DES BESTANDS (A107): der Kern des Entwurfs (artifacts/entwurf/dichte, `DICHTE`) am Rezept des Buchen-Altbestands
+    // — 608 Bäume/ha, G 40,5 m²/ha, Dq 29,1 cm, LAI 6,19 (Bréda 2003: Buche 6–8), Licht e^(−k·LAI) 6,2 % (Monsi & Saeki 1953)
+    const BD = PK.DICHTE.derive(PK.DICHTE.standard());
+    const BL = Math.exp(-BD.art.kExt * BD.lai);
     const nah = (x, s, tol) => Math.abs(x - s) <= tol;
-    ok("Bestand Dichte: Stammzahl, Stärke, Blattfläche und Licht am Boden nach Reineke, de Liocourt, Bréda und Monsi & Saeki", nah(BD.N, 608.3, 0.5) && nah(BD.G, 40.48, 0.05) && nah(BD.Dq, 29.11, 0.05) && nah(BD.lai, 6.193, 0.005) && nah(BD.licht, 0.0616, 0.0005) && !PK.bestandDichteHaelt(BP, BD), `N ${BD.N.toFixed(1)}/ha · G ${BD.G.toFixed(2)} m²/ha · Dq ${BD.Dq.toFixed(2)} cm · LAI ${BD.lai.toFixed(3)} · Licht ${(100 * BD.licht).toFixed(2)} %`); // prettier-ignore
-    const mut = { ...BD, sdi: BD.sdi * 1.1 };
-    ok("Bestand Dichte Selbsttest: zehn Prozent mehr SDI weckt den Nerv bestandDichteHaelt", /^BESTAND-DICHTE: SDI/.test(PK.bestandDichteHaelt(BP, mut) || ""), PK.bestandDichteHaelt(BP, mut) || "der Nerv blieb taub");
+    ok("Bestand Dichte: Stammzahl, Stärke, Blattfläche und Licht am Boden nach Reineke, de Liocourt, Bréda und Monsi & Saeki", nah(BD.N, 608.3, 0.5) && nah(BD.G, 40.48, 0.05) && nah(BD.Dq, 29.11, 0.05) && nah(BD.lai, 6.193, 0.005) && nah(BL, 0.0616, 0.0005) && !PK.dichteHaelt(BD), `N ${BD.N.toFixed(1)}/ha · G ${BD.G.toFixed(2)} m²/ha · Dq ${BD.Dq.toFixed(2)} cm · LAI ${BD.lai.toFixed(3)} · Licht ${(100 * BL).toFixed(2)} %`); // prettier-ignore
+    const mut = { ...BD, nJeHa: BD.nJeHa.map((n) => n * 1.1) };
+    ok("Bestand Dichte Selbsttest: zehn Prozent mehr Bäume je Stufe weckt den Nerv dichteHaelt", /^DICHTE: SDI/.test(PK.dichteHaelt(mut) || ""), PK.dichteHaelt(mut) || "der Nerv blieb taub");
 }
 
 // ── DIE HÖHENSTUFEN (biome-hoehenstufen) ── die Art folgt der Stufe des Orts (phyto-core `forestStufe`, Band DAV

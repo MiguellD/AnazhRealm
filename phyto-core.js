@@ -1058,11 +1058,8 @@
         streuRangDerZelle,
         streuDeckelNachRangBricht,
         streuRegion,
-        BESTAND_DICHTE,
-        bestandesLai,
-        lichtUnterDach,
-        bestandDichte,
-        bestandDichteHaelt,
+        DICHTE,
+        dichteHaelt,
     } = N;
 
     // ─── DIE REZEPT→PARAMETER-PIPELINE (DAS NEUE KLEID — byte-treu aus der Vorlage) ───
@@ -2067,11 +2064,8 @@
         FOREST_URTEIL_REIHE: FOREST_URTEIL_REIHE, // w4-b-pflanzen — die Reihe des Urteils: die eigene Zelle, Ring 1, Ring 2
         forestSteht: forestSteht, // w4-b-pflanzen — DAS EINE Urteil der Kronen-Schüchternheit (Wald-Faden und Wirt)
         forestStehende: forestStehende, // w4-b-pflanzen — der Bestand einer Zelle: ihre geborenen Darts, die stehen
-        BESTAND_DICHTE: BESTAND_DICHTE, // C225 — Art-Tafel der Dichte (Reineke-b, SDImax, LAImax, k) und der Buchen-Altbestand
-        bestandesLai: bestandesLai, // C225 — LAI = LAImax·(1 − e^(−3·SDIrel)) (Bréda 2003)
-        lichtUnterDach: lichtUnterDach, // C225 — I/I0 = e^(−k·LAI) (Monsi & Saeki 1953)
-        bestandDichte: bestandDichte, // C225 — Stammzahl, G, Dq, SDI, LAI, Licht aus Art und sdiRel (Reineke, de Liocourt)
-        bestandDichteHaelt: bestandDichteHaelt, // C225 — der Nerv: SDI = sdiRel·SDImax ≤ SDImax, Licht folgt dem LAI
+        DICHTE: DICHTE, // A107 — der KERN des freien Entwurfs artifacts/entwurf/dichte wortgleich (Reineke, de Liocourt, Bréda, Monsi & Saeki, Nilson)
+        dichteHaelt: dichteHaelt, // A107 — der Nerv: SDI = sdiRel·SDImax ≤ SDImax, T = e^(−k·PAI) auf DICHTE.derive
         forestSchluss: forestSchluss, // w16-wald-innen — der Kronen-Schluss des Bestands aus dem Stand (Mindestabstand × c)
         forestLichtung: forestLichtung, // w16-wald-innen — die Geburt des Walds am Stand (0 = Lichtung/Wiese)
         forestWaldgrenze: forestWaldgrenze, // w16-wald-innen-pm — die Geburt im Schnee des Sommers (gelaende-core `schnee`)
