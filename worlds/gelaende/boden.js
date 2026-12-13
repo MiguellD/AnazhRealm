@@ -286,10 +286,17 @@
     // 1 Eisenhut (magmatisch, Sulfid) · 2 Glimmerschiefer mit Quarz-Boudins (metamorph) · 3 gebänderte Eisen-Lage (sedimentär) · 4 Chromitit-Schliere (magmatisch). Der
     // Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit
     // 7.5R 3/3–2.5YR 4/11; Chromitit L* ≤ 32 im Anorthosit L* ≥ 60) steht neben dem Bild. Sicht: aufschluss=400,5,40>400,5,0
-    // B20: alle sieben Arten des Kerns (`LAGER_ART`: 5 Stockwerk-Porphyr · 6 Flöz · 7 Skarn dazu), acht Wände, Sicht
-    // lager=400,5,105>400,5,0; je Wand ΔE00 gegen das Nebengestein (Wand 0) — Soll ≥ 10, Sun & Zhou 2022 (Minerals 12:1293):
-    // sieben Typen zu 91,2 % trennbar.
-    const AUF = Object.freeze({ x: 400, breite: 12, hoehe: 10, abstand: 13, nx: 72, ny: 60, relief: 0.7, arten: 7 });
+    // B20 (13.12.): DER AUFSCHLUSS EINER ART — EINE Wand `breite` × `hoehe` frontal `abstand` m vor der Kamera (Sicht
+    // aufschluss=400,3,4>400,3,0; der Feldgeologe nimmt den Aufschluss aus 3–5 m, Sawkins 1990). Ihr Fels ist der Fels des Kerns
+    // an dem Ort (x + dx, y + dy, z), an dem das Fenster der Wand den Kontakt des Körpers schneidet (`kontakt`: der Erz-Anteil
+    // des Rasters am nächsten an `anteil`) — die Wand steht auf der Bühne, ihr Stoff ist der Stoff jenes Orts. Bis hier standen
+    // acht Wände 12 m breit in einer Reihe aus 40 m (≈ 1 % des Bilds), der Gang (Abstand 24 m) traf keine. Der Stand misst JEDE
+    // Art: Erz-Pixel `lagerAusbiss` ≥ 0,25, ΔE00 Erz ↔ Nebengestein (Art 0 am selben Ort), Erz ↔ Foto der Art (`FOTO`), blind
+    // das nächste Foto. Sun & Zhou 2022 (Minerals 12:1293): sieben Typen zu 91,2 % trennbar.
+    const AUF = Object.freeze({ x: 400, breite: 8, hoehe: 6, nx: 96, ny: 72, relief: 0.12, arten: 7, abstand: 4, fov: 75, bild: 16 / 9, such: 40, anteil: 0.4 }); // prettier-ignore
+    // das Foto je Art (referenz/anker/lagerstaette/INDEX.csv, Median L*a*b* der Pixel mit 5 < L* < 97, 96 px breit): 2 Gossan ·
+    // 3 Quarzgang mit Salband (USGS) · 4 Chromitit Bushveld · 5 BIF Soudan · 6 Skarn Little Cottonwood · 7 Kupferschiefer
+    const FOTO = Object.freeze({ 1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [0, 0, 0], 6: [0, 0, 0], 7: [0, 0, 0] });
     // CIEDE2000 (Sharma, Wu & Dalal 2005, Color Res. Appl. 30:21), kL = kC = kH = 1 — [L, a, b] je Seite
     const de00 = (p, q) => {
         const R = Math.PI / 180,
@@ -330,84 +337,72 @@
             B = 200 * (Y - Z);
         return [116 * Y - 16, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
     };
-    const aufschluss = (wirt) => {
-        const T = window.THREE;
-        const K = globalThis.__gelaendeCore;
-        const BF = wirt.constructor.BODEN_FARBE;
-        const B = K.felsBasis(BF.rock, null, null, BF.dirt);
-        const waende = [];
-        stand.aufschluss = [];
-        const lab0 = [];
-        for (let art = 0; art <= AUF.arten; art++) {
-            const G = Object.freeze({ ...K.FELS_GEO_HEIMAT, lager: art });
-            const cx = AUF.x + (art - AUF.arten / 2) * AUF.abstand;
-            const mLab = [0, 0, 0],
-                oLab = [0, 0, 0, 0];
-            const geo = new T.PlaneGeometry(AUF.breite, AUF.hoehe, AUF.nx, AUF.ny);
-            const p = geo.attributes.position;
-            const n = p.count;
-            // die mittlere Krümmung der Wand (1/m, > 0 konvex) aus ihrer Formel: −½ Δz — der Leser ist der Rost in der Nische
-            const krumm = new Float32Array(n);
-            for (let i = 0; i < n; i++) {
-                const x = cx + p.getX(i),
-                    y = AUF.hoehe / 2 + p.getY(i);
-                const a = x * 0.9 + y * 0.4,
-                    b = x * 2.3 - y * 1.7;
-                p.setXYZ(i, x, y, AUF.relief * (Math.sin(a) * 0.5 + Math.sin(b) * 0.25));
-                krumm[i] = 0.5 * AUF.relief * (0.5 * 0.97 * Math.sin(a) + 0.25 * 8.18 * Math.sin(b));
-            }
-            geo.computeVertexNormals();
-            const N = geo.attributes.normal;
-            const farbe = new Float32Array(n * 3);
-            const out = [0, 0, 0];
-            const L = [],
-                C = [],
-                H = [];
-            // der Rost (Goethit-Ocker: C* ≥ 35, h_ab 40–80°) je Fläche, in der Mulde und auf der Kuppe
-            const rost = { alle: 0, mulde: 0, nm: 0, kuppe: 0, nk: 0 };
-            for (let i = 0; i < n; i++) {
-                const k = krumm[i];
-                K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), k, 1, 0.2, 0.25, out, 0, G);
-                farbe.set(out, i * 3);
-                const lab = linLab(out[0], out[1], out[2]);
-                L.push(lab[0]);
-                C.push(lab[1]);
-                H.push(lab[2]);
-                mLab[0] += lab[0] / n;
-                mLab[1] += (lab[1] * Math.cos((lab[2] * Math.PI) / 180)) / n;
-                mLab[2] += (lab[1] * Math.sin((lab[2] * Math.PI) / 180)) / n;
-                // der Ausbiss selbst (Kern-Gesetz ≥ halb frei) ist das Erz-Pixel, das Sun & Zhou vom Nebengestein trennen
-                if (art && K.lagerAusbiss(G, p.getX(i), p.getY(i), p.getZ(i)) >= 0.25) {
-                    oLab[0] += lab[0];
-                    oLab[1] += lab[1] * Math.cos((lab[2] * Math.PI) / 180);
-                    oLab[2] += lab[1] * Math.sin((lab[2] * Math.PI) / 180);
-                    oLab[3]++;
+    // das Fenster der Wand über dem Kontakt: (dx, dy) so, dass der Erz-Anteil auf einem 9 × 7-Raster der Wand `anteil` am
+    // nächsten kommt — der steile Körper liegt quer zu x (dx in ± `such` m), der flache in der Bank (dy bis −`such`/2 m)
+    const kontakt = (K, G) => {
+        if (!G.lager) return [0, 0];
+        const steil = K.lagerKoerperU(G).steil;
+        let best = [0, 0],
+            fehl = Infinity;
+        for (let k = 0; k <= 4 * AUF.such; k++) {
+            const d = steil ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5 : -k * 0.125;
+            const dx = steil ? d : 0,
+                dy = steil ? 0 : d;
+            let erz = 0;
+            for (let i = 0; i < 9; i++)
+                for (let j = 0; j < 7; j++) {
+                    const x = AUF.x + dx + (i / 8 - 0.5) * AUF.breite,
+                        y = dy + (j / 6) * AUF.hoehe;
+                    if (K.lagerAusbiss(G, x, y, 0) >= 0.25) erz++;
                 }
-                const ist = lab[1] >= 35 && lab[2] >= 40 && lab[2] <= 80 ? 1 : 0;
-                rost.alle += ist;
-                if (k < -0.06) (rost.mulde += ist), rost.nm++;
-                else if (k > 0.08) (rost.kuppe += ist), rost.nk++;
+            const f = Math.abs(erz / 63 - AUF.anteil);
+            if (f < fehl - 1e-9) (fehl = f), (best = [dx, dy]);
+        }
+        return best;
+    };
+    // die Wand einer Art am Ort (dx, dy): Farbe je Ecke aus `felsFarbe`, der Stand ihrer Pixel — mit `T` auch das Netz der Bühne
+    const wand = (T, K, B, G, dx, dy, wirt) => {
+        const geo = new T.PlaneGeometry(AUF.breite, AUF.hoehe, AUF.nx, AUF.ny);
+        const p = geo.attributes.position;
+        const n = p.count;
+        // die mittlere Krümmung der Wand (1/m, > 0 konvex) aus ihrer Formel: −½ Δz — der Leser ist der Rost in der Nische
+        const krumm = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const x = AUF.x + p.getX(i),
+                y = AUF.hoehe / 2 + p.getY(i);
+            const a = (x + dx) * 0.9 + (y + dy) * 0.4,
+                b = (x + dx) * 2.3 - (y + dy) * 1.7;
+            p.setXYZ(i, x, y, AUF.relief * (Math.sin(a) * 0.5 + Math.sin(b) * 0.25));
+            krumm[i] = 0.5 * AUF.relief * (0.5 * 0.97 * Math.sin(a) + 0.25 * 8.18 * Math.sin(b));
+        }
+        geo.computeVertexNormals();
+        const N = geo.attributes.normal;
+        const farbe = new Float32Array(n * 3);
+        const out = [0, 0, 0];
+        const mLab = [0, 0, 0],
+            oLab = [0, 0, 0, 0];
+        const L = [];
+        const ab = (lab) => [lab[0], lab[1] * Math.cos((lab[2] * Math.PI) / 180), lab[1] * Math.sin((lab[2] * Math.PI) / 180)];
+        for (let i = 0; i < n; i++) {
+            const x = p.getX(i) + dx,
+                y = p.getY(i) + dy,
+                z = p.getZ(i);
+            K.felsFarbe(B, x, y, z, N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0.2, 0.25, out, 0, G);
+            farbe.set(out, i * 3);
+            const lab = ab(linLab(out[0], out[1], out[2]));
+            L.push(lab[0]);
+            for (let j = 0; j < 3; j++) mLab[j] += lab[j] / n;
+            // der Ausbiss selbst (Kern-Gesetz ≥ halb frei) ist das Erz-Pixel, das Sun & Zhou vom Nebengestein trennen
+            if (G.lager && K.lagerAusbiss(G, x, y, z) >= 0.25) {
+                for (let j = 0; j < 3; j++) oLab[j] += lab[j];
+                oLab[3]++;
             }
-            const med = (v) => +v.sort((a, b) => a - b)[v.length >> 1].toFixed(0);
-            const spanne = (v) => +(v[Math.floor(v.length * 0.95)] - v[Math.floor(v.length * 0.05)]).toFixed(0);
-            const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
-            if (art === 0) lab0.push(...mLab);
-            stand.aufschluss.push({
-                art,
-                de00: oLab[3] ? +de00(lab0, [oLab[0] / oLab[3], oLab[1] / oLab[3], oLab[2] / oLab[3]]).toFixed(1) : 0,
-                erz: pct(oLab[3], n),
-                L: med(L),
-                C: med(C),
-                h: med(H),
-                dL90: spanne(L),
-                L99: +L[Math.floor(n * 0.99)].toFixed(0),
-                L01: +L[Math.floor(n * 0.01)].toFixed(0),
-                rost: pct(rost.alle, n),
-                rostMulde: pct(rost.mulde, rost.nm),
-                rostKuppe: pct(rost.kuppe, rost.nk),
-                nerv: K.lagerFelsHaelt(G),
-            });
-            // im Satz des Chunk-Bodens (Stufe 0, Mulde 0, Himmel offen, kein Schutt): die Vertex-Farbe IST der Fels (`felsImVertex`)
+        }
+        L.sort((a, b) => a - b);
+        const erz = oLab[3] ? [oLab[0] / oLab[3], oLab[1] / oLab[3], oLab[2] / oLab[3]] : null;
+        const st = { n, erzN: oLab[3], erz, mittel: mLab, L01: L[Math.floor(n * 0.01)], L99: L[Math.floor(n * 0.99)] };
+        if (!wirt) return st;
+        // im Satz des Chunk-Bodens (Stufe 0, Mulde 0, Himmel offen, kein Schutt): die Vertex-Farbe IST der Fels (`felsImVertex`)
             const vier = (q, w) => {
                 const a = new Float32Array(n * 4);
                 for (let i = 0; i < n; i++) a.set([q[i * 3], q[i * 3 + 1], q[i * 3 + 2], w], 4 * i);
@@ -424,9 +419,53 @@
             const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
             m.name = "boden-aufschluss";
             m.receiveShadow = true;
-            waende.push(m);
+            st.netz = m;
+            return st;
+    };
+    // der Aufschluss: JEDE Art gemessen an ihrem Kontakt, die Wand der gewählten `art` gelegt → { netz, stand }
+    const aufschluss = (wirt, art) => {
+        const T = window.THREE;
+        const K = globalThis.__gelaendeCore;
+        const BF = wirt.constructor.BODEN_FARBE;
+        const B = K.felsBasis(BF.rock, null, null, BF.dirt);
+        const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+        const arten = [];
+        let netz = null;
+        for (let a = 1; a <= AUF.arten; a++) {
+            const G = Object.freeze({ ...K.FELS_GEO_HEIMAT, lager: a });
+            const [dx, dy] = kontakt(K, G);
+            const st = wand(T, K, B, G, dx, dy, a === art ? wirt : null);
+            // das Nebengestein am selben Ort: derselbe Fels ohne Lagerstätte
+            const neben = wand(T, K, B, K.FELS_GEO_HEIMAT, dx, dy, null).mittel;
+            if (st.netz) netz = st.netz;
+            const foto = FOTO[a] || null;
+            arten.push({
+                art: a,
+                ort: [AUF.x + dx, dy],
+                erz: Math.round((100 * st.erzN) / st.n),
+                de00: st.erz ? r1(de00(neben, st.erz)) : 0,
+                foto: foto && st.erz ? r1(de00(foto, st.erz)) : null,
+                // blind: das Foto mit dem kleinsten ΔE00 zum Erz der Wand — trifft es die eigene Art?
+                blind: st.erz
+                    ? +Object.keys(FOTO).reduce((m, k) => (de00(FOTO[k], st.erz) < de00(FOTO[m], st.erz) ? k : m))
+                    : 0,
+                Lab: st.erz ? st.erz.map(r1) : null,
+                nerv: K.lagerFelsHaelt(G),
+            });
         }
-        return waende;
+        const mitFoto = arten.filter((w) => FOTO[w.art]);
+        const hb = 2 * AUF.abstand * Math.tan((AUF.fov * Math.PI) / 360);
+        stand.aufschluss = {
+            art,
+            // der Anteil der Wand am Bild aus 4 m bei der Brennweite der Welt (fov 75°, 16 : 9)
+            bild: Math.round(100 * Math.min(1, AUF.breite / (hb * AUF.bild)) * Math.min(1, AUF.hoehe / hb)),
+            fotoArten: mitFoto.length,
+            fotoNah: mitFoto.filter((w) => w.foto != null && w.foto <= 20).length,
+            blind: Math.round((100 * mitFoto.filter((w) => w.blind === w.art).length) / mitFoto.length),
+            zufall: Math.round(100 / mitFoto.length),
+            arten,
+        };
+        return netz;
     };
     // DIE FELSWAND DER KOLLISIONSZONE (C14 platz1): EINE Wand quer zur Faltenachse, ihr Fels aus `felsGeoFalte(faltung)` — dem
     // Gesetz, das die Welt an jedem Ort mit `faltung` > 0 liest (Currie, Patnode & Trump 1962: λ ≈ 27 Bankdicken, Schenkel ≤ 60°).
@@ -585,9 +624,9 @@
             const h = hang(wirt);
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
-            for (const w of aufschluss(wirt)) S.szene.add(w);
+            S.szene.add(aufschluss(wirt, 2));
             for (const w of graben(wirt)) S.szene.add(w);
-            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nGraben x ${GRABEN.x}: Sohle ${stand.graben.sohleM} m in ${stand.graben.minuten5cm} min bis 5 cm · Ablage/Abtrag ${stand.graben.DA}\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Schiefer · Bänder · Schliere): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
+            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nGraben x ${GRABEN.x}: Sohle ${stand.graben.sohleM} m in ${stand.graben.minuten5cm} min bis 5 cm · Ablage/Abtrag ${stand.graben.DA}\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss Art ${stand.aufschluss.art} (Bild ${stand.aufschluss.bild} %, blind ${stand.aufschluss.blind} %): ${stand.aufschluss.arten.map((a) => `${a.art}: Erz ${a.erz} % ΔE00 ${a.de00} Foto ${a.foto}${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
             // DER SEE (C61 platz6 10.12.): Wasser im Stoff der Welt vor dem Hang, der Spiegel des Wirts zeichnet den Hang hinein
             const see = wirt._buehneWasser(20, -45, 0, 0.1, 3, 64, S.buehne.grund && S.buehne.grund());
             see.name = "boden-see";
@@ -805,19 +844,19 @@
         // die Karten der Bühne (`kartenLegen`): ein Laubbaum des Buchs (ohne Namen der erste), volle und kahle Schicht
         karten: (preset) => STUDIO.buehne.engine().then((wirt) => kartenLegen(wirt, preset)),
         // der Aufschluss neu gelegt (nach dem heißen Tausch des Kerns, der die Seite stehen lässt) → der Stand der vier Wände
-        aufschluss: () =>
+        // das Werk der Reihe B20 (`--nach 'return window.__boden.aufschluss(2)'`): die Wand der Art `art` (1–7, `LAGER_ART`)
+        aufschluss: (art = 2) =>
             STUDIO.buehne.engine().then((wirt) => {
                 for (let o; (o = STUDIO.szene.getObjectByName("boden-aufschluss")); ) {
                     STUDIO.szene.remove(o);
                     o.geometry.dispose();
                 }
-                const waende = aufschluss(wirt);
-                for (const w of waende) STUDIO.szene.add(w);
+                const w = aufschluss(wirt, +art);
+                STUDIO.szene.add(w);
                 STUDIO.wecke();
-                // das Werk der Reihe B20 (`--nach 'return window.__boden.aufschluss()'`): die erste Wand trägt die Kennung, der Stand die acht
-                waende[0].userData.werk = { kind: "fels", preset: "lagerstaette", seed: 1 };
-                window.__g = waende[0];
-                return stand.aufschluss;
+                w.userData.werk = { kind: "fels", preset: "lagerstaette-" + art, seed: 1 };
+                window.__g = w;
+                return w.userData.werk;
             }),
         // die Felswand der Kollisionszone (`falte`): `faltung` 0..1 aus dem Feld der Geologie → window.__g für das Blindpaar
         falte: (faltung = 1) =>

@@ -7585,8 +7585,8 @@
         schwarz: [0.045, 0.045, 0.047], // L* ≈ 25
         schwarzHell: [0.075, 0.074, 0.072], // die gröbere Lamelle, L* ≈ 33
         sulfid: [0.3, 0.27, 0.19], // L* ≈ 58
-        floezAbstand: 0.65, // m von Sulfid-Lage zu Lage
-        floezDicke: 0.24, // m (× 0,5–1,5 je Lage, ein Drittel der Lagen fehlt)
+        floezAbstand: 0.12, // m von Sulfid-Lage zu Lage (Kupferschiefer: feine Lagen im 0,45-m-Flöz)
+        floezDicke: 0.03, // m (× 0,5–1,5 je Lage, ein Drittel der Lagen fehlt)
         // 7 der Kalk-Skarn (Meinert et al. 2005, Econ. Geol. 100th Anniv. Vol.: proximal Granat, distal Pyroxen, außen Marmor):
         // Granat 5YR 3/6, Diopsid 5GY 5/4, Marmor-Reste N9
         granat: [0.16, 0.06, 0.02], // L* ≈ 34
@@ -7608,8 +7608,9 @@
             // der Porphyr-Hut: ein Stockwerk von Hunderten Metern (Sillitoe 2010) — im Schirm ein breiter steiler Körper, außen der
             // argillische Hof
             { steil: 1, maechtig: 10, abstand: 30, saum: 0.6, hof: [0.42, 0.37, 0.28], welle: 1.2, welleL: 11, rand: 0.2, kern: 0 },
-            // der Flöz des Rift-Beckens: längs der Bank, ohne Hof
-            { steil: 0, maechtig: 4, abstand: 12, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 10, rand: 0.1, kern: 0 },
+            // der Flöz des Rift-Beckens: längs der Bank, ohne Hof — der Kupferschiefer ist 0,3–0,6 m mächtig (Vaughan 1989), die
+            // Bank 0,45 m (× 0,6–1,4); bis B20 stand er 2,4–5,6 m dick und füllte die Wand als graue Fläche
+            { steil: 0, maechtig: 0.45, abstand: 12, saum: 0, hof: [0, 0, 0], welle: 0.06, welleL: 10, rand: 0.04, kern: 0 },
             // der Skarn am Kontakt: steil, innen Granat, außen der Marmor-Hof
             { steil: 1, maechtig: 7, abstand: 26, saum: 0.6, hof: [0.62, 0.62, 0.6], welle: 1, welleL: 8, rand: 0.15, kern: 0.35, kernFarbe: [0.16, 0.06, 0.02] },
         ]),
