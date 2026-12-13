@@ -3422,6 +3422,13 @@
             const A = B.wirt && B.wirt.constructor;
             const stelle = grundRoh && A ? grundDerStelle(grundRoh, A) : null;
             rasterAn.value = grundWahl === "matrix" ? 1 : 0;
+            // A126 DIE WAHL TRÄGT DEN GRUND DER SEITE (`entwurfWahl` grund): ohne Wort und unter der Matrix steht das Werk auf dem Stoff
+            // seiner Seite (Albedo, Rauheit, Metall, Umgebung, Raster) — ein Wort real|pflaster|fliese des Spielers schlägt sie
+            const wg = B.wahlIst && B.wahlIst.grund;
+            if (wg && (!grundWahl || grundWahl === "matrix")) {
+                rasterAn.value = wg.raster || grundWahl === "matrix" ? 1 : 0;
+                return new T.Color(wg.farbe).toArray();
+            }
             if (!grundWahl) return stelle;
             if (grundWahl === "real" && stelle && !Object.keys(grundRegler).length) return stelle;
             return grundDerWahl(grundWahl, A, grundRegler).farbe;
@@ -4100,6 +4107,8 @@
                 wahlLichter.push(l);
             }
             luftLegen();
+            if (B.welt) B.grundSetzen();
+            else B.steht.then(() => B.grundSetzen());
             return B.wahlIst;
         };
         const wahlTakt = () => {
@@ -4467,6 +4476,7 @@
             }
             // der Grund trägt die Albedo, die der Rückstrahl liest (`B.welt.boden`; ein Werk der Welt bringt die seiner Stelle)
             grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
+            grundStoff();
             grund.position.set(c.x, werk.null, c.z);
             // … und er ist das Gelände des Wirts: jeder Leser der Höhe der Bühne (die Licht-Karte, `_lichtKarteTakt`) liest ihn
             if (B.wirt) B.wirt.state.grundDerBuehne = werk.null;
@@ -4482,6 +4492,12 @@
             return { mitte: c, rad, null: werk.null };
         };
         B.grund = () => grund;
+        // der Stoff des Grunds: matt (Rauheit 1, Metall 0) oder der Stoff der Seite, solange ihre Wahl ihn trägt (`grundFarbe`)
+        const grundStoff = () => {
+            if (!grund) return;
+            const wg = B.wahlIst && B.wahlIst.grund && (!grundWahl || grundWahl === "matrix") ? B.wahlIst.grund : null;
+            Object.assign(grund.material, { roughness: wg ? wg.rauheit : 1, metalness: wg ? wg.metall : 0, envMapIntensity: wg ? wg.umgebung : 1 }); // prettier-ignore
+        };
         // DER GRUND ALS WAHL (A123, `grundDerWahl`): das Wort der Seite `?grund=real|pflaster|fliese|matrix` (oder `o.grund` der
         // Erklärung) und die Regler `?waerme= ?regen= ?feuchte= ?bewuchs=`; ohne Wahl trägt die Bühne den Grund der Stelle des Werks
         // der Welt, sonst den Boden der Atmosphäre. Umstellen ist EIN Wert für Netz und Rückstrahl — kein Neu-Laden.
@@ -4491,6 +4507,7 @@
             for (const k in regler || {}) if (GRUND_REGLER.includes(k)) grundRegler[k] = +regler[k];
             B.welt.bodenSetzen(grundFarbe());
             if (grund) grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
+            grundStoff();
             const bruch = grundWahl ? grundHaelt(grundWahl, B.welt.boden, grund ? grund.material.color.toArray() : null) : null;
             if (bruch && B.wirt && typeof B.wirt._bruchMelden === "function") B.wirt._bruchMelden(bruch);
             if (B.leisteNeu) B.leisteNeu();

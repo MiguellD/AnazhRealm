@@ -43,13 +43,16 @@ const R=BUEHNE.renderer;
 // untere Hälfte der Umgebung trägt), matt im Licht der Welt; der Wagen wirft seinen Schatten der Sonne auf ihn. Bis hierher war er
 // unbeleuchteter Grund der Matrix (0x080c11) und der Wagen stand auf einem gemalten Kontakt-Fleck (ein eigenes Bild je Bau) —
 // die Welt kennt keinen; der Schatten der Sonne trägt den Kontakt.
+// DER GRUND IST DER EINE GRUND DER BÜHNE (platz6 A126, `BUEHNE.stelle`): bis hier lag unter dem Wagen eine eigene Platte von 60 m mit
+// zwei Rastern (Stahl-Cyan) — der Zwilling des Grunds der Hülle; die Wahl der Seite `?grund=real|pflaster|fliese|matrix` erreichte
+// ihn nie (Motorrad matrix = real). Jetzt stellt die Werkstatt jedes Werk (Wagen, Entwurf) auf den Grund der Bühne; die Matrix ist
+// dort eine Wahl: das neutrale Raster der 18-%-Karte (Kodak R-27: 18 % Reflexion, flach über das Sichtbare).
 const PI=Math.PI;
 const buehne=new THREE.Group();scene.add(buehne);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...__weltLicht.ATMO_BODEN,THREE.LinearSRGBColorSpace),roughness:1,metalness:0}));
-floor.rotation.x=-PI/2;floor.receiveShadow=true;buehne.add(floor);
-// DAS RASTER DER MATRIX (Stahl-Cyan): ein feines Halbmeter-Netz und darüber das Fünfmeter-Netz — zwei Linien-Befehle
-const grid=new THREE.GridHelper(60,120,0x1e3c4a,0x0d1a22);grid.position.y=0.001;grid.material.opacity=0.55;grid.material.transparent=true;buehne.add(grid);
-const gridGrob=new THREE.GridHelper(60,12,0x2f6476,0x1d4352);gridGrob.position.y=0.0015;gridGrob.material.opacity=0.6;gridGrob.material.transparent=true;buehne.add(gridGrob);
+// der Grund trägt die Albedo der Welt (`B.welt.boden`), die erst mit dem Licht der Bühne liegt: das letzte Werk steht, sobald sie steht
+let _grundWerk=null;
+function grundStellen(werk){_grundWerk=werk;BUEHNE.steht.then(()=>{if(_grundWerk!==werk)return;BUEHNE.stelle(werk);_kamAlt=null;_wecke();});}
+function grundZeigen(an){const g=BUEHNE.grund();if(g)g.visible=an;}
 // DAS ZIFFERBLATT DER ANTIKE (Bronze, ein Linien-Befehl): der Drehteller unter dem Wagen trägt seine Grade wie ein Astrolab —
 // zwei Ringe, je 5° ein Strich, je 15° ein langer, je 90° der Zeiger nach innen. Dreht der Teller, wandert der Blick über die Grade.
 const zifferblatt=(function(){const v=[],R0=3.35,R1=3.48,N=144;
@@ -339,6 +342,7 @@ function rebuild(){_wecke();RAEDER.length=0;sonne.shadow.needsUpdate=true;
   if(mode!=='fahren'&&proj!=='persp')einpassen();   // orthografisch füllt jeder Bau (Schlitten 3 m bis Zukunft 5 m) das Bild
   renderTafel(res);
   kostenLeiste.neu();
+  if(mode!=='fahren'&&!ENTW)grundStellen(vehicle);   // der Wagen steht auf dem EINEN Grund der Bühne (seine Weite, sein Schatten)
 }
 
 // ── Lehren-Tafel rendern ──
@@ -780,14 +784,14 @@ function enterDrive(mitFahrer){pruef=mitFahrer===true?{i:0}:null;
   mode='fahren';   // der Blick reicht über die Strecke: die Bühne der Welt trägt keinen Nebel (welt-licht `buehne`: fog null), in keinem Modus
   fahrSicht=true;applyVis();   // die Probefahrt fährt den gebauten Wagen (ERGEBNIS), nie die Lehren
   document.querySelectorAll(OVL).forEach(el=>el.style.display='none');if(hud)hud.style.display='flex';  // Welle L: der HUD ist ein Flex-Band (block klebte die Einheit an die Tastenhilfe)
-  ground.visible=true;oc.zug=-1;oc.vAz=oc.vEl=0;   // die Werkstatt-Kugel ruht, solange die Fahrt-Kamera führt
+  ground.visible=true;grundZeigen(false);oc.zug=-1;oc.vAz=oc.vEl=0;   // die Werkstatt-Kugel ruht, solange die Fahrt-Kamera führt
   buehne.visible=false;explosionAnwenden(0);   // gefahren wird der ganze Wagen auf dem Gelände — die Ansicht (Explosion, Teller) wartet in der Werkstatt
   Object.assign(car,VC.fahrZustand(0,0,0));VC.fahrStand(car,fahrGesetzLab(),bodenY,0);   // frischer Fahrzustand auf dem Boden
   input.throttle=input.brake=input.steer=input.hand=0;
   vehicle.position.set(0,0,0);vehicle.rotation.set(0,0,0);camOrb.follow=true;dragging=false;resetTrack();updateChaseCam(0,true);}
 function exitDrive(){mode='werkstatt';fahrSicht=false;applyVis();
   document.querySelectorAll(OVL).forEach(el=>el.style.display='');if(hud)hud.style.display='none';
-  ground.visible=false;
+  ground.visible=false;grundZeigen(true);
   vehicle.position.set(0,0,0);vehicle.rotation.set(0,0,0);gSprung.position.set(0,0,0);gSprung.rotation.set(0,0,0);
   corners.forEach(c=>{if(c.front)c.grp.rotation.y=0;});Object.assign(car,VC.fahrZustand(0,0,0));dragging=false;camOrb.follow=true;
   sonneUeber(0,0,0);
@@ -899,10 +903,10 @@ const _sonneAlt=new THREE.Vector3();
 // des bauer auf die EINE Bühne der Hülle (ihr Grund, ihre Sonne, ihre Luft, ihr Auge) und reicht die Zahlen der Seite als WAHL an sie
 // (Nebenlichter als Bruchteil der Sonne, Nebel als β der Luft) — keine eigene Szene, kein eigener Renderer; der Wagen ruht, bis ein anderes Wort fällt
 let ENTW=null,ENTW_G=null;
-function entwurfWeg(){if(ENTW){scene.remove(ENTW.gruppe);if(window.__g===ENTW.werk)window.__g=null;}ENTW=null;ENTW_G=null;vehicle.visible=true;BUEHNE.wahl(null);_wecke();_kamAlt=null;}
+function entwurfWeg(){if(ENTW){scene.remove(ENTW.gruppe);if(window.__g===ENTW.werk)window.__g=null;}ENTW=null;ENTW_G=null;vehicle.visible=true;BUEHNE.wahl(null);if(mode!=='fahren')grundStellen(vehicle);_wecke();_kamAlt=null;}
 function entwurfZeigen(g){const e=VC.ENTWURF[g];if(ENTW)entwurfWeg();ENTW_G=g;
   return import('./'+e.buehne.split('/').pop()).then(m=>Promise.all([m,m.bauer({kern:VC[e.ns],suche:''})])).then(([m,f])=>{if(ENTW_G!==g)return;
-    ENTW={gruppe:f.gruppe,werk:entwurfWerk(f.gruppe)};scene.add(f.gruppe);vehicle.visible=false;BUEHNE.wahl(m.WAHL);window.__g=ENTW.werk;_wecke();_kamAlt=null;});}
+    ENTW={gruppe:f.gruppe,werk:entwurfWerk(f.gruppe)};scene.add(f.gruppe);vehicle.visible=false;grundStellen(f.gruppe);BUEHNE.wahl(m.WAHL);window.__g=ENTW.werk;_wecke();_kamAlt=null;});}
 // das Werk des Entwurfs ist, was seine Seite Werk nennt (userData.werk === true, mit seiner Schauseite userData.schau) — der Bogen der
 // Werkbank misst Kiste, Umriss und Farbe an ihm (referenz-bogen WERK_FINDEN: window.__g vor der Szene der Bühne, die den Wagen trägt)
 // Schilder und Lehren (Sprites, Linien) sind Werkzeug der Seite, nicht Werk: das Foto zeigt sie nie, die Kiste des Werks (Box3 zählt
