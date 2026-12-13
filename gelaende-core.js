@@ -8236,6 +8236,13 @@
         held: Object.freeze([[1.5, 2], [-4.5, -2], [5, -4]]), // prettier-ignore
         kamera: Object.freeze({ fov: 34, auge: Object.freeze([4, 12.2, 19]), ziel: Object.freeze([0, 8.6, -1]) }),
         sonne: Object.freeze([-0.28, 0.4, -1]),
+        // der liegende Stamm hinter der Kuppel (`LOGP` des Entwurfs, cm im Rahmen des Entwurfs): Achse a → b, Halbmesser, Mitte über 0,
+        // das vermorschte Ende ab dem Anteil `end`; das Substrat-Netz deckt x ∈ ±`netz.x`, z ∈ [`netz.z0`, `netz.z1`] um die Felsmitte
+        stamm: Object.freeze({ ax: -160, az: -30, bx: 160, bz: -92, R: 10.5, cy: 2.2, end: 0.6, band: Object.freeze([6, 25]) }),
+        // das Netz des Substrats liegt im Sichtfeld des Entwurfs (`buehne.json`: Auge 4 · 12,2 · 15,1 cm, Blick, fov 34°, Foto 800 × 760):
+        // Spalten u über die Bildbreite (× `rand`), Zeilen in der Ferne d (cm, geometrisch) — gerechnet nur, wo das Auge hinsieht; eine
+        // Ecke je ≈ 7 px des Fotos (110 × 76), damit der Bau unter 0,1 s bleibt (Nielsen 1993)
+        netz: Object.freeze({ auge: Object.freeze([4, 12.2, 20.1]), blick: Object.freeze([-0.1996, -0.1795, -1.0518]), fov: 34, aspect: 800 / 760, rand: 1.03, d: Object.freeze([6, 150]), nu: 110, nd: 76 }), // prettier-ignore
         // die Kugel des Walds (moosKuppelGrund): Halbmesser cm, Felder (≈ 3,75° je Feld über der Unschärfe 0,12 des Entwurfs), Sicht cm ums Auge
         grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), sicht: 15 }),
         triebe: 9000,
@@ -8249,6 +8256,175 @@
         const d2 = qx * qx + qz * qz;
         if (d2 >= 1) return -F.tief;
         return F.H * Math.pow(1 - d2, F.exp) - F.tief;
+    }
+    // das Gradienten-Rauschen des Entwurfs (`noise2`/`fbm2`, Permutation aus mulberry32(1112)) wortgleich, damit Kern und Entwurf
+    // denselben Boden und denselben Stamm ziehen
+    let _msPerm = null;
+    const _MS_GX = [1, -1, 0, 0, 0.7071, -0.7071, 0.7071, -0.7071];
+    const _MS_GY = [0, 0, 1, -1, 0.7071, 0.7071, -0.7071, -0.7071];
+    function _msNoise2(x, y) {
+        if (!_msPerm) {
+            const R = moosZufall(1112);
+            const p = [...Array(256).keys()];
+            for (let i = 255; i > 0; i--) {
+                const j = Math.floor(R() * (i + 1));
+                const t = p[i];
+                p[i] = p[j];
+                p[j] = t;
+            }
+            _msPerm = new Uint8Array(512);
+            for (let i = 0; i < 512; i++) _msPerm[i] = p[i & 255];
+        }
+        const P = _msPerm;
+        const xi = Math.floor(x),
+            yi = Math.floor(y),
+            xf = x - xi,
+            yf = y - yi,
+            X = xi & 255,
+            Y = yi & 255;
+        const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10),
+            v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+        const gr = (h, dx, dy) => _MS_GX[h & 7] * dx + _MS_GY[h & 7] * dy;
+        const aa = P[P[X] + Y],
+            ab = P[P[X] + Y + 1],
+            ba = P[P[X + 1] + Y],
+            bb = P[P[X + 1] + Y + 1];
+        const x1 = moosMix(gr(aa, xf, yf), gr(ba, xf - 1, yf), u),
+            x2 = moosMix(gr(ab, xf, yf - 1), gr(bb, xf - 1, yf - 1), u);
+        return moosMix(x1, x2, v) * 1.4;
+    }
+    function _msFbm2(x, y, o = 4) {
+        let s = 0,
+            a = 0.5,
+            f = 1;
+        for (let i = 0; i < o; i++) {
+            s += a * _msNoise2(x * f + i * 17.3, y * f - i * 9.1);
+            f *= 2.03;
+            a *= 0.5;
+        }
+        return s;
+    }
+    const _msSmax = (a, b, k) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + k * k));
+    // (rein) DAS SUBSTRAT der Kuppel (cm, um die Felsmitte wie `moosKuppelFels`): Waldboden, Felskuppe und der liegende Stamm des
+    // Entwurfs (`sub` in artifacts/entwurf/moos), weich vereint (smax 1,0 / 0,7). Der Stamm Ø 21 cm liegt im Band epixyler Moos-Stämme
+    // (Rural Development 2025, Odontoschisma auf Totholz: mittlerer Stammdurchmesser 0,16 m). → { h, rw Fels-Anteil, lw Stamm-Anteil }
+    function moosKuppelSubstrat(x, z, K = MOOS_KUPPEL) {
+        const L = K.stamm;
+        const ze = z + K.fels.cz;
+        const far = Math.max(0, -ze - 45);
+        const s = 0.8 * _msFbm2(x * 0.05, ze * 0.05, 4) + 0.22 * _msFbm2(x * 0.3 + 5, ze * 0.3, 3) + 9 * _msFbm2(x * 0.003 + 1.3, ze * 0.003, 3) + far * 0.03; // prettier-ignore
+        const r = moosKuppelFels(x, z, K.fels);
+        const vx = L.bx - L.ax,
+            vz = L.bz - L.az;
+        const len = Math.hypot(vx, vz);
+        const t = ((x - L.ax) * vx + (ze - L.az) * vz) / (vx * vx + vz * vz);
+        let rr = Math.hypot(x - (L.ax + t * vx), ze - (L.az + t * vz));
+        const al = t * len;
+        // jenseits des größten Radius (R·1,06 ≥ R·(1 + 0,035 + 0,02·|fbm| ≤ 1,05)) trägt der Stamm nichts — dort rechnet er nicht
+        let l = -60;
+        if (rr < L.R * 1.06) {
+            const Rr = L.R * (1 + 0.035 * Math.sin(al * 0.05) + 0.02 * _msFbm2(al * 0.02, 0, 2));
+            const over = al - L.end * len + 3 * _msFbm2(rr * 0.4, 1.7, 3);
+            if (over > 0) rr += over * 4; // das abgebrochene, vermorschte Ende
+            if (rr < Rr) l = L.cy + Math.sqrt(Rr * Rr - rr * rr) + 0.22 * _msFbm2(al * 0.08, rr * 0.9, 3) + 0.12 * Math.abs(_msFbm2(al * 0.03, rr * 3.5, 2)); // prettier-ignore
+        }
+        const h1 = _msSmax(s, r, 1.0);
+        const lw = _mgSm(-0.25, 0.35, l - h1);
+        return { h: _msSmax(h1, l, 0.7), rw: _mgSm(-0.35, 0.35, r - s) * (1 - lw), lw, boden: s };
+    }
+    // (rein) DAS NETZ des Substrats im Sichtfeld des Entwurfs (cm, um die Felsmitte): je Spalte u ∈ [−1, 1] die Ebene des Bildrands
+    // x_cam = u·T·z_cam, je Zeile die Ferne d entlang des waagrechten Blicks; der Ort (x, h, z) liegt auf dem Substrat (zwei Schritte der
+    // Höhe). → { pos Float32Array(3·(nu+1)·(nd+1)), sb [{h, rw, lw, boden}], nu, nd }
+    function moosKuppelSichtNetz(K = MOOS_KUPPEL) {
+        const N = K.netz;
+        const [cx, cy, cz] = N.auge;
+        const fl = Math.hypot(N.blick[0], N.blick[1], N.blick[2]);
+        const f = N.blick.map((v) => v / fl);
+        const hl = Math.hypot(f[0], f[2]);
+        const fh = [f[0] / hl, f[2] / hl];
+        const rh = [-fh[1], fh[0]];
+        const T = Math.tan((N.fov * Math.PI) / 360) * N.aspect * N.rand;
+        const pos = new Float32Array(3 * (N.nu + 1) * (N.nd + 1));
+        const sb = [];
+        for (let j = 0, k = 0; j <= N.nd; j++) {
+            const d = N.d[0] * Math.pow(N.d[1] / N.d[0], j / N.nd);
+            for (let i = 0; i <= N.nu; i++, k++) {
+                const u = -1 + (2 * i) / N.nu;
+                let y = 2,
+                    s = null,
+                    x = 0,
+                    z = 0;
+                for (let it = 0; it < 2; it++) {
+                    const w = u * T * (d * hl + (y - cy) * f[1]);
+                    x = cx + d * fh[0] + w * rh[0];
+                    z = cz + d * fh[1] + w * rh[1];
+                    s = moosKuppelSubstrat(x, z, K);
+                    y = s.h;
+                }
+                pos[3 * k] = x;
+                pos[3 * k + 1] = y;
+                pos[3 * k + 2] = z;
+                sb.push(s);
+            }
+        }
+        return { pos, sb, nu: N.nu, nd: N.nd };
+    }
+    // (rein) die Albedo (linear) des Substrats am Punkt (x, y, z) cm im Rahmen des Entwurfs mit den Anteilen `sb` aus moosKuppelSubstrat:
+    // die Palette des Entwurfs (`buildTerrain`): Erde mit Krümeln, Streu und Moosflecken zur Ferne, Granit mit Flechte, Rinde in Rissen
+    // längs des Stamms, nass dunkler (× 0,6)
+    function moosKuppelSubstratFarbe(x, y, z, sb, K = MOOS_KUPPEL) {
+        const L = K.stamm;
+        const N = _mgNoise,
+            F = (k, o = 0) => _mgFbm(x * k + o, y * k + o, z * k + o);
+        const mx = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        const O = [0, 0, 0];
+        // unter dem Polster (`sb.moos`, moosKuppelGrundMoos) ist der Grund dunkles, nasses Moos (Entwurf Z. 322, 351); jeder Stoff wird
+        // nur gerechnet, wo sein Gewicht trägt (Boden (1−rw)(1−lw), Fels rw, Rinde lw, alles unter vollem Moos 0)
+        const mo = sb.moos || 0;
+        const wm = _mgSm(0, 0.35, mo);
+        const lich = _mgSm(0.5, 0.58, F(0.5, 3));
+        let soil = O,
+            rock = O,
+            bark = O;
+        if (wm < 1 && sb.rw < 1 && sb.lw < 1) {
+            const far = _mgSm(55, 170, Math.hypot(x, z + 15));
+            const kL = 0.55 + 0.7 * N(x * 1.4, y * 1.4, z * 1.4);
+            let lit = mx([0.085, 0.045, 0.02], [0.15, 0.085, 0.035], F(0.3)).map((c) => c * kL);
+            const kM = 0.7 + 0.6 * N(x * 0.5, y * 0.5, z * 0.5);
+            lit = mx(lit, [0.035 * kM, 0.07 * kM, 0.016 * kM], _mgSm(0.52, 0.62, F(0.018, 7)));
+            if (far < 1) {
+                soil = mx([0.022, 0.014, 0.009], [0.06, 0.038, 0.022], F(0.8));
+                soil = mx(soil, [0.12, 0.085, 0.05], _mgSm(0.8, 0.97, N(x * 7, y * 7, z * 7)) * 0.6);
+                soil = mx(soil, lit, Math.max(far, 0.45 * _mgSm(0.45, 0.7, F(0.12))));
+            } else soil = lit;
+        }
+        if (wm < 1 && sb.rw > 0 && sb.lw < 1) {
+            const kR = (0.72 + 0.56 * F(1.6)) * (N(x * 9, y * 9, z * 9) > 0.84 ? 0.5 : 1);
+            rock = [0.11 * kR, 0.105 * kR, 0.092 * kR];
+            rock = mx(rock, mx([0.3, 0.31, 0.25], [0.22, 0.25, 0.11], N(x * 0.9, y * 0.9, z * 0.9)), lich * 0.8);
+        }
+        if (wm < 1 && sb.lw > 0) {
+            const vx = L.bx - L.ax,
+                vz = L.bz - L.az,
+                vl = Math.hypot(vx, vz);
+            const dx = vx / vl,
+                dz = vz / vl;
+            const al = x * dx + z * dz;
+            const fiss = _mgFbm(al * 0.07, y * 1.6, (z - dz * al) * 1.6 + (x - dx * al) * 1.6);
+            bark = mx([0.022, 0.014, 0.008], [0.085, 0.056, 0.032], _mgSm(0.35, 0.65, fiss));
+        }
+        const alb = mx(mx(mx(soil, rock, sb.rw), bark, sb.lw), [0.018, 0.02, 0.008], wm);
+        const wet = Math.min(1, 0.35 + 0.55 * mo + 0.25 * _msFbm2(x * 0.08, z * 0.08, 2) + 0.2 * (1 - sb.rw));
+        // die Rauheit des Entwurfs (Z. 354): nass glänzt der Grund (0,55), trocken und unter Flechte nicht (0,88)
+        return [alb[0] * (1 - 0.4 * wet), alb[1] * (1 - 0.4 * wet), alb[2] * (1 - 0.4 * wet), 0.88 - 0.33 * wet * (1 - lich)];
+    }
+    // (rein) DER NERV des Substrats: der Stamm steht `stammUeber` cm über dem Boden an seinem Fuß — Soll im Band `stamm.band` (halb
+    // eingesunken ab 6 cm bis Ø 25 cm, Rural Development 2025: Ø 0,16 m); `ms` der Bau des Netzes ≤ `bauMs`. null = hält
+    function moosKuppelSubstratHaelt(stammUeber, ms, bauMs = MOOS_TRIEB.bauMs, K = MOOS_KUPPEL) {
+        const [a, b] = K.stamm.band;
+        if (!(stammUeber >= a && stammUeber <= b)) return `moos-substrat: der Stamm steht ${(+stammUeber).toFixed(1)} cm über dem Boden, Band ${a}–${b} cm (Rural Development 2025: Ø 0,16 m) — Täter gelaende-core.js moosKuppelSubstrat`; // prettier-ignore
+        if (ms > bauMs) return `moos-substrat: das Netz baute ${(+ms).toFixed(1)} ms > ${bauMs} ms — Täter worlds/gelaende/boden-moos.js beet`; // prettier-ignore
+        return null;
     }
     // (rein) der Grund hinter der Kuppel: die Strahldichte (linear, HDR) des Waldes in Richtung (dx, dy, dz) — der `skyMat` des Entwurfs
     // (artifacts/entwurf/moos) als Funktion: Dunst zur Sonne, Kronendach mit Lücken, Unterwuchs im Gegenlicht, Stämme in Luftperspektive,
@@ -8433,9 +8609,15 @@
         return aus.concat(kapseln);
     }
     // (rein) DIE KUPPEL des Entwurfs aus der Saat: die Kolonien über der Felskuppe, ihre Triebe und Kapseln (Fuß in m relativ zur Mitte)
+    // (rein) der Moos-Anteil des Grunds unter den Kolonien `kol` am Ort (x, z) cm: die Hülle des Polsters über 0,5 cm (Entwurf Z. 321,
+    // ohne das Hypnum-Gewebe); ny die Normale des Grunds nach oben (das Netz trägt sie schon)
+    function moosKuppelGrundMoos(x, z, kol, ny) {
+        return Math.min(1, moosPolsterHuelle(x, z, kol, ny) / 0.5);
+    }
     function moosKuppel(seed, K = MOOS_KUPPEL) {
         const kol = moosKuppelKolonien(seed, K);
-        const grund = (x, z) => Math.max(0, moosKuppelFels(x, z, K.fels));
+        // der Grund der Triebe ist das EINE Substrat (Boden ∪ Fels ∪ Stamm), auf dem auch das Netz der Kuppel liegt
+        const grund = (x, z) => moosKuppelSubstrat(x, z, K).h;
         return moosKolonieTriebe(seed, kol, grund, -18, 18, -14, 14);
     }
     // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
@@ -15115,6 +15297,11 @@
         moosKuppelFels: moosKuppelFels,
         moosKuppelGrund: moosKuppelGrund,
         moosKuppelGrundHaelt: moosKuppelGrundHaelt,
+        moosKuppelSubstrat: moosKuppelSubstrat,
+        moosKuppelSichtNetz: moosKuppelSichtNetz,
+        moosKuppelGrundMoos: moosKuppelGrundMoos,
+        moosKuppelSubstratFarbe: moosKuppelSubstratFarbe,
+        moosKuppelSubstratHaelt: moosKuppelSubstratHaelt,
         moosKuppelKolonien: moosKuppelKolonien,
         moosKolonieTriebe: moosKolonieTriebe,
         moosKuppel: moosKuppel,
