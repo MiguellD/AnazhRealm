@@ -13818,6 +13818,28 @@
         // die Vorräume: glatter Sichtbeton, matt wie alle Teile (Rolle `stahl` ohne Mineral-Karte und ohne Alterung) — Putz trüge Tünche und Flecken
         vorraum: { rolle: "stahl", hex: 0x7e858f, albedo: [0.18, 0.35] }, // die Platte des Vorraums (`beton` 0x353c46, rau 0,92)
         vorwand: { rolle: "stahl", hex: 0x88919b, albedo: [0.18, 0.35] }, // die Rückwand des Vorraums (`betonH` 0x3f4854, rau 0,90)
+        // die Haut des Schachts: Glas wie im Entwurf (Wand und Front `schacht` 0x2a3340 zu 12 %, Stil „glas“ `glasS` 0x24404c zu 16 %)
+        schachtwand: { rolle: "glas", hex: 0x717b89 },
+        schachtglas: { rolle: "glas", hex: 0x698994 },
+    };
+    // DER STOFF JE SCHICHT VON AUFZUG.build (der Entwurf `buildLobbys` · `buildLanding`: grube M.beton · Wand und Front M.schacht
+    // bzw. M.glasS · Platte M.beton, Rückwand M.betonH · Stele M.edel · Zarge, Sturz M.edel, Schwelle M.alu) — j die Nummer der
+    // Kiste in ihrer Schicht. Die Platte vor der Tür trägt ≥ 1,50 × 1,50 m Bewegungsfläche (DIN 18040-1:2010, DGUV 215-112 Kap. 7)
+    var AUFZUG_SCHICHT = {
+        grube: "beton",
+        schacht: function (j, P) {
+            return P.schachtStil === "glas" ? "schachtglas" : "schachtwand";
+        },
+        front: function (j, P) {
+            return P.schachtStil === "glas" ? "schachtglas" : "schachtwand";
+        },
+        lobby: function (j) {
+            return j % 2 ? "vorwand" : "vorraum";
+        },
+        stele: "blech",
+        zarge: function (j) {
+            return j % 4 === 3 ? "alu" : "blech";
+        },
     };
     // DER NERV DER STOFFE (Ratsche): wo `aufzugTeile` den Ton eines Stoffs SETZT (einmal je Stoff und Bau), liest er die Albedo, die
     // `_linHex` ohnehin rechnet (Y nach ITU-R BT.709) — O(1). Ein Hex, das linear gemeint war und als sRGB steht, linearisiert doppelt:
@@ -13853,16 +13875,30 @@
             p = 0.1,
             y0 = -P.grube,
             yD = D.Ht;
-        // der Schacht als GERÜST wie im Entwurf (buildFrame: Eckpfosten, Ringe an Grube, je Haltestelle und am Kopf; die Haut
-        // dort 12 % deckend, „Schacht massiv“ aus) — durch ihn lesen Kabine, Seile, Gewicht; auf der Grube die Sohle
-        // DIE GRUBE ein Betontrog unter der untersten Haltestelle (EN 81-20:2014 5.2.5), sein Fundament frostfrei unter dem
-        // Gelände (DIN 1054: ≥ 0,8 m) — 1,2 m unter der Sohle trägt den Schacht auch, wo das Gelände unter dem Boden des Hauses fällt
-        var yF = y0 - w - 1.2;
-        kiste(-sB - w, sB + w, yF, y0, -sT - w, sT + w, "beton");
-        kiste(-sB - w, -sB, y0, -0.02, -sT - w, sT + w, "beton");
-        kiste(sB, sB + w, y0, -0.02, -sT - w, sT + w, "beton");
-        kiste(-sB, sB, y0, -0.02, -sT - w, -sT, "beton");
-        kiste(-sB, sB, y0, -0.02, sT, sT + w, "beton");
+        // DIE HAUT DES ENTWURFS kommt aus seinem Kern (AUFZUG.build(p, naehe): grube · schacht · front · lobby · stele · zarge,
+        // je Kiste [cx, cy, cz, hx, hy, hz]); die Nähe ist die Stufe (fein 1, mittel 0: Stele und Zarge fallen unter 0,3), Stoff
+        // und Ebene je Schicht nennt AUFZUG_SCHICHT — der Wirt zeichnet sie, er rechnet sie nicht nach
+        var G = AUFZUG.build(P, fein ? 1 : 0);
+        var schicht = function (name, i0, i1) {
+            var L = G[name],
+                Z = AUFZUG_SCHICHT[name];
+            for (var i = 0; i + 5 < L.length; i += 6) {
+                var j = i / 6,
+                    st = typeof Z === "function" ? Z(j, P) : Z;
+                if (j < (i0 || 0) || (i1 != null && j >= i1)) continue;
+                kiste(L[i] - L[i + 3], L[i] + L[i + 3], L[i + 1] - L[i + 4], L[i + 1] + L[i + 4], L[i + 2] - L[i + 5], L[i + 2] + L[i + 5], st); // prettier-ignore
+            }
+        };
+        // der Schacht als GERÜST wie im Entwurf (buildFrame: Eckpfosten, Ringe an Grube, je Haltestelle und am Kopf), die Wände
+        // und die Front als Glas (der Entwurf: Haut 12 % deckend, „Schacht massiv“ aus) — durch sie lesen Kabine, Seile, Gewicht.
+        // DIE GRUBE der Grubenboden des Entwurfs (EN 81-20:2014 5.2.5); das FUNDAMENT darunter trägt nur die Welt — frostfrei
+        // unter dem Gelände (DIN 1054: ≥ 0,8 m), 1,2 m trägt den Schacht auch, wo das Gelände unter dem Boden des Hauses fällt
+        eb = "haut";
+        schicht("grube");
+        schicht("schacht");
+        schicht("front");
+        eb = "rahmen";
+        kiste(-sB - w, sB + w, y0 - w - 1.2, y0 - w, -sT - w, sT + w, "beton");
         [-1, 1].forEach(function (sx) {
             [-1, 1].forEach(function (sz) {
                 kiste(sx > 0 ? sB : -sB - p, sx > 0 ? sB + p : -sB, y0, yD + p, sz > 0 ? sT : -sT - p, sz > 0 ? sT + p : -sT, "rahmen");
@@ -13986,30 +14022,18 @@
         // vor dem Schacht (Tiefe 2,60 m hinter der Wand 0,14 m, Breite Schacht + 3 m) und ihre Rückwand bis unter die nächste
         // Platte (oben 2,70 m); Bewegungsfläche vor der Aufzugstür ≥ 1,50 × 1,50 m (DGUV Information 215-112 Kap. 7) —
         // die Platte trägt 2,60 × (B + 3) m. Dazu Zarge, Sturz, Schwelle und Schachttür (zu).
-        var nH = D.floors.length,
-            hB = sB + 1.5,
-            zW = sT + 0.14 + 2.6;
         eb = "haut";
         // AM HAUS (Gestalt ≥ 8) ist das Haus der Vorraum: der Schacht steht als Anbau an seiner Seitenwand, die Tür zum Haus —
         // Platte, Rückwand und Stele des freien Turms fallen, sonst stünde die Säule der Vorräume als Block vor dem Schacht
-        var vor = !m.haus;
-        // mittel: die Säule der Vorräume EIN Kasten (Stufe 1 ≤ 620 Dreiecke auch bei 12 Halten), gleiche Hülle wie fein
-        if (!fein && vor) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
+        if (!m.haus) {
+            schicht("lobby");
+            schicht("stele");
+        }
+        schicht("zarge");
         D.floors.forEach(function (yf, hi) {
-            if (fein && vor) {
-                kiste(-hB, hB, yf - 0.18, yf, sT, zW, "vorraum");
-                kiste(-hB, hB, yf, yf + (hi < nH - 1 ? D.floors[hi + 1] - yf - 0.18 : 2.7), zW, zW + 0.08, "vorwand");
-            }
-            if (!fein) return kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf + D.tH + 0.1, sT, sT + 0.06, "blech"); // mittel: Zarge und Tür EIN Kasten (Stufe 1 ≤ 620 Dreiecke)
-            kiste(-tb - 0.08, tb + 0.08, yf + D.tH, yf + D.tH + 0.1, sT, sT + 0.06, "blech");
-            [-1, 1].forEach(function (sx) {
-                kiste(sx > 0 ? tb : -tb - 0.08, sx > 0 ? tb + 0.08 : -tb, yf, yf + D.tH, sT, sT + 0.06, "blech");
-            });
-            kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "alu");
             if (fein) {
-                // die drei Teile des Entwurfs je Halt, die dem Kern fehlten (buildLobbys Ruftableau-Stele 0,10 × 1,10 m · buildLanding
-                // Riegelhebel und Schließblech der Schachttür, EN 81-20:2014 5.3.9.1 Verriegelung je Schachttür): 11 Teile je Halt wie dort
-                if (vor) kiste(tb + 0.5, tb + 0.6, yf, yf + 1.1, sT + 0.39, sT + 0.49, "blech");
+                // je Halt aus dem Wirt (buildLanding Riegelhebel und Schließblech der Schachttür, EN 81-20:2014 5.3.9.1
+                // Verriegelung je Schachttür) und die zwei Türblätter, die `aufzugTeilMatrix` fährt
                 kiste(tb + 0.023, tb + 0.147, yf + D.tH - 0.151, yf + D.tH - 0.129, sT - 0.069, sT - 0.047, "schiene");
                 kiste(tb + 0.135, tb + 0.155, yf + D.tH - 0.201, yf + D.tH - 0.149, sT - 0.07, sT - 0.046, "rahmen");
                 zug = "aufzugSchachtL" + hi;

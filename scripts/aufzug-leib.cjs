@@ -43,12 +43,11 @@ function gestaltZahl(g) {
         const dy = FC.aufzugTeilMatrix(m, "aufzugKabine", (s / 40) * L.T)[13];
         lod = Math.max(lod, Math.abs(b0 + dy - (b1 + dy)) * 1000);
     }
-    // die Ebene haut des Entwurfs je Haltestelle (artifacts/entwurf/aufzug/index.html buildLobbys 569 · buildLanding 581), ihre
-    // Kästen ohne Schrift und Leuchtpunkt: Platte, Rückwand, Ruftableau-Stele, zwei Zargen, Sturz, Schwelle, zwei Schachttüren,
-    // Riegelhebel, Schließblech = 11 (die Schachtwände des Entwurfs stehen zu 12 % deckend, der Kern zeigt dort das Gerüst)
-    // am Haus (Gestalt ≥ 8) ist das Haus der Vorraum: ohne Platte, Rückwand und Stele bleiben 8 je Halt
-    const HAUT_JE_HALT = m.haus ? 8 : 11;
-    const hautAbw = Math.abs(HAUT_JE_HALT * m.D.floors.length - (E1.haut ? E1.haut.teile : 0));
+    // die Ebene haut des Entwurfs: die Kisten von AUFZUG.build (grube · schacht · front · lobby · stele · zarge; am Haus, Gestalt
+    // ≥ 8, ohne lobby und stele — das Haus ist der Vorraum) und je Halt die vier des Wirts: Riegelhebel, Schließblech, zwei Türblätter
+    const GB = FC.AUFZUG.build(m.P, 1);
+    const HAUT = Object.keys(GB).reduce((s, k) => s + (m.haus && (k === "lobby" || k === "stele") ? 0 : GB[k].length / 6), 0) + 4 * m.D.floors.length;
+    const hautAbw = Math.abs(HAUT - (E1.haut ? E1.haut.teile : 0));
     const L1 = Object.values(E0).reduce((s, e) => s + e.dreiecke, 0);
     return { gestalt: g, name: m.name, halte: m.D.floors.length, nennlast: m.P.nennlast, personen: m.D.pers, E1, E0, ohne, hautAbw, L1, buendigMm: buendig, nervInFahrt: nerv, lodMm: lod };
 }
@@ -87,7 +86,9 @@ function maschineSicht(m, boden) {
         cam = B.kamera.ort,
         H = B.hoch,
         fov = B.fov * (Math.PI / 180),
-        K = FC.aufzugTeile(m, true, null).map(kisteVon),
+        K = FC.aufzugTeile(m, true, null)
+            .filter((t) => t.rolle !== "glas") // die Haut des Schachts ist Glas (12–16 % deckend im Entwurf): sie verdeckt nichts
+            .map(kisteVon),
         aus = {};
     Object.keys(MASCHINE).forEach((name) => {
         let px = 0;
