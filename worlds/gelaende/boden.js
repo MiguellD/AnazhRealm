@@ -294,9 +294,9 @@
     // Art: Erz-Pixel `lagerAusbiss` ≥ 0,25, ΔE00 Erz ↔ Nebengestein (Art 0 am selben Ort), Erz ↔ Foto der Art (`FOTO`), blind
     // das nächste Foto. Sun & Zhou 2022 (Minerals 12:1293): sieben Typen zu 91,2 % trennbar.
     const AUF = Object.freeze({ x: 400, breite: 8, hoehe: 6, nx: 96, ny: 72, relief: 0.12, arten: 7, abstand: 4, fov: 75, bild: 16 / 9, such: 40, anteil: 0.4 }); // prettier-ignore
-    // das Foto je Art (referenz/anker/lagerstaette/INDEX.csv, Median L*a*b* der Pixel mit 5 < L* < 97, 96 px breit): 2 Gossan ·
-    // 3 Quarzgang mit Salband (USGS) · 4 Chromitit Bushveld · 5 BIF Soudan · 6 Skarn Little Cottonwood · 7 Kupferschiefer
-    const FOTO = Object.freeze({ 1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [0, 0, 0], 6: [0, 0, 0], 7: [0, 0, 0] });
+    // das Foto je Art (referenz/anker/lagerstaette/INDEX.csv, Median L*a*b* der Pixel mit 5 < L* < 97, 128 px breit, sRGB → D65):
+    // 1 Eisenhut 002 · 2 Quarzgang 003 · 3 BIF Soudan 005 · 4 Chromitit Bushveld 004 · 6 Kupferschiefer 007 · 7 Skarn 006 (5 ohne)
+    const FOTO = Object.freeze({ 1: [48.1, 3.9, 7.2], 2: [48.0, 2.5, 8.6], 3: [53.0, 4.4, 5.2], 4: [63.3, -2.0, 4.6], 6: [31.9, 0.6, -0.4], 7: [47.5, -0.9, 8.7] }); // prettier-ignore
     // CIEDE2000 (Sharma, Wu & Dalal 2005, Color Res. Appl. 30:21), kL = kC = kH = 1 — [L, a, b] je Seite
     const de00 = (p, q) => {
         const R = Math.PI / 180,
@@ -378,10 +378,14 @@
         geo.computeVertexNormals();
         const N = geo.attributes.normal;
         const farbe = new Float32Array(n * 3);
+        // `aStoff` 1 auf dem Erz-Pixel: das Blindpaar (`--stoff`) misst das Erz der Wand gegen das Rechteck auf dem Erz im Foto
+        const stoff = new Float32Array(n);
         const out = [0, 0, 0];
         const mLab = [0, 0, 0],
             oLab = [0, 0, 0, 0];
-        const L = [];
+        const L = [],
+            La = [],
+            Lb = [];
         const ab = (lab) => [lab[0], lab[1] * Math.cos((lab[2] * Math.PI) / 180), lab[1] * Math.sin((lab[2] * Math.PI) / 180)];
         for (let i = 0; i < n; i++) {
             const x = p.getX(i) + dx,
@@ -390,17 +394,20 @@
             K.felsFarbe(B, x, y, z, N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0.2, 0.25, out, 0, G);
             farbe.set(out, i * 3);
             const lab = ab(linLab(out[0], out[1], out[2]));
-            L.push(lab[0]);
+            L.push(lab[0]), La.push(lab[1]), Lb.push(lab[2]);
             for (let j = 0; j < 3; j++) mLab[j] += lab[j] / n;
             // der Ausbiss selbst (Kern-Gesetz ≥ halb frei) ist das Erz-Pixel, das Sun & Zhou vom Nebengestein trennen
             if (G.lager && K.lagerAusbiss(G, x, y, z) >= 0.25) {
                 for (let j = 0; j < 3; j++) oLab[j] += lab[j];
                 oLab[3]++;
+                stoff[i] = 1;
             }
         }
-        L.sort((a, b) => a - b);
+        for (const q of [L, La, Lb]) q.sort((a, b) => a - b);
+        // der Median der Wand wie der des Fotos (5 < L* < 97): das Bild des Aufschlusses gegen das Bild des Fotos
+        const med = [L, La, Lb].map((q) => q[n >> 1]);
         const erz = oLab[3] ? [oLab[0] / oLab[3], oLab[1] / oLab[3], oLab[2] / oLab[3]] : null;
-        const st = { n, erzN: oLab[3], erz, mittel: mLab, L01: L[Math.floor(n * 0.01)], L99: L[Math.floor(n * 0.99)] };
+        const st = { n, erzN: oLab[3], erz, mittel: mLab, med, L01: L[Math.floor(n * 0.01)], L99: L[Math.floor(n * 0.99)] };
         if (!wirt) return st;
         // im Satz des Chunk-Bodens (Stufe 0, Mulde 0, Himmel offen, kein Schutt): die Vertex-Farbe IST der Fels (`felsImVertex`)
             const vier = (q, w) => {
@@ -415,6 +422,7 @@
             geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
             geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1));
             geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
+            geo.setAttribute("aStoff", new T.BufferAttribute(stoff, 1));
             geo.computeBoundingSphere();
             const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
             m.name = "boden-aufschluss";
@@ -445,6 +453,7 @@
                 erz: Math.round((100 * st.erzN) / st.n),
                 de00: st.erz ? r1(de00(neben, st.erz)) : 0,
                 foto: foto && st.erz ? r1(de00(foto, st.erz)) : null,
+                wand: foto ? r1(de00(foto, st.med)) : null,
                 // blind: das Foto mit dem kleinsten ΔE00 zum Erz der Wand — trifft es die eigene Art?
                 blind: st.erz
                     ? +Object.keys(FOTO).reduce((m, k) => (de00(FOTO[k], st.erz) < de00(FOTO[m], st.erz) ? k : m))
