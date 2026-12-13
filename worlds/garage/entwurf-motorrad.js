@@ -62,8 +62,9 @@ kamera.updateMatrixWorld(true);
 { let w = null; szene.traverse((o) => { if (!w && o !== szene && o.userData && o.userData.werk === true) w = o; }); const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; if (w) { let p = o; while (p && p !== w) p = p.parent; if (!p) o.userData.grund = true; return; } const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore
 szene.userData.zeichne = (K) => {
   if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore
-  const davor = __zustand(); __setze(__fach); __zeichnet = true;
-  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __zeichnet = false; __fach = __zustand(); __setze(davor); } // prettier-ignore
+  // die Schilder der Seite (Sprites: Maße, Namen) zeichnet das Foto nie (werkbank-werk-baum ENTWURF_RAHMEN) — die Bühne zeichnet, was das Foto zeichnet
+  const davor = __zustand(), __sp = []; szene.traverseVisible((o) => o.isSprite && __sp.push(o)); for (const o of __sp) o.visible = false; __setze(__fach); __zeichnet = true; // prettier-ignore
+  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __zeichnet = false; __fach = __zustand(); __setze(davor); for (const o of __sp) o.visible = true; } // prettier-ignore
   return true;
 };
 fenster.werk = szene;

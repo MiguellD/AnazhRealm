@@ -4,6 +4,7 @@
     "kern": "vehicle-core.js",
     "name": "MOTORRAD",
     "studio": "worlds/garage",
+    "buehne": "worlds/garage/entwurf-motorrad.js",
     "vor": "    // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──"
   },
   "werk": "vehicle-core.js PRESETS motorrad_supersport | naked | cafe | cruiser | adventure (Stufen s, fx.scheinwerfer)",
