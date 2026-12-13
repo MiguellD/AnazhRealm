@@ -368,7 +368,7 @@ const SCHAU_DING = function (zielArg) {
         const welche = (mv ? wer.slice(0, mv.index) : wer).trim();
         const frage = { art: "leichnam", wer: welche, sied: sied && sied.trim() };
         let L = LEBEWESEN(r, frage, ref);
-        let tod = null;
+        let [tod, leiber] = [null, null];
         if (vorH != null) {
             // DER TOTE LIEGT TROCKEN (C294, 13.12.: die Rotte an -1244 -675 trank im Bach, ihr Toter lag 0,5 m unter dem Spiegel): ZERFALL
             // rechnet den Leib an Luft (Payne 1965: Schwein im Sommer frisch Tag 1, Blähung Tag 2–3); im Wasser gilt ein anderes Gesetz
@@ -380,7 +380,8 @@ const SCHAU_DING = function (zielArg) {
                 const gez = T.filter((q) => q.weg === "leib" && q.ding && q.ding.userData && q.ding.userData._tierBaum && q.ding.userData._tierBaum.leibV > 0); // prettier-ignore
                 const lebend = gez.find(trocken);
                 const fern = T.find((q) => q.weg === "bestand" && trocken(q));
-                if (!lebend) return { fehler: `kein Tier „${welche || "beliebig"}“ mit gezeichnetem Leib auf trockenem Boden nahe ${Math.round(ref.x)} ${Math.round(ref.z)} (${gez.length} gezeichnet, ${gez.length - gez.filter(trocken).length} davon im Wasser)${fern ? ` — trocken im Bestand bei ${Math.round(fern.x)} ${Math.round(fern.z)}: dort zeichnet die Welt es, wenn der Spieler nah steht` : ""}`, steht: false }; // prettier-ignore
+                if (!lebend) return { fehler: `kein Tier „${welche || "beliebig"}“ mit gezeichnetem Leib auf trockenem Boden nahe ${Math.round(ref.x)} ${Math.round(ref.z)} (${gez.length} gezeichnet, ${gez.length - gez.filter(trocken).length} davon im Wasser)${fern ? ` — trocken im Bestand bei ${Math.round(fern.x)} ${Math.round(fern.z)}: dort zeichnet die Welt es, wenn der Spieler nah steht` : ""}`, steht: false, leiber: gez.length, ...(fern && { bestand: { x: Math.round(fern.x), z: Math.round(fern.z) } }) }; // prettier-ignore
+                leiber = gez.length;
                 r._creatureNaturalDeath(lebend.ding, "werkbank", false);
                 const kad = lebend.ding.userData.kadaver;
                 if (!kad) return { fehler: `${lebend.name} starb ohne Kadaver — \`_kreaturFaellt\` setzte keinen (leibV ${lebend.ding.userData._tierBaum.leibV})`, steht: false }; // prettier-ignore
@@ -399,7 +400,7 @@ const SCHAU_DING = function (zielArg) {
         }
         const k = L[0];
         if (!k) return { fehler: `kein Leichnam „${welche || "beliebig"}“ in der Welt (${(st.leichname || []).length} Tote im Buch) — \`leichnam <art> vor <h>\` lässt das nächste gezeichnete Tier sterben`, steht: false, keine: true }; // prettier-ignore
-        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, ...(tod && { tod }), ...(k.kadaver && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +k.kadaver.T0.toFixed(1) }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
+        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, ...(tod && { tod, leiber }), ...(k.kadaver && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +k.kadaver.T0.toFixed(1) }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
     }
     if (art === "tier" || art === "leib") {
         const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
