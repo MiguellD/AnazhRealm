@@ -4578,8 +4578,7 @@
     gmax=landSt!=null?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, landSt)):(!dicht&&N===BAU_NUTZUNG.wohnhaus)?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, Math.max(kultSt, LAND_GESCHOSSE))):gmaxZ;
   const fuss=(eg,s)=>(s>1?Math.max(eg+A.alle/s, A.og/(s-1)+A.alle/s):eg+A.og+A.alle)/nutz;
   let gr='I', armF=0, capH=capK, Wh=0, Dh=11;
-  if(hofT){ const egH=A.eg+A.fluegel+A.anbau, tiefH=HOFSTATT.fussM*HOFSTATT.tief; Wh=pz.W; Dh=tiefH;
-    if(fuss(egH,gmax)>Wh*Dh){ Wh=Math.min(2*pz.W, HOFSTATT.fussM*HOFSTATT.fuss/2); Dh=tiefH; } capH=Wh*Dh; }   /*DIE TIEFE VOR DER HOEHE (stadt 3): der Koerper reicht zuerst in die Tiefe der Hofstatt (60 Fuss, Bern: Hofstaetten 100 x 60 Fuss, Goldene Handfeste), erst was sie nicht traegt, steigt — bis hier stieg er zuerst auf seine Geschosse in 11 m Tiefe (Geschosse p50 4, die schmalen Haeuser standen wie Tuerme)*/  /*DIE HOFSTATT TRAEGT DAS HAUS ALS EINEN KOERPER: Fluegel und Anbau liegen in ihm (der Hof ist das Los dahinter), nie seitab an der Gasse; erst steigt er bis zu seinen Geschossen in der Tiefe des Blocks, dann reicht er nach hinten bis an die Tiefe der Hofstatt (60 Fuss), und erst was auch sie nicht traegt, nimmt den Teil des Nachbarn dazu (zwei Teile, hoechstens die halbe Hofstatt)*/
+  if(hofT){ Wh=pz.W; Dh=HOFSTATT.fussM*HOFSTATT.tief; capH=Wh*Dh; }   /*DIE FRONT IST DAS LOS (C479): die Berner Teile sind die gemessenen Hausfronten der Gerechtigkeitsgasse (56 Fuenftel, 18 Sechstel, 15 Achtel, 5 Viertel; Badische Heimat 1970/1, S. 42f.) — wer den Teil des Nachbarn nahm, zaehlte das Doppelhaus ein zweites Mal: Front p50 der Marktstadt 9,4–11,4 m gegen 8,1 ±30 % (Conzen 1960, Keyser 1918); was das Los nicht traegt, steigt*/   /*DIE TIEFE VOR DER HOEHE (stadt 3): der Koerper reicht zuerst in die Tiefe der Hofstatt (60 Fuss, Bern: Hofstaetten 100 x 60 Fuss, Goldene Handfeste), erst was sie nicht traegt, steigt — bis hier stieg er zuerst auf seine Geschosse in 11 m Tiefe (Geschosse p50 4, die schmalen Haeuser standen wie Tuerme)*/  /*DIE HOFSTATT TRAEGT DAS HAUS ALS EINEN KOERPER: Fluegel und Anbau liegen in ihm (der Hof ist das Los dahinter), nie seitab an der Gasse; erst steigt er bis zu seinen Geschossen in der Tiefe des Blocks, dann reicht er nach hinten bis an die Tiefe der Hofstatt (60 Fuss), und erst was auch sie nicht traegt, nimmt den Teil des Nachbarn dazu (zwei Teile, hoechstens die halbe Hofstatt)*/
   if(!hofT) for(const g of N.grundriss){
     if(g==='hof'&&A.offen>=20){ armF=Math.min(A.fluegel,42); if(fuss(A.eg+A.fluegel-armF,gmax)+A.offen<=capL){ gr='hof'; break; } armF=0; continue; }
     if((g==='U'||g==='T')&&A.fluegel>=24){ armF=Math.min(A.fluegel,30); if(fuss(A.eg+A.fluegel-armF,gmax)+armF/nutz<=capL){ gr=g; break; } armF=0; continue; }
@@ -7300,8 +7299,20 @@
         if (!(Math.abs(K.tiefe.p50 - 31.2) <= 0.5)) fehl.push("Tiefe " + K.tiefe.p50 + " statt 31,2");
         if (K.gasseP50 !== 2.1) fehl.push("Gasse " + K.gasseP50 + " statt 2,1");
         if (K.ohneAnschluss !== 1) fehl.push(K.ohneAnschluss + " Lose ohne Anschluss statt 1");
+        var still = hofstattFrontHaelt({ W: 5.87, parzelle: { W: 5.87 }, rolle: "patrizierhaus" }),
+            feuert = hofstattFrontHaelt({ W: 11.74, parzelle: { W: 5.87 }, rolle: "patrizierhaus" });
+        if (still !== null) fehl.push("der Nerv der Hofstatt feuert am Los selbst");
+        if (!feuert) fehl.push("der Nerv der Hofstatt schweigt am Doppel-Los");
         if (fehl.length) throw new Error("fachwerk planKennwerte: " + fehl.join(" · "));
         return K;
+    }
+    // DER NERV DER HOFSTATT (Ratsche, C479): wo der Schreiber in DORF das Bürgerhaus nach `bauRezept` SETZT, prüft er die Front, die
+    // das Rezept ohnehin rechnet — O(1): seine Front IST das Los (Bern, Gerechtigkeitsgasse: die Teile sind gemessene Hausfronten,
+    // Badische Heimat 1970/1, S. 42f.; Schwelle 1 cm). Still (null) bis zum Bruch, dann der Satz mit Täter.
+    function hofstattFrontHaelt(b) {
+        var los = b && b.parzelle && b.parzelle.W;
+        if (!(los > 0) || Math.abs(b.W - los) <= 0.01) return null;
+        return "fachwerk: das Haus der Hofstatt (" + b.rolle + ") steht " + b.W + " m breit auf " + los + " m Los (Soll Front = Los ±0,01) · Täter fachwerk-core.js bauProgramm";
     }
     // DIE KLASSEN NACH DEM RANG (stadt 3, Karte 2 mensch.stadt.groesse): die Wände sind die Orte der Ordnungen Christallers in Häusern
     // (`SIEDLUNG.rang` ÷ haushalt 4,75) — P. Hall 2003, ICS WP3 Table 1 nach Christaller 1933: M 1 000 → 211 (der Markt), A 2 000
@@ -7771,7 +7782,8 @@
   const schreibe=(b,deckel)=>{ const hofLos=staedtisch&&HOFSTATT.buerger.indexOf(b.rolle)>=0, rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch, hofstatt:hofLos};
     if(hofLos&&!deckel) b.W=hofstattFront(b.seed);   /*das Los des Buergers ist ein Teil der Hofstatt, welche Rolle die Grammatik ihm gab (sie wuerfelt die Kultur neu, nie die Front)*/
     b.parzelle={W:b.W, D:b.D, storeys:b.storeys};
-    bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
+    bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed);
+    if(hofLos&&!deckel){ const nv=hofstattFrontHaelt(b); if(nv) throw new Error(nv); } };   /*DER NERV DER HOFSTATT: ein Bruch des Gesetzes ist ein Bruch beim Namen, nie ein still breiteres Haus*/
   alle.forEach((b,ai)=>{ technikBau(b,stand,region,TS.jahre); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region,TS.jahre); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
   const zugHandwerk=rv()*Math.PI*2;                                                         /*die Seite der Stadt, an der ihr Handwerk liegt (dorfLayout `zug`)*/
   /*DER GRUNDRISS WAECHST MIT DEN GESCHOSSEN (STADT_FORM, nach allen Rollen: Kirche, Burg und die Bau-Typen der Viertel setzen ihre Masse selbst — ihr Fuss folgt ihrer Hoehe wie der jedes Hauses): Breite und Tiefe tragen die Traufe / `schlank`, die Breite bis `breitMax` (das Raster der Plaetze), die Tiefe bis `tiefMax` (der Block hinter der Strasse); der Turm der Moderne bleibt ein Turm. Bis hier wuchs im Viertel nur die Hoehe: der Kern stand als Staebe (Traufe / Tiefe 2,6 im Median, 156 von 205 Haeusern ueber 2)*/
@@ -20155,6 +20167,7 @@
         exportSettlement: exportSettlement,
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
         planKennwerte: planKennwerte, // mensch.stadt.groesse S2 — das Maß eines Plans v1 gegen das Band der Marktstadt
+        hofstattFrontHaelt: hofstattFrontHaelt, // der Nerv der Hofstatt (C479): Front = Los, sonst der Satz mit Täter
         planKennwerteSelbsttest: planKennwerteSelbsttest, // das Maß an einer Gasse bekannter Maße (wirft beim Namen)
         MARKTSTADT_BAND: MARKTSTADT_BAND, // das Band realer Marktstädte, Herkunft je Wert
         get FLUR_GESETZ() {
