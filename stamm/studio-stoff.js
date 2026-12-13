@@ -1258,6 +1258,12 @@ class AnazhRealm_studio_stoff {
                           " }"
                         : String(ecken))
             );
+        // DER ZEUGE DER BRÜCKE (A105): was vom Stoff an der Brücke fiel (foundry-bruecke `stoffFaellt`, `mp.faellt`), nennt sich rot
+        // beim Namen — der Stoff wird gebaut, wie er reiste, aber nie mehr still ärmer als im Labor.
+        if (mp && Array.isArray(mp.faellt) && mp.faellt.length)
+            this._bruchMelden(
+                `STOFF FÄLLT AN DER BRÜCKE (${kind}${mp.seh ? "/" + mp.seh : ""}): ${mp.faellt.join(" · ")}`
+            );
         const ton = !!ecken && ecken.ton === true;
         const jahr = !!ecken && ecken.jahr === true;
         // DIE ART DES JAHRS (jahreslauf#2): die Spezies, deren Phänologie das Laub dieses Stoffs trägt (phyto-core `phaenoArt`;

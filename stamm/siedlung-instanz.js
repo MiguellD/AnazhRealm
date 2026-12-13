@@ -1153,9 +1153,17 @@ class AnazhRealm_siedlung_instanz {
         // der Wirt NICHTS — seine Teile sind unsichtbare Substanz (Tags · Blocker · Trigger), nie ein Ersatz-Bild; der
         // Rewarm (`_foundryRewarmColdTrees`) platziert das Studio, sobald das Buch antwortet. Bis 06.10. zeichneten die
         // Wirts-Teile beim Boot (leer:g:glutbrunnen:L0 hielt danach seinen High-Water-count, 2 Befehle).
-        if (this._foundryEnabled() && !(this._foundry && this._foundry.recipes)) {
-            const gbp = this.state.blueprints && this.state.blueprints[entry.type];
-            if (gbp && typeof gbp.studioGestalt === "string") return null;
+        // DIE GESTALT HAT KEINEN ERSATZ (A105): auch bei Foundry aus oder warmem Buch ohne ihr Rezept zeichnet der Wirt die Teile
+        // nie als Bild — er nennt die fehlende Gestalt rot beim Namen. Bis hier stand dann die Substanz als Ersatz-Form im Bild
+        // (aufzug_dorf: eine Steinkiste 1,75 × 8,8 × 1,95 m statt Schacht, Kabine und Seilen; ebenso jede der 26 Gestalt-Zeilen).
+        const gbp = this.state.blueprints && this.state.blueprints[entry.type];
+        if (gbp && typeof gbp.studioGestalt === "string") {
+            const an = this._foundryEnabled();
+            if (!an || (this._foundry && this._foundry.recipes))
+                this._bruchMelden(
+                    `STUDIO-GESTALT OHNE STUDIO: ${entry.type} → ${gbp.studioGestalt} (${an ? "kein Rezept im Buch" : "Foundry aus"}) — keine Ersatz-Form`
+                );
+            return null;
         }
         const flat = this._archFlattenBlueprint(entry.type);
         // DETERMINISMUS-BOGEN P3 — die Architektur-Kollision ist feld-nativ
