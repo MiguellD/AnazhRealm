@@ -1001,6 +1001,9 @@
         kerneVereinen,
         budgetFrei,
         budgetErzwingen,
+        JAHRESLAUF,
+        jahreslaufParameter,
+        JAHRESLAUF_SZENE,
         WIND_GESETZ,
         boeTempo,
         stammDurchmesser,
@@ -2200,6 +2203,9 @@
         budgetErzwingen: budgetErzwingen, // DER Ausgang: faltet auf die Zeile, berichtet vorher/nachher + Bruch
         budgetFrei: budgetFrei, // E8.1: die Dreiecke, die die Zeile frei stellt (`ohneVerband`, vor der Faltung gezählt)
         boeTempo: boeTempo, // wind-saison — die Böe zieht mit dem Wind (Taylor 1938)
+        JAHRESLAUF: JAHRESLAUF, // einbauer4 13.12. — das Gesetzbuch des Jahreslaufs einer subalpinen Wiese, wortgleich aus artifacts/entwurf/jahreslauf (Bühne worlds/terrain/tal.js)
+        jahreslaufParameter: jahreslaufParameter, // einbauer4 13.12. — die Parameter des Jahreslaufs aus den Eingängen der Welt beim Namen (fehlt einer: laut)
+        JAHRESLAUF_SZENE: JAHRESLAUF_SZENE, // einbauer4 13.12. — die Eingänge der Welt der Szene des Entwurfs (Paradise, 10. Aug. 16:24)
         WIND_GESETZ: WIND_GESETZ, // K19 — das Wind-Gesetz des Baums (f0 = kF·D/H², Stamm < Ast < Blatt, Last ∝ U^vogel)
         stammDurchmesser: stammDurchmesser, // K19 — der Fuß-Durchmesser der gelieferten Gestalt (Ring des Stamm-Strangs)
         windSchlankheit: windSchlankheit, // K19 — δ = D(Brusthöhe) / H der gelieferten Gestalt
