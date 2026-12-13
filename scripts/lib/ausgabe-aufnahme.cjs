@@ -2644,6 +2644,32 @@ async function bildLinsenSelbsttest() {
     klasse("B Leib vor der Linse", leibRot, KN.nahDeckungInSeite, mutante(KN.nahDeckungInSeite, "(LEIB || !leib(obj))", "!leib(obj)", {}));
     if (lauf(KN.nahDeckungInSeite, { ...leibFrage, zielUm: { punkte: [[0.15, -0.25, -0.8]], r: 1.5 } }).jeKlasse.Leib) v.push("B: der Leib am Ziel deckt — er ist das Ziel, nie sein Täter"); // prettier-ignore
     if (lauf(KN.nahDeckungInSeite, { radien: { Laub: 2 }, gw: 48, gh: 27, neu: true }).jeKlasse.Leib) v.push("B: ohne Radius zählt der Leib (die Kamera-Laub-Wand fragt ihn nie)"); // prettier-ignore
+    // S: DIE RÜCKSEITE (A96, W3C WebGPU 2024 cullMode back): das Auge IM Kopf (FrontSide) sieht nur Rückseiten — die GPU zeichnet
+    // nichts, die Deckung ist 0; doppelseitig deckt er ganz. Die Mutante (main: der Strahl zählt jede Seite) ROT, der Nerv
+    // `rueckseiteGezaehlt` meldet sie und schweigt ohne Bruch.
+    const imKopf = (fn) => {
+        cam.position.set(0.15, -0.25, -0.8);
+        scene.updateMatrixWorld(true);
+        try {
+            return lauf(fn, leibFrage);
+        } finally {
+            cam.position.set(0, 0, 0);
+            scene.updateMatrixWorld(true);
+        }
+    };
+    const brueche = [];
+    r._bruchMelden = (s) => brueche.push(s);
+    const rueckRot = (fn) => ((L) => (L.jeKlasse.Leib || 0) > 0 && `das Auge im Kopf (FrontSide) deckt ${JSON.stringify(L.jeKlasse)}`)(imKopf(fn)); // prettier-ignore
+    klasse("S Rückseite", rueckRot, KN.nahDeckungInSeite, mutante(KN.nahDeckungInSeite, "if (!UV.vorn && !me.doppel) continue;", "", {}));
+    if (!brueche.some((s) => s.includes("rueckseiteGezaehlt"))) v.push("S: der Nerv rueckseiteGezaehlt schweigt an der Mutante");
+    const nBruch = brueche.length;
+    imKopf(KN.nahDeckungInSeite);
+    if (brueche.length !== nBruch) v.push(`S: der Nerv feuert ohne Bruch: ${brueche.at(-1)}`);
+    kopf.material.side = T.DoubleSide;
+    const doppelt = imKopf(KN.nahDeckungInSeite).jeKlasse.Leib || 0;
+    if (!(doppelt > 0.9)) v.push(`S: doppelseitig deckt der Kopf von innen nur ${doppelt}`);
+    kopf.material.side = T.FrontSide;
+    delete r._bruchMelden;
     // L: der Leib mit Ziel (w28-ziel-plan) — die volle Messung der Abnahme an derselben Szene, das Haus 30 m fern ist das Blickziel: der
     // Kopf 0,8 m vor der Linse zählt im Vordergrund beim Namen („Leib spieler“ in `vordergrund.leib`), nie in `sicht.deckung`; ohne
     // Ziel zählt er dort wie bisher. Die Mutante (main: der Leib auch mit Ziel in der Sicht) steht ROT in der Sicht.
