@@ -440,7 +440,19 @@ function KERN() {
     // Maßstab einer davon; Umeyama 1991): steht der Entwurf in Metern (Faktor ≤ 2), gilt 1 m = 1 m und nichts wird eingepasst (A71);
     // steht er in Einheiten, hat die Kiste keinen metrischen Anker — Richtung und Ziel der Bühne bleiben, der Abstand folgt dem Umriss
     const buehneEinpassen = (G, BM, BK) => !G && (!BM || !!(BK && BK.einheit));
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen }; // prettier-ignore
+    // (rein) B15d DIE KAMERA DER SEITE IN METERN (Hartley & Zisserman 2004 §6.2: Ort und Blick legen die Kamera bis auf ihr Bild fest):
+    // Auge `o` und Ziel `zp` (m, Rahmen der Welt) → Richtung `az`/`el` (Grad, ab +z), Abstand `d` längs der Achse und Versatz `sx`/`sy`
+    // in der Bildebene um die Mitte `C` des Werks (die Achsen der Kamera nach lookAt mit oben = +y)
+    const kameraSeite = (o, zp, C) => {
+        const u = [o[0] - zp[0], o[1] - zp[1], o[2] - zp[2]], n = Math.hypot(...u); // prettier-ignore
+        if (!(n > 0)) return null;
+        for (let i = 0; i < 3; i++) u[i] /= n;
+        const rn = Math.hypot(u[2], u[0]), re = rn > 1e-9 ? [u[2] / rn, 0, -u[0] / rn] : [1, 0, 0]; // oben × u
+        const ob = [u[1] * re[2] - u[2] * re[1], u[2] * re[0] - u[0] * re[2], u[0] * re[1] - u[1] * re[0]]; // u × re
+        const w = [o[0] - C[0], o[1] - C[1], o[2] - C[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; // prettier-ignore
+        return { az: (Math.atan2(u[0], u[2]) * 180) / Math.PI, el: (Math.asin(Math.max(-1, Math.min(1, u[1]))) * 180) / Math.PI, d: dot(w, u), sx: dot(w, re), sy: dot(w, ob) }; // prettier-ignore
+    };
+    return { lab, kameraSeite, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -674,8 +686,22 @@ async function EINPASSEN(a, K, finde) {
     // A86: 1 m = 1 m gilt nur, wo der Entwurf in Metern steht — K.buehneMass liest die Kiste des Motivs gegen die des Werks, Abstand und
     // Ziel gehen mit k (die Kiste des Werks in der Bildebene: Box3 auf die Achsen der Kamera gelegt)
     const BM = !!BU && BU.abstand > 0;
+    // B15d DIE KAMERA DER SEITE IN METERN (Hartley & Zisserman 2004: 11 Freiheitsgrade, der Maßstab steht, wo die Seite ihre Einheit nennt):
+    // trägt die Bühne `kamera.ort`/`ziel` in Metern (`einheit` der Seite), steht das Auge dort im Rahmen des Werks — Abstand und Ziel
+    // der Bühne zielen auf die Mitte der GANZEN Szene (moos: Stamm 3,2 m, Mitte z −0,96 m), eine vom Rahmen beschnittene Maske ist nie
+    // ein Anker des Maßstabs (moos: das Auge stand 37 statt 21 cm vor dem Fels, Sand und Horizont im Bild)
+    const KS = BM && BU.einheit > 0 && BU.kamera && [BU.kamera.ort, BU.kamera.ziel].every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) ? BU.kamera : null; // prettier-ignore
     let BK = null;
-    if (BM) {
+    if (KS) {
+        const o = new T.Vector3(...KS.ort).applyMatrix4(klon.matrixWorld), zp = new T.Vector3(...KS.ziel).applyMatrix4(klon.matrixWorld); // prettier-ignore
+        const ks = K.kameraSeite(o.toArray(), zp.toArray(), C.toArray());
+        [best.az, best.el, d, sx, sy] = [ks.az, ks.el, ks.d, ks.sx, ks.sy];
+        stelle(best.az, best.el, best.fov, d, sx, sy);
+        const ob = new T.Vector3(0, 1, 0).applyQuaternion(kam.quaternion), quer = (v) => Math.abs(v.x) * gr.x + Math.abs(v.y) * gr.y + Math.abs(v.z) * gr.z; // prettier-ignore
+        const um = Array.isArray(BU.umriss) && BU.umriss.length === 4 ? BU.umriss : null, hw = quer(ob), aw = d > 0 ? hw / (2 * d * Math.tan((best.fov * Math.PI) / 360)) : null; // prettier-ignore
+        // die beschnittene Maske und das Werk enden beide am Rahmen: der Anteil der Bildhöhe ist dort höchstens 1
+        BK = { k: 1, einheit: false, von: "Kamera der Seite in Metern", r: 1, entwurf: null, werk: null, kamera: true, hoeheWerk: hw, anteilWerk: aw == null ? null : BU.maskeGanz ? aw : Math.min(1, aw), anteilEntwurf: um ? um[3] - um[1] : null }; // prettier-ignore
+    } else if (BM) {
         stelle(best.az, best.el, best.fov, BU.abstand, 0, 0);
         const re = new T.Vector3(1, 0, 0).applyQuaternion(kam.quaternion), ob = new T.Vector3(0, 1, 0).applyQuaternion(kam.quaternion), vor = new T.Vector3(0, 0, -1).applyQuaternion(kam.quaternion); // prettier-ignore
         const quer = (v) => Math.abs(v.x) * gr.x + Math.abs(v.y) * gr.y + Math.abs(v.z) * gr.z;
@@ -784,7 +810,7 @@ async function EINPASSEN(a, K, finde) {
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
         // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
-        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, eingepasst: BK.eingepasst > 0 ? +BK.eingepasst.toFixed(2) : null, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, kamera: !!BK.kamera, eingepasst: BK.eingepasst > 0 ? +BK.eingepasst.toFixed(2) : null, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
         seite,
         // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
         // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
@@ -1083,6 +1109,7 @@ function lichtZeile(r) {
 function massZeile(s) {
     const z = (v) => String(v).replace(".", ","), k3 = (a) => a.map(z).join(" × "); // prettier-ignore
     if (!s || !s.von) return "Maß ohne Kiste des Motivs (keine Maske, kein Werk der Seite): 1 m Entwurf = 1 m Werk";
+    if (s.kamera) return `Maß aus der Kamera der Seite in Metern: das Auge steht im Rahmen des Werks dort, wo der Entwurf es hat (Werk ${s.anteilWerk == null ? "—" : z(Math.round(s.anteilWerk * 1000) / 10)} % ↔ Motiv ${s.anteilEntwurf == null ? "—" : z(Math.round(s.anteilEntwurf * 1000) / 10)} % der Bildhöhe)`; // prettier-ignore
     const kiste = `Maß Kiste ${s.von === "Umriss der Maske" ? "der Maske" : "des Werks der Seite"} ${k3(s.entwurf)} E gegen Werk ${k3(s.werk)} m`;
     const ein = s.eingepasst > 0 ? ` (der Abstand am Umriss eingepasst, mal ${z(s.eingepasst)})` : "";
     return s.einheit ? `${kiste}: der Entwurf steht in Einheiten: 1 E = ${z(s.k)} m${ein}` :`${kiste} (Faktor ${z(s.r)}, innerhalb 2): 1 m Entwurf = 1 m Werk`;
@@ -1737,6 +1764,12 @@ function selbsttest() {
     if (!K.buehneEinpassen(null, false, null)) f.push("A86 ohne Bühne: das Einpassen am Umriss fällt aus");
     if (K.buehneEinpassen({ d: 3 }, true, bm(1 / 30)) || K.buehneEinpassen({ d: 3 }, false, null)) f.push("A86 feste Kamera: das Einpassen überschreibt sie");
     if (K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.11, anteilEntwurf: 0.113 } }) !== null) f.push("A86 der Nerv buehneMassHaelt feuert im Band");
+    // B15d die Kamera der Seite in Metern an den Zahlen von moos (CAM_BASE 4,12.2,14 → CAM_LOOK 0,8.6,−6 cm um die Mitte des Felsens):
+    // Az 11,31°, El 10,01°, Auge 20,7 cm; die Mitte liegt unter dem Blick, das Auge steht über ihr (sy > 0)
+    const ks = K.kameraSeite([0.04, 0.122, 0.14], [0, 0.086, -0.06], [0, 0.03, -0.05]);
+    if (!ks || Math.abs(ks.az - 11.31) > 0.05 || Math.abs(ks.el - 10.01) > 0.05 || Math.abs(ks.d - 0.2072) > 0.002) f.push(`B15d die Kamera der Seite: Az ${ks && ks.az} · El ${ks && ks.el} · d ${ks && ks.d} statt 11,31° · 10,01° · 0,207 m`); // prettier-ignore
+    if (ks && (Math.abs(ks.sx) > 0.003 || !(ks.sy > 0.04))) f.push(`B15d die Kamera der Seite: Versatz ${ks.sx} · ${ks.sy} — die Mitte unter dem Blick hebt das Auge nicht`); // prettier-ignore
+    if (K.kameraSeite([1, 1, 1], [1, 1, 1], [0, 0, 0]) !== null) f.push("B15d die Kamera der Seite: Auge auf dem Ziel erfindet eine Richtung");
     if (!/Faktor 0,27 jenseits 2/.test(K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.03, anteilEntwurf: 0.113 } }) || "")) f.push("A86 der Nerv buehneMassHaelt schweigt bei 3 % gegen 11,3 % der Bildhöhe");
     if (!/Kiste der Maske 1,45 × 0,343 E gegen Werk .*1 E = 0,0333 m/.test(massZeile({ ...bm(1 / 30), k: 0.0333, entwurf: [1.45, 0.343], werk: [0.0482, 0.0114] }))) f.push("A86 die Zeile des Maßes nennt nicht Kiste gegen Kiste");
     const d = K.de00([50, 2.6772, -79.7751], [50, 0, -82.7485]);

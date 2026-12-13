@@ -232,6 +232,11 @@ function bodenMoosStart() {
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);
         kuppel.add(tg);
+        // der Rahmen der Kuppel IST der Rahmen des Entwurfs: ihr Ursprung liegt, wo der Entwurf 0 hat (die Mitte des Felsens bei `fels.cz`),
+        // so trifft die Kamera der Seite in Metern (`buehne.json` kamera.ort) dasselbe Auge über demselben Fels
+        const O = new T3.Vector3(POLSTER.x, BEET.y + 0.002, POLSTER.z - K.MOOS_KUPPEL.fels.cz / 100);
+        kuppel.position.copy(O);
+        for (const c of kuppel.children) c.position.sub(O);
         // DER GRUND (B15d): hinter der Kuppel steht der Wald des Entwurfs als Kern-Funktion `K.moosKuppelGrund` je Ecke einer Kugel um
         // das Auge des Entwurfs (`MOOS_KUPPEL.kamera.auge`, cm → m); sie zeigt sich nur einem Auge näher als `GRUND.sicht` an ihrer Mitte
         // (die Sicht `kuppel`), jede andere Sicht und die Welt sehen sie nie (die Szene blendet sie vor dem Ausschnitt).

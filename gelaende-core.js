@@ -8223,7 +8223,8 @@
     // Die Triebe stehen im Raster `MOOS_TRIEB.zelle` 0,3 cm (≈ 11 je cm²): unter der Blattlänge 6–8 mm (FNA Bd. 28, P. commune), die
     // Rosetten schließen die Kuppel. `kamera`/`sonne`: das Auge des Entwurfs (fov 34°, Auge und Ziel relativ zur Mitte des Felsens).
     const MOOS_KUPPEL = Object.freeze({
-        fels: Object.freeze({ rx: 14.5, rz: 10, H: 8.2, rot: 0.3, exp: 0.42, tief: 2.4 }),
+        // cz: die Mitte des Felsens im Rahmen des Entwurfs (`ROCK.cz`, cm) — die Funktion rechnet um die Mitte, das Werk liegt im Rahmen
+        fels: Object.freeze({ cz: -5, rx: 14.5, rz: 10, H: 8.2, rot: 0.3, exp: 0.42, tief: 2.4 }),
         kolonien: 19,
         abstand: 3.2,
         R: Object.freeze([1.8, 4.0]),
