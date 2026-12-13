@@ -1,12 +1,5 @@
 {
   "entwurf": "artifacts/entwurf/motorrad/index.html",
-  "einbau": {
-    "kern": "vehicle-core.js",
-    "name": "MOTORRAD",
-    "studio": "worlds/garage",
-    "buehne": "worlds/garage/entwurf-motorrad.js",
-    "vor": "    // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──"
-  },
   "werk": "vehicle-core.js PRESETS motorrad_supersport | naked | cafe | cruiser | adventure (Stufen s, fx.scheinwerfer)",
   "weg": "Satz -> feld-dsl.js:1203 Op spawn_studio -> feld-dsl.js:2273 _studioStampFor (werkstatt-vorschau.js:901) -> fahrzeug_motorrad_<gattung>",
   "luecken": {
