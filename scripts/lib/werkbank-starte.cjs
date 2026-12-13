@@ -4612,7 +4612,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     rot.push(...AU.himmelUrteil(m, b.vorher ? b.vorher.oben : null));
                     // DIE FESTE POSE (A81 `poseGenommen`): verlangt der Rufer ein Auge (`--px --py --pz` ohne `--wahl`, keine Folge, nicht
                     // die Pose der Schau) und schoss das Bild ein anderes, steht es ROT mit verlangt ↔ genommen — bis hier ging das still
+                    // DAS PLUS (platz3 A92, Fund bee3c417da): `+1.6` ist die Höhe über dem Boden (`boden` im Bild) — Number() las sie absolut
+                    // und nannte 44 m Abweichung, wo das Auge stand; die Höhe des Plus misst die Seite, hier zählt die Ebene
+                    const plus = typeof b.py === "string" && b.py[0] === "+";
                     const fest = [b.px, b.py, b.pz].map(Number);
+                    if (plus && m.pose && m.pose.kamera) fest[1] = +m.pose.kamera[1];
                     const pg = fest.every(Number.isFinite) && b.wahl == null && b.folge == null && !b.schauPose && m.pose && poseGenommen(fest, m.pose.kamera); // prettier-ignore
                     if (pg) rot.push({ schluessel: pg.schluessel, grund: pg.grund }), (o.pose = { verlangt: fest, genommen: m.pose.kamera.map((v) => +v.toFixed(2)) }); // prettier-ignore
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
