@@ -3040,7 +3040,7 @@
             const [u, w, jz] = [H.uhrIst ? H.uhrIst() : null, H.wetterIst ? H.wetterIst() : null, jahrWort(H.jahrIst ? H.jahrIst() : null)];
             for (const id in knoepfe) {
                 const k = knoepfe[id];
-                const an = id === "nackt" ? H.istNackt() : k.dataset.wetter ? id === w : k.dataset.jahr ? id === jz : id in st && Math.abs(st[id] - u) < 1e-6;
+                const an = id === "nackt" ? H.istNackt() : k.dataset.grund ? H.grundIst().wahl === k.dataset.grund : k.dataset.wetter ? id === w : k.dataset.jahr ? id === jz : id in st && Math.abs(st[id] - u) < 1e-6;
                 k.style.borderColor = an ? "var(--h-akzent)" : "";
             }
         };
@@ -3071,6 +3071,24 @@
                 const k = knopf(id, text, "die Mitte des " + text + "s (Phase " + phase + " — Laub, Blüte, Halm und Schnee aus dem Jahr der Welt)", () => H.jahr(phase));
                 k.dataset.jahr = id;
             }
+        // DAS FACH GRUND (A123): die Skala von REAL (die Erde der Welt aus ihrem Gesetz) bis MATRIX (das Raster); der aktive Knopf
+        // noch einmal gedrückt gibt den Grund der Stelle zurück. Feuchte und Bewuchs sind Regler der Erde (`grundDerWahl`).
+        if (H.grund && traegt("grund")) {
+            const titel = { real: "die Erde der Welt aus ihrem Gesetz (Klima, Feuchte, Bewuchs)", pflaster: "das Pflaster (porta Kopfstein)", fliese: "die Fliese (hellbraun, Albedo 0,24)", matrix: "das neutrale Raster der 18-%-Karte (Linien je Meter)" }; // prettier-ignore
+            for (const w of GRUND_WAHL) {
+                const k = knopf("grund-" + w, w[0].toUpperCase() + w.slice(1), "der Grund: " + titel[w], () => H.grund(H.grundIst().wahl === w ? null : w));
+                k.dataset.grund = w;
+            }
+            for (const [r, text] of [["feuchte", "Feuchte"], ["bewuchs", "Bewuchs"]]) {
+                const s = el("input", "h-regler");
+                Object.assign(s, { type: "range", min: 0, max: 1, step: 0.05, title: "der Grund: " + text + " der Erde (0 … 1)" });
+                s.value = H.grundIst().regler[r] || 0;
+                s.dataset.grundRegler = r;
+                s.style.width = "4.5em";
+                s.oninput = () => (H.grund(H.grundIst().wahl || "real", { [r]: +s.value }), marke());
+                z.appendChild(s);
+            }
+        }
         if (H.nackt) knopf("nackt", "Nackt", "die Form allein: jedes Teil in der 18-%-Karte", () => H.nackt(!H.istNackt())).dataset.buehne = "nackt";
         const weltKnopf = () => {
             if (!knoepfe.welt) return;
@@ -3236,6 +3254,21 @@
         const T = wurzel.THREE;
         const szene = o.szene;
         const frage = new URLSearchParams(wurzel.location.search);
+        // der Grund als Wahl (`B.grundSetzen`, `grundDerWahl`): das Wort der Seite schlägt die Erklärung
+        let [grundWahl, grundRoh] = [frage.get("grund") || o.grund || null, null];
+        const grundRegler = {};
+        for (const k of GRUND_REGLER) if (frage.has(k) && Number.isFinite(+frage.get(k))) grundRegler[k] = +frage.get(k);
+        const rasterAn = T.TSL.uniform(0);
+        // die lineare Albedo der Wahl (null: der Boden der Atmosphäre) — dieselbe für das Licht beim Bau und jeden Wechsel
+        const grundFarbe = () => {
+            if (grundWahl && !GRUND_WAHL.includes(grundWahl)) throw new Error(`DIE BÜHNE: der Grund „${grundWahl}“ ist keine Wahl (${GRUND_WAHL.join(" · ")})`); // prettier-ignore
+            const A = B.wirt && B.wirt.constructor;
+            const stelle = grundRoh && A ? grundDerStelle(grundRoh, A) : null;
+            rasterAn.value = grundWahl === "matrix" ? 1 : 0;
+            if (!grundWahl) return stelle;
+            if (grundWahl === "real" && stelle && !Object.keys(grundRegler).length) return stelle;
+            return grundDerWahl(grundWahl, A, grundRegler).farbe;
+        };
         // DER RENDERER DER WELT (takt 32 — worlds/bild): die Bühne lädt den Stamm VOR dem ersten Bau, ihr Wirt legt das Gesetz der
         // Ankunft an den Renderer (`_rendererDerWelt`: das Gerät in den Grenzen des Adapters, Diät, Ansicht, EIN Knoten je Quelle,
         // Schatten-Diät, Erst-Zeichnung) — ohne Vielfach-Abtastung wie die Welt (die Kantenglättung der Welt ist ihre zeitliche Auflösung).
@@ -3304,7 +3337,7 @@
             // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.), und sie ist ein Wert (studio9): EIN Licht für Tag und Nacht
             // (welt-licht `buehne`), mit dem Band der Galaxie des Wirts (sein `an` folgt der Stunde, `bandLegen`) — bis studio9 baute
             // jeder Wechsel über die Dämmerung das Licht und jedes Programm neu
-            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, band: bandDerWelt(), boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
+            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, band: bandDerWelt(), boden: grundFarbe(), raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
             if (heimatStand && heimatStand.leuchten !== undefined) B.welt.leuchtenSetzen(heimatStand.leuchten);
             zielen();
             sonne.shadow.needsUpdate = true;
@@ -4186,6 +4219,8 @@
                     jahrIst: B.jahrIst,
                     nackt: B.nackt,
                     istNackt: B.istNackt,
+                    grund: B.grundSetzen,
+                    grundIst: B.grundIst,
                     steht: () => B.steht,
                 },
                 beiWechsel,
@@ -4194,7 +4229,7 @@
             B.leisteNeu = L.neu;
             return L.z;
         };
-        // DER STAND EINES WERKS AUF DER BÜHNE: der Boden der Bühne (`o.boden`, der Geländeton, auf dem die Welt das Werk setzt;
+        // DER STAND EINES WERKS AUF DER BÜHNE: der Boden der Bühne (die Wahl `o.grund` / `?grund=`, `grundDerWahl`;
         // Vorgabe der Boden der Atmosphäre, die gemessene Welt-Albedo `ATMO_BODEN` — derselbe, den der Rückstrahl liest) an der Null des
         // Werks, die Sonne über ihm, ihr Schatten-Feld um seine Hüllkugel. Die Null: ein gesetztes Werk steht mit seinem Ursprung
         // auf dem Boden (das Haus mit dem Keller im Gelände, der Baum mit den Wurzeln — die Welt setzt es so), ein Werk, das um
@@ -4213,6 +4248,16 @@
                 // DER GRUND TRÄGT DAS LICHT DER WELT (studio12): mit Wirt ist er ein Stoff der Welt (`_leuchtStoff`: der Licht-Pool und
                 // die Licht-Karte, wie jeder Stoff, den eine Schicht selbst baut) — bis hier lag er nachts schwarz unter der Laterne
                 const stoff = new T.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+                // die Wahl MATRIX ist ein Wert (`rasterAn`), kein zweiter Stoff: Linien je Meter, stärker je zehn, im Abstand verblassend
+                const L = T.TSL;
+                const p = L.positionWorld.xz;
+                const linie = (m, w) => {
+                    const q = p.div(m);
+                    const d = L.abs(L.fract(q.sub(0.5)).sub(0.5)).div(L.fwidth(q).mul(w));
+                    return L.float(1).sub(L.min(L.min(d.x, d.y), L.float(1))).mul(L.float(1).sub(L.smoothstep(0.08, 0.4, L.max(L.fwidth(q).x, L.fwidth(q).y))));
+                };
+                const dunkel = L.max(linie(1, 1).mul(0.55), linie(10, 1.6).mul(0.8));
+                stoff.colorNode = L.materialColor.mul(L.float(1).sub(dunkel.mul(rasterAn)));
                 if (B.wirt) B.wirt._leuchtStoff(stoff, null);
                 grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
                 grund.rotation.x = -Math.PI / 2;
@@ -4236,6 +4281,22 @@
             return { mitte: c, rad, null: werk.null };
         };
         B.grund = () => grund;
+        // DER GRUND ALS WAHL (A123, `grundDerWahl`): das Wort der Seite `?grund=real|pflaster|fliese|matrix` (oder `o.grund` der
+        // Erklärung) und die Regler `?waerme= ?regen= ?feuchte= ?bewuchs=`; ohne Wahl trägt die Bühne den Grund der Stelle des Werks
+        // der Welt, sonst den Boden der Atmosphäre. Umstellen ist EIN Wert für Netz und Rückstrahl — kein Neu-Laden.
+        B.grundSetzen = (wahl, regler, roh) => {
+            if (wahl !== undefined) grundWahl = wahl || null;
+            if (roh !== undefined) grundRoh = roh; // `welt.boden` des Werks der Welt ({ art, farbe }), null ohne
+            for (const k in regler || {}) if (GRUND_REGLER.includes(k)) grundRegler[k] = +regler[k];
+            B.welt.bodenSetzen(grundFarbe());
+            if (grund) grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
+            const bruch = grundWahl ? grundHaelt(grundWahl, B.welt.boden, grund ? grund.material.color.toArray() : null) : null;
+            if (bruch && B.wirt && typeof B.wirt._bruchMelden === "function") B.wirt._bruchMelden(bruch);
+            if (B.leisteNeu) B.leisteNeu();
+            sonne.shadow.needsUpdate = true;
+            return B.welt.boden;
+        };
+        B.grundIst = () => ({ wahl: grundWahl, regler: Object.assign({}, grundRegler), farbe: B.welt && B.welt.boden ? B.welt.boden.slice() : null });
         // DIE DICHTE ABTASTUNG (w28-studio-seiten): der Stoff der Welt bindet sein Korn an den Pixel des Schirms (`_mikroRelief`: drei
         // Pixel je Periode) und die Welt löst es über ihre Zeit-Auflösung (TAAU) auf — die Bühne zeichnet ohne sie. Vier Proben je
         // Pixel (Pixel-Verhältnis 2) tragen dieselbe Auflösung: GEMESSEN am Tor „kathedrale" (13.11., feste Pose 1280 × 720,
@@ -4403,6 +4464,42 @@
         if (b.art === "gras") return A.WIESEN_GRUND.farbe.slice();
         if (b.art === "stein") return A._srgbHexLinear(A.Gesetz("porta:STEIN_GESETZ.farbe")[A.Gesetz("porta:STEIN_GESETZ.kopfstein").stein]);
         return Array.isArray(b.farbe) && b.farbe.length === 3 && b.farbe.every((v) => v >= 0 && v <= 1) ? b.farbe.slice() : null;
+    }
+    // DER GRUND ALS WAHL (A123): EINE Skala von REAL bis MATRIX, jede Stufe eine lineare Albedo des Grunds der Bühne — REAL ist die
+    // Erde der Welt aus IHREM Gesetz (gelaende-core `ortErde`: das Klima des Orts hellt oder dunkelt die Erde über ihren Humus), mit
+    // Wärme (°C, Jahresmittel), Regen (mm/Jahr), Feuchte (0 trocken … 1 nass: nasse Erde trägt die halbe Albedo, Twomey, Bohren &
+    // Mergenthaler 1986) und Bewuchs (0 Erde … 1 die Wiese des Gesetzes `mead`) als Reglern; ohne Regler die Heimat. Dazwischen
+    // die Stoffe als Zahlen: das Pflaster (porta STEIN_GESETZ.kopfstein) und die Fliese (hellbraune Dachziegel-Fliese, solare
+    // Reflexion 0,24 nach ASTM C 1549, ORNL Pub24434). MATRIX ist das neutrale Raster der 18-%-Karte. Band der Erde: Post et al.
+    // 2000 (SSSAJ 64): Albedo = 0,069 · Munsell-Value − 0,114 (r² 0,93), Value 2 … 8 → Albedo 0,02 … 0,44 — der Nerv `grundHaelt`.
+    const GRUND_WAHL = ["real", "pflaster", "fliese", "matrix"];
+    const GRUND_REGLER = ["waerme", "regen", "feuchte", "bewuchs"];
+    const FLIESE = [0.32, 0.225, 0.14];
+    const GRUND_BAND_ERDE = [0.069 * 2 - 0.114, 0.069 * 8 - 0.114];
+    function grundDerWahl(wahl, A, R) {
+        R = R || {};
+        if (wahl === "matrix") return { farbe: [0.18, 0.18, 0.18], raster: 1 };
+        if (wahl === "pflaster") return { farbe: grundDerStelle({ art: "stein" }, A), raster: 0 };
+        if (wahl === "fliese") return { farbe: FLIESE.slice(), raster: 0 };
+        if (wahl !== "real") throw new Error(`DIE BÜHNE: der Grund „${wahl}“ ist keine Wahl (${GRUND_WAHL.join(" · ")})`);
+        const GK = wurzel.__gelaendeCore;
+        const H = GK.ortGesetz(null).klimaHeute;
+        const dT = Number.isFinite(R.waerme) ? R.waerme - (H.sommer + H.winter) / 2 : 0;
+        const K = { sommer: H.sommer + dT, winter: H.winter + dT, niederschlagMm: Number.isFinite(R.regen) ? Math.max(0, R.regen) : H.niederschlagMm };
+        const P = GK.ortErde(A.BODEN_FARBE, { ort: { klimaHeute: K } });
+        const klemm = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+        const [nass, wuchs] = [1 - 0.5 * klemm(R.feuchte), klemm(R.bewuchs)];
+        return { farbe: [0, 1, 2].map((i) => (P.dirt[i] + (P.mead[i] - P.dirt[i]) * wuchs) * nass), raster: 0 };
+    }
+    // DER NERV DES GRUNDS: die Erde (REAL) liegt im Band nach Post 2000, und das Netz trägt dieselbe Albedo wie der Rückstrahl
+    // (`B.welt.boden`) — O(1) auf Werten, die die Bühne ohnehin setzt; null, solange er hält, sonst der Satz des Bruchs
+    function grundHaelt(wahl, farbe, netz) {
+        const Y = 0.2126 * farbe[0] + 0.7152 * farbe[1] + 0.0722 * farbe[2];
+        if (wahl === "real" && !(Y >= GRUND_BAND_ERDE[0] && Y <= GRUND_BAND_ERDE[1]))
+            return `GRUND real: Albedo ${Y.toFixed(3)} außer dem Band der Erde ${GRUND_BAND_ERDE.map((v) => v.toFixed(3)).join(" … ")} (Post et al. 2000, 0,069 · V − 0,114, V 2 … 8) — Täter: huelle.js grundDerWahl`; // prettier-ignore
+        if (netz && [0, 1, 2].some((i) => Math.abs(netz[i] - farbe[i]) > 1e-4))
+            return `GRUND ${wahl}: das Netz trägt ${netz.map((v) => v.toFixed(3)).join("/")}, der Rückstrahl ${farbe.map((v) => v.toFixed(3)).join("/")} — Täter: huelle.js B.grundSetzen`; // prettier-ignore
+        return null;
     }
     const SCHAU_AUS_SONNE = (15 * Math.PI) / 180;
     const KAMERA_ZUR_SCHAU = (-35 * Math.PI) / 180;
@@ -5519,7 +5616,7 @@
             szene,
             ziel: o.ziel,
             uhr: frage.has("uhr") ? frage.get("uhr") : "frueh",
-            boden: o.boden,
+            grund: o.grund,
             nachVorbau: () => S.wecke(),
             // kommt die Welt nach dem ersten Licht, steht ihre Sonne woanders: der Teller folgt ihr, solange die Hand die Ansicht
             // nicht nahm
@@ -5630,7 +5727,7 @@
                 S.weltDreh = ww && Number.isFinite(ww.rot) ? ww.rot : null;
                 if (S.weltDreh !== null) teller.rotation.y = S.weltDreh;
                 // ... und auf dem Grund seiner Stelle (`welt.boden`): der Rückstrahl der Bühne färbt die Schattenwand wie dort
-                if (B.welt.bodenSetzen) B.welt.bodenSetzen((ww && grundDerStelle(ww.boden, B.wirt.constructor)) || o.boden || null);
+                B.grundSetzen(undefined, null, (ww && ww.boden) || null);
                 S.stand = B.stelle(g);
                 if (!alt) S.rahmen();
                 const tWerk = jetzt();
