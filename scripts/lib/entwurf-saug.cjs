@@ -2200,6 +2200,60 @@ function einbauKern(src) {
     const kern = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").split("\n").filter((z) => !EINBAU_EXPORT.test(z)).join("\n").replace(/\s+$/, ""); // prettier-ignore
     return { kern, namen: [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]) };
 }
+// (rein) DIE BÜHNE DES ENTWURFS als Modul des Studios (A102): der Text nach KERN-ENDE bis </script> WORTGLEICH in einer Funktion
+// `buehne(wirt)`, die Seite in einem Sandkasten: ihre Importe stehen oben (der Namensraum aus three/webgpu heißt __THREE, die Seite
+// liest ein THREE, dessen WebGPURenderer der Renderer des Wirts ist), die Namen des Kerns liest sie aus dem Namensraum des Spiels
+// (`wirt.kern`, der zahlengleich eingezogene Kern — nie die Abschrift der Seite), document/addEventListener/location sind Attrappen,
+// `window` ist das Fenster der Seite: was sie dort ablegt (window.ZERFALL = {…}), ist ihre Oberfläche. Nichts wird von Hand
+// abgeschrieben (DORA 2019: Durchlaufzeit einer Änderung < 1 h; einbauer2 brauchte 157 Rufe für die Hand-Bühne des Zerfalls).
+function einbauBuehne(src, K, ns, g, kernDatei) {
+    const a = src.indexOf("// KERN-ENDE"), e = src.lastIndexOf("</script>"); // prettier-ignore
+    if (a < 0 || e < a) return { fehler: "keine BÜHNE nach KERN-ENDE" };
+    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "");
+    const importe = [];
+    rumpf = rumpf.replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (importe.push(m), ""));
+    const nsImp = importe.findIndex((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z));
+    if (nsImp < 0) return { fehler: "die Bühne importiert kein `* as THREE from 'three/webgpu'`" };
+    importe[nsImp] = importe[nsImp].replace(/\bTHREE\b/, "__THREE");
+    const frei = new Set(freieNamen(ohneText(nurCode(rumpf))));
+    const namen = K.namen.filter((n) => frei.has(n));
+    const text = [
+        "// DIE BÜHNE DES ENTWURFS " + g + " — GESCHRIEBEN von `werkbank entwurf einbau " + g + "` aus artifacts/entwurf/" + g + "/index.html (BÜHNE nach",
+        "// KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: " + (kernDatei || "?") + " " + ns + " (wirt.kern).",
+        "// buehne({ renderer, kern, suche }) → das Fenster der Seite (ihre Oberfläche, z. B. fenster." + ns + "); die Seite zeichnet auf dem Renderer des Wirts.",
+        ...importe,
+        "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
+        "// DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen",
+        "// mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)",
+        "export async function bauer(wirt) {",
+        "const __stumm = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : __stumm), apply: () => __stumm, construct: () => __stumm, set: () => true }); // prettier-ignore",
+        "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __stumm; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene }); // prettier-ignore",
+        "const gruppe = new __THREE.Group();",
+        "for (const s of __szenen) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);",
+        "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "return { gruppe, fenster };",
+        "}",
+        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts (Licht, Kamera, Linse wie im Entwurf) → ihr Fenster (z. B. fenster." + ns + ")",
+        "export async function buehne(wirt) {",
+        "const __r = wirt.renderer, __init = __r.init;",
+        "__r.init = async function () { __r.init = __init; return __r; }; // der Renderer des Wirts steht schon",
+        "return seite(wirt, { WebGPURenderer: function (o) { if (o && o.antialias) __r.samples = 4; return __r; } });",
+        "}",
+        "async function seite(wirt, tausch) {",
+        "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
+        "const { " + namen.join(", ") + " } = __k;",
+        "const THREE = Object.assign({}, __THREE, tausch);",
+        "const __el = () => ({ value: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {} });",
+        "const document = { body: __el(), getElementById: __el, createElement: __el, querySelector: __el, title: '' };",
+        "const addEventListener = () => {}, location = { search: wirt.suche || '' }, window = Object.create(globalThis);",
+        rumpf.replace(/^\n+|\s+$/g, ""),
+        "return window;",
+        "}",
+        "",
+    ].join("\n");
+    return { text, namen: namen.length, importe: importe.length, zeilen: rumpf.split("\n").length };
+}
 // (rein) der Block zwischen den Marken NS-ANFANG / NS-ENDE — gehört dem Sauger, ein zweiter Lauf schreibt ihn gleich (idempotent)
 function einbauBlock(ns, g, kern, namen) {
     return [
@@ -2407,6 +2461,20 @@ function einbau(g, o = {}) {
     aus.zieht = !aus.fehler.length && !aus.schatten.length && b && b.gleich === b.von && L.art !== "Hand";
     if (aus.zieht && ziel && !o.trocken && L.art !== "gleich") fs.writeFileSync(ziel, L.text);
     aus.geschrieben = !!(aus.zieht && ziel && !o.trocken && L.art !== "gleich");
+    // die Bühne reist im selben Ruf: worlds/<studio>/entwurf-<g>.js, das Studio des Kerns (bindung.json `studio` oder <name>-core.js → worlds/<name>)
+    const studio = bind.studio || (kernDatei ? "worlds/" + path.basename(kernDatei).replace(/-core\.js$|\.js$/, "") : null);
+    // die Bühne liest die Namen des Kerns aus dem Namensraum des Spiels — auch über einer Hand-Fassung (ihr Abstand steht in HAND)
+    if (!aus.fehler.length && !aus.schatten.length && studio && fs.existsSync(path.join(WURZEL, studio))) {
+        const B = einbauBuehne(src, K, ns, g, kernDatei);
+        if (B.fehler) aus.fehler.push("Bühne: " + B.fehler);
+        else {
+            const datei = path.join(WURZEL, studio, "entwurf-" + g + ".js");
+            const alt = fs.existsSync(datei) ? fs.readFileSync(datei, "utf8").replace(/\r/g, "") : null;
+            aus.buehne = { datei: studio + "/entwurf-" + g + ".js", zeilen: B.zeilen, namen: B.namen, importe: B.importe, art: alt === B.text ? "gleich" : alt === null ? "neu" : "erneuert" }; // prettier-ignore
+            if (!o.trocken && alt !== B.text) fs.writeFileSync(datei, B.text);
+            aus.buehne.geschrieben = !o.trocken && alt !== B.text;
+        }
+    }
     aus.ms = Date.now() - t0;
     return aus;
 }
@@ -2425,6 +2493,8 @@ function einbauBericht(r) {
         if (h.beweis) z.push("  HAND ↔ SAUGER zahlengleich " + h.beweis.gleich + " von " + h.beweis.von + (h.beweis.gleich < h.beweis.von ? " — " + h.beweis.pruef.filter((x) => !x.ok).slice(0, 4).map((x) => x.name + ": " + x.ist).join(" · ") : "")); // prettier-ignore
         if (h.lauf) z.push("  HAND " + h.lauf);
     }
+    const bu = r.buehne;
+    if (bu) z.push("  BÜHNE " + bu.datei + " · " + bu.zeilen + " Zeilen wortgleich aus der Seite, " + bu.namen + " Namen aus dem Kern, " + bu.importe + " Importe · " + bu.art + (bu.geschrieben ? " · geschrieben" : "")); // prettier-ignore
     for (const f of r.fehler) z.push("  FEHLT " + f);
     z.push("  " + (r.zieht ? "ZIEHT EIN" : "ZIEHT NICHT EIN"));
     return z.join("\n");
