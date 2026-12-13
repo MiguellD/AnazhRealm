@@ -1598,6 +1598,58 @@ function entwurfEineKamera({ bild, maske, buehne }) {
     }
     return { eine: g.length === 0, gruende: g, mittePx: P && bild ? [Math.round(P[0] * bild.W), Math.round(P[1] * bild.H)] : null };
 }
+// (rein, A86) DIE DECKUNG DES MOTIVS (Everingham et al. 2010, PASCAL VOC, IJCV 88: ein Treffer gilt ab IoU > 0,5): die Maske lehrt die
+// Farben (Rother et al. 2004, GrabCut: Farbmodell aus der Vorgabe, hier k-Mittel 4 im Werk, 6 im Grund, Lab), das Foto wird danach Pixel
+// für Pixel Werk oder Grund — liegt die Maske auf dem Motiv des Fotos, deckt sein Werk die Maske (IoU), aus einer zweiten Kamera nicht.
+// Eingang: rgb (0..255) w × h und m (0/1) im selben Raster → IoU 0..1 (0 ohne Werk oder ohne Grund)
+const ENTWURF_DECKUNG_MIN = 0.5;
+function entwurfDeckung(rgb, w, h, m) {
+    const n = w * h, L = new Float32Array(n * 3), lab = require("./referenz-bogen.cjs").KERN().lab; // prettier-ignore
+    const fI = [], gI = []; // prettier-ignore
+    // das Fenster um die Maske (GrabCut: der Grund ist der Ring um die Vorgabe): Rand je Achse ein Viertel der Kiste, mindestens ein Zehntel
+    // des Bilds — ein heller Boden fern vom Werk (motorrad: Fliesen wie der Lack) zählt nicht gegen die Deckung
+    let x0 = w, y0 = h, x1 = -1, y1 = -1; // prettier-ignore
+    for (let i = 0; i < n; i++) if (m[i]) (x0 = Math.min(x0, i % w)), (x1 = Math.max(x1, i % w)), (y0 = Math.min(y0, (i / w) | 0)), (y1 = Math.max(y1, (i / w) | 0)); // prettier-ignore
+    const rx = Math.max(0.25 * (x1 - x0 + 1), 0.1 * w), ry = Math.max(0.25 * (y1 - y0 + 1), 0.1 * h); // prettier-ignore
+    const drin = (i) => i % w >= x0 - rx && i % w <= x1 + rx && ((i / w) | 0) >= y0 - ry && ((i / w) | 0) <= y1 + ry;
+    for (let i = 0; i < n; i++) if (drin(i)) L.set(lab(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]), 3 * i), (m[i] ? fI : gI).push(i);
+    if (!fI.length || !gI.length) return 0;
+    const d2 = (i, c) => (L[3 * i] - c[0]) ** 2 + (L[3 * i + 1] - c[1]) ** 2 + (L[3 * i + 2] - c[2]) ** 2;
+    const mittel = (idx, k) => {
+        const s0 = [...idx].sort((p, q) => L[3 * p] - L[3 * q]);
+        let z = Array.from({ length: k }, (_, j) => [...L.subarray(3 * s0[Math.floor(((j + 0.5) / k) * s0.length)], 3 * s0[Math.floor(((j + 0.5) / k) * s0.length)] + 3)]); // prettier-ignore
+        for (let it = 0; it < 6; it++) {
+            const s = z.map(() => [0, 0, 0, 0]);
+            for (const i of idx) {
+                let b = 0;
+                for (let j = 1; j < k; j++) if (d2(i, z[j]) < d2(i, z[b])) b = j;
+                (s[b][0] += L[3 * i]), (s[b][1] += L[3 * i + 1]), (s[b][2] += L[3 * i + 2]), s[b][3]++;
+            }
+            z = s.map((v, j) => (v[3] ? [v[0] / v[3], v[1] / v[3], v[2] / v[3]] : z[j]));
+        }
+        return z;
+    };
+    const zW = mittel(fI, 4), zG = mittel(gI, 6), nah = (i, z) => z.reduce((a, c) => Math.min(a, d2(i, c)), Infinity); // prettier-ignore
+    let schnitt = 0, verein = 0; // prettier-ignore
+    for (const i of [...fI, ...gI]) {
+        const p = nah(i, zW) < nah(i, zG) ? 1 : 0;
+        (schnitt += p & m[i]), (verein += p | m[i]);
+    }
+    return verein ? schnitt / verein : 0;
+}
+// der Leser: das Foto (JPEG/PNG-Bytes, referenz-pose bildLesen verkleinert) und die Maske (rgb W × H, weiß = Werk) im Raster des Fotos
+function entwurfDeckungFoto(fotoBuf, maske, W, H) {
+    const b = require("./referenz-pose.cjs").bildLesen(fotoBuf);
+    if (!b || b.fehlt || !b.w) return 0;
+    const m = new Uint8Array(b.w * b.h);
+    for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) m[y * b.w + x] = maske[3 * (Math.min(H - 1, Math.floor(((y + 0.5) * H) / b.h)) * W + Math.min(W - 1, Math.floor(((x + 0.5) * W) / b.w)))] > 127 ? 1 : 0; // prettier-ignore
+    return entwurfDeckung(b.rgb, b.w, b.h, m);
+}
+// DER NERV deckungHaelt (Ratsche, O(1) auf der Deckung, die der Zug ohnehin rechnet): EINE KAMERA heißt, der Umriss der Maske deckt das
+// Motiv im Foto — still ab IoU 0,5, sonst Ort, Wert und Täter
+function deckungHaelt(d, wer = "?") {
+    return d >= ENTWURF_DECKUNG_MIN ? null : `NERV deckung ${wer}: der Umriss der Maske deckt das Motiv im Foto zu ${Math.round(d * 1000) / 10} % · Schwelle ${ENTWURF_DECKUNG_MIN * 100} % (Everingham 2010, PASCAL VOC: IoU > 0,5) · Täter scripts/lib/werkbank-werk-baum.cjs ENTWURF_RAHMEN (die Kamera der Maske ist nicht die des Fotos)`; // prettier-ignore
+}
 // der Leser am Ordner: bild.jpg, maske.png, buehne.json lesen → entwurfEineKamera (+ die Datei des Fotos)
 function entwurfBlaetter(dir, bild = "bild.jpg") {
     const lies = (d) => (fs.existsSync(d) ? fs.readFileSync(d) : null);
@@ -1962,6 +2014,25 @@ function selbsttest() {
     const b2 = entwurfBuehne("motorrad", tmp);
     pruef("A71 der Leser misst nie über zwei Kameras: eine Kamera → Maske und az der Bühne, fremdes Foto → keine Maske, ZWEI KAMERAS in den Lücken", b1 && b1.sicht.maske && b1.sicht.az === -54 && b2 && b2.sicht.maske === null && (b2.sicht.luecken || []).some((l) => /^ZWEI KAMERAS \(das Foto ist nicht das der Bühne/.test(l)), JSON.stringify([b1 && b1.sicht.maske, b2 && b2.sicht.luecken])); // prettier-ignore
     fs.rmSync(tmp, { recursive: true, force: true });
+    // A86 DIE DECKUNG: gleiche Kisten 1, halb verschoben 1/3, fremd 0, ohne Umriss 0; die Mutante STARTSICHT (der Streifen des
+    // Rückzugs, Moos-Teppich 6,5 % des Bilds in einem Band) reißt am Motiv der Seitenmitte, der Nerv feuert, eine Kamera bleibt still
+    {
+        // das Foto: ein grünes Polster (x 20–44, y 18–36) vor hellem Grund mit dunklem Band oben; die Masken im Raster des Fotos
+        const w = 64, h = 48, px = Buffer.alloc(w * h * 3, 200); // prettier-ignore
+        const setze = (x0, y0, x1, y1, f) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) px.set(f, 3 * (y * w + x)); }; // prettier-ignore
+        setze(0, 0, w, 8, [40, 40, 50]);
+        setze(20, 18, 44, 36, [40, 120, 30]);
+        setze(26, 24, 34, 30, [20, 70, 15]); // der Schatten im Polster
+        const maske = (x0, y0, x1, y1) => { const m = Buffer.alloc(w * h * 3); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m.fill(255, 3 * (y * w + x), 3 * (y * w + x) + 3); return m; }; // prettier-ignore
+        const foto = require("./fahrt.cjs").pngRgb(px, w, h);
+        const dEine = entwurfDeckungFoto(foto, maske(20, 18, 44, 36), w, h);
+        const dStreifen = entwurfDeckungFoto(foto, maske(2, 26, 62, 29), w, h);
+        const dFremd = entwurfDeckungFoto(foto, maske(46, 10, 62, 20), w, h);
+        pruef("A86 eine Kamera: die Maske auf dem Polster des Fotos deckt sein Werk ≥ 90 %, der Nerv bleibt still", dEine >= 0.9 && deckungHaelt(dEine, "moos") === null, dEine); // prettier-ignore
+        pruef("A86 Mutante Startsicht: der Streifen des Rückzugs quer durch Polster und Grund deckt < 50 %, der Nerv feuert mit Schwelle und Täter", dStreifen < ENTWURF_DECKUNG_MIN && /NERV deckung moos: .* Schwelle 50 % .*Täter .*ENTWURF_RAHMEN/.test(deckungHaelt(dStreifen, "moos") || ""), dStreifen); // prettier-ignore
+        pruef("A86 eine zweite Kamera neben dem Motiv deckt < 50 %", dFremd < ENTWURF_DECKUNG_MIN, dFremd);
+        pruef("A86 ohne Werk oder ohne Grund keine Deckung (0)", entwurfDeckungFoto(foto, maske(0, 0, 0, 0), w, h) === 0 && entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h) === 0, entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h)); // prettier-ignore
+    }
     pruef("A71 Gegenstand aus neben: …/entwurf/motorrad/bild.jpg → motorrad, ein fremdes Bild → null", entwurfAusNeben(["artifacts\\entwurf\\motorrad\\bild.jpg"]) === "motorrad" && entwurfAusNeben(["referenz/anker/x/bild.jpg"]) === null, entwurfAusNeben(["artifacts/entwurf/motorrad/bild.jpg"])); // prettier-ignore
     pruef("A71 Gegenprobe: gt neben motorrad ist fremd (ROT mit beiden Namen), motorrad_supersport passt", !gegenstandPasst("motorrad", "gt gt vehicle gt") && gegenstandPasst("motorrad", "vehicle motorrad_supersport") && /ENTWURF motorrad neben, die Seite zeigt „gt“.*keine Zahl/.test(entwurfFremd("motorrad", "gt", "motorrad_supersport")) && entwurfFremd("motorrad", "motorrad_cafe", "x") === null, entwurfFremd("motorrad", "gt", "motorrad_supersport")); // prettier-ignore
     const dslG = ["gt", "supersport", "motorrad_cafe", "motorrad_supersport", "probefahrt"];
@@ -2084,7 +2155,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

@@ -362,12 +362,33 @@ function rahmenAbstand(ecken, fov, aspect, rand, near) {
     for (const [x, y, z] of ecken) s = Math.max(s, Math.abs(x) / tH + z, Math.abs(y) / tV + z, (near || 1e-3) * 1.01 + z);
     return s;
 }
+// (rein, A86) DER RAHMEN ZIEHT NUR, WAS DAS BILD DER SEITE HÄLT: ein Rückzug s schrumpft das Werk im Bild auf d/(d+s) (d = Tiefe der
+// Kisten-Mitte); unter 85 % (das Band der Zeile: Anteil der Bildhöhe ± 15 %) ist die Sicht der Seite ein Ausschnitt, den sie so zeigt —
+// der Rahmen bleibt 0, Foto, Maske und Bühne nehmen IHRE Kamera (moos: s 867 cm bei d 109 cm, der Umriss deckte 18 % statt ≥ 50 %;
+// Everingham 2010, PASCAL VOC: IoU > 0,5); aufzug (4,4 m bei 36 m) und motorrad (0,02 m) ziehen wie zuvor
+function rahmenNah(s, ecken) {
+    let d = 0;
+    for (const p of ecken) d -= p[2] / ecken.length;
+    return d > 0 && d / (d + s) < 0.85 ? 0 : s;
+}
 // DER GEMEINSAME RENDER-HAKEN von Foto und Maske (A71): die Schilder (Sprites) treten zurück, das Werk (`__azWerkAus`, derselbe Filter wie
 // die Maske) bestimmt die Kiste, und die Kamera rückt auf ihrer Achse um `rahmenAbstand` zurück — so nehmen Foto und Maske dieselbe Kamera.
 // Der BODEN (`__azBoden`, beide Haken): flach (Höhe < 1/10 der Weite) und mehr als dreimal so weit wie das übrige Werk — das Gelände
 // des Mooses (1 800 cm unter einem Polster von 50 cm) ist Bühne, die Decken des Aufzugs (4,8 m unter einem Turm von 4,8 m) sind Werk
+// (rein, A86) DER SCHNITT AN DER GRÖSSTEN LÜCKE (Jenks 1967, natürliche Brüche): die flachen Kandidaten aufsteigend nach Weite, je mit der
+// Weite des Werks VOR ihm (der Rest samt jedem kleineren Kandidaten) — Boden ist, was über der größten Lücke liegt, und nur über einer
+// Lücke > 3; so bleibt das Polster (50 cm über Sporophyten von 13 cm, Lücke 3,9) Werk und das Gelände (1 800 cm, Lücke 36) Boden
+function bodenAb(stufen) {
+    let luecke = 3;
+    let ab = stufen.length;
+    for (let i = 0; i < stufen.length; i++) {
+        const q = stufen[i][1] > 0 ? stufen[i][0] / stufen[i][1] : Infinity;
+        if (q > luecke) (luecke = q), (ab = i);
+    }
+    return ab;
+}
 const ENTWURF_HAKEN_DA = `if(!window.THREE||!THREE.WebGLRenderer||!window.__azHaken)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden/die Maske greifen nur dort");`; // prettier-ignore
-const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;if(!p)return true}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h]);else rest.union(bx)});if(rest.isEmpty())return B;rest.getSize(wv);const r=Math.max(wv.x,wv.z);for(const[o,h]of kand)if(h>3*r)B.add(o);return B};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const B=__azBoden(sc,werk),kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh&&!B.has(o)&&!__azWerkAus(o,werk))kb.union(bx.setFromObject(o))});if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=R(e,c.fov,c.aspect,0.9,c.near);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
+const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()},N=${rahmenNah.toString()},bodenAb=${bodenAb.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;if(!p)return true}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const B=__azBoden(sc,werk),kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh&&!B.has(o)&&!__azWerkAus(o,werk))kb.union(bx.setFromObject(o))});if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=N(R(e,c.fov,c.aspect,0.9,c.near),e);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
 // `kamera` „x,y,z>tx,ty,tz[,fov]“ und `ohneBoden`: jedes Bild der Seite geht durch THREE.WebGLRenderer.render — dort stellt der Griff
 // die Kamera (Lage, Ziel, Öffnung) und blendet jedes GridHelper-Raster aus; ohne globales THREE meldet die Seite den Fehler, kein stilles Bild
 function entwurfKamera(k) {
@@ -542,6 +563,13 @@ function entwurfSelbsttest() {
     // DER RAHMEN (rein): drin → 0 · seitlich → die Ecke liegt danach genau auf dem Rand 0,9 · hinter der Kamera → vor near
     const tH = Math.tan(Math.PI / 6) * 0.9, sS = rahmenAbstand([[10, 0, -1]], 60, 1, 0.9, 0.1), sH = rahmenAbstand([[0, 0, 5]], 60, 1, 0.9, 0.1); // prettier-ignore
     if (rahmenAbstand([[0, 0, -10], [1, 1, -10]], 60, 1, 0.9, 0.1) !== 0 || Math.abs(10 / (1 + sS) - tH) > 1e-9 || !(sH > 5 && 5 - sH < -0.1)) f.push(`rahmenAbstand: drin/seitlich/hinten ${sS} ${sH}`); // prettier-ignore
+    // A86 der Ausschnitt der Seite steht (moos 867 bei 109 → 0), ein Rückzug im Band zieht (aufzug 4,4 bei 36), hinter der Kamera zieht er immer
+    const kiste = (z) => [[-1, -1, -z], [1, 1, -z]];
+    if (rahmenNah(867, kiste(109)) !== 0 || rahmenNah(4.41, kiste(36)) !== 4.41 || rahmenNah(6, kiste(-5)) !== 6 || rahmenNah(0, kiste(10)) !== 0) f.push(`rahmenNah: Ausschnitt/Band/hinten ${rahmenNah(867, kiste(109))} ${rahmenNah(4.41, kiste(36))}`); // prettier-ignore
+    // DER BODEN (rein, A86): Polster über Sporophyten (Lücke 3,9) bleibt Werk, das Gelände (Lücke 36) ist Boden · Decken gleich weit wie
+    // der Turm → kein Boden · ein einzelner Kandidat 10x → Boden · kein Kandidat → keiner
+    const bMoos = bodenAb([[50, 12.7], [1800, 50]]), bAufzug = bodenAb([[4.8, 4.8], [4.8, 4.8]]), bEin = bodenAb([[100, 2]]), bLeer = bodenAb([]); // prettier-ignore
+    if (bMoos !== 1 || bAufzug !== 2 || bEin !== 0 || bLeer !== 0) f.push(`bodenAb: moos ${bMoos} (soll 1) aufzug ${bAufzug} (soll 2) einer ${bEin} (soll 0) leer ${bLeer} (soll 0)`); // prettier-ignore
     const s = entwurfSeite(h, "cam.z=9");
     const i = s.indexOf("cam.z=9"), j = s.lastIndexOf("</body>"), k = s.indexOf("const cam"); // prettier-ignore
     if (!(i > k && i < j) || !/addEventListener\("load"/.test(s) || !/__sichtFehler/.test(s)) f.push(`die Sicht steht nicht nach der Seite vor </body> im load: ${s}`); // prettier-ignore
@@ -732,9 +760,22 @@ async function entwurfBild(g, wahl = {}) {
             weiss++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); // prettier-ignore
         }
     const ziel = path.dirname(datei);
-    fs.writeFileSync(path.join(ziel, "maske.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
     const r3 = (v) => Math.round(v * 1000) / 1000;
-    bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche: r3(weiss / (px.W * px.H)), umriss: x1 < 0 ? null : [r3(x0 / px.W), r3(y0 / px.H), r3((x1 + 1) / px.W), r3((y1 + 1) / px.H)], ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
+    const umriss = x1 < 0 ? null : [r3(x0 / px.W), r3(y0 / px.H), r3((x1 + 1) / px.W), r3((y1 + 1) / px.H)];
+    // A86 EINE KAMERA HEISST: DER UMRISS DECKT DAS MOTIV (PASCAL VOC, IoU > 0,5). Stand das Foto aus einem früheren Zug und deckt der
+    // Umriss sein Motiv nicht, zeichnet derselbe Zug es in SEINER Sicht neu; deckt er auch das nicht, schreibt der Griff nichts
+    let deck = ES.entwurfDeckungFoto(fotoB, rgb, px.W, px.H);
+    if (deck < ES.ENTWURF_DECKUNG_MIN && !fotoNeu) {
+        const neu = datei.replace(/(\.\w+)$/, "-zug$1");
+        await reiterBild(seite, neu, "das Foto (in der Sicht der Maske)");
+        const nB = fs.readFileSync(neu), d2 = ES.entwurfDeckungFoto(nB, rgb, px.W, px.H); // prettier-ignore
+        if (d2 >= ES.ENTWURF_DECKUNG_MIN) fs.renameSync(neu, datei), Object.assign(foto, ES.bildKopfMass(nB), { sha1: require("crypto").createHash("sha1").update(nB).digest("hex") }), (deck = d2); // prettier-ignore
+        else fs.rmSync(neu, { force: true });
+    }
+    const nerv = ES.deckungHaelt(deck, g);
+    if (nerv) throw new Absage(`ENTWURF ${g} · ZWEI KAMERAS: ${nerv} — keine maske.png, keine buehne.json geschrieben`);
+    fs.writeFileSync(path.join(ziel, "maske.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
+    bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche: r3(weiss / (px.W * px.H)), umriss, ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
     bue.art = art;
     // DIE ECKEN DER WERK-KISTE IM RAHMEN (A71): gezählt wie `werkImRahmen` (|ndc| ≤ 0,95) an der Kamera, die das Bild nahm; `rahmen` sagt,
     // wie weit der Haken sie dafür zurückzog (Einheiten der Seite)
@@ -753,7 +794,7 @@ async function entwurfBild(g, wahl = {}) {
     }
     fs.writeFileSync(path.join(ziel, "buehne.json"), JSON.stringify(bue, null, 1));
     const kopfW = bue.welt ? `\nENTWURF ${g} · IM LICHT DER WELT ${path.relative(root, weltDatei).replace(/\\/g, "/")} · L* in der Maske ${bue.welt.L} · Führung ${bue.welt.fuehrung || "?"} · aus: ${bue.welt.aus.join(" · ") || "kein Licht der Seite"} · Führungslicht der Seite + Tonkurve der Welt` : `\nENTWURF ${g} · IM LICHT DER WELT GERECHNET (${art}: die Tonkurve liegt im Knoten-Graph, kein ShaderChunk) — der Bogen rechnet L* aus den Gliedern`; // prettier-ignore
-    const kopfM = `ENTWURF ${g} · BÜHNE (${art}) az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"} · ECKEN ${bue.ecken.drin}/${bue.ecken.von} im Rahmen (|ndc| max ${bue.ecken.max}, Kamera ${bue.ecken.rahmen > 0 ? `${Math.round(bue.ecken.rahmen * 100) / 100} zurück` : "stand schon"})${kopfW}`; // prettier-ignore
+    const kopfM = `ENTWURF ${g} · BÜHNE (${art}) az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"}, deckt das Motiv im Foto zu ${Math.round(deck * 1000) / 10} % (IoU, Soll ≥ 50 %) · ECKEN ${bue.ecken.drin}/${bue.ecken.von} im Rahmen (|ndc| max ${bue.ecken.max}, Kamera ${bue.ecken.rahmen > 0 ? `${Math.round(bue.ecken.rahmen * 100) / 100} zurück` : "stand schon"})${kopfW}`; // prettier-ignore
     return kopfM;
     })();
     // der Zeuge des Zugs: liegen Foto, Maske und Bühne jetzt aus EINER Kamera? (ohne Bühne gibt es nichts zu vergleichen)
