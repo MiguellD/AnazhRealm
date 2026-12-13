@@ -1283,7 +1283,7 @@ async function studioHalter() {
                 const t = String(d).split(/[\\/]/).filter(Boolean);
                 const idx = path.join(root, "referenz", "anker", t[t.length - 2] || "-", "INDEX.csv");
                 const l = fs.existsSync(idx) ? fs.readFileSync(idx, "utf8").split(/\r?\n/).find((x) => x.startsWith(t[t.length - 1] + ";")) || "" : ""; // prettier-ignore
-                if (l && !/aufgenommen\s+\d{4}|ohne Sonne:/.test(l) && /wikimedia\.org/.test(l)) await require("./referenz.cjs").aufnahmenHolen(root, `${t[t.length - 2]}/${t[t.length - 1]}`).catch((e) => sag(`die Aufnahme der Referenz ${t[t.length - 1]}: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+                if (l && /wikimedia\.org/.test(l) && !require("./referenz.cjs").aufnahmeGilt(l.split(";").pop())) await require("./referenz.cjs").aufnahmenHolen(root, `${t[t.length - 2]}/${t[t.length - 1]}`).catch((e) => sag(`die Aufnahme der Referenz ${t[t.length - 1]}: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
             }
             const zeilen = (b.neben || []).map((d) => {
                 try {
