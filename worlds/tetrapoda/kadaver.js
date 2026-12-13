@@ -248,6 +248,9 @@ function aufbauen() {
   U.inselR.value = 0.02 + 0.12 * d.insel * Math.sqrt(P.masse / 2.4);
   U.halbschatten.value = d.halbschatten;
   welt = { gruppe: g, B, ms: performance.now() - t0, naehe };
+  // das Werk der Reihe (studio tetrapoda reihe --nach 'await kadaverBuehne({...})'): die Gruppe der Bühne mit ihrem Namen
+  g.userData.werk = { kind: 'kadaver', preset: d.gattung, seed: d.saat, add: +d.ADD.toFixed(1), stufe: d.stufeName };
+  window.__g = g;
   tafel();
   return welt;
 }
@@ -310,7 +313,16 @@ function tafel() {
   if (!el) { el = document.createElement('div'); el.id = 'kadaverTafel'; el.style.cssText = 'margin-top:6px;font-family:monospace;font-size:10px;color:#ccaa66'; (document.getElementById('ui') || document.body).appendChild(el); }
   el.textContent = d.gattung + ' · ' + d.stufeName + ' · ' + d.ADD.toFixed(0) + ' ADD · Gelege ' + d.gelege.length + ' · Eier ' + S.eier.gesamt + ' · Maden ' + S.maden.n + ' · Fliegen ' + S.fliegen.n + ' · Haare ' + S.haare.n;
 }
+// DIE BÜHNE FÜR DEN ABZUG DES STUDIOS (STUDIO_POSE, werkbank-studio-ruhe.cjs): solange der Zerfall zeichnet, steht er vorn in
+// __studio.buehnen — die Sicht (ort, ziel, fov) des Halters zeichnet durch Linse, Korn und Tonkurve der Bühne, nie die Szene der Brücke
+const buehne = { renderer, szene: scene, bild(K) {
+  if (!welt) return false;
+  camera.position.copy(K.position); camera.quaternion.copy(K.quaternion); camera.fov = K.fov; camera.updateProjectionMatrix();
+  zeichnen(); return true;
+} };
 function anschalten() {
+  const SB = window.__studio && window.__studio.buehnen;
+  if (SB && SB[0] !== buehne) { const i = SB.indexOf(buehne); if (i >= 0) SB.splice(i, 1); SB.unshift(buehne); }
   if (alt) return;
   alt = { tm: renderer.toneMapping, tb: renderer.toneMappingExposure, sm: renderer.shadowMap.enabled, st: renderer.shadowMap.type, pr: renderer.getPixelRatio(), cs: renderer.outputColorSpace };
   renderer.setAnimationLoop(null);
@@ -320,6 +332,8 @@ function anschalten() {
   const ui = document.getElementById('ui'); if (ui) ui.style.opacity = '0.9';
 }
 function abschalten() {
+  const SB = window.__studio && window.__studio.buehnen, i = SB ? SB.indexOf(buehne) : -1;
+  if (i >= 0) SB.splice(i, 1);
   if (!alt) return;
   if (welt) { welt.gruppe.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); scene.remove(welt.gruppe); welt = null; }
   renderer.toneMapping = alt.tm; renderer.toneMappingExposure = alt.tb; renderer.shadowMap.enabled = alt.sm; renderer.shadowMap.type = alt.st;
