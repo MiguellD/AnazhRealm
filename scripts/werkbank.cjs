@@ -1397,10 +1397,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         await rufe("/akt").catch(() => null);
         const ortB = WERKBANK_NAMEN.briefOrt();
         if (ortB.pose && !a.length && opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null) a.push(...ortB.pose.split(/[,>]/));
-        if (ortB.welt) await WERKBANK_NAMEN.weltReisen(ortB.welt, "bild");
         if (opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
             throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
-        o = await rufe("/bild", bildLast(a));
+        // (A127) amOrt reist an die Welt der Zeile; mit `--wo` fährt es das Bild als Schau zur Uhr des Treffers und bringt Welt und Spieler heim
+        o = await WERKBANK_NAMEN.amOrt(ortB, "bild", bildLast(a));
         stundeZeile(o);
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {

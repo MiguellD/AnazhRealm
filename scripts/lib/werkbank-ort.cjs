@@ -833,7 +833,7 @@ function aufzugFinde(k) {
             gilt: () => anteil,
             schwelle: AUFZUG_SUCHE.kachel,
             sicht: () => sichtVerdeckt(ober, { x: s.x, y: ey, z: s.z }, zielY),
-            tafel: { zeilen: tafel, orte: orte.length, ringe, stufeAm: !!stufeAm },
+            tafel: { zeilen: tafel, orte: orte.length, ringe, stufeAm: !!stufeAm, treffer: o.erde },
         };
     }
     return null;
@@ -922,7 +922,10 @@ function ortFinde(wo, o = {}) {
     if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" || art === "falte" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
     f.wert = ortHaelt(wo, f);
     const s = sichtHaelt(wo, f.sicht());
-    return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0, tafel: f.tafel || null, uhr: f.uhr ?? null }; // prettier-ignore
+    // (A127) die Zeile der Tafel, aus der der Treffer kommt (Kopf + Zeile seiner Erd-Stufe) — das Bild trägt sie neben sich
+    const tz = f.tafel ? aufzugTafelZeilen(f.tafel) : null;
+    const zeile = tz && Number.isInteger(f.tafel.treffer) ? [tz[0], tz[f.tafel.treffer + 2] || tz[1]] : null;
+    return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0, tafel: f.tafel || null, zeile, uhr: f.uhr ?? null }; // prettier-ignore
 }
 
 function ortBefehl(argv, { selbsttestEnde }) {
