@@ -459,7 +459,7 @@
     // (`PLATZ`, Sicht nah), mit `phase("winter")` der Werktisch des Grunds ohne Schnee über 0 °C (Edwards 2015)
     const LAVA_HEIM = Object.freeze({ x: 8, z: 8, luftC: 20 });
     let LAVA_ORT = LAVA_HEIM;
-    const LAVA_ZEH_HALB = 0.505; // halbe Zehenlänge (m), Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen
+    const LAVA_ZEH_HALB = 0.6; // halbe Zehenlänge (m), Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen, der Zeh im Foto 1,2 m
     const lava = (wirt, s, ort) => {
         if (ort) LAVA_ORT = Object.freeze({ ...LAVA_HEIM, ...ort });
         const wk = wirt._wegeKarteEnsure();
