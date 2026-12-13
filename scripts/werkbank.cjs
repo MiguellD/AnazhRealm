@@ -691,6 +691,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // (werkzeug2 A61) eine Bildzeit ohne gemessene Streuung hört die Schreibweise dort, wo sie geschrieben wird
             const streuSatz = B0 === "K" && S.streuHinweis(((((o.schritt || {}).blaetter || {}).K || {}).zeilen) || []);
             if (streuSatz) console.log(streuSatz);
+            // (platz1, A98) die Formen von ZU, die der Lauf noch nicht trägt — an jeder Station, vor dem Bau; ohne sie landet er STUFE
+            const zuS = S.zuSatz(u);
+            if (zuS) console.log(zuS);
             const tor = S.torLuecken(B0, (u && u.fehlt) || []);
             if (tor.length) throw new Absage(`TOR ${B0} (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${tor.length} Lücke${tor.length === 1 ? "" : "n"}, dasselbe Urteil wie \`lande\`; das Blatt steht, reiche nach: ${tor.join(" · ")}`, { hilfe: "" }); // prettier-ignore
             // (platz1 A45 Punkt 2) das bestandene E legt sein Vorher als Geschichte in den Baum — das Nachher erbt es (`blickMitVorher`)
