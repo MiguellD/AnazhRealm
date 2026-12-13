@@ -563,8 +563,8 @@ document.body.appendChild(renderer.domElement);
 await renderer.init();
 
 const scene = new THREE.Scene();
-const hKam = D.hoehe(0, 0, 0.05) + 1.65;
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.08, 140000);
+const hKam = D.hoehe(0, 0, 0.05) + (url.has('ueberGrund') ? +url.get('ueberGrund') : 1.65); // Adresse: Augenhöhe über Grund (m)
+const camera = new THREE.PerspectiveCamera(url.has('fov') ? +url.get('fov') : 38,innerWidth / innerHeight, 0.08, 140000);
 let gier = url.has('gier') ? +url.get('gier') : 0, nick = url.has('nick') ? +url.get('nick') : -7;
 function blick() { camera.position.set(0, hKam, 0); camera.rotation.set(nick * Math.PI / 180, -gier * Math.PI / 180, 0, 'YXZ'); }
 blick();
