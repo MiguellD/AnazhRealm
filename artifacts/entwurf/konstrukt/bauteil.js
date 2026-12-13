@@ -34,7 +34,7 @@
     { name: 'stunde', gruppe: 'WANN', einheit: 'h', wert: 16.4, bereich: [0, 24] },
     { name: 'wetter', gruppe: 'WANN', einheit: '0 klar … 1 bedeckt', wert: 0.15, bereich: [0, 1] },
     { name: 'art', gruppe: 'WAS', wert: 'buche', quelle: 'die Art des Ziels (Wald: buche · eiche · fichte · kiefer)' },
-    { name: 'typ', gruppe: 'WAS', wert: 'boden,wald,tal,zerfall', quelle: 'welche Gesetze gesteckt sind' },
+    { name: 'typ', gruppe: 'WAS', wert: 'boden,hain,wald,tal,zerfall', quelle: 'welche Gesetze gesteckt sind' },
     { name: 'alter', gruppe: 'WAS', einheit: 'h', wert: 34, quelle: 'Alter des Ereignisses am Ziel (Stunden seit dem Tod); <0 = kein Ereignis' },
     { name: 'zahl', gruppe: 'WAS', einheit: 'SDI/SDImax', wert: 0.72, bereich: [0.1, 1] },
     { name: 'kultur', gruppe: 'WAS', wert: '—', quelle: 'kein gesteckter Kern liest sie' },
@@ -44,6 +44,9 @@
     { name: 'gier', gruppe: 'BLICK', einheit: '° von N', wert: 20 },
     { name: 'nick', gruppe: 'BLICK', einheit: '°', wert: -7 },
     { name: 'fov', gruppe: 'BLICK', einheit: '°', wert: 38 },
+    // die Kamera gehört zum Blick: Film (Tonkurve + Sensor) und Belichtung — dieselbe Welt, anders fotografiert
+    { name: 'film', gruppe: 'BLICK', wert: 'aces', bereich: ['aces', 'kleinbild'], quelle: 'aces = ACES-Filmkurve · kleinbild = Neutral-Kurve, Vignette und Korn (dichte)' },
+    { name: 'belichtung', gruppe: 'BLICK', einheit: 'Faktor', wert: 1.3 },
   ];
   function adresse(ueber) {
     const a = {};
@@ -113,7 +116,8 @@
 
   // ---------------------------------------------------------------- 5 · DAS BUDGET
   // Gemessen am Profi-Band: p95 ≤ 33 ms auf dem Standardgerät. Die Zahlen sind der Vertrag, nicht ein Wunsch.
-  const BUDGET = { dreiecke: 9.0e6, aufrufe: 64, msBild: 33, msBauJeBild: 7, msBauSprung: 120 };
+  // 13,5 M: der ganze Hain des dichte-Entwurfs (8,64 M für ein Auge, Entwurf 8,9 ms je Bild) + Zerfall in voller Nähe (1,3 M) + Ferne
+  const BUDGET = { dreiecke: 13.5e6, aufrufe: 64, msBild: 33, msBauJeBild: 7, msBauSprung: 120 };
   // plane(): verteilt das Budget nach Gewicht, Kachel für Kachel von nah nach fern. Ein Gesetz sagt VORHER, was eine Kachel
   // bei dieser Stufe kostet (kosten); passt sie nicht, fällt die Stufe — bis zur Fläche (Stufe 3 = keine Gestalt, der Boden trägt).
   function plane(gesetze, auftraege, budget) {

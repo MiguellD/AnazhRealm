@@ -13,6 +13,7 @@ body.rein #messer{display:none}
 <script src="bauteil.js"></script>
 <script src="stecker/sockel-recht.js"></script>
 <script src="stecker/boden.js"></script>
+<script src="stecker/hain.js"></script>
 <script src="stecker/wald.js"></script>
 <script src="stecker/tal.js"></script>
 <script src="stecker/zerfall.js"></script>
@@ -25,7 +26,7 @@ body.rein #messer{display:none}
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
 const { uniform, vec3, float, mix, max, dot, normalize, smoothstep, exp, positionWorldDirection, positionWorld, cameraPosition, length, fog, min, pow } = T;
-const B = BAUTEIL, SR = SOCKEL_RECHT, GESETZE = ['wald', 'tal', 'zerfall'], BREIT = 1280, HOCH = 960, messer = document.getElementById('messer');
+const B = BAUTEIL, SR = SOCKEL_RECHT, GESETZE = ['hain', 'wald', 'tal', 'zerfall'], BREIT = 1280, HOCH = 960, messer = document.getElementById('messer');
 const such = new URLSearchParams(location.search);
 if (such.has('rein')) document.body.classList.add('rein');
 
@@ -37,8 +38,10 @@ const gesteckt = () => GESETZE.filter(n => String(adr.typ).split(',').includes(n
 
 // ---------------------------------------------------------------- Renderer · Licht · Luft (was der Sockel jedem Gesetz gibt)
 const renderer = new THREE.WebGPURenderer({ antialias: true, logarithmicDepthBuffer: true });
-renderer.setPixelRatio(1); renderer.setSize(BREIT, HOCH);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = such.has('belichtung') ? +such.get('belichtung') : 1.3;
+// Abtastung ist ein Gerät, keine Adresse: ?ss=2 zeichnet 2×2 je Pixel (wie der dichte-Entwurf), sonst 1
+renderer.setPixelRatio(such.has('ss') ? +such.get('ss') : 1); renderer.setSize(BREIT, HOCH);
+// Film und Belichtung stehen im BLICK der Adresse (stimmeFilm)
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
 await renderer.init();
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(adr.fov, BREIT / HOCH, 0.03, 90000);
@@ -46,24 +49,25 @@ camera.rotation.order = 'YXZ';
 const U = {
   uSonne: uniform(new THREE.Vector3(0, 1, 0)), uSonnenFarbe: uniform(new THREE.Color(1, 1, 1)), uHimmel: uniform(new THREE.Color(0.3, 0.4, 0.55)), uGrund: uniform(new THREE.Color(0.1, 0.09, 0.07)),
   uHell: uniform(1), uAuge: uniform(new THREE.Vector3()), uBaumWeit: uniform(150), uWaldT: uniform(0.06), uVerf: uniform(0), uSchattenZiel: uniform(0.7),
+  uHainMitte: uniform(new THREE.Vector2()), uFussY: uniform(0), uImHain: uniform(0), uHain: uniform(new THREE.Vector4(0, 0, 0, -1)),
   uBeta: uniform(3.912 / 85000), uWaldDunst: uniform(0), uDunstFarbe: uniform(new THREE.Color(0.6, 0.68, 0.78)), uWaldLuft: uniform(new THREE.Color(0.50, 0.56, 0.42)),
 };
 // Licht: Sonne (Richtung und Farbe aus dem Sonnen-Gesetz des Bodens) · Himmel/Grund (Halbkugel). direkt = Anteil Sonne (Schatten/Dach), ao = Himmelssicht.
 U.licht = (albedo, n, direkt, ao) => albedo.mul(U.uSonnenFarbe.mul(max(dot(n, U.uSonne), 0).mul(direkt)).add(mix(U.uGrund, U.uHimmel, n.y.mul(0.5).add(0.5)).mul(ao)));
 // Himmel: Rayleigh-Blau zum Zenit, Dunst am Horizont (Weglänge ∝ 1/sin h), Sonnenscheibe und Hof
-scene.backgroundNode = T.Fn(() => {
-  const d = normalize(positionWorldDirection), y = max(d.y, 0.0), weg = float(1).div(y.add(0.04)).min(25.0);
+const himmelOffen = (d) => {
+  const y = max(d.y, 0.0), weg = float(1).div(y.add(0.04)).min(25.0);
   const c = mix(vec3(0.10, 0.25, 0.62), U.uDunstFarbe, float(1).sub(exp(weg.mul(-0.09)))).mul(U.uHell);
   const s = max(dot(d, U.uSonne), 0.0);
   return c.add(U.uSonnenFarbe.mul(pow(s, 900.0).mul(30.0).add(pow(s, 12.0).mul(0.25))));
-})();
+};
 // Luft: Koschmieder (β = 3,912/V) über der Welt + Luftlicht im Bestand (das Wald-Gesetz: grün gefiltertes Dachlicht, V ≈ 0,55 km)
 // Aerosol mit Skalenhöhe (Jahreslauf: aerosolHoehe): der Weg zählt mit der mittleren Höhe des Strahls
 const abstand = length(positionWorld.sub(cameraPosition)), yMitte = cameraPosition.y.add(positionWorld.y).mul(0.5);
 U.uBezugH = uniform(1654); U.uAerosolH = uniform(1600); U.uTalWeit = uniform(1500);
 const dichteLuft = exp(U.uBezugH.sub(yMitte).div(U.uAerosolH)).min(3.0);
-scene.fogNode = fog(mix(U.uDunstFarbe.mul(U.uHell), U.uWaldLuft.mul(U.uHell), min(U.uWaldDunst.mul(400.0), 1.0)),
-  float(1).sub(exp(U.uBeta.mul(abstand).mul(dichteLuft).add(U.uWaldDunst.mul(min(abstand, 160.0))).negate())));
+const nebelOffen = { farbe: mix(U.uDunstFarbe.mul(U.uHell), U.uWaldLuft.mul(U.uHell), min(U.uWaldDunst.mul(400.0), 1.0)),
+  anteil: float(1).sub(exp(U.uBeta.mul(abstand).mul(dichteLuft).add(U.uWaldDunst.mul(min(abstand, 160.0))).negate())) };
 let waldBeta = 3.912 / 550;
 function stimmeLicht() {
   const s = W.sonnenRichtung, f = W.sonnenFarbe, hell = Math.max(0.04, Math.min(1, Math.sin(W.sonne.el) * 3 + 0.1));
@@ -77,16 +81,35 @@ function stimmeLicht() {
 }
 
 // ---------------------------------------------------------------- Stoffe: jedes Gesetz bringt seine, der Sockel gibt Licht und Luft
-const stoffe = {}, stimmer = {};
+const stoffe = {}, stimmer = {}, luefte = [];
 for (const n of ['boden', ...GESETZE]) {
   const g = kerne[n], p0 = g.bauteil.eingang(g.K, adr, W);
   const r = g.bauteil.stoff(THREE, T, W, p0, g.K, U); Object.assign(stoffe, r.stoffe); stimmer[n] = r.stimme;
+  for (const o of r.szene || []) scene.add(o);
+  if (r.luft) luefte.push(r.luft);
 }
+// EINE Luft: steht das Auge im Hain, ist die Luft die des Bestands (Luftlicht unter dem Dach), sonst die offene — dieselbe Formel
+// (Koschmieder), zwei Orte; der Himmel ebenso (durch die Lücken des Dachs oder offen)
+const hl = luefte[0];
+scene.fogNode = hl ? fog(mix(nebelOffen.farbe, hl.farbe, U.uImHain), mix(nebelOffen.anteil, hl.anteil, U.uImHain)) : fog(nebelOffen.farbe, nebelOffen.anteil);
+scene.backgroundNode = T.Fn(() => { const d = normalize(positionWorldDirection); return hl ? mix(himmelOffen(d), hl.himmel(d), U.uImHain) : himmelOffen(d); })();
+// Film: Tonkurve + Belichtung aus dem Blick; „kleinbild“ trägt Vignette und Korn des Sensors (dichte-Entwurf)
+const pipeline = new THREE.RenderPipeline(renderer), szenePass = T.pass(scene, camera), uKorn = uniform(0);
+pipeline.outputNode = T.Fn(() => {
+  const c = szenePass.getTextureNode().toVar(), d = T.screenUV.sub(0.5).mul(T.vec2(1.0, 0.75)), v = mix(float(1), float(1).sub(dot(d, d).mul(0.9)), uKorn);
+  const korn = T.fract(T.sin(dot(T.floor(T.screenUV.mul(T.vec2(2560.0, 1920.0))), T.vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(0.02).mul(uKorn);
+  return T.vec4(c.rgb.mul(v).add(korn), 1);
+})();
+function stimmeFilm() {
+  const kb = adr.film === 'kleinbild'; uKorn.value = kb ? 1 : 0;
+  renderer.toneMapping = kb ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = +adr.belichtung;
+}
+function zeichne() { renderer.info.reset(); pipeline.render(); }
 
 // ---------------------------------------------------------------- Werker (Kerne in Web Workern) · Gedächtnis · Sammler
 const nWerker = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)), werker = [], frei = [], schlange = [], laufend = new Map();
-let jobId = 0; const scheibenMs = [], bauMs = { boden: [], wald: [], tal: [], zerfall: [] };
-for (let i = 0; i < nWerker; i++) { const w = new Worker('werk.js'); w.onmessage = (e) => fertig(w, e.data); werker.push(w); frei.push(w); }
+let jobId = 0; const scheibenMs = [], bauMs = { boden: [], hain: [], wald: [], tal: [], zerfall: [] };
+for (let i = 0; i < nWerker; i++) { const w = new Worker('werk.js' + (such.has('flach') ? '?flach=1' : '')); w.onmessage = (e) => fertig(w, e.data); werker.push(w); frei.push(w); }
 const gedaechtnis = new B.Gedaechtnis(260);
 function verteile() {
   while (frei.length && schlange.length) {
@@ -113,7 +136,7 @@ function fertig(w, m) {
   frei.push(w); const j = laufend.get(m.id); laufend.delete(m.id); verteile();
   if (!j) return;
   scheibenMs.push(...m.scheiben); if (scheibenMs.length > 6000) scheibenMs.splice(0, 3000); bauMs[j.gesetz].push(m.ms);
-  const eintrag = { key: j.key, gesetz: j.gesetz, kachelId: j.kachelId, stufe: j.stufe, objekte: [], sammel: [], dreiecke: 0, aufrufe: 0, ms: m.ms };
+  const eintrag = { key: j.key, gesetz: j.gesetz, kachelId: j.kachelId, stufe: j.stufe, kachel: j.kachel, p: j.p, objekte: [], sammel: [], dreiecke: 0, aufrufe: 0, ms: m.ms };
   for (const t of m.teile) {
     eintrag.dreiecke += B.dreieckeVon(t);
     if (t.art === 'instanzen' && t.sammel) {
@@ -136,10 +159,13 @@ const auge = { x: 0, y: 0, z: 0, yaw: 0, nick: 0 };
 function hfov() { return 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * BREIT / HOCH); }
 function plane() {
   const adrQ = B.zuSuche(adr), a3 = [auge.x, auge.y, auge.z], auftr = [], anwesend = new Set();
+  let hainDa = false;
   for (const n of gesteckt()) {
     const g = { bauteil: kerne[n].bauteil, K: kerne[n].K };
-    const kacheln = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge })) : B.kachelnImSchirm(a3, auge.yaw, hfov(), g.bauteil.kachel, g.bauteil.reichweite);
-    for (const k of kacheln) { const p = g.bauteil.eingang(g.K, adr, W, k); if (!p) continue; auftr.push({ gesetz: g, kachel: k, p, stufeSoll: g.bauteil.stufeFuer(k.dist), bekannt: (st) => { const e = gedaechtnis.m.get(B.schluessel(n, p, k, st)); return e ? { dreiecke: e.dreiecke, aufrufe: e.objekte.length } : null; } }); anwesend.add(g); }
+    const kacheln = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge, fovY: camera.fov * Math.PI / 180 })) : B.kachelnImSchirm(a3, auge.yaw, hfov(), g.bauteil.kachel, g.bauteil.reichweite);
+    if (n === 'hain' && kacheln.length) hainDa = true;
+    for (const k of kacheln) {
+      if (n === 'wald' && hainDa && k.dist < 125) continue; /* die Nähe des Laubwalds ist der Hain (ganzer Kern), die Kacheln tragen die Ferne */ const p = g.bauteil.eingang(g.K, adr, W, k); if (!p) continue; auftr.push({ gesetz: g, kachel: k, p, stufeSoll: g.bauteil.stufeFuer(k.dist), bekannt: (st) => { const e = gedaechtnis.m.get(B.schluessel(n, p, k, st)); return e ? { dreiecke: e.dreiecke, aufrufe: e.objekte.length } : null; } }); anwesend.add(g); }
   }
   const r = B.plane([...anwesend, { bauteil: kerne.boden.bauteil, K: kerne.boden.K }], auftr); konto = r.konto;
   // wo der Planer eine Kachel zur Fläche fallen ließ, trägt ab dort der Boden das Kronendach (sonst: kahle Wiese, wo Wald steht)
@@ -168,6 +194,10 @@ function zeige() {
     for (const o of e.objekte) o.visible = !!an;
     e.vorher = an; e.an = an;
   }
+  let hainAn = null; for (const e of gedaechtnis.m.values()) if (e.gesetz === 'hain' && e.an) hainAn = e;
+  U.uImHain.value = hainAn ? 1 : 0;
+  if (hainAn) { const k = hainAn.kachel, c = hainAn.p.kamera; U.uHainMitte.value.set(k.cx, k.cz); U.uFussY.value = auge.y - c.pos[1]; U.uHain.value.set(k.cx + c.pos[0], k.cz + c.pos[2], c.yaw, 2 * Math.atan(Math.tan(c.fovY / 2) * BREIT / HOCH) / 2 + 0.35); }
+  else U.uHain.value.w = -1;
   for (const [, s] of sammler) s.schmutzig = true;
   if (sprung && schlange.length === 0 && laufend.size === 0 && [sollBoden, ...soll].every(s => gedaechtnis.hat(s.key))) {
     sprung.sek = (performance.now() - sprung.t0) / 1000; sprung.fertig = true; window.__sprungSek = sprung.sek; sprung = null; bildAn = true;
@@ -202,7 +232,7 @@ function kamera() {
   U.uSchattenZiel.value = 0.35 + 0.65 * (1 - (gesteckt().includes('wald') ? STECKER.wald.vorkommen(W.boden.ort(W.ereignisOrt[0], W.ereignisOrt[1])) : 0)) + 0.3;
 }
 function stimme() {
-  stimmeLicht();
+  stimmeLicht(); stimmeFilm();
   for (const n of ['boden', ...GESETZE]) if (stimmer[n]) {
     const g = kerne[n], pk = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge }))[0] : null;
     const p = pk ? g.bauteil.eingang(g.K, adr, W, pk) : g.bauteil.eingang(g.K, adr, W);
@@ -240,7 +270,7 @@ function schleife(t) {
   geh(dt); kamera();
   if (Math.hypot(auge.x - letzterPlan.x, auge.z - letzterPlan.z) > 4 || Math.abs(auge.yaw - letzterPlan.gier) > 0.12 || t - letzterPlan.t > 1500) plane();
   if (t - sammelZeit > 300) { sammle(); sammelZeit = t; }
-  if (bildAn) { renderer.info.reset(); renderer.render(scene, camera); }
+  if (bildAn) zeichne();
   if ((t | 0) % 4 === 0 || !bildAn) zeigeMesser();
   requestAnimationFrame(schleife);
 }
@@ -273,7 +303,7 @@ window.__geh = async (bilder = 300, v = 1.4, dreh = 0) => {
     const a = performance.now(); geh(1 / 30); kamera();
     if (Math.hypot(auge.x - letzterPlan.x, auge.z - letzterPlan.z) > 4 || Math.abs(auge.yaw - letzterPlan.gier) > 0.12) plane();
     if (i % 9 === 0) sammle();
-    renderer.info.reset(); renderer.render(scene, camera); await renderer.backend.device.queue.onSubmittedWorkDone();
+    zeichne(); await renderer.backend.device.queue.onSubmittedWorkDone();
     t.push(performance.now() - a); d.push(renderer.info.render.triangles);
     await new Promise((r) => setTimeout(r, 0));
   }
@@ -281,13 +311,13 @@ window.__geh = async (bilder = 300, v = 1.4, dreh = 0) => {
   return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95), max: Math.max(...t), dreieckeP50: B.quantil(d, 0.5), meter: bilder / 30 * v, offen: z.offen, je: z.je };
 };
 // GPU-Bildzeit im Stand: n Bilder, je auf die GPU gewartet (wie dichte.messe)
-window.__messe = async (n = 30) => { const t = []; for (let i = 0; i < n; i++) { const a = performance.now(); renderer.info.reset(); renderer.render(scene, camera); await renderer.backend.device.queue.onSubmittedWorkDone(); t.push(performance.now() - a); } return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95) }; };
+window.__messe = async (n = 30) => { const t = []; for (let i = 0; i < n; i++) { const a = performance.now(); zeichne(); await renderer.backend.device.queue.onSubmittedWorkDone(); t.push(performance.now() - a); } return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95) }; };
 window.__welt = () => ({ auge: W.auge, ereignis: W.ereignisOrt, geschichte: W.geschichte.bis(W.t), kamera: [auge.x, auge.y, auge.z, auge.yaw, auge.nick] });
 window.__bereit = () => !sprung && bildAn && schlange.length === 0 && laufend.size === 0;
 // Schnappschuss mit Stempel; anker = Pfad zum bild.jpg des Entwurfs → links der Entwurf, rechts der Sockel
 window.__schnapp = async (datei, titel = '', anker = null) => {
   // das Bild im SELBEN Takt wie das Zeichnen greifen: die Leinwand-Textur von WebGPU verfällt nach dem Vorzeigen
-  sammle(); renderer.info.reset(); renderer.render(scene, camera); const bmpV = createImageBitmap(renderer.domElement);
+  sammle(); zeichne(); const bmpV = createImageBitmap(renderer.domElement);
   await renderer.backend.device.queue.onSubmittedWorkDone();
   const bmp = await bmpV, z = zahlen(), c = document.createElement('canvas'), w = anker ? 2 * BREIT : BREIT;
   c.width = w; c.height = HOCH; const g = c.getContext('2d');
@@ -305,6 +335,15 @@ window.__kontakt = async (liste, datei = 'reihe.jpg', spalten = 4) => {
   const zw = 640, zh = 480, c = document.createElement('canvas'), zeilen = Math.ceil(ims.length / spalten); c.width = zw * spalten; c.height = zh * zeilen; const g = c.getContext('2d');
   ims.forEach((im, i) => { const s = Math.min(zw / im.width, zh / im.height), iw = im.width * s, ih = im.height * s; g.drawImage(im, (i % spalten) * zw + (zw - iw) / 2, Math.floor(i / spalten) * zh + (zh - ih) / 2, iw, ih); });
   const r = await fetch('/speichern?datei=' + encodeURIComponent(datei), { method: 'POST', body: c.toDataURL('image/jpeg', 0.88) }); return r.text();
+};
+// Abweichung eines Anker-Paars (links Entwurf, rechts Sockel) in 1/255 je Kanal, im Bildteil über dem Stempel
+window.__ankerAbw = async (datei) => {
+  const im = new Image(); im.src = datei + '?v=' + Date.now(); await im.decode();
+  const w = im.width / 2, h = im.height - 64, c = document.createElement('canvas'); c.width = 320; c.height = 230; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0, w, h, 0, 0, 320, 230); const x = g.getImageData(0, 0, 320, 230).data;
+  g.drawImage(im, w, 0, w, h, 0, 0, 320, 230); const y = g.getImageData(0, 0, 320, 230).data;
+  let s = 0, m = [0, 0, 0], n = x.length / 4; for (let i = 0; i < x.length; i += 4) for (let k = 0; k < 3; k++) { s += Math.abs(x[i + k] - y[i + k]); m[k] += (y[i + k] - x[i + k]) / n; }
+  return { abw: +(s / (n * 3)).toFixed(2), mittelVersatz: m.map((v) => +v.toFixed(1)) };
 };
 window.__vergleich = async (a, b) => { // mittlere absolute Pixel-Abweichung zweier Bilder (0…255)
   const lade = async (s) => { const im = new Image(); im.src = s + '?v=' + Date.now(); await im.decode(); const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 320, 240); return g.getImageData(0, 0, 320, 240).data; };
