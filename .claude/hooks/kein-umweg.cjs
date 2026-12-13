@@ -32,9 +32,10 @@ const WERKBANK = /werkbank\.cjs["']?\s+/.source;
 
 // die Regeln (rein): [Name, trifft(nackt, roh), Grund + Weg]; `welt` heißt: nur verweigert, solange die Tür antwortet
 const REGELN = [
-    ["mess-reihe", (n) => new RegExp(WERKBANK + "(band|gpu-bank|diaet|takt|haenger|runde|ratsche|latenz)\\b").test(n) && !HARMLOS.test(n), "Mess-Reihe. Der Nerv urteilt im Spiel je Bild oder Ereignis; die Zahl fällt aus der Antwort des Tauschs oder aus dem Nerv, oder sie fehlt ehrlich."], // prettier-ignore
+    // (platz2 13.12., A90; Gebot 10: für die Wand der Schreib-Rufe fällt eine alte) die Regel „mess-folge“ fiel in „mess-reihe“: die
+    // Mess-Folge je Boot ist eine Mess-Reihe mit eigenem Eingang, EINE Regel trägt beide; sie verweigerte zuvor schon den blossen Namen
+    ["mess-reihe", (n) => (new RegExp(WERKBANK + "(band|gpu-bank|diaet|takt|haenger|runde|ratsche|latenz)\\b").test(n) || /omen-messfolge\.cjs/.test(n)) && !HARMLOS.test(n), "Mess-Reihe. Der Nerv urteilt im Spiel je Bild oder Ereignis; die Zahl fällt aus der Antwort des Tauschs oder aus dem Nerv, oder sie fehlt ehrlich."], // prettier-ignore
     ["mess-lauf", (n) => new RegExp(WERKBANK + "lauf\\b").test(n) && !HARMLOS.test(n) && !/--buehne\b/.test(n), "Mess-Lauf. Erlaubt ist nur die Bühne (`lauf --buehne …`) für ein Bild."], // prettier-ignore
-    ["mess-folge", (n) => /omen-messfolge\.cjs/.test(n) && !HARMLOS.test(n), "Mess-Folge je Boot. Kein Macher und kein Koordinator fährt eine Mess-Reihe."],
     ["proben-reihe", (n) => /--(proben|runden)\s+\d+|\bABAB\b/.test(n), "Proben-Reihe (ABAB, --proben, --runden). Vorher ↔ nachher nennt der Tausch in seiner Antwort."],
     ["welt-laden", (n) => new RegExp(WERKBANK + "(reload|stop)\\b").test(n) || /\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^|;&]*\/(reload|stop)\b/i.test(n) || /location\.reload/.test(n), "Neu-Laden oder Stop einer LEBENDEN Welt von Hand hält jeden Macher an diesem Gerät minutenlang an. Weg: `werkbank.cjs tausch <dateien>`; nennt der Tausch „kalt“, ist das ein Fund an das Buch (FUND-Zeile), keine Handlung. Eine tote Welt (die Tür antwortet nicht) darfst du heilen: dann geht derselbe Ruf durch.", "welt"], // prettier-ignore
     ["warte-schleife", (n) => /\b(while|until|for)\b[\s\S]*\bdo\b[\s\S]*\bsleep\b/.test(n) || /(\b(while|do|for|foreach|ForEach-Object)\b|\|\s*%)[\s\S]*\{[\s\S]*(\bStart-Sleep\b|\bsleep\b|Thread\]::Sleep\b)/i.test(n), "Warte-Schleife. Der Stoß ist ein Push (`werkbank.cjs wort --warte`); auf einen eigenen Befehl wartest du mit EINEM Ruf und Timeout oder im Hintergrund (run_in_background), nie mit Abfragen im Takt."], // prettier-ignore
@@ -109,6 +110,55 @@ function urteil(cmd, lebt, hand = () => null) {
     return h ? { regel: "hand", grund: h } : null;
 }
 
+// DER HAUPTBAUM GEHÖRT KEINEM MACHER (platz2 13.12., Schlange A90; Saltzer & Schroeder 1975: complete mediation — jeder Zugriff wird
+// geprüft, least privilege — ein Agent schreibt nur, was er braucht): am 13.12. schrieben vier Macher per absolutem Pfad in den Hauptbaum
+// statt in ihren Baum (04:46 referenz.cjs, raum-halter.cjs, entwurf-saug.cjs; 05:29 hand.ps1, brief.cjs, raum-halter.cjs), zweimal brach
+// die Werkbank für alle. Diese Wand sieht jeden Schreib-Ruf (Edit, Write, MultiEdit, NotebookEdit) — settings.json ruft sie nur für Pfade
+// im Hauptbaum (`if: Edit(/**)`), sonst startet kein Prozess. Ein Subagent (agent_id im Eingang) darf dort nur artifacts/ schreiben; die
+// Hauptsitzung des Koordinators bleibt frei. (rein) Eingang, Hauptbaum, Baum-Leser → null = frei, sonst { regel, grund }
+const SCHREIB_WERKZEUG = /^(Edit|Write|MultiEdit|NotebookEdit)$/;
+const posixPfad = (p) => String(p || "").replace(/\\/g, "/").replace(/\/+$/, "");
+function schreibUrteil(ein, heim, baumVon = () => null) {
+    if (!ein || !SCHREIB_WERKZEUG.test(String(ein.tool_name || "")) || !ein.agent_id || !heim) return null;
+    const ti = ein.tool_input || {};
+    const ziel = ti.file_path || ti.notebook_path;
+    if (!ziel) return null;
+    const P = require("path");
+    const h = posixPfad(P.resolve(heim));
+    const z = posixPfad(P.resolve(ein.cwd || heim, String(ziel)));
+    const klein = /^[a-z]:\//i.test(h); // ein Laufwerk heißt Windows: die Schreibweise der Buchstaben trägt keinen Unterschied
+    if (!(klein ? z.toLowerCase() : z).startsWith((klein ? h.toLowerCase() : h) + "/")) return null;
+    const rel = z.slice(h.length + 1);
+    if (/^artifacts\//i.test(rel)) return null;
+    const baum = baumVon(ein);
+    const dort = baum ? `${posixPfad(baum)}/${rel}` : `<dein BAUM aus dem Start-Prompt>/${rel}`;
+    return { regel: "hauptbaum", grund: `Schreib-Ruf eines Machers in den Hauptbaum (${h}). ${rel} gehört dem Koordinator und jeder Werkbank dieses Geräts — ein Bruch dort bricht alle. Schreibe denselben Pfad in DEINEM Baum: ${dort}. Frei bleiben ${h}/artifacts/ und alles außerhalb des Hauptbaums.` }; // prettier-ignore
+}
+// (unrein, ≤ 16 KB von der Platte) der BAUM des Machers aus der ersten Zeile seines Protokolls („… NAME platz2 · BAUM C:/… · ZEILE …“):
+// das Protokoll des Subagenten liegt neben dem der Sitzung (<sitzung>/subagents/agent-<agent_id>.jsonl) oder ist selbst transcript_path
+function baumAusProtokoll(ein) {
+    const P = require("path");
+    const fs = require("fs");
+    const tp = String((ein && ein.transcript_path) || "");
+    if (!tp || !ein.agent_id) return null;
+    const orte = [P.basename(tp).startsWith("agent-") ? tp : null, P.join(P.dirname(tp), P.basename(tp, ".jsonl"), "subagents", `agent-${ein.agent_id}.jsonl`), ein.session_id ? P.join(P.dirname(tp), String(ein.session_id), "subagents", `agent-${ein.agent_id}.jsonl`) : null]; // prettier-ignore
+    for (const ort of orte.filter(Boolean)) {
+        let fd = null;
+        try {
+            fd = fs.openSync(ort, "r");
+            const b = Buffer.alloc(16384);
+            const text = b.toString("utf8", 0, fs.readSync(fd, b, 0, b.length, 0));
+            const m = /\bBAUM\s+((?:[A-Za-z]:)?[^\s"·]+)/.exec(text.split("\n")[0]);
+            if (m) return m[1].replace(/\\\\/g, "/").replace(/[.,;]+$/, "");
+        } catch {
+            /* dieser Ort trägt kein Protokoll — der nächste */
+        } finally {
+            if (fd !== null) fs.closeSync(fd);
+        }
+    }
+    return null;
+}
+
 function selbsttest() {
     const ja = () => true;
     const nein = () => false;
@@ -131,7 +181,7 @@ function selbsttest() {
         ["node scripts/werkbank.cjs folge --von origin/welt --port 4496 --takt 15", ja, null],
         ["node scripts/werkbank.cjs tausch stamm/koerper-leib.js --aus . --port 4496", ja, null],
         ["node scripts/werkbank.cjs band --ort dorf --proben 20", ja, "mess-reihe"],
-        ["node scripts/omen-messfolge.cjs --boots 3", ja, "mess-folge"],
+        ["node scripts/omen-messfolge.cjs --boots 3", ja, "mess-reihe"],
         ["for f in a b; do timeout 5 curl -s http://x/$f; done", ja, null],
         ["while ($true) { node x.js; Start-Sleep -Seconds 30 }", ja, "warte-schleife"],
         ['"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --enable-unsafe-webgpu', ja, "kopflos"],
@@ -199,14 +249,61 @@ function selbsttest() {
             require("fs").rmSync(eb, { recursive: true, force: true });
         }
     }
+    // (platz2, A90) DER HAUPTBAUM GEHÖRT KEINEM MACHER: der echte Eingang eines Subagenten mit seinem Protokoll an der Platte — sein
+    // Schreib-Ruf auf scripts/ des Hauptbaums wird verweigert und nennt denselben Pfad in SEINEM Baum; artifacts/, sein eigener Baum, die
+    // Hauptsitzung (ohne agent_id), ein Lese-Ruf und ein Bash-Ruf bleiben frei; Antwort ≤ 50 ms (Nielsen 1993: 0,1 s gilt als sofort)
+    const S = [];
+    {
+        const P = require("path");
+        const F3 = require("fs");
+        const tmp = F3.mkdtempSync(P.join(require("os").tmpdir(), "kein-umweg-schreib-"));
+        try {
+            const heim = P.join(tmp, "Hauptbaum");
+            const sitzung = P.join(tmp, "projekt", "s1.jsonl");
+            F3.mkdirSync(P.join(tmp, "projekt", "s1", "subagents"), { recursive: true });
+            F3.writeFileSync(sitzung, "{}\n");
+            const zeile = { agentId: "a1", type: "user", message: { role: "user", content: "Lies zuerst … NAME platz9 · BAUM C:\\Users\\x\\AnazhRealm-platz9 · ZEILE A90" } }; // prettier-ignore
+            F3.writeFileSync(P.join(tmp, "projekt", "s1", "subagents", "agent-a1.jsonl"), JSON.stringify(zeile) + "\n{}\n");
+            const ein = (tool, datei, mehr = {}) => ({ tool_name: tool, tool_input: { file_path: datei }, cwd: heim, session_id: "s1", transcript_path: sitzung, agent_id: "a1", agent_type: "champion", ...mehr }); // prettier-ignore
+            const S2 = [
+                // [Eingang, erwartete Regel oder null]
+                [ein("Edit", P.join(heim, "scripts", "lib", "brief.cjs")), "hauptbaum"],
+                [ein("Write", P.join(heim, "scripts", "hand.ps1").replace(/\\/g, "/").toUpperCase()), "hauptbaum"],
+                [ein("NotebookEdit", undefined, { tool_input: { notebook_path: "stamm/x.ipynb" } }), "hauptbaum"],
+                [ein("Write", P.join(heim, "artifacts", "meister-0812", "fuenf", "fuenf-platz9-A90.txt")), null],
+                [ein("Edit", "C:/Users/x/AnazhRealm-platz9/scripts/lib/brief.cjs"), null],
+                [ein("Edit", P.join(heim, "scripts", "lib", "brief.cjs"), { agent_id: undefined, agent_type: undefined }), null],
+                [ein("Read", P.join(heim, "scripts", "lib", "brief.cjs")), null],
+                [{ tool_name: "Bash", tool_input: { command: "git status" }, agent_id: "a1" }, null],
+            ];
+            for (const [e, soll] of S2) {
+                const t0 = process.hrtime.bigint();
+                const u = schreibUrteil(e, heim, baumAusProtokoll);
+                const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+                S.push(soll);
+                if ((u ? u.regel : null) !== soll) rot.push(`schreibUrteil ${e.tool_name} ${JSON.stringify(e.tool_input).slice(0, 60)} → ${u ? u.regel : "frei"}, Soll ${soll || "frei"}`); // prettier-ignore
+                if (ms > 50) rot.push(`schreibUrteil kostete ${ms.toFixed(1)} ms > 50 ms`);
+                if (u && !u.grund.includes("C:/Users/x/AnazhRealm-platz9/")) rot.push(`die Absage nennt den Baum des Machers nicht: ${u.grund.slice(0, 160)}`);
+            }
+            // ohne Protokoll nennt die Absage den BAUM aus dem Start-Prompt, sie verweigert trotzdem (kein stiller Durchgang)
+            const ohne = schreibUrteil(ein("Edit", P.join(heim, "scripts", "x.cjs"), { transcript_path: P.join(tmp, "fehlt.jsonl") }), heim, baumAusProtokoll); // prettier-ignore
+            if (!ohne || !/<dein BAUM aus dem Start-Prompt>\/scripts\/x\.cjs/.test(ohne.grund)) rot.push(`ohne Protokoll ging der Schreib-Ruf durch: ${JSON.stringify(ohne)}`); // prettier-ignore
+            S.push("hauptbaum");
+        } finally {
+            F3.rmSync(tmp, { recursive: true, force: true });
+        }
+        // die Mutante „Hauptsitzung gleich Macher“: ohne den Blick auf agent_id verweigerte die Wand den Koordinator
+        if (schreibUrteil({ tool_name: "Edit", tool_input: { file_path: "C:/H/scripts/a.cjs" } }, "C:/H")) rot.push("die Hauptsitzung des Koordinators wird verweigert");
+        S.push(null);
+    }
     // die Mutante: eine Wand, die nichts verweigert, fällt an den Fällen mit Soll-Regel durch
-    const stumm = F.filter(([, , soll]) => soll).length;
+    const stumm = F.filter(([, , soll]) => soll).length + S.filter(Boolean).length;
     if (stumm < 10) rot.push(`nur ${stumm} verweigernde Fälle — die Mutante „verweigert nie“ bliebe fast unbemerkt`);
     if (rot.length) {
         console.error("kein-umweg --selbsttest ROT (" + rot.length + "):\n  " + rot.join("\n  "));
         process.exit(1);
     }
-    console.log(`kein-umweg --selbsttest GRÜN: ${F.length} Fälle, davon ${stumm} verweigert, ${F.length - stumm} frei`);
+    console.log(`kein-umweg --selbsttest GRÜN: ${F.length + S.length} Fälle, davon ${stumm} verweigert, ${F.length + S.length - stumm} frei (Schreib-Rufe ${S.length}, davon ${S.filter(Boolean).length} verweigert)`); // prettier-ignore
 }
 
 if (process.argv.includes("--selbsttest")) selbsttest();
@@ -226,7 +323,9 @@ else {
         try {
             const ein = JSON.parse(Buffer.concat(teile).toString("utf8").replace(/^﻿/, "") || "{}");
             const cmd = String((ein.tool_input && ein.tool_input.command) || "");
-            const u = cmd ? urteil(cmd, weltLebt, (c) => handVorDemRuf(c, String(ein.cwd || process.cwd()))) : null;
+            // der Hauptbaum ist der Baum dieses Hakens (settings.json ruft ihn als ${CLAUDE_PROJECT_DIR}/.claude/hooks/…)
+            const heim = process.env.CLAUDE_PROJECT_DIR || require("path").resolve(__dirname, "..", "..");
+            const u = SCHREIB_WERKZEUG.test(String(ein.tool_name || "")) ? schreibUrteil(ein, heim, baumAusProtokoll) : cmd ? urteil(cmd, weltLebt, (c) => handVorDemRuf(c, String(ein.cwd || process.cwd()))) : null; // prettier-ignore
             if (u)
                 process.stdout.write(
                     JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `KEIN UMWEG (${u.regel}): ${u.grund}` } }),
