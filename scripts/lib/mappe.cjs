@@ -1051,6 +1051,14 @@ ${serieSektion(soll, rel)}
 // zweite unbeabsichtigte Inkonsistenz zwischen Klonen ein Fehler — Mappe und `lande` rechneten das Urteil an zwei Stellen, die Mappe
 // trug keines). Cooper 1990: am Tor genau EIN Urteil. (liest Bilder, Heim, Brief-Buch) `s` der Stand des Machers, o = { akt (der Stand der
 // Tür, sonst `s`), tuer, rotZuerst, briefUm (sonst `laufSeit`), sollZeile (sonst `landeSoll`) } → das Urteil von `urteilDerTuer` | null
+// (platz3, A62; FUND f585098556) DIE DATEIEN DES LAUFS (zwei git-Rufe): der Kopf gegen die Linie (`origin/welt...HEAD`) und der Baum gegen
+// den Kopf — der Leser ist `landeUrteil` (schritt.cjs `kopfOhneWelt`); liest git nicht, null (das Urteil verlangt dann den Tausch wie bisher)
+function kopfDateien(root) {
+    const g = (k) => { try { return require("child_process").execFileSync("git", ["--no-optional-locks", "-C", root, ...k], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }); } catch { return null; } }; // prettier-ignore
+    const a = g(["diff", "--name-only", "origin/welt...HEAD"]);
+    const b = g(["diff", "--name-only", "HEAD"]);
+    return a == null || b == null ? null : [...new Set(`${a}\n${b}`.split("\n").map((x) => x.trim()).filter(Boolean))];
+}
 let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen
 function mappeUrteil(root, autor, s, o = {}) {
     const S = require("./schritt.cjs");
@@ -1062,6 +1070,7 @@ function mappeUrteil(root, autor, s, o = {}) {
         } catch (e) {
             console.log(`URTEIL · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
         }
+    u.kopfDateien = o.kopfDateien !== undefined ? o.kopfDateien : kopfDateien(root); // (platz3 A62) ohne Buch der Welt kein Tausch zu messen
     if (!s || s.vererbtAn || u.rotZuerst) return S.urteilDerTuer(akt, autor, o.tuer, [], null, u); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
     let rot = [];
     try {
@@ -2165,4 +2174,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { gegenstandImPaar, weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
+module.exports = { kopfDateien, gegenstandImPaar,weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
