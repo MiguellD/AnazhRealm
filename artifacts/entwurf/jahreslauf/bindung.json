@@ -1,5 +1,6 @@
 {
   "entwurf": "jahreslauf",
+  "einbau": { "kern": "phyto-jahr.js", "name": "JAHRESLAUF" },
   "parameter": {
     "breite": {
       "art": "welt",
