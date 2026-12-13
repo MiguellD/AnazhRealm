@@ -820,7 +820,7 @@ async function studioHalter() {
         // window.__g; legte `--nach` keins, verweigert sie beim Namen — nie die Kamera der Bühne unter dem Namen des Werks
         if (R.nach && !(R.sichten && R.sichten.length) && !ohneWerk) {
             const s = await werte(studioSeiteDesWerks(R.fov)).catch(() => null);
-            if (s && s.ort) sichten = [{ name: "seite", ort: s.ort, ziel: s.ziel }];
+            if (s && s.ort) sichten = [{ name: "seite", ort: s.ort, ziel: s.ziel, fov: s.fov || null }];
             else (sichten = []), o.fehler.unshift(STUDIO_SEITE_OHNE_WERK);
         }
         // das Nachher bleibt als Leinwand in der Seite (STUDIO_POSE `merke`); nur die Seite ohne Pose reist als PNG
@@ -829,7 +829,7 @@ async function studioHalter() {
             try {
                 if (!v.ort) nachher[v.name] = await ruhigesBild(6, "image/jpeg").then((rb) => ((o.mitte = o.mitte || rb.mitte), { b64: rb.png.toString("base64"), art: "image/jpeg" })); // JPEG: der Kodierer der Seite steht am Haupt-Faden der Welt — ein PNG der vollen Leinwand kostet ihn ein Mehrfaches
                 else {
-                    const p = await ruf(STUDIO_POSE, { ort: v.ort, ziel: v.ziel, fov: R.fov || null, merke: v.name });
+                    const p = await ruf(STUDIO_POSE, { ort: v.ort, ziel: v.ziel, fov: v.fov || R.fov || null, merke: v.name });
                     if (p.fehlt) throw new Error(p.fehlt);
                     nachher[v.name] = { sicht: v.name };
                 }
