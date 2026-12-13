@@ -65,21 +65,23 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
   var KC_RUMPF = 0.444, KC_OBER = 0.215, KC_UNTER = 0.157, KC_FUSS = 0.286, KC_OARM = 0.167, KC_UARM = 0.122, KC_TASCHE = 0.3;
   // das Haar in drei Längen (der Entwurf schnitt es im Pixel: die Stirn frei, der Nacken je Länge) — hier je Länge die Form geschnitten
   var HAAR_L = [0.06, 0.6, 0.9];
-  function haarForm(hl) {
-    var dm = [0.395, 0.53 + hl * 0.25, 0.475], off = [0, 0.06 - hl * 0.22, -0.06], unten = -0.08 + (-0.95 + 0.08) * hl;
-    return form().ell(12, 9, function (c) { var y = off[1] + c[1] * dm[1], z = off[2] + c[2] * dm[2]; return (z > 0.08 && y < 0.3) || y < unten; }).geo();
+  function haarForm(hl, k) {
+    k = k || 1; var dm = [0.395, 0.53 + hl * 0.25, 0.475], off = [0, 0.06 - hl * 0.22, -0.06], unten = -0.08 + (-0.95 + 0.08) * hl;
+    return form().ell(Math.max(5, Math.round(12 * k)), Math.max(4, Math.round(9 * k)), function (c) { var y = off[1] + c[1] * dm[1], z = off[2] + c[2] * dm[2]; return (z > 0.08 && y < 0.3) || y < unten; }).geo();
   }
   // die Teile: Name, Form, Rauheit (der Entwurf), wie viele je Mensch
-  function teile() {
+  // k: die Stufe der Form (1 der Entwurf; < 1 die ferne Stufe: weniger Ecken je Ring und Ringe je Kappe, dieselben Maße) 
+  function teile(k) {
+    k = k || 1; var s = function (n) { return Math.max(3, Math.round(n * k)); }, c = function (n) { return n ? Math.max(1, Math.round(n * k)) : 0; };
     var T = [
-      ['becken', form().ell(10, 7).geo(), 0.85, 1], ['rumpf', form().tube(12, [0, 0.12, 0.32, 0.58, 0.8, 1], [1, 1, 0.94, 0.82, 0.84, 0.9], 3, 0, 0.35, KC_RUMPF).geo(), 0.85, 1],
-      ['hals', form().tube(8, [0, 1], [1, 1], 0, 0, 1, 0).geo(), 0.85, 1], ['kopf', form().ell(12, 9).geo(), 0.5, 1],
-      ['haar0', haarForm(HAAR_L[0]), 0.42, 1], ['haar1', haarForm(HAAR_L[1]), 0.42, 1], ['haar2', haarForm(HAAR_L[2]), 0.42, 1],
-      ['ober', form().tube(8, [0, 0.45, 1], [1, 0.86, 0.66], 2, 2, 1, KC_OBER).geo(), 0.85, 2], ['unter', form().tube(8, [0, 0.28, 1], [1, 0.97, 0.56], 2, 2, 1, KC_UNTER).geo(), 0.85, 2],
-      ['fuss', form().tube(6, [0, 1], [1, 0.85], 2, 2, 1, KC_FUSS).geo(), 0.45, 2],
-      ['oarmA', form().tube(7, [0, 0.4, 0.42], [1, 0.9, 0.9], 2, 0, 1, KC_OARM).geo(), 0.85, 2], ['oarmB', form().tube(7, [0.42, 0.43, 1], [0.9, 0.9, 0.76], 0, 2, 1, KC_OARM).geo(), 0.85, 2],
-      ['uarm', form().tube(7, [0, 0.5, 0.7, 0.72], [1, 0.86, 0.7, 0.767], 2, 0, 1, KC_UARM).geo(), 0.85, 2], ['hand', form().tube(7, [0.72, 0.73, 1], [0.767, 0.8, 0.62], 0, 2, 1, KC_UARM).geo(), 0.6, 2],
-      ['rock', form().tube(12, [0, 1], [1, 1.38], 0, 0, 1, 0).geo(), 0.8, 1], ['tasche', form().tube(4, [0, 1], [1, 1], 1, 1, 0.3, KC_TASCHE, Math.PI / 4, 1.4142).geo(), 0.5, 1],
+      ['becken', form().ell(s(10), s(7)).geo(), 0.85, 1], ['rumpf', form().tube(s(12), [0, 0.12, 0.32, 0.58, 0.8, 1], [1, 1, 0.94, 0.82, 0.84, 0.9], c(3), c(0), 0.35, KC_RUMPF).geo(), 0.85, 1],
+      ['hals', form().tube(s(8), [0, 1], [1, 1], c(0), c(0), 1, 0).geo(), 0.85, 1], ['kopf', form().ell(s(12), s(9)).geo(), 0.5, 1],
+      ['haar0', haarForm(HAAR_L[0], k), 0.42, 1], ['haar1', haarForm(HAAR_L[1], k), 0.42, 1], ['haar2', haarForm(HAAR_L[2], k), 0.42, 1],
+      ['ober', form().tube(s(8), [0, 0.45, 1], [1, 0.86, 0.66], c(2), c(2), 1, KC_OBER).geo(), 0.85, 2], ['unter', form().tube(s(8), [0, 0.28, 1], [1, 0.97, 0.56], c(2), c(2), 1, KC_UNTER).geo(), 0.85, 2],
+      ['fuss', form().tube(s(6), [0, 1], [1, 0.85], c(2), c(2), 1, KC_FUSS).geo(), 0.45, 2],
+      ['oarmA', form().tube(s(7), [0, 0.4, 0.42], [1, 0.9, 0.9], c(2), c(0), 1, KC_OARM).geo(), 0.85, 2], ['oarmB', form().tube(s(7), [0.42, 0.43, 1], [0.9, 0.9, 0.76], c(0), c(2), 1, KC_OARM).geo(), 0.85, 2],
+      ['uarm', form().tube(s(7), [0, 0.5, 0.7, 0.72], [1, 0.86, 0.7, 0.767], c(2), c(0), 1, KC_UARM).geo(), 0.85, 2], ['hand', form().tube(s(7), [0.72, 0.73, 1], [0.767, 0.8, 0.62], c(0), c(2), 1, KC_UARM).geo(), 0.6, 2],
+      ['rock', form().tube(s(12), [0, 1], [1, 1.38], c(0), c(0), 1, 0).geo(), 0.8, 1], ['tasche', form().tube(4, [0, 1], [1, 1], c(1), c(1), 0.3, KC_TASCHE, Math.PI / 4, 1.4142).geo(), 0.5, 1],
     ];
     var o = {};
     T.forEach(function (t) { o[t[0]] = { geo: t[1], rauh: t[2], je: t[3], tris: t[1].index.count / 3 }; });
@@ -469,7 +471,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
   }
 
   // ---------------------------------------------------------------- der Takt: Orte zur Zeit, die Menschen im Blick, ihre Glieder
-  var _kugel = new V.Sphere(), _pv = new V.Matrix4(), _inv = new V.Matrix4();
+  var _kugel = new V.Sphere(), _pv = new V.Matrix4(), _inv = new V.Matrix4(), _kp = new V.Vector3();
   function takt(dt) {
     var K = KREUZUNG; if (!K.an) return false;
     var t0 = performance.now();
@@ -478,17 +480,21 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     // der Blick ist die Kamera, die zuletzt zeichnete (die Bühne, eine gesetzte Pose der Werkbank) — nie eine gedachte
     var kam = K.kamera || camera; kam.updateMatrixWorld(); K.gr.updateMatrixWorld();
     _pv.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse).multiply(K.gr.matrixWorld); K.frustum.setFromProjectionMatrix(_pv, kam.coordinateSystem);
-    var T = K.teile, name; for (name in T) T[name].n = 0;
-    var sicht = 0;
+    var T = K.teile, Tf = K.fern, name; [T, Tf].forEach(function (X) { if (X) for (var nm in X) X[nm].n = 0; });
+    // DIE STUFE NACH DER GRÖSSE AM SCHIRM: die Höhe des Menschen in Pixeln (H · f ÷ Abstand, f = halbe Bildhöhe ÷ tan(fov/2)); unter
+    // ernPx trägt ihn die ferne Form (dieselben Glieder, weniger Ecken) — die Kosten folgen dem Schirm, nie der Zahl der Menschen
+    K.gr.worldToLocal(_kp.setFromMatrixPosition(kam.matrixWorld)); var fPx = 0.5 * STUDIO.buehne.renderer.domElement.height / Math.tan((kam.fov || 46) * Math.PI / 360);
+    var sicht = 0, fern = 0;
     for (var i = 0; i < K.leute.length; i++) { var q = K.leute[i]; _kugel.center.set(q.x, q.p.H * 0.5, q.z); _kugel.radius = q.p.H * 1.2;
-      if (!K.alle && !K.frustum.intersectsSphere(_kugel)) continue; leib(q, T);
+      if (!K.alle && !K.frustum.intersectsSphere(_kugel)) continue;
+      var px = q.p.H * fPx / Math.max(0.1, Math.hypot(q.x - _kp.x, q.p.H * 0.5 - _kp.y, q.z - _kp.z)), weit = Tf && px < K.fernPx; if (weit) fern++; leib(q, weit ? Tf : T);
       if (K.blob) { var ba = K.blob.instanceMatrix.array, bo = 16 * sicht, bs = 0.36 * q.p.H; ba.fill(0, bo, bo + 16); ba[bo] = bs; ba[bo + 5] = 1; ba[bo + 10] = bs; ba[bo + 12] = q.x; ba[bo + 13] = 0.012; ba[bo + 14] = q.z; ba[bo + 15] = 1; }
       sicht++; }
     if (K.blob) { K.blob.count = sicht; K.blob.instanceMatrix.needsUpdate = true; }
-    for (name in T) { var t = T[name]; t.mesh.count = t.n; t.mesh.instanceMatrix.needsUpdate = true; if (t.mesh.instanceColor) t.mesh.instanceColor.needsUpdate = true; }
+    [T, Tf].forEach(function (X) { if (X) for (var nm in X) { var t = X[nm]; t.mesh.count = t.n; t.mesh.instanceMatrix.needsUpdate = true; if (t.mesh.instanceColor) t.mesh.instanceColor.needsUpdate = true; } });
     // der Schatten der Menge folgt ihr: die Karte der Sonne steht still (autoUpdate aus), ein Takt der Menge ist eine Änderung des Schirms
     var So = STUDIO.buehne && STUDIO.buehne.sonne; if (So && So.shadow) So.shadow.needsUpdate = true;
-    K.imBlick = sicht; K.msTakt = K.msTakt * 0.9 + (performance.now() - t0) * 0.1;
+    K.imBlick = sicht; K.imFern = fern; K.msTakt = K.msTakt * 0.9 + (performance.now() - t0) * 0.1;
     return true;
   }
 
@@ -497,7 +503,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
   // (0..1, die Uhr der Bühne), phase (die Phase des Jahrs), tag (der Tag der Welt → Wochentag), koerper (der Planet: PLANET_ERDE oder ein
   // Körper des Plans), t (s), bilder (die Zahl der gemessenen Bilder) }
   async function reiheDerKreuzung(o) {
-    o = Object.assign({ saat: '7', region: 'fernost', jahr: 2026, einzug: 6450, hoehe: 31, seite: 'spaet', wetter: 'sunny', sicht: 3.912 / 0.0026, tag: 1, t: 12, bilder: 60 }, o || {});
+    o = Object.assign({ saat: '7', region: 'fernost', jahr: 2026, einzug: 6450, hoehe: 31, seite: 'spaet', wetter: 'sunny', fernStufe: 0.5, fernPx: 140, sicht: 3.912 / 0.0026, tag: 1, t: 12, bilder: 60 }, o || {});
     await STUDIO.steht;
     var MC = window.__mengeCore, PC = window.__planetCore, KC = window.__koerperCore;
     if (!MC || typeof MC.mensch !== 'function' || typeof MC.unterwegs !== 'function') throw new Error('KÖRPERSTUDIO: menge-core `mensch`/`unterwegs` fehlt (die Kreuzung liest das Gesetz der Menge)');
@@ -531,7 +537,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     // das WERK der Bühne ist die Menge (B.stelle rahmt es: der Schatten der Sonne spannt über die Menge, nie über 800 m Asphalt)
     var werk = new V.Group(); gr.add(werk); window.__g = werk;
     // der Boden: Asphalt weit, die Kreuzung 120 × 120 m als Bild des Gesetzes (FS_GROUND)
-    var weit = new V.Mesh(new V.PlaneGeometry(800, 800), new V.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.9 })); weit.rotation.x = -Math.PI / 2; weit.position.y = 0.02; weit.receiveShadow = true; gr.add(weit);
+    var weit = new V.Mesh(new V.PlaneGeometry(6000, 6000), new V.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.9 })); weit.rotation.x = -Math.PI / 2; weit.position.y = 0.02; weit.receiveShadow = true; gr.add(weit);
     var Wb = 120, bodenT = bodenTextur(o.bodenPx || 3072, Wb), boden = new V.Mesh(new V.PlaneGeometry(Wb, Wb), new V.MeshStandardMaterial({ map: bodenT, roughness: 0.85 }));
     boden.rotation.x = -Math.PI / 2; boden.position.y = 0.03; boden.receiveShadow = true; gr.add(boden);
     // der Rückstrahl der Welt (welt-licht `bodenSetzen`) liest den Boden des Orts — Asphalt, Zebra, Klinker im Mittel —, nie das Gras
@@ -540,24 +546,25 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     var trisHaus = haeuser(gr) + kulisse(gr);
     // die Menge
     var leute = menge({ saat: o.saat, region: o.region, jahr: o.jahr, g: koerper.g, n: n });
-    var T = teile(), tris = 0, name;
+    // zwei Stufen der Form: der Entwurf (nah) und die ferne (o.fernStufe der Ecken, unter o.fernPx Pixeln Höhe am Schirm)
+    var T = teile(), Tf = o.fernStufe > 0 && o.fernStufe < 1 ? teile(o.fernStufe) : null, tris = 0, name;
     gr.updateMatrixWorld(true); var grundY = gr.localToWorld(new V.Vector3(0, 0, 0)).y;
-    for (name in T) { var t = T[name], cap = Math.max(1, n * t.je);
+    [T, Tf].forEach(function (X) { if (X) for (var name in X) { var t = X[name], cap = Math.max(1, n * t.je);
       var m = new V.InstancedMesh(t.geo, leibStoff(t.rauh, name, grundY), cap);
       m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
-      t.arr = m.instanceMatrix.array; m.instanceColor = new V.InstancedBufferAttribute(new Float32Array(cap * 3), 3); t.col = m.instanceColor.array; t.mesh = m; t.n = 0; werk.add(m); }
+      t.arr = m.instanceMatrix.array; m.instanceColor = new V.InstancedBufferAttribute(new Float32Array(cap * 3), 3); t.col = m.instanceColor.array; t.mesh = m; t.n = 0; werk.add(m); } });
     // der Fleck unter jedem Menschen (FS_BLOB des Entwurfs: a = e^(−3,2 d)·0,62·(1 − d), d = |c|², Halbmesser 0,36 H): Schwarz mit Deckung a
     // ist dst·(1 − a), dasselbe wie das Vielfache des Entwurfs, unabhängig von der Vor-Belichtung der Kette
     var Lt = V.TSL, bg = new V.PlaneGeometry(2, 2); bg.rotateX(-Math.PI / 2);
     var bm = new V.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), bc = Lt.uv().mul(2).sub(1), bd = Lt.dot(bc, bc);
     bm.colorNode = Lt.vec3(0); bm.opacityNode = Lt.exp(bd.mul(-3.2)).mul(0.62).mul(Lt.float(1).sub(bd)).mul(Lt.step(bd, 1)); bm.fog = false;
     var blob = new V.InstancedMesh(bg, bm, Math.max(1, n)); blob.frustumCulled = false; blob.count = 0; blob.castShadow = blob.receiveShadow = false; werk.add(blob);
-    Object.assign(KREUZUNG, { an: true, t: o.t, leute: leute, teile: T, frustum: new V.Frustum(), msTakt: 0, kamera: null, blob: blob });
-    T.kopf.mesh.onBeforeRender = function (r, s, kam) { if (kam && kam.isPerspectiveCamera) KREUZUNG.kamera = kam; };
+    Object.assign(KREUZUNG, { an: true, t: o.t, leute: leute, teile: T, fern: Tf, fernPx: o.fernPx, frustum: new V.Frustum(), msTakt: 0, kamera: null, blob: blob });
+    [T, Tf].forEach(function (X) { if (X) X.kopf.mesh.onBeforeRender = function (r, s, kam) { if (kam && kam.isPerspectiveCamera) KREUZUNG.kamera = kam; }; });
     // die Sonne der Bühne über der Kreuzung, ihr Schatten über 100 m
     var S = B.sonne;
     if (S.shadow.mapSize.x < 4096) { S.shadow.mapSize.set(4096, 4096); if (S.shadow.map) { S.shadow.map.dispose(); S.shadow.map = null; } }
-    gr.updateMatrixWorld(true); var mitte = gr.localToWorld(new V.Vector3(-1, 0, -5)); KREUZUNG.alle = true; takt(0); KREUZUNG.alle = false; for (name in T) T[name].mesh.boundingBox = null; if (B.stelle) B.stelle(werk); else B.sonneUeber(mitte.x, 0, mitte.z); S.shadow.needsUpdate = true;
+    gr.updateMatrixWorld(true); var mitte = gr.localToWorld(new V.Vector3(-1, 0, -5)); KREUZUNG.alle = true; takt(0); KREUZUNG.alle = false; [T, Tf].forEach(function (X) { if (X) for (var nm in X) X[nm].mesh.boundingBox = null; }); if (B.stelle) B.stelle(werk); else B.sonneUeber(mitte.x, 0, mitte.z); S.shadow.needsUpdate = true;
     // die Sicht des Entwurfs (im Rahmen der Kreuzung)
     var kam = gr.localToWorld(new V.Vector3().fromArray(KAM)), ziel = gr.localToWorld(new V.Vector3().fromArray(ZIEL)); // (der Rahmen der Kreuzung im Labor: Ort, Drehung, Maßstab)
     var sicht = function (k, z) { return k.toArray().map(function (v) { return +v.toFixed(2); }).join(',') + '>' + z.toArray().map(function (v) { return +v.toFixed(2); }).join(','); };
@@ -571,7 +578,8 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
       if (info && info.render) { var t1 = info.render.triangles || 0, c1 = info.render.drawCalls || info.render.calls || 0; if (f > 0 && t1 >= triV) { tri = Math.max(tri, t1 - triV); calls = Math.max(calls, c1 - callV); } triV = t1; callV = c1; } }
     dts.sort(function (a, b) { return a - b; });
     var trisMensch = 0; for (name in T) trisMensch += T[name].tris * (name.indexOf('haar') === 0 ? 1 / 3 : name === 'rock' ? 0.16 : name === 'tasche' ? 0.4 : T[name].je);
-    var trisBlick = 0; for (name in T) trisBlick += T[name].tris * T[name].mesh.count;
+    var trisMenschFern = 0; if (Tf) for (name in Tf) trisMenschFern += Tf[name].tris * (name.indexOf('haar') === 0 ? 1 / 3 : name === 'rock' ? 0.16 : name === 'tasche' ? 0.4 : Tf[name].je);
+    var trisBlick = 0; [T, Tf].forEach(function (X) { if (X) for (var nm in X) trisBlick += X[nm].tris * X[nm].mesh.count; });
     var H = leute.map(function (q) { return q.p.H; }), Hm = H.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, H.length);
     var erw = leute.filter(function (q) { return !q.p.kind; }), Hmann = erw.filter(function (q) { return !q.p.frau; }), Hfrau = erw.filter(function (q) { return q.p.frau; });
     var mittel = function (L) { return L.length ? +(100 * L.reduce(function (a, q) { return a + q.p.H; }, 0) / L.length).toFixed(1) : null; };
@@ -579,7 +587,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
       ort: { saat: o.saat, region: o.region, population: MC.STATUR.region[o.region] || o.region, jahr: o.jahr, g: koerper.g, tag: o.tag, wochentag: wt, uhr: +uhr.toFixed(4), stunde: +stunde.toFixed(2), sonneGrad: +(Math.asin(B.welt.richtung.y) * 180 / Math.PI).toFixed(1), einzug: o.einzug, unterwegs: +anteil.toFixed(4) },
       menschen: n, imBlick: KREUZUNG.imBlick, kinder: leute.filter(function (q) { return q.p.kind; }).length, alte: leute.filter(function (q) { return q.p.alt; }).length,
       hoeheCm: { mittel: +(100 * Hm).toFixed(1), mann: mittel(Hmann), frau: mittel(Hfrau) },
-      dreieckeJeMensch: Math.round(trisMensch), dreieckeMengeImBlick: trisBlick, dreieckeHaeuser: trisHaus, dreieckeBild: tri, aufrufe: calls,
+      dreieckeJeMensch: Math.round(trisMensch), dreieckeJeMenschFern: Math.round(trisMenschFern), imFern: KREUZUNG.imFern, dreieckeMengeImBlick: trisBlick, dreieckeHaeuser: trisHaus, dreieckeBild: tri, aufrufe: calls,
       msBild: { p50: +dts[Math.floor(dts.length * 0.5)].toFixed(1), p95: +dts[Math.floor(dts.length * 0.95)].toFixed(1) }, msTakt: +KREUZUNG.msTakt.toFixed(2),
       selbsttest: MC.selbsttest(), kamera: camera.position.toArray().map(function (v) { return +v.toFixed(2); }).join(","),
       verteilung: (function () { var h = [0, 0, 0, 0, 0, 0], m = [0, 0, 0], x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; leute.forEach(function (q) { m[q.mode]++; if (q.mode === 0) h[q.route]++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }); return JSON.stringify({ wege: m, routen: h, x: [+x0.toFixed(1), +x1.toFixed(1)], z: [+z0.toFixed(1), +z1.toFixed(1)], labor: [labor.scale.x, M_E, +dreh.toFixed(3)] }); })(),
