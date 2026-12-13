@@ -528,7 +528,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // (werkzeug2 A55) DIE KARTE FÜLLT SICH: „auto“ oder eine leere Karte der Welt → Referenz (das Foto des I) · vorher (`vorherFest`) ·
             // nachher (das jüngste LEBENDE Bild im Abnahme-Buch des Machers — ein schwarzes füllt als kein Bild, nie als Beleg); der Macher
             // tippt nur, was nur er weiß — ein getipptes Bild bleibt
-            const karteN = B === "A" ? S.karteBilder(S.briefSicht(briefDesRufers(autor))) : 0;
+            // (platz3 A62, FUND f585098556) ein Kopf ohne Buch der Welt hat kein Bild der Welt zu zeigen (schritt.cjs `briefAmKopf`)
+            const karteN = B === "A" ? S.karteBilder(S.briefSicht(S.briefAmKopf(briefDesRufers(autor), require("./lib/mappe.cjs").kopfDateien(root)))) : 0; // prettier-ignore
             if (B === "A" && blatt && typeof blatt === "object") {
                 const fs = require("fs"), path = require("path"), M = require("./lib/mappe.cjs"); // prettier-ignore
                 const sp = S.spiegelLies(root, autor);
@@ -663,7 +664,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const nerv = await nervLos;
         nervDrucken(nerv);
         rufGlied("Nerv", `gelesen in ${(nerv.ms / 1000).toFixed(1)} s neben dem Griff`);
-        const brief = briefDesRufers(autor);
+        const brief = S.briefAmKopf(briefDesRufers(autor), require("./lib/mappe.cjs").kopfDateien(root)); // (platz3 A62) die Tür rechnet die Karte aus dem Brief
         rufGlied("Brief");
         // (platz5 A35) HEIM STUMM: schweigt die Tür, weil hinter ihrem Raum kein Wächter steht, schreibt der Rufer das Blatt mit DERSELBEN
         // Funktion der Tür (`schrittFort`, dasselbe Ereignis wie werkbank-starte.cjs /schritt) in den Spiegel seines Baums — laut, nie still
