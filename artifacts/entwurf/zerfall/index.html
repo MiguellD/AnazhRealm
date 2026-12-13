@@ -156,10 +156,10 @@ function regionZustand(S, art, tr) {
   let schlupf, fleisch, offen, fett, leder, bauchOffen = 0;
   // schlupf = Anteil der Haut, deren Haar wirklich fehlt: gelöstes Haar bleibt großteils verfilzt liegen, bis die Haut selbst vergeht
   if (art === 0) {
-    schlupf = 0.6 * glatt(1.6, 5, S) + 0.4 * glatt(7, 10, S); fleisch = 1 - glatt(5.5, 11, S); offen = 0.6 * glatt(6.3, 8.5, S) + 0.4 * glatt(9.5, 13, S);
+    schlupf = 0.35 * glatt(1.6, 5, S) + 0.65 * glatt(7, 10, S); fleisch = 1 - glatt(5.5, 11, S); offen = 0.6 * glatt(6.3, 8.5, S) + 0.4 * glatt(9.5, 13, S);
     fett = glatt(6.5, 8, S) * (1 - glatt(10.5, 13, S)); leder = glatt(8.5, 11, S);
   } else if (art === 1) {
-    schlupf = 0.5 * glatt(1.6, 6.5, S) + 0.5 * glatt(8, 11, S); fleisch = 1 - glatt(4.5, 9.5, S); offen = 0.45 * glatt(6.3, 8, S) + 0.3 * glatt(8.5, 10, S) + 0.25 * glatt(10.5, 12, S);
+    schlupf = 0.3 * glatt(1.6, 6.5, S) + 0.7 * glatt(8, 11, S); fleisch = 1 - glatt(4.5, 9.5, S); offen = 0.45 * glatt(6.3, 8, S) + 0.3 * glatt(8.5, 10, S) + 0.25 * glatt(10.5, 12, S);
     bauchOffen = glatt(5.2, 6.4, S); fett = glatt(6.5, 8, S) * (1 - glatt(10, 12, S)); leder = glatt(7.5, 10, S);
   } else {
     schlupf = 0.35 * glatt(1.6, 5, S) + 0.5 * glatt(7, 9.5, S); fleisch = 1 - glatt(5, 9, S); offen = 0.35 * glatt(5.5, 7, S) + 0.35 * glatt(7.5, 8.5, S) + 0.3 * glatt(8.8, 10, S);
@@ -194,6 +194,7 @@ function derive(p) {
   const bleiche = glatt(0.4, 4, jahre * (0.55 + 0.45 * (1 - glatt(4, 30, p.kronenHoehe)))); // UV-Bleiche, im Waldschatten langsamer (Behrensmeyer 1978)
   const moos = glatt(1.2, 5, jahre) * glatt(0.4, 0.9, p.feuchte);       // Algen/Moos auf feuchten Knochen nach Jahren
   const kollaps = glatt(9.5, 12, teile.rumpf) * 0.8;                     // Bänder vergangen: der Brustkorb legt sich flach
+  const sack = glatt(5.3, 7.5, teile.rumpf) * (1 - 0.5 * trocken);       // Megyesi Rumpf 6: die Bauchhöhle sinkt ein, der Leib sackt auf den Boden
   const zerstreu = glatt(2500, 9000, ADD);                               // Aasfresser und Nager verschleppen Knochen (Jahre)
   const reife = 1 - Math.exp(-Math.max(0, p.alterWochen - 4) / 55);    // Schädel streckt sich, Widerrist wächst (Briedermann 1990)
   const keiler = (p.geschlecht >= 0.5 ? 1 : 0) * reife;
@@ -238,7 +239,7 @@ function derive(p) {
   const halbschatten = p.kronenHoehe * Math.tan(0.533 * Math.PI / 180); // Sonnenscheibe 0.533°
   const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel,
     kernTemp, L, n, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0,
-    teile, zK, zR, zG, jahre, bleiche, moos, kollaps, zerstreu, reife, keiler, kopfStreck, xEnde, gewaff, gest,
+    teile, zK, zR, zG, jahre, bleiche, moos, kollaps, sack, zerstreu, reife, keiler, kopfStreck, xEnde, gewaff, gest,
     fellRot: glatt(12, 20, p.alterWochen) * (1 - glatt(45, 75, p.alterWochen)), fellGrau: glatt(45, 75, p.alterWochen),
     offenMax: Math.max(zK.offen, zR.offen, zR.bauchOffen * 0.12, zG.offen) };
   d.uX = (u) => ((u > 0.7 ? 0.7 + (u - 0.7) * kopfStreck : u) / xEnde - 0.55) * L; // anatomisches u → Längs-x
@@ -324,6 +325,7 @@ function quer(u, d) {
   QS.top = t0 * (0.9 + 0.1 * bl) * (fl < 1 ? mischen(QS.gT, 1, fl) : 1);
   QS.bot = b0 * bl * (fl < 1 ? mischen(QS.gB, 1, fl) : 1);
   QS.wid = w0 * bl * (fl < 1 ? mischen(QS.gW, 1, fl) : 1);
+  if (d.sack > 0) { const sk = d.sack * Math.exp(-(((uu - 0.3) / 0.11) ** 2)) * (1 - glatt(0.35, 0.41, uu)); QS.wid *= 1 - 0.3 * sk; QS.top *= 1 - 0.08 * sk; } // nur die Bauchhöhle, der Brustkorb trägt
   QS.ax = kurve(PROFIL.u, PROFIL.achse, uu) * s;
   QS.zk = uu > 0.7 ? 0.6 * d.L * (uu - 0.7) ** 2 : 0;
   return QS;
@@ -743,6 +745,9 @@ function baueHaare(d, leib, q, R) {
     const cw = Math.cos(wirbel), sw = Math.sin(wirbel);
     const Fw = norm([F[0] * cw + B0[0] * sw, F[1] * cw + B0[1] * sw, F[2] * cw + B0[2] * sw]);
     let neig = 0.2 + R() * 0.22; // Haar liegt flach: 11–24° über der Haut
+    // nasses Haar (Ausfluss, Madenmasse) verklebt: liegt an, dunkelt (Wasserfilm senkt die Streuung)
+    const nz = ZF[a * 4 + 2] * s0 + ZF[b * 4 + 2] * s1 + ZF[c * 4 + 2] * s2;
+    if (nz > 0) neig *= 1 - 0.75 * nz;
     let mf = 0;
     if (mahne > 0 && lo * 3 < leibEnde) { // Borstenkamm: Rückenlinie Nacken–Widerrist–Rücken, lang und steil (Briedermann 1990: bis 15 cm im Winter)
       const uu = UV[a * 2] * s0 + UV[b * 2] * s1 + UV[c * 2] * s2, vv = UV[a * 2 + 1] * s0 + UV[b * 2 + 1] * s1 + UV[c * 2 + 1] * s2;
@@ -754,6 +759,7 @@ function baueHaare(d, leib, q, R) {
     const l = lang * (0.7 + R() * 0.55) * (1 + mf * 1.4), wbr = breite * (0.75 + R() * 0.5) * (1 + mf * 0.5), krumm = (0.25 + R() * 0.35) * (1 - 0.6 * mf);
     matrix(M, n * 16, mal(X, wbr), mal(dir, l), mal(Zn, l * krumm), [Pp[0] - Nn[0] * 0.0003, Pp[1] - Nn[1] * 0.0003, Pp[2] - Nn[2] * 0.0003]);
     ton[n] = klemm(TO[a] * s0 + TO[b] * s1 + TO[c] * s2 + (R() - 0.5) * 0.12, 0, 1);
+    if (nz > 0) ton[n] *= 1 - 0.6 * nz;
     deck += wbr * l * 0.6; n++;
   }
   const nLeib = n;
@@ -823,7 +829,7 @@ function baueEier(d, q, R) {
         const lang = 0.0013 * (0.93 + R() * 0.14), dick = 0.00032 * (0.9 + R() * 0.2) * (hatched ? 0.62 : 1);
         // leere Chorien vergehen (gefressen von Saprinus, vom Ausfluss gespült); über offenem Fraß liegt kein Ei
         if (hatched) geschlüpft++;
-        if (hatched && streu(e, gi, oi, d.saat) < glatt(250, 800, d.ADD)) continue;
+        if (hatched && streu(e, gi, oi, d.saat) < glatt(110, 400, d.ADD)) continue;
         if (d.offenMax > 0.002 && fraszRang(F.u, F.phi, d) < 0.03) continue;
         if (d.zK.schlupf > 0.3 && streu(gi, e, oi + 7, d.saat) < d.zK.schlupf - 0.3) continue;
         matrix(M, n * 16, mal(X, dick), mal(dir, lang), mal(Z, dick * (hatched ? 0.6 : 1)), [F.p[0] + F.n[0] * hoehe, F.p[1] + F.n[1] * hoehe, F.p[2] + F.n[2] * hoehe]);
@@ -841,11 +847,11 @@ function baueEier(d, q, R) {
 function baueMaden(d, q, R) {
   const Rm = zufall((d.saat ^ 0x3ad3) >>> 0);
   const anteil = Math.min(1, q * q * 1.6), sL = d.L / 0.35;
-  const M = [], art = [], laengen = []; let n = 0;
-  const lege = (P, dir, nrm, len, a) => {
+  const M = [], art = [], hell = [], laengen = []; let n = 0;
+  const lege = (P, dir, nrm, len, a, hl = 1) => {
     const X = norm(kreuz(dir, nrm)), Z = norm(kreuz(X, dir)), dia = len * (a >= 2 ? 0.38 : 0.23);
     const m16 = new Float32Array(16); matrix(m16, 0, mal(X, dia), mal(dir, len), mal(Z, dia * 0.92), P);
-    M.push(m16); art.push(a); laengen.push(len); n++;
+    M.push(m16); art.push(a); hell.push(hl); laengen.push(len); n++;
   };
   const lenZieh = (gl) => d.madenLaenge(gl[Math.floor(Rm() * gl.length)].gs) * (0.85 + Rm() * 0.3);
   const boden = (x, z) => bodenHoehe(x, z, d, leibAbstand(x, z, d));
@@ -863,7 +869,8 @@ function baueMaden(d, q, R) {
         const kup = Ms.H * 0.7 * Math.sqrt(Math.max(0, 1 - (2 * w - 1) ** 2)) * (0.6 + 0.4 * (breit / (0.022 * sL)));
         const th = 3.0 * rausch3(x * 90 / sL, 0.3, z * 90 / sL, d.saat + 7) + (Rm() - 0.5) * 1.1;
         const nrm = [0, 1, 0], dir = norm([Math.cos(th), -0.1 - 0.3 * Rm(), Math.sin(th)]);
-        lege([x, boden(x, z) + kup - Math.floor(Rm() * 1.6) * dia * 0.8 + dia * 0.5, z], dir, nrm, lenZieh(Ms.gl), 0);
+        const lg = Rm() * 2.2;
+        lege([x, boden(x, z) + kup - lg * dia * 0.7 + dia * 0.5, z], dir, nrm, lenZieh(Ms.gl), 0, (1 - 0.6 * lg / 2.2) * (0.75 + 0.25 * Rm()));
       }
       continue;
     }
@@ -880,12 +887,14 @@ function baueMaden(d, q, R) {
       const hang = Ms.H / Math.max(Ms.a, Ms.b) * rn / Math.sqrt(Math.max(0.04, 1 - rn * rn)) * (1 - 0.65 * Ms.tief);
       const rx = x / (Math.sqrt(r2) || 1), ry = y / (Math.sqrt(r2) || 1);
       const nrm = norm([F.n[0] + (F.tu[0] * rx + F.tp[0] * ry) * hang, F.n[1] + (F.tu[1] * rx + F.tp[1] * ry) * hang, F.n[2] + (F.tu[2] * rx + F.tp[2] * ry) * hang]);
-      const th = 3.0 * rausch3(F.p[0] * 90 / sL, F.p[1] * 90 / sL, F.p[2] * 90 / sL, d.saat + 7) + (Rm() - 0.5) * 1.1;
+      // Nachbarn liegen parallel (dichte Packung richtet aus): glattes Strömungsfeld, kleine Einzelstreuung
+      const th = 3.0 * rausch3(F.p[0] * 45 / sL, F.p[1] * 45 / sL, F.p[2] * 45 / sL, d.saat + 7) + (Rm() - 0.5) * 0.5;
       const t = [F.tu[0] * Math.cos(th) + F.tp[0] * Math.sin(th), F.tu[1] * Math.cos(th) + F.tp[1] * Math.sin(th), F.tu[2] * Math.cos(th) + F.tp[2] * Math.sin(th)];
       const tn = skalar(t, nrm), tt = norm([t[0] - nrm[0] * tn, t[1] - nrm[1] * tn, t[2] - nrm[2] * tn]);
-      const kopf = rn > 0.85 && Rm() < 0.4 ? -0.12 : 0.04 + 0.22 * Rm();
+      const kopf = rn > 0.85 && Rm() < 0.4 ? -0.1 : 0.03 + 0.14 * Rm();
       const dir = norm([tt[0] - nrm[0] * kopf, tt[1] - nrm[1] * kopf, tt[2] - nrm[2] * kopf]);
-      lege([F.p[0] + F.n[0] * hoehe, F.p[1] + F.n[1] * hoehe, F.p[2] + F.n[2] * hoehe], dir, nrm, lenZieh(Ms.gl), 0);
+      // Lage im Haufen: tiefere Larven liegen im Schatten der oberen und im Saft (Verdeckung wie Wurzel-AO der Haare)
+      lege([F.p[0] + F.n[0] * hoehe, F.p[1] + F.n[1] * hoehe, F.p[2] + F.n[2] * hoehe], dir, nrm, lenZieh(Ms.gl), 0, (1 - 0.6 * lage / 2.2) * (1 - 0.25 * rn * rn) * (0.75 + 0.25 * Rm()));
     }
   }
   // Postfeeding: satte Larven verlassen den Kadaver radial und graben sich ein; sichtbar ist ~ein Drittel auf der Streu
@@ -895,15 +904,15 @@ function baueMaden(d, q, R) {
       const u = 0.05 + Rm() * 0.9, seite = Rm() < 0.5 ? 0 : 1, x = d.uX(u) + (Rm() - 0.5) * weit * 0.6, kz = kanten(klemm(u, 0, 1));
       const ab = 0.004 + weit * Math.pow(Rm(), 0.7), z = seite ? kz[1] + ab : kz[0] - ab;
       const w = (seite ? 1 : -1) * Math.PI / 2 + (Rm() - 0.5) * 3.0, dir = norm([Math.cos(w), 0.02, Math.sin(w)]);
-      lege([x, boden(x, z) + len * 0.12, z], dir, [0, 1, 0], len * (0.9 + Rm() * 0.2), a);
+      lege([x, boden(x, z) + len * 0.12, z], dir, [0, 1, 0], len * (0.9 + Rm() * 0.2), a, 0.3 + 0.3 * Rm()); // wandernde sind erdverschmiert
     }
   };
   // sichtbar (Näherung): wandernde ~4 %, die übrigen unter Streu und im Boden (Gomes et al. 2006, Übersicht zur Postfeeding-Ausbreitung); Puparien ~1 %
-  for (const g of d.wandernd) { const fr = klemm((g.gs - FRASS_ENDE_GS) / (PUPPE_GS - FRASS_ENDE_GS), 0, 1); ring((0.04 + 0.6 * fr) * sL, 1, 0.0155 * (1 - 0.15 * fr), 0.04, EI_JE_GELEGE * 0.8); }
+  for (const g of d.wandernd) { const fr = klemm((g.gs - FRASS_ENDE_GS) / (PUPPE_GS - FRASS_ENDE_GS), 0, 1); ring((0.04 + 0.6 * fr) * sL, 1, 0.0155 * (1 - 0.15 * fr), 0.02, EI_JE_GELEGE * 0.8); }
   const puppSicht = 0.012 * (1 - glatt(1, 4, d.jahre));
   for (const g of d.puppen) ring((0.1 + 0.7 * glatt(0, 2000, g.gs - PUPPE_GS)) * sL, g.gs >= SCHLUPF_FLIEGE_GS ? 3 : 2, 0.0088, puppSicht, EI_JE_GELEGE * 0.8);
   const out = new Float32Array(n * 16); M.forEach((m, i) => out.set(m, i * 16));
-  return { matrizen: out, art: new Float32Array(art), n, laengen };
+  return { matrizen: out, art: new Float32Array(art), hell: new Float32Array(hell), n, laengen };
 }
 
 // ---------- Schicht: Käfer (Sukzession nach den Fliegen) ----------
@@ -1020,13 +1029,19 @@ function baueGerippe(d, q) {
     gitter(m, res(90), res(48), true, (a, bb) => {
       const u = 0.712 + 0.278 * a, phi = bb * Math.PI * 2, c = Math.cos(phi);
       let rf = 1.0, hohl = 0;
+      const lat = Math.sin(phi) ** 2;
+      rf *= (0.82 - 0.2 * lat * glatt(0.25, 0.65, a)) * (1 - 0.38 * glatt(0.55, 1, a)); // der Gesichtsschädel läuft spitz zum Rüsselbein aus, die Scheibe ist Knorpel                                    // Knochen ohne Backen und Rüsselmuskeln: die Schnauze ist schmal
       rf *= a < 0.14 ? 0.55 + 0.45 * Math.sqrt(a / 0.14) : 1;                          // Hinterhaupt rundet den Hirnschädel
+      for (const pe of [1.4, 2 * Math.PI - 1.4]) {                                      // Schläfengrube: der Hirnschädel ist schmal, der Jochbogen spannt frei darüber
+        const du = (u - 0.8) / 0.032, dp = (phi - pe) / 0.5, e2 = du * du + dp * dp;
+        rf -= 0.3 * Math.exp(-e2); hohl = Math.max(hohl, 0.6 * Math.exp(-e2 * 1.5));
+      }
       if (c < 0) rf *= mischen(1, 0.62, glatt(0.2, 0.4, a) * -c);                      // Gaumen über dem Unterkiefer
       for (const pe of [1.0, 2 * Math.PI - 1.0]) {                                      // Augenhöhle
-        const du = (u - 0.868) / 0.022, dp = (phi - pe) / 0.36, e2 = du * du + dp * dp;
-        rf -= 0.5 * Math.exp(-e2 * 1.2); rf += 0.07 * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.28) ** 2)); hohl = Math.max(hohl, Math.exp(-e2 * 0.9));
+        // Jungtier: die Augenhöhle misst ~⅕ der Schädellänge (große Augen, kurzer Gesichtsschädel); beim Adulten ~⅛
+        const ro = 0.026 - 0.008 * d.reife, du = (u - 0.86) / ro, dp = (phi - pe) / 0.5, e2 = du * du + dp * dp;
+        rf -= 0.62 * Math.exp(-e2 * 1.2); rf += 0.08 * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.28) ** 2)); hohl = Math.max(hohl, Math.exp(-e2 * 0.7));
       }
-      for (const pe of [1.6, 2 * Math.PI - 1.6]) rf += 0.08 * Math.exp(-(((u - 0.83) / 0.028) ** 2) - ((phi - pe) / 0.3) ** 2); // Jochbogen
       rf += 0.12 * d.reife * Math.exp(-(((u - 0.725) / 0.012) ** 2)) * Math.max(0, c);   // Hinterhauptkamm des Adulten
       rf *= 1 - 0.2 * glatt(0.94, 1, a);
       hohl = Math.max(hohl, glatt(0.985, 1, a));
@@ -1035,11 +1050,17 @@ function baueGerippe(d, q) {
       punkt(m, P, sub(P, sp(u, phi, 0.3)), hohl, 7, [1, 0, 0], 0, a, bb);
     });
     m.zc = zst(d.zK);
+    for (const sg of [1, -1]) { // Jochbogen: Spange vom Unteraugenrand zum Schläfenbein, über der Grube
+      const ph = (p) => (sg > 0 ? p : 2 * Math.PI - p);
+      rohr(m, [sp(0.872, ph(1.55), 0.86), sp(0.835, ph(1.62), 0.92), sp(0.795, ph(1.6), 0.9), sp(0.765, ph(1.45), 0.8)],
+        [0.0042, 0.0034, 0.003, 0.0036].map((r) => r * sL * gross), res(16), res(7), () => ({ ton: 0, stoff: 7, lang: 0 }), 0.5);
+    }
     for (const sg of [1, -1]) { // Backenzähne und Unterkiefer je Seite
       for (let k = 0; k < 6; k++) { const u = 0.8 + k * 0.022 * (1 + 0.3 * d.reife) / (1 + 0.3 * d.reife * 0), ph = sg > 0 ? Math.PI - 0.62 : Math.PI + 0.62; const c = sp(Math.min(u, 0.95), ph, 0.66); ell(c, [0.0055 * sL * gross, 0, 0], [0, 0.004 * sL * gross, 0], [0, 0, 0.005 * sL * gross], 5, 6, 0, 8); }
       const Pk = [sp(0.742, Math.PI - sg * 1.3, 0.78), sp(0.752, Math.PI - sg * 0.95, 1.02), sp(0.82, Math.PI - sg * 0.66, 1.02), sp(0.9, Math.PI - sg * 0.44, 1.0), sp(0.96, Math.PI - sg * 0.2, 0.97), sp(0.986, Math.PI, 0.94)];
       const v1 = m.p.length / 3;
-      rohr(m, Pk, [0.009, 0.019, 0.016, 0.013, 0.011, 0.01].map((r) => r * sL * gross), res(40), res(10), () => ({ ton: 0, stoff: 7, lang: 0 }), 0.36);
+      // Unterkiefer: hohe, dünne Platte (Frischling ~14 mm hoch, 4 mm dick), aufsteigender Ast hinten am breitesten
+      rohr(m, Pk, [0.005, 0.009, 0.0075, 0.006, 0.005, 0.004].map((r) => r * sL * gross), res(40), res(10), () => ({ ton: 0, stoff: 7, lang: 0 }), 0.36);
       verlege(v1, 0.5);
     }
     for (const ph of [Math.PI - 0.25, Math.PI + 0.25]) { const c = sp(0.992, ph, 0.82); ell(c, [0.006 * sL * gross, 0, 0], [0, 0.0018 * sL * gross, 0], [0, 0, 0.0025 * sL * gross], 5, 6, 0, 8); } // Schneidezähne
@@ -1381,12 +1402,14 @@ const U = {
   gruen: uniform(0), marmor: uniform(0), dunkel: uniform(0), insel: uniform(0), inselR: uniform(0.05),
   sonneRichtung: uniform(SONNE.clone()), sonneFarbe: uniform(new THREE.Color(1.0, 0.8, 0.6)), sonneStaerke: uniform(7.5),
   fokus: uniform(0.7), cocSkala: uniform(1), near: uniform(camera.near), far: uniform(camera.far),
-  fellRot: uniform(0), fellGrau: uniform(0), nass: uniform(0), purge: uniform(0), purgeP: uniform(new THREE.Vector3()), purgeR: uniform(0.02),
+  lichtR: uniform(0.17), fellRot: uniform(0), fellGrau: uniform(0), nass: uniform(0), purge: uniform(0), purgeP: uniform(new THREE.Vector3()), purgeR: uniform(0.02),
 };
 // Gesetz: Sonnenflecken sind Lochkamera-Bilder der Sonnenscheibe (0.53°) — Rand-Halbschatten = H·tan(0.53°)
 const kronenLuecken = Fn(([lc]) => {
   const p = lc.xy.sub(0.5).mul(U.fleckSkala);
-  const lichtung = oneMinus(smoothstep(float(0.17).sub(U.halbschatten.mul(0.5)), float(0.17).add(U.halbschatten.mul(0.5)), length(p.sub(vec2(0.0, -0.01)).mul(vec2(1.0, 1.1)))));
+  // die Kronenlücke ist so groß wie der Baumabstand es will — gewählt passend zum Tier (Bildausschnitt), Rand weich (Kronen sind nicht scharf)
+  const weich = U.lichtR.sub(0.17).mul(0.3);
+  const lichtung = oneMinus(smoothstep(U.lichtR.sub(U.halbschatten.mul(0.5)).sub(weich), U.lichtR.add(U.halbschatten.mul(0.5)).add(weich), length(p.sub(vec2(0.0, -0.01)).mul(vec2(1.0, 1.1)))));
   const z1 = mx_worley_noise_float(p.mul(9.0).add(vec2(3.1, 1.7)));
   const z2 = mx_worley_noise_float(p.mul(17.0).add(vec2(8.3, 4.2)));
   const f1 = oneMinus(smoothstep(float(0.18), float(0.18).add(U.halbschatten.mul(9.0)), z1)).mul(0.55);
@@ -1540,13 +1563,18 @@ function eiStoff(leerArr) {
 }
 // Gesetz: Larvenhaut — durchscheinend cremeweiß, nass glänzend (Masse aus Ausfluss), Mundhaken vorn dunkel, Stigmenplatte hinten braun;
 // der volle Kropf schimmert dunkel durch. Wandernde Larven: Kropf leer, opak gelblich. Puparium: Kutikula gegerbt rotbraun → leer heller.
-function madenStoff(artArr) {
+// Gesetz: Larvenhaut — durchscheinend cremegelb (Fettkörper), der gefüllte Darm schimmert grau durch, der Kopf steckt im Saft
+function madenStoff(artArr, hellArr) {
   const art = instancedBufferAttribute(new THREE.InstancedBufferAttribute(artArr.length ? artArr : new Float32Array(1), 1));
+  const hl = instancedBufferAttribute(new THREE.InstancedBufferAttribute(hellArr && hellArr.length ? hellArr : new Float32Array(1).fill(1), 1));
   const m = new THREE.MeshPhysicalNodeMaterial();
   const a = uv().x, b = uv().y;
   const kropf = smoothstep(0.35, 0.0, abs(b.sub(0.25))).mul(smoothstep(0.35, 0.55, a)).mul(smoothstep(0.85, 0.65, a));
-  const larve = vec3(0.86, 0.79, 0.64).mul(float(0.95).add(smoothstep(0.85, 1.0, a).mul(-0.62)).sub(smoothstep(0.06, 0.0, a).mul(0.55)).sub(kropf.mul(0.22)));
-  const satt = vec3(0.84, 0.74, 0.5).mul(float(0.95).sub(smoothstep(0.06, 0.0, a).mul(0.5)));
+  const darm = smoothstep(0.16, 0.0, abs(b.sub(0.25))).mul(smoothstep(0.1, 0.3, a)).mul(smoothstep(0.9, 0.7, a));
+  const saft = smoothstep(0.75, 1.0, a); // vorderes Ende (Mundhaken) steckt im Gewebe: rotbraun benetzt
+  let larve = vec3(0.66, 0.58, 0.42).mul(float(0.95).sub(smoothstep(0.06, 0.0, a).mul(0.5)).sub(kropf.mul(0.15)).sub(darm.mul(0.3)));
+  larve = mix(larve, vec3(0.12, 0.06, 0.035), saft.mul(0.75)).mul(hl);
+  const satt = vec3(0.7, 0.6, 0.4).mul(float(0.95).sub(smoothstep(0.06, 0.0, a).mul(0.5))).mul(hl);
   const puppe = mix(vec3(0.2, 0.075, 0.03), vec3(0.11, 0.04, 0.02), smoothstep(0.3, 0.7, mx_noise_float(positionWorld.mul(900.0)).mul(0.5).add(0.5)));
   const leer = vec3(0.12, 0.06, 0.03);
   m.colorNode = art.lessThan(0.5).select(larve, art.lessThan(1.5).select(satt, art.lessThan(2.5).select(puppe, leer)));
@@ -1561,7 +1589,8 @@ function knochenStoff() {
   const zf = attribute('zerf', 'vec4'), hohl = attribute('ton', 'float'), s = attribute('stoff', 'float'), ao = attribute('ao', 'float');
   const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
   const n1 = mx_noise_float(positionWorld.mul(240.0)).mul(0.5).add(0.5), n2 = mx_noise_float(positionWorld.mul(38.0)).mul(0.5).add(0.5);
-  let c = mix(vec3(0.33, 0.25, 0.16), vec3(0.7, 0.68, 0.62), zf.y).mul(float(0.8).add(n1.mul(0.3)));
+  // frischer Knochen ist fettgetränkt gelbbraun (Albedo ~0.15–0.2), erst UV über Jahre bleicht ihn (~0.6)
+  let c = mix(vec3(0.17, 0.125, 0.075), vec3(0.62, 0.6, 0.55), zf.y).mul(float(0.75).add(n1.mul(0.35)).mul(float(0.85).add(n2.mul(0.3))));
   c = mix(c, vec3(0.22, 0.15, 0.09), saturate(normalWorld.y.negate().add(0.3)).mul(oneMinus(zf.y.mul(0.5))).mul(0.8));
   c = mix(c, mix(vec3(0.13, 0.05, 0.028), vec3(0.05, 0.03, 0.02), n2), smoothstep(0.4, 0.75, zf.x.add(n2.sub(0.5).mul(0.7))));
   c = mix(c, vec3(0.06, 0.1, 0.025), zf.w.mul(smoothstep(0.15, 0.7, normalWorld.y.add(n2.sub(0.5).mul(0.8)))));
@@ -1647,10 +1676,11 @@ function aufbauen() {
     const r = new THREE.Vector3(sx, sy, 0.5).unproject(camera).sub(camera.position).normalize();
     const t = r.y < -0.02 ? -camera.position.y / r.y : 8; fx = Math.max(fx, Math.abs(camera.position.x + r.x * t)); fz = Math.max(fz, Math.abs(camera.position.z + r.z * t - 0.05));
   }
-  const feld = Math.min(6, Math.max(1, Math.max(fx / 1.0, fz / 0.8) * 1.08));
+  const feld = Math.min(12, Math.max(1, Math.max(fx / 1.0, fz / 0.8) * 1.08));
   const B = build(P, naehe, feld), S = B.schichten, V = B.vorlagen, d = B.d;
   // Der Sonnenfleck-Kegel deckt das ganze Feld; das Muster bleibt in Metern (fleckSkala folgt dem Winkel)
-  sonne.angle = feld === 1 ? 0.19 : Math.atan(Math.tan(0.19) * feld); U.fleckSkala.value = 2 * 3.2 * Math.tan(sonne.angle);
+  sonne.angle = feld === 1 ? 0.19 : Math.min(1.3, Math.atan(Math.tan(0.19) * feld * 1.8)); // Kegel ≥ Boden: Radius 3.2·tan(α) ≥ feld m U.fleckSkala.value = 2 * 3.2 * Math.tan(sonne.angle);
+  U.lichtR.value = P.masse === 2.4 ? 0.17 : 0.17 * Math.cbrt(P.masse / 2.4);
   const g = new THREE.Group();
   const boden = new THREE.Mesh(geo(S.boden, { ao: [S.boden.ao, 1], abst: [S.boden.abst, 1] }), bodenStoff());
   boden.receiveShadow = true; boden.castShadow = true; g.add(boden);
@@ -1663,7 +1693,7 @@ function aufbauen() {
   if (S.gerippe) { const kn = new THREE.Mesh(geo(S.gerippe, { ton: [S.gerippe.ton, 1], stoff: [S.gerippe.stoff, 1], ao: [S.gerippe.ao, 1], zerf: [S.gerippe.zerf, 4] }), knochenStoff()); kn.castShadow = kn.receiveShadow = true; g.add(kn); }
   g.add(instanzen(geo(V.haar), haarStoff(S.haare.ton), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
   g.add(instanzen(geo(V.ei), eiStoff(S.eier.leer), S.eier.matrizen, S.eier.n));
-  g.add(instanzen(geo(V.made), madenStoff(S.maden.art), S.maden.matrizen, S.maden.n));
+  g.add(instanzen(geo(V.made), madenStoff(S.maden.art, S.maden.hell),S.maden.matrizen, S.maden.n));
   g.add(instanzen(geo(V.kaefer, { stoff: [V.kaefer.stoff, 1] }), kaeferStoff(S.kaefer.art), S.kaefer.matrizen, S.kaefer.n));
   const fl = geo(V.fliege, { stoff: [V.fliege.stoff, 1] });
   g.add(instanzen(fl, fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
