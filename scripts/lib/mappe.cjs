@@ -1057,7 +1057,21 @@ function kopfDateien(root) {
     const g = (k) => { try { return require("child_process").execFileSync("git", ["--no-optional-locks", "-C", root, ...k], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }); } catch { return null; } }; // prettier-ignore
     const a = g(["diff", "--name-only", "origin/welt...HEAD"]);
     const b = g(["diff", "--name-only", "HEAD"]);
-    return a == null || b == null ? null : [...new Set(`${a}\n${b}`.split("\n").map((x) => x.trim()).filter(Boolean))];
+    if (a == null || b == null) return null;
+    const d = [...new Set(`${a}\n${b}`.split("\n").map((x) => x.trim()).filter(Boolean))];
+    // (platz5 A102) trägt der Kopf eine Datei unter worlds/, hängen die Bücher des Baums (stamm/, die Seite) an — Linie und Kopf in einem
+    // Blick; `kopfOhneWelt` fragt mit `dienLeser`, ob eines sie lädt
+    if (d.some((x) => /^worlds\//.test(x))) d.buecher = baumBuecher(root);
+    return d;
+}
+// (liest den Baum) die Bücher der Welt eines Baums: { pfad: text } aus stamm/ (.js, .mjs) und der Seite — die Leser sind `kopfOhneWelt`
+// (schritt.cjs) und die Wand des Bilds (werkbank-lande-abnahme.cjs `landungFehlt`), beide fragen `dienLeser` (A103)
+function baumBuecher(root) {
+    const buecher = {};
+    const geh = (r) => { for (const e of fs.readdirSync(path.join(root, r), { withFileTypes: true })) { const x = `${r}/${e.name}`; if (e.isDirectory()) geh(x); else if (/\.m?js$/.test(e.name)) buecher[x] = fs.readFileSync(path.join(root, x), "utf8"); } }; // prettier-ignore
+    if (fs.existsSync(path.join(root, "stamm"))) geh("stamm");
+    if (fs.existsSync(path.join(root, "index.html"))) buecher["index.html"] = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    return buecher;
 }
 let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen
 function mappeUrteil(root, autor, s, o = {}) {
@@ -2174,4 +2188,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { kopfDateien, gegenstandImPaar,weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
+module.exports = { kopfDateien, baumBuecher, gegenstandImPaar,weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };

@@ -1893,9 +1893,17 @@ function entwurfDeckung(rgb, w, h, m) {
         return z;
     };
     const zW = mittel(fI, 4), zG = mittel(gI, 6), nah = (i, z) => z.reduce((a, c) => Math.min(a, d2(i, c)), Infinity); // prettier-ignore
+    // DIE GLÄTTE (Boykov & Jolly 2001, der Glätte-Term von GrabCut): ein Pixel gehört zum Motiv, wenn die Mehrheit seiner Nachbarn
+    // (Fenster 2 % der Bildbreite) die Farbe des Werks trägt — körniger Boden im Ton des Fells (zerfall: Erde unter einem Kadaver) fällt
+    // als Rauschen, die geschlossene Fläche des Werks bleibt (platz5 A102: Deckung der kameragleichen Maske 42,1 % ohne Glätte)
+    const roh = new Uint8Array(n);
+    for (const i of [...fI, ...gI]) roh[i] = nah(i, zW) < nah(i, zG) ? 1 : 0;
+    const R = Math.max(1, Math.round(0.01 * w)), S = new Uint32Array((w + 1) * (h + 1)); // prettier-ignore
+    for (let y = 0; y < h; y++) for (let x = 0, z = 0; x < w; x++) (z += roh[y * w + x]), (S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + z); // prettier-ignore
     let schnitt = 0, verein = 0; // prettier-ignore
     for (const i of [...fI, ...gI]) {
-        const p = nah(i, zW) < nah(i, zG) ? 1 : 0;
+        const x = i % w, y = (i / w) | 0, a = Math.max(0, x - R), b = Math.max(0, y - R), c = Math.min(w, x + R + 1), d = Math.min(h, y + R + 1); // prettier-ignore
+        const p = 2 * (S[d * (w + 1) + c] - S[b * (w + 1) + c] - S[d * (w + 1) + a] + S[b * (w + 1) + a]) > (c - a) * (d - b) ? 1 : 0;
         (schnitt += p & m[i]), (verein += p | m[i]);
     }
     return verein ? schnitt / verein : 0;
@@ -2252,11 +2260,40 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "if (__k0) { __k0.updateMatrixWorld(true); const b = new __THREE.Box3().setFromObject(gruppe), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = __k0.getWorldDirection(new __THREE.Vector3()), z = __k0.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(__k0.position).dot(d))); gruppe.userData.sicht = { ort: __k0.position.toArray(), ziel: z.toArray(), fov: __k0.fov }; } // prettier-ignore",
         "return { gruppe, fenster };",
         "}",
-        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts (Licht, Kamera, Linse wie im Entwurf) → ihr Fenster (z. B. fenster." + ns + ")",
+        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts — ALLE ihre Lichter, ihre Umgebung, ihr Boden, ihre Tonkurve und Linse — → ihr",
+        "// Fenster (z. B. fenster." + ns + "); fenster.werk ist ihre erste Szene: sie trägt das Werk (userData.werk, .sicht) und zeichnet sich",
+        "// selbst in jeder Pose des Wirts (userData.zeichne(K): die Kamera der Seite an Ort, Blick und Öffnung von K durch die Kette der Seite)",
+        "// — der Wirt legt kein Licht, keinen Grund und keine Tonkurve daneben (Shingo 1985: Umrüsten ohne Nachstellen, < 10 min)",
         "export async function buehne(wirt) {",
         "const __r = wirt.renderer, __init = __r.init;",
         "__r.init = async function () { __r.init = __init; return __r; }; // der Renderer des Wirts steht schon",
-        "return seite(wirt, { WebGPURenderer: function (o) { if (o && o.antialias) __r.samples = 4; return __r; } });",
+        "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
+        "const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore",
+        "const __ketten = [], RenderPipeline = __THREE.RenderPipeline && class extends __THREE.RenderPipeline { constructor(...a) { super(...a); __ketten.push(this); } }; // prettier-ignore",
+        "// der Zustand des Renderers gehört dem, der zeichnet: die Seite setzt ihre Tonkurve und Schatten, der Wirt behält Größe und seine — je Bild getauscht",
+        "const __zustand = () => ({ toneMapping: __r.toneMapping, toneMappingExposure: __r.toneMappingExposure, outputColorSpace: __r.outputColorSpace, schatten: __r.shadowMap.enabled, schattenArt: __r.shadowMap.type }); // prettier-ignore",
+        "const __setze = (z) => { __r.toneMapping = z.toneMapping; __r.toneMappingExposure = z.toneMappingExposure; __r.outputColorSpace = z.outputColorSpace; __r.shadowMap.enabled = z.schatten; __r.shadowMap.type = z.schattenArt; }; // prettier-ignore",
+        "const __wirtZ = __zustand(), __groesse = __r.getSize(new __THREE.Vector2()), __dichte = __r.getPixelRatio();",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore",
+        "const __seiteZ = __zustand();",
+        "__setze(__wirtZ); __r.setPixelRatio(__dichte); __r.setSize(__groesse.x, __groesse.y, false);",
+        "const szene = __szenen[0], kamera = __kameras[__kameras.length - 1], kette = __ketten[0], oberflaeche = fenster[KERN.ns] || {}; // prettier-ignore",
+        "if (!szene || !kamera) throw new Error(`buehne ${KERN.entwurf}: die Seite legte ${__szenen.length} Szenen und ${__kameras.length} Kameras — keine Bühne zu tragen`); // prettier-ignore",
+        "szene.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "kamera.updateMatrixWorld(true);",
+        "{ const b = new __THREE.Box3().setFromObject(szene), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = kamera.getWorldDirection(new __THREE.Vector3()), z = kamera.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(kamera.position).dot(d))); szene.userData.sicht = { ort: kamera.position.toArray(), ziel: z.toArray(), fov: kamera.fov }; } // prettier-ignore",
+        "// DER GRUND IST NICHT DAS DING (Hartley & Zisserman 2004: verglichen wird nur dasselbe Objekt): was flach liegt (Höhe < 10 % seiner Breite)",
+        "// und ≥ 80 % der Breite der Bühne deckt — Boden, Krümel, Streu —, trägt userData.grund; das Studio misst Umriss und Farbe ohne ihn",
+        "// — nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist Grund alles außerhalb davon",
+        "{ let w = null; szene.traverse((o) => { if (!w && o !== szene && o.userData && o.userData.werk === true) w = o; }); const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; if (w) { let p = o; while (p && p !== w) p = p.parent; if (!p) o.userData.grund = true; return; } const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore",
+        "szene.userData.zeichne = (K) => {",
+        "  if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore",
+        "  const davor = __zustand(); __setze(__seiteZ);",
+        "  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __setze(davor); } // prettier-ignore",
+        "  return true;",
+        "};",
+        "fenster.werk = szene;",
+        "return fenster;",
         "}",
         "async function seite(wirt, tausch) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",

@@ -1,0 +1,68 @@
+{
+ "quelle": "seite",
+ "fov": 27,
+ "aspect": 1.7778,
+ "az": 7.6,
+ "el": 64.7,
+ "abstand": 0.68,
+ "ziel": [
+  0.04,
+  0.05,
+  -0.03
+ ],
+ "schau": 0,
+ "werk": true,
+ "groesse": [
+  0.38,
+  0.08,
+  0.26
+ ],
+ "mitte": [
+  -0.031,
+  0.038,
+  0.05
+ ],
+ "kamera": {
+  "ort": [
+   0.05,
+   0.66,
+   0.31
+  ],
+  "ziel": [
+   0.01,
+   0.05,
+   0.02
+  ]
+ },
+ "sonne": null,
+ "licht": null,
+ "weg": 3,
+ "breit": 1920,
+ "hoch": 1080,
+ "foto": {
+  "datei": "bild.jpg",
+  "W": 1920,
+  "H": 1080,
+  "sha1": "51d9726d69b55962d35aba0276afbb53ce1beeaa"
+ },
+ "maske": {
+  "datei": "maske.png",
+  "W": 1920,
+  "H": 1080,
+  "flaeche": 0.21,
+  "umriss": [
+   0.1,
+   0.223,
+   0.745,
+   1
+  ],
+  "ganz": false
+ },
+ "art": "webgpu",
+ "ecken": {
+  "drin": 5,
+  "von": 8,
+  "max": 1.142,
+  "rahmen": 0
+ }
+}

@@ -1041,13 +1041,15 @@ function aufbauen() {
   const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), streuStoff()); st.castShadow = st.receiveShadow = true; g.add(st);
   const luv = S.leib.uv;
   const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { ton: [S.leib.ton, 1], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [luv, 2] }), leibStoff());
-  leib.castShadow = leib.receiveShadow = true; g.add(leib);
-  g.add(instanzen(geo(V.haar), haarStoff(S.haare.ton), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
-  g.add(instanzen(geo(V.ei), eiStoff(S.eier.leer), S.eier.matrizen, S.eier.n));
-  g.add(instanzen(geo(V.made), madenStoff(), S.maden.matrizen, S.maden.n));
+  // DAS WERK (userData.werk): der Kadaver mit Fell, Eiern, Maden und Fliegen ist das Motiv des Fotos; Boden, Krümel und Streu sind Bühne
+  const tier = new THREE.Group(); tier.userData.werk = true; g.add(tier);
+  leib.castShadow = leib.receiveShadow = true; tier.add(leib);
+  tier.add(instanzen(geo(V.haar), haarStoff(S.haare.ton), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
+  tier.add(instanzen(geo(V.ei), eiStoff(S.eier.leer), S.eier.matrizen, S.eier.n));
+  tier.add(instanzen(geo(V.made), madenStoff(), S.maden.matrizen, S.maden.n));
   const fl = geo(V.fliege, { stoff: [V.fliege.stoff, 1] });
-  g.add(instanzen(fl, fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
-  g.add(instanzen(geo(V.fluegel), fluegelStoff(), S.fliegen.matrizen, S.fliegen.n, false));
+  tier.add(instanzen(fl, fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
+  tier.add(instanzen(geo(V.fluegel), fluegelStoff(), S.fliegen.matrizen, S.fliegen.n, false));
   scene.add(g);
   U.gruen.value = d.gruen; U.marmor.value = d.marmor; U.dunkel.value = d.dunkel; U.insel.value = d.insel;
   U.inselR.value = 0.02 + 0.12 * d.insel * Math.sqrt(P.masse / 2.4);
