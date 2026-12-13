@@ -3930,7 +3930,7 @@ class AnazhRealm_kreatur_leben {
             const KF = creature.userData.kadaver;
             if (KF) {
                 const T = globalThis.__tetrapodaCore;
-                const add = ((this._weltStunde() - KF.h0) / AnazhRealm.WELT_GESETZ_ERDE.kalender.tagStunden) * KF.T0;
+                const add = this._kadaverGradTage(creature);
                 const vw = T.verwesung(add);
                 const bruch = T.verwesungHaelt(KF.d, vw.d);
                 if (bruch)
@@ -3969,6 +3969,60 @@ class AnazhRealm_kreatur_leben {
         }
     }
 
+    // DIE GRAD-TAGE DES ORTS über die Lage (Megyesi, Haskell & Nawrocki 2005, J Forensic Sci 50(3): ADD = Σ Tagesmittel über
+    // 0 °C, die Uhr der Payne-Stufen 35/110/300/650 ADD) — eine FUNKTION aus dem Klima des Orts `F` (gelaende `temperaturFeld`),
+    // der Jahres-Phase jetzt, den Tagen seit dem Tod und dem Gang des Jahrs `r` (Jahre je Welt-Tag, 0 = das Jahr steht): das
+    // geschlossene Integral von max(0, M + A·cos θ) über die Jahres-Welle, nie ein Wert vom Todestag (ein Tod bei 0 °C verweste nie)
+    static gradTage(F, phase, tage, r) {
+        if (!(tage > 0)) return 0;
+        const M = F.mittel - F.kuehlung,
+            A = F.jahr.amp,
+            tau = 2 * Math.PI;
+        if (!Number.isFinite(M) || !(A >= 0) || !Number.isFinite(phase))
+            throw new Error(`gradTage: das Klima trägt kein Mittel/keine Welle (M ${M}, A ${A}, Phase ${phase})`);
+        const th1 = tau * (phase - F.jahr.gipfel) - (F.jahr.spaet || 0);
+        if (!(r > 0)) return tage * Math.max(0, M + A * Math.cos(th1));
+        const c = A > 1e-9 ? -M / A : M >= 0 ? -Infinity : Infinity;
+        const al = c <= -1 ? Math.PI : c >= 1 ? 0 : Math.acos(c);
+        const P = 2 * (M * al + A * Math.sin(al));
+        // die Stammfunktion: k volle Jahre (P je Jahr) plus der warme Bogen |θ| < α des angebrochenen
+        const G = (th) => {
+            const k = Math.floor((th + Math.PI) / tau),
+                cl = Math.max(-al, Math.min(al, th - tau * k));
+            return k * P + M * cl + A * Math.sin(cl);
+        };
+        return (G(th1) - G(th1 - tau * r * tage)) / (tau * r);
+    }
+    // DER NERV DER GRAD-TAGE (Ratsche, O(1) auf dem Wert, den der Takt ohnehin rechnet): die Summe liegt zwischen 0 und Tage × die
+    // wärmste Stunde des Jahrs am Ort (Megyesi 2005: nur Wärme über 0 °C zählt) — sonst die Meldung, sonst null
+    static gradTageHaelt(add, tage, F) {
+        const decke = Math.max(0, tage) * Math.max(0, F.mittel - F.kuehlung + Math.abs(F.jahr.amp)) + 1e-6;
+        return Number.isFinite(add) && add >= -1e-9 && add <= decke
+            ? null
+            : `ADD ${add} nach ${(+tage).toFixed(2)} Tagen außerhalb 0 … ${decke.toFixed(1)} (Megyesi 2005: Σ Tagesmittel über 0 °C)`;
+    }
+    // die Grad-Tage eines Leichnams der Welt: sein Ort (die Höhe), die Uhr seit dem Tod (h0), die Phase und der Gang des Jahrs
+    _kadaverGradTage(creature) {
+        const KF = creature.userData.kadaver,
+            st = this.state;
+        const tage = (this._weltStunde() - KF.h0) / AnazhRealm.WELT_GESETZ_ERDE.kalender.tagStunden;
+        const y0 = creature.userData.dying && creature.userData.dying.baseY;
+        const F = this._temperaturFeld(Number.isFinite(y0) ? y0 : creature.position.y, 0);
+        const r = st.autoSeason === false ? 0 : AnazhRealm.WELT_GESETZ_ERDE.kalender.jahreJeTag;
+        // die Phase zur SELBEN Uhr wie die Stunde (`_saisonPhaseZu`, nie der Stand des letzten Saison-Takts): beide gehen linear in
+        // der Kalender-Zeit, so steht der Anfang des Integrals (der Tod) fest und die Summe wächst nur — mit dem Stand des Takts
+        // zitterte er um die Takt-Lücke, der Grad fiel 0,0140 → 0,0140 (Nerv VERWESUNG, Akt 7735)
+        const add = AnazhRealm.gradTage(F, this._saisonPhaseZu(st.spielZeit), tage, r);
+        const bruch = AnazhRealm.gradTageHaelt(add, tage, F);
+        if (bruch && !KF.uhrBruch) {
+            KF.uhrBruch = bruch;
+            this._bruchMelden(
+                `GRAD-TAGE: ${bruch} — Täter stamm/kreatur-leben.js gradTage (Leichnam ${creature.userData.gattung})`
+            );
+        }
+        return add;
+    }
+
     // DER LEIB DES GESETZBUCHS am Leichnam: die Eingänge aus den Lesern der Welt (kein Wert des Entwurfs), der Leib als Kind
     // des Tiers (er geht mit removeCreature → _disposeSoulGroup), die eigenen Netze des Tiers schweigen. Gedächtnis: der
     // Schlüssel floor(ADD/5) trägt jede Eingabe, die sich nach dem Tod noch ändert (die Uhr); der Ort und das Tier stehen.
@@ -3999,7 +4053,11 @@ class AnazhRealm_kreatur_leben {
                     fell: T.artGestalt(T.deriveTierParams(T.GATTUNGEN[ud.gattung])).muster,
                 };
             }
-            w = { ...KF.ort, h0: KF.h0, T0: KF.T0, weltStunde: this._weltStunde() };
+            // die Wärme des Buchs ist das Mittel der Grad-Tage über die Lage (ADD ÷ Tage): das Buch rechnet T·h/24 und trifft so
+            // dieselbe Uhr wie der Takt — nie die eine Wärme am Todestag, die einen kalten Tod für immer frisch hielt
+            const wh = this._weltStunde(),
+                tage = (wh - KF.h0) / AnazhRealm.WELT_GESETZ_ERDE.kalender.tagStunden;
+            w = { ...KF.ort, h0: KF.h0, T0: tage > 0 ? add / tage : KF.T0, weltStunde: wh };
             const { leib, farbe } = T.ZERFALL.weltLeib(w, 250);
             let mesh = KF.leib;
             if (!mesh) {
