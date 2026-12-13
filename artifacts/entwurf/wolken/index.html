@@ -19,6 +19,7 @@ canvas{width:100vw;height:100vh;display:block}
 <div id="pan"></div>
 <script>
 'use strict';
+// KERN-ANFANG — die reinen Gesetze der Wolke: in node lauffaehig, ohne DOM und ohne GL
 /* =====================================================================================
    WOLKEN — eine Wolke ist kondensierter Wasserdampf: Luft steigt, kühlt trockenadiabatisch,
    erreicht im Hebungskondensationsniveau die Sättigung und wird zu Milliarden Tröpfchen,
@@ -35,10 +36,6 @@ const FORMS = {
 };
 const P = Object.assign({form:'Cumulus mediocris', base:0, sunEl:21, sunAz:56, haze:8.5, yaw:150, exposure:10, camH:40, pitch:15, fov:52, windU:6.5, windV:1.8},
   FORMS['Cumulus mediocris']);
-const qs = new URLSearchParams(location.search);
-if (qs.get('form') && FORMS[qs.get('form')]) { P.form = qs.get('form'); Object.assign(P, {base:0}, FORMS[P.form]); }
-for (const k of Object.keys(P)) if (qs.has(k) && k !== 'form') P[k] = parseFloat(qs.get(k));
-const STILL = qs.get('still') === '1';
 
 // ---------- Gesetze, die auf der CPU einmal gerechnet werden -------------------------------
 const RE = 6371000, RHO_W = 1000, GAMMA_L = 2.0e-6;   // Γ_l: adiabatischer LWC-Anstieg ≈ 2 g m⁻³ km⁻¹
@@ -75,6 +72,39 @@ function sunDir() {
   const e = P.sunEl * Math.PI / 180, a = (P.sunAz + P.yaw) * Math.PI / 180;
   return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)];
 }
+
+// ---------- die Form: die Wolkenart und der Himmel sind die Parameter ----------
+const PARAMETER = [
+  { name: 'form', wert: P.form, bereich: Object.keys(FORMS), quelle: 'Wolkenart: T, Td [°C], Tiefe [m], Bedeckung, Zelle [m], N [cm-3], fad, Scherung' },
+  { name: 'sunEl', wert: P.sunEl, bereich: [-5, 90], quelle: 'Sonnenhoehe [Grad]' },
+  { name: 'sunAz', wert: P.sunAz, bereich: [0, 360], quelle: 'Sonnenazimut [Grad]' },
+  { name: 'haze', wert: P.haze, bereich: [0, 40], quelle: 'Dunst: Vielfaches der Mie-Extinktion 3,996e-6 /m (Bruneton 2017)' },
+];
+function derive(p) {
+  Object.assign(P, p);
+  const zb = P.base > 0 ? P.base : lcl(P.T, P.Td), K = sigmaK(P.N, P.fad);
+  const dD = dropletDiam(P.depth * 0.5, P.N, P.fad), ph = phaseParams(dD), sd = sunDir();
+  const odC = odJS(zb + P.depth * 0.5, sd), odG = odJS(0, sd);
+  return {zb, K, dD, ph, sd, sunC: odC.map(v => Math.exp(-v)), sunG: odG.map(v => Math.exp(-v)),
+    sigTop: K * Math.pow(P.depth, 2 / 3), vis: 3.912 / (BR[1] + betaM() / 0.9) / 1000};
+}
+// naehe stuft nichts: die Wolke ist ein Feld im Shader, die CPU rechnet ihre Gesetze einmal
+function build(p, naehe = 1) {
+  const d = derive(p);
+  return { abgeleitet: d, himmel: { uSun: d.sd, uH: P.camH, uGM: 0.76, uMS: 1.45 } };
+}
+function lehren(p) {
+  const d = derive(p);
+  return [
+    { name: 'Troepfchen-Durchmesser Wolkenmitte [µm]', soll: [8, 34], ist: d.dD, quelle: 'Miles, Verlinde, Clothiaux 2000: r_eff 4-17 µm in Wasserwolken' },
+    { name: 'Asymmetrie g der Mie-Phase', soll: [0.80, 0.90], ist: d.ph.g, quelle: 'Hansen & Travis 1974: g = 0,85-0,87 fuer Wolkentroepfchen im Sichtbaren' },
+  ].map(l => ({ ...l, ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+}
+// KERN-ENDE
+const qs = new URLSearchParams(location.search);
+if (qs.get('form') && FORMS[qs.get('form')]) { P.form = qs.get('form'); Object.assign(P, {base:0}, FORMS[P.form]); }
+for (const k of Object.keys(P)) if (qs.has(k) && k !== 'form') P[k] = parseFloat(qs.get(k));
+const STILL = qs.get('still') === '1';
 
 // ---------- WebGL ---------------------------------------------------------------------------
 const cv = document.getElementById('c');
@@ -472,13 +502,10 @@ function setGlobals(pr) {
   gl.uniform3fv(pr.u.uBR, BR); gl.uniform3fv(pr.u.uBO, BO); gl.uniform1f(pr.u.uBM, betaM());
 }
 function update() {
-  const zb = P.base > 0 ? P.base : lcl(P.T, P.Td), K = sigmaK(P.N, P.fad);
-  const dD = dropletDiam(P.depth * 0.5, P.N, P.fad), ph = phaseParams(dD), sd = sunDir();
-  const odC = odJS(zb + P.depth * 0.5, sd), odG = odJS(0, sd);
-  derived = {zb, K, dD, ph, sd, sunC: odC.map(v => Math.exp(-v)), sunG: odG.map(v => Math.exp(-v)),
-    sigTop: K * Math.pow(P.depth, 2 / 3), vis: 3.912 / (BR[1] + betaM() / 0.9) / 1000};
+  const BAU = build(P, 1), hi = BAU.himmel;
+  derived = BAU.abgeleitet;
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbSky); gl.viewport(0, 0, SKYW, SKYH); gl.useProgram(pSky.p); setGlobals(pSky);
-  gl.uniform2f(pSky.u.uSize, SKYW, SKYH); gl.uniform3fv(pSky.u.uSun, sd); gl.uniform1f(pSky.u.uH, P.camH); gl.uniform1f(pSky.u.uGM, 0.76); gl.uniform1f(pSky.u.uMS, 1.45); draw();
+  gl.uniform2f(pSky.u.uSize, SKYW, SKYH); gl.uniform3fv(pSky.u.uSun, hi.uSun); gl.uniform1f(pSky.u.uH, hi.uH); gl.uniform1f(pSky.u.uGM, hi.uGM); gl.uniform1f(pSky.u.uMS, hi.uMS); draw();
   frame = 0;
 }
 resize(); update();
