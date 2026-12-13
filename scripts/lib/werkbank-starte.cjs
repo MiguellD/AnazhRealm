@@ -4246,8 +4246,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         const [RUHT, F] = [(0, eval)("(" + ruht + ")"), ding ? (0, eval)("(" + finde + ")") : null]; // prettier-ignore
                         // was die Ankunft IM BLICK offen hat (einheit13, `_ankunftOffen`: dieselbe Frage wie die Uhr der Ankunft)
                         const zahlen = (ks) => {
-                            const o = r._ankunftOffen(), z = {}; // prettier-ignore
-                            for (const k of ks) z[k] = o[k] | 0;
+                            // `auge` (A114, 13.12.: die Schau am Toten trug ihr Plateau mit „Auge 194“ offen, die Abnahme A118 nahm genau das
+                            // ROT ab — zwei Fragen für EINE Ankunft) fragt dieselbe Quelle wie `buehne.ankunft` (`_weltOffen().auge`)
+                            const o = r._ankunftOffen(), w = ks.includes("auge") && typeof r._weltOffen === "function" ? r._weltOffen() : {}, z = {}; // prettier-ignore
+                            for (const k of ks) z[k] = (k === "auge" ? w.auge : o[k]) | 0;
                             return z;
                         };
                         const [mem, memWelt] = [{}, {}];
@@ -4324,7 +4326,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                                 if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
                             }
                             aus.nah = { umstellenS: sek(t2) };
-                            aus.nah.ankunft = await warten(["boden"], dingZiel, true);
+                            aus.nah.ankunft = await warten(["boden", "auge"], dingZiel, true);
                             aus.nah.wartS = aus.nah.ankunft.wartS;
                             D = aus.nah.ankunft.ding;
                         }
