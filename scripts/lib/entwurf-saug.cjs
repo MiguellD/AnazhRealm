@@ -17,7 +17,6 @@ const FRIST_MS = 10000;
 const BAU_MS = 1500;
 // (platz2, A95) die Frist ALLER Rufe in den Block eines Saugs (Lauf, derive, lehren, build, Abgleich) — der Rest der 10 s gehört dem Griff
 const BLOCK_MS = 8000;
-const ORT_MS = 400;
 
 // (rein) Zeile (1-basiert) des Zeichens i
 const zeileAn = (src, i) => {
@@ -167,46 +166,35 @@ const lehreGilt = (l) => (typeof l === "boolean" ? l : l && typeof l === "object
 // der Block im vm: Math.random gezählt mit Zeile, Frist je Lauf
 // (platz2, A95) DIE WACHE DES BLOCKS: jeder Ruf in den Block läuft IM Kontext unter dem Rest EINER Frist — derive und lehren liefen
 // vom Wirt aus ohne Grenze (vulkan: lehren baut zweimal bei 540 und 1080 px, `entwurf saug vulkan` hing > 75 s ohne eine Zeile, der
-// Abgleich > 4 min). Reißt die Frist, rechnet derselbe reine Ruf ORT_MS lang unter dem Profiler noch einmal und der Fehler nennt die
-// Zeile des Blocks, an der er rechnete, mit ihrer Kette (Nielsen 1993: nach 10 s verliert der Nutzer den Faden — nie still).
-function imBlock(ctx, ausdruck, frist, ruf, ms = Infinity) {
+// Abgleich > 4 min). Jeder Ruf läuft unter dem Profiler (derselbe Faden, 1 ms je Probe); reißt die Frist, nennt der Fehler die Zeile
+// des Blocks, an der der GANZE Lauf am meisten rechnete, mit ihrer Kette (Nielsen 1993: nach 10 s verliert der Nutzer den Faden —
+// nie still). Nie ein Nachlauf: die ersten 400 ms nannten bei vulkan glutTabelle Z. 192 (rechnet 86 ms und trägt Zahlen), der ganze
+// Lauf nennt hash3 ← voronoi3 ← lobusBau Z. 336.
+let PROFILER = null;
+// `ort` nur für die großen Rufe (derive · build · lehren): der Profiler kostet je Ruf ≈ 20 ms (vulkan-Abgleich 0,6 → 8,3 s mit ihm)
+function imBlock(ctx, ausdruck, frist, ruf, ms = Infinity, ort = false) {
     const rest = Math.min(ms, frist - Date.now());
     if (!(rest > 0)) throw Object.assign(new Error(ruf + " nicht gerufen: die Frist " + BLOCK_MS + " ms des Blocks ist verbraucht"), { frist: true });
+    if (ort && !PROFILER) {
+        PROFILER = new (require("inspector").Session)();
+        PROFILER.connect();
+        PROFILER.post("Profiler.enable");
+        PROFILER.post("Profiler.setSamplingInterval", { interval: 1000 });
+    }
     const t0 = Date.now();
+    let prof = null;
+    if (ort) PROFILER.post("Profiler.start");
     try {
         return vm.runInContext(ausdruck, ctx, { filename: "kern-ruf", timeout: Math.ceil(rest) });
     } catch (e) {
         if (!/timed out/.test(e.message)) throw e;
         const lief = Date.now() - t0;
-        throw Object.assign(new Error(ruf + " riss die Zeitgrenze " + Math.round(rest) + " ms — rechnete zuletzt " + blockOrt(ctx, ausdruck)), { frist: true, lief });
-    }
-}
-// der Ort einer Schleife ohne Fortschritt: der Ruf noch einmal unter dem Profiler (derselbe Faden, 0,2 ms je Probe) — in einem FRISCH
-// geladenen Block mit denselben Werten, denn der schon heiße Code verliert seine Rahmen an die Optimierung (Probe: 688 von 688 Proben
-// ohne Zeile im heißen Block, 628 auf Z. 14 im frischen)
-function blockOrt(ctx, ausdruck) {
-    let frisch;
-    try {
-        frisch = blockKontext(ctx.__block, [], ORT_MS);
-    } catch {
-        return "an unbekannter Zeile (der Block lädt nicht frisch)";
-    }
-    for (const w of ["__p", "__n", "__a"]) frisch.ctx[w] = ctx[w];
-    const s = new (require("inspector").Session)();
-    let prof = null;
-    s.connect();
-    try {
-        s.post("Profiler.enable");
-        s.post("Profiler.setSamplingInterval", { interval: 200 });
-        s.post("Profiler.start");
-        try {
-            vm.runInContext(ausdruck, frisch.ctx, { filename: "kern-ruf", timeout: ORT_MS });
-        } catch {}
-        s.post("Profiler.stop", (err, r) => (prof = r && r.profile));
+        if (ort) PROFILER.post("Profiler.stop", (err, r) => (prof = r && r.profile));
+        const wo = ort ? stapelImBlock(prof) : "an unbekannter Zeile (Ruf ohne Profiler)";
+        throw Object.assign(new Error(ruf + " riss die Zeitgrenze " + Math.round(rest) + " ms — rechnete am meisten " + wo), { frist: true, lief });
     } finally {
-        s.disconnect();
+        if (ort && !prof) PROFILER.post("Profiler.stop", () => {});
     }
-    return stapelImBlock(prof);
 }
 // (rein) die Kette des Blocks im Profil: je Probe der innerste Rahmen aus „kern-block", der häufigste gewinnt; seine heißeste Zeile
 // und die Block-Funktionen über ihm → „Z. 381 in lobusBau ← build Z. 609 ← lehren Z. 668"
@@ -268,7 +256,7 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
     if (K.derive)
         try {
             ctx.__p = p0;
-            const d = imBlock(ctx, "__K.derive(__p)", frist, "derive(p)");
+            const d = imBlock(ctx, "__K.derive(__p)", frist, "derive(p)", Infinity, true);
             if (d && typeof d === "object") p = Object.assign({}, p0, d);
         } catch (e) {
             aus.fehler.push(e.frist ? e.message : "derive(p) wirft: " + e.message);
@@ -288,7 +276,7 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
             try {
                 ctx.__p = p;
                 ctx.__n = naehe;
-                const b = imBlock(ctx, "__K.build(__p, __n)", frist, "build(p, " + naehe + ")", BAU_MS);
+                const b = imBlock(ctx, "__K.build(__p, __n)", frist, "build(p, " + naehe + ")", BAU_MS, true);
                 bau.set(naehe, { naehe, dreiecke: dreiecke(b), ms: Number(process.hrtime.bigint() - t0) / 1e6 });
             } catch (e) {
                 const ms = e.lief !== undefined ? e.lief : Number(process.hrtime.bigint() - t0) / 1e6;
@@ -303,7 +291,7 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
     if (K.lehren)
         try {
             ctx.__p = p;
-            const L = imBlock(ctx, "__K.lehren(__p)", frist, "lehren(p)");
+            const L = imBlock(ctx, "__K.lehren(__p)", frist, "lehren(p)", Infinity, true);
             const liste = Array.isArray(L) ? L : L && typeof L === "object" ? Object.entries(L).map(([name, v]) => Object.assign({ name }, typeof v === "object" ? v : { ok: v })) : [];
             aus.lehren = { n: liste.filter(lehreGilt).length, m: liste.length, falsch: liste.filter((l) => !lehreGilt(l)).map((l) => l.name || l.id || "?") };
         } catch (e) {
@@ -2336,7 +2324,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
