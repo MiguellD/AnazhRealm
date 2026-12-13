@@ -801,12 +801,15 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
     K.lookAt(new T.Vector3(ziel[0], ziel[1], ziel[2]));
     K.updateProjectionMatrix();
     K.updateMatrixWorld(true);
+    // EIN WERK MIT EIGENER BÜHNE (A102, `buehne()` eines Entwurfs: userData.zeichne): es zeichnet sich in der Pose K mit seinen Lichtern,
+    // seiner Umgebung, seinem Boden und seiner Kette auf dem Renderer der Bühne — die Bühne legt nichts daneben
+    const G0 = window.__g, eigen = G0 && G0.userData && typeof G0.userData.zeichne === "function" ? G0.userData.zeichne : null; // prettier-ignore
     const R = B ? B.renderer : q.renderer;
-    const zeichne = B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
+    const zeichne = eigen ? () => eigen(K) : B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
     // der Takt zwischen zwei Abzügen: eine Bühne zeichnet selbst (50 ms, die Zeit für Vorbau und Licht) — den Bild-Takt des Reiters
     // braucht nur die Seite ohne sie (steht1 7.12.: der verdeckte Reiter gibt rAF ≈ 1 Hz, zwölf Abzüge standen dann ≥ 12 s)
     const takt = B ? () => new Promise((ok) => setTimeout(ok, 50)) : () => new Promise((ok) => requestAnimationFrame(() => ok()));
-    if (B && B.werkSteht) await B.werkSteht(K);
+    if (B && B.werkSteht && !eigen) await B.werkSteht(K);
     // je Bild EIN Abzug der Leinwand im Takt des Zeichnens (eine 2D-Kopie), verglichen an einem Daumen von 256 px Breite — kodiert wird
     // nur das letzte (ein PNG je Versuch kostete am Studio-Slave ≈ 2 s je Sicht); `merke` legt es als Leinwand in die Seite (der Bogen
     // des Zugs liest es dort, kein Weg durch node)

@@ -701,13 +701,17 @@ async function entwurfBild(g, wahl = {}) {
     // (ENTWURF_PUFFER), der Halter setzt ihr Bild zusammen und schreibt es; die Kopie fällt nach dem Bild
     const reiterBild = async (s, ziel, was) => {
         const h = path.join(ordner, `_az-${was === "das Foto" ? "sicht" : "maske"}.html`);
-        fs.writeFileSync(h, entwurfMitPuffer(s));
+        // der Halter liest die Seite aus SEINEM Baum — unter --gast-hier ist das gast-<baum> neben diesem (werkbank-reflex-start
+        // studioGastBaum): die Kopie liegt am selben relativen Weg in beiden (platz5 A102: „zeichnete die Maske nicht … nicht _az-maske.html“)
+        const gast = path.join(path.dirname(root), `gast-${path.basename(root)}`, path.relative(root, h));
+        const kopien = [h, ...(fs.existsSync(path.dirname(gast)) ? [gast] : [])];
+        for (const k of kopien) fs.writeFileSync(k, entwurfMitPuffer(s));
         try {
             const r = await frist(werkbankRuf(tuer, "/", { verb: "entwurf", weg: path.relative(root, h).replace(/\\/g, "/"), datei: ziel, breit, hoch }, undefined, null, WERKBANK_NAMEN.STUDIO_HIER), was).catch((e) => ({ fehler: e.message })); // prettier-ignore
             if (!r || !r.datei || !fs.existsSync(r.datei)) throw new Absage(`entwurf bild ${g}: der Werktisch :${tuer} zeichnete ${was} nicht — ${(r && r.fehler) || "keine Datei"}`); // prettier-ignore
             return r;
         } finally {
-            fs.rmSync(h, { force: true });
+            for (const k of kopien) fs.rmSync(k, { force: true });
         }
     };
     // DAS FOTO STEHT (A78): liegt es schon und nennt der Ruf keine neue Sicht, Kamera oder kein neues Fenster, bleibt es Byte für Byte —
