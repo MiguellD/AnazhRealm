@@ -623,8 +623,19 @@ class AnazhRealm_siedlung_wege {
         const st = { stein: this._stoff("stein") };
         const [M, flues] = [new Map(), new Set()];
         let hk = "";
-        const haut = (d, n) => {
-            const [s, w] = [Math.round(n.asche), n.wald > 0.5];
+        // DIE HAUT JE ORT (C8): der Saum des Gusses ist jung, wo die Front noch Zehen knospt (gelaende-core `lavaHautAlter`,
+        // Hon 1994) — der Weg hinter der Front q/|∇q| der Narbe; das Innere trägt das Alter des Gusses. Gestuft (≤ 120 s je
+        // Sekunde, darüber je 10 s), damit der Speicher je Gang klein bleibt; der Nerv hält die ungestufte Haut.
+        const hautAlter = (n, x, z) => {
+            const qd = (dx, dz) => (rand(x + dx, z + dz) || { q: n.q - 1 }).q;
+            const gq = Math.hypot(qd(0.5, 0) - qd(-0.5, 0), qd(0, 0.5) - qd(0, -0.5));
+            const a = G.lavaHautAlter(n.asche, gq > 1e-6 ? Math.max(0, n.q) / gq : Infinity);
+            const riss = G.lavaHautAlterHaelt(a, n.asche);
+            if (riss) this._bruchMelden(`LAVA: ${riss} · Täter: gelaende-core.js (lavaHautAlter)`, new Error("haut"));
+            return Math.min(n.asche, a < 120 ? Math.round(a) : Math.round(a / 10) * 10);
+        };
+        const haut = (d, n, alter) => {
+            const [s, w] = [Math.round(alter), n.wald > 0.5];
             hk = d + "," + s + "," + Math.round(n.busch) + "," + w;
             let T = M.get(hk);
             if (T === undefined) {
@@ -667,7 +678,7 @@ class AnazhRealm_siedlung_wege {
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
-            const T = d > 0 ? haut(d, n) : 0;
+            const T = d > 0 ? haut(d, n, hautAlter(n, x, z)) : 0;
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
             const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
             // DER NERV DES GRUNDS (B13a, still bis zum Bruch): über 0 °C trägt das Byte die Wärme, sonst läge Schnee auf der Haut
