@@ -253,6 +253,15 @@ async function messerNehmen(baum, griff) {
         const o = await rufe("/lesen", { code: /\breturn\b/.test(g.code) ? g.code : `return (${g.code})` }).catch((e) => ({ fehler: e.message }));
         return o && !o.fehler && o.ergebnis !== undefined ? { wert: o.ergebnis } : { nein: `lies an der Tür: ${String((o && o.fehler) || "kein Ergebnis").slice(0, 120)}` }; // prettier-ignore
     }
+    // (werkzeug2 A91) der blinde Beobachter der Epoche rechnet an der Kern-Form dieses Baums in node (scripts/lib/schritt.cjs `epocheBlindMessen`)
+    if (g.art === "blind") {
+        try {
+            const r = S0().epocheBlindMessen(require("./lib/welt-boot.cjs").studioKern("vehicle-core.js", "__vehicleCore"));
+            return Number.isFinite(r.wert) ? { wert: r.wert } : { nein: "der blinde Beobachter fand keine Probe" };
+        } catch (e) {
+            return { nein: `blind epoche: ${String(e.message).slice(0, 120)}` };
+        }
+    }
     const { execFileSync } = require("child_process");
     try {
         if (g.rev) return { wert: { beleg: `${g.rev}:${g.datei}`, blob: execFileSync("git", ["rev-parse", `${g.rev}:${g.datei}`], { cwd: baum, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() } }; // prettier-ignore
@@ -326,7 +335,7 @@ hauptLauf(async () => {
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
-    if (cmd === "schritt" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...uhrSelbsttest(), ...(await require("./lib/schritt.cjs").ratscheSelbsttest())], "die Ratsche legt den Stand jedes Tors als Kopf in den Zweig des Platzes und der Brief legt ihn dem Nachfolger auf (Tor mit Werk · ohne Werk · fremder Baum · schon gelandet · eigene Änderungen · nie rückwärts, der ferne Kopf wird Vater · der Haken lässt den Platz-Zweig ohne Wand · ein alter Spiegel holt und schiebt vorwärts · die Pflege schreibt den Pack-Index neu, sobald mehr als 64 Packs jünger sind);jeder Griff über 2 s nennt sein längstes Glied, darunter schweigt die Uhr;der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
+    if (cmd === "schritt" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...S0().epocheBlindSelbsttest(require("./lib/welt-boot.cjs").studioKern("vehicle-core.js", "__vehicleCore")), ...uhrSelbsttest(), ...(await require("./lib/schritt.cjs").ratscheSelbsttest())], "die Ratsche legt den Stand jedes Tors als Kopf in den Zweig des Platzes und der Brief legt ihn dem Nachfolger auf (Tor mit Werk · ohne Werk · fremder Baum · schon gelandet · eigene Änderungen · nie rückwärts, der ferne Kopf wird Vater · der Haken lässt den Platz-Zweig ohne Wand · ein alter Spiegel holt und schiebt vorwärts · die Pflege schreibt den Pack-Index neu, sobald mehr als 64 Packs jünger sind);jeder Griff über 2 s nennt sein längstes Glied, darunter schweigt die Uhr;der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
     // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
     // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
     // reist im Stand des Wächters zu allen Geräten)
