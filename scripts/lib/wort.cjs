@@ -1582,6 +1582,21 @@ function fremdAbbilden(A, ich, dateien) {
     for (const [d, hs] of Object.entries(roh)) D[d] = { seit: A.start, hunks: ab ? (ab[d] ? hs.map((h) => [...bereichAbbilden(h, ab[d]), h[2], ...h.slice(3)]) : hs) : [[1, Infinity, A.start]] }; // prettier-ignore
     return { baum: A.baum, wer: A.wer, geraet: A.geraet, lebt: A.lebt, basis: A.basis, start: A.start, dateien: D, ganz: !ab };
 }
+// (rein) DIE KAPPE DES STANDS (platz2 13.12., A57; der Sender, werkbank-werk-baum): `offen` die offenen Dateien eines Baums, `gezaehlt` die
+// der Basis (.has) → die Dateien, deren Hunks der Stand trägt — die gezählten zuerst, die neuen danach, höchstens `kappe` — und `voll`:
+// trägt jede gezählte offene Datei ihre Hunks? (Am 13.12. standen die gezählten zweier Bäume an Stelle 191–197 hinter 190 Bildern.)
+function halterKappe(offen, gezaehlt, kappe = HALTER.dateienMax, mutante = null) {
+    const alle = [...offen];
+    const da = mutante === "kappung-still" ? alle : [...alle.filter((d) => gezaehlt.has(d)), ...alle.filter((d) => !gezaehlt.has(d))];
+    return { offenDa: da.slice(0, kappe), voll: alle.filter((d) => gezaehlt.has(d)).length <= kappe };
+}
+// DER NERV DER KAPPE (rein, auf den Werten, die der Stand ohnehin rechnet): ein Stand, der `voll` sagt, trägt jede gezählte offene Datei mit
+// Hunks — sonst fiele ihr fremder Halter still offen. Schwelle 0 (Jeff King 2015, git-Liste 20150429023509: git hält an der Berührung, Abstand 0)
+function halterKappungNerv(offen, gezaehlt, dateien, voll) {
+    if (!voll || !dateien) return null;
+    const los = [...offen].filter((d) => gezaehlt.has(d) && !(Array.isArray(dateien[d]) && dateien[d].length));
+    return los.length ? `NERV halter-kappung: ${los.length} gezählte offene Datei(en) ohne Hunks in einem Stand, der „voll“ sagt (${los.slice(0, 3).join(", ")}; Schwelle 0, Jeff King 2015: ohne Hunks fällt der fremde Halter still offen) · Täter scripts/lib/werkbank-werk-baum.cjs offenDa` : null; // prettier-ignore
+}
 // `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat, `tatsachen` (blatt, baum, dateien, auchIch, jetzt) →
 // { ich, andere } (der Selbsttest legt sie rein hinein) → [{ d, buch, wer, geraet, baum, seit, meinSeit }]; `.gefallen` nennt die Toten
 // mit ihrem Patch
@@ -1600,11 +1615,19 @@ function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = hal
         if (!F || !(jetzt - F.gehoert < stillMs)) continue;
         const tot = new Set((F.beendet || []).map((b) => b && b.name));
         for (const a of F.arbeiter || []) {
-            const treffen = buecher.filter(({ buch }) => (a.buecher || []).includes(buch) && Number.isFinite(a.seit && a.seit[buch]));
+            // eine Datei mit Hunks trifft auch, wenn ihr Buch hinter der Kappe 48 der Bücher fiel (platz2 13.12., A57)
+            const mitHunks = (d) => !!(a.dateien && typeof a.dateien === "object" && Array.isArray(a.dateien[d]) && a.dateien[d].length);
+            const amBuch = (buch) => (a.buecher || []).includes(buch) && Number.isFinite(a.seit && a.seit[buch]);
+            const treffen = buecher.filter(({ d, buch }) => amBuch(buch) || mitHunks(d));
             if (!treffen.length) continue;
-            const start = Math.min(...Object.values(a.seit).filter(Number.isFinite));
-            if (a.dateien && typeof a.dateien === "object") fremdAndere.push({ baum: a.baum || null, wer: a.name, geraet: g, lebt: !tot.has(a.name), basis: a.basis || null, start, roh: a.dateien }); // prettier-ignore
-            else for (const { d, buch } of treffen) fremd.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: a.seit[buch], nachBuch: true }); // prettier-ignore
+            const start = Math.min(...Object.values(a.seit || {}).filter(Number.isFinite));
+            if (a.dateien && typeof a.dateien === "object") {
+                fremdAndere.push({ baum: a.baum || null, wer: a.name, geraet: g, lebt: !tot.has(a.name), basis: a.basis || null, start, roh: a.dateien }); // prettier-ignore
+                // DER GEKAPPTE STAND (platz2 13.12., A57): ein Stand trägt Hunks für höchstens 40 Dateien; sagt er nicht `voll` (ein alter Wächter
+                // mit 40 Dateien, oder mehr als 40 gezählte offen), kann die Datei der Tat hinter der Kappe liegen — sie hält am Buch, beim Namen
+                const gekappt = a.voll === false || (a.voll !== true && Object.keys(a.dateien).length >= HALTER.dateienMax);
+                if (gekappt && !tot.has(a.name)) for (const { d, buch } of treffen) if (!mitHunks(d) && amBuch(buch)) fremd.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: a.seit[buch], nachBuch: true, gekappt: true }); // prettier-ignore
+            } else for (const { d, buch } of treffen) fremd.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: a.seit[buch], nachBuch: true }); // prettier-ignore
         }
     }
     const { ich, andere } = tatsachen(blatt, baum, buecher.map((x) => x.d), fremd.length + fremdAndere.length > 0, jetzt);
@@ -1642,8 +1665,9 @@ function halterZeile(tat, h) {
     const zr = ([lo, hi, , k]) => (Array.isArray(k) ? `Schlüssel ${k.join(", ")}` : hi === Infinity ? `${Math.max(1, Math.floor(lo))}–Ende` : lo % 1 ? `nach ${Math.floor(lo)}` : lo === hi ? `${lo}` : `${lo}–${hi}`); // prettier-ignore
     const bs = (b) => (b ? String(b).slice(0, 10) : "?");
     const wo = h.filter((x) => x.seine && x.meine).map((x) => `${x.d}: seine ${x.seine.map(zr).join(", ")} (Basis ${bs(x.basis)}) an deinen ${x.meine.map(zr).join(", ")} (Basis ${bs(x.meinBasis)})`); // prettier-ignore
-    const buch = [...new Set(h.filter((x) => x.nachBuch).map((x) => `${x.wer}@${x.geraet}`))];
-    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum begann ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält nichts offen"}; ${h.some((x) => !x.nachBuch) ? `seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0${wo.length ? ` — ${wo.join(" · ")}` : ""}) und sein Platz lebt` : "sein Platz lebt"}${buch.length ? `; ${buch.join(" · ")} hält NACH DEM BUCH — sein Stand trägt keine Hunks (ein alter Wächter an seinem Gerät), die Berührung ist dort nicht lesbar` : ""}. REIHENFOLGE an der Datei (die Bäume nach ihrer ersten Änderung, wait-die): 1. ${wer.join(" · ")} landet · 2. du setzt danach vorwärts auf (\`git fetch origin; git rebase origin/welt\`) und rufst erneut — seine Landung nimmt seine Zeilen aus dem Spiel, die Linie sagt es, warte auf kein Wort; vorher frei nur, wenn er seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)${h.nerv ? ` · ${h.nerv}` : ""}`; // prettier-ignore
+    const buch = [...new Set(h.filter((x) => x.nachBuch && !x.gekappt).map((x) => `${x.wer}@${x.geraet}`))];
+    const kappe = [...new Set(h.filter((x) => x.gekappt).map((x) => `${x.wer}@${x.geraet} an ${x.d}`))];
+    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum begann ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält nichts offen"}; ${h.some((x) => !x.nachBuch) ? `seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0${wo.length ? ` — ${wo.join(" · ")}` : ""}) und sein Platz lebt` : "sein Platz lebt"}${buch.length ? `; ${buch.join(" · ")} hält NACH DEM BUCH — sein Stand trägt keine Hunks (ein alter Wächter an seinem Gerät), die Berührung ist dort nicht lesbar` : ""}${kappe.length ? `; ${kappe.join(" · ")} hält NACH DEM BUCH — sein Stand ist GEKAPPT (Hunks für ${HALTER.dateienMax} Dateien, ohne „voll“), die Datei kann hinter der Kappe liegen` : ""}. REIHENFOLGE an der Datei (die Bäume nach ihrer ersten Änderung, wait-die): 1. ${wer.join(" · ")} landet · 2. du setzt danach vorwärts auf (\`git fetch origin; git rebase origin/welt\`) und rufst erneut — seine Landung nimmt seine Zeilen aus dem Spiel, die Linie sagt es, warte auf kein Wort; vorher frei nur, wenn er seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)${h.nerv ? ` · ${h.nerv}` : ""}`; // prettier-ignore
 }
 // DER NERV DER ORDNUNG (platz6 10.12., Schlange A21; rein, O(1) je Halter, auf den Werten, die das Gesetz ohnehin rechnet): ein Halter,
 // dessen Baum NICHT vor dem des Rufers steht, ist ein möglicher Kreis — Coffman, Elphick, Shoshani 1971 (Computing Surveys 3(2) 70):
@@ -1979,7 +2003,7 @@ function ohrSelbsttest(mutante = null) {
 // dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
 // Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
 // erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
-const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz"]);
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz", "kappung-still"]);
 function halterSelbsttest(mutante = null) {
     const f = [];
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
@@ -2056,6 +2080,28 @@ function halterSelbsttest(mutante = null) {
     if (TAFEL.schluesselDerZeilen(TAFEL.tabelleVon(RE), `+${TAFEL.REIHE_KOPF.join(";")}\n`) !== null) f.push("der Kopf der Tafel trägt einen Schlüssel (Soll: die Spanne gilt)"); // prettier-ignore
     const tn = halterTafelNerv([{ d: RE, wer: "werkzeug1", seine: [[57.5, 57.5, 0, ["a"]]], meine: [[57.5, 57.5, 0, ["b"]]] }]);
     if (!/^NERV halter-tafel: werkzeug1/.test(tn || "") || halterTafelNerv(gleich) !== null) f.push("der Nerv halter-tafel feuert nicht oder ohne Bruch");
+    // DER MORGEN 13.12. (platz2, A57): ein Baum trägt 190 Bilder offen VOR sechs gezählten Dateien (Stelle 190–195, wie platz1 und platz2
+    // an diesem Gerät) — die Kappe 40 nach der Ordnung der Map nahm die gezählten aus dem Stand, der fremde Halter fiel still offen. Soll: die
+    // gezählten stehen im Stand, die Berührung hält (1), der Nerv schweigt; ein alter Stand mit 40 Dateien ohne die Datei der Tat hält NACH
+    // DEM BUCH beim Namen (1), ein voller Stand ohne sie nicht (0), im Ende-Blatt nicht (0). Mutante „kappung-still“: die Ordnung der Map
+    const RF = "scripts/lib/referenz.cjs";
+    const gez = new Set([RF, "scripts/lib/schritt.cjs", "referenz/REIHE.csv", "scripts/lib/brief.cjs", "scripts/lib/mappe.cjs", GK]);
+    const offen13 = [...Array.from({ length: 190 }, (_, i) => `platz2-b${i}.png`), ...gez];
+    const K13 = halterKappe(offen13, gez, HALTER.dateienMax, mutante);
+    const D13 = Object.fromEntries(K13.offenDa.map((d) => [d, gez.has(d) ? [[10, 12]] : [[0, 1e9]]]));
+    const morgen = (dateien, voll, ende) => {
+        const a = { name: "platz1", baum: "AnazhRealm-platz1", buecher: ["referenz"], seit: { referenz: E("18:00") }, basis: B1, dateien, ...(voll === undefined ? {} : { voll }) }; // prettier-ignore
+        const blatt = { fremd: { MiguellD: { gehoert: E("19:30"), arbeiter: [a], beendet: ende ? [{ name: "platz1" }] : [] } } };
+        const ich = { basis: B1, wer: "platz2", git: () => "", dateien: { [RF]: { hunks: [[11, 11, E("19:00")]], seit: E("19:00") } } };
+        return halterVon(blatt, "C:/platz2", [{ d: RF, buch: "referenz" }], E("19:31"), 120e3, () => ({ ich, andere: [] }));
+    };
+    const alt40 = Object.fromEntries(offen13.slice(0, 40).map((d) => [d, [[0, 1e9]]]));
+    const [mBer, mAlt, mVoll, mEnde] = [morgen(D13, K13.voll), morgen(alt40), morgen(alt40, true), morgen(alt40, undefined, true)];
+    const nK = halterKappungNerv(offen13, gez, D13, K13.voll);
+    if (mBer.length !== 1 || mBer[0].nachBuch || nK) f.push(`der Morgen 13.12.: gezählte hinter 190 Bildern — Berührung ${mBer.length} Halter (Soll 1, an den Zeilen), ${nK || "Nerv still"}`); // prettier-ignore
+    else if (mAlt.length !== 1 || !/GEKAPPT/.test(halterZeile("tausch", mAlt)) || mVoll.length || mEnde.length) f.push(`der Morgen 13.12.: gekappter alter Stand ${mAlt.length} Halter (Soll 1, nach dem Buch beim Namen), voller ${mVoll.length} (Soll 0), im Ende-Blatt ${mEnde.length} (Soll 0)`); // prettier-ignore
+    const nP = halterKappungNerv(offen13, gez, alt40, true);
+    if (!/^NERV halter-kappung: 6 /.test(nP || "")) f.push(`der Nerv halter-kappung feuert am voll sagenden Stand ohne die gezählten nicht: ${nP}`);
     return f;
 }
 // DAS SCHLOSS AN ECHTEN BÄUMEN (git, ein Wegwerf-Klon mit fünf Bäumen): scheibe1 ändert Zeile 10 (eine Tat sieht es um T1), reise1 Zeile 11
@@ -2176,4 +2222,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, bildBelegPfad, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, platzEndeTueren, platzEndeHaelt, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, bildBelegPfad, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, platzEndeTueren, platzEndeHaelt, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterKappe, halterKappungNerv, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
