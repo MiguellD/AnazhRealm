@@ -3598,17 +3598,20 @@ if (V) {
     check("Verwesung Tag 2 (30 ADD) frisch", st(2).stufe === 0, st(2).name);
     check("Verwesung Tag 3 (45 ADD) gebläht", st(3).stufe === 1 && st(3).blaeh > 0, st(3).name);
     check("Verwesung Tag 10 (150 ADD) aktiv, Blähung fällt", st(10).stufe === 2 && st(10).blaeh > 0 && st(10).blaeh < 0.42, st(10).name + " " + st(10).blaeh);
-    // die GESTALT (tetrapoda `kadaverGestalt` · `kadaverQuer`, Stempel `kadaverAnlegen` im Studio und am Leichnam): zahlengleich
-    // mit dem Entwurf — frisch kein Eingriff, bei 110 ADD bläht der Bauch +42 %, bei 650 ADD fällt er ein, die Haut dunkelt
-    const G0 = core.kadaverGestalt(0),
-        G1 = core.kadaverGestalt(110),
-        G2 = core.kadaverGestalt(650);
-    const q0 = core.kadaverQuer(G0, 0.38),
-        q1 = core.kadaverQuer(G1, 0.38),
-        q2 = core.kadaverQuer(G2, 0.38);
-    check("Gestalt frisch: Bauch unverändert", q0.unten === 1 && q0.breite === 1 && G0.dunkel === 0, JSON.stringify(q0));
+    // die GESTALT liest das Gesetzbuch ZERFALL (der gezogene Kern des Entwurfs; der Leib der Welt ist `ZERFALL.weltLeib`):
+    // frisch kein Eingriff, bei 110 ADD bläht der Bauch +42 %, bei 650 ADD sackt die Bauchhöhle ein (Megyesi Rumpf 6), die Haut dunkelt
+    const ZF = core.ZERFALL,
+        gestalt = (add) => {
+            const d = ZF.derive(Object.assign(ZF.szene(), { temperatur: 17, stunden: (add * 24) / 17 })),
+                q = ZF.quer(0.38, d);
+            return { d, unten: q.bot / q.bot0, breite: q.wid / q.wid0 };
+        };
+    const q0 = gestalt(0),
+        q1 = gestalt(110),
+        q2 = gestalt(650);
+    check("Gestalt frisch: Bauch unverändert", q0.unten === 1 && q0.breite === 1 && q0.d.dunkel === 0, q0.unten + " " + q0.breite);
     check("Gestalt 110 ADD: Bauch +42 % (Probst 2020)", Math.abs(q1.unten - 1.42) < 0.02, q1.unten.toFixed(3));
-    check("Gestalt 650 ADD: eingefallen, dunkel", Math.abs(q2.unten - 0.64) < 0.01 && G2.dunkel > 0.99, q2.unten.toFixed(3) + " " + G2.dunkel.toFixed(3));
+    check("Gestalt 650 ADD: eingesackt, dunkel", q2.breite < 0.8 && q2.d.dunkel > 0.99, q2.breite.toFixed(3) + " " + q2.d.dunkel.toFixed(3));
     check("Verwesung Tag 30 (450 ADD) fortgeschritten, eingesunken", st(30).stufe === 3 && st(30).einfall > 0, st(30).name);
     check("Verwesung Tag 50 (750 ADD) trocken", st(50).stufe === 4, st(50).name);
     const grenze = VW.stufen.map((s) => Math.round(s * VW.skelettADD));
