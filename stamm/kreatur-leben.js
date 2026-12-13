@@ -4035,7 +4035,9 @@ class AnazhRealm_kreatur_leben {
         const stufe = Math.floor(Math.max(0, add) / 5);
         if (KF.zerfallBruch || KF.leibBau) return;
         const okt = KF.L ? Math.round(Math.log2(Math.max(1, this._kadaverNaehe(creature, KF.L)))) : -1;
-        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt) return;
+        // (A120) die Fassung des Bauers im Register gehört zum Schlüssel: ein getauschter Bauer baut den Leib im nächsten Takt neu
+        const bauer = this._seitenModul(AnazhRealm.ZERFALL_BAUER);
+        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === bauer.fassung) return;
         const ud = creature.userData,
             x = creature.position.x,
             z = creature.position.z;
@@ -4071,29 +4073,30 @@ class AnazhRealm_kreatur_leben {
             const p = Z.kadaverParameter(w);
             if (!KF.L) KF.L = Z.derive(p).L;
             const px = this._kadaverNaehe(creature, KF.L);
-            const schluessel = { stufe, okt: Math.round(Math.log2(Math.max(1, px))) };
+            const schluessel = { stufe, okt: Math.round(Math.log2(Math.max(1, px))), fassung: bauer.fassung };
             // der Kern-Bau (Schichten, Vorlagen) rechnet im Gau-Faden, die Seite baut im Bild nur Netze und Stoffe daraus
             KF.leibBau = Promise.all([
-                this._zerfallBauerZug(),
+                bauer.zug,
                 this._fadenQuelle().then(() => this._gauFrage({ type: "zerfall-bau", p, naehe: px })),
             ])
                 .then(([m, B]) => {
                     const kern = { ...Z, build: (P) => ({ d: Z.derive(P), q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }) }; // prettier-ignore
-                    return m.bauer({ kern, p, naehe: px });
+                    return Promise.resolve(m.bauer({ kern, p, naehe: px })).then((w) => ({ ...w, m }));
                 })
-                .then(({ gruppe }) => this._kadaverLeibSetzen(creature, KF, gruppe, schluessel))
+                .then(({ gruppe, m }) => this._kadaverLeibSetzen(creature, KF, gruppe, schluessel, m))
                 .catch((e) => this._kadaverLeibBruch(KF, ud, e))
                 .finally(() => (KF.leibBau = null));
         } catch (e) {
             this._kadaverLeibBruch(KF, ud, e);
         }
     }
-    // der Zug des Bauers ist ein Gedächtnis seiner Adresse (die Tür schreibt ?v=<blob> nicht hierher: ein getauschter Bauer
-    // kommt mit dem Neu-Laden der Seite) — einmal geladen, nie im Bild eines Leibs
+    // der Bauer des Kadavers ist ein Seiten-Modul (studio-bruecke.js `_seitenModul`): der Tausch legt seine neue Fassung ins
+    // Register, ohne Neu-Laden der Seite (A120) — einmal geladen, nie im Bild eines Leibs
+    static get ZERFALL_BAUER() {
+        return "worlds/tetrapoda/entwurf-zerfall.js";
+    }
     _zerfallBauerZug() {
-        const url = new URL("worlds/tetrapoda/entwurf-zerfall.js", document.baseURI).href;
-        if (this._zerfallBauerUrl !== url) ((this._zerfallBauer = import(url)), (this._zerfallBauerUrl = url));
-        return this._zerfallBauer;
+        return this._seitenModul(AnazhRealm.ZERFALL_BAUER).zug;
     }
     // die Nähe des Auges (Bühne `naeheJetzt`): Pixel, die ein Leib der Länge L in der Ansicht des Spielers füllt
     _kadaverNaehe(creature, L) {
@@ -4105,12 +4108,15 @@ class AnazhRealm_kreatur_leben {
     }
     // der Bau des Bauers zieht ein: die Gruppe der Bühne ohne Boden · Krümel · Streu (die ersten drei Kinder von `aufbauen` — die
     // Welt trägt ihren eigenen Grund), der alte Leib geht mit Netz und Stoff
-    _kadaverLeibSetzen(creature, KF, gruppe, schluessel) {
+    _kadaverLeibSetzen(creature, KF, gruppe, schluessel, m = null) {
         const weg = (o) =>
             o.traverse(
                 (c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())
             );
         if (!creature.parent || !creature.userData.dying) return weg(gruppe);
+        // ein Bau der vorigen Fassung zieht nie ein (der Tausch kam mitten im Bau, der nächste Takt baut neu); der Nerv wacht am Modul
+        if (m && schluessel.fassung !== this._seitenModul(AnazhRealm.ZERFALL_BAUER).fassung) return weg(gruppe);
+        if (m && !this._seitenModulHaelt(AnazhRealm.ZERFALL_BAUER, schluessel.fassung, m, "kreatur-leben.js _kadaverLeib")) return weg(gruppe); // prettier-ignore
         // das Werk ist, was die Seite so nennt (userData.werk === true: Leib, Haar, Eier, Maden, Fliegen) — der Rest ist Bühne
         let werk = null;
         gruppe.traverse((o) => (werk = werk || (o.userData && o.userData.werk === true ? o : null)));
@@ -4133,6 +4139,7 @@ class AnazhRealm_kreatur_leben {
         halter.add(werk);
         KF.leibStufe = schluessel.stufe;
         KF.leibOkt = schluessel.okt;
+        KF.leibFassung = schluessel.fassung;
     }
     _kadaverLeibBruch(KF, ud, e) {
         KF.zerfallBruch = String((e && e.message) || e);

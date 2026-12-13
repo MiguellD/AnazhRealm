@@ -2137,13 +2137,13 @@ function rotText({ m = "", f = "", kopf = "", kopfGelandet = true }, mutante = n
 }
 // (rein, platz3 A62) trägt der Kopf kein Buch der Welt? — ja nur bei mindestens einer Datei und jeder davon „nie Welt“ (kette.cjs)
 // (platz5 A102) EINE DATEI UNTER worlds/ IST WELT NUR MIT LESER: die Welt lädt einen Bauer nur, wenn ein Buch des Baums ihn nennt
-// (`dienLeser`, A103; HTML Standard, module map) — `buecher` = { pfad: text } der Bücher von Linie und Kopf (mappe.cjs `kopfDateien`
+// (`weltLiest`, A120; HTML Standard, module map) — `buecher` = { pfad: text } der Bücher von Linie und Kopf (mappe.cjs `kopfDateien`
 // hängt sie an), ohne sie zählt worlds/ als Welt wie bisher. Landeversuche am Tausch-Tor mit Studio-Datei ohne Leser 3 → 0.
 // Mutante „worlds immer Welt“: der Stand bis hier
 function kopfOhneWelt(dateien, buecher = dateien && dateien.buecher, mutante = null) {
     const nie = require("./kette.cjs").NIE_WELT;
-    const leser = buecher && mutante !== "worlds immer Welt" ? (require("./werkbank-zug-glied-selbsttest.cjs"), require("./werkbank-namen.cjs").dienLeser) : null; // prettier-ignore
-    return Array.isArray(dateien) && dateien.length > 0 && dateien.every((f) => nie.test(String(f)) || (leser != null && /^worlds\//.test(String(f)) && !leser([String(f)], buecher).length)); // prettier-ignore
+    const leser = buecher && mutante !== "worlds immer Welt" ? (require("./werkbank-zug-glied-selbsttest.cjs"), require("./werkbank-namen.cjs").weltLiest) : null; // prettier-ignore
+    return Array.isArray(dateien) && dateien.length > 0 && dateien.every((f) => nie.test(String(f)) || (leser != null && /^worlds\//.test(String(f)) && !leser(String(f), buecher))); // prettier-ignore
 }
 // (rein, platz3 A62) DER BRIEF AM KOPF: trägt der Kopf kein Buch der Welt, steht seine Zeile „ohne Welt“ (das Feld, aus dem die Tür die Karte
 // der Werkbank rechnet, `karteBilder` 0) — ein Brief mit eigenem „ohne Welt“ bleibt, wie er ist

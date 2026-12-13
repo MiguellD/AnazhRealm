@@ -1063,12 +1063,12 @@ function kopfDateien(root) {
     if (a == null || b == null) return null;
     const d = [...new Set(`${a}\n${b}`.split("\n").map((x) => x.trim()).filter(Boolean))];
     // (platz5 A102) trägt der Kopf eine Datei unter worlds/, hängen die Bücher des Baums (stamm/, die Seite) an — Linie und Kopf in einem
-    // Blick; `kopfOhneWelt` fragt mit `dienLeser`, ob eines sie lädt
+    // Blick; `kopfOhneWelt` fragt mit `weltLiest`, ob eines sie lädt
     if (d.some((x) => /^worlds\//.test(x))) d.buecher = baumBuecher(root);
     return d;
 }
 // (liest den Baum) die Bücher der Welt eines Baums: { pfad: text } aus stamm/ (.js, .mjs) und der Seite — die Leser sind `kopfOhneWelt`
-// (schritt.cjs) und die Wand des Bilds (werkbank-lande-abnahme.cjs `landungFehlt`), beide fragen `dienLeser` (A103)
+// (schritt.cjs) und die Wand des Bilds (werkbank-lande-abnahme.cjs `landungFehlt`), beide fragen `weltLiest` (A120)
 function baumBuecher(root) {
     const buecher = {};
     const geh = (r) => { for (const e of fs.readdirSync(path.join(root, r), { withFileTypes: true })) { const x = `${r}/${e.name}`; if (e.isDirectory()) geh(x); else if (/\.m?js$/.test(e.name)) buecher[x] = fs.readFileSync(path.join(root, x), "utf8"); } }; // prettier-ignore
@@ -1076,6 +1076,8 @@ function baumBuecher(root) {
     // die Seite liest der Zug aus dem Kopf wie werkbank-tausch-aus.cjs (A103), nie den Quelltext der Platte
     const html = require("./git-frage.cjs").gitFrageSync(root).inhalt("HEAD:index.html");
     if (html) buecher["index.html"] = html.toString("utf8");
+    // (A120) die Module unter worlds/ holt `weltLiest` nur, wenn ein Buch sie nennt (der Bruder des Bauers)
+    Object.defineProperty(buecher, "lies", { value: (d) => { try { return fs.readFileSync(path.join(root, d), "utf8"); } catch { return null; } } }); // prettier-ignore
     return buecher;
 }
 let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen

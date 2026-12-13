@@ -561,7 +561,7 @@ const OHNE_WELT_RE = /ohne Welt: ([^·\n]+)/;
 const landeSkript = (x) => x.art === "werk" && /^scripts\/.+\.(cjs|ps1)$/.test(x.d);
 const landeOhneSeite = (x) => x.art === "werk" && FOLGE_OHNE_WELT.test(x.d) && !/^scripts\//.test(x.d) && !REITER_SEITE.test(x.d); // prettier-ignore
 // (platz5 A102) NUR DAS STUDIO LIEST: ein Buch ohne Seitenbezug unter artifacts/entwurf/ oder unter worlds/, das kein Buch der Welt lädt
-// (`buecher` = { pfad: text } von stamm/ und der Seite, `dienLeser` A103), fällt aus `jeWelt` — sein Beleg ist der Studio-Zug mit
+// (`buecher` = { pfad: text } von stamm/ und der Seite, `weltLiest` A120), fällt aus `jeWelt` — sein Beleg ist der Studio-Zug mit
 // seinem Blob, nie ein Bild der Tür, die es nie liest (HTML Standard, module map). Ohne `buecher` bleibt worlds/ Welt wie bisher.
 // Landeversuche an der Wand des Bilds mit Entwurf-Datei 1 → 0. Mutante „Entwurf braucht Tür-Bild“: der Stand bis hier
 const landeNurStudio = (x, buecher, mutante) => {
@@ -569,7 +569,7 @@ const landeNurStudio = (x, buecher, mutante) => {
     if (ENTWURF_NUR_STUDIO.test(x.d)) return true;
     if (!buecher || !/^worlds\//.test(x.d)) return false;
     require("./werkbank-zug-glied-selbsttest.cjs");
-    return !require("./werkbank-namen.cjs").dienLeser([x.d], buecher).length;
+    return !require("./werkbank-namen.cjs").weltLiest(x.d, buecher);
 };
 function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null) {
     const kopf = String(kopfText || "").split("\n").find((z) => z.trim()) || "";

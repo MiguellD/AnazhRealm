@@ -2417,10 +2417,36 @@ class AnazhRealm_feld_dsl {
         const ab = Math.max(0.5, K.position.distanceTo(g.position));
         const naehe = Math.max(1, (L / (2 * ab * Math.tan(((K.fov || 60) * Math.PI) / 360))) * globalThis.innerHeight);
         g.userData.naehe = naehe;
-        import(new URL(fx.buehne, document.baseURI).href)
-            .then((m) => m.bauer({ kern: B, p, naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }))
-            .then((w) => {
-                if (!g.parent) return; // weggeräumt, bevor der Bauer kam
+        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe };
+        // der Bauer ist ein Seiten-Modul (studio-bruecke.js `_seitenModul`, A120): sein Tausch baut jeden gesetzten Entwurf dieser
+        // Bühne am Ort neu, ohne Neu-Laden der Seite (ein Rückruf je Bühne im Register)
+        const e = this._seitenModul(fx.buehne);
+        if (!e.entwurf) ((e.entwurf = true), e.leser.add(() => this._entwurfNeu(fx.buehne)));
+        this._entwurfBauen(g);
+        return g;
+    }
+    // DER BAU EINES GESETZTEN ENTWURFS (`_entwurfSetzen`, und nach dem Tausch seines Bauers `_entwurfNeu`): die Fassung des Bauers im
+    // Register ist der Schlüssel — ein Bau der vorigen Fassung zieht nie ein, das Werk der vorigen fällt, wenn das neue steht
+    _entwurfBauen(g) {
+        const E = g.userData.entwurf;
+        const R = this._seitenModul(E.buehne);
+        const fassung = R.fassung;
+        const B = globalThis[E.kern] ? globalThis[E.kern][E.buch] : null;
+        R.zug
+            .then((m) =>
+                Promise.resolve(
+                    m.bauer({
+                        kern: B,
+                        p: E.p,
+                        naehe: E.naehe,
+                        breite: globalThis.innerWidth,
+                        hoehe: globalThis.innerHeight,
+                    })
+                ).then((w) => ({ w, m }))
+            ) // prettier-ignore
+            .then(({ w, m }) => {
+                if (!g.parent || fassung !== this._seitenModul(E.buehne).fassung) return; // weggeräumt oder getauscht, bevor der Bauer kam
+                if (!this._seitenModulHaelt(E.buehne, fassung, m, "feld-dsl.js _entwurfBauen")) return;
                 // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true); Boden, Krümel, Streu trägt in der
                 // Welt der Boden des Orts (tetrapoda-core ZERFALL) — ohne Motiv setzt die Welt nichts und sagt es
                 let werk = null;
@@ -2428,17 +2454,29 @@ class AnazhRealm_feld_dsl {
                     if (!werk && o.userData && o.userData.werk === true) werk = o;
                 });
                 if (!werk) {
-                    this.log(`ENTWURF ${name}: die Seite ${fx.buehne} nennt kein Werk (userData.werk) — nichts gesetzt`, "ERROR"); // prettier-ignore
-                    g.removeFromParent();
+                    this.log(`ENTWURF ${E.name}: die Seite ${E.buehne} nennt kein Werk (userData.werk) — nichts gesetzt`, "ERROR"); // prettier-ignore
+                    if (!g.userData.entwurfWerk) g.removeFromParent();
                     return;
                 }
                 werk.updateMatrixWorld(true);
                 werk.matrixWorld.decompose(werk.position, werk.quaternion, werk.scale);
+                const vor = g.userData.entwurfWerk;
+                if (vor) {
+                    vor.removeFromParent();
+                    vor.traverse((c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())); // prettier-ignore
+                }
                 g.add(werk);
+                g.userData.entwurfWerk = werk;
                 g.userData.sicht = w.gruppe.userData.sicht;
             })
-            .catch((e) => this.log(`ENTWURF ${name}: der Bauer ${fx.buehne} riss — ${e && e.message}`, "ERROR"));
-        return g;
+            .catch((e) => this.log(`ENTWURF ${E.name}: der Bauer ${E.buehne} riss — ${e && e.message}`, "ERROR"));
+    }
+    // DER LESER IM REGISTER (A120): nach dem Tausch des Bauers `buehne` baut jeder gesetzte Entwurf dieser Bühne neu → Anzahl
+    _entwurfNeu(buehne) {
+        let n = 0;
+        for (const g of this.state.scene.children)
+            if (g.userData.entwurf && g.userData.entwurf.buehne === buehne) (this._entwurfBauen(g), n++);
+        return n;
     }
 
     // DAS WERK WEICHT BEIM NAMEN (erleben.schoepfen.hebel S1): steht ein gesetztes Werk weiter als WERK_WEICHT_M von dem Ort, den sein

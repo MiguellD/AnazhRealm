@@ -2163,10 +2163,12 @@ class AnazhRealm_studio_bruecke {
             typeof v === "object" &&
             !AnazhRealm._fensterFremd(v) &&
             !!(v.isMaterial || v.isTexture || v.isBufferGeometry || v.isObject3D || v.isNode === true);
+        // das Ansehen ruft keinen Getter (A120: `_gelaendeLage.seed` las die Saat vor dem Heil und warf im Selbsttest der Tür)
+        const werte = (v) => Object.values(Object.getOwnPropertyDescriptors(v)).filter((d) => "value" in d).map((d) => d.value); // prettier-ignore
         const gebaut = (v) =>
             g1(v) ||
             ((v instanceof Map || Array.isArray(v) || (!!v && Object.getPrototypeOf(v) === Object.prototype)) &&
-                [...(v instanceof Map ? v.values() : Object.values(v))].some(g1));
+                [...(v instanceof Map ? v.values() : werte(v))].some(g1));
         // EIN KNOTEN AUS TSL, WIE DER STAMM IHN SCHREIBT (takt 9; flur 31, 6.12.: `_ackerFurche` und `_wegeBodenFarbe` tauschten GRÜN,
         // der Boden-Stoff blieb am alten Programm): der Namensraum kommt als Eingang (`_wegeBodenFarbe(_T, …)`, `_kleidFarbe(TSL, …)`)
         // — sein Knoten-Bau (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`) ist Bauen wie `THREE.TSL`. Bis hier sah die Regel 41 solcher
@@ -3322,6 +3324,9 @@ class AnazhRealm_studio_bruecke {
             return { datei, neuLaden: grund, dateien: [], alt: [] };
         };
         if (/\.worklet\.js$/.test(datei)) return this._workletTausch(datei, text, bruch, ms, merke);
+        // (A120) ein Modul (`export`) ohne Vertrag lädt kein Skript der Seite, ein Buch ruft es beim Pfad: das Register tauscht es
+        if (/^\s*export\s/m.test(text) && !text.includes("__seitenTausch"))
+            return this._seitenModulTausch(datei, text, bruch, ms, merke);
         if (![...document.scripts].some((s) => (s.getAttribute("src") || "").replace(/\?.*$/, "") === datei))
             throw bruch(
                 "kein Skript dieser Seite — eine Studio-Seite, die die Welt nicht lädt, gehört dem Reiter ihres Studios"
@@ -3348,6 +3353,79 @@ class AnazhRealm_studio_bruecke {
         this._kernBanner("kern-tausch-banner", null);
         this.log(`STAMM-TAUSCH ${datei}: ${T.ns} neu, ${f.n} Funktionen am neuen Text (${ms()} ms)`, "INFO");
         return { datei, ms: ms(), alt: [], namensraum: f.n, faehrt: T.ns };
+    }
+    // DAS REGISTER DER SEITEN-MODULE (A120; Armstrong 2003, Erlang/OTP code loading: je Modul 2 Fassungen, current und old, der
+    // Wechsel ohne Neustart): ein Modul unter worlds/, das ein Buch beim Pfad lädt (der Bauer des Kadavers, die Bühne eines Entwurfs),
+    // kommt nur über `_seitenModul(pfad)` — die Modul-Karte des Browsers hält je URL EIN Ergebnis (HTML Standard, module map), darum
+    // trägt das Register die Fassung, und der Tausch legt die neue unter neuer Adresse hinein. Bis hier hielt jeder Leser seine
+    // Adresse selbst, und ein getauschter Bauer kam erst mit dem Neu-Laden der Seite. → { fassung, zug, modul, url, leser }
+    _seitenModul(pfad) {
+        const R = this._seitenModule || (this._seitenModule = new Map());
+        let e = R.get(pfad);
+        if (!e) {
+            e = { fassung: 0, url: new URL(pfad, document.baseURI).href, alt: null, modul: null, leser: new Set() };
+            e.zug = import(e.url).then((m) => (e.fassung === 0 && (e.modul = m), m));
+            R.set(pfad, e);
+        }
+        return e;
+    }
+    // DER TAUSCH EINES SEITEN-MODULS (`_seitenTeilTausch`): der neue Text läuft unter einer Blob-Adresse, seine relativen Pfade zeigen
+    // auf ihre Adresse oder auf die getauschte Fassung des Bruders. Fail-closed: wirft der Text beim Laden oder fehlt ein Name, den
+    // die vorige Fassung trug, bleibt sie (`bruch`). Danach baut jeder Leser, der seinen Bau an der Fassung schlüsselt, im nächsten
+    // Takt neu; wer einen Rückruf ins Register legte (`leser`), baut sofort
+    async _seitenModulTausch(datei, text, bruch, ms, merke) {
+        const R = this._seitenModule || (this._seitenModule = new Map());
+        const wurzel = new URL(".", document.baseURI).href;
+        const basis = new URL(datei, document.baseURI).href;
+        const quelle = text.replace(
+            /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.\.?\/[^"']+)\2/g,
+            (_, a, q, s) => {
+                const abs = new URL(s, basis).href;
+                const b = R.get(abs.slice(wurzel.length).replace(/[?#].*$/, ""));
+                return a + q + (b && b.fassung ? b.url : abs) + q;
+            }
+        );
+        const url = URL.createObjectURL(new Blob([quelle + "\n//# sourceURL=" + basis], { type: "text/javascript" }));
+        let m;
+        try {
+            m = await import(url);
+        } catch (x) {
+            URL.revokeObjectURL(url);
+            throw bruch("der neue Text wirft beim Laden — " + ((x && x.message) || x));
+        }
+        let e = R.get(datei);
+        const vor = e && (e.modul || (await e.zug.catch(() => null)));
+        const fehlt = vor ? Object.keys(vor).filter((k) => !(k in m)) : [];
+        if (fehlt.length) {
+            URL.revokeObjectURL(url);
+            throw bruch(`das neue Modul trägt ${fehlt.slice(0, 4).join(", ")} nicht mehr — seine Leser rufen es`);
+        }
+        if (!e) R.set(datei, (e = { fassung: 0, url: null, alt: null, modul: null, leser: new Set() }));
+        // zwei Fassungen (Armstrong 2003): die vorige bleibt adressierbar für einen Leser mitten im Bau, die davor fällt
+        if (e.alt && e.alt.startsWith("blob:")) URL.revokeObjectURL(e.alt);
+        ((e.alt = e.url), (e.url = url), (e.modul = m), (e.zug = Promise.resolve(m)), e.fassung++);
+        merke();
+        let n = 0;
+        for (const f of e.leser)
+            try {
+                (f(m, e.fassung), n++);
+            } catch (x) {
+                this._bruchMelden(`SEITEN-MODUL ${datei}: ein Leser baut die Fassung ${e.fassung} nicht — ${(x && x.message) || x}`, x); // prettier-ignore
+            }
+        this._kernBanner("kern-tausch-banner", null);
+        this.log(`STAMM-TAUSCH ${datei}: Modul Fassung ${e.fassung}, ${n} Leser sofort, die übrigen im nächsten Takt (${ms()} ms)`, "INFO"); // prettier-ignore
+        return { datei, ms: ms(), alt: [], namensraum: Object.keys(m).length, faehrt: `Modul Fassung ${e.fassung}` };
+    }
+    // DER NERV DES REGISTERS (rein, O(1) auf Werten, die der Leser ohnehin hält): wer mit der Fassung baut, die das Register trägt, hält
+    // dessen Modul — sonst baute ein altes Buch im neuen Stand (die Wand; Armstrong 2003: höchstens 2 Fassungen). → null oder Grund
+    static seitenModulHaelt(e, fassung, modul) {
+        if (!e || fassung !== e.fassung || !e.modul) return null;
+        return modul === e.modul ? null : `die Fassung ${fassung} baute mit einem anderen Modul als dem des Registers`;
+    }
+    _seitenModulHaelt(pfad, fassung, modul, taeter) {
+        const g = AnazhRealm.seitenModulHaelt(this._seitenModule && this._seitenModule.get(pfad), fassung, modul);
+        if (g) this._bruchMelden(`SEITEN-MODUL ${pfad}: ${g} — Täter ${taeter} (Schwelle: das Modul des Registers, Armstrong 2003)`); // prettier-ignore
+        return !g;
     }
     // DER PROZESSOR DES AUDIO-FADENS (`_seitenTeilTausch`): ein Prozessor-Name gilt je Kontext EINMAL (`registerProcessor` wirft beim
     // zweiten) — darum prüft ein stiller Kontext (OfflineAudioContext, ohne Geste) den neuen Text, die Seite merkt seine Adresse

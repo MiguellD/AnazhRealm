@@ -439,6 +439,11 @@ function stammRegelSelbsttest(teile) {
     if (A.gemerktFolgtBruch(gN, {}, {}, { _bodenNeu() {} }) !== null) f.push("Nerv des Gedächtnisses: ein neuer Wert mit Leser ist still");
     if (!A.gemerktFolgtBruch(gN, gN, gN, { _bodenNeu() {} })) f.push("Nerv des Gedächtnisses: derselbe Wert nach dem Leser feuert");
     if (!A.gemerktFolgtBruch(gN, {}, {}, {})) f.push("Nerv des Gedächtnisses: ein fehlender Leser feuert");
+    // DER NERV DES SEITEN-MODULS (A120, Armstrong 2003): ein Bau der aktuellen Fassung trägt das Modul des Registers — ein fremdes feuert
+    const mE = { fassung: 2, modul: { bauer() {} } };
+    if (A.seitenModulHaelt(mE, 2, mE.modul) !== null) f.push("Nerv des Seiten-Moduls: das Modul des Registers feuert");
+    if (!A.seitenModulHaelt(mE, 2, { bauer() {} })) f.push("Nerv des Seiten-Moduls: ein fremdes Modul unter derselben Fassung ist still");
+    if (A.seitenModulHaelt(mE, 1, {}) !== null) f.push("Nerv des Seiten-Moduls: ein Bau der vorigen Fassung feuert (er zieht nur nicht ein)");
     if (A.GEMERKT_LESER.BODEN_FARBE !== "_bodenNeu" || typeof A.prototype._bodenNeu !== "function") f.push("Nerv des Gedächtnisses: GEMERKT_LESER.BODEN_FARBE nennt den Leser _bodenNeu der Klasse"); // prettier-ignore
     // DIE GEDÄCHTNISSE DER KARTE (karte2 9.12.): ihr Schlüssel trägt jede gelesene Eingabe (`schluesselVollstaendig`), der Mutant ohne das WGSL
     // fällt, das Gesetz des Bakes (`gesetzHuelle`) trägt jedes gelesene Gesetz — die Quelle (stamm/stoff-karte.js) ist ihr Gegenstand
@@ -457,7 +462,20 @@ const fadenBuch = (quelle) => [...String(quelle).matchAll(/FADEN_QUELLE = Object
 const kernVon = (d, manifest) => manifest.find((c) => c.scripts.includes(d));
 // DIE STUDIO-SEITEN DER WELT (fluss 21): was die Welt-Seite `index.html` unter worlds/ als Skript oder Blatt lädt (heute die Hülle,
 // das Gelände- und das Wolken-Studio) — jede andere Seite unter worlds/ gehört dem REITER ihres Studios, der seinem Baum von selbst folgt
-const weltStudioSeiten = (html) => [...String(html).matchAll(/(?:src|href)="(worlds\/[^"?]+)/g)].map((m) => m[1]);
+// (A120) … UND IHRE MODULE (`lies(p)` → Text des Stands oder null): was ein Skript der Seite (index.html, jeder Kern des Manifests) unter
+// worlds/ beim Pfad in Anführung nennt (`import(new URL("worlds/…"))`, das `buehne` eines Rezepts), und was ein solches Modul relativ
+// importiert — die Seite tauscht es heiß (`_seitenModul` der Brücke), nie gehört es dem Reiter. Ohne `lies` nur die Skripte und Blätter
+const weltStudioSeiten = (html, lies = null) => {
+    const s = [...String(html).matchAll(/(?:src|href)="(worlds\/[^"?]+)/g)].map((m) => m[1]);
+    if (typeof lies !== "function") return s;
+    const leser = [...String(html).matchAll(/src="([^"?:#]+\.js)/g)].map((m) => m[1]).filter((p) => !/^worlds\//.test(p));
+    try { for (const c of JSON.parse(lies("cores.manifest.json") || "[]")) leser.push(...[].concat(c.scripts || [])); } catch { /* ohne Manifest die Skripte der Seite */ } // prettier-ignore
+    const mod = [];
+    const nimm = (p) => /^worlds\/[\w/.-]+\.m?js$/.test(p) && !s.includes(p) && !mod.includes(p) && mod.push(p);
+    for (const p of new Set(leser)) for (const m of String(lies(p) || "").matchAll(/["'`](worlds\/[\w/.-]+\.m?js)["'`]/g)) nimm(m[1]);
+    for (let i = 0; i < mod.length; i++) for (const m of String(lies(mod[i]) || "").matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'](\.\.?\/[\w/.-]+\.m?js)["']/g)) nimm(path.posix.join(path.posix.dirname(mod[i]), m[1])); // prettier-ignore
+    return [...s, ...mod];
+};
 // die Daten eines Studios (`worlds/<studio>/*.json`) liest nur seine eigene Seite — flur.js `daetert.json`, gelaende/studio.js
 // `bedienung.json` erst hinter `?studio=gelaende` (Meister-Folge 5.12. 21:00: „neu geladen (worlds/flur/daetert.json)“ bei laufenden Machern)
 // (fluss 31; Meister-Folge 6.12. 08:32 an 0a73d27c: „NEU GELADEN (worlds/flur/blick.cjs) · Bildzeit 9,1 → 57 ms“) — ein Werkzeug
