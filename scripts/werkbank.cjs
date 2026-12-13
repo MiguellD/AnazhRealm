@@ -969,6 +969,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Saat → die Tür reist in seine Welt, schaut dort und macht das Bild an seiner Pose · die Tat → ihr Griff, mit Ding-Art die
         // Schau auf das Ding · kein Gesetz → der Kern und die fehlende Funktion beim Namen
         let zielS = opt("--ziel"), sx = vorn[0], sz = vorn[1], innenS = hinten[0] ? innen[hinten[0]]() : null; // prettier-ignore
+        let zielOrt = null, ortZeile = null; // prettier-ignore
         const ga = zielS != null ? require("./lib/werkbank-ort.cjs").gegenstandAntwort(zielS) : null;
         if (ga && ga.art === "gesetz") throw new Absage(`schau --ziel ${zielS}: ${ga.text}`);
         if (ga && ga.art === "tat") {
@@ -978,15 +979,27 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         }
         if (ga && ga.art === "ort") {
             const r = require("./lib/werkbank-ort.cjs").ortFinde(zielS);
+            [zielOrt, ortZeile] = [zielS, r.mass];
             console.log(`ORT ${zielS}: Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
             await WERKBANK_NAMEN.weltReisen(r.welt, "schau");
             const p = r.pose.split(/[,>]/);
             [sx, sz, zielS] = [p[0], p[2], null];
-            if (!innenS) innenS = { weg: "/bild", last: bildLast(p) };
+            // A96: der Gegenstand ist Gelände — ohne Gestalt, die die Seite sammeln könnte; benannt stand er „fehlt“ in jeder der 42 Posen
+            // der Blick-Wahl. Unbenannt ist der Beweis die Tiefe am Punkt; den Wald vor dem Auge misst der Griff selbst (waldOberflaeche)
+            if (!innenS) innenS = { weg: "/bild", last: Object.assign(bildLast(p), { ziel: undefined }) };
         }
-        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: sx, z: sz, warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: zielS, innen: innenS, stunde: stundeWort(), saison: saisonWort() }); // prettier-ignore
+        // A96: das Meereis ist eine Funktion aus Ort UND Jahreszeit — der Griff nennt das Eis seines Winters, die Bühne stellt ihn, das
+        // Bild trägt denselben Winter (bis hier stellte /schau den Winter und das Bild stand wieder im Sommer)
+        const saison = saisonWort() || (zielOrt && /^eis/.test(zielOrt) ? "winter" : null);
+        if (zielOrt && innenS && innenS.last && saison) innenS.last.saison = saison;
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: sx, z: sz, warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: zielS, innen: innenS, stunde: stundeWort(), saison }); // prettier-ignore
         stundeZeile(o);
         const schauRot = schauDruck(o, hinten[0]);
+        if (ortZeile) {
+            const w = require("./lib/werkbank-ort.cjs").sichtWiderspruch(ortZeile, JSON.stringify((o && o.innen) || {}));
+            console.log(`WIDERSPRUCH Griff ↔ Welt: ${w} (Griff und Blick-Wahl der Welt messen beide Gelände und Wald)`);
+            if (w) console.log(`NERV sichtWiderspruch: ${zielOrt}: der Griff sagt frei, die Abnahme nennt Gelände als Täter — 0 → ${w}, Schwelle 5 %, Täter scripts/lib/werkbank-ort.cjs`); // prettier-ignore
+        }
         if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
         process.exit(schauRot ? 1 : 0);
     }

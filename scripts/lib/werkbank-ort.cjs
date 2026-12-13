@@ -26,7 +26,7 @@ function kerne(root) {
     if (!G || !P || !P.planetPlan || typeof SN !== "function" || !EINGANG) throw new Error("ort: ein Kern fehlt (gelaende-core · planet-core · samen-core · simplex-noise)");
     const heim = G.lageGrund(EINGANG, SN);
     if (!Number.isFinite(heim.waterLevel)) throw new Error("ort: die Heimat-Lage trägt keinen waterLevel");
-    K = { G, P, SN, EINGANG, heim };
+    K = { G, P, SN, EINGANG, heim, root };
     return K;
 }
 
@@ -95,7 +95,82 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const SICHT = { fov: 75, aspekt: 16 / 9, nx: 16, ny: 9, schritt: 1, nah: 0.75, rand: 1.5, auge: 1.6, schwelle: 0.05 };
 const DREH = [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120, 180];
 
-// → {verdeckt ∈ [0,1], treffer} für das Auge `cam` {x,y,z} und den Gegenstand `ziel` {x,y,z} über der Höhe h(x,z)
+// DER WALD IM STRAHL (A96, GLIED werkbank/Sicht): der Strahl läuft über die OBERFLÄCHE der Welt — Gelände plus Kronen-Dach aus dem
+// Wald-Gesetz (phyto `planForestCell`, dieselben geborenen Darts, die der Faden pflanzt), das Auge steht auf dem Gelände.
+// Quelle: Franklin & Ray 1994 (Viewshed über dem Oberflächenmodell DSM, nicht DTM); Kronenhöhe H = 2T / 0,19 (Kiefer, Kronenbreite ÷
+// Höhe 0,19 · 0,29 · 0,42, n 9764 — das schlanke Ende: die höchste Krone zu ihrem Radius T); unter dem Kronenansatz bei 0,37 H sieht
+// der Strahl zwischen den Stämmen durch (Mäkinen & Isomäki 2004: der Ansatz steigt bis 37 % der Höhe; SLU: Kronenanteil ≥ 50 %).
+const KRONE = Object.freeze({ breiteZuHoehe: 0.19, ansatz: 0.37 });
+// (rein) das Dach der Kronen {x, z, T, y, H} am Punkt (x, z) für den Strahl in der Höhe y: max(y + H) über die Kreise, die ihn
+// decken und deren Ansatz er nicht unterläuft (ohne y jede Krone) — sonst −∞
+function kronenDach(kronen, x, z, y) {
+    let top = -Infinity;
+    for (const c of kronen) {
+        const dx = x - c.x, dz = z - c.z; // prettier-ignore
+        if (dx * dx + dz * dz < c.T * c.T && c.y + c.H > top && !(y < c.y + KRONE.ansatz * c.H)) top = c.y + c.H;
+    }
+    return top;
+}
+let PH = null;
+function phyto(root) {
+    if (PH) return PH;
+    // der Kern mit seinen Familien in der Reihenfolge seiner Zeile im Manifest (welt-boot `kernFamilien`)
+    const zeile = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8")).find((c) => c.scripts.includes("phyto-core.js"));
+    for (const d of zeile.scripts.slice(0, zeile.scripts.indexOf("phyto-core.js") + 1)) require(path.join(root, d));
+    PH = globalThis.__phytoCore;
+    if (!PH || typeof PH.planForestCell !== "function") throw new Error("ort: phyto-core trägt kein planForestCell (das Wald-Gesetz)");
+    return PH;
+}
+// Die Oberfläche o(x, z) = max(Gelände, Kronen-Dach) einer Lage L über der Höhe h: die geborenen Darts der Zelle (ohne die gelichteten)
+// mit dem ctx des Fadens (voxel-worker kammKrone, die F-Zeile aus stamm/vegetation-wiese AnazhRealm.FOREST) — ohne Orte, Rodung und
+// Erdbau eine Obermenge der Stehenden (sie dünnen nur aus); die Feuchte (am Fluss) wählt nur die Art. Gedächtnis je Zelle.
+function waldOberflaeche(k, L, h, see) {
+    const { G } = k;
+    const PC = phyto(k.root);
+    const FP = PC.FOREST_PACK;
+    const crown = {};
+    for (const [id, r] of Object.entries(FP.crown)) crown[PC.FOREST_SPECIES.labToHost[id] || "baum_" + id] = r;
+    const F = { cell: FP.cell, pack: FP.pack, dartsPerCell: 36, slopeLo: 0.35, slopeHi: 1.25, dryScale: 40, standFreq: 0.006, crown };
+    const n = new k.SN(L.seed + ":forest");
+    const fbm = (px, pz) => (n.noise2D(px, pz) + 1) * 0.5 * 0.65 + (n.noise2D(px * 2.7 + 11.3, pz * 2.7 - 5.9) + 1) * 0.5 * 0.35;
+    const wl = L.waterLevel;
+    const ctx = {
+        F, baseH: L.baseHeight || 0, extras: [], fbm, wuchs: L.ort.wuchs, ortFrei: () => true, orte: [], // prettier-ignore
+        stand: (x, z) => n.noise2D(x * F.standFreq, z * F.standFreq),
+        schnee: (x, z, y) => G.schnee(L, y, x, z, 0),
+        stufe: (x, z, y) => G.waldStufe(L, y, x, z),
+        ort: (x, z) => PC.forestOrtAbstand([], x, z),
+        surfaceYAt: h,
+        // der Spiegel wie die Welt ihn dem Wald gibt (vegetation-wiese `_landSpiegelAt`): Meer UND See — sonst wächst Wald im See
+        // `see` (seeFinde): der Spiegel der Senke, den der Griff selbst als Ufer rechnet — die Lage des Griffs trägt den See-Atlas nicht
+        waterYAt: (x, z) => Math.max(G.landSpiegel(L, x, z, h(x, z)), see ? see(x, z) : -Infinity),
+        slopeAt: (x, z) => Math.hypot((h(x + 2, z) - h(x - 2, z)) / 4, (h(x, z + 2) - h(x, z - 2)) / 4),
+        feuchteAt: (x, z, sy) => Math.max(0, Math.min(1, 0.55 - (sy - wl) / 400)),
+    };
+    const seedInt = globalThis.__samenCore.samenHash(L.seed);
+    const zellen = new Map();
+    const zelle = (cx, cz) => {
+        const s = cx + "," + cz;
+        let v = zellen.get(s);
+        if (!v) {
+            v = [];
+            for (const d of PC.planForestCell(cx, cz, seedInt, ctx))
+                if (!d.gelichtet) v.push({ x: d.x, z: d.z, T: d.T, y: d.surfaceY, H: (2 * d.T) / KRONE.breiteZuHoehe });
+            zellen.set(s, v);
+        }
+        return v;
+    };
+    const o = (x, z, y) => {
+        let top = h(x, z);
+        const cx = Math.floor(x / F.cell), cz = Math.floor(z / F.cell); // prettier-ignore
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) top = Math.max(top, kronenDach(zelle(cx + a, cz + b), x, z, y)); // prettier-ignore
+        return top;
+    };
+    o.zellen = zellen;
+    return o;
+}
+
+// → {verdeckt ∈ [0,1], treffer} für das Auge `cam` {x,y,z} und den Gegenstand `ziel` {x,y,z} über der Oberfläche o(x,z)
 function sichtVerdeckt(h, cam, ziel, abbruch = false) {
     const dx = ziel.x - cam.x, dy = ziel.y - cam.y, dz = ziel.z - cam.z; // prettier-ignore
     const D = Math.hypot(dx, dy, dz), Dh = Math.hypot(dx, dz); // prettier-ignore
@@ -103,7 +178,7 @@ function sichtVerdeckt(h, cam, ziel, abbruch = false) {
     let treffer = 0;
     for (let s = SICHT.schritt; s < D - SICHT.rand; s += SICHT.schritt) {
         const f = s / D;
-        if (h(cam.x + dx * f, cam.z + dz * f) > cam.y + dy * f) treffer++;
+        if (h(cam.x + dx * f, cam.z + dz * f, cam.y + dy * f) > cam.y + dy * f) treffer++;
     }
     // `abbruch` (A92): die Suche fragt nur „frei?“ — ein Treffer oder mehr als die Schwelle verdeckt entscheidet ohne den Rest der Strahlen
     if (abbruch && treffer) return { verdeckt: 1, treffer };
@@ -127,7 +202,7 @@ function sichtVerdeckt(h, cam, ziel, abbruch = false) {
             const vh = Math.hypot(vx, vz);
             if (vy < 0 || vh < 1e-6) continue;
             for (let s = SICHT.schritt; s * vh < weit; s += SICHT.schritt) {
-                if (h(cam.x + vx * s, cam.z + vz * s) >= cam.y + vy * s) {
+                if (h(cam.x + vx * s, cam.z + vz * s, cam.y + vy * s) >= cam.y + vy * s) {
                     if (++zu > zuBis) return { verdeckt: zu / (SICHT.nx * SICHT.ny), treffer };
                     break;
                 }
@@ -140,7 +215,8 @@ function sichtVerdeckt(h, cam, ziel, abbruch = false) {
 // Die Pose rückt um den Gegenstand (Drehung × Abstand), bis die Sicht frei ist: 0 Treffer, verdeckt ≤ 5 %; das Auge steht, wo
 // `trocken(grund)` gilt, auf dem GEDRUCKTEN (gerundeten) Punkt → {x, z, verdeckt, treffer, drehung, abstand, vorher} | null
 // `kegel` (A92): die größte Drehung aus der Richtung von cam0 — eine Wand steht frontal, nie gestreift (C14: −90° ×0,7)
-function poseFrei(h, cam0, ziel, trocken, kegel = 180, abstaende = [1, 0.7, 1.4]) {
+// `o` (A96): die Oberfläche (waldOberflaeche) trägt den Strahl, `h` das Gelände den Stand des Auges
+function poseFrei(h, o, cam0, ziel, trocken, kegel = 180, abstaende = [1, 0.7, 1.4]) {
     const ox = cam0.x - ziel.x, oz = cam0.z - ziel.z; // prettier-ignore
     const r0 = Math.hypot(ox, oz), a0 = Math.atan2(oz, ox); // prettier-ignore
     let vorher = null;
@@ -150,7 +226,7 @@ function poseFrei(h, cam0, ziel, trocken, kegel = 180, abstaende = [1, 0.7, 1.4]
             const x = r1(ziel.x + r0 * k * Math.cos(a0 + w * RAD)), z = r1(ziel.z + r0 * k * Math.sin(a0 + w * RAD)); // prettier-ignore
             const g = h(x, z);
             if (!trocken(g)) continue;
-            const s = sichtVerdeckt(h, { x, y: g + SICHT.auge, z }, ziel, !!vorher);
+            const s = sichtVerdeckt(o, { x, y: g + SICHT.auge, z }, ziel, !!vorher);
             if (!vorher && k === 1 && w === 0) vorher = s;
             if (s.treffer === 0 && s.verdeckt <= SICHT.schwelle) return Object.assign(s, { x, z, drehung: w, abstand: k, vorher });
         }
@@ -164,7 +240,14 @@ function sichtHaelt(wo, s) {
         throw new Error(`sichtHaelt: ${wo} — die Sicht am gedruckten Ort ist zu (${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} % > ${100 * SICHT.schwelle} %) — Täter scripts/lib/werkbank-ort.cjs`);
     return s;
 }
-const sichtWort = (s) => `Sicht frei: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
+// Der Nerv `sichtWiderspruch` (rein, O(1) auf zwei Zeilen, die schau ohnehin druckt): sagt der Griff „Sicht frei“ und die Abnahme
+// der Welt „Sicht verdeckt“, widerspricht er ihr (A96: felswand stand im Griff frei und in der Welt zu 55,6 % von Kiefern verdeckt).
+// Schwelle 5 % wie SICHT.schwelle (Treffer-Rand der Sonde)
+function sichtWiderspruch(ortZeile, abnahme) {
+    const zu = /Sicht verdeckt ([\d.]+) %/.exec(String(abnahme || ""));
+    return zu && Number(zu[1]) > 100 * SICHT.schwelle && /Sicht frei/.test(ortZeile) ? 1 : 0;
+}
+const sichtWort = (s) => `Sicht frei über Gelände und Wald: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
 
 // DIE WAND IM BILD (A92, C14): das Auge steht frontal — höchstens 45° aus der Normalen der Wand (Jaud et al. 2019, Steilküste: das
 // beste Aufnahme-Band liegt zwischen frontal und 45° Neigung) — und so nah, dass eine Wand von 8 m ein Drittel der Bildhöhe füllt
@@ -187,6 +270,7 @@ function steilFinde(k, N, o, at = {}) {
         if (v === undefined) memo.set(s, (v = G.hoehe(L, x, z, true)));
         return v;
     };
+    const ob = waldOberflaeche(k, L, h);
     const d = SUCHE.raster;
     const grob = 0.6 * Math.min(N, d * STEIL);
     let erste = null;
@@ -202,8 +286,8 @@ function steilFinde(k, N, o, at = {}) {
             if (at.passt && !at.passt(ziel, h)) continue;
             const cam0 = { x: r1(m.fuss.x - m.u.x * ab), z: r1(m.fuss.z - m.u.z * ab) };
             // vorher: die Pose vor A59 (nur der Abstand) an der ERSTEN Wand — dieselbe Bedingung für das Soll-Ist
-            if (!erste) erste = sichtVerdeckt(h, { x: cam0.x, y: h(cam0.x, cam0.z) + SICHT.auge, z: cam0.z }, ziel);
-            const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5, WAND.kegel, WAND.abstaende);
+            if (!erste) erste = sichtVerdeckt(ob, { x:cam0.x, y: h(cam0.x, cam0.z) + SICHT.auge, z: cam0.z }, ziel);
+            const s = poseFrei(h, ob,cam0, ziel, (g) => g > L.waterLevel + 0.5, WAND.kegel, WAND.abstaende);
             if (!s) continue; // keine freie Pose vor dieser Wand — die nächste
             s.vorher = erste;
             const motiv = wandAnteil(h, s, m);
@@ -211,7 +295,7 @@ function steilFinde(k, N, o, at = {}) {
                 welt: at.welt || k.EINGANG,
                 pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
                 gilt: at.gilt ? () => at.gilt(ziel, h) : () => steilMass(G, L, ziel.x, ziel.z).hoch,
-                sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
+                sicht: () => sichtVerdeckt(ob, { x:s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
                 schwelle: at.schwelle != null ? at.schwelle : N,
                 mass: `${at.vorn ? at.vorn(ziel, h) + " · " : ""}Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · frontal ${Math.abs(s.drehung)}° ≤ ${WAND.kegel}° zur Normalen, die Wand füllt ${Math.round(100 * motiv)} % der Bildhöhe · ${Math.round(Math.hypot(ziel.x - cx, ziel.z - cz))} m von ${at.von || "der Heimat"} · ${sichtWort(s)}`,
             };
@@ -226,33 +310,48 @@ function seeFinde(k, o) {
         if (R / 2 < o.ab && R < 8000) continue;
         const n = 250, step = (2 * R) / n; // prettier-ignore
         const idx = G.benannteSeen(L, -R, -R, step, n) || [];
-        let best = null;
+        // A96: der Wald am Ufer kann jede Pose eines Sees schließen — die Seen der Reihe nach vom nächsten an, bis einer frei steht
+        const seen = [];
         for (const i of idx) {
             const x = -R + (i % n) * step, z = -R + Math.floor(i / n) * step; // prettier-ignore
             const r = Math.hypot(x, z);
             if (r < o.ab || r > o.bis) continue;
-            if (!(G.talWeg(L, x, z).senke === 1)) continue;
-            if (!best || r < best.r) best = { x, z, r };
+            seen.push({ x, z, r });
         }
-        if (!best) continue;
+        seen.sort((a, b) => a.r - b.r);
+        let probiert = 0;
+        for (const best of seen) {
+        if (!(G.talWeg(L, best.x, best.z).senke === 1)) continue;
+        if (++probiert > 6) break;
         const hs = G.hoehe(L, best.x, best.z, true);
         const ux = -best.x / best.r, uz = -best.z / best.r; // prettier-ignore
         let s = 4;
         while (s < 400 && !(G.hoehe(L, best.x + s * ux, best.z + s * uz, true) > hs + 2)) s += 4;
-        s += 15;
         const sx = r1(best.x), sz = r1(best.z); // prettier-ignore
         const h = (x, z) => G.hoehe(L, x, z, true);
+        // der Spiegel der Senke, wie das Ufer ihn rechnet (unter hs + 2, nah der Mitte): dort wurzelt kein Baum
+        const spiegel = (x, z) => (Math.hypot(x - best.x, z - best.z) < 1.5 * s + 20 && h(x, z) <= hs + 2 ? hs + 2 : -Infinity); // prettier-ignore
+        const ob = waldOberflaeche(k, L, h, spiegel);
         const ziel = { x: sx, y: hs + 2, z: sz };
-        const f = poseFrei(h, { x: best.x + s * ux, z: best.z + s * uz }, ziel, (g) => g > hs + 2);
+        // A96: 15 m landein steht das Auge unter dem Ufer-Wald — zuerst am Saum (3 m), dann tiefer
+        let f = null;
+        for (const d of [3, 8, 15]) {
+            f = poseFrei(h, ob, { x: best.x + (s + d) * ux, z: best.z + (s + d) * uz }, ziel, (g) => g > hs + 2);
+            if (f) {
+                s += d;
+                break;
+            }
+        }
         if (!f) continue;
         return {
             welt: k.EINGANG,
             pose: `${f1(f.x)},+1.6,${f1(f.z)}>${f1(sx)},+2,${f1(sz)}`,
             gilt: () => (G.talWeg(L, sx, sz).senke === 1 ? 1 : 0),
-            sicht: () => sichtVerdeckt(h, { x: f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
+            sicht: () => sichtVerdeckt(ob, { x:f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
             schwelle: 1,
             mass: `benannter See (Senke 1) · ${Math.round(best.r)} m von der Heimat, Kamera ${s} m am Ufer · ${sichtWort(f)}`,
         };
+        }
     }
     return null;
 }
@@ -329,6 +428,7 @@ function lagerFinde(k, N) {
     const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE);
     const L = f.lage;
     const h = (x, z) => k.G.hoehe(L, x, z, true);
+    const ob = waldOberflaeche(k, L, h);
     // B20: der Gegenstand ist der AUSBISS des Erzkörpers (gelaende-core `lagerAusbiss` ≥ ½, dasselbe Maß wie `felsBoden` und
     // `lagerFelsHaelt`: dort trägt die Fläche keinen Boden, gleich wie steil). Bis hier zielte die Pose auf den nächsten Hang ≥ 35°
     // (A59) — an lager:5 lag der Ausbiss auf allen 9 Punkten der Sichtlinie bei 0, das Bild zeigte Rasen (Koordinator 13.12.).
@@ -355,13 +455,13 @@ function lagerFinde(k, N) {
     }
     if (!ziel) throw new Absage(`ort --wo lager:${N}: unerfüllbar — die Zelle ${f.saat} trägt bis 600 m um die Landung keinen Ausbiss des Körpers über Wasser`);
     const cam0 = { x: ziel.x - ziel.gx * 25, z: ziel.z - ziel.gz * 25 };
-    const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5);
+    const s = poseFrei(h, ob,cam0, ziel, (g) => g > L.waterLevel + 0.5);
     if (!s) return null;
     return {
         welt: f.saat,
         pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
         gilt: () => art(plan, f.br, f.la),
-        sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
+        sicht: () => sichtVerdeckt(ob, { x:s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
         schwelle: N,
         mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · Ausbiss ${k.G.lagerAusbiss(GL, ziel.x, ziel.y, ziel.z).toFixed(2)} am Hang ${Math.round(Math.atan(gr) / RAD)}° ${Math.round(Math.hypot(ziel.x - f.landung.x, ziel.z - f.landung.z))} m von der Landung · ${sichtWort(s)}`,
     };
@@ -426,18 +526,19 @@ function eisFinde(k, N) {
     const L = f.lage;
     if (!(dicke(L) >= N)) return null;
     const h = (x, z) => G.hoehe(L, x, z, true);
+    const ob = waldOberflaeche(k, L, h);
     const wn = wasserGrob(h, f.landung.x, f.landung.z, 16, 3000, GROB.wasser, L.waterLevel - 1);
     if (!wn) return null;
     const w = { x: r1(wn.x), y: r1(L.waterLevel), z: r1(wn.z) };
     const ex = f.landung.x - w.x, ez = f.landung.z - w.z, el = Math.hypot(ex, ez) || 1; // prettier-ignore
     const a = Math.min(40, el);
-    const s = poseFrei(h, { x: w.x + (ex / el) * a, z: w.z + (ez / el) * a }, w, (g) => g > L.waterLevel + 0.5);
+    const s = poseFrei(h, ob,{ x: w.x + (ex / el) * a, z: w.z + (ez / el) * a }, w, (g) => g > L.waterLevel + 0.5);
     if (!s) return null;
     return {
         welt: f.saat,
         pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(w.x)},${f1(w.y)},${f1(w.z)}`,
         gilt: () => dicke(L),
-        sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, w),
+        sicht: () => sichtVerdeckt(ob, { x:s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, w),
         schwelle: N,
         mass: `Meereis bis ${f1(dicke(L))} m ≥ ${N} m bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · Wasser ${Math.round(el)} m von der Landung · ${sichtWort(s)}`,
     };
@@ -538,6 +639,7 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
     const { G } = k;
     const wl = L.waterLevel, halb = hb.hub / 2; // prettier-ignore
     const h = (x, z) => G.hoehe(L, x, z, true);
+    const ob = waldOberflaeche(k, L, h);
     // grob (64 m): jeder nasse Punkt prüft seinen Nachbarn ≥ Hub / Gefälle weiter, die Halbierung legt die Linie auf 1 m
     const d = GROB.kueste;
     for (const [rx, rz] of ringe(ab, bis, d)) {
@@ -563,14 +665,14 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
             while (s < 200 && !(h(wx + nx * s, wz + nz * s) > wl + halb + BUCHT.rand)) s += 2;
             const ziel = { x: r1(wx + tx * BUCHT.blick), y: r1(wl), z: r1(wz + tz * BUCHT.blick) };
             const cam0 = { x: wx + nx * (s + 8) - tx * BUCHT.blick, z: wz + nz * (s + 8) - tz * BUCHT.blick };
-            const f = poseFrei(h, cam0, ziel, (gr) => gr > wl + halb + BUCHT.rand);
+            const f = poseFrei(h, ob,cam0, ziel, (gr) => gr > wl + halb + BUCHT.rand);
             if (!f) continue;
             const kx = r1(wx), kz = r1(wz); // prettier-ignore
             return {
                 welt,
                 pose: `${f1(f.x)},+1.6,${f1(f.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
                 gilt: () => (h(kx - nx * 3, kz - nz * 3) < wl && h(kx + nx * 3, kz + nz * 3) > wl ? buchtHub(k, hb.breite, hb.laenge).hub : 0),
-                sicht: () => sichtVerdeckt(h, { x: f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
+                sicht: () => sichtVerdeckt(ob, { x:f.x, y: h(f.x, f.z) + SICHT.auge, z: f.z }, ziel),
                 schwelle: N,
                 mass: `Bucht mit mittlerem Hub ${f1(hb.hub)} m ≥ ${N} m (Faktor ${f1(hb.faktor)}), Wasserlinie ${kx},${kz} · Strand-Gefälle ${f1(100 * g)} % → ${Math.round(hb.hub / g)} m zwischen Ebbe und Flut · ${Math.round(Math.hypot(kx - cx, kz - cz))} m ${woher} · Ebbe ↔ Flut 6,21 h (M2 12,42 h) · ${sichtWort(f)}`,
             };
@@ -634,7 +736,8 @@ const GEGENSTAND = Object.freeze({
 // → { art: "ort" | "tat" | "gesetz", text } — die EINE Antwort des Gegenstands, null für eine Bedingung
 function gegenstandAntwort(wo) {
     const g = Object.prototype.hasOwnProperty.call(GEGENSTAND, wo) ? GEGENSTAND[wo] : null;
-    if (!g) return null;
+    // A96: die Bedingung selbst (`schau --ziel lager:2`) ist ihre eigene Ort-Antwort — dieselbe Suche wie `ort --wo lager:2`
+    if (!g) return /^(steil|lager|eis|see|bucht|falte)(?::\d+(?:[.,]\d+)?)?$/.test(wo) ? { art: "ort", text: wo } : null;
     if (g.ort) return { art: "ort", text: g.ort };
     if (g.tat) return { art: "tat", text: `die Saat trägt ihn nur als Tat — ${g.tat}`, ding: g.ding || null };
     return { art: "gesetz", text: `kein Gesetz stellt ihn in die Welt — Kern ${g.kern}, es fehlt ${g.fehlt}` };
@@ -747,6 +850,17 @@ function ortBefehl(argv, { selbsttestEnde }) {
             ss = false;
         }
         if (!sf || !ss) fehler.push(`der Nerv sichtHaelt: provoziert ${sf ? "feuert" : "still"} · unberührt ${ss ? "still" : "feuert"}`);
+        // A96, der Mutant „Wald fehlt“: eine Kiefer (T 3 m) 15 m vor dem Auge auf ebenem Grund schließt die Sicht über der Oberfläche;
+        // ohne ihre Krone (die Oberfläche = das Gelände) stünde die Pose frei — der Griff, der den Wald vergisst, fällt hier ROT
+        const ober = (kr) => (x, z) => Math.max(0, kronenDach(kr, x, z));
+        const kiefer = [{ x: 15, z: 0, T: 3, y: 0, H: 6 / KRONE.breiteZuHoehe }];
+        const mitWald = sichtVerdeckt(ober(kiefer), { x: 0, y: 1.6, z: 0 }, { x: 30, y: 40, z: 0 }); // die Linie quert die Krone bei 21 m
+        const ohneWald = sichtVerdeckt(ober([]), { x: 0, y: 1.6, z: 0 }, { x: 30, y: 40, z: 0 });
+        if (!(mitWald.treffer > 0) || ohneWald.treffer !== 0) fehler.push(`Wald im Strahl: mit Kiefer ${mitWald.treffer} Treffer (soll > 0) · ohne Wald ${ohneWald.treffer} (soll 0)`); // prettier-ignore
+        const wald = "ABNAHME ROT [Sicht verdeckt 55.6 % (Laub · Rinde näher als 2 m): Laub baum_kiefer 55.6 %";
+        const wf = sichtWiderspruch(sichtWort({ treffer: 0, verdeckt: 0.04, abstand: 1 }), wald);
+        const ws = sichtWiderspruch(sichtWort({ treffer: 0, verdeckt: 0.04, abstand: 1 }), "Sicht verdeckt 3.1 % (…): Laub baum_kiefer 3.1 %");
+        if (wf !== 1 || ws !== 0) fehler.push(`der Nerv sichtWiderspruch: Wald verdeckt ${wf} (soll 1) · unter der Schwelle ${ws} (soll 0)`); // prettier-ignore
         const keinLager = `lager:${Math.max(...kerne(path.join(__dirname, "..", "..")).P.LAGER_SETTING.map((s) => s.fels)) + 1}`;
         for (const wo of ["steil:5000", keinLager, "steil", "fels:3", "bucht:50"]) {
             try {
@@ -783,4 +897,4 @@ function ortBefehl(argv, { selbsttestEnde }) {
     if (nerv) console.log(nerv);
 }
 
-module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, buchtHub };
+module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, sichtWiderspruch, buchtHub };
