@@ -863,6 +863,77 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
         for (const sz of szenen) sz.traverse((o) => o.visible && ((o.userData && o.userData.himmel) || o === kup) && sichtbar++);
         zu = { himmelAus: himmel.length, himmelSichtbar: sichtbar, grund: true, far: +K.far.toPrecision(4), motiv: buehne.motiv, r: buehne.r };
     }
+    // A89 DAS AUGE DES ENTWURFS (Potmesil & Chakravarty 1981: Zerstreuungskreis coc/H = min(c0·|1 − z_f/z|, Deckel), Leser: referenz-bogen
+    // ZEICHNEN, Nerv entwurf-saug schaerfeHaelt): EIN Tiefen-Abzug (Sicht-Tiefe / Ferne in zwei Bytes, ohne Licht, Nebel, Tonkurve), dann
+    // trägt jedes Pixel die Unschärfe seiner Tiefe — Schichten normierter Weichzeichnung blur(c·w)/blur(w), w nur aus Pixeln, die selbst
+    // so unscharf sind (der scharfe Vordergrund blutet nicht in den Grund), je Pixel zwischen den zwei Schichten seines coc gemischt
+    const auge = async (scharf) => {
+        const s = buehne.schaerfe, sz = szenen[0], far = K.far, w = scharf.width, h = scharf.height; // prettier-ignore
+        const gpu = !!(T.TSL && T.MeshBasicNodeMaterial);
+        let stoff;
+        if (gpu) {
+            const L = T.TSL, v = L.positionView.z.negate().div(far).clamp(0, 1).mul(255); // prettier-ignore
+            stoff = new T.MeshBasicNodeMaterial();
+            stoff.colorNode = L.vec3(v.floor().div(255), v.fract(), 0);
+        } else
+            stoff = new T.ShaderMaterial({ uniforms: { uFern: { value: far } }, vertexShader: "#include <common>\nvarying float vz;\nvoid main(){\n#include <begin_vertex>\n#include <project_vertex>\nvz=-mvPosition.z;\n}", fragmentShader: "uniform float uFern;varying float vz;void main(){float v=clamp(vz/uFern,0.,1.)*255.;gl_FragColor=vec4(floor(v)/255.,fract(v),0.,1.);}" }); // prettier-ignore
+        (stoff.fog = false), (stoff.toneMapped = false), (stoff.side = T.DoubleSide);
+        const alt = { o: sz.overrideMaterial, t: R.toneMapping, c: R.outputColorSpace, bg: sz.background }; // prettier-ignore
+        let tiefe;
+        try {
+            (sz.overrideMaterial = stoff), (R.toneMapping = T.NoToneMapping), (R.outputColorSpace = T.LinearSRGBColorSpace), (sz.background = null);
+            if (gpu && R.renderAsync) await R.renderAsync(sz, K);
+            else R.render(sz, K);
+            const c = fang();
+            tiefe = c.getContext("2d").getImageData(0, 0, w, h).data;
+        } finally {
+            (sz.overrideMaterial = alt.o), (R.toneMapping = alt.t), (R.outputColorSpace = alt.c), (sz.background = alt.bg), stoff.dispose();
+        }
+        const zf = s.fokusRel * buehne.motiv, rMax = s.max * h, coc = new Float32Array(w * h); // prettier-ignore
+        let zMax = 0, iFokus = -1, dFokus = Infinity, unscharf = 0; // prettier-ignore
+        for (let i = 0; i < w * h; i++) {
+            const z = ((tiefe[4 * i] + tiefe[4 * i + 1] / 255) / 255) * far;
+            coc[i] = z > 0 ? Math.min(s.c0 * Math.abs(1 - zf / z), s.max) * h : 0;
+            if (z > zMax) zMax = z;
+            if (Math.abs(z - zf) < dFokus) (dFokus = Math.abs(z - zf)), (iFokus = i);
+            if (coc[i] >= 1) unscharf++;
+        }
+        const quelle = scharf.getContext("2d").getImageData(0, 0, w, h);
+        const stufen = [0];
+        for (let r = 1; r < rMax; r *= 2) stufen.push(r);
+        stufen.push(rMax);
+        const schicht = [quelle.data];
+        const roh = new ImageData(w, h), cv = document.createElement("canvas"), dv = document.createElement("canvas"); // prettier-ignore
+        (cv.width = dv.width = w), (cv.height = dv.height = h);
+        const gc = cv.getContext("2d"), gd = dv.getContext("2d", { willReadFrequently: true }); // prettier-ignore
+        for (let k = 1; k < stufen.length; k++) {
+            const schwelle = stufen[k - 1];
+            for (let i = 0; i < w * h; i++) {
+                const j = 4 * i;
+                (roh.data[j] = quelle.data[j]), (roh.data[j + 1] = quelle.data[j + 1]), (roh.data[j + 2] = quelle.data[j + 2]);
+                roh.data[j + 3] = coc[i] > schwelle ? 255 : 0;
+            }
+            gc.putImageData(roh, 0, 0);
+            gd.clearRect(0, 0, w, h);
+            gd.filter = `blur(${(stufen[k] / 2).toFixed(2)}px)`;
+            gd.drawImage(cv, 0, 0);
+            gd.filter = "none";
+            schicht.push(gd.getImageData(0, 0, w, h).data);
+        }
+        const aus = new ImageData(w, h);
+        for (let i = 0; i < w * h; i++) {
+            const c = coc[i], j = 4 * i; // prettier-ignore
+            let k = 0;
+            while (k + 1 < stufen.length - 1 && stufen[k + 1] <= c) k++;
+            const t = Math.min(1, Math.max(0, (c - stufen[k]) / (stufen[k + 1] - stufen[k] || 1)));
+            const a = schicht[k][j + 3] > 24 || k === 0 ? schicht[k] : quelle.data, b = schicht[k + 1][j + 3] > 24 ? schicht[k + 1] : a; // prettier-ignore
+            for (let e = 0; e < 3; e++) aus.data[j + e] = a[j + e] + (b[j + e] - a[j + e]) * t;
+            aus.data[j + 3] = 255;
+        }
+        scharf.getContext("2d").putImageData(aus, 0, 0);
+        const zGrund = buehne.far * 0.98;
+        return { zf: +zf.toFixed(3), zGrund: +zGrund.toFixed(3), zMax: +zMax.toFixed(3), h, cocFokus: iFokus < 0 ? null : +coc[iFokus].toFixed(2), cocGrund: +(zMax > 0 ? Math.min(s.c0 * Math.abs(1 - zf / zMax), s.max) * h : 0).toFixed(2), rMax: +rMax.toFixed(1), stufen: stufen.length, unscharfPct: +((100 * unscharf) / (w * h)).toFixed(1), gpu }; // prettier-ignore
+    };
     let alt = null, n = 0, bild = null; // prettier-ignore
     try {
     for (; n < 12; n++) {
@@ -875,6 +946,7 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
         alt = d;
         await takt();
     }
+    if (zu && buehne.schaerfe && bild) zu.schaerfe = await auge(bild);
     } finally {
         for (const o of geschw) o.visible = true;
         for (const o of himmel) o.visible = true;

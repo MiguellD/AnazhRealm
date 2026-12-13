@@ -1430,7 +1430,7 @@ function buehneZahlen(code) {
     const nebel = code.match(/new\s+(?:THREE\.)?(FogExp2|Fog)\(\s*[^,)]+(?:,\s*([\d.]+))?(?:,\s*([\d.]+))?/);
     if (nebel) aus.luecken.push(nebel[1] === "FogExp2" ? `Nebel Dichte ${k(nebel[2] || "?")} je m (Sicht ${nebel[2] ? Math.round(Math.sqrt(3.912) / +nebel[2]) : "?"} m, Koschmieder 2 %)` : `Nebel ${k(nebel[2] || "?")}–${k(nebel[3] || "?")} m`); // prettier-ignore
     else if (/scene\.fog\b/.test(code)) aus.luecken.push("Nebel");
-    aus.glieder = buehneGlieder(code, cam && ziel ? Math.hypot(...cam.map((v, i) => v - ziel[i])) : null);
+    aus.glieder = buehneGlieder(code, cam && ziel ? Math.hypot(...cam.map((v, i) => v - ziel[i])) : null, cam);
     // A78 DIE GLIEDER AM HELLSTEN DIFFUSEN STOFF (Leser: entwurfLichtAnteile über referenz-bogen zeile): kd = Y·(1 − metalness), F0 =
     // 0,04·(1 − m) + Y·m (three MeshStandard), Führung F = kd·Stärke·N·L, Neben N = kd·Σ Seite, Umgebung U = (kd + F0)·L_env·envMapIntensity
     const lin = entwurfFarbraum(code).linear;
@@ -1536,7 +1536,7 @@ function buehneSicht(z, gegenstand) {
 // oder null — und der Nebel mit seiner Durchlässigkeit am Motiv (FogExp2 T = exp(−(σ·d)²), Fog linear). Koschmieder 1924: unter 2 %
 // Kontrastverlust (V = 3,912/σ) sieht das Auge den Nebel nicht; steht er am Motiv darunter, trägt ihn der geschlossene Grund aus dem Foto
 const KOSCHMIEDER_EPS = 0.02;
-function buehneGlieder(code, abstand) {
+function buehneGlieder(code, abstand, cam) {
     const c = String(code || "");
     const bg = c.match(/scene\.background\s*=\s*([^;\n]+)/);
     const g = { grund: bg ? (/^\s*(?:null\b|new\s+(?:THREE\.)?Color\b)/.test(bg[1]) ? "farbe" : "geschlossen") : null, nebel: null };
@@ -1546,8 +1546,35 @@ function buehneGlieder(code, abstand) {
         const T = d == null ? null : n[1] === "FogExp2" ? Math.exp(-(((+n[2] || 0) * d) ** 2)) : Math.min(1, Math.max(0, ((+n[3] || 1000) - d) / ((+n[3] || 1000) - (+n[2] || 1)))); // prettier-ignore
         g.nebel = { art: n[1], dichte: n[1] === "FogExp2" ? +n[2] || null : null, abstand: d == null ? null : +d.toPrecision(4), T: T == null ? null : +T.toFixed(4) };
     }
-    g.traegt = { nebel: !!(g.grund === "geschlossen" && g.nebel && g.nebel.T != null && g.nebel.T >= 1 - KOSCHMIEDER_EPS) };
+    // DAS AUGE: der Zerstreuungskreis des Entwurfs (coc = |1/z_f − 1/z|·uScale, Deckel uMax, in Texeln seines Halbbilds, wo `>>1`
+    // es halbiert) als Bruchteil der Bildhöhe, maßstabsfrei: coc/H = min(c0·|1 − z_f/z|, max), z_f relativ zum Abstand der Kamera
+    const nz = (re) => +((c.match(re) || [])[1] || NaN);
+    const halb = /rtHalf|>>\s*1\b/.test(c) ? 2 : 1;
+    const hRef = nz(/\bk\s*=\s*\w+\s*\/\s*([\d.]+)\s*;\s*\w+\.uScale/) || 1080;
+    const skala = nz(/uScale\.value\s*=\s*([\d.]+)\s*\*/) || nz(/uScale\s*:\s*\{\s*value\s*:\s*([\d.]+)/);
+    const deckel = nz(/uMax\.value\s*=\s*Math\.max\(\s*[\d.]+\s*,\s*([\d.]+)\s*\*/) || nz(/uMax\s*:\s*\{\s*value\s*:\s*([\d.]+)/);
+    const fp = zahl3(c.match(new RegExp("\\bFO(?:C|K)US_A\\s*=\\s*new\\s+(?:THREE\\.)?(?:V3|Vector3)" + N3)));
+    const zf = cam && fp ? Math.hypot(...cam.map((v, i) => v - fp[i])) : nz(/uFocus\s*:\s*\{\s*value\s*:\s*([\d.]+)/);
+    g.schaerfe = /\bcoc\(|\buFocus\b/.test(c) && skala > 0 && deckel > 0 && zf > 0 && d > 0 ? { c0: +((halb * skala) / hRef / zf).toFixed(4), max: +((halb * deckel) / hRef).toFixed(4), fokusRel: +(zf / d).toFixed(3) } : null; // prettier-ignore
+    // DIE SONNENFLECKEN (Gobo als Lochkamera, Grebe-Ellis 2025: Sonne 0,533°, Bild : Abstand = 1 : 108): ein Spot mit Maske lässt die
+    // Sonne nur durch Kronenlücken — die Flecken liegen im Sonnenraum, ihr Durchmesser ist die Kronenhöhe durch 108
+    g.gobo = /SpotLight\([^)]*\)[\s\S]{0,400}?\.map\s*=|gobo/i.test(c) ? { art: "lochkamera", sonneGrad: 0.533, krone: 108 } : null;
+    const zu = g.grund === "geschlossen";
+    g.traegt = { nebel: !!(zu && g.nebel && g.nebel.T != null && g.nebel.T >= 1 - KOSCHMIEDER_EPS), schaerfe: !!(zu && g.schaerfe), gobo: !!(zu && g.gobo) }; // prettier-ignore
     return g;
+}
+// (rein) Potmesil & Chakravarty 1981: der Zerstreuungskreis als Bruchteil der Bildhöhe, 0 im Fokus, wächst mit |1 − z_f/z| bis zum Deckel
+function zerstreuung(z, zf, s) {
+    return z > 0 && zf > 0 && s ? Math.min(s.c0 * Math.abs(1 - zf / z), s.max) : 0;
+}
+// DER NERV DES AUGES (Leser: der Halter am eingepassten Bild): die Pose meldet coc im Fokus, am Grund und den Deckel, den sie zeichnete —
+// im Fokus 0, am Grund ≤ Deckel und gleich dem Gesetz (± 1 px), sonst trug der Fang ein anderes Auge als der Entwurf
+function schaerfeHaelt(s, p) {
+    if (!s) return null;
+    if (!p) return "NERV schaerfeHaelt: der Entwurf trägt Schärfentiefe, das Bild keine (STUDIO_POSE `buehne.schaerfe` fehlt) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst"; // prettier-ignore
+    const soll = zerstreuung(p.zGrund, p.zf, s) * p.h;
+    if (!(p.cocFokus <= 0.5) || !(p.cocGrund <= s.max * p.h + 1) || !(Math.abs(p.cocGrund - soll) <= 1)) return `NERV schaerfeHaelt: coc im Fokus ${p.cocFokus} px (Soll 0), am Grund ${p.cocGrund} px gegen Gesetz ${soll.toFixed(1)} px (Deckel ${(s.max * p.h).toFixed(1)}) — Täter scripts/lib/werkbank-studio-ruhe.cjs STUDIO_POSE auge`; // prettier-ignore
+    return null;
 }
 // der Entwurf der Reihe: ein Ordner artifacts/entwurf/<g> mit bild.jpg und index.html, dessen <g> ein Wort des Werks ist
 function entwurfDerReihe(worte, ordner = ORDNER) {
@@ -2174,12 +2201,16 @@ function selbsttest() {
     const gf = buehneGlieder("scene.background=new THREE.Color(0x070b10);scene.fog=new THREE.FogExp2(0x070b10,0.05);", 20);
     const gd = buehneGlieder("scene.background=tex;scene.fog=new THREE.FogExp2(c,0.05);", 20);
     pruef("Glieder: Würfel geschlossen + Nebel T 0,9998 trägt · Color „farbe“ trägt nicht · dichter Nebel T 0,3679 trägt nicht", gm.grund === "geschlossen" && gm.nebel.T === 0.9998 && gm.traegt.nebel && gf.grund === "farbe" && !gf.traegt.nebel && gd.grund === "geschlossen" && gd.nebel.T === 0.3679 && !gd.traegt.nebel, JSON.stringify([gm, gf, gd])); // prettier-ignore
+    // A89 das Auge: coc des Halbbilds (Faktor 2), z_f = |CAM_BASE − FOCUS_A|; ohne coc kein Glied; der Nerv feuert auf ein Bild ohne Unschärfe
+    const gAuge = buehneGlieder("scene.background=cubeRT.texture;const CAM_BASE=new V3(4,12.2,14),FOCUS_A=new V3(0.5,7.6,-0.5);const rtHalf=1;float coc(float z){};const k=Hh/1080;dofUniforms.uScale.value=520*k;dofUniforms.uMax.value=Math.max(12,42*k);sun.map=gobo;", 20.71, [4, 12.2, 14]); // prettier-ignore
+    const pa = { zf: 15.61, zGrund: 160, h: 760, cocFokus: 0, cocGrund: zerstreuung(160, 15.61, gAuge.schaerfe) * 760 };
+    pruef("Auge: c0 0,0617 · Deckel 0,0778 · Fokus 0,754 trägt, Gobo Lochkamera; Nerv still am Gesetz, feuert auf coc 0 am Grund und ohne Bild", gAuge.schaerfe && gAuge.schaerfe.c0 === 0.0617 && gAuge.schaerfe.max === 0.0778 && gAuge.schaerfe.fokusRel === 0.754 && gAuge.traegt.schaerfe && gAuge.traegt.gobo && !gm.schaerfe && !gm.traegt.schaerfe && !schaerfeHaelt(gAuge.schaerfe, pa) && /schaerfeHaelt/.test(schaerfeHaelt(gAuge.schaerfe, { ...pa, cocGrund: 0 }) || "") && /fehlt/.test(schaerfeHaelt(gAuge.schaerfe, null) || ""), JSON.stringify(gAuge)); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

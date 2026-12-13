@@ -858,6 +858,20 @@ function ZEICHNEN(a, K) {
         fotoL: +(mittel(pf, Z.ref, 0, w) || [0])[0].toFixed(1),
         gegen: Z.bildWelt ? "welt" : "foto",
     };
+    // A89 der Grund über dem Werk: das obere Bild-Drittel AUSSERHALB des Umrisses (Werk gegen Foto) — dort steht die Bühne, nie das Werk
+    const grundOben = (px, m) => {
+        const s = [0, 0, 0];
+        let n = 0;
+        for (let y = 0; y < Math.floor(h / 3); y++)
+            for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                if (m[i]) continue;
+                const l = K.lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]);
+                (s[0] += l[0]), (s[1] += l[1]), (s[2] += l[2]), n++;
+            }
+        return n ? s.map((v) => v / n) : null;
+    };
+    farbe.oben = de(grundOben(pw, Z.werk), grundOben(pr, Z.ref));
     // der Stoff gegen den Stoff (EINPASSEN `stoff`): die Pixel des Werks mit Stoff-Gewicht ≥ 0,9 gegen das Rechteck im Foto, Kanal für Kanal
     if (Z.stoff) {
         const sm = Z.stoff.maske, wl = sm && mittel(pw, sm, 0, w), r1 = (v) => +v.toFixed(1); // prettier-ignore
@@ -1068,7 +1082,7 @@ function zeile(r) {
         ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)${glieder(r)}`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
-        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})${gegenWelt(r)}`, // prettier-ignore
+        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)}${f.oben == null ? "" : `; Grund oben ${z(f.oben)}`})${gegenWelt(r)}`, // prettier-ignore
         f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)${f.stoff.zweiwahl ? ` · 2AFC ${z(f.stoff.zweiwahl.pc)} % (Soll ≤ 85; d′ ${f.stoff.zweiwahl.d} = Farbe ${f.stoff.zweiwahl.dFarbe} ⊕ Korn ${f.stoff.zweiwahl.dKorn}${f.stoff.zweiwahl.gestalt ? ` ⊕ Umriss ${f.stoff.zweiwahl.gestalt.dUmriss} ⊕ Relief ${f.stoff.zweiwahl.gestalt.dRelief} · Gestalt ${Math.round(100 * f.stoff.zweiwahl.gestalt.anteil)} % von d′² (cs ${f.stoff.zweiwahl.gestalt.csUmriss}/${f.stoff.zweiwahl.gestalt.csRelief})` : ""}, σ ${f.stoff.zweiwahl.sigFarbe}/${f.stoff.zweiwahl.sigKorn}, σL* ${f.stoff.zweiwahl.korn.join("/")})` : ""}` : "", // prettier-ignore
         lichtZeile(r),
     ]
