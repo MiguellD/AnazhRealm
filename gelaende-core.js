@@ -7255,6 +7255,20 @@
         if (felsSandHaelt(felsSandO(ZAHL, felsGeoFalte(1, 0, 0)))) v.push("die Falte feuert");
         return v;
     }
+    // DER NERV DES TONSTEINS (B22 platz3): die dunkle Bank einer Wand (L* ihres 10. Perzentils, aus der Farbe, die die Wand ohnehin
+    // rechnet) liegt nie unter Munsell N2 „grayish black“ (GSA Rock-Color Chart 1991: L* 20,5) — darunter ist sie kein Gestein der
+    // Folge mehr, sondern eine Extrapolation der Spreizung (vorher L* 13,1). → null oder der Bruch mit Wert und Schwelle
+    const FELS_TON_L = 20.5;
+    function felsTonHaelt(L10) {
+        if (!(L10 >= FELS_TON_L)) return `Tonbank L* ${(+L10 || 0).toFixed(1)} unter N2 ${FELS_TON_L} (GSA 1991) · Täter felsKette (Spreizung)`;
+        return null;
+    }
+    function felsTonHaeltSelbsttest() {
+        const v = [];
+        if (!felsTonHaelt(13.1)) v.push("die Extrapolation feuert nicht");
+        if (felsTonHaelt(35)) v.push("der dunkelgraue Tonstein feuert");
+        return v;
+    }
     function felsFeinO(o, B, x, y, z, welle, G) {
         const F = FELS;
         const FM = felsMittelWerte();
@@ -7269,10 +7283,9 @@
             spreiz = felsSpreizO(o, G);
         const mitte = o.mul(FM.akzent, o.div(sand, F.akzentAnteil));
         const hart = o.sub(1, o.step(sand, fzO(o, L.paket, L.bank, 5)));
-        const akz = o.div(
-            o.add(o.add(1, o.mul(aRel, o.mul(spreiz, hart))), o.mul(o.mul(aRel, o.sub(1, spreiz)), mitte)),
-            o.add(1, o.mul(aRel, mitte))
-        );
+        // dieselbe Mischung wie `felsKette`: die Bank zwischen Tonstein (1 − dRel) und Sandstein (1 + aRel), nie darüber hinaus
+        const bank = o.add(o.add(1, o.mul(aRel, o.mul(spreiz, hart))), o.mul(o.mul(aRel, o.sub(1, spreiz)), mitte));
+        const akz = o.div(o.min(o.max(bank, 1 - dRel), 1 + aRel), o.add(1, o.mul(aRel, mitte)));
         const kluft = o.div(o.sub(1, o.mul(K.kluft, F.kluftDunkel * dRel)), 1 - FM.kluft * F.kluftDunkel * dRel);
         const kehle = o.div(o.sub(1, o.mul(K.kehle, F.fuge * dRel)), 1 - FM.kehle * F.fuge * dRel);
         const rh = F.randHell * (F.bleiche - 1);
@@ -7391,10 +7404,15 @@
         // Bänke: die helle Bank (ihr Anteil `sand` aus der Geologie, felsSandO) und ihre Helligkeit.
         const mitte = M.akzent * (sand / F.akzentAnteil);
         const akz0 = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < sand ? 1 : 0) : 0) + (1 - tb) * mitte;
-        const akz = spreiz === 1 ? akz0 : mitte + spreiz * (akz0 - mitte);
-        r += (B.akzent[0] - r) * akz * F.sandMisch;
-        g += (B.akzent[1] - g) * akz * F.sandMisch;
-        b += (B.akzent[2] - b) * akz * F.sandMisch;
+        // Die Spreizung mischt zwischen den Gliedern der Folge, nie darüber hinaus: die helle Bank höchstens bis zum Sandstein
+        // (`akzent`), die dunkle höchstens bis zum Tonstein (`dunkel`, dunkelgrau; BGS Lexicon Crackington Fm., GSA Rock-Color
+        // Chart 1991: N3–N4, L* ≈ 31–41) — die frühere Extrapolation trug die Tonbank auf 0,14 der Basis (L* 13, schwärzer als N2).
+        const roh = spreiz === 1 ? akz0 : mitte + spreiz * (akz0 - mitte);
+        const akz = roh > 1 ? 1 : roh > 0 ? roh : 0,
+            ton = roh < 0 ? (roh < -1 ? 1 : -roh) : 0;
+        r += (B.akzent[0] - r) * akz * F.sandMisch + (B.dunkel[0] - r) * ton * F.sandMisch;
+        g += (B.akzent[1] - g) * akz * F.sandMisch + (B.dunkel[1] - g) * ton * F.sandMisch;
+        b += (B.akzent[2] - b) * akz * F.sandMisch + (B.dunkel[2] - b) * ton * F.sandMisch;
         const hell = (tb > 0 ? tb * (1 + F.bankKontrast * (2 * fz(L.paket, L.bank, 3) - 1)) : 0) + (1 - tb) * M.hell;
         r *= hell;
         g *= hell;
@@ -15022,6 +15040,8 @@
         felsWandHaelt,
         felsWandHaeltSelbsttest,
         felsSandHaelt,
+        felsTonHaelt,
+        felsTonHaeltSelbsttest,
         felsSandHaeltSelbsttest,
         FELS_WAND: WAND,
         KNICK,

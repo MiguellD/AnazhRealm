@@ -437,7 +437,13 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
-        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || K.felsSandHaelt(hart / n) }; // prettier-ignore
+        // DER STOFF DER WAND (Glied Fläche): L* je Vertex aus seiner Farbe (linear, = Albedo) — Median, Sand-Bank (p90), Schiefer (p10)
+        const Ls = [];
+        for (let i = 0; i < n; i += 7) Ls.push(linLab(farbe[i * 3], farbe[i * 3 + 1], farbe[i * 3 + 2])[0]);
+        Ls.sort((a, b) => a - b);
+        const Lq = (q) => +Ls[Math.floor(q * (Ls.length - 1))].toFixed(1);
+        const stoff = { L: Lq(0.5), L90: Lq(0.9), L10: Lq(0.1) };
+        stand.falte = { faltung: faltung || 0, stoff, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || K.felsSandHaelt(hart / n) || K.felsTonHaelt(stoff.L10) }; // prettier-ignore
         return m;
     };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
