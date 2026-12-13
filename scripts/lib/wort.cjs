@@ -1448,7 +1448,7 @@ function halterGesetz(ich, andere, jetzt) {
 // und also nicht die Zeit; neu gesehen gilt das früheste Autor-Datum der eigenen Köpfe an der Datei, sonst `seit` des Wächters, sonst die
 // Zeit der Datei. Ein Inhalt, der den Baum verließ, fällt aus dem Buch (es wächst nie über die offenen Hunks)
 const ERST_DATEI = "werkbank-erst.json";
-function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now()) {
+function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now(), mutante = null) {
     const cp = require("child_process");
     const g = (...a) => {
         const r = cp.spawnSync("git", ["--no-optional-locks", "-c", "core.quotePath=false", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true, timeout: HALTER.gitMs }); // prettier-ignore
@@ -1465,6 +1465,13 @@ function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now()) {
     if (!basis) return null;
     const ds = dateien.slice(0, HALTER.dateienMax);
     const hunks = hunksDerBasis(g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", basis, "--", ...ds) || "");
+    // DIE LINIE TRÄGT SIE SCHON (platz3 13.12., A103): ein Baum, dessen Datei byte-gleich mit der Linie steht, hält an ihr nichts — seine
+    // Hunks gegen die alte Basis sind gelandet (a103-probe hielt starte/tausch-aus nach der Landung cb83580e64 weiter, gleicher Blob)
+    // `mutante` „linie-blind“: der Stand bis hier (die Hunks gegen die alte Basis halten)
+    for (const l of mutante === "linie-blind" ? [] : [...new Set(["origin/welt", fetch].filter(Boolean))]) {
+        const anders = g("diff", "--name-only", "--no-renames", l, "--", ...ds);
+        if (anders != null) for (const d of ds) if (!anders.split("\n").includes(d)) delete hunks[d];
+    }
     const autor = {};
     let um = null;
     for (const z of (g("log", "--format=%x01%at", "--name-only", `${basis}..HEAD`, "--", ...ds) || "").split("\n")) {
@@ -2174,6 +2181,11 @@ function halterGitSelbsttest() {
         fs.rmSync(path.join(W.gitVerzeichnis(B.gw), ERST_DATEI), { force: true });
         const M = baumTatsachen(B.gw, ["f.txt"], { "f.txt": T3 }, J);
         if (!E || !halterGesetz({ dateien: M.dateien }, gefasst.andere, J).halter.some((x) => x.wer === "reise1")) f.push("Mutante „rebase-uhr“ an echten Bäumen blieb grün — das Buch der ersten Änderung trägt nichts");
+        // (platz3, A103) licht6 steht auf c0 und trägt c1 byte-gleich (die Landung ist auf der Linie, sein Baum setzte nie um): er hält nichts
+        fs.writeFileSync(path.join(B.kopf, "f.txt"), fs.readFileSync(path.join(K, "f.txt")));
+        const G = (m) => ((baumTatsachen(B.kopf, ["f.txt"], {}, J, m) || {}).dateien || {})["f.txt"];
+        if (G()) f.push(`licht6 trägt die Linie byte-gleich und hält doch ${JSON.stringify(G().hunks)}`);
+        if (!G("linie-blind")) f.push("Mutante „linie-blind“ an echten Bäumen blieb grün — der Selbsttest sieht die gelandete Datei nicht");
     } catch (e) {
         f.push(`das Schloss an echten Bäumen warf: ${String(e.message).slice(0, 300)}`);
     } finally {

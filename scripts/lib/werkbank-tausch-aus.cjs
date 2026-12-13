@@ -84,6 +84,18 @@ const kaltFrachtWandle = (fracht, linie, mutante = null) => (p, roh) => {
     const e = mutante === "ohne Fracht" ? null : fracht.get(String(p).replace(/^\/+/, ""));
     return e && (linie(String(p).replace(/^\/+/, "")) || null) === e.amKopf ? Buffer.from(e.text, "utf8") : roh;
 };
+// DER RAND DER SEITE (A103): liefert eine fremde Seite (ECHT, save-server) die Welt, hört der Server der Tür keine Anfrage — die Fracht
+// steht dann am Netz-Rand der Seite (CDP Fetch.requestPaused → fulfillRequest, wie Chrome „Local Overrides“), dieselbe EINE Quelle
+// `kaltFrachtWandle`. Muster: je Fracht-Datei `*/<datei>*`; die Antwort: der Text oder null (die Anfrage läuft weiter). `mutante`
+// „ohne Rand“: der Rand liefert nie (der 404 des Bauers an der OMEN, 13.12.)
+const frachtRandMuster = (fracht) => [...fracht.keys()].map((d) => ({ urlPattern: `*/${d}*`, requestStage: "Request" }));
+const frachtRand = (fracht, linie, url, mutante = null) => {
+    if (mutante === "ohne Rand") return null;
+    let p = "";
+    try { p = decodeURIComponent(new URL(url).pathname); } catch { return null; } // prettier-ignore
+    const d = [...fracht.keys()].find((k) => p === `/${k}` || p.endsWith(`/${k}`));
+    return d ? kaltFrachtWandle(fracht, linie)(d, null) : null;
+};
 // DER RÜCKTAUSCH JE DATEI (werk29; Akt 2153 an der 4496: `tausch phyto-wald.js --zurueck` nahm das ganze Buch phyto samt dem fremden
 // foundry-core.js von fell2 zurück): eine genannte Datei → nur sie (und ihre Mitreisenden); ein genannter Kern → nur seine Dateien, deren
 // letzter Tausch an der Welt DEINER ist (`traegtVon`) — jede andere Datei bleibt, wie die Welt sie trägt. `mutante` „je Buch“: der Kern
@@ -129,6 +141,11 @@ async function kaltTauschSelbsttest(mutante = null) {
         kaltFrachtSetzen(fracht, { [BA]: "export const z = 1;\n" }, { autor: "platz7", nr: 1, grund: "Bauer", linie, blob, dient: true });
         const bb = await hol(`${BA}?v=abcdef01`);
         if (bb.toString("utf8") !== "export const z = 1;\n") f.push(`der Bauer unter neuer Adresse: ${bb.length} Bytes statt seines Texts`);
+        // (A103) dieselbe Fracht am Rand einer fremden Seite (ECHT): der Bauer kommt, ein Buch ohne Fracht läuft weiter
+        const rb = frachtRand(fracht, linie, `http://localhost:4312/${BA}?v=abcdef01`, mutante);
+        if (!rb || rb.toString("utf8") !== "export const z = 1;\n") f.push(`der Rand der ECHT-Seite liefert den Bauer nicht (${rb ? rb.length : 0} Bytes)`);
+        if (frachtRand(fracht, linie, "http://localhost:4312/worlds/tetrapoda/anderes.js", mutante)) f.push("der Rand liefert eine Datei ohne Fracht");
+        if (!frachtRandMuster(fracht).some((m) => m.urlPattern === `*/${BA}*`)) f.push("das Muster des Rands fehlt dem Bauer");
         fracht.delete(BA);
         kopf["foundry-core.js"] = "a1"; // die Linie landet einen anderen Blob: sie gewinnt, schon an der Adresse
         if (werkBlob(await hol("foundry-core.js")) === blob("foundry-core.js", neu)) f.push("die Linie bewegte foundry-core.js, die Fracht liefert weiter");
@@ -695,5 +712,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, dienLeser, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
