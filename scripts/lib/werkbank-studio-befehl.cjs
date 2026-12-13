@@ -311,10 +311,17 @@ const gastTuerAusArgv = (argv) => {
 const studioCodeDatei = (x) => typeof x === "string" && x.length < 400 && /\.(c?js|mjs)$/i.test(x.trim()) && !/[\n;{}()]/.test(x) && fs.existsSync(path.resolve(x)); // prettier-ignore
 // `w` (A78b, der Rufer im Kern statt auf der Kommandozeile): argv · auch (ein Ordner unter artifacts/ reist mit) · bild (wohin das Bild
 // kommt) · still (die Antwort kommt als { text, code, … } zurück, statt hier zu stehen)
+// (rein) der Ordner der Referenz `--neben` unter artifacts/ (relativ zu `wurzel`, mit „/“ am Ende), sonst "" — er reist mit wie `auch`
+// (A78b: `studio garage reihe --neben artifacts/entwurf/motorrad/bild.jpg` maß am Gerät des Studios ohne das neue bild-welt.png, ΔE00 56,3)
+const nebenOrdner = (argv, wurzel) => {
+    const i = Array.isArray(argv) ? argv.indexOf("--neben") : -1;
+    const p = i >= 0 && argv[i + 1] ? path.relative(wurzel, path.resolve(wurzel, String(argv[i + 1]))).replace(/\\/g, "/") : "";
+    return /^artifacts\/.+\//.test(p) ? p.slice(0, p.lastIndexOf("/") + 1) : "";
+};
 async function studioFern(host, a, w = {}) {
     const t0 = Date.now();
     const [name, verb = "oeffne"] = a;
-    const { stand, texte, binaer, ohne } = await studioAenderung(w.auch);
+    const { stand, texte, binaer, ohne } = await studioAenderung(w.auch || nebenOrdner(w.argv || process.argv.slice(2), root));
     let bild = w.bild || (verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`));
     const weg = (x, i, l) => !["--geraet", "--port", "--datei"].includes(x) && !["--geraet", "--port", "--datei"].includes(l[i - 1]) && x !== "--gast-hier";
     // ohne Namen (`studio`: die Slaves jenes Geräts) reist nur der Befehl, kein Gast-Baum
