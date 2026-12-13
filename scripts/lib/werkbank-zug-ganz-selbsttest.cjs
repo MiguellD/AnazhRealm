@@ -23,6 +23,17 @@ function zugOrdnungSelbsttest(mutante = null) {
     const K = zugOrdnung(["foundry-core.js", "stamm/v.js"], M, { texte: { "foundry-core.js": "const A = 1;\nlet b;\n", "stamm/v.js": "class X {}\n" }, mutante }); // prettier-ignore
     if (K.kalt.join() !== "phyto") f.push(`der kalte Kern des Zugs: [${K.kalt.join()}], Soll [phyto]`);
     if (zugOrdnung(["foundry-core.js"], M, { texte: { "foundry-core.js": "var A = 1;\n" } }).kalt.length) f.push("ein Kern ohne Bindungen steht kalt");
+    // B20, der Zug der sechs Bücher an :4496 (5aec364098): das neue gelaende-boden liest `AnazhRealm.reiseLageBruch` und
+    // `this._reiseLageNeu`, die erst das neue netz-portal trägt — hin der Träger zuerst, zurück der Leser zuerst
+    const T = { "stamm/netz-portal.js": ["class N { a() {} }", "class N { a() {} _reiseLageNeu() {} static reiseLageBruch() {} }"], "stamm/gelaende-boden.js": ["class G { _gelaende() { return 1; } }", "class G { _gelaende() { const probe = AnazhRealm.reiseLageBruch; return this._reiseLageNeu && probe(); } }"], "stamm/dienst.js": ["class D { x() {} }", "class D { x() { return 2; } }"], "stamm/gelaende-chunks.js": ["class C { y() {} }", "class C { y() { return 3; } }"] }; // prettier-ignore
+    const hin = (d) => ({ alt: (T[d] || [])[0] ?? null, neu: (T[d] || [])[1] ?? null });
+    const her = (d) => ({ alt: (T[d] || [])[1] ?? null, neu: (T[d] || [])[0] ?? null });
+    const R1 = zugOrdnung(["stamm/dienst.js", "stamm/gelaende-boden.js", "stamm/gelaende-chunks.js", "stamm/netz-portal.js"], M, { stand: hin, mutante }).reihe.join(); // prettier-ignore
+    if (R1 !== "stamm/dienst.js,stamm/gelaende-chunks.js,stamm/netz-portal.js,stamm/gelaende-boden.js") f.push(`B20 hin: [${R1}] — Soll netz-portal vor gelaende-boden (der Takt dazwischen ruft _gelaende)`); // prettier-ignore
+    const R2 = zugOrdnung(["stamm/netz-portal.js", "stamm/gelaende-boden.js"], M, { stand: her, mutante }).reihe.join();
+    if (R2 !== "stamm/gelaende-boden.js,stamm/netz-portal.js") f.push(`B20 zurück: [${R2}] — Soll gelaende-boden vor netz-portal (der alte Leser verlässt das Glied zuerst)`); // prettier-ignore
+    const R3 = zugOrdnung(["stamm/gelaende-boden.js", "stamm/dienst.js"], M, { stand: hin, mutante }).reihe.join();
+    if (R3 !== "stamm/gelaende-boden.js,stamm/dienst.js") f.push(`B20 ohne Träger im Zug: [${R3}] — die Reihe bleibt, wie gegeben`);
     return f;
 }
 // DER ZUG KOMMT GANZ AN ODER GAR NICHT (ankunft2, A23; `tausch --aus --selbsttest`, ohne Welt, Millisekunden): die vier Fälle des 9.12.
@@ -96,7 +107,13 @@ function kerneKalt(manifest, lies) {
 // Welt trägt es, die neue nicht) und ein anderes nimmt (die neue trägt es, die Fassung in der Welt nicht), tauscht der Geber VOR dem
 // Nehmer; sonst bleibt die Reihe des Lesens (rein, stabil; ein Kreis bleibt, wie gegeben). `stand(d)` → { alt, neu } die Texte der Datei.
 // Band: Kahn, CACM 1962 (topologische Ordnung in O(V+E)); webpack HMR wendet alle Module eines Hashs an, bevor ein Handler läuft
-function umzugReihe(liste, stand, datei = (x) => (typeof x === "string" ? x : x && x.datei)) {
+// DER TRÄGER VOR SEINEM LESER (B20, Rot an :4496 06:18, Kopf 5aec364098: der Zug der sechs Bücher brach bei gelaende-chunks mit „probe is
+// not a function“ — `_tauschReihe` (stamm/studio-bruecke.js) fragt vor JEDEM Buch `_bewohnerHalb` → `_koerperBodenUnter` → `_gelaende`,
+// das neue gelaende-boden las `AnazhRealm.reiseLageBruch`, das erst das spätere netz-portal trägt; der Rücktausch brach ebenso, 3 von 6):
+// ein Takt zwischen zwei Büchern sieht den halben Zug — liest der neue Text eines Buchs ein Glied, das ein anderes neu trägt, tauscht der
+// Träger zuerst; liest der alte Text eines Buchs ein Glied, das ein anderes abgibt, und der neue nicht mehr, tauscht der Leser zuerst
+// (Erlang/OTP appup 2024: DepMods vor Mod, „conversely when downgrading“; Gray 1978: N von N oder 0 von N). Mutante „leser vor träger“
+function umzugReihe(liste, stand, datei = (x) => (typeof x === "string" ? x : x && x.datei), mutante = null) {
     const glieder = (t) => {
         try {
             return new Set(stammLib.glieder(String(t)).map((g) => (g.statisch ? "static " : "") + g.name));
@@ -109,11 +126,22 @@ function umzugReihe(liste, stand, datei = (x) => (typeof x === "string" ? x : x 
         const s = d && /\.m?js$/.test(d) ? stand(d) || {} : {};
         if (typeof s.alt !== "string" || typeof s.neu !== "string" || s.alt === s.neu) return null;
         const [a, n] = [glieder(s.alt), glieder(s.neu)];
-        return { gibt: [...a].filter((k) => !n.has(k)), nimmt: new Set([...n].filter((k) => !a.has(k))) };
+        return { alt: s.alt, neu: s.neu, gibt: [...a].filter((k) => !n.has(k)), nimmt: new Set([...n].filter((k) => !a.has(k))) };
     });
+    // liest ein Text das Glied `k`: `.name` oder der Name in Anführung (`this[„name“]`), nie ein längerer Name
+    const liest = (t, k) => {
+        const e = k.replace(/^static /, "").replace(/[$]/g, "\\$");
+        return new RegExp(`\\.${e}(?![\\w$])|["'\`]${e}["'\`]`).test(t);
+    };
     const vor = liste.map(() => new Set());
     for (let i = 0; i < liste.length; i++)
-        for (let j = 0; j < liste.length; j++) if (i !== j && je[i] && je[j] && je[i].gibt.some((k) => je[j].nimmt.has(k))) vor[j].add(i);
+        for (let j = 0; j < liste.length; j++) {
+            if (i === j || !je[i] || !je[j]) continue;
+            if (je[i].gibt.some((k) => je[j].nimmt.has(k))) vor[j].add(i);
+            if (mutante === "leser vor träger") continue;
+            if ([...je[i].nimmt].some((k) => !je[j].nimmt.has(k) && liest(je[j].neu, k))) vor[j].add(i); // der Träger vor dem neuen Leser
+            if (je[i].gibt.some((k) => !je[j].nimmt.has(k) && liest(je[j].alt, k) && !liest(je[j].neu, k))) vor[i].add(j); // der alte Leser vor dem Geber
+        }
     const fertig = new Set();
     const aus = [];
     while (aus.length < liste.length) {
