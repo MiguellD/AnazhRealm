@@ -491,6 +491,17 @@ function abnahmeSelbsttest(fixtureDir) {
         if (!u.ok) v.push(`Wand 0,6 m neben der Linse: fälschlich ROT — ${u.zeile}`);
         else if (!u.zeile.includes("Bau nah 0.6 m (haus_provenzalisch)")) v.push(`Wand 0,6 m: GRÜN ohne Meldung — ${u.zeile}`);
     }
+    // DAS AUGE ÜBER DEM BODEN (A112): 1,7 m über dem Gelände (DIN 33402-2) und die Höhle (Luft am Auge) sind GRÜN, gemeldet
+    for (const [name, a, wort] of [
+        ["Auge 1,7 m über dem Boden", { augeUeberBoden: 1.7, boden: 0.3, bodenQuelle: "gezeichnet", imFels: false, unterWasser: 0 }, "Auge 1.7 m über dem Boden"], // prettier-ignore
+        ["Auge in der Höhle", { augeUeberBoden: -5, boden: 7, bodenQuelle: "gesetz", imFels: false, unterWasser: 0 }, "(Höhle: Luft am Auge)"], // prettier-ignore
+    ]) {
+        const m = gesund();
+        Object.assign(m.pose, a);
+        const u = abnahmeUrteil(m, SCHWELLEN);
+        if (!u.ok) v.push(`${name}: fälschlich ROT — ${u.zeile}`);
+        else if (!u.zeile.includes(wort)) v.push(`${name}: GRÜN ohne Meldung „${wort}“ — ${u.zeile}`);
+    }
     const schwarz = new Uint8Array(W * H * 4);
     const weiss = new Uint8Array(W * H * 4).fill(255);
     const flach = new Uint8Array(W * H * 4).fill(128);
@@ -566,6 +577,19 @@ function abnahmeSelbsttest(fixtureDir) {
             "Linse im Bau: haus_provenzalisch in 0.12 m",
         ],
         ["Gerät ungemessen", (m) => (m.geraet = {}), "geraet.backend", "geraet.backend ungemessen"],
+        // DAS AUGE UNTER DEM BODEN (A112): die Pose 13 45 0 von ee2d65376e — Auge y 45, gezeichneter Boden bei y 133, im Fels
+        [
+            "Auge unter dem Boden (Pose 13 45 0)",
+            (m) => Object.assign(m.pose, { kamera: [13, 45, 0], augeUeberBoden: -88, boden: 133, bodenQuelle: "gezeichnet", imFels: true, unterWasser: 0 }), // prettier-ignore
+            "pose.augeUeberBoden",
+            "Auge 88.0 m unter dem Boden (Auge y 45.0, Boden bei y 133",
+        ],
+        [
+            "Auge unter dem Wasser",
+            (m) => Object.assign(m.pose, { augeUeberBoden: 1.2, boden: 0.8, bodenQuelle: "gezeichnet", imFels: false, unterWasser: 2.5 }), // prettier-ignore
+            "pose.unterWasser",
+            "Auge 2.5 m unter dem Wasser",
+        ],
     ];
     for (const [name, fn, feld, wort] of faelle) {
         const m = gesund();
