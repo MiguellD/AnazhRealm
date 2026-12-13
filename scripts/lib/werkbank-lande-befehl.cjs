@@ -154,6 +154,11 @@ async function landeBefehl() {
         const c = datF ? gs("commit", "-q", "-m", [amU(zF[0]), ...zF.slice(1)].join("\n")) : gs("commit", "-q", "-m", amU(betreff));
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
         gemacht = g("log", "-1", "--format=%s").stdout.trim();
+        // DIE MARKE DER LANDUNG (A85): zwischen dem eigenen Kopf und Schub oder Zurücklegen nennt die Folge dieses Baums der Tür keinen
+        // Kopf (`weltStand` landet) — eine verweigerte Landung hieß sonst der Tür ihren Commit, der danach in keinem Zweig lag
+        const marke = path.resolve(root, gitText("rev-parse", "--git-dir"), "werkbank-lande.json");
+        fs.writeFileSync(marke, JSON.stringify({ pid: process.pid, seit: Date.now(), kopf: gitText("rev-parse", "HEAD") }));
+        process.on("exit", () => { try { fs.unlinkSync(marke); } catch {} }); // prettier-ignore
     }
     // DAS E-BLATT ÜBERLEBT DIE LANDUNG (tuer5; bis hier fiel es mit „A“, scripts/lib/schritt.cjs „nach der Landung fallen die Blätter“): der
     // eigene Kopf über der Linie trägt die Zeile `NUTZWERT <macher>: <Kriterium> G <g> · … → I … ↔ II …, Sieger …` im Rumpf — der Brief des

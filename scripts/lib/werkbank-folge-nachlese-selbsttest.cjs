@@ -369,5 +369,47 @@ async function folgeAnkunftSelbsttest(mutante = null) {
     return f;
 }
 
-Object.assign(WERKBANK_NAMEN, { urteilZeilen, urteilBefehl, GRIFF_MS, griffZeilen, folgeTraegt, standGesagt, standSchluessel, standSag, KARTE_BUCHUNG, KARTE_STAND, KARTE_BAUM, karteStandSchreiben, karteZeile, landeBuchungZeile, karteAusMappe, mappeAusDatei, karteMappeBefehl, ANKUNFT_NAME, folgeAnkunft, FEHLER_NAME, bruchNamen, nameImDiff, RAHMEN_NAME, bruchRahmen, bruchFremdTausch, bruchKopf, ANKUNFT_FRIST_S, ankunftOffen, folgeBandPruefen, folgeNachleseSelbsttest, folgeAnkunftSelbsttest }); // prettier-ignore
+// DER STAND DER WELT GEGEN DEN BAUM (werkzeug2, A85; Meister 13.12.: eine verweigerte Landung im Meister-Baum war 799a5a79f0, die Folge
+// nannte ihn der Tür, das Rot legte ihn zurück — die Folge las „nicht Vorfahr“ als „am Baum“, schwieg, und die Tür stand an einem Kopf in
+// keinem Zweig, LINIE VORAUS je Takt). Argo CD 2024 (operator-manual/high_availability): der Abgleich vergleicht lebend ↔ Soll per Diff, nie
+// per Abstammung, Takt 180 s. Fälle: landet (die Landung DIESES Baums läuft — die Folge nennt nichts) · ohne · gleich · vorfahr ·
+// neben (der Klon kennt den Kopf, er liegt neben der Linie — Diff Welt ↔ Baum, getauscht, der Kopf gesetzt) · unbekannt (beim Namen)
+function weltStand(aktWelt, kopf, { kennt, vorn, landet = false }) {
+    if (landet) return { fall: "landet", welt: null, zeile: "die Landung dieses Baums läuft — die Folge nennt der Tür keinen Kopf, bis sie schob oder zurücklegte" }; // prettier-ignore
+    if (!aktWelt) return { fall: "ohne", welt: kopf, zeile: null };
+    if (aktWelt === kopf) return { fall: "gleich", welt: kopf, zeile: null };
+    if (!kennt(aktWelt)) return { fall: "unbekannt", welt: kopf, zeile: `die Welt nennt ${aktWelt.slice(0, 10)}, den dieser Klon nicht kennt — die Folge tauscht, was der Baum an ${kopf.slice(0, 8)} anders trägt als ihr letzter Tausch, und setzt den Kopf` }; // prettier-ignore
+    if (vorn(aktWelt, kopf)) return { fall: "vorfahr", welt: aktWelt, zeile: null };
+    return { fall: "neben", welt: aktWelt, zeile: `die Welt stand neben der Linie an ${aktWelt.slice(0, 8)} (in keinem Vorfahr des Baums ${kopf.slice(0, 8)}) — die Folge tauscht den Unterschied und setzt den Kopf` }; // prettier-ignore
+}
+// DER NERV (`weltNebenSchweigt`): schweigt ein Schritt, ist der Fall ohne · gleich · landet — oder ein Tausch fiel an diesem Kopf; jedes
+// andere Schweigen ließ die Tür an einem fremden Kopf stehen (Schwelle 0: die Folge nennt den Kopf im selben Takt, Argo CD OutOfSync)
+const weltNebenSchweigt = (stand, schweigt, fiel) => (schweigt && !fiel && !["ohne", "gleich", "landet"].includes(stand.fall) ? `die Folge schwieg an einer Welt ${stand.fall} (${String(stand.welt || "").slice(0, 10)}) — die Tür bleibt an einem Kopf, den der Baum nicht trägt` : null); // prettier-ignore
+// DIE MARKE DER LANDUNG (`lande` legt sie zwischen dem eigenen Kopf und Schub oder Zurücklegen): sie gilt, solange ihr Prozess lebt
+const landeMarkeLebt = (marke, lebt, jetzt, fristMs = 20 * 60e3) => !!(marke && Number.isFinite(marke.pid) && Number.isFinite(marke.seit) && jetzt - marke.seit < fristMs && lebt(marke.pid)); // prettier-ignore
+function weltStandSelbsttest(mutante = null) {
+    const f = [];
+    const st = mutante === "nur-vorfahr" ? (a, k, o) => { const s = weltStand(a, k, o); return s.fall === "neben" ? { fall: "gleich", welt: k, zeile: null } : s; } : weltStand; // prettier-ignore
+    const linie = ["a1", "b2", "c3"]; // a1 → b2 → c3, daneben n9 (bekannt, kein Vorfahr), x0 unbekannt
+    const kennt = (h) => linie.includes(h) || h === "n9";
+    const vorn = (a, b) => linie.includes(a) && linie.includes(b) && linie.indexOf(a) <= linie.indexOf(b);
+    const g = st("c3", "c3", { kennt, vorn });
+    if (g.fall !== "gleich" || weltNebenSchweigt(g, true, false)) f.push(`(1) Welt = Baum schweigt: ${JSON.stringify(g)}`);
+    const v = st("a1", "c3", { kennt, vorn });
+    if (v.fall !== "vorfahr" || v.welt !== "a1") f.push(`(2) die Welt als Vorfahr holt nach: ${JSON.stringify(v)}`);
+    const n = st("n9", "c3", { kennt, vorn });
+    if (n.fall !== "neben" || n.welt !== "n9" || !/neben der Linie an n9/.test(n.zeile || "") || !weltNebenSchweigt(n, true, false)) f.push(`(3) die Welt neben der Linie tauscht und nennt sich, ihr Schweigen reißt: ${JSON.stringify(n)}`); // prettier-ignore
+    const u = st("x0abcdef12", "c3", { kennt, vorn });
+    if (u.fall !== "unbekannt" || u.welt !== "c3" || !/x0abcdef12, den dieser Klon nicht kennt/.test(u.zeile || "")) f.push(`(4) der unbekannte Kopf steht beim Namen: ${JSON.stringify(u)}`); // prettier-ignore
+    const l = st("n9", "c3", { kennt, vorn, landet: true });
+    if (l.fall !== "landet" || l.welt !== null || weltNebenSchweigt(l, true, false)) f.push(`(5) die laufende Landung nennt keinen Kopf: ${JSON.stringify(l)}`); // prettier-ignore
+    if (st(null, "c3", { kennt, vorn }).fall !== "ohne") f.push("(6) eine Welt ohne Kopf steht am Baum");
+    if (weltNebenSchweigt(n, true, true)) f.push("(7) ein gefallener Tausch an diesem Kopf schweigt still");
+    const J = 1e9;
+    if (!landeMarkeLebt({ pid: 7, seit: J - 1e3 }, () => true, J) || landeMarkeLebt({ pid: 7, seit: J - 1e3 }, () => false, J) || landeMarkeLebt({ pid: 7, seit: J - 30 * 60e3 }, () => true, J) || landeMarkeLebt(null, () => true, J)) f.push("(8) die Marke gilt nur mit lebendem Prozess in der Frist"); // prettier-ignore
+    if (!mutante && !weltStandSelbsttest("nur-vorfahr").length) f.push("Mutante (nur der Vorfahr zählt, wie bis 13.12.) blieb grün — der Selbsttest sieht die Welt neben der Linie nicht");
+    return f;
+}
+
+Object.assign(WERKBANK_NAMEN, { weltStand, weltNebenSchweigt, landeMarkeLebt, weltStandSelbsttest, urteilZeilen, urteilBefehl, GRIFF_MS, griffZeilen, folgeTraegt, standGesagt, standSchluessel, standSag, KARTE_BUCHUNG, KARTE_STAND, KARTE_BAUM, karteStandSchreiben, karteZeile, landeBuchungZeile, karteAusMappe, mappeAusDatei, karteMappeBefehl, ANKUNFT_NAME, folgeAnkunft, FEHLER_NAME, bruchNamen, nameImDiff, RAHMEN_NAME, bruchRahmen, bruchFremdTausch, bruchKopf, ANKUNFT_FRIST_S, ankunftOffen, folgeBandPruefen, folgeNachleseSelbsttest, folgeAnkunftSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, URTEIL, WL, bruchFremd, endeMit, folgeWunde, fs, gitDa, gitKennung, gitRuf, gitText, hat, mappeLesen, nachleseUrteil, opt, path, root, rufe, sleep, urteilOrt, wundenAmTaeter } = WERKBANK_NAMEN); } }; // prettier-ignore
