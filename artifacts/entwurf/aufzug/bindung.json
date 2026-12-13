@@ -7,90 +7,200 @@
     "vor": "// ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL"
   },
   "parameter": {
-    "gattung": {
-      "art": "welt",
-      "achse": "Art",
-      "quelle": "PRESETS (Personenlift, …)",
-      "aus": "Aufsauger"
-    },
     "schachtB": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "SCHACHT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "schachtT": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "SCHACHT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "grube": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "SCHACHT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "kopf": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "SCHACHT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "kabB": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "KABINE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "kabT": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "KABINE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "kabH": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "KABINE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "tuerB": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "KABINE",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "handlaufH": {
+      "art": "regler",
+      "haengt": "KABINE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "nennlast": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "ANLAGE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "etagen": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "ANLAGE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "geschossH": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "ANLAGE",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "geschw": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "beschl": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "ruck": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "ausgleich": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "seilRate": {
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "daempfung": {
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "zuladung": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "rille": {
+      "art": "regler",
+      "haengt": "DYNAMIK · FAHRKOMFORT",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "aufhaengung": {
+      "art": "regler",
+      "haengt": "AUFHÄNGUNG · FÜHRUNG",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "schienen": {
+      "art": "regler",
+      "haengt": "AUFHÄNGUNG · FÜHRUNG",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "wand": {
+      "art": "regler",
+      "haengt": "AUSBAU",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "boden": {
+      "art": "regler",
+      "haengt": "AUSBAU",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "decke": {
+      "art": "regler",
+      "haengt": "AUSBAU",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "spiegel": {
+      "art": "regler",
+      "haengt": "AUSBAU",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "tragmittel": {
+      "art": "regler",
+      "haengt": "AUSBAU",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "griff": {
+      "art": "regler",
+      "haengt": "AUSBAU",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "kultur": {
@@ -99,34 +209,48 @@
       "quelle": "CULTURES",
       "aus": "Aufsauger"
     },
-    "panelHex": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
-      "aus": "Aufsauger"
-    },
-    "schachtStil": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
-      "aus": "Aufsauger"
-    },
-    "aufhaengung": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
-      "aus": "Aufsauger"
-    },
-    "schienen": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
-      "aus": "Aufsauger"
-    },
     "ggwLage": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "AUFHÄNGUNG · FÜHRUNG",
+      "achsen": [],
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "durchlader": {
-      "art": "konstante",
-      "quelle": "PRESETS.Personenlift",
+      "art": "regler",
+      "haengt": "SCHACHT",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "schachtStil": {
+      "art": "regler",
+      "haengt": "SCHACHT",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "panelHex": {
+      "art": "regler",
+      "haengt": "KABINE",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "epoche": {
+      "art": "welt",
+      "achse": "Epoche",
+      "haengt": "Epoche (Jahr des Orts)",
+      "achsen": [
+        "Epoche"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "gattung": {
+      "art": "welt",
+      "achse": "Art",
+      "quelle": "PRESETS (Personenlift, …)",
       "aus": "Aufsauger"
     }
   },
@@ -134,7 +258,7 @@
     "Art": {
       "zustand": "trägt",
       "dwc": "scientificName",
-      "welt": "stamm/werkstatt-vorschau.js:901",
+      "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [
         "gattung"
       ],
@@ -143,9 +267,9 @@
     "Saat": {
       "zustand": "nah",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2299",
+      "welt": "stamm/feld-dsl.js:2300",
       "entwurf": [],
-      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.896 `function rnd(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967`)"
+      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.997 `function rnd(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967`)"
     },
     "Ort": {
       "zustand": "Lücke",
@@ -157,7 +281,7 @@
     "Kultur": {
       "zustand": "trägt",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4421",
+      "welt": "worlds/huelle/huelle.js:4452",
       "entwurf": [
         "kultur"
       ],
@@ -171,11 +295,13 @@
       "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
     },
     "Epoche": {
-      "zustand": "Lücke",
+      "zustand": "trägt",
       "dwc": "year/ChronometricAge",
       "welt": "stamm/studio-wort.js:338",
-      "entwurf": [],
-      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+      "entwurf": [
+        "epoche"
+      ],
+      "vorschlag": "p.epoche ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
     },
     "Alter": {
       "zustand": "Lücke",
@@ -195,9 +321,9 @@
     "Tageszeit": {
       "zustand": "nah",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3228",
+      "welt": "worlds/huelle/huelle.js:3259",
       "entwurf": [],
-      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.1600 `function animate(){requestAnimationFrame(animate);const dt=Math.min(1/30,clock.getDelta()`)"
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.1694 `function animate(){requestAnimationFrame(animate);const dt=Math.min(1/30,clock.getDelta()`)"
     },
     "Nähe": {
       "zustand": "Lücke",
