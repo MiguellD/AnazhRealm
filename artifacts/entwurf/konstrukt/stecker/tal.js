@@ -1,6 +1,6 @@
-﻿// Stecker TAL â€” der Kern von artifacts/entwurf/jahreslauf unverÃ¤ndert: baum (Quirl â†’ Ast â†’ BÃ¼schel, drei NÃ¤hen), duerrling, neuTrieb,
-// das Waldgesetz am Ort (Ã¼ber den Boden: d.ortInfo). Der Kern setzt BÃ¤ume nur polar um SEINE Kamera (build Schicht 2);
-// die Setzung je Kachel steht hier â€” dieselben Zeilen des Kerns, nur auf ein Raster der Welt statt auf Ringe um das Auge.
+// Stecker TAL — der Kern von artifacts/entwurf/jahreslauf unverändert: baum (Quirl → Ast → Büschel, drei Nähen), duerrling, neuTrieb,
+// das Waldgesetz am Ort (über den Boden: d.ortInfo). Der Kern setzt Bäume nur polar um SEINE Kamera (build Schicht 2);
+// die Setzung je Kachel steht hier — dieselben Zeilen des Kerns, nur auf ein Raster der Welt statt auf Ringe um das Auge.
 (function (w, f) { const s = f(); if (typeof module === 'object' && module.exports) module.exports = s; else (w.STECKER = w.STECKER || {}).tal = s; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const TRI = [18800, 200, 18];
   const B = () => (typeof BAUTEIL !== 'undefined' ? BAUTEIL : require('../bauteil.js'));
@@ -28,7 +28,7 @@
         for (let b = 0; b < nZ; b++) {
           const x = x0 + (a + R()) * zelle, z = z0 + (b + R()) * zelle, o = W.boden.ort(x, z);
           if (R() > vorkommen(o)) continue;
-          // build() Schicht 2 des Kerns, Zeile fÃ¼r Zeile: Wuchs zur Baumgrenze, Bestandesalter-Flecken, Hemlock-Anteil nach Schnee
+          // build() Schicht 2 des Kerns, Zeile für Zeile: Wuchs zur Baumgrenze, Bestandesalter-Flecken, Hemlock-Anteil nach Schnee
           const saisonF = K.glatt(p.saisonMin - 5, p.saisonVoll + 40, o.saison);
           const bestand = 0.6 + 0.55 * K.glatt(-0.35, 0.35, K.fbm(x / 380, z / 380, 3, p.saat + 61));
           const H = p.baumHoehe * bestand * (0.3 + 0.75 * Math.pow(R(), 0.6)) * (0.35 + 0.65 * saisonF);
@@ -53,7 +53,7 @@
       }
       yield teile;
     },
-    // Stoff aus BAUMARTEN.farbe des Kerns, ao aus der Krone (tiefe BÃ¼schel dunkel), Maitrieb (neuTrieb: hellgrÃ¼ne Spitzen nach der Ausaperung)
+    // Stoff aus BAUMARTEN.farbe des Kerns, ao aus der Krone (tiefe Büschel dunkel), Maitrieb (neuTrieb: hellgrüne Spitzen nach der Ausaperung)
     stoff(THREE, T, W, p0, K, U) {
       const { attribute, uniform, vec3, float, mix, smoothstep, normalWorld, clamp } = T;
       const uTag = uniform(W.p.tag), ao = attribute('ao', 'float'), trieb = attribute('trieb', 'float'), ton = attribute('ton', 'vec4');

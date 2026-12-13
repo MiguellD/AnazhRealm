@@ -1,6 +1,6 @@
-﻿// Stecker ZERFALL â€” der Kern von artifacts/entwurf/zerfall unverÃ¤ndert: derive (Megyesi, Henssge, Gelege) Â· baueLeib Â· baueHaare Â·
-// baueEier Â· baueMaden Â· baueFliegen. Er ist ein GESCHICHTS-Gesetz: er steht nur, wo die Geschichte einen Tod trÃ¤gt,
-// und rechnet seinen Zustand aus der Uhr: stunden = t âˆ’ t_Tod, Temperatur = Klima am Ort zur Stunde.
+// Stecker ZERFALL — der Kern von artifacts/entwurf/zerfall unverändert: derive (Megyesi, Henssge, Gelege) · baueLeib · baueHaare ·
+// baueEier · baueMaden · baueFliegen. Er ist ein GESCHICHTS-Gesetz: er steht nur, wo die Geschichte einen Tod trägt,
+// und rechnet seinen Zustand aus der Uhr: stunden = t − t_Tod, Temperatur = Klima am Ort zur Stunde.
 (function (w, f) { const s = f(); if (typeof module === 'object' && module.exports) module.exports = s; else (w.STECKER = w.STECKER || {}).zerfall = s; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const Q = [1.0, 0.3, 0.08], TRI = [1.3e6, 0.35e6, 0.1e6];
   const netz = (a, attr) => ({ art: 'netz', pos: a.position, nor: a.normal, idx: a.index, attr: attr || {} });
@@ -25,7 +25,7 @@
     stufeFuer: (dist) => (dist < 3 ? 0 : dist < 14 ? 1 : 2),
     kosten: (stufe) => ({ dreiecke: TRI[stufe], aufrufe: 0, msBau: [900, 250, 60][stufe] }),
     *bau(K, p, k, stufe, W) {
-      const d = K.derive(p), q = Q[stufe], R = K.zufall(p.saat); yield;            // dieselbe Reihenfolge wie build(): R lÃ¤uft gleich
+      const d = K.derive(p), q = Q[stufe], R = K.zufall(p.saat); yield;            // dieselbe Reihenfolge wie build(): R läuft gleich
       const leib = K.baueLeib(d, q); yield;
       const haare = K.baueHaare(d, leib, q, R); yield;
       const eier = K.baueEier(d, q, R), maden = K.baueMaden(d, q, R), fliegen = K.baueFliegen(d, q, R); yield;
@@ -40,7 +40,7 @@
         { art: 'instanzen', stoff: 'fluegel', ort, vorlage: vorlage(K.fluegelVorlage()), matrizen: fliegen.matrizen, n: fliegen.n, inst: {} },
       ].filter(t => t.art === 'netz' || t.n > 0);
     },
-    // Stoffe aus dem Entwurf (fellFarbe, verwesung, haarStoff, eiStoff, madenStoff, fliegenStoff, fluegelStoff) â€” Licht gibt der Sockel
+    // Stoffe aus dem Entwurf (fellFarbe, verwesung, haarStoff, eiStoff, madenStoff, fliegenStoff, fluegelStoff) — Licht gibt der Sockel
     stoff(THREE, T, W, p0, K, U) {
       const { attribute, uniform, float, vec2, vec3, mix, smoothstep, abs, exp, pow, uv, mx_noise_float, instancedBufferAttribute, normalWorld, max, dot } = T;
       const uG = uniform(0), uM = uniform(0), uD = uniform(0);

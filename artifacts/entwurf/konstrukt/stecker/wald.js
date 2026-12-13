@@ -1,7 +1,9 @@
-﻿// Stecker WALD â€” der Kern von artifacts/entwurf/dichte unverÃ¤ndert: derive Â· bestand (de Liocourt, Reineke, Standraum) Â· baum (RÃ¶hrenmodell,
-// BlattflÃ¤che âˆ Kronenschirm). Die Kachel ist ein Bestand der Seite `kachel` mit eigener Saat; die NÃ¤he kommt als Pixel je Meter.
+// Stecker WALD — der Kern von artifacts/entwurf/dichte unverändert: derive · bestand (de Liocourt, Reineke, Standraum) · baum (Röhrenmodell,
+// Blattfläche ∝ Kronenschirm). Die Kachel ist ein Bestand der Seite `kachel` mit eigener Saat; die Nähe kommt als Pixel je Meter.
 (function (w, f) { const s = f(); if (typeof module === 'object' && module.exports) module.exports = s; else (w.STECKER = w.STECKER || {}).wald = s; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  const ARTEN = ['buche', 'eiche', 'fichte', 'kiefer'], DREP = [40, 80, 160], TRI = [25400, 9000, 6100] // Dreiecke je Baum, gemessen (node, Buche sdiRel 0,72): Holz + Laub bei virtueller Nähe DREP;
+  const ARTEN = ['buche', 'eiche', 'fichte', 'kiefer'], DREP = [1.6, -40, 160], PXF = [0.5, 0.6, 1],
+    // Dreiecke je Baum und Stufe, gemessen (kalib, 0,25 ha, Tag 287): das Blattflächen-Gesetz des Kerns setzt den Boden — bei der Fichte 0,93 M Trieb-Instanzen je Kachel
+    TRI_ART = { buche: [25500, 9000, 6100], eiche: [34200, 5800, 4500], kiefer: [87200, 19700, 17700], fichte: [265000, 61000, 54000] }, TRI = TRI_ART.buche // Dreiecke je Baum, gemessen (node, Buche sdiRel 0,72): Holz + Laub bei virtueller N�he DREP;
   const B = () => (typeof BAUTEIL !== 'undefined' ? BAUTEIL : require('../bauteil.js'));
   const vorkommen = (o) => o.wald * o.warm;
   return {
@@ -14,19 +16,19 @@
       const p = K.standard();
       p.art = ARTEN.includes(adr.art) ? adr.art : 'buche'; p.sdiRel = adr.zahl; p.doy = adr.tagImJahr;
       p.sonnenHoehe = Math.max(1, W.sonne.el * 180 / Math.PI); p.sonnenAzimut = (W.sonne.az * 180 / Math.PI) % 360;
-      p.bewoelkung = Math.min(1, 0.3 + 0.85 * adr.wetter); p.sichtweite = Math.min(50, W.sichtweite);
+      p.bewoelkung = Math.min(1, 0.3 + 0.85 * adr.wetter); // sichtweite bleibt die des Kerns: Luft IM Bestand ist Wald-Gesetz (Herbstdunst 0,55 km)
       if (!k) return p;
-      // nur Kacheln, in denen das Ortsgesetz Laubwald trÃ¤gt (Mitte + 4 Ecken)
+      // nur Kacheln, in denen das Ortsgesetz Laubwald trägt (Mitte + 4 Ecken)
       let v = 0; for (const [a, b] of [[0, 0], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) v = Math.max(v, vorkommen(W.boden.ort(k.cx + a * k.groesse, k.cz + b * k.groesse)));
       if (v < 0.06) return null;
       p.seite = k.groesse; p.saat = B().kachelSaat(adr.saat, k.i, k.j, 'wald'); p.kx = k.cx; p.kz = k.cz; p.vork = Math.round(v * 100) / 100;
       return p;
     },
     stufeFuer: (dist) => (dist < 30 ? 0 : dist < 75 ? 1 : 2),
-    kosten(stufe, p, K) { const d = K.derive(p); const n = d.N * d.ha * (p.vork || 1); return { dreiecke: n * TRI[stufe], aufrufe: 1, msBau: n * [6, 2, 0.8][stufe] }; },
+    kosten(stufe, p, K) { const d = K.derive(p); const n = d.N * d.ha * (p.vork || 1); return { dreiecke: n * (TRI_ART[p.art] || TRI)[stufe], aufrufe: 1, msBau: n * [6, 2, 0.8][stufe] }; },
     *bau(K, p, k, stufe, W) {
       const d = K.derive(p), a = d.art, st = K.bestand(p, d); yield;
-      const kam = { pos: [k.cx, DREP[stufe], k.cz], pxProMeter: W.pxProMeter }; // FuÃŸ-Rahmen: die NÃ¤he ist eine Funktion der Stufe, nie des Auges
+      const kam = { pos: [k.cx, DREP[stufe], k.cz], pxProMeter: W.pxProMeter * PXF[stufe] }; // Fuß-Rahmen: die Nähe ist eine Funktion der Stufe, nie des Auges
       let su = 0; for (const b of st.baeume) if (!b.tot) su += b.rk * b.rk;
       const G = { pos: new K.Puffer(Float32Array, 1 << 16), nor: new K.Puffer(Float32Array, 1 << 16), uv: new K.Puffer(Float32Array, 1 << 15), holz: new K.Puffer(Float32Array, 1 << 16), idx: new K.Puffer(Uint32Array, 1 << 17), dreiecke: 0 };
       const L = { nah: { m: new K.Puffer(Float32Array, 1 << 14), info: new K.Puffer(Float32Array, 1 << 12) }, fern: { m: new K.Puffer(Float32Array, 1 << 16), info: new K.Puffer(Float32Array, 1 << 14) }, sprossA: d.sprossFlaeche, flaeche: 0, soll: 0 };
@@ -35,7 +37,7 @@
       for (const b of st.baeume) {
         const x = b.x + k.cx, z = b.z + k.cz, o = W.boden.ort(x, z);
         if (K.hash2(b.saat, 17, 3) > vorkommen(o)) continue; // das Ortsgesetz des Bodens lichtet den Bestand
-        // der Kern rechnet HÃ¶hen bodenbezogen (b.h, b.hcb sind LÃ¤ngen Ã¼ber dem FuÃŸ): Baum im FuÃŸ-Rahmen bauen, dann auf den Sockel-Boden heben
+        // der Kern rechnet Höhen bodenbezogen (b.h, b.hcb sind Längen über dem Fuß): Baum im Fuß-Rahmen bauen, dann auf den Sockel-Boden heben
         b.x = x; b.z = z; b.boden = 0; b.blattflaeche = b.tot ? 0 : d.lai * p.seite * p.seite * b.rk * b.rk / su;
         const fuss = W.hoehe(x, z, 0.1), v0 = G.pos.n / 3, n0 = L.nah.m.n / 16, f0 = L.fern.m.n / 16;
         K.baum(b, a, kam, G, L, null);
@@ -50,8 +52,8 @@
       if (tf) teile.push({ art: 'instanzen', stoff: 'laub', sammel: 'wald-laub-fern-' + p.art, vorlage: K.triebGeometrie(a, false), matrizen: L.fern.m.fertig(), n: tf, inst: { blatt: [L.fern.info.fertig(), 4], basis: [bF.fertig(), 2] } });
       yield teile;
     },
-    deckt(p, K) { const d = K.derive(p); return { transmission: d.transmission, verfaerbt: d.verfaerbt }; },
-    // Stoff aus dem Entwurf (rindeFarbe, laubFarbe, lichtUnterDach) â€” die HÃ¶he y ist hier die HÃ¶he Ã¼ber dem Boden (hb, basis)
+    deckt(p, K) { const d = K.derive(p); return { transmission: d.transmission, verfaerbt: d.verfaerbt, beta: d.beta }; },
+    // Stoff aus dem Entwurf (rindeFarbe, laubFarbe, lichtUnterDach) — die Höhe y ist hier die Höhe über dem Boden (hb, basis)
     stoff(THREE, T, W, p0, K, U) {
       const { Fn, attribute, uniform, vec2, vec3, float, mix, smoothstep, clamp, exp, max, dot, normalWorld, positionWorld, cameraPosition, normalize, mx_noise_float, mx_fractal_noise_float, step } = T;
       const D = K.derive(p0);
@@ -71,14 +73,14 @@
       const rinde = new THREE.MeshBasicNodeMaterial();
       const tY = licht(y);
       rinde.colorNode = U.licht(c, n, tY.max(fleck(pw, y).mul(0.8)), tY.mul(0.8).add(0.2).mul(smoothstep(-0.3, 0.6, y).mul(0.5).add(0.5)));
-      // Laub: Seneszenz (Chlorophyll bricht ab, Carotinoide bleiben, Gerbstoffe brÃ¤unen) + Durchlicht gegen den Himmel (Gates 1965)
+      // Laub: Seneszenz (Chlorophyll bricht ab, Carotinoide bleiben, Gerbstoffe bräunen) + Durchlicht gegen den Himmel (Gates 1965)
       const blatt = attribute('blatt', 'vec4'), basis = attribute('basis', 'vec2');
       const s = clamp(uVerf.sub(blatt.x).div(7.0).add(0.6), 0, 2.2);
       const lf = mix(mix(mix(vec3(0.09, 0.20, 0.02), vec3(0.16, 0.29, 0.035), blatt.z), vec3(0.42, 0.33, 0.03), smoothstep(0.0, 1.0, s)), vec3(0.30, 0.11, 0.025), smoothstep(1.0, 2.0, s));
       const yl = pw.y.sub(basis.x), innen = exp(float(1).sub(blatt.y).mul(-1.6)), tl = licht(yl).mul(innen);
       const v = normalize(pw.sub(cameraPosition)), gegen = smoothstep(-0.05, 0.7, v.y);
       const laub = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-      laub.colorNode = U.licht(lf, n, tl.max(fleck(pw, yl)).mul(innen), tl.mul(0.85).add(0.15)).add(lf.mul(vec3(1.6, 1.9, 0.9)).mul(gegen.mul(0.55)).mul(tl).mul(U.uHell));
+      laub.colorNode = U.licht(lf, n, tl.max(fleck(pw, yl)).mul(innen), tl.mul(0.85).add(0.15)).add(lf.mul(vec3(1.6, 1.9, 0.9)).mul(gegen.mul(1.5).add(0.25)).mul(tl.add(0.08)).mul(U.uHell));
       return { stoffe: { rinde, laub }, stimme(p1) { const d1 = K.derive(p1); uVerf.value = p1.doy - d1.art.verfaerbDoy; } };
     },
   };

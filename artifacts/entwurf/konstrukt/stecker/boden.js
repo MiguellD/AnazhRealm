@@ -1,5 +1,5 @@
-﻿// Stecker BODEN â€” der Kern von artifacts/entwurf/jahreslauf unverÃ¤ndert: GelÃ¤nde d.hoehe, Ortsgesetz d.ortAus, Schnee und PhÃ¤nologie.
-// Rolle â€žbodenâ€œ: der Sockel fragt ihn nach HÃ¶he und Ort; seine Gestalt ist der Keil um das Auge (Ringabstand âˆ Entfernung).
+// Stecker BODEN — der Kern von artifacts/entwurf/jahreslauf unverändert: Gelände d.hoehe, Ortsgesetz d.ortAus, Schnee und Phänologie.
+// Rolle „boden“: der Sockel fragt ihn nach Höhe und Ort; seine Gestalt ist der Keil um das Auge (Ringabstand ∝ Entfernung).
 (function (w, f) { const s = f(); if (typeof module === 'object' && module.exports) module.exports = s; else (w.STECKER = w.STECKER || {}).boden = s; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const KLIMA_ZAHLEN = ['tJahr', 'tAmplitude', 'niederschlag', 'nsSaison'];
   return {
@@ -11,12 +11,12 @@
     eingang(K, adr) {
       const kl = (typeof BAUTEIL !== 'undefined' ? BAUTEIL : require('../bauteil.js')).KLIMA[adr.klima] || {}, ueber = { breite: adr.breite, tag: adr.tagImJahr, stunde: adr.stunde, saat: adr.saat, blickAz: 20 };
       for (const k of KLIMA_ZAHLEN) if (kl[k] != null) ueber[k] = kl[k];
-      ueber.sichtweite = Math.max(10, 85 * Math.pow(1 - 0.85 * adr.wetter, 2)); // Koschmieder: Dunst nimmt mit BewÃ¶lkung/Feuchte zu
+      ueber.sichtweite = Math.max(10, 85 * Math.pow(1 - 0.85 * adr.wetter, 2)); // Koschmieder: Dunst nimmt mit Bewölkung/Feuchte zu
       return K.werte(ueber);
     },
     stufeFuer: () => 0,
     kosten: (stufe) => ({ dreiecke: [340, 240, 160][stufe] ** 2 * 2, aufrufe: 1, msBau: 0 }),
-    // k = { auge:[x,y,z], gier, halb } â€” Polar-Keil; Zeilen sind Scheiben
+    // k = { auge:[x,y,z], gier, halb } — Polar-Keil; Zeilen sind Scheiben
     *bau(K, p, k, stufe, W) {
       const d = W.d, NT = [340, 240, 160][stufe], NR = [340, 240, 160][stufe], r0 = 0.25, r1 = 60000, halb = k.halb;
       const nv = NT * NR, pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), lage = new Float32Array(nv * 4), phae = new Float32Array(nv * 4);
@@ -44,8 +44,8 @@
       for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NT - 1; j++) { const a = i * NT + j, b = a + 1, c = a + NT, e = c + 1; idx[n++] = a; idx[n++] = b; idx[n++] = c; idx[n++] = b; idx[n++] = e; idx[n++] = c; }
       yield { art: 'netz', stoff: 'boden', pos, nor, idx, attr: { lage: [lage, 4], phae: [phae, 4] } };
     },
-    // Stoff des Bodens: Wiese (GrÃ¼nâ†’Stroh), Heidelbeer-Rot, Fels, Schnee, Waldboden (Buchenstreu unter Laub, Nadelstreu unter Tanne),
-    // ferner Wald als FlÃ¤che (Kronendach), wo keine Baum-Kachel mehr steht. Licht: Sonne Â· Himmel, unter dem Dach Beer-Lambert.
+    // Stoff des Bodens: Wiese (Grün→Stroh), Heidelbeer-Rot, Fels, Schnee, Waldboden (Buchenstreu unter Laub, Nadelstreu unter Tanne),
+    // ferner Wald als Fläche (Kronendach), wo keine Baum-Kachel mehr steht. Licht: Sonne · Himmel, unter dem Dach Beer-Lambert.
     stoff(THREE, T, W, p0, K, U) {
       const { attribute, vec3, float, mix, smoothstep, max, dot, normalWorld, positionWorld, mx_noise_float, length, clamp } = T;
       const lage = attribute('lage', 'vec4'), phae = attribute('phae', 'vec4'), pw = positionWorld;
@@ -57,14 +57,14 @@
       const streuNadel = mix(vec3(0.07, 0.05, 0.03), vec3(0.12, 0.09, 0.05), n2);
       const waldBoden = mix(streuNadel, streuLaub, lage.z);
       const dist = length(pw.sub(U.uAuge));
-      const nah = smoothstep(U.uBaumWeit.mul(0.92), U.uBaumWeit.mul(0.7), dist); // Baum-Kacheln stehen nur bis zur Reichweite; jenseits ist der Wald FlÃ¤che
+      const weit = mix(U.uTalWeit, U.uBaumWeit, lage.z), nah = smoothstep(weit.mul(0.92), weit.mul(0.7), dist); // Baum-Kacheln stehen nur bis zur Reichweite; jenseits ist der Wald Fläche
       const krone = mix(vec3(0.022, 0.045, 0.03), mix(vec3(0.07, 0.10, 0.03), vec3(0.30, 0.17, 0.04), U.uVerf), lage.z);
       const wald = smoothstep(0.25, 0.65, lage.x);
       let c = mix(wieseR, fels, smoothstep(0.35, 0.75, lage.y));
       c = mix(c, mix(krone, waldBoden, nah), wald);
       c = mix(c, vec3(0.82, 0.85, 0.9), smoothstep(0.3, 0.7, phae.x));
       const dach = mix(float(1), U.uWaldT, wald.mul(nah)); // Licht am Waldboden (Beer-Lambert aus dem Wald-Gesetz)
-      const fleck = smoothstep(0.62, 0.7, mx_noise_float(pw.xz.mul(0.45)).mul(0.5).add(0.5)).mul(wald.mul(nah)).mul(0.6);
+      const fleck = smoothstep(0.72, 0.75, mx_noise_float(pw.xz.mul(7.0)).mul(0.5).add(0.5)).mul(wald.mul(nah)).mul(0.28); // Sonnentaler unter Buchen: Lochkamera-Bilder der Sonne, dm-groß
       const m = new THREE.MeshBasicNodeMaterial();
       m.colorNode = U.licht(c, normalWorld, max(dach, fleck), mix(float(1), dach.mul(2.0).add(0.15).min(1), wald.mul(nah)));
       return { stoffe: { boden: m } };
