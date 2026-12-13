@@ -164,7 +164,18 @@ function sichtHaelt(wo, s) {
         throw new Error(`sichtHaelt: ${wo} — die Sicht am gedruckten Ort ist zu (${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} % > ${100 * SICHT.schwelle} %) — Täter scripts/lib/werkbank-ort.cjs`);
     return s;
 }
-const sichtWort = (s) => `Sicht frei: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
+// A96: der Griff kennt nur das Gelände (sichtVerdeckt fährt den Strahl über G.hoehe) — den gepflanzten Wald misst die Blick-Wahl der
+// Welt. „Sicht frei“ behauptete, was nur die Welt weiß: felswand stand hier frei und dort zu 55,6 % von Kiefern verdeckt
+// Der Nerv `sichtWiderspruch` (rein, O(1) auf zwei Zeilen, die schau ohnehin druckt): sagt der Griff „Sicht frei“ und die Abnahme
+// der Welt „Sicht verdeckt“, widerspricht er ihr; sagt er „Gelände frei“, widerspricht er nur, wenn die Welt Gelände (Fels, Böschung,
+// Boden) als Täter nennt. Schwelle 5 % wie SICHT.schwelle (Treffer-Rand der Sonde)
+function sichtWiderspruch(ortZeile, abnahme) {
+    const zu = /Sicht verdeckt ([\d.]+) %[^:]*:\s*(\S+)/.exec(String(abnahme || ""));
+    if (!zu || !(Number(zu[1]) > 100 * SICHT.schwelle)) return 0;
+    if (/Sicht frei/.test(ortZeile)) return 1;
+    return /Gelände frei/.test(ortZeile) && /^(Fels|Böschung|Boden|Gelände|chunk)/i.test(zu[2]) ? 1 : 0;
+}
+const sichtWort = (s) => `Gelände frei: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
 
 // DIE WAND IM BILD (A92, C14): das Auge steht frontal — höchstens 45° aus der Normalen der Wand (Jaud et al. 2019, Steilküste: das
 // beste Aufnahme-Band liegt zwischen frontal und 45° Neigung) — und so nah, dass eine Wand von 8 m ein Drittel der Bildhöhe füllt
@@ -747,6 +758,12 @@ function ortBefehl(argv, { selbsttestEnde }) {
             ss = false;
         }
         if (!sf || !ss) fehler.push(`der Nerv sichtHaelt: provoziert ${sf ? "feuert" : "still"} · unberührt ${ss ? "still" : "feuert"}`);
+        // A96, der Mutant „Wald fehlt“: ein Griff, der den Wald nicht kennt und „Sicht frei“ sagt, wo die Welt Kiefern zählt, feuert
+        const wald = "ABNAHME ROT [Sicht verdeckt 55.6 % (Laub · Rinde näher als 2 m): Laub baum_kiefer 55.6 %";
+        const wf = sichtWiderspruch(sichtWort({ treffer: 0, verdeckt: 0.04, abstand: 1 }).replace("Gelände", "Sicht"), wald);
+        const wg = sichtWiderspruch(sichtWort({ treffer: 0, verdeckt: 0.04, abstand: 1 }), wald);
+        const wb = sichtWiderspruch("Gelände frei: 0 Treffer", "Sicht verdeckt 40 % (…): Fels felswand 40 %");
+        if (wf !== 1 || wg !== 0 || wb !== 1) fehler.push(`der Nerv sichtWiderspruch: Wald fehlt ${wf} (soll 1) · Gelände ehrlich ${wg} (soll 0) · Fels verdeckt ${wb} (soll 1)`); // prettier-ignore
         const keinLager = `lager:${Math.max(...kerne(path.join(__dirname, "..", "..")).P.LAGER_SETTING.map((s) => s.fels)) + 1}`;
         for (const wo of ["steil:5000", keinLager, "steil", "fels:3", "bucht:50"]) {
             try {
@@ -783,4 +800,4 @@ function ortBefehl(argv, { selbsttestEnde }) {
     if (nerv) console.log(nerv);
 }
 
-module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, buchtHub };
+module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, sichtWiderspruch, buchtHub };
