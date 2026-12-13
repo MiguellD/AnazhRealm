@@ -299,9 +299,33 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     var n = 0;
     [[0, 0.7], [1, 0.85], [3, 1]].forEach(function (s) { var S = s[0]; if (!P[S].length) return; var g = new V.BufferGeometry();
       g.setAttribute('position', new V.Float32BufferAttribute(P[S], 3)); g.setAttribute('normal', new V.Float32BufferAttribute(NN[S], 3)); g.setAttribute('color', new V.Float32BufferAttribute(CC[S], 3));
-      var m = S === 3 ? new V.MeshBasicMaterial({ vertexColors: true }) : new V.MeshStandardMaterial({ vertexColors: true, roughness: s[1] });
+      var m = S === 3 ? new V.MeshBasicMaterial({ vertexColors: true }) : S === 1 ? laub() : new V.MeshStandardMaterial({ vertexColors: true, roughness: s[1] });
       var me = new V.Mesh(g, m); me.castShadow = S !== 3; me.receiveShadow = true; gr.add(me); n += P[S].length / 9; });
     return n;
+  }
+  // ---------------------------------------------------------------- das Laub (FS_PROP m == 1 des Entwurfs, als Knoten der Welt)
+  // die Krone ist durchbrochen (hole = vn3(P·4,3) + ½ vn3(P·11) < 0,42 fällt), ihre Normale zittert je Blattbüschel (N + (vn3(P·6,5) − ½)·1,8),
+  // die Albedo fleckt (0,6 + 0,8 vn3(P·13)) und die Sonne scheint durch (0,45 · ((V·−L)·½ + ½)³) — P im Rahmen der Kreuzung (der
+  // Entwurf: Meter seiner Welt), die Sonne die der Bühne. Das Licht, der Schatten und die Luft sind die der Welt.
+  function laub() {
+    var L = V.TSL, So = STUDIO.buehne.sonne;
+    var h31 = L.Fn(function (a) { var p = L.fract(a[0].mul(L.vec3(0.1031, 0.103, 0.0973))).toVar(); p.addAssign(L.dot(p, p.yxz.add(33.33))); return L.fract(p.x.add(p.y).mul(p.z)); });
+    var vn3 = L.Fn(function (a) { var p = a[0], i = L.floor(p).toVar(), f = L.fract(p).toVar(); f.assign(f.mul(f).mul(L.float(3).sub(f.mul(2))));
+      var c = function (x, y, z) { return h31(i.add(L.vec3(x, y, z))); };
+      return L.mix(L.mix(L.mix(c(0, 0, 0), c(1, 0, 0), f.x), L.mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), L.mix(L.mix(c(0, 0, 1), c(1, 0, 1), f.x), L.mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z); });
+    var P = L.positionLocal;
+    var m = new V.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
+    m.opacityNode = vn3(P.mul(4.3)).add(vn3(P.mul(11)).mul(0.5)); m.alphaTest = 0.42; // if (hole < .42) discard
+    var q = P.mul(6.5), pn = L.vec3(vn3(q), vn3(q.add(17.1)), vn3(q.add(33.7))).sub(0.5).mul(1.8);
+    m.normalNode = L.normalize(L.normalView.add(L.cameraViewMatrix.mul(L.vec4(pn, 0)).xyz));
+    var alb = L.attribute('color', 'vec3').mul(vn3(P.mul(13)).mul(0.8).add(0.6));
+    m.colorNode = L.vec4(alb, 1);
+    var licht = L.uniform(new V.Color()), zu = L.uniform(new V.Vector3(0, 1, 0));
+    licht.onRenderUpdate(function () { licht.value.copy(So.color).multiplyScalar(So.intensity); });
+    zu.onRenderUpdate(function () { zu.value.subVectors(So.position, So.target.position).normalize(); });
+    var Vv = L.normalize(L.cameraPosition.sub(L.positionWorld));
+    m.emissiveNode = alb.mul(licht).mul(0.45 / Math.PI).mul(L.pow(L.max(L.dot(Vv, zu.negate()).mul(0.5).add(0.5), 0), 3));
+    return m;
   }
   // ---------------------------------------------------------------- die Menge: der Ort (Funktion), der Leib (menge-core), die Tracht
   function menge(o) {
