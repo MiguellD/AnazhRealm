@@ -465,7 +465,30 @@ const sprosseText = (a) => `${a.leiter}#${a.n} ${a.woerter.length ? a.woerter.ma
 // Zelle die Sprosse nennt (dieselbe Form, die `lande` bucht: scripts/lib/tafel-akte.cjs SPROSSE_NAME), wenn der Ort keine berührt, oder
 // wenn eine Zeile „ohne Sprosse | <Grund>“ beim Namen sagt, warum dieser Kopf keine misst — nie still
 const OHNE_SPROSSE = /^ohne\s+Sprosse\b/i;
-function kOhneSprosse(zeilen, angebot) {
+// (platz2 A88) DAS OFFENE WORT (rein): `<leiter>#<n> <wort> | <Soll> | offen | <Grund>` → { grund } (der Grund ab 8 Zeichen, sonst "")
+// oder null — ein Wort, das dieser Kopf nicht misst, steht beim Namen offen statt still oder mit einer Platzhalter-Zahl; es bucht nie,
+// `lande` urteilt höchstens STUFE. Band: Cooper 1990 (Stage-Gate, 4 Urteile je Tor — Go · Kill · Hold · Recycle; Hold ist kein Go)
+const OFFEN_ZELLE = /^offen$/i;
+function kOffen(z) {
+    if (!Array.isArray(z) || z.length < 3 || OHNE_SPROSSE.test(String(z[0] || "").trim()) || !OFFEN_ZELLE.test(String(z[2] == null ? "" : z[2]).trim())) return null; // prettier-ignore
+    const g = z.slice(3).map((c) => String(c == null ? "" : c).trim()).filter(Boolean).join(" · ");
+    return { grund: g.length >= 8 ? g : "" };
+}
+const OFFEN_FORM = (id, w) => `\`${id} ${w.wort} | ${w.richtung} ${w.soll}${w.einheit && w.einheit !== "zahl" ? " " + w.einheit : ""} | offen | <Grund ≥ 8 Zeichen: was der Kopf danach misst>\``; // prettier-ignore
+// (platz2 A88) DER NERV DER PLATZHALTER-ZAHL — `platzhalterZahl` (rein, Zeuge): ein Wort der Sprosse deiner Zeile steht vorher = nachher
+// mit derselben Zahl (platz3 B23a „0,67 | 0,67“, „0 % | 0 %“) — so schreibt man ein Wort, das man nicht misst; → null oder der Satz mit
+// Ort, Wert und Täter. Schwelle 0 (Cooper 1990: ein ungemessenes Muss ist ein Hold, kein Go). Mutante „Platzhalter blind“
+function platzhalterZahl(zeilen, angebot, mutante = null) {
+    const z0 = (angebot || []).find((x) => x.zeile);
+    if (!z0 || mutante === "Platzhalter blind") return null;
+    const M = require("./mappe.cjs");
+    const W = [...z0.woerter, ...M.blindWoerter(z0.blind).filter((b) => !z0.woerter.some((w) => w.wort === b.wort))];
+    const zj = M.kJe({ zeilen: (zeilen || []).filter(Array.isArray) }).je.get(`${z0.leiter} ${z0.n}`);
+    if (!zj) return null;
+    const p = M.woerterLesen(W, zj.zeilen).filter((w) => Number.isFinite(w.wert) && w.vorher === w.wert);
+    return p.length ? `NERV platzhalterZahl · ${p.map((w) => `${z0.leiter}#${z0.n} ${w.wort} vorher ${w.vorher} → jetzt ${w.wert}`).join(" · ")} — vorher = nachher, so steht ein Wort, das kein Kopf maß; misst dieser es nicht: ${p.map((w) => OFFEN_FORM(`${z0.leiter}#${z0.n}`, w)).join(" ; ")} (Schwelle 0, Cooper 1990: Hold ist kein Go) · Täter: das K des Laufs` : null; // prettier-ignore
+}
+function kOhneSprosse(zeilen, angebot, mutante = null) {
     const Z = (zeilen || []).filter(Array.isArray);
     const SN = require("./tafel-akte.cjs").SPROSSE_NAME;
     // (werkzeug2, A1) DIE SPROSSE DEINER ZEILE ist ein Muss (Cooper 1990: ein ungemessenes Muss-Kriterium hält das Tor): das K misst jedes
@@ -477,10 +500,14 @@ function kOhneSprosse(zeilen, angebot) {
         const id = `${z0.leiter}#${z0.n}`;
         const W = [...z0.woerter, ...M.blindWoerter(z0.blind).filter((b) => !z0.woerter.some((w) => w.wort === b.wort))];
         const zj = M.kJe({ zeilen: Z }).je.get(`${z0.leiter} ${z0.n}`);
-        const fehlt = !zj ? W : M.woerterLesen(W, zj.zeilen).filter((w) => !Number.isFinite(w.wert));
+        // (platz2 A88) gedeckt ist ein Wort mit Zahl ODER beim Namen offen mit Grund (`kOffen`); still fehlen darf keins. Vorher kannte das
+        // Tor nur „gemessen“ oder „verweigert“: 3 Läufe einer Nacht (B20, B15d, B23a) endeten ohne Landung oder schrieben eine Platzhalter-Zahl
+        const gelesen = zj ? M.woerterLesen(W, zj.zeilen) : [];
+        const fehlt = !zj ? W : gelesen.filter((w) => !Number.isFinite(w.wert) && !(w.offen && mutante !== "offen blind"));
         if (zj && !fehlt.length) return null;
         const zeile = (w) => `\`${id} ${w.wort} | ${w.richtung} ${w.soll}${w.einheit && w.einheit !== "zahl" ? " " + w.einheit : ""} | <vorher> | <nachher>\``; // prettier-ignore
-        return `schritt K verweigert: deine Zeile der Schlange trägt die Sprosse ${id}${z0.richter ? ` („${z0.richter.slice(0, 160)}“)` : ""} — das Soll-Ist ${zj ? `misst ${fehlt.map((w) => w.wort).join(", ")} nicht mit Zahl` : "nennt sie nicht"}; ${W.length ? `die Zeile${fehlt.length > 1 ? "n" : ""} ${(zj ? fehlt : W).map(zeile).join(" ; ")} bucht sie bei \`lande\`` : `eine Zeile \`${id} <wort aus deinem Pflichtenheft> | <Soll> | <vorher> | <nachher>\` setzt ihr Wort ins Buch`} (auch rot: das Nachher ist eine Zahl); „ohne Sprosse“ gilt für die Sprosse deiner Zeile nicht`; // prettier-ignore
+        const ohneGrund = fehlt.filter((w) => w.offen === "");
+        return `schritt K verweigert: deine Zeile der Schlange trägt die Sprosse ${id}${z0.richter ? ` („${z0.richter.slice(0, 160)}“)` : ""} — das Soll-Ist ${zj ? `misst ${fehlt.map((w) => w.wort).join(", ")} nicht mit Zahl` : "nennt sie nicht"}${ohneGrund.length ? ` (${ohneGrund.map((w) => w.wort).join(", ")} steht offen ohne Grund ab 8 Zeichen)` : ""}; ${W.length ? `die Zeile${fehlt.length > 1 ? "n" : ""} ${(zj ? fehlt : W).map(zeile).join(" ; ")} bucht sie bei \`lande\`` : `eine Zeile \`${id} <wort aus deinem Pflichtenheft> | <Soll> | <vorher> | <nachher>\` setzt ihr Wort ins Buch`} (auch rot: das Nachher ist eine Zahl); misst dein Kopf ein Wort nicht, nennt es ${(zj ? fehlt : W).slice(0, 2).map((w) => OFFEN_FORM(id, w)).join(" ; ") || OFFEN_FORM(id, { wort: "<wort>", richtung: "<Soll>", soll: "" })} beim Namen — die Sprosse bucht dann nicht, \`lande\` urteilt höchstens STUFE; „ohne Sprosse“ gilt für die Sprosse deiner Zeile nicht`; // prettier-ignore
     }
     if (Z.some((z) => z.some((c) => SN.test(String(c))))) return null;
     if (Z.some((z) => OHNE_SPROSSE.test(String(z[0])) && String(z.slice(1).join(" ")).trim().length >= 8)) return null;
@@ -1505,6 +1532,9 @@ function sollOhneK(posten = [], Z = [], mutante = null, autor = "") {
 // (rein) der Grund, aus dem `richtungZeile` eine Zeile nicht zählt, und die Schreibweise, die zählt → {grund, form, art} oder null (gezählt)
 function kZeileGrund(z) {
     if (!Array.isArray(z) || OHNE_SPROSSE.test(String(z[0] || "").trim()) || richtungZeile(z)) return null;
+    const of = kOffen(z);
+    if (of && of.grund) return null; // (platz2 A88) beim Namen offen: kein Ungezähltes, die Zeile URTEIL trägt es als OFFEN
+    if (of) return { art: "offen ohne Grund", grund: `offen ohne Grund (ab 8 Zeichen: was der Kopf danach misst)`, form: `${String(z[0] || "").trim()} | ${String(z[1] || "").trim()} | offen | <Grund ≥ 8 Zeichen>` }; // prettier-ignore
     const { a, zahl } = sollTeile(z[1]);
     const [vor, nach] = [zelleMessung(z[2], zahl).wert, zelleMessung(z[3], zahl).wert];
     const name = String(z[0] || "").trim();
@@ -1892,9 +1922,13 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     // Zeilen mit Zahl — „b | ≤ 1 | 2 | ?“ stand in `lande` GRÜN und in der Mappe ROT, zwei Rechner, zwei Urteile (Juergens et al. 2009: jede
     // zweite unbeabsichtigte Inkonsistenz zwischen Klonen ist ein Fehler). Mappe und `lande` lesen jetzt dieses `ganz` (`mappeUrteil`);
     // Mutante „ohne Urteil landet“ (der Stand bis hier)
-    const ohneUrteil = urteilMutante === "ohne Urteil landet" ? [] : Z.filter((z, i) => !r.je[i] && !OHNE_SPROSSE.test(String(z[0] || "").trim()) && sollErfuellt(z[1], z[3]) !== true).map((z) => `${z[0]} ohne Urteil (Soll ${z[1]}, nachher ${z[3] || "–"})`); // prettier-ignore
-    r.offen.push(...ohneUrteil);
-    const ganz = r.imSoll === r.gezaehlt && !ohneUrteil.length;
+    // (platz2 A88) DAS OFFENE WORT IST EIN HOLD (Cooper 1990): `<wort> | <Soll> | offen | <Grund>` steht nie im Soll — GRÜN wird STUFE, die
+    // Zeile URTEIL trägt es mit Grund in den Rumpf und ins Erbe der Zeile; sein Grund ist kein Nachher (bis hier las `sollErfuellt` die Zahl
+    // im Grund und ließ „≤ 85 % | offen | 3 Juroren“ als erfüllt GRÜN durch). Mutante „offen schließt zu“
+    const offenW = urteilMutante === "offen schließt zu" ? [] : Z.filter((z) => kOffen(z)).map((z) => `${z[0]}: ${kOffen(z).grund || "ohne Grund"}`.slice(0, 220)); // prettier-ignore
+    const ohneUrteil = urteilMutante === "ohne Urteil landet" ? [] : Z.filter((z, i) => !r.je[i] && !OHNE_SPROSSE.test(String(z[0] || "").trim()) && !kOffen(z) && sollErfuellt(z[1], z[3]) !== true).map((z) => `${z[0]} ohne Urteil (Soll ${z[1]}, nachher ${z[3] || "–"})`); // prettier-ignore
+    r.offen.push(...ohneUrteil, ...offenW.map((x) => `OFFEN ${x}`));
+    const ganz = r.imSoll === r.gezaehlt && !ohneUrteil.length && !offenW.length;
     if (!ganz && !besser && mutante !== "gleich landet") return nein(`keine Zahl besser: ${r.offen.join(" · ")}`);
     // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen oder ein Blatt der Mappe fehlt — die Lücken mit ihrem Griff
     // (platz3, A18; Koordinator an Tor 1: „baue kein weiteres Tor, das ein Blatt verlangt — Konsum heißt, die Referenz ÄNDERT das Werk“) die
@@ -1907,7 +1941,8 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     const urteil = ganz && !ohneSoll.length ? "GRÜN" : "STUFE";
     const serie = zeuge.length ? ` · SERIE offen (Zeuge, hält nicht): ${zeuge.map(lueckeMitGriff).join(" · ")}` : "";
     const sollT = ohneSoll.length ? ` · SOLL DER ZEILE ohne K-Zeile (${ohneSoll.length} von ${sollZeile.length}, die Zeile bleibt offen): ${ohneSoll.join(" · ")}` : ""; // prettier-ignore
-    return { urteil, ohneK, ohneSoll, ungezaehlt, ganz, fehlt, offen: [...r.offen, ...ohneSoll.map((x) => `Soll der Zeile ${x}`)], grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), ...(nervK ? { nervK } : {}), ...(nervRund ? { nervRund } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser${sollT} · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
+    const offenT = offenW.length ? ` · OFFEN (Hold, bucht nicht): ${offenW.join(" · ")}` : "";
+    return { urteil, ohneK, ohneSoll, ungezaehlt, ganz, fehlt, offenW, offen: [...r.offen, ...ohneSoll.map((x) => `Soll der Zeile ${x}`)], grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), ...(nervK ? { nervK } : {}), ...(nervRund ? { nervRund } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser${offenT}${sollT} · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
 }
 // DAS ENDE DES LAUFS (lauf1 9.12.; der Lauf: „Höchstens DREI Runden“ · „Nach A gehst du in Rente (du endest)“): die Weigerung der vierten
 // Runde (`schrittFortRoh`) und der Satz nach A (`schritt A`, `lande`) — ein Macher, ein Leben, eine Zeile, ein Lauf
@@ -3201,6 +3236,35 @@ function ortSelbsttest() {
     if (!/misst blindpaar_2afc_pct nicht mit Zahl/.test(kOhneSprosse([KR], [zs]) || "")) f.push(`die Sprosse ohne ihr blindes Maß gilt: ${kOhneSprosse([KR], [zs])}`); // prettier-ignore
     if (kOhneSprosse([KR, KB], [zs, ...a1])) f.push(`die Sprosse mit jedem Wort weigert sich: ${kOhneSprosse([KR, KB], [zs, ...a1])}`);
     if (kOhneSprosse([...K0, ["ohne Sprosse", "der Kopf heilt den Lack, er misst kein Rost-Verhältnis"]], a1)) f.push("die Mutante „nur der Ort“ weigert sich (der Selbsttest sieht die alte Regel nicht)");
+    // (platz2 A88) DAS OFFENE WORT: die drei Läufe der Nacht (B20 Jury · B15d Blindpaar · B23a Platzhalter) — das K misst das Rost-Wort und
+    // lässt das blinde Maß beim Namen offen → gilt; still fehlen, offen ohne Grund → Weigerung mit der offenen Form; Mutante „offen blind“
+    // (der Stand bis hier) weigert alle drei; der Grund mit Zahl bucht nie (Mutante „offen bucht“), lande urteilt STUFE (Mutante „offen
+    // schließt zu“ GRÜN); die Platzhalter-Zahl (vorher = nachher) nennt der Nerv
+    const KO = (g) => ["blindpaar_2afc_pct", "≤ 85 %", "offen", g];
+    const nacht = [[KR, KO("die Jury aus 3 Augen steht erst mit dem Werk der Zeile B20")], [KR, KO("misst der naechste Kopf am Blindpaar der Buehne")], [KR, KO("0,67 war ein Platzhalter, gemessen wird am Foto")]]; // prettier-ignore
+    const nachtNein = (m) => nacht.filter((k) => kOhneSprosse(k, [zs], m)).length;
+    if (nachtNein() !== 0 || nachtNein("offen blind") !== 3) f.push(`A88: Läufe ohne Landung am offenen Wort ${nachtNein()} (Soll 0), Mutante „offen blind“ ${nachtNein("offen blind")} (Soll 3)`); // prettier-ignore
+    if (!/misst blindpaar_2afc_pct nicht mit Zahl \(blindpaar_2afc_pct steht offen ohne Grund.*\| offen \| <Grund ≥ 8 Zeichen/.test(kOhneSprosse([KR, KO("nö")], [zs]) || "")) f.push(`A88: offen ohne Grund gilt: ${kOhneSprosse([KR, KO("nö")], [zs])}`); // prettier-ignore
+    if (!/\| offen \| <Grund/.test(kOhneSprosse([KR], [zs]) || "")) f.push("A88: die Weigerung (still fehlt) nennt die offene Form nicht");
+    if (!kOhneSprosse([KR, ["same.physik.reaktion#3 rost_verhaeltnis_abw_pct", "≤ 30 %", "offen", "der Kopf misst den Lack"]], [zs])) f.push("A88: offen gilt auch ohne das blinde Maß (still fehlt)"); // prettier-ignore
+    const PH = ["blindpaar_2afc_pct", "≤ 85 %", "0,67", "0,67"];
+    if (!/^NERV platzhalterZahl · same\.physik\.reaktion#3 blindpaar_2afc_pct vorher 0\.67 → jetzt 0\.67 .*\| offen \|/.test(platzhalterZahl([KR, PH], [zs]) || "") || platzhalterZahl([KR, KB], [zs]) || platzhalterZahl([KR, PH], [zs], "Platzhalter blind") || platzhalterZahl([KR, PH], a1)) f.push(`A88: der Nerv platzhalterZahl: ${platzhalterZahl([KR, PH], [zs])}`); // prettier-ignore
+    if (kOffen(["x", "≤ 1", "offen", "nö"]).grund !== "" || kOffen(["x", "≤ 1", "2", "offen"]) || kOffen(["ohne Sprosse", "x", "offen", "ein langer Grund"]) || kOffen(KO("misst der naechste Kopf")).grund !== "misst der naechste Kopf") f.push("A88: kOffen liest die Zelle falsch"); // prettier-ignore
+    {
+        const MP = require("./mappe.cjs");
+        const liste = new Map([["same.physik.reaktion 3", { leiter: "same.physik.reaktion", n: 3, heute: 2, woerter: [{ wort: "rost_verhaeltnis_abw_pct", richtung: "≤", soll: 30, einheit: "%" }, { wort: "blindpaar_2afc_pct", richtung: "≤", soll: 85, einheit: "%" }] }]]); // prettier-ignore
+        const bu = (m) => MP.buchtAus({ zeilen: [KR, KO("misst der naechste Kopf mit 3 Juroren")] }, liste, { bild: true, mutante: m }).sprossen[0];
+        if (!bu() || bu().urteil || !/lässt blindpaar_2afc_pct offen \(misst der naechste Kopf/.test(bu().grund)) f.push(`A88: das offene Wort bucht (${JSON.stringify(bu() && [bu().urteil, bu().grund])})`); // prettier-ignore
+        if (!bu("offen bucht") || !bu("offen bucht").urteil) f.push("A88: die Mutante „offen bucht“ bucht nicht (der Selbsttest sieht den Grund mit Zahl nicht)");
+        const lS = { blaetter: { K: { zeilen: [KR, KO("misst der naechste Kopf mit 3 Juroren")] } }, kRunden: [1] };
+        const lu = landeUrteil(lS, "p2", "Sieger I");
+        urteilMutante = "offen schließt zu";
+        const lm = landeUrteil(lS, "p2", "Sieger I");
+        urteilMutante = null;
+        const betreff = require("./brief.cjs").betreffAmUrteil;
+        if (!lu || lu.urteil !== "STUFE" || !/OFFEN \(Hold, bucht nicht\): blindpaar_2afc_pct: misst der naechste Kopf mit 3 Juroren/.test(lu.zeile || "") || !/ stufe$/.test(betreff("x · SCHLANGE A88 zu", lu.urteil, ["A88"]) || "")) f.push(`A88: lande am offenen Wort: ${lu && lu.urteil} · ${lu && lu.zeile} · ${lu && betreff("x · SCHLANGE A88 zu", lu.urteil, ["A88"])}`); // prettier-ignore
+        if (!lm || lm.urteil !== "GRÜN") f.push(`A88: die Mutante „offen schließt zu“ fällt nicht (${lm && lm.urteil})`);
+    }
     // NUTZWERT: das genormte E-Blatt → die Zeile mit dem Anteil je Kriterium (A14); der Rumpf trägt sie vor der Fußzeile, einmal
     const E = blattNorm("E", blattText("E", NUTZWERT_BEISPIEL).roh).blatt;
     const z = nutzwertZeile("tuer5", E);
@@ -3680,4 +3744,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
