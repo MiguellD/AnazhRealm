@@ -67,6 +67,8 @@ class AnazhRealm_siedlung_ort {
         if (legen) {
             this._erdbauSetzen(key, v2.erdbau);
             this._ortSprossen(key, v2); // der Ort wird Welt: die vertikale Stadt nennt ihre Sprossen
+            const riss = globalThis.__fachwerkCore.kreuzungGrundHaelt(v2); // B26 — der Ring folgt dem Gelände (RAA 2008, 4,7 m)
+            if (riss) this._bruchMelden(`ORT „${v2.name || "?"}“: ${riss}`);
         }
         const dx = v2.ort.x - origin.x;
         const dz = v2.ort.z - origin.z;
