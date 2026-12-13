@@ -6810,6 +6810,12 @@
         if (bruch) console.error(`NERV einspurHaut (${P.verk}): ${bruch} — vehicle-core einspurHaut, Täter die Haut der Gattung`);
         for (const m of [...paket.children]) innen.push(m);
         for (const m of [...haut.children]) aussen.push(m);
+        if (P.verk === "voll") {
+            const Q = einspurKeil(D, P),
+                bruchK = einspurKeilHaelt(Q, D);
+            if (bruchK) console.error(`NERV einspurKeil (${P.verk}): ${bruchK} — vehicle-core einspurKeil, Täter die Kanzel der Gattung`);
+            aussen.push(einspurKeilBau(Q, lack));
+        }
         const rund = (K.licht === "rund" || K.licht === "rund-gross") && P.verk !== "voll" && P.verk !== "adv";
         if (rund) {
             const R0 = K.licht === "rund-gross" ? 0.125 : 0.1;
@@ -7097,6 +7103,45 @@ function einspurHaut(D,P2,cult,M,lack){
     function einspurHautHaelt(minY, P) {
         const schwelle = Math.max(EINSPUR_FEDERWEG.vorn, EINSPUR_FEDERWEG.hinten) + EINSPUR_LUFT;
         return minY < schwelle ? `${P.verk}: tiefster Punkt der Haut ${minY.toFixed(3)} m unter Federweg + Mindestluft ${schwelle.toFixed(3)} m (eingefedert am Boden)` : null;
+    }
+    // DIE KEIL-KANZEL der Vollverkleidung (GLIED D6/Aufbau, B23a): vom Steuerkopf zur Nase vor der Vorderachse, die Unterkante über dem
+    // ganz eingefederten Vorderrad. Quelle: BMW Motorrad 2010, S 1000 RR: L 2 056 · H 1 138 · Radstand 1 432 mm (Nase ≈ 0,9 r vor der Achse).
+    // Rein: die Maße aus D und P; der Bau legt sie als eine gewölbte Box, der Nerv prüft dieselben Zahlen.
+    function einspurKeil(D, P) {
+        const yRad = D.axF[1] + P.radRv + EINSPUR_FEDERWEG.vorn + EINSPUR_LUFT; // Rad oben ganz eingefedert + Mindestluft
+        return {
+            xR: D.skB[0] - 0.02,
+            xN: D.axF[0] + 0.85 * P.radRv,
+            yTopR: D.ySKt + 0.02,
+            yTopN: D.ySKb - 0.04, // die Nase ≈ 0,87 m hoch, spitz (Foto der Flanke)
+            yBotR: yRad + 0.01,
+            yBotN: yRad + 0.09,
+            zR: 0.16,
+            zN: 0.05,
+            yRad,
+        };
+    }
+    // DER NERV DES KEILS (Ratsche): über der Vorderachse bleibt die Unterkante über Rad + Federweg + Luft, die Nase vor dem Steuerkopf
+    // und die Kanzel offen (oben über unten); O(1) auf den Zahlen, die der Bau ohnehin legt.
+    function einspurKeilHaelt(Q, D) {
+        const u = (D.axF[0] - Q.xR) / (Q.xN - Q.xR),
+            yBot = Q.yBotR + (Q.yBotN - Q.yBotR) * u;
+        if (yBot < Q.yRad) return `Unterkante über der Vorderachse ${yBot.toFixed(3)} m unter Rad + Federweg + Luft ${Q.yRad.toFixed(3)} m`;
+        if (Q.xN <= D.skB[0]) return `Nase ${Q.xN.toFixed(3)} m hinter dem Steuerkopf ${D.skB[0].toFixed(3)} m`;
+        if (Q.yTopN <= Q.yBotN || Q.yTopR <= Q.yBotR) return `Kanzel geschlossen: oben ${Q.yTopN.toFixed(3)} ≤ unten ${Q.yBotN.toFixed(3)} m`;
+        return null;
+    }
+    function einspurKeilBau(Q, lack) {
+        const k = Bsub(0, 0, 0, 1, 1, 1, lack, 8, 4);
+        sculpt(k, (x, y, z, tx, ty, tz) => {
+            const u = (tx + 1) / 2,
+                w = Math.sin(Math.PI * Math.min(1, u * 1.2)) * 0.03; // die Oberlinie wölbt sich über dem Steuerkopf
+            const yB = Q.yBotR + (Q.yBotN - Q.yBotR) * u,
+                yT = Q.yTopR + (Q.yTopN - Q.yTopR) * u + w;
+            const zH = (Q.zR + (Q.zN - Q.zR) * u) * (1 - 0.35 * Math.max(0, ty) ** 2); // oben eingezogen
+            return [Q.xR + (Q.xN - Q.xR) * u, yB + ((ty + 1) / 2) * (yT - yB), tz * zH];
+        });
+        return k;
     }
     // DER ANTRIEB DES EINSPURS (GLIED D6/Antrieb, A76b): vom Sammler hs der Krümmer bis zum Topf — Route der Kultur, Seite aus der
     // Kette (der Topf liegt ihr gegenüber), Quer-Lage aus den Bahnen LN; zahlengleich mit artifacts/entwurf/motorrad (B23a).
@@ -12790,6 +12835,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         einspurAntrieb: einspurAntrieb,
         einspurAntriebHaelt: einspurAntriebHaelt,
         einspurHautHaelt: einspurHautHaelt,
+        einspurKeil: einspurKeil,
+        einspurKeilHaelt: einspurKeilHaelt,
         einspurSatzHaelt: einspurSatzHaelt,
         einspurBremse: einspurBremse,
         einspurZange: einspurZange,
