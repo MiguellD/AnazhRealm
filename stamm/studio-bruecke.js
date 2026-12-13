@@ -4419,6 +4419,15 @@ class AnazhRealm_studio_bruecke {
         // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
         const hydro =
             !urteil || !urteil.betroffen || AnazhRealm.HYDRO_EINGANG.some((k) => betroffen.has(k)) ? "neu" : "steht";
+        // die neue Welt der Regionen VOR dem Stand (wie `_worldgenComputeAndBuildHydrosphere`): der Faden liest `hydroWelt` aus dem
+        // Stand (gelaende-chunks `snap.hydroWelt`) und die Bestellung reist dahinter an demselben Port (HTML Web Messaging: die
+        // Nachrichten eines Ports in Reihe) — kam sie danach, rechnete er die neue Bestellung unter der alten Welt, und die Neu-Wahl
+        // des Orts wartete auf Wasser, das nie kam (OMEN :4851: der Faden ort hing nach dem Tausch 218 s hinter 1 Auftrag, Fund b36fccf80a)
+        const altHydro = hydro === "neu" ? [...(this._hydroBestellt || new Map()).entries()].map(([k, e]) => [k, e.origin]) : null; // prettier-ignore
+        if (altHydro) {
+            this._hydroWelt = (this._hydroWelt | 0) + 1;
+            this._hydroBestellt = new Map();
+        }
         this._voxelWorkerSyncWorldgenState();
         const vc = st.voxelChunks || new Map();
         const D = st.dirtyVoxelChunks || (st.dirtyVoxelChunks = new Set());
@@ -4432,11 +4441,8 @@ class AnazhRealm_studio_bruecke {
         }
         if (hydro === "neu") {
             // die Regionen, die die Welt trägt, kommen neu — Heimat zuerst; die alten stehen, bis `_hydroAn` sie ersetzt
-            const alt = [...(this._hydroBestellt || new Map()).entries()].map(([k, e]) => [k, e.origin]);
-            this._hydroWelt = (this._hydroWelt | 0) + 1;
-            this._hydroBestellt = new Map();
             const heim = this._hydroBestellen("heim", null);
-            for (const [k, o] of alt) if (k !== "heim") this._hydroBestellen(k, o);
+            for (const [k, o] of altHydro) if (k !== "heim") this._hydroBestellen(k, o);
             heim.then((h) => {
                 if (!h) return;
                 const L = this._bodenNeuLauf;

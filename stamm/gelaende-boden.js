@@ -404,6 +404,8 @@ class AnazhRealm_gelaende_boden {
             e.ab = ab;
             e.post = () => {
                 e.gepostet = true; // ein später geborener Voxel-Faden bekommt sie bestellt (`_getVoxelWorker`)
+                const reihe = globalThis.__gelaendeCore.hydroWeltReiheHaelt(this._hydroWeltGesandt, welt);
+                if (reihe) this._bruchMelden(`HYDRO-REIHE (${key}): ${reihe} — Schwelle 0 (HTML Web Messaging: ein Port in Reihe) · Täter der Rufer von _hydroBestellen`); // prettier-ignore
                 const requestId = this.state.voxelWorkerNextRequestId++;
                 // `nach`: geht der Faden im Tausch, fragt die Kachel den neuen (er rechnete sie schon, `_fadenTausch`) — auch die
                 // Heimat, deren Zusage sonst verworfen für immer stünde (sie hat kein `catch`, das neu bestellt)
