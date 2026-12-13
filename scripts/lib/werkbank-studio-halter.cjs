@@ -405,25 +405,28 @@ async function studioHalter() {
     // Arbeit (`Runtime.terminateExecution`) und der Zug steht ROT mit Dauer und Griff — die Welt lebt weiter, niemand lädt neu
     // DAS LEBENSZEICHEN KOMMT VON DER WELT (werkzeug1, A78b; Fund am OMEN 13.12.: 6 von 7 Entwürfen fielen mit „hielt den Haupt-Faden
     // der Welt 1.8 s“, gefragt war aber `SR` — der Rahmen in SEINEM Prozess, oben): die Wache fragt die Welt-Seite `S`; teilt der Rahmen
-    // ihren Prozess (ohne `SR`), ist es derselbe Faden, steht er im eigenen, hält ihn die Frist der Arbeit, nie die Grenze der Welt
+    // ihren Prozess (ohne `SR`), ist es derselbe Faden; steht er im eigenen, schneidet ihn erst RAHMEN_GRENZE_MS (Nielsen 1993: nach
+    // 10 s verliert der Wartende den Faden) — eine Seite, die sich festrechnet, hält den Rahmen nie für den nächsten Ruf fest
+    const RAHMEN_GRENZE_MS = 10000;
     const wacheHaupt = async (was, arbeit) => {
-        let ping = null;
-        let schnitt = 0;
+        const faeden = [{ s: S, grenze: WACHE.grenzeMs, wo: "den Haupt-Faden der Welt", ping: null }];
+        if (SR && SR !== S) faeden.push({ s: SR, grenze: RAHMEN_GRENZE_MS, wo: "den Faden seines Rahmens", ping: null });
+        let schnitt = null;
         const uhr = setInterval(() => {
             const t = Date.now();
-            if (!ping) {
-                const q = (ping = { seit: t });
-                cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, S, 5000).catch(() => {}).finally(() => ping === q && (ping = null)); // prettier-ignore
-                return;
+            for (const f of faeden) {
+                if (!f.ping) {
+                    const q = (f.ping = { seit: t });
+                    cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, f.s, 5000).catch(() => {}).finally(() => f.ping === q && (f.ping = null)); // prettier-ignore
+                } else if (!schnitt && t - f.ping.seit >= f.grenze) ((schnitt = { ms: t - f.ping.seit, f }), cdp("Runtime.terminateExecution", {}, SR || S).catch(() => {})); // prettier-ignore
             }
-            if (!schnitt && t - ping.seit >= WACHE.grenzeMs) ((schnitt = t - ping.seit), cdp("Runtime.terminateExecution", {}, SR || S).catch(() => {})); // prettier-ignore
         }, WACHE.pingMs);
         try {
             const x = await arbeit();
             if (schnitt) throw new Error("abgebrochen");
             return x;
         } catch (e) {
-            if (schnitt) throw new Error(`${was} hielt den Haupt-Faden der Welt ${(schnitt / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je Einheit \`await __scheibe()\` — der EINE Griff der Tür in der Seite, ≤ 40 ms)`); // prettier-ignore
+            if (schnitt) throw new Error(`${was} hielt ${schnitt.f.wo} ${(schnitt.ms / 1000).toFixed(1)} s — abgebrochen an der Grenze ${schnitt.f.grenze / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je Einheit \`await __scheibe()\` — der EINE Griff der Tür in der Seite, ≤ 40 ms)`); // prettier-ignore
             throw e;
         } finally {
             clearInterval(uhr);
