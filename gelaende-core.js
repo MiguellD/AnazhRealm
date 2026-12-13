@@ -3579,6 +3579,30 @@
         if (Number.isFinite(z.haut) && z.haut >= z.luftK - 0.01 && z.haut <= z.inneresK + 0.01 && z.kruste >= 0) return null;
         return "die Haut der Lava trägt " + (+z.haut).toFixed(1) + " K außerhalb [Luft " + z.luftK.toFixed(1) + ", Schmelze " + z.inneresK.toFixed(1) + "] (Hon 1994: Haut zwischen Luft und Schmelze)";
     }
+    // DER ZEH (C8 platz5, GLIED Licht/Fläche): die Gestalt, auf der die Haut liegt — Crown & Baloga 1999 (Bull. Volcanol. 61:288,
+    // 445 Zehen Mauna Ulu): Mittel 101 × 74 × 19 cm. Der Saum eines Flusses mit Fließgrenze steigt mit √x (Hulme 1974,
+    // h = √(2τx/ρg)); die Kappe h = H·√(1 − ρ²) über der Ellipse trägt genau dieses Profil am Saum. Der Zeh wächst durch
+    // Aufblähen (Hon 1994): die Haut, die flach erstarrte, wird auf die Fläche der Kappe gedehnt, je Grundriss-Fläche 1/n_y — der
+    // Überschuss 1 − n_y reißt auf und zeigt junge, heiße Haut (Hon 1994: Glut am Fuß und an der Front, die Kuppe dunkel).
+    const LAVA_ZEH = Object.freeze({ laenge: 1.01, breite: 0.74, hoehe: 0.19 });
+    // → { h (m), nx, ny, nz (Normale der Kappe), riss (0…1, der offene Anteil 1 − n_y) } am Ort (u längs, v quer, m vom Mittelpunkt);
+    // außerhalb des Grundrisses h 0, Normale oben, riss 0. Der Saum selbst (√ → ∞ Steigung) ist auf 1/20 der Höhe gekappt.
+    function lavaZeh(u, v, Z = LAVA_ZEH) {
+        const [a, b, H] = [Z.laenge / 2, Z.breite / 2, Z.hoehe];
+        const q = (u / a) ** 2 + (v / b) ** 2;
+        if (!(q < 1)) return { h: 0, nx: 0, ny: 1, nz: 0, riss: 0 };
+        const w = Math.sqrt(1 - q);
+        const ww = Math.max(w, 0.05);
+        const [gx, gz] = [(-H * u) / (a * a * ww), (-H * v) / (b * b * ww)];
+        const n = Math.hypot(gx, 1, gz);
+        return { h: H * w, nx: -gx / n, ny: 1 / n, nz: -gz / n, riss: 1 - 1 / n };
+    }
+    // DER NERV DES ZEHS (O(1), still bis zum Bruch): die Kappe bleibt im Maß (0 ≤ h ≤ H) und der Riss ist der Dehnungs-Überschuss
+    // 1 − n_y — sonst trägt die Haut Glut, die keine Dehnung geöffnet hat. → null oder der Satz des Bruchs.
+    function lavaZehHaelt(z, Z = LAVA_ZEH) {
+        if (z.h >= 0 && z.h <= Z.hoehe + 1e-9 && Math.abs(z.riss - (1 - z.ny)) < 1e-6 && z.riss >= 0 && z.riss < 1) return null;
+        return "der Zeh trägt h " + (+z.h).toFixed(3) + " m (Maß 0 … " + Z.hoehe + ") und Riss " + (+z.riss).toFixed(3) + " bei n_y " + (+z.ny).toFixed(3) + " (Hon 1994: offen ist nur der Dehnungs-Überschuss 1 − n_y)"; // prettier-ignore
+    }
     // DER NERV DES GRUNDS (B13a, O(1), still bis zum Bruch): eine Haut über 0 °C (`haut` K) trägt im Byte der Decke (`byte`, A der
     // Kronen-Karte) die Wärme ≥ 1 — sonst läge Schnee auf ihr (Edwards et al. 2015, Nat. Commun. 5:5666: unter frischer Lava schmilzt
     // die Decke binnen 24 h, sie liegt nur auf Grund ≤ 273,15 K). null, solange das gilt, sonst der Satz des Bruchs.
@@ -3679,6 +3703,10 @@
         const f = [];
         const z = { haut: 900, luftK: 300, inneresK: 1500, kruste: 0.1 };
         if (lavaHautHaelt(z) !== null) f.push("still ohne Riss");
+        // der Zeh: Kuppe 19 cm ohne Riss, am Saum steil und offen, außen flach; der Nerv still auf dem Gesetz, laut auf gefälschtem Riss
+        const [zk, zs] = [lavaZeh(0, 0), lavaZeh(0.5, 0)];
+        if (Math.abs(zk.h - 0.19) > 1e-9 || zk.riss > 1e-9 || !(zs.riss > 0.5) || lavaZeh(0.6, 0).h !== 0) f.push("der Zeh verfehlt Crown & Baloga 101 × 74 × 19 cm");
+        if (lavaZehHaelt(zs) !== null || !lavaZehHaelt({ ...zk, riss: 0.4 })) f.push("der Nerv des Zehs");
         if (!lavaHautHaelt({ ...z, haut: 1600 })) f.push("feuert, wenn die Haut über der Schmelze steht");
         if (!lavaHautHaelt({ ...z, haut: 250 })) f.push("feuert, wenn die Haut unter der Luft steht");
         const st = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
@@ -3693,6 +3721,10 @@
         const g = lavaGegenHon(st);
         if (g.abwPct > 30) f.push("die Kurve weicht " + g.abwPct.toFixed(1) + " % von Hon 1994 ab (Soll ≤ 30 %)");
         if (Math.abs(g.glutEndeS - 93) > 0.3 * 93) f.push("Glut-Ende " + g.glutEndeS.toFixed(0) + " s statt 93 ±30 %");
+        // das Glas der Haut: frisch glatt, alt rau, die Gerade über die Temperatur trägt dieselbe Rauheit wie das Alter
+        const gg = lavaGlasGerade();
+        if (Math.abs(lavaGlasRauheit(1) - 0.2) > 1e-9 || Math.abs(lavaGlasRauheit(86400) - 0.52) > 0.01 || lavaGlasRauheit(1e9) !== LAVA_GLAS.alt) f.push("die Rauheit des Glases verfehlt 0,2 → 0,52 über einen Tag");
+        if (lavaGlasHaelt(gg) !== null || !lavaGlasHaelt({ ...gg, b: gg.b * 2 })) f.push("der Nerv des Glases");
         return f;
     }
     // DIE HAUT GEGEN HON 1994 (der Kennwert der Zeile C8): die größte Abweichung (%) der Haut über der Luft (20 °C) von
@@ -3705,6 +3737,29 @@
             abwPct = Math.max(abwPct, (100 * Math.abs(ist - soll)) / soll);
         }
         return { abwPct, glutEndeS: lavaGlutEnde(20, stoff) };
+    }
+    // DAS GLAS DER HAUT (C8 werkzeug2): die Haut der Pahoehoe ist abgeschrecktes Basaltglas — frisch spiegelt es eng an der
+    // Normalen (Essack, Seager & Pajusalu 2020, ApJ 898:160: Basaltglas, Albedo 0,09), mit dem Alter rauht es auf: Rauheit
+    // jung + proDekade·lg(t/s), 0,2 nach 1 s, 0,52 nach einem Tag, höchstens `alt` (matter Basalt). Brechzahl n 1,6 → F0 0,053.
+    const LAVA_GLAS = { jung: 0.2, proDekade: 0.065, alt: 0.55, n: 1.6 };
+    function lavaGlasRauheit(alterS) {
+        return Math.min(LAVA_GLAS.alt, LAVA_GLAS.jung + LAVA_GLAS.proDekade * Math.log10(Math.max(1, alterS)));
+    }
+    // dieselbe Rauheit als Gerade über die Temperatur der Haut (°C), denn Hon 1994 T = 303 − 140·lg(t/h) kehrt das Alter um:
+    // lg(t/s) = lg 3600 + (303 − T)/140 — der Shader rechnet r = clamp(a + b·T, jung, alt) aus der Haut, die er ohnehin trägt
+    function lavaGlasGerade() {
+        const b = -LAVA_GLAS.proDekade / 140;
+        return { a: LAVA_GLAS.jung + LAVA_GLAS.proDekade * (Math.log10(3600) + 303 / 140), b, jung: LAVA_GLAS.jung, alt: LAVA_GLAS.alt };
+    }
+    // DER NERV DES GLASES (O(1) beim Bau, still bis zum Bruch): die Gerade des Shaders trägt an 36 s und 1 d die Rauheit des
+    // Alters (Abweichung ≤ 0,01), frisch ≤ alt — sonst glänzt alte Haut oder frische ist matt
+    function lavaGlasHaelt(g) {
+        for (const t of [36, 86400]) {
+            const T = 303 - 140 * Math.log10(t / 3600);
+            const ist = Math.min(g.alt, Math.max(g.jung, g.a + g.b * T));
+            if (Math.abs(ist - lavaGlasRauheit(t)) > 0.01) return `Rauheit nach ${t} s ${ist.toFixed(3)} statt ${lavaGlasRauheit(t).toFixed(3)} (Schwelle 0,01, Hon 1994 · Essack 2020)`;
+        }
+        return g.jung <= g.alt ? null : `jung ${g.jung} über alt ${g.alt}`;
     }
     // DAS GLUT-ENDE (s): wann die Haut der Lava an der Luft `luftC` unter den Draper-Punkt fällt — die Glut verlischt im Bild.
     function lavaGlutEnde(luftC, stoff, dicke) {
@@ -15251,7 +15306,14 @@
         lava: lava,
         lavaHaut: lavaHaut,
         lavaHautHaelt: lavaHautHaelt,
+        LAVA_ZEH: LAVA_ZEH,
+        lavaZeh: lavaZeh,
+        lavaZehHaelt: lavaZehHaelt,
         lavaGrundHaelt: lavaGrundHaelt,
+        LAVA_GLAS: LAVA_GLAS,
+        lavaGlasRauheit: lavaGlasRauheit,
+        lavaGlasGerade: lavaGlasGerade,
+        lavaGlasHaelt: lavaGlasHaelt,
         lavaStrahlung: lavaStrahlung,
         lavaSchmelzFrei: lavaSchmelzFrei,
         lavaSchmelzSaum: lavaSchmelzSaum,

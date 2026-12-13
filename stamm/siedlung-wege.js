@@ -1736,9 +1736,9 @@ class AnazhRealm_siedlung_wege {
                     .mul(_T.float(1).sub(_erde.add(_acker).add(_pflaster).clamp(0.0, 1.0)))
                     .mul(_T.float(1).sub(_lava)),
             };
-            // DIE KRUSTE TRÄGT DIE RAUHEIT IHRES STOFFS (B13a/C8): die Decke der Lava ist Basalt, der Boden-Stoff hält auf ihr die
-            // Zeile `stein` des Stoff-Gesetzes statt der Rauheit der Niederung (Essack et al. 2020: rauer Basalt diffus, Albedo ≤ 0,1)
-            aus.kruste = { deckung: _lava };
+            // DIE KRUSTE TRÄGT DIE RAUHEIT IHRES GLASES (C8 werkzeug2): die Decke der Lava ist abgeschrecktes Basaltglas, der
+            // Boden-Stoff hält auf ihr die Rauheit des Kerns aus dem Alter der Haut (`lavaGlasGerade`, Essack et al. 2020)
+            aus.kruste = { deckung: _lava, rauheit: kruste.rauheit };
         }
         return _T.mix(_T.mix(mitAcker, pflaster, _pflaster), kruste.farbe, _lava);
     }
@@ -1989,7 +1989,7 @@ class AnazhRealm_siedlung_wege {
         const fn =
             this._lavaKrusteFn ||
             (this._lavaKrusteFn = _T
-                .Fn(([s, r, w, L, xz]) => {
+                .Fn(([s, r, w, L, xz, ny, m]) => {
                     const n = s.add(r.x.mul(K.rissAnteil));
                     const c = n.abs();
                     const aa = _T.fwidth(c);
@@ -2011,8 +2011,9 @@ class AnazhRealm_siedlung_wege {
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
                     // Streckfeld f = 1 + streck·r.x (Mittel 1: im Mittel Hons C); die Leitung trägt den Abfall der Basis zur Haut
-                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel
-                    const wh = wr.sub(wr.sub(w).mul(r.x.mul(K.streck).add(1).max(0))).max(0);
+                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel. DIE AUFBLÄHUNG (C8
+                    // platz5, Hon 1994; Kern `lavaZeh`): die Haut, die flach erstarrte, liegt auf 1/n_y ihrer Fläche — Dicke · n_y
+                    const wh = wr.sub(wr.sub(w).mul(m.mul(K.streck).add(1).max(0).mul(ny))).max(0);
                     const T = _T
                         .mix(wh, wr, riss)
                         .mul(t0 - td)
@@ -2056,13 +2057,25 @@ class AnazhRealm_siedlung_wege {
                         { name: "w", type: "float" },
                         { name: "L", type: "float" },
                         { name: "xz", type: "vec2" },
+                        { name: "ny", type: "float" },
+                        { name: "m", type: "float" },
                     ],
                 }));
-        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz);
+        // das Streckfeld im cm-Maß (Keszthelyi & Denlinger 1996: mm–cm): dieselbe Probe bei `K.netz`·freq2 (λ ≈ 9 cm)
+        const m = this._mikroFestProbe(_T, _T.positionWorld, f2 * K.netz).x;
+        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, _T.normalWorldGeometry.y.max(0), m);
         const b = AnazhRealm.BODEN_FARBE.kruste.map(k7);
+        // DAS GLAS DER HAUT (Kern `lavaGlasGerade`, Essack 2020 · Hon 1994): die Rauheit aus der Temperatur, die `kalt` trägt
+        // (T = 1/(1/t0 − kalt) K) — frische Haut spiegelt (0,2), tagealte ist rau (0,52); der Nerv prüft die Gerade beim Bau
+        const gg = globalThis.__gelaendeCore.lavaGlasGerade();
+        const gb = globalThis.__gelaendeCore.lavaGlasHaelt(gg);
+        if (gb) this._bruchMelden(`LAVA_GLAS: ${gb} · Täter: gelaende-core.js lavaGlasGerade`, new Error("glas"));
+        const tK = _T.float(1).div(_T.float(k7(1 / this._lavaSpanne()[1])).sub(q.y).max(1e-5));
+        const rauheit = tK.mul(k7(gg.b)).add(k7(gg.a - 273.15 * gg.b)).clamp(k7(gg.jung), k7(gg.alt));
         return {
             farbe: _T.vec3(b[0], b[1], b[2]).mul(q.x),
             kipp: _T.vec3(q.z, 0, q.w),
+            rauheit,
             // WIDERLEGT (w28-lava-zuendet): die Glut über die Umkehr des Nacht-Auges (`_nachtAuge(…, true)`) — die dunklen Schollen
             // stehen unter dem Stäbchen-Anteil, die Umkehr hob sie nachts zehnfach ins Rosa-Rot, die Risse blieben blass
             glut: this._lavaGlutNode(_T, q.y),
@@ -5313,7 +5326,8 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     fugeTon: 0.45,
     ton: 0.25,
     relief: 0.06,
-    streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·r.x (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
+    streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·m (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
+    netz: 4, // das Streckfeld m bei 4·freq2 (λ ≈ 9 cm statt 37 cm): Keszthelyi & Denlinger 1996, Texturen mm–cm
     rissK: 1140 + 273.15, // das Innere, das der Riss zeigt (K): Helz & Thornber 1987, Kilauea-Schmelze 1140 °C
 });
 // DER NERV DES RISSES (rein, O(1)): der Riss zeigt die Schmelze — nie kälter als die Basis der Kruste (Hon 1994: 1070 °C), nie
