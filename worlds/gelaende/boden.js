@@ -395,6 +395,8 @@
         const n = p.count;
         const krumm = new Float32Array(n);
         const teil = { bank: 0, hart: 0 };
+        // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
+        const fuss = FALTE.breite / FALTE.nx;
         let lo = Infinity,
             hi = -Infinity,
             hart = 0;
@@ -403,7 +405,7 @@
                 y = FALTE.hoehe / 2 + p.getY(i);
             // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
             const z0 = FALTE.z - FALTE.neige * y;
-            const dz = K.felsWandZ(G, x, y, z0, teil);
+            const dz = K.felsWandZ(G, x, y, z0, teil, fuss);
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
             hart += teil.hart;
@@ -415,7 +417,7 @@
         const farbe = new Float32Array(n * 3);
         const out = [0, 0, 0];
         for (let i = 0; i < n; i++) {
-            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, 0.25, out, 0, G);
+            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, fuss, out, 0, G);
             farbe.set(out, i * 3);
         }
         const vier = (q, w) => {
