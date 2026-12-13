@@ -595,8 +595,8 @@ function wetterZurueck(vor) {
     if (W.wort) {
         if (st.weather !== W.wort || st.wetterWort !== W.wort) r._setWeather(W.wort, "human");
     } else if (st.wetterWort || st.weather !== W.weather) {
-        if (typeof r._wetterFreigeben === "function") r._wetterFreigeben();
-        else st.wetterWort = null;
+        // das Wort gab die Bühne als "human" — derselbe Schreiber gibt es frei (bild-himmel.js `_wetterFreigeben`); ohne Quelle sagt er nein
+        if (st.wetterWort) r._wetterFreigeben("human");
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
         r._wetterZug = zug;
         r._wetterZugZiehen(zug);
@@ -782,7 +782,7 @@ function buehneSelbsttest() {
         const bruch = [];
         Object.assign(r, {
             _setWeather: (w, q) => ((r.state.weather = w), q === "human" && (r.state.wetterWort = w)),
-            _wetterFreigeben: () => (r.state.wetterWort = null),
+            _wetterFreigeben: (q) => q === "human" && !(r.state.wetterWort = null),
             _wetterZugZiehen: () => (r.state.weather = "cloudy"),
             _bruchMelden: (s) => bruch.push(s),
         });
