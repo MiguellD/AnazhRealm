@@ -370,10 +370,17 @@ const SCHAU_DING = function (zielArg) {
         let L = LEBEWESEN(r, frage, ref);
         let tod = null;
         if (vorH != null) {
-            let k = L.find((q) => q.kadaver && q.kadaver.werk);
+            // DER TOTE LIEGT TROCKEN (C294, 13.12.: die Rotte an -1244 -675 trank im Bach, ihr Toter lag 0,5 m unter dem Spiegel): ZERFALL
+            // rechnet den Leib an Luft (Payne 1965: Schwein im Sommer frisch Tag 1, Blähung Tag 2–3); im Wasser gilt ein anderes Gesetz
+            // (Payne & King 1972, untergetaucht langsamer) — der Griff wählt den Toten und das Sterbende nur, wo `_nassAt` trocken nennt
+            const trocken = (q) => typeof r._nassAt !== "function" || !r._nassAt(q.x, q.z);
+            let k = L.find((q) => q.kadaver && q.kadaver.werk && trocken(q));
             if (!k) {
-                const lebend = LEBEWESEN(r, { art: "tier", wer: welche, sied: frage.sied }, ref).find((q) => q.weg === "leib" && q.ding && q.ding.userData && q.ding.userData._tierBaum && q.ding.userData._tierBaum.leibV > 0); // prettier-ignore
-                if (!lebend) return { fehler: `kein Tier „${welche || "beliebig"}“ mit gezeichnetem Leib nahe ${Math.round(ref.x)} ${Math.round(ref.z)} — nur ein gezeichneter Leib trägt den Zerfall (\`_kreaturFaellt\`)`, steht: false }; // prettier-ignore
+                const T = LEBEWESEN(r, { art: "tier", wer: welche, sied: frage.sied }, ref);
+                const gez = T.filter((q) => q.weg === "leib" && q.ding && q.ding.userData && q.ding.userData._tierBaum && q.ding.userData._tierBaum.leibV > 0); // prettier-ignore
+                const lebend = gez.find(trocken);
+                const fern = T.find((q) => q.weg === "bestand" && trocken(q));
+                if (!lebend) return { fehler: `kein Tier „${welche || "beliebig"}“ mit gezeichnetem Leib auf trockenem Boden nahe ${Math.round(ref.x)} ${Math.round(ref.z)} (${gez.length} gezeichnet, ${gez.length - gez.filter(trocken).length} davon im Wasser)${fern ? ` — trocken im Bestand bei ${Math.round(fern.x)} ${Math.round(fern.z)}: dort zeichnet die Welt es, wenn der Spieler nah steht` : ""}`, steht: false }; // prettier-ignore
                 r._creatureNaturalDeath(lebend.ding, "werkbank", false);
                 const kad = lebend.ding.userData.kadaver;
                 if (!kad) return { fehler: `${lebend.name} starb ohne Kadaver — \`_kreaturFaellt\` setzte keinen (leibV ${lebend.ding.userData._tierBaum.leibV})`, steht: false }; // prettier-ignore
