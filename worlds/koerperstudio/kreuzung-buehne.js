@@ -7,7 +7,8 @@
 // Bloom 0,35, Vignette, ACES·0,82, Sättigung, Tönung, Gamma 2,2, S-Kurve, Korn). Die Werte des Renderers (Kurve, Blende, Farbraum,
 // Pixelverhältnis) legt die Bühne an, solange sie steht, und gibt sie beim Abschalten zurück.
 // Griffe: kreuzungBuehne(o) · kreuzungBuehne({ aus: true }) · kreuzungFeld(o) · kreuzungVergleich(neben) · kreuzungSuche(liste, neben)
-//         · kreuzungBild(o) · kreuzungStueck(i, n) · kreuzungKosten(n)
+//         · kreuzungBild(o) · kreuzungStueck(i, n) · kreuzungKosten(n) · kreuzungPaarSchirm(o) (das Paar auf der Leinwand für den
+//         Bild-Griff; artifacts/entwurf/groesse/paar-feld.js treibt den Entwurf live mit denselben Bild-Zeiten daneben)
 // o: die Adresse des Entwurfs (pop · n · seed · g · zoom · yaw · pitch · exp) und die Uhr: schritte (Bilder) × dt (s) ab t = 0.
 import * as THREE from 'three/webgpu';
 import { Fn, If, Discard, attribute, uniform, varying, varyingProperty, float, vec2, vec3, vec4, mix, step, clamp, fract, floor, abs, sin, cos, pow, exp, max, min,
@@ -464,6 +465,7 @@ function anschalten() {
 function abschalten() {
   if (!alt) return;
   abraeumen(); scene.backgroundNode = null;
+  for (const b of (window.__studio && window.__studio.buehnen) || []) if (b && b.__kreuzungAlt) { b.bild = b.__kreuzungAlt; delete b.__kreuzungAlt; }
   R.toneMapping = alt.tm; R.toneMappingExposure = alt.te; R.outputColorSpace = alt.cs; R.setPixelRatio(alt.pr); R.setSize(innerWidth, innerHeight);
   if (alt.ui) alt.ui.style.display = alt.uiD;
   alt = null;
@@ -523,9 +525,19 @@ window.kreuzungPaarSchirm = async function (o = {}) {
   const u = uv(), links = u.x.lessThan(0.5), ul = vec2(u.x.mul(2), u.y), ur = vec2(u.x.mul(2).sub(1), u.y);
   quadPaar = new THREE.QuadMesh(new THREE.MeshBasicNodeMaterial());
   quadPaar.material.fragmentNode = vec4(select(links, texture(FELD.texture, ul).rgb, texture(ZTEX, ur).rgb), 1);
-  zeichne(); // (füllt die Bloom-Kette; das Komposit noch einmal in die Fläche)
-  R.setRenderTarget(FELD); quadComp.render(R);
-  R.setSize(w0 * 2, h0, false); R.setRenderTarget(null); quadPaar.render(R);
+  // die Kurve der Kreuzung gilt nur in ihren eigenen Zeichen-Aufrufen: danach trägt der Renderer wieder die Belichtung der Welt (das
+  // Licht der Welt prüft sie in jedem Bild — welt-licht.js „zeichnet unter dem Licht der Welt allein“)
+  const paarZeichnen = () => {
+    const w = { tm: R.toneMapping, te: R.toneMappingExposure, cs: R.outputColorSpace };
+    R.toneMapping = THREE.NoToneMapping; R.toneMappingExposure = 1; R.outputColorSpace = THREE.LinearSRGBColorSpace;
+    R.setSize(w0, h0, false); zeichne(); R.setRenderTarget(FELD); quadComp.render(R); R.setSize(w0 * 2, h0, false); R.setRenderTarget(null); quadPaar.render(R);
+    if (alt) { R.toneMapping = alt.tm; R.toneMappingExposure = alt.te; R.outputColorSpace = alt.cs; } else Object.assign(R, { toneMapping: w.tm, toneMappingExposure: w.te, outputColorSpace: w.cs });
+    return true;
+  };
+  paarZeichnen();
+  // der Bild-Griff der Werkbank lässt die Bühne der Seite ihr Bild zeichnen (`B.bild`, im selben Schritt kopiert): solange das Paar
+  // steht, zeichnet sie das Paar; abschalten gibt ihr das eigene Bild zurück
+  for (const b of (window.__studio && window.__studio.buehnen) || []) if (b && b.renderer === R && !b.__kreuzungAlt) { b.__kreuzungAlt = b.bild; b.bild = paarZeichnen; }
   return { breite: w0 * 2, hoehe: h0, simT: +simT.toFixed(4) };
 };
 window.kreuzungStueck = (i, n) => window.__kreuzungBlatt.slice(i * n, (i + 1) * n);

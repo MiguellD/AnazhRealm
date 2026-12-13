@@ -1282,7 +1282,6 @@ async function laborMensch(d) {
 // die Teile einer Reihe fort: der Leib der Welt über den Wirt (seine Stoffe teilt er mit jedem Leib der Bühne), Schild und Brett ganz
 function reiheFort(liste) {
   if (MENGE.an) Object.assign(MENGE, { an: false, n: 0, mesh: null }); // (die Menge ruht mit ihren Teilen: der Leib spurt wieder)
-  if (window.KREUZUNG && KREUZUNG.an) KREUZUNG.ruhe(); // (die Kreuzung ruht mit ihren Teilen, die Bahn der Kamera kehrt zurück — menge-kreuzung.js)
   liste.forEach(function (g) { labor.remove(g);
     if (g.userData.__weltLeib) return STUDIO.buehne.wirt._disposeSoulGroup(g.userData.__weltLeib);
     g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry && !x.isSprite) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
