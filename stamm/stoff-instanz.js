@@ -306,7 +306,10 @@ class AnazhRealm_stoff_instanz {
         const laub = P.laubImJahr(A, J.x, art.x, J.y, SG.stuetzen[3].pr);
         // die Art der Wiese je Instanz (jahreslauf#3): der Fleck von 1,5 m (die Mitte der Blüte; im Satz der Nah-Streu Welt-Lage)
         // und die Nummer der Instanz → u ∈ [0,1), dieselbe Folge wie die CPU (`_saisonPraesenz`: das Mittel über u)
-        const zelle = T.attribute("aCenter", "vec3").xz.div(1.5).floor().add(T.vec2(T.float(T.instanceIndex).mul(7.13), 0));
+        const zelle = T.attribute("aCenter", "vec3")
+            .xz.div(1.5)
+            .floor()
+            .add(T.vec2(T.float(T.instanceIndex).mul(7.13), 0));
         const u = zelle.dot(T.vec2(12.9898, 78.233)).sin().mul(43758.5453).fract();
         const wiese = { u, herbst: J.y, aus: SG.stuetzen[2].pr };
         const bluete = T.select(art.y.lessThan(0), P.bluehImJahr(A, J.x, -1, wiese), P.bluehImJahr(A, J.x, art.y));
