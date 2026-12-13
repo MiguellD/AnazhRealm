@@ -165,7 +165,8 @@ function nahDeckungInSeite(o) {
         const key = kl.klasse + "|" + kl.name + "|" + mat.uuid + "|" + (karte ? 1 : 0);
         let me = metaVon.get(key);
         if (!me) {
-            me = { k: kl, art: artVonStoff(mat), mat, cut: mat.alphaTest > 0 ? mat.alphaTest : 0.5, karte };
+            // `doppel`: der Stoff zeichnet beide Seiten (DoubleSide) — sonst zählt nur die Vorderseite (der Schnitt unten)
+            me = { k: kl, art: artVonStoff(mat), mat, cut: mat.alphaTest > 0 ? mat.alphaTest : 0.5, karte, doppel: mat.side === T.DoubleSide };
             metaVon.set(key, me);
         }
         return me;
@@ -207,6 +208,10 @@ function nahDeckungInSeite(o) {
         if (LEIB && leib(obj) && amZiel(m4)) return; // … und der Leib am Ziel
         // die Ecke, wie das Bild sie zeichnet: ein Leib mit Skelett in seiner Pose (`getVertexPosition`: die Knochen), nie in der Bindung
         const ecke = obj.isSkinnedMesh && obj.skeleton ? (v, i) => obj.getVertexPosition(i, v).applyMatrix4(m4) : (v, i) => v.fromBufferAttribute(pos, i).applyMatrix4(m4);
+        // DIE VORDERSEITE, WIE DIE GPU SIE ZÄHLT (A96; W3C WebGPU 2024 cullMode "back", frontFace "ccw" — three dreht frontFace nur
+        // am Vorzeichen von det(matrixWorld), die Instanz-Matrix dreht die Windung selbst mit): gesammelt wird jedes Dreieck so,
+        // dass seine Vorderseite gegen den Uhrzeiger um die Normale (b−a)×(c−a) läuft — BackSide und ein gespiegeltes Objekt kehren b, c
+        const spiegel = obj.matrixWorld.determinant() < 0;
         for (const [I, s0, s1, mi] of gruppen) {
             const mat = mats[mi] || mats[0];
             if (!mat || mat.visible === false) continue;
@@ -214,6 +219,7 @@ function nahDeckungInSeite(o) {
             if (!kl) continue;
             const karte = !!(atlasA && uv && mat.userData?.foundryKind === "foliageTex");
             const me = metaFuer(kl, mat, karte);
+            const kehr = (mat.side === T.BackSide) !== spiegel;
             const weicht = mat.userData?.durchsicht === "boden";
             if (weicht) pflanzeWiegt(m4);
             for (let t = s0; t + 2 < s1; t += 3) {
@@ -221,11 +227,12 @@ function nahDeckungInSeite(o) {
                 ecke(va, i0), ecke(vb, i1), ecke(vc, i2);
                 if (weicht) weiche(va), weiche(vb), weiche(vc);
                 if (!nimm(va, vb, vc)) continue;
+                const [j1, j2] = kehr ? [i2, i1] : [i1, i2];
                 sammle(
                     va,
-                    vb,
-                    vc,
-                    karte ? [uv.getX(i0), uv.getY(i0), uv.getX(i1), uv.getY(i1), uv.getX(i2), uv.getY(i2)] : null,
+                    kehr ? vc : vb,
+                    kehr ? vb : vc,
+                    karte ? [uv.getX(i0), uv.getY(i0), uv.getX(j1), uv.getY(j1), uv.getX(j2), uv.getY(j2)] : null,
                     me
                 );
             }
@@ -389,7 +396,7 @@ function nahDeckungInSeite(o) {
 
     // gefragt wird nur, was die Zellen dieser Frage tragen: die Kugel und eine Zelle um sie
     const um = feld(E.x, E.z, D + ZELLE);
-    if (o.neu || !C || !o.ort || C.id !== o.ort.id || !C.quellen || !C.innen({ center: E, radius: D }) || bei(C.quellen, um) !== bei(quellen(um), um)) {
+    if (o.neu || !C || !C.vorn || !o.ort || C.id !== o.ort.id || !C.quellen || !C.innen({ center: E, radius: D }) || bei(C.quellen, um) !== bei(quellen(um), um)) {
         const tris = [];
         const uvs = [];
         const metas = [];
@@ -421,6 +428,7 @@ function nahDeckungInSeite(o) {
         }
         C = window.__nahSpeicher = {
             id: o.ort ? o.ort.id : "?",
+            vorn: true, // gelegt mit der Windung der Vorderseite (ein Speicher davor zählte jede Seite)
             innen: feld(cx, cz, R - 2 * D),
             quellen: quellen(region),
             tris: ft,
@@ -526,7 +534,8 @@ function nahDeckungInSeite(o) {
     }
     // DER SCHNITT (Möller–Trumbore): der Strahl e + s·r gegen das Dreieck (Ecke a, Kanten k, l) — s, die Lage im Dreieck in UV,
     // NaN ohne Treffer; ihn rufen die Strahlen
-    const UV = { u: 0, v: 0 };
+    // `vorn`: det = k·(r×l) = −r·n > 0 — der Strahl trifft die Vorderseite (die Windung der Sammlung oben)
+    const UV = { u: 0, v: 0, vorn: true };
     const schnitt = (rx, ry, rz, ax, ay, az, kx, ky, kz, lx, ly, lz) => {
         const px = ry * lz - rz * ly;
         const py = rz * lx - rx * lz;
@@ -546,6 +555,7 @@ function nahDeckungInSeite(o) {
         if (v < 0 || u + v > 1) return NaN;
         UV.u = u;
         UV.v = v;
+        UV.vorn = det > 0;
         return (lx * qx + ly * qy + lz * qz) * inv;
     };
     // ── die Strahlen ──
@@ -553,6 +563,7 @@ function nahDeckungInSeite(o) {
     const fwd = cam.getWorldDirection(new T.Vector3());
     const treffer = [];
     let deckung = 0;
+    let rueck = 0;
     const jeKlasse = {};
     const jeName = {};
     // DER NÄCHSTE BAU (auge-taeter): die kürzeste Strecke, in der ein gezählter Bau-Strahl trifft — die Abnahme urteilt sie
@@ -575,6 +586,8 @@ function nahDeckungInSeite(o) {
                 const d = schnitt(dx, dy, dz, G[b], G[b + 1], G[b + 2], G[b + 3], G[b + 4], G[b + 5], G[b + 6], G[b + 7], G[b + 8]);
                 if (!(d <= D) || d * cosA < near) continue;
                 const me = meta[t];
+                // DIE RÜCKSEITE ZEICHNET DIE GPU NIE (A96): das Auge im eigenen Kopf sah bis hier 46,5 % „Leib spieler“, die kein Bild zeigt
+                if (!UV.vorn && !me.doppel) continue;
                 if (me.karte) {
                     const { u, v } = UV;
                     const ub = t * 6;
@@ -583,7 +596,7 @@ function nahDeckungInSeite(o) {
                     const sv = w0 * uvt[ub + 1] + u * uvt[ub + 3] + v * uvt[ub + 5];
                     if (atlasA(su, sv) < me.cut) continue;
                 }
-                treffer.push({ d, me });
+                treffer.push({ d, me, vorn: UV.vorn });
             }
             if (!treffer.length) continue;
             treffer.sort((a, b) => a.d - b.d);
@@ -599,6 +612,7 @@ function nahDeckungInSeite(o) {
                 if (w > m) {
                     if (TAETER[me.k.klasse] && h.d <= TAETER[me.k.klasse] && !(UEBER[me.k.klasse] > ey + dy * h.d)) {
                         const a = w - m;
+                        if (!h.vorn && !me.doppel) rueck += a;
                         deckung += a;
                         jeKlasse[me.k.klasse] = (jeKlasse[me.k.klasse] || 0) + a;
                         jeName[me.k.name] = (jeName[me.k.name] || 0) + a;
@@ -611,6 +625,10 @@ function nahDeckungInSeite(o) {
         }
     const N = gw * gh;
     const rund = (x) => +(x / N).toFixed(4);
+    // NERV rueckseiteGezaehlt (A96, Zeuge des Gesetzes oben): gezählte Deckung einer Rückseite eines einseitigen Stoffs muss 0 sein —
+    // W3C WebGPU 2024 cullMode "back": die GPU zeichnet sie nie; O(1) je gezähltem Treffer, still bis zum Bruch
+    if (rueck > 0)
+        r._bruchMelden(`NERV rueckseiteGezaehlt: die Nah-Deckung zählt ${rund(rueck) * 100} % Rückseiten (Schwelle 0, WebGPU cullMode back) · Täter scripts/lib/kamera-nah.cjs nahDeckungInSeite`);
     const kl = {};
     for (const [k, v] of Object.entries(jeKlasse)) kl[k] = rund(v);
     const nm = {};
