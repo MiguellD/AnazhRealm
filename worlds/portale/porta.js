@@ -19,7 +19,8 @@ function kernBinden() {
     DOOR_OPEN = PC.TUER_GESETZ.offen;
 }
 kernBinden();
-// die Namen der Bühne (die Station studios.K4 und die Albedo-Tafel lesen sie: scripts/lib/albedo-tafel.cjs STUDIOS)
+// die Namen der Bühne (die Station studios.K4 und die Albedo-Tafel lesen sie: scripts/lib/albedo-tafel.cjs STUDIOS); ein Zug an
+// diesem Buch zieht als Seiten-Lauf um (huelle.js `seitenLauf`): die Seite erklärt sich neu, die alte Bühne und ihre Hörer fallen erst, wenn die neue steht, auf dem kalten Leib ihres HTML
 var scene, camera, renderer, controls, gate = null, membrane = null, STUDIO = null;
 // DIE TÜREN: ohne Griff des Nutzers steht jeder Flügel in der Ruhe der Welt (`ruhe` des Flügel-Rückrufs der Bühne: das Tor in
 // der Fern-Pose `_tuerFernAnteil`) — `null` ist diese Ruhe, kein zweiter Startwert; der erste Griff beginnt an ihr (ruheAnteil)

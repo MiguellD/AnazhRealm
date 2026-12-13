@@ -698,14 +698,20 @@ function selbsttest() {
         for (const w of fs.readdirSync(path.join(ROOT, "worlds"), { withFileTypes: true }).filter((e) => e.isDirectory())) {
             const seite = path.join(ROOT, "worlds", w.name, "index.html");
             if (!fs.existsSync(seite)) continue;
-            for (const m of fs.readFileSync(seite, "utf8").matchAll(/<script\b([^>]*)\bsrc="([^"?]+)[^"]*"[^>]*>/g)) {
+            // der Seiten-Lauf (huelle `seitenLauf`, `blobErlaubt`): ein klassisches Buch ohne Namensraum zieht als Ganzes um, wenn die CSP blob: lässt
+            const html = fs.readFileSync(seite, "utf8");
+            const csp = (/http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/.exec(html) || [])[1] || "";
+            const src = /(?:^|;)\s*script-src([^;]*)/.exec(csp) || /(?:^|;)\s*default-src([^;]*)/.exec(csp);
+            const blob = !src || /\bblob:/.test(src[1]);
+            for (const m of html.matchAll(/<script\b([^>]*)\bsrc="([^"?]+)[^"]*"[^>]*>/g)) {
                 const datei = path.posix.normalize(`worlds/${w.name}/${m[2]}`);
                 if (!/^worlds\//.test(datei) || datei === "worlds/huelle/huelle.js" || !fs.existsSync(path.join(ROOT, datei))) continue;
                 const t = fs.readFileSync(path.join(ROOT, datei), "utf8");
                 const n = `${w.name}:${datei.slice(7)}`;
                 if (/type="module"/.test(m[1])) kalt.push(`${n} (Modul)`);
                 else if (wirf(() => nsRoh(t)) || /^(const|let|class) /m.test(t)) heiss.push(n);
-                else kalt.push(`${n} (kein Namensraum)`);
+                else if (blob) heiss.push(`${n}`);
+                else kalt.push(`${n} (kein Namensraum, die CSP ohne blob:)`);
             }
         }
         h17ok = !proRot.length;
