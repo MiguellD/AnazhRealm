@@ -17,7 +17,7 @@
 // Macher `schritt` rief): die Art jedes Akts setzt ihn — Tausch und Studio-Zug R, Bild · Schirm · Probe · Blick · Studio-Sicht K, ein
 // Lese-Akt I (nur am Anfang einer Aufgabe), `lande` A; P und E bleiben das Wort des Machers. Band: Ericsson & Simon 1993 (der Bericht
 // im Nachhinein verfälscht, die Spur der Handlung nicht); van der Aalst 2016, „Process Mining“ (der Prozess aus dem Ereignis-Protokoll)
-const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3, abgeleitet: { tausch: "R", studio: "R", bild: "K", sieh: "K", lesen: "I" } }); // prettier-ignore
+const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, kRundenMax: 12, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3, abgeleitet: { tausch: "R", studio: "R", bild: "K", sieh: "K", lesen: "I" } }); // prettier-ignore
 // DAS BLATT DES SCHRITTS (Schöpfer 6.12. ≈ 13:46: „in der kachel der macher, ihren aktuellen stand anzeigen, sobald morphkasten erstellt
 // sieht man ihn, wie in meiner arbeit die bilder oder diagramme, schritte erkennbar“): seine Methode wird DATEN am Eintrag der Tür —
 // I Pflichtenheft (VDI 2221 / Pahl-Beitz: Forderung M · Wunsch W, je mit Soll-Zahl), P Morphkasten (Zwicky 1966: Teilfunktionen ×
@@ -553,17 +553,19 @@ function rumpfVier(autor, blaetter, fuenf, rumpf, mutante) {
     if (mutante === "Blatt nur im Schritt") return { zeilen: [], fehlt: [] };
     const b = blaetter || {};
     const f5 = fuenf || {};
+    // (platz1 A99) der Stempel am E trägt GLIED · QUELLE · GRIFF selbst — die fünf und das I-Blatt sind dann keine Pflicht
+    const st = b.E && b.E.art === "stempel" ? b.E : null;
     const kurz = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 240);
     const g = f5.gesetz ? require("./kette.cjs").gliedAusZeile1(String(f5.gesetz)) : null;
     const gName = g && g.glied && g.glied.name;
     const gRest = gName ? kurz(String(f5.gesetz).replace(/^.*?\bGLIED:\s*[^\s·,;—–()]+(?:\s*\/\s*[^\s·,;—–()]+)?[\s.·:—–-]*/, "")) : "";
     const I = b.I || {};
-    const qs = [I.quelle, ...(I.quellen || [])].filter((q) => Array.isArray(q) && kurz(q[0])).map((q) => `${kurz(q[0])} — ${kurz(q[1])}`);
+    const qs = [I.quelle, ...(I.quellen || []), st && st.quelle].filter((q) => Array.isArray(q) && kurz(q[0])).map((q) => `${kurz(q[0])} — ${kurz(q[1])}`); // prettier-ignore
     const wert = {
         lehre: kurz(b.A && b.A.lehre),
-        glied: gName ? kurz(`${gName}${gRest ? ` · ${gRest}` : ""}`) : "",
-        quelle: kurz(qs.join(" ; ")),
-        griff: kurz(String(f5.werkzeug || "").replace(/^\s*(?:4[.)]\s*)?WERKZEUG:\s*/i, "")),
+        glied: gName ? kurz(`${gName}${gRest ? ` · ${gRest}` : ""}`) : st ? kurz(`${st.glied} · ${st.ort}: ${st.zahl.join(" ")}`) : "",
+        quelle: kurz([...new Set(qs)].join(" ; ")),
+        griff: kurz(String(f5.werkzeug || (st && st.griff) || "").replace(/^\s*(?:4[.)]\s*)?WERKZEUG:\s*/i, "")),
     };
     const da = require("./mappe.cjs").rumpfFelder(rumpf);
     const zeilen = [];
@@ -755,6 +757,7 @@ function nutzwertRechnen(roh, Z = String) {
 // nach Anteil × Vorsprung, höchstens `n` — je „<Kennung> <Größe> | <Soll aus der Zahl des Siegers> | <vorher> | <nachher>“; die Kurve
 // gibt die Richtung (zu ≥ · ab ≤ · opt zur Mitte). Ohne Zweiten: die schwersten. → [Zeile]
 function kVorlage(E, n = BLATT.zeilenMax - 2) {
+    if (E && E.art === "stempel" && Array.isArray(E.zahl)) return [`${E.zahl[0]} | ${String(zeichenHeil(E.zahl[1])).split("→").pop().trim()} | <vorher> | <nachher>`]; // (platz1 A99) // prettier-ignore
     if (!E || E.art !== "nutzwert" || !Array.isArray(E.voll)) return [];
     const w = ((E.mark || [])[0] || [])[1] - 2;
     const su = (E.zeilen.find((z) => z[0] === "Summe") || []).slice(2);
@@ -893,6 +896,15 @@ function blattNorm(buchstabe, roh, o = {}) {
     const zeilen = Array.isArray(roh.zeilen) ? roh.zeilen.filter(Array.isArray) : [];
     const zu = (n, was) => (n > BLATT.zeilenMax ? `schritt --blatt: ${n} ${was} — die Kachel trägt ${BLATT.zeilenMax}` : null);
     let b;
+    if (buchstabe === "E" && roh.art === "stempel") {
+        // (platz1 A99) der Stempel kommt aus `stempelAus` (Text) oder als JSON derselben Felder — die Felder prüft derselbe Leser
+        const s = roh.ort === undefined ? null : stempelAus([["ORT", roh.ort], ["ZAHL", ...[].concat(roh.zahl || [])], ["BILD", roh.bild], ["GLIED", roh.glied], ["Q", ...[].concat(roh.quelle || [])], ["GRIFF", roh.griff]]); // prettier-ignore
+        if (!s || s.fehler) return { fehler: (s && s.fehler) || `schritt --blatt E (Stempel): die Form "${STEMPEL_FORM}"` };
+        const r = s.roh;
+        b = { art: "stempel", kopf: ["", "Stempel", ""], zeilen: [["ORT", Z(r.ort), ""], ["ZAHL", Z(r.zahl[0]), Z(r.zahl[1])], ["BILD", Z(r.bild), ""], ["GLIED", Z(r.glied), ""], ["Q", Z(r.quelle[0]), Z(r.quelle[1])], ["GRIFF", Z(r.griff), ""]], mark: [[1, 2]], rot: [], ort: r.ort, zahl: r.zahl, bild: r.bild, glied: r.glied, quelle: r.quelle, griff: r.griff }; // prettier-ignore
+        b.summe = `Stempel · ${r.zahl[0]} ${zeichenHeil(r.zahl[1])}`.slice(0, 120);
+        return { blatt: b };
+    }
     if (art === "pflichtenheft") {
         // [M|W, Anforderung, Soll] — ohne eine Forderung (M) ist es kein Pflichtenheft
         // (platz8, A20) ALLE MÄNGEL IN EINER ABSAGE: bis hier wies der Schritt je Ruf EINEN ab (der Lauf A20 9.12.: fünf Rufe bis zum I-Blatt —
@@ -1171,10 +1183,36 @@ function messerHaelt(stand, tauschUm, mutante = null) {
     const ohne = stand.messer.filter((m) => !(v[m[0]] && Number.isFinite(v[m[0]].um) && v[m[0]].um <= tauschUm)).map((m) => m[0]);
     return ohne.length ? `NERV messerHaelt · ${ohne.length} von ${stand.messer.length} Messern ohne Vorher vor dem Tausch (${ohne.join(", ")}) · Schwelle 0 (iSixSigma 2024: die Baseline liegt VOR der Änderung) · Täter: scripts/werkbank.cjs tausch` : null; // prettier-ignore
 }
-const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" });
+const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Stempel", K: "Soll-Ist", A: "Karte" });
+// DER STEMPEL (platz1 A99; Schöpfer: „Bau → Tausch → Bild“ — der Lauf trug 24 Protokoll-Rufe, der erste Bau stand bei Ruf 68, Bau + Tausch
+// + Bild 14 % der Rufe): I · P · E sind EIN Blatt am E — der eine Ort, die Zahl mit ihrem Soll, das Bild-Soll, das Glied, die Quelle und der
+// Griff, der bleibt. Aus ihm liest `rumpfVier` GLIED · QUELLE · GRIFF und `forderungOhneK` die Forderung; die Fünf-Zeilen-Datei, der zweite
+// Brief, Pflichtenheft und Morphkasten als Pflicht vor dem Bau fallen (beide bleiben als Blatt angenommen). Band: Reinertsen 2009 (Kingman:
+// bei 80 % Auslastung wartet ein Auftrag 4 × seine Bedienzeit — jeder Stapel vor dem Bau verlängert die Durchlaufzeit). (rein) Zeilen → { roh } | { fehler }
+const STEMPEL_FORM = "ORT | <Datei:Zeile, Funktion> ; ZAHL | <Größe> | <vorher> → <Soll> ; BILD | <was das Bild nachher zeigt> ; GLIED | <Domäne>/<Glied> ; Q | <Autor Jahr> | <Zahl mit Einheit> ; GRIFF | <Werkzeug, das bleibt>"; // prettier-ignore
+const STEMPEL = /^(?:ORT|ZAHL|BILD|GLIED|Q|GRIFF):?$/i;
+function stempelAus(zeilen) {
+    const zelle = (k) => {
+        const z = (zeilen || []).find((x) => Array.isArray(x) && String(x[0]).trim().replace(/:$/, "").toUpperCase() === k);
+        return z ? z.slice(1).map((c) => String(c == null ? "" : c).trim()).filter(Boolean) : [];
+    };
+    const [ort, zahl, bild, glied, q, griff] = ["ORT", "ZAHL", "BILD", "GLIED", "Q", "GRIFF"].map(zelle);
+    const g = glied[0] ? require("./kette.cjs").gliedAusZeile1(`GLIED: ${glied.join(" ")}`) : null;
+    const mangel = [];
+    if (!ort.length) mangel.push("ORT | <Datei:Zeile, Funktion>");
+    if (zahl.length < 2 || !/\d[^]*?(?:→|->)[^]*?\d/.test(zahl.slice(1).join(" "))) mangel.push(`ZAHL | <Größe> | <vorher> → <Soll>${zahl.length ? ` (genannt „${zahl.join(" | ")}“)` : ""}`); // prettier-ignore
+    if (!bild.length) mangel.push("BILD | <was das Bild nachher zeigt>");
+    if (!g || !g.glied || !g.glied.name) mangel.push(`GLIED | <Domäne>/<Glied> der Kette (scripts/lib/kette.cjs)${glied.length ? ` (genannt „${glied.join(" ")}“)` : ""}`); // prettier-ignore
+    if (!/\b(1[5-9]|20)\d\d\b/.test(q[0] || "") || !/\d/.test(q.slice(1).join(" "))) mangel.push("Q | <Autor Jahr> | <Zahl mit Einheit>");
+    if (!griff.length) mangel.push("GRIFF | <Werkzeug, das bleibt>");
+    if (mangel.length) return { fehler: `schritt --blatt E (Stempel): ${mangel.length} fehlt — ${mangel.join(" · ")}; die Form: "${STEMPEL_FORM}"` }; // prettier-ignore
+    const kurz = (s, n = 160) => String(s).replace(/\s+/g, " ").slice(0, n);
+    return { roh: { art: "stempel", ort: kurz(ort.join(" | ")), zahl: [kurz(zahl[0], 80), kurz(zahl.slice(1).join(" "), 80)], bild: kurz(bild.join(" | ")), glied: g.glied.name, quelle: [kurz(q[0], 80), kurz(q.slice(1).join(" | "), 80)], griff: kurz(griff.join(" | "), 240) } }; // prettier-ignore
+}
 function blattText(buchstabe, text) {
     let zeilen =String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
     if (!zeilen.length) return { fehler: `schritt --blatt ${buchstabe}: leer` };
+    if (buchstabe === "E" && zeilen.some((z) => /^ORT:?$/i.test(z[0]))) return stempelAus(zeilen);
     if (buchstabe === "I") {
         // „Q <Autor Jahr> | <Zahl>“ die Quelle, „REF | <ordner>/<datei>“ die INDEX-Zeile, „PROFI | <wie> | <Quelle Jahr>“ — neben den Forderungen, nie eine Forderung
         // (platz5, A24a3) JEDE „Q …“ ist eine Quelle: bis hier fiel die zweite unter die Forderungen und wies das Blatt ab (38 Läufe 9./10.12.:
@@ -1253,8 +1291,11 @@ function blattText(buchstabe, text) {
 function blattFehlt(e) {
     const c = String((e && e.buchstabe) || "");
     const i = SCHRITT.buchstaben.indexOf(c === "A?" ? "K" : c.charAt(0));
-    return i < 0 ? "" : "IPEK".split("").filter((b) => SCHRITT.buchstaben.indexOf(b) < i && !(e.blaetter && e.blaetter[b])).join("");
+    return i < 0 ? "" : PFLICHT_BLATT.split("").filter((b) => SCHRITT.buchstaben.indexOf(b) < i && !(e.blaetter && e.blaetter[b])).join(""); // prettier-ignore
 }
+// (platz1 A99) PFLICHT SIND NUR E UND K: der Stempel am E trägt, was I und P vor dem Bau trugen (`stempelAus`) — Pflicht-Stempel vor dem
+// ersten Bau 3 → 1; ein I- oder P-Blatt bleibt angenommen und gelesen, nur nie gefordert
+const PFLICHT_BLATT = "EK";
 const fehltText = (f) => [...String(f || "")].map((b) => `${b} ohne ${BLATT_NAME[b]}`).join(" · ");
 // (platz1 A62) DIE FOLGE DER RÜCKFAHRT (ABBA, die Drift fällt heraus): b ist eine zweite Lesung nach dem Zurück, nie a abgeschrieben —
 // eine Wiederholung ist eine neue Beobachtung unter denselben Bedingungen (JCGM 100:2008 §4.2, n ≥ 2 unabhängige Lesungen)
@@ -1263,7 +1304,7 @@ const RUECKFAHRT = "Rückfahrt in der Folge a vorher · tausch · c nachher · d
 // (platz3, A66) DIE UNVERÄNDERLICHE HAT EINE BENANNTE FORM: was gleich bleiben soll („byte-gleich“, „9 | 9 | 9“), misst die Zahl seiner
 // Abweichungen — die Referenz gegen sich selbst zählt nicht (`richtungZeile`), ein Wächter „≤ 0 · 0 → 0“ zählt
 const UNVERAENDERLICH_FORM = "<Größe> Abweichungen | ≤ 0 | 0 | 0";
-const BLATT_FORM = Object.freeze({ I:"M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <ordner>/<datei> aus einem INDEX unter referenz/anker ; PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>", P: `<Teilfunktion> | <Lösung> | *<gewählt> ; … ; ${VORVERSUCH_FORM}`, E: `I | II ; ${NUTZWERT_BASIS.kriterien.map((k) => (k.k === "T1" ? `T1 ${k.groesse} | <n/m I> | <n/m II>` : `${k.k} ${k.groesse} | <X I> | <X II>`)).join(" ; ")} ; <eigenes Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege im Paar> | <X I> | <X II> ; (3 bis 5 eigene) ; MUSS | - | <gebrochen: ${NUTZWERT_BASIS.muss.join(" ")}>`, K: `<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; Bildzeit ms | ≤ 33 | <a> rück <b> | <c> rück <d> ; ${UNVERAENDERLICH_FORM} (eine Unveränderliche, nie „9 | 9 | 9“) ; <Größe> | … (${RUECKFAHRT})`, A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
+const BLATT_FORM = Object.freeze({ I:"M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <ordner>/<datei> aus einem INDEX unter referenz/anker ; PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>", P: `<Teilfunktion> | <Lösung> | *<gewählt> ; … ; ${VORVERSUCH_FORM}`, E: STEMPEL_FORM, E_NUTZWERT: `I | II ; ${NUTZWERT_BASIS.kriterien.map((k) => (k.k === "T1" ? `T1 ${k.groesse} | <n/m I> | <n/m II>` : `${k.k} ${k.groesse} | <X I> | <X II>`)).join(" ; ")} ; <eigenes Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege im Paar> | <X I> | <X II> ; (3 bis 5 eigene) ; MUSS | - | <gebrochen: ${NUTZWERT_BASIS.muss.join(" ")}>`, K: `<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; Bildzeit ms | ≤ 33 | <a> rück <b> | <c> rück <d> ; ${UNVERAENDERLICH_FORM} (eine Unveränderliche, nie „9 | 9 | 9“) ; <Größe> | … (${RUECKFAHRT})`, A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
 // DER SPRUNG FÄLLT AN DER QUELLE (werk 7; Schöpfer 6.12. 19:08 „System statt Hand“ und IPERKA: „ein Buchstabe, dessen Vorgänger kein
 // Blatt trägt, wird nie gesetzt; der Macher liest die Weigerung in SEINER Antwort, der Koordinator wird dafür nie geweckt“; Fund Radeon
 // 7.12. ≈ 06:20: 5 von 5 Machern sprangen I → R ohne P und E — takt30, fluss54, ankunft1, takt31, bewohner26 —, jedes Mal ein Stoß der
@@ -1420,7 +1461,7 @@ function stufenJetzt(e, jetzt) {
 // laufende; höchstens drei, das vierte ersetzt K3. → { kRunden, zugSeitK }
 function kRundeSetzen(e, blatt) {
     const R = (e && e.kRunden) || [];
-    const neu = !R.length || (e.zugSeitK && R.length < SCHRITT.versucheMax) ? [...R, blatt] : [...R.slice(0, -1), blatt];
+    const neu = (!R.length || e.zugSeitK ? [...R, blatt] : [...R.slice(0, -1), blatt]).slice(-SCHRITT.kRundenMax); // (platz1 A99) ohne Deckel
     return { kRunden: neu, zugSeitK: false };
 }
 // DIE LANDUNG IST EINE FUNKTION DER RICHTUNG, NICHT DES ZIELS (tuer7 8.12.; Schöpfer ≈ 23:0x: „ob wir nicht mehr landen, auch wenn die
@@ -1567,7 +1608,10 @@ function sollGleich(x, y, mutante = null) {
 const K_LEER = new Set(["gleich", "nicht", "einer", "seite", "zeile", "durch", "unter", "ueber", "keine", "jeder", "allen"]);
 const kWorte = (s) => String(s == null ? "" : s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !K_LEER.has(w)); // prettier-ignore
 function forderungOhneK(s, Z = null, mutante = null) {
-    const I = s && s.blaetter && s.blaetter.I;
+    // (platz1 A99) ohne Pflichtenheft ist die ZAHL des Stempels die Forderung: „<Größe> | <vorher> → <Soll>“
+    const E = s && s.blaetter && s.blaetter.E;
+    const st = E && E.art === "stempel" && Array.isArray(E.zahl) ? { zeilen: [["M", E.zahl[0], String(zeichenHeil(E.zahl[1])).split("→").pop().trim()]] } : null; // prettier-ignore
+    const I = (s && s.blaetter && s.blaetter.I) || st;
     if (mutante === "Forderung blind" || !I || !Array.isArray(I.zeilen)) return [];
     // nur eine GEMESSENE Zeile deckt (Soll, vorher und nachher als Zahl, `richtungK`) — „ohne Sprosse | Rot zuerst, OMEN-Ladeschirm“ nie
     const Zs = (Z || ((s.blaetter.K && s.blaetter.K.zeilen) || [])).filter(Array.isArray);
@@ -2185,9 +2229,7 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
 }
 // DAS ENDE DES LAUFS (lauf1 9.12.; der Lauf: „Höchstens DREI Runden“ · „Nach A gehst du in Rente (du endest)“): die Weigerung der vierten
 // Runde (`schrittFortRoh`) und der Satz nach A (`schritt A`, `lande`) — ein Macher, ein Leben, eine Zeile, ein Lauf
-const LAUF_ENDE = "Lauf zu Ende: urteile (A) — drei Runden R → K stehen (K1 · K2 · K3); `schritt A \"…\"`, dann `lande` (GRÜN · STUFE) oder `tausch … --zurueck` (VERWORFEN)"; // prettier-ignore
 const RENTE = "LAUF ZU ENDE: drei Sätze an koordinator — `wort --an koordinator \"Geschnitten … · Gemessen … · Offen …\"` mit dem Pfad deiner Mappe —, dann endest du; der Platz startet einen frischen Macher"; // prettier-ignore
-let rundenMutante = null; // „vierte Runde“: die Weigerung nach K3 fällt — der Selbsttest muss sie sehen
 // (rein) IST DER PFAD SCHON VERWORFEN? (lauf1; der Lauf, Schritt 3: „ist die Zeile schon gelaufen, ist keiner davon ein verworfener Pfad
 // aus dem Erbe“): `pfad` wie `pfadAus`, `verworfen` die Sätze „verworfen: <Pfad> weil …“ des Erbes der Zeile → der Satz, den er trifft, oder
 // null. Verglichen werden die markierten Lösungen des Morphkastens („Teilfunktion: Lösung“), nie der Name der Variante des Nutzwerts
@@ -2228,11 +2270,8 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
             if (!n.fehler) n.blatt = blattZeit(b, n.blatt, (e.blaetter || {})[b], jetzt);
             return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt }, ...(b === "K" ? kRundeSetzen(e, n.blatt) : {}) } }; // prettier-ignore
         }
-        // DREI RUNDEN (lauf1 9.12.; Schöpfer, der Lauf: „Höchstens DREI Runden. Steht das Soll früher, gehst du sofort zu A“): steht K3,
-        // ist jedes weitere R und jedes K nach einem Zug die vierte Runde — die Weigerung nennt A. Band: Russell & Norvig 2010
-        // (Hill-Climbing auf 8 Damen: 86 % der Starts enden auf einem Plateau — weitersteigen am selben Hang kauft nichts, das Urteil und ein
-        // neuer Start mit anderem Ansatz schon). Mutante „vierte Runde“: die Weigerung fällt
-        if (e && !frisch && (e.kRunden || []).length >= SCHRITT.versucheMax && (b === "R" || (b === "K" && e.zugSeitK)) && rundenMutante !== "vierte Runde") return { fehler: LAUF_ENDE }; // prettier-ignore
+        // (platz1 A99) KEIN RUNDEN-DECKEL MEHR: die Weigerung der vierten Runde (lauf1 9.12.) fiel — der Lauf ist die Schleife Bau → Tausch →
+        // Bild, je Runde ist die Strömung des Tauschs ihr K (3,5 Runden je Lauf → Soll ≥ 8); `kRundeSetzen` hält die letzten `kRundenMax`
         const x = neu(b, ev.zeile, frisch ? jetzt : e.aufgabe, frisch);
         // (werk 7) der Ruf beim Namen über ein fehlendes Blatt: die Weigerung ist die Antwort, der Stand bleibt
         const sprung = macher ? sprungFehlt(x.blaetter, b) : "";
@@ -2259,8 +2298,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
             const u = landeUrteil(x, "", "");
             if (u && u.urteil === "GRÜN") return { e: x, zeile: `SOLL STEHT in K${x.kRunden.length} (${u.grund}) — geh sofort zu A: \`schritt A "…"\`, dann \`lande\`` }; // prettier-ignore
             // (platz6 → platz3) eine Forderung aus I ohne Zeile: das Urteil wäre HALT — die Zeile nennt sie mit ihrem Griff, die nächste Runde misst sie
-            if (u && u.urteil === "HALT" && x.kRunden.length < SCHRITT.versucheMax) return { e: x, zeile: `K${x.kRunden.length}: ${schlussZeile(u)} — \`lande\` verweigert, bis sie stehen` }; // prettier-ignore
-            if (x.kRunden.length >= SCHRITT.versucheMax) return { e: x, zeile: `${LAUF_ENDE} — das Urteil jetzt: ${u ? u.urteil : "ohne Zahl"}${u && u.urteil !== "GRÜN" ? ` · ${schlussZeile(u)}` : ""}` }; // prettier-ignore
+            if (u && u.urteil === "HALT") return { e: x, zeile: `K${x.kRunden.length}: ${schlussZeile(u)} — \`lande\` verweigert, bis sie stehen` }; // prettier-ignore
         }
         return { e: x };
     }
@@ -2822,7 +2860,7 @@ function schrittSelbsttest() {
     const f2 = fehltBei().fehlt;
     ff({ lande: "Kopf" });
     const sa = fehltBei();
-    if (f0 !== "" || f1 !== "PE" || f2 !== "PE" || sa.fehlt !== "PEK" || sa.ort !== "Markt Daetert 1 von 5 → 5 von 5") f.push(`fällige Blätter: I ${f0} · R ${f1} · K ${f2} · A ${sa.fehlt} (soll — · PE · PE · PEK), Ort ${sa.ort}`); // prettier-ignore
+    if (f0 !== "" || f1 !== "E" || f2 !== "E" || sa.fehlt !== "EK" || sa.ort !== "Markt Daetert 1 von 5 → 5 von 5") f.push(`fällige Blätter: I ${f0} · R ${f1} · K ${f2} · A ${sa.fehlt} (soll — · E · E · EK — Pflicht nur Stempel E und K, platz1 A99), Ort ${sa.ort}`); // prettier-ignore
     if (!/Ort: „Markt Daetert 1 von 5 → 5 von 5“; EIN Tausch/.test((kachelWort("m3", { ...sa, buchstabe: "K", kachel: { stillS: 660, um: t } }, "R") || {}).text)) f.push("das rote Wort trägt Ort und fehlendes Blatt nicht"); // prettier-ignore
     // DER STOSS IN I FÄLLT (werk 16): rot in „I“ legt kein Wort, rot in „R“ eines
     if (kachelWort("m3", { ...sa, buchstabe: "I", kachel: { stillS: 660, um: t } }, "R") || !kachelWort("m3", { ...sa, buchstabe: "R", kachel: { stillS: 660, um: t } }, "R")) f.push("der Stoß spricht noch in „I“ oder nicht mehr in „R“"); // prettier-ignore
@@ -3225,27 +3263,40 @@ function schrittSelbsttest() {
             const rI = schrittFortRoh({ buchstabe: "R", zeile: "", seit: 1e6, aufgabe: 1e6, versuche: 0, an: [], verlauf: "IPER", blaetter: { I } }, { buchstabe: "K", zeile: "k", blatt: { zeilen: K1.zeilen } }, 1e6, {}) || {}; // prettier-ignore
             if (/SOLL STEHT/.test(rI.zeile || "") || !/Forderung ohne K-Zeile: Boot-Zeit/.test(rI.zeile || "")) f.push(`die Antwort des K nennt die Forderung ohne Zeile nicht: ${rI.zeile || rI.fehler}`);
         }
-        // (lauf1) DREI RUNDEN: nach K3 verweigert R und K nach einem Zug „Lauf zu Ende“, ein K ohne Zug ersetzt K3; GRÜN früher nennt A; die
-        // Mutante „vierte Runde“ fällt. DIE ZWEI TORE: die Abschlusspräsentation geht bei A an den Koordinator, nie davor, nie ohne E
+        // (platz1 A99) KEIN DECKEL: zehn Runden R → K nach je einem Zug stehen ohne Weigerung, die Tafel hält die letzten `kRundenMax`, ein K
+        // ohne Zug ersetzt die laufende; GRÜN nennt A. DER STEMPEL: ein E-Blatt mit ORT · ZAHL · BILD · GLIED · Q · GRIFF öffnet R ohne I und P,
+        // ihm fehlt ein Feld → die Absage nennt es; `rumpfVier` liest GLIED · QUELLE · GRIFF aus ihm, `forderungOhneK` seine ZAHL.
+        // DIE ZWEI TORE: die Abschlusspräsentation geht bei A an den Koordinator, nie davor, nie ohne E
         {
             const kz = (n) => ({ zeilen: [["Leiber", "<= 1", "3", String(n)]] });
             let q = schrittFortRoh({ buchstabe: "R", zeile: "", seit: t, aufgabe: t, versuche: 0, an: [], verlauf: "IPER", blaetter: {} }, { buchstabe: "K", zeile: "k", blatt: kz(3) }, t, {}).e; // prettier-ignore
-            for (const n of [2, 2]) q = schrittFortRoh(schrittFortRoh(q, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kz(n) }, t, {}).e; // prettier-ignore
-            const r4 = schrittFortRoh(q, { buchstabe: "R", zeile: "r4" }, t, {});
-            const k4 = schrittFortRoh(schrittFortRoh(q, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k4", blatt: kz(2) }, t, {});
-            const k3neu = schrittFortRoh(q, { buchstabe: "K", zeile: "k3 neu", blatt: kz(2) }, t, {});
-            if (q.kRunden.length !== 3 || r4.fehler !== LAUF_ENDE || k4.fehler !== LAUF_ENDE || !k3neu.e || k3neu.e.kRunden.length !== 3) f.push(`die drei Runden: ${JSON.stringify([q.kRunden.length, r4.fehler, k4.fehler, k3neu.fehler])}`); // prettier-ignore
-            const dritte = schrittFortRoh(schrittFortRoh(schrittFortRoh({ buchstabe: "R", zeile: "", seit: t, aufgabe: t, versuche: 0, an: [], verlauf: "IPER", blaetter: {} }, { buchstabe: "K", zeile: "k", blatt: kz(3) }, t, {}).e, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kz(2) }, t, {}).e; // prettier-ignore
-            const k3z = schrittFortRoh(schrittFortRoh(dritte, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kz(2) }, t, {});
-            if (!k3z.e || k3z.e.kRunden.length !== 3 || !String(k3z.zeile || "").startsWith(LAUF_ENDE)) f.push(`K3 nennt das Ende des Laufs nicht: ${JSON.stringify(k3z.zeile)}`); // prettier-ignore
-            const gr = schrittFortRoh(q, { buchstabe: "K", zeile: "k", blatt: kz(1) }, t, {});
-            if (!/^SOLL STEHT in K3 .* geh sofort zu A/.test(String(gr.zeile || ""))) f.push(`GRÜN führt nicht zu A: ${gr.zeile}`);
-            rundenMutante = "vierte Runde";
-            try {
-                if (schrittFortRoh(q, { buchstabe: "R", zeile: "r4" }, t, {}).fehler) f.push("Mutante „vierte Runde“ blieb ohne Wirkung");
-            } finally {
-                rundenMutante = null;
+            const weig = [];
+            for (let n = 0; n < 9; n++) {
+                const r = schrittFortRoh(q, { buchstabe: "R", zeile: `r${n + 2}` }, t, {});
+                const k = r.e && schrittFortRoh(schrittFortRoh(r.e, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kz(2) }, t, {});
+                if (r.fehler || !k || k.fehler) weig.push(r.fehler || (k && k.fehler));
+                else q = k.e;
             }
+            const k10neu = schrittFortRoh(q, { buchstabe: "K", zeile: "k neu", blatt: kz(2) }, t, {});
+            if (weig.length || q.kRunden.length !== 10 || !k10neu.e || k10neu.e.kRunden.length !== 10) f.push(`zehn Runden ohne Deckel: ${JSON.stringify([q.kRunden.length, weig[0], k10neu.fehler])}`); // prettier-ignore
+            let lang = q;
+            for (let n = 0; n < 4; n++) lang = schrittFortRoh(schrittFortRoh(lang, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kz(2) }, t, {}).e; // prettier-ignore
+            if (lang.kRunden.length !== SCHRITT.kRundenMax) f.push(`die Tafel der Runden hält ${lang.kRunden.length} (Soll ${SCHRITT.kRundenMax})`);
+            const gr = schrittFortRoh(q, { buchstabe: "K", zeile: "k", blatt: kz(1) }, t, {});
+            if (!/^SOLL STEHT in K10 .* geh sofort zu A/.test(String(gr.zeile || ""))) f.push(`GRÜN führt nicht zu A: ${gr.zeile}`);
+            const ST = "ORT | scripts/lib/schritt.cjs blattFehlt ; ZAHL | Pflicht-Stempel vor dem Bau | 3 -> <= 1 ; BILD | Kachel E mit Stempel ; GLIED | D9/Schlange ; Q | Reinertsen 2009 | 4 x Wartezeit bei 80 % ; GRIFF | schritt E Stempel"; // prettier-ignore
+            const st = blattText("E", ST);
+            const sn = st.roh && blattNorm("E", st.roh);
+            const leer = { buchstabe: "?", zeile: "", seit: t, aufgabe: t, versuche: 0, an: [], verlauf: "", blaetter: {} };
+            const sE = sn && sn.blatt && schrittFortRoh(leer, { buchstabe: "E", zeile: "stempel", blatt: st.roh }, t, {}, true);
+            const sR = sE && sE.e && schrittFortRoh(sE.e, { buchstabe: "R", zeile: "bau" }, t, {}, true);
+            const rv = sn && sn.blatt ? rumpfVier("p1", { E: sn.blatt, A: { lehre: "x" } }, {}, "") : { fehlt: ["?"] };
+            const fo = sn && sn.blatt ? forderungOhneK({ blaetter: { E: sn.blatt, K: blattNorm("K", { zeilen: [["Leiber", "= 0", "3", "2"]] }).blatt } }) : [];
+            if (!sn || !sn.blatt || sn.blatt.art !== "stempel" || !sE || sE.fehler || !sR || sR.fehler || rv.fehlt.length || !rv.zeilen.some((z) => /^GLIED p1: Ankunft\/Schlange|^GLIED p1: \S+\/Schlange/.test(z)) || fo.join() !== "Pflicht-Stempel vor dem Bau") f.push(`der Stempel: ${JSON.stringify([st.fehler, sn && sn.fehler, sE && sE.fehler, sR && sR.fehler, rv.fehlt, rv.zeilen, fo])}`); // prettier-ignore
+            const halb = blattText("E", ST.replace(/ ; GLIED \| D9\/Schlange/, "").replace(/ ; ZAHL \| [^;]+/, ""));
+            if (!halb.fehler || !/2 fehlt — ZAHL .* GLIED/.test(halb.fehler)) f.push(`dem Stempel fehlen ZAHL und GLIED, die Absage: ${halb.fehler || "keine"}`); // prettier-ignore
+            const ohneE = schrittFortRoh(leer, { buchstabe: "R", zeile: "bau" }, t, {}, true);
+            if (!ohneE.fehler || !/E ohne/.test(ohneE.fehler)) f.push(`R ohne E: ${ohneE.fehler || "angenommen"}`);
             const sA = { buchstabe: "A", zeile: "gelandet: c453c55338", verlauf: "IPERKA", aufgabeUm: t, schrittUm: t + 9, blaetter: { K: blattNorm("K", kz(1)).blatt } };
             const aw = abschlussWort("p1", sA, "RADEON", "C:\\m\\p1-mappe.html");
             if (!aw || aw.an.join() !== "koordinator@RADEON" || !/^ABSCHLUSSPRÄSENTATION p1 \(IPERKA\) · gelandet: c453c55338 · K 1 von 1 im Soll · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(aw.text) || abschlussWort("p1", { ...sA, buchstabe: "K" }, "R") || abschlussWort("p1", { ...sA, verlauf: "A" }, "R")) f.push(`die Abschlusspräsentation: ${JSON.stringify(aw)}`); // prettier-ignore
@@ -3667,7 +3718,7 @@ function sprungSelbsttest(m = null) {
         const s1 = schrittBild(tuer, {}, t + 11 * 60e3).takt30;
         const stoss = [praesentWort("takt30", s1, "RADEON"), kachelWort("takt30", s1, "RADEON")].filter(Boolean);
         const frei = schrittFort(undefined, { buchstabe: "R", zeile: "x" }, t, {}, "folge");
-        if (!r1.fehler || !/^schritt R verweigert: P ohne Morphkasten · E ohne Nutzwert — .*`schritt P --blatt "[^"]+"` · `schritt E --blatt "[^"]+"`, dann `schritt R "…"`$/.test(r1.fehler) || s1.buchstabe !== "I" || !/^der Tausch setzt R nicht — schritt R verweigert/.test(z1.zeile || "") || z2.zeile || stoss.length || frei.fehler) f.push(`(1) I → R ohne P/E: Ruf ${JSON.stringify(r1.fehler || "gilt")} · Stand ${s1.buchstabe} · Tausch ${JSON.stringify(z1.zeile || null)} · Zug ${JSON.stringify(z2.zeile || null)} · Stöße ${stoss.length} · Folge ${frei.fehler || "frei"} (soll Weigerung, I, eine Zeile, keine, 0, frei)`); // prettier-ignore
+        if (!r1.fehler || !/^schritt R verweigert: E ohne Stempel — .*`schritt E --blatt "[^"]+"`, dann `schritt R "…"`$/.test(r1.fehler) || s1.buchstabe !== "I" || !/^der Tausch setzt R nicht — schritt R verweigert/.test(z1.zeile || "") || z2.zeile || stoss.length || frei.fehler) f.push(`(1) I → R ohne P/E: Ruf ${JSON.stringify(r1.fehler || "gilt")} · Stand ${s1.buchstabe} · Tausch ${JSON.stringify(z1.zeile || null)} · Zug ${JSON.stringify(z2.zeile || null)} · Stöße ${stoss.length} · Folge ${frei.fehler || "frei"} (soll Weigerung, I, eine Zeile, keine, 0, frei)`); // prettier-ignore
         // (2) I → P → E → R mit Blättern gilt (beim Namen und abgeleitet aus dem Tausch); die Präsentation trägt den Nutzwert als Zahl und
         // nie ein fehlendes Blatt
         ipe("takt31");
@@ -4033,4 +4084,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { ZU_FORM, zuFormDer, zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { ZU_FORM, zuFormDer, zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM,blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
