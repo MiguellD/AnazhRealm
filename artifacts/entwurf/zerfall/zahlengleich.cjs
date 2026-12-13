@@ -1,5 +1,5 @@
-﻿// DER BEWEIS ZAHLENGLEICH (einbauer2 13.12.): der Entwurf artifacts/entwurf/zerfall gegen tetrapoda-core.js ZERFALL â€”
-// gleiche Eingabe, gleiche Ausgabe, je Funktion an Stichpunkten; jede Zahl, jedes Typed Array Bit fÃ¼r Bit (Differenz 0).
+// DER BEWEIS ZAHLENGLEICH (einbauer2 13.12.): der Entwurf artifacts/entwurf/zerfall gegen tetrapoda-core.js ZERFALL —
+// gleiche Eingabe, gleiche Ausgabe, je Funktion an Stichpunkten; jede Zahl, jedes Typed Array Bit für Bit (Differenz 0).
 // node artifacts/entwurf/zerfall/zahlengleich.cjs
 const fs = require("fs");
 const path = require("path");
@@ -18,11 +18,11 @@ function vergleich(a, b, pfad, seen = new Set()) {
         if (Object.is(a, b)) return;
         const d = Math.abs(a - b);
         maxDiff = Math.max(maxDiff, isNaN(d) ? Infinity : d);
-        throw new Error(`${pfad}: ${a} â‰  ${b}`);
+        throw new Error(`${pfad}: ${a} ≠ ${b}`);
     }
     if (ArrayBuffer.isView(a)) {
-        if (!ArrayBuffer.isView(b) || a.length !== b.length || a.constructor !== b.constructor) throw new Error(`${pfad}: Typed Array ${a.length} â‰  ${b && b.length}`);
-        for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) throw new Error(`${pfad}[${i}]: ${a[i]} â‰  ${b[i]}`);
+        if (!ArrayBuffer.isView(b) || a.length !== b.length || a.constructor !== b.constructor) throw new Error(`${pfad}: Typed Array ${a.length} ≠ ${b && b.length}`);
+        for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) throw new Error(`${pfad}[${i}]: ${a[i]} ≠ ${b[i]}`);
         return;
     }
     if (a && typeof a === "object") {
@@ -32,11 +32,11 @@ function vergleich(a, b, pfad, seen = new Set()) {
         for (const k of ka) vergleich(a[k], b[k], pfad + "." + k, seen);
         return;
     }
-    if (a !== b) throw new Error(`${pfad}: ${a} â‰  ${b}`);
+    if (a !== b) throw new Error(`${pfad}: ${a} ≠ ${b}`);
 }
 const tief = (x) => (x && typeof x === "object" && !ArrayBuffer.isView(x) ? JSON.parse(JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v))) : x);
 
-// die Stichpunkte: die Szene des Entwurfs und Punkte Ã¼ber Zeit, WÃ¤rme, Masse, Alter, Feuchte, Saat
+// die Stichpunkte: die Szene des Entwurfs und Punkte über Zeit, Wärme, Masse, Alter, Feuchte, Saat
 const basis = E.szene();
 const PUNKTE = [
     {},
@@ -112,13 +112,13 @@ pruefe("baueKruemel", () => DE.slice(0, 3).forEach((d, i) => vergleich(E.baueKru
 pruefe("baueStreu", () => DE.forEach((d, i) => vergleich(E.baueStreu(d, 0.4, E.zufall(8)), Z.baueStreu(DZ[i], 0.4, Z.zufall(8)), "baueStreu")));
 for (const v of ["haarVorlage", "eiVorlage", "madenVorlage", "fliegenVorlage", "fluegelVorlage"]) pruefe(v, () => vergleich(E[v](), Z[v](), v));
 pruefe("kruemelVorlage", () => [4242, 7].forEach((s) => vergleich(E.kruemelVorlage(s), Z.kruemelVorlage(s), "kruemelVorlage")));
-pruefe("build (Szene, naehe 1050 â€” das Bild)", () => vergleich(E.build(PE[0], 1050), Z.build(PZ[0], 1050), "build"));
-pruefe("build (0 Â· 110 Â· 650 ADD, naehe 400)", () => [1, 2, 3].forEach((i) => vergleich(E.build(PE[i], 400), Z.build(PZ[i], 400), "build#" + i)));
+pruefe("build (Szene, naehe 1050 — das Bild)", () => vergleich(E.build(PE[0], 1050), Z.build(PZ[0], 1050), "build"));
+pruefe("build (0 · 110 · 650 ADD, naehe 400)", () => [1, 2, 3].forEach((i) => vergleich(E.build(PE[i], 400), Z.build(PZ[i], 400), "build#" + i)));
 pruefe("lehren", () => vergleich(tief(E.lehren(PE[0])), tief(Z.lehren(PZ[0])), "lehren"));
 pruefe("lowerBound", () => vergleich(E.lowerBound([1, 2, 4, 8], 3), Z.lowerBound([1, 2, 4, 8], 3), "lowerBound"));
 pruefe("steigung", () => vergleich(E.steigung([1, 2, 3], [2, 4.1, 5.9]), Z.steigung([1, 2, 3], [2, 4.1, 5.9]), "steigung"));
 
 const gut = Object.entries(ergebnis).filter(([, v]) => v === "zahlengleich");
-for (const [k, v] of Object.entries(ergebnis)) console.log((v === "zahlengleich" ? "  = " : "  âœ— ") + k + (v === "zahlengleich" ? "" : " â€” " + v));
-console.log(`\n${gut.length} von ${Object.keys(ergebnis).length} PrÃ¼fungen zahlengleich Â· grÃ¶ÃŸte Differenz ${maxDiff}`);
+for (const [k, v] of Object.entries(ergebnis)) console.log((v === "zahlengleich" ? "  = " : "  ✗ ") + k + (v === "zahlengleich" ? "" : " — " + v));
+console.log(`\n${gut.length} von ${Object.keys(ergebnis).length} Prüfungen zahlengleich · größte Differenz ${maxDiff}`);
 module.exports = { ergebnis, namenKern };
