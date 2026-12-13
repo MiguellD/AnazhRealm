@@ -5,7 +5,7 @@
 # an der OMEN gerechnet 453 ms.
 #   & scripts/hand.ps1 <griff> [argumente]      (WERKBANK_AUTOR gesetzt; der Baum ist der dieses Skripts)
 # Griffe der Welt: akt lies blick bild schau tausch reise fahrt probe. Was den Stand des Agenten liest (schritt, mappe, lande, wort, fund,
-# brief), rechnet im Faden des Waechters an DIESEM Geraet (A22b, `handStandFaden`) - ohne Prozess; nur `studio` bleibt node. PowerShell verschluckt ein alleinstehendes `--`: vor dem inneren Akt der
+# brief), rechnet im Faden des Waechters an DIESEM Geraet (A22b, `handStandFaden`) - ohne Prozess, auch `studio` (A22c). PowerShell verschluckt ein alleinstehendes `--`: vor dem inneren Akt der
 # Probe (bild schirm karte) setzt die Tuer ihn wieder (raum-halter.cjs `handZeile`). Was der Griff dort ins Abnahme-Buch und in den Blatt-Ort
 # schrieb, legt die Tuer hier ab (FRACHT-Zeile): `lande` und `mappe` an diesem Geraet sehen es.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
