@@ -708,6 +708,144 @@ function faltFinde(k) {
         },
     );
 }
+// DER AUFZUG ÜBER DIE JAHRE (A125): jeder Plan eines Orts stellt EINEN Aufzug an sein höchstes Haus (fachwerk `ortAusstattung`) —
+// die Frage „wo und wann steht er?“ ist eine Funktion aus Saat, Ort und Uhr: die Zellen der Heimat (stadt-core `siedlungsZelle`, der
+// Zell-Hash der Welt), je Ort seine Gegenwart (`gegenwartVon` wie fachwerk `dorfRegion`), je Gegenwart die Stufe (fachwerk `aufzugEpocheAmOrt`, wo die
+// Linie sie trägt). Gebaut wird nur der EINE Plan des besten Treffers (fachwerk `exportSettlement` im Faden wie im Spiel).
+// Quelle: Bellis/Strakosch 2010 (The Vertical Transportation Handbook, 4. Aufl.) — die sieben Stufen der Erde: Flaschenzug −25
+// (Vitruv) · Tretrad 1220 · Hydraulik 1846 (Armstrong) · Fangvorrichtung 1853 (Otis) · elektrisch 1880 (Siemens) · Treibscheibe
+// 1903 (Otis) · maschinenraumlos 1996 (Kone MonoSpace).
+const AUFZUG_ERDE = Object.freeze([
+    { stufe: "flaschenzug", ab: -25, quelle: "Vitruv, De architectura X" },
+    { stufe: "tretrad", ab: 1220, quelle: "Mont-Saint-Michel, Tretrad-Kran" },
+    { stufe: "hydraulik", ab: 1846, quelle: "Armstrong 1846, hydraulischer Kran" },
+    { stufe: "fang", ab: 1853, quelle: "Otis 1853, Fangvorrichtung" },
+    { stufe: "elektrisch", ab: 1880, quelle: "Siemens 1880, Mannheim" },
+    { stufe: "treibscheibe", ab: 1903, quelle: "Otis 1903, getriebeloser Treibscheibenantrieb" },
+    { stufe: "maschinenraumlos", ab: 1996, quelle: "Kone 1996, MonoSpace" },
+]);
+const AUFZUG_SUCHE = Object.freeze({ bis: 4000, ringe: [1000, 2000, 4000], anteil: 0.45, kachel: 0.3, uhr: 12 });
+// → Index der Erd-Stufe am Jahr (−1 vor Vitruv)
+const erdStufe = (jahr) => AUFZUG_ERDE.reduce((s, e, i) => (jahr >= e.ab ? i : s), -1);
+let WIRT = null;
+function aufzugWirt(root) {
+    if (!WIRT) WIRT = require(path.join(root, "scripts", "lib", "welt-boot.cjs")).fadenWieImSpiel({ three: true });
+    const [FW, SC, GW] = [WIRT.__fachwerkCore, WIRT.__stadtCore, WIRT.__gelaendeCore];
+    if (!FW || !SC || !GW || !FW.EPOCHEN || typeof FW.technikStand !== "function") throw new Error("ort --wo aufzug: der Faden trägt fachwerk (EPOCHEN · technikStand) · stadt-core · gelaende-core nicht");
+    return { FW, SC, GW, W: WIRT };
+}
+// DIE GEGENWART EINES ORTS (fachwerk `dorfRegion`, siedlung.K4): Jahr + Spanne der Epoche, die der Technik-Stand seiner Saat trägt,
+// verschoben um d aus demselben Strom wie `dorfWuerfel` (samenStromRoh · knuth(seed·613+29)); ohne Epoche der Wurf über das Klima
+function gegenwartVon(FW, sc, seed, epoche, klima) {
+    const rnd = sc.samenStromRoh(sc.samenOrt.knuth(Math.round(seed * 613 + 29)));
+    const E0 = epoche && epoche !== "gewuerfelt" ? FW.EPOCHEN[epoche] : null;
+    const leg0 = E0 ? FW.EPOCHEN[FW.epocheDerSaat(epoche, FW.technikStand(seed, E0.region).stand)] : null;
+    if (leg0) return { region: leg0.region, gegenwart: leg0.jahr + (((rnd() - 0.5) * 50) | 0) + leg0.spanne };
+    const region = FW.regionImKlima(rnd(), klima);
+    if (region === "antik") return { region, gegenwart: -150 + ((rnd() * 400) | 0) + 40 + ((rnd() * 90) | 0) };
+    let jahr = 880 + ((rnd() * 680) | 0);
+    const sp = rnd(), spanne = sp < 0.35 ? 20 + ((rnd() * 60) | 0) : sp < 0.75 ? 180 + ((rnd() * 300) | 0) : 500 + ((rnd() * 420) | 0); // prettier-ignore
+    if (region === "fernost" && jahr > 1500) jahr = 1050 + ((rnd() * 450) | 0);
+    return { region, gegenwart: jahr + spanne };
+}
+// (rein) der Anteil der Bildhöhe (fov 75°), den ein Ding von y0 bis y1 am Auge (x, ey, z) über dem Ding (tx, tz) füllt
+function hoehenAnteil(ey, d, y0, y1) {
+    return Math.min(1, Math.abs(Math.atan2(y1 - ey, d) - Math.atan2(y0 - ey, d)) / (SICHT.fov * RAD));
+}
+// Der Nerv `kachelHaelt` (A125): am gedruckten Treffer füllt der Umriss des Dings ≥ 30 % der Kachelhöhe — sonst die Zeile mit Ort,
+// Wert und Täter; O(1) auf dem Anteil, den die Pose ohnehin rechnet
+function kachelHaelt(wo, anteil) {
+    return anteil >= AUFZUG_SUCHE.kachel ? null : `NERV kachelHaelt: ort --wo ${wo} füllt ${f1(100 * anteil)} % < ${100 * AUFZUG_SUCHE.kachel} % der Kachelhöhe — Täter scripts/lib/werkbank-ort.cjs aufzugFinde`; // prettier-ignore
+}
+// → {welt, pose, mass, gilt, schwelle, sicht, tafel, uhr} — die Tafel Vorkommen je Zeit-Band × Ort-Band und der beste Treffer
+function aufzugFinde(k) {
+    const { FW, SC, GW, W } = aufzugWirt(k.root);
+    const L = GW.lageGrund(W.__samenCore.EINGANG, W.SimplexNoise);
+    const S = SC.SIEDLUNG, ws = W.__samenCore.EINGANG, klima = GW.ortKlima(L.ort), bau = L.ort.siedlung.bau; // prettier-ignore
+    const baut = (s) => (((s >>> 0 || 1) >>> 12) & 0xffff) / 65536 < bau;
+    const hash = (x, z) => {
+        const s = `${ws}:dorf:${x},${z}`;
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+        return h;
+    };
+    const M = new Map(), T = { segs: [], lebt: baut, fest: () => false }; // prettier-ignore
+    const stufeAm = typeof FW.aufzugEpocheAmOrt === "function" ? FW.aufzugEpocheAmOrt : null;
+    const orte = [];
+    const R = Math.ceil(AUFZUG_SUCHE.bis / S.cellM);
+    for (let cx = -R; cx <= R; cx++)
+        for (let cz = -R; cz <= R; cz++) {
+            const z = SC.siedlungsZelle(S, cx, cz, hash, M, T);
+            if (!z || !baut(z.seed)) continue;
+            const d = Math.hypot(z.x, z.z);
+            if (d > AUFZUG_SUCHE.bis) continue;
+            const seed = z.seed >>> 0 || 1, epoche = SC.siedlungsEpoche(seed); // prettier-ignore
+            const zt = gegenwartVon(FW, W.__samenCore, seed, epoche, klima);
+            orte.push({ cx, cz, x: z.x, z: z.z, d, seed, nH: z.nH, epoche, region: zt.region, jahr: zt.gegenwart, erde: erdStufe(zt.gegenwart), linie: stufeAm ? stufeAm(zt.gegenwart) : null }); // prettier-ignore
+        }
+    // DIE TAFEL: je Erd-Stufe (Zeit-Band) × Ort-Band die Zahl der Orte, deren Gegenwart in ihr liegt
+    const ringe = AUFZUG_SUCHE.ringe;
+    const tafel = [{ stufe: "vor Vitruv", ab: -Infinity, quelle: "kein Aufzug der Erde" }, ...AUFZUG_ERDE].map((e, i) => {
+        const hier = orte.filter((o) => o.erde === i - 1);
+        const n = ringe.map((r, j) => hier.filter((o) => o.d <= r && o.d > (j ? ringe[j - 1] : 0)).length);
+        const linie = stufeAm ? [...new Set(hier.map((o) => o.linie))].join("/") : null;
+        return { ...e, n, summe: hier.length, linie, jahre: hier.length ? `${Math.min(...hier.map((o) => o.jahr))}–${Math.max(...hier.map((o) => o.jahr))}` : "—" }; // prettier-ignore
+    });
+    // DER BESTE TREFFER: der nächste Ort, dessen Plan einen Aufzug trägt — die Pose frontal vor dem Schacht, vom Haus weg
+    const h = (x, z) => k.G.hoehe(k.heim, x, z, true);
+    for (const o of orte.slice().sort((a, b) => a.d - b.d).slice(0, 6)) {
+        const plan = FW.exportSettlement({ seed: o.seed, nH: o.nH, epoche: o.epoche, klima, hoehe: GW.hoehenRaster(L, o.x, o.z, FW.trasseRahmen(o.nH)) }); // prettier-ignore
+        const q = (plan.gegenstaende || []).find((g) => g && g.art === "aufzug");
+        if (!q) continue;
+        const mA = FW.aufzugMass(q.gestalt), H = mA.D.Ht; // prettier-ignore
+        const haus = plan.slots && plan.slots[q.slot];
+        const ziel = { x: o.x + q.x, z: o.z + q.z };
+        const g0 = h(ziel.x, ziel.z);
+        // die Richtung vom Haus weg (sonst die Normale der Tür, th des Stücks)
+        let ux = haus && Number.isFinite(haus.x) ? q.x - haus.x : Math.cos(q.th || 0), uz = haus && Number.isFinite(haus.z) ? q.z - haus.z : Math.sin(q.th || 0); // prettier-ignore
+        const ul = Math.hypot(ux, uz) || 1;
+        ux /= ul;
+        uz /= ul;
+        // der Abstand, an dem der Schacht AUFZUG_SUCHE.anteil der Bildhöhe füllt (Halbierung, rein)
+        let a = 2, b = 60; // prettier-ignore
+        for (let i = 0; i < 30; i++) {
+            const m = (a + b) / 2;
+            if (hoehenAnteil(g0 + SICHT.auge, m, g0, g0 + H) > AUFZUG_SUCHE.anteil) a = m;
+            else b = m;
+        }
+        const sperren = FW.planSperren(plan, 0, 0, 0.3);
+        const imHaus = (x, z) => sperren.some((p) => { const [dx, dz, c, s] = [x - o.x - p.cx, z - o.z - p.cz, Math.cos(p.phi), Math.sin(p.phi)]; return Math.abs(dx * c - dz * s) < p.ex && Math.abs(dx * s + dz * c) < p.ez && Math.hypot(x - ziel.x, z - ziel.z) > 1.5; }); // prettier-ignore
+        const ober = (x, z) => h(x, z) + (imHaus(x, z) ? 40 : 0);
+        const zielY = { x: ziel.x, y: g0 + H / 2, z: ziel.z };
+        const cam0 = { x: ziel.x + ux * a, z: ziel.z + uz * a };
+        const stand = (x, z) => (imHaus(x, z) ? NaN : h(x, z)); // das Auge steht nie in einem Haus
+        const s = poseFrei(stand, ober, cam0, zielY, (g) => g > L.waterLevel + 0.5, 90, [1, 0.85, 1.2]);
+        if (!s) continue;
+        const ey = h(s.x, s.z) + SICHT.auge;
+        const anteil = hoehenAnteil(ey, Math.hypot(s.x - ziel.x, s.z - ziel.z), g0, g0 + H);
+        const pose = `${s.x},+${SICHT.auge},${s.z}>${r1(ziel.x)},${r1(g0 + H / 2)},${r1(ziel.z)}`;
+        const stufe = stufeAm ? `Stufe der Linie ${o.linie}` : "die Linie trägt kein Stufen-Gesetz (fachwerk aufzugEpocheAmOrt fehlt, Leser A116)";
+        return {
+            welt: ws,
+            pose,
+            uhr: AUFZUG_SUCHE.uhr,
+            mass: `Ort ${o.cx},${o.cz} (Same ${o.seed}, ${o.nH} Häuser, ${o.region}, Gegenwart ${o.jahr}) · Aufzug ${f1(H)} m bei ${r1(ziel.x)},${r1(ziel.z)} · ${f1(Math.hypot(s.x - ziel.x, s.z - ziel.z))} m · Kachelhöhe ${f1(100 * anteil)} % · Erde ${o.erde >= 0 ? AUFZUG_ERDE[o.erde].stufe : "vor Vitruv"} · ${stufe}`, // prettier-ignore
+            gilt: () => anteil,
+            schwelle: AUFZUG_SUCHE.kachel,
+            sicht: () => sichtVerdeckt(ober, { x: s.x, y: ey, z: s.z }, zielY),
+            tafel: { zeilen: tafel, orte: orte.length, ringe, stufeAm: !!stufeAm },
+        };
+    }
+    return null;
+}
+// die Tafel als Zeilen: Zeit-Band × Ort-Band mit Anzahl, daneben das Band der Erde mit Quelle und Jahr
+function aufzugTafelZeilen(t) {
+    const kopf = `TAFEL aufzug · ${t.orte} Orte bis ${t.ringe[t.ringe.length - 1]} m · Ort-Band ${t.ringe.map((r, j) => `${j ? t.ringe[j - 1] : 0}–${r} m`).join(" | ")}`;
+    const z = t.zeilen.map((e) => `${e.stufe.padEnd(16)} ab ${String(e.ab === -Infinity ? "—" : e.ab).padStart(5)} | ${e.n.map((n) => String(n).padStart(3)).join(" | ")} | Σ ${String(e.summe).padStart(3)} · Gegenwart ${e.jahre} · Linie ${t.stufeAm ? e.linie || "—" : "LÜCKE"} · Erde: ${e.quelle}`); // prettier-ignore
+    const luecke = t.stufeAm ? null : "LÜCKE: die Linie baut jeden Aufzug als Homelift von heute, auch an Orten vor 1853 (Otis) — das Stufen-Gesetz fachwerk AUFZUG.EPOCHE_GESETZ liest Zeile A116";
+    return [kopf, ...z, ...(luecke ? [luecke] : [])];
+}
+
 // DIE GEGENSTÄNDE DER ENTWÜRFE (A92, artifacts/entwurf/<name>): je einer trägt genau EINE von drei Antworten — `ort` die
 // Bedingung, die ihn aus der Saat findet · `tat` die Saat trägt ihn nur als Tat, der Griff stellt ihn (`ding` die Ding-Art der
 // Seite für `schau --ziel`) · `kern` + `fehlt` kein Gesetz stellt ihn in die Welt, der Kern und die fehlende Funktion beim Namen.
@@ -722,7 +860,7 @@ const GEGENSTAND = Object.freeze({
     lebenslauf: { tat: "der Baum fällt im Brand (stamm/feld-brand.js), sein Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
     zerfall: { tat: "der Riss eines Tiers (stamm/kreatur-leben.js _kreaturFaellt → KADAVER) · schau --ziel tier", ding: "tier" },
     motorrad: { tat: "dsl spawn_studio motorrad (stamm/feld-dsl.js spawn_studio) · schau --ziel wagen", ding: "wagen" },
-    aufzug: { tat: "der Bau aufzug in der Werkstatt (stamm/bau-vorlagen.js aufzug) · schau --ziel bau", ding: "bau" },
+    aufzug: { ort: "aufzug" },
     erde: { tat: "reise 38 <länge> -152 (die Epoche zeitMa, stamm/feld-leben.js)" },
     jahreslauf: { tat: "schau <x> <z> --saison <jahreszeit> (die Welt-Uhr trägt das Jahr)" },
     wolken: { tat: `dsl '["weather",…]' (stamm/feld-dsl.js weather → wolken-core)` },
@@ -763,14 +901,15 @@ function ortFinde(wo, o = {}) {
     const ga = gegenstandAntwort(String(wo || "").trim());
     if (ga && ga.art !== "ort") throw Object.assign(new Absage(`ort --wo ${wo}: ${ga.text}`), { antwort: ga });
     const bed = ga ? ga.text : String(wo || "").trim();
-    const m = /^(steil|lager|eis|see|bucht|falte)(?::(\d+(?:[.,]\d+)?))?$/.exec(bed);
+    const m = /^(steil|lager|eis|see|bucht|falte|aufzug)(?::(\d+(?:[.,]\d+)?))?$/.exec(bed);
     if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see · falte, der Gegenstand ${Object.keys(GEGENSTAND).join(" · ")}`);
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
-    if (!["see", "falte"].includes(art) && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
+    if (!["see", "falte", "aufzug"].includes(art) && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
     const such = { ab: o.ab != null ? o.ab : SUCHE.ab, bis: o.bis != null ? o.bis : SUCHE.bis };
     let f;
-    if (art === "falte") f = faltFinde(k);
+    if (art === "aufzug") f = aufzugFinde(k);
+    else if (art === "falte") f = faltFinde(k);
     else if (art === "steil") f = steilFinde(k, N, such);
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
@@ -783,7 +922,7 @@ function ortFinde(wo, o = {}) {
     if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" || art === "falte" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
     f.wert = ortHaelt(wo, f);
     const s = sichtHaelt(wo, f.sicht());
-    return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0 };
+    return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0, tafel: f.tafel || null, uhr: f.uhr ?? null }; // prettier-ignore
 }
 
 function ortBefehl(argv, { selbsttestEnde }) {
@@ -836,6 +975,7 @@ function ortBefehl(argv, { selbsttestEnde }) {
         zeilen.push(`ANTWORTEN: ${antw} von ${namen.length} Gegenständen · über 10 s (Nielsen 1993): ${langsam.join(" · ") || "keiner"}`);
         if (langsam.length) fehler.push(`über 10 s je Suche: ${langsam.join(" · ")}`);
         if (!sucheHaelt("probe", SUCHE_MS + 1) || sucheHaelt("probe", 500)) fehler.push("der Nerv sucheHaelt: provoziert still oder unberührt laut");
+        if (!kachelHaelt("probe", 0.1) || kachelHaelt("probe", 0.5)) fehler.push("der Nerv kachelHaelt: provoziert still oder unberührt laut");
         // der Nerv sichtHaelt: eine Wand zwischen Auge und Ziel feuert, die offene Ebene schweigt
         const wand = (x) => (x > 10 && x < 12 ? 30 : 0);
         let sf = false, ss = true; // prettier-ignore
@@ -891,10 +1031,10 @@ function ortBefehl(argv, { selbsttestEnde }) {
     const ga = gegenstandAntwort(wo);
     if (ga && ga.art !== "ort") return console.log(`${ga.art === "tat" ? "TAT" : "KEIN GESETZ"} ${wo}: ${ga.text}`);
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
-    console.log(`Welt ${r.welt} · Pose ${r.pose}`);
+    if (r.tafel) for (const z of aufzugTafelZeilen(r.tafel)) console.log(z);
+    console.log(`Welt ${r.welt} · Pose ${r.pose}${r.uhr != null ? ` · Uhr ${r.uhr}` : ""}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
-    const nerv = sucheHaelt(wo, r.ms);
-    if (nerv) console.log(nerv);
+    for (const nerv of [sucheHaelt(wo, r.ms), r.tafel ? kachelHaelt(wo, r.wert) : null]) if (nerv) console.log(nerv);
 }
 
 module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, sichtWiderspruch, buchtHub };
