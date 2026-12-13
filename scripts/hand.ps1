@@ -12,6 +12,20 @@
 $baum = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $port = if ($env:WERKBANK_HAND) { [int]$env:WERKBANK_HAND } else { 4312 }
 $argv = @($args | ForEach-Object { [string]$_ })
+# DAS PLUS DER POSE (platz3 A92, Fund bee3c417da): PowerShell liest ein nacktes `+1.6` als Zahl 1.6 - die Hoehe ueber dem Boden
+# (werkbank-starte.cjs `boden`) kam absolut an, die Kamera stand 68 m unter dem Hang und blickte steil hinauf. Das rohe Wort steht im
+# Aufruf: jede Zahl unter den Argumenten nimmt den Text ihres Elements aus dem Parser der Zeile (das verschluckte `--` zaehlt nicht mit)
+$zeile = $MyInvocation.Line
+if ($zeile -and @($args | Where-Object { $_ -is [ValueType] }).Count) {
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($zeile, [ref]$null, [ref]$null)
+    $aufruf = @($ast.FindAll({ param($a) $a -is [System.Management.Automation.Language.CommandAst] -and $a.CommandElements[0].Extent.Text -match 'hand\.ps1' }, $true))
+    if ($aufruf.Count -eq 1) {
+        $roh = @($aufruf[0].CommandElements | Select-Object -Skip 1 | Where-Object { $_.Extent.Text -ne '--' })
+        if ($roh.Count -eq $args.Count) {
+            for ($i = 0; $i -lt $args.Count; $i++) { if ($args[$i] -is [ValueType]) { $argv[$i] = $roh[$i].Extent.Text.Trim("'", '"') } }
+        }
+    }
+}
 # DER BAUM REIST MIT: jeder Griff mit Beleg oder Dateien traegt die Basis seines Baums an der Linie und den ganzen Diff gegen sie
 # (die Tuer rechnet ihn, raum-halter.cjs `handEigenes`, A24a 10.12.) - hier reist nur der Griff.
 # (platz3, A22b) die Griffe des Stands rechnen im Faden des Waechters: die Sitzung dieser Shell reist mit (raum-halter.cjs HAND.env)

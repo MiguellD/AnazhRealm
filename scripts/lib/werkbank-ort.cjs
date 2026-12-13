@@ -96,7 +96,7 @@ const SICHT = { fov: 75, aspekt: 16 / 9, nx: 16, ny: 9, schritt: 1, nah: 0.75, r
 const DREH = [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120, 180];
 
 // → {verdeckt ∈ [0,1], treffer} für das Auge `cam` {x,y,z} und den Gegenstand `ziel` {x,y,z} über der Höhe h(x,z)
-function sichtVerdeckt(h, cam, ziel) {
+function sichtVerdeckt(h, cam, ziel, abbruch = false) {
     const dx = ziel.x - cam.x, dy = ziel.y - cam.y, dz = ziel.z - cam.z; // prettier-ignore
     const D = Math.hypot(dx, dy, dz), Dh = Math.hypot(dx, dz); // prettier-ignore
     if (!(D > SICHT.rand)) return { verdeckt: 0, treffer: 0 };
@@ -105,6 +105,9 @@ function sichtVerdeckt(h, cam, ziel) {
         const f = s / D;
         if (h(cam.x + dx * f, cam.z + dz * f) > cam.y + dy * f) treffer++;
     }
+    // `abbruch` (A92): die Suche fragt nur „frei?“ — ein Treffer oder mehr als die Schwelle verdeckt entscheidet ohne den Rest der Strahlen
+    if (abbruch && treffer) return { verdeckt: 1, treffer };
+    const zuBis = abbruch ? SICHT.schwelle * SICHT.nx * SICHT.ny : Infinity;
     const fx = dx / D, fy = dy / D, fz = dz / D; // prettier-ignore
     const rl = Math.hypot(fx, fz) || 1;
     const rx = -fz / rl, rz = fx / rl; // prettier-ignore
@@ -125,7 +128,7 @@ function sichtVerdeckt(h, cam, ziel) {
             if (vy < 0 || vh < 1e-6) continue;
             for (let s = SICHT.schritt; s * vh < weit; s += SICHT.schritt) {
                 if (h(cam.x + vx * s, cam.z + vz * s) >= cam.y + vy * s) {
-                    zu++;
+                    if (++zu > zuBis) return { verdeckt: zu / (SICHT.nx * SICHT.ny), treffer };
                     break;
                 }
             }
@@ -136,16 +139,18 @@ function sichtVerdeckt(h, cam, ziel) {
 
 // Die Pose rückt um den Gegenstand (Drehung × Abstand), bis die Sicht frei ist: 0 Treffer, verdeckt ≤ 5 %; das Auge steht, wo
 // `trocken(grund)` gilt, auf dem GEDRUCKTEN (gerundeten) Punkt → {x, z, verdeckt, treffer, drehung, abstand, vorher} | null
-function poseFrei(h, cam0, ziel, trocken) {
+// `kegel` (A92): die größte Drehung aus der Richtung von cam0 — eine Wand steht frontal, nie gestreift (C14: −90° ×0,7)
+function poseFrei(h, cam0, ziel, trocken, kegel = 180, abstaende = [1, 0.7, 1.4]) {
     const ox = cam0.x - ziel.x, oz = cam0.z - ziel.z; // prettier-ignore
     const r0 = Math.hypot(ox, oz), a0 = Math.atan2(oz, ox); // prettier-ignore
     let vorher = null;
-    for (const k of [1, 0.7, 1.4]) {
+    for (const k of abstaende) {
         for (const w of DREH) {
+            if (Math.abs(w) > kegel) continue;
             const x = r1(ziel.x + r0 * k * Math.cos(a0 + w * RAD)), z = r1(ziel.z + r0 * k * Math.sin(a0 + w * RAD)); // prettier-ignore
             const g = h(x, z);
             if (!trocken(g)) continue;
-            const s = sichtVerdeckt(h, { x, y: g + SICHT.auge, z }, ziel);
+            const s = sichtVerdeckt(h, { x, y: g + SICHT.auge, z }, ziel, !!vorher);
             if (!vorher && k === 1 && w === 0) vorher = s;
             if (s.treffer === 0 && s.verdeckt <= SICHT.schwelle) return Object.assign(s, { x, z, drehung: w, abstand: k, vorher });
         }
@@ -161,6 +166,15 @@ function sichtHaelt(wo, s) {
 }
 const sichtWort = (s) => `Sicht frei: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
 
+// DIE WAND IM BILD (A92, C14): das Auge steht frontal — höchstens 45° aus der Normalen der Wand (Jaud et al. 2019, Steilküste: das
+// beste Aufnahme-Band liegt zwischen frontal und 45° Neigung) — und so nah, dass eine Wand von 8 m ein Drittel der Bildhöhe füllt
+const WAND = Object.freeze({ kegel: 45, ab: 15, abstaende: [1, 0.7, 0.5, 1.4] });
+// (rein) der Anteil der Bildhöhe (fov 75°), den die Wand vom Fuß bis zum Kopf am Auge der Pose s überspannt
+function wandAnteil(h, s, m) {
+    const y = h(s.x, s.z) + SICHT.auge;
+    const w = (p) => Math.atan2(p.y - y, Math.hypot(p.x - s.x, p.z - s.z));
+    return Math.min(1, Math.abs(w(m.kopf) - w(m.fuss)) / (SICHT.fov * RAD));
+}
 // `at` (A92): dieselbe Suche an einer anderen Lage — L die Lage, (cx, cz) die Mitte der Ringe, welt ihre Saat, `passt(ziel)`
 // die Bedingung des Gegenstands an der Wand, `gilt(ziel)`/`schwelle` sein Nerv, `vorn` sein Maß vor dem der Stufe
 function steilFinde(k, N, o, at = {}) {
@@ -183,22 +197,23 @@ function steilFinde(k, N, o, at = {}) {
             if (!(Math.abs(h(x1, z1) - h0) >= grob)) continue;
             const m = steilMass(G, L, (x + x1) / 2, (z + z1) / 2);
             if (!(m.hoch >= N) || !(m.fuss.y > L.waterLevel + 1)) continue;
-            const ab = Math.max(25, 1.2 * m.hoch); // die ganze Wand im Bild: der Abstand wächst mit ihrer Höhe (fov 75 °)
+            const ab = Math.max(WAND.ab, 1.2 * m.hoch); // die ganze Wand im Bild: der Abstand wächst mit ihrer Höhe (fov 75 °)
             const ziel = { x: r1((m.fuss.x + m.kopf.x) / 2), y: r1((m.fuss.y + m.kopf.y) / 2), z: r1((m.fuss.z + m.kopf.z) / 2) };
             if (at.passt && !at.passt(ziel, h)) continue;
             const cam0 = { x: r1(m.fuss.x - m.u.x * ab), z: r1(m.fuss.z - m.u.z * ab) };
             // vorher: die Pose vor A59 (nur der Abstand) an der ERSTEN Wand — dieselbe Bedingung für das Soll-Ist
             if (!erste) erste = sichtVerdeckt(h, { x: cam0.x, y: h(cam0.x, cam0.z) + SICHT.auge, z: cam0.z }, ziel);
-            const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5);
-            if (!s) continue; // keine freie Pose um diese Wand — die nächste
+            const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5, WAND.kegel, WAND.abstaende);
+            if (!s) continue; // keine freie Pose vor dieser Wand — die nächste
             s.vorher = erste;
+            const motiv = wandAnteil(h, s, m);
             return {
                 welt: at.welt || k.EINGANG,
                 pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
                 gilt: at.gilt ? () => at.gilt(ziel, h) : () => steilMass(G, L, ziel.x, ziel.z).hoch,
                 sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
                 schwelle: at.schwelle != null ? at.schwelle : N,
-                mass: `${at.vorn ? at.vorn(ziel, h) + " · " : ""}Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · ${Math.round(Math.hypot(ziel.x - cx, ziel.z - cz))} m von ${at.von || "der Heimat"} · ${sichtWort(s)}`,
+                mass: `${at.vorn ? at.vorn(ziel, h) + " · " : ""}Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · frontal ${Math.abs(s.drehung)}° ≤ ${WAND.kegel}° zur Normalen, die Wand füllt ${Math.round(100 * motiv)} % der Bildhöhe · ${Math.round(Math.hypot(ziel.x - cx, ziel.z - cz))} m von ${at.von || "der Heimat"} · ${sichtWort(s)}`,
             };
         }
     }
