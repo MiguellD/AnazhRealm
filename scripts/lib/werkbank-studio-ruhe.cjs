@@ -906,6 +906,15 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
         let sichtbar = 0;
         for (const sz of szenen) sz.traverse((o) => o.visible && ((o.userData && o.userData.himmel) || o === kup) && sichtbar++);
         zu = { himmelAus: himmel.length, himmelSichtbar: sichtbar, grund: true, far: +K.far.toPrecision(4), motiv: buehne.motiv, r: buehne.r, ...(schaerfeZu ? { schaerfe: schaerfeZu } : {}) }; // prettier-ignore
+        // DER DURCHLASS DER KRONE (A89 Gobo): die Lochkamera-Flecken des Entwurfs als Faktor der Sonne der Bühne (huelle goboDerSonne,
+        // Grebe-Ellis & Quick 2026: D = h/108) — nur für diese Abzüge an, danach genau 1
+        const G = B && B.gobo, gb = buehne.gobo; // prettier-ignore
+        if (G && gb) {
+            [G.an.value, G.kreis.value, G.dicht.value, G.zelle.value, G.saat.value] = [1, 1 / (2 * gb.krone), gb.dicht, gb.zelle, gb.saat || 0];
+            G.hoch.value.set(gb.hoch[0], gb.hoch[1]);
+            grundAlt.push(() => (G.an.value = 0));
+            zu.gobo = true;
+        }
     }
     let alt = null, n = 0, bild = null; // prettier-ignore
     try {
@@ -919,6 +928,7 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
         alt = d;
         await takt();
     }
+    if (zu && zu.gobo === true) zu.gobo = B.gobo.stand();
     } finally {
         for (const o of geschw) o.visible = true;
         for (const o of himmel) o.visible = true;
