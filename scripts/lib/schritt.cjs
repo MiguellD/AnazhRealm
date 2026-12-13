@@ -1607,11 +1607,15 @@ function sollGleich(x, y, mutante = null) {
 // als Anfang des anderen (`wirku` ↔ `wirkung`)
 const K_LEER = new Set(["gleich", "nicht", "einer", "seite", "zeile", "durch", "unter", "ueber", "keine", "jeder", "allen"]);
 const kWorte = (s) => String(s == null ? "" : s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !K_LEER.has(w)); // prettier-ignore
-function forderungOhneK(s, Z = null, mutante = null) {
-    // (platz1 A99) ohne Pflichtenheft ist die ZAHL des Stempels die Forderung: „<Größe> | <vorher> → <Soll>“
+// (platz1 A99) ohne Pflichtenheft ist die ZAHL des Stempels die Forderung: „<Größe> | <vorher> → <Soll>“ — EIN Leser für `forderungOhneK`
+// und `forderungUngezaehlt` (A99b: der zweite las `s.blaetter.I` allein und stürzte am Lauf mit Stempel ohne I)
+function forderungBlatt(s) {
     const E = s && s.blaetter && s.blaetter.E;
     const st = E && E.art === "stempel" && Array.isArray(E.zahl) ? { zeilen: [["M", E.zahl[0], String(zeichenHeil(E.zahl[1])).split("→").pop().trim()]] } : null; // prettier-ignore
-    const I = (s && s.blaetter && s.blaetter.I) || st;
+    return (s && s.blaetter && s.blaetter.I) || st;
+}
+function forderungOhneK(s, Z = null, mutante = null) {
+    const I = forderungBlatt(s);
     if (mutante === "Forderung blind" || !I || !Array.isArray(I.zeilen)) return [];
     // nur eine GEMESSENE Zeile deckt (Soll, vorher und nachher als Zahl, `richtungK`) — „ohne Sprosse | Rot zuerst, OMEN-Ladeschirm“ nie
     const Zs = (Z || ((s.blaetter.K && s.blaetter.K.zeilen) || [])).filter(Array.isArray);
@@ -1785,7 +1789,7 @@ const nennt = (x, y) => { const [p, q] = [kNorm(x), kNorm(y)]; return (!!p && !!
 function forderungUngezaehlt(s, Z = null, mutante = null) {
     const namen = forderungOhneK(s, Z, mutante);
     if (!namen.length) return [];
-    const I = s.blaetter.I.zeilen.filter((z) => Array.isArray(z) && z[0] === "M");
+    const I = forderungBlatt(s).zeilen.filter((z) => Array.isArray(z) && z[0] === "M");
     const Zs = (Z || ((s.blaetter.K && s.blaetter.K.zeilen) || [])).filter((z) => Array.isArray(z) && !OHNE_SPROSSE.test(String(z[0] || "").trim())); // prettier-ignore
     return namen.map((name) => {
         const m = I.find((z) => String(z[1]) === name) || ["M", name, ""];
@@ -1952,9 +1956,10 @@ const LUECKE_GRIFF = Object.freeze([
     // (platz3, A18) die Serie der Achse des Gegenstands: der Griff je Achse steht EINMAL, in scripts/lib/mappe.cjs ACHSEN (`serieGriff`)
     [/Serie der Achse|Sprung der Uhr|NERV der Serie/, (x) => require("./mappe.cjs").serieGriff(x)],
     [/Werktisch/, "`schritt P --blatt \"Tausch-Ort | … | *<das Studio oder der Werktisch aus Zeile 2 des Briefs>\"`"],
-    [/STÜTZE/, "`schritt I --blatt \"… ; Q <Autor Jahr> | <Zahl mit Einheit>\"`"],
+    // (platz1, A99b) Ort, Zahl und Q trägt der Stempel E — der Griff nennt ihn, nie mehr I oder die fünf Zeilen des Briefs
+    [/STÜTZE/, "der Stempel `schritt E --blatt \"… ; Q | <Autor Jahr> | <Zahl mit Einheit> ; …\"`"],
     [/^fehlt: (I|P|E) /, "`schritt <B> --blatt \"…\"` nachreichen"],
-    [/Ort und Zahl/, "Zeile 5 des Briefs (`brief … --fuenf <datei>`)"],
+    [/Ort und Zahl/, `der Stempel \`schritt E "<Satz>" --blatt "${STEMPEL_FORM}"\``],
 ]);
 const SERIE_ZEUGE = /Serie der Achse|Sprung der Uhr|NERV der Serie/;
 // (platz3, A33) der Griff folgt dem SOLL der Lücke, nie ihrem IST: das IST (mappe.cjs LUECKE_IST) trägt fremden Text, der ein Wort
