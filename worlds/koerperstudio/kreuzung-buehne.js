@@ -37,7 +37,7 @@ const fbm = Fn(([p0]) => { let s = float(0), a = 0.5, p = p0; for (let i = 0; i 
 // ================================================================ die Uniforms des Entwurfs (setCommon)
 const SUNV = new THREE.Vector3(), uSun = uniform(SUNV);
 const uSunCol = vec3(4.4, 3.35, 2.25), uSkyA = vec3(0.25, 0.32, 0.47), uGndA = vec3(0.36, 0.31, 0.26), uFog = vec3(0.55, 0.6, 0.66), uFogK = float(0.0026);
-const uTime = uniform(0), uShTex = 1 / 4096, uLVP = uniform(new THREE.Matrix4()), uCam = cameraPosition;
+const uTime = uniform(0), uShTex = uniform(1 / 4096), uLVP = uniform(new THREE.Matrix4()), uCam = cameraPosition;
 const uVP = cameraProjectionMatrix.mul(cameraViewMatrix);
 
 // ================================================================ FCOMMON
@@ -51,7 +51,7 @@ function shadowAt(P, N) {
   // (WebGPU legt die Tiefen-Textur mit v nach unten ab — ohne die Spiegelung fiel jeder Schatten seitenverkehrt)
   const px = q.x.mul(0.5).add(0.5), py = WEBGPU ? float(0.5).sub(q.y.mul(0.5)) : q.y.mul(0.5).add(0.5), pz = WEBGPU ? q.z : q.z.mul(0.5).add(0.5);
   let s = float(0);
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) s = s.add(texture(shRT.depthTexture, vec2(px.add(i * uShTex * 1.2), py.add(j * uShTex * 1.2))).compare(pz.sub(0.00012)));
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) s = s.add(texture(shRT.depthTexture, vec2(px.add(uShTex.mul(i * 1.2)), py.add(uShTex.mul(j * 1.2)))).compare(pz.sub(0.00012)));
   const aus = px.lessThan(0).or(py.lessThan(0)).or(px.greaterThan(1)).or(py.greaterThan(1)).or(pz.greaterThan(1));
   return select(aus, float(1), s.div(9));
 }
@@ -400,6 +400,31 @@ function bauen(adresse) {
   mG.instanceCount = N;
   const mensch = new THREE.Mesh(mG, personStoff(false));
   M.mensch = { mesh: mensch, tief: personStoff(true), schatten: true };
+  // DIE FERNE: die Menschen lesen ihre Instanzen aus eigenen Puffern, je Bild nach Bildhöhe geteilt (`teile`) — der nahe Leib ist PM, der
+  // ferne `fernLeib(PM)`; die Flecken lesen weiter alle N aus iPosA/ist
+  ST0 = new Float32Array(S.ST);
+  const leib = (P, o) => {
+    const G = new THREE.InstancedBufferGeometry(), vb = new THREE.InterleavedBuffer(P.A, 8);
+    G.setAttribute('position', new THREE.InterleavedBufferAttribute(vb, 3, 0)); G.setAttribute('aLocal', new THREE.InterleavedBufferAttribute(vb, 4, 0));
+    G.setAttribute('aNormal', new THREE.InterleavedBufferAttribute(vb, 4, 4)); G.setIndex(new THREE.BufferAttribute(P.I, 1));
+    const pos = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); pos.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iPos', pos);
+    const st = new THREE.InstancedInterleavedBuffer(new Float32Array(N * 24), 24); st.setUsage(THREE.DynamicDrawUsage);
+    ['iBody', 'iGait', 'iEx', 'iTop', 'iBot', 'iSkin'].forEach((nm, k) => G.setAttribute(nm, new THREE.InterleavedBufferAttribute(st, 4, k * 4)));
+    G.instanceCount = o ? N : 0; return { G, pos, st };
+  };
+  const PF = fernLeib(PM);
+  NAH = leib(PM, true); FERN = leib(PF, false);
+  // der Schatten-Leib: alle N in der Reihenfolge des Entwurfs (iPosA/ist wie die Flecken) mit dem fernen Leib — nur im Schatten-Durchgang,
+  // wenn `SCHNITT.schattenFern` (eine Figur deckt in der Schatten-Karte nur wenige Texel)
+  const sG = new THREE.InstancedBufferGeometry(), svb = new THREE.InterleavedBuffer(PF.A, 8);
+  sG.setAttribute('position', new THREE.InterleavedBufferAttribute(svb, 3, 0)); sG.setAttribute('aLocal', new THREE.InterleavedBufferAttribute(svb, 4, 0));
+  sG.setAttribute('aNormal', new THREE.InterleavedBufferAttribute(svb, 4, 4)); sG.setIndex(new THREE.BufferAttribute(PF.I, 1));
+  ['iPos', 'iBody', 'iGait', 'iEx', 'iTop', 'iBot', 'iSkin'].forEach((nm) => sG.setAttribute(nm, mG.getAttribute(nm)));
+  sG.instanceCount = N;
+  mensch.geometry = NAH.G;
+  const fernMesh = new THREE.Mesh(FERN.G, M.mensch.mesh.material);
+  M.fern = { mesh: fernMesh, tief: M.mensch.tief, schatten: true, geteilt: true };
+  M.schattenLeib = { mesh: new THREE.Mesh(sG, M.mensch.tief), tief: M.mensch.tief, schatten: true, geteilt: true };
   const fG = new THREE.InstancedBufferGeometry(); const qd = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
   attr(fG, 'position', new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1]), 3); attr(fG, 'aC', new Float32Array(qd), 2);
   fG.setAttribute('iPos', iPosA); fG.setAttribute('iBody', iBodyA); fG.instanceCount = N;
@@ -408,7 +433,51 @@ function bauen(adresse) {
   for (const k in M) { const o = M[k]; o.voll = o.mesh.material; o.mesh.frustumCulled = false; o.mesh.matrixAutoUpdate = false; scene.add(o.mesh); }
   scene.backgroundNode = himmel;
 }
-function abraeumen() { for (const k in M) { const o = M[k]; scene.remove(o.mesh); o.mesh.geometry.dispose(); o.voll && o.voll.dispose(); o.tief && o.tief.dispose(); delete M[k]; } }
+function abraeumen() { for (const k in M) { const o = M[k]; scene.remove(o.mesh); o.mesh.geometry.dispose(); if (!o.geteilt) { o.voll && o.voll.dispose(); o.tief && o.tief.dispose(); } delete M[k]; } }
+// DER FERNE LEIB (rein, aus dem nahen abgeleitet — keine zweite Gestalt): jeder Teil von buildPerson ist eine Folge von Ringen zu `seg`
+// Ecken; jede zweite Ecke eines Rings (ab 6) fällt auf ihre Vorgängerin, bei Teilen mit ≥ 8 Ringen auch jeder zweite Ring (der letzte
+// bleibt); entartete Dreiecke fallen, die Ecken werden dicht neu gezählt → { A, I, tris }
+function fernLeib(P) {
+  const A = P.A, n = A.length / 8, ziel = new Int32Array(n);
+  const winkel = (k) => Math.atan2(A[k * 8 + 2], A[k * 8]);
+  for (let a = 0; a < n; ) {
+    let e = a; while (e < n && A[e * 8 + 7] === A[a * 8 + 7]) e++;
+    const w0 = winkel(a); let seg = 1;
+    while (a + seg < e && Math.abs(Math.atan2(Math.sin(winkel(a + seg) - w0), Math.cos(winkel(a + seg) - w0))) > 1e-4) seg++;
+    const ringe = Math.round((e - a) / seg);
+    for (let k = a; k < e; k++) {
+      const r = Math.floor((k - a) / seg), s = (k - a) % seg;
+      const s2 = seg >= 6 ? s - (s % 2) : s, r2 = ringe >= 8 && r < ringe - 1 ? r - (r % 2) : r;
+      ziel[k] = a + r2 * seg + s2;
+    }
+    a = e;
+  }
+  const neu = new Int32Array(n).fill(-1), A2 = [], I2 = [];
+  for (let t = 0; t < P.I.length; t += 3) {
+    const i = ziel[P.I[t]], j = ziel[P.I[t + 1]], k = ziel[P.I[t + 2]];
+    if (i === j || j === k || i === k) continue;
+    for (const v of [i, j, k]) { if (neu[v] < 0) { neu[v] = A2.length / 8; for (let q = 0; q < 8; q++) A2.push(A[v * 8 + q]); } I2.push(neu[v]); }
+  }
+  return { A: new Float32Array(A2), I: new Uint16Array(I2), tris: I2.length / 3 };
+}
+// DIE TEILUNG je Bild: Bildhöhe einer Figur von 1,7 m in Pixeln (Tiefe entlang der Blickachse); darunter `SCHNITT.fern` trägt sie den
+// fernen Leib. Bei fern = 0 tragen alle in der Reihenfolge des Entwurfs den nahen — dasselbe Bild wie ohne Teilung
+let ST0 = null, NAH = null, FERN = null;
+function teile() {
+  const DY = S.DY, e = camera.matrixWorldInverse.elements, f = h0 / (2 * Math.tan((camera.fov * Math.PI) / 360)), g = SCHNITT.fern;
+  const nP = NAH.pos.array, nS = NAH.st.array, fP = FERN.pos.array, fS = FERN.st.array;
+  let a = 0, b = 0;
+  for (let i = 0; i < N; i++) {
+    const x = DY[i * 4], z = DY[i * 4 + 1], tiefe = -(e[2] * x + e[6] * 0.9 + e[10] * z + e[14]);
+    const fern = g > 0 && (1.7 * f) / Math.max(tiefe, 0.1) < g;
+    const P = fern ? fP : nP, Sx = fern ? fS : nS, j = fern ? b++ : a++;
+    for (let q = 0; q < 4; q++) P[j * 4 + q] = DY[i * 4 + q];
+    for (let q = 0; q < 24; q++) Sx[j * 24 + q] = ST0[i * 24 + q];
+  }
+  NAH.G.instanceCount = a; FERN.G.instanceCount = b;
+  NAH.pos.needsUpdate = FERN.pos.needsUpdate = true; NAH.st.needsUpdate = FERN.st.needsUpdate = true;
+  M.fern.mesh.visible = b > 0;
+}
 function blick() {
   const c = S.camPos(); camera.position.set(c[0], c[1], c[2]); camera.up.set(0, 1, 0); camera.lookAt(S.TGT[0], S.TGT[1], S.TGT[2]);
   camera.aspect = w0 / h0; camera.coordinateSystem = R.coordinateSystem; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
@@ -416,10 +485,25 @@ function blick() {
   shCam.coordinateSystem = R.coordinateSystem; shCam.updateProjectionMatrix(); shCam.updateMatrixWorld(true);
   uLVP.value.multiplyMatrices(shCam.projectionMatrix, shCam.matrixWorldInverse);
 }
+// DIE SCHNITTE DER KOSTEN (je mit Zahl am Bild): Schatten-Kante in Texeln, Abtastung des Hauptbilds, die Ferne (Bildhöhe in Pixeln,
+// unter der eine Figur den fernen Leib trägt; 0 = jede den vollen)
+// Gemessen 13.12. (Radeon RDNA3, 2560×1440, GPU-Zeitstempel der Durchgänge, Paar gegen den Entwurf live): voll 16,2 ms · 2,35/2,39/2,20 —
+// Schatten-Leib fern −0,7 ms · +0,27 · Schatten 2048 mit Kern in Welt-Maß −1,7 ms · 2,99 · Abtastung 1 −2,1 ms · 2,95, Kanten > 24 ×4 (fällt
+// nicht: die Kanten der Menge flimmern) · fern 60 px: 110 Figuren, kein messbarer Gewinn (in diesem Blick ist keine Figur 20 px hoch)
+const SCHNITT = { schatten: 2048, abtast: 4, fern: 0, kern: 4096, schattenFern: true };
+window.kreuzungSchnitt = function (o = {}) {
+  Object.assign(SCHNITT, o);
+  if (shRT.width !== SCHNITT.schatten) shRT.setSize(SCHNITT.schatten, SCHNITT.schatten);
+  // (der Kern der weichen Kante bleibt in Welt-Maß, wenn `kern` die Texel des Entwurfs nennt: 1,2 Texel von 4096)
+  uShTex.value = 1 / (SCHNITT.kern || SCHNITT.schatten);
+  if (RT && RT.samples !== SCHNITT.abtast) { const w = RT.width, h = RT.height; RT.dispose(); RT = null; ziele(w, h); }
+  return { ...SCHNITT };
+};
+window.kreuzungSchnitt(); // (die Schatten-Karte und ihr Kern nach SCHNITT, schon vor dem ersten Bild)
 function ziele(w, h) {
   if (RT && RT.width === w && RT.height === h) return;
   [RT, B1, B2].forEach((t) => t && t.dispose());
-  RT = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true });
+  RT = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: SCHNITT.abtast, depthBuffer: true });
   B1 = new THREE.RenderTarget(w >> 2, h >> 2, { type: THREE.HalfFloatType, depthBuffer: false });
   B2 = new THREE.RenderTarget(w >> 2, h >> 2, { type: THREE.HalfFloatType, depthBuffer: false });
   for (const t of [RT, B1, B2]) { t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false; }
@@ -429,15 +513,18 @@ function schritt(dt) { simT += dt; S.stepCrowd(dt, simT); }
 // das Bild des Entwurfs: Schatten → Hauptbild (HDR, MSAA 4) → Bloom → Komposit auf den Schirm
 let zeichenAufrufe = 0, dreiecke = 0;
 function zeichne() {
-  iPosA.array.set(S.DY); iPosA.needsUpdate = true; uTime.value = simT;
+  iPosA.array.set(S.DY); iPosA.needsUpdate = true; uTime.value = simT; teile();
   const info = R.info; info.autoReset = false; info.reset();
   // Schatten: Häuser (nur die nahen NEARB), Dinge, Menschen — beidseitig, Versatz 1,5 / 3
   scene.backgroundNode = null; M.boden.mesh.visible = false; M.fleck.mesh.visible = false;
-  for (const k of ['haus', 'ding', 'mensch']) { const o = M[k]; o.mesh.material = o.tief; o.tief.polygonOffset = true; o.tief.polygonOffsetFactor = 1.5; o.tief.polygonOffsetUnits = 3; }
+  for (const k of ['haus', 'ding', 'mensch', 'fern', 'schattenLeib']) { const o = M[k]; o.mesh.material = o.tief; o.tief.polygonOffset = true; o.tief.polygonOffsetFactor = 1.5; o.tief.polygonOffsetUnits = 3; }
   M.haus.mesh.geometry.setDrawRange(0, NEARB);
+  const sf = !!SCHNITT.schattenFern, fernSicht = M.fern.mesh.visible;
+  M.schattenLeib.mesh.visible = sf; if (sf) M.mensch.mesh.visible = M.fern.mesh.visible = false;
   R.setRenderTarget(shRT); R.setClearColor(0x000000, 1); R.clear(); R.render(scene, shCam);
   M.haus.mesh.geometry.setDrawRange(0, Infinity);
-  for (const k of ['haus', 'ding', 'mensch']) M[k].mesh.material = M[k].voll;
+  M.schattenLeib.mesh.visible = false; M.mensch.mesh.visible = true; M.fern.mesh.visible = fernSicht;
+  for (const k of ['haus', 'ding', 'mensch', 'fern']) M[k].mesh.material = M[k].voll;
   M.boden.mesh.visible = true; M.fleck.mesh.visible = true; scene.backgroundNode = himmel;
   // Hauptbild
   R.setRenderTarget(RT); R.clear(); R.render(scene, camera);
@@ -542,6 +629,23 @@ window.kreuzungPaarSchirm = async function (o = {}) {
 };
 window.kreuzungStueck = (i, n) => window.__kreuzungBlatt.slice(i * n, (i + 1) * n);
 // DIE KOSTEN: Dreiecke und Aufrufe je Bild (Schatten eingeschlossen), ms je Bild bis die GPU fertig ist
+// DER TAKT (wie ein Spiel ihn erlebt): n Bilder im Bild-Takt der Seite, je Schritt + Zeichnen — der Abstand der Bilder (p50/p95), die
+// Zeit der Menge auf der CPU und die Zeit der Bühne auf der GPU (Zeitstempel der Durchgänge, ohne fremde Last)
+window.kreuzungTakt = async function (n = 120) {
+  const ab = [], cpu = [], gpu = []; let vor = 0;
+  await R.resolveTimestampsAsync('render');
+  for (let i = 0; i < n + 5; i++) {
+    const t = await new Promise(requestAnimationFrame);
+    if (i >= 5) ab.push(t - vor); vor = t;
+    const a = performance.now(); schritt(1 / 60); const b = performance.now(); zeichne();
+    if (i >= 5) cpu.push(b - a);
+    // (der Zeitstempel wird nicht abgewartet: ein Spiel wartet nie auf die GPU, es reicht das nächste Bild ein)
+    if (i >= 6 && i % 4 === 0) R.resolveTimestampsAsync('render').then((g) => g && gpu.push(g / 4));
+  }
+  await R.backend.device.queue.onSubmittedWorkDone();
+  const q = (z, p) => { z.sort((x, y) => x - y); return +z[Math.min(z.length - 1, Math.floor(z.length * p))].toFixed(1); };
+  return { bildP50: q(ab, 0.5), bildP95: q(ab, 0.95), mengeCpuP50: q(cpu, 0.5), mengeCpuP95: q(cpu, 0.95), gpuP50: q(gpu, 0.5), gpuP95: q(gpu, 0.95), dreiecke, zeichenAufrufe, schnitt: { ...SCHNITT } };
+};
 window.kreuzungKosten = async function (n = 30) {
   zeichne(); const d = dreiecke, z = zeichenAufrufe, dev = R.backend.device, ms = [];
   for (let i = 0; i < n; i++) { const a = performance.now(); schritt(1 / 60); zeichne(); if (dev) await dev.queue.onSubmittedWorkDone(); else await new Promise(requestAnimationFrame); ms.push(performance.now() - a); }

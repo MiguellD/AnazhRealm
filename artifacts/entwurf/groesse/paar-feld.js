@@ -33,7 +33,14 @@ setTimeout(async () => {
     const simE = ew.eval("simT");
     fr.remove();
     const r = await window.kreuzungPaarSchirm({ schritte: 12, dt: DTS, nebenBlob: blob });
-    window.__paarErgebnis = { gegen: "Entwurf live", simEntwurf: simE, schirm: r, ms: Date.now() - window.__paarErgebnis.ab };
+    // die Abweichung des Paars (mittel je Kanal von 255, Anteil der Pixel über 8 und über 24) aus der Leinwand selbst
+    const L = window.__kreuzungIntern.R.domElement, bm = await createImageBitmap(await new Promise((res) => L.toBlob(res, "image/png")));
+    const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; const g = c.getContext("2d"); g.drawImage(bm, 0, 0); // prettier-ignore
+    const w = bm.width / 2, A = g.getImageData(0, 0, w, bm.height).data, B = g.getImageData(w, 0, w, bm.height).data, sm = [0, 0, 0];
+    let u8 = 0, u24 = 0; // prettier-ignore
+    for (let i = 0; i < A.length; i += 4) { let m = 0; for (let k = 0; k < 3; k++) { const d = Math.abs(A[i + k] - B[i + k]); sm[k] += d; if (d > m) m = d; } if (m > 8) u8++; if (m > 24) u24++; } // prettier-ignore
+    const n = A.length / 4, abw = { mittel: sm.map((v) => +(v / n).toFixed(2)), ueber8: +((100 * u8) / n).toFixed(2), ueber24: +((100 * u24) / n).toFixed(2) }; // prettier-ignore
+    window.__paarErgebnis = { gegen: "Entwurf live", simEntwurf: simE, schirm: r, abw, schnitt: window.kreuzungSchnitt && window.kreuzungSchnitt(), ms: Date.now() - window.__paarErgebnis.ab }; // prettier-ignore
   } catch (e) {
     window.__paarErgebnis = { fehler: String((e && e.stack) || e) };
   }
