@@ -104,6 +104,48 @@
         m.receiveShadow = true;
         return m;
     };
+    // DER SEEGRUND (C93 werkzeug1 12.12.): ein Sandgrund unter dem Spiegel der See (`waterLevel`), der von `oben` bis `unten` m Tiefe
+    // fällt (Netz 1 m, Stoff des Chunk-Bodens) — der Werktisch der Rippel (`_rippelKnoten`): je Tiefe ihr Abstand 0,65·d0 (Yue 2023).
+    // Ohne Wasser darüber, damit das Auge den Grund ohne Trübe sieht; die Tiefe bei z ist oben + (halbZ − (z − SEE.z))·Fall.
+    // Die Sichten: grund8=-520,-6.3,35>-520,-8.3,31 · grund12=-520,-10.3,13>-520,-12.3,9 · grund16=-520,-14.3,-9>-520,-16.4,-13
+    const SEEGRUND = Object.freeze({ x: -520, z: 0, halbX: 20, halbZ: 60, oben: 3, unten: 25 });
+    const seegrund = (wirt) => {
+        const T = window.THREE;
+        const A = wirt.constructor;
+        const G = SEEGRUND;
+        const geo = new T.PlaneGeometry(2 * G.halbX, 2 * G.halbZ, 2 * G.halbX, 2 * G.halbZ);
+        geo.rotateX(-Math.PI / 2);
+        const L = wirt._gelaende();
+        const p = geo.attributes.position;
+        const fall = (G.unten - G.oben) / (2 * G.halbZ);
+        const spiegel = Number.isFinite(wirt.state.waterLevel) ? wirt.state.waterLevel : 0; // wie `_rippelKnoten`
+        for (let i = 0; i < p.count; i++) p.setY(i, spiegel - (G.oben + (G.halbZ - p.getZ(i)) * fall));
+        geo.translate(G.x, 0, G.z);
+        geo.computeVertexNormals();
+        const n = p.count;
+        const erde = A.BODEN_FARBE.sand; // der Grund der See ist Sand (D50 0,25 mm, RIPPEL.d50)
+        const vier = (f) => {
+            const a = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) a.set(f, 4 * i);
+            return new T.BufferAttribute(a, 4);
+        };
+        const nz = geo.attributes.normal;
+        const nrm = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) nrm.set([nz.getX(i), nz.getY(i), nz.getZ(i), 0], 4 * i);
+        geo.setAttribute("color", vier([erde[0], erde[1], erde[2], 0]));
+        geo.setAttribute("normal", new T.BufferAttribute(nrm, 4));
+        geo.setAttribute("aNormalZiel", vier([0, 1, 0, 1]));
+        geo.setAttribute("aFarbeZiel", vier([erde[0], erde[1], erde[2], 0]));
+        const zunge = new Float32Array(n);
+        for (let i = 0; i < n; i++) zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, p.getX(i), p.getZ(i));
+        geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1)); // ohne felsStoff: kein Moos (B15)
+        geo.computeBoundingSphere();
+        const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
+        m.name = "boden-seegrund";
+        m.receiveShadow = true;
+        return m;
+    };
     // DER GESPÜLTE GRABEN (planet.relief.wandel#1, platz7 C56): zwei Gräben des Spatens nebeneinander am Bach-Gefälle S, je eine
     // Rinne aus Gruben (r 1,5) im Meter-Schritt über `lang` — links trocken (der Akt allein), rechts mit 0,5 m Wasser `minuten` gespült
     // (`grabenSpuelung`, Meyer-Peter & Müller 1948; Uhr `spuelStufen`, Sumer 1992): die Sohle tiefer je fälliger 5-cm-Stufe, und am
@@ -525,13 +567,17 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben", "boden-see", "boden-bach"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben", "boden-see", "boden-bach", "boden-seegrund"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
                 }
             S.szene.add(feld(wirt));
             S.szene.add(schneePlatz(wirt));
+            // der Seegrund ist das Werk der Reihe der Rippel (C93): window.__g trägt ihn mit seinem Werk, die Last misst ihn
+            const sg = seegrund(wirt);
+            sg.userData.werk = { kind: "gelaende", preset: "seegrund", seed: 0 };
+            S.szene.add((window.__g = sg));
             const h = hang(wirt);
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
