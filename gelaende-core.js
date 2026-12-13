@@ -7172,10 +7172,10 @@
     // und der Geologie G, gelesen von der Felswand des Studios; die Normale der Wand gibt den Rest. → der Versatz senkrecht zur Wand (m)
     // Die Spanne ist die der Kliffwand am Meer, nicht die des Handstücks: erst der dreifache Versatz trägt den Schatten in den
     // Kontrast des Fotos (Millook Haven, σL* 20; Vorversuch C14: × 1 → 9,8, × 3 → 13,4 bei 2AFC 98,1 → 96 %).
-    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 4.2, kipp: 0.18, stoerFall: 0.3, rinne: [3.6, 10.5], rinneBreite: 4.8 }); // prettier-ignore
+    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 4.2, kipp: 0.18, stoerFall: 0.3, rinne: [3.6, 10.5], rinneBreite: 4.8, kluft: 1.25, blockVersatz: 0.18, blockKipp: 0.22, ausbruch: 0.4, ausbruchAnteil: 0.2, fuge: 0.3, fugeBreite: 0.18 }); // prettier-ignore
     const WAND_SPANNE = Object.freeze([
         WAND.rippe + WAND.kehle,
-        WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1],
+        WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1] + 2 * (WAND.blockVersatz + WAND.blockKipp) + WAND.ausbruch + WAND.fuge, // prettier-ignore
     ]);
     // DER SANDANTEIL DER FOLGE (C14) — der Anteil der harten Bank ist ein Wert der Geologie, keine Konstante des Stoffs: die gefaltete
     // Turbidit-Folge trägt die Hälfte Sandstein (BGS Lexicon, Crackington Fm.: Sandstein 20–75 %; Bouma 1962), die flach lagernde
@@ -7202,11 +7202,28 @@
         const grenze = o.add(b, o.step(0.5, f)),
             tief = o.add(WAND.rinne[0], o.mul(WAND.rinne[1] - WAND.rinne[0], fzO(o, grenze, 71, 0)));
         const rinne = o.mul(tief, o.sub(1, o.glatt(0, WAND.rinneBreite, o.mul(o.min(f, o.sub(1, f)), WAND.scholle))));
+        // DIE KLUFT-BLÖCKE der harten Bank (Narr & Suppe 1991, J. Struct. Geol. 13: Kluftabstand ≈ 1,25 × Bankdicke, senkrecht zur
+        // Schichtung): q läuft längs der Bank (die Orthogonale zu ∂s/∂h1), je Bank versetzt; jeder Block ist eigens vor- oder
+        // zurückgesetzt und gekippt, `ausbruch` der Blöcke ist ausgebrochen, die Fuge schneidet ein — die Bank zerfällt in Quader.
+        const m = o.div(o.sub(bankYO(o, G, 0, o.add(L.h1, 0.25)), bankYO(o, G, 0, o.sub(L.h1, 0.25))), 0.5);
+        const q = o.div(o.sub(L.h1, o.mul(m, y)), o.sqrt(o.add(1, o.mul(m, m))));
+        const kd = o.fest(o.max(0.3, o.mul(WAND.kluft, L.dicke)));
+        const qs = o.add(o.div(q, kd), fzO(o, L.paket, L.bank, 79));
+        const n = o.fest(o.floor(qs)),
+            fq = o.fest(o.sub(qs, n));
+        const r1 = fzO(o, n, L.bank, 83),
+            r2 = fzO(o, n, L.bank, 89),
+            r3 = fzO(o, n, L.bank, 97);
+        const kipp = o.mul(o.mul(o.sub(o.mul(2, r2), 1), WAND.blockKipp), o.mul(o.min(kd, 2), o.sub(fq, 0.5)));
+        const block = o.sub(o.add(o.mul(o.sub(o.mul(2, r1), 1), WAND.blockVersatz), kipp), o.mul(WAND.ausbruch, o.step(1 - WAND.ausbruchAnteil, r3))); // prettier-ignore
+        const fuge = o.mul(WAND.fuge, o.sub(1, o.glatt(0, WAND.fugeBreite, o.mul(o.min(fq, o.sub(1, fq)), kd))));
+        const kluft = o.mul(o.mul(hart, rand), o.sub(block, fuge));
         if (aus) {
             aus.bank = bank;
             aus.hart = hart;
+            aus.kluft = kluft;
         }
-        return o.sub(o.add(bank, scholle), rinne);
+        return o.add(o.sub(o.add(bank, scholle), rinne), kluft);
     }
     const felsWandZ = (G, x, y, z, aus) => felsWandZO(ZAHL, G, x, y, z, aus);
     // DER NERV DER WAND (C14): trägt die gesetzte Wand Körper? Die Spanne ihres Versatzes (hi − lo, m) liegt zwischen Rippe +
