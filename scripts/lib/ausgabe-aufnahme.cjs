@@ -1026,6 +1026,12 @@ function gestaltLeben(z, um) {
         if (c?.position && nah(c.position))
             teile.push({ name: `${r._taeterKlasse(c)} ${i}`, gezeichnet: r._leibGezeichnet(c) });
     });
+    // DER TOTE IST EINE GESTALT (C294, 13.12.: der Leichnam Fae lag mit 8 346 Ecken am Ziel, die Abnahme nannte „keine Gestalt“ —
+    // `st.creatures` führt nur Lebende; Quin bestand nur, weil ein lebender Keiler neben ihm stand): gezeichnet ist sein ZERFALL-Leib
+    (st.leichname || []).forEach((c, i) => {
+        const L = c?.userData?.kadaver?.leib;
+        if (c?.position && nah(c.position)) teile.push({ name: `leichnam ${i}`, gezeichnet: !!(L && L.parent && L.visible !== false && c.parent && c.visible !== false) }); // prettier-ignore
+    });
     const spiegel = r._nassAt?.(z.x, z.z) ? r._koerperWasser(z.x, z.z, -Infinity) : -Infinity;
     if (Math.abs(spiegel - z.y) <= um.r) {
         let da = false;
