@@ -2162,7 +2162,8 @@
     // zieht als GANZES um — sein Text läuft neu, die Seite erklärt sich neu (`bruecke` · `studio` · `buehne`), und erst wenn das
     // Neue steht, fällt das Alte: seine Bühne (Renderer, Leinwand, Takt) und die Hörer, die sein Laden legte. Wirft der Lauf oder
     // erklärt sich nichts, fällt das Neue und das Alte bleibt — N von N oder 0 von N (Gray 1978, Zwei-Phasen-Commit; Vite HMR:
-    // `dispose` der alten Fassung, sonst volles Laden). Bis hier lud jede dieser Seiten kalt neu, 7 von 15 worlds-Büchern der Studios.
+    // `dispose` der alten Fassung, sonst volles Laden). Bis hier lud jede dieser Seiten kalt neu, 7 von 15 worlds-Büchern der Studios;
+    // die Module (fluid.js, kadaver.js) folgen als Modul-Lauf per import() (A120: 13/15 → 15/15, Tausch 85 ms statt 1304 ms Laden).
     // Der Prüfstein: nach dem Lauf steht die Seite wie kalt geladen — so viele Leinwände, Regler und Knöpfe wie kalt, dieselbe Stunde.
     var seitenLauf = null; // { neu: [Bühnen], hoerer: [[ziel, typ, fn, opt]], erklaert: n } — nur während eines Umzugs
     var hoererJe = new Map(); // Pfad des Skripts → die Hörer, die sein Laden (oder sein letzter Lauf) legte
