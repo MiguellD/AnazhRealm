@@ -491,7 +491,7 @@ async function halterSelbsttest() {
 // Wächters HIER (`handStandFaden`), `env` die Namen, die der Körper aus der Shell des Agenten mitbringt (das Transkript findet seine Sitzung)
 // (platz3, A22b) `referenz` rechnet im Faden wie jeder Griff des Stands: bis hier ging `referenz suche` eines Machers mit Heim OMEN als node an
 // der Radeon (1 Prozess je Lauf im Journal), der Index liegt im Baum
-const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe", "dsl", "satz", "paar"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief", "referenz"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), heimFrei: Object.freeze(["brief"]), beleg: Object.freeze(["tausch", "probe", "bild", "blick", "fahrt", "reise", "dsl"]), linie: Object.freeze(["origin/welt"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte", "dsl"]) }); // prettier-ignore
+const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe", "dsl", "satz", "paar"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief", "referenz", "studio"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), heimFrei: Object.freeze(["brief"]), beleg: Object.freeze(["tausch", "probe", "bild", "blick", "fahrt", "reise", "dsl"]), linie: Object.freeze(["origin/welt"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte", "dsl"]) }); // prettier-ignore
 
 // (rein) die Zeile eines Griffs der Hand: der Körper { argv, autor, baum } und `heim` (die Heim-Datei des Baums, { geraet } | null),
 // `hier` der Rechnername dieses Geräts, `aufloesen` Name → Rechnername, `istDatei(rel)` → { argv (ohne --geraet, ohne --datei), host,
@@ -502,10 +502,12 @@ function handZeile({ argv: roh, autor, baum } = {}, { heim = null, hier = null, 
     const argv = vorher && roh[0] === "blick" && typeof baum === "string" ? vorher(roh, autor, baum).argv : roh;
     const griff = argv[0];
     const stand = HAND.stand.includes(griff);
-    if (!HAND.griffe.includes(griff) && !stand) return { fehler: `die Hand trägt die Griffe der Welt (${HAND.griffe.join(" · ")}) und des Stands (${HAND.stand.join(" · ")}) — \`${griff.slice(0, 40)}\` ist keiner (Dienste und Studio nie)` }; // prettier-ignore
+    if (!HAND.griffe.includes(griff) && !stand) return { fehler: `die Hand trägt die Griffe der Welt (${HAND.griffe.join(" · ")}) und des Stands (${HAND.stand.join(" · ")}) — \`${griff.slice(0, 40)}\` ist keiner (Dienste nie)` }; // prettier-ignore
     if (!/^[\w.-]{1,40}$/.test(String(autor || ""))) return { fehler: "die Hand: der Autor fehlt oder taugt nicht als Name (WERKBANK_AUTOR)" };
     if (typeof baum !== "string" || !path.isAbsolute(baum)) return { fehler: "die Hand: der Baum ist ein absoluter Pfad (der Baum, aus dem du rufst)" };
-    // ein Griff des Stands rechnet HIER im Faden des Wächters (sein Stand, sein Transkript, sein git liegen an diesem Gerät), nie dort
+    // ein Griff des Stands rechnet HIER im Faden des Wächters (sein Stand, sein Transkript, sein git liegen an diesem Gerät), nie dort —
+    // (A22c) auch `studio`: er wählt sein Gerät selbst (werkbank-studio-befehl.cjs studioGeraetWaehlen) und reist mit der Änderung des Baums
+    // über den Raum; bis hier startete jeder Studio-Ruf eines Machers mit Heim OMEN node an der Radeon (≈ 0,4 s, 80–170 MB), 0 Bilder über die Hand
     if (stand) return { argv: [...argv], stand: true, host: hier, ziel: null, dateien: [] };
     const ig = argv.indexOf("--geraet");
     const id = argv.indexOf("--datei");
@@ -590,7 +592,8 @@ function heimeDerBaeume(eigen) {
 function handPflicht({ argv = [], autor = "", fern = null } = {}) {
     const griff = argv[0];
     const stand = HAND.stand.includes(griff);
-    if (!fern || !(HAND.griffe.includes(griff) || stand) || !/^[a-z][\w-]*\d$/i.test(String(autor || "")) || argv.includes("--selbsttest")) return null; // prettier-ignore
+    // (A22c) der Halter des Studios (`studio --halter`) ist ein Dienst, den der Studio-Griff selbst startet, kein Griff eines Machers
+    if (!fern || !(HAND.griffe.includes(griff) || stand) || !/^[a-z][\w-]*\d$/i.test(String(autor || "")) || argv.includes("--selbsttest") || argv.includes("--halter")) return null; // prettier-ignore
     // die Tür und das Gerät nennt das Heim selbst: `--port`/`--geraet` mit ihrem Wert fallen aus dem genannten Griff
     const weg = new Set();
     argv.forEach((x, k) => (x === "--port" || x === "--geraet") && (weg.add(k), weg.add(k + 1)));
@@ -1399,9 +1402,9 @@ async function handSelbsttest() {
     // (A39) ein Baum mit Heim an der Meister-Radeon tauscht über die Hand an der OMEN, nie an der Meister-Welt
     const mr = z(["tausch", "stamm/x.js"], { heim: { geraet: "Radeon", port: 4496 } });
     if (mr.fehler || mr.host !== "LAPTOP") f.push(`tausch am Meister-Heim: ${JSON.stringify(mr).slice(0, 200)} (Soll an LAPTOP)`);
-    for (const x of [["studio", "x", "sieh"], ["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
-    // (A22b) ein Griff des Stands bleibt an diesem Gerät, reist nie und trägt keine Datei — auch ohne fernes Heim
-    for (const x of [["lande", "-m", "x"], ["schritt", "K", "stamm/x.js"]]) { const s = z(x); if (!s.stand || s.host !== "RADEON" || s.dateien.length || s.argv.join(" ") !== x.join(" ")) f.push(`der Stand-Griff ${x[0]} über die Hand: ${JSON.stringify(s)}`); } // prettier-ignore
+    for (const x of [["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
+    // (A22b) ein Griff des Stands bleibt an diesem Gerät, reist nie und trägt keine Datei — auch ohne fernes Heim; (A22c) auch `studio`
+    for (const x of [["lande", "-m", "x"], ["schritt", "K", "stamm/x.js"], ["studio", "garage", "sieh"]]) { const s = z(x); if (!s.stand || s.host !== "RADEON" || s.dateien.length || s.argv.join(" ") !== x.join(" ")) f.push(`der Stand-Griff ${x[0]} über die Hand: ${JSON.stringify(s)}`); } // prettier-ignore
     // (A22b, Rot zuerst) der Baum des Wächters: der Griff aus ihm rechnet im jüngsten Baum des Autors, `brief` bleibt, ohne Baum verweigert er
     const W = path.resolve(os.tmpdir(), "AnazhRealm-mp");
     const hm = [{ macher: "platz7", baum: path.resolve(os.tmpdir(), "alt"), um: 1 }, { macher: "platz7", baum: path.resolve(os.tmpdir(), "buendel"), um: 2 }, { macher: "platz7", baum: W, um: 3 }]; // prettier-ignore
@@ -1417,8 +1420,8 @@ async function handSelbsttest() {
     if (!hp || !hp.includes("& scripts/hand.ps1 blick --gier 30`") || !hp.includes("an OMEN")) f.push(`handPflicht nannte die Hand nicht wörtlich: ${hp}`);
     if (!/hand\.ps1 tausch stamm\/x\.js --aus 'C:\\b aum'/.test(handPflicht({ argv: ["tausch", "stamm/x.js", "--aus", "C:\\b aum"], autor: "platz6", fern: "OMEN" }) || "")) f.push("handPflicht zitierte einen Pfad mit Leerzeichen nicht"); // prettier-ignore
     // (A22b) der Stand eines fernen Machers geht nie mehr über node — die Pflicht nennt die Hand wie für jeden Weltgriff; `studio` bleibt node
-    for (const a of [["schritt", "K", "a b"], ["lande", "-m", "x"], ["mappe"], ["wort", "--an", "koordinator", "t"]]) if (!(handPflicht({ argv: a, autor: "platz6", fern: "OMEN" }) || "").includes(`& scripts/hand.ps1 ${a[0]}`)) f.push(`handPflicht ließ den Stand-Griff ${a[0]} über node`); // prettier-ignore
-    for (const [a, au, fe] of [[["akt"], "platz6", null], [["akt"], "koordinator", "OMEN"], [["studio", "x", "sieh"], "platz6", "OMEN"], [["schritt", "K"], "platz6", null], [["akt", "--selbsttest"], "platz6", "OMEN"], [[], "platz6", "OMEN"]]) if (handPflicht({ argv: a, autor: au, fern: fe })) f.push(`handPflicht verweigerte ${JSON.stringify([a, au, fe])}`); // prettier-ignore
+    for (const a of [["schritt", "K", "a b"], ["lande", "-m", "x"], ["mappe"], ["wort", "--an", "koordinator", "t"], ["studio", "garage", "sieh"]]) if (!(handPflicht({ argv: a, autor: "platz6", fern: "OMEN" }) || "").includes(`& scripts/hand.ps1 ${a[0]}`)) f.push(`handPflicht ließ den Stand-Griff ${a[0]} über node`); // prettier-ignore
+    for (const [a, au, fe] of [[["akt"], "platz6", null], [["akt"], "koordinator", "OMEN"], [["studio", "--halter", "--tuer", "4477"], "platz6", "OMEN"], [["schritt", "K"], "platz6", null], [["akt", "--selbsttest"], "platz6", "OMEN"], [[], "platz6", "OMEN"]]) if (handPflicht({ argv: a, autor: au, fern: fe })) f.push(`handPflicht verweigerte ${JSON.stringify([a, au, fe])}`); // prettier-ignore
     // am Eingang: das Heim aus dem git-Verzeichnis eines Baums (ein Gerät, das nicht dieses ist), ohne Heim und für den Koordinator nie
     {
         const eb = fs.mkdtempSync(path.join(os.tmpdir(), "hand-eingang-"));
@@ -1438,19 +1441,20 @@ async function handSelbsttest() {
             fs.rmSync(mp, { recursive: true, force: true });
             // (A22b Lauf 3) DER EINGANG ZÄHLT SICH SELBST: akt · schritt · brief --baum des fernen Machers stehen im Journal seines Baums (je
             // abgewiesen), Koordinator, CI und der Faden der Hand nie; lande liest 3, setzt die Marke, danach 0 und der Nerv still; ein
-            // Griff, den die Pflicht durchlässt (studio), startete doch einen Prozess und zählt
+            // Griff, den die Pflicht durchlässt (der Halter des Studios), startete doch einen Prozess und zählt
             const L1 = prozesseLande(eb, "platz6", { marke: true });
             if (!L1 || L1.L.n !== 3 || L1.L.nein !== 3 || JSON.stringify(L1.L.griffe) !== '{"akt":1,"schritt":1,"brief":1}' || !/^NERV hand-prozess: platz6 startete in diesem Lauf 3 /.test(L1.nerv || "") || !PROZESSE_RUMPF.test(L1.zeile)) f.push(`das Journal der Prozesse zählt falsch: ${JSON.stringify(L1 && L1.L)} (Soll 3 · akt schritt brief · 3 abgewiesen, Nerv laut)`); // prettier-ignore
             const L2 = prozesseLande(eb, "platz6");
             if (!L2 || L2.L.n !== 0 || L2.nerv !== null || !/: 0 Werkbank-Prozesse an /.test(L2.zeile)) f.push(`nach der Marke der Landung zählt das Journal weiter: ${JSON.stringify(L2 && L2.L)} (Soll 0, Nerv still)`); // prettier-ignore
-            handPflichtAmEingang(eb, ["studio", "x", "sieh"], env);
+            if (!/hand\.ps1 studio garage sieh`/.test(handPflichtAmEingang(eb, ["studio", "garage", "sieh"], env) || "")) f.push("handPflichtAmEingang ließ studio eines fernen Machers über node (A22c)");
+            handPflichtAmEingang(eb, ["studio", "--halter", "--tuer", "4477"], env);
             const L3 = prozesseDesLaufs(fs.readFileSync(path.join(eb, ".git", PROZESS_JOURNAL.datei), "utf8"));
-            if (L3.n !== 1 || L3.griffe.studio !== 1 || L3.nein !== 0) f.push(`ein durchgelassener Prozess (studio) zählt nicht: ${JSON.stringify(L3)}`);
+            if (L3.n !== 2 || L3.griffe.studio !== 2 || L3.nein !== 1) f.push(`studio abgewiesen und sein Halter durchgelassen zählen nicht (Soll 2 · studio 2 · 1 abgewiesen): ${JSON.stringify(L3)}`); // prettier-ignore
             // (Koordinator 9.12., Tor 1: „ein Radeon-Platz, der als Gast `--geraet omen` ruft, geht unverändert durch“) — das Heim an DIESEM
             // Gerät lenkt nie, auch nicht mit dem Flag eines fremden Geräts; Mutante „das Flag lenkt“ (verweigert, weil --geraet fern ist) fällt hier
             fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("./wort.cjs").geraetHier(), port: 4496 }));
             for (const a of [["akt", "--geraet", "omen"], ["blick", "--geraet", "TESTGERAET", "--port", "4851"], ["tausch", "stamm/x.js"]]) if (handPflichtAmEingang(eb, a, env)) f.push(`handPflichtAmEingang lenkte einen Platz mit Heim an diesem Gerät: ${a.join(" ")}`); // prettier-ignore
-            if (prozesseDesLaufs(fs.readFileSync(path.join(eb, ".git", PROZESS_JOURNAL.datei), "utf8")).n !== 1 || prozesseLande(eb, "platz6") !== null) f.push("ein Platz mit Heim an diesem Gerät schreibt ins Journal der fernen Prozesse oder lande liest es"); // prettier-ignore
+            if (prozesseDesLaufs(fs.readFileSync(path.join(eb, ".git", PROZESS_JOURNAL.datei), "utf8")).n !== 2 || prozesseLande(eb, "platz6") !== null) f.push("ein Platz mit Heim an diesem Gerät schreibt ins Journal der fernen Prozesse oder lande liest es"); // prettier-ignore
         } finally {
             fs.rmSync(eb, { recursive: true, force: true });
         }
