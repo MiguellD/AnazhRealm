@@ -9995,7 +9995,14 @@
         // Nachdunkeln: kadaverFarbe mit d.gruen · d.marmor · d.dunkel), die Stoff-Klassen 1–5 in ihren Tönen. Boden, Krümel, Streu
         // trägt in der Welt der Boden des Orts; Eier, Maden, Fliegen liegen unter einem Pixel. → { d, leib, farbe }
         const STOFF_TON = [null, [0.075, 0.062, 0.055], [0.1, 0.07, 0.066], [0.3, 0.25, 0.23], [0.018, 0.014, 0.012], [0.07, 0.05, 0.045], null];
+        // Das Fell des Toten ist das Fell des Lebenden (w.fell = artGestalt(…).muster, sRGB 0–255, linear gerechnet): der Ton-Grat
+        // läuft Rücken·0,16 (die Wurzel im Schatten, das alte Verhältnis 0,024/0,15) → Rücken/Grund → Bauch; Totenflecke und Verfärbung
+        // legt kadaverFarbe darüber (Payne 1965: das Fell bleibt bis zur Trockenstufe in seiner Farbe) — ohne w.fell bricht der Stempel.
+        const _lin = (s) => { const x = s / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
         function weltLeib(w, naehe) {
+          const mu = w.fell;
+          if (!mu || !mu.ruecken || !mu.basis || !mu.bauch) throw new Error('zerfall: der Welt fehlt fell (artGestalt(…).muster des lebenden Tiers) für weltLeib');
+          const tief = mu.ruecken.map((s) => 0.16 * _lin(s)), mitte = mu.ruecken.map((s, k) => _lin(0.5 * (s + mu.basis[k]))), hell = mu.bauch.map(_lin);
           const d = derive(kadaverParameter(w));
           const leib = baueLeib(d, klemm(naehe / 1000, 0.04, 1.5));
           const n = leib.position.length / 3, farbe = new Float32Array(n * 3), c = [0, 0, 0], aus = [0, 0, 0];
@@ -10003,7 +10010,7 @@
             const st = STOFF_TON[Math.round(leib.stoff[i])];
             if (st) { farbe[i * 3] = st[0]; farbe[i * 3 + 1] = st[1]; farbe[i * 3 + 2] = st[2]; continue; }
             const t = leib.ton[i], a = glatt(0, 0.45, t), b = glatt(0.42, 0.95, t);
-            for (let k = 0; k < 3; k++) c[k] = 0.7 * mischen(mischen([0.024, 0.018, 0.014][k], [0.15, 0.115, 0.082][k], a), [0.56, 0.49, 0.39][k], b);
+            for (let k = 0; k < 3; k++) c[k] = mischen(mischen(tief[k], mitte[k], a), hell[k], b);
             const u = leib.uv[i * 2], v = leib.uv[i * 2 + 1], du = (u - 0.4) / 0.2;
             kadaverFarbe(d, glatt(0.45, 0.85, v) * Math.exp(-du * du), _kadaverVene(u * 4, v * 2.6, u * 2.6), c, aus);
             farbe[i * 3] = aus[0]; farbe[i * 3 + 1] = aus[1]; farbe[i * 3 + 2] = aus[2];
