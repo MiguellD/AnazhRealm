@@ -786,7 +786,7 @@ async function STUDIO_STEHT({ n, frist }) {
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
 // Takt gelesen. Wie Playwright `toHaveScreenshot`: das Bild gilt, wenn zwei Bilder nacheinander gleich sind (höchstens 12), sonst
 // steht es UNRUHIG beim Namen. Danach weckt ein `resize` die Seite, die wieder mit ihrer eigenen Kamera zeichnet
-async function STUDIO_POSE({ ort, ziel, fov, merke }) {
+async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const q = b && b.panorama ? await b.panorama() : null;
     const T = (q && q.THREE) || window.THREE;
@@ -827,6 +827,42 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
             if (o.visible && o.userData && o.userData.geschwister) geschw.push(o);
         });
     for (const o of geschw) o.visible = false;
+    // A89 DIE GESCHLOSSENE BÜHNE (Leser: referenz-bogen geschlossenHaelt): trägt der Entwurf statt des Himmels einen Grund (Textur, Würfel),
+    // steht hinter dem Werk sein Foto als Verlauf der Zeilenbänder (EINPASSEN grundBuehne), die Kuppel (`userData.himmel`) ist aus und die
+    // Ferne endet hinter dem Werk — Horizont, Hang und fremde Flächen fallen; danach wie vorher. Ohne `buehne` byte-gleich
+    const szenen = [...new Set([B && B.szene, q.scene].filter((x) => x && typeof x.traverse === "function"))];
+    const himmel = [], grundAlt = []; // prettier-ignore
+    let zu = null, farAlt = null; // prettier-ignore
+    if (buehne && buehne.baender && buehne.baender.length) {
+        const c = document.createElement("canvas");
+        (c.width = 4), (c.height = buehne.baender.length);
+        const g = c.getContext("2d");
+        buehne.baender.forEach((f, j) => ((g.fillStyle = `rgb(${f[0]},${f[1]},${f[2]})`), g.fillRect(0, j, 4, 1)));
+        const tex = new T.CanvasTexture(c);
+        (tex.colorSpace = T.SRGBColorSpace), (tex.magFilter = T.LinearFilter), (tex.minFilter = T.LinearFilter);
+        // die Treue der Bühne (welt-licht `buehneTreu`) verbietet `scene.background` und will die Kuppel in der Szene: sie wird
+        // unsichtbar, der Grund ist eine Tafel vor der Ferne, die den Kegel der Kamera füllt (ohne Licht, ohne Tonkurve, ohne Nebel)
+        const kup = B && B.welt && B.welt.kuppel;
+        for (const sz of szenen)
+            sz.traverse((o) => {
+                if (o.visible && ((o.userData && o.userData.himmel) || o === kup)) himmel.push(o);
+            });
+        for (const o of himmel) o.visible = false;
+        (farAlt = K.far), (K.far = buehne.far);
+        K.updateProjectionMatrix();
+        const tief = buehne.far * 0.98, hoch = 2 * tief * Math.tan((K.fov * Math.PI) / 360); // prettier-ignore
+        const stoff = new T.MeshBasicMaterial({ map: tex, depthWrite: false, fog: false, toneMapped: false });
+        const tafel = new T.Mesh(new T.PlaneGeometry(hoch * K.aspect * 1.02, hoch * 1.02), stoff);
+        tafel.position.copy(K.position).addScaledVector(K.getWorldDirection(new T.Vector3()), tief);
+        tafel.quaternion.copy(K.quaternion);
+        (tafel.renderOrder = -1), (tafel.frustumCulled = false), (tafel.name = "A89-grund"), tafel.updateMatrixWorld(true);
+        const sz0 = szenen[0];
+        sz0.add(tafel);
+        grundAlt.push(() => (sz0.remove(tafel), tafel.geometry.dispose(), stoff.dispose(), tex.dispose()));
+        let sichtbar = 0;
+        for (const sz of szenen) sz.traverse((o) => o.visible && ((o.userData && o.userData.himmel) || o === kup) && sichtbar++);
+        zu = { himmelAus: himmel.length, himmelSichtbar: sichtbar, grund: true, far: +K.far.toPrecision(4), motiv: buehne.motiv, r: buehne.r };
+    }
     let alt = null, n = 0, bild = null; // prettier-ignore
     try {
     for (; n < 12; n++) {
@@ -841,6 +877,9 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     }
     } finally {
         for (const o of geschw) o.visible = true;
+        for (const o of himmel) o.visible = true;
+        for (const weg of grundAlt) weg();
+        if (farAlt != null) (K.far = farAlt), K.updateProjectionMatrix();
     }
     let gross = 0;
     if (merke) (window.__studioSicht = window.__studioSicht || {})[merke] = bild;
@@ -857,7 +896,7 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     }
     const d = K.getWorldDirection(new T.Vector3());
     dispatchEvent(new Event("resize"));
-    return { gross, gleich: n < 12 ? n + 1 : null, geschwister: geschw.length, pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
+    return { gross, gleich: n < 12 ? n + 1 : null, geschwister: geschw.length, ...(zu ? { geschlossen: zu } : {}), pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
 }
 // DIE SICHT DER SEITE (`bild --sicht <Name>`): ein Knopf `[data-ansicht]` der Seite (die Garage: Perspektive · Isometrie · Seite), über
 // ihren echten Weg geklickt; das Bild gilt, wenn zwei Abzüge nacheinander gleich sind (die Kugel rastet gedämpft ein). Dazu die Zeile der
