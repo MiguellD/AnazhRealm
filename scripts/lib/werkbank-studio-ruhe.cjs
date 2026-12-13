@@ -467,10 +467,16 @@ function studioEingepasstOhneWerk(wahl, neben) {
 // Referenz („aufgenommen JJJJ-MM-TT“ in der INDEX-Zeile), sonst im Hochsommer. Phase 0 = Frühlingsanfang (Tag 79,5 des Jahrs, die
 // Tagundnachtgleiche um den 20. März); Halling 2013, geograph 3694361, aufgenommen 2013-10-05 → Phase 0,54 → { jahr, grund }
 const JAHR_WORTE = { fruehling: 0.125, sommer: 0.375, herbst: 0.625, winter: 0.875 };
-function jahrAusDatum(j, m, t) {
+// (werkzeug2, A26) die Phase ist die Jahreszeit des ORTS: planet-core `sonnenLauf(phase, ε, sued)` legt Phase 0 im Süden auf den
+// Frühling des Südens (λ = 180°, die Gleiche um den 22./23. September, Tag 264,8) — Wolfe Creek 27.4. stand mit δ −13,8° statt +13,8°
+function jahrAusDatum(j, m, t, breite) {
     const tag = (Date.UTC(j, m - 1, t) - Date.UTC(j, 0, 1)) / 864e5;
-    return +(((((tag - 79.5) / 365.25) % 1) + 1) % 1).toFixed(4);
+    return +(((((tag - (breite < 0 ? 264.8 : 79.5)) / 365.25) % 1) + 1) % 1).toFixed(4);
 }
+const breiteDerZeile = (z) => {
+    const o = /Ort\s+(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\b/.exec(String(z || ""));
+    return o ? (o[2] === "S" ? -1 : 1) * Number(o[1].replace(",", ".")) : null;
+};
 function jahrDerReihe(wort, zeilen) {
     if (wort != null && wort !== "") {
         const w = String(wort).trim().toLowerCase();
@@ -480,7 +486,8 @@ function jahrDerReihe(wort, zeilen) {
     }
     for (const z of zeilen || []) {
         const m = /aufgenommen\s+(\d{4})-(\d{2})-(\d{2})/.exec(String(z || ""));
-        if (m) return { jahr: jahrAusDatum(+m[1], +m[2], +m[3]), grund: `die Referenz, aufgenommen ${m[1]}-${m[2]}-${m[3]}` };
+        const b = breiteDerZeile(z);
+        if (m) return { jahr: jahrAusDatum(+m[1], +m[2], +m[3], b), grund: `die Referenz, aufgenommen ${m[1]}-${m[2]}-${m[3]}${b < 0 ? " (Jahreszeit des Südens)" : ""}` }; // prettier-ignore
     }
     return { jahr: JAHR_WORTE.sommer, grund: "Vorgabe Hochsommer (weder --jahr noch ein Aufnahme-Tag der Referenz)" };
 }
@@ -516,7 +523,7 @@ function sonneDerReferenz(licht, zeilen) {
     const uhr = sz ? sz.uhr : d[4] != null ? +((+d[4] + +d[5] / 60) / 24).toFixed(4) : null;
     const wann = uhr == null ? ", wahrer Mittag" : sz ? ` ${d[4]}:${d[5]} (UTC${sz.zone + sz.sommer >= 0 ? "+" : ""}${sz.zone + sz.sommer}, ${sz.tafel}, wahr ${String(Math.floor(uhr * 24)).padStart(2, "0")}:${String(Math.round((uhr * 24 * 60) % 60)).padStart(2, "0")})` : ` ${d[4]}:${d[5]} (Kamera-Uhr ohne Länge)`; // prettier-ignore
     const nerv = sz ? sonnenZeitNerv(+d[4] + +d[5] / 60, sz.uhr, `Ort ${breite}° ${laenge}°`) : null;
-    return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3]), uhr }, nerv, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${wann} der Referenz${nerv ? ` · ${nerv}` : ""}` }; // prettier-ignore
+    return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3], breite), uhr }, nerv, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${wann} der Referenz${nerv ? ` · ${nerv}` : ""}` }; // prettier-ignore
 }
 // (rein; werkzeug2, A26) DIE ZONE AM ORT: Zonenzeit und Sommerzeit einer Kamera-Uhr aus Breite, Länge und Tag — Nordamerika an
 // Längenbändern (Arizona ohne Sommerzeit; Energy Policy Act 2005: ab 2007 2. So März bis 1. So Nov, davor 1. So Apr bis letzter So
@@ -542,6 +549,24 @@ function zoneAm(b, l, Y, M, D) {
         if ((b >= 35.8 && b <= 42.1 && l >= 26 && l <= 45) || l >= 32 || (b > 51.3 && b < 56.2 && l > 23.5)) return { zone: 3, sommer: 0, tafel: "Türkei/Belarus/Russland" }; // prettier-ignore
         return l >= 22.5 ? { zone: 2, sommer: eu, tafel: "OEZ" } : { zone: 1, sommer: eu, tafel: "MEZ" };
     }
+    // (werkzeug2, A26 c2) die Zonen, an denen die nautische Zone um ≥ 30 min irrt (IANA tz database 2024: Asia/Kolkata +5:30,
+    // Asia/Kathmandu +5:45, Asia/Shanghai +8 über 60° Länge, Australia/Perth +8, Darwin/Adelaide +9:30, Brisbane/Sydney +10 —
+    // Sommerzeit Süd ab 2008 1. So Okt bis 1. So Apr —, Africa/Johannesburg +2, America/Argentina −3)
+    if (b >= 26.3 && b <= 30.5 && l >= 80 && l < 88.2) return { zone: 5.75, sommer: 0, tafel: "Nepal" };
+    if ((b >= 26.7 && b <= 28.4 && l >= 88.7 && l <= 92.2) || (b >= 20.6 && b < 26.7 && l >= 88.7 && l <= 92.7)) return { zone: 6, sommer: 0, tafel: "Bhutan/Bangladesch" }; // prettier-ignore
+    if (b >= 24 && b < 46 && l >= 124.5 && l <= 146 && !(b > 42 && l < 131)) return { zone: 9, sommer: 0, tafel: "Korea/Japan" };
+    if ((b >= 23 && b <= 53.6 && l >= 97.5 && l <= 135 && !(l >= 124.5 && b < 43)) || (b > 28.6 && b <= 36 && l > 79 && l < 97.5)) return { zone: 8, sommer: 0, tafel: "China/Mongolei" }; // prettier-ignore
+    if (b >= 6 && b <= 35.5 && l >= 72.5 && l < 97.5 && !(b > 29 && l < 74.6) && !(l > 94.7 && b < 27.3)) return { zone: 5.5, sommer: 0, tafel: "Indien" }; // prettier-ignore
+    if (b >= -44 && b <= -10 && l >= 112.5 && l <= 154) {
+        const sued = (Y >= 2008 ? tag >= 1000 + so(10, 1) || tag < 400 + so(4, 1) : tag >= 1000 + so(10, -1) || tag < 300 + so(3, -1)) ? 1 : 0; // prettier-ignore
+        if (l < 129) return { zone: 8, sommer: 0, tafel: "Westaustralien" };
+        if (l < 138 && b > -26) return { zone: 9.5, sommer: 0, tafel: "Nordterritorium" };
+        if (l < 141 && b <= -26) return { zone: 9.5, sommer: sued, tafel: "Südaustralien" };
+        if (b > -29 && l < 153.6) return { zone: 10, sommer: 0, tafel: "Queensland" };
+        return { zone: 10, sommer: sued, tafel: "Neusüdwales/Victoria/Tasmanien" };
+    }
+    if (b >= -35 && b <= -15 && l >= 11.5 && l <= 41 && !(b > -18 && l < 21)) return { zone: 2, sommer: 0, tafel: "Südliches Afrika" };
+    if (b >= -55 && b <= -21.8 && l >= -69.5 && l <= -53.5) return { zone: -3, sommer: 0, tafel: "Argentinien" };
     return { zone: Math.round(l / 15), sommer: 0, tafel: "nautisch" };
 }
 // (rein; werkzeug2, A26) DIE WAHRE SONNENZEIT EINER KAMERA-UHR (NOAA GML 2005 nach Meeus 1998: time_offset = eqtime + 4·L − 60·tz
@@ -567,8 +592,40 @@ function STUDIO_SONNE_DER_REFERENZ(a) {
     const L = window.__weltLicht, B = ((window.__studio || {}).buehnen || [])[0]; // prettier-ignore
     if (!L || typeof L.bahnImJahr !== "function" || typeof L.sonnenRichtung !== "function") return { fehlt: "die Seite trägt kein __weltLicht.bahnImJahr" }; // prettier-ignore
     const bahn = L.bahnImJahr(Object.assign({}, B && B.welt && B.welt.bahn, { breite: (a.breite * Math.PI) / 180, schiefe: (23.44 * Math.PI) / 180 }), a.jahr); // prettier-ignore
-    const y = L.sonnenRichtung(L.sonnenWinkel(a.uhr == null ? 0.5 : a.uhr), bahn)[1];
-    return { el: +((Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI).toFixed(2), dekl: +((bahn.dekl * 180) / Math.PI).toFixed(2) }; // prettier-ignore
+    const v = L.sonnenRichtung(L.sonnenWinkel(a.uhr == null ? 0.5 : a.uhr), bahn);
+    // der Azimut absolut von Nord über Ost (`himmelsOrt`: +x Ost, +z Süd) — die Blickrichtung des Fotos kennt nur das LICHT der Hand
+    const az = ((((Math.atan2(v[0], -v[2]) * 180) / Math.PI) % 360) + 360) % 360;
+    return { el: +((Math.asin(Math.max(-1, Math.min(1, v[1]))) * 180) / Math.PI).toFixed(2), az: +az.toFixed(1), dekl: +((bahn.dekl * 180) / Math.PI).toFixed(2) }; // prettier-ignore
+}
+// (Seite; werkzeug2, A26) DIE HELLE DES FOTOS: das mittlere L* (CIE 1976, sRGB IEC 61966-2-1) der Referenz auf 64 × 64 → { l } | { fehlt }
+function STUDIO_HELLE_DER_REFERENZ(a) {
+    return new Promise((fertig) => {
+        const im = new Image();
+        im.onerror = () => fertig({ fehlt: "die Seite dekodiert die Referenz nicht" });
+        im.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 64;
+            const x = c.getContext("2d");
+            x.drawImage(im, 0, 0, 64, 64);
+            const d = x.getImageData(0, 0, 64, 64).data;
+            const lin = (u) => ((u /= 255) <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+            let s = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                const Y = 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+                s += Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y;
+            }
+            fertig({ l: +(s / (d.length / 4)).toFixed(1) });
+        };
+        im.src = a.bild;
+    });
+}
+// DER NERV DER KAMERA-UHR (rein, O(1), still bis zum Bruch; werkzeug2, A26): eine EXIF-Uhr lügt (Kamera nie gestellt, fremde Zone).
+// Unter der bürgerlichen Dämmerung (−6°, US Naval Observatory: danach trägt der Himmel kein Tageslicht) ist kein Foto taghell — das
+// mittlere L* eines Tagesbilds liegt um Mittelgrau (18 % → L* 49,5, CIE 1976); ab L* 40 widerspricht das Bild der Uhr → Text | null
+const DAEMMERUNG_GRAD = -6;
+const TAGHELL_LSTERN = 40;
+function uhrWiderBild(el, lStern, wo) {
+    return Number.isFinite(el) && Number.isFinite(lStern) && el < DAEMMERUNG_GRAD && lStern >= TAGHELL_LSTERN ? `NERV kamerauhr: ${wo || "die Referenz"} — die Uhr stellt die Sonne auf el ${el}° (< ${DAEMMERUNG_GRAD}°, Nacht), das Foto ist taghell (L* ${lStern} ≥ ${TAGHELL_LSTERN}) — die Zeile bleibt ohne Uhr, wahrer Mittag des Tags — Täter die Kamera-Uhr der Aufnahme (scripts/lib/referenz.cjs uhrDerAufnahme)` : null; // prettier-ignore
 }
 function jahrInAdresse(query, jahr) {
     const q = String(query || "");
@@ -856,5 +913,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore
