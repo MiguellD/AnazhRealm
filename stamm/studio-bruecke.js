@@ -4419,6 +4419,15 @@ class AnazhRealm_studio_bruecke {
         // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
         const hydro =
             !urteil || !urteil.betroffen || AnazhRealm.HYDRO_EINGANG.some((k) => betroffen.has(k)) ? "neu" : "steht";
+        // die neue Welt der Regionen VOR dem Stand (wie `_worldgenComputeAndBuildHydrosphere`): der Faden liest `hydroWelt` aus dem
+        // Stand (`_voxelWorkerSyncWorldgenState`, gelaende-chunks `snap.hydroWelt`) — kam sie danach, rechnete er die neue Bestellung
+        // unter der alten Welt, und die Neu-Wahl des Orts wartete auf Wasser, das nie kam (OMEN :4851, Koordinator B20: der Faden
+        // ort hing nach dem Tausch von planet-core 218 s hinter 1 Auftrag, Fund b36fccf80a)
+        const altHydro = hydro === "neu" ? [...(this._hydroBestellt || new Map()).entries()].map(([k, e]) => [k, e.origin]) : null; // prettier-ignore
+        if (altHydro) {
+            this._hydroWelt = (this._hydroWelt | 0) + 1;
+            this._hydroBestellt = new Map();
+        }
         this._voxelWorkerSyncWorldgenState();
         // der Faden und der Stoff sind je eine Aufgabe (B20, OMEN :4851: zusammen 120 ms = Faden 78 + Stoff 41 in EINER Aufgabe über
         // dem Band von RAIL 50 ms): das Bild atmet dazwischen — der Stand dazwischen ist der alte Boden, die Kollision liest das Feld
@@ -4438,11 +4447,8 @@ class AnazhRealm_studio_bruecke {
         }
         if (hydro === "neu") {
             // die Regionen, die die Welt trägt, kommen neu — Heimat zuerst; die alten stehen, bis `_hydroAn` sie ersetzt
-            const alt = [...(this._hydroBestellt || new Map()).entries()].map(([k, e]) => [k, e.origin]);
-            this._hydroWelt = (this._hydroWelt | 0) + 1;
-            this._hydroBestellt = new Map();
             const heim = this._hydroBestellen("heim", null);
-            for (const [k, o] of alt) if (k !== "heim") this._hydroBestellen(k, o);
+            for (const [k, o] of altHydro) if (k !== "heim") this._hydroBestellen(k, o);
             heim.then((h) => {
                 if (!h) return;
                 const L = this._bodenNeuLauf;
