@@ -503,7 +503,7 @@ function ortFinde(wo, o = {}) {
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
-        if (!Number.isInteger(N) || N < 1 || N > 4) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (planet-core LAGER_SETTING fels)`);
+        if (!Number.isInteger(N) || N < 1 || N > 7) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Linse · 2 Gang · 3 Lager · 4 Schliere · 5 Porphyr-Hut · 6 Flöz · 7 Skarn (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
     if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);

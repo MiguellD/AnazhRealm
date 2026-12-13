@@ -6581,7 +6581,7 @@
         const t0 = L.erbgut.terme && L.erbgut.terme[0];
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
         const m = Math.hypot(P.streichC, P.streichS);
-        const lager = t0 && t0.lager >= 1 && t0.lager <= 4 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
+        const lager = t0 && t0.lager >= 1 && t0.lager <= 7 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
         if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
         else if (!(faltung > 0) && !(m > 0)) G = Object.freeze({ ...FELS_GEO_HEIMAT, lager });
         else G = felsGeoFalte(faltung, m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen, lager);
@@ -7561,7 +7561,27 @@
         welle: 0.12, // m, die Wellung der Lage
         welleL: 4, // m, ihre Wellenlänge längs des Streichens
         keilL: 6, // m, auf dieser Länge keilt eine Lage aus oder gabelt sich
-        deckung: [0, 1, 1, 0.85, 1],
+        // 5 der ausgelaugte Hut über dem Porphyr-Stockwerk (Anderson 1982, Advances in Geology of the Porphyry Copper Deposits:
+        // gebleichter Serizit-Quarz N8, Jarosit 2.5Y 6/6 in Klüften und Poren, Hämatit-Äderchen des Stockwerks in drei Scharen)
+        serizit: [0.55, 0.52, 0.45], // gebleicht, L* ≈ 77
+        jarosit: [0.445, 0.283, 0.068], // 2.5Y 6/6, L* ≈ 61, h_ab ≈ 75°
+        aderAbstand: 1.1, // m von Äderchen zu Äderchen je Schar
+        aderBreite: 0.05, // m, die halbe Breite eines Äderchens (≥ 2 Netz-Punkte je Ader: das Netz der Nähe trägt ≈ 0,1 m)
+        aderHof: 0.3, // m, der Jarosit-Saum um die Ader
+        // 6 der Schwarzschiefer des Rift-Beckens mit Zinkblende-Lagen (Leach et al. 2005, SEDEX: laminiert, Sulfid-Lagen mm–m;
+        // Schiefer N2–N3, die Sulfid-Lage hell-honigfarben 10YR 6/4)
+        schwarz: [0.045, 0.045, 0.047], // L* ≈ 25
+        schwarzHell: [0.075, 0.074, 0.072], // die gröbere Lamelle, L* ≈ 33
+        sulfid: [0.3, 0.27, 0.19], // L* ≈ 58
+        floezAbstand: 0.65, // m von Sulfid-Lage zu Lage
+        floezDicke: 0.24, // m (× 0,5–1,5 je Lage, ein Drittel der Lagen fehlt)
+        // 7 der Kalk-Skarn (Meinert et al. 2005, Econ. Geol. 100th Anniv. Vol.: proximal Granat, distal Pyroxen, außen Marmor):
+        // Granat 5YR 3/6, Diopsid 5GY 5/4, Marmor-Reste N9
+        granat: [0.16, 0.06, 0.02], // L* ≈ 34
+        diopsid: [0.19, 0.23, 0.09], // L* ≈ 53
+        marmor: [0.62, 0.62, 0.6], // L* ≈ 83
+        skarnFleck: 1.2, // m, das Korn der Granat-Pyroxen-Flecken
+        deckung: [0, 1, 1, 0.85, 1, 1, 1, 1],
         // B20 DER KÖRPER: das Lager ist eine Zone im Nebengestein — steil quer zum Streichen (Gang, Scherzone, Gossan über der
         // Sulfid-Linse) oder längs der Bank (Lager, Schliere); je Körper Mächtigkeit × 0,6–1,4, der Kontakt gewellt, außen der Hof.
         // GNS 2024 Orogenic (San Albino): Scherzonen bis 8 m mächtig · Barnes 2025 UG1: ≈ 2 m · USGS: Salband 0,1–1 m.
@@ -7573,6 +7593,13 @@
             { steil: 0, maechtig: 5, abstand: 16, saum: 0, hof: [0, 0, 0], welle: 0.4, welleL: 12, rand: 0.15, kern: 1, kernFarbe: [0.262, 0.061, 0.026] },
             // der Flöz: massiver Chromitit bis 2 m (Barnes 2025 UG1)
             { steil: 0, maechtig: 2.5, abstand: 14, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 8, rand: 0.1, kern: 0.05, kernFarbe: [0.038, 0.043, 0.05] },
+            // der Porphyr-Hut: ein Stockwerk von Hunderten Metern (Sillitoe 2010) — im Schirm ein breiter steiler Körper, außen der
+            // argillische Hof
+            { steil: 1, maechtig: 10, abstand: 30, saum: 0.6, hof: [0.42, 0.37, 0.28], welle: 1.2, welleL: 11, rand: 0.2, kern: 0 },
+            // der Flöz des Rift-Beckens: längs der Bank, ohne Hof
+            { steil: 0, maechtig: 4, abstand: 12, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 10, rand: 0.1, kern: 0 },
+            // der Skarn am Kontakt: steil, innen Granat, außen der Marmor-Hof
+            { steil: 1, maechtig: 7, abstand: 26, saum: 0.6, hof: [0.62, 0.62, 0.6], welle: 1, welleL: 8, rand: 0.15, kern: 0.35, kernFarbe: [0.16, 0.06, 0.02] },
         ]),
         koerperAnteil: [0.08, 0.6], // der Anteil des Körpers längs einer Querung: es gibt ihn, und es gibt Nebengestein
         // der Ausbiss (B20 `lagerAusbiss`): der Erzkörper steht auch in der Ebene bloß — Eisenhut und Gangquarz verwittern
@@ -7584,14 +7611,19 @@
             { l: [45, 62], c: 12, kern: 70, kc: 10, dl: 20 },
             { l: [25, 70], dl: 15 },
             { dunkel: 32, hell: 60, dl: 35 },
+            { l: [50, 75], h: [55, 95], c: 12 },
+            { l: [20, 42], dunkel: 35, hell: 55, dl: 25 },
+            { l: [35, 62], c: 10, dl: 18 },
         ]),
     });
     const LAGER_SAAT = 0x1a6e5;
     // die Form der Genese (planet-core LAGER_SETTING) → die Art des Felses: Stockwerk und Linse (magmatisch, Porphyr/Basalt) tragen
     // Sulfid unter dem Eisenhut · der Gang (metamorph) trägt den Glimmerschiefer mit Quarz-Boudins · das Lager (sedimentär) trägt die Bänder des Eisenooliths · die Schliere (magmatisch)
-    // trägt schwarze Chromitit-Lagen im hellen Wirt · keine Genese keinen
+    // trägt schwarze Chromitit-Lagen im hellen Wirt · das Stockwerk den gebleichten Porphyr-Hut · der Flöz den Schwarzschiefer · der
+    // Skarn Granat und Pyroxen am Marmor · keine Genese keinen
+    const LAGER_ART = Object.freeze({ linse: 1, gang: 2, lager: 3, schliere: 4, stockwerk: 5, floez: 6, skarn: 7 });
     function lagerArt(form) {
-        return form === "stockwerk" || form === "linse" ? 1 : form === "gang" ? 2 : form === "lager" ? 3 : form === "schliere" ? 4 : 0;
+        return LAGER_ART[form] || 0;
     }
     // → Deckung w ∈ [0, 1]; out ← die Farbe des Lager-Felses (linear). x, z Welt (m), sy die Bank-Koordinate, cs/sn das Streichen,
     // krumm die mittlere Krümmung (1/m, < 0 die Mulde) — der Rost des Eisenhuts sitzt in Poren und Nischen (Blanchard 1968: der
@@ -7669,6 +7701,59 @@
                 out[j] = wirt + (P.chromit[j] - wirt) * lage;
             }
             return P.deckung[4];
+        }
+        if (art === 5) {
+            // der ausgelaugte Hut: drei Scharen Hämatit-Äderchen schneiden sich im gebleichten Serizit, Jarosit füllt ihren Saum und
+            // die Poren (Anderson 1982) — die Scharen stehen schief zum Streichen (u), zur Bank (sy) und quer (v)
+            const u = x * cs + z * sn,
+                v = z * cs - x * sn,
+                n = 0.25 * (2 * wert3(x / 2.5, sy / 2.5, z / 2.5, LAGER_SAAT ^ 0x91) - 1);
+            let ader = 0,
+                hof = 0;
+            for (let k = 0; k < 3; k++) {
+                const dk = (k === 0 ? 0.8 * u + 0.6 * sy : k === 1 ? 0.7 * v - 0.7 * sy : 0.5 * u - 0.85 * v) / (P.aderAbstand * (0.8 + 0.2 * k)) + n,
+                    d = Math.abs(dk - Math.floor(dk) - 0.5) * P.aderAbstand * (0.8 + 0.2 * k),
+                    an = zufall(LAGER_SAAT, Math.floor(dk), k, 5) < 0.7 ? 1 : 0;
+                ader = Math.max(ader, an * (1 - glatt(P.aderBreite, P.aderBreite + 0.03, d)));
+                hof = Math.max(hof, an * (1 - glatt(P.aderBreite, P.aderHof, d)));
+            }
+            const pore = glatt(0.58, 0.72, wert3(x / 0.6, sy / 0.6, z / 0.6, LAGER_SAAT ^ 0x93)),
+                jar = Math.min(1, 0.85 * hof + 0.7 * pore),
+                t = 0.25 * wert3(x / 4, sy / 4, z / 4, LAGER_SAAT ^ 0x95);
+            for (let j = 0; j < 3; j++) {
+                const s0 = P.serizit[j] * (0.9 + t),
+                    s1 = s0 + (P.jarosit[j] - s0) * jar;
+                out[j] = s1 + (P.haematit[j] - s1) * ader;
+            }
+            return P.deckung[5];
+        }
+        if (art === 6) {
+            // der Flöz: der Schwarzschiefer fein gebändert längs der Bank (sy), weich verfaltet; in ihm die hellen Zinkblende-Lagen,
+            // je Lage eine eigene Dicke, ein Drittel fehlt (Leach et al. 2005: rhythmische Sulfid-Laminen im Schiefer)
+            const u = x * cs + z * sn,
+                s = sy + 0.08 * Math.sin((TAU * u) / 5 + 2 * wert3(u / 9, sy / 9, 0, LAGER_SAAT ^ 0xa1)),
+                lam = glatt(0.3, 0.7, 0.5 + 0.5 * Math.sin((TAU * s) / 0.14 + 1.5 * wert3(u / 1.2, s / 1.2, z / 1.2, LAGER_SAAT ^ 0xa3))),
+                i = Math.floor(s / P.floezAbstand),
+                hb = zufall(LAGER_SAAT, i, 3, 6) < 0.67 ? 0.5 * P.floezDicke * (0.5 + zufall(LAGER_SAAT, i, 4, 6)) : 0,
+                d = Math.abs(s - (i + 0.5) * P.floezAbstand) + 0.015 * (2 * wert3(u / 0.3, s / 0.3, i, LAGER_SAAT ^ 0xa5) - 1),
+                lage = hb > 0 ? 1 - glatt(hb, hb + 0.02, d) : 0;
+            for (let j = 0; j < 3; j++) {
+                const sch = P.schwarz[j] + (P.schwarzHell[j] - P.schwarz[j]) * lam;
+                out[j] = sch + (P.sulfid[j] - sch) * lage;
+            }
+            return P.deckung[6];
+        }
+        if (art === 7) {
+            // der Skarn: grobe Flecken roter Granat und grüner Pyroxen, dazwischen Reste weißen Marmors (Meinert et al. 2005)
+            const f = P.skarnFleck,
+                gr = glatt(0.45, 0.58, wert3(x / f, sy / f, z / f, LAGER_SAAT ^ 0xb1)),
+                ma = glatt(0.66, 0.76, wert3(x / (2 * f), sy / (2 * f), z / (2 * f), LAGER_SAAT ^ 0xb3)),
+                korn = 0.85 + 0.3 * wert3(x / 0.12, sy / 0.12, z / 0.12, LAGER_SAAT ^ 0xb5);
+            for (let j = 0; j < 3; j++) {
+                const sk = (P.diopsid[j] + (P.granat[j] - P.diopsid[j]) * gr) * korn;
+                out[j] = sk + (P.marmor[j] - sk) * ma;
+            }
+            return P.deckung[7];
         }
         return 0;
     }
@@ -7794,10 +7879,11 @@
             sg = 0,
             sb = 0,
             sW = 0;
-        for (let i = 0, n = art === 2 || art === 4 ? 96 : 24; i < n; i++) {
+        const lagen = art === 2 || art === 4 || art === 6;
+        for (let i = 0, n = lagen ? 96 : art >= 5 ? 48 : 24; i < n; i++) {
             const v = i * 0.0833,
-                x = art === 2 || art === 4 ? (i * 0.37) % 3 : (i * 1.37) % 9,
-                sy = art === 2 || art === 4 ? v : (i * 0.173) % 2,
+                x = lagen ? (i * 0.37) % 3 : (i * 1.37) % 9,
+                sy = lagen ? v : (i * 0.173) % 2,
                 z = (i * 2.11) % 7;
             const w = fn(art, x, sy, z, cs, sn, o, ((i % 5) - 2) * 0.25);
             if (!(w > 0.5)) continue;
@@ -7825,6 +7911,12 @@
             return `LAGER-FELS (C26 felsLagerStoff) Bänder L* ${L.l.toFixed(0)} ΔL* ${(lMax - lMin).toFixed(0)} außerhalb ${Bd.l[0]}–${Bd.l[1]}, ΔL* ≥ ${Bd.dl}`;
         if (art === 4 && !(lMin <= Bd.dunkel && lMax >= Bd.hell && lMax - lMin >= Bd.dl))
             return `LAGER-FELS (C26 felsLagerStoff) Schliere Chromitit L* ${lMin.toFixed(0)}, Wirt L* ${lMax.toFixed(0)} außerhalb L* ≤ ${Bd.dunkel} gegen ≥ ${Bd.hell}, ΔL* ≥ ${Bd.dl} (Barnes 2025 UG1)`;
+        if (art === 5 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && L.h >= Bd.h[0] && L.h <= Bd.h[1] && L.c >= Bd.c))
+            return `LAGER-FELS (C26 felsLagerStoff) Porphyr-Hut L* ${L.l.toFixed(0)} h_ab ${L.h.toFixed(0)}° C* ${L.c.toFixed(0)} außerhalb L* ${Bd.l[0]}–${Bd.l[1]}, ${Bd.h[0]}–${Bd.h[1]}°, C* ≥ ${Bd.c} (Anderson 1982: Serizit N8 + Jarosit 2.5Y 6/6)`;
+        if (art === 6 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && lMin <= Bd.dunkel && lMax >= Bd.hell && lMax - lMin >= Bd.dl))
+            return `LAGER-FELS (C26 felsLagerStoff) Schwarzschiefer L* ${L.l.toFixed(0)}, Schiefer L* ${lMin.toFixed(0)}, Sulfid-Lage L* ${lMax.toFixed(0)} außerhalb L* ${Bd.l[0]}–${Bd.l[1]}, ≤ ${Bd.dunkel} gegen ≥ ${Bd.hell}, ΔL* ≥ ${Bd.dl} (Leach et al. 2005 SEDEX)`;
+        if (art === 7 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && L.c >= Bd.c && lMax - lMin >= Bd.dl))
+            return `LAGER-FELS (C26 felsLagerStoff) Skarn L* ${L.l.toFixed(0)} C* ${L.c.toFixed(0)} ΔL* ${(lMax - lMin).toFixed(0)} außerhalb L* ${Bd.l[0]}–${Bd.l[1]}, C* ≥ ${Bd.c}, ΔL* ≥ ${Bd.dl} (Meinert et al. 2005: Granat 5YR 3/6, Diopsid 5GY 5/4)`;
         return null;
     }
     // DER SELBSTTEST: ein grauer Eisenhut feuert, ein rostiger Quarz feuert, ungebänderte Bänder feuern; das Gesetz und die
@@ -7841,6 +7933,11 @@
         if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.55), 1))) v.push("Quarz ohne Schiefer feuert nicht");
         if (!lagerFelsHaelt(G(4), grau)) v.push("Schliere ohne Lagen feuert nicht");
         if (lagerArt("schliere") !== 4 || lagerArt("linse") !== 1) v.push("die magmatische Genese fällt nicht auf die Schliere");
+        if (!lagerFelsHaelt(G(5), grau)) v.push("ein grauer Porphyr-Hut feuert nicht");
+        if (!lagerFelsHaelt(G(6), grau)) v.push("ein Schwarzschiefer ohne Sulfid-Lage feuert nicht");
+        if (!lagerFelsHaelt(G(6), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.3), 1))) v.push("ein heller Schiefer feuert nicht");
+        if (!lagerFelsHaelt(G(7), grau)) v.push("ein Skarn ohne Granat und Pyroxen feuert nicht");
+        if (lagerArt("stockwerk") !== 5 || lagerArt("floez") !== 6 || lagerArt("skarn") !== 7) v.push("Stockwerk, Flöz, Skarn fallen nicht auf ihre Art");
         const K2 = LAGER_FELS.koerper[2];
         if (!lagerFelsHaelt(G(2), null, { ...K2, maechtig: 2 * K2.abstand })) v.push("ein Körper über den ganzen Hang feuert nicht");
         if (!lagerFelsHaelt(G(2), null, { ...K2, maechtig: 0.05 })) v.push("ein Körper ohne Mächtigkeit feuert nicht");
@@ -7850,7 +7947,7 @@
         if (felsBoden(FELS_GEO_HEIMAT, 0, 3, 0, 5) !== 1) v.push("die flache Heimat trägt keinen Boden");
         if (felsBoden(FELS_GEO_HEIMAT, 1, 3, 0, 5) !== 0) v.push("eine senkrechte Wand trägt Boden");
         if (lagerAusbiss(FELS_GEO_HEIMAT, 3, 0, 5) !== 0) v.push("die Heimat trägt einen Ausbiss");
-        for (const a of [1, 2, 3, 4]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
+        for (const a of [1, 2, 3, 4, 5, 6, 7]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
         if (lagerFelsHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
         return v;
     }
