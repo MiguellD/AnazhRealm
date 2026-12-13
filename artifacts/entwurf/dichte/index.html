@@ -18,8 +18,7 @@ addEventListener('error', e => { document.getElementById('info').textContent = '
 addEventListener('unhandledrejection', e => { document.getElementById('info').textContent = 'BRUCH: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason); });
 </script>
 <script>
-// KERN-ANFANG
-// Dichte — das Gesetzbuch eines Waldbestandes. Reine Funktionen: Zahlen hinein, Zahlen/Typed Arrays heraus.
+// KERN-ANFANG// Dichte — das Gesetzbuch eines Waldbestandes. Reine Funktionen: Zahlen hinein, Zahlen/Typed Arrays heraus.
 // Kette: PARAMETER -> derive(p) -> build(p, naehe) -> lehren(p); kosten(p, naehe) nennt Dreiecke und Zeichen-Aufrufe je Nähe.
 // Zufall nur aus p.saat. Art, Alter, Dichte, Jahreszeit sind Werte — kein neuer Bau.
 
@@ -91,6 +90,10 @@ const PARAMETER = [
   { name: 'art2', bereich: 'keine · buche · eiche · fichte · kiefer · birke', quelle: 'Mischbaumart, stammzahlanteilig (BWI 2012: 76 % der Wälder gemischt)', wert: 'keine' },
   { name: 'anteil2', bereich: [0, 0.9], einheit: 'Stammzahl', quelle: 'Mischungsanteil der art2', wert: 0 },
   { name: 'schnee', bereich: [0, 80], einheit: 'cm', quelle: 'Schneehöhe im Freiland; Kronen-Interzeption Fichte bis 60 % (Hedstrom & Pomeroy 1998)', wert: 0 },
+  { name: 'hang', bereich: [0, 35], einheit: '°', quelle: 'Neigung des Waldhangs (Mittelgebirge 10–25°, Kalkalpen bis 35°); 0 = Ebene', wert: 0 },
+  { name: 'tal', bereich: [150, 1500], einheit: 'm', quelle: 'Abstand Bestandesmitte – Talgrund (Wiese, Waldrand mit Trauf)', wert: 600 },
+  { name: 'grat', bereich: [100, 1500], einheit: 'm', quelle: 'Höhe des Grats über dem Talgrund (Mittelgebirge 300–600 m, Voralpen bis 1200 m)', wert: 700 },
+  { name: 'wald', bereich: [0, 3000], einheit: 'm', quelle: 'Seite des Waldes um den Bestand, als Funktion gerechnet (1000 m = 1 km²)', wert: 1400 },
   { name: 'budget', bereich: [1e6, 2e7], einheit: 'Dreiecke', quelle: 'Schirm-Budget der Welt für ALLES: 9 M', wert: 9e6 }
 ];
 
@@ -188,7 +191,8 @@ function derive(p) {
     hMax, dMaxEff, kroneOben: hMax, kroneUnten: hMax * (1 - a.kronenAnteil) * 0.9,
     sonne: [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)],
     schneeBoden: schneeAmBoden(p.schnee, pai, nadelAnteil > 0.5),
-    sprossFlaeche: a.blattA * a.blaetterJeTrieb
+    sprossFlaeche: a.blattA * a.blaetterJeTrieb,
+    tafel: rangTafel(p.saat + 5)
   };
 }
 
@@ -206,16 +210,19 @@ function bestand(p, d) {
     }
     return true;
   };
+  const formen = (b, ab) => {
+    const offen = b.offen, [u1, u2, u3] = b.u;
+    b.art = ab; b.h = naeslundHoehe(b.D, ab) * (offen ? 0.93 : 1) * (0.94 + 0.1 * u1);
+    b.rk = kronenRadius(b.D, ab) * (offen ? (ab.nadel ? 1.3 : 1.15) : 1) * (0.85 + 0.3 * u2);
+    // Kronenlänge: Schattbaumarten halten im Unterstand lange Kronen (Pretzsch 2009: Kronenprozent steigt mit Beschattung)
+    b.unterstand = Math.max(0, Math.min(1, (0.75 - b.h / d.hMax) / 0.45));
+    const kr = Math.min(0.85, ab.kronenAnteil + 0.3 * b.unterstand * (ab.lichtBand[0] < 5 ? 1 : 0.4));
+    b.hcb = offen ? b.h * (ab.nadel ? 0.06 : 0.3) : b.h * (1 - kr) * (0.9 + 0.2 * u3);
+    b.bruch = b.h; return b;
+  };
   const neu = (D, offen) => {
     const u1 = r(), u2 = r(), u3 = offen ? 0 : r(), saat = (r() * 4294967296) >>> 0;
-    const ab = (!offen && d.art2 && hash2(saat, 13, 5) < d.anteil2) ? d.art2 : a;   // Mischung stammzahlanteilig
-    const h = naeslundHoehe(D, ab) * (offen ? 0.93 : 1) * (0.94 + 0.1 * u1);
-    const rk = kronenRadius(D, ab) * (offen ? (ab.nadel ? 1.3 : 1.15) : 1) * (0.85 + 0.3 * u2);
-    // Kronenlänge: Schattbaumarten halten im Unterstand lange Kronen (Pretzsch 2009: Kronenprozent steigt mit Beschattung)
-    const unterstand = Math.max(0, Math.min(1, (0.75 - h / d.hMax) / 0.45));
-    const kr = Math.min(0.85, ab.kronenAnteil + 0.3 * unterstand * (ab.lichtBand[0] < 5 ? 1 : 0.4));
-    const hcb = offen ? h * (ab.nadel ? 0.06 : 0.3) : h * (1 - kr) * (0.9 + 0.2 * u3);
-    return { D, h, rk, hcb, offen, tot: false, bruch: h, saat, art: ab, unterstand };
+    return formen({ D, offen, tot: false, saat, u: [u1, u2, u3] }, a);
   };
   // 1) Hute-Erbe zuerst (sie standen vor dem Bestand)
   const nH = Math.round(p.huteBaeume * ha);
@@ -234,6 +241,7 @@ function bestand(p, d) {
       const D = d.D[k] + (r() - 0.5) * breite, b = neu(D, false);
       for (let t = 0; t < 40; t++) {
         const x = (r() * 2 - 1) * H, z = (r() * 2 - 1) * H;
+        if (d.art2) formen(b, artAn(p, d, x, z, b.saat));   // Mischung in Gruppen: die Art folgt dem Ort
         if (passt(x, z, b.rk, b.h, b.hcb, D)) { b.x = x; b.z = z; baeume.push(b); break; }
       }
     }
@@ -259,6 +267,7 @@ function bestand(p, d) {
 
 // ---- Gelände: sanftes Relief, Wurzelanlauf, Wurfteller ----
 function gelaende(p, st) {
+  const L = landschaft(p);
   const s = p.saat ^ 0x5bd1e995, big = st.baeume.filter(b => b.D > 25), H = p.seite / 2, zelle = 8;
   const n = Math.ceil(p.seite / zelle) + 1, raster = new Array(n * n);
   for (let i = 0; i < raster.length; i++) raster[i] = [];
@@ -282,10 +291,122 @@ function gelaende(p, st) {
         if (dd < R * 4 + 1.5) y += 0.06 * Math.sqrt(b.D / 30) * Math.exp(-Math.max(0, dd - R) / (0.6 + R)); // Streu-/Wurzelhügel
       }
     }
-    return y;
+    return y + hangHoehe(L, x, z);
   };
-  hoehe.krone = krone;
+  hoehe.krone = krone; hoehe.land = L;
   return hoehe;
+}
+
+// ---- Die Landschaft: der Hang ist eine Funktion (Neigung, Talgrund, Gegenhang, Rinnen); der Shader rechnet dieselbe Formel ----
+function weich(u, w) { return Math.max(u, 0) + w * Math.log(1 + Math.exp(-Math.abs(u) / w)); }
+function hangRoh(L, x, z) {
+  if (!L.T) return 0;
+  const auf = weich(L.tal - z, L.w), gegen = 0.55 * L.T * weich(z - L.tal, L.w) / L.R;
+  const rin = L.A * (0.6 * Math.sin(0.0105 * x + 0.8 * Math.sin(0.0041 * z)) + 0.4 * Math.sin(0.023 * x + 0.006 * z + 2.1)) * auf / (auf + 150);
+  const G = L.G * (1 + 0.22 * Math.sin(0.0011 * x + 0.7) + 0.12 * Math.sin(0.0029 * x + 2.3));   // der Grat ist keine Linie: Kuppen und Sättel
+  return G * Math.tanh(L.T * auf / G) + L.R * Math.tanh(gegen) + rin;   // der Hang läuft in einen Grat der Höhe G über dem Tal aus
+}
+// T = tan(Neigung); der Gegenhang steigt mit 0,55·T und läuft in einer Kuppe von R = 260 m aus; Rinnen 40·T m tief (Kerbtäler im Mittelgebirge)
+function landschaft(p) {
+  const L = { T: Math.tan(Math.max(0, p.hang) * Math.PI / 180), tal: p.tal, w: 60, R: 260, G: Math.max(50, p.grat), A: 0, C0: 0 };
+  L.A = 40 * L.T; L.C0 = hangRoh(L, 0, 0);
+  return L;
+}
+function hangHoehe(L, x, z) { return L.T ? hangRoh(L, x, z) - L.C0 : 0; }
+
+// Ein Rauschfeld als Rang 0…1 (empirische Verteilung aus 4096 Proben): ein Schwellwert auf dem Rang IST der Flächenanteil
+function rangTafel(s) { const v = []; for (let i = 0; i < 4096; i++) v.push(fbm((i % 64) * 1.37 + 0.31, Math.floor(i / 64) * 1.37 + 0.77, s, 3)); return v.sort((a, b) => a - b); }
+function rang(T, x) { let lo = 0, hi = T.length; while (lo < hi) { const m = (lo + hi) >> 1; if (T[m] < x) lo = m + 1; else hi = m; } return lo / T.length; }
+// Mischung in Gruppen und Horsten (Ø 20–40 m; Burschel & Huss 1997), nicht Stamm um Stamm: der Anteil ist eine Fläche
+function mischRang(p, d, x, z) { return rang(d.tafel, fbm(x * 0.025, z * 0.025, p.saat + 701, 3)); }
+function artAn(p, d, x, z, saat) {
+  if (!d.art2) return d.art;
+  return mischRang(p, d, x, z) + 0.16 * (hash2(saat, 17, 3) - 0.5) < d.anteil2 ? d.art2 : d.art;
+}
+// Störung: Einzelbaum-Lücken und Gruppen-Lücken (Buchen-Urwald: Lückenanteil 2–8 %, Feldmann et al. 2018); lichter Bestand = mehr Lücken
+function lueckenAnteil(p) { return { gruppe: 0.035 + 0.12 * Math.max(0, 0.7 - p.sdiRel), einzel: 0.03 }; }
+function lueckeRang(p, d, x, z) { return rang(d.tafel, fbm(x * 0.018, z * 0.018, p.saat + 907, 3)); }
+// Waldrand: Abstand [m], innen positiv. Unten der Talgrund mit Wiese, seitlich und oben ein unruhiger Saum
+function waldRand(p, x, z) {
+  if (!(p.wald > 0)) return -1;
+  const s = p.saat + 313, half = p.wald / 2;
+  // Rodungsgrenzen folgen dem Gelände: breite Zungen im Hang, Buchten am Talgrund (Amplitude ~ 0,3 der Waldseite)
+  const xr = half * (1 + 1.2 * (fbm(z * 0.0022, 0.5, s, 4) - 0.5)) + 0.12 * half * Math.sin(z * 0.006 + 1.7);
+  const zu = p.tal - 30 + 140 * (fbm(x * 0.004, 1.5, s + 1, 4) - 0.5);
+  const zo = p.tal - p.wald + 0.6 * half * (fbm(x * 0.0025, 2.5, s + 2, 4) - 0.5);
+  // Rodungsinseln im Hang (Almen, Wiesen; ~8 % der Fläche): der Rang des Feldes über 0,92 ist offen, 400 m je Rang-Einheit als Randabstand
+  const insel = (0.92 - rang(TAFEL_RODUNG(p), fbm(x * 0.0035, z * 0.0035, s + 3, 3))) * 400;
+  const gu = p.tal + 140 + 120 * (fbm(x * 0.004, 3.5, s + 4, 4) - 0.5), go = p.tal + p.wald;
+  const hier = Math.min(zu - z, z - zo), gegen = Math.min(z - gu, go - z);
+  return Math.min(xr - Math.abs(x), Math.max(hier, gegen), insel);
+}
+const RODUNG = new Map();
+function TAFEL_RODUNG(p) { const k = p.saat + 316; if (!RODUNG.has(k)) RODUNG.set(k, rangTafel(k)); return RODUNG.get(k); }
+// Der Wald als Funktion: ein Gitter aus Kronen der Oberschicht (Stammzahl aus derselben Verteilung wie der Bestand)
+function waldFeld(p, d) {
+  const a = d.art, D = [], w = [];
+  for (let i = 0; i < d.D.length; i++) if (naeslundHoehe(d.D[i], a) >= 0.62 * d.hMax) { D.push(d.D[i]); w.push(d.nJeHa[i]); }
+  if (!D.length) { D.push(d.D[d.D.length - 1] || 30); w.push(1); }
+  let nOber = 0; for (const x of w) nOber += x;
+  nOber = Math.max(40, nOber + p.huteBaeume);
+  return { D, w, summe: w.reduce((s, x) => s + x, 0), c: Math.sqrt(1e4 / nOber), nOber, breite: p.alter > 0 ? 2.5 : 5, H: p.seite / 2 };
+}
+function waldZelle(p, d, Wf, i, j) {
+  const s = p.saat + 4111, u = (k) => hash2(i, j, s + k * 7919);
+  const x = (i + 0.15 + 0.7 * u(1)) * Wf.c, z = (j + 0.15 + 0.7 * u(2)) * Wf.c;
+  if (Math.abs(x) < Wf.H && Math.abs(z) < Wf.H) return null;   // im Bestand stehen die gerechneten Bäume
+  const rand = waldRand(p, x, z);
+  if (rand < 0) return null;
+  const saat = (u(3) * 4294967296) >>> 0, la = lueckenAnteil(p);
+  if (u(9) < la.einzel || lueckeRang(p, d, x, z) > 1 - la.gruppe) return null;
+  const ab = artAn(p, d, x, z, saat);
+  let q = u(4) * Wf.summe, k = 0; while (k < Wf.D.length - 1 && q > Wf.w[k]) { q -= Wf.w[k]; k++; }
+  const D = Math.max(8, Wf.D[k] + (u(5) - 0.5) * Wf.breite);
+  // Trauf: am Rand stehen die Kronen tief und breit (Lichtkronen, Waldmantel)
+  const trauf = Math.max(0, 1 - rand / 14);
+  const h = naeslundHoehe(D, ab) * (0.94 + 0.1 * u(6));
+  const rk = kronenRadius(D, ab) * (0.85 + 0.3 * u(7)) * (1 + 0.3 * trauf);
+  const hcb = h * (1 - ab.kronenAnteil) * (0.9 + 0.2 * u(8)) * (1 - 0.85 * trauf);
+  return { x, z, D, h, rk, hcb, art: ab, saat, trauf };
+}
+// Die Krone als Körper: Rotationskörper des Kronenprofils (kronenMitte, huelleExp, kegel), Fichten mit Quirl-Etagen;
+// Stufe 0 (> 40 px), 1 (> 12 px), 2 (> 2 px). Attribut k = (Krone?, t, r(t), dr/dt) — die Gestalt entsteht im Vertex aus rk, Kronenansatz, Höhe
+const KLUMPEN = { buche: 0.16, eiche: 0.26, birke: 0.13, fichte: 0.05, kiefer: 0.3 };   // Rauheit der Kronenoberfläche (Anteil von rk)
+function koerper(a, stufe) {
+  const nr = [12, 7, 5][stufe], nE = a.quirl ? Math.round(18 * a.kronenAnteil) : 0;
+  const nt = stufe === 0 ? (nE ? nE * 3 : 10) : stufe === 1 ? 5 : 2;
+  const m = a.kronenMitte, ex = a.kegel ? 1 : 1 / a.huelleExp;
+  const glatt = (t) => t < m ? Math.pow(Math.sin(Math.PI / 2 * Math.max(0, t) / m), 0.7) : Math.pow(Math.max(0, (1 - t) / (1 - m)), ex);
+  const prof = (t) => {
+    let r = t < m ? Math.pow(Math.sin(Math.PI / 2 * Math.max(0, t) / m), 0.7) : Math.pow(Math.max(0, (1 - t) / (1 - m)), ex);
+    if (stufe === 0 && nE && t < 0.97) r *= 0.88 + 0.12 * (1 - ((t * nE) % 1));   // Quirl-Etagen: hängende Zweige, die Spitzen der Etage außen
+    return r;
+  };
+  const ts = stufe === 2 ? [0, m, 1] : Array.from({ length: nt + 1 }, (_, k) => k / nt);
+  const pos = [], k = [], idx = [];
+  const ring = (t, r, dr, krone, n) => { for (let j = 0; j <= n; j++) { const f = j / n * 6.283185; pos.push(Math.cos(f), t, Math.sin(f)); k.push(krone, t, r, dr); } };
+  for (const t of ts) { const e = 0.01; ring(t, prof(t), (glatt(Math.min(1, t + e)) - glatt(Math.max(0, t - e))) / (Math.min(1, t + e) - Math.max(0, t - e)), 1, nr); }
+  for (let i = 0; i < ts.length - 1; i++) for (let j = 0; j < nr; j++) { const a0 = i * (nr + 1) + j, b0 = a0 + nr + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+  if (stufe < 2) {   // Stamm vom Boden bis in die Krone
+    const ns = stufe ? 4 : 6, o = pos.length / 3;
+    ring(0, 1, 0, 0, ns); ring(1, 1, 0, 0, ns);
+    for (let j = 0; j < ns; j++) { const a0 = o + j, b0 = a0 + ns + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+  }
+  return { pos: new Float32Array(pos), k: new Float32Array(k), idx: new Uint32Array(idx), dreiecke: idx.length / 3 };
+}
+// Die Karte des Daches: was unter 2 px fällt, trägt der Boden — dieselben Felder (Rand, Mischung, Lücke), gerastert
+function dachKarte(p, d, N) {
+  const x0 = -p.wald * 0.7, x1 = p.wald * 0.7, z0 = p.tal - p.wald - 220, z1 = p.tal + p.wald + 60;
+  const daten = new Uint8Array(N * N * 4), la = lueckenAnteil(p);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = x0 + (i + 0.5) / N * (x1 - x0), z = z0 + (j + 0.5) / N * (z1 - z0), o = (j * N + i) * 4;
+    const rand = waldRand(p, x, z);
+    daten[o] = Math.round(255 * Math.max(0, Math.min(1, (rand + 4) / 12)));
+    daten[o + 1] = d.art2 ? Math.round(255 * Math.max(0, Math.min(1, (d.anteil2 + 0.08 - mischRang(p, d, x, z)) / 0.16))) : 0;
+    daten[o + 2] = Math.round(255 * Math.max(0, Math.min(1, (lueckeRang(p, d, x, z) - (1 - la.gruppe - 0.01)) / 0.02)));
+    daten[o + 3] = 255;
+  }
+  return { daten, N, x0, x1, z0, z1 };
 }
 
 // ---- Puffer ----
@@ -773,7 +894,16 @@ function build(p, naehe) {
   for (const b of st.baeume) b.blattflaeche = b.tot ? 0 : d.lai * p.seite * p.seite * b.rk * b.rk * bestandesLai(p.sdiRel, b.art) / d.lai / su * b.art.hemiZuProj;
   const breit = naehe.breite || 1280, hoch = naehe.hoehe || 960;
   const kam = Object.assign(blick(p, st, d, H), naehe.kamera || {});
-  if (naehe.dreh) kam.yaw += naehe.dreh;
+  if (naehe.dreh && !(naehe.abstand > 0)) kam.yaw += naehe.dreh;
+  const fern = (naehe.abstand || 0) > 0;
+  if (fern) {
+    const e = (naehe.neigung != null ? naehe.neigung : 7) * Math.PI / 180, A = naehe.abstand, ty = H(0, 0) + 0.7 * d.hMax;
+    const cz = A * Math.cos(e); let cy = ty + A * Math.sin(e);
+    cy = Math.max(cy, H(0, cz) + (waldRand(p, 0, cz) > -15 ? d.hMax + 15 : 2.5));
+    kam.pos = [0, cy, cz]; kam.yaw = 0;
+    kam.pitch = naehe.kamera && naehe.kamera.pitch != null ? naehe.kamera.pitch : Math.atan2(ty - cy, cz);
+    if (naehe.dreh) kam.yaw += naehe.dreh;
+  }
   if (naehe.hoch) kam.pos[1] += naehe.hoch;
   kam.pxProMeter = hoch / (2 * Math.tan(kam.fovY / 2));
   const hfov = 2 * Math.atan(Math.tan(kam.fovY / 2) * breit / hoch);
@@ -797,7 +927,7 @@ function build(p, naehe) {
   // Schicht 1–2: Gerüst und Haut der Bäume (nur im Schirm, Detail nach Pixeln); die Laub-Träger bleiben am Baum
   const traeger = [];
   for (const b of st.baeume) {
-    b.imSchirm = sichtbar(b.x, b.z, b.rk);
+    b.imSchirm = !fern && sichtbar(b.x, b.z, b.rk);
     if (!b.imSchirm) continue;
     traeger.push([b, baum(b, kam, G[b.art.name], stat, welt)]); nBaum++; if (!b.tot) L.soll += b.blattflaeche;
   }
@@ -805,7 +935,7 @@ function build(p, naehe) {
   const r = zufall(p.saat ^ 0x9e3779b9);
   const Ga = G[a.name];
   for (const s of st.staemme) {
-    if (!sichtbar(s.x, s.z, s.L * 0.5)) continue;
+    if (fern || !sichtbar(s.x, s.z, s.L * 0.5)) continue;
     const R = s.D / 200, n = Math.max(3, Math.ceil(s.L / 0.5)), pts = [], rad = [];
     for (let i = 0; i <= n; i++) {
       const t = i / n - 0.5, x = s.x + Math.cos(s.w) * t * s.L, z = s.z + Math.sin(s.w) * t * s.L;
@@ -817,7 +947,7 @@ function build(p, naehe) {
       (i, th) => 1 - s.zerfall * 0.18 * Math.max(0, Math.sin(th)) + 0.04 * Math.sin(th * 5 + i));
   }
   // Reisig: Feinholz 0,3–1 Stück je m² (Harmon 1986); nur nah, wo es Pixel trifft; unter tiefem Schnee verschwunden
-  const nReis = d.schneeBoden > 8 ? 0 : Math.round(0.5 * 0.5 * hfov * 40 * 40);
+  const nReis = fern || d.schneeBoden > 8 ? 0 : Math.round(0.5 * 0.5 * hfov * 40 * 40);
   for (let i = 0; i < nReis; i++) {
     const w = kam.yaw + (r() - 0.5) * (hfov + 0.3), dd = 3 + Math.pow(r(), 1.5) * 37;
     const x = kam.pos[0] + Math.sin(w) * dd, z = kam.pos[2] - Math.cos(w) * dd, len = 0.5 + 3.5 * Math.pow(r(), 2), rr = 0.008 + 0.04 * r() * r();
@@ -833,7 +963,9 @@ function build(p, naehe) {
   const tiefe = (x, z) => sMax > 0 ? sMax * (sKrone + (1 - sKrone) * H.krone(x, z)) * (0.85 + 0.3 * fbm(x * 0.08, z * 0.08, p.saat + 31, 2)) : 0;
   const Hs = sMax > 0 ? (x, z) => H(x, z) + tiefe(x, z) : H;
   const nW = 300, w0 = kam.yaw - hfov / 2 - 0.35, w1 = kam.yaw + hfov / 2 + 0.35, ringe = [];
-  for (let rr = 0.6; rr < 260; rr *= 1.022) ringe.push(rr);
+  const rMax = Math.min(15000, Math.max(260, 4.6 / d.beta, fern ? naehe.abstand + p.wald + 800 : 0));
+  for (let rr = 0.6; rr < rMax; rr *= 1.022) ringe.push(rr);
+  kam.fern = rMax * 1.2; kam.nah = fern ? 0.5 : 0.1;
   const bodenDreiecke = (ringe.length - 1) * nW * 2;
   if (!zaehlen) {
     for (let i = 0; i < ringe.length; i++) for (let j = 0; j <= nW; j++) {
@@ -854,7 +986,7 @@ function build(p, naehe) {
   const sektor = 0.5 * (hfov + 0.3), nMaxS = 0.22 * p.budget / streu.dreiecke;
   const rPix = streu.zapfen ? (a.blattForm === 4 ? 0.05 : 0.13) * kam.pxProMeter / 4.4 : a.blattL * kam.pxProMeter / 4.4;
   const rStreu = Math.min(16 * (streu.zapfen ? 1.5 : 1), rPix, Math.sqrt(nMaxS / (dichteStreu * sektor) + 2.2 * 2.2));
-  const nStreu = d.schneeBoden > 3 ? 0 : Math.max(0, Math.round(dichteStreu * sektor * (rStreu * rStreu - 2.2 * 2.2)));
+  const nStreu = fern || d.schneeBoden > 3 ? 0 : Math.max(0, Math.round(dichteStreu * sektor * (rStreu * rStreu - 2.2 * 2.2)));
   for (let i = 0; i < nStreu; i++) {
     const w = kam.yaw + (r() - 0.5) * (hfov + 0.3), dd = Math.sqrt(2.2 * 2.2 + r() * (rStreu * rStreu - 2.2 * 2.2));
     const x = kam.pos[0] + Math.sin(w) * dd, z = kam.pos[2] - Math.cos(w) * dd, y = H(x, z) + 0.004 + r() * 0.012;
@@ -866,9 +998,57 @@ function build(p, naehe) {
     S.m.p4(ax[0] * s, ax[1] * s, ax[2] * s, 0); S.m.p4(yy[0] * s, yy[1] * s, yy[2] * s, 0); S.m.p4(zz[0] * s, zz[1] * s, zz[2] * s, 0); S.m.p4(x, y, z, 1);
     S.info.p4(r(), r(), dd, 0);
   }
+  // Schicht 7: der Wald als Funktion — Kronen als Körper nach Pixeln (Stufe 0 > 40 px, 1 > 12 px, 2 > 2 px, dazwischen wächst die Krone aus dem Punkt);
+  // was unter 2 px fällt, trägt der Boden als Dach-Karte. Budget: der ganze Hang aus der Ferne ≤ 2 M, im Bestand ≤ 12 % des Schirms
+  const Wf = waldFeld(p, d), KG = {}, KB = {};
+  for (const x of arten) { KG[x.name] = [0, 1, 2].map(s => koerper(x, s)); KB[x.name] = [0, 1, 2].map(() => ({ I: [], M: [], Z: [], n: 0 })); }
+  const cpK = Math.cos(kam.pitch), vorn = [Math.sin(kam.yaw) * cpK, Math.sin(kam.pitch), -Math.cos(kam.yaw) * cpK];
+  const rechts = norm(kreuz(vorn, [0, 1, 0])), obenK = kreuz(rechts, vorn);
+  const tX = Math.tan(hfov / 2), tY = Math.tan(kam.fovY / 2), dMaxK = 4.6 / d.beta;
+  const kand = [];
+  const pruefe = (b, y0) => {
+    const cy = y0 + 0.5 * (b.h + b.hcb), v = [b.x - kam.pos[0], cy - kam.pos[1], b.z - kam.pos[2]];
+    const dist = Math.hypot(v[0], v[1], v[2]), rad = Math.max(b.rk, 0.5 * b.h);
+    if (dist > dMaxK || dist < 1) return;
+    const zc = punkt(v, vorn); if (zc < -rad) return;
+    const zz = Math.max(zc, 0.5);
+    if (Math.abs(punkt(v, rechts)) > tX * zz + rad * 1.5 || Math.abs(punkt(v, obenK)) > tY * zz + rad * 1.5) return;
+    kand.push([b, y0, 2 * b.rk * kam.pxProMeter / dist]);
+  };
+  for (const b of st.baeume) if (!b.tot && !b.imSchirm && b.h >= 0.62 * d.hMax) pruefe(b, b.boden);
+  if (p.wald > 0) {
+    const c = Wf.c, i0 = Math.floor(-p.wald * 0.7 / c), i1 = Math.ceil(p.wald * 0.7 / c), j0 = Math.floor((p.tal - p.wald - 220) / c), j1 = Math.ceil((p.tal + p.wald) / c);
+    const kosW = Math.cos(Math.min(3.1, hfov / 2 + 0.35 + Math.max(0, -kam.pitch)));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const vx = (i + 0.5) * c - kam.pos[0], vz = (j + 0.5) * c - kam.pos[2], dh = Math.hypot(vx, vz);
+      if (dh > dMaxK) continue;
+      if (dh > 80 && (vx * fw[0] + vz * fw[2]) / dh < kosW) continue;   // außerhalb des Schirms keine Felder rechnen
+      const b = waldZelle(p, d, Wf, i, j); if (b) pruefe(b, H(b.x, b.z));
+    }
+  }
+  const kBudget = fern ? Math.max(3e5, 2e6 - bodenDreiecke) : Math.min(1.2e6, 0.12 * p.budget);
+  let fK = 1;
+  const stufeK = (px) => px >= 40 * fK ? 0 : px >= 12 * fK ? 1 : px >= 2 * fK ? 2 : -1;
+  const summeK = () => { let s = 0; for (const [b, , px] of kand) { const k = stufeK(px); if (k >= 0) s += KG[b.art.name][k].dreiecke; } return s; };
+  for (let k = 0; k < 40 && summeK() > kBudget; k++) fK *= 1.12;
+  let koerperT = 0, rkS = 0, rkN = 0;
+  for (const [b, y0, px] of kand) {
+    rkS += b.rk; rkN++;
+    const k = stufeK(px); if (k < 0) continue;
+    const name = b.art.name, Kb = KB[name][k];
+    const fs = Math.min(1, Math.max(0, (px / fK - 2) / 1.5)), sm = fs * fs * (3 - 2 * fs);
+    const verschub = (hash2(b.saat, 31, 7) - 0.5) * 12;   // Verfärbung streut von Baum zu Baum um ±6 Tage (Vitasse et al. 2011)
+    Kb.n++; koerperT += KG[name][k].dreiecke;
+    if (zaehlen) continue;
+    Kb.I.push(b.x, y0, b.z, hash2(b.saat, 41, 2) * 6.283);
+    Kb.M.push(b.rk * sm, b.h - (b.h - b.hcb) * sm, b.h, Math.max(0.04, b.D / 200) * (0.4 + 0.6 * sm));
+    Kb.Z.push(laubAnteil(p.doy + verschub, b.art), verschub, hash2(b.saat, 43, 5), b.trauf || 0);
+  }
+  const koerperOut = { f: fK, c: Wf.c, rk: rkN ? rkS / rkN : 4, geo: {}, sets: {} };
+  for (const x of arten) { koerperOut.geo[x.name] = KG[x.name]; koerperOut.sets[x.name] = KB[x.name].map(s => ({ I: new Float32Array(s.I), M: new Float32Array(s.M), Z: new Float32Array(s.Z), n: s.n })); }
   // Schicht 6: das Laub — σ so, dass alles unter dem Budget bleibt (Vorhersage, dann Bau)
   let holzT = 0; for (const x of arten) holzT += G[x.name].dreiecke;
-  const rest = Math.max(0.15 * p.budget, 0.97 * p.budget - holzT - bodenDreiecke - nStreu * streu.dreiecke);
+  const rest = Math.max(0.15 * p.budget, 0.97 * p.budget - holzT - bodenDreiecke - nStreu * streu.dreiecke - koerperT);
   const sb = st.baeume;
   let sigma = 20;
   if (laubSchaetzung(sb, kam, E, sigma, p.doy) > rest) {
@@ -886,9 +1066,10 @@ function build(p, naehe) {
     if (laubT <= rest) break;
     sigma *= Math.sqrt(laubT / rest) * 1.04;
   }
-  let aufrufe = 1 + (nStreu ? 1 : 0) + 2;   // Boden, Streu, Hintergrund + Nachbearbeitung
+  let aufrufe = 1 + (nStreu ? 1 : 0) + 2;
+  for (const x of arten) for (const s of KB[x.name]) if (s.n) aufrufe++;   // Boden, Streu, Hintergrund + Nachbearbeitung
   for (const x of arten) { if (G[x.name].dreiecke) aufrufe++; for (const t of ['nah', 'mittel', 'fern', 'kahl']) if (L[x.name][t].n) aufrufe++; }
-  const kosten = { holz: holzT, laub: laubT, streu: nStreu * streu.dreiecke, boden: bodenDreiecke, gesamt: holzT + laubT + nStreu * streu.dreiecke + bodenDreiecke, aufrufe, sigma: +sigma.toFixed(1), vorhersageLaub: Math.round(laubSchaetzung(sb, kam, E, sigma, p.doy)), budget: p.budget, einheiten: laubN };
+  const kosten = { holz: holzT, laub: laubT, streu: nStreu * streu.dreiecke, boden: bodenDreiecke, koerper: koerperT, koerperF: +fK.toFixed(2), gesamt: holzT + laubT + nStreu * streu.dreiecke + bodenDreiecke + koerperT, aufrufe, sigma: +sigma.toFixed(1), vorhersageLaub: Math.round(laubSchaetzung(sb, kam, E, sigma, p.doy)), budget: p.budget, einheiten: laubN };
   if (zaehlen) return { d, st, kam, hfov, kosten, nBaum, dreiecke: kosten.gesamt };
   const holz = {};
   for (const x of arten) { const g = G[x.name]; holz[x.name] = { pos: g.pos.fertig(), nor: g.nor.fertig(), uv: g.uv.fertig(), holz: g.holz.fertig(), idx: g.idx.fertig(), dreiecke: g.dreiecke }; }
@@ -896,7 +1077,7 @@ function build(p, naehe) {
   for (const x of arten) { laub[x.name] = {}; for (const t of ['nah', 'mittel', 'fern', 'kahl']) { const set = L[x.name][t]; laub[x.name][t] = { m: set.m.fertig(), info: set.info.fertig(), n: set.n }; } }
   return {
     d, st, kam, hfov, H, arten: arten.map(x => x.name), einheit: E,
-    holz, laub,
+    holz, laub, koerper: koerperOut, land: H.land, karte: p.wald > 0 ? dachKarte(p, d, p.wald > 2000 ? 768 : 384) : null,
     boden: { pos: B.pos.fertig(), nor: B.nor.fertig(), sch: B.sch.fertig(), idx: B.idx.fertig(), dreiecke: B.idx.n / 3 },
     streu: { m: S.m.fertig(), info: S.info.fertig(), n: S.n },
     streuBlatt: streu, stat, nBaum, kosten,
@@ -979,7 +1160,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, float, vec2, vec3, vec4, uniform, attribute, positionWorld, normalWorld, cameraPosition, mix, smoothstep, clamp, exp, max, min, dot,
   normalize, mx_noise_float, mx_fractal_noise_float, uv, pass, screenUV, fog, positionView, sin, pow, abs, length, hash, step, fract, floor,
-  dFdx, dFdy, cross, sign, transformNormalToView
+  dFdx, dFdy, cross, sign, transformNormalToView, varying, texture, cos, log
 } from 'three/tsl';
 
 const info = document.getElementById('info');
@@ -996,6 +1177,8 @@ const naeheAdr = { breite: BREIT, hoehe: HOCH };
 if (Object.keys(kamAdr).length) naeheAdr.kamera = kamAdr;
 if (such.has('weit')) naeheAdr.weit = parseFloat(such.get('weit'));
 if (such.has('hoch')) naeheAdr.hoch = parseFloat(such.get('hoch'));
+if (such.has('abstand')) naeheAdr.abstand = parseFloat(such.get('abstand'));
+if (such.has('neigung')) naeheAdr.neigung = parseFloat(such.get('neigung'));
 if (such.has('dreh')) naeheAdr.dreh = parseFloat(such.get('dreh')) * Math.PI / 180;
 const t0 = performance.now();
 const W = build(p, naeheAdr);
@@ -1017,7 +1200,7 @@ const uLuft = uniform(3.5 / renderer.toneMappingExposure);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(W.kam.fovY * 180 / Math.PI, BREIT / HOCH, 0.1, 600);
+const camera = new THREE.PerspectiveCamera(W.kam.fovY * 180 / Math.PI, BREIT / HOCH, W.kam.nah || 0.1, W.kam.fern || 600);
 camera.position.set(...W.kam.pos);
 camera.rotation.order = 'YXZ';
 camera.rotation.set(W.kam.pitch, -W.kam.yaw, 0);
@@ -1038,6 +1221,21 @@ const uSonneF = uniform(mischC([1, 1, 1], [1.0, 0.70, 0.42], warm * warm * (3 - 
 // Schnee: Deckung auf Oberseiten (Krone) und am Boden (nach Interzeption)
 const uSchnee = uniform(Math.min(1, p.schnee / 4)), uSchneeBoden = uniform(Math.min(1, D.schneeBoden / 3));
 const schneeF = vec3(0.93, 0.95, 0.99);
+// Höhe über dem Hang: Beer-Lambert, Kronentiefe und Sonnenflecken zählen vom Boden aus — dieselbe Formel wie hangRoh im Kern
+const LD = W.land;
+const weichT = (u, w) => max(u, 0).add(log(exp(abs(u).div(w).negate()).add(1)).mul(w));
+const hangT = Fn(([x, z]) => {
+  const auf = weichT(float(LD.tal).sub(z), LD.w), gg = weichT(z.sub(LD.tal), LD.w).mul(0.55 * LD.T / LD.R);
+  const rin = sin(x.mul(0.0105).add(sin(z.mul(0.0041)).mul(0.8))).mul(0.6).add(sin(x.mul(0.023).add(z.mul(0.006)).add(2.1)).mul(0.4)).mul(LD.A).mul(auf.div(auf.add(150)));
+  const th = float(1).sub(float(2).div(exp(gg.mul(2)).add(1)));
+  const G = sin(x.mul(0.0011).add(0.7)).mul(0.22).add(sin(x.mul(0.0029).add(2.3)).mul(0.12)).add(1).mul(LD.G);
+  const ga = auf.mul(LD.T).div(G), tg = float(1).sub(float(2).div(exp(ga.mul(2)).add(1)));
+  return tg.mul(G).add(th.mul(LD.R)).add(rin).sub(LD.C0);
+});
+const yRel = LD.T ? Fn(([pw]) => pw.y.sub(hangT(pw.x, pw.z))) : Fn(([pw]) => pw.y);
+// Steht die Kamera über dem Dach, geht der Blick durch offene Luft: das Luftlicht ist der Himmel, nicht das Licht unter dem Dach
+const kamRel = W.kam.pos[1] - W.H(W.kam.pos[0], W.kam.pos[2]);
+const uOffen = uniform(Math.max(0, Math.min(1, (kamRel - D.kroneUnten) / Math.max(1, D.kroneOben - D.kroneUnten))));
 
 // Beer-Lambert im Bestand: Licht in Höhe y = exp(−k · PAI · Anteil der Fläche über y)
 const lichtUnterDach = Fn(([y]) => {
@@ -1046,7 +1244,7 @@ const lichtUnterDach = Fn(([y]) => {
 });
 // Sonnenflecken: Lücken der Krone, entlang des Sonnenstrahls auf den Punkt projiziert; Anteil = P_gap (Nilson)
 const sonnenFleck = Fn(([pw, tiefe]) => {
-  const proj = pw.xz.sub(uSonne.xz.mul(pw.y.div(uSonne.y)));
+  const proj = pw.xz.sub(uSonne.xz.mul(yRel(pw).div(uSonne.y)));
   const n = mx_fractal_noise_float(vec3(proj.x.mul(0.35), proj.y.mul(0.35), 0.5), 3, 2.0, 0.55).mul(0.5).add(0.5);
   const schwelle = float(1).sub(uFleck.pow(tiefe).mul(2.2));
   return smoothstep(schwelle, schwelle.add(0.04), n);
@@ -1055,11 +1253,15 @@ const kronenTiefe = Fn(([y]) => clamp(uOben.sub(y).div(uOben.sub(uUnten)), 0, 1)
 // Koschmieder-Dunst: Anteil des Luftlichts = 1 − e^(−β·r)
 const dunst = Fn(() => float(1).sub(exp(uBeta.mul(length(positionWorld.sub(cameraPosition))).negate())));
 // Luftlicht im Bestand: gestreut wird das Licht, das unter dem Dach ankommt (nicht der offene Himmel)
-scene.fogNode = fog(mix(uDachLicht, uHimmel, lichtUnterDach(positionWorld.y)).mul(lichtUnterDach(positionWorld.y).mul(0.6).add(0.4)).mul(0.6).mul(uLuft), dunst());
+const luftLicht = Fn(() => lichtUnterDach(yRel(positionWorld)).max(uOffen))();
+// offene Luft: Rayleigh-Himmel ohne das Grün des Blattlichts
+const uHimmelOffen = uniform(new THREE.Color(0.74, 0.82, 0.96));
+scene.fogNode = fog(mix(mix(uDachLicht, uHimmel, luftLicht).mul(luftLicht.mul(0.6).add(0.4)), uHimmelOffen, uOffen).mul(0.6).mul(uLuft), dunst());
 scene.backgroundNode = Fn(() => {
   const dir = normalize(positionWorld.sub(cameraPosition));
-  const luft = mix(uDachLicht, uHimmel, lichtUnterDach(float(4.0))).mul(lichtUnterDach(float(4.0)).mul(0.6).add(0.4)).mul(0.6).mul(uLuft);
-  return mix(luft, uHimmelHell, smoothstep(0.02, 0.45, dir.y));
+  const ll = lichtUnterDach(float(4.0)).max(uOffen);
+  const luft = mix(mix(uDachLicht, uHimmel, ll).mul(ll.mul(0.6).add(0.4)), uHimmelOffen, uOffen).mul(0.6).mul(uLuft);
+  return mix(luft, mix(uHimmelHell, uHimmelOffen.mul(vec3(0.75, 0.85, 1.0)).mul(uLuft.mul(0.45)), uOffen), smoothstep(0.02, 0.45, dir.y));
 })();
 
 // Licht vom Boden: Schnee wirft zurück, was ihn erreicht – unter dichtem Dach wenig (Albedo 0,8 × Transmission)
@@ -1081,7 +1283,7 @@ function rindeMaterial(art) {
     const grob = mx_noise_float(pw.mul(vec3(0.5, 0.15, 0.5)));
     const um = uv().x.mul(rad.mul(6.283)), lang = uv().y;   // Meter um den Stamm, Meter entlang
     const wetter = dot(n.xz, vec2(-0.85, 0.5)).mul(0.5).add(0.5);
-    const yb = pw.y;
+    const yb = yRel(pw);
     let c;
     if (ri === 0) {   // Buche: glatt silbergrau, Grünalgen an der Wetterseite, Abflussrinnen
       const grau = mix(vec3(0.19, 0.20, 0.185), vec3(0.29, 0.30, 0.28), fein.mul(0.5).add(0.5));
@@ -1151,8 +1353,8 @@ function rindeMaterial(art) {
     return transformNormalToView(normalize(abs(det).mul(n).sub(grad)));
   })();
   m.roughnessNode = float(ri === 4 ? 0.6 : 0.85);
-  m.aoNode = Fn(() => lichtUnterDach(positionWorld.y).mul(smoothstep(-0.3, 0.6, positionWorld.y).mul(0.5).add(0.5)))();
-  m.emissiveNode = Fn(() => rindeFarbe().mul(max(dot(normalWorld, uSonne), 0)).mul(sonnenFleck(positionWorld, kronenTiefe(positionWorld.y))).mul(uDirekt).mul(uSonneF).mul(5.0))();
+  m.aoNode = Fn(() => lichtUnterDach(yRel(positionWorld)).mul(smoothstep(-0.3, 0.6, yRel(positionWorld)).mul(0.5).add(0.5)))();
+  m.emissiveNode = Fn(() => rindeFarbe().mul(max(dot(normalWorld, uSonne), 0)).mul(sonnenFleck(positionWorld, kronenTiefe(yRel(positionWorld)))).mul(uDirekt).mul(uSonneF).mul(5.0))();
   return m;
 }
 for (const name of W.arten) {
@@ -1198,7 +1400,7 @@ const bodenFarbe = Fn(() => {
   return mix(c, schneeF.mul(float(0.95).add(b.mul(0.05))), sd);
 });
 boden.colorNode = bodenFarbe();
-boden.aoNode = Fn(() => lichtUnterDach(positionWorld.y.add(0.5)))();
+boden.aoNode = Fn(() => lichtUnterDach(yRel(positionWorld).add(0.5)))();
 boden.emissiveNode = Fn(() => bodenFarbe().mul(max(dot(normalWorld, uSonne), 0)).mul(sonnenFleck(positionWorld, float(1))).mul(uDirekt).mul(uSonneF).mul(5.0))();
 const gBoden = new THREE.BufferGeometry();
 gBoden.setAttribute('position', new THREE.BufferAttribute(W.boden.pos, 3));
@@ -1217,10 +1419,11 @@ const FARBE = {   // [grün dunkel, grün hell, gelb, braun, Austrieb]
 };
 const blattA = attribute('blatt', 'vec4');
 const v3 = (c) => vec3(c[0], c[1], c[2]);
+const jungAnteil = (art) => Math.max(0, Math.min(1, 1 - (p.doy - art.austriebDoy) / 32)) * (p.doy >= art.austriebDoy - 4 ? 1 : 0);
 function laubMaterial(art) {
   const F = FARBE[art.name];
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: art.nadel ? 0.7 : 0.6, metalness: 0 });
-  const uVerf = uniform(p.doy - art.verfaerbDoy), uJung = uniform(Math.max(0, Math.min(1, 1 - (p.doy - art.austriebDoy) / 32)) * (p.doy >= art.austriebDoy - 4 ? 1 : 0));
+  const uVerf = uniform(p.doy - art.verfaerbDoy), uJung = uniform(jungAnteil(art));
   const laubFarbe = Fn(() => {
     const gruen = mix(v3(F[0]), v3(F[1]), blattA.z);
     let c;
@@ -1240,7 +1443,7 @@ function laubMaterial(art) {
   const farbe = laubFarbe();   // ein Knoten, einmal gerechnet, in Farbe und Leuchten benutzt
   m.colorNode = farbe;
   // Tiefe in der Krone: inneres Laub im Schatten des äußeren (Beer-Lambert in der Einzelkrone, L_Krone ≈ 3)
-  const licht = Fn(() => lichtUnterDach(positionWorld.y).mul(exp(float(1).sub(blattA.y).mul(-1.6))));
+  const licht = Fn(() => lichtUnterDach(yRel(positionWorld)).mul(exp(float(1).sub(blattA.y).mul(-1.6))));
   const lichtN = licht();
   m.aoNode = lichtN;
   // Durchlicht: Laub transmittiert 10–20 % im Grün-Gelb, Nadeln 2–4 % (Gates 1965); gegen den Himmel gesehen leuchtet es
@@ -1249,7 +1452,7 @@ function laubMaterial(art) {
     const v = normalize(positionWorld.sub(cameraPosition));
     const gegen = smoothstep(-0.05, 0.7, v.y);
     const durch = farbe.mul(vec3(1.6, 1.9, 0.9)).mul(tau);
-    const fleck = sonnenFleck(positionWorld, kronenTiefe(positionWorld.y)).mul(uDirekt);
+    const fleck = sonnenFleck(positionWorld, kronenTiefe(yRel(positionWorld))).mul(uDirekt);
     const sonne = max(dot(v, uSonne), 0).pow(3).mul(fleck);
     const grund = durch.mul(gegen.mul(3.2).add(sonne.mul(6.0))).mul(lichtN);
     // Nadeln: kaum Durchlicht, dafür Auflicht der tiefen Sonne auf den Außenseiten der Krone
@@ -1263,8 +1466,8 @@ function kahlMaterial(art) {
   const c0 = { buche: [0.20, 0.16, 0.15], eiche: [0.19, 0.16, 0.12], birke: [0.24, 0.12, 0.08] }[art.name] || [0.2, 0.16, 0.13];
   const farbe = Fn(() => mix(mix(v3(c0), v3(c0).mul(1.5), blattA.z), schneeF, schneeAuf(normalWorld, positionWorld, uSchnee).mul(0.7)));
   m.colorNode = farbe();
-  m.aoNode = Fn(() => lichtUnterDach(positionWorld.y))();
-  m.emissiveNode = Fn(() => farbe().mul(max(dot(normalWorld, uSonne), 0).add(0.25)).mul(uDirekt).mul(uSonneF).mul(sonnenFleck(positionWorld, kronenTiefe(positionWorld.y))).mul(3.0))();
+  m.aoNode = Fn(() => lichtUnterDach(yRel(positionWorld)))();
+  m.emissiveNode = Fn(() => farbe().mul(max(dot(normalWorld, uSonne), 0).add(0.25)).mul(uDirekt).mul(uSonneF).mul(sonnenFleck(positionWorld, kronenTiefe(yRel(positionWorld)))).mul(3.0))();
   return m;
 }
 function instanzen(geo, set, mat) {
@@ -1284,6 +1487,99 @@ for (const name of W.arten) {
   if (E.kahl && Lb.kahl.n) instanzen(E.kahl, Lb.kahl, kahlMaterial(art));
 }
 
+
+// ---- Der Wald als Funktion: Kronen-Körper. Die Gestalt entsteht im Vertex aus Kronenradius, Ansatz und Höhe; die Farbe nach demselben Jahreslauf wie das Blatt ----
+const kI = attribute('kI', 'vec4'), kM = attribute('kM', 'vec4'), kZ = attribute('kZ', 'vec4'), kK = attribute('k', 'vec4');
+const ZWEIG = { buche: [0.20, 0.16, 0.15], eiche: [0.19, 0.16, 0.12], birke: [0.24, 0.12, 0.08], fichte: [0.2, 0.16, 0.13], kiefer: [0.2, 0.16, 0.13] };
+const STAMM = { buche: [0.30, 0.30, 0.28], eiche: [0.20, 0.18, 0.15], birke: [0.70, 0.69, 0.65], fichte: [0.17, 0.12, 0.09], kiefer: [0.36, 0.20, 0.11] };
+// Die Farbe EINER Krone: Verfärbung s wie am Blatt (verschub = Tage, um die der Baum dem Bestand vorausläuft), Austrieb, Maitrieb, kahl = Zweigfarbe
+function kronenFarbe(art, verschub, belaubt, ton) {
+  const F = FARBE[art.name], jung = float(jungAnteil(art));
+  const gruen = mix(v3(F[0]), v3(F[1]), ton);
+  let c;
+  if (art.nadel) c = mix(gruen, v3(F[4]), jung.mul(0.35));   // der Maitrieb sitzt außen: ein Drittel der sichtbaren Fläche
+  else {
+    const s = clamp(float(p.doy - art.verfaerbDoy).add(verschub).div(7.0).add(0.6), 0, 2.2);
+    c = mix(mix(gruen, v3(F[2]), smoothstep(0.0, 1.0, s)), v3(F[3]), smoothstep(1.0, 2.0, s));
+    c = mix(c, v3(F[4]), jung.mul(0.85));
+  }
+  return mix(v3(ZWEIG[art.name]), c, belaubt);
+}
+function koerperMaterial(art) {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
+  const amp = KLUMPEN[art.name], P = attribute('position', 'vec3');
+  const co = cos(kI.w), si = sin(kI.w);
+  const ux = P.x.mul(co).sub(P.z.mul(si)), uz = P.x.mul(si).add(P.z.mul(co));
+  const L = kM.z.sub(kM.y).max(0.1), kr = kK.x;
+  // Rauheit: die Krone ist ein Haufen von Ast-Kuppeln (Buche, Eiche, Kiefer) oder ein glatter Kegel (Fichte)
+  const kl = mx_noise_float(vec3(ux.mul(1.9).add(kZ.z.mul(53.0)), kK.y.mul(L).div(kM.x.max(0.4)).mul(1.1), uz.mul(1.9))).mul(amp).mul(kK.z.add(0.25)).mul(kr);
+  const R = mix(kM.w, kM.x.mul(kK.z.add(kl)), kr);
+  const y = mix(kK.y.mul(kM.y).mul(1.02), kM.y.add(kK.y.mul(L)), kr);
+  m.positionNode = vec3(kI.x.add(ux.mul(R)), kI.y.add(y), kI.z.add(uz.mul(R)));
+  const nV = varying(normalize(mix(vec3(ux, 0, uz), vec3(ux, kM.x.mul(kK.w).negate().div(L), uz), kr)));
+  m.normalNode = transformNormalToView(normalize(nV));
+  // Licht der Krone: die Oberseite sieht den Himmel (Kuppel-Selbstschatten nach t), die Unterseite steht im Licht unter dem Dach (Beer-Lambert)
+  const ao = Fn(() => mix(lichtUnterDach(yRel(positionWorld)).max(kZ.w.mul(0.6)), mix(lichtUnterDach(yRel(positionWorld)).max(kZ.w), mix(float(0.35), float(1), pow(kK.y, 0.8)), smoothstep(-0.2, 0.6, nV.y)), kr))();
+  const farbe = Fn(() => {
+    let c = kronenFarbe(art, kZ.y, kZ.x, kZ.z);
+    const klump = mx_fractal_noise_float(positionWorld.mul(art.nadel ? 1.4 : 0.7), 2, 2.0, 0.5).mul(0.5).add(0.5);
+    c = c.mul(smoothstep(0.2, 0.8, klump).mul(0.55).add(0.45));
+    // Schnee auf dem Kegel: jede Zweig-Etage trägt ihn, auch an steilen Flanken (die Etagen sind waagrecht, nicht der Mantel)
+    const sch = art.nadel ? smoothstep(-0.05, 0.55, nV.y.add(mx_noise_float(positionWorld.mul(1.3)).mul(0.4))).mul(uSchnee).mul(0.8) : smoothstep(0.35, 0.8, nV.y.add(mx_noise_float(positionWorld.mul(0.9)).mul(0.3))).mul(uSchnee).mul(float(0.6).sub(kZ.x.mul(0.35)));
+    return mix(v3(STAMM[art.name]), mix(c, schneeF, sch), kr);
+  })();
+  m.colorNode = farbe;
+  m.aoNode = ao;
+  m.emissiveNode = farbe.mul(max(dot(nV, uSonne), 0)).mul(uDirekt).mul(uSonneF).mul(ao).mul(2.5);
+  if (!art.nadel) { m.alphaHash = true; m.opacityNode = mix(float(0.5), float(1), kZ.x).max(float(1).sub(kr)); }   // kahle Krone: man sieht durch das Astwerk
+  return m;
+}
+const KO = W.koerper;
+for (const name of W.arten) {
+  const art = ARTEN[name], mat = koerperMaterial(art);
+  KO.geo[name].forEach((geo, k) => {
+    const set = KO.sets[name][k]; if (!set.n) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(geo.pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(geo.pos, 3));
+    g.setAttribute('k', new THREE.BufferAttribute(geo.k, 4));
+    g.setIndex(new THREE.BufferAttribute(geo.idx, 1));
+    g.setAttribute('kI', new THREE.InstancedBufferAttribute(set.I, 4));
+    g.setAttribute('kM', new THREE.InstancedBufferAttribute(set.M, 4));
+    g.setAttribute('kZ', new THREE.InstancedBufferAttribute(set.Z, 4));
+    const mesh = new THREE.InstancedMesh(g, mat, set.n); mesh.frustumCulled = false; scene.add(mesh);
+  });
+}
+// ---- Der Boden trägt das Dach, wo die Krone unter 2 px fällt: dieselbe Kronenfarbe, dieselbe Mischung und dieselben Lücken (Karte des Kerns);
+//      außerhalb des Waldes die Wiese. Übergang: die Körper wachsen zwischen 2 und 3,5 px aus dem Punkt, der Boden gibt das Dach im selben Band ab ----
+if (W.karte) {
+  const KA = W.karte;
+  const dachTex = new THREE.DataTexture(KA.daten, KA.N, KA.N, THREE.RGBAFormat);
+  dachTex.magFilter = THREE.LinearFilter; dachTex.minFilter = THREE.LinearFilter; dachTex.needsUpdate = true;
+  const uPxM = uniform(W.kam.pxProMeter), uFK = uniform(KO.f), uRk = uniform(KO.rk);
+  const kNode = texture(dachTex, vec2(positionWorld.x.sub(KA.x0).div(KA.x1 - KA.x0), positionWorld.z.sub(KA.z0).div(KA.z1 - KA.z0)));
+  const uvK = vec2(positionWorld.x.sub(KA.x0).div(KA.x1 - KA.x0), positionWorld.z.sub(KA.z0).div(KA.z1 - KA.z0));
+  const maske = kNode.x.mul(step(0.0, uvK.x)).mul(step(uvK.x, 1.0)).mul(step(0.0, uvK.y)).mul(step(uvK.y, 1.0));   // außerhalb der Karte kein Wald
+  const wF = Fn(() => float(1).sub(smoothstep(2.0, 3.5, uRk.mul(2).mul(uPxM).div(length(positionWorld.sub(cameraPosition))).div(uFK))))();
+  const a1 = D.art, a2 = D.art2 || D.art, b1 = laubAnteil(p.doy, a1), b2 = laubAnteil(p.doy, a2);
+  const cDach = Fn(() => {
+    let c = mix(kronenFarbe(a1, float(0), float(b1), float(0.5)), kronenFarbe(a2, float(0), float(b2), float(0.5)), kNode.y);
+    const n = mx_noise_float(vec3(positionWorld.x.div(KO.c), positionWorld.z.div(KO.c), 5.0)).mul(0.5).add(0.5);
+    c = c.mul(n.mul(0.3).add(0.6));                                     // Mittel aus Licht und Schatten der Kuppeln
+    c = mix(c, vec3(0.02, 0.025, 0.015), kNode.z.mul(0.6));             // Gruppen-Lücken liegen im Schatten
+    // Schnee: ein Nadeldach trägt ihn zur Hälfte, ein kahles Laubdach zeigt den Schnee am Boden durch das Astwerk
+    const s1 = a1.nadel ? 0.5 : 0.5 * (1 - b1), s2 = a2.nadel ? 0.5 : 0.5 * (1 - b2);
+    return mix(c, schneeF, mix(float(s1), float(s2), kNode.y).mul(uSchnee));
+  })();
+  const gruenW = p.doy > 115 && p.doy < 300 ? [0.16, 0.26, 0.06] : [0.30, 0.27, 0.15];
+  const cWiese = p.schnee > 0 ? schneeF.mul(0.97) : Fn(() => v3(gruenW).mul(mx_noise_float(vec3(positionWorld.x.mul(0.05), positionWorld.z.mul(0.05), 3.0)).mul(0.25).add(0.9)))();
+  const cBoden = bodenFarbe();
+  boden.colorNode = mix(cWiese, mix(cBoden, cDach, wF), maske);
+  boden.aoNode = mix(float(1), mix(lichtUnterDach(yRel(positionWorld).add(0.5)), float(0.8), wF), maske);
+  const sonneB = max(dot(normalWorld, uSonne), 0).mul(uDirekt).mul(uSonneF);
+  boden.emissiveNode = sonneB.mul(mix(cWiese.mul(5.0), mix(cBoden.mul(sonnenFleck(positionWorld, float(1))).mul(5.0), cDach.mul(2.0), wF), maske));
+}
+
 // ---- Streu-Blätter (trocken, eingerollt) oder Zapfen ----
 const streuM = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.75, metalness: 0 });
 const zapfen = !!W.streuBlatt.zapfen;
@@ -1301,7 +1597,7 @@ const streuFarbe = Fn(() => {
   return mix(alt, alt.mul(0.7), rand);
 });
 streuM.colorNode = streuFarbe();
-streuM.aoNode = Fn(() => lichtUnterDach(positionWorld.y.add(0.5)))();
+streuM.aoNode = Fn(() => lichtUnterDach(yRel(positionWorld).add(0.5)))();
 streuM.emissiveNode = Fn(() => streuFarbe().mul(max(dot(normalWorld, uSonne), 0)).mul(sonnenFleck(positionWorld, float(1))).mul(uDirekt).mul(uSonneF).mul(5.0))();
 if (W.streu.n) instanzen(W.streuBlatt, W.streu, streuM);
 
@@ -1328,7 +1624,7 @@ zeichne();
 ms = await messe(6);
 const K = W.kosten;
 info.textContent = `Dichte · ${D.art.latein}${D.art2 ? ' + ' + D.art2.latein : ''} · ${p.alter > 0 ? p.alter + ' J.' : 'Plenter'} · Tag ${p.doy} · SDI ${D.sdiZiel.toFixed(0)} · N ${D.N.toFixed(0)}/ha · G ${D.G.toFixed(1)} m²/ha · PAI ${D.pai.toFixed(1)} · Licht am Boden ${(D.transmission * 100).toFixed(1)} %\n` +
-  `${(K.gesamt / 1e6).toFixed(2)} M Dreiecke (Holz ${(K.holz / 1e6).toFixed(2)} · Laub ${(K.laub / 1e6).toFixed(2)} · Streu ${(K.streu / 1e6).toFixed(2)}) · ${K.aufrufe} Aufrufe · σ ${K.sigma} px · ${W.nBaum} Bäume · Bau ${tBau.toFixed(0)} ms · Bild ${ms.toFixed(1)} ms`;
+  `${(K.gesamt / 1e6).toFixed(2)} M Dreiecke (Holz ${(K.holz / 1e6).toFixed(2)} · Laub ${(K.laub / 1e6).toFixed(2)} · Streu ${(K.streu / 1e6).toFixed(2)}) · ${K.aufrufe} Aufrufe · σ ${K.sigma} px · ${W.nBaum} Bäume · Körper ${((K.koerper || 0) / 1e6).toFixed(2)} M · Bau ${tBau.toFixed(0)} ms · Bild ${ms.toFixed(1)} ms`;
 window.__stand = { dreiecke: W.dreiecke, kosten: K, baeume: W.nBaum, bau: tBau, ms, calls: renderer.info.render.drawCalls, belichtung: renderer.toneMappingExposure };
 window.__schnapp = async (datei = 'bild.jpg', ohneInfo = true) => {
   if (ohneInfo) info.style.display = 'none';
