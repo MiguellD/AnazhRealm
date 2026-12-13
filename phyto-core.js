@@ -1063,6 +1063,15 @@
         lichtUnterDach,
         bestandDichte,
         bestandDichteHaelt,
+        naeslundHoehe,
+        kronenRadius,
+        bestandBaeume,
+        bestandBaeumeHaelt,
+        bestandKachel,
+        bestandZelle,
+        DICHTE,
+        DICHTE_TYPEN,
+        dichteParameter,
     } = N;
 
     // ─── DIE REZEPT→PARAMETER-PIPELINE (DAS NEUE KLEID — byte-treu aus der Vorlage) ───
@@ -2072,6 +2081,15 @@
         lichtUnterDach: lichtUnterDach, // C225 — I/I0 = e^(−k·LAI) (Monsi & Saeki 1953)
         bestandDichte: bestandDichte, // C225 — Stammzahl, G, Dq, SDI, LAI, Licht aus Art und sdiRel (Reineke, de Liocourt)
         bestandDichteHaelt: bestandDichteHaelt, // C225 — der Nerv: SDI = sdiRel·SDImax ≤ SDImax, Licht folgt dem LAI
+        naeslundHoehe: naeslundHoehe, // C225 — Höhe aus BHD (Näslund 1936)
+        kronenRadius: kronenRadius, // C225 — Kronenradius aus BHD (Pretzsch 2014)
+        bestandBaeume: bestandBaeume, // C225 — der Bestand des Entwurfs dichte: Hute-Erbe + de-Liocourt-Stufen im Standraum
+        bestandBaeumeHaelt: bestandBaeumeHaelt, // C225 — der Nerv: gepflanzte N/ha ±15 % um d.N
+        bestandKachel: bestandKachel, // C225 — die Kachel 48 m des Bestands der Welt (Gedächtnis je Kachel, wegwerfbar)
+        bestandZelle: bestandZelle, // C225 — die Bäume des Bestands in einer Zelle des Walds: planForestCell pflanzt sie
+        DICHTE: DICHTE, // einbauer3 — das Gesetzbuch der Dichte, wortgleich aus dem Entwurf artifacts/entwurf/dichte (derive → build → lehren)
+        DICHTE_TYPEN: DICHTE_TYPEN, // einbauer3 — die Bestandstypen (Altbestand · Plenterwald · Altersklassenwald · Hutewald · Zerfallsphase)
+        dichteParameter: dichteParameter, // einbauer3 — die Szene als Funktion der Welt: PARAMETER aus Saat, Ort, Typ, Alter, N, Boden, Hang, Jahr, Sonne
         forestSchluss: forestSchluss, // w16-wald-innen — der Kronen-Schluss des Bestands aus dem Stand (Mindestabstand × c)
         forestLichtung: forestLichtung, // w16-wald-innen — die Geburt des Walds am Stand (0 = Lichtung/Wiese)
         forestWaldgrenze: forestWaldgrenze, // w16-wald-innen-pm — die Geburt im Schnee des Sommers (gelaende-core `schnee`)
