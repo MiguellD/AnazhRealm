@@ -2060,6 +2060,8 @@ function mappeSelbsttest() {
                 [/Startpunkt/.test(motivDerWelt(A, [st, st], T)), "motivDerWelt nimmt das Startbild"],
                 [JSON.stringify(ortDesWerks({ ort: "reise 120 -45 --uhr 9" })) === '{"x":120,"z":-45}' && JSON.stringify(ortDesWerks({ werktisch: "Tür 4851, x=5 z=7,5" })) === '{"x":5,"z":7.5}' && ortDesWerks({ ort: "Markt" }) === null, "ortDesWerks liest den Ort nicht"], // prettier-ignore
                 [sch.briefOhneWelt({ werktisch: "worlds/aufzug, ohne Welt: Studio an Tür 4471" }) && !sch.briefOhneWelt({ werktisch: "ohne Weltbild-Zwang" }), "briefOhneWelt"], // prettier-ignore
+                // (A87) das Feld der Zeile der Schlange reist im Brief (`ohneWelt`) und zählt wie Zeile 2: die Karte fordert kein Bild der Welt
+                [sch.karteBilder(sch.briefSicht({ fuenf: { werktisch: "worlds/aufzug" }, ort: "stamm/x.js", ohneWelt: "Studio an Tür 4471" })) === 0 && sch.karteBilder(sch.briefSicht({ fuenf: { werktisch: "worlds/aufzug" }, ort: "stamm/x.js" })) !== 0 && !!sch.ohneWeltHinweis({ ohneWelt: "Blatt" }) && !sch.ohneWeltHinweis({}), "Feld ohne Welt im Brief"], // prettier-ignore
                 [sch.karteBilder({ ort: "worlds/aufzug", werktisch: "Studio, ohne Welt" }) === 0 && !sch.briefAnWelt({ ort: "x", werktisch: "ohne Studio: Tür 4471" }), "ohne Welt / Studio-Tür verlangt ein Weltbild"], // prettier-ignore
                 [vorherZeile("studio", false, [], { ohneWelt: true })[2] === "ohne", "vorherZeile ohne Welt verlangt ein Vorher der Welt"],
                 [/NERV WERK-ORT/.test(werkHaelt([{ ...ab(0, 12), ziel: { ...ab(0, 12).ziel, abstand: 4 } }], { x: 500, z: 0 })), "Nerv WERK-ORT feuert nicht bei 496 m"], // prettier-ignore

@@ -791,6 +791,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const v = M.blickMitVorher(process.argv.slice(2), { autor: au, baum: root, seit: M.laufSeit(au, null) });
         if (v.argv !== process.argv.slice(2)) process.argv.splice(2, Infinity, ...v.argv);
         if (v.vorher) console.log(`BLICK wie das Vorher deines E: ${v.vorher} (Uhr, Pose, Welt-Ort; \`--frei\` blickt ohne)`);
+        // (A87) die Zeile des Laufs trägt das Feld „ohne Welt“: die Antwort sagt es vorn
+        const ohneW = require("./lib/schritt.cjs").ohneWeltHinweis(briefDesRufers(au));
+        if (ohneW) console.log(ohneW);
         return blickBefehl();
     }
     if (cmd === "teilen" && SELBST) return selbsttestEnde(teilenSelbsttestGanz(), "das Urteil des Teilens nennt out of sync, ein Werk ohne Pixel, Teilen → Bild über 5 s und jede Spur beim Namen; der Empfang nimmt nur einen Werk-Code als JSON-Text, und beide Codes lesen sich"); // prettier-ignore
@@ -1365,6 +1368,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // der Exit des Tauschs IST sein Urteil (das Rot der Welt, die Naht, der Fehler der Tür): die Urteils-Wache liest seinen Bericht
         // nicht als Urteil — der Reflex, ein fremder Akt, eine Wunde sind Zeugen (werk25, scripts/lib/urteil-zeile.cjs `urteiltSelbst`)
         require("./lib/urteil-zeile.cjs").urteiltSelbst();
+        // (A87) die Zeile des Laufs trägt das Feld „ohne Welt“: die Antwort sagt es vorn
+        const ohneW = require("./lib/schritt.cjs").ohneWeltHinweis(briefDesRufers(autorName()));
+        if (ohneW) console.log(ohneW);
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
         const w = String(a[0] || "");
         // DER TAUSCH EINES WEGS DER TÜR (reise1, `tuerWegeLader`): `tausch scripts/lib/tuer-wege.cjs [scripts/lib/fahrt.cjs] --aus <baum>`

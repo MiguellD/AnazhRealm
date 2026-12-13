@@ -238,7 +238,8 @@ function briefSieben(b) {
     if (!b || typeof b !== "object" || typeof b.macher !== "string" || !/^[a-z][a-z-]{0,38}\d+$/.test(b.macher) || !Number.isFinite(Number(b.um))) return null; // prettier-ignore
     const fuenf = b.fuenf && typeof b.fuenf === "object" ? Object.fromEntries(BRIEF_REISE.faecher.filter((k) => typeof b.fuenf[k] === "string").map((k) => [k, T(b.fuenf[k], BRIEF_REISE.fachZ)])) : null; // prettier-ignore
     const heim = b.heim && typeof b.heim === "object" && typeof b.heim.geraet === "string" ? { geraet: T(b.heim.geraet, 40), port: Number(b.heim.port) || 0 } : null; // prettier-ignore
-    return { macher: b.macher, um: Number(b.um), studio: typeof b.studio === "string" ? T(b.studio, 60) : null, ...(heim ? { heim } : {}), ...(fuenf && Object.keys(fuenf).length ? { fuenf, ort: T(b.ort, BRIEF_REISE.fachZ) } : {}) }; // prettier-ignore
+    // (werkzeug2 A87) das Feld „ohne Welt“ der Zeile reist mit — ohne es fordert die Tür (Karte, Vorher, Paar) wieder ein Bild der Welt
+    return { macher: b.macher, um: Number(b.um), studio: typeof b.studio === "string" ? T(b.studio, 60) : null, ...(heim ? { heim } : {}), ...(fuenf && Object.keys(fuenf).length ? { fuenf, ort: T(b.ort, BRIEF_REISE.fachZ) } : {}), ...(typeof b.ohneWelt === "string" && b.ohneWelt.trim() ? { ohneWelt: T(b.ohneWelt, BRIEF_REISE.fachZ) } : {}) }; // prettier-ignore
 }
 // (rein) das Brief-Buch `alle` mit den Briefen `bs` → das neue Buch | null (nichts Jüngeres dabei)
 function briefeLegen(alle, bs) {

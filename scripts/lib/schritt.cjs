@@ -748,7 +748,8 @@ const KARTE = Object.freeze({ welt: 4, werkbank: 0, weltOrt: /eingef(ä|ae)delt|
 let karteMutante = null; // „vier immer“: die Karte fordert vier Bilder wie bis hier — der Selbsttest muss sie sehen
 // der Brief des Rufers (`briefVon`, `briefDesRufers`) → { ort, werktisch } — die Sicht, die schrittBild, Tor und Mappe lesen
 function briefSicht(br) {
-    return br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : null;
+    // (A87) dazu das Feld „ohne Welt“ der Zeile der Schlange (scripts/lib/brief.cjs zeileOhneWelt) — es zählt wie Zeile 2
+    return br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "", ...(br.ohneWelt ? { ohneWelt: String(br.ohneWelt) } : {}) } : null; // prettier-ignore
 }
 // (rein) nennt ein Brief ohne Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …)? „die Werkbank selbst“ nie
 function briefAnWelt(s) {
@@ -757,8 +758,13 @@ function briefAnWelt(s) {
 }
 // (rein; werkzeug1 A80) sagt der Brief „ohne Welt“ (oder „keine Welt“)? Dann verlangen Karte, Vorher, Paar und Motiv kein Bild der Welt —
 // sein Bild ist das Studio neben der Referenz (bis hier forderten Vorher und Paar eines; 2 von 2 Briefen „ohne Welt“ am 12.12.)
+// (rein; werkzeug2 A87) die Zeile, die `tausch` und `blick` eines Laufs an einer Zeile mit dem Feld „ohne Welt“ vorn sagen, sonst null
+function ohneWeltHinweis(br) {
+    const s = briefSicht(br);
+    return s && s.ohneWelt ? `OHNE WELT: deine Zeile fordert kein Bild der Welt („${s.ohneWelt.slice(0, 160)}“) — Karte, Vorher, Paar und Motiv lesen ihr Bild, dieser Griff ist ein Zeuge, kein Richter` : null; // prettier-ignore
+}
 function briefOhneWelt(s) {
-    return /\b(ohne|keine) Welt(?![\wäöüß])/i.test(`${(s && s.werktisch) || ""} ${(s && s.ort) || ""}`);
+    return !!(s && s.ohneWelt) || /\b(ohne|keine) Welt(?![\wäöüß])/i.test(`${(s && s.werktisch) || ""} ${(s && s.ort) || ""}`);
 }
 // (rein) die Zahl der Bilder, die die Karte A trägt: 0 für die Werkbank selbst (ohne Studio, ohne Ort der Welt), sonst 4 — ohne Brief 4
 function karteBilder(s) {
@@ -3674,4 +3680,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
