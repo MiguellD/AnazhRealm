@@ -1266,6 +1266,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // DER ZUG AUS KERN UND BUCH (zug1, `zugOrdnung`): Kerne → Pflicht → Bücher; die Mutante „buch vor kern“ (der Fall der Nacht) fällt
             f.push(...zugOrdnungSelbsttest().map((x) => "ZUG: " + x));
             if (!zugOrdnungSelbsttest("buch vor kern").length) f.push("die Mutante „buch vor kern“ (das Buch läuft vor dem Kern, den es liest) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!zugOrdnungSelbsttest("leser vor träger").length) f.push("die Mutante „leser vor träger“ (B20: das Buch liest ein Glied, bevor sein Träger tauscht) bleibt grün — der Fall misst nichts"); // prettier-ignore
             // DER ZUG KOMMT GANZ AN ODER GAR NICHT (ankunft2, A23): die vier Fälle des 9.12., je Mutante ROT am alten Verhalten
             f.push(...zugGanzSelbsttest().map((x) => "GANZ: " + x));
             const mGanz = ["je Datei", "zurück wie hin", "exit vor Beleg", "stumm"].map((m) => [m, zugGanzSelbsttest(m).length]);
