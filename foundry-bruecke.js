@@ -256,6 +256,24 @@ function lodAmAuge(zeilen, fovGrad) {
     _lodAugeStand = stand;
     return true;
 }
+// WAS VOM STOFF AN DER BRÜCKE FÄLLT (A105, reine Funktion, O(Felder)): die Eigenschaften eines Zweit-Kern-Stoffs, die im Labor
+// zeichnen und im Reply (`m`, das `mat` der Brücke) kein Feld haben — die Welt baute ihn ohne sie, still. Eine Karte zählt
+// getragen, wo ein Gesetz sie als Funktion webt (`verband`, `stein`), das Leuchten im Shader des Labors, wo `leucht` reist.
+// glTF 2.0 (Khronos 2017, §3.9 + KHR_materials_*): ein PBR-Stoff ist Grundfarbe · Metall · Rauheit · Normale · Okklusion ·
+// Emission (5 Karten) und die Erweiterungen Transmission · Sheen · Iridescence · Anisotropie — dieselbe Liste prüft der Zeuge.
+const STOFF_KARTEN = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap", "alphaMap", "bumpMap", "displacementMap", "lightMap", "envMap"];
+const STOFF_WERTE = ["transmission", "sheen", "iridescence", "anisotropy", "thickness"];
+function stoffFaellt(mat, m) {
+    const f = [];
+    const gewebt = m.verband > 0 || typeof m.stein === "string";
+    for (const k of STOFF_KARTEN) if (mat[k] && !((k === "map" || k === "normalMap" || k === "bumpMap") && gewebt)) f.push(k);
+    for (const k of STOFF_WERTE) if (typeof mat[k] === "number" && mat[k] > 0 && !(k in m)) f.push(k);
+    if (mat.wireframe === true) f.push("wireframe");
+    if (typeof mat.blending === "number" && mat.blending !== 1) f.push("blending");
+    if (mat.depthWrite === false && !(m.opacity < 1)) f.push("depthWrite");
+    if (Object.prototype.hasOwnProperty.call(mat, "onBeforeCompile") && !(m.leucht > 0)) f.push("onBeforeCompile");
+    return f;
+}
 // DER FOUNDRY-MODUS: die Stoffe + der Sommer, ohne Renderer und ohne Szene — der Worker-Start unten UND das Labor im
 // Asset-Motor-Modus (?asset-foundry, phytogenesis init) rufen DIESE Funktion. Ein Bruch hier bricht laut (kein try).
 function foundryModus() {
@@ -803,6 +821,12 @@ const foundryKanal = (() => {
                 out.mat.metalness = 0;
                 out.mat.leucht = 1;
                 out.mat.unbeleuchtet = true;
+            }
+            // DER ZEUGE DER BRÜCKE (A105, must-ignore): was vom Stoff hier fällt, reist beim Namen — die Welt nennt es rot
+            // (`_foundryTreeMaterial` → `_bruchMelden`), statt still einen ärmeren Stoff zu zeichnen. Ohne Verlust fehlt das Feld (byte-alt).
+            if (zweitKern) {
+                const faellt = stoffFaellt(mat, out.mat);
+                if (faellt.length) out.mat.faellt = faellt;
             }
         }
         const A = geo.attributes;
