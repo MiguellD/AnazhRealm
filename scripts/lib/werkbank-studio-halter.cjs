@@ -762,10 +762,13 @@ async function studioHalter() {
         if (gEntwurf && o.weg !== "brach") {
             let gezeigt = await werte(GEZEIGT).catch(() => "");
             let wort = null;
-            if (!ES.gegenstandPasst(gEntwurf, gezeigt)) {
+            // zeigt die Seite eine Hand-Gestalt mit dem Namen (motorrad_supersport), trägt die Brücke aber die eingebaute Art
+            // entwurf_<g> (A102), stellt die Reihe die Art — gleich mit gleich heißt das Werk des Entwurfs, nie sein Zwilling
+            if (!/\bentwurf\b/.test(String(gezeigt).replace(/_/g, " "))) {
                 const dsl = await werte("(() => { try { return (window.__studio.bruecke.dsl || []).map(String); } catch (e) { return []; } })()").catch(() => []); // prettier-ignore
                 const eb = ES.entwurfBuehne(gEntwurf);
-                wort = ES.wahlDesEntwurfs(gEntwurf, dsl, eb && eb.vorzug);
+                const w = ES.wahlDesEntwurfs(gEntwurf, dsl, eb && eb.vorzug);
+                if (w && (!ES.gegenstandPasst(gEntwurf, gezeigt) || w === "entwurf_" + gEntwurf)) wort = w;
                 if (wort) {
                     await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(wort)}), true) : false; })()`).catch(() => false); // prettier-ignore
                     await werte(stehtNach(1), 35000).catch(() => {});

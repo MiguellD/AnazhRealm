@@ -12765,8 +12765,186 @@ function einspurPaket(D,P2,cult,LN,M,lack){
             throw new Error("vehicle gespannImBogen: die Grenze des Bogens — Nerv „" + gRiss + "“ (Soll still), Leittier nach der Wende " + Math.hypot(wende[0], wende[1]).toFixed(2) + " m (Soll ≥ 5,77), Grenzwert ∞ " + grenz + " ↔ 1e12 " + nah + ", Mutant „" + mRiss + "“ (Soll feuert) und gewickelt " + mWickel.toFixed(2) + " m"); // prettier-ignore
     }
 
+    // MOTORRAD-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/motorrad/index.html WORTGLEICH, 15 Namen; geschrieben
+    // von `werkbank entwurf einbau motorrad` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const MOTORRAD = (function () {
+        function circ2(A,rA,Bp,rB,pick){let dx=Bp[0]-A[0],dy=Bp[1]-A[1],d=Math.hypot(dx,dy);
+          if(d>rA+rB){const t=rA/(rA+rB);return[A[0]+dx*t,A[1]+dy*t];}
+          if(d<1e-4)d=1e-4;
+          const a=(rA*rA-rB*rB+d*d)/(2*d),h=Math.sqrt(Math.max(0,rA*rA-a*a));
+          const mx=A[0]+dx*a/d,my=A[1]+dy*a/d,px=-dy/d,py=dx/d;
+          const P1=[mx+px*h,my+py*h],P2=[mx-px*h,my-py*h];
+          if(pick==='y+')return P1[1]>P2[1]?P1:P2;return P1[0]>P2[0]?P1:P2;}
+        // Feder-Dämpfer je Freiheitsgrad: x'' = (Moment − k·x − c·x')
+        function Spring(){this.x=0;this.v=0;}
+        Spring.prototype.step=function(drive,k,c,dt){const a=drive-k*this.x-c*this.v;this.v+=a*dt;this.x+=this.v*dt;return this.x;};
+        // ════════════════════════════════════════════════════════════════════
+        // 1 · DIE LEHREN — Soll-Proportionen, die urteilen
+        //   Vorab: ALLE Geometrie wird EINMAL abgeleitet (deriveM), inklusive
+        //   Fahrer-IK — die Ergonomie-Lehre misst am selben Geist, der gerendert wird.
+        // ════════════════════════════════════════════════════════════════════
+        function deriveM(P2){
+          const eps=P2.lenkkopf*Math.PI/180,sE=Math.sin(eps),cE=Math.cos(eps);
+          const fAx=P2.radstand/2,rAx=-P2.radstand/2;
+          const trail=(P2.radRv*sE-P2.gabelOffset)/cE;                 // Nachlauf = (R·sinε − Offset)/cosε
+          const A0x=fAx+trail;                                        // Lenkachsen-Fusspunkt am Boden
+          const sitz=P2.sitzhoehe,tankTop=Math.max(P2.tankH,sitz+0.10);
+          const ySKb=Math.max(P2.radRv+0.25,tankTop-0.14),ySKt=ySKb+0.13;   // Steuerkopf folgt dem Tankkamm
+          const sB=ySKb/cE,sT=ySKt/cE,sA=(P2.radRv-P2.gabelOffset*sE)/cE;   // Achs-Parameter ENTLANG der Lenkachse
+          const skB=[A0x-sB*sE,ySKb],skT=[A0x-sT*sE,ySKt];
+          const xPiv=rAx+Math.max(0.46,P2.radstand*0.355),yPiv=P2.radRh+0.05;   // Schwingenlager
+          const xTankF=skB[0]-0.05,xTankR=xTankF-P2.tankL;
+          const hipX=xTankR-0.16,xSitzR=hipX+0.17;
+          const xTail=rAx-(0.06+P2.radstand*0.045);
+          const LT=Math.max(0.15,xSitzR-xTail);
+          const yTail=sitz+Math.tan(P2.heckKick*Math.PI/180)*LT*0.55;
+          const barHalf=0.26+P2.lenkerX*0.25;
+          const clip=(P2.lenkerH<=ySKt-0.02);                          // Stummel vs. Rohrlenker
+          const gx=skT[0]-P2.lenkerX,gy=P2.lenkerH;
+          // ── Fahrer-IK (Seitenansicht): Hüfte fix, Knie aus 2-Kreis-Schnitt, Torso zielt über den Griff ──
+          const hip=[hipX,sitz+0.10],foot=[P2.rastenX,P2.rastenH];
+          const knee=circ2(hip,0.43,foot,0.45,'x+');
+          const aim=[gx-0.06,gy+0.30+Math.max(0,gy-1.0)*0.8];
+          const tvx=aim[0]-hip[0],tvy=aim[1]-hip[1],tl=Math.hypot(tvx,tvy)||1;
+          const shoulder=[hip[0]+tvx/tl*0.56,hip[1]+tvy/tl*0.56];
+          const ang=(u,v)=>{const dd=(u[0]*v[0]+u[1]*v[1])/((Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1]))||1);
+            return Math.acos(Math.max(-1,Math.min(1,dd)))*180/Math.PI;};
+          const hipAng=ang([shoulder[0]-hip[0],shoulder[1]-hip[1]],[knee[0]-hip[0],knee[1]-hip[1]]);
+          const kneeAng=ang([hip[0]-knee[0],hip[1]-knee[1]],[foot[0]-knee[0],foot[1]-knee[1]]);
+          const mx=(skB[0]+xPiv)/2-0.05,motorY=P2.bodenfrei+0.17;
+          return{eps,sE,cE,fAx,rAx,trail,A0x,ySKb,ySKt,sB,sT,sA,skB,skT,xPiv,yPiv,xTankF,xTankR,hipX,xSitzR,xTail,yTail,tankTop,sitz,barHalf,clip,gx,gy,hip,foot,knee,shoulder,hipAng,kneeAng,mx,motorY};
+        }
+        // ── FAHRBAHNEN (Law-Fusion): EINE Quelle für alle Quer-Offsets am Heck.
+        //   Vorher lagen Kette (−0.100), Schwinge (±0.095), Federholme (±0.105),
+        //   Auspuff (0.05…−0.15) als verstreute Konstanten nebeneinander →
+        //   154 gemessene Schnitte im 25er-Raster Presets × Kulturen.
+        //   Jetzt wird jede Bahn aus Pneu-Halbbreite + Nachbarbahn + Luft ABGELEITET:
+        function deriveLanes(P2,cult){
+          const wRad=0.155,tHalf=wRad*0.60;               // Heck-Pneu: Torus-Rohrradius = halbe Breite (0.093)
+          const rCh=0.008,clr=0.006;                      // Kettenradius · Mindestluft
+          const zArm=tHalf+0.019+clr;                     // ZWEIARM-Wangen aussen am Pneu           → ±0.118
+          const zc=cult.einarm
+            ? -(tHalf+rCh+clr)                            // EINARM: Kette zwischen Pneu und Körper  → −0.107
+            : -(zArm+0.019+rCh+clr);                      // ZWEIARM: Kette AUSSEN an der Arm-Wange  → −0.151
+                                                          //   (reale Breitreifen-Kettenlinie ~150 mm)
+          const zEin=zc-rCh-clr-0.030;                    // EINARM-Körper aussen an der Kette       → −0.151
+          const zPipe=0.056+0.013+0.024+clr;              // KRÜMMERLAUF aussen am Unterzug (cradle) → 0.099
+          const zShock=Math.max(zPipe+0.024+0.020+clr,    // FEDERHOLM aussen am Krümmerlauf UND
+            Math.abs(zc)+rCh+0.020+clr);                  //   aussen an der Kettenbahn        → 0.149…0.185
+          const zMufT=zShock+0.020+0.044+clr;             // TOPF bei Stereo-Holmen aussen am Holm   → ≤0.255
+          const zMufA=(cult.einarm?tHalf:zArm+0.019)+0.043+clr;  // Töpfe ohne Holme: aussen an Wange/Pneu
+          const zClimb=0.101+0.030+clr;                   // Unterheck-Steigrohr aussen am Beam-Aussenblech → 0.137
+          const rail=0.088;                               // HECKRAHMEN-Schienen: Luft für Unterheck-Töpfe
+          const rfw=tHalf+0.008;                          // BLECH deckt den Pneu (schmaler wäre Attrappe) → ±0.101
+          return{tHalf,rCh,clr,zc,zArm,zEin,zPipe,zShock,zMufT,zMufA,zClimb,rail,rfw};
+        }
+        const LEHREN=[
+          {id:'nach',lab:'Nachlauf (Trail)',unit:' m',dom:[.055,.165],band:[.085,.110],
+           fn:(P2,D)=>D.trail,
+           hint:'Stabilität vs. Handlichkeit. Sport ~95 mm, Cruiser >130 — spurtreu, aber träge.'},
+          {id:'rake',lab:'Lenkkopfwinkel',unit:'°',dom:[20,38],band:[22.8,26],
+           fn:P2=>P2.lenkkopf,
+           hint:'Steil = agil, nervös. Flach = Chopper-Ruhe. Wirkt IMMER zusammen mit Offset → Nachlauf.'},
+          {id:'rl',lab:'Radstand / Rad-Ø',unit:'',dom:[1.8,3.1],band:[2.15,2.45],
+           fn:P2=>P2.radstand/(P2.radRv+P2.radRh),
+           hint:'Kompakt = Flickability im Wechselbogen. Lang = Geradeauslauf, Cruiser-Ruhe.'},
+          {id:'sh',lab:'Sitzhöhe / Radstand',unit:'',dom:[.38,.68],band:[.555,.615],
+           fn:P2=>P2.sitzhoehe/P2.radstand,
+           hint:'Hoch = Druck aufs Vorderrad, Hebel zum Umlegen. Tief = Cruiser-Thron.'},
+          {id:'hueft',lab:'Hüftwinkel (Fahrer)',unit:'°',dom:[35,120],band:[48,74],
+           fn:(P2,D)=>D.hipAng,
+           hint:'Ergonomie-Dreieck Sitz–Lenker–Rasten. Eng = Attacke. Offen = Sofa. Gemessen am Geist.'},
+          {id:'mz',lab:'Motor-Versatz',unit:'',dom:[-.5,.6],band:[-.05,.25],
+           fn:(P2,D)=>D.mx/(P2.radstand/2),
+           hint:'Massenzentralisierung: Motor mittig-vorn = neutral einlenken. Weit hinten = Wheelie-Chopper.'},
+          {id:'bf',lab:'Bodenfreiheit / Rad-Ø',unit:'',dom:[.12,.55],band:[.20,.30],
+           fn:P2=>P2.bodenfrei/(P2.radRv+P2.radRh),
+           hint:'Schräglagenfreiheit: zu tief schleift der Motor vor der Raste. Hoch = Enduro-Stelzen.'},
+        ];
+        function evalLehren(P2,D){return LEHREN.map(L=>{
+          const v=L.fn(P2,D);const[lo,hi]=L.band;const bw=hi-lo;
+          let st='pass';if(v<lo-bw*0.18||v>hi+bw*0.18)st='fail';else if(v<lo||v>hi)st='warn';
+          return{L,v,st};});}
+        function hardpointsM(D,P2){return{
+          A_F:[D.fAx,P2.radRv,0],A_R:[D.rAx,P2.radRh,0],
+          SK_B:[D.skB[0],D.skB[1],0],SK_T:[D.skT[0],D.skT[1],0],
+          PIVOT:[D.xPiv,D.yPiv,0],HECK:[D.xTail,D.yTail,0],SITZ:[D.hipX,D.sitz,0],
+          TANK_F:[D.xTankF,D.tankTop-0.05,0],TANK_R:[D.xTankR,D.sitz+0.08,0],MOT:[D.mx,D.motorY,0]};}
+        const P={radstand:1.40,lenkkopf:23.5,gabelOffset:0.032,heckKick:17,radRv:0.31,radRh:0.32,bodenfrei:0.15,sitzhoehe:0.84,
+          tankL:0.52,tankH:1.05,lenkerH:0.97,lenkerX:0.02,rastenX:-0.18,rastenH:0.40,springRate:125,damping:12,grip:1.0,
+          verk:'voll',motor:'reihe',kuehl:1};
+        const PRESETS={
+          'Supersport':{radstand:1.40,lenkkopf:23.5,gabelOffset:.032,heckKick:17,radRv:.31,radRh:.32,bodenfrei:.15,sitzhoehe:.84,tankL:.52,tankH:1.05,lenkerH:.97,lenkerX:.02,rastenX:-.18,rastenH:.40,springRate:125,verk:'voll',motor:'reihe',kuehl:1},
+          'Naked':{radstand:1.44,lenkkopf:24.5,gabelOffset:.035,heckKick:13,radRv:.31,radRh:.32,bodenfrei:.16,sitzhoehe:.82,tankL:.50,tankH:1.07,lenkerH:1.08,lenkerX:.15,rastenX:-.15,rastenH:.36,springRate:105,verk:'naked',motor:'reihe',kuehl:1},
+          'Café Racer':{radstand:1.45,lenkkopf:26.5,gabelOffset:.048,heckKick:3,radRv:.325,radRh:.32,bodenfrei:.15,sitzhoehe:.79,tankL:.60,tankH:1.00,lenkerH:.93,lenkerX:.05,rastenX:-.22,rastenH:.35,springRate:85,verk:'cafe',motor:'twin',kuehl:0},
+          'Cruiser':{radstand:1.63,lenkkopf:32,gabelOffset:.052,heckKick:2,radRv:.34,radRh:.325,bodenfrei:.13,sitzhoehe:.69,tankL:.55,tankH:.92,lenkerH:1.12,lenkerX:.34,rastenX:.38,rastenH:.30,springRate:68,verk:'cruiser',motor:'v2',kuehl:0},
+          'Adventure':{radstand:1.52,lenkkopf:26,gabelOffset:.054,heckKick:14,radRv:.35,radRh:.33,bodenfrei:.26,sitzhoehe:.87,tankL:.55,tankH:1.12,lenkerH:1.18,lenkerX:.18,rastenX:-.05,rastenH:.33,springRate:90,verk:'adv',motor:'boxer',kuehl:1},
+        };
+        // ── KULTUREN: eingefrorener Kontroll-Vektor je Marke, ORTHOGONAL zum Typ ──
+        //    Achsen: Rahmenbauart · Felge · Auspuff-Lauf · Lichtsignatur (+ Einarm)
+        const CULTURES={
+          'Rosso':  {cFrame:'trellis',frameCol:0xb01f24,cWheel:'y5',  cPipe:'unterheck',cLight:'doppel',   einarm:true },
+          'Klinge': {cFrame:'beam',   frameCol:0x8d97a2,cWheel:'star',cPipe:'tief',     cLight:'split',    einarm:false},
+          'Kante':  {cFrame:'trellis',frameCol:0xe2661a,cWheel:'y5',  cPipe:'hoch',     cLight:'vertikal', einarm:false},
+          'Legende':{cFrame:'cradle', frameCol:0x1b1e24,cWheel:'draht',cPipe:'chrom',   cLight:'rund',     einarm:false},
+          'Eisen':  {cFrame:'cradle', frameCol:0x15171c,cWheel:'draht',cPipe:'fett',    cLight:'rund-gross',einarm:false},
+        };
+        const PARAMS=[
+          {id:'radstand',lab:'Radstand',min:1.30,max:1.75,step:.01,grp:'RAHMEN · GEOMETRIE',law:'Achsen ±radstand/2 · lang = Geradeauslauf'},
+          {id:'lenkkopf',lab:'Lenkkopfwinkel',min:21,max:36,step:.5,grp:'RAHMEN · GEOMETRIE',law:'Neigung der Lenkachse → Nachlauf = (R·sinε − Offset)/cosε'},
+          {id:'gabelOffset',lab:'Gabel-Offset',min:.024,max:.062,step:.001,grp:'RAHMEN · GEOMETRIE',law:'mehr Offset = WENIGER Nachlauf (Gabelbrücke)'},
+          {id:'heckKick',lab:'Heck-Kick',min:0,max:24,step:.5,grp:'RAHMEN · GEOMETRIE',law:'Bürzel-Anstieg ab Sitzende'},
+          {id:'radRv',lab:'Rad-Radius vorn',min:.28,max:.37,step:.005,grp:'STANCE',law:'gross vorn = Enduro-Überrollen · wirkt auf Nachlauf'},
+          {id:'radRh',lab:'Rad-Radius hinten',min:.28,max:.35,step:.005,grp:'STANCE',law:'Hinterrad = Drive & Heckhöhe'},
+          {id:'bodenfrei',lab:'Bodenfreiheit',min:.10,max:.30,step:.005,grp:'STANCE',law:'hebt Motor & Rahmen → Schräglagenfreiheit'},
+          {id:'sitzhoehe',lab:'Sitzhöhe',min:.64,max:.92,step:.005,grp:'STANCE',law:'Basis des Fahrer-Dreiecks'},
+          {id:'tankL',lab:'Tank-Länge',min:.42,max:.72,step:.01,grp:'ERGONOMIE · DREIECK',law:'Knieanlage · schiebt den Sitzpunkt'},
+          {id:'tankH',lab:'Tank-Kamm',min:.88,max:1.16,step:.01,grp:'ERGONOMIE · DREIECK',law:'Kammhöhe · zieht den Steuerkopf mit'},
+          {id:'lenkerH',lab:'Lenker-Höhe',min:.86,max:1.24,step:.01,grp:'ERGONOMIE · DREIECK',law:'tief = Stummel (Clip-on) · hoch = aufrecht'},
+          {id:'lenkerX',lab:'Lenker-Kröpfung',min:0,max:.40,step:.01,grp:'ERGONOMIE · DREIECK',law:'nach hinten gezogen = Cruiser-Pullback'},
+          {id:'rastenX',lab:'Rasten vor/zurück',min:-.30,max:.50,step:.01,grp:'ERGONOMIE · DREIECK',law:'vor = Sofa · zurück = Racing-Rearsets'},
+          {id:'rastenH',lab:'Rasten-Höhe',min:.26,max:.46,step:.005,grp:'ERGONOMIE · DREIECK',law:'hoch = Schräglagenfreiheit · tief = bequem'},
+          {id:'springRate',lab:'Federrate',min:50,max:160,step:1,grp:'DYNAMIK · FAHRWERK',law:'Winkel = Moment/Steifigkeit · steif = wenig Nicken'},
+          {id:'damping',lab:'Dämpfung',min:5,max:24,step:.5,grp:'DYNAMIK · FAHRWERK',dyn:true,law:'ζ = c/2√k · dämpft Flick & Nachschwingen'},
+          {id:'grip',lab:'Reifen-Grip',min:.6,max:1.4,step:.02,grp:'DYNAMIK · FAHRWERK',dyn:true,law:'μ → maximale Schräglage φmax = atan μ'},
+        ];
+        // ── PARAMETER: jede Stellgroesse als Zahl — Wert = Zustand der Szene, Bereich = Regler, Quelle = ihr Gesetz ──
+        // Lenkkopf 22.8-26 Grad und Nachlauf 85-110 mm fuer Sportmaschinen: Cossalter 2006, Motorcycle Dynamics (Sport ~24 Grad, ~95 mm)
+        const PARAMETER=[...PARAMS.map(q=>({name:q.id,wert:P[q.id],bereich:[q.min,q.max],quelle:q.law})),
+          {name:'verk',wert:P.verk,bereich:['voll','naked','cafe','cruiser','adv']},{name:'motor',wert:P.motor,bereich:['reihe','twin','v2','boxer']},
+          {name:'kuehl',wert:P.kuehl,bereich:[0,1]},{name:'kultur',wert:'Klinge',bereich:Object.keys(CULTURES)}];
+        // derive: die ganze Geometrie EINMAL — Ableitung, Fahrbahnen, Hardpoints
+        function derive(p){const D=deriveM(p);return{D,LN:deriveLanes(p,CULTURES[p.kultur]||CULTURES['Klinge']),H:hardpointsM(D,p)};}
+        // build: das Geruest als Zahlen (Punkte, Liniensegmente als Paare); die Raeder teilen sich nach der Naehe (44 nah wie der Torus)
+        function build(p,naehe=1){
+          const D=deriveM(p),H=hardpointsM(D,p);
+          const punkte=Object.keys(H).map(k=>H[k]);
+          for(const s of[-1,1])punkte.push([p.rastenX,p.rastenH,s*0.185],[D.gx,D.gy,s*D.barHalf]);
+          const fuehrung=[],rahmen=[];
+          const S=(L,a,b)=>{L.push(a,b);};
+          const Z=(L,q)=>{for(let i=1;i<q.length;i++)S(L,q[i-1],q[i]);};
+          S(fuehrung,[D.A0x,0,0],[D.skT[0]-0.12*D.sE,D.skT[1]+0.12*D.cE,0]);          // Lenkachse bis zum Boden
+          S(fuehrung,[D.fAx,0.012,0],[D.A0x,0.012,0]);                                // Nachlauf-Strecke
+          Z(rahmen,[H.SK_B,H.A_F]);                                                    // Gabellinie
+          Z(rahmen,[H.SK_T,H.TANK_F,H.SITZ,H.HECK]);                                   // Oberzug
+          Z(rahmen,[H.SK_B,[D.mx-0.18,p.bodenfrei+0.07,0],[D.xPiv-0.02,p.bodenfrei+0.06,0],H.PIVOT]); // Unterzug
+          S(rahmen,H.SK_B,H.PIVOT);S(rahmen,H.PIVOT,H.A_R);S(rahmen,[D.xPiv,D.yPiv+0.14,0],H.HECK); // Hauptrohr, Schwinge, Heck
+          for(const s of[-1,1]){S(rahmen,[D.xPiv,D.yPiv+0.04,s*0.05],[p.rastenX,p.rastenH,s*0.185]);S(rahmen,H.SK_T,[D.gx,D.gy,s*D.barHalf]);}
+          S(rahmen,[D.gx,D.gy,-D.barHalf],[D.gx,D.gy,D.barHalf]);                     // Lenkerlinie
+          const n=Math.max(8,Math.round(44*naehe)),raeder=[];
+          for(const[x,r]of[[D.fAx,p.radRv],[D.rAx,p.radRh]])for(let i=0;i<n;i++){const a=i/n*2*Math.PI,b=(i+1)/n*2*Math.PI;
+            raeder.push([x+Math.cos(a)*r,r+Math.sin(a)*r,0],[x+Math.cos(b)*r,r+Math.sin(b)*r,0]);}
+          const flach=L=>Float32Array.from([].concat(...L));
+          return{punkte:flach(punkte),fuehrung:flach(fuehrung),rahmen:flach(rahmen),raeder:flach(raeder)};}
+        // lehren: jede Lehre als Soll-Band gegen ihren Ist-Wert am selben Geist, der gerendert wird
+        function lehren(p){return evalLehren(p,deriveM(p)).map(({L,v,st})=>({name:L.id,soll:L.band,ist:v,ok:st==='pass',stufe:st}));}
+        return { circ2, Spring, deriveM, deriveLanes, LEHREN, evalLehren, hardpointsM, P, PRESETS, CULTURES, PARAMS, PARAMETER, derive, build, lehren };
+    })();
+    // MOTORRAD-ENDE
     // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──
     root.__vehicleCore = {
+        MOTORRAD: MOTORRAD,
         VERSION: VERSION,
         STUDIO_VERTRAG: STUDIO_VERTRAG,
         PORTAL_RENDER_CONFIG: PORTAL_RENDER_CONFIG,
@@ -12796,6 +12974,9 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         silhouetteIoU: silhouetteIoU,
         silhouetteZeile: silhouetteZeile,
         PARAMS_BY_KIND: { vehicle: PARAMS },
+        ENTWURF: {
+            motorrad: { ns: "MOTORRAD", buehne: "worlds/garage/entwurf-motorrad.js" },
+        },
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
         STAMMBAUM: { studio: "Garage", arten: { vehicle: "Fahrzeuge" } },
         LEHREN: LEHREN,
