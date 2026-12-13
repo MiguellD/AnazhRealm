@@ -9021,7 +9021,11 @@
       // oder des Platzes berührt, liegt der auf seiner Höhe — am Ring und an den Plätzen binnen `flaecheM`, am Rand eines Übergangs
       // binnen `flaecheM` samt dem Hang über den halben Wagen (`traegt`); der Saum eines Wegs liegt unter der Wende wie unter jedem
       // Grundriss. Bis w4-verkehr-c2 lag alles auf der Höhe des Endes, die Probe galt jeder Fläche längs der Mitte der Bahn
-      const traegt=(x,z,y,tol)=>{ const f=kern(x,z); return f===null||!isFinite(f)||Math.abs(f-y)<=tol; };
+      // DIE WENDE STEHT AUF DEM GRUND, WO KEIN KERN SIE TRÄGT (B26): abseits jedes Kerns liegt jeder Punkt von Ring, Band und Platz
+      // höchstens `grundM` (hangMax über den Ring des größten Wagens samt Rand, 2,6 m — was der Kreis am Grund schon zulässt) vom Grund.
+      // Bis hier galt dort jede Höhe: an Pelfmuon lag ein Ring auf 99,91 m über dem Tal auf 30 m, die Spur fiel an seiner Kante 69 m.
+      const grundM=V.hangMax*(V.wendeM+V.halbM+V.ringRandM/2), grundUeber={m:0, x:0, z:0};
+      const traegt=(x,z,y,tol)=>{ const f=kern(x,z); if(f!==null&&isFinite(f)) return Math.abs(f-y)<=tol; const g=h(x,z); return !isFinite(g)||Math.abs(g-y)<=grundM; };
       const bandTraegt=(A,b)=>{ const Q=A.P; for(let i=0;i<Q.length;i++){ const a=Q[Math.max(0,i-1)], c=Q[Math.min(Q.length-1,i+1)], l=Math.hypot(c.x-a.x,c.z-a.z)||1, nx=-(c.z-a.z)/l, nz=(c.x-a.x)/l;
           if(!land(Q[i].x,Q[i].z)) return false; for(const o of [-b,b]) if(!traegt(Q[i].x+nx*o,Q[i].z+nz*o,A.ys[i],V.flaecheM+V.hangMax*b)) return false;
           if(i&&Math.abs(A.ys[i]-A.ys[i-1])>V.hangMax*(A.s[i]-A.s[i-1])) return false; } return true; };
@@ -9079,6 +9083,7 @@
         else if(!K.tor&&K.strecken.length) ohneWende.push([ki,r6(K.x),r6(K.z)]);
         for(const q of K.wenden) delete q.boden;
         const w=K.wende; if(!w) continue; delete w.boden;
+        { const f=kern(w.x,w.z), d=f!==null&&isFinite(f)?0:Math.abs(h(w.x,w.z)-w.y); if(d>grundM+1e-3&&d>grundUeber.m) Object.assign(grundUeber,{m:r6(d),x:r6(w.x),z:r6(w.z)}); }   /*der Nerv (`kreuzungGrundHaelt`): eine Wende abseits jedes Kerns über `grundM` vom Grund*/
         marken.push([w,erdbau.length]);
         const ring=[]; for(let a=0;a<=2*Math.PI+1e-9;a+=1/w.r) ring.push({x:w.x+Math.cos(a)*w.r, z:w.z+Math.sin(a)*w.r});
         const wr=wegN++; for(let i=1;i<ring.length;i++) trasse(ring[i-1],ring[i],w.y,2*V.halbM+V.ringRandM,wr);
@@ -9090,6 +9095,7 @@
         const yv=(x,z)=>r6(w.y+w.g[0]*(x-w.x)+w.g[1]*(z-w.z)), wR=r6(2*V.halbM+V.ringRandM), wP=r6(V.parkB);
         for(let i=a;i<b;i++){ const p=erdbau[i]; if(p.w!==wR&&p.w!==wP) continue; p.y0=yv(p.x0,p.z0); p.y1=yv(p.x1,p.z1); } }
       if(ohneWende.length) N.ohneWende=ohneWende;
+      if(grundUeber.m) N.wendeUeberGrund=grundUeber;
       // DER ABBIEGER IST BODEN DER STADT (Leiter mensch.netz.verkehr): die Bahn jedes Wegs durch eine Kreuzung (`wege`: vom Ende der Spur hinein
       // gerade oder im Bogen bis an die Spur hinaus) liegt als Erdbau, breit wie die Bahn der Wende — je Meter auf der Höhe der
       // Fläche, die sie kreuzt (Kern, Saum, Platz), über die Ecke dazwischen gleichmäßig von Fläche zu Fläche. Bis hier lagen nur
@@ -17633,13 +17639,18 @@
     // Damm oder Einschnitt einer Kreuzung höchstens 4,7 m über/unter dem Grund (RAA 2008: lichte Höhe 4,50 m + 0,20 m Bauhöhe).
     var KREUZUNG_GRUND_M = 4.7;
     // DER NERV DES KASTENS (B26): still, solange jede Kreuzung abseits des Platzes im Kasten liegt; reißt er, hängt ein Ring über dem Tal.
+    // Dazu die Wende abseits jedes Kerns: höchstens hangMax über den Ring des größten Wagens samt Rand vom Grund (`verkehrsBoden` grundM).
+    var WENDE_GRUND_M = VERKEHR_GESETZ.hangMax * (VERKEHR_GESETZ.wendeM + VERKEHR_GESETZ.halbM + VERKEHR_GESETZ.ringRandM / 2);
     function kreuzungGrundHaelt(v2) {
         var u = v2 && v2.kreuzungUeberGrund;
+        var w = v2 && v2.verkehr && v2.verkehr.wendeUeberGrund;
+        if (w && w.m > WENDE_GRUND_M + 1e-3)
+            return "Wende " + w.x + "/" + w.z + " liegt " + w.m.toFixed(1) + " m vom Grund > " + WENDE_GRUND_M.toFixed(1) + " m · Täter fachwerk-core.js verkehrsBoden traegt";
         if (!u || !(u.m > KREUZUNG_GRUND_M + 1e-3)) return null;
         return "Kreuzung " + u.g + " liegt " + u.m.toFixed(1) + " m vom Grund > " + KREUZUNG_GRUND_M + " m (RAA 2008) · Täter fachwerk-core.js ortPlan kreuzungY";
     }
     // Selbsttest beim Laden: provoziert → feuert, im Kasten → still.
-    if (!kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 68, g: "p" } }) || kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 4.7, g: "p" } })) {
+    if (!kreuzungGrundHaelt({ verkehr: { wendeUeberGrund: { m: 69.3, x: 131, z: 103 } } }) || kreuzungGrundHaelt({ verkehr: { wendeUeberGrund: { m: 2.5, x: 0, z: 0 } } }) || !kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 68, g: "p" } }) || kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 4.7, g: "p" } })) {
         throw new Error("fachwerk-core: kreuzungGrundHaelt Selbsttest gerissen");
     }
     // DER NERV DES NEU RECHNENDEN ORTS (B26; Erlang/OTP gen_server:call, Frist 5 000 ms — wer fragt, wartet nie unbegrenzt): ein
