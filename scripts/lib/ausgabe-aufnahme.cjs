@@ -579,7 +579,38 @@ function buehneAus() {
     const jetzt = { _bildZeit: st.spielZeit, _wolkenZeit: st.spielZeit + (typeof r._wolkenSaat === "function" ? r._wolkenSaat() : 0) };
     for (const u of gehalten) Object.defineProperty(r, u, { configurable: true, enumerable: true, writable: true, value: jetzt[u] });
     if (vor) window.__uhrZurueck(vor);
+    if (vor && window.__wetterZurueck) window.__wetterZurueck(vor);
     return true;
+}
+// DAS WETTER GEHT MIT DER BÜHNE ZURÜCK (A130, platz5): die Bühne schreibt ihr Wetter über `_setWeather(w, "human")` als WORT des
+// Spielers (`wetterWort`), und das Wort sperrt den Zug je `WETTER_ZUG_SEK` — bis hier gab `__buehneAus` Uhr, Jahr, Bild- und Wolken-Uhr
+// zurück, das Wetter nie: nach jedem `bild` und jeder Schau stand die Welt unter „sunny“ statt unter ihrer Front (4851, 14.12.: Wort
+// sunny, Schreiber human, `_wetterAmOrt` am Ort zur Uhr cloudy; das Bild daheim von bedeckt zu blau). Satz 8: stand vorher ein Wort,
+// gilt es wieder; stand keins, ist das Wetter die Funktion von Saat, Ort und Welt-Uhr — der Zug der Uhr zieht (`_wetterZugZiehen`,
+// derselbe Weg wie der Takt), sein Übergang steht, wo er kalt geladen stünde. CIEDE2000 (Sharma 2005): ΔE00 ≤ 2 im Himmel daheim
+function wetterZurueck(vor) {
+    const r = window.anazhRealm, st = r.state; // prettier-ignore
+    const W = vor.wetter;
+    if (!W) return null;
+    if (W.wort) {
+        if (st.weather !== W.wort || st.wetterWort !== W.wort) r._setWeather(W.wort, "human");
+    } else if (st.wetterWort || st.weather !== W.weather) {
+        if (typeof r._wetterFreigeben === "function") r._wetterFreigeben();
+        else st.wetterWort = null;
+        const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
+        r._wetterZug = zug;
+        r._wetterZugZiehen(zug);
+    }
+    const bruch = window.__wetterHeimHaelt(W, { wort: st.wetterWort || null, weather: st.weather });
+    if (bruch) r._bruchMelden(`WETTER: ${bruch} · Täter scripts/lib/ausgabe-aufnahme.cjs buehneAus (A130)`);
+    return bruch;
+}
+// der NERV (rein, O(1), auf dem Wort, das die Bühne ohnehin liest): nach der Bühne trägt die Welt das Wort von vorher — ein fremdes
+// Wort ist der gehaltene Himmel, der den Zug sperrt; null heißt daheim
+function wetterHeimHaelt(vor, nach) {
+    if (!vor || !nach) return null;
+    if ((vor.wort || null) !== (nach.wort || null)) return `das Wort des Wetters stand vorher ${vor.wort || "frei"}, jetzt ${nach.wort || "frei"} (Schwelle: dasselbe Wort)`; // prettier-ignore
+    return null;
 }
 // DIE UHR ALS FUNKTION IHRER GESCHICHTE (werk22, der EINE Weg jedes Akts, der die Uhr stellt — Bühne, `--uhr`): `uhrVor` liest die
 // Stunde, die Spiel-Zeit und den Tag vor dem Akt; `uhrZurueck(vor)` stellt die Uhr über den Regler (den EINEN Uhr-Schreiber) auf
@@ -593,7 +624,8 @@ function uhrVor() {
     const r = window.anazhRealm, st = r.state; // prettier-ignore
     const A = r._saisonAnker;
     const jahr = { auto: st.autoSeason !== false, phase: st.seasonPhase, anker: A ? { anker: A.anker, k: A.k, phase: A.phase } : null }; // prettier-ignore
-    return { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, jahr };
+    const wetter = { wort: st.wetterWort || null, weather: st.weather }; // A130: das Wort des Spielers vor dem Akt (`wetterZurueck`)
+    return { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, jahr, wetter };
 }
 function uhrZurueck(vor) {
     const r = window.anazhRealm, st = r.state; // prettier-ignore
@@ -743,6 +775,33 @@ function buehneSelbsttest() {
         const J = [jahr(true), jahr(false)].join(" · ");
         if (J !== "0.6 true · 0.8 false") v.push(`die Bühne gibt das Jahr zurück: ${J}, Soll 0.6 true · 0.8 false`);
         if (jahr(true, true) === "0.6 true") v.push("MUTANTE ohne Jahr im Vorher steht auf 0,6 — der Fall prüft die Rückgabe des Jahrs nicht");
+        // DAS WETTER GEHT ZURÜCK (A130): die Welt ohne Wort unter ihrer Front (cloudy, der Zug aus Saat, Ort, Uhr), die Bühne schreibt
+        // sunny als Wort des Spielers — danach ist das Wort frei und das Wetter die Funktion des Zugs; ein Wort des Spielers (rainy)
+        // steht nach der Bühne wieder; MUTANTE: ohne Rückgabe bleibt sunny als Wort stehen; der Nerv feuert auf fremdem Wort, still auf eigenem
+        global.AnazhRealm.WETTER_ZUG_SEK = 120;
+        const bruch = [];
+        Object.assign(r, {
+            _setWeather: (w, q) => ((r.state.weather = w), q === "human" && (r.state.wetterWort = w)),
+            _wetterFreigeben: () => (r.state.wetterWort = null),
+            _wetterZugZiehen: () => (r.state.weather = "cloudy"),
+            _bruchMelden: (s) => bruch.push(s),
+        });
+        Object.assign(window, { __wetterSetzen: (w) => r._setWeather(w, "human"), __wetterHeimHaelt: wetterHeimHaelt });
+        const wetter = (wort, mutante) => {
+            Object.assign(r.state, { weather: wort || "cloudy", wetterWort: wort });
+            window.__buehneVor = null;
+            window.__wetterZurueck = mutante ? null : wetterZurueck;
+            bruch.length = 0;
+            buehne({ wetter: "sunny" });
+            Object.defineProperty(r, "_bildZeit", { configurable: true, get: Object.assign(() => 12.5, { __buehne: true }), set() {} });
+            buehneAus();
+            return [r.state.weather, r.state.wetterWort || "frei", bruch.length].join(" ");
+        };
+        const WZ = [wetter(null), wetter("rainy")].join(" · ");
+        if (WZ !== "cloudy frei 0 · rainy rainy 0") v.push(`die Bühne gibt das Wetter zurück: ${WZ}, Soll cloudy frei 0 · rainy rainy 0`);
+        if (wetter(null, true) === "cloudy frei 0") v.push("MUTANTE ohne Rückgabe des Wetters steht auf cloudy frei — der Fall prüft die Rückgabe nicht"); // prettier-ignore
+        if (!wetterHeimHaelt({ wort: null }, { wort: "sunny" }) || wetterHeimHaelt({ wort: "rainy" }, { wort: "rainy" }) !== null)
+            v.push("der Nerv wetterHeimHaelt: feuert nicht auf fremdem Wort oder nicht still auf eigenem");
         global.AnazhRealm = A0;
     } finally {
         global.window = w0;
@@ -3025,6 +3084,7 @@ module.exports = {
         require("./welt-boot.cjs").WARTEN_SEITE +
         `window.__weltStehtWarten = ${weltStehtWarten};` +
         `window.__uhrVor = ${uhrVor}; window.__uhrZurueck = ${uhrZurueck};` +
+        `window.__wetterHeimHaelt = ${wetterHeimHaelt}; window.__wetterZurueck = ${wetterZurueck};` +
         `window.__buehne = ${buehne}; window.__buehneAus = ${buehneAus};` +
         `window.__halten = ${halten}; window.__halteQuellen = "spiegel zitter uhr tiere bewohner wagen leib".split(" ");` +
         `window.__membranOhneFilm = ${membranOhneFilm};` +

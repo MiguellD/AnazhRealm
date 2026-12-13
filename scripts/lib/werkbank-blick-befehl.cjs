@@ -383,11 +383,15 @@ function briefOrt() {
 // (A127) DAS AUTO-ZIEL: `bild --wo <ding>` bringt das Auge an Ort UND Uhr des Treffers und den Spieler zurück, wo er stand — Blinn
 // 1988: die Kamera rahmt das Ziel, das Foto kehrt zum Spieler zurück; Nielsen 1993: 10 s hält die Aufmerksamkeit (Soll Frage → Bild ≤ 60 s)
 const HEIM_M = 2; // m: der Spieler gilt als daheim, Pflichtenheft A127 (die Kapsel trägt ihn auf ±0,5 m, die Ankunft hebt ihn auf den Boden)
-const HEIM_LESEN = "const p = typeof st !== 'undefined' && st.playerMesh ? st.playerMesh.position : null; return { welt: typeof r._weltMetaDa === 'function' ? String(r._weltMetaDa().seed || '') || null : null, x: p ? p.x : null, z: p ? p.z : null };"; // prettier-ignore
-// der NERV der Heimkehr (rein, O(1), auf den zwei Lesungen, die amOrt ohnehin macht): null heißt daheim, sonst der Grund mit beiden Zahlen
+// (A130) der HIMMEL kehrt mit heim: Wetter, Wort des Spielers und Zug der Welt-Uhr (`WETTER_ZUG_SEK`) gehen in dieselbe Lesung
+const HEIM_LESEN = "const p = typeof st !== 'undefined' && st.playerMesh ? st.playerMesh.position : null; return { welt: typeof r._weltMetaDa === 'function' ? String(r._weltMetaDa().seed || '') || null : null, x: p ? p.x : null, z: p ? p.z : null, wetter: r.state.weather || null, wort: r.state.wetterWort || null, zug: Math.floor(r.state.spielZeit / AnazhRealm.WETTER_ZUG_SEK) };"; // prettier-ignore
+// der NERV der Heimkehr (rein, O(1), auf den zwei Lesungen, die amOrt ohnehin macht): null heißt daheim, sonst der Grund mit beiden Zahlen;
+// der Himmel ist daheim, wenn das Wort des Spielers dasselbe ist und das Wetter ohne Wort nur mit einem neuen Zug der Uhr wechselte
 function heimHaelt(vor, nach) {
     if (!vor || !nach) return "die Lesung vorher oder nachher fehlt";
     if (vor.welt !== nach.welt) return `die Welt stand vorher an ${vor.welt}, jetzt an ${nach.welt}`;
+    if ((vor.wort || null) !== (nach.wort || null)) return `das Wort des Wetters stand vorher ${vor.wort || "frei"}, jetzt ${nach.wort || "frei"} — der Himmel kehrte nicht heim`; // prettier-ignore
+    if (!vor.wort && vor.zug === nach.zug && vor.wetter !== nach.wetter) return `das Wetter stand vorher ${vor.wetter}, jetzt ${nach.wetter} im selben Zug ${vor.zug} der Uhr`; // prettier-ignore
     if (!Number.isFinite(vor.x) || !Number.isFinite(nach.x)) return null;
     const d = Math.hypot(nach.x - vor.x, nach.z - vor.z);
     return d > HEIM_M ? `der Spieler stand vorher ${vor.x.toFixed(1)},${vor.z.toFixed(1)}, jetzt ${nach.x.toFixed(1)},${nach.z.toFixed(1)} (${d.toFixed(1)} m > ${HEIM_M} m)` : null; // prettier-ignore
@@ -421,10 +425,10 @@ async function amOrt(ort, wer, last) {
             nach = await lies();
         }
         const d = Number.isFinite(vor.x) && Number.isFinite(nach.x) ? Math.hypot(nach.x - vor.x, nach.z - vor.z).toFixed(1) : "?";
-        console.log(`HEIM ${wer}: Welt ${nach.welt} (vorher ${vor.welt}) · Spieler ${d} m von seinem Stand · Frage bis Bild ${tBild} s, bis daheim ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+        console.log(`HEIM ${wer}: Welt ${nach.welt} (vorher ${vor.welt}) · Spieler ${d} m von seinem Stand · Himmel ${nach.wetter} ${nach.wort ? `Wort ${nach.wort}` : "frei"} (vorher ${vor.wetter} ${vor.wort ? `Wort ${vor.wort}` : "frei"}) · Frage bis Bild ${tBild} s, bis daheim ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
         const bruch = heimHaelt(vor, nach);
         if (bruch) {
-            console.error(`NERV heimHaelt: ${bruch} (Schwelle ${HEIM_M} m, gleiche Welt) · Täter scripts/lib/werkbank-blick-befehl.cjs amOrt`);
+            console.error(`NERV heimHaelt: ${bruch} (Schwelle ${HEIM_M} m, gleiche Welt, dasselbe Wort des Wetters) · Täter scripts/lib/werkbank-blick-befehl.cjs amOrt`);
             process.exitCode = 1;
         }
     }
