@@ -15,6 +15,7 @@
 <canvas id="hud"></canvas>
 <script>
 "use strict";
+// KERN-ANFANG — die reinen Gesetze des Kehlkopfs: in node lauffaehig, ohne DOM und ohne GL
 /* =====================================================================================
    SPRACHE — ein Wort, gesprochen von einem gerechneten Kehlkopf.
    EINE Quelle für Bild und Ton: synth() rechnet die Physik (Zwei-Massen-Stimmlippen,
@@ -180,6 +181,35 @@ function synth(spk, gas, opt = {}) {
   }
   return { fs, N, D, nv, vfs, out, V, S, l };
 }
+
+// ---------- die Form: Sprecher und Gas sind die Parameter, synth ist das Werk ----------
+const P = { s: 'mann', g: 'luft' };
+const PARAMETER = [
+  { name: 's', wert: P.s, bereich: Object.keys(SPRECHER), quelle: 'Sprecher: Q Spannung, l Stimmlippe cm, L Ansatzrohr cm, ps Lungendruck cmH2O' },
+  { name: 'g', wert: P.g, bereich: Object.keys(GASE), quelle: 'Gas bei 37 °C: c Schall cm/s, rho g/cm3, nu cm2/s' },
+];
+function derive(p) {
+  Object.assign(P, p);
+  const spk = SPRECHER[P.s] || SPRECHER.mann, gas = GASE[P.g] || GASE.luft;
+  const N = Math.max(12, Math.round(spk.L * 88000 / gas.c));
+  return { spk, gas, N, fs: N * gas.c / spk.L, F1: gas.c / (4 * spk.L) };
+}
+// naehe aendert nichts: je Rohrsegment ein Abtastwert (Kelly-Lochbaum), die Physik hat keine Stufe
+function build(p, naehe = 1) {
+  const d = derive(p);
+  return { R: synth(d.spk, d.gas), spk: d.spk, gas: d.gas };
+}
+function lehren(p) {
+  const B = build(p, 1), V = B.R.V, vfs = B.R.vfs;
+  let sum = 0, cnt = 0;
+  for (let o = Math.floor(0.45 * vfs); o < Math.floor(0.55 * vfs); o++) if (V.f0[o] > 0) { sum += V.f0[o]; cnt++; }
+  const band = { mann: [80, 180], frau: [150, 260], kind: [200, 360] }[P.s] || [80, 180];
+  return [
+    { name: 'f0 im aː [Hz]', soll: band, ist: cnt ? sum / cnt : 0, quelle: 'Leung 2022: Mann 115 (SD 21), Frau 199 (SD 28), Kind 235-277 Hz' },
+    { name: 'Schall Luft 37 °C [m/s]', soll: [351, 355], ist: GASE.luft.c / 100, quelle: 'ideales Gas: 331,3 * sqrt(1 + 37/273,15) = 353,0 m/s' },
+  ].map(l => ({ ...l, ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+}
+// KERN-ENDE
 if (typeof module !== 'undefined') module.exports = { synth, SPRECHER, GASE, WORT, WORT_END, LAUT, NC };
 </script>
 <script id="vs" type="x-shader">#version 300 es
@@ -494,7 +524,7 @@ function target(w, h) {
 
 // ---------- Zustand ----------
 let spkKey = SPRECHER[Q.get('s')] ? Q.get('s') : 'mann', gasKey = GASE[Q.get('g')] ? Q.get('g') : 'luft';
-let R = synth(SPRECHER[spkKey], GASE[gasKey]);
+let R = build({ s: spkKey, g: gasKey }, 1).R;
 const SLOWS = [1, 10, 40, 160]; let slowI = 2;
 let tau0 = performance.now(), paused = false, tauHold = 0;
 const fixT = Q.has('t') ? parseFloat(Q.get('t')) : null;
@@ -506,7 +536,7 @@ function sprich() {
   const src = actx.createBufferSource(); src.buffer = abuf; src.connect(actx.destination); src.start();
   tau0 = performance.now(); paused = false;
 }
-function neu() { R = synth(SPRECHER[spkKey], GASE[gasKey]); audioBuf(); }
+function neu() { R = build({ s: spkKey, g: gasKey }, 1).R; audioBuf(); }
 addEventListener('pointerdown', sprich);
 addEventListener('keydown', (e) => {
   const k = e.key;
