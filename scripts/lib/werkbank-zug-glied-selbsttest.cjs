@@ -412,6 +412,28 @@ function linieUebergang(vorher, L, mutante = null) {
     if (schl === vorher && mutante !== "je Takt") return { schl, tat: null };
     return { schl, tat: schl ? "sag" : vorher ? "heil" : null };
 }
+// (A100) DIE STREIFEN DER TÜR SIND EINE FUNKTION, NIE EIN GEHALTENER ÜBERGANG (Nielsen 1994, Heuristik 1: der Zustand ist sichtbar und
+// wahr; Nielsen 1993: Rückmeldung ≤ 1 s — hier ≤ ein Takt von 15 s): je Streifen, den die Tür setzt, sein Soll aus der Lesung jetzt
+// (`heil` { text, bis } · `schau` Text oder null) → { id: text | null }
+const TUER_STREIFEN = ["linie-banner", "heil-banner", "schau-banner"];
+function tuerStreifenSoll({ lesung = null, heil = null, schau = null, jetzt = Date.now() } = {}) {
+    return { "linie-banner": lesung && lesung.still ? lesung.zeile || null : null, "heil-banner": heil && heil.bis > jetzt ? heil.text || null : null, "schau-banner": schau || null }; // prettier-ignore
+}
+// (rein) DER ABGLEICH: `soll` (tuerStreifenSoll) gegen `ist` (die Säule der Seite, { id: text }) → [[id, text | null]], nur die Unterschiede.
+// Mutante „gehalten“: der Prozess vergleicht mit seinem Gedächtnis statt mit der Seite — nach der Übergabe leer, der Streifen des
+// vorigen Prozesses bleibt (der Fall OMEN :4851, 4 h 46 min)
+function streifenAbgleich(soll, ist, mutante = null) {
+    const da = mutante === "gehalten" ? {} : ist || {};
+    const w = [];
+    for (const id of Object.keys(soll || {})) if ((soll[id] || null) !== (da[id] == null ? null : da[id])) w.push([id, soll[id] || null]);
+    return w;
+}
+// DER NERV DES STREIFENS (O(1) auf dem Abgleich, den die Tür ohnehin rechnet): fällt ein Streifen, den DIESER Prozess nie setzte, stand er
+// ohne lebende Ursache — Täter der gehaltene Übergang eines früheren Prozesses der Tür → Zeile, sonst null
+function streifenNerv(w, gesetzt, ist, port = PORT) {
+    const ohne = (w || []).filter(([id, t]) => t == null && !gesetzt.has(id) && ist && ist[id] != null);
+    return ohne.length ? `NERV STREIFEN OHNE URSACHE an :${port}: ${ohne.map(([id]) => `${id} „${String(ist[id]).slice(0, 80)}“`).join(" · ")} — das Soll aus der Lesung ist leer, gesetzt hatte ihn ein früherer Prozess der Tür (Schwelle: Rückmeldung ≤ 1 Takt, Nielsen 1993)` : null; // prettier-ignore
+}
 // der Selbsttest (`tausch --aus --selbsttest`): der Fall 18:56 (die Dateien von b9226d4d26), der kalte Kern, die Seite ohne Vertrag, die Naht,
 // der Nerv und der Code der Tür. Mutanten „alt“ (kein Urteil vor der Tür), „blind“ (die Tür nennt nie, dass die Linie neuer ist)
 function zugKaltSelbsttest(mutante = null) {
@@ -452,6 +474,20 @@ function zugKaltSelbsttest(mutante = null) {
     let sv = null;
     const taten = reihe.map((L) => { const u = linieUebergang(sv, L, mutante === "blind" ? "je Takt" : null); sv = u.schl; return u.tat; }).filter(Boolean); // prettier-ignore
     if (taten.join(",") !== "sag,heil") f.push(`ein Stillstand von 43 min gibt ${taten.filter((t) => t === "sag").length} Stöße statt 1 (${taten.length} Taten)`); // prettier-ignore
+    // (A100) der Fall OMEN :4851 13.12.: die Säule trägt LINIE UNGELESEN 12:26:06 aus dem vorigen Prozess, die Übergabe startet frisch, die
+    // Lesung ist 5 s alt → der erste Takt nimmt den Streifen (Mutante „gehalten“: er bleibt) und der Nerv nennt ihn; ein Heil-Streifen
+    // nach seinen 120 s fällt, die Schau steht, solange sie läuft; still bleibt still und setzt den Streifen genau einmal
+    const J = Date.parse("2026-12-13T17:12:00");
+    const alt = { "linie-banner": "LINIE UNGELESEN an :4851: die letzte Lesung der Linie war 12:26:06 (Linie af43ec5890), älter als 60 s" };
+    const frisch = linieLesung({ gelesen: J - 5e3, linie: "af43ec5890aa", geteilt: true, port: 4851, jetzt: J });
+    const wU = streifenAbgleich(tuerStreifenSoll({ lesung: frisch, jetzt: J }), alt, mutante);
+    if (wU.map((x) => `${x[0]}=${x[1]}`).join() !== "linie-banner=null") f.push(`nach der Übergabe an frischer Lesung: ${JSON.stringify(wU)} — Soll [linie-banner, null]`); // prettier-ignore
+    if (!/^NERV STREIFEN OHNE URSACHE an :4851: linie-banner „LINIE UNGELESEN/.test(streifenNerv(wU, new Set(), alt, 4851) || "")) f.push("der Nerv schweigt am Streifen ohne Ursache"); // prettier-ignore
+    if (streifenNerv(wU, new Set(["linie-banner"]), alt, 4851)) f.push("der Nerv feuert am eigenen Streifen");
+    const wH = streifenAbgleich(tuerStreifenSoll({ heil: { text: "HEIL x", bis: J - 1 }, schau: "SCHAU y", jetzt: J }), { "heil-banner": "HEIL x" }, mutante); // prettier-ignore
+    if (wH.map((x) => `${x[0]}=${x[1]}`).join() !== "heil-banner=null,schau-banner=SCHAU y") f.push(`Heil nach Ablauf, Schau laufend: ${JSON.stringify(wH)}`); // prettier-ignore
+    const S = tuerStreifenSoll({ lesung: LO, jetzt: J });
+    if (streifenAbgleich(S, {}, mutante).length !== 1 || streifenAbgleich(S, { "linie-banner": LO.zeile }, mutante).length) f.push("der stehende Stillstand schreibt mehr als einmal"); // prettier-ignore
     // (A65, werkzeug2) der RUFER sieht die Linie: der Fall OMEN 12.12. (Tür an 24249ef081, 8 Köpfe dahinter, der älteste 06:31:22, Blick
     // 09:14, alter Code ohne Lesung) sagt LINIE VORAUS und der Nerv LINIE STUMM feuert; sagt die Tür es selbst (still), schweigt der Nerv;
     // ein Kopf vor 20 s und die Tür AN der Linie schweigen
@@ -518,5 +554,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore

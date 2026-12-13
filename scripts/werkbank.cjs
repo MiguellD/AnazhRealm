@@ -1305,7 +1305,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             console.log(`ZUG GANZ (A23): vier Fälle des 9.12. — Mutanten ROT: ${mGanz.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             // DER KALTE ZUG VOR DER TÜR UND DER CODE DER TÜR (ankunft2, A23 Lauf 2): der Fall 18:56, der Nerv, `/akt` tuer.linie
             f.push(...zugKaltSelbsttest().map((x) => "KALT VOR DER TÜR: " + x));
-            const mKalt = ["alt", "blind"].map((m) => [m, zugKaltSelbsttest(m).length]);
+            const mKalt = ["alt", "blind", "gehalten"].map((m) => [m, zugKaltSelbsttest(m).length]);
             for (const [m, n] of mKalt) if (!n) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`);
             console.log(`KALT VOR DER TÜR (A23): der Fall 18:56, Nerv, Code der Tür — Mutanten ROT: ${mKalt.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             // DAS GLIED VOR DER TÜR (platz7, A23 Lauf 3): der Fall 17:10, das genommene Glied, der Nerv, echte Köpfe und die Gegenprobe der Linie
@@ -2434,6 +2434,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // viel die Oberfläche von ihm deckt — lesend neben dem Akt, die Tür bleibt, wie sie ist
         const flaeche = await rufe("/lesen", { code: `return (${SP.oberflaecheRechtecke})()`, name: "oberflaeche" }).catch(() => null); // prettier-ignore
         if (flaeche && flaeche.ergebnis && flaeche.ergebnis.teile) console.log(SP.oberflaecheZeile((o.oberflaeche = SP.oberflaecheAnteil(flaeche.ergebnis)))); // prettier-ignore
+        // (A100) DIE STREIFEN DES BILDS vorn (Nielsen 1994, Heuristik 1): jeder Streifen der Säule über dem Spiel steht in `rot` beim
+        // Namen — der Schirm sagt nie „rot: []“, während das Bild einen roten Streifen trägt (OMEN :4851 13.12.)
+        const saeule = await rufe("/lesen", { code: `const s = document.getElementById("kern-banner-saeule"); return s ? [...s.children].map((b) => [b.id, b.textContent]) : [];`, name: "streifen" }).catch(() => null); // prettier-ignore
+        const streifen = saeule && Array.isArray(saeule.ergebnis) ? saeule.ergebnis : null;
+        if (streifen) console.log(`STREIFEN ROT ${streifen.length}${streifen.map(([id, t]) => `\n  ${id}: ${String(t).slice(0, 240)}`).join("")}`); // prettier-ignore
+        else console.log("STREIFEN ? — die Säule der Seite war nicht lesbar (/lesen)");
+        if (o && streifen && streifen.length) o.rot = [...(Array.isArray(o.rot) ? o.rot : []), ...streifen.map(([id, t]) => `STREIFEN ${id}: ${String(t).slice(0, 240)}`)]; // prettier-ignore
         const L = o && o.leiber;
         if (L && L.n) console.log(`LEIBER ${L.ganz ? "GRÜN" : "ROT"}: ${L.n - L.halb} von ${L.n} Leibern näher als ${L.nahM} m ganz (${L.teile} Teile)${L.ganz ? "" : " — " + L.fehlt.join(", ")}`);
         if (L && !L.ganz) endeMit(o, false);
