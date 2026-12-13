@@ -1793,6 +1793,7 @@
     var brueckeLebt = null;
     function bruecke(opt) {
         opt = opt || {};
+        if (seitenLauf) seitenLauf.erklaert++;
         if (brueckeLebt) return brueckeLebt(opt);
         var eltern = wurzel.parent && wurzel.parent !== wurzel ? wurzel.parent : null;
         werkDerBuehne = opt.werk || null;
@@ -2103,7 +2104,8 @@
                     p.nicht.push(x.n + " (" + x.art + ") " + (a === undefined ? "ist neu" : schreibt(x.n) ? "ist sein Zustand" : "änderte sich") + " — ein anderes Buch der Seite liest die alte Bindung"); // prettier-ignore
                 continue;
             }
-            if (x.art === "var" && schreibt(x.n) && (await liest(x.n))) p.nicht.push(x.n + " (var) ist sein Zustand — ein anderes Buch der Seite liest ihn am Wirt"); // prettier-ignore
+            // der Seiten-Lauf (`o.ganz`) beginnt seinen Zustand neu wie das kalte Laden — der Leser am Wirt liest den neuen
+            if (!o.ganz && x.art === "var" && schreibt(x.n) && (await liest(x.n))) p.nicht.push(x.n + " (var) ist sein Zustand — ein anderes Buch der Seite liest ihn am Wirt"); // prettier-ignore
             p.setze.push([x.n, v]);
         }
         p.zahl = { setze: p.setze.length, spiegle: p.spiegle.length, nicht: p.nicht.length };
@@ -2156,6 +2158,80 @@
     // Stelle, wo ein Zug sein Kalt SETZT. Ein Grund, den das Gesetz heiß trägt — Top-Level-Bindungen auf einer Seite mit blob: (der
     // Umzug oben) —, ist ein Bruch: der kalte Zweig kam zurück. Schwelle aus der Quelle (Vite HMR: ein Modul mit Grenze lädt nie die
     // Seite, vite.dev/guide/api-hmr): 0 solche Ladungen. → null | die Zeile des Bruchs
+    // DER SEITEN-LAUF (A120, 13.12.): ein Skript der Seite ohne Namensraum (porta, tetrapoda, skeleton, phytogenesis, translated)
+    // zieht als GANZES um — sein Text läuft neu, die Seite erklärt sich neu (`bruecke` · `studio` · `buehne`), und erst wenn das
+    // Neue steht, fällt das Alte: seine Bühne (Renderer, Leinwand, Takt) und die Hörer, die sein Laden legte. Wirft der Lauf oder
+    // erklärt sich nichts, fällt das Neue und das Alte bleibt — N von N oder 0 von N (Gray 1978, Zwei-Phasen-Commit; Vite HMR:
+    // `dispose` der alten Fassung, sonst volles Laden). Bis hier lud jede dieser Seiten kalt neu, 7 von 15 worlds-Büchern der Studios.
+    // Der Prüfstein: nach dem Lauf steht die Seite wie kalt geladen — so viele Leinwände, Regler und Knöpfe wie kalt, dieselbe Stunde.
+    var seitenLauf = null; // { neu: [Bühnen], hoerer: [[ziel, typ, fn, opt]], erklaert: n } — nur während eines Umzugs
+    var hoererJe = new Map(); // Pfad des Skripts → die Hörer, die sein Laden (oder sein letzter Lauf) legte
+    (function () {
+        var ET = wurzel.EventTarget && wurzel.EventTarget.prototype;
+        if (!ET || ET.addEventListener.__seitenLauf) return;
+        var add = ET.addEventListener;
+        var neuAdd = function (typ, fn, o) {
+            var L = seitenLauf ? seitenLauf.hoerer : null;
+            var cs = !L && doc.currentScript;
+            if (cs && cs.src) {
+                var k = new URL(cs.src, wurzel.location.href).pathname;
+                L = hoererJe.get(k) || (hoererJe.set(k, []), hoererJe.get(k));
+            }
+            if (L) L.push([this, typ, fn, o]);
+            return add.call(this, typ, fn, o);
+        };
+        neuAdd.__seitenLauf = true;
+        ET.addEventListener = neuAdd;
+    })();
+    // DER KALTE LEIB: der Leib der Seite, wie ihr HTML ihn legt, als Daten (outerHTML, bevor ein Skript der Seite lief; ein Tausch der
+    // Hülle erbt ihn am Fenster). Ein Seiten-Lauf beginnt auf ihm wie ein kaltes Laden — Leisten, Knöpfe der Ordnungen, Kopf und
+    // Leinwand des alten Laufs liegen beiseite und kehren nur zurück, wenn der neue fällt (vorher: 62 → 76 Knöpfe nach einem Lauf).
+    // Nur die Glieder des HTML werden kalt (`__seiteLeib`, an ihrem Platz); was die Hülle selbst legt (Kopf, Spur), bleibt stehen.
+    if (doc && doc.body && !wurzel.__seiteKalt) {
+        wurzel.__seiteLeib = [].filter.call(doc.body.children, (e) => e.tagName !== "SCRIPT");
+        wurzel.__seiteKalt = wurzel.__seiteLeib.map((e) => e.outerHTML);
+    }
+    function leibKalt() {
+        if (!wurzel.__seiteKalt || !doc.body) return null;
+        var alt = wurzel.__seiteLeib.slice();
+        var t = doc.createElement("template");
+        t.innerHTML = wurzel.__seiteKalt.join("");
+        var neu = [].slice.call(t.content.children);
+        alt.forEach((e, i) => (e.isConnected ? e.replaceWith(neu[i]) : doc.body.insertBefore(neu[i], doc.body.querySelector(":scope > script")))); // prettier-ignore
+        wurzel.__seiteLeib = neu;
+        return { alt: alt, neu: neu };
+    }
+    function leibZurueck(l) {
+        if (!l) return;
+        l.neu.forEach((e, i) => e.replaceWith(l.alt[i]));
+        wurzel.__seiteLeib = l.alt;
+    }
+    function hoererWeg(L) {
+        for (var h of L || [])
+            try {
+                h[0].removeEventListener(h[1], h[2], h[3]);
+            } catch (_e) {
+                /* das Ziel ist fort */
+            }
+    }
+    function buehneWeg(B) {
+        if (!B || !B.eigen) return;
+        buehnen.delete(B);
+        try {
+            B.renderer.setAnimationLoop(null);
+            B.renderer.domElement.remove();
+            for (var d of B.dom || []) d.remove();
+            B.renderer.dispose();
+        } catch (_e) {
+            /* der Renderer ist schon fort */
+        }
+    }
+    // die Leinwände der Seite (der Nerv `seiteEineLeinwand`): nach einem Seiten-Lauf trägt die Seite so viele eigene Bühnen wie
+    // vorher — eine mehr ist die doppelte Bühne (zwei Renderer, zwei Takte), die der Lauf fallen ließ
+    function seiteEineLeinwand(vorher, nachher, datei) {
+        if (nachher <= vorher) return null;
+        return "NERV seiteEineLeinwand: " + datei + " ließ " + vorher + " → " + nachher + " eigene Bühnen stehen (Schwelle: so viele wie kalt geladen) — Täter: der Seiten-Lauf (worlds/huelle/huelle.js tausch)"; // prettier-ignore
+    }
     function tauschHeiss(datei, grund, blob) {
         if (!blob || !/Top-Level-Bindungen/.test(String(grund || ""))) return null;
         return "NERV tauschHeiss: " + datei + " lädt kalt an seinen Bindungen (const · let · class), obwohl der Umzug (klassischPlan) sie heiß trägt — Täter: der kalte Zweig des Tauschs (worlds/huelle/huelle.js tausch)"; // prettier-ignore
@@ -2385,7 +2461,9 @@
                         nsFehler = e.message;
                     }
                     if (nsFehler) kalt.push({ datei: d, grund: nsFehler });
-                    else if (!ns2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
+                    // ohne Namensraum: der SEITEN-LAUF (`seitenLauf`) — der Text zieht als Ganzes um, die Erklärung im Lauf ist seine Ankunft
+                    else if (!ns2 && !blob) kalt.push({ datei: d, grund: "kein Namensraum und die CSP der Seite kein blob: — der Seiten-Lauf läuft als Blob-Skript" }); // prettier-ignore
+                    else if (!ns2) heiss.push({ datei: d, el: sk, adresse: (await lies(d)).adresse, ns: null, seite: true, klassisch: buchNamen(nsText) }); // prettier-ignore
                     else await nimm(d, ns2);
                 }
             }
@@ -2395,7 +2473,7 @@
         // in der Folge der Seite (eine Familie lädt in der Folge ihrer Zeile, wie die Seite sie lud)
         var folge = Array.from(skripte.keys());
         heiss.sort((x, y) => folge.indexOf(x.datei) - folge.indexOf(y.datei));
-        if (!kalt.length && (heiss.length || nurFaden.length) && !tauschAnnahme)
+        if (!kalt.length && (heiss.some((x) => !x.seite) || nurFaden.length) && !tauschAnnahme)
             kalt = heiss.concat(nurFaden.map((x) => ({ datei: x }))).map(function (h) {
                 return { datei: h.datei, grund: "die Seite nimmt keinen Tausch an (`bruecke` ohne `tausch`)" };
             });
@@ -2449,13 +2527,34 @@
             for (var s2 of doc.scripts) if (!s2.src) aus2.push(s2.textContent || "");
             return aus2;
         };
+        // der Lauf zählt, was der neue Text erklärt (Bühnen, Hörer, `bruecke` · `studio` · `buehne`); `lassFallen` nimmt das Neue zurück
+        var eigeneVorher = Array.from(buehnen).filter((b) => b.eigen).length;
+        var alteSeite = wurzel.AnazhHuelle && wurzel.AnazhHuelle.buehneDerSeite;
+        var lauf = { neu: [], hoerer: [], erklaert: 0, leib: null };
+        var lassFallen = function () {
+            seitenLauf = null;
+            leibZurueck(lauf.leib);
+            for (var xh of heiss) hoererWeg(xh.hoerer);
+            lauf.neu.forEach(buehneWeg);
+            if (lauf.neu.length && wurzel.AnazhHuelle) wurzel.AnazhHuelle.buehneDerSeite = alteSeite;
+        };
         try {
             for (var xk of heiss)
-                if (xk.klassisch) xk.plan = await klassischPlan({ text: texte.get(xk.datei).text, url: xk.adresse, namen: xk.klassisch, laden: skriptBlob, leser: seitenTexte }); // prettier-ignore
+                if (xk.klassisch) {
+                    if (xk.seite && !lauf.leib) lauf.leib = leibKalt();
+                    seitenLauf = lauf;
+                    lauf.hoerer = xk.hoerer = [];
+                    var e0 = lauf.erklaert;
+                    xk.plan = await klassischPlan({ text: texte.get(xk.datei).text, url: xk.adresse, namen: xk.klassisch, laden: skriptBlob, leser: seitenTexte, ganz: !!xk.seite }); // prettier-ignore
+                    xk.erklaert = lauf.erklaert - e0;
+                    seitenLauf = null;
+                }
         } catch (e) {
+            lassFallen();
             return aus({ fehler: ["der neue Text wirft beim Umzug — " + ((e && e.message) || e) + " — das alte Buch bleibt"] });
         }
         var reistNicht = heiss.filter((x) => x.plan && x.plan.nicht.length);
+        if (reistNicht.length) lassFallen();
         if (reistNicht.length) return aus({ kalt: reistNicht.map((x) => ({ datei: x.datei, grund: "sein Zustand reist nicht — " + x.plan.nicht.slice(0, 3).join("; ") })) }); // prettier-ignore
         schritt("umzug");
         // laden: je Kern ein Skript desselben Ursprungs (ein klassisches Buch: sein Umzug); sein Wurf (das `error` des Fensters an seiner
@@ -2485,17 +2584,32 @@
             wurzel.removeEventListener("error", fang);
         }
         heiss.forEach(function (x, i) {
-            if (!fehler.length && (!wurzel[x.ns] || wurzel[x.ns] === alt[i])) fehler.push(x.datei + ": " + x.ns + " steht nicht neu — nicht angekommen");
+            if (fehler.length) return;
+            if (x.seite) {
+                if (!x.erklaert) fehler.push(x.datei + ": die Seite erklärte sich im Lauf nicht (bruecke · studio · buehne) — nicht angekommen"); // prettier-ignore
+            } else if (!wurzel[x.ns] || wurzel[x.ns] === alt[i]) fehler.push(x.datei + ": " + x.ns + " steht nicht neu — nicht angekommen");
         });
         if (fehler.length) {
             heiss.forEach(function (x, i) {
-                wurzel[x.ns] = alt[i];
+                if (x.ns) wurzel[x.ns] = alt[i];
             });
+            lassFallen();
             return aus({ fehler: fehler.map((f) => "der neue Text — " + f + " — das alte Buch bleibt") });
         }
+        // das Neue steht: das Alte fällt — die Bühnen, die das neue Laden ersetzte, und die Hörer, die das alte Laden legte
+        if (lauf.neu.some((b) => b.eigen)) for (var Bo of Array.from(buehnen)) if (Bo.eigen && lauf.neu.indexOf(Bo) < 0) buehneWeg(Bo);
+        for (var xs of heiss)
+            if (xs.plan && xs.el && xs.el.src) {
+                var kp = new URL(xs.el.src, wurzel.location.href).pathname;
+                hoererWeg(hoererJe.get(kp));
+                hoererJe.set(kp, xs.hoerer);
+            }
+        faeden = faeden.filter((b) => buehnen.has(b));
+        var leinwand = seiteEineLeinwand(eigeneVorher, Array.from(buehnen).filter((b) => b.eigen).length, heiss.map((x) => x.datei).join(", ")); // prettier-ignore
+        if (leinwand) console.error(leinwand);
         schritt("laden");
         var getauscht = stammGetauscht.concat(heiss.map((x) => ({ datei: x.datei, ns: x.ns }))).concat(nurFaden.map((x) => ({ datei: x, ns: null }))); // prettier-ignore
-        var nsNeu = Array.from(new Set(heiss.map((x) => x.ns)));
+        var nsNeu = Array.from(new Set(heiss.map((x) => x.ns).filter(Boolean)));
         var buehneZeilen = [];
         try {
             // die Texte, die die Seite las, reisen in die Quelle der Bühne (`ersetze`) — der Faden liest dieselben Bytes wie die Seite
@@ -2512,6 +2626,8 @@
         // DAS STUDIO, DAS AN SEINEM PLATZ GETAUSCHT WURDE (`studioJe`), baut sein Werk erst JETZT — aus dem neuen Faden der Bühne; sein
         // Bau beim Laden der Seite lief im alten Faden, den `B.tausch` eben neu gebar („der Faden (getauscht) fällt“, Studio bild Zug 272)
         for (var Sx of studioJe.values()) if (Sx.nachTausch) Sx.nachTausch();
+        // ein Tausch nur aus Seiten-Läufen ist seine eigene Annahme: die Seite erklärte sich eben neu
+        if (!heiss.some((x) => !x.seite) && !nurFaden.length) return aus({ getauscht: getauscht, buehne: buehneZeilen, annahme: "der Seiten-Lauf — die Seite erklärte sich neu" }); // prettier-ignore
         try {
             await tauschAnnahme({ dateien: heiss.map((x) => x.datei), ns: nsNeu, kerne: Array.from(zeilen) });
         } catch (e) {
@@ -3262,7 +3378,8 @@
             sonne.shadow.bias = -0.0002;
             szene.add(sonne, sonne.target);
         }
-        const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null };
+        const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null, eigen: !o.renderer };
+        if (seitenLauf) (seitenLauf.erklaert++, seitenLauf.neu.push(B));
         B.gobo = goboDerSonne(T, sonne);
         // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)
         let uhr = o.uhr != null ? o.uhr : frage.has("uhr") ? frage.get("uhr") : 0.5;
@@ -4192,6 +4309,7 @@
                 liest
             );
             B.leisteNeu = L.neu;
+            (B.dom = B.dom || []).push(L.z); // die Leiste gehört der Bühne: fällt sie im Seiten-Lauf, fällt ihre Leiste (`buehneWeg`)
             return L.z;
         };
         // DER STAND EINES WERKS AUF DER BÜHNE: der Boden der Bühne (`o.boden`, der Geländeton, auf dem die Welt das Werk setzt;
@@ -5504,6 +5622,7 @@
     const studioJe = new Map(); // Welt → die lebende Instanz (`S.tausch`)
     function studio(o0) {
         let o = o0;
+        if (seitenLauf) seitenLauf.erklaert++;
         if (o.buehne) return faecher(o, { buehne: o.buehne, welt: o.welt });
         const da = o.welt != null ? studioJe.get(o.welt) : null;
         if (da) return da.tausch(o);
