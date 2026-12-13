@@ -16697,8 +16697,9 @@
                 nA = BA.dims.storeys || fl.length || 1,
                 amHaus = nA >= 3,
                 gH = amHaus && fl.length >= 2 ? Math.max(2.4, Math.min(4.5, (fl[fl.length - 1] - fl[0]) / (fl.length - 1))) : 2.8,
-                // die Technik des Jahrs: die letzte Stufe der Hebe-Technik, die bis zum Jahr des Orts begann (A116)
-                eA = aufzugEpocheAmOrt(jahr),
+                // die Technik des Jahrs: die letzte Stufe der Hebe-Technik, die bis zur GEGENWART des Orts begann (A116) — Schnitt-Jahr
+                // + Spanne wie `mauerJahr` und `ort` (werkbank-ort gegenwartVon); das Gründungsjahr allein stellte 1570 auf den Flaschenzug
+                eA = aufzugEpocheAmOrt(plan.schnitt && isFinite(plan.schnitt.jahr) ? plan.schnitt.jahr + (plan.schnitt.spanne || 0) : jahr),
                 gA = amHaus ? aufzugGestaltAmHaus(nA <= 3 ? 4 : 1, Math.min(nA, 31), gH, eA) : aufzugGestaltAmHaus(4, 3, 2.8, eA),
                 mA = aufzugMass(gA),
                 bA = mA.P.schachtB / 2 + 0.2, // quer zur Tür: entlang der Seitenwand des Hauses
