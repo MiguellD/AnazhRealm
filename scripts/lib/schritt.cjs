@@ -1101,11 +1101,16 @@ function epocheBlindHaelt(jahr, gesehen) {
 // die Prototypen (die datierten Hüllen) und die Proben (der gebaute Umriss je Gattung und Jahr, Stufe 1 des Baus; VC = vehicle-core
 // in node) → {prototypen, proben, ohneVorbild}
 function epocheProben(VC) {
+    // die Stufe eines Vorbilds: die Stufe des Gesetzes mit seinem Namen, sonst die mit dem nächsten Jahr (Ponton 1949 → motorwagen
+    // 1900, GT40 1966 → heute 2025) — die Grenzen sind die Mitten der sechs Stufen-Jahre von EPOCHE_GESETZ, gesetzt VOR jeder Messung
+    const G = VC.EPOCHE_GESETZ.filter((E) => Number.isFinite(E.jahr));
+    const stufeVon = (ort, jahr) => G.find((E) => E.id === ort.split(".")[0]) || G.reduce((a, E) => (Math.abs(E.jahr - jahr) < Math.abs(a.jahr - jahr) ? E : a)); // prettier-ignore
     const prototypen = [];
     for (const d of VC.huellenDatiert()) {
         const H = epocheHuelleRaster(VC, d.V, EPOCHE_ZELLE);
         const m = epocheUmrissMerkmale(H.R, H.W, H.H);
-        if (m) prototypen.push({ jahr: d.jahr, ort: d.ort, stufe: d.stufe, stufeJahr: d.stufeJahr, m: m[0] });
+        const S = stufeVon(d.ort, d.jahr);
+        if (m) prototypen.push({ jahr: d.jahr, ort: d.ort, stufe: S.id, stufeJahr: S.jahr, m: m[0] });
     }
     const jahre = [...new Set([...VC.EPOCHE_GESETZ.filter((E) => Number.isFinite(E.jahr)).map((E) => E.jahr), ...EPOCHE_GARAGE])].sort((a, b) => a - b); // prettier-ignore
     const mit = jahre.filter((j) => prototypen.some((q) => Math.abs(q.stufeJahr - j) <= EPOCHE_FENSTER));
