@@ -6941,13 +6941,21 @@ function einspurHaut(D,P2,cult,M,lack){
   //   nicht an der gefederten Masse (sonst reisst es beim Nicken vom Rad weg).
   // ── Verkleidung je Gattung ──
   if(verk==='voll'){
-    const kz=ell(1,[0.165,0.125,0.140],lack);kz.position.set(D.skB[0]+0.10,D.ySKb+0.055,0);g.add(kz);
-    g.add(B(D.skB[0]+0.115,D.ySKt+0.085,0,0.006,0.095,0.120,M.glass,-0.60));           // Scheibe
+    // DIE KANZEL ALS KEIL (BMW Motorrad 2010, S 1000 RR: Höhe 1 138 mm, L/H 1,58): vom Steuerkopf fällt die Oberlinie 12 cm zur Nase
+    //   40 cm davor, die Nase steht über dem Vorderrad und wird zur Spitze schmal; die Scheibe liegt auf der hinteren Oberkante und
+    //   neigt sich 55° nach HINTEN (vorher -0,60 rad: die Oberkante kippte nach vorn, ihre Spitze stand bei 1,207 m)
+    const kz=Bsub(D.skB[0]+0.185,D.ySKb-0.01,0,0.22,0.12,0.15,lack,10,6);
+    sculpt(kz,(x,y,z,tx,ty,tz)=>{const t=(tx+1)/2;
+      return [x, y-Math.max(0,ty)*t*t*0.18+Math.max(0,-ty)*t*0.05, z*(1-t*0.45)*(1-Math.max(0,ty)*0.40)];});
+    g.add(kz);
+    g.add(B(D.skB[0]-0.022,D.ySKb+0.138,0,0.005,0.10,0.11,M.glass,0.96));              // Scheibe
     // Seitenpanel: EIN Formteil je Seite statt zweier flacher Platten.
     //   Bombierung nach aussen, Oberkante fällt zum Heck, untere Hinterkante
     //   läuft keilförmig aus (Supersport-Cut), vorn schmiegt es an die Kanzel.
-    const pxc=(D.skB[0]+D.xPiv)/2+0.02, pyc=(D.ySKb+P2.bodenfrei)/2-0.005;
-    const phw=(D.skB[0]-D.xPiv)/2+0.10, phh=(D.ySKb-P2.bodenfrei)/2-0.02;
+    //   Die Unterkante steht 12 cm über der Bodenfreiheit: darunter liegt der Bug, dazwischen zeigt sich der Motor.
+    const pyU=P2.bodenfrei+0.12;
+    const pxc=(D.skB[0]+D.xPiv)/2+0.02, pyc=(D.ySKb+pyU)/2-0.005;
+    const phw=(D.skB[0]-D.xPiv)/2+0.10, phh=(D.ySKb-pyU)/2-0.02;
     const woelb=(tx,ty)=>0.052*(1-tx*tx)*Math.pow(Math.max(0,1-ty*ty),0.6);   // eine Quelle für Fläche UND Kiemen
     for(const s of[-1,1]){
       const pan=Bsub(pxc,pyc,s*0.150,phw,phh,0.008,lack,12,7);pan.rotation.z=0.20;
@@ -6971,7 +6979,7 @@ function einspurHaut(D,P2,cult,M,lack){
       y+Math.max(0,-ty)*Math.abs(tz)*0.026+Math.max(0,tx-0.35)*Math.max(0,-ty)*0.052,
       z*(1-Math.max(0,tx)*0.34)]);
     g.add(bug);
-    g.add(B(D.skB[0]+0.19,D.ySKb-0.005,0,0.055,0.030,0.050,M.housing));                // Ram-Air (in die Nase eingerückt)
+    g.add(B(D.skB[0]+0.405,D.ySKb-0.075,0,0.012,0.012,0.035,M.housing));               // Ram-Air (unter den Lichtern in der Nase)
   }else if(verk==='naked'){
     const mk=ell(1,[0.050,0.068,0.078],lack);mk.position.set(D.skB[0]+0.075,D.ySKb+0.10,0);g.add(mk);
     g.add(B(D.skB[0]+0.09,D.ySKt+0.055,0,0.005,0.045,0.075,M.glass,-0.55));            // Flyscreen
@@ -6994,8 +7002,8 @@ function einspurHaut(D,P2,cult,M,lack){
   // ── feste Lichtsignatur (eckige Kulturen — oder Rund IN der Kanzel) ──
   const steered=(cult.licht==='rund'||cult.licht==='rund-gross')&&verk!=='voll'&&verk!=='adv';
   if(!steered){
-    const fx=(verk==='voll')?D.skB[0]+0.255:(verk==='adv'?D.skB[0]+0.10:D.skB[0]+0.115);
-    const fy=(verk==='adv')?D.ySKb+0.10:D.ySKb+0.065;
+    const fx=(verk==='voll')?D.skB[0]+0.41:(verk==='adv'?D.skB[0]+0.10:D.skB[0]+0.115);   // voll: an der Nase des Keils
+    const fy=(verk==='voll')?D.ySKb-0.04:(verk==='adv')?D.ySKb+0.10:D.ySKb+0.065;
     if(cult.licht==='vertikal'){for(const s of[-1,1])g.add(B(fx,fy,s*0.052,0.008,0.048,0.011,M.drl));
       g.add(B(fx,fy-0.02,0,0.008,0.016,0.030,M.lensW));}
     else if(cult.licht==='split'){for(const s of[-1,1]){g.add(B(fx,fy+0.022,s*0.062,0.008,0.010,0.040,M.drl));g.add(B(fx,fy-0.012,s*0.062,0.008,0.016,0.036,M.lensW));}}
