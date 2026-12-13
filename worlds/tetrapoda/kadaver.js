@@ -22,7 +22,7 @@ let P = Z.szene();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
 const camera = new THREE.PerspectiveCamera(27, 16 / 9, 0.05, 20);
-const KAM = { pos: new THREE.Vector3(0.05, 0.66, 0.31), ziel: new THREE.Vector3(0.01, 0.02, 0.01) };
+const KAM0 = { pos: new THREE.Vector3(0.05, 0.66, 0.31), ziel: new THREE.Vector3(0.01, 0.02, 0.01) }, KAM = { pos: KAM0.pos.clone(), ziel: KAM0.ziel.clone() };
 camera.position.copy(KAM.pos); camera.lookAt(KAM.ziel);
 
 // ---- Licht: tiefe Abendsonne durch Unterwuchs (Sonnenflecken), Himmel durch das Kronendach ----
@@ -335,7 +335,10 @@ function setzen(o) {
   P = o.welt ? Z.kadaverParameter(o.welt) : Object.assign(Z.szene(), o.basis || {});
   for (const e of PARAMETER) if (o[e.name] != null) P[e.name] = o[e.name];
   if (o.add != null) P.stunden = o.add * 24 / Math.max(1e-6, P.temperatur);
-  if (o.kamera) { KAM.pos.fromArray(o.kamera.pos); KAM.ziel.fromArray(o.kamera.ziel); }
+  // die Kamera des Entwurfs (KAM0); kamera: 'leib' rückt sie mit der Länge des Leibs gegen die der Szene, {pos, ziel} setzt sie
+  KAM.pos.copy(KAM0.pos); KAM.ziel.copy(KAM0.ziel);
+  if (o.kamera === 'leib') { const s = derive(P).L / derive(Z.szene()).L; KAM.pos.multiplyScalar(s); KAM.ziel.multiplyScalar(s); }
+  else if (o.kamera) { KAM.pos.fromArray(o.kamera.pos); KAM.ziel.fromArray(o.kamera.ziel); }
   camera.position.copy(KAM.pos); camera.lookAt(KAM.ziel);
 }
 window.kadaverBuehne = async function (o = {}) {
