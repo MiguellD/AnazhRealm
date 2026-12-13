@@ -895,6 +895,20 @@ function animate(zeit){const dt=tAlt?Math.min(1/30,(zeit-tAlt)/1000):0;tAlt=zeit
   if(!BUEHNE.bild(K)){_kamAlt=null;return;}   // der Vorbau, die Treue, die Leine (die EINE Bühne): das Bild fragt im nächsten Takt
   _kamAlt=K;_camAlt.copy(K.matrixWorld);_projAlt.copy(K.projectionMatrix);_bildN++;}
 const _sonneAlt=new THREE.Vector3();
+// DER ENTWURF (A110, VC.ENTWURF: `entwurf einbau <g>` schreibt Kern-Namensraum und Bühne): das Wort entwurf_<g> lädt die Bühne der Seite
+// auf den Renderer der Werkstatt — ihre Lichter, ihre Umgebung, ihre Tonkurve; der Wagen ruht, bis ein anderes Wort fällt
+let ENTW=null,ENTW_G=null;
+// das EINE Tor der Bühne trägt den Entwurf: steht einer, zeichnet B.bild ihn in SEINEM Licht (buehne.json über buehne() des Werkzeugs) in der
+// Pose der Kamera — der Takt der Werkstatt, der Warter der Werkbank (STUDIO_STEHT) und der Abzug des Studios gehen alle durch B.bild
+// — bis seine Bühne steht, zeichnet es nichts (false wie der Vorbau: der Wagen davor ist nie das Bild des Entwurfs)
+const _bildWelt=BUEHNE.bild;BUEHNE.bild=K=>ENTW?(BUEHNE.darf(K)&&ENTW.werk.userData.zeichne(K)):ENTW_G?false:_bildWelt(K);
+function entwurfZeigen(g){const e=VC.ENTWURF[g];ENTW_G=g;
+  return import('./'+e.buehne.split('/').pop()).then(m=>m.buehne({renderer:R,kern:VC[e.ns],suche:''})).then(f=>{if(ENTW_G===g){ENTW=f;window.__g=entwurfWerk(f.werk);_wecke();_kamAlt=null;}});}
+// das Werk des Entwurfs ist, was seine Seite Werk nennt (userData.werk === true, mit seiner Schauseite userData.schau) — der Bogen der
+// Werkbank misst Kiste, Umriss und Farbe an ihm (referenz-bogen WERK_FINDEN: window.__g vor der Szene der Bühne, die den Wagen trägt)
+// Schilder und Lehren (Sprites, Linien) sind Werkzeug der Seite, nicht Werk: das Foto zeigt sie nie, die Kiste des Werks (Box3 zählt
+// auch Unsichtbares) bliese ein Schild von 0,34 E Höhe auf 5,8 m Länge — sie fallen aus dem Werk, einmal, beim Einzug
+function entwurfWerk(s){let w=null;s.traverse(o=>{if(!w&&o!==s&&o.userData&&o.userData.werk===true)w=o;});w=w||s;const weg=[];w.traverse(o=>{if(o.isSprite||o.isLine)weg.push(o);});for(const o of weg)o.removeFromParent();return w;}
 // DIE BÜHNE DER WELT steht, sobald ihr Licht liegt (`BUEHNE.steht`: Renderer, Tafeln, Umgebung, Sonne, Belichtung); ein Bruch
 // bricht laut (kein Bild unter einem anderen Licht). Ihre Zeile (Früh · Mittag · Spät · Nackt) steht im Werkzeug.
 sonneUeber(0,0,0);BUEHNE.steht.then(()=>{_wecke();_kamAlt=null;});
@@ -920,8 +934,13 @@ AnazhHuelle.bruecke({
     label: "Anatomie · Fahrzeug",
     // die Worte: die Gattungen beim Namen UND jedes Preset des Kerns beim Schlüssel (A71: die Reihe neben einem Entwurf stellt so
     // motorrad_supersport, ohne Knopf-Text zu raten)
-    dsl: [...new Set(["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt", ...Object.keys(VC.PRESETS)])],
+    dsl: [...new Set(["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt", ...Object.keys(VC.PRESETS), ...Object.keys(VC.ENTWURF || {}).map((g) => "entwurf_" + g)])],
     wort: function (w) {
+        const g = /^entwurf_/.test(w) && w.slice(8);
+        if (g && VC.ENTWURF && VC.ENTWURF[g]) return entwurfZeigen(g);
+        if (ENTW && window.__g === entwurfWerk(ENTW.werk)) window.__g = null;
+        ENTW = null;
+        ENTW_G = null;
         if (VC.PRESETS[w]) {
             if (w === gattungId) return;
             const b = pdiv.children[Object.keys(VC.PRESETS).indexOf(w)];
@@ -940,6 +959,7 @@ AnazhHuelle.bruecke({
     // über die Gattung hinaus trägt (die Zeit: Epoche, Fuhrwerk, Anspannung; die Zeichen eines gereichten Werks); der nächste
     // gesetzte Wagen der Gattung trägt ihn. Bis 30.10. reiste Same 1: jeder Wagen stand in der Welt Racing-Grün.
     werk: function () {
+        if (ENTW) return { kind: "entwurf", preset: "entwurf_" + ENTW_G, seed: 0, ov: {} };
         const seed = werkSame();
         if (seed === null) return null;
         const basis = Object.assign({}, VC.DEFAULT_P, VC.presetPatch(presetId)),
