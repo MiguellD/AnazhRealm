@@ -10741,7 +10741,7 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         motorrad_supersport: {
             kind: "vehicle",
             lab: "Motorrad Supersport",
-            s: { leistung: 430, cw: 0.36, radstand: 1.44, lenkkopf: 24.2, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, scheibeV: 0.32, scheibeH: 0.22, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
+            s: { leistung: 430, cw: 0.36, radstand: 1.4, lenkkopf: 23.5, gabelOffset: 0.032, heckKick: 17, radRv: 0.31, radRh: 0.32, reifenH: 0.155, scheibeV: 0.32, scheibeH: 0.22, bodenfrei: 0.15, sitzhoehe: 0.84, tankL: 0.52, tankH: 1.05, lenkerH: 0.97, lenkerX: 0.02, rastenX: -0.18, rastenH: 0.4, springRate: 125 },
             fx: { einspur: true, topo: "einspur", verk: "voll", motor: "reihe", kuehl: 1, moKultur: "klinge", scheinwerfer: scheinwerferAm(1.44) },
         },
         motorrad_naked: {
