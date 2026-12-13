@@ -7248,8 +7248,7 @@
         const rinne = o.mul(tief, o.sub(1, o.glatt(0, WAND.rinneBreite, o.mul(o.min(f, o.sub(1, f)), WAND.scholle))));
         if (aus) {
             aus.bank = bank;
-            aus.hart = hart;
-        }
+            aus.hart = hart;        }
         return o.sub(o.add(bank, scholle), rinne);
     }
     const felsWandZ = (G, x, y, z, aus, fuss) => felsWandZO(ZAHL, G, x, y, z, aus, undefined, fuss);
@@ -7429,8 +7428,10 @@
         // die Bank trägt, wo das Netz IHRE Dicke trägt (die Folge der Falte ist ¼ der Heimat, C14), sonst der Sand ihres Pakets
         const tb = L ? traegt(L.dicke, T.fuss) : 0,
             sp = L ? felsPaketSandO(ZAHL, sand, L.paket) : sand,
-            tf = K ? T.tf : 0,
-            tj = K ? T.tj : 0;
+            // die Kanten und Klüfte einer Bank trägt das Netz nur, wo es die Bank trägt (Kluftabstand 1,25 × Bankdicke, Narr &
+            // Suppe 1991) — sonst ihr Mittel, nie ein Fell aus Fugen
+            tf = K ? T.tf * tb : 0,
+            tj = K ? T.tj * tb : 0;
         let r = B.basis[0] * m,
             g = B.basis[1] * m,
             b = B.basis[2] * m;
