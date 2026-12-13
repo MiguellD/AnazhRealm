@@ -1,6 +1,6 @@
 {
   "entwurf": "dichte",
-  "einbau": { "kern": "phyto-wald.js", "name": "DICHTE", "vor": "    // DIE DICHTE DES BESTANDS (C225" },
+  "einbau": { "kern": "phyto-wald.js", "name": "DICHTE", "studio": "worlds/terrain" },
   "parameter": {
     "art": {
       "art": "welt",
