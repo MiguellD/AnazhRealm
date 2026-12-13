@@ -9984,6 +9984,32 @@
           return fertig(m);
         }
 
+        // DIE HAARDICHTE AUS DER WÄRME DES ORTS (der Eingang haarDichte der Welt): Winterfell trägt Unterwolle, Sommerfell nur Borsten
+        // (Meyer et al. 1982, Suiden: Borsten 10–30/cm², mit Unterwolle bis 160/cm²) — das Band PARAMETER haarDichte über 0–20 °C.
+        function haarDichteWaerme(T0) {
+          const b = PARAMETER.find((x) => x.name === 'haarDichte').bereich;
+          return b[0] + (b[1] - b[0]) * (1 - glatt(0, 20, T0));
+        }
+        // DER LEIB FÜR DIE WELT (der Stempel am Leichnam, stamm `_tickLeichname`): derive + baueLeib des Gesetzbuchs, dazu die Farbe je
+        // Ecke auf der CPU — dieselbe wie leibStoff des Studios (Melanin entlang des Fell-Tons × 0,7, Sulfhämoglobin im Bauch, Venen,
+        // Nachdunkeln: kadaverFarbe mit d.gruen · d.marmor · d.dunkel), die Stoff-Klassen 1–5 in ihren Tönen. Boden, Krümel, Streu
+        // trägt in der Welt der Boden des Orts; Eier, Maden, Fliegen liegen unter einem Pixel. → { d, leib, farbe }
+        const STOFF_TON = [null, [0.075, 0.062, 0.055], [0.1, 0.07, 0.066], [0.3, 0.25, 0.23], [0.018, 0.014, 0.012], [0.07, 0.05, 0.045], null];
+        function weltLeib(w, naehe) {
+          const d = derive(kadaverParameter(w));
+          const leib = baueLeib(d, klemm(naehe / 1000, 0.04, 1.5));
+          const n = leib.position.length / 3, farbe = new Float32Array(n * 3), c = [0, 0, 0], aus = [0, 0, 0];
+          for (let i = 0; i < n; i++) {
+            const st = STOFF_TON[Math.round(leib.stoff[i])];
+            if (st) { farbe[i * 3] = st[0]; farbe[i * 3 + 1] = st[1]; farbe[i * 3 + 2] = st[2]; continue; }
+            const t = leib.ton[i], a = glatt(0, 0.45, t), b = glatt(0.42, 0.95, t);
+            for (let k = 0; k < 3; k++) c[k] = 0.7 * mischen(mischen([0.024, 0.018, 0.014][k], [0.15, 0.115, 0.082][k], a), [0.56, 0.49, 0.39][k], b);
+            const u = leib.uv[i * 2], v = leib.uv[i * 2 + 1], du = (u - 0.4) / 0.2;
+            kadaverFarbe(d, glatt(0.45, 0.85, v) * Math.exp(-du * du), _kadaverVene(u * 4, v * 2.6, u * 2.6), c, aus);
+            farbe[i * 3] = aus[0]; farbe[i * 3 + 1] = aus[1]; farbe[i * 3 + 2] = aus[2];
+          }
+          return { d, leib, farbe };
+        }
         function build(p, naehe = 1000) {
           const d = derive(p);
           const q = klemm(naehe / 1000, 0.04, 1.5);
@@ -10027,7 +10053,7 @@
         function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
         function steigung(x, y) { const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let s = 0, t = 0; for (let i = 0; i < n; i++) { s += (x[i] - mx) * (y[i] - my); t += (x[i] - mx) ** 2; } return s / t; }
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──

@@ -3923,8 +3923,10 @@ class AnazhRealm_kreatur_leben {
                     );
                 KF.d = vw.d;
                 KF.fleisch = Math.min(KF.fleisch, KF.fleisch0 * vw.rest);
-                // die GESTALT (Blähung im Bauch, Einfall, Verfärbung je ADD) ist der Stempel des Studios tetrapoda — EIN Ort
-                T.kadaverAnlegen(creature, add);
+                // DER LEIB IST DAS GESETZBUCH ZERFALL (Studio tetrapoda/kadaver, Payne 1965 · Megyesi 2005): liegt das Tier, trägt
+                // es den Leib aus `ZERFALL.weltLeib` — Gattung, Masse, Alter, Saat, Tod (h0, T0) und Uhr vom Tier, Feuchte, Korn
+                // und Krone vom Ort; ein Gedächtnis je 5 Grad-Tage, nie ein Festwert (fehlt ein Eingang, wirft das Buch laut)
+                if (u >= 1) this._kadaverLeib(creature, KF, add, T);
                 // der Leib ist GESCHICHTE (der Tod mit Zeit und Wärme): er bleibt, bis die Fresser oder die Grad-Tage das Weichgewebe
                 // genommen haben — außer Blick kostet er kein Bild, nur diesen Takt
                 if (!(KF.fleisch > 0) && dying.t >= dying.dauer)
@@ -3944,8 +3946,87 @@ class AnazhRealm_kreatur_leben {
                 this.removeCreature(creature); // rückwärts: der Splice überspringt keinen
                 continue;
             }
-            this._leibSicht(creature, this.isInFrustum(creature), auge, zeilen);
+            if (KF && KF.leib) {
+                this._kadaverLeibLage(creature, KF, dying);
+                creature.visible = this.state.creaturesHidden !== true && this.isInFrustum(creature);
+            } else this._leibSicht(creature, this.isInFrustum(creature), auge, zeilen);
         }
+    }
+
+    // DER LEIB DES GESETZBUCHS am Leichnam: die Eingänge aus den Lesern der Welt (kein Wert des Entwurfs), der Leib als Kind
+    // des Tiers (er geht mit removeCreature → _disposeSoulGroup), die eigenen Netze des Tiers schweigen. Gedächtnis: der
+    // Schlüssel floor(ADD/5) trägt jede Eingabe, die sich nach dem Tod noch ändert (die Uhr); der Ort und das Tier stehen.
+    _kadaverLeib(creature, KF, add, T) {
+        const stufe = Math.floor(Math.max(0, add) / 5);
+        if (KF.zerfallBruch || (KF.leib && KF.leibStufe === stufe)) return;
+        const ud = creature.userData,
+            x = creature.position.x,
+            z = creature.position.z;
+        const y0 = ud.dying.baseY;
+        let w;
+        try {
+            if (!KF.ort) {
+                const G = globalThis.__gelaendeCore,
+                    LK = AnazhRealm._lebenKern();
+                const kr = this._schwarmKrone(x, z, { x: Infinity, z: Infinity }, 12, 0);
+                KF.ort = {
+                    gattung: ud.gattung,
+                    masse: this._leibMasse(creature),
+                    alter: ud.alterS / (LK.gesetz().refS / LK.zeitJagd().jahreRef),
+                    saat: ud.los,
+                    feuchte: this._feuchteAt(x, z, y0),
+                    kornBoden: G.korn(this._gelaende(), x, z, {}),
+                    // unter einer Krone die Höhe ihres Scheitels über dem Leib, außerhalb ihres Radius kein Dach (0 m)
+                    kronenHoehe: kr && Math.hypot(kr.x - x, kr.z - z) < kr.r ? Math.max(0, kr.y - y0) : 0,
+                    haarDichte: T.ZERFALL.haarDichteWaerme(KF.T0),
+                };
+            }
+            w = { ...KF.ort, h0: KF.h0, T0: KF.T0, weltStunde: this._weltStunde() };
+            const { leib, farbe } = T.ZERFALL.weltLeib(w, 250);
+            let mesh = KF.leib;
+            if (!mesh) {
+                const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
+                mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+                mesh.name = "zerfallLeib";
+                mesh.matrixAutoUpdate = false;
+                mesh.frustumCulled = false;
+                for (const c of creature.children) c.visible = false;
+                creature.add(mesh);
+                KF.leib = mesh;
+            } else {
+                mesh.geometry.dispose();
+                mesh.geometry = new THREE.BufferGeometry();
+            }
+            const g = mesh.geometry;
+            g.setAttribute("position", new THREE.BufferAttribute(leib.position, 3));
+            g.setAttribute("normal", new THREE.BufferAttribute(leib.normal, 3));
+            g.setAttribute("color", new THREE.BufferAttribute(farbe, 3));
+            g.setIndex(new THREE.BufferAttribute(leib.index, 1));
+            g.computeBoundingSphere();
+            KF.leibStufe = stufe;
+        } catch (e) {
+            KF.zerfallBruch = String((e && e.message) || e);
+            this._bruchMelden(
+                `ZERFALL: ${KF.zerfallBruch} — Täter tetrapoda-core.js ZERFALL.weltLeib · kreatur-leben.js _kadaverLeib (${ud.gattung})`
+            );
+        }
+    }
+
+    // die LAGE des Leibs: am Boden des Tods (baseY, beim Versinken mit ihm), die Längsachse ⊥ zur Kipp-Richtung (die Achse,
+    // um die das Tier fiel), Kopf +x des Gesetzbuchs; als Kind gegen die Matrix des gekippten Tiers gerechnet
+    _kadaverLeibLage(creature, KF, dying) {
+        const M = this._kadaverM || (this._kadaverM = { w: new THREE.Matrix4(), i: new THREE.Matrix4() });
+        const sink = Number.isFinite(dying.liegeY) ? creature.position.y - dying.liegeY : 0;
+        const hx = dying.dirZ,
+            hz = -dying.dirX,
+            th = Math.atan2(-hz, hx);
+        M.w
+            .makeRotationY(Number.isFinite(th) ? th : 0)
+            .setPosition(creature.position.x, dying.baseY + sink, creature.position.z);
+        creature.updateMatrix();
+        M.i.copy(creature.matrix).invert();
+        KF.leib.matrix.multiplyMatrices(M.i, M.w);
+        KF.leib.matrixWorldNeedsUpdate = true;
     }
 
     // DAS REVIER (_creatureCharacterWander): liegt der Anker `a` im Lebensraum der Gattung (tetrapoda lebensraum über
