@@ -2,9 +2,12 @@
   "entwurf": "sukzession",
   "parameter": {
     "jahre": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Alter",
       "haengt": "Zeit · Jahre bis Jahrhunderte (seit dem Brand)",
-      "achsen": [],
+      "achsen": [
+        "Alter"
+      ],
       "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
@@ -97,9 +100,12 @@
       "aus": "Aufsauger"
     },
     "stoppelHoehe": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Alter",
       "haengt": "Feuer-Intensität",
-      "achsen": [],
+      "achsen": [
+        "Alter"
+      ],
       "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
@@ -125,7 +131,8 @@
       "achse": "Ort",
       "haengt": "Ort · Höhe, Feuer-Geschichte",
       "achsen": [
-        "Ort"
+        "Ort",
+        "Alter"
       ],
       "quelle": "PARAMETER",
       "aus": "Aufsauger"
@@ -141,9 +148,12 @@
       "aus": "Aufsauger"
     },
     "kronenHoehe": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Alter",
       "haengt": "Zeit · Jahrhunderte",
-      "achsen": [],
+      "achsen": [
+        "Alter"
+      ],
       "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
@@ -158,9 +168,12 @@
       "aus": "Aufsauger"
     },
     "wind": {
-      "art": "regler",
+      "art": "welt",
+      "achse": "Tageszeit",
       "haengt": "Zeit · Sekunden",
-      "achsen": [],
+      "achsen": [
+        "Tageszeit"
+      ],
       "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
@@ -232,6 +245,41 @@
       "entwurf": [],
       "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
     },
+    "Alter": {
+      "zustand": "trägt",
+      "dwc": "eventDate-Intervall (Beginn/Dauer)",
+      "welt": "stamm/siedlung-satz.js:891",
+      "entwurf": [
+        "jahre",
+        "stoppelHoehe",
+        "serotinie",
+        "kronenHoehe"
+      ],
+      "vorschlag": "p.jahre, p.stoppelHoehe, p.serotinie, p.kronenHoehe ← _werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)",
+      "massstab": {
+        "jahre": {
+          "ereignis": "brand",
+          "einheiten": [
+            "unitCentury",
+            "unitYear"
+          ]
+        },
+        "stoppelHoehe": {
+          "ereignis": "feuer",
+          "einheiten": []
+        },
+        "serotinie": {
+          "ereignis": "feuer",
+          "einheiten": []
+        },
+        "kronenHoehe": {
+          "ereignis": null,
+          "einheiten": [
+            "unitCentury"
+          ]
+        }
+      }
+    },
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
@@ -247,9 +295,10 @@
       "dwc": "eventTime",
       "welt": "worlds/huelle/huelle.js:3228",
       "entwurf": [
-        "stunde"
+        "stunde",
+        "wind"
       ],
-      "vorschlag": "p.stunde ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+      "vorschlag": "p.stunde, p.wind ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
     },
     "Nähe": {
       "zustand": "Lücke",

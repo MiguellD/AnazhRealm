@@ -3,7 +3,7 @@
   "parameter": {
     "alter": {
       "art": "welt",
-      "achse": "Epoche",
+      "achse": "Alter",
       "quelle": "PARAMETER „Jahre seit Keimung (je Keimling)“",
       "aus": "Aufsauger"
     },
@@ -163,13 +163,28 @@
       "vorschlag": "p.biom (habitat) ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
     },
     "Epoche": {
-      "zustand": "trägt",
+      "zustand": "Lücke",
       "dwc": "year/ChronometricAge",
       "welt": "stamm/studio-wort.js:338",
+      "entwurf": [],
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+    },
+    "Alter": {
+      "zustand": "trägt",
+      "dwc": "eventDate-Intervall (Beginn/Dauer)",
+      "welt": "stamm/siedlung-satz.js:891",
       "entwurf": [
         "alter"
       ],
-      "vorschlag": "p.alter ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+      "vorschlag": "p.alter ← _werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)",
+      "massstab": {
+        "alter": {
+          "ereignis": "keimung",
+          "einheiten": [
+            "unitYear"
+          ]
+        }
+      }
     },
     "Jahreszeit": {
       "zustand": "Lücke",
