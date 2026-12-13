@@ -8944,6 +8944,8 @@ AnazhRealm.KIND_POLICY = Object.freeze({
     kreatur: Object.freeze({ werk: "wesen" }),
     koerper: Object.freeze({ werk: "praegung" }),
     klang: Object.freeze({ werk: "praegung" }),
+    // "entwurf" (A102): der Entwurf eines Kerns erscheint, wie ihn seine Bühne baut (`_entwurfSetzen`, feld-dsl) — dieselbe Seite wie im Studio
+    entwurf: Object.freeze({ werk: "entwurf" }),
 });
 // Die Leser eines Teils im Stammbaum (`konsum`, `_stammbaum`) beim Namen — je Leser der Schlüssel seiner Zeile der Sprach-Tafel;
 // die Bibliothek der Werkstatt nennt ihn im Titel der Zeile.

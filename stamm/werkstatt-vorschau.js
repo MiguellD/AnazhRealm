@@ -885,7 +885,11 @@ class AnazhRealm_werkstatt_vorschau {
                 });
                 return "pending";
             }
-            // ohne Zusage kann die Foundry keine Karte (die Zelle scheiterte) → auf die L2-Geometrie unten zurückfallen.
+            // ohne Karte und ohne Zusage scheiterte die Zelle der Foundry: die Vorschau bricht LAUT (A102) — die L2-Geometrie darunter
+            // war ein stiller Zwilling, die Werkstatt zeigte ein anderes Ding als die Welt (Studio ↔ Welt < 10/255 je Kanal)
+            throw this._stoffBruch(
+                `die Werkstatt-Vorschau ${preset}: die Foundry gab weder Karte noch Zusage (Zelle gescheitert)`
+            );
         }
         // W-A1 (Gesetz #0) — der Rest laeuft durch DIE EINE Vorschau-Quelle (Bauplan- UND
         // Rezept-Auswahl teilen sie; ov-Vorschauen laufen cache-frei durch den Regler-Kanal).
@@ -915,7 +919,8 @@ class AnazhRealm_werkstatt_vorschau {
         if (ov == null) return stamp || null;
         const f = this._foundry;
         const rec = preset && f && f.recipes ? f.recipes[preset] : null;
-        const zeilen = (rec && f.paramsByKind && f.paramsByKind[rec.kind]) || [];
+        // die Regler des Rezepts selbst (ein Entwurf, A102: paramsByKind[entwurf_<g>]) vor denen seiner Art
+        const zeilen = (rec && f.paramsByKind && (f.paramsByKind[preset] || f.paramsByKind[rec.kind])) || [];
         const k =
             typeof ov === "object" && !Array.isArray(ov)
                 ? this._reglerKlemme(zeilen, ov)

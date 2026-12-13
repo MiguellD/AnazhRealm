@@ -2293,7 +2293,8 @@ class AnazhRealm_feld_dsl {
             this._setzErgebnis(ctx, "spawn_studio", n, w.spawned, w.gruende, this._werkLabel(name), verb);
             return w.spawned;
         }
-        const grundriss = !natur && !!this._grundrissGesetz(name);
+        const entwurf = werk === "entwurf";
+        const grundriss = !natur && !entwurf && !!this._grundrissGesetz(name);
         const schwimmt = ((this.state.blueprints || {})[name] || {}).medium === "wasser";
         const baseSeed =
             seed != null && Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : this._bauSame("studio:" + name);
@@ -2367,7 +2368,9 @@ class AnazhRealm_feld_dsl {
             // die Wand und die Wurzel nennen jede Absage (`absage`, die Wurzel über `opts.absage`)
             const werk = natur
                 ? this._naturSetzen(name, ort, opts, null, absage)
-                : this.spawnArchitecture(name, ort, Object.assign({ absage }, opts));
+                : entwurf
+                  ? this._entwurfSetzen(name, ort, opts)
+                  : this.spawnArchitecture(name, ort, Object.assign({ absage }, opts));
             if (werk) {
                 spawned++;
                 // das Werk ist eine Tat der Welt: sein Akt tritt zur Uhr des Programms in die Folge des Felds (`_werkAkt`)
@@ -2377,6 +2380,65 @@ class AnazhRealm_feld_dsl {
         }
         this._setzErgebnis(ctx, "spawn_studio", n, spawned, weicht, this._werkLabel(name), verb);
         return spawned;
+    }
+
+    // DER ENTWURF IN DER WELT (A102): das Rezept entwurf_<g> (foundry-bruecke `ENTWURF` des Kerns) trägt Kern-Namensraum, Buch und
+    // Bühne; die Welt setzt an `ort` eine Gruppe, in die der Bauer der Bühne (worlds/<studio>/entwurf-<g>.js, `bauer(wirt)`) die
+    // Szene seiner Seite legt — dieselben Gitter und Stoffe wie im Studio an derselben Adresse (s des Rezepts ← Stempel ← Saat), kein
+    // Hand-Leib je Objekt. Der Bauer lädt nach (Modul-Import); fehlt Kern, Buch oder Bühne oder reißt er, sagt es die Welt laut.
+    _entwurfSetzen(name, ort, opts) {
+        const f = this._foundry,
+            rec = f && f.recipes ? f.recipes[name] : null;
+        const fx = (rec && rec.fx) || {};
+        const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null;
+        if (!rec || !B || typeof fx.buehne !== "string") {
+            this.log(`ENTWURF ${name}: ${!rec ? "kein Rezept" : !B ? "kein Buch " + fx.kern + "." + fx.buch : "keine Bühne"} — nichts gesetzt`, "ERROR"); // prettier-ignore
+            return null;
+        }
+        const g = new THREE.Group();
+        g.name = name;
+        // der Entwurf LIEGT auf dem Boden, wie das Auge ihn sieht (`_bodenSichtAt`) — die +0,5 der Voxel-Erdung hoben den Leichnam
+        // 0,5 m über den Grund (-1233,75/-679,64: Boden 20,06, Werk 20,56)
+        const bodenY = typeof this._bodenSichtAt === "function" ? this._bodenSichtAt(ort.x, ort.z) : NaN;
+        g.position.set(ort.x, Number.isFinite(bodenY) ? bodenY : ort.y, ort.z);
+        g.rotation.y = opts.rotationY || 0;
+        g.userData.werk = { kind: "entwurf", preset: name, seed: opts.seed };
+        this.state.scene.add(g);
+        const p = Object.assign({}, rec.s, opts.studioOv || {}, { saat: opts.seed });
+        // DIE NÄHE (Kosten je Nähe, build(p, naehe)): die Pixel, die das Werk am Schirm der Welt füllt — Länge L des Kerns (derive)
+        // über Abstand und Öffnung der Kamera; ohne sie misst die Seite an IHRER Kamera (Studio-Nähe: 2,26 Mio. Dreiecke am Ort)
+        const L = typeof B.derive === "function" ? B.derive(p).L : NaN;
+        const K = this.state.camera;
+        if (!(L > 0) || !K) {
+            this.log(`ENTWURF ${name}: ${!K ? "keine Kamera" : "der Kern nennt keine Länge L (derive)"} — keine Nähe, nichts gesetzt`, "ERROR"); // prettier-ignore
+            g.removeFromParent();
+            return null;
+        }
+        const ab = Math.max(0.5, K.position.distanceTo(g.position));
+        const naehe = Math.max(1, (L / (2 * ab * Math.tan(((K.fov || 60) * Math.PI) / 360))) * globalThis.innerHeight);
+        g.userData.naehe = naehe;
+        import(new URL(fx.buehne, document.baseURI).href)
+            .then((m) => m.bauer({ kern: B, p, naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }))
+            .then((w) => {
+                if (!g.parent) return; // weggeräumt, bevor der Bauer kam
+                // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true); Boden, Krümel, Streu trägt in der
+                // Welt der Boden des Orts (tetrapoda-core ZERFALL) — ohne Motiv setzt die Welt nichts und sagt es
+                let werk = null;
+                w.gruppe.traverse((o) => {
+                    if (!werk && o.userData && o.userData.werk === true) werk = o;
+                });
+                if (!werk) {
+                    this.log(`ENTWURF ${name}: die Seite ${fx.buehne} nennt kein Werk (userData.werk) — nichts gesetzt`, "ERROR"); // prettier-ignore
+                    g.removeFromParent();
+                    return;
+                }
+                werk.updateMatrixWorld(true);
+                werk.matrixWorld.decompose(werk.position, werk.quaternion, werk.scale);
+                g.add(werk);
+                g.userData.sicht = w.gruppe.userData.sicht;
+            })
+            .catch((e) => this.log(`ENTWURF ${name}: der Bauer ${fx.buehne} riss — ${e && e.message}`, "ERROR"));
+        return g;
     }
 
     // DAS WERK WEICHT BEIM NAMEN (erleben.schoepfen.hebel S1): steht ein gesetztes Werk weiter als WERK_WEICHT_M von dem Ort, den sein

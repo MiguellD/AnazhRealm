@@ -2362,6 +2362,27 @@ function einbauLegen(wirt, ns, block, vor) {
     const i = vor ? wirt.lastIndexOf("\n", k) : k;
     return anmelden({ text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" }, ns);
 }
+// (rein) die Art der Welt meldet sich im Kern an (A102): die Zeile `<g>: { ns, buehne }` im Block `ENTWURF: {` des Exports —
+// ersetzt, wo sie steht, sonst eingelegt; fehlt der Block, steht er hinter `PARAMS_BY_KIND:` → { text, art: neu | ersetzt | gleich, fehler }
+function artMelden(text, g, ns, buehne) {
+    const zeile = "            " + g + ": { ns: " + JSON.stringify(ns) + ", buehne: " + JSON.stringify(buehne) + " },";
+    const nl = text.includes("\r\n") ? "\r\n" : "\n";
+    const b = text.search(/\n[ \t]*ENTWURF: \{/);
+    if (b >= 0) {
+        const auf = text.indexOf("{", b), zu = text.indexOf(nl + "        },", auf); // prettier-ignore
+        if (zu < 0) return { text, fehler: "der Block ENTWURF schließt nicht (`        },`)" };
+        const innen = text.slice(auf + 1, zu), m = innen.match(new RegExp("(\\r?\\n)[ \\t]*" + g + ": \\{[^\\r\\n]*")); // prettier-ignore
+        if (m) {
+            const von = auf + 1 + m.index + m[1].length, bis = auf + 1 + m.index + m[0].length;
+            return text.slice(von, bis) === zeile ? { text, art: "gleich" } : { text: text.slice(0, von) + zeile + text.slice(bis), art: "ersetzt" }; // prettier-ignore
+        }
+        return { text: text.slice(0, zu) + nl + zeile + text.slice(zu), art: "neu" };
+    }
+    const k = text.search(/\n[ \t]*PARAMS_BY_KIND:[^\n]*\n/);
+    if (k < 0) return { text, fehler: "der Export trägt weder `ENTWURF: {` noch `PARAMS_BY_KIND:` als Anker" };
+    const e = text.indexOf("\n", k + 1) + 1;
+    return { text: text.slice(0, e) + "        ENTWURF: {" + nl + zeile + nl + "        }," + nl + text.slice(e), art: "neu" };
+}
 // (rein) der Namensraum meldet sich im Kern an: NS steht im letzten `Object.assign(N, {` des Wirts, sonst liest ihn kein Spiel
 // (window.__<kern>Core.NS) — ein eingelegter Block ohne Anmeldung ist ein toter Zwilling; „gleich“ ohne Anmeldung wird „angemeldet“
 function anmelden(L, ns) {
@@ -2538,6 +2559,16 @@ function einbau(g, o = {}) {
             aus.buehne = { datei: studio + "/entwurf-" + g + ".js", zeilen: B.zeilen, namen: B.namen, importe: B.importe, art: alt === B.text ? "gleich" : alt === null ? "neu" : "erneuert" }; // prettier-ignore
             if (!o.trocken && alt !== B.text) fs.writeFileSync(datei, B.text);
             aus.buehne.geschrieben = !o.trocken && alt !== B.text;
+            // DIE ART DER WELT (A102): der Kern nennt den Entwurf in `ENTWURF` (Name → Namensraum + Bühne) — die Brücke baut daraus
+            // das Rezept entwurf_<g>, `spawn_studio entwurf_<g>` setzt ihn; ohne die Zeile kennt das Spiel den Entwurf nicht
+            const kp = kernDatei && path.join(WURZEL, kernDatei);
+            const kt = kp && fs.existsSync(kp) ? fs.readFileSync(kp, "utf8") : null;
+            const A = kt ? artMelden(kt, g, ns, aus.buehne.datei) : { fehler: "kein Kern " + kernDatei };
+            if (A.fehler) aus.fehler.push("Art: " + A.fehler);
+            else {
+                aus.art = { art: A.art, zeile: "ENTWURF." + g + " → " + ns + " · " + aus.buehne.datei };
+                if (!o.trocken && A.art !== "gleich") fs.writeFileSync(kp, A.text);
+            }
         }
     }
     aus.ms = Date.now() - t0;
@@ -2852,6 +2883,10 @@ function selbsttest() {
     const fk = [...freieNamen(ohneText(nurCode(EK.kern.replace("Math.random()", "rand()"))))].filter((n) => !EK.namen.includes(n) && wirtNamen(wirt0).has(n));
     const LH = einbauLegen("(function () {\n    var PROBE = (function () {\n        const K = 3;\n        return { K };\n    })();\n})();\n", "PROBE", "x");
     pruef("Einbau: rand() liest der Wirt → Schatten rand · Hand ohne Marken bleibt stehen (Hand, Rumpf const K = 3)", fk.join() === "rand" && LH.art === "Hand" && LH.alt.rumpf.trim() === "const K = 3;", fk.join() + " · " + LH.art); // prettier-ignore
+    const ex0 = "    return {\n        PARAMS_BY_KIND: { kreatur: PARAMS },\n        X: 1,\n";
+    const M0 = artMelden(ex0, "zerfall", "ZERFALL", "worlds/t/entwurf-zerfall.js"), M1 = artMelden(M0.text, "zerfall", "ZERFALL", "worlds/t/entwurf-zerfall.js"); // prettier-ignore
+    const M2 = artMelden(M1.text, "riss", "RISS", "worlds/t/entwurf-riss.js"), M3 = artMelden(M2.text, "zerfall", "ZERFALL", "worlds/t/zwei.js"); // prettier-ignore
+    pruef("Art: ENTWURF entsteht nach PARAMS_BY_KIND, zweiter Lauf gleich, dritte Art neu im Block, neue Bühne ersetzt, ohne Anker fehlt", M0.art === "neu" && M1.art === "gleich" && M2.art === "neu" && M3.art === "ersetzt" && (M3.text.match(/zerfall:/g) || []).length === 1 && M3.text.includes("riss:") && !!artMelden("x", "a", "A", "b").fehler, [M0.art, M1.art, M2.art, M3.art].join()); // prettier-ignore
     return fall;
 }
 
