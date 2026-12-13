@@ -67,6 +67,8 @@ class AnazhRealm_siedlung_ort {
         if (legen) {
             this._erdbauSetzen(key, v2.erdbau);
             this._ortSprossen(key, v2); // der Ort wird Welt: die vertikale Stadt nennt ihre Sprossen
+            const riss = globalThis.__fachwerkCore.kreuzungGrundHaelt(v2); // B26 — der Ring folgt dem Gelände (RAA 2008, 4,7 m)
+            if (riss) this._bruchMelden(`ORT „${v2.name || "?"}“: ${riss}`);
         }
         const dx = v2.ort.x - origin.x;
         const dz = v2.ort.z - origin.z;
@@ -2177,8 +2179,27 @@ class AnazhRealm_siedlung_ort {
             (this._autoSettlementPendingKey ? 1 : 0) +
             (this._ortWachsFlug ? 1 : 0) +
             (H ? H.size : 0) +
-            (this._ortNeuOffen ? this._ortNeuOffen.size : 0) // ein stehender Ort, der sich am Ort neu ableitet (`_ortAbleiten`)
+            this._ortNeuHaengt() // ein stehender Ort, der sich am Ort neu ableitet (`_ortAbleiten`)
         );
+    }
+    // DER NERV DES NEU RECHNENDEN ORTS (B26): je Blick zählt jeder Lauf in `_ortNeuOffen` seine wachen Sekunden (Schritte der
+    // Welt-Uhr ≤ 2 s); reißt `ortNeuHaengtHaelt`, ruft der Ort sich beim Namen und seiner Gegenwart und wird laut frei — der
+    // alte Plan bleibt Welt, der nächste Wunsch rechnet. Ein Lauf ohne Zeugen (vor dem Tausch dieses Buchs) erhält ihn jetzt.
+    _ortNeuHaengt() {
+        const q = this._ortNeuOffen;
+        if (!q || !q.size) return 0;
+        const [F, uhr] = [AnazhRealm.ORT_NEU_FRIST_S, this.state.spielZeit];
+        for (const [key, lauf] of q) {
+            const w = lauf.wach || (lauf.wach = { t: uhr, s: 0 });
+            [w.s, w.t] = [w.s + (uhr > w.t ? Math.min(uhr - w.t, 2) : 0), uhr];
+            const riss = globalThis.__fachwerkCore.ortNeuHaengtHaelt(w.s, F);
+            if (!riss) continue;
+            const p = this._ortPlaene && this._ortPlaene.get(key);
+            const g = p && p.ort ? `Gegenwart ${(p.ort.jahr | 0) + (p.ort.spanne | 0)}` : "Gegenwart ?";
+            this._bruchMelden(`ORT „${(p && p.name) || key}“ (${key}, ${g}) ${riss}`);
+            q.delete(key);
+        }
+        return q.size;
     }
     // DIE HÄUSER, DIE DER ZUG NOCH BAUT (die EINE Frage für `_dorfOffen` und den Term „dorf" des Weltbilds, `_weltbildLuecken`):
     // seine offenen Slots — keiner, solange jeder auf den Spieler in seinem Grund wartet (`q.spielerSperrt`, `_dorfZugSchritt`).
