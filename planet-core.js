@@ -3829,46 +3829,66 @@
   // → Ni-Cu-PGE-Schliere der Großprovinz (magmatisch) · Schelf-Meer über Kontinent → Eisenoolith-Lager (sedimentär). Die Erhaltung fällt
   // mit dem Alter (Halbwert gesetzt 400 Ma); die stärkste erhaltene Spur setzt EINE Genese mit Bildungs-Alter, Form, Wirt und Erz. Die
   // drei Genesen trennen sich an der Chemie ihrer Erze (Sun & Zhou 2022, Minerals 12:1293: 7 Typen zu 91,2 % DT / 95,4 % RF).
-  const LAGER = Object.freeze({ schrittMa: 50, schritte: 12, bogenKm: 300, plumeKm: 300, rueckenKm: 200, schelfKraft: 0.6, halbMa: 400, schwelle: 0.3,
+  const LAGER = Object.freeze({ schrittMa: 50, schritte: 12, bogenKm: 300, plumeKm: 300, rueckenKm: 200, schelfKraft: 0.6, hangKraft: 0.5, halbMa: 400, schwelle: 0.3,
     passtKm: 500, passtMa: 10, passtTiefKm: 0.2 });
   const LAGER_SETTING = Object.freeze([
     // die Genese ist die des GESTEINS (Gesteinskreislauf): Porphyr, Basalt, Gabbro erstarrten aus Schmelze; der Glimmerschiefer des
     // Orogens ist umgeprägt — orogenes Gold fällt aus metamorphen Fluiden der Grünschiefer-/Amphibolit-Fazies (Groves et al. 1998)
     // `fels`: der Stein, den die Genese an den Tag legt (gelaende-core `felsLagerStoff`, ORT_GEOLOGIE lager) — 1 Eisenhut über Sulfid ·
-    // 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere
-    Object.freeze({ name: 'bogen', genese: 'magmatisch', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies', fels: 1 }),
+    // 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere · 5 gebleichter Porphyr-Hut mit Jarosit ·
+    // 6 laminierter Schwarzschiefer mit Zinkblende-Lagen · 7 Granat-Pyroxen-Skarn am Marmor (Sun & Zhou 2022: sieben Pb-Zn-Typen;
+    // Leach et al. 2005: SEDEX im Rift über Kontinent, Meinert et al. 2005: Skarn, wo der Bogen-Pluton Kalk trifft)
+    Object.freeze({ name: 'bogen', genese: 'magmatisch', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies', fels: 5 }),
     Object.freeze({ name: 'orogen', genese: 'metamorph', form: 'gang', wirt: 'glimmerschiefer', erz: 'gold-quarz', fels: 2 }),
     Object.freeze({ name: 'ruecken', genese: 'magmatisch', form: 'linse', wirt: 'basalt', erz: 'massivsulfid', fels: 1 }),
     Object.freeze({ name: 'plume', genese: 'magmatisch', form: 'schliere', wirt: 'gabbro', erz: 'pentlandit', fels: 4 }),
     Object.freeze({ name: 'schelf', genese: 'sedimentaer', form: 'lager', wirt: 'kalk', erz: 'eisenoolith', fels: 3 }),
+    Object.freeze({ name: 'rift', genese: 'sedimentaer', form: 'floez', wirt: 'schwarzschiefer', erz: 'zinkblende', fels: 6 }),
+    Object.freeze({ name: 'skarn', genese: 'metamorph', form: 'skarn', wirt: 'marmor', erz: 'granat-skarn', fels: 7 }),
   ]);
-  // die Kraft des Settings i (0…1) am Punkt P — dieselbe Zeile liest der Nerv
-  function lagerKraft(P, i) {
+  // das Kalk-Meer über Kontinent (Schelf-Lager, Skarn-Wirt) und das Becken über Kontinent-Kruste (SEDEX im Rift und am Hang des
+  // passiven Rands, Leach et al. 2005: Selwyn, Red Dog, Howards Pass im Schiefer des Kontinent-Rands)
+  const lagerKalk = (P) => P.kruste === KRUSTE.schelf || (P.kruste === KRUSTE.kontinent && P.hoeheKm < 0);
+  const lagerRift = (P) => P.kruste !== KRUSTE.ozean && P.hoeheKm <= LAGER.passtTiefKm;
+  // die Kraft des Settings i (0…1) am Punkt P — dieselbe Zeile liest der Nerv. kalk: das Krustenstück trug JETZT oder FRÜHER Kalk
+  // (der Bogen-Pluton, der in älteren Kalk dringt, bildet Skarn statt Porphyr, Meinert et al. 2005)
+  function lagerKraft(P, i, kalk) {
     const V = VULKAN_ART;
-    if (i === 0) return P.vulkanArt === V.bogen ? Math.max(0, 1 - P.vulkanAbstandKm / LAGER.bogenKm) : 0;
+    const bogen = P.vulkanArt === V.bogen ? Math.max(0, 1 - P.vulkanAbstandKm / LAGER.bogenKm) : 0;
+    const rand = P.randArt === RAND_ART.divergent ? Math.max(0, 1 - P.randAbstandKm / LAGER.rueckenKm) : 0;
+    if (i === 0) return kalk ? 0 : bogen;
     if (i === 1) return P.orogenAktiv ? P.orogenStaerke : 0;
-    if (i === 2) return Math.max(P.vulkanArt === V.ruecken ? 1 - P.vulkanAbstandKm / LAGER.rueckenKm : 0,
-      P.randArt === RAND_ART.divergent ? 1 - P.randAbstandKm / LAGER.rueckenKm : 0, 0);
+    if (i === 2) return Math.max(P.vulkanArt === V.ruecken ? 1 - P.vulkanAbstandKm / LAGER.rueckenKm : 0, lagerRift(P) ? 0 : rand, 0);
     if (i === 3) return (P.vulkanArt === V.hotspot || P.vulkanArt === V.trapp) ? Math.max(0, 1 - P.vulkanAbstandKm / LAGER.plumeKm) : 0;
-    return (P.kruste === KRUSTE.schelf || (P.kruste === KRUSTE.kontinent && P.hoeheKm < 0)) ? LAGER.schelfKraft : 0;
+    if (i === 4) return lagerKalk(P) ? LAGER.schelfKraft : 0;
+    if (i === 5) return lagerRift(P) ? Math.max(rand, P.kruste === KRUSTE.hang ? LAGER.hangKraft : 0) : 0;
+    return kalk ? bogen : 0;
   }
-  const _lgO = {}, _lgP = {}, _lg3 = new Float64Array(3);
+  const _lgO = {}, _lgP = {}, _lg3 = new Float64Array(3), _lgH = new Float64Array(4 * (LAGER.schritte + 1)),
+    _lgK = new Float64Array(2 * (LAGER.schritte + 1) * LAGER_SETTING.length);
   function planetLagerstaette(plan, breite, laenge, zeitMa, aus) {
     if (!plan || !plan.bilder) throw new Error('planetLagerstaette: plan fehlt (K10)');
     if (!(typeof zeitMa === 'number' && Number.isFinite(zeitMa))) throw new Error('planetLagerstaette: zeitMa fehlt (K10)');
     const o = aus || {}, dt = LAGER.schrittMa, tMin = plan.bilder[0];
     let g = Math.floor(zeitMa / dt) * dt; if (g === zeitMa) g -= dt;
-    let best = 0, bi = -1, bt = zeitMa, bk = 0, bb = breite, bl = laenge, halte = 0;
+    let best = 0, bi = -1, bi2 = Infinity, bt = zeitMa, bk = 0, bb = breite, bl = laenge, halte = 0;
     for (let k = 0; k <= LAGER.schritte; k++) {
       const t = k === 0 ? zeitMa : g - (k - 1) * dt;
       if (t < tMin) break;
       let b = breite, l = laenge;
       if (k > 0) { planetOrtDerZeit(plan, breite, laenge, zeitMa, t, _lgO); if (!_lgO.existiert) break; b = _lgO.breite; l = _lgO.laenge; }
       planetRichtung(b, l, _lg3); planetPunktR(planetScheibe(plan, t), _lg3[0], _lg3[1], _lg3[2], 40, _lgP); halte++;
-      const w = LAGER.halbMa / (LAGER.halbMa + (zeitMa - t));
+      _lgH[4 * k] = t; _lgH[4 * k + 1] = b; _lgH[4 * k + 2] = l; _lgH[4 * k + 3] = lagerKalk(_lgP) ? 1 : 0;
+      for (let i = 0; i < LAGER_SETTING.length; i++) { _lgK[2 * (k * LAGER_SETTING.length + i)] = lagerKraft(_lgP, i, false); _lgK[2 * (k * LAGER_SETTING.length + i) + 1] = lagerKraft(_lgP, i, true); }
+    }
+    // die Geschichte vom ältesten Halt her: trug das Krustenstück bis zum Halt k je Kalk, setzt der Bogen dort Skarn
+    let kalk = false;
+    for (let k = halte - 1; k >= 0; k--) {
+      if (_lgH[4 * k + 3]) kalk = true;
+      const t = _lgH[4 * k], w = LAGER.halbMa / (LAGER.halbMa + (zeitMa - t));
       for (let i = 0; i < LAGER_SETTING.length; i++) {
-        const kr = lagerKraft(_lgP, i), s = kr * w;
-        if (s > best) { best = s; bi = i; bt = t; bk = kr; bb = b; bl = l; }
+        const kr = _lgK[2 * (k * LAGER_SETTING.length + i) + (kalk ? 1 : 0)], s = kr * w;
+        if (s > best || (s === best && s > 0 && k < bi2)) { best = s; bi = i; bi2 = k; bt = t; bk = kr; bb = _lgH[4 * k + 1]; bl = _lgH[4 * k + 2]; }
       }
     }
     o.halte = halte;
@@ -3917,7 +3937,7 @@
     if (!L || L.genese === 'keine') return null;
     // zwei Merkmale wie der Feld-Geologe (Form + Wirtgestein): eine Linse im Basalt ist vulkanogen (VMS), eine Linse/ein Lager im Kalk Sediment
     // der Gang im Schiefer ist metamorph; Schliere, Stockwerk im Porphyr und die Linse im Basalt stehen in Erstarrtem
-    if (L.form === 'gang') return 'metamorph';
+    if (L.form === 'gang' || L.form === 'skarn') return 'metamorph';
     if (L.form === 'schliere' || L.form === 'stockwerk' || L.wirt === 'basalt') return 'magmatisch';
     return 'sedimentaer';
   }
