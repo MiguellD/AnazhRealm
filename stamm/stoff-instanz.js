@@ -55,7 +55,9 @@ class AnazhRealm_stoff_instanz {
     // ferne Karte liest die Nadel ihrer Schicht (`_karteNadel`), der Knoten entsteht je Programm-Bau. `narbe` (ein Knoten,
     // optional; der Halm: uv.y, `_halmStoff`): die Tiefe Λ des Stoffs in der Narbe — jedes direkte Licht erreicht ihn × exp(−K(θ)
     // · Λ) (phyto-core `halmNarbe`, θ der Winkel der Quelle zum Zenit), Lambert, Glanz und Durchlass zugleich.
-    _laubLichtStoff(mat, nadel, narbe) {
+    // `durch` (optional, ein vec3-Knoten): das Durchlicht des Stoffs je Ecke statt seiner Albedo im Durchlass — das Moos-Polster trägt
+    // es aus dem Kern (gelaende-core `moosStoff`, Jacquemoud & Ustin 2019: T ≠ R je Kanal, das Gegenlicht ist gelber als das Blatt).
+    _laubLichtStoff(mat, nadel, narbe, durch) {
         if (!mat || mat.isNodeMaterial !== true) throw new Error("_laubLichtStoff: kein Knoten-Stoff");
         const T = THREE.TSL;
         const K = AnazhRealm._laubLichtModell();
@@ -69,7 +71,8 @@ class AnazhRealm_stoff_instanz {
                     : art === "atlas"
                       ? T.select(T.attribute("uv", "vec2").x.greaterThanEqual(ab), T.float(1), T.float(0))
                       : T.float(0),
-                narbe || null
+                narbe || null,
+                durch || null
             );
             // DIE WACHE DER REIHEN (w27-karte-nadel): je Programm-Bau der Karte liest jeder Leser „karteNadel" und „karteJahr" aus
             // EINEM Knoten (`_karteNadel`) — zwei Knoten eines Namens sind zwei Deklarationen im WGSL, und die Pipeline sagt ab
@@ -89,11 +92,14 @@ class AnazhRealm_stoff_instanz {
         const schluessel = mat.customProgramCacheKey;
         mat.customProgramCacheKey = function () {
             return (
-                schluessel.call(this) + (art === "laub" ? "|laubLicht" : "|laubLicht:" + art) + (narbe ? "|narbe" : "")
+                schluessel.call(this) +
+                (art === "laub" ? "|laubLicht" : "|laubLicht:" + art) +
+                (narbe ? "|narbe" : "") +
+                (durch ? "|durch" : "")
             );
         };
         mat.userData = mat.userData || {};
-        mat.userData.laubLicht = narbe ? art + "+narbe" : art;
+        mat.userData.laubLicht = (narbe ? art + "+narbe" : art) + (durch ? "+durch" : "");
         return mat;
     }
 
@@ -107,10 +113,11 @@ class AnazhRealm_stoff_instanz {
         const PC = globalThis.__phytoCore;
         const durchlass = PC.laubDurchlass;
         class LaubLicht extends Basis {
-            constructor(nadel, narbe) {
+            constructor(nadel, narbe, durch) {
                 super();
                 this.nadel = nadel;
                 this.narbe = narbe;
+                this.durch = durch;
             }
             direct(e, builder) {
                 const L = e.lightDirection;
@@ -131,7 +138,7 @@ class AnazhRealm_stoff_instanz {
                 ein.reflectedLight.directDiffuse.addAssign(
                     ein.lightColor
                         .mul(f)
-                        .mul(T.diffuseColor.rgb)
+                        .mul(this.durch || T.diffuseColor.rgb)
                         .mul(1 / Math.PI)
                 );
             }

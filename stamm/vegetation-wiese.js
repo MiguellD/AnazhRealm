@@ -2157,8 +2157,14 @@ class AnazhRealm_vegetation_wiese {
         const MT = GK.MOOS_TRIEB;
         if (!this._moosTriebSorten) {
             // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core `laubDurchlass`)
+            // trägt das Durchlicht des Kerns je Ecke (`durch`.xyz, gelaende-core `moosStoff`), der Himmel den Rest occ/kd (`durch`.w)
             const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
-            this._laubLichtStoff(mat, false);
+            const durch = THREE.TSL.attribute("durch", "vec4");
+            this._laubLichtStoff(mat, false, null, durch.xyz);
+            mat.aoNode = durch.w;
+            // der Nerv des Durchlichts (O(1), EINMAL je Bau der Sorten): die Spitze lässt im Grün durch, im Band der Quelle
+            const bruchD = GK.moosDurchHaelt();
+            if (bruchD) this._bruchMelden("MOOS-DURCHLICHT: " + bruchD + " · Täter gelaende-core moosStoff/moosLicht");
             this._moosTriebSorten = [];
             // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
             for (let v = 0; v < MT.sorten + MT.sporo.length; v++) {
@@ -2166,6 +2172,7 @@ class AnazhRealm_vegetation_wiese {
                 const geo = new THREE.BufferGeometry();
                 geo.setAttribute("position", new THREE.BufferAttribute(T.pos, 3));
                 geo.setAttribute("color", new THREE.BufferAttribute(T.col, 3));
+                geo.setAttribute("durch", new THREE.BufferAttribute(T.durch, 4));
                 geo.setIndex(new THREE.BufferAttribute(T.idx, 1));
                 geo.computeVertexNormals();
                 this._moosTriebSorten.push({ geo, mat, dreiecke: T.idx.length / 3 });
