@@ -540,26 +540,69 @@ void main(){
 
 <script>
 'use strict';
-const Q=new URLSearchParams(location.search);
-const num=(k,d)=>Q.has(k)?+Q.get(k):d;
-const vec=(k,d)=>Q.has(k)?Q.get(k).split(',').map(Number):d;
+// KERN-ANFANG — die reinen Gesetze der Felswand auf der CPU: in node lauffaehig, ohne DOM und ohne GL; die Felder rechnet der Shader
 const deg=Math.PI/180;
 // ------------------------------------------------------------ DIE FORM: Millook Haven (Crackington-Formation, Oberkarbon)
 const W0={
-  limb: num('limb',35),          // Schenkel gegen Achsenebene [deg] -> Oeffnungswinkel 70
-  hinge: num('hinge',13.0),       // Scharnierabstand senkrecht zur Achsenebene [m]
-  axial: num('axial',6),         // Achsenebene gegen horizontal [deg]: 0 liegend, 90 aufrecht
-  sharp: num('sharp',.997),      // 1 = Knick, 0.5 = sinusfoermig
-  plunge: num('plunge',.22), undul: num('undul',1.3), jitter: num('jitter',.06), ridge: num('ridge',.3),
-  cell: num('cell',.42), sand: num('sand',.5), amalg: num('amalg',.14), shale: num('shale',.22),
-  joint: num('joint',1), fall: num('fall',.2), step: num('step',.55), rough: num('rough',.05),
-  height: num('height',48), lean: num('lean',.07), slope: num('slope',.9), bay: num('bay',.0008),
-  spray: num('spray',1), veg: num('veg',1), seep: num('seep',1), abr: num('abr',3.2),
-  sunEl: num('sunel',12), sunAz: num('sunaz',68), sunI: num('suni',22), haze: num('haze',1.8),
-  ev: num('ev',.85),
-  cam: vec('cam',[4,1.2,27]), tgt: vec('tgt',[-8,14.5,0]), fov: num('fov',64),
+  limb: 35,          // Schenkel gegen Achsenebene [deg] -> Oeffnungswinkel 70
+  hinge: 13.0,       // Scharnierabstand senkrecht zur Achsenebene [m]
+  axial: 6,          // Achsenebene gegen horizontal [deg]: 0 liegend, 90 aufrecht
+  sharp: .997,       // 1 = Knick, 0.5 = sinusfoermig
+  plunge: .22, undul: 1.3, jitter: .06, ridge: .3,
+  cell: .42, sand: .5, amalg: .14, shale: .22,
+  joint: 1, fall: .2, step: .55, rough: .05,
+  height: 48, lean: .07, slope: .9, bay: .0008,
+  spray: 1, veg: 1, seep: 1, abr: 3.2,
+  sunEl: 12, sunAz: 68, sunI: 22, haze: 1.8,
+  ev: .85,
+  cam: [4,1.2,27], tgt: [-8,14.5,0], fov: 64,
 };
-const SCALE=num('s',1), SPP=num('spp',64);
+function sunDirOf(w){ return [Math.cos(w.sunEl*deg)*Math.sin(w.sunAz*deg), Math.sin(w.sunEl*deg), Math.cos(w.sunEl*deg)*Math.cos(w.sunAz*deg)]; }
+function uniformsOf(w){
+  return {
+    uFold: [1/Math.tan(w.limb*deg),w.hinge,w.axial*deg,w.sharp],
+    uFold2: [w.plunge,w.undul,w.jitter,w.ridge],
+    uBed: [w.cell,w.sand,w.amalg,w.shale],
+    uBed2: [w.joint,w.fall,w.step,w.rough],
+    uCliff: [w.height,w.lean,w.slope,w.bay],
+    uLife: [w.spray,w.veg,w.seep,w.abr],
+    uSunDir: sunDirOf(w), uSunI: [w.sunI], uHaze: [w.haze],
+  };
+}
+// Fleuty 1964: Zwischenschenkelwinkel eng 30-70, offen 70-120 Grad; liegende Falte = Achsenebene 0-10 Grad
+const PARAMETER=[
+  { name: 'limb', wert: W0.limb, bereich: [10, 60], quelle: 'Ramsay 1974, Chevron-Faltung: Oeffnungswinkel = 2 x Schenkel' },
+  { name: 'hinge', wert: W0.hinge, bereich: [2, 30], quelle: 'Scharnierabstand [m] der Crackington-Formation' },
+  { name: 'axial', wert: W0.axial, bereich: [0, 90], quelle: 'Fleuty 1964: liegend 0-10 Grad' },
+  { name: 'sharp', wert: W0.sharp, bereich: [0.5, 1], quelle: 'Ramsay 1974: 1 = Knick, 0.5 = sinusfoermig' },
+  { name: 'height', wert: W0.height, bereich: [10, 120], quelle: 'Kliffhoehe [m]' },
+  { name: 'sunEl', wert: W0.sunEl, bereich: [0, 90], quelle: 'Sonnenhoehe [deg]' },
+  { name: 'sunAz', wert: W0.sunAz, bereich: [0, 360], quelle: 'Sonnenazimut [deg]' },
+  { name: 'haze', wert: W0.haze, bereich: [0, 5], quelle: 'Nishita 1993, Mie-Dunst' },
+];
+function derive(p){
+  Object.assign(W0,p);
+  return { sunDir: sunDirOf(W0), uniforms: uniformsOf(W0), oeffnung: 2*W0.limb };
+}
+function build(p,naehe=1){
+  const d=derive(p);
+  return { uniforms: d.uniforms, cam: W0.cam, tgt: W0.tgt, fov: W0.fov, spp: Math.max(1,Math.round(64*naehe)) };
+}
+function lehren(p){
+  const d=derive(p), L=Math.hypot(...d.sunDir);
+  return [
+    { name: 'Zwischenschenkelwinkel', soll: [30, 120], ist: d.oeffnung, quelle: 'Fleuty 1964: eng 30-70, offen 70-120 Grad' },
+    { name: 'Achsenebene liegend', soll: [0, 10], ist: W0.axial, quelle: 'Fleuty 1964: liegende Falte 0-10 Grad' },
+    { name: 'Sonnenvektor Laenge', soll: [0.999999, 1.000001], ist: L, quelle: 'Einheitsvektor aus Hoehe und Azimut' },
+  ].map(l=>({ ...l, ok: l.ist>=l.soll[0] && l.ist<=l.soll[1] }));
+}
+// KERN-ENDE
+const Q=new URLSearchParams(location.search);
+const num=(k,d)=>Q.has(k)?+Q.get(k):d;
+const vec=(k,d)=>Q.has(k)?Q.get(k).split(',').map(Number):d;
+for(const k of Object.keys(W0)) W0[k]=Array.isArray(W0[k])?vec(k,W0[k]):num(k.toLowerCase(),W0[k]);
+const BAU=build(W0,1);
+const SCALE=num('s',1), SPP=num('spp',BAU.spp);
 const W=Math.round(1920*SCALE), H=Math.round(1080*SCALE);
 const cv=document.getElementById('c'); cv.width=W; cv.height=H;
 const gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true,alpha:false,powerPreference:'high-performance'});
@@ -601,23 +644,16 @@ function tex(w,h,fmt,flt=gl.LINEAR){ const t=gl.createTexture(); gl.bindTexture(
 const SKY=tex(512,256,gl.RGBA16F);
 const ACC=tex(W,H,fblend?gl.RGBA32F:gl.RGBA16F,gl.NEAREST);
 window.__dbg={gl,SKY,ACC,P,read(T,x,y){ gl.bindFramebuffer(gl.FRAMEBUFFER,T.f); const a=new Float32Array(4); gl.readPixels(x,y,1,1,gl.RGBA,gl.FLOAT,a); return Array.from(a).map(v=>+v.toFixed(3)); }};
-const sunDir=[Math.cos(W0.sunEl*deg)*Math.sin(W0.sunAz*deg), Math.sin(W0.sunEl*deg), Math.cos(W0.sunEl*deg)*Math.cos(W0.sunAz*deg)];
 function setWorld(pr){
   const u=pr.u, f=(n,...v)=>{ if(u[n]) gl['uniform'+v.length+'f'](u[n],...v); };
-  f('uFold',1/Math.tan(W0.limb*deg),W0.hinge,W0.axial*deg,W0.sharp);
-  f('uFold2',W0.plunge,W0.undul,W0.jitter,W0.ridge);
-  f('uBed',W0.cell,W0.sand,W0.amalg,W0.shale);
-  f('uBed2',W0.joint,W0.fall,W0.step,W0.rough);
-  f('uCliff',W0.height,W0.lean,W0.slope,W0.bay);
-  f('uLife',W0.spray,W0.veg,W0.seep,W0.abr);
-  f('uSunDir',...sunDir); f('uSunI',W0.sunI); f('uHaze',W0.haze);
+  for(const [n,v] of Object.entries(BAU.uniforms)) f(n,...v);
 }
 // Himmel einmal
 gl.useProgram(P.sky.p); setWorld(P.sky); gl.uniform2f(P.sky.u.uSz,512,256);
 gl.bindFramebuffer(gl.FRAMEBUFFER,SKY.f); gl.viewport(0,0,512,256); gl.drawArrays(gl.TRIANGLES,0,3);
 gl.bindFramebuffer(gl.FRAMEBUFFER,ACC.f); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
 gl.useProgram(P.tr.p); setWorld(P.tr);
-gl.uniform2f(P.tr.u.uRes,W,H); gl.uniform3f(P.tr.u.uCamPos,...W0.cam); gl.uniform3f(P.tr.u.uCamTgt,...W0.tgt); gl.uniform1f(P.tr.u.uFov,W0.fov);
+gl.uniform2f(P.tr.u.uRes,W,H); gl.uniform3f(P.tr.u.uCamPos,...BAU.cam); gl.uniform3f(P.tr.u.uCamTgt,...BAU.tgt); gl.uniform1f(P.tr.u.uFov,BAU.fov);
 gl.uniform1i(P.tr.u.uSky,0);
 // Kacheln: jede Teilzeichnung bleibt unter ~35 ms GPU, damit der Treiber-Waechter (TDR) und die geteilte Welt nicht leiden
 let TILES=num('tiles',Math.max(1,Math.ceil(W*H/60000)));
