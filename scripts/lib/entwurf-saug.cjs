@@ -15,6 +15,8 @@ const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
 const NAEHEN = [1, 0.3, 0.05];
 const FRIST_MS = 10000;
 const BAU_MS = 1500;
+// (platz2, A95) die Frist ALLER Rufe in den Block eines Saugs (Lauf, derive, lehren, build, Abgleich) — der Rest der 10 s gehört dem Griff
+const BLOCK_MS = 8000;
 
 // (rein) Zeile (1-basiert) des Zeichens i
 const zeileAn = (src, i) => {
@@ -162,8 +164,67 @@ function dreiecke(o, tiefe = 0) {
 const lehreGilt = (l) => (typeof l === "boolean" ? l : l && typeof l === "object" ? !!["ok", "wahr", "gilt", "pass", "erfuellt", "true"].map((k) => l[k]).find((v) => v !== undefined) : !!l);
 
 // der Block im vm: Math.random gezählt mit Zeile, Frist je Lauf
-function saugBlock(block, naehen = NAEHEN) {
-    const zufall = [];
+// (platz2, A95) DIE WACHE DES BLOCKS: jeder Ruf in den Block läuft IM Kontext unter dem Rest EINER Frist — derive und lehren liefen
+// vom Wirt aus ohne Grenze (vulkan: lehren baut zweimal bei 540 und 1080 px, `entwurf saug vulkan` hing > 75 s ohne eine Zeile, der
+// Abgleich > 4 min). Jeder Ruf läuft unter dem Profiler (derselbe Faden, 1 ms je Probe); reißt die Frist, nennt der Fehler die Zeile
+// des Blocks, an der der GANZE Lauf am meisten rechnete, mit ihrer Kette (Nielsen 1993: nach 10 s verliert der Nutzer den Faden —
+// nie still). Nie ein Nachlauf: die ersten 400 ms nannten bei vulkan glutTabelle Z. 192 (rechnet 86 ms und trägt Zahlen), der ganze
+// Lauf nennt hash3 ← voronoi3 ← lobusBau Z. 336.
+let PROFILER = null;
+// `ort` nur für die großen Rufe (derive · build · lehren): der Profiler kostet je Ruf ≈ 20 ms (vulkan-Abgleich 0,6 → 8,3 s mit ihm)
+function imBlock(ctx, ausdruck, frist, ruf, ms = Infinity, ort = false) {
+    const rest = Math.min(ms, frist - Date.now());
+    if (!(rest > 0)) throw Object.assign(new Error(ruf + " nicht gerufen: die Frist " + BLOCK_MS + " ms des Blocks ist verbraucht"), { frist: true });
+    if (ort && !PROFILER) {
+        PROFILER = new (require("inspector").Session)();
+        PROFILER.connect();
+        PROFILER.post("Profiler.enable");
+        PROFILER.post("Profiler.setSamplingInterval", { interval: 1000 });
+    }
+    const t0 = Date.now();
+    let prof = null;
+    if (ort) PROFILER.post("Profiler.start");
+    try {
+        return vm.runInContext(ausdruck, ctx, { filename: "kern-ruf", timeout: Math.ceil(rest) });
+    } catch (e) {
+        if (!/timed out/.test(e.message)) throw e;
+        const lief = Date.now() - t0;
+        if (ort) PROFILER.post("Profiler.stop", (err, r) => (prof = r && r.profile));
+        const wo = ort ? stapelImBlock(prof) : "an unbekannter Zeile (Ruf ohne Profiler)";
+        throw Object.assign(new Error(ruf + " riss die Zeitgrenze " + Math.round(rest) + " ms — rechnete am meisten " + wo), { frist: true, lief });
+    } finally {
+        if (ort && !prof) PROFILER.post("Profiler.stop", () => {});
+    }
+}
+// (rein) die Kette des Blocks im Profil: je Probe der innerste Rahmen aus „kern-block", der häufigste gewinnt; seine heißeste Zeile
+// und die Block-Funktionen über ihm → „Z. 381 in lobusBau ← build Z. 609 ← lehren Z. 668"
+function stapelImBlock(prof) {
+    if (!prof || !prof.nodes || !prof.samples) return "an unbekannter Zeile (der Profiler antwortete nicht)";
+    const knoten = new Map(prof.nodes.map((n) => [n.id, n]));
+    const oben = new Map();
+    for (const n of prof.nodes) for (const c of n.children || []) oben.set(c, n.id);
+    const imBlk = (n) => n && n.callFrame && n.callFrame.url === "kern-block";
+    const zahl = new Map();
+    for (const id of prof.samples) {
+        let k = id;
+        while (k !== undefined && !imBlk(knoten.get(k))) k = oben.get(k);
+        if (k !== undefined) zahl.set(k, (zahl.get(k) || 0) + 1);
+    }
+    if (!zahl.size) return "an unbekannter Zeile (keine Probe im Block)";
+    const heiss = [...zahl.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const n = knoten.get(heiss);
+    const tick = (n.positionTicks || []).slice().sort((a, b) => b.ticks - a.ticks)[0];
+    const kette = [];
+    for (let k = oben.get(heiss); k !== undefined; k = oben.get(k)) {
+        const m = knoten.get(k);
+        if (imBlk(m)) kette.push((m.callFrame.functionName || "?") + " Z. " + (m.callFrame.lineNumber + 1));
+    }
+    const name = n.callFrame.functionName || "?";
+    return (tick ? "Z. " + tick.line + " in " + name : name + " Z. " + (n.callFrame.lineNumber + 1)) + (kette.length ? " ← " + kette.join(" ← ") : "");
+}
+
+// der Block in seinem eigenen Kontext: Math.random zählt die Zeile jedes Zufalls, __K trägt die vier Namen des Vertrags
+function blockKontext(block, zufall, ms) {
     const M = Object.create(Math);
     M.random = function () {
         const z = (new Error().stack || "").match(/kern-block:(\d+)/);
@@ -172,10 +233,18 @@ function saugBlock(block, naehen = NAEHEN) {
     };
     const ctx = vm.createContext({ Math: M, console: { log() {}, warn() {}, error() {} }, Float32Array, Uint32Array, Uint16Array, Int32Array, Uint8Array, Float64Array, Array, Object, JSON, Number, Map, Set });
     const ende = "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined, derive: typeof derive === 'function' ? derive : null, build: typeof build === 'function' ? build : null, lehren: typeof lehren === 'function' ? lehren : null });";
+    const K = vm.runInContext(block.text + ende, ctx, { filename: "kern-block", lineOffset: block.zeile - 1, timeout: Math.max(1, Math.round(ms)) });
+    ctx.__block = block;
+    ctx.__K = K;
+    return { ctx, K };
+}
+
+function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
+    const zufall = [];
     const aus = { fehler: [] };
-    let K;
+    let K, ctx;
     try {
-        K = vm.runInContext(block.text + ende, ctx, { filename: "kern-block", lineOffset: block.zeile - 1, timeout: 3000 });
+        ({ ctx, K } = blockKontext(block, zufall, Math.min(3000, frist - Date.now())));
     } catch (e) {
         aus.fehler.push("Block läuft nicht: " + e.message);
         return Object.assign(aus, { zufall: [...new Set(zufall)] });
@@ -186,25 +255,16 @@ function saugBlock(block, naehen = NAEHEN) {
     let p = p0;
     if (K.derive)
         try {
-            const d = K.derive(p0);
+            ctx.__p = p0;
+            const d = imBlock(ctx, "__K.derive(__p)", frist, "derive(p)", Infinity, true);
             if (d && typeof d === "object") p = Object.assign({}, p0, d);
         } catch (e) {
-            aus.fehler.push("derive(p) wirft: " + e.message);
+            aus.fehler.push(e.frist ? e.message : "derive(p) wirft: " + e.message);
         }
     else aus.fehler.push("derive fehlt im Block");
-    if (K.lehren)
-        try {
-            const L = K.lehren(p);
-            const liste = Array.isArray(L) ? L : L && typeof L === "object" ? Object.entries(L).map(([name, v]) => Object.assign({ name }, typeof v === "object" ? v : { ok: v })) : [];
-            aus.lehren = { n: liste.filter(lehreGilt).length, m: liste.length, falsch: liste.filter((l) => !lehreGilt(l)).map((l) => l.name || l.id || "?") };
-        } catch (e) {
-            aus.fehler.push("lehren(p) wirft: " + e.message);
-        }
-    else aus.fehler.push("lehren fehlt im Block");
     // (platz2, A74) build laeuft IM Kontext unter BAU_MS, die kleinste Naehe zuerst; reisst sie, sind die groesseren laut uebersprungen —
     // die Kosten des Aufsaugers haengen am Griff, nie an der Groesse des Werks (Nielsen 1993: Antwort <= 10 s, sonst verliert der Nutzer den Faden).
     if (K.build) {
-        ctx.__K = K;
         const bau = new Map();
         let riss = null;
         for (const naehe of [...naehen].sort((a, b) => a - b)) {
@@ -216,17 +276,28 @@ function saugBlock(block, naehen = NAEHEN) {
             try {
                 ctx.__p = p;
                 ctx.__n = naehe;
-                const b = vm.runInContext("__K.build(__p, __n)", ctx, { timeout: BAU_MS });
+                const b = imBlock(ctx, "__K.build(__p, __n)", frist, "build(p, " + naehe + ")", BAU_MS, true);
                 bau.set(naehe, { naehe, dreiecke: dreiecke(b), ms: Number(process.hrtime.bigint() - t0) / 1e6 });
             } catch (e) {
-                const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-                if (/timed out/.test(e.message)) riss = { naehe, ms };
-                bau.set(naehe, { naehe, fehler: riss && riss.naehe === naehe ? "Zeitgrenze " + BAU_MS + " ms gerissen nach " + ms.toFixed(0) + " ms" : e.message, ms });
+                const ms = e.lief !== undefined ? e.lief : Number(process.hrtime.bigint() - t0) / 1e6;
+                if (e.frist) riss = { naehe, ms };
+                bau.set(naehe, { naehe, fehler: riss && riss.naehe === naehe ? "Zeitgrenze " + BAU_MS + " ms gerissen nach " + ms.toFixed(0) + " ms — " + e.message : e.message, ms });
             }
         }
         aus.bau = naehen.map((n) => bau.get(n));
         if (riss) aus.fehler.push("BAU Naehe " + riss.naehe + " riss die Zeitgrenze " + BAU_MS + " ms — groessere Naehen nicht gebaut");
     } else aus.fehler.push("build fehlt im Block");
+    // lehren nach build: eine Lehre, die selbst baut (vulkan zweimal), nimmt nur den Rest der Frist, nie die Messung des Baus
+    if (K.lehren)
+        try {
+            ctx.__p = p;
+            const L = imBlock(ctx, "__K.lehren(__p)", frist, "lehren(p)", Infinity, true);
+            const liste = Array.isArray(L) ? L : L && typeof L === "object" ? Object.entries(L).map(([name, v]) => Object.assign({ name }, typeof v === "object" ? v : { ok: v })) : [];
+            aus.lehren = { n: liste.filter(lehreGilt).length, m: liste.length, falsch: liste.filter((l) => !lehreGilt(l)).map((l) => l.name || l.id || "?") };
+        } catch (e) {
+            aus.fehler.push(e.frist ? e.message : "lehren(p) wirft: " + e.message);
+        }
+    else aus.fehler.push("lehren fehlt im Block");
     aus.zufall = [...new Set(zufall)].sort((a, b) => a - b);
     aus.K = K;
     aus.ctx = ctx;
@@ -504,7 +575,8 @@ function folge(seed) {
 function abgleichBlock(src, n = 100, zwilling = kernZwilling) {
     const blk = kernBlock(src);
     if (!blk) throw new Error("entwurf-saug: kein Block KERN-ANFANG … KERN-ENDE");
-    const B = saugBlock(blk, [1]);
+    const frist = Date.now() + BLOCK_MS;
+    const B = saugBlock(blk, [1], frist);
     if (!B.K) throw new Error("entwurf-saug: " + B.fehler.join(" · "));
     const T = B.K.PARAMETER;
     const bereiche = (Array.isArray(T) ? T : T ? Object.entries(T).map(([name, e]) => Object.assign({ name }, typeof e === "object" ? e : { wert: e })) : []).filter((e) => Array.isArray(e.bereich || e.range));
@@ -524,13 +596,19 @@ function abgleichBlock(src, n = 100, zwilling = kernZwilling) {
         const z = zwilling(name);
         if (!z) return { name, punkte: 0, gleich: false, max: null, wo: "kein Kern-Zwilling" };
         let max = 0;
+        let riss = null;
         for (const p of punkte)
             try {
-                max = Math.max(max, abw(B.ctx[name](p), z.f(p)));
+                B.ctx.__a = p;
+                max = Math.max(max, abw(imBlock(B.ctx, name + "(__a)", frist + BLOCK_MS, name + "(p)"), z.f(p)));
             } catch (e) {
                 max = Infinity;
+                if (e.frist) {
+                    riss = e.message;
+                    break;
+                }
             }
-        return { name, punkte: punkte.length, gleich: max <= 1e-3, max, wo: z.wo };
+        return Object.assign({ name, punkte: punkte.length, gleich: max <= 1e-3, max, wo: z.wo }, riss ? { fehler: riss } : {});
     });
     return { gesetze, gleich: gesetze.filter((g) => g.gleich).length, von: gesetze.length, hand: 0 };
 }
@@ -2185,6 +2263,12 @@ function selbsttest() {
     pruef("allgemeiner Abgleich: law(DER,P) mit DER aus der Zuweisung im Rufer — Zwilling gleich 5/5, verschoben 0/5", gl[0] === "5/5" && gl[1] === "0/5", gl.join(" ")); // prettier-ignore
     const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return [];}", zeile: 1 }); // prettier-ignore
     pruef("BAU unter der Zeitgrenze: Nähe 1 reißt laut, 0,05 und 0,3 gebaut, die Antwort hängt nicht", bzt.bau && /Zeitgrenze/.test(bzt.bau[0].fehler || "") && !bzt.bau[1].fehler && !bzt.bau[2].fehler && bzt.fehler.some((f) => /^BAU Naehe 1/.test(f)), JSON.stringify(bzt.bau)); // prettier-ignore
+    // A95: der Mutant „Schleife ohne Fortschritt" in lehren (Z. 13 des Werks) — die Wache reißt binnen der Frist und nennt Zeile und Kette
+    const t95 = Date.now();
+    const shl = saugBlock({ text: "var PARAMETER={a:{v:1}};\nfunction derive(p){return {};}\nfunction build(p,n){return [];}\nfunction lehren(p){var x=0;\nwhile(x<1){x=Math.sqrt(x*x);}\nreturn [];}", zeile: 10 }, [1], Date.now() + 500); // prettier-ignore
+    const shlF = shl.fehler.find((f) => /^lehren\(p\) riss/.test(f)) || "";
+    pruef("WACHE: die Schleife ohne Fortschritt in lehren endet binnen 1,5 s mit Zeile und Ort", /Z\. 1[34] in lehren/.test(shlF) && Date.now() - t95 < 1500, shlF + " · " + (Date.now() - t95) + " ms"); // prettier-ignore
+    pruef("WACHE: ohne Probe im Block sagt die Kette es laut", /unbekannter Zeile/.test(stapelImBlock({ nodes: [{ id: 1, callFrame: { url: "x", functionName: "f", lineNumber: 0 } }], samples: [1] })) && /unbekannter Zeile/.test(stapelImBlock(null))); // prettier-ignore
     // A78: der Farbraum (r128 + sRGB-Ausgabe → linear, r152 → sRGB, ohne Version → sRGB) und der Nerv am Beton (provoziert → feuert, im Band → still)
     const fr = [entwurfFarbraum('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>R.outputEncoding=THREE.sRGBEncoding;'), entwurfFarbraum("three@0.152.0/build R.outputEncoding=THREE.sRGBEncoding;"), entwurfFarbraum("three@0.128.0/x"), entwurfFarbraum("")]; // prettier-ignore
     pruef("Farbraum: r128 mit sRGB-Ausgabe hält linear, r152 und r128 ohne sRGB-Ausgabe und ohne Version sRGB; 0x3f4854 → 0x88919b", fr.map((x) => x.linear).join() === "true,false,false,false" && srgbHexAusLinear(0x3f4854) === 0x88919b && srgbHexAusLinear(0x353c46) === 0x7e858f, JSON.stringify(fr) + " " + srgbHexAusLinear(0x3f4854).toString(16)); // prettier-ignore
@@ -2240,7 +2324,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

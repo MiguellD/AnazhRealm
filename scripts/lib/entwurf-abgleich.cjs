@@ -339,7 +339,72 @@ function koerperAbweichung(e, k, M) {
     }
     return a.length !== b.length ? nenne(`Stücke: Entwurf ${a.length} ↔ Kern ${b.length}`) : m;
 }
-const GEGENSTAND = { moos: moosGesetze, motorrad: motorradGesetze };
+// DER VULKAN (A95 platz2): die Gesetze der Haut aus dem Block des Entwurfs (KERN-ANFANG … KERN-ENDE) gegen lava/lavaGlutEnde des
+// Gelände-Kerns (Hon 1994: C = 0,0779 m·√(t/h), 303 − 140·log10(t/h) °C) — jeder Ruf in den Block unter EINER Frist (imBlock), nie derive
+// (sie baut die Glut-Tabelle); was der Kern nicht trägt, steht als FEHLT mit Name und Zeile des Entwurfs
+const VULKAN_FEHLT = [
+    ["hulmeHoehe", "Lobus-Höhe (Hulme 1974)"],
+    ["lobusProfil", "Lobus-Profil (Hulme 1974)"],
+    ["bruchGroesse", "Bruchgröße (Turcotte 1986)"],
+    ["voronoi2", "Platten der Kruste (Bai & Pollard 2000)"],
+    ["planck", "Planck × CIE 1931 (Glut-Spektrum)"],
+];
+function vulkanGesetze(quelle, GK) {
+    const S = require("./entwurf-saug.cjs");
+    const frist = Date.now() + S.BLOCK_MS;
+    const { ctx, K } = S.blockKontext(S.kernBlock(quelle), [], 3000);
+    const p = Object.assign(S.parameterP(K.PARAMETER), { T_luft: 20 }); // die Luft des Kern-Selbsttests (lavaGegenHon)
+    const st = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } }; // die Zeile stein des Kern-Selbsttests
+    const ruf = (a, t) => ((ctx.__a = p), (ctx.__t = t), S.imBlock(ctx, a, frist, a));
+    const zeiten = (n) => Array.from({ length: n }, (_, i) => 10 ** ((Math.log10(86400) * (i + 1)) / n)); // 1 s … 24 h, log
+    const haut = (t) => GK.lava(t, false, 20, st, 10); // Decke 10 m: die halbe Decke deckelt die Kruste binnen 24 h nie
+    const Y0 = ruf("glut(__a, __t)[3]", st.stein.tSchmelz + 150); // die volle Glut des Kerns (t0 = Schmelze + Überhitzung)
+    const ende = () => {
+        let a = 0,
+            b = 86400;
+        for (let i = 0; i < 40; i++) {
+            const m = (a + b) / 2;
+            if (ruf("oberflaechenTemp(__a, __t)", m) > 525) a = m;
+            else b = m;
+        }
+        return (a + b) / 2;
+    };
+    // der Prüfpunkt des Briefs von C8: t = 1500 s, Entwurf gegen Kern in EINER Zahl je Gesetz
+    const T = 1500;
+    const am = (e, k, f) => `t = ${T} s: Entwurf ${f(e)} ↔ Kern ${f(k)}`;
+    const zahl = (s) => (v) => v.toFixed(s);
+    // die Glut-Farbe des Entwurfs (lineares sRGB, auf G = 1) bei 900 · 1100 · 1400 K — die Farbe je Temperatur, die der Kern nicht trägt
+    const farbe = () =>
+        [900, 1100, 1400]
+            .map((K) => {
+                const c = ruf("glut(__a, __t)", K - 273.15);
+                return K + " K rgb " + [c[0], c[1], c[2]].map((v) => (v / c[1]).toFixed(3)).join("/");
+            })
+            .join(" · ");
+    const gesetze = [
+        {
+            name: "Krustendicke m (krusteDicke ↔ lava.kruste)",
+            punkte: (n) => zeiten(n).map((t) => Math.abs(ruf("krusteDicke(__a, __t)", t) - haut(t).kruste)),
+            am: () => am(ruf("krusteDicke(__a, __t)", T), haut(T).kruste, zahl(4)),
+        },
+        {
+            name: "Haut °C (oberflaechenTemp ↔ lava.temperatur)",
+            punkte: (n) => zeiten(n).map((t) => Math.abs(ruf("oberflaechenTemp(__a, __t)", t) - haut(t).temperatur)),
+            am: () => am(ruf("oberflaechenTemp(__a, __t)", T), haut(T).temperatur, zahl(1)),
+        },
+        {
+            name: "Glut 0…1 (glut·Y/Y(t0) ↔ lava.glut)",
+            punkte: (n) => zeiten(n).map((t) => Math.abs(ruf("glut(__a, oberflaechenTemp(__a, __t))[3]", t) / Y0 - haut(t).glut)),
+            am: () => am(ruf("glut(__a, oberflaechenTemp(__a, __t))[3]", T) / Y0, haut(T).glut, zahl(4)) + " · Farbe des Entwurfs " + farbe() + " (Kern: FEHLT, nur T⁴-Rampe glutAus)",
+        },
+        { name: "Glut-Ende s, Draper 525 °C (Bisektion der Haut ↔ lavaGlutEnde)", punkte: () => [Math.abs(ende() - GK.lavaGlutEnde(20, st))], am: () => `Entwurf ${ende().toFixed(1)} s ↔ Kern ${GK.lavaGlutEnde(20, st).toFixed(1)} s` },
+    ];
+    const orte = new Map(S.funktionen(quelle).map((f) => [f.name, f.zeile]));
+    for (const [f, name] of VULKAN_FEHLT)
+        if (orte.has(f) && typeof GK[f] !== "function") gesetze.push({ name, fehlt: `FEHLT im Kern — Entwurf ${f} Z. ${orte.get(f)}` });
+    return gesetze;
+}
+const GEGENSTAND = { moos: moosGesetze, motorrad: motorradGesetze, vulkan: vulkanGesetze };
 // der Kern je Gegenstand: das Moos rechnet der Gelände-Kern, das Motorrad der Fahrzeug-Kern (mit THREE wie im Studio)
 function kernFahrzeug() {
     return require(path.join(WURZEL, "scripts", "lib", "welt-boot.cjs")).studioKern("vehicle-core.js", "__vehicleCore");
@@ -348,19 +413,26 @@ function kernFahrzeug() {
 function abgleich(gegenstand, quelle, GK, n = 100) {
     // ein Entwurf MIT Block (KERN-ANFANG … KERN-ENDE) braucht keinen Hand-Eintrag: jede Block-Funktion gegen die gleichnamige des Kerns
     const saug = require("./entwurf-saug.cjs");
-    if (typeof quelle === "string" && saug.kernBlock(quelle)) return saug.abgleichBlock(quelle, n);
+    // (A95) der Gegenstand mit Hand-Eintrag zuerst: sein Gesetz gegen die Kern-Funktion anderen Namens (vulkan: krusteDicke ↔ lava)
+    const bau = GEGENSTAND[gegenstand];
+    if (!(bau && GK) && typeof quelle === "string" && saug.kernBlock(quelle)) return saug.abgleichBlock(quelle, n);
     // (platz2, A74) OHNE Block der allgemeine Weg: das gehobene Blatt (entwurf saug --heben) je Funktion gegen ihren Zwilling im Kern,
     // die Argumente aus der Rufstelle des Entwurfs — keine Hand-Funktion je Gegenstand
-    const bau = GEGENSTAND[gegenstand];
     if (!bau || !GK) return saug.abgleichBlatt(gegenstand, n, { quelle });
     const gesetze = bau(quelle, GK).map((g) => {
+        if (g.fehlt) return { name: g.name, punkte: 0, gleich: 0, max: NaN, fehlt: g.fehlt };
         ERSTE.wo = "";
-        const a = g.punkte(n);
+        let a;
+        try {
+            a = g.punkte(n);
+        } catch (e) {
+            return { name: g.name, punkte: 0, gleich: 0, max: Infinity, grund: e.message };
+        }
         if (ERSTE.wo) console.log("  erstes abweichendes Stück in " + g.name + ": " + ERSTE.wo);
         const max = a.reduce((m, x) => (x > m || x !== x ? x : m), 0);
-        return { name: g.name, punkte: a.length, gleich: a.filter((x) => x <= SCHWELLE).length, max };
+        return { name: g.name, punkte: a.length, gleich: a.filter((x) => x <= SCHWELLE).length, max, ...(g.am ? { erste: g.am() } : {}) };
     });
-    return { gesetze, gleich: gesetze.filter((g) => g.punkte >= n && g.gleich === g.punkte).length, von: gesetze.length };
+    return { gesetze, gleich: gesetze.filter((g) => g.punkte >= n && g.gleich === g.punkte).length, von: gesetze.length, fehlt: gesetze.filter((g) => g.fehlt).length };
 }
 
 // der Kern in node in der Reihe des Manifests (samen-core.js lädt vor gelaende-core.js), nur die reinen Kerne davor
@@ -384,12 +456,14 @@ if (require.main === module) {
     const datei = vi >= 0 ? argv[vi + 1] : path.join(WURZEL, "artifacts", "entwurf", g, "index.html");
     const n = pi >= 0 ? Number(argv[pi + 1]) : 100;
     const quelle = fs.readFileSync(datei, "utf8");
-    const zeile = (x) => `${x.punkte && x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}${x.kname && x.kname !== x.name ? " ↔ " + x.kname : ""}: ${x.gleich}/${x.punkte} Punkte, größte Abweichung ${x.max.toExponential(2)}${x.grund || x.erste ? " — " + (x.grund || x.erste) : ""}`; // prettier-ignore
+    const zeile = (x) => x.fehlt ? `FEHLT ${x.name}: ${x.fehlt}` : `${x.punkte && x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}${x.kname && x.kname !== x.name ? " ↔ " + x.kname : ""}: ${x.gleich}/${x.punkte} Punkte, größte Abweichung ${x.max == null ? "—" : x.max.toExponential(2)}${x.grund || x.fehler || x.erste ? " — " + (x.grund || x.fehler || x.erste) : ""}`; // prettier-ignore
     const r = abgleich(g, quelle, GEGENSTAND[g] ? (g === "motorrad" ? kernFahrzeug() : kern()) : null, n);
+    if (r.fehlt) console.log(`FEHLT ${g}: ${r.fehlt} Gesetze des Entwurfs trägt der Kern nicht (Leser: Zeile C8)`);
     for (const x of r.gesetze) console.log(zeile(x));
     for (const d of DATEN) console.log("DATEN (Preset, kein Gesetz) " + d);
     console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})${r.hand === 0 ? " · allgemein, ohne Hand-Funktion" + (r.ohneZwilling ? ", " + r.ohneZwilling + " reine ohne Zwilling" : "") : " · Hand-Funktion"}`); // prettier-ignore
-    if (GEGENSTAND[g]) {
+    // derselbe Gegenstand auf dem allgemeinen Weg (nur ohne Block: mit Block nennt `entwurf saug` die Lücken, der Hand-Eintrag die Gesetze)
+    if (GEGENSTAND[g] && !require("./entwurf-saug.cjs").kernBlock(quelle)) {
         // derselbe Gegenstand auf dem allgemeinen Weg: was die Hand-Funktion noch traegt, steht hier als Luecke beim Namen
         const A = require("./entwurf-saug.cjs").abgleichBlatt(g, n, { quelle });
         for (const x of A.gesetze) console.log("  allgemein " + zeile(x));
