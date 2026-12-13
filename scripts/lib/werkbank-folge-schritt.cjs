@@ -315,7 +315,10 @@ async function folgeSchritt(von, w = {}) {
     // (`folgeStand(true)`, fluss 37 — bis hier verglich `folgeRuhe` Fenster um Fenster, je einen Akt); baut sie nach ANKUNFT_FRIST_S
     // noch, steht DAS beim Namen in der Zeile
     // an einer Welt, die im Hängen nahm, wartet das Nachher nur FOLGE_BEREIT.haengtMs — die nächste Landung ist nie hinter ihr
-    const geschlossen = () => folgeStand(true, haengt ? FOLGE_BEREIT.haengtMs : FOLGE_BEREIT.maxMs).catch(folgeOhneStand);
+    // (A115; OMEN 13.12.: „DIE ANKUNFT SCHLIESST NICHT … 268 s nach dem tausch“ — so lange stand die Landung danach vor der Tür) das
+    // Warten auf das Schließen der Ankunft ist ein LESENDES Glied: eine Landung bricht es, die Zeile sagt „kein Urteil“, nie rot
+    const bisMs = haengt ? FOLGE_BEREIT.haengtMs : FOLGE_BEREIT.maxMs;
+    const geschlossen = () => folgeGlied("die Ankunft am Ort schließt (folgeStand)", bisMs + 30000, () => folgeStand(true, bisMs).catch(folgeOhneStand), { ersatz: folgeOhneStand(new Error("folge: das Warten auf die Ankunft am Ort ist abgebrochen an der Grenze 0 s, die Welt lebt weiter — eine Landung ging vor")) }); // prettier-ignore
     let nach = await geschlossen();
     // DIE ANKUNFT TRÄGT NICHT WENIGER WELT (fluss 28; 05:02: 691 690 → 221 605 Dreiecke stand in der Zeile der Folge, der Kopf hieß
     // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), baut der Abgleich GENAU das Fehlende am Ort nach
