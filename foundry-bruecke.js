@@ -296,6 +296,12 @@ const STOFF_WAAGE = {
     aoMap: () => false,
     bumpMap: () => false,
     alphaMap: () => false,
+    // ein Stoff aus eigenem Programm (onBeforeCompile, ShaderMaterial, Knoten) reist gar nicht — er fällt ganz
+    onBeforeCompile: () => false,
+    vertexShader: () => false,
+    fragmentShader: () => false,
+    colorNode: () => false,
+    positionNode: () => false,
 };
 function stoffVerlust(m, mp, vor) {
     const weg = [];
