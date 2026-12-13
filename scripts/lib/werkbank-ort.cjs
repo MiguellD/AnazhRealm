@@ -221,7 +221,9 @@ function seeFinde(k, o) {
 function ortTeil(k, plan, S, og, br, la) {
     const { G, P, EINGANG } = k;
     const o = P.planetOrt(S, br * RAD, la * RAD, og, undefined, plan);
-    const delta = o.delta;
+    // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
+    // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
+    const delta = { ...o.delta, wildnis: { ...o.delta.wildnis, lager: P.planetLagerstaette(plan, br * RAD, la * RAD, 0).fels } };
     const gross = P.planetGrossFeld(S, br * RAD, la * RAD, o.stauchung);
     const teil = { samen: EINGANG, version: P.VERSION, breite: br, laenge: la, zeitMa: 0, delta: { klima: delta.klima, meer: delta.meer, wetter: delta.wetter, wuchs: delta.wuchs, eis: delta.eis, wildnis: delta.wildnis } }; // prettier-ignore
     return { teil, terme: G.erbgutNormal(G.ortErbgut(k.heim.erbgut.terme, delta.wildnis, gross)) };
@@ -279,19 +281,31 @@ function lagerFinde(k, N) {
     const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE);
     const L = f.lage;
     const h = (x, z) => k.G.hoehe(L, x, z, true);
-    // A59: das Lager zeigt sich nur am offenen Fels (gelaende-core felsLagerStoff) — der nächste Hang ≥ 35° um die Landung ist der
-    // Gegenstand; trägt die Zelle bis 1,5 km keinen, heißt es beim Namen (Koordinator 12.12. 01:50: die Pose stand am Ursprung)
+    // B20: der Gegenstand ist der AUSBISS des Erzkörpers (gelaende-core `lagerAusbiss` ≥ ½, dasselbe Maß wie `felsBoden` und
+    // `lagerFelsHaelt`: dort trägt die Fläche keinen Boden, gleich wie steil). Bis hier zielte die Pose auf den nächsten Hang ≥ 35°
+    // (A59) — an lager:5 lag der Ausbiss auf allen 9 Punkten der Sichtlinie bei 0, das Bild zeigte Rasen (Koordinator 13.12.).
+    // Gitter 4 m bis 600 m um die Landung: der schmalste Körper (Flöz, Mächtigkeit 4 m × 0,6) fällt nicht zwischen zwei Proben.
+    const GL = k.G.felsGeologie(L);
+    if (GL.lager !== N) throw new Absage(`ort --wo lager:${N}: die Lage ${f.saat} trägt im Gelände lager ${GL.lager}, nicht ${N} — planet-core und gelaende-core sind nicht vom selben Stand`);
+    // der steile Körper (Stockwerk, Gang, Skarn) ist eine Funktion von (x, z) allein: erst der Ausbiss, dann die Höhe (die Höhe
+    // kostet ≈ 1,7 ms je Punkt, 90 000 Punkte rissen die Hand nach 156 s); der Körper längs der Bank braucht die Höhe je Punkt
+    const steil = k.G.lagerKoerperU(GL).steil;
     let ziel = null, gr = 0; // prettier-ignore
-    for (const [x, z] of ringe(16, 1500, 16)) {
+    // ab 150 m: um die Landung steht das Dorf (an lager:5 verdeckte die Holzhütte den Ausbiss 25 m vor der Landung, Sicht 0,1 %,
+    // bei 85 m der Zaun der Einfriedung)
+    for (const [x, z] of ringe(150, steil ? 600 : 400, steil ? 4 : 6)) {
         const px = f.landung.x + x, pz = f.landung.z + z; // prettier-ignore
+        if (steil && !(k.G.lagerAusbiss(GL, px, 0, pz) >= 0.5)) continue;
+        const y = h(px, pz);
+        if (!(y > L.waterLevel + 0.5) || !(k.G.lagerAusbiss(GL, px, y, pz) >= 0.5)) continue;
         const gx = (h(px + 1, pz) - h(px - 1, pz)) / 2, gz = (h(px, pz + 1) - h(px, pz - 1)) / 2; // prettier-ignore
         gr = Math.hypot(gx, gz);
-        if (gr >= Math.tan(35 * RAD) && h(px, pz) > L.waterLevel + 0.5) {
-            ziel = { x: r1(px), y: r1(h(px, pz)), z: r1(pz), gx: gx / gr, gz: gz / gr };
-            break;
-        }
+        // die Kamera steht hangab (am flachen Ausbiss auf der Seite der Landung) und sieht auf den bloßen Körper
+        const ux = gr > 0.05 ? gx / gr : (px - f.landung.x) / Math.hypot(x, z), uz = gr > 0.05 ? gz / gr : (pz - f.landung.z) / Math.hypot(x, z); // prettier-ignore
+        ziel = { x: r1(px), y: r1(y), z: r1(pz), gx: ux, gz: uz };
+        break;
     }
-    if (!ziel) throw new Absage(`ort --wo lager:${N}: unerfüllbar — die Zelle ${f.saat} trägt bis 1500 m um die Landung keinen offenen Fels ≥ 35°, an dem das Lager sichtbar wäre`);
+    if (!ziel) throw new Absage(`ort --wo lager:${N}: unerfüllbar — die Zelle ${f.saat} trägt bis 600 m um die Landung keinen Ausbiss des Körpers über Wasser`);
     const cam0 = { x: ziel.x - ziel.gx * 25, z: ziel.z - ziel.gz * 25 };
     const s = poseFrei(h, cam0, ziel, (g) => g > L.waterLevel + 0.5);
     if (!s) return null;
@@ -301,7 +315,7 @@ function lagerFinde(k, N) {
         gilt: () => art(plan, f.br, f.la),
         sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
         schwelle: N,
-        mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · offener Fels ${Math.round(Math.atan(gr) / RAD)}° ${Math.round(Math.hypot(ziel.x - f.landung.x, ziel.z - f.landung.z))} m von der Landung · ${sichtWort(s)}`,
+        mass: `Lager-Art ${N} (${P.planetLagerstaette(plan, f.br * RAD, f.la * RAD, 0).form}) bei ${f.br}° ${f.la}° · ${f.dg}° vom Anker · Ausbiss ${k.G.lagerAusbiss(GL, ziel.x, ziel.y, ziel.z).toFixed(2)} am Hang ${Math.round(Math.atan(gr) / RAD)}° ${Math.round(Math.hypot(ziel.x - f.landung.x, ziel.z - f.landung.z))} m von der Landung · ${sichtWort(s)}`,
     };
 }
 
@@ -503,7 +517,7 @@ function ortFinde(wo, o = {}) {
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
-        if (!Number.isInteger(N) || N < 1 || N > 4) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Stockwerk/Linse · 2 Gang · 3 Lager · 4 Schliere (planet-core LAGER_SETTING fels)`);
+        if (!Number.isInteger(N) || N < 1 || N > 7) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Linse · 2 Gang · 3 Lager · 4 Schliere · 5 Porphyr-Hut · 6 Flöz · 7 Skarn (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
     if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
