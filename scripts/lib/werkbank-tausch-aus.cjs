@@ -2,7 +2,7 @@
 // werkbank-tausch-aus.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): tauschAus · tauschAusSelbsttest · kaltTauschSelbsttest · geschichteWahl · horizontZeile · zugGanz
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
+let { AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, dienLeser, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE GESCHICHTE GEHORCHT DER REGEL DER FRACHT (tuer4; OMEN 8.12. 18:53 nach 658ae726: die Folge tauschte bild-himmel heiß, welt-licht.js
 // sagte neuLaden, die Seite lud GANZ — und die Geschichte spielte danach einen fremden welt-licht-Blob mit den Exporten von 658ae726^
@@ -417,7 +417,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     // Namen trägt seine Dateien — bis hier trug `tausch foundry-core.js --aus .` die ganze Zeile phyto aus dem Baum, samt fremder Fassungen
     const datei = !buch && zeile && wort && wort !== zeile.id ? zeile.scripts.find((x) => x === path.basename(String(wort))) || null : null;
     // DER ZUG AUS KERN UND BUCH (zug1): `zugDateien` trägt jede Datei des Zugs — die Tür reiht sie (`zugOrdnung`) und tauscht sie in EINEM Akt
-    const dateien = zugDateien || (buch ? [buch, ...mit] : datei ? [datei] : zeile.scripts);
+    const dateien = [...(zugDateien || (buch ? [buch, ...mit] : datei ? [datei] : zeile.scripts))];
     const M0 = jsonLesen("cores.manifest.json");
     const mitKern = dateien.some((d) => M0.some((c) => c.scripts.includes(d)));
     // DIE NAHT DES TAUSCHS SELBST (`kaltBuecher`) geht nie heiß — der Rufer sagt es, die Tür lädt kalt mit der Fracht (`kaltTauschen`)
@@ -444,6 +444,15 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
         const lies = (d) => (K.inhalt(`${weltKopf}:${d}`) || K.inhalt(`HEAD:${d}`) || "").toString("utf8");
         const html = lies("index.html");
         const nahtW = lies(TAUSCH_NAHT);
+        // (A103) NUR DER BAUER: reist eine Datei unter worlds/, die die Seite nicht lädt, ohne das Buch, das sie lädt, reist das Buch des
+        // Baums mit (`dienLeser`) — die Tür schreibt dort ihre neue Adresse, ein schon geladener Bauer kommt neu an
+        const allein = Object.keys(texte).filter((d) => /^worlds\//.test(d) && !weltStudioSeiten(html).includes(d));
+        if (allein.length) {
+            const buecher = {};
+            const geh = (r) => { for (const e of fs.readdirSync(path.join(quelle, r), { withFileTypes: true })) { const x = `${r}/${e.name}`; if (e.isDirectory()) geh(x); else if (/\.m?js$/.test(e.name)) buecher[x] = fs.readFileSync(path.join(quelle, x), "utf8"); } }; // prettier-ignore
+            if (fs.existsSync(path.join(quelle, "stamm"))) geh("stamm");
+            for (const { buch, bauer } of dienLeser(allein, buecher)) if (!texte[buch]) { texte[buch] = buecher[buch]; dateien.push(buch); console.log(`LESER IM ZUG: ${buch} lädt ${bauer} — es reist mit, die Welt holt den Bauer unter neuer Adresse`); } // prettier-ignore
+        }
         const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html), teil: seitenTeile(null, nahtW) }); // prettier-ignore
         const ohne = (l) => [...new Set(dateien)].filter((d) => !l.some((x) => x.datei === d));
         if (KU.fremd.length) throw new Absage(`tausch: ${zugKaltText(KU.fremd)} — keine Tür genommen; der Zug der Welt ohne sie: \`tausch ${ohne(KU.fremd).join(" ")} --aus ${baum}\``, { hilfe: "" }); // prettier-ignore
@@ -687,4 +696,4 @@ async function bildBeleg(o, pose = null) {
 }
 
 Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
-module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, dienLeser, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore

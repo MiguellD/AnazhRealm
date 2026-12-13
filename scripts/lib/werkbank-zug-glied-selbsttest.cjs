@@ -411,6 +411,16 @@ function dienFehlt({ dateien = [], texte = {}, baum = () => null, welt = () => n
     }
     return w;
 }
+// (A103) DER LESER DES BAUERS (rein; Wort des Koordinators: „auch der Tausch NUR der Bauer-Datei muss stehen“): die Modul-Karte des
+// Browsers hält je URL ein Ergebnis (HTML Standard, module map) — ein neuer Bauer kommt nur unter neuer Adresse an, und die Adresse
+// steht im Buch, das ihn lädt. Reist ein Bauer ohne sein Buch, reist das Buch mit (`buecher` = { pfad: text } der Bücher des Baums,
+// kein worlds/). Mutante „ohne“: kein Leser. → [{ buch, bauer }]
+function dienLeser(bauern = [], buecher = {}, mutante = null) {
+    if (mutante === "ohne") return [];
+    const w = [];
+    for (const p of bauern) for (const [x, t] of Object.entries(buecher)) if (!/^worlds\//.test(x) && ['"', "'", "`"].some((q) => t.includes(`${q}${p}${q}`))) w.push({ buch: x, bauer: p }); // prettier-ignore
+    return w;
+}
 const zugKaltText = (l) => l.map((x) => `${x.datei}: ${x.grund}`).join(" · ");
 // SAGT DIE SEITE ERST IM AKT „NEU LADEN“ (rein, beide Wege der Tür: `/tausch` mit Texten und der Zug am Kopf der Welt): mit dem Wort des
 // Rufers, für die Folge (die Linie), auf dem Weg zurück oder nach dem Selbst-Laden der Seite lädt die Tür kalt („kalt“); sonst fällt der
@@ -513,6 +523,8 @@ function zugKaltSelbsttest(mutante = null) {
     const FE = dienFehlt({ dateien: [KL], texte: TB, baum: (p) => baumT[p] || null, welt: () => null });
     if (FE.map((x) => `${x.buch}>${x.bauer}`).join() !== `${KL}>${BA}`) f.push(`nur die stamm-Datei: der Rufer nennt ${JSON.stringify(FE)} — Soll ${KL} braucht ${BA}`); // prettier-ignore
     for (const [was, o] of [["Baum = Welt", { dateien: [KL], welt: (p) => baumT[p] || null }], ["im Zug", { dateien: [KL, BA], welt: () => null }]]) if (dienFehlt({ texte: TB, baum: (p) => baumT[p] || null, ...o }).length) f.push(`der Bauer heißt fehlend: ${was}`); // prettier-ignore
+    const DL = dienLeser([BA], { [KL]: TB[KL], "stamm/stumm.js": "export const a = 1;", [BA]: TB[BA] }, mutante === "fremd" ? "ohne" : null);
+    if (DL.map((x) => `${x.buch}>${x.bauer}`).join() !== `${KL}>${BA}`) f.push(`nur der Bauer: sein Leser ${JSON.stringify(DL)} — Soll ${KL} reist mit`); // prettier-ignore
     // der Nerv: ohne Wort feuert er, mit Wort, als Rückweg eines gefallenen Zugs, nach dem Selbst-Laden der Seite und für die Folge schweigt er
     if (!kaltOhneWortNerv({ kalt: "x", autor: "platz2" })) f.push("der Nerv schweigt an einer kalten Ladung ohne Wort");
     for (const o of [{ wort: true }, { faellt: "y" }, { selbst: true }, { zurueck: true }, { autor: "folge" }, { kalt: null }]) if (kaltOhneWortNerv({ kalt: "x", autor: "platz2", ...o })) f.push(`der Nerv feuert bei ${JSON.stringify(o)}`); // prettier-ignore
@@ -619,5 +631,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, dienUmschrift, dienFehlt, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, dienUmschrift, dienFehlt, dienLeser, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore
