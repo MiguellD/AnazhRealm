@@ -556,6 +556,33 @@ function build(p,naehe=1){const D=derive(p),wt=0.14,sb=p.schachtB,st=p.schachtT,
   const G={};for(const k in S)G[k]=new Float64Array(S[k]);return G;}
 // LEHREN — je Lehre Name, Soll (das Band), Ist, ok (pass), Stufe (pass · warn · fail)
 function lehren(p){return evalLehren(p).map(({L,v,st})=>({name:L.id,soll:L.band,ist:v,ok:st==='pass',stufe:st}));}
+// DIE FORM BEIM NAMEN (der Leser der Welt, fachwerk aufzugForm): Grundwerte, die Zeile der Form, dann die Kultur ihres Ausbaus (applyKultur)
+function form(name){
+  if(!PRESETS[name])throw new Error("fachwerk AUFZUG.form: keine Form "+name);
+  const p=Object.assign({},P,PRESETS[name]);
+  return Object.assign(p,CULTURES[p.kultur]);
+}
+// DER NERV DER FAHRT (Ratsche): wo die Kabine eine Fahrt SETZT, prüft er den Plan, den das Bild ohnehin rechnet — O(1), 7 Segmente. Jede
+// Fahrt endet in Ruhe bündig an der Schwelle (Peters 1995: Ruhe zu Ruhe; Soll ≤ 5 mm, EN 81-20 5.12.1.1.1 Haltegenauigkeit ± 10 mm)
+// und die Tür bleibt in der Fahrt zu (abschluss.md Befund 3). Still (null) bis zum Bruch, dann der Satz für `_bruchMelden`.
+function fahrtHaelt(pl,y1,tuer01){
+  const e=planEval(pl,pl.T),dy=Math.abs(e.y-y1);
+  if(!(dy<=0.005)||!(Math.abs(e.v)<=1e-6))
+    return "aufzug: die Fahrt endet nicht bündig in Ruhe — Schwelle "+y1+" m, Ende "+e.y+" m (|Δ| "+dy+" > 0,005), v "+e.v+" m/s · Täter fachwerk-core.js AUFZUG.planFahrt";
+  if(tuer01>0)return "aufzug: die Tür steht in der Fahrt "+tuer01+" offen (Soll 0) · Täter der Leser, der die Tür in der Fahrt öffnet";
+  return null;
+}
+// DER NERV DER MASCHINE (Ratsche): wo `aufzugTeile` Treibscheibe und Gegengewicht SETZT, prüft er die Werte, die `derive` ohnehin
+// rechnet — O(1). EN 81-20:2014 5.5.2.2.1: Treibscheibe D/d ≥ 40 für Stahlseile (Aramid 25, Riemen D ≥ minD); Gegengewicht =
+// Kabine + q·Q mit q 0,40–0,50 (Janovský 1999, Elevator Mechanical Design: Ausgleich 40–50 % der Nennlast).
+function maschineHaelt(D,P){
+  const t=D.trag,Dd=(2*t.rTreib)/t.d,K=TRAGK[t.art];
+  if(t.art==="riemen"?!(2*t.rTreib>=t.minD-1e-9):!(Dd>=K.minRatio-1e-9))
+    return "aufzug: die Treibscheibe ist zu klein — D "+(2*t.rTreib).toFixed(3)+" m, D/d "+Dd.toFixed(1)+" (Soll ≥ "+(K.minRatio||"minD "+t.minD)+", EN 81-20 5.5.2.2.1) · Täter fachwerk-core.js AUFZUG.derive rTreib";
+  const q=(D.mGgw-D.mKab)/P.nennlast;
+  if(!(q>=0.35-1e-6&&q<=0.6+1e-6))return "aufzug: das Gegengewicht gleicht "+(q*100).toFixed(0)+" % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
+  return null;
+}
 // KERN-ENDE
 
 // ── Ebenen ──
