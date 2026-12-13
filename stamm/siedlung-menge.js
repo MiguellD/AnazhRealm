@@ -1266,37 +1266,65 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // `freiAltM` (platz2 A79b): bis so weit trägt ein Urteil als Gedächtnis (die Rate fragt es neu); jenseits ist es leer und der Takt
 // fragt im selben Bild — zwei Schritte des Laufs (2 × 1 m): das Auge, das weiter kam, steht an einem anderen Ort (der Sprung).
 // Band: Nielsen 1993 (0,1 s gilt als sofort — wer neu im Blick ist, steht im Bild, in dem er es wurde).
-// `bodenSteig` (platz2 A79b) die Schranke der Steigung des Geländes (1,5 m/m = 56°; an der OMEN 12.12. stieg es 1,43 m/m zwischen zwei Proben), `bodenMinM` der kürzeste Schritt des Marschs,
+// `bodenSteig` (platz2 A79b, platz3 A79b) die Schranke der Steigung des Geländes (2,7 m/m = 70°: am Heim-Ort der Meister-Welt 12.12. stieg es 2,48–2,67 m/m zwischen zwei Proben, an der OMEN 1,43), `bodenMinM` der kürzeste Schritt des Marschs,
 // `bodenProben` seine Decke je Strahl (`sichtBoden`). Band: Hart 1996, Sphere Tracing — Schritt = Lücke / Lipschitz-Schranke.
-AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSteig: 1.5, bodenMinM: 0.5, bodenProben: 64 }); // prettier-ignore
+// `bodenFeinM` (platz3 A79b) der feinste Rücktritt, wo die Lücken zweier Proben unter der gemessenen Steigung nicht überlappen.
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.92, 0.5]), freiNeuM: 0.5, freiAltM: 2, freiMs: 0.45, bodenSteig: 2.7, bodenMinM: 0.5, bodenFeinM: 0.0625, bodenProben: 64 }); // prettier-ignore
 // DER STRAHL ÜBER DEN BODEN ALS MARSCH DER LÜCKE (rein, platz2 A79b; Hart 1996, Sphere Tracing: wer λ-Lipschitz ist, ändert sich
 // binnen Δ um höchstens λ·Δ): `H` trägt `getTerrainHeightAt`, `E` das Auge, (dx, dy, dz) der Strahl bis zum Ziel, `L` seine Länge
-// in der Ebene, `F` das Gesetz (SICHT). Die Lücke g = Strahl − Boden ändert sich je Meter um höchstens `bodenSteig` + |dy|/L —
-// der nächste Schritt ist g / dieser Schranke (mindestens `bodenMinM`, höchstens `bodenProben` Proben), vom ersten bis zum letzten
-// halben Meter. `aus` (frei) nimmt die steilste gemessene Steigung (`steil`) und die Zahl der Proben. → true (frei) · false
+// in der Ebene, `F` das Gesetz (SICHT). Die Lücke g = Strahl − Boden ändert sich je Meter um höchstens λ + |dy|/L — der nächste
+// Schritt ist g / dieser Schranke (mindestens `bodenMinM`, höchstens `bodenProben` Proben), vom ersten bis zum letzten halben
+// Meter. DIE SCHRANKE JE ABSCHNITT (platz3 A79b; Galin, Guérin, Paris, Peytavie 2020, Segment Tracing, CGF 39(2) 545–554: die
+// Lipschitz-Schranke gilt je Abschnitt des Strahls, nicht global): λ ist die steilste Steigung, die der Strahl bisher maß
+// (mindestens `bodenSteig`); überlappen die Lücken zweier Proben nicht (g₁ + g₂ < λ·Δ: dazwischen kann der Boden den Strahl
+// kreuzen), tritt der Marsch zurück — bis `bodenFeinM` —, außer der Schritt war von der Decke erzwungen und der Boden nicht steiler
+// als λ (`aus.weit`). Bleibt ein Schritt unbelegt, auf dem der Boden steiler als λ stieg, zählt `aus.offen` ihn. `aus` (frei)
+// nimmt die steilste gemessene Steigung (`steil`), Proben, Rücktritte (`rueck`), `offen` und `weit`. → true (frei) · false
 AnazhRealm.sichtBoden = function (H, E, dx, dy, dz, L, F, aus) {
-    const k = F.bodenSteig + Math.abs(dy) / L;
+    const q = Math.abs(dy) / L;
     const ende = Math.max(0.5, L - 0.5);
-    let [s, n, hv, sv] = [Math.min(0.5, L / 2), 0, 0, 0];
-    if (aus) [aus.steil, aus.proben] = [0, 0];
+    let [s, n, hv, sv, gv, lam, zw] = [Math.min(0.5, L / 2), 0, 0, 0, 0, F.bodenSteig, false];
+    if (aus) [aus.steil, aus.proben, aus.rueck, aus.offen, aus.weit] = [0, 0, 0, 0, 0];
     for (;;) {
         const t = s / L;
         const hh = H.getTerrainHeightAt(E.x + dx * t, E.z + dz * t);
-        if (aus && n > 0 && s > sv) aus.steil = Math.max(aus.steil, Math.abs(hh - hv) / (s - sv));
-        if (aus) aus.proben = ++n;
-        else n++;
+        n++;
+        if (aus) aus.proben = n;
         const g = E.y + dy * t - hh;
         if (g < 0) return false;
-        if (s >= ende || n >= F.bodenProben) return true;
-        [hv, sv] = [hh, s];
-        s = Math.min(ende, s + Math.max(F.bodenMinM, g / k, (ende - s) / Math.max(1, F.bodenProben - n)));
+        if (n > 1 && s > sv) {
+            const [d, sig] = [s - sv, Math.abs(hh - hv) / (s - sv)];
+            if (aus && sig > aus.steil) aus.steil = sig;
+            const steiler = sig > lam;
+            lam = Math.max(lam, sig);
+            if (gv + g < (lam + q) * d) {
+                if ((steiler || !zw) && d > F.bodenFeinM * 1.001 && n < F.bodenProben) {
+                    s = sv + Math.max(F.bodenFeinM, Math.min(d / 2, gv / (lam + q)));
+                    zw = F.bodenFeinM > gv / (lam + q);
+                    if (aus) aus.rueck++;
+                    continue;
+                }
+                if (aus) aus[steiler ? "offen" : "weit"]++;
+            }
+        }
+        if (s >= ende) return true;
+        if (n >= F.bodenProben) {
+            if (aus) aus.weit++;
+            return true;
+        }
+        [hv, sv, gv] = [hh, s, g];
+        const [frei, zwang] = [Math.max(F.bodenMinM, g / (lam + q)), (ende - s) / Math.max(1, F.bodenProben - n)];
+        zw = zwang > frei;
+        s = Math.min(ende, s + Math.max(frei, zwang));
     }
 };
-// DER NERV DES MARSCHS (die Ratsche, O(1) auf den Proben, die der Strahl ohnehin nahm): die Schritte gelten nur, solange das
-// Gelände steigt wie die Schranke sagt — zwei Proben steiler als `bodenSteig` heißen, ein Grat kann zwischen zwei Schritten liegen
+// DER NERV DES MARSCHS (die Ratsche, O(1) auf den Proben, die der Strahl ohnehin nahm; platz3 A79b): ein steiler Boden allein ist
+// kein Bruch — der Rücktritt belegt den Schritt, solange die Lücken überlappen. Er feuert, wo ein Schritt unbelegt blieb: am
+// feinsten Rücktritt (`bodenFeinM`) oder an der Decke überlappen die Lücken unter einer Steigung über λ noch nicht — dort kann
+// ein Grat übersprungen sein. Die Decke allein (`weit`, der Boden nicht steiler als λ) ist Budget, kein Bruch.
 AnazhRealm.sichtBodenNerv = function (aus, F) {
-    if (!aus || !(aus.steil > F.bodenSteig * 1.05)) return null;
-    return `der Boden steigt zwischen zwei Proben des Strahls ${aus.steil.toFixed(2)} m/m (Schwelle bodenSteig ${F.bodenSteig} m/m, Hart 1996: Schritt = Lücke / Schranke) — ein Grat kann übersprungen sein`; // prettier-ignore
+    if (!aus || !(aus.offen > 0)) return null;
+    return `${aus.offen} Schritt(e) des Strahls über den Boden blieben unbelegt (steilste Probe ${aus.steil.toFixed(2)} m/m über der Schranke ${F.bodenSteig} m/m, ${aus.proben} Proben, ${aus.rueck} Rücktritte bis ${F.bodenFeinM} m; Galin 2020: Schranke je Abschnitt, g₁ + g₂ ≥ λ·Δ) — ein Grat kann übersprungen sein`; // prettier-ignore
 };
 // DER TERM EINES BEWOHNERS (rein, platz2 A79b): was die Welt mit ihm im Bild tut — der Zähler (`_bewohnerGesehen`) zählt
 // „gezeigt“, die Schau (`schau --ziel leib`) nennt denselben Term: ungeboren (kein Leib) · drinnen · fern (außer dem Kreis der
@@ -1325,8 +1353,22 @@ AnazhRealm.sichtBodenSelbsttest = function (
     fall(B(grat, E, 40, -0.036, 0, 40, F, aus) === false, "sichtBoden: der Grat zwischen zwei Proben verdeckt nicht");
     fall(B(eben, E, 40, -0.036, 0, 40, F) === true, "sichtBoden: ebener Boden verdeckt");
     fall(B(eben, E, 200, 0, 0, 200, F, aus) === true && aus.proben <= F.bodenProben, "sichtBoden: der Strahl über 200 m Ebene nimmt mehr Proben als seine Decke"); // prettier-ignore
-    fall(N({ steil: 3 }, F) !== null, "sichtBodenNerv: eine Klippe zwischen zwei Proben schweigt");
-    fall(N({ steil: 0.4 }, F) === null, "sichtBodenNerv: ein Hang unter der Schranke feuert");
+    // der Hang am Heim-Platz (13.12.: 2,48–2,67 m/m an 6 −8): steiler als die Schranke, die Lücken überlappen — belegt, der Nerv schweigt
+    const hang = { getTerrainHeightAt: (x) => (x < 10 ? 0 : -2.6 * (x - 10)) };
+    const ah = {};
+    fall(B(hang, E, 40, 0, 0, 40, F, ah) === true && N(ah, F) === null, "sichtBodenNerv: ein belegter Hang über der Schranke feuert"); // prettier-ignore
+    // der Grat über einer Senke (2,6 m/m unter der Schranke, 0,46 m über dem Strahl breit): der belegte Schritt findet ihn an
+    // jedem Ort 21…30 m (37 von 37), der Schritt nach fester Schranke 1,5 m/m an 6 von 37
+    const kante = { getTerrainHeightAt: (x) => Math.max(-6, 2.2 - 2.6 * Math.abs(x - 23)) };
+    fall(B(kante, E, 40, 0, 0, 40, F) === false, "sichtBoden: die steile Kante hinter der Senke verdeckt nicht");
+    fall(N({ offen: 1, steil: 3, proben: 9, rueck: 2 }, F) !== null, "sichtBodenNerv: ein unbelegter Schritt schweigt"); // prettier-ignore
+    fall(N({ offen: 0, steil: 3, proben: 9, rueck: 2 }, F) === null, "sichtBodenNerv: ein belegter Strahl feuert"); // prettier-ignore
+    // die Kuppe (AASHTO 2011, Haltesichtweite: Auge 1,08 m, Ziel 0,60 m über der Fahrbahn): Parabel y = −c·(x − 60)² über 120 m —
+    // bei c = 2,6e-4 ragt sie 0,11 m über die Sichtlinie (verdeckt), bei c = 2,0e-4 bleibt sie 0,10 m darunter (frei)
+    const kuppe = (c) => ({ getTerrainHeightAt: (x) => -c * (x - 60) ** 2 });
+    const ak = (c) => ({ x: 0, y: 1.08 - c * 3600, z: 0 });
+    fall(B(kuppe(2.6e-4), ak(2.6e-4), 120, -0.48, 0, 120, F) === false, "sichtBoden: die Kuppe 0,11 m über der Sichtlinie (Ziel 0,60 m) verdeckt nicht"); // prettier-ignore
+    fall(B(kuppe(2.0e-4), ak(2.0e-4), 120, -0.48, 0, 120, F) === true, "sichtBoden: die Kuppe 0,10 m unter der Sichtlinie (Ziel 0,60 m) verdeckt"); // prettier-ignore
     const L = {};
     fall(T({}) === "ungeboren" && T({ leib: L, drinnen: true }) === "drinnen", "bewohnerTerm: ungeboren · drinnen");
     fall(T({ leib: L, kreis: false }) === "fern" && T({ leib: L, kreis: true }) === "gezeigt", "bewohnerTerm: fern · gezeigt"); // prettier-ignore
