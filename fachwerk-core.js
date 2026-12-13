@@ -12177,7 +12177,7 @@
         }
     }
 
-    // AUFZUG-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/aufzug/index.html WORTGLEICH, 22 Namen; geschrieben
+    // AUFZUG-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/aufzug/index.html WORTGLEICH, 28 Namen; geschrieben
     // von `werkbank entwurf einbau aufzug` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const AUFZUG = (function () {
@@ -12412,7 +12412,7 @@
           nennlast:630,etagen:6,geschossH:2.90,
           geschw:1.0,beschl:0.8,ruck:1.0,ausgleich:0.50,seilRate:95,daempfung:12,zuladung:35,rille:38,aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false,
           wand:'geschliffen',boden:'feinstein',decke:'spots',spiegel:'band',griff:'edel',tragmittel:'stahl',handlaufH:0.90,
-          kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton'};
+          kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton',epoche:6};
         const PRESETS={
           'Personenlift':{schachtB:1.80,schachtT:1.90,grube:1.45,kopf:3.75,kabB:1.10,kabT:1.40,kabH:2.25,tuerB:0.90,nennlast:630,etagen:6,geschossH:2.90,geschw:1.0,beschl:0.8,ruck:1.0,ausgleich:0.50,zuladung:35,kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
           'Panorama':{schachtB:2.20,schachtT:2.10,grube:1.50,kopf:3.85,kabB:1.50,kabT:1.45,kabH:2.35,tuerB:1.00,nennlast:1000,etagen:5,geschossH:3.60,geschw:1.0,beschl:0.7,ruck:0.8,ausgleich:0.50,zuladung:30,kultur:'Panorama',panelHex:0xc8ccd2,schachtStil:'glas',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
@@ -12464,15 +12464,69 @@
           {name:'durchlader',wert:P.durchlader,bereich:[false,true],quelle:'Portale vorn und hinten: die Rückwand des Schachts wird Türwand',haengt:'SCHACHT'},
           {name:'schachtStil',wert:P.schachtStil,bereich:['beton','glas'],quelle:'Werkstoff der Schachtwände (Panorama: Glas)',haengt:'SCHACHT'},
           {name:'panelHex',wert:P.panelHex,bereich:[0,0xffffff],quelle:'Farbe der Tableau-Paneele (sRGB)',haengt:'KABINE'},
+          {name:'epoche',wert:P.epoche,bereich:[0,6],quelle:'Stufe der Hebe-Technik (EPOCHE_GESETZ): die letzte, die bis zum Jahr des Orts begann',haengt:'Epoche (Jahr des Orts)'},
         ];
+        // DIE ZEIT-ACHSE DES AUFZUGS (A116, Schöpfer: „es gab aufzüge, lastaufzüge etc. einfach ganz andere technik“): die Stufen der
+        // Hebe-Technik sind Knoten der EINEN Kurve über das Jahr (samen-core `zeitAchse`, wie vehicle-core EPOCHE_GESETZ); die Stufe eines
+        // Orts ist die letzte, die bis zu seinem Jahr begann — nie eine jüngere Technik, nie kein Aufzug. Je Stufe: Antrieb, Tragmittel,
+        // Schacht (offen · holz · mauer · stahl), Kabine (plattform · kabine), ob Gegengewicht, Puffer, Schachttür, Treibscheibe tragen, und
+        // `stoff`: welcher Werkstoff der Stufe an die Stelle des heutigen tritt (der Wirt nennt die Töne). Quellen: Vitruv, De architectura
+        // X.2 (≈ 25 v. Chr., Polyspastos: 3 Seile × 5 Rollen × 4 Mann ≈ 3 t) · Tretradkran ab dem 13. Jh. (2–3 t, Last der Schiffsfracht) ·
+        // Armstrong 1846 (hydraulischer Lastaufzug, Wasserdruck) · Otis 1853 (Fangvorrichtung, Dampf; Haughwout 1857 die erste Personenkabine)
+        // · Siemens 1880 (elektrischer Aufzug, Mannheim) · Otis 1903 (getriebelose Treibscheibe, Beaver Building) · Kone 1996 (ohne Maschinenraum).
+        const ALT_HOLZ={rahmen:'holz',schiene:'holz',blech:'holz',boden:'holz',alu:'holz',antrieb:'holz',seil:'hanf',beton:'holz',gewicht:'eisen',platte:'eisen'};
+        const EPOCHE_GESETZ=[
+          {id:'flaschenzug',jahr:-25,lab:'Ladebalken mit Flaschenzug und Haspel',antrieb:'haspel',tragmittel:'hanf',schacht:'offen',kabine:'plattform',ggw:false,puffer:false,tuer:false,treib:false,stoff:ALT_HOLZ,quelle:'Vitruv, De architectura X.2 (≈ 25 v. Chr.)'},
+          {id:'tretrad',jahr:1220,lab:'Holzgerüst mit Tretrad und Hanfseil',antrieb:'tretrad',tragmittel:'hanf',schacht:'holz',kabine:'plattform',ggw:false,puffer:false,tuer:false,treib:false,stoff:ALT_HOLZ,quelle:'Tretradkran ab dem 13. Jh., 2–3 t'},
+          {id:'hydraulik',jahr:1846,lab:'Lastaufzug mit Wasserdruck, Eisen und Drahtseil',antrieb:'hydraulik',tragmittel:'draht',schacht:'holz',kabine:'plattform',ggw:true,puffer:false,tuer:false,treib:false,stoff:{rahmen:'holz',schiene:'eisen',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',beton:'holz',gewicht:'eisen',platte:'eisen'},quelle:'Armstrong 1846, hydraulischer Lastaufzug'},
+          {id:'fang',jahr:1853,lab:'Dampfaufzug mit Fangvorrichtung und Holzkabine',antrieb:'dampf',tragmittel:'draht',schacht:'holz',kabine:'kabine',ggw:true,puffer:false,tuer:false,treib:false,stoff:{rahmen:'eisen',schiene:'holz',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',beton:'holz',gewicht:'eisen',platte:'eisen'},quelle:'Otis 1853, Fangvorrichtung (Haughwout 1857)'},
+          {id:'elektrisch',jahr:1880,lab:'elektrischer Trommelaufzug im eisernen Gitterschacht',antrieb:'elektro',tragmittel:'draht',schacht:'gitter',kabine:'kabine',ggw:true,puffer:false,tuer:true,treib:false,stoff:{rahmen:'eisen',schiene:'eisen',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',schachtwand:'ziegel',schachtglas:'ziegel',beton:'ziegel',gewicht:'eisen',platte:'eisen'},quelle:'Siemens 1880, Mannheim'},
+          {id:'treibscheibe',jahr:1903,lab:'Treibscheibe getriebelos, Stahl und Puffer',antrieb:'treibscheibe',tragmittel:'stahl',schacht:'mauer',kabine:'kabine',ggw:true,puffer:true,tuer:true,treib:true,stoff:{blech:'holz',schachtwand:'ziegel',schachtglas:'ziegel'},quelle:'Otis 1903, getriebelose Treibscheibe'},
+          {id:'maschinenraumlos',jahr:1996,lab:'maschinenraumlos, Stahl, Glas und Edelstahl',antrieb:'mrl',tragmittel:'stahl',schacht:'stahl',kabine:'kabine',ggw:true,puffer:true,tuer:true,treib:true,stoff:{},quelle:'Kone 1996, MonoSpace'},
+        ];
+        const EPOCHE_JAHRE=EPOCHE_GESETZ.map(E=>E.jahr);
+        function epocheAusJahr(jahr){const S=globalThis.__samenCore;
+          if(!S||!S.zeitAchse)throw new Error("aufzug: die Achse der Zeit liest den Samen-Kern (samen-core.js `zeitAchse`, lädt vor jedem Kern)");
+          return S.zeitAchse(EPOCHE_JAHRE,jahr);}
+        // die Stufe des Reglers: ganzzahlig abgerundet (die letzte begonnene), ohne Regler die heutige
+        function epocheStufe(p){const n=EPOCHE_GESETZ.length,e=p&&isFinite(p.epoche)?p.epoche:n-1;return EPOCHE_GESETZ[Math.max(0,Math.min(n-1,Math.floor(e+1e-9)))];}
+        // DER NERV DER ZEIT (Ratsche): wo der Ort die Stufe seines Aufzugs SETZT, prüft er O(1), dass die Technik nicht jünger ist als das
+        // Jahr des Orts (Schwelle Δ > 0 a, die Jahre der Quellen oben) und dass eine Stufe steht (nie kein Aufzug). Still (null) bis zum Bruch.
+        function epocheHaelt(E,jahr){
+          if(!E)return "aufzug: der Ort im Jahr "+jahr+" bekommt keine Stufe der Hebe-Technik (Soll: immer die seiner Zeit) · Täter fachwerk-core.js ortAusstattung";
+          if(isFinite(jahr)&&E.jahr>jahr)return "aufzug: die Technik "+E.id+" ("+E.jahr+") ist jünger als ihr Ort ("+jahr+", Δ "+(E.jahr-jahr)+" a > 0; "+E.quelle+") · Täter fachwerk-core.js ortAusstattung";
+          return null;}
         // BUILD — die Gestalt des Schachtturms in Schichten vom Gerüst zur Haut: grube · schacht (Wände) · front (Türwand um die Portale, beim
         // Durchlader auch hinten) · lobby (Platte, Rückwand) · stele (Ruftableau) · zarge (Zargen, Sturz, Schwelle). Je Schicht ein Float64Array
         // von Quadern [cx,cy,cz, hx,hy,hz] (Mitte, halbe Kanten in m) — die Seite zeichnet aus genau diesen Zahlen (Bq). Unter naehe 0,3 fallen
         // Stelen und Zargen: aus der Ferne liest sich das Portal als Lücke im Band der Frontwand.
         function build(p,naehe=1){const D=derive(p),wt=0.14,sb=p.schachtB,st=p.schachtT,Ht=D.Ht,gb=p.grube,tE=D.tEff,tH=D.tH,n=p.etagen;
-          const S={grube:[],schacht:[],front:[],lobby:[],stele:[],zarge:[]},q=(a,...v)=>{a.push(...v);};
+          const S={grube:[],schacht:[],front:[],lobby:[],stele:[],zarge:[],hebe:[],gitter:[],haus:[]},q=(a,...v)=>{a.push(...v);};
+          const E=epocheStufe(p),wand=E.schacht==='mauer'||E.schacht==='stahl';
           q(S.grube,0,-gb-0.10,0,sb/2+wt+0.02,0.10,st/2+wt+0.02);                                    // Grubenboden
           const cy=(Ht-gb)/2,hy=(Ht+gb)/2;
+          // DIE HEBE-TECHNIK DER STUFE (EPOCHE_GESETZ): Ladebalken + Haspel · Tretrad am Bock · eiserner Wasserkasten + Kolben · Trommelwinde
+          // · Kesselhaus mit Esse der Dampfmaschine · Maschinenhaus aus Ziegel über der Treibscheibe — je Stufe eine eigene Silhouette
+          if(E.antrieb==='haspel'||E.antrieb==='tretrad'){q(S.hebe,0,Ht+0.15,0.55,0.12,0.12,st/2+0.55);  // Ladebalken, 0,55 m über die Front
+            q(S.hebe,0,Ht-0.10,st/2+0.95,0.06,0.25,0.06);}                                               // Rolle am Balkenkopf
+          if(E.antrieb==='haspel'){q(S.hebe,0,Ht+0.55,-st/4,sb/2,0.14,0.14);                             // Haspel-Welle
+            q(S.hebe,-(sb/2+0.05),Ht+0.55,-st/4,0.04,0.40,0.04);q(S.hebe,(sb/2+0.05),Ht+0.55,-st/4,0.04,0.40,0.04);}  // Kurbeln
+          // Tretrad Ø 4,4 m, 1,17 m breit (Harwich-Kran, Wikipedia 2024: Ø 4,88 m × 1,17 m; Band 4–5 m) auf eigenem Bock neben dem Schacht
+          if(E.antrieb==='tretrad'){const r=2.2,yc=Ht+r+0.30,xc=-(sb/2+0.70),N=naehe>=0.3?24:10,sg=r*Math.PI/N,xa=sb/2+0.20;
+            for(let k=0;k<N;k++){const a=k*2*Math.PI/N;q(S.hebe,xc,yc+r*Math.sin(a),r*Math.cos(a),0.585,sg,sg);}
+            q(S.hebe,xc,yc,0,0.05,r,0.06);q(S.hebe,xc,yc,0,0.05,0.06,r);                                 // Speichen
+            q(S.hebe,(xc+xa)/2,yc,0,(xa-xc)/2,0.10,0.10);                                               // Welle über den Schacht
+            q(S.hebe,xc,yc/2,r*0.7,0.09,yc/2,0.09);q(S.hebe,xc,yc/2,-r*0.7,0.09,yc/2,0.09);}             // Bock vom Boden
+          if(E.antrieb==='hydraulik'){q(S.hebe,0,Ht+1.00,0,sb/2+0.45,0.80,st/2+0.45);q(S.hebe,0,(-gb-0.2)/2,0,0.11,(gb+0.2)/2,0.11);}  // Wasserkasten · Kolben
+          if(E.antrieb==='dampf'||E.antrieb==='elektro')q(S.hebe,0,Ht+0.45,-st/4,sb/2*0.8,0.28,0.28);     // Trommelwinde am Kopf
+          if(E.antrieb==='dampf'){const xk=-(sb/2+wt+1.40);q(S.haus,xk,1.10,0,1.20,1.10,1.20);           // Kesselhaus der Dampfmaschine
+            q(S.haus,xk-0.70,(Ht+3.0)/2,-0.70,0.30,(Ht+3.0)/2,0.30);}                                    // Esse 3 m über den Kopf
+          if(E.antrieb==='treibscheibe')q(S.haus,0,Ht+1.30,0,sb/2+wt+0.20,1.30,st/2+wt+0.20);           // Maschinenhaus über dem Schacht
+          // der eiserne Gitterschacht (Stäbe alle 0,22 m, die Front nur neben dem Portal): durch ihn liest man Kabine und Seile
+          if(E.schacht==='gitter'){const g=naehe>=0.3?0.22:0.44,gs=0.02,zf=st/2+0.03,xf=sb/2+0.03;
+            for(let x=-sb/2;x<=sb/2+1e-6;x+=g){if(!D.durch)q(S.gitter,x,cy,-zf,gs,hy,gs);if(Math.abs(x)>tE/2+0.10)q(S.gitter,x,cy,zf,gs,hy,gs);}
+            for(let z=-st/2;z<=st/2+1e-6;z+=g){q(S.gitter,-xf,cy,z,gs,hy,gs);q(S.gitter,xf,cy,z,gs,hy,gs);}}
+          if(wand){
           q(S.schacht,-(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);q(S.schacht,(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);  // Wand links · rechts
           if(!D.durch)q(S.schacht,0,cy,-(st/2+wt/2),sb/2,hy,wt/2);                                     // Wand hinten (geschlossen)
           const zF=st/2+wt/2,ws=sb/2-(tE/2+0.10);
@@ -12480,11 +12534,11 @@
             f(0,(-gb)/2,sb/2,gb/2);                                                                    // unter EG
             for(let i=0;i<n;i++){const y=D.floors[i],yA=y+tH+0.10,yB=(i<n-1)?D.floors[i+1]:Ht;
               if(yB-yA>0.02)f(0,(yA+yB)/2,sb/2,(yB-yA)/2);                                            // Band über dem Portal
-              if(ws>0.02){f(-(tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);f((tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);}}}
+              if(ws>0.02){f(-(tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);f((tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);}}}}
           for(let i=0;i<n;i++){const y=D.floors[i],wh=(i<n-1)?(p.geschossH-0.10)/2:1.35;
-            q(S.lobby,0,y-0.09,st/2+wt+1.30,sb/2+1.5,0.09,1.30);q(S.lobby,0,y+wh,st/2+wt+2.64,sb/2+1.5,wh,0.04);  // Platte · Rückwand
-            if(naehe>=0.3)q(S.stele,tE/2+0.55,y+0.55,st/2+wt+0.30,0.05,0.55,0.05);
-            if(naehe>=0.3)for(const sd of(D.durch?[1,-1]:[1])){const zf=sd*(st/2+0.02);
+            q(S.lobby,0,y-0.09,st/2+wt+1.30,sb/2+1.5,0.09,1.30);if(E.tuer)q(S.lobby,0,y+wh,st/2+wt+2.64,sb/2+1.5,wh,0.04);  // Platte · Rückwand
+            if(naehe>=0.3&&E.tuer)q(S.stele,tE/2+0.55,y+0.55,st/2+wt+0.30,0.05,0.55,0.05);             // Ruftaster erst mit Strom
+            if(naehe>=0.3&&wand)for(const sd of(D.durch?[1,-1]:[1])){const zf=sd*(st/2+0.02);
               q(S.zarge,-(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06);q(S.zarge,(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06);
               q(S.zarge,0,y+tH+0.05,zf,tE/2+0.10,0.05,0.06);q(S.zarge,0,y-0.012,sd*(st/2-0.02),tE/2+0.15,0.012,0.09);}}
           const G={};for(const k in S)G[k]=new Float64Array(S[k]);return G;}
@@ -12517,7 +12571,7 @@
           if(!(q>=0.35-1e-6&&q<=0.6+1e-6))return "aufzug: das Gegengewicht gleicht "+(q*100).toFixed(0)+" % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
           return null;
         }
-        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, PARAMETER, build, lehren, form, fahrtHaelt, maschineHaelt };
+        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, PARAMETER, ALT_HOLZ, EPOCHE_GESETZ, EPOCHE_JAHRE, epocheAusJahr, epocheStufe, epocheHaelt, build, lehren, form, fahrtHaelt, maschineHaelt };
     })();
     // AUFZUG-ENDE
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle
@@ -13780,8 +13834,21 @@
     // Haltestellen (Bit 3–7) und Geschosshöhe in cm (ab Bit 8), gepackt von `aufzugGestaltAmHaus`; die Gestalten 1..6 des
     // Studios bleiben die sechs Formen des Entwurfs. Die Kabine hält so an JEDEM Geschoss des Hauses (Barney 2003: ein Halt je
     // Geschoss), ihre Bündigkeit prüft derselbe Nerv `fahrtHaelt` (EN 81-20:2014 ±10 mm, Kern 5 mm).
-    function aufzugGestaltAmHaus(form, etagen, geschossH) {
-        return ((form & 7) | ((etagen & 31) << 3) | (Math.round(geschossH * 100) << 8)) >>> 0;
+    // DIE STUFE AM ORT: `epocheAusJahr` (die Zeit-Achse des Kerns, samen-core `zeitAchse`) abgerundet ist die letzte Stufe, die bis
+    // zum Jahr begann; ohne Jahr die heutige. Hier SETZT der Ort die Stufe — der Nerv `epocheHaelt` (Ratsche, O(1)) hält still,
+    // solange die Technik nicht jünger ist als der Ort, und wirft den Bruch laut mit Ort, Wert und Schwelle (Δ > 0 a), wie
+    // `aufzugStoffHaelt` in aufzugTeile.
+    function aufzugEpocheAmOrt(jahr) {
+        var n = AUFZUG.EPOCHE_GESETZ.length,
+            s = isFinite(jahr) ? Math.max(0, Math.min(n - 1, Math.floor(AUFZUG.epocheAusJahr(jahr) + 1e-9))) : n - 1,
+            bruch = AUFZUG.epocheHaelt(AUFZUG.EPOCHE_GESETZ[s], isFinite(jahr) ? jahr : NaN);
+        if (bruch) throw new Error("fachwerk ortAusstattung: " + bruch);
+        return s;
+    }
+    // Bit 17–19 trägt die Stufe der Hebe-Technik + 1 (AUFZUG.EPOCHE_GESETZ, 0 = ohne Stufe: die heutige), aus dem Jahr des Orts
+    function aufzugGestaltAmHaus(form, etagen, geschossH, stufe) {
+        var e = stufe == null ? 0 : ((stufe | 0) + 1) & 7;
+        return ((form & 7) | ((etagen & 31) << 3) | (Math.min(511, Math.round(geschossH * 100)) << 8) | (e << 17)) >>> 0;
     }
     function aufzugMass(gestalt) {
         var namen = Object.keys(AUFZUG.PRESETS),
@@ -13790,7 +13857,8 @@
             f = haus ? g & 7 : g,
             nm = namen[((((f | 0) - 1) % namen.length) + namen.length) % namen.length],
             P = AUFZUG.form(nm);
-        if (haus) P = Object.assign({}, P, { etagen: Math.max(2, (g >>> 3) & 31), geschossH: Math.max(2.4, (g >>> 8) / 100) });
+        if (haus) P = Object.assign({}, P, { etagen: Math.max(2, (g >>> 3) & 31), geschossH: Math.max(2.4, ((g >>> 8) & 511) / 100) });
+        if ((g >>> 17) & 7) P = Object.assign({}, P, { epoche: ((g >>> 17) & 7) - 1 });
         return { name: nm, P: P, D: AUFZUG.derive(P), haus: haus };
     }
     // DIE TEILE DES AUFZUGS (EINE Form für Bau, Wurf und Hülle lesen DIESELBEN Zahlen des Kerns): der Schacht aus Beton (Grube,
@@ -13818,6 +13886,42 @@
         // die Vorräume: glatter Sichtbeton, matt wie alle Teile (Rolle `stahl` ohne Mineral-Karte und ohne Alterung) — Putz trüge Tünche und Flecken
         vorraum: { rolle: "stahl", hex: 0x7e858f, albedo: [0.18, 0.35] }, // die Platte des Vorraums (`beton` 0x353c46, rau 0,92)
         vorwand: { rolle: "stahl", hex: 0x88919b, albedo: [0.18, 0.35] }, // die Rückwand des Vorraums (`betonH` 0x3f4854, rau 0,90)
+        // die Haut des Schachts: Glas wie im Entwurf (Wand und Front `schacht` 0x2a3340 zu 12 %, Stil „glas“ `glasS` 0x24404c zu 16 %)
+        schachtwand: { rolle: "glas", hex: 0x717b89 },
+        schachtglas: { rolle: "glas", hex: 0x698994 },
+        // die Stoffe der früheren Stufen (AUFZUG.EPOCHE_GESETZ `stoff`): verwittertes Eichenholz des Gerüsts, der Plattform und
+        // der Haspel · das Hanfseil · Schmiede- und Gusseisen · der Ziegel des gemauerten Schachts (Albedo 0,20–0,40, Oke 1987 Tab. 1.1)
+        holz: { rolle: "holz", hex: 0x8a6a4a },
+        hanf: { rolle: "holz", hex: 0xb8a27a },
+        eisen: { rolle: "stahl", hex: 0x4a4c50 },
+        ziegel: { rolle: "stein", hex: 0xb4705a, albedo: [0.2, 0.4] },
+    };
+    // DER STOFF JE SCHICHT VON AUFZUG.build (der Entwurf `buildLobbys` · `buildLanding`: grube M.beton · Wand und Front M.schacht
+    // bzw. M.glasS · Platte M.beton, Rückwand M.betonH · Stele M.edel · Zarge, Sturz M.edel, Schwelle M.alu) — j die Nummer der
+    // Kiste in ihrer Schicht. Die Platte vor der Tür trägt ≥ 1,50 × 1,50 m Bewegungsfläche (DIN 18040-1:2010, DGUV 215-112 Kap. 7)
+    var AUFZUG_SCHICHT = {
+        grube: "beton",
+        schacht: function (j, P) {
+            return P.schachtStil === "glas" ? "schachtglas" : "schachtwand";
+        },
+        front: function (j, P) {
+            return P.schachtStil === "glas" ? "schachtglas" : "schachtwand";
+        },
+        lobby: function (j) {
+            return j % 2 ? "vorwand" : "vorraum";
+        },
+        stele: "blech",
+        zarge: function (j) {
+            return j % 4 === 3 ? "alu" : "blech";
+        },
+        // die Hebe-Technik der Stufe (Ladebalken, Haspel, Tretrad aus Holz; Wasserkasten und Trommelwinde aus Eisen)
+        hebe: function (j, P) {
+            var a = AUFZUG.epocheStufe(P).antrieb;
+            return a === "dampf" || a === "elektro" || a === "hydraulik" ? "eisen" : "holz";
+        },
+        // der Gitterschacht der Stufe 1880 (Eisenstäbe) · Kesselhaus, Esse und Maschinenhaus (Ziegel)
+        gitter: "eisen",
+        haus: "ziegel",
     };
     // DER NERV DER STOFFE (Ratsche): wo `aufzugTeile` den Ton eines Stoffs SETZT (einmal je Stoff und Bau), liest er die Albedo, die
     // `_linHex` ohnehin rechnet (Y nach ITU-R BT.709) — O(1). Ein Hex, das linear gemeint war und als sRGB steht, linearisiert doppelt:
@@ -13833,11 +13937,16 @@
         var P = m.P,
             D = m.D,
             T = [],
-            ton = {};
+            ton = {},
+            // DIE STUFE DER HEBE-TECHNIK (AUFZUG.EPOCHE_GESETZ aus dem Jahr des Orts): sie nennt, welcher Stoff ihrer Zeit an die
+            // Stelle des heutigen tritt und welche Teile es gab (Gegengewicht, Puffer, Treibscheibe, Schachttür, Kabine)
+            E = AUFZUG.epocheStufe(P),
+            wand = E.schacht === "mauer" || E.schacht === "stahl";
         var zug = null; // das bewegte Teil (`aufzugTeilMatrix`), das die folgenden Kisten trägt; null = steht
         var eb = "rahmen"; // die Ebene des Entwurfs (AUFZUG_EBENEN), in der die folgenden Kisten liegen
         var kiste = function (x0, x1, y0, y1, z0, z1, stoff) {
             if (!(x1 > x0 && y1 > y0 && z1 > z0)) return;
+            stoff = E.stoff[stoff] || stoff;
             var S = AUFZUG_STOFF[stoff];
             if (!S) throw new Error("fachwerk aufzugTeile: Stoff ohne Zeile in AUFZUG_STOFF: " + stoff);
             if (!ton[stoff]) {
@@ -13853,18 +13962,37 @@
             p = 0.1,
             y0 = -P.grube,
             yD = D.Ht;
-        // der Schacht als GERÜST wie im Entwurf (buildFrame: Eckpfosten, Ringe an Grube, je Haltestelle und am Kopf; die Haut
-        // dort 12 % deckend, „Schacht massiv“ aus) — durch ihn lesen Kabine, Seile, Gewicht; auf der Grube die Sohle
-        // DIE GRUBE ein Betontrog unter der untersten Haltestelle (EN 81-20:2014 5.2.5), sein Fundament frostfrei unter dem
-        // Gelände (DIN 1054: ≥ 0,8 m) — 1,2 m unter der Sohle trägt den Schacht auch, wo das Gelände unter dem Boden des Hauses fällt
-        var yF = y0 - w - 1.2;
-        kiste(-sB - w, sB + w, yF, y0, -sT - w, sT + w, "beton");
-        kiste(-sB - w, -sB, y0, -0.02, -sT - w, sT + w, "beton");
-        kiste(sB, sB + w, y0, -0.02, -sT - w, sT + w, "beton");
-        kiste(-sB, sB, y0, -0.02, -sT - w, -sT, "beton");
-        kiste(-sB, sB, y0, -0.02, sT, sT + w, "beton");
+        // DIE HAUT DES ENTWURFS kommt aus seinem Kern (AUFZUG.build(p, naehe): grube · schacht · front · lobby · stele · zarge,
+        // je Kiste [cx, cy, cz, hx, hy, hz]); die Nähe ist die Stufe (fein 1, mittel 0: Stele und Zarge fallen unter 0,3), Stoff
+        // und Ebene je Schicht nennt AUFZUG_SCHICHT — der Wirt zeichnet sie, er rechnet sie nicht nach
+        var G = AUFZUG.build(P, fein ? 1 : 0);
+        var schicht = function (name, i0, i1) {
+            var L = G[name],
+                Z = AUFZUG_SCHICHT[name];
+            for (var i = 0; i + 5 < L.length; i += 6) {
+                var j = i / 6,
+                    st = typeof Z === "function" ? Z(j, P) : Z;
+                if (j < (i0 || 0) || (i1 != null && j >= i1)) continue;
+                kiste(L[i] - L[i + 3], L[i] + L[i + 3], L[i + 1] - L[i + 4], L[i + 1] + L[i + 4], L[i + 2] - L[i + 5], L[i + 2] + L[i + 5], st); // prettier-ignore
+            }
+        };
+        // der Schacht als GERÜST wie im Entwurf (buildFrame: Eckpfosten, Ringe an Grube, je Haltestelle und am Kopf), die Wände
+        // und die Front als Glas (der Entwurf: Haut 12 % deckend, „Schacht massiv“ aus) — durch sie lesen Kabine, Seile, Gewicht.
+        // DIE GRUBE der Grubenboden des Entwurfs (EN 81-20:2014 5.2.5); das FUNDAMENT darunter trägt nur die Welt — frostfrei
+        // unter dem Gelände (DIN 1054: ≥ 0,8 m), 1,2 m trägt den Schacht auch, wo das Gelände unter dem Boden des Hauses fällt
+        eb = "haut";
+        schicht("grube");
+        schicht("schacht");
+        schicht("front");
+        schicht("hebe");
+        schicht("gitter");
+        schicht("haus");
+        eb = "rahmen";
+        if (wand) kiste(-sB - w, sB + w, y0 - w - 1.2, y0 - w, -sT - w, sT + w, "beton");
+        // der offene Galgen (Stufe Flaschenzug) steht nur auf seinen zwei hinteren Pfosten, die Front bleibt frei
         [-1, 1].forEach(function (sx) {
             [-1, 1].forEach(function (sz) {
+                if (E.schacht === "offen" && sz > 0) return;
                 kiste(sx > 0 ? sB : -sB - p, sx > 0 ? sB + p : -sB, y0, yD + p, sz > 0 ? sT : -sT - p, sz > 0 ? sT + p : -sT, "rahmen");
             });
         });
@@ -13874,8 +14002,9 @@
             kiste(-sB - p, -sB, y - p, y, -sT, sT, "rahmen");
             kiste(sB, sB + p, y - p, y, -sT, sT, "rahmen");
         };
-        ring(y0 + p);
-        if (fein)
+        // der Ring am Grubenboden liegt unter dem Gelände: nur die feine Stufe zeichnet ihn (Stufe 1 624 -> 576 von 620 Dreiecken)
+        if (fein) ring(y0 + p);
+        if (fein && E.schacht !== "offen")
             D.floors.forEach(function (yf) {
                 ring(yf - 0.03);
             });
@@ -13895,10 +14024,11 @@
             gz = D.seit ? D.zK : D.zG,
             gHx = D.seit ? D.ggwT / 2 : D.gw / 2,
             gHz = D.seit ? D.gw / 2 : D.ggwT / 2;
-        [-1, 1].forEach(function (s) {
-            if (D.seit) kiste(gx - 0.03, gx + 0.03, y0, yD - 0.15, gz + s * (gHz + 0.07) - 0.03, gz + s * (gHz + 0.07) + 0.03, "schiene");
-            else kiste(gx + s * D.xg - 0.03, gx + s * D.xg + 0.03, y0, yD - 0.15, gz - 0.03, gz + 0.03, "schiene");
-        });
+        if (E.ggw)
+            [-1, 1].forEach(function (s) {
+                if (D.seit) kiste(gx - 0.03, gx + 0.03, y0, yD - 0.15, gz + s * (gHz + 0.07) - 0.03, gz + s * (gHz + 0.07) + 0.03, "schiene");
+                else kiste(gx + s * D.xg - 0.03, gx + s * D.xg + 0.03, y0, yD - 0.15, gz - 0.03, gz + 0.03, "schiene");
+            });
         // die Kabine an der untersten Haltestelle: Boden, Decke, Rück- und Seitenwände, die Front mit der Tür (zu), der Fangrahmen
         var kx = D.kbEx / 2,
             z0 = D.zK - P.kabT / 2,
@@ -13908,7 +14038,16 @@
         zug = "aufzugKabine";
         eb = "kabine";
         kiste(-kx, kx, -0.12, 0, z0, z1, "boden");
-        if (!fein) kiste(-kx, kx, 0, kH + 0.1, z0, z1, "blech"); // mittel: die Kabine EIN Kasten
+        if (E.kabine === "plattform") {
+            // die PLATTFORM der frühen Stufen: Bohlen und ein Geländer 1,0 m an drei Seiten, die Ladeseite offen
+            kiste(-kx, kx, 0.95, 1.0, z0, z0 + 0.05, "rahmen");
+            kiste(-kx, -kx + 0.05, 0.95, 1.0, z0, z1, "rahmen");
+            kiste(kx - 0.05, kx, 0.95, 1.0, z0, z1, "rahmen");
+            [-1, 1].forEach(function (sx) {
+                kiste(sx * kx - 0.03, sx * kx + 0.03, 0, 0.95, z0, z0 + 0.06, "rahmen");
+                kiste(sx * kx - 0.03, sx * kx + 0.03, 0, 0.95, z1 - 0.06, z1, "rahmen");
+            });
+        } else if (!fein) kiste(-kx, kx, 0, kH + 0.1, z0, z1, "blech"); // mittel: die Kabine EIN Kasten
         else {
         kiste(-kx, kx, kH, kH + 0.1, z0, z1, "rahmen");
         kiste(-kx, kx, 0, kH, z0, z0 + 0.04, "blech");
@@ -13934,6 +14073,7 @@
             yGu = Math.max(y0 + D.bufH + 0.3, yGo - D.ggwH);
         zug = "aufzugGewicht";
         eb = "baukoerper";
+        if (E.ggw) {
         kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGo - 0.08, yGo, gz - gHz - 0.02, gz + gHz + 0.02, "rahmen");
         kiste(gx - gHx - 0.03, gx + gHx + 0.03, yGu, yGu + 0.08, gz - gHz - 0.02, gz + gHz + 0.02, "rahmen");
         if (fein) {
@@ -13941,16 +14081,21 @@
                 hP = (yGo - yGu - 0.16) / nP;
             for (var i = 0; i < nP; i++) kiste(gx - gHx, gx + gHx, yGu + 0.08 + i * hP + 0.004, yGu + 0.08 + (i + 1) * hP - 0.004, gz - gHz, gz + gHz, "platte");
         } else kiste(gx - gHx, gx + gHx, yGu + 0.08, yGo - 0.08, gz - gHz, gz + gHz, "gewicht");
+        }
         zug = null;
-        // die Puffer in der Grube unter Kabine und Gewicht
-        kiste(-0.08, 0.08, y0, y0 + D.bufH + 0.2, D.zK - 0.08, D.zK + 0.08, "puffer");
-        kiste(gx - 0.07, gx + 0.07, y0, y0 + D.bufH + 0.2, gz - 0.07, gz + 0.07, "puffer");
-        // die Treibscheibe über dem Gewicht, die Umlenkrolle über der Kabine, die Seile dazwischen (n = `trag.n`)
+        // die Puffer in der Grube unter Kabine und Gewicht (erst die Stufe der Treibscheibe trägt sie)
+        if (E.puffer) {
+            kiste(-0.08, 0.08, y0, y0 + D.bufH + 0.2, D.zK - 0.08, D.zK + 0.08, "puffer");
+            kiste(gx - 0.07, gx + 0.07, y0, y0 + D.bufH + 0.2, gz - 0.07, gz + 0.07, "puffer");
+        }
+        // die Treibscheibe über dem Gewicht, die Umlenkrolle über der Kabine, die Seile dazwischen (n = `trag.n`); vor der
+        // Treibscheibe hängt das Seil am Kopf der Stufe (Ladebalken, Tretrad-Achse, Trommelwinde des Kerns `build` Schicht hebe)
         var rT = D.trag.rTreib,
-            yS = D.yTreib + rT,
+            yS = E.treib ? D.yTreib + rT : yD + 0.03,
             cx = 0,
             cz = D.zK,
             quer = D.seit ? "z" : "x";
+        if (E.treib) {
         // die Maschinenträger unter der Treibscheibe (Entwurf: yTreib − 0,14) quer über den Schacht, der Antrieb im Baukörper
         [-1, 1].forEach(function (s) {
             var zt = D.tPos[2] + s * (rT + 0.08);
@@ -13968,6 +14113,7 @@
         kiste(mx - 0.72, mx - 0.38, D.yTreib - 0.2, D.yTreib + 0.2, mz - 0.2, mz + 0.2, "antrieb");
         kiste(mx - 0.315, mx - 0.285, D.yTreib - 0.155, D.yTreib + 0.155, mz - 0.155, mz + 0.155, "schiene");
         T[T.length - 1].teil = "bremse";
+        }
         eb = "seile";
         var seil = function (u) {
             var d = D.trag.d / 2, // TRAGK trägt d in Metern (Stahl 0,010 · Aramid 0,008 · Riemen 0,003)
@@ -13975,41 +14121,32 @@
                 oz = quer === "z" ? u : 0;
             zug = fein ? "aufzugSeilK" : null; // fern (L1) steht das Seil fest: über der Kabine verdeckt, die Lücke am Gewicht ≤ 1 cm
             kiste(cx + ox - d, cx + ox + d, yJ, yS, cz + oz - d, cz + oz + d, "seil");
+            zug = null;
+            if (!E.ggw) return;
             zug = fein ? "aufzugSeilG" : null;
             kiste(gx + ox - d, gx + ox + d, yGo, yS, gz + oz - d, gz + oz + d, "seil");
             zug = null;
             kiste(Math.min(cx, gx) + ox - d, Math.max(cx, gx) + ox + d, yS - 2 * d, yS, Math.min(cz, gz) + oz - d, Math.max(cz, gz) + oz + d, "seil");
         };
-        var n = fein ? D.trag.n : 1;
+        var n = fein && E.treib ? D.trag.n : 1;
         for (var k = 0; k < n; k++) seil(n > 1 ? -D.trag.spread / 2 + (k * D.trag.spread) / (n - 1) : 0);
         // je Haltestelle der VORRAUM und das Portal — die Ebene „haut“ des Entwurfs (buildLobbys · buildLanding): die Platte
         // vor dem Schacht (Tiefe 2,60 m hinter der Wand 0,14 m, Breite Schacht + 3 m) und ihre Rückwand bis unter die nächste
         // Platte (oben 2,70 m); Bewegungsfläche vor der Aufzugstür ≥ 1,50 × 1,50 m (DGUV Information 215-112 Kap. 7) —
         // die Platte trägt 2,60 × (B + 3) m. Dazu Zarge, Sturz, Schwelle und Schachttür (zu).
-        var nH = D.floors.length,
-            hB = sB + 1.5,
-            zW = sT + 0.14 + 2.6;
         eb = "haut";
         // AM HAUS (Gestalt ≥ 8) ist das Haus der Vorraum: der Schacht steht als Anbau an seiner Seitenwand, die Tür zum Haus —
         // Platte, Rückwand und Stele des freien Turms fallen, sonst stünde die Säule der Vorräume als Block vor dem Schacht
-        var vor = !m.haus;
-        // mittel: die Säule der Vorräume EIN Kasten (Stufe 1 ≤ 620 Dreiecke auch bei 12 Halten), gleiche Hülle wie fein
-        if (!fein && vor) kiste(-hB, hB, D.floors[0] - 0.18, D.floors[nH - 1] + 2.7, sT + 0.06, zW + 0.08, "vorwand");
-        D.floors.forEach(function (yf, hi) {
-            if (fein && vor) {
-                kiste(-hB, hB, yf - 0.18, yf, sT, zW, "vorraum");
-                kiste(-hB, hB, yf, yf + (hi < nH - 1 ? D.floors[hi + 1] - yf - 0.18 : 2.7), zW, zW + 0.08, "vorwand");
-            }
-            if (!fein) return kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf + D.tH + 0.1, sT, sT + 0.06, "blech"); // mittel: Zarge und Tür EIN Kasten (Stufe 1 ≤ 620 Dreiecke)
-            kiste(-tb - 0.08, tb + 0.08, yf + D.tH, yf + D.tH + 0.1, sT, sT + 0.06, "blech");
-            [-1, 1].forEach(function (sx) {
-                kiste(sx > 0 ? tb : -tb - 0.08, sx > 0 ? tb + 0.08 : -tb, yf, yf + D.tH, sT, sT + 0.06, "blech");
-            });
-            kiste(-tb - 0.08, tb + 0.08, yf - 0.03, yf, sT - 0.1, sT + 0.08, "alu");
+        if (!m.haus) {
+            schicht("lobby");
+            schicht("stele");
+        }
+        schicht("zarge");
+        // die Schachttür je Halt erst mit der Stufe, die sie trug (vorher die offene Ladeseite des Gerüsts)
+        if (E.tuer) D.floors.forEach(function (yf, hi) {
             if (fein) {
-                // die drei Teile des Entwurfs je Halt, die dem Kern fehlten (buildLobbys Ruftableau-Stele 0,10 × 1,10 m · buildLanding
-                // Riegelhebel und Schließblech der Schachttür, EN 81-20:2014 5.3.9.1 Verriegelung je Schachttür): 11 Teile je Halt wie dort
-                if (vor) kiste(tb + 0.5, tb + 0.6, yf, yf + 1.1, sT + 0.39, sT + 0.49, "blech");
+                // je Halt aus dem Wirt (buildLanding Riegelhebel und Schließblech der Schachttür, EN 81-20:2014 5.3.9.1
+                // Verriegelung je Schachttür) und die zwei Türblätter, die `aufzugTeilMatrix` fährt
                 kiste(tb + 0.023, tb + 0.147, yf + D.tH - 0.151, yf + D.tH - 0.129, sT - 0.069, sT - 0.047, "schiene");
                 kiste(tb + 0.135, tb + 0.155, yf + D.tH - 0.201, yf + D.tH - 0.149, sT - 0.07, sT - 0.046, "rahmen");
                 zug = "aufzugSchachtL" + hi;
@@ -16560,7 +16697,9 @@
                 nA = BA.dims.storeys || fl.length || 1,
                 amHaus = nA >= 3,
                 gH = amHaus && fl.length >= 2 ? Math.max(2.4, Math.min(4.5, (fl[fl.length - 1] - fl[0]) / (fl.length - 1))) : 2.8,
-                gA = amHaus ? aufzugGestaltAmHaus(nA <= 3 ? 4 : 1, Math.min(nA, 31), gH) : aufzugGestaltAmHaus(4, 3, 2.8),
+                // die Technik des Jahrs: die letzte Stufe der Hebe-Technik, die bis zum Jahr des Orts begann (A116)
+                eA = aufzugEpocheAmOrt(jahr),
+                gA = amHaus ? aufzugGestaltAmHaus(nA <= 3 ? 4 : 1, Math.min(nA, 31), gH, eA) : aufzugGestaltAmHaus(4, 3, 2.8, eA),
                 mA = aufzugMass(gA),
                 bA = mA.P.schachtB / 2 + 0.2, // quer zur Tür: entlang der Seitenwand des Hauses
                 tA = mA.P.schachtT / 2 + 0.2, // die Tiefe zur Tür: vom Haus weg
@@ -20222,6 +20361,7 @@
         aufzugGestaltAmHaus: aufzugGestaltAmHaus, // B24 — die Gestalt eines Aufzugs mit den Geschossen seines Hauses
         ortNeuHaengtHaelt: ortNeuHaengtHaelt, // B26 — der Nerv des Orts, der länger als 2,5 Fristen neu rechnet
         kreuzungGrundHaelt: kreuzungGrundHaelt, // B26 — der Nerv des Kastens: jede Kreuzung abseits des Platzes ≤ 4,7 m vom Grund (RAA 2008)
+        aufzugEpocheAmOrt: aufzugEpocheAmOrt, // A116 — die Stufe der Hebe-Technik aus dem Jahr des Orts, ihr Nerv epocheHaelt
         aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
         AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)
         aufzugLauf: aufzugLauf, // B24 — der Lauf über der Welt-Uhr (Halt, Tür, Fahrt aus planFahrt) mit dem Nerv `aufzugFahrtHaelt`
