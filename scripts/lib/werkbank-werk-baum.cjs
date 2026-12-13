@@ -137,11 +137,19 @@ function werkBaum(pfad, manifest, admin = null, seitVorher = null) {
         }
         // DIE WUNDEN DER HAND (werk10): fremde Landungen seit der Basis an den offenen Dateien (der Rückbau, BEVOR er entsteht) und die
         // eigenen Köpfe mit ihren Dateien (das Rot der Folge an ihnen) — zwei git-Rufe je vollem Blick, gelesen vom Wunden-Kopf
-        const offenDa = [...B.offen.keys()].slice(0, 40);
+        // die geänderten Dateien der Basis zuerst, die neuen danach (platz2 13.12., A57: in der Ordnung der Map standen die gezählten Dateien
+        // zweier Bäume an Stelle 191–197 hinter 190 Bildern — die Kappe 40 nahm sie aus dem Stand, der fremde Halter fiel still offen);
+        // `voll` sagt dem Empfänger, ob jede geänderte Datei ihre Hunks trägt
+        const W = require("./wort.cjs");
+        const { offenDa, voll: hunksVoll } = W.halterKappe(B.offen.keys(), B.blobs);
         // DIE HUNKS (werkzeug2 11.12., A57): `diff -U0 <basis>` der offenen Dateien — der Raum trägt sie, ein fremdes Gerät hält am Tausch
         // an der Berührung (git xdiff, Abstand 0), nie am Buch; git warf → kein Feld, der fremde Halter liest dann das Buch beim Namen
         const [linie, reflog, hunkDiff] = await Promise.all([offenDa.length ? g("log", "--format=%x01%h%x09%s", "--name-only", `${B.basis}..origin/welt`, "--", ...offenDa) : "", g("log", "-g", "-n", "30", "--format=%x01%h%x09%ct%x09%gs", "--name-only", "HEAD"), offenDa.length ? (async () => g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", B.basis, "--", ...offenDa))().catch(() => null) : ""]); // prettier-ignore
         B.hunks = hunkDiff == null ? null : werkHunks(hunkDiff, offenDa);
+        B.hunksVoll = hunksVoll;
+        const nerv = B.hunks && W.halterKappungNerv(B.offen.keys(), B.blobs, B.hunks, hunksVoll);
+        if (nerv && nerv !== B.nervKappe) process.stderr.write(`${nerv} · Baum ${pfad}\n`);
+        B.nervKappe = nerv;
         B.vor = new Map();
         for (const k of linie.split("\x01").slice(1)) {
             const [kopf, ...dat] = k.split("\n");
@@ -216,7 +224,7 @@ function werkBaumStand(pfad, manifest, B) {
     } catch {
         /* ohne Ablage kein Bild */
     }
-    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild, ...(B.hunks ? { basis: B.basis, dateien: B.hunks } : {}) }; // prettier-ignore
+    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild, ...(B.hunks ? { basis: B.basis, dateien: B.hunks, voll: B.hunksVoll === true } : {}) }; // prettier-ignore
     // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
     Object.defineProperty(S, "ende", { enumerable: false, value: B.ende || null }); // `werkBaumEnde`: gelandet und ruhig
     Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.seit && Number.isFinite(B.seit.get(d)) ? { seit: B.seit.get(d) } : {}), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
