@@ -1701,6 +1701,22 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
         const texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
         rufGlied("Texte");
+        // DIE PROBE MISST VON DER LINIE (platz6 A117; A116 13.12. 21:50: die Probe trug den Kopf-Blob ddc50a3b mit Bild, die OMEN trug davor
+        // 35b3a3bd aus einem früheren Tausch — der Beleg hieß an der Wand „nie gegen die Linie“, und das Rot nannte drei Griffe): trägt die
+        // Tür für ein Buch der Probe einen anderen Stand als den Kopf ihrer Welt, zieht der Zug der Folge es erst dorthin zurück — dann geht
+        // die Probe Linie → Kopf, ihr `von` ist die Linie, und `probe <d> -- bild` ist der EINE Griff, der den Beleg legt
+        const aktP = await rufe("/akt").catch(() => ({}));
+        if (aktP.welt) {
+            const amKopf = (d) => gitKennung(`${aktP.welt}:${d}`);
+            const getragen = (d) => [...(aktP.tausch || [])].reverse().find((t) => t.datei === d)?.blob || amKopf(d);
+            const quer = Object.keys(texte).filter((d) => d !== "cores.manifest.json" && amKopf(d) && String(getragen(d)).slice(0, 8) !== amKopf(d).slice(0, 8));
+            if (quer.length) {
+                const zug = [...new Map(quer.map((d) => { const z = M.find((c) => c.scripts.includes(d)); return z ? [z.id, { kern: z.id }] : [d, { datei: d }]; })).values()]; // prettier-ignore
+                const zl = await rufe("/tausch", { zug, ...aufWort(), ...kaltWort() });
+                console.log(`PROBE VON DER LINIE · die Tür trug ${quer.map((d) => `${d} ${String(getragen(d)).slice(0, 8)}`).join(", ")} — der Zug zog sie auf den Kopf der Welt ${String(aktP.welt).slice(0, 8)}${zl.fehler ? ` · ROT: ${zl.fehler}` : ""}`); // prettier-ignore
+                if (zl.fehler) throw new Absage(`probe: der Zug auf den Kopf der Welt brach (${zl.fehler}) — keine Probe gefahren; der Beleg verlangt Linie → Kopf`); // prettier-ignore
+            }
+        }
         const reflex = reflexStart(dateien);
         reflex.was = `probe ${dateien.join(" ")}`;
         rufGlied("Reflex-Plan");

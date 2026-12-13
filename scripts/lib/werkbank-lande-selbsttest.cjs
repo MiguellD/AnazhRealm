@@ -173,6 +173,31 @@ function landeSelbsttest() {
                 if (HN([tz(1, "tausch", vor, 4496), tz(2, "tausch", lin)], { [fk]: lin }).dateien.length) f.push("A117: ein alter Tausch an einer anderen Tür zieht an der Heim-Tür nach");
                 if (HN([], { [fk]: lin }).tuer !== null) f.push("A117: ohne Tausch nennt der Nachzug eine Tür");
             }
+            // (A117) DER BELEG HÄNGT AM BLOB — die drei Fälle des 13.12. mit ihren Blobs: A113 (b21c69a3) tauschte der Koordinator aus seinem
+            // Baum gegen die Linie, Bild danach → das fremde Buch belegt den Kopf des Machers; A116 (ddc50a3b) prüfte platz2 mit Bild, die
+            // OMEN trug davor 35b3a3bd → EIN Rot mit EINEM Griff (die Probe), nach der Probe von der Linie still; A110 (9a96232a) nie an einer
+            // Tür, das Studio des Entwurfs lebte zuletzt nicht → das Rot nennt Bild und Griff. Mutante: ohne `je` liest die Wand nur den Autor
+            {
+                const fk = "fachwerk-core.js";
+                const B = (s) => s.padEnd(40, "0");
+                const [lin, a113, a116, quer] = [B("9baf13fc"), B("b21c69a3"), B("ddc50a3b"), B("35b3a3bd")];
+                const zeile = (o) => JSON.stringify(o);
+                const kopf113 = [{ d: fk, blob: a113, art: "heiss", linie: lin }];
+                const koord = [zeile({ um: J - 4e5, autor: "koordinator", art: "tausch", tuer: 4496, traegt: { [fk]: a113 }, von: { [fk]: lin }, lebt: true }), zeile({ um: J - 3e5, autor: "koordinator", art: "bild", traegt: { [fk]: a113 }, bild: "k.png", abnahme: "k.abnahme.json" }), zeile({ um: J - 3e5, autor: "koordinator", art: "tausch", tuer: 4496, traegt: { [fk]: B("7b8b0575") }, von: { [fk]: lin }, lebt: true })].join("\n"); // prettier-ignore
+                const mit = abnahmeBuchLesen("platz2", J, "", kopf113, [koord]);
+                if (landeAbnahme(kopf113, mit, J).length || mit.length !== 2) f.push(`A117 Fall A113: der Tausch des Koordinators gegen die Linie mit Bild belegt den Kopf des Machers nicht (${mit.length} Zeilen, ${landeAbnahme(kopf113, mit, J).join(" | ")})`); // prettier-ignore
+                if (!/nie getauscht/.test(landeAbnahme(kopf113, abnahmeBuchLesen("platz2", J, "", null, [koord]), J).join())) f.push("A117 Mutante „nur der Autor“: ohne die Blobs des Kopfs belegt das fremde Buch trotzdem — der Fall misst nichts"); // prettier-ignore
+                const probe = (von, um) => zeile({ um, autor: "platz2", art: "probe", tuer: 4851, traegt: { [fk]: a116 }, von: { [fk]: von }, lebt: true, bild: "p.png", abnahme: "p.abnahme.json" }); // prettier-ignore
+                const kopf116 = [{ d: fk, blob: a116, art: "heiss", linie: lin }];
+                const r116 = landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(quer, J - 5e5), kopf116, []), J);
+                if (!(r116.length === 1 && /der EINE Griff: `werkbank probe fachwerk-core\.js -- bild/.test(r116[0]) && !/--zurueck|--aus/.test(r116[0]))) f.push(`A117 Fall A116: die Probe gegen 35b3a3bd nennt nicht genau EINEN Griff (${JSON.stringify(r116)})`); // prettier-ignore
+                if (landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, [probe(quer, J - 5e5), probe(lin, J - 1e5)].join("\n"), kopf116, []), J).length) f.push("A117 Fall A116: die Probe von der Linie mit Bild belegt den Kopf nicht"); // prettier-ignore
+                const em = "worlds/garage/entwurf-motorrad.js";
+                const st = (um, lebt) => zeile({ um, autor: "platz5", art: "studio", tuer: 4475, studioCode: { [em]: B("722bcdf7") }, lebt });
+                const kopf110 = [{ d: "vehicle-core.js", blob: B("9a96232a"), art: "heiss", linie: B("add26e1f") }, { d: em, blob: B("722bcdf7"), art: "werk", linie: null }]; // prettier-ignore
+                const r110 = landeAbnahme(kopf110, abnahmeBuchLesen("platz5", J, [st(J - 9e5, true), st(J - 6e5, false)].join("\n"), kopf110, []), J, null, { ohne: null, nur: [] }).join(" | "); // prettier-ignore
+                if (!/lebte das Bild NICHT/.test(r110) || !/vehicle-core\.js nie getauscht — `werkbank probe vehicle-core\.js -- bild/.test(r110)) f.push(`A117 Fall A110: das Rot nennt das fehlende Bild nicht mit seinem Griff (${r110.slice(0, 300)})`); // prettier-ignore
+            }
             if (w(t(lin)).length) f.push(`der heiße Tausch gegen die Linie mit Bild danach fällt: ${w(t(lin)).join(" | ")}`);
             const kaltL = w(t(lin, "geänderte Exporte ohne Faden: belichtungDerStunde"));
             if (!(kaltL.length === 1 && /NICHT heiß \(geänderte Exporte ohne Faden: belichtungDerStunde\) — der fehlende Faden/.test(kaltL[0]))) f.push(`der kalte Zug gegen die Linie nennt den fehlenden Faden nicht: ${JSON.stringify(kaltL)}`); // prettier-ignore
