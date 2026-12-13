@@ -161,6 +161,8 @@ async function starte() {
     };
     // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
     // das Erbe der Welt (A83): trug die sterbende Tür eine Reise-Welt, gilt ihr Ort erst, wenn die Reise wieder steht (Ende des Starts)
+// (A100) die Streifen der Tür: Soll-Quellen (heil { text, bis } · schau Text) und der Abgleich `jetzt` (gesetzt im Takt der Tür)
+const streifen = { heil: null, schau: null, gesetzt: new Set(), jetzt: null };
 const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE.reise ? LADE_ORT_ERBE.ort : null, blick: LADE_ORT_ERBE && !LADE_ORT_ERBE.reise ? LADE_ORT_ERBE.blick : null, welt: LADE_ORT_ERBE && LADE_ORT_ERBE.reise ? LADE_ORT_ERBE : null }; // prettier-ignore
     // DIE WERKZEUGE DER SEITE GEHÖREN DIESER TÜR (fluss 33; OMEN 4851 6.12. 12:59–13:17: nach /reload der Folge und der Übergabe des
     // Wächters fehlten der Seite `__loop` und `__buehne`, jedes `bild` fiel an „__loop is not defined“, der Herzschlag prüfte nur THREE,
@@ -3359,9 +3361,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             const grad = (w) => Math.round((w * 180) / Math.PI);
             const text = `DIE WELT HEILTE nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${grund} — ${neu ? "Browser und Seite" : "die Seite"} neu, der Spieler am Ort ${ort ? ort.join(" ") : "des Starts"}${blick ? `, Blick ${grad(blick[0])}° · ${grad(blick[1])}°` : ""} (Heilung ${heil.n})`; // prettier-ignore
             tod(text);
-            await page.evaluate((t) => (r._bruchMelden(t), r._kernBanner("heil-banner", t)), text).catch(() => {});
-            const diese = page;
-            setTimeout(() => diese === page && page.evaluate(() => r._kernBanner("heil-banner", null)).catch(() => {}), 120000).unref();
+            await page.evaluate((t) => r._bruchMelden(t), text).catch(() => {});
+            // (A100) der Heil-Streifen ist ein Soll mit Frist (120 s), der Takt der Streifen setzt und nimmt ihn — auch über eine Übergabe
+            streifen.heil = { text, bis: Date.now() + 120000 };
+            if (streifen.jetzt) await streifen.jetzt().catch(() => {});
         } catch (e) {
             fiel = fehlerText(e).split("\n")[0];
             tod(`HEILUNG ${heil.n} FIEL nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${fiel}`);
@@ -3518,13 +3521,28 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     setInterval(() => void bildPuls().catch((e) => tod(`der Herzschlag des Bilds warf: ${fehlerText(e).split("\n")[0]}`)), BILD_PULS.alleMs).unref(); // prettier-ignore
     // (A65) DIE UNGELESENE LINIE SAGT SICH SELBST: am Übergang frisch → ungelesen steht der Streifen über dem Spiel, die Konsole der Tür
     // nennt es und EIN Stoß geht an den Koordinator des Geräts (je Lesung einmal); liest die Folge wieder, fällt der Streifen
+    // (A100) DIE STREIFEN SIND EINE FUNKTION DER LESUNG: je Takt das Soll (`tuerStreifenSoll`) gegen die Säule der Seite — der Streifen
+    // eines früheren Prozesses (Übergabe) fällt im ersten Takt, nie hält ihn ein Übergang (OMEN :4851 13.12.: 4 h 46 min ohne Ursache)
+    streifen.jetzt = async () => {
+        const L = tuerCode().lesung;
+        const soll = tuerStreifenSoll({ lesung: L, heil: streifen.heil, schau: streifen.schau });
+        const ist = await page.evaluate((ids) => Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]).filter((x) => x[1]).map(([id, b]) => [id, b.textContent])), Object.keys(soll)); // prettier-ignore
+        const w = streifenAbgleich(soll, ist);
+        if (!w.length) return;
+        const nerv = streifenNerv(w, streifen.gesetzt, ist);
+        if (nerv) console.log(`[werkbank] ${nerv}`);
+        await page.evaluate((w) => w.forEach(([id, t]) => r._kernBanner && r._kernBanner(id, t)), w);
+        for (const [id, t] of w) t == null ? streifen.gesetzt.delete(id) : streifen.gesetzt.add(id);
+    };
+    const streifenTakt = () => void streifen.jetzt().catch((e) => console.log(`[werkbank] der Abgleich der Streifen warf: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+    streifenTakt();
     let linieStill = null;
     setInterval(() => {
+        streifenTakt();
         const L = tuerCode().lesung;
         const u = linieUebergang(linieStill, L);
         linieStill = u.schl;
         if (!u.tat) return;
-        void page.evaluate((t) => r._kernBanner && r._kernBanner("linie-banner", t), u.schl ? L.zeile : null).catch(() => {});
         if (u.tat === "heil") return console.log(`[werkbank] die Linie ist wieder gelesen (${L.linie || "?"})`);
         console.log(`[werkbank] ${L.zeile}`);
         try {
@@ -4193,7 +4211,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         else return send({ fehler: `schau --ziel „${b.ziel}“: ${(L && L.fehler) || "der Finder nennt keine Lage"}; die Welt bleibt unberührt` }); // prettier-ignore
                     }
                     if (!b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) return send({ fehler: "schau: der Ort fehlt — `--ort <id>` oder `<x> <z>`; die Welt bleibt unberührt" }); // prettier-ignore
-                    const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
+                    const banner = (t) => ((streifen.schau = t || null), streifen.jetzt ? streifen.jetzt().catch(() => {}) : null);
                     // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe TRÄGT (`SCHAU_RUHT`: leer, oder seit
                     // SCHAU_RUHE_MS ohne neues Minimum ihres Offenen) — mit Ziel auch, bis das Ding gefunden ist und seine Gestalt trägt
                     // (`steht`), solange die Welt um es (Boden, Bauten, Leute, Wagen) noch fortschreitet; der Deckel `warteS` bleibt
