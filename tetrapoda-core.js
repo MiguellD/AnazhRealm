@@ -10238,8 +10238,13 @@
         PORTAL_RENDER_CONFIG: PORTAL_RENDER_CONFIG,
         PRESETS: PRESETS,
         PARAMS_BY_KIND: { kreatur: PARAMS },
+        // A102 — die Entwürfe dieses Kerns als Arten der Welt: Name → Namensraum + Bühne (worlds/<studio>/entwurf-<g>.js, `werkbank
+        // entwurf einbau <g>` schreibt die Zeile); die Brücke baut daraus das Rezept entwurf_<g> und seine Regler aus PARAMETER
+        ENTWURF: {
+            zerfall: { ns: "ZERFALL", buehne: "worlds/tetrapoda/entwurf-zerfall.js" },
+        },
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
-        STAMMBAUM: { studio: "Tetrapoda", arten: { kreatur: "Tiere" } },
+        STAMMBAUM: { studio: "Tetrapoda", arten: { kreatur: "Tiere", entwurf: "Entwürfe" } },
         // Die Lab-Quellen (die Shell liest DIESE eine Quelle — Aliasse):
         GATTUNGEN: GATTUNGEN,
         GATTUNG_STREUUNG: GATTUNG_STREUUNG,

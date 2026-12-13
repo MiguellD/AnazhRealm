@@ -388,7 +388,7 @@ const foundryKanal = (() => {
                 if (!c || typeof c.ns !== "string" || !c.ns) continue;
                 const kern = self[c.ns];
                 if (kern && typeof kern === "object")
-                    out.push({ id: typeof c.id === "string" && c.id ? c.id : c.ns, kern });
+                    out.push({ id: typeof c.id === "string" && c.id ? c.id : c.ns, ns: c.ns, kern });
             }
         } catch (_e) {}
         return out;
@@ -548,6 +548,40 @@ const foundryKanal = (() => {
                 }
             }
         } catch (_e2) {}
+        // A102 — DER ENTWURF IST EINE ART DES BUCHS: ein Kern mit `ENTWURF` ({ <g>: { ns, buehne } }) trägt je Entwurf das Rezept
+        // entwurf_<g> (kind "entwurf", s = die Werte seiner PARAMETER, fx = Kern-Namensraum + Buch + Bühne) und seine Regler unter
+        // paramsByKind[entwurf_<g>] (die Zahl-Zeilen der PARAMETER: bereich → min/max, wert → def, quelle → law). Der Wirt setzt es
+        // mit der Bühne des Entwurfs (feld-dsl `_entwurfSetzen`) — dieselbe Seite wie im Studio, kein Hand-Leib je Objekt.
+        const entwurfRegler = {};
+        for (const zk of __zweitKerne()) {
+            const E = zk.kern.ENTWURF;
+            if (!E || typeof E !== "object") continue;
+            for (const g in E) {
+                const e = E[g], B = e && zk.kern[e.ns]; // prettier-ignore
+                const id = "entwurf_" + g;
+                if (!B || !Array.isArray(B.PARAMETER) || typeof e.buehne !== "string") {
+                    zwillinge.push({ id, kern: zk.id, traeger: null, fehlt: !B ? "Namensraum " + (e && e.ns) : "PARAMETER oder buehne" });
+                    continue;
+                }
+                if (book[id]) {
+                    zwillinge.push({ id, kern: zk.id, traeger: herkunft[id] || null });
+                    continue;
+                }
+                const s = {}, rows = []; // prettier-ignore
+                for (const z of B.PARAMETER) {
+                    if (!z || typeof z.name !== "string") continue;
+                    if (typeof z.wert === "number" || typeof z.wert === "string") s[z.name] = z.wert;
+                    if (!Array.isArray(z.bereich) || typeof z.wert !== "number") continue;
+                    const row = { id: z.name, lab: z.name + (z.einheit ? " (" + z.einheit + ")" : ""), min: z.bereich[0], max: z.bereich[1], def: z.wert };
+                    if (Number.isInteger(z.bereich[0]) && Number.isInteger(z.bereich[1]) && z.bereich[1] - z.bereich[0] > 1e4) row.step = 1;
+                    if (typeof z.quelle === "string" && z.quelle.length > 1) row.law = z.quelle;
+                    rows.push(row);
+                }
+                herkunft[id] = zk.id;
+                book[id] = { kind: "entwurf", panel: zk.id, lab: g, s, fx: { kern: zk.ns, buch: e.ns, buehne: e.buehne } };
+                entwurfRegler[id] = rows;
+            }
+        }
         // W-A1 (Katalysator-Bogen §5, „regelbar, alle Assets") — DIE B4-REGLER-TABELLEN REISEN
         // MIT DEM BUCH: jeder Manifest-Kern mit PARAMS-Array traegt seine Regler-Tabelle unter
         // paramsByKind[<kind>] bei (kind aus dem ERSTEN Rezept des Kerns; disjunkt first-wins
@@ -594,6 +628,7 @@ const foundryKanal = (() => {
         try {
             if (typeof PARAMS_BY_KIND === "object") __mergeParamsMap(PARAMS_BY_KIND);
         } catch (_e5) {}
+        for (const id in entwurfRegler) if (!paramsByKind[id] && entwurfRegler[id].length) paramsByKind[id] = entwurfRegler[id];
         // B7 (studios.K5) — DIE WIRTS-ZEILE EINER ART REIST IM BUCH: jeder Zweit-Kern mit `KIND_POLICY` traegt je Art seine
         // Zeile bei (Bauplan-Praefix + Substanz), disjunkt first-wins wie das Buch, die Kern-id als Herkunft (`kern`). Der
         // Wirt prueft und vereint am EINEN Ingest (`_kindPolicyVereinen`, fail-closed laut) — eine neue Art braucht keine Zeile
