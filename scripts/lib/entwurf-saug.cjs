@@ -1546,8 +1546,11 @@ function buehneZahlen(code) {
     const lichter = [...code.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*new\s+THREE\.DirectionalLight\(\s*[^,)]*,\s*([\d.]+)/g)].map((m) => ({ name: m[1], staerke: +m[2] }));
     const fuehrung = lichter.slice().sort((a, b) => b.staerke - a.staerke)[0];
     const fov = (code.match(/PerspectiveCamera\(\s*([\d.]+)/) || [])[1];
-    const cam = (camVar && zahl3(code.match(new RegExp("\\b" + camVar + "\\.position\\.set" + N3)))) || zahl3(code.match(new RegExp("\\bCAM_(?:BASE|POS)\\w*" + V + N3)));
-    const ziel = zahl3(code.match(new RegExp("(?:\\b" + (camVar || "camera") + "\\.lookAt|target\\.set|\\btarget" + V + "|\\bCAM_(?:LOOK|ZIEL|TARGET)\\w*" + V + ")" + N3))) || [0, 0, 0];
+    // (A102) auch die Kamera-Tafel der Seite: `KAM = { pos: new THREE.Vector3(…), ziel: new THREE.Vector3(…) }` (zerfall) — die Adresse des Blicks
+    const T = "\\s*:\\s*new\\s+(?:THREE\\.)?(?:V3|Vector3)";
+    const tafel = code.match(/\b(?:KAM|CAM|KAMERA)\w*\s*=\s*\{[^}]*\}/);
+    const cam = (camVar && zahl3(code.match(new RegExp("\\b" + camVar + "\\.position\\.set" + N3)))) || zahl3(code.match(new RegExp("\\bCAM_(?:BASE|POS)\\w*" + V + N3))) || (tafel && zahl3(tafel[0].match(new RegExp("\\b(?:pos|ort|position)" + T + N3)))); // prettier-ignore
+    const ziel = zahl3(code.match(new RegExp("(?:\\b" + (camVar || "camera") + "\\.lookAt|target\\.set|\\btarget" + V + "|\\bCAM_(?:LOOK|ZIEL|TARGET)\\w*" + V + ")" + N3))) || (tafel && zahl3(tafel[0].match(new RegExp("\\b(?:ziel|target|look)" + T + N3)))) || [0, 0, 0]; // prettier-ignore
     const sunPos = fuehrung ? zahl3(code.match(new RegExp("\\b" + fuehrung.name + "\\.position\\.set" + N3))) : null;
     const sunDir = sunPos ? null : zahl3(code.match(new RegExp("\\b(?:SUN|SONNE)_?(?:DIR|RICHTUNG)?\\w*" + V + N3, "i")));
     const sun = sunPos || sunDir;
@@ -2209,7 +2212,9 @@ function einbauKern(src) {
 function einbauBuehne(src, K, ns, g, kernDatei) {
     const a = src.indexOf("// KERN-ENDE"), e = src.lastIndexOf("</script>"); // prettier-ignore
     if (a < 0 || e < a) return { fehler: "keine BÜHNE nach KERN-ENDE" };
-    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "");
+    // steht der Kern in einem klassischen <script> und die Bühne in einem eigenen <script type="module">, fällt die Naht dazwischen
+    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").replace(/^\s*<\/script>\s*<script[^>]*>/, "");
+    if (/<\/?script\b/.test(rumpf)) return { fehler: "die Bühne trägt HTML zwischen den Skripten — nur EIN Skript nach KERN-ENDE" };
     const importe = [];
     rumpf = rumpf.replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (importe.push(m), ""));
     const nsImp = importe.findIndex((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z));
@@ -2228,17 +2233,58 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "export async function bauer(wirt) {",
         "const __stumm = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : __stumm), apply: () => __stumm, construct: () => __stumm, set: () => true }); // prettier-ignore",
         "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __stumm; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene }); // prettier-ignore",
+        "const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore",
+        "// DIE NÄHE (Kosten je Nähe aus dem Kern): wirt.naehe (Pixel, die das Werk am Schirm des Wirts füllt) geht als Adresse `naehe` an die",
+        "// Seite; ohne sie misst die Seite an IHRER Kamera auf dem Schirm des Wirts — der stumme Renderer trägt dessen Maß, nie 0 (zerfall:",
+        "// naeheJetzt() las domElement.height = 0 → build(p, 0), die gröbste Stufe, 48 532 Dreiecke, der Streifen des Kleids zerfiel im Gitter)",
+        "const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {} }; // prettier-ignore",
+        "const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : __stumm[k]) });",
+        "if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
         "const gruppe = new __THREE.Group();",
-        "for (const s of __szenen) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);",
+        "// das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m",
+        "// für PMREMGenerator.fromScene; sie im Werk blähte die Kiste auf 36 m, das Studio rahmte eine Kugel statt des Leichnams)",
+        "for (const s of __szenen.slice(0, 1)) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore",
         "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "// DIE SICHT DER ADRESSE: die Kamera der Seite (Ort, Blick, Öffnung), wie der Entwurf sich selbst zeigt — das Ziel ist der Punkt",
+        "// ihrer Achse, der dem Mittelpunkt des Werks am nächsten liegt; das Studio rahmt das Werk dort (studioSeiteDesWerks)",
+        "const __k0 = __kameras[__kameras.length - 1];",
+        "if (__k0) { __k0.updateMatrixWorld(true); const b = new __THREE.Box3().setFromObject(gruppe), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = __k0.getWorldDirection(new __THREE.Vector3()), z = __k0.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(__k0.position).dot(d))); gruppe.userData.sicht = { ort: __k0.position.toArray(), ziel: z.toArray(), fov: __k0.fov }; } // prettier-ignore",
         "return { gruppe, fenster };",
         "}",
-        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts (Licht, Kamera, Linse wie im Entwurf) → ihr Fenster (z. B. fenster." + ns + ")",
+        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts — ALLE ihre Lichter, ihre Umgebung, ihr Boden, ihre Tonkurve und Linse — → ihr",
+        "// Fenster (z. B. fenster." + ns + "); fenster.werk ist ihre erste Szene: sie trägt das Werk (userData.werk, .sicht) und zeichnet sich",
+        "// selbst in jeder Pose des Wirts (userData.zeichne(K): die Kamera der Seite an Ort, Blick und Öffnung von K durch die Kette der Seite)",
+        "// — der Wirt legt kein Licht, keinen Grund und keine Tonkurve daneben (Shingo 1985: Umrüsten ohne Nachstellen, < 10 min)",
         "export async function buehne(wirt) {",
         "const __r = wirt.renderer, __init = __r.init;",
         "__r.init = async function () { __r.init = __init; return __r; }; // der Renderer des Wirts steht schon",
-        "return seite(wirt, { WebGPURenderer: function (o) { if (o && o.antialias) __r.samples = 4; return __r; } });",
+        "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
+        "const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore",
+        "const __ketten = [], RenderPipeline = __THREE.RenderPipeline && class extends __THREE.RenderPipeline { constructor(...a) { super(...a); __ketten.push(this); } }; // prettier-ignore",
+        "// der Zustand des Renderers gehört dem, der zeichnet: die Seite setzt ihre Tonkurve und Schatten, der Wirt behält Größe und seine — je Bild getauscht",
+        "const __zustand = () => ({ toneMapping: __r.toneMapping, toneMappingExposure: __r.toneMappingExposure, outputColorSpace: __r.outputColorSpace, schatten: __r.shadowMap.enabled, schattenArt: __r.shadowMap.type }); // prettier-ignore",
+        "const __setze = (z) => { __r.toneMapping = z.toneMapping; __r.toneMappingExposure = z.toneMappingExposure; __r.outputColorSpace = z.outputColorSpace; __r.shadowMap.enabled = z.schatten; __r.shadowMap.type = z.schattenArt; }; // prettier-ignore",
+        "const __wirtZ = __zustand(), __groesse = __r.getSize(new __THREE.Vector2()), __dichte = __r.getPixelRatio();",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore",
+        "const __seiteZ = __zustand();",
+        "__setze(__wirtZ); __r.setPixelRatio(__dichte); __r.setSize(__groesse.x, __groesse.y, false);",
+        "const szene = __szenen[0], kamera = __kameras[__kameras.length - 1], kette = __ketten[0], oberflaeche = fenster[KERN.ns] || {}; // prettier-ignore",
+        "if (!szene || !kamera) throw new Error(`buehne ${KERN.entwurf}: die Seite legte ${__szenen.length} Szenen und ${__kameras.length} Kameras — keine Bühne zu tragen`); // prettier-ignore",
+        "szene.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "kamera.updateMatrixWorld(true);",
+        "{ const b = new __THREE.Box3().setFromObject(szene), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = kamera.getWorldDirection(new __THREE.Vector3()), z = kamera.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(kamera.position).dot(d))); szene.userData.sicht = { ort: kamera.position.toArray(), ziel: z.toArray(), fov: kamera.fov }; } // prettier-ignore",
+        "// DER GRUND IST NICHT DAS DING (Hartley & Zisserman 2004: verglichen wird nur dasselbe Objekt): was flach liegt (Höhe < 10 % seiner Breite)",
+        "// und ≥ 80 % der Breite der Bühne deckt — Boden, Krümel, Streu —, trägt userData.grund; das Studio misst Umriss und Farbe ohne ihn",
+        "{ const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore",
+        "szene.userData.zeichne = (K) => {",
+        "  if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore",
+        "  const davor = __zustand(); __setze(__seiteZ);",
+        "  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __setze(davor); } // prettier-ignore",
+        "  return true;",
+        "};",
+        "fenster.werk = szene;",
+        "return fenster;",
         "}",
         "async function seite(wirt, tausch) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
@@ -2298,11 +2344,18 @@ function einbauLegen(wirt, ns, block, vor) {
     if (!wirt) return { text: block + "\n", art: "leer" };
     const alt = namensraumAus(wirt, ns);
     if (alt && !alt.markiert) return { text: wirt, art: "Hand", alt };
-    if (alt) return alt.text === block ? { text: wirt, art: "gleich" } : { text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" };
+    if (alt) return alt.text === block ? anmelden({ text: wirt, art: "gleich" }, ns) : anmelden({ text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" }, ns); // prettier-ignore
     const k = vor ? wirt.indexOf(vor) : wirt.lastIndexOf("\n    Object.assign(N, {");
     if (k < 0) return { text: wirt, art: "neu", fehler: "kein Anker im Wirt: " + (vor ? "„" + vor + "“ fehlt" : "`Object.assign(N, {` fehlt — --vor <Text der Zeile> nennt ihn") };
     const i = vor ? wirt.lastIndexOf("\n", k) : k;
-    return { text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" };
+    return anmelden({ text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" }, ns);
+}
+// (rein) der Namensraum meldet sich im Kern an: NS steht im letzten `Object.assign(N, {` des Wirts, sonst liest ihn kein Spiel
+// (window.__<kern>Core.NS) — ein eingelegter Block ohne Anmeldung ist ein toter Zwilling; „gleich“ ohne Anmeldung wird „angemeldet“
+function anmelden(L, ns) {
+    const marke = "\n    Object.assign(N, {", j = L.text.lastIndexOf(marke); // prettier-ignore
+    if (j < 0 || new RegExp("\\n\\s+" + ns + ",").test(L.text.slice(j))) return L;
+    return { text: L.text.slice(0, j + marke.length) + "\n        " + ns + "," + L.text.slice(j + marke.length), art: L.art === "gleich" ? "angemeldet" : L.art };
 }
 // (rein) Gleichheit Bit für Bit: Zahlen Object.is, Typed Arrays je Element, Objekte je Schlüssel; Funktionen zählen am Text → null | „pfad: a ≠ b"
 function gleichTief(a, b, pfad = "", seen = new Set()) {
@@ -2561,6 +2614,9 @@ function selbsttest() {
     // A71: die ganze Bühne als Zahl — Pose, Sonne relativ, Lücken
     const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
     pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));
+    // A102: die Kamera-Tafel der Seite (zerfall) — KAM = { pos, ziel } trägt die Adresse des Blicks, ohne position.set
+    const kamTafel = bz("const camera = new THREE.PerspectiveCamera(27, 1, 0.05, 20);\nconst KAM = { pos: new THREE.Vector3(0.05, 0.66, 0.31), ziel: new THREE.Vector3(0.01, 0.02, 0.01) };");
+    pruef("Bühne: Kamera-Tafel KAM { pos, ziel } → az 7,6 el 64,9 fov 27", kamTafel.kamera && Math.abs(kamTafel.kamera.az - 7.6) < 0.3 && Math.abs(kamTafel.kamera.el - 64.9) < 0.5 && kamTafel.kamera.fov === 27, JSON.stringify(kamTafel.kamera)); // prettier-ignore
     const auz = bz("const camera=new THREE.PerspectiveCamera(34,1,0.1,99);camera.position.set(7.5,4.5,10.5);\noc.target.set(0,1.4,0);\nscene.fog=new THREE.Fog(0xffffff,10,90);\nscene.background=new THREE.Color(0x808080);\nconst s=new THREE.DirectionalLight(0xffffff,2);s.position.set(0,9,-9);\nconst h=new THREE.HemisphereLight(0xffffff,0x444444,1);");
     pruef("Bühne: target.set, az 35,5 el 13,5, Nebel + Nebenlichter als Lücke, Grund-L* 54", auz.kamera && Math.abs(auz.kamera.az - 35.5) < 0.3 && Math.abs(auz.kamera.el - 13.5) < 0.3 && auz.luecken.includes("Nebel 10–90 m") && auz.luecken.some((l) => /^Nebenlichter 1 \(Himmel 1/.test(l)) &&Math.abs(auz.grundL - 53.6) < 1, JSON.stringify([auz.kamera, auz.luecken, auz.grundL]));
     const si = buehneSicht(auz, "aufzug");
@@ -2775,6 +2831,11 @@ function selbsttest() {
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
     const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
+    const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)); // prettier-ignore
+    pruef("Einbau: PROBE meldet sich im Object.assign(N) an, ohne Anmeldung wird „gleich“ zu „angemeldet“", /Object\.assign\(N, \{\n {8}PROBE,\n {8}rand,/.test(L0.text) && /PROBE,\n {4}\}\)/.test(A0.text) && anmelden({ text: wirt0, art: "gleich" }, "PROBE").art === "angemeldet", L0.art + " · " + A0.art); // prettier-ignore
+    const B0 = einbauBuehne(ein.replace("</script>", "import * as THREE from 'three/webgpu';\nconst w = build(standard());\nwindow.X = w;\n</script>"), EK, "PROBE", "probe", "probe-core.js"); // prettier-ignore
+    const B1 = einbauBuehne(ein.replace("</script>", "const w = build({});\n</script>"), EK, "PROBE", "probe", "probe-core.js");
+    pruef("Bühne: wortgleich nach KERN-ENDE, build aus dem Kern, ohne three/webgpu-Import feuert", !B0.fehler && B0.namen === 1 && /export async function bauer/.test(B0.text) && /window\.X = w;/.test(B0.text) && !!B1.fehler, (B0.fehler || B0.namen) + " · " + (B1.fehler || "still")); // prettier-ignore
     pruef("Einbau: K = 4 im Kern feuert an K, derive, build, lehren (4 von 8)", V1.gleich === 4 && ["K", "derive(p)", "build(p, 0.05)", "lehren(p)"].every((n) => V1.pruef.find((x) => x.name === n && !x.ok)), V1.pruef.filter((x) => !x.ok).map((x) => x.name).join(",")); // prettier-ignore
     const fk = [...freieNamen(ohneText(nurCode(EK.kern.replace("Math.random()", "rand()"))))].filter((n) => !EK.namen.includes(n) && wirtNamen(wirt0).has(n));
     const LH = einbauLegen("(function () {\n    var PROBE = (function () {\n        const K = 3;\n        return { K };\n    })();\n})();\n", "PROBE", "x");

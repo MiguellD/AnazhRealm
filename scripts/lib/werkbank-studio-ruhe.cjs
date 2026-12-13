@@ -637,7 +637,9 @@ function jahrInAdresse(query, jahr) {
 // Neigung 0,2, Abstand rad·1,12/sin(fov/2)) → Code, der { ort, ziel } oder null gibt; null verweigert beim Namen
 function studioSeiteDesWerks(fov) {
     const f = Number(fov) > 0 ? Number(fov) : 50;
-    return `(() => { const g = window.__g; if (!g || !g.traverse) return null; g.updateMatrixWorld(true); let b = null; g.traverse((m) => { if (!m.geometry || m.visible === false) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingBox) return; const x = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); b = b ? b.union(x) : x; }); if (!b || b.isEmpty()) return null; const c = b.getCenter(b.min.clone()); const rad = Math.max(0.05, b.getSize(b.min.clone()).length() / 2); const weit = (rad * 1.12) / Math.sin((${f} * Math.PI) / 360); const az = 0.44, ne = 0.2; return { ort: [c.x + Math.sin(az) * Math.cos(ne) * weit, c.y + Math.sin(ne) * weit, c.z + Math.cos(az) * Math.cos(ne) * weit], ziel: [c.x, c.y, c.z] }; })()`; // prettier-ignore
+    // (A102) trägt das Werk die Sicht seiner Adresse (`userData.sicht` { ort, ziel, fov } in seinen Koordinaten — der Bauer eines Entwurfs
+    // nimmt sie von der Kamera seiner Seite), steht die Seite dort: der Entwurf zeigt sich im Studio so, wie er sich selbst zeigt
+    return `(() => { const g = window.__g; if (!g || !g.traverse) return null; g.updateMatrixWorld(true); const si = g.userData && g.userData.sicht; if (si && si.ort && si.ziel) { const w = (a) => { const v = g.localToWorld(new (g.position.constructor)(a[0], a[1], a[2])); return [v.x, v.y, v.z]; }; return { ort: w(si.ort), ziel: w(si.ziel), fov: si.fov || null }; } let b = null; g.traverse((m) => { if (!m.geometry || m.visible === false) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingBox) return; const x = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); b = b ? b.union(x) : x; }); if (!b || b.isEmpty()) return null; const c = b.getCenter(b.min.clone()); const rad = Math.max(0.05, b.getSize(b.min.clone()).length() / 2); const weit = (rad * 1.12) / Math.sin((${f} * Math.PI) / 360); const az = 0.44, ne = 0.2; return { ort: [c.x + Math.sin(az) * Math.cos(ne) * weit, c.y + Math.sin(ne) * weit, c.z + Math.cos(az) * Math.cos(ne) * weit], ziel: [c.x, c.y, c.z] }; })()`; // prettier-ignore
 }
 const STUDIO_SEITE_OHNE_WERK = "VERWEIGERT Seite: `--nach` legte kein window.__g mit Geometrie — kein Bild der Bühnenkamera unter dem Namen des Werks (es zeigte, was die Bühne trägt)"; // prettier-ignore
 function studioLastZeile(last, vor) {
@@ -799,12 +801,15 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
     K.lookAt(new T.Vector3(ziel[0], ziel[1], ziel[2]));
     K.updateProjectionMatrix();
     K.updateMatrixWorld(true);
+    // EIN WERK MIT EIGENER BÜHNE (A102, `buehne()` eines Entwurfs: userData.zeichne): es zeichnet sich in der Pose K mit seinen Lichtern,
+    // seiner Umgebung, seinem Boden und seiner Kette auf dem Renderer der Bühne — die Bühne legt nichts daneben
+    const G0 = window.__g, eigen = G0 && G0.userData && typeof G0.userData.zeichne === "function" ? G0.userData.zeichne : null; // prettier-ignore
     const R = B ? B.renderer : q.renderer;
-    const zeichne = B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
+    const zeichne = eigen ? () => eigen(K) : B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
     // der Takt zwischen zwei Abzügen: eine Bühne zeichnet selbst (50 ms, die Zeit für Vorbau und Licht) — den Bild-Takt des Reiters
     // braucht nur die Seite ohne sie (steht1 7.12.: der verdeckte Reiter gibt rAF ≈ 1 Hz, zwölf Abzüge standen dann ≥ 12 s)
     const takt = B ? () => new Promise((ok) => setTimeout(ok, 50)) : () => new Promise((ok) => requestAnimationFrame(() => ok()));
-    if (B && B.werkSteht) await B.werkSteht(K);
+    if (B && B.werkSteht && !eigen) await B.werkSteht(K);
     // je Bild EIN Abzug der Leinwand im Takt des Zeichnens (eine 2D-Kopie), verglichen an einem Daumen von 256 px Breite — kodiert wird
     // nur das letzte (ein PNG je Versuch kostete am Studio-Slave ≈ 2 s je Sicht); `merke` legt es als Leinwand in die Seite (der Bogen
     // des Zugs liest es dort, kein Weg durch node)
