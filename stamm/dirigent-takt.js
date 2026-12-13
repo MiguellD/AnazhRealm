@@ -881,9 +881,21 @@ class AnazhRealm_dirigent_takt {
     // Pflanz-Bauers und des Walds (`BAUER_BLICK.pflanz` · `.waldPlan`), die Kappe der Pflanzung (`_pflanzKappe`) und der EINE Rang
     // (`_blickRang`: der Blick zuerst in jeder Schlange).
     _ankunftWaldOffen() {
+        return this._ankunftStufeOffen("wald");
+    }
+    // ist die Stufe `stufe` der letzten Ankunft (Sprung oder Welt) noch offen?
+    _ankunftStufeOffen(stufe) {
         const L = this._ankuenfte;
         const A = L && L[L.length - 1];
-        return !!A && (A.art === "sprung" || A.art === "welt") && A.steht == null && A.stufen.wald == null;
+        return !!A && (A.art === "sprung" || A.art === "welt") && A.steht == null && A.stufen[stufe] == null;
+    }
+    // ist die Stufe `stufe` offen und jede vor ihr (ANKUNFT_STUFEN) geschlossen? Ihr Blick-Bauer baut erst dann ohne Frist — sonst
+    // nimmt er dem Boden den Lade-Takt (OMEN 13.12., kalter Sprung 0 0: boden 2,8 s ohne, 7–8,3 s mit den Bauten ohne Frist)
+    _ankunftStufeDran(stufe) {
+        if (!this._ankunftStufeOffen(stufe)) return false;
+        const S = AnazhRealm.ANKUNFT_STUFEN;
+        for (let i = 0; i < S.length && S[i] !== stufe; i++) if (this._ankunftStufeOffen(S[i])) return false;
+        return true;
     }
     // je Stufe der Term, der sie am längsten hielt (der zuletzt schloss), mit Sekunde, Meistem und Halter — beim Meisten und
     // zuletzt (null: keiner ihrer Terme war offen)
@@ -4133,6 +4145,16 @@ AnazhRealm.BAUER_BLICK = Object.freeze({
     // die Streu-Regionen, die im Blick der Ankunft warten (die letzte Lesung des Weltbilds, `_streuBlickOffen`): nach dem Sprung,
     // solange der Wald der Ankunft offen ist
     scatterDeco: (w) => (w._ankunftWaldOffen() ? w._streuBlickOffen | 0 : 0),
+    // DAS DORF IM BLICK BAUT OHNE FRIST (A16b): die Lose des Dorf-Zugs, die im Blick der Sprung-Ankunft liegen (die letzte Lesung
+    // des Terms dorf, `_dorfBlickOffen`), solange ihre Stufe bauten offen ist. Bis hier teilte der Zug die Lade-Frist und hob ein
+    // Haus je Takt: OMEN 13.12., Sprung 0 0, 34 Häuser im Blick bei 7,5 s, 31 bei 9,9 s, 2 bei 50 s. Epic, World Partition 2021:
+    // die Zellen der Streaming-Quelle laden blockierend (bBlockOnSlowLoading), der Rest streamt nach
+    dorf: (w) => (w._ankunftStufeDran("bauten") ? w._dorfBlickOffen | 0 : 0),
+    // DIE BAUTEN IM BLICK BAUEN OHNE FRIST (A16b): der Gang des Culls (`_bauFrist("bau")`) und die Stufen-Wahl gießen unter dem
+    // Ladeschirm, solange die Stufe bauten offen ist und der Term bauten Einträge ohne Bild zählt (`_bautenBlickOffen`). Bis hier
+    // teilten sie die Lade-Frist: OMEN 13.12., kalter Sprung 0 0, 148 Bauten neu, der Term bauten hielt die Ankunft bis 7–8,3 s
+    bau: (w) => (w._ankunftStufeDran("bauten") ? w._bautenBlickOffen | 0 : 0),
+    stufen: (w) => (w._ankunftStufeDran("bauten") ? w._bautenBlickOffen | 0 : 0),
     bewohner: (w) => w._bewohnerWerkImBlick(),
     // DER HORIZONT HAT SEINEN RANG NEBEN DEM WALD (ankunft2 9.12.): ein Ring, der noch nie ganz stand (`ready` fehlt: ein Sprung,
     // ein Boot — er zeichnet nicht, jede Richtung zeigt das Loch), hat alle seine offenen Punkte im Blick. Bis hier fragte sein
@@ -4238,6 +4260,18 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
 // Zellen mit bBlockOnSlowLoading halten das Spiel, der Rest streamt nach; Cerny 2019: Schnellreise 15 s -> 0,8 s
 AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "blick", "zeichnet", "verkehr"]);
 AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
+// DER NERV DES BLICK-BAUERS (rein, O(1)): die Lose im Blick, die ohne Frist bauen (`BAUER_BLICK.dorf`), sind eine Zahl aus 0 … Rest
+// des Zugs — mehr hieße, der Zähler zählt etwas anderes als die Arbeit, und die Frist bliebe ohne Ende offen
+AnazhRealm.blickZaehlerHaelt = (n, rest) => Number.isInteger(n) && n >= 0 && n <= Math.max(0, rest);
+// sein Selbsttest beim Laden: provoziert (35 Lose im Blick bei 34 offenen, −1, NaN) feuert er, im Gesetz (34 von 34, 0 von 0) schweigt er
+if (
+    AnazhRealm.blickZaehlerHaelt(35, 34) ||
+    AnazhRealm.blickZaehlerHaelt(-1, 3) ||
+    AnazhRealm.blickZaehlerHaelt(NaN, 3) ||
+    !AnazhRealm.blickZaehlerHaelt(34, 34) ||
+    !AnazhRealm.blickZaehlerHaelt(0, 0)
+)
+    throw new Error("blickZaehlerHaelt: der Selbsttest des Nervs des Blick-Bauers reisst (dirigent-takt.js)");
 // DER NERV DER NACHFÜLLER (rein, O(Stufen)): `A.nach` je Stufe die Sekunde, in der ihr Nachfüller schloss; `offen` je Stufe die Zahl
 // jetzt. Steht ein Nachfüller `HALTER_STILL.meldeS` nach `steht` noch offen und ist noch nicht gemeldet, nennt die Antwort die Stufen
 // (der Aufrufer meldet sie einmal) — die Ankunft wartet nicht auf ihn, aber er bleibt laut

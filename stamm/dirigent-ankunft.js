@@ -1368,6 +1368,10 @@ class AnazhRealm_dirigent_ankunft {
             )
                 zeuge = ungebaut++ ? zeuge : e;
         }
+        // der Zähler des Blick-Bauers der Bauten (`BAUER_BLICK.bau` · `.stufen`, A16b): nie mehr Bauten im Blick als in der Nähe
+        if (!AnazhRealm.blickZaehlerHaelt(ungebaut, nah.length))
+            this._bruchMelden(`BAUTEN IM BLICK: ${this._bautenBlickOffen | 0} -> ${ungebaut} ohne Bild, mehr als ${nah.length} in der Nähe (dirigent-ankunft.js, Täter A16b)`); // prettier-ignore
+        this._bautenBlickOffen = ungebaut;
         nah.length = 0;
         // DER NERV DER ANKUNFT (ankunft1, die Ratsche): der Zeuge, der die Bauten hält, trägt am Schirm mindestens die Fehler-Grenze —
         // sonst wartet das erste Bild auf ein Ding, das der Schirm nicht zeigt (`_ankunftNerv`; O(1), still bis zum Bruch)
@@ -1400,6 +1404,10 @@ class AnazhRealm_dirigent_ankunft {
                     const hz = s && q.origin.z + s.z;
                     if (s && (hx - p.x) ** 2 + (hz - p.z) ** 2 <= R * R && imBlick(hx, hz)) haeuser++;
                 }
+            // der Zähler des Blick-Bauers dorf (`BAUER_BLICK.dorf`, A16b): nie mehr als der Zug noch hebt (`blickZaehlerHaelt`)
+            if (q && !AnazhRealm.blickZaehlerHaelt(haeuser, q.plan ? q.plan.slots.length - q.idx : 0))
+                this._bruchMelden(`DORF IM BLICK: ${this._dorfBlickOffen | 0} -> ${haeuser} Lose im Blick, mehr als der Zug noch hebt (dirigent-ankunft.js, Täter A16b)`); // prettier-ignore
+            this._dorfBlickOffen = haeuser;
             if (haeuser) luecke("dorf", ["ankunft.dorf-haeuser", { n: haeuser }], false, haeuser);
             // DER PLAN HÄLT NUR IM BLICK (B1d, Cesium 2019: was außer Blick liegt, wartet hinten): der Plan (`_autoSettlementPendingOrt`)
             // und der Ort aus dem Gedächtnis (speicher.K3: sein Export ist unterwegs, `_stlWegePending`, oder er ist fällig,
