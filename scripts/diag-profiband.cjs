@@ -776,9 +776,8 @@ function gestaltWand(haushalt, ratsche, block, ort, tris) {
 // Block der Ferne trägt die Matrix des Büschels affin
 // (die vierte Zeile 0 0 0 1 — bis w28-wiese-schale trug Element 3 die Grenze der Streckung) und je Büschel SEINE Ebene des
 // Gesetzes (w28-pop-treue: `hang` der Kachel, `_wieseHang` — der Bestand schreibt sie in die vierte Zeile der Instanz, das
-// Gesetz der Ferne misst an ihr; die Ebene eines anderen Büschels ist rot). DIE BLATTFLÄCHE (C225, Nilson 1971 · Asner 2003
-// LAI 1,71): der Anteil hält 1 von der Übergabe bis zum Fußabdruck, dahinter Anteil × Größe² = 1 bis `skalaMax` — bis C225
-// hielt nur Anteil × Q ÷ radius 1, die Lücke fror ein, 10–16 m dünnte bis 38 % (der Acker aus Reihen); DER SCHIRM: die
+// Gesetz der Ferne misst an ihr; die Ebene eines anderen Büschels ist rot). DIE LÜCKE DES STRAHLS: Anteil × Q ÷
+// radius hält 1 von der Übergabe bis zur Kappe (der Strahl lässt so viel Grund durch wie an der Übergabe); DER SCHIRM: die
 // Büschel je Pixel (∝ Anteil × Q³) übersteigen jenseits der Übergabe nie das Doppelte derer am Fußabdruck `fuss` (14 m: bis
 // w14-wiese-saum die Übergabe — absolut dieselbe Wand). Bis w28-wiese-schale streckte das Gesetz das Büschel bis 14-fach, und eine
 // Schale aus Karten trug ab ~17 m die Deckung (Zacken-Wände im ersten Bild); bis w10-wiese (voll 21, fall 1,5) fiel die Deckung
@@ -791,11 +790,11 @@ function ferneWand(A) {
     const { radius: R, fern: F } = A.NAH_WIESE,
         T = A.WIESE_FERN_TAFEL;
     const G = A.constructor("return globalThis")(); // das Global des vm (die Kerne der Klasse)
-    const kappe = F.fuss; // C225: bis zum Fußabdruck hält der Anteil 1 (die Blattfläche), dahinter die Kappe
+    const kappe = Math.sqrt(F.fuss ** 3 / R); // dort trifft die Lücke die Kappe
     let [luecke, schirm] = [1, 0];
     for (let j = R * T.je; j < (F.bis - F.saum) * T.je; j++) {
         const Q = j / T.je;
-        if (Q < kappe - 0.5) luecke = Math.min(luecke, T.anteil[j]);
+        if (Q < kappe - 0.5) luecke = Math.min(luecke, (T.anteil[j] * Q) / R);
         schirm = Math.max(schirm, T.anteil[j] * (Q / F.fuss) ** 3);
     }
     // die Gestalt: das Gesetz nennt nur den Anteil und die gleichförmige Größe; der Block der Ferne trägt die Matrix des
@@ -809,12 +808,9 @@ function ferneWand(A) {
         gross = Math.max(gross, g.skala);
         if (Q < kappe - 0.5) vorKappe = Math.max(vorKappe, g.skala);
         else if (g.skala < F.skalaMax - 1e-6)
-            deckung = Math.min(deckung, g.anteil * g.skala ** 2);
+            deckung = Math.min(deckung, (g.anteil * g.skala ** 2) / Math.min(1, R / Q));
     }
     const groesse = !(vorKappe <= 1.001 && gross <= F.skalaMax + 1e-6 && deckung >= 0.99);
-    // der Nerv `_wieseFernHaelt` (C225): am Gesetz still, an der Tafel des alten Strahls (Anteil min(radius/Q, (fuss/Q)³)) feuert er
-    const alt = { je: T.je, anteil: T.anteil.map((_, j) => (j ? Math.min(1, (R * T.je) / j, (F.fuss * T.je) ** 3 / j ** 3) : 1)) }; // prettier-ignore
-    const nerv = !A._wieseFernHaelt(T) && !!A._wieseFernHaelt(alt) ? "still · feuert" : "taub";
     let affin = "affin";
     try {
         const w = weltVon(A, { nahWiese: { vorlagen: new Map(), reich: 0.775, fern: { kacheln: new Map() } } });
@@ -844,17 +840,10 @@ function ferneWand(A) {
         if (o < 0.25) rest.add(k & 9);
         brueche += !(u <= o && o < u + 1 / 256);
     }
-    const zeile = `Lücke bis ${kappe.toFixed(1)} m ${luecke.toFixed(2)} · Schirm ${schirm.toFixed(2)}× · Gestalt ${verformt.length ? "verformt (" + verformt.join(", ") + ")" : "unverformt"} · Größe ${vorKappe.toFixed(2)} → ${gross.toFixed(2)}× Deckung ${deckung.toFixed(2)} · Block ${affin} · Restklassen ${rest.size} · Rang-Brüche ${brueche} · Nerv ${nerv}`; // prettier-ignore
+    const zeile = `Lücke bis ${kappe.toFixed(1)} m ${luecke.toFixed(2)} · Schirm ${schirm.toFixed(2)}× · Gestalt ${verformt.length ? "verformt (" + verformt.join(", ") + ")" : "unverformt"} · Größe ${vorKappe.toFixed(2)} → ${gross.toFixed(2)}× Deckung ${deckung.toFixed(2)} · Block ${affin} · Restklassen ${rest.size} · Rang-Brüche ${brueche}`; // prettier-ignore
     const rot =
-        luecke < 0.99 ||
-        schirm > 2 ||
-        verformt.length ||
-        groesse ||
-        affin !== "affin" ||
-        rest.size > 1 ||
-        brueche ||
-        nerv !== "still · feuert";
-    return { errs: rot ? [`P-Ferne: ${zeile} (Soll 1 · ≤ 2× · unverformt · 1 → ≤ ${F.skalaMax}× Deckung 1 · affin · 1 · 0 · still · feuert)`] : [], luecke, schirm, verformt, gross, deckung, affin }; // prettier-ignore
+        luecke < 0.99 || schirm > 2 || verformt.length || groesse || affin !== "affin" || rest.size > 1 || brueche;
+    return { errs: rot ? [`P-Ferne: ${zeile} (Soll 1 · ≤ 2× · unverformt · 1 → ≤ ${F.skalaMax}× Deckung 1 · affin · 1 · 0)`] : [], luecke, schirm, verformt, gross, deckung, affin }; // prettier-ignore
 }
 
 // P-Ferne-Halm — DIE HALM-HÖHE DER FERNE (wiese-fern, tiere.K5#1): der Halm der Ferne (`_wieseFernHalm`, der Stoff `_halmFerne`
@@ -2067,21 +2056,21 @@ function selbsttest() {
             buendelReiheWand(A).errs.length === 0 && !still.length
         );
         // S31 — DIE FERNE (P-Ferne): das Gesetz hält Lücke, Schirm, Gestalt und Größe; je Glied ein Mutant, der genau seinen Teil
-        // rot macht — die halbe Blattfläche, die Kappe über dem Schirm (2,5×), die Streckung kehrt ins Gesetz zurück, die Größe verliert
+        // rot macht — die halbe Lücke, die Kappe über dem Schirm (2,5×), die Streckung kehrt ins Gesetz zurück, die Größe verliert
         // ihren Höchstwert, die halbe Größe reißt die Deckung, die Grenze reist wieder in der Matrix, der Block trägt die Ebene eines
         // anderen Büschels (der veränderte Stamm als Klasse geladen)
         const stillF = [
-            ["Blattfläche halb", "_wieseFern", "A.min(A.k(1), kappe)", "A.min(A.k(0.5), kappe)", (r) => r.luecke < 0.99], // prettier-ignore
+            ["Lücke halb", "_wieseFern", "A.k(NW.radius)", "A.k(NW.radius * 0.5)", (r) => r.luecke < 0.99],
             [
                 "Kappe 2,5×",
                 "_wieseFern",
-                "A.min(A.k(1), kappe)",
-                "A.min(A.k(1), A.mul(kappe, A.k(2.5)))",
+                "A.min(offen, kappe)",
+                "A.min(offen, A.mul(kappe, A.k(2.5)))",
                 (r) => r.schirm > 2,
             ],
             ["Streckung", "_wieseFern", "return { anteil:", "return { streck: A.k(14), anteil:", (r) => r.verformt.includes("streck")], // prettier-ignore
             ["Größe ohne Höchstwert", "_wieseFern", "A.min(A.k(F.skalaMax), A.sqrt(", "A.min(A.k(F.skalaMax * 4), A.sqrt(", (r) => r.gross > 2.5], // prettier-ignore
-            ["Größe halb", "_wieseFern", "A.pow(kappe, A.k(-1))", "A.mul(A.k(0.5), A.pow(kappe, A.k(-1)))", (r) => r.deckung < 0.99], // prettier-ignore
+            ["Größe halb", "_wieseFern", "A.mul(offen, A.pow(kappe, A.k(-1)))", "A.mul(A.k(0.5), A.mul(offen, A.pow(kappe, A.k(-1))))", (r) => r.deckung < 0.99], // prettier-ignore
             ["Grenze in der Matrix", "_nahWieseFernBlock", ".elements, n * 16)", ".elements.map((x, e) => (e === 3 ? 2 : x)), n * 16)", (r) => /vierte Zeile 2/.test(r.affin)], // prettier-ignore
             ["Ebene eines anderen Büschels", "_nahWieseFernBlock", "k.hang.subarray(i * 2, i * 2 + 2)", "k.hang.subarray(n * 2, n * 2 + 2)", (r) => /Ebene des Gesetzes 0.5 0.5/.test(r.affin)], // prettier-ignore
         ].filter(([, g, a, b, rot]) => {

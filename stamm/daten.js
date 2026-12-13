@@ -510,8 +510,8 @@ class AnazhRealm_daten {
     // Ausdünnungs-Band 12–16 m, dahinter der flache Boden — im Third eine Naht, beim Gehen wanderte die Kante mit). Jetzt
     // zeichnen dieselben Büschel (dieselbe Zelle, derselbe Wurf, die Studio-Stufe L2) weiter bis `bis`, nach dem EINEN Gesetz
     // `_wieseFern`: DAS BÜSCHEL WIRD NIE VERFORMT — es steht, wie das Studio es baut (der Halm hält nur mindestens einen Pixel),
-    // die Deckung trägt allein die Zahl. Der Anteil der stehenden Büschel hält die BLATTFLÄCHE (C225, Nilson 1971 · Asner 2003
-    // Gras LAI 1,71: der Anteil 1 — bis C225 die Lücke des Strahls radius/Q, sie fror den Grund ein) bis zur KAPPE (die Büschel je Pixel nie über denen am Fußabdruck
+    // die Deckung trägt allein die Zahl. Der Anteil der stehenden Büschel folgt der LÜCKE DES STRAHLS (radius/Q: der Strahl
+    // lässt gleich viel Grund durch wie an der Übergabe) bis zur KAPPE (die Büschel je Pixel nie über denen am Fußabdruck
     // `fuss` der flachen Wiese, (fuss/Q)³ — dort zählt die Ferne je Pixel nie mehr Büschel als bis w28-wiese-schale, Lehre 25:
     // die Kosten hängen am Schirm, nie an der Weite der Welt); was die Kappe an Zahl nimmt, trägt das Büschel in seiner Größe
     // (`skalaMax`: die Fläche bis 2,5²-fach — die Deckung im Blick, n · w · h, hält die der Lücke; seit wiese-fern trägt sie der Halm

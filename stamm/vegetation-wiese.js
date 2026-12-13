@@ -40,6 +40,11 @@ class AnazhRealm_vegetation_wiese {
     // des Labors (an der Kronen-Kante 0,47): am Waldrand der Mess-Wiese dünnte das die offene Wiese auf 0,75 Licht.
     _bodenLichtFeld(x0, z0, x1, z1) {
         const U = AnazhRealm.UNDERGROWTH;
+        if (this._dachNerv !== U.canopyK) {
+            this._dachNerv = U.canopyK;
+            const grund = AnazhRealm._dachHaelt(globalThis.__phytoCore, U);
+            if (grund) this._bruchMelden(grund, new Error("dach"));
+        }
         const wk = this.state.wegeKarte;
         const reichJeR = U.kronenSigma * Math.sqrt(U.kronenQMax);
         const kronen = [];
@@ -64,6 +69,7 @@ class AnazhRealm_vegetation_wiese {
     // der Kronen (`_bodenLichtFeld` am Register, `_waldLichtFeld` am Plan).
     static _kronenLichtLeser(kronen) {
         const U = AnazhRealm.UNDERGROWTH;
+        const K = U.canopyK;
         return (x, z) => {
             let deckung = 0;
             for (let i = 0; i < kronen.length; i += 3) {
@@ -72,7 +78,7 @@ class AnazhRealm_vegetation_wiese {
                 const q = (dx * dx + dz * dz) * kronen[i + 2];
                 if (q < U.kronenQMax) deckung += Math.exp(-q);
             }
-            return Math.exp(-U.canopyK * deckung);
+            return Math.exp(-K * deckung);
         };
     }
     // DAS LICHT DES PLANS (der Saum, laub-kante-4): dasselbe Bodenlicht unter den stehenden Darts des Wald-Gesetzes der Zellen
@@ -741,12 +747,6 @@ class AnazhRealm_vegetation_wiese {
         const G = this.state.nahWiese.fern;
         const fk = G.kacheln;
         const o = { gebaut: 0, gefallen: 0, offen: 0 };
-        const TF = AnazhRealm.WIESE_FERN_TAFEL; // der Nerv liest die Tafel, die der Takt ohnehin liest — einmal je Tafel
-        if (G.nervTafel !== TF) {
-            G.nervTafel = TF;
-            const grund = AnazhRealm._wieseFernHaelt(TF);
-            if (grund) this._bruchMelden(grund, new Error("wiese-fern"));
-        }
         const auge = this._wieseAuge(cam);
         const [frei, zeit] = [frist.frei, frist.zeit]; // die Frist des Rufs (`_tickNahWiese`): der Bau nach seinem Maß, der Gang bis zu ihr
         const pz = this.state.lastPlayerVoxelChunk;
@@ -876,23 +876,22 @@ class AnazhRealm_vegetation_wiese {
     // Bodenfläche je Pixel an seinem Fuß als der Abstand, in dem die flache Wiese denselben Pixel trägt) der ANTEIL der
     // stehenden Büschel — DAS BÜSCHEL WIRD NIE VERFORMT (w28-wiese-schale): es steht in der Ferne, wie das Studio es baut (die
     // Stufe L2, ihre Halme, ihre Breite; der Halm hält nur mindestens einen Pixel, `_halmFerne`), die Deckung trägt allein die
-    // Zahl. a = min(1, (fuss/Q)³) × Saum:
-    //   DIE BLATTFLÄCHE HÄLT (Nilson 1971: P(θ) = exp(−G · LAI / cos θ), G 0,5; Gras-LAI 1,71 ± 1,19, Asner 2003): die Wiese trägt
-    //   jenseits der Übergabe dieselben Büschel je Fläche wie davor — der Strahl durchquert die Narbe auf einer Strecke ∝ 1/sin φ,
-    //   seine Lücke SCHLIESST sich mit dem Abstand (aus 1,7 m: 2–5 m 14 %, 5–10 m 2 %, 10–20 m ≤ 0,6 % Grund). Bis C225 dünnte
-    //   die Ferne um radius/Q und hielt die Lücke der Übergabe fest: von 10 bis 16,2 m bis 38 % weniger Büschel, im Bild ein
-    //   Acker aus Reihen zwischen Nähe und Hang (Mess-Wiese Ego). Der Nerv `wieseFernHaelt` hält das Gesetz.
+    // Zahl. a = min(1, radius/Q, (fuss/Q)³) × Saum:
+    //   DIE LÜCKE DES STRAHLS (radius/Q): der Strahl durchquert die Narbe auf einer Strecke ∝ 1/sin φ, auf flachem Boden ∝ Q
+    //   (am zugewandten Hang kürzer: Q sinkt mit dem Boden je Pixel) — mit radius/Q der Büschel lässt er gleich viel Grund durch
+    //   wie an der Übergabe (Beer-Lambert längs des Strahls; an der Übergabe 1, stetig zur Nähe).
     //   DIE KAPPE ((fuss/Q)³, Lehre 25: die Kosten hängen am Schirm): die Büschel je Pixel (∝ a · Q³) übersteigen nie die am
     //   Fußabdruck `fuss` der flachen Wiese — mit 14 bis 33,6 m genau der Anteil des Gesetzes davor (1/Streckung), mit 13,8
     //   je Pixel 4 % weniger (die Größe `skala` gleicht es in der Deckung genau aus):
-    //   die Ferne zählt je Pixel nie mehr Büschel als zuvor. Voll bis Q = fuss 13,8 m, dahinter die Kappe.
+    //   die Ferne zählt je Pixel nie mehr Büschel als zuvor. Die Lücke gilt bis Q ≈ 16,2 m, dahinter die Kappe.
     //   (Mit dem Höchstwert des alten Gesetzes, 1,67 × — gemessen Radeon, Mess-Wiese Ego: Lf 80 731 + Schale 28 041 → 91 450
     //   Dreiecke, die GPU je Bild +1,1 bis +4,9 ms in drei Paaren — kostete die dichtere Ferne mehr, als die Schale sparte.)
     //   DER SAUM: vor `bis` über `saum` am waagrechten Abstand d auf 0 (der Ring der Chunks).
     // DIE DECKUNG IM BLICK (`skala`, w28-wiese-schale): ein Büschel der Breite w und Höhe h verdeckt dem Auge in der Höhe e den
-    // Grund auf der Tiefe h · d/e hinter sich — der Strahl sieht Grund mit exp(−n · w · h · d/e). Wo die Kappe den Anteil
-    // drückt (Q > 13,8 m), trägt das Büschel, was sie an Zahl nimmt, in seiner FLÄCHE: s = √(1/Anteil) (w · h × s², bis
-    // `skalaMax`, erreicht bei Q ≈ 25 m) — die Blattfläche je Boden hält, bis die Kosten-Kappe sie nimmt; seit wiese-fern in der
+    // Grund auf der Tiefe h · d/e hinter sich — der Strahl sieht Grund mit exp(−n · w · h · d/e), die Lücke radius/Q hält n · d
+    // und damit die Deckung der Übergabe. Wo die Kappe den Anteil unter die Lücke drückt (Q > 16,2 m), fehlte der Ferne bis
+    // hier die Deckung: aus Augenhöhe endete das hohe Gras bei 15–20 m auf flachem Grund. Jetzt trägt das Büschel, was die
+    // Kappe an Zahl nimmt, in seiner FLÄCHE: s = √(min(1, Lücke)/Anteil) (w · h × s², bis `skalaMax`) — seit wiese-fern in der
     // Waagrechten, nie in der Höhe (`_wieseFernHalm`: Füße und Breite × s², Höhe 1; bis dahin wuchs das Büschel gleichförmig um s
     // und stand ab 40 m 1,85 m hoch), die Dreiecke hängen weiter allein an der Kappe, von oben deckt die Fläche s² dieselbe
     // Lücke. Stetig: an der Kappe s = 1.
@@ -904,11 +903,13 @@ class AnazhRealm_vegetation_wiese {
     static _wieseFern(A, d, Q) {
         const NW = AnazhRealm.NAH_WIESE,
             F = NW.fern;
+        const luecke = A.mul(A.k(NW.radius), A.pow(A.max(Q, A.k(1e-3)), A.k(-1)));
         const kappe = A.pow(A.max(A.mul(Q, A.k(1 / F.fuss)), A.k(1e-3)), A.k(-3));
         const t = A.min(A.k(1), A.max(A.k(0), A.mul(A.add(d, A.k(F.saum - F.bis)), A.k(1 / F.saum))));
         const saum = A.add(A.k(1), A.mul(A.k(-1), A.mul(A.mul(t, t), A.add(A.k(3), A.mul(t, A.k(-2))))));
-        const skala = A.min(A.k(F.skalaMax), A.sqrt(A.max(A.k(1), A.pow(kappe, A.k(-1)))));
-        return { anteil: A.mul(A.min(A.k(1), kappe), saum), skala };
+        const offen = A.min(A.k(1), luecke);
+        const skala = A.min(A.k(F.skalaMax), A.sqrt(A.max(A.k(1), A.mul(offen, A.pow(kappe, A.k(-1))))));
+        return { anteil: A.mul(A.min(offen, kappe), saum), skala };
     }
 
     // DER HALM DER FERNE (rein, über der Algebra A — der Stoff `_halmFerne` in TSL, die Linse gate:profiband P-Ferne-Halm in
@@ -988,19 +989,6 @@ class AnazhRealm_vegetation_wiese {
         const T = { je: 16, anteil: new Float64Array(n) };
         for (let j = 0; j < n; j++) T.anteil[j] = AnazhRealm._wieseFern(globalThis.__phytoCore.WIND_ZAHLEN, 0, j / 16).anteil; // prettier-ignore
         return this._einmal("WIESE_FERN_TAFEL", Object.freeze(T));
-    }
-
-    // DER NERV DER FERNE (C225, rein, still bis zum Bruch): die Blattfläche hält — an jeder Stütze der Tafel von der Übergabe
-    // bis vor den Saum steht der Anteil auf min(1, (fuss/Q)³), nie darunter (Nilson 1971: die Lücke e^(−G·LAI/cosθ) wächst, wenn
-    // der Anteil fällt; Asner 2003 Gras LAI 1,71). Die Antwort ist der Grund (Ort, Wert, Schwelle, Täter) oder null.
-    static _wieseFernHaelt(T) {
-        const { radius: R, fern: F } = AnazhRealm.NAH_WIESE;
-        for (let j = R * T.je; j < (F.bis - F.saum) * T.je; j++) {
-            const [Q, soll] = [j / T.je, Math.min(1, (F.fuss * T.je) ** 3 / j ** 3)];
-            if (T.anteil[j] < soll - 1e-6)
-                return `WIESE-FERN: die Blattfläche dünnt bei Q ${Q.toFixed(2)} m — Anteil ${soll.toFixed(3)} → ${T.anteil[j].toFixed(3)} (Schwelle min(1, (fuss/Q)³), Nilson 1971 · Asner 2003 LAI 1,71) — Täter: stamm/vegetation-wiese.js (_wieseFern)`; // prettier-ignore
-        }
-        return null;
     }
 
     // DIE SCHRANKE DER FERNE (Takt und Sicht-Satz, rein): der höchste Anteil, den das Gesetz einem Büschel in der Lage `L`
@@ -4203,8 +4191,31 @@ AnazhRealm.PLACEMENT_DENSITY = Object.freeze({
 // des Walds (`_waldLichtFeld`) liest der Strauch-Teppich, der mit dem Wald gepflanzt wird — der Saum vor dem Trauf.
 // saumZellen: so viele Wald-Zellen um seinen Chunk liest der Teppich (2 × 12 m: die Reichweite des Schattens 2,82 Kronen-
 // Radien einer Krone bis 8,5 m); der Pflanz-Gang wartet auf ihren Plan.
+// canopyK ist eine FUNKTION des Bestands (C225): ein geschlossenes Dach (Kronen-Deckung 1) summiert im Gauß-Leser die Deckung
+// σ² (∫e^(−d²/(σr)²) = π(σr)²), also trägt eine Einheit Deckung k·LAI/σ² — Monsi & Saeki 1953 I/I0 = e^(−k·LAI), k 0,45, LAI des
+// Buchen-Altbestands 6,19 (Bréda 2003, phyto-wald `bestandDichte`) → canopyK 2,11, Licht am Boden 6,2 % (Ellenberg 2–5 %)
+const _dach = { k: 0 };
+AnazhRealm._dachK = (P, sigma) => {
+    const p = P.BESTAND_DICHTE.altbestand;
+    const a = P.BESTAND_DICHTE[p.art];
+    return (a.kExt * P.bestandesLai(p.sdiRel, a)) / (sigma * sigma);
+};
+// DER NERV DES DACHS: der Bestand hält Reineke und Monsi & Saeki (`bestandDichteHaelt`) und das Licht unter geschlossenem
+// Dach im Leser (e^(−canopyK·σ²)) ist das Licht des Kerns — null, sonst der Grund
+AnazhRealm._dachHaelt = (P, U) => {
+    const p = P.BESTAND_DICHTE.altbestand;
+    const d = P.bestandDichte(p);
+    const kern = P.bestandDichteHaelt(p, d);
+    if (kern) return kern;
+    const L = Math.exp(-U.canopyK * U.kronenSigma * U.kronenSigma);
+    return Math.abs(L - d.licht) > 1e-6
+        ? `DACH: Licht unter geschlossenem Dach ${(L * 100).toFixed(1)} % ≠ Kern ${(d.licht * 100).toFixed(1)} % (canopyK ${U.canopyK.toFixed(3)}, Monsi & Saeki 1953) — Täter: stamm/vegetation-wiese.js (UNDERGROWTH.canopyK)` // prettier-ignore
+        : null;
+};
 AnazhRealm.UNDERGROWTH = Object.freeze({
-    canopyK: 0.85, // exp(-cover·canopyK): Dach-Dämpfung des Bodenlichts (1=Lichtung, →0 dichtes Dach)
+    get canopyK() {
+        return _dach.k || (_dach.k = AnazhRealm._dachK(globalThis.__phytoCore, this.kronenSigma));
+    }, // exp(-Deckung·canopyK): Dach-Dämpfung des Bodenlichts (1=Lichtung, 6,2 % unter geschlossenem Dach)
     kronenSigma: 1.15, // der Schatten einer Krone: Gauß-Breite in Kronen-Radien (Labor `cr = T · 1,15`)
     kronenQMax: 6, // bis q = d² / (σ·r)² < 6 wirft eine Krone Schatten (Labor) — Reichweite 2,82 Kronen-Radien
     saumZellen: 2,

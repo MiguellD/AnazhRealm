@@ -2068,7 +2068,65 @@
         });
     }
 
+    // DIE DICHTE DES BESTANDS (C225, Entwurf artifacts/entwurf/dichte): Stammzahl, Stärke, Blattfläche und Licht am Boden als
+    // EINE Rechnung aus Art und relativer Dichte. Reineke 1933 / Pretzsch & Biber 2005: SDI = Σ n_i·(D_i/25)^b (Buche b 1,789,
+    // SDImax 1000/ha) · de Liocourt 1898: n_i = n0·q^−i in 5-cm-Stufen · Bréda 2003: LAI = LAImax·(1 − e^(−3·SDIrel)), Buche 6–8 ·
+    // Monsi & Saeki 1953: I/I0 = e^(−k·LAI), k 0,45. Der Buchen-Altbestand (sdiRel 0,72, q 1,3, 11 Hutebäume/ha ab 82 cm) trägt
+    // 608 Bäume/ha, G 40,5 m²/ha, Dq 29,1 cm, LAI 6,19 und 6,2 % Licht am Boden (Ellenberg: Buchen-Hallenwald 2–5 %).
+    const BESTAND_DICHTE = Object.freeze({
+        buche: Object.freeze({ reinekeB: 1.789, sdiMax: 1000, laiMax: 7.0, kExt: 0.45 }),
+        eiche: Object.freeze({ reinekeB: 1.664, sdiMax: 800, laiMax: 5.0, kExt: 0.42 }),
+        fichte: Object.freeze({ reinekeB: 1.664, sdiMax: 1400, laiMax: 9.0, kExt: 0.5 }),
+        kiefer: Object.freeze({ reinekeB: 1.593, sdiMax: 1000, laiMax: 3.0, kExt: 0.5 }),
+        altbestand: Object.freeze({ art: "buche", sdiRel: 0.72, qFaktor: 1.3, dMin: 2, dMax: 128, huteBaeume: 11, dHute: 82 }),
+    });
+    function bestandesLai(sdiRel, art) {
+        return art.laiMax * (1 - Math.exp(-3 * sdiRel));
+    }
+    function lichtUnterDach(lai, art) {
+        return Math.exp(-art.kExt * lai);
+    }
+    function bestandDichte(p) {
+        const a = BESTAND_DICHTE[p.art];
+        const D = [];
+        const w = [];
+        for (let i = 0, d = p.dMin + 2.5; d <= p.dHute; i++, d += 5) D.push(d), w.push(Math.pow(p.qFaktor, -i));
+        const dHm = 0.5 * (p.dHute + p.dMax);
+        const sdiHute = p.huteBaeume * Math.pow(dHm / 25, a.reinekeB);
+        let einheit = 0;
+        for (let i = 0; i < D.length; i++) einheit += w[i] * Math.pow(D[i] / 25, a.reinekeB);
+        const n0 = Math.max(0, (p.sdiRel * a.sdiMax - sdiHute) / einheit);
+        const nJeHa = w.map((x) => x * n0);
+        let N = p.huteBaeume;
+        let G = p.huteBaeume * Math.PI * (dHm / 200) ** 2;
+        let sD2 = p.huteBaeume * dHm * dHm;
+        let sdi = sdiHute;
+        for (let i = 0; i < D.length; i++) {
+            N += nJeHa[i];
+            G += nJeHa[i] * Math.PI * (D[i] / 200) ** 2;
+            sD2 += nJeHa[i] * D[i] * D[i];
+            sdi += nJeHa[i] * Math.pow(D[i] / 25, a.reinekeB);
+        }
+        const lai = bestandesLai(p.sdiRel, a);
+        return { D, nJeHa, n0, N, G, Dq: Math.sqrt(sD2 / N), sdi, sdiMax: a.sdiMax, lai, licht: lichtUnterDach(lai, a) };
+    }
+    // DER NERV DER DICHTE: die Summe der Stufen trifft die Ziel-Dichte (SDI = sdiRel·SDImax, Reineke), die Selbstdurchforstung
+    // hält (SDI ≤ SDImax, Pretzsch & Biber 2005) und das Licht folgt der Blattfläche (Monsi & Saeki) — null, sonst der Grund
+    function bestandDichteHaelt(p, d) {
+        const a = BESTAND_DICHTE[p.art];
+        const ziel = Math.max(p.sdiRel * a.sdiMax, p.huteBaeume * Math.pow((p.dHute + p.dMax) / 50, a.reinekeB));
+        if (Math.abs(d.sdi - ziel) > 1e-6 * ziel || d.sdi > a.sdiMax * (1 + 1e-9))
+            return `BESTAND-DICHTE: SDI ${ziel.toFixed(1)} → ${d.sdi.toFixed(1)} je ha (Schwelle sdiRel·SDImax ≤ ${a.sdiMax}, Reineke 1933 · Pretzsch & Biber 2005) — Täter: phyto-wald.js (bestandDichte)`; // prettier-ignore
+        if (Math.abs(d.licht - Math.exp(-a.kExt * d.lai)) > 1e-9) return `BESTAND-DICHTE: Licht am Boden ${d.licht} ≠ e^(−${a.kExt}·${d.lai.toFixed(2)}) (Monsi & Saeki 1953) — Täter: phyto-wald.js (lichtUnterDach)`; // prettier-ignore
+        return null;
+    }
+
     Object.assign(N, {
+        BESTAND_DICHTE,
+        bestandesLai,
+        lichtUnterDach,
+        bestandDichte,
+        bestandDichteHaelt,
         forestCellRng,
         FOREST_STAND,
         FREISTAND,
