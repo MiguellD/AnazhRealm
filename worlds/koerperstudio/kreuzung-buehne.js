@@ -511,6 +511,23 @@ window.kreuzungBild = async function (o = {}) {
   window.__kreuzungBlatt = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(bl); });
   return { laenge: window.__kreuzungBlatt.length, breite: c.width, hoehe: c.height };
 };
+// DAS PAAR AUF DEM SCHIRM (für den Bild-Griff der Werkbank, der die Leinwand abzieht): links das Feld, rechts das Ziel, je w × h.
+// Das Komposit schreibt in eine 8-Bit-Fläche (wie die Leinwand), das Paar-Viereck legt sie neben das Zielbild — Pixel für Pixel.
+let FELD = null, ZTEX = null, quadPaar = null;
+window.kreuzungPaarSchirm = async function (o = {}) {
+  anschalten(); await stellen(o);
+  if (!FELD || FELD.width !== w0 || FELD.height !== h0) { FELD && FELD.dispose(); FELD = new THREE.RenderTarget(w0, h0, { depthBuffer: false }); }
+  const bm = await createImageBitmap(o.nebenBlob || await ziel(o.neben));
+  ZTEX && ZTEX.dispose(); ZTEX = new THREE.Texture(bm); ZTEX.colorSpace = THREE.NoColorSpace; ZTEX.flipY = false; ZTEX.generateMipmaps = false; ZTEX.minFilter = ZTEX.magFilter = THREE.NearestFilter; ZTEX.needsUpdate = true;
+  FELD.texture.minFilter = FELD.texture.magFilter = THREE.NearestFilter;
+  const u = uv(), links = u.x.lessThan(0.5), ul = vec2(u.x.mul(2), u.y), ur = vec2(u.x.mul(2).sub(1), u.y);
+  quadPaar = new THREE.QuadMesh(new THREE.MeshBasicNodeMaterial());
+  quadPaar.material.fragmentNode = vec4(select(links, texture(FELD.texture, ul).rgb, texture(ZTEX, ur).rgb), 1);
+  zeichne(); // (füllt die Bloom-Kette; das Komposit noch einmal in die Fläche)
+  R.setRenderTarget(FELD); quadComp.render(R);
+  R.setSize(w0 * 2, h0, false); R.setRenderTarget(null); quadPaar.render(R);
+  return { breite: w0 * 2, hoehe: h0, simT: +simT.toFixed(4) };
+};
 window.kreuzungStueck = (i, n) => window.__kreuzungBlatt.slice(i * n, (i + 1) * n);
 // DIE KOSTEN: Dreiecke und Aufrufe je Bild (Schatten eingeschlossen), ms je Bild bis die GPU fertig ist
 window.kreuzungKosten = async function (n = 30) {
