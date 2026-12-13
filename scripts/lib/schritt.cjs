@@ -831,37 +831,54 @@ function messerVon(name, messer) {
     }
     return best;
 }
-const kZahl = (v) => (Number.isFinite(v) ? String(Math.round(v * 1000) / 1000).replace(".", ",") : "");
+const kZahl = (x) => {
+    const v = typeof x === "string" && /^\s*-?\d+(?:[.,]\d+)?\s*$/.test(x) ? Number(x.replace(",", ".")) : x;
+    return Number.isFinite(v) ? String(Math.round(v * 1000) / 1000).replace(".", ",") : "";
+};
 // (rein; platz2 13.12., Schlange A55) DAS SOLL-IST FÜLLT DIE WERKBANK wie die Karte: eine Zelle „auto“ oder „-“ einer K-Zeile nimmt das
 // Soll aus der Forderung (M) des I mit denselben Worten, das Vorher aus dem Messer des Blatts P (genommen vor dem ersten Tausch,
 // `stand.vorher`) und das Nachher aus demselben Messer jetzt gelesen (`jetzt` = {zahl: wert}); der Macher tippt nur, was nur er weiß
-// (Größe ohne Messer, Grund). Ein getippter Wert gewinnt immer, eine Zelle ohne Quelle wird leer und steht in `fehlt` beim Namen.
+// (Größe ohne Messer, Grund). EINE Quelle je Zahl: weicht eine getippte Zahl vom Messer ab, gewinnt der Messer und `abweich` nennt
+// beide; ein Soll ohne Forderung steht in `fehlt` (die Tür weigert sich beim Namen); ein Vorher/Nachher ohne Messer wird das offene
+// Wort von A88 (`kOffen`: „offen | <Grund>“), nie eine zweite Form. `I` = Zeilen ["M", Name, Soll] (das I und das Soll der Zeile).
 // Shingo 1986 (Poka-Yoke: die Form hält den Fehler) · arXiv 2604.22750 (2026: die Eingabe trägt 97–99 % der Tokens). Mutante „K von Hand“
 function kFuellen(zeilen, stand, jetzt, I, mutante = null) {
     const Z = (Array.isArray(zeilen) ? zeilen : []).filter(Array.isArray);
-    if (mutante === "K von Hand") return { zeilen: Z, fehlt: [], gefuellt: 0 };
+    if (mutante === "K von Hand") return { zeilen: Z, fehlt: [], abweich: [], gefuellt: 0 };
     const messer = stand && Array.isArray(stand.messer) ? stand.messer : [];
     const vorher = (stand && stand.vorher) || {};
     const J = jetzt || {};
-    const F = kForderungen(I);
+    const F = (I && Array.isArray(I.zeilen) ? I.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "M" && /\d/.test(String(z[2] || ""))).map((z) => ({ w: kWorte(z[1]), soll: String(z[2]).trim() })); // prettier-ignore
     const fehlt = [];
+    const abweich = [];
     let gefuellt = 0;
     const aus = Z.map((z) => {
         const c = [0, 1, 2, 3].map((i) => String(z[i] == null ? "" : z[i]).trim());
-        if (![1, 2, 3].some((i) => KARTE_AUTO.test(c[i]))) return z;
+        if (OHNE_SPROSSE.test(c[0])) return z;
         const m = messerVon(c[0], messer);
+        const auto = [1, 2, 3].some((i) => KARTE_AUTO.test(c[i]));
+        if (!auto && !m) return z;
         const w = kWorte(c[0]);
-        const f = F.map((x) => ({ x, n: x.w.filter((y) => w.some((v) => v.startsWith(y) || y.startsWith(v))).length })).filter((o) => o.n >= Math.min(2, o.x.w.length)).sort((a, b) => b.n - a.n)[0]; // prettier-ignore
+        const f = F.map((x) => ({ x, n: x.w.filter((y) => w.some((v) => v.startsWith(y) || y.startsWith(v))).length })).filter((o) => o.n && o.n >= Math.min(2, o.x.w.length)).sort((a, b) => b.n - a.n)[0]; // prettier-ignore
         const q = [null, f ? f.x.soll : "", m && vorher[m[0]] ? kZahl(vorher[m[0]].wert) : "", m ? kZahl(J[m[0]]) : ""];
-        const art = ["", "Soll (keine Forderung des I mit ihren Worten)", "vorher (kein Messer im P, kein Vorher vor dem Tausch)", "nachher (kein Messer im P, jetzt nicht lesbar)"]; // prettier-ignore
-        return c.map((v, i) => {
-            if (!i || !KARTE_AUTO.test(v)) return z[i] == null ? "" : z[i];
-            if (!q[i]) fehlt.push(`${c[0]}: ${art[i]}`);
-            else gefuellt++;
-            return q[i];
-        });
+        const r = c.slice();
+        for (const i of [1, 2, 3]) {
+            if (KARTE_AUTO.test(c[i])) {
+                if (q[i]) [r[i], gefuellt] = [q[i], gefuellt + 1];
+                else if (i === 1) fehlt.push(`${c[0]}: Soll (keine Forderung des I mit ihren Worten)`);
+                else r[i] = "";
+            } else if (i > 1 && q[i] && kZahl(c[i]) && kZahl(c[i]) !== q[i]) {
+                abweich.push(`${c[0]} ${i === 2 ? "vorher" : "nachher"} getippt ${c[i]}, Messer ${q[i]}`);
+                r[i] = q[i];
+            }
+        }
+        if (!r[2] || !r[3]) {
+            const g = !r[2] ? `vorher ohne Messer im P (kein Vorher vor dem Tausch)${r[3] ? `, nachher ${r[3]}` : ""}` : `nachher ohne Messer jetzt (vorher ${r[2]})`; // prettier-ignore
+            return [c[0], r[1], "offen", g];
+        }
+        return r;
     });
-    return { zeilen: aus, fehlt, gefuellt };
+    return { zeilen: aus, fehlt, abweich, gefuellt };
 }
 // das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`);
 // `o.karte` die Zahl der Bilder aus dem Brief (`karteBilder`)
@@ -2357,11 +2374,11 @@ function schrittSelbsttest() {
     // jetzt gelesenen Messer; ein getippter Wert gewinnt, eine Zelle ohne Quelle steht in `fehlt`; Mutante „K von Hand“ lässt „auto“ stehen
     {
         const st = { messer: [["Rufe bis zum ersten eigenen Bild", 'lies "x"'], ["Schale-Zeile", "a.txt"]], vorher: { "Rufe bis zum ersten eigenen Bild": { um: 1, wert: 91 }, "Schale-Zeile": { um: 1, wert: 0.5 } } }; // prettier-ignore
-        const Ib = { zeilen: [["M", "Rufe bis zum ersten eigenen Bild", "≤ 25"]] };
-        const Zk = [["Rufe bis zum ersten eigenen Bild", "auto", "auto", "auto"], ["Schale-Zeile", "≤ 0", "-", "7"], ["Grund ohne Messer", "≤ 1", "auto", "0"]]; // prettier-ignore
+        const Ib = { zeilen: [["M", "Rufe bis zum ersten eigenen Bild", "≤ 25"], ["M", "Schale-Zeile", "= 0"]] };
+        const Zk = [["Rufe bis zum ersten eigenen Bild", "auto", "auto", "auto"], ["Schale-Zeile", "auto", "-", "7"], ["Grund ohne Messer", "≤ 1", "auto", "0"], ["Fremdes Mass", "auto", "1", "0"]]; // prettier-ignore
         const r = kFuellen(Zk, st, { "Rufe bis zum ersten eigenen Bild": 21, "Schale-Zeile": 0 }, Ib);
         const s = r.zeilen.map((z) => z.join("|")).join(" ; ");
-        if (s !== "Rufe bis zum ersten eigenen Bild|≤ 25|91|21 ; Schale-Zeile|≤ 0|0,5|7 ; Grund ohne Messer|≤ 1||0" || r.fehlt.length !== 1 || r.gefuellt !== 4) f.push(`das Soll-Ist füllt falsch: ${s} · fehlt ${r.fehlt.join(" / ")} · ${r.gefuellt}`); // prettier-ignore
+        if (s !== "Rufe bis zum ersten eigenen Bild|≤ 25|91|21 ; Schale-Zeile|= 0|0,5|0 ; Grund ohne Messer|≤ 1|offen|vorher ohne Messer im P (kein Vorher vor dem Tausch), nachher 0 ; Fremdes Mass|auto|1|0" || r.fehlt.length !== 1 || r.abweich.length !== 1 || r.gefuellt !== 5 || !kOffen(r.zeilen[2]) || !kOffen(r.zeilen[2]).grund) f.push(`das Soll-Ist füllt falsch: ${s} · fehlt ${r.fehlt.join(" / ")} · abweich ${r.abweich.join(" / ")} · ${r.gefuellt}`); // prettier-ignore
         if (kFuellen(Zk, st, {}, Ib, "K von Hand").zeilen[0][2] !== "auto") f.push("die Mutante „K von Hand“ füllt trotzdem");
     }
     const d = {};
@@ -3810,4 +3827,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { messerGriff, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
