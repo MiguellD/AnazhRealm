@@ -898,7 +898,7 @@ async function studioHalter() {
                 if (ausEntwurf && e.umrissVon !== "maske.png") o.fehler.push(`ENTWURF ${EB.gegenstand}: der Umriss der Referenz kam aus ${e.umrissVon || "?"}, nicht aus maske.png (${ausEntwurf.maske || "keine Datei"})`); // prettier-ignore
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 // A89 die geschlossene Bühne des Entwurfs (entwurf-saug `buehneGlieder`): sein Grund statt Himmel, die Ferne endet hinter dem Werk
-                const zuFuer = (ort) => { const G = e.grundBuehne; if (!G) return null; const motiv = Math.hypot(...ort.map((v, k) => v - G.mitte[k])); const gl = ausEntwurf && ausEntwurf.glieder; return { baender: G.baender, motiv, r: G.r, far: motiv + 1.25 * G.r, schaerfe: gl && gl.traegt && gl.traegt.schaerfe ? gl.schaerfe : null }; }; // prettier-ignore
+                const zuFuer = (ort) => { const G = e.grundBuehne; if (!G) return null; const motiv = Math.hypot(...ort.map((v, k) => v - G.mitte[k])); const gl = ausEntwurf && ausEntwurf.glieder; return { nr: G.nr, motiv, r: G.r, far: motiv + 1.25 * G.r, schaerfe: gl && gl.traegt && gl.traegt.schaerfe ? gl.schaerfe : null }; }; // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}`, buehne: zuFuer(e.pose.ort) }); // prettier-ignore
                 if (p.fehlt) throw new Error(p.fehlt);
                 const nervZu = RB_LIB().geschlossenHaelt(ausEntwurf && ausEntwurf.glieder, p.geschlossen);

@@ -1573,7 +1573,7 @@ function schaerfeHaelt(s, p) {
     if (!s) return null;
     if (!p) return "NERV schaerfeHaelt: der Entwurf trägt Schärfentiefe, das Bild keine (STUDIO_POSE `buehne.schaerfe` fehlt) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst"; // prettier-ignore
     const soll = zerstreuung(p.zGrund, p.zf, s) * p.h;
-    if (!(p.cocFokus <= 0.5) || !(p.cocGrund <= s.max * p.h + 1) || !(Math.abs(p.cocGrund - soll) <= 1)) return `NERV schaerfeHaelt: coc im Fokus ${p.cocFokus} px (Soll 0), am Grund ${p.cocGrund} px gegen Gesetz ${soll.toFixed(1)} px (Deckel ${(s.max * p.h).toFixed(1)}) — Täter scripts/lib/werkbank-studio-ruhe.cjs STUDIO_POSE auge`; // prettier-ignore
+    if (!(p.cocFokus <= 0.5) || !(p.cocGrund <= s.max * p.h + 1) || !(Math.abs(p.cocGrund - soll) <= 1)) return `NERV schaerfeHaelt: coc im Fokus ${p.cocFokus} px (Soll 0), am Grund ${p.cocGrund} px gegen Gesetz ${soll.toFixed(1)} px (Deckel ${(s.max * p.h).toFixed(1)}) — Täter scripts/lib/werkbank-studio-ruhe.cjs STUDIO_POSE Raster des Grunds`; // prettier-ignore
     return null;
 }
 // der Entwurf der Reihe: ein Ordner artifacts/entwurf/<g> mit bild.jpg und index.html, dessen <g> ein Wort des Werks ist

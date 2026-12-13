@@ -525,20 +525,13 @@ async function EINPASSEN(a, K, finde) {
     if (!m0) m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
     const F0 = K.flaeche(m0, cw, ch);
     // A89 DER GRUND DER GESCHLOSSENEN BÜHNE (Leser: STUDIO_POSE `buehne`): trägt der Entwurf statt des Himmels einen Grund aus Textur
-    // oder Würfel (entwurf-saug buehneGlieder), steht hinter dem Werk das Foto selbst — je Zeilenband (16) seine mittlere Farbe AUSSERHALB
-    // der Maske, ein Band ohne Grund-Pixel nimmt das nächste; die Kugel des Werks setzt die Ferne der Bühne
+    // oder Würfel (entwurf-saug buehneGlieder), steht hinter dem Werk das Foto selbst — das Raster der Zellen rechnet STUDIO_POSE aus der
+    // Referenz im Ausschnitt (`__studioRef[nr]`: bild, ref, rahmen) mit der Zellgröße aus dem Zerstreuungskreis; die Kugel des Werks setzt
+    // die Ferne der Bühne
     let grundBuehne = null;
-    if (a.buehne && a.buehne.glieder && a.buehne.glieder.grund === "geschlossen") {
-        const pg = g0.getImageData(0, 0, cw, ch).data, nb = 16, su = Array.from({ length: nb }, () => [0, 0, 0, 0]); // prettier-ignore
-        for (let y = 0; y < ch; y++)
-            for (let x = 0; x < cw; x++) {
-                const i = y * cw + x, s = su[Math.min(nb - 1, Math.floor((y * nb) / ch))]; // prettier-ignore
-                if (m0[i]) continue;
-                (s[0] += pg[i * 4]), (s[1] += pg[i * 4 + 1]), (s[2] += pg[i * 4 + 2]), s[3]++;
-            }
-        const voll = su.map((s, j) => (s[3] ? j : -1)).filter((j) => j >= 0);
+    if (a.buehne && a.buehne.glieder && a.buehne.glieder.grund === "geschlossen" && m0.some((v) => !v)) {
         const kugel = new T.Box3().setFromObject(W0.obj).getBoundingSphere(new T.Sphere());
-        if (voll.length) grundBuehne = { baender: su.map((s, j) => { const q = su[voll.reduce((b, v) => (Math.abs(v - j) < Math.abs(b - j) ? v : b), voll[0])]; return q.slice(0, 3).map((v) => Math.round(v / q[3])); }), mitte: kugel.center.toArray(), r: kugel.radius }; // prettier-ignore
+        grundBuehne = { nr: a.nr, mitte: kugel.center.toArray(), r: kugel.radius };
     }
     if (F0.n < 30) return { fehlt: `die Referenz zeigt im Rahmen keinen Umriss (${F0.n} Pixel) — \`--rahmen x0,y0,x1,y1\` um das Motiv legen` };
     const box0 = [rx + (F0.x0 / cw) * rw, ry + (F0.y0 / ch) * rh, rx + ((F0.x1 + 1) / cw) * rw, ry + ((F0.y1 + 1) / ch) * rh]; // prettier-ignore
@@ -792,7 +785,9 @@ async function EINPASSEN(a, K, finde) {
         wg.fillRect(0, 0, rc.width, rc.height);
         wg.drawImage(wb, wx, wy, ww, wh, 0, 0, rc.width, rc.height);
     }
-    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, bildWelt: rw_, feld, stoff };
+    // A89 der Rahmen des Fotos im Ausschnitt (Bruchteile der Leinwand): ausserhalb steht das Schwarz der Fuellung, nie der Grund
+    const rahmen = [Math.max(0, -aus[0] / aus[2]), Math.max(0, -aus[1] / aus[3]), Math.min(1, (bm.width - aus[0]) / aus[2]), Math.min(1, (bm.height - aus[1]) / aus[3])]; // prettier-ignore
+    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, bildWelt: rw_, feld, stoff, rahmen }; // prettier-ignore
     const r2 = (v) => +v.toFixed(2);
     return {
         pose: { ...pose, az: r2(((best.az % 360) + 360) % 360), el: r2(best.el), fov: best.fov, ort: pose.ort.map(r2), ziel: pose.ziel.map(r2), zumWerk: r2((((best.az - vornAz) % 360) + 360) % 360) }, // prettier-ignore
@@ -858,20 +853,23 @@ function ZEICHNEN(a, K) {
         fotoL: +(mittel(pf, Z.ref, 0, w) || [0])[0].toFixed(1),
         gegen: Z.bildWelt ? "welt" : "foto",
     };
-    // A89 der Grund über dem Werk: das obere Bild-Drittel AUSSERHALB des Umrisses (Werk gegen Foto) — dort steht die Bühne, nie das Werk
-    const grundOben = (px, m) => {
+    // A89 der Grund über dem Werk: das obere Bild-Drittel AUSSERHALB beider Umrisse und INNERHALB des Foto-Rahmens, dieselben Pixel in
+    // Werk und Foto (die Bänder der Grund-Tafel stammen aus dem Foto der Seite, darum gegen pf) — dort steht die Bühne, nie das Werk
+    const ra = Z.rahmen || [0, 0, 1, 1], gx0 = Math.ceil(ra[0] * w), gx1 = Math.floor(ra[2] * w), gy0 = Math.ceil(ra[1] * h); // prettier-ignore
+    const gy1 = Math.min(Math.floor(ra[3] * h), gy0 + Math.floor((Math.floor(ra[3] * h) - gy0) / 3));
+    const grundOben = (px) => {
         const s = [0, 0, 0];
         let n = 0;
-        for (let y = 0; y < Math.floor(h / 3); y++)
-            for (let x = 0; x < w; x++) {
+        for (let y = gy0; y < gy1; y++)
+            for (let x = gx0; x < gx1; x++) {
                 const i = y * w + x;
-                if (m[i]) continue;
+                if (Z.werk[i] || Z.ref[i]) continue;
                 const l = K.lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]);
                 (s[0] += l[0]), (s[1] += l[1]), (s[2] += l[2]), n++;
             }
         return n ? s.map((v) => v / n) : null;
     };
-    farbe.oben = de(grundOben(pw, Z.werk), grundOben(pr, Z.ref));
+    farbe.oben = de(grundOben(pw), grundOben(pf));
     // der Stoff gegen den Stoff (EINPASSEN `stoff`): die Pixel des Werks mit Stoff-Gewicht ≥ 0,9 gegen das Rechteck im Foto, Kanal für Kanal
     if (Z.stoff) {
         const sm = Z.stoff.maske, wl = sm && mittel(pw, sm, 0, w), r1 = (v) => +v.toFixed(1); // prettier-ignore
