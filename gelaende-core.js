@@ -8217,6 +8217,112 @@
         // die Palette des Entwurfs (linear): jung · reif · alt · tot · Spitze · Durchlicht lebend · Durchlicht tot, `green` cm bis tot, `occK` 1/cm
         farbe: Object.freeze({ young: [0.15, 0.26, 0.035], mature: [0.03, 0.085, 0.016], old: [0.065, 0.055, 0.018], dead: [0.045, 0.028, 0.014], tip: [0.12, 0.05, 0.02], transG: [0.28, 0.46, 0.05], transB: [0.22, 0.1, 0.025], green: 1.45, occK: 1.35 }), // prettier-ignore
     });
+    // MOOS_ENTWURF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/moos/index.html WORTGLEICH, 23 Namen; geschrieben
+    // von `werkbank entwurf einbau moos` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const MOOS_ENTWURF = (function () {
+/* =====================================================================
+   0 · Werkzeug: Zufall, Rauschen
+   Einheit: 1 = 1 cm.  y = oben.
+   ===================================================================== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R = mulberry32(1112);
+const rand = (a=0,b=1)=>a+(b-a)*R();
+const smooth=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+const PERM = new Uint8Array(512);
+{const p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(R()*(i+1));[p[i],p[j]]=[p[j],p[i]];}for(let i=0;i<512;i++)PERM[i]=p[i&255];}
+const GX=[1,-1,0,0,.7071,-.7071,.7071,-.7071],GY=[0,0,1,-1,.7071,.7071,-.7071,-.7071];
+function noise2(x,y){
+  const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,X=xi&255,Y=yi&255;
+  const u=xf*xf*xf*(xf*(xf*6-15)+10),v=yf*yf*yf*(yf*(yf*6-15)+10);
+  const g=(h,dx,dy)=>GX[h&7]*dx+GY[h&7]*dy;
+  const aa=PERM[PERM[X]+Y],ab=PERM[PERM[X]+Y+1],ba=PERM[PERM[X+1]+Y],bb=PERM[PERM[X+1]+Y+1];
+  const x1=lerp(g(aa,xf,yf),g(ba,xf-1,yf),u),x2=lerp(g(ab,xf,yf-1),g(bb,xf-1,yf-1),u);
+  return lerp(x1,x2,v)*1.4;
+}
+function fbm2(x,y,o=4){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noise2(x*f+i*17.3,y*f-i*9.1);f*=2.03;a*=.5;}return s;}
+
+/* =====================================================================
+   1 · Substrat: Boden, Granitblock, liegender Stamm (Höhenfeld)
+   ===================================================================== */
+const ROCK={cx:0,cz:-5,rx:14.5,rz:10,H:8.2,rot:0.3};
+const LOGP={ax:-160,az:-30,bx:160,bz:-92,R:10.5,cy:2.2,end:0.6};
+const LOGLEN=Math.hypot(LOGP.bx-LOGP.ax,LOGP.bz-LOGP.az);
+
+function soilH(x,z){const far=Math.max(0,-z-45);return 0.8*fbm2(x*.05,z*.05,4)+0.22*fbm2(x*.3+5,z*.3,3)+9*fbm2(x*.003+1.3,z*.003,3)+far*0.03;}
+function rockH(x,z){
+  const dx=x-ROCK.cx,dz=z-ROCK.cz,c=Math.cos(ROCK.rot),s=Math.sin(ROCK.rot);
+  const lx=c*dx-s*dz,lz=s*dx+c*dz;
+  const qx=lx/ROCK.rx+0.17*fbm2(x*.07,z*.07,3),qz=lz/ROCK.rz+0.17*fbm2(x*.07+9,z*.07,3);
+  const d2=qx*qx+qz*qz; if(d2>1.7) return -60;
+  const dome=ROCK.H*Math.pow(Math.max(0,1-d2),0.42);
+  const ridge=1-Math.abs(fbm2(x*.09+3,z*.09+1,4)*1.6);
+  return dome+1.1*ridge*Math.min(1,dome/2.5)+0.28*fbm2(x*.55,z*.55,3)-2.4;
+}
+function logT(x,z){const vx=LOGP.bx-LOGP.ax,vz=LOGP.bz-LOGP.az;const t=((x-LOGP.ax)*vx+(z-LOGP.az)*vz)/(vx*vx+vz*vz);const px=LOGP.ax+t*vx,pz=LOGP.az+t*vz;return [Math.hypot(x-px,z-pz),t*LOGLEN];}
+function logH(x,z){let [r,al]=logT(x,z);const Rr=LOGP.R*(1+0.035*Math.sin(al*0.05)+0.02*fbm2(al*.02,0,2));
+  const over=al-LOGP.end*LOGLEN+3*fbm2(r*.4,1.7,3);if(over>0)r+=over*4;   // abgebrochenes, vermorschtes Ende
+  if(r>=Rr)return -60;
+  return LOGP.cy+Math.sqrt(Rr*Rr-r*r)+0.22*fbm2(al*.08,r*.9,3)+0.12*Math.abs(fbm2(al*.03,r*3.5,2));}
+function smax(a,b,k){return 0.5*(a+b+Math.sqrt((a-b)*(a-b)+k*k));}
+function sub(x,z){
+  const s=soilH(x,z),r=rockH(x,z),l=logH(x,z);
+  const h1=smax(s,r,1.0),h=smax(h1,l,0.7);
+  const lw=smooth(-0.25,0.35,l-h1);
+  const rw=smooth(-0.35,0.35,r-s)*(1-lw);
+  return {h,rw,lw};
+}
+function H(x,z){return sub(x,z).h;}
+function nrmAt(x,z,e=0.14){const a=H(x-e,z)-H(x+e,z),b=2*e,c=H(x,z-e)-H(x,z+e),k=1/(Math.sqrt(a*a+b*b+c*c)||1);return {x:a*k,y:b*k,z:c*k};} // die Normale als Zahlen (THREE.Vector3.normalize: × 1/Länge)
+
+/* =====================================================================
+   2 · Gesetz der Besiedlung
+   Polster (akrokarp, Polytrichum): Kolonien aus je einer Spore, aufrechte
+   Triebe, dicht gepackt -> Polsterhülle t = H*sqrt(1-(r/R)^2), Triebe wachsen
+   entlang der Hüllennormale (Polster = Halbkugel paralleler Triebe).
+   Nur auf stabilem, flachem Substrat (Fels-Oberseite, ungestörter Boden).
+   Decke (pleurokarp, Hypnum): kriechende, gefiederte Sprosse auf Stamm
+   und steilen Felsflanken. Laub erstickt Moos: Streu nur, wo kein Moos.
+   ===================================================================== */
+const polyCol=[];
+{let tries=0;
+ // Felskuppe: 24 Kolonien
+ while(polyCol.length<19&&tries<20000){tries++;const x=rand(-16,16),z=rand(-17,7);const s=sub(x,z);if(s.rw<0.85)continue;const n=nrmAt(x,z);if(n.y<0.6)continue;
+   let ok=true;for(const c of polyCol)if(Math.hypot(c.x-x,c.z-z)<3.2)ok=false;if(!ok)continue;
+   polyCol.push({x,z,R:rand(1.8,4.0),Hc:rand(0.9,1.9),fert:0});}
+ // Boden neben dem Fels: kleine Polster
+ tries=0;let g=0;while(g<10&&tries<20000){tries++;const x=rand(-34,30),z=rand(-28,13);const s=sub(x,z);if(s.rw>0.15||s.lw>0.05)continue;polyCol.push({x,z,R:rand(1.5,3.4),Hc:rand(0.8,1.5),fert:0});g++;}
+ // fertile Kolonien (weibliche Pflanzen mit Sporophyten): die drei nächsten an der Bildmitte
+ // jede Kolonie ist ein Klon: eigene Farbe, eigene Wuchskraft, eigener Wasserstand
+ for(const c of polyCol){c.hue=rand(-1.1,1.1);c.vig=rand(0.82,1.12);c.wet=rand(0.45,1);}
+ const hero=[[1.5,-3],[-4.5,-7],[5,-9]];
+ for(const [hx,hz] of hero){let best=null,bd=1e9;for(const c of polyCol){const d=Math.hypot(c.x-hx,c.z-hz);if(d<bd&&!c.fert){bd=d;best=c;}}if(best)best.fert=1;}
+}
+function polyT(x,z,s,n){
+  if(s.lw>0.3) return 0;
+  let acc=0;
+  for(const c of polyCol){const dx=x-c.x,dz=z-c.z,r2=dx*dx+dz*dz;if(r2>=c.R*c.R)continue;const t=c.Hc*Math.sqrt(1-r2/(c.R*c.R));acc+=t*t*t*t;}
+  if(acc===0) return 0;
+  let T=Math.pow(acc,0.25);
+  T*=smooth(0.35,0.62,n.y);
+  T*=smooth(-0.12,0.12,fbm2(x*.2+21,z*.2,3)+0.1);   // Lücken: Erosion, Tritt, Trockenrisse
+  T*=0.92+0.16*fbm2(x*1.3,z*1.3,2);
+  return T;
+}
+function hypT(x,z,s,n,pT){
+  let t=0;
+  if(s.lw>0.5&&n.y>-0.15) t=0.55*smooth(-0.2,0.15,fbm2(x*.05,z*.05,3)+0.25)*smooth(-0.15,0.2,n.y);
+  if(s.rw>0.5) t=Math.max(t,0.5*smooth(0.85,0.45,n.y)*smooth(-0.15,0.15,fbm2(x*.12+4,z*.12,3)+0.05));
+  const near=Math.max(0,1-Math.hypot(x-ROCK.cx,(z-ROCK.cz)*1.3)/30);
+  t=Math.max(t,0.35*smooth(0.2,0.42,fbm2(x*.06+11,z*.06,3))*(1-s.rw)*(1-s.lw)*near);
+  t*=1-smooth(0.15,0.6,pT);
+  return t;
+}
+return { mulberry32, R, rand, smooth, lerp, PERM, GX, noise2, fbm2, ROCK, LOGP, LOGLEN, soilH, rockH, logT, logH, smax, sub, H, nrmAt, polyCol, polyT, hypT };
+    })();
+    // MOOS_ENTWURF-ENDE
     // DIE KUPPEL (B15d, die Szene des Entwurfs `artifacts/entwurf/moos/index.html`, cm): ein Polster ist nie EINE Kolonie, es ist die
     // 4-Norm-Hülle der Kolonien je einer Spore über einer Felskuppe (`ROCK`, `polyCol`): `kolonien` im Abstand ≥ `abstand`, nur wo der
     // Fels trägt (`fels` über dem Boden) und flach steht (Normale y ≥ `steile`), die `fertil` Kolonien nächst `held` tragen die Kapseln.
@@ -8224,7 +8330,7 @@
     // Rosetten schließen die Kuppel. `kamera`/`sonne`: das Auge des Entwurfs (fov 34°, Auge und Ziel relativ zur Mitte des Felsens).
     const MOOS_KUPPEL = Object.freeze({
         // cz: die Mitte des Felsens im Rahmen des Entwurfs (`ROCK.cz`, cm) — die Funktion rechnet um die Mitte, das Werk liegt im Rahmen
-        fels: Object.freeze({ cz: -5, rx: 14.5, rz: 10, H: 8.2, rot: 0.3, exp: 0.42, tief: 2.4 }),
+        fels: Object.freeze({ cz: MOOS_ENTWURF.ROCK.cz }),
         kolonien: 19,
         abstand: 3.2,
         R: Object.freeze([1.8, 4.0]),
@@ -8238,7 +8344,7 @@
         sonne: Object.freeze([-0.28, 0.4, -1]),
         // der liegende Stamm hinter der Kuppel (`LOGP` des Entwurfs, cm im Rahmen des Entwurfs): Achse a → b, Halbmesser, Mitte über 0,
         // das vermorschte Ende ab dem Anteil `end`; das Substrat-Netz deckt x ∈ ±`netz.x`, z ∈ [`netz.z0`, `netz.z1`] um die Felsmitte
-        stamm: Object.freeze({ ax: -160, az: -30, bx: 160, bz: -92, R: 10.5, cy: 2.2, end: 0.6, band: Object.freeze([6, 25]) }),
+        stamm: Object.freeze(Object.assign({}, MOOS_ENTWURF.LOGP, { band: Object.freeze([6, 25]) })),
         // das Netz des Substrats liegt im Sichtfeld des Entwurfs (`buehne.json`: Auge 4 · 12,2 · 15,1 cm, Blick, fov 34°, Foto 800 × 760):
         // Spalten u über die Bildbreite (× `rand`), Zeilen in der Ferne d (cm, geometrisch) — gerechnet nur, wo das Auge hinsieht; eine
         // Ecke je ≈ 7 px des Fotos (110 × 76), damit der Bau unter 0,1 s bleibt (Nielsen 1993)
@@ -8247,90 +8353,19 @@
         grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), sicht: 15 }),
         triebe: 9000,
     });
-    // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte (der Entwurf `rockH` ohne sein Rauschen); −∞ fern
+    // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte: der Entwurf `rockH` mit seinem Rauschen und
+    // seinem Grat (MOOS_ENTWURF, zahlengleich eingezogen), um die Mitte `cz` verschoben; −60 fern
     function moosKuppelFels(x, z, F = MOOS_KUPPEL.fels) {
-        const c = Math.cos(F.rot);
-        const s = Math.sin(F.rot);
-        const qx = (c * x - s * z) / F.rx;
-        const qz = (s * x + c * z) / F.rz;
-        const d2 = qx * qx + qz * qz;
-        if (d2 >= 1) return -F.tief;
-        return F.H * Math.pow(1 - d2, F.exp) - F.tief;
+        return MOOS_ENTWURF.rockH(x, z + F.cz);
     }
-    // das Gradienten-Rauschen des Entwurfs (`noise2`/`fbm2`, Permutation aus mulberry32(1112)) wortgleich, damit Kern und Entwurf
-    // denselben Boden und denselben Stamm ziehen
-    let _msPerm = null;
-    const _MS_GX = [1, -1, 0, 0, 0.7071, -0.7071, 0.7071, -0.7071];
-    const _MS_GY = [0, 0, 1, -1, 0.7071, 0.7071, -0.7071, -0.7071];
-    function _msNoise2(x, y) {
-        if (!_msPerm) {
-            const R = moosZufall(1112);
-            const p = [...Array(256).keys()];
-            for (let i = 255; i > 0; i--) {
-                const j = Math.floor(R() * (i + 1));
-                const t = p[i];
-                p[i] = p[j];
-                p[j] = t;
-            }
-            _msPerm = new Uint8Array(512);
-            for (let i = 0; i < 512; i++) _msPerm[i] = p[i & 255];
-        }
-        const P = _msPerm;
-        const xi = Math.floor(x),
-            yi = Math.floor(y),
-            xf = x - xi,
-            yf = y - yi,
-            X = xi & 255,
-            Y = yi & 255;
-        const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10),
-            v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
-        const gr = (h, dx, dy) => _MS_GX[h & 7] * dx + _MS_GY[h & 7] * dy;
-        const aa = P[P[X] + Y],
-            ab = P[P[X] + Y + 1],
-            ba = P[P[X + 1] + Y],
-            bb = P[P[X + 1] + Y + 1];
-        const x1 = moosMix(gr(aa, xf, yf), gr(ba, xf - 1, yf), u),
-            x2 = moosMix(gr(ab, xf, yf - 1), gr(bb, xf - 1, yf - 1), u);
-        return moosMix(x1, x2, v) * 1.4;
-    }
-    function _msFbm2(x, y, o = 4) {
-        let s = 0,
-            a = 0.5,
-            f = 1;
-        for (let i = 0; i < o; i++) {
-            s += a * _msNoise2(x * f + i * 17.3, y * f - i * 9.1);
-            f *= 2.03;
-            a *= 0.5;
-        }
-        return s;
-    }
-    const _msSmax = (a, b, k) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + k * k));
     // (rein) DAS SUBSTRAT der Kuppel (cm, um die Felsmitte wie `moosKuppelFels`): Waldboden, Felskuppe und der liegende Stamm des
     // Entwurfs (`sub` in artifacts/entwurf/moos), weich vereint (smax 1,0 / 0,7). Der Stamm Ø 21 cm liegt im Band epixyler Moos-Stämme
     // (Rural Development 2025, Odontoschisma auf Totholz: mittlerer Stammdurchmesser 0,16 m). → { h, rw Fels-Anteil, lw Stamm-Anteil }
+    // Der Entwurf rechnet es selbst (`sub`, MOOS_ENTWURF): die Kuppel liest es um ihre Mitte `cz`, keine Abschrift daneben.
     function moosKuppelSubstrat(x, z, K = MOOS_KUPPEL) {
-        const L = K.stamm;
         const ze = z + K.fels.cz;
-        const far = Math.max(0, -ze - 45);
-        const s = 0.8 * _msFbm2(x * 0.05, ze * 0.05, 4) + 0.22 * _msFbm2(x * 0.3 + 5, ze * 0.3, 3) + 9 * _msFbm2(x * 0.003 + 1.3, ze * 0.003, 3) + far * 0.03; // prettier-ignore
-        const r = moosKuppelFels(x, z, K.fels);
-        const vx = L.bx - L.ax,
-            vz = L.bz - L.az;
-        const len = Math.hypot(vx, vz);
-        const t = ((x - L.ax) * vx + (ze - L.az) * vz) / (vx * vx + vz * vz);
-        let rr = Math.hypot(x - (L.ax + t * vx), ze - (L.az + t * vz));
-        const al = t * len;
-        // jenseits des größten Radius (R·1,06 ≥ R·(1 + 0,035 + 0,02·|fbm| ≤ 1,05)) trägt der Stamm nichts — dort rechnet er nicht
-        let l = -60;
-        if (rr < L.R * 1.06) {
-            const Rr = L.R * (1 + 0.035 * Math.sin(al * 0.05) + 0.02 * _msFbm2(al * 0.02, 0, 2));
-            const over = al - L.end * len + 3 * _msFbm2(rr * 0.4, 1.7, 3);
-            if (over > 0) rr += over * 4; // das abgebrochene, vermorschte Ende
-            if (rr < Rr) l = L.cy + Math.sqrt(Rr * Rr - rr * rr) + 0.22 * _msFbm2(al * 0.08, rr * 0.9, 3) + 0.12 * Math.abs(_msFbm2(al * 0.03, rr * 3.5, 2)); // prettier-ignore
-        }
-        const h1 = _msSmax(s, r, 1.0);
-        const lw = _mgSm(-0.25, 0.35, l - h1);
-        return { h: _msSmax(h1, l, 0.7), rw: _mgSm(-0.35, 0.35, r - s) * (1 - lw), lw, boden: s };
+        const o = MOOS_ENTWURF.sub(x, ze);
+        return { h: o.h, rw: o.rw, lw: o.lw, boden: MOOS_ENTWURF.soilH(x, ze) };
     }
     // (rein) DAS NETZ des Substrats im Sichtfeld des Entwurfs (cm, um die Felsmitte): je Spalte u ∈ [−1, 1] die Ebene des Bildrands
     // x_cam = u·T·z_cam, je Zeile die Ferne d entlang des waagrechten Blicks; der Ort (x, h, z) liegt auf dem Substrat (zwei Schritte der
@@ -8414,7 +8449,7 @@
             bark = mx([0.022, 0.014, 0.008], [0.085, 0.056, 0.032], _mgSm(0.35, 0.65, fiss));
         }
         const alb = mx(mx(mx(soil, rock, sb.rw), bark, sb.lw), [0.018, 0.02, 0.008], wm);
-        const wet = Math.min(1, 0.35 + 0.55 * mo + 0.25 * _msFbm2(x * 0.08, z * 0.08, 2) + 0.2 * (1 - sb.rw));
+        const wet = Math.min(1, 0.35 + 0.55 * mo + 0.25 * MOOS_ENTWURF.fbm2(x * 0.08, z * 0.08, 2) + 0.2 * (1 - sb.rw));
         // die Rauheit des Entwurfs (Z. 354): nass glänzt der Grund (0,55), trocken und unter Flechte nicht (0,88)
         return [alb[0] * (1 - 0.4 * wet), alb[1] * (1 - 0.4 * wet), alb[2] * (1 - 0.4 * wet), 0.88 - 0.33 * wet * (1 - lich)];
     }
