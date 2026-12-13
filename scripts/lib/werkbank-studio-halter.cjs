@@ -403,6 +403,9 @@ async function studioHalter() {
     // Haupt-Faden der Welt (gleicher Ursprung) — Code des Machers (`--nach`, `--mass`, `eval`, `lesen`) steht darum unter DERSELBEN
     // Wache wie ein Akt der Tür (`WACHE`, `tuerWache`): ein Lebenszeichen der Welt-Seite je pingMs; bleibt es grenzeMs aus, endet die
     // Arbeit (`Runtime.terminateExecution`) und der Zug steht ROT mit Dauer und Griff — die Welt lebt weiter, niemand lädt neu
+    // DAS LEBENSZEICHEN KOMMT VON DER WELT (werkzeug1, A78b; Fund am OMEN 13.12.: 6 von 7 Entwürfen fielen mit „hielt den Haupt-Faden
+    // der Welt 1.8 s“, gefragt war aber `SR` — der Rahmen in SEINEM Prozess, oben): die Wache fragt die Welt-Seite `S`; teilt der Rahmen
+    // ihren Prozess (ohne `SR`), ist es derselbe Faden, steht er im eigenen, hält ihn die Frist der Arbeit, nie die Grenze der Welt
     const wacheHaupt = async (was, arbeit) => {
         let ping = null;
         let schnitt = 0;
@@ -410,7 +413,7 @@ async function studioHalter() {
             const t = Date.now();
             if (!ping) {
                 const q = (ping = { seit: t });
-                cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, SR || S, 5000).catch(() => {}).finally(() => ping === q && (ping = null)); // prettier-ignore
+                cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, S, 5000).catch(() => {}).finally(() => ping === q && (ping = null)); // prettier-ignore
                 return;
             }
             if (!schnitt && t - ping.seit >= WACHE.grenzeMs) ((schnitt = t - ping.seit), cdp("Runtime.terminateExecution", {}, SR || S).catch(() => {})); // prettier-ignore

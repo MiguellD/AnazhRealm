@@ -368,16 +368,19 @@ async function studioEntwurfHier(g) {
     // was dieser Zug legte, steht im Ordner (ein Foto, das Byte für Byte stand, behält seine Zeit — es zählt, was da ist, nicht wann)
     const frisch = (f) => fs.existsSync(path.join(ord, f));
     const welt = path.join(ord, "bild-welt.png");
-    if (/IM LICHT DER WELT artifacts\/entwurf\/[\w-]+\/bild-welt\.png/.test(text) && frisch("bild-welt.png")) console.log(`BILD ${welt.replace(/\\/g, "/")}`); // prettier-ignore
-    console.log(text);
+    // die Antwort ist Fracht für den Rufer, neu je Ruf: sie geht am Gedächtnis des Gesagten vorbei (`gesagtAnlegen` hüllt nur
+    // stdout.write — ab dem zweiten Ruf fielen dort BÜHNE und „IM LICHT DER WELT“, die BILD-Zeile kam 0 von 1 zurück)
+    const sag = (s) => fs.writeSync(1, s + "\n");
+    if (/IM LICHT DER WELT artifacts\/entwurf\/[\w-]+\/bild-welt\.png/.test(text) && frisch("bild-welt.png")) sag(`BILD ${welt.replace(/\\/g, "/")}`); // prettier-ignore
+    sag(text);
     let rest = 380 * 1024;
     const blieb = [];
     for (const f of ["buehne.json", "maske.png", "bild.jpg"].filter(frisch)) {
         const b64 = fs.readFileSync(path.join(ord, f)).toString("base64");
         if (b64.length > rest) blieb.push(f);
-        else (rest -= b64.length), console.log(`BEILAGE artifacts/entwurf/${g}/${f} ${b64}`);
+        else (rest -= b64.length), sag(`BEILAGE artifacts/entwurf/${g}/${f} ${b64}`);
     }
-    if (blieb.length) console.log(`BEILAGE BLIEB DORT: ${blieb.join(", ")} (über 380 KB)`);
+    if (blieb.length) sag(`BEILAGE BLIEB DORT: ${blieb.join(", ")} (über 380 KB)`);
 }
 // (A78b) HIER, der Rufer ohne Werktisch: `entwurf bild <g>` geht denselben Weg wie `studio <name> reihe` (studioFern) — der Ordner des
 // Entwurfs reist mit, das zweite Foto kommt als Bild zurück, Foto, Maske und Bühne als Beilagen; fehlt dort der Halter, öffnet EIN Ruf ihn
@@ -409,7 +412,9 @@ async function entwurfFern(host, g, wahl = {}, absage = null) {
         await studioFern(host, [name, "oeffne"], { argv: ["studio", name, "oeffne"], still: true });
         r = await zug();
     } else if (r instanceof Error) throw r;
-    if (r.code) throw new Absage(`entwurf bild ${g} am Gerät des Studios (${r.ort}): Ausgang ${r.code} — ${(r.err || r.text).trim().split("\n").slice(-3).join(" · ").slice(0, 400)}`); // prettier-ignore
+    // der Grund ist die ABSAGE dort, nie der Schwanz der Hilfe dahinter (`--alle` nannte 13 von 14 Mal „mit Datei:Zeile, Bedienung“)
+    const dortGrund = (s) => ((String(s).match(/^ABSAGE: (?:entwurf bild [\w-]+: )?(.+)$/m) || [])[1] || String(s).trim().split("\n").slice(-3).join(" · ")).slice(0, 400); // prettier-ignore
+    if (r.code) throw new Absage(`entwurf bild ${g} am Gerät des Studios (${r.ort}): Ausgang ${r.code} — ${dortGrund(`${r.err || ""}\n${r.text || ""}`)}`); // prettier-ignore
     // die Beilagen an ihren Ort: ohne --datei in den Ordner des Entwurfs, mit --datei neben sie (das Foto heißt wie die Datei)
     const datei = wahl.datei ? path.resolve(wahl.datei) : null;
     const zielVon = (rel) => (datei ? (/\/bild\.jpg$/.test(rel) ? datei : path.join(path.dirname(datei), path.basename(rel))) : path.join(root, rel)); // prettier-ignore
@@ -418,9 +423,9 @@ async function entwurfFern(host, g, wahl = {}, absage = null) {
     for (const z of r.text.split("\n")) {
         const m = z.match(ENTWURF_BEILAGE);
         if (m) (fs.mkdirSync(path.dirname(zielVon(m[1])), { recursive: true }), fs.writeFileSync(zielVon(m[1]), Buffer.from(m[2], "base64")), n++);
-        else if (!/^BILD \S+-welt\.png$/.test(z)) text.push(z);
+        else if (!/^BILD \S+\.(png|jpe?g)$/.test(z)) text.push(z);
     }
-    const weltDort = /^BILD \S+-welt\.png$/m.test(r.text);
+    const weltDort = WERKBANK_NAMEN.entwurfWeltDort(r.text);
     const welt = datei ? datei.replace(/\.(jpe?g|png)$/i, "-welt.png") : path.join(ord, g, "bild-welt.png");
     const da = weltDort && r.da;
     if (da) fs.mkdirSync(path.dirname(welt), { recursive: true }), fs.renameSync(tmp, welt);
