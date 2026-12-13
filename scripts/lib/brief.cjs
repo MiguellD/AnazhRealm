@@ -1378,6 +1378,18 @@ function planWartet(rumpf) {
     if (!b || b[2] === "keine" || new RegExp(`(?:^|[\\s·])${b[2].replace(/[.#]/g, "\\$&")} GRÜN\\b`).test(b[1])) return null;
     return `BUCHUNG wartet: ${b[2]} bucht nicht GRÜN (blind → Prüfer-Akte R11: faecher → paare → pruefer, Prüfer ≠ Bauer)`;
 }
+// (platz3, A62, rein) die Zeile URTEIL STUFE, deren EINZIGER Grund das ungemessene Soll der Zeile war: jede K-Zeile gezählt und im Soll
+// („n von n“, jedes Stück der Tafel im Soll, so viele Stücke wie gezählt — oder die Tafel war voll, BLATT.kZeilenMax, und die Kappe nahm
+// ihr Ende: dann bleibt keine ungezählte Zeile), kein ZU OFFEN, kein Hold, kein ROT ZUERST — sonst null
+function stufeAmSoll(rumpf, mutante = null) {
+    if (mutante === "Soll gehalten") return null;
+    const u = /^URTEIL \S+: STUFE · (\d+) von (\d+) im Soll\b.*$/m.exec(String(rumpf || ""));
+    if (!u || u[1] !== u[2] || !/ · SOLL DER ZEILE ohne K-Zeile /.test(u[0]) || / · ZU OFFEN | · OFFEN \(Hold| · ROT ZUERST: /.test(u[0])) return null; // prettier-ignore
+    const S = require("./schritt.cjs");
+    const ab = u[0].search(/ · K /);
+    const n = S.kAusUrteil(u[0]).length;
+    return ab >= 0 && S.kStuecke(u[0].slice(ab + 3)).every((k) => k.imSoll) && (n === Number(u[2]) || (n < Number(u[2]) && Number(u[2]) >= S.BLATT.kZeilenMax)) ? u[0] : null; // prettier-ignore
+}
 function schliesseZeile(kopf, briefe = null, mutante = null) {
     const rumpf = String((kopf && kopf.rumpf) || "");
     const h = String((kopf && kopf.h) || "");
@@ -1401,12 +1413,15 @@ function schliesseZeile(kopf, briefe = null, mutante = null) {
     // (platz8, A24a dritter Lauf) die Zeile URTEIL GRÜN reist mit dem Schluss: `schlussAmSoll` urteilt aus ihrer K-Tafel und dem Titel
     const gruen = (/^URTEIL \S+: GRÜN\b.*$/m.exec(rumpf) || [])[0];
     if (gruen) for (const b of betreff) b.urteil = gruen;
-    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb: halb || stufe.has(s.split("-")[1]), ms, ...(gruen ? { urteil: gruen } : {}) })), ...betreff]; // prettier-ignore
+    // (platz3, A62) die Zeile URTEIL STUFE reist mit, wenn ihr EINZIGER Grund das Soll der Zeile war (`stufeAmSoll`) — kein HALB, keine wartende Sprosse
+    const amSoll = !/^HALB \S+: /m.test(rumpf) && !planWartet(rumpf) ? stufeAmSoll(rumpf, mutante) : null;
+    if (amSoll) for (const b of betreff) b.stufeSoll = amSoll;
+    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb: halb || stufe.has(s.split("-")[1]), ms, ...(gruen ? { urteil: gruen } : {}), ...(amSoll ? { stufeSoll: amSoll } : {}) })), ...betreff]; // prettier-ignore
     const o = [...betreff];
     for (const macher of new Set([...rumpf.matchAll(RUMPF_MACHER)].map((x) => x[1]))) {
         const b = briefe && briefe[macher];
         if (!b || !b.fuenf || !(Number(b.um) <= Number(kopf.ms))) continue;
-        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb: halb || stufe.has(id), ms, ...(gruen ? { urteil: gruen } : {}) });
+        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb: halb || stufe.has(id), ms, ...(gruen ? { urteil: gruen } : {}), ...(amSoll ? { stufeSoll: amSoll } : {}) }); // prettier-ignore
     }
     return o;
 }
@@ -1542,7 +1557,16 @@ function schlussVon(koepfe, briefe = null, mutante = null) {
 // Zeile URTEIL des Kopfs) gilt nur, wenn jeder Posten des Titels (scripts/lib/schritt.cjs `sollPosten`, mit Prüfstand) eine K-Zeile seiner
 // Tafel trägt (`sollOhneK` · `kAusUrteil`) — sonst ist er halb (STUFE) und nennt die Posten in `falsch`. Rückwirkend für jeden Kopf der
 // Linie, ohne Eintrag. Band: Cooper 1990 (Must-meet = Knockout vor dem Go). Mutante „Schluss blind“ (der Stand bis hier). (rein)
+// (platz3, A62; 2140132ff2 landete STUFE, weil der Leser von damals einen Posten des Titels nicht fand — der Leser ist geheilt, die Zeile
+// stand halb weiter, der Schluss stufte nur ab) DER SCHLUSS GILT IN BEIDE RICHTUNGEN: ein STUFE-Kopf, dessen einziger Grund das Soll der
+// Zeile war (`stufeSoll`), schließt, sobald der Leser von heute jeden Posten in seiner K-Tafel im Soll findet. Band: Cooper 1990 (Go, wenn
+// jedes Must-meet erfüllt ist). Mutante „Soll gehalten“ (der Stand bis hier)
 function schlussAmSoll(x, s, mutante = null) {
+    if (s && s.halb && s.stufeSoll && mutante !== "Soll gehalten" && mutante !== "Schluss blind") {
+        const S = require("./schritt.cjs");
+        const offen = S.sollOhneK(postenDerZeile(x, mutante), S.kAusUrteil(s.stufeSoll), null, s.macher);
+        return offen.length ? s : { ...s, halb: false, urteil: s.stufeSoll, geheilt: true };
+    }
     if (!s || s.halb || !s.urteil || mutante === "Schluss blind") return s;
     const S = require("./schritt.cjs");
     const offen = S.sollOhneK(postenDerZeile(x, mutante), S.kAusUrteil(s.urteil), null, s.macher);
@@ -2969,6 +2993,14 @@ function schlangeGesetzSelbsttest(worte = null) {
     const a83 = schlussAmSoll(x83, s83);
     const a83b = schlussAmSoll(x83, { ...s83, urteil: `${s83.urteil} · Blindpaar Scholle 2AFC Treffer – → 61 % (Soll ≤ 75 %, im Soll)` });
     if (x83.id !== "C83" || !a83.halb || !/Blindpaar Scholle/.test((a83.falsch || []).join()) || schlussAmSoll(x83, s83, "Blind blind").halb || a83b.halb || !/Blindpaar/.test(sollLesbar({ C: [x83] }) + JSON.stringify(sollDerZeilen([x83])))) f.push(`Schlange C83: das Blindpaar der Sprosse ohne K-Zeile hält ${a83.halb ? "halb" : "zu"} ${JSON.stringify(a83.falsch)} (Soll halb, Blindpaar) · Mutante „Blind blind“ ${schlussAmSoll(x83, s83, "Blind blind").halb ? "halb" : "zu"} (Soll zu) · gemessen ${a83b.halb ? "halb" : "zu"} (Soll zu)`); // prettier-ignore
+    // (platz3, A62) DER SCHLUSS IN BEIDE RICHTUNGEN: 2140132ff2 landete STUFE nur am Soll der Zeile (der Leser von damals fand die Klammer
+    // nicht, sein letztes K-Stück gekappt) — heute trägt die Tafel jeden Posten: zu; Mutante „Soll gehalten“ hält halb wie vorher. Ein STUFE mit
+    // ZU OFFEN oder einer K-Zeile außer Soll bleibt halb
+    const x62 = { id: "A62", titel: "Befund. Soll: die vier Fälle der Nacht als Selbsttest, von `schritt K` angenommen und von `lande` verweigert 4 → 0; Landeversuche, die an der Form des K scheitern, an einem echten Blatt (das K von B14e, artifacts/meister-1212) 2 → 0; Mappe-Zeilen mit falschem Wert 2 → 0; die Form im Brief nennt die Reihenfolge der Rückfahrt 0 → 1. Kein neuer Prüfer" }; // prettier-ignore
+    const r62 = "werkbank: x · SOLL DER ZEILE ohne K-Zeile 1 -> 0 · SCHLANGE A62 stufe\n\nURTEIL platz1: STUFE · 9 von 9 im Soll, 3 besser · SOLL DER ZEILE ohne K-Zeile (1 von 4, die Zeile bleibt offen): A62: artifacts/meister-1212) ≤ 0 · Pfad Sieger I · K SOLL DER ZEILE ohne K-Zeile am A62-Titel 1 → 0 (Soll ≤ 0, im Soll) · Selbsttest angenommen lande verweigert 0 → 0 (Soll ≤ 0, im Soll) · Landeversuche scheitern echten Blatt 0 → 0 (Soll ≤ 0, im Soll) · Mappe-Zeilen mit falschem Wert 0 → 0 (Soll ≤ 0, im Soll) · Brief nennt Reihenfolge der Rueckfahrt 1 → 1 (Soll ≥ 1,\nSCHLANGE platz1: S-A62-030df0"; // prettier-ignore
+    const s62 = (r, m) => schlussAmSoll(x62, [...schlussVon([{ h: "2140132ff2", ms: 1, rumpf: r }], null, m).values()].find((v) => v.id === "A62"), m); // prettier-ignore
+    const [a62, a62m, a62z, a62r, a62n] = [s62(r62), s62(r62, "Soll gehalten"), s62(r62.replace(" · Pfad", " · ZU OFFEN (bucht nicht): Tausch · Pfad")), s62(r62.replace("Mappe-Zeilen mit falschem Wert 0 → 0 (Soll ≤ 0, im Soll)", "Mappe-Zeilen mit falschem Wert 2 → 1 (Soll ≤ 0, besser 50 %)")), s62(r62.replace("9 von 9", "6 von 6"))]; // prettier-ignore
+    if (!a62 || a62.halb || !a62.geheilt || !a62m || !a62m.halb || !a62z || !a62z.halb || !a62r || !a62r.halb || !a62n || !a62n.halb) f.push(`Schlange A62: der STUFE-Kopf 2140132ff2 nur am Soll der Zeile ${a62 && a62.halb ? "halb" : "zu"} (Soll zu) · Mutante „Soll gehalten“ ${a62m && a62m.halb ? "halb" : "zu"} (Soll halb) · mit ZU OFFEN ${a62z && a62z.halb ? "halb" : "zu"} · K außer Soll ${a62r && a62r.halb ? "halb" : "zu"} (Soll halb)`); // prettier-ignore
     const bU = (u, m) => betreffAmUrteil("brief: x · 2 -> 0 · SCHLANGE A44 zu|stufe", u, ["A44", "B9"], m);
     if (bU("GRÜN") !== "brief: x · 2 -> 0 · SCHLANGE A44 zu · SCHLANGE B9 zu" || bU("STUFE") !== "brief: x · 2 -> 0 · SCHLANGE A44 stufe · SCHLANGE B9 stufe" || betreffAmUrteil("x · SCHLANGE C83 zu", "STUFE") !== "x · SCHLANGE C83 stufe" || bU("STUFE", "Betreff frei") !== "brief: x · 2 -> 0 · SCHLANGE A44 zu|stufe") f.push(`das Wort im Betreff rechnet das Urteil nicht: GRÜN „${bU("GRÜN")}“ · STUFE „${bU("STUFE")}“ · Mutante „Betreff frei“ „${bU("STUFE", "Betreff frei")}“`); // prettier-ignore
     // (platz8, A24a) der ziehende Platz liest die Schlange als Kennungen: A10 mit Halter und halb, kein Titel, kürzer als die Tafel
