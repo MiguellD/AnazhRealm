@@ -2995,7 +2995,19 @@
         if (fern.join(" ") !== "-2,2 -2,3 -1,2 -1,3") f.push("der ferne Kasten nennt " + fern.join(" ") + " statt -2,2 -2,3 -1,2 -1,3");
         if (!/2 von 3 bestellten/.test(hydroKastenHaelt(2, 3) || "")) f.push("ein Kasten mit fehlenden Kacheln feuert den Nerv nicht beim Namen"); // prettier-ignore
         if (hydroKastenHaelt(0, 3)) f.push("ein gekachelter Kasten feuert: " + hydroKastenHaelt(0, 3));
+        if (!/Welt 8 .*Stand 7/.test(hydroWeltReiheHaelt(7, 8) || "")) f.push("eine Bestellung vor ihrem Stand feuert den Nerv nicht beim Namen"); // prettier-ignore
+        if (hydroWeltReiheHaelt(8, 8) || hydroWeltReiheHaelt(9, 8) || hydroWeltReiheHaelt(null, 3)) f.push("eine Bestellung hinter ihrem Stand feuert"); // prettier-ignore
         return f;
+    }
+    // DER NERV DER REIHE (B26): eine Bestellung des Wassers (`bestellt`, die Welt der Regionen beim Bestellen) reist an denselben Port
+    // wie der Stand (`gesandt`, die Welt im zuletzt gesandten Stand) — HTML Web Messaging: die Nachrichten eines Ports laufen in
+    // Reihe; eine Bestellung einer Welt, die noch kein Stand trug, rechnet der Faden unter der alten, und wer auf sie wartet, wartet
+    // für immer (OMEN :4851: der Faden ort 218 s hinter 1 Auftrag). Eine ältere Welt ist harmlos, ihre Antwort fällt. O(1), Schwelle 0.
+    // → null (hält) oder der Grund
+    function hydroWeltReiheHaelt(gesandt, bestellt) {
+        if (gesandt === null || gesandt === undefined) return null; // noch kein Stand: die Bestellung wartet auf den Faden
+        if (bestellt > gesandt) return "die Bestellung trägt die Welt " + bestellt + ", der Stand im Faden erst Welt " + gesandt + " — der Stand muss vor der Bestellung reisen"; // prettier-ignore
+        return null;
     }
     // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
     // der Fläche, die das Bild zeichnet — `sinkt` (m unter der gezeichneten Fläche), `bild` (die gezeichnete Dicke dort, m). O(1)
@@ -15285,6 +15297,7 @@
         ueberdachungSelbsttest: ueberdachungSelbsttest,
         hydroKastenLuecke: hydroKastenLuecke,
         hydroKastenHaelt: hydroKastenHaelt,
+        hydroWeltReiheHaelt: hydroWeltReiheHaelt,
         hydroKastenSelbsttest: hydroKastenSelbsttest,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,

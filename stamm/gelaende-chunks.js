@@ -499,6 +499,7 @@ class AnazhRealm_gelaende_chunks {
         // Welt der Regionen (`hydroWelt`): eine neue räumt sie im Faden. Bis zur Karte streaming-k5 klonte der Haupt-Faden hier
         // Heimat und Kacheln (0,23 MB je Kalt-Boot).
         snap.hydroWelt = this._hydroWelt | 0;
+        this._hydroWeltGesandt = snap.hydroWelt; // der Nerv der Reihe (gelaende-core `hydroWeltReiheHaelt`, `_hydroBestellen`)
         // V9.91 (Phase 3) — hydroBand für Cell-Klassifikations-Skip (Cells
         // außerhalb [bottom..top] sind garantiert AIR; spart 30-40% Cells-
         // Iterationen).
