@@ -442,6 +442,16 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const namen = a[1] === "--alle" || hat("alle") ? S.entwuerfe() : [a[1]];
         return console.log(namen.map((g) => S.bericht(S.saug(g))).join("\n\n"));
     }
+    // (platz1, A97) DER EINBAU: `entwurf einbau <gegenstand>|--alle [--kern <datei>] [--name <NS>] [--vor <Anker>] [--gegen <ref>] [--trocken]`
+    // — der KERN des Entwurfs wortgleich als Namensraum in seinen Kern (bindung.json `einbau`), der Beweis zahlengleich im selben Ruf
+    if (cmd === "entwurf" && a[0] === "einbau") {
+        const S = require("./lib/entwurf-saug.cjs");
+        if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Entwurf zieht wortgleich und zahlengleich ein, ein Kern mit veränderter Konstante, ein beschatteter Name und eine Hand-Fassung ohne Marken ziehen nicht ein"); // prettier-ignore
+        if (!a[1] && !hat("alle")) throw new Absage("entwurf einbau <gegenstand>|--alle [--kern <datei>] [--name <NS>] [--gegen <ref>] [--trocken] — der Kern des Entwurfs als Namensraum in seinen Kern, zahlengleich bewiesen"); // prettier-ignore
+        if (a[1] === "--alle" || hat("alle")) return console.log(S.einbauAlle());
+        const wert = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
+        return console.log(S.einbauBericht(S.einbau(a[1], { kern: wert("--kern"), name: wert("--name"), vor: wert("--vor"), gegen: wert("--gegen"), trocken: hat("trocken") }))); // prettier-ignore
+    }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, jede Seite zeigt die Leinwand allein, jede three-Seite trägt den Rahmen (rahmenAbstand) vor ihrem ersten Skript, ein </script> in der Sicht hält an"); // prettier-ignore
     // (platz2, A71) `entwurf blaetter [<gegenstand>]`: je Ordner, ob Foto, Maske und Bühne aus EINER Kamera stammen, oder der Bruch beim
     // Namen (entwurf-saug.cjs `entwurfBlaetter`) — die Zeile, die `entwurf bild <g>` heilt

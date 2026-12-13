@@ -2186,6 +2186,261 @@ function bericht(r) {
 }
 
 // Selbsttest: ein kleiner Entwurf mit Block (2 von 3 Lehren, Nähe senkt Dreiecke, ein unbesäter Zufall in Z. 9) und einer ohne
+// ── DER EINBAU (platz1, A97, Glied studio/Rezept): der Sauger zieht den KERN eines freien Entwurfs WORTGLEICH als Namensraum in einen
+// Kern und beweist im selben Ruf — jeder Name gleich (Funktion Zeichen für Zeichen, Wert Bit für Bit), der Vertrag PARAMETER → derive →
+// build → lehren an gleicher Saat Differenz 0, kein freier Name des Kerns vom Wirt beschattet. Bis 13.12. tat das je Entwurf ein
+// Einbauer von Hand (einziehen.cjs / einbau.cjs + zahlengleich.cjs, 76–95 Rufe je Entwurf).
+// Panko 2008 (arXiv 0802.3457): beim Übertrag von Hand irren 1–5 % der Zellen, Mittel 3,9 % über 14 Studien — die Maschine trägt 0.
+const EINBAU_NAME = /^(?:function\s+([A-Za-z_]\w*)|const\s+([A-Za-z_]\w*)\s*=)/gm;
+const EINBAU_EXPORT = /^\s*if\s*\(\s*typeof module\b.*\bmodule\.exports\b/;
+// (rein) der Kern des Entwurfs: der Text zwischen KERN-ANFANG und KERN-ENDE ohne die Zeile module.exports, seine Namen der obersten Ebene
+function einbauKern(src) {
+    const a = src.indexOf("// KERN-ANFANG"), e = src.indexOf("// KERN-ENDE"); // prettier-ignore
+    if (a < 0 || e < a) return null;
+    const kern = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").split("\n").filter((z) => !EINBAU_EXPORT.test(z)).join("\n").replace(/\s+$/, ""); // prettier-ignore
+    return { kern, namen: [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]) };
+}
+// (rein) der Block zwischen den Marken NS-ANFANG / NS-ENDE — gehört dem Sauger, ein zweiter Lauf schreibt ihn gleich (idempotent)
+function einbauBlock(ns, g, kern, namen) {
+    return [
+        "    // " + ns + "-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/" + g + "/index.html WORTGLEICH, " + namen.length + " Namen; geschrieben",
+        "    // von `werkbank entwurf einbau " + g + "` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.",
+        "    // prettier-ignore",
+        "    const " + ns + " = (function () {",
+        kern,
+        "return { " + namen.join(", ") + " };",
+        "    })();",
+        "    // " + ns + "-ENDE",
+    ].join("\n"); // prettier-ignore
+}
+// (rein) der Namensraum NS in einem Kern-Text: mit Marken (Sauger, einziehen.cjs, einbau.cjs) oder als `NS = (function () {` der Hand
+// → { von, bis, text (lauffähig), rumpf (zwischen Kopf und return), markiert } oder null
+function namensraumAus(t, ns) {
+    const anf = "    // " + ns + "-ANFANG", end = "    // " + ns + "-ENDE"; // prettier-ignore
+    const kopf = new RegExp("^[ \\t]*(?:const|var|let)\\s+" + ns + "\\s*=\\s*\\(function\\s*\\(\\)\\s*\\{[ \\t]*\\n", "m");
+    let von = t.indexOf(anf), bis = -1, markiert = von >= 0; // prettier-ignore
+    if (markiert) {
+        const j = t.indexOf(end, von);
+        if (j < 0) return null;
+        bis = j + end.length;
+    }
+    const k = kopf.exec(markiert ? t.slice(von, bis) : t);
+    if (!k) return null;
+    const ka = (markiert ? von : 0) + k.index;
+    if (!markiert) {
+        const e = klammerEnde(t, ka);
+        if (e < 0 || !/^\)\(\);?/.test(t.slice(e, e + 4))) return null;
+        von = ka;
+        bis = e + t.slice(e, e + 4).match(/^\)\(\);?/)[0].length;
+    }
+    const innen = t.slice(ka + k[0].length, bis);
+    let r = -1;
+    for (const m of innen.matchAll(/\n[ \t]*return\s*\{/g)) r = m.index;
+    return { von, bis, text: t.slice(von, bis), rumpf: (r >= 0 ? innen.slice(0, r) : innen).replace(/\s+$/, ""), markiert };
+}
+// (rein) den Block in den Wirt legen: Marken ersetzen · ohne Marken vor dem letzten `Object.assign(N, {` oder dem Anker `vor` · eine
+// Hand-Fassung ohne Marken bleibt stehen (verglichen, nie überschrieben) → { text, art: neu | ersetzt | gleich | Hand | leer, fehler }
+function einbauLegen(wirt, ns, block, vor) {
+    if (!wirt) return { text: block + "\n", art: "leer" };
+    const alt = namensraumAus(wirt, ns);
+    if (alt && !alt.markiert) return { text: wirt, art: "Hand", alt };
+    if (alt) return alt.text === block ? { text: wirt, art: "gleich" } : { text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" };
+    const k = vor ? wirt.indexOf(vor) : wirt.lastIndexOf("\n    Object.assign(N, {");
+    if (k < 0) return { text: wirt, art: "neu", fehler: "kein Anker im Wirt: " + (vor ? "„" + vor + "“ fehlt" : "`Object.assign(N, {` fehlt — --vor <Text der Zeile> nennt ihn") };
+    const i = vor ? wirt.lastIndexOf("\n", k) : k;
+    return { text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" };
+}
+// (rein) Gleichheit Bit für Bit: Zahlen Object.is, Typed Arrays je Element, Objekte je Schlüssel; Funktionen zählen am Text → null | „pfad: a ≠ b"
+function gleichTief(a, b, pfad = "", seen = new Set()) {
+    if (typeof a === "function" || typeof b === "function") return typeof a === typeof b ? null : pfad + ": Funktion ≠ " + typeof b;
+    if (typeof a === "number" && typeof b === "number") return Object.is(a, b) ? null : pfad + ": " + a + " ≠ " + b;
+    if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
+        if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b) || a.length !== b.length || a.constructor.name !== b.constructor.name) return pfad + ": " + (a && a.constructor.name) + "(" + (a && a.length) + ") ≠ " + (b && b.constructor.name) + "(" + (b && b.length) + ")"; // prettier-ignore
+        for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return pfad + "[" + i + "]: " + a[i] + " ≠ " + b[i];
+        return null;
+    }
+    if (a && b && typeof a === "object" && typeof b === "object") {
+        if (seen.has(a)) return null;
+        seen.add(a);
+        if (a instanceof Map || a instanceof Set) return gleichTief([...a], [...b], pfad, seen);
+        const ka = Object.keys(a), kb = Object.keys(b); // prettier-ignore
+        const z = ka.findIndex((k, i) => k !== kb[i]);
+        if (ka.length !== kb.length || z >= 0) return pfad + ": " + (z >= 0 ? "Schlüssel " + z + " „" + ka[z] + "“ ≠ „" + kb[z] + "“" : ka.length + " ≠ " + kb.length + " Schlüssel"); // prettier-ignore
+        for (const k of ka) {
+            const d = gleichTief(a[k], b[k], pfad + "." + k, seen);
+            if (d) return d;
+        }
+        return null;
+    }
+    return a === b || (a !== a && b !== b) ? null : pfad + ": " + String(a).slice(0, 40) + " ≠ " + String(b).slice(0, 40);
+}
+// ein lauffähiger Text in einem eigenen Kontext ohne Interceptor → das Objekt seiner Namen (Ausdruck `ende`)
+function einbauLauf(text, ende, frist) {
+    const ctx = blockGlobal(null);
+    const ns = vm.runInContext(text + "\n;" + ende, ctx, { filename: "kern-block", timeout: Math.max(1, Math.round(frist - Date.now())) });
+    return { ctx, ns };
+}
+// zwei Namensräume an derselben Saat: jeder Name (Funktion am Text, Wert Bit für Bit), dann der Vertrag derive(p) · build(p, kleinste
+// Nähe) · lehren(p) — vor jedem Ruf dieselbe Folge als Math.random beider Kontexte → { pruef: [{ name, ok, ist }], gleich, von, wort, wortVon }
+function einbauVergleich(A, B, namen, naehe, frist, vorA = null) {
+    const pruef = [];
+    const werte = {};
+    let wort = 0, wortVon = 0; // prettier-ignore
+    for (const n of namen) {
+        const a = A.ns[n], b = B.ns[n]; // prettier-ignore
+        if (typeof a === "function") {
+            wortVon++;
+            // der Einzug zählt nicht (der Kern der Hand rückt ein, tetrapoda ZERFALL um 8): Zeile für Zeile ohne Rand
+            const ohneRand = (f) => String(f).split("\n").map((z) => z.trim()).join("\n");
+            const ok = typeof b === "function" && ohneRand(a) === ohneRand(b);
+            if (ok) wort++;
+            pruef.push({ name: n, ok, ist: ok ? "Text gleich" : typeof b !== "function" ? "fehlt im Kern" : "Text weicht ab" });
+        } else {
+            const d = n in B.ns ? gleichTief(a, b, n) : n + " fehlt im Kern";
+            pruef.push({ name: n, ok: !d, ist: d || "Bit für Bit" });
+        }
+    }
+    const rufe = [["derive(p)", "__K.derive(__p)", "derive"], ["build(p, " + naehe + ")", "__K.build(__p, " + naehe + ")", "build"], ["lehren(p)", "__K.lehren(__p)", "lehren"]]; // prettier-ignore
+    for (const [name, ausdruck, f] of rufe) {
+        if (typeof A.ns[f] !== "function") continue;
+        const ruf = (S) => {
+            S.ctx.__K = S.ns;
+            S.ctx.__p = parameterP(S.ns.PARAMETER);
+            S.ctx.Math.random = folge(20261213);
+            // die Uhr ist ein Eingang wie der Zufall: beide Seiten lesen dieselbe Schritt-Uhr (sukzession misst zeit.nah mit Date.now)
+            let u = 0;
+            S.ctx.Date.now = () => (u += 1);
+            S.ctx.performance = { now: () => u++ };
+            try {
+                return { wert: imBlock(S.ctx, ausdruck, Math.max(frist, Date.now() + BLOCK_MS), name) };
+            } catch (e) {
+                return { fehler: e.frist ? e.message : wurfText(e) };
+            }
+        };
+        const a = vorA && vorA[f] ? vorA[f] : ruf(A), b = (werte[f] = ruf(B)); // prettier-ignore
+        const d = a.fehler || b.fehler ? (a.fehler === b.fehler ? null : "Entwurf " + (a.fehler || "läuft") + " · Kern " + (b.fehler || "läuft")) : gleichTief(a.wert, b.wert, f); // prettier-ignore
+        pruef.push({ name, ok: !d, ist: d || (a.fehler ? "beide werfen gleich: " + a.fehler : "Differenz 0") });
+    }
+    return { pruef, gleich: pruef.filter((x) => x.ok).length, von: pruef.length, wort, wortVon, werte };
+}
+// (rein) Namen, die ein Kern-Text auf irgendeiner Ebene deklariert (der Wirt eines Namensraums) — dazu die Namen des CommonJS-Moduls
+function wirtNamen(t) {
+    const s = new Set(["module", "exports", "require", "__dirname", "__filename"]);
+    for (const m of ohneText(nurCode(t)).matchAll(/\b(?:function\s*\*?\s*|(?:var|let|const|class)\s+)([A-Za-z_$][\w$]*)/g)) s.add(m[1]);
+    return s;
+}
+// (rein) je Name sein Text auf oberster Ebene eines Rumpfs, Einzug je Zeile gestrichen → Map name → Text
+function namenTexte(rumpf) {
+    const m = new Map();
+    for (const d of oberDeklarationen(rumpf)) if (!m.has(d.name)) m.set(d.name, rumpf.slice(d.von, d.bis).split("\n").map((z) => z.trim()).join("\n"));
+    return m;
+}
+// DER GRIFF: `werkbank entwurf einbau <g> [--kern <datei>] [--name <NS>] [--vor <Anker>] [--gegen <ref>] [--trocken]` — EIN Ruf vom
+// Entwurf bis zahlengleich im Kern. Kern und Name nennt bindung.json `einbau: { kern, name }` oder der Griff; ohne Kern ein leerer Wirt.
+function einbau(g, o = {}) {
+    const t0 = Date.now();
+    const frist = t0 + 2 * BLOCK_MS;
+    const seite = path.join(ORDNER, g, "index.html"); // die Seite des Entwurfs ist das Datum des Saugers, kein Quelltext des Spiels
+    const aus = { g, fehler: [], schatten: [] };
+    if (!fs.existsSync(seite)) return Object.assign(aus, { fehler: ["kein Entwurf " + seite] });
+    const src = fs.readFileSync(seite, "utf8");
+    const K = einbauKern(src);
+    if (!K) return Object.assign(aus, { fehler: ["KERN-ANFANG/KERN-ENDE fehlt in " + seite] });
+    let bind = {};
+    try {
+        bind = JSON.parse(fs.readFileSync(path.join(ORDNER, g, "bindung.json"), "utf8")).einbau || {};
+    } catch (e) {
+        bind = {};
+    }
+    const ns = o.name || bind.name || g.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+    const kernDatei = o.kern || bind.kern || null;
+    Object.assign(aus, { ns, kern: kernDatei || "(leerer Wirt)", namen: K.namen.length, zeilen: K.kern.split("\n").length });
+    const block = einbauBlock(ns, g, K.kern, K.namen);
+    const ziel = kernDatei ? path.join(WURZEL, kernDatei) : null;
+    if (ziel && !fs.existsSync(ziel)) return Object.assign(aus, { fehler: ["kein Kern " + kernDatei] });
+    const wirt = ziel ? fs.readFileSync(ziel, "utf8").replace(/\r/g, "") : "";
+    const L = einbauLegen(wirt, ns, block, o.vor || bind.vor);
+    aus.art = L.art;
+    if (L.fehler) aus.fehler.push(L.fehler);
+    // der Schatten: ein freier Name des Kerns, den der Wirt deklariert, läse im Kern etwas anderes als im Entwurf
+    const wirtOhne = L.art === "Hand" ? wirt.slice(0, L.alt.von) + wirt.slice(L.alt.bis) : wirt;
+    const frei = [...freieNamen(ohneText(nurCode(K.kern)))].filter((n) => !K.namen.includes(n));
+    const W = wirtNamen(wirtOhne);
+    aus.frei = frei;
+    aus.schatten = frei.filter((n) => W.has(n));
+    // der Entwurf, wie er steht, gegen den Block des Saugers, wie er im Kern steht (aus dem geschriebenen Text gelesen)
+    const kb = kernBlock(src);
+    const leiter = naeheLeiter(kb.text);
+    const st = [...leiter.stufen].sort((a, b) => (a.wert === null ? 0 : a.wert) - (b.wert === null ? 0 : b.wert))[0];
+    aus.naehe = st.etikett;
+    let nahe = st.ausdruck;
+    const im = L.art === "Hand" ? block : (namensraumAus(L.text, ns) || { text: "" }).text;
+    try {
+        const E = einbauLauf(kb.text, "({ " + K.namen.join(", ") + " })", frist);
+        const S = einbauLauf(im, ns, frist);
+        // die Nähe als Zahl: ein Ausdruck wie standardNaehe(54) liest einen Namen der Bühne, den der Kern nicht trägt — der Entwurf rechnet ihn
+        if (st.ausdruck !== undefined && !/^[\d.]+$/.test(String(st.ausdruck).trim())) nahe = String(imBlock(E.ctx, "(" + st.ausdruck + ")", frist, "Nähe"));
+        aus.beweis = einbauVergleich(E, S, K.namen, nahe, frist);
+        // die Hand: der Namensraum an `--gegen <ref>` oder die Hand-Fassung ohne Marken im Wirt — Name für Name am Text, dann die Zahlen
+        const handText = o.gegen ? require("child_process").execFileSync("git", ["show", o.gegen + ":" + kernDatei], { cwd: WURZEL, encoding: "utf8", maxBuffer: 64 << 20 }).replace(/\r/g, "") : L.art === "Hand" ? wirt : null; // prettier-ignore
+        if (handText) {
+            const H = namensraumAus(handText, ns);
+            if (!H) aus.hand = { fehler: "kein Namensraum " + ns + " in " + (o.gegen || "dem Wirt") };
+            else {
+                const ht = namenTexte(H.rumpf), st2 = namenTexte(K.kern); // prettier-ignore
+                const gleich = K.namen.filter((n) => ht.get(n) === st2.get(n));
+                aus.hand = { ort: (o.gegen || "Wirt") + ":" + kernDatei + ":" + zeileAn(handText, H.von), rumpfGleich: H.rumpf === K.kern, namenGleich: gleich.length, namenVon: K.namen.length, nurHand: [...ht.keys()].filter((n) => !st2.has(n)), anders: K.namen.filter((n) => !gleich.includes(n)) }; // prettier-ignore
+                try {
+                    // die Hand hat ihre eigene Frist; der Sauger rechnet nicht zweimal (seine Werte aus dem ersten Beweis)
+                    const fh = Date.now() + 2 * BLOCK_MS;
+                    const HL = einbauLauf(H.text, ns, fh);
+                    aus.hand.beweis = einbauVergleich(einbauLauf(im, ns, fh), HL, K.namen, nahe, fh, aus.beweis.werte); // frisch: Zustand wie _n vor dem ersten Ruf
+                } catch (e) {
+                    aus.hand.lauf = "läuft nicht allein (" + wurfText(e) + ") — die Hand liest Namen des Wirts";
+                }
+            }
+        }
+    } catch (e) {
+        aus.fehler.push("Beweis riss: " + (e.frist ? e.message : wurfText(e)));
+    }
+    const b = aus.beweis;
+    aus.zieht = !aus.fehler.length && !aus.schatten.length && b && b.gleich === b.von && L.art !== "Hand";
+    if (aus.zieht && ziel && !o.trocken && L.art !== "gleich") fs.writeFileSync(ziel, L.text);
+    aus.geschrieben = !!(aus.zieht && ziel && !o.trocken && L.art !== "gleich");
+    aus.ms = Date.now() - t0;
+    return aus;
+}
+function einbauBericht(r) {
+    const z = [];
+    z.push("EINBAU " + r.g + " → " + (r.kern || "?") + " " + (r.ns || "") + " · " + (r.namen || 0) + " Namen, " + (r.zeilen || 0) + " Zeilen · " + (r.art || "—") + (r.geschrieben ? " · geschrieben" : r.zieht ? " · nicht geschrieben (" + (r.art === "gleich" ? "steht gleich" : "trocken") + ")" : "") + " · " + r.ms + " ms"); // prettier-ignore
+    const b = r.beweis;
+    if (b) z.push("  ZAHLENGLEICH Entwurf ↔ Kern: " + b.gleich + " von " + b.von + " Prüfungen Differenz 0 (Namen " + (b.von - b.pruef.filter((x) => /\(p/.test(x.name)).length) + ", Vertrag an Nähe " + r.naehe + ") · Funktionen wortgleich " + b.wort + " von " + b.wortVon); // prettier-ignore
+    if (b) for (const x of b.pruef.filter((x) => !x.ok).slice(0, 8)) z.push("    ROT " + x.name + " — " + x.ist);
+    if (b) for (const x of b.pruef.filter((x) => x.ok && /\(p/.test(x.name))) z.push("    " + x.name + " " + x.ist);
+    z.push("  SCHATTEN " + r.schatten.length + (r.schatten.length ? " — der Wirt deklariert " + r.schatten.join(", ") : "") + " · freie Namen des Kerns " + ((r.frei || []).join(", ") || "keine")); // prettier-ignore
+    const h = r.hand;
+    if (h && h.fehler) z.push("  HAND " + h.fehler);
+    else if (h) {
+        z.push("  HAND " + h.ort + " · Rumpf " + (h.rumpfGleich ? "Zeichen für Zeichen gleich" : "weicht ab") + " · Namen wortgleich " + h.namenGleich + " von " + h.namenVon + (h.anders.length ? " (anders: " + h.anders.slice(0, 8).join(", ") + ")" : "") + (h.nurHand.length ? " · nur in der Hand: " + h.nurHand.slice(0, 8).join(", ") : "")); // prettier-ignore
+        if (h.beweis) z.push("  HAND ↔ SAUGER zahlengleich " + h.beweis.gleich + " von " + h.beweis.von + (h.beweis.gleich < h.beweis.von ? " — " + h.beweis.pruef.filter((x) => !x.ok).slice(0, 4).map((x) => x.name + ": " + x.ist).join(" · ") : "")); // prettier-ignore
+        if (h.lauf) z.push("  HAND " + h.lauf);
+    }
+    for (const f of r.fehler) z.push("  FEHLT " + f);
+    z.push("  " + (r.zieht ? "ZIEHT EIN" : "ZIEHT NICHT EIN"));
+    return z.join("\n");
+}
+// alle Entwürfe trocken: je Entwurf sein Kern aus bindung.json oder der leere Wirt → „zieht ein n von 18"
+function einbauAlle() {
+    const t0 = Date.now();
+    const da = entwuerfe();
+    const R = da.map((g) => einbau(g, { trocken: true }));
+    // ehrlich getrennt: in einen benannten Kern (bindung.json einbau.kern) · nur der Block zahlengleich, Wirt leer (der Kern ist noch nicht benannt)
+    const n = R.filter((r) => r.zieht && r.kern !== "(leerer Wirt)").length;
+    const m = R.filter((r) => r.zieht && r.kern === "(leerer Wirt)").length;
+    const k = R.filter((r) => r.namen).length;
+    return R.map((r) => einbauBericht(r).split("\n").filter((z, i) => i === 0 || /ZAHLENGLEICH|ROT|SCHATTEN [1-9]|FEHLT|ZIEHT/.test(z)).join("\n")).join("\n") + "\nEINBAU ALLE: zieht in den benannten Kern " + n + " von " + da.length + " · Block zahlengleich im leeren Wirt " + m + " weitere · mit KERN-Block " + k + " von " + da.length + " (trocken) in " + (Date.now() - t0) + " ms"; // prettier-ignore
+}
+
 function selbsttest() {
     const roh = [
         "<html><title>probe</title><script>",
@@ -2440,12 +2695,26 @@ function selbsttest() {
     const nz = nl("function build(p, naehe = 1000) { return naehe; }"), nr = nl("function build(p, naehe) {\n  naehe = naehe || standardNaehe(1080);\n  const k = naehe.kamera; }"); // prettier-ignore
     const no = nl("function build(p, naehe) { const n = Object.assign({ b: 1 }, naehe || {}); }\nfunction lehren(p) { build(p, { b: 480, h: 270 }); }"), nVor = nl("function build(p, naehe = {}) { const n = { ...naehe }; }"), n1 = nl("function build(p, n) { return 64 * n; }\nfunction f(n) { return n.x; }"); // prettier-ignore
     pruef("Nähe: = 1000 → 1000/300/50 · || standardNaehe(1080) → 1080/324/54 · Objekt → der eigene Ruf · {} → Vorgabe · ohne Kopf 1/0,3/0,05", nz === "1000/300/50" && nr === "standardNaehe(1080)/standardNaehe(324)/standardNaehe(54)" && no === "eigener Ruf Z.2" && nVor === "Vorgabe des Werks" && n1 === "1/0.3/0.05", [nz, nr, no, nVor, n1].join(" · ")); // prettier-ignore
+    // A97 der Einbau: wortgleich hinein, zahlengleich bewiesen; die veränderte Konstante, der Schatten und die Hand feuern
+    const ein = "<script>\n// KERN-ANFANG\nconst K = 3;\nconst PARAMETER = [{ name: 'r', bereich: [1, 3], wert: 2 }];\nfunction derive(p) { return { d: p.r * K, z: Math.random() }; }\nfunction build(p, naehe = 1) { return { pos: new Float32Array([K, naehe, Math.random()]) }; }\nfunction lehren(p) { return [{ name: 'k', ok: derive(p).d === 6 }]; }\nif (typeof module !== 'undefined') module.exports = { derive };\n// KERN-ENDE\n</script>"; // prettier-ignore
+    const EK = einbauKern(ein);
+    const wirt0 = "(function () {\n    const N = {};\n    function rand() { return 4; }\n    Object.assign(N, {\n        rand,\n    });\n})();\n";
+    const L0 = einbauLegen(wirt0, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen));
+    const fe = Date.now() + BLOCK_MS;
+    const EA = einbauLauf(kernBlock(ein).text, "({ " + EK.namen.join(", ") + " })", fe);
+    const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
+    pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
+    const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
+    pruef("Einbau: K = 4 im Kern feuert an K, derive, build, lehren (4 von 8)", V1.gleich === 4 && ["K", "derive(p)", "build(p, 0.05)", "lehren(p)"].every((n) => V1.pruef.find((x) => x.name === n && !x.ok)), V1.pruef.filter((x) => !x.ok).map((x) => x.name).join(",")); // prettier-ignore
+    const fk = [...freieNamen(ohneText(nurCode(EK.kern.replace("Math.random()", "rand()"))))].filter((n) => !EK.namen.includes(n) && wirtNamen(wirt0).has(n));
+    const LH = einbauLegen("(function () {\n    var PROBE = (function () {\n        const K = 3;\n        return { K };\n    })();\n})();\n", "PROBE", "x");
+    pruef("Einbau: rand() liest der Wirt → Schatten rand · Hand ohne Marken bleibt stehen (Hand, Rumpf const K = 3)", fk.join() === "rand" && LH.art === "Hand" && LH.alt.rumpf.trim() === "const K = 3;", fk.join() + " · " + LH.art); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
@@ -2455,7 +2724,7 @@ if (require.main === module) {
         const rot = f.filter((x) => !x.ok).length;
         console.log(rot ? "SELBSTTEST ROT: " + rot + " von " + f.length + " Fällen" : "SELBSTTEST GRÜN: " + f.length + " von " + f.length);
         process.exitCode = rot ? 1 : 0;
-    } else if (a[0] === "--alle") {
+    } else if (a[0] === "--alle" && !a.includes("--einbau")) {
         const da = entwuerfe();
         const t0 = Date.now();
         for (const g of da) console.log(bericht(saug(g)) + "\n");
@@ -2506,6 +2775,10 @@ if (require.main === module) {
         const z = buehneZahlen(fs.readFileSync(seite, "utf8"));
         const r = entwurfLichtAnteile(z.lichtAnteil, +String(a[2]).replace(",", "."));
         console.log("LICHT " + a[1] + " · " + JSON.stringify(z.lichtAnteil) + "\n  " + (r ? r.stufen.map((s) => s.glied + " " + s.dL).join(" · ") + " = " + r.summe + " L* · Ende " + r.ende : "—") + (lichtAnteilHaelt(r, +String(a[2]).replace(",", ".")) ? "\n  " + lichtAnteilHaelt(r, +String(a[2]).replace(",", ".")) : "")); // prettier-ignore
+    } else if (a.includes("--einbau")) {
+        const opt = (k) => (a.indexOf(k) >= 0 ? a[a.indexOf(k) + 1] : undefined);
+        const o = { kern: opt("--kern"), name: opt("--name"), vor: opt("--vor"), gegen: opt("--gegen"), trocken: a.includes("--trocken") };
+        console.log(a[0] === "--alle" ? einbauAlle() : einbauBericht(einbau(a[0], o)));
     } else if (a.includes("--heben")) {
         const ni = a.indexOf("--nach");
         console.log(hebenBericht(heben(a[0], { nach: ni >= 0 ? a[ni + 1] : null })));
