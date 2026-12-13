@@ -4610,7 +4610,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const fh = akt || (imAkt ? tuer.halter : null);
                     const frist = tuerWege().modul().bildFrist({ lebt: welt.lebt, ist: !!b.ist, getragen: !!b.getragen, restMs: fh && fh.seit && !UMZUG_WEG.test(fh.weg || "") ? TUER_HALT_MS - (Date.now() - fh.seit) : null }); // prettier-ignore
                     if (akt) akt.frist = frist;
-                    await page.evaluate((f, fs) => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = false; if (f) window.__standUhr = setTimeout(() => (window.__standUm = true), f); window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs); window.__standStroemte = window.__bildKurz = null; }, frist.ruheMs, frist.schussMs); // prettier-ignore
+                    // A118: `__standRuheMs` spannt die Ruhe-Frist nach jedem Fortschritt im Blick neu, `__ankunftUm` ist die Grenze der Ankunft (Nielsen 10 s)
+                    await page.evaluate((f, fs, fa) => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr), clearTimeout(window.__ankunftUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = window.__ankunftUm = false; [window.__standRuheMs, window.__ankunftMs] = [f, fa]; if (f) (window.__standUhr = setTimeout(() => (window.__standUm = true), f)), (window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), fa)); window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs); window.__standStroemte = window.__bildKurz = window.__standAnkunft = null; }, frist.ruheMs, frist.schussMs, frist.ankunftMs); // prettier-ignore
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")
@@ -4647,7 +4648,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         // die Welt, wie der Griff sie fand: Decke, loadScale, Fehler des PID und Laub-Dichte (bis hier nur die Decke)
                         if (voll) voll.zurueck = await page.evaluate(() => window.__reglerHeilen("das Ende des Bilds")).catch((e) => `ROT: der Regler blieb gehoben — ${e.message}`); // prettier-ignore
                         if (fenster) await page.setViewport(vp);
-                        await page.evaluate(() => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = window.__bildBisUm = false; }).catch(() => {}); // prettier-ignore
+                        await page.evaluate(() => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr), clearTimeout(window.__ankunftUhr); window.__standFrist = window.__bildBisUm = false; }).catch(() => {}); // prettier-ignore
                     }
                     lebt("das Bild");
                     // die Lage des Spielers vor ↔ nach dem Akt (der Beweis: der Bild-Akt verschiebt ihn um 0 m)
