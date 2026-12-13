@@ -1363,6 +1363,12 @@ AnazhRealm.sichtBodenSelbsttest = function (
     fall(B(kante, E, 40, 0, 0, 40, F) === false, "sichtBoden: die steile Kante hinter der Senke verdeckt nicht");
     fall(N({ offen: 1, steil: 3, proben: 9, rueck: 2 }, F) !== null, "sichtBodenNerv: ein unbelegter Schritt schweigt"); // prettier-ignore
     fall(N({ offen: 0, steil: 3, proben: 9, rueck: 2 }, F) === null, "sichtBodenNerv: ein belegter Strahl feuert"); // prettier-ignore
+    // die Kuppe (AASHTO 2011, Haltesichtweite: Auge 1,08 m, Ziel 0,60 m über der Fahrbahn): Parabel y = −c·(x − 60)² über 120 m —
+    // bei c = 2,6e-4 ragt sie 0,11 m über die Sichtlinie (verdeckt), bei c = 2,0e-4 bleibt sie 0,10 m darunter (frei)
+    const kuppe = (c) => ({ getTerrainHeightAt: (x) => -c * (x - 60) ** 2 });
+    const ak = (c) => ({ x: 0, y: 1.08 - c * 3600, z: 0 });
+    fall(B(kuppe(2.6e-4), ak(2.6e-4), 120, -0.48, 0, 120, F) === false, "sichtBoden: die Kuppe 0,11 m über der Sichtlinie (Ziel 0,60 m) verdeckt nicht"); // prettier-ignore
+    fall(B(kuppe(2.0e-4), ak(2.0e-4), 120, -0.48, 0, 120, F) === true, "sichtBoden: die Kuppe 0,10 m unter der Sichtlinie (Ziel 0,60 m) verdeckt"); // prettier-ignore
     const L = {};
     fall(T({}) === "ungeboren" && T({ leib: L, drinnen: true }) === "drinnen", "bewohnerTerm: ungeboren · drinnen");
     fall(T({ leib: L, kreis: false }) === "fern" && T({ leib: L, kreis: true }) === "gezeigt", "bewohnerTerm: fern · gezeigt"); // prettier-ignore
