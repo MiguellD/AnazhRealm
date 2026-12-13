@@ -50,7 +50,7 @@ const U = {
   uSonne: uniform(new THREE.Vector3(0, 1, 0)), uSonnenFarbe: uniform(new THREE.Color(1, 1, 1)), uHimmel: uniform(new THREE.Color(0.3, 0.4, 0.55)), uGrund: uniform(new THREE.Color(0.1, 0.09, 0.07)),
   uHell: uniform(1), uAuge: uniform(new THREE.Vector3()), uBaumWeit: uniform(150), uWaldT: uniform(0.06), uVerf: uniform(0), uSchattenZiel: uniform(0.7),
   uFussY: uniform(0), uImHain: uniform(0),
-  uZerfall: uniform(new THREE.Vector4(0, 0, 0, -1)), uDach: uniform(1),
+  uZerfall: uniform(new THREE.Vector4(0, 0, 0, -1)), uDach: uniform(1), uInselAn: uniform(1), uFleckAn: uniform(0),
   uBeta: uniform(3.912 / 85000), uWaldDunst: uniform(0), uDunstFarbe: uniform(new THREE.Color(0.6, 0.68, 0.78)), uWaldLuft: uniform(new THREE.Color(0.50, 0.56, 0.42)),
 };
 // EIN Licht für jeden Stoff, der Licht empfängt (Hain, Zerfall): der Himmel unter dem Dach (Halbkugel des dichte-Entwurfs) und die
@@ -185,11 +185,19 @@ function fertigInnen(w, m) {
 // für einen fremden Zeichen-Rahmen und hielt die GPU bis 8 s an (gemessen beim Gehen, Wurf 3).
 const hochQ = [], HOCH_BUDGET = 8e6; let hochBytes = 0;
 function groesse(o) { let s = o.geometry.index ? o.geometry.index.array.byteLength : 0; for (const a of Object.values(o.geometry.attributes)) s += a.array.byteLength; if (o.isInstancedMesh) s += o.instanceMatrix.array.byteLength; return s; }
+// Hochladen HEISST hochladen: die Puffer eines zugelassenen Objekts entstehen in DIESEM Bild auf der GPU (renderer._attributes.update,
+// derselbe Weg, den das erste Zeichnen nähme) — vorher lud das erste Zeichnen eine ganze Kachel (bis 54 MB) in einem Bild
+function vorLaden(o) {
+  const A = renderer._attributes, g = o.geometry;
+  for (const a of Object.values(g.attributes)) A.update(a, 1);
+  if (g.index) A.update(g.index, 2);
+  if (o.isInstancedMesh && o.count > 1000) A.update(o.instanceMatrix, 1);
+}
 function hochladen() {
   let used = 0; hochBytes = 0;
   while (hochQ.length) {
     const e = hochQ[0]; if (e.weg) { hochQ.shift(); continue; }
-    while (e.offen.length) { const o = e.offen[0], b = groesse(o); if (used && used + b > (sprung ? Infinity : HOCH_BUDGET)) break; o.userData.oben = true; used += b; e.offen.shift(); }
+    while (e.offen.length) { const o = e.offen[0], b = groesse(o); if (used && used + b > (sprung ? Infinity : HOCH_BUDGET)) break; o.userData.oben = true; vorLaden(o); used += b; e.offen.shift(); }
     if (e.offen.length) break;
     e.bereit = true; hochQ.shift();
   }
@@ -253,7 +261,10 @@ function zeige() {
     e.vorher = an; e.an = an;
   }
   let hainAn = null, zerfallAn = null; for (const e of gedaechtnis.m.values()) { if (e.gesetz === 'hain' && e.an) hainAn = e; if (e.gesetz === 'zerfall' && e.an && e.stufe === 0) zerfallAn = e; }
-  if (zerfallAn) U.uZerfall.value.set(zerfallAn.kachel.cx, zerfallAn.kachel.cz, (zerfallAn.p.saat % 628) / 100, 1); else U.uZerfall.value.w = -1;
+  // wo das Ortsgesetz Laubwald trägt, liegt der Leib auf der Streu des Hains (keine Krümel-Insel) und trägt dessen Kronenlücken-Licht
+  const imLaub = zerfallAn && gesteckt().includes('hain') && (adr.art === 'buche' || adr.art === 'eiche') && STECKER.hain.vorkommen(W.boden.ort(zerfallAn.kachel.cx, zerfallAn.kachel.cz)) >= 0.5;
+  U.uInselAn.value = imLaub ? 0 : 1; U.uFleckAn.value = imLaub ? 1 : 0;
+  if (zerfallAn && !imLaub) U.uZerfall.value.set(zerfallAn.kachel.cx, zerfallAn.kachel.cz, (zerfallAn.p.saat % 628) / 100, 1); else U.uZerfall.value.w = -1;
   // die Luft des Bestands gilt, so weit das Auge im Laubwald steht (Ortsgesetz am Auge, stetig) — nicht, weil eine Kachel steht
   U.uImHain.value = hainAn ? Math.min(1, Math.max(0, (STECKER.hain.vorkommen(W.boden.ort(auge.x, auge.z)) - 0.3) / 0.4)) : 0; dachLicht();
   U.uFussY.value = auge.y - adr.augHoehe;
@@ -263,19 +274,32 @@ function zeige() {
 }
 let sammelZeit = 0;
 function sammle() {
-  for (const [key, s] of sammler) {
+  // EIN Puffer je Sammler mit Vorrat: die Reihe der Teile bleibt stabil, geschrieben wird nur ab dem ersten geänderten Teil
+  // (writeBuffer mit Bereich) — ein neuer GPU-Puffer entsteht nur, wenn der Vorrat nicht reicht (vorher: je Änderung bis 70 MB neu)
+  for (const [, s] of sammler) {
     if (!s.schmutzig) continue; s.schmutzig = false;
-    const teile = [...s.teile.entries()].filter(([k]) => gedaechtnis.m.get(k)?.an).map(([, t]) => t);
-    const n = teile.reduce((a, t) => a + t.n, 0);
-    if (s.mesh) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; }
-    if (!n) continue;
-    const mat = new Float32Array(n * 16), inst = {};
-    for (const [k, [, c]] of Object.entries(teile[0].inst)) inst[k] = [new Float32Array(n * c), c];
-    let o = 0; for (const t of teile) { mat.set(t.matrizen, o * 16); for (const [k, [a, c]] of Object.entries(t.inst)) inst[k][0].set(a, o * c); o += t.n; }
-    s.mesh = instanzMesh(s.vorlage, stoffe[s.stoff], mat, n, inst); s.dreiecke = n * s.vorlage.index.count / 3; scene.add(s.mesh);
+    const an = new Set([...s.teile.keys()].filter((k) => gedaechtnis.m.get(k)?.an)), alt = s.reihe || [];
+    const reihe = alt.filter((k) => an.has(k)); for (const k of an) if (!reihe.includes(k)) reihe.push(k);
+    const n = reihe.reduce((a, k) => a + s.teile.get(k).n, 0);
+    s.reihe = reihe; s.dreiecke = n * s.vorlage.index.count / 3;
+    if (!n) { if (s.mesh) s.mesh.visible = false; continue; }
+    let i0 = 0, off = 0; while (i0 < reihe.length && i0 < alt.length && reihe[i0] === alt[i0]) { off += s.teile.get(reihe[i0]).n; i0++; }
+    const t0 = s.teile.get(reihe[0]);
+    if (!s.mesh || n > s.cap) {
+      if (s.mesh) { scene.remove(s.mesh); s.mesh.geometry.dispose(); }
+      s.cap = Math.ceil(n * 1.6); const inst = {};
+      for (const [k, [, c]] of Object.entries(t0.inst)) inst[k] = [new Float32Array(s.cap * c), c];
+      s.mesh = instanzMesh(s.vorlage, stoffe[s.stoff], new Float32Array(s.cap * 16), s.cap, inst); scene.add(s.mesh); i0 = 0; off = 0;
+    }
+    const M = s.mesh.instanceMatrix, G = s.mesh.geometry;
+    let o = off; for (let i = i0; i < reihe.length; i++) { const t = s.teile.get(reihe[i]); M.array.set(t.matrizen, o * 16); for (const [k, [a, c]] of Object.entries(t.inst)) G.getAttribute(k).array.set(a, o * c); o += t.n; }
+    if (o > off) {
+      M.clearUpdateRanges(); M.addUpdateRange(off * 16, (o - off) * 16); M.needsUpdate = true;
+      for (const [k, [, c]] of Object.entries(t0.inst)) { const A = G.getAttribute(k); A.clearUpdateRanges(); A.addUpdateRange(off * c, (o - off) * c); A.needsUpdate = true; }
+    }
+    s.mesh.count = n; s.mesh.visible = true;
   }
 }
-
 // ---------------------------------------------------------------- Auge · Uhr · Sprung
 function setzeAuge() {
   const a = W.auge; auge.x = a.x; auge.z = a.z; auge.y = a.y;
@@ -337,7 +361,7 @@ function zahlen() {
   const je = {};
   for (const n of ['boden', ...GESETZE]) je[n] = { dreiecke: 0, aufrufe: 0, kacheln: 0 };
   for (const [, e] of gedaechtnis.m) if (e.an) { je[e.gesetz].dreiecke += e.dreiecke; je[e.gesetz].aufrufe += e.objekte.length; je[e.gesetz].kacheln++; }
-  for (const [k, s] of sammler) if (s.mesh) { const n = k.startsWith('tal') ? 'tal' : 'wald'; je[n].aufrufe++; }
+  for (const [k, s] of sammler) if (s.mesh && s.mesh.visible) { const n = k.startsWith('tal') ? 'tal' : 'wald'; je[n].aufrufe++; }
   const b = bild.slice(-240);
   return { je, konto, bildP50: B.quantil(b, 0.5), bildP95: B.quantil(b, 0.95), scheibeP50: B.quantil(scheibenMs, 0.5), scheibeP95: B.quantil(scheibenMs, 0.95), scheibeMax: scheibenMs.length ? Math.max(...scheibenMs) : 0,
     bau: Object.fromEntries(Object.entries(bauMs).map(([k, v]) => [k, { n: v.length, p50: B.quantil(v, 0.5), max: v.length ? Math.max(...v) : 0 }])),

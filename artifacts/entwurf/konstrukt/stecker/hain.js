@@ -187,6 +187,7 @@
         const schwelle = float(1).sub(uFleck.pow(tiefe).mul(2.2));
         return smoothstep(schwelle, schwelle.add(0.04), n);
       };
+      U.hainLicht = { sonne: uSonne, direkt: uDirekt, fleck: (pw, y) => sonnenFleck(vec3(pw.x, y, pw.z), float(1)) }; // für jeden Stoff unter dem Dach des Hains
       const tiefeIn = (y) => clamp(uOben.sub(y).div(uOben.sub(uUnten)), 0, 1);
       const lokal = (y) => vec3(positionWorld.x, y, positionWorld.z);
       // Rinde

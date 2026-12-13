@@ -12,6 +12,24 @@
 9. BUDGET: 9 M Dreiecke · 64 Aufrufe · 33 ms. `plane()` teilt nach Gewicht, geht von nah nach fern und senkt die Stufe, bis es passt — Stufe 3 = Fläche, der Boden trägt die Gestalt. Gebaut (gemessen) schlägt geschätzt.
 10. Gebaut wird in Werkern, das Bild hält nie an; der Vorgänger einer Kachel bleibt sichtbar, bis ihr Nachfolger steht.
 
+## Der Vertragssatz (für das Blatt der Entwurfs-Macher)
+**Licht und Grund eines Entwurfs SIND eine Adresse.** Sonne, Himmel, Wetter, Belichtung und der Boden, auf dem der Kern steht,
+kommen aus `W = welt(adr)` — nie aus einer Lampe, einer Höhe oder einem Gelände, das nur der Entwurf kennt. Was der Entwurf
+zeigt und keine Adresse ergibt (ein Spot bei 19,2 h, ein flacher Grund, wo die Welt Relief hat), ist kein Soll: der Beweis ist
+der Kern GANZ an einer Adresse, die es gibt — nicht „gleich bild.jpg“.
+
+## Für den Macher in der Welt: der Kachel-Planer (10 Zeilen)
+1. Der Kachel-Planer der Welt ruft je Bild EINE Funktion: `plane(gesetze, auge, budget)` (index.html `plane()`), sonst nichts.
+2. Je Gesetz fragt er `punkte(W)` → Kacheln im Schirm (`kachelnImSchirm`, 40 m beim Hain, 80 m beim Tal), dann `eingang(K, adr, W, k)`.
+3. `eingang` ist eine Funktion der Adresse; was er teuer am Ort fragt (vorkommen), steht in einem Gedächtnis je Welt (tal: 23 → 0 ms je Plan).
+4. `stufeFuer(dist)` und `kosten(stufe)` entscheiden; der Plan senkt Stufen bis zum Budget, Stufe 3 = Fläche des Bodens.
+5. Gebaut wird `*bau` im Werker, das Ergebnis liegt im Gedächtnis unter `gesetz|stabil(p)|i,j|stufe` — ein Baum, der steht, wird nie neu gebaut, weil ich gehe.
+6. Hochgeladen wird mit einem Budget je Bild (8 MB); eine Kachel zeigt sich erst, wenn alle ihre Teile oben sind.
+7. Was stand, bleibt sichtbar, bis der Nachfolger derselben Kachel steht oder die Kachel den Schirm verlässt.
+8. Gedächtnis der GPU: 700 MB, das Älteste, das nicht gezeigt wird, fällt zuerst.
+9. Es STREICHT: den Chunk-Lader der Vegetation, `_pflanzGang`, die Sichtweiten-Schalter, jeden Neubau beim Gehen und jedes compileAsync im Bild.
+10. Es KOSTET je Bild: Plan ≈ 1–2 ms (Hain 25 Kacheln, Tal 449 aus dem Gedächtnis), Hochladen ≤ 8 MB, Zeichnen des Stands 23,5 M Dreiecke = 3,6 ms p50.
+
 ## Was ein Entwurfs-Macher anders baut
 - Der Kern ist rein: keine Szene, keine Kamera, kein `document` zwischen KERN-ANFANG und KERN-ENDE. dichte und zerfall rufen Kamera/Pixel-Dichte im Kern — der Sockel muss ihnen ein gedachtes Auge reichen (`kam.pos`, `pxProMeter`).
 - Jeder Kern nennt seine KOSTEN je Stufe als Funktion (Dreiecke, Aufrufe, ms) — heute misst der Sockel sie von außen (kalib).

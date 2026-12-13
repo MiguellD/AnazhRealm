@@ -124,7 +124,9 @@
       fluegel.roughness = 0.12; fluegel.iridescence = 1.0; fluegel.iridescenceIOR = 1.56; fluegel.iridescenceThicknessRange = [150, 900];
       // unter einem Dach kommt nur exp(−k·LAI) des Himmelslichts an (U.uDach, das Gesetz des Hains) — derselbe Himmel, dieselbe Dämpfung
       // der Krümelboden ist die Insel des Zerfalls im Boden der Welt: außerhalb trägt der Boden des Orts (Hain oder Sockel)
-      const imInsel = U.insel(pl.xz).lessThan(1.0); zBoden.maskNode = imInsel; zKruemel.maskNode = imInsel; zStreu.maskNode = imInsel;
+      const imInsel = U.insel(pl.xz).lessThan(1.0).and(U.uInselAn.greaterThan(0.5)); zBoden.maskNode = imInsel; zKruemel.maskNode = imInsel; zStreu.maskNode = imInsel;
+      // im Laubwald: die Sonne kommt als Kronenlücken-Fleck des Hains (dasselbe Gesetz wie auf Rinde, Laub und Streu), nicht als glatte Transmission
+      if (U.hainLicht) { const H = U.hainLicht, pw = T.positionWorld; for (const m of [leib, haar, ei, made, fliege]) { const f = m.colorNode.mul(max(T.dot(normalWorld, H.sonne), 0)).mul(H.fleck(pw, pw.y.sub(U.uFussY))).mul(H.direkt).mul(5.0).mul(U.uFleckAn); m.emissiveNode = m.emissiveNode ? m.emissiveNode.add(f) : f; } }
       for (const m of [leib, haar, zBoden, zKruemel, zStreu, ei, made, fliege, fluegel]) m.aoNode = m.aoNode ? m.aoNode.mul(U.uDach) : U.uDach;
       const stimme = (p1) => { const d = K.derive(p1); uG.value = d.gruen; uM.value = d.marmor; uD.value = d.dunkel; uInsel.value = d.insel; uInselR.value = 0.02 + 0.12 * d.insel * Math.sqrt(p1.masse / 2.4); };
       stimme(p0);
