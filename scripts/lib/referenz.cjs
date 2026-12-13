@@ -688,16 +688,73 @@ function commonsTitel(url) {
         return m[1].replace(/_/g, " ");
     }
 }
-// (rein) extmetadata einer Datei → „aufgenommen JJJJ-MM-TT[ HH:MM] Ort B N|S L E|W“ (die Uhr ist die Kamera-Uhr, Zonenzeit) oder { fehlt }
-function aufnahmeAusCommons(meta) {
-    const w = (k) => String((meta && meta[k] && meta[k].value) || "").replace(/<[^>]*>/g, "").trim();
-    const b = parseFloat(w("GPSLatitude"));
-    const l = parseFloat(w("GPSLongitude"));
-    const d = /(\d{4})[-:](\d{2})[-:](\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(w("DateTimeOriginal"));
-    if (!d || +d[1] < 1900) return { fehlt: "ohne Sonne: kein Aufnahmetag in den Metadaten" };
-    if (!Number.isFinite(b) || !Number.isFinite(l) || Math.abs(b) > 90 || Math.abs(l) > 180) return { fehlt: "ohne Sonne: kein Ort in den Metadaten" }; // prettier-ignore
-    const uhr = d[4] != null ? ` ${d[4].padStart(2, "0")}:${d[5]}` : "";
-    return { text: `aufgenommen ${d[1]}-${d[2]}-${d[3]}${uhr} Ort ${Math.abs(b).toFixed(4)} ${b < 0 ? "S" : "N"} ${Math.abs(l).toFixed(4)} ${l < 0 ? "W" : "E"}` }; // prettier-ignore
+// Der Stand des Lesers (Satz 8: der Schlüssel des Gedächtnisses trägt seine Eingabe) — c2 liest EXIF-Uhr, Datei- und Kategorie-Lage.
+const AUFNAHME_STAND = "c2";
+// (rein) gilt ein gemerkter Text noch? c2 gilt immer; ältere gelten nur mit Uhr UND Ort, „ohne Sonne“ und Tag ohne Uhr fragen neu
+function aufnahmeGilt(text) {
+    const t = String(text || "");
+    if (!t.trim()) return false;
+    if (new RegExp(`·\\s*${AUFNAHME_STAND}\\s*$`).test(t)) return true;
+    return /aufgenommen\s+\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}/.test(t) && /Ort\s+\d/.test(t);
+}
+const TAG_UHR = /(\d{4})[-:](\d{2})[-:](\d{2})(?:[ T](\d{1,2}):(\d{2}))?/;
+// (rein) die Uhr der Aufnahme: EXIF DateTimeOriginal/Digitized ist die Kamera-Uhr; das Datum der Beschreibung gilt vor ihr nur, wenn es
+// weder der Hochlade-Tag ist noch „upload“ sagt noch am selben Tag (±1) liegt — dann trägt die Beschreibung, die Kamera ging falsch
+function uhrDerAufnahme(ext, exif) {
+    const w = (k) => String((ext && ext[k] && ext[k].value) || "").replace(/<[^>]*>/g, " ").trim();
+    const tagVon = (m) => (m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : NaN);
+    const be = /upload/i.test(w("DateTimeOriginal")) ? null : TAG_UHR.exec(w("DateTimeOriginal"));
+    const ho = TAG_UHR.exec(w("DateTime"));
+    const ex = [exif && exif.DateTimeOriginal, exif && exif.DateTimeDigitized].map((v) => TAG_UHR.exec(String(v || ""))).find((m) => m && +m[1] >= 1990 && m[4] != null); // prettier-ignore
+    const nimm = (m, quelle) => ({ tag: `${m[1]}-${m[2]}-${m[3]}`, uhr: m[4] != null ? `${m[4].padStart(2, "0")}:${m[5]}` : null, quelle }); // prettier-ignore
+    if (ex && (!be || (ho && tagVon(be) === tagVon(ho)) || Math.abs(tagVon(be) - tagVon(ex)) <= 1)) return nimm(ex, "EXIF");
+    if (be && +be[1] >= 1900) return nimm(be, "Beschreibung");
+    return null;
+}
+// (rein) die Lage aus Kandidaten {b,l}: Mittel und Streuung (Breite, Länge·cos) — der NERV ortStreuung: über 1° reißt die Lage
+// (Meeus 1998 / NOAA GML: 1° Breite ≈ 1° Sonnenhöhe am Mittag — eine Lage, die weiter streut, verfehlt das Band der Sonne)
+const ORT_STREUUNG_GRAD = 1;
+function ortStreuung(kand) {
+    const k = (kand || []).filter((p) => Number.isFinite(p.b) && Number.isFinite(p.l) && Math.abs(p.b) <= 90 && Math.abs(p.l) <= 180);
+    if (!k.length) return null;
+    const b = k.reduce((s, p) => s + p.b, 0) / k.length;
+    const l = k.reduce((s, p) => s + p.l, 0) / k.length;
+    const c = Math.cos((b * Math.PI) / 180);
+    const db = Math.max(...k.map((p) => p.b)) - Math.min(...k.map((p) => p.b));
+    const dl = (Math.max(...k.map((p) => p.l)) - Math.min(...k.map((p) => p.l))) * c;
+    const streu = Math.max(db, dl);
+    return { b, l, streu, reisst: streu > ORT_STREUUNG_GRAD };
+}
+const aufErde = (c) => !c.globe || /^earth$/i.test(c.globe);
+// (rein) eine Commons-Seite (imageinfo mit extmetadata+metadata, coordinates, categories) und die Lage ihrer Kategorien
+// (Map Titel → {b,l} der ersten Ebene, kat2: Titel → [Eltern-Titel], die Lage der Eltern in derselben Map) → { text } oder { fehlt }
+function aufnahmeAusCommons(seite, katOrt = new Map(), kat2 = new Map()) {
+    const ii = (seite && seite.imageinfo && seite.imageinfo[0]) || {};
+    const ext = ii.extmetadata || {};
+    const exif = {};
+    const flach = (xs) => (xs || []).forEach((m) => (Array.isArray(m.value) ? flach(m.value) : (exif[m.name] = m.value)));
+    flach(ii.metadata);
+    const z = uhrDerAufnahme(ext, exif);
+    const fuss = ` · ${AUFNAHME_STAND}`;
+    if (!z) return { fehlt: `ohne Sonne: kein Aufnahmetag in den Metadaten${fuss}` };
+    const w = (k) => parseFloat(String((ext[k] && ext[k].value) || "").replace(/<[^>]*>/g, ""));
+    const stufen = [
+        ["GPS", [{ b: w("GPSLatitude"), l: w("GPSLongitude") }]],
+        ["Datei", ((seite && seite.coordinates) || []).filter(aufErde).map((c) => ({ b: c.lat, l: c.lon }))],
+    ];
+    const kats = ((seite && seite.categories) || []).map((c) => c.title);
+    const eins = kats.filter((k) => katOrt.has(k));
+    stufen.push([`Kategorie ${eins.map((k) => k.replace(/^Category:/, "")).join(", ")}`, eins.map((k) => katOrt.get(k))]);
+    const zwei = [...new Set(kats.flatMap((k) => kat2.get(k) || []))].filter((k) => katOrt.has(k));
+    stufen.push([`Kategorie² ${zwei.map((k) => k.replace(/^Category:/, "")).join(", ")}`, zwei.map((k) => katOrt.get(k))]);
+    for (const [quelle, kand] of stufen) {
+        const o = ortStreuung(kand);
+        if (!o) continue;
+        if (o.reisst) return { fehlt: `ohne Sonne: der Ort streut ${o.streu.toFixed(1)}° über ${quelle} (Band ≤ ${ORT_STREUUNG_GRAD}°)${fuss}`, streu: o.streu }; // prettier-ignore
+        const ort = `${Math.abs(o.b).toFixed(4)} ${o.b < 0 ? "S" : "N"} ${Math.abs(o.l).toFixed(4)} ${o.l < 0 ? "W" : "E"}`;
+        return { text: `aufgenommen ${z.tag}${z.uhr ? " " + z.uhr : ""} Ort ${ort} · Uhr ${z.quelle} · Ort ${quelle}${fuss}`, quelle, uhr: z.quelle }; // prettier-ignore
+    }
+    return { fehlt: `ohne Sonne: kein Ort in den Metadaten, der Datei oder ihren Kategorien${fuss}` };
 }
 // die Spalte „aufnahme“ eines Satzes setzen — der Kopf wächst wie bei der Pose, die anderen Sätze bleiben Byte für Byte
 function aufnahmeSetzen(root, ordner, datei, text) {
@@ -730,26 +787,68 @@ async function aufnahmenHolen(root, name, { neu = false } = {}) {
     for (const s of ss.slice(1)) {
         const datei = (s.felder[iD] || "").trim();
         if (!datei || (nur && datei !== nur)) continue;
-        if (!neu && iA >= 0 && (s.felder[iA] || "").trim()) continue;
+        if (!neu && iA >= 0 && aufnahmeGilt(s.felder[iA])) continue;
         const titel = commonsTitel(s.felder[iU]);
         if (titel) offen.push({ datei, titel });
     }
-    const aus = { gefragt: offen.length, mitSonne: 0, ohne: 0, zeilen: [] };
+    const aus = { gefragt: offen.length, mitSonne: 0, ohne: 0, rufe: 0, zeilen: [] };
+    const frage = (p) => commonsFrage(p, () => aus.rufe++);
     for (let i = 0; i < offen.length; i += 50) {
         const teil = offen.slice(i, i + 50);
-        const q = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=GPSLatitude|GPSLongitude|DateTimeOriginal&titles=${encodeURIComponent(teil.map((x) => "File:" + x.titel).join("|"))}`; // prettier-ignore
-        const r = await fetch(q, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20000) });
-        if (!r.ok) throw new Absage(`referenz aufnahme: Commons antwortet ${r.status}`);
-        const j = await r.json();
-        const norm = new Map(((j.query && j.query.normalized) || []).map((n) => [n.from, n.to]));
-        const seiten = new Map(Object.values((j.query && j.query.pages) || {}).map((p) => [p.title, p]));
+        const { seiten, norm } = await frage(`prop=imageinfo|coordinates|categories&iiprop=extmetadata|metadata&iiextmetadatafilter=GPSLatitude|GPSLongitude|DateTimeOriginal|DateTime&coprimary=all&coprop=type|globe&colimit=max&clshow=!hidden&cllimit=max&titles=${encodeURIComponent(teil.map((x) => "File:" + x.titel).join("|"))}`); // prettier-ignore
+        const seite = (x) => seiten.get(norm.get("File:" + x.titel) || "File:" + x.titel);
+        // die Lage der Kategorien: nur für Dateien ohne eigene Lage, erste Ebene, dann die Eltern der Kategorien ohne Lage
+        const katOrt = new Map();
+        const kat2 = new Map();
+        const ohneLage = teil.map(seite).filter((p) => p && !(p.coordinates || []).some(aufErde));
+        const k1 = [...new Set(ohneLage.flatMap((p) => (p.categories || []).map((c) => c.title)))];
+        const ortVon = (p) => (p.coordinates || []).filter(aufErde)[0];
+        for (const s1 of await katSeiten(frage, k1, "coordinates|categories")) {
+            const c = ortVon(s1);
+            if (c) katOrt.set(s1.title, { b: c.lat, l: c.lon });
+            else kat2.set(s1.title, (s1.categories || []).map((c) => c.title));
+        }
+        for (const s2 of await katSeiten(frage, [...new Set([...kat2.values()].flat())], "coordinates")) {
+            const c = ortVon(s2);
+            if (c) katOrt.set(s2.title, { b: c.lat, l: c.lon });
+        }
         for (const x of teil) {
-            const p = seiten.get(norm.get("File:" + x.titel) || "File:" + x.titel);
-            const a = p && p.imageinfo ? aufnahmeAusCommons(p.imageinfo[0].extmetadata) : { fehlt: "ohne Sonne: Commons kennt die Datei nicht" }; // prettier-ignore
+            const p = seite(x);
+            const a = p && p.imageinfo ? aufnahmeAusCommons(p, katOrt, kat2) : { fehlt: `ohne Sonne: Commons kennt die Datei nicht · ${AUFNAHME_STAND}` }; // prettier-ignore
             aufnahmeSetzen(root, ordner, x.datei, a.text || a.fehlt);
             aus[a.text ? "mitSonne" : "ohne"]++;
             aus.zeilen.push(`${x.datei}: ${a.text || a.fehlt}`);
         }
+    }
+    return aus;
+}
+// EINE Frage an Commons samt ihrer Fortsetzungen; die Seiten fügen ihre Listen (categories, coordinates) zusammen
+async function commonsFrage(teil, zaehle) {
+    const seiten = new Map();
+    const norm = new Map();
+    let weiter = "";
+    for (let n = 0; n < 20; n++) {
+        zaehle();
+        const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&${teil}${weiter}`, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20000) }); // prettier-ignore
+        if (!r.ok) throw new Absage(`referenz aufnahme: Commons antwortet ${r.status}`);
+        const j = await r.json();
+        for (const x of (j.query && j.query.normalized) || []) norm.set(x.from, x.to);
+        for (const p of Object.values((j.query && j.query.pages) || {})) {
+            const alt = seiten.get(p.title);
+            if (!alt) seiten.set(p.title, p);
+            else for (const k of ["categories", "coordinates", "imageinfo"]) if (p[k]) alt[k] = k === "imageinfo" ? alt[k] || p[k] : (alt[k] || []).concat(p[k]); // prettier-ignore
+        }
+        if (!j.continue) break;
+        weiter = Object.entries(j.continue).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("");
+    }
+    return { seiten, norm };
+}
+// die Seiten einer Liste von Kategorien, je 50 eine Frage
+async function katSeiten(frage, titel, prop) {
+    const aus = [];
+    for (let i = 0; i < titel.length; i += 50) {
+        const { seiten } = await frage(`prop=${prop}&coprimary=all&coprop=type|globe&colimit=max&clshow=!hidden&cllimit=max&titles=${encodeURIComponent(titel.slice(i, i + 50).join("|"))}`); // prettier-ignore
+        aus.push(...seiten.values());
     }
     return aus;
 }
@@ -2008,7 +2107,7 @@ async function referenzBefehl(argv, ctx) {
     if (verb === "aufnahme") {
         if (!rest[0]) throw new Absage("referenz aufnahme: <ordner>[/<datei>] fehlt — holt Ort und Tag der Kamera aus Commons ins INDEX (Spalte aufnahme)"); // prettier-ignore
         const a = await aufnahmenHolen(root, rest[0], { neu: argv.includes("--neu") });
-        return console.log(`AUFNAHME ${rest[0]}: ${a.gefragt} gefragt · ${a.mitSonne} mit Ort und Tag · ${a.ohne} ohne Sonne\n${a.zeilen.slice(0, 12).map((z) => "  " + z).join("\n")}`); // prettier-ignore
+        return console.log(`AUFNAHME ${rest[0]}: ${a.gefragt} gefragt · ${a.mitSonne} mit Ort und Tag · ${a.ohne} ohne Sonne · ${a.rufe} Netzrufe\n${a.zeilen.slice(0, 12).map((z) => "  " + z).join("\n")}`); // prettier-ignore
     }
     if (verb === "pose") {
         if (!rest[0]) throw new Absage('referenz pose: <ordner>/<datei> fehlt — `referenz pose <ordner>/<datei> --licht "az … el … sonne — …" --blick "az … el … — …"`'); // prettier-ignore
@@ -2090,9 +2189,27 @@ async function referenzSelbsttest() {
     {
         const t = [commonsTitel("https://commons.wikimedia.org/wiki/File:Meteor_Crater_in_Arizona_(441917596).jpg"), commonsTitel("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Tswaing%2001.jpg/800px-Tswaing%2001.jpg"), commonsTitel("https://example.org/x.jpg")].join("|"); // prettier-ignore
         const m = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
-        const a = aufnahmeAusCommons(m({ GPSLatitude: "35.028", GPSLongitude: "-111.0237", DateTimeOriginal: "2007-03-25 12:41:09" }));
-        const b = aufnahmeAusCommons(m({ DateTimeOriginal: "2010:07:07" }));
-        if (t !== "Meteor Crater in Arizona (441917596).jpg|Tswaing 01.jpg|" || a.text !== "aufgenommen 2007-03-25 12:41 Ort 35.0280 N 111.0237 W" || !/kein Ort/.test(b.fehlt || "")) f.push(`aufnahme: Titel ${t}, Meteor „${a.text}“, ohne Ort „${b.fehlt}“`); // prettier-ignore
+        const s = (ext, o = {}) => ({ imageinfo: [{ extmetadata: m(ext), metadata: Object.entries(o.exif || {}).map(([name, value]) => ({ name, value })) }], coordinates: o.coord, categories: (o.kat || []).map((title) => ({ title })) }); // prettier-ignore
+        const kOrt = new Map([["Category:Meteor Crater", { b: 35.0272, l: -111.0225 }], ["Category:Arizona", { b: 34.2, l: -111.6 }], ["Category:Utah", { b: 39.3, l: -111.7 }]]); // prettier-ignore
+        const k2 = new Map([["Category:Craters of Coconino", ["Category:Meteor Crater"]]]);
+        const a = aufnahmeAusCommons(s({ GPSLatitude: "35.028", GPSLongitude: "-111.0237", DateTimeOriginal: "2007-03-25 12:41:09" }));
+        const b = aufnahmeAusCommons(s({ DateTimeOriginal: "2010:07:07" }));
+        // der Hochlade-Tag in der Beschreibung weicht der Kamera-Uhr, die Lage kommt aus der Kategorie (Meteor 001)
+        const c = aufnahmeAusCommons(s({ DateTimeOriginal: "2012-05-01", DateTime: "2012-05-01 10:00:00" }, { exif: { DateTimeOriginal: "2004:07:12 07:20:31" }, kat: ["Category:Meteor Crater", "Category:Arizona"] }), kOrt, k2); // prettier-ignore
+        const d = aufnahmeAusCommons(s({ DateTimeOriginal: "2012-05-01" }, { kat: ["Category:Arizona", "Category:Utah"] }), kOrt, k2); // NERV: 5,1° streut
+        const e = aufnahmeAusCommons(s({ DateTimeOriginal: "2012-05-01" }, { coord: [{ lat: -4.6, lon: 137.4, globe: "mars" }] }));
+        const g = aufnahmeAusCommons(s({ DateTimeOriginal: "uploaded 2019-01-02" }, { exif: { DateTimeDigitized: "2018:12:30 16:05:00" }, kat: ["Category:Craters of Coconino"] }), kOrt, k2); // prettier-ignore
+        const h = aufnahmeAusCommons(s({ DateTimeOriginal: "1999-08-11" }, { exif: { DateTimeOriginal: "2015:01:01 00:00:00" }, coord: [{ lat: 35, lon: -111 }] })); // prettier-ignore
+        const gilt = [`aufgenommen 2007-03-25 12:41 Ort 1 N 2 E · Uhr EXIF · Ort GPS · ${AUFNAHME_STAND}`, "aufgenommen 2007-03-25 12:41 Ort 35.0280 N 111.0237 W", "aufgenommen 2010-07-07 Ort 1 N 2 E", "ohne Sonne: kein Ort in den Metadaten", ""].map(aufnahmeGilt).join(""); // prettier-ignore
+        if (t !== "Meteor Crater in Arizona (441917596).jpg|Tswaing 01.jpg|") f.push(`aufnahme: Titel ${t}`);
+        if (a.text !== "aufgenommen 2007-03-25 12:41 Ort 35.0280 N 111.0237 W · Uhr Beschreibung · Ort GPS · c2") f.push(`aufnahme: Meteor GPS „${a.text}“`); // prettier-ignore
+        if (!/kein Ort/.test(b.fehlt || "")) f.push(`aufnahme: ohne Ort „${b.fehlt}“`);
+        if (!/^aufgenommen 2004-07-12 07:20 Ort 34\.61\d\d N 111\.31\d\d W · Uhr EXIF · Ort Kategorie Meteor Crater, Arizona · c2$/.test(c.text || "")) f.push(`aufnahme: EXIF + Kategorie „${c.text || c.fehlt}“`); // prettier-ignore
+        if (!/streut 5\.1°/.test(d.fehlt || "")) f.push(`aufnahme: der Nerv ortStreuung feuert nicht bei Arizona+Utah „${d.text || d.fehlt}“`); // prettier-ignore
+        if (!/kein Ort/.test(e.fehlt || "")) f.push(`aufnahme: eine Mars-Lage gab eine Erd-Sonne „${e.text || e.fehlt}“`);
+        if (!/^aufgenommen 2018-12-30 16:05 Ort 35\.0272 N 111\.0225 W · Uhr EXIF · Ort Kategorie² Meteor Crater/.test(g.text || "")) f.push(`aufnahme: „uploaded“ + zweite Ebene „${g.text || g.fehlt}“`); // prettier-ignore
+        if (!/^aufgenommen 1999-08-11 Ort 35\.0000 N 111\.0000 W · Uhr Beschreibung · Ort Datei/.test(h.text || "")) f.push(`aufnahme: eine falsche Kamera-Uhr schlug die Beschreibung „${h.text || h.fehlt}“`); // prettier-ignore
+        if (gilt !== "truetruefalsefalsefalse") f.push(`aufnahme: aufnahmeGilt ${gilt} (Soll c2 · alt mit Uhr gilt · Tag ohne Uhr, ohne Sonne, leer fragen neu)`); // prettier-ignore
     }
     // (platz8, A24a) der Anker teilt mit der Zeile zwei ganze Worte: ein geteiltes Wort („stehend“ ⊃ „stehen“, Porsche) zieht keinen
     // fremden Anker in den Brief; Ordner und MASS mit zwei Worten der Zeile treffen
@@ -2514,7 +2631,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, fotoOrt, fotoOrte, zielbildNein, ZIELBILD, bestellWas, fotoNerv, motivOrdner, reiheWahl, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, fotoOrt, fotoOrte, zielbildNein, ZIELBILD, bestellWas, fotoNerv, motivOrdner, reiheWahl, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeGilt, uhrDerAufnahme, ortStreuung, AUFNAHME_STAND, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {
