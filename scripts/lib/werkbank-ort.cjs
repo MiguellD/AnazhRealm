@@ -5,6 +5,7 @@
 // (hoehe, benannteSeen/talWeg, planetLagerstaette `fels`, meerEis, ortSaatWahl), die die Welt selbst liest.
 // Quelle: Hargitai 2015 (Encyclopedia of Planetary Landforms, „angle of repose“): Schüttwinkel ≈ 35 °, Steilhang 30–40 ° — die Stufe zählt,
 // solange die Neigung ≥ tan 35 ° = 0,700 bleibt.
+const fs = require("fs");
 const path = require("path");
 const { Absage } = require("./absage.cjs"); // die EINE Art des Bedienfehlers: ort --wo ohne Bedingung oder unerfüllbar ist Absage, kein Stapel
 
@@ -160,8 +161,11 @@ function sichtHaelt(wo, s) {
 }
 const sichtWort = (s) => `Sicht frei: ${s.treffer} Treffer, verdeckt ${f1(100 * s.verdeckt)} %${s.drehung || s.abstand !== 1 ? ` (gerückt ${s.drehung}° · ×${s.abstand})` : ""}${s.vorher ? ` · die erste Pose ${s.vorher.treffer} Treffer, ${f1(100 * s.vorher.verdeckt)} %` : ""}`;
 
-function steilFinde(k, N, o) {
-    const { G, heim: L } = k;
+// `at` (A92): dieselbe Suche an einer anderen Lage — L die Lage, (cx, cz) die Mitte der Ringe, welt ihre Saat, `passt(ziel)`
+// die Bedingung des Gegenstands an der Wand, `gilt(ziel)`/`schwelle` sein Nerv, `vorn` sein Maß vor dem der Stufe
+function steilFinde(k, N, o, at = {}) {
+    const { G } = k;
+    const L = at.L || k.heim, cx = at.cx || 0, cz = at.cz || 0; // prettier-ignore
     const memo = new Map();
     const h = (x, z) => {
         const s = x + "," + z;
@@ -172,7 +176,8 @@ function steilFinde(k, N, o) {
     const d = SUCHE.raster;
     const grob = 0.6 * Math.min(N, d * STEIL);
     let erste = null;
-    for (const [x, z] of ringe(o.ab, o.bis, d)) {
+    for (const [rx, rz] of ringe(o.ab, o.bis, d)) {
+        const x = cx + rx, z = cz + rz; // prettier-ignore
         const h0 = h(x, z);
         for (const [x1, z1] of [[x + d, z], [x, z + d]]) { // prettier-ignore
             if (!(Math.abs(h(x1, z1) - h0) >= grob)) continue;
@@ -180,6 +185,7 @@ function steilFinde(k, N, o) {
             if (!(m.hoch >= N) || !(m.fuss.y > L.waterLevel + 1)) continue;
             const ab = Math.max(25, 1.2 * m.hoch); // die ganze Wand im Bild: der Abstand wächst mit ihrer Höhe (fov 75 °)
             const ziel = { x: r1((m.fuss.x + m.kopf.x) / 2), y: r1((m.fuss.y + m.kopf.y) / 2), z: r1((m.fuss.z + m.kopf.z) / 2) };
+            if (at.passt && !at.passt(ziel, h)) continue;
             const cam0 = { x: r1(m.fuss.x - m.u.x * ab), z: r1(m.fuss.z - m.u.z * ab) };
             // vorher: die Pose vor A59 (nur der Abstand) an der ERSTEN Wand — dieselbe Bedingung für das Soll-Ist
             if (!erste) erste = sichtVerdeckt(h, { x: cam0.x, y: h(cam0.x, cam0.z) + SICHT.auge, z: cam0.z }, ziel);
@@ -187,12 +193,12 @@ function steilFinde(k, N, o) {
             if (!s) continue; // keine freie Pose um diese Wand — die nächste
             s.vorher = erste;
             return {
-                welt: k.EINGANG,
+                welt: at.welt || k.EINGANG,
                 pose: `${f1(s.x)},+1.6,${f1(s.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
-                gilt: () => steilMass(G, L, ziel.x, ziel.z).hoch,
+                gilt: at.gilt ? () => at.gilt(ziel, h) : () => steilMass(G, L, ziel.x, ziel.z).hoch,
                 sicht: () => sichtVerdeckt(h, { x: s.x, y: h(s.x, s.z) + SICHT.auge, z: s.z }, ziel),
-                schwelle: N,
-                mass: `Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · ${Math.round(Math.hypot(ziel.x, ziel.z))} m von der Heimat · ${sichtWort(s)}`,
+                schwelle: at.schwelle != null ? at.schwelle : N,
+                mass: `${at.vorn ? at.vorn(ziel, h) + " · " : ""}Stufe ${f1(m.hoch)} m ≥ ${N} m bei Neigung ≥ 35 °, Fuß ${f1(m.fuss.y)} m · ${Math.round(Math.hypot(ziel.x - cx, ziel.z - cz))} m von ${at.von || "der Heimat"} · ${sichtWort(s)}`,
             };
         }
     }
@@ -517,6 +523,67 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
     return null;
 }
 
+// DIE FELSWAND (A92, C14): die gefaltete Lage aus der Saat — planet-core legt `wildnis.faltung` (glatt 0,01…0,08 der Störung),
+// gelaende-core `felsGeologie` faltet die Bänke daraus (Currie, Patnode & Trump 1962: λ ≈ 27 t, Schenkel ≤ 60°). Gesucht: der
+// erste Ort der Kugel mit faltung ≥ FALT.min, dessen Lage die Falte trägt (amp > 0, `faltungHaelt` still), und dort eine Stufe
+// ≥ FALT.hoch m ab 150 m um die Landung (das Dorf) — die Bänke liegen im Anschnitt der Wand
+// ab 400 m: bei 183 m von der Landung verdeckte die Stadtmauer (stadt-ferne-wand 43 %, das Bild der Tür 13.12.)
+const FALT = Object.freeze({ min: 0.5, hoch: 8, ab: 400, bis: 1200 });
+function faltFinde(k) {
+    const { G } = k;
+    return kugelFinde(
+        k,
+        (plan, S, og, br, la) => {
+            const fa = ortTeil(k, plan, S, og, br, la).teil.delta.wildnis.faltung;
+            return fa >= FALT.min ? fa : null;
+        },
+        (f) => {
+            const GL = G.felsGeologie(f.lage);
+            if (!(GL.amp > 0) || G.faltungHaelt(GL)) return null;
+            const grad = f.wert * G.FALTUNG.grad;
+            const w = steilFinde(k, FALT.hoch, { ab: FALT.ab, bis: FALT.bis }, { L: f.lage, cx: f.landung.x, cz: f.landung.z, welt: f.saat, von: "der Landung", vorn: () => `Faltung ${f.wert.toFixed(2)} bei ${f.br}° ${f.la}° (${f.dg}° vom Anker) · Schenkel ${f1(grad)}° · λ ${f1(G.FALTUNG.lambda)} m · Amplitude ${f1(GL.amp)} m` }); // prettier-ignore
+            if (!w) return null;
+            // der Nerv fragt die Falte UND die Wand am gedruckten Ort: ohne Falte gilt 0
+            const wand = w.gilt;
+            w.gilt = () => (G.felsGeologie(f.lage).amp > 0 ? wand() : 0);
+            return w;
+        },
+    );
+}
+// DIE GEGENSTÄNDE DER ENTWÜRFE (A92, artifacts/entwurf/<name>): je einer trägt genau EINE von drei Antworten — `ort` die
+// Bedingung, die ihn aus der Saat findet · `tat` die Saat trägt ihn nur als Tat, der Griff stellt ihn (`ding` die Ding-Art der
+// Seite für `schau --ziel`) · `kern` + `fehlt` kein Gesetz stellt ihn in die Welt, der Kern und die fehlende Funktion beim Namen.
+// EINE Tafel, zwei Leser: `ort --wo <gegenstand>` und `schau --ziel <gegenstand>` (blick/bild --wo über `briefOrt`)
+const GEGENSTAND = Object.freeze({
+    felswand: { ort: "falte" },
+    // moos: `moosDeckung(fe, km, nord, ny)` deckt an keiner Stufe der Heimat (300–4000 m) bei fe = 0 — die Feuchte fe hält nur der Stamm
+    moos: { kern: "gelaende-core.js", fehlt: "bodenFeuchte(L, x, z) — die Feuchte, die moosDeckung liest, steht nur im Stamm (stamm/gelaende-boden.js _feuchteAt)" },
+    eis: { ort: "eis:0.5" },
+    vulkan: { tat: `dsl '["lava",x,y,z]' (stamm/feld-dsl.js lava) · schau --ziel lava`, ding: "lava" },
+    sukzession: { tat: "die Fackel entfacht den Brand (stamm/kampf.js _brandEntfachen → stamm/feld-brand.js), der Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
+    lebenslauf: { tat: "der Baum fällt im Brand (stamm/feld-brand.js), sein Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
+    zerfall: { tat: "der Riss eines Tiers (stamm/kreatur-leben.js _kreaturFaellt → KADAVER) · schau --ziel tier", ding: "tier" },
+    motorrad: { tat: "dsl spawn_studio motorrad (stamm/feld-dsl.js spawn_studio) · schau --ziel wagen", ding: "wagen" },
+    aufzug: { tat: "der Bau aufzug in der Werkstatt (stamm/bau-vorlagen.js aufzug) · schau --ziel bau", ding: "bau" },
+    erde: { tat: "reise 38 <länge> -152 (die Epoche zeitMa, stamm/feld-leben.js)" },
+    jahreslauf: { tat: "schau <x> <z> --saison <jahreszeit> (die Welt-Uhr trägt das Jahr)" },
+    wolken: { tat: `dsl '["weather",…]' (stamm/feld-dsl.js weather → wolken-core)` },
+    galaxien: { tat: "reise <x> <z> --uhr 0 (die Nacht, stamm/bild-himmel.js createGalaxySkybox)" },
+    groesse: { tat: "dsl spawn_village (die Leute einer Siedlung, koerper-core Koerpergroessen-Skala) · schau --ziel leib", ding: "leib" },
+    "fremde-atmosphaeren": { kern: "planet-core.js", fehlt: "planetAtmosphaere(plan) — der Kern trägt nur PLANET_ERDE" },
+    mikroben: { kern: "planet-core.js", fehlt: "die heiße Quelle als Ort mit ihrer Matte — hydrothermal steht nur als Form in LAGER_SETTING" },
+    sprache: { kern: "klang-core.js", fehlt: "die Stimme aus Glottis und Formanten (Fant 1960)" },
+    dichte: { kern: "phyto-core.js", fehlt: "bestandAm(L, x, z) — die Dichte des Bestands steht nur im Stamm (stamm/gelaende-boden.js _forestStandDensity)" },
+});
+// → { art: "ort" | "tat" | "gesetz", text } — die EINE Antwort des Gegenstands, null für eine Bedingung
+function gegenstandAntwort(wo) {
+    const g = Object.prototype.hasOwnProperty.call(GEGENSTAND, wo) ? GEGENSTAND[wo] : null;
+    if (!g) return null;
+    if (g.ort) return { art: "ort", text: g.ort };
+    if (g.tat) return { art: "tat", text: `die Saat trägt ihn nur als Tat — ${g.tat}`, ding: g.ding || null };
+    return { art: "gesetz", text: `kein Gesetz stellt ihn in die Welt — Kern ${g.kern}, es fehlt ${g.fehlt}` };
+}
+
 // Der Nerv `ortHaelt`: die Bedingung gilt am GEDRUCKTEN (gerundeten) Ort — sonst bricht er beim Namen, Täter dieses Buch
 function ortHaelt(wo, f) {
     const v = f.gilt();
@@ -528,14 +595,18 @@ function ortHaelt(wo, f) {
 function ortFinde(wo, o = {}) {
     const root = o.root || path.join(__dirname, "..", "..");
     const t0 = Date.now();
-    const m = /^(steil|lager|eis|see|bucht)(?::(\d+(?:[.,]\d+)?))?$/.exec(String(wo || "").trim());
-    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see`);
+    const ga = gegenstandAntwort(String(wo || "").trim());
+    if (ga && ga.art !== "ort") throw Object.assign(new Absage(`ort --wo ${wo}: ${ga.text}`), { antwort: ga });
+    const bed = ga ? ga.text : String(wo || "").trim();
+    const m = /^(steil|lager|eis|see|bucht|falte)(?::(\d+(?:[.,]\d+)?))?$/.exec(bed);
+    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see · falte, der Gegenstand ${Object.keys(GEGENSTAND).join(" · ")}`);
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
-    if (art !== "see" && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
+    if (!["see", "falte"].includes(art) && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
     const such = { ab: o.ab != null ? o.ab : SUCHE.ab, bis: o.bis != null ? o.bis : SUCHE.bis };
     let f;
-    if (art === "steil") f = steilFinde(k, N, such);
+    if (art === "falte") f = faltFinde(k);
+    else if (art === "steil") f = steilFinde(k, N, such);
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
@@ -544,7 +615,7 @@ function ortFinde(wo, o = {}) {
         if (!Number.isInteger(N) || !arten.some((s) => s.fels === N)) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist ${arten.map((s) => `${s.fels} ${s.form}`).join(" · ")} (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
-    if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
+    if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" || art === "falte" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
     f.wert = ortHaelt(wo, f);
     const s = sichtHaelt(wo, f.sicht());
     return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0 };
@@ -572,6 +643,32 @@ function ortBefehl(argv, { selbsttestEnde }) {
             }
         }
         zeilen.push(`SICHT: 0 Treffer an ${frei} von ${bed.length} Bedingungen`);
+        // A92: jeder Gegenstand der Entwürfe trägt genau EINE der drei Antworten, ein Ort gilt am gedruckten Ort in ≤ 10 s (Nielsen 1993)
+        const namen = fs.readdirSync(path.join(__dirname, "..", "..", "artifacts", "entwurf"), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); // prettier-ignore
+        let antw = 0;
+        const langsam = [];
+        for (const g of namen) {
+            const ga = gegenstandAntwort(g);
+            if (!ga) {
+                fehler.push(`${g}: der Gegenstand trägt keine Antwort in GEGENSTAND`);
+                continue;
+            }
+            if (ga.art !== "ort") {
+                antw++;
+                zeilen.push(`${g} → ${ga.art === "tat" ? "TAT" : "KEIN GESETZ"}: ${ga.text}`);
+                continue;
+            }
+            try {
+                const r = ortFinde(g);
+                if (!(r.gilt() >= r.schwelle)) fehler.push(`${g}: gilt am gedruckten Ort nicht`);
+                if (r.ms > 10000) langsam.push(`${g} ${r.ms} ms`);
+                antw++;
+                zeilen.push(`${g} → ORT Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
+            } catch (e) {
+                fehler.push(`${g}: ${e.message}`);
+            }
+        }
+        zeilen.push(`ANTWORTEN: ${antw} von ${namen.length} Gegenständen · über 10 s (Nielsen 1993): ${langsam.join(" · ") || "keiner"}`);
         // der Nerv sichtHaelt: eine Wand zwischen Auge und Ziel feuert, die offene Ebene schweigt
         const wand = (x) => (x > 10 && x < 12 ? 30 : 0);
         let sf = false, ss = true; // prettier-ignore
@@ -612,10 +709,12 @@ function ortBefehl(argv, { selbsttestEnde }) {
         return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
-    if (!wo) throw new Absage("ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-7|eis:m|bucht:m|see> [--ab m] [--bis m]");
+    if (!wo) throw new Absage(`ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-7|eis:m|bucht:m|see|falte|${Object.keys(GEGENSTAND).join("|")}> [--ab m] [--bis m]`);
+    const ga = gegenstandAntwort(wo);
+    if (ga && ga.art !== "ort") return console.log(`${ga.art === "tat" ? "TAT" : "KEIN GESETZ"} ${wo}: ${ga.text}`);
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
 }
 
-module.exports = { ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, buchtHub };
+module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, buchtHub };
