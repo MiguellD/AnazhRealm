@@ -4114,6 +4114,8 @@ class AnazhRealm_kreatur_leben {
         gruppe.traverse((o) => (werk = werk || (o.userData && o.userData.werk === true ? o : null)));
         if (!werk) throw new Error("der Bauer legte kein Werk (userData.werk === true)");
         werk.parent.remove(werk);
+        // die Sicht der Seite (ort · ziel · fov im Raum des Werks) bleibt beim Toten: aus ihr stellt `leichnamPose` das Auge der Welt
+        KF.sicht = gruppe.userData.sicht || null;
         weg(gruppe);
         let halter = KF.leib;
         if (!halter) {

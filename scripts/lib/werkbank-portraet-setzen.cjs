@@ -400,7 +400,22 @@ const SCHAU_DING = function (zielArg) {
         }
         const k = L[0];
         if (!k) return { fehler: `kein Leichnam „${welche || "beliebig"}“ in der Welt (${(st.leichname || []).length} Tote im Buch) — \`leichnam <art> vor <h>\` lässt das nächste gezeichnete Tier sterben`, steht: false, keine: true }; // prettier-ignore
-        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, ...(tod && { tod, leiber }), ...(k.kadaver && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +k.kadaver.T0.toFixed(1) }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
+        // DAS AUGE AM TOTEN (A114): steht der Leib des Zerfalls (der Halter `kadaver.leib` mit der Sicht seiner Seite), schaut die Welt aus
+        // der Richtung der Seite 3 m auf die Mitte seiner Gestalt (`leichnamPose`), die Bühne wählt nicht um, der Spieler steht hinter dem
+        // Auge (`werkSpielerStand`); vor dem Leib wartet die Schau (steht: false) — ein Leib ohne Sicht bricht laut
+        const KF = k.kadaver;
+        const halter = KF && KF.leib;
+        const base = { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, gezeichnet: k.steht, ...(tod && { tod, leiber }), ...(KF && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +KF.T0.toFixed(1) }), weitere: L.length - 1, ding: k.ding }; // prettier-ignore
+        if (!halter) return { ...base, steht: false, pose: lebewesenPose(k), leib: false };
+        if (!KF.sicht) return { ...base, fehler: `der Leib des Zerfalls von ${k.name} trägt keine Sicht der Seite (kadaver.sicht) — Täter stamm/kreatur-leben.js _kadaverLeibSetzen · worlds/tetrapoda/entwurf-zerfall.js bauer`, steht: false }; // prettier-ignore
+        halter.updateWorldMatrix(true, true);
+        const punkte = werkKiste(halter);
+        if (!punkte) return { ...base, steht: false, pose: lebewesenPose(k), leib: "ohne Gestalt" };
+        const mitte = [0, 1, 2].map((i) => (Math.min(...punkte.map((q) => q[i])) + Math.max(...punkte.map((q) => q[i]))) / 2);
+        const pose = leichnamPose(mitte, halter.matrixWorld.elements, KF.sicht);
+        const riss = leichnamPoseHaelt(pose, KF.sicht);
+        if (riss && typeof r._bruchMelden === "function") r._bruchMelden(riss);
+        return { ...base, steht: k.nah, buehne: true, pose, stand: werkSpielerStand(pose, []), mitte: mitte.map((v) => +v.toFixed(2)), ...(riss && { nerv: riss }) }; // prettier-ignore
     }
     if (art === "tier" || art === "leib") {
         const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
@@ -739,8 +754,8 @@ const werkBuehneHaelt = function (pose, buehne, scale = 1, aspect = 16 / 9) {
     return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}° · ${ra.von} von ${ra.von} Ecken · Mitte ${WERK_RAHMEN.mitte} %`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}° · ${ra.drin} von ${ra.von} Ecken (|ndc| ${ra.max}) · Mitte ${ra.mitte} %`, schwelle: `± 2 % · ± 0,5° (buehne.json) · |ndc| ≤ 0,95 (XNA 2007 Frame Selected) · Mitte ${WERK_RAHMEN.mitte} ± ${WERK_RAHMEN.mitteBand} % der Höhe (Amazon Seller Central 2024: zentriert, 85 % Füllung)`, taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
 };
 // das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
-const { leichnamDatieren, leichnamUhrHaelt } = require("./lebewesen.cjs");
-const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste, werkSpielerStand, leichnamDatieren, leichnamUhrHaelt) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste}, ${werkSpielerStand}, ${leichnamDatieren}, ${leichnamUhrHaelt})`; // prettier-ignore
+const { leichnamDatieren, leichnamUhrHaelt, leichnamPose, leichnamPoseHaelt } = require("./lebewesen.cjs");
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste, werkSpielerStand, leichnamDatieren, leichnamUhrHaelt, leichnamPose, leichnamPoseHaelt) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste}, ${werkSpielerStand}, ${leichnamDatieren}, ${leichnamUhrHaelt}, ${leichnamPose}, ${leichnamPoseHaelt})`; // prettier-ignore
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
