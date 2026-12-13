@@ -878,7 +878,9 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
 // die ein lebender Platz hält oder vor der in der Reihe A → B → C eine freie steht, bricht er — vor dem Wort-Strom, am Wert, den der Zug
 // ohnehin setzt; still, solange der Zug die oberste freie nimmt. (rein) `w` aus zugWahl → Text | null
 const wahlNerv = (w, neu) => (w && w.x && w.bruch ? `NERV wahlReihe: ${neu} zog ${w.x.id} — ${w.bruch} (Täter scripts/lib/brief.cjs zugWahl)` : null);
-const zugBrief = (neu, x, um) => ({ b: { macher: neu, um, studio: null, fuenf: { gesetz: `${x.id} der Schlange (${x.schluessel}) — gezogen ${new Date(um).toTimeString().slice(0, 8)}, die fünf Zeilen folgen mit \`brief ${x.buch} --fuenf\`` } } }); // prettier-ignore
+// (platz1 A99) DER BRIEF IST EIN RUF: die Sprosse, Welt und Pose der Zeile reisen schon mit dem Zug (bis hier erst mit dem zweiten Brief
+// `--fuenf`) — das Gesetz der fünf trägt danach der Stempel `schritt E` (schritt.cjs stempelAus), der fünf-Brief ist nie mehr Pflicht
+const zugBrief = (neu, x, um) => ({ b: { macher: neu, um, studio: null, fuenf: { gesetz: `${x.id} der Schlange (${x.schluessel}) — gezogen ${new Date(um).toTimeString().slice(0, 8)}, das Gesetz folgt mit dem Stempel \`schritt E\``, sprosse: zeileSprosse({ A: [x] }, x.id), ...zeileOrt({ A: [x] }, x.id) } } }); // prettier-ignore
 // DER ZUG (liest und schreibt): die Schlange `S` dieses Geräts, die Türen `gefragt` → { macher, x, schon, um } | { macher, trocken, … }
 function zugZiehen(S, { neu, gefragt = [], hier = null, schloss = ZUG.schloss, zeile = null, auf = [], baum = null }, mutante = null) {
     const WL = require("./wort.cjs");
@@ -3042,6 +3044,9 @@ function schlangeGesetzSelbsttest(worte = null) {
         const w2 = wahl("p2", b1);
         if (w1.x.id !== "A1" || w2.x.id !== "A2" || !wahl("p1", b1).schon || wahl("p1", b1).x.id !== "A1" || !/^A1 der Schlange \(S-A1-aaaaaa\)/.test(zugBrief("p1", w1.x, J).b.fuenf.gesetz)) f.push(`Zug A13: p1 ${w1 && w1.x.id} · p2 ${w2 && w2.x.id} · p1 erneut ${JSON.stringify(wahl("p1", b1))} (Soll A1 · A2 · A1 schon)`); // prettier-ignore
         if (wahl("p2", b1, "blind ziehen").x.id !== "A1") f.push("Zug A13: die Mutante „blind ziehen“ blieb grün — p2 zöge die A1 neben p1");
+        // (platz1 A99) der Brief in EINEM Ruf: Sprosse und Pose der Zeile reisen mit dem Zug, ohne `--fuenf`
+        const zS = zugBrief("p1", { ...w1.x, sprosse: "vulkan.glut S3", pose: "1,40,2>10,38,-5" }, J).b.fuenf;
+        if (zS.sprosse !== "vulkan.glut#3" || zS.pose !== "1,40,2>10,38,-5" || zS.welt !== null) f.push(`A99: der Zug trägt Sprosse/Pose nicht: ${JSON.stringify(zS)}`); // prettier-ignore
         const g = (u1, u2) => ({ p1: { um: u1, fuenf: { gesetz: "A1 der Schlange" } }, p2: { um: u2, fuenf: { gesetz: "A1 der Schlange" } } });
         const zb = (neu, br, m) => zeileBelegt({ ids: ["A1"], neu, briefe: br, leben: lebenszeichen({ briefe: br }, J + 10) }, J + 10, m).map((x) => x.wer).join();
         if (zb("p1", g(J, J)) !== "" || zb("p2", g(J, J)) !== "p1" || zb("p1", g(J + 5, J)) !== "p2" || zb("p2", g(J + 5, J)) !== "") f.push(`Zug A13: zwei Geräte — p1 sieht ${zb("p1", g(J, J)) || "frei"}, p2 sieht ${zb("p2", g(J, J)) || "frei"} (Soll frei · p1; mit p2 früher umgekehrt)`); // prettier-ignore
