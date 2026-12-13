@@ -1,6 +1,5 @@
 {
   "entwurf": "zerfall",
-  "einbau": { "kern": "tetrapoda-core.js", "name": "ZERFALL" },
   "parameter": {
     "stunden": {
       "art": "welt",

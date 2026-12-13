@@ -1,6 +1,5 @@
 {
   "entwurf": "moos",
-  "einbau": { "kern": "gelaende-core.js", "name": "MOOS_ENTWURF", "vor": "// DIE KUPPEL (B15d, die Szene des Entwurfs" },
   "parameter": {},
   "vorkommen": {
     "Art": {

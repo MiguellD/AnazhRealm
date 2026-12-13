@@ -468,7 +468,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fach), stand[g]));
             fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
             const alt = Rs.filter((R) => R.gemerkt).length;
-            return console.log(S.integriereTafel(Rs, Date.now() - t0) + ` · ${alt} von ${Rs.length} feste Ketten aus dem Gedächtnis (Schlüssel: Seite, Bindung, Kern, Bühne, Sauger), ${Rs.length - alt} neu gerechnet`); // prettier-ignore
+            return console.log(S.integriereTafel(Rs, Date.now() - t0) + ` · ${alt} von ${Rs.length} feste Ketten aus dem Gedächtnis (Schlüssel: Heim-Bestand, Seite, Bindung, Rezept, Kern, Bühne, Sauger), ${Rs.length - alt} neu gerechnet`); // prettier-ignore
         }
         const g = a[1];
         if (!g) throw new Absage("entwurf integriere <gegenstand>|--alle [--saat <n>] [--abstand <m>] [--seite <m>] — die Kette Entwurf → Welt: Einbau · Bühne · Rezept · Bild im Studio · gesetzt mit Saat · Bild der Welt, je Station eine Zeile mit Zahl"); // prettier-ignore

@@ -2471,7 +2471,8 @@ function anmelden(L, ns) {
     if (!lit) return L;
     const e = lit.innen;
     if (new RegExp("^[ \\t]+" + ns + ": " + ns + ",$", "m").test(L.text.slice(e, lit.bis))) return L;
-    return { text: L.text.slice(0, e) + lit.einzug + "    " + ns + ": " + ns + ",\n" + L.text.slice(e), art: angemeldet() };
+    const ez = (/^([ \t]+)\S/m.exec(L.text.slice(e, lit.bis)) || [0, lit.einzug + "    "])[1]; // der Einzug der Nachbarn im Literal
+    return { text: L.text.slice(0, e) + ez + ns + ": " + ns + ",\n" + L.text.slice(e), art: angemeldet() };
 }
 // (rein) Gleichheit Bit für Bit: Zahlen Object.is, Typed Arrays je Element, Objekte je Schlüssel; Funktionen zählen am Text → null | „pfad: a ≠ b"
 function gleichTief(a, b, pfad = "", seen = new Set()) {
@@ -2560,7 +2561,7 @@ function namenTexte(rumpf) {
 }
 // ── DAS HEIM EINES ENTWURFS IST EINE RECHNUNG (platz3, A128, Glied D8/Rezept; Schöpfer 13.12.: „das integrieren, bis zum seed, binnen
 // minuten“): Kern und Studio kommen aus dem, was steht — cores.manifest.json (die Gesetzbücher), der Namensraum im Kern (die Marke des
-// Einbaus, die Zeile ENTWURF.<g>), sonst der Wortschatz des KERN-Blocks gegen jedes Skript des Manifests; das Studio ist die Welt des
+// Einbaus, die Zeile ENTWURF.<g>), sonst der Wortschatz von KERN-Block und Rezept gegen jedes Skript des Manifests; das Studio ist die Welt des
 // Kerns (sein Name, sein Buch, sonst die Welt, die ihn lädt und dem Entwurf im Wortschatz am nächsten steht). Das Hand-Feld `einbau`
 // der Bindung gilt für Kern und Studio nur noch als Ausnahme MIT `grund`; ohne Grund liest es keiner mehr.
 // Zhou, Zhang, Lo 2012 (ICSE, rVSM): der Wortschatz-Rang allein legt die richtige Datei bei 62,60 % unter die ersten zehn von 12 863 —
@@ -2597,7 +2598,7 @@ function heimRang(frage, doks) {
 // und der Einbau schriebe in ein fremdes Buch. Still → "", gerissen → die Zeile mit Wert, Schwelle und Täter
 function heimHaelt(g, rang, patt = "") {
     const [a, b] = rang;
-    if (!a || !(a.wert > 0)) return "NERV heimHaelt: " + g + " — kein Kern des Manifests teilt den Wortschatz des KERN-Blocks (Erster " + (a ? a.name + " " + a.wert : "fehlt") + ") · Schwelle > 0 · Täter scripts/lib/entwurf-saug.cjs heimVon"; // prettier-ignore
+    if (!a || !(a.wert > 0)) return "NERV heimHaelt: " + g + " — kein Kern des Manifests teilt den Wortschatz von KERN-Block und Rezept (Erster " + (a ? a.name + " " + a.wert : "fehlt") + ") · Schwelle > 0 · Täter scripts/lib/entwurf-saug.cjs heimVon"; // prettier-ignore
     if (a.wert < HEIM.wert) return "NERV heimHaelt: " + g + " — " + a.name + " teilt nur " + a.wert + " des Wortschatzes (kein Buch des Manifests trägt die Domäne) · Schwelle " + HEIM.wert + " · Täter scripts/lib/entwurf-saug.cjs heimVon"; // prettier-ignore
     if (!patt && b && a.wert < b.wert * HEIM.abstand) return "NERV heimHaelt: " + g + " — " + a.name + " " + a.wert + " liegt nur × " + (a.wert / b.wert).toFixed(2) + " vor " + b.name + " " + b.wert + " · Schwelle × " + HEIM.abstand + " · Täter scripts/lib/entwurf-saug.cjs heimVon"; // prettier-ignore
     return "";
@@ -2677,7 +2678,8 @@ function heimVon(g, o = {}) {
     const H = { g, ns: o.name || ausnahme.name || g.toUpperCase().replace(/[^A-Z0-9]+/g, "_"), kern: null, studio: null, art: "offen", wert: 0, abstand: 0, grund: "", ort: "", wie: "", rang: [], welten: [], nerv: "", k: "" }; // prettier-ignore
     const seite = path.join(ORDNER, g, "index.html");
     const K = fs.existsSync(seite) ? einbauKern(fs.readFileSync(seite, "utf8")) : null;
-    const frage = heimWorte((K ? K.kern : "") + "\n" + g);
+    const rez = path.join(ORDNER, g, "rezept.md");
+    const frage = heimWorte((K ? K.kern : "") + "\n" + g + "\n" + (fs.existsSync(rez) ? fs.readFileSync(rez, "utf8") : ""));
     const st = heimStehend(g, B.skripte);
     const manOrt = (datei) => zeileIn("cores.manifest.json", new RegExp('"' + String(datei).replace(/[.\\/]/g, "\\$&") + '"'));
     if (o.kern) Object.assign(H, { kern: o.kern, art: "Griff", grund: "--kern am Griff", ort: manOrt(o.kern) });
@@ -2710,7 +2712,7 @@ function heimVon(g, o = {}) {
         const k = patt || a;
         H.ort = k ? manOrt(k.name) : "cores.manifest.json:1";
         if (!H.nerv && patt) Object.assign(H, { kern: patt.name, art: "gerechnet", wert: patt.wert, grund: "Patt im Wortschatz (" + a.name + " " + a.wert + " × " + H.abstand + " vor " + b.name + "), der Name bricht es: " + patt.name + " " + patt.wert }); // prettier-ignore
-        else if (!H.nerv) Object.assign(H, { kern: a.name, art: "gerechnet", grund: "Wortschatz des KERN-Blocks: " + a.name + " " + a.wert + ", × " + H.abstand + " vor " + (b ? b.name + " " + b.wert : "keinem") }); // prettier-ignore
+        else if (!H.nerv) Object.assign(H, { kern: a.name, art: "gerechnet", grund: "Wortschatz von KERN-Block und Rezept: " + a.name + " " + a.wert + ", × " + H.abstand + " vor " + (b ? b.name + " " + b.wert : "keinem") }); // prettier-ignore
         else H.grund = "das Heim ist nicht gerechnet: " + (a ? a.name + " " + a.wert : "kein Kern") + (b ? " gegen " + b.name + " " + b.wert + " (× " + H.abstand + ")" : "") + " · Schwellen Wert " + HEIM.wert + ", Abstand × " + HEIM.abstand + " · eine Ausnahme nennt bindung.json einbau { kern, grund }"; // prettier-ignore
     }
     const S = ausnahme.studio ? { studio: ausnahme.studio, wie: "Ausnahme von Hand: " + ausnahme.grund, welten: [] } : heimStudio(H.kern, B, frage);
@@ -2725,7 +2727,7 @@ function heimTafel(o = {}) {
     for (const g of entwuerfe()) {
         const H = heimVon(g, o);
         const bind = (bindungVon(g) || {}).einbau || {};
-        const soll = bind.kern || (o.blind ? (heimStehend(g, heimBestand().skripte)[0] || {}).datei : null) || null;
+        const soll = (o.blind ? (heimStehend(g, heimBestand().skripte)[0] || {}).datei : null) || (bind.grund && bind.kern) || null;
         if (soll) hand++;
         if (soll && soll === (H.kern || (H.rang[0] || {}).name)) trifft++;
         z.push(g.padEnd(22) + (H.art + (H.nerv ? " (NERV)" : "")).padEnd(18) + String(H.kern || (H.rang[0] || {}).name || "—").padEnd(22) + (H.rang.length ? " " + H.rang.map((r) => r.name + " " + r.wert).join(" · ") + " (× " + H.abstand + ")" : " " + H.ort) + " → " + (H.studio || "kein Studio") + (H.welten.length ? " [" + H.welten.map((r) => r.name.replace("worlds/", "") + " " + r.wert).join(" · ") + "]" : H.wie ? " (" + H.wie + ")" : "") + (soll ? " | Soll " + soll + (bind.studio ? " " + bind.studio : "") + (soll === (H.kern || (H.rang[0] || {}).name) ? " TRIFFT" : " DANEBEN") : "")); // prettier-ignore
@@ -2853,12 +2855,12 @@ function einbauBericht(r) {
     z.push("  " + (r.zieht ? "ZIEHT EIN" : "ZIEHT NICHT EIN"));
     return z.join("\n");
 }
-// alle Entwürfe trocken: je Entwurf sein Kern aus bindung.json oder der leere Wirt → „zieht ein n von 18"
+// alle Entwürfe trocken: je Entwurf sein Kern aus der Heim-Rechnung (heimVon) oder der leere Wirt → „zieht ein n von 18"
 function einbauAlle() {
     const t0 = Date.now();
     const da = entwuerfe();
     const R = da.map((g) => einbau(g, { trocken: true }));
-    // ehrlich getrennt: in einen benannten Kern (bindung.json einbau.kern) · nur der Block zahlengleich, Wirt leer (der Kern ist noch nicht benannt)
+    // ehrlich getrennt: in den gerechneten Kern (heimVon) · nur der Block zahlengleich, Wirt leer (der Kern ist noch nicht benannt)
     const n = R.filter((r) => r.zieht && r.kern !== "(leerer Wirt)").length;
     const m = R.filter((r) => r.zieht && r.kern === "(leerer Wirt)").length;
     const k = R.filter((r) => r.namen).length;
@@ -2894,7 +2896,7 @@ function integriereWeiter(R, name, traegt, zahl, grund) {
     return R;
 }
 // die drei festen Stationen aus dem Baum: der Einbau (zahlengleich), die Bühnen-Datei, die Zeile ENTWURF.<g> im Kern, aus der die
-// Brücke das Rezept entwurf_<g> baut. `trocken` schreibt nichts (die Tafel der 18); ohne benannten Kern läuft nur der Block im leeren Wirt
+// Brücke das Rezept entwurf_<g> baut. `trocken` schreibt nichts (die Tafel der 18); Kern und Studio rechnet heimVon, ohne Heim hält EINBAU
 function integriereFest(g, o = {}) {
     const t0 = Date.now();
     const ord = "artifacts/entwurf/" + g;
@@ -2914,10 +2916,12 @@ function integriereFest(g, o = {}) {
     const zahlen = b ? b.gleich + " von " + b.von + " Prüfungen zahlengleich" : "";
     const fE = (r.fehler || []).filter((f) => !/^(Bühne|Art):/.test(f));
     const schatten = r.schatten || [];
-    const sauber = !fE.length && !schatten.length && !!b && b.gleich === b.von;
+    const schattenName = schatten.length ? String((schatten[0] && schatten[0].name) || schatten[0]) : "";
+    const schattenWort = new RegExp("\\b" + schattenName.replace(/[$]/g, "\\$&") + "\\b");
+    const sauber =!fE.length && !schatten.length && !!b && b.gleich === b.von;
     const hand = r.hand && !r.hand.fehler && r.hand.ort && !r.hand.rumpfGleich ? r.hand : null;
     if (!r.ns) integriereWeiter(R, "EINBAU", false, "", "die Seite trägt keinen KERN-Block (KERN-ANFANG … KERN-ENDE) — " + zeileIn(ord + "/index.html", /<script/i)); // prettier-ignore
-    else if (!sauber) integriereWeiter(R, "EINBAU", false, "", (fE[0] || (schatten.length ? "der Kern trägt die Namen schon anders (Schatten): " + schatten.slice(0, 6).map((x) => (x && x.name) || x).join(", ") : ((b && b.pruef.find((x) => !x.ok)) || { name: "kein Beweis" }).name)) + (zahlen ? " · " + zahlen : "") + " — " + zeileIn(bind.kern, new RegExp("\\b" + r.ns + "\\b"))); // prettier-ignore
+    else if (!sauber) integriereWeiter(R, "EINBAU", false, "", (fE[0] || (schatten.length ? "der Kern trägt die Namen schon anders (Schatten): " + schatten.slice(0, 6).map((x) => (x && x.name) || x).join(", ") : ((b && b.pruef.find((x) => !x.ok)) || { name: "kein Beweis" }).name)) + (zahlen ? " · " + zahlen : "") + " — " + (!fE[0] && schattenName ? zeileIn(ord + "/index.html", schattenWort) + " liest ihn, " + zeileIn(bind.kern, new RegExp("\\b(?:const|let|var|function|class)\\s+[^;=]*" + schattenWort.source)) + " deklariert ihn" : zeileIn(bind.kern, new RegExp("\\b" + r.ns + "\\b")))); // prettier-ignore
     // DIE HAND IM KERN: der Namensraum steht dort von Hand weitergebaut (das Gesetz der Domäne wächst im Kern, nicht in der Seite) —
     // der Einbau schreibt nie über sie; die Station trägt und nennt den Abstand Hand ↔ Entwurf als Zahl, statt ihn zu verschweigen
     else if (hand) integriereWeiter(R, "EINBAU", true, bind.kern + " " + r.ns + " · " + zahlen + " (Entwurf ↔ Sauger) · HAND im Kern an " + String(hand.ort).replace(/^Wirt:/, "") + ": Namen wortgleich " + hand.namenGleich + " von " + hand.namenVon + (hand.anders.length ? " (anders: " + hand.anders.slice(0, 5).join(", ") + ")" : "") + (hand.nurHand.length ? ", " + hand.nurHand.length + " Namen nur in der Hand" : "") + (hand.beweis ? ", Hand ↔ Entwurf zahlengleich " + hand.beweis.gleich + " von " + hand.beweis.von : "") + " · der Einbau schreibt nicht über die Hand · " + r.ms + " ms"); // prettier-ignore
@@ -2942,8 +2946,8 @@ function integriereFest(g, o = {}) {
 // nie falsch); die Welt, an der der Lauf stand, nennt die Zeile selbst
 function integriereSchluessel(R, fest = false) {
     const h = require("crypto").createHash("sha1");
-    // `fest`: der Schlüssel der drei festen Stationen trägt dazu die Bindung, die Bühne am Ort des Studios und den Sauger selbst
-    const mehr = fest ? ["artifacts/entwurf/" + R.g + "/bindung.json", R.studio ? R.studio + "/entwurf-" + R.g + ".js" : null, "scripts/lib/entwurf-saug.cjs"] : []; // prettier-ignore
+    // `fest`: der Schlüssel der drei festen Stationen trägt dazu die Bindung, das Rezept (die Heim-Rechnung liest es), die Bühne am Ort des Studios und den Sauger selbst
+    const mehr = fest ? ["artifacts/entwurf/" + R.g + "/bindung.json", "artifacts/entwurf/" + R.g + "/rezept.md", R.studio ? R.studio + "/entwurf-" + R.g + ".js" : null, "scripts/lib/entwurf-saug.cjs"] : []; // prettier-ignore
     for (const rel of ["artifacts/entwurf/" + R.g + "/index.html", R.kern, R.buehne, ...mehr]) {
         h.update(String(rel) + "\0");
         try {
@@ -2954,11 +2958,11 @@ function integriereSchluessel(R, fest = false) {
     }
     return h.digest("hex").slice(0, 16);
 }
-// die festen Stationen als Gedächtnis ihrer Funktion: derselbe Baum (Seite, Bindung, Kern, Bühne, Sauger) → dieselbe Kette, ohne
+// die festen Stationen als Gedächtnis ihrer Funktion: derselbe Baum (Seite, Bindung, Rezept, Kern, Bühne, Sauger) → dieselbe Kette, ohne
 // den Beweis des Einbaus neu zu rechnen (18 Entwürfe trocken ≈ 60 s → die Tafel aus dem Gedächtnis in unter 2 s)
 function integriereFestGemerkt(g, fach) {
     // das Heim ist selbst ein Gedächtnis seiner Rechnung: sein Schlüssel trägt den Bestand (Manifest, jedes Skript, die Welten), die
-    // Seite, die Bindung und den Sauger — erst passt er, dann gilt Kern und Studio für den Schlüssel der Kette
+    // Seite, die Bindung, das Rezept und den Sauger — erst passt er, dann gilt Kern und Studio für den Schlüssel der Kette
     const hk = heimBestand().k + ":" + integriereSchluessel({ g, kern: null, buehne: null, studio: null }, true);
     const H = fach[g] && fach[g].hk === hk && fach[g].heim ? fach[g].heim : heimVon(g);
     const k = integriereSchluessel({ g, kern: H.kern, buehne: null, studio: H.studio }, true);
@@ -3281,6 +3285,20 @@ function selbsttest() {
     const M0 = artMelden(ex0, "zerfall", "ZERFALL", "worlds/t/entwurf-zerfall.js"), M1 = artMelden(M0.text, "zerfall", "ZERFALL", "worlds/t/entwurf-zerfall.js"); // prettier-ignore
     const M2 = artMelden(M1.text, "riss", "RISS", "worlds/t/entwurf-riss.js"), M3 = artMelden(M2.text, "zerfall", "ZERFALL", "worlds/t/zwei.js"); // prettier-ignore
     pruef("Art: ENTWURF entsteht nach PARAMS_BY_KIND, zweiter Lauf gleich, dritte Art neu im Block, neue Bühne ersetzt, ohne Anker fehlt", M0.art === "neu" && M1.art === "gleich" && M2.art === "neu" && M3.art === "ersetzt" && (M3.text.match(/zerfall:/g) || []).length === 1 && M3.text.includes("riss:") && !!artMelden("x", "a", "A", "b").fehler, [M0.art, M1.art, M2.art, M3.art].join()); // prettier-ignore
+    // (A128) das Heim: der Rang ordnet nach Wortschatz; der Nerv steht still bei klarem Abstand und feuert bei Patt, dünnem Wert und Wert 0
+    const heimD = ["wald.js|baum baum krone stamm wurzel laub", "wagen.js|achse felge motor getriebe laub", "klang.js|welle klangfarbe frequenz laub"].map((x) => ({ name: x.split("|")[0], worte: heimWorte(x.split("|")[1]) })); // prettier-ignore
+    const heimR = heimRang(heimWorte("kroneBreite stamm baum"), heimD);
+    const heimKnapp = [{ name: "a.js", wert: 0.2 }, { name: "b.js", wert: 0.19 }]; // prettier-ignore
+    const heimN = [heimHaelt("p", heimR), heimHaelt("p", heimKnapp), heimHaelt("p", [{ name: "a.js", wert: 0.05 }]), heimHaelt("p", [{ name: "a.js", wert: 0 }]), heimHaelt("p", heimKnapp, "b.js")]; // prettier-ignore
+    pruef("Heim: der Wortschatz ordnet wald.js vor wagen.js (laub trägt jedes Buch und wiegt nichts); der Nerv steht still bei klarem Abstand, feuert bei × 1.05, bei Wert 0.05 und bei Wert 0, still mit Patt-Brecher", heimR[0].name === "wald.js" && heimR[0].wert > HEIM.wert && heimR[1].wert === 0 && !heimN[0] && /liegt nur × 1\.05/.test(heimN[1]) && /teilt nur 0\.05/.test(heimN[2]) && /kein Kern des Manifests/.test(heimN[3]) && !heimN[4], heimR.map((x) => x.name + " " + x.wert).join(" · ") + " · Nerv " + heimN.map((x) => (x ? "feuert" : "still")).join(",")); // prettier-ignore
+    // (A128) der Anker: der Export des Kerns trägt den Block davor und den Namen darin — Literal · Object.freeze · Alias; ohne Export fehlt er
+    const ankerBlk = einbauBlock("PROBE", "probe", EK.kern, EK.namen);
+    const ankerA = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__probeCore = {\n        a,\n    };\n})(this);\n";
+    const ankerB = ankerA.replace("root.__probeCore = {", "root.__probeCore = Object.freeze({").replace("    };", "    });");
+    const ankerC = "(function (root) {\n  const a = 1;\n  const api = Object.freeze({\n    a,\n  });\n  root.__probeCore = api;\n})(this);\n";
+    const ankerL = [ankerA, ankerB, ankerC, "(function () {\n    const a = 1;\n})();\n"].map((w) => einbauLegen(w, "PROBE", ankerBlk));
+    const ankerOk = ankerL.slice(0, 3).map((L) => L.art === "neu" && !L.fehler && L.text.indexOf("PROBE-ENDE") < L.text.search(/\/\/ der Export|const api = /) && /\{\n[ \t]+PROBE: PROBE,\n[ \t]+a,\n/.test(L.text) && einbauLegen(L.text, "PROBE", ankerBlk).art === "gleich"); // prettier-ignore
+    pruef("Anker: ohne Object.assign(N) trägt das Export-Literal des Kerns den Block davor und den Namen darin (Literal, Object.freeze, Alias api), zweiter Lauf gleich, ohne Export fehlt der Anker", ankerOk.every(Boolean) && /^ {4}PROBE: PROBE,$/m.test(ankerL[2].text) && /weder .Object\.assign/.test(ankerL[3].fehler || ""), ankerOk.join() + " · " + (ankerL[3].fehler || "still").slice(0, 40)); // prettier-ignore
     // (A119) die Kette: sechs tragen → durch, still · die dritte hält → drei offen, keine Station dahinter zählt · ein HALT ohne Datei:Zeile feuert
     const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, name !== halt, "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
     const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"); // prettier-ignore
