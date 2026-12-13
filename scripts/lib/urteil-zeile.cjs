@@ -37,9 +37,11 @@ function rotUrteil(s, mutante) {
     return false;
 }
 // keine Urteile: die Zählung „0 ❌“/„0 ROT“, und ROT als Beschreibung des erwarteten Ausgangs („→ ROT“, „ist ROT“, „wird ROT“ —
-// die Sätze der Selbsttests: die Mutante IST ROT, die Linse urteilt GRÜN)
+// die Sätze der Selbsttests: die Mutante IST ROT, die Linse urteilt GRÜN) und die Zählung vorher → nachher im Betreff eines Kopfs
+// („Mutante nur-vorfahr ROT 0 -> 1“: die Landung a37d77df36 vom 13.12. 02:20 stand an der Linie und endete mit Exit 1, weil `lande`,
+// `brief` und die Folge den Betreff drucken — die Zahl mit Pfeil ist ein Maß, das Urteil trüge ein Feld ohne Pfeil: „ROT 0.0673 %“)
 const ZAEHLUNG_RE =
-    /(?<![\d.,])0\s*(?:❌|ROT(?![A-Za-zÄÖÜäöüß]))|(?:→|=>|\b(?:ist|wird|werden|sind|als|bleibt|macht|heißt|nennt|wäre|fällt|das))\s+ROT(?![A-Za-zÄÖÜäöüß])/g;
+    /(?<![\d.,])0\s*(?:❌|ROT(?![A-Za-zÄÖÜäöüß]))|(?:→|=>|\b(?:ist|wird|werden|sind|als|bleibt|macht|heißt|nennt|wäre|fällt|das))\s+ROT(?![A-Za-zÄÖÜäöüß])|(?<![A-Za-zÄÖÜäöüß])ROT\s+\d+\s*(?:->|→)\s*\d+/g;
 // DIE RATSCHE DES MESSORTS (w28-linse-wahr): `werkbank bild --ort` urteilt jedes ROT gegen `bekannt` seines Orts
 // (spec/profiband/haushalt.json) und schreibt „ABNAHME BEKANNT · ROT wie an main (bekannt): <ort>.<schlüssel> <grund> · …“, wenn JEDES
 // ROT dort steht — die Schlüssel sind die ersten Wörter der Glieder (`stadt.leib`, `wiese.band.nahWiese`); ein neues ROT schreibt

@@ -2821,10 +2821,15 @@ const ROLLE_FAELLE = Object.freeze({
         "WIRKUNG · Akt 6 · hielt die Tür 1.1 s · längstes Bild 584 ms (1 über 100 ms von 5 Bildern) — die Welt stand 584 ms · ließ +8 MB (faden:seite +4 · leben-core +4) · die Welt steht · ROT: DAS BILD IST TOT — das Bild ist schwarz bei 223480 Zeichen-Rufen",
         "[studio] 2026-12-06T13:23:56.086Z Welt zu Zug 42: WELT :4490 ROT · Kopf 1d56ee9387 · getauscht nichts · zurück nichts · 38641 ms im Akt",
         "❌ ROT — 3 Verletzung(en):",
+        "lod.K2#1 ROT 0.0673 %",
+        "gate:source-probes ROT (3)",
     ],
     prosa: [
         "Ableitung: nachher baut die Welt noch (boden 8, bauten 2, wald 14) — die Zahl darüber steht mitten im Bau; das Urteil an der geschlossenen Welt reicht der Nachreicher nach (ein Wort an dich, nur bei ROT, höchstens 240 s)",
         "E  werk11         im Schritt 0 s     gesamt 10 min  Versuche 0 · Rolle am Satz (Abnahme-Wort/Werkzeug) und am Ort des ROT (Kopf/Feld, Zitat nie)",
+        // die Zählung vorher → nachher im Betreff eines Kopfs ist ein Maß (a37d77df36, a8d50c91de: gelandet, Exit 1)
+        "    a37d77df36 MiguellD: werkbank: die Folge tauscht eine Welt neben der Linie · Selbsttest 0 -> 8, Mutante nur-vorfahr ROT 0 -> 1 · Band: Argo CD",
+        "tuer: die Wiederkehr reist in die Welt, die die Tote trug · Erbe-Pruefungen 0 -> 7, Mutante nur-der-Ort ROT 0 -> 2, Glied der Schau im Schein 0 -> 2",
     ],
 });
 // der Selbsttest der Rolle (rein): `mf` die Mutante der Fünf-Prüfung (scripts/lib/schritt.cjs `fuenfLesen`), `mu` die des Urteils
