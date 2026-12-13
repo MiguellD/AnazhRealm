@@ -17642,6 +17642,15 @@
     if (!kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 68, g: "p" } }) || kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 4.7, g: "p" } })) {
         throw new Error("fachwerk-core: kreuzungGrundHaelt Selbsttest gerissen");
     }
+    // DER NERV DES NEU RECHNENDEN ORTS (B26; Erlang/OTP gen_server:call, Frist 5 000 ms — wer fragt, wartet nie unbegrenzt): ein
+    // Ort, der länger als zweieinhalb Fristen (Warten auf den Lauf davor + eigene Wahl + Rand) wache Sekunden offen steht, hängt.
+    function ortNeuHaengtHaelt(wachS, fristS) {
+        if (!(wachS > 2.5 * fristS)) return null;
+        return "steht " + Math.round(wachS) + " s offen > " + 2.5 * fristS + " s (2,5 Fristen) · Täter stamm/gelaende-kollision.js _ortNeuPlanen";
+    }
+    if (!ortNeuHaengtHaelt(151, 60) || ortNeuHaengtHaelt(150, 60)) {
+        throw new Error("fachwerk-core: ortNeuHaengtHaelt Selbsttest gerissen");
+    }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
         if (
@@ -20132,6 +20141,7 @@
         haspelTeilMatrix: haspelTeilMatrix,
         aufzugMass: aufzugMass, // B24 — das Maß eines Aufzugs aus seiner Gestalt (Form + Hub des Hauses)
         aufzugGestaltAmHaus: aufzugGestaltAmHaus, // B24 — die Gestalt eines Aufzugs mit den Geschossen seines Hauses
+        ortNeuHaengtHaelt: ortNeuHaengtHaelt, // B26 — der Nerv des Orts, der länger als 2,5 Fristen neu rechnet
         kreuzungGrundHaelt: kreuzungGrundHaelt, // B26 — der Nerv des Kastens: jede Kreuzung abseits des Platzes ≤ 4,7 m vom Grund (RAA 2008)
         aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
         AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)

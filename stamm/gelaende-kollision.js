@@ -475,11 +475,44 @@ class AnazhRealm_gelaende_kollision {
     // Bewohner. Je Ort ein Lauf zur Zeit (`_ortNeuOffen`, die Linse wartet auf ihn), ein weiterer Wunsch rechnet danach.
     // DER ORT WÄCHST (siedlung.K4 Staffel 2) auf demselben Weg: `neu` ist der Export seines neuen Jahrs (statt seines eigenen
     // Plans), `vorTausch(alt, v2)` nimmt vor dem Tausch, was der neue Plan nicht trägt (`_ortWaechst`); true = der Plan ist Welt.
+    // DIE WACHE SEKUNDE (B26): die Frist zählt die Schritte der Welt-Uhr, je Blick höchstens 2 s — ein Rücksprung der Uhr
+    // (die Geburt einer Welt setzt `spielZeit` neu, `_weltUhrNeu`) oder ein Sprung (`reise --uhr`) hält sie nie an. Bis hier
+    // zählte sie `spielZeit − t0`: nach einem Rücksprung blieb der Abstand negativ, die Frist fiel nie, und Pelfmuon (Gegenwart
+    // 2041) hing an der OMEN über 240 s in `_ortNeuOffen`, jeder neue Wunsch kettete sich ohne Frist hinter den hängenden Lauf.
+    _ortFrist(F, kam, warum) {
+        let [t, wach] = [this.state.spielZeit, 0];
+        return new Promise((_, nein) => {
+            const sieh = () => {
+                if (kam()) return;
+                const d = this.state.spielZeit - t;
+                [t, wach] = [this.state.spielZeit, wach + (d > 0 ? Math.min(d, 2) : 0)];
+                if (wach >= F) return nein(new Error(warum()));
+                setTimeout(sieh, 1000);
+            };
+            sieh();
+        });
+    }
     _ortNeuPlanen(key, neu, vorTausch) {
         const q = this._ortNeuOffen || (this._ortNeuOffen = new Map());
-        const lauf = (q.get(key) || Promise.resolve())
+        const [davor, F] = [q.get(key), AnazhRealm.ORT_NEU_FRIST_S];
+        let fort = false;
+        // auch das Warten auf den Lauf davor steht unter der Frist: hängt er, rechnet der neue Wunsch nach F wachen Sekunden laut
+        const warten = !davor
+            ? Promise.resolve()
+            : Promise.race([
+                  davor,
+                  this._ortFrist(
+                      F,
+                      () => fort,
+                      () => `der Lauf davor kam binnen ${F} s nicht zurück`
+                  ),
+              ])
+                  .catch((e) => this._bruchMelden(`ORT: ${key} — ${e && e.message}, der neue Wunsch rechnet`, e))
+                  .finally(() => (fort = true));
+        const lauf = warten
             .then(() => this._ortNeuRechnen(key, neu, vorTausch))
             .catch((e) => this._bruchMelden(`ORT: ${key} rechnet nicht neu — ${e && e.message}`, e));
+        lauf.wach = { t: this.state.spielZeit, s: 0 }; // der Zeuge des Nervs `ortNeuHaengtHaelt` (`_dorfOffen`)
         q.set(key, lauf);
         lauf.then(() => q.get(key) === lauf && q.delete(key));
         return lauf;
@@ -503,20 +536,16 @@ class AnazhRealm_gelaende_kollision {
         // Kandidaten der Wahl) — der alte Plan bleibt Welt, die Reihe des Orts (`_ortNeuOffen`) wird frei. Bis hier hing Daetert
         // 6.12. 20:45–21:00 an der Meister-Welt in `_ortNeuOffen`, die Welt zählte ihn offen, am Markt standen 0 Tafeln mit Sitz
         const F = AnazhRealm.ORT_NEU_FRIST_S;
-        const t0 = this.state.spielZeit;
         let kam = false;
-        const frist = new Promise((_, nein) => {
-            const sieh = () => {
-                if (kam) return;
-                if (!(this.state.spielZeit - t0 < F)) {
-                    const M = this._ortWahlMass || {};
-                    const H = this._hydroBestellt ? this._hydroBestellt.size : 0;
-                    return nein(new Error(`die Wahl im Ort-Faden kam binnen ${F} s der Welt-Uhr nicht zurück (Wasser bestellt ${H}, Scheiben ${M.scheiben | 0}, Kandidaten ${M.kandidaten | 0}) — der alte Plan bleibt Welt`)); // prettier-ignore
-                }
-                setTimeout(sieh, 1000);
-            };
-            sieh();
-        });
+        const frist = this._ortFrist(
+            F,
+            () => kam,
+            () => {
+                const M = this._ortWahlMass || {};
+                const H = this._hydroBestellt ? this._hydroBestellt.size : 0;
+                return `die Wahl im Ort-Faden kam binnen ${F} s der Welt-Uhr nicht zurück (Wasser bestellt ${H}, Scheiben ${M.scheiben | 0}, Kandidaten ${M.kandidaten | 0}) — der alte Plan bleibt Welt`; // prettier-ignore
+            }
+        );
         const wahl = this._ortWahlImFaden(plan, { x: alt.ort.x, z: alt.ort.z }, null, true, [ab, ab + liegt.length]);
         // (fällt die Wahl erst nach der Frist, spricht auch sie: laut, nie still)
         wahl.catch(
