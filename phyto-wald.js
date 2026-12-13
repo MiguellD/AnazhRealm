@@ -2835,11 +2835,13 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
     //   `bestandDichte` / `bestandKachel` — derselbe Bestand
     // · Boden.feuchte → Sichtweite: Herbstdunst über feuchtem Boden V = 2,0 − 1,7·feuchte km (rezept §3: Herbstdunst 0,3–2 km, Koschmieder)
     // · Hang + Sonne → Sonnenhöhe zur Fläche: cos θ = cos s·sin β + sin s·cos β·cos(φ_Sonne − φ_Hang) (Iqbal 1983, Einstrahlung am Hang)
+    //   Plenterwald und Altersklassenwald tragen wenige Überhälter (3 · 2 je ha): der Blick des Fotografen (`blick`) steht vor der
+    //   nächsten offen erwachsenen Krone — ohne sie hat das Gesetzbuch keinen Standort der Kamera
     // · Jahr (Phase 0…1 der Welt-Uhr, 0 = Frühlingsanfang ≈ Tag 80; terrain JAHR_MITTE: Herbst 0,625) → Tag des Jahres `doy`
     const DICHTE_TYPEN = Object.freeze({
         altbestand: Object.freeze({ sdiRel: 0.72, qFaktor: 1.3, huteBaeume: 11, dHute: 82, totholz: 120 }),
-        plenterwald: Object.freeze({ sdiRel: 0.62, qFaktor: 1.3, huteBaeume: 0, dHute: 82, totholz: 40 }),
-        altersklassenwald: Object.freeze({ sdiRel: 0.8, qFaktor: 1.2, huteBaeume: 0, dHute: 82, totholz: 15 }),
+        plenterwald: Object.freeze({ sdiRel: 0.62, qFaktor: 1.3, huteBaeume: 3, dHute: 82, totholz: 40 }),
+        altersklassenwald: Object.freeze({ sdiRel: 0.8, qFaktor: 1.2, huteBaeume: 2, dHute: 82, totholz: 15 }),
         hutewald: Object.freeze({ sdiRel: 0.4, qFaktor: 1.5, huteBaeume: 25, dHute: 82, totholz: 60 }),
         zerfallsphase: Object.freeze({ sdiRel: 0.3, qFaktor: 1.3, huteBaeume: 11, dHute: 82, totholz: 550 }),
     });
