@@ -7113,9 +7113,9 @@ function einspurHaut(D,P2,cult,M,lack){
             xR: D.skB[0] - 0.02,
             xN: D.axF[0] + 0.85 * P.radRv,
             yTopR: D.ySKt + 0.02,
-            yTopN: D.ySKb - 0.02,
+            yTopN: D.ySKb - 0.04, // die Nase ≈ 0,87 m hoch, spitz (Foto der Flanke)
             yBotR: yRad + 0.01,
-            yBotN: yRad + 0.05,
+            yBotN: yRad + 0.09,
             zR: 0.16,
             zN: 0.05,
             yRad,

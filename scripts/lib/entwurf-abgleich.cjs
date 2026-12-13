@@ -420,6 +420,18 @@ if (require.main === module) {
         const haut = !!prov && laut.length === 0;
         nerv = nerv && haut;
         console.log(`${haut ? "NERV" : "NERV TAUB"} einspurHautHaelt: provoziert ${prov ? "feuert („" + prov + "“)" : "SCHWEIGT"} · im Gesetz ${laut.length ? "FEUERT " + laut.join(" · ") : "still in allen Gattungen und Kulturen"}`); // prettier-ignore
+        // der Selbsttest der Keil-Kanzel (einspurKeilHaelt, B23a): jede Vollverkleidung im Gesetz schweigt, die um 0,15 m gesenkte Unterkante feuert
+        const lautK = [];
+        let provK = null;
+        for (const id of Object.keys(VC.PRESETS).filter((k) => VC.PRESETS[k].fx && VC.PRESETS[k].fx.einspur && VC.PRESETS[k].fx.verk === "voll")) {
+            const P = VC.einspurForm(Object.assign({}, VC.DEFAULT_P, VC.BASE_P, VC.PRESETS[id].s, VC.PRESETS[id].fx)), D = VC.einspurAbleiten(P); // prettier-ignore
+            const Q = VC.einspurKeil(D, P), b = VC.einspurKeilHaelt(Q, D); // prettier-ignore
+            if (b) lautK.push(id + ": " + b);
+            provK = provK || VC.einspurKeilHaelt(Object.assign({}, Q, { yBotR: Q.yBotR - 0.15, yBotN: Q.yBotN - 0.15 }), D);
+        }
+        const keil = !!provK && lautK.length === 0;
+        nerv = nerv && keil;
+        console.log(`${keil ? "NERV" : "NERV TAUB"} einspurKeilHaelt: provoziert ${provK ? "feuert („" + provK + "“)" : "SCHWEIGT"} · im Gesetz ${lautK.length ? "FEUERT " + lautK.join(" · ") : "still in allen Vollverkleidungen"}`); // prettier-ignore
         // der Selbsttest des Antriebs (einspurAntriebHaelt, A76b, BENCHMARK des Entwurfs ≥ 4 mm): jede Gattung × Kultur im Gesetz
         // schweigt, die gespiegelte Kette (Topf auf ihrer Seite) feuert
         const lautA = [];
