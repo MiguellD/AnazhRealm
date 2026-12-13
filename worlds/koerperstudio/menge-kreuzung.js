@@ -389,7 +389,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
   // (0..1, die Uhr der Bühne), phase (die Phase des Jahrs), tag (der Tag der Welt → Wochentag), koerper (der Planet: PLANET_ERDE oder ein
   // Körper des Plans), t (s), bilder (die Zahl der gemessenen Bilder) }
   async function reiheDerKreuzung(o) {
-    o = Object.assign({ saat: '7', region: 'fernost', jahr: 2026, einzug: 6450, hoehe: 31, seite: 'spaet', tag: 1, t: 12, bilder: 60 }, o || {});
+    o = Object.assign({ saat: '7', region: 'fernost', jahr: 2026, einzug: 6450, hoehe: 31, seite: 'spaet', wetter: 'sunny', tag: 1, t: 12, bilder: 60 }, o || {});
     await STUDIO.steht;
     var MC = window.__mengeCore, PC = window.__planetCore, KC = window.__koerperCore;
     if (!MC || typeof MC.mensch !== 'function' || typeof MC.unterwegs !== 'function') throw new Error('KÖRPERSTUDIO: menge-core `mensch`/`unterwegs` fehlt (die Kreuzung liest das Gesetz der Menge)');
@@ -398,6 +398,9 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     var B = STUDIO.buehne;
     // DIE UHR UND DIE SONNE DER BÜHNE (die Welt): die Phase des Jahrs, dann die Stunde, zu der die Sonne der Welt `hoehe` Grad steht
     if (o.phase != null) await B.jahr(o.phase);
+    // DAS WETTER DES ORTS ist ein Wort der Welt (WEATHER_INTENSITY), nie das der Heimat, die zufällig offen ist: der Entwurf stand unter
+    // klarem Himmel (tiefe Sonne, lange Schatten) — ohne Wort erbte die Kreuzung den Sturm der Heimat (Sonne 7,8e-5, kein Schatten)
+    if (o.wetter) await B.wetter(o.wetter);
     var uhr = o.uhr != null ? o.uhr : B.stunden(o.hoehe)[o.seite];
     await B.uhr(uhr);
     var koerper = o.koerper || PC.PLANET_ERDE;
