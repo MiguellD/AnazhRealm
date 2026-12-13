@@ -734,6 +734,7 @@ function buildPackage(D,P2,cult,LN){
   const zMuf=twin?LN.zMufT:LN.zMufA;
   const pipe=(a,b,r,m)=>g.add(TAG('pipe',limb(a,b,r,m||M.steel)));
   const route=(P2.verk==='cruiser'&&cult.cPipe==='unterheck')?'tief':cult.cPipe;
+  const kap=[];                                                                 // Endkappen nach allen Rohren (Reihe wie einspurAntrieb)
   if(route==='unterheck'){
     pipe([hs[0],hs[1],0.05],[D.mx+0.20,bf+0.05,0.075],pr);
     pipe([D.mx+0.20,bf+0.05,0.075],[D.xPiv+0.02,bf+0.06,LN.zClimb],pr);
@@ -741,7 +742,7 @@ function buildPackage(D,P2,cult,LN){
     pipe([D.xPiv-0.02,D.sitz-0.16,LN.zClimb],[D.xSitzR-0.09,D.sitz-0.10,0.060],pr);   // Quer-Sprung 70 mm HINTER der Brace
     pipe([D.xSitzR-0.09,D.sitz-0.10,0.060],[D.xSitzR+0.02,D.sitz-0.055,0.045],pr);     // einwärts ZWISCHEN die Sitzschienen
     for(const s of[-1,1]){pipe([D.xSitzR+0.02,D.sitz-0.055,s*0.040],[D.xTail+0.10,D.sitz+0.030,s*0.040],0.030);
-      g.add(TAG('pipe',C(D.xTail+0.09,D.sitz+0.030,s*0.040,'x',0.033,0.03,M.housing,14)));}
+      kap.push(()=>g.add(TAG('pipe',C(D.xTail+0.09,D.sitz+0.030,s*0.040,'x',0.033,0.03,M.housing,14))));}
   }else if(route==='hoch'){
     const zH=twin?-LN.zMufT:-0.150;                                             // Topf AUSSEN am Stereo-Holm (R nineT-Prinzip)
     const zS=twin?zH-0.056:-0.196;                                              // Hitzeschild aussen auf dem Topf
@@ -754,15 +755,23 @@ function buildPackage(D,P2,cult,LN){
     pipe([D.mx+0.22,bf+0.060,LN.zPipe],[D.mx+0.30,bf+0.060,zMuf],0.026,M.rimM);            // Ausleger auf die Topf-Bahn
     for(const dy of[0,0.048]){                                                             // Doppel-Barrel UNTER der Rasten-Linie
       pipe([D.mx+0.30,bf+0.060+dy,zMuf],[D.xTail+0.10,bf+0.085+dy,zMuf],0.040,M.rimM);
-      g.add(TAG('pipe',C(D.xTail+0.09,bf+0.085+dy,zMuf,'x',0.043,0.03,M.housing,16)));}
+      kap.push(()=>g.add(TAG('pipe',C(D.xTail+0.09,bf+0.085+dy,zMuf,'x',0.043,0.03,M.housing,16))));}
   }else{                                                                        // tief / chrom
     const mm=(route==='chrom')?M.rimM:M.steel;
+    if(P2.verk==='voll'){                                                       // Vorschalldämpfer (BMW S 1000 RR 2010): der Kasten unter dem Motor
+      const zV=LN.zPipe*0.5,yV=bf+0.068;
+      pipe([hs[0],hs[1],0.05],[D.mx+0.20,yV,zV],pr,mm);
+      pipe([D.mx+0.19,yV,zV],[D.xPiv+0.11,yV,zV],0.052,M.housing);
+      pipe([D.xPiv+0.11,yV,zV],[D.xPiv+0.14,bf+0.075,zMuf],pr,mm);                         // Ausleger auf die Topf-Bahn
+    }else{
     pipe([hs[0],hs[1],0.05],[D.mx+0.21,bf+0.055,LN.zPipe],pr,mm);
     pipe([D.mx+0.21,bf+0.055,LN.zPipe],[D.xPiv+0.06,bf+0.06,LN.zPipe],pr,mm);
     pipe([D.xPiv+0.06,bf+0.06,LN.zPipe],[D.xPiv+0.14,bf+0.075,zMuf],pr,mm);                // Ausleger auf die Topf-Bahn
+    }
     pipe([D.xPiv+0.14,bf+0.075,zMuf],[D.xTail+0.18,D.sitz-0.24,zMuf],0.041,mm);
     g.add(TAG('pipe',C(D.xTail+0.17,D.sitz-0.245,zMuf,'x',0.044,0.028,M.housing,16)));
   }
+  kap.forEach(f=>f());
   // ── Federung hinten: Stereo-Holme ODER Zentralfederbein — als DYNAMISCHE
   //    Zweipunkt-Glieder: oben gefederte Masse, unten SCHWINGE (pivot-lokal).
   //    federung() spannt sie jeden Frame neu — der Holm arbeitet, statt zu reissen.
@@ -844,13 +853,18 @@ function buildSkin(D,P2,cult){
   //   nicht an der gefederten Masse (sonst reisst es beim Nicken vom Rad weg).
   // ── Verkleidung je Gattung ──
   if(verk==='voll'){
-    const kz=ell(1,[0.165,0.125,0.140],bodyMat);kz.position.set(D.skB[0]+0.10,D.ySKb+0.055,0);g.add(kz);
-    g.add(B(D.skB[0]+0.115,D.ySKt+0.085,0,0.006,0.095,0.120,M.glass,-0.60));           // Scheibe
+    // Kanzel als Keil (BMW S 1000 RR 2010: Höhe 1 138 mm, L/H 1,58): Oberlinie fällt 12 cm zur Nase, Scheibe neigt 55° nach hinten
+    const kz=Bsub(D.skB[0]+0.185,D.ySKb-0.01,0,0.22,0.12,0.15,bodyMat,10,6);
+    sculpt(kz,(x,y,z,tx,ty,tz)=>{const t=(tx+1)/2;
+      return [x, y-Math.max(0,ty)*t*t*0.18+Math.max(0,-ty)*t*0.05, z*(1-t*0.45)*(1-Math.max(0,ty)*0.40)];});
+    g.add(kz);
+    g.add(B(D.skB[0]-0.022,D.ySKb+0.138,0,0.005,0.10,0.11,M.glass,0.96));              // Scheibe
     // Seitenpanel: EIN Formteil je Seite statt zweier flacher Platten.
     //   Bombierung nach aussen, Oberkante fällt zum Heck, untere Hinterkante
     //   läuft keilförmig aus (Supersport-Cut), vorn schmiegt es an die Kanzel.
-    const pxc=(D.skB[0]+D.xPiv)/2+0.02, pyc=(D.ySKb+P2.bodenfrei)/2-0.005;
-    const phw=(D.skB[0]-D.xPiv)/2+0.10, phh=(D.ySKb-P2.bodenfrei)/2-0.02;
+    const pyU=P2.bodenfrei+0.12;                                                       // Unterkante 12 cm über der Bodenfreiheit
+    const pxc=(D.skB[0]+D.xPiv)/2+0.02, pyc=(D.ySKb+pyU)/2-0.005;
+    const phw=(D.skB[0]-D.xPiv)/2+0.10, phh=(D.ySKb-pyU)/2-0.02;
     const woelb=(tx,ty)=>0.052*(1-tx*tx)*Math.pow(Math.max(0,1-ty*ty),0.6);   // eine Quelle für Fläche UND Kiemen
     for(const s of[-1,1]){
       const pan=Bsub(pxc,pyc,s*0.150,phw,phh,0.008,bodyMat,12,7);pan.rotation.z=0.20;
@@ -874,7 +888,7 @@ function buildSkin(D,P2,cult){
       y+Math.max(0,-ty)*Math.abs(tz)*0.026+Math.max(0,tx-0.35)*Math.max(0,-ty)*0.052,
       z*(1-Math.max(0,tx)*0.34)]);
     g.add(bug);
-    g.add(B(D.skB[0]+0.19,D.ySKb-0.005,0,0.055,0.030,0.050,M.housing));                // Ram-Air (in die Nase eingerückt)
+    g.add(B(D.skB[0]+0.405,D.ySKb-0.075,0,0.012,0.012,0.035,M.housing));               // Ram-Air (unter den Lichtern in der Nase)
   }else if(verk==='naked'){
     const mk=ell(1,[0.050,0.068,0.078],bodyMat);mk.position.set(D.skB[0]+0.075,D.ySKb+0.10,0);g.add(mk);
     g.add(B(D.skB[0]+0.09,D.ySKt+0.055,0,0.005,0.045,0.075,M.glass,-0.55));            // Flyscreen
@@ -897,8 +911,8 @@ function buildSkin(D,P2,cult){
   // ── feste Lichtsignatur (eckige Kulturen — oder Rund IN der Kanzel) ──
   const steered=(cult.cLight==='rund'||cult.cLight==='rund-gross')&&verk!=='voll'&&verk!=='adv';
   if(!steered){
-    const fx=(verk==='voll')?D.skB[0]+0.255:(verk==='adv'?D.skB[0]+0.10:D.skB[0]+0.115);
-    const fy=(verk==='adv')?D.ySKb+0.10:D.ySKb+0.065;
+    const fx=(verk==='voll')?D.skB[0]+0.385:(verk==='adv'?D.skB[0]+0.10:D.skB[0]+0.115);  // voll: in der Fläche der Nase
+    const fy=(verk==='voll')?D.ySKb-0.04:(verk==='adv')?D.ySKb+0.10:D.ySKb+0.065;
     if(cult.cLight==='vertikal'){for(const s of[-1,1])g.add(B(fx,fy,s*0.052,0.008,0.048,0.011,M.drl));
       g.add(B(fx,fy-0.02,0,0.008,0.016,0.030,M.lensW));}
     else if(cult.cLight==='split'){for(const s of[-1,1]){g.add(B(fx,fy+0.022,s*0.062,0.008,0.010,0.040,M.drl));g.add(B(fx,fy-0.012,s*0.062,0.008,0.016,0.036,M.lensW));}}
@@ -976,7 +990,7 @@ const P={radstand:1.40,lenkkopf:23.5,gabelOffset:0.032,heckKick:17,radRv:0.31,ra
   tankL:0.52,tankH:1.05,lenkerH:0.97,lenkerX:0.02,rastenX:-0.18,rastenH:0.40,springRate:125,damping:12,grip:1.0,
   verk:'voll',motor:'reihe',kuehl:1};
 const PRESETS={
-  'Supersport':{radstand:1.40,lenkkopf:23.5,gabelOffset:.032,heckKick:17,radRv:.31,radRh:.32,bodenfrei:.15,sitzhoehe:.84,tankL:.52,tankH:1.05,lenkerH:.97,lenkerX:.02,rastenX:-.18,rastenH:.40,springRate:125,verk:'voll',motor:'reihe',kuehl:1},
+  'Supersport':{radstand:1.44,lenkkopf:24.2,gabelOffset:.032,heckKick:17,radRv:.31,radRh:.32,bodenfrei:.15,sitzhoehe:.84,tankL:.52,tankH:1.05,lenkerH:.97,lenkerX:.02,rastenX:-.18,rastenH:.40,springRate:125,verk:'voll',motor:'reihe',kuehl:1},
   'Naked':{radstand:1.44,lenkkopf:24.5,gabelOffset:.035,heckKick:13,radRv:.31,radRh:.32,bodenfrei:.16,sitzhoehe:.82,tankL:.50,tankH:1.07,lenkerH:1.08,lenkerX:.15,rastenX:-.15,rastenH:.36,springRate:105,verk:'naked',motor:'reihe',kuehl:1},
   'Café Racer':{radstand:1.45,lenkkopf:26.5,gabelOffset:.048,heckKick:3,radRv:.325,radRh:.32,bodenfrei:.15,sitzhoehe:.79,tankL:.60,tankH:1.00,lenkerH:.93,lenkerX:.05,rastenX:-.22,rastenH:.35,springRate:85,verk:'cafe',motor:'twin',kuehl:0},
   'Cruiser':{radstand:1.63,lenkkopf:32,gabelOffset:.052,heckKick:2,radRv:.34,radRh:.325,bodenfrei:.13,sitzhoehe:.69,tankL:.55,tankH:.92,lenkerH:1.12,lenkerX:.34,rastenX:.38,rastenH:.30,springRate:68,verk:'cruiser',motor:'v2',kuehl:0},

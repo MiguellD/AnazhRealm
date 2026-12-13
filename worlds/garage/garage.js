@@ -323,7 +323,9 @@ function rebuild(){_wecke();RAEDER.length=0;sonne.shadow.needsUpdate=true;
   // (die Welt: „fährt der Wagen ohne Gespann — nie ein Ersatz-Körper“, `_verkehrGespannBauen`)
   try{gespannStellen();}catch(e){console.error('GESPANN: '+(e&&e.message||e));}
   gFrame=VC.buildFrame(H,PE,ctx); gFrame.visible=V.frame;   gSprung.add(gFrame);
-  gJoints=buildJoints(H,PE);gJoints.visible=V.joints;gSprung.add(gJoints);
+  // das Einspur trägt keine Gelenke des Wagens auf zwei Spuren: sie spannten 4,85 m um ein Motorrad von 2,11 m, und jede Kiste
+  // (Box3.setFromObject zählt Verborgenes) stellte Sicht und Kasten darum (platz3 B23a, Kasten 4,855 → 2,108 m)
+  gJoints=PE.einspur?new THREE.Group():buildJoints(H,PE);gJoints.visible=V.joints;gSprung.add(gJoints);
   // das Einspur trägt keine Lehren-Taster und kein Negativ des Wagens auf zwei Spuren (Spur, Schweller, Radhaus): seine Lehren
   // stehen in der Tafel (EINSPUR_LEHREN), sein Rahmen ist ein Rohr in der Seitenebene, kein verjüngter Kasten
   gCal=PE.einspur?new THREE.Group():buildCalipers(H,PE,res,proj==='seite');gCal.visible=V.cal;   gSprung.add(gCal);
@@ -406,6 +408,10 @@ const wagenDerZeit=z=>VC.wagenFuer(gattungId,z.jahr,werkSame()||0,z.region);
 function zeitSetzen(z){zeitStand=z;const w=wagenDerZeit(z);presetId=w.rezept;
   for(const k in P)delete P[k];Object.assign(P,VC.DEFAULT_P,VC.presetPatch(presetId),w.ov||{});syncSliders();rebuild();reiheBauen();}
 function presetSetzen(pid){gattungId=pid;zeitSetzen(zeitStand||STUDIO.zeit.stand());}   // die Gattung wählt die Rolle, nie die Zeit
+// die Oberfläche der Reihe: `--nach "return __garage.gattung('motorrad_supersport','Perlweiss')"` wählt Gattung und Lack (Name aus
+// LACK_GESETZ, der Lack des Entwurfs) und gibt den Wagen als Werk; ein Lack, den das Gesetz nicht kennt, bricht laut
+window.__garage={gattung(pid,lack){if(lack!==undefined){const li=PAINTS.findIndex(pt=>pt[0]===lack);
+  if(li<0)throw new Error('Garage: Lack „'+lack+'“ steht nicht im LACK_GESETZ');lackSetzen(li);}presetSetzen(pid);return vehicle;}};
 const pdiv=document.getElementById('presets');
 for(const pid in VC.PRESETS){const b=document.createElement('button');b.className='btn';b.textContent=VC.PRESETS[pid].lab;
   if(pid==='gt')b.classList.add('on');
