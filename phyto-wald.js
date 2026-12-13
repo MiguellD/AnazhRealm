@@ -1710,7 +1710,6 @@
     function planForestCell(cx, cz, seedInt, ctx) {
         const F = ctx.F;
         const CELL = F.cell;
-        const rng = forestCellRng(cx, cz, seedInt);
         const ss = (e0, e1, v) => {
             let t = (v - e0) / (e1 - e0);
             t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -1719,9 +1718,18 @@
         const extras = ctx.extras || [];
         const wuchs = forestWuchs(ctx); // der Wuchs des Orts (Pflicht): die Trockengrenze und die Arten nach Klima und Zeit
         const out = [];
-        for (let i = 0; i < F.dartsPerCell; i++) {
-            const x = (cx + rng()) * CELL;
-            const z = (cz + rng()) * CELL;
+        // DER BESTAND PFLANZT (C225): Ort, Höhe und Krone jedes Baums kommen aus `bestandBaeume` (die Kachel, `bestandZelle`),
+        // die Zelle würfelt sie nicht mehr selbst — die Würfe x/z der Zelle und die Größe der Ertragstafel fielen. Die übrigen
+        // Würfe (Geburt, Hang, Art, Mammut, Vorrang, Totholz, Drehung) zieht jeder Baum aus seiner eigenen Saat: sein Wurf ist
+        // eine Funktion des Baums, nie der Reihe der Zelle. Das Dach urteilt mit dem Standraum des Bestands, 0,55 · (r_i + r_j)
+        // (Pretzsch 2014), und dem Vorrang der Höhe (der Höhere gewinnt die Naht zweier Kacheln).
+        const B = bestandZelle(cx, cz, CELL, seedInt);
+        const schlussBestand = 0.55 / (F.pack || 1.16);
+        for (let i = 0; i < B.length; i++) {
+            const b = B[i];
+            const rng = bestandZufall(b.saat);
+            const x = b.x;
+            const z = b.z;
             // Boden + Wasser: EIN Oberflächen-Scan, die Wasser-Marge selbst hergeleitet. DER WASSER-LESER VOR JEDEM VERWERFEN
             // (w20-wald-kosten, Täter-Matrix z289): jeder Dart fragt das EINE Wasser über seinem Boden, bevor ein Wurf ihn nimmt —
             // bis hier verwarfen Geburt, Lichtung und Waldgrenze (w16) ihn davor, und am Fluss der Schau-2 rief kein Dart der
@@ -1789,8 +1797,13 @@
             // GRÖSSE + optional Mammut via phyto-core Helper: die Ertragstafel der Art in der Phase ihres Flecks (der Lebenslauf
             // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
-            let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
-            let T = (F.crown[sp] || 4.0) * s; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
+            // die Größe ist die Krone des Bestands: s = r_k / Krone der Art (Pretzsch 2014 r_k = a·D^b), in der Skala des Walds
+            const G = FOREST_PACK.groesse;
+            const c0 = F.crown[sp] || 4.0; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
+            let s = Math.min(G[1], Math.max(G[0], b.rk / c0));
+            // das Urteil des Dachs misst die wahre Krone (unter der Skala-Grenze bläht die Klemme sie bis 2,75× auf: im Vorversuch
+            // 453 → 378 Bäume/ha im Dach), das Bild trägt die Skala s
+            let T = b.rk;
             // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
             if (sp !== "baum_erle") {
                 const m = forestMammutRoll(rng, sd, clim);
@@ -1800,12 +1813,12 @@
                     T = F.crown.baum_mammut * s;
                 }
             }
-            const prio = rng(); // Kronen-Schüchternheit: das prio-Maximum im Konflikt-Radius gewinnt
+            // Kronen-Schüchternheit: der Höhere gewinnt (die Höhe des Bestands, Näslund 1936), der Wurf bricht nur den Gleichstand
+            const prio = Math.min(0.999, b.hRel) * 0.98 + 0.02 * rng();
             const keep = rng(); // Perf-Kappung (separat von prio → die Form bleibt beim Dünnen)
             const totRoll = rng(); // Totholz-Sub-Spawn (Wald-Boden-Debris)
             const rotY = rng() * 6.283185307;
-            const seed =
-                (Math.imul((Math.round(x * 16) | 0) ^ (Math.round(z * 16) | 0), 2654435761) ^ (seedInt + i)) >>> 0;
+            const seed = b.saat;
             // DER ORT VOR DEM WALD (K10): reserviert ein Ort den Grund (ctx.ortFrei, der Erdbau des Wirts), fällt die Krone,
             // die ihn berührt — NACH allen Würfen des Darts, die folgenden Darts bleiben byte-gleich.
             // DER GRUND NIMMT NACH DEM WUCHS (laub-kante, wie die Lichtung unten): der Dart wird geboren und nimmt im Urteil des
@@ -1821,7 +1834,7 @@
             // DIE RODUNG JE EINWOHNER (`rodungFaktor`, Kaplan 2009): derselbe Wurf, das taugliche Land am Hang des Darts
             const gOrt = grenze * forestOrt(ctx.ort(x, z), slope) * rodungFaktor(ctx.orte, x, z, () => slope);
             if (wurf > gOrt) continue;
-            const dart = { x, z, sp, s, T, prio, keep, totRoll, rotY, seed, surfaceY, schluss: forestSchluss(st) };
+            const dart = { x, z, sp, s, T, prio, keep, totRoll, rotY, seed, surfaceY, schluss: schlussBestand, h: b.h };
             // DIE LICHTUNG NIMMT NACH DEM WUCHS (w28-laub-kante): derselbe Wurf gegen die Geburt × Lichtung — der Dart wird
             // geboren und nimmt im Bestand seinen Platz (das Urteil des Dachs zählt ihn), die Lichtung (Mahd, Weide, Wurf)
             // nimmt ihn danach: er steht nicht (`forestStehende`) und schirmt keinen Unterstand. Bis hier fiel er vor der
@@ -2196,7 +2209,7 @@
             const m = 0.55 / Math.sqrt(p.huteBaeume / 1e4);
             let ok = true;
             for (const c of baeume) if ((c.x - x) ** 2 + (c.z - z) ** 2 < m * m) ok = false;
-            if (ok) (b.x = x, b.z = z, baeume.push(b), i++);
+            if (ok) ((b.x = x), (b.z = z), baeume.push(b), i++);
         }
         for (let k = d.D.length - 1; k >= 0; k--) {
             const soll = d.nJeHa[k] * ha;
@@ -2209,7 +2222,7 @@
                     const x = (r() * 2 - 1) * H;
                     const z = (r() * 2 - 1) * H;
                     if (passt(x, z, b.rk, b.h, b.hcb, D)) {
-                        (b.x = x, b.z = z, baeume.push(b));
+                        ((b.x = x), (b.z = z), baeume.push(b));
                         break;
                     }
                 }
@@ -2224,8 +2237,59 @@
         if (Math.abs(nHa - d.N) > 0.15 * d.N) return `BESTAND-BAEUME: ${d.N.toFixed(0)} → ${nHa.toFixed(0)} Bäume/ha gepflanzt (Schwelle ± 15 %, Reineke 1933 · Pretzsch & Biber 2005) — Täter: phyto-wald.js (bestandBaeume)`; // prettier-ignore
         return null;
     }
+    // DER BESTAND DER WELT (C225, Faden planForestCell): die Welt pflanzt `bestandBaeume` in Kacheln von 48 m (vier Zellen des
+    // Walds, 0,23 ha: ≈ 140 Bäume, die Rejection O(n²) bleibt bei Millisekunden). Jede Kachel ist eine reine Funktion von (kx, kz,
+    // saat); ihr Gedächtnis ist wegwerfbar (höchstens 256 Kacheln, die älteste fällt). Die Naht zweier Kacheln löst das Urteil des
+    // Dachs (Matérn III, der Höhere gewinnt), nie ein zweiter Wurf. Reineke 1933 · Pretzsch & Biber 2005: 608 Bäume/ha bei sdiRel 0,72.
+    const BESTAND_KACHEL = 48;
+    const _bestandKachelMemo = new Map();
+    let _bestandWelt = null;
+    function bestandKachel(kx, kz, saat) {
+        const key = kx + "," + kz + "," + saat;
+        let k = _bestandKachelMemo.get(key);
+        if (k) return k;
+        if (!_bestandWelt) {
+            const p = BESTAND_DICHTE.altbestand;
+            const d = bestandDichte(p);
+            _bestandWelt = { p, d, hMax: naeslundHoehe(p.dMax, BESTAND_DICHTE[p.art]) };
+        }
+        const W = _bestandWelt;
+        const s = (Math.imul(kx | 0, 73856093) ^ Math.imul(kz | 0, 19349663) ^ Math.imul(saat | 0, 83492791)) >>> 0;
+        const B = bestandBaeume(W.p, W.d, BESTAND_KACHEL, s);
+        const x0 = (kx + 0.5) * BESTAND_KACHEL;
+        const z0 = (kz + 0.5) * BESTAND_KACHEL;
+        for (const b of B) ((b.x += x0), (b.z += z0), (b.hRel = b.h / W.hMax));
+        k = { baeume: B, grund: bestandBaeumeHaelt(W.d, B, BESTAND_KACHEL) };
+        if (_bestandKachelMemo.size >= 256) _bestandKachelMemo.delete(_bestandKachelMemo.keys().next().value);
+        _bestandKachelMemo.set(key, k);
+        return k;
+    }
+    // die Bäume des Bestands in der Zelle (cx, cz) der Kante `cell` (Welt-Meter): die Kacheln, die sie schneidet, gefiltert
+    function bestandZelle(cx, cz, cell, saat) {
+        const x0 = cx * cell;
+        const z0 = cz * cell;
+        const out = [];
+        for (let kx = Math.floor(x0 / BESTAND_KACHEL); kx * BESTAND_KACHEL < x0 + cell; kx++)
+            for (let kz = Math.floor(z0 / BESTAND_KACHEL); kz * BESTAND_KACHEL < z0 + cell; kz++) {
+                const K = bestandKachel(kx, kz, saat);
+                if (K.grund) _bestandBruch(K.grund);
+                for (const b of K.baeume) if (b.x >= x0 && b.x < x0 + cell && b.z >= z0 && b.z < z0 + cell) out.push(b);
+            }
+        return out;
+    }
+    // der Nerv meldet einmal je Grund (still bis zum Bruch)
+    const _bestandGemeldet = new Set();
+    function _bestandBruch(g) {
+        if (_bestandGemeldet.has(g)) return;
+        _bestandGemeldet.add(g);
+        const m = root && root.AnazhRealm && root.AnazhRealm._bruchMelden;
+        if (typeof m === "function") m.call(root.AnazhRealm, "bestandBaeumeHaelt", g);
+        else if (root.console) root.console.warn(g);
+    }
 
     Object.assign(N, {
+        bestandKachel,
+        bestandZelle,
         naeslundHoehe,
         kronenRadius,
         bestandBaeume,
