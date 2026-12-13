@@ -63,9 +63,9 @@ var cpgPhase=[0,0,0,0],gangS=0,gangTast=0.5,gangArtIst='stand';
 var gangWerte={tempo:0},gangRegler=null;
 // DIE VERWESUNG (D4/Leib, einbauer2 13.12.): der Regler ADD (Grad-Tage, Megyesi 2005; Stufen nach Payne 1965 35/110/300/650/1300) und
 // die Gattung zeigen den GEFALLENEN Leib aus dem Gesetzbuch des Zerfalls (tetrapoda-core ZERFALL — der Entwurf artifacts/entwurf/zerfall
-// zahlengleich: Leib, Fell, Verwesung, Eier, Maden, Fliegen, Waldboden) auf seiner Bühne (kadaver.js). Gefallen: der Stempel des
-// Kadavers auf dem stehenden gebackenen Leib im Studio (kadaverAnlegen trägt nur noch die Welt, bis der Faden dort den Leib des
-// Zerfalls legt). Ohne Griff (Regler, ?add=) zeigt das Studio den lebenden Leib.
+// zahlengleich: Leib, Fell, Verwesung, Eier, Maden, Fliegen, Käfer, Gerippe, Waldboden) auf seiner Bühne (kadaver.js). Gefallen: der
+// Stempel des Kadavers auf dem gebackenen Leib (kadaverAnlegen, einbau6 13.12. — die Welt trägt den Leib aus ZERFALL.weltLeib).
+// Ohne Griff (Regler, ?add=) zeigt das Studio den lebenden Leib.
 var kadaverWerte={add:+(new URLSearchParams(location.search).get("add")||NaN),gattung:new URLSearchParams(location.search).get("kadaver")||"wildschwein"};
 function kadaverLegen(){if(!(kadaverWerte.add>=0)||!window.kadaverBuehne)return null;var e=document.getElementById("kadaverWert");
   return window.kadaverBuehne({add:kadaverWerte.add,gattung:kadaverWerte.gattung}).then(function(r){if(e)e.textContent=r.ADD.toFixed(0)+" ADD · "+r.gattung+" · "+r.stufe+" · Eier "+r.eier+" · Maden "+r.maden+" · Fliegen "+r.fliegen;return r;});}
