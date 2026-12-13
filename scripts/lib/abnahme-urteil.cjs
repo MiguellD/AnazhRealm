@@ -112,7 +112,17 @@ function abnahmeUrteil(m, S) {
                 grund = `Ziel ${m.ziel.name} nicht im Bild (ndc ${JSON.stringify(m.ziel.ndc)})`;
             rot.push({ feld: s.feld, grund });
         }
+    // DAS AUGE ÜBER DEM BODEN (A112, ausgabe-aufnahme `augeBoden`): ein Auge unter der obersten Fläche, das im Fest steht (keine
+    // Höhle), oder unter dem gezeichneten Wasser zeigt die Welt von unten — ROT mit der Zahl, in jedem Satz. Schwelle 0 m: das Auge
+    // eines Stehenden liegt 1,43–1,74 m über dem Boden (DIN 33402-2, Augenhöhe stehend P5 Frau 1 430 mm … P95 Mann 1 735 mm); bis A112 nahmen zwei
+    // Bilder 88 m unter dem Gelände GRÜN ab
+    const a = m && m.pose;
+    if (a && Number.isFinite(a.augeUeberBoden) && a.augeUeberBoden < 0 && a.imFels !== false)
+        rot.push({ feld: "pose.augeUeberBoden", grund: `Auge ${(-a.augeUeberBoden).toFixed(1)} m unter dem Boden (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}, Boden bei y ${a.boden} ${a.bodenQuelle || ""}) — das Bild zeigt die Welt von unten` }); // prettier-ignore
+    if (a && Number.isFinite(a.unterWasser) && a.unterWasser > 0)
+        rot.push({ feld: "pose.unterWasser", grund: `Auge ${a.unterWasser.toFixed(1)} m unter dem Wasser (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}) — das Bild zeigt den Grund durch den Spiegel` }); // prettier-ignore
     const t = [];
+    if (a && "augeUeberBoden" in a) t.push(a.augeUeberBoden == null ? "Auge über dem Boden ungemessen" : `Auge ${a.augeUeberBoden} m über dem Boden${a.augeUeberBoden < 0 && a.imFels === false ? " (Höhle: Luft am Auge)" : ""}`); // prettier-ignore
     if (m?.sicht)
         t.push(
             `Sicht ${pct(m.sicht.deckung)}${m.sicht.taeter && Object.keys(m.sicht.taeter).length ? ` (${namen(m.sicht.taeter)})` : ""}`
@@ -481,6 +491,17 @@ function abnahmeSelbsttest(fixtureDir) {
         if (!u.ok) v.push(`Wand 0,6 m neben der Linse: fälschlich ROT — ${u.zeile}`);
         else if (!u.zeile.includes("Bau nah 0.6 m (haus_provenzalisch)")) v.push(`Wand 0,6 m: GRÜN ohne Meldung — ${u.zeile}`);
     }
+    // DAS AUGE ÜBER DEM BODEN (A112): 1,7 m über dem Gelände (DIN 33402-2) und die Höhle (Luft am Auge) sind GRÜN, gemeldet
+    for (const [name, a, wort] of [
+        ["Auge 1,7 m über dem Boden", { augeUeberBoden: 1.7, boden: 0.3, bodenQuelle: "gezeichnet", imFels: false, unterWasser: 0 }, "Auge 1.7 m über dem Boden"], // prettier-ignore
+        ["Auge in der Höhle", { augeUeberBoden: -5, boden: 7, bodenQuelle: "gesetz", imFels: false, unterWasser: 0 }, "(Höhle: Luft am Auge)"], // prettier-ignore
+    ]) {
+        const m = gesund();
+        Object.assign(m.pose, a);
+        const u = abnahmeUrteil(m, SCHWELLEN);
+        if (!u.ok) v.push(`${name}: fälschlich ROT — ${u.zeile}`);
+        else if (!u.zeile.includes(wort)) v.push(`${name}: GRÜN ohne Meldung „${wort}“ — ${u.zeile}`);
+    }
     const schwarz = new Uint8Array(W * H * 4);
     const weiss = new Uint8Array(W * H * 4).fill(255);
     const flach = new Uint8Array(W * H * 4).fill(128);
@@ -556,6 +577,19 @@ function abnahmeSelbsttest(fixtureDir) {
             "Linse im Bau: haus_provenzalisch in 0.12 m",
         ],
         ["Gerät ungemessen", (m) => (m.geraet = {}), "geraet.backend", "geraet.backend ungemessen"],
+        // DAS AUGE UNTER DEM BODEN (A112): die Pose 13 45 0 von ee2d65376e — Auge y 45, gezeichneter Boden bei y 133, im Fels
+        [
+            "Auge unter dem Boden (Pose 13 45 0)",
+            (m) => Object.assign(m.pose, { kamera: [13, 45, 0], augeUeberBoden: -88, boden: 133, bodenQuelle: "gezeichnet", imFels: true, unterWasser: 0 }), // prettier-ignore
+            "pose.augeUeberBoden",
+            "Auge 88.0 m unter dem Boden (Auge y 45.0, Boden bei y 133",
+        ],
+        [
+            "Auge unter dem Wasser",
+            (m) => Object.assign(m.pose, { augeUeberBoden: 1.2, boden: 0.8, bodenQuelle: "gezeichnet", imFels: false, unterWasser: 2.5 }), // prettier-ignore
+            "pose.unterWasser",
+            "Auge 2.5 m unter dem Wasser",
+        ],
     ];
     for (const [name, fn, feld, wort] of faelle) {
         const m = gesund();

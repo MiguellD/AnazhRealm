@@ -2261,7 +2261,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         abstand = {
                             baender,
                             ring,
-                            augeUeberBoden: +(pos.y - (r._bodenSichtAt(pos.x, pos.z) || 0)).toFixed(2),
+                            augeUeberBoden: window.__augeBoden(pos.x, pos.y, pos.z).augeUeberBoden, // A112: dieselbe Höhe wie die Pose der Abnahme
                             cos: cosS.map((s, b) => (cosN[b] ? +(s / cosN[b]).toFixed(4) : null)),
                             klassen: zahl,
                             farbton: { kachel: 2, band: [2, 5], belichtung: +r.state.renderer.toneMappingExposure.toFixed(4) },

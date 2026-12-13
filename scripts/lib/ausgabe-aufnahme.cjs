@@ -1140,6 +1140,26 @@ function leiberMessen(S, nahe, o) {
     return aus;
 }
 
+// DAS AUGE ÜBER DEM BODEN (A112; in der Seite als `__augeBoden`, Leser: abnahme-urteil `abnahmeUrteil`, die Klassen-Maske): die Höhe
+// des Auges über der obersten Fläche an (x, z) — der gezeichnete Boden (`_bodenSichtAt`), wo eine Karte steht, sonst das Gesetz, das
+// sie zeichnen wird (`_voxelSurfaceY`); dazu, ob das Auge im Fest steht (Dichte > 0: unter der Fläche, aber in Luft ist eine Höhle)
+// und wie tief es im gezeichneten Wasser steht (`_koerperWasser`). Bis A112 nahmen zwei Bilder mit dem Auge 88 m unter dem Gelände
+// GRÜN ab (Pose 13 45 0, Boden bei y 133: die Welt von unten, eine olive Kuppel) — die Höhe rechnete nur die Maske und keiner las sie
+function augeBoden(x, y, z) {
+    const g = r._bodenSichtAt(x, z);
+    const boden = g != null ? g : typeof r._voxelSurfaceY === "function" ? r._voxelSurfaceY(x, z) : null;
+    if (boden == null || !Number.isFinite(boden)) return { augeUeberBoden: null, boden: null, bodenQuelle: null, imFels: null, unterWasser: null }; // prettier-ignore
+    const dichte = typeof r._terrainDensityAt === "function" ? r._terrainDensityAt(x, y, z) : NaN;
+    const spiegel = y > boden && typeof r._koerperWasser === "function" ? r._koerperWasser(x, z, boden) : -Infinity;
+    return {
+        augeUeberBoden: +(y - boden).toFixed(2),
+        boden: +boden.toFixed(2),
+        bodenQuelle: g != null ? "gezeichnet" : "gesetz",
+        imFels: Number.isFinite(dichte) ? dichte > 0 : null,
+        unterWasser: Number.isFinite(spiegel) && spiegel > y ? +(spiegel - y).toFixed(2) : 0,
+    };
+}
+
 function abnahmeMessen(opt) {
     const T = window.THREE;
     const cam = st.camera;
@@ -1247,6 +1267,7 @@ function abnahmeMessen(opt) {
             kamera: [E.x, E.y, E.z].map((v) => +v.toFixed(3)),
             blick: [dir.x, dir.y, dir.z].map((v) => +v.toFixed(5)),
             fov: Number.isFinite(cam.fov) ? +cam.fov.toFixed(4) : null, // der Bildwinkel (senkrecht) steht neben dem Bild: `--horizont` liest ihn hier (bildPoseLesen)
+            ...window.__augeBoden(E.x, E.y, E.z), // A112: jedes Bild trägt die Höhe des Auges über dem Boden, das Urteil liest sie
         },
         seitenfehler: window.__seitenfehler || 0,
     };
@@ -2943,6 +2964,7 @@ module.exports = {
     AUSGABE_INSTALL:
         KAMERA_NAH_INSTALL +
         ABNAHME_INSTALL +
+        `window.__augeBoden = ${augeBoden};` +
         `window.__abnahmeMessen = ${abnahmeMessen}; window.__zielGestalt = ${zielGestalt}; window.__gestaltLeben = ${gestaltLeben}; window.__leinwandRot = ${leinwandRot};` +
         `window.__folgePose = ${folgePose}; window.__folgeTeile = ${folgeTeile}; window.__folgeLesen = ${folgeLesen};` +
         `window.__leiberNah = ${leiberNah}; window.__leiberMessen = ${leiberMessen};` +
