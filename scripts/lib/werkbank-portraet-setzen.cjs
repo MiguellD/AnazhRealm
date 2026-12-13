@@ -405,7 +405,7 @@ const SCHAU_DING = function (zielArg) {
         // Auge (`werkSpielerStand`); vor dem Leib wartet die Schau (steht: false) — ein Leib ohne Sicht bricht laut
         const KF = k.kadaver;
         const halter = KF && KF.leib;
-        const base = { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, gezeichnet: k.steht, ...(tod && { tod, leiber }), ...(KF && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +KF.T0.toFixed(1) }), weitere: L.length - 1, ding: k.ding }; // prettier-ignore
+        const base = { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, gezeichnet: k.steht, ...(tod && { tod, leiber }), ...(KF && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +KF.T0.toFixed(1) }), ...(KF && KF.welt && { welt: KF.welt }), weitere: L.length - 1, ding: k.ding }; // prettier-ignore
         if (!halter) return { ...base, steht: false, pose: lebewesenPose(k), leib: false };
         if (!KF.sicht) return { ...base, fehler: `der Leib des Zerfalls von ${k.name} trägt keine Sicht der Seite (kadaver.sicht) — Täter stamm/kreatur-leben.js _kadaverLeibSetzen · worlds/tetrapoda/entwurf-zerfall.js bauer`, steht: false }; // prettier-ignore
         halter.updateWorldMatrix(true, true);
