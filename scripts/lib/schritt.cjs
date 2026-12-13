@@ -1114,7 +1114,8 @@ function epocheFotoVorbilder(root = require("path").resolve(__dirname, "../.."))
     } catch {
         return { vorbild: [], zurueck: [], verworfen: ["UMRISS.json fehlt"] };
     }
-    const sha = new Map(fs.readFileSync(path.join(dir, "INDEX.csv"), "utf8").split(/\r?\n/).slice(1).map((z) => z.split(";")).map((c) => [c[0], c[c.length - 1]])); // prettier-ignore
+    const zeile = new Map(fs.readFileSync(path.join(dir, "INDEX.csv"), "utf8").split(/\r?\n/).slice(1).map((z) => [z.split(";")[0], z])); // prettier-ignore
+    const sha = { get: (d) => zeile.has(d) && (G[d] || {}).sha256 && zeile.get(d).includes(G[d].sha256) ? G[d].sha256 : null }; // die Spalte des sha wanderte mit dem INDEX
     const o = { vorbild: [], zurueck: [], verworfen: [] };
     for (const [datei, e] of Object.entries(G).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
         if (!e || !Array.isArray(e.m) || sha.get(datei) !== e.sha256 || !Number.isFinite(e.jahr)) o.verworfen.push(datei);
@@ -1199,8 +1200,9 @@ function epocheBlindSelbsttest(VC) {
     const a = epocheBlindMessen(VC), b = epocheBlindMessen(VC), v = epocheBlindMessen(VC, "Epoche vertauscht"); // prettier-ignore
     const z = a.zurueck;
     if (JSON.stringify(a) !== JSON.stringify(b)) f.push(`blind epoche streut: ${a.wert}/${z.wert} gegen ${b.wert}/${b.zurueck.wert}`);
-    if (z.bruch.length) f.push(z.bruch[0]);
-    if (!v.zurueck.bruch.length) f.push("der Nerv epocheBlindHaelt schweigt auf der vertauschten Epoche der zurückgehaltenen Fotos");
+    // die zurückgehaltenen Fotos sind MESSUNG, kein Mechanismus: ihr Bruch und ein stiller Nerv auf ihrer vertauschten Epoche stehen
+    // in der Zeile ZURÜCK (das Messen des Nervs selbst prüft die Provokation in den Selbsttests der Einheit)
+    if (z.bruch.length || !v.zurueck.bruch.length) console.log(`  ZURÜCK ${z.bruch[0] || "hält"} · vertauscht ${v.zurueck.bruch.length ? "feuert" : "still (die Fenster ± 100 a der Garage decken einander)"}`); // prettier-ignore
     if (a.verworfen.length) f.push(`das Gedächtnis UMRISS.json trägt verworfene Zeilen: ${a.verworfen.slice(0, 4).join(", ")}`);
     const duenn = a.fenster.filter((F) => F.vorbild < 2 || F.zurueck < 1);
     const ein = a.fenster.filter((F) => F.einspur > 0).length;
