@@ -1549,7 +1549,7 @@ async function handSelbsttest() {
         const handPort = await frei();
         const waechter = path.join(tmp, "AnazhRealm-mp");
         let EIG = { basis: "c".repeat(40), dateien: [] }; // die eigene Änderung des Baums (`handEigenes`, hier ohne git)
-        T = handTuer({ port: handPort, hier: "RADEON", eigen: waechter, heime: () => [{ macher: "platz6", baum, um: 1 }], heim: () => ({ geraet: "TESTGERAET" }), eigenes: (b) => (path.resolve(b) === path.resolve(baum) ? EIG : null), ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }) }); // prettier-ignore
+        T = handTuer({ port: handPort, hier: "RADEON", eigen: waechter, heime: () => [{ macher: "platz6", baum, um: 1 }], heim: () => ({ geraet: "TESTGERAET" }), eigenes: (b) => (path.resolve(b) === path.resolve(baum) ? EIG : null), ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage, id: wer.id }) }); // prettier-ignore
         for (let n = 0; n < 40 && !T.stand().port; n++) await new Promise((ja) => setTimeout(ja, 25));
         const post = (k) => fetch(`http://127.0.0.1:${handPort}/hand`, { method: "POST", body: JSON.stringify(k) }).then(async (r) => ({ status: r.status, o: await r.json() })); // prettier-ignore
         const t0 = Date.now();
@@ -1884,7 +1884,7 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.handFaden) {
     const WL = require("./wort.cjs");
     const WB = require("./welt-boot.cjs");
     // (platz9, A21a) wer geht, schließt nur das Ohr (`zu`): der laufende Griff endet im alten Faden und sendet seine Antwort
-    const T = handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
+    const T = handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage, id: wer.id }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
     WT.parentPort.on("message", (m) => m && m.zu && (T.zu(), WT.parentPort.postMessage({ stand: T.stand(), zuGesehen: true })));
 }
 
