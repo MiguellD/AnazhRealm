@@ -4453,6 +4453,34 @@ class AnazhRealm_studio_bruecke {
         this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
         return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(performance.now() - t0)} ms`; // prettier-ignore
     }
+    // DER LESER DES PLANETEN (werkzeug1 B20, KERN_TAUSCH.planet): bis hier kam beim Tausch von planet-core die ganze Welt am Ort neu
+    // an (`_kernWeltAmOrt`, Bild-Halt 31 078 ms an :4496) — und trug danach doch das Lager der Ankunft, weil jedes Gedächtnis des
+    // Planeten nur den Samen im Schlüssel trug, nie das Buch. Jetzt fällt genau dieses Gedächtnis: der Plan je Samen im Faden
+    // (voxel-worker `planetPlaene`, mit `kern-neu`), Anker und Bucht je Samen am Wirt, die Frage der Sonne (der alte Anker steht, bis
+    // der neue ankommt); die Lage fragt der Leser `reiseLage` (`_fassungTausch`, vor diesem Leser) — ändert sich das Lager, baut ER
+    // den Boden einmal neu, sonst steht jeder Chunk. Band: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la carte: höchstens
+    // ein Lauf je geänderter Eingabe, keiner ohne); RAIL (Google 2015): eine Aufgabe ≤ 50 ms.
+    async _planetNeu(id, urteil = null) {
+        const ankunftVor = this._ankunftSoll || null;
+        const bodenVor = this._bodenNeuLauf || null;
+        const anker = (this._planetAnkerJe ? this._planetAnkerJe.size : 0) + (this._planetBuchtJe ? this._planetBuchtJe.size : 0); // prettier-ignore
+        if (this._planetAnkerJe) this._planetAnkerJe.clear();
+        if (this._planetBuchtJe) this._planetBuchtJe.clear();
+        this._sonnenAnkerFrage = null;
+        this._sonnenAnkerFragen();
+        const lauf = this._reiseLageLauf || null;
+        if (lauf) await lauf;
+        const nerv = AnazhRealm.planetTauschBruch({
+            ankunft: (this._ankunftSoll || null) !== ankunftVor,
+            boden: (this._bodenNeuLauf || null) !== bodenVor ? 1 : 0,
+        });
+        if (nerv) this._bruchMelden(`KERN-TAUSCH ${id}: ${nerv}`);
+        if (!AnazhRealm.__planetTauschGeprueft)
+            for (const f of AnazhRealm._planetTauschSelbsttest((AnazhRealm.__planetTauschGeprueft = true)))
+                this._bruchMelden(f);
+        const lage = lauf ? this._reiseLageStand || "Lage ohne Antwort" : "Lage ohne Leser (die Welt fragte sie nie)";
+        return `Gedächtnis ${anker} fällt · Sonne fragt neu · ${lage}`;
+    }
     // DER LESER DER PALETTE (B19, GEMERKT_LESER.BODEN_FARBE): die Palette ist NUR Farbe — gebacken in die Farben der Chunks (der
     // Werker, `attachFieldColors` aus `state.bodenPalette`), die Ferne und den Stein-Stoff (`FELS_STOFF` liest das Gedächtnis selbst).
     // Bis hier lief der ganze Boden-Leser `_bodenNeu`: Saat-Lagen `gelaende.*`, Erdbau, Erbgut, Gras, Dichte und ein neues Programm
@@ -8619,6 +8647,19 @@ AnazhRealm._tauschBildSelbsttest = () => {
     if (!n || !/gießer 290/.test(n))
         f.push("NERV tauschBildLang: eine Aufgabe von 300 ms im Gießer schweigt oder nennt ihn nicht");
     if (AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 40 }], z)) f.push("NERV tauschBildLang: 40 ms feuern");
+    return f;
+};
+// DER NERV DES PLANETEN-TAUSCHS (rein, O(1), werkzeug1 B20): ein Tausch von planet-core ruft keine Ankunft und baut den Boden
+// höchstens einmal (Mokhov, Mitchell, Peyton Jones 2018: ein Lauf je geänderter Eingabe) — reißt es, nennt er Wert und Täter
+AnazhRealm.planetTauschBruch = ({ ankunft, boden }) => {
+    if (!ankunft && !(boden > 1)) return null;
+    return `NERV PLANET-TAUSCH: Ankunft ${ankunft ? 1 : 0} (Soll 0), Boden-Läufe ${boden | 0} (Soll ≤ 1) · Täter: stamm/studio-bruecke.js _planetNeu`; // prettier-ignore
+};
+AnazhRealm._planetTauschSelbsttest = () => {
+    const f = [];
+    if (!AnazhRealm.planetTauschBruch({ ankunft: true, boden: 0 })) f.push("NERV planetTauschBruch: eine Ankunft schweigt");
+    if (!AnazhRealm.planetTauschBruch({ ankunft: false, boden: 2 })) f.push("NERV planetTauschBruch: zwei Boden-Läufe schweigen"); // prettier-ignore
+    if (AnazhRealm.planetTauschBruch({ ankunft: false, boden: 1 })) f.push("NERV planetTauschBruch: ein Boden-Lauf feuert");
     return f;
 };
 // DER SCHLÜSSEL DER KARTE AUF DER PLATTE (rein, O(Stempel), karte4 9.12., Schlange A9a; DENKWEISE Satz 8): die Bytes einer Karte sind
