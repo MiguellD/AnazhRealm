@@ -1029,8 +1029,6 @@ class AnazhRealm_kreatur_leben {
                 h0: this._weltStunde(),
                 T0: Math.max(0, this._temperaturAt(creature.position.y, 1)),
                 d: 0,
-                sx: creature.scale.x,
-                sy: creature.scale.y,
             };
         }
         this._leibZeichenFrei(creature);
@@ -3925,8 +3923,8 @@ class AnazhRealm_kreatur_leben {
                     );
                 KF.d = vw.d;
                 KF.fleisch = Math.min(KF.fleisch, KF.fleisch0 * vw.rest);
-                const u = vw.umfang;
-                creature.scale.set(KF.sx * u, KF.sy * u, creature.scale.z);
+                // die GESTALT (Blähung im Bauch, Einfall, Verfärbung je ADD) ist der Stempel des Studios tetrapoda — EIN Ort
+                T.kadaverAnlegen(creature, add);
                 // der Leib ist GESCHICHTE (der Tod mit Zeit und Wärme): er bleibt, bis die Fresser oder die Grad-Tage das Weichgewebe
                 // genommen haben — außer Blick kostet er kein Bild, nur diesen Takt
                 if (!(KF.fleisch > 0) && dying.t >= dying.dauer)
