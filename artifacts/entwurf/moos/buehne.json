@@ -4,11 +4,11 @@
  "aspect": 1.0526,
  "az": 10.7,
  "el": 9.5,
- "abstand": 9.7588,
+ "abstand": 1.0855,
  "ziel": [
-  -0.1741,
-  -0.0166,
-  0.0619
+  -0.1739,
+  -0.0162,
+  0.0613
  ],
  "schau": 0,
  "werk": false,
@@ -24,14 +24,14 @@
  ],
  "kamera": {
   "ort": [
-   1.6349,
-   1.5563,
-   8.5553
+   0.04,
+   0.122,
+   0.151
   ],
   "ziel": [
-   -0.1598,
-   -0.0579,
-   -0.9002
+   -0.1596,
+   -0.0575,
+   -0.9008
   ]
  },
  "sonne": null,
@@ -50,28 +50,28 @@
   "datei": "maske.png",
   "W": 800,
   "H": 760,
-  "flaeche": 0.065,
+  "flaeche": 0.784,
   "umriss": [
-   0.128,
-   0.434,
-   0.915,
-   0.545
+   0,
+   0.158,
+   1,
+   1
   ],
-  "ganz": true
+  "ganz": false
  },
  "art": "modul",
  "ecken": {
-  "drin": 8,
+  "drin": 0,
   "von": 8,
-  "max": 0.9,
-  "rahmen": 867.373
+  "max": null,
+  "rahmen": 0
  },
  "welt": {
   "datei": "bild-welt.png",
   "W": 800,
   "H": 760,
   "foto": "72277be3b1bdfaffe3b8a3ecb6800bedec345b7b",
-  "L": 30,
+  "L": 13,
   "fuehrung": null,
   "aus": [
    "Nebenlichter 1",
