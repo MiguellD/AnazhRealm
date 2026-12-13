@@ -2420,16 +2420,21 @@ class AnazhRealm_feld_dsl {
         g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe };
         // der Bauer ist ein Seiten-Modul (studio-bruecke.js `_seitenModul`, A120): sein Tausch baut jeden gesetzten Entwurf dieser
         // Bühne am Ort neu, ohne Neu-Laden der Seite (ein Rückruf je Bühne im Register)
-        const e = this._seitenModul(fx.buehne);
+        const e = this._seitenModul(fx.buehne, "ENTWURF_LIEST");
         if (!e.entwurf) ((e.entwurf = true), e.leser.add(() => this._entwurfNeu(fx.buehne)));
         this._entwurfBauen(g);
         return g;
     }
     // DER BAU EINES GESETZTEN ENTWURFS (`_entwurfSetzen`, und nach dem Tausch seines Bauers `_entwurfNeu`): die Fassung des Bauers im
     // Register ist der Schlüssel — ein Bau der vorigen Fassung zieht nie ein, das Werk der vorigen fällt, wenn das neue steht
+    // DAS WORT DES LESERS (A131; studio-bruecke.js `seitenModulLuecke`): `_entwurfBauen` ruft aus dem Bauer eines Entwurfs nur
+    // `bauer` — der Tausch eines Bauers verweigert, wenn ihm dieser Name fehlt, und lässt jeden anderen fallen
+    static get ENTWURF_LIEST() {
+        return { wer: "stamm/feld-dsl.js _entwurfBauen", namen: ["bauer"] };
+    }
     _entwurfBauen(g) {
         const E = g.userData.entwurf;
-        const R = this._seitenModul(E.buehne);
+        const R = this._seitenModul(E.buehne, "ENTWURF_LIEST");
         const fassung = R.fassung;
         const B = globalThis[E.kern] ? globalThis[E.kern][E.buch] : null;
         R.zug

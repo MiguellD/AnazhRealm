@@ -4036,7 +4036,7 @@ class AnazhRealm_kreatur_leben {
         if (KF.zerfallBruch || KF.leibBau) return;
         const okt = KF.L ? Math.round(Math.log2(Math.max(1, this._kadaverNaehe(creature, KF.L)))) : -1;
         // (A120) die Fassung des Bauers im Register gehört zum Schlüssel: ein getauschter Bauer baut den Leib im nächsten Takt neu
-        const bauer = this._seitenModul(AnazhRealm.ZERFALL_BAUER);
+        const bauer = this._seitenModul(AnazhRealm.ZERFALL_BAUER, "KADAVER_LIEST");
         if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === bauer.fassung) return;
         const ud = creature.userData,
             x = creature.position.x,
@@ -4095,8 +4095,12 @@ class AnazhRealm_kreatur_leben {
     static get ZERFALL_BAUER() {
         return "worlds/tetrapoda/entwurf-zerfall.js";
     }
+    // DAS WORT DES LESERS (A131; studio-bruecke.js `seitenModulLuecke`): `_kadaverLeib` ruft aus dem Bauer nur `bauer`
+    static get KADAVER_LIEST() {
+        return { wer: "stamm/kreatur-leben.js _kadaverLeib", namen: ["bauer"] };
+    }
     _zerfallBauerZug() {
-        return this._seitenModul(AnazhRealm.ZERFALL_BAUER).zug;
+        return this._seitenModul(AnazhRealm.ZERFALL_BAUER, "KADAVER_LIEST").zug;
     }
     // die Nähe des Auges (Bühne `naeheJetzt`): Pixel, die ein Leib der Länge L in der Ansicht des Spielers füllt
     _kadaverNaehe(creature, L) {

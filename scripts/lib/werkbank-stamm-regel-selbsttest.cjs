@@ -444,6 +444,13 @@ function stammRegelSelbsttest(teile) {
     if (A.seitenModulHaelt(mE, 2, mE.modul) !== null) f.push("Nerv des Seiten-Moduls: das Modul des Registers feuert");
     if (!A.seitenModulHaelt(mE, 2, { bauer() {} })) f.push("Nerv des Seiten-Moduls: ein fremdes Modul unter derselben Fassung ist still");
     if (A.seitenModulHaelt(mE, 1, {}) !== null) f.push("Nerv des Seiten-Moduls: ein Bau der vorigen Fassung feuert (er zieht nur nicht ein)");
+    // DIE LÜCKE DES MODUL-TAUSCHS (A131, Erlang soft_purge): ein Name, den nur die vorige Fassung trug, fällt still; ein Name, den ein
+    // lebender Leser ruft, verweigert und nennt den Leser; die Wörter der beiden Leser in der Welt nennen bauer
+    const lE = [A.ENTWURF_LIEST, A.KADAVER_LIEST];
+    if (A.seitenModulLuecke(lE, { KERN: 1, WAHL: 1, bauer() {} }).length) f.push("Lücke des Modul-Tauschs: ein Bauer ohne buehne verweigert, obwohl kein Leser buehne ruft"); // prettier-ignore
+    const lM = A.seitenModulLuecke(lE, { KERN: 1, buehne() {} });
+    if (lM.length !== 2 || !lM[0].includes("feld-dsl.js _entwurfBauen")) f.push(`Lücke des Modul-Tauschs: die Mutante ohne bauer verweigert nicht mit ihrem Leser (${lM.join(" | ")})`); // prettier-ignore
+    if (A.seitenModulLuecke([], {}).length) f.push("Lücke des Modul-Tauschs: ohne Leser verweigert sie (Erlang: 0 Leser -> laden)");
     if (A.GEMERKT_LESER.BODEN_FARBE !== "_bodenNeu" || typeof A.prototype._bodenNeu !== "function") f.push("Nerv des Gedächtnisses: GEMERKT_LESER.BODEN_FARBE nennt den Leser _bodenNeu der Klasse"); // prettier-ignore
     // DIE GEDÄCHTNISSE DER KARTE (karte2 9.12.): ihr Schlüssel trägt jede gelesene Eingabe (`schluesselVollstaendig`), der Mutant ohne das WGSL
     // fällt, das Gesetz des Bakes (`gesetzHuelle`) trägt jedes gelesene Gesetz — die Quelle (stamm/stoff-karte.js) ist ihr Gegenstand
