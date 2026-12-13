@@ -524,6 +524,22 @@ async function EINPASSEN(a, K, finde) {
     const umrissVon = m0 ? "maske.png" : "GrabCut";
     if (!m0) m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
     const F0 = K.flaeche(m0, cw, ch);
+    // A89 DER GRUND DER GESCHLOSSENEN BÜHNE (Leser: STUDIO_POSE `buehne`): trägt der Entwurf statt des Himmels einen Grund aus Textur
+    // oder Würfel (entwurf-saug buehneGlieder), steht hinter dem Werk das Foto selbst — je Zeilenband (16) seine mittlere Farbe AUSSERHALB
+    // der Maske, ein Band ohne Grund-Pixel nimmt das nächste; die Kugel des Werks setzt die Ferne der Bühne
+    let grundBuehne = null;
+    if (a.buehne && a.buehne.glieder && a.buehne.glieder.grund === "geschlossen") {
+        const pg = g0.getImageData(0, 0, cw, ch).data, nb = 16, su = Array.from({ length: nb }, () => [0, 0, 0, 0]); // prettier-ignore
+        for (let y = 0; y < ch; y++)
+            for (let x = 0; x < cw; x++) {
+                const i = y * cw + x, s = su[Math.min(nb - 1, Math.floor((y * nb) / ch))]; // prettier-ignore
+                if (m0[i]) continue;
+                (s[0] += pg[i * 4]), (s[1] += pg[i * 4 + 1]), (s[2] += pg[i * 4 + 2]), s[3]++;
+            }
+        const voll = su.map((s, j) => (s[3] ? j : -1)).filter((j) => j >= 0);
+        const kugel = new T.Box3().setFromObject(W0.obj).getBoundingSphere(new T.Sphere());
+        if (voll.length) grundBuehne = { baender: su.map((s, j) => { const q = su[voll.reduce((b, v) => (Math.abs(v - j) < Math.abs(b - j) ? v : b), voll[0])]; return q.slice(0, 3).map((v) => Math.round(v / q[3])); }), mitte: kugel.center.toArray(), r: kugel.radius }; // prettier-ignore
+    }
     if (F0.n < 30) return { fehlt: `die Referenz zeigt im Rahmen keinen Umriss (${F0.n} Pixel) — \`--rahmen x0,y0,x1,y1\` um das Motiv legen` };
     const box0 = [rx + (F0.x0 / cw) * rw, ry + (F0.y0 / ch) * rh, rx + ((F0.x1 + 1) / cw) * rw, ry + ((F0.y1 + 1) / ch) * rh]; // prettier-ignore
     let aus = K.ausschnitt(bm.width, bm.height, asp, box0, false); // der Ausschnitt der Referenz in Pixeln des Bilds
@@ -797,6 +813,7 @@ async function EINPASSEN(a, K, finde) {
         werkVon: W0.von,
         umrissRef: ref.n,
         umrissVon,
+        ...(grundBuehne ? { grundBuehne } : {}),
         ms: Math.round(performance.now() - t0),
     };
 }
@@ -1738,6 +1755,9 @@ function selbsttest() {
     if (K.buehneEinpassen({ d: 3 }, true, bm(1 / 30)) || K.buehneEinpassen({ d: 3 }, false, null)) f.push("A86 feste Kamera: das Einpassen überschreibt sie");
     if (K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.11, anteilEntwurf: 0.113 } }) !== null) f.push("A86 der Nerv buehneMassHaelt feuert im Band");
     if (!/Faktor 0,27 jenseits 2/.test(K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.03, anteilEntwurf: 0.113 } }) || "")) f.push("A86 der Nerv buehneMassHaelt schweigt bei 3 % gegen 11,3 % der Bildhöhe");
+    const gz = { grund: "geschlossen" };
+    if (geschlossenHaelt(gz, { himmelSichtbar: 0, grund: true, far: 0.6, motiv: 0.21, r: 0.2 }) !== null || geschlossenHaelt({ grund: "farbe" }, null) !== null) f.push("A89 der Nerv geschlossenHaelt feuert an einer geschlossenen Bühne oder ohne Glied"); // prettier-ignore
+    if (!/2 Himmel/.test(geschlossenHaelt(gz, { himmelSichtbar: 2, grund: true, far: 0.6, motiv: 0.21, r: 0.2 }) || "") || !/schneidet das Werk/.test(geschlossenHaelt(gz, { himmelSichtbar: 0, grund: true, far: 0.3, motiv: 0.21, r: 0.2 }) || "") || !/kein Grund/.test(geschlossenHaelt(gz, null) || "")) f.push("A89 der Nerv geschlossenHaelt schweigt bei sichtbarem Himmel, einer Ferne im Werk oder ohne Grund"); // prettier-ignore
     if (!/Kiste der Maske 1,45 × 0,343 E gegen Werk .*1 E = 0,0333 m/.test(massZeile({ ...bm(1 / 30), k: 0.0333, entwurf: [1.45, 0.343], werk: [0.0482, 0.0114] }))) f.push("A86 die Zeile des Maßes nennt nicht Kiste gegen Kiste");
     const d = K.de00([50, 2.6772, -79.7751], [50, 0, -82.7485]);
     if (Math.abs(d - 2.0425) > 1e-3) f.push(`ΔE00 Paar 1: ${d.toFixed(4)} statt 2,0425`);
@@ -1858,4 +1878,14 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+// (rein) A89 der Nerv der geschlossenen Bühne, an den Werten, die STUDIO_POSE ohnehin setzt: trägt der Entwurf einen geschlossenen Grund,
+// steht im eingepassten Bild kein Himmel (0 sichtbare `userData.himmel`), der Grund ist gesetzt, und die Ferne liegt hinter dem Werk
+// (far ≥ Abstand zur Mitte + Radius) — sonst schnitte die Bühne das Moos. Ohne Glied still
+function geschlossenHaelt(glieder, g) {
+    if (!glieder || glieder.grund !== "geschlossen") return null;
+    if (!g || !g.grund) return "NERV geschlossenHaelt: der Entwurf trägt einen geschlossenen Grund, das Bild kein Grund (STUDIO_POSE `buehne` fehlt) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst"; // prettier-ignore
+    if (g.himmelSichtbar > 0) return `NERV geschlossenHaelt: ${g.himmelSichtbar} Himmel-Flächen stehen vor dem geschlossenen Grund (userData.himmel) — Täter scripts/lib/werkbank-studio-ruhe.cjs STUDIO_POSE`; // prettier-ignore
+    if (!(g.far >= g.motiv + g.r)) return `NERV geschlossenHaelt: die Ferne ${g.far} schneidet das Werk (Abstand ${g.motiv} + Radius ${g.r}) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst`; // prettier-ignore
+    return null;
+}
+module.exports = { selbsttest, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore

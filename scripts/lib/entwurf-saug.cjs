@@ -1398,7 +1398,7 @@ function buehneZahlen(code) {
     if (grund) aus.grundL = Math.round(lStern(grund[1]) * 10) / 10;
     // was die Bühne trägt und das Studio nicht (Leser: worlds/huelle/huelle.js buehne)
     const luecke = [
-        [/Bokeh|DepthOfField|\bfocus\b|aperture/i, "Schärfentiefe"],
+        [/Bokeh|DepthOfField|\bfocus\b|aperture|\buFocus\b|\bFOCUS_[A-Z]\b|\bcoc\(/i, "Schärfentiefe"],
         [/SpotLight\([^)]*\)[\s\S]{0,400}?\.map\s*=|gobo/i, "Gobo"],
         [/\bfitCam\w*\(|\bfit(?:Camera|ToView)\w*\(/, "Laufzeit-Kamera"],
     ];
@@ -1430,6 +1430,7 @@ function buehneZahlen(code) {
     const nebel = code.match(/new\s+(?:THREE\.)?(FogExp2|Fog)\(\s*[^,)]+(?:,\s*([\d.]+))?(?:,\s*([\d.]+))?/);
     if (nebel) aus.luecken.push(nebel[1] === "FogExp2" ? `Nebel Dichte ${k(nebel[2] || "?")} je m (Sicht ${nebel[2] ? Math.round(Math.sqrt(3.912) / +nebel[2]) : "?"} m, Koschmieder 2 %)` : `Nebel ${k(nebel[2] || "?")}–${k(nebel[3] || "?")} m`); // prettier-ignore
     else if (/scene\.fog\b/.test(code)) aus.luecken.push("Nebel");
+    aus.glieder = buehneGlieder(code, cam && ziel ? Math.hypot(...cam.map((v, i) => v - ziel[i])) : null);
     // A78 DIE GLIEDER AM HELLSTEN DIFFUSEN STOFF (Leser: entwurfLichtAnteile über referenz-bogen zeile): kd = Y·(1 − metalness), F0 =
     // 0,04·(1 − m) + Y·m (three MeshStandard), Führung F = kd·Stärke·N·L, Neben N = kd·Σ Seite, Umgebung U = (kd + F0)·L_env·envMapIntensity
     const lin = entwurfFarbraum(code).linear;
@@ -1528,7 +1529,25 @@ function buehneSicht(z, gegenstand) {
     if (!z || !z.kamera || !Number.isFinite(z.kamera.fov)) return null;
     const k = z.kamera;
     const licht = z.sonne ? { az: Math.round((((z.sonne.az - k.az + 540) % 360) - 180) * 10) / 10, el: z.sonne.hoehe } : null;
-    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, ziel: k.ziel, gegenstand, luecken: z.luecken || [], licht, lichtAnteil: z.lichtAnteil || null }; // prettier-ignore
+    return { az: k.az, el: k.el, fov: k.fov, abstand: z.abstand, ziel: k.ziel, gegenstand, luecken: z.luecken || [], licht, lichtAnteil: z.lichtAnteil || null, ...(z.glieder && z.glieder.grund === "geschlossen" ? { glieder: z.glieder } : {}) }; // prettier-ignore
+}
+// (rein) A89 DIE GLIEDER DER BÜHNE aus dem Quelltext des Entwurfs (Leser: STUDIO_POSE `buehne`, der Halter nimmt getragene Lücken):
+// der Grund — „geschlossen“, wo scene.background eine Textur oder einen Würfel trägt (kein Himmel, kein Horizont), „farbe“ bei Color
+// oder null — und der Nebel mit seiner Durchlässigkeit am Motiv (FogExp2 T = exp(−(σ·d)²), Fog linear). Koschmieder 1924: unter 2 %
+// Kontrastverlust (V = 3,912/σ) sieht das Auge den Nebel nicht; steht er am Motiv darunter, trägt ihn der geschlossene Grund aus dem Foto
+const KOSCHMIEDER_EPS = 0.02;
+function buehneGlieder(code, abstand) {
+    const c = String(code || "");
+    const bg = c.match(/scene\.background\s*=\s*([^;\n]+)/);
+    const g = { grund: bg ? (/^\s*(?:null\b|new\s+(?:THREE\.)?Color\b)/.test(bg[1]) ? "farbe" : "geschlossen") : null, nebel: null };
+    const n = c.match(/new\s+(?:THREE\.)?(FogExp2|Fog)\(\s*[^,)]+(?:,\s*([\d.]+))?(?:,\s*([\d.]+))?/);
+    const d = Number.isFinite(abstand) ? abstand : null;
+    if (n) {
+        const T = d == null ? null : n[1] === "FogExp2" ? Math.exp(-(((+n[2] || 0) * d) ** 2)) : Math.min(1, Math.max(0, ((+n[3] || 1000) - d) / ((+n[3] || 1000) - (+n[2] || 1)))); // prettier-ignore
+        g.nebel = { art: n[1], dichte: n[1] === "FogExp2" ? +n[2] || null : null, abstand: d == null ? null : +d.toPrecision(4), T: T == null ? null : +T.toFixed(4) };
+    }
+    g.traegt = { nebel: !!(g.grund === "geschlossen" && g.nebel && g.nebel.T != null && g.nebel.T >= 1 - KOSCHMIEDER_EPS) };
+    return g;
 }
 // der Entwurf der Reihe: ein Ordner artifacts/entwurf/<g> mit bild.jpg und index.html, dessen <g> ein Wort des Werks ist
 function entwurfDerReihe(worte, ordner = ORDNER) {
@@ -2150,12 +2169,17 @@ function selbsttest() {
     pruef("Alter: alter und krone tragen das Alter (Jahr · Jahrhundert, Ereignis Keimung · Brand), wind die Tageszeit, alter_Ma die Epoche, Nerv still", vza("Alter").entwurf.join() === "alter,krone" && vza("Alter").massstab.krone.einheiten.join() === "unitCentury" && vza("Alter").massstab.krone.ereignis === "brand" && vza("Alter").massstab.alter.einheiten.join() === "unitYear" && vza("Tageszeit").entwurf.includes("wind") && vza("Epoche").entwurf.join() === "alter_Ma" && !vorkommenHaelt(vz), JSON.stringify(vz.achsen.map((a) => a.achse + ":" + a.entwurf.join("+"))) + " " + vorkommenHaelt(vz)); // prettier-ignore
     const vzb = { achsen: [{ achse: "Alter", welt: "a.js:1", entwurf: ["d"], massstab: { d: alterMassstab("Dauer") } }], parameter: {} };
     pruef("Nerv vorkommen feuert: ein Alter-Träger ohne Einheit und Ereignis (1 Riss); 730,485 Tage sind 2 Jahre", /1 Riss.*Alter-Träger d ohne Einheit/.test(vorkommenHaelt(vzb, "probe") || "") && Math.abs(alterInEinheit(730.485, "unitYear") - 2) < 1e-9, String(vorkommenHaelt(vzb, "probe"))); // prettier-ignore
+    // A89 die Glieder der Bühne: Würfel-Grund + dünner Nebel am Motiv (T ≥ 0,98) trägt; Color-Grund ist kein geschlossener; dichter Nebel trägt nicht
+    const gm = buehneGlieder("scene.background=cubeRT.texture;scene.fog=new THREE.FogExp2(FOG_COL,0.0007);", 20.7);
+    const gf = buehneGlieder("scene.background=new THREE.Color(0x070b10);scene.fog=new THREE.FogExp2(0x070b10,0.05);", 20);
+    const gd = buehneGlieder("scene.background=tex;scene.fog=new THREE.FogExp2(c,0.05);", 20);
+    pruef("Glieder: Würfel geschlossen + Nebel T 0,9998 trägt · Color „farbe“ trägt nicht · dichter Nebel T 0,3679 trägt nicht", gm.grund === "geschlossen" && gm.nebel.T === 0.9998 && gm.traegt.nebel && gf.grund === "farbe" && !gf.traegt.nebel && gd.grund === "geschlossen" && gd.nebel.T === 0.3679 && !gd.traegt.nebel, JSON.stringify([gm, gf, gd])); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
