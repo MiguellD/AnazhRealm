@@ -333,11 +333,43 @@ const VORKOMMEN = [
     { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, etikett: /(breitengrad|längengrad|geogr)/i, haengt: /(?<![\wäöüß])(ort|lage|breite|länge)(?![\wäöüß])/i, name: "ort" },
     { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, haengt: /(?<![\wäöüß])(kultur|region|volk|stil)(?![\wäöüß])/i, name: "kultur" },
     { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, etikett: /(temp|niederschlag|feuchte|salz|klima|biom|taupunkt)/i, haengt: /(?<![\wäöüß])(klima|standort|biom|habitat|niederschlag)(?![\wäöüß])/i, name: "biom" },
-    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr|\balter\b)/i, haengt: /(?<![\wäöüß])(epoche|zeitalter|jahr|ära|baujahr)(?![\wäöüß])/i, name: "jahr" },
+    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr)/i, haengt: /(?<![\wäöüß])(epoche|zeitalter|jahr|ära|baujahr)(?![\wäöüß])/i, name: "jahr" },
+    // A84 das ALTER: die Dauer SEIT einem Ereignis (Brand, Tod, Keimung, Stempel) — ein Intervall, kein Zeitpunkt (W3C OWL-Time 2022:
+    // Interval = hasBeginning + hasTemporalDuration, 10 TemporalUnits unitSecond … unitMillenium; Darwin Core eventDate als ISO-8601-Intervall)
+    { achse: "Alter", dwc: "eventDate-Intervall (Beginn/Dauer)", datei: "stamm/siedlung-satz.js", muster: /const zeit = Math\.max\(0, Math\.floor\(this\._weltTag\(\)\) - \(entry\.geburt/, form: "_werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)", wort: /^(alter|alter_?(jahre|wochen|tage)|dauer|seit)$/i, etikett: /(\bseit\b|nach dem|post mortem)/i, haengt: /(?<![\wäöüß])(seit|minus|jahre|jahrzehnte|jahrhunderte?|jahrtausende?|brand|feuer|tod|todes\w*|keimung|pflanzung)(?![\wäöüß])/i, name: "alter" },
     { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, haengt: /(?<![\wäöüß])(jahreszeit|saison|monat|tag des jahres)(?![\wäöüß])/i, name: "saison" },
-    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, haengt: /(?<![\wäöüß])(tageszeit|uhrzeit|uhr|tag(?! des jahres))(?![\wäöüß])/i, name: "t" },
+    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, haengt: /(?<![\wäöüß])(tageszeit|uhrzeit|uhr|sekunden?|tag(?! des jahres))(?![\wäöüß])/i, name: "t" },
     { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, haengt: /(?<![\wäöüß])(nähe|abstand|lod|stufe)(?![\wäöüß])/i, name: "naehe" },
 ];
+
+// A84 (rein) der Maßstab eines Alters: die Einheit des Intervalls aus Term-Satz, Etikett und Name, und das Ereignis, an dem es beginnt
+// (W3C OWL-Time 2022: 10 TemporalUnits; Tage je Einheit nach dem gregorianischen Jahr 365,2425 d, ISO 8601)
+const ALTER_EINHEIT = [
+    ["unitMillenium", /jahrtausend/, 365242.5],
+    ["unitCentury", /jahrhundert/, 36524.25],
+    ["unitDecade", /jahrzehnt/, 3652.425],
+    ["unitYear", /(?<![\wäöüß])jahre?(?![\wäöüß])/, 365.2425],
+    ["unitMonth", /(?<![\wäöüß])monate?n?(?![\wäöüß])/, 30.436875],
+    ["unitWeek", /(?<![\wäöüß])wochen?(?![\wäöüß])/, 7],
+    ["unitDay", /(?<![\wäöüß])tage?n?(?! des jahres)(?![\wäöüß])/, 1],
+    ["unitHour", /(?<![\wäöüß])stunden?(?![\wäöüß])/, 1 / 24],
+    ["unitMinute", /(?<![\wäöüß])minuten?(?![\wäöüß])/, 1 / 1440],
+    ["unitSecond", /(?<![\wäöüß])sekunden?(?![\wäöüß])/, 1 / 86400],
+];
+function alterMassstab(text) {
+    const s = String(text || "")
+        .replace(/([a-zäöü])([A-Z])/g, "$1 $2")
+        .replace(/_/g, " ")
+        .toLowerCase();
+    const einheiten = ALTER_EINHEIT.filter(([, re]) => re.test(s)).map(([u]) => u);
+    const ereignis = (s.match(/(?<![\wäöüß])(brand|feuer|tod\w*|keimung|pflanzung|geburt|stempel)/) || [])[1] || null;
+    return { ereignis, einheiten };
+}
+// (rein) Tage seit dem Ereignis (_werkAlter) in der Einheit des Trägers
+function alterInEinheit(tage, einheit) {
+    const e = ALTER_EINHEIT.find(([u]) => u === einheit);
+    return e ? tage / e[2] : NaN;
+}
 
 // (rein) die Parameter eines Entwurfs mit Art: Tafel des Blocks (Bereich → Regler), Schieber der Seite (Regler), Gattungs- und Kultur-Tafeln
 function vorkommenParameter(code, B) {
@@ -383,7 +415,10 @@ function vorkommen(q, B, code = "", hand = null) {
             zustand === "trägt"
                 ? (traeger.length ? "p." + traeger.join(", p.") : "build(p, naehe)") + " ← " + a.form
                 : "p." + a.name + " (" + a.dwc + ") ← " + a.form + (zustand === "nah" ? " — die Seite rechnet " + a.achse + " selbst (" + (a.achse === "Saat" ? "Z." + q.saat.zeile + " `" + q.saat.text + "`" : "Z." + q.uhr.zeile + " `" + q.uhr.text + "`") + ")" : "");
-        return { achse: a.achse, dwc: a.dwc, zustand, welt, entwurf: traeger, vorschlag };
+        const aus = { achse: a.achse, dwc: a.dwc, zustand, welt, entwurf: traeger, vorschlag };
+        // A84 je Träger des Alters sein Maßstab: Ereignis (Beginn des Intervalls) und Einheit — der Stempel rechnet alterInEinheit(Tage, Einheit)
+        if (a.achse === "Alter") aus.massstab = Object.fromEntries(traeger.map((n) => [n, alterMassstab([P[n].haengt, etikett(n), n].join(" "))]));
+        return aus;
     });
     return { achsen, parameter: P };
 }
@@ -398,6 +433,8 @@ function vorkommenHaelt(v, wer = "?") {
         else if (e.art === "welt" && !v.achsen.some((a) => a.achse === e.achse)) riss.push("Welt-Parameter " + n + " ohne Achse");
         if (e.haengt && !e.hand && !v.achsen.some((a) => a.entwurf.includes(n))) riss.push("Parameter " + n + " hängt an „" + e.haengt.slice(0, 40) + "“ ohne Achse");
     }
+    // A84 ein Alter ist ein Intervall: sein Träger nennt Einheit oder Ereignis (OWL-Time hasTemporalDuration · hasBeginning), sonst rechnet kein Stempel es
+    for (const a of v.achsen) for (const [n, m] of Object.entries(a.massstab || {})) if (!m.einheiten.length && !m.ereignis) riss.push("Alter-Träger " + n + " ohne Einheit und Ereignis");
     return riss.length ? "NERV vorkommen " + wer + ": " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 (Darwin Core 2023: jedes Feld eines Vorkommens hat einen Term) · Täter scripts/lib/entwurf-saug.cjs VORKOMMEN" : null;
 }
 
@@ -409,7 +446,7 @@ function bindungMit(alt, g, v) {
     for (const [n, e] of Object.entries(v.parameter)) if (!par[n]) par[n] = Object.assign({ art: e.art }, e.achse ? { achse: e.achse } : {}, e.haengt ? { haengt: e.haengt, achsen: v.achsen.filter((a) => a.entwurf.includes(n)).map((a) => a.achse) } : {}, { quelle: e.quelle, aus: "Aufsauger" }); // prettier-ignore
     b.parameter = par;
     b.vorkommen = {};
-    for (const a of v.achsen) b.vorkommen[a.achse] = { zustand: a.zustand, dwc: a.dwc, welt: a.welt, entwurf: a.entwurf, vorschlag: a.vorschlag };
+    for (const a of v.achsen) b.vorkommen[a.achse] = Object.assign({ zustand: a.zustand, dwc: a.dwc, welt: a.welt, entwurf: a.entwurf, vorschlag: a.vorschlag }, a.massstab ? { massstab: a.massstab } : {}); // prettier-ignore
     return b;
 }
 
@@ -2033,12 +2070,19 @@ function selbsttest() {
     pruef("haengt: temperatur trägt Standort+Jahreszeit+Tageszeit, stunden nur Tageszeit, korn Ort, Epoche leer, „Gestein“ allein reißt den Nerv (1 Riss)", vt("Standort").includes("temperatur") && vt("Jahreszeit").join() === "temperatur" && vt("Tageszeit").join() === "temperatur,stunden" && vt("Ort").join() === "korn" && !vt("Epoche").length && /1 Riss.*x hängt an „Gestein“ ohne Achse/.test(vorkommenHaelt(vh, "probe") || ""), JSON.stringify(vh.achsen.map((a) => a.achse + ":" + a.entwurf.join("+"))) + " " + vorkommenHaelt(vh, "probe")); // prettier-ignore
     const bhg = bindungMit(null, "probe", vh);
     pruef("Bindung trägt haengt und die Achsen des Satzes (temperatur → Standort, Jahreszeit, Tageszeit)", bhg.parameter.temperatur.haengt === "Klima · Jahreszeit · Tageszeit" && bhg.parameter.temperatur.achsen.join() === "Standort,Jahreszeit,Tageszeit", JSON.stringify(bhg.parameter.temperatur)); // prettier-ignore
+    // A84 das Alter: „Jahre seit Keimung“ trägt das Alter (nie die Epoche), „Zeit · Jahrhunderte (seit dem Brand)“ mit unitCentury und Ereignis
+    // Brand, „Zeit · Sekunden“ die Tageszeit, alter_Ma bleibt Epoche; ein Alter ohne Einheit und Ereignis reißt den Nerv
+    const vz = vorkommen(saugQuelltext(""), { K: { PARAMETER: [{ name: "alter", bereich: [0, 400], einheit: "Jahre seit Keimung (je Keimling)" }, { name: "krone", bereich: [0, 30], haengt: "Zeit · Jahrhunderte (seit dem Brand)" }, { name: "wind", bereich: [0, 1], haengt: "Zeit · Sekunden" }, { name: "alter_Ma", bereich: [0, 4000] }] } }); // prettier-ignore
+    const vza = (n) => vz.achsen.find((a) => a.achse === n);
+    pruef("Alter: alter und krone tragen das Alter (Jahr · Jahrhundert, Ereignis Keimung · Brand), wind die Tageszeit, alter_Ma die Epoche, Nerv still", vza("Alter").entwurf.join() === "alter,krone" && vza("Alter").massstab.krone.einheiten.join() === "unitCentury" && vza("Alter").massstab.krone.ereignis === "brand" && vza("Alter").massstab.alter.einheiten.join() === "unitYear" && vza("Tageszeit").entwurf.includes("wind") && vza("Epoche").entwurf.join() === "alter_Ma" && !vorkommenHaelt(vz), JSON.stringify(vz.achsen.map((a) => a.achse + ":" + a.entwurf.join("+"))) + " " + vorkommenHaelt(vz)); // prettier-ignore
+    const vzb = { achsen: [{ achse: "Alter", welt: "a.js:1", entwurf: ["d"], massstab: { d: alterMassstab("Dauer") } }], parameter: {} };
+    pruef("Nerv vorkommen feuert: ein Alter-Träger ohne Einheit und Ereignis (1 Riss); 730,485 Tage sind 2 Jahre", /1 Riss.*Alter-Träger d ohne Einheit/.test(vorkommenHaelt(vzb, "probe") || "") && Math.abs(alterInEinheit(730.485, "unitYear") - 2) < 1e-9, String(vorkommenHaelt(vzb, "probe"))); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

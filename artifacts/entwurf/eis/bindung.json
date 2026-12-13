@@ -87,6 +87,14 @@
       "entwurf": [],
       "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
     },
+    "Alter": {
+      "zustand": "Lücke",
+      "dwc": "eventDate-Intervall (Beginn/Dauer)",
+      "welt": "stamm/siedlung-satz.js:891",
+      "entwurf": [],
+      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)",
+      "massstab": {}
+    },
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
