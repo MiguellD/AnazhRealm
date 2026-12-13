@@ -64,6 +64,26 @@ function* ringe(ab, bis, d) {
     }
 }
 
+// GROB-FEIN (A59): die Höhe kostet ≈ 1,6 ms je Punkt, ein dichter Ring bis 3 km hält ~30 000 Punkte (eis 46,9 s, bucht 14,9 s);
+// Nielsen 1993: 10 s ist die Grenze der Aufmerksamkeit — das Wasser fällt im groben Ring, die Linie fällt per Halbierung
+// das Meer des Eises ist km-weit (wasser 256 m: 9,2 s → ≈ 2,3 s an eis:0.5), die Bucht braucht den Strand-Streifen (kueste 64 m)
+const GROB = { wasser: 256, kueste: 64, halb: 16 };
+// → {x, z} des ersten Punkts unter `unter` längs des Strahls von (cx, cz) zum ersten groben Treffer | null
+function wasserGrob(h, cx, cz, ab, bis, d, unter) {
+    for (const [rx, rz] of ringe(ab, bis, d)) {
+        if (!(h(cx + rx, cz + rz) < unter)) continue;
+        if (h(cx, cz) < unter) return { x: cx + rx, z: cz + rz };
+        let a = 0, b = 1; // prettier-ignore
+        for (let i = 0; i < GROB.halb; i++) {
+            const m = (a + b) / 2;
+            if (h(cx + rx * m, cz + rz * m) < unter) b = m;
+            else a = m;
+        }
+        return { x: cx + rx * b, z: cz + rz * b };
+    }
+    return null;
+}
+
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -224,9 +244,14 @@ function ortTeil(k, plan, S, og, br, la) {
     // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
     // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
     const delta = { ...o.delta, wildnis: { ...o.delta.wildnis, lager: P.planetLagerstaette(plan, br * RAD, la * RAD, 0).fels } };
-    const gross = P.planetGrossFeld(S, br * RAD, la * RAD, o.stauchung);
     const teil = { samen: EINGANG, version: P.VERSION, breite: br, laenge: la, zeitMa: 0, delta: { klima: delta.klima, meer: delta.meer, wetter: delta.wetter, wuchs: delta.wuchs, eis: delta.eis, wildnis: delta.wildnis } }; // prettier-ignore
-    return { teil, terme: G.erbgutNormal(G.ortErbgut(k.heim.erbgut.terme, delta.wildnis, gross)) };
+    // die Terme zahlt erst, wer sie liest: planetGrossFeld kostete 25,7 von 41,8 s in eis:0.5 (cpu-prof), die Probe des Meereises liest sie nie
+    return {
+        teil,
+        get terme() {
+            return G.erbgutNormal(G.ortErbgut(k.heim.erbgut.terme, delta.wildnis, P.planetGrossFeld(S, br * RAD, la * RAD, o.stauchung)));
+        },
+    };
 }
 // die Lage der Reise-Welt mit ihrer Saat — dieselben Felder wie gelaende-core `ortSaatWahl`
 function ortLage(k, teil, terme, saat) {
@@ -326,10 +351,11 @@ function eisFinde(k, N) {
         for (let s = 0; s < 12; s++) m = Math.max(m, G.meerEis(L, L.waterLevel, s / 12).h);
         return m;
     };
-    // die Probe je Kandidat: Ort, Groß-Term und Meer wie die Welt, die Saat der Heimat (die Wahl der Saat zahlt nur der Treffer)
+    // die Probe je Kandidat: Ort und Meer wie die Welt, die Saat der Heimat (die Wahl der Saat zahlt nur der Treffer); meerEis liest
+    // nur `ort` und `waterLevel` der Lage (gelaende-core meerEis · temperaturFeld), die Terme des Erbguts bleiben ungerechnet
     const f = kugelFinde(k, (plan, S, og, br, la) => {
         const o = ortTeil(k, plan, S, og, br, la);
-        const v = dicke(ortLage(k, o.teil, o.terme, k.EINGANG));
+        const v = dicke(ortLage(k, o.teil, [], k.EINGANG));
         return v >= N ? v : null;
     }, eisZeigt);
     return f;
@@ -338,14 +364,9 @@ function eisFinde(k, N) {
     const L = f.lage;
     if (!(dicke(L) >= N)) return null;
     const h = (x, z) => G.hoehe(L, x, z, true);
-    let w = null;
-    for (const [x, z] of ringe(16, 3000, 32)) {
-        if (h(f.landung.x + x, f.landung.z + z) < L.waterLevel - 1) {
-            w = { x: r1(f.landung.x + x), y: r1(L.waterLevel), z: r1(f.landung.z + z) };
-            break;
-        }
-    }
-    if (!w) return null;
+    const wn = wasserGrob(h, f.landung.x, f.landung.z, 16, 3000, GROB.wasser, L.waterLevel - 1);
+    if (!wn) return null;
+    const w = { x: r1(wn.x), y: r1(L.waterLevel), z: r1(wn.z) };
     const ex = f.landung.x - w.x, ez = f.landung.z - w.z, el = Math.hypot(ex, ez) || 1; // prettier-ignore
     const a = Math.min(40, el);
     const s = poseFrei(h, { x: w.x + (ex / el) * a, z: w.z + (ez / el) * a }, w, (g) => g > L.waterLevel + 0.5);
@@ -455,7 +476,8 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
     const { G } = k;
     const wl = L.waterLevel, halb = hb.hub / 2; // prettier-ignore
     const h = (x, z) => G.hoehe(L, x, z, true);
-    const d = SUCHE.raster;
+    // grob (64 m): jeder nasse Punkt prüft seinen Nachbarn ≥ Hub / Gefälle weiter, die Halbierung legt die Linie auf 1 m
+    const d = GROB.kueste;
     for (const [rx, rz] of ringe(ab, bis, d)) {
         const x = cx + rx, z = cz + rz; // prettier-ignore
         if (!(h(x, z) < wl - halb)) continue;
@@ -507,7 +529,7 @@ function ortFinde(wo, o = {}) {
     const root = o.root || path.join(__dirname, "..", "..");
     const t0 = Date.now();
     const m = /^(steil|lager|eis|see|bucht)(?::(\d+(?:[.,]\d+)?))?$/.exec(String(wo || "").trim());
-    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-4> · eis:<m> · bucht:<m Hub> · see`);
+    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see`);
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
     if (art !== "see" && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
@@ -517,7 +539,9 @@ function ortFinde(wo, o = {}) {
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
-        if (!Number.isInteger(N) || N < 1 || N > 7) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Linse · 2 Gang · 3 Lager · 4 Schliere · 5 Porphyr-Hut · 6 Flöz · 7 Skarn (planet-core LAGER_SETTING fels)`);
+        // die Arten aus planet-core LAGER_SETTING `fels` (eine Quelle: B20 fügte 5–7 an, die Hand-Zahl 4 machte die Absage vakuös)
+        const arten = k.P.LAGER_SETTING.slice().sort((a, b) => a.fels - b.fels);
+        if (!Number.isInteger(N) || !arten.some((s) => s.fels === N)) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist ${arten.map((s) => `${s.fels} ${s.form}`).join(" · ")} (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
     if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
@@ -562,7 +586,8 @@ function ortBefehl(argv, { selbsttestEnde }) {
             ss = false;
         }
         if (!sf || !ss) fehler.push(`der Nerv sichtHaelt: provoziert ${sf ? "feuert" : "still"} · unberührt ${ss ? "still" : "feuert"}`);
-        for (const wo of ["steil:5000", "lager:7", "steil", "fels:3", "bucht:50"]) {
+        const keinLager = `lager:${Math.max(...kerne(path.join(__dirname, "..", "..")).P.LAGER_SETTING.map((s) => s.fels)) + 1}`;
+        for (const wo of ["steil:5000", keinLager, "steil", "fels:3", "bucht:50"]) {
             try {
                 ortFinde(wo, wo === "steil:5000" ? { bis: 600 } : {});
                 fehler.push(`${wo}: druckt einen Ort statt einer Absage`);
@@ -587,7 +612,7 @@ function ortBefehl(argv, { selbsttestEnde }) {
         return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
-    if (!wo) throw new Absage("ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
+    if (!wo) throw new Absage("ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-7|eis:m|bucht:m|see> [--ab m] [--bis m]");
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
