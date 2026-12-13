@@ -591,6 +591,9 @@ function entwurfSelbsttest() {
     if (!/NERV ENTWURF FERN/.test(entwurfFernHaelt({ tuer: 4496, weltDort: false, da: false, s: 5 }, T))) f.push("Nerv ENTWURF FERN feuert nicht an der Tür der Welt");
     if (!/NERV ENTWURF FERN/.test(entwurfFernHaelt({ tuer: 4471, weltDort: true, da: false, s: 5 }, T))) f.push("Nerv ENTWURF FERN feuert nicht, wenn das zweite Foto dort blieb");
     if (entwurfFernHaelt({ tuer: 4471, weltDort: true, da: true, s: 12 }, T) !== "") f.push("Nerv ENTWURF FERN feuert ohne Bruch");
+    const lichtZ = "ENTWURF aufzug · IM LICHT DER WELT artifacts/entwurf/aufzug/bild-welt.png · L* in der Maske 31.4";
+    if (!entwurfWeltDort(`BILD C:/b/artifacts/werkbank/entwurf-fern-aufzug.png\n${lichtZ}`)) f.push("das umgeschriebene zweite Foto gilt nicht als da");
+    if (entwurfWeltDort(`BILD C:/b/artifacts/werkbank/entwurf-fern-aufzug.png\nENTWURF aufzug · IM LICHT DER WELT GERECHNET (webgpu)`)) f.push("ein gerechnetes L* gilt als zweites Foto");
     const p = entwurfMitPuffer("<html><head><title>x</title></head><body><script>1</script></body></html>");
     if (!(p.indexOf("preserveDrawingBuffer") > 0 && p.indexOf("preserveDrawingBuffer") < p.indexOf("<script>1"))) f.push("entwurfMitPuffer: der Puffer steht nicht vor dem ersten Skript der Seite");
     return f;
@@ -612,6 +615,11 @@ function entwurfTuerHaelt(tuer, akt, baum, T) {
 }
 // DER NERV DES FERNEN ENTWURFS (werkzeug1, A78b): zeichnet das Gerät des Studios, hält es eine Studio-Tür (nie die Welt), und hat es
 // ein zweites Foto gezeichnet, kam es zurück — sonst trägt der Rufer ein Foto weniger, als dort lag (Nielsen 1993: 10 s hält die Aufmerksamkeit)
+// (rein) LAG DORT EIN ZWEITES FOTO: dort wurde im Licht der Welt gerechnet und eine BILD-Zeile kam — der Wächter schreibt sie auf den
+// Pfad HIER um (entwurf-fern-<g>.png), sie endet also nicht mehr auf -welt.png (A78b: daran blieb das Foto 0 von 1)
+function entwurfWeltDort(text) {
+    return /^BILD \S+\.(png|jpe?g)$/m.test(text) && /IM LICHT DER WELT artifacts\/entwurf\/[\w-]+\/bild-welt\.png/.test(text);
+}
 function entwurfFernHaelt({ tuer, weltDort, da, s }, T) {
     const f = [];
     if (tuer && !(tuer >= T.von && tuer <= T.bis)) f.push(`dort zeichnete :${tuer}, Soll :${T.von}–${T.bis}, nie die Tür der Welt`);
@@ -970,5 +978,5 @@ async function entwurfAlle(wahl = {}) {
     return `ENTWURF BILD --alle · zweites Foto ${z.filter((x) => x.welt).length} von ${z.length} · am Werktisch :${tuer}, nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfAlle, entwurfFernHaelt, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfAlle, entwurfFernHaelt, entwurfWeltDort, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, PORT, WERK, WERK_EIGEN_TAT, WL, buchVon, fernHost, fs, klonWert, opt, path, root, werkBlob, werkLinieAusFetch, werkRegung, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
