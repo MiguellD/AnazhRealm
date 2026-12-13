@@ -3587,6 +3587,31 @@ if (V) {
     check("Aktions-Profile nutzen nur bekannte MOTION-Felder", fremd.length === 0, fremd.join(","));
     // (die Blöcke des Buchs prüft der EINE Leser _verhaltenGesetz beim Boot, die Rezepte der Umschlag: gate:studio-vertrag)
 }
+// ── DIE VERWESUNG (tetrapoda `verwesung`, Leser kreatur-leben `_tickLeichname`): bei 15 °C Tagesmittel ist der Kadaver an Tag 0 und
+// 3 frisch, an Tag 10 gebläht (Probst 2020: Blähung 67–144 ADD), an Tag 30 aktiv; die Grenzen der Stufen liegen in den Bändern der
+// Wildschwein-Reihe; der Nerv feuert, wenn der Grad fällt, und schweigt vorwärts ──
+{
+    const VW = core.VERWESUNG,
+        st = (tage) => core.verwesung(tage * 15);
+    check("Verwesung Tag 0 frisch, ohne Blähung", st(0).stufe === 0 && st(0).blaeh === 0 && st(0).rest === 1);
+    check("Verwesung Tag 3 (45 ADD) frisch", st(3).stufe === 0, st(3).name);
+    check("Verwesung Tag 10 (150 ADD) gebläht", st(10).stufe === 1 && st(10).blaeh > 0.3, st(10).name + " " + st(10).blaeh);
+    check("Verwesung Tag 30 (450 ADD) aktiv, eingesunken", st(30).stufe === 2 && st(30).einfall > 0, st(30).name);
+    const grenze = VW.stufen.map((s) => s * VW.skelettADD);
+    check(
+        "Stufen-Grenzen in den Bändern (Blähung 67–144, Bauch offen 160–539, skelettiert 609–1798 ADD)",
+        grenze[0] >= 67 && grenze[0] <= 144 && grenze[1] >= 160 && grenze[1] <= 539 && grenze[2] >= 609 && grenze[2] <= 1798,
+        grenze.join("/")
+    );
+    check("Verwesung skelettiert: kein Weichgewebe, keine Blähung", st(90).rest === 0 && st(90).blaeh === 0 && st(90).stufe === 3);
+    check(
+        "Umfang: frisch 1, gebläht 1,4, skelettiert eingefallen",
+        st(0).umfang === 1 && Math.abs(st(10).umfang - 1.4) < 0.01 && st(90).umfang < 0.4,
+        [0, 10, 90].map((t) => st(t).umfang.toFixed(3)).join("/")
+    );
+    check("Nerv Verwesung: der Grad fällt → feuert", typeof core.verwesungHaelt(0.4, 0.2) === "string");
+    check("Nerv Verwesung: vorwärts → still", core.verwesungHaelt(0.2, 0.4) === null && core.verwesungHaelt(-1, 0) === null);
+}
 // ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
 // `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
 // (r3: 0,0005), fallend mit dem Abstand, jenseits `reichM` nichts. Bis hier trug der Kern kein Gesetz: die Tat ohne Leser

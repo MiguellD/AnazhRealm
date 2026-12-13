@@ -8975,6 +8975,52 @@
         return "rumpf";
     }
 
+    // DIE VERWESUNG EINES KADAVERS (D4/Leib, das Glied nach dem Tod): eine reine Funktion der Grad-Tage `add` (Megyesi 2005,
+    // Basis 0 °C) — der Zerfallsgrad d = add / skelettADD (Vass 2011: das Weichgewebe ist bei 1285 ADD fort), die Stufen an den
+    // Grenzen der Zerfalls-Punkte (UT LEIC: frisch < 10 % < gebläht < 35 % < aktiv < 85 % < skelettiert → 128/450/1092 ADD, alle
+    // in den Bändern der Wildschwein-Reihe, Probst 2020: Blähung 67–144 ADD, Bauch offen 160–539, skelettiert 609–1798). Die
+    // Blähung (Umfang) steigt von d 0,052 (Probst: Beginn 67 ADD) zum Gipfel 0,112 (144 ADD) und fällt bis 0,40 (der Bauch öffnet), der
+    // Leib sinkt ab der aktiven Stufe ein, `rest` ist der Anteil des Weichgewebes (das Aas der Fresser).
+    var VERWESUNG = Object.freeze({
+        skelettADD: 1285,
+        stufen: Object.freeze([0.1, 0.35, 0.85]),
+        namen: Object.freeze(["frisch", "geblaeht", "aktiv", "skelettiert"]),
+        blaehGipfel: 0.4,
+        skelett: 0.1, // Prange 1979: das Skelett trägt 6–10 % der Masse eines Säugers
+        blaeh: Object.freeze([0.052, 0.112, 0.3, 0.4]),
+    });
+    function _verwGlatt(a, b, x) {
+        var t = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : x >= b ? 1 : 0;
+        return t * t * (3 - 2 * t);
+    }
+    function verwesung(add, V) {
+        V = V || VERWESUNG;
+        var d = add > 0 && isFinite(add) ? Math.min(1, add / V.skelettADD) : 0,
+            stufe = 0;
+        for (var i = 0; i < V.stufen.length; i++) if (d >= V.stufen[i]) stufe = i + 1;
+        var b = V.blaeh,
+            blaeh = V.blaehGipfel * _verwGlatt(b[0], b[1], d) * (1 - _verwGlatt(b[2], b[3], d)),
+            einfall = _verwGlatt(V.stufen[1], 1, d);
+        return {
+            d: d,
+            stufe: stufe,
+            name: V.namen[stufe],
+            blaeh: blaeh,
+            einfall: einfall,
+            rest: 1 - d,
+            // der Umfang des Rumpfs (Faktor): gebläht, dann eingefallen bis auf das Skelett (der Querschnitt folgt der Masse)
+            umfang: (1 + blaeh) * Math.sqrt(V.skelett + (1 - V.skelett) * (1 - einfall)),
+        };
+    }
+    // DER NERV DER VERWESUNG: der Zerfallsgrad eines Kadavers läuft nur vorwärts (die Grad-Tage summieren, sie fallen nie) und
+    // bleibt in [0, 1] — ein Grund bei Bruch, sonst null.
+    function verwesungHaelt(dVorher, dJetzt) {
+        if (!(dJetzt >= 0 && dJetzt <= 1)) return "Zerfallsgrad " + dJetzt + " außerhalb [0, 1]";
+        if (dVorher >= 0 && dJetzt < dVorher - 1e-9)
+            return "Zerfallsgrad fiel " + dVorher.toFixed(4) + " → " + dJetzt.toFixed(4) + " (Grad-Tage summieren nur)";
+        return null;
+    }
+
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
     root.__tetrapodaCore = {
         VERSION: VERSION,
@@ -9191,5 +9237,8 @@
         augeAbstand: augeAbstand,
         augeEntdeckung: augeEntdeckung,
         augeDesLeibs: augeDesLeibs,
+        VERWESUNG: VERWESUNG,
+        verwesung: verwesung,
+        verwesungHaelt: verwesungHaelt,
     };
 })(typeof self !== "undefined" ? self : globalThis);
