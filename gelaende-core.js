@@ -8223,7 +8223,8 @@
     // Die Triebe stehen im Raster `MOOS_TRIEB.zelle` 0,3 cm (≈ 11 je cm²): unter der Blattlänge 6–8 mm (FNA Bd. 28, P. commune), die
     // Rosetten schließen die Kuppel. `kamera`/`sonne`: das Auge des Entwurfs (fov 34°, Auge und Ziel relativ zur Mitte des Felsens).
     const MOOS_KUPPEL = Object.freeze({
-        fels: Object.freeze({ rx: 14.5, rz: 10, H: 8.2, rot: 0.3, exp: 0.42, tief: 2.4 }),
+        // cz: die Mitte des Felsens im Rahmen des Entwurfs (`ROCK.cz`, cm) — die Funktion rechnet um die Mitte, das Werk liegt im Rahmen
+        fels: Object.freeze({ cz: -5, rx: 14.5, rz: 10, H: 8.2, rot: 0.3, exp: 0.42, tief: 2.4 }),
         kolonien: 19,
         abstand: 3.2,
         R: Object.freeze([1.8, 4.0]),
@@ -8514,21 +8515,40 @@
         if (acc === 0) return 0;
         return Math.pow(acc, 0.25) * glatt(0.35, 0.62, ny);
     }
-    // (rein) die Farbe eines Punkts am Trieb (d Tiefe cm, l Ort längs des Blättchens, u quer: −1 … 1 Blatt, 2 Stämmchen) — Albedo des
-    // Alters mal Himmel des Polsters; das Gegenlicht trägt die EINE Licht-Kette des Laubs (`_laubLichtStoff`, phyto-core `laubDurchlass`)
+    // (rein) GESETZ 5: der Stoff eines Punkts im Polster aus Albedo alb, Durchlicht tr und Himmel occ — der Entwurf dämpft das direkte
+    // Licht nur um 0,45·(1 − occ), den Himmel um occ (Jacquemoud & Ustin 2019: das Blatt lässt 5–10 % durch, im Gegenlicht trägt es
+    // das Bild); die Sonne erreicht die Tiefe zu `sonne` (der Schatten des Entwurfs; Campbell & Norman 1998: K_b = 0,5/sin β ≈ K des
+    // Himmels bei β ≈ 30°): [Albedo·kd·sonne (3), Durchlicht·kd·sonne (3), Rest-Himmel occ/(kd·sonne)] — Farbe der Ecke und `durch`
+    function moosStoff(alb, tr, occ, sonne = 1) {
+        const kd = (1 - 0.45 * (1 - occ)) * sonne;
+        return [alb[0] * kd, alb[1] * kd, alb[2] * kd, tr[0] * kd, tr[1] * kd, tr[2] * kd, occ / kd];
+    }
+    // (rein) der Stoff eines Punkts am Trieb (d Tiefe cm, l Ort längs des Blättchens, u quer: −1 … 1 Blatt, 2 Stämmchen) — Albedo des
+    // Alters, Durchlicht `moosLicht.tr`, Himmel des Polsters (`moosStoff`); das Gegenlicht trägt die EINE Licht-Kette des Laubs
     function moosTriebFarbe(d, l, u, P = MOOS_TRIEB.farbe) {
         const au = Math.abs(u);
         if (u > 1.5) {
             const occ = Math.min(1, Math.max(0.03, Math.exp(-d * P.occK)));
-            return [0.05 * occ, 0.022 * occ, 0.01 * occ];
+            return moosStoff([0.05, 0.022, 0.01], [0.09, 0.025, 0.006], occ, occ);
         }
         const alb = moosAlter(d, P);
         const L = moosLicht(d, au, P);
         const rippe = moosMix(1.3, 0.8, glatt(0, 0.55, au));
         const spitze = glatt(0.8, 1, l) * 0.7;
         const o = [0, 0, 0];
-        for (let k = 0; k < 3; k++) o[k] = moosMix(alb[k] * rippe, P.tip[k], spitze) * L.occ;
-        return o;
+        for (let k = 0; k < 3; k++) o[k] = moosMix(alb[k] * rippe, P.tip[k], spitze);
+        // das Durchlicht wächst zur Spitze des Blättchens (die Spreite dünnt aus, die Scheide ist dick): × (0,3 + 0,7·l)
+        const sp = 0.3 + 0.7 * l;
+        return moosStoff(o, [L.tr[0] * sp, L.tr[1] * sp, L.tr[2] * sp], L.occ, L.occ);
+    }
+    // (rein) der NERV des Durchlichts: an der lebenden Spitze (d 0) lässt das Blättchen im Grün mehr durch, als es zurückwirft, und das
+    // Durchlicht bleibt im Band der Quelle (Jacquemoud & Ustin 2019: T/R im Grün 0,5 … 6) — sonst null, ein Grund als Text
+    function moosDurchHaelt(P = MOOS_TRIEB.farbe) {
+        const s = moosTriebFarbe(0, 0.9, 0, P);
+        const q = s[4] / Math.max(1e-6, s[1]);
+        if (!(q >= 0.5 && q <= 6)) return "Durchlicht/Albedo im Gruen " + q.toFixed(2) + " ausser 0,5 … 6";
+        if (!(s[4] > s[3] && s[4] > s[5])) return "Durchlicht der Spitze nicht gruen (" + s.slice(3, 6).map((x) => x.toFixed(3)).join(" ") + ")"; // prettier-ignore
+        return null;
     }
     // (rein) eine Röhre um die Punkte pts (cm) wie im Entwurf: Tangente aus der Mitten-Differenz, die Normale nachgeführt, je Ring
     // `seiten` Ecken mit Radius rad(t, a) und Farbe farbe(t, a); ecke(x, y, z, rgb) legt eine Ecke, I die Dreiecke
@@ -8577,10 +8597,12 @@
         const s = MOOS_TRIEB.cm;
         const P = [];
         const C = [];
+        const D = [];
         const I = [];
         const ecke = (x, y, z, c) => {
             P.push(x * s, y * s, z * s);
             C.push(c[0], c[1], c[2]);
+            D.push(c[3], c[4], c[5], c[6]);
             return P.length / 3 - 1;
         };
         const mix3 = (a, b, t) => [moosMix(a[0], b[0], t), moosMix(a[1], b[1], t), moosMix(a[2], b[2], t)];
@@ -8606,7 +8628,7 @@
         moosRoehre(seta, 5, (t) => 0.013 * (1 - 0.25 * t), (t) => {
             const alb = mix3([0.08, 0.02, 0.007], [0.26, 0.12, 0.025], t);
             const occ = moosMix(0.25, 1, glatt(0, 0.35, t));
-            return [alb[0] * occ, alb[1] * occ, alb[2] * occ];
+            return moosStoff(alb, mix3([0.22, 0.035, 0.005], [0.42, 0.2, 0.03], t), occ, occ);
         }, ecke, I); // prettier-ignore
         // die Kapsel: längs der letzten Richtung, vierkantig im Bauch (die 4-Norm des Kreises)
         const ax = dir;
@@ -8617,8 +8639,8 @@
         const kap = [];
         for (let i = 0; i <= 10; i++) kap.push([top[0] + ax[0] * cl * (i / 10), top[1] + ax[1] * cl * (i / 10), top[2] + ax[2] * cl * (i / 10)]); // prettier-ignore
         moosRoehre(kap, 12, (t, a) => prof(t) * (t > 0.15 && t < 0.78 ? sq(a) * 0.88 : 1), (t) => {
-            const alb = mix3([0.11, 0.09, 0.03], [0.2, 0.1, 0.03], glatt(0.6, 1, t));
-            return mix3(alb, [0.3, 0.07, 0.02], glatt(0.85, 0.95, t));
+            const alb = mix3(mix3([0.11, 0.09, 0.03], [0.2, 0.1, 0.03], glatt(0.6, 1, t)), [0.3, 0.07, 0.02], glatt(0.85, 0.95, t));
+            return moosStoff(alb, [alb[0] * 1.6, alb[1] * 1.6, alb[2] * 1.6], 1);
         }, ecke, I); // prettier-ignore
         // die Haube (junge Kapsel): ein behaarter Kegel über der Kapsel
         if (o.cal) {
@@ -8629,10 +8651,10 @@
             const haar = (t, a) => 0.5 + 0.5 * Math.sin(7 * a + 20 * t);
             moosRoehre(hau, 10, (t, a) => moosMix(0.1, 0.02, Math.pow(t, 1.6)) * (1 + 0.12 * Math.sin(7 * a + 20 * t)), (t, a) => {
                 const k = 0.7 + 0.5 * haar(t, a);
-                return [0.42 * k, 0.3 * k, 0.11 * k];
+                return moosStoff([0.42 * k, 0.3 * k, 0.11 * k], [0.9, 0.6, 0.18], 1);
             }, ecke, I); // prettier-ignore
         }
-        return { pos: new Float32Array(P), col: new Float32Array(C), idx: new Uint32Array(I), seta: o.L };
+        return { pos: new Float32Array(P), col: new Float32Array(C), durch: new Float32Array(D), idx: new Uint32Array(I), seta: o.L }; // prettier-ignore
     }
     // (rein) die Geometrie EINES Triebs der Sorte v (Saat seed) in Metern, y = Wuchsrichtung: pos/col je Ecke, idx je Dreieck — das
     // Stämmchen als Röhre (5 Seiten, 10 Ringe), jedes Blättchen als Fläche mit Rinne (3 Ecken quer, 5 Reihen längs)
@@ -8643,10 +8665,13 @@
         const s = MOOS_TRIEB.cm;
         const P = [];
         const C = [];
+        const D = [];
         const I = [];
         const ecke = (x, y, z, d, l, u) => {
             P.push(x * s, y * s, z * s);
-            C.push(...moosTriebFarbe(d, l, u));
+            const f = moosTriebFarbe(d, l, u);
+            C.push(f[0], f[1], f[2]);
+            D.push(f[3], f[4], f[5], f[6]);
             return P.length / 3 - 1;
         };
         const baz = rg() * 6.283;
@@ -8723,7 +8748,7 @@
                 I.push(a0, a1, b0, a1, b1, b0, a1, a2, b1, a2, b2, b1);
             }
         }
-        return { pos: new Float32Array(P), col: new Float32Array(C), idx: new Uint32Array(I), blaetter: o.leafN };
+        return { pos: new Float32Array(P), col: new Float32Array(C), durch: new Float32Array(D), idx: new Uint32Array(I), blaetter: o.leafN }; // prettier-ignore
     }
     // (rein) EIN Polster (Klon einer Spore) mit Radius R und Höhe Hc (cm) um (0, 0): die Triebe auf dem gejitterten Raster der Zelle
     // 0,3 cm, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Hüllen-Normale + 0,35 aufwärts), Drehung,
@@ -8934,6 +8959,11 @@
         if (!bodenAnteileHaelt({ moos: [0.1, 0.2, 0.3], schuttFlach: 0 })) f.push("umgekehrtes Moos feuert nicht");
         if (!bodenAnteileHaelt({ moos: [0.3, 0.2, 0.1], schuttFlach: 0.1 })) f.push("Schutt am Flachen feuert nicht");
         if (bodenAnteileHaelt({ moos: [0.3, 0.2, 0.03], schuttFlach: 0 })) f.push("Band ohne Bruch feuert");
+        // das Durchlicht des Polsters (B15d): das Gesetz hält, ein Blatt ohne Durchlass und eines aus Glas MÜSSEN den Nerv feuern
+        const dh = moosDurchHaelt();
+        if (dh) f.push("Durchlicht: " + dh);
+        if (!moosDurchHaelt({ ...MOOS_TRIEB.farbe, transG: [0, 0, 0], transB: [0, 0, 0] })) f.push("Blatt ohne Durchlass feuert nicht");
+        if (!moosDurchHaelt({ ...MOOS_TRIEB.farbe, transG: [5, 9, 1] })) f.push("Blatt aus Glas feuert nicht");
         // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1). Die Punkte liegen
         // im Raum wie die der Welt (y frei, nie auf der Gitter-Ebene y = 0 des Rauschens: dort ist wert3 breiter verteilt, das Mittel lag
         // seit C51 bei 0,059/0,248/0,342 statt 0,03/0,2/0,31 — der Zeuge maß die Ebene, nicht das Gesetz; B15d platz2 12.12.)
@@ -15077,6 +15107,8 @@
         moosLicht: moosLicht,
         moosPolsterHuelle: moosPolsterHuelle,
         moosTriebFarbe: moosTriebFarbe,
+        moosStoff: moosStoff,
+        moosDurchHaelt: moosDurchHaelt,
         moosTriebGeometrie: moosTriebGeometrie,
         moosPolster: moosPolster,
         MOOS_KUPPEL: MOOS_KUPPEL,
