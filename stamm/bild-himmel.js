@@ -1904,9 +1904,9 @@ class AnazhRealm_bild_himmel {
         return out;
     }
 
-    // DIE PRÄSENZ DES JAHRS (vegetation.K5, SAISON_GESETZ `pr` · `bl`, wie das Studio `seasonColors`): wie viel vom Laub und von
-    // der Blüte steht, linear zwischen denselben Stützen wie die Tönung — Sommer 1, Herbst 0,55, Winter 0,06 (die kahle Krone),
-    // der Austrieb 0,72; die Blüte 0,85 im Frühling, 0,12 im Sommer. Das Studio-Gesetz zieht jedes Blatt (aType `typ.laub`) und
+    // DIE PRÄSENZ DES JAHRS (vegetation.K5, SAISON_GESETZ `pr`, wie das Studio `seasonColors`): wie viel vom Laub steht, linear
+    // zwischen denselben Stützen wie die Tönung — Sommer 1, Herbst 0,55, Winter 0,06 (die kahle Krone), der Austrieb 0,72; die
+    // Blüte einer Wiese ist die Deckung ihrer Folge (jahreslauf#3, `_wiesenDeckung`). Das Studio-Gesetz zieht jedes Blatt (aType `typ.laub`) und
     // jede Blüte (`typ.bluete`) um diesen Faktor auf seine Mitte (foundry-core `injectWind`), die Welt ebenso (`_jahrLage`). Rein
     // (ohne TSL), schreibt in `out` (x Laub, y Blüte, z Halm); das Gate ruft es GPU-frei. DIE GESTALT DES HALMS (vegetation.K5#2,
     // SAISON_GESETZ `ha`): z staucht jeden Halm der Wiese über seiner Wurzel, vor dem Wind — der Gras-Stoff der Nah-Wiese, ihre
@@ -1917,15 +1917,32 @@ class AnazhRealm_bild_himmel {
     // mit der Grünland-Temperatursumme des Orts (`_laubJahr`), der Herbst ist das SAISON_GESETZ für jede Art. Bis jahreslauf#2
     // trug jede Art EINE Kurve (die Stützen `pr` · `bl`): Hasel und Eiche trieben in derselben Woche aus (Rang 0).
     _saisonPraesenz(phase, out, art) {
-        const { a, b, k } = AnazhRealm._saisonLage(phase);
+        const { SG, a, b, k } = AnazhRealm._saisonLage(phase);
         if (!(Number.isFinite(a.ha) && Number.isFinite(b.ha))) AnazhRealm._kernPflichtBruch("terrain:SAISON_GESETZ.ha");
         const P = globalThis.__phytoCore;
         const J = this._laubJahr(phase);
         const [F, Fb] = P.phaenoArt(art || P.PHAENO_GESETZ.bestand);
         out.x = P.laubImJahr(P.WIND_ZAHLEN, J.g, F, J.herbst, J.w);
-        out.y = Fb < 0 ? a.bl + (b.bl - a.bl) * k : P.bluehImJahr(P.WIND_ZAHLEN, J.g, Fb);
+        out.y = Fb < 0 ? AnazhRealm._wiesenDeckung(P, J.g, J.herbst, SG.stuetzen[2].pr) : P.bluehImJahr(P.WIND_ZAHLEN, J.g, Fb);
         out.z = a.ha + (b.ha - a.ha) * k;
+        const bruch = Fb < 0 && AnazhRealm._bluehFolgeHaelt(J.g, out.y);
+        if (bruch) this._bruchMelden(bruch);
         return out;
+    }
+    // DIE DECKUNG DER WIESE (jahreslauf#3, rein): das Mittel der Blüte über die Arten der Instanzen (u in 64 Schichten) — dieselbe
+    // Regel, die der Stoff je Instanz rechnet (`_jahrLage`: `bluehImJahr` mit `wiese`), als ihre Erwartung über die Wiese
+    static _wiesenDeckung(P, g, herbst, aus) {
+        let s = 0;
+        for (let i = 0; i < 64; i++) s += P.bluehImJahr(P.WIND_ZAHLEN, g, -1, { u: (i + 0.5) / 64, herbst, aus });
+        return s / 64;
+    }
+    // DER NERV DER BLÜTE (jahreslauf#3, rein, O(1)): keine Blüte vor dem Vegetationsbeginn (GTS 200 K, Ernst & Loeper 1976, DWD)
+    // und nie über der vollen Blüte (PHAENO_GESETZ bluehMax) — still bis zum Bruch, dann Ort · Wert · Schwelle · Täter
+    static _bluehFolgeHaelt(g, y) {
+        const max = globalThis.__phytoCore.PHAENO_GESETZ.bluehMax;
+        if (g < 200 && y > 0.005) return `BLÜTE: die Wiese blüht ${y.toFixed(3)} bei GTS ${g.toFixed(0)} K < 200 K (Vegetationsbeginn, DWD) — Täter phyto-jahr bluehImJahr`; // prettier-ignore
+        if (!(y >= 0 && y <= max + 1e-6)) return `BLÜTE: die Deckung ${y} liegt außerhalb 0 … ${max} (bluehMax) — Täter phyto-jahr bluehImJahr`; // prettier-ignore
+        return null;
     }
     // DIE WÄRME DES JAHRS (jahreslauf#2): die Grünland-Temperatursumme `g` zur Phase aus der EINEN Jahres-Welle der Luft des Orts
     // (`_temperaturFeld` am Meer: Mittel und Jahres-Welle, die Kühlung der Höhe trägt der Ort nicht), das Laub des Herbsts `herbst`
@@ -6154,7 +6171,7 @@ AnazhRealm._saisonGesetz = function () {
         SG &&
         Array.isArray(SG.stuetzen) &&
         SG.stuetzen.length === 4 &&
-        SG.stuetzen.every((s) => s && Number.isFinite(s.ti) && Number.isFinite(s.pr) && Number.isFinite(s.bl)) &&
+        SG.stuetzen.every((s) => s && Number.isFinite(s.ti) && Number.isFinite(s.pr)) &&
         Number.isFinite(SG.bau) &&
         Number.isFinite(SG.stroh) &&
         Number.isFinite(SG.mulMin) &&
