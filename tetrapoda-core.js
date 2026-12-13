@@ -9306,6 +9306,10 @@
         const SCHLUPF_GS = 270;         // Grad-Stunden über 9 °C bis zum Schlupf (≈ 0.7 d bei 25 °C, Grassberger & Reiter 2001)
         const T_MIN_FLIEGE = 9;         // untere Entwicklungsschwelle L. sericata (Grassberger & Reiter 2001)
         const FRASS_ENDE_GS = 1900;     // Larven verlassen den Kadaver (Postfeeding), Näherung aus Grassberger & Reiter 2001
+        // DAS FENSTER DER EIABLAGE (platz7 C294): Calliphoriden legen nur in früher Verwesung, Fliegen bleiben länger (Archer & Elgar 2003,
+        // Med. Vet. Entomol. 17:263; Schwein Ontario 14–27 °C, Can. Entomol. 2024: Eiablage ED 1–5) — voll in der frischen Stufe, über die
+        // Blähung fallend, 0 mit der aktiven Verwesung (Payne 1965: 110 ADD = 6,5 d bei 17 °C). Die Anwesenheit der Fliegen liest es nicht.
+        const legeFenster = (ADD) => 1 - glatt(STUFEN_ADD[0], STUFEN_ADD[1], ADD);
 
         // die Stufe der Verwesung aus den Grad-Tagen und der Feuchte (derive, kadaverGestalt und der Stempel der Welt lesen sie)
         function zerfallStufe(ADD, feuchte) {
@@ -9379,8 +9383,9 @@
           const todZeit = p.tageszeit - h;
           const RATE = 2.0 * Math.sqrt(p.masse / 2.4); // Gelege je Stunde bei voller Aktivität (geeicht am Foto: ~30 Gelege in 34 h)
           const gelege = []; const rz = zufall((p.saat ^ 0x51ed) >>> 0); let summe = 0;
-          for (let t = 0; t < h; t += 0.25) {
-            summe += RATE * 0.25 * akt * licht(todZeit + t) * anlock(t, Math.max(0, T) * t / 24);
+          // die Ablage endet mit dem Fenster: nach STUFEN_ADD[1] fällt kein Gelege mehr, die Schleife läuft nicht über tote Stunden
+          for (let t = 0; t < h && Math.max(0, T) * t / 24 < STUFEN_ADD[1]; t += 0.25) {
+            summe += RATE * 0.25 * akt * licht(todZeit + t) * glatt(0, 0.5, t) * legeFenster(Math.max(0, T) * t / 24);
             while (summe >= 1) { summe -= 1; const tau = t + rz() * 0.25; gelege.push({ tau, ort: waehle(rz()), gs: (h - tau) * Math.max(0, T - T_MIN_FLIEGE) }); }
           }
           function waehle(r) { let s = 0; for (let i = 0; i < ORTE.length; i++) { s += ORTE[i].gewicht; if (r < s) return i; } return ORTE.length - 1; }
@@ -9718,8 +9723,9 @@
           return flaeche(klemm(o.u + du, 0.004, 0.996), o.phi + dp, d);
         }
         function baueEier(d, q, R) {
-          const proOrt = ORTE.map(() => []);
-          for (const g of d.gelege) proOrt[g.ort].push(g);
+          // die leere Hülle liegt auf dem Gewebe, das ihre Brut frisst: mit dem Postfeeding (FRASS_ENDE_GS) ist sie fort (platz7 C294)
+          const proOrt = ORTE.map(() => []); let weg = 0;
+          for (const g of d.gelege) if (g.gs < FRASS_ENDE_GS) proOrt[g.ort].push(g); else weg++;
           const anteil = Math.min(1, q * q * 1.6);
           let ges = 0; for (const l of proOrt) ges += l.length * EI_JE_GELEGE;
           const M = new Float32Array((ges + 1) * 16), leer = new Float32Array(ges + 1);
@@ -9754,7 +9760,7 @@
               }
             }
           });
-          return { matrizen: M.slice(0, n * 16), leer: leer.slice(0, n), n, gesamt: ges, geschlüpft, anteil };
+          return { matrizen: M.slice(0, n * 16), leer: leer.slice(0, n), n, gesamt: ges, geschlüpft, weg, anteil };
         }
 
         // ---------- Schicht: Maden (geschlüpfte Larven, Länge aus Grad-Stunden) ----------
@@ -10045,7 +10051,9 @@
           const schlupf25 = SCHLUPF_GS / (25 - T_MIN_FLIEGE);
           pruef('Lucilia-Ei schlüpft bei 25 °C', '14–22 h (Grassberger & Reiter 2001: ≈0.7 d)', `${schlupf25.toFixed(1)} h`, schlupf25 >= 14 && schlupf25 <= 22);
           const ersteGS = d.gelege.length ? Math.max(...d.gelege.map((g) => g.gs)) : 0;
-          pruef('Erste Larven genau dann, wenn das älteste Gelege 270 °C·h erreicht', 'geschlüpft > 0 ⇔ max GS ≥ 270', `max GS ${ersteGS.toFixed(0)}, geschlüpft ${S.eier.geschlüpft}`, (ersteGS >= SCHLUPF_GS) === (S.eier.geschlüpft > 0 || S.eier.anteil < 0.05));
+          pruef('Erste Larven genau dann, wenn das älteste Gelege 270 °C·h erreicht', 'geschlüpft > 0 ⇔ max GS ≥ 270', `max GS ${ersteGS.toFixed(0)}, geschlüpft ${S.eier.geschlüpft}, fort ${S.eier.weg}`, (ersteGS >= SCHLUPF_GS) === (S.eier.geschlüpft > 0 || S.eier.weg > 0 || S.eier.anteil < 0.05));
+          const letzteADD = d.gelege.length ? Math.max(0, d.T) * Math.max(...d.gelege.map((g) => g.tau)) / 24 : 0;
+          pruef('Eiablage endet mit der aktiven Verwesung', `letztes Gelege ≤ ${STUFEN_ADD[1]} ADD (Archer & Elgar 2003; Payne 1965)`, `${letzteADD.toFixed(0)} ADD`, letzteADD <= STUFEN_ADD[1]);
           // Potenzgesetz der Krümel aus dem gebauten Bestand zurückmessen
           const g = S.kruemel.groesse.slice().sort((a, b) => a - b), xs = [], ys = [];
           for (let i = 0; i < 12; i++) { const dd = g[0] * Math.pow(g[g.length - 1] / g[0] * 0.5, i / 11); const nn = g.length - lowerBound(g, dd); if (nn > 5) { xs.push(Math.log(dd)); ys.push(Math.log(nn)); } }
@@ -10060,7 +10068,7 @@
         function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
         function steigung(x, y) { const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let s = 0, t = 0; for (let i = 0; i < n; i++) { s += (x[i] - mx) * (y[i] - my); t += (x[i] - mx) ** 2; } return s / t; }
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, legeFenster: legeFenster, zerfallStufe: zerfallStufe, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
