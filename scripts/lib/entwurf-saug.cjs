@@ -140,7 +140,10 @@ function parameterWert(e) {
 // (rein) die Parameter-Tafel → p
 function parameterP(T) {
     const p = {};
-    if (Array.isArray(T)) for (const e of T) p[e.name || e.id] = parameterWert(e);
+    // (platz1, A97) auch die Zeile als Tupel [Name, min, max, Quelle, Wert] (fremde-atmosphaeren Z. 25): sonst p = { undefined: … }, lehren 2 von 11
+    const tupel = (e) => Array.isArray(e) && typeof e[0] === "string";
+    const zahlen = (e) => e.filter((x) => typeof x === "number");
+    if (Array.isArray(T)) for (const e of T) if (tupel(e)) p[e[0]] = typeof e[e.length - 1] === "number" && zahlen(e).length > 2 ? e[e.length - 1] : zahlen(e).length >= 2 ? (zahlen(e)[0] + zahlen(e)[1]) / 2 : zahlen(e)[0]; else p[e.name || e.id] = parameterWert(e); // prettier-ignore
     else if (T && typeof T === "object") for (const k of Object.keys(T)) p[k] = parameterWert(T[k]);
     return p;
 }
@@ -150,6 +153,9 @@ function dreiecke(o, tiefe = 0) {
     const idx = o.indices || o.index || o.indizes;
     const pos = o.positions || o.position || o.positionen;
     const lang = (a) => (a && typeof a.length === "number" ? a.length : 0);
+    // (platz1, A97) die Zahl des Werks zuerst (vulkan · erde zählen selbst); jahreslauf trägt je Schicht {pos, nor, ao, idx}
+    if (Number.isFinite(o.dreiecke) && o.dreiecke > 0) return Math.round(o.dreiecke);
+    if (!lang(idx) && !lang(pos) && (ArrayBuffer.isView(o.idx) || ArrayBuffer.isView(o.pos))) return Math.round(lang(o.idx) ? lang(o.idx) / 3 : lang(o.pos) / 9);
     if (lang(idx) || lang(pos)) {
         const eigen = lang(idx) ? lang(idx) / 3 : lang(pos) / 9;
         const m = o.matrices || o.matrizen || o.instanzen || o.instances;
@@ -162,6 +168,17 @@ function dreiecke(o, tiefe = 0) {
 }
 // (rein) wahr/falsch je Lehre: Feld ok · wahr · gilt · pass · erfuellt, oder der Wert selbst
 const lehreGilt = (l) => (typeof l === "boolean" ? l : l && typeof l === "object" ? !!["ok", "wahr", "gilt", "pass", "erfuellt", "true"].map((k) => l[k]).find((v) => v !== undefined) : !!l);
+// (platz1, A97, rein) die Liste der Lehren: ein Feld (Array) · eine Liste unter pruefungen/lehren/liste/checks/tests · ein Objekt Name → Wert
+function lehrenListe(L) {
+    let liste = [];
+    if (Array.isArray(L)) liste = L;
+    else if (L && typeof L === "object") {
+        const feld = ["pruefungen", "lehren", "liste", "checks", "tests", "ergebnisse"].find((k) => Array.isArray(L[k]));
+        liste = feld ? L[feld] : Object.entries(L).map(([name, v]) => Object.assign({ name }, v && typeof v === "object" ? v : { ok: v }));
+    }
+    const nm = (l) => (l && typeof l === "object" && (l.name || l.id || l.titel || l.lehre)) || "?";
+    return { n: liste.filter(lehreGilt).length, m: liste.length, falsch: liste.filter((l) => !lehreGilt(l)).map(nm) };
+}
 
 // der Block im vm: Math.random gezählt mit Zeile, Frist je Lauf
 // (platz2, A95) DIE WACHE DES BLOCKS: jeder Ruf in den Block läuft IM Kontext unter dem Rest EINER Frist — derive und lehren liefen
@@ -223,20 +240,96 @@ function stapelImBlock(prof) {
     return (tick ? "Z. " + tick.line + " in " + name : name + " Z. " + (n.callFrame.lineNumber + 1)) + (kette.length ? " ← " + kette.join(" ← ") : "");
 }
 
+// (platz1, A97) DER KONTEXT OHNE INTERCEPTOR: ein vm.createContext(objekt) legt um jeden globalen Namen des Blocks einen Abfang-Haken
+// (named-property interceptor) — jeder Ruf von hash2, Math.imul, klemm ging durch ihn: jahreslauf build(p, 0,002) > 106 000 ms im
+// Kontext gegen 3 053 ms im Wirts-Reich; der Kontext DONT_CONTEXTIFY ist ein gewöhnliches globales Objekt (3 011 ms), seine Namen
+// stehen weiter am Kontext (der Abgleich ruft krusteDicke beim Namen). Nielsen 1993: Antwort ≤ 10 s, sonst verliert der Nutzer den Faden.
+// Die Namen des Browsers, die ein Block liest, stehen an EINEM Ort; Math ist das eigene des Kontexts, sein random zählt die Zeile.
+function blockGlobal(zufall) {
+    const ctx = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+    ctx.console = { log() {}, warn() {}, error() {} };
+    ctx.performance = { now: () => performance.now() };
+    if (zufall) {
+        const r = ctx.Math.random;
+        ctx.Math.random = function () {
+            const z = (new Error().stack || "").match(/kern-block:(\d+)/);
+            zufall.push(z ? +z[1] : 0);
+            return r();
+        };
+    }
+    return ctx;
+}
 // der Block in seinem eigenen Kontext: Math.random zählt die Zeile jedes Zufalls, __K trägt die vier Namen des Vertrags
 function blockKontext(block, zufall, ms) {
-    const M = Object.create(Math);
-    M.random = function () {
-        const z = (new Error().stack || "").match(/kern-block:(\d+)/);
-        zufall.push(z ? +z[1] : 0);
-        return Math.random();
-    };
-    const ctx = vm.createContext({ Math: M, console: { log() {}, warn() {}, error() {} }, Float32Array, Uint32Array, Uint16Array, Int32Array, Uint8Array, Float64Array, Array, Object, JSON, Number, Map, Set });
+    const ctx = blockGlobal(zufall);
     const ende = "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined, derive: typeof derive === 'function' ? derive : null, build: typeof build === 'function' ? build : null, lehren: typeof lehren === 'function' ? lehren : null });";
     const K = vm.runInContext(block.text + ende, ctx, { filename: "kern-block", lineOffset: block.zeile - 1, timeout: Math.max(1, Math.round(ms)) });
     ctx.__block = block;
     ctx.__K = K;
     return { ctx, K };
+}
+// (platz1, A97, rein) DER WURF MIT KLASSE UND ZEILE: „Feld fehlt .reinekeB · Z. 487 in build" statt der nackten Meldung
+function wurfText(e) {
+    const msg = String((e && e.message) || e);
+    const st = String((e && e.stack) || "");
+    const z = /at (?:([\w$.]+) \()?kern-block:(\d+)/.exec(st);
+    const feld = /Cannot read properties of (?:undefined|null) \(reading '([^']+)'\)/.exec(msg);
+    const name = /^([\w$]+) is not defined/.exec(msg);
+    const art = feld ? "Feld fehlt ." + feld[1] : name ? "Name fehlt " + name[1] : /is not a function/.test(msg) ? "kein Ruf" : "wirft";
+    return art + " · " + (z ? "Z. " + z[2] + (z[1] ? " in " + z[1].replace(/^Object\./, "") : "") : "Zeile unbekannt") + " — " + msg;
+}
+// (platz1, A97, rein am Text) DIE NÄHE IN DER EINHEIT DES WERKS: der Kopf von build nennt sie — `naehe = 1000` (zerfall, Meter) →
+// 1000 · 300 · 50; `naehe || standardNaehe(1080)` (vulkan, Bildhöhe px) → standardNaehe(1080 · 324 · 54); ein Objekt (`naehe || {}`,
+// `naehe.px`) → EINE Stufe: der eigene Ruf des Blocks `build(p, {…})` oder die Vorgabe des Werks. Ohne Kopf die Leiter 1 · 0,3 · 0,05.
+function ausdruckEnde(s, i) {
+    let tiefe = 0, j = i; // prettier-ignore
+    for (; j < s.length; j++) {
+        const c = s[j];
+        if ("([{".includes(c)) tiefe++;
+        else if (")]}".includes(c)) {
+            if (!tiefe) break;
+            tiefe--;
+        } else if (!tiefe && (c === ";" || c === "," || c === "\n")) break;
+    }
+    return j;
+}
+const ausdruckAb = (s, i) => s.slice(i, ausdruckEnde(s, i)).trim();
+// der Rumpf von build bis zu seiner schließenden Klammer — nie die Funktion danach
+function rumpfAb(s, i) {
+    const a = s.indexOf("{", i);
+    if (a < 0) return "";
+    let tiefe = 0;
+    for (let j = a; j < s.length; j++) {
+        if (s[j] === "{") tiefe++;
+        else if (s[j] === "}" && !--tiefe) return s.slice(a + 1, j);
+    }
+    return s.slice(a + 1);
+}
+function naeheLeiter(text, stufen = NAEHEN) {
+    const zahl = (n) => stufen.map((s) => ({ etikett: String(+(n * s).toPrecision(4)), ausdruck: String(+(n * s).toPrecision(4)), wert: n * s }));
+    const kopf = /function\s+build\s*\(\s*[\w$]+\s*,\s*([\w$]+)\s*(=\s*)?/.exec(text);
+    if (!kopf) return { art: "Zahl", stufen: zahl(1) };
+    const nm = kopf[1];
+    const zeile = text.slice(0, kopf.index).split("\n").length;
+    const ab = kopf.index + kopf[0].length;
+    let vor = kopf[2] ? ausdruckAb(text, ab) : "";
+    const rumpf = rumpfAb(text, kopf[2] ? ausdruckEnde(text, ab) : ab);
+    if (!vor) {
+        const m = new RegExp("\\b" + nm + "\\s*\\|\\|\\s*").exec(rumpf.slice(0, 900));
+        if (m) vor = ausdruckAb(rumpf, m.index + m[0].length);
+    }
+    if (/^\d*\.?\d+(e-?\d+)?$/.test(vor)) return { art: "Zahl", zeile, stufen: zahl(+vor) };
+    const ruf = /^([\w$]+)\s*\(\s*(\d*\.?\d+)\s*\)$/.exec(vor);
+    if (ruf) return { art: "Ruf", zeile, stufen: stufen.map((s) => ({ etikett: ruf[1] + "(" + +(ruf[2] * s).toPrecision(4) + ")", ausdruck: ruf[1] + "(" + +(ruf[2] * s).toPrecision(4) + ")", wert: ruf[2] * s })) };
+    const objekt = vor || new RegExp("\\b" + nm + "\\s*(&&\\s*" + nm + "\\s*)?\\.[\\w$]|\\.\\.\\." + nm + "\\b").test(rumpf);
+    if (!objekt) return { art: "Zahl", zeile, stufen: zahl(1) };
+    // der eigene Ruf des Blocks mit einem Objekt (fremde-atmosphaeren Z. 427, erde Z. 758) ist die Stufe, die das Werk selbst wählt
+    const re = /\bbuild\(\s*[\w$]+\s*,\s*(?=\{)/g;
+    for (let m; (m = re.exec(text)); ) {
+        const arg = ausdruckAb(text, m.index + m[0].length);
+        if (arg.startsWith("{") && arg.endsWith("}")) return { art: "Objekt", zeile, stufen: [{ etikett: "eigener Ruf Z." + text.slice(0, m.index).split("\n").length, ausdruck: "(" + arg + ")", wert: null }] };
+    }
+    return { art: "Objekt", zeile, stufen: [{ etikett: "Vorgabe des Werks", ausdruck: "undefined", wert: null }] };
 }
 
 function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
@@ -249,25 +342,34 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
         aus.fehler.push("Block läuft nicht: " + e.message);
         return Object.assign(aus, { zufall: [...new Set(zufall)] });
     }
-    const p0 = parameterP(K.PARAMETER);
-    aus.parameter = Object.keys(p0).length;
+    // (platz1, A97) p bleibt p: build und lehren rufen derive selbst (Vertrag PARAMETER → derive(p) → build(p, naehe) → lehren(p)); das
+    // Gemisch aus p und derive brach dichte (p.art wurde das Objekt ARTEN[i], ARTEN[p.art].reinekeB warf). derive läuft allein, gemessen.
+    const p = parameterP(K.PARAMETER);
+    aus.parameter = Object.keys(p).length;
     if (!K.PARAMETER) aus.fehler.push("PARAMETER fehlt im Block");
-    let p = p0;
     if (K.derive)
         try {
-            ctx.__p = p0;
+            ctx.__p = p;
+            const t0 = Date.now();
             const d = imBlock(ctx, "__K.derive(__p)", frist, "derive(p)", Infinity, true);
-            if (d && typeof d === "object") p = Object.assign({}, p0, d);
+            aus.derive = { felder: d && typeof d === "object" ? Object.keys(d).length : 0, ms: Date.now() - t0 };
+            if (!d || typeof d !== "object") aus.fehler.push("derive(p) gibt kein Objekt (" + typeof d + ")");
         } catch (e) {
-            aus.fehler.push(e.frist ? e.message : "derive(p) wirft: " + e.message);
+            aus.fehler.push(e.frist ? e.message : "derive(p) " + wurfText(e));
         }
     else aus.fehler.push("derive fehlt im Block");
     // (platz2, A74) build laeuft IM Kontext unter BAU_MS, die kleinste Naehe zuerst; reisst sie, sind die groesseren laut uebersprungen —
     // die Kosten des Aufsaugers haengen am Griff, nie an der Groesse des Werks (Nielsen 1993: Antwort <= 10 s, sonst verliert der Nutzer den Faden).
-    if (K.build) {
+    // leere Leiter = der Abgleich: er braucht nur ctx, K und p — kein Bau, keine Lehre (jahreslauf 3 572 ms fuer 20 Punkte war der Bau)
+    const nurAbgleich = naehen !== NAEHEN && !naehen.length;
+    if (nurAbgleich) aus.nurAbgleich = true;
+    else if (K.build) {
+        const leiter = naehen === NAEHEN ? naeheLeiter(block.text) : { art: "Zahl", stufen: naehen.map((n) => ({ etikett: String(n), ausdruck: String(n), wert: n })) };
+        aus.naehe = { art: leiter.art, zeile: leiter.zeile ? leiter.zeile + block.zeile - 1 : 0, stufen: leiter.stufen.map((s) => s.etikett) };
         const bau = new Map();
         let riss = null;
-        for (const naehe of [...naehen].sort((a, b) => a - b)) {
+        for (const st of [...leiter.stufen].sort((a, b) => (a.wert === null ? 0 : a.wert) - (b.wert === null ? 0 : b.wert))) {
+            const naehe = st.etikett;
             if (riss) {
                 bau.set(naehe, { naehe, fehler: "nicht gebaut: Naehe " + riss.naehe + " riss schon die Grenze " + BAU_MS + " ms" });
                 continue;
@@ -275,29 +377,31 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
             const t0 = process.hrtime.bigint();
             try {
                 ctx.__p = p;
-                ctx.__n = naehe;
-                const b = imBlock(ctx, "__K.build(__p, __n)", frist, "build(p, " + naehe + ")", BAU_MS, true);
-                bau.set(naehe, { naehe, dreiecke: dreiecke(b), ms: Number(process.hrtime.bigint() - t0) / 1e6 });
+                const b = imBlock(ctx, "__K.build(__p, " + st.ausdruck + ")", frist, "build(p, " + naehe + ")", BAU_MS, true);
+                const n = dreiecke(b);
+                bau.set(naehe, n > 0 ? { naehe, dreiecke: n, ms: Number(process.hrtime.bigint() - t0) / 1e6 } : { naehe, dreiecke: 0, fehler: "leer: 0 Dreiecke (weder dreiecke noch indices/idx/positions/pos in der Antwort)", ms: Number(process.hrtime.bigint() - t0) / 1e6 }); // prettier-ignore
             } catch (e) {
                 const ms = e.lief !== undefined ? e.lief : Number(process.hrtime.bigint() - t0) / 1e6;
                 if (e.frist) riss = { naehe, ms };
-                bau.set(naehe, { naehe, fehler: riss && riss.naehe === naehe ? "Zeitgrenze " + BAU_MS + " ms gerissen nach " + ms.toFixed(0) + " ms — " + e.message : e.message, ms });
+                bau.set(naehe, { naehe, fehler: riss && riss.naehe === naehe ? "Zeitgrenze " + BAU_MS + " ms gerissen nach " + ms.toFixed(0) + " ms — " + e.message : wurfText(e), ms });
             }
         }
-        aus.bau = naehen.map((n) => bau.get(n));
-        if (riss) aus.fehler.push("BAU Naehe " + riss.naehe + " riss die Zeitgrenze " + BAU_MS + " ms — groessere Naehen nicht gebaut");
+        aus.bau = leiter.stufen.map((s) => bau.get(s.etikett));
+        const ueber = aus.bau.filter((b) => /^nicht gebaut/.test(b.fehler || "")).length;
+        if (riss) aus.fehler.push("BAU Naehe " + riss.naehe + " riss die Zeitgrenze " + BAU_MS + " ms" + (ueber ? " — " + ueber + " groessere Naehen nicht gebaut" : aus.bau.length > 1 ? " — die kleineren gebaut" : ""));
+        for (const b of aus.bau) if (b.fehler && !/^(nicht gebaut|Zeitgrenze)/.test(b.fehler)) aus.fehler.push("BAU Naehe " + b.naehe + ": " + b.fehler);
     } else aus.fehler.push("build fehlt im Block");
     // lehren nach build: eine Lehre, die selbst baut (vulkan zweimal), nimmt nur den Rest der Frist, nie die Messung des Baus
-    if (K.lehren)
+    if (!nurAbgleich && K.lehren)
         try {
             ctx.__p = p;
             const L = imBlock(ctx, "__K.lehren(__p)", frist, "lehren(p)", Infinity, true);
-            const liste = Array.isArray(L) ? L : L && typeof L === "object" ? Object.entries(L).map(([name, v]) => Object.assign({ name }, typeof v === "object" ? v : { ok: v })) : [];
-            aus.lehren = { n: liste.filter(lehreGilt).length, m: liste.length, falsch: liste.filter((l) => !lehreGilt(l)).map((l) => l.name || l.id || "?") };
+            aus.lehren = lehrenListe(L);
+            if (!aus.lehren.m) aus.fehler.push("lehren(p) leer: keine Lehre in der Antwort");
         } catch (e) {
-            aus.fehler.push(e.frist ? e.message : "lehren(p) wirft: " + e.message);
+            aus.fehler.push(e.frist ? e.message : "lehren(p) " + wurfText(e));
         }
-    else aus.fehler.push("lehren fehlt im Block");
+    else if (!nurAbgleich) aus.fehler.push("lehren fehlt im Block");
     aus.zufall = [...new Set(zufall)].sort((a, b) => a - b);
     aus.K = K;
     aus.ctx = ctx;
@@ -356,10 +460,13 @@ function luecken(q, blk) {
                 break;
             case "Nähe":
                 if (blk && blk.bau) {
+                    // (platz1, A97) gezählt wird nur, was gebaut ist: der Riss der größten Nähe ist kein „fallen nicht“; ein Objekt-naehe ist EINE Stufe
                     const t = blk.bau.map((b) => b.dreiecke);
-                    zustand = t[0] > t[t.length - 1] ? "passt" : "Lücke";
-                    vorschlag = "build(p, naehe) Dreiecke " + t.join(" → ") + (zustand === "passt" ? " folgen der Nähe" : " — fallen nicht mit der Nähe, die Stufe 0..2 der Welt sieht dasselbe Werk");
-                } else vorschlag = "build(p, naehe) mit naehe → Stufe 0..2; der Entwurf zeichnet eine feste Auflösung" + (q.parameter ? " (" + z("parameter") + ")" : "");
+                    const da = t.filter((x) => x > 0);
+                    zustand = da.length > 1 && da[0] > da[da.length - 1] ? "passt" : "Lücke";
+                    const grund = t.length === 1 ? " — naehe ist ein Objekt des Werks, EINE Stufe gebaut: die Stufe 0..2 der Welt braucht eine Zahl im Kopf von build" : da.length < 2 ? " — zu wenig Stufen gebaut (Riss), kein Urteil" : " — fallen nicht mit der Nähe, die Stufe 0..2 der Welt sieht dasselbe Werk"; // prettier-ignore
+                    vorschlag = "build(p, naehe) Dreiecke " + t.map((x) => (x > 0 ? x : "—")).join(" → ") + (zustand === "passt" ? " folgen der Nähe" : grund);
+                } else vorschlag = "build(p, naehe) mit naehe → Stufe 0..2; ohne Block zeichnet der Entwurf eine feste Auflösung" + (q.parameter ? "; seine Parameter, die der Block trägt: " + z("parameter") : "");
                 break;
             case "Stoffnamen":
                 if (zahlen.stoffe) {
@@ -481,7 +588,8 @@ function vorkommen(q, B, code = "", hand = null) {
         let zustand = traeger.length ? "trägt" : "Lücke";
         if (!traeger.length && a.achse === "Saat" && q.saat) zustand = "nah";
         if (!traeger.length && a.achse === "Tageszeit" && q.uhr) zustand = "nah";
-        if (!traeger.length && a.achse === "Nähe" && B && B.bau && B.bau.length > 1 && B.bau[0].dreiecke > B.bau[B.bau.length - 1].dreiecke) zustand = "trägt";
+        const gebaut = B && B.bau ? B.bau.filter((b) => typeof b.dreiecke === "number" && b.dreiecke > 0) : [];
+        if (!traeger.length && a.achse === "Nähe" && gebaut.length > 1 && gebaut[0].dreiecke > gebaut[gebaut.length - 1].dreiecke) zustand = "trägt";
         const vorschlag =
             zustand === "trägt"
                 ? (traeger.length ? "p." + traeger.join(", p.") : "build(p, naehe)") + " ← " + a.form
@@ -576,10 +684,10 @@ function abgleichBlock(src, n = 100, zwilling = kernZwilling) {
     const blk = kernBlock(src);
     if (!blk) throw new Error("entwurf-saug: kein Block KERN-ANFANG … KERN-ENDE");
     const frist = Date.now() + BLOCK_MS;
-    const B = saugBlock(blk, [1], frist);
+    const B = saugBlock(blk, [], frist);
     if (!B.K) throw new Error("entwurf-saug: " + B.fehler.join(" · "));
     const T = B.K.PARAMETER;
-    const bereiche = (Array.isArray(T) ? T : T ? Object.entries(T).map(([name, e]) => Object.assign({ name }, typeof e === "object" ? e : { wert: e })) : []).filter((e) => Array.isArray(e.bereich || e.range));
+    const bereiche = (Array.isArray(T) ? T.map((e) => (Array.isArray(e) && typeof e[1] === "number" && typeof e[2] === "number" ? { name: e[0], bereich: [e[1], e[2]] } : e)) : T ? Object.entries(T).map(([name, e]) => Object.assign({ name }, typeof e === "object" ? e : { wert: e })) : []).filter((e) => Array.isArray(e.bereich || e.range));
     const r = folge(69);
     const punkte = Array.from({ length: n }, () => {
         const p = Object.assign({}, B.p);
@@ -2039,8 +2147,8 @@ function saugVorkommen(g) {
     let B = null;
     if (blk)
         try {
-            const ctx = vm.createContext({ Math, console: { log() {}, warn() {}, error() {} }, Float32Array, Uint32Array, Uint16Array, Int32Array, Uint8Array, Float64Array, Array, Object, JSON, Number, Map, Set }); // prettier-ignore
-            B = { K: vm.runInContext(blk.text + "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined });", ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
+            const ctx = blockGlobal(null);
+            B ={ K: vm.runInContext(blk.text + "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined });", ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
         } catch (e) {
             B = { K: {}, fehler: ["Block läuft nicht: " + e.message] };
         }
@@ -2054,7 +2162,9 @@ function bericht(r) {
     o.push("ENTWURF " + r.gegenstand + " · " + (r.block ? "Block ab Z." + r.blockZeile : "OHNE Block — die Liste aus dem Quelltext"));
     if (B) {
         o.push("  lehren(p): " + (B.lehren ? B.lehren.n + " von " + B.lehren.m + " wahr" + (B.lehren.falsch.length ? " (falsch: " + B.lehren.falsch.join(", ") + ")" : "") : "—"));
-        for (const b of B.bau || []) o.push("  build(p, " + b.naehe + "): " + (b.fehler ? "wirft " + b.fehler : b.dreiecke + " Dreiecke in " + b.ms.toFixed(1) + " ms"));
+        if (B.naehe && B.naehe.art !== "Zahl") o.push("  naehe: " + (B.naehe.art === "Ruf" ? "Ruf des Werks" : "eine Stufe — naehe ist ein Objekt des Werks") + (B.naehe.zeile ? " (Kopf Z." + B.naehe.zeile + ")" : ""));
+        else if (B.naehe && B.naehe.stufen[0] !== "1") o.push("  naehe: Zahl in der Einheit des Werks (Kopf Z." + B.naehe.zeile + ")");
+        for (const b of B.bau || []) o.push("  build(p, " + b.naehe + "): " + (b.fehler ? b.fehler : b.dreiecke + " Dreiecke in " + b.ms.toFixed(1) + " ms"));
         for (const f of B.fehler) o.push("  ROT " + f);
     }
     const unrein = q.liste.filter((f) => !f.rein);
@@ -2261,7 +2371,7 @@ function selbsttest() {
     };
     const gl = [glz((D, p) => D.s + p.a), glz((D, p) => D.s + p.a + 1)];
     pruef("allgemeiner Abgleich: law(DER,P) mit DER aus der Zuweisung im Rufer — Zwilling gleich 5/5, verschoben 0/5", gl[0] === "5/5" && gl[1] === "0/5", gl.join(" ")); // prettier-ignore
-    const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return [];}", zeile: 1 }); // prettier-ignore
+    const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return {indices:[0,1,2]};}", zeile: 1 }); // prettier-ignore
     pruef("BAU unter der Zeitgrenze: Nähe 1 reißt laut, 0,05 und 0,3 gebaut, die Antwort hängt nicht", bzt.bau && /Zeitgrenze/.test(bzt.bau[0].fehler || "") && !bzt.bau[1].fehler && !bzt.bau[2].fehler && bzt.fehler.some((f) => /^BAU Naehe 1/.test(f)), JSON.stringify(bzt.bau)); // prettier-ignore
     // A95: der Mutant „Schleife ohne Fortschritt" in lehren (Z. 13 des Werks) — die Wache reißt binnen der Frist und nennt Zeile und Kette
     const t95 = Date.now();
@@ -2319,12 +2429,23 @@ function selbsttest() {
     pruef("Auge: c0 0,0617 · Deckel 0,0778 · Fokus 0,754 trägt, Gobo Lochkamera; Nerv still am Gesetz, feuert auf coc 0 am Grund und ohne Bild", gAuge.schaerfe && gAuge.schaerfe.c0 === 0.0617 && gAuge.schaerfe.max === 0.0778 && gAuge.schaerfe.fokusRel === 0.754 && gAuge.traegt.schaerfe && gAuge.traegt.gobo && !gm.schaerfe && !gm.traegt.schaerfe && !schaerfeHaelt(gAuge.schaerfe, pa) && /schaerfeHaelt/.test(schaerfeHaelt(gAuge.schaerfe, { ...pa, cocGrund: 0 }) || "") && /fehlt/.test(schaerfeHaelt(gAuge.schaerfe, null) || ""), JSON.stringify(gAuge)); // prettier-ignore
     const gb = gAuge.gobo, gbStill = gb && { an: 1, dJeH: 1 / gb.krone, anteil: gb.anteil };
     pruef("Gobo: Lochkamera 1:107,5 (Sonne 0,533°), Fleck in 24 m = 0,223 m; Nerv still am Gesetz, feuert ohne Bild, auf falsche Kegel-Breite und falschen Anteil", gb && Math.abs(gb.krone - 107.5) < 0.5 && Math.abs(sonnenFleck(24).d - 0.2233) < 0.002 && !goboHaelt(gb, gbStill) && /fehlt/.test(goboHaelt(gb, null) || "") && /goboHaelt/.test(goboHaelt(gb, { ...gbStill, dJeH: 2 / gb.krone }) || "") && /goboHaelt/.test(goboHaelt(gb, { ...gbStill, anteil: 0.4 }) || "") && goboHaelt(null, gbStill) === null, JSON.stringify(gb)); // prettier-ignore
+    // A97 der Kontext ohne Interceptor: 2 Mio. Rufe einer Block-Funktion mit Math.imul — im Kontext mit Abfang-Haken Faktor ≥ 35
+    const flink = saugBlock({ text: "var PARAMETER={a:{v:1}};\nfunction derive(p){return {};}\nfunction h(i){return Math.imul(i,2654435761)>>>0;}\nfunction build(p,n){var s=0;for(var i=0;i<2e6;i++)s+=h(i)&1;return {dreiecke:1+(s&1)};}\nfunction lehren(p){return [{name:'a',ok:true}];}", zeile: 1 }, [1]); // prettier-ignore
+    pruef("Kontext ohne Interceptor: 2 Mio. Rufe einer Block-Funktion unter 250 ms", flink.bau && !flink.bau[0].fehler && flink.bau[0].ms < 250 && !flink.fehler.length, JSON.stringify(flink.bau) + " " + flink.fehler.join(" | ")); // prettier-ignore
+    // A97 der Wurf nennt Klasse und Zeile; p bleibt p (derive mischt nicht in p — dichte: ARTEN[p.art] warf „reinekeB“)
+    const wurf = saugBlock({ text: "var PARAMETER={art:{wert:0},h:{wert:1}};\nvar ARTEN=[{k:2}];\nfunction derive(p){return {art:ARTEN[p.art]};}\nfunction build(p,n){var a=ARTEN[p.art].k;\nvar s=p.stufe.hoehe;\nreturn {dreiecke:a};}\nfunction lehren(p){return {pruefungen:[{titel:'k',ok:ARTEN[p.art].k===2},{titel:'x',ok:false}]};}", zeile: 10 }, [1]); // prettier-ignore
+    pruef("Wurf: „Feld fehlt .hoehe · Z. 14 in build“, p bleibt p, Lehren aus dem Feld pruefungen 1 von 2 (falsch: x)", /Feld fehlt \.hoehe · Z\. 14 in build/.test((wurf.bau && wurf.bau[0].fehler) || "") && wurf.lehren && wurf.lehren.n === 1 && wurf.lehren.m === 2 && wurf.lehren.falsch[0] === "x", JSON.stringify(wurf.bau) + " " + JSON.stringify(wurf.lehren)); // prettier-ignore
+    // A97 die Nähe in der Einheit des Werks
+    const nl = (t) => naeheLeiter(t).stufen.map((s) => s.etikett).join("/");
+    const nz = nl("function build(p, naehe = 1000) { return naehe; }"), nr = nl("function build(p, naehe) {\n  naehe = naehe || standardNaehe(1080);\n  const k = naehe.kamera; }"); // prettier-ignore
+    const no = nl("function build(p, naehe) { const n = Object.assign({ b: 1 }, naehe || {}); }\nfunction lehren(p) { build(p, { b: 480, h: 270 }); }"), nVor = nl("function build(p, naehe = {}) { const n = { ...naehe }; }"), n1 = nl("function build(p, n) { return 64 * n; }\nfunction f(n) { return n.x; }"); // prettier-ignore
+    pruef("Nähe: = 1000 → 1000/300/50 · || standardNaehe(1080) → 1080/324/54 · Objekt → der eigene Ruf · {} → Vorgabe · ohne Kopf 1/0,3/0,05", nz === "1000/300/50" && nr === "standardNaehe(1080)/standardNaehe(324)/standardNaehe(54)" && no === "eigener Ruf Z.2" && nVor === "Vorgabe des Werks" && n1 === "1/0.3/0.05", [nz, nr, no, nVor, n1].join(" · ")); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
