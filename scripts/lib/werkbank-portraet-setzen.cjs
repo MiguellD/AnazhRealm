@@ -315,8 +315,8 @@ const SCHAU_NAH_M = 30;
 const SCHAU_DING = function (zielArg) {
     const [ziel, buehne] = zielArg && typeof zielArg === "object" ? [zielArg.ziel, zielArg.buehne] : [zielArg, null];
     // (A59) `lava` braucht kein Wort: die nächste Lava-Tat am Bezugspunkt
-    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk|lava)(?:\s+(.+?))?\s*$/i.exec(String(ziel));
-    if (!m || (!m[3] && m[2].toLowerCase() !== "lava")) return { fehler: `kein Ziel „${ziel}“` };
+    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk|lava|leichnam)(?:\s+(.+?))?\s*$/i.exec(String(ziel));
+    if (!m || (!m[3] && !/^(lava|leichnam)$/i.test(m[2]))) return { fehler: `kein Ziel „${ziel}“` };
     const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), String(m[3] || "").toLowerCase()];
     const p = st.playerMesh.position;
     // DER BEZUGSPUNKT (A59): mit `x z` des Rufs das Ding nächst dem Ort, sonst nächst dem Spieler — ein Griff vom Namen zum Bild
@@ -357,6 +357,43 @@ const SCHAU_DING = function (zielArg) {
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
         .sort((a, b) => Math.hypot(a.ox - ref.x, a.oz - ref.z) - Math.hypot(b.ox - ref.x, b.oz - ref.z));
+    // DER TOD VOR DEM AUGE (A96; Koordinator 13.12.: „ein Tier vor dem Auge kann sterben — als Ereignis mit Zeit, danach gilt die
+    // Funktion“): `leichnam [<art>]` zeigt den nächsten Toten der Welt; `leichnam <art> vor <h>` nimmt den Toten, den dieser Griff
+    // gab, sonst stirbt das nächste Tier der Art, dessen Leib gezeichnet ist (`_creatureNaturalDeath`, ohne Nahrung) — und sein Tod
+    // liegt h Stunden zurück (`leichnamDatieren`): die Uhr springt für diesen Toten, die Welt-Uhr bleibt, das erste Bild rechnet
+    // ZERFALL zu dieser Stunde. Ein neues h datiert denselben Toten neu (die Paare 34 h · 130 h am selben Leib)
+    if (art === "leichnam") {
+        const mv = /(?:^|\s)vor\s+(\d+(?:[.,]\d+)?)\s*h?$/.exec(wer);
+        const vorH = mv ? Number(mv[1].replace(",", ".")) : null;
+        const welche = (mv ? wer.slice(0, mv.index) : wer).trim();
+        const frage = { art: "leichnam", wer: welche, sied: sied && sied.trim() };
+        let L = LEBEWESEN(r, frage, ref);
+        let tod = null;
+        if (vorH != null) {
+            let k = L.find((q) => q.kadaver && q.kadaver.werk);
+            if (!k) {
+                const lebend = LEBEWESEN(r, { art: "tier", wer: welche, sied: frage.sied }, ref).find((q) => q.weg === "leib" && q.ding && q.ding.userData && q.ding.userData._tierBaum && q.ding.userData._tierBaum.leibV > 0); // prettier-ignore
+                if (!lebend) return { fehler: `kein Tier „${welche || "beliebig"}“ mit gezeichnetem Leib nahe ${Math.round(ref.x)} ${Math.round(ref.z)} — nur ein gezeichneter Leib trägt den Zerfall (\`_kreaturFaellt\`)`, steht: false }; // prettier-ignore
+                r._creatureNaturalDeath(lebend.ding, "werkbank", false);
+                const kad = lebend.ding.userData.kadaver;
+                if (!kad) return { fehler: `${lebend.name} starb ohne Kadaver — \`_kreaturFaellt\` setzte keinen (leibV ${lebend.ding.userData._tierBaum.leibV})`, steht: false }; // prettier-ignore
+                kad.werk = true;
+                tod = lebend.name;
+                L = LEBEWESEN(r, frage, ref);
+                k = L.find((q) => q.kadaver === kad);
+            }
+            if (k && k.kadaver.vor !== vorH) {
+                leichnamDatieren(k.kadaver, r._weltStunde(), vorH);
+                const riss = leichnamUhrHaelt(k.kadaver, r._weltStunde());
+                if (riss && typeof r._bruchMelden === "function") r._bruchMelden(riss);
+                L = LEBEWESEN(r, frage, ref);
+            }
+            L = L.filter((q) => q.kadaver && q.kadaver.werk).concat(L.filter((q) => !(q.kadaver && q.kadaver.werk)));
+        }
+        const k = L[0];
+        if (!k) return { fehler: `kein Leichnam „${welche || "beliebig"}“ in der Welt (${(st.leichname || []).length} Tote im Buch) — \`leichnam <art> vor <h>\` lässt das nächste gezeichnete Tier sterben`, steht: false, keine: true }; // prettier-ignore
+        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, ...(tod && { tod }), ...(k.kadaver && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +k.kadaver.T0.toFixed(1) }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
+    }
     if (art === "tier" || art === "leib") {
         const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
         const k = L[0];
@@ -659,7 +696,8 @@ const werkBuehneHaelt = function (pose, buehne, scale = 1, aspect = 16 / 9) {
     return { ort: "werkBuehnePose", vorher: `${d0.toFixed(2)} m · ${e0.toFixed(1)}° · ${ra.von} von ${ra.von} Ecken · Mitte ${WERK_RAHMEN.mitte} %`, jetzt: `${d1.toFixed(2)} m · ${e1.toFixed(1)}° · ${ra.drin} von ${ra.von} Ecken (|ndc| ${ra.max}) · Mitte ${ra.mitte} %`, schwelle: `± 2 % · ± 0,5° (buehne.json) · |ndc| ≤ 0,95 (XNA 2007 Frame Selected) · Mitte ${WERK_RAHMEN.mitte} ± ${WERK_RAHMEN.mitteBand} % der Höhe (Amazon Seller Central 2024: zentriert, 85 % Füllung)`, taeter: "werkbank-portraet-setzen.cjs" }; // prettier-ignore
 };
 // das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
-const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste, werkSpielerStand) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste}, ${werkSpielerStand})`; // prettier-ignore
+const { leichnamDatieren, leichnamUhrHaelt } = require("./lebewesen.cjs");
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste, werkSpielerStand, leichnamDatieren, leichnamUhrHaelt) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose}, ${werkBuehnePose}, ${werkKiste}, ${werkSpielerStand}, ${leichnamDatieren}, ${leichnamUhrHaelt})`; // prettier-ignore
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
