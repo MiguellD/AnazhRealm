@@ -28,7 +28,9 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
         // eine Seite mit Haken (ENTWURF_FANG) zeichnet nach `await renderer.init()` erst NACH ihrem load (WebGPU, platz5 A102): bis zu
         // ihrem ersten render warten, dann zwei Bilder — sonst fehlt der Streifen der Maske (Kopf 0,0)
         if (w.__azHaken && w.__azHaken.length) {
-            while (!w.__azBilder && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
+            // erklärt die Seite ihr Werk (`__azWerkSoll`, platz5 A102), zählt erst ein Bild MIT ihm — nie das erste (Umwelt, Schatten, alte Szene)
+            while (!(w.__azWerkSoll ? w.__azWerk : w.__azBilder) && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
+            if (w.__azWerkSoll && !w.__azWerk && w.__azBilder) return { fehler: `die Seite erklärt ihr Werk (userData.werk), zeichnete binnen ${Math.round((a.frist - 3000) / 1000)} s aber keine Szene mit ihm (Bilder ${w.__azBilder}) — keine Maske ohne Werk` }; // prettier-ignore
             if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — der Haken der Maske zeichnete nie` }; // prettier-ignore
             await bild();
             await bild();
