@@ -585,9 +585,13 @@ function gliedNach(glied, akt, jetzt, band = PAAR_BAND) {
 }
 // DER LESER GEHT VOR (A60): ein Bild, ein Blick, ein Schirm, ein erklärtes Lese-eval ändern die Welt nicht (die Sicht und die Uhr gehen
 // zurück, `UHR_WEG`) — die Pacht hält nur Schreiber; vorher wartete ein `bild` 149,9 s hinter dem Paar von werkzeug2 (75–90 s) und zwei
-// fremden Tauschen (≥ 16 s). Die Schau (das ferne Bild) reist und baut kalt: sie ist ein Schreiber.
+// fremden Tauschen (≥ 16 s). Die Schau (das ferne Bild) reist und baut kalt: sie ist ein Schreiber — AUSSER der Schau des Auto-Ziels
+// (A127, `bild --wo <ding>`, werkbank-blick-befehl.cjs amOrt: „schau auto-ziel“): sie hält das Heim (`_stromHalten`), stellt Spieler, Blick
+// und Uhr zurück und baut daheim nichts neu — ein Leser; vorher wartete sie 42,8–191,8 s Frage bis Bild hinter fremden Paaren (Frist 240 s).
+// Ob sie das Heim wirklich hielt, sagt ihr Nerv `leserSchauHaelt` am Ende jeder Schau.
 // Quelle: Gray & Cheriton 1989 (SOSP, Leases): Leser lesen ohne Warten auf die Pacht, Schreiber warten ihre Frist; Soll Lese-Wartezeit ≤ 10 s.
 const REIHE_BAND = Object.freeze({ leserWartetS: 10, paarMs: 1000 });
+const LESE_SCHAU = /^schau auto-ziel\b/;
 // DIE EINE FRIST DES SCHUSSES (A60; Gray & Cheriton 1989: eine Frist ist länger als der längste legitime Halter und endet vor dem Recht,
 // das sie trägt — hier die Tür, 60 s): bis hier zählten zwei Uhren gegeneinander — die Erst-Zeichnung wartete 120 s ohne Fortschritt
 // (ausgabe-aufnahme `erstRuhe`), die Tür beendete den Akt nach 60 s, und die Frist des Schusses (`__bildBisUm`) stand nur an der
@@ -643,7 +647,16 @@ function bildFristHaelt(a, dauerMs) {
 // `blick-spieler` kommt (werkbank-blick-befehl.cjs rufe, Akt-Zeile „eval blick-spieler“; seine Uhr geht vor der Antwort zurück); einen Weg
 // `/blick` gibt es an der Tür nicht — Gray & Cheriton 1989: die Pacht (10 s) hält nur Schreiber, Leser lesen ohne Warten
 const LESE_EVAL = /^eval blick-spieler\b/;
-const gliedLiest = (a) => !!a && (/^\/(bild|schirm)$/.test(a.weg || "") || (a.weg === "/eval" && (a.art === "liest" || LESE_EVAL.test(a.was || ""))));
+const gliedLiest = (a) => !!a && (/^\/(bild|schirm)$/.test(a.weg || "") || (a.weg === "/eval" && (a.art === "liest" || LESE_EVAL.test(a.was || ""))) || (a.weg === "/schau" && LESE_SCHAU.test(a.was || ""))); // prettier-ignore
+// NERV leserSchauHaelt (die Ratsche der Lese-Schau, O(1) auf dem, was jede Schau ohnehin zählt: `zurueckRot`, `haltRot`, `heimHalt`):
+// die Schau ging als Leser an einer Pacht vorbei und hielt das Heim nicht — ein Bau des Heims fiel oder kam neu, oder der Rückweg brach;
+// dann sah der Halter der Pacht eine fremde Welt. Schwelle 0 Bauten (der Halt hält jeden, gelaende-fern.js `_stromHeim`), Gray & Cheriton 1989
+function leserSchauHaelt(akt, aus) {
+    if (!gliedLiest(akt) || akt.weg !== "/schau" || !aus) return null;
+    const b = aus.heimHalt && aus.heimHalt.bauten;
+    const bruch = aus.zurueckRot || aus.haltRot || (aus.heimHalt && aus.heimHalt.fehlt) || (b && (b.gehalten < b.vorher || b.neu > 0) && `Bauten des Heims ${b.vorher} → gehalten ${b.gehalten}, neu ${b.neu}`); // prettier-ignore
+    return bruch ? `NERV leserSchauHaelt: Akt ${akt.nr || "?"} (${akt.autor} · ${akt.was}) ging als Leser an der Pacht vorbei und hielt das Heim nicht: ${String(bruch).slice(0, 160)} (Schwelle 0 Bauten, Gray & Cheriton 1989: ein Leser ändert nichts) · Täter scripts/lib/werkbank-blick-befehl.cjs amOrt (der Name „auto-ziel“, scripts/lib/tuer-wege.cjs LESE_SCHAU)` : null; // prettier-ignore
+}
 // die Wahl des Nächsten: die Tür selbst vorn, dann der erste Leser (er hält die Tür Sekunden, kürzester Akt zuerst), offen dann nur der
 // Halter, sonst die Reihe wie bisher (`wahl` = tuerWahl); -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
 function gliedWahl(reihe, letzter, glied, jetzt, wahl) {
@@ -829,6 +842,14 @@ function paarSelbsttest() {
     const hang = { ziel: "-1158.4 -641.8", schauS: 25.4, hin: { umstellenS: 12.3, wartS: 2.1 }, innenS: 6.3, innenWeg: "bild", zurueck: { umstellenS: 4.5 } }; // prettier-ignore
     if (!/hin umstellen 12\.3 s/.test(schauHaelt(hang, 27.4) || "")) f.push(`die Mutante (Hang 25,4 s) und schauHaelt schweigt oder nennt das falsche Glied: ${schauHaelt(hang)}`); // prettier-ignore
     if (schauHaelt({ ...hang, schauS: 8.6 }) || schauHaelt(null)) f.push("schauHaelt feuerte ohne Bruch");
+    // (A127) DIE LESE-SCHAU DES AUTO-ZIELS: „schau auto-ziel“ geht vor einem Tausch durch die fremde Pacht, jede andere Schau wartet;
+    // ihr Nerv feuert, wenn das Heim nicht hielt (ein Bau fiel, der Rückweg brach), und schweigt am gehaltenen Heim und am Schreiber
+    const lese = { autor: "platz5", weg: "/schau", was: "schau auto-ziel", nr: 9 };
+    if (gliedWahl([tausch, lese], "x", g, 1000, w) !== 1) f.push("die Schau des Auto-Ziels wartete hinter der fremden Pacht");
+    if (gliedLiest({ ...lese, was: "schau wiese" }) || gliedHaelt(g, lese, 1000)) f.push("eine fremde Schau zählt als Leser, oder gliedHaelt feuerte an der Lese-Schau"); // prettier-ignore
+    const heimGut = { heimHalt: { bauten: { vorher: 12, gehalten: 12, neu: 0, jetzt: 12 } } };
+    if (!/Bauten des Heims 12 → gehalten 9/.test(leserSchauHaelt(lese, { heimHalt: { bauten: { vorher: 12, gehalten: 9, neu: 3, jetzt: 12 } } }) || "") || !leserSchauHaelt(lese, { ...heimGut, zurueckRot: "zurück an 1 2: x" })) f.push("die Mutante (das Heim fiel, der Rückweg brach) und leserSchauHaelt schweigt"); // prettier-ignore
+    if (leserSchauHaelt(lese, heimGut) || leserSchauHaelt({ ...lese, was: "schau wiese" }, { zurueckRot: "x" }) || leserSchauHaelt(lese, null)) f.push("leserSchauHaelt feuerte ohne Bruch"); // prettier-ignore
     return { ok: !f.length, fehler: f, ohne, mit, mutante };
 }
 
@@ -1003,4 +1024,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, SCHAU_BAND, schauAnkunft, schauHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
