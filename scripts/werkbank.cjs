@@ -956,7 +956,26 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), dsl: () => ({ weg: "/dsl", last: { worte: pos } }) }; // prettier-ignore
         if (hinten[0] && !innen[hinten[0]]) throw new Absage(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm · dsl`);
-        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null, stunde: stundeWort(), saison: saisonWort() }); // prettier-ignore
+        // A92: `--ziel <gegenstand>` (artifacts/entwurf) nimmt die EINE Antwort der Tafel GEGENSTAND (werkbank-ort.cjs): der Ort aus der
+        // Saat → die Tür reist in seine Welt, schaut dort und macht das Bild an seiner Pose · die Tat → ihr Griff, mit Ding-Art die
+        // Schau auf das Ding · kein Gesetz → der Kern und die fehlende Funktion beim Namen
+        let zielS = opt("--ziel"), sx = vorn[0], sz = vorn[1], innenS = hinten[0] ? innen[hinten[0]]() : null; // prettier-ignore
+        const ga = zielS != null ? require("./lib/werkbank-ort.cjs").gegenstandAntwort(zielS) : null;
+        if (ga && ga.art === "gesetz") throw new Absage(`schau --ziel ${zielS}: ${ga.text}`);
+        if (ga && ga.art === "tat") {
+            console.log(`TAT ${zielS}: ${ga.text}`);
+            if (!ga.ding) process.exit(0);
+            zielS = ga.ding;
+        }
+        if (ga && ga.art === "ort") {
+            const r = require("./lib/werkbank-ort.cjs").ortFinde(zielS);
+            console.log(`ORT ${zielS}: Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
+            await WERKBANK_NAMEN.weltReisen(r.welt, "schau");
+            const p = r.pose.split(/[,>]/);
+            [sx, sz, zielS] = [p[0], p[2], null];
+            if (!innenS) innenS = { weg: "/bild", last: bildLast(p) };
+        }
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: sx, z: sz, warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: zielS, innen: innenS, stunde: stundeWort(), saison: saisonWort() }); // prettier-ignore
         stundeZeile(o);
         const schauRot = schauDruck(o, hinten[0]);
         if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
