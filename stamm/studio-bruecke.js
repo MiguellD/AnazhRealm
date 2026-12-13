@@ -4401,9 +4401,9 @@ class AnazhRealm_studio_bruecke {
     // 181 s ohne Ankunft, die Welt lud frisch — mit ihr fiel jeder ungelandete Tausch der anderen Macher).
     // Band: Nielsen 1993 (Usability Engineering, Kap. 5) — 1 s hält den Fluss, 10 s die Aufmerksamkeit; webpack HMR — nur die
     // Abhängigen des geänderten Moduls entstehen neu. → „n Chunks neu (m im Schirm) · Ferne neu · Hydro …“
-    _bodenNeu(id, urteil = null) {
+    async _bodenNeu(id, urteil = null) {
         const st = this.state;
-        const t0 = performance.now();
+        let t0 = performance.now();
         const M = this._saatGedaechtnis;
         if (M) for (const k of [...M.je.keys()]) if (k.startsWith("gelaende.")) M.je.delete(k);
         this._erbgutCache = null;
@@ -4429,6 +4429,12 @@ class AnazhRealm_studio_bruecke {
             this._hydroBestellt = new Map();
         }
         this._voxelWorkerSyncWorldgenState();
+        // der Faden und der Stoff sind je eine Aufgabe (B20, OMEN :4851: zusammen 120 ms = Faden 78 + Stoff 41 in EINER Aufgabe über
+        // dem Band von RAIL 50 ms): das Bild atmet dazwischen — der Stand dazwischen ist der alte Boden, die Kollision liest das Feld
+        const tSync0 = performance.now();
+        await new Promise((r) => setTimeout(r, 0));
+        const tSync = performance.now();
+        t0 += tSync - tSync0; // die Zeit des Atems zählt nicht als Arbeit
         const vc = st.voxelChunks || new Map();
         const D = st.dirtyVoxelChunks || (st.dirtyVoxelChunks = new Set());
         const G = st.grassDirtyChunks || (st.grassDirtyChunks = new Set());
@@ -4453,11 +4459,44 @@ class AnazhRealm_studio_bruecke {
             for (const k of vc.keys()) D.add(k);
             this._weltRegt(true);
         }
+        const tHydro = performance.now();
         if (st.fernRing) this._fernRingNeuBestellen(st.fernRing);
+        const tFern = performance.now();
         // das Programm des Bodens las das alte Buch beim Bau (`_bodenStoffNeu`): es entsteht neu, jedes Netz trägt es
         const stoff = this._bodenStoffNeu();
+        const t1 = performance.now();
         this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
-        return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(performance.now() - t0)} ms`; // prettier-ignore
+        // die Zeit je Glied der Kette (RAIL: eine Aufgabe ≤ 50 ms) — der Nerv `tauschBildLang` nennt die Summe, diese Zeile das Glied
+        const je = [["Faden", tSync - t0], ["Hydro", tHydro - tSync], ["Ferne", tFern - tHydro], ["Stoff", t1 - tFern]].map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · "); // prettier-ignore
+        return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je})`; // prettier-ignore
+    }
+    // DER LESER DES PLANETEN (werkzeug1 B20, KERN_TAUSCH.planet): bis hier kam beim Tausch von planet-core die ganze Welt am Ort neu
+    // an (`_kernWeltAmOrt`, Bild-Halt 31 078 ms an :4496) — und trug danach doch das Lager der Ankunft, weil jedes Gedächtnis des
+    // Planeten nur den Samen im Schlüssel trug, nie das Buch. Jetzt fällt genau dieses Gedächtnis: der Plan je Samen im Faden
+    // (voxel-worker `planetPlaene`, mit `kern-neu`), Anker und Bucht je Samen am Wirt, die Frage der Sonne (der alte Anker steht, bis
+    // der neue ankommt); die Lage fragt der Leser `reiseLage` (`_fassungTausch`, vor diesem Leser) — ändert sich das Lager, baut ER
+    // den Boden einmal neu, sonst steht jeder Chunk. Band: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la carte: höchstens
+    // ein Lauf je geänderter Eingabe, keiner ohne); RAIL (Google 2015): eine Aufgabe ≤ 50 ms.
+    async _planetNeu(id, urteil = null) {
+        const ankunftVor = this._ankunftSoll || null;
+        const bodenVor = this._bodenNeuLauf || null;
+        const anker = (this._planetAnkerJe ? this._planetAnkerJe.size : 0) + (this._planetBuchtJe ? this._planetBuchtJe.size : 0); // prettier-ignore
+        if (this._planetAnkerJe) this._planetAnkerJe.clear();
+        if (this._planetBuchtJe) this._planetBuchtJe.clear();
+        this._sonnenAnkerFrage = null;
+        this._sonnenAnkerFragen();
+        const lauf = this._reiseLageLauf || null;
+        if (lauf) await lauf;
+        const nerv = AnazhRealm.planetTauschBruch({
+            ankunft: (this._ankunftSoll || null) !== ankunftVor,
+            boden: (this._bodenNeuLauf || null) !== bodenVor ? 1 : 0,
+        });
+        if (nerv) this._bruchMelden(`KERN-TAUSCH ${id}: ${nerv}`);
+        if (!AnazhRealm.__planetTauschGeprueft)
+            for (const f of AnazhRealm._planetTauschSelbsttest((AnazhRealm.__planetTauschGeprueft = true)))
+                this._bruchMelden(f);
+        const lage = lauf ? this._reiseLageStand || "Lage ohne Antwort" : "Lage ohne Leser (die Welt fragte sie nie)";
+        return `Gedächtnis ${anker} fällt · Sonne fragt neu · ${lage}`;
     }
     // DER LESER DER PALETTE (B19, GEMERKT_LESER.BODEN_FARBE): die Palette ist NUR Farbe — gebacken in die Farben der Chunks (der
     // Werker, `attachFieldColors` aus `state.bodenPalette`), die Ferne und den Stein-Stoff (`FELS_STOFF` liest das Gedächtnis selbst).
@@ -8625,6 +8664,21 @@ AnazhRealm._tauschBildSelbsttest = () => {
     if (!n || !/gießer 290/.test(n))
         f.push("NERV tauschBildLang: eine Aufgabe von 300 ms im Gießer schweigt oder nennt ihn nicht");
     if (AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 40 }], z)) f.push("NERV tauschBildLang: 40 ms feuern");
+    return f;
+};
+// DER NERV DES PLANETEN-TAUSCHS (rein, O(1), werkzeug1 B20): ein Tausch von planet-core ruft keine Ankunft und baut den Boden
+// höchstens einmal (Mokhov, Mitchell, Peyton Jones 2018: ein Lauf je geänderter Eingabe) — reißt es, nennt er Wert und Täter
+AnazhRealm.planetTauschBruch = ({ ankunft, boden }) => {
+    if (!ankunft && !(boden > 1)) return null;
+    return `NERV PLANET-TAUSCH: Ankunft ${ankunft ? 1 : 0} (Soll 0), Boden-Läufe ${boden | 0} (Soll ≤ 1) · Täter: stamm/studio-bruecke.js _planetNeu`; // prettier-ignore
+};
+AnazhRealm._planetTauschSelbsttest = () => {
+    const f = [];
+    if (!AnazhRealm.planetTauschBruch({ ankunft: true, boden: 0 }))
+        f.push("NERV planetTauschBruch: eine Ankunft schweigt");
+    if (!AnazhRealm.planetTauschBruch({ ankunft: false, boden: 2 })) f.push("NERV planetTauschBruch: zwei Boden-Läufe schweigen"); // prettier-ignore
+    if (AnazhRealm.planetTauschBruch({ ankunft: false, boden: 1 }))
+        f.push("NERV planetTauschBruch: ein Boden-Lauf feuert");
     return f;
 };
 // DER SCHLÜSSEL DER KARTE AUF DER PLATTE (rein, O(Stempel), karte4 9.12., Schlange A9a; DENKWEISE Satz 8): die Bytes einer Karte sind

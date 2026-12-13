@@ -793,6 +793,71 @@ class AnazhRealm_netz_portal {
         return { ...ab, geboren: true, ort };
     }
 
+    // DIE LAGE EINES REISE-ORTS IST GEDÄCHTNIS (Schlange B20, DENKWEISE Satz 8): das Δ des Orts (`ort.delta`, darin die Lagerstätte
+    // `wildnis.lager`) und die Regler seines Erbguts sind eine Funktion von planet-ort — ihr Schlüssel trägt das Buch. Tauscht der
+    // Planet (`_fassungTausch`, das Abgeleitete „reiseLage“), fragt der Leser den Faden neu: gleich → nichts (byte-gleich), sonst das
+    // neue Δ in den Teil `ort` und dieselbe Verschiebung in die Regler (der Wert der Heimat bleibt), dann der Boden neu (`_bodenNeu`).
+    // Band: Mokhov, Mitchell & Peyton Jones 2018 (Build Systems à la Carte, ICFP): höchstens 1 Lauf je Tausch, 0 ohne geänderte Eingabe.
+    _reiseLageNeu() {
+        const wm = this.state.worldMeta;
+        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
+        if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
+        const weltId = wm.worldId;
+        const t = q.ort;
+        const auftrag = {
+            type: "planet-ort",
+            samen: t.samen,
+            breite: t.breite,
+            laenge: t.laenge,
+            zeitMa: t.zeitMa,
+            gross: true,
+        };
+        return this._fadenQuelle()
+            .then(() => this._planetAuftrag(auftrag, "Lage"))
+            .then((o) => {
+                const wm2 = this.state.worldMeta;
+                if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
+                const vor = AnazhRealm._weltGesetz(wm2);
+                const neuD = o.delta.wildnis;
+                const lagerAlt = vor.gelaende.terme[0].lager;
+                // die Regler sind dieselbe Funktion wie bei der Geburt (`ortErbgut` aus dem Erbgut der Heimat und dem Δ), nie ein Nachzieher
+                const K = globalThis.__gelaendeCore;
+                const roh = wm2.heimTor && localStorage.getItem(this.worldStorageKey(wm2.heimTor.weltId));
+                if (!roh) throw new Error(`die Heimat ${wm2.heimTor && wm2.heimTor.weltId} liegt nicht im Speicher`);
+                const heim = AnazhRealm._weltGesetz(JSON.parse(roh).worldMeta).gelaende;
+                const w = vor.gelaende.terme[0];
+                const t2 = Object.assign({}, w, K.ortErbgut(K.erbgutNormal(heim == null ? undefined : heim), neuD, w.gross).terme[0]); // prettier-ignore
+                const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+                if (gleich(o.delta, vor.ort.delta) && gleich(t2, w)) return `Lage gleich (lager ${lagerAlt})`;
+                AnazhRealm._weltGesetzSetzen(wm2, "ort", Object.assign({}, vor.ort, { delta: o.delta }));
+                const nach = AnazhRealm._weltGesetzSetzen(
+                    wm2,
+                    "gelaende",
+                    Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })
+                );
+                const hw = heim && heim.terme && heim.terme[0];
+                const riss = AnazhRealm.reiseLageBruch(vor, nach, o, hw ? hw.lager : undefined);
+                if (riss) this._bruchMelden(`LAGE (stamm/netz-portal.js _reiseLageNeu): ${riss}`);
+                return this._bodenNeu("planet", null).then((boden) => `lager ${lagerAlt} → ${t2.lager} (Δ ${vor.ort.delta.wildnis.lager} → ${neuD.lager}) · ${boden}`); // prettier-ignore
+            });
+    }
+
+    // DER NERV DER LAGE (O(1), auf den Werten, die der Leser ohnehin rechnet): nach dem Schreiben trägt der Teil `ort` die Lagerstätte
+    // der Antwort des Fadens, und das Erbgut trägt die Heimat plus dieses Δ im Rand des Reglers (`ortErbgut`; Schwelle 0: die Lage
+    // ist eine Funktion, nie ein Näherungswert). → null (hält) oder der Grund mit vorher → jetzt
+    static reiseLageBruch(vor, nach, o, heimLager) {
+        const fels = o.lagerstaette ? o.lagerstaette.fels : o.delta.wildnis.lager;
+        const jetzt = nach.ort.delta.wildnis.lager;
+        if (jetzt !== fels)
+            return `der Teil ort trägt lager ${jetzt}, der Faden ${fels} (vorher ${vor.ort.delta.wildnis.lager})`;
+        const R = globalThis.__gelaendeCore.ORT_GEOLOGIE.find((r) => r.id === "lager");
+        const soll = Math.min(R.max, Math.max(R.min, (heimLager !== undefined ? heimLager : R.def) + (jetzt || 0)));
+        const ist = nach.gelaende.terme[0].lager;
+        const war = vor.gelaende.terme[0].lager;
+        if (ist !== soll) return `das Erbgut trägt lager ${war} → ${ist}, Heimat und Δ verlangen ${soll} (Schwelle 0)`;
+        return null;
+    }
+
     // DIE WORTE EINES ORTS (Reise): Lage in Grad (Süden und Westen negativ) und Zeit in Ma → die Werte der Zeilen der Text-Tafel
     // (`chat.befehl.reise.*`), Zahlen in der Sprache des Spielers (`_reiseZahl`); `q` trägt Samen und VERSION des Planeten.
     _reiseWorte(breite, laenge, zeitMa, q) {
