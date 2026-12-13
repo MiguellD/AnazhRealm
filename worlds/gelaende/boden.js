@@ -488,9 +488,24 @@
             STUDIO.szene.remove(o);
             o.geometry.dispose();
         }
-        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], LAVA_ZEH_HALB, 30);
+        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], LAVA_ZEH_HALB, 72);
         fleck.name = "boden-lava";
         fleck.position.y = 0.004;
+        // (C8) der Körper des Zehs: Höhe und Normale je Ecke aus dem Lobus der Fließgrenze im Kern (Hulme 1974), Ellipse 0,505 × 0,37 m;
+        // der Nerv lavaLobusHaelt hält jede gesetzte Höhe, ein Bruch meldet sich mit Ort und Wert.
+        const K = globalThis.__gelaendeCore, P = fleck.geometry.attributes.position, N = fleck.geometry.attributes.normal;
+        const NZ = fleck.geometry.attributes.aNormalZiel, LB = 0.37;
+        for (let i = 0; i < P.count; i++) {
+            const l = K.lavaLobus(P.getX(i) - LAVA_ORT.x, P.getZ(i) - LAVA_ORT.z, LAVA_ZEH_HALB, LB);
+            const riss = K.lavaLobusHaelt(l.h, LB);
+            if (riss && typeof wirt._bruchMelden === "function") wirt._bruchMelden("gelaende/boden lava " + i, riss);
+            P.setY(i, P.getY(i) + l.h);
+            N.setXYZ(i, l.nx, l.ny, l.nz);
+            if (NZ) NZ.setXYZ(i, l.nx, l.ny, l.nz);
+        }
+        P.needsUpdate = N.needsUpdate = true;
+        if (NZ) NZ.needsUpdate = true;
+        fleck.geometry.computeBoundingSphere();
         // `aStoff` 1: der ganze Fleck ist Stoff der Lava — das Blindpaar (`--stoff`) misst ihn gegen das Rechteck im Foto
         const nF = fleck.geometry.attributes.position.count;
         fleck.geometry.setAttribute("aStoff", new window.THREE.BufferAttribute(new Float32Array(nF).fill(1), 1));

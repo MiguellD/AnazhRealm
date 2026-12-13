@@ -3687,8 +3687,42 @@
             dampf: !!amWasser && haut > V.sieden,
         };
     }
+    // DER KÖRPER DES ZEHS (C8, platz2): ein Pahoehoe-Lobus steht so hoch, wie die Fließgrenze der Kruste ihn trägt —
+    // Hulme 1974 (GJRAS 39:361): h = sqrt(2·τ·d/(ρ·g)), τ 1700 Pa, ρ 2000 kg/m³ → 0,25 m bei d 0,37 m (Crown & Baloga 1999: Zeh 101×74×19 cm).
+    const LOBUS = Object.freeze({ tau: 1700, rho: 2000, g: 9.81, p: 6 });
+    function hulmeHoehe(d, q = LOBUS) {
+        return Math.sqrt((2 * q.tau * Math.max(d, 0)) / (q.rho * q.g));
+    }
+    // Höhe (m) im Zeh an (x, z) relativ zur Mitte, Ellipse mit Halbachsen a (Fluss) × b; d = Abstand zum Rand (ellipsennah), die Kuppe
+    // ist das weiche Minimum aus Hulme(d) und Hulme(b): steile Stirn am Rand, flacher Rücken innen. → { h, nx, ny, nz } (Normale aus dem Gradienten)
+    function lavaLobus(x, z, a, b, q = LOBUS) {
+        const H = hulmeHoehe(b, q);
+        const hAn = (u, v) => {
+            const r = Math.hypot(u / a, v / b);
+            const d = Math.max(0, (1 - r) * Math.min(a, b));
+            const hs = hulmeHoehe(d, q);
+            return hs > 0 ? (hs * H) / Math.pow(hs ** q.p + H ** q.p, 1 / q.p) : 0;
+        };
+        const e = 0.004, h = hAn(x, z);
+        const gx = (hAn(x + e, z) - hAn(x - e, z)) / (2 * e), gz = (hAn(x, z + e) - hAn(x, z - e)) / (2 * e);
+        const n = Math.hypot(gx, 1, gz);
+        return { h, nx: -gx / n, ny: 1 / n, nz: -gz / n };
+    }
+    // DER NERV DES LOBUS (O(1), still bis zum Bruch): der Zeh steht nie höher als die Fließgrenze trägt (h ≤ Hulme(b)) und nie unter dem Boden.
+    function lavaLobusHaelt(h, b, q = LOBUS) {
+        const H = hulmeHoehe(b, q);
+        if (Number.isFinite(h) && h >= 0 && h <= H * 1.001) return null;
+        return "der Zeh steht " + (+h).toFixed(3) + " m außerhalb [0, " + H.toFixed(3) + " m] (Hulme 1974: h ≤ sqrt(2τd/ρg))";
+    }
     function lavaSelbsttest() {
         const f = [];
+        const lb = lavaLobus(0, 0, 0.505, 0.37), lr = lavaLobus(0.5, 0, 0.505, 0.37), ls = lavaLobus(0.45, 0, 0.505, 0.37);
+        if (Math.abs(hulmeHoehe(0.37) - 0.253) > 0.005) f.push("Hulme bei 0,37 m trägt " + hulmeHoehe(0.37).toFixed(3) + " statt 0,253 m");
+        if (lb.h < 0.19 || lb.h > 0.29) f.push("die Kuppe trägt " + lb.h.toFixed(3) + " m statt 0,19–0,29 (Crown & Baloga 1999)");
+        if (lr.h > 0.08) f.push("der Rand steht " + lr.h.toFixed(3) + " m statt flach");
+        if (ls.nx < 0.3) f.push("die Stirn kippt nicht (nx " + ls.nx.toFixed(2) + ")");
+        if (lavaLobusHaelt(lb.h, 0.37) !== null) f.push("der Lobus-Nerv feuert ohne Bruch");
+        if (!lavaLobusHaelt(0.4, 0.37)) f.push("der Lobus-Nerv schweigt bei 0,4 m");
         const z = { haut: 900, luftK: 300, inneresK: 1500, kruste: 0.1 };
         if (lavaHautHaelt(z) !== null) f.push("still ohne Riss");
         if (!lavaHautHaelt({ ...z, haut: 1600 })) f.push("feuert, wenn die Haut über der Schmelze steht");
@@ -15367,6 +15401,9 @@
         lavaSchmelzSaum: lavaSchmelzSaum,
         lavaSaumHaelt: lavaSaumHaelt,
         lavaSelbsttest: lavaSelbsttest,
+        hulmeHoehe: hulmeHoehe,
+        lavaLobus: lavaLobus,
+        lavaLobusHaelt: lavaLobusHaelt,
         lavaGlutEnde: lavaGlutEnde,
         lavaGegenHon: lavaGegenHon,
         grossform: grossformAus,
