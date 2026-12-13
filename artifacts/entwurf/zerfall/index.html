@@ -158,10 +158,8 @@ function derive(p) {
   const todZeit = p.tageszeit - h;
   const RATE = 2.0 * Math.sqrt(p.masse / 2.4); // Gelege je Stunde bei voller Aktivität (geeicht am Foto: ~30 Gelege in 34 h)
   const gelege = []; const rz = zufall((p.saat ^ 0x51ed) >>> 0); let summe = 0;
-  // Fenster der Eiablage: voll frisch, fallend über die Blähung, 0 ab aktiver Verwesung (Archer & Elgar 2003; Payne 1965: 110 ADD)
-  const legeFenster = (ADD) => 1 - glatt(STUFEN_ADD[0], STUFEN_ADD[1], ADD);
-  for (let t = 0; t < h && Math.max(0, T) * t / 24 < STUFEN_ADD[1]; t += 0.25) {
-    summe += RATE * 0.25 * akt * licht(todZeit + t) * glatt(0, 0.5, t) * legeFenster(Math.max(0, T) * t / 24);
+  for (let t = 0; t < h; t += 0.25) {
+    summe += RATE * 0.25 * akt * licht(todZeit + t) * anlock(t, Math.max(0, T) * t / 24);
     while (summe >= 1) { summe -= 1; const tau = t + rz() * 0.25; gelege.push({ tau, ort: waehle(rz()), gs: (h - tau) * Math.max(0, T - T_MIN_FLIEGE) }); }
   }
   function waehle(r) { let s = 0; for (let i = 0; i < ORTE.length; i++) { s += ORTE[i].gewicht; if (r < s) return i; } return ORTE.length - 1; }
@@ -493,9 +491,8 @@ function eiOrt(d, o, ox, oy) {
   return flaeche(klemm(o.u + du, 0.004, 0.996), o.phi + dp, d);
 }
 function baueEier(d, q, R) {
-  // die leere Hülle geht mit dem Postfeeding ihrer Brut (FRASS_ENDE_GS)
   const proOrt = ORTE.map(() => []);
-  for (const g of d.gelege) if (g.gs < FRASS_ENDE_GS) proOrt[g.ort].push(g);
+  for (const g of d.gelege) proOrt[g.ort].push(g);
   const anteil = Math.min(1, q * q * 1.6);
   let ges = 0; for (const l of proOrt) ges += l.length * EI_JE_GELEGE;
   const M = new Float32Array((ges + 1) * 16), leer = new Float32Array(ges + 1);

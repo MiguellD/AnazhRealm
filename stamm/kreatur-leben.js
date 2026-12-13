@@ -2971,11 +2971,13 @@ class AnazhRealm_kreatur_leben {
                 this._bestandAusserBlick(c)
             )
                 this._bestandEntkoerpern(c);
-        // je Takt höchstens drei Orts-Suchen; eine Gruppe ohne Ort (fern, außer Blick, frei) fragt erst sechs Takte später wieder
+        // je Takt höchstens drei Orts-Suchen; eine Gruppe ohne Ort (fern, außer Blick, frei) fragt erst sechs Takte später wieder —
+        // nur nicht bei der ANKUNFT (C294, 13.12.): das Bild ist neu, die Frist der alten Suche galt einem anderen Auge (die Rotte an
+        // -1118 -492 blieb nach dem Sprung auf ihren Anker Zahl, `_ohneOrt` aus dem Blick davor: 0 von 4 gezeichnet)
         let suchen = 3;
         for (const G of reihe) {
             const fehlt = G.tiere.filter((t) => soll.has(t) && !t.leib);
-            if (!fehlt.length || fehlt[0]._ohneOrt > st.spielZeit) continue;
+            if (!fehlt.length || (!this._bestandAnkunft && fehlt[0]._ohneOrt > st.spielZeit)) continue;
             if (G.gehege) {
                 this._gehegeLeiber(fehlt, G.tiere, G.ankunft);
                 continue;
@@ -3163,7 +3165,13 @@ class AnazhRealm_kreatur_leben {
         const LG = AnazhRealm._lebensraumGesetz();
         const heim = this._bestandHeimMemo(t, null);
         if (!Number.isFinite(heim.x)) return null;
-        const frei = (x, z) => this._kreaturGrundFrei(x, z) && LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
+        // der Raum des Spielers (CREATURE_SPAWN_CLEAR_M) ist kein freier Grund: die Spirale geht an ihm vorbei (C294, 13.12.: der
+        // Spieler stand auf dem Heim der Rotte -1118 -492, der erste Ort war sein Raum, die Gruppe blieb 60 s Zahl — 0 von 4 Leibern)
+        const a = this._daseinAuge();
+        const frei = (x, z) =>
+            Math.hypot(x - a.x, z - a.z) >= AnazhRealm.CREATURE_SPAWN_CLEAR_M &&
+            this._kreaturGrundFrei(x, z) &&
+            LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
         const o = LG.heimOrt(heim.x, heim.z, frei, LG.heim.geburtM, LG.heim.schrittM);
         if (!o || !this._bestandErscheint(o.x, o.z, t.g, this._bestandBs(t))) return null;
         return { x: o.x, z: o.z, heim };
