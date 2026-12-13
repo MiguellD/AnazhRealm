@@ -185,7 +185,7 @@ const griffNativ = (neu, rest, fern = false) => `$env:WERKBANK_AUTOR='${neu}'; $
 // DEIN WEG (platz6, A21; Koordinator 10.12.: 14 Läufe, 0 Rufe `werkbank studio`, ≈ 15 % der Rufe suchen im Apparat): die fertigen Griffe
 // einer Zeile von I bis A in EINEM Block — Studio, Referenz, Tür, Zeile und Baum stehen eingesetzt, nichts ist im Quelltext zu suchen
 // (Hick 1952 / Hyman 1953: T = b·log2(n+1) — 89 gleichrangige Befehle 6,5 bit, ein fertiger Weg ≈ 0); eine reine Funktion
-const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern, entwurf }) => {
+const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern, entwurf, ohneWelt }) => {
     const tuer = /(\d)$/.test(String(neu)) ? `447${/(\d)$/.exec(neu)[1]}` : "<frei>";
     const s = studio || "<name>";
     const st = (r) => `\`node scripts/werkbank.cjs studio ${s} ${r}\``;
@@ -194,6 +194,8 @@ const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern, entwurf }) =
         `**DEIN WEG** (Zeile ${zeile || "<zeile>"}; jeder Griff fertig, vor jedem Ruf \`$env:WERKBANK_AUTOR='${neu}'\` — \`werkbank.cjs hilfe\` nennt die acht Griffe vorn, die Linsen darunter, nie Grep im Quelltext)`, // prettier-ignore
         // (platz5, A51) das Zielbild des freien Entwurfs steht vor I — Bild und Rezept lesen, das Pflichtenheft misst gegen beide
         ...(entwurf ? [`- ZIELBILD (der freie Entwurf „${entwurf.gegenstand}“, vor I lesen): \`${entwurf.bild}\` · Rezept \`${entwurf.rezept}\``] : []), // prettier-ignore
+        // (A87) das Feld „ohne Welt“ der Zeile: Karte, Vorher, Paar und Motiv der Mappe lesen es, `tausch` und `blick` sagen es in der Antwort
+        ...(ohneWelt ? [`- diese Zeile landet ohne Bild der Welt: ${ohneWelt}`] : []),
         `- I: ${g(`referenz suche "<wort>"`)}${ref ? ` → REF \`${ref}\`` : ""} · ${g('schritt I "<zeile>" --blatt "…"')}`,
         ohneStudio
             ? `- R (ohne Studio): Edit → der Selbsttest deines Buchs → der echte Griff; ${g('schritt R "<zeile>"')}`
@@ -1096,6 +1098,25 @@ function schlangeFelder(rest) {
     }
     return { ...o, notiz: o.notiz.join(" · ") || null };
 }
+// DAS FELD „OHNE WELT“ DER ZEILE (werkzeug2 13.12., Schlange A87; Shingo 1986, Zero Quality Control: Quell-Prüfung an 100 % der Stücke
+// an der Station, wo der Fehler entsteht — hier der Brief, nicht erst `lande`): ein Feld ist ein Stück zwischen „ · “ (Weißraum beidseits,
+// vor oder hinter „Ort“), das mit „ohne Welt“ / „keine Welt“ BEGINNT, dahinter „:“, „(“, „—“ oder nichts → der Text des Felds, sonst null.
+// „ohne Weltbild-Zwang“, „ohne Welt-Feld“, „…, ohne Welt: …“ mitten im Stück und das zitierte „„· ohne Welt…“ sind kein Feld — rein
+function zeileOhneWelt(...teile) {
+    for (const f of teile.map((t) => String(t || "")).join(" · ").split(/\s+·\s+/)) {
+        const m = /^(?:ohne|keine) Welt(?![\wäöüß-])\s*(.*)$/i.exec(f.trim());
+        const t = m && (/^\(.*\)$/.test(m[1].trim()) ? m[1].trim().slice(1, -1) : m[1].replace(/^[:—–-]\s*/, "")).trim();
+        if (m) return t || "ohne Welt";
+    }
+    return null;
+}
+// rein: das Feld der Zeile, die der Brief belegt (`--zeile` zuerst, sonst die erste belegte) — die Mutante „Feld überhört“ trägt es nicht
+const briefOhneWeltZeile = (S, zeile, belegt, mutante = null) => {
+    if (mutante === "Feld überhört") return null;
+    const id = zeile || ((belegt && belegt.zeilen) || [])[0];
+    const x = id ? zeilenAlle(S).find((z) => z.id === id) : null;
+    return (x && x.ohneWelt) || null;
+};
 // DIE ZEILE FOLGT AUS DEM BRIEF, DER SCHLUSS AUS DER LANDUNG (brief2 9.12., Schlange A10; Gesetz: „Belegung und Schluss einer Zeile sind
 // eine Funktion aus Brief (nennt Zeile) und Landung (Kopf auf welt), kein Eintrag von Hand“). Bis hier hielt jeder lebende Platz eines
 // Buchs die oberste freie Zeile seines Buchs, auch wenn sein Brief eine andere nannte (falsch belegt A1/A2), und geschlossen hat nur die
@@ -1637,6 +1658,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         const [, blk, n, buch, titel, ort] = m;
         const x = { id: `${blk}${n}`, buch, titel, ort, sprosse: F.sprosse, geraet: F.geraet, welt: F.welt, pose: F.pose, notiz: F.notiz }; // prettier-ignore
         x.schluessel = schlangeSchluessel(x);
+        x.ohneWelt = zeileOhneWelt(titel, m[6]); // A87: das Feld reist in den Brief (alle[macher].ohneWelt), DEIN WEG und die Karte lesen es
         gelesen.push([x, blk]);
     }
     // (platz7, A20a) die Familien, bevor die erste Zeile liegt (an der Stelle ihres ersten Glieds in PLAN.md); Mutante „Familie zerfällt“
@@ -2483,6 +2505,7 @@ async function brief(buch, ctx) {
         if (m) studioJe.set(m[1], (studioJe.get(m[1]) || 0) + 1);
     }
     const studio = [...studioJe].sort((x, y) => y[1] - x[1]).map((x) => x[0])[0] || null;
+    const ohneWeltZeile = briefOhneWeltZeile(S0, zeile, belegt);
     try {
         const ort = WL.BRIEFE_ORT;
         // (platz6) im Schloss der Schlange, frisch gelesen (Brief-Buch + Wort-Strom) und umbenannt geschrieben: bis hier las jeder Brief das
@@ -2495,7 +2518,8 @@ async function brief(buch, ctx) {
             for (const [k, v] of Object.entries(alle)) if (/\d$/.test(k) && !(Date.now() - ((v && v.um) || 0) < 2 * 24 * 3600e3)) delete alle[k];
             alle[buch] = { studio, um: Date.now(), macher: neu };
             // Zeile 5 liest die Tür als Ort (werk 15), die Heim-Tür die Kachel und die nächste Wahl (tuer1)
-            alle[neu] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}), ...(heim && heim.wahl && heim.ort ? { heim: { geraet: heim.wahl.geraet, port: heim.wahl.port } } : {}) }; // prettier-ignore
+            // (A87) das Feld „ohne Welt“ der Zeile reist mit: Karte, Vorher, Paar und Motiv (scripts/lib/schritt.cjs briefSicht) lesen es
+            alle[neu] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}), ...(heim && heim.wahl && heim.ort ? { heim: { geraet: heim.wahl.geraet, port: heim.wahl.port } } : {}), ...(ohneWeltZeile ? { ohneWelt: ohneWeltZeile } : {}) }; // prettier-ignore
             fs.writeFileSync(`${ort}.${process.pid}.neu`, JSON.stringify(alle));
             fs.renameSync(`${ort}.${process.pid}.neu`, ort);
             // (brief1) DER BRIEF REIST IM WORT-STROM (scripts/lib/wort.cjs `briefSieben`): ein Ereignis im Protokoll des Geräts, der Wächter
@@ -2530,7 +2554,7 @@ async function brief(buch, ctx) {
     const studioFuenf = (/\bworlds\/([\w-]+)|\bstudio ([a-z][\w-]*)/i.exec(fach("werktisch")) || []).slice(1).find(Boolean);
     // (A70) der Entwurf an der Linie (die Schlange des Briefs), seine Pfade im Baum des Machers, der von ihr zweigt
     const entwurf = entwurfDerZeile(baum || path.dirname(gemeinsamerKlon(root)), [zeile, ...belegt.zeilen].filter(Boolean), (S0 && S0.quellen && S0.quellen.entwurf) || undefined); // prettier-ignore
-    for (const z of deinWeg({ neu, zeile: zeile || belegt.zeilen[0], studio: studioFuenf || studio, ohneStudio, ref: refErst, baum, fern: !!(heim && heim.wahl && heim.fern), entwurf })) p(z); // prettier-ignore
+    for (const z of deinWeg({ neu, zeile: zeile || belegt.zeilen[0], studio: studioFuenf || studio, ohneStudio, ref: refErst, baum, fern: !!(heim && heim.wahl && heim.fern), entwurf, ohneWelt: ohneWeltZeile })) p(z); // prettier-ignore
     p();
     p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel (\`schritt <I|P|E|R|K|A>\` wie in DEIN WEG; älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
@@ -2856,6 +2880,23 @@ function rolleSelbsttest(mf = null, mu = null) {
     return f;
 }
 const ROLLE_MUTANTEN = [["rolle-blind", null], ["abnahme-blind", null], [null, "rolle-blind"], [null, "feld-blind"]];
+// (werkzeug2 A87) rein: fünf Fälle — Feld vor Ort · Feld hinter Ort · ohne Feld · „ohne Weltbild-Zwang“ · das zitierte „„· ohne Welt…“
+// und „…, ohne Welt:“ mitten im Stück; dazu die belegte Zeile ohne --zeile und DEIN WEG. Die Mutante „Feld überhört“ muss ROT werden
+function ohneWeltSelbsttest(mutante) {
+    const f = [];
+    const plan = ["## SCHLANGE", "- A20 · brief · Feld davor · ohne Welt: Blatt der Werkbank · Ort scripts/lib/brief.cjs · — · Gerät beide", "- A21 · brief · Feld dahinter · Ort x.js · — · Gerät beide · ohne Welt (ein Griff der Werkbank)", "- A22 · brief · ohne Feld · Ort x.js · — · Gerät beide", "- A23 · brief · Soll ohne Weltbild-Zwang · keine Welt-Instanz · Ort x.js · — · Gerät beide", "- A24 · brief · das Feld „· ohne Welt: <was>“ reist, ohne Welt: mitten · Ort x.js · — · Gerät beide", "## STAND"].join("\n"); // prettier-ignore
+    const S = schlangeLesen(plan, null, [], "Radeon");
+    const soll = { A20: "Blatt der Werkbank", A21: "ein Griff der Werkbank", A22: null, A23: null, A24: null };
+    for (const [id, w] of Object.entries(soll)) {
+        const ist = briefOhneWeltZeile(S, id, null, mutante);
+        if (ist !== w) f.push(`ohne Welt ${id}: der Brief trägt ${JSON.stringify(ist)} statt ${JSON.stringify(w)}`);
+    }
+    if (briefOhneWeltZeile(S, null, { zeilen: ["A21"] }, mutante) !== "ein Griff der Werkbank") f.push("ohne Welt: die belegte Zeile ohne --zeile trägt das Feld nicht"); // prettier-ignore
+    const weg = deinWeg({ neu: "werkzeug2", zeile: "A20", ohneWelt: briefOhneWeltZeile(S, "A20", null, mutante) }).join("\n");
+    if (!weg.includes("diese Zeile landet ohne Bild der Welt: Blatt der Werkbank")) f.push("ohne Welt: DEIN WEG nennt das Feld nicht");
+    if (deinWeg({ neu: "werkzeug2", zeile: "A22", ohneWelt: null }).some((z) => /ohne Bild der Welt/.test(z))) f.push("ohne Welt: DEIN WEG nennt ein Feld, das die Zeile nicht trägt"); // prettier-ignore
+    return f;
+}
 
 // DER SELBSTTEST DES GESETZES DER SCHLANGE (brief2, A10): die Nacht 9.12. — die Zeilen tragen die Notiz der Hand nach „Gerät“, treppe1
 // nannte A2, brief2 A10, tuer9 kam ohne fünf; treppe1 landete ganz, brief2 halb. Soll: jede Zeile liest sich, A1 bleibt frei (bis hier
@@ -2873,6 +2914,9 @@ function schlangeGesetzSelbsttest(worte = null) {
     // (werkzeug1 A53) Welt und Pose sind Felder der Zeile, nie Notiz; ohne Feld null (die Mutante blickt an der stehenden Welt)
     const FW = schlangeFelder("Gerät omen · Welt anazh-realm-seed@22.49_-139.20_0 · Pose 1,40,2>10,38,-5 · rest");
     if (FW.welt !== "anazh-realm-seed@22.49_-139.20_0" || FW.pose !== "1,40,2>10,38,-5" || FW.notiz !== "rest" || schlangeFelder("Gerät omen").welt !== null) f.push(`schlangeFelder Welt/Pose: ${JSON.stringify(FW)}`); // prettier-ignore
+    // (werkzeug2 A87) das Feld „ohne Welt“ reist in den Brief; die Mutante „Feld überhört“ muss ROT werden
+    f.push(...ohneWeltSelbsttest(null));
+    if (!ohneWeltSelbsttest("Feld überhört").length) f.push("ohne Welt: die Mutante „Feld überhört“ bleibt still");
     const OZ = zeileOrt({ A: [{ id: "A53", welt: FW.welt, pose: FW.pose }] }, "A53");
     if (OZ.welt !== FW.welt || OZ.pose !== FW.pose || zeileOrt({ A: [] }, "A53").welt !== null) f.push(`zeileOrt: ${JSON.stringify(OZ)}`); // prettier-ignore
     // A2 trägt die Notiz VOR „Gerät“ (die Hand schrieb sie dorthin), A12 kein Gerät — sie steht beim Namen wie „A2x“
@@ -3562,7 +3606,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
+module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
