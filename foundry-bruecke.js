@@ -256,6 +256,71 @@ function lodAmAuge(zeilen, fovGrad) {
     _lodAugeStand = stand;
     return true;
 }
+// DER STOFF-VERLUST DER BRÜCKE (platz1, A104): was fällt einem Zweit-Kern-Stoff an der Brücke still? → die Namen jeder
+// sichtbaren Eigenschaft, die von der Vorgabe ihres eigenen Konstruktors abweicht UND in `mp` (dem `out.mat` unten) kein Feld
+// hat, das der Leser der Welt (phyto-budget `budgetRegler`) liest. Reine Funktion über eine feste Liste (O(1)), ohne THREE;
+// `vor` ist der Vorgabe-Stoff desselben Konstruktors. Gezählt über 14 Fahrzeuge, 254 Stoffe: 0 (artifacts/platz1-stoffzaehl.cjs).
+// Quelle: Schlick 1994 / three.js r160 MeshPhysicalMaterial — ior 1,5 → F0 = ((n-1)/(n+1))² = 0,04; jede Abweichung zählt.
+const STOFF_WAAGE = {
+    roughness: () => true,
+    metalness: () => true,
+    flatShading: () => true,
+    envMapIntensity: () => true,
+    side: (m, mp) => m.side === 0 || (m.side === 2 && mp.side === 2) || (m.side === 1 && mp.side === 1 && mp.rueck === true),
+    color: (m, mp) => Array.isArray(mp.color) || mp.unbeleuchtet === true,
+    emissive: (m, mp) => Array.isArray(mp.emissive),
+    emissiveIntensity: (m, mp) => Array.isArray(mp.emissive) || !(m.emissive && (m.emissive.r || m.emissive.g || m.emissive.b)),
+    clearcoat: (m, mp) => typeof mp.clearcoat === "number",
+    clearcoatRoughness: (m, mp) => typeof mp.clearcoat === "number" || !(m.clearcoat > 0),
+    opacity: (m, mp) => typeof mp.opacity === "number" || !m.transparent,
+    transparent: (m, mp) => typeof mp.opacity === "number" || !(m.opacity < 1),
+    alphaTest: (m, mp) => mp.schnitt === m.alphaTest,
+    depthWrite: (m, mp) => mp.tiefeAus === true,
+    ior: () => false,
+    reflectivity: () => false,
+    specularIntensity: () => false,
+    specularColor: () => false,
+    sheen: () => false,
+    iridescence: () => false,
+    transmission: () => false,
+    thickness: () => false,
+    anisotropy: () => false,
+    wireframe: () => false,
+    polygonOffset: () => false,
+    toneMapped: () => false,
+    map: () => false,
+    normalMap: () => false,
+    roughnessMap: () => false,
+    metalnessMap: () => false,
+    emissiveMap: () => false,
+    aoMap: () => false,
+    bumpMap: () => false,
+    alphaMap: () => false,
+};
+function stoffVerlust(m, mp, vor) {
+    const weg = [];
+    for (const p in STOFF_WAAGE) {
+        const a = m[p],
+            b = vor[p];
+        if (a === undefined) continue;
+        const anders = a && a.isColor ? !(b && b.isColor) || a.r !== b.r || a.g !== b.g || a.b !== b.b : a && a.isTexture ? true : a !== b;
+        if (anders && !STOFF_WAAGE[p](m, mp)) weg.push(p);
+    }
+    return weg;
+}
+// DER NERV: eine Zeile je Stoff und Sitzung, still, solange nichts fällt (Zeuge, kein Richter: der Zähler ist
+// `stoffVerlust`, der Täter das Gesetzbuch des Stoffs)
+const _stoffVor = new Map(),
+    _stoffGemeldet = new Set();
+function stoffVerlustHaelt(m, mp, wo) {
+    if (!_stoffVor.has(m.constructor)) _stoffVor.set(m.constructor, new m.constructor());
+    const weg = stoffVerlust(m, mp, _stoffVor.get(m.constructor));
+    if (weg.length && !_stoffGemeldet.has(m.uuid)) {
+        _stoffGemeldet.add(m.uuid);
+        console.error(`NERV stoffVerlust ${wo}: ${m.type} fällt an der Brücke: ${weg.join(", ")} (vorher getragen → jetzt still gefallen · Schwelle 0 · Täter: das Gesetzbuch des Stoffs)`); // prettier-ignore
+    }
+    return weg;
+}
 // DER FOUNDRY-MODUS: die Stoffe + der Sommer, ohne Renderer und ohne Szene — der Worker-Start unten UND das Labor im
 // Asset-Motor-Modus (?asset-foundry, phytogenesis init) rufen DIESE Funktion. Ein Bruch hier bricht laut (kein try).
 function foundryModus() {
@@ -804,6 +869,7 @@ const foundryKanal = (() => {
                 out.mat.leucht = 1;
                 out.mat.unbeleuchtet = true;
             }
+            if (zweitKern) stoffVerlustHaelt(mat, out.mat, (out.teil || mesh.name || "mesh") + "");
         }
         const A = geo.attributes;
         // Alle vorhandenen Standard- + Wind-Attribute mitgeben (position/normal/color/uv +
