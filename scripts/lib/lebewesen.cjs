@@ -37,7 +37,10 @@ const LEBEWESEN = function (r, frage, p) {
     const ab = (x, z) => Math.hypot(x - p.x, z - p.z);
     const grund = (x, z) => (typeof r._koerperBodenUnter === "function" ? r._koerperBodenUnter(x, NaN, z) : NaN);
     const siedlungen = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])].filter((s) => s && s.plan && (!sied || klein(s.plan.name) === sied)); // prettier-ignore
-    if (frage.art === "tier") {
+    // DER LEICHNAM (A96; Fund 968869e2b9: an der OMEN lag ein Toter, kein Griff holte ihn vors Auge): `leichnam <art>` führt die Toten
+    // der Welt (`st.leichname`, kreatur-leben `_kreaturFaellt`) im Weg der Leiber — Name mit Stunde und Gradtagen seines Zerfalls
+    const tot = frage.art === "leichnam";
+    if (frage.art === "tier" || tot) {
         const SM = K.TETRAPODA_SOUL_MAP || {};
         const SO = K.CREATURE_SOULS || {};
         const schild = (soul) => {
@@ -56,10 +59,12 @@ const LEBEWESEN = function (r, frage, p) {
         // die Welt 4496 drei Rehe „Sai“ in drei Regionen (fell4: „dieselben Namen in zwei Wegen“).
         const hash = globalThis.__samenCore && globalThis.__samenCore.samenHash;
         const kennung = (id) => "c" + (1e6 + (hash(String(id)) % 9e8));
-        const RANG = { leib: 0, satz: 1, feld: 2, gespann: 0, instanz: 0, bestand: 5, gau: 5 };
+        const RANG = { leib: 0, leichnam: 0, satz: 1, feld: 2, gespann: 0, instanz: 0, bestand: 5, gau: 5 };
         const je = new Map();
         const leiber = new Set(); // jede Kennung, die ein Leib trägt (auch der, den die Frage nicht nennt)
+        const tagH = (K.WELT_GESETZ_ERDE && K.WELT_GESETZ_ERDE.kalender && K.WELT_GESETZ_ERDE.kalender.tagStunden) || 24;
         const fuehre = (k, id) => {
+            if (tot !== (k.weg === "leichnam")) return; // die Frage nach Toten führt nur Tote, die nach Tieren nur Lebende
             const alt = je.get(id);
             if (alt && RANG[alt.weg] <= RANG[k.weg]) return void (aus.doppelt = (aus.doppelt || []).concat(`${k.name} · ${k.weg} (geführt als ${alt.weg})`)); // prettier-ignore
             if (alt) {
@@ -71,19 +76,25 @@ const LEBEWESEN = function (r, frage, p) {
         };
         // (1) die Leiber: eigene und die Sicht-Kopien der Mitspieler
         const kopien = st.p2p && st.p2p.remoteCreatures ? Array.from(st.p2p.remoteCreatures.values(), (rc) => (rc && !rc.tq ? rc.mesh : null)) : []; // prettier-ignore
-        for (const c of [...(st.creatures || []), ...kopien]) {
+        for (const c of tot ? st.leichname || [] : [...(st.creatures || []), ...kopien]) {
             const u = c && c.userData;
-            if (!u || !c.position || u.dying || u.hp <= 0) continue;
+            if (!u || !c.position || (tot ? !u.dying : u.dying || u.hp <= 0)) continue;
             // die Kennung des Leibs IST die seines Tiers — weicht sie ab, bricht das Gesetz der Kennung (ROT beim Namen, nie still)
             if (u._bestand && u.netId !== kennung(u._bestand.id)) aus.kennungBruch = (aus.kennungBruch || []).concat(`${u.name || "?"}: netId ${u.netId}, Tier ${u._bestand.id} → ${kennung(u._bestand.id)}`); // prettier-ignore
             const id = u.netId || (u._bestand && kennung(u._bestand.id)) || "leib:" + (c.uuid || c.id);
             leiber.add(id);
             const N = namen(u.soul, u.gattung, u.name, id).concat(u._bestand ? klein(u._bestand.id) : []);
             if (!passt(N)) continue;
-            const weg = u._satz ? "satz" : u._kzNah === true || !u._kzGlieder ? "leib" : "feld";
-            const steht = typeof r._leibGezeichnet === "function" ? r._leibGezeichnet(c) : c.visible !== false;
+            const weg = tot ? "leichnam" : u._satz ? "satz" : u._kzNah === true || !u._kzGlieder ? "leib" : "feld";
+            const steht = tot ? !!c.parent && c.visible !== false && (!u.kadaver || !!u.kadaver.leib) : typeof r._leibGezeichnet === "function" ? r._leibGezeichnet(c) : c.visible !== false; // prettier-ignore
             const gr = (Number.isFinite(u._koerperLaengeM) ? u._koerperLaengeM : 1.5) * (c.scale ? c.scale.x || 1 : 1);
-            fuehre({ art: "tier", weg, name: `tier ${N[2] || N[0]} ${u.name || ""} [${id}]`.replace(/\s+/g, " "), namen: N, x: c.position.x, y: c.position.y, z: c.position.z, gier: (c.rotation && c.rotation.y) || 0, gr, hoch: 0.35 * gr, steht, nah: steht && weg === "leib" && c.visible !== false && (!u._gelenk || u._gelenk.istFern !== true), fell: fellVon(u), ding: c }, id); // prettier-ignore
+            // die Stunde des Toten und seine Gradtage, wie `_tickLeichname` sie rechnet (Megyesi 2005: ADD = Tage · max(0, T))
+            const hT = tot && u.kadaver && typeof r._weltStunde === "function" ? r._weltStunde() - u.kadaver.h0 : NaN;
+            const A = Number.isFinite(hT) ? { h: hT, add: (hT / tagH) * u.kadaver.T0 } : null;
+            // nah des Toten fragt nie `_gelenk.istFern`: das Gelenk-Maß gilt dem lebenden Skelett, der Tote trägt den Leib aus ZERFALL
+            // (C294, 13.12.: Pyx lag mit 8 346 Ecken sichtbar und hieß „ohne feine Stufe“, sein Flag stand aus der Bestandsferne)
+            const alter = tot ? (A ? ` · ${A.h.toFixed(0)} h, ${A.add.toFixed(0)} ADD bei ${u.kadaver.T0.toFixed(1)} °C` : " · ohne Leib des Zerfalls (kein gezeichneter Baum beim Tod)") : ""; // prettier-ignore
+            fuehre({ art: "tier", weg, ...(A && { kadaver: u.kadaver, alterH: A.h, add: A.add }), name: `${tot ? "leichnam" : "tier"} ${N[2] || N[0]} ${u.name || ""} [${id}]${alter}`.replace(/\s+/g, " "), namen: N, x: c.position.x, y: c.position.y, z: c.position.z, gier: (c.rotation && c.rotation.y) || 0, gr, hoch: 0.35 * gr, steht, nah: steht && (weg === "leib" || tot) && c.visible !== false && (tot || !u._gelenk || u._gelenk.istFern !== true), fell: fellVon(u), ding: c }, id); // prettier-ignore
         }
         // (2) die Gespanne: die Zugtiere am Wagen (Lage = die Welt-Matrix am Wagen)
         for (const S of siedlungen)
@@ -194,6 +205,17 @@ const LEBEWESEN = function (r, frage, p) {
     const zahl = { bestand: 1, gau: 1, funktion: 1 };
     const rang = (k) => (k.drinnen ? 1e8 : 0) + (zahl[k.weg] ? 2e6 : k.steht ? 0 : 1e6) + k.abstandM;
     return aus.sort((a, b) => rang(a) - rang(b));
+};
+
+// DER TOD ALS EREIGNIS MIT ZEIT (A96, rein): der Tote liegt seit `vorH` Stunden — die Geschichte neu datiert (h0), die Spur des Zerfalls
+// (`d`, das Fleisch) beginnt mit ihr neu, danach rechnet `_tickLeichname` die Funktion der Uhr. Megyesi 2005: ADD = h/24 · max(0, T),
+// Payne 1965: frisch < 35 ADD, Blähung 35–110 ADD (bei 17 °C: 34 h = 24 ADD frisch, 130 h = 92 ADD gebläht)
+const leichnamDatieren = (kad, jetztH, vorH) => Object.assign(kad, { h0: jetztH - vorH, vor: vorH, d: 0, fleisch: kad.fleisch0 }); // prettier-ignore
+// DER NERV DER UHR DES TOTEN (O(1) auf den Werten, die der Griff ohnehin setzt): kein Tod in der Zukunft, kein Gradtag unter null
+const leichnamUhrHaelt = (kad, jetztH) => {
+    const h = jetztH - kad.h0;
+    if (h >= -1e-6 && kad.T0 >= 0 && Number.isFinite(h)) return null;
+    return { ort: "leichnamDatieren", vorher: "h ≥ 0 · T0 ≥ 0 °C", jetzt: `${Number(h).toFixed(2)} h · T0 ${kad.T0} °C`, schwelle: "Megyesi 2005: ADD = Σ Tage · max(0, T) ≥ 0", taeter: "scripts/lib/lebewesen.cjs leichnamDatieren" }; // prettier-ignore
 };
 
 // DIE POSE AM LEBEWESEN (rein): das Auge schräg vor ihm in ≈ 2,2 Körperlängen, mindestens 3,5 m — Fuchs 3,5 m, Hirsch 4,4 m, ein
@@ -528,6 +550,20 @@ function lebewesenSelbsttest() {
         }
         if (sichtungSoll(1280, 720) !== 200 || sichtungSoll(640, 360) !== 50) f.push(`das Maß der Maske: ${sichtungSoll(1280, 720)} px an 1280×720, ${sichtungSoll(640, 360)} an 640×360 — Soll 200 und 50`); // prettier-ignore
     }
+    // DER LEICHNAM (A96): die Frage nach Toten führt nur `st.leichname` (mit Stunde und Gradtagen), die nach Tieren nur Lebende; der
+    // datierte Tod liegt vorH Stunden zurück, die Spur beginnt neu; der Nerv schweigt am gesunden Toten und feuert am Tod in der Zukunft
+    {
+        const kad = { h0: 100, T0: 17, d: 0.4, fleisch: 1, fleisch0: 3 };
+        const leib = (name, x, dying) => ({ userData: { soul: "wildschwein", name, netId: name, dying, kadaver: dying ? kad : undefined, _kzNah: true }, position: { x, y: 0, z: 0 }, rotation: { y: 0 }, parent: {}, visible: true }); // prettier-ignore
+        const rW = { constructor: {}, state: { creatures: [leib("lebt", 3, false)], leichname: [leib("tot", 9, true)] }, _weltStunde: () => 130 };
+        const T = LEBEWESEN(rW, { art: "leichnam", wer: "wildschwein" }, { x: 0, z: 0 });
+        const Z = LEBEWESEN(rW, { art: "tier", wer: "wildschwein" }, { x: 0, z: 0 });
+        if (T.length !== 1 || T[0].weg !== "leichnam" || Math.abs(T[0].alterH - 30) > 1e-9 || Math.abs(T[0].add - 21.25) > 1e-9) f.push(`der Leichnam: ${T.length} Tote, ${T[0] && T[0].weg}, ${T[0] && T[0].alterH} h, ${T[0] && T[0].add} ADD — Soll 1 im Weg leichnam, 30 h, 21,25 ADD`); // prettier-ignore
+        if (Z.length !== 1 || Z[0].namen[3] !== "lebt") f.push(`die Frage nach Tieren führte ${Z.map((k) => k.namen[3]).join(", ")} — Soll nur das lebende`); // prettier-ignore
+        leichnamDatieren(kad, 200, 130);
+        if (kad.h0 !== 70 || kad.d !== 0 || kad.fleisch !== 3 || leichnamUhrHaelt(kad, 200)) f.push(`der datierte Tod: h0 ${kad.h0}, d ${kad.d}, Fleisch ${kad.fleisch} — Soll 70, 0, 3 und der Nerv still`); // prettier-ignore
+        if (!leichnamUhrHaelt({ h0: 210, T0: 17 }, 200)) f.push("der Nerv der Uhr schwieg am Tod in der Zukunft");
+    }
     if (Date.now() - t0 > 200) f.push(`der Selbsttest brauchte ${Date.now() - t0} ms (Deckel 200)`);
     return f;
 }
@@ -535,6 +571,8 @@ function lebewesenSelbsttest() {
 module.exports = {
     LEBEWESEN,
     lebewesenPose,
+    leichnamDatieren,
+    leichnamUhrHaelt,
     lebewesenSelbsttest,
     SICHTUNG_PX,
     sichtungSoll,

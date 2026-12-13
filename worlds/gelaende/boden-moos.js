@@ -213,14 +213,64 @@ function bodenMoosStart() {
         // darunter aus derselben reinen Funktion `K.moosKuppelFels` (cm → m)
         const st = [{ x: POLSTER.x, y: BEET.y + 0.002, z: POLSTER.z, kuppel: true }];
         const T3 = window.THREE;
-        const fg = new T3.PlaneGeometry(0.36, 0.28, 72, 56);
-        fg.rotateX(-Math.PI / 2);
+        // das Substrat darunter (Boden ∪ Fels ∪ liegender Stamm) aus der reinen Funktion `K.moosKuppelSubstrat`, die Albedo aus
+        // `K.moosKuppelSubstratFarbe` je Ecke (cm → m); der Nerv `moosKuppelSubstratHaelt` prüft den Stamm am Band und den Bau
+        const tS = performance.now();
+        // das Netz liegt nur im Sichtfeld des Entwurfs (`K.moosKuppelSichtNetz`): die Kosten am Schirm, nie an der Fläche
+        const SN = K.moosKuppelSichtNetz();
+        // die Kolonien derselben Saat wie die Triebe der Stelle (vegetation-wiese `_moosTriebeGruppe`): darunter ist der Grund Moos
+        const saatK = (Math.imul(Math.round(st[0].x * 100), 73856093) ^ Math.imul(Math.round(st[0].z * 100), 19349663)) >>> 0; // prettier-ignore
+        const kolK = K.moosKuppelKolonien(saatK);
+        const fg = new T3.BufferGeometry();
+        const nE = SN.sb.length;
+        const fpos = new Float32Array(3 * nE);
+        const fc = new Float32Array(3 * nE);
+        const fr = new Float32Array(nE);
+        for (let i = 0; i < nE; i++) {
+            fpos[3 * i] = 0.01 * SN.pos[3 * i];
+            fpos[3 * i + 1] = 0.01 * SN.sb[i].h - 0.003;
+            fpos[3 * i + 2] = 0.01 * SN.pos[3 * i + 2];
+        }
+        const idx = [];
+        const W = SN.nu + 1;
+        for (let j = 0; j < SN.nd; j++)
+            for (let i = 0; i < SN.nu; i++) {
+                const a = j * W + i;
+                idx.push(a, a + 1, a + W, a + 1, a + W + 1, a + W);
+            }
+        fg.setIndex(idx);
+        fg.setAttribute("position", new T3.BufferAttribute(fpos, 3));
         const fp = fg.attributes.position;
-        for (let i = 0; i < fp.count; i++) fp.setY(i, 0.01 * Math.max(0, K.moosKuppelFels(100 * fp.getX(i), 100 * fp.getZ(i))) - 0.003); // prettier-ignore
         fg.computeVertexNormals();
-        const fels = new T3.Mesh(fg, new T3.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.9 }));
+        const fn = fg.attributes.normal;
+        let stammOben = -Infinity;
+        for (let i = 0; i < nE; i++) {
+            const x = SN.pos[3 * i];
+            const z = SN.pos[3 * i + 2];
+            const sb = SN.sb[i];
+            sb.moos = K.moosKuppelGrundMoos(x, z, kolK, fn.getY(i));
+            const al = K.moosKuppelSubstratFarbe(x, sb.h, z + K.MOOS_KUPPEL.fels.cz, sb);
+            fc[3 * i] = al[0];
+            fc[3 * i + 1] = al[1];
+            fc[3 * i + 2] = al[2];
+            fr[i] = al[3];
+            // der Stamm über dem Boden am selben Ort (nie an einer Flanke, die das Netz überspringen kann)
+            if (sb.lw > 0.5) stammOben = Math.max(stammOben, sb.h - sb.boden);
+        }
+        fg.setAttribute("color", new T3.BufferAttribute(fc, 3));
+        fg.setAttribute("rauh", new T3.BufferAttribute(fr, 1));
+        // die Rauheit je Ecke aus dem Kern (nass 0,55 · trocken 0,88), ein Knoten-Stoff liest sie
+        const fm = new T3.MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 });
+        fm.roughnessNode = T3.TSL.attribute("rauh", "float");
+        const fels = new T3.Mesh(fg, fm);
+        fels.name = "moos-substrat";
         fels.position.set(POLSTER.x, BEET.y + 0.002, POLSTER.z);
         fels.receiveShadow = true;
+        const msSub = performance.now() - tS;
+        const bruchSub = K.moosKuppelSubstratHaelt(stammOben, msSub);
+        if (bruchSub) wirt._bruchMelden(bruchSub);
+        const nervS = !!K.moosKuppelSubstratHaelt(3, 5) && !!K.moosKuppelSubstratHaelt(11, 500) && !K.moosKuppelSubstratHaelt(11, 5); // prettier-ignore
+        stand.moos.substrat = { ecken: fp.count, ms: +msSub.toFixed(1), stammUeber: +stammOben.toFixed(1), nerv: nervS, bruch: bruchSub }; // prettier-ignore
         // das Werk der Reihe ist die Kuppel selbst (Fels + Triebe), nie das ganze Beet: so misst UMRISS das Polster, nicht den Boden
         const kuppel = new T3.Group();
         kuppel.name = "moos-kuppel";
@@ -232,6 +282,11 @@ function bodenMoosStart() {
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);
         kuppel.add(tg);
+        // der Rahmen der Kuppel IST der Rahmen des Entwurfs: ihr Ursprung liegt, wo der Entwurf 0 hat (die Mitte des Felsens bei `fels.cz`),
+        // so trifft die Kamera der Seite in Metern (`buehne.json` kamera.ort) dasselbe Auge über demselben Fels
+        const O = new T3.Vector3(POLSTER.x, BEET.y + 0.002, POLSTER.z - K.MOOS_KUPPEL.fels.cz / 100);
+        kuppel.position.copy(O);
+        for (const c of kuppel.children) c.position.sub(O);
         // DER GRUND (B15d): hinter der Kuppel steht der Wald des Entwurfs als Kern-Funktion `K.moosKuppelGrund` je Ecke einer Kugel um
         // das Auge des Entwurfs (`MOOS_KUPPEL.kamera.auge`, cm → m); sie zeigt sich nur einem Auge näher als `GRUND.sicht` an ihrer Mitte
         // (die Sicht `kuppel`), jede andere Sicht und die Welt sehen sie nie (die Szene blendet sie vor dem Ausschnitt).

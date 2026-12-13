@@ -793,6 +793,14 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     // (werkzeug2 A34) das Buch der Zeile steht im Heim des Baums (`brief` schreibt es), nie im Brief an der Tür — nur ein Rufer mit Baum liest es
     if (o.root && s && !s.buch) { const h = require("./welt-boot.cjs").heimLesen(o.root); if (h && h.buch) s = { ...s, buch: h.buch }; } // prettier-ignore
     const B = (s && s.blaetter) || {};
+    // (platz1, A99b) DER STEMPEL E TRÄGT ORT, ZAHL, GLIED, Q UND GRIFF des Laufs (scripts/lib/schritt.cjs `stempelAus`): Ort und Zahl der Mappe
+    // stehen aus ihm, nie mehr aus Zeile 5 eines Fünf-Zeilen-Briefs; I und P sind im Lauf mit Stempel keine Station (platz5 C479: Tor A hielt
+    // mit 6 Lücken — Ort und Zahl, I, P, Werktisch, STÜTZE, REF — bei K 4 von 4). Mutante „Stempel blind“: der Stand bis hier
+    const st = o.mutante !== "Stempel blind" && B.E && B.E.art === "stempel" ? B.E : null;
+    const stQ = st ? (st.quelle || []).filter(Boolean).join(" | ") : "";
+    if (st && s) s = { ...s, ort: `${st.ort} · ${(st.zahl || []).filter(Boolean).join(" ")}`.trim() };
+    if (st && glied === undefined) glied = st.glied || "";
+    else if (st && !glied) glied = st.glied || glied;
     const ref = o.ref !== undefined ? o.ref : refVon(o.root || path.resolve(__dirname, "../.."), B.I);
     const art = briefArt(s);
     // (werkzeug2 A45) die Zeile K urteilt mit DEM Rechner von `lande` (`landeUrteil` · `ganz`), nie mit einem eigenen Zähler der Marken
@@ -815,10 +823,10 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const F = (kopf && kopf.felder) || {};
     const ort = art === "ohne" ? "ohne Brief an dieser Tür" : art === "leer" ? "der Brief trägt keine fünf Zeilen" : String(s.ort || "").slice(0, 240);
     const z = [
-        ["Ort und Zahl (Zeile 5 des Briefs)", ort, art === "ohne" ? "ohne" : !!s.ort],
-        ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I && `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}`, !!B.I],
-        ["P Morphkasten mit Pfad", B.P && B.P.summe, !!B.P],
-        ["E Nutzwert Σ G × E", B.E && B.E.summe, !!B.E],
+        st ? ["Ort und Zahl (Stempel E)", ort, !!st.ort && !!(st.zahl || []).filter(Boolean).length] : ["Ort und Zahl (Zeile 5 des Briefs)", ort, art === "ohne" ? "ohne" : !!s.ort], // prettier-ignore
+        st && !B.I ? ["I Pflichtenheft mit Quelle (Jahr, Zahl)", `im Stempel E · Q ${stQ}`, "ohne"] : ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I && `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}`, !!B.I], // prettier-ignore
+        st && !B.P ? ["P Morphkasten mit Pfad", "im Lauf mit Stempel E keine Station", "ohne"] : ["P Morphkasten mit Pfad", B.P && B.P.summe, !!B.P],
+        [st ? "E Stempel (Ort · Zahl · Bild · Glied · Q · Griff)" : "E Nutzwert Σ G × E", B.E && B.E.summe, !!B.E],
         vorherZeile(art, anWelt, bilder, o),
         // grün nur bei n von n: eine Größe ohne Urteil (keine Zahl) steht so wenig im Soll wie eine rote (Beck 2002: ein Test, der ohne
         // Erfüllung grün steht, ist schlimmer als keiner)
@@ -826,7 +834,7 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe} · ${kU ? `${kU.urteil}: ${kU.grund}` : "ohne Urteil"}${kOhneU ? ` · ${kOhneU} ohne Urteil` : ""}`, !!(kU && kU.ganz)], // prettier-ignore
         // DER WERKTISCH (netz1 8.12.; nah1 wählte im Morphkasten „Welt 4496“ als Tausch-Ort, der Brief nannte ein Studio — es stand grün):
         // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
-        art === "ohne" ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "ohne Brief an dieser Tür", "ohne"] : werktischZeile(s, B.P),
+        art === "ohne" ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "ohne Brief an dieser Tür", "ohne"] : st && !B.P ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", `der Ort des Stempels: ${String(st.ort).slice(0, 120)}`, "ohne"] : werktischZeile(s, B.P), // prettier-ignore
         ...(art === "studio" || art === "leer" ? [["Studio-Bild neben Referenz", studio && studio.name, !!studio]] : []),
         // DIE SERIE DER ACHSE (fahrt1 8.12.: ein Übergang zeigt sich als Serie über EINE Achse mit gezählten Sprüngen; platz3 A18: die Achse
         // des GEGENSTANDS, im R der Streifen, im K sein Urteil — `studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen ihn ab)
@@ -840,9 +848,10 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // (kette1) DAS GLIED UND SEINE STÜTZE: das Glied der Kette aus dem Rumpf (`GLIED <macher>: <Domäne>/<Glied>`), vor dem Kopf aus Zeile 1
         // des Briefs; die Stütze ist die gemessene Realität mit Zahl, Quelle und Jahr (Quelle im Rumpf, vor dem Kopf das Q des Pflichtenhefts)
         gliedZeile(F.glied, glied, !!kopf),
-        stuetzeZeile(F.quelle || (B.I && (B.I.quelle || []).join(" | ")) || "", B.I && B.I.referenz),
-        // (A18) die Referenz ist eine Zeile eines INDEX mit ihrem Foto, das Paar trägt gleiche Pose und Uhr — beide kappen GRÜN zur STUFE
-        refZeileMappe(B.I, ref),
+        stuetzeZeile(F.quelle || (B.I && (B.I.quelle || []).join(" | ")) || stQ || "", B.I && B.I.referenz),
+        // (A18) die Referenz ist eine Zeile eines INDEX mit ihrem Foto, das Paar trägt gleiche Pose und Uhr — beide kappen GRÜN zur STUFE;
+        // (A99b) im Lauf mit Stempel ohne I ist das Q des Stempels die Referenz, die STÜTZE prüft Jahr und Zahl
+        st && !B.I ? ["REF: Zeile eines INDEX unter referenz/anker (Ordner/Datei · Lizenz · Maß) · PROFI mit Jahr", `Q des Stempels E: ${stQ.slice(0, 160)}`, "ohne"] : refZeileMappe(B.I, ref), // prettier-ignore
         // (platz3, A18a) die Zahl der REF ist ein Soll in K, wenn der Gegenstand draußen steht
         refZahlZeile(s, ref, o.mutante),
         // (platz3) das Paar ist eines der WELT (Pose und Welt-Uhr): ein Brief ohne Studio und ohne Ort der Welt (die Werkbank selbst) hat keins —
@@ -1578,6 +1587,25 @@ function mappeSelbsttest() {
     const zP = mappeSoll({ blaetter: { I, E, K: K2von2() } }, []);
     const pRot = zP.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
     if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 7 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 7: Ort, Werktisch, Vorher, Lehre, Glied, Soll aus der Referenz, Paar ohne A)`); // prettier-ignore
+    // (platz1, A99b) DER LAUF MIT STEMPEL E, ohne I und P, mit K im Soll: Tor A steht (keine Lücke bis K), `lande` geht; Mutante „Stempel
+    // blind“ und der Lauf ohne Stempel verweigern an Ort und Zahl (platz5 C479: 6 Lücken vor A bei K 4 von 4)
+    {
+        const S = require("./schritt.cjs");
+        const stT = S.blattText("E", "ORT | scripts/lib/entwurf-saug.cjs:242, saugBlock ; ZAHL | Entwürfe im Fluss | 10 → 18 von 18 ; BILD | die Tafel ; GLIED | D9/Schlange ; Q | Nielsen 1993 | 10 s ; GRIFF | der Sauger"); // prettier-ignore
+        const stE = stT.roh && S.blattNorm("E", stT.roh).blatt;
+        const kSt = S.blattNorm("K", S.blattText("K", "Entwürfe im Fluss | ≥ 18 | 10 | 18").roh).blatt;
+        const sSt = (E) => ({ ort: "", werktisch: "ohne Studio: node im Baum", blaetter: { ...(E ? { E } : {}), K: kSt } });
+        const vorA = (s, m) => {
+            const rot = mappeSoll(s, [], null, undefined, { ref: { zeile: null }, mutante: m }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll)).map(lueckeMitIst); // prettier-ignore
+            const u = S.landeUrteil(s, "p1", "", rot);
+            return { tor: S.torLuecken("K", (u && u.urteil === "HALT" && u.fehlt) || []), u };
+        };
+        const mit = stE ? vorA(sSt(stE)) : null;
+        const blind = stE ? vorA(sSt(stE), "Stempel blind") : null;
+        const ohne = vorA(sSt(null));
+        if (!mit || mit.tor.length || !mit.u || mit.u.urteil === "HALT" || mit.u.urteil === "VERWORFEN") f.push(`Lauf mit Stempel E ohne I und P: Tor A ${mit ? mit.tor.join(" · ") : JSON.stringify(stT).slice(0, 160)} · Urteil ${mit && mit.u && mit.u.urteil} (Soll: A steht, lande geht)`); // prettier-ignore
+        if (!blind || !blind.tor.some((x) => /Ort und Zahl/.test(x)) || !ohne.tor.some((x) => /Ort und Zahl/.test(x))) f.push(`Mutante „Stempel blind“ / Lauf ohne Stempel: Tor A ${blind && blind.tor.length} · ${ohne.tor.length} Lücken (Soll: verweigert an Ort und Zahl)`); // prettier-ignore
+    }
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
     if (!/Soll aus dem Brief ↔ Ist <small>5 von 7 · 2 ROT · 7 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
     function K2von2() {

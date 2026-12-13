@@ -4171,12 +4171,12 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // mit Ziel auf den Boden und das Ding mit seiner Gestalt; das Bild nimmt die Pose am Ding (die Blick-Wahl des Bilds sucht
                     // den freien Blick), ein `eval` liest es als `__schauDing`. Zurück wartet jede Schau auf Boden und Bauten (was das Auge am
                     // Ort zuerst sieht) — Leute und Wagen kommen weiter an, `/akt` nennt ihre Sekunden
-                    const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier|werk|lava)\b/i.exec(String(b.ziel)) || [])[1] : null;
+                    const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier|werk|lava|leichnam)\b/i.exec(String(b.ziel)) || [])[1] : null;
                     // DIE BÜHNE DES ENTWURFS (A76): ein Werk-Ziel trägt die Pose seiner Bühne (`artifacts/entwurf/<wort>/buehne.json`, `werkBuehnePose`)
                     const buehneDatei = dingArt && dingArt.toLowerCase() === "werk" ? path.join(root, "artifacts", "entwurf", String(b.ziel).trim().split(/\s+/).pop().toLowerCase(), "buehne.json") : null; // prettier-ignore
                     // (A59) jedes Ding-Ziel trägt den Bezugspunkt des Rufs (`x z`, sonst der Spieler) in den Finder — „bau 1“ nächst dem Ort
                     const dingZiel = dingArt ? { ziel: b.ziel, buehne: buehneDatei && fs.existsSync(buehneDatei) ? JSON.parse(fs.readFileSync(buehneDatei, "utf8")) : null, x: b.x != null ? +b.x : undefined, z: b.z != null ? +b.z : undefined } : b.ziel; // prettier-ignore
-                    if (b.ziel && !dingArt) return send({ fehler: `schau: das Ziel „${b.ziel}“ ist keins von wagen <nr> · leib <name|nr> · bau <nr|rolle> · tier <art> · werk <wort> · lava (vorn optional „<Siedlung>:“); die Welt bleibt unberührt` }); // prettier-ignore
+                    if (b.ziel && !dingArt) return send({ fehler: `schau: das Ziel „${b.ziel}“ ist keins von wagen <nr> · leib <name|nr> · bau <nr|rolle> · tier <art> · werk <wort> · lava · leichnam [<art>] [vor <h>] (vorn optional „<Siedlung>:“); die Welt bleibt unberührt` }); // prettier-ignore
                     const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : dingArt ? ["boden"] : ["boden", "bauten"]; // prettier-ignore
                     const heimStufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten"];
                     const warteMs = 1000 * (Number(b.warteS) || 90);

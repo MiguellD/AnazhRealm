@@ -139,6 +139,9 @@ async function landeBefehl() {
         const nervL = require("./schritt.cjs").urteilHaelt(u); // der Nerv der Zelle: ein landendes Urteil trägt nie eine Lücke
         if (nervL) rot(nervL);
         if (u && u.zeile) (urteil = u), console.log(`LANDE · ${u.zeile}`);
+        // (platz1, A98) eine STUFE bucht nie: die Zeile BUCHUNG im Rumpf nennt den Grund, die Plan-Sprosse bleibt beim Namen
+        const keine = require("./schritt.cjs").stufeBuchtNicht(u);
+        if (keine && buchungZ) (buchungZ = require("./mappe.cjs").buchungRumpfZeile(keine, (/ · PLAN-SPROSSE (\S+)$/.exec(buchungZ) || [])[1])), console.log(`LANDE · ${buchungZ}`); // prettier-ignore
         if (u && u.urteil === "STUFE") console.log(`LANDE · ${require("./schritt.cjs").schlussZeile(u)} — dein Nachher ist das Vorher des nächsten Laufs${require("./schritt.cjs").ungezaehltText(u)}`); // prettier-ignore
     }
     if (index) {
@@ -386,6 +389,7 @@ async function landeBefehl() {
     // Akte und bucht sie jetzt — kein Takt, keine Folge, kein Messen in der Welt (`karteAusMappe`); ohne K steht der Grund, die Landung bleibt
     try {
         if (ma.fehler) console.log("LANDE · KARTE 2: ohne Mappe keine Akte");
+        else if (require("./schritt.cjs").stufeBuchtNicht(urteil)) console.log(`LANDE · KARTE 2: keine Akte — ${require("./schritt.cjs").stufeBuchtNicht(urteil)}`); // prettier-ignore
         else for (const z of karteAusMappe({ autor, kopf: kopfNun, s: ma.s, m: ma.m, tuer: ma.tuer, landeUm })) console.log(`LANDE · ${z}`);
     } catch (e) {
         console.log(`LANDE · KARTE 2 ROT: die Buchung aus der Mappe warf — ${String(e.message).slice(0, 160)}`);

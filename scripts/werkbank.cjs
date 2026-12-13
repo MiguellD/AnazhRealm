@@ -442,6 +442,16 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const namen = a[1] === "--alle" || hat("alle") ? S.entwuerfe() : [a[1]];
         return console.log(namen.map((g) => S.bericht(S.saug(g))).join("\n\n"));
     }
+    // (platz1, A97) DER EINBAU: `entwurf einbau <gegenstand>|--alle [--kern <datei>] [--name <NS>] [--vor <Anker>] [--gegen <ref>] [--trocken]`
+    // — der KERN des Entwurfs wortgleich als Namensraum in seinen Kern (bindung.json `einbau`), der Beweis zahlengleich im selben Ruf
+    if (cmd === "entwurf" && a[0] === "einbau") {
+        const S = require("./lib/entwurf-saug.cjs");
+        if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Entwurf zieht wortgleich und zahlengleich ein, ein Kern mit veränderter Konstante, ein beschatteter Name und eine Hand-Fassung ohne Marken ziehen nicht ein"); // prettier-ignore
+        if (!a[1] && !hat("alle")) throw new Absage("entwurf einbau <gegenstand>|--alle [--kern <datei>] [--name <NS>] [--gegen <ref>] [--trocken] — der Kern des Entwurfs als Namensraum in seinen Kern, zahlengleich bewiesen"); // prettier-ignore
+        if (a[1] === "--alle" || hat("alle")) return console.log(S.einbauAlle());
+        const wert = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
+        return console.log(S.einbauBericht(S.einbau(a[1], { kern: wert("--kern"), name: wert("--name"), vor: wert("--vor"), gegen: wert("--gegen"), trocken: hat("trocken") }))); // prettier-ignore
+    }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, jede Seite zeigt die Leinwand allein, jede three-Seite trägt den Rahmen (rahmenAbstand) vor ihrem ersten Skript, ein </script> in der Sicht hält an"); // prettier-ignore
     // (platz2, A71) `entwurf blaetter [<gegenstand>]`: je Ordner, ob Foto, Maske und Bühne aus EINER Kamera stammen, oder der Bruch beim
     // Namen (entwurf-saug.cjs `entwurfBlaetter`) — die Zeile, die `entwurf bild <g>` heilt
@@ -489,10 +499,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // (platz7 A29) A sperrt nur an einer Lücke von I bis K — ihr Tor hat sie genannt (Shingo 1986); die Lücken der Karte A hält `lande`
             const vorA = S.torLuecken("K", (u && u.urteil === "HALT" && u.fehlt) || []);
             if (vorA.length) throw new Absage(`TOR A (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${vorA.length} Lücke${vorA.length === 1 ? "" : "n"} vor A, dasselbe Urteil wie \`lande\`; reiche nach: ${vorA.join(" · ")}`, { hilfe: "" }); // prettier-ignore
-            if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
-            else if (u && u.urteil === "HALT") console.log(`A geht — URTEIL HALT, \`lande\` verweigert: ${S.schlussZeile(u)}`); // (platz3)
-            else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
-            console.log(S.RENTE); // (lauf1) DIE RENTE: nach A drei Sätze an koordinator, dann endet der Macher
         }
         // (lauf1) DAS ERBE IM E: ein verworfener Pfad ist ROT, bevor der Entwurf gewählt ist (`eErbeNein`; eine Zeile ruht nie)
         if (String(a[0]).toUpperCase() === "E" && /\d$/.test(autor)) {
@@ -675,6 +681,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         rufGlied("Tür");
         if (ratscheLos) console.log((await ratscheLos).text), rufGlied("Ratsche");
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
+        // (platz1, A98b) DAS URTEIL VON A ÜBER DEM EBEN GELEGTEN BLATT: bis hier rechnete es vor dem Post über der alten Karte A und sagte
+        // HALT an einer OHNE-Zeile, die das neue Blatt schon trug — der Macher reichte nach, was stand (Rufe K→gelandet > 30)
+        if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
+            const u = await urteilVon(autor, tuer, null, o.schritt ? { schritte: { [autor]: o.schritt } } : null);
+            if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
+            else if (u && u.urteil === "HALT") console.log(`A geht — URTEIL HALT, \`lande\` verweigert: ${S.schlussZeile(u)}`); // (platz3)
+            else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
+            console.log(S.RENTE); // (lauf1) DIE RENTE: nach A drei Sätze an koordinator, dann endet der Macher
+        }
         // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
         // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung
         // (platz7 A29) DAS TOR DER STATION: nach jedem Blatt von I, P, E, K rechnet der Rufer die Lücken wie `lande` (EINE Funktion,
@@ -691,6 +706,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // (werkzeug2 A61) eine Bildzeit ohne gemessene Streuung hört die Schreibweise dort, wo sie geschrieben wird
             const streuSatz = B0 === "K" && S.streuHinweis(((((o.schritt || {}).blaetter || {}).K || {}).zeilen) || []);
             if (streuSatz) console.log(streuSatz);
+            // (platz1, A98) die Formen von ZU, die der Lauf noch nicht trägt — an jeder Station, vor dem Bau; ohne sie landet er STUFE
+            const zuS = S.zuSatz(u);
+            if (zuS) console.log(zuS);
             const tor = S.torLuecken(B0, (u && u.fehlt) || []);
             if (tor.length) throw new Absage(`TOR ${B0} (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${tor.length} Lücke${tor.length === 1 ? "" : "n"}, dasselbe Urteil wie \`lande\`; das Blatt steht, reiche nach: ${tor.join(" · ")}`, { hilfe: "" }); // prettier-ignore
             // (platz1 A45 Punkt 2) das bestandene E legt sein Vorher als Geschichte in den Baum — das Nachher erbt es (`blickMitVorher`)
@@ -1643,7 +1661,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // (Leib, Satz, Feld, Gespann, Instanz, Bestand), jeder Bewohner an seinem Leib oder Ort zur Stunde, nächste zuerst, je Weg gezählt;
     // derselbe Text, den Schau und Porträt fahren (scripts/lib/lebewesen.cjs)
     else if (cmd === "lebewesen") {
-        if (!/^(tier|leib)$/.test(a[0] || "")) throw new Absage("lebewesen tier|leib [<art|name|beruf>] [--sied <Siedlung>] — der EINE Finder der Lebewesen (deutsch, Kern oder Seele)"); // prettier-ignore
+        if (!/^(tier|leib|leichnam)$/.test(a[0] || "")) throw new Absage("lebewesen tier|leib|leichnam [<art|name|beruf>] [--sied <Siedlung>] — der EINE Finder der Lebewesen (deutsch, Kern oder Seele), `leichnam` die Toten mit Stunde und Gradtagen"); // prettier-ignore
         const frage = { art: a[0], wer: a.slice(1).join(" "), sied: opt("--sied") || null };
         const code = `const L = (${LEBEWESEN})(r, ${JSON.stringify(frage)}, r.state.playerMesh.position); const je = {}; for (const k of L) je[k.namen[2] || k.namen[0]] = (je[k.namen[2] || k.namen[0]] || 0) + 1; const wege = {}; for (const k of L) wege[k.weg] = (wege[k.weg] || 0) + 1; const schilder = L.map((k) => k.name); return { n: L.length, ohneOrt: L.ohneOrt || 0, doppelt: L.doppelt || [], bruch: L.kennungBruch || [], schildDoppelt: schilder.filter((x, i) => schilder.indexOf(x) !== i).length, je, wege, erste: L.slice(0, 12).map((k) => [k.name, k.weg, k.abstandM + " m", Math.round(k.x) + " " + Math.round(k.z), k.nah ? "nah" : k.steht ? "gezeichnet" : "ungezeichnet", k.fell == null ? "" : k.fell ? "Fell an" : "Fell aus", k.drinnen ? "drinnen" : ""].filter(Boolean).join(" · ")), schau: ${frage.wer ? `(() => { const D = (${SCHAU_DING_TEXT})(${JSON.stringify(`${frage.sied ? frage.sied + ":" : ""}${frage.art} ${frage.wer}`)}); delete D.ding; return D; })()` : "null"} };`; // prettier-ignore
         const L = await rufe("/lesen", { code, name: "lebewesen" });
