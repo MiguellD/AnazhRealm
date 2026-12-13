@@ -7197,7 +7197,9 @@
     // und der Geologie G, gelesen von der Felswand des Studios; die Normale der Wand gibt den Rest. → der Versatz senkrecht zur Wand (m)
     // Die Spanne ist die der Kliffwand am Meer, nicht die des Handstücks: erst der dreifache Versatz trägt den Schatten in den
     // Kontrast des Fotos (Millook Haven, σL* 20; Vorversuch C14: × 1 → 9,8, × 3 → 13,4 bei 2AFC 98,1 → 96 %).
-    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 4.2, kipp: 0.18, stoerFall: 0.3, rinne: [3.6, 10.5], rinneBreite: 4.8 }); // prettier-ignore
+    // Die Pfeiler zwischen den Störungen stehen ± 1,4 m (Millook, Rezept der Felswand Gesetz 5); die Rinne schneidet ein Drittel des
+    // alten Maßes (vorher Versatz 4,2, Rinne 3,6–10,5 m: die Säulen standen als stärkste Gestalt vor dem Chevron, C14).
+    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 1.4, kipp: 0.18, stoerFall: 0.3, rinne: [1.2, 3.5], rinneBreite: 4.8 }); // prettier-ignore
     const WAND_SPANNE = Object.freeze([
         WAND.rippe + WAND.kehle,
         WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1],
