@@ -3587,6 +3587,42 @@ if (V) {
     check("Aktions-Profile nutzen nur bekannte MOTION-Felder", fremd.length === 0, fremd.join(","));
     // (die Blöcke des Buchs prüft der EINE Leser _verhaltenGesetz beim Boot, die Rezepte der Umschlag: gate:studio-vertrag)
 }
+// ── DIE VERWESUNG (tetrapoda `verwesung`, Leser kreatur-leben `_tickLeichname`): bei 15 °C Tagesmittel ist der Kadaver an Tag 0 und
+// 2 frisch, an Tag 3 gebläht, an Tag 10 aktiv, an Tag 30 fortgeschritten, an Tag 50 trocken, an Tag 90 Reste — die Grenzen
+// zahlengleich mit dem Rezept artifacts/entwurf/zerfall (Payne 1965: 35/110/300/650/1300 ADD), der Blähgipfel +42 % bei 110 ADD
+// im Band der Wildschwein-Reihe (Probst 2020: 67–144 ADD); der Nerv feuert, wenn der Grad fällt, und schweigt vorwärts ──
+{
+    const VW = core.VERWESUNG,
+        st = (tage) => core.verwesung(tage * 15);
+    check("Verwesung Tag 0 frisch, ohne Blähung", st(0).stufe === 0 && st(0).blaeh === 0 && st(0).rest === 1);
+    check("Verwesung Tag 2 (30 ADD) frisch", st(2).stufe === 0, st(2).name);
+    check("Verwesung Tag 3 (45 ADD) gebläht", st(3).stufe === 1 && st(3).blaeh > 0, st(3).name);
+    check("Verwesung Tag 10 (150 ADD) aktiv, Blähung fällt", st(10).stufe === 2 && st(10).blaeh > 0 && st(10).blaeh < 0.42, st(10).name + " " + st(10).blaeh);
+    // die GESTALT (tetrapoda `kadaverGestalt` · `kadaverQuer`, Stempel `kadaverAnlegen` im Studio und am Leichnam): zahlengleich
+    // mit dem Entwurf — frisch kein Eingriff, bei 110 ADD bläht der Bauch +42 %, bei 650 ADD fällt er ein, die Haut dunkelt
+    const G0 = core.kadaverGestalt(0),
+        G1 = core.kadaverGestalt(110),
+        G2 = core.kadaverGestalt(650);
+    const q0 = core.kadaverQuer(G0, 0.38),
+        q1 = core.kadaverQuer(G1, 0.38),
+        q2 = core.kadaverQuer(G2, 0.38);
+    check("Gestalt frisch: Bauch unverändert", q0.unten === 1 && q0.breite === 1 && G0.dunkel === 0, JSON.stringify(q0));
+    check("Gestalt 110 ADD: Bauch +42 % (Probst 2020)", Math.abs(q1.unten - 1.42) < 0.02, q1.unten.toFixed(3));
+    check("Gestalt 650 ADD: eingefallen, dunkel", Math.abs(q2.unten - 0.64) < 0.01 && G2.dunkel > 0.99, q2.unten.toFixed(3) + " " + G2.dunkel.toFixed(3));
+    check("Verwesung Tag 30 (450 ADD) fortgeschritten, eingesunken", st(30).stufe === 3 && st(30).einfall > 0, st(30).name);
+    check("Verwesung Tag 50 (750 ADD) trocken", st(50).stufe === 4, st(50).name);
+    const grenze = VW.stufen.map((s) => Math.round(s * VW.skelettADD));
+    check("Stufen-Grenzen zahlengleich mit dem Rezept (Payne 1965: 35/110/300/650/1300 ADD)", grenze.join("/") === "35/110/300/650/1300", grenze.join("/"));
+    check("Blähgipfel im Band der Wildschwein-Reihe (Probst 2020: 67–144 ADD)", VW.blaeh[1] * VW.skelettADD >= 67 && VW.blaeh[1] * VW.skelettADD <= 144);
+    check("Verwesung Reste: kein Weichgewebe, keine Blähung", st(90).rest === 0 && st(90).blaeh === 0 && st(90).stufe === 5);
+    check(
+        "Umfang: frisch 1, Gipfel 1,42 bei 110 ADD, Reste eingefallen",
+        st(0).umfang === 1 && Math.abs(core.verwesung(110).umfang - 1.42) < 0.005 && st(90).umfang < 0.4,
+        [0, 110, 1350].map((a) => core.verwesung(a).umfang.toFixed(3)).join("/")
+    );
+    check("Nerv Verwesung: der Grad fällt → feuert", typeof core.verwesungHaelt(0.4, 0.2) === "string");
+    check("Nerv Verwesung: vorwärts → still", core.verwesungHaelt(0.2, 0.4) === null && core.verwesungHaelt(-1, 0) === null);
+}
 // ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
 // `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
 // (r3: 0,0005), fallend mit dem Abstand, jenseits `reichM` nichts. Bis hier trug der Kern kein Gesetz: die Tat ohne Leser

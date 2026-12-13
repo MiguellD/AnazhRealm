@@ -8975,6 +8975,226 @@
         return "rumpf";
     }
 
+    // DIE VERWESUNG EINES KADAVERS (D4/Leib, das Glied nach dem Tod): eine reine Funktion der Grad-Tage `add` (Megyesi 2005,
+    // Basis 0 °C) — zahlengleich mit dem Rezept artifacts/entwurf/zerfall (Gesetz 8): die Stufen an den Grenzen nach Payne 1965,
+    // 35/110/300/650/1300 ADD (frisch · gebläht · aktiv · fortgeschritten · trocken · Reste; das Weichgewebe ist bei 1300 ADD
+    // fort, Vass 2011: 1285), die Blähung +42 % Umfang, steigend 25–100 ADD, zusammenfallend 115–175 ADD (der Bauch öffnet;
+    // Probst 2020, Wildschwein-Reihe: Blähung 67–144 ADD, Bauch offen 160–539). Der Leib sinkt ab der aktiven Stufe
+    // ein, `rest` ist der Anteil des Weichgewebes (das Aas der Fresser). Der Zerfallsgrad d = add / skelettADD.
+    var VERWESUNG = Object.freeze({
+        skelettADD: 1300,
+        stufen: Object.freeze([35 / 1300, 110 / 1300, 300 / 1300, 650 / 1300, 1]),
+        namen: Object.freeze(["frisch", "geblaeht", "aktiv", "fortgeschritten", "trocken", "reste"]),
+        blaehGipfel: 0.42,
+        skelett: 0.1, // Prange 1979: das Skelett trägt 6–10 % der Masse eines Säugers
+        blaeh: Object.freeze([25 / 1300, 100 / 1300, 115 / 1300, 175 / 1300]),
+    });
+    function _verwGlatt(a, b, x) {
+        var t = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : x >= b ? 1 : 0;
+        return t * t * (3 - 2 * t);
+    }
+    function verwesung(add, V) {
+        V = V || VERWESUNG;
+        var d = add > 0 && isFinite(add) ? Math.min(1, add / V.skelettADD) : 0,
+            stufe = 0;
+        for (var i = 0; i < V.stufen.length; i++) if (d >= V.stufen[i]) stufe = i + 1;
+        var b = V.blaeh,
+            blaeh = V.blaehGipfel * _verwGlatt(b[0], b[1], d) * (1 - _verwGlatt(b[2], b[3], d)),
+            einfall = _verwGlatt(V.stufen[1], 1, d);
+        return {
+            d: d,
+            stufe: stufe,
+            name: V.namen[stufe],
+            blaeh: blaeh,
+            einfall: einfall,
+            rest: 1 - d,
+            // der Umfang des Rumpfs (Faktor): gebläht, dann eingefallen bis auf das Skelett (der Querschnitt folgt der Masse)
+            umfang: (1 + blaeh) * Math.sqrt(V.skelett + (1 - V.skelett) * (1 - einfall)),
+        };
+    }
+    // DER NERV DER VERWESUNG: der Zerfallsgrad eines Kadavers läuft nur vorwärts (die Grad-Tage summieren, sie fallen nie) und
+    // bleibt in [0, 1] — ein Grund bei Bruch, sonst null.
+    function verwesungHaelt(dVorher, dJetzt) {
+        if (!(dJetzt >= 0 && dJetzt <= 1)) return "Zerfallsgrad " + dJetzt + " außerhalb [0, 1]";
+        if (dVorher >= 0 && dJetzt < dVorher - 1e-9)
+            return "Zerfallsgrad fiel " + dVorher.toFixed(4) + " → " + dJetzt.toFixed(4) + " (Grad-Tage summieren nur)";
+        return null;
+    }
+    // DIE GESTALT DES KADAVERS je Stufe (D4/Leib) — zahlengleich mit dem Entwurf artifacts/entwurf/zerfall (derive, quer, die
+    // Farbe der Verwesung): Blähung des Bauchs aus `verwesung` (0,42; 25–100 ADD steigend, 115–175 fallend), Einfall bis 0,8
+    // (feucht) / 0,45 (trocken) über 110–650 ADD, am stärksten an Kopf (u 0,72–0,9) und Bauch, Fellverlust 55–220 ADD, Grün
+    // 18–60, Marmor 40–110, Dunkel 90–420 ADD (Payne 1965; Probst 2020, Wildschwein-Reihe: Blähung 67–144 ADD). feuchte ∈ [0, 1].
+    function kadaverGestalt(add, feuchte) {
+        var a = add > 0 && isFinite(add) ? add : 0,
+            g = _verwGlatt,
+            tr = 1 - g(0.25, 0.6, feuchte == null ? 0.6 : feuchte),
+            v = verwesung(a);
+        return {
+            add: a,
+            stufe: v.stufe,
+            name: v.name,
+            d: v.d,
+            rest: v.rest,
+            blaeh: v.blaeh,
+            schwund: (0.8 - 0.35 * tr) * g(110, 650, a),
+            fellVerlust: g(55, 220, a) * (1 - 0.6 * tr),
+            gruen: g(18, 60, a),
+            marmor: g(40, 110, a),
+            dunkel: g(90, 420, a),
+            insel: g(90, 420, a) * (1 - 0.7 * tr),
+        };
+    }
+    // der Querschnitt bei u (0 Steiß … 1 Kopf) als Faktor gegen den frischen Leib: Rücken, Bauch, halbe Breite (Entwurf `quer`)
+    function kadaverQuer(G, u) {
+        var bauch = Math.exp(-Math.pow((u - 0.38) / 0.17, 2)),
+            bl = 1 + G.blaeh * bauch,
+            sw = 1 - G.schwund * (0.55 * _verwGlatt(0.72, 0.9, u) + 0.45 * bauch);
+        return { oben: (0.9 + 0.1 * bl) * sw, unten: bl * sw, breite: bl * sw, bauch: bauch };
+    }
+    var _KADAVER_TON = Object.freeze({ gruen: [0.13, 0.15, 0.07], marmor: [0.05, 0.06, 0.04], dunkel: [0.42, 0.36, 0.3] });
+    // die Farbe (Entwurf `verwesung`): grün über dem Bauch, Marmor der Venen, dann das Dunkeln des ganzen Leibs; c, aus: [r, g, b]
+    function kadaverFarbe(G, bauch, venen, c, aus) {
+        var k = G.gruen * bauch * 0.7,
+            m = G.marmor * venen * 0.5,
+            T = _KADAVER_TON;
+        for (var i = 0; i < 3; i++) {
+            var x = c[i] + (T.gruen[i] - c[i]) * k;
+            x += (T.marmor[i] - x) * m;
+            aus[i] = x + (x * T.dunkel[i] - x) * G.dunkel;
+        }
+        return aus;
+    }
+    // das Netz der Venen (Entwurf: 1 − smoothstep(0,42; 0,5; |Rauschen|)), hier ein Rauschen aus Sinus-Wellen an der Ecke
+    function _kadaverVene(x, y, z) {
+        var n = 0.6 * Math.sin(x * 9.1 + Math.sin(z * 5.3) * 1.7) * Math.sin(z * 6.7 + Math.sin(y * 7.9) * 1.3);
+        return 1 - _verwGlatt(0.42, 0.5, Math.abs(n));
+    }
+    // DER STEMPEL DER GESTALT (EIN Ort je Seite: der Regler ADD des Studios tetrapoda, `_tickLeichname` der Welt): der gebackene
+    // Leib trägt die Rumpf-Stationen nicht als Knochen (Haut und Fell hängen am Wurzelknochen) — die Gestalt verformt darum je
+    // Leichnam eine eigene Kopie der Haut- und Fellgeometrie: jede Ecke am Wurzelknochen nach `kadaverQuer` (u aus der Lage
+    // zwischen Hüfte und Schulter wie im Entwurf, Hüfte u 0,15, Schulter u 0,6; die Achse je Zwanzigstel aus den Ecken selbst),
+    // jede Ecke in der Farbe nach `kadaverFarbe`. Ein Gedächtnis der Funktion: gerechnet nur, wenn G sich ändert. → G oder null
+    // (kein Leib eines Vierbeiners an der Wurzel).
+    function kadaverAnlegen(wurzel, add, feuchte) {
+        var K = wurzel.userData._kadaver;
+        if (!K) {
+            var baum = null;
+            wurzel.traverse(function (n) {
+                if (!baum && n.userData && n.userData._tierBaum) baum = n.userData._tierBaum;
+            });
+            var T = baum && baum.teile;
+            if (!T || !T.wolf) return null;
+            K = wurzel.userData._kadaver = { netze: [], key: "" };
+            wurzel.traverse(function (n) {
+                if (!n.isSkinnedMesh || !n.geometry.attributes.skinIndex) return;
+                var A = n.geometry.attributes,
+                    SI = A.skinIndex,
+                    SW = A.skinWeight,
+                    B = n.skeleton.bones,
+                    roh = typeof SI.getComponent !== "function",
+                    komp = roh
+                        ? function (a, i, k) {
+                              return a.array[i * a.itemSize + k];
+                          }
+                        : function (a, i, k) {
+                              return a.getComponent(i, k);
+                          };
+                var iW = B.indexOf(T.wolf),
+                    iH = [B.indexOf(T.legHL), B.indexOf(T.hlT), B.indexOf(T.legHR), B.indexOf(T.hrT)],
+                    iF = [B.indexOf(T.legFL), B.indexOf(T.flU), B.indexOf(T.legFR), B.indexOf(T.frU)];
+                var N = A.position.count,
+                    P0 = new Float32Array(A.position.array.length),
+                    wahl = new Uint8Array(N),
+                    zH = 0,
+                    nH = 0,
+                    zF = 0,
+                    nF = 0;
+                for (var i = 0; i < N; i++) {
+                    P0[i * 3] = A.position.getX(i);
+                    P0[i * 3 + 1] = A.position.getY(i);
+                    P0[i * 3 + 2] = A.position.getZ(i);
+                    var bi = -1,
+                        bw = -1;
+                    for (var k = 0; k < 4; k++) {
+                        var w = komp(SW, i, k);
+                        if (w > bw) (bw = w), (bi = komp(SI, i, k));
+                    }
+                    if (bi === iW) wahl[i] = 1;
+                    else if (iH.indexOf(bi) >= 0) (zH += P0[i * 3 + 2]), nH++;
+                    else if (iF.indexOf(bi) >= 0) (zF += P0[i * 3 + 2]), nF++;
+                }
+                if (!nH || !nF) return;
+                zH /= nH;
+                zF /= nF;
+                var uVon = function (z) {
+                    return Math.min(1, Math.max(0, 0.15 + (0.45 * (z - zH)) / (zF - zH)));
+                };
+                // die Achse: Mitte zwischen Rücken und Bauch je Zwanzigstel von u, aus den Ecken am Wurzelknochen
+                var NB = 20,
+                    lo = new Float32Array(NB + 1).fill(Infinity),
+                    hi = new Float32Array(NB + 1).fill(-Infinity),
+                    mitte = new Float32Array(NB + 1);
+                for (i = 0; i < N; i++) {
+                    if (!wahl[i]) continue;
+                    var b = Math.round(uVon(P0[i * 3 + 2]) * NB);
+                    lo[b] = Math.min(lo[b], P0[i * 3 + 1]);
+                    hi[b] = Math.max(hi[b], P0[i * 3 + 1]);
+                }
+                var letzte = NaN;
+                for (b = 0; b <= NB; b++) {
+                    if (lo[b] < Infinity) letzte = (lo[b] + hi[b]) / 2;
+                    mitte[b] = letzte;
+                }
+                for (b = NB; b >= 0; b--) if (!(mitte[b] === mitte[b])) mitte[b] = b < NB ? mitte[b + 1] : 0;
+                n.geometry = n.geometry.clone(); // die Kopie je Leichnam: die gebackene Geometrie des Ofens teilen alle Klone
+                var C = n.geometry.attributes.color;
+                K.netze.push({ n: n, P0: P0, C0: C ? C.array.slice() : null, cs: C ? C.itemSize : 0, wahl: wahl, uVon: uVon, mitte: mitte, NB: NB }); // prettier-ignore
+            });
+        }
+        var G = kadaverGestalt(add, feuchte);
+        var key = [G.blaeh, G.schwund, G.gruen, G.marmor, G.dunkel]
+            .map(function (x) {
+                return x.toFixed(3);
+            })
+            .join(" ");
+        if (key === K.key) return G;
+        K.key = key;
+        var c = [0, 0, 0],
+            aus = [0, 0, 0];
+        for (var j = 0; j < K.netze.length; j++) {
+            var E = K.netze[j],
+                P = E.n.geometry.attributes.position,
+                Ca = E.n.geometry.attributes.color,
+                pa = P.array;
+            for (var i2 = 0, N2 = P.count; i2 < N2; i2++) {
+                var x = E.P0[i2 * 3],
+                    y = E.P0[i2 * 3 + 1],
+                    z = E.P0[i2 * 3 + 2],
+                    u = E.uVon(z),
+                    q = kadaverQuer(G, u);
+                if (E.wahl[i2]) {
+                    var my = E.mitte[Math.round(u * E.NB)],
+                        dy = y - my;
+                    pa[i2 * 3] = x * q.breite;
+                    pa[i2 * 3 + 1] = my + dy * (dy < 0 ? q.unten : q.oben);
+                }
+                if (E.C0) {
+                    var o = i2 * E.cs;
+                    c[0] = E.C0[o];
+                    c[1] = E.C0[o + 1];
+                    c[2] = E.C0[o + 2];
+                    kadaverFarbe(G, q.bauch, _kadaverVene(x, y, z), c, aus);
+                    Ca.array[o] = aus[0];
+                    Ca.array[o + 1] = aus[1];
+                    Ca.array[o + 2] = aus[2];
+                }
+            }
+            P.needsUpdate = true;
+            if (Ca) Ca.needsUpdate = true;
+        }
+        return G;
+    }
+
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
     root.__tetrapodaCore = {
         VERSION: VERSION,
@@ -9191,5 +9411,12 @@
         augeAbstand: augeAbstand,
         augeEntdeckung: augeEntdeckung,
         augeDesLeibs: augeDesLeibs,
+        VERWESUNG: VERWESUNG,
+        verwesung: verwesung,
+        verwesungHaelt: verwesungHaelt,
+        kadaverGestalt: kadaverGestalt,
+        kadaverQuer: kadaverQuer,
+        kadaverFarbe: kadaverFarbe,
+        kadaverAnlegen: kadaverAnlegen,
     };
 })(typeof self !== "undefined" ? self : globalThis);

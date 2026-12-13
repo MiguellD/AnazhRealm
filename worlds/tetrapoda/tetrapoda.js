@@ -61,6 +61,16 @@ var wirt={M3:THREE,nowS:function(){return laborUhr;},jahr:function(){return welt
 // Leibs, tb._gang.ph), der Fußweg und der Tastgrad des Takts
 var cpgPhase=[0,0,0,0],gangS=0,gangTast=0.5,gangArtIst='stand';
 var gangWerte={tempo:0},gangRegler=null;
+// DIE VERWESUNG (D4/Leib, C294): der Regler ADD (Grad-Tage, Megyesi 2005; Stufen nach Payne 1965 35/110/300/650/1300) legt die Gestalt
+// des Kadavers aus dem Kern an den Leib — `kadaverAnlegen`, derselbe Stempel wie `_tickLeichname` der Welt (stamm/kreatur-leben.js)
+var kadaverWerte={add:Math.max(0,+(new URLSearchParams(location.search).get("add")||sessionStorage.getItem("tetrapoda.add")||0)||0)};
+function kadaverLegen(){if(!leib)return null;var G=__tetrapodaCore.kadaverAnlegen(leib,kadaverWerte.add,0.6),e=document.getElementById("kadaverWert");
+  if(e)e.textContent=kadaverWerte.add.toFixed(0)+" ADD · "+(G?G.name+" · Blähung "+G.blaeh.toFixed(2)+" · Einfall "+G.schwund.toFixed(2):"kein Vierbeiner");return G;}
+window.kadaverADD=function(v){kadaverWerte.add=Math.max(0,+v||0);sessionStorage.setItem("tetrapoda.add",String(kadaverWerte.add));
+  var s=document.getElementById("kadaverRegler");if(s)s.value=kadaverWerte.add;var G=kadaverLegen();return G&&{add:G.add,stufe:G.name,blaeh:+G.blaeh.toFixed(3),schwund:+G.schwund.toFixed(3)};};
+function kadaverReglerBauen(){var o=document.getElementById("alter");if(!o||document.getElementById("kadaverRegler"))return;var d=document.createElement("div");
+  d.innerHTML='<label title="Grad-Tage nach dem Tod: Summe max(0, T)·h/24 (Megyesi 2005)">Verwesung <span id="kadaverWert"></span><br><input id="kadaverRegler" type="range" min="0" max="1300" step="5" style="width:100%"></label>';
+  o.parentNode.insertBefore(d,o.nextSibling);var s=document.getElementById("kadaverRegler");s.value=kadaverWerte.add;s.oninput=function(){window.kadaverADD(s.value);};kadaverLegen();}
 function gangTempo(vh){gangWerte.tempo=Math.max(0,+vh||0);if(gangRegler)gangRegler.setzen({tempo:gangWerte.tempo},true);}
 // DIE RAMPE DES GANGS (tiere1 9.12., Alexander & Jayes 1983: Trab bei Fr 0,5, Galopp bei 2,5): der Leib läuft in s Sekunden der Labor-Uhr
 // von v̂ von bis v̂ bis an (Fr = v̂²), dann von vorn — die Spur zeigt Gangart (fr), Fußfall (fVL … fHR) und Gleiten über die Zeit
@@ -200,7 +210,7 @@ function leibGebaut(g){
   if(!G||!tb)throw new Error('Labor: der Ofen der Welt gießt keine Gelenk-Gestalt mit Baum (fail-closed)');
   // der neue Leib tritt an die Stelle des alten (die Kamera, die ihm folgte, bleibt bei ihm; Sonne und Grund zielen auf ihn)
   if(leib&&leib!==l){l.position.copy(leib.position);l.rotation.copy(leib.rotation);l.updateMatrixWorld(true);l.getWorldPosition(_fp);folgen(0,0);}
-  leib=l;tierBaum=tb;wolf=tb.teile.wolf;laborUhr=0;aktionTakt=0;
+  leib=l;tierBaum=tb;wolf=tb.teile.wolf;laborUhr=0;aktionTakt=0;kadaverLegen();
   var jung=__tetrapodaCore.deriveTierParams(dialsJetzt()).jungRumpf||1;leib.scale.setScalar(jung);leib.updateMatrixWorld(true);
   var nah=[],fern=G.meshes;G.nah.traverse(function(n){if(n.isMesh)nah.push(n);});
   // (das Maß in eigener Scheibe nach dem Bau: sein Guss hält den Faden nie im selben Stück wie der Ofen der Welt)
@@ -265,7 +275,7 @@ function init(){
     stufe:{ort:document.getElementById("stufen"),stufen:[0,1],auge:true,bei:function(w){stufeWahl=String(w);stufeSchalten();}},
     alter:{ort:document.getElementById("alter"),werte:alterWerte,achse:"alter",min:0,max:ALTER_BIS,step:0.05,def:ALTER_BIS,jahre:function(v){return v;},ruheMs:200,
       law:"tetrapoda JUNG_GESTALT: unter "+ALTER_BIS+" Jahren die Gestalt des Alters (Lauf und Kopf relativ zum Rumpf, das Geweih der Jahre), ab "+ALTER_BIS+" das Alttier",nachRuhe:function(){buildAnimal();}}});
-  regler=STUDIO.regler;gangRegler=STUDIO.gang.regler;alterRegler=STUDIO.alter.regler;
+  regler=STUDIO.regler;gangRegler=STUDIO.gang.regler;alterRegler=STUDIO.alter.regler;kadaverReglerBauen();
   scene=STUDIO.szene;camera=STUDIO.kamera;renderer=STUDIO.buehne.renderer;controls=STUDIO.kugel;
   STUDIO.buehne.steht.then(function(){buehneSteht=true;});
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
