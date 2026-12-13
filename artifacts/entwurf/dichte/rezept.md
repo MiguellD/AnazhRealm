@@ -39,4 +39,35 @@
 - Die Rinde liegt unter dem Foto: Moosfahnen und Flechten fehlen, und der Stammfuß hat keine echten Wurzelausläufer über der Streu.
 - Am Boden fehlen grüne Verjüngungsinseln, Bucheckern-Hüllen und Pilze. Die Streu jenseits von 16 m ist nur noch Fläche im Shader.
 
-6. **Kern in node:** `node -e "const s=require('fs').readFileSync('artifacts/entwurf/dichte/index.html','utf8');const K=new Function(s.split('// KERN-ANFANG')[1].split('// KERN-ENDE')[0]+';return{standard,lehren}')();console.log(K.lehren(K.standard()))"`. Für die Szene meldet `lehren(p)` 12 von 12 wahr.
+6. **Kern in node:** `node -e "const s=require('fs').readFileSync('artifacts/entwurf/dichte/index.html','utf8');const K=new Function(s.split('// KERN-ANFANG')[1].split('// KERN-ENDE')[0]+';return{standard,lehren}')();console.log(K.lehren(K.standard()))"`. Für die Szene meldet `lehren(p)` jetzt 15 von 15 wahr. Die Kosten liefert `K.kosten(p, naehe)`: `naehe` ist `{hoch, dreh, weit, kamera}`, die Rückgabe `{holz, laub, streu, boden, gesamt, aufrufe, sigma, einheiten}`.
+
+## 7. Dichte 2: ein Gesetzbuch für alle Arten
+
+**Die Arten sind Werte.** `ARTEN` hält Buche, Eiche, Fichte, Kiefer und Birke als Zeilen derselben Tabelle. Neuer Bau entsteht dadurch nicht. Die Werte sind Rinde, Blattform, Element- und Zweiglänge, Nadeljahrgänge, Quirl, Knick, Astbogen, Hängen und Vorhang, Zwiesel, Kronenverhältnis, Bänder für h100, G und Licht sowie Austrieb und Laubfall. `art2` und `anteil2` mischen eine zweite Art per Hash der Baum-Saat ein, ohne die Zufallsfolge zu verschieben. Daraus ist 04-bergmischwald entstanden.
+
+| Gesetz | Funktion | Formel | Quelle (Zahl) | Kosten |
+|---|---|---|---|---|
+| Gleichaltriger Bestand | `dgAusAlter(a, alter)` | Chapman-Richards Dg = Dmax·(1−e^(−k·t))^c, N aus Reineke bei sdiRel | Ertragstafel Fichte (Wiedemann 1936/42, II. Ekl.: Dg 100 J. ≈ 38 cm), Kiefer (Schwappach: 120 J. ≈ 34 cm) | 0 |
+| Pipe-Modell mit stillgelegten Röhren | `achse(…, duerr)` | Ein Totast nimmt dem Stamm kein W, seine Röhren bleiben im Holz | Shinozaki et al. 1964 | Totäste ≈ 0,3 M Holz je Fichtenbestand |
+| Totastzone | `baum()` | Totäste von 1,8 m bis zum Kronenansatz, ein Drittel abgebrochen (0,12–0,37 m), sonst (0,3+2,6r)·Höhenanteil | Astreinigung Fichte: Totäste bleiben 10–30 Jahre stehen (Burger 1939) | — |
+| Pixel-Nähe der Belaubung | `belauben()` | s = max(1, σ/(zweigL·px/m)); nah bei Element ≥ 7,8 px; fern bei s > 2,4+1,6u, stochastisch gemischt; Anzahl ∝ 1/s², sodass die Fläche erhalten bleibt | Kronenschale nach Ross 1981 (Boden 0,3) | Laub ≤ Budget − Holz − Boden |
+| Budget-Bisektion | `build()` | σ wird halbiert, bis die Vorhersage aus 15 Kronenpunkten passt; danach σ ·= √(ist/rest)·1,04, bis ≤ 9 M | — | 5–11 Aufrufe je Art |
+| Jahreslauf je Blatt | `laubAnteil`, `entfaltung` | Logistische Kurve für Austrieb und Fall; jedes Blatt hat eigene Tage; der Unterstand treibt 7–10 Tage früher aus | Augspurger 2008 (Unterstand-Vorsprung 6–13 Tage) | 0 |
+| Nadeljahrgänge | `nadelZweig()` | Belaubter Anteil = Jahrgänge/(Jahrgänge+1); Maitrieb hell an der Zweigspitze | Fichte 5–7, Kiefer 2–3 Jahrgänge (Reich et al. 1996) | 0 |
+| PAI im Jahreslauf | `derive()` | PAI = LAI·Anteil + WAI·(1−Anteil) | WAI Buche ≈ 0,7, Fichte ≈ 1,0 (Bréda 2003) | 0 |
+| Lichtfarbe unter dem Dach | `gruenLicht` | Das Grün im Unterlicht steigt mit dem PAI | Endler 1993 (forest shade, grünlich) | 0 |
+| Interzeption und Baumscheiben | `boden` (`H.krone`) | Schneetiefe = Freiland·(sKrone + (1−sKrone)·Abstand); sKrone 0,15 unter Nadel, 0,8 unter kahlem Laub | Hedstrom & Pomeroy 1998: bis 60 % des Neuschnees bleiben in Fichtenkronen | 0 (eine Vertex-Spur) |
+| Schnee auf Nadeln | Shader | Weiß auf jeder fast waagrechten Zweigfläche, ∝ uSchnee | wie oben | 0 |
+| Belichtung des Fotografen | Modul | 3,5·clamp((T_Szene/T_Kamera)^0,8, 0,15, 1,9); das Luftlicht skaliert mit 3,5/Belichtung | Ein Fichtenforst bleibt dunkel: Transmission 2–5 % gegen Buche 10 % im Sommer | 0 |
+| Streudeckung | `streuGeometrie` | Buche 1,3, Eiche 1,0, Birke 0,45 Lagen; zum Rand kleiner | Cotrufo 2000 (Zersetzung Birke ≫ Buche) | Streu ≤ 22 % des Budgets |
+
+**Kosten je Art** (Szene mit Standardblick, Budget 9 M, alle aus `kosten()`): Buche 5,84 M (vorher 8,64 M) · Eiche 3,89 M · Fichte-Plenter 7,87 M (vorher 452 M) · Kiefer 3,37 M (vorher 202 M) · Birke 3,19 M. Am teuersten ist der Tele fov 14 mit 7,97 M. Keine Adresse der Reihe überschreitet 7,97 M.
+
+**Was noch nicht geht (offen, beim Namen):**
+- **Das Dach von oben** (03, 06, 13): Die ferne Einheit bleibt ein Zweig. Eine Fläche mit Kronenspitzen fehlt. Ab etwa 40 m Höhe liest sich der Rand als Hecke. Der Schnitt dazu wäre eine Einheit „Kronenoberfläche" für s > 8, also die ganze Krone als Hülle mit Normalenrauschen.
+- Die **Kiefernkrone** liest sich laubartig. Es fehlen die Nadelpinsel an den Triebenden (eine Einheit mit 2–3 Jahrgängen als Büschel). Die Kiefernborke wirkt nah wie Maserholz.
+- `lehren` ist rot bei: Kiefer G 45,8 (Band 18–42) und Birke G 35,1 (Band 12–32) im Plenter-Standard, Eiche h100 23,5 (Band 24–38) und der Laub-Vorhersage bei Fichte (0,69) und Eiche (0,53). Den Fehler der Vorhersage fängt die Nachregel-Schleife zwar ab, sie kostet aber einen zusätzlichen Bau.
+- Der Auwald fehlt, weil Weide, Erle und Esche noch keine Zeilen in `ARTEN` haben. Hochwasser-Spülsaum und Bodenfeuchte fehlen ebenfalls.
+- Bildzeit bei geteilter GPU: 11–24 ms für Buche, bei Spitzen in Fichte und Birke bis 1 s (gemessen bei laufender fremder Welt, kein reiner Wert).
+- Die Austriebsfarbe der Birke ist zu schwach. Ein Sonnenfleck auf dem Schnee erscheint als weißes Oval.
+- **Fichte Januar gegen Buche Oktober:** 02 ist ehrlich, aber noch nicht stärker. `bild.jpg` bleibt die Buchen-Szene, neu gerechnet mit dem neuen Kern.
