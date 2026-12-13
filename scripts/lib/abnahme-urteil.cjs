@@ -112,7 +112,17 @@ function abnahmeUrteil(m, S) {
                 grund = `Ziel ${m.ziel.name} nicht im Bild (ndc ${JSON.stringify(m.ziel.ndc)})`;
             rot.push({ feld: s.feld, grund });
         }
+    // DAS AUGE ÜBER DEM BODEN (A112, ausgabe-aufnahme `augeBoden`): ein Auge unter der obersten Fläche, das im Fest steht (keine
+    // Höhle), oder unter dem gezeichneten Wasser zeigt die Welt von unten — ROT mit der Zahl, in jedem Satz. Schwelle 0 m: das Auge
+    // eines Stehenden liegt 1,43–1,74 m über dem Boden (DIN 33402-2, Augenhöhe stehend P5 Frau 1 430 mm … P95 Mann 1 735 mm); bis A112 nahmen zwei
+    // Bilder 88 m unter dem Gelände GRÜN ab
+    const a = m && m.pose;
+    if (a && Number.isFinite(a.augeUeberBoden) && a.augeUeberBoden < 0 && a.imFels !== false)
+        rot.push({ feld: "pose.augeUeberBoden", grund: `Auge ${(-a.augeUeberBoden).toFixed(1)} m unter dem Boden (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}, Boden bei y ${a.boden} ${a.bodenQuelle || ""}) — das Bild zeigt die Welt von unten` }); // prettier-ignore
+    if (a && Number.isFinite(a.unterWasser) && a.unterWasser > 0)
+        rot.push({ feld: "pose.unterWasser", grund: `Auge ${a.unterWasser.toFixed(1)} m unter dem Wasser (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}) — das Bild zeigt den Grund durch den Spiegel` }); // prettier-ignore
     const t = [];
+    if (a && "augeUeberBoden" in a) t.push(a.augeUeberBoden == null ? "Auge über dem Boden ungemessen" : `Auge ${a.augeUeberBoden} m über dem Boden${a.augeUeberBoden < 0 && a.imFels === false ? " (Höhle: Luft am Auge)" : ""}`); // prettier-ignore
     if (m?.sicht)
         t.push(
             `Sicht ${pct(m.sicht.deckung)}${m.sicht.taeter && Object.keys(m.sicht.taeter).length ? ` (${namen(m.sicht.taeter)})` : ""}`
