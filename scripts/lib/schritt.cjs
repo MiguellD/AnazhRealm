@@ -228,10 +228,12 @@ function geraetKachel(G, seit, jetzt, mutante = null) {
         ["p95", Number.isFinite(w.p95) ? `${Math.round(w.p95)} ms` : "–"],
         ["Landung", L && Number.isFinite(L.um) ? `${L.name} vor ${min(jetzt - L.um)} min` : "–"],
         ["rot", rote.length ? rote.join(" · ") : "–"],
+        // (platz3, A101) die Last: frei, GPU gesamt und ihr erster Täter — rot, wenn der Nerv der GPU-Last feuert (scripts/lib/raum-halter.cjs gpuNerv)
+        ["Last", lastZelle(G.last)],
         // „gehört“ nur, wenn es schweigt (ISA-101: das Normale schweigt — und die Tafel entsteht nicht in jedem Takt neu)
         ...(roh.offline ? [["gehört", `vor ${min(jetzt - stimme)} min`]] : roh.stand ? [["Stand", `vor ${min(jetzt - standUm)} min`]] : []),
     ].map(([k, v]) => [k, String(v).slice(0, 40)]);
-    const rot = [dk != null && n < dk && !G.drossel ? 0 : -1, w.folge === "ROT" ? 1 : -1, Number.isFinite(w.p95) && w.p95 > 33 ? 2 : -1, rote.length ? 4 : -1, roh.offline ? 5 : -1].filter((i) => i >= 0); // prettier-ignore
+    const rot = [dk != null && n < dk && !G.drossel ? 0 : -1, w.folge === "ROT" ? 1 : -1, Number.isFinite(w.p95) && w.p95 > 33 ? 2 : -1, rote.length ? 4 : -1, G.last && require("./raum-halter.cjs").gpuNerv(w, G.last) ? 5 : -1, roh.offline ? 6 : -1].filter((i) => i >= 0); // prettier-ignore
     const k = { name: G.name, stufe, anlass, zeilen, rot, um: Math.max(stimme, jung), mass: M, frischMs: KACHEL.frischMs };
     const nerv = standSchweigtHaelt(G, k, jetzt);
     return nerv ? { ...k, nerv } : k;
@@ -361,12 +363,33 @@ function kachelImBaum(schritte, baumUm, jetzt) {
 // und letztes Lebenszeichen, die jüngste Landung (`beendet` mit Kopf). DAS LEBENSZEICHEN IST DAS JÜNGERE (tuer8; Schöpfer 8.12.: der
 // OMEN-Block „still — kein Macher regt sich seit 6 min“, während recherche1 und leistung2 dort Schritte setzten): `kachel.um` ist die
 // Regung, die die Tür sah; `aktivUm` die jüngste Regung, die der Wächter im Baum, an der Tür und im Studio sah — es zählt die jüngere
+// (platz3, A101; rein) die Zelle „Last“ der Kachel: „3,2 GB frei · GPU 53 % chrome …“ oder „–“
+function lastZelle(l) {
+    if (!l || typeof l !== "object") return "–";
+    if (l.fehler) return `nicht lesbar: ${l.fehler}`;
+    const t = (l.top || [])[0];
+    const frei = Number.isFinite(l.frei) ? `frei ${(l.frei / 1024).toFixed(1).replace(".", ",")} GB` : "";
+    // der Täter in 40 Zeichen: das Profil der Welt ohne „chrome gpu-process anazh-“ und ohne sein Zufalls-Suffix (mkdtemp, 6 Zeichen)
+    const gpu = Number.isFinite(l.gpu) ? `GPU ${l.gpu} %${t ? ` ${String(t[0]).replace(/^chrome gpu-process (anazh-)?/, "").replace(/-[A-Za-z0-9]{6}$/, "")}` : ""}` : "";
+    return [frei, gpu].filter(Boolean).join(" · ") || "–";
+}
+// (platz3, A101; rein) die Last aus dem Stand: nur Zahlen, ≤ 3 Täter [Name ≤ 70, %, Art ≤ 12], ein Fehler ≤ 80
+function lastAusStand(l) {
+    const z = (v) => (Number.isFinite(v) ? v : null);
+    if (l.fehler) return { um: z(l.um), fehler: String(l.fehler).slice(0, 80) };
+    const o = { um: z(l.um) };
+    for (const k of ["frei", "gesamt", "kern", "welt", "agenten", "geteilt", "gpu"]) o[k] = z(l[k]);
+    o.top = (Array.isArray(l.top) ? l.top : []).slice(0, 3).filter((t) => Array.isArray(t)).map((t) => [String(t[0] || "?").slice(0, 70), z(t[1]) ?? 0, String(t[2] || "").slice(0, 12)]); // prettier-ignore
+    return o;
+}
 function geraetAusStand(s) {
     const L = (Array.isArray(s.beendet) ? s.beendet : []).filter((e) => e && e.grund === "beendet" && Number.isFinite(e.um)).sort((a, b) => b.um - a.um)[0]; // prettier-ignore
     const h = s.haushalt && typeof s.haushalt === "object" ? s.haushalt : null;
     return {
         haushalt: h ? { laufend: h.laufend, ...(Number.isInteger(h.deckel) ? { deckel: h.deckel } : {}) } : null,
-        welt: s.welt && typeof s.welt === "object" ? { folge: s.welt.folge === "ROT" ? "ROT" : s.welt.folge === "GRÜN" ? "GRÜN" : null, p95: Number.isFinite(s.welt.p95) ? s.welt.p95 : null } : null, // prettier-ignore
+        welt: s.welt && typeof s.welt === "object" ? { folge: s.welt.folge === "ROT" ? "ROT" : s.welt.folge === "GRÜN" ? "GRÜN" : null, p95: Number.isFinite(s.welt.p95) ? s.welt.p95 : null, ...(Number.isFinite(s.welt.ms) ? { ms: s.welt.ms } : {}), ...(Number.isFinite(s.welt.tris) ? { tris: s.welt.tris } : {}), ...(Number.isFinite(s.welt.ungenannt) ? { ungenannt: s.welt.ungenannt } : {}) } : null, // prettier-ignore
+        // (platz3, A101) DIE LAST DES GERÄTS — Speicher und GPU je Prozess mit Täter, wie der Wächter sie liest (scripts/lib/raum-halter.cjs ramKurz)
+        ...(s.last && typeof s.last === "object" ? { last: lastAusStand(s.last) } : {}),
         arbeiter: (Array.isArray(s.arbeiter) ? s.arbeiter : []).slice(0, 16).map((a) => { const k = a && a.schritt && a.schritt.kachel; return { name: String((a && a.name) || "?").slice(0, 40), stufe: k ? k.stufe : null, um: Math.max((k && k.um) || 0, (a && a.aktivUm) || 0) }; }), // prettier-ignore
         landung: L ? { name: String(L.name).slice(0, 30), kopf: L.kopf || null, um: L.um } : null,
         ...(Number.isFinite(s.mass) ? { mass: s.mass } : {}),
@@ -3447,6 +3470,11 @@ function schrittSelbsttest() {
     const gw = geraetWort(g2, "OMEN");
     const gw3 = geraetWort(g3, "RADEON");
     if (g1.stufe !== "klein" || g2.stufe !== "rot" || g2.zeilen.map((z) => z[1]).slice(0, 5).join("|") !== "2/3|GRÜN|41 ms|werk15 vor 23 min|a2" || JSON.stringify(g2.rot) !== "[0,2,4]") f.push(`die Geräte-Kachel unter Deckel: ${g1.stufe} · ${JSON.stringify(g2)}`); // prettier-ignore
+    // (platz3, A101) die Last der OMEN aus ihrem Stand: 84 ms bei 0,63 M Dreiecken → die Zelle nennt GPU und Täter, rot; bei 20 ms still
+    const sO = { welt: { folge: "GRÜN", p95: 90, ms: 84, tris: 630000, ungenannt: 28.9 }, last: { um: t, frei: 3277, gesamt: 16000, gpu: 61, top: [["chrome gpu-process anazh-4851-omen-Ab3dEf", 58, "3D"], ["dwm", 3, "3D"]], boese: "x".repeat(900) } }; // prettier-ignore
+    const gO = geraetKachel({ name: "OMEN", gehoert: t, ...geraetAusStand(sO) }, {}, t);
+    const gS = geraetKachel({ name: "OMEN", gehoert: t, ...geraetAusStand({ ...sO, welt: { ...sO.welt, ms: 20, p95: 20 } }) }, {}, t);
+    if (!/^frei 3,2 GB · GPU 61 % 4851-omen$/.test((gO.zeilen.find((z) => z[0] === "Last") || [])[1]) || !gO.rot.includes(5) || gS.rot.includes(5) || "boese" in geraetAusStand(sO).last) f.push(`die Last der Kachel: ${JSON.stringify([gO.zeilen, gO.rot, gS.rot])}`); // prettier-ignore
     if (g3.anlass.map((a) => `${a.art} ${a.stufe}`).join() !== "offline rot,still rot" || g4.stufe !== "klein") f.push(`offline und still: ${JSON.stringify(g3.anlass)} · ${g4.stufe}`); // prettier-ignore
     if (gw.length !== 1 || geraetWort(g2, "RADEON").length || gw[0].an.join() !== "koordinator@OMEN" || !/^GERÄT OMEN ROT — unter Deckel seit 11 min · Macher 2\/3 · Folge GRÜN/.test(gw[0].text) || gw[0].um !== t + KACHEL.rotMs || gw3.length !== 1 || !/^GERÄT OMEN ROT — offline/.test(gw3[0].text) || geraetWort(geraetKachel(G0(t + 12 * 60e3), { deckel: t }, t + 12 * 60e3), "OMEN")[0].um !== gw[0].um) f.push(`das Wort des roten Geräts: ${JSON.stringify([gw, gw3])}`); // prettier-ignore
     const g5 = geraetKachel(G0(t + 11 * 60e3, { drossel: "Haushalt 91 % · Reset 22:40" }), { deckel: t }, t + 11 * 60e3);
