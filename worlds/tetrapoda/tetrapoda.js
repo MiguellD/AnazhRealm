@@ -61,16 +61,21 @@ var wirt={M3:THREE,nowS:function(){return laborUhr;},jahr:function(){return welt
 // Leibs, tb._gang.ph), der Fußweg und der Tastgrad des Takts
 var cpgPhase=[0,0,0,0],gangS=0,gangTast=0.5,gangArtIst='stand';
 var gangWerte={tempo:0},gangRegler=null;
-// DIE VERWESUNG (D4/Leib, C294): der Regler ADD (Grad-Tage, Megyesi 2005; Stufen nach Payne 1965 35/110/300/650/1300) legt die Gestalt
-// des Kadavers aus dem Kern an den Leib — `kadaverAnlegen`, derselbe Stempel wie `_tickLeichname` der Welt (stamm/kreatur-leben.js)
-var kadaverWerte={add:Math.max(0,+(new URLSearchParams(location.search).get("add")||sessionStorage.getItem("tetrapoda.add")||0)||0)};
-function kadaverLegen(){if(!leib)return null;var G=__tetrapodaCore.kadaverAnlegen(leib,kadaverWerte.add,0.6),e=document.getElementById("kadaverWert");
-  if(e)e.textContent=kadaverWerte.add.toFixed(0)+" ADD · "+(G?G.name+" · Blähung "+G.blaeh.toFixed(2)+" · Einfall "+G.schwund.toFixed(2):"kein Vierbeiner");return G;}
-window.kadaverADD=function(v){kadaverWerte.add=Math.max(0,+v||0);sessionStorage.setItem("tetrapoda.add",String(kadaverWerte.add));
-  var s=document.getElementById("kadaverRegler");if(s)s.value=kadaverWerte.add;var G=kadaverLegen();return G&&{add:G.add,stufe:G.name,blaeh:+G.blaeh.toFixed(3),schwund:+G.schwund.toFixed(3)};};
-function kadaverReglerBauen(){var o=document.getElementById("alter");if(!o||document.getElementById("kadaverRegler"))return;var d=document.createElement("div");
-  d.innerHTML='<label title="Grad-Tage nach dem Tod: Summe max(0, T)·h/24 (Megyesi 2005)">Verwesung <span id="kadaverWert"></span><br><input id="kadaverRegler" type="range" min="0" max="1300" step="5" style="width:100%"></label>';
-  o.parentNode.insertBefore(d,o.nextSibling);var s=document.getElementById("kadaverRegler");s.value=kadaverWerte.add;s.oninput=function(){window.kadaverADD(s.value);};kadaverLegen();}
+// DIE VERWESUNG (D4/Leib, einbauer2 13.12.): der Regler ADD (Grad-Tage, Megyesi 2005; Stufen nach Payne 1965 35/110/300/650/1300) und
+// die Gattung zeigen den GEFALLENEN Leib aus dem Gesetzbuch des Zerfalls (tetrapoda-core ZERFALL — der Entwurf artifacts/entwurf/zerfall
+// zahlengleich: Leib, Fell, Verwesung, Eier, Maden, Fliegen, Waldboden) auf seiner Bühne (kadaver.js). Gefallen: der Stempel des
+// Kadavers auf dem stehenden gebackenen Leib im Studio (kadaverAnlegen trägt nur noch die Welt, bis der Faden dort den Leib des
+// Zerfalls legt). Ohne Griff (Regler, ?add=) zeigt das Studio den lebenden Leib.
+var kadaverWerte={add:+(new URLSearchParams(location.search).get("add")||NaN),gattung:new URLSearchParams(location.search).get("kadaver")||"wildschwein"};
+function kadaverLegen(){if(!(kadaverWerte.add>=0)||!window.kadaverBuehne)return null;var e=document.getElementById("kadaverWert");
+  return window.kadaverBuehne({add:kadaverWerte.add,gattung:kadaverWerte.gattung}).then(function(r){if(e)e.textContent=r.ADD.toFixed(0)+" ADD · "+r.gattung+" · "+r.stufe+" · Eier "+r.eier+" · Maden "+r.maden+" · Fliegen "+r.fliegen;return r;});}
+window.kadaverADD=function(v,gattung){kadaverWerte.add=Math.max(0,+v||0);if(gattung)kadaverWerte.gattung=gattung;
+  var s=document.getElementById("kadaverRegler");if(s)s.value=kadaverWerte.add;return kadaverLegen();};
+function kadaverReglerBauen(){var o=document.getElementById("alter");if(!o||document.getElementById("kadaverRegler"))return;var d=document.createElement("div"),K=__tetrapodaCore.GATTUNGEN;
+  var opt=Object.keys(K).filter(function(k){return !K[k].zug;}).map(function(k){return '<option'+(k===kadaverWerte.gattung?' selected':'')+'>'+k+'</option>';}).join('');
+  d.innerHTML='<label title="Grad-Tage nach dem Tod: Summe max(0, T)·h/24 (Megyesi 2005)">Verwesung <select id="kadaverGattung">'+opt+'</select> <span id="kadaverWert"></span><br><input id="kadaverRegler" type="range" min="0" max="1300" step="5" style="width:100%"></label>';
+  o.parentNode.insertBefore(d,o.nextSibling);var s=document.getElementById("kadaverRegler"),g=document.getElementById("kadaverGattung");s.value=kadaverWerte.add>=0?kadaverWerte.add:0;
+  s.onchange=function(){window.kadaverADD(s.value);};g.onchange=function(){window.kadaverADD(s.value,g.value);};}
 function gangTempo(vh){gangWerte.tempo=Math.max(0,+vh||0);if(gangRegler)gangRegler.setzen({tempo:gangWerte.tempo},true);}
 // DIE RAMPE DES GANGS (tiere1 9.12., Alexander & Jayes 1983: Trab bei Fr 0,5, Galopp bei 2,5): der Leib läuft in s Sekunden der Labor-Uhr
 // von v̂ von bis v̂ bis an (Fr = v̂²), dann von vorn — die Spur zeigt Gangart (fr), Fußfall (fVL … fHR) und Gleiten über die Zeit
