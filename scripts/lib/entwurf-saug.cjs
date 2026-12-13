@@ -1546,8 +1546,11 @@ function buehneZahlen(code) {
     const lichter = [...code.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*new\s+THREE\.DirectionalLight\(\s*[^,)]*,\s*([\d.]+)/g)].map((m) => ({ name: m[1], staerke: +m[2] }));
     const fuehrung = lichter.slice().sort((a, b) => b.staerke - a.staerke)[0];
     const fov = (code.match(/PerspectiveCamera\(\s*([\d.]+)/) || [])[1];
-    const cam = (camVar && zahl3(code.match(new RegExp("\\b" + camVar + "\\.position\\.set" + N3)))) || zahl3(code.match(new RegExp("\\bCAM_(?:BASE|POS)\\w*" + V + N3)));
-    const ziel = zahl3(code.match(new RegExp("(?:\\b" + (camVar || "camera") + "\\.lookAt|target\\.set|\\btarget" + V + "|\\bCAM_(?:LOOK|ZIEL|TARGET)\\w*" + V + ")" + N3))) || [0, 0, 0];
+    // (A102) auch die Kamera-Tafel der Seite: `KAM = { pos: new THREE.Vector3(…), ziel: new THREE.Vector3(…) }` (zerfall) — die Adresse des Blicks
+    const T = "\\s*:\\s*new\\s+(?:THREE\\.)?(?:V3|Vector3)";
+    const tafel = code.match(/\b(?:KAM|CAM|KAMERA)\w*\s*=\s*\{[^}]*\}/);
+    const cam = (camVar && zahl3(code.match(new RegExp("\\b" + camVar + "\\.position\\.set" + N3)))) || zahl3(code.match(new RegExp("\\bCAM_(?:BASE|POS)\\w*" + V + N3))) || (tafel && zahl3(tafel[0].match(new RegExp("\\b(?:pos|ort|position)" + T + N3)))); // prettier-ignore
+    const ziel = zahl3(code.match(new RegExp("(?:\\b" + (camVar || "camera") + "\\.lookAt|target\\.set|\\btarget" + V + "|\\bCAM_(?:LOOK|ZIEL|TARGET)\\w*" + V + ")" + N3))) || (tafel && zahl3(tafel[0].match(new RegExp("\\b(?:ziel|target|look)" + T + N3)))) || [0, 0, 0]; // prettier-ignore
     const sunPos = fuehrung ? zahl3(code.match(new RegExp("\\b" + fuehrung.name + "\\.position\\.set" + N3))) : null;
     const sunDir = sunPos ? null : zahl3(code.match(new RegExp("\\b(?:SUN|SONNE)_?(?:DIR|RICHTUNG)?\\w*" + V + N3, "i")));
     const sun = sunPos || sunDir;
@@ -2230,10 +2233,23 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "export async function bauer(wirt) {",
         "const __stumm = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : __stumm), apply: () => __stumm, construct: () => __stumm, set: () => true }); // prettier-ignore",
         "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __stumm; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene }); // prettier-ignore",
+        "const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore",
+        "// DIE NÄHE (Kosten je Nähe aus dem Kern): wirt.naehe (Pixel, die das Werk am Schirm des Wirts füllt) geht als Adresse `naehe` an die",
+        "// Seite; ohne sie misst die Seite an IHRER Kamera auf dem Schirm des Wirts — der stumme Renderer trägt dessen Maß, nie 0 (zerfall:",
+        "// naeheJetzt() las domElement.height = 0 → build(p, 0), die gröbste Stufe, 48 532 Dreiecke, der Streifen des Kleids zerfiel im Gitter)",
+        "const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {} }; // prettier-ignore",
+        "const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : __stumm[k]) });",
+        "if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
         "const gruppe = new __THREE.Group();",
-        "for (const s of __szenen) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);",
+        "// das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m",
+        "// für PMREMGenerator.fromScene; sie im Werk blähte die Kiste auf 36 m, das Studio rahmte eine Kugel statt des Leichnams)",
+        "for (const s of __szenen.slice(0, 1)) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore",
         "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "// DIE SICHT DER ADRESSE: die Kamera der Seite (Ort, Blick, Öffnung), wie der Entwurf sich selbst zeigt — das Ziel ist der Punkt",
+        "// ihrer Achse, der dem Mittelpunkt des Werks am nächsten liegt; das Studio rahmt das Werk dort (studioSeiteDesWerks)",
+        "const __k0 = __kameras[__kameras.length - 1];",
+        "if (__k0) { __k0.updateMatrixWorld(true); const b = new __THREE.Box3().setFromObject(gruppe), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = __k0.getWorldDirection(new __THREE.Vector3()), z = __k0.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(__k0.position).dot(d))); gruppe.userData.sicht = { ort: __k0.position.toArray(), ziel: z.toArray(), fov: __k0.fov }; } // prettier-ignore",
         "return { gruppe, fenster };",
         "}",
         "// DIE BÜHNE: die Seite auf dem Renderer des Wirts (Licht, Kamera, Linse wie im Entwurf) → ihr Fenster (z. B. fenster." + ns + ")",
@@ -2570,6 +2586,9 @@ function selbsttest() {
     // A71: die ganze Bühne als Zahl — Pose, Sonne relativ, Lücken
     const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
     pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));
+    // A102: die Kamera-Tafel der Seite (zerfall) — KAM = { pos, ziel } trägt die Adresse des Blicks, ohne position.set
+    const kamTafel = bz("const camera = new THREE.PerspectiveCamera(27, 1, 0.05, 20);\nconst KAM = { pos: new THREE.Vector3(0.05, 0.66, 0.31), ziel: new THREE.Vector3(0.01, 0.02, 0.01) };");
+    pruef("Bühne: Kamera-Tafel KAM { pos, ziel } → az 7,6 el 64,9 fov 27", kamTafel.kamera && Math.abs(kamTafel.kamera.az - 7.6) < 0.3 && Math.abs(kamTafel.kamera.el - 64.9) < 0.5 && kamTafel.kamera.fov === 27, JSON.stringify(kamTafel.kamera)); // prettier-ignore
     const auz = bz("const camera=new THREE.PerspectiveCamera(34,1,0.1,99);camera.position.set(7.5,4.5,10.5);\noc.target.set(0,1.4,0);\nscene.fog=new THREE.Fog(0xffffff,10,90);\nscene.background=new THREE.Color(0x808080);\nconst s=new THREE.DirectionalLight(0xffffff,2);s.position.set(0,9,-9);\nconst h=new THREE.HemisphereLight(0xffffff,0x444444,1);");
     pruef("Bühne: target.set, az 35,5 el 13,5, Nebel + Nebenlichter als Lücke, Grund-L* 54", auz.kamera && Math.abs(auz.kamera.az - 35.5) < 0.3 && Math.abs(auz.kamera.el - 13.5) < 0.3 && auz.luecken.includes("Nebel 10–90 m") && auz.luecken.some((l) => /^Nebenlichter 1 \(Himmel 1/.test(l)) &&Math.abs(auz.grundL - 53.6) < 1, JSON.stringify([auz.kamera, auz.luecken, auz.grundL]));
     const si = buehneSicht(auz, "aufzug");
