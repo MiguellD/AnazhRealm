@@ -1034,79 +1034,121 @@ function messerGriff(g) {
     return m ? { art: "beleg", rev: m[1] || null, datei: m[2].replace(/\\/g, "/") } : null;
 }
 // (rein; werkzeug2 13.12., Schlange A91) DER BLINDE BEOBACHTER DER EPOCHE (mensch.fahrzeug.gestalt#2, Richter „Epoche ± 1 Jh. ≥ 70 %“;
-// Wort blind_epoche_jh_pct): der Beobachter kennt die Antwort nicht — er sieht nur die Gestalt einer Probe (die Maße der Kern-Form
-// `epocheForm`: Länge, Dach, Rad, Boden, Radstand ÷ Länge, Gürtel ÷ Dach) und nennt das Jahr des nächsten Prototyps (der Grund-Wagen
-// ohne Gattung je Jahr der Achse und der Garage); richtig ist, was ± 100 a am wahren Jahr liegt, der Zufall ist der Anteil der
-// Kandidaten in diesem Fenster. Die Proben sind die Gattungen MIT Zeit-Stufe (ohne Rumpf und Einspur) — „Gestalt je Epoche eigen“
-// heißt: die Zeit trägt über die Gattung hinweg. Band: Lee, Efros, Hebert 2013 (ICCV, CarDb 1920er–1990er: Fehler im Mittel 8,56 a)
+// Wort blind_epoche_jh_pct): der Beobachter kennt die Antwort nicht — er sieht nur den gebauten UMRISS einer Probe (die Seitenansicht
+// des Baus, vehicle-core `seitenSilhouette`, gelesen mit den MASSEN des Bildes: Streckung L/H, Oberlinie und Füllung je Zehntel der
+// Länge, referenz-bogen `masse`) und nennt das Jahr des nächsten DATIERTEN VORBILDS (die Maß-Hüllen der Museen und Hersteller,
+// vehicle-core `huellenDatiert`: Berline 1740 … F-150 2024 — nie die Kern-Form: ein Prototyp aus demselben Kern misst dessen
+// Eindeutigkeit, nicht das Wort); richtig ist, was ± 100 a am wahren Jahr liegt, der Zufall ist der Anteil der Vorbilder in diesem
+// Fenster. Die Proben sind die Gattungen MIT Zeit-Stufe (ohne Rumpf und Einspur) je Jahr der Achse und der Garage, das ein Vorbild
+// im Fenster hat (die übrigen Jahre stehen beim Namen: `ohneVorbild`). Band: Lee, Efros, Hebert 2013 (ICCV, CarDb 1920er–1990er:
+// Fehler im Mittel 8,56 a) — `fehlerA` ist derselbe mittlere Fehler in Jahren
 const EPOCHE_FENSTER = 100;
 const EPOCHE_GARAGE = [1923, 1959, 1969, 2024]; // die Jahre der Garage (worlds/garage/garage.js `jahrDerEpoche`)
-function epocheMerkmale(Q) {
-    const ln = (x) => Math.log(Math.max(1e-3, +x));
-    const L = Q.radstand + Q.ueberhangV + Q.ueberhangH;
-    const m = [ln(L), ln(Q.dach), ln(2 * Q.radR), ln(Q.fahrhoehe + 0.05), Q.radstand / L, Q.guertel / Q.dach];
-    return m.every(Number.isFinite) ? m : null;
+const EPOCHE_ZELLE = 0.04; // m, das Raster des Umrisses (ein Zehntel eines 3,4-m-Wagens trägt 8 Spalten)
+let _epocheKern = null;
+// ein Raster (y nach oben, Zeile j · W) → [Merkmale, Merkmale gespiegelt] mit Merkmale = [ln L/H, Oberlinie × 10, Füllung × 10] — der
+// Beobachter weiß nicht, wo vorn ist; null ohne Umriss
+function epocheUmrissMerkmale(R, W, H) {
+    const m = new Uint8Array(W * H), s = new Uint8Array(W * H); // prettier-ignore
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (R[j * W + i]) (m[(H - 1 - j) * W + i] = 1), (s[(H - 1 - j) * W + W - 1 - i] = 1); // prettier-ignore
+    const K = _epocheKern || (_epocheKern = require("./referenz-bogen.cjs").KERN());
+    const f = (x) => { const M = K.masse(x, W, H); return M && [Math.log(M.streckung), ...M.ober, ...M.fuell]; }; // prettier-ignore
+    const a = f(m);
+    return a ? [a, f(s)] : null;
 }
-// prototypen [{jahr, m}] · proben [{name, jahr, m}] → {wert %, zufall %, n, richtig, falsch [[name, jahr, gesehen]]}; Mutante „Epoche
-// vertauscht“: der Beobachter liest das Jahr der Probe statt ihrer Gestalt (er kennt die Antwort — kein Blindpaar mehr)
-function epocheBlind(prototypen, proben, mutante = null) {
-    let richtig = 0, zufall = 0; // prettier-ignore
-    const falsch = [];
+// die Maß-Hülle eines Vorbilds als Raster derselben Zelle (y nach oben)
+function epocheHuelleRaster(VC, V, Z) {
+    const W = Math.ceil(V.L / Z) + 1, H = Math.ceil((1.1 * V.H) / Z) + 1; // prettier-ignore
+    const R = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (VC.huelleInnen(V, (i + 0.5) * Z, (j + 0.5) * Z)) R[j * W + i] = 1; // prettier-ignore
+    return { R, W, H };
+}
+// prototypen [{jahr, m}] · proben [{name, jahr, m: Merkmale | [Merkmale, gespiegelt]}] → {wert %, zufall %, fehlerA (mittlerer Fehler
+// in Jahren), n, richtig, falsch [[name, jahr, gesehen]], gesehen [[jahr, gesehen]]}
+function epocheBlind(prototypen, proben) {
+    let richtig = 0, zufall = 0, fehler = 0; // prettier-ignore
+    const falsch = [], gesehen = []; // prettier-ignore
     for (const p of proben) {
+        const vs = Array.isArray(p.m[0]) ? p.m : [p.m];
         let best = null, bd = Infinity; // prettier-ignore
-        for (const q of prototypen) {
-            const d = mutante === "Epoche vertauscht" ? Math.abs(q.jahr - p.jahr) : q.m.reduce((s, x, i) => s + (x - p.m[i]) ** 2, 0);
-            if (d < bd) [best, bd] = [q, d];
-        }
+        for (const q of prototypen)
+            for (const v of vs) {
+                const d = q.m.reduce((s, x, i) => s + (x - v[i]) ** 2, 0);
+                if (d < bd) [best, bd] = [q, d];
+            }
+        gesehen.push([p.jahr, best && best.jahr]);
+        if (best) fehler += Math.abs(best.jahr - p.jahr);
         if (best && Math.abs(best.jahr - p.jahr) <= EPOCHE_FENSTER) richtig++;
         else falsch.push([p.name, p.jahr, best && best.jahr]);
         zufall += prototypen.filter((q) => Math.abs(q.jahr - p.jahr) <= EPOCHE_FENSTER).length / Math.max(1, prototypen.length);
     }
     const n = proben.length;
     const pct = (x) => (n ? Math.round((1000 * x) / n) / 10 : null);
-    return { wert: pct(richtig), zufall: pct(zufall), n, richtig, falsch };
+    return { wert: pct(richtig), zufall: pct(zufall), fehlerA: n ? Math.round(fehler / n) : null, n, richtig, falsch, gesehen };
 }
-// DER NERV (Ratsche, O(1) auf Werten, die der Beobachter ohnehin rechnet): der Grund-Wagen, als Probe seines eigenen Jahrs gelesen,
-// MUSS in seinem Fenster erkannt werden — sonst trägt die Kern-Form die Zeit nicht (alle Jahre gleich) oder das Jahr der Probe ist
-// vertauscht → der Satz des Bruchs (Ort, Jahr → gesehen, Schwelle, Täter) oder null
+// DER NERV (Ratsche, O(1) auf Werten, die der Beobachter ohnehin rechnet): die Proben des frühesten und des spätesten Jahrs MÜSSEN im
+// Median in ihrem Fenster gelesen werden — sonst trägt der gebaute Umriss die Zeit nicht (alle Jahre gleich) oder das Jahr der
+// Probe ist vertauscht → der Satz des Bruchs (Ort, Jahr → gesehen, Schwelle, Täter) oder null
 function epocheBlindHaelt(jahr, gesehen) {
     if (Number.isFinite(gesehen) && Math.abs(gesehen - jahr) <= EPOCHE_FENSTER) return null;
-    return `NERV epocheBlindHaelt: der Grund-Wagen ${jahr} liest als ${gesehen} (Schwelle ± ${EPOCHE_FENSTER} a, Lee 2013: 8,56 a) · Täter vehicle-core.js epocheForm oder das Jahr der Probe`; // prettier-ignore
+    return `NERV epocheBlindHaelt: die Proben ${jahr} lesen im Median als ${gesehen} (Schwelle ± ${EPOCHE_FENSTER} a, Lee 2013: 8,56 a) · Täter vehicle-core.js buildInstance (der Umriss der Epoche) oder das Jahr der Probe`; // prettier-ignore
 }
-// DER MESSER an der Kern-Form (VC = vehicle-core in node) → {wert, zufall, n, richtig, falsch, bruch, je}
-function epocheBlindMessen(VC, mutante = null) {
-    const P0 = Object.assign({}, VC.DEFAULT_P, VC.BASE_P);
-    const jahre = [...new Set([...VC.EPOCHE_GESETZ.filter((E) => !E.zwischen && Number.isFinite(E.jahr)).map((E) => E.jahr), ...EPOCHE_GARAGE])].sort((a, b) => a - b); // prettier-ignore
-    const form = (pre, j) => epocheMerkmale(VC.epocheForm(Object.assign({}, P0, pre && pre.s, pre && pre.fx, { epoche: VC.epocheAusJahr(j) })));
-    const prototypen = jahre.map((jahr) => ({ jahr, m: form(null, jahr) })).filter((q) => q.m);
+// die Prototypen (die datierten Hüllen) und die Proben (der gebaute Umriss je Gattung und Jahr, Stufe 1 des Baus; VC = vehicle-core
+// in node) → {prototypen, proben, ohneVorbild}
+function epocheProben(VC) {
+    const prototypen = [];
+    for (const d of VC.huellenDatiert()) {
+        const H = epocheHuelleRaster(VC, d.V, EPOCHE_ZELLE);
+        const m = epocheUmrissMerkmale(H.R, H.W, H.H);
+        if (m) prototypen.push({ jahr: d.jahr, ort: d.ort, m: m[0] });
+    }
+    const jahre = [...new Set([...VC.EPOCHE_GESETZ.filter((E) => Number.isFinite(E.jahr)).map((E) => E.jahr), ...EPOCHE_GARAGE])].sort((a, b) => a - b); // prettier-ignore
+    const mit = jahre.filter((j) => prototypen.some((q) => Math.abs(q.jahr - j) <= EPOCHE_FENSTER));
     const ohne = new Set(VC.OHNE_ZEIT || []);
     const proben = [];
     for (const [name, pre] of Object.entries(VC.PRESETS || {})) {
         const X = Object.assign({}, pre.s, pre.fx);
         if (ohne.has(X.topo) || X.einspur) continue;
-        for (const jahr of jahre) {
-            const m = form(pre, jahr);
+        for (const jahr of mit) {
+            const g = VC.buildInstance(name, 0, 1, { epoche: VC.epocheAusJahr(jahr) });
+            const S = g && VC.seitenSilhouette(g, EPOCHE_ZELLE);
+            const m = S && epocheUmrissMerkmale(S.R, S.W, S.H);
             if (m) proben.push({ name, jahr, m });
         }
     }
-    const r = epocheBlind(prototypen, proben, mutante);
-    const selbst = prototypen.map((q) => [q.jahr, epocheBlind(prototypen, [{ name: "grund", jahr: q.jahr, m: q.m }], mutante).falsch.length ? null : q.jahr]); // prettier-ignore
-    r.bruch = selbst.map(([j, g]) => epocheBlindHaelt(j, g)).filter(Boolean);
+    return { prototypen, proben, ohneVorbild: jahre.filter((j) => !mit.includes(j)) };
+}
+// der Beobachter über den Proben → {wert, zufall, fehlerA, n, richtig, falsch, bruch, je, ohneVorbild}; Mutante „Epoche vertauscht“:
+// jede Probe trägt das Jahr am anderen Ende der Achse (das Werk der Kutsche heißt 2025)
+function epocheBlindAus(P, mutante = null) {
+    const mit = [...new Set(P.proben.map((p) => p.jahr))].sort((a, b) => a - b);
+    const proben = mutante === "Epoche vertauscht" ? P.proben.map((p) => Object.assign({}, p, { jahr: mit[mit.length - 1 - mit.indexOf(p.jahr)] })) : P.proben; // prettier-ignore
+    const r = epocheBlind(P.prototypen, proben);
+    const median = (j) => { const g = r.gesehen.filter((x) => x[0] === j && Number.isFinite(x[1])).map((x) => x[1]).sort((a, b) => a - b); return g.length ? g[(g.length - 1) >> 1] : null; }; // prettier-ignore
+    r.bruch = mit.length ? [...new Set([mit[0], mit[mit.length - 1]])].map((j) => epocheBlindHaelt(j, median(j))).filter(Boolean) : [];
     r.je = {};
     for (const p of proben) r.je[p.name] = (r.je[p.name] || 0) + 1;
     for (const [nm] of r.falsch) r.je[nm] -= 1;
+    delete r.gesehen;
+    r.ohneVorbild = P.ohneVorbild;
     return r;
 }
-// der Selbsttest an der echten Kern-Form: zwei Läufe gleich (Streuung 0), der Nerv still, die Mutante „Epoche vertauscht“ trifft alles;
-// die Zeile MESSER nennt die Zahl des Worts, den Zufall und die Fehlgriffe je Gattung
+// DER MESSER am gebauten Umriss gegen die datierten Vorbilder (VC = vehicle-core in node)
+function epocheBlindMessen(VC, mutante = null) {
+    return epocheBlindAus(epocheProben(VC), mutante);
+}
+// der Selbsttest am echten Bau: zwei Läufe gleich (Streuung 0), der Nerv still, auf der vertauschten Epoche feuert er; die Zeile
+// MESSER nennt die Zahl des Worts, den Zufall, den mittleren Fehler gegen das Band und die Fehlgriffe
 function epocheBlindSelbsttest(VC) {
     const f = [];
-    const a = epocheBlindMessen(VC), b = epocheBlindMessen(VC); // prettier-ignore
+    const P = epocheProben(VC);
+    const a = epocheBlindAus(P), b = epocheBlindAus(epocheProben(VC)), v = epocheBlindAus(P, "Epoche vertauscht"); // prettier-ignore
     if (JSON.stringify(a) !== JSON.stringify(b)) f.push(`blind epoche streut: ${a.wert} gegen ${b.wert}`);
     if (a.bruch.length) f.push(a.bruch[0]);
-    if (!(a.n > 0) || epocheBlind([{ jahr: 1700, m: [0] }], [{ name: "x", jahr: 2024, m: [0] }]).falsch.length !== 1) f.push("der Beobachter sieht keine Probe");
+    if (!v.bruch.length) f.push("der Nerv epocheBlindHaelt schweigt auf der vertauschten Epoche");
+    if (!(a.n > 0) || P.prototypen.length < 2) f.push(`der Beobachter sieht ${a.n} Proben gegen ${P.prototypen.length} Vorbilder`);
     const fe = [...new Set(a.falsch.map((x) => `${x[0]} ${x[1]}→${x[2]}`))].slice(0, 12).join(", ");
-    console.log(`MESSER blind_epoche_jh_pct ${a.wert} % (${a.richtig} von ${a.n}, Zufall ${a.zufall} %) · Bruch ${a.bruch.length} · falsch: ${fe}`); // prettier-ignore
+    console.log(`MESSER blind_epoche_jh_pct ${a.wert} % (${a.richtig} von ${a.n}, Zufall ${a.zufall} %, Fehler ${a.fehlerA} a, Lee 2013 8,56 a) · Vorbilder ${P.prototypen.length} · Bruch ${a.bruch.length} · vertauscht ${v.wert} % Bruch ${v.bruch.length} · ohne Vorbild ${a.ohneVorbild.join(" ")} · falsch: ${fe}`); // prettier-ignore
     return f;
 }
 // (rein) die Posten ohne Messer: ein Posten ist gedeckt, wenn ein Messer ihn nennt (ein tragendes Wort geteilt, `kWorte`, oder der eine
@@ -2465,8 +2507,9 @@ function schrittSelbsttest() {
         const pr = [{ jahr: 1700, m: [0, 0] }, { jahr: 2024, m: [1, 1] }];
         const pb = [{ name: "a", jahr: 1700, m: [0.1, 0] }, { name: "b", jahr: 2024, m: [0.9, 1] }, { name: "c", jahr: 2024, m: [0.2, 0.1] }];
         const r = epocheBlind(pr, pb);
-        if (r.wert !== 66.7 || r.zufall !== 50 || r.falsch.length !== 1 || r.falsch[0][2] !== 1700) f.push(`der blinde Beobachter zählt falsch: ${JSON.stringify(r)}`);
-        if (epocheBlind(pr, pb, "Epoche vertauscht").wert !== 100) f.push("die Mutante „Epoche vertauscht“ (der Beobachter kennt die Antwort) bleibt blind");
+        if (r.wert !== 66.7 || r.zufall !== 50 || r.fehlerA !== 108 || r.falsch.length !== 1 || r.falsch[0][2] !== 1700) f.push(`der blinde Beobachter zählt falsch: ${JSON.stringify(r)}`);
+        if (epocheBlind(pr, pb.map((p) => Object.assign({}, p, { jahr: p.jahr === 1700 ? 2024 : 1700 }))).wert !== 33.3) f.push("die Mutante „Epoche vertauscht“ (die Probe trägt das andere Jahr) bleibt gleich");
+        if (epocheBlind(pr, [{ name: "s", jahr: 2024, m: [[0.2, 0.1], [1, 0.9]] }]).wert !== 100) f.push("der Beobachter liest den gespiegelten Umriss nicht");
         if (epocheBlindHaelt(1700, 1700) !== null || !epocheBlindHaelt(2024, 1700) || !epocheBlindHaelt(1923, null)) f.push("der Nerv epocheBlindHaelt feuert falsch");
         const g = messerGriff("blind epoche");
         if (!g || g.art !== "blind" || messerGriff("blind") !== null) f.push(`der Griff „blind epoche“ ist kein Messer: ${JSON.stringify(g)}`);
@@ -3917,4 +3960,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { messerGriff, epocheMerkmale, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore

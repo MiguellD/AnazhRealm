@@ -11945,6 +11945,17 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         },
         zukunft: { grund: "ohne Museums-Quelle (2150)" },
     };
+    // DAS JAHR JE HÜLLE (das Baujahr des Objekts, das die Quelle der Hülle nennt; eine Spanne der Quelle liest als ihre Mitte):
+    // der blinde Beobachter der Epoche (scripts/lib/schritt.cjs `epocheBlindMessen`) datiert den gebauten Umriss am nächsten
+    // datierten Vorbild — der Prototyp kommt aus dem Museum, nie aus der Kern-Form (Lee, Efros, Hebert 2013: 8,56 a)
+    const HUELLE_JAHR = { kutsche: 1740, motorwagen: 1914, "motorwagen.renner": 1912, "motorwagen.liefer": 1912, "motorwagen.pritsche": 1925, ponton: 1949, "ponton.klein": 1949, "ponton.renner": 1948, "ponton.liefer": 1950, gt40: 1966, gtHeute: 2020, "heute.pritsche": 2024 }; // prettier-ignore
+    // die datierten Hüllen → [{ ort: "stufe" | "stufe.ahn", jahr, V }]
+    function huellenDatiert() {
+        return Object.entries(HUELLE_JAHR).map(([ort, jahr]) => {
+            const [st, ahn] = ort.split(".");
+            return { ort, jahr, V: ahn ? SILHOUETTE_HUELLE[st].ahn[ahn] : SILHOUETTE_HUELLE[st] };
+        });
+    }
     // das Vorbild einer Gattung auf einer Stufe: das ihres Ahns (auch auf einer Stufe ohne eigenes Vorbild: der Pickup von heute),
     // sonst das der Stufe; null ohne Hülle
     function huelleVorbild(stufe, ahn) {
@@ -12779,6 +12790,9 @@ function einspurPaket(D,P2,cult,LN,M,lack){
         gattungBand: gattungBand,
         // die Silhouette je Epoche (mensch.fahrzeug.gestalt S2): die Maß-Hüllen, die IoU je Gattung und Stufe, die Zeile einer Flotte
         SILHOUETTE_HUELLE: SILHOUETTE_HUELLE,
+        huellenDatiert: huellenDatiert,
+        huelleInnen: huelleInnen,
+        seitenSilhouette: seitenSilhouette,
         silhouetteIoU: silhouetteIoU,
         silhouetteZeile: silhouetteZeile,
         PARAMS_BY_KIND: { vehicle: PARAMS },
