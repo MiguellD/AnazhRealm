@@ -727,12 +727,12 @@ const gesperrteWerte=()=>{ const f={}; HAUS_PARAMS.forEach(z=>{ if(sitz.gesperrt
 // Garage ihr Ton-Modell) und der ORT (Dorf · Genesis · LOD-Sonde: die Planung des Labors aus dem Kern, ihr eigener Boden).
 // DER GRUND DES HAUSES (E2): das Haus steht in der Welt am Weg und am Platz des Orts — sein Grund ist das Pflaster der Gasse
 // (porta-core STEIN_GESETZ, derselbe Stein, den der Boden der Welt unter dem Ort zeichnet: 0x75736e, linear 0,17), nicht der
-// olivgrüne Boden der Atmosphäre. Er wirft sein Licht in die Schattenwand (der Rückstrahl der Bühne, welt-licht `buehne`).
-const PFLASTER=new THREE.Color(__portaCore.STEIN_GESETZ.farbe[__portaCore.STEIN_GESETZ.kopfstein.stein]).toArray();
+// olivgrüne Boden der Atmosphäre. Er wirft sein Licht in die Schattenwand (der Rückstrahl der Bühne, welt-licht `buehne`). Er
+// ist eine Wahl der EINEN Bühne (huelle `grundDerWahl`, A123): `grund:'pflaster'`, umstellbar in ihrer Zeile und mit `?grund=`.
 const app=document.getElementById('app');
 // DIE ERKLÄRUNG trägt das Fach Regler ganz (huelle4 7.12.): der Satz der 21 B4-Zeilen des Kerns und vier benannte Sätze der
 // Bedienung — Haushalt (Meta-Gesetz), LOD-Sonde, Dorf, Explosion; bis hier rief das Labor den Generator viermal neben der Erklärung.
-const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeDerBuehne, fov:45, ziel:app, boden:PFLASTER,
+const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeDerBuehne, fov:45, ziel:app, grund:'pflaster',
   parameter:formZeilen(),
   regler:{ort:$('reglerForm'),werte:RW,sitzung:sitz,format:reglerFmt,basis:()=>{ const kp=$('pK').value!=='manuell'&&bauRezept({bauweise:$('pK').value==='samen'?kulturFromSeed(SEED):$('pK').value},null,SEED); return kp||null; },
     nachRuhe:()=>regen(true)},
