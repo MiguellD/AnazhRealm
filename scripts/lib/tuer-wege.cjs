@@ -597,14 +597,18 @@ const REIHE_BAND = Object.freeze({ leserWartetS: 10, paarMs: 1000 });
 // `getragen` (platz3 B3d): die Schau trug ihr Plateau schon (`SCHAU_RUHT`) — ihr Schuss wartet keine zweite Ruhe (am Hang 4 s auf „Bauten 1 · Leute 1“).
 // Die Frist steht dabei SCHARF (1 ms, `getragenMs`), nie aus: `ruheMs` 0 schaltet den Schuss auf die strenge Ruhe der ganzen Welt
 // (ausgabe-aufnahme `__weltStehtNach`, dann der Wurf) — am Hang warf `bild` so „DIE WELT STEHT NICHT … Welt-Regung“ nach 0,6 s, PNG 0 von 1
-const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, reserveMs: 12000, mindestMs: 1000, getragenMs: 1 });
+// `ankunftMs` (A118, Glied D9 Ankunft/Schlange): die Ruhe-Frist zählt ab dem letzten FORTSCHRITT im Blick (Boden · Bauten · Auge,
+// `_ankunftOffen`), die Grenze der Ankunft ist Nielsens 10 s (1993, 5.5: die Aufmerksamkeit) — bis hier schnitt die Ruhe nach 4 s, was
+// noch ankam, und das Bild nahm GRÜN ab (4496: „Bauten offen“ nach 4,1 s, Ruf 8,4 s)
+const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, ankunftMs: 10000, reserveMs: 12000, mindestMs: 1000, getragenMs: 1 }); // prettier-ignore
 function bildFrist({ lebt, ist, restMs, getragen } = {}) {
     const B = BILD_FRIST_BAND;
     const rest = Number.isFinite(restMs) ? Math.max(0, restMs) : Infinity;
     const grenze = Math.max(B.mindestMs, rest - B.reserveMs);
     const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : 5 * 60000) : Math.min(B.schussMs, grenze));
     const ruheMs = getragen && !ist ? B.getragenMs : lebt && !ist ? Math.min(B.ruheMs, schussMs) : 0;
-    return { ruheMs, schussMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+    const ankunftMs = lebt && !ist && !getragen ? Math.round(Math.max(ruheMs, Math.min(B.ankunftMs, grenze))) : ruheMs;
+    return { ruheMs, schussMs, ankunftMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
 }
 // DIE ANKUNFT DER SCHAU IST DAS AUGE (platz3 12.12., Schlange B3d, Glied D9 Ankunft/Schlange): `bild` an der Hang-Pose kehrte nach
 // 27,4 s zurück — hin 12,3 s wartete `umstellen` den GANZEN Ring (bis 12) und die Ruhe der Welt, danach wartete die Schau ihr Plateau
@@ -632,7 +636,7 @@ function schauHaelt(aus, vorherS) {
 // Frist der Seite griff nicht (eine zweite Uhr hielt), still bis zum Bruch
 function bildFristHaelt(a, dauerMs) {
     if (!a || !/^\/bild$/.test(a.weg || "") || !a.frist || !Number.isFinite(dauerMs)) return null;
-    const grenze = a.frist.schussMs + BILD_FRIST_BAND.reserveMs;
+    const grenze = Math.max(a.frist.schussMs, a.frist.ankunftMs || 0) + BILD_FRIST_BAND.reserveMs;
     return dauerMs > grenze ? `NERV bildFristHaelt: Akt ${a.nr || "?"} (${a.autor} · ${a.weg}) hielt ${(dauerMs / 1000).toFixed(1)} s, die Frist des Schusses war ${(a.frist.schussMs / 1000).toFixed(1)} s (Grenze ${(grenze / 1000).toFixed(1)} s, Gray & Cheriton 1989: die Frist endet vor dem Recht der Tür) — eine zweite Uhr hielt den Schuss · Täter scripts/lib/ausgabe-aufnahme.cjs erstRuhe (bildFrist, scripts/lib/tuer-wege.cjs)` : null; // prettier-ignore
 }
 // DER LESER DER PACHT (A60): was an der Tür wirklich ankommt — `/bild`, `/schirm`, das Lese-eval und der Blick, der als `/eval` mit dem Namen
@@ -803,6 +807,11 @@ function paarSelbsttest() {
     if (tuerWelt.schussMs !== 8000 || tuerWelt.ruheMs !== 0) f.push(`an der Tür-Welt: ${JSON.stringify(tuerWelt)} (Soll Schuss 8000, Ruhe 0)`);
     const lebend = bildFrist({ lebt: true, restMs: 60000 });
     if (lebend.schussMs !== 8000 || lebend.ruheMs !== 4000) f.push(`an der lebenden Welt: ${JSON.stringify(lebend)} (Soll 8000/4000)`);
+    // A118: die Ankunft im Blick wartet an der lebenden Welt bis Nielsens 10 s, nie über die Grenze; der Nerv trägt ihre Frist
+    if (lebend.ankunftMs !== 10000) f.push(`die Ankunft der lebenden Welt: ${lebend.ankunftMs} ms (Soll 10000, Nielsen 1993)`);
+    if (bildFrist({ lebt: true, restMs: 17000 }).ankunftMs !== 5000) f.push("mit 17 s Rest wächst die Ankunft über die Grenze (Soll 5000)"); // prettier-ignore
+    if (tuerWelt.ankunftMs !== 0 || bildFrist({ lebt: true, restMs: 60000, getragen: true }).ankunftMs !== 1) f.push("die Ankunft wartet an der Tür-Welt oder am getragenen Schuss"); // prettier-ignore
+    if (bildFristHaelt({ nr: 2, autor: "platz1", weg: "/bild", frist: lebend }, 21000)) f.push("bildFristHaelt feuert an 21 s, obwohl die Ankunft 10 s + Reserve trägt"); // prettier-ignore
     const knapp = bildFrist({ lebt: false, restMs: 15000 });
     if (knapp.schussMs !== 3000) f.push(`mit 15 s Rest: Schuss ${knapp.schussMs} ms (Soll 3000 — Rest minus Reserve)`);
     const tafel = bildFrist({ ist: true, restMs: 60000 });

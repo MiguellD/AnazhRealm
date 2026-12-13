@@ -121,7 +121,18 @@ function abnahmeUrteil(m, S) {
         rot.push({ feld: "pose.augeUeberBoden", grund: `Auge ${(-a.augeUeberBoden).toFixed(1)} m unter dem Boden (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}, Boden bei y ${a.boden} ${a.bodenQuelle || ""}) — das Bild zeigt die Welt von unten` }); // prettier-ignore
     if (a && Number.isFinite(a.unterWasser) && a.unterWasser > 0)
         rot.push({ feld: "pose.unterWasser", grund: `Auge ${a.unterWasser.toFixed(1)} m unter dem Wasser (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}) — das Bild zeigt den Grund durch den Spiegel` }); // prettier-ignore
+    // DIE ANKUNFT IM BLICK (A118, ausgabe-aufnahme `weltStehtWarten` → `buehne.ankunft`): was das Auge zeigt — Boden, Bauten, Auge —
+    // und beim Schuss noch ankommt, nimmt ROT ab mit Stufe, Sekunden und Täter; was außer Blick offen ist (Wald, Leute, Zellen hinter
+    // dem Rücken), bleibt Meldung. Grenze 10 s: Nielsen 1993, die Aufmerksamkeit hält 10 s, danach verlässt der Nutzer die Aufgabe
+    const an = m && m.buehne && m.buehne.ankunft;
+    const IM_BLICK = ["boden", "bauten", "auge"];
+    if (an && an.offen) {
+        const offen = IM_BLICK.filter((k) => (an.offen[k] | 0) > 0);
+        if (offen.length)
+            rot.push({ feld: "buehne.ankunft", grund: `Ankunft im Blick offen: ${offen.map((k) => `${k} ${an.offen[k]} seit ${(+(an.s?.[k] || 0)).toFixed(1)} s${an.taeter?.[k] ? ` (Täter ${an.taeter[k]})` : ""}`).join(" · ")} — ${an.grund === "grenze" ? `an der Grenze ${((an.grenzeMs || 0) / 1000).toFixed(0)} s` : "die Ruhe-Frist schnitt"}` }); // prettier-ignore
+    }
     const t = [];
+    if (an && an.s) t.push(`Ankunft ${Object.keys(an.s).filter((k) => an.s[k] > 0).map((k) => `${k} ${(+an.s[k]).toFixed(1)} s`).join(" · ") || "stand"} (${an.takte | 0} Takte${an.grund ? `, ${an.grund}` : ""})`); // prettier-ignore
     if (a && "augeUeberBoden" in a) t.push(a.augeUeberBoden == null ? "Auge über dem Boden ungemessen" : `Auge ${a.augeUeberBoden} m über dem Boden${a.augeUeberBoden < 0 && a.imFels === false ? " (Höhle: Luft am Auge)" : ""}`); // prettier-ignore
     if (m?.sicht)
         t.push(
@@ -370,6 +381,28 @@ function himmelSchwarzSelbsttest() {
     // die MUTANTE: das Mittel des ganzen Bilds an der Stelle des oberen Drittels — sie muss den Fall verpassen
     const mut = { ...m, bild: { ...m.bild, drittel: [m.bild.mittel, m.bild.mittel, m.bild.mittel] } };
     if (himmelUrteil(mut).length) v.push("MUTANTE (Mittel des ganzen Bilds) sieht den Fall — der Fall prüft das Drittel nicht");
+    return v;
+}
+
+// DER SELBSTTEST DER ANKUNFT IM BLICK (A118, rein): der Fall der 4496 (Bauten im Blick offen an der Frist, die Abnahme GRÜN) fällt
+// ROT mit Stufe, Sekunden und Täter; offene Zellen außer Blick (Wald, Leute) bleiben GRÜN; die MUTANTE (die Bühne ohne Ankunft —
+// das Urteil vor A118) verpasst den Fall
+function ankunftImBlickSelbsttest() {
+    const v = [];
+    const S = { beweis: [] };
+    const an = (offen, s, grund = "still") => ({ buehne: { uhr: 0.5, ankunft: { offen, s, taeter: { bauten: "siedlung" }, takte: 40, grund, grenzeMs: 10000 } } }); // prettier-ignore
+    const rotAn = (m) => abnahmeUrteil(m, S).rot.filter((r) => r.feld === "buehne.ankunft");
+    const fall = an({ boden: 0, bauten: 3, auge: 0, wald: 12 }, { bauten: 4.1, wald: 4.1 });
+    const r = rotAn(fall);
+    if (!r.length) v.push("Fall 4496 (Bauten 3 im Blick offen an der Frist): fälschlich GRÜN");
+    else if (!/bauten 3 seit 4\.1 s \(Täter siedlung\)/.test(r[0].grund)) v.push(`Fall 4496: der Grund nennt Stufe, Sekunden, Täter nicht („${r[0].grund}“)`); // prettier-ignore
+    if (!rotAn(an({ boden: 2, bauten: 0, auge: 0 }, { boden: 10 }, "grenze")).length) v.push("Boden 2 an der Grenze: fälschlich GRÜN"); // prettier-ignore
+    if (!rotAn(an({ auge: 1 }, { auge: 1 })).length) v.push("Auge 1 offen: fälschlich GRÜN");
+    if (rotAn(an({ boden: 0, bauten: 0, auge: 0, wald: 12, leute: 5 }, { wald: 6, leute: 6 })).length) v.push("nur außer Blick offen (Wald 12, Leute 5): fälschlich ROT"); // prettier-ignore
+    if (rotAn(an({ boden: 0, bauten: 0, auge: 0 }, { bauten: 2.2 })).length) v.push("angekommen nach 2,2 s: fälschlich ROT");
+    if (!/Ankunft bauten 2\.2 s/.test(abnahmeUrteil(an({ bauten: 0 }, { bauten: 2.2 }), S).zeile)) v.push("die Zeile nennt die Sekunden der Stufe nicht"); // prettier-ignore
+    const mut = { buehne: { uhr: 0.5 } };
+    if (rotAn(mut).length) v.push("MUTANTE (Bühne ohne Ankunft) sieht den Fall — der Fall prüft die Ankunft nicht");
     return v;
 }
 
@@ -3525,6 +3558,7 @@ module.exports = {
     bildRauschen,
     rindeAus,
     abnahmeSelbsttest,
+    ankunftImBlickSelbsttest,
     srgbLin,
     linSrgb,
     luma709,
