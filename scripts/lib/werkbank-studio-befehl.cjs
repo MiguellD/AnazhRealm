@@ -321,7 +321,11 @@ const studioCodeDatei = (x) => typeof x === "string" && x.length < 400 && /\.(c?
 const nebenOrdner = (argv, wurzel) => {
     const i = Array.isArray(argv) ? argv.indexOf("--neben") : -1;
     const p = i >= 0 && argv[i + 1] ? path.relative(wurzel, path.resolve(wurzel, String(argv[i + 1]))).replace(/\\/g, "/") : "";
-    return /^artifacts\/.+\//.test(p) ? p.slice(0, p.lastIndexOf("/") + 1) : "";
+    if (/^artifacts\/.+\//.test(p)) return p.slice(0, p.lastIndexOf("/") + 1);
+    // (platz5 A102) `studio <name> entwurf <g>` trägt den Ordner SEINES Entwurfs wie `entwurf bild` (entwurfFern `auch`): ohne ihn zeichnete
+    // der Gast an der Radeon die Seite am Stand der Linie (90eeec26, ohne userData.werk) statt der des Baums (ae60ea74) — Deckung 0 %
+    const e = Array.isArray(argv) ? argv.indexOf("entwurf") : -1;
+    return e >= 2 && argv[e - 2] === "studio" && /^[\w-]+$/.test(String(argv[e + 1] || "")) ? `artifacts/entwurf/${argv[e + 1]}/` : "";
 };
 async function studioFern(host, a, w = {}) {
     const t0 = Date.now();
