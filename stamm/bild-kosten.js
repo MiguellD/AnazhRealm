@@ -81,6 +81,8 @@ class AnazhRealm_bild_kosten {
         K.getWorldPosition(st.starField.position);
         const tint = AnazhRealm.WEATHER_TINTS[L.licht.wetter] || AnazhRealm.WEATHER_TINTS.sunny;
         this._dayNightApplyStarField(L.achse, tint.skyMul, L.bahn);
+        // die klare Sonne des Wetters der Bühne (wie `_dayNightApplySkybox` der Welt): mehr trägt eine Lücke im Wurf nie
+        st.skyboxUniforms.sonneKlar.value = 1 / Math.max(tint.lightMul, 1e-3);
         // DIE GODRAYS DER WELT (studio13 7.12.): derselbe Pegel wie im Bild der Welt (`_godrayTakt`: Lage der Sonne im Schirm × Höhe ×
         // Wetter × Sicht) an der Sonne der Bühne (`L.richtung`, im Rahmen ihres Tellers) — sie steht als Richtung weit hinter dem Werk.
         // In der Nacht ist das Richtlicht der Mond: kein Strahl. Bis hier stand der Pegel der Bühne auf 0, auch mit der Sonne im Bild
