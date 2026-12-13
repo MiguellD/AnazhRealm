@@ -2200,6 +2200,62 @@ function einbauKern(src) {
     const kern = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").split("\n").filter((z) => !EINBAU_EXPORT.test(z)).join("\n").replace(/\s+$/, ""); // prettier-ignore
     return { kern, namen: [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]) };
 }
+// (rein) DIE BÜHNE DES ENTWURFS als Modul des Studios (A102): der Text nach KERN-ENDE bis </script> WORTGLEICH in einer Funktion
+// `buehne(wirt)`, die Seite in einem Sandkasten: ihre Importe stehen oben (der Namensraum aus three/webgpu heißt __THREE, die Seite
+// liest ein THREE, dessen WebGPURenderer der Renderer des Wirts ist), die Namen des Kerns liest sie aus dem Namensraum des Spiels
+// (`wirt.kern`, der zahlengleich eingezogene Kern — nie die Abschrift der Seite), document/addEventListener/location sind Attrappen,
+// `window` ist das Fenster der Seite: was sie dort ablegt (window.ZERFALL = {…}), ist ihre Oberfläche. Nichts wird von Hand
+// abgeschrieben (DORA 2019: Durchlaufzeit einer Änderung < 1 h; einbauer2 brauchte 157 Rufe für die Hand-Bühne des Zerfalls).
+function einbauBuehne(src, K, ns, g, kernDatei) {
+    const a = src.indexOf("// KERN-ENDE"), e = src.lastIndexOf("</script>"); // prettier-ignore
+    if (a < 0 || e < a) return { fehler: "keine BÜHNE nach KERN-ENDE" };
+    // steht der Kern in einem klassischen <script> und die Bühne in einem eigenen <script type="module">, fällt die Naht dazwischen
+    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").replace(/^\s*<\/script>\s*<script[^>]*>/, "");
+    if (/<\/?script\b/.test(rumpf)) return { fehler: "die Bühne trägt HTML zwischen den Skripten — nur EIN Skript nach KERN-ENDE" };
+    const importe = [];
+    rumpf = rumpf.replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (importe.push(m), ""));
+    const nsImp = importe.findIndex((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z));
+    if (nsImp < 0) return { fehler: "die Bühne importiert kein `* as THREE from 'three/webgpu'`" };
+    importe[nsImp] = importe[nsImp].replace(/\bTHREE\b/, "__THREE");
+    const frei = new Set(freieNamen(ohneText(nurCode(rumpf))));
+    const namen = K.namen.filter((n) => frei.has(n));
+    const text = [
+        "// DIE BÜHNE DES ENTWURFS " + g + " — GESCHRIEBEN von `werkbank entwurf einbau " + g + "` aus artifacts/entwurf/" + g + "/index.html (BÜHNE nach",
+        "// KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: " + (kernDatei || "?") + " " + ns + " (wirt.kern).",
+        "// buehne({ renderer, kern, suche }) → das Fenster der Seite (ihre Oberfläche, z. B. fenster." + ns + "); die Seite zeichnet auf dem Renderer des Wirts.",
+        ...importe,
+        "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
+        "// DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen",
+        "// mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)",
+        "export async function bauer(wirt) {",
+        "const __stumm = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : __stumm), apply: () => __stumm, construct: () => __stumm, set: () => true }); // prettier-ignore",
+        "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __stumm; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene }); // prettier-ignore",
+        "const gruppe = new __THREE.Group();",
+        "for (const s of __szenen) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);",
+        "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "return { gruppe, fenster };",
+        "}",
+        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts (Licht, Kamera, Linse wie im Entwurf) → ihr Fenster (z. B. fenster." + ns + ")",
+        "export async function buehne(wirt) {",
+        "const __r = wirt.renderer, __init = __r.init;",
+        "__r.init = async function () { __r.init = __init; return __r; }; // der Renderer des Wirts steht schon",
+        "return seite(wirt, { WebGPURenderer: function (o) { if (o && o.antialias) __r.samples = 4; return __r; } });",
+        "}",
+        "async function seite(wirt, tausch) {",
+        "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
+        "const { " + namen.join(", ") + " } = __k;",
+        "const THREE = Object.assign({}, __THREE, tausch);",
+        "const __el = () => ({ value: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {} });",
+        "const document = { body: __el(), getElementById: __el, createElement: __el, querySelector: __el, title: '' };",
+        "const addEventListener = () => {}, location = { search: wirt.suche || '' }, window = Object.create(globalThis);",
+        rumpf.replace(/^\n+|\s+$/g, ""),
+        "return window;",
+        "}",
+        "",
+    ].join("\n");
+    return { text, namen: namen.length, importe: importe.length, zeilen: rumpf.split("\n").length };
+}
 // (rein) der Block zwischen den Marken NS-ANFANG / NS-ENDE — gehört dem Sauger, ein zweiter Lauf schreibt ihn gleich (idempotent)
 function einbauBlock(ns, g, kern, namen) {
     return [
@@ -2244,11 +2300,18 @@ function einbauLegen(wirt, ns, block, vor) {
     if (!wirt) return { text: block + "\n", art: "leer" };
     const alt = namensraumAus(wirt, ns);
     if (alt && !alt.markiert) return { text: wirt, art: "Hand", alt };
-    if (alt) return alt.text === block ? { text: wirt, art: "gleich" } : { text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" };
+    if (alt) return alt.text === block ? anmelden({ text: wirt, art: "gleich" }, ns) : anmelden({ text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" }, ns); // prettier-ignore
     const k = vor ? wirt.indexOf(vor) : wirt.lastIndexOf("\n    Object.assign(N, {");
     if (k < 0) return { text: wirt, art: "neu", fehler: "kein Anker im Wirt: " + (vor ? "„" + vor + "“ fehlt" : "`Object.assign(N, {` fehlt — --vor <Text der Zeile> nennt ihn") };
     const i = vor ? wirt.lastIndexOf("\n", k) : k;
-    return { text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" };
+    return anmelden({ text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" }, ns);
+}
+// (rein) der Namensraum meldet sich im Kern an: NS steht im letzten `Object.assign(N, {` des Wirts, sonst liest ihn kein Spiel
+// (window.__<kern>Core.NS) — ein eingelegter Block ohne Anmeldung ist ein toter Zwilling; „gleich“ ohne Anmeldung wird „angemeldet“
+function anmelden(L, ns) {
+    const marke = "\n    Object.assign(N, {", j = L.text.lastIndexOf(marke); // prettier-ignore
+    if (j < 0 || new RegExp("\\n\\s+" + ns + ",").test(L.text.slice(j))) return L;
+    return { text: L.text.slice(0, j + marke.length) + "\n        " + ns + "," + L.text.slice(j + marke.length), art: L.art === "gleich" ? "angemeldet" : L.art };
 }
 // (rein) Gleichheit Bit für Bit: Zahlen Object.is, Typed Arrays je Element, Objekte je Schlüssel; Funktionen zählen am Text → null | „pfad: a ≠ b"
 function gleichTief(a, b, pfad = "", seen = new Set()) {
@@ -2407,6 +2470,20 @@ function einbau(g, o = {}) {
     aus.zieht = !aus.fehler.length && !aus.schatten.length && b && b.gleich === b.von && L.art !== "Hand";
     if (aus.zieht && ziel && !o.trocken && L.art !== "gleich") fs.writeFileSync(ziel, L.text);
     aus.geschrieben = !!(aus.zieht && ziel && !o.trocken && L.art !== "gleich");
+    // die Bühne reist im selben Ruf: worlds/<studio>/entwurf-<g>.js, das Studio des Kerns (bindung.json `studio` oder <name>-core.js → worlds/<name>)
+    const studio = bind.studio || (kernDatei ? "worlds/" + path.basename(kernDatei).replace(/-core\.js$|\.js$/, "") : null);
+    // die Bühne liest die Namen des Kerns aus dem Namensraum des Spiels — auch über einer Hand-Fassung (ihr Abstand steht in HAND)
+    if (!aus.fehler.length && !aus.schatten.length && studio && fs.existsSync(path.join(WURZEL, studio))) {
+        const B = einbauBuehne(src, K, ns, g, kernDatei);
+        if (B.fehler) aus.fehler.push("Bühne: " + B.fehler);
+        else {
+            const datei = path.join(WURZEL, studio, "entwurf-" + g + ".js");
+            const alt = fs.existsSync(datei) ? fs.readFileSync(datei, "utf8").replace(/\r/g, "") : null;
+            aus.buehne = { datei: studio + "/entwurf-" + g + ".js", zeilen: B.zeilen, namen: B.namen, importe: B.importe, art: alt === B.text ? "gleich" : alt === null ? "neu" : "erneuert" }; // prettier-ignore
+            if (!o.trocken && alt !== B.text) fs.writeFileSync(datei, B.text);
+            aus.buehne.geschrieben = !o.trocken && alt !== B.text;
+        }
+    }
     aus.ms = Date.now() - t0;
     return aus;
 }
@@ -2425,6 +2502,8 @@ function einbauBericht(r) {
         if (h.beweis) z.push("  HAND ↔ SAUGER zahlengleich " + h.beweis.gleich + " von " + h.beweis.von + (h.beweis.gleich < h.beweis.von ? " — " + h.beweis.pruef.filter((x) => !x.ok).slice(0, 4).map((x) => x.name + ": " + x.ist).join(" · ") : "")); // prettier-ignore
         if (h.lauf) z.push("  HAND " + h.lauf);
     }
+    const bu = r.buehne;
+    if (bu) z.push("  BÜHNE " + bu.datei + " · " + bu.zeilen + " Zeilen wortgleich aus der Seite, " + bu.namen + " Namen aus dem Kern, " + bu.importe + " Importe · " + bu.art + (bu.geschrieben ? " · geschrieben" : "")); // prettier-ignore
     for (const f of r.fehler) z.push("  FEHLT " + f);
     z.push("  " + (r.zieht ? "ZIEHT EIN" : "ZIEHT NICHT EIN"));
     return z.join("\n");
@@ -2705,6 +2784,11 @@ function selbsttest() {
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
     const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
+    const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)); // prettier-ignore
+    pruef("Einbau: PROBE meldet sich im Object.assign(N) an, ohne Anmeldung wird „gleich“ zu „angemeldet“", /Object\.assign\(N, \{\n {8}PROBE,\n {8}rand,/.test(L0.text) && /PROBE,\n {4}\}\)/.test(A0.text) && anmelden({ text: wirt0, art: "gleich" }, "PROBE").art === "angemeldet", L0.art + " · " + A0.art); // prettier-ignore
+    const B0 = einbauBuehne(ein.replace("</script>", "import * as THREE from 'three/webgpu';\nconst w = build(standard());\nwindow.X = w;\n</script>"), EK, "PROBE", "probe", "probe-core.js"); // prettier-ignore
+    const B1 = einbauBuehne(ein.replace("</script>", "const w = build({});\n</script>"), EK, "PROBE", "probe", "probe-core.js");
+    pruef("Bühne: wortgleich nach KERN-ENDE, build aus dem Kern, ohne three/webgpu-Import feuert", !B0.fehler && B0.namen === 1 && /export async function bauer/.test(B0.text) && /window\.X = w;/.test(B0.text) && !!B1.fehler, (B0.fehler || B0.namen) + " · " + (B1.fehler || "still")); // prettier-ignore
     pruef("Einbau: K = 4 im Kern feuert an K, derive, build, lehren (4 von 8)", V1.gleich === 4 && ["K", "derive(p)", "build(p, 0.05)", "lehren(p)"].every((n) => V1.pruef.find((x) => x.name === n && !x.ok)), V1.pruef.filter((x) => !x.ok).map((x) => x.name).join(",")); // prettier-ignore
     const fk = [...freieNamen(ohneText(nurCode(EK.kern.replace("Math.random()", "rand()"))))].filter((n) => !EK.namen.includes(n) && wirtNamen(wirt0).has(n));
     const LH = einbauLegen("(function () {\n    var PROBE = (function () {\n        const K = 3;\n        return { K };\n    })();\n})();\n", "PROBE", "x");
