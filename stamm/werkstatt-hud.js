@@ -1935,7 +1935,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                     KS && KS.stufe === "wartet" ? this._t("ui.werkstatt-kachel-wartet", { was: KS.wartet || "?" }) : "";
                 // DAS FEHLENDE BLATT BEIM NAMEN (werk 15): „P ohne Morphkasten“ rot vor der Zeile, ein Brief ohne fünf Zeilen „ohne Ort“
                 // (kachel1) dazu das fehlende Bild der Stufe eines Machers (Name mit Ziffer, dieselbe Regel wie die Tür): R ohne Bild dieser Aufgabe, A ohne Karte
-                const fehltB = S && /\d$/.test(A.name) ? `${S.fehlt || ""}${S.buchstabe === "R" && !bildFrisch ? "R" : ""}${S.buchstabe === "A" && !(S.blaetter && S.blaetter.A) ? "A" : ""}` : ""; // prettier-ignore
+                // (platz6 A124) nur wo ein Bild geschuldet ist: eine Zeile ohne Welt und ohne Studio (scripts/lib/schritt.cjs
+                // `bildGeschuldet`, die Tür nennt `bildSchuld: false`) zeigt in R ihr Blatt ohne Rot
+                const fehltB = S && /\d$/.test(A.name) ? `${S.fehlt || ""}${S.buchstabe === "R" && S.bildSchuld !== false && !bildFrisch ? "R" : ""}${S.buchstabe === "A" && !(S.blaetter && S.blaetter.A) ? "A" : ""}` : ""; // prettier-ignore
                 const fehlt = fehltB ? this._werkstattFehlt(fehltB) : "";
                 const ohneOrt = S && S.ort === "" ? this._t("ui.werkstatt-ort-fehlt") : "";
                 // DIE MAPPE JE MACHER (netz1 8.12., scripts/lib/mappe.cjs): ab der Zwischenpräsentation (R · K · A im Verlauf) liegt seine Abgabe als

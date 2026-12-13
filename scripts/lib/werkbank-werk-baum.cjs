@@ -214,15 +214,24 @@ function werkBaumStand(pfad, manifest, B) {
     // DAS BILD DES ARBEITERS (die Kachel der Werkstatt): das Blatt seines Zugs, sonst sein letztes Bild der Welt in seinem Baum
     // (das letzte Blatt eines Studios, `schirm`/`bild`/`blick` unter artifacts/werkbank — jedes Alter: ein Arbeiter, der sich regt, zeigt
     // sein letztes Bild) — der Wächter reist es verkleinert (`werk-blatt`)
+    // (platz6 A124) das JÜNGSTE Bild der Ablage gewinnt, das Blatt des Zugs ist ein Kandidat unter ihnen — bis hier stand es allein, und
+    // fehlte seine Datei, warf `statSync` und die Kachel trug gar kein Bild (R ohne Bild, während studio-<tür>.jpg im Baum lag)
     let bild = null;
+    let kand = [];
     try {
-        const kand = reiter && reiter.blatt ? [reiter.blatt] : fs.readdirSync(ab).filter((f) => /^(studio-\d+\.jpg|(schirm|bild|blick)\b.*\.(png|jpe?g))$/i.test(f) && !/\.maske\./.test(f)); // prettier-ignore
-        for (const f of kand) {
-            const st = fs.statSync(path.join(ab, f));
-            if (!bild || st.mtimeMs > bild.um) bild = { pfad: path.join(ab, f), um: Math.round(st.mtimeMs), groesse: st.size }; // prettier-ignore
-        }
+        kand = fs.readdirSync(ab).filter((f) => /^(studio-\d+\.jpg|(schirm|bild|blick)\b.*\.(png|jpe?g))$/i.test(f) && !/\.maske\./.test(f)); // prettier-ignore
     } catch {
         /* ohne Ablage kein Bild */
+    }
+    if (reiter && reiter.blatt && !kand.includes(reiter.blatt)) kand.push(reiter.blatt);
+    for (const f of kand) {
+        let st = null;
+        try {
+            st = fs.statSync(path.join(ab, f));
+        } catch {
+            continue; // ein genanntes Blatt ohne Datei ist kein Bild — die anderen bleiben
+        }
+        if (!bild || st.mtimeMs > bild.um) bild = { pfad: path.join(ab, f), um: Math.round(st.mtimeMs), groesse: st.size }; // prettier-ignore
     }
     const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild, ...(B.hunks ? { basis: B.basis, dateien: B.hunks, voll: B.hunksVoll === true } : {}) }; // prettier-ignore
     // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
