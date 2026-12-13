@@ -3892,6 +3892,14 @@ class AnazhRealm_kreatur_leben {
             const creature = L[i];
             const dying = creature.userData.dying;
             dying.t += delta;
+            // DIE UHR DES FALLS IST SEINE GESCHICHTE (Satz 8): sein Alter seit dem Tod (h0, Welt-Stunden) in Sekunden der Welt-Uhr
+            // (`_kalender` tagS ÷ tagStunden) — ein frisch Gefallener kippt im Takt, ein datierter oder nach dem Sprung der Uhr liegt
+            // im ersten Bild, wie er kalt geladen läge
+            const KF0 = creature.userData.kadaver;
+            if (KF0) {
+                const kal = this._kalender();
+                dying.t = Math.max(dying.t, ((this._weltStunde() - KF0.h0) * kal.tagS) / kal.tagStunden);
+            }
             if (dying.hebe === undefined && dying.t >= AnazhRealm.TOD_LAGE.vorlaufSec) this._todLageFrist(creature);
             dying.fall = dying.hebe === undefined ? 0 : Math.max(0, dying.t - AnazhRealm.TOD_LAGE.vorlaufSec);
             const u = Math.min(1, dying.fall / Math.max(1e-6, dying.dauer));
