@@ -8223,8 +8223,9 @@
         held: Object.freeze([[1.5, 2], [-4.5, -2], [5, -4]]), // prettier-ignore
         kamera: Object.freeze({ fov: 34, auge: Object.freeze([4, 12.2, 19]), ziel: Object.freeze([0, 8.6, -1]) }),
         sonne: Object.freeze([-0.28, 0.4, -1]),
-        // die Kugel des Walds (moosKuppelGrund): Halbmesser cm, Felder (≈ 3,75° je Feld über der Unschärfe 0,12 des Entwurfs), Sicht cm ums Auge
-        grund: Object.freeze({ r: 100, seg: Object.freeze([96, 48]), sicht: 15 }),
+        // der Boden der Kuppel (moosKuppelBoden, die Albedo linear des Entwurfs `sub`): Erde dunkel … hell, Fels, Moos-dunkel unter dem
+        // Bewuchs, nass 0,6×; matt `rough` (Entwurf 0,88); die Scheibe der Bühne `scheibe` cm im Raster `raster` cm; Band Y 0,01 … 0,12
+        boden: Object.freeze({ erde: Object.freeze([[0.022, 0.014, 0.009], [0.06, 0.038, 0.022]]), fels: Object.freeze([0.11, 0.105, 0.092]), moos: Object.freeze([0.032, 0.05, 0.011]), teppich: 0.8, rough: 0.88, scheibe: 400, raster: 8, band: Object.freeze([0.01, 0.12]) }), // prettier-ignore
         triebe: 9000,
     });
     // (rein) die Höhe der Felskuppe (cm) über dem Boden an (x, z) relativ zu ihrer Mitte (der Entwurf `rockH` ohne sein Rauschen); −∞ fern
@@ -8237,9 +8238,7 @@
         if (d2 >= 1) return -F.tief;
         return F.H * Math.pow(1 - d2, F.exp) - F.tief;
     }
-    // (rein) der Grund hinter der Kuppel: die Strahldichte (linear, HDR) des Waldes in Richtung (dx, dy, dz) — der `skyMat` des Entwurfs
-    // (artifacts/entwurf/moos) als Funktion: Dunst zur Sonne, Kronendach mit Lücken, Unterwuchs im Gegenlicht, Stämme in Luftperspektive,
-    // Lichtpunkte, Waldboden unter dem Horizont. Hintergrund im Makro-Gegenlicht: Blattgrün transmittiert 5–10 % (Jacquemoud & Ustin 2019).
+    // das Rauschen des Bodens der Kuppel (der Hash und das fbm des Entwurfs, Werte 0 … 1)
     const _mgFr = (v) => v - Math.floor(v);
     function _mgHash(x, y, z) {
         x = _mgFr(x * 0.1031);
@@ -8283,59 +8282,47 @@
         const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
         return t * t * (3 - 2 * t);
     };
-    function moosKuppelGrund(dx, dy, dz, S = MOOS_KUPPEL.sonne) {
-        const dl = Math.hypot(dx, dy, dz) || 1;
-        const x = dx / dl,
-            el = dy / dl,
-            z = dz / dl;
-        const sl = Math.hypot(S[0], S[1], S[2]);
-        const sx = S[0] / sl,
-            sy = S[1] / sl,
-            sz = S[2] / sl;
-        const az = Math.atan2(z, x);
-        const sd = Math.max(x * sx + el * sy + z * sz, 0);
-        const hl = Math.hypot(x, z) || 1;
-        const shl = Math.hypot(sx, sz) || 1;
-        const toward = Math.max((x * sx + z * sz) / (hl * shl), 0);
-        const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-        const hk = 0.55 + 1.6 * toward ** 3 + 2.5 * sd ** 12;
-        const haze = [0.33 * hk, 0.35 * hk, 0.16 * hk];
-        const sk = 2.2 * (1 + 6 * sd ** 10);
-        const leafy = _mgFbm(x * 13 + 2, el * 13 + 2, z * 13 + 2);
-        const gap = _mgSm(0.57, 0.63, leafy + 0.05 * (el - 0.5));
-        const lk = (0.4 + 1.6 * toward * toward) * _mgSm(0.4, 0.56, leafy);
-        const lit = [0.25 * lk, 0.42 * lk, 0.05 * lk];
-        const up = mix([0.012 + lit[0], 0.02 + lit[1], 0.007 + lit[2]], [1.4 * sk, 1.6 * sk, 1.8 * sk], gap);
-        const ca = _mgSm(0.04, 0.4, el);
-        const us = _mgFbm(az * 16, el * 30, 1);
-        const us2 = _mgFbm(az * 16 * 2.3 + 5, el * 30 * 2.3 + 5, 2.3 + 5);
-        const usMask = 1 - _mgSm(0.05, 0.3, el);
-        const uk = (0.3 + 1.6 * toward * toward) * (0.6 + 0.8 * us2);
-        let under = mix([0.012, 0.022, 0.006], [0.28 * uk, 0.46 * uk, 0.06 * uk], _mgSm(0.45, 0.62, us2));
-        under = mix(under, [haze[0] * 1.3, haze[1] * 1.3, haze[2] * 1.3], _mgSm(0.6, 0.68, us));
-        let col = mix(mix(haze, under, usMask), up, ca);
-        const wob = (_mgNoise(az * 6, el * 3, 5) - 0.5) * 0.12 * el;
-        const t1 = _mgSm(0.76, 0.79, _mgNoise((az + wob) * 11, 1, 1) + 0.04 * el);
-        const t2 = _mgSm(0.75, 0.775, _mgNoise((az + wob * 0.6) * 33, 3, 7));
-        const t3 = _mgSm(0.72, 0.74, _mgNoise(az * 80, 9, 2));
-        const tv = _mgSm(-0.02, 0.06, el) * (1 - ca * 0.4);
-        const hs = (k) => [haze[0] * k, haze[1] * k, haze[2] * k];
-        col = mix(col, hs(0.72), t3 * tv * 0.7);
-        col = mix(col, hs(0.42), t2 * tv * 0.85);
-        col = mix(col, [0.012 + haze[0] * 0.1 + lit[0] * 0.2, 0.014 + haze[1] * 0.1 + lit[1] * 0.2, 0.01 + haze[2] * 0.1 + lit[2] * 0.2], t1 * tv); // prettier-ignore
-        const sp = _mgNoise(x * 150, el * 150, z * 150);
-        const sp2 = _mgNoise(x * 61 + 4, el * 61 + 4, z * 61 + 4);
-        const pk = _mgSm(0.9, 0.97, sp) * _mgSm(0.5, 0.7, sp2) * (3 + 14 * toward ** 3) * _mgSm(-0.03, 0.25, el) * (1 - gap * 0.5);
-        col = [col[0] + pk, col[1] + 0.9 * pk, col[2] + 0.65 * pk];
-        if (el < 0) col = mix(col, [0.02, 0.017, 0.01], _mgSm(0, -0.1, el));
-        const g = 6 * sd ** 60;
-        return [col[0] + g, col[1] + 0.82 * g, col[2] + 0.58 * g];
+    // (rein) DER BODEN DER KUPPEL (B15d, das Substrat des Entwurfs `sub`/`polyT`/`hypT` als Funktion): die Albedo (linear) am Ort (x, z) cm
+    // relativ zur Mitte des Felsens unter den Kolonien `kol` — Waldboden, Fels wo die Kuppe trägt (rw), Moos-dunkel unter dem Polster UND
+    // auf der steilen Flanke, wo das Polster der Steile weicht (die Decke pleurokarper Moose, Hypnum: `hypT`) — so trägt die steile Front
+    // keinen nackten Stein; nasser Grund 0,6× dunkler. Band: Albedo eines Nadelwalds im Sommer 12 % (EGU 2018-1767), sein Boden darunter
+    function moosKuppelBoden(x, z, kol, K = MOOS_KUPPEL) {
+        const B = K.boden;
+        const f = moosKuppelFels(x, z, K.fels);
+        const rw = _mgSm(-0.35, 0.35, f);
+        let pT = 0;
+        let hT = 0;
+        if (f > -K.fels.tief) {
+            const g = (a, b) => Math.max(0, moosKuppelFels(a, b, K.fels));
+            const e = 0.14;
+            const nx = g(x - e, z) - g(x + e, z);
+            const nz = g(x, z - e) - g(x, z + e);
+            const ny = (2 * e) / Math.hypot(nx, 2 * e, nz);
+            pT = moosPolsterHuelle(x, z, kol, ny);
+            if (rw > 0.5) hT = 0.5 * _mgSm(0.85, 0.45, ny) * _mgSm(-0.15, 0.15, _mgFbm(x * 0.12 + 4, z * 0.12, 0) - 0.45);
+            hT *= 1 - _mgSm(0.15, 0.6, pT);
+        }
+        // der Waldboden ringsum trägt den Teppich der Decke in Flecken (der Entwurf: Moos bis zum Rand des Bilds, nie eine nackte Platte)
+        const tep = B.teppich * _mgSm(0.3, 0.5, _mgFbm(x * 0.04 + 7, 0, z * 0.04));
+        const moos = Math.min(1, Math.max(pT / 0.5, hT / 0.2, tep));
+        const n2 = _mgFbm(x * 0.8, 0, z * 0.8);
+        const rk = 0.72 + 0.56 * _mgFbm(x * 1.6, f * 1.6, z * 1.6);
+        const m = _mgSm(0, 0.35, moos);
+        const wet = Math.min(1, 0.35 + 0.55 * moos + 0.25 * _mgFbm(x * 0.08, 0, z * 0.08) + 0.2 * (1 - rw));
+        const o = [0, 0, 0];
+        for (let k = 0; k < 3; k++) {
+            const erde = B.erde[0][k] + (B.erde[1][k] - B.erde[0][k]) * n2;
+            const a = erde + (B.fels[k] * rk - erde) * rw;
+            o[k] = (a + (B.moos[k] - a) * m) * (1 - 0.4 * wet);
+        }
+        return o;
     }
-    // (rein) der Nerv des Grunds: das Mittel der Leuchtdichte Y (linear) der Karte liegt im Band des Entwurfs-Waldes im Gegenlicht
-    // (0,05 … 0,6; dunkler ist ein schwarzes Loch, heller ein Himmel ohne Kronendach) und die Karte baut unter `bauMs` (60 ms)
-    function moosKuppelGrundHaelt(yMittel, ms, bauMs = 60) {
-        if (!(yMittel >= 0.05 && yMittel <= 0.6)) return "gelaende-core moosKuppelGrund: das Mittel Y der Grund-Karte " + yMittel + " liegt außer dem Band 0,05 … 0,6 (Wald im Gegenlicht des Entwurfs) — Täter moosKuppelGrund"; // prettier-ignore
-        if (!(ms <= bauMs)) return "worlds/gelaende/boden-moos.js: die Grund-Karte baute " + ms + " ms > " + bauMs + " ms — Täter beet (moosKuppelGrund je Ecke)"; // prettier-ignore
+    // (rein) der Nerv des Bodens: das Mittel der Leuchtdichte Y (linear) der Scheibe liegt im Band des Waldbodens (0,01 … 0,12: heller ist
+    // nackter Sand oder Blech, dunkler ein Loch; EGU 2018-1767: der Nadelwald im Sommer 12 %), sie ist matt (rough ≥ 0,8) und baut unter 60 ms
+    function moosKuppelBodenHaelt(yMittel, rough, ms, bauMs = 60, B = MOOS_KUPPEL.boden) {
+        if (!(yMittel >= B.band[0] && yMittel <= B.band[1])) return "gelaende-core moosKuppelBoden: das Mittel Y des Bodens der Kuppel " + yMittel + " liegt außer dem Band " + B.band[0] + " … " + B.band[1] + " (Waldboden, EGU 2018-1767) — Täter moosKuppelBoden"; // prettier-ignore
+        if (!(rough >= 0.8)) return "worlds/gelaende/boden-moos.js: der Boden der Kuppel glänzt (rough " + rough + " < 0,8, der Waldboden des Entwurfs 0,88) — Täter beet"; // prettier-ignore
+        if (!(ms <= bauMs)) return "worlds/gelaende/boden-moos.js: der Boden der Kuppel baute " + ms + " ms > " + bauMs + " ms — Täter beet (moosKuppelBoden je Ecke)"; // prettier-ignore
         return null;
     }
     // (rein) die Kolonien der Kuppel: Saat → [{ x, z, R, Hc, vig, fert }] (cm, relativ zur Mitte), der Wurf des Entwurfs (`polyCol`)
@@ -8502,21 +8489,40 @@
         if (acc === 0) return 0;
         return Math.pow(acc, 0.25) * glatt(0.35, 0.62, ny);
     }
-    // (rein) die Farbe eines Punkts am Trieb (d Tiefe cm, l Ort längs des Blättchens, u quer: −1 … 1 Blatt, 2 Stämmchen) — Albedo des
-    // Alters mal Himmel des Polsters; das Gegenlicht trägt die EINE Licht-Kette des Laubs (`_laubLichtStoff`, phyto-core `laubDurchlass`)
+    // (rein) GESETZ 5: der Stoff eines Punkts im Polster aus Albedo alb, Durchlicht tr und Himmel occ — der Entwurf dämpft das direkte
+    // Licht nur um 0,45·(1 − occ), den Himmel um occ (Jacquemoud & Ustin 2019: das Blatt lässt 5–10 % durch, im Gegenlicht trägt es
+    // das Bild); die Sonne erreicht die Tiefe zu `sonne` (der Schatten des Entwurfs; Campbell & Norman 1998: K_b = 0,5/sin β ≈ K des
+    // Himmels bei β ≈ 30°): [Albedo·kd·sonne (3), Durchlicht·kd·sonne (3), Rest-Himmel occ/(kd·sonne)] — Farbe der Ecke und `durch`
+    function moosStoff(alb, tr, occ, sonne = 1) {
+        const kd = (1 - 0.45 * (1 - occ)) * sonne;
+        return [alb[0] * kd, alb[1] * kd, alb[2] * kd, tr[0] * kd, tr[1] * kd, tr[2] * kd, occ / kd];
+    }
+    // (rein) der Stoff eines Punkts am Trieb (d Tiefe cm, l Ort längs des Blättchens, u quer: −1 … 1 Blatt, 2 Stämmchen) — Albedo des
+    // Alters, Durchlicht `moosLicht.tr`, Himmel des Polsters (`moosStoff`); das Gegenlicht trägt die EINE Licht-Kette des Laubs
     function moosTriebFarbe(d, l, u, P = MOOS_TRIEB.farbe) {
         const au = Math.abs(u);
         if (u > 1.5) {
             const occ = Math.min(1, Math.max(0.03, Math.exp(-d * P.occK)));
-            return [0.05 * occ, 0.022 * occ, 0.01 * occ];
+            return moosStoff([0.05, 0.022, 0.01], [0.09, 0.025, 0.006], occ, occ);
         }
         const alb = moosAlter(d, P);
         const L = moosLicht(d, au, P);
         const rippe = moosMix(1.3, 0.8, glatt(0, 0.55, au));
         const spitze = glatt(0.8, 1, l) * 0.7;
         const o = [0, 0, 0];
-        for (let k = 0; k < 3; k++) o[k] = moosMix(alb[k] * rippe, P.tip[k], spitze) * L.occ;
-        return o;
+        for (let k = 0; k < 3; k++) o[k] = moosMix(alb[k] * rippe, P.tip[k], spitze);
+        // das Durchlicht wächst zur Spitze des Blättchens (die Spreite dünnt aus, die Scheide ist dick): × (0,3 + 0,7·l)
+        const sp = 0.3 + 0.7 * l;
+        return moosStoff(o, [L.tr[0] * sp, L.tr[1] * sp, L.tr[2] * sp], L.occ, L.occ);
+    }
+    // (rein) der NERV des Durchlichts: an der lebenden Spitze (d 0) lässt das Blättchen im Grün mehr durch, als es zurückwirft, und das
+    // Durchlicht bleibt im Band der Quelle (Jacquemoud & Ustin 2019: T/R im Grün 0,5 … 6) — sonst null, ein Grund als Text
+    function moosDurchHaelt(P = MOOS_TRIEB.farbe) {
+        const s = moosTriebFarbe(0, 0.9, 0, P);
+        const q = s[4] / Math.max(1e-6, s[1]);
+        if (!(q >= 0.5 && q <= 6)) return "Durchlicht/Albedo im Gruen " + q.toFixed(2) + " ausser 0,5 … 6";
+        if (!(s[4] > s[3] && s[4] > s[5])) return "Durchlicht der Spitze nicht gruen (" + s.slice(3, 6).map((x) => x.toFixed(3)).join(" ") + ")"; // prettier-ignore
+        return null;
     }
     // (rein) eine Röhre um die Punkte pts (cm) wie im Entwurf: Tangente aus der Mitten-Differenz, die Normale nachgeführt, je Ring
     // `seiten` Ecken mit Radius rad(t, a) und Farbe farbe(t, a); ecke(x, y, z, rgb) legt eine Ecke, I die Dreiecke
@@ -8565,10 +8571,12 @@
         const s = MOOS_TRIEB.cm;
         const P = [];
         const C = [];
+        const D = [];
         const I = [];
         const ecke = (x, y, z, c) => {
             P.push(x * s, y * s, z * s);
             C.push(c[0], c[1], c[2]);
+            D.push(c[3], c[4], c[5], c[6]);
             return P.length / 3 - 1;
         };
         const mix3 = (a, b, t) => [moosMix(a[0], b[0], t), moosMix(a[1], b[1], t), moosMix(a[2], b[2], t)];
@@ -8594,7 +8602,7 @@
         moosRoehre(seta, 5, (t) => 0.013 * (1 - 0.25 * t), (t) => {
             const alb = mix3([0.08, 0.02, 0.007], [0.26, 0.12, 0.025], t);
             const occ = moosMix(0.25, 1, glatt(0, 0.35, t));
-            return [alb[0] * occ, alb[1] * occ, alb[2] * occ];
+            return moosStoff(alb, mix3([0.22, 0.035, 0.005], [0.42, 0.2, 0.03], t), occ, occ);
         }, ecke, I); // prettier-ignore
         // die Kapsel: längs der letzten Richtung, vierkantig im Bauch (die 4-Norm des Kreises)
         const ax = dir;
@@ -8605,8 +8613,8 @@
         const kap = [];
         for (let i = 0; i <= 10; i++) kap.push([top[0] + ax[0] * cl * (i / 10), top[1] + ax[1] * cl * (i / 10), top[2] + ax[2] * cl * (i / 10)]); // prettier-ignore
         moosRoehre(kap, 12, (t, a) => prof(t) * (t > 0.15 && t < 0.78 ? sq(a) * 0.88 : 1), (t) => {
-            const alb = mix3([0.11, 0.09, 0.03], [0.2, 0.1, 0.03], glatt(0.6, 1, t));
-            return mix3(alb, [0.3, 0.07, 0.02], glatt(0.85, 0.95, t));
+            const alb = mix3(mix3([0.11, 0.09, 0.03], [0.2, 0.1, 0.03], glatt(0.6, 1, t)), [0.3, 0.07, 0.02], glatt(0.85, 0.95, t));
+            return moosStoff(alb, [alb[0] * 1.6, alb[1] * 1.6, alb[2] * 1.6], 1);
         }, ecke, I); // prettier-ignore
         // die Haube (junge Kapsel): ein behaarter Kegel über der Kapsel
         if (o.cal) {
@@ -8617,10 +8625,10 @@
             const haar = (t, a) => 0.5 + 0.5 * Math.sin(7 * a + 20 * t);
             moosRoehre(hau, 10, (t, a) => moosMix(0.1, 0.02, Math.pow(t, 1.6)) * (1 + 0.12 * Math.sin(7 * a + 20 * t)), (t, a) => {
                 const k = 0.7 + 0.5 * haar(t, a);
-                return [0.42 * k, 0.3 * k, 0.11 * k];
+                return moosStoff([0.42 * k, 0.3 * k, 0.11 * k], [0.9, 0.6, 0.18], 1);
             }, ecke, I); // prettier-ignore
         }
-        return { pos: new Float32Array(P), col: new Float32Array(C), idx: new Uint32Array(I), seta: o.L };
+        return { pos: new Float32Array(P), col: new Float32Array(C), durch: new Float32Array(D), idx: new Uint32Array(I), seta: o.L }; // prettier-ignore
     }
     // (rein) die Geometrie EINES Triebs der Sorte v (Saat seed) in Metern, y = Wuchsrichtung: pos/col je Ecke, idx je Dreieck — das
     // Stämmchen als Röhre (5 Seiten, 10 Ringe), jedes Blättchen als Fläche mit Rinne (3 Ecken quer, 5 Reihen längs)
@@ -8631,10 +8639,13 @@
         const s = MOOS_TRIEB.cm;
         const P = [];
         const C = [];
+        const D = [];
         const I = [];
         const ecke = (x, y, z, d, l, u) => {
             P.push(x * s, y * s, z * s);
-            C.push(...moosTriebFarbe(d, l, u));
+            const f = moosTriebFarbe(d, l, u);
+            C.push(f[0], f[1], f[2]);
+            D.push(f[3], f[4], f[5], f[6]);
             return P.length / 3 - 1;
         };
         const baz = rg() * 6.283;
@@ -8711,7 +8722,7 @@
                 I.push(a0, a1, b0, a1, b1, b0, a1, a2, b1, a2, b2, b1);
             }
         }
-        return { pos: new Float32Array(P), col: new Float32Array(C), idx: new Uint32Array(I), blaetter: o.leafN };
+        return { pos: new Float32Array(P), col: new Float32Array(C), durch: new Float32Array(D), idx: new Uint32Array(I), blaetter: o.leafN }; // prettier-ignore
     }
     // (rein) EIN Polster (Klon einer Spore) mit Radius R und Höhe Hc (cm) um (0, 0): die Triebe auf dem gejitterten Raster der Zelle
     // 0,3 cm, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Hüllen-Normale + 0,35 aufwärts), Drehung,
@@ -8922,6 +8933,11 @@
         if (!bodenAnteileHaelt({ moos: [0.1, 0.2, 0.3], schuttFlach: 0 })) f.push("umgekehrtes Moos feuert nicht");
         if (!bodenAnteileHaelt({ moos: [0.3, 0.2, 0.1], schuttFlach: 0.1 })) f.push("Schutt am Flachen feuert nicht");
         if (bodenAnteileHaelt({ moos: [0.3, 0.2, 0.03], schuttFlach: 0 })) f.push("Band ohne Bruch feuert");
+        // das Durchlicht des Polsters (B15d): das Gesetz hält, ein Blatt ohne Durchlass und eines aus Glas MÜSSEN den Nerv feuern
+        const dh = moosDurchHaelt();
+        if (dh) f.push("Durchlicht: " + dh);
+        if (!moosDurchHaelt({ ...MOOS_TRIEB.farbe, transG: [0, 0, 0], transB: [0, 0, 0] })) f.push("Blatt ohne Durchlass feuert nicht");
+        if (!moosDurchHaelt({ ...MOOS_TRIEB.farbe, transG: [5, 9, 1] })) f.push("Blatt aus Glas feuert nicht");
         // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1). Die Punkte liegen
         // im Raum wie die der Welt (y frei, nie auf der Gitter-Ebene y = 0 des Rauschens: dort ist wert3 breiter verteilt, das Mittel lag
         // seit C51 bei 0,059/0,248/0,342 statt 0,03/0,2/0,31 — der Zeuge maß die Ebene, nicht das Gesetz; B15d platz2 12.12.)
@@ -15065,12 +15081,14 @@
         moosLicht: moosLicht,
         moosPolsterHuelle: moosPolsterHuelle,
         moosTriebFarbe: moosTriebFarbe,
+        moosStoff: moosStoff,
+        moosDurchHaelt: moosDurchHaelt,
         moosTriebGeometrie: moosTriebGeometrie,
         moosPolster: moosPolster,
         MOOS_KUPPEL: MOOS_KUPPEL,
         moosKuppelFels: moosKuppelFels,
-        moosKuppelGrund: moosKuppelGrund,
-        moosKuppelGrundHaelt: moosKuppelGrundHaelt,
+        moosKuppelBoden: moosKuppelBoden,
+        moosKuppelBodenHaelt: moosKuppelBodenHaelt,
         moosKuppelKolonien: moosKuppelKolonien,
         moosKolonieTriebe: moosKolonieTriebe,
         moosKuppel: moosKuppel,
