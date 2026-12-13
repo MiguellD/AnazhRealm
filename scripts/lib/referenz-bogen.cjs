@@ -436,7 +436,11 @@ function KERN() {
         if (q >= 1 / MASS_FAKTOR && q <= MASS_FAKTOR) return null;
         return `NERV buehneMassHaelt: das Werk füllt ${p(s.anteilWerk)} der Bildhöhe, das Motiv im Entwurf ${p(s.anteilEntwurf)} — Faktor ${String(Math.round(q * 100) / 100).replace(".", ",")} jenseits ${MASS_FAKTOR} (Hartley & Zisserman 2004: Bildgröße ∝ Größe / Abstand) bei 1 E = ${String(s.k).replace(".", ",")} m — Täter K.buehneMass, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
     };
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt }; // prettier-ignore
+    // (rein) WANN DER ABSTAND AM UMRISS EINGEPASST WIRD (A86; Strasdat, Montiel & Davison RSS 2010: monokular 7 Freiheitsgrade, der
+    // Maßstab einer davon; Umeyama 1991): steht der Entwurf in Metern (Faktor ≤ 2), gilt 1 m = 1 m und nichts wird eingepasst (A71);
+    // steht er in Einheiten, hat die Kiste keinen metrischen Anker — Richtung und Ziel der Bühne bleiben, der Abstand folgt dem Umriss
+    const buehneEinpassen = (G, BM, BK) => !G && (!BM || !!(BK && BK.einheit));
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -682,9 +686,11 @@ async function EINPASSEN(a, K, finde) {
         sy = dv.dot(ob);
         d = BU.abstand * k - dv.dot(vor);
         const u = Array.isArray(BU.umriss) && BU.umriss.length === 4 ? BU.umriss : null;
-        Object.assign(BK, { anteilWerk: d > 0 ? quer(ob) / (2 * d * Math.tan((best.fov * Math.PI) / 360)) : null, anteilEntwurf: u ? u[3] - u[1] : null }); // prettier-ignore
+        BK.hoeheWerk = quer(ob);
+        Object.assign(BK, { anteilWerk: d > 0 ? BK.hoeheWerk / (2 * d * Math.tan((best.fov * Math.PI) / 360)) : null, anteilEntwurf: u ? u[3] - u[1] : null }); // prettier-ignore
     }
-    for (let n = 0; n < (G || BM ? 0 : 3); n++) {
+    const d0 = d, einpassen = K.buehneEinpassen(G, BM, BK);
+    for (let n = 0; n < (einpassen ? 3 : 0); n++) {
         pose = stelle(best.az, best.el, best.fov, d, sx, sy);
         const W = K.flaeche((await maske(FW)).m, FW, RF.h);
         if (!W.n) break;
@@ -693,6 +699,12 @@ async function EINPASSEN(a, K, finde) {
         const k = Math.sqrt(ref.n / W.n);
         sx -= (ref.cx - (FW / 2 + (W.cx - FW / 2) * k)) * proPx;
         sy += (ref.cy - (RF.h / 2 + (W.cy - RF.h / 2) * k)) * proPx;
+    }
+    // der eingepasste Abstand trägt das Maß der Einheit: k wächst mit d (Bildgröße ∝ Größe / Abstand), der Nerv liest den neuen Anteil
+    if (BM && einpassen && d0 > 0 && d > 0) {
+        BK.eingepasst = d / d0;
+        BK.k *= BK.eingepasst;
+        BK.anteilWerk = BK.hoeheWerk / (2 * d * Math.tan((best.fov * Math.PI) / 360));
     }
     pose = stelle(best.az, best.el, best.fov, d, sx, sy);
     const WF = await maske(FW);
@@ -772,7 +784,7 @@ async function EINPASSEN(a, K, finde) {
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
         // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
-        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, eingepasst: BK.eingepasst > 0 ? +BK.eingepasst.toFixed(2) : null, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
         seite,
         // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
         // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
@@ -1072,7 +1084,8 @@ function massZeile(s) {
     const z = (v) => String(v).replace(".", ","), k3 = (a) => a.map(z).join(" × "); // prettier-ignore
     if (!s || !s.von) return "Maß ohne Kiste des Motivs (keine Maske, kein Werk der Seite): 1 m Entwurf = 1 m Werk";
     const kiste = `Maß Kiste ${s.von === "Umriss der Maske" ? "der Maske" : "des Werks der Seite"} ${k3(s.entwurf)} E gegen Werk ${k3(s.werk)} m`;
-    return s.einheit ? `${kiste}: der Entwurf steht in Einheiten: 1 E = ${z(s.k)} m` : `${kiste} (Faktor ${z(s.r)}, innerhalb 2): 1 m Entwurf = 1 m Werk`;
+    const ein = s.eingepasst > 0 ? ` (der Abstand am Umriss eingepasst, mal ${z(s.eingepasst)})` : "";
+    return s.einheit ? `${kiste}: der Entwurf steht in Einheiten: 1 E = ${z(s.k)} m${ein}` :`${kiste} (Faktor ${z(s.r)}, innerhalb 2): 1 m Entwurf = 1 m Werk`;
 }
 // DER NERV DER LICHT-SEITE (rein, O(1) auf Werten, die BUEHNE_LICHT ohnehin rechnet): das Licht, das den Schatten wirft, steht zur
 // Kamera, wie das Soll (Entwurf oder Pose der Referenz) es nennt — Koenderink, van Doorn & Pont 2003 (JOSA A 20:987): der Mensch liest
@@ -1717,6 +1730,12 @@ function selbsttest() {
     if (!bm(30).einheit || Math.abs(bm(30).k - 30) > 1e-6) f.push(`A86 Faktor 30 größer: k ${bm(30).k} statt 30`);
     if (K.buehneMass({ werk: false, abstand: 5, fov: 34 }, { bild: [1, 1] }).von !== null || K.buehneMass(null, null).k !== 1) f.push("A86 ohne Kiste: das Maß erfindet eine Kiste");
     if (mo.k !== 1 || mo.von !== "Werk der Seite") f.push(`A86 Motorrad halber Größe: k ${mo.k} statt 1 (die Mutante „immer einpassen“)`);
+    // A86 das Einpassen am Umriss: nur im Einheiten-Pfad und ohne Bühne, nie bei 1 m = 1 m (Mutante „immer Meter“ reißt an moos,
+    // „immer einpassen“ am Motorrad halber Größe), nie gegen die feste Kamera G
+    if (!K.buehneEinpassen(null, true, bm(1 / 30))) f.push("A86 moos in Einheiten: der Abstand wird nicht am Umriss eingepasst (die Mutante „immer Meter“)");
+    if (K.buehneEinpassen(null, true, mo)) f.push("A86 Motorrad halber Größe: der Abstand wird eingepasst statt 1 m = 1 m (die Mutante „immer einpassen“)");
+    if (!K.buehneEinpassen(null, false, null)) f.push("A86 ohne Bühne: das Einpassen am Umriss fällt aus");
+    if (K.buehneEinpassen({ d: 3 }, true, bm(1 / 30)) || K.buehneEinpassen({ d: 3 }, false, null)) f.push("A86 feste Kamera: das Einpassen überschreibt sie");
     if (K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.11, anteilEntwurf: 0.113 } }) !== null) f.push("A86 der Nerv buehneMassHaelt feuert im Band");
     if (!/Faktor 0,27 jenseits 2/.test(K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.03, anteilEntwurf: 0.113 } }) || "")) f.push("A86 der Nerv buehneMassHaelt schweigt bei 3 % gegen 11,3 % der Bildhöhe");
     if (!/Kiste der Maske 1,45 × 0,343 E gegen Werk .*1 E = 0,0333 m/.test(massZeile({ ...bm(1 / 30), k: 0.0333, entwurf: [1.45, 0.343], werk: [0.0482, 0.0114] }))) f.push("A86 die Zeile des Maßes nennt nicht Kiste gegen Kiste");
