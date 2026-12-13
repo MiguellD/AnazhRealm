@@ -3588,26 +3588,26 @@ if (V) {
     // (die Blöcke des Buchs prüft der EINE Leser _verhaltenGesetz beim Boot, die Rezepte der Umschlag: gate:studio-vertrag)
 }
 // ── DIE VERWESUNG (tetrapoda `verwesung`, Leser kreatur-leben `_tickLeichname`): bei 15 °C Tagesmittel ist der Kadaver an Tag 0 und
-// 3 frisch, an Tag 10 gebläht (Probst 2020: Blähung 67–144 ADD), an Tag 30 aktiv; die Grenzen der Stufen liegen in den Bändern der
-// Wildschwein-Reihe; der Nerv feuert, wenn der Grad fällt, und schweigt vorwärts ──
+// 2 frisch, an Tag 3 gebläht, an Tag 10 aktiv, an Tag 30 fortgeschritten, an Tag 50 trocken, an Tag 90 Reste — die Grenzen
+// zahlengleich mit dem Rezept artifacts/entwurf/zerfall (Payne 1965: 35/110/300/650/1300 ADD), der Blähgipfel +42 % bei 110 ADD
+// im Band der Wildschwein-Reihe (Probst 2020: 67–144 ADD); der Nerv feuert, wenn der Grad fällt, und schweigt vorwärts ──
 {
     const VW = core.VERWESUNG,
         st = (tage) => core.verwesung(tage * 15);
     check("Verwesung Tag 0 frisch, ohne Blähung", st(0).stufe === 0 && st(0).blaeh === 0 && st(0).rest === 1);
-    check("Verwesung Tag 3 (45 ADD) frisch", st(3).stufe === 0, st(3).name);
-    check("Verwesung Tag 10 (150 ADD) gebläht", st(10).stufe === 1 && st(10).blaeh > 0.3, st(10).name + " " + st(10).blaeh);
-    check("Verwesung Tag 30 (450 ADD) aktiv, eingesunken", st(30).stufe === 2 && st(30).einfall > 0, st(30).name);
-    const grenze = VW.stufen.map((s) => s * VW.skelettADD);
+    check("Verwesung Tag 2 (30 ADD) frisch", st(2).stufe === 0, st(2).name);
+    check("Verwesung Tag 3 (45 ADD) gebläht", st(3).stufe === 1 && st(3).blaeh > 0, st(3).name);
+    check("Verwesung Tag 10 (150 ADD) aktiv, Blähung fällt", st(10).stufe === 2 && st(10).blaeh > 0.3 && st(10).blaeh < 0.42, st(10).name + " " + st(10).blaeh);
+    check("Verwesung Tag 30 (450 ADD) fortgeschritten, eingesunken", st(30).stufe === 3 && st(30).einfall > 0, st(30).name);
+    check("Verwesung Tag 50 (750 ADD) trocken", st(50).stufe === 4, st(50).name);
+    const grenze = VW.stufen.map((s) => Math.round(s * VW.skelettADD));
+    check("Stufen-Grenzen zahlengleich mit dem Rezept (Payne 1965: 35/110/300/650/1300 ADD)", grenze.join("/") === "35/110/300/650/1300", grenze.join("/"));
+    check("Blähgipfel im Band der Wildschwein-Reihe (Probst 2020: 67–144 ADD)", VW.blaeh[1] * VW.skelettADD >= 67 && VW.blaeh[1] * VW.skelettADD <= 144);
+    check("Verwesung Reste: kein Weichgewebe, keine Blähung", st(90).rest === 0 && st(90).blaeh === 0 && st(90).stufe === 5);
     check(
-        "Stufen-Grenzen in den Bändern (Blähung 67–144, Bauch offen 160–539, skelettiert 609–1798 ADD)",
-        grenze[0] >= 67 && grenze[0] <= 144 && grenze[1] >= 160 && grenze[1] <= 539 && grenze[2] >= 609 && grenze[2] <= 1798,
-        grenze.join("/")
-    );
-    check("Verwesung skelettiert: kein Weichgewebe, keine Blähung", st(90).rest === 0 && st(90).blaeh === 0 && st(90).stufe === 3);
-    check(
-        "Umfang: frisch 1, gebläht 1,4, skelettiert eingefallen",
-        st(0).umfang === 1 && Math.abs(st(10).umfang - 1.4) < 0.01 && st(90).umfang < 0.4,
-        [0, 10, 90].map((t) => st(t).umfang.toFixed(3)).join("/")
+        "Umfang: frisch 1, Gipfel 1,42 bei 110 ADD, Reste eingefallen",
+        st(0).umfang === 1 && Math.abs(core.verwesung(110).umfang - 1.42) < 0.005 && st(90).umfang < 0.4,
+        [0, 110, 1350].map((a) => core.verwesung(a).umfang.toFixed(3)).join("/")
     );
     check("Nerv Verwesung: der Grad fällt → feuert", typeof core.verwesungHaelt(0.4, 0.2) === "string");
     check("Nerv Verwesung: vorwärts → still", core.verwesungHaelt(0.2, 0.4) === null && core.verwesungHaelt(-1, 0) === null);

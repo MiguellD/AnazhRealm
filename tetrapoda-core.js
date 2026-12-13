@@ -8976,18 +8976,18 @@
     }
 
     // DIE VERWESUNG EINES KADAVERS (D4/Leib, das Glied nach dem Tod): eine reine Funktion der Grad-Tage `add` (Megyesi 2005,
-    // Basis 0 °C) — der Zerfallsgrad d = add / skelettADD (Vass 2011: das Weichgewebe ist bei 1285 ADD fort), die Stufen an den
-    // Grenzen der Zerfalls-Punkte (UT LEIC: frisch < 10 % < gebläht < 35 % < aktiv < 85 % < skelettiert → 128/450/1092 ADD, alle
-    // in den Bändern der Wildschwein-Reihe, Probst 2020: Blähung 67–144 ADD, Bauch offen 160–539, skelettiert 609–1798). Die
-    // Blähung (Umfang) steigt von d 0,052 (Probst: Beginn 67 ADD) zum Gipfel 0,112 (144 ADD) und fällt bis 0,40 (der Bauch öffnet), der
-    // Leib sinkt ab der aktiven Stufe ein, `rest` ist der Anteil des Weichgewebes (das Aas der Fresser).
+    // Basis 0 °C) — zahlengleich mit dem Rezept artifacts/entwurf/zerfall (Gesetz 8): die Stufen an den Grenzen nach Payne 1965,
+    // 35/110/300/650/1300 ADD (frisch · gebläht · aktiv · fortgeschritten · trocken · Reste; das Weichgewebe ist bei 1300 ADD
+    // fort, Vass 2011: 1285), die Blähung +42 % Umfang am Gipfel 110 ADD, ab 35 ADD steigend, bis 300 ADD zusammengefallen (der
+    // Bauch öffnet; Probst 2020, Wildschwein-Reihe: Blähung 67–144 ADD, Bauch offen 160–539). Der Leib sinkt ab der aktiven Stufe
+    // ein, `rest` ist der Anteil des Weichgewebes (das Aas der Fresser). Der Zerfallsgrad d = add / skelettADD.
     var VERWESUNG = Object.freeze({
-        skelettADD: 1285,
-        stufen: Object.freeze([0.1, 0.35, 0.85]),
-        namen: Object.freeze(["frisch", "geblaeht", "aktiv", "skelettiert"]),
-        blaehGipfel: 0.4,
+        skelettADD: 1300,
+        stufen: Object.freeze([35 / 1300, 110 / 1300, 300 / 1300, 650 / 1300, 1]),
+        namen: Object.freeze(["frisch", "geblaeht", "aktiv", "fortgeschritten", "trocken", "reste"]),
+        blaehGipfel: 0.42,
         skelett: 0.1, // Prange 1979: das Skelett trägt 6–10 % der Masse eines Säugers
-        blaeh: Object.freeze([0.052, 0.112, 0.3, 0.4]),
+        blaeh: Object.freeze([35 / 1300, 110 / 1300, 110 / 1300, 300 / 1300]),
     });
     function _verwGlatt(a, b, x) {
         var t = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : x >= b ? 1 : 0;
