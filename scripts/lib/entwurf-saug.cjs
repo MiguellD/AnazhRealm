@@ -1637,6 +1637,39 @@ function buehneZahlen(code) {
     }
     return aus;
 }
+
+// (rein, A126) DIE WAHL DER SEITE AN DIE EINE BÜHNE (Leser: worlds/huelle/huelle.js buehne `B.wahl`): was die Seite an Licht, Luft
+// und Auge setzt, geht als DATEN an die Bühne der Welt, nie als eigene Szene — die Führung trägt die Sonne der Welt, jedes weitere
+// Richtlicht ist ein Nebenlicht mit seinem ANTEIL an der Führung, seiner Richtung zum Ziel und seiner Farbe; den Himmel und die
+// Umgebung trägt der Himmel der Welt, die Tonkurve ihr Auge (die Belichtung der Seite als Ausgleich in EV); der Nebel der Seite
+// (FogExp2 ρ, Transmission e^−(ρd)²) geht als Extinktion β der Luft (Beer-Lambert e^−βd), gleich am Abstand d des Blicks.
+// Band: ASC Manual 2013 / Lighting ratio — Führung:Füllung 2:1 bis 8:1, eine Füllung über der Führung (Anteil > 1) bricht das Gesetz
+function entwurfWahl(code) {
+    const z = buehneZahlen(code);
+    const ziel = (z.kamera && z.kamera.ziel) || [0, 0, 0];
+    const fs = z.lichter.length ? Math.max(...z.lichter.map((l) => l.staerke)) : 0;
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const farbe = (name) => { const m = code.match(new RegExp("\\b" + name + "\\s*=\\s*new\\s+(?:THREE\\.)?DirectionalLight\\(\\s*(?:0x|[\"']#)([0-9a-fA-F]{6})")); return m ? "#" + m[1].toLowerCase() : "#ffffff"; }; // prettier-ignore
+    let fuehrungWeg = false;
+    const neben = [];
+    for (const l of z.lichter) {
+        if (!fuehrungWeg && l.staerke === fs) { fuehrungWeg = true; continue; } // prettier-ignore
+        const p = zahl3(code.match(new RegExp("\\b" + l.name + "\\.position\\.set" + N3)));
+        if (!p) continue;
+        const d = p.map((v, i) => v - ziel[i]), n = Math.hypot(...d) || 1; // prettier-ignore
+        neben.push({ wer: l.name, anteil: fs ? r3(l.staerke / fs) : 0, richtung: d.map((v) => r3(v / n)), farbe: farbe(l.name) });
+    }
+    const tm = code.match(/toneMapping\s*=\s*THREE\.(\w+)ToneMapping[\s\S]{0,80}?toneMappingExposure\s*=\s*([\d.]+)/);
+    const fog = code.match(/new\s+(?:THREE\.)?FogExp2\(\s*(?:0x|["']#)?([0-9a-fA-F]{6})?["']?\s*,\s*([\d.]+)/);
+    const ei = [...code.matchAll(/envMapIntensity\s*:\s*([\d.]+)/g)].map((m) => +m[1]);
+    const ab = z.abstand || 1;
+    return {
+        neben,
+        nebel: fog ? { dichte: +fog[2], beta: Math.max(0.001, r3(+fog[2] * +fog[2] * ab)), farbe: "#" + (fog[1] || "000000").toLowerCase(), abstand: ab } : null, // prettier-ignore
+        auge: tm ? { kurve: tm[1], ev: r3(Math.log2(+tm[2])) } : null,
+        umgebung: /scene\.environment\s*=/.test(code) ? { staerke: ei.length ? Math.max(...ei) : 1 } : null,
+    };
+}
 // (rein) Leuchtdichte Y eines Hex: linear gelesen (three r128 ohne Farbverwaltung, CanvasTexture ohne Kodierung) oder sRGB entschlüsselt
 function lumLinear(hex, linear) {
     const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (linear ? v : v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); // prettier-ignore
@@ -1943,6 +1976,9 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     // im Quelltext): `entwurf bild` las sie zur Laufzeit im Rahmen der Schauseite und legte buehne.json + maske.png neben bild.jpg
     const bj = path.join(path.dirname(e.bild), "buehne.json");
     const s0 = buehneSicht(z, e.gegenstand);
+    // A126 DIE WAHL TRÄGT SIE: steht der Entwurf als Modul im Studio mit `export const WAHL` (entwurfWahl), gehen Nebenlichter, Nebel,
+    // Umgebung und Tonkurve als Zahlen an die EINE Bühne der Hülle (`B.wahl`) — sie sind keine Lücke der Bühne mehr
+    if (s0 && s0.luecken && wahlImStudio(e.gegenstand)) s0.luecken = s0.luecken.filter((l) => !WAHL_TRAEGT.test(l));
     if (!fs.existsSync(bj)) return { ...e, zahlen: z, sicht: s0, vorzug: entwurfVorzug(html) };
     const b = JSON.parse(fs.readFileSync(bj, "utf8"));
     // ZWEI KAMERAS GELTEN NICHT: stammt das Foto nicht aus dem Zug der Bühne, misst kein Umriss über zwei Kameras — die Sicht bleibt
@@ -1963,6 +1999,16 @@ function entwurfBuehne(worte, ordner = ORDNER) {
 }
 // die Lücken der Bühne, die das Foto im Licht der Welt schließt (ENTWURF_WELT nimmt sie der Seite)
 const WELT_TRAEGT = /^(Nebenlichter|Umgebungslicht|Tonkurve)/;
+const WAHL_TRAEGT = /^(Nebenlichter|Umgebungslicht|Tonkurve|Nebel)/;
+// (A126) trägt ein Studio das Modul `entwurf-<g>.js` mit seiner WAHL? (der Einbau schreibt sie; ohne Einbau bleibt die Lücke)
+function wahlImStudio(g, wurzel = path.join(__dirname, "..", "..", "worlds")) {
+    if (!g || !fs.existsSync(wurzel)) return false;
+    for (const s of fs.readdirSync(wurzel)) {
+        const f = path.join(wurzel, s, "entwurf-" + g + ".js");
+        if (fs.existsSync(f) && /^export const WAHL = /m.test(fs.readFileSync(f, "utf8"))) return true;
+    }
+    return false;
+}
 // (rein) A78 was ENTWURF_WELT der Seite nimmt, aus ihrem Quelltext: { fuehrung, aus: ["Nebenlichter 3", "Umgebungslicht", "Tonkurve ACESFilmic"] }
 function weltLichtAus(html) {
     const z = buehneZahlen(nurCode(String(html || "")));
@@ -2241,9 +2287,12 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     const text = [
         "// DIE BÜHNE DES ENTWURFS " + g + " — GESCHRIEBEN von `werkbank entwurf einbau " + g + "` aus artifacts/entwurf/" + g + "/index.html (BÜHNE nach",
         "// KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: " + (kernDatei || "?") + " " + ns + " (wirt.kern).",
-        "// buehne({ renderer, kern, suche }) → das Fenster der Seite (ihre Oberfläche, z. B. fenster." + ns + "); die Seite zeichnet auf dem Renderer des Wirts.",
+        "// bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).",
         ...importe,
         "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
+        "// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der",
+        "// Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt",
+        "export const WAHL = " + JSON.stringify(entwurfWahl(nurCode(src))) + ";",
         "// DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen",
         "// mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)",
         "export async function bauer(wirt) {",
@@ -2268,48 +2317,6 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "const __k0 = __kameras[__kameras.length - 1];",
         "if (__k0) { __k0.updateMatrixWorld(true); const b = new __THREE.Box3().setFromObject(gruppe), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = __k0.getWorldDirection(new __THREE.Vector3()), z = __k0.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(__k0.position).dot(d))); gruppe.userData.sicht = { ort: __k0.position.toArray(), ziel: z.toArray(), fov: __k0.fov }; } // prettier-ignore",
         "return { gruppe, fenster };",
-        "}",
-        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts — ALLE ihre Lichter, ihre Umgebung, ihr Boden, ihre Tonkurve und Linse — → ihr",
-        "// Fenster (z. B. fenster." + ns + "); fenster.werk ist ihre erste Szene: sie trägt das Werk (userData.werk, .sicht) und zeichnet sich",
-        "// selbst in jeder Pose des Wirts (userData.zeichne(K): die Kamera der Seite an Ort, Blick und Öffnung von K durch die Kette der Seite)",
-        "// — der Wirt legt kein Licht, keinen Grund und keine Tonkurve daneben (Shingo 1985: Umrüsten ohne Nachstellen, < 10 min)",
-        "export async function buehne(wirt) {",
-        "const __r = wirt.renderer;",
-        "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
-        "const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore",
-        "const __ketten = [], RenderPipeline = __THREE.RenderPipeline && class extends __THREE.RenderPipeline { constructor(...a) { super(...a); __ketten.push(this); } }; // prettier-ignore",
-        "// der Zustand des Renderers gehört dem, der zeichnet: die Seite schreibt Tonkurve, Farbraum und Schatten in IHR Fach (__fach), nie in den",
-        "// Renderer des Wirts — kein Foto des Wirts vor dem Warten, das danach alt zurückfiele (A111: die Welt trug nach der Bühne die Tonkurve",
-        "// vom Laden statt ihrer Kurve, „Belichtung 0.677 statt 0.677“); Größe, Dichte, Init und Schleife bleiben beim Wirt; nur in zeichne() liegt",
-        "// ihr Fach auf dem Renderer, und was die Kette der Seite dort setzt, nimmt das Fach danach mit (Shingo 1985: Umrüsten ohne Nachstellen)",
-        "const __zustand = () => ({ toneMapping: __r.toneMapping, toneMappingExposure: __r.toneMappingExposure, outputColorSpace: __r.outputColorSpace, schatten: __r.shadowMap.enabled, schattenArt: __r.shadowMap.type }); // prettier-ignore",
-        "const __setze = (z) => { __r.toneMapping = z.toneMapping; __r.toneMappingExposure = z.toneMappingExposure; __r.outputColorSpace = z.outputColorSpace; __r.shadowMap.enabled = z.schatten; __r.shadowMap.type = z.schattenArt; }; // prettier-ignore",
-        "let __fach = __zustand(), __zeichnet = false;",
-        "const __schatten = { get enabled() { return __fach.schatten; }, set enabled(v) { __fach.schatten = v; }, get type() { return __fach.schattenArt; }, set type(v) { __fach.schattenArt = v; } }; // prettier-ignore",
-        "const __still = { init: 1, setSize: 1, setPixelRatio: 1, setAnimationLoop: 1 }, __eigen = { toneMapping: 1, toneMappingExposure: 1, outputColorSpace: 1 }; // prettier-ignore",
-        "// die Leinwand des Wirts hört nie auf die Seite (ihr Orbit drehte sonst die Kamera der Bühne unter der Pose des Wirts); r128 schrieb outputEncoding",
-        "const __alias = (k) => (k === 'outputEncoding' ? 'outputColorSpace' : k);",
-        "const __leinwand = __r.domElement && new Proxy(__r.domElement, { get: (o, k) => (k === 'addEventListener' || k === 'removeEventListener' ? () => {} : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k))), set: () => true }); // prettier-ignore",
-        "const __rs = new Proxy(__r, { get: (o, k0, r, k = __alias(k0)) => (k === 'domElement' ? __leinwand : k in __still ? (k === 'init' ? async () => __rs : () => {}) : !__zeichnet && k in __eigen ? __fach[k] : !__zeichnet && k === 'shadowMap' ? __schatten : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k0, v, r, k = __alias(k0)) => (!__zeichnet && k in __eigen ? (__fach[k] = v) : k === 'shadowMap' || (o[k] = v), true) }); // prettier-ignore",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __rs; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore",
-        "const szene = __szenen[0], kamera = __kameras[__kameras.length - 1], kette = __ketten[0], oberflaeche = fenster[KERN.ns] || {}; // prettier-ignore",
-        "if (!szene || !kamera) throw new Error(`buehne ${KERN.entwurf}: die Seite legte ${__szenen.length} Szenen und ${__kameras.length} Kameras — keine Bühne zu tragen`); // prettier-ignore",
-        "szene.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
-        "kamera.updateMatrixWorld(true);",
-        "{ const b = new __THREE.Box3().setFromObject(szene), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = kamera.getWorldDirection(new __THREE.Vector3()), z = kamera.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(kamera.position).dot(d))); szene.userData.sicht = { ort: kamera.position.toArray(), ziel: z.toArray(), fov: kamera.fov }; } // prettier-ignore",
-        "// DER GRUND IST NICHT DAS DING (Hartley & Zisserman 2004: verglichen wird nur dasselbe Objekt): was flach liegt (Höhe < 10 % seiner Breite)",
-        "// und ≥ 80 % der Breite der Bühne deckt — Boden, Krümel, Streu —, trägt userData.grund; das Studio misst Umriss und Farbe ohne ihn",
-        "// — nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist Grund alles außerhalb davon",
-        "{ let w = null; szene.traverse((o) => { if (!w && o !== szene && o.userData && o.userData.werk === true) w = o; }); const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; if (w) { let p = o; while (p && p !== w) p = p.parent; if (!p) o.userData.grund = true; return; } const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore",
-        "szene.userData.zeichne = (K) => {",
-        "  if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore",
-        "  // die Schilder der Seite (Sprites: Maße, Namen) zeichnet das Foto nie (werkbank-werk-baum ENTWURF_RAHMEN) — die Bühne zeichnet, was das Foto zeichnet",
-        "  const davor = __zustand(), __sp = []; szene.traverseVisible((o) => o.isSprite && __sp.push(o)); for (const o of __sp) o.visible = false; __setze(__fach); __zeichnet = true; // prettier-ignore",
-        "  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __zeichnet = false; __fach = __zustand(); __setze(davor); for (const o of __sp) o.visible = true; } // prettier-ignore",
-        "  return true;",
-        "};",
-        "fenster.werk = szene;",
-        "return fenster;",
         "}",
         "async function seite(wirt, tausch) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
@@ -2849,6 +2856,9 @@ function selbsttest() {
     pruef("Bühne: fov 34, Sonne hinter dem Ziel = Gegenlicht, Boden-L* 50 ± 1, 1 Stoff, CSS zählt nicht", gegen.fov === 34 && gegen.licht === "Gegenlicht" && Math.abs(gegen.bodenL - 50) < 1 && gegen.stoffe === 1, JSON.stringify(gegen));
     const auf = bz("const camera=new THREE.PerspectiveCamera(50,1,0.1,99);camera.position.set(0,2,10);\nconst sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(1,9,12);");
     pruef("Bühne: Sonne hinter der Kamera = Auflicht, Höhe > 30°", auf.licht === "Auflicht" && auf.sonneHoehe > 30, JSON.stringify(auf));
+    // A126: die WAHL der Seite — Führung fällt (die Sonne der Welt), Füllung 0,8/2,6 = 0,308 mit Richtung und Farbe, Nebel β = ρ²·d
+    const wa = entwurfWahl(nurCode("<script>const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3,0,4);camera.lookAt(0,0,0);\nscene.fog=new THREE.FogExp2(0x070b10,0.024);\nrenderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;\nconst key=new THREE.DirectionalLight(0xffffff,2.6);key.position.set(4,8,3.5);\nconst fill=new THREE.DirectionalLight(0x4f8fa6,0.8);fill.position.set(0,0,-5);</script>")); // prettier-ignore
+    pruef("Wahl: 1 Nebenlicht fill Anteil 0,308 Richtung (0,0,−1) #4f8fa6, Nebel β 0,003, Auge ACESFilmic +0,057 EV, ohne eigene Szene", wa.neben.length === 1 && wa.neben[0].wer === "fill" && wa.neben[0].anteil === 0.308 && wa.neben[0].richtung.join() === "0,0,-1" && wa.neben[0].farbe === "#4f8fa6" && wa.nebel && wa.nebel.beta === 0.003 && wa.auge.kurve === "ACESFilmic" && wa.auge.ev === 0.057, JSON.stringify(wa)); // prettier-ignore
     // A71: die ganze Bühne als Zahl — Pose, Sonne relativ, Lücken
     const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
     pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));
