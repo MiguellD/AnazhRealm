@@ -452,6 +452,134 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const wert = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
         return console.log(S.einbauBericht(S.einbau(a[1], { kern: wert("--kern"), name: wert("--name"), vor: wert("--vor"), gegen: wert("--gegen"), trocken: hat("trocken") }))); // prettier-ignore
     }
+    // (platz3, A119) DIE KETTE ENTWURF → WELT IN EINEM GRIFF: `entwurf integriere <gegenstand> [--saat <n>] [--abstand <m>] [--seite <m>]` fährt
+    // Einbau · Bühnen-Datei · Rezept (entwurf-saug.cjs `integriereFest`) · Bild im Studio (`entwurfBild`) · gesetzt vor dem Auge
+    // (`spawn_studio` über `/dsl`) · Bild der Welt (`blickBefehl`) und druckt EINE Zeile je Station mit Zahl; die erste, die nicht
+    // trägt, hält mit Grund und Datei:Zeile. `entwurf integriere --alle` ist die Tafel der Entwürfe (trocken, ohne Tür) mit dem
+    // Gedächtnis der letzten Läufe. Der Griff ruft nur, was steht — kein eigener Setzer, kein eigener Blick
+    if (cmd === "entwurf" && a[0] === "integriere") {
+        const S = require("./lib/entwurf-saug.cjs"), fs = require("fs"); // prettier-ignore
+        if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "sechs Stationen tragen still, ein HALT lässt die Stationen dahinter offen, ein HALT ohne Datei:Zeile feuert den Nerv"); // prettier-ignore
+        const standDatei = ablage("integriere-stand.json");
+        const stand = (() => { try { return JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch (e) { return {}; } })(); // prettier-ignore
+        if (a[1] === "--alle" || hat("alle")) {
+            const t0 = Date.now();
+            const fach = (stand["#fest"] = stand["#fest"] || {});
+            const Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fach), stand[g]));
+            fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
+            const alt = Rs.filter((R) => R.gemerkt).length;
+            return console.log(S.integriereTafel(Rs, Date.now() - t0) + ` · ${alt} von ${Rs.length} feste Ketten aus dem Gedächtnis (Schlüssel: Seite, Bindung, Kern, Bühne, Sauger), ${Rs.length - alt} neu gerechnet`); // prettier-ignore
+        }
+        const g = a[1];
+        if (!g) throw new Absage("entwurf integriere <gegenstand>|--alle [--saat <n>] [--abstand <m>] [--seite <m>] — die Kette Entwurf → Welt: Einbau · Bühne · Rezept · Bild im Studio · gesetzt mit Saat · Bild der Welt, je Station eine Zeile mit Zahl"); // prettier-ignore
+        const t0 = Date.now();
+        const saat = Number(opt("--saat", 7)), abstand = Number(opt("--abstand", 6)), seite = Number(opt("--seite", 0)); // prettier-ignore
+        const sek = (t) => ((Date.now() - t) / 1000).toFixed(1) + " s";
+        const R = S.integriereFest(g);
+        const name = JSON.stringify(R.rezept);
+        const lies = async (code, wie) => { const o = await rufe("/lesen", { code, name: wie }).catch((e) => ({ fehler: e.message })); return o && o.fehler ? { fehler: String(o.fehler).split("\n")[0] } : (o && o.ergebnis) || {}; }; // prettier-ignore
+        const SICHT = `const K = r.state.camera, out = []; for (const o of r.state.scene.children) { const w = o.userData && o.userData.werk; if (!w || w.kind !== "entwurf" || w.preset !== ${name}) continue; let tri = 0, mesh = 0, sig = 0; o.traverse((m) => { if (!m.isMesh || !m.geometry) return; mesh++; const gm = m.geometry, P = gm.attributes && gm.attributes.position; const n = gm.index ? gm.index.count : P ? P.count : 0; tri += (n / 3) * (m.isInstancedMesh ? m.count : 1); if (P && P.array) for (let i = 0; i < P.array.length; i += 97) sig += Math.abs(P.array[i]) * ((i % 7) + 1); const I = m.isInstancedMesh && m.instanceMatrix ? m.instanceMatrix.array : null; if (I) for (let i = 0, e = Math.min(I.length, m.count * 16); i < e; i += 5) sig += Math.abs(I[i]) * ((i % 11) + 1); }); const v = o.position.clone().project(K); out.push({ saat: w.seed, kinder: o.children.length, mesh, tri: Math.round(tri), sig: Math.round(sig * 100), x: +o.position.x.toFixed(2), z: +o.position.z.toFixed(2), ab: +K.position.distanceTo(o.position).toFixed(2), naehe: Math.round(o.userData.naehe || 0), sx: Math.round((v.x * 0.5 + 0.5) * innerWidth), sy: Math.round((0.5 - v.y * 0.5) * innerHeight), vorn: v.z < 1 }); } return { n: out.length, werke: out, breit: innerWidth, hoch: innerHeight };`; // prettier-ignore
+        const letztes = (X) => (X && X.werke && X.werke.length ? X.werke[X.werke.length - 1] : null);
+        const bilder = [];
+        // 4 STUDIO: die Seite des Entwurfs am Werktisch (oder am Gerät des Studios) in eine eigene Datei, neben dem Foto des Ordners
+        if (!R.haelt) {
+            // ein eigenes Fach je Entwurf: die Beilagen des Werktischs (Maske, buehne.json) fallen neben das Foto, nie über die des Nachbarn
+            const ts = Date.now(), datei = path.join(ablage(`integriere-${g}`), "studio.png"); // prettier-ignore
+            fs.mkdirSync(path.dirname(datei), { recursive: true });
+            const k = await WERKBANK_NAMEN.entwurfBild(g, { sicht: "", breit: 0, hoch: 0, datei, ohneBoden: false, kamera: "", port: null }).then((s) => ({ s: String(s) }), (e) => ({ fehler: String(e.message || e).split("\n")[0] })); // prettier-ignore
+            fs.writeFileSync(path.join(path.dirname(datei), "studio.txt"), k.fehler || k.s);
+            // das Foto der Seite ODER ihr zweites Foto (die Bühne im Licht der Welt, `<datei>-welt.png`): eines davon frisch trägt die Station
+            const frisch = (d) => fs.existsSync(d) && fs.statSync(d).mtimeMs >= ts - 2000;
+            const welt2 = datei.replace(/\.png$/, "-welt.png");
+            const da2 = [datei, welt2].filter((d) => !k.fehler && frisch(d));
+            // das Wort des Werktischs `ENTWURF <g> · BILD …` trägt auch, wo das Foto dort blieb (BEILAGE BLIEB DORT: über 380 KB reist es nicht)
+            const wort = k.fehler ? "" : ((k.s.match(/^ENTWURF \S+ · BILD (.+)$/m) || [])[1] || "").slice(0, 200);
+            const blieb = k.fehler ? "" : ((k.s.match(/^BEILAGE BLIEB DORT: (.+)$/m) || [])[1] || "");
+            const da = da2.length > 0 || !!wort;
+            bilder.push(...da2);
+            // der Grund ist das Wort des Werktischs selbst (seine Absage, sein Nerv, seine Fuß-Zeile), nie ein eigener Satz darüber
+            const dort = k.fehler || ((k.s || "").split("\n").map((z) => z.trim()).filter((z) => /^(ABSAGE|NERV|BÜHNE FEHLT|ENTWURF FERN)|riss|fehlt|kein /.test(z))[0] || "der Werktisch legte kein Bild").slice(0, 320); // prettier-ignore
+            const rel = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
+            S.integriereWeiter(R, "STUDIO", da, `${da2.length ? da2.map(rel).join(" + ") + " neben artifacts/entwurf/" + g + "/bild.jpg" : wort}${blieb ? " · das Foto blieb dort: " + blieb : ""}${da2.includes(welt2) ? " · zweites Foto: die Bühne im Licht der Welt" : ""} · ${sek(ts)}`, `${dort} — ${S.zeileIn("scripts/lib/werkbank-werk-baum.cjs", /^async function entwurfBild\(/)}`); // prettier-ignore
+        }
+        // 5 GESETZT: die Welt kennt das Rezept, ein früheres Werk desselben Rezepts weicht, `spawn_studio` setzt mit Saat, der Bauer kommt
+        let W = null;
+        // Soll „dieselbe Saat → dieselbe Gestalt, zwei Saaten → zwei“: die Szene trägt jedes gesetzte Werk des Rezepts mit Saat und Gestalt —
+        // die Station liest sie nebeneinander, statt eine Reihe zu fahren
+        const saaten = (N) => {
+            const G = {};
+            for (const v of (N && N.werke) || []) (G[v.saat] = G[v.saat] || []).push(v.sig);
+            return Object.keys(G).map((s) => `Saat ${s} → Gestalt ${[...new Set(G[s])].join(" ≠ ")} (${G[s].length}×)`).join(" · "); // prettier-ignore
+        };
+        if (!R.haelt) {
+            const ts = Date.now();
+            const rez = await lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera };`, "integriere-rezept"); // prettier-ignore
+            const vor = rez.rezept ? await lies(SICHT, "integriere-vorher") : {};
+            const vorN = vor.n || 0;
+            if (rez.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} antwortet nicht: ${rez.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
+            else if (!rez.rezept) S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} kennt ${R.rezept} nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)} · der Zug: tausch ${[R.kern, R.buehne].filter(Boolean).join(" ")} --aus ${root.replace(/\\/g, "/")}`); // prettier-ignore
+            // die Welt setzt nur, was Buch, Bühne und eine Länge L trägt (`_entwurfSetzen`): dieselben drei Fragen VOR dem Setzen, damit
+            // die Haltestelle den wahren Grund am Ort nennt statt „nichts gesetzt“
+            else if (!rez.buchDa || typeof rez.buehne !== "string") S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} trägt ${!rez.buchDa ? `kein Buch ${rez.kern}.${rez.buch}` : "keine Bühne im Rezept"} — ${S.zeileIn("stamm/feld-dsl.js", /kein Buch " \+ fx\.kern/)} · ${R.kern ? S.zeileIn(R.kern, new RegExp("^\\s*ENTWURF\\s*:\\s*\\{")) : ""}`); // prettier-ignore
+            else if (!(rez.L > 0)) S.integriereWeiter(R, "GESETZT", false, "", `der Kern nennt keine Länge L: ${rez.kern}.${rez.buch}.derive(p).L = ${rez.riss ? "Riss „" + rez.riss.slice(0, 80) + "“" : rez.L} — ohne sie kennt die Welt die Nähe nicht und setzt nichts, ${S.zeileIn("stamm/feld-dsl.js", /der Kern nennt keine Länge L/)} · derive des Entwurfs: ${S.zeileIn("artifacts/entwurf/" + g + "/index.html", /\bderive\b\s*[(=:]|function\s+derive\b/)}`); // prettier-ignore
+            else if (R.geschrieben.length) S.integriereWeiter(R, "GESETZT", false, "", `der Einbau schrieb eben ${R.geschrieben.join(", ")} — die Welt ${tuerOrt("/lesen")} trägt noch den Stand davor, ihr Bild wäre das alte · der Zug: tausch ${R.geschrieben.join(" ")} --aus ${root.replace(/\\/g, "/")}, dann derselbe Griff — ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)}`); // prettier-ignore
+            else if (vor.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} liest die Szene nicht: ${vor.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
+            else {
+                const o = await rufe("/dsl", { worte: [JSON.stringify(["spawn_studio", R.rezept, ["at_player_forward", abstand, seite], 1, saat])] }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+                const D = (o && o.dsl) || {};
+                const rot = (D.log || []).map((l) => (typeof l === "string" ? l : (l && (l.msg || l.text || l.message)) || JSON.stringify(l))).join(" | ").slice(0, 420); // prettier-ignore
+                // vier Würfe im Wasser fallen benannt (`weicht.wasser`): der Ort trägt kein Werk des Lands — der Grund ist der Ort, nicht die Kette
+                const nass = /wasser/i.test(rot) ? `am Ort vor dem Auge (${abstand} m, Seite ${seite} m) steht Wasser, vier Würfe fielen — ${S.zeileIn("stamm/feld-dsl.js", /absage\(nein \|\| \(schwimmt \? "land" : "wasser"\)\)/)} · --seite <m> oder --abstand <m> stellt an Land · ` : ""; // prettier-ignore
+                const frist = Date.now() + 1000 * S.INTEGRIERE.bauerS;
+                for (;;) {
+                    W = await lies(SICHT, "integriere-gesetzt");
+                    const neu = letztes(W);
+                    if (W.fehler || !(W.n > vorN) || (neu.kinder && neu.tri) || Date.now() > frist) break;
+                    await new Promise((f) => setTimeout(f, 700));
+                }
+                // die Welt hängt ein gesetztes Werk hinten an ihre Szene: das neue ist das letzte, und nur, wenn eines dazukam
+                const w = W.n > vorN ? letztes(W) : null;
+                const nah = w ? W.werke.slice(0, -1).filter((v) => Math.hypot(v.x - w.x, v.z - w.z) < 1.5).length : 0;
+                if (o && o.fehler) S.integriereWeiter(R, "GESETZT", false, "", `der Akt /dsl riss: ${String(o.fehler).split("\n")[0]} — ${S.zeileIn("stamm/feld-dsl.js", /^\s*spawn_studio: \(/)}`); // prettier-ignore
+                else if (!w) S.integriereWeiter(R, "GESETZT", false, "", `${nass}die Welt setzte nichts: ${rot || W.fehler || "die Seite nennt kein Werk (userData.werk) oder der Bauer riss"} — ${S.zeileIn("stamm/feld-dsl.js", /nennt kein Werk \(userData\.werk\)/)}`); // prettier-ignore
+                else if (!w.kinder || !w.tri) S.integriereWeiter(R, "GESETZT", false, "", `der Bauer ${rez.buehne} trug binnen ${S.INTEGRIERE.bauerS} s kein Gitter in die Gruppe (${w.kinder} Kinder, ${w.tri} Dreiecke)${rot ? ": " + rot : ""} — ${S.zeileIn("stamm/feld-dsl.js", /der Bauer \$\{fx\.buehne\} riss/)}`); // prettier-ignore
+                else S.integriereWeiter(R, "GESETZT", true, `Saat ${w.saat} · ${w.tri} Dreiecke in ${w.mesh} Gittern · Gestalt ${w.sig} · ${w.ab} m vor dem Auge bei ${w.x} ${w.z} · Nähe ${w.naehe} px · ${rez.regler} Regler · ${nah ? `${nah} früheres Werk am selben Fleck (das Bild trägt beide; --seite <m> stellt daneben)` : "allein am Fleck"} · in der Szene ${saaten(W)} · ${sek(ts)}`); // prettier-ignore
+                if (!w) W = null;
+            }
+        }
+        // 6 WELT: der Blick des Spielers (derselbe Griff wie `blick`) in eine eigene Datei; das Werk steht im Bild oder die Station hält
+        if (!R.haelt) {
+            const ts = Date.now(), datei = argv.includes("--datei") ? path.resolve(String(opt("--datei", ""))) : ablage(`integriere-${g}-saat${saat}.jpg`); // prettier-ignore
+            if (!argv.includes("--datei")) argv.push("--datei", datei);
+            const f = await blickBefehl().then(() => "", (e) => String(e.message || e).split("\n")[0]); // prettier-ignore
+            // der Blick benennt sein Bild selbst (`blick-<zeit>.jpg`), wo er `--datei` nicht aus diesen Worten liest: das frische Bild IST das der Station
+            const fach = path.dirname(ablage("x"));
+            const jung = fs.readdirSync(fach).filter((n) => /^blick-\d+\.jpg$/.test(n)).map((n) => path.join(fach, n)).filter((d) => fs.statSync(d).mtimeMs >= ts - 2000).sort((x, y) => fs.statSync(y).mtimeMs - fs.statSync(x).mtimeMs)[0]; // prettier-ignore
+            if (!f && jung && !(fs.existsSync(datei) && fs.statSync(datei).mtimeMs >= ts - 2000)) fs.renameSync(jung, datei);
+            const da = !f && fs.existsSync(datei) && fs.statSync(datei).mtimeMs >= ts - 2000;
+            const N = da ? await lies(SICHT, "integriere-welt") : {};
+            const w = letztes(N);
+            const imBild = !!w && w.vorn && w.sx >= 0 && w.sx <= N.breit && w.sy >= 0 && w.sy <= N.hoch;
+            if (da) bilder.push(datei);
+            S.integriereWeiter(R, "WELT", da && imBild, `${path.relative(root, datei).replace(/\\/g, "/")} (${Math.round(da ? fs.statSync(datei).size / 1024 : 0)} kB) · das Werk bei ${w ? w.sx + "," + w.sy : "?"} px von ${N.breit}×${N.hoch}${w && N.breit ? ` · Nähe ${w.naehe} px = ${((100 * w.naehe) / N.breit).toFixed(1)} % der Bildbreite${w.naehe / N.breit < 0.05 ? " — klein im Bild, das Motiv liest dort kein Auge: --abstand <m> stellt näher" : ""}` : ""} · Saat ${saat} · Gestalt ${w ? w.sig : "?"} · ${sek(ts)}`, !da ? `der Blick legte kein Bild${f ? ": " + f : ""} — ${S.zeileIn("scripts/lib/werkbank-blick-befehl.cjs", /^async function blickBefehl\(/)}` : `das Werk steht nicht im Bild (${w ? `${w.sx},${w.sy} px von ${N.breit}×${N.hoch}, ${w.vorn ? "vorn" : "hinter dem Auge"}` : "es wich nach dem Setzen"}) — ${S.zeileIn("stamm/feld-dsl.js", /^\s*_entwurfSetzen\(name, ort, opts\)/)}`); // prettier-ignore
+        }
+        // das gesetzte Werk STEHT (Szene der Welt, keine Geschichte): die Welt kennt kein Wort, das einen Entwurf wieder nimmt — der
+        // Griff sagt es mit dem Ort, statt über einen Lese-Weg zu räumen
+        R.ms = Date.now() - t0;
+        const akt = await rufe("/akt").catch(() => ({}));
+        stand[g] = { schluessel: S.integriereSchluessel(R), saat, welt: akt.welt ? String(akt.welt).slice(0, 10) : null, zeit: new Date().toISOString(), s: Math.round(R.ms / 100) / 10, stationen: R.stationen.filter((s) => ["STUDIO", "GESETZT", "WELT"].includes(s.name)) }; // prettier-ignore
+        fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
+        console.log(S.integriereBericht(R, `Saat ${saat}`));
+        if (letztes(W)) console.log(`  DAS WERK STEHT ${tuerOrt("/dsl")} bei ${letztes(W).x} ${letztes(W).z} (${W.n} Werk ${R.rezept} in der Szene, bis die Welt neu lädt) — kein Wort der Welt nimmt einen Entwurf: ${S.zeileIn("stamm/feld-dsl.js", /^\s*_entwurfSetzen\(name, ort, opts\)/)}`); // prettier-ignore
+        if (R.geschrieben.length) console.log(`  DER EINBAU SCHRIEB ${R.geschrieben.join(", ")} — der Zug in die Welt: tausch ${R.geschrieben.join(" ")} --aus ${root.replace(/\\/g, "/")}`); // prettier-ignore
+        // Baum ≠ Kopf an Kern oder Bühne: die Welt trägt den Kopf der Linie oder einen Tausch — der Griff sagt es, statt ein fremdes Bild zu taufen
+        const eigen = [R.kern, R.buehne].filter(Boolean);
+        const anders = eigen.length ? String(require("child_process").spawnSync("git", ["status", "--porcelain", "--", ...eigen], { cwd: root, encoding: "utf8" }).stdout || "").split("\n").map((z) => z.slice(3).trim()).filter(Boolean) : []; // prettier-ignore
+        if (anders.length && !R.geschrieben.length) console.log(`  BAUM ≠ KOPF an ${anders.join(", ")} — die Welt zeigt diesen Stand erst nach: tausch ${anders.join(" ")} --aus ${root.replace(/\\/g, "/")}`); // prettier-ignore
+        for (const b of bilder) console.log(`BILD ${b.replace(/\\/g, "/")}`);
+        if (R.haelt) (console.error(`HÄLT an ${R.haelt}: ${(R.stationen.find((s) => s.name === R.haelt) || {}).grund || ""}`), (process.exitCode = 2)); // prettier-ignore
+        return;
+    }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, jede Seite zeigt die Leinwand allein, jede three-Seite trägt den Rahmen (rahmenAbstand) vor ihrem ersten Skript, ein </script> in der Sicht hält an"); // prettier-ignore
     // (platz2, A71) `entwurf blaetter [<gegenstand>]`: je Ordner, ob Foto, Maske und Bühne aus EINER Kamera stammen, oder der Bruch beim
     // Namen (entwurf-saug.cjs `entwurfBlaetter`) — die Zeile, die `entwurf bild <g>` heilt
