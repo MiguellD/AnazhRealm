@@ -4197,7 +4197,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe TRÄGT (`SCHAU_RUHT`: leer, oder seit
                     // SCHAU_RUHE_MS ohne neues Minimum ihres Offenen) — mit Ziel auch, bis das Ding gefunden ist und seine Gestalt trägt
                     // (`steht`), solange die Welt um es (Boden, Bauten, Leute, Wagen) noch fortschreitet; der Deckel `warteS` bleibt
-                    const warten = (stufen, ding, bisSteht = false) => page.evaluate(async (stufen, ms, ding, finde, bisSteht, ruht, ruheMs) => {
+                    // … und am Bestand (`haelt`, C294): nennt der Finder das Tier im Bestand (`d.bestand`: Zahl, noch kein Leib), hält der
+                    // Griff den Ort, bis die Zeichnung (`_bestandAnkunftTakt`) seine Leiber stellt — nie bis die Bühne ruht
+                    const warten = (stufen, ding, bisSteht = false, haelt = false) => page.evaluate(async (stufen, ms, ding, finde, bisSteht, ruht, ruheMs, haelt) => {
                         const a0 = performance.now(), A = () => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null); // prettier-ignore
                         const [RUHT, F] = [(0, eval)("(" + ruht + ")"), ding ? (0, eval)("(" + finde + ")") : null]; // prettier-ignore
                         // was die Ankunft IM BLICK offen hat (einheit13, `_ankunftOffen`: dieselbe Frage wie die Uhr der Ankunft)
@@ -4211,7 +4213,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         for (;;) {
                             const jetzt = performance.now();
                             offen = RUHT(mem, zahlen(stufen), jetzt, ruheMs);
-                            const dingWartet = d && (bisSteht ? !d.steht : !!d.fehler) && RUHT(memWelt, zahlen(["boden", "bauten", "leute", "wagen"]), jetzt, ruheMs).length; // prettier-ignore
+                            const dingWartet = d && (bisSteht ? !d.steht : !!d.fehler) && ((haelt && d.bestand) || RUHT(memWelt, zahlen(["boden", "bauten", "leute", "wagen"]), jetzt, ruheMs).length); // prettier-ignore
                             if ((!offen.length && !dingWartet) || jetzt - a0 >= ms) break;
                             await __werkTakt();
                             if (ding) d = F(ding);
@@ -4221,7 +4223,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (d) window.__schauDing = d.ding;
                         if (d) delete d.ding;
                         return Object.assign(a || {}, { wartS, takte, offen: Object.fromEntries(stufen.filter((k) => z[k] > 0).map((k) => [k, z[k]])), deckel: offen.length > 0 }, d && { ding: Object.assign(d, { dingS: d.steht ? wartS : null }) }); // prettier-ignore
-                    }, stufen, warteMs, ding || null, SCHAU_DING_TEXT, bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS);
+                    }, stufen, warteMs, ding || null, SCHAU_DING_TEXT, bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS, haelt);
                     const aus = { autor: sa.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
                     try {
                         await banner(`SCHAU ${sa.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
@@ -4250,6 +4252,20 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         aus.hin.ankunft = await warten(stufen, dingZiel);
                         aus.hin.wartS = aus.hin.ankunft.wartS;
                         let D = aus.hin.ankunft.ding;
+                        // DAS AUGE GEHT ZUM BESTAND (C294, 13.12.: `schau -1092 -726 --ziel leichnam wildschwein vor 72` endete rot, die Rotte
+                        // lebte als Zahl 30 m daneben — Leiber 0 im Ring): der Spieler tritt an das Tier des Bestands, das der Finder nennt,
+                        // und die Schau hält den Ort, bis die Zeichnung seine Leiber stellt
+                        if (D && D.fehler && D.bestand) {
+                            const t3 = Date.now();
+                            const zum = await imAktRuf(sa, "/umstellen", { x: D.bestand.x, z: D.bestand.z, schau: true });
+                            if (zum.fehler) throw new Error(`an den Bestand: ${zum.fehler}`);
+                            aus.bestand = { ort: [D.bestand.x, D.bestand.z], leiberVorher: D.leiber, umstellenS: sek(t3) };
+                            const an = await warten(["boden"], dingZiel, false, true);
+                            Object.assign(aus.bestand, { wartS: an.wartS, takte: an.takte });
+                            aus.hin.wartS += an.wartS;
+                            D = an.ding;
+                            aus.bestand.leiberNachher = D && D.leiber != null ? D.leiber : null;
+                        }
                         // DAS AUGE GEHT ZUM DING (takt 9: `wagen 0` am Markt stand 162 m vom Spieler — die Gestalt der Nähe entsteht am Spieler,
                         // nie an der Kamera, das Bild hätte das ferne Bild des Wagens gezeigt): der Spieler tritt an die Pose des Dings, die
                         // Schau wartet auf Boden und die Gestalt des Dings dort
