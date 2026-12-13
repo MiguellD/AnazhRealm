@@ -286,7 +286,9 @@ function kugelFinde(k, test, nach) {
             if (!(P.planetPunkt(S, br * RAD, la * RAD, 16) > 0)) continue;
             const t = test(plan, S, og, br, la);
             if (t == null) continue;
-            const f = reiseWelt(k, plan, S, og, br, la, dg, t);
+            // ein Test darf den Ort verlegen ({br, la, wert}: die Küste des Eises), sonst gilt der Punkt des Gitters
+            const at = t && typeof t === "object" ? t : { br, la, wert: t };
+            const f = reiseWelt(k, plan, S, og, at.br, at.la, dg, at.wert);
             const e = nach ? nach(f) : f;
             if (e) return e;
         }
@@ -350,8 +352,10 @@ function lagerFinde(k, N) {
     };
 }
 
+// der Strahl zur Küste: 8 Richtungen, 5 km je Schritt bis 90 km (die halbe Masche der Kugel-Ringe, 1,5° ≈ 167 km)
+const EIS = { kuesten: 3, landwaerts: 1500, strahlen: 8, schritt: 5000, bis: 90000 };
 function eisFinde(k, N) {
-    const { G } = k;
+    const { G, P } = k;
     const dicke = (L) => {
         let m = 0;
         for (let s = 0; s < 12; s++) m = Math.max(m, G.meerEis(L, L.waterLevel, s / 12).h);
@@ -359,10 +363,47 @@ function eisFinde(k, N) {
     };
     // die Probe je Kandidat: Ort und Meer wie die Welt, die Saat der Heimat (die Wahl der Saat zahlt nur der Treffer); meerEis liest
     // nur `ort` und `waterLevel` der Lage (gelaende-core meerEis · temperaturFeld), die Terme des Erbguts bleiben ungerechnet
+    const eisAn = (plan, S, og, br, la) => dicke(ortLage(k, ortTeil(k, plan, S, og, br, la).teil, [], k.EINGANG));
+    // A92: das Eis ist eine Funktion des Klimas, das MEER eine der Küste — der Punkt des Gitters (1,5° ≈ 167 km) liegt fast nie
+    // ≤ 3 km am Wasser (100 von 146 Reise-Welten fielen in eisZeigt, 14,0 von 16,0 s). Darum geht der Kandidat vom kalten Punkt
+    // zu SEINER Küste (gelaende-core gezeitKuesten, dieselben Strahlen wie die Bucht) und 1,5 km landwärts: die Welt dort trägt
+    // ihr Wasser in Sichtweite der Landung. Die Küste sucht der Strahl über planetPunkt (dasselbe Land/Meer wie die Kugel-Ringe):
+    // die Strahlen der Gezeit (buchtHub, 32 bis 600 km) kosteten ≈ 0,6 s je kaltem Punkt, 24,1 s bis zum Treffer
+    const R = k.P.planetPlan(k.EINGANG, P.PLANET_ERDE).koerper.radiusKm * 1e3;
     const f = kugelFinde(k, (plan, S, og, br, la) => {
-        const o = ortTeil(k, plan, S, og, br, la);
-        const v = dicke(ortLage(k, o.teil, [], k.EINGANG));
-        return v >= N ? v : null;
+        if (!(eisAn(plan, S, og, br, la) >= N)) return null;
+        const land = (x, z) => {
+            const t = tangenteOrt(br * RAD, la * RAD, R, x, z);
+            return P.planetPunkt(S, t.breite, t.laenge, 16) > 0;
+        };
+        const kuesten = [];
+        for (let j = 0; j < EIS.strahlen; j++) {
+            const ux = Math.cos((2 * Math.PI * j) / EIS.strahlen), uz = Math.sin((2 * Math.PI * j) / EIS.strahlen); // prettier-ignore
+            let a = 0;
+            for (let s = EIS.schritt; s <= EIS.bis; s += EIS.schritt) {
+                if (land(ux * s, uz * s)) {
+                    a = s;
+                    continue;
+                }
+                let b = s; // die Wasserlinie zwischen a (Land) und b (Meer), halbiert auf ≈ 80 m
+                for (let i = 0; i < 6; i++) {
+                    const m = (a + b) / 2;
+                    if (land(ux * m, uz * m)) a = m;
+                    else b = m;
+                }
+                kuesten.push({ ux, uz, d: a });
+                break;
+            }
+        }
+        for (const c of kuesten.sort((p, q) => p.d - q.d).slice(0, EIS.kuesten)) {
+            const d = Math.max(0, c.d - EIS.landwaerts);
+            const t = tangenteOrt(br * RAD, la * RAD, R, c.ux * d, c.uz * d);
+            const b2 = Math.round((t.breite / RAD) * 100) / 100, l2 = Math.round((t.laenge / RAD) * 100) / 100; // prettier-ignore
+            if (!(P.planetPunkt(S, b2 * RAD, l2 * RAD, 16) > 0)) continue;
+            const v = eisAn(plan, S, og, b2, l2);
+            if (v >= N) return { br: b2, la: l2, wert: v };
+        }
+        return null;
     }, eisZeigt);
     return f;
     // an der echten Saat: das nächste Wasser um die Landung, das Auge 40 m davon an Land, gerückt bis die Sicht frei ist
@@ -590,6 +631,12 @@ function ortHaelt(wo, f) {
     if (!(v >= f.schwelle)) throw new Error(`ortHaelt: ${wo} gilt am gedruckten Ort nicht (${f1(v)} < ${f.schwelle}) — Täter scripts/lib/werkbank-ort.cjs`);
     return v;
 }
+// Der Nerv `sucheHaelt` (A92): eine Suche über 10 s verliert den Rufer (Nielsen 1993: Grenze der Aufmerksamkeit 10 s) — still
+// darunter, sonst die Zeile mit Ort, Zeit und Täter; O(1) auf der Zeit, die ortFinde ohnehin misst
+const SUCHE_MS = 10000;
+function sucheHaelt(wo, ms) {
+    return ms > SUCHE_MS ? `NERV sucheHaelt: ort --wo ${wo} suchte ${ms} ms > ${SUCHE_MS} ms (Nielsen 1993) — Täter scripts/lib/werkbank-ort.cjs ortFinde` : null; // prettier-ignore
+}
 
 // → {welt, pose, mass, ms} | wirft „ort --wo …: …“ beim Namen
 function ortFinde(wo, o = {}) {
@@ -661,7 +708,7 @@ function ortBefehl(argv, { selbsttestEnde }) {
             try {
                 const r = ortFinde(g);
                 if (!(r.gilt() >= r.schwelle)) fehler.push(`${g}: gilt am gedruckten Ort nicht`);
-                if (r.ms > 10000) langsam.push(`${g} ${r.ms} ms`);
+                if (sucheHaelt(g, r.ms)) langsam.push(`${g} ${r.ms} ms`);
                 antw++;
                 zeilen.push(`${g} → ORT Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
             } catch (e) {
@@ -669,6 +716,8 @@ function ortBefehl(argv, { selbsttestEnde }) {
             }
         }
         zeilen.push(`ANTWORTEN: ${antw} von ${namen.length} Gegenständen · über 10 s (Nielsen 1993): ${langsam.join(" · ") || "keiner"}`);
+        if (langsam.length) fehler.push(`über 10 s je Suche: ${langsam.join(" · ")}`);
+        if (!sucheHaelt("probe", SUCHE_MS + 1) || sucheHaelt("probe", 500)) fehler.push("der Nerv sucheHaelt: provoziert still oder unberührt laut");
         // der Nerv sichtHaelt: eine Wand zwischen Auge und Ziel feuert, die offene Ebene schweigt
         const wand = (x) => (x > 10 && x < 12 ? 30 : 0);
         let sf = false, ss = true; // prettier-ignore
@@ -715,6 +764,8 @@ function ortBefehl(argv, { selbsttestEnde }) {
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
+    const nerv = sucheHaelt(wo, r.ms);
+    if (nerv) console.log(nerv);
 }
 
 module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, buchtHub };
