@@ -899,6 +899,21 @@ function ZEICHNEN(a, K) {
         return n ? s.map((v) => v / n) : null;
     };
     farbe.oben = de(grundOben(pw), grundOben(pf));
+    // A129 DAS KORN DES GRUNDS: dieselben Pixel, die Streuung des L* gegen das Mittel seiner vier Nachbarn im Abstand r (das Band der
+    // Krümel und Schollen, nicht der Verlauf des Lichts) — Werk ↔ Foto; ein glatter Grund trägt ≈ 0
+    const kornOben = (px, r = 6) => {
+        const L = (x, y) => K.lab(px[4 * (y * w + x)], px[4 * (y * w + x) + 1], px[4 * (y * w + x) + 2])[0];
+        let [s, n] = [0, 0];
+        for (let y = Math.max(gy0, r); y < Math.min(gy1, h - r); y += 2)
+            for (let x = Math.max(gx0, r); x < Math.min(gx1, w - r); x += 2) {
+                const i = y * w + x;
+                if (Z.werk[i] || Z.ref[i] || Z.werk[i - r] || Z.werk[i + r] || Z.ref[i - r] || Z.ref[i + r]) continue;
+                const d = L(x, y) - (L(x - r, y) + L(x + r, y) + L(x, y - r) + L(x, y + r)) / 4;
+                (s += d * d), n++;
+            }
+        return n ? +Math.sqrt(s / n).toFixed(2) : null;
+    };
+    farbe.korn = [kornOben(pw), kornOben(pf)];
     // der Stoff gegen den Stoff (EINPASSEN `stoff`): die Pixel des Werks mit Stoff-Gewicht ≥ 0,9 gegen das Rechteck im Foto, Kanal für Kanal
     if (Z.stoff) {
         const sm = Z.stoff.maske, wl = sm && mittel(pw, sm, 0, w), r1 = (v) => +v.toFixed(1); // prettier-ignore
@@ -1109,7 +1124,7 @@ function zeile(r) {
         ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)${glieder(r)}`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
-        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)}${f.oben == null ? "" : `; Grund oben ${z(f.oben)}`})${gegenWelt(r)}`, // prettier-ignore
+        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)}${f.oben == null ? "" : `; Grund oben ${z(f.oben)}`}${f.korn && f.korn[0] != null ? `; Korn σL* ${z(f.korn[0])} ↔ ${z(f.korn[1])}` : ""})${gegenWelt(r)}`, // prettier-ignore
         f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)${f.stoff.zweiwahl ? ` · 2AFC ${z(f.stoff.zweiwahl.pc)} % (Soll ≤ 85; d′ ${f.stoff.zweiwahl.d} = Farbe ${f.stoff.zweiwahl.dFarbe} ⊕ Korn ${f.stoff.zweiwahl.dKorn}${f.stoff.zweiwahl.gestalt ? ` ⊕ Umriss ${f.stoff.zweiwahl.gestalt.dUmriss} ⊕ Relief ${f.stoff.zweiwahl.gestalt.dRelief} · Gestalt ${Math.round(100 * f.stoff.zweiwahl.gestalt.anteil)} % von d′² (cs ${f.stoff.zweiwahl.gestalt.csUmriss}/${f.stoff.zweiwahl.gestalt.csRelief})` : ""}, σ ${f.stoff.zweiwahl.sigFarbe}/${f.stoff.zweiwahl.sigKorn}, σL* ${f.stoff.zweiwahl.korn.join("/")})` : ""}` : "", // prettier-ignore
         lichtZeile(r),
     ]
