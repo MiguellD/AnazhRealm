@@ -2046,6 +2046,8 @@ function wahlDesEntwurfs(g, dsl, vorzug) {
     if (!g) return null;
     const mit = L.filter((w) => woerter(w).includes(g));
     if (L.includes(g)) return g;
+    // die eingebaute Art des Entwurfs (A102, foundry-bruecke ENTWURF → entwurf_<g>) ist SEIN Werk — eine Hand-Gestalt daneben ist der Zwilling
+    if (L.includes("entwurf_" + g)) return "entwurf_" + g;
     return mit.find((w) => vorzug && woerter(w).includes(vorzug)) || mit[0] || null;
 }
 // (rein) die Zeile der Gegenprobe: gezeigt ≠ Entwurf → ROT mit beiden Namen, nie eine Zahl; passt → null
@@ -2225,6 +2227,10 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     if (/<\/?script\b/.test(rumpf)) return { fehler: "die Bühne trägt HTML zwischen den Skripten — nur EIN Skript nach KERN-ENDE" };
     const importe = [];
     rumpf = rumpf.replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (importe.push(m), ""));
+    // DIE KLASSISCHE SEITE (r128 vom CDN, ohne Import): sie liest das globale THREE — die Bühne gibt ihr three/webgpu mit dem Tausch der
+    // Migration (three.js r152/r155: outputEncoding → outputColorSpace, Legacy-Licht × π, Farben ohne ColorManagement wie vor r139)
+    const klassisch = !importe.length && /\bTHREE\./.test(rumpf);
+    if (klassisch) importe.push('import * as THREE from "three/webgpu";');
     const nsImp = importe.findIndex((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z));
     if (nsImp < 0) return { fehler: "die Bühne importiert kein `* as THREE from 'three/webgpu'`" };
     importe[nsImp] = importe[nsImp].replace(/\bTHREE\b/, "__THREE");
@@ -2245,14 +2251,15 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// DIE NÄHE (Kosten je Nähe aus dem Kern): wirt.naehe (Pixel, die das Werk am Schirm des Wirts füllt) geht als Adresse `naehe` an die",
         "// Seite; ohne sie misst die Seite an IHRER Kamera auf dem Schirm des Wirts — der stumme Renderer trägt dessen Maß, nie 0 (zerfall:",
         "// naeheJetzt() las domElement.height = 0 → build(p, 0), die gröbste Stufe, 48 532 Dreiecke, der Streifen des Kleids zerfiel im Gitter)",
-        "const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {} }; // prettier-ignore",
+        "const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {}, addEventListener() {}, removeEventListener() {} }; // prettier-ignore",
         "const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : __stumm[k]) });",
         "if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
         "const gruppe = new __THREE.Group();",
+        "// nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne",
         "// das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m",
         "// für PMREMGenerator.fromScene; sie im Werk blähte die Kiste auf 36 m, das Studio rahmte eine Kugel statt des Leichnams)",
-        "for (const s of __szenen.slice(0, 1)) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore",
+        "for (const s of __szenen.slice(0, 1)) for (const o of ((w) => (w.length ? w : [...s.children]))(s.children.filter((o) => o.userData && o.userData.werk === true))) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore",
         "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
         "// DIE SICHT DER ADRESSE: die Kamera der Seite (Ort, Blick, Öffnung), wie der Entwurf sich selbst zeigt — das Ziel ist der Punkt",
         "// ihrer Achse, der dem Mittelpunkt des Werks am nächsten liegt; das Studio rahmt das Werk dort (studioSeiteDesWerks)",
@@ -2278,7 +2285,10 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "let __fach = __zustand(), __zeichnet = false;",
         "const __schatten = { get enabled() { return __fach.schatten; }, set enabled(v) { __fach.schatten = v; }, get type() { return __fach.schattenArt; }, set type(v) { __fach.schattenArt = v; } }; // prettier-ignore",
         "const __still = { init: 1, setSize: 1, setPixelRatio: 1, setAnimationLoop: 1 }, __eigen = { toneMapping: 1, toneMappingExposure: 1, outputColorSpace: 1 }; // prettier-ignore",
-        "const __rs = new Proxy(__r, { get: (o, k) => (k in __still ? (k === 'init' ? async () => __rs : () => {}) : !__zeichnet && k in __eigen ? __fach[k] : !__zeichnet && k === 'shadowMap' ? __schatten : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k, v) => (!__zeichnet && k in __eigen ? (__fach[k] = v) : k === 'shadowMap' || (o[k] = v), true) }); // prettier-ignore",
+        "// die Leinwand des Wirts hört nie auf die Seite (ihr Orbit drehte sonst die Kamera der Bühne unter der Pose des Wirts); r128 schrieb outputEncoding",
+        "const __alias = (k) => (k === 'outputEncoding' ? 'outputColorSpace' : k);",
+        "const __leinwand = __r.domElement && new Proxy(__r.domElement, { get: (o, k) => (k === 'addEventListener' || k === 'removeEventListener' ? () => {} : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k))), set: () => true }); // prettier-ignore",
+        "const __rs = new Proxy(__r, { get: (o, k0, r, k = __alias(k0)) => (k === 'domElement' ? __leinwand : k in __still ? (k === 'init' ? async () => __rs : () => {}) : !__zeichnet && k in __eigen ? __fach[k] : !__zeichnet && k === 'shadowMap' ? __schatten : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k0, v, r, k = __alias(k0)) => (!__zeichnet && k in __eigen ? (__fach[k] = v) : k === 'shadowMap' || (o[k] = v), true) }); // prettier-ignore",
         "const fenster = await seite(wirt, { WebGPURenderer: function () { return __rs; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore",
         "const szene = __szenen[0], kamera = __kameras[__kameras.length - 1], kette = __ketten[0], oberflaeche = fenster[KERN.ns] || {}; // prettier-ignore",
         "if (!szene || !kamera) throw new Error(`buehne ${KERN.entwurf}: die Seite legte ${__szenen.length} Szenen und ${__kameras.length} Kameras — keine Bühne zu tragen`); // prettier-ignore",
@@ -2301,14 +2311,33 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "async function seite(wirt, tausch) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
         "const { " + namen.join(", ") + " } = __k;",
-        "const THREE = Object.assign({}, __THREE, tausch);",
-        "const __el = () => ({ value: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {} });",
-        "const document = { body: __el(), getElementById: __el, createElement: __el, querySelector: __el, title: '' };",
+        ...(klassisch
+            ? [
+                  "// r128 → three/webgpu (Migration r152/r155): der Renderer ist der des Wirts, Encoding heißt Farbraum, Legacy-Licht trägt × π",
+                  "const __pi = (C) => class extends C { constructor(...a) { super(...a); this.intensity *= Math.PI; } }; // prettier-ignore",
+                  "const THREE = Object.assign({}, __THREE, { WebGLRenderer: tausch.WebGPURenderer, sRGBEncoding: __THREE.SRGBColorSpace, LinearEncoding: __THREE.LinearSRGBColorSpace, DirectionalLight: __pi(__THREE.DirectionalLight), HemisphereLight: __pi(__THREE.HemisphereLight), AmbientLight: __pi(__THREE.AmbientLight) }, tausch); // prettier-ignore",
+              ]
+            : ["const THREE = Object.assign({}, __THREE, tausch);"]),
+        "// das Dokument der Seite: ihre Knöpfe und Regler sind stumm (jeder unbekannte Griff ein stummer Knoten), eine Leinwand ist echt —",
+        "// die Seite malt Umgebung und Rauch auf getContext('2d')",
+        "const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore",
+        "const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore",
+        "const document = { body: __el(), getElementById: __el, createElement: (t) => (t === 'canvas' && globalThis.document ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [], title: '' }; // prettier-ignore",
         "const addEventListener = () => {}, location = { search: wirt.suche || '' }; // prettier-ignore",
         "// das Fenster der Seite liest Getter und Methoden des echten Fensters AN IHM (Object.create(globalThis) rief sie am falschen Träger:",
         "// „Illegal invocation“ bei devicePixelRatio, requestAnimationFrame — platz6 A107) und schreibt in sein eigenes Fach, nie ins Spiel",
         "const window = (() => { const eigen = {}; return new Proxy(globalThis, { get: (o, k) => (k in eigen ? eigen[k] : ((v) => (typeof v === 'function' && !/^[A-Z]/.test(String(k)) ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k, v) => ((eigen[k] = v), true), has: (o, k) => k in eigen || k in o }); })(); // prettier-ignore",
+        ...(klassisch
+            ? [
+                  "// r128: animate() zeichnet EINMAL (die Schleife ist die des Wirts); Farben wie vor r139, ohne ColorManagement (Hex ist linear)",
+                  "const requestAnimationFrame = () => 0, cancelAnimationFrame = () => {};",
+                  "const __cm = __THREE.ColorManagement.enabled;",
+                  "__THREE.ColorManagement.enabled = false;",
+                  "try {",
+              ]
+            : []),
         rumpf.replace(/^\n+|\s+$/g, ""),
+        ...(klassisch ? ["} finally {", "__THREE.ColorManagement.enabled = __cm;", "}"] : []),
         "return window;",
         "}",
         "",
@@ -2410,8 +2439,14 @@ function artMelden(text, g, ns, buehne) {
 // (window.__<kern>Core.NS) — ein eingelegter Block ohne Anmeldung ist ein toter Zwilling; „gleich“ ohne Anmeldung wird „angemeldet“
 function anmelden(L, ns) {
     const marke = "\n    Object.assign(N, {", j = L.text.lastIndexOf(marke); // prettier-ignore
-    if (j < 0 || new RegExp("\\n\\s+" + ns + ",").test(L.text.slice(j))) return L;
-    return { text: L.text.slice(0, j + marke.length) + "\n        " + ns + "," + L.text.slice(j + marke.length), art: L.art === "gleich" ? "angemeldet" : L.art };
+    const angemeldet = () => (L.art === "gleich" ? "angemeldet" : L.art);
+    if (j >= 0) return new RegExp("\\n\\s+" + ns + ",").test(L.text.slice(j)) ? L : { text: L.text.slice(0, j + marke.length) + "\n        " + ns + "," + L.text.slice(j + marke.length), art: angemeldet() }; // prettier-ignore
+    // ein Kern ohne N (vehicle-core: das Export-Literal `root.__vehicleCore = {`) trägt den Namensraum als erste Zeile seines Literals
+    const lit = [...L.text.matchAll(/\n[ \t]*root\.__\w+Core = \{\n/g)].pop();
+    if (!lit) return L;
+    const e = lit.index + lit[0].length;
+    if (new RegExp("^[ \\t]+" + ns + ": " + ns + ",$", "m").test(L.text.slice(e, L.text.indexOf("\n    };", e)))) return L;
+    return { text: L.text.slice(0, e) + "        " + ns + ": " + ns + ",\n" + L.text.slice(e), art: angemeldet() };
 }
 // (rein) Gleichheit Bit für Bit: Zahlen Object.is, Typed Arrays je Element, Objekte je Schlüssel; Funktionen zählen am Text → null | „pfad: a ≠ b"
 function gleichTief(a, b, pfad = "", seen = new Set()) {

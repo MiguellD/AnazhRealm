@@ -892,9 +892,15 @@ function animate(zeit){const dt=tAlt?Math.min(1/30,(zeit-tAlt)/1000):0;tAlt=zeit
   // im Leicht-Modus rechnet der Schatten nur, wenn er sich ändert: Fahrt, Ansicht in Bewegung, Tür, gewanderte Sonne (rebuild markiert selbst)
   if(leicht&&(mode==='fahren'||ansichtLebt()||tuerZieht||!sonne.position.equals(_sonneAlt))){sonne.shadow.needsUpdate=true;_sonneAlt.copy(sonne.position);}
   raederSetzen();
-  if(!BUEHNE.bild(K)){_kamAlt=null;return;}   // der Vorbau, die Treue, die Leine (die EINE Bühne): das Bild fragt im nächsten Takt
+  if(ENTW)ENTW.werk.userData.zeichne(K);   // ein Entwurf zeichnet sich in SEINEM Licht (buehne.json über buehne() des Werkzeugs), in der Pose des Studios
+  else if(!BUEHNE.bild(K)){_kamAlt=null;return;}   // der Vorbau, die Treue, die Leine (die EINE Bühne): das Bild fragt im nächsten Takt
   _kamAlt=K;_camAlt.copy(K.matrixWorld);_projAlt.copy(K.projectionMatrix);_bildN++;}
 const _sonneAlt=new THREE.Vector3();
+// DER ENTWURF (A110, VC.ENTWURF: `entwurf einbau <g>` schreibt Kern-Namensraum und Bühne): das Wort entwurf_<g> lädt die Bühne der Seite
+// auf den Renderer der Werkstatt — ihre Lichter, ihre Umgebung, ihre Tonkurve; der Wagen ruht, bis ein anderes Wort fällt
+let ENTW=null,ENTW_G=null;
+function entwurfZeigen(g){const e=VC.ENTWURF[g];ENTW_G=g;
+  return import('./'+e.buehne.split('/').pop()).then(m=>m.buehne({renderer:R,kern:VC[e.ns],suche:''})).then(f=>{if(ENTW_G===g){ENTW=f;_wecke();_kamAlt=null;}});}
 // DIE BÜHNE DER WELT steht, sobald ihr Licht liegt (`BUEHNE.steht`: Renderer, Tafeln, Umgebung, Sonne, Belichtung); ein Bruch
 // bricht laut (kein Bild unter einem anderen Licht). Ihre Zeile (Früh · Mittag · Spät · Nackt) steht im Werkzeug.
 sonneUeber(0,0,0);BUEHNE.steht.then(()=>{_wecke();_kamAlt=null;});
@@ -920,8 +926,12 @@ AnazhHuelle.bruecke({
     label: "Anatomie · Fahrzeug",
     // die Worte: die Gattungen beim Namen UND jedes Preset des Kerns beim Schlüssel (A71: die Reihe neben einem Entwurf stellt so
     // motorrad_supersport, ohne Knopf-Text zu raten)
-    dsl: [...new Set(["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt", ...Object.keys(VC.PRESETS)])],
+    dsl: [...new Set(["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt", ...Object.keys(VC.PRESETS), ...Object.keys(VC.ENTWURF || {}).map((g) => "entwurf_" + g)])],
     wort: function (w) {
+        const g = /^entwurf_/.test(w) && w.slice(8);
+        if (g && VC.ENTWURF && VC.ENTWURF[g]) return entwurfZeigen(g);
+        ENTW = null;
+        ENTW_G = null;
         if (VC.PRESETS[w]) {
             if (w === gattungId) return;
             const b = pdiv.children[Object.keys(VC.PRESETS).indexOf(w)];
@@ -940,6 +950,7 @@ AnazhHuelle.bruecke({
     // über die Gattung hinaus trägt (die Zeit: Epoche, Fuhrwerk, Anspannung; die Zeichen eines gereichten Werks); der nächste
     // gesetzte Wagen der Gattung trägt ihn. Bis 30.10. reiste Same 1: jeder Wagen stand in der Welt Racing-Grün.
     werk: function () {
+        if (ENTW) return { kind: "entwurf", preset: "entwurf_" + ENTW_G, seed: 0, ov: {} };
         const seed = werkSame();
         if (seed === null) return null;
         const basis = Object.assign({}, VC.DEFAULT_P, VC.presetPatch(presetId)),
