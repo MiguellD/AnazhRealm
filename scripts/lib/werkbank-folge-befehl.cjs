@@ -6,7 +6,9 @@ let { ANKUNFT_FRIST_S, BLICK_SCHWARZ, FOLGE_NEU, FOLGE_SAMMEL, FOLGE_STAND_ROT, 
 
 async function folgeBefehl() {
     if (SELBST) {
-        const f = [...(await folgeAnkunftSelbsttest()), ...folgeNachleseSelbsttest(), ...weltStandSelbsttest(), ...(await folgeGliedSelbsttest())];
+        const gl = await folgeGliedSelbsttest();
+        const f = [...(await folgeAnkunftSelbsttest()), ...folgeNachleseSelbsttest(), ...weltStandSelbsttest(), ...gl];
+        if (gl.mass) console.log(`GLIED · Takt der Lesung 40 ms, Nachlese hält 300 ms: die Landung bricht sie nach ${gl.mass.bruchMs} ms · ${gl.mass.lesungen} Lesungen, längste Lücke ${gl.mass.lueckeMs} ms`); // prettier-ignore
         // (A115) die Mutanten der Frist: ohne Frist hängt die Runde, ohne eigenen Takt schweigt die Lesung — beide machen ihn rot
         for (const m of ["ohne-frist", "lesung-im-schritt"]) if (!(await folgeGliedSelbsttest(m)).length) f.push(`folgeGliedSelbsttest: die Mutante „${m}“ bleibt grün`); // prettier-ignore
         const M = [

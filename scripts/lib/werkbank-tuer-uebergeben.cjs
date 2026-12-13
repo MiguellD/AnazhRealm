@@ -141,6 +141,8 @@ async function folgeGliedSelbsttest(mutante = null) {
         const dt = Date.now() - t0;
         if (v !== "ersatz" || dt >= 290) f.push(`(1) die Landung bricht die hängende Nachlese vor ihrer Frist: ${v} nach ${dt} ms`);
         const luecke = gemeldet.reduce((m, t, i) => Math.max(m, t - (i ? gemeldet[i - 1] : t0)), 0);
+        // die Zahlen des Laufs (Takt 40 ms, Landung bei 120 ms): Landung → Bruch der Nachlese · längste Lücke der Lesung · Lesungen
+        f.mass = { bruchMs: dt - 120, lueckeMs: luecke, lesungen: gemeldet.length };
         if (gemeldet.length < 3 || luecke > 100) f.push(`(2) die Lesung bleibt im Takt, während die Nachlese hängt: ${gemeldet.length} Lesungen, Lücke ${luecke} ms`); // prettier-ignore
         if (!zeilen.some((z) => /^GLIED BRICHT: die Nachlese nach [\d.]+ s — die Landung b2/.test(z))) f.push("(3) der Bruch nennt Glied und Landung");
         const r = await haengt(folgeGlied("ein Ruf", 50, () => new Promise(() => {}), { ersatz: 7, sag, mutante }), 300);
