@@ -8650,16 +8650,12 @@
       // Folge ihre Kante, zwei Punkte zweier Trassen näher als `naheM` (sie treffen sich) verbunden; DIE LÄUFE aller Wege
       // (Straßen und Feldwege), an denen kein Platz liegt (`amWeg`)
       const kn=[], nb=[], laeufe=[], netz=new Map(), ende=[], zN=Math.max(V.naheM,V.stossM);   /*das Raster trägt den weiteren Griff*/
-      // DIE SPANNE DER BRÜCKE IST KEIN KNOTEN (B25b): der Wirt liest den Boden der Spur (`hoeheMitHerkunft`), und über dem Wasser ist
-      // das das Bett, nie das Deck — an Pelfmuon (4851) lag die Spur der Ringstraße über dem Fluss auf 30,6 neben dem Widerlager auf
-      // 99,9, die einzige Strecke trug nicht, 0 Wagen. Die Strecke endet am Widerlager (`ende`), bis der Wirt das Deck liest (AASHTO 2018)
-      (plan.roads||[]).concat(plan.feldwege||[]).forEach((rd,ri)=>{ let vor=null, kette=false;
-        const spanne=new Uint8Array((rd.pts||[]).length); for(const [wa,wb] of rd.bruecken||[]) for(let k=wa+1;k<wb;k++) spanne[k]=1;
-        const Q=wegUeberBruecken(rd.pts||[], rd.bruecken).map((q,k)=>q&&isFinite(q.x)&&isFinite(q.z)?{x:q.x, z:q.z, sp:spanne[k]}:null).filter(q=>q);
+      (plan.roads||[]).concat(plan.feldwege||[]).forEach((rd,ri)=>{ let vor=null;
+        const Q=wegUeberBruecken(rd.pts||[], rd.bruecken).filter(q=>q&&isFinite(q.x)&&isFinite(q.z));
         for(let u=0;u<Q.length;u++){ const q=Q[u], P={x:ox+q.x, z:oz+q.z};
           if(vor) laeufe.push([vor,P]); vor=P;
-          if((rd.w||0)<V.breiteM||q.sp){ kette=false; continue; } const i=kn.length; kn.push(P); nb.push([]); ende.push(u===0||u===Q.length-1||!kette||!!(Q[u+1]&&Q[u+1].sp));
-          if(i>0&&kette&&kn[i-1].ri===ri){ nb[i].push(i-1); nb[i-1].push(i); } kette=true; P.ri=ri;
+          if((rd.w||0)<V.breiteM) continue; const i=kn.length; kn.push(P); nb.push([]); ende.push(u===0||u===Q.length-1);
+          if(i>0&&kn[i-1].ri===ri){ nb[i].push(i-1); nb[i-1].push(i); } P.ri=ri;
           const ix=Math.floor(P.x/zN), iz=Math.floor(P.z/zN);
           for(let a=ix-1;a<=ix+1;a++) for(let b=iz-1;b<=iz+1;b++) for(const j of netz.get(a*2097152+b)||[]){
             const d2=(kn[j].x-P.x)**2+(kn[j].z-P.z)**2;
@@ -17634,6 +17630,18 @@
         }
         return o;
     }
+    // Damm oder Einschnitt einer Kreuzung höchstens 4,7 m über/unter dem Grund (RAA 2008: lichte Höhe 4,50 m + 0,20 m Bauhöhe).
+    var KREUZUNG_GRUND_M = 4.7;
+    // DER NERV DES KASTENS (B26): still, solange jede Kreuzung abseits des Platzes im Kasten liegt; reißt er, hängt ein Ring über dem Tal.
+    function kreuzungGrundHaelt(v2) {
+        var u = v2 && v2.kreuzungUeberGrund;
+        if (!u || !(u.m > KREUZUNG_GRUND_M + 1e-3)) return null;
+        return "Kreuzung " + u.g + " liegt " + u.m.toFixed(1) + " m vom Grund > " + KREUZUNG_GRUND_M + " m (RAA 2008) · Täter fachwerk-core.js ortPlan kreuzungY";
+    }
+    // Selbsttest beim Laden: provoziert → feuert, im Kasten → still.
+    if (!kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 68, g: "p" } }) || kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 4.7, g: "p" } })) {
+        throw new Error("fachwerk-core: kreuzungGrundHaelt Selbsttest gerissen");
+    }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
         if (
@@ -18367,6 +18375,14 @@
         var frei = function (a) {
             return a.g !== undefined && !amPlatz[a.g];
         };
+        // Die Kreuzung bleibt am Grund: Damm oder Einschnitt höchstens 4,7 m (RAA 2008 lichte Höhe 4,50 m + 0,20 m) — wo das Gefälle-Band
+        // den Grund nicht erreicht, steigt der Weg zwischen den Kreuzungen gleichmäßig (18495), nie hängt ein Ring 68 m über dem Tal.
+        var kreuzungGrund = {};
+        for (var kg0 in kreuzungY) kreuzungGrund[kg0] = kreuzungY[kg0];
+        var kasten = function (g, y) {
+            var y0 = kreuzungGrund[g];
+            return Math.max(y0 - KREUZUNG_GRUND_M, Math.min(y0 + KREUZUNG_GRUND_M, y));
+        };
         for (var runde = 0; runde < 2000 && baender.length; runde++) {
             var zuviel = 0;
             for (var bi = 0; bi < baender.length; bi++) {
@@ -18377,15 +18393,28 @@
                 var fa = frei(bd.a);
                 var fb = frei(bd.b);
                 if (!fa && !fb) continue;
-                zuviel = Math.max(zuviel, ue);
                 var sg = dy > 0 ? 1 : -1;
                 var anA = fa && fb ? ue / 2 : fa ? ue : 0;
-                if (fa) kreuzungY[bd.a.g] += sg * anA;
-                if (fb) kreuzungY[bd.b.g] -= sg * (ue - anA);
+                if (fa) {
+                    var ya = kasten(bd.a.g, kreuzungY[bd.a.g] + sg * anA);
+                    zuviel = Math.max(zuviel, Math.abs(ya - kreuzungY[bd.a.g]));
+                    kreuzungY[bd.a.g] = ya;
+                }
+                if (fb) {
+                    var yb = kasten(bd.b.g, kreuzungY[bd.b.g] - sg * (ue - anA));
+                    zuviel = Math.max(zuviel, Math.abs(yb - kreuzungY[bd.b.g]));
+                    kreuzungY[bd.b.g] = yb;
+                }
             }
-            if (!zuviel) break;
+            if (zuviel < 1e-6) break;
         }
-        for (var gk in kreuzungY) kreuzungY[gk] = r6(kreuzungY[gk]);
+        var ueberGrund = { m: 0, g: null };
+        for (var gk in kreuzungY) {
+            kreuzungY[gk] = r6(kreuzungY[gk]);
+            if (amPlatz[gk]) continue;
+            var dg = Math.abs(kreuzungY[gk] - kreuzungGrund[gk]);
+            if (dg > ueberGrund.m) ueberGrund = { m: r6(dg), g: gk };
+        }
         tore.forEach(function (t) {
             if (t.knoten !== undefined) t.y = kreuzungY[t.knoten];
         });
@@ -18898,6 +18927,7 @@
             roads: wege,
             platz: platzY === null ? plan.platz : Object.assign({}, pz, { y: platzY }),
             laternen: laternen,
+            kreuzungUeberGrund: ueberGrund, // B26 — der Zeuge des Kastens: die weiteste Kreuzung abseits des Platzes vom Grund (Nerv kreuzungGrundHaelt)
             // DIE REIHENFOLGE DER FLÄCHEN (die letzte gewinnt, wo sie sich decken): die Säume der Wege, die Grundrisse, die Wege
             // selbst und der Platz (der Gang bleibt durchgehend, kein Saum eines Nachbarn liegt auf der Gasse), zuletzt die
             // Vorplätze (die Stufe vor der Tür liegt auf allem). DER GRUNDRISS GEHÖRT SEINEM HAUS: der Körper samt Wand-Saum (`grund`)
@@ -20102,6 +20132,7 @@
         haspelTeilMatrix: haspelTeilMatrix,
         aufzugMass: aufzugMass, // B24 — das Maß eines Aufzugs aus seiner Gestalt (Form + Hub des Hauses)
         aufzugGestaltAmHaus: aufzugGestaltAmHaus, // B24 — die Gestalt eines Aufzugs mit den Geschossen seines Hauses
+        kreuzungGrundHaelt: kreuzungGrundHaelt, // B26 — der Nerv des Kastens: jede Kreuzung abseits des Platzes ≤ 4,7 m vom Grund (RAA 2008)
         aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
         AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)
         aufzugLauf: aufzugLauf, // B24 — der Lauf über der Welt-Uhr (Halt, Tür, Fahrt aus planFahrt) mit dem Nerv `aufzugFahrtHaelt`
