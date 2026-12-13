@@ -47,7 +47,8 @@ shRT.depthTexture.compareFunction = THREE.LessEqualCompare;
 shRT.depthTexture.minFilter = shRT.depthTexture.magFilter = THREE.LinearFilter;
 function shadowAt(P, N) {
   const l = uLVP.mul(vec4(P.add(N.mul(0.03)), 1)), q = l.xyz.div(l.w);
-  const px = q.x.mul(0.5).add(0.5), py = q.y.mul(0.5).add(0.5), pz = WEBGPU ? q.z : q.z.mul(0.5).add(0.5);
+  // (WebGPU legt die Tiefen-Textur mit v nach unten ab — ohne die Spiegelung fiel jeder Schatten seitenverkehrt)
+  const px = q.x.mul(0.5).add(0.5), py = WEBGPU ? float(0.5).sub(q.y.mul(0.5)) : q.y.mul(0.5).add(0.5), pz = WEBGPU ? q.z : q.z.mul(0.5).add(0.5);
   let s = float(0);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) s = s.add(texture(shRT.depthTexture, vec2(px.add(i * uShTex * 1.2), py.add(j * uShTex * 1.2))).compare(pz.sub(0.00012)));
   const aus = px.lessThan(0).or(py.lessThan(0)).or(px.greaterThan(1)).or(py.greaterThan(1)).or(pz.greaterThan(1));
@@ -331,7 +332,7 @@ function fleckStoff() {
 }
 
 // ================================================================ FS_SKY (der Himmel hinter allem) · FS_BRIGHT · FS_BLUR · FS_COMP
-const himmel = Fn(() => { const d = normalize(positionWorldDirection); let c = sky(d);
+const himmel = (() => { const d = normalize(positionWorldDirection); let c = sky(d);
   const cl = fbm(d.xz.div(max(d.y, 0.05)).mul(1.2).add(vec2(uTime.mul(0.002), 0)));
   c = mix(c, vec3(1, 0.93, 0.85).mul(1.6), ss(0.55, 0.85, cl).mul(0.35).mul(ss(0, 0.2, d.y))); return c; })();
 const SLOT = { scene: [], b1: [], blur: [] }, LEER = new THREE.Texture();
@@ -339,13 +340,14 @@ const tx = (slot, u) => { const t = texture(LEER, u); SLOT[slot].push(t); return
 const setz = (slot, tex) => { for (const t of SLOT[slot]) t.value = tex; };
 const uDir = uniform(new THREE.Vector2()), uRes = uniform(new THREE.Vector2()), uExp = uniform(1);
 const quadHell = new THREE.QuadMesh(new THREE.MeshBasicNodeMaterial());
-quadHell.material.fragmentNode = Fn(() => { const c = tx('scene', uv()).rgb, l = max(max(c.r, c.g), c.b); return vec4(c.mul(max(l.sub(1.4), 0)).div(max(l, 1e-3)), 1); })();
+quadHell.material.fragmentNode = (() => { const c = tx('scene', uv()).rgb, l = max(max(c.r, c.g), c.b); return vec4(c.mul(max(l.sub(1.4), 0)).div(max(l, 1e-3)), 1); })();
 const quadBlur = new THREE.QuadMesh(new THREE.MeshBasicNodeMaterial());
-quadBlur.material.fragmentNode = Fn(() => { const W = [0.227, 0.1945, 0.1216, 0.054, 0.0162]; let s = tx('blur', uv()).rgb.mul(W[0]);
+quadBlur.material.fragmentNode = (() => { const W = [0.227, 0.1945, 0.1216, 0.054, 0.0162]; let s = tx('blur', uv()).rgb.mul(W[0]);
   for (let i = 1; i < 5; i++) s = s.add(tx('blur', uv().add(uDir.mul(i))).rgb.mul(W[i])).add(tx('blur', uv().sub(uDir.mul(i))).rgb.mul(W[i])); return vec4(s, 1); })();
 const aces = (x) => clamp(x.mul(x.mul(2.51).add(0.03)).div(x.mul(x.mul(2.43).add(0.59)).add(0.14)), 0, 1);
 const quadComp = new THREE.QuadMesh(new THREE.MeshBasicNodeMaterial());
-quadComp.material.fragmentNode = Fn(() => {
+// (ohne Fn: als Fn-Leib rechnete dieselbe Kette aus 0,3 den Wert 184 statt 164 — der helle Schleier des ersten Paars)
+quadComp.material.fragmentNode = (() => {
   const vUV = uv(), d = vUV.sub(0.5), r2 = dot(d, d);
   let c = vec3(tx('scene', vUV.sub(d.mul(0.0016))).r, tx('scene', vUV).g, tx('scene', vUV.add(d.mul(0.0016))).b);
   c = c.add(tx('b1', vUV).rgb.mul(0.35));
@@ -480,7 +482,7 @@ window.kreuzungBuehne = async function (o = {}) { if (o.aus) { abschalten(); ret
 function stand() { return { menschen: N, simT: +simT.toFixed(4), breite: w0, hoehe: h0, dreiecke, zeichenAufrufe, backend: WEBGPU ? 'webgpu' : 'webgl2', kamera: camera.position.toArray().map((v) => +v.toFixed(3)) }; }
 // EIN Feld: das Bild der Bühne als Blob (nach dem Zeichnen im selben Takt gelesen)
 async function feldBlob() { zeichne(); await new Promise((r) => setTimeout(r, 30)); zeichne(); return await new Promise((r) => R.domElement.toBlob(r, 'image/png')); }
-window.__kreuzungIntern = { R, get RT() { return RT; }, get B1() { return B1; }, shRT, scene, camera, shCam, M, zeichne, personVertex, personStoff, quadComp, quadHell, quadBlur, uExp, tx, aces, ss };
+window.__kreuzungIntern = { R, get RT() { return RT; }, get B1() { return B1; }, shRT, scene, camera, shCam, M, zeichne, personVertex, personStoff, quadComp, quadHell, quadBlur, uExp, uRes, uTime, tx, setz, aces, ss };
 window.kreuzungFeld = async function (o = {}) { anschalten(); await stellen(o); window.__kreuzungFeld = await feldBlob(); return Object.assign({ laenge: window.__kreuzungFeld.size }, stand()); };
 async function pixel(blob, w, h, x0 = 0, y0 = 0, x1 = 1, y1 = 1) { const bm = await createImageBitmap(blob); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(bm, 0, 0, w, h); return g.getImageData(Math.round(x0 * w), Math.round(y0 * h), Math.round((x1 - x0) * w), Math.round((y1 - y0) * h)).data; }
 function abw(A, Bd) { let s = [0, 0, 0], u8 = 0, u24 = 0, hA = 0, hB = 0, n = 0; for (let k = 0; k < A.length; k += 4) { let m = 0; for (let c = 0; c < 3; c++) { const d = Math.abs(A[k + c] - Bd[k + c]); s[c] += d; if (d > m) m = d; } if (m > 8) u8++; if (m > 24) u24++; hA += A[k] + A[k + 1] + A[k + 2]; hB += Bd[k] + Bd[k + 1] + Bd[k + 2]; n++; }
