@@ -713,6 +713,19 @@ function nachricht(e) {
                     reiheHaelt = false;
                     if (reihe.length) reiheTakt.port2.postMessage(0);
                 });
+        } else if (msg.type === "zerfall-bau") {
+            // DER LEIB DES LEICHNAMS IM FADEN (A109): der Kern-Bau ZERFALL.build (Schichten und Vorlagen — 100 ms an der Nähe 125 px,
+            // 2,4 s an 1 000 px) rechnet hier statt im Bild; die Puffer reisen per Transfer (Lehre 24), `d` rechnet der Rufer selbst
+            // (derive ist rein und trägt eine Funktion, die kein Klon trägt)
+            if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
+            const B = self.__tetrapodaCore.ZERFALL.build(msg.p, msg.naehe);
+            const puffer = new Set();
+            const sammle = (o) => {
+                if (ArrayBuffer.isView(o)) puffer.add(o.buffer);
+                else if (o && typeof o === "object") for (const k in o) sammle(o[k]);
+            };
+            (sammle(B.schichten), sammle(B.vorlagen));
+            self.postMessage({ type: "zerfall-bau", requestId: msg.requestId, q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, [...puffer]); // prettier-ignore
         } else if (msg.type === "gau-geht") {
             gauGeht(msg.gx, msg.gz);
         } else if (msg.type === "ping") {
