@@ -588,6 +588,21 @@ function buchGlieder(t, datei = "stamm/") {
     for (const m of rumpf.matchAll(BUCH_METHODE)) if (!KEIN_GLIED.has(m[1]) && !aus.has(m[1])) aus.set(m[1], "this.");
     return aus;
 }
+// DIE HEIM-TÜR TRÄGT NACH DER LANDUNG DIE LINIE (platz1, Schlange A117; A113 13.12.: platz2 tauschte fachwerk-core.js 354e01ca an die
+// OMEN, landete den formatierten Kopf 9baf13fc, die Welt seiner Tür trug 26 min den Vorstand — sein nächster Tausch ging „heiß gegen
+// den Stand der Welt deiner Tür, nie gegen die Linie“, die Wand nahm keinen Kopf mehr). Rein: das Abnahme-Buch des Autors (`tausch` und
+// `zurueck` sagen, was die Welt danach trägt; eine Probe nimmt ihren Inhalt zurück) und je gelandete Datei ihr Blob am Kopf → die Tür
+// seines letzten Tauschs und die Dateien, deren letzter Tausch dort einen anderen Blob trug. Band: Argo CD 2024 (timeout.reconciliation):
+// Drift Live ≠ Git geheilt in ≤ 180 s (120 s + 60 s Jitter) — hier in derselben Landung
+function heimNachzug(buch, kopf) {
+    const z = (buch || []).filter((x) => x && (x.art === "tausch" || x.art === "zurueck") && x.traegt && !x.kalt).sort((a, b) => (a.um || 0) - (b.um || 0)); // prettier-ignore
+    if (!z.length) return { tuer: null, dateien: [], traegt: {} };
+    const tuer = z[z.length - 1].tuer;
+    const letzt = {};
+    for (const x of z) if (x.tuer === tuer) Object.assign(letzt, x.traegt);
+    const dateien = Object.keys(kopf || {}).filter((d) => letzt[d] !== undefined && kopf[d] && letzt[d] !== kopf[d]);
+    return { tuer, dateien, traegt: Object.fromEntries(dateien.map((d) => [d, letzt[d]])) };
+}
 
-Object.assign(WERKBANK_NAMEN, { landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

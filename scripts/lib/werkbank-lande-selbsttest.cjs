@@ -158,6 +158,21 @@ function landeSelbsttest() {
             const taeter = w(t(zw));
             if (!(taeter.length === 1 && /tauschte heiß nur gegen 3c000000 \(den Stand der Welt deiner Tür\), nie gegen die Linie/.test(taeter[0]))) f.push(`Täter 658ae726: der heiße Tausch gegen den eigenen vorigen Stand landet (${JSON.stringify(taeter)})`); // prettier-ignore
             if (w(t(zw), "ohne-linie").length) f.push("Mutante „ohne-linie“ hält den Täter auch — der Fall misst nichts");
+            // (A117) DIE HEIM-TÜR NACH DER LANDUNG: der Fall A113 mit seinen echten Blobs — Tausch 354e01ca an 4851, Kopf 9baf13fc → nachziehen;
+            // ein Zurück auf die Linie danach, ein Tausch desselben Blobs, eine Probe, eine fremde Tür → still
+            {
+                const HN = WERKBANK_NAMEN.heimNachzug;
+                const fk = "fachwerk-core.js";
+                const [vor, lin] = ["354e01ca6fe2cfdabe5c267b4fa0ed6437770510", "9baf13fc757f163775b6081751a3176214f15be9"];
+                const tz = (um, art, b, tuer = 4851) => ({ um, autor: "platz2", art, tuer, traegt: { [fk]: b, "cores.manifest.json": "4a76db81".padEnd(40, "0") } }); // prettier-ignore
+                const a113 = HN([tz(1, "tausch", vor)], { [fk]: lin });
+                if (!(a113.tuer === 4851 && a113.dateien.join() === fk && a113.traegt[fk] === vor)) f.push(`A117 Fall A113: die Heim-Tür mit 354e01ca zieht nicht nach (${JSON.stringify(a113)})`); // prettier-ignore
+                if (HN([tz(1, "tausch", vor), tz(2, "zurueck", lin)], { [fk]: lin }).dateien.length) f.push("A117: nach dem Zurück auf die Linie zieht die Landung trotzdem nach");
+                if (HN([tz(1, "tausch", lin)], { [fk]: lin }).dateien.length) f.push("A117: der getauschte Blob gleich dem Kopf zieht nach");
+                if (HN([tz(1, "tausch", lin), { ...tz(2, "probe", vor) }], { [fk]: lin }).dateien.length) f.push("A117: eine Probe (ihr Inhalt geht zurück) zieht nach");
+                if (HN([tz(1, "tausch", vor, 4496), tz(2, "tausch", lin)], { [fk]: lin }).dateien.length) f.push("A117: ein alter Tausch an einer anderen Tür zieht an der Heim-Tür nach");
+                if (HN([], { [fk]: lin }).tuer !== null) f.push("A117: ohne Tausch nennt der Nachzug eine Tür");
+            }
             if (w(t(lin)).length) f.push(`der heiße Tausch gegen die Linie mit Bild danach fällt: ${w(t(lin)).join(" | ")}`);
             const kaltL = w(t(lin, "geänderte Exporte ohne Faden: belichtungDerStunde"));
             if (!(kaltL.length === 1 && /NICHT heiß \(geänderte Exporte ohne Faden: belichtungDerStunde\) — der fehlende Faden/.test(kaltL[0]))) f.push(`der kalte Zug gegen die Linie nennt den fehlenden Faden nicht: ${JSON.stringify(kaltL)}`); // prettier-ignore
