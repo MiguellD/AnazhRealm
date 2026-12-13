@@ -7005,7 +7005,9 @@
         // 2 28,8 · 3–5 34,5 · 6 und mehr 1,8; die 3–5 je zu gleichen Teilen) — und der Anteil seiner Zeit, den er an einem Stand
         // steht (`kaufAnteil`: 20–30 % der Zeit eines Einkaufs sind Erwerb, der Rest Gang — Sorensen, PathTracker, Knowledge@Wharton
         // 2006 „Tag Team: Tracking the Patterns of Supermarket Shoppers“)
-        einkauf: Object.freeze({ auf: 7, schluss: 11, dauerH: 0.5, staende: Object.freeze([1, 22.8, 2, 28.8, 3, 11.5, 4, 11.5, 5, 11.5, 6, 1.8]), kaufAnteil: 0.25 }), // prettier-ignore
+        // DER SCHLUSS DER LÄDEN (platz5 C479): Ladenschlussgesetz 1956 §3 — werktags offen von 7 bis 18:30 Uhr; bis hier schloss
+        // der Markt um 11, nachmittags trug kein Gesetz einen Menschen auf den Platz (Bongraus 14 Uhr: kein Einkäufer)
+        einkauf: Object.freeze({ auf: 7, schluss: 18.5, dauerH: 0.5, staende: Object.freeze([1, 22.8, 2, 28.8, 3, 11.5, 4, 11.5, 5, 11.5, 6, 1.8]), kaufAnteil: 0.25 }), // prettier-ignore
         // die Abfahrten zur Arbeit je Band [von, bis, Anteil %] (ACS 2009 Table B: vor 5 Uhr 4,1 · 5–6 8,3 · 6–7 18,9 · 7–8 28,1 ·
         // 8–9 16,6 · 9–12 10,4; die Abfahrten ab 12 Uhr, 13,8 %, fährt das Band nicht — die späte Schicht tragen nur die Rollen
         // mit Versatz, der Nachtfahrer und der Nachtwächter —, die Anteile gelten normiert über die Bänder bis 12 Uhr)
@@ -8589,13 +8591,51 @@
             U = Object.assign({}, T);
         var fuer = Math.max(1, orte.einkaufFuer || 1);
         U.morgenH = Math.min(K.schluss - K.auf, K.dauerH * fuer) * (Z.morgenMal != null ? Z.morgenMal : 1);
-        var e0 = K.auf + _tagZahl(same, "einkauf") * Math.max(0, Math.min(K.schluss, T.w0) - U.morgenH - K.auf);
+        // DER GANG NACH DEM WERK (platz5 C479, `einkaufFenster`): trägt der Morgen vor dem Werk keinen Einkauf, geht er nach dem
+        // Werk, solange die Läden offen sind — Werk und Haus bleiben, wie sie waren
+        var F = einkaufFenster(T, U.morgenH, K, TAGES_GESETZ.besuchH);
+        var e0 = F.von + _tagZahl(same, "einkauf") * (F.bis - F.von);
         U.e0 = e0;
+        if (F.nach) return U;
         U.w0 = Math.max(T.w0, e0 + U.morgenH);
         // (der fleißige Einkäufer hängt an, was der Einkauf seinem Werk am Morgen nimmt — bis besuchH vor der Ruhe)
         if (Z.werkNachH && U.w0 > T.w0) U.w1 = Math.max(T.w1, Math.min(T.w1 + U.w0 - T.w0, T.ruhe - TAGES_GESETZ.besuchH));
         U.wach = Math.min(T.wach, e0 - TAGES_GESETZ.besuchH);
         return U;
+    }
+    // DAS FENSTER DES EINKAUFS (platz5 C479; Ladenschlussgesetz 1956 §3: werktags 7 bis 18:30 Uhr): T = Wenden des Tags (wach, w0,
+    // w1, ruhe), h = Dauer des Gangs, K = TAGES_GESETZ.einkauf, besuchH = Abstand zur Ruhe → { von, bis, nach }: der Beginn liegt
+    // in [von, bis]. Vor dem Werk, wenn der Morgen zwischen Öffnung und Aufbruch den Gang trägt; sonst nach dem Werk bis zum
+    // Schluss der Läden (und besuchH vor der Ruhe) — bis hier lag er immer am Morgen: wer um 7 zum Werk ging, kaufte um 7 und
+    // kam zu spät, und am Nachmittag ging niemand auf den Platz. Trägt keins, bleibt der Morgen (von = bis = Öffnung).
+    function einkaufFenster(T, h, K, besuchH) {
+        var vor = Math.min(K.schluss, T.w0) - h;
+        if (vor >= K.auf) return { von: K.auf, bis: vor, nach: false };
+        var von = Math.max(K.auf, T.w1),
+            bis = Math.min(K.schluss, T.ruhe - (besuchH || 0)) - h;
+        if (Number.isFinite(T.w1) && bis >= von) return { von: von, bis: bis, nach: true };
+        return { von: K.auf, bis: K.auf, nach: false };
+    }
+    // DER NERV DES FENSTERS (die Ratsche, O(1)): der Gang [e0, e0 + h] liegt in den Stunden der Läden und — nach dem Werk — nie im
+    // Werk; → Grund oder null. Der Wirt fragt ihn, wo er den Tag eines Menschen setzt (`tagesPlan`)
+    function einkaufFensterNerv(e0, h, T, K) {
+        if (!(e0 >= K.auf - 1e-9) || !(e0 + h <= Math.max(K.schluss, K.auf + h) + 1e-9)) return "Einkauf " + e0.toFixed(2) + "–" + (e0 + h).toFixed(2) + " Uhr außerhalb der Läden " + K.auf + "–" + K.schluss; // prettier-ignore
+        if (e0 >= T.w0 && e0 < T.w1) return "Einkauf um " + e0.toFixed(2) + " Uhr im Werk " + T.w0 + "–" + T.w1;
+        return null;
+    }
+    function einkaufFensterSelbsttest() {
+        var K = TAGES_GESETZ.einkauf,
+            fehl = [],
+            frueh = einkaufFenster({ w0: 7, w1: 16, ruhe: 22 }, 0.5, K, 1),
+            spaet = einkaufFenster({ w0: 9, w1: 17, ruhe: 22 }, 0.5, K, 1),
+            nie = einkaufFenster({ w0: 7, w1: 18.4, ruhe: 19 }, 0.5, K, 1);
+        if (!frueh.nach || frueh.von !== 16 || frueh.bis !== 18) fehl.push("wer um 7 zum Werk geht, kauft nach dem Werk 16–18 Uhr: " + JSON.stringify(frueh)); // prettier-ignore
+        if (spaet.nach || spaet.von !== 7 || spaet.bis !== 8.5) fehl.push("wer um 9 zum Werk geht, kauft am Morgen 7–8,5 Uhr: " + JSON.stringify(spaet)); // prettier-ignore
+        if (nie.nach || nie.von !== 7) fehl.push("trägt kein Fenster, bleibt der Morgen: " + JSON.stringify(nie));
+        if (einkaufFensterNerv(16.5, 0.5, { w0: 7, w1: 16 }, K)) fehl.push("der Nerv feuert ohne Bruch");
+        if (!einkaufFensterNerv(12, 0.5, { w0: 7, w1: 16 }, K) || !einkaufFensterNerv(19, 0.5, { w0: 7, w1: 16 }, K)) fehl.push("der Nerv schweigt am Bruch"); // prettier-ignore
+        if (fehl.length) throw new Error("koerper einkaufFenster: " + fehl.join(" · "));
+        return true;
     }
     // liegt der Ort a am Heim h: derselbe Ort oder näher als ein Gang (TAGES_GESETZ.gangM)
     function _amHeim(a, h) {
@@ -19032,6 +19072,10 @@
         leibVersatzFrei: leibVersatzFrei,
         leibStetig: leibStetig,
         leibStetigSelbsttest: leibStetigSelbsttest,
+        // platz5 C479 — DAS FENSTER DES EINKAUFS (Ladenschluss 18:30) und sein Nerv (Leser: `_tagesWendenOrt` → tagesPlan)
+        einkaufFenster: einkaufFenster,
+        einkaufFensterNerv: einkaufFensterNerv,
+        einkaufFensterSelbsttest: einkaufFensterSelbsttest,
         // menge2 — DER LEIB IN EINEM KÖRPER: die Sperre jeder Box für den Gang, der Nerv der Durchdringung (Leser: _bewohnerWand,
         // _leibInKoerperNerv, Körper-Studio)
         LEIB_IN_KOERPER: LEIB_IN_KOERPER,
