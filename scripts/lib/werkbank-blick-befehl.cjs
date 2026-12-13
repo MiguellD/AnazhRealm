@@ -369,7 +369,7 @@ function briefOrt() {
         if (!_woOrt) {
             const r = require("./werkbank-ort.cjs").ortFinde(wo);
             console.log(`ORT --wo ${wo}: Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
-            _woOrt = { welt: r.welt, pose: r.pose };
+            _woOrt = { wo, welt: r.welt, pose: r.pose, uhr: r.uhr, zeile: r.zeile, gilt: r.gilt, schwelle: r.schwelle };
         }
         return _woOrt;
     }
@@ -378,6 +378,52 @@ function briefOrt() {
         return { welt: (f && f.welt) || null, pose: (f && f.pose) || null };
     } catch {
         return { welt: null, pose: null };
+    }
+}
+// (A127) DAS AUTO-ZIEL: `bild --wo <ding>` bringt das Auge an Ort UND Uhr des Treffers und den Spieler zurück, wo er stand — Blinn
+// 1988: die Kamera rahmt das Ziel, das Foto kehrt zum Spieler zurück; Nielsen 1993: 10 s hält die Aufmerksamkeit (Soll Frage → Bild ≤ 60 s)
+const HEIM_M = 2; // m: der Spieler gilt als daheim, Pflichtenheft A127 (die Kapsel trägt ihn auf ±0,5 m, die Ankunft hebt ihn auf den Boden)
+const HEIM_LESEN = "const p = typeof st !== 'undefined' && st.playerMesh ? st.playerMesh.position : null; return { welt: typeof r._weltMetaDa === 'function' ? String(r._weltMetaDa().seed || '') || null : null, x: p ? p.x : null, z: p ? p.z : null };"; // prettier-ignore
+// der NERV der Heimkehr (rein, O(1), auf den zwei Lesungen, die amOrt ohnehin macht): null heißt daheim, sonst der Grund mit beiden Zahlen
+function heimHaelt(vor, nach) {
+    if (!vor || !nach) return "die Lesung vorher oder nachher fehlt";
+    if (vor.welt !== nach.welt) return `die Welt stand vorher an ${vor.welt}, jetzt an ${nach.welt}`;
+    if (!Number.isFinite(vor.x) || !Number.isFinite(nach.x)) return null;
+    const d = Math.hypot(nach.x - vor.x, nach.z - vor.z);
+    return d > HEIM_M ? `der Spieler stand vorher ${vor.x.toFixed(1)},${vor.z.toFixed(1)}, jetzt ${nach.x.toFixed(1)},${nach.z.toFixed(1)} (${d.toFixed(1)} m > ${HEIM_M} m)` : null; // prettier-ignore
+}
+// der Akt am Ort: ohne `--wo` reist die Tür wie bisher an die Welt der Zeile und macht das Bild; mit `--wo` fährt das Bild als Schau
+// (hin → Boden und Bauten stehen → /bild → zurück, die Tür hält den Spieler) zur Uhr des Treffers, und danach reist die Welt heim
+async function amOrt(ort, wer, last) {
+    if (!ort || !ort.wo) {
+        if (ort && ort.welt) await weltReisen(ort.welt, wer);
+        return rufe("/bild", last);
+    }
+    const t0 = Date.now();
+    const lies = async () => ((await rufe("/lesen", { code: HEIM_LESEN, name: wer }).catch(() => null)) || {}).ergebnis || {};
+    const vor = await lies();
+    if (ort.uhr != null && last.stunde == null) Object.assign(last, { uhr: ort.uhr / 24, stunde: ort.uhr });
+    if (ort.zeile) for (const z of ort.zeile) console.log(`TAFEL-ZEILE ${z}`);
+    try {
+        if (ort.welt) await weltReisen(ort.welt, wer);
+        // `blick`: die Schau dreht das Auge VOR ihrem Plateau zum Ziel — die Ankunft zählt, was das Bild sieht (V1: bauten 9 offen hinter dem Rücken)
+        const blick = [+last.lx, +last.ly, +last.lz].every(Number.isFinite) ? [+last.lx, +last.ly, +last.lz] : undefined;
+        return await rufe("/schau", { x: +last.px, z: +last.pz, blick, warteS: 30, stufen: ["boden", "bauten", "auge"], innen: { weg: "/bild", last }, stunde: last.stunde }); // prettier-ignore
+    } finally {
+        const tBild = ((Date.now() - t0) / 1000).toFixed(1);
+        if (vor.welt && ort.welt && vor.welt !== ort.welt) await weltReisen(vor.welt, wer).catch((e) => console.error(`HEIM ${wer}: die Rückreise brach — ${e.message}`)); // prettier-ignore
+        let nach = await lies();
+        if (Number.isFinite(vor.x) && Number.isFinite(nach.x) && Math.hypot(nach.x - vor.x, nach.z - vor.z) > HEIM_M) {
+            await rufe("/reise", { x: +vor.x.toFixed(2), z: +vor.z.toFixed(2) }).catch((e) => console.error(`HEIM ${wer}: /reise brach — ${e.message}`)); // prettier-ignore
+            nach = await lies();
+        }
+        const d = Number.isFinite(vor.x) && Number.isFinite(nach.x) ? Math.hypot(nach.x - vor.x, nach.z - vor.z).toFixed(1) : "?";
+        console.log(`HEIM ${wer}: Welt ${nach.welt} (vorher ${vor.welt}) · Spieler ${d} m von seinem Stand · Frage bis Bild ${tBild} s, bis daheim ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+        const bruch = heimHaelt(vor, nach);
+        if (bruch) {
+            console.error(`NERV heimHaelt: ${bruch} (Schwelle ${HEIM_M} m, gleiche Welt) · Täter scripts/lib/werkbank-blick-befehl.cjs amOrt`);
+            process.exitCode = 1;
+        }
     }
 }
 const blickWieAkt = (wie, jetzt) => ({ stunde: wie.stunde, ...(wie.saison && jetzt && jetzt.saison !== wie.saison && { saison: wie.saison }) }); // prettier-ignore
@@ -673,5 +719,5 @@ async function teilenBefehl(a) {
     if (!pu.gruen) process.exitCode = 1;
 }
 
-Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt, poseUnten }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt, amOrt, heimHaelt, poseUnten }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, ABNAHME_WEG, Absage, FREMD_FENSTER_MS, PORT, WERK_CODE, WERK_LIB, WL, abnahmeBasis, abnahmeBuchen, abnahmePatch, autorName, ergebnis, fs, gitDa, gitRuf, hat, jsonAb, opt, ordnerFuer, path, root, rufe, saisonWort, schauDruck, sleep, sprossenWechsel, stimmeNeu, stundeWort, stundeZeile, tuerOrt, werkBlob, werkbankRuf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
