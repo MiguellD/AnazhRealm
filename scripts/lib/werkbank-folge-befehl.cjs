@@ -2,11 +2,13 @@
 // werkbank-folge-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): folgeBefehl
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { ANKUNFT_FRIST_S, BLICK_SCHWARZ, FOLGE_NEU, FOLGE_SAMMEL, FOLGE_STAND_ROT, FOLGE_STAND_TAETER, FOLGE_STREIFEN_SEITE, FOLGE_WUNDEN, LADE_KLASSE_OHNE, PORT, SCHIRM_OHNE, SCHWARZ, SELBST, TAUSCH_NAHT, TUER_HEISS, WELT_BEREIT, WERK, WERKBANK, ZURUECK, abgleichPlan, attrappeAn, berichtEin, bildGriff, bildUrteil, bildZeile, bruchFremd, buchNamen, buchZeile, eigenerCode, endeMit, evalRuf, fadenBuch, fadenNamen, fehltZeile, folgeAnkunftSelbsttest, folgeBandPruefen, folgeBereit, folgeDelta, folgeGit, folgeHaeltStreifen, folgeHolHaelt, folgeHerz, folgeHerzFrist, folgeHerzUrteil, folgeHueter, folgeHueterLebt, folgeJung, folgeKonflikt, folgeLadeGrund, folgeNachleseSelbsttest, folgeOhneAntwort, folgeOhneStand, folgePlan, folgeRuheZeile, folgeSchlaf, folgeSchritt, folgeSchwund, folgeSchwundUrteil, folgeStand, folgeSteht, folgeStreifen, folgeTraegt, folgeUebergabeTakt, folgeUrteil, folgeWip, folgeWunde, folgeWundeAblegen, folgeWundenSieben, folgeZug, folgeZurueck, fs, gitObjekte, gitRuf, gitText, griffZeilen, hat, heilKreist, jsonLesen, kaltBuecher, karteStandSchreiben, kernRang, kippIds, klasseName, kleinStufe, kopfKann, kreisDerLandung, ladeBild, ladeBuchNeu, ladeBuchen, ladeTafel, ladungAnkunft, leseRuf, leserHoertUmzug, linieStossLesen, linieStossen, loopGabe, loopVorUrteil, manifestFormWechsel, mitteAus, mitteWeg, nebenRuf, nervEigen, nervGlied, nervWo, nervZeilen, ohneStand, opt, ortGleich, path, pngHelle, pulsSeite, raumDa, raumWiederkehr, raumZeile, root, rufe, scheinVorBoot, schirmBild, schirmBuchNeu, schirmBuchen, schirmKurz, schnappWahl, schubUrteil, schwarzUrteil, schwundFehlt, seitenTeile, selbstTaeter, selbsttestEnde, speicherFalte, speicherOrte, speicherReise, stammLib, standSag, stimmeNeu, stimmeOffen, stimmeSteht, streifenWechsel, studioFensterFallen, tauschGebuchtJe, totenschein, tuerDa, tuerEinreihen, tuerFreiAbwarten, tuerUebergeben, tuerWahl, umzugHalter, umzugLaeuftZeile, urteilAblegen, urteilAus, urteilGesetz, urteilLeitern, urteilWelt, urteilZeilen, wacheBefehlSelbsttest, weltFassung, weltStandSelbsttest, weltStudioSeiten, weltZeile, werkbankRuf, werkzeugStempel, werkzeugZeile, werkzeugeFehlen, wundenAmTaeter, wundenZeilen, wurzelBuecher, zeugenBuchen, zugReihe, zurueckBaum, zurueckBetreff, zurueckHalbiere } = WERKBANK_NAMEN; // prettier-ignore
+let { ANKUNFT_FRIST_S, BLICK_SCHWARZ, FOLGE_NEU, FOLGE_SAMMEL, FOLGE_STAND_ROT, FOLGE_STAND_TAETER, FOLGE_STREIFEN_SEITE, FOLGE_WUNDEN, LADE_KLASSE_OHNE, PORT, SCHIRM_OHNE, SCHWARZ, SELBST, TAUSCH_NAHT, TUER_HEISS, WELT_BEREIT, WERK, WERKBANK, ZURUECK, abgleichPlan, attrappeAn, berichtEin, bildGriff, bildUrteil, bildZeile, bruchFremd, buchNamen, buchZeile, eigenerCode, endeMit, evalRuf, fadenBuch, fadenNamen, fehltZeile, folgeAnkunftSelbsttest, folgeBandPruefen, folgeBereit, folgeDelta, folgeGit, folgeHaeltStreifen, folgeHolHaelt, folgeHerz, folgeHerzFrist, folgeHerzUrteil, folgeHueter, folgeHueterLebt, folgeJung, FOLGE_LESUNG, folgeGlied, folgeGliedSelbsttest, folgeLesungTakt, folgeKonflikt, folgeLadeGrund, folgeNachleseSelbsttest, folgeOhneAntwort, folgeOhneStand, folgePlan, folgeRuheZeile, folgeSchlaf, folgeSchritt, folgeSchwund, folgeSchwundUrteil, folgeStand, folgeSteht, folgeStreifen, folgeTraegt, folgeUebergabeTakt, folgeUrteil, folgeWip, folgeWunde, folgeWundeAblegen, folgeWundenSieben, folgeZug, folgeZurueck, fs, gitObjekte, gitRuf, gitText, griffZeilen, hat, heilKreist, jsonLesen, kaltBuecher, karteStandSchreiben, kernRang, kippIds, klasseName, kleinStufe, kopfKann, kreisDerLandung, ladeBild, ladeBuchNeu, ladeBuchen, ladeTafel, ladungAnkunft, leseRuf, leserHoertUmzug, linieStossLesen, linieStossen, loopGabe, loopVorUrteil, manifestFormWechsel, mitteAus, mitteWeg, nebenRuf, nervEigen, nervGlied, nervWo, nervZeilen, ohneStand, opt, ortGleich, path, pngHelle, pulsSeite, raumDa, raumWiederkehr, raumZeile, root, rufe, scheinVorBoot, schirmBild, schirmBuchNeu, schirmBuchen, schirmKurz, schnappWahl, schubUrteil, schwarzUrteil, schwundFehlt, seitenTeile, selbstTaeter, selbsttestEnde, speicherFalte, speicherOrte, speicherReise, stammLib, standSag, stimmeNeu, stimmeOffen, stimmeSteht, streifenWechsel, studioFensterFallen, tauschGebuchtJe, totenschein, tuerDa, tuerEinreihen, tuerFreiAbwarten, tuerUebergeben, tuerWahl, umzugHalter, umzugLaeuftZeile, urteilAblegen, urteilAus, urteilGesetz, urteilLeitern, urteilWelt, urteilZeilen, wacheBefehlSelbsttest, weltFassung, weltStandSelbsttest, weltStudioSeiten, weltZeile, werkbankRuf, werkzeugStempel, werkzeugZeile, werkzeugeFehlen, wundenAmTaeter, wundenZeilen, wurzelBuecher, zeugenBuchen, zugReihe, zurueckBaum, zurueckBetreff, zurueckHalbiere } = WERKBANK_NAMEN; // prettier-ignore
 
 async function folgeBefehl() {
     if (SELBST) {
-        const f = [...(await folgeAnkunftSelbsttest()), ...folgeNachleseSelbsttest(), ...weltStandSelbsttest()];
+        const f = [...(await folgeAnkunftSelbsttest()), ...folgeNachleseSelbsttest(), ...weltStandSelbsttest(), ...(await folgeGliedSelbsttest())];
+        // (A115) die Mutanten der Frist: ohne Frist hängt die Runde, ohne eigenen Takt schweigt die Lesung — beide machen ihn rot
+        for (const m of ["ohne-frist", "lesung-im-schritt"]) if (!(await folgeGliedSelbsttest(m)).length) f.push(`folgeGliedSelbsttest: die Mutante „${m}“ bleibt grün`); // prettier-ignore
         const M = [
             { id: "koerper", scripts: ["koerper-core.js"] },
             { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"] },
@@ -1229,25 +1231,36 @@ async function folgeBefehl() {
         }
     ).catch((e) => `das stehende Band ist nicht prüfbar — ${String((e && e.message) || e).slice(0, 120)}`);
     if (bandWort) console.log(`FOLGE ${uhr()}: ${bandWort}`);
+    // (A115) DER EIGENE TAKT DER LESUNG neben der Runde (`folgeLesungTakt`): liest die Runde die Linie 2 Takte lang nicht (ein Glied
+    // hängt), liest sie das Kind selbst — `git ls-remote`, nie fetch — und nennt sie der Tür; ein neuer Kopf bricht die lesenden Glieder
+    const zweig = /^origin\/(.+)$/.exec(von);
+    const lsRemote = (z) => new Promise((ok) => require("child_process").execFile("git", ["ls-remote", "origin", `refs/heads/${z}`], { cwd: root, encoding: "utf8", timeout: 20000, windowsHide: true }, (e, aus) => ok(e ? null : (/^([0-9a-f]{40})/.exec(aus || "") || [])[1] || null))); // prettier-ignore
+    if (zweig && !hat("einmal")) folgeLesungTakt({ taktMs: 2 * takt, kopfFern: () => lsRemote(zweig[1]), melden: (kopf) => rufe("/weltkopf", { linie: kopf, takt: takt / 1000 }), sag: (z) => console.log(`FOLGE ${uhr()} ${z}`) }); // prettier-ignore
+    let landGesehen = FOLGE_LESUNG.landung;
     for (;;) {
+        // JEDES AWAIT DER RUNDE IST EIN GLIED MIT NAMEN UND FRIST (`folgeGlied`, A115): ein lesendes fällt beim Riss auf seinen Ersatz
+        // (die mit `bleibt` nie durch eine Landung), ein schreibendes nennt den Riss; die Runde über 2 Takten nennt ihre längsten Glieder
+        const zeiten = [];
+        const rundeT0 = Date.now();
+        const G = (name, frist, arbeit, o = {}) => folgeGlied(name, frist, arbeit, { sag: (z) => console.log(`FOLGE ${uhr()} ${z}`), zeiten, ...o });
         folgeHerz("die Runde (/akt, Tür, Raum, Wächter)"); // der Schlag an den Wachhund des Hüters (`folgeHerzUrteil`)
         // DAS BILD DER WELT (`bildZeile`, der Herzschlag der Tür): je Takt ein freier Ruf `/akt` — tot oder heilend steht ROT in der
         // nächsten Zeile, das Wiederkommen als GEHEILT. Die Tür vergaß die lebende Welt (sie startete neu, die Folge nicht): die Folge
         // sagt es ihr wieder, sonst ruht der Herzschlag gewollt und sähe kein totes Bild
         let tuerFehlt = null;
-        let tuerBild = await rufe("/akt").catch((e) => ((tuerFehlt = e), null));
+        let tuerBild = await G("der Akt der Tür (/akt)", 10000, () => rufe("/akt").catch((e) => ((tuerFehlt = e), null)), { ersatz: null, bleibt: true }); // prettier-ignore
         // die Tür starb zwischen zwei Takten (takt 10, `tuerDa`): sie kommt wieder, die Folge liest danach ihr Bild
         if (eigen && tuerFehlt && /ECONNREFUSED/.test(String(tuerFehlt.message || tuerFehlt)))
-            tuerBild = await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => ((wiederRot.tuer = null), rufe("/akt").catch(() => null)), wiederRotAn("tuer")); // prettier-ignore
+            tuerBild = await G("die Tür kommt wieder (tuerDa)", 120000, () => tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => ((wiederRot.tuer = null), rufe("/akt").catch(() => null)), wiederRotAn("tuer")), { ersatz: null, bleibt: true }); // prettier-ignore
         // der Raum aller Geräte (takt 11, `raumDa`): hält dieses Gerät den Signal-Dienst und schweigt er, kommt er wieder
-        if (eigen) await raumDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.raum = null), wiederRotAn("raum"));
+        if (eigen) await G("der Raum (raumDa)", 60000, () => raumDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.raum = null), wiederRotAn("raum")), { ersatz: null, bleibt: true }); // prettier-ignore
         // der Wächter des Geräts (A36, `wacheDa`): lebt sein Prozess nicht, hebt ihn die Folge — ein Gerät ohne Sitzung hat keinen anderen Aufseher
-        if (eigen) await WERKBANK_NAMEN.wacheDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.wache = null), wiederRotAn("wache"));
-        if (eigen) await studioFensterFallen((z) => console.log(`FOLGE ${uhr()}: ${z}`)).catch(() => 0);
-        uebergabe = await folgeUebergabeTakt(uebergabe, meinCode, tuerBild, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
+        if (eigen) await G("der Wächter (wacheDa)", 60000, () => WERKBANK_NAMEN.wacheDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.wache = null), wiederRotAn("wache")), { ersatz: null, bleibt: true }); // prettier-ignore
+        if (eigen) await G("die Fenster der Studios (studioFensterFallen)", 30000, () => studioFensterFallen((z) => console.log(`FOLGE ${uhr()}: ${z}`)).catch(() => 0), { ersatz: 0, bleibt: true }); // prettier-ignore
+        uebergabe = await G("die Übergabe der Tür (folgeUebergabeTakt)", 150000, () => folgeUebergabeTakt(uebergabe, meinCode, tuerBild, (z) => console.log(`FOLGE ${uhr()}: ${z}`))); // prettier-ignore
         if (lebt && tuerBild && tuerBild.lebt === false) {
-            await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;").catch(() => null);
-            await rufe("/weltkopf", { lebt: true }).catch(() => null);
+            await G("die Bühne lebt (/eval)", 15000, () => evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;").catch(() => null), { ersatz: null, bleibt: true }); // prettier-ignore
+            await G("die Welt lebt (/weltkopf)", 10000, () => rufe("/weltkopf", { lebt: true }).catch(() => null), { ersatz: null, bleibt: true });
             console.log(`FOLGE ${uhr()}: die Tür trug die lebende Welt nicht (neu gestartet?) — die Welt lebt wieder, ihr Herzschlag urteilt`);
         }
         const bz = bildZeile(bildWort, tuerBild);
@@ -1257,11 +1270,11 @@ async function folgeBefehl() {
         const wz = werkzeugZeile(werkN, tuerBild);
         werkN = wz.n;
         if (wz.zeile) console.log(`FOLGE ${uhr()} ${wz.zeile}`);
-        const jung = await folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
+        const jung = await G("das Alter der Welt (folgeJung)", 15000, () => folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`)), { ersatz: null }); // prettier-ignore
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
         // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
         folgeHerz(`der Schritt (git fetch ${von}, Tausch, Laden)`);
-        const o = await folgeSchritt(von, { jung, takt: takt / 1000 }).catch((e) => {
+        const o = await G("der Schritt (fetch, Nachlese, Tausch, Laden)", 180000, () => folgeSchritt(von, { jung, takt: takt / 1000 })).catch((e) => {
             const wort = String((e && e.message) || e).slice(0, 300);
             if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
             wurf = wort;
@@ -1270,7 +1283,7 @@ async function folgeBefehl() {
         });
         if (o !== undefined) wurf = null;
         // (A22b) die Welt trägt die Linie wieder ohne Schritt der Folge (der Halt fiel von Hand): ihr Streifen fällt im selben Takt
-        if (o === null && haeltSeit !== null) (haeltSeit = null), (gehalten = null), await banner(null).catch(() => null);
+        if (o === null && haeltSeit !== null) (haeltSeit = null), (gehalten = null), await G("der Streifen fällt (banner)", 10000, () => banner(null).catch(() => null), { ersatz: null }); // prettier-ignore
         if (o && o.sammelt) {
             if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`), urteilFehlt(() => urteilAblegen(o.koepfe, urteilAus(o))); // prettier-ignore
             gesammelt = o.ziel + o.sammelt;
@@ -1279,7 +1292,7 @@ async function folgeBefehl() {
             if (gehalten !== o.ziel + o.haelt) {
                 console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
                 urteilFehlt(() => urteilAblegen(o.koepfe || [], urteilAus(o)));
-                await banner(folgeHaeltStreifen(o, von, haeltSeit)).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen des Halts erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+                await G("der Streifen des Halts (banner)", 10000, () => banner(folgeHaeltStreifen(o, von, haeltSeit)).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen des Halts erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)), { ersatz: null }); // prettier-ignore
             }
             gehalten = o.ziel + o.haelt;
         } else if (o) {
@@ -1301,11 +1314,12 @@ async function folgeBefehl() {
             zeugenBuchen([...(o.offen || []), ...(o.steht || [])], "folge"); // die stehenden Brüche je Buch (A54): `/akt` → `zeugen`
             if (o.steht && o.steht.length) console.log(`  STEHT (färbt den Kopf nicht): ${o.steht.slice(0, 3).join(" | ")}${o.steht.length > 3 ? ` … ${o.steht.length}` : ""}`);
             standRot = o.rot.some((x) => FOLGE_STAND_ROT.test(x)) || (standRot && !(o.tat.length > 1));
-            const welt = await urteilWelt(o).catch((e) => ({ gesetz: [{ id: "die Welt", urteil: "STILL", wort: `ihr Stand fehlt — ${String(e.message).slice(0, 120)}` }] })); // prettier-ignore
+            const still = (wort) => ({ gesetz: [{ id: "die Welt", urteil: "STILL", wort }] });
+            const welt = await G("das Urteil der Welt (urteilWelt)", 20000, () => urteilWelt(o).catch((e) => still(`ihr Stand fehlt — ${String(e.message).slice(0, 120)}`)), { ersatz: still("ihr Stand fehlt — die Frist (20 s) riss oder eine Landung ging vor") }); // prettier-ignore
             urteilOffen = { koepfe: o.koepfe, u: urteilAus(o, welt) };
             urteilFehlt(() => urteilAblegen(urteilOffen.koepfe, urteilOffen.u));
             if (o.kipp && o.kipp.length && PORT === ZURUECK.port && !hat("einmal")) {
-                const z = await folgeZurueck(o, uhr).catch((e) => `ZURÜCK warf — ${String((e && e.message) || e).slice(0, 200)}`);
+                const z = await G("das Zurück des Kipp-Kopfs (folgeZurueck)", 180000, () => folgeZurueck(o, uhr)).catch((e) => `ZURÜCK warf — ${String((e && e.message) || e).slice(0, 200)}`);
                 if (z) console.log(`FOLGE ${uhr()} ${z}`), urteilOffen.u.rot.push(z);
             }
             // DIE GLIEDER NACH DER LANDUNG (fluss 25 fiel der Impuls hier; fluss 31 fiel auch das Urteil in `lande`): die Glieder der
@@ -1326,7 +1340,7 @@ async function folgeBefehl() {
             // (A22b) der Streifen des Halts fällt mit dem ersten Zug danach, auch wenn dieser Schritt selbst keinen setzt
             const s = folgeStreifen(o) === undefined && haeltSeit !== null ? null : folgeStreifen(o);
             haeltSeit = null;
-            if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+            if (s !== undefined) await G("der Streifen der Landung (banner)", 10000, () => banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)), { ersatz: null }); // prettier-ignore
             try {
                 folgeWundeAblegen(folgeWunde(o, Date.now(), require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), PORT)); // das Gerät beim Namen (bis fluss 27 fiel `\w` beim Einsetzen: „--------“)
             } catch (e) {
@@ -1335,20 +1349,17 @@ async function folgeBefehl() {
         } else if (standRot) {
             // DER STREIFEN FÄLLT MIT DER HEILUNG: steht ein Rot des Stands, liest die Folge in jedem Takt ohne Landung den Stand neu —
             // gibt die Welt ihn, fällt der Streifen mit EINER Zeile; bis hier blieb „DIE WELT STEHT NICHT MEHR“ stehen, als sie längst stand
-            const n = await folgeStand().catch(folgeOhneStand);
+            const n = await G("der Stand der Welt (folgeStand)", 20000, () => folgeStand().catch(folgeOhneStand), { ersatz: folgeOhneStand(new Error("die Frist des Stands (20 s) riss oder eine Landung ging vor")) }); // prettier-ignore
             if (!n.fehlt) {
                 standRot = false;
                 console.log(`FOLGE ${uhr()} GEHEILT: die Welt steht wieder (Bildzeit ${n.ms} ms, ${n.dc} Zeichen-Aufrufe) — der Streifen fällt`); // prettier-ignore
-                await banner(null).catch(() => {});
+                await G("der Streifen der Heilung (banner)", 10000, () => banner(null).catch(() => {}), { ersatz: null });
             }
         }
         // DER SPIEGEL DER STREIFEN: jeder Streifen über der Welt (außer dem eigenen) steht beim Erscheinen, Wechseln und Fallen EINMAL im
         // Log — kein Streifen am Schirm ohne Zeile (Koordinator 4.12.: „NERV ROT diag-start-rezept“ stand am Schirm, in keinem Log)
-        await leseRuf(FOLGE_STREIFEN_SEITE)
-            .then((a) => {
-                for (const z of streifenWechsel(streifen, (a && a.ergebnis) || [])) console.log(`FOLGE ${uhr()} ${z}`);
-            })
-            .catch(() => {});
+        const streifenJetzt = await G("der Spiegel der Streifen (/lesen)", 10000, () => leseRuf(FOLGE_STREIFEN_SEITE).catch(() => null), { ersatz: null }); // prettier-ignore
+        if (streifenJetzt) for (const z of streifenWechsel(streifen, streifenJetzt.ergebnis || [])) console.log(`FOLGE ${uhr()} ${z}`);
         // der Stand der Karte am Zweig (`/akt` → karte.stand): EIN Holen, kein Akt — gebucht wird nur bei `lande` aus der Mappe (buch8)
         try {
             karteStandSchreiben(require("./tafel-akte.cjs"));
@@ -1364,17 +1375,28 @@ async function folgeBefehl() {
             // der Code der TÜR kam mit (werkbank.cjs, scripts/lib): die Tür übergibt sich an ihren Nachfolger, die Welt lädt nicht neu —
             // nie für ihre heißen Wege (`TUER_HEISS`, reise1): die lädt die Tür beim nächsten Ruf selbst
             if (neu.some((f) => /^scripts\/(werkbank\.cjs|lib\/)/.test(f) && !TUER_HEISS.includes(f)))
-                await tuerUebergeben((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(
+                await G("die Tür übergibt sich (tuerUebergeben)", 150000, () => tuerUebergeben((z) => console.log(`FOLGE ${uhr()}: ${z}`))).then(
                     (z) => console.log(`FOLGE ${uhr()}: die Tür lebt mit dem neuen Code — ${z}`),
                     (e) => console.log(`FOLGE ${uhr()}: die Tür übergab sich NICHT — ${e.message}`)
                 );
             process.exit(FOLGE_NEU);
         }
         // DER STOSS WECKT, DER TAKT IST NUR NOCH DAS NETZ DARUNTER (fluss 33, `folgeSchlaf`)
-        const st = await folgeSchlaf(takt, stossUm);
-        if (st) (stossUm = st.um), console.log(`FOLGE ${uhr()}: STOSS der Linie von ${st.geraet}: ${String(st.kopf).slice(0, 10)} — die Folge holt nach ${(st.wartete / 1000).toFixed(2)} s statt nach dem Takt von ${takt / 1000} s`); // prettier-ignore
+        const rundeMs = Date.now() - rundeT0;
+        if (rundeMs > 2 * takt) {
+            const glieder = zeiten.reduce((s, [, ms]) => s + ms, 0);
+            const lang = [...zeiten].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1)} s`); // prettier-ignore
+            console.log(`FOLGE ${uhr()} RUNDE ${(rundeMs / 1000).toFixed(1)} s (über 2 Takten): ${lang.join(" · ")} · synchron dazwischen ${((rundeMs - glieder) / 1000).toFixed(1)} s`); // prettier-ignore
+        }
+        // (A115) DIE LANDUNG GEHT VOR: kam in der Runde eine (`folgeLandung` der Lesung), schläft die Runde nicht, sonst weckt sie den Schlaf
+        const vorrang = FOLGE_LESUNG.landung > landGesehen;
+        const stossOderLandung = () => { const s = linieStossLesen(); return s && s.um > stossUm ? s : FOLGE_LESUNG.landung > landGesehen ? { kopf: FOLGE_LESUNG.landKopf, geraet: "der Lesung", um: FOLGE_LESUNG.landung } : null; }; // prettier-ignore
+        if (vorrang) console.log(`FOLGE ${uhr()} VORRANG: die Landung ${String(FOLGE_LESUNG.landKopf).slice(0, 8)} kam in der Runde — der Schritt geht ohne Schlaf`); // prettier-ignore
+        const st = vorrang ? null : await G("der Schlaf der Runde (folgeSchlaf)", takt + 5000, () => folgeSchlaf(takt, stossUm, stossOderLandung), { ersatz: null, bleibt: true }); // prettier-ignore
+        landGesehen = FOLGE_LESUNG.landung;
+        if (st) (stossUm = Math.max(stossUm, st.um)), console.log(`FOLGE ${uhr()}: STOSS der Linie von ${st.geraet}: ${String(st.kopf).slice(0, 10)} — die Folge holt nach ${(st.wartete / 1000).toFixed(2)} s statt nach dem Takt von ${takt / 1000} s`); // prettier-ignore
     }
 }
 
 Object.assign(WERKBANK_NAMEN, { folgeBefehl }); // prettier-ignore
-module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BLICK_SCHWARZ, FOLGE_NEU, FOLGE_SAMMEL, FOLGE_STAND_ROT, FOLGE_STAND_TAETER, FOLGE_STREIFEN_SEITE, FOLGE_WUNDEN, LADE_KLASSE_OHNE, PORT, SCHIRM_OHNE, SCHWARZ, SELBST, TAUSCH_NAHT, TUER_HEISS, WELT_BEREIT, WERK, WERKBANK, ZURUECK, abgleichPlan, attrappeAn, berichtEin, bildGriff, bildUrteil, bildZeile, bruchFremd, buchNamen, buchZeile, eigenerCode, endeMit, evalRuf, fadenBuch, fadenNamen, fehltZeile, folgeAnkunftSelbsttest, folgeBandPruefen, folgeBereit, folgeDelta, folgeGit, folgeHaeltStreifen, folgeHolHaelt, folgeHerz, folgeHerzFrist, folgeHerzUrteil, folgeHueter, folgeHueterLebt, folgeJung, folgeKonflikt, folgeLadeGrund, folgeNachleseSelbsttest, folgeOhneAntwort, folgeOhneStand, folgePlan, folgeRuheZeile, folgeSchlaf, folgeSchritt, folgeSchwund, folgeSchwundUrteil, folgeStand, folgeSteht, folgeStreifen, folgeTraegt, folgeUebergabeTakt, folgeUrteil, folgeWip, folgeWunde, folgeWundeAblegen, folgeWundenSieben, folgeZug, folgeZurueck, fs, gitObjekte, gitRuf, gitText, griffZeilen, hat, heilKreist, jsonLesen, kaltBuecher, karteStandSchreiben, kernRang, kippIds, klasseName, kleinStufe, kopfKann, kreisDerLandung, ladeBild, ladeBuchNeu, ladeBuchen, ladeTafel, ladungAnkunft, leseRuf, leserHoertUmzug, linieStossLesen, linieStossen, loopGabe, loopVorUrteil, manifestFormWechsel, mitteAus, mitteWeg, nebenRuf, nervEigen, nervGlied, nervWo, nervZeilen, ohneStand, opt, ortGleich, path, pngHelle, pulsSeite, raumDa, raumWiederkehr, raumZeile, root, rufe, scheinVorBoot, schirmBild, schirmBuchNeu, schirmBuchen, schirmKurz, schnappWahl, schubUrteil, schwarzUrteil, schwundFehlt, seitenTeile, selbstTaeter, selbsttestEnde, speicherFalte, speicherOrte, speicherReise, stammLib, standSag, stimmeNeu, stimmeOffen, stimmeSteht, streifenWechsel, studioFensterFallen, tauschGebuchtJe, totenschein, tuerDa, tuerEinreihen, tuerFreiAbwarten, tuerUebergeben, tuerWahl, umzugHalter, umzugLaeuftZeile, urteilAblegen, urteilAus, urteilGesetz, urteilLeitern, urteilWelt, urteilZeilen, wacheBefehlSelbsttest, weltFassung, weltStandSelbsttest, weltStudioSeiten, weltZeile, werkbankRuf, werkzeugStempel, werkzeugZeile, werkzeugeFehlen, wundenAmTaeter, wundenZeilen, wurzelBuecher, zeugenBuchen, zugReihe, zurueckBaum, zurueckBetreff, zurueckHalbiere } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BLICK_SCHWARZ, FOLGE_NEU, FOLGE_SAMMEL, FOLGE_STAND_ROT, FOLGE_STAND_TAETER, FOLGE_STREIFEN_SEITE, FOLGE_WUNDEN, LADE_KLASSE_OHNE, PORT, SCHIRM_OHNE, SCHWARZ, SELBST, TAUSCH_NAHT, TUER_HEISS, WELT_BEREIT, WERK, WERKBANK, ZURUECK, abgleichPlan, attrappeAn, berichtEin, bildGriff, bildUrteil, bildZeile, bruchFremd, buchNamen, buchZeile, eigenerCode, endeMit, evalRuf, fadenBuch, fadenNamen, fehltZeile, folgeAnkunftSelbsttest, folgeBandPruefen, folgeBereit, folgeDelta, folgeGit, folgeHaeltStreifen, folgeHolHaelt, folgeHerz, folgeHerzFrist, folgeHerzUrteil, folgeHueter, folgeHueterLebt, folgeJung, FOLGE_LESUNG, folgeGlied, folgeGliedSelbsttest, folgeLesungTakt, folgeKonflikt, folgeLadeGrund, folgeNachleseSelbsttest, folgeOhneAntwort, folgeOhneStand, folgePlan, folgeRuheZeile, folgeSchlaf, folgeSchritt, folgeSchwund, folgeSchwundUrteil, folgeStand, folgeSteht, folgeStreifen, folgeTraegt, folgeUebergabeTakt, folgeUrteil, folgeWip, folgeWunde, folgeWundeAblegen, folgeWundenSieben, folgeZug, folgeZurueck, fs, gitObjekte, gitRuf, gitText, griffZeilen, hat, heilKreist, jsonLesen, kaltBuecher, karteStandSchreiben, kernRang, kippIds, klasseName, kleinStufe, kopfKann, kreisDerLandung, ladeBild, ladeBuchNeu, ladeBuchen, ladeTafel, ladungAnkunft, leseRuf, leserHoertUmzug, linieStossLesen, linieStossen, loopGabe, loopVorUrteil, manifestFormWechsel, mitteAus, mitteWeg, nebenRuf, nervEigen, nervGlied, nervWo, nervZeilen, ohneStand, opt, ortGleich, path, pngHelle, pulsSeite, raumDa, raumWiederkehr, raumZeile, root, rufe, scheinVorBoot, schirmBild, schirmBuchNeu, schirmBuchen, schirmKurz, schnappWahl, schubUrteil, schwarzUrteil, schwundFehlt, seitenTeile, selbstTaeter, selbsttestEnde, speicherFalte, speicherOrte, speicherReise, stammLib, standSag, stimmeNeu, stimmeOffen, stimmeSteht, streifenWechsel, studioFensterFallen, tauschGebuchtJe, totenschein, tuerDa, tuerEinreihen, tuerFreiAbwarten, tuerUebergeben, tuerWahl, umzugHalter, umzugLaeuftZeile, urteilAblegen, urteilAus, urteilGesetz, urteilLeitern, urteilWelt, urteilZeilen, wacheBefehlSelbsttest, weltFassung, weltStandSelbsttest, weltStudioSeiten, weltZeile, werkbankRuf, werkzeugStempel, werkzeugZeile, werkzeugeFehlen, wundenAmTaeter, wundenZeilen, wurzelBuecher, zeugenBuchen, zugReihe, zurueckBaum, zurueckBetreff, zurueckHalbiere } = WERKBANK_NAMEN); } }; // prettier-ignore

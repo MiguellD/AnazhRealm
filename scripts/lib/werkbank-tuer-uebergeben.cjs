@@ -44,6 +44,119 @@ async function folgeSchlaf(ms, vorUm, lesen = linieStossLesen, blick = STOSS_BLI
     }
     return null;
 }
+// DIE FRIST JEDES GLIEDS DER FOLGE (A115; Meister 13.12. 20:50–21:09: Landungen brauchten 240–380 s bis zur Welt, die Tür rief zweimal
+// LINIE UNGELESEN — die Lesung stand nur am Kopf der Runde, 20 awaits dahinter trugen keine Frist, kein Log nannte das hängende Glied).
+// Band: Erlang/OTP gen_server:call (OTP 26, 2023) — jeder Ruf trägt eine Frist, Standard 5000 ms, `infinity` nur beim Namen, der Riss
+// nennt den Ort. Hier: ein LESENDES Glied (mit `ersatz`) fällt beim Riss oder bei einer Landung auf seinen Ersatz, die Runde geht weiter;
+// ein SCHREIBENDES (ohne `ersatz`: Schritt, Zurück, Übergabe) nennt den Riss und wird abgewartet — zwei Schreiber am Baum wären der Bruch
+const FOLGE_LESUNG = { um: 0, kopf: null, landung: 0, landKopf: null, brechen: new Set() };
+const gleicherKopf = (a, b) => !!(a && b) && (String(a).startsWith(String(b)) || String(b).startsWith(String(a)));
+// → der Wert des Glieds; ein lesendes gibt beim Riss oder Bruch seinen Ersatz, ein Wurf geht durch; `o.zeiten` sammelt [name, ms]
+function folgeGlied(name, fristMs, arbeit, o = {}) {
+    if (o.mutante === "ohne-frist") return Promise.resolve().then(arbeit);
+    const sag = o.sag || ((z) => console.log(`FOLGE ${new Date().toTimeString().slice(0, 8)} ${z}`));
+    const lesend = Object.prototype.hasOwnProperty.call(o, "ersatz");
+    const t0 = Date.now();
+    return new Promise((fertig, fehl) => {
+        let aus = false;
+        let uhr = null;
+        const ende = (f, v) => {
+            if (aus) return;
+            aus = true;
+            clearTimeout(uhr);
+            FOLGE_LESUNG.brechen.delete(bruch);
+            if (o.zeiten) o.zeiten.push([name, Date.now() - t0]);
+            f(v);
+        };
+        const bruch = (kopf) => (sag(`GLIED BRICHT: ${name} nach ${((Date.now() - t0) / 1000).toFixed(1)} s — die Landung ${String(kopf).slice(0, 8)} geht vor`), ende(fertig, o.ersatz)); // prettier-ignore
+        uhr = setTimeout(() => {
+            sag(`GLIED RISS: ${name} hielt > ${fristMs / 1000} s${lesend ? " — es fällt auf seinen Ersatz, die Runde geht weiter" : " — es schreibt, die Folge wartet es ab"}`); // prettier-ignore
+            if (lesend) ende(fertig, o.ersatz);
+        }, fristMs);
+        if (lesend && !o.bleibt) FOLGE_LESUNG.brechen.add(bruch);
+        Promise.resolve()
+            .then(arbeit)
+            .then(
+                (v) => ende(fertig, v),
+                (e) => ende(fehl, e)
+            );
+    });
+}
+// die Folge las die Linie (`kopf`) · eine Landung kam (`folgeLandung`): die lesenden Glieder brechen, der Schlaf der Runde wacht
+function folgeLinieGelesen(kopf, jetzt = Date.now()) {
+    FOLGE_LESUNG.um = jetzt;
+    FOLGE_LESUNG.kopf = kopf;
+}
+function folgeLandung(kopf, jetzt = Date.now()) {
+    FOLGE_LESUNG.landung = jetzt;
+    FOLGE_LESUNG.landKopf = kopf;
+    for (const b of [...FOLGE_LESUNG.brechen]) b(kopf);
+}
+// DER EIGENE TAKT DER LESUNG (A115): neben der Runde liest das Kind der Folge die Linie, sobald ihre letzte Lesung älter als `taktMs`
+// ist — `git ls-remote` (nie fetch: der Schritt holt, zwei Holer stritten um den Ref) und `/weltkopf`; ein neuer Kopf oder ein Stoß
+// ist eine Landung (`folgeLandung`) → stop()
+function folgeLesungTakt({ taktMs = 15000, blickMs = 1000, kopfFern, melden, stoss = linieStossLesen, sag, mutante = null } = {}) {
+    if (mutante === "lesung-im-schritt") return () => {};
+    let amWerk = false;
+    let stossUm = (stoss() || {}).um || 0;
+    const tick = async () => {
+        const s = stoss();
+        if (s && s.um > stossUm) {
+            stossUm = s.um;
+            if (s.kopf && FOLGE_LESUNG.kopf && !gleicherKopf(s.kopf, FOLGE_LESUNG.kopf)) folgeLandung(s.kopf);
+        }
+        if (amWerk || Date.now() - FOLGE_LESUNG.um < taktMs) return;
+        amWerk = true;
+        try {
+            const kopf = await folgeGlied("die Lesung der Linie (ls-remote)", 20000, kopfFern, { ersatz: null, bleibt: true, sag });
+            if (!kopf) return;
+            const neu = FOLGE_LESUNG.kopf && !gleicherKopf(kopf, FOLGE_LESUNG.kopf);
+            folgeLinieGelesen(kopf);
+            await folgeGlied("die Meldung der Lesung (/weltkopf)", 10000, () => melden(kopf), { ersatz: null, bleibt: true, sag });
+            if (neu) sag(`LESUNG neben der Runde: die Linie steht an ${String(kopf).slice(0, 8)} — die Landung geht vor`), folgeLandung(kopf);
+        } finally {
+            amWerk = false;
+        }
+    };
+    const h = setInterval(() => tick().catch(() => (amWerk = false)), blickMs);
+    if (h.unref) h.unref();
+    return () => clearInterval(h);
+}
+// DER SELBSTTEST (A115): die Mutante „Nachlese hält 300 s“ (hier 300 ms) — die Lesung bleibt im Takt, die Landung bricht das Glied;
+// `mutante` „ohne-frist“ / „lesung-im-schritt“ muss ihn rot machen → die Liste der Brüche
+async function folgeGliedSelbsttest(mutante = null) {
+    const f = [];
+    const zeilen = [];
+    const sag = (z) => zeilen.push(z);
+    const vorher = { um: FOLGE_LESUNG.um, kopf: FOLGE_LESUNG.kopf, landung: FOLGE_LESUNG.landung, landKopf: FOLGE_LESUNG.landKopf };
+    folgeLinieGelesen("a1");
+    let fern = "a1";
+    const gemeldet = [];
+    const stop = folgeLesungTakt({ taktMs: 40, blickMs: 10, kopfFern: async () => fern, melden: async () => gemeldet.push(Date.now()), stoss: () => null, sag, mutante }); // prettier-ignore
+    const haengt = (p, ms) => Promise.race([p, sleep(ms).then(() => "HÄNGT")]);
+    try {
+        const t0 = Date.now();
+        setTimeout(() => (fern = "b2"), 120);
+        const v = await haengt(folgeGlied("die Nachlese", 300, () => new Promise(() => {}), { ersatz: "ersatz", sag, mutante }), 600);
+        const dt = Date.now() - t0;
+        if (v !== "ersatz" || dt >= 290) f.push(`(1) die Landung bricht die hängende Nachlese vor ihrer Frist: ${v} nach ${dt} ms`);
+        const luecke = gemeldet.reduce((m, t, i) => Math.max(m, t - (i ? gemeldet[i - 1] : t0)), 0);
+        if (gemeldet.length < 3 || luecke > 100) f.push(`(2) die Lesung bleibt im Takt, während die Nachlese hängt: ${gemeldet.length} Lesungen, Lücke ${luecke} ms`); // prettier-ignore
+        if (!zeilen.some((z) => /^GLIED BRICHT: die Nachlese nach [\d.]+ s — die Landung b2/.test(z))) f.push("(3) der Bruch nennt Glied und Landung");
+        const r = await haengt(folgeGlied("ein Ruf", 50, () => new Promise(() => {}), { ersatz: 7, sag, mutante }), 300);
+        if (r !== 7 || !zeilen.includes("GLIED RISS: ein Ruf hielt > 0.05 s — es fällt auf seinen Ersatz, die Runde geht weiter")) f.push(`(4) ein lesendes Glied reißt beim Namen: ${r}`); // prettier-ignore
+        const t1 = Date.now();
+        const w = await haengt(folgeGlied("ein Schreiber", 30, () => sleep(80).then(() => "s"), { sag, mutante }), 300);
+        if (w !== "s" || Date.now() - t1 < 75 || !zeilen.some((z) => /^GLIED RISS: ein Schreiber .* wartet es ab/.test(z))) f.push(`(5) ein schreibendes Glied nennt den Riss und wird abgewartet: ${w}`); // prettier-ignore
+        const e = await folgeGlied("ein Wurf", 50, () => Promise.reject(new Error("w")), { ersatz: 1, sag, mutante }).catch((x) => x.message);
+        if (e !== "w") f.push(`(6) der Wurf eines Glieds geht durch: ${e}`);
+    } finally {
+        stop();
+        Object.assign(FOLGE_LESUNG, vorher);
+        FOLGE_LESUNG.brechen.clear();
+    }
+    return f;
+}
 async function tuerFreiAbwarten(sag = (z) => console.log(z), warteMs = TUER_UEBERGABE_WARTE_MS, akt = () => rufe("/akt")) {
     const t0 = Date.now();
     let gesagt = 0;
@@ -594,5 +707,5 @@ async function wacheBefehl({ last, wer, port, sag }) {
     return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}), ...(fracht ? { fracht } : {}) }, ...(bildDatei ? { datei: bildDatei } : {}) }; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, wacheWiederkehr, WACHE_HERZ, WACHE_TOD, wacheGesund, wacheLetzteZeile, wacheTod, wacheTodGefunden, wacheDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, FOLGE_LESUNG, folgeGlied, folgeLinieGelesen, folgeLandung, folgeLesungTakt, folgeGliedSelbsttest, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, wacheWiederkehr, WACHE_HERZ, WACHE_TOD, wacheGesund, wacheLetzteZeile, wacheTod, wacheTodGefunden, wacheDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, STUDIO_TUEREN, tuerDesGasts, tuerFremd, werkBroker, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
