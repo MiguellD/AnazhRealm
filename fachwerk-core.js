@@ -16991,6 +16991,7 @@
     //    byte-derselbe Plan v2 (gate:settlement, Plan-Hash Studio = Welt). Leser: der Wirt (`_ortPlanSetzen`).
     var ORT_GESETZ = {
         glaettM: 6, // halbe Fensterbreite der Weg-Glättung (m)
+        teilM: 3, // B26 — der längste Abstand zweier Punkte eines Laufs (m): jede Deckung zweier Wege trägt einen Punkt
         gefaelle: 0.12, // die Fuß-Gasse (Nordstern §6: Fuß ≤ 12 %)
         // DIE EINE ZEILE DER FAHRBAHN (Weg ab `VERKEHR_GESETZ.breiteM`; Leser: `ortPlan`, der Wirt `_trasseRoute` und `_trasseLinie` — die
         // Kappe des Profils und der Knick der Linien-Suche, stadt-core `trasseLinie` opt.s0): das stärkste Gefälle der gebauten
@@ -17635,12 +17636,27 @@
     // DER NERV DES KASTENS (B26): still, solange jede Kreuzung abseits des Platzes im Kasten liegt; reißt er, hängt ein Ring über dem Tal.
     function kreuzungGrundHaelt(v2) {
         var u = v2 && v2.kreuzungUeberGrund;
-        if (!u || !(u.m > KREUZUNG_GRUND_M + 1e-3)) return null;
+        if (!u || !(u.m > KREUZUNG_GRUND_M + 1e-3)) return deckungStufeHaelt(v2);
         return "Kreuzung " + u.g + " liegt " + u.m.toFixed(1) + " m vom Grund > " + KREUZUNG_GRUND_M + " m (RAA 2008) · Täter fachwerk-core.js ortPlan kreuzungY";
     }
+    // Die Stufe des Wagens (siedlung-verkehr stufeM, DIN 18065: Steigung einer Stufe ≤ 0,2 m): so weit darf ein Weg über der
+    // Fläche liegen, die er deckt — darüber steht jeder Wagen an der Naht.
+    var DECKUNG_STUFE_M = 0.2;
+    // DER NERV DER NAHT (B26): still, solange jeder Weg-Punkt auf der Fläche liegt, die er deckt (die Deckung ist Zwangspunkt);
+    // reißt er, legt der Erdbau an der Naht zweier Wege eine Stufe, an der die Strecke unfahrbar wird.
+    function deckungStufeHaelt(v2) {
+        var u = v2 && v2.deckungStufe;
+        if (!u || !(u.m > DECKUNG_STUFE_M + 1e-3)) return null;
+        return "Weg " + u.weg + " liegt bei " + u.x.toFixed(1) + " " + u.z.toFixed(1) + " " + u.m.toFixed(2) + " m über der Fläche, die er deckt > " + DECKUNG_STUFE_M + " m (stufeM) · Täter fachwerk-core.js ortPlan deckt";
+    }
     // Selbsttest beim Laden: provoziert → feuert, im Kasten → still.
-    if (!kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 68, g: "p" } }) || kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 4.7, g: "p" } })) {
-        throw new Error("fachwerk-core: kreuzungGrundHaelt Selbsttest gerissen");
+    if (
+        !kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 68, g: "p" } }) ||
+        kreuzungGrundHaelt({ kreuzungUeberGrund: { m: 4.7, g: "p" } }) ||
+        !deckungStufeHaelt({ deckungStufe: { m: 0.81, weg: 28, x: 190.7, z: 23.4 } }) ||
+        deckungStufeHaelt({ deckungStufe: { m: 0, weg: null, x: 0, z: 0 } })
+    ) {
+        throw new Error("fachwerk-core: kreuzungGrundHaelt/deckungStufeHaelt Selbsttest gerissen");
     }
     // DER NERV DES NEU RECHNENDEN ORTS (B26; Erlang/OTP gen_server:call, Frist 5 000 ms — wer fragt, wartet nie unbegrenzt): ein
     // Ort, der länger als zweieinhalb Fristen (Warten auf den Lauf davor + eigene Wahl + Rand) wache Sekunden offen steht, hängt.
@@ -18116,6 +18132,21 @@
             var b = (isFinite(r.w) ? r.w : 3) / 2;
             return { hw: b, lage: amUfer(gelegt(r, b), b) };
         });
+        // DER LAUF TRÄGT ALLE 3 m EINEN PUNKT (B26): ein Weg, der zwischen zwei weiten Punkten (Schlazarbua, Weg 70: 12 m) über die
+        // Fläche eines früheren läuft, trug dort keinen Punkt, der dessen Höhe nehmen konnte, und stieg linear durch sie hindurch —
+        // 0,5 m Stufe an der Naht. Geteilt, nie verschoben: die Punkte liegen auf der Geraden zwischen den gelegten.
+        lagen.forEach(function (l) {
+            var P = l.lage.pts;
+            if (!P || P.length < 2) return;
+            var D = [P[0]];
+            for (var j = 1; j < P.length; j++) {
+                var A0 = P[j - 1];
+                var nT = Math.ceil(Math.hypot(P[j].x - A0.x, P[j].z - A0.z) / O.teilM);
+                for (var tj = 1; tj < nT; tj++) D.push({ x: A0.x + ((P[j].x - A0.x) * tj) / nT, z: A0.z + ((P[j].z - A0.z) * tj) / nT });
+                D.push(P[j]);
+            }
+            if (D.length > P.length) l.lage = Object.assign({}, l.lage, { pts: D });
+        });
         // DIE KREUZUNG (Leiter mensch.netz.verkehr): wo das Ende eines Wegs auf einem anderen liegt (an dessen Lauf oder Ende binnen seiner
         // halben Breite samt Saum: Kreuzung, Einmündung, Knick), liegt EINE Fläche — jeder Weg-Punkt in ihrer Scheibe und der
         // erste dahinter tragen ihre Höhe. Bis dahin trug jeder Weg dort sein eigenes Profil, und der Erdbau (die letzte Trasse
@@ -18418,6 +18449,7 @@
             if (zuviel < 1e-6) break;
         }
         var ueberGrund = { m: 0, g: null };
+        var deckungStufe = { m: 0, weg: null, x: 0, z: 0 };
         for (var gk in kreuzungY) {
             kreuzungY[gk] = r6(kreuzungY[gk]);
             if (amPlatz[gk]) continue;
@@ -18473,9 +18505,9 @@
                 // WO SICH DIE FLÄCHEN ZWEIER WEGE DECKEN (der Abstand seines Punkts zum Lauf eines früheren Wegs unter beiden
                 // halben Breiten samt Säumen, mindestens 1,5 m), trägt der Punkt dessen Höhe — der Lauf zwischen seinen Punkten,
                 // nie nur ein Punkt (zwei Wege, die 2–3 m nebeneinander laufen, trugen sonst je ihre Höhe, und der spätere legte
-                // Stufen von 0,6 m längs der Fahrbahn). Sie ist kein Anker: sie liegt im Gefälle dieses Wegs wie sein Grund (das
-                // Kappen unten) — der spätere Weg, der schräg neben einem früheren läuft, misst dessen Steigung auf seinem kürzeren
-                // Lauf und stieg sonst über seine Kappe (Lusi: die Gassen 74, 77, 78 neben 73, 12,4–13,2 %)
+                // Stufen von 0,6 m längs der Fahrbahn). Sie ist ein Zwangspunkt (unten): der spätere Weg, der schräg neben einem
+                // früheren läuft, misst dessen Steigung auf seinem kürzeren Lauf (Lusi: die Gassen 74, 77, 78 neben 73, 12,4–13,2 %)
+                // — die Steigung einer Fahrbahn, nie eine Stufe in ihr
                 var best = Infinity;
                 var nah = profilNah(pts[k].x, pts[k].z, profilR + hw + 2 * O.saumM + profilL / 2);
                 for (var qi = 0; qi < nah.length; qi++) {
@@ -18500,6 +18532,11 @@
                         deckt[k] = profil[q][2];
                     }
                 }
+                // B26 — DIE DECKUNG IST EIN ZWANGSPUNKT: zwei Flächen, die einander decken, sind EINE Fahrbahn (RAS-K-1 1988: der
+                // Knoten ist Zwangspunkt beider Gradienten). Weich im Gefälle zog das Kappen den späteren Weg von ihr fort, und der
+                // Erdbau (die nächste Mitte trägt) legte an der Naht Stufen von 0,2–0,8 m (Schlazarbua: 3 Stufen, 0 von 5 Strecken
+                // fahrbar); steiler als die Kappe steigt er nur, wo der frühere Weg es tut (zwischen zwei Zwangspunkten linear, unten).
+                if (deckt[k] !== null) pin[k] = deckt[k];
             }
             // das Welt-Wasser unter dem Weg (ctx.wasserAt, das Brücken-Etikett unten): sein Grund ist das Bett, nie der Weg —
             // die Glättung liest nur trockene Punkte (`wegLaeufe`)
@@ -18591,6 +18628,9 @@
             for (k = 0; k < n; k++) {
                 ys[k] = r6(ys[k]);
                 profilSetzen([pts[k].x, pts[k].z, ys[k], hw, ri]);
+                // der Zeuge der Naht (Nerv deckungStufeHaelt): die weiteste Höhe eines Punkts über der Fläche, die er deckt
+                if (deckt[k] !== null && !nass[k] && Math.abs(ys[k] - deckt[k]) > deckungStufe.m)
+                    deckungStufe = { m: r6(Math.abs(ys[k] - deckt[k])), weg: ri, x: r6(ox + pts[k].x), z: r6(oz + pts[k].z) };
             }
             // je Strecke ZWEI Trassen derselben Höhe: der Saum (Weg + saumM je Seite) liegt unter den Grundrissen, der Weg selbst
             // über ihnen — kein Haus-Saum liegt auf der Gasse, kein Weg-Saum unter einer Wand; eine Strecke an der Brücke trägt keine
@@ -18936,6 +18976,7 @@
             roads: wege,
             platz: platzY === null ? plan.platz : Object.assign({}, pz, { y: platzY }),
             laternen: laternen,
+            deckungStufe: deckungStufe, // B26 — der Zeuge der Naht: die weiteste Höhe eines Wegs über der Fläche, die er deckt (Nerv deckungStufeHaelt)
             kreuzungUeberGrund: ueberGrund, // B26 — der Zeuge des Kastens: die weiteste Kreuzung abseits des Platzes vom Grund (Nerv kreuzungGrundHaelt)
             // DIE REIHENFOLGE DER FLÄCHEN (die letzte gewinnt, wo sie sich decken): die Säume der Wege, die Grundrisse, die Wege
             // selbst und der Platz (der Gang bleibt durchgehend, kein Saum eines Nachbarn liegt auf der Gasse), zuletzt die
@@ -20142,6 +20183,7 @@
         aufzugMass: aufzugMass, // B24 — das Maß eines Aufzugs aus seiner Gestalt (Form + Hub des Hauses)
         aufzugGestaltAmHaus: aufzugGestaltAmHaus, // B24 — die Gestalt eines Aufzugs mit den Geschossen seines Hauses
         ortNeuHaengtHaelt: ortNeuHaengtHaelt, // B26 — der Nerv des Orts, der länger als 2,5 Fristen neu rechnet
+        deckungStufeHaelt: deckungStufeHaelt, // B26 — der Nerv der Naht: jeder Weg ≤ 0,2 m über der Fläche, die er deckt (stufeM)
         kreuzungGrundHaelt: kreuzungGrundHaelt, // B26 — der Nerv des Kastens: jede Kreuzung abseits des Platzes ≤ 4,7 m vom Grund (RAA 2008)
         aufzugStoffHaelt: aufzugStoffHaelt, // B24a — der Nerv der Stoffe: Albedo des Betons im Band (Pomerantz 2003), Farbraum einmal linear
         AUFZUG_STOFF: AUFZUG_STOFF, // B24a — die Tafel der Stoffe in sRGB (gehoben vom Aufsauger)
