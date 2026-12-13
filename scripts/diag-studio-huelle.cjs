@@ -670,7 +670,48 @@ function selbsttest() {
         h16ok = !falsch.length && !sollFalsch.length;
         console.log(`${h16ok ? "✅" : "❌"} SELBST-TEST H16 namensraumVon: ${faelle.length - falsch.length} von ${faelle.length} Fällen${falsch.length ? " — falsch: " + falsch.join(", ") : ""} · richtig gelesen ${buecher - sollFalsch.length} von ${buecher} Büchern (die Klasse ${Object.keys(SOLL).length - sollFalsch.filter((x) => x.split(":")[0] in SOLL).length} von ${Object.keys(SOLL).length})${sollFalsch.length ? " — falsch: " + sollFalsch.join(" · ") : ""} · die Klasse: ${klasse.length} von ${buecher} Büchern unter worlds/ nannten mit dem ersten Treffer einen falschen Namensraum (${klasse.join(" · ") || "-"})`); // prettier-ignore
     } else console.log("❌ SELBST-TEST H16 die Hülle trägt namensraumVon nicht");
-    return ok && h9ok && h14ok && h16ok && !gangBasis.length;
+    // DER ZUSTAND REIST ALS DATEN (platz1 A120, huelle `datenMarke`; Fall 13.12. 22:22: der Umzug von garage.js warf „Converting
+    // circular structure to JSON“): ein Kreis unter Daten und ein Graph mit Kreis werfen nie, gleiche Daten = gleiche Marke, andere
+    // Daten = andere, ein Graph trägt seine Art; die Mutante (der alte `JSON.stringify`) muss am Kreis werfen. Dazu die Klasse: die
+    // Bücher unter worlds/, die eine Studio-Seite lädt — heiß (Namensraum oder Umzug) n von m
+    const H17 = /    function datenMarke\(\) \{[\s\S]*?\n    \}\n/.exec(echt["worlds/huelle/huelle.js"] || "");
+    let h17ok = false;
+    if (H17 && H16) {
+        const vm = require("vm");
+        const marke = vm.runInNewContext(H17[0] + "; datenMarke()", { WeakMap, ArrayBuffer, JSON, Object, Array });
+        const nsRoh = vm.runInNewContext(H16[0] + "; namensraumVon", {});
+        const kreis = { a: 1 };
+        kreis.selbst = kreis;
+        class Szene { constructor() { this.kinder = [this]; } } // prettier-ignore
+        const wirf = (fn) => { try { return fn(); } catch (e) { return `WURF ${e.message}`; } }; // prettier-ignore
+        const alt = (v) => JSON.stringify(v, (k, w) => (typeof w === "function" ? String(w) : ArrayBuffer.isView(w) ? Array.from(w) : w));
+        const proben = [
+            ["Kreis unter Daten wirft nicht", !/^WURF/.test(wirf(() => marke(kreis)))],
+            ["Graph mit Kreis trägt seine Art", wirf(() => marke(new Szene())) === "#Object:Szene"],
+            ["gleiche Daten = gleiche Marke", marke({ x: [1, 2], f() {} }) === marke({ x: [1, 2], f() {} })],
+            ["andere Daten = andere Marke", marke({ x: [1, 2] }) !== marke({ x: [1, 3] }) && marke(new Float32Array([1])) !== marke(new Float32Array([2]))],
+            ["die Mutante (JSON.stringify) wirft am Kreis", /^WURF/.test(wirf(() => alt(new Szene())))],
+        ];
+        const proRot = proben.filter(([, ok]) => !ok).map(([n]) => n);
+        // die Klasse: jedes klassische oder Modul-Skript unter worlds/, das eine Studio-Seite (worlds/<s>/index.html) lädt, außer der Hülle
+        const heiss = [], kalt = []; // prettier-ignore
+        for (const w of fs.readdirSync(path.join(ROOT, "worlds"), { withFileTypes: true }).filter((e) => e.isDirectory())) {
+            const seite = path.join(ROOT, "worlds", w.name, "index.html");
+            if (!fs.existsSync(seite)) continue;
+            for (const m of fs.readFileSync(seite, "utf8").matchAll(/<script\b([^>]*)\bsrc="([^"?]+)[^"]*"[^>]*>/g)) {
+                const datei = path.posix.normalize(`worlds/${w.name}/${m[2]}`);
+                if (!/^worlds\//.test(datei) || datei === "worlds/huelle/huelle.js" || !fs.existsSync(path.join(ROOT, datei))) continue;
+                const t = fs.readFileSync(path.join(ROOT, datei), "utf8");
+                const n = `${w.name}:${datei.slice(7)}`;
+                if (/type="module"/.test(m[1])) kalt.push(`${n} (Modul)`);
+                else if (wirf(() => nsRoh(t)) || /^(const|let|class) /m.test(t)) heiss.push(n);
+                else kalt.push(`${n} (kein Namensraum)`);
+            }
+        }
+        h17ok = !proRot.length;
+        console.log(`${h17ok ? "✅" : "❌"} SELBST-TEST H17 datenMarke: ${proben.length - proRot.length} von ${proben.length} Proben${proRot.length ? " — rot: " + proRot.join(" · ") : ""} · die Klasse: worlds-Bücher der Studio-Seiten heiß ${heiss.length} von ${heiss.length + kalt.length}${kalt.length ? " (kalt: " + kalt.join(" · ") + ")" : ""}`); // prettier-ignore
+    } else console.log("❌ SELBST-TEST H17 die Hülle trägt datenMarke nicht");
+    return ok && h9ok && h14ok && h16ok && h17ok && !gangBasis.length;
 }
 
 // ── DER GANG (`--engine`, Rezept linse: lokal die GPU, CI swiftshader): je Seite der Hülle EIN Besuch im echten Browser —

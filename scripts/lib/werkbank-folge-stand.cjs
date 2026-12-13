@@ -212,7 +212,17 @@ function ladeTafel(dateien, ziel, welt) {
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
     const [htmlZiel, nahtZiel] = [gitText("show", `${ziel}:index.html`), gitText("show", `${ziel}:${TAUSCH_NAHT}`)];
     const kalt = kaltBuecher(ziel, nahtZiel);
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kalt, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel), seiteNennt(ziel, htmlZiel, manifestZiel)); // prettier-ignore
+    // (A120) die Seite trägt die Module ihrer Bücher (`weltStudioSeiten` mit Leser am Stand `ziel`): ein Bauer tauscht heiß wie ein Buch
+    let T = null;
+    const liesZiel = (d) => {
+        if (T === null) T = gitObjekte([...new Set([...[...String(htmlZiel).matchAll(/src="([^"?:#]+\.js)/g)].map((m) => m[1]), ...manifestZiel.flatMap((c) => [].concat(c.scripts || []))])].map((p) => `${ziel}:${p}`)); // prettier-ignore
+        const b = T.get(`${ziel}:${d}`);
+        if (b !== undefined) return b ? b.toString("utf8") : null;
+        const e = gitObjekte([`${ziel}:${d}`]).get(`${ziel}:${d}`);
+        return e ? e.toString("utf8") : null;
+    };
+    const seite = weltStudioSeiten(htmlZiel, liesZiel);
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kalt, seite, seitenTeile(ziel, nahtZiel), seiteNennt(ziel, htmlZiel, manifestZiel)); // prettier-ignore
     // … und was sie nie nennt, berührt keine Welt: ein Dienst darunter trägt seinen neuen Code erst nach SEINEM Neustart (beim Namen)
     const paket = plan.fremd.length ? JSON.parse(gitText("show", `${ziel}:package.json`)) : null;
     plan.dienste = plan.fremd.map((d) => [d, dienstVon(d, paket)]).filter(([, x]) => x).map(([d, [n]]) => `${d} (npm run ${n})`); // prettier-ignore
@@ -222,7 +232,7 @@ function ladeTafel(dateien, ziel, welt) {
     const heiss = [...plan.kerne, ...plan.stamm];
     const unbeteiligt = dateien.filter((d) => !plan.laden.includes(d) && !plan.stamm.includes(d) && !kernVon(d, manifestZiel));
     const grund = plan.laden.length ? folgeLadeGrund(plan.laden, kalt, ziel, formWechsel) : null;
-    return { manifestZiel, plan, formWechsel, kalt, heiss, unbeteiligt, grund, seite: weltStudioSeiten(htmlZiel) };
+    return { manifestZiel, plan, formWechsel, kalt, heiss, unbeteiligt, grund, seite };
 }
 // WAS ZWISCHEN ZWEI STÄNDEN WIRKLICH ANDERS IST: die Versions-Stufe jeder Landung schreibt ihre Nummer in jede versionierte Datei
 // (index.html `?v=`, der Stamm) — eine Datei, die sich NUR in der Nummer unterscheidet, ist dieselbe (sonst lüde jede Landung neu)

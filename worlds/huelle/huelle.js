@@ -2029,6 +2029,28 @@
     // der Grund der letzten kalten Reise (rein): die Datei und die Namen, die die Seite lexikalisch hält
     var lexikalischGrund = (datei, L) =>
         datei + ": die Seite hält " + L.length + " Bindung(en) lexikalisch (" + L.slice(0, 4).join(", ") + (L.length > 4 ? " …" : "") + "), die der neue Text am Kopf neu deklariert — sie reist EINMAL kalt, danach heiß"; // prettier-ignore
+    // DER ZUSTAND REIST ALS DATEN (platz1 A120; Fall 13.12. 22:22: der Umzug von worlds/garage/garage.js warf „Converting circular
+    // structure to JSON“ an `const scene` — `JSON.stringify` lief den Objektgraphen des Szenengraphs ab, das Studio lud kalt): die
+    // Marke eines Werts liest nur DATEN — Zahl, Text, schlichtes Objekt, Feld, getyptes Feld, Funktion als Text; ein Objekt einer
+    // Klasse (Szene, Stoff, Map, Knoten des DOM) ist ein Graph: er reist nie, die Seite behält ihren, die Marke trägt nur seine ART
+    // (`#Scene`), ein Kreis unter Daten heißt `↺`. Nie ein Wurf, nie ein `toJSON` eines Graphen. Band (Armstrong 2003, Erlang/OTP
+    // code_change: der Prozess bleibt, nur sein Zustand zieht als Term um; Vite HMR `hot.data`: das Modul reicht Daten über die
+    // Grenze, nie seinen Graphen). → (wert) → Text, gleiche Daten = gleicher Text
+    function datenMarke() {
+        var daten = (v) => Array.isArray(v) || [Object.prototype, null].includes(Object.getPrototypeOf(v));
+        var marke = function (v, weg) {
+            if (typeof v === "function") return "f:" + String(v);
+            if (v === null || typeof v !== "object") return typeof v + ":" + String(v);
+            if (ArrayBuffer.isView(v)) return "t:" + Object.prototype.toString.call(v) + "[" + Array.prototype.join.call(v, ",") + "]";
+            if (!daten(v)) return "#" + Object.prototype.toString.call(v).slice(8, -1) + ":" + ((v.constructor && v.constructor.name) || "");
+            if (weg.has(v)) return "↺";
+            weg.add(v);
+            var s = Array.isArray(v) ? "[" + v.map((x) => marke(x, weg)).join(",") + "]" : "{" + Object.keys(v).map((k) => JSON.stringify(k) + ":" + marke(v[k], weg)).join(",") + "}"; // prettier-ignore
+            weg.delete(v);
+            return s;
+        };
+        return (v) => marke(v, new Set());
+    }
     //   klassischPlan({ text, url, namen, laden(code, url) → Promise, leser() → Promise<[text]> }) → { url, neu, setze, spiegle, nicht, zahl }
     async function klassischPlan(o) {
         var text = o.text,
@@ -2068,8 +2090,8 @@
             return leser.some((t) => (t.match(re) || []).length > (t.match(schluessel) || []).length);
         };
         var offen = (v) => !!v && typeof v === "object" && !Object.isFrozen(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v)); // prettier-ignore
-        var roh = (v) => JSON.stringify(v, (k, w) => (typeof w === "function" ? String(w) : ArrayBuffer.isView(w) ? Array.from(w) : w)); // prettier-ignore
-        var gleich = (a, b) => a === b || (typeof a === typeof b && typeof a !== "number" && roh(a) === roh(b));
+        var marke = datenMarke();
+        var gleich = (a, b) => a === b || (typeof a === typeof b && typeof a !== "number" && marke(a) === marke(b));
         var p = { url: url, neu: neu, setze: [], spiegle: [], nicht: [], zahl: null };
         for (var x of namen) {
             var v = neu[x.n];

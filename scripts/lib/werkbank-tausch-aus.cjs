@@ -2,7 +2,7 @@
 // werkbank-tausch-aus.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): tauschAus · tauschAusSelbsttest · kaltTauschSelbsttest · geschichteWahl · horizontZeile · zugGanz
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, dienLeser, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
+let { AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE GESCHICHTE GEHORCHT DER REGEL DER FRACHT (tuer4; OMEN 8.12. 18:53 nach 658ae726: die Folge tauschte bild-himmel heiß, welt-licht.js
 // sagte neuLaden, die Seite lud GANZ — und die Geschichte spielte danach einen fremden welt-licht-Blob mit den Exporten von 658ae726^
@@ -136,9 +136,9 @@ async function kaltTauschSelbsttest(mutante = null) {
         if (b1 !== blob("foundry-core.js", neu)) f.push(`die Seite lädt foundry-core.js als ${b1.slice(0, 8)}, der Tausch trug ${blob("foundry-core.js", neu).slice(0, 8)}`); // prettier-ignore
         const w = await hol("index.html");
         if (!w.length || werkBlob(w) === b1) f.push("eine Datei ohne Fracht kommt nicht aus dem Baum");
-        // (A103) der Bauer eines Buchs, den der Baum der Tür nicht trägt, kommt unter der neuen Adresse (`dienUmschrift`) aus der Fracht
+        // (A103) ein Modul, das der Baum der Tür nicht trägt, kommt unter jeder Adresse (die Brücke holt es mit ?v=) aus der Fracht
         const BA = "worlds/tetrapoda/a103-bauer-probe.js";
-        kaltFrachtSetzen(fracht, { [BA]: "export const z = 1;\n" }, { autor: "platz7", nr: 1, grund: "Bauer", linie, blob, dient: true });
+        kaltFrachtSetzen(fracht, { [BA]: "export const z = 1;\n" }, { autor: "platz7", nr: 1, grund: "Bauer", linie, blob });
         const bb = await hol(`${BA}?v=abcdef01`);
         if (bb.toString("utf8") !== "export const z = 1;\n") f.push(`der Bauer unter neuer Adresse: ${bb.length} Bytes statt seines Texts`);
         // (A103) dieselbe Fracht am Rand einer fremden Seite (ECHT): der Bauer kommt, ein Buch ohne Fracht läuft weiter
@@ -461,23 +461,11 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
         const lies = (d) => (K.inhalt(`${weltKopf}:${d}`) || K.inhalt(`HEAD:${d}`) || "").toString("utf8");
         const html = lies("index.html");
         const nahtW = lies(TAUSCH_NAHT);
-        // (A103) NUR DER BAUER: reist eine Datei unter worlds/, die die Seite nicht lädt, ohne das Buch, das sie lädt, reist das Buch des
-        // Baums mit (`dienLeser`) — die Tür schreibt dort ihre neue Adresse, ein schon geladener Bauer kommt neu an
-        const allein = Object.keys(texte).filter((d) => /^worlds\//.test(d) && !weltStudioSeiten(html).includes(d));
-        if (allein.length) {
-            const buecher = {};
-            const geh = (r) => { for (const e of fs.readdirSync(path.join(quelle, r), { withFileTypes: true })) { const x = `${r}/${e.name}`; if (e.isDirectory()) geh(x); else if (/\.m?js$/.test(e.name)) buecher[x] = fs.readFileSync(path.join(quelle, x), "utf8"); } }; // prettier-ignore
-            if (fs.existsSync(path.join(quelle, "stamm"))) geh("stamm");
-            for (const { buch, bauer } of dienLeser(allein, buecher)) if (!texte[buch]) { texte[buch] = buecher[buch]; dateien.push(buch); console.log(`LESER IM ZUG: ${buch} lädt ${bauer} — es reist mit, die Welt holt den Bauer unter neuer Adresse`); } // prettier-ignore
-        }
-        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html), teil: seitenTeile(null, nahtW) }); // prettier-ignore
+        // (A120) die Seite der Welt samt ihren Modulen (`weltStudioSeiten(html, lies)`): ein Bauer unter worlds/, den ein Buch der Welt beim
+        // Pfad lädt, tauscht die Brücke als Modul (`_seitenModul`) — kein Buch reist mit, keine Adresse wird umgeschrieben
+        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html, (d) => (texte[d] !== undefined ? texte[d] : lies(d))), teil: seitenTeile(null, nahtW) }); // prettier-ignore
         const ohne = (l) => [...new Set(dateien)].filter((d) => !l.some((x) => x.datei === d));
         if (KU.fremd.length) throw new Absage(`tausch: ${zugKaltText(KU.fremd)} — keine Tür genommen; der Zug der Welt ohne sie: \`tausch ${ohne(KU.fremd).join(" ")} --aus ${baum}\``, { hilfe: "" }); // prettier-ignore
-        // (A103) DER BAUER REIST MIT SEINEM BUCH: nennt ein Buch des Zugs einen Pfad unter worlds/, den der Baum anders trägt als die Welt,
-        // fände die Welt den alten oder keinen Bauer — der Zug mit ihm steht beim Namen, bevor eine Tür ihn nimmt
-        const FE = dienFehlt({ dateien: Object.keys(texte), texte, baum: (p) => (fs.existsSync(path.join(quelle, p)) ? fs.readFileSync(path.join(quelle, p), "utf8") : null), welt: (p) => { const w = K.inhalt(`${weltKopf}:${p}`); return w ? w.toString("utf8") : null; } }); // prettier-ignore
-        if (FE.length) throw new Absage(`tausch: ${FE.map((x) => `${x.buch} lädt ${x.bauer}, und der Baum ${baum} trägt ihn anders als die Welt`).join(" · ")} — keine Tür genommen; der Zug mit seinem Bauer: \`tausch ${[...new Set([...dateien, ...FE.map((x) => x.bauer)])].join(" ")} --aus ${baum}\``, { hilfe: "" }); // prettier-ignore
-        if (KU.dient.length) console.log(`BAUER IM ZUG: ${zugKaltText(KU.dient)}`);
         if (KU.kalt.length && !hat("kalt")) kaltNein(`${was}: die Welt lüde KALT — ${zugKaltText(KU.kalt)} — keine Tür genommen; das Wort, das sie lädt: \`${was} --kalt\` (die Welt der Tür lädt EINMAL mit genau deinen Blobs, jede Ankunft dort beginnt neu)`); // prettier-ignore
         if (KU.kalt.length) console.log(`KALT MIT WORT (--kalt): ${zugKaltText(KU.kalt)} — die Welt der Tür lädt EINMAL mit genau diesen Blobs`);
     }
@@ -713,4 +701,4 @@ async function bildBeleg(o, pose = null) {
 }
 
 Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
-module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, dienFehlt, dienLeser, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
