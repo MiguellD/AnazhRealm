@@ -88,6 +88,11 @@ const PAPIER_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|wort|fund|refe
 const BILD_DATEI_RE = /\.(?:png|jpe?g|webp)$/i;
 const WERK_DATEI_RE = /\.(?:c?js|mjs|ts|json|glsl|wgsl|html|css)$/i;
 const FREMD_BILD_RE = /[\\/](?:referenz|entwurf)[\\/]/;
+// (werkzeug2, A55 Tor 1) der VERSUCH eines Bilds: ein Griff, der ein Bild der Welt oder des Studios schreibt; die Tür steht in --port/--tuer.
+// Fehlt danach das gelesene Bild, war es VERWEHRT (die Welt, nicht der Macher) — der Grund ist die erste Fehl-Zeile der Antwort
+const BILD_GRIFF_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:blick|bild|schirm|fahrt|reise)\b|\bstudio\s+\S+\s+(?:sieh|reihe)\b/;
+const TUER_RE = /--(?:port|tuer)\s+(\d{4})/;
+const VERWEHRT_RE = /(?:fiel|Frist|quittierte nie|kehrte nie|ROT|Fehler|timeout|verweigert|kein Bild)[^"\\]{0,80}/;
 // die Stufen eines Transkripts (rein): Zeilen (jsonl) → [{ b, von, bis, zuege, aus, cr, cw, ein, usd, kontext, lesen: Map, griffe: Map, warten: Map }]
 function journalAus(zeilen) {
     const ant = new Map(); // id → Antwort (je Antwort die Zeile mit der meisten Ausgabe)
@@ -99,6 +104,7 @@ function journalAus(zeilen) {
     const verdichtet = []; // ts jeder Verdichtung (compact)
     let brief = null;
     const bildAntwort = new Set(); // tool_use_id, deren Antwort ein Bild trägt
+    const griffGrund = new Map(); // tool_use_id eines Bild-Griffs → die erste Fehl-Zeile seiner Antwort ("" ohne)
     for (const l of zeilen) {
         if (!l || l[0] !== "{") continue;
         // die Antwort eines Werkzeugs trägt oft Megabyte Inhalt: nur ihre Kennung und ihre Zeit, ohne JSON.parse (der Preis des Lesens)
@@ -109,6 +115,7 @@ function journalAus(zeilen) {
             if (tz && /"compact_boundary"|"isCompactSummary":true/.test(l)) verdichtet.push(Date.parse(tz[1]) || 0);
             if (brief == null && !ids.length && l.indexOf('"type":"user"') >= 0) brief = Math.round(l.length / 4);
             if (l.indexOf('"type":"image"') >= 0) for (const id of ids) bildAntwort.add(id);
+            for (const id of ids) if (griffGrund.has(id)) griffGrund.set(id, (VERWEHRT_RE.exec(l) || [""])[0].trim());
             continue;
         }
         let j;
@@ -135,6 +142,7 @@ function journalAus(zeilen) {
                 r.fremdBild = c.name === "Read" && FREMD_BILD_RE.test(pfad);
                 r.werk = /^(?:Edit|Write|NotebookEdit)$/.test(c.name) && WERK_DATEI_RE.test(pfad) && !/[\\/]artifacts[\\/]/.test(pfad);
                 r.papier = PAPIER_RE.test(cmd) || (/^(?:Edit|Write)$/.test(c.name) && /\.(?:md|txt)$/i.test(pfad));
+                if (BILD_GRIFF_RE.test(cmd)) (r.versuch = (TUER_RE.exec(cmd) || [0, "?"])[1]), griffGrund.set(c.id, "");
             }
         } else if (j.type === "user" && m && Array.isArray(m.content))
             for (const c of m.content) if (c && c.type === "tool_result" && c.tool_use_id) ende.set(c.tool_use_id, ts);
@@ -215,6 +223,13 @@ function journalAus(zeilen) {
     const blicke = rufe.filter((r) => r.blick);
     const erst = rufe.findIndex((r) => r.blick && !r.fremdBild);
     S.lauf = { rufe: rufe.length, blicke: blicke.length, erstesBild: erst < 0 ? null : erst + 1, werk: rufe.filter((r) => r.werk).length, papier: rufe.filter((r) => r.papier).length }; // prettier-ignore
+    // (A55 Tor 1) KEIN Versuch → die Zeile an den Macher; Versuch ohne gelesenes Bild → VERWEHRT, beim Namen der Tür und mit dem Grund
+    const V = rufe.filter((r) => r.versuch);
+    S.lauf.versuche = V.length;
+    if (erst < 0 && V.length) {
+        const g = V.map((r) => griffGrund.get(r.id)).filter(Boolean);
+        S.lauf.verwehrt = { tuer: V[V.length - 1].versuch, grund: g[g.length - 1] || "die Antwort trug kein Bild" };
+    }
     // (platz2, A68) VOM K BIS ZUR LANDUNG: die Rufe vom letzten `schritt K` vor dem ersten `lande` bis zum letzten `lande` (null ohne K
     // oder ohne lande) — Cooper 1990: das Tor ist ein Punkt, kein Gang; das Soll der Zeile ≤ 10 Rufe
     const iL = rufe.findIndex((r) => r.lande);
@@ -342,15 +357,30 @@ function kontextLast(zeilen, mutante = null) {
 // `schritt I` rief; über TAKT.vorI ohne ihn nennt der Fuß den Verzug (champion.md: I ≤ ein Zehntel des Auftrags = 10 von 100 Rufen).
 // (platz2, A68) vorK: der Ruf des letzten `schritt K` — ab K nennt der Fuß „seit K n Rufe (Soll ≤ 10 bis `lande`)“ (BATS 2025, das
 // Verbleibende in jeder Antwort); v 3, weil der Zustand das Feld trägt
-const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, kLande: 10, v: 3 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+// (werkzeug2, A55 Lauf 2) DER BLICK IM TAKT: an 12 Läufen (13.12.) lasen 5 von 8 vollen Läufen nie ein eigenes Bild (110–143 Rufe),
+// die drei, die sahen, sahen ab Ruf 9–13 — der Fuß nannte es nie. Der Takt merkt den Ruf des ersten GELESENEN eigenen Bilds (Read auf
+// png/jpg/webp, nie referenz/ oder entwurf/ — dieselbe Zählung wie journalAus); ohne ihn mahnt der Fuß ab Ruf TAKT.blick bis zum Soll
+// und danach jeden zehnten Ruf. arXiv 2611.24073 (3D GameDev Arena 2026): Sieger 8–11 % Blicke, 20–30 % weniger Rufe → Soll ≤ Ruf 25.
+// zielA: ab Ruf 75 nennt die Ziellinie A (platz-kreis Satz 5: A kostet ≈ 25 Rufe) — bis hier erst ab 80, drei von 12 Läufen brauchten
+// ihre Rufe ohne Landung auf; v 4, weil der Zustand das Feld bild trägt
+const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, kLande: 10, blick: 20, blickSoll: 25, zielA: 75, v: 5 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+// (rein, O(1)) der Ruf und der Pfad eines Werkzeug-Rufs → ist er der erste eigene Blick?
+const eigenerBlick = (c) => !!c && c.type === "tool_use" && c.name === "Read" && BILD_DATEI_RE.test(String((c.input && c.input.file_path) || "")) && !FREMD_BILD_RE.test(String(c.input.file_path)); // prettier-ignore
+// (rein) der Zustand des Takts → " · BLICK fehlt …" | "" — still, sobald ein eigenes Bild gelesen ist
+function blickFehlt(s) {
+    if (s.bild || s.rufe < TAKT.blick || (s.rufe > TAKT.blickSoll && s.rufe % 10)) return "";
+    // (A55 Tor 1) Versuch ohne gelesenes Bild: die Welt verwehrte es — der Stoß geht beim Namen der Tür an den, der sie heilen kann
+    if (s.versuch) return ` · BILD VERWEHRT: ${s.versuch} ${s.versuch === 1 ? "Versuch" : "Versuche"} an Tür ${s.tuer || "?"} ohne gelesenes Bild — \`wort --an koordinator "Tür ${s.tuer || "?"}: <Grund aus der Antwort>"\`, dann bauen; nicht wiederholen`; // prettier-ignore
+    return ` · BLICK fehlt: Ruf ${s.rufe} ohne eigenes gelesenes Bild (Soll ≤ Ruf ${TAKT.blickSoll}, arXiv 2611.24073: Sieger 8–11 % Blicke) — \`studio <name> sieh\` oder \`bild\`, dann das .jpg/.png mit Read lesen`; // prettier-ignore
+}
 function haushaltTakt(z, buf, groesse) {
-    let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, vorK: 0, v: TAKT.v, ...(z || {}) };
+    let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, vorK: 0, bild: 0, versuch: 0, tuer: "", v: TAKT.v, ...(z || {}) };
     let brach = null;
     // DER NERV haushaltTaktHaelt (O(1), auf Zahlen, die der Takt ohnehin hat): eine Datei wächst nur — ist sie kürzer als der Versatz,
     // wurde das Transkript ersetzt, und jede Zahl des Gedächtnisses lügt; die Zählung beginnt neu, der Bruch nennt vorher → jetzt
     if (groesse < s.versatz) {
         brach = `haushaltTaktHaelt: Transkript ${s.versatz} → ${groesse} Bytes, Schwelle: es wächst nur (Täter scripts/lib/haushalt.cjs haushaltAmFuss)`;
-        s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, vorK: 0, v: TAKT.v };
+        s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, vorK: 0, bild: 0, versuch: 0, tuer: "", v: TAKT.v };
         return { zustand: s, zeile: null, brach, neu: true };
     }
     const ende = buf ? buf.lastIndexOf(10) : -1;
@@ -372,6 +402,9 @@ function haushaltTakt(z, buf, groesse) {
             for (const c of m.content || []) {
                 const st = c && c.type === "tool_use" && STUFE_RE.exec(String((c.input && c.input.command) || ""));
                 if (st) (s.stufe = st[1]), st[1] === "I" && !s.vorI && (s.vorI = s.rufe), st[1] === "K" && (s.vorK = s.rufe);
+                if (!s.bild && eigenerBlick(c)) s.bild = s.rufe;
+                const vc = c && c.type === "tool_use" ? String((c.input && c.input.command) || "") : "";
+                if (vc && BILD_GRIFF_RE.test(vc)) (s.versuch = (s.versuch || 0) + 1), (s.tuer = (TUER_RE.exec(vc) || [0, s.tuer || ""])[1]); // prettier-ignore
             }
         }
         (s.ids = ids), (s.versatz += ende + 1);
@@ -380,12 +413,13 @@ function haushaltTakt(z, buf, groesse) {
     // der Nerv an der Stufe (O(1)): der Ruf, der I stempelte, liegt im Lauf — sonst zählt das Gedächtnis zwei Läufe als einen
     if (s.vorI > s.rufe) brach = `haushaltTaktHaelt: I bei Ruf ${s.vorI} > Rufe ${s.rufe}, Schwelle vorI ≤ Rufe (Täter scripts/lib/haushalt.cjs haushaltTakt)`; // prettier-ignore
     if ((s.vorK || 0) > s.rufe) brach = `haushaltTaktHaelt: K bei Ruf ${s.vorK} > Rufe ${s.rufe}, Schwelle vorK ≤ Rufe (Täter scripts/lib/haushalt.cjs haushaltTakt)`; // prettier-ignore
+    if ((s.bild || 0) > s.rufe) brach = `haushaltTaktHaelt: Bild bei Ruf ${s.bild} > Rufe ${s.rufe}, Schwelle bild ≤ Rufe (Täter scripts/lib/haushalt.cjs haushaltTakt)`; // prettier-ignore
     if (s.rufe <= s.gemeldet) return { zustand: s, zeile: null, brach };
     s.gemeldet = s.rufe;
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
     const seitK = s.vorK && /^[KA]$/.test(s.stufe || "") ? ` · seit K ${s.rufe - s.vorK} Rufe (Soll ≤ ${TAKT.kLande} bis \`lande\`${s.rufe - s.vorK > TAKT.kLande ? " — darüber: `schritt A`, dann `lande` jetzt" : ""})` : ""; // prettier-ignore
     const stufe = (s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : "") + seitK; // prettier-ignore
-    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
+    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${blickFehlt(s)}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
     return { zustand: s, zeile, brach };
 }
 // (platz8, A24a) DIE ZIELLINIE DES LAUFS (Liu et al. 2025, BATS arXiv 2511.17006: das Verbleibende in jeder Antwort, −40,4 % Suchrufe):
@@ -394,7 +428,7 @@ function haushaltTakt(z, buf, groesse) {
 const NAECHSTER = Object.freeze({ I: "schritt P", P: "schritt E", E: "schritt R", R: "schritt K", K: "schritt A", A: "lande" });
 function zielLinie(rufe, stufe) {
     if (rufe > LAST_SOLL.rufe) return " · über dem Soll der Zeile A24a — jetzt `schritt A` und `lande` (oder `tausch … --zurueck`)";
-    if (rufe < LAST.ruf[1]) return "";
+    if (rufe < TAKT.zielA) return "";
     const n = NAECHSTER[stufe] || "schritt I";
     return ` · ZIELLINIE noch ${LAST_SOLL.rufe - rufe} Rufe — nächster Stempel \`${n}\`${n === "lande" ? "" : ", dann A und `lande`"}`;
 }
@@ -763,7 +797,7 @@ function laufAusgang(z, mutante = null) {
 // der Blick EINES Laufs (A55) → „w1 4 Rufe · 1 Blick (25 %) · erstes eigenes Bild Ruf 3 · Werk 0 : Papier 2“
 function blickText(name, L) {
     const pct = Math.round((100 * L.blicke) / (L.rufe || 1));
-    return `${name} ${L.rufe} Rufe · ${L.blicke} ${L.blicke === 1 ? "Blick" : "Blicke"} (${pct} %) · erstes eigenes Bild ${L.erstesBild ? `Ruf ${L.erstesBild}` : "keins"} · Werk ${L.werk} : Papier ${L.papier}`; // prettier-ignore
+    return `${name} ${L.rufe} Rufe · ${L.blicke} ${L.blicke === 1 ? "Blick" : "Blicke"} (${pct} %) · erstes eigenes Bild ${L.erstesBild ? `Ruf ${L.erstesBild}` : L.verwehrt ? `VERWEHRT an Tür ${L.verwehrt.tuer} nach ${L.versuche} ${L.versuche === 1 ? "Versuch" : "Versuchen"} („${L.verwehrt.grund}“)` : "keins, kein Versuch"} · Werk ${L.werk} : Papier ${L.papier}`; // prettier-ignore
 }
 function journalSumme(J) {
     const je = new Map(), warten = new Map(); // prettier-ignore
@@ -782,7 +816,10 @@ function journalSumme(J) {
     const blicke = J.filter((m) => m.stufen && m.stufen.lauf).map((m) => blickText(m.name, m.stufen.lauf)).join(" | ");
     const aufgebraucht = J.filter((m) => m.last && m.last.rufe > LAST_SOLL.rufe && m.ausgang !== "gelandet").map((m) => m.name); // prettier-ignore
     const hand = `die Hand nutzten ${sc.mitHand.size} von ${J.length} Machern${sc.mitHand.size ? ` (${[...sc.mitHand].join(" · ")})` : ""}`;
-    return { anteil, usd, ms, blicke, aufgebraucht, hand, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
+    const L = J.filter((m) => m.stufen && m.stufen.lauf).map((m) => [m.name, m.stufen.lauf]);
+    const ohneVersuch = L.filter(([, l]) => !l.erstesBild && !l.versuche).map(([n]) => n);
+    const verwehrt = L.filter(([, l]) => l.verwehrt).map(([n, l]) => `${n} an Tür ${l.verwehrt.tuer}`);
+    return { anteil, usd, ms, blicke, aufgebraucht, hand, ohneVersuch, verwehrt, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
 }
 // das Journal eines Machers (Gerät): → { datei, stufen } | { fehlt }
 function journalVon(autor, wurzel) {
@@ -1127,9 +1164,21 @@ function haushaltSelbsttest() {
         const s26 = haushaltTakt({ ...s14.zustand, vorK: 2, gemeldet: 0 }, Buffer.alloc(0), 1e9);
         if (/seit K/.test(s12.zeile) || !/ · seit K 0 Rufe \(Soll ≤ 10 bis `lande`\)$/.test(s13.zeile) || !/ · seit K 1 Rufe/.test(s14.zeile) || !/seit K 12 Rufe .*darüber: `schritt A`, dann `lande` jetzt/.test(s26.zeile) || s14.brach) f.push(`A68: seit K im Takt „${s13.zeile}“ · „${s14.zeile}“ · „${s26.zeile}“`); // prettier-ignore
         if (!/K bei Ruf 99 > Rufe 14/.test(haushaltTakt({ ...s14.zustand, vorK: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A68: der Nerv haushaltTaktHaelt schwieg an K hinter dem letzten Ruf"); // prettier-ignore
-        // (platz8) die Ziellinie: Ruf 79 still, Ruf 80 in R → „noch 20 Rufe — nächster Stempel `schritt K`“, Ruf 95 in A → `lande`, Ruf 101 über dem Soll
-        const zl = [zielLinie(79, "R"), zielLinie(80, "R"), zielLinie(95, "A"), zielLinie(101, "K")];
-        if (zl[0] || !/noch 20 Rufe — nächster Stempel `schritt K`, dann A/.test(zl[1]) || !/noch 5 Rufe — nächster Stempel `lande`$/.test(zl[2]) || !/über dem Soll/.test(zl[3])) f.push(`A24a: Ziellinie ${JSON.stringify(zl)}`); // prettier-ignore
+        // (platz8, A55) die Ziellinie: Ruf 74 still, Ruf 75 in R → „noch 25 Rufe — nächster Stempel `schritt K`“, Ruf 95 in A → `lande`, Ruf 101 über dem Soll
+        const zl = [zielLinie(74, "R"), zielLinie(75, "R"), zielLinie(95, "A"), zielLinie(101, "K")];
+        if (zl[0] || !/noch 25 Rufe — nächster Stempel `schritt K`, dann A/.test(zl[1]) || !/noch 5 Rufe — nächster Stempel `lande`$/.test(zl[2]) || !/über dem Soll/.test(zl[3])) f.push(`A24a: Ziellinie ${JSON.stringify(zl)}`); // prettier-ignore
+        // (werkzeug2, A55) der Blick im Takt: 21 Rufe ohne Bild → „BLICK fehlt: Ruf 21“; ein Read auf referenz/…png zählt nicht (Ruf 22
+        // mahnt); ein eigenes .jpg (Ruf 23) → still, bild = 23; Ruf 29 ohne Bild schweigt (nur jeder zehnte nach dem Soll); bild 99 weckt den Nerv
+        const blickZug = (id, p) => zug(id, 20000, 5, [{ type: "tool_use", id: `u${id}`, name: "Read", input: { file_path: p } }]);
+        const b21 = haushaltTakt(null, Buffer.from(Array.from({ length: 21 }, (_, i) => zug(`b${i}`, 20000, 5, [])).join("\n") + "\n"), 1e9); // prettier-ignore
+        const b22 = haushaltTakt(b21.zustand, Buffer.from(blickZug("bR", "C:/x/worlds/referenz/a.png") + "\n"), 1e9);
+        const b23 = haushaltTakt(b22.zustand, Buffer.from(blickZug("bE", "C:/x/artifacts/werkbank/studio-4471.jpg") + "\n"), 1e9);
+        const b29 = haushaltTakt({ ...b21.zustand, rufe: 29, gemeldet: 0 }, Buffer.alloc(0), 1e9).zeile;
+        if (!/BLICK fehlt: Ruf 21 /.test(b21.zeile) || !/BLICK fehlt: Ruf 22 /.test(b22.zeile) || /BLICK/.test(b23.zeile) || b23.zustand.bild !== 23 || /BLICK/.test(b29) || b23.brach) f.push(`A55: Blick im Takt „${b21.zeile}“ · „${b22.zeile}“ · „${b23.zeile}“ · ${b23.zustand.bild}`); // prettier-ignore
+        // (A55 Tor 1) Versuch ohne Bild: 21 Rufe, der letzte ein `blick --port 4471` → „BILD VERWEHRT: 1 Versuch an Tür 4471“, nie „BLICK fehlt“
+        const v21 = haushaltTakt(b21.zustand, Buffer.from(zug("bV", 20000, 5, [{ type: "tool_use", id: "uV", name: "PowerShell", input: { command: "& scripts/hand.ps1 blick --port 4471" } }]) + "\n"), 1e9).zeile; // prettier-ignore
+        if (!/BILD VERWEHRT: 1 Versuch an Tür 4471 ohne gelesenes Bild — `wort --an koordinator "Tür 4471: /.test(v21) || /BLICK fehlt/.test(v21)) f.push(`A55: Versuch ohne Bild im Takt „${v21}“`); // prettier-ignore
+        if (!/Bild bei Ruf 99 > Rufe 23/.test(haushaltTakt({ ...b23.zustand, bild: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A55: der Nerv haushaltTaktHaelt schwieg an einem Bild hinter dem letzten Ruf"); // prettier-ignore
         // (platz8) das Soll der Zeile aus fremden Läufen: der Autor und ein Lauf vor dem Kopf zählen nicht nach dem Kopf, ein laufender zählt
         // keine Rufe, je Größe der höchste Wert mit den Namen
         const Jn = [["platz5", 500, 92, 96e3, 93e3], ["ankunft2", 600, 84, 38e3, 88e3], ["platz8", 700, 30, 50e3, null], ["platz7", 100, 112, 104e3, 77e3], ["platz6", 800, 45, 60e3, null]].map(([name, von, rufe, k40, k80], i) => ({ name, ms: i === 4 ? 1e7 : 2000, stufen: [{ von }], last: { rufe, k40, k80 } })); // prettier-ignore
@@ -1245,7 +1294,7 @@ function haushaltSelbsttest() {
         // (A55) der Blick des Laufs: der Griff `blick` (Ruf 3) ohne gelesenes Bild ist KEIN Blick, zwei Blätter sind Papier; ein Read auf referenz/ ist ein Blick, aber kein
         // eigenes Bild, eine Antwort mit Bild ist einer; die Schale steht nicht mehr in der Summe; wer über das Soll rief, ohne zu landen
         const su = journalSumme([{ name: "w1", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "halt" }, { name: "w2", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "gelandet" }]); // prettier-ignore
-        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 0 Blicke (0 %) · erstes eigenes Bild keins · Werk 0 : Papier 2" || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
+        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 0 Blicke (0 %) · erstes eigenes Bild VERWEHRT an Tür 4496 nach 1 Versuch („die Antwort trug kein Bild“) · Werk 0 : Papier 2" || su.verwehrt.join() !== "w1 an Tür 4496,w2 an Tür 4496" || su.ohneVersuch.length || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
         const zr = z.map((l) => l.replace("C:/x/scripts/lib/brief.cjs", "C:/x/referenz/anker/a.png").replace("node scripts/werkbank.cjs blick --port 4496", "node scripts/x.cjs")); // prettier-ignore
         zr.push(JSON.stringify({ type: "user", timestamp: t(96), message: { content: [{ type: "tool_result", tool_use_id: "s2", content: [{ type: "image" }] }] } })); // prettier-ignore
         const Lr = journalAus(zr).lauf;
