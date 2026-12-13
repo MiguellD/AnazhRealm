@@ -3940,8 +3940,8 @@ class AnazhRealm_kreatur_leben {
                 KF.d = vw.d;
                 KF.fleisch = Math.min(KF.fleisch, KF.fleisch0 * vw.rest);
                 // DER LEIB IST DAS GESETZBUCH ZERFALL (Studio tetrapoda/kadaver, Payne 1965 · Megyesi 2005): liegt das Tier, trägt
-                // es den Leib aus `ZERFALL.weltLeib` — Gattung, Masse, Alter, Saat, Tod (h0, T0) und Uhr vom Tier, Feuchte, Korn
-                // und Krone vom Ort; ein Gedächtnis je 5 Grad-Tage, nie ein Festwert (fehlt ein Eingang, wirft das Buch laut)
+                // es den Leib aus dem Bauer des Entwurfs (kadaverParameter → bauer) — Gattung, Masse, Alter, Saat, Tod (h0, T0) und
+                // Uhr vom Tier, Feuchte, Korn und Krone vom Ort; ein Gedächtnis je 5 Grad-Tage und Oktave der Nähe, nie ein Festwert
                 if (u >= 1) this._kadaverLeib(creature, KF, add, T);
                 // der Leib ist GESCHICHTE (der Tod mit Zeit und Wärme): er bleibt, bis die Fresser oder die Grad-Tage das Weichgewebe
                 // genommen haben — außer Blick kostet er kein Bild, nur diesen Takt
@@ -4023,12 +4023,17 @@ class AnazhRealm_kreatur_leben {
         return add;
     }
 
-    // DER LEIB DES GESETZBUCHS am Leichnam: die Eingänge aus den Lesern der Welt (kein Wert des Entwurfs), der Leib als Kind
-    // des Tiers (er geht mit removeCreature → _disposeSoulGroup), die eigenen Netze des Tiers schweigen. Gedächtnis: der
-    // Schlüssel floor(ADD/5) trägt jede Eingabe, die sich nach dem Tod noch ändert (die Uhr); der Ort und das Tier stehen.
+    // DER LEIB DES GESETZBUCHS am Leichnam: die Eingänge aus den Lesern der Welt (kein Wert des Entwurfs), gebaut vom BAUER
+    // des Entwurfs (worlds/tetrapoda/entwurf-zerfall.js — dieselbe Bühne, die das Studio zeichnet: Leib, Haar, Eier, Maden,
+    // Fliegen mit ihren Stoffen) an der Nähe des Auges (Pixel, die der Leib füllt: naeheJetzt der Bühne), ohne ihren Boden (die
+    // Welt trägt ihren eigenen). Der Leib ist Kind des Tiers (er geht mit removeCreature → _disposeSoulGroup), die eigenen
+    // Netze des Tiers schweigen. Gedächtnis: der Schlüssel floor(ADD/5) · Oktave der Nähe trägt jede Eingabe, die sich nach
+    // dem Tod noch ändert (die Uhr, das Auge); der Ort und das Tier stehen.
     _kadaverLeib(creature, KF, add, T) {
         const stufe = Math.floor(Math.max(0, add) / 5);
-        if (KF.zerfallBruch || (KF.leib && KF.leibStufe === stufe)) return;
+        if (KF.zerfallBruch || KF.leibBau) return;
+        const okt = KF.L ? Math.round(Math.log2(Math.max(1, this._kadaverNaehe(creature, KF.L)))) : -1;
+        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt) return;
         const ud = creature.userData,
             x = creature.position.x,
             z = creature.position.z;
@@ -4058,34 +4063,58 @@ class AnazhRealm_kreatur_leben {
             const wh = this._weltStunde(),
                 tage = (wh - KF.h0) / AnazhRealm.WELT_GESETZ_ERDE.kalender.tagStunden;
             w = { ...KF.ort, h0: KF.h0, T0: tage > 0 ? add / tage : KF.T0, weltStunde: wh };
-            const { leib, farbe } = T.ZERFALL.weltLeib(w, 250);
-            let mesh = KF.leib;
-            if (!mesh) {
-                const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
-                mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-                mesh.name = "zerfallLeib";
-                mesh.matrixAutoUpdate = false;
-                mesh.frustumCulled = false;
-                for (const c of creature.children) c.visible = false;
-                creature.add(mesh);
-                KF.leib = mesh;
-            } else {
-                mesh.geometry.dispose();
-                mesh.geometry = new THREE.BufferGeometry();
-            }
-            const g = mesh.geometry;
-            g.setAttribute("position", new THREE.BufferAttribute(leib.position, 3));
-            g.setAttribute("normal", new THREE.BufferAttribute(leib.normal, 3));
-            g.setAttribute("color", new THREE.BufferAttribute(farbe, 3));
-            g.setIndex(new THREE.BufferAttribute(leib.index, 1));
-            g.computeBoundingSphere();
-            KF.leibStufe = stufe;
+            const p = T.ZERFALL.kadaverParameter(w);
+            if (!KF.L) KF.L = T.ZERFALL.derive(p).L;
+            const px = this._kadaverNaehe(creature, KF.L);
+            const schluessel = { stufe, okt: Math.round(Math.log2(Math.max(1, px))) };
+            const u = new URL("worlds/tetrapoda/entwurf-zerfall.js", document.baseURI).href;
+            const zug = this._zerfallBauer && this._zerfallBauer.u === u ? this._zerfallBauer : (this._zerfallBauer = Object.assign(import(u), { u })); // prettier-ignore
+            KF.leibBau = zug
+                .then((m) => m.bauer({ kern: T.ZERFALL, p, suche: "?naehe=" + px.toFixed(1) }))
+                .then(({ gruppe }) => this._kadaverLeibSetzen(creature, KF, gruppe, schluessel))
+                .catch((e) => this._kadaverLeibBruch(KF, ud, e))
+                .finally(() => (KF.leibBau = null));
         } catch (e) {
-            KF.zerfallBruch = String((e && e.message) || e);
-            this._bruchMelden(
-                `ZERFALL: ${KF.zerfallBruch} — Täter tetrapoda-core.js ZERFALL.weltLeib · kreatur-leben.js _kadaverLeib (${ud.gattung})`
-            );
+            this._kadaverLeibBruch(KF, ud, e);
         }
+    }
+    // die Nähe des Auges (Bühne `naeheJetzt`): Pixel, die ein Leib der Länge L in der Ansicht des Spielers füllt
+    _kadaverNaehe(creature, L) {
+        const cam = this.state.camera,
+            el = this.state.renderer && this.state.renderer.domElement;
+        if (!cam || !el) return 1000;
+        const dist = Math.max(0.1, cam.position.distanceTo(creature.position));
+        return (L / (2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2))) * el.height;
+    }
+    // der Bau des Bauers zieht ein: die Gruppe der Bühne ohne Boden · Krümel · Streu (die ersten drei Kinder von `aufbauen`), der
+    // alte Leib geht mit Netz und Stoff
+    _kadaverLeibSetzen(creature, KF, gruppe, schluessel) {
+        const weg = (o) => o.traverse((c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())); // prettier-ignore
+        if (!creature.parent || !creature.userData.dying) return weg(gruppe);
+        // die Bühne der Seite ist das erste Kind; was dahinter liegt (die Kugel der Umgebung) und ihr Boden (boden, kruemel, streu) fallen
+        const buehne = gruppe.children[0];
+        for (const b of gruppe.children.slice(1)) (gruppe.remove(b), weg(b));
+        for (const b of buehne.children.slice(0, 3)) (buehne.remove(b), weg(b));
+        let halter = KF.leib;
+        if (!halter) {
+            halter = new THREE.Group();
+            halter.name = "zerfallLeib";
+            halter.matrixAutoUpdate = false;
+            for (const c of creature.children) c.visible = false;
+            creature.add(halter);
+            KF.leib = halter;
+            if (creature.userData.dying) this._kadaverLeibLage(creature, KF, creature.userData.dying);
+        }
+        for (const alt of [...halter.children]) (halter.remove(alt), weg(alt));
+        halter.add(gruppe);
+        KF.leibStufe = schluessel.stufe;
+        KF.leibOkt = schluessel.okt;
+    }
+    _kadaverLeibBruch(KF, ud, e) {
+        KF.zerfallBruch = String((e && e.message) || e);
+        this._bruchMelden(
+            `ZERFALL: ${KF.zerfallBruch} — Täter worlds/tetrapoda/entwurf-zerfall.js bauer · kreatur-leben.js _kadaverLeib (${ud.gattung})`
+        );
     }
 
     // die LAGE des Leibs: am Boden des Tods (baseY, beim Versinken mit ihm), die Längsachse ⊥ zur Kipp-Richtung (die Achse,
