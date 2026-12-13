@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // DIE FRAGE AN GIT IN EINEM PROZESS (werk 4, 7.12.; Schöpfer 6.12. „Kosten an der Änderung, nie an der Weltgröße“, 7.12. 04:10
 // „werkzeuge geschärft und gut untereinander geteilt, einheitlich“; gemessen von werk 1 an der GTX: `gitDa` 1,2–2,7 s je Ruf im
 // Teil-Klon m924 — der Prozess-Start, nie die Frage): EIN langlebiges `git cat-file --batch` je Klon beantwortet jede
@@ -78,8 +78,8 @@ function pfadFrage(name) {
 function kern(cwd, starte = () => cp.spawn("git", ["cat-file", CAT_ART], { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_OPTIONAL_LOCKS: "0" } })) { // prettier-ignore
     let p = null, puffer = Buffer.alloc(0), ruhe = null, kennungB = 20; // prettier-ignore
     const reihe = [];
-    const stats = { prozesse: 0, fragen: 0, abgetreten: 0, ersteMs: null, tod129: 0, art: null };
-    let abtreten = false, packWache = null; // prettier-ignore
+    const stats = { prozesse: 0, fragen: 0, abgetreten: 0, ersteMs: null, tod129: 0, neu129: 0, art: null };
+    let abtreten = false, packWache = null, neuGenommen = false; // prettier-ignore
     const offenZu = new Set(); // je gestarteter Prozess sein Ende
     const ende = (fehler) => {
         const alt = p;
@@ -106,6 +106,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", CAT_ART], { cwd, 
             if (/ (missing|ambiguous|excluded)$/.test(kopf)) {
                 puffer = puffer.subarray(nl + 1);
                 reihe.shift();
+                neuGenommen = false;
                 q.ja(null);
                 continue;
             }
@@ -117,6 +118,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", CAT_ART], { cwd, 
             const inhalt = Buffer.from(puffer.subarray(nl + 1, nl + 1 + n));
             puffer = puffer.subarray(nl + 1 + n + 1);
             reihe.shift();
+            neuGenommen = false; // eine Antwort kam: der nächste Tod hat wieder seinen einen Neustart
             q.ja(q.cmd === "info" ? { kennung: m[1], art: m[2], groesse: n } : { kennung: m[1], art: m[2], groesse: n, inhalt });
         }
     };
@@ -139,7 +141,13 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", CAT_ART], { cwd, 
         let err = "";
         p.stderr.on("data", (d) => (err = (err + d).slice(-400)));
         p.on("error", (e) => ich === p && ende(e));
-        p.on("exit", (c) => ich === p && (c === 129 && stats.tod129++, ende(new Error(c === 129 ? NERV_129(stats.art, err.trim()) : `git-frage: git cat-file endete (${c}) ${err.trim()}`)))); // prettier-ignore
+        p.on("exit", (c) => {
+            if (ich !== p) return;
+            if (c === 129) stats.tod129++;
+            // 129 kann ein SIGHUP der Last sein (128+1, POSIX wait(2)): EINMAL neu, die offenen Fragen in ihrer Reihe; ein zweites 129 ist der Bruch
+            if (c === 129 && reihe.length && !neuGenommen) return neuStarten(err.trim());
+            ende(new Error(c === 129 ? NERV_129(stats.art, err.trim()) : `git-frage: git cat-file endete (${c}) ${err.trim()}`)); // prettier-ignore
+        });
         p.stdin.on("error", () => {});
         // DIE PACKS ÄNDERN SICH: der laufende Prozess tritt ab, sobald seine offenen Fragen beantwortet sind
         if (!packWache) {
@@ -157,6 +165,18 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", CAT_ART], { cwd, 
             }
         }
         return p;
+    };
+    const neuStarten = (grund) => {
+        neuGenommen = true;
+        stats.neu129++;
+        const offen = reihe.splice(0);
+        p = null;
+        puffer = Buffer.alloc(0);
+        process.stderr.write(`git-frage: git cat-file ${stats.art} endete 129 mit ${offen.length} offenen Fragen — EINMAL neu über ${CAT_ART} · Täter scripts/lib/git-frage.cjs kern · ${grund.split(/\r?\n/)[0]}\n`); // prettier-ignore
+        const pr = prozess();
+        reihe.push(...offen);
+        halte(true);
+        for (const q of offen) pr.stdin.write(`${q.name}\n`);
     };
     const frage = (cmd, name) =>
         new Promise((ja, nein) => {
@@ -316,7 +336,7 @@ async function selbsttest(cwd, n = 8) {
     const M = kern(cwd, () => (starts++, cp.spawn("git", ["cat-file", CAT_ART], { cwd, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }))); // prettier-ignore
     for (const x of namen.slice(0, 2)) (await M.kennung(x), M.ende());
     if (M.stats.prozesse !== 2 || starts !== 2) f.push(`Mutante „Prozess je Frage“ nicht gezählt (${M.stats.prozesse})`);
-    // A30 — DIE FÄHIGKEIT, NIE DIE VERSION, drei Fälle: (1) neues git: der Kern startet `--batch` (oben antwortete er wie rev-parse);
+    // A30 — DIE FÄHIGKEIT, NIE DIE VERSION, vier Fälle: (1) neues git: der Kern startet `--batch` (oben antwortete er wie rev-parse);
     // (2) die Frist von `git version` reißt (die Last der OMEN, 11.12.): ein Kern, dessen `git version` wirft, fragt sie nie und
     // antwortet richtig; (3) altes git: ein cat-file, das die Option nicht kennt, endet 129 — die Frage scheitert laut mit Täter in
     // einer Zeile (die Mutante „--batch-command auf git 2.30“, an jedem git nachgestellt über eine unbekannte Option)
@@ -333,7 +353,13 @@ async function selbsttest(cwd, n = 8) {
         cp.execFileSync = exAlt;
         V.ende();
     }
-    const A = kern(cwd, () => cp.spawn("git", ["cat-file", "--batch-command-a30-mutante"], { cwd, windowsHide: true }));
+    // (3) stirbt auch der eine Neustart mit 129, ist es der Bruch; (4) stirbt ein gestarteter Prozess EINMAL mit 129 (SIGHUP der Last),
+    // geht er einmal neu über `--batch`, die offene Frage antwortet richtig und EINE Zeile nennt den Neustart
+    const zeilen = [];
+    const errAlt = process.stderr.write;
+    process.stderr.write = (s, ...r) => (/EINMAL neu/.test(String(s)) ? (zeilen.push(String(s)), true) : errAlt.call(process.stderr, s, ...r)); // prettier-ignore
+    const mutant = () => cp.spawn("git", ["cat-file", "--batch-command-a30-mutante"], { cwd, windowsHide: true });
+    const A = kern(cwd, mutant);
     let tod = "";
     try {
         await A.kennung("HEAD");
@@ -341,8 +367,21 @@ async function selbsttest(cwd, n = 8) {
         tod = String(e.message);
     }
     await A.ende();
-    if (A.stats.tod129 !== 1 || !/NERV .* endete 129 .*Täter scripts\/lib\/git-frage\.cjs/.test(tod) || /\n/.test(tod.split(" · ")[0])) f.push(`altes git: Ausgang 129 nicht als Bruch mit Täter genannt (${A.stats.tod129}: ${tod.slice(0, 120)})`); // prettier-ignore
-    const faelle = { versionen, tod129: A.stats.tod129, art: K.stats.art };
+    if (A.stats.tod129 !== 2 || A.stats.neu129 !== 1 || !/NERV .* endete 129 .*Täter scripts\/lib\/git-frage\.cjs/.test(tod) || /\n/.test(tod.split(" · ")[0])) f.push(`altes git: Ausgang 129 nach dem einen Neustart nicht als Bruch mit Täter genannt (Tod ${A.stats.tod129}, neu ${A.stats.neu129}: ${tod.slice(0, 120)})`); // prettier-ignore
+    let startsN = 0;
+    const N = kern(cwd, () => (startsN++ ? cp.spawn("git", ["cat-file", CAT_ART], { cwd, windowsHide: true }) : mutant()));
+    let neuKennung = null;
+    try {
+        neuKennung = await N.kennung("HEAD");
+    } catch (e) {
+        neuKennung = `starb: ${String(e.message).slice(0, 120)}`;
+    } finally {
+        process.stderr.write = errAlt;
+        await N.ende();
+    }
+    if (neuKennung !== alt[0] || N.stats.neu129 !== 1 || N.stats.tod129 !== 1 || N.stats.art !== CAT_ART) f.push(`Tod 129 einmal: kein Neustart über ${CAT_ART} (${neuKennung}, neu ${N.stats.neu129}, Weg ${N.stats.art})`); // prettier-ignore
+    if (zeilen.length !== 2 || zeilen.some((z) => (z.match(/\n/g) || []).length !== 1 || !/Täter scripts\/lib\/git-frage\.cjs/.test(z))) f.push(`Tod 129 einmal: ${zeilen.length} Zeilen statt je Neustart einer mit Täter`); // prettier-ignore
+    const faelle = { versionen, tod129: A.stats.tod129, neu129: N.stats.neu129, art: K.stats.art };
     const S = gitFrageSync(cwd);
     if (S.kennung("HEAD:scripts/werkbank.cjs") !== alt[2]) f.push("das synchrone Gesicht antwortet anders als rev-parse");
     if (S.da("0123456789abcdef0123456789abcdef01234567^{commit}")) f.push("das synchrone Gesicht kennt einen erfundenen Kopf");
@@ -396,7 +435,7 @@ module.exports = { FRAGE, gitFrage, gitFrageAus, gitFrageSync, gemeinVon, baumEi
 if (require.main === module && process.argv.includes("--selftest"))
     selbsttest(process.cwd()).then((r) => {
         console.log(`git-frage: ms je Frage — ein Prozess je Frage ${r.msAlt} · EIN Prozess kalt ${r.msNeu} (die erste ${r.msErste}) · warm ${r.msWarm}`);
-        console.log(`git-frage A30: Weg ${r.faelle.art} auf jedem git · Rufe von git version ${r.faelle.versionen} · Tod 129 der Mutante als Bruch ${r.faelle.tod129}`); // prettier-ignore
+        console.log(`git-frage A30: Weg ${r.faelle.art} auf jedem git · Rufe von git version ${r.faelle.versionen} · Tod 129 der Mutante als Bruch nach ${r.faelle.tod129} Toden · einmal 129, neu über ${r.faelle.art} ${r.faelle.neu129}`); // prettier-ignore
         if (r.f.length) (console.log("ROT: " + r.f.join(" | ")), (process.exitCode = 1));
         else console.log("GRÜN");
     });
