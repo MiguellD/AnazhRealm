@@ -62,7 +62,7 @@ if ($o.fehler) {
 if ($o.aus) { Write-Output $o.aus.TrimEnd() }
 if ($o.err) { Write-Output $o.err.TrimEnd() }
 if ($o.fracht) { Write-Output $o.fracht }
-if ($o.wieder) { Write-Output "HAND UEBERBRUECKT: die Kennung $id lief im Prozess $($o.wieder.alt) ($($o.wieder.laufMs) ms), die Antwort kam aus dem Journal durch Prozess $($o.wieder.neu) - Luecke $($o.wieder.lueckeMs) ms, $risse Riss(e)" }
+if ($o.wieder) { $wie = if ($null -ne $o.wieder.laufMs) { "($($o.wieder.laufMs) ms), die Antwort kam aus dem Journal" } else { "und starb, er ging mit derselben Kennung neu" }; Write-Output "HAND UEBERBRUECKT: die Kennung $id lief im Prozess $($o.wieder.alt) $wie durch Prozess $($o.wieder.neu) - Luecke $($o.wieder.lueckeMs) ms, $risse Riss(e)" }
 if ($o.wiederGrund) { Write-Output "HAND NEU: $($o.wiederGrund)" }
 $ms = [int]((Get-Date) - $t0).TotalMilliseconds
 $bild = if ($o.datei) { " - 1 Bild zurueck: BILD hier $($o.datei)" } else { '' }

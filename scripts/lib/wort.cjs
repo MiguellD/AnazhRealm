@@ -1028,7 +1028,7 @@ async function raumRuf(r) {
     const fehlt = o && Array.isArray(o.basisFehlt) && o.basisFehlt.length ? `dem Wächter fehlt die Basis von ${o.basisFehlt.join(", ")} (seine Folge zog die Linie noch nicht)` : o && o.ohneZiel ? "der Wächter dort trägt die Änderung noch nicht (älterer Code)" : null; // prettier-ignore
     if (!fehlt) return Object.assign(o, { raum: { aenderung: Object.keys(ganz.aenderung).length, ganz: Object.keys(ganz.texte).length } }); // prettier-ignore
     console.error(`FERN · ${host}: ${fehlt} — die Texte reisen ganz`);
-    return raumRufEinmal(r);
+    return raumRufEinmal(r.id ? { ...r, id: `${r.id}b` } : r); // eine eigene Kennung: das Gedächtnis dort trägt die erste Antwort (basisFehlt)
 }
 // DIE GLIEDER DES RUNDWEGS (rein; platz3, A22b): aus den Uhren eines Rufs die vier Glieder in ms — Sockel (bis der Raum offen ist) ·
 // Raum (bis sein Willkommen den Wächter nennt) · Quittung (bis der Wächter dort annimmt) · Antwort (bis sie ganz hier ist); ein Glied
@@ -1039,9 +1039,10 @@ function rundwegGlieder({ t0, offen = null, raum = null, quittung = null, ende }
     return { ...g, text: `Sockel ${g.sockel ?? "–"} · Raum ${g.raum ?? "–"} · Quittung ${g.quittung ?? "–"} · Antwort ${g.antwort ?? "–"} ms` };
 }
 
-function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port = null }) {
+function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port = null, id: idAussen = null }) {
     if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (jeder Weg der Welt außer ${RAUM_RUF.amGeraet.join(" ")}, dazu ${RAUM_RUF.befehl}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
-    const id = crypto.randomBytes(6).toString("hex");
+    // (platz2 A50) die Kennung kommt von außen, wenn der Rufer sie über seinen eigenen Tod hinweg trägt (die Hand: Journal-Kennung des Griffs)
+    const id = typeof idAussen === "string" && /^[\w-]{6,48}$/.test(idAussen) ? idAussen : crypto.randomBytes(6).toString("hex");
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
     // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren; am `/tausch` ist `datei` das BUCH (tuer1: bis hier fiel es hier heraus,
     // die Tür dort sagte „der Tausch trägt weder kern noch datei“ — kein Tausch eines Buchs beim Namen reiste je über den Raum)
@@ -1187,6 +1188,9 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobeLesen = () => 
         if (s.i !== 0) return null;
         zurueck({ quittung: true });
         if (k.antwort) for (const t of k.antwort) zurueck(t);
+        // (platz2 A50) läuft er noch, hört der neue Rufer mit: die Antwort geht an jeden, der unter dieser Kennung rief (die Hand nach
+        // einer Übergabe ruft mit derselben Kennung, raum-halter.cjs raumKennung) — sonst wartete er auf eine Antwort, die nur der Tote bekam
+        else (k.auch || (k.auch = new Map())).set(von, zurueck); // je Sockel EIN Hörer
         return `RUF von ${von}: ${s.id} wiederholt — ${k.antwort ? "die Antwort aus dem Gedächtnis" : "er läuft noch, quittiert"}`;
     }
     let r;
@@ -1213,7 +1217,8 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobeLesen = () => 
         }
     const teile = rufAntwort(o, fehler, Date.now() - t0);
     Object.assign(k, { laeuft: false, antwort: teile, um: Date.now() });
-    for (const t of teile) zurueck(t);
+    for (const z of [zurueck, ...[...(k.auch || [])].filter(([v]) => v !== von).map(([, h]) => h)]) for (const t of teile) z(t);
+    k.auch = null;
     return `RUF von ${autor}@${String(s.von || "?").slice(0, 40)}: ${r.weg} · ${Date.now() - t0} ms · ${teile.length} Stück${teile.length === 1 ? "" : "e"}${fehler ? ` · FEHLER ${fehler.slice(0, 160)}` : ""}`; // prettier-ignore
 }
 // DER SELBSTTEST AM ECHTEN DIENST (async): signaling-server.js an einem freien Port in diesem Prozess, ein Wächter `wache-<Gerät>-…` mit einer

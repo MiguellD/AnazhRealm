@@ -762,9 +762,9 @@ function blattOrtVon(baum, jetzt = Date.now()) {
 // (A68) HIER, vor dem ersten tausch/probe des Laufs (mappe.cjs `vorherSelbst`): die Hand fährt den Blick an derselben Tür, legt seine
 // Fracht ab und schreibt `<autor>.vorher.json` — das Nachher erbt es als --wie (`blickMitVorher`), `lande` findet das Paar. Ein Vorher,
 // das nicht kam, steht als VORHER ROT beim Namen in der Antwort des Zugs; der Zug geht (das Vorher ist Beleg, nie Tor des Werks)
-async function handVorherNehmen({ ruf, host, argv, autor, baum, schreibe = (p, t) => fs.writeFileSync(p, t), jetzt = Date.now }) {
+async function handVorherNehmen({ ruf, host, argv, autor, baum, id = null, schreibe = (p, t) => fs.writeFileSync(p, t), jetzt = Date.now }) {
     try {
-        const o = await ruf(host, { argv, texte: {}, binaer: {} }, { autor, baum: path.basename(baum) }, path.join(baum, "artifacts", "werkbank"));
+        const o = await ruf(host, { argv, texte: {}, binaer: {} }, { autor, baum: path.basename(baum), ...(id ? { id } : {}) }, path.join(baum, "artifacts", "werkbank")); // prettier-ignore
         const b = (o && o.befehl) || {};
         if (b.fracht) handFrachtAblegen({ baum, fracht: b.fracht, host, fern: o.fernDatei || null });
         const hier = o && o.fernDatei && o.fernDatei.hier;
@@ -1020,7 +1020,7 @@ function handStandVorspann(baum, cp = require("child_process"), proc = process) 
 // hand.ps1 sandte nach einem Riss nie zweimal): jeder Griff trägt eine Kennung, sein Lauf steht im Journal des Geräts (Beginn, Herz
 // alle 5 s, Antwort) — dieselbe Kennung antwortet aus dem Gedächtnis, nie mit einem zweiten Lauf (Stripe 2024, Idempotent Requests:
 // 24 h je Kennung; RFC 9110 9.2.2). Die neue Hand nach der Übergabe wartet auf den Lauf der alten, die bis 600 s leert.
-const GRIFF = { dir: path.join(os.tmpdir(), "anazh-hand-journal"), herzMs: 5000, totMs: 20000, haltMs: 24 * 3600 * 1000, blickMs: 250, zweimal: ["akt", "lies", "blick", "bild", "schau", "schirm", "lande"] }; // prettier-ignore
+const GRIFF = { dir: path.join(os.tmpdir(), "anazh-hand-journal"), herzMs: 5000, totMs: 20000, haltMs: 24 * 3600 * 1000, blickMs: 250, fernMs: 600000, zweimal: ["akt", "lies", "blick", "bild", "schau", "schirm", "lande"] }; // prettier-ignore
 const griffDatei = (dir, id) => path.join(dir, `${id}.json`);
 function griffLies(dir, id) {
     try {
@@ -1048,8 +1048,17 @@ function griffWiederWahl({ eintrag, jetzt = Date.now(), lebt: pidLebt = lebt, gr
     const tot = !pidLebt(eintrag.pid);
     if (!tot && still < GRIFF.totMs) return { art: "warte" };
     const grund = `der Griff ${eintrag.id} (${eintrag.griff}) begann ${new Date(eintrag.um).toLocaleTimeString("de-CH")} im Prozess ${eintrag.pid}, ${tot ? "der starb" : `dessen Herz seit ${Math.round(still / 1000)} s schweigt`} — er lief NICHT ganz (keine Antwort im Journal ${griffDatei(GRIFF.dir, eintrag.id)})`; // prettier-ignore
-    return GRIFF.zweimal.includes(griff || eintrag.griff) ? { art: "neu", grund: `${grund}; ${griff || eintrag.griff} ist sicher zweimal und geht neu` } : { art: "verloren", grund: `${grund}; lies den Stand (\`git log -1 origin/welt\`, \`schritt\`), bevor du ihn neu rufst` }; // prettier-ignore
+    const wieder = { alt: eintrag.pid, neu: ich, lueckeMs: Math.max(0, jetzt - (eintrag.herz || eintrag.um)), laufMs: null };
+    if (GRIFF.zweimal.includes(griff || eintrag.griff)) return { art: "neu", wieder, grund: `${grund}; ${griff || eintrag.griff} ist sicher zweimal und geht neu` }; // prettier-ignore
+    // (platz2 A50) EIN FERNGRIFF GEHT MIT SEINER RAUM-KENNUNG NEU: der Lauf geschah dort, nie hier — derselbe Ruf trägt dieselbe Kennung
+    // (`raumKennung`), der Wächter dort fährt ihn nie zweimal: er antwortet aus seinem Gedächtnis oder hängt den Rufer an den laufenden
+    // (wort.cjs rufBedienen, RAUM_RUF.gedaechtnisMs 600 s; Envoy 2024 --drain-time-s 600 s). Älter als das Gedächtnis bleibt er verloren
+    if (eintrag.fern && jetzt - eintrag.um < GRIFF.fernMs) return { art: "neu", wieder, fern: eintrag.fern, grund: `${grund}; er ging über den Raum an ${eintrag.fern} und geht mit derselben Raum-Kennung erneut — der Wächter dort antwortet aus seinem Gedächtnis oder fährt ihn, wenn er nie ankam` }; // prettier-ignore
+    return { art: "verloren", grund: `${grund}; ${eintrag.fern ? `sein Ruf an ${eintrag.fern} ist älter als das Gedächtnis dort (${GRIFF.fernMs / 1000} s)` : "er lief hier im Faden"} — lies den Stand (\`git log -1 origin/welt\`, \`schritt\`), bevor du ihn neu rufst` }; // prettier-ignore
 }
+// (platz2 A50) die Raum-Kennung eines Ferngriffs aus der Kennung der Hand (rein): derselbe Griff trägt sie in jedem Prozess, der ihn
+// fährt — `g` der Griff, `v` sein Vorher-Blick; ohne Kennung der Hand null (dann zieht raumRufEinmal eine zufällige)
+const raumKennung = (id, teil) => (id ? `h${String(id).slice(0, 32)}${teil}` : null);
 // DER NERV griffEinmalHaelt: wo ein Lauf beginnt, darf seine Kennung weder eine Antwort noch einen schlagenden Lauf tragen — O(1), ein
 // Blick ins Journal, still bis zum Bruch (Schwelle: 1 Lauf je Kennung, Stripe 2024)
 function griffEinmalHaelt({ eintrag, jetzt = Date.now(), lebt: pidLebt = lebt, ich = null }) {
@@ -1101,13 +1110,14 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const roh0 = r && typeof r.baum === "string" ? path.resolve(r.baum) : null;
         const griff0 = r && Array.isArray(r.argv) ? String(r.argv[0]) : "";
         const id = r && typeof r.id === "string" && /^[\w-]{8,64}$/.test(r.id) ? r.id : null;
-        let wiederGrund = null;
+        let wiederGrund = null, wieder = null; // prettier-ignore
         if (id) {
             const w = await ausJournal(res, id, griff0);
             if (!w) return;
             if (w.art === "antwort") return antworte(res, w.eintrag.code, { ...w.eintrag.o, wieder: w.wieder });
             if (w.art === "verloren") return antworte(res, 410, { fehler: `die Hand: ${w.grund}`, verloren: true });
             wiederGrund = w.grund || null;
+            wieder = w.wieder || null;
             const lauf = `${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
             const e = { id, griff: griff0, autor: r.autor || null, pid: process.pid, lauf, um: Date.now(), herz: Date.now() };
             const nerv = griffEinmalHaelt({ eintrag: wiederGrund ? null : griffLies(journal, id), ich: lauf });
@@ -1130,9 +1140,6 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const z = handZeile({ ...r, baum }, { heim: baum ? heim(baum) : null, hier, aufloesen, istDatei, vorher });
         if (z.fehler) return antworte(res, 400, z);
         if (z.stand) {
-            st.rufe++;
-            st.n++;
-            if (melde) melde({ ...st }); // (platz9, A21a) der Wächter zählt den laufenden Griff, bevor er geht
             try {
                 const o = await handStandFaden({ baum, argv: z.argv, autor: r.autor, env: r.env });
                 const nerv = handStandNerv({ griff: z.argv[0], pid: o.pid, hier: process.pid });
@@ -1141,11 +1148,10 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
                 return antworte(res, 200, { code: o.code, aus: o.aus, err: o.err, ms: Date.now() - t0, dortMs: o.ms, host: hier, gast: `im Faden des Wächters (Prozess ${process.pid}, ${o.pid === process.pid ? "kein neuer" : `NEUER ${o.pid}`})${umgeleitet ? ` · ${umgeleitet}` : ""}`, datei: null, texte: 0, ohne: [], ...(nerv ? { nerv } : {}) }); // prettier-ignore
             } catch (e) {
                 return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
-            } finally {
-                st.rufe--;
-            if (melde) melde({ ...st });
             }
         }
+        // (platz2 A50) ein Ferngriff trägt sein Ziel im Journal: stirbt dieser Prozess, geht derselbe Ruf mit derselben Raum-Kennung neu
+        if (res.griff) griffSchreib(journal, id, Object.assign(res.griff.e, { fern: z.host }));
         // DIE HERMETISCHE HAND (`handEigenes`): ein Griff mit Beleg oder mit Dateien trägt Basis und Diff seines Baums, nie nur, was er nennt
         const eig = HAND.beleg.includes(z.argv[0]) || z.dateien.length ? eigenes(baum) : null;
         if (!eig && z.dateien.length) return antworte(res, 400, { fehler: `die Hand: der Baum ${baum} hat keine Basis an der Linie (${HAND.linie.join(" · ")}) — ohne Basis kein Gast-Baum; \`git fetch origin welt\` in deinem Baum` }); // prettier-ignore
@@ -1174,13 +1180,10 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const argv = stand ? [...z.argv, "--gast", path.basename(baum), "--stand", stand] : z.argv;
         const M = require("./mappe.cjs");
         const vs = baum ? M.vorherSelbst(z.argv, { autor: r.autor, baum, seit: M.laufSeit(r.autor, null) }) : { argv: null };
-        const vorherZ = vs.argv ? await handVorherNehmen({ ruf, host: z.host, argv: vs.argv, autor: r.autor, baum }) : "";
+        const vorherZ = vs.argv ? await handVorherNehmen({ ruf, host: z.host, argv: vs.argv, autor: r.autor, baum, id: raumKennung(id, "v") }) : ""; // prettier-ignore
         if (vorherZ) sag(vorherZ);
-        st.rufe++;
-        st.n++;
-        if (melde) melde({ ...st });
         try {
-            const o = await ruf(z.host, { argv, texte, binaer, ...(z.ziel ? { datei: z.ziel } : {}) }, { autor: r.autor, baum: path.basename(baum) }, path.join(baum, "artifacts", "werkbank")); // prettier-ignore
+            const o = await ruf(z.host, { argv, texte, binaer, ...(z.ziel ? { datei: z.ziel } : {}) }, { autor: r.autor, baum: path.basename(baum), id: raumKennung(id, "g") }, path.join(baum, "artifacts", "werkbank")); // prettier-ignore
             const b = o && o.befehl;
             if (!b) return antworte(res, 502, { fehler: `die Hand: ${z.host} führte ${z.argv[0]} nicht aus — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}` }); // prettier-ignore
             const ms = Date.now() - t0;
@@ -1198,13 +1201,22 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             if (belegZ) (fracht = [fracht, belegZ].filter(Boolean).join("\n")), sag(belegZ);
             if (vorherZ) fracht = [vorherZ, fracht].filter(Boolean).join("\n");
             if (melde) melde({ ...st });
-            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}), ...(wiederGrund ? { wiederGrund } : {}) }); // prettier-ignore
+            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}), ...(wiederGrund ? { wiederGrund } : {}), ...(wieder ? { wieder } : {}) }); // prettier-ignore
         } catch (e) {
             return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
-        } finally {
+        }
+    };
+    // (platz2 A50) DER GRIFF ZÄHLT AB DEM ANNEHMEN: vorher zählte er erst nach Journal, git-Diff und Vorher-Blick — fiel die Übergabe in
+    // dieses Fenster, sah der Wächter 0 Griffe und ging (13.12. 04:29 probe … -- bild: ConnectionClosed nach 4 s). Envoy 2024 Hot Restart:
+    // der alte Prozess beendet jede ANGENOMMENE Anfrage (--drain-time-s 600 s); hier zählt jeder Griff vom ersten Byte bis zur Antwort
+    const gezaehlt = (q, a) => {
+        st.rufe++;
+        st.n++;
+        if (melde) melde({ ...st });
+        return bediene(q, a).finally(() => {
             st.rufe--;
             if (melde) melde({ ...st });
-        }
+        });
     };
     const lausche = () => {
         if (geschlossen) return;
@@ -1213,7 +1225,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             for (const f of fs.readdirSync(journal)) if (Date.now() - fs.statSync(path.join(journal, f)).mtimeMs > GRIFF.haltMs) fs.rmSync(path.join(journal, f), { force: true }); // prettier-ignore
         } catch {}
         // wer geht, nimmt keinen Griff mehr — auch nicht auf einer offen gehaltenen Verbindung (keep-alive), beim Namen statt still
-        const s = http.createServer((q, a) => (geschlossen ? Promise.resolve(antworte(a, 503, { fehler: "die Hand geht (der Wächter übergibt) — ruf in einigen Sekunden erneut" })) : bediene(q, a)).catch((e) => antworte(a, 500, { fehler: `die Hand warf: ${e.message}` })));
+        const s = http.createServer((q, a) => (geschlossen ? Promise.resolve(antworte(a, 503, { fehler: "die Hand geht (der Wächter übergibt) — ruf in einigen Sekunden erneut" })) : gezaehlt(q, a)).catch((e) => antworte(a, 500, { fehler: `die Hand warf: ${e.message}` })));
         s.once("error", (e) => {
             if (e && e.code === "EADDRINUSE") return void setTimeout(lausche, HAND.wiederMs).unref();
             sag(`die Hand lauscht nicht an ${port} — ${e.message}`);
@@ -1251,6 +1263,13 @@ async function griffSelbsttest() {
     if (wv.art !== "verloren" || !/NICHT ganz/.test(wv.grund)) f.push(`ein toter Lauf (tausch) endet nicht mit Grund: ${JSON.stringify(wv)}`);
     if (griffWiederWahl({ eintrag: { ...e, griff: "lande" }, jetzt, lebt: tot }).art !== "neu") f.push("ein toter lande geht nicht sicher neu");
     if (griffWiederWahl({ eintrag: e, jetzt: jetzt + GRIFF.totMs, lebt: an }).art !== "verloren") f.push("ein Herz, das 20 s schweigt, gilt als lebend"); // prettier-ignore
+    // (platz2 A50) der Ferngriff überlebt den Tod seiner Hand: dieselbe Raum-Kennung geht neu, alt/neu/Lücke stehen in der Antwort
+    const wf = griffWiederWahl({ eintrag: { ...e, fern: "OMEN" }, jetzt, lebt: tot, ich: 78 });
+    if (wf.art !== "neu" || wf.fern !== "OMEN" || !wf.wieder || wf.wieder.alt !== 4242 || wf.wieder.neu !== 78 || wf.wieder.lueckeMs !== 1000) f.push(`ein toter Ferngriff geht nicht mit seiner Kennung neu: ${JSON.stringify(wf)}`); // prettier-ignore
+    const wfa = griffWiederWahl({ eintrag: { ...e, fern: "OMEN", um: jetzt - GRIFF.fernMs - 1 }, jetzt, lebt: tot });
+    if (wfa.art !== "verloren" || !/älter als das Gedächtnis/.test(wfa.grund)) f.push(`ein Ferngriff jenseits des Gedächtnisses dort geht neu: ${JSON.stringify(wfa)}`); // prettier-ignore
+    if (!/lief hier im Faden/.test(wv.grund)) f.push(`der verlorene Griff im Faden nennt nicht, wo er lief: ${wv.grund}`);
+    if (raumKennung("griffselbst01", "g") !== raumKennung("griffselbst01", "g") || raumKennung("griffselbst01", "g") === raumKennung("griffselbst01", "v") || raumKennung(null, "g") !== null || !/^[\w-]{6,48}$/.test(raumKennung("x".repeat(64), "g"))) f.push("die Raum-Kennung ist nicht stabil, nicht je Teil getrennt oder passt nicht in den Raum"); // prettier-ignore
     // der Nerv: provoziert feuert er, ohne Bruch schweigt er
     if (!griffEinmalHaelt({ eintrag: { ...e, antwort: true, ende: jetzt }, jetzt })) f.push("NERV griffEinmalHaelt schweigt über einer Antwort");
     if (!griffEinmalHaelt({ eintrag: e, jetzt, lebt: an, ich: "b" })) f.push("NERV griffEinmalHaelt schweigt über einem schlagenden Lauf");
@@ -1266,8 +1285,8 @@ async function griffSelbsttest() {
     // zwei Hände, ein Journal
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "griff-journal-"));
     const baum = fs.mkdtempSync(path.join(os.tmpdir(), "griff-baum-"));
-    let gerechnet = 0;
-    const ruf = async () => (gerechnet++, await new Promise((ja) => setTimeout(ja, 400)), { befehl: { code: 0, aus: "GERECHNET", ms: 400 } });
+    let gerechnet = 0, kennung = null, C = null, imFenster = null; // prettier-ignore
+    const ruf = async (h, n, wer) => (gerechnet++, (kennung = wer && wer.id), await new Promise((ja) => setTimeout(ja, 400)), { befehl: { code: 0, aus: "GERECHNET", ms: 400 } });
     const mach = () => handTuer({ port: 0, ruf, journal: dir, hier: "RADEON", eigen: os.tmpdir(), heime: () => [], heim: () => ({ geraet: "TESTGERAET" }), eigenes: () => null }); // prettier-ignore
     const A = mach(), B = mach(); // prettier-ignore
     try {
@@ -1290,11 +1309,19 @@ async function griffSelbsttest() {
         const r3 = await post(B.stand().port, { ...k, argv: ["tausch", "stamm/x.js"], id: "griffselbst02" });
         if (r3.status !== 410 || !/NICHT ganz/.test(r3.o.fehler || "")) f.push(`der verlorene Griff endet nicht mit Grund: ${r3.status} ${JSON.stringify(r3.o).slice(0, 200)}`); // prettier-ignore
         if (gerechnet !== 1) f.push(`der verlorene tausch lief neu (${gerechnet})`);
+        // (platz2 A50) das Journal trägt das Ziel, der Raum die Kennung des Griffs; gezählt wird ab dem Annehmen, nie erst vor dem Ruf
+        const j1 = griffLies(dir, "griffselbst01");
+        if (!j1 || j1.fern !== "TESTGERAET" || kennung !== raumKennung("griffselbst01", "g")) f.push(`der Ferngriff trägt Ziel oder Raum-Kennung nicht: fern ${j1 && j1.fern}, Kennung ${kennung}`); // prettier-ignore
+        C = handTuer({ port: 0, ruf, journal: dir, hier: "RADEON", eigen: os.tmpdir(), heime: () => [], heim: () => ((imFenster = C.stand().rufe), { geraet: "TESTGERAET" }), eigenes: () => null }); // prettier-ignore
+        for (let n = 0; n < 40 && !C.stand().port; n++) await new Promise((ja) => setTimeout(ja, 25));
+        await post(C.stand().port, { ...k, id: "griffselbst03" });
+        if (!(imFenster >= 1)) f.push(`ein angenommener Griff zählt vor seinem Ruf ${imFenster} — eine Übergabe in diesem Fenster reißt ihn`);
+        if (C.stand().rufe !== 0) f.push(`nach der Antwort zählt die Tür ${C.stand().rufe} Griffe`);
     } finally {
-        A.zu(), B.zu(); // prettier-ignore
+        A.zu(), B.zu(), C && C.zu(); // prettier-ignore
         fs.rmSync(dir, { recursive: true, force: true }), fs.rmSync(baum, { recursive: true, force: true }); // prettier-ignore
     }
-    if (!f.length) console.log(`GRIFF-ZAHL: Riss mitten im Griff → dieselbe Kennung an der zweiten Hand: Antwort nach ${griffSelbsttest.zahl.wartMs} ms, Lücke ${griffSelbsttest.zahl.lueckeMs} ms, gerechnet ${griffSelbsttest.zahl.gerechnet}-mal · 16 Fälle`); // prettier-ignore
+    if (!f.length) console.log(`GRIFF-ZAHL: Riss mitten im Griff → dieselbe Kennung an der zweiten Hand: Antwort nach ${griffSelbsttest.zahl.wartMs} ms, Lücke ${griffSelbsttest.zahl.lueckeMs} ms, gerechnet ${griffSelbsttest.zahl.gerechnet}-mal · Fenster vor dem Ruf ${imFenster} Griff gezählt (vorher 0) · 23 Fälle`); // prettier-ignore
     return f;
 }
 
@@ -1314,10 +1341,10 @@ function handTuerFaden({ broker, port = HAND.port, sag = () => {} }) {
         w = new Worker(__filename, { workerData: { handFaden: { broker, port } } });
         w.on("message", (m) => {
             if (m && m.sag) sag(m.sag);
-            if (m && m.stand) st = { ...m.stand, faden: st.faden };
+            if (m && m.stand) st = { ...m.stand, faden: st.faden, ...(zu && !m.zuGesehen && st.zuWarte ? { rufe: Math.max(1, m.stand.rufe), zuWarte: true } : {}) }; // prettier-ignore
         });
         w.on("error", (e) => sag(`die Hand fiel in ihrem Faden — ${e.message}`));
-        w.on("exit", (code) => zu || (sag(`der Faden der Hand endete (${code}) — er steht in ${HAND.wiederMs} ms neu`), setTimeout(starte, HAND.wiederMs).unref())); // prettier-ignore
+        w.on("exit", (code) => (zu ? (st = { ...st, rufe: 0, zuWarte: false }) : null) || (sag(`der Faden der Hand endete (${code}) — er steht in ${HAND.wiederMs} ms neu`), setTimeout(starte, HAND.wiederMs).unref())); // prettier-ignore
         w.unref();
     };
     starte();
@@ -1325,9 +1352,11 @@ function handTuerFaden({ broker, port = HAND.port, sag = () => {} }) {
         stand: () => ({ ...st }),
         // (platz9, A21a; LANDE ROT nach Erfolg: der Wächter ging mitten in `lande` und riss den Faden samt Griff — welt stand, main nicht,
         // die Hand sagte Ausgang 2) wer geht, schließt nur das Ohr; der Faden lebt, bis `stand().rufe` 0 ist (der Wächter wartet, `gehe`)
+        // (platz2 A50) der Stand des Fadens reist als Nachricht: wer geht, zählt mindestens einen Griff, bis der Faden NACH dem Schließen
+        // seinen Stand bestätigt (`zuGesehen`) — ein Griff, den der Faden schon annahm, dessen Zählung aber noch unterwegs war, reißt nie
         zu: () => {
             zu = true;
-            if (w) w.postMessage({ zu: true });
+            if (w) (st = { ...st, rufe: Math.max(1, st.rufe), zuWarte: true }), w.postMessage({ zu: true });
         },
     };
 }
@@ -1856,7 +1885,7 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.handFaden) {
     const WB = require("./welt-boot.cjs");
     // (platz9, A21a) wer geht, schließt nur das Ohr (`zu`): der laufende Griff endet im alten Faden und sendet seine Antwort
     const T = handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
-    WT.parentPort.on("message", (m) => m && m.zu && T.zu());
+    WT.parentPort.on("message", (m) => m && m.zu && (T.zu(), WT.parentPort.postMessage({ stand: T.stand(), zuGesehen: true })));
 }
 
 // (die raum-halter.cjs des Baums, die seine Werkbank lädt, sieht denselben workerData — sie läuft den Vorspann nie ein zweites Mal)
