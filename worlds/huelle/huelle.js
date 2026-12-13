@@ -3180,6 +3180,36 @@
         bei();
         return T;
     }
+    // DER DURCHLASS DER KRONE (A89, GLIED D7/Luft): jeder Sonnenfleck unter dem Laub ist das Lochkamera-Bild der Sonne, ein Kreis
+    // vom Durchmesser h/108 senkrecht zur Sonne (Grebe-Ellis & Quick 2026, Am. J. Phys. 94: Sonne 0,533°); die Maske liegt im Raum
+    // der Sonne, so streckt die Fläche ihn um 1/sin des Einfalls. EIN Faktor der Sonne, `an` 0 lässt ihn genau 1 (byte-gleich).
+    function goboDerSonne(T, sonne) {
+        const L = T.TSL;
+        if (!L || !L.uniform || !sonne.isDirectionalLight) return null;
+        const farbe = new T.Color(),
+            zu = new T.Vector3(0, 1, 0);
+        const G = { an: L.uniform(0), zelle: L.uniform(0.3), hoch: L.uniform(new T.Vector2(2, 24)), dicht: L.uniform(0.5), kreis: L.uniform(1 / 216), saat: L.uniform(0) }; // prettier-ignore
+        const licht = L.uniform(farbe).onRenderUpdate(() => farbe.copy(sonne.color).multiplyScalar(sonne.intensity));
+        const richtung = L.uniform(zu).onRenderUpdate(() => zu.subVectors(sonne.position, sonne.target.position).normalize());
+        const hash = (c, k) => L.fract(L.sin(L.dot(c, k)).mul(43758.5453));
+        const fleck = L.Fn(() => {
+            const d = L.normalize(richtung);
+            const u = L.normalize(L.cross(L.abs(d.y).greaterThan(0.99).select(L.vec3(1, 0, 0), L.vec3(0, 1, 0)), d));
+            const q = L.vec2(L.dot(L.positionWorld, u), L.dot(L.positionWorld, L.cross(d, u))).div(G.zelle);
+            const c = L.floor(q).add(G.saat);
+            const [h1, h2, h3, h4] = [L.vec2(127.1, 311.7), L.vec2(269.5, 183.3), L.vec2(419.2, 371.9), L.vec2(83.7, 157.3)].map((k) => hash(c, k));
+            const r = L.mix(G.hoch.x, G.hoch.y, h1.mul(h1)).mul(G.kreis).div(G.zelle); // Halbmesser in Zellen: h/216
+            const a = L.length(L.fract(q).sub(L.vec2(h2, h3).mul(r.mul(-2).add(1)).add(r)));
+            return L.smoothstep(r.mul(0.55), r, a).oneMinus().mul(L.step(h4, G.dicht));
+        });
+        sonne.colorNode = G.an.greaterThan(0.5).select(licht.mul(fleck()), licht);
+        G.stand = () => {
+            const [a, b] = [G.hoch.value.x, G.hoch.value.y],
+                h2 = a * a + (2 * a * (b - a)) / 3 + ((b - a) * (b - a)) / 5;
+            return { an: G.an.value, dJeH: 2 * G.kreis.value, hoch: [a, b], zelle: G.zelle.value, anteil: (G.dicht.value * Math.PI * h2 * G.kreis.value * G.kreis.value) / (G.zelle.value * G.zelle.value), einfall: (Math.asin(Math.max(-1, Math.min(1, zu.y))) * 180) / Math.PI }; // prettier-ignore
+        };
+        return G;
+    }
     function buehne(o) {
         const T = wurzel.THREE;
         const szene = o.szene;
@@ -3211,6 +3241,7 @@
             szene.add(sonne, sonne.target);
         }
         const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null };
+        B.gobo = goboDerSonne(T, sonne);
         // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)
         let uhr = o.uhr != null ? o.uhr : frage.has("uhr") ? frage.get("uhr") : 0.5;
         // DIE STUNDE DER ADRESSE HÄLT (huelle7 8.12., Schöpfer 7.12.: „heben wir alle aufs selbe niveau“ — dasselbe Bild zu JEDER
