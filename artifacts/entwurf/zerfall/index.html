@@ -828,6 +828,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
 const camera = new THREE.PerspectiveCamera(27, innerWidth / innerHeight, 0.05, 20);
 const KAM = { pos: new THREE.Vector3(0.05, 0.66, 0.31), ziel: new THREE.Vector3(0.01, 0.02, 0.01) };
+if (such.has('abstand')) KAM.pos.sub(KAM.ziel).multiplyScalar(parseFloat(such.get('abstand'))).add(KAM.ziel); // Adresse: Kamera-Abstand als Faktor (Nähe < 1 < Ferne)
 camera.position.copy(KAM.pos); camera.lookAt(KAM.ziel);
 
 // ---- Licht: tiefe Abendsonne durch Unterwuchs (Sonnenflecken), Himmel durch das Kronendach ----
