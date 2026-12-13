@@ -412,7 +412,31 @@ function KERN() {
             }
         return { m, w: gw, h: gh };
     };
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter }; // prettier-ignore
+    // DAS MASS DER BÜHNE (A86; Hartley & Zisserman 2004, Gl. 6.1: Bildgröße ∝ Größe / Abstand — die k-fache Kiste im k-fachen Abstand gibt
+    // dasselbe Bild; glTF 2.0: 1 Einheit = 1 m): (rein) die Kiste des MOTIVS im Entwurf gegen die des Werks → k Meter je Einheit. Markiert
+    // die Seite kein Werk, ist die Kiste der Umriss der Maske am Abstand (Breite, Höhe in der Bildebene), nie die Szene mit Kulisse;
+    // innerhalb Faktor 2 gilt 1 m = 1 m (A71: ein zu kleines Werk bleibt sichtbar zu klein), sonst steht der Entwurf in Einheiten
+    const MASS_FAKTOR = 2;
+    const buehneMass = (E, W) => {
+        const ganz = (a) => Array.isArray(a) && a.length > 1 && a.every((v) => Number.isFinite(v) && v >= 0) && Math.max(...a) > 0;
+        const u = E && Array.isArray(E.umriss) && E.umriss.length === 4 ? E.umriss : null, t = Math.tan((((E && E.fov) || 0) * Math.PI) / 360); // prettier-ignore
+        let von = null, ke = null, kw = null; // prettier-ignore
+        if (E && E.werk && ganz(E.groesse) && W && ganz(W.raum)) [von, ke, kw] = ["Werk der Seite", E.groesse, W.raum];
+        else if (u && E.abstand > 0 && t > 0 && W && ganz(W.bild)) [von, ke, kw] = ["Umriss der Maske", [(u[2] - u[0]) * 2 * E.abstand * t * (E.aspect || 1), (u[3] - u[1]) * 2 * E.abstand * t], W.bild]; // prettier-ignore
+        if (!von || !ganz(ke)) return { k: 1, einheit: false, von: null, r: null, entwurf: null, werk: null };
+        // das geometrische Mittel der Achsen (moos: Breite 0,28, Höhe 0,62 — die längste Achse allein schob die Höhe auf 25 % statt 11 %)
+        const r = Math.exp(ke.reduce((s, v, i) => s + Math.log(kw[i] / v), 0) / ke.length), einheit = !(r >= 1 / MASS_FAKTOR && r <= MASS_FAKTOR); // prettier-ignore
+        return { k: einheit ? r : 1, einheit, von, r, entwurf: ke, werk: kw };
+    };
+    // (rein) der Nerv: das Werk füllt im eingepassten Bild denselben Teil der Bildhöhe wie das Motiv im Entwurf, bis auf den Faktor des Maßes
+    const buehneMassHaelt = (a) => {
+        const s = a && a.kiste;
+        if (!s || !(s.anteilEntwurf > 0) || !(s.anteilWerk > 0)) return null;
+        const q = s.anteilWerk / s.anteilEntwurf, p = (v) => `${Math.round(v * 1000) / 10} %`.replace(".", ","); // prettier-ignore
+        if (q >= 1 / MASS_FAKTOR && q <= MASS_FAKTOR) return null;
+        return `NERV buehneMassHaelt: das Werk füllt ${p(s.anteilWerk)} der Bildhöhe, das Motiv im Entwurf ${p(s.anteilEntwurf)} — Faktor ${String(Math.round(q * 100) / 100).replace(".", ",")} jenseits ${MASS_FAKTOR} (Hartley & Zisserman 2004: Bildgröße ∝ Größe / Abstand) bei 1 E = ${String(s.k).replace(".", ",")} m — Täter K.buehneMass, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
+    };
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -643,15 +667,22 @@ async function EINPASSEN(a, K, finde) {
     // sie im Entwurf steht — um den Fuß des Werks, nie nach dem Flächenverhältnis der Masken eingepasst. Die Maske von bild.jpg nahm den
     // hellen Boden der Bühne als Gestalt (Motorrad: „1 m Entwurf = 0,29 m Werk“, das Vorderrad füllte das Bild und trug 65 % Umriss);
     // was jetzt neben dem Entwurf anders steht, IST der Unterschied der Gestalt
+    // A86: 1 m = 1 m gilt nur, wo der Entwurf in Metern steht — K.buehneMass liest die Kiste des Motivs gegen die des Werks, Abstand und
+    // Ziel gehen mit k (die Kiste des Werks in der Bildebene: Box3 auf die Achsen der Kamera gelegt)
     const BM = !!BU && BU.abstand > 0;
+    let BK = null;
     if (BM) {
-        const zl = Array.isArray(BU.ziel) ? BU.ziel : [0, 0, 0], vz = (vornAz * Math.PI) / 180; // prettier-ignore
-        const dv = new T.Vector3(zl[0] * Math.cos(vz) + zl[2] * Math.sin(vz), box.min.y + zl[1] - C.y, -zl[0] * Math.sin(vz) + zl[2] * Math.cos(vz));
         stelle(best.az, best.el, best.fov, BU.abstand, 0, 0);
         const re = new T.Vector3(1, 0, 0).applyQuaternion(kam.quaternion), ob = new T.Vector3(0, 1, 0).applyQuaternion(kam.quaternion), vor = new T.Vector3(0, 0, -1).applyQuaternion(kam.quaternion); // prettier-ignore
+        const quer = (v) => Math.abs(v.x) * gr.x + Math.abs(v.y) * gr.y + Math.abs(v.z) * gr.z;
+        BK = K.buehneMass({ werk: BU.werk, groesse: BU.groesse, umriss: BU.umriss, abstand: BU.abstand, fov: BU.fov, aspect: BU.aspect }, { raum: [gr.x, gr.y, gr.z], bild: [quer(re), quer(ob)] }); // prettier-ignore
+        const k = BK.k, zl = (Array.isArray(BU.ziel) ? BU.ziel : [0, 0, 0]).map((v) => v * k), vz = (vornAz * Math.PI) / 180; // prettier-ignore
+        const dv = new T.Vector3(zl[0] * Math.cos(vz) + zl[2] * Math.sin(vz), box.min.y + zl[1] - C.y, -zl[0] * Math.sin(vz) + zl[2] * Math.cos(vz));
         sx = dv.dot(re);
         sy = dv.dot(ob);
-        d = BU.abstand - dv.dot(vor);
+        d = BU.abstand * k - dv.dot(vor);
+        const u = Array.isArray(BU.umriss) && BU.umriss.length === 4 ? BU.umriss : null;
+        Object.assign(BK, { anteilWerk: d > 0 ? quer(ob) / (2 * d * Math.tan((best.fov * Math.PI) / 360)) : null, anteilEntwurf: u ? u[3] - u[1] : null }); // prettier-ignore
     }
     for (let n = 0; n < (G || BM ? 0 : 3); n++) {
         pose = stelle(best.az, best.el, best.fov, d, sx, sy);
@@ -741,7 +772,7 @@ async function EINPASSEN(a, K, finde) {
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
         // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
-        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BU.abstand > 0 ? +(d / BU.abstand).toFixed(3) : null, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
         seite,
         // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
         // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
@@ -1004,7 +1035,7 @@ function zeile(r) {
     const f = r.farbe || {};
     return [
         `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
-        `1 SICHT ${r.ausEntwurf ? `aus dem Entwurf ${r.ausEntwurf.gegenstand}` : r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})${r.ausEntwurf && r.ausEntwurf.mass ? ` · Maß 1 m Entwurf = ${z(r.ausEntwurf.mass)} m Werk` : ""}`, // prettier-ignore
+        `1 SICHT ${r.ausEntwurf ? `aus dem Entwurf ${r.ausEntwurf.gegenstand}` : r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})${r.ausEntwurf && r.ausEntwurf.mass ? ` · ${massZeile(r.ausEntwurf.kiste)}` : ""}`, // prettier-ignore
         ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)${glieder(r)}`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
@@ -1035,6 +1066,13 @@ function lichtZeile(r) {
     const S = L.seite;
     const seite = S ? ` · LICHT-SEITE ${S.anteil == null ? "—" : `${Math.round(S.anteil * 100)} %`} der ${S.n} Ecken zur Kamera beschienen (N·L ${z(S.nl)}; ${S.von} ${z(S.az)}°/${z(S.el)}° zur Kamera, Soll |Δaz| ≤ ${LICHT_AZ_TOL}°)` : ""; // prettier-ignore
     return `${blick} · ${wer} az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} → Bühne Sonne ${z(L.sonne.az)}°/${z(L.sonne.el)}° zur Kamera (Uhr ${z(L.uhr)}${L.ueberMittag ? `, ÜBER dem Mittag der Bahn ${z(L.mittagHoehe)}°` : ""}${L.wetter ? `, Wetter ${L.wetter}` : ""}), Werk und Kamera um ${z(L.dreh)}° gedreht · ΔE00 unter dem Licht der Bühne ${fb.gesamt == null ? "—" : z(fb.gesamt)} (L* ${z(fb.werkL)}) → unter dem der Referenz ${z(r.farbe.gesamt)} (L* ${z(r.farbe.werkL)})${d == null ? "" : ` — das Licht trug ${z(d)}`}${seite}`; // prettier-ignore
+}
+// A86 (rein) die Zeile des Maßes: Kiste gegen Kiste, nie Abstand gegen Abstand — K.buehneMass → „Maß Kiste Entwurf … gegen Werk …“
+function massZeile(s) {
+    const z = (v) => String(v).replace(".", ","), k3 = (a) => a.map(z).join(" × "); // prettier-ignore
+    if (!s || !s.von) return "Maß ohne Kiste des Motivs (keine Maske, kein Werk der Seite): 1 m Entwurf = 1 m Werk";
+    const kiste = `Maß Kiste ${s.von === "Umriss der Maske" ? "der Maske" : "des Werks der Seite"} ${k3(s.entwurf)} E gegen Werk ${k3(s.werk)} m`;
+    return s.einheit ? `${kiste}: der Entwurf steht in Einheiten: 1 E = ${z(s.k)} m` : `${kiste} (Faktor ${z(s.r)}, innerhalb 2): 1 m Entwurf = 1 m Werk`;
 }
 // DER NERV DER LICHT-SEITE (rein, O(1) auf Werten, die BUEHNE_LICHT ohnehin rechnet): das Licht, das den Schatten wirft, steht zur
 // Kamera, wie das Soll (Entwurf oder Pose der Referenz) es nennt — Koenderink, van Doorn & Pont 2003 (JOSA A 20:987): der Mensch liest
@@ -1669,6 +1707,19 @@ return __r;`; // prettier-ignore
 // Maß ohne Namen fällt
 function selbsttest() {
     const K = KERN(), f = []; // prettier-ignore
+    // A86 das Maß der Bühne an den Zahlen von moos (Maske 0,453 × 0,113 des Bilds bei 4,96 E, fov 34°) und motorrad (Werk der Seite):
+    // die Mutante „immer Meter“ reißt an Faktor 30, die Mutante „immer einpassen“ am Motorrad von halber Größe
+    const mE = { werk: false, umriss: [0.216, 0.445, 0.669, 0.558], abstand: 4.9644, fov: 34, aspect: 1.0526 }, mK = K.buehneMass(mE, { bild: [1, 1] }).entwurf; // prettier-ignore
+    const bm = (r) => K.buehneMass(mE, { bild: mK.map((v) => v * r) }), mo = K.buehneMass({ werk: true, groesse: [2.13, 1.3, 0.54] }, { raum: [1.065, 0.65, 0.27] }); // prettier-ignore
+    if (!mK || Math.abs(mK[0] - 1.447) > 0.01 || Math.abs(mK[1] - 0.343) > 0.01) f.push(`A86 die Kiste der Maske von moos ${mK} statt 1,447 × 0,343 E`);
+    if (bm(1).k !== 1 || bm(1).einheit) f.push("A86 gleich groß: das Maß ist nicht 1 m = 1 m");
+    if (!bm(1 / 30).einheit || Math.abs(bm(1 / 30).k - 1 / 30) > 1e-6) f.push(`A86 Faktor 30 kleiner: k ${bm(1 / 30).k} statt 0,0333 (die Mutante „immer Meter“)`);
+    if (!bm(30).einheit || Math.abs(bm(30).k - 30) > 1e-6) f.push(`A86 Faktor 30 größer: k ${bm(30).k} statt 30`);
+    if (K.buehneMass({ werk: false, abstand: 5, fov: 34 }, { bild: [1, 1] }).von !== null || K.buehneMass(null, null).k !== 1) f.push("A86 ohne Kiste: das Maß erfindet eine Kiste");
+    if (mo.k !== 1 || mo.von !== "Werk der Seite") f.push(`A86 Motorrad halber Größe: k ${mo.k} statt 1 (die Mutante „immer einpassen“)`);
+    if (K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.11, anteilEntwurf: 0.113 } }) !== null) f.push("A86 der Nerv buehneMassHaelt feuert im Band");
+    if (!/Faktor 0,27 jenseits 2/.test(K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.03, anteilEntwurf: 0.113 } }) || "")) f.push("A86 der Nerv buehneMassHaelt schweigt bei 3 % gegen 11,3 % der Bildhöhe");
+    if (!/Kiste der Maske 1,45 × 0,343 E gegen Werk .*1 E = 0,0333 m/.test(massZeile({ ...bm(1 / 30), k: 0.0333, entwurf: [1.45, 0.343], werk: [0.0482, 0.0114] }))) f.push("A86 die Zeile des Maßes nennt nicht Kiste gegen Kiste");
     const d = K.de00([50, 2.6772, -79.7751], [50, 0, -82.7485]);
     if (Math.abs(d - 2.0425) > 1e-3) f.push(`ΔE00 Paar 1: ${d.toFixed(4)} statt 2,0425`);
     const w = 120, h = 90, px = new Uint8ClampedArray(w * h * 4); // prettier-ignore
@@ -1788,4 +1839,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
