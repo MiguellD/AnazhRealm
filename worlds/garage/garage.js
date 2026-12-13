@@ -906,7 +906,9 @@ function entwurfZeigen(g){const e=VC.ENTWURF[g];ENTW_G=g;
   return import('./'+e.buehne.split('/').pop()).then(m=>m.buehne({renderer:R,kern:VC[e.ns],suche:''})).then(f=>{if(ENTW_G===g){ENTW=f;window.__g=entwurfWerk(f.werk);_wecke();_kamAlt=null;}});}
 // das Werk des Entwurfs ist, was seine Seite Werk nennt (userData.werk === true, mit seiner Schauseite userData.schau) — der Bogen der
 // Werkbank misst Kiste, Umriss und Farbe an ihm (referenz-bogen WERK_FINDEN: window.__g vor der Szene der Bühne, die den Wagen trägt)
-function entwurfWerk(s){let w=null;s.traverse(o=>{if(!w&&o!==s&&o.userData&&o.userData.werk===true)w=o;});return w||s;}
+// Schilder und Lehren (Sprites, Linien) sind Werkzeug der Seite, nicht Werk: das Foto zeigt sie nie, die Kiste des Werks (Box3 zählt
+// auch Unsichtbares) bliese ein Schild von 0,34 E Höhe auf 5,8 m Länge — sie fallen aus dem Werk, einmal, beim Einzug
+function entwurfWerk(s){let w=null;s.traverse(o=>{if(!w&&o!==s&&o.userData&&o.userData.werk===true)w=o;});w=w||s;const weg=[];w.traverse(o=>{if(o.isSprite||o.isLine)weg.push(o);});for(const o of weg)o.removeFromParent();return w;}
 // DIE BÜHNE DER WELT steht, sobald ihr Licht liegt (`BUEHNE.steht`: Renderer, Tafeln, Umgebung, Sonne, Belichtung); ein Bruch
 // bricht laut (kein Bild unter einem anderen Licht). Ihre Zeile (Früh · Mittag · Spät · Nackt) steht im Werkzeug.
 sonneUeber(0,0,0);BUEHNE.steht.then(()=>{_wecke();_kamAlt=null;});
