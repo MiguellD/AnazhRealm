@@ -507,7 +507,7 @@ function ortFinde(wo, o = {}) {
     const root = o.root || path.join(__dirname, "..", "..");
     const t0 = Date.now();
     const m = /^(steil|lager|eis|see|bucht)(?::(\d+(?:[.,]\d+)?))?$/.exec(String(wo || "").trim());
-    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-4> · eis:<m> · bucht:<m Hub> · see`);
+    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see`);
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
     if (art !== "see" && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
@@ -517,7 +517,9 @@ function ortFinde(wo, o = {}) {
     else if (art === "see") f = seeFinde(k, such);
     else if (art === "bucht") f = buchtFinde(k, N, such);
     else if (art === "lager") {
-        if (!Number.isInteger(N) || N < 1 || N > 7) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist 1 Linse · 2 Gang · 3 Lager · 4 Schliere · 5 Porphyr-Hut · 6 Flöz · 7 Skarn (planet-core LAGER_SETTING fels)`);
+        // die Arten aus planet-core LAGER_SETTING `fels` (eine Quelle: B20 fügte 5–7 an, die Hand-Zahl 4 machte die Absage vakuös)
+        const arten = k.P.LAGER_SETTING.slice().sort((a, b) => a.fels - b.fels);
+        if (!Number.isInteger(N) || !arten.some((s) => s.fels === N)) throw new Absage(`ort --wo ${wo}: unerfüllbar — die Lager-Art ist ${arten.map((s) => `${s.fels} ${s.form}`).join(" · ")} (planet-core LAGER_SETTING fels)`);
         f = lagerFinde(k, N);
     } else f = eisFinde(k, N);
     if (!f) throw new Absage(`ort --wo ${wo}: unerfüllbar — kein Ort ${art === "lager" || art === "eis" ? `bis ${SUCHE.kugelBis}° um den Anker` : `von ${such.ab} bis ${such.bis} m um die Heimat`}`);
@@ -562,7 +564,8 @@ function ortBefehl(argv, { selbsttestEnde }) {
             ss = false;
         }
         if (!sf || !ss) fehler.push(`der Nerv sichtHaelt: provoziert ${sf ? "feuert" : "still"} · unberührt ${ss ? "still" : "feuert"}`);
-        for (const wo of ["steil:5000", "lager:7", "steil", "fels:3", "bucht:50"]) {
+        const keinLager = `lager:${Math.max(...kerne(path.join(__dirname, "..", "..")).P.LAGER_SETTING.map((s) => s.fels)) + 1}`;
+        for (const wo of ["steil:5000", keinLager, "steil", "fels:3", "bucht:50"]) {
             try {
                 ortFinde(wo, wo === "steil:5000" ? { bis: 600 } : {});
                 fehler.push(`${wo}: druckt einen Ort statt einer Absage`);
@@ -587,7 +590,7 @@ function ortBefehl(argv, { selbsttestEnde }) {
         return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
-    if (!wo) throw new Absage("ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-4|eis:m|bucht:m|see> [--ab m] [--bis m]");
+    if (!wo) throw new Absage("ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-7|eis:m|bucht:m|see> [--ab m] [--bis m]");
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
     console.log(`Welt ${r.welt} · Pose ${r.pose}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
