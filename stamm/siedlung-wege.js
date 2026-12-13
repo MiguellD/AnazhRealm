@@ -2003,12 +2003,14 @@ class AnazhRealm_siedlung_wege {
         const K = AnazhRealm.LAVA_KRUSTE;
         const f2 = AnazhRealm.TERRAIN_BUMP.freq2;
         const n2 = this._mikroFestProbe(_T, _T.positionWorld, f2);
+        // DAS FEINE NETZ der jungen Haut (Bai & Pollard 2000: Plattenmaß ≈ 5·C; Hon 1994 C = 0,0779 m·√(t/h) → 3,7 cm bei 32 s)
+        const n3 = this._mikroFestProbe(_T, _T.positionWorld, f2 * K.netz);
         // die Zahlen kurz (die kürzeste desselben f32): jedes Zeichen des Boden-Programms zählt (`S0_ZEICHEN`)
         const k7 = AnazhRealm._f32;
         const fn =
             this._lavaKrusteFn ||
             (this._lavaKrusteFn = _T
-                .Fn(([s, r, w, L, xz]) => {
+                .Fn(([s, r, w, L, xz, r3]) => {
                     const n = s.add(r.x.mul(K.rissAnteil));
                     const c = n.abs();
                     const aa = _T.fwidth(c);
@@ -2025,7 +2027,11 @@ class AnazhRealm_siedlung_wege {
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
                     const o = wr.mul(K.offen).mul(rand);
                     const cf = r.x.abs();
-                    const riss = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
+                    const riss0 = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
+                    // das feine Netz öffnet mit der Hitze der Haut (w) und schließt, wenn sein Pixel die Zelle nicht trägt
+                    const c3 = r3.x.abs();
+                    const a3 = _T.fwidth(c3);
+                    const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), w.mul(K.offen * K.netzOffen).add(a3), c3)).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
@@ -2075,9 +2081,10 @@ class AnazhRealm_siedlung_wege {
                         { name: "w", type: "float" },
                         { name: "L", type: "float" },
                         { name: "xz", type: "vec2" },
+                        { name: "r3", type: "vec3" },
                     ],
                 }));
-        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz);
+        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, n3);
         const b = AnazhRealm.BODEN_FARBE.kruste.map(k7);
         return {
             farbe: _T.vec3(b[0], b[1], b[2]).mul(q.x),
@@ -5334,6 +5341,8 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     relief: 0.06,
     streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·r.x (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
     rissK: 1140 + 273.15, // das Innere, das der Riss zeigt (K): Helz & Thornber 1987, Kilauea-Schmelze 1140 °C
+    netz: 10, // das feine Netz: freq2 · 10 = 27 /m → 3,7 cm = 5·C(32 s) (Bai & Pollard 2000; Hon 1994)
+    netzOffen: 0.6, // seine Fuge, Anteil der Schollen-Fuge (offen)
 });
 // DER NERV DES RISSES (rein, O(1)): der Riss zeigt die Schmelze — nie kälter als die Basis der Kruste (Hon 1994: 1070 °C), nie
 // heißer als der Ausbruch (`_lavaSpanne` t0); Rückgabe der Bruch als Satz oder null.

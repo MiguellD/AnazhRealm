@@ -488,18 +488,9 @@
             STUDIO.szene.remove(o);
             o.geometry.dispose();
         }
-        // (C8) der Zeh knospt an der FRONT des Gusses (Hon 1994): von der Mitte gegen −z, bis seine Stirn 5 cm hinter dem Rand der
-        // Narbe steht (q/|∇q|, derselbe Weg, den `_lavaFlaeche` dem Alter und der Hulme-Dicke der Haut reicht) — der ganze Körper
-        // liegt auf seiner eigenen Decke, seine Haut ist jung, der Elternstrom dahinter alt
-        const narbe = wirt._brandNarbeFn(zelle);
-        const weg = (x, z) => {
-            const n = narbe(x, z), q = (dx, dz) => (narbe(x + dx, z + dz) || { q: -1 }).q;
-            const g = Math.hypot(q(0.5, 0) - q(-0.5, 0), q(0, 0.5) - q(0, -0.5));
-            return n && g > 1e-6 ? Math.max(0, n.q) / g : n ? Infinity : -1;
-        };
-        let zz = LAVA_ORT.z;
-        while (zz > LAVA_ORT.z - 16 && weg(LAVA_ORT.x, zz) > LAVA_ZEH_HALB + 0.05) zz -= 0.05;
-        const ZEH = [LAVA_ORT.x, zz];
+        // (C8) der Zeh liegt in der Mitte des Gusses, auf voller Decke: am Rand der Narbe schließt `rand` (LAVA_KRUSTE.randDicke)
+        // Riss und Glut — dort stand er dunkel (L* 27 gegen 52 im Foto, STOFF ohne Träger)
+        const ZEH = [LAVA_ORT.x, LAVA_ORT.z];
         const fleck = feld(wirt, ZEH, LAVA_ZEH_HALB, 72);
         fleck.name = "boden-lava";
         fleck.position.y = 0.004;
