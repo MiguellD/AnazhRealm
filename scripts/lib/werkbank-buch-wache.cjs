@@ -23,7 +23,7 @@ async function buchWache() {
     const ort = { tuer: +(klonWert("werkbank.welt") || PORT), kopf: "" };
     const blaetter = new Map(); // Arbeiter → { key, data }: die letzte Vorschau je Arbeiter, gesendet bei Änderung und beim Beitritt
     let malt = Promise.resolve();
-    const verkleinere = async (name, bild, key) => {
+    const verkleinere = async (name, bild, key, geraet) => {
         const t0 = Date.now();
         // die Platzhalter vor den Bytes (ein Base64 kann „GRENZE“ tragen). SCHWARZ heißt: ≥ WERK.schwarz.anteil der Fläche dunkler als
         // WERK.schwarz.luma — ein Blatt trägt Kopf- und Fußzeilen in Schrift, und die leere Leinwand eines Studios ist dunkelgrau (Luma ≈ 20),
@@ -32,7 +32,7 @@ async function buchWache() {
         const code = WERK_VORSCHAU.replace("GRENZE", String(WERK.vorschauB)).replace("BLICK_MAX", String(WERK.schwarz.luma)).replace("SCHWARZ_ANTEIL", String(WERK.schwarz.anteil)).replace("B64", JSON.stringify(fs.readFileSync(bild.pfad).toString("base64"))); // prettier-ignore
         const v = (await werkbankRuf(ort.tuer, "/lesen", { code, name: "werk-vorschau" })).ergebnis;
         if (!v || typeof v.b64 !== "string") throw new Error("die Seite kodierte keine Vorschau");
-        const data = JSON.stringify({ type: "werk-blatt", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), name, sum: require("crypto").createHash("sha1").update(key).digest("hex").slice(0, 12), um: bild.um, w: v.w, h: v.h, schwarz: v.schwarz === true, b64: v.b64 }); // prettier-ignore
+        const data = JSON.stringify({ type: "werk-blatt", pv: WERK.pv, geraet: geraet || require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), name, sum: require("crypto").createHash("sha1").update(key).digest("hex").slice(0, 12), um: bild.um, w: v.w, h: v.h, schwarz: v.schwarz === true, b64: v.b64 }); // prettier-ignore
         if (data.length > WERK.groesse) return sag(`Vorschau ${name}: ${data.length} B über dem Umschlag — sie bleibt am Gerät`);
         const B = blaetter.get(name);
         if (!B || B.key !== key) return;
@@ -41,12 +41,14 @@ async function buchWache() {
         sag(`Vorschau ${name}: ${(v.bytes / 1024).toFixed(1)} KiB · ${v.w}×${v.h} · ${Date.now() - t0} ms vom Bild bis zum Raum`);
     };
     const vorschauen = (S) => {
-        for (const a of S.arbeiter) {
+        // (platz6 A124) dazu die Bäume dieses Geräts, deren Kachel als Gast an einer anderen Heim-Tür steht (`S.fern`): ihr Bild reist
+        // unter dem Gerät der Kachel — die Kachel sucht es unter `<gerät>/<name>` (stamm/netz-p2p.js `_werkBlatt`)
+        for (const a of [...S.arbeiter, ...(S.fern || [])]) {
             if (!a.bild) continue;
             const key = `${a.bild.pfad}|${a.bild.um}|${a.bild.groesse}`;
             if (blaetter.has(a.name) && blaetter.get(a.name).key === key) continue;
             blaetter.set(a.name, { key, data: null });
-            malt = malt.then(() => verkleinere(a.name, a.bild, key)).catch((e) => sag(`Vorschau ${a.name}: ${e.message}`));
+            malt = malt.then(() => verkleinere(a.name, a.bild, key, a.geraet)).catch((e) => sag(`Vorschau ${a.name}: ${e.message}`)); // prettier-ignore
         }
     };
     const sendeBlaetter = () => {

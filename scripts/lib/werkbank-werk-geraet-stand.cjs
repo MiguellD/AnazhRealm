@@ -295,6 +295,7 @@ function werkSchlange(jetzt = Date.now(), schritte = null) {
 function werkGeraetStand(staende, je, broker, seit, ort) {
     const arbeiter = [];
     const beendet = [];
+    const fern = []; // Bäume dieses Geräts, deren Kachel an einem anderen Gerät steht → { name, geraet, bild } (nur ihr Bild reist von hier)
     for (const [pfad, s] of staende) {
         if (!s.stand) continue;
         const baum = path.basename(pfad);
@@ -323,6 +324,9 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
             const host = WL().geraetAufloesen(platz.geraet);
             if (host) {
                 platzPuls(host, platz.macher, pfad);
+                // (platz6 A124) SEIN BILD REIST UNTER DEM GERÄT SEINER KACHEL: der Baum liegt hier, die Kachel steht als Gast an der Heim-Tür —
+                // bis hier verkleinerte kein Wächter sein Studio-Bild (hier fiel er, dort fehlt der Baum), die Kachel sagte „R ohne Bild“
+                if (s.stand.bild) fern.push({ name: wer, geraet: host.replace(/[^\w.-]/g, "-").slice(0, 40), bild: s.stand.bild });
                 continue;
             }
         }
@@ -380,7 +384,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, ...(ort.last ? { last: ort.last } : {}), ...(WERKBANK_NAMEN.wacheTod() ? { tod: WERKBANK_NAMEN.wacheTod() } : {}), akt: ort.akt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange(Date.now(), ort.schritte || null) ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
+    return Object.defineProperty({ type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, ...(ort.last ? { last: ort.last } : {}), ...(WERKBANK_NAMEN.wacheTod() ? { tod: WERKBANK_NAMEN.wacheTod() } : {}), akt: ort.akt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange(Date.now(), ort.schritte || null) ? { schlange: werkSchlange() } : {}) }, "fern", { value: fern, enumerable: false }); // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
