@@ -30,11 +30,7 @@ body:hover #hud{opacity:.8}
      Kugelsternhaufen  log-normale Leuchtkraft (Harris 1991, σ≈1.3 mag)
      Feld     Tolman-Dimmung (1+z)^-4, Moffat-PSF β=3, Beugungsspikes, Lupton-asinh (2004)
    ===================================================================================== */
-const cv = document.getElementById('c');
-const gl = cv.getContext('webgl2', {antialias:false, alpha:false, preserveDrawingBuffer:true, powerPreference:'high-performance'});
-if (!gl) { document.body.textContent = 'WebGL2 fehlt.'; throw new Error('webgl2'); }
-if (!gl.getExtension('EXT_color_buffer_float')) { document.body.textContent = 'EXT_color_buffer_float fehlt.'; throw new Error('cbf'); }
-
+// KERN-ANFANG — die reinen Gesetze der Gruppe auf der CPU: in node lauffaehig, ohne DOM und ohne GL; die Felder rechnet der Shader
 /* ---------------- Physik auf der CPU: Planck × Kamera-Filter, Linien, CCM ---------------- */
 // Die Kamera ist ein Weltraumteleskop mit Breitbandfiltern wie HST/ACS F814W·F555W·F435W (I·V·B → R·G·B)
 // plus schmalem Hα-Filter F658N im Rot — so entstehen die Farbbilder, gegen die dieses Bild antritt.
@@ -92,21 +88,62 @@ const TYPES = {
 const ORDER = ['Sa', 'Sb', 'Sc', 'SBb', 'Sd', 'S0', 'E'];
 
 /* ---------------- die Szene: eine Gruppe ---------------- */
-const P = new URLSearchParams(location.search);
-const state = {
-  type: (location.hash.slice(1) in TYPES) ? location.hash.slice(1) : 'Sb',
-  inc: +(P.get('inc') || 61), pa: +(P.get('pa') || -28),
-  rot: 0, spin: false, frame: 0, maxFrames: +(P.get('n') || 160),
-};
+const GRUPPE = { type: 'Sb', inc: 61, pa: -28 };
 // Drei raymarschierte Scheiben (Haupt, Kante, Balken) + analytische Elliptische + Feld.
-function galaxies() {
+function galaxiesOf(s) {
   return [
-    {key:'main', t:Object.assign({}, TYPES[state.type]), pos:[-5.5, 1.0, 0], inc:state.inc, pa:state.pa, half:18, L:1.0, seed:7, map:2048},
+    {key:'main', t:Object.assign({}, TYPES[s.type]), pos:[-5.5, 1.0, 0], inc:s.inc, pa:s.pa, half:18, L:1.0, seed:7, map:2048},
     {key:'edge', t:Object.assign({}, TYPES.Sb, {Rd:1.15, zO:.30, zY:.09, zD:.06, BT:.16, Re:.55, pitch:11, tau:4.5, gas:.45}), pos:[14.9, -8.7, -40], inc:87.6, pa:-14, half:6.4, L:.13, seed:31, map:512},
     {key:'bar',  t:Object.assign({}, TYPES.SBb, {Rd:1.25, barL:1.7, Re:.33, zO:.25, zY:.08, zD:.05, pitch:17, gas:1.0}), pos:[-16.5, -11.8, -60], inc:38, pa:64, half:6.8, L:.20, seed:53, map:512},
   ];
 }
 const ELLIPTICAL = {pos:[20.0, 9.4], Re:1.9, n:4.0, q:.80, pa:34, L:.55};
+// Amplituden je Scheibe: Scheibe exp(-R/Rd) sech^2(z/zO) (Freeman 1970), Bulge Sersic/Prugniel-Simien, Staub tau/(2 zD)
+function amplituden(g, naehe) {
+  const t = g.t;
+  const Ld = 2 * Math.PI * t.Rd * t.Rd * 2 * t.zO;             // ∫ exp(-R/Rd) sech²(z/zO) dV
+  const Lb = bulgeUnit(t.n, t.Re, t.q);
+  g.diskA = t.BT >= .999 ? 0 : g.L * (1 - t.BT) / Ld * 60;
+  g.bulgeA = g.L * t.BT / Lb * 60;
+  g.H = Math.min(g.half, Math.max(6 * t.zO, (t.BT > .9 ? 4.5 : 3.2) * t.Re * t.q));
+  g.sig = t.tau / (2 * t.zD) * 2.5;
+  g.N = Math.max(8, Math.round((g.key === 'main' ? 120 : 64) * naehe));   // Marsch-Schritte je Strahl
+  return g;
+}
+// Roberts & Haynes 1994: B-V je Hubble-Typ Sb 0.6-0.8; Osterbrock & Ferland 2006: Halpha/Hbeta = 2.86 (Case B)
+const PARAMETER = [
+  { name: 'inc', wert: GRUPPE.inc, bereich: [0, 90], quelle: 'Neigung der Hauptscheibe [deg]' },
+  { name: 'pa', wert: GRUPPE.pa, bereich: [-90, 90], quelle: 'Positionswinkel der Hauptscheibe [deg]' },
+];
+function derive(p) {
+  Object.assign(GRUPPE, p);
+  const t = TYPES[GRUPPE.type];
+  return { typ: GRUPPE.type, cO: bbRGB(bvT(t.BVo)), cY: bbRGB(bvT(t.BVy)), cB: bbRGB(bvT(t.BVb)), cH: hiiRGB().map(v => v * .55), ext: EXT };
+}
+function build(p, naehe = 1) {
+  derive(p);
+  return { galaxien: galaxiesOf(GRUPPE).map(g => amplituden(g, naehe)), elliptisch: ELLIPTICAL };
+}
+function lehren(p) {
+  const d = derive(p), Tsb = bvT(TYPES.Sb.BVo);
+  return [
+    { name: 'A_B/A_V', soll: [1.28, 1.40], ist: d.ext[2] / d.ext[1], quelle: 'Cardelli, Clayton & Mathis 1989, R_V = 3.1: A_B/A_V = 1.32 (440/550 nm)' },
+    { name: 'b_n bei n = 4', soll: [7.66, 7.68], ist: bN(4), quelle: 'Ciotti & Bertin 1999: b_4 = 7.669' },
+    { name: 'Farbtemperatur alte Scheibe Sb', soll: [4500, 5500], ist: Tsb, quelle: 'Ballesteros 2012, B-V 0.72' },
+    { name: 'Weisspunkt G2V', soll: [0.999, 1.001], ist: bbRGB(5772)[1], quelle: 'G2V-Stern (5772 K) ist weiss' },
+  ].map(l => ({ ...l, ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+}
+// KERN-ENDE
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {antialias:false, alpha:false, preserveDrawingBuffer:true, powerPreference:'high-performance'});
+if (!gl) { document.body.textContent = 'WebGL2 fehlt.'; throw new Error('webgl2'); }
+if (!gl.getExtension('EXT_color_buffer_float')) { document.body.textContent = 'EXT_color_buffer_float fehlt.'; throw new Error('cbf'); }
+const P = new URLSearchParams(location.search);
+const state = {
+  type: (location.hash.slice(1) in TYPES) ? location.hash.slice(1) : GRUPPE.type,
+  inc: +(P.get('inc') || GRUPPE.inc), pa: +(P.get('pa') || GRUPPE.pa),
+  rot: 0, spin: false, frame: 0, maxFrames: +(P.get('n') || 160),
+};
 
 /* ---------------- GL-Helfer ---------------- */
 function rng(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -503,18 +540,8 @@ function rotRows(incDeg, paDeg) { // Zeilen von Rw = Rz(pa)·Rx(inc)  (lokal →
 let GALS = [];
 function setupGalaxies() {
   for (const k in maps) gl.deleteTexture(maps[k]);
-  GALS = galaxies();
-  for (const g of GALS) {
-    const t = g.t;
-    maps[g.key] = buildMap(g);
-    const Ld = 2 * Math.PI * t.Rd * t.Rd * 2 * t.zO;             // ∫ exp(-R/Rd) sech²(z/zO) dV
-    const Lb = bulgeUnit(t.n, t.Re, t.q);
-    g.diskA = t.BT >= .999 ? 0 : g.L * (1 - t.BT) / Ld * 60;
-    g.bulgeA = g.L * t.BT / Lb * 60;
-    g.H = Math.min(g.half, Math.max(6 * t.zO, (t.BT > .9 ? 4.5 : 3.2) * t.Re * t.q));
-    g.sig = t.tau / (2 * t.zD) * 2.5;
-    g.N = g.key === 'main' ? 120 : 64;
-  }
+  GALS = build(state, 1).galaxien;
+  for (const g of GALS) maps[g.key] = buildMap(g);
 }
 function setGalUniforms() {
   const u = sceneP.u;
