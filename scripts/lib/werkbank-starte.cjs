@@ -4342,7 +4342,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             aus.rahmen = { ...werkImRahmen(D.pose, D.aspect || 16 / 9), kiste: D.kiste };
                             const br = werkBuehneHaelt(D.pose, dingZiel.buehne, D.skala || 1, D.aspect || 16 / 9);
                             if (br) (aus.nerv = br), console.log(`[schau] NERV werkBuehneHaelt: ${br.vorher} → ${br.jetzt} (${br.schwelle}) · Täter ${br.taeter}`); // prettier-ignore
-                            // DER NERV DES STANDS (A81): der Fuß des Spielers, wie die Welt ihn nach der Ankunft trägt, steht nie im Bildwinkel
+                        }
+                        // DER NERV DES STANDS (A81; A114: jedes Ding, an dessen Stand der Spieler tritt — der Leichnam trägt keine Bühnen-Datei,
+                        // sein Spieler stand bis 13.12. auf ihm): der Fuß des Spielers, wie die Welt ihn nach der Ankunft trägt, steht nie im Bildwinkel
+                        if (D && D.immerNah && D.pose && D.stand) {
                             const fuss = await page.evaluate(() => { const q = typeof st !== "undefined" && st && st.playerMesh; return q ? [q.position.x, q.position.y, q.position.z] : null; }).catch(() => null); // prettier-ignore
                             aus.stand = { ...D.stand, fuss: fuss && fuss.map((q) => +q.toFixed(2)) };
                             const sp = fuss && werkSpielerHaelt(D.pose, fuss, D.aspect || 16 / 9);
