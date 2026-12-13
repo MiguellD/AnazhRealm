@@ -106,7 +106,12 @@ class AnazhRealm_stoff_instanz {
     // Das Lichtmodell des Laubs (K19): die Klasse ist die des Standard-Stoffs selbst (sein `setupLightingModel` liefert sie
     // — die Bootstrap-Brücke reicht sie nicht als THREE-Symbol), erweitert um den Durchlass und die Narbe (`_laubLichtStoff`).
     static _laubLichtModell() {
-        if (AnazhRealm._laubLichtK) return AnazhRealm._laubLichtK;
+        // das Gedächtnis der Klasse trägt seine Eingaben im Schlüssel (Satz 8): das Buch, das sie baut, und den Kern des Laubs — ein
+        // getauschtes Buch baut sie neu, nie fährt die Klasse von gestern (ohne `durch`) unter dem neuen Stoff
+        const von = AnazhRealm_stoff_instanz._laubLichtModell;
+        if (AnazhRealm._laubLichtK && AnazhRealm._laubLichtVon === von && AnazhRealm._laubLichtPC === globalThis.__phytoCore) return AnazhRealm._laubLichtK; // prettier-ignore
+        AnazhRealm._laubLichtVon = von;
+        AnazhRealm._laubLichtPC = globalThis.__phytoCore;
         const T = THREE.TSL;
         const Basis = THREE.MeshStandardNodeMaterial.prototype.setupLightingModel.call(null).constructor;
         const A = AnazhRealm._windTsl(T);
