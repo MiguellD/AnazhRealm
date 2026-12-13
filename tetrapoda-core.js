@@ -9033,11 +9033,6 @@
         }
         return aus;
     }
-    // das Netz der Venen (Entwurf: 1 − smoothstep(0,42; 0,5; |Rauschen|)), hier ein Rauschen aus Sinus-Wellen an der Ecke
-    function _kadaverVene(x, y, z) {
-        var n = 0.6 * Math.sin(x * 9.1 + Math.sin(z * 5.3) * 1.7) * Math.sin(z * 6.7 + Math.sin(y * 7.9) * 1.3);
-        return 1 - _verwGlatt(0.42, 0.5, Math.abs(n));
-    }
 
     // DAS GESETZBUCH DES ZERFALLS (D4/Leib) — der KERN des freien Entwurfs artifacts/entwurf/zerfall (index.html KERN-ANFANG … KERN-ENDE,
     // rezept.md), gezogen vom Sauger zwischen den Marken (`werkbank entwurf einbau zerfall`, scripts/lib/entwurf-saug.cjs): wortgleich,
@@ -10556,139 +10551,12 @@ return { PARAMETER, szene, klemm, glatt, mischen, norm, kreuz, skalar, zufall, s
         }).bereich;
         return b[0] + (b[1] - b[0]) * (1 - ZERFALL.glatt(0, 20, T0));
     }
-    // DER LEIB FÜR DIE WELT (der Stempel am Leichnam, stamm `_tickLeichname`): derive + baueLeib des Gesetzbuchs an der Stufe des
-    // Schirms (`schirmStufe(naehe)`, dieselbe wie build: naehe = Pixel, die der Leib füllt — die Kosten folgen der Nähe), dazu die Farbe
-    // je Ecke auf der CPU nach dem Stoff der Bühne (`leibStoff` des Entwurfs, ohne sein Rauschen): Melanin entlang des Fell-Tons in
-    // den Kleidern des Kerns (fellRot · fellGrau, Unterwolle), × 0,7; der Zustand der Haut je Ecke (zerf: Schlupf → Lederhaut, Nässe,
-    // Leder, Fraßrand), Suhlschlamm, Klaue · Rüssel · Ohr · Gewaff in ihren Tönen; dann die Verwesung (kadaverFarbe: grün über dem
-    // Bauch, Marmor der Venen, Nachdunkeln). Eier, Maden, Fliegen, Haar liegen in der Welt unter einem Pixel. → { d, leib, farbe }
-    var _ZERFALL_STOFF_TON = [null, [0.075, 0.062, 0.055], [0.1, 0.07, 0.066], [0.3, 0.25, 0.23], [0.018, 0.014, 0.012], [0.07, 0.05, 0.045]];
-    function _zfMisch(a, b, t, k) {
-        return a[k] + (b[k] - a[k]) * t;
-    }
-    function weltLeib(w, naehe) {
-        var Z = ZERFALL,
-            gl = Z.glatt,
-            d = Z.derive(kadaverParameter(w)),
-            leib = Z.baueLeib(d, Z.schirmStufe(naehe));
-        var n = leib.position.length / 3,
-            farbe = new Float32Array(n * 3),
-            c = [0, 0, 0],
-            aus = [0, 0, 0],
-            fR = d.fellRot,
-            fG = d.fellGrau;
-        // die drei Kleider (fellFarbe der Bühne): Frischling gestreift · Überläufer rotbraun (fellRot) · Adult schwarzgrau (fellGrau)
-        var kleid = function (jung, rot, grau, k) {
-            var x = _zfMisch(jung, rot, fR, k);
-            return x + (grau[k] - x) * fG;
-        };
-        var D = [0, 1, 2].map(function (k) {
-            return [
-                kleid([0.024, 0.018, 0.014], [0.03, 0.016, 0.009], [0.014, 0.012, 0.011], k),
-                kleid([0.15, 0.115, 0.082], [0.1, 0.062, 0.038], [0.052, 0.046, 0.04], k),
-                kleid([0.56, 0.49, 0.39], [0.26, 0.165, 0.1], [0.2, 0.185, 0.165], k),
-            ];
-        });
-        var SCHLAMM = [0.071, 0.058, 0.043],
-            DERMIS = [0.25, 0.19, 0.16],
-            NASS = [0.0525, 0.025, 0.016],
-            LEDER = [0.0665, 0.0458, 0.0293],
-            RAND = [0.045, 0.02, 0.012];
-        for (var i = 0; i < n; i++) {
-            var s = leib.stoff[i],
-                t = leib.ton[i],
-                o = i * 3;
-            if (s > 7.5) {
-                var zt = gl(0, 0.25, 1 - t - 0.6);
-                farbe[o] = 0.64 + (0.3 - 0.64) * zt;
-                farbe[o + 1] = 0.58 + (0.24 - 0.58) * zt;
-                farbe[o + 2] = 0.46 + (0.16 - 0.46) * zt;
-                continue;
-            }
-            var st = _ZERFALL_STOFF_TON[Math.round(s)],
-                a = gl(0, 0.45, t),
-                b = gl(0.42, 0.95, t),
-                wo = gl(0.12, 0.42, t);
-            for (var k = 0; k < 3; k++) {
-                if (st) c[k] = st[k];
-                else {
-                    var m1 = D[k][0] + (D[k][1] - D[k][0]) * a,
-                        fell = 0.7 * (m1 + (D[k][2] - m1) * b),
-                        wolle = 0.85 * _zfMisch([0.022, 0.019, 0.016], [0.08, 0.066, 0.053], wo, k);
-                    c[k] = fell + (wolle - fell) * fG * 0.85;
-                }
-            }
-            var u = leib.uv[i * 2],
-                v = leib.uv[i * 2 + 1],
-                du = (u - 0.4) / 0.2,
-                bauch = gl(0.45, 0.85, v) * Math.exp(-du * du),
-                vene = _kadaverVene(u * 4, v * 2.6, u * 2.6);
-            var schl = s < 2.5 ? leib.schlamm[i] : 0;
-            if (schl > 0) {
-                kadaverFarbe(d, bauch, vene, SCHLAMM, aus);
-                for (k = 0; k < 3; k++) c[k] += (aus[k] - c[k]) * schl;
-            }
-            kadaverFarbe(d, bauch, vene, c, aus);
-            var zx = leib.zerf[i * 4],
-                zy = leib.zerf[i * 4 + 1],
-                zz = leib.zerf[i * 4 + 2],
-                zw = gl(0.25, 0.85, leib.zerf[i * 4 + 3]) * 0.9,
-                hell = gl(0.62, 0.9, t) * 0.35;
-            if (zx > 0) kadaverFarbe(d, bauch, vene, DERMIS, c);
-            for (k = 0; k < 3; k++) {
-                var x = aus[k] + (c[k] - aus[k]) * (zx > 0 ? zx : 0);
-                x += (NASS[k] - x) * zz * 0.85;
-                x += (LEDER[k] + (x * 0.55 - LEDER[k]) * hell - x) * zy * 0.92;
-                farbe[o + k] = x + (RAND[k] - x) * zw;
-            }
-        }
-        // DAS GERIPPE (baueGerippe des Kerns, eigene Schicht ab dem Fraß an den Knochen) liegt im selben Netz: Knochen nach dem Stoff der
-        // Bühne (`knochenStoff`): fettig gelbbraun → UV-gebleicht (zerf.y), bodenseitig gebräunt, Gewebereste (zerf.x), Moos oben
-        // (zerf.w), Rippenknorpel, Zahn; hohl (ton) dunkelt die Markhöhle.
-        var kn = Z.baueGerippe(d, Z.schirmStufe(naehe));
-        if (!kn || !kn.index.length) return { d: d, leib: leib, farbe: farbe };
-        var nk = kn.position.length / 3,
-            fk = new Float32Array(nk * 3);
-        for (i = 0; i < nk; i++) {
-            var ks = kn.stoff[i],
-                kx = kn.zerf[i * 4],
-                ky = kn.zerf[i * 4 + 1],
-                kw = kn.zerf[i * 4 + 3],
-                ny = kn.normal[i * 3 + 1],
-                hohl = 1 - kn.ton[i] * 0.88;
-            for (k = 0; k < 3; k++) {
-                var y;
-                if (ks > 8.5) y = _zfMisch([0.5, 0.52, 0.5], [0.3, 0.22, 0.14], Math.max(ky, kx * 0.6), k);
-                else if (ks > 7.5) y = [0.66, 0.6, 0.47][k] * 0.975;
-                else {
-                    y = _zfMisch([0.17, 0.125, 0.075], [0.62, 0.6, 0.55], ky, k) * 0.925;
-                    y += ([0.22, 0.15, 0.09][k] - y) * Math.min(1, Math.max(0, 0.3 - ny)) * (1 - ky * 0.5) * 0.8;
-                    y += ([0.09, 0.04, 0.024][k] - y) * gl(0.4, 0.75, kx);
-                    y += ([0.06, 0.1, 0.025][k] - y) * kw * gl(0.15, 0.7, ny);
-                }
-                fk[i * 3 + k] = y * hohl;
-            }
-        }
-        // EIN Netz: Leib und Gerippe hintereinander (die Welt zeichnet ihn als einen Leib mit Eckfarben)
-        var P = new Float32Array(leib.position.length + kn.position.length),
-            N = new Float32Array(P.length),
-            I = new Uint32Array(leib.index.length + kn.index.length),
-            C = new Float32Array(P.length);
-        P.set(leib.position);
-        P.set(kn.position, leib.position.length);
-        N.set(leib.normal);
-        N.set(kn.normal, leib.normal.length);
-        C.set(farbe);
-        C.set(fk, farbe.length);
-        I.set(leib.index);
-        for (i = 0; i < kn.index.length; i++) I[leib.index.length + i] = kn.index[i] + n;
-        return { d: d, leib: { position: P, normal: N, index: I, dreiecke: I.length / 3, haut: leib, gerippe: kn }, farbe: C };
-    }
+    // DER LEIB DER WELT ist der Bauer des Entwurfs (worlds/tetrapoda/entwurf-zerfall.js `bauer`, stamm `_kadaverLeib`): dieselbe
+    // Bühne wie im Studio, mit kadaverParameter als wirt.p und der Nähe des Auges — kein zweiter Leib, keine CPU-Palette daneben.
     ZERFALL.WELT_EINGANG = ZERFALL_WELT_EINGANG;
     ZERFALL.zerfallGattung = zerfallGattung;
     ZERFALL.kadaverParameter = kadaverParameter;
     ZERFALL.haarDichteWaerme = haarDichteWaerme;
-    ZERFALL.weltLeib = weltLeib;
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
     root.__tetrapodaCore = {
