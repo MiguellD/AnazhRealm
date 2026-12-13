@@ -2129,7 +2129,7 @@ async function referenzBefehl(argv, ctx) {
             }
             Object.assign(e, { sha256: h.sha, m: U.m.map((v) => v.map((x) => Math.round(x * 1e4) / 1e4)) });
             e.amRahmen = Math.round(1000 * U.amRahmen) / 1000;
-            zeilen.push(`  ${tafel.length + 1} ${datei.slice(0, 40)} · ${e.jahr} ${e.bauart} ${e.rolle} · Rahmen ${e.rahmen.join(",")} · Maske am Rahmen ${Math.round(100 * U.amRahmen)} %${U.amRahmen > S.EPOCHE_MASKE_MAX ? " KEIN UMRISS (der Rahmen, nicht das Fahrzeug)" : ""} · L/H ${Math.exp(U.m[0][0]).toFixed(2)}`); // prettier-ignore
+            zeilen.push(`  ${tafel.length + 1} ${datei.slice(0, 40)} · ${e.jahr} ${e.bauart} ${e.rolle} · Rahmen ${e.rahmen.join(",")} · Maske am Rahmen ${Math.round(100 * U.amRahmen)} %${U.amRahmen > S.EPOCHE_MASKE_MAX ? " KEIN UMRISS (der Rahmen, nicht das Fahrzeug)" : U.amRahmen < S.EPOCHE_MASKE_MIN ? " KEIN UMRISS (Speichen oder Schatten, nicht das Fahrzeug)" : ""} · L/H ${Math.exp(U.m[0][0]).toFixed(2)}`); // prettier-ignore
             tafel.push({ bild: B, himmel: U.maske });
         }
         const sortiert = Object.fromEntries(Object.entries(G).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
