@@ -307,12 +307,25 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
   // die Krone ist durchbrochen (hole = vn3(P·4,3) + ½ vn3(P·11) < 0,42 fällt), ihre Normale zittert je Blattbüschel (N + (vn3(P·6,5) − ½)·1,8),
   // die Albedo fleckt (0,6 + 0,8 vn3(P·13)) und die Sonne scheint durch (0,45 · ((V·−L)·½ + ½)³) — P im Rahmen der Kreuzung (der
   // Entwurf: Meter seiner Welt), die Sonne die der Bühne. Das Licht, der Schatten und die Luft sind die der Welt.
-  function laub() {
-    var L = V.TSL, So = STUDIO.buehne.sonne;
+  var _vn3 = null;
+  function vn3Knoten() { // vn3 des Entwurfs (h31 Dave Hoskins) als Knoten
+    if (_vn3) return _vn3; var L = V.TSL;
     var h31 = L.Fn(function (a) { var p = L.fract(a[0].mul(L.vec3(0.1031, 0.103, 0.0973))).toVar(); p.addAssign(L.dot(p, p.yxz.add(33.33))); return L.fract(p.x.add(p.y).mul(p.z)); });
-    var vn3 = L.Fn(function (a) { var p = a[0], i = L.floor(p).toVar(), f = L.fract(p).toVar(); f.assign(f.mul(f).mul(L.float(3).sub(f.mul(2))));
+    return (_vn3 = L.Fn(function (a) { var p = a[0], i = L.floor(p).toVar(), f = L.fract(p).toVar(); f.assign(f.mul(f).mul(L.float(3).sub(f.mul(2))));
       var c = function (x, y, z) { return h31(i.add(L.vec3(x, y, z))); };
-      return L.mix(L.mix(L.mix(c(0, 0, 0), c(1, 0, 0), f.x), L.mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), L.mix(L.mix(c(0, 0, 1), c(1, 0, 1), f.x), L.mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z); });
+      return L.mix(L.mix(L.mix(c(0, 0, 0), c(1, 0, 0), f.x), L.mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y), L.mix(L.mix(c(0, 0, 1), c(1, 0, 1), f.x), L.mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z); }));
+  }
+  // der Stoff des Leibs (FS_PERSON / VS_PERSON des Entwurfs): die Albedo × (0,88 + 0,24 vn3(P·38)) (das Gewebe), × vAO = mix(0,42; 1;
+  // smoothstep(0; 1,1; y über dem Grund)) (der Schatten der Menge an den Beinen), Rumpf und Becken × 0,95 — die Farbe trägt die Instanz
+  function leibStoff(rauh, teil, grundY) {
+    var L = V.TSL, vn3 = vn3Knoten(), y = L.positionWorld.y.sub(grundY);
+    var ao = L.mix(L.float(0.42), L.float(1), L.smoothstep(0, 1.1, y)).mul(teil === 'rumpf' || teil === 'becken' ? 0.95 : 1);
+    var m = new V.MeshStandardNodeMaterial({ roughness: rauh, metalness: 0, side: V.DoubleSide });
+    m.colorNode = L.vec4(L.vec3(vn3(L.positionWorld.mul(38)).mul(0.24).add(0.88).mul(ao)), 1);
+    return m;
+  }
+  function laub() {
+    var L = V.TSL, So = STUDIO.buehne.sonne, vn3 = vn3Knoten();
     var P = L.positionLocal;
     var m = new V.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
     m.opacityNode = vn3(P.mul(4.3)).add(vn3(P.mul(11)).mul(0.5)); m.alphaTest = 0.42; // if (hole < .42) discard
@@ -468,7 +481,10 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     var T = K.teile, name; for (name in T) T[name].n = 0;
     var sicht = 0;
     for (var i = 0; i < K.leute.length; i++) { var q = K.leute[i]; _kugel.center.set(q.x, q.p.H * 0.5, q.z); _kugel.radius = q.p.H * 1.2;
-      if (!K.alle && !K.frustum.intersectsSphere(_kugel)) continue; sicht++; leib(q, T); }
+      if (!K.alle && !K.frustum.intersectsSphere(_kugel)) continue; leib(q, T);
+      if (K.blob) { var ba = K.blob.instanceMatrix.array, bo = 16 * sicht, bs = 0.36 * q.p.H; ba.fill(0, bo, bo + 16); ba[bo] = bs; ba[bo + 5] = 1; ba[bo + 10] = bs; ba[bo + 12] = q.x; ba[bo + 13] = 0.012; ba[bo + 14] = q.z; ba[bo + 15] = 1; }
+      sicht++; }
+    if (K.blob) { K.blob.count = sicht; K.blob.instanceMatrix.needsUpdate = true; }
     for (name in T) { var t = T[name]; t.mesh.count = t.n; t.mesh.instanceMatrix.needsUpdate = true; if (t.mesh.instanceColor) t.mesh.instanceColor.needsUpdate = true; }
     // der Schatten der Menge folgt ihr: die Karte der Sonne steht still (autoUpdate aus), ein Takt der Menge ist eine Änderung des Schirms
     var So = STUDIO.buehne && STUDIO.buehne.sonne; if (So && So.shadow) So.shadow.needsUpdate = true;
@@ -525,11 +541,18 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     // die Menge
     var leute = menge({ saat: o.saat, region: o.region, jahr: o.jahr, g: koerper.g, n: n });
     var T = teile(), tris = 0, name;
+    gr.updateMatrixWorld(true); var grundY = gr.localToWorld(new V.Vector3(0, 0, 0)).y;
     for (name in T) { var t = T[name], cap = Math.max(1, n * t.je);
-      var m = new V.InstancedMesh(t.geo, new V.MeshStandardMaterial({ roughness: t.rauh, side: V.DoubleSide }), cap);
+      var m = new V.InstancedMesh(t.geo, leibStoff(t.rauh, name, grundY), cap);
       m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
       t.arr = m.instanceMatrix.array; m.instanceColor = new V.InstancedBufferAttribute(new Float32Array(cap * 3), 3); t.col = m.instanceColor.array; t.mesh = m; t.n = 0; werk.add(m); }
-    Object.assign(KREUZUNG, { an: true, t: o.t, leute: leute, teile: T, frustum: new V.Frustum(), msTakt: 0, kamera: null });
+    // der Fleck unter jedem Menschen (FS_BLOB des Entwurfs: a = e^(−3,2 d)·0,62·(1 − d), d = |c|², Halbmesser 0,36 H): Schwarz mit Deckung a
+    // ist dst·(1 − a), dasselbe wie das Vielfache des Entwurfs, unabhängig von der Vor-Belichtung der Kette
+    var Lt = V.TSL, bg = new V.PlaneGeometry(2, 2); bg.rotateX(-Math.PI / 2);
+    var bm = new V.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), bc = Lt.uv().mul(2).sub(1), bd = Lt.dot(bc, bc);
+    bm.colorNode = Lt.vec3(0); bm.opacityNode = Lt.exp(bd.mul(-3.2)).mul(0.62).mul(Lt.float(1).sub(bd)).mul(Lt.step(bd, 1)); bm.fog = false;
+    var blob = new V.InstancedMesh(bg, bm, Math.max(1, n)); blob.frustumCulled = false; blob.count = 0; blob.castShadow = blob.receiveShadow = false; werk.add(blob);
+    Object.assign(KREUZUNG, { an: true, t: o.t, leute: leute, teile: T, frustum: new V.Frustum(), msTakt: 0, kamera: null, blob: blob });
     T.kopf.mesh.onBeforeRender = function (r, s, kam) { if (kam && kam.isPerspectiveCamera) KREUZUNG.kamera = kam; };
     // die Sonne der Bühne über der Kreuzung, ihr Schatten über 100 m
     var S = B.sonne;
