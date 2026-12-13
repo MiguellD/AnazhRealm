@@ -11949,11 +11949,17 @@ function einspurPaket(D,P2,cult,LN,M,lack){
     // der blinde Beobachter der Epoche (scripts/lib/schritt.cjs `epocheBlindMessen`) datiert den gebauten Umriss am nächsten
     // datierten Vorbild — der Prototyp kommt aus dem Museum, nie aus der Kern-Form (Lee, Efros, Hebert 2013: 8,56 a)
     const HUELLE_JAHR = { kutsche: 1740, motorwagen: 1914, "motorwagen.renner": 1912, "motorwagen.liefer": 1912, "motorwagen.pritsche": 1925, ponton: 1949, "ponton.klein": 1949, "ponton.renner": 1948, "ponton.liefer": 1950, gt40: 1966, gtHeute: 2020, "heute.pritsche": 2024 }; // prettier-ignore
-    // die datierten Hüllen → [{ ort: "stufe" | "stufe.ahn", jahr, V }]
+    // die datierten Hüllen → [{ ort: "stufe" | "stufe.ahn" | "stufe.datiert", jahr, V, stufe, stufeJahr }]; `stufe` ist die Stufe des
+    // Gesetzes (EPOCHE_GESETZ), zu der das Vorbild gehört — ihr Name, sonst die Stufe mit dem nächsten Jahr (der Ponton 1949 liest
+    // als Motorwagen, der GT40 1966 als heute): das Antwort-Alphabet des blinden Beobachters sind die sechs Stufen, nie die Jahre
+    // der Vorbilder (zehn von zwölf lagen im 20. Jh., der Zufall im Fenster ± 100 a war 69 %)
     function huellenDatiert() {
+        const G = EPOCHE_GESETZ.filter((E) => Number.isFinite(E.jahr));
         return Object.entries(HUELLE_JAHR).map(([ort, jahr]) => {
             const [st, ahn] = ort.split(".");
-            return { ort, jahr, V: ahn ? SILHOUETTE_HUELLE[st].ahn[ahn] : SILHOUETTE_HUELLE[st] };
+            const Q = SILHOUETTE_HUELLE[st];
+            const S = G.find((E) => E.id === st) || G.reduce((a, E) => (Math.abs(E.jahr - jahr) < Math.abs(a.jahr - jahr) ? E : a));
+            return { ort, jahr, V: ahn === "datiert" ? Q.datiert : ahn ? Q.ahn[ahn] : Q, stufe: S.id, stufeJahr: S.jahr };
         });
     }
     // das Vorbild einer Gattung auf einer Stufe: das ihres Ahns (auch auf einer Stufe ohne eigenes Vorbild: der Pickup von heute),

@@ -1065,9 +1065,13 @@ function epocheHuelleRaster(VC, V, Z) {
 }
 // prototypen [{jahr, m}] · proben [{name, jahr, m: Merkmale | [Merkmale, gespiegelt]}] → {wert %, zufall %, fehlerA (mittlerer Fehler
 // in Jahren), n, richtig, falsch [[name, jahr, gesehen]], gesehen [[jahr, gesehen]]}
+// Die Antwort ist die STUFE des Vorbilds (`stufeJahr`, das Jahr der Stufe des Gesetzes), der Zufall der Anteil der Stufen mit
+// Vorbild in diesem Fenster, `kappa` = (Treffer − Zufall) ÷ (1 − Zufall) (Cohen 1960; Landis, Koch 1977: ≥ 0,61 substanziell);
+// `fehlerA` bleibt der Abstand zum Jahr des Vorbilds selbst
 function epocheBlind(prototypen, proben) {
     let richtig = 0, zufall = 0, fehler = 0; // prettier-ignore
     const falsch = [], gesehen = []; // prettier-ignore
+    const stufen = [...new Set(prototypen.map((q) => q.stufeJahr))];
     for (const p of proben) {
         const vs = Array.isArray(p.m[0]) ? p.m : [p.m];
         let best = null, bd = Infinity; // prettier-ignore
@@ -1076,15 +1080,16 @@ function epocheBlind(prototypen, proben) {
                 const d = q.m.reduce((s, x, i) => s + (x - v[i]) ** 2, 0);
                 if (d < bd) [best, bd] = [q, d];
             }
-        gesehen.push([p.jahr, best && best.jahr]);
+        gesehen.push([p.jahr, best && best.stufeJahr]);
         if (best) fehler += Math.abs(best.jahr - p.jahr);
-        if (best && Math.abs(best.jahr - p.jahr) <= EPOCHE_FENSTER) richtig++;
-        else falsch.push([p.name, p.jahr, best && best.jahr]);
-        zufall += prototypen.filter((q) => Math.abs(q.jahr - p.jahr) <= EPOCHE_FENSTER).length / Math.max(1, prototypen.length);
+        if (best && Math.abs(best.stufeJahr - p.jahr) <= EPOCHE_FENSTER) richtig++;
+        else falsch.push([p.name, p.jahr, best && `${best.stufe} ${best.ort}`]);
+        zufall += stufen.filter((j) => Math.abs(j - p.jahr) <= EPOCHE_FENSTER).length / Math.max(1, stufen.length);
     }
     const n = proben.length;
     const pct = (x) => (n ? Math.round((1000 * x) / n) / 10 : null);
-    return { wert: pct(richtig), zufall: pct(zufall), fehlerA: n ? Math.round(fehler / n) : null, n, richtig, falsch, gesehen };
+    const kappa = n && zufall < n ? Math.round((100 * (richtig - zufall)) / (n - zufall)) / 100 : null;
+    return { wert: pct(richtig), zufall: pct(zufall), kappa, stufen: stufen.length, fehlerA: n ? Math.round(fehler / n) : null, n, richtig, falsch, gesehen }; // prettier-ignore
 }
 // DER NERV (Ratsche, O(1) auf Werten, die der Beobachter ohnehin rechnet): die Proben des frühesten und des spätesten Jahrs MÜSSEN im
 // Median in ihrem Fenster gelesen werden — sonst trägt der gebaute Umriss die Zeit nicht (alle Jahre gleich) oder das Jahr der
@@ -1100,10 +1105,10 @@ function epocheProben(VC) {
     for (const d of VC.huellenDatiert()) {
         const H = epocheHuelleRaster(VC, d.V, EPOCHE_ZELLE);
         const m = epocheUmrissMerkmale(H.R, H.W, H.H);
-        if (m) prototypen.push({ jahr: d.jahr, ort: d.ort, m: m[0] });
+        if (m) prototypen.push({ jahr: d.jahr, ort: d.ort, stufe: d.stufe, stufeJahr: d.stufeJahr, m: m[0] });
     }
     const jahre = [...new Set([...VC.EPOCHE_GESETZ.filter((E) => Number.isFinite(E.jahr)).map((E) => E.jahr), ...EPOCHE_GARAGE])].sort((a, b) => a - b); // prettier-ignore
-    const mit = jahre.filter((j) => prototypen.some((q) => Math.abs(q.jahr - j) <= EPOCHE_FENSTER));
+    const mit = jahre.filter((j) => prototypen.some((q) => Math.abs(q.stufeJahr - j) <= EPOCHE_FENSTER));
     const ohne = new Set(VC.OHNE_ZEIT || []);
     const proben = [];
     for (const [name, pre] of Object.entries(VC.PRESETS || {})) {
@@ -1148,7 +1153,8 @@ function epocheBlindSelbsttest(VC) {
     if (!v.bruch.length) f.push("der Nerv epocheBlindHaelt schweigt auf der vertauschten Epoche");
     if (!(a.n > 0) || P.prototypen.length < 2) f.push(`der Beobachter sieht ${a.n} Proben gegen ${P.prototypen.length} Vorbilder`);
     const fe = [...new Set(a.falsch.map((x) => `${x[0]} ${x[1]}→${x[2]}`))].slice(0, 12).join(", ");
-    console.log(`MESSER blind_epoche_jh_pct ${a.wert} % (${a.richtig} von ${a.n}, Zufall ${a.zufall} %, Fehler ${a.fehlerA} a, Lee 2013 8,56 a) · Vorbilder ${P.prototypen.length} · Bruch ${a.bruch.length} · vertauscht ${v.wert} % Bruch ${v.bruch.length} · ohne Vorbild ${a.ohneVorbild.join(" ")} · falsch: ${fe}`); // prettier-ignore
+    if (!(a.kappa >= 0.61)) f.push(`blind epoche liest kaum ueber dem Zufall: Kappa ${a.kappa} < 0,61 (Landis, Koch 1977)`);
+    console.log(`MESSER blind_epoche_jh_pct ${a.wert} % (${a.richtig} von ${a.n}, Zufall ${a.zufall} % über ${a.stufen} Stufen, Kappa ${a.kappa}, Fehler ${a.fehlerA} a, Lee 2013 8,56 a) · Vorbilder ${P.prototypen.length} · Bruch ${a.bruch.length} · vertauscht ${v.wert} % Bruch ${v.bruch.length} · ohne Vorbild ${a.ohneVorbild.join(" ")} · falsch: ${fe}`); // prettier-ignore
     return f;
 }
 // (rein) die Posten ohne Messer: ein Posten ist gedeckt, wenn ein Messer ihn nennt (ein tragendes Wort geteilt, `kWorte`, oder der eine
@@ -2504,10 +2510,10 @@ function schrittSelbsttest() {
     // 1 von 2 je Probe; die Mutante „Epoche vertauscht“ (er liest die Antwort) trifft 3 von 3; der Nerv feuert auf dem vertauschten Jahr,
     // still auf dem eigenen; der Griff „blind epoche“ ist ein Messer
     {
-        const pr = [{ jahr: 1700, m: [0, 0] }, { jahr: 2024, m: [1, 1] }];
+        const pr = [{ jahr: 1740, ort: "kutsche", stufe: "kutsche", stufeJahr: 1700, m: [0, 0] }, { jahr: 2024, ort: "heute.pritsche", stufe: "heute", stufeJahr: 2025, m: [1, 1] }]; // prettier-ignore
         const pb = [{ name: "a", jahr: 1700, m: [0.1, 0] }, { name: "b", jahr: 2024, m: [0.9, 1] }, { name: "c", jahr: 2024, m: [0.2, 0.1] }];
         const r = epocheBlind(pr, pb);
-        if (r.wert !== 66.7 || r.zufall !== 50 || r.fehlerA !== 108 || r.falsch.length !== 1 || r.falsch[0][2] !== 1700) f.push(`der blinde Beobachter zählt falsch: ${JSON.stringify(r)}`);
+        if (r.wert !== 66.7 || r.zufall !== 50 || r.kappa !== 0.33 || r.fehlerA !== 108 || r.falsch.length !== 1 || r.falsch[0][2] !== "kutsche kutsche") f.push(`der blinde Beobachter zählt falsch: ${JSON.stringify(r)}`); // prettier-ignore
         if (epocheBlind(pr, pb.map((p) => Object.assign({}, p, { jahr: p.jahr === 1700 ? 2024 : 1700 }))).wert !== 33.3) f.push("die Mutante „Epoche vertauscht“ (die Probe trägt das andere Jahr) bleibt gleich");
         if (epocheBlind(pr, [{ name: "s", jahr: 2024, m: [[0.2, 0.1], [1, 0.9]] }]).wert !== 100) f.push("der Beobachter liest den gespiegelten Umriss nicht");
         if (epocheBlindHaelt(1700, 1700) !== null || !epocheBlindHaelt(2024, 1700) || !epocheBlindHaelt(1923, null)) f.push("der Nerv epocheBlindHaelt feuert falsch");
