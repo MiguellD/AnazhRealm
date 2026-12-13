@@ -61,6 +61,21 @@ var wirt={M3:THREE,nowS:function(){return laborUhr;},jahr:function(){return welt
 // Leibs, tb._gang.ph), der Fußweg und der Tastgrad des Takts
 var cpgPhase=[0,0,0,0],gangS=0,gangTast=0.5,gangArtIst='stand';
 var gangWerte={tempo:0},gangRegler=null;
+// DIE VERWESUNG (D4/Leib, einbauer2 13.12.): der Regler ADD (Grad-Tage, Megyesi 2005; Stufen nach Payne 1965 35/110/300/650/1300) und
+// die Gattung zeigen den GEFALLENEN Leib aus dem Gesetzbuch des Zerfalls (tetrapoda-core ZERFALL — der Entwurf artifacts/entwurf/zerfall
+// zahlengleich: Leib, Fell, Verwesung, Eier, Maden, Fliegen, Waldboden) auf seiner Bühne (kadaver.js). Gefallen: der Stempel des
+// Kadavers auf dem stehenden gebackenen Leib im Studio (kadaverAnlegen trägt nur noch die Welt, bis der Faden dort den Leib des
+// Zerfalls legt). Ohne Griff (Regler, ?add=) zeigt das Studio den lebenden Leib.
+var kadaverWerte={add:+(new URLSearchParams(location.search).get("add")||NaN),gattung:new URLSearchParams(location.search).get("kadaver")||"wildschwein"};
+function kadaverLegen(){if(!(kadaverWerte.add>=0)||!window.kadaverBuehne)return null;var e=document.getElementById("kadaverWert");
+  return window.kadaverBuehne({add:kadaverWerte.add,gattung:kadaverWerte.gattung}).then(function(r){if(e)e.textContent=r.ADD.toFixed(0)+" ADD · "+r.gattung+" · "+r.stufe+" · Eier "+r.eier+" · Maden "+r.maden+" · Fliegen "+r.fliegen;return r;});}
+window.kadaverADD=function(v,gattung){kadaverWerte.add=Math.max(0,+v||0);if(gattung)kadaverWerte.gattung=gattung;
+  var s=document.getElementById("kadaverRegler");if(s)s.value=kadaverWerte.add;return kadaverLegen();};
+function kadaverReglerBauen(){var o=document.getElementById("alter");if(!o||document.getElementById("kadaverRegler"))return;var d=document.createElement("div"),K=__tetrapodaCore.GATTUNGEN;
+  var opt=Object.keys(K).filter(function(k){return !K[k].zug;}).map(function(k){return '<option'+(k===kadaverWerte.gattung?' selected':'')+'>'+k+'</option>';}).join('');
+  d.innerHTML='<label title="Grad-Tage nach dem Tod: Summe max(0, T)·h/24 (Megyesi 2005)">Verwesung <select id="kadaverGattung">'+opt+'</select> <span id="kadaverWert"></span><br><input id="kadaverRegler" type="range" min="0" max="1300" step="5" style="width:100%"></label>';
+  o.parentNode.insertBefore(d,o.nextSibling);var s=document.getElementById("kadaverRegler"),g=document.getElementById("kadaverGattung");s.value=kadaverWerte.add>=0?kadaverWerte.add:0;
+  s.onchange=function(){window.kadaverADD(s.value);};g.onchange=function(){window.kadaverADD(s.value,g.value);};}
 function gangTempo(vh){gangWerte.tempo=Math.max(0,+vh||0);if(gangRegler)gangRegler.setzen({tempo:gangWerte.tempo},true);}
 // DIE RAMPE DES GANGS (tiere1 9.12., Alexander & Jayes 1983: Trab bei Fr 0,5, Galopp bei 2,5): der Leib läuft in s Sekunden der Labor-Uhr
 // von v̂ von bis v̂ bis an (Fr = v̂²), dann von vorn — die Spur zeigt Gangart (fr), Fußfall (fVL … fHR) und Gleiten über die Zeit
@@ -200,7 +215,7 @@ function leibGebaut(g){
   if(!G||!tb)throw new Error('Labor: der Ofen der Welt gießt keine Gelenk-Gestalt mit Baum (fail-closed)');
   // der neue Leib tritt an die Stelle des alten (die Kamera, die ihm folgte, bleibt bei ihm; Sonne und Grund zielen auf ihn)
   if(leib&&leib!==l){l.position.copy(leib.position);l.rotation.copy(leib.rotation);l.updateMatrixWorld(true);l.getWorldPosition(_fp);folgen(0,0);}
-  leib=l;tierBaum=tb;wolf=tb.teile.wolf;laborUhr=0;aktionTakt=0;
+  leib=l;tierBaum=tb;wolf=tb.teile.wolf;laborUhr=0;aktionTakt=0;kadaverLegen();
   var jung=__tetrapodaCore.deriveTierParams(dialsJetzt()).jungRumpf||1;leib.scale.setScalar(jung);leib.updateMatrixWorld(true);
   var nah=[],fern=G.meshes;G.nah.traverse(function(n){if(n.isMesh)nah.push(n);});
   // (das Maß in eigener Scheibe nach dem Bau: sein Guss hält den Faden nie im selben Stück wie der Ofen der Welt)
@@ -265,7 +280,7 @@ function init(){
     stufe:{ort:document.getElementById("stufen"),stufen:[0,1],auge:true,bei:function(w){stufeWahl=String(w);stufeSchalten();}},
     alter:{ort:document.getElementById("alter"),werte:alterWerte,achse:"alter",min:0,max:ALTER_BIS,step:0.05,def:ALTER_BIS,jahre:function(v){return v;},ruheMs:200,
       law:"tetrapoda JUNG_GESTALT: unter "+ALTER_BIS+" Jahren die Gestalt des Alters (Lauf und Kopf relativ zum Rumpf, das Geweih der Jahre), ab "+ALTER_BIS+" das Alttier",nachRuhe:function(){buildAnimal();}}});
-  regler=STUDIO.regler;gangRegler=STUDIO.gang.regler;alterRegler=STUDIO.alter.regler;
+  regler=STUDIO.regler;gangRegler=STUDIO.gang.regler;alterRegler=STUDIO.alter.regler;kadaverReglerBauen();
   scene=STUDIO.szene;camera=STUDIO.kamera;renderer=STUDIO.buehne.renderer;controls=STUDIO.kugel;
   STUDIO.buehne.steht.then(function(){buehneSteht=true;});
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
