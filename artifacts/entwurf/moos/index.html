@@ -25,6 +25,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 const T0 = performance.now();
 
+// KERN-ANFANG
 /* =====================================================================
    0 · Werkzeug: Zufall, Rauschen
    Einheit: 1 = 1 cm.  y = oben.
@@ -34,7 +35,6 @@ const R = mulberry32(1112);
 const rand = (a=0,b=1)=>a+(b-a)*R();
 const smooth=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;
-const V3 = THREE.Vector3;
 
 const PERM = new Uint8Array(512);
 {const p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(R()*(i+1));[p[i],p[j]]=[p[j],p[i]];}for(let i=0;i<512;i++)PERM[i]=p[i&255];}
@@ -55,7 +55,6 @@ function fbm2(x,y,o=4){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noise2(x*f+i*1
 const ROCK={cx:0,cz:-5,rx:14.5,rz:10,H:8.2,rot:0.3};
 const LOGP={ax:-160,az:-30,bx:160,bz:-92,R:10.5,cy:2.2,end:0.6};
 const LOGLEN=Math.hypot(LOGP.bx-LOGP.ax,LOGP.bz-LOGP.az);
-const logDir=new V3(LOGP.bx-LOGP.ax,0,LOGP.bz-LOGP.az).normalize();
 
 function soilH(x,z){const far=Math.max(0,-z-45);return 0.8*fbm2(x*.05,z*.05,4)+0.22*fbm2(x*.3+5,z*.3,3)+9*fbm2(x*.003+1.3,z*.003,3)+far*0.03;}
 function rockH(x,z){
@@ -81,7 +80,7 @@ function sub(x,z){
   return {h,rw,lw};
 }
 function H(x,z){return sub(x,z).h;}
-function nrmAt(x,z,e=0.14){const n=new V3(H(x-e,z)-H(x+e,z),2*e,H(x,z-e)-H(x,z+e));return n.normalize();}
+function nrmAt(x,z,e=0.14){const a=H(x-e,z)-H(x+e,z),b=2*e,c=H(x,z-e)-H(x,z+e),k=1/(Math.sqrt(a*a+b*b+c*c)||1);return {x:a*k,y:b*k,z:c*k};} // die Normale als Zahlen (THREE.Vector3.normalize: × 1/Länge)
 
 /* =====================================================================
    2 · Gesetz der Besiedlung
@@ -126,6 +125,10 @@ function hypT(x,z,s,n,pT){
   t*=1-smooth(0.15,0.6,pT);
   return t;
 }
+// KERN-ENDE
+const V3 = THREE.Vector3;
+const logDir=new V3(LOGP.bx-LOGP.ax,0,LOGP.bz-LOGP.az).normalize();
+const nrmV=(x,z)=>{const n=nrmAt(x,z);return new V3(n.x,n.y,n.z);}; // die Bühne rechnet mit Vektoren, der Kern mit Zahlen
 
 /* =====================================================================
    3 · Renderer, Szene, Licht
@@ -558,7 +561,7 @@ const shootTips=[];
   for(let x=-60;x<60;x+=cell)for(let z=-75;z<16;z+=cell){
     const px=x+rand(0,cell),pz=z+rand(0,cell);
     const s=sub(px,pz);if(s.lw<0.4&&(Math.abs(px)>40||pz<-32))continue;
-    const n=nrmAt(px,pz);const pT=polyT(px,pz,s,n);const t=hypT(px,pz,s,n,pT);if(t<0.12)continue;
+    const n=nrmV(px,pz);const pT=polyT(px,pz,s,n);const t=hypT(px,pz,s,n,pT);if(t<0.12)continue;
     if(R()>smooth(0.12,0.3,t)+0.2)continue;
     let tg=new V3(rand(-1,1),0,rand(-1,1));tg.addScaledVector(n,-tg.dot(n));if(tg.lengthSq()<1e-4)tg.set(1,0,0);tg.normalize();
     const yv=tg.clone().multiplyScalar(0.85).addScaledVector(n,0.5).normalize();
@@ -657,7 +660,7 @@ const litterMeshes=[];
     const rr=Math.pow(R(),0.6)*200,an=rand(0,6.283);const x=Math.cos(an)*rr*1.2,z=-25+Math.sin(an)*rr;
     if(z>22)continue;
     const s=sub(x,z);if(s.rw>0.25||s.lw>0.15)continue;
-    const n=nrmAt(x,z);let moss=0;if(Math.abs(x)<60&&z>-90){const pT=polyT(x,z,s,n);moss=Math.max(pT/0.4,hypT(x,z,s,n,pT)/0.15);}
+    const n=nrmV(x,z);let moss=0;if(Math.abs(x)<60&&z>-90){const pT=polyT(x,z,s,n);moss=Math.max(pT/0.4,hypT(x,z,s,n,pT)/0.15);}
     if(moss>0.3&&R()>0.04)continue;
     const set=sets[Math.floor(R()*sets.length)];const [a,b]=sizes[set.tp];const L=rand(a,b);
     const q=new THREE.Quaternion().setFromUnitVectors(UPV,n.clone().add(new V3(rand(-.25,.25),0,rand(-.25,.25))).normalize());

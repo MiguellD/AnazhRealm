@@ -2867,6 +2867,10 @@ var __weltLicht = (function () {
             auge: T.uniform(new THREE.Vector3()),
             sunDir: T.uniform(new THREE.Vector3(J.s[0], J.s[1], J.s[2])),
             sunCol: T.uniform(new THREE.Color(J.a.col.r, J.a.col.g, J.a.col.b)),
+            // die klare Sonne gegen die Sonne des Wetters (1 / lightMul): der Wolken-Wurf des Wirts (stamm `_wolkenSchatten`) liest
+            // sie aus DIESER Heimat, sobald die Bühne sie trägt (`st.skyboxUniforms = L.himmelUniformen`) — ohne sie baute er
+            // `min(x)` mit EINEM Argument, und kein Programm der Bühne unter dem Wurf kompilierte (Studio gelaende: Bild 0)
+            sonneKlar: T.uniform(1),
         };
         if (erbe) erbeUniformen(H, erbe.H);
         // das Band der Galaxie (`o.band`, der Wirt füllt es; am Tag steht sein `an` auf 0 und es kostet kein Rauschen)

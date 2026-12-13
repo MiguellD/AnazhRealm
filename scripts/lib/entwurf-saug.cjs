@@ -2310,14 +2310,18 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     return { text, namen: namen.length, importe: importe.length, zeilen: rumpf.split("\n").length };
 }
 // (rein) der Block zwischen den Marken NS-ANFANG / NS-ENDE — gehört dem Sauger, ein zweiter Lauf schreibt ihn gleich (idempotent)
+// Der Kern steht EINGERÜCKT im Wirt: eine Zeile `const|let|var|function|class` an Spalte 0 liest die Hülle als Bindung der obersten
+// Ebene (worlds/huelle/huelle.js `buchNamen`), die Brücke zieht den Kern dann als klassisches Buch um und findet seinen Namensraum
+// nicht (stamm/studio-bruecke.js:586 „der Text setzt __gelaendeCore nicht neu“ — der heiße Tausch des Kerns fiel kalt)
 function einbauBlock(ns, g, kern, namen) {
+    kern = kern.replace(/^(?=[^\n])/gm, "        ");
     return [
         "    // " + ns + "-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/" + g + "/index.html WORTGLEICH, " + namen.length + " Namen; geschrieben",
         "    // von `werkbank entwurf einbau " + g + "` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.",
         "    // prettier-ignore",
         "    const " + ns + " = (function () {",
         kern,
-        "return { " + namen.join(", ") + " };",
+        "        return { " + namen.join(", ") + " };",
         "    })();",
         "    // " + ns + "-ENDE",
     ].join("\n"); // prettier-ignore
@@ -2839,6 +2843,8 @@ function selbsttest() {
     const EA = einbauLauf(kernBlock(ein).text, "({ " + EK.namen.join(", ") + " })", fe);
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
+    const spalte0 = (L0.text.match(/^(const|let|var|function|async function|class) [A-Za-z_$]/gm) || []).length; // das Muster von huelle.js `buchNamen`
+    pruef("Einbau: der Block trägt keine Bindung an Spalte 0 (die Hülle läse den Kern als klassisches Buch, der heiße Tausch fiele kalt)", spalte0 === 0 && /^(const|function) /m.test(EK.kern), "Spalte 0 im Wirt: " + spalte0); // prettier-ignore
     const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)); // prettier-ignore
     pruef("Einbau: PROBE meldet sich im Object.assign(N) an, ohne Anmeldung wird „gleich“ zu „angemeldet“", /Object\.assign\(N, \{\n {8}PROBE,\n {8}rand,/.test(L0.text) && /PROBE,\n {4}\}\)/.test(A0.text) && anmelden({ text: wirt0, art: "gleich" }, "PROBE").art === "angemeldet", L0.art + " · " + A0.art); // prettier-ignore
