@@ -6,6 +6,7 @@
 // filmKorn) auf dem Renderer des Studios. Die Töne der Verwesung liest der Stoff aus dem Kern (KADAVER_TON — derselbe Satz wie der
 // Stempel der Welt kadaverFarbe). Die Eingänge sind die Namen der Welt (ZERFALL.PARAMETER, kadaverParameter).
 // Griffe: kadaverBuehne(p) · kadaverBuehne({aus: true}) · kadaverBild(o) · kadaverMessen(n) · kadaverStueck(i, n)
+// Heiß: der Modul-Lauf der Hülle (A120) lädt diesen Text neu per import(); die Griffe, neu ans Fenster gesetzt, sind seine Ankunft
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, uniform, float, vec2, vec3, vec4, mix, smoothstep, clamp, saturate, abs, max, pow, exp, dot, normalize, length, fract,
   positionWorld, normalWorld, cameraPosition, uv, instancedBufferAttribute, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float,

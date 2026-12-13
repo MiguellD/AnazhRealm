@@ -708,7 +708,8 @@ function selbsttest() {
                 if (!/^worlds\//.test(datei) || datei === "worlds/huelle/huelle.js" || !fs.existsSync(path.join(ROOT, datei))) continue;
                 const t = fs.readFileSync(path.join(ROOT, datei), "utf8");
                 const n = `${w.name}:${datei.slice(7)}`;
-                if (/type="module"/.test(m[1])) kalt.push(`${n} (Modul)`);
+                // der Modul-Lauf (huelle A120): ein Modul läuft neu per import() unter seiner Tausch-Adresse — 'self' genügt, kein blob:
+                if (/type="module"/.test(m[1])) heiss.push(n);
                 else if (wirf(() => nsRoh(t)) || /^(const|let|class) /m.test(t)) heiss.push(n);
                 else if (blob) heiss.push(`${n}`);
                 else kalt.push(`${n} (kein Namensraum, die CSP ohne blob:)`);
