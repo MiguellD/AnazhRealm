@@ -489,7 +489,7 @@ const werkBuehnePose = function (e, buehne, aspect, o = {}) {
     const a0 = Number(buehne.aspect) || 16 / 9, a = Number(aspect) || a0; // prettier-ignore
     const t0 = Math.tan(((Number(buehne.fov) || 36) * Math.PI) / 360);
     const tV = Math.max(t0, (t0 * a0) / a), tH = tV * a; // prettier-ignore
-    let ecken = Array.isArray(o.ecken) && o.ecken.length >= 8 ? o.ecken : null;
+    let ecken = Array.isArray(o.ecken) && o.ecken.length >= 4 ? o.ecken : null; // die Stützen der Gestalt (`werkKiste`), sonst die Kiste des Entwurfs
     const kiste = ecken ? "gemessen" : "entwurf";
     if (!ecken) {
         // ohne Netz die Kiste des Entwurfs um ihre gemessene Mitte (`buehne.mitte`, A77), nie um das Bühnen-Ziel ab dem Fußpunkt
@@ -634,39 +634,74 @@ const poseGenommen = function (verlangt, genommen, tolM = POSE_TOL_M) {
     const f = (p) => p.slice(0, 3).map((v) => (+v).toFixed(2)).join(" ");
     return { feld: "pose.genommen", schluessel: "pose.genommen", grund: `feste Pose nicht genommen: verlangt Auge ${f(verlangt)} → genommen ${f(genommen)} (${dm.toFixed(2)} m, Schwelle ${tolM} m; \`--wahl n\` lässt die Blick-Wahl umsetzen)` }; // prettier-ignore
 };
-// DIE KISTE DESSEN, WAS DIE WELT ZEICHNET (A77, rein, O(Netze), ohne THREE): jedes sichtbare Netz unter dem Werk (Mesh und Instanz, die
-// Kette seiner Vorfahren sichtbar, nie Sprite, Linie, Punkt, Licht), die Kiste seiner Geometrie durch matrixWorld (je Instanz mal ihrer
-// Matrix) — nie Box3.setFromObject: sie zählt Verborgenes mit (Passagiere, Fernform, Glanz). 8 Ecken in der Welt oder null (leer, ≥ 60 m)
-const werkKiste = function (wurzel, grenzeM = 60) {
+// DIE GESTALT DESSEN, WAS DIE WELT ZEICHNET (A77, rein, O(Ecken · Richtungen), ohne THREE): jedes sichtbare Netz unter dem Werk (Mesh und
+// Instanz, die Kette seiner Vorfahren sichtbar, sein Stoff sichtbar, nie Sprite, Linie, Punkt, Licht), seine ECKEN durch matrixWorld (je
+// Instanz mal ihrer Matrix) — nie Box3.setFromObject: sie zählt Verborgenes mit (Passagiere, Fernform, Glanz). Zurück kommen die STÜTZPUNKTE
+// der Gestalt: je Richtung einer Fibonacci-Kugel die äußerste gezeichnete Ecke (`WERK_GESTALT.richtungen`) — ihr Bild ist der Umriss, den
+// das Bild trägt, nie die Kiste um ihn (A77: die Kiste des Motorrads rückte seine Gestalt auf 65 % der Höhe, die leeren Ecken über Sattel
+// und Lenker standen oben im Rahmen). Quelle: Amazon Seller Central 2024 — das Produkt mittig auf beiden Achsen; die optische Mitte ist die
+// der Gestalt, nie die der Kiste. Punkte in der Welt oder null (leer, < 4 Stützen, ≥ 60 m). Eine Geometrie ohne Ecken zählt ihre Kiste
+// (die Zahlen stehen im Kopf der Funktion: sie reist als Text in die Seite und trägt sie mit)
+const werkKiste = function (wurzel, grenzeM = 60, G = { richtungen: 128, eckenMax: 400000 }) {
     for (let q = wurzel; q; q = q.parent) if (q.visible === false) return null;
+    const RI = [];
+    for (let i = 0; i < G.richtungen; i++) {
+        const y = 1 - (2 * i + 1) / G.richtungen, s = Math.sqrt(1 - y * y), a = i * 2.399963229728653; // prettier-ignore
+        RI.push([Math.cos(a) * s, y, Math.sin(a) * s]);
+    }
+    const best = RI.map(() => -Infinity), wo = RI.map(() => null); // prettier-ignore
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; // prettier-ignore
     const mal = (a, b) => { const o = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) o[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3]; return o; }; // prettier-ignore
-    const nimm = (bb, m) => {
-        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
-            const p = [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; // prettier-ignore
-            for (let i = 0; i < 3; i++) [lo[i], hi[i]] = [Math.min(lo[i], p[i]), Math.max(hi[i], p[i])];
-        } // prettier-ignore
+    const stuetze = (m, x, y, z) => {
+        const p = [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; // prettier-ignore
+        for (let i = 0; i < 3; i++) [lo[i], hi[i]] = [Math.min(lo[i], p[i]), Math.max(hi[i], p[i])];
+        for (let k = 0; k < RI.length; k++) {
+            const d = RI[k][0] * p[0] + RI[k][1] * p[1] + RI[k][2] * p[2];
+            if (d > best[k]) [best[k], wo[k]] = [d, p];
+        }
     };
+    const unsichtbar = (mt) => !mt || mt.visible === false || (mt.transparent === true && mt.opacity === 0);
+    const netze = [];
     const geh = (o) => {
         if (!o || o.visible === false) return;
         const g = o.isMesh && !o.isSprite ? o.geometry : null;
-        if (g && o.matrixWorld) {
-            if (!g.boundingBox && typeof g.computeBoundingBox === "function") g.computeBoundingBox();
-            const bb = g.boundingBox, M = o.matrixWorld.elements; // prettier-ignore
-            if (bb && Number.isFinite(bb.min.x) && Number.isFinite(bb.max.x)) {
-                if (o.isInstancedMesh && o.instanceMatrix) for (let i = 0; i < Math.min(o.count, 4096); i++) nimm(bb, mal(M, Array.prototype.slice.call(o.instanceMatrix.array, i * 16, i * 16 + 16))); // prettier-ignore
-                else nimm(bb, M);
-            }
+        const stoffDa = !o.material || !(Array.isArray(o.material) ? o.material.every(unsichtbar) : unsichtbar(o.material));
+        if (g && o.matrixWorld && stoffDa) {
+            const M = o.matrixWorld.elements;
+            const Ms = o.isInstancedMesh && o.instanceMatrix ? Array.from({ length: Math.min(o.count, 4096) }, (_, i) => mal(M, Array.prototype.slice.call(o.instanceMatrix.array, i * 16, i * 16 + 16))) : [M]; // prettier-ignore
+            netze.push({ g, Ms });
         }
         for (const k of o.children || []) geh(k);
     };
     geh(wurzel);
+    const summe = netze.reduce((s, n) => s + ((n.g.attributes && n.g.attributes.position && n.g.attributes.position.count) || 8) * n.Ms.length, 0); // prettier-ignore
+    const schritt = Math.max(1, Math.ceil(summe / G.eckenMax));
+    for (const { g, Ms } of netze) {
+        const pa = g.attributes && g.attributes.position;
+        if (pa && pa.count > 0) {
+            const lies = typeof pa.getX === "function" ? (i) => [pa.getX(i), pa.getY(i), pa.getZ(i)] : (i) => [pa.array[i * (pa.itemSize || 3)], pa.array[i * (pa.itemSize || 3) + 1], pa.array[i * (pa.itemSize || 3) + 2]]; // prettier-ignore
+            for (const m of Ms) for (let i = 0; i < pa.count; i += schritt) stuetze(m, ...lies(i));
+            continue;
+        }
+        if (!g.boundingBox && typeof g.computeBoundingBox === "function") g.computeBoundingBox();
+        const bb = g.boundingBox;
+        if (bb && Number.isFinite(bb.min.x) && Number.isFinite(bb.max.x)) for (const m of Ms) for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) stuetze(m, x, y, z); // prettier-ignore
+    }
     if (!(hi[0] >= lo[0]) || Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) >= grenzeM) return null;
-    const ecken = [];
-    for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) ecken.push([x, y, z]);
-    return ecken;
+    const punkte = [...new Map(wo.filter(Boolean).map((p) => [p.map((v) => v.toFixed(3)).join(","), p])).values()];
+    return punkte.length >= 4 ? punkte : null;
 };
-// WIE VIEL VOM WERK DER RAHMEN TRÄGT (rein, O(8)): die Ecken (`pose.punkte`) durch die Pose projiziert — drin, wenn |ndc| ≤ 0,95 (das Maß
+// DIE MITTE AM GENOMMENEN BILD (A77, rein, O(Punkte)): die Gestalt-Punkte der Pose der Schau durch die Kamera, die das Bild schoss
+// (`abnahme.pose`: kamera, blick, fov senkrecht · die Leinwand W:H) — bis hier las der Nerv die verlangte Pose, an der das Bild 65 % trug
+// und der Nerv schwieg; null, wenn die Mitte im Band steht, sonst der Riss mit Wert vorher → jetzt
+const werkBildMitteHaelt = function (kamera, blick, fov, aspect, punkte) {
+    if (!Array.isArray(kamera) || !Array.isArray(blick) || !Array.isArray(punkte) || punkte.length < 4) return null;
+    const pose = { px: +kamera[0], py: +kamera[1], pz: +kamera[2], lx: +kamera[0] + +blick[0], ly: +kamera[1] + +blick[1], lz: +kamera[2] + +blick[2], fov: Number(fov) || 36, punkte }; // prettier-ignore
+    const ra = werkImRahmen(pose, aspect);
+    if (ra.mitte == null || (Math.abs(ra.mitte - WERK_RAHMEN.mitte) <= WERK_RAHMEN.mitteBand && ra.drin === ra.von)) return { rahmen: ra, riss: null };
+    return { rahmen: ra, riss: { ort: "werkBildMitteHaelt", vorher: `Mitte ${WERK_RAHMEN.mitte} % · ${ra.von} von ${ra.von} Stützen`, jetzt: `Mitte ${ra.mitte} % · ${ra.drin} von ${ra.von} Stützen (|ndc| ${ra.max})`, schwelle: `Mitte ${WERK_RAHMEN.mitte} ± ${WERK_RAHMEN.mitteBand} % der Höhe am genommenen Bild (Amazon Seller Central 2024: zentriert, 85 % Füllung) · |ndc| ≤ ${WERK_RAHMEN.pruef}`, taeter: "werkbank-portraet-setzen.cjs werkKiste · werkBuehnePose" } }; // prettier-ignore
+};
+// WIE VIEL VOM WERK DER RAHMEN TRÄGT (rein, O(Punkte)): die Stützen der Gestalt (`pose.punkte`, werkKiste) durch die Pose projiziert — drin, wenn |ndc| ≤ 0,95 (das Maß
 // der Abnahme, kamera-nah.cjs `drin`); max ist die größte |ndc|, ein Rand außerhalb > 1; mitte ist die Mitte der Kiste im Bild senkrecht in %
 // der Höhe von oben (A77: 50 = die Mitte des Rahmens; die Bühne vom 12.12. ohne Ort trug 75 %, das untere Drittel)
 const werkImRahmen = function (pose, aspect) {
@@ -812,5 +847,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, schauDingHaelt, schauDingSelbsttest, SCHAU_DING_NAH_M, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, schauDingHaelt, schauDingSelbsttest, SCHAU_DING_NAH_M, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, werkBildMitteHaelt, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

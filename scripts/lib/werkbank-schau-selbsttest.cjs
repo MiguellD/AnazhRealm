@@ -187,6 +187,31 @@ function schauSelbsttest() {
         if (WH(PK, B)) f.push(`der Nerv der Pose feuert an der Pose am Netz (${JSON.stringify(WH(PK, B))})`);
         if (!WH(fuss, B)) f.push("der Nerv der Pose schweigt an der Mutante „Ziel am Fußpunkt“");
         console.log(`SCHAU POSE AM WERK (A77): Mitte der Kiste ${RK.mitte} % der Höhe am Netz · ${RM.mitte} % um buehne.mitte · Mutante Ziel am Fußpunkt ${RF.mitte} % · Ecken ${RK.drin} von 8 · Netz-Höhe ${hoch && hoch.toFixed(2)} m (verborgen bis 2,6 m)`); // prettier-ignore
+        // A77 DIE GESTALT STATT DER KISTE: ein Motorrad aus Ecken (zwei Räder Ø 0,66 m, Rahmen, Tank, Sattel, Lenker 1,1 m breit 0,7 m,
+        // dazu eine Scheibe mit unsichtbarem Stoff bis 1,54 m) — die Stützen tragen keine Ecke der Kiste und nichts Unsichtbares, die Pose an
+        // ihnen trägt die Gestalt bei 50 ± 8 %; die Mutante „Pose an der Kiste“ (die acht Ecken um dieselben Ecken) trägt sie tiefer, und
+        // der Nerv am genommenen Bild (`werkBildMitteHaelt`) feuert dort und schweigt an der Pose der Gestalt
+        const { werkBildMitteHaelt: BM } = WERKBANK_NAMEN;
+        const ecke = [];
+        for (const cx of [-0.7, 0.7]) for (let k = 0; k < 24; k++) for (const z of [-0.06, 0.06]) ecke.push(cx + 0.33 * Math.cos((k * Math.PI) / 12), 0.33 + 0.33 * Math.sin((k * Math.PI) / 12), z); // prettier-ignore
+        for (const p of [[-0.5, 0.5, 0.1], [0.5, 0.45, 0.1], [0.1, 0.8, 0.15], [-0.25, 0.85, 0.13], [-0.75, 0.8, 0.1], [0.45, 1.1, 0.35], [0.55, 0.95, 0.06], [-1.065, 0.55, 0.08], [1.03, 0.6, 0.05]]) ecke.push(p[0], p[1], p[2], p[0], p[1], -p[2]); // prettier-ignore
+        const pos = (a) => ({ attributes: { position: { count: a.length / 3, itemSize: 3, array: Float32Array.from(a) } } });
+        const rad2 = { isMesh: true, visible: true, material: { visible: true }, geometry: pos(ecke), matrixWorld: T(100, 5, -40), children: [] };
+        const scheibe = { isMesh: true, visible: true, material: { transparent: true, opacity: 0 }, geometry: pos([0.5, 1.54, 0.2, 0.5, 1.54, -0.2, 0.6, 1.0, 0]), matrixWorld: T(100, 5, -40), children: [] }; // prettier-ignore
+        const gs = WK({ visible: true, parent: { visible: true }, children: [rad2, scheibe] });
+        const gy = gs ? Math.max(...gs.map((p) => p[1])) - 5 : null;
+        const kisteDrin = gs && gs.some((p) => Math.abs(p[0] - 98.935) < 1e-3 && Math.abs(p[1] - 6.1) < 1e-3 && Math.abs(Math.abs(p[2] + 40) - 0.35) < 1e-3);
+        if (!gs || Math.abs(gy - 1.1) > 1e-3 || kisteDrin) f.push(`die Gestalt nimmt den unsichtbaren Stoff oder eine Ecke der Kiste (Höhe ${gy} m statt 1,1, Kistenecke ${kisteDrin})`); // prettier-ignore
+        const [glo, ghi] = [Math.min, Math.max].map((mm) => [0, 1, 2].map((i) => mm(...(gs || [[0, 0, 0]]).map((p) => p[i]))));
+        const kiste8 = [];
+        for (const x of [glo[0], ghi[0]]) for (const y of [glo[1], 5 + 1.54]) for (const z of [glo[2], ghi[2]]) kiste8.push([x, y, z]); // die Kiste bis hier: sie zählte den unsichtbaren Stoff mit
+        const [PG2, PB] = [WP(E, B, 16 / 9, { ecken: gs }), WP(E, B, 16 / 9, { ecken: kiste8 })];
+        const bild = (p) => { const d = Math.hypot(p.lx - p.px, p.ly - p.py, p.lz - p.pz); return BM([p.px, p.py, p.pz], [(p.lx - p.px) / d, (p.ly - p.py) / d, (p.lz - p.pz) / d], p.fov, 16 / 9, gs || []); }; // prettier-ignore — das Bild zeigt immer die Gestalt
+        const [bG, bB, bF] = [bild(PG2), bild(PB), bild({ ...PG2, ly: E.y })];
+        if (!bG || bG.riss) f.push(`der Nerv am Bild feuert an der Pose der Gestalt (Mitte ${bG && bG.rahmen.mitte} %)`);
+        if (!bB || !(bB.rahmen.mitte - bG.rahmen.mitte >= 4)) f.push(`die Pose der Kiste trägt die Gestalt nicht tiefer als die der Gestalt (${bB && bB.rahmen.mitte} ↔ ${bG && bG.rahmen.mitte} %)`); // prettier-ignore
+        if (!bF || !bF.riss) f.push(`der Nerv am Bild schweigt an der Mutante „Ziel am Fußpunkt“ (Mitte der Gestalt ${bF && bF.rahmen.mitte} %)`);
+        console.log(`SCHAU GESTALT AM WERK (A77): ${gs ? gs.length : 0} Stützen, Höhe ${gy && gy.toFixed(2)} m (Scheibe unsichtbar bis 1,54 m) · Mitte der Gestalt an der Pose der Gestalt ${bG && bG.rahmen.mitte} % · an der Pose der Kiste ${bB && bB.rahmen.mitte} % (Soll ${WR.mitte} ± ${WR.mitteBand})`); // prettier-ignore
     }
     // die Sichtung reist als Text in die Seite: jede ihrer Bindungen wird dort eine Funktion (werk 33)
     {
