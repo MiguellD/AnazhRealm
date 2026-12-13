@@ -4193,23 +4193,23 @@ AnazhRealm.PLACEMENT_DENSITY = Object.freeze({
 // Radien einer Krone bis 8,5 m); der Pflanz-Gang wartet auf ihren Plan.
 // canopyK ist eine FUNKTION des Bestands (C225): ein geschlossenes Dach (Kronen-Deckung 1) summiert im Gauß-Leser die Deckung
 // σ² (∫e^(−d²/(σr)²) = π(σr)²), also trägt eine Einheit Deckung k·LAI/σ² — Monsi & Saeki 1953 I/I0 = e^(−k·LAI), k 0,45, LAI des
-// Buchen-Altbestands 6,19 (Bréda 2003, phyto-wald `bestandDichte`) → canopyK 2,11, Licht am Boden 6,2 % (Ellenberg 2–5 %)
+// Buchen-Altbestands 6,19 (Bréda 2003, der Kern des Entwurfs `DICHTE.derive` am Rezept `DICHTE.standard()`) → canopyK 2,11,
+// Licht am Boden 6,2 % (Ellenberg 2–5 %)
 const _dach = { k: 0 };
 AnazhRealm._dachK = (P, sigma) => {
-    const p = P.BESTAND_DICHTE.altbestand;
-    const a = P.BESTAND_DICHTE[p.art];
-    return (a.kExt * P.bestandesLai(p.sdiRel, a)) / (sigma * sigma);
+    const d = P.DICHTE.derive(P.DICHTE.standard());
+    return (d.art.kExt * d.lai) / (sigma * sigma);
 };
-// DER NERV DES DACHS: der Bestand hält Reineke und Monsi & Saeki (`bestandDichteHaelt`) und das Licht unter geschlossenem
-// Dach im Leser (e^(−canopyK·σ²)) ist das Licht des Kerns — null, sonst der Grund
+// DER NERV DES DACHS: der Bestand hält Reineke und Monsi & Saeki (`dichteHaelt`) und das Licht unter geschlossenem Dach im
+// Leser (e^(−canopyK·σ²)) ist das Licht des Kerns e^(−k·LAI) — null, sonst der Grund
 AnazhRealm._dachHaelt = (P, U) => {
-    const p = P.BESTAND_DICHTE.altbestand;
-    const d = P.bestandDichte(p);
-    const kern = P.bestandDichteHaelt(p, d);
+    const d = P.DICHTE.derive(P.DICHTE.standard());
+    const kern = P.dichteHaelt(d);
     if (kern) return kern;
+    const licht = Math.exp(-d.art.kExt * d.lai);
     const L = Math.exp(-U.canopyK * U.kronenSigma * U.kronenSigma);
-    return Math.abs(L - d.licht) > 1e-6
-        ? `DACH: Licht unter geschlossenem Dach ${(L * 100).toFixed(1)} % ≠ Kern ${(d.licht * 100).toFixed(1)} % (canopyK ${U.canopyK.toFixed(3)}, Monsi & Saeki 1953) — Täter: stamm/vegetation-wiese.js (UNDERGROWTH.canopyK)` // prettier-ignore
+    return Math.abs(L - licht) > 1e-6
+        ? `DACH: Licht unter geschlossenem Dach ${(L * 100).toFixed(1)} % ≠ Kern ${(licht * 100).toFixed(1)} % (canopyK ${U.canopyK.toFixed(3)}, Monsi & Saeki 1953) — Täter: stamm/vegetation-wiese.js (UNDERGROWTH.canopyK)` // prettier-ignore
         : null;
 };
 AnazhRealm.UNDERGROWTH = Object.freeze({
