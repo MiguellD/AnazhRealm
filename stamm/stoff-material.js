@@ -4559,13 +4559,13 @@ class AnazhRealm_stoff_material {
             // Kavität des Erdreichs bleiben zu `BRAND.ascheKorn` (das Pulver liegt auf dem Boden, es ist kein Geröll)
             const _aR = _asche ? globalThis.__schmiedeCore.STOFF_GESETZ.zeile("asche").rauheit : 0;
             if (_asche && !Number.isFinite(_aR)) AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ asche.rauheit");
-            // die Kruste der Lava (B13a/C8): auf ihrer Decke die Rauheit der Zeile `stein` (Basalt, 0,85), nie der Glanz der Niederung
+            // die Kruste der Lava (C8 werkzeug2): auf ihrer Decke die Rauheit ihres Glases aus dem Alter der Haut (gelaende-core
+            // `lavaGlasGerade`, getragen von `_lavaKruste`), nie der Glanz der Niederung
             const _kruste = roughOut && roughOut.kruste ? roughOut.kruste : null;
-            const _kR = _kruste ? globalThis.__schmiedeCore.STOFF_GESETZ.zeile("stein").rauheit : 0;
-            if (_kruste && !Number.isFinite(_kR)) AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ stein.rauheit");
+            if (_kruste && !_kruste.rauheit) AnazhRealm._kernPflichtBruch("gelaende:lavaGlasGerade kruste.rauheit");
             if (roughOut && _r.roughNode) {
                 const _rA = _asche ? _T.mix(_r.roughNode, _T.float(_aR), _asche.deckung) : _r.roughNode;
-                const _rK = _kruste ? _T.mix(_rA, _T.float(_kR), _kruste.deckung) : _rA;
+                const _rK = _kruste ? _T.mix(_rA, _kruste.rauheit, _kruste.deckung) : _rA;
                 roughOut.node = roughOut.matt ? _T.mix(_rK, _T.float(1.0), roughOut.matt) : _rK;
             }
             // der Bestand der Wiese (`_green`, derselbe Treiber wie Moos und Halm-Schicht): der Grund der Wiese liest ihn (`_wieseGrund`)
