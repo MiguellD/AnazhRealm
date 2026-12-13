@@ -846,6 +846,112 @@ function aufzugTafelZeilen(t) {
     return [kopf, ...z, ...(luecke ? [luecke] : [])];
 }
 
+// DIE TAFEL EINER ART (A132): `ort --wo <art>` liest DASSELBE Gesetz, das das Tier in die Welt setzt — den Lebensraum der
+// Gattung am Ort (stamm `_lebensraumAm` = tetrapoda `lebensraumAm`: Wildnis, Hülle der Orte, Land, Boden-Klasse aus Fluss, Hang
+// und Bestand) am Wirt der Saat (welt-orte `wirtAmGesetz` mit Wasser) auf einem Raster um die Heimat. Die Arten sind die
+// Gattungen des Gesetzes (`LEBENSRAUM_GESETZ.gattung`) und ihre Seelen (`TETRAPODA_SOUL_MAP`) — keine Hand-Zeile je Art.
+// Spalten: die Ringe um die Heimat und die Höhenstufe (gelaende-core `waldStufe` gegen phyto-core `FOREST_STUFE`, DAV).
+// DIE ERDE: Paleobiology Database (PBDB 2024, CC BY 4.0, data1.2 taxa/list show=app): das Erstauftreten [früh, spät] in Ma
+// der Art und ihrer Familie, letztes Auftreten je 0 Ma (Holozän) — z. B. Canis lupus 3,6–2,58 Ma, Canidae 56–39,7 Ma.
+const ART_ERDE = Object.freeze({
+    deer: Object.freeze({ art: "Cervus elaphus", fad: [5.333, 2.58], familie: "Cervidae", ffad: [37.71, 33.9] }),
+    reh: Object.freeze({ art: "Capreolus capreolus", fad: [3.6, 0.774], familie: "Cervidae", ffad: [37.71, 33.9] }),
+    fox: Object.freeze({ art: "Vulpes vulpes", fad: [3.55, 1.8], familie: "Canidae", ffad: [56, 39.7] }),
+    wolf: Object.freeze({ art: "Canis lupus", fad: [3.6, 2.58], familie: "Canidae", ffad: [56, 39.7] }),
+    bear: Object.freeze({ art: "Ursus arctos", fad: [2.58, 0.774], familie: "Ursidae", ffad: [33.9, 31.8] }),
+    wildschwein: Object.freeze({ art: "Sus scrofa", fad: [7.246, 0.774], familie: "Suidae", ffad: [41.03, 37.71] }),
+});
+// bis 3000 m: die 3 × 3 Hydro-Kacheln um die Heimat (GRUND.kachel 2048 m, je ≈ 0,35 s im Wirt; 4000 m zogen 5 × 5 = 8,7 s)
+const ART_SUCHE = Object.freeze({ bis: 3000, raster: 75, ringe: Object.freeze([1000, 2000, 3000]), abstand: 16, kegel: 180 });
+let ART_WIRT = null, ART_WIRT_MS = 0; // prettier-ignore
+function artWirt(root) {
+    if (!ART_WIRT) {
+        const t0 = Date.now();
+        const w = require("./welt-orte.cjs").wirtAmGesetz(root, true);
+        // das Meer im Mittel der Gezeit (η = 0, Faktor des offenen Meers), wie der Wirt es verspricht — den Faktor der Bucht rechnet
+        // nur der Planet-Faden (`_planetBucht`, ein Worker), den der Wirt ohne Browser nicht hat
+        w._gezeitTraeger = Object.freeze({ stunde: null, mond: null, hafen: null, faktor: 1, k: 0 });
+        w.wasserUm(0, 0, ART_SUCHE.bis);
+        ART_WIRT = w;
+        ART_WIRT_MS = Date.now() - t0;
+    }
+    return ART_WIRT;
+}
+// → { g, name } der Gattung des Gesetzes zu `wo` (Gattung oder Seele), null sonst
+function artGattung(w, wo) {
+    const A = w.constructor, L = A._lebensraumGesetz().L, S = A.TETRAPODA_SOUL_MAP; // prettier-ignore
+    const g = Object.prototype.hasOwnProperty.call(L.gattung, wo) ? wo : S[wo];
+    if (!g || !L.gattung[g]) return null;
+    return { g, name: Object.keys(S).find((n) => S[n] === g) || g, arten: Object.keys(L.gattung) };
+}
+// die Höhenstufe u (0 am Meer, 1 am Dauer-Schnee) als Band der phyto-core FOREST_STUFE
+function artStufe(F, u) {
+    return u < F.kollin ? 0 : u < F.montan ? 1 : u < 1 ? 2 : 3;
+}
+const ART_STUFEN = Object.freeze(["kollin", "montan", "subalpin", "alpin"]);
+// → {welt, pose, mass, gilt, schwelle, sicht, tafel, tafelZeilen} — die Tafel Vorkommen je Zeit-Band × Ort-Band und der beste Treffer
+function artFinde(k, w, a) {
+    const A = w.constructor, LG = A._lebensraumGesetz(), L = w._gelaende(), F = phyto(k.root).FOREST_STUFE; // prettier-ignore
+    const { G } = k, g = a.g, d = ART_SUCHE.raster, R = Math.floor(ART_SUCHE.bis / d), ringe = ART_SUCHE.ringe; // prettier-ignore
+    const n = ringe.map(() => 0), stufe = ART_STUFEN.map(() => 0), klassen = {}; // prettier-ignore
+    let alle = 0, best = null;
+    const t0 = Date.now();
+    for (let i = -R; i <= R; i++)
+        for (let j = -R; j <= R; j++) {
+            const x = i * d, z = j * d, r = Math.hypot(x, z); // prettier-ignore
+            if (r > ART_SUCHE.bis) continue;
+            alle++;
+            const v = w._lebensraumAm(g, x, z);
+            if (!(v > 0)) continue;
+            const kl = w._bodenKlasseAt(x, z);
+            klassen[kl] = (klassen[kl] || 0) + 1;
+            n[ringe.findIndex((q) => r <= q)]++;
+            const y = G.hoehe(k.heim, x, z, true);
+            stufe[artStufe(F, G.waldStufe(L, y, x, z))]++;
+            if (!best || v > best.v || (v === best.v && r < best.r)) best = { x, z, r, v, kl, y };
+        }
+    const summe = n.reduce((s, v) => s + v, 0);
+    const rasterMs = Date.now() - t0;
+    // DAS ZEIT-BAND: die Erde (PBDB) setzt Familie und Art, die Welt den Menschen (gelaende-core ORT_SIEDLUNG.mensch) — die Welt
+    // trägt je Zeile, was ihr Gesetz trägt: tetrapoda `lebensraumAm` liest keine Zeit, jede Zeile zählt dasselbe
+    const E = ART_ERDE[g] || null;
+    const mensch = G.ORT_SIEDLUNG && G.ORT_SIEDLUNG.mensch ? G.ORT_SIEDLUNG.mensch[0] : null;
+    const zeilen = [
+        { band: "Tiefe Zeit", ab: null, erde: 0, quelle: E ? `vor ${E.familie} (PBDB)` : "LÜCKE: die Erde trägt keine Zeile der Gattung" },
+        ...(E ? [{ band: `Familie ${E.familie}`, ab: -E.ffad[0], erde: 0, quelle: `${E.familie} ab ${E.ffad[0]}–${E.ffad[1]} Ma, die Art fehlt noch (PBDB 2024)` }, { band: `Art ${E.art}`, ab: -E.fad[0], erde: 1, quelle: `${E.art} ab ${E.fad[0]}–${E.fad[1]} Ma bis heute (PBDB 2024)` }] : []), // prettier-ignore
+        ...(mensch != null ? [{ band: "Mensch baut", ab: mensch, erde: E ? 1 : 0, quelle: `gelaende-core ORT_SIEDLUNG.mensch ab ${-mensch} Ma${E ? `, ${E.art} lebt` : ""}` }] : []), // prettier-ignore
+    ].map((z) => ({ ...z, n: n.slice(), stufe: stufe.slice(), summe }));
+    const luecken = zeilen.filter((z) => z.summe > 0 && !z.erde).map((z) => z.band);
+    const tafel = { art: a.name, g, zeilen, alle, ringe, raster: d, klassen, luecken, treffer: zeilen.length - 1, zeitblind: true };
+    if (!best) return { tafel, leer: true };
+    // DER BESTE TREFFER: die nächste Zelle mit dem höchsten Lebensraum der Gattung — die Pose sieht sie aus ART_SUCHE.abstand
+    const h = (x, z) => G.hoehe(k.heim, x, z, true);
+    const ob = waldOberflaeche(k, k.heim, h);
+    const ziel = { x: best.x, y: r1(best.y + 0.8), z: best.z };
+    // der Blick kommt von der Heimat her; steht der Treffer auf ihr, von Westen (+x)
+    const [ux, uz] = best.r > 1 ? [best.x / best.r, best.z / best.r] : [1, 0];
+    const cam0 = { x: r1(best.x - ux * ART_SUCHE.abstand), z: r1(best.z - uz * ART_SUCHE.abstand) };
+    const s = poseFrei(h, ob, cam0, ziel, (y) => y > L.waterLevel + 0.5, ART_SUCHE.kegel, [1, 0.7, 1.4]);
+    const p = s || cam0;
+    return {
+        welt: k.EINGANG,
+        pose: `${f1(p.x)},+${SICHT.auge},${f1(p.z)}>${f1(ziel.x)},${f1(ziel.y)},${f1(ziel.z)}`,
+        mass: `${a.name} (Gattung ${g}) · Lebensraum ${best.v.toFixed(3)} (${best.kl}) bei ${best.x},${best.z}, ${Math.round(best.r)} m von der Heimat · ${summe} von ${alle} Zellen tragen sie (Raster ${d} m bis ${ART_SUCHE.bis} m, Wirt ${ART_WIRT_MS} ms, Raster ${rasterMs} ms) · ${s ? sichtWort(s) : "keine freie Pose — die Sicht steht verdeckt"}`, // prettier-ignore
+        gilt: () => w._lebensraumAm(g, ziel.x, ziel.z),
+        schwelle: best.v,
+        sicht: () => sichtVerdeckt(ob, { x: p.x, y: h(p.x, p.z) + SICHT.auge, z: p.z }, ziel),
+        tafel,
+        tafelZeilen: artTafelZeilen,
+    };
+}
+// die Tafel als Zeilen: Zeit-Band × (Ringe | Höhenstufen) mit Anzahl, daneben die Erde mit Quelle und Jahr, die Lücken beim Namen
+function artTafelZeilen(t) {
+    const kopf = `TAFEL ${t.art} · Gattung ${t.g} · ${t.alle} Zellen im Raster ${t.raster} m bis ${t.ringe[t.ringe.length - 1]} m · Ort-Band ${t.ringe.map((r, j) => `${j ? t.ringe[j - 1] : 0}–${r} m`).join(" | ")} ‖ ${ART_STUFEN.join(" | ")} · Klassen ${Object.entries(t.klassen).map(([kl, v]) => `${kl} ${v}`).join(", ") || "—"}`; // prettier-ignore
+    const z = t.zeilen.map((e) => `${e.band.padEnd(28)} ab ${String(e.ab == null ? "—" : `${e.ab} Ma`).padStart(11)} | ${e.n.map((v) => String(v).padStart(4)).join(" | ")} ‖ ${e.stufe.map((v) => String(v).padStart(4)).join(" | ")} | Σ ${String(e.summe).padStart(4)} · Erde ${e.erde ? "trägt" : "0"}: ${e.quelle}`); // prettier-ignore
+    const l = t.luecken.length ? [`LÜCKE ${t.art}: ${t.luecken.length} von ${t.zeilen.length} Zeit-Bändern trägt die Welt die Gattung, die Erde nicht (${t.luecken.join(" · ")}) — tetrapoda lebensraumAm liest keine Zeit (zeitMa), Leser leiter Tiere`] : []; // prettier-ignore
+    return [kopf, ...z, ...l];
+}
+
 // DIE GEGENSTÄNDE DER ENTWÜRFE (A92, artifacts/entwurf/<name>): je einer trägt genau EINE von drei Antworten — `ort` die
 // Bedingung, die ihn aus der Saat findet · `tat` die Saat trägt ihn nur als Tat, der Griff stellt ihn (`ding` die Ding-Art der
 // Seite für `schau --ziel`) · `kern` + `fehlt` kein Gesetz stellt ihn in die Welt, der Kern und die fehlende Funktion beim Namen.
@@ -902,7 +1008,20 @@ function ortFinde(wo, o = {}) {
     if (ga && ga.art !== "ort") throw Object.assign(new Absage(`ort --wo ${wo}: ${ga.text}`), { antwort: ga });
     const bed = ga ? ga.text : String(wo || "").trim();
     const m = /^(steil|lager|eis|see|bucht|falte|aufzug)(?::(\d+(?:[.,]\d+)?))?$/.exec(bed);
-    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see · falte, der Gegenstand ${Object.keys(GEGENSTAND).join(" · ")}`);
+    if (!m && /^[a-zäöüß]+$/i.test(bed)) {
+        // (A132) ein Lebewesen: die Gattung des Lebensraum-Gesetzes oder ihre Seele — die Tafel aus demselben Gesetz
+        const w = artWirt(root);
+        const a = artGattung(w, bed);
+        if (a) {
+            const f = artFinde(kerne(root), w, a);
+            if (f.leer) throw Object.assign(new Absage(`ort --wo ${wo}: unerfüllbar — keine Zelle bis ${ART_SUCHE.bis} m trägt die Gattung ${a.g}`), { tafel: f.tafel }); // prettier-ignore
+            f.wert = ortHaelt(wo, f);
+            const s = sichtHaelt(wo, f.sicht());
+            const tz = artTafelZeilen(f.tafel);
+            return { welt: f.welt, pose: f.pose, mass: f.mass, wert: f.wert, gilt: f.gilt, schwelle: f.schwelle, sicht: s, ms: Date.now() - t0, tafel: f.tafel, tafelZeilen: tz, zeile: [tz[0], tz[f.tafel.treffer + 1]], uhr: null }; // prettier-ignore
+        }
+    }
+    if (!m) throw new Absage(`ort --wo „${wo}“: die Bedingung heißt steil:<m> · lager:<1-7> · eis:<m> · bucht:<m Hub> · see · falte · aufzug, der Gegenstand ${Object.keys(GEGENSTAND).join(" · ")}, das Lebewesen ${/^[a-zäöüß]+$/i.test(bed) ? Object.keys(artWirt(root).constructor.TETRAPODA_SOUL_MAP).join(" · ") : "<art>"}`); // prettier-ignore
     const art = m[1], N = m[2] == null ? null : Number(m[2].replace(",", ".")); // prettier-ignore
     if (!["see", "falte", "aufzug"].includes(art) && !(N > 0)) throw new Absage(`ort --wo ${wo}: ${art} braucht eine Zahl > 0`);
     const k = kerne(root);
@@ -975,6 +1094,24 @@ function ortBefehl(argv, { selbsttestEnde }) {
                 fehler.push(`${g}: ${e.message}`);
             }
         }
+        // (A132) jede Gattung des Lebensraum-Gesetzes trägt ihre Tafel — gezählt am Gesetz, nie an einer Hand-Liste
+        const aw = artWirt(path.join(__dirname, "..", ".."));
+        const arten = Object.keys(aw.constructor._lebensraumGesetz().L.gattung);
+        let tafeln = 0;
+        for (const g of arten) {
+            try {
+                const r = ortFinde(g);
+                if (!(r.gilt() >= r.schwelle)) fehler.push(`${g}: der Lebensraum gilt am gedruckten Ort nicht`);
+                if (!ART_ERDE[g]) fehler.push(`${g}: die Gattung trägt keine Erd-Zeile (ART_ERDE, PBDB)`);
+                if (sucheHaelt(g, r.ms)) langsam.push(`${g} ${r.ms} ms`);
+                if (r.tafelZeilen && r.tafel.zeilen.length >= 2) tafeln++;
+                zeilen.push(`${g} → TAFEL ${r.tafel.zeilen.length} Zeit-Bänder · ${r.tafel.luecken.length} Lücken · ${r.mass} · ${r.ms} ms`);
+            } catch (e) {
+                fehler.push(`${g}: ${e.message}`);
+            }
+        }
+        zeilen.push(`ARTEN MIT TAFEL: ${tafeln} von ${arten.length} (tetrapoda LEBENSRAUM_GESETZ.gattung)`);
+        if (tafeln !== arten.length) fehler.push(`Arten mit Tafel ${tafeln} von ${arten.length}`);
         zeilen.push(`ANTWORTEN: ${antw} von ${namen.length} Gegenständen · über 10 s (Nielsen 1993): ${langsam.join(" · ") || "keiner"}`);
         if (langsam.length) fehler.push(`über 10 s je Suche: ${langsam.join(" · ")}`);
         if (!sucheHaelt("probe", SUCHE_MS + 1) || sucheHaelt("probe", 500)) fehler.push("der Nerv sucheHaelt: provoziert still oder unberührt laut");
@@ -1027,17 +1164,17 @@ function ortBefehl(argv, { selbsttestEnde }) {
             still = false;
         }
         if (!feuert || !still) fehler.push(`der Nerv ortHaelt: provoziert ${feuert ? "feuert" : "still"} · unberührt ${still ? "still" : "feuert"}`);
-        return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
+        return selbsttestEnde(fehler, `ort: ${bed.length} Bedingungen gelten am gedruckten Ort im Kern mit freier Sicht, ${tafeln} von ${arten.length} Arten tragen ihre Tafel aus dem Lebensraum-Gesetz, 5 unerfüllbare heißen beim Namen, die Nerven ortHaelt und sichtHaelt feuern nur am Bruch\n${zeilen.join("\n")}`);
     }
     const wo = opt("--wo");
     if (!wo) throw new Absage(`ort --wo: die Bedingung fehlt — ort --wo <steil:m|lager:1-7|eis:m|bucht:m|see|falte|${Object.keys(GEGENSTAND).join("|")}> [--ab m] [--bis m]`);
     const ga = gegenstandAntwort(wo);
     if (ga && ga.art !== "ort") return console.log(`${ga.art === "tat" ? "TAT" : "KEIN GESETZ"} ${wo}: ${ga.text}`);
     const r = ortFinde(wo, { ab: opt("--ab") != null ? Number(opt("--ab")) : undefined, bis: opt("--bis") != null ? Number(opt("--bis")) : undefined });
-    if (r.tafel) for (const z of aufzugTafelZeilen(r.tafel)) console.log(z);
+    if (r.tafel) for (const z of r.tafelZeilen || aufzugTafelZeilen(r.tafel)) console.log(z);
     console.log(`Welt ${r.welt} · Pose ${r.pose}${r.uhr != null ? ` · Uhr ${r.uhr}` : ""}`);
     console.log(`ORT ${wo}: ${r.mass} · der Nerv ortHaelt still (${f1(r.wert)} ≥ ${r.schwelle}) · ${r.ms} ms`);
-    for (const nerv of [sucheHaelt(wo, r.ms), r.tafel ? kachelHaelt(wo, r.wert) : null]) if (nerv) console.log(nerv);
+    for (const nerv of [sucheHaelt(wo, r.ms), r.tafel && !r.tafelZeilen ? kachelHaelt(wo, r.wert) : null]) if (nerv) console.log(nerv);
 }
 
 module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, sichtWiderspruch, buchtHub };
