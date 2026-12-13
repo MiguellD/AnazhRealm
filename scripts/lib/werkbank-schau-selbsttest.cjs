@@ -584,7 +584,7 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     const vorn = [...r.filter((x) => !id(x) && datei(x) === HUELLE_GESETZ), ...r.filter((x) => !id(x) && (datei(x) === TAUSCH_NAHT || datei(x) === KERN_BUCH))]; // prettier-ignore
     const kerne = r.filter((x) => id(x));
     const rest = r.filter((x) => !id(x) && !vorn.includes(x));
-    const buecher = stand ? umzugReihe(rest, stand, datei) : rest;
+    const buecher = stand ? umzugReihe(rest, stand, datei, mutante === "leser vor träger" ? mutante : null) : rest;
     const kalt = texte ? [...new Set(kerne.map(id))].filter((k) => kaltVorab(Object.fromEntries(Object.entries(texte).filter(([d]) => ((M.find((c) => c.id === k) || {}).scripts || []).includes(d))), M)) : []; // prettier-ignore
     if (zurueck && mutante !== "zurück wie hin") {
         const reiheZ = [...buecher, ...kerne.slice().reverse(), ...vorn.slice().reverse()];
