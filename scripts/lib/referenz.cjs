@@ -2100,6 +2100,43 @@ async function referenzBefehl(argv, ctx) {
         }
         return;
     }
+    // (werkzeug2 A94) DAS GEDÄCHTNIS DES UMRISSES (der Leser: der blinde Beobachter der Epoche, schritt.cjs `epocheFotoVorbilder`):
+    // `referenz umriss <ordner>/<datei> <jahr> <zweispur|einspur> <vorbild|zurueck> [x0,y0,x1,y1]` legt eine Zeile, `referenz umriss
+    // <ordner>` rechnet jede aus den Bytes neu; `--tafel <png>` legt die Masken (blau) nebeneinander, das Auge prüft jeden Rahmen
+    if (verb === "umriss") {
+        if (!rest[0]) throw new Absage("referenz umriss: <ordner>[/<datei> <jahr> <zweispur|einspur> <vorbild|zurueck> [x0,y0,x1,y1]] fehlt");
+        const S = require("./schritt.cjs"), P = require("./referenz-pose.cjs"); // prettier-ignore
+        const [ordner, eine] = rest[0].split("/");
+        const gp = path.join(root, "referenz/anker", ordner, "UMRISS.json");
+        const G = fs.existsSync(gp) ? JSON.parse(fs.readFileSync(gp, "utf8")) : {};
+        if (eine) {
+            const jahr = Number(rest[1]);
+            if (!Number.isFinite(jahr) || !/^(zweispur|einspur)$/.test(rest[2]) || !/^(vorbild|zurueck)$/.test(rest[3])) throw new Absage(`referenz umriss ${rest[0]}: Jahr, Bauart (zweispur|einspur) und Rolle (vorbild|zurueck) fehlen`); // prettier-ignore
+            const rahmen = rest[4] ? rest[4].split(",").map(Number) : [0, 0, 1, 1];
+            if (rahmen.length !== 4 || !rahmen.every((v) => v >= 0 && v <= 1)) throw new Absage(`referenz umriss ${rest[0]}: Rahmen "${rest[4]}" — vier Zahlen 0…1 mit Komma, in PowerShell in Anführung`); // prettier-ignore
+            G[eine] = { jahr, bauart: rest[2], rolle: rest[3], rahmen };
+        }
+        const tafel = [], zeilen = []; // prettier-ignore
+        for (const [datei, e] of Object.entries(G).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+            if (eine && datei !== eine && !optAus(argv, "--tafel")) continue;
+            const h = await hole(root, `${ordner}/${datei}`);
+            const B = P.bildLesen(fs.readFileSync(h.pfad));
+            const U = !B.fehlt && S.epocheFotoUmriss(B, e.rahmen);
+            if (!U) {
+                zeilen.push(`  ${datei}: kein Umriss (${B.fehlt || "leer"})`);
+                delete e.m;
+                continue;
+            }
+            Object.assign(e, { sha256: h.sha, m: U.m.map((v) => v.map((x) => Math.round(x * 1e4) / 1e4)) });
+            e.amRahmen = Math.round(1000 * U.amRahmen) / 1000;
+            zeilen.push(`  ${tafel.length + 1} ${datei.slice(0, 40)} · ${e.jahr} ${e.bauart} ${e.rolle} · Rahmen ${e.rahmen.join(",")} · Maske am Rahmen ${Math.round(100 * U.amRahmen)} %${U.amRahmen > S.EPOCHE_MASKE_MAX ? " KEIN UMRISS (der Rahmen, nicht das Fahrzeug)" : ""} · L/H ${Math.exp(U.m[0][0]).toFixed(2)}`); // prettier-ignore
+            tafel.push({ bild: B, himmel: U.maske });
+        }
+        const sortiert = Object.fromEntries(Object.entries(G).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+        fs.writeFileSync(gp, JSON.stringify(sortiert, null, 1) + "\n");
+        if (optAus(argv, "--tafel")) fs.writeFileSync(optAus(argv, "--tafel"), P.tafelPng(tafel, { spalten: 6, zelle: 200 }));
+        return console.log(`UMRISS ${ordner}: ${Object.keys(G).length} Zeilen im Gedächtnis (${path.relative(root, gp).replace(/\\/g, "/")})\n${zeilen.join("\n")}`); // prettier-ignore
+    }
     if (verb === "neu") {
         const r = await neu(root, rest[0], rest[1], { lizenz: optAus(argv, "--lizenz"), mass: optAus(argv, "--mass"), beleg: optAus(argv, "--beleg"), wahrheit: optAus(argv, "--wahrheit"), licht: optAus(argv, "--licht"), blick: optAus(argv, "--blick") }); // prettier-ignore
         return console.log(`NEU ${r.name} · sha256 ${r.sha.slice(0, 16)}… · Bild ${r.pfad}\n  Zeile in ${path.relative(root, r.index).replace(/\\/g, "/")} (${Buffer.byteLength(r.zeile)} Byte) — sie landet mit deinem Kopf`); // prettier-ignore
