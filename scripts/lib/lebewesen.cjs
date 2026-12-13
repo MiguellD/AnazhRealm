@@ -229,6 +229,29 @@ const lebewesenPose = (k) => {
     return pose;
 };
 
+// DIE POSE AM LEICHNAM (A114, rein): das Auge in der Richtung der Seite des Zerfalls (`sicht` des Bauers: ort − ziel im Raum des
+// Werks, Kopf +x) — gedreht mit der Welt-Matrix des Halters `m` (Spalten-Matrix, 16 Zahlen), `a` Meter vor der Mitte `mitte` des
+// Leibs, mit dem Blickfeld der Seite: Studio und Welt zeigen denselben Toten aus derselben Richtung (Sampson 2005: Mid-Range 3–6 m)
+// (die Funktion reist als Text in die Seite: der Abstand steht in ihr)
+const leichnamPose = (mitte, m, sicht, a = 3) => {
+    const v = [0, 1, 2].map((i) => sicht.ort[i] - sicht.ziel[i]);
+    const w = [0, 1, 2].map((i) => m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2]);
+    const n = Math.hypot(...w);
+    if (!(n > 1e-9)) return null;
+    const pose = { px: mitte[0] + (w[0] / n) * a, py: mitte[1] + (w[1] / n) * a, pz: mitte[2] + (w[2] / n) * a, lx: mitte[0], ly: mitte[1], lz: mitte[2] }; // prettier-ignore
+    for (const q in pose) pose[q] = +pose[q].toFixed(2);
+    return Object.assign(pose, { fov: sicht.fov });
+};
+// DER NERV DER POSE (O(1) auf der Pose, die der Griff ohnehin rechnet): die Höhe des Blicks über dem Toten ist die der Seite — weicht
+// sie mehr als 1° ab, sieht die Welt einen anderen Leib als das Studio (die Matrix des Halters kippte, die Sicht kam verdreht)
+const leichnamPoseHaelt = (pose, sicht) => {
+    const hoch = (dx, dy, dz) => (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI;
+    const soll = hoch(...[0, 1, 2].map((i) => sicht.ort[i] - sicht.ziel[i]));
+    const ist = hoch(pose.px - pose.lx, pose.py - pose.ly, pose.pz - pose.lz);
+    if (Math.abs(ist - soll) <= 1) return null;
+    return { ort: "leichnamPose", vorher: `Blickhöhe ${soll.toFixed(1)}° (Seite)`, jetzt: `${ist.toFixed(1)}°`, schwelle: "|Δ| ≤ 1° — Studio und Welt aus derselben Richtung (Sampson 2005)", taeter: "scripts/lib/lebewesen.cjs leichnamPose" }; // prettier-ignore
+};
+
 // DIE SICHTUNG — DAS AUGE SIEHT, WAS ES NENNT (werk 33, 8.12.; Schöpfer: „spiele und SIEH selbst — Grep ersetzt nie das Auge“): ein
 // Lebewesen ist im Bild, wenn es Pixel der Klassen-Maske deckt — nie, weil sein Punkt im Kegel liegt und die Tiefe dort stimmt. Am 8.12.
 // 09:15 nannte die Abnahme „Ziel tier reh im Bild frei 9.98 m“ GRÜN über ein Bild von oben durch Birken ohne Reh: die Tiefe am Ziel-Pixel
@@ -556,7 +579,7 @@ function lebewesenSelbsttest() {
     {
         const kad = { h0: 100, T0: 17, d: 0.4, fleisch: 1, fleisch0: 3 };
         const leib = (name, x, dying) => ({ userData: { soul: "wildschwein", name, netId: name, dying, kadaver: dying ? kad : undefined, _kzNah: true }, position: { x, y: 0, z: 0 }, rotation: { y: 0 }, parent: {}, visible: true }); // prettier-ignore
-        const rW = { constructor: {}, state: { creatures: [leib("lebt", 3, false)], leichname: [leib("tot", 9, true)] }, _weltStunde: () => 130 };
+        const rW = { constructor: {}, state: { creatures: [leib("lebt", 3, false)], leichname: [leib("tot", 9, true)] }, _weltStunde: () => 130, _kadaverGradTage: (c) => ((130 - c.userData.kadaver.h0) / 24) * c.userData.kadaver.T0 }; // prettier-ignore — die gestellte Welt: Megyesi 2005 bei fester Wärme T0
         const T = LEBEWESEN(rW, { art: "leichnam", wer: "wildschwein" }, { x: 0, z: 0 });
         const Z = LEBEWESEN(rW, { art: "tier", wer: "wildschwein" }, { x: 0, z: 0 });
         if (T.length !== 1 || T[0].weg !== "leichnam" || Math.abs(T[0].alterH - 30) > 1e-9 || Math.abs(T[0].add - 21.25) > 1e-9) f.push(`der Leichnam: ${T.length} Tote, ${T[0] && T[0].weg}, ${T[0] && T[0].alterH} h, ${T[0] && T[0].add} ADD — Soll 1 im Weg leichnam, 30 h, 21,25 ADD`); // prettier-ignore
@@ -564,6 +587,14 @@ function lebewesenSelbsttest() {
         leichnamDatieren(kad, 200, 130);
         if (kad.h0 !== 70 || kad.d !== 0 || kad.fleisch !== 3 || leichnamUhrHaelt(kad, 200)) f.push(`der datierte Tod: h0 ${kad.h0}, d ${kad.d}, Fleisch ${kad.fleisch} — Soll 70, 0, 3 und der Nerv still`); // prettier-ignore
         if (!leichnamUhrHaelt({ h0: 210, T0: 17 }, 200)) f.push("der Nerv der Uhr schwieg am Tod in der Zukunft");
+        // DIE POSE AM LEICHNAM (A114): die Sicht der Seite (7,6° neben, 64,7° über dem Kopf +x) am Halter, der um 90° gedreht liegt,
+        // steht 3 m vor der Mitte unter derselben Blickhöhe; der Nerv schweigt dort und feuert an der gekippten Pose
+        const sicht = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
+        const m90 = [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 10, 2, 5, 1]; // Rotation um Y um +90°: x → −z, z → x
+        const P = leichnamPose([10, 2, 5], m90, sicht);
+        const d = Math.hypot(P.px - 10, P.py - 2, P.pz - 5);
+        if (!P || Math.abs(d - 3) > 0.02 || P.fov !== 27 || !(P.px > 10) || leichnamPoseHaelt(P, sicht)) f.push(`die Pose am Leichnam: ${JSON.stringify(P)}, Abstand ${d.toFixed(2)} m — Soll 3 m, fov 27, das Auge auf +x (Seite +z gedreht) und der Nerv still`); // prettier-ignore
+        if (!leichnamPoseHaelt({ ...P, py: 2.2 }, sicht)) f.push("der Nerv der Pose schwieg am flachen Blick");
     }
     if (Date.now() - t0 > 200) f.push(`der Selbsttest brauchte ${Date.now() - t0} ms (Deckel 200)`);
     return f;
@@ -572,6 +603,8 @@ function lebewesenSelbsttest() {
 module.exports = {
     LEBEWESEN,
     lebewesenPose,
+    leichnamPose,
+    leichnamPoseHaelt,
     leichnamDatieren,
     leichnamUhrHaelt,
     lebewesenSelbsttest,
