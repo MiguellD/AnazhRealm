@@ -1079,11 +1079,13 @@ function leiberNah(o) {
         let L = je.get(top);
         if (!L) {
             const d = top.getWorldPosition(p).distanceTo(E);
-            je.set(top, (L = { name: name || klasse, d: +d.toFixed(2), teile: [] }));
+            je.set(top, (L = { name: name || klasse, d: +d.toFixed(2), teile: [], eigen: /^spieler/.test(klasse) }));
         }
         L.teile.push({ c, teil: r._kopfKlasse ? r._kopfKlasse(c)[1] : klasse, stoff: `${m.name || m.type}_${m.id}` });
     });
-    return [...je.values()].filter((L) => L.d <= nahM).sort((a, b) => a.d - b.d);
+    // A96: der eigene Leib am Auge ist kein Leib vor dem Bild — das Auge steht 1,6 m über dem Fuß des Spielers (SICHT.auge,
+    // werkbank-ort), sein Kopf liegt in ≤ 2 m um die Kamera; an jeder festen Pose der Schau stand er „halb“ (felswand, eis: spieler in 1,1 m)
+    return [...je.values()].filter((L) => L.d <= nahM && !(L.eigen && L.d <= 2)).sort((a, b) => a.d - b.d);
 }
 function leiberMessen(S, nahe, o) {
     const T = window.THREE;
