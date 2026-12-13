@@ -1038,6 +1038,9 @@ function gestaltLeben(z, um) {
         });
         teile.push({ name: "wasser", gezeichnet: da });
     }
+    // DIE LAVA (A59): sie hat kein Netz, ihre Decke ist in den Boden ihrer 16-m-Zelle gemalt (`_lavaTakt`) — ein Teil des Ziels, wo die
+    // Welt an ihm Lava trägt (`_lavaAt`), gezeichnet, wo der Boden dort im Bild steht (`_bodenSichtAt`)
+    if (r._lavaAt?.(z.x, z.z)) teile.push({ name: "lava", gezeichnet: Number.isFinite(r._bodenSichtAt?.(z.x, z.z)) });
     return teile;
 }
 

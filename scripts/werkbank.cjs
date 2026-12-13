@@ -794,7 +794,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // DER BLICK DES SPIELERS (`blickBefehl`): der Frame der Welt mit bekannter Kamera, erst wenn sie steht. Der frühere Blick ohne Akt
     // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
     // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
-    if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile; der EINE Finder findet jede Art in jedem Weg (Leib, Satz, Feld, Gespann, Instanz, Bestand) beim deutschen, Kern- und Seelen-Namen und den Bewohner ohne Leib an seinem Ort zur Stunde"); // prettier-ignore
+    if (cmd === "schau" && SELBST) return selbsttestEnde([...schauSelbsttest(), ...WERKBANK_NAMEN.schauDingSelbsttest().map((x) => "Nerv des Dings: " + x)], "der Nerv des Dings feuert am Haus ohne Gestalt und am Auge über 58,6 m, schweigt am guten Haus und an der benannten Absage; die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile; der EINE Finder findet jede Art in jedem Weg (Leib, Satz, Feld, Gespann, Instanz, Bestand) beim deutschen, Kern- und Seelen-Namen und den Bewohner ohne Leib an seinem Ort zur Stunde"); // prettier-ignore
     // DIE PACHT DER TÜR (A48, scripts/lib/tuer-wege.cjs `gliedWahl`): `paar auf` hält die Tür für das eigene Paar, bevor das Vorher fällt,
     // `paar zu` gibt sie frei (sonst schließen `tausch --zurueck` oder die Frist); `paar --selbsttest` spielt den 11.12. nach
     if (cmd === "paar" && SELBST) {
@@ -949,8 +949,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // [-- eval "<code>" | bild px py pz lx ly lz … | schirm]` — hin, warten, bis die Stufen der Ankunft stehen, der innere Akt, zurück
         const k = argv.indexOf("--");
         const vorn = a.indexOf("--") < 0 ? a : a.slice(0, a.indexOf("--"));
-        // ein Werk-Ziel (`--ziel "werk <wort>"`, A76a) findet seinen Ort in der Seite, die Tür fragt sie nach seiner Lage
-        if (opt("--ort") == null && !/^\s*werk\s/i.test(String(opt("--ziel") || "")) && !([0, 1].every((i) => vorn[i] != null && Number.isFinite(Number(vorn[i])))))
+        // jedes Ding-Ziel (`--ziel "werk <wort>"` A76a, `lava` · `bau 1` · `wagen 3` A59) findet seinen Ort in der Seite, die Tür fragt sie nach seiner Lage
+        if (opt("--ort") == null && opt("--ziel") == null && !([0, 1].every((i) => vorn[i] != null && Number.isFinite(Number(vorn[i])))))
             throw new Absage("schau: der Ort fehlt oder ist keine Zahl — `schau <x> <z>` oder `schau --ort <id>`; die Welt bleibt unberührt");
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
