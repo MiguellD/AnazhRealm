@@ -286,7 +286,41 @@
     // 1 Eisenhut (magmatisch, Sulfid) · 2 Glimmerschiefer mit Quarz-Boudins (metamorph) · 3 gebänderte Eisen-Lage (sedimentär) · 4 Chromitit-Schliere (magmatisch). Der
     // Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit
     // 7.5R 3/3–2.5YR 4/11; Chromitit L* ≤ 32 im Anorthosit L* ≥ 60) steht neben dem Bild. Sicht: aufschluss=400,5,40>400,5,0
-    const AUF = Object.freeze({ x: 400, breite: 14, hoehe: 10, abstand: 16, nx: 84, ny: 60, relief: 0.7 });
+    // B20: alle sieben Arten des Kerns (`LAGER_ART`: 5 Stockwerk-Porphyr · 6 Flöz · 7 Skarn dazu), acht Wände, Sicht
+    // lager=400,5,105>400,5,0; je Wand ΔE00 gegen das Nebengestein (Wand 0) — Soll ≥ 10, Sun & Zhou 2022 (Minerals 12:1293):
+    // sieben Typen zu 91,2 % trennbar.
+    const AUF = Object.freeze({ x: 400, breite: 12, hoehe: 10, abstand: 13, nx: 72, ny: 60, relief: 0.7, arten: 7 });
+    // CIEDE2000 (Sharma, Wu & Dalal 2005, Color Res. Appl. 30:21), kL = kC = kH = 1 — [L, a, b] je Seite
+    const de00 = (p, q) => {
+        const R = Math.PI / 180,
+            C1 = Math.hypot(p[1], p[2]),
+            C2 = Math.hypot(q[1], q[2]),
+            Cm = (C1 + C2) / 2,
+            G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7))),
+            a1 = p[1] * (1 + G),
+            a2 = q[1] * (1 + G),
+            c1 = Math.hypot(a1, p[2]),
+            c2 = Math.hypot(a2, q[2]),
+            h = (a, b) => (a === 0 && b === 0 ? 0 : ((Math.atan2(b, a) / R) % 360) + (Math.atan2(b, a) < 0 ? 360 : 0)),
+            h1 = h(a1, p[2]),
+            h2 = h(a2, q[2]),
+            dL = q[0] - p[0],
+            dC = c2 - c1;
+        let dh = c1 * c2 === 0 ? 0 : h2 - h1;
+        if (dh > 180) dh -= 360;
+        else if (dh < -180) dh += 360;
+        const dH = 2 * Math.sqrt(c1 * c2) * Math.sin((dh / 2) * R),
+            Lm = (p[0] + q[0]) / 2,
+            cm = (c1 + c2) / 2;
+        let hm = h1 + h2;
+        if (c1 * c2 !== 0) hm = Math.abs(h1 - h2) > 180 ? (h1 + h2 < 360 ? (h1 + h2 + 360) / 2 : (h1 + h2 - 360) / 2) : (h1 + h2) / 2;
+        const T = 1 - 0.17 * Math.cos((hm - 30) * R) + 0.24 * Math.cos(2 * hm * R) + 0.32 * Math.cos((3 * hm + 6) * R) - 0.2 * Math.cos((4 * hm - 63) * R),
+            SL = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2),
+            SC = 1 + 0.045 * cm,
+            SH = 1 + 0.015 * cm * T,
+            RT = -2 * Math.sqrt(cm ** 7 / (cm ** 7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((hm - 275) / 25) ** 2)) * R);
+        return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
+    };
     const linLab = (r, g, b) => {
         const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
         const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047),
@@ -303,9 +337,12 @@
         const B = K.felsBasis(BF.rock, null, null, BF.dirt);
         const waende = [];
         stand.aufschluss = [];
-        for (let art = 0; art <= 4; art++) {
+        const lab0 = [];
+        for (let art = 0; art <= AUF.arten; art++) {
             const G = Object.freeze({ ...K.FELS_GEO_HEIMAT, lager: art });
-            const cx = AUF.x + (art - 2) * AUF.abstand;
+            const cx = AUF.x + (art - AUF.arten / 2) * AUF.abstand;
+            const mLab = [0, 0, 0],
+                oLab = [0, 0, 0, 0];
             const geo = new T.PlaneGeometry(AUF.breite, AUF.hoehe, AUF.nx, AUF.ny);
             const p = geo.attributes.position;
             const n = p.count;
@@ -336,6 +373,16 @@
                 L.push(lab[0]);
                 C.push(lab[1]);
                 H.push(lab[2]);
+                mLab[0] += lab[0] / n;
+                mLab[1] += (lab[1] * Math.cos((lab[2] * Math.PI) / 180)) / n;
+                mLab[2] += (lab[1] * Math.sin((lab[2] * Math.PI) / 180)) / n;
+                // der Ausbiss selbst (Kern-Gesetz ≥ halb frei) ist das Erz-Pixel, das Sun & Zhou vom Nebengestein trennen
+                if (art && K.lagerAusbiss(G, p.getX(i), p.getY(i), p.getZ(i)) >= 0.25) {
+                    oLab[0] += lab[0];
+                    oLab[1] += lab[1] * Math.cos((lab[2] * Math.PI) / 180);
+                    oLab[2] += lab[1] * Math.sin((lab[2] * Math.PI) / 180);
+                    oLab[3]++;
+                }
                 const ist = lab[1] >= 35 && lab[2] >= 40 && lab[2] <= 80 ? 1 : 0;
                 rost.alle += ist;
                 if (k < -0.06) (rost.mulde += ist), rost.nm++;
@@ -344,8 +391,11 @@
             const med = (v) => +v.sort((a, b) => a - b)[v.length >> 1].toFixed(0);
             const spanne = (v) => +(v[Math.floor(v.length * 0.95)] - v[Math.floor(v.length * 0.05)]).toFixed(0);
             const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+            if (art === 0) lab0.push(...mLab);
             stand.aufschluss.push({
                 art,
+                de00: oLab[3] ? +de00(lab0, [oLab[0] / oLab[3], oLab[1] / oLab[3], oLab[2] / oLab[3]]).toFixed(1) : 0,
+                erz: pct(oLab[3], n),
                 L: med(L),
                 C: med(C),
                 h: med(H),
@@ -761,8 +811,12 @@
                     STUDIO.szene.remove(o);
                     o.geometry.dispose();
                 }
-                for (const w of aufschluss(wirt)) STUDIO.szene.add(w);
+                const waende = aufschluss(wirt);
+                for (const w of waende) STUDIO.szene.add(w);
                 STUDIO.wecke();
+                // das Werk der Reihe B20 (`--nach 'return window.__boden.aufschluss()'`): die erste Wand trägt die Kennung, der Stand die acht
+                waende[0].userData.werk = { kind: "fels", preset: "lagerstaette", seed: 1 };
+                window.__g = waende[0];
                 return stand.aufschluss;
             }),
         // die Felswand der Kollisionszone (`falte`): `faltung` 0..1 aus dem Feld der Geologie → window.__g für das Blindpaar
