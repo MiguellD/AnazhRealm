@@ -25,7 +25,7 @@ function bodenMoosStart() {
     // Die Höhe 88 m liegt über dem Grund (86,4 m).
     const BEET = Object.freeze({ x0: -320, breite: 40, z0: 125, laenge: 160, y: 88 });
     const POLSTER = Object.freeze({ x: -220, z: 178 }); // die Mitte der Polster auf dem nassen Streifen (B15b)
-    // die Kugel des Grunds: Halbmesser 0,45 m (hinter dem Rand der Kuppe, 0,35 m fern), 96 × 48 Felder (≈ 3,75° je Feld, die Unschärfe 0,12 des Entwurfs),
+    // die Kugel des Grunds: Halbmesser 1 m (hinter dem Fels, 0,18 m), 96 × 48 Felder (≈ 3,75° je Feld, die Unschärfe 0,12 des Entwurfs),
     // sichtbar nur einem Auge näher als 0,15 m an ihrer Mitte (die Sicht `polster` steht 0,4 m fern und sieht sie nie)
     // die Zahlen stehen im Kern (`MOOS_KUPPEL.grund`, cm des Entwurfs → m); der Kern ist erst im Bau des Beets da
     const grundVon = (K) => {
@@ -224,8 +224,6 @@ function bodenMoosStart() {
         // das Werk der Reihe ist die Kuppel selbst (Fels + Triebe), nie das ganze Beet: so misst UMRISS das Polster, nicht den Boden
         const kuppel = new T3.Group();
         kuppel.name = "moos-kuppel";
-        // das Werk nennt sich selbst (die Reihe liest userData.werk, der Entwurf moos findet sein Wort darin)
-        kuppel.userData.werk = { kind: "moos", preset: "kuppel", seed: 1, lod: 0 };
         kuppel.add(fels);
         g.add(kuppel);
         const t0 = performance.now();
