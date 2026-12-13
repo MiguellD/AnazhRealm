@@ -4065,6 +4065,8 @@ class AnazhRealm_kreatur_leben {
             const wh = this._weltStunde(),
                 tage = (wh - KF.h0) / AnazhRealm.WELT_GESETZ_ERDE.kalender.tagStunden;
             w = { ...KF.ort, h0: KF.h0, T0: tage > 0 ? add / tage : KF.T0, weltStunde: wh };
+            // die Eingänge des Baus (A114): Gedächtnis der Funktion, die Schau trägt sie ins Studio — dort baut dasselbe Buch denselben Toten
+            KF.welt = w;
             const Z = T.ZERFALL;
             const p = Z.kadaverParameter(w);
             if (!KF.L) KF.L = Z.derive(p).L;
