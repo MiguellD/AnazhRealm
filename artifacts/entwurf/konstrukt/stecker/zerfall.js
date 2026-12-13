@@ -31,11 +31,11 @@
     },
     *bau(K, p, k, stufe, W) {
       if (stufe === 0) { // in der Nähe: der Kern GANZ — build(p, naehe) mit Krümelboden, Streu und allen Schichten, wie der Entwurf
-        const d0 = K.derive(p), h0 = W.hoehe(k.cx, k.cz), /* dieselbe Höhe wie der Boden des Hains (ohne Fein-Oktaven) */ ort = [k.cx, h0, k.cz, (p.saat % 628) / 100];
+        const d0 = K.derive(p), h0 = W.grund(k.cx, k.cz), /* EIN Grund: dieselbe Fläche wie Boden und Streu des Hains */ ort = [k.cx, h0, k.cz, (p.saat % 628) / 100];
         const naehe = d0.L * W.pxProMeter / Math.max(0.3, Math.hypot(k.dist, W.auge.y - h0)); yield;
         const b = K.build(p, naehe), S = b.schichten, V = b.vorlagen; yield;
-        // der Krümelboden liegt auf dem Boden der Welt: jede Ecke folgt W.hoehe (der Leib bleibt starr auf h0)
-        const c = Math.cos(ort[3]), s = Math.sin(ort[3]), dh = (x, z) => W.hoehe(k.cx + x * c + z * s, k.cz - x * s + z * c) - h0;
+        // der Krümelboden liegt auf dem Grund der Welt: jede Ecke folgt W.grund (der Leib bleibt starr auf h0)
+        const c = Math.cos(ort[3]), s = Math.sin(ort[3]), dh = (x, z) => W.grund(k.cx + x * c + z * s, k.cz - x * s + z * c) - h0;
         for (const pos of [S.boden.position, S.streu.position]) for (let v = 0; v < pos.length; v += 3) pos[v + 1] += dh(pos[v], pos[v + 2]);
         for (let q = 0; q < S.kruemel.n; q++) { const o = q * 16; S.kruemel.matrizen[o + 13] += dh(S.kruemel.matrizen[o + 12], S.kruemel.matrizen[o + 14]); }
         yield;
@@ -57,7 +57,7 @@
       const leib = K.baueLeib(d, q); yield;
       const haare = K.baueHaare(d, leib, q, R); yield;
       const eier = K.baueEier(d, q, R), maden = K.baueMaden(d, q, R), fliegen = K.baueFliegen(d, q, R); yield;
-      const ort = [k.cx, W.hoehe(k.cx, k.cz, 0.02), k.cz, (p.saat % 628) / 100], ao = leib.ao || new Float32Array(leib.position.length / 3).fill(1);
+      const ort = [k.cx, W.grund(k.cx, k.cz), k.cz, (p.saat % 628) / 100], ao = leib.ao || new Float32Array(leib.position.length / 3).fill(1);
       const fl = K.fliegenVorlage();
       yield [
         Object.assign(netz(leib, { ton: [leib.ton, 1], stoff: [leib.stoff, 1], ao: [ao, 1], luv: [leib.uv, 2] }), { stoff: 'leib', ort }),

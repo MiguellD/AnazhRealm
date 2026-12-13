@@ -9,6 +9,8 @@
     // Höhenstufe der Buche: wärmster Monat ≥ 13 °C (Ellenberg 1996: Buchenwälder enden, wo das Juli-Mittel unter 13–14 °C fällt)
     W.warm = (h) => glatt(12.2, 13.8, K.temperatur(p, p.tWaermsterTag, h));
     W.hoehe = (x, z, s) => d.hoehe(x, z, s || 0.5);
+    // EIN Grund: die Fläche, auf der alles steht und liegt (Boden des Hains, Streu, Leib) — W.hoehe auf dem 2-m-Gitter, bilinear
+    W.grund = (x, z) => { const u = x / 2, v = z / 2, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, q = W.hoehe(i * 2, j * 2), b = W.hoehe(i * 2 + 2, j * 2), c = W.hoehe(i * 2, j * 2 + 2), e = W.hoehe(i * 2 + 2, j * 2 + 2); return q + (b - q) * fu + (c - q) * fv + (q - b - c + e) * fu * fv; };
     W.boden = { hoehe: W.hoehe, ort: (x, z) => { const o = d.ortInfo(x, z, 1); o.warm = W.warm(o.h); return o; } };
     // Klima am Ort zur Stunde: Tagesmittel aus dem Klima-Gesetz + Tagesgang (Maximum 15 h)
     W.temperatur = (x, z) => K.temperatur(p, adr.tagImJahr, W.hoehe(x, z)) + 0.5 * p.tagesSpanne * Math.cos(2 * Math.PI * (adr.stunde - 15) / 24);

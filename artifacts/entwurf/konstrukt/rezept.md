@@ -75,10 +75,12 @@ Der Sockel gehört an die Stelle, an der die Welt heute je Bild entscheidet, WAS
   Linse (dünne Linse f/5,6), Umgebungs-Spiegel und das Kronenlücken-Muster der Sonne. Der Sockel-Boden mit den Sonnentalern
   schweigt auf der Insel nicht überall (im Bild ohne Hain sichtbar).
 - Anker jahreslauf 40,4: nicht angefasst (Wurf 1).
-- Gehen im Buchenwald mit Hain p95 411 ms (Ziel 33): der Hain (8,6 M) wird beim Verlassen des Blick-Umkreises ganz neu gebaut und
-  in einem Bild hochgeladen; die Dreieckszahl beim Gehen (0,23 M p50) zeigt, dass der Hain während des Neubaus nicht im Bild stand.
-- Frischling im Buchenwald: steht aus EINER Adresse, aber dunkel und flach im Stoff der Streu; die Streu des Kerns beginnt erst
-  2,2 m vor dem Hain-Auge (ein Blick nach unten zeigt nackten Boden).
+- Gehen im Buchenwald (Wurf 3, Hain je 40-m-Kachel): p95 unter 33 ms bei 1,4 m/s und 6 m/s, aber je Reihe noch 5–8 Bilder
+  über 50 ms — fast alle in der GPU-Wartezeit, während eine fremde Welt (puppeteer-Chrome, 11–62 % 3D) dieselbe GPU teilt; der
+  eigene Anteil daran ist nicht getrennt gemessen. Beim Lauf 6 m/s sinkt der Wald im Bild auf 72–75 % (Ziel 80 %).
+- Frischling im Buchenwald: liegt auf der Streu des Hains (keine Insel), auf EINEM Grund (`W.grund`); aus 12 m verdeckt ihn eine
+  Bodenwelle (der Blick sucht den Ort nicht frei). Nah bleibt ein Streifen ohne Streu nahe der Fußspitze (Ursache offen).
+- Das Tal (Schritt 4: der ferne Fichtenwald als Fläche, die den Hang schließt) ist in Wurf 3 NICHT angefasst.
 - Boreal: das Auge steht in einem tal-Baum (kein Standraum ums Auge, Kachelnähte ohne Abstand).
 - 19,4 h ist fast schwarz (Himmelslicht bei tiefer Sonne zu schwach).
 - Der Boden-Keil folgt nur dem Blick (12 m / 10° gerastert); Rückblick baut neu.

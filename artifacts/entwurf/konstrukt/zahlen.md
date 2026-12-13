@@ -71,3 +71,23 @@ Sprung gegen kalt (`__vergleich`, mittlere Abweichung 0…255): Sprung Uhr (Tag 
 
 ## Adapter-Zeilen je Gesetz (ohne Kommentar und Leerzeilen)
 boden 68 · wald (dichte) 80 · tal (jahreslauf) 65 · zerfall 69. Kerne: byte-unverändert aus den index.html der Entwürfe.
+
+## Wurf 3 — Gehen durch den Buchenwald (Hain je 40-m-Kachel und Stufe, Tab vorn)
+Adresse: breite 49 · mittelgebirge · Tag 287 · 12,9 h · buche · ost −1698,89 · nord −4796,69 (Saat 2131982027).
+
+| Reihe | vorher (Wurf 2) | Wurf 3, erster Stand | Wurf 3, letzter Stand |
+|---|---|---|---|
+| Stand (60 Bilder) | — | p50 4,0 · p95 13,2 ms bei 23,5 M Dreiecken | p50 3,6 · p95 7,0 ms |
+| Gehen 240 Bilder · 1,4 m/s | p95 411 ms · Hain fehlt (0,23 M p50) | p95 18,5 ms · 2 Bilder > 50 · Wald min 100 % | p95 15,4–29,9 ms · 3–8 Bilder > 50 · Wald min 100 % |
+| Lauf 300 Bilder · 6 m/s (≈ 30 m) | — | p95 45,5 ms · 11 Bilder > 50 · Wald min 42 % | p95 30,6 ms · 7–8 Bilder > 50 · Wald min 72–75 % |
+
+- Hain je Kachel: Stufe 0 ≈ 3,0–3,2 M Dreiecke / 43–54 MB · Stufe 1 ≈ 1,1–1,5 M / 23–35 MB · Stufe 2 ≈ 0,4–0,8 M / 8–15 MB;
+  Streu-Kachel 2,25 M / 11,8 MB (140 k Blätter). Ein Baum, der steht, wird beim Gehen nie neu gebaut (Gedächtnis je Kachel und Stufe).
+- Plan je Bild: hain 25–29 Kacheln 1–2 ms · tal 449 Kacheln 23 → 0–1 ms (Gedächtnis des Vorkommens je Kachel).
+- Hochladen: Budget 8 MB je Bild, die Puffer entstehen beim Zulassen (vorher beim ersten Zeichnen: eine ganze Kachel bis 54 MB in einem Bild).
+  GPU-Speicher gedeckelt bei 700 MB (gemessen 368–688 MB).
+- compileAsync fiel: es baute Pipelines für einen fremden Zeichen-Kontext und hielt die GPU bis 8 s.
+- Die Spitzen über 50 ms liegen fast alle in der GPU-Wartezeit (Plan, Sammeln, Hochladen je < 3 ms in diesen Bildern), 0 neue Pipelines.
+  Dieselbe GPU trägt eine fremde Welt (puppeteer-Chrome pid 29196): allein 54–62 % 3D; läuft der Sockel, teilen sie sich die GPU
+  (Sockel-Prozess 85–91 %, fremd 7–16 %). Mit verdecktem Fenster oder versteckter Ansicht fällt rAF auf 1–14 /s — solche Reihen sind verworfen.
+- Frischling: Insel aus (uZerfall.w = −1), Streu rund ums Auge bis 5 m und im Blick bis 16 m, Leib auf `W.grund` — Bilder reihe3/01, reihe3/02.

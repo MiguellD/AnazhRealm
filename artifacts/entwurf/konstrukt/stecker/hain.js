@@ -61,7 +61,7 @@
     stufeFuer: (dist) => (dist < STUFE_AB[0] ? 0 : dist < STUFE_AB[1] ? 1 : 2),
     kosten(stufe, p, K, k) {
       const d = K.derive(p);
-      if (k && k.streu) { const n = STREU_DECKUNG / (d.art.blattA * 0.8) * k.halb * (256 - 4.84); return { dreiecke: n * 16, aufrufe: 1, msBau: n * 2e-4 }; }
+      if (k && k.streu) { const n = STREU_DECKUNG / (d.art.blattA * 0.8) * (k.halb * 256 + (Math.PI - k.halb) * 25); return { dreiecke: n * 16, aufrufe: 1, msBau: n * 2e-4 }; }
       const n = d.N * KACHEL * KACHEL / 1e4 * (p.vork || 1);
       return { dreiecke: n * (TRI[p.art] || TRI.buche)[stufe] + 800 + (stufe === 0 ? REISIG * KACHEL * KACHEL * 54 : 0), aufrufe: stufe === 0 ? 4 : 3, msBau: n * [6, 2, 0.8][stufe] };
     },
@@ -141,7 +141,7 @@
       gibHolz(); gibLaub('nah'); gibLaub('fern');
       yield teile;
     },
-    // Schicht 5: Streu — die oberste Blattlage, 1,3 Lagen Deckung, 2,2–16 m vor dem gerasterten Auge (danach trägt der Boden die Fläche).
+    // Schicht 5: Streu — die oberste Blattlage, 1,3 Lagen Deckung, rund ums Auge bis 5 m (der Blick nach unten trifft Streu, nicht nackten Boden), im Blick bis 16 m (danach trägt der Boden die Fläche).
     // Jede 4-m-Zelle legt ihre Blätter aus ihrer Saat: wandert das Raster, bleibt jedes Blatt liegen, wo es lag.
     *streu(K, p, k, W) {
       const d = K.derive(p), a = d.art, dichte = STREU_DECKUNG / (a.blattA * 0.8), nZ = Math.round(dichte * ZELLE * ZELLE);
@@ -149,8 +149,11 @@
       const neu = () => { S = { m: new K.Puffer(Float32Array, 1 << 20), info: new K.Puffer(Float32Array, 1 << 18) }; hh = new K.Puffer(Float32Array, 1 << 18); };
       const gib = () => { const n = S.m.n / 16; if (n) teile.push({ art: 'instanzen', stoff: 'hainStreu', ort: [0, 0, 0, 0], kugel: [p.ox, W.hoehe(p.ox, p.oz), p.oz, 19], vorlage: vor, matrizen: S.m.fertig(), n, inst: { blatt: [S.info.fertig(), 4], hheb: [hh.fertig(), 1] } }); neu(); };
       neu();
-      const ox = p.ox, oz = p.oz, r0 = 2.2, r1 = 16, ci0 = Math.floor((ox - r1) / ZELLE), ci1 = Math.floor((ox + r1) / ZELLE), cj0 = Math.floor((oz - r1) / ZELLE), cj1 = Math.floor((oz + r1) / ZELLE);
-      const im = (x, z) => { const dx = x - ox, dz = z - oz, dd = Math.hypot(dx, dz); if (dd < r0 || dd > r1) return false; const w = Math.atan2(dx, -dz) - p.gier; return Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) < p.halb; };
+      const ox = p.ox, oz = p.oz, r0 = 5, r1 = 16, ci0 = Math.floor((ox - r1) / ZELLE), ci1 = Math.floor((ox + r1) / ZELLE), cj0 = Math.floor((oz - r1) / ZELLE), cj1 = Math.floor((oz + r1) / ZELLE);
+      const im = (x, z) => { const dx = x - ox, dz = z - oz, dd = Math.hypot(dx, dz); if (dd > r1) return false; if (dd < r0) return true; const w = Math.atan2(dx, -dz) - p.gier; return Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) < p.halb; };
+      // EIN Grund: die Streu liegt auf DERSELBEN Fläche wie der Boden des Hains (W.grund, hier mit Gedächtnis der Gitterpunkte) — nicht auf einer Ebene je Zelle, die im Buckel unter dem Boden verschwindet
+      const Gm = new Map(), gh = (i, j) => { const q = i * 1e6 + j; let v = Gm.get(q); if (v === undefined) { v = W.hoehe(i * 2, j * 2); Gm.set(q, v); } return v; };
+      const Hs = (x, z) => { const u = x / 2, v = z / 2, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, q = gh(i, j), b = gh(i + 1, j), c = gh(i, j + 1), e = gh(i + 1, j + 1); return q + (b - q) * fu + (c - q) * fv + (q - b - c + e) * fu * fv; };
       let z = 0;
       for (let ci = ci0; ci <= ci1; ci++) for (let cj = cj0; cj <= cj1; cj++) {
         const ex = (ci + 0.5) * ZELLE, ez = (cj + 0.5) * ZELLE, de = Math.hypot(ex - ox, ez - oz);
@@ -159,9 +162,9 @@
           if (!eine) continue;
         }
         if (S.m.n / 16 > STUECK / 84) gib();
-        const r = K.zufall(zellSaat(p.saat, ci, cj)), y0 = W.hoehe(ex, ez), gx = (W.hoehe(ex + 2, ez) - W.hoehe(ex - 2, ez)) / 4, gz = (W.hoehe(ex, ez + 2) - W.hoehe(ex, ez - 2)) / 4;
+        const r = K.zufall(zellSaat(p.saat, ci, cj));
         for (let i = 0; i < nZ; i++) {
-          const x = ci * ZELLE + r() * ZELLE, zz = cj * ZELLE + r() * ZELLE, h = y0 + gx * (x - ex) + gz * (zz - ez), y = h + 0.004 + r() * 0.012;
+          const x = ci * ZELLE + r() * ZELLE, zz = cj * ZELLE + r() * ZELLE, h = Hs(x, zz), y = h + 0.004 + r() * 0.012;
           const yw = r() * 6.283, kp = K.gauss(r) * 0.25, s = 0.85 + 0.35 * r() * (r() < 0.5 ? 1 : -0.4);
           const ax = K.norm([Math.cos(yw), kp * 0.5, Math.sin(yw)]), up0 = K.norm([K.gauss(r) * 0.2, 1, K.gauss(r) * 0.2]), zv = K.norm(K.kreuz(ax, up0)), yv = K.kreuz(zv, ax);
           const i1 = r(), i2 = r();

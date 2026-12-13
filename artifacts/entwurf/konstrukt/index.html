@@ -211,7 +211,7 @@ function raeume() {
   for (const [k, e] of [...gedaechtnis.m]) { if (s <= SPEICHER) break; if (e.an || !e.bereit) continue; gedaechtnis.m.delete(k); wirf(e); s -= e.bytes || 0; }
   window.__speicherMB = Math.round(s / 1e6);
 }
-window.__hoch = () => ({ sammler: [...sammler].map(([k, s]) => k + ':' + s.teile.size + ':' + (s.mesh ? s.mesh.count : 0)), q: hochQ.map(e => e.gesetz + ':' + e.offen.length + (e.weg ? ' weg' : '')), bild: bild.length, sprung: !!sprung, bildAn });
+window.__hoch = () => ({ insel: [U.uZerfall.value.w, U.uInselAn.value, U.uFleckAn.value], sammler: [...sammler].map(([k, s]) => k + ':' + s.teile.size + ':' + (s.mesh ? s.mesh.count : 0)), q: hochQ.map(e => e.gesetz + ':' + e.offen.length + (e.weg ? ' weg' : '')), bild: bild.length, sprung: !!sprung, bildAn });
 const steht = (key) => { const e = gedaechtnis.m.get(key); return !!(e && e.bereit); };
 function wirf(e) { e.weg = true; for (const o of e.objekte) { scene.remove(o); o.geometry.dispose(); } for (const s of e.sammel) { const S = sammler.get(s); if (S) { S.teile.delete(e.key); S.schmutzig = true; } } }
 
