@@ -1042,6 +1042,7 @@ function baueGerippe(d, q) {
     for (let k = v0; k < nv; k++) {
       const x = m.p[k * 3] - cx, z = m.p[k * 3 + 2] - cz;
       m.p[k * 3] = cx + x * ca - z * sa + dx; m.p[k * 3 + 2] = cz + x * sa + z * ca + dz;
+      const rx = m.ref[k * 3], rz = m.ref[k * 3 + 2]; m.ref[k * 3] = rx * ca - rz * sa; m.ref[k * 3 + 2] = rx * sa + rz * ca; // die Außenrichtung dreht mit
       m.p[k * 3 + 1] = (m.p[k * 3 + 1] - ymin) * (1 - 0.5 * st * d.zerstreu) + mischen(ymin, 0.002, d.zerstreu * st);
     }
   };
@@ -1057,8 +1058,12 @@ function baueGerippe(d, q) {
     for (let i = 0; i < 4; i++) W.push([0.11 + i * 0.03, 0.62, 0.55, 3]);                      // Kreuzbein
     for (let i = 0; i < 5; i++) W.push([0.085 - i * 0.017, 0.55, 0.3, 4]);                     // Schwanz
     const ABST = [0.011, (RIPPE_U1 - RIPPE_U0) / 13, 0.03, 0.03, 0.017]; // Wirbelabstand je Abschnitt (in u)
+    // die Wirbel bleiben durch Bänder eine Kette: verschleppt wird je Abschnitt (Hals, Brust, Lenden, Kreuz, Schwanz) als Ganzes
+    let kette = -1, kv0 = 0;
     for (const [u, rf, dorn, typ] of W) {
-      const v0 = m.p.length / 3, c = sp(u, 0, rf), c2 = sp(u + 0.004, 0, rf), len = 0.4 * ABST[typ] * d.dxdu(u);
+      const v0 = m.p.length / 3;
+      if (typ !== kette) { if (kette >= 0) verlege(kv0, 0.25); kette = typ; kv0 = v0; }
+      const c = sp(u, 0, rf), c2 = sp(u + 0.004, 0, rf), len = 0.4 * ABST[typ] * d.dxdu(u);
       const ax = norm(sub(c2, c)), r = 0.0042 * sL * gross * (typ === 4 ? 0.6 : typ === 0 ? 1.15 : typ === 2 ? 1.1 : 1);
       ell(c, mal(ax, len), [0, r, 0], [0, 0, r * 0.9], 8, 10, 0, 7);
       if (typ <= 3) { // Dornfortsatz: dünne Platte zur Rückenlinie, nach hinten geneigt
@@ -1069,8 +1074,8 @@ function baueGerippe(d, q) {
         const sx = sp(u, sg > 0 ? 1.15 : 2 * Math.PI - 1.15, rf * 0.9), mid = mitte(c, sx);
         ell(mid, mal(sub(sx, c), 0.5), mal(ax, len * 0.5), [0, 0, 0.0012 * sL * gross], 5, 6, 0, 7);
       }
-      verlege(v0, 0.25);
     }
+    verlege(kv0, 0.25);
   }
   // ---- Rippen, Brustbein, Schulterblatt, Becken ----
   if (zeigR) {
@@ -1078,9 +1083,26 @@ function baueGerippe(d, q) {
     for (let i = 0; i < RIPPEN; i++) for (const sg of [1, -1]) {
       const v0 = m.p.length / 3, ui = RIPPE_U0 + i * (RIPPE_U1 - RIPPE_U0) / (RIPPEN - 1), P = [], rad = [];
       const bis = 2.55 + 0.25 * Math.sin(i / (RIPPEN - 1) * Math.PI); // falsche Rippen hinten enden früher
-      for (let k = 0; k <= 9; k++) { const ph = 0.12 + (bis - 0.12) * k / 9, ph2 = sg > 0 ? ph : 2 * Math.PI - ph; P.push(sp(ui - 0.035 * ph / Math.PI, ph2, 0.95)); rad.push(0.0019 * sL * gross * (1 + 0.35 * k / 9)); } // Rippe: ~4 mm breit beim Frischling, zum Knorpel breiter
-      rohr(m, P, rad, sg > 0 ? res(26) : res(10), res(8), (a) => ({ ton: 0, stoff: a > 0.8 ? 9 : 7, lang: 0 }), 0.55);
-      verlege(v0, 0.6);
+      // die Rippe ist Knochen: der Kollaps des Leibs drückt sie nicht platt — fällt sie, liegt ihr ganzer Bogen am Boden
+      for (let k = 0; k <= 9; k++) { const ph = 0.12 + (bis - 0.12) * k / 9, ph2 = sg > 0 ? ph : 2 * Math.PI - ph, uk = ui - 0.035 * ph / Math.PI, pk = sp(uk, ph2, 0.95); if (d.zerstreu > 0.001) pk[1] /= mischen(1, Math.max(0.1, kollapsY(uk, d)), d.zerstreu); P.push(pk); rad.push(0.0019 * sL * gross * (1 + 0.35 * k / 9)); } // Rippe: ~4 mm breit beim Frischling, zum Knorpel breiter
+      rohr(m, P, rad, sg > 0 ? res(26) : res(10), res(8), (a) => ({ ton: 0, stoff: a > 0.8 && d.bleiche < 0.5 ? 9 : 7, lang: 0 }), 0.55);
+      // Ist das Band zum Wirbel gelöst, fällt die Rippe flach: ihr Bogen legt sich in den Boden (Fischgräte vom Rückgrat aus),
+      // das Wirbelende bleibt am Rückgrat. Rahmen der Rippe (Sehne, Bogen, Dicke) → Rahmen am Boden (nach außen, längs, oben).
+      if (d.zerstreu > 0.001) {
+        const nv = m.p.length / 3, p0 = P[0], e1 = norm(sub(P[9], p0)), pm = sub(P[5], p0), k1 = pm[0] * e1[0] + pm[1] * e1[1] + pm[2] * e1[2];
+        const e2 = norm([pm[0] - k1 * e1[0], pm[1] - k1 * e1[1], pm[2] - k1 * e1[2]]), e3 = kreuz(e1, e2);
+        const E1 = norm([-0.35 - 0.3 * (R() - 0.5), 0, sg]), E3 = [0, 1, 0], E2 = kreuz(E3, E1), st = d.zerstreu;
+        const q0 = [p0[0], mischen(p0[1], 0.0026 * sL * gross, st), p0[2]];
+        const dreh = (x, y, z) => [x * e1[0] + y * e1[1] + z * e1[2], x * e2[0] + y * e2[1] + z * e2[2], x * e3[0] + y * e3[1] + z * e3[2]];
+        for (let k = v0; k < nv; k++) {
+          const l = dreh(m.p[k * 3] - p0[0], m.p[k * 3 + 1] - p0[1], m.p[k * 3 + 2] - p0[2]), r = dreh(m.ref[k * 3], m.ref[k * 3 + 1], m.ref[k * 3 + 2]);
+          for (let j = 0; j < 3; j++) {
+            m.p[k * 3 + j] = mischen(m.p[k * 3 + j], q0[j] + l[0] * E1[j] + l[1] * E2[j] + l[2] * E3[j], st);
+            m.ref[k * 3 + j] = mischen(m.ref[k * 3 + j], r[0] * E1[j] + r[1] * E2[j] + r[2] * E3[j], st);
+          }
+        }
+      }
+      verlege(v0, 0.3);
     }
     const st = []; for (let k = 0; k <= 6; k++) st.push(sp(0.42 + k * 0.034, Math.PI, 0.96));
     rohr(m, st, st.map(() => 0.006 * sL * gross), res(20), res(8), () => ({ ton: 0, stoff: 9, lang: 0 }), 0.5);
@@ -1106,7 +1128,11 @@ function baueGerippe(d, q) {
       let rf = 1.0, hohl = 0;
       const lat = Math.sin(phi) ** 2;
       rf *= (0.82 - 0.2 * lat * glatt(0.25, 0.65, a)) * (1 - 0.38 * glatt(0.55, 1, a)); // der Gesichtsschädel läuft spitz zum Rüsselbein aus, die Scheibe ist Knorpel                                    // Knochen ohne Backen und Rüsselmuskeln: die Schnauze ist schmal
-      rf *= a < 0.14 ? 0.55 + 0.45 * Math.sqrt(a / 0.14) : 1;                          // Hinterhaupt rundet den Hirnschädel
+      // Keil des Schweineschädels: das Hinterhaupt ist eine steile Platte, die oben im Kamm am höchsten steht; von dort fällt
+      // die Stirn-Nasen-Linie gerade zum Rüsselbein (unten rundet der Hirnschädel weiter)
+      const oben = glatt(0.2, 0.85, c);
+      rf *= a < 0.14 ? mischen(0.55 + 0.45 * Math.sqrt(a / 0.14), 0.8 + 0.2 * glatt(0, 0.05, a), oben) : 1;
+      rf *= 1 + oben * (0.16 * (1 - glatt(0.05, 0.9, a)) - 0.1 * glatt(0.3, 0.6, a) * (1 - glatt(0.6, 0.95, a)));
       for (const pe of [1.4, 2 * Math.PI - 1.4]) {                                      // Schläfengrube: der Hirnschädel ist schmal, der Jochbogen spannt frei darüber
         const du = (u - 0.8) / 0.032, dp = (phi - pe) / 0.5, e2 = du * du + dp * dp;
         rf -= 0.3 * Math.exp(-e2); hohl = Math.max(hohl, 0.6 * Math.exp(-e2 * 1.5));
@@ -1117,7 +1143,7 @@ function baueGerippe(d, q) {
         const ro = 0.026 - 0.008 * d.reife, du = (u - 0.86) / ro, dp = (phi - pe) / 0.5, e2 = du * du + dp * dp;
         rf -= 0.62 * Math.exp(-e2 * 1.2); rf += 0.08 * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.28) ** 2)); hohl = Math.max(hohl, Math.exp(-e2 * 0.7));
       }
-      rf += 0.12 * d.reife * Math.exp(-(((u - 0.725) / 0.012) ** 2)) * Math.max(0, c);   // Hinterhauptkamm des Adulten
+      rf += (0.05 + 0.14 * d.reife) * Math.exp(-(((u - 0.722) / 0.01) ** 2)) * Math.max(0, c);   // Hinterhauptkamm, beim Adulten hoch
       rf *= 1 - 0.2 * glatt(0.94, 1, a);
       hohl = Math.max(hohl, glatt(0.985, 1, a));
       const P = sp(u, phi, rf * 0.97);

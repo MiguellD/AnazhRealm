@@ -40,6 +40,21 @@ Bogen: `reihe.jpg`. Unter jedem Bild stehen Stufe, ADD, TBS mit den Megyesi-Teil
 | 15-naehe-madenmasse | `?rein&stunden=350&abstand=0.45` | Nah: die Masse am Bauch und der Saum unter dem Leib. Die Käfer sind auf Art lesbar. |
 | 16-ferne-insel | `?rein&stunden=2400&abstand=2.6` | Die Zersetzungsinsel ist ein dunkler Hof. Der Boden reicht bis zum Bildrand, der Sonnenkegel deckt das Feld. Der Lichtung-Hof liegt weich. |
 
+## Wurf 3 — `reihe-3/` und `reihe-zerfall-3.jpg`
+
+Die Bilder 01–09 oben stammen aus Wurf 2. Wurf 3 hat sie nicht neu gerechnet; was sich daran ändert, steht in der Tabelle unten.
+
+| Bild | Abfrage | Was zu sehen ist |
+|---|---|---|
+| 01-bache-frisch | `stunden=2&masse=80&alterWochen=150&geschlecht=0` | Winterschwarte: Grannen mit hellen, gespaltenen Spitzen über dunkler Unterwolle, Kamm (Mähne), dunkle Läufe. Suhlschlamm (`suhle`, Fernández-Llario 2005) liegt als fleckige Kruste am Unterleib und an den Läufen; das Haar verklumpt darin. **Noch offen:** Der Kopf ist ein glatter Kegel: Teller, Lichter und Wurf lesen sich nicht. Am Rücken liegt ein heller Glanzsaum. |
+| 02-bache-130h | `stunden=130` dazu | Die Madenmasse sitzt am Kopf. |
+| 03-keiler-frisch | `masse=95&alterWochen=200&geschlecht=1` | Grau meliert, Gewaff sichtbar, kein schwarzer Klumpen mehr. Der Überläufer (40 kg) ist braun statt orange. |
+| 04-keiler-2400h | `stunden=2400` dazu | Lederhaut auf den Rippen, Schädel mit Gewaff. |
+| 05-madenmasse-350h-nah | `stunden=350&abstand=0.45&zx=0.12` | Die Masse ist EIN nasser Körper: eine Lache mit Klarlack. Die Leiber liegen als Worley-Zellen im Strömungsraum der Masse (F2−F1 ergibt die Saftfuge, 12 Segmentringe je Leib). Einzelne Larven gibt es nur am Saum. **Noch offen:** Dampf fehlt. Die Zellen sind flach und groß. An der Rüsselscheibe endet die Lache hart. |
+| 06-bleiche | `stunden=20000` | Die Wirbel bleiben eine Kette, verschleppt wird nur je Abschnitt. Die Rippen fallen flach als Bögen (Fischgräte), ohne den Kollaps des Leibs. Der Schädel ist ein Keil mit Hinterhauptkamm. Beim Verschleppen dreht die Außenrichtung mit, deshalb sind die Zähne nicht mehr schwarz. **Noch offen:** Die Rippen sind zu lang und zu gleichförmig. |
+| 07–09 Paar 2/20/80 m | Bache `abstand=0.877/8.77/35.1` | Links voll (Commit 0ca63d93be), rechts Budget. Dreiecke je Bild einschließlich Schatten und Bühne: 14,37 M → 4,71 M, 731 k → 138 k, 268 k → Leib 5 k. Der Leib allein (node): 8,3 M → 1,11 M, 272 k → 39 k, 134 k → 5 k. Bei Pixelgröße ist kein Verlust sichtbar. Die Kamera reicht nur 20 m weit (far 20); die 80-m-Bilder sind deshalb mit far 400 gerechnet. |
+| 10 Paar bild 34 h | Grundeinstellung | voll 10,14 M · 18,0 ms ↔ Budget 8,64 M · 23,8 ms. Das Bild verliert nichts. Die ms stammen aus Läufen in einem verdeckten Tab und streuen. |
+
 **Was die Gestalt trägt:**
 - `stunden` über die Megyesi-Teilwerte je Region.
 - `temperatur` über ADD und den Flug.
