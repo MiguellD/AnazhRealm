@@ -314,10 +314,15 @@ async function portraet(art) {
 const SCHAU_NAH_M = 30;
 const SCHAU_DING = function (zielArg) {
     const [ziel, buehne] = zielArg && typeof zielArg === "object" ? [zielArg.ziel, zielArg.buehne] : [zielArg, null];
-    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk)\s+(.+?)\s*$/i.exec(String(ziel));
-    if (!m) return { fehler: `kein Ziel „${ziel}“` };
-    const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), m[3].toLowerCase()];
+    // (A59) `lava` braucht kein Wort: die nächste Lava-Tat am Bezugspunkt
+    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk|lava)(?:\s+(.+?))?\s*$/i.exec(String(ziel));
+    if (!m || (!m[3] && m[2].toLowerCase() !== "lava")) return { fehler: `kein Ziel „${ziel}“` };
+    const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), String(m[3] || "").toLowerCase()];
     const p = st.playerMesh.position;
+    // DER BEZUGSPUNKT (A59): mit `x z` des Rufs das Ding nächst dem Ort, sonst nächst dem Spieler — ein Griff vom Namen zum Bild
+    // wie „Frame Selected“ (Blender Manual 2017), ohne dass der Macher die Lage vorher kennt
+    const [bx, bz] = [Number(zielArg && zielArg.x), Number(zielArg && zielArg.z)];
+    const ref = Number.isFinite(bx) && Number.isFinite(bz) ? { x: bx, z: bz } : { x: p.x, z: p.z };
     // DAS WERK (A76, `werk <wort>`): das zuletzt gesetzte Werk des Studios, das das Wort trifft (`spawn_studio` → `_studioStampFor`,
     // `_willeT` des Akts), das Auge an der Pose der Bühne seines Entwurfs (`werkBuehnePose`) — ohne Bühne schräg vor ihm wie ein Wagen
     if (art === "werk") {
@@ -351,7 +356,7 @@ const SCHAU_DING = function (zielArg) {
     }
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
-        .sort((a, b) => Math.hypot(a.ox - p.x, a.oz - p.z) - Math.hypot(b.ox - p.x, b.oz - p.z));
+        .sort((a, b) => Math.hypot(a.ox - ref.x, a.oz - ref.z) - Math.hypot(b.ox - ref.x, b.oz - ref.z));
     if (art === "tier" || art === "leib") {
         const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
         const k = L[0];
@@ -359,7 +364,18 @@ const SCHAU_DING = function (zielArg) {
         return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, fell: k.fell, ...(k.drinnen && { drinnen: true }), ...(k.term && { term: k.term }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
     }
     let d = null;
-    for (const s of S) {
+    // DIE LAVA (A59, stoffe.K3-2): sie ist nur eine Tat der Welt (`_tatIndex().lava`, in den Boden ihrer 16-m-Zelle gemalt, kein Netz) —
+    // das Auge sieht die jüngste Tat nächst dem Bezugspunkt; ohne Tat sagt der Griff beim Namen, dass diese Saat keine Lava trägt
+    if (art === "lava") {
+        const L = (typeof r._tatIndex === "function" && r._tatIndex().lava) || [];
+        let t = null;
+        for (const q of L) if (q && Number.isFinite(q.x) && Number.isFinite(q.z) && (!t || Math.hypot(q.x - ref.x, q.z - ref.z) < Math.hypot(t.x - ref.x, t.z - ref.z))) t = q; // prettier-ignore
+        if (!t) return { fehler: `keine Lava an dieser Saat — die Welt trägt Lava nur als Tat (\`dsl '["lava",x,y,z]'\`), ${L.length} Lava-Taten im Buch`, steht: false, keine: true }; // prettier-ignore
+        const by = typeof r._bodenSichtAt === "function" ? r._bodenSichtAt(t.x, t.z) : NaN;
+        const y = Number.isFinite(by) ? by : Number.isFinite(t.y) ? t.y : p.y;
+        d = { name: `lava (${Math.round(t.x)} ${Math.round(t.z)}, Stunde ${t.h ?? "?"})`, x: t.x, y, z: t.z, gier: 0, gr: 16, hoch: 0.3, steht: !!(typeof r._lavaAt === "function" && r._lavaAt(t.x, t.z)), ding: t }; // prettier-ignore
+    }
+    for (const s of d ? [] : S) {
         if (art === "wagen" && s.verkehr) {
             // der Wagen steht, wie die Welt ihn zeichnet (`_archImBild`: Mesh, Instanz oder die Fernform seiner Stufe) — der Wagen der
             // Epoche (`fahrzeug_karren`) trägt diesseits der Mesh-Zone kein `mesh` (6.12. Daetert: 12 von 12 ohne, alle im Bild)
@@ -369,17 +385,43 @@ const SCHAU_DING = function (zielArg) {
         } else if (art === "bau" && s.plan.slots) {
             const i = /^\d+$/.test(wer) ? +wer : s.plan.slots.findIndex((q) => q && String(q.rolle || "").toLowerCase() === wer);
             const q = s.plan.slots[i];
-            if (q) d = { name: `${s.plan.name} bau ${i} (${q.rolle || ""})`, x: s.ox + q.x, y: Number.isFinite(q.y) ? q.y : p.y, z: s.oz + q.z, gier: q.phi || 0, gr: 2 * Math.max((q.obb && q.obb.ex) || 4, (q.obb && q.obb.ez) || 4), hoch: 3, steht: !s.huellenOffen, ding: q }; // prettier-ignore
+            // (A59) das Auge sieht das HAUS, nie die Mitte des Slots: die Architektur der Hülle trägt die Saat des Slots
+            // (`_bewohnerHuellenDa`, siedlung-bewohner.js) — ihr Ort ist der Blickpunkt, ihre id die Gestalt des Ziels (`ohne`), ihr
+            // Bild (`_archImBild`) das „steht“; bis hier lag der Blickpunkt in der Slot-Mitte, > 1,5 m neben dem Haus: „keine Gestalt“
+            const h = q && (st.architectures || []).find((e) => e && e.tuer && e.position && q.seed != null && e.seed >>> 0 === q.seed >>> 0); // prettier-ignore
+            const hp = h ? h.position : { x: s.ox + q?.x, y: q?.y, z: s.oz + q?.z };
+            if (q) d = { name: `${s.plan.name} bau ${i} (${q.rolle || ""})${h ? "" : " — ohne Hülle"}`, x: hp.x, y: Number.isFinite(hp.y) ? hp.y : Number.isFinite(q.y) ? q.y : p.y, z: hp.z, gier: q.phi || 0, gr: 2 * Math.max((q.obb && q.obb.ex) || 4, (q.obb && q.obb.ez) || 4), hoch: 3, steht: h ? (typeof r._archImBild === "function" ? r._archImBild(h) : !!(h.mesh && h.mesh.parent)) : false, ding: q, ...(h && { ohne: [h.id] }) }; // prettier-ignore
         }
         if (d) break;
     }
     if (!d) return { fehler: `kein ${art} „${wer}“ in ${sied ? sied : `den ${S.length} lebenden Siedlungen`}`, steht: false };
-    const a = Math.max(6, 2.5 * d.gr);
+    // (A59) das Auge rückt höchstens 45 m schräg vom Ding (mit der Höhe 0,35·a ≈ 48 m < 58,6 m, Johnson 1958) — ein großes Haus zog es sonst darüber
+    const a = Math.min(45, Math.max(6, 2.5 * d.gr));
     const w = d.gier + 0.6;
     const pose = { px: d.x + Math.sin(w) * a, py: d.y + d.hoch + 0.35 * a, pz: d.z + Math.cos(w) * a, lx: d.x, ly: d.y + d.hoch, lz: d.z }; // prettier-ignore
     for (const k in pose) pose[k] = +pose[k].toFixed(2);
-    return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding }; // prettier-ignore
+    return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding, ...(d.ohne && { ohne: d.ohne }) }; // prettier-ignore
 };
+// DER NERV DES DINGS (A59, rein, O(1)): das Auge einer Ding-Pose steht höchstens zielNahM vom Ding (Johnson 1958: 58,6 m, dort trägt
+// ein Bild seinen Gegenstand erkennbar), und ein Haus als Ziel trägt seine Gestalt (`ohne`) — sonst der Bruch mit Ort, Wert und Täter
+const SCHAU_DING_NAH_M = 58.6;
+function schauDingHaelt(D) {
+    if (!D || D.fehler || !D.pose) return null;
+    const P = D.pose;
+    const a = Math.hypot(P.px - P.lx, P.py - P.ly, P.pz - P.lz);
+    if (!(a <= SCHAU_DING_NAH_M)) return `NERV schauDingHaelt · ${D.name}: das Auge steht ${Number.isFinite(a) ? a.toFixed(1) : a} m vom Ding (Schwelle ${SCHAU_DING_NAH_M} m, Johnson 1958) · Täter: SCHAU_DING (scripts/lib/werkbank-portraet-setzen.cjs)`; // prettier-ignore
+    if (D.art === "bau" && D.steht && !(Array.isArray(D.ohne) && D.ohne.length)) return `NERV schauDingHaelt · ${D.name}: das Haus steht im Bild ohne Gestalt (ohne 0 → Soll ≥ 1) · Täter: SCHAU_DING bau (scripts/lib/werkbank-portraet-setzen.cjs)`; // prettier-ignore
+    return null;
+}
+function schauDingSelbsttest() {
+    const f = [];
+    const gut = { art: "bau", name: "b", steht: true, ohne: ["a1"], pose: { px: 20, py: 10, pz: 0, lx: 0, ly: 3, lz: 0 } };
+    if (schauDingHaelt(gut) !== null) f.push("schauDingHaelt feuert am guten Haus");
+    if (!/ohne Gestalt/.test(schauDingHaelt({ ...gut, ohne: undefined }) || "")) f.push("schauDingHaelt schweigt am Haus ohne Gestalt");
+    if (!/vom Ding/.test(schauDingHaelt({ ...gut, pose: { ...gut.pose, px: 90 } }) || "")) f.push("schauDingHaelt schweigt am fernen Auge");
+    if (schauDingHaelt({ fehler: "keine Lava" }) !== null) f.push("schauDingHaelt feuert an der benannten Absage");
+    return f;
+}
 // DIE POSE DES ENTWURFS AM WERK (A76, rein): das Auge steht, wo die Bühne des Entwurfs es stellte (`artifacts/entwurf/<wort>/buehne.json`:
 // kamera.ort/ziel im Raum des Werks, Boden y = 0, Front +x) — gedreht um die Gier des Werks, skaliert, an seinen Ort gelegt; der
 // waagrechte Bildwinkel bleibt der des Entwurfs (fovV' = 2·atan(tan(fov/2)·aspect/aspect')). e = { x, y, z, gier, scale }.
@@ -724,5 +766,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, schauDingHaelt, schauDingSelbsttest, SCHAU_DING_NAH_M, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
