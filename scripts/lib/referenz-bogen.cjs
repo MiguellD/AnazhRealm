@@ -12,6 +12,12 @@
 // Motiv und Grund · CIEDE2000 (Sharma, Wu, Dalal 2005): ΔE00 ≈ 1 eben merklich, ≤ 2 kaum sichtbar · Typografie: erst an Grundlinie
 // und Höhe einpassen, dann Formen vergleichen.
 // Die Funktionen laufen im Rahmen des Studios (der Halter reicht sie als Text durch CDP); `KERN` ist rein und läuft auch in node.
+// DIE KISTE DES WERKS ist die Kiste dessen, was es zeichnet (`werkKiste` A77, als Text mitgereicht), nie Box3.setFromObject — die zählt
+// Verborgenes mit (platz3 B23a: die verborgenen Gelenke der Garage spannten 4,85 m um ein Motorrad von 2,11 m, Sicht und Kasten folgten)
+require("./werkbank-portraet-setzen.cjs"); // legt werkKiste in die Namen der Werkbank
+const { werkKiste } = require("./werkbank-namen.cjs");
+if (typeof werkKiste !== "function") throw new Error("referenz-bogen: werkKiste fehlt in werkbank-namen (werkbank-portraet-setzen A77)");
+const KISTE = `((wurzel, T) => { const e = (${werkKiste})(wurzel, Infinity); return e ? new T.Box3().setFromArray(e.flat()) : null; })`;
 
 // ── DER KERN (rein, Felder als Uint8Array 0/1, Zeile 0 oben) ──
 function KERN() {
@@ -452,7 +458,7 @@ function WERK_FINDEN(szene, T, nurG) {
 // einer eigenen Szene und einem eigenen Render-Ziel — das Studio sieht davon nichts); Suche über Richtung × Höhe, dann Brennweite, dann
 // fein; zuletzt Maßstab (Abstand) und Lage (Verschiebung in der Bildebene) am Schwerpunkt. → { pose, deckung, deckungStudio, feld,
 // masse, werkVon, ms } und `window.__studioRef[nr]` für ZEICHNEN ──
-async function EINPASSEN(a, K, finde) {
+async function EINPASSEN(a, K, finde, kiste) {
     const t0 = performance.now();
     const S = window.__studio || {}, br = S.bruecke; // prettier-ignore
     const q = br && br.panorama ? await br.panorama() : null;
@@ -513,7 +519,8 @@ async function EINPASSEN(a, K, finde) {
     szene.background = new T.Color(0x000000);
     szene.add(klon);
     szene.updateMatrixWorld(true);
-    const box = new T.Box3().setFromObject(klon);
+    const box = kiste(klon, T);
+    if (!box) return { fehlt: "das Werk zeichnet kein sichtbares Netz — keine Kiste, in die sich die Sicht der Referenz stellen ließe" };
     const C = box.getCenter(new T.Vector3()), rad = Math.max(1e-3, box.getSize(new T.Vector3()).length() / 2); // prettier-ignore
     const kam = new T.PerspectiveCamera(30, asp, rad * 0.01, rad * 400);
     // VORN UND HINTEN (werk30, Fund bf5dc9783e: der weiße Umriss des Wolfs von hinten deckte die Referenz schräg von vorn zu 60 % — ein
@@ -944,7 +951,7 @@ async function BUEHNE_ZURUECK() {
 }
 
 // die Seiten-Funktionen als Text für `ruf` des Halters (der Kern reist mit, kein zweiter Ort)
-const EINPASSEN_CODE = `(async (a) => (${EINPASSEN})(a, (${KERN})(), ${WERK_FINDEN}))`;
+const EINPASSEN_CODE = `(async (a) => (${EINPASSEN})(a, (${KERN})(), ${WERK_FINDEN}, ${KISTE}))`;
 const ZEICHNEN_CODE = `((a) => (${ZEICHNEN})(a, (${KERN})()))`;
 const LICHT_CODE = `(async (a) => (${BUEHNE_LICHT})(a, ${WERK_FINDEN}, ${UHR_DER_SONNE}))`;
 // die Stunde der Reihe aus der Sonne der Referenz (stundeDerReihe): { el } → die Uhr der Bahn der Bühne, die nähere am Morgen-Mittag
@@ -1634,7 +1641,7 @@ const MASSE = {
     },
     schwebe: {
         wozu: "der tiefste Punkt des Werks über dem Grund der Szene (y = 0) in Metern — Hufe und Räder stehen bei 0",
-        code: "const b = new T.Box3().setFromObject(w); return { schwebe: +b.min.y.toFixed(3) };",
+        code: "w.updateMatrixWorld(true); const b = kiste(w, T); return { schwebe: b ? +b.min.y.toFixed(3) : null };",
     },
     dreiecke: {
         wozu: "Dreiecke des Werks (sichtbare Meshes, Instanzen gezählt)",
@@ -1658,7 +1665,8 @@ function massPlan(text) {
         teile.push({ name: m[1], code: m[2], von: `${m[1]} (frei)` });
     }
     const code = `const __s = window.__studio || {}, __b = __s.bruecke, __q = __b && __b.panorama ? await __b.panorama() : null; const T = (__q && __q.THREE) || window.THREE; const __B = (__s.buehnen || [])[0]; const w = (${WERK_FINDEN})((__B && __B.szene) || (__q && __q.scene), T).obj; const __r = {};
-const kasten = (o) => { const q = o.quaternion.clone(); o.quaternion.identity(); o.updateMatrixWorld(true); const s = new T.Box3().setFromObject(o).getSize(new T.Vector3()); o.quaternion.copy(q); o.updateMatrixWorld(true); return s; };
+const kiste = ${KISTE};
+const kasten = (o) => { const q = o.quaternion.clone(); o.quaternion.identity(); o.updateMatrixWorld(true); const b = kiste(o, T); const s = b ? b.getSize(new T.Vector3()) : new T.Vector3(); o.quaternion.copy(q); o.updateMatrixWorld(true); return s; };
 ${teile.map((p) => `{ const v = await (async (w, T) => { ${p.code}\n})(w, T); if (v && typeof v === "object" && !("wert" in v)) Object.assign(__r, v); else __r[${JSON.stringify(p.name)}] = v; }`).join("\n")}
 return __r;`; // prettier-ignore
     return { code, namen: teile.map((p) => p.von) };
