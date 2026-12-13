@@ -211,6 +211,9 @@ function nachricht(e) {
                     gaue.clear();
                     if (msg.ns === "__tetrapodaCore") gauFelder.clear();
                 }
+                // der Plan je Samen (`planetPlaene`) ist ein Gedächtnis des Planeten-Buchs — er fällt mit ihm (werkzeug1 B20: bis hier
+                // las die Lage nach dem Tausch von planet-core den Plan des alten Buchs, ein neuer Typ zeigte sich erst nach Neu-Laden)
+                if (msg.ns === "__planetCore") planetPlaene.clear();
                 gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
                 // das Gedächtnis der Mulden rechnete das alte Gelände-Buch (`muldeEcken`) — es fällt mit ihm (takt 4, `_bodenNeu`)
                 if (msg.ns === "__gelaendeCore") muldeMemo.clear();

@@ -2455,13 +2455,14 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             }),
         ]),
     }),
+    // DER PLANET OHNE ANKUNFT (werkzeug1 B20): bis hier kam die ganze Welt am Ort neu an (`_kernWeltAmOrt`, Bild-Halt 31 078 ms an
+    // :4496) — jetzt fällt das Gedächtnis, dessen Schlüssel das Buch trägt (Plan, Anker, Bucht, Sonne), und die Lage leitet neu ab
     planet: Object.freeze({
-        welt: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
-                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
-                leser: "_kernWeltAmOrt",
+                was: "das Gedächtnis des Planeten (Plan je Samen im Faden, Anker, Bucht, Sonne) und die Lage, der Boden nur mit ihr",
+                leser: "_planetNeu",
             }),
         ]),
     }),
