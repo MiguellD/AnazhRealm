@@ -64,6 +64,25 @@ function* ringe(ab, bis, d) {
     }
 }
 
+// GROB-FEIN (A59): die Höhe kostet ≈ 1,6 ms je Punkt, ein dichter Ring bis 3 km hält ~30 000 Punkte (eis 46,9 s, bucht 14,9 s);
+// Nielsen 1993: 10 s ist die Grenze der Aufmerksamkeit — das Wasser fällt im groben Ring, die Linie fällt per Halbierung
+const GROB = { wasser: 128, kueste: 64, halb: 16 };
+// → {x, z} des ersten Punkts unter `unter` längs des Strahls von (cx, cz) zum ersten groben Treffer | null
+function wasserGrob(h, cx, cz, ab, bis, d, unter) {
+    for (const [rx, rz] of ringe(ab, bis, d)) {
+        if (!(h(cx + rx, cz + rz) < unter)) continue;
+        if (h(cx, cz) < unter) return { x: cx + rx, z: cz + rz };
+        let a = 0, b = 1; // prettier-ignore
+        for (let i = 0; i < GROB.halb; i++) {
+            const m = (a + b) / 2;
+            if (h(cx + rx * m, cz + rz * m) < unter) b = m;
+            else a = m;
+        }
+        return { x: cx + rx * b, z: cz + rz * b };
+    }
+    return null;
+}
+
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -338,14 +357,9 @@ function eisFinde(k, N) {
     const L = f.lage;
     if (!(dicke(L) >= N)) return null;
     const h = (x, z) => G.hoehe(L, x, z, true);
-    let w = null;
-    for (const [x, z] of ringe(16, 3000, 32)) {
-        if (h(f.landung.x + x, f.landung.z + z) < L.waterLevel - 1) {
-            w = { x: r1(f.landung.x + x), y: r1(L.waterLevel), z: r1(f.landung.z + z) };
-            break;
-        }
-    }
-    if (!w) return null;
+    const wn = wasserGrob(h, f.landung.x, f.landung.z, 16, 3000, GROB.wasser, L.waterLevel - 1);
+    if (!wn) return null;
+    const w = { x: r1(wn.x), y: r1(L.waterLevel), z: r1(wn.z) };
     const ex = f.landung.x - w.x, ez = f.landung.z - w.z, el = Math.hypot(ex, ez) || 1; // prettier-ignore
     const a = Math.min(40, el);
     const s = poseFrei(h, { x: w.x + (ex / el) * a, z: w.z + (ez / el) * a }, w, (g) => g > L.waterLevel + 0.5);
@@ -455,7 +469,8 @@ function kuesteAn(k, L, cx, cz, ab, bis, hb, N, welt, woher) {
     const { G } = k;
     const wl = L.waterLevel, halb = hb.hub / 2; // prettier-ignore
     const h = (x, z) => G.hoehe(L, x, z, true);
-    const d = SUCHE.raster;
+    // grob (64 m): jeder nasse Punkt prüft seinen Nachbarn ≥ Hub / Gefälle weiter, die Halbierung legt die Linie auf 1 m
+    const d = GROB.kueste;
     for (const [rx, rz] of ringe(ab, bis, d)) {
         const x = cx + rx, z = cz + rz; // prettier-ignore
         if (!(h(x, z) < wl - halb)) continue;
