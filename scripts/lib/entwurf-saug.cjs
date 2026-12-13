@@ -1558,10 +1558,38 @@ function buehneGlieder(code, abstand, cam) {
     g.schaerfe = /\bcoc\(|\buFocus\b/.test(c) && skala > 0 && deckel > 0 && zf > 0 && d > 0 ? { c0: +((halb * skala) / hRef / zf).toFixed(4), max: +((halb * deckel) / hRef).toFixed(4), fokusRel: +(zf / d).toFixed(3) } : null; // prettier-ignore
     // DIE SONNENFLECKEN (Gobo als Lochkamera, Grebe-Ellis 2025: Sonne 0,533°, Bild : Abstand = 1 : 108): ein Spot mit Maske lässt die
     // Sonne nur durch Kronenlücken — die Flecken liegen im Sonnenraum, ihr Durchmesser ist die Kronenhöhe durch 108
-    g.gobo = /SpotLight\([^)]*\)[\s\S]{0,400}?\.map\s*=|gobo/i.test(c) ? { art: "lochkamera", sonneGrad: 0.533, krone: 108 } : null;
+    g.gobo = /SpotLight\([^)]*\)[\s\S]{0,400}?\.map\s*=|gobo/i.test(c) ? goboDerKrone(GOBO_HOCH, GOBO_ANTEIL) : null;
     const zu = g.grund === "geschlossen";
     g.traegt = { nebel: !!(zu && g.nebel && g.nebel.T != null && g.nebel.T >= 1 - KOSCHMIEDER_EPS), schaerfe: !!(zu && g.schaerfe), gobo: !!(zu && g.gobo) }; // prettier-ignore
     return g;
+}
+// (rein) DER SONNENFLECK (Grebe-Ellis & Quick 2026, Am. J. Phys. 94, 106: Sonne 0,533°): das Lochkamera-Bild einer Kronenlücke in
+// der Höhe h (m) hat den Durchmesser d = 2 h tan(0,2665°) = h/107,5 senkrecht zur Sonne, auf der Fläche gestreckt um 1/sin(Einfall)
+const SONNE_GRAD = 0.533;
+function sonnenFleck(h, einfallGrad = 90) {
+    const d = 2 * h * Math.tan(((SONNE_GRAD / 2) * Math.PI) / 180);
+    return { d, lang: d / Math.max(1e-3, Math.sin((einfallGrad * Math.PI) / 180)), krone: h / d };
+}
+// die Lücken des Entwurfs moos (index.html makeGobo: Flecken 6–46 px und 30–80 px im Kegel von 1024 px ≈ 163 cm → d 2–22 cm, h 2–24 m;
+// belichtet ≈ 15 % der Fläche nach dem Laub darüber)
+const GOBO_HOCH = [2, 24], GOBO_ANTEIL = 0.15; // prettier-ignore
+// (rein) die Krone als Raster der Lücken: eine Zelle trägt höchstens einen Fleck ganz (Zelle ≥ 2,07 · größter Halbmesser), die Dichte
+// trifft den Anteil belichtet: E[π r²]/Zelle² · Dichte, h = a + (b − a) u², r = h/(2 · krone)
+function goboDerKrone(hoch, anteil) {
+    const [a, b] = hoch, krone = sonnenFleck(1).krone; // prettier-ignore
+    const zelle = +((2.07 * b) / (2 * krone)).toFixed(4);
+    const h2 = a * a + (2 * a * (b - a)) / 3 + ((b - a) * (b - a)) / 5;
+    const dicht = +Math.min(1, (anteil * zelle * zelle) / ((Math.PI * h2) / (4 * krone * krone))).toFixed(3);
+    return { art: "lochkamera", sonneGrad: SONNE_GRAD, krone: +krone.toFixed(2), hoch: [a, b], zelle, dicht, anteil };
+}
+// DER NERV DER KRONE (Leser: der Halter am eingepassten Bild): die Pose meldet den Faktor, den die Sonne trug — an, d/h gleich dem
+// Gesetz (± 5 %), Anteil belichtet im Band des Entwurfs (± 0,03), sonst trug der Fang andere Flecken als der Entwurf
+function goboHaelt(g, p) {
+    if (!g) return null;
+    if (!p) return "NERV goboHaelt: der Entwurf trägt Sonnenflecken, das Bild keine (die Bühne hat keinen Faktor der Sonne oder STUDIO_POSE `buehne.gobo` fehlt) — Täter worlds/huelle/huelle.js goboDerSonne"; // prettier-ignore
+    const soll = 1 / sonnenFleck(1).krone;
+    if (p.an !== 1 || !(Math.abs(p.dJeH / soll - 1) <= 0.05) || !(Math.abs(p.anteil - g.anteil) <= 0.03)) return `NERV goboHaelt: an ${p.an}, d/h ${p.dJeH} gegen Gesetz ${soll.toFixed(5)} (± 5 %), belichtet ${(+p.anteil).toFixed(3)} gegen ${g.anteil} (± 0,03) — Täter scripts/lib/werkbank-studio-ruhe.cjs STUDIO_POSE Gobo`; // prettier-ignore
+    return null;
 }
 // (rein) Potmesil & Chakravarty 1981: der Zerstreuungskreis als Bruchteil der Bildhöhe, 0 im Fokus, wächst mit |1 − z_f/z| bis zum Deckel
 function zerstreuung(z, zf, s) {
@@ -2205,12 +2233,14 @@ function selbsttest() {
     const gAuge = buehneGlieder("scene.background=cubeRT.texture;const CAM_BASE=new V3(4,12.2,14),FOCUS_A=new V3(0.5,7.6,-0.5);const rtHalf=1;float coc(float z){};const k=Hh/1080;dofUniforms.uScale.value=520*k;dofUniforms.uMax.value=Math.max(12,42*k);sun.map=gobo;", 20.71, [4, 12.2, 14]); // prettier-ignore
     const pa = { zf: 15.61, zGrund: 160, h: 760, cocFokus: 0, cocGrund: zerstreuung(160, 15.61, gAuge.schaerfe) * 760 };
     pruef("Auge: c0 0,0617 · Deckel 0,0778 · Fokus 0,754 trägt, Gobo Lochkamera; Nerv still am Gesetz, feuert auf coc 0 am Grund und ohne Bild", gAuge.schaerfe && gAuge.schaerfe.c0 === 0.0617 && gAuge.schaerfe.max === 0.0778 && gAuge.schaerfe.fokusRel === 0.754 && gAuge.traegt.schaerfe && gAuge.traegt.gobo && !gm.schaerfe && !gm.traegt.schaerfe && !schaerfeHaelt(gAuge.schaerfe, pa) && /schaerfeHaelt/.test(schaerfeHaelt(gAuge.schaerfe, { ...pa, cocGrund: 0 }) || "") && /fehlt/.test(schaerfeHaelt(gAuge.schaerfe, null) || ""), JSON.stringify(gAuge)); // prettier-ignore
+    const gb = gAuge.gobo, gbStill = gb && { an: 1, dJeH: 1 / gb.krone, anteil: gb.anteil };
+    pruef("Gobo: Lochkamera 1:107,5 (Sonne 0,533°), Fleck in 24 m = 0,223 m; Nerv still am Gesetz, feuert ohne Bild, auf falsche Kegel-Breite und falschen Anteil", gb && Math.abs(gb.krone - 107.5) < 0.5 && Math.abs(sonnenFleck(24).d - 0.2233) < 0.002 && !goboHaelt(gb, gbStill) && /fehlt/.test(goboHaelt(gb, null) || "") && /goboHaelt/.test(goboHaelt(gb, { ...gbStill, dJeH: 2 / gb.krone }) || "") && /goboHaelt/.test(goboHaelt(gb, { ...gbStill, anteil: 0.4 }) || "") && goboHaelt(null, gbStill) === null, JSON.stringify(gb)); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
