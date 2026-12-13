@@ -415,7 +415,9 @@ const SCHAU_DING = function (zielArg) {
         const pose = leichnamPose(mitte, halter.matrixWorld.elements, KF.sicht);
         const riss = leichnamPoseHaelt(pose, KF.sicht);
         if (riss && typeof r._bruchMelden === "function") r._bruchMelden(riss);
-        return { ...base, steht: k.nah, buehne: true, pose, stand: werkSpielerStand(pose, []), mitte: mitte.map((v) => +v.toFixed(2)), ...(riss && { nerv: riss }) }; // prettier-ignore
+        // immerNah (A114, 13.12.: die Schau hielt den Spieler AUF dem Toten, 1 m nah, sein Leib deckte das Bild ganz): wie am Werk tritt
+        // der Spieler immer an `stand`, hinter das Auge
+        return { ...base, steht: k.nah, immerNah: true, buehne: true, pose, stand: werkSpielerStand(pose, []), mitte: mitte.map((v) => +v.toFixed(2)), ...(riss && { nerv: riss }) }; // prettier-ignore
     }
     if (art === "tier" || art === "leib") {
         const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
@@ -480,6 +482,12 @@ function schauDingSelbsttest() {
     if (!/ohne Gestalt/.test(schauDingHaelt({ ...gut, ohne: undefined }) || "")) f.push("schauDingHaelt schweigt am Haus ohne Gestalt");
     if (!/vom Ding/.test(schauDingHaelt({ ...gut, pose: { ...gut.pose, px: 90 } }) || "")) f.push("schauDingHaelt schweigt am fernen Auge");
     if (schauDingHaelt({ fehler: "keine Lava" }) !== null) f.push("schauDingHaelt feuert an der benannten Absage");
+    // A114 der Leichnam (13.12., platz3-a114b-welt-vorher.png): das Auge 3 m über dem Toten, der Spieler stand auf ihm — der Nerv
+    // des Stands feuert dort und schweigt am Stand hinter dem Auge, den der Leichnam-Zweig mit immerNah jetzt nimmt
+    const tot = { px: -1113.7, py: 27.7, pz: -755.03, lx: -1112.7, ly: 25, lz: -755.9, fov: 27 };
+    if (!werkSpielerHaelt(tot, [-1113, 24.8, -755.5])) f.push("werkSpielerHaelt schweigt am Spieler auf dem Leichnam");
+    const hinter = werkSpielerStand(tot, []);
+    if (werkSpielerHaelt(tot, [hinter.x, 24.8, hinter.z])) f.push("werkSpielerHaelt feuert am Stand hinter dem Auge über dem Leichnam");
     return f;
 }
 // DIE POSE DES ENTWURFS AM WERK (A76, rein): das Auge steht, wo die Bühne des Entwurfs es stellte (`artifacts/entwurf/<wort>/buehne.json`:
