@@ -157,7 +157,7 @@ function zeitZahl() {
             g = FC.aufzugGestaltAmHaus(4, 3, 2.45, s),
             m = FC.aufzugMass(g),
             T = FC.aufzugTeile(m, true);
-        return { jahr: j, stufe: EG[s].id, vorherZuJung: heute.jahr > j, nachherZuJung: EG[s].jahr > j, teile: T.length, stoffe: [...new Set(T.map((t) => t.stoff))].join(",") };
+        return { jahr: j, stufe: EG[s].id, hoch: +m.D.Ht.toFixed(2), vorherZuJung: heute.jahr > j, nachherZuJung: EG[s].jahr > j, teile: T.length, stoffe: [...new Set(T.map((t) => t.stoff))].join(",") };
     });
 }
 
@@ -193,7 +193,7 @@ else {
         console.log(`MASCHINE in Sicht ${boden ? "mit Boden y=0" : "ohne Boden (Entwurf)"} ${n} von 6 · ` + Object.entries(S).map(([k, px]) => `${k} ${px.toFixed(0)} px²`).join(" · "));
     });
     const Z = zeitZahl();
-    Z.forEach((z) => console.log(`ZEIT ${z.jahr} -> ${z.stufe} · Teile ${z.teile} · Stoffe ${z.stoffe}`));
+    Z.forEach((z) => console.log(`ZEIT ${z.jahr} -> ${z.stufe} · Ht ${z.hoch} m · Teile ${z.teile} · Stoffe ${z.stoffe}`));
     console.log(`ZEIT Aufzuege juenger als ihr Ort: vorher ${Z.filter((z) => z.vorherZuJung).length} von ${Z.length} -> nachher ${Z.filter((z) => z.nachherZuJung).length}, ohne Aufzug ${Z.filter((z) => !z.teile).length}`);
     console.log(selbsttest());
 }

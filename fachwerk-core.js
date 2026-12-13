@@ -12480,7 +12480,7 @@
           {id:'tretrad',jahr:1220,lab:'Holzgerüst mit Tretrad und Hanfseil',antrieb:'tretrad',tragmittel:'hanf',schacht:'holz',kabine:'plattform',ggw:false,puffer:false,tuer:false,treib:false,stoff:ALT_HOLZ,quelle:'Tretradkran ab dem 13. Jh., 2–3 t'},
           {id:'hydraulik',jahr:1846,lab:'Lastaufzug mit Wasserdruck, Eisen und Drahtseil',antrieb:'hydraulik',tragmittel:'draht',schacht:'holz',kabine:'plattform',ggw:true,puffer:false,tuer:false,treib:false,stoff:{rahmen:'holz',schiene:'eisen',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',beton:'holz',gewicht:'eisen',platte:'eisen'},quelle:'Armstrong 1846, hydraulischer Lastaufzug'},
           {id:'fang',jahr:1853,lab:'Dampfaufzug mit Fangvorrichtung und Holzkabine',antrieb:'dampf',tragmittel:'draht',schacht:'holz',kabine:'kabine',ggw:true,puffer:false,tuer:false,treib:false,stoff:{rahmen:'eisen',schiene:'holz',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',beton:'holz',gewicht:'eisen',platte:'eisen'},quelle:'Otis 1853, Fangvorrichtung (Haughwout 1857)'},
-          {id:'elektrisch',jahr:1880,lab:'elektrischer Trommelaufzug im gemauerten Schacht',antrieb:'elektro',tragmittel:'draht',schacht:'mauer',kabine:'kabine',ggw:true,puffer:false,tuer:true,treib:false,stoff:{rahmen:'eisen',schiene:'eisen',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',schachtwand:'ziegel',schachtglas:'ziegel',beton:'ziegel',gewicht:'eisen',platte:'eisen'},quelle:'Siemens 1880, Mannheim'},
+          {id:'elektrisch',jahr:1880,lab:'elektrischer Trommelaufzug im eisernen Gitterschacht',antrieb:'elektro',tragmittel:'draht',schacht:'gitter',kabine:'kabine',ggw:true,puffer:false,tuer:true,treib:false,stoff:{rahmen:'eisen',schiene:'eisen',blech:'holz',boden:'holz',alu:'eisen',antrieb:'eisen',schachtwand:'ziegel',schachtglas:'ziegel',beton:'ziegel',gewicht:'eisen',platte:'eisen'},quelle:'Siemens 1880, Mannheim'},
           {id:'treibscheibe',jahr:1903,lab:'Treibscheibe getriebelos, Stahl und Puffer',antrieb:'treibscheibe',tragmittel:'stahl',schacht:'mauer',kabine:'kabine',ggw:true,puffer:true,tuer:true,treib:true,stoff:{blech:'holz',schachtwand:'ziegel',schachtglas:'ziegel'},quelle:'Otis 1903, getriebelose Treibscheibe'},
           {id:'maschinenraumlos',jahr:1996,lab:'maschinenraumlos, Stahl, Glas und Edelstahl',antrieb:'mrl',tragmittel:'stahl',schacht:'stahl',kabine:'kabine',ggw:true,puffer:true,tuer:true,treib:true,stoff:{},quelle:'Kone 1996, MonoSpace'},
         ];
@@ -12501,20 +12501,31 @@
         // von Quadern [cx,cy,cz, hx,hy,hz] (Mitte, halbe Kanten in m) — die Seite zeichnet aus genau diesen Zahlen (Bq). Unter naehe 0,3 fallen
         // Stelen und Zargen: aus der Ferne liest sich das Portal als Lücke im Band der Frontwand.
         function build(p,naehe=1){const D=derive(p),wt=0.14,sb=p.schachtB,st=p.schachtT,Ht=D.Ht,gb=p.grube,tE=D.tEff,tH=D.tH,n=p.etagen;
-          const S={grube:[],schacht:[],front:[],lobby:[],stele:[],zarge:[],hebe:[]},q=(a,...v)=>{a.push(...v);};
-          const E=epocheStufe(p),wand=E.schacht!=='offen'&&E.schacht!=='holz';
+          const S={grube:[],schacht:[],front:[],lobby:[],stele:[],zarge:[],hebe:[],gitter:[],haus:[]},q=(a,...v)=>{a.push(...v);};
+          const E=epocheStufe(p),wand=E.schacht==='mauer'||E.schacht==='stahl';
           q(S.grube,0,-gb-0.10,0,sb/2+wt+0.02,0.10,st/2+wt+0.02);                                    // Grubenboden
           const cy=(Ht-gb)/2,hy=(Ht+gb)/2;
-          // DIE HEBE-TECHNIK DER STUFE (EPOCHE_GESETZ): Ladebalken + Haspel · Tretrad am Kopf · Wasserkasten + Kolben · Trommelwinde
+          // DIE HEBE-TECHNIK DER STUFE (EPOCHE_GESETZ): Ladebalken + Haspel · Tretrad am Bock · eiserner Wasserkasten + Kolben · Trommelwinde
+          // · Kesselhaus mit Esse der Dampfmaschine · Maschinenhaus aus Ziegel über der Treibscheibe — je Stufe eine eigene Silhouette
           if(E.antrieb==='haspel'||E.antrieb==='tretrad'){q(S.hebe,0,Ht+0.15,0.55,0.12,0.12,st/2+0.55);  // Ladebalken, 0,55 m über die Front
             q(S.hebe,0,Ht-0.10,st/2+0.95,0.06,0.25,0.06);}                                               // Rolle am Balkenkopf
           if(E.antrieb==='haspel'){q(S.hebe,0,Ht+0.55,-st/4,sb/2,0.14,0.14);                             // Haspel-Welle
             q(S.hebe,-(sb/2+0.05),Ht+0.55,-st/4,0.04,0.40,0.04);q(S.hebe,(sb/2+0.05),Ht+0.55,-st/4,0.04,0.40,0.04);}  // Kurbeln
-          if(E.antrieb==='tretrad'){const r=1.6,yc=Ht+r+0.30,xc=-(sb/2+0.35);                            // Tretrad Ø 3,2 m (Laufrad des Krans)
-            for(let k=0;k<16;k++){const a=k*Math.PI/8;q(S.hebe,xc,yc+r*Math.sin(a),r*Math.cos(a),0.30,0.22,0.22);}
-            q(S.hebe,0,yc,0,sb/2+0.70,0.10,0.10);}                                                       // Achse quer über den Schacht
-          if(E.antrieb==='hydraulik'){q(S.hebe,0,Ht+0.70,0,sb/2,0.55,st/2);q(S.hebe,0,(-gb-0.2)/2,0,0.11,(gb+0.2)/2,0.11);}  // Wasserkasten · Kolben
+          // Tretrad Ø 4,4 m, 1,17 m breit (Harwich-Kran, Wikipedia 2024: Ø 4,88 m × 1,17 m; Band 4–5 m) auf eigenem Bock neben dem Schacht
+          if(E.antrieb==='tretrad'){const r=2.2,yc=Ht+r+0.30,xc=-(sb/2+0.70),N=naehe>=0.3?24:10,sg=r*Math.PI/N,xa=sb/2+0.20;
+            for(let k=0;k<N;k++){const a=k*2*Math.PI/N;q(S.hebe,xc,yc+r*Math.sin(a),r*Math.cos(a),0.585,sg,sg);}
+            q(S.hebe,xc,yc,0,0.05,r,0.06);q(S.hebe,xc,yc,0,0.05,0.06,r);                                 // Speichen
+            q(S.hebe,(xc+xa)/2,yc,0,(xa-xc)/2,0.10,0.10);                                               // Welle über den Schacht
+            q(S.hebe,xc,yc/2,r*0.7,0.09,yc/2,0.09);q(S.hebe,xc,yc/2,-r*0.7,0.09,yc/2,0.09);}             // Bock vom Boden
+          if(E.antrieb==='hydraulik'){q(S.hebe,0,Ht+1.00,0,sb/2+0.45,0.80,st/2+0.45);q(S.hebe,0,(-gb-0.2)/2,0,0.11,(gb+0.2)/2,0.11);}  // Wasserkasten · Kolben
           if(E.antrieb==='dampf'||E.antrieb==='elektro')q(S.hebe,0,Ht+0.45,-st/4,sb/2*0.8,0.28,0.28);     // Trommelwinde am Kopf
+          if(E.antrieb==='dampf'){const xk=-(sb/2+wt+1.40);q(S.haus,xk,1.10,0,1.20,1.10,1.20);           // Kesselhaus der Dampfmaschine
+            q(S.haus,xk-0.70,(Ht+3.0)/2,-0.70,0.30,(Ht+3.0)/2,0.30);}                                    // Esse 3 m über den Kopf
+          if(E.antrieb==='treibscheibe')q(S.haus,0,Ht+1.30,0,sb/2+wt+0.20,1.30,st/2+wt+0.20);           // Maschinenhaus über dem Schacht
+          // der eiserne Gitterschacht (Stäbe alle 0,22 m, die Front nur neben dem Portal): durch ihn liest man Kabine und Seile
+          if(E.schacht==='gitter'){const g=naehe>=0.3?0.22:0.44,gs=0.02,zf=st/2+0.03,xf=sb/2+0.03;
+            for(let x=-sb/2;x<=sb/2+1e-6;x+=g){if(!D.durch)q(S.gitter,x,cy,-zf,gs,hy,gs);if(Math.abs(x)>tE/2+0.10)q(S.gitter,x,cy,zf,gs,hy,gs);}
+            for(let z=-st/2;z<=st/2+1e-6;z+=g){q(S.gitter,-xf,cy,z,gs,hy,gs);q(S.gitter,xf,cy,z,gs,hy,gs);}}
           if(wand){
           q(S.schacht,-(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);q(S.schacht,(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);  // Wand links · rechts
           if(!D.durch)q(S.schacht,0,cy,-(st/2+wt/2),sb/2,hy,wt/2);                                     // Wand hinten (geschlossen)
@@ -13903,11 +13914,14 @@
         zarge: function (j) {
             return j % 4 === 3 ? "alu" : "blech";
         },
-        // die Hebe-Technik der Stufe (Ladebalken, Haspel, Tretrad, Wasserkasten aus Holz; die Trommelwinde aus Eisen)
+        // die Hebe-Technik der Stufe (Ladebalken, Haspel, Tretrad aus Holz; Wasserkasten und Trommelwinde aus Eisen)
         hebe: function (j, P) {
             var a = AUFZUG.epocheStufe(P).antrieb;
-            return a === "dampf" || a === "elektro" ? "eisen" : "holz";
+            return a === "dampf" || a === "elektro" || a === "hydraulik" ? "eisen" : "holz";
         },
+        // der Gitterschacht der Stufe 1880 (Eisenstäbe) · Kesselhaus, Esse und Maschinenhaus (Ziegel)
+        gitter: "eisen",
+        haus: "ziegel",
     };
     // DER NERV DER STOFFE (Ratsche): wo `aufzugTeile` den Ton eines Stoffs SETZT (einmal je Stoff und Bau), liest er die Albedo, die
     // `_linHex` ohnehin rechnet (Y nach ITU-R BT.709) — O(1). Ein Hex, das linear gemeint war und als sRGB steht, linearisiert doppelt:
@@ -13927,7 +13941,7 @@
             // DIE STUFE DER HEBE-TECHNIK (AUFZUG.EPOCHE_GESETZ aus dem Jahr des Orts): sie nennt, welcher Stoff ihrer Zeit an die
             // Stelle des heutigen tritt und welche Teile es gab (Gegengewicht, Puffer, Treibscheibe, Schachttür, Kabine)
             E = AUFZUG.epocheStufe(P),
-            wand = E.schacht !== "offen" && E.schacht !== "holz";
+            wand = E.schacht === "mauer" || E.schacht === "stahl";
         var zug = null; // das bewegte Teil (`aufzugTeilMatrix`), das die folgenden Kisten trägt; null = steht
         var eb = "rahmen"; // die Ebene des Entwurfs (AUFZUG_EBENEN), in der die folgenden Kisten liegen
         var kiste = function (x0, x1, y0, y1, z0, z1, stoff) {
@@ -13971,10 +13985,14 @@
         schicht("schacht");
         schicht("front");
         schicht("hebe");
+        schicht("gitter");
+        schicht("haus");
         eb = "rahmen";
         if (wand) kiste(-sB - w, sB + w, y0 - w - 1.2, y0 - w, -sT - w, sT + w, "beton");
+        // der offene Galgen (Stufe Flaschenzug) steht nur auf seinen zwei hinteren Pfosten, die Front bleibt frei
         [-1, 1].forEach(function (sx) {
             [-1, 1].forEach(function (sz) {
+                if (E.schacht === "offen" && sz > 0) return;
                 kiste(sx > 0 ? sB : -sB - p, sx > 0 ? sB + p : -sB, y0, yD + p, sz > 0 ? sT : -sT - p, sz > 0 ? sT + p : -sT, "rahmen");
             });
         });
@@ -13984,7 +14002,8 @@
             kiste(-sB - p, -sB, y - p, y, -sT, sT, "rahmen");
             kiste(sB, sB + p, y - p, y, -sT, sT, "rahmen");
         };
-        ring(y0 + p);
+        // der Ring am Grubenboden liegt unter dem Gelände: nur die feine Stufe zeichnet ihn (Stufe 1 624 -> 576 von 620 Dreiecken)
+        if (fein) ring(y0 + p);
         if (fein && E.schacht !== "offen")
             D.floors.forEach(function (yf) {
                 ring(yf - 0.03);

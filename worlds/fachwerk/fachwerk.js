@@ -794,8 +794,9 @@ function werkDerBuehne(){
   const aus=$('pAus')?$('pAus').value:'haus';
   if(aus==='haus'&&WELTWERK&&WELTWERK.k===$('pK').value&&WELTWERK.seed===SEED&&WELTWERK.rw===JSON.stringify(RW)) return WELTWERK.w;
   // der Aufzug trägt die Technik des Jahrs der Bühne (A116): dieselbe Gestalt wie am Haus der Welt (`aufzugGestaltAmHaus`, 3 Halte · 2,8 m),
-  // die Stufe aus `aufzugEpocheAmOrt(ZEIT.jetzt.jahr)` — der Zeit-Regler ist die Achse, `ausAufzug` entpackt sie (seed ^ salz)
-  if(aus==='aufzug') return {kind:'ausstattung', preset:aus, seed:(FC.aufzugGestaltAmHaus(1+((SEED>>>0)%(FC.AUSSTATTUNG.aufzug.gestalten||1)),3,2.8,FC.aufzugEpocheAmOrt(ZEIT.jetzt.jahr))^FC.AUSSTATTUNG.aufzug.salz)>>>0, ov:{stand:RW.stand}};
+  // die Stufe aus `aufzugEpocheAmOrt(ZEIT.jetzt.jahr)` — der Zeit-Regler ist die Achse. Der Same IST die Gestalt wie in der Welt
+  // (`ortAusstattung` gestalt): `buildAusstattung` und `ausAufzug` salzen je einmal, das hebt sich auf (vorher ein drittes Salz: 20 Halte, 92,9 m)
+  if(aus==='aufzug') return {kind:'ausstattung', preset:aus, seed:FC.aufzugGestaltAmHaus(1+((SEED>>>0)%(FC.AUSSTATTUNG.aufzug.gestalten||1)),3,2.8,FC.aufzugEpocheAmOrt(ZEIT.jetzt.jahr))>>>0, ov:{stand:RW.stand}};
   if(aus!=='haus'&&FC.AUSSTATTUNG[aus]) return {kind:'ausstattung', preset:aus, seed:1+((SEED>>>0)%(FC.AUSSTATTUNG[aus].gestalten||1)), ov:{stand:RW.stand}};   // der Stand des Werks (B12): derselbe Regler, dieselbe Zeile wie am Haus
   const k=$('pK').value, pk=FC.PRESETS[k]?k:kulturFromSeed(SEED);
   // DER ZUSTAND DES WERKS (Fächer Stand · Verschleiß · Zeit): reist als Zeilen stand · alter · jahr durch den Vertrag, der Kern prägt
