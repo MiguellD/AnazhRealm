@@ -3358,20 +3358,24 @@ class AnazhRealm_studio_bruecke {
     // Wechsel ohne Neustart): ein Modul unter worlds/, das ein Buch beim Pfad lädt (der Bauer des Kadavers, die Bühne eines Entwurfs),
     // kommt nur über `_seitenModul(pfad)` — die Modul-Karte des Browsers hält je URL EIN Ergebnis (HTML Standard, module map), darum
     // trägt das Register die Fassung, und der Tausch legt die neue unter neuer Adresse hinein. Bis hier hielt jeder Leser seine
-    // Adresse selbst, und ein getauschter Bauer kam erst mit dem Neu-Laden der Seite. → { fassung, zug, modul, url, leser }
-    _seitenModul(pfad) {
+    // Adresse selbst, und ein getauschter Bauer kam erst mit dem Neu-Laden der Seite. `liest` nennt das Glied seines Buchs, das die
+    // Namen erklärt, die dieser Leser aus dem Modul ruft (A131) — der Tausch liest es zur Stunde des Tauschs, nie die vorige Fassung.
+    // → { fassung, zug, modul, url, leser, liest }
+    _seitenModul(pfad, liest = null) {
         const R = this._seitenModule || (this._seitenModule = new Map());
         let e = R.get(pfad);
         if (!e) {
-            e = { fassung: 0, url: new URL(pfad, document.baseURI).href, alt: null, modul: null, leser: new Set() };
+            e = { fassung: 0, url: new URL(pfad, document.baseURI).href, alt: null, modul: null, leser: new Set(), liest: new Set() }; // prettier-ignore
             e.zug = import(e.url).then((m) => (e.fassung === 0 && (e.modul = m), m));
             R.set(pfad, e);
         }
+        if (liest) (e.liest || (e.liest = new Set())).add(liest); // ein Eintrag aus der Fassung vor A131 trägt noch kein `liest`
         return e;
     }
     // DER TAUSCH EINES SEITEN-MODULS (`_seitenTeilTausch`): der neue Text läuft unter einer Blob-Adresse, seine relativen Pfade zeigen
     // auf ihre Adresse oder auf die getauschte Fassung des Bruders. Fail-closed: wirft der Text beim Laden oder fehlt ein Name, den
-    // die vorige Fassung trug, bleibt sie (`bruch`). Danach baut jeder Leser, der seinen Bau an der Fassung schlüsselt, im nächsten
+    // ein Leser liest, der nach dem Zug lebt (`seitenModulLuecke`), bleibt sie (`bruch`) — ein Name, den nur die vorige Fassung trug
+    // und kein Leser ruft, fällt mit ihr (A131). Danach baut jeder Leser, der seinen Bau an der Fassung schlüsselt, im nächsten
     // Takt neu; wer einen Rückruf ins Register legte (`leser`), baut sofort
     async _seitenModulTausch(datei, text, bruch, ms, merke) {
         const R = this._seitenModule || (this._seitenModule = new Map());
@@ -3394,13 +3398,15 @@ class AnazhRealm_studio_bruecke {
             throw bruch("der neue Text wirft beim Laden — " + ((x && x.message) || x));
         }
         let e = R.get(datei);
-        const vor = e && (e.modul || (await e.zug.catch(() => null)));
-        const fehlt = vor ? Object.keys(vor).filter((k) => !(k in m)) : [];
+        // die Erklärung jedes Lesers aus dem Glied seines Buchs, wie es JETZT steht: ein Buch, das früher im selben Zug kam, liest
+        // schon mit seinem neuen Wort; ein Leser, dessen Glied fiel, liest nicht mehr
+        const lesen = e && e.liest ? [...e.liest].map((g) => AnazhRealm[g]).filter(Boolean) : [];
+        const fehlt = AnazhRealm.seitenModulLuecke(lesen, m);
         if (fehlt.length) {
             URL.revokeObjectURL(url);
-            throw bruch(`das neue Modul trägt ${fehlt.slice(0, 4).join(", ")} nicht mehr — seine Leser rufen es`);
+            throw bruch(`das neue Modul trägt ${fehlt.slice(0, 4).join(", ")} nicht — der Leser lebt nach dem Zug und ruft es`); // prettier-ignore
         }
-        if (!e) R.set(datei, (e = { fassung: 0, url: null, alt: null, modul: null, leser: new Set() }));
+        if (!e) R.set(datei, (e = { fassung: 0, url: null, alt: null, modul: null, leser: new Set(), liest: new Set() })); // prettier-ignore
         // zwei Fassungen (Armstrong 2003): die vorige bleibt adressierbar für einen Leser mitten im Bau, die davor fällt
         if (e.alt && e.alt.startsWith("blob:")) URL.revokeObjectURL(e.alt);
         ((e.alt = e.url), (e.url = url), (e.modul = m), (e.zug = Promise.resolve(m)), e.fassung++);
@@ -3418,6 +3424,13 @@ class AnazhRealm_studio_bruecke {
     }
     // DER NERV DES REGISTERS (rein, O(1) auf Werten, die der Leser ohnehin hält): wer mit der Fassung baut, die das Register trägt, hält
     // dessen Modul — sonst baute ein altes Buch im neuen Stand (die Wand; Armstrong 2003: höchstens 2 Fassungen). → null oder Grund
+    // DIE LÜCKE DES TAUSCHS (rein; Armstrong 2003, Erlang/OTP soft_purge: verweigert wird, solange >= 1 Leser im alten Code steht,
+    // 0 Leser -> laden): lesen = [{ wer, namen }] der Leser nach dem Zug, modul = das neue -> ["<name> (Leser <wer>)"], leer = es lädt
+    static seitenModulLuecke(lesen, modul) {
+        const f = [];
+        for (const l of lesen || []) for (const n of (l && l.namen) || []) if (!modul || !(n in modul)) f.push(`${n} (Leser ${l.wer})`); // prettier-ignore
+        return f;
+    }
     static seitenModulHaelt(e, fassung, modul) {
         if (!e || fassung !== e.fassung || !e.modul) return null;
         return modul === e.modul ? null : `die Fassung ${fassung} baute mit einem anderen Modul als dem des Registers`;
