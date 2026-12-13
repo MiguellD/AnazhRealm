@@ -40,6 +40,11 @@ class AnazhRealm_vegetation_wiese {
     // des Labors (an der Kronen-Kante 0,47): am Waldrand der Mess-Wiese dünnte das die offene Wiese auf 0,75 Licht.
     _bodenLichtFeld(x0, z0, x1, z1) {
         const U = AnazhRealm.UNDERGROWTH;
+        if (this._dachNerv !== U.canopyK) {
+            this._dachNerv = U.canopyK;
+            const grund = AnazhRealm._dachHaelt(globalThis.__phytoCore, U);
+            if (grund) this._bruchMelden(grund, new Error("dach"));
+        }
         const wk = this.state.wegeKarte;
         const reichJeR = U.kronenSigma * Math.sqrt(U.kronenQMax);
         const kronen = [];
@@ -64,6 +69,7 @@ class AnazhRealm_vegetation_wiese {
     // der Kronen (`_bodenLichtFeld` am Register, `_waldLichtFeld` am Plan).
     static _kronenLichtLeser(kronen) {
         const U = AnazhRealm.UNDERGROWTH;
+        const K = U.canopyK;
         return (x, z) => {
             let deckung = 0;
             for (let i = 0; i < kronen.length; i += 3) {
@@ -72,7 +78,7 @@ class AnazhRealm_vegetation_wiese {
                 const q = (dx * dx + dz * dz) * kronen[i + 2];
                 if (q < U.kronenQMax) deckung += Math.exp(-q);
             }
-            return Math.exp(-U.canopyK * deckung);
+            return Math.exp(-K * deckung);
         };
     }
     // DAS LICHT DES PLANS (der Saum, laub-kante-4): dasselbe Bodenlicht unter den stehenden Darts des Wald-Gesetzes der Zellen
@@ -4185,8 +4191,31 @@ AnazhRealm.PLACEMENT_DENSITY = Object.freeze({
 // des Walds (`_waldLichtFeld`) liest der Strauch-Teppich, der mit dem Wald gepflanzt wird — der Saum vor dem Trauf.
 // saumZellen: so viele Wald-Zellen um seinen Chunk liest der Teppich (2 × 12 m: die Reichweite des Schattens 2,82 Kronen-
 // Radien einer Krone bis 8,5 m); der Pflanz-Gang wartet auf ihren Plan.
+// canopyK ist eine FUNKTION des Bestands (C225): ein geschlossenes Dach (Kronen-Deckung 1) summiert im Gauß-Leser die Deckung
+// σ² (∫e^(−d²/(σr)²) = π(σr)²), also trägt eine Einheit Deckung k·LAI/σ² — Monsi & Saeki 1953 I/I0 = e^(−k·LAI), k 0,45, LAI des
+// Buchen-Altbestands 6,19 (Bréda 2003, phyto-wald `bestandDichte`) → canopyK 2,11, Licht am Boden 6,2 % (Ellenberg 2–5 %)
+const _dach = { k: 0 };
+AnazhRealm._dachK = (P, sigma) => {
+    const p = P.BESTAND_DICHTE.altbestand;
+    const a = P.BESTAND_DICHTE[p.art];
+    return (a.kExt * P.bestandesLai(p.sdiRel, a)) / (sigma * sigma);
+};
+// DER NERV DES DACHS: der Bestand hält Reineke und Monsi & Saeki (`bestandDichteHaelt`) und das Licht unter geschlossenem
+// Dach im Leser (e^(−canopyK·σ²)) ist das Licht des Kerns — null, sonst der Grund
+AnazhRealm._dachHaelt = (P, U) => {
+    const p = P.BESTAND_DICHTE.altbestand;
+    const d = P.bestandDichte(p);
+    const kern = P.bestandDichteHaelt(p, d);
+    if (kern) return kern;
+    const L = Math.exp(-U.canopyK * U.kronenSigma * U.kronenSigma);
+    return Math.abs(L - d.licht) > 1e-6
+        ? `DACH: Licht unter geschlossenem Dach ${(L * 100).toFixed(1)} % ≠ Kern ${(d.licht * 100).toFixed(1)} % (canopyK ${U.canopyK.toFixed(3)}, Monsi & Saeki 1953) — Täter: stamm/vegetation-wiese.js (UNDERGROWTH.canopyK)` // prettier-ignore
+        : null;
+};
 AnazhRealm.UNDERGROWTH = Object.freeze({
-    canopyK: 0.85, // exp(-cover·canopyK): Dach-Dämpfung des Bodenlichts (1=Lichtung, →0 dichtes Dach)
+    get canopyK() {
+        return _dach.k || (_dach.k = AnazhRealm._dachK(globalThis.__phytoCore, this.kronenSigma));
+    }, // exp(-Deckung·canopyK): Dach-Dämpfung des Bodenlichts (1=Lichtung, 6,2 % unter geschlossenem Dach)
     kronenSigma: 1.15, // der Schatten einer Krone: Gauß-Breite in Kronen-Radien (Labor `cr = T · 1,15`)
     kronenQMax: 6, // bis q = d² / (σ·r)² < 6 wirft eine Krone Schatten (Labor) — Reichweite 2,82 Kronen-Radien
     saumZellen: 2,
