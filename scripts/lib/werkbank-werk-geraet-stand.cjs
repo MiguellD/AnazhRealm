@@ -252,7 +252,7 @@ function werkGeraeteKacheln(fremd, jetzt) {
         const haushalt = { laufend: (z.haushalt || F.haushalt || {}).laufend, ...(dk != null ? { deckel: dk } : {}) };
         const arbeiter = z.arbeiter || (F.arbeiter || []).map((a) => ({ name: a.name, stufe: null, um: F.gehoert }));
         // (A47) gehört = die Stimme des Wächters (jede seiner Nachrichten), der Stand mit seiner Zeit und seinem Grund daneben
-        return S.geraetKachel({ name, gehoert: F.gehoert, standUm: Number.isFinite(F.standUm) ? F.standUm : F.gehoert, standGrund: F.standGrund || null, tod: z.tod || null, haushalt, welt: z.welt || null, arbeiter, ...(Number.isFinite(z.plaetze) ? { plaetze: z.plaetze } : {}), landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
+        return S.geraetKachel({ name, gehoert: F.gehoert, standUm: Number.isFinite(F.standUm) ? F.standUm : F.gehoert, standGrund: F.standGrund || null, tod: z.tod || null, haushalt, welt: z.welt || null, arbeiter, ...(Number.isFinite(z.plaetze) ? { plaetze: z.plaetze } : {}), landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass, last: z.last || null }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
     });
 }
 // DIE SCHLANGE IM STAND DES GERÄTS (tuer4, scripts/lib/brief.cjs `schlangeLesen`): A · B · C mit Halter je Zeile — die Werkstatt zeigt sie
@@ -380,7 +380,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, ...(WERKBANK_NAMEN.wacheTod() ? { tod: WERKBANK_NAMEN.wacheTod() } : {}), akt: ort.akt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange(Date.now(), ort.schritte || null) ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, ...(ort.last ? { last: ort.last } : {}), ...(WERKBANK_NAMEN.wacheTod() ? { tod: WERKBANK_NAMEN.wacheTod() } : {}), akt: ort.akt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange(Date.now(), ort.schritte || null) ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich

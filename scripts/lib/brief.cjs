@@ -2774,6 +2774,13 @@ async function briefKoordinator(ctx) {
     // (platz3, A22 Lauf 5) der RAM des Geräts: Kern-Pool je Tag, Prozesse je Rolle, der Nerv beim Namen (scripts/lib/raum-halter.cjs ramBild)
     const ram = await ramZug;
     p(require("./raum-halter.cjs").ramZeile(ram.bild, geraet, ram.ms));
+    // (platz3, A101) DIE LAST JEDES GEHÖRTEN GERÄTS — Speicher, GPU je Prozess mit Täter und der Nerv der GPU-Last, wie sein Wächter sie im
+    // Stand trägt (scripts/lib/werkbank-buch-wache.cjs ort.last → werk-stand → Wunden-Blatt `fremd`); kein Blatt, keine Zeile
+    let fremdLast = {};
+    try {
+        fremdLast = JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), TUER_GED.blatt), "utf8")).fremd || {};
+    } catch {}
+    for (const [g, F] of Object.entries(fremdLast)) p(require("./raum-halter.cjs").ramKurzZeile(F && F.zeug && F.zeug.last, GERAET_NAME[g] || g, F && F.zeug && F.zeug.welt)); // prettier-ignore
     p();
     // (4) die Lehren
     for (const z of lehrenZeilen()) p(z.replace(/^Die Lehren der anderen/, "Die Lehren der Macher"));
