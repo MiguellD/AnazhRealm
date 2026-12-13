@@ -253,7 +253,7 @@ async function messerNehmen(baum, griff) {
         const o = await rufe("/lesen", { code: /\breturn\b/.test(g.code) ? g.code : `return (${g.code})` }).catch((e) => ({ fehler: e.message }));
         return o && !o.fehler && o.ergebnis !== undefined ? { wert: o.ergebnis } : { nein: `lies an der Tür: ${String((o && o.fehler) || "kein Ergebnis").slice(0, 120)}` }; // prettier-ignore
     }
-    // (werkzeug2 A91) der blinde Beobachter der Epoche rechnet an der Kern-Form dieses Baums in node (scripts/lib/schritt.cjs `epocheBlindMessen`)
+    // (werkzeug2 A91) der blinde Beobachter der Epoche liest den gebauten Umriss dieses Baums gegen die datierten Hüllen in node (scripts/lib/schritt.cjs `epocheBlindMessen`)
     if (g.art === "blind") {
         try {
             const r = S0().epocheBlindMessen(require("./lib/welt-boot.cjs").studioKern("vehicle-core.js", "__vehicleCore"));
