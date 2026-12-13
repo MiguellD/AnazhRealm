@@ -34,6 +34,19 @@ function zugOrdnungSelbsttest(mutante = null) {
     if (R2 !== "stamm/gelaende-boden.js,stamm/netz-portal.js") f.push(`B20 zurück: [${R2}] — Soll gelaende-boden vor netz-portal (der alte Leser verlässt das Glied zuerst)`); // prettier-ignore
     const R3 = zugOrdnung(["stamm/gelaende-boden.js", "stamm/dienst.js"], M, { stand: hin, mutante }).reihe.join();
     if (R3 !== "stamm/gelaende-boden.js,stamm/dienst.js") f.push(`B20 ohne Träger im Zug: [${R3}] — die Reihe bleibt, wie gegeben`);
+    // die Zerlegung `const { reiseLageBruch } = AnazhRealm` liest das Glied wie `.reiseLageBruch`
+    const Z = { "stamm/netz-portal.js": T["stamm/netz-portal.js"], "stamm/gelaende-boden.js": ["class G { _gelaende() { return 1; } }", "class G { _gelaende() { const { reiseLageBruch } = AnazhRealm; return reiseLageBruch(); } }"] }; // prettier-ignore
+    const R4 = zugOrdnung(["stamm/gelaende-boden.js", "stamm/netz-portal.js"], M, { stand: (d) => ({ alt: (Z[d] || [])[0] ?? null, neu: (Z[d] || [])[1] ?? null }), mutante }).reihe.join(); // prettier-ignore
+    if (R4 !== "stamm/netz-portal.js,stamm/gelaende-boden.js") f.push(`B20 Zerlegung: [${R4}] — Soll netz-portal vor gelaende-boden (const { reiseLageBruch } = AnazhRealm)`); // prettier-ignore
+    // DER KREIS: a liest neu, was b neu trägt, und b, was a neu trägt — der Zug verweigert und nennt beide, 0 von 2
+    const K2 = { "stamm/a.js": ["class A {}", "class A { _vonA() {} x() { return AnazhRealm._vonB(); } }"], "stamm/b.js": ["class B {}", "class B { _vonB() {} y() { return this._vonA(); } }"] }; // prettier-ignore
+    let kreis = null;
+    try {
+        kreis = zugOrdnung(["stamm/a.js", "stamm/b.js"], M, { stand: (d) => ({ alt: (K2[d] || [])[0] ?? null, neu: (K2[d] || [])[1] ?? null }), mutante }).reihe.join(); // prettier-ignore
+    } catch (e) {
+        kreis = /KREIS/.test(e.message) && /stamm\/a\.js/.test(e.message) && /stamm\/b\.js/.test(e.message) ? null : e.message;
+    }
+    if (kreis !== null) f.push(`der Kreis zweier Bücher: [${kreis}] — Soll „KREIS im Zug“ mit beiden Namen, 0 von 2`);
     return f;
 }
 // DER ZUG KOMMT GANZ AN ODER GAR NICHT (ankunft2, A23; `tausch --aus --selbsttest`, ohne Welt, Millisekunden): die vier Fälle des 9.12.
@@ -105,7 +118,7 @@ function kerneKalt(manifest, lies) {
 // „Stamm-Zwilling“, wenn das nehmende Buch vor dem gebenden tauscht, das gebende allein nimmt die Methode aus der Welt: „this._horizontSicht
 // is not a function“, der Tausch rollte zurück, neu gebaute Stoffe warfen): je Glied, das ein Buch des Zugs abgibt (seine Fassung in der
 // Welt trägt es, die neue nicht) und ein anderes nimmt (die neue trägt es, die Fassung in der Welt nicht), tauscht der Geber VOR dem
-// Nehmer; sonst bleibt die Reihe des Lesens (rein, stabil; ein Kreis bleibt, wie gegeben). `stand(d)` → { alt, neu } die Texte der Datei.
+// Nehmer; sonst bleibt die Reihe des Lesens (rein, stabil; ein Kreis wirft „KREIS im Zug“). `stand(d)` → { alt, neu } die Texte der Datei.
 // Band: Kahn, CACM 1962 (topologische Ordnung in O(V+E)); webpack HMR wendet alle Module eines Hashs an, bevor ein Handler läuft
 // DER TRÄGER VOR SEINEM LESER (B20, Rot an :4496 06:18, Kopf 5aec364098: der Zug der sechs Bücher brach bei gelaende-chunks mit „probe is
 // not a function“ — `_tauschReihe` (stamm/studio-bruecke.js) fragt vor JEDEM Buch `_bewohnerHalb` → `_koerperBodenUnter` → `_gelaende`,
@@ -128,25 +141,33 @@ function umzugReihe(liste, stand, datei = (x) => (typeof x === "string" ? x : x 
         const [a, n] = [glieder(s.alt), glieder(s.neu)];
         return { alt: s.alt, neu: s.neu, gibt: [...a].filter((k) => !n.has(k)), nimmt: new Set([...n].filter((k) => !a.has(k))) };
     });
-    // liest ein Text das Glied `k`: `.name` oder der Name in Anführung (`this[„name“]`), nie ein längerer Name
+    // liest ein Text das Glied `k`: `.name`, der Name in Anführung (`this[„name“]`) oder in einer Zerlegung (`const { name } = AnazhRealm`),
+    // nie ein längerer Name
     const liest = (t, k) => {
         const e = k.replace(/^static /, "").replace(/[$]/g, "\\$");
-        return new RegExp(`\\.${e}(?![\\w$])|["'\`]${e}["'\`]`).test(t);
+        return new RegExp(`\\.${e}(?![\\w$])|["'\`]${e}["'\`]|\\{[^{}]*(?<![\\w$.])${e}(?![\\w$])[^{}]*\\}\\s*=(?![=>])`).test(t);
     };
-    const vor = liste.map(() => new Set());
+    const vor = liste.map(() => new Map()); // vor[j]: i → das Glied, an dem j auf i wartet
+    const kante = (i, j, k) => k && !vor[j].has(i) && vor[j].set(i, k);
     for (let i = 0; i < liste.length; i++)
         for (let j = 0; j < liste.length; j++) {
             if (i === j || !je[i] || !je[j]) continue;
-            if (je[i].gibt.some((k) => je[j].nimmt.has(k))) vor[j].add(i);
+            kante(i, j, je[i].gibt.find((k) => je[j].nimmt.has(k)));
             if (mutante === "leser vor träger") continue;
-            if ([...je[i].nimmt].some((k) => !je[j].nimmt.has(k) && liest(je[j].neu, k))) vor[j].add(i); // der Träger vor dem neuen Leser
-            if (je[i].gibt.some((k) => !je[j].nimmt.has(k) && liest(je[j].alt, k) && !liest(je[j].neu, k))) vor[i].add(j); // der alte Leser vor dem Geber
+            kante(i, j, [...je[i].nimmt].find((k) => !je[j].nimmt.has(k) && liest(je[j].neu, k))); // der Träger vor dem neuen Leser
+            kante(j, i, je[i].gibt.find((k) => !je[j].nimmt.has(k) && liest(je[j].alt, k) && !liest(je[j].neu, k))); // der alte Leser vor dem Geber
         }
     const fertig = new Set();
     const aus = [];
     while (aus.length < liste.length) {
-        const frei = liste.findIndex((_, k) => !fertig.has(k) && [...vor[k]].every((v) => fertig.has(v)));
-        const k = frei >= 0 ? frei : liste.findIndex((_, i) => !fertig.has(i));
+        const k = liste.findIndex((_, x) => !fertig.has(x) && [...vor[x].keys()].every((v) => fertig.has(v)));
+        // DER KREIS (koordinator 13.12.): liest A neu ein Glied von B und B eines von A, gibt es keine Reihe ohne halben Takt — der Zug
+        // verweigert vor dem ersten Buch und nennt beide beim Namen (Gray 1978: N von N oder 0 von N), still eine Reihe wäre der halbe Zug
+        if (k < 0) {
+            const rest = liste.map((_, x) => x).filter((x) => !fertig.has(x));
+            const paare = rest.flatMap((j) => [...vor[j]].filter(([i]) => !fertig.has(i)).map(([i, g]) => `${datei(liste[j])} wartet auf ${datei(liste[i])} (${g})`)); // prettier-ignore
+            throw new Error(`KREIS im Zug: ${paare.join(" · ")} — keine Reihe ohne halben Takt, 0 von ${liste.length} getauscht; das Glied in EIN Buch legen oder in zwei Zügen tauschen`); // prettier-ignore
+        }
         fertig.add(k);
         aus.push(liste[k]);
     }
