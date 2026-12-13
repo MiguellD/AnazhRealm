@@ -91,8 +91,10 @@ const LEBEWESEN = function (r, frage, p) {
             // die Stunde des Toten und seine Gradtage, wie `_tickLeichname` sie rechnet (Megyesi 2005: ADD = Tage · max(0, T))
             const hT = tot && u.kadaver && typeof r._weltStunde === "function" ? r._weltStunde() - u.kadaver.h0 : NaN;
             const A = Number.isFinite(hT) ? { h: hT, add: (hT / tagH) * u.kadaver.T0 } : null;
+            // nah des Toten fragt nie `_gelenk.istFern`: das Gelenk-Maß gilt dem lebenden Skelett, der Tote trägt den Leib aus ZERFALL
+            // (C294, 13.12.: Pyx lag mit 8 346 Ecken sichtbar und hieß „ohne feine Stufe“, sein Flag stand aus der Bestandsferne)
             const alter = tot ? (A ? ` · ${A.h.toFixed(0)} h, ${A.add.toFixed(0)} ADD bei ${u.kadaver.T0.toFixed(1)} °C` : " · ohne Leib des Zerfalls (kein gezeichneter Baum beim Tod)") : ""; // prettier-ignore
-            fuehre({ art: "tier", weg, ...(A && { kadaver: u.kadaver, alterH: A.h, add: A.add }), name: `${tot ? "leichnam" : "tier"} ${N[2] || N[0]} ${u.name || ""} [${id}]${alter}`.replace(/\s+/g, " "), namen: N, x: c.position.x, y: c.position.y, z: c.position.z, gier: (c.rotation && c.rotation.y) || 0, gr, hoch: 0.35 * gr, steht, nah: steht && (weg === "leib" || tot) && c.visible !== false && (!u._gelenk || u._gelenk.istFern !== true), fell: fellVon(u), ding: c }, id); // prettier-ignore
+            fuehre({ art: "tier", weg, ...(A && { kadaver: u.kadaver, alterH: A.h, add: A.add }), name: `${tot ? "leichnam" : "tier"} ${N[2] || N[0]} ${u.name || ""} [${id}]${alter}`.replace(/\s+/g, " "), namen: N, x: c.position.x, y: c.position.y, z: c.position.z, gier: (c.rotation && c.rotation.y) || 0, gr, hoch: 0.35 * gr, steht, nah: steht && (weg === "leib" || tot) && c.visible !== false && (tot || !u._gelenk || u._gelenk.istFern !== true), fell: fellVon(u), ding: c }, id); // prettier-ignore
         }
         // (2) die Gespanne: die Zugtiere am Wagen (Lage = die Welt-Matrix am Wagen)
         for (const S of siedlungen)
