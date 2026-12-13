@@ -3655,6 +3655,19 @@ if (V) {
 // gefüllt von Haken am Ort und Takt der Seite (Leben 154/197 Zellen) — er fällt in beiden Fällen ROT ──
 {
     const { AnazhRealm: KL } = require("./lib/stamm.cjs").ladeKlasse(root);
+    // DIE GRAD-TAGE (Megyesi 2005): ein Tod im Winter bei 0 °C verwest über das Jahr (die Welle des Orts trägt 7 ± 11 °C), ein
+    // stehendes Jahr hält die Wärme der Stunde, ein ganzes Jahr trägt das Integral; der Nerv feuert über der Decke, sonst still
+    {
+        const F = { mittel: 7, kuehlung: 0, jahr: { amp: 11, gipfel: 0.33, spaet: 0 } };
+        const jahr = KL.gradTage(F, 0.5, 1 / 0.55, 0.55), // ein Jahr: ∫ max(0, 7 + 11 cos) dθ / 2π
+            al = Math.acos(-7 / 11),
+            soll = (7 * al + 11 * Math.sin(al)) / Math.PI;
+        check(`Grad-Tage: ein Jahr ${jahr.toFixed(2)} ADD = Integral ${(soll / 0.55).toFixed(2)}`, Math.abs(jahr - soll / 0.55) < 1e-6);
+        const kalt = KL.gradTage(F, 0.83, 3, 0.55); // Hochwinter-Tod (7 − 11 < 0 °C): die Lage trägt den Frühling mit
+        check(`Grad-Tage: Tod bei Frost, 3 Tage → ${kalt.toFixed(1)} ADD > 0`, kalt > 0 && KL.gradTageHaelt(kalt, 3, F) === null);
+        check("Grad-Tage: stehendes Jahr = Tage × Wärme", Math.abs(KL.gradTage(F, 0.33, 2, 0) - 36) < 1e-9);
+        check("Nerv Grad-Tage: über der Decke → feuert", typeof KL.gradTageHaelt(3 * 18 + 1, 3, F) === "string" && typeof KL.gradTageHaelt(-1, 3, F) === "string"); // prettier-ignore
+    }
     const P = { x: 45, z: 0 }; // BÜHNE: der Gleichlauf zweier Seiten hängt nicht am Ort, beide tragen dieselbe Saat und dasselbe Werk
     const ORTE = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000].map((m, k) => [P.x + m * Math.cos(k * 2.39996), P.z + m * Math.sin(k * 2.39996)]);
     const haus = () => ({ id: "haus-mp", werk: true, position: { x: P.x, y: 0, z: P.z }, obb: { ex: 5, ez: 5, cx: P.x, cz: P.z }, x: P.x, z: P.z });
