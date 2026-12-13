@@ -1923,7 +1923,10 @@ class AnazhRealm_bild_himmel {
         const J = this._laubJahr(phase);
         const [F, Fb] = P.phaenoArt(art || P.PHAENO_GESETZ.bestand);
         out.x = P.laubImJahr(P.WIND_ZAHLEN, J.g, F, J.herbst, J.w);
-        out.y = Fb < 0 ? AnazhRealm._wiesenDeckung(P, J.g, J.herbst, SG.stuetzen[2].pr) : P.bluehImJahr(P.WIND_ZAHLEN, J.g, Fb);
+        out.y =
+            Fb < 0
+                ? AnazhRealm._wiesenDeckung(P, J.g, J.herbst, SG.stuetzen[2].pr)
+                : P.bluehImJahr(P.WIND_ZAHLEN, J.g, Fb);
         out.z = a.ha + (b.ha - a.ha) * k;
         const bruch = Fb < 0 && AnazhRealm._bluehFolgeHaelt(J.g, out.y);
         if (bruch) this._bruchMelden(bruch);
