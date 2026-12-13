@@ -41,31 +41,16 @@
 //   Archimedes-Freibord, Fresnel, Cox-Munk, Wellendämpfung im Eis) ->
 //   Licht (Sonnenstand, Rayleigh/Mie/Ozon) -> Seerauch (Wasser-Luft-Differenz).
 // ============================================================================
-const Q = new URLSearchParams(location.search);
-const qn = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d);
+// KERN-ANFANG — die reinen Gesetze des Eises: in node lauffaehig, ohne DOM und ohne GL (freier-entwurf.md Z.7-13)
 const P = {
-  doy: qn('doy', 327),      // 23. November: Zufrieren
-  hour: qn('hour', 14.6),   // Ortszeit AKST, Sonne knapp über dem Horizont
-  wind: qn('wind', 7),      // m/s aus Ost, ablandig
-  swell: qn('swell', 0.9),  // Dünung aus Südwest
-  sal: qn('sal', 31),       // psu, Norton Sound
-  dT: qn('dT', 0),          // Klimaversatz der Luft
-  ev: qn('ev', 0),
+  doy: 327,      // 23. November: Zufrieren
+  hour: 14.6,    // Ortszeit AKST, Sonne knapp über dem Horizont
+  wind: 7,       // m/s aus Ost, ablandig
+  swell: 0.9,    // Dünung aus Südwest
+  sal: 31,       // psu, Norton Sound
+  dT: 0,         // Klimaversatz der Luft
+  ev: 0,
 };
-const STILL = Q.get('still') === '1';
-const SAVE = Q.get('save');
-const NFRAMES = qn('n', 96);
-let showHud = Q.get('ui') !== '0';
-let running = !STILL;
-
-const cv = document.getElementById('c');
-const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-const log = (m) => { console.log(m); try { fetch('/log', { method: 'POST', body: String(m) }).catch(() => {}); } catch (e) {} };
-window.onerror = (m, s, l) => log('ERR ' + m + ' @' + l);
-if (!gl) { document.body.innerHTML = '<p style="padding:2em">WebGL2 fehlt.</p>'; throw new Error('no webgl2'); }
-if (!gl.getExtension('EXT_color_buffer_float')) log('kein EXT_color_buffer_float');
-gl.getExtension('OES_texture_float_linear');
-const TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 
 // ------------------------------------------------------------ Gesetze (CPU)
 const LAT = 63.876, LON = -160.788, TZ = -9, D2R = Math.PI / 180;
@@ -160,6 +145,62 @@ function makeLogs() {
   return { A: new Float32Array(A), B: new Float32Array(B) };
 }
 const LOGS = makeLogs();
+
+// ── PARAMETER: jede Stellgroesse als Zahl — Wert = Zustand der Szene, Bereich = Regler, Quelle = ihr Gesetz ──
+// Gefrierpunkt des Meerwassers: Fofonoff & Millard 1983 (UNESCO), Tf(S=31 psu) = -1.69 C; die Seite rechnet linear -0.0575 S = -1.78 C
+const PARAMETER = [
+  { name: 'doy', wert: P.doy, bereich: [1, 365], quelle: 'Jahresgang der Luft: Ta = -2.2 - 13.6 cos(2 pi (d - 20) / 365)' },
+  { name: 'hour', wert: P.hour, bereich: [7, 19], quelle: 'Sonnenstand: Spencer-Reihen (NOAA), Deklination und Zeitgleichung' },
+  { name: 'wind', wert: P.wind, bereich: [0, 20], quelle: 'Wind m/s aus Ost: Seerauch und Wellen' },
+  { name: 'swell', wert: P.swell, bereich: [0, 2], quelle: 'Duenung: Schollengroesse 0.6 + 0.4 min(swell, 1.5)' },
+  { name: 'sal', wert: P.sal, bereich: [0, 40], quelle: 'Gefrierpunkt Tf = -0.0575 S (UNESCO 1983)' },
+  { name: 'dT', wert: P.dT, bereich: [-15, 15], quelle: 'Klimaversatz der Luft in K' },
+  { name: 'ev', wert: P.ev, bereich: [-3, 3], quelle: 'Belichtung EV' },
+];
+// derive: der Zustand des Orts EINMAL — Sonne, Meereis, Sonnenfarbe am Boden (P ist der Zustand der Szene, p setzt ihn)
+function derive(p) {
+  Object.assign(P, p);
+  const sd = sunVec(P.doy, P.hour);
+  const ice = seaIce(P.doy);
+  const T = sunTransmittance(sd[1] > -0.02 ? [sd[0], Math.max(sd[1], 0.0005), sd[2]] : [1, 0.0005, 0]);
+  const I = 20;
+  const sunCol = sd[1] > -0.01 ? T.map((x) => x * I * smooth(-0.01, 0.005, sd[1])) : [0, 0, 0];
+  return { sd, ice, T, I, sunCol, form: formName(ice) };
+}
+// build: das Treibholz als Zahlen (je Stamm x, z, Radius, Laenge · Richtung, Saat); in der Ferne liegen weniger Staemme (16 nah)
+function build(p, naehe = 1) {
+  const n = Math.max(4, Math.min(16, Math.round(16 * naehe)));
+  return { staemme: LOGS.A.slice(0, 4 * n), achsen: LOGS.B.slice(0, 4 * n) };
+}
+// lehren: jede Lehre als Soll-Band gegen ihren Ist-Wert am selben Zustand, der gezeichnet wird
+function lehren(p) {
+  Object.assign(P, p);
+  const L = [
+    { name: 'Gefrierpunkt bei S psu', soll: [-1.79, -1.59], ist: seaIce(P.doy).Tf, quelle: 'Fofonoff & Millard 1983: Tf(31) = -1.69 C' },
+    { name: 'Luft Januar Unalakleet', soll: [-17.5, -14.0], ist: Ta(20), quelle: 'Normalwert Jan ~ -15.8 C' },
+    { name: 'Luft Juli Unalakleet', soll: [10.0, 13.0], ist: Ta(202.5), quelle: 'Normalwert Jul ~ +11.4 C' },
+  ];
+  return L.map((l) => Object.assign(l, { ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+}
+// KERN-ENDE
+const Q = new URLSearchParams(location.search);
+const qn = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d);
+for (const k of Object.keys(P)) P[k] = qn(k, P[k]);
+const BAU = build(P, 1);                                // EINE Quelle: das Treibholz des Kerns
+const STILL = Q.get('still') === '1';
+const SAVE = Q.get('save');
+const NFRAMES = qn('n', 96);
+let showHud = Q.get('ui') !== '0';
+let running = !STILL;
+
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+const log = (m) => { console.log(m); try { fetch('/log', { method: 'POST', body: String(m) }).catch(() => {}); } catch (e) {} };
+window.onerror = (m, s, l) => log('ERR ' + m + ' @' + l);
+if (!gl) { document.body.innerHTML = '<p style="padding:2em">WebGL2 fehlt.</p>'; throw new Error('no webgl2'); }
+if (!gl.getExtension('EXT_color_buffer_float')) log('kein EXT_color_buffer_float');
+gl.getExtension('OES_texture_float_linear');
+const TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 
 // ------------------------------------------------------------ Shader
 const VS = `#version 300 es
@@ -713,12 +754,8 @@ window.addEventListener('resize', () => { if (!Q.has('w')) resize(); });
 // ------------------------------------------------------------ abgeleiteter Zustand
 const CAM = { h: 9.0, pitch: 13.2 * D2R, vfov: 38 * D2R };
 let S = {};
-function derive() {
-  const sd = sunVec(P.doy, P.hour);
-  const ice = seaIce(P.doy);
-  const T = sunTransmittance(sd[1] > -0.02 ? [sd[0], Math.max(sd[1], 0.0005), sd[2]] : [1, 0.0005, 0]);
-  const I = 20;
-  const sunCol = sd[1] > -0.01 ? T.map((x) => x * I * smooth(-0.01, 0.005, sd[1])) : [0, 0, 0];
+function ableiten() {
+  const { sd, ice, I, sunCol } = derive(P);            // EINE Quelle: der Zustand des Kerns
   // Himmel-Tafel
   gl.bindFramebuffer(gl.FRAMEBUFFER, skyT.f); gl.viewport(0, 0, SKYW, SKYH);
   gl.useProgram(pSky.p);
@@ -793,7 +830,7 @@ function draw(now) {
   gl.uniform1f(u.uSnowIce, I.hs); gl.uniform1f(u.uSnowLand, I.land); gl.uniform1f(u.uDT, I.Tf - I.T);
   gl.uniform1f(u.uSwell, P.swell); gl.uniform1f(u.uFoot, smooth(0.0, 0.3, I.c) * smooth(-1, -4, I.T));
   gl.uniform2fv(u.uWind, S.wind); gl.uniform1f(u.uCamH, CAM.h); gl.uniform1f(u.uPitch, CAM.pitch); gl.uniform1f(u.uTanV, tanV);
-  gl.uniform4fv(u.uLogA, LOGS.A); gl.uniform4fv(u.uLogB, LOGS.B);
+  gl.uniform4fv(u.uLogA, BAU.staemme); gl.uniform4fv(u.uLogB, BAU.achsen);
   gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (q) { gl.endQuery(TQ.TIME_ELAPSED_EXT); pendQ.push(q); }
   // Ausgabe
@@ -834,7 +871,7 @@ function hud() {
 const ids = ['doy', 'hour', 'wind', 'swell', 'sal', 'dT', 'ev'];
 for (const id of ids) {
   const e = document.getElementById(id); e.value = P[id];
-  e.addEventListener('input', () => { P[id] = parseFloat(e.value); derive(); if (!running) requestAnimationFrame(draw); });
+  e.addEventListener('input', () => { P[id] = parseFloat(e.value); ableiten(); if (!running) requestAnimationFrame(draw); });
 }
 addEventListener('keydown', (e) => {
   if (e.key === 'h' || e.key === 'H') { showHud = !showHud; hud(); }
@@ -842,7 +879,7 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ') { running = !running; frame = 0; requestAnimationFrame(draw); }
 });
 
-resize(); derive();
+resize(); ableiten();
 log('start ' + W + 'x' + H + ' ' + JSON.stringify({ alt: S.alt.toFixed(2), h: S.ice.h.toFixed(3), c: S.ice.c.toFixed(2), floe: S.ice.floe.toFixed(2), T: S.ice.T.toFixed(1), land: S.ice.land.toFixed(2), Etot: S.Etot.toFixed(3), expo: S.expo.toFixed(2) }));
 requestAnimationFrame(draw);
 </script>
