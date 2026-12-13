@@ -190,6 +190,148 @@
         return Math.hypot(px - x - ex * s, pz - z - ez * s) - (halbB > 0 ? halbB : 0) - (rK > 0 ? rK : 0);
     }
 
+    // ── DIE STATUR DER MENGE (einbau-menge 13.12., aus dem freien Entwurf artifacts/entwurf/groesse — „die Menge an der Kreuzung“) ──
+    // Jeder Mensch einer Menge ist EINE Funktion seines Orts und seiner Saat: seine Körperhöhe H zieht er aus der Normalverteilung
+    // der Population seines Orts und seines Geschlechts (H = μ_sex + σ_sex · N(0, 1)); aus H folgt jedes Segment als fester Bruchteil
+    // (Drillis & Contini 1966: Hüfte 0,530 H, Knöchel 0,039 H, Schritt 0,415 H), der Kopf und die Beine des Kinds aus dem Wuchs des
+    // Leibs (koerper `wuchs` — die EINE Quelle; der Entwurf trug die MEXT-Gerade 116,5 + 5,9 (J − 6) cm und die Kopf-Allometrie
+    // 7,6 − 3,6 e^(−J/5): beide fielen hier beim Namen), das Tempo aus der Froude-Zahl der Schwere (koerper VERB_TAFEL.gehen.froude
+    // 0,25, Alexander 1989 — der Entwurf trug 0,21: gefallen, seine Streuung ± 0,03 je Mensch bleibt). So liest das Auge die Größe
+    // einer Menge: an der Streuung der Köpfe, nicht an einem einzelnen Menschen.
+    // DIE POPULATION DES ORTS ist seine Region (fachwerk REGION_KLIMA, die Siedlung trägt sie als `plan.region`): je Region die
+    // Statur der jungen Erwachsenen des Jahrgangs 1996 [μ cm, σ cm] Mann · Frau. jp MHLW Kokumin Kenko Eiyo Chosa 20–29 J. · nl NCD-RisC
+    // 2016 (eLife 5:e13410) · us CDC NHANES 2015–18 · in NCD-RisC 2016 · pyg Baka/Aka (Migliano et al. 2007, PNAS 104:20216) — die
+    // Zahlen des Entwurfs. de · ch · it NCD-RisC 2016, QUELLE UNGEPRÜFT (aus dem Gedächtnis des Einbauers; σ wie nl).
+    // DAS JAHR (der säkulare Trend): μ ist eine Funktion des Jahrs des Orts (`plan.jahr`) — Europas Männer wuchsen vom Jahrgang
+    // 1870 (≈ 167 cm) bis 1980 (≈ 178 cm) um 6,2 % (Hatton & Bray 2010, Econ. Hum. Biol. 8:405); davor ein Plateau (Koepke & Baten
+    // 2005: 1.–18. Jh. ≈ 167–171 cm), danach der Jahrgang 1996. Die Antike trägt die Mittelmeer-Zahl im Jahr ihres Orts.
+    // DIE SCHWERE: ohne Last entfaltet sich die Bandscheibe — Rumpf bis +3 % in der Schwerelosigkeit (NASA), linear in 1 − g/g0
+    // (der Entwurf: 0,03 · 0,35 · 3 = 0,0315); der Schritt wird mit (g/g0)^0,15 länger, das Tempo fällt mit √g (Froude).
+    // DAS ALTER kommt aus der Pyramide des Jahrs (koerper `epochenAlter` — die EINE Quelle; der Entwurf trug feste Klassen 3,5 % Kind
+    // 4–12 J., 12 % alt 68–83 J.: gefallen). Ab 68 J. (der Entwurf) schwindet die Höhe um 0,12 cm je Jahr über 40 und 1 cm, der Rumpf
+    // neigt sich 0,08–0,16 rad, die Froude-Zahl fällt auf 0,75.
+    // DER ABSTAND (Hall 1966 persönlich nah 0,45–1,2 m): zwei Menschen weichen sich aus, wenn ihre Mitten näher stehen als 0,26 (H₁ + H₂) · 1,25 —
+    // 1,1 m bei zwei Menschen von 1,7 m (das Rezept des Entwurfs nannte 0,55 m: das ist der Raum je Mensch).
+    // DIE WEGE DES TAGS (`unterwegs`): der Anteil eines Orts, der zur Stunde auf dem Weg ist — die Abfahrten zum Werk (koerper
+    // TAGES_GESETZ.werkAb, US Census ACS 2009) am Morgen und dieselbe Kurve um die Dauer des Werks (werk[1] − werk[0]) später zur
+    // Heimkehr, je Weg die Hälfte des Wege-Budgets (wegBudgetH 1,1 h, Zahavi 1979). Am Ruhetag (TAGES_GESETZ.woche) fallen die Wege
+    // zum Werk — die Wege der Freizeit trägt das Gesetz noch nicht (OFFEN, benannt).
+    const STATUR = Object.freeze({
+        pop: Object.freeze({
+            jp: Object.freeze({ m: [171.5, 5.7], f: [158.3, 5.4] }),
+            nl: Object.freeze({ m: [182.5, 7.0], f: [168.7, 6.3] }),
+            us: Object.freeze({ m: [175.4, 7.4], f: [161.7, 6.8] }),
+            in: Object.freeze({ m: [164.9, 6.7], f: [152.6, 6.0] }),
+            pyg: Object.freeze({ m: [155.0, 5.5], f: [145.0, 5.0] }),
+            de: Object.freeze({ m: [179.9, 7.0], f: [166.2, 6.3] }),
+            ch: Object.freeze({ m: [178.4, 7.0], f: [164.1, 6.3] }),
+            it: Object.freeze({ m: [177.8, 7.0], f: [164.6, 6.3] }),
+        }),
+        region: Object.freeze({ fernost: "jp", nordisch: "nl", mitteleuropa: "de", alpin: "ch", mediterran: "it", antik: "it" }),
+        trend: Object.freeze({ von: 1870, bis: 1980, anteil: 0.938 }),
+        schwere: 0.0315,
+        schrittSchwere: 0.15,
+        huefte: 0.53,
+        knoechel: 0.039,
+        schritt: 0.415,
+        schrittKind: 0.95,
+        kopfHoehen: 7.6,
+        altJ: 68,
+        schwund: Object.freeze({ abJ: 40, jeJ: 0.12, cm: 1.0 }),
+        neigung: Object.freeze([0.08, 0.08]),
+        froudeSigma: 0.03,
+        froudeMin: 0.12,
+        froudeAlt: 0.75,
+        bau: Object.freeze({ sigma: 0.07, alt: 0.04, min: 0.85, max: 1.25 }),
+        raum: 0.26 * 1.25,
+    });
+
+    // die Population einer Region (`plan.region`) oder eines Namens der Tafel — ohne Eintrag ein benannter Bruch, nie eine Vorgabe
+    function population(name) {
+        const p = STATUR.pop[STATUR.region[name] || name];
+        if (!p) throw new Error("menge: keine Statur der Population/Region „" + name + "“ (STATUR.pop · STATUR.region)");
+        return p;
+    }
+    // der säkulare Trend: der Anteil der Statur des Jahrgangs 1996 im Jahr `jahr`
+    function trend(jahr) {
+        const T = STATUR.trend;
+        return T.anteil + (1 - T.anteil) * Math.max(0, Math.min(1, (jahr - T.von) / (T.bis - T.von)));
+    }
+    // die Statur (cm) eines Erwachsenen der Population `pop` (Name oder Region) im Jahr, Frau oder Mann, am Wurf z ~ N(0, 1)
+    function statur(pop, jahr, frau, z) {
+        const p = population(pop)[frau ? "f" : "m"];
+        return (p[0] + p[1] * z) * trend(jahr);
+    }
+    // der Schwund des Alters (cm) ab STATUR.altJ
+    function schwund(J) {
+        const S = STATUR.schwund;
+        return J >= STATUR.altJ ? S.jeJ * (J - S.abJ) + S.cm : 0;
+    }
+    // die Streckung des Rumpfs unter der Schwere g (Erde g0) — das Kind wächst noch, es trägt sie nicht
+    function streckung(g, g0, kind) {
+        return kind ? 1 : 1 + STATUR.schwere * Math.max(0, 1 - g / g0);
+    }
+    // der Gang eines Menschen der Höhe H (m) mit Hüfte hipF · H unter g: Beinlänge, Tempo √(Fr · g · L), Schritt, Takt (Hz)
+    function gang(H, hipF, Fr, g, g0, kind) {
+        const L = hipF * H - STATUR.knoechel * H;
+        const v = Math.sqrt(Fr * g * L);
+        const schritt = STATUR.schritt * H * (kind ? STATUR.schrittKind : 1) * Math.pow(g / g0, STATUR.schrittSchwere);
+        return { L, v, schritt, takt: v / (2 * schritt) };
+    }
+    // der persönliche Raum zweier Menschen der Höhen H1, H2 (m): darunter weichen sie aus
+    function raum(H1, H2) {
+        return STATUR.raum * (H1 + H2);
+    }
+    // ein Wurf N(0, 1) aus dem Strom r (Box-Muller, wie der Entwurf)
+    function normal(r) {
+        let u = 0;
+        while (u === 0) u = r();
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185 * r());
+    }
+
+    // DER MENSCH DER MENGE: aus dem Strom r (samen-core mulberry32 an der Adresse des Menschen) und dem Ort { region, jahr, g, g0 }
+    // sein Leib — Alter, Geschlecht, Höhe H (m), Kopf je H, Hüfte je H, Bau, Gang, Neigung. Liest koerper `epochenAlter`, `wuchs`,
+    // VERB_TAFEL.gehen.froude, ALTER_GESETZ.erwachsenJ — fehlt der Leib-Kern, bricht der Ruf beim Namen.
+    function mensch(r, ort) {
+        const KC = root.__koerperCore;
+        if (!KC || typeof KC.epochenAlter !== "function" || typeof KC.wuchs !== "function" || !KC.VERB_TAFEL)
+            throw new Error("menge: der Mensch liest den Leib-Kern (koerper epochenAlter · wuchs · VERB_TAFEL)");
+        const J = KC.epochenAlter(ort.jahr, r());
+        const frau = r() < 0.5;
+        const kind = J < KC.ALTER_GESETZ.erwachsenJ;
+        const alt = J >= STATUR.altJ;
+        const W = KC.wuchs(J);
+        let Hcm = statur(ort.region, ort.jahr, frau, normal(r));
+        if (kind) Hcm *= W.hoehe;
+        Hcm -= schwund(J);
+        Hcm *= streckung(ort.g, ort.g0, kind);
+        const H = Hcm / 100;
+        const hf = W.kopf / (STATUR.kopfHoehen * W.hoehe);
+        const hipF = STATUR.huefte * (1 + W.bein);
+        const B = STATUR.bau;
+        const bau = Math.max(B.min, Math.min(B.max, 1 + normal(r) * B.sigma + (alt ? B.alt : 0)));
+        const Fr = Math.max(STATUR.froudeMin, KC.VERB_TAFEL.gehen.froude + normal(r) * STATUR.froudeSigma) * (alt ? STATUR.froudeAlt : 1);
+        const G = gang(H, hipF, Fr, ort.g, ort.g0, kind);
+        const neigung = alt ? STATUR.neigung[0] + r() * STATUR.neigung[1] : 0;
+        return { J, frau, kind, alt, H, hf, hipF, bau, Fr, v: G.v, schritt: G.schritt, takt: G.takt, neigung };
+    }
+
+    // DIE WEGE DES TAGS: der Anteil der Menschen eines Orts, der zur Stunde (0–24) auf dem Weg ist, am Wochentag wt (0–6)
+    function unterwegs(stunde, wt) {
+        const KC = root.__koerperCore;
+        if (!KC || !KC.TAGES_GESETZ) throw new Error("menge: die Wege des Tags lesen koerper TAGES_GESETZ");
+        const T = KC.TAGES_GESETZ;
+        const woche = T.woche || { werktage: 5 };
+        if (((Math.floor(wt) % 7) + 7) % 7 >= woche.werktage) return 0;
+        const A = T.werkAb;
+        const dichteAb = (h) => {
+            for (let i = 0; i < A.length; i += 3) if (h >= A[i] && h < A[i + 1]) return A[i + 2] / 100 / (A[i + 1] - A[i]);
+            return 0;
+        };
+        const dauer = T.werk[1] - T.werk[0];
+        return (dichteAb(stunde) + dichteAb(stunde - dauer)) * (T.wegBudgetH / 2);
+    }
+
     // DER SELBSTTEST an den Bändern: die Liste der Brüche (leer = das Gesetz steht in seinen Bändern). Ohne Argument prüft er das
     // Gesetz des Buchs; mit einem Gesetz `G` (Form von ZUG) dessen Zahlen — so beweist die Wand, dass ein gebogenes Gesetz ROT wird
     function selbsttest(G = ZUG, R = GRUPPE) {
@@ -236,6 +378,21 @@
         if (!(gaengerAbstand(0, 1, 0, 0, 1, 0, 0.9, 0.3, GAENGER.augeM) > 0)) bruch.push("gaenger: neben dem Rumpf steht das Auge nicht frei"); // prettier-ignore
         if (Math.abs(gaengerAbstand(0.46, 0, 0, 0, 0, 1, 0, GAENGER.mensch, GAENGER.mensch)) > 1e-12) bruch.push("gaenger: zwei Menschen in 0,46 m berühren sich nicht"); // prettier-ignore
         if (Math.abs(gaengerAbstand(2, 0, 0, 0, 0, 0, 0.9, 0.3, 0) - 1.7) > 1e-12) bruch.push("gaenger: ohne Richtung ist der Leib keine Scheibe"); // prettier-ignore
+        // (die Statur: der Entwurf zahlengleich — Tokio 2026 Mann 171,5 ± 5,7, Frau 158,3; die Region trägt die Population; der Trend
+        // nimmt Europa von 1980 bis 1870 6,2 %; die Schwere des Mars streckt um 1,99 %; Schritt 0,415 H, Abstand der Mitten 1,105 m bei 2 × 1,7 m)
+        if (Math.abs(statur("fernost", 2026, false, 1) - 177.2) > 1e-9 || Math.abs(statur("jp", 2026, true, 0) - 158.3) > 1e-9) bruch.push("statur: Tokio trägt nicht 171,5 + 5,7 / 158,3 cm"); // prettier-ignore
+        if (Math.abs(statur("mitteleuropa", 1320, false, 0) / statur("de", 1996, false, 0) - 0.938) > 1e-9) bruch.push("statur: das Plateau vor 1870 trägt nicht 0,938"); // prettier-ignore
+        if (Math.abs(streckung(3.72, 9.81, false) - (1 + 0.0315 * (1 - 3.72 / 9.81))) > 1e-12 || streckung(3.72, 9.81, true) !== 1) bruch.push("statur: die Schwere streckt nicht"); // prettier-ignore
+        if (schwund(67) !== 0 || Math.abs(schwund(70) - 4.6) > 1e-9) bruch.push("statur: der Schwund des Alters trägt nicht 0,12 cm/J ab 68");
+        const ga = gang(1.7, 0.53, 0.25, 9.81, 9.81, false);
+        if (Math.abs(ga.schritt - 0.7055) > 1e-9 || Math.abs(ga.v - Math.sqrt(0.25 * 9.81 * (0.53 - 0.039) * 1.7)) > 1e-12) bruch.push("gang: Schritt 0,415 H oder Froude trägt nicht"); // prettier-ignore
+        if (Math.abs(raum(1.7, 1.7) - 1.105) > 1e-9) bruch.push("raum: zwei Menschen von 1,7 m weichen nicht bei 1,105 m");
+        try {
+            population("atlantis");
+            bruch.push("statur: eine fremde Region bricht nicht beim Namen");
+        } catch (e) {
+            /* der benannte Bruch ist das Gesetz */
+        }
         return bruch;
     }
 
@@ -259,6 +416,16 @@
         blickAuf,
         GAENGER,
         gaengerAbstand,
+        STATUR,
+        population,
+        trend,
+        statur,
+        schwund,
+        streckung,
+        gang,
+        raum,
+        mensch,
+        unterwegs,
         selbsttest,
         VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik

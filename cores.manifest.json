@@ -111,7 +111,8 @@
         "scripts": ["menge-core.js"],
         "vertrag": "menge-core.js",
         "ns": "__mengeCore",
-        "funktion": true
+        "funktion": true,
+        "liest": ["koerper"]
     },
     {
         "id": "wolken",
