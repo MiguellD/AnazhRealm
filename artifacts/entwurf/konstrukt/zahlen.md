@@ -1,5 +1,23 @@
 # Zahlen — der Sockel, gemessen an diesem Gerät (13.12.)
 
+## Wurf 2 — die Anker (mittlere Abweichung Entwurf ↔ Sockel, 0…255, 320×230, `__ankerAbw`; Bogen `konstrukt-reihe-2.jpg`)
+| Anker | Wurf 1 | Wurf 2 | was es trägt |
+|---|---|---|---|
+| dichte (Buchen-Hallenwald, Adresse in reihe2/01) | 49,1 (Versatz +41/+39/+56) | **15,8** (Versatz +1,7/0/+0,2) | Hain = dichte-Kern GANZ, Film kleinbild 3,5, Luft und Himmel des Bestands |
+| dichte, Gelände des Sockels zur Probe = 0 | — | **4,3** | derselbe Lauf, nur der Boden flach — der ganze Rest ist das Gelände |
+| dichte ohne Wald-Ferne | — | 15,8 | die Wald-Kacheln jenseits 125 m tragen 0 bei |
+| zerfall (reihe2/02) | Bild fremd (Leib klein, kein Krümelboden) | **38,1** (Versatz +20/+14/+8) | Kern ganz (build), Stoffe wortgleich, EIN Licht mit Schatten, ACES 1 |
+| jahreslauf (reihe/03, unverändert) | 40,4 | 40,4 | nicht angefasst |
+
+Gelände: 10 201 Haine (Fixpunkt Saat ⊕ Raster) abgesucht — kein Keil mit unter 1 m RMS Höhe bis 160 m (bester 0,98 m, max 3,1 m);
+der Rest von 15,8 bis 4,3 ist allein der Boden der Welt unter dem flachen Boden des Entwurfs.
+Zerfall-Licht: der Entwurf beleuchtet von az 256°/el 29° im Leib-Rahmen bei tageszeit 19,2 h — keine Adresse der Erde trägt beides;
+die Anker-Adresse nimmt die Sonne (−50,5°, Tag 240, 12,9 h: el 29,1°, az 344,7°) und verliert dafür die Uhrzeit der Gelege.
+
+Gehen im Buchenwald MIT Hain (`__geh(240, 1,4 m/s)`, ss 1): p50 14,9 · p95 411 · max 1 145 ms; stehend `__messe(30)` p50 157 /
+p95 676 ms (die zweite Welt lief auf derselben GPU; das erste Bild des Laufs zeigte p50 8,5 ms). Das Budget 33 ms hält NICHT.
+Hain im Bild 8,26–8,64 M Dreiecke, 4–5 Aufrufe; Bau p50 2,6–5,9 s in einem Werker; Sprung bis volles Bild 2,8–6,2 s.
+
 Gerät: dieses Gerät, Chrome-Fenster 1280×960, WebGPU (three r184). Die GPU teilt sich das Gerät mit einer laufenden Welt —
 alle ms-Zahlen sind deshalb obere Schranken. Gemessen mit den Proben der Seite (`__geh`, `__messe`, `__stand`, `__vergleich`)
 und mit `node bauteil.js`.

@@ -1,6 +1,6 @@
 // Werker — ein Web Worker je Kern-Faden. Die Kerne sind reine Funktionen (Zahlen hinein, Typed Arrays heraus): sie laufen hier,
 // der Bildtakt im Haupt-Faden hält nie an, egal wie groß eine Scheibe des Kerns ist. Die Teile wandern ohne Kopie zurück (transfer).
-globalThis.__FLACH = /flach=1/.test(location.search); importScripts('bauteil.js', 'stecker/sockel-recht.js', 'stecker/boden.js', 'stecker/hain.js', 'stecker/wald.js', 'stecker/tal.js', 'stecker/zerfall.js');
+importScripts('bauteil.js', 'stecker/sockel-recht.js', 'stecker/boden.js', 'stecker/hain.js', 'stecker/wald.js', 'stecker/tal.js', 'stecker/zerfall.js');
 const kerne = {}, welten = new Map();
 async function kern(n) {
   if (!kerne[n]) { const st = STECKER[n]; kerne[n] = { bauteil: st, K: BAUTEIL.steckeKern(await (await fetch(st.quelle)).text(), st.exporte) }; }

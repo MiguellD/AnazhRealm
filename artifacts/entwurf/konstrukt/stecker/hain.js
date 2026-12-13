@@ -17,8 +17,14 @@
       const a = W.auge, m = mitte(a);
       if (vorkommen(W.boden.ort(a.x, a.z)) < 0.5) return [];
       const r = (v, n) => Math.round(v * n) / n;
-      return [{ i: m.I, j: m.J, cx: m.cx, cz: m.cz, groesse: SEITE, dist: 0,
-        kamera: { pos: [r(a.x - m.cx, 1e3), r(a.y - W.hoehe(a.x, a.z, 0.05), 1e3), r(a.z - m.cz, 1e3)], yaw: r(a.yaw, 1e4), pitch: r(a.nick, 1e4), fovY: r(W.fovY, 1e5) } }];
+      // Gedächtnis: der Hain für Auge E gilt für jedes Auge im Umkreis (4 m, 0,2 rad) — gebaut wird beim Verlassen, nicht je Schritt.
+      // Die Welt W ist je Adresse neu: nach einem Sprung steht der Hain genau für das Auge der Adresse (wie kalt geladen).
+      const h = W.__hain;
+      if (h && h.I === m.I && h.J === m.J && Math.hypot(a.x - h.x, a.z - h.z) < 4 && Math.abs(a.yaw - h.yaw) < 0.2 && Math.abs(a.nick - h.nick) < 0.15 && h.fovY === r(W.fovY, 1e5)) return [h.kachel];
+      const kachel = { i: m.I, j: m.J, cx: m.cx, cz: m.cz, groesse: SEITE, dist: 0,
+        kamera: { pos: [r(a.x - m.cx, 1e3), r(a.y - W.hoehe(a.x, a.z, 0.05), 1e3), r(a.z - m.cz, 1e3)], yaw: r(a.yaw, 1e4), pitch: r(a.nick, 1e4), fovY: r(W.fovY, 1e5) } };
+      W.__hain = { I: m.I, J: m.J, x: a.x, z: a.z, yaw: a.yaw, nick: a.nick, fovY: kachel.kamera.fovY, kachel };
+      return [kachel];
     },
     eingang(K, adr, W, k) {
       const p = K.standard();
@@ -40,7 +46,7 @@
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) G[j * N + i] = W.hoehe(gx0 + i * S, gz0 + j * S);
       const heb = (x, z) => {
         const u = Math.min(N - 1.001, Math.max(0, (x + k.cx - gx0) / S)), v = Math.min(N - 1.001, Math.max(0, (z + k.cz - gz0) / S)), i = u | 0, j = v | 0, fu = u - i, fv = v - j;
-        const a = G[j * N + i], b = G[j * N + i + 1], c = G[(j + 1) * N + i], d = G[(j + 1) * N + i + 1]; if (globalThis.__FLACH) return G[(N >> 1) * N + (N >> 1)]; return a +(b - a) * fu + (c - a) * fv + (a - b - c + d) * fu * fv;
+        const a = G[j * N + i], b = G[j * N + i + 1], c = G[(j + 1) * N + i], d = G[(j + 1) * N + i + 1]; return a +(b - a) * fu + (c - a) * fv + (a - b - c + d) * fu * fv;
       };
       const hebe = (pos) => { const rel = new Float32Array(pos.length / 3); for (let v = 0; v < rel.length; v++) { rel[v] = pos[v * 3 + 1]; pos[v * 3 + 1] += heb(pos[v * 3], pos[v * 3 + 2]); } return rel; };
       const hebeM = (m, n) => { const b = new Float32Array(n); for (let q = 0; q < n; q++) { const o = q * 16, h = heb(m[o + 12], m[o + 14]); b[q] = h; m[o + 13] += h; } return b; };
@@ -145,8 +151,14 @@
       const hainStreu = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.75, metalness: 0 });
       hainStreu.colorNode = streuFarbe(); hainStreu.aoNode = lichtUnterDach(yI.add(0.5));
       hainStreu.emissiveNode = streuFarbe().mul(max(dot(normalWorld, uSonne), 0)).mul(sonnenFleck(plI, float(1))).mul(uDirekt).mul(5.0);
-      // Licht und Luft des Bestands: Halbkugel-Licht, Luftlicht = das unter dem Dach ankommende Licht, Koschmieder mit V des Kerns
-      const hemi = new THREE.HemisphereLight(new THREE.Color(0.92, 1.0, 0.86), new THREE.Color(0.30, 0.20, 0.10), 6.5);
+      // Licht: der Himmel des Sockels (die Halbkugel des Entwurfs) — die Sonne trägt der Stoff als Flecken, darum nur der Himmel
+      const nurHimmel = T.lights([U.LICHT.himmel]);
+      for (const m of [hainHolz, hainBoden, hainLaub, hainStreu]) m.lightsNode = nurHimmel;
+      // wo der Zerfall seinen Krümelboden trägt, schweigen Boden und Streu des Hains — EIN Boden je Punkt
+      // die Streu liegt auch auf der Insel (nach 34 h ist das Laub noch da) und weicht nur unter dem Leib (0,45). Der Boden des Hains bleibt:
+      // sein Gelände (gelaende() des Kerns, ±0,7 m) liegt über W.hoehe — die Insel taucht dort auf, wo sie über ihm liegt (offen: EIN Gelände)
+      hainStreu.maskNode = U.ausserInsel(positionWorld, float(0.45));
+      // Luft des Bestands: Luftlicht = das unter dem Dach ankommende Licht, Koschmieder mit V des Kerns
       const uBeta = uniform(D.beta), yF = positionWorld.y.sub(U.uFussY);
       const luftBei = (y) => mix(uDachLicht, uHimmel, lichtUnterDach(y)).mul(lichtUnterDach(y).mul(0.6).add(0.4)).mul(0.6);
       const luft = {
@@ -155,10 +167,10 @@
       };
       const stimme = (p1) => {
         const d1 = K.derive(p1); uSonne.value.set(...d1.sonne); uFleck.value = d1.sonnenFleck; uDirekt.value = 1 - p1.bewoelkung;
+        U.dachHain = { himmel: Math.exp(-d1.art.kExt * d1.lai), sonne: d1.transmission };
         uVerf.value = p1.doy - d1.art.verfaerbDoy; uLai.value = d1.lai; uK.value = d1.art.kExt; uOben.value = d1.kroneOben; uUnten.value = d1.kroneUnten; uBeta.value = d1.beta;
-        hemi.intensity = 6.5 * Math.min(1, Math.sin(p1.sonnenHoehe * Math.PI / 180) * 3 + 0.1);
       };
-      return { stoffe: { hainHolz, hainBoden, hainLaub, hainStreu }, szene: [hemi], luft, stimme };
+      return { stoffe: { hainHolz, hainBoden, hainLaub, hainStreu }, luft, stimme };
     },
   };
 });

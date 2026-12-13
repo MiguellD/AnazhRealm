@@ -25,7 +25,7 @@ body.rein #messer{display:none}
 // ein festes Budget, baut in Werkern (Scheiben, Gedächtnis), zeigt den Messer und springt zu jeder Adresse.
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
-const { uniform, vec3, float, mix, max, dot, normalize, smoothstep, exp, positionWorldDirection, positionWorld, cameraPosition, length, fog, min, pow } = T;
+const { uniform, vec2, vec3, float, mix, max, dot, normalize, smoothstep, exp, positionWorldDirection, positionWorld, cameraPosition, length, fog, min, pow } = T;
 const B = BAUTEIL, SR = SOCKEL_RECHT, GESETZE = ['hain', 'wald', 'tal', 'zerfall'], BREIT = 1280, HOCH = 960, messer = document.getElementById('messer');
 const such = new URLSearchParams(location.search);
 if (such.has('rein')) document.body.classList.add('rein');
@@ -50,9 +50,34 @@ const U = {
   uSonne: uniform(new THREE.Vector3(0, 1, 0)), uSonnenFarbe: uniform(new THREE.Color(1, 1, 1)), uHimmel: uniform(new THREE.Color(0.3, 0.4, 0.55)), uGrund: uniform(new THREE.Color(0.1, 0.09, 0.07)),
   uHell: uniform(1), uAuge: uniform(new THREE.Vector3()), uBaumWeit: uniform(150), uWaldT: uniform(0.06), uVerf: uniform(0), uSchattenZiel: uniform(0.7),
   uHainMitte: uniform(new THREE.Vector2()), uFussY: uniform(0), uImHain: uniform(0), uHain: uniform(new THREE.Vector4(0, 0, 0, -1)),
+  uZerfall: uniform(new THREE.Vector4(0, 0, 0, -1)), uDach: uniform(1),
   uBeta: uniform(3.912 / 85000), uWaldDunst: uniform(0), uDunstFarbe: uniform(new THREE.Color(0.6, 0.68, 0.78)), uWaldLuft: uniform(new THREE.Color(0.50, 0.56, 0.42)),
 };
+// EIN Licht für jeden Stoff, der Licht empfängt (Hain, Zerfall): der Himmel unter dem Dach (Halbkugel des dichte-Entwurfs) und die
+// Sonne aus dem Sonnen-Gesetz des Bodens, mit Schatten am Ereignis. Der Hain trägt seine Sonne als Flecken im Stoff (sein Gesetz)
+// und empfängt darum nur den Himmel; jeder andere Stoff empfängt beide.
+const LICHT = { himmel: new THREE.HemisphereLight(new THREE.Color(0.92, 1.0, 0.86), new THREE.Color(0.30, 0.20, 0.10), 6.5), sonne: new THREE.DirectionalLight(new THREE.Color(1.0, 0.86, 0.7), 3) };
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+{ const s = LICHT.sonne; s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 0.5, far: 8 }); s.shadow.bias = -0.0002; s.shadow.normalBias = 0.002; s.shadow.radius = 2.5; }
+scene.add(LICHT.himmel, LICHT.sonne, LICHT.sonne.target); U.LICHT = LICHT;
+function stimmeEinLicht() { // Sonne aus dem Boden-Gesetz, Stärke aus der Bewölkung; der Schatten-Ausschnitt liegt am Ereignis
+  const sd = U.uSonne.value, el = Math.asin(Math.max(-1, Math.min(1, sd.y))), klar = 1 - Math.min(1, 0.3 + 0.85 * adr.wetter);
+  LICHT.himmel.intensity = 6.5 * Math.min(1, Math.max(0, Math.sin(el) * 3 + 0.1));
+  LICHT.sonneVoll = sd.y > 0 ? 5 * klar : 0; dachLicht();
+  const e = W.ereignisOrt, h = W.hoehe(e[0], e[1], 0.02);
+  LICHT.sonne.target.position.set(e[0], h, e[1]); LICHT.sonne.position.set(e[0] + sd.x * 4, h + sd.y * 4, e[1] + sd.z * 4);
+  LICHT.sonne.target.updateMatrixWorld();
+}
+// unter dem Dach des Hains: Himmelslicht am Boden = exp(−k·LAI), Sonne = mittlere Transmission des Dachs (Gesetz des Hains, U.dachHain)
+function dachLicht() {
+  const d = U.uImHain.value && U.dachHain ? U.dachHain : { himmel: 1, sonne: 1 };
+  U.uDach.value = d.himmel; LICHT.sonne.intensity = (LICHT.sonneVoll || 0) * d.sonne;
+}
 // Licht: Sonne (Richtung und Farbe aus dem Sonnen-Gesetz des Bodens) · Himmel/Grund (Halbkugel). direkt = Anteil Sonne (Schatten/Dach), ao = Himmelssicht.
+// die Insel des Zerfalls: wo der Krümelboden des Kerns liegt (Ellipse um den Leib, ausgefranst) — EINE Funktion für alle Böden
+U.inselLokal = (pw) => { const Z = U.uZerfall, r = pw.xz.sub(Z.xy), c = T.cos(Z.z), s = T.sin(Z.z); return vec2(r.x.mul(c).sub(r.y.mul(s)), r.x.mul(s).add(r.y.mul(c))); };
+U.insel = (l) => length(l.div(vec2(0.36, 0.27))).add(T.mx_noise_float(vec3(l.mul(7.0), 2.3)).mul(0.22));
+U.ausserInsel = (pw, rand) => T.step(U.uZerfall.w, float(0)).add(T.step(rand, U.insel(U.inselLokal(pw)))).greaterThan(0.5);
 U.licht = (albedo, n, direkt, ao) => albedo.mul(U.uSonnenFarbe.mul(max(dot(n, U.uSonne), 0).mul(direkt)).add(mix(U.uGrund, U.uHimmel, n.y.mul(0.5).add(0.5)).mul(ao)));
 // Himmel: Rayleigh-Blau zum Zenit, Dunst am Horizont (Weglänge ∝ 1/sin h), Sonnenscheibe und Hof
 const himmelOffen = (d) => {
@@ -109,7 +134,7 @@ function zeichne() { renderer.info.reset(); pipeline.render(); }
 // ---------------------------------------------------------------- Werker (Kerne in Web Workern) · Gedächtnis · Sammler
 const nWerker = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)), werker = [], frei = [], schlange = [], laufend = new Map();
 let jobId = 0; const scheibenMs = [], bauMs = { boden: [], hain: [], wald: [], tal: [], zerfall: [] };
-for (let i = 0; i < nWerker; i++) { const w = new Worker('werk.js' + (such.has('flach') ? '?flach=1' : '')); w.onmessage = (e) => fertig(w, e.data); werker.push(w); frei.push(w); }
+for (let i = 0; i < nWerker; i++) { const w = new Worker('werk.js'); w.onmessage = (e) => fertig(w, e.data); werker.push(w); frei.push(w); }
 const gedaechtnis = new B.Gedaechtnis(260);
 function verteile() {
   while (frei.length && schlange.length) {
@@ -146,6 +171,7 @@ function fertig(w, m) {
     }
     const o = t.art === 'netz' ? new THREE.Mesh(geo(t), stoffe[t.stoff]) : instanzMesh(geo(t.vorlage), stoffe[t.stoff], t.matrizen, t.n, t.inst);
     o.frustumCulled = false; if (t.ort) { o.position.set(t.ort[0], t.ort[1], t.ort[2]); o.rotation.y = t.ort[3]; }
+    if (t.schatten) { o.castShadow = t.schatten !== 'nur-empfangen'; o.receiveShadow = true; }
     o.visible = false; scene.add(o); eintrag.objekte.push(o); eintrag.aufrufe++;
   }
   gedaechtnis.lege(j.key, eintrag, wirf);
@@ -194,8 +220,9 @@ function zeige() {
     for (const o of e.objekte) o.visible = !!an;
     e.vorher = an; e.an = an;
   }
-  let hainAn = null; for (const e of gedaechtnis.m.values()) if (e.gesetz === 'hain' && e.an) hainAn = e;
-  U.uImHain.value = hainAn ? 1 : 0;
+  let hainAn = null, zerfallAn = null; for (const e of gedaechtnis.m.values()) { if (e.gesetz === 'hain' && e.an) hainAn = e; if (e.gesetz === 'zerfall' && e.an && e.stufe === 0) zerfallAn = e; }
+  if (zerfallAn) U.uZerfall.value.set(zerfallAn.kachel.cx, zerfallAn.kachel.cz, (zerfallAn.p.saat % 628) / 100, 1); else U.uZerfall.value.w = -1;
+  U.uImHain.value = hainAn ? 1 : 0; dachLicht();
   if (hainAn) { const k = hainAn.kachel, c = hainAn.p.kamera; U.uHainMitte.value.set(k.cx, k.cz); U.uFussY.value = auge.y - c.pos[1]; U.uHain.value.set(k.cx + c.pos[0], k.cz + c.pos[2], c.yaw, 2 * Math.atan(Math.tan(c.fovY / 2) * BREIT / HOCH) / 2 + 0.35); }
   else U.uHain.value.w = -1;
   for (const [, s] of sammler) s.schmutzig = true;
@@ -232,7 +259,7 @@ function kamera() {
   U.uSchattenZiel.value = 0.35 + 0.65 * (1 - (gesteckt().includes('wald') ? STECKER.wald.vorkommen(W.boden.ort(W.ereignisOrt[0], W.ereignisOrt[1])) : 0)) + 0.3;
 }
 function stimme() {
-  stimmeLicht(); stimmeFilm();
+  stimmeLicht(); stimmeFilm(); stimmeEinLicht();
   for (const n of ['boden', ...GESETZE]) if (stimmer[n]) {
     const g = kerne[n], pk = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge }))[0] : null;
     const p = pk ? g.bauteil.eingang(g.K, adr, W, pk) : g.bauteil.eingang(g.K, adr, W);

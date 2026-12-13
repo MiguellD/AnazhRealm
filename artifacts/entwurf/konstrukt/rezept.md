@@ -35,13 +35,32 @@ Der Sockel gehört an die Stelle, an der die Welt heute je Bild entscheidet, WAS
 - „Scheiben, die das Bild nie anhalten" — mit unveränderten Kernen nur durch Werker erreichbar; die Scheibe im Hauptfaden (Hochladen) bleibt die Spitze.
 - „Dieselbe Adresse, dasselbe Bild" — die Geschichte (Ort des Tods) steht NICHT in der URL; der Sockel schreibt `alter` in die Adresse, der Ort wird aus Ziel + Blick neu abgeleitet.
 
+## Wurf 2: die Ausgabe kommt mit (Kern GANZ statt Teile)
+- HAIN (`stecker/hain.js`): der dichte-Kern `build(p, {kamera})` ganz, als Punkt-Gesetz auf einem 240-m-Raster (Saat = saat ⊕ Raster);
+  jede Ecke auf W.hoehe gehoben, die Stoffe wortgleich auf den Kern-Rahmen bezogen. Er ist die Nähe des Laubwalds bis 125 m; die
+  Wald-Kacheln tragen nur die Ferne. Neu gebaut wird erst, wenn das Auge 4 m / 0,2 rad aus dem gebauten Blick tritt.
+- FILM und BELICHTUNG stehen im BLICK der Adresse (`film=kleinbild|aces`, `belichtung`): Neutral + Vignette + Korn oder ACES.
+- EIN Licht: Himmel (die Halbkugel des Entwurfs) und Sonne (aus dem Boden-Gesetz, mit Schatten am Ereignis). Der Hain trägt seine
+  Sonne als Flecken im Stoff und empfängt nur den Himmel; unter seinem Dach kommt exp(−k·LAI) des Himmels und die mittlere
+  Transmission der Sonne bei jedem anderen Stoff an (`U.uDach`, `U.dachHain`).
+- EINE Luft: im Hain die Bestandsluft des Kerns (Luftlicht unter dem Dach, Koschmieder mit V des Kerns), sonst die offene.
+- ZERFALL in der Nähe: `build(p, naehe)` ganz (Krümelboden, Streu, Leib, Fell, Gelege, Maden, Fliegen), Stoffe wortgleich; der
+  Krümelboden ist eine INSEL im Boden der Welt (`U.insel`, eine Funktion für alle Böden), seine Ecken liegen auf W.hoehe.
+
 ## Ungelöst (ehrlich offen)
-- Menge ist NICHT gesteckt (3 von 4 Kernen; 75 %).
-- Bildzeit beim Gehen: p50 58 ms, p95 173 ms im Buchenwald (Ziel 33 ms) — Hochladen/Sammeln auf dem Hauptfaden.
-- Fichte und Kiefer: das Blattflächen-Gesetz von dichte sprengt jede Stufe; Fichtenwald = Fläche.
-- Anker dichte ≈ 55 %: lichter als der Entwurf, kein Laubstreu-Bild am Boden, Himmel blau statt Herbstdunst-weiß, keine Stammtextur.
-- Anker zerfall ≈ 35 %: das Tier steht, aber der Krümel-Boden des Entwurfs fehlt (übersprungen), Sonnentaler zu groß und orange, Licht zu dunkel.
-- Anker jahreslauf ≈ 45 %: der ferne Hang zeigt fleckiges Grün statt geschlossenem Nadelwald, der Dunst ist grünlich-weiß statt blau, keine Wiesenblumen, keine Wolken.
+- Menge ist NICHT gesteckt (3 von 4 Kernen; 75 %). Fichte, boreal, Dämmerung nicht angefasst.
+- Anker dichte 15,8 von 255 (Ziel unter 5): auf flachem Grund 4,3 — der Rest ist EIN Gelände: der Boden der Welt hat überall ≈ 1 m
+  RMS Relief (10 201 Haine abgesucht), der Entwurf steht flach. Dazu liegt im Hain das eigene Gelände des Kerns (gelaende(), ±0,7 m)
+  über W.hoehe — zwei Böden, offen.
+- Anker zerfall 38,1: der Entwurf leuchtet mit einem Spot von az 256°/el 29° bei tageszeit 19,2 h — keine Adresse trägt beides; seine
+  Lichtstärken (Spot 7,5 : Himmel 0,8 bei ACES 1) und die des Hains (Himmel 6,5, Neutral 3,5) sind nicht dieselbe Einheit. Es fehlen
+  Linse (dünne Linse f/5,6), Umgebungs-Spiegel und das Kronenlücken-Muster der Sonne. Der Sockel-Boden mit den Sonnentalern
+  schweigt auf der Insel nicht überall (im Bild ohne Hain sichtbar).
+- Anker jahreslauf 40,4: nicht angefasst (Wurf 1).
+- Gehen im Buchenwald mit Hain p95 411 ms (Ziel 33): der Hain (8,6 M) wird beim Verlassen des Blick-Umkreises ganz neu gebaut und
+  in einem Bild hochgeladen; die Dreieckszahl beim Gehen (0,23 M p50) zeigt, dass der Hain während des Neubaus nicht im Bild stand.
+- Frischling im Buchenwald: steht aus EINER Adresse, aber dunkel und flach im Stoff der Streu; die Streu des Kerns beginnt erst
+  2,2 m vor dem Hain-Auge (ein Blick nach unten zeigt nackten Boden).
 - Boreal: das Auge steht in einem tal-Baum (kein Standraum ums Auge, Kachelnähte ohne Abstand).
 - 19,4 h ist fast schwarz (Himmelslicht bei tiefer Sonne zu schwach).
 - Der Boden-Keil folgt nur dem Blick (12 m / 10° gerastert); Rückblick baut neu.
