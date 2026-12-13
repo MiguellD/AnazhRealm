@@ -2536,24 +2536,23 @@ class AnazhRealm_vegetation_baum {
         }
     }
 
-    // Setzt bis zu maxPerFrame Bäume der Schlange je Takt (`_naturSetzen`): 4/Frame ≈ 20-25 ms statt 200-500-ms-Burst.
+    // Setzt die Bäume der Schlange je Takt Kachel für Kachel bis zur Frist (`_pflanzGang`, `_naturSetzen`).
     // DER EINE RANG DER ANKUNFT (`_foundryAuftragD2`, Lehre 25): jeder Griff nimmt den Baum mit dem kleinsten Rang — vor dem
     // ersten Weltbild der Blick zuerst, danach nah zuerst rundum; je Baum EINMAL je Takt gerechnet. Als FIFO stellte die
     // Schlange einen spät gesäten Baum der Mesh-Zone hinter alle fernen (zur Kontrolle des ersten Bilds 560–620 Bäume
     // jenseits der Mesh-Zone, 4 je Takt): CI Gruppe 1 sah der Rundblick ihn hinter dem Spieler bei 195°, rundum ganz erst
     // in Takt 71–80 (gate:ankunft L2a). Im Lade-Takt setzt sie bis zur Frist des Lade-Frames (`_kappeOffen`, mindestens
     // `maxPerFrame`): die gepflanzten Bäume im Bild gehören ins erste Weltbild (`_weltbildFehlt`).
-    _tickPendingVegSpawns(maxPerFrame = 4) {
+    _tickPendingVegSpawns() {
         const queue = this.state.pendingVegSpawns;
         if (!queue || queue.length === 0) return 0;
-        const rang = [];
         let spawned = 0;
         // die Substanz je Bauplan EINMAL in diesem Gang (`_bauplanSubstanz`: Pläne und Stoffe ändern sich in ihm nicht)
         const vorJe = this._bauplanJe;
         this._bauplanJe = new Map();
         const t0 = performance.now();
         try {
-            spawned = this._pflanzGang(queue, rang, maxPerFrame);
+            spawned = this._pflanzGang(queue);
         } finally {
             this._bauplanJe = vorJe;
         }
@@ -2581,31 +2580,69 @@ class AnazhRealm_vegetation_baum {
     // Der Gang der Pflanz-Schlange: nah zuerst im Rang der Ankunft, höchstens `maxPerFrame` Würfe und nie über die EINE Frist der
     // Bau-Arbeit (`_bauFrist`, w19-gang-hitch; der erste Wurf immer) — bis hier setzte ein Takt seine Würfe am Stück (headless
     // GT-Fahrt Genesis: `_pflanzGang` 35 ms in EINEM Takt, 8 Würfe der Kappe).
-    _pflanzGang(queue, rang, maxPerFrame) {
+    // DIE KACHEL IST DAS LOS DES GANGS (C225, der Bestand der Welt in Kacheln von 48 m, phyto-wald `bestandKachel`): der Gang rankt
+    // je KACHEL einmal (ihr Punkt, der dem Spieler am nächsten liegt), nimmt die Kacheln nach Rang und setzt in jeder ihre Bäume
+    // im eigenen Rang bis zur Frist — die Kappe ist die Kachel, nie vier Bäume. Bis hier rankte jeder Takt jeden wartenden Baum,
+    // suchte je Wurf das Minimum über die ganze Schlange und setzte höchstens `maxPerFrame` = 4 je Bild: bei 611 Bäumen/ha
+    // (Pretzsch & Biber 2005, sdiRel 0,72) stand der Aufbau des Walds an :4851 bei über 80 s statt 27 s. Wloka 2003 (NVIDIA,
+    // „Batch, Batch, Batch“): 25 000 Aufrufe je s bei 1 GHz voller CPU — die Arbeit geht in Losen, nie Stück für Stück.
+    // Die Frist ist die EINE Grenze (`_bauFrist`: im Lade-Takt die des Lade-Frames), der erste Wurf geht immer.
+    _pflanzGang(queue) {
         let spawned = 0;
         const frist = this._bauFrist("pflanz");
-        for (
-            let i = 0;
-            this._kappeOffen(i, maxPerFrame) && queue.length > 0 && (i === 0 || performance.now() < frist);
-            i++
-        ) {
-            // ein Wurf, der während des Takts dazukam, trägt seinen Rang ab hier (der Stand der Bahn EINMAL je Runde)
-            const bahn = rang.length < queue.length ? this._bedarfBahn() : null;
-            for (let j = rang.length; j < queue.length; j++)
-                rang.push(this._foundryAuftragD2(queue[j] && queue[j].position, bahn));
-            let k = queue.length - 1;
-            for (let j = k - 1; j >= 0; j--) if (rang[j] < rang[k]) k = j;
-            // vor dem ersten Weltbild setzt sie nur Bäume im Blick (`_rangImErstenBlick`), die übrigen setzt der Nachlauf
-            if (!this._rangImErstenBlick(rang[k])) break;
-            const task = queue[k];
-            queue[k] = queue[queue.length - 1];
-            rang[k] = rang[rang.length - 1];
-            queue.pop();
-            rang.pop();
-            this._pflanzRegung = (this._pflanzRegung | 0) + 1; // der Wurf verließ die Schlange: seine Krone kommt nicht mehr (`_kroneKommt`)
-            if (!task) continue;
-            this._naturSetzen(task.name, task.position, task.opts);
-            spawned++;
+        const geht = () => spawned === 0 || performance.now() < frist;
+        const vorher = queue.length;
+        const K = globalThis.__phytoCore.BESTAND_KACHEL;
+        const bahn = this._bedarfBahn();
+        const pm = this.state.playerMesh;
+        const kacheln = new Map();
+        for (let j = 0; j < queue.length; j++) {
+            const t = queue[j];
+            const p = t && t.position;
+            let k = t ? t.kachel : -1;
+            if (t && k === undefined)
+                k = t.kachel = p ? (Math.floor(p.x / K) + 32768) * 65536 + (Math.floor(p.z / K) + 32768) : -1;
+            let e = kacheln.get(k);
+            if (!e) kacheln.set(k, (e = { k, j: [], r: 0 }));
+            e.j.push(j);
+        }
+        for (const e of kacheln.values()) {
+            if (e.k < 0) continue; // ein Wurf ohne Ort verlässt die Schlange zuerst
+            const x0 = (Math.floor(e.k / 65536) - 32768) * K;
+            const z0 = ((e.k % 65536) - 32768) * K;
+            const px = pm ? Math.min(x0 + K, Math.max(x0, pm.position.x)) : x0 + K / 2;
+            const pz = pm ? Math.min(z0 + K, Math.max(z0, pm.position.z)) : z0 + K / 2;
+            e.r = this._foundryAuftragD2({ x: px, z: pz }, bahn);
+        }
+        const weg = new Set();
+        for (const e of [...kacheln.values()].sort((a, b) => a.r - b.r)) {
+            if (!geht()) break;
+            for (const w of e.j
+                .map((j) => ({ j, r: this._foundryAuftragD2(queue[j] && queue[j].position, bahn) }))
+                .sort((a, b) => a.r - b.r)) {
+                // vor dem ersten Weltbild setzt sie nur Bäume im Blick (`_rangImErstenBlick`), die übrigen setzt der Nachlauf
+                if (!geht() || !this._rangImErstenBlick(w.r)) break;
+                const task = queue[w.j];
+                weg.add(w.j);
+                this._pflanzRegung = (this._pflanzRegung | 0) + 1; // der Wurf verließ die Schlange: seine Krone kommt nicht mehr (`_kroneKommt`)
+                if (!task || !task.position) continue;
+                this._naturSetzen(task.name, task.position, task.opts);
+                spawned++;
+            }
+        }
+        // DER NERV DES LOSES (phyto `pflanzLosHaelt`): nach dem Weltbild nimmt jeder Gang einen Wurf, die Schlange wuchs nur hinten
+        const grund = globalThis.__phytoCore.pflanzLosHaelt(
+            vorher,
+            queue.length,
+            weg.size,
+            this._rangImErstenBlick(Infinity)
+        );
+        if (grund) this._bruchMelden(grund);
+        // die gesetzten Würfe verlassen die Schlange in EINEM Zug (ein Wurf, der während des Gangs dazukam, steht hinten und bleibt)
+        if (weg.size && !grund) {
+            let n = 0;
+            for (let j = 0; j < queue.length; j++) if (!weg.has(j)) queue[n++] = queue[j];
+            queue.length = n;
         }
         return spawned;
     }
