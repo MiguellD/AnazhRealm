@@ -895,15 +895,14 @@ function animate(zeit){const dt=tAlt?Math.min(1/30,(zeit-tAlt)/1000):0;tAlt=zeit
   if(!BUEHNE.bild(K)){_kamAlt=null;return;}   // der Vorbau, die Treue, die Leine (die EINE Bühne): das Bild fragt im nächsten Takt
   _kamAlt=K;_camAlt.copy(K.matrixWorld);_projAlt.copy(K.projectionMatrix);_bildN++;}
 const _sonneAlt=new THREE.Vector3();
-// DER ENTWURF (A110, VC.ENTWURF: `entwurf einbau <g>` schreibt Kern-Namensraum und Bühne): das Wort entwurf_<g> lädt die Bühne der Seite
-// auf den Renderer der Werkstatt — ihre Lichter, ihre Umgebung, ihre Tonkurve; der Wagen ruht, bis ein anderes Wort fällt
+// DER ENTWURF (A110/A126, VC.ENTWURF: `entwurf einbau <g>` schreibt Kern-Namensraum, bauer und WAHL): das Wort entwurf_<g> stellt das Werk
+// des bauer auf die EINE Bühne der Hülle (ihr Grund, ihre Sonne, ihre Luft, ihr Auge) und reicht die Zahlen der Seite als WAHL an sie
+// (Nebenlichter als Bruchteil der Sonne, Nebel als β der Luft) — keine eigene Szene, kein eigener Renderer; der Wagen ruht, bis ein anderes Wort fällt
 let ENTW=null,ENTW_G=null;
-// das EINE Tor der Bühne trägt den Entwurf: steht einer, zeichnet B.bild ihn in SEINEM Licht (buehne.json über buehne() des Werkzeugs) in der
-// Pose der Kamera — der Takt der Werkstatt, der Warter der Werkbank (STUDIO_STEHT) und der Abzug des Studios gehen alle durch B.bild
-// — bis seine Bühne steht, zeichnet es nichts (false wie der Vorbau: der Wagen davor ist nie das Bild des Entwurfs)
-const _bildWelt=BUEHNE.bild;BUEHNE.bild=K=>ENTW?(BUEHNE.darf(K)&&ENTW.werk.userData.zeichne(K)):ENTW_G?false:_bildWelt(K);
-function entwurfZeigen(g){const e=VC.ENTWURF[g];ENTW_G=g;
-  return import('./'+e.buehne.split('/').pop()).then(m=>m.buehne({renderer:R,kern:VC[e.ns],suche:''})).then(f=>{if(ENTW_G===g){ENTW=f;window.__g=entwurfWerk(f.werk);_wecke();_kamAlt=null;}});}
+function entwurfWeg(){if(ENTW){scene.remove(ENTW.gruppe);if(window.__g===ENTW.werk)window.__g=null;}ENTW=null;ENTW_G=null;vehicle.visible=true;BUEHNE.wahl(null);_wecke();_kamAlt=null;}
+function entwurfZeigen(g){const e=VC.ENTWURF[g];if(ENTW)entwurfWeg();ENTW_G=g;
+  return import('./'+e.buehne.split('/').pop()).then(m=>Promise.all([m,m.bauer({kern:VC[e.ns],suche:''})])).then(([m,f])=>{if(ENTW_G!==g)return;
+    ENTW={gruppe:f.gruppe,werk:entwurfWerk(f.gruppe)};scene.add(f.gruppe);vehicle.visible=false;BUEHNE.wahl(m.WAHL);window.__g=ENTW.werk;_wecke();_kamAlt=null;});}
 // das Werk des Entwurfs ist, was seine Seite Werk nennt (userData.werk === true, mit seiner Schauseite userData.schau) — der Bogen der
 // Werkbank misst Kiste, Umriss und Farbe an ihm (referenz-bogen WERK_FINDEN: window.__g vor der Szene der Bühne, die den Wagen trägt)
 // Schilder und Lehren (Sprites, Linien) sind Werkzeug der Seite, nicht Werk: das Foto zeigt sie nie, die Kiste des Werks (Box3 zählt
@@ -938,9 +937,7 @@ AnazhHuelle.bruecke({
     wort: function (w) {
         const g = /^entwurf_/.test(w) && w.slice(8);
         if (g && VC.ENTWURF && VC.ENTWURF[g]) return entwurfZeigen(g);
-        if (ENTW && window.__g === entwurfWerk(ENTW.werk)) window.__g = null;
-        ENTW = null;
-        ENTW_G = null;
+        if (ENTW_G) entwurfWeg();
         if (VC.PRESETS[w]) {
             if (w === gattungId) return;
             const b = pdiv.children[Object.keys(VC.PRESETS).indexOf(w)];
