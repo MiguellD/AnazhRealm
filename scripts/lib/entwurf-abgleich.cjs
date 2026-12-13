@@ -264,8 +264,15 @@ function motorradGesetze(src, VC) {
         for (const ku of Object.keys(ent.CULTURES)) {
             const pre = VC.PRESETS["motorrad_" + GATTUNG[ga]];
             if (!pre) throw new Error("entwurf-abgleich motorrad: der Kern trägt motorrad_" + GATTUNG[ga] + " nicht");
+            // gleiche Punkte für beide: das Preset ist DATUM, kein Gesetz — beide Funktionen rechnen mit den Daten des Entwurfs,
+            // der Unterschied der Daten steht als eigene Zeile (DATEN), nie als Abweichung des Gesetzes
             const PE = ent.PRESETS[ga],
-                PK = Object.assign({}, pre.s, pre.fx);
+                PK = Object.assign({}, pre.s, pre.fx, PE);
+            if (ku === Object.keys(ent.CULTURES)[0]) {
+                const kd = Object.assign({}, pre.s, pre.fx);
+                const wo = Object.keys(PE).filter((k) => typeof PE[k] === "number" && typeof kd[k] === "number" && PE[k] !== kd[k]);
+                if (wo.length) DATEN.push("motorrad_" + GATTUNG[ga] + ": " + wo.map((k) => k + " Entwurf " + PE[k] + " ↔ Kern " + kd[k]).join(", ")); // prettier-ignore
+            }
             paare.push({ PE, PK, CE: ent.CULTURES[ku], KK: VC.EINSPUR_KULTUR[ku.toLowerCase()] });
         }
     // die größte Abweichung über jede gemeinsame Zahl (auch in Listen); ein fehlendes Feld zählt unendlich
@@ -302,6 +309,8 @@ function motorradGesetze(src, VC) {
 }
 // das erste abweichende Stück (der Griff nennt es neben ABWEICHT)
 const ERSTE = { wo: "" };
+// der Unterschied der Presets (Daten, nicht Gesetz) — Quelle des Kerns: VC.PRESETS, Saat-Band vehicle-core.js (BMW S 1000 RR 1 432 mm)
+const DATEN = [];
 // (rein bis auf THREE) die Körper zweier Bauten Stück für Stück in ihrer Reihe: Welt-Box, Ecken-Zahl, Name und Stoff — die größte
 // Abweichung der Boxen; eine andere Zahl der Stücke, ein anderer Name, Stoff oder eine andere Ecken-Zahl zählt unendlich
 function stueckeVon(g, M) {
@@ -378,6 +387,7 @@ if (require.main === module) {
     const zeile = (x) => `${x.punkte && x.gleich === x.punkte ? "GLEICH" : "ABWEICHT"} ${x.name}${x.kname && x.kname !== x.name ? " ↔ " + x.kname : ""}: ${x.gleich}/${x.punkte} Punkte, größte Abweichung ${x.max.toExponential(2)}${x.grund || x.erste ? " — " + (x.grund || x.erste) : ""}`; // prettier-ignore
     const r = abgleich(g, quelle, GEGENSTAND[g] ? (g === "motorrad" ? kernFahrzeug() : kern()) : null, n);
     for (const x of r.gesetze) console.log(zeile(x));
+    for (const d of DATEN) console.log("DATEN (Preset, kein Gesetz) " + d);
     console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})${r.hand === 0 ? " · allgemein, ohne Hand-Funktion" + (r.ohneZwilling ? ", " + r.ohneZwilling + " reine ohne Zwilling" : "") : " · Hand-Funktion"}`); // prettier-ignore
     if (GEGENSTAND[g]) {
         // derselbe Gegenstand auf dem allgemeinen Weg: was die Hand-Funktion noch traegt, steht hier als Luecke beim Namen
