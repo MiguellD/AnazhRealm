@@ -96,7 +96,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     var bars = function (x, per, duty) { return Math.abs(bruch(x / per) - 0.5) < duty * 0.5 ? 1 : 0; };
     var box = function (x, z, x0, z0, x1, z1) { return x > x0 && x < x1 && z > z0 && z < z1 ? 1 : 0; };
     var srgb = function (c) { c = Math.max(0, Math.min(1, c)); return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); };
-    var L1 = lin('#5c453d'), L2 = lin('#85786e'), L3 = lin('#4d2e26'), K = [0.62, 0.42, 0.03];
+    var mittel = [0, 0, 0], L1 = lin('#5c453d'),L2 = lin('#85786e'), L3 = lin('#4d2e26'), K = [0.62, 0.42, 0.03];
     var dA = [22 / Math.hypot(22, 24), 24 / Math.hypot(22, 24)], dB = [-22 / Math.hypot(22, 24), 24 / Math.hypot(22, 24)];
     for (var j = 0; j < S; j++) {
       var z = W / 2 - (j + 0.5) / S * W; // (die Zeile j = 0 liegt bei v = 0, das ist +z der gedrehten Ebene)
@@ -129,46 +129,114 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
             box(x, z, -17, -16.8, -12.3, -16.4) + box(x, z, -17, 8.4, -12.3, 8.8) + box(x, z, 10.3, -16.8, 15, -16.4) + box(x, z, 10.3, 8.4, 15, 8.8);
           if (tac) { r = K[0]; g = K[1]; b = K[2]; }
         }
-        var o = 4 * (j * S + i); d[o] = srgb(r); d[o + 1] = srgb(g); d[o + 2] = srgb(b); d[o + 3] = 255;
+        var o = 4 * (j * S + i); d[o] = srgb(r); d[o + 1] = srgb(g); d[o + 2] = srgb(b); d[o + 3] = 255; mittel[0] += r; mittel[1] += g; mittel[2] += b;
       }
     }
     cx.putImageData(img, 0, 0);
-    var t = new V.CanvasTexture(cv); t.colorSpace = V.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t;
+    var t = new V.CanvasTexture(cv); t.colorSpace = V.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true;
+    t.mittel = mittel.map(function (c) { return c / (S * S); }); // die Albedo des Bodens im Mittel (linear): der Rückstrahl der Welt liest sie
+    return t;
   }
 
-  // ---------------------------------------------------------------- die Häuser (bBox des Entwurfs; Quader, die Fassade ein Raster)
+  // ---------------------------------------------------------------- die Häuser (bBox des Entwurfs, die Fassade FS_BLD des Entwurfs)
+  // FS_BLD je Pixel auf der CPU (wie der Boden): je Stil ein Feld aus Albedo · Rauheit · Spiegel (F0 ÷ 0,3, mit der Tönung des Glases) ·
+  // Leuchten (das Innere hinter dem Glas und die Schilder sind unbelichtet, wie im Entwurf `mix(inter, env, F)`). Das Licht, der Himmel
+  // im Glas und die Luft davor sind die der Welt (Sonne, Umgebung, `scene.fogNode`) — nie die `shade`/`sky`/`fogit` des Entwurfs daneben.
+  // Die Zahlen der Muster sind die des Entwurfs; die Saat sd eines Hauses verschiebt das Feld um ganze Zellen (h21(id + sd)).
+  var F_H21 = function (x, y) { x = bruch(x * 123.34); y = bruch(y * 456.21); var d = x * (x + 45.32) + y * (y + 45.32); x += d; y += d; return bruch(x * y); };
+  var F_VN = function (x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = F_H21(ix, iy), b = F_H21(ix + 1, iy), c = F_H21(ix, iy + 1), e = F_H21(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy; };
+  var F_FBM = function (x, y) { var s = 0, a = 0.5; for (var i = 0; i < 5; i++) { s += a * F_VN(x, y); var nx = x * 2.03 + 1.7; y = y * 2.03 + 9.2; x = nx; a *= 0.5; } return s; };
+  var F_SS = function (a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  var F_BAR = function (x, per, duty) { return Math.abs(bruch(x / per) - 0.5) < duty * 0.5 ? 1 : 0; };
+  // die Fassade des Entwurfs an (u, v) in Metern: { a: Albedo, r: Rauheit, s: Spiegel rgb (F0 ÷ 0,3), e: Leuchten }
+  function fassadePixel(st, u, v, sock) {
+    var sd = 0, o = { a: [0.5, 0.5, 0.5], r: 0.85, s: [0.133, 0.133, 0.133], e: [0, 0, 0] };
+    var glas = function (inter, tint, leucht, ton) { // glassC: F = mix(F, .3 + .7 F, tint) bei senkrechtem Blick, das Innere unbelichtet
+      var F = 0.04 + (0.3 + 0.7 * 0.04 - 0.04) * tint; ton = ton || [1, 1, 1];
+      o.a = leucht ? [0, 0, 0] : inter.slice(); o.e = leucht ? inter.slice() : [0, 0, 0]; o.r = 0.06; o.s = ton.map(function (t) { return Math.min(1, F / 0.3 * t); }); };
+    if (st === 'dach') { var k = 0.75 + 0.4 * F_VN(u * 0.7 + sd, v * 0.7 + sd); o.a = [0.27 * k, 0.26 * k, 0.25 * k]; return o; }
+    if (st === 3) { var bx = u * 0.07, by = v * 0.1, n1 = F_VN(bx * 1.3, by * 1.3), n2 = F_VN(bx * 2.7 + 4, by * 2.7 + 4), n3 = F_VN(bx * 6 + 9, by * 6 + 9);
+      var mix3 = function (p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; };
+      var e = mix3([0.95, 0.45, 0.12], [0.08, 0.35, 0.95], F_SS(0.3, 0.7, n1)); e = mix3(e, [0.95, 0.92, 0.88], F_SS(0.55, 0.8, n2)); e = mix3(e, [0.9, 0.1, 0.35], F_SS(0.7, 0.85, n3));
+      var px = 2 + 0.4 * 0.5625; o.a = [0.01, 0.01, 0.01]; o.e = e.map(function (c) { return c * px; }); o.r = 0.85; return o; } // (das Pixelraster 2,5 cm im Mittel)
+    if (sock) {
+      if (v > 3.5) { o.a = [0.05, 0.05, 0.05]; var id = Math.floor(u / 6.4), hs = F_H21(id, sd), sc = hs < 0.3 ? [0.95, 0.2, 0.12] : hs < 0.65 ? [0.95, 0.85, 0.6] : [0.15, 0.45, 0.95], fx = bruch(u / 6.4);
+        var inS = fx > 0.12 && fx < 0.78 && v > 3.62 && v < 4.28 && hs >= 0.3 ? 1 : 0; o.e = sc.map(function (c) { return c * 1.4 * inS; }); }
+      else if (F_BAR(u, 3.2, 0.06) || v < 0.3) { o.a = [0.09, 0.09, 0.09]; o.r = 0.4; }
+      else { var h2 = F_H21(Math.floor(u / 3.2), sd + 1), w = (0.08 + 0.3 * h2) * (0.4 + 0.6 * F_VN(u * 3 + sd, v * 2 + sd)); glas([0.02 + w, 0.02 + 0.78 * w, 0.02 + 0.55 * w], 0.35, true); }
+    } else if (st === 0) {
+      var gx = u / 1.2, gy = v / 1.2, fxx = bruch(gx), fyy = bruch(gy), ix = Math.floor(gx), iy = Math.floor(gy), ex = Math.min(fxx, 1 - fxx) * 1.2, ey = Math.min(fyy, 1 - fyy) * 1.2;
+      var inW = ex > 0.11 && ey > 0.11, slab = bruch(v / 3.6) < 0.09 || ((ix % 7) + 7) % 7 < 0.5;
+      if (!inW || slab) { var k0 = 0.68 * (0.9 + 0.12 * F_VN(u * 3, v * 3) + 0.06 * F_VN(u * 0.3 + sd, v * 0.3 + sd)); k0 *= 1 - 0.18 * F_FBM(u * 2.5, v * 0.15) * F_SS(0.6, 0, fyy); k0 *= 0.82 + 0.18 * F_SS(0, 0.06, Math.min(ex, ey));
+        o.a = [k0, k0, k0 * 0.97]; o.r = 0.7; }
+      else { var r = F_H21(ix + sd, iy + sd), r2 = F_H21(iy + sd * 3, ix + sd * 3), m = 0.85 + 0.3 * r2, inter = [0.06 * m, 0.065 * m, 0.07 * m], leucht = false;
+        if (r < 0.05) { inter = [0.45, 0.3825, 0.2925]; leucht = true; } else if (r < 0.3 && fyy > 1 - bruch(r * 7) * 0.6) inter = [0.25, 0.25, 0.24]; // Vorhang
+        glas(inter, 0.45, leucht); var g = 0.55 + 0.45 * F_SS(0, 0.07, Math.min(ex, ey) - 0.11); o.a = o.a.map(function (c) { return c * g; }); o.e = o.e.map(function (c) { return c * g; }); o.s = o.s.map(function (c) { return c * g; }); }
+    } else if (st === 1) {
+      var fy = bruch(v / 4) * 4, mu = F_BAR(u, 1.5, 0.06);
+      if (fy < 0.85) { o.a = [0.07, 0.08, 0.09]; o.r = 0.3; o.s = [0.267, 0.267, 0.267]; }
+      else if (mu) { o.a = [0.2, 0.21, 0.22]; o.r = 0.35; o.s = [1, 1, 1]; }
+      else { var r1 = F_H21(Math.floor(u / 1.5) + sd, Math.floor(v / 4) + sd), l1 = 0.4 * (r1 >= 0.5 ? 1 : 0) * F_SS(3.55, 3.8, fy);
+        glas([0.02 + 0.9 * l1, 0.025 + 0.95 * l1, 0.03 + l1], 0.55, true, [0.82, 0.93, 1]); }
+    } else {
+      var cx = bruch(u / 3), cy = bruch(v / 3.6), jx = Math.floor(u / 3), jy = Math.floor(v / 3.6), inW2 = cx > 0.3 && cx < 0.7 && cy > 0.25 && cy < 0.75;
+      if (!inW2) { var k2 = 0.8 + 0.4 * F_VN(u * 1.5 + sd, v * 1.5 + sd); o.a = [0.15 * k2, 0.14 * k2, 0.13 * k2]; o.r = 0.55; }
+      else { var rr = F_H21(jx + sd, jy + sd), q = 0.6 + 0.8 * F_H21(jx * 1.7 + sd, jy * 1.7 + sd);
+        glas(rr < 0.15 ? [0.5, 0.4, 0.275] : [0.06 * q, 0.065 * q, 0.07 * q], 0.4, rr < 0.15); var g2 = 0.6 + 0.4 * F_SS(0.3, 0.34, cx) * F_SS(0.75, 0.7, cy);
+        o.a = o.a.map(function (c) { return c * g2; }); o.e = o.e.map(function (c) { return c * g2; }); o.s = o.s.map(function (c) { return c * g2; }); }
+    }
+    if (sock) { var fuss = 0.55 + 0.45 * F_SS(0, 2, v); o.a = o.a.map(function (c) { return c * fuss; }); o.e = o.e.map(function (c) { return c * fuss; }); } // c *= mix(.55, 1, smoothstep(0, 2, y))
+    return o;
+  }
+  // das Feld eines Stils als vier Karten (W × H Meter, pm Pixel je Meter, wiederholt in u; der Sockel 0..4,4 m in v)
+  function fassadeKarten(st, W, H, pm, sock) {
+    var w = Math.round(W * pm), h = Math.round(H * pm), K = ['a', 'r', 's', 'e'].map(function () { var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); return { c: c, x: x, img: x.createImageData(w, h) }; });
+    var srgb = function (c) { c = Math.max(0, Math.min(1, c)); return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); };
+    var lin8 = function (c) { return Math.round(255 * Math.max(0, Math.min(1, c))); };
+    var eMax = 0, E = new Float32Array(w * h * 3);
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      var u = (i + 0.5) / pm, v = H - (j + 0.5) / pm, o = fassadePixel(st, u, v, sock), p = 4 * (j * w + i), q = 3 * (j * w + i);
+      K[0].img.data[p] = srgb(o.a[0]); K[0].img.data[p + 1] = srgb(o.a[1]); K[0].img.data[p + 2] = srgb(o.a[2]);
+      K[1].img.data[p + 1] = lin8(o.r); K[2].img.data[p] = srgb(o.s[0]); K[2].img.data[p + 1] = srgb(o.s[1]); K[2].img.data[p + 2] = srgb(o.s[2]);
+      E[q] = o.e[0]; E[q + 1] = o.e[1]; E[q + 2] = o.e[2]; eMax = Math.max(eMax, o.e[0], o.e[1], o.e[2]);
+      for (var k = 0; k < 4; k++) K[k].img.data[p + 3] = 255;
+    }
+    var eS = eMax > 0 ? eMax : 1; for (var n = 0; n < w * h; n++) { K[3].img.data[4 * n] = srgb(E[3 * n] / eS); K[3].img.data[4 * n + 1] = srgb(E[3 * n + 1] / eS); K[3].img.data[4 * n + 2] = srgb(E[3 * n + 2] / eS); }
+    var T = K.map(function (k, ki) { k.x.putImageData(k.img, 0, 0); var t = new V.CanvasTexture(k.c); t.colorSpace = ki === 1 ? V.NoColorSpace : V.SRGBColorSpace; t.wrapS = V.RepeatWrapping; t.wrapT = sock ? V.ClampToEdgeWrapping : V.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; });
+    return { map: T[0], rough: T[1], spec: T[2], emis: T[3], eMax: eS, W: W, H: H };
+  }
+  // je Stil: Kachel W × H in Metern (ganze Perioden des Musters), Pixel je Meter, die Verschiebung je Saat in ganzen Zellen
+  var FASSADE = { 0: [33.6, 36, 24, 1.2 * 7], 1: [24, 36, 24, 1.5], 2: [30, 36, 16, 3], 3: [64, 64, 8, 0], sockel: [51.2, 4.4, 24, 6.4], dach: [64, 64, 4, 0] };
   function haeuser(gr) {
     var L = [];
-    var b = function (x0, x1, z0, z1, y0, y1, st) { L.push([x0, x1, z0, z1, y0, y1, st]); };
-    b(-50, -15, -72, -34, 0, 27, 0); b(-45, -20, -68, -40, 27, 33, 0); b(13, 62, -68, -32, 0, 30, 1); b(16, 40, -60, -40, 30, 34, 2);
-    b(-84, -52, -62, -28, 0, 31, 2); b(-80, -58, -27.9, -27.5, 14, 28, 3); b(-52, -50.5, -34, -33.6, 12, 24, 3);
-    b(-90, -26, 18, 70, 0, 24, 2); b(-60, -30, 20, 50, 24, 31, 0); b(25, 80, 16, 70, 0, 22, 0); b(66, 110, -30, -14, 0, 36, 1);
+    var b = function (x0, x1, z0, z1, y0, y1, st, sd) { L.push([x0, x1, z0, z1, y0, y1, st, sd]); };
+    b(-50, -15, -72, -34, 0, 27, 0, 1); b(-45, -20, -68, -40, 27, 33, 0, 2); b(13, 62, -68, -32, 0, 30, 1, 3); b(16, 40, -60, -40, 30, 34, 2, 4);
+    b(-84, -52, -62, -28, 0, 31, 2, 5); b(-80, -58, -27.9, -27.5, 14, 28, 3, 6); b(-52, -50.5, -34, -33.6, 12, 24, 3, 16);
+    b(-90, -26, 18, 70, 0, 24, 2, 7); b(-60, -30, 20, 50, 24, 31, 0, 8); b(25, 80, 16, 70, 0, 22, 0, 9); b(66, 110, -30, -14, 0, 36, 1, 10);
     var rb = KREUZUNG.zufall(99);
     for (var k = 0; k < 46; k++) { var a = rb() * 6.2832, d = 95 + rb() * 160, x = Math.cos(a) * d, z = Math.sin(a) * d - 30;
       if (Math.abs(x + 1) < 16 && z < -60) continue; if (Math.abs(z + 4) < 14 && Math.abs(x) > 60) continue; if (z > 40) continue;
-      var w = 14 + rb() * 26, dd = 14 + rb() * 26, hh = 18 + Math.pow(rb(), 2) * 95; b(x - w / 2, x + w / 2, z - dd / 2, z + dd / 2, 0, hh, Math.floor(rb() * 3)); }
-    b(-12, -2, -160, -140, 0, 70, 1); b(-2, 12, -170, -150, 0, 110, 1);
-    // die Fassade: ein Raster von Fenstern je Stil (Kachel 4 × 3,6 m)
-    var fassade = function (wand, fenster, rahmen) { var c = document.createElement('canvas'); c.width = 128; c.height = 128; var x = c.getContext('2d'); x.fillStyle = wand; x.fillRect(0, 0, 128, 128);
-      for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { x.fillStyle = fenster[(i * 7 + j * 3) % fenster.length]; x.fillRect(i * 32 + rahmen, j * 32 + rahmen, 32 - 2 * rahmen, 32 - 2 * rahmen * 1.3); }
-      var t = new V.CanvasTexture(c); t.colorSpace = V.SRGBColorSpace; t.wrapS = t.wrapT = V.RepeatWrapping; return t; };
-    var STIL = [{ map: fassade('#b9b9b5', ['#2a2c30', '#34373c', '#26282b', '#8a7a62'], 4), rauh: 0.7, metall: 0 }, { map: fassade('#1c2026', ['#3b4654', '#2b333d', '#56606c'], 1), rauh: 0.3, metall: 0.5 },
-      { map: fassade('#4a4540', ['#1b1c1e', '#2a2b2d', '#6b5a44'], 9), rauh: 0.6, metall: 0 }, { map: null, farbe: '#ff7a30', leucht: 2.2 }];
+      var w = 14 + rb() * 26, dd = 14 + rb() * 26, hh = 18 + Math.pow(rb(), 2) * 95; b(x - w / 2, x + w / 2, z - dd / 2, z + dd / 2, 0, hh, Math.floor(rb() * 3), 20 + k); }
+    b(-12, -2, -160, -140, 0, 70, 1, 80); b(-2, 12, -170, -150, 0, 110, 1, 81);
+    // die Flächen je Feld: die Wände über 4,4 m im Stil, darunter der Sockel (Läden, Schilder), die Dächer
+    var G = {};
+    var feld = function (n) { return G[n] || (G[n] = { P: [], N: [], U: [] }); };
+    var SOCK = 4.4;
+    L.forEach(function (q) { var x0 = q[0], x1 = q[1], z0 = q[2], z1 = q[3], y0 = q[4], y1 = q[5], st = q[6], sd = q[7];
+      var wand = function (A, B, n, ua, ub) { // A, B: die Ecken unten (x, z); ua, ub: u des Entwurfs an ihnen
+        var stufen = st !== 3 && y0 < SOCK ? [[y0, Math.min(y1, SOCK), 'sockel'], [SOCK, y1, st]] : [[y0, y1, st]];
+        stufen.forEach(function (s) { if (s[1] <= s[0]) return; var f = feld(s[2]), K = FASSADE[s[2]], du = sd * K[3] * 13;
+          var p = [[A[0], s[0], A[1]], [B[0], s[0], B[1]], [B[0], s[1], B[1]], [A[0], s[1], A[1]]], uv = [[ua, s[0]], [ub, s[0]], [ub, s[1]], [ua, s[1]]];
+          [0, 1, 2, 0, 2, 3].forEach(function (i) { f.P.push(p[i][0], p[i][1], p[i][2]); f.N.push(n[0], n[1], n[2]); f.U.push((uv[i][0] + du) / K[0], s[2] === 'sockel' ? uv[i][1] / SOCK : uv[i][1] / K[1]); }); }); };
+      wand([x0, z1], [x1, z1], [0, 0, 1], x0, x1); wand([x1, z0], [x0, z0], [0, 0, -1], -x1, -x0); wand([x1, z1], [x1, z0], [1, 0, 0], -z1, -z0); wand([x0, z0], [x0, z1], [-1, 0, 0], z0, z1);
+      var f = feld('dach'), p = [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]; [0, 1, 2, 0, 2, 3].forEach(function (i) { f.P.push(p[i][0], p[i][1], p[i][2]); f.N.push(0, 1, 0); f.U.push((p[i][0] + sd * 7) / 64, (p[i][2] + sd * 5) / 64); }); });
     var n = 0;
-    STIL.forEach(function (S, st) {
-      var P = [], Nn = [], U = [];
-      L.forEach(function (q) { if (q[6] !== st) return; var x0 = q[0], x1 = q[1], z0 = q[2], z1 = q[3], y0 = q[4], y1 = q[5];
-        var f = function (p, nn, uv) { [0, 1, 2, 0, 2, 3].forEach(function (k) { P.push.apply(P, p[k]); Nn.push.apply(Nn, nn); U.push(uv[k][0] / 16, uv[k][1] / 14.4); }); };
-        f([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
-        f([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], [[-x1, y0], [-x0, y0], [-x0, y1], [-x1, y1]]);
-        f([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], [[-z1, y0], [-z0, y0], [-z0, y1], [-z1, y1]]);
-        f([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], [[z0, y0], [z1, y0], [z1, y1], [z0, y1]]);
-        f([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]]); });
-      if (!P.length) return;
-      var g = new V.BufferGeometry(); g.setAttribute('position', new V.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new V.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new V.Float32BufferAttribute(U, 2));
-      var m = S.map ? new V.MeshStandardMaterial({ map: S.map, roughness: S.rauh, metalness: S.metall }) : new V.MeshStandardMaterial({ color: S.farbe, emissive: S.farbe, emissiveIntensity: S.leucht });
-      var me = new V.Mesh(g, m); me.castShadow = me.receiveShadow = true; gr.add(me); n += P.length / 9;
-    });
+    Object.keys(G).forEach(function (name) { var f = G[name], K = FASSADE[name], st = name === 'sockel' || name === 'dach' ? name : +name;
+      var M = fassadeKarten(st, K[0], K[1], K[2], name === 'sockel');
+      var g = new V.BufferGeometry(); g.setAttribute('position', new V.Float32BufferAttribute(f.P, 3)); g.setAttribute('normal', new V.Float32BufferAttribute(f.N, 3)); g.setAttribute('uv', new V.Float32BufferAttribute(f.U, 2));
+      var m = new V.MeshPhysicalMaterial({ map: M.map, roughness: 1, roughnessMap: M.rough, metalness: 0, ior: 1.5, specularColor: new V.Color(7.5, 7.5, 7.5), specularColorMap: M.spec, emissive: new V.Color(M.eMax, M.eMax, M.eMax), emissiveMap: M.emis });
+      var me = new V.Mesh(g, m); me.castShadow = me.receiveShadow = true; gr.add(me); n += f.P.length / 9; });
     return n;
   }
 
@@ -389,7 +457,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
   // (0..1, die Uhr der Bühne), phase (die Phase des Jahrs), tag (der Tag der Welt → Wochentag), koerper (der Planet: PLANET_ERDE oder ein
   // Körper des Plans), t (s), bilder (die Zahl der gemessenen Bilder) }
   async function reiheDerKreuzung(o) {
-    o = Object.assign({ saat: '7', region: 'fernost', jahr: 2026, einzug: 6450, hoehe: 31, seite: 'spaet', wetter: 'sunny', tag: 1, t: 12, bilder: 60 }, o || {});
+    o = Object.assign({ saat: '7', region: 'fernost', jahr: 2026, einzug: 6450, hoehe: 31, seite: 'spaet', wetter: 'sunny', sicht: 3.912 / 0.0026, tag: 1, t: 12, bilder: 60 }, o || {});
     await STUDIO.steht;
     var MC = window.__mengeCore, PC = window.__planetCore, KC = window.__koerperCore;
     if (!MC || typeof MC.mensch !== 'function' || typeof MC.unterwegs !== 'function') throw new Error('KÖRPERSTUDIO: menge-core `mensch`/`unterwegs` fehlt (die Kreuzung liest das Gesetz der Menge)');
@@ -401,6 +469,9 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     // DAS WETTER DES ORTS ist ein Wort der Welt (WEATHER_INTENSITY), nie das der Heimat, die zufällig offen ist: der Entwurf stand unter
     // klarem Himmel (tiefe Sonne, lange Schatten) — ohne Wort erbte die Kreuzung den Sturm der Heimat (Sonne 7,8e-5, kein Schatten)
     if (o.wetter) await B.wetter(o.wetter);
+    // DIE SICHT DES ORTS: der Dunst der Straßenschlucht (der Entwurf: Extinktion 0,0026/m, Koschmieder V = 3,912/β = 1 505 m — WMO
+    // „Dunst“ 1–5 km), in DERSELBEN Luft der Welt (B.luft → _luftDerWelt), nie ein Nebel des Werks daneben
+    if (B.luft) await B.luft(o.sicht);
     var uhr = o.uhr != null ? o.uhr : B.stunden(o.hoehe)[o.seite];
     await B.uhr(uhr);
     var koerper = o.koerper || PC.PLANET_ERDE;
@@ -421,8 +492,11 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     var werk = new V.Group(); gr.add(werk); window.__g = werk;
     // der Boden: Asphalt weit, die Kreuzung 120 × 120 m als Bild des Gesetzes (FS_GROUND)
     var weit = new V.Mesh(new V.PlaneGeometry(800, 800), new V.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.9 })); weit.rotation.x = -Math.PI / 2; weit.position.y = 0.02; weit.receiveShadow = true; gr.add(weit);
-    var Wb = 120, boden = new V.Mesh(new V.PlaneGeometry(Wb, Wb), new V.MeshStandardMaterial({ map: bodenTextur(o.bodenPx || 3072, Wb), roughness: 0.85 }));
+    var Wb = 120, bodenT = bodenTextur(o.bodenPx || 3072, Wb), boden = new V.Mesh(new V.PlaneGeometry(Wb, Wb), new V.MeshStandardMaterial({ map: bodenT, roughness: 0.85 }));
     boden.rotation.x = -Math.PI / 2; boden.position.y = 0.03; boden.receiveShadow = true; gr.add(boden);
+    // der Rückstrahl der Welt (welt-licht `bodenSetzen`) liest den Boden des Orts — Asphalt, Zebra, Klinker im Mittel —, nie das Gras
+    // der Bühne: der grüne Rückstrahl färbte jedes weiße Hemd und jede Fassade gelbgrün (der Entwurf: uGndA 0,36/0,31/0,26 warm-grau)
+    if (B.welt && B.welt.bodenSetzen) B.welt.bodenSetzen(bodenT.mittel);
     var trisHaus = haeuser(gr) + kulisse(gr);
     // die Menge
     var leute = menge({ saat: o.saat, region: o.region, jahr: o.jahr, g: koerper.g, n: n });
@@ -466,7 +540,7 @@ var KREUZUNG = { an: false, t: 0, gr: null, leute: null, teile: null, frustum: n
     mass.ort = JSON.stringify(mass.ort); mass.hoeheCm = JSON.stringify(mass.hoeheCm); mass.msBild = JSON.stringify(mass.msBild); mass.selbsttest = mass.selbsttest.length ? mass.selbsttest.join(" | ") : "heil"; mass.sicht = window.__reiheSichten;
     return (window.__reiheMass = mass);
   }
-  KREUZUNG.ruhe = function () { KREUZUNG.an = false; KREUZUNG.kamera = null; if (KREUZUNG.maxAlt != null) { controls.maxDistance = KREUZUNG.maxAlt; KREUZUNG.maxAlt = null; } };
+  KREUZUNG.ruhe = function () { KREUZUNG.an = false; KREUZUNG.kamera = null; if (STUDIO.buehne && STUDIO.buehne.luft) STUDIO.buehne.luft(null); if (KREUZUNG.maxAlt != null) { controls.maxDistance = KREUZUNG.maxAlt; KREUZUNG.maxAlt = null; } };
   window.reiheDerKreuzung = reiheDerKreuzung;
   window.kreuzungTakt = takt;
 })();

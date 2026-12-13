@@ -3295,10 +3295,25 @@
         // neu. Eine Bühne ohne Wirt (ohne Stamm) und eine Seite ohne Welt tragen sie nicht.
         const luftLegen = () => {
             const w = wetterJetzt();
-            const l = w ? w.luft : heimatStand && heimatStand.luft;
+            let l = w ? w.luft : heimatStand && heimatStand.luft;
             const d = w ? w.deckung : heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
+            // DIE SICHT DES ORTS (einbau-menge 13.12.): ein Werk, dessen Ort seine eigene Luft trägt (der Dunst der Straßenschlucht einer
+            // Großstadt), nennt sie als Sichtweite in Metern (`B.luft(V)`, Koschmieder 1924: β = 3,912 / V) — dieselbe Luft der Welt
+            // (`_luftDerWelt`, ihr Spektrum aus β), nur ihr β ist das des Orts; die Hand hält gegen die Heimat wie Wetter und Stunde
+            if (l && luftHand != null && B.wirt) {
+                const beta = 3.912 / luftHand;
+                l = Object.assign({}, l, { beta, spektrum: B.wirt._luftSpektrum(beta, null, new T.Vector3()).toArray() });
+            }
             if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
         };
+        let luftHand = null;
+        B.luft = (sichtM) =>
+            B.steht.then(() => {
+                if (sichtM != null && !(sichtM > 0)) throw new Error("DIE BÜHNE: die Sicht des Orts ist eine Weite in Metern > 0 oder null, nie " + sichtM); // prettier-ignore
+                luftHand = sichtM == null ? null : +sichtM;
+                luftLegen();
+                return B;
+            });
         // DAS WETTER DER BÜHNE — EIN FACH DER HÜLLE FÜR JEDES STUDIO (huelle9 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in
         // gewissen studios definiert, für andere bereiche noch nicht, heben wir alle aufs selbe niveau“): bis hier trug nur das
         // r128-Labor des terrain ein Wetter (sein WX-Spiel, gefallen mit huelle8), jede Bühne stand im Wetter der Heimat oder klar.
