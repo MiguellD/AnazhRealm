@@ -160,7 +160,8 @@ async function starte() {
         if (!/^navigiert /.test(was)) fs.promises.mkdir(path.dirname(todLog), { recursive: true }).then(() => fs.promises.appendFile(todLog, z + "\n")).catch(() => {}); // prettier-ignore
     };
     // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
-    const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE ? LADE_ORT_ERBE.ort : null, blick: LADE_ORT_ERBE ? LADE_ORT_ERBE.blick : null };
+    // das Erbe der Welt (A83): trug die sterbende Tür eine Reise-Welt, gilt ihr Ort erst, wenn die Reise wieder steht (Ende des Starts)
+const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE.reise ? LADE_ORT_ERBE.ort : null, blick: LADE_ORT_ERBE && !LADE_ORT_ERBE.reise ? LADE_ORT_ERBE.blick : null, welt: LADE_ORT_ERBE && LADE_ORT_ERBE.reise ? LADE_ORT_ERBE : null }; // prettier-ignore
     // DIE WERKZEUGE DER SEITE GEHÖREN DIESER TÜR (fluss 33; OMEN 4851 6.12. 12:59–13:17: nach /reload der Folge und der Übergabe des
     // Wächters fehlten der Seite `__loop` und `__buehne`, jedes `bild` fiel an „__loop is not defined“, der Herzschlag prüfte nur THREE,
     // die Welt des Meisters reiste zweimal nach Nami, um das Bild zu nehmen): `einrichten` stempelt die Seite mit diesem Prozess,
@@ -197,7 +198,7 @@ async function starte() {
     // und seiner Treppe — die Folge sieht einen lebenden Prozess mit Frist und wartet; was vor dem Lauschen noch nicht steht, fehlt im
     // Schein (der Zustand der Tür entsteht erst unten)
     const scheinZustand = () => {
-        const z = { port: PORT, aufruf: boot.aufruf, profil: boot.profil, chrome: (browser && browser.abgeloest && browser.abgeloest.pid) || null, treppe: treppeBild(), wiederkehr: tuerWiederkehr }; // prettier-ignore
+        const z = { port: PORT, aufruf: boot.aufruf, profil: boot.profil, chrome: (browser && browser.abgeloest && browser.abgeloest.pid) || null, treppe: treppeBild(), wiederkehr: tuerWiederkehr, weltOrt: heil.welt || heil.ort ? { ...(heil.welt || {}), ort: heil.ort || (heil.welt && heil.welt.ort), blick: heil.blick || (heil.welt && heil.welt.blick) } : null }; // prettier-ignore // prettier-ignore
         try {
             Object.assign(z, { akt: tuer.halter ? { nr: tuer.halter.nr, autor: tuer.halter.autor, was: tuer.halter.was, seit: tuer.halter.seit } : null, ...SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr) }); // prettier-ignore — dasselbe Gefäß wie die Übergabe (werk10)
         } catch {}
@@ -598,6 +599,9 @@ async function starte() {
         await einrichten();
         // DER SPIELER KOMMT AN SEINEN ORT UND BLICK (werk9; vorher nur in der Heilung, fluss 46): steht er nach dem Laden weiter als
         // LADE_ORT_M vom Ort, stellt die Tür ihn bei ruhendem Loop dorthin; `/akt.ladungen.letzte[].ort` nennt vor → kam → nach
+        // DIE WELT KEHRT WIEDER (A83): die geladene Seite bootet die Welt des Starts — trug die Tür eine Reise-Welt, reist sie zurück,
+        // bevor ihr Ort gilt (der erste Start der Tür reist am Ende des Starts, `boot.reise` steht erst danach)
+        if (heil.welt && heil.welt.reise && boot.reise) await boot.reise({ id: "erbe", reise: heil.welt.reise });
         if (vor) {
             await loopAus();
             const lies = () => page.evaluate(() => { const p = window.st && st.playerMesh && st.playerMesh.position; return p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null; }); // prettier-ignore
@@ -799,7 +803,7 @@ async function starte() {
         } catch {}
         await Promise.race([browser.close().catch(() => {}), sleep(5000)]);
         // der Nachfolger außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`)
-        const kind = require("./erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: autor, ...(heil.ort ? { WERKBANK_LADE_ORT: JSON.stringify({ ort: heil.ort, blick: heil.blick }) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
+        const kind = require("./erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: autor, ...(heil.ort || heil.welt ? { WERKBANK_LADE_ORT: JSON.stringify({ ...(heil.welt || {}), ort: heil.ort || (heil.welt && heil.welt.ort), blick: heil.blick || (heil.welt && heil.welt.blick) }) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
         treppe.nachfolger = kind.pid;
         tod(`NEUSTART DER TÜR: ${text} — Nachfolger Prozess ${kind.pid} mit dem Code ihres Baums`);
         if (tuerSchein) tuerSchein.ende(`${text} — Nachfolger Prozess ${kind.pid}`, { nachfolger: kind.pid });
@@ -966,6 +970,7 @@ async function starte() {
         if (!(await da())) throw new Error(`Messort ${ort.id}: nach „${ort.reise}“ steht die Seite bei ${res.ort}, nicht bei ${b} ${l}`);
         return Object.assign({ satz: ort.reise, neu: true }, res);
     };
+    boot.reise = reiseDesOrts; // die Ladung (`lade`) reist mit ihm in die Welt des Erbes zurück (A83)
     // Der Adapter-Text des Geräts (WebGPU `adapterInfo`: Hersteller · Architektur · Beschreibung) — EIN Leser für Albedo und Band.
     const geraetInfo = () =>
         page.evaluate(async () => {
@@ -3120,13 +3125,17 @@ async function starte() {
                 const A = window.r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] : null;
                 const steht = !!(window.r && !r._weltTausch && !(typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht()) && (!A || A.steht != null)); // prettier-ignore
                 const rot = [...((window.r && r._sprossenStand) || new Map())].filter(([, s]) => s && !s.schweigt && s.rot && s.rot.length).map(([id]) => id); // prettier-ignore
-                return { ort: steht && p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, blick: steht && Number.isFinite(st.yaw) && Number.isFinite(st.pitch) ? [st.yaw, st.pitch] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot }; // prettier-ignore
+                // die Welt, die sie trägt (A83): der Reise-Satz ihres Teils der Erde, Kennung und Saat — das Erbe der Wiederkehr
+                const t = steht && typeof r._gelaende === "function" && r._gelaende().ort ? r._gelaende().ort.teil : null;
+                const m = steht && r.state && r.state.worldMeta;
+                const welt = m ? { reise: t && Number.isFinite(t.breite) ? `reise ${t.breite} ${t.laenge}` : null, welt: m.worldId != null ? String(m.worldId) : null, saat: m.seed != null ? m.seed : null } : null; // prettier-ignore
+                return { ort: steht && p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, blick: steht && Number.isFinite(st.yaw) && Number.isFinite(st.pitch) ? [st.yaw, st.pitch] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot, welt }; // prettier-ignore
             })),
         ]);
         if (!kopf) return null;
         const H = await heapLesen(kopf);
         const faeden = H.faeden;
-        if (w && w.ort) [heil.ort, heil.blick] = [w.ort, w.blick];
+        if (w && w.ort) [heil.ort, heil.blick, heil.welt] = [w.ort, w.blick, w.welt || heil.welt];
         if (w) for (const id of w.rot) sprossenRot.set(id, Date.now());
         const grenze = Math.min(SPEICHER.kaefigMb, w && w.grenze ? w.grenze / 1048576 : SPEICHER.kaefigMb);
         return { mb: H.mb, seite: H.seite, faeden: faeden.length, still: faeden.filter((h) => !h).length, grenze, isolate: H.isolate }; // prettier-ignore
@@ -4217,6 +4226,9 @@ async function starte() {
                         // er nach jeder Schau neu: zurück 11,6 + warten 17,9 s). Die Frist deckt beide Warten und das Innen-Glied
                         await page.evaluate((h, s) => r._stromHalten(h.x, h.z, s), heim, (2 * warteMs) / 1000 + 120);
                         const t1 = Date.now();
+                        // DAS GLIED DER SCHAU IM SCHEIN (A83): jede Zeile des Logs schreibt den Totenschein — stirbt die Tür in der Schau,
+                        // nennt seine letzte Zeile das Glied (hin · warten · Ding) mit Ziel und Ding
+                        console.log(`[tür] SCHAU ${sa.autor} Glied hin: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""}`);
                         const hin = await imAktRuf(sa, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
                         aus.hin = { umstellenS: sek(t1), speicher: hin.speicher };
@@ -4230,6 +4242,7 @@ async function starte() {
                             const offen = await page.evaluate(() => Object.fromEntries(Object.entries((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).filter((e) => e[1]))).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
                             aus.erst = Object.assign(await imAktRuf(sa, b.erst.weg, b.erst.last), { offen, erstS: sek(te) });
                         }
+                        console.log(`[tür] SCHAU ${sa.autor} Glied warten: ${stufen.join("+")}${b.ziel ? ` · ${b.ziel}` : ""} nach ${sek(t1)} s`); // prettier-ignore
                         aus.hin.ankunft = await warten(stufen, dingZiel);
                         aus.hin.wartS = aus.hin.ankunft.wartS;
                         let D = aus.hin.ankunft.ding;
@@ -6403,6 +6416,32 @@ async function starte() {
         boot.tuerTod = L.tod;
         boot.uebernahme = { um: Date.now(), art: L.tod ? "Wiederkehr nach dem Tod" : "Start", von: L.tod ? L.tod.pid : null, gedaechtnis: G ? `${G.je.length} Autoren, ${G.schritte.length} IPERKA-Stände, Akt ab ${G.nr}` : null }; // prettier-ignore
         if (L.tod) tod(`WIEDERKEHR DER TÜR: ${L.tod.text}`);
+        // DIE WELT KEHRT WIEDER (werkzeug2 A83; Fall 4496 12.12.: die Tür starb in ort-4975s-9626w und kam als frische still-weiher am
+        // Dorf -1168 -652 wieder): trug die sterbende Tür eine Reise-Welt, reist die neue in sie zurück, stellt den Spieler an seinen
+        // Ort und Blick und urteilt (`weltErbeUrteil`) — trägt sie eine andere Welt, steht „WELT ROT …“ als TÜR-Banner vorn
+        const E = LADE_ORT_ERBE && LADE_ORT_ERBE.reise ? LADE_ORT_ERBE : null;
+        if (E) {
+            const t0 = Date.now();
+            let urteil = null;
+            try {
+                await reiseDesOrts({ id: "erbe", reise: E.reise });
+                await loopAus();
+                const lies = () => page.evaluate(() => { const p = window.st && st.playerMesh && st.playerMesh.position; return p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null; }); // prettier-ignore
+                const stellen = (v) => umstellen(v.ort[0], v.ort[1], { ort: `${v.ort[0]} ${v.ort[1]}`, dorfZug: false });
+                const blicke = (b) => page.evaluate(([g, n]) => void ((st.yaw = g), (st.pitch = n)), b);
+                const z = E.ort ? await ortNachLaden({ ort: E.ort, blick: E.blick, quelle: "das Erbe der Welt", dorfZug: false }, { lies, stellen, blicke }) : null; // prettier-ignore
+                const g = await page.evaluate(() => { const p = st.playerMesh && st.playerMesh.position; return { welt: String(r.state.worldMeta.worldId), saat: r.state.worldMeta.seed, ort: p ? [p.x, p.z] : null }; }); // prettier-ignore
+                urteil = WERKBANK_NAMEN.weltErbeUrteil(E, g);
+                if (!urteil) [heil.ort, heil.blick, heil.welt] = [z ? z.nach : heil.ort, E.blick, E];
+                if (!urteil) console.log(`[tür] WIEDERKEHR IN DER WELT ${E.welt} (${E.reise}, Saat ${g.saat}) am Ort ${g.ort ? g.ort.map(Math.round).join(" ") : "ohne Spieler"} nach ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+            } catch (e) {
+                urteil = `WELT ROT: die Tür trägt die Welt des Starts, sie trug ${E.welt} (Reise ${E.reise}) — ${String((e && e.message) || e).split("\n")[0]}`; // prettier-ignore
+            }
+            if (urteil) {
+                boot.tuerTod = { text: urteil + (L.tod ? ` · ${L.tod.text}` : ""), um: Date.now(), pid: L.tod ? L.tod.pid : process.pid };
+                tod(urteil);
+            }
+        }
         if (G) console.log(`WERKBANK trägt das Gedächtnis der vorigen Tür weiter: ${boot.uebernahme.gedaechtnis}`);
     }
     console.log(`WERKBANK bereit: Steuer 127.0.0.1:${PORT} · Seite :${SEITEN_PORT} · Prozess ${process.pid}`); // die Nummer: das Log ist allen Starts der Tür gemein (Wiederkehr, Übergabe)

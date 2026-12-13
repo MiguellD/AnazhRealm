@@ -335,7 +335,7 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
         const argv = v.aufruf.argv.filter((x) => x !== "--uebergabe");
         // außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`): die Tür stirbt nie mit dem Rufer, der sie hob
         const ER = require("./erwachen.cjs");
-        const kind = ER.dienstStarten({ datei: v.aufruf.datei, argv, cwd: path.resolve(path.dirname(v.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "wiederkehr" }, log }); // prettier-ignore
+        const kind = ER.dienstStarten({ datei: v.aufruf.datei, argv, cwd: path.resolve(path.dirname(v.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "wiederkehr", ...(v.weltOrt ? { WERKBANK_LADE_ORT: JSON.stringify(v.weltOrt) } : {}) }, log }); // prettier-ignore
         const ausVon = () => (ER.lebt(kind.pid) ? null : "sein Prozess endete");
         sag(`die Tür :${PORT} ist tot (Prozess ${v.pid}, zuletzt ${new Date(v.um || jetzt).toTimeString().slice(0, 8)}) — sie kommt wieder: Prozess ${kind.pid} mit ihrem Aufruf (${argv.join(" ")}), Log ${path.relative(root, log)}`); // prettier-ignore
         for (let n = 0; ; n++, await sleep(250)) {
