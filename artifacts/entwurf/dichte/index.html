@@ -624,8 +624,18 @@ import {
 const info = document.getElementById('info');
 const BREIT = 1280, HOCH = 960;
 const p = standard();
+// Adresse: jeder PARAMETER-Wert überschreibt die Tabelle vor derive; Kamera über naehe.kamera (fov, pitch, yaw in Grad), hoch (m über dem Auge), weit (m)
+const such = new URLSearchParams(location.search);
+for (const e of PARAMETER) if (such.has(e.name)) p[e.name] = typeof e.wert === 'string' ? such.get(e.name) : parseFloat(such.get(e.name));
+const kamAdr = {};
+if (such.has('fov')) kamAdr.fovY = parseFloat(such.get('fov')) * Math.PI / 180;
+if (such.has('pitch')) kamAdr.pitch = parseFloat(such.get('pitch')) * Math.PI / 180;
+const naeheAdr = { breite: BREIT, hoehe: HOCH };
+if (Object.keys(kamAdr).length) naeheAdr.kamera = kamAdr;
+if (such.has('weit')) naeheAdr.weit = parseFloat(such.get('weit'));
 const t0 = performance.now();
-const W = build(p, { breite: BREIT, hoehe: HOCH });
+const W = build(p, naeheAdr);
+if (such.has('hoch')) W.kam.pos[1] += parseFloat(such.get('hoch'));
 const tBau = performance.now() - t0;
 const D = W.d;
 
