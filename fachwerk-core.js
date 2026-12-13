@@ -8650,12 +8650,16 @@
       // Folge ihre Kante, zwei Punkte zweier Trassen näher als `naheM` (sie treffen sich) verbunden; DIE LÄUFE aller Wege
       // (Straßen und Feldwege), an denen kein Platz liegt (`amWeg`)
       const kn=[], nb=[], laeufe=[], netz=new Map(), ende=[], zN=Math.max(V.naheM,V.stossM);   /*das Raster trägt den weiteren Griff*/
-      (plan.roads||[]).concat(plan.feldwege||[]).forEach((rd,ri)=>{ let vor=null;
-        const Q=wegUeberBruecken(rd.pts||[], rd.bruecken).filter(q=>q&&isFinite(q.x)&&isFinite(q.z));
+      // DIE SPANNE DER BRÜCKE IST KEIN KNOTEN (B25b): der Wirt liest den Boden der Spur (`hoeheMitHerkunft`), und über dem Wasser ist
+      // das das Bett, nie das Deck — an Pelfmuon (4851) lag die Spur der Ringstraße über dem Fluss auf 30,6 neben dem Widerlager auf
+      // 99,9, die einzige Strecke trug nicht, 0 Wagen. Die Strecke endet am Widerlager (`ende`), bis der Wirt das Deck liest (AASHTO 2018)
+      (plan.roads||[]).concat(plan.feldwege||[]).forEach((rd,ri)=>{ let vor=null, kette=false;
+        const spanne=new Uint8Array((rd.pts||[]).length); for(const [wa,wb] of rd.bruecken||[]) for(let k=wa+1;k<wb;k++) spanne[k]=1;
+        const Q=wegUeberBruecken(rd.pts||[], rd.bruecken).map((q,k)=>q&&isFinite(q.x)&&isFinite(q.z)?{x:q.x, z:q.z, sp:spanne[k]}:null).filter(q=>q);
         for(let u=0;u<Q.length;u++){ const q=Q[u], P={x:ox+q.x, z:oz+q.z};
           if(vor) laeufe.push([vor,P]); vor=P;
-          if((rd.w||0)<V.breiteM) continue; const i=kn.length; kn.push(P); nb.push([]); ende.push(u===0||u===Q.length-1);
-          if(i>0&&kn[i-1].ri===ri){ nb[i].push(i-1); nb[i-1].push(i); } P.ri=ri;
+          if((rd.w||0)<V.breiteM||q.sp){ kette=false; continue; } const i=kn.length; kn.push(P); nb.push([]); ende.push(u===0||u===Q.length-1||!kette||!!(Q[u+1]&&Q[u+1].sp));
+          if(i>0&&kette&&kn[i-1].ri===ri){ nb[i].push(i-1); nb[i-1].push(i); } kette=true; P.ri=ri;
           const ix=Math.floor(P.x/zN), iz=Math.floor(P.z/zN);
           for(let a=ix-1;a<=ix+1;a++) for(let b=iz-1;b<=iz+1;b++) for(const j of netz.get(a*2097152+b)||[]){
             const d2=(kn[j].x-P.x)**2+(kn[j].z-P.z)**2;
