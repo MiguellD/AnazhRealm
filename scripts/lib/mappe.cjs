@@ -889,6 +889,9 @@ function stuetzeZeile(quelle, referenz = "") {
 // Werkbank selbst ist der Werktisch, ein Tausch-Ort im Kasten ist dann frei) oder die gewählte Lösung das Studio des Briefs (oder „Studio“) nennt
 function werktischZeile(s, P) {
     const wt = String((s && s.werktisch) || "").replace(/\s+/g, " ").trim();
+    // (platz6 A117) ein Brief OHNE Zeile 2 nennt keinen Werktisch — es gibt nichts zu vergleichen, der Kasten ist frei. Bis hier hielt die
+    // Zeile jeden Kopf, dessen P keinen „Studio“-Pfad wählte, an HALT (A116, platz2 13.12.: fünf `lande` an „Brief ohne Zeile 2“)
+    if (!wt) return ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "Brief ohne Zeile 2 — kein Werktisch zu vergleichen", "ohne"];
     const i = P ? (P.zeilen || []).findIndex((z) => /tausch-?ort|werktisch|\bort\b/i.test(String(z[0]))) : -1;
     const j = i >= 0 ? ((P.mark || []).find((m) => m[0] === i) || [])[1] : null;
     const gewaehlt = i >= 0 && j != null ? String(P.zeilen[i][j] || "") : "";
@@ -1590,7 +1593,8 @@ function mappeSelbsttest() {
     if (bE.map((b) => b.rolle).slice(0, 2).join() !== `${MAPPE.refRolle},${MAPPE.entwurfRolle}` || bE[1].name !== "bild.jpg") f.push(`A51: das Zielbild neben der Referenz — ${bE.map((b) => `${b.rolle}:${b.name}`)}`); // prettier-ignore
     const soll = mappeSoll(s, bilder);
     const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (rot.join() !== "Ort,P,K,Werktisch,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,A — fehlend und das rote Soll-Ist, das Studio-Bild steht, der Gegenstand „Bild über den Raum“ nennt keine Achse, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore
+    // (A117) der Brief dieses Falls trägt keine Zeile 2 — der Werktisch steht OHNE, das fehlende P hält allein am Tor P
+    if (rot.join() !== "Ort,P,K,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,A — fehlend und das rote Soll-Ist, das Studio-Bild steht, der Gegenstand „Bild über den Raum“ nennt keine Achse, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore
     // (mappe2) DIE ZEILE IST EINE FUNKTION VON BRIEF UND KOPF — die vier Fälle des 8.12.:
     // tuer1 (ohne Studio, kein Tausch-Ort im Kasten, K 5 von 6 mit einer Größe ohne Zahl, Rumpf mit allen vier): Studio und Fahrt fallen,
     // der Werktisch steht, K steht ROT (nicht n von n), die Karte des Kopfs steht aus dem Rumpf
@@ -1805,6 +1809,8 @@ function mappeSelbsttest() {
     const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496 ; Vorversuch | Tausch-Ort | Studio x`).roh).blatt;
     const wt = (p) => werktischZeile({ werktisch: "2. WERKTISCH: worlds/x neben der Referenz" }, p)[2];
     if (wt(P(false)) !== false || wt(P(true)) !== true) f.push(`Werktisch ↔ Tausch-Ort: Welt ${wt(P(false))}, Studio ${wt(P(true))} (Soll false, true)`);
+    // (A117) A116: der Brief ohne Zeile 2 hält nie am Tor P — gleich welcher Tausch-Ort gewählt ist
+    if (werktischZeile({}, P(false))[2] !== "ohne" || werktischZeile({ werktisch: "" }, P(true))[2] !== "ohne") f.push(`Werktisch ↔ Tausch-Ort ohne Zeile 2: ${werktischZeile({}, P(false))[2]} (Soll ohne)`); // prettier-ignore
     // (kette1) GLIED und STÜTZE: mit Kopf urteilt der Rumpf, vor dem Kopf der Brief (ohne Brief OHNE, ein Brief ohne Glied ROT, ein Glied
     // außerhalb der neun Ketten ROT); die Stütze trägt Jahr UND Zahl
     const gz = [gliedZeile("Licht/Auge", undefined, true)[2], gliedZeile("", "Licht/Auge", true)[2], gliedZeile(null, undefined, false)[2], gliedZeile(null, "", false)[2], gliedZeile(null, "Licht/Auge", false)[2], gliedZeile(null, "Licht/Mond", false)[2], gliedZeile("Licht/Mond", undefined, true)[2]]; // prettier-ignore
