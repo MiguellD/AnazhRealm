@@ -3469,7 +3469,11 @@
             const w = wetterJetzt();
             const l = w ? w.luft : heimatStand && heimatStand.luft;
             const d = w ? w.deckung : heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
-            if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
+            // der Nebel der WAHL (A126) hebt die Extinktion β der Luft, nie unter die der Welt; ohne Heimat trägt die Luft des Wirts den Rest
+            const nb = B.wahlIst && B.wahlIst.nebel;
+            const l0 = l || (nb && B.wirt && B.welt ? B.wirt._luftStand() : null);
+            const lw = nb && l0 ? { ...l0, beta: Math.max(l0.beta, nb.beta) } : l0;
+            if (lw && B.wirt && B.welt) B.wirt._luftDerWelt(lw, B.welt.tafeln, d);
         };
         // DAS WETTER DER BÜHNE — EIN FACH DER HÜLLE FÜR JEDES STUDIO (huelle9 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in
         // gewissen studios definiert, für andere bereiche noch nicht, heben wir alle aufs selbe niveau“): bis hier trug nur das
@@ -4015,6 +4019,7 @@
             // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
             // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt
             B.wirt._erstZeichnungStand().bildWartet.clear();
+            wahlTakt();
             try {
                 B.wirt._buehneBild(szene, K, B.welt);
             } catch (e) {
@@ -4030,6 +4035,43 @@
             if (B.kalt.ganz == null) B.kalt.ganz = Math.round(jetzt() - t0Kalt);
             return true;
         };
+        // DIE WAHL DER SEITE AN DER EINEN BÜHNE (platz7 A126; der Einbau schreibt sie als `export const WAHL`, entwurf-saug `entwurfWahl`):
+        // ein Entwurf trägt keine eigene Szene mehr, das Studio stellt das Werk seines Bauers HIER hin und reicht die Zahlen der Seite als
+        // Wahl — die Führung bleibt die Sonne der Welt, jedes Nebenlicht ist ein Richtlicht ohne Schatten mit seinem ANTEIL an ihr (je Bild
+        // aus der Sonne von jetzt: Tag und Nacht tragen dasselbe Verhältnis), seiner Richtung zum Werk und seiner Farbe; der Nebel geht als
+        // Extinktion β in die Luft der Welt (nie unter ihrer eigenen), Umgebung und Tonkurve trägt der Himmel und das Auge der Welt.
+        // B.wahl(null) nimmt alles zurück. Ein Nebenlicht über der Führung bricht das Gesetz der Beleuchtung (ASC Manual 2013, Lighting
+        // ratio: Führung:Füllung 2:1 bis 8:1, nie unter 1:1) — der Nerv meldet es mit Wert und Schwelle
+        const wahlLichter = [];
+        B.wahlIst = null;
+        B.wahl = (w) => {
+            for (const l of wahlLichter.splice(0)) {
+                szene.remove(l, l.target);
+                l.dispose();
+            }
+            B.wahlIst = w || null;
+            for (const n of (w && w.neben) || []) {
+                const l = new T.DirectionalLight(n.farbe, 0);
+                l.name = "wahl " + n.wer;
+                l.userData.wahl = n;
+                l.position.fromArray(n.richtung).multiplyScalar(10);
+                szene.add(l, l.target);
+                wahlLichter.push(l);
+            }
+            luftLegen();
+            return B.wahlIst;
+        };
+        const wahlTakt = () => {
+            for (const l of wahlLichter) {
+                const a = l.userData.wahl.anteil;
+                l.intensity = sonne.intensity * a;
+                if (!(a <= 1) && !l.userData.gemeldet && B.wirt && typeof B.wirt._bruchMelden === "function") {
+                    l.userData.gemeldet = true;
+                    B.wirt._bruchMelden(`WAHL DER BÜHNE: das Nebenlicht „${l.userData.wahl.wer}“ trägt ${a} der Führung (Schwelle 1, ASC Lighting ratio ≥ 1:1) — Täter: entwurf-saug entwurfWahl`); // prettier-ignore
+                }
+            }
+        };
+        B.wahlNerv = wahlTakt;
         // ── DAS WERK DER WELT: der Stamm ohne Ankunft, EIN Wirt je Bühne, EIN Faden je Seite ──
         // DER WIRT TRÄGT DAS BUCH DER WELT (w28-studio-seiten): Rezepte, Regler-Zeilen, Art-Gesetz und Wahrnehmung gehen durch die
         // Ingest-Glieder der Welt (`_foundryIngestRecipes` · `_foundryIngestWorldParams` · `_foundryIngestRenderConfig`) — danach

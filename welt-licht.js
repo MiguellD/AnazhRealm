@@ -3513,8 +3513,10 @@ var __weltLicht = (function () {
         const fremd = new Set();
         let sonne = false;
         szene.traverse((o) => {
+            // A126: ein Nebenlicht der WAHL ist ein Bruchteil der Sonne (ASC Lighting ratio, Führung:Füllung ≥ 1:1), nie ein eigenes Licht
+            const wahlLicht = o.isLight && o.userData.wahl && B.sonne && o.intensity <= B.sonne.intensity;
             if (o === B.sonne) sonne = true;
-            else if (o.isLight) fremd.add(`ein Licht ${o.type} „${o.name}"`);
+            else if (o.isLight && !wahlLicht) fremd.add(`ein Licht ${o.type} „${o.name}"`);
             for (const m of [o.material].flat())
                 if (m && (m.envNode || m.envMap)) fremd.add(`eine eigene Umgebung am Stoff „${m.name || m.type}"`);
             stoffRecht(o);
