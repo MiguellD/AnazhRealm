@@ -1057,7 +1057,18 @@ function kopfDateien(root) {
     const g = (k) => { try { return require("child_process").execFileSync("git", ["--no-optional-locks", "-C", root, ...k], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }); } catch { return null; } }; // prettier-ignore
     const a = g(["diff", "--name-only", "origin/welt...HEAD"]);
     const b = g(["diff", "--name-only", "HEAD"]);
-    return a == null || b == null ? null : [...new Set(`${a}\n${b}`.split("\n").map((x) => x.trim()).filter(Boolean))];
+    if (a == null || b == null) return null;
+    const d = [...new Set(`${a}\n${b}`.split("\n").map((x) => x.trim()).filter(Boolean))];
+    // (platz5 A102) trägt der Kopf eine Datei unter worlds/, hängen die Bücher des Baums (stamm/, die Seite) an — Linie und Kopf in einem
+    // Blick; `kopfOhneWelt` fragt mit `dienLeser`, ob eines sie lädt
+    if (d.some((x) => /^worlds\//.test(x))) {
+        const buecher = {};
+        const geh = (r) => { for (const e of fs.readdirSync(path.join(root, r), { withFileTypes: true })) { const x = `${r}/${e.name}`; if (e.isDirectory()) geh(x); else if (/\.m?js$/.test(e.name)) buecher[x] = fs.readFileSync(path.join(root, x), "utf8"); } }; // prettier-ignore
+        if (fs.existsSync(path.join(root, "stamm"))) geh("stamm");
+        if (fs.existsSync(path.join(root, "index.html"))) buecher["index.html"] = fs.readFileSync(path.join(root, "index.html"), "utf8");
+        d.buecher = buecher;
+    }
+    return d;
 }
 let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen
 function mappeUrteil(root, autor, s, o = {}) {
