@@ -523,6 +523,32 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 try { const z = require("./lib/werkbank-lande-abnahme.cjs").abnahmeBuchLesen(autor).filter((x) => x.bild && x.abnahme && x.lebt !== false && x.schwarz !== true).pop(); const s = z ? String(z.abnahme).replace(/\.abnahme\.json$/, "") : ""; nach = [s, `${s}.jpg`, `${s}.png`].find((p) => p && /\.(?:jpe?g|png)$/i.test(p) && fs.existsSync(p)) || null; } catch { nach = null; } // prettier-ignore
                 blatt = { ...blatt, bilder: S.karteFuellen(blatt.bilder, [ref, vor, nach, null], karteN) };
             }
+            // (platz2 A55) DAS SOLL-IST FÜLLT SICH wie die Karte: eine Zelle „auto“ oder „-“ → Soll aus der Forderung des I, vorher aus dem
+            // Messer-Stand (genommen vor dem ersten Tausch), nachher aus demselben Messer jetzt gelesen; eine Zelle ohne Quelle weigert sich beim Namen
+            let kMesser = null;
+            if (B === "K" && blatt && typeof blatt === "object" && Array.isArray(blatt.zeilen)) {
+                const ms = messerLies(root, autor);
+                kMesser = ms.stand ? ms.stand.messer : null;
+                const Z = blatt.zeilen.filter(Array.isArray);
+                const meint = (kMesser || []).filter((m) => Z.some((z) => S.messerVon(z[0], [m])));
+                if (meint.length || Z.some((z) => z.slice(1, 4).some((c) => S.KARTE_AUTO.test(String(c == null ? "" : c).trim())))) {
+                    const jetzt = {};
+                    for (const m of meint) {
+                        const w = await messerNehmen(root, m[1]);
+                        if (w && "wert" in w) jetzt[m[0]] = w.wert;
+                    }
+                    // die Forderungen: die M des I (Spiegel der Tür) und das Soll der Zeile aus dem Brief (`landeSoll`, Posten {name, soll})
+                    const sp = S.spiegelLies(root, autor);
+                    const iZ = sp && sp.e && sp.e.blaetter && sp.e.blaetter.I && Array.isArray(sp.e.blaetter.I.zeilen) ? sp.e.blaetter.I.zeilen : [];
+                    let ls = [];
+                    try { ls = require("./lib/brief.cjs").landeSoll(root, autor).map((p) => ["M", String(p.name || ""), String(p.soll || "")]); } catch { ls = []; } // prettier-ignore
+                    const kf = S.kFuellen(Z, ms.stand, jetzt, { zeilen: [...iZ, ...ls] });
+                    if (kf.fehlt.length) throw new Absage(`K · auto ohne Quelle: ${kf.fehlt.join(" · ")} — tippe das Soll oder nenne die Forderung im I`, { hilfe: "" }); // prettier-ignore
+                    if (kf.abweich.length) console.log(`K · EINE QUELLE JE ZAHL, der Messer gewinnt: ${kf.abweich.join(" · ")}`);
+                    blatt = { ...blatt, zeilen: kf.zeilen };
+                    if (kf.gefuellt || kf.abweich.length) console.log(`K FÜLLT SICH · ${kf.gefuellt} Zellen aus I und Messer: ${kf.zeilen.map((z) => z.join(" | ")).join(" ; ")}`); // prettier-ignore
+                }
+            }
             const n = S.blattNorm(B, blatt, B === "A" ? { karte: karteN } : {}); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür; (platz7 A29) die Karte A aus dem Brief
             if (n.fehler) throw new Absage(n.fehler);
             // (werkzeug2 A37) TOR P NENNT DEN MESSER JEDER ZAHL: jede Zahl der Zeile und der Sprosse (das Soll des Laufs, brief.cjs `landeSoll`)
@@ -542,7 +568,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const nein = S.kOhneSprosse(n.blatt.zeilen, ow.sprossen);
                 if (nein) throw new Absage(nein, { hilfe: "" });
                 // (platz2 A88) der Zeuge der Platzhalter-Zahl: ein Wort der Sprosse, vorher = nachher — still bis zum Bruch, hält nie
-                const ph = S.platzhalterZahl(n.blatt.zeilen, ow.sprossen);
+                const ph = S.platzhalterZahl(n.blatt.zeilen, ow.sprossen, null, kMesser); // (platz2 A55) ein Wort mit Messer ist gemessen
                 if (ph) console.log(ph);
                 console.log(`SPROSSE AM ORT · ${ow.sprossen.length ? ow.sprossen.map(S.sprosseText).join(" | ") : `keine an ${ow.dateien.length} Dateien`}`);
             }
