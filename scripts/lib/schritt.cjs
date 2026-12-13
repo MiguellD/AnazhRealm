@@ -981,9 +981,15 @@ function blattNorm(buchstabe, roh, o = {}) {
         const soll = o.karte === KARTE.werkbank && karteMutante !== "vier immer" ? [KARTE.werkbank, KARTE.welt] : [KARTE.welt];
         if (!soll.includes(bilder.length) || bilder.some((p) => !p)) return { fehler: `${form} — die Karte trägt ${soll.length > 1 ? "kein Bild oder genau vier Bilder (die Werkbank selbst)" : "genau vier Bilder (ein Ort der Welt)"} (${bilder.filter(Boolean).length} genannt)` }; // prettier-ignore
         // (platz1, A98) OHNE | <Form von ZU> | <Grund>: das fehlende Bild beim Namen — `landeUrteil` liest es für die STUFE ohne ZU
-        const ohne = (Array.isArray(roh.ohne) ? roh.ohne.filter(Array.isArray) : []).map((z) => [zeichenHeil(z[0] || "").trim(), zeichenHeil(z[1] || "").trim()]); // prettier-ignore
-        if (ohne.some((z) => !z[0] || !z[1])) return { fehler: "schritt --blatt A: „OHNE | <Form von ZU: Vorher-Bild · Studio-Bild · Welt-Paar · Soll aus dem MASS> | <Grund>“ — Form und Grund" }; // prettier-ignore
-        if (!noten.length || noten.length + ohne.length + 2 > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2 - ohne.length} Forderungen mit Note (OHNE-Zeilen zählen mit; mehrere Formen in EINER: „OHNE | Studio-Bild, Welt-Paar | <Grund>“)` }; // prettier-ignore
+        const ohneRoh = (Array.isArray(roh.ohne) ? roh.ohne.filter(Array.isArray) : []).map((z) => [zeichenHeil(z[0] || "").trim(), zeichenHeil(z[1] || "").trim()]); // prettier-ignore
+        if (ohneRoh.some((z) => !z[0] || !z[1])) return { fehler: "schritt --blatt A: „OHNE | <Form von ZU: Vorher-Bild · Studio-Bild · Welt-Paar · Soll aus dem MASS> | <Grund>“ — Form und Grund" }; // prettier-ignore
+        // (platz1, A98b) JE FORM VON ZU EIN EINTRAG, KEIN DECKEL: die OHNE-Zeilen zählen nicht gegen die Forderungen und leben ungeschnitten in
+        // `b.ohne` — bis hier schnitt die Zelle bei zelleMax „Vorher-Bild, Studio-Bild, Referenz-Bild, Welt-Paar“ hinter „Referenz-Bild,“ ab,
+        // Welt-Paar fiel still aus dem Blatt und A97 stand > 30 Rufe von K im Soll bis zur Landung (Shingo 1986: der Fehler hält am Ort)
+        const ohne = ohneFormen(ohneRoh);
+        if (!noten.length || noten.length + 2 > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2} Forderungen mit Note (OHNE-Zeilen zählen nicht; mehrere Formen in EINER: „OHNE | Studio-Bild, Welt-Paar | <Grund>“)` }; // prettier-ignore
+        const platz = BLATT.zeilenMax - 2 - noten.length;
+        const ohneZeilen = ohne.length <= platz ? ohne.map((z) => ["OHNE", Z(z[0]), "–", Z(z[1])]) : platz ? [["OHNE", Z(ohne.map((z) => z[0]).join(" · ")), "–", Z(ohne[0][1])]] : []; // prettier-ignore
         if (noten.some((n) => !(Number(n[1]) >= 0 && Number(n[1]) <= BLATT.notenMax))) return { fehler: `schritt --blatt A: jede Note von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
         if (!lehre) return { fehler: `${form} — die Lehre fehlt (ein Satz, den der nächste Macher liest)` };
         if (lehre.length > 240) return { fehler: `schritt --blatt A: die Lehre trägt ${lehre.length} Zeichen — höchstens 240, kürzen` };
@@ -991,8 +997,8 @@ function blattNorm(buchstabe, roh, o = {}) {
         // (kachel1) das Journal der Stufen mit Tokens, wenn der Rufer es aus dem Transkript las (scripts/lib/haushalt.cjs `journalVon`):
         // [Buchstabe, s, Tokens aus] je Stufe — die Kachel zeichnet es als Streifen; ohne es zeichnet sie die Uhr der Tür (`stufen`)
         const journal = (Array.isArray(roh.journal) ? roh.journal : []).filter((j) => Array.isArray(j) && SCHRITT.buchstaben.includes(String(j[0]))).slice(0, 6).map((j) => [String(j[0]), Math.max(0, Math.round(Number(j[1]) || 0)), Math.max(0, Math.round(Number(j[2]) || 0))]); // prettier-ignore
-        b = { art, ...(journal.length ? { journal } : {}), kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...(bilder.length ? bilder.map((p) => Z(name(p))) : ["die Werkbank selbst trägt kein Weltbild"])], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ...ohne.map((z) => ["OHNE", Z(z[0]), "–", Z(z[1])]), ["LEHRE", Z(lehre)]], bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
-        b.summe = `Note ${Math.round((noten.reduce((s, n) => s + Number(n[1]), 0) / noten.length) * 10) / 10} über ${noten.length} Forderung(en)`;
+        b = { art, ...(journal.length ? { journal } : {}), kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...(bilder.length ? bilder.map((p) => Z(name(p))) : ["die Werkbank selbst trägt kein Weltbild"])], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ...ohneZeilen, ["LEHRE", Z(lehre)]], ...(ohne.length ? { ohne: ohne.map(([f, g]) => [f.slice(0, 60), g.slice(0, 120)]) } : {}), bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
+        b.summe = `Note ${Math.round((noten.reduce((s, n) => s + Number(n[1]), 0) / noten.length) * 10) / 10} über ${noten.length} Forderung(en)${ohne.length ? ` · OHNE ${ohne.map((z) => z[0]).join(", ")}` : ""}`; // prettier-ignore
     } else {
         // [Größe, Soll, vorher, nachher] — die Tür rechnet, ob „nachher“ im Soll steht (grün) oder nicht (rot); ohne Zahl kein Urteil
         // (platz5, A24a3) das Soll-Ist trägt 7 ± 2 Größen (Miller 1956): das Soll der Zeile, die Leistung und das Erbe des E stehen Pflicht
@@ -1999,6 +2005,21 @@ const ZU_FORM = Object.freeze([
     ["Welt-Paar", /^(fehlt: )?Paar vorher/, /paar|welt/i],
     ["Soll aus dem MASS", /^(fehlt: )?Soll aus der Referenz/, /mass|referenz|ref\b/i],
 ]);
+// (rein; platz1, A98b) DIE OHNE-ZEILEN ALS FORMEN: [[<Formen>, <Grund>]] → [[<Form von ZU>, <Grund>]], je Form EIN Eintrag mit ihrem
+// kanonischen Namen — „Vorher-Bild, Studio-Bild, Referenz-Bild, Welt-Paar“ trägt vier Formen, nie eine Zelle, die bei 40 Zeichen abreißt
+const ohneFormen = (zeilen) => {
+    const aus = [];
+    for (const z of zeilen || []) {
+        const grund = String((z && z[1]) || "").trim();
+        for (const teil of String((z && z[0]) || "").split(/\s*(?:[,·;/+]|\bund\b)\s*/)) {
+            const f = teil.trim() ? ZU_FORM.find(([, , re]) => re.test(teil)) : null;
+            const name = f ? f[0] : teil.trim();
+            if (name && !aus.some((x) => x[0] === name)) aus.push([name, grund]);
+        }
+    }
+    return aus;
+};
+let ohneMutante = null; // Selbsttest: „Zelle schneidet“ — das Urteil liest die OHNE-Zeile der Kachel, geschnitten bei zelleMax (der Stand bis A98b)
 const zuFormDer = (x) => ZU_FORM.find(([, re]) => re.test(String(x).split(require("./mappe.cjs").LUECKE_IST)[0])) || null;
 // die K-Zeile, die den Tausch an der stehenden Welt misst (Bildzeit gegen die Streuung des Rücktauschs, Bruch, Neu-Laden, Stocker)
 const ZU_TAUSCH = /tausch|bildzeit|neu-?laden|bruch|stocker/i;
@@ -2210,12 +2231,15 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     let zuOffen = [];
     if (zu.length) {
         const formen = [...new Set(zu.map(zuFormDer))];
-        const ohne = (s.blaetter.A && Array.isArray(s.blaetter.A.zeilen) ? s.blaetter.A.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "OHNE"); // prettier-ignore
-        const grundDer = (f) => { const z = ohne.find((o) => f[2].test(String(o[1] || ""))); return z ? String(z[3] || z[2] || "").replace(/^–$/, "").trim() : ""; }; // prettier-ignore
+        // (platz1, A98b) die Formen aus `A.ohne` (ungeschnitten); ein Blatt einer älteren Tür trägt nur Zeilen — sie zerfallen in dieselben Formen
+        const bA = s.blaetter.A || {};
+        const ohne = ohneMutante === "Zelle schneidet" ? (Array.isArray(bA.zeilen) ? bA.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "OHNE").map((z) => [String(z[1] || "").slice(0, BLATT.zelleMax), String(z[3] || "")]) : Array.isArray(bA.ohne) ? bA.ohne.filter(Array.isArray) : ohneFormen((Array.isArray(bA.zeilen) ? bA.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "OHNE").map((z) => [z[1], String(z[3] || z[2] || "").replace(/^–$/, "")])); // prettier-ignore
+        const grundDer = (f) => { const z = ohne.find((o) => o[0] === f[0] || f[2].test(String(o[0] || ""))); return z ? String(z[1] || "").trim() : ""; }; // prettier-ignore
+        const ohneSind = ohne.length ? `deine OHNE-Zeilen tragen ${ohne.map((o) => o[0]).join(", ")} — es fehlt` : "die Karte nennt das fehlende Bild beim Namen mit Grund —";
         const tausch = Z.some((z, i) => r.je[i] && ZU_TAUSCH.test(String(z[0] || "")));
         const halt = [
             ...(tausch ? [] : [`K Tausch an der stehenden Welt ohne K-Zeile (eine STUFE ohne ${formen.map((f) => f[0]).join(", ")} misst Bildzeit gegen die Streuung des Rücktauschs und den Bruch) → ${ZU_TAUSCH_GRIFF}`]), // prettier-ignore
-            ...formen.filter((f) => !grundDer(f)).map((f) => `A OHNE ${f[0]}: die Karte nennt das fehlende Bild beim Namen mit Grund → \`schritt A --blatt "… ; OHNE | ${f[0]} | <Grund>"\``), // prettier-ignore
+            ...formen.filter((f) => !grundDer(f)).map((f) => `A OHNE ${f[0]}: ${ohneSind} „OHNE | ${f[0]} | <Grund>“ → \`schritt A --blatt "… ; OHNE | ${f[0]} | <Grund>"\``), // prettier-ignore
         ];
         if (halt.length) {
             const weit = [..."IPERK"].filter((b) => s.blaetter[b]).pop();
@@ -2980,6 +3004,17 @@ function schrittSelbsttest() {
         const koepfe = ["fehlt: E Vorher-Bild am Ort des Werks: x", "fehlt: Studio-Bild neben Referenz", "fehlt: Paar vorher ↔ nachher: x", "fehlt: Soll aus der Referenz: x"]; // prettier-ignore
         const aV = "B ; N Werk | 8 | besser ; OHNE | Vorher, Studio, Paar, MASS | die Welt stand nicht ; LEHRE | l";
         const stufen = (m) => koepfe.filter((x) => (landeUrteil(kZu(kZ, aV), "p1", "x", [x], m) || {}).urteil === "STUFE").length;
+        // (platz1, A98b) DIE ZEILE OHNE WELT: vier Formen fehlen, K im Soll, drei Forderungen — vier OHNE-Zeilen oder EINE mit vier Formen
+        // (49 Zeichen über zelleMax) landen STUFE; die Mutante „Zelle schneidet“ (der Stand bis hier) hält HALT an „A OHNE Welt-Paar“
+        const ohneW = ["Vorher-Bild", "Studio-Bild", "Welt-Paar", "MASS"].map((x) => `OHNE | ${x} | die Welt stand nicht`).join(" ; ");
+        const aW4 = `B ; N Werk | 8 | a ; N Zwei | 8 | b ; N Drei | 8 | c ; ${ohneW} ; LEHRE | l`;
+        const aW1 = "B ; N Werk | 8 | a ; N Zwei | 8 | b ; N Drei | 8 | c ; OHNE | Vorher-Bild, Studio-Bild, Referenz-Bild, Welt-Paar | die Welt stand nicht ; LEHRE | l"; // prettier-ignore
+        const nW4 = blattNorm("A", blattText("A", aW4).roh, { karte: KARTE.werkbank });
+        const wU = [aW4, aW1].map((a) => landeUrteil(kZu(kZ, a), "p1", "x", koepfe) || {});
+        ohneMutante = "Zelle schneidet";
+        const wM = landeUrteil(kZu(kZ, aW1), "p1", "x", koepfe) || {};
+        ohneMutante = null;
+        if (nW4.fehler || nW4.blatt.zeilen.length > BLATT.zeilenMax || (nW4.blatt.ohne || []).length !== 4 || wU.map((u) => u.urteil).join() !== "STUFE,STUFE" || wU.some((u) => (u.zuOffen || []).length !== 4) || wM.urteil !== "HALT" || !/A OHNE Welt-Paar: deine OHNE-Zeilen tragen .* — es fehlt „OHNE \| Welt-Paar \| <Grund>“/.test((wM.fehlt || []).join(" "))) f.push(`A98b: die Zeile ohne Welt: Blatt ${nW4.fehler || `${nW4.blatt.zeilen.length} Zeilen, ${(nW4.blatt.ohne || []).length} Formen`} · ${wU.map((u) => `${u.urteil} ${(u.fehlt || []).join(" / ")}`).join(" ; ")} (Soll STUFE,STUFE) · Mutante ${wM.urteil} ${(wM.fehlt || []).join(" / ")} (Soll HALT an A OHNE Welt-Paar)`); // prettier-ignore
         if (stufen(null) !== 4 || stufen("ZU blind") !== 0) f.push(`A98: wartende Köpfe als STUFE ${stufen(null)} von 4 (Soll 4), „ZU blind“ ${stufen("ZU blind")} (Soll 0) · ${koepfe.map((x) => { const u = landeUrteil(kZu(kZ, aV), "p1", "x", [x], null) || {}; return `${u.urteil}: ${(u.fehlt || []).join(" / ")}`; }).join(" · ")}`);
         if (!/^ZUM SCHLUSS DER ZEILE FEHLT \(STUFE\): Leiber 3 → 2 \(Soll ≤ 1\) 50 % des Wegs$/.test(schlussZeile(w2))) f.push(`die Schluss-Zeile der STUFE nennt die Zahl außer Soll nicht: ${schlussZeile(w2)}`); // prettier-ignore
         // (platz3) DIE STUMME TÜR: ohne Antwort, ohne Stände, ohne Stand des Machers HALT beim Namen; ein vererbter geht ohne Urteil; mit
