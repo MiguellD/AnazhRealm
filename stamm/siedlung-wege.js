@@ -626,10 +626,17 @@ class AnazhRealm_siedlung_wege {
         // DIE HAUT JE ORT (C8): der Saum des Gusses ist jung, wo die Front noch Zehen knospt (gelaende-core `lavaHautAlter`,
         // Hon 1994) — der Weg hinter der Front q/|∇q| der Narbe; das Innere trägt das Alter des Gusses. Gestuft (≤ 120 s je
         // Sekunde, darüber je 10 s), damit der Speicher je Gang klein bleibt; der Nerv hält die ungestufte Haut.
-        const hautAlter = (n, x, z) => {
+        const hinterFront = (n, x, z) => {
             const qd = (dx, dz) => (rand(x + dx, z + dz) || { q: n.q - 1 }).q;
             const gq = Math.hypot(qd(0.5, 0) - qd(-0.5, 0), qd(0, 0.5) - qd(0, -0.5));
-            const a = G.lavaHautAlter(n.asche, gq > 1e-6 ? Math.max(0, n.q) / gq : Infinity);
+            return gq > 1e-6 ? Math.max(0, n.q) / gq : Infinity;
+        };
+        // DIE DICKE AN DER FRONT (C8): die Stirn einer Fließgrenzen-Schmelze steht im Profil h(x) = √(2τx/(ρg)) hinter der Front
+        // (Hulme 1974, gelaende-core `hulmeHoehe`: 0,28 m bei 0,45 m) bis zur Decke des Gusses — nie die gemalte Rampe des Rands,
+        // die eine 1-cm-Haut in 15 s durchkühlen ließ und den jungen Zeh dunkel zeigte (das Byte trägt die Dicke, `LAVA.dicke` = 255)
+        const dickeByte = (sM) => Math.max(1, Math.round(Math.min(1, G.hulmeHoehe(sM) / G.LAVA.dicke) * 255));
+        const hautAlter = (n, sM) => {
+            const a = G.lavaHautAlter(n.asche, sM);
             const riss = G.lavaHautAlterHaelt(a, n.asche);
             if (riss) this._bruchMelden(`LAVA: ${riss} · Täter: gelaende-core.js (lavaHautAlter)`, new Error("haut"));
             return Math.min(n.asche, a < 120 ? Math.round(a) : Math.round(a / 10) * 10);
@@ -678,7 +685,8 @@ class AnazhRealm_siedlung_wege {
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
-            const T = d > 0 ? haut(d, n, hautAlter(n, x, z)) : 0;
+            const sM = d > 0 ? hinterFront(n, x, z) : 0;
+            const T = d > 0 ? haut(dickeByte(sM), n, hautAlter(n, sM)) : 0;
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
             const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
             // DER NERV DES GRUNDS (B13a, still bis zum Bruch): über 0 °C trägt das Byte die Wärme, sonst läge Schnee auf der Haut
