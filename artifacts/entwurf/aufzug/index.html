@@ -246,6 +246,7 @@ function label(text,hex,scale){scale=scale||0.42;
 // 1 · DIE LEHREN — Soll-Auslegung, die urteilt
 //   Jede Lehre: misst aus P, vergleicht mit Toleranzband, gibt Zustand.
 // ════════════════════════════════════════════════════════════════════
+// KERN-ANFANG — die reinen Gesetze des Aufzugs (ohne DOM, ohne THREE; `entwurf einbau aufzug` zieht sie): PARAMETER · derive · build · lehren
 // ─KERN·BEGINN─  (DOM-frei · der Prüfstand pruefstand_aufzug.mjs lädt diesen Block wörtlich)
 // ATMUNGS-Konstanten: EINE Quelle für Geometrie UND Lehre (Gesetz-Fusion — kein Auseinanderlaufen mehr)
 const VENTK={sRows:2,sH:0.005,sCap:2.2,rH:0.006,tuerSpalt:0.005,fanR:0.075,gitN:3,gitH:0.006,gitL:0.078,glasGit:[0.30,0.09]};
@@ -511,13 +512,58 @@ const PARAMS=[
   {id:'aufhaengung',lab:'Aufhängung 1:1 / 2:1',min:1,max:2,step:1,grp:'AUFHÄNGUNG · FÜHRUNG',law:'2:1: Flaschenrollen an Kabine & GGW — halbe Seilkraft, doppelte Scheibendrehzahl'},
   {id:'schienen',lab:'Führungsschienen',min:2,max:4,step:2,grp:'AUFHÄNGUNG · FÜHRUNG',law:'4 Schienen tragen das Auffahr-Kippmoment → Lehre EXZENTRIZITÄT'},
 ];
+// AUSBAU — die Wahlen der Ausstattung (die Seite baut ihre Knöpfe daraus, PARAMETER ihre Bereiche)
+const AUSBAU=[
+  ['wand','WAND — PANEELE',[['geschliffen','Geschliffen'],['leinen','Leinen'],['pulver','Pulver'],['laminat','Laminat'],['glas','Glas']]],
+  ['boden','BODEN',[['feinstein','Feinstein'],['parkett','Parkett'],['stein','Stein'],['riffel','Riffel'],['gummi','Gummi']]],
+  ['decke','DECKE — LICHT',[['spots','Spots'],['voute','Voute'],['linie','Lichtlinie'],['raster','Raster'],['licht','Lichtdecke'],['himmel','Himmel']]],
+  ['spiegel','SPIEGEL',[['kein','Kein'],['band','Band'],['halb','Halb'],['ganz','Ganz']]],
+  ['tragmittel','TRAGMITTEL — AUFHÄNGUNG',[['stahl','Stahlseil'],['riemen','Flachriemen'],['aramid','Aramid']]],
+];
+// PARAMETER — Name, Bereich mit Quelle (das Gesetz des Reglers), Wert der Szene; die Wahlen tragen ihre Liste als Bereich
+const PARAMETER=[
+  ...PARAMS.map(q=>({name:q.id,wert:P[q.id],bereich:[q.min,q.max],quelle:q.law,haengt:q.grp})),
+  ...AUSBAU.map(([id,lab,w])=>({name:id,wert:P[id],bereich:w.map(x=>x[0]),quelle:lab,haengt:'AUSBAU'})),
+  {name:'griff',wert:P.griff,bereich:['edel','brass','steel'],quelle:'Handlauf-Werkstoff der Kultur',haengt:'AUSBAU'},
+  {name:'kultur',wert:P.kultur,bereich:Object.keys(CULTURES),quelle:'Kultur = Preset der fünf Ausbau-Wahlen',haengt:'AUSBAU'},
+  {name:'ggwLage',wert:P.ggwLage,bereich:['hinten','seitlich'],quelle:'Gegengewicht hinter oder neben der Kabine (Lehre luft)',haengt:'AUFHÄNGUNG · FÜHRUNG'},
+  {name:'durchlader',wert:P.durchlader,bereich:[false,true],quelle:'Portale vorn und hinten: die Rückwand des Schachts wird Türwand',haengt:'SCHACHT'},
+  {name:'schachtStil',wert:P.schachtStil,bereich:['beton','glas'],quelle:'Werkstoff der Schachtwände (Panorama: Glas)',haengt:'SCHACHT'},
+  {name:'panelHex',wert:P.panelHex,bereich:[0,0xffffff],quelle:'Farbe der Tableau-Paneele (sRGB)',haengt:'KABINE'},
+];
+// BUILD — die Gestalt des Schachtturms in Schichten vom Gerüst zur Haut: grube · schacht (Wände) · front (Türwand um die Portale, beim
+// Durchlader auch hinten) · lobby (Platte, Rückwand) · stele (Ruftableau) · zarge (Zargen, Sturz, Schwelle). Je Schicht ein Float64Array
+// von Quadern [cx,cy,cz, hx,hy,hz] (Mitte, halbe Kanten in m) — die Seite zeichnet aus genau diesen Zahlen (Bq). Unter naehe 0,3 fallen
+// Stelen und Zargen: aus der Ferne liest sich das Portal als Lücke im Band der Frontwand.
+function build(p,naehe=1){const D=derive(p),wt=0.14,sb=p.schachtB,st=p.schachtT,Ht=D.Ht,gb=p.grube,tE=D.tEff,tH=D.tH,n=p.etagen;
+  const S={grube:[],schacht:[],front:[],lobby:[],stele:[],zarge:[]},q=(a,...v)=>{a.push(...v);};
+  q(S.grube,0,-gb-0.10,0,sb/2+wt+0.02,0.10,st/2+wt+0.02);                                    // Grubenboden
+  const cy=(Ht-gb)/2,hy=(Ht+gb)/2;
+  q(S.schacht,-(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);q(S.schacht,(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);  // Wand links · rechts
+  if(!D.durch)q(S.schacht,0,cy,-(st/2+wt/2),sb/2,hy,wt/2);                                     // Wand hinten (geschlossen)
+  const zF=st/2+wt/2,ws=sb/2-(tE/2+0.10);
+  for(const s of(D.durch?[1,-1]:[1])){const f=(cx,cy2,hw,hh)=>q(S.front,cx,cy2,s*zF,hw,hh,wt/2);
+    f(0,(-gb)/2,sb/2,gb/2);                                                                    // unter EG
+    for(let i=0;i<n;i++){const y=D.floors[i],yA=y+tH+0.10,yB=(i<n-1)?D.floors[i+1]:Ht;
+      if(yB-yA>0.02)f(0,(yA+yB)/2,sb/2,(yB-yA)/2);                                            // Band über dem Portal
+      if(ws>0.02){f(-(tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);f((tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);}}}
+  for(let i=0;i<n;i++){const y=D.floors[i],wh=(i<n-1)?(p.geschossH-0.10)/2:1.35;
+    q(S.lobby,0,y-0.09,st/2+wt+1.30,sb/2+1.5,0.09,1.30);q(S.lobby,0,y+wh,st/2+wt+2.64,sb/2+1.5,wh,0.04);  // Platte · Rückwand
+    if(naehe>=0.3)q(S.stele,tE/2+0.55,y+0.55,st/2+wt+0.30,0.05,0.55,0.05);
+    if(naehe>=0.3)for(const sd of(D.durch?[1,-1]:[1])){const zf=sd*(st/2+0.02);
+      q(S.zarge,-(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06);q(S.zarge,(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06);
+      q(S.zarge,0,y+tH+0.05,zf,tE/2+0.10,0.05,0.06);q(S.zarge,0,y-0.012,sd*(st/2-0.02),tE/2+0.15,0.012,0.09);}}
+  const G={};for(const k in S)G[k]=new Float64Array(S[k]);return G;}
+// LEHREN — je Lehre Name, Soll (das Band), Ist, ok (pass), Stufe (pass · warn · fail)
+function lehren(p){return evalLehren(p).map(({L,v,st})=>({name:L.id,soll:L.band,ist:v,ok:st==='pass',stufe:st}));}
+// KERN-ENDE
 
 // ── Ebenen ──
 const show={frame:false,joints:false,cal:true,pkg:false,seile:true,haut:true,neg:false,luft:false};
 const LREG={frame:[],joints:[],cal:[],pkg:[],seile:[],haut:[],neg:[],luft:[]};
 function reg(key,obj){LREG[key].push(obj);return obj;}
 const gRoot=new THREE.Group();scene.add(gRoot);
-let gKab=null,gGgw=null,DER=derive(P);
+let gKab=null,gGgw=null,DER=derive(P),GEST=build(P);
 let carDoors=null,landDoors=[],ROPES={list:[],kab:[],ggw:[]},SPIN=[],INDIC=null,wallMeshes=[],AMPELN=[],FANS=[],LOCKS=[],LUFTQ=null,KABEL=null,KOMPQ=[];
 let schachtSolid=false;
 
@@ -531,60 +577,42 @@ function clearGroup(g){for(let i=g.children.length-1;i>=0;i--){const c=g.childre
 // ════════════════════════════════════════════════════════════════════
 // 2 · DER RAHMEN — Skelett aus Schienen, Jochen, Portalen
 // ════════════════════════════════════════════════════════════════════
+// der Quader k einer Schicht von build(P) als Körper — die Seite zeichnet Grund, Schacht, Lobbys und Portale nur aus diesen Zahlen
+function Bq(a,k,m){return B(a[k],a[k+1],a[k+2],a[k+3],a[k+4],a[k+5],m);}
 function buildGrund(D){
-  const wt=0.14,hx=P.schachtB/2+wt+0.02,hz=P.schachtT/2+wt+0.02;
+  const hx=GEST.grube[3],hz=GEST.grube[5];
   const sh=new THREE.Shape();sh.moveTo(-30,-30);sh.lineTo(30,-30);sh.lineTo(30,30);sh.lineTo(-30,30);sh.lineTo(-30,-30);
   const hole=new THREE.Path();hole.moveTo(-hx,-hz);hole.lineTo(-hx,hz);hole.lineTo(hx,hz);hole.lineTo(hx,-hz);hole.lineTo(-hx,-hz);
   sh.holes.push(hole);
   const gm=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0x0a0f15,roughness:0.55,metalness:0.4,envMapIntensity:1.2}));
   gm.rotation.x=-Math.PI/2;gm.receiveShadow=true;gRoot.add(gm);
   const grid=new THREE.GridHelper(60,60,0x1c3340,0x0f1820);grid.position.y=0.002;grid.material.opacity=0.35;grid.material.transparent=true;gRoot.add(grid);
-  gRoot.add(B(0,-P.grube-0.10,0,hx,0.10,hz,M.beton));                            // Grubenboden
+  gRoot.add(Bq(GEST.grube,0,M.beton));                                           // Grubenboden
 }
-function buildSchacht(D){const wt=0.14,sb=P.schachtB,st=P.schachtT,Ht=D.Ht,gb=P.grube;
-  const wm=(P.schachtStil==='glas')?M.glasS:M.schacht;
-  const cy=(Ht-gb)/2,hy=(Ht+gb)/2;wallMeshes=[];
-  wallMeshes.push(reg('haut',B(-(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt,wm)));           // Wand links
-  wallMeshes.push(reg('haut',B( (sb/2+wt/2),cy,0,wt/2,hy,st/2+wt,wm)));           // Wand rechts
-  if(!D.durch)wallMeshes.push(reg('haut',B(0,cy,-(st/2+wt/2),sb/2,hy,wt/2,wm)));  // Wand hinten (geschlossen)
+function buildSchacht(D){const W=GEST.schacht,F=GEST.front;
+  const wm=(P.schachtStil==='glas')?M.glasS:M.schacht;wallMeshes=[];
+  for(let k=0;k<W.length;k+=6)wallMeshes.push(reg('haut',Bq(W,k,wm)));          // Wand links · rechts · hinten (geschlossen)
   for(const w of wallMeshes){w.castShadow=false;gRoot.add(w);}
-  // Frontwand (Türwand) — segmentiert um die Portale, immer Beton (Gebäudekern)
-  const zF=st/2+wt/2,tE=D.tEff,tH=D.tH;
-  const front=(cx,cy2,hw,hh)=>{const m=reg('haut',B(cx,cy2,zF,hw,hh,wt/2,M.schacht));m.castShadow=false;gRoot.add(m);};
-  front(0,(-gb)/2,sb/2,gb/2);                                                     // unter EG
-  for(let i=0;i<P.etagen;i++){const y=D.floors[i];
-    const yA=y+tH+0.10,yB=(i<P.etagen-1)?D.floors[i+1]:Ht;
-    if(yB-yA>0.02)front(0,(yA+yB)/2,sb/2,(yB-yA)/2);                              // Band über dem Portal
-    const ws=sb/2-(tE/2+0.10);
-    if(ws>0.02){front(-(tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);front((tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);}
-  }
-  if(D.durch){const back=(cx,cy2,hw,hh)=>{const m=reg('haut',B(cx,cy2,-zF,hw,hh,wt/2,M.schacht));m.castShadow=false;gRoot.add(m);};
-    back(0,(-gb)/2,sb/2,gb/2);
-    for(let i=0;i<P.etagen;i++){const y=D.floors[i];
-      const yA=y+tH+0.10,yB=(i<P.etagen-1)?D.floors[i+1]:Ht;
-      if(yB-yA>0.02)back(0,(yA+yB)/2,sb/2,(yB-yA)/2);
-      const ws=sb/2-(tE/2+0.10);
-      if(ws>0.02){back(-(tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);back((tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);}}}
+  // Frontwand (Türwand) — segmentiert um die Portale, immer Beton (Gebäudekern); beim Durchlader dieselbe hinten
+  for(let k=0;k<F.length;k+=6){const m=reg('haut',Bq(F,k,M.schacht));m.castShadow=false;gRoot.add(m);}
 }
-function buildLobbys(D){const wt=0.14,sb=P.schachtB,st=P.schachtT,tE=D.tEff;
+function buildLobbys(D){const wt=0.14,sb=P.schachtB,st=P.schachtT,tE=D.tEff,L=GEST.lobby,S=GEST.stele;
   for(let i=0;i<P.etagen;i++){const y=D.floors[i];
-    const slab=reg('haut',B(0,y-0.09,st/2+wt+1.30,sb/2+1.5,0.09,1.30,M.beton));slab.receiveShadow=true;gRoot.add(slab);
-    const wh=(i<P.etagen-1)?(P.geschossH-0.10)/2:1.35;
-    gRoot.add(reg('haut',B(0,y+wh,st/2+wt+2.64,sb/2+1.5,wh,0.04,M.betonH)));      // Lobby-Rückwand
+    const slab=reg('haut',Bq(L,i*12,M.beton));slab.receiveShadow=true;gRoot.add(slab);
+    gRoot.add(reg('haut',Bq(L,i*12+6,M.betonH)));                                // Lobby-Rückwand
     const big=label(i===0?'EG':String(i),'#6fd0e8',1.0);big.position.set(-(sb/2)*0.55-0.4,y+1.60,st/2+wt+2.58);gRoot.add(reg('haut',big));
-    gRoot.add(reg('haut',B(tE/2+0.55,y+0.55,st/2+wt+0.30,0.05,0.55,0.05,M.edel))); // Ruftableau-Stele
+    gRoot.add(reg('haut',Bq(S,i*6,M.edel)));                                      // Ruftableau-Stele
     gRoot.add(reg('haut',dot([tE/2+0.55,y+1.00,st/2+wt+0.33],M.lichtK,0.016)));
     gRoot.add(reg('haut',dot([tE/2+0.55,y+1.08,st/2+wt+0.33],M.lichtK,0.016)));
     const sm=label(i===0?'EG':String(i),'#cdd8e2',0.30);sm.position.set(-(tE/2+0.36),y+2.30,st/2+wt+0.04);gRoot.add(reg('haut',sm));
   }
 }
-function buildLanding(D){const st=P.schachtT,tE=D.tEff,tH=D.tH;landDoors=[];AMPELN=[];
+function buildLanding(D){const st=P.schachtT,tE=D.tEff,tH=D.tH,Z=GEST.zarge;let c=0;landDoors=[];AMPELN=[];
   for(let i=0;i<P.etagen;i++){const y=D.floors[i];
-    for(const sd of(D.durch?[1,-1]:[1])){const zf=sd*(st/2+0.02),zp=sd*(st/2-0.045);
-      gRoot.add(reg('haut',B(-(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06,M.edel)));       // Zargen
-      gRoot.add(reg('haut',B( (tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06,M.edel)));
-      gRoot.add(reg('haut',B(0,y+tH+0.05,zf,tE/2+0.10,0.05,0.06,M.edel)));                    // Sturz
-      gRoot.add(reg('haut',B(0,y-0.012,sd*(st/2-0.02),tE/2+0.15,0.012,0.09,M.alu)));           // Schwelle
+    for(const sd of(D.durch?[1,-1]:[1])){const zp=sd*(st/2-0.045);
+      gRoot.add(reg('haut',Bq(Z,c,M.edel)));gRoot.add(reg('haut',Bq(Z,c+6,M.edel)));             // Zargen
+      gRoot.add(reg('haut',Bq(Z,c+12,M.edel)));                                                  // Sturz
+      gRoot.add(reg('haut',Bq(Z,c+18,M.alu)));c+=24;                                              // Schwelle
       const pw=tE/2+0.02;
       const L=reg('haut',B(-tE/4,y+tH/2,zp,pw/2,tH/2,0.017,M.edel));gRoot.add(L);
       const Rp=reg('haut',B( tE/4,y+tH/2,zp,pw/2,tH/2,0.017,M.edel));gRoot.add(Rp);
@@ -1198,7 +1226,7 @@ function rebuild(){
   clearGroup(gRoot);
   for(const k in LREG)LREG[k].length=0;
   carDoors=null;landDoors=[];INDIC=null;FANS=[];LOCKS=[];LUFTQ=null;KABEL=null;KOMPQ=[];
-  DER=derive(P);
+  DER=derive(P);GEST=build(P);
   lift.y=Math.max(0,Math.min(lift.y,DER.H));
   if(lift.state!=='fahre'){const nf=Math.round(lift.y/P.geschossH);lift.y=Math.min(DER.H,Math.max(0,nf*P.geschossH));lift.target=lift.y;}
   gKab=new THREE.Group();gRoot.add(gKab);
@@ -1373,14 +1401,7 @@ for(const cn in CULTURES){const b=document.createElement('button');b.className='
   if(cn===P.kultur)b.classList.add('on');
   b.onclick=()=>{applyKultur(cn);syncKultur();syncAusbau();rebuild();};cdiv.appendChild(b);}
 function syncKultur(){const m=kulturMatch();[...cdiv.querySelectorAll('button')].forEach(c=>c.classList.toggle('on',c.textContent===m));}
-// AUSBAU — Wand · Boden · Decke · Spiegel: unabhängig wählbar, jede Wahl fällt unter die Lehren
-const AUSBAU=[
-  ['wand','WAND — PANEELE',[['geschliffen','Geschliffen'],['leinen','Leinen'],['pulver','Pulver'],['laminat','Laminat'],['glas','Glas']]],
-  ['boden','BODEN',[['feinstein','Feinstein'],['parkett','Parkett'],['stein','Stein'],['riffel','Riffel'],['gummi','Gummi']]],
-  ['decke','DECKE — LICHT',[['spots','Spots'],['voute','Voute'],['linie','Lichtlinie'],['raster','Raster'],['licht','Lichtdecke'],['himmel','Himmel']]],
-  ['spiegel','SPIEGEL',[['kein','Kein'],['band','Band'],['halb','Halb'],['ganz','Ganz']]],
-  ['tragmittel','TRAGMITTEL — AUFHÄNGUNG',[['stahl','Stahlseil'],['riemen','Flachriemen'],['aramid','Aramid']]],
-];
+// AUSBAU (die Wahlen stehen im Kern, PARAMETER liest sie) — Wand · Boden · Decke · Spiegel: unabhängig wählbar, jede Wahl fällt unter die Lehren
 const adiv=document.createElement('div');
 const _sdivRef=document.getElementById('sliders');_sdivRef.parentNode.insertBefore(adiv,_sdivRef);
 const ausbauBtns={};
