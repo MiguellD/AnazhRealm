@@ -528,7 +528,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // (werkzeug2 A55) DIE KARTE FÜLLT SICH: „auto“ oder eine leere Karte der Welt → Referenz (das Foto des I) · vorher (`vorherFest`) ·
             // nachher (das jüngste LEBENDE Bild im Abnahme-Buch des Machers — ein schwarzes füllt als kein Bild, nie als Beleg); der Macher
             // tippt nur, was nur er weiß — ein getipptes Bild bleibt
-            const karteN = B === "A" ? S.karteBilder(S.briefSicht(briefDesRufers(autor))) : 0;
+            // (platz3 A62, FUND f585098556) ein Kopf ohne Buch der Welt hat kein Bild der Welt zu zeigen (schritt.cjs `briefAmKopf`)
+            const karteN = B === "A" ? S.karteBilder(S.briefSicht(S.briefAmKopf(briefDesRufers(autor), require("./lib/mappe.cjs").kopfDateien(root)))) : 0; // prettier-ignore
             if (B === "A" && blatt && typeof blatt === "object") {
                 const fs = require("fs"), path = require("path"), M = require("./lib/mappe.cjs"); // prettier-ignore
                 const sp = S.spiegelLies(root, autor);
@@ -663,7 +664,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const nerv = await nervLos;
         nervDrucken(nerv);
         rufGlied("Nerv", `gelesen in ${(nerv.ms / 1000).toFixed(1)} s neben dem Griff`);
-        const brief = briefDesRufers(autor);
+        const brief = S.briefAmKopf(briefDesRufers(autor), require("./lib/mappe.cjs").kopfDateien(root)); // (platz3 A62) die Tür rechnet die Karte aus dem Brief
         rufGlied("Brief");
         // (platz5 A35) HEIM STUMM: schweigt die Tür, weil hinter ihrem Raum kein Wächter steht, schreibt der Rufer das Blatt mit DERSELBEN
         // Funktion der Tür (`schrittFort`, dasselbe Ereignis wie werkbank-starte.cjs /schritt) in den Spiegel seines Baums — laut, nie still
@@ -827,7 +828,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "paar" && SELBST) {
         const P = require("./lib/tuer-wege.cjs").paarSelbsttest();
         console.log(`PAAR 11.12. 17:10–17:40 nachgespielt: verlorene Nachher ohne Pacht ${P.ohne.verloren} → mit Pacht ${P.mit.verloren} · Wartezeit eines Paars im Mittel ${P.ohne.wartenMittelS.toFixed(1)} → ${P.mit.wartenMittelS.toFixed(1)} s (längster Akt ${P.ohne.wartenMaxS} → ${P.mit.wartenMaxS} s, längster Leser mit Pacht ${P.mit.lesenMaxS} s) · NERV gliedHaelt: Mutante ${P.mutante.nerv}, mit Pacht ${P.mit.nerv}`); // prettier-ignore
-        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 90 s ein, die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt; (A60) der Leser (bild, blick, schirm, Lese-eval) geht durch die fremde Pacht und vor den Tausch, Schreiber und Schau warten, die Tür selbst bleibt vorn; das Buch nennt „Reihe X s · Halter <Macher> <Akt>“, der Nerv reiheHaelt feuert am Leser hinter der Pacht; (A60) die Schussfrist des Bilds gilt an jeder Welt und endet vor der Frist des Halters (Rest − 12 s), der Nerv bildFristHaelt feuert am Bild über Frist + Reserve; (B3d) die Schau stellt nur (ihr Plateau ist die Ankunft), ihr getragener Schuss wartet keine zweite Ruhe, der Nerv schauHaelt feuert an der Schau über 10 s mit dem längsten Glied"); // prettier-ignore
+        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 90 s ein, die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt; (A60) der Leser (bild, schirm, Lese-eval und der Blick, wie er an der Tür ankommt: eval blick-spieler; ein schreibendes eval und ein Weg /blick, den es nicht gibt, warten) geht durch die fremde Pacht und vor den Tausch, Schreiber und Schau warten, die Tür selbst bleibt vorn; das Buch nennt „Reihe X s · Halter <Macher> <Akt>“, der Nerv reiheHaelt feuert am Leser hinter der Pacht; (A60) die Schussfrist des Bilds gilt an jeder Welt und endet vor der Frist des Halters (Rest − 12 s), der Nerv bildFristHaelt feuert am Bild über Frist + Reserve; (B3d) die Schau stellt nur (ihr Plateau ist die Ankunft), ihr getragener Schuss wartet keine zweite Ruhe, der Nerv schauHaelt feuert an der Schau über 10 s mit dem längsten Glied"); // prettier-ignore
     }
     if (cmd === "paar") {
         const o = await rufe("/paar", { zu: argv[1] === "zu" });
@@ -1305,7 +1306,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             console.log(`ZUG GANZ (A23): vier Fälle des 9.12. — Mutanten ROT: ${mGanz.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             // DER KALTE ZUG VOR DER TÜR UND DER CODE DER TÜR (ankunft2, A23 Lauf 2): der Fall 18:56, der Nerv, `/akt` tuer.linie
             f.push(...zugKaltSelbsttest().map((x) => "KALT VOR DER TÜR: " + x));
-            const mKalt = ["alt", "blind", "gehalten"].map((m) => [m, zugKaltSelbsttest(m).length]);
+            const mKalt = ["alt", "blind", "gehalten", "fremd"].map((m) => [m, zugKaltSelbsttest(m).length]);
             for (const [m, n] of mKalt) if (!n) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`);
             console.log(`KALT VOR DER TÜR (A23): der Fall 18:56, Nerv, Code der Tür — Mutanten ROT: ${mKalt.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             // DAS GLIED VOR DER TÜR (platz7, A23 Lauf 3): der Fall 17:10, das genommene Glied, der Nerv, echte Köpfe und die Gegenprobe der Linie

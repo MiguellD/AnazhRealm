@@ -635,7 +635,11 @@ function bildFristHaelt(a, dauerMs) {
     const grenze = a.frist.schussMs + BILD_FRIST_BAND.reserveMs;
     return dauerMs > grenze ? `NERV bildFristHaelt: Akt ${a.nr || "?"} (${a.autor} · ${a.weg}) hielt ${(dauerMs / 1000).toFixed(1)} s, die Frist des Schusses war ${(a.frist.schussMs / 1000).toFixed(1)} s (Grenze ${(grenze / 1000).toFixed(1)} s, Gray & Cheriton 1989: die Frist endet vor dem Recht der Tür) — eine zweite Uhr hielt den Schuss · Täter scripts/lib/ausgabe-aufnahme.cjs erstRuhe (bildFrist, scripts/lib/tuer-wege.cjs)` : null; // prettier-ignore
 }
-const gliedLiest = (a) => !!a && (/^\/(bild|blick|schirm)$/.test(a.weg || "") || (a.weg === "/eval" && a.art === "liest"));
+// DER LESER DER PACHT (A60): was an der Tür wirklich ankommt — `/bild`, `/schirm`, das Lese-eval und der Blick, der als `/eval` mit dem Namen
+// `blick-spieler` kommt (werkbank-blick-befehl.cjs rufe, Akt-Zeile „eval blick-spieler“; seine Uhr geht vor der Antwort zurück); einen Weg
+// `/blick` gibt es an der Tür nicht — Gray & Cheriton 1989: die Pacht (10 s) hält nur Schreiber, Leser lesen ohne Warten
+const LESE_EVAL = /^eval blick-spieler\b/;
+const gliedLiest = (a) => !!a && (/^\/(bild|schirm)$/.test(a.weg || "") || (a.weg === "/eval" && (a.art === "liest" || LESE_EVAL.test(a.was || ""))));
 // die Wahl des Nächsten: die Tür selbst vorn, dann der erste Leser (er hält die Tür Sekunden, kürzester Akt zuerst), offen dann nur der
 // Halter, sonst die Reihe wie bisher (`wahl` = tuerWahl); -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
 function gliedWahl(reihe, letzter, glied, jetzt, wahl) {
@@ -648,15 +652,21 @@ function gliedWahl(reihe, letzter, glied, jetzt, wahl) {
 }
 // DAS BUCH DER REIHE (A60, reine Funktion): jeder Wartende bucht die Zeit seit seiner letzten Buchung auf den, der ihn hielt — den Halter
 // der Tür („<Macher> <Akt>“), sonst die fremde Pacht („<Macher> Paar“), sonst die Tür selbst; gerufen, bevor Halter oder Pacht wechseln
+// (A60) die Pacht endet an `glied.bis` ohne Ereignis — die Uhr der Reihe weckt sie danach (werkbank-starte.cjs tuerGliedUhr): die Spanne
+// bis `bis` gehört dem Paar, nur der Rest der Tür (vorher buchte das Erwachen die ganze Wartezeit hinter dem Paar auf „Tür“, 69,0 s)
 function reiheBuchen(reihe, halter, glied, jetzt) {
-    const paar = gliedOffen(glied, jetzt) ? glied.autor : null;
+    const paar = glied && glied.autor && !halter ? glied : null;
+    const buche = (a, grund, ms) => ms > 0 && ((a.halterMs = a.halterMs || {}), (a.halterMs[grund] = (a.halterMs[grund] || 0) + ms));
     for (const a of reihe) {
         const von = a.gebucht || a.ankunft || jetzt;
         a.gebucht = jetzt;
         if (jetzt <= von) continue;
-        const grund = halter ? `${halter.autor} ${String(halter.weg || "/?").slice(1)}` : paar && paar !== a.autor ? `${paar} Paar` : "Tür";
-        a.halterMs = a.halterMs || {};
-        a.halterMs[grund] = (a.halterMs[grund] || 0) + (jetzt - von);
+        if (halter) buche(a, `${halter.autor} ${String(halter.weg || "/?").slice(1)}`, jetzt - von);
+        else if (paar && paar.autor !== a.autor && paar.bis > von) {
+            const bis = Math.min(jetzt, paar.bis);
+            buche(a, `${paar.autor} Paar`, bis - von);
+            buche(a, "Tür", jetzt - bis);
+        } else buche(a, "Tür", jetzt - von);
     }
 }
 // die Zeile jeder Antwort: „Reihe X s · Halter <Macher> <Akt>“ — der größte Posten des Buchs, „frei“ ohne Wartezeit
@@ -694,7 +704,7 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
     const lauf = [], reihe = [], weiter = macher.map((m) => ({ m, i: 0, kommt: m.abS })); // prettier-ignore
     let t = 0, glied = null, letzter = null, nerv = 0; // prettier-ignore
     for (let schritt = 0; schritt < 999; schritt++) {
-        for (const w of weiter) if (w.kommt != null && w.kommt <= t) reihe.push({ autor: w.m.autor, weg: w.m.akte[w.i][0], s: w.m.akte[w.i][1], zurueck: w.m.akte[w.i][2] === "zurueck", ankunft: w.kommt, w }), (w.kommt = null); // prettier-ignore
+        for (const w of weiter) if (w.kommt != null && w.kommt <= t) reihe.push({ autor: w.m.autor, weg: w.m.akte[w.i][0].split(" ")[0], was: w.m.akte[w.i][0].slice(1), s: w.m.akte[w.i][1], zurueck: w.m.akte[w.i][2] === "zurueck", ankunft: w.kommt, w }), (w.kommt = null); // prettier-ignore
         const jetzt = t * 1000;
         const i = !mitPacht || wahlMutante ? (reihe.length ? wahl(reihe, letzter) : -1) : gliedWahl(reihe, letzter, glied, jetzt, wahl);
         if (i < 0) {
@@ -705,7 +715,7 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
         }
         const a = reihe.splice(i, 1)[0];
         if (mitPacht && gliedHaelt(glied, a, jetzt)) nerv++;
-        lauf.push({ autor: a.autor, weg: a.weg, von: t, bis: t + a.s, warten: t - a.ankunft });
+        lauf.push({ autor: a.autor, weg: a.weg, was: a.was, von: t, bis: t + a.s, warten: t - a.ankunft });
         t += a.s;
         letzter = a.autor;
         if (mitPacht) glied = gliedNach(glied, a, t * 1000);
@@ -718,16 +728,17 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
         const eigen = lauf.filter((x) => x.autor === m.autor);
         eigen.forEach((x, n) => {
             if (!gliedAendert(x)) return;
-            const bild = eigen.slice(n + 1).find((y) => /^\/(bild|blick)/.test(y.weg));
+            const bild = eigen.slice(n + 1).find((y) => y.weg !== "/schirm" && gliedLiest(y));
             if (bild && lauf.some((y) => y.autor !== m.autor && gliedAendert(y) && y.von >= x.bis && y.von < bild.von)) verloren++;
         });
     }
     const paarWarten = macher.map((m) => lauf.filter((x) => x.autor === m.autor).reduce((s, x) => s + x.warten, 0));
     return { verloren, nerv, wartenMittelS: paarWarten.reduce((s, x) => s + x, 0) / paarWarten.length, wartenMaxS: Math.max(...lauf.map((x) => x.warten)), lesenMaxS: Math.max(0, ...lauf.filter(gliedLiest).map((x) => x.warten)), dauerS: t }; // prettier-ignore
 }
-// 11.12. 17:10–17:40: werkzeug1 C76 (Tausch, Blick), platz9 B1d (Sprung, Bild), platz6 B17 (Tausch planet-core.js, Kaltaufbau, Bild)
+// 11.12. 17:10–17:40: werkzeug1 C76 (Tausch, Blick), platz9 B1d (Sprung, Bild), platz6 B17 (Tausch planet-core.js, Kaltaufbau, Bild);
+// der Blick steht, wie er an der Tür ankommt: `/eval blick-spieler`
 const PAAR_REIHE_1112 = Object.freeze([
-    { autor: "werkzeug1", abS: 0, akte: [["/bild", 4], ["/tausch", 8], ["/blick", 4], ["/tausch", 6, "zurueck"]] },
+    { autor: "werkzeug1", abS: 0, akte: [["/bild", 4], ["/tausch", 8], ["/eval blick-spieler", 4], ["/tausch", 6, "zurueck"]] },
     { autor: "platz9", abS: 6, akte: [["/bild", 4], ["/reise", 6], ["/bild", 4], ["/reise", 6], ["/bild", 4]] },
     { autor: "platz6", abS: 3, akte: [["/bild", 4], ["/tausch", 30], ["/bild", 13], ["/tausch", 8, "zurueck"]] },
 ]); // prettier-ignore
@@ -761,6 +772,14 @@ function paarSelbsttest() {
     if (gliedWahl([tausch], "x", g, 1000, w) !== -1) f.push("der fremde Schreiber trat in die offene Pacht");
     if (gliedWahl([{ autor: "platz1", weg: "/schau" }], "x", g, 1000, w) !== -1) f.push("die Schau (ferne Reise) trat in die offene Pacht");
     if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", art: "liest" }], "x", null, 1000, w) !== 1) f.push("das Lese-eval wartete hinter einem Tausch");
+    // (A60) der Blick kommt als `/eval` mit `was` „eval blick-spieler“ (die Akt-Zeile der Tür): er geht durch die Pacht, ein anderes eval
+    // (Werk-Empfang, Code) und ein Weg `/blick`, den es an der Tür nicht gibt, warten; sein Nerv sieht ihn
+    const blick = { autor: "platz2", weg: "/eval", was: "eval blick-spieler", ankunft: 0 };
+    if (gliedWahl([tausch, blick], "x", g, 1000, w) !== 1) f.push("der Blick (eval blick-spieler) wartete hinter der fremden Pacht");
+    if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", was: "eval werk-empfang" }], "x", g, 1000, w) !== -1) f.push("ein schreibendes eval ging durch die Pacht");
+    if (gliedLiest({ autor: "platz2", weg: "/blick" })) f.push("ein Weg /blick, den es an der Tür nicht gibt, zählt als Leser");
+    if (!reiheHaelt({ ...blick, halterMs: { "platz7 Paar": 553300 } })) f.push("die Mutante (Blick hinter der Pacht, 553,3 s) und reiheHaelt schweigt");
+    if (gliedHaelt(g, { ...blick, nr: 2 }, 1000)) f.push("gliedHaelt feuerte am Blick");
     if (gliedWahl([{ autor: "werkbank", weg: "/heilen" }, bild], "x", g, 1000, w) !== 0) f.push("der Leser trat vor die Tür selbst");
     if (gliedHaelt(g, { ...bild, nr: 1 }, 1000)) f.push("gliedHaelt feuerte am Leser");
     // das Buch: 30 s fremder Tausch, dann 60 s Paar — der Halter ist das Paar, die Zeile nennt es
@@ -769,6 +788,10 @@ function paarSelbsttest() {
     reiheBuchen(wartend, null, { autor: "werkzeug2", seit: 0, bis: 999000 }, 90000);
     const zeile = reiheZeile(90000, wartend[0].halterMs);
     if (zeile !== "Reihe 90,0 s · Halter werkzeug2 Paar") f.push(`die Zeile der Reihe: „${zeile}“ (Soll „Reihe 90,0 s · Halter werkzeug2 Paar“)`);
+    // (A60) die Uhr weckt die Reihe 50 ms NACH dem Ende der Pacht (gemessen 13.12.: 69,0 s „Halter Tür“): die Spanne bis `bis` bucht das Paar
+    const spaet = [{ autor: "platz2leser", weg: "/schirm", ankunft: 1000 }];
+    reiheBuchen(spaet, null, { autor: "platz2", seit: 0, bis: 69000 }, 69100);
+    if (reiheZeile(68100, spaet[0].halterMs) !== "Reihe 68,1 s · Halter platz2 Paar" || spaet[0].halterMs["Tür"] !== 100) f.push(`das Erwachen nach der Pacht buchte „${reiheZeile(68100, spaet[0].halterMs)}“ (Soll „Reihe 68,1 s · Halter platz2 Paar“, Tür 100 ms)`); // prettier-ignore
     if (reiheZeile(40, {}) !== "Reihe 0,0 s · Halter frei") f.push(`ohne Warten: „${reiheZeile(40, {})}“`);
     // (A60) die Zeile am Rufer: der Akt mit Reihe nennt sie, der Akt mit Wirkung ohne Reihe feuert den Nerv, ein Lese-Weg ohne Akt schweigt
     if ((reiheAntwort({ akt: 7, wirkung: "w", reihe: "Reihe 0,0 s · Halter frei" }) || {}).zeile !== "TÜR Reihe 0,0 s · Halter frei" || !/^NERV reiheAntwort/.test((reiheAntwort({ akt: 7, wirkung: "w" }) || {}).nerv) || reiheAntwort({ ergebnis: 1 }) || reiheAntwort({ akt: 7 })) f.push("reiheAntwort: Zeile, Nerv oder Stille falsch"); // prettier-ignore

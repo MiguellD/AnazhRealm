@@ -403,8 +403,21 @@ async function buchWache() {
         // — dieselbe Quelle wie die Leiste oben, nie ein Augenblick der Bildzeit: werk11, der Kopf trug 208,8 ms bei 114 ms in der Leiste)
         // und ob ihre Folge rot steht (das rote Band der Folge an ihr)
         try {
-            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const L = typeof r._leistung === "function" ? r._leistung() : null, b = document.getElementById("kern-banner-saeule"); return { p95: L && Number.isFinite(L.p95) ? Math.round(L.p95) : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN", seite: ${RAUM_SEITE} };`, name: "werk-welt" })).ergebnis; // prettier-ignore
-            ort.welt = { p95: w && typeof w === "object" ? (w.p95 ?? null) : null, folge: w && typeof w === "object" ? (w.folge === "ROT" ? "ROT" : "GRÜN") : null, zustand: ort.zustand, glieder: ort.glieder }; // prettier-ignore
+            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const L = typeof r._leistung === "function" ? r._leistung() : null, b = document.getElementById("kern-banner-saeule"); return { p95: L && Number.isFinite(L.p95) ? Math.round(L.p95) : null, ms: L && Number.isFinite(L.ms) ? L.ms : null, tris: r.state.perfSense && Number.isFinite(r.state.perfSense.renderTris) ? Math.round(r.state.perfSense.renderTris) : null, ungenannt: L && Array.isArray(L.buecher) ? ((L.buecher.find((x) => x[0] === "browser:ungenannt") || [])[1] ?? 0) : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN", seite: ${RAUM_SEITE} };`, name: "werk-welt" })).ergebnis; // prettier-ignore
+            const wo = w && typeof w === "object" ? w : {};
+            ort.welt = { p95: wo.p95 ?? null, ms: wo.ms ?? null, tris: wo.tris ?? null, ungenannt: wo.ungenannt ?? null, folge: w && typeof w === "object" ? (w.folge === "ROT" ? "ROT" : "GRÜN") : null, zustand: ort.zustand, glieder: ort.glieder }; // prettier-ignore
+            // (platz3, A101) DIE LAST DES GERÄTS: Speicher und GPU-Last je Prozess, je RAM.wacheMs EINE Lesung im Hintergrund (ein PowerShell,
+            // ≈ 1 s, nie je Kopf) — sie reist als `last` im Stand; der Nerv der GPU-Last nennt den Täter, wenn die Welt hier über 50 ms braucht
+            const RH = require("./raum-halter.cjs");
+            if (!(Date.now() - (ort.lastUm || 0) < RH.RAM.wacheMs)) {
+                ort.lastUm = Date.now();
+                RH.ramLesen().then((r) => {
+                    ort.last = RH.ramKurz(r.bild);
+                    const nv = RH.gpuNerv(ort.welt, ort.last);
+                    if (nv && !ort.gpuNerv) sag(nv);
+                    ort.gpuNerv = nv;
+                }, () => {});
+            }
             // DER WÄCHTER PRÜFT, OB SEINE SEITE DEN RAUM HÄLT (fluss 24; Fund der GTX 5.12.: `anazh.werkstatt.raum` null, `state.werkstatt.buch`
             // fehlte, der Schöpfer sah keine Kacheln, und jeder Takt sagte „Stand gesendet“): je Abgleich das Urteil `raumUrteil` über die
             // Seite (ihr Sockel, ihr Wunsch im Profil) gegen die Teilnehmer, die der Dienst DIESEM Wächter nannte — fehlt sie, tritt der

@@ -344,21 +344,82 @@ function kaltVorab(texte, manifest) {
 // Vertrag `__seitenTausch` (`_seitenTeilTausch` lädt sie laut neu). Ein kalter Zug geht nur mit dem Wort des Rufers (`--kalt`).
 // Quelle: Erlang/OTP code:soft_purge/1 (2024) — false, solange ein Prozess alten Code fährt, 0 getötete Prozesse; erst code:purge/1 tötet.
 // → { kalt: [{ datei, grund }], fremd: [{ datei, grund }] }. Mutante „alt“: das Urteil bis A23 (kein Rufer sah den kalten Weg vor der Tür)
+// (A103) `dient` — eine solche Seite, deren Pfad ein Buch des Zugs außerhalb von worlds/ als Text nennt (`import(new URL("worlds/…"))`)
+// oder die eine dienende relativ importiert: sie ist der Bauer des Buchs, kein Griff der Seite tauscht sie, die Tür liefert sie aus der
+// Fracht (`dienUmschrift`). Mutante „fremd“: jede ungeladene Seite ist fremd (der Fall platz7 C294, OMEN 13.12.)
+// → { kalt: [{ datei, grund }], fremd: [{ datei, grund }], dient: [{ datei, grund }] }. Mutante „alt“: das Urteil bis A23
 function zugKaltUrteil({ dateien = [], texte = {}, manifest = [], naht = [], seite = [], teil = [] } = {}, mutante = null) {
     const kalt = [];
     const fremd = [];
-    if (mutante === "alt") return { kalt, fremd };
+    const dient = [];
+    if (mutante === "alt") return { kalt, fremd, dient };
+    const ungeladen = [];
     for (const d of dateien) {
         const t = texte[d];
         if (d === "cores.manifest.json") continue;
         if (naht.includes(d)) kalt.push({ datei: d, grund: "die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)" });
         else if (typeof t === "string" && kaltVorab({ [d]: t }, manifest)) kalt.push({ datei: d, grund: `${topLevelBindungen(t)} Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu` }); // prettier-ignore
         else if (/^worlds\//.test(d) && teil.some((re) => re.test(d))) {
-            if (!seite.includes(d)) fremd.push({ datei: d, grund: "die Welt-Seite lädt sie nicht — sie gehört dem Reiter ihres Studios (`studio <name> sieh`), nie dem Zug der Welt" }); // prettier-ignore
+            if (!seite.includes(d)) ungeladen.push(d);
             else if (typeof t === "string" && !t.includes("__seitenTausch")) kalt.push({ datei: d, grund: "eine Seite der Welt ohne den Vertrag des Tauschs (`__seitenTausch`) — sie lädt die Welt laut neu" }); // prettier-ignore
         }
     }
-    return { kalt, fremd };
+    const nennt = (x, d) => typeof texte[x] === "string" && [`"${d}"`, `'${d}'`, `\`${d}\``].some((q) => texte[x].includes(q));
+    const relativ = (x, d) => typeof texte[x] === "string" && path.posix.dirname(x) === path.posix.dirname(d) && new RegExp(`["']\\./${path.posix.basename(d).replace(/[.]/g, "\\.")}["']`).test(texte[x]); // prettier-ignore
+    const leser = new Map();
+    for (let neu = true; neu && mutante !== "fremd"; ) {
+        neu = false;
+        for (const d of ungeladen.filter((u) => !leser.has(u))) {
+            const x = dateien.find((y) => (!/^worlds\//.test(y) && nennt(y, d)) || (leser.has(y) && relativ(y, d)));
+            if (x) leser.set(d, x), (neu = true);
+        }
+    }
+    for (const d of ungeladen) {
+        if (leser.has(d)) dient.push({ datei: d, grund: `der Bauer von ${leser.get(d)} (es lädt ihn per Pfad) — die Tür liefert ihn aus der Fracht, kein Griff der Seite` }); // prettier-ignore
+        else fremd.push({ datei: d, grund: "die Welt-Seite lädt sie nicht und kein Buch des Zugs nennt ihren Pfad — sie gehört dem Reiter ihres Studios (`studio <name> sieh`), nie dem Zug der Welt" }); // prettier-ignore
+    }
+    return { kalt, fremd, dient };
+}
+// (A103) DIE NEUE ADRESSE DES BAUERS (rein; die Tür vor dem Griff der Seite): je Buch des Zugs außerhalb von worlds/ jeder Pfad eines
+// dienenden Bauers in Anführung → derselbe Pfad mit `?v=<blob8>`. Die Modul-Karte des Browsers hält je URL das ERSTE Ergebnis, auch den
+// Fehlschlag (HTML Standard, „fetch a single module script“: module map[url]); Vite tauscht darum mit `?t=<Zeit>` (PR 9773, 2022). Der
+// Seiten-Server wirft die Frage ab (`statikServer`), die Fracht antwortet. Mutante „ohne“: der alte Pfad — das zweite Laden liest das erste Modul
+function dienUmschrift(texte, blobs, mutante = null) {
+    const aus = { ...texte };
+    if (mutante === "ohne") return aus;
+    for (const [x, t] of Object.entries(texte || {})) {
+        if (/^worlds\//.test(x) || typeof t !== "string") continue;
+        let u = t;
+        for (const [d, b] of Object.entries(blobs || {})) for (const q of ['"', "'", "`"]) u = u.split(`${q}${d}${q}`).join(`${q}${d}?v=${String(b).slice(0, 8)}${q}`);
+        aus[x] = u;
+    }
+    return aus;
+}
+// (A103) DER BAUER, DER FEHLT (rein; der Rufer vor der Tür, Mutante des Briefs „nur die stamm-Datei“): ein Buch des Zugs nennt einen Pfad
+// unter worlds/, der Zug trägt ihn nicht, und der Baum trägt ihn anders als die Welt (`baum(p)`, `welt(p)` → Text oder null) — die Welt
+// fände den alten oder keinen Bauer („Failed to fetch dynamically imported module“). → [{ buch, bauer }]
+function dienFehlt({ dateien = [], texte = {}, baum = () => null, welt = () => null } = {}) {
+    const w = [];
+    for (const x of dateien) {
+        if (/^worlds\//.test(x) || typeof texte[x] !== "string") continue;
+        for (const m of texte[x].matchAll(/["'`](worlds\/[\w/.-]+\.m?js)["'`?]/g)) {
+            const p = m[1];
+            if (dateien.includes(p) || w.some((y) => y.bauer === p)) continue;
+            const b = baum(p);
+            if (b != null && b !== welt(p)) w.push({ buch: x, bauer: p });
+        }
+    }
+    return w;
+}
+// (A103) DER LESER DES BAUERS (rein; Wort des Koordinators: „auch der Tausch NUR der Bauer-Datei muss stehen“): die Modul-Karte des
+// Browsers hält je URL ein Ergebnis (HTML Standard, module map) — ein neuer Bauer kommt nur unter neuer Adresse an, und die Adresse
+// steht im Buch, das ihn lädt. Reist ein Bauer ohne sein Buch, reist das Buch mit (`buecher` = { pfad: text } der Bücher des Baums,
+// kein worlds/). Mutante „ohne“: kein Leser. → [{ buch, bauer }]
+function dienLeser(bauern = [], buecher = {}, mutante = null) {
+    if (mutante === "ohne") return [];
+    const w = [];
+    for (const p of bauern) for (const [x, t] of Object.entries(buecher)) if (!/^worlds\//.test(x) && ['"', "'", "`"].some((q) => t.includes(`${q}${p}${q}`))) w.push({ buch: x, bauer: p }); // prettier-ignore
+    return w;
 }
 const zugKaltText = (l) => l.map((x) => `${x.datei}: ${x.grund}`).join(" · ");
 // SAGT DIE SEITE ERST IM AKT „NEU LADEN“ (rein, beide Wege der Tür: `/tausch` mit Texten und der Zug am Kopf der Welt): mit dem Wort des
@@ -448,6 +509,22 @@ function zugKaltSelbsttest(mutante = null) {
     const K = zugKaltUrteil({ dateien: ["samen-core.js", TAUSCH_NAHT, "worlds/huelle/huelle.js", "cores.manifest.json"], texte: { "samen-core.js": "const A = 1;\nlet b;\n", [TAUSCH_NAHT]: "class Y {}\n", "worlds/huelle/huelle.js": "var h;\n" }, manifest: M, naht: [TAUSCH_NAHT], seite, teil }, mutante); // prettier-ignore
     if (K.kalt.map((x) => x.datei).join() !== `samen-core.js,${TAUSCH_NAHT},worlds/huelle/huelle.js` || K.fremd.length) f.push(`kalt vorhergesagt: [${K.kalt.map((x) => x.datei)}] — Soll samen-core.js (2 Bindungen), die Naht, die Seite ohne Vertrag`); // prettier-ignore
     if (!/2 Top-Level-Bindungen/.test(zugKaltText(K.kalt))) f.push(`der Grund des kalten Kerns: ${zugKaltText(K.kalt)}`);
+    // (A103) der Fall platz7 C294 (OMEN 13.12.): das Buch lädt seinen Bauer per Pfad, der Bauer importiert einen Bruder relativ — beide
+    // dienen, die Studio-Seite ohne Leser bleibt fremd; die Tür schreibt die Adresse im Buch um, nie im Bauer; der Rufer nennt den Bauer,
+    // der fehlt (die Mutante des Briefs „nur die stamm-Datei“), und schweigt, wenn Baum und Welt ihn gleich tragen oder der Zug ihn trägt
+    const KL = "stamm/kreatur-leben.js";
+    const BA = "worlds/tetrapoda/entwurf-zerfall.js";
+    const TB = { [KL]: `this._zerfallBauer = import(new URL("${BA}", document.baseURI).href);\n`, [BA]: 'import { z } from "./entwurf-zerfall-mass.js";\n', "worlds/tetrapoda/entwurf-zerfall-mass.js": "export const z = 1;\n", "worlds/fachwerk/fachwerk.js": "const F = 1;\n" }; // prettier-ignore
+    const D = zugKaltUrteil({ dateien: Object.keys(TB), texte: TB, manifest: M, naht: [TAUSCH_NAHT], seite, teil }, mutante);
+    if (D.dient.map((x) => x.datei).join() !== `${BA},worlds/tetrapoda/entwurf-zerfall-mass.js` || D.fremd.map((x) => x.datei).join() !== "worlds/fachwerk/fachwerk.js") f.push(`der Zug mit Bauer: dient [${(D.dient || []).map((x) => x.datei)}], fremd [${D.fremd.map((x) => x.datei)}] — Soll dient ${BA} + Bruder, fremd fachwerk.js`); // prettier-ignore
+    const UM = dienUmschrift(TB, { [BA]: "abcdef0123" }, mutante === "fremd" ? "ohne" : null);
+    if (!UM[KL].includes(`"${BA}?v=abcdef01"`) || UM[BA] !== TB[BA]) f.push(`die Adresse des Bauers im Buch: ${UM[KL].trim()}`);
+    const baumT = { [BA]: "neu" };
+    const FE = dienFehlt({ dateien: [KL], texte: TB, baum: (p) => baumT[p] || null, welt: () => null });
+    if (FE.map((x) => `${x.buch}>${x.bauer}`).join() !== `${KL}>${BA}`) f.push(`nur die stamm-Datei: der Rufer nennt ${JSON.stringify(FE)} — Soll ${KL} braucht ${BA}`); // prettier-ignore
+    for (const [was, o] of [["Baum = Welt", { dateien: [KL], welt: (p) => baumT[p] || null }], ["im Zug", { dateien: [KL, BA], welt: () => null }]]) if (dienFehlt({ texte: TB, baum: (p) => baumT[p] || null, ...o }).length) f.push(`der Bauer heißt fehlend: ${was}`); // prettier-ignore
+    const DL = dienLeser([BA], { [KL]: TB[KL], "stamm/stumm.js": "export const a = 1;", [BA]: TB[BA] }, mutante === "fremd" ? "ohne" : null);
+    if (DL.map((x) => `${x.buch}>${x.bauer}`).join() !== `${KL}>${BA}`) f.push(`nur der Bauer: sein Leser ${JSON.stringify(DL)} — Soll ${KL} reist mit`); // prettier-ignore
     // der Nerv: ohne Wort feuert er, mit Wort, als Rückweg eines gefallenen Zugs, nach dem Selbst-Laden der Seite und für die Folge schweigt er
     if (!kaltOhneWortNerv({ kalt: "x", autor: "platz2" })) f.push("der Nerv schweigt an einer kalten Ladung ohne Wort");
     for (const o of [{ wort: true }, { faellt: "y" }, { selbst: true }, { zurueck: true }, { autor: "folge" }, { kalt: null }]) if (kaltOhneWortNerv({ kalt: "x", autor: "platz2", ...o })) f.push(`der Nerv feuert bei ${JSON.stringify(o)}`); // prettier-ignore
@@ -502,7 +579,7 @@ function zugKaltSelbsttest(mutante = null) {
     return f;
 }
 // → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
-function kaltFrachtSetzen(fracht, texte, { autor, nr, baum = null, grund, linie, blob, jetzt = Date.now() }) {
+function kaltFrachtSetzen(fracht, texte, { autor, nr, baum = null, grund, linie, blob, dient = false, jetzt = Date.now() }) {
     const gesetzt = [];
     const geloest = [];
     for (const [d, text] of Object.entries(texte || {})) {
@@ -512,7 +589,7 @@ function kaltFrachtSetzen(fracht, texte, { autor, nr, baum = null, grund, linie,
             if (fracht.delete(d)) geloest.push(d);
             continue;
         }
-        fracht.set(d, { text, blob: b, amKopf: l, autor, nr, baum, grund, seit: jetzt });
+        fracht.set(d, { text, blob: b, amKopf: l, autor, nr, baum, grund, seit: jetzt, ...(dient ? { dient: true } : {}) });
         gesetzt.push(d);
     }
     return { gesetzt, geloest };
@@ -554,5 +631,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, dienUmschrift, dienFehlt, dienLeser, zugKaltText, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore
