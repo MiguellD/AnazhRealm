@@ -1665,7 +1665,7 @@ async function handSelbsttest() {
 // rechnet hoch, wann die Schwelle fällt; binnen `horizontH` feuert der Nerv. Vorversuch derselben Stunde: 500 neue Dateien lesen →
 // FMfn +1 517 · File +334 · MmSt +332 (≈ `jeDatei` 3,6 KB Kern-Pool je NEU berührter Datei), dieselbe Datei 500 × → 0 — der Pool
 // wächst je neu berührter Datei, nie je Griff (Microsoft Learn „Managing File Names“: ein Name bleibt im Cache, bis jede Referenz frei ist)
-const RAM = Object.freeze({ sauber: 0.037, schwelle: 0.15, jungS: 600, top: 4, tagMin: 16 << 20, leseMs: 8000, horizontH: 24, rateMinH: 0.5, ruhigH: 1, jeDatei: 3.6 * 1024 }); // prettier-ignore
+const RAM = Object.freeze({ sauber: 0.037, schwelle: 0.15, jungS: 600, top: 4, tagMin: 16 << 20, leseMs: 8000, horizontH: 24, rateMinH: 0.5, ruhigH: 1, jeDatei: 3.6 * 1024, gpuMs: 500, gpuTop: 3, bildMs: 50, trisMax: 1e6, wacheMs: 60e3 }); // prettier-ignore
 // (rein) die Rolle eines Prozesses aus Name, Alter in s (`s` null: geschützt, kein Alter lesbar) und — bei node — seiner Befehlszeile `c`:
 // die Dienste des Geräts (Welt-Start, Wächter, Folge, Signal, Ablage, Halter, das Ohr des Koordinators) starten mit jeder Landung neu und
 // wären nach dem Alter allein „Rufe“ (gemessen 22:4x: der Wächter 270 MB, 4 min alt, zählte als Ruf eines Machers)
@@ -1684,7 +1684,7 @@ function ramRolle(p) {
 // `pagedFest` (Pool Paged Resident Bytes) · `prozesse` [{ n, ws, s }] → { belegt, kern { zugesagt, fest, anteil, top }, rollen, ohneName,
 // zugeordnet, nerv }
 // `start` { t, zugesagt, pool { tag: [p, n] } } die erste Lesung seit dem Start des Geräts (Gedächtnis), `jetzt` ms → dazu `wachstum`
-function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuGeteilt = null, prozesse = [], start = null, jetzt = null } = {}) { // prettier-ignore
+function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuGeteilt = null, gpuLast = null, prozesse = [], start = null, jetzt = null } = {}) { // prettier-ignore
     if (!(gesamt > 0) || !Number.isFinite(frei)) return { fehler: "ram: ohne Gesamt und Frei kein Bild" };
     const [paged, nonpaged] = Array.isArray(summe) ? summe : Object.values(pool).reduce((a, [p, n]) => [a[0] + p, a[1] + n], [0, 0]);
     const fest = nonpaged + (Number.isFinite(pagedFest) ? pagedFest : 0);
@@ -1699,6 +1699,7 @@ function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuG
     const ohneName = Math.max(0, belegt - fest - prozSumme - gpu);
     const b = { gesamt, frei, belegt, kern: { paged, nonpaged, zugesagt: paged + nonpaged, fest, anteil: (paged + nonpaged) / gesamt, top }, rollen, anzahl, gpu: Number.isFinite(gpuGeteilt) ? gpuGeteilt : null, ohneName, zugeordnet: belegt > 0 ? Math.min(1, (fest + prozSumme + gpu) / belegt) : 1 }; // prettier-ignore
     b.wachstum = ramWachstum(b, pool, start, jetzt);
+    b.gpuLast = gpuLastBild(gpuLast, prozesse);
     // DER NERV an der Stelle, wo das Bild den Kern-Pool setzt
     b.nerv = ramNerv(b);
     return b;
@@ -1733,7 +1734,46 @@ function ramZeile(b, geraet = "", ms = null) {
     const gb = (x) => (x / 2 ** 30).toFixed(1).replace(".", ",");
     const R = b.rollen;
     const N = b.anzahl || {};
-    return `**Der RAM${geraet ? ` der ${geraet}` : ""}:** frei ${gb(b.frei)} von ${gb(b.gesamt)} GB · Kern-Pool ${gb(b.kern.zugesagt)} GB zugesagt, ${gb(b.kern.fest)} im RAM (${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}) · Agenten ${gb(R.agenten)} (${N.agenten || 0}) · Welt ${gb(R.welt)} · Dienste ${gb(R.dienste)} · Rufe der Macher ${gb(R.rufe)} (${N.rufe || 0} Prozesse) · übrige ${gb(R.uebrige)}${b.gpu != null ? ` · GPU geteilt ${gb(b.gpu)}` : ""} · ohne Namen ${gb(b.ohneName)} GB — zugeordnet ${Math.round(b.zugeordnet * 100)} %${b.wachstum ? ` · Wachstum seit dem Start ${(b.wachstum.proH / 2 ** 20).toFixed(0)} MB/h über ${b.wachstum.seitH.toFixed(1).replace(".", ",")} h${b.wachstum.tag ? ` (${b.wachstum.tag[0]} ${(b.wachstum.tag[1] / 2 ** 20).toFixed(0)} MB/h)` : ""}, Schwelle in ${Number.isFinite(b.wachstum.bisSchwelleH) ? `${b.wachstum.bisSchwelleH.toFixed(1).replace(".", ",")} h` : "nie"}` : ""}${ms != null ? ` · gelesen in ${ms} ms` : ""}${b.nerv ? `\n- ${b.nerv}` : ""}`; // prettier-ignore
+    return `**Der RAM${geraet ? ` der ${geraet}` : ""}:** frei ${gb(b.frei)} von ${gb(b.gesamt)} GB · Kern-Pool ${gb(b.kern.zugesagt)} GB zugesagt, ${gb(b.kern.fest)} im RAM (${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}) · Agenten ${gb(R.agenten)} (${N.agenten || 0}) · Welt ${gb(R.welt)} · Dienste ${gb(R.dienste)} · Rufe der Macher ${gb(R.rufe)} (${N.rufe || 0} Prozesse) · übrige ${gb(R.uebrige)}${b.gpu != null ? ` · GPU geteilt ${gb(b.gpu)}` : ""} · ohne Namen ${gb(b.ohneName)} GB — zugeordnet ${Math.round(b.zugeordnet * 100)} %${b.wachstum ? ` · Wachstum seit dem Start ${(b.wachstum.proH / 2 ** 20).toFixed(0)} MB/h über ${b.wachstum.seitH.toFixed(1).replace(".", ",")} h${b.wachstum.tag ? ` (${b.wachstum.tag[0]} ${(b.wachstum.tag[1] / 2 ** 20).toFixed(0)} MB/h)` : ""}, Schwelle in ${Number.isFinite(b.wachstum.bisSchwelleH) ? `${b.wachstum.bisSchwelleH.toFixed(1).replace(".", ",")} h` : "nie"}` : ""}${b.gpuLast ? ` · ${gpuLastText(b.gpuLast)}` : ""}${ms != null ? ` · gelesen in ${ms} ms` : ""}${b.nerv ? `\n- ${b.nerv}` : ""}`; // prettier-ignore
+}
+// (rein) DIE GPU-LAST JE PROZESS (platz3, A101): `g` { proz [[pid, %, engtype]], gesamt } aus PDH „GPU Engine(*)\Utilization Percentage“
+// (zwei Lesungen RAM.gpuMs auseinander; je Prozess die Summe seiner Engines je Art, davon die vollste — dieselbe Regel wie der Task-Manager,
+// Microsoft DirectX-Blog 2017 „GPUs in the Task Manager“), dazu Name und Kennung (Chrome: --type und der Blattname von --user-data-dir,
+// so steht die Welt an :4851 neben der Meister-Welt beim Namen) → { gesamt, top [{ n, pid, anteil, art, k, rolle }] } | null
+function gpuLastBild(g, prozesse = []) {
+    if (!g || !(g.gesamt >= 0) || !Array.isArray(g.proz)) return null;
+    const je = new Map((prozesse || []).filter((p) => p && Number.isFinite(p.id)).map((p) => [p.id, p]));
+    const top = g.proz.filter((x) => Array.isArray(x) && Number.isFinite(x[1])).sort((a, b) => b[1] - a[1]).slice(0, RAM.gpuTop).map(([pid, anteil, art]) => { const p = je.get(pid) || {}; return { n: String(p.n || `pid ${pid}`), pid, anteil, art: String(art || ""), k: p.k ? String(p.k).slice(0, 60) : "", rolle: p.n ? ramRolle(p) : "uebrige" }; }); // prettier-ignore
+    return { gesamt: g.gesamt, top };
+}
+const gpuName = (t) => `${t.n}${t.k ? ` ${t.k}` : ""}`;
+const gpuLastText = (g) => `GPU ${Math.round(g.gesamt)} %${g.top.length ? `: ${g.top.map((t) => `${gpuName(t)} ${Math.round(t.anteil)} %${t.art ? ` ${t.art}` : ""}`).join(" · ")}` : " (kein Prozess ≥ 0,5 %)"}`; // prettier-ignore
+// (rein) DIE LAST EINES GERÄTS FÜR SEINEN STAND (der Wächter liest sie je RAM.wacheMs, sie reist im werk-stand zu jedem Gerät): Speicher in MB
+// und die GPU-Last je Prozess, kurz — der Meister sieht OMEN wie Radeon mit Speicher, GPU und Täter
+function ramKurz(b, jetzt = Date.now()) {
+    if (!b || b.fehler) return { um: jetzt, fehler: String((b && b.fehler) || "?").slice(0, 120) };
+    const mb = (x) => (Number.isFinite(x) ? Math.round(x / 2 ** 20) : null);
+    return { um: jetzt, frei: mb(b.frei), gesamt: mb(b.gesamt), kern: mb(b.kern.zugesagt), welt: mb(b.rollen.welt), agenten: mb(b.rollen.agenten), geteilt: mb(b.gpu), gpu: b.gpuLast ? Math.round(b.gpuLast.gesamt) : null, top: b.gpuLast ? b.gpuLast.top.map((t) => [gpuName(t).slice(0, 70), Math.round(t.anteil), t.art.slice(0, 12)]) : [] }; // prettier-ignore
+}
+// (rein) die kurze Last in EINER Zeile (Brief und Kachel): `k` aus ramKurz, `welt` { ms, tris, ungenannt } der Tür des Geräts
+function ramKurzZeile(k, geraet = "", welt = null) {
+    if (!k || typeof k !== "object") return `**Die Last der ${geraet}:** ihr Wächter trägt keine (vor platz3 A101 oder ohne Lesung)`;
+    if (k.fehler) return `**Die Last der ${geraet}:** nicht lesbar — ${k.fehler}`;
+    const gb = (x) => (Number.isFinite(x) ? (x / 1024).toFixed(1).replace(".", ",") : "?");
+    const top = Array.isArray(k.top) ? k.top : [];
+    const nerv = gpuNerv(welt, k, geraet);
+    return `**Die Last der ${geraet}:** frei ${gb(k.frei)} von ${gb(k.gesamt)} GB · Kern-Pool ${gb(k.kern)} · Welt ${gb(k.welt)} · Agenten ${gb(k.agenten)}${k.geteilt != null ? ` · GPU geteilt ${gb(k.geteilt)}` : ""} · GPU ${k.gpu != null ? `${k.gpu} %${top.length ? `: ${top.map(([n, a, art]) => `${n} ${a} %${art ? ` ${art}` : ""}`).join(" · ")}` : ""}` : "nicht gelesen"}${welt && Number.isFinite(welt.ms) ? ` · Welt ${Math.round(welt.ms)} ms je Bild${Number.isFinite(welt.tris) ? ` bei ${(welt.tris / 1e6).toFixed(2).replace(".", ",")} M Dreiecken` : ""}${Number.isFinite(welt.ungenannt) ? `, davon browser:ungenannt ${welt.ungenannt.toFixed(1).replace(".", ",")} ms` : ""}` : ""} · gelesen vor ${Math.max(0, Math.round((Date.now() - (k.um || 0)) / 1000))} s${nerv ? `\n- ${nerv}` : ""}`; // prettier-ignore
+}
+// DER NERV DER GPU-LAST (rein, O(1) auf den Zahlen, die Wächter und Welt ohnehin lesen): eine Welt unter RAM.trisMax Dreiecken braucht über
+// RAM.bildMs je Bild (web.dev RAIL 2020: Eingabe in ≤ 50 ms verarbeiten — ein Bild darüber verschluckt sie) — dann nennt er den Prozess, der
+// die GPU hält (Täter beim Namen: die Welt selbst, die Meister-Welt mit ihren Studios oder ein Fremder), still ohne Bruch
+function gpuNerv(welt, k, geraet = "") {
+    if (!welt || !k || typeof k !== "object") return null;
+    const ms = Number.isFinite(welt.ms) ? welt.ms : welt.p95;
+    if (!(ms > RAM.bildMs) || !(welt.tris > 0) || !(welt.tris < RAM.trisMax)) return null;
+    const top = Array.isArray(k.top) ? k.top : [];
+    const t = top[0];
+    return `NERV gpu-last: die Welt${geraet ? ` der ${geraet}` : ""} braucht ${Math.round(ms)} ms je Bild bei ${(welt.tris / 1e6).toFixed(2).replace(".", ",")} M Dreiecken (Schwelle ${RAM.bildMs} ms unter ${RAM.trisMax / 1e6} M, web.dev RAIL 2020: Eingabe in ≤ 50 ms)${Number.isFinite(welt.ungenannt) ? `, browser:ungenannt ${welt.ungenannt.toFixed(1).replace(".", ",")} ms` : ""} — ${t ? `die GPU hält ${t[0]} mit ${t[1]} %${t[2] ? ` ${t[2]}` : ""} (GPU gesamt ${k.gpu} %${top[1] ? `, danach ${top[1][0]} ${top[1][1]} %` : ""}); Täter ${t[0]}` : `die GPU-Last je Prozess ist nicht gelesen (GPU ${k.gpu ?? "?"} %) — Täter ungenannt`}`; // prettier-ignore
 }
 // (liest, nur Windows) EIN PowerShell-Prozess: der Kern-Pool je Tag (NtQuerySystemInformation, Klasse 22 SystemPoolTagInformation — dieselbe
 // Quelle wie PoolMon), Pool Paged Resident Bytes und der geteilte Speicher der GPU (PDH, englische Namen: „GPU Adapter Memory(*)\Shared
@@ -1757,6 +1797,34 @@ public static class AnazhRam {
     int len = 1 << 16; IntPtr b = Marshal.AllocHGlobal(len); int r; string s = "";
     if (NtQueryInformationProcess(h, 60, b, len, out r) == 0) { int l = Marshal.ReadInt16(b) & 0xffff; IntPtr p = Marshal.ReadIntPtr(b, 8); if (p != IntPtr.Zero && l > 0) s = Marshal.PtrToStringUni(p, l / 2); }
     Marshal.FreeHGlobal(b); CloseHandle(h); return s.Length > 200 ? s.Substring(0, 200) : s; }
+  public static string Lang(int pid) {
+    IntPtr h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return "";
+    int len = 1 << 16; IntPtr b = Marshal.AllocHGlobal(len); int r; string s = "";
+    if (NtQueryInformationProcess(h, 60, b, len, out r) == 0) { int l = Marshal.ReadInt16(b) & 0xffff; IntPtr p = Marshal.ReadIntPtr(b, 8); if (p != IntPtr.Zero && l > 0) s = Marshal.PtrToStringUni(p, l / 2); }
+    Marshal.FreeHGlobal(b); CloseHandle(h); return s; }
+  public static string Gpu(int ms) {
+    var sb = new StringBuilder("{\\"proz\\":["); double gesamt = -1; IntPtr q, g;
+    if (PdhOpenQuery(null, IntPtr.Zero, out q) != 0) return "{\\"proz\\":[],\\"gesamt\\":-1}";
+    if (PdhAddEnglishCounter(q, "\\\\GPU Engine(*)\\\\Utilization Percentage", IntPtr.Zero, out g) == 0 && PdhCollectQueryData(q) == 0) {
+      System.Threading.Thread.Sleep(ms);
+      uint size = 0, n = 0;
+      if (PdhCollectQueryData(q) == 0) { PdhGetFormattedCounterArray(g, 0x8200, ref size, out n, IntPtr.Zero); }
+      if (size > 0) { IntPtr buf = Marshal.AllocHGlobal((int)size);
+        if (PdhGetFormattedCounterArray(g, 0x8200, ref size, out n, buf) == 0) {
+          var je = new System.Collections.Generic.Dictionary<string, double>(); var typ = new System.Collections.Generic.Dictionary<string, double>(); double alt;
+          for (int i = 0; i < n; i++) { IntPtr e = buf + i * 24; if ((uint)Marshal.ReadInt32(e + 8) > 1) continue;
+            double w = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(e + 16)); string name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(e));
+            int a = name.IndexOf("pid_"), z = a < 0 ? -1 : name.IndexOf("_", a + 4), t = name.LastIndexOf("engtype_"); if (a < 0 || z < 0 || t < 0) continue;
+            string et = new string(Array.FindAll(name.Substring(t + 8).ToCharArray(), Char.IsLetterOrDigit)); string k = name.Substring(a + 4, z - a - 4) + "|" + et;
+            je[k] = (je.TryGetValue(k, out alt) ? alt : 0) + w; typ[et] = (typ.TryGetValue(et, out alt) ? alt : 0) + w; }
+          gesamt = 0; foreach (var kv in typ) gesamt = Math.Max(gesamt, kv.Value);
+          var pid = new System.Collections.Generic.Dictionary<string, double>(); var art = new System.Collections.Generic.Dictionary<string, string>();
+          foreach (var kv in je) { string[] s = kv.Key.Split('|'); if (!pid.TryGetValue(s[0], out alt) || kv.Value > alt) { pid[s[0]] = kv.Value; art[s[0]] = s[1]; } }
+          bool erst = true; var ci = System.Globalization.CultureInfo.InvariantCulture;
+          foreach (var kv in pid) { if (kv.Value < 0.5) continue; sb.Append(erst ? "" : ",").Append("[").Append(kv.Key).Append(",").Append(Math.Round(kv.Value, 1).ToString(ci)).Append(",\\"").Append(art[kv.Key]).Append("\\"]"); erst = false; } }
+        Marshal.FreeHGlobal(buf); } }
+    PdhCloseQuery(q);
+    return sb.Append("],\\"gesamt\\":").Append(Math.Round(gesamt, 1).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("}").ToString(); }
   [StructLayout(LayoutKind.Explicit)] public struct Wert { [FieldOffset(0)] public uint S; [FieldOffset(8)] public long L; }
   public static string Json(long min) {
     int len = 1 << 20; IntPtr b; int r; int st;
@@ -1792,8 +1860,9 @@ try { Move-Item -Force $neu $dll } catch { $dll = $neu }
 }
 Add-Type -Path $dll
 $jetzt = Get-Date
-$p = @(Get-Process | ForEach-Object { $s = $null; try { $s = [int]($jetzt - $_.StartTime).TotalSeconds } catch { }; $c = $null; if ($_.ProcessName -eq 'node') { $c = [AnazhRam]::Cmd($_.Id) }; [pscustomobject]@{ n = $_.ProcessName; ws = $_.WorkingSet64; s = $s; c = $c } })
-[Console]::Out.Write('{"kern":' + [AnazhRam]::Json(${RAM.tagMin}) + ',"prozesse":' + ($p | ConvertTo-Json -Compress) + '}')`;
+$gs = [AnazhRam]::Gpu(${RAM.gpuMs}); $ids = @{}; foreach ($x in ($gs | ConvertFrom-Json).proz) { $ids[[int]$x[0]] = 1 }
+$p = @(Get-Process | ForEach-Object { $s = $null; try { $s = [int]($jetzt - $_.StartTime).TotalSeconds } catch { }; $c = $null; $k = $null; if ($_.ProcessName -eq 'node') { $c = [AnazhRam]::Cmd($_.Id) }; if ($ids.ContainsKey($_.Id)) { $z = [AnazhRam]::Lang($_.Id); $t = ''; if ($z -match '--type=([\\w-]+)') { $t = $matches[1] }; $u = ''; if ($z -match '--user-data-dir="?([^"]+?)"?(\\s--|\\s*$)') { $u = Split-Path -Leaf $matches[1] }; $k = ($t + ' ' + $u).Trim() }; [pscustomobject]@{ n = $_.ProcessName; id = $_.Id; ws = $_.WorkingSet64; s = $s; c = $c; k = $k } })
+[Console]::Out.Write('{"kern":' + [AnazhRam]::Json(${RAM.tagMin}) + ',"gpu":' + $gs + ',"prozesse":' + ($p | ConvertTo-Json -Compress) + '}')`;
 // (liest/schreibt) DAS GEDÄCHTNIS der ersten Lesung seit dem Start des Geräts: Schlüssel die Startminute (aus os.uptime, ±1 min gegen das
 // Runden), im Temp; fehlt es, ist diese Lesung die erste → { t, zugesagt, pool } | null (ohne Summe kein Gedächtnis)
 // Die erste Stunde nach dem Start zählt nicht (RAM.ruhigH; gemessen 9.12. 23:09–23:19 an der Radeon: Defender, Kompatibilitäts-Inventar und
@@ -1829,7 +1898,7 @@ function ramLesen({ ps = null } = {}) {
                 const summe = K.status === 0 ? K.summe : null;
                 const jetzt = Date.now();
                 const start = ramStart(jetzt, summe ? summe[0] + summe[1] : null, pool);
-                ok({ bild: ramBild({ gesamt: os.totalmem(), frei: os.freemem(), pool, summe, pagedFest: K.pagedFest >= 0 ? K.pagedFest : null, gpuGeteilt: K.gpuGeteilt >= 0 ? K.gpuGeteilt : null, prozesse: Array.isArray(o.prozesse) ? o.prozesse : [o.prozesse].filter(Boolean), start, jetzt }), ms }); // prettier-ignore
+                ok({ bild: ramBild({ gesamt: os.totalmem(), frei: os.freemem(), pool, summe, pagedFest: K.pagedFest >= 0 ? K.pagedFest : null, gpuGeteilt: K.gpuGeteilt >= 0 ? K.gpuGeteilt : null, gpuLast: o.gpu || null, prozesse: Array.isArray(o.prozesse) ? o.prozesse : [o.prozesse].filter(Boolean), start, jetzt }), ms }); // prettier-ignore
             } catch (x) {
                 ok({ bild: { fehler: `ram: die Antwort ist kein JSON — ${x.message.slice(0, 120)}` }, ms });
             }
@@ -1876,10 +1945,23 @@ function ramSelbsttest() {
     // Mutante: ein Nerv, der die Schwelle nicht liest, feuert auch im sauberen Start — der Fall unterscheidet
     const mutNerv = (b) => (b && b.kern ? "NERV ram" : null);
     if (mutNerv(sauber) === ramNerv(sauber)) f.push("Mutante „Schwelle aus“ blieb grün — der Fall sauberer Start unterscheidet nicht");
+    // DIE GPU-LAST (platz3, A101): der Fund des Koordinators 13.12. — die OMEN-Welt 84 ms je Bild bei 0,63 M Dreiecken, browser:ungenannt
+    // 28,9 ms, ein GPU-Prozess (die Meister-Welt mit zwei Studios) hält 73 % → der Nerv nennt ihn; 30 ms oder 1,5 M Dreiecke → still
+    const gp = [...prozesse, { n: "chrome", id: 4711, ws: 0.4 * G, s: 9000, k: "gpu-process anazh-9-meister-ab" }, { n: "dwm", id: 900, ws: 0.1 * G, s: null }]; // prettier-ignore
+    const gl = ramBild({ gesamt: 31.9 * G, frei: 12.2 * G, pool: {}, summe: [1.1 * G, 0.7 * G], gpuLast: { proz: [[900, 6.2, "3D"], [4711, 73.2, "3D"], [12, 0.6, "Copy"]], gesamt: 79.4 }, prozesse: gp }); // prettier-ignore
+    if (!/GPU 79 %: chrome gpu-process anazh-9-meister-ab 73 % 3D · dwm 6 % 3D · pid 12 1 % Copy/.test(ramZeile(gl, "Radeon"))) f.push(`GPU-Zeile: ${ramZeile(gl, "Radeon").slice(-200)}`); // prettier-ignore
+    const kurz = ramKurz(gl, Date.now());
+    const omen = ramKurzZeile(kurz, "OMEN", { ms: 84, tris: 0.63e6, ungenannt: 28.9 });
+    if (!/frei 12,2 von 31,9 GB/.test(omen) || !/NERV gpu-last: die Welt der OMEN braucht 84 ms je Bild bei 0,63 M Dreiecken/.test(omen) || !/browser:ungenannt 28,9 ms/.test(omen) || !/Täter chrome gpu-process anazh-9-meister-ab$/.test(omen)) f.push(`Last der OMEN: ${omen}`); // prettier-ignore
+    if (gpuNerv({ ms: 30, tris: 0.63e6 }, kurz) || gpuNerv({ ms: 84, tris: 1.5e6 }, kurz) || gpuNerv({ ms: 84, tris: 0 }, kurz)) f.push("GPU-Nerv feuerte ohne Bruch (30 ms, 1,5 M Dreiecke oder ohne Zahl)"); // prettier-ignore
+    if (!/Täter ungenannt/.test(gpuNerv({ ms: 84, tris: 0.63e6 }, { gpu: null, top: [] }) || "")) f.push("GPU-Nerv ohne Lesung: kein „ungenannt“ beim Namen");
+    if (!/trägt keine/.test(ramKurzZeile(null, "OMEN")) || !/nicht lesbar/.test(ramKurzZeile(ramKurz(ramBild({})), "OMEN"))) f.push("Last ohne Lesung: kein Grund beim Namen"); // prettier-ignore
+    // Mutante: ein Nerv ohne die Grenze der Dreiecke feuert bei 1,5 M — der Fall unterscheidet
+    if (((w) => (w.ms > RAM.bildMs ? "NERV" : null))({ ms: 84, tris: 1.5e6 }) === gpuNerv({ ms: 84, tris: 1.5e6 }, kurz)) f.push("Mutante „Dreiecke aus“ blieb grün"); // prettier-ignore
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handBaumWahl, heimeDerBaeume, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, handEigenes, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, GRIFF, griffLies, griffSchreib, griffWiederWahl, griffEinmalHaelt, griffSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handBaumWahl, heimeDerBaeume, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, handEigenes, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, GRIFF, griffLies, griffSchreib, griffWiederWahl, griffEinmalHaelt, griffSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest, gpuLastBild, ramKurz, ramKurzZeile, gpuNerv }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");
