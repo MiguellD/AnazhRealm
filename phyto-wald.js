@@ -2068,84 +2068,1186 @@
         });
     }
 
-    // DIE DICHTE DES BESTANDS (C225, Entwurf artifacts/entwurf/dichte): Stammzahl, Stärke, Blattfläche und Licht am Boden als
-    // EINE Rechnung aus Art und relativer Dichte. Reineke 1933 / Pretzsch & Biber 2005: SDI = Σ n_i·(D_i/25)^b (Buche b 1,789,
-    // SDImax 1000/ha) · de Liocourt 1898: n_i = n0·q^−i in 5-cm-Stufen · Bréda 2003: LAI = LAImax·(1 − e^(−3·SDIrel)), Buche 6–8 ·
-    // Monsi & Saeki 1953: I/I0 = e^(−k·LAI), k 0,45. Der Buchen-Altbestand (sdiRel 0,72, q 1,3, 11 Hutebäume/ha ab 82 cm) trägt
-    // 608 Bäume/ha, G 40,5 m²/ha, Dq 29,1 cm, LAI 6,19 und 6,2 % Licht am Boden (Ellenberg: Buchen-Hallenwald 2–5 %).
-    const BESTAND_DICHTE = Object.freeze({
-        buche: Object.freeze({ reinekeB: 1.789, sdiMax: 1000, laiMax: 7.0, kExt: 0.45 }),
-        eiche: Object.freeze({ reinekeB: 1.664, sdiMax: 800, laiMax: 5.0, kExt: 0.42 }),
-        fichte: Object.freeze({ reinekeB: 1.664, sdiMax: 1400, laiMax: 9.0, kExt: 0.5 }),
-        kiefer: Object.freeze({ reinekeB: 1.593, sdiMax: 1000, laiMax: 3.0, kExt: 0.5 }),
-        altbestand: Object.freeze({
-            art: "buche",
-            sdiRel: 0.72,
-            qFaktor: 1.3,
-            dMin: 2,
-            dMax: 128,
-            huteBaeume: 11,
-            dHute: 82,
-        }),
-    });
-    function bestandesLai(sdiRel, art) {
-        return art.laiMax * (1 - Math.exp(-3 * sdiRel));
-    }
-    function lichtUnterDach(lai, art) {
-        return Math.exp(-art.kExt * lai);
-    }
-    function bestandDichte(p) {
-        const a = BESTAND_DICHTE[p.art];
-        const D = [];
-        const w = [];
-        for (let i = 0, d = p.dMin + 2.5; d <= p.dHute; i++, d += 5) (D.push(d), w.push(Math.pow(p.qFaktor, -i)));
-        const dHm = 0.5 * (p.dHute + p.dMax);
-        const sdiHute = p.huteBaeume * Math.pow(dHm / 25, a.reinekeB);
-        let einheit = 0;
-        for (let i = 0; i < D.length; i++) einheit += w[i] * Math.pow(D[i] / 25, a.reinekeB);
-        const n0 = Math.max(0, (p.sdiRel * a.sdiMax - sdiHute) / einheit);
-        const nJeHa = w.map((x) => x * n0);
-        let N = p.huteBaeume;
-        let G = p.huteBaeume * Math.PI * (dHm / 200) ** 2;
-        let sD2 = p.huteBaeume * dHm * dHm;
-        let sdi = sdiHute;
-        for (let i = 0; i < D.length; i++) {
-            N += nJeHa[i];
-            G += nJeHa[i] * Math.PI * (D[i] / 200) ** 2;
-            sD2 += nJeHa[i] * D[i] * D[i];
-            sdi += nJeHa[i] * Math.pow(D[i] / 25, a.reinekeB);
-        }
-        const lai = bestandesLai(p.sdiRel, a);
-        return {
-            D,
-            nJeHa,
-            n0,
-            N,
-            G,
-            Dq: Math.sqrt(sD2 / N),
-            sdi,
-            sdiMax: a.sdiMax,
-            lai,
-            licht: lichtUnterDach(lai, a),
-        };
-    }
-    // DER NERV DER DICHTE: die Summe der Stufen trifft die Ziel-Dichte (SDI = sdiRel·SDImax, Reineke), die Selbstdurchforstung
-    // hält (SDI ≤ SDImax, Pretzsch & Biber 2005) und das Licht folgt der Blattfläche (Monsi & Saeki) — null, sonst der Grund
-    function bestandDichteHaelt(p, d) {
-        const a = BESTAND_DICHTE[p.art];
-        const ziel = Math.max(p.sdiRel * a.sdiMax, p.huteBaeume * Math.pow((p.dHute + p.dMax) / 50, a.reinekeB));
-        if (Math.abs(d.sdi - ziel) > 1e-6 * ziel || d.sdi > a.sdiMax * (1 + 1e-9))
-            return `BESTAND-DICHTE: SDI ${ziel.toFixed(1)} → ${d.sdi.toFixed(1)} je ha (Schwelle sdiRel·SDImax ≤ ${a.sdiMax}, Reineke 1933 · Pretzsch & Biber 2005) — Täter: phyto-wald.js (bestandDichte)`; // prettier-ignore
-        if (Math.abs(d.licht - Math.exp(-a.kExt * d.lai)) > 1e-9) return `BESTAND-DICHTE: Licht am Boden ${d.licht} ≠ e^(−${a.kExt}·${d.lai.toFixed(2)}) (Monsi & Saeki 1953) — Täter: phyto-wald.js (lichtUnterDach)`; // prettier-ignore
+    // DER NERV DER DICHTE auf dem, was DICHTE.derive ohnehin rechnet (Reineke 1933 · Pretzsch & Biber 2005: SDI = Σ n_i·(D_i/25)^b
+    // = sdiRel·SDImax ≤ SDImax, Buche b 1,789, SDImax 1000/ha · Monsi & Saeki 1953: T = e^(−k·PAI), k 0,45) — null, sonst der Grund
+    function dichteHaelt(d) {
+        let sdi = d.sdiHute;
+        for (let i = 0; i < d.D.length; i++) sdi += d.nJeHa[i] * Math.pow(d.D[i] / 25, d.art.reinekeB);
+        const ziel = Math.max(d.sdiZiel, d.sdiHute);
+        if (Math.abs(sdi - ziel) > 1e-6 * ziel || sdi > d.sdiMax * (1 + 1e-9))
+            return `DICHTE: SDI ${ziel.toFixed(1)} → ${sdi.toFixed(1)} je ha (Schwelle sdiRel·SDImax ≤ ${d.sdiMax}, Reineke 1933 · Pretzsch & Biber 2005) — Täter: phyto-wald.js (DICHTE.derive)`; // prettier-ignore
+        if (Math.abs(d.transmission - Math.exp(-d.art.kExt * d.pai)) > 1e-9) return `DICHTE: Licht am Boden ${d.transmission} ≠ e^(−${d.art.kExt}·${d.pai.toFixed(2)}) (Monsi & Saeki 1953) — Täter: phyto-wald.js (DICHTE.derive)`; // prettier-ignore
         return null;
     }
 
+    // DICHTE-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/dichte/index.html WORTGLEICH, 66 Namen; geschrieben
+    // von `werkbank entwurf einbau dichte` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const DICHTE = (function () {
+// Kette: PARAMETER -> derive(p) -> build(p, naehe) -> lehren(p); kosten(p, naehe) nennt Dreiecke und Zeichen-Aufrufe je Nähe.
+// Zufall nur aus p.saat. Art, Alter, Dichte, Jahreszeit sind Werte — kein neuer Bau.
+
+// Arten-Tafel. Jede Zeile ist eine Baumart; Spalten sind Gesetzes-Konstanten mit Quelle im rezept.md.
+//  Wuchs: reinekeB/nMax25 (Pretzsch & Biber 2005), Näslund nasA/nasB (Ertragstafeln), Krone kroneA·D^kroneB (Pretzsch 2014),
+//  cr = Chapman-Richards Dg(t) = A·(1−e^(−k·t))^c an Ertragstafeln I. Bonität.
+//  Architektur (Hallé, Oldeman & Tomlinson 1978): Buche = Troll (plagiotrope Achsen, die sich aufrichten), Eiche = Rauh mit
+//  Knickwuchs, Fichte = Rauh mit Quirlen (orthotrope Stammachse, plagiotrope Äste, hängende Zweige = Kammfichte),
+//  Kiefer = Rauh, Kronen lichten sich zur Schirmkrone, Birke = Troll mit hängenden Langtrieben.
+//  Laub: elementL Blatt-/Nadellänge [m], zweigL Länge der Laub-Einheit [m], blattForm 0 Buche · 1 Eiche · 2 Birke,
+//  nadelJahre (Reich et al. 1996: Picea 5–7, Pinus sylvestris 2–3), STAR (Stenberg 1996) über hemiZuProj.
+//  Licht: tauBlatt Durchlass eines Blattes (Gates 1965; Endler 1993), wai Holzflächen-Index im Winter (Leuchner 1999; Bréda 2003).
+//  Jahreslauf: austriebDoy (Menzel 2003; Vitasse 2009), verfaerbDoy/-Breite (Vitasse 2011), fallVerzug Tage bis zum Abwurf.
+const ARTEN = {
+  buche: { name: 'buche', latein: 'Fagus sylvatica', reinekeB: 1.789, nMax25: 1000, nasA: 1.2, nasB: 0.285, kroneA: 0.30, kroneB: 0.72,
+    kronenAnteil: 0.52, laiMax: 7.0, kExt: 0.45, klumpung: 0.6, blattL: 0.078, blattB: 0.05, blattA: 26e-4, blaetterJeTrieb: 7,
+    phyllo: 180, kegel: 0, huelleExp: 2.4, kronenMitte: 0.58, astWinkel: [0, 50, 55, 58, 62], tropismus: [0.9, 0.34, 0.14, 0.06, 0.03],
+    latAbstand: [1.05, 0.55, 0.30, 0.16, 0.08], latAnteil: [0.2, 0.22, 0.25, 0.27, 0.3], verfaerbDoy: 290, verfaerbBreite: 7, nadel: 0,
+    rinde: 0, blattForm: 0, breitestBei: 0.45, elementL: 0.078, zweigL: 0.26, belaubt: 0.7, austriebDoy: 118, fallVerzug: 18,
+    tauBlatt: 0.15, wai: 0.9, quirl: 0, knick: 1.2, astBogen: 0, haengen: 0, hemiZuProj: 1,
+    zwiesel: { h: [2.2, 4.8], n: [3, 5.6], neig: [17, 34] }, cr: [75, 0.009, 1.3], hBand: [30, 42], gBand: [28, 48], lichtBand: [1, 10], dGrenze: 160 },
+  eiche: { name: 'eiche', latein: 'Quercus robur', reinekeB: 1.664, nMax25: 800, nasA: 1.6, nasB: 0.31, kroneA: 0.36, kroneB: 0.72,
+    kronenAnteil: 0.55, laiMax: 5.0, kExt: 0.42, klumpung: 0.7, blattL: 0.10, blattB: 0.06, blattA: 40e-4, blaetterJeTrieb: 6,
+    phyllo: 144, kegel: 0, huelleExp: 2.0, kronenMitte: 0.5, astWinkel: [0, 62, 60, 60, 60], tropismus: [0.7, 0.1, 0.05, 0.03, 0.02],
+    latAbstand: [1.2, 0.6, 0.3, 0.16, 0.08], latAnteil: [0.24, 0.25, 0.27, 0.28, 0.3], verfaerbDoy: 300, verfaerbBreite: 9, nadel: 0,
+    rinde: 1, blattForm: 1, breitestBei: 0.62, elementL: 0.10, zweigL: 0.22, belaubt: 0.45, austriebDoy: 124, fallVerzug: 22,
+    tauBlatt: 0.10, wai: 1.1, quirl: 0, knick: 2.6, astBogen: 0, haengen: 0, hemiZuProj: 1,
+    zwiesel: { h: [2.6, 5.5], n: [3, 5], neig: [38, 62] }, cr: [95, 0.007, 1.3], hBand: [24, 38], gBand: [20, 42], lichtBand: [3, 20], dGrenze: 250 },
+  fichte: { name: 'fichte', latein: 'Picea abies', reinekeB: 1.664, nMax25: 1400, nasA: 1.3, nasB: 0.27, kroneA: 0.22, kroneB: 0.6,
+    kronenAnteil: 0.5, laiMax: 9.0, kExt: 0.5, klumpung: 0.5, blattL: 0.02, blattB: 0.002, blattA: 0.3e-4, blaetterJeTrieb: 40,
+    phyllo: 137.5, kegel: 1, huelleExp: 2.0, kronenMitte: 0.3, astWinkel: [0, 78, 58, 62, 62], tropismus: [1.5, -0.12, -0.55, -0.3, 0.0],
+    latAbstand: [0.42, 0.22, 0.12, 0.1, 0.06], latAnteil: [0.035, 0.14, 0.22, 0.3, 0.3], verfaerbDoy: 999, verfaerbBreite: 1, nadel: 1,
+    rinde: 2, blattForm: 3, breitestBei: 0.5, elementL: 0.018, zweigL: 0.30, belaubt: 0.55, austriebDoy: 145, fallVerzug: 0,
+    tauBlatt: 0.03, wai: 1.0, quirl: 5, knick: 0.6, astBogen: 0.55, haengen: 0.6, vorhang: 0.75, hemiZuProj: 1.5, nadelJahre: 6, nadelDichte: 55, nadelWinkel: 52,
+    zwiesel: null, cr: [70, 0.012, 1.4], hBand: [30, 46], gBand: [35, 70], lichtBand: [1, 10], dGrenze: 150 },
+  kiefer: { name: 'kiefer', latein: 'Pinus sylvestris', reinekeB: 1.593, nMax25: 1000, nasA: 1.5, nasB: 0.3, kroneA: 0.26, kroneB: 0.7,
+    kronenAnteil: 0.33, laiMax: 3.0, kExt: 0.5, klumpung: 0.6, blattL: 0.05, blattB: 0.0015, blattA: 0.5e-4, blaetterJeTrieb: 40,
+    phyllo: 137.5, kegel: 0, huelleExp: 1.6, kronenMitte: 0.72, astWinkel: [0, 72, 55, 50, 50], tropismus: [1.2, 0.12, 0.1, 0.06, 0.04],
+    latAbstand: [0.55, 0.36, 0.22, 0.12, 0.06], latAnteil: [0.06, 0.22, 0.25, 0.3, 0.3], verfaerbDoy: 999, verfaerbBreite: 1, nadel: 1,
+    rinde: 3, blattForm: 4, breitestBei: 0.5, elementL: 0.055, zweigL: 0.24, belaubt: 0.32, austriebDoy: 130, fallVerzug: 0,
+    tauBlatt: 0.04, wai: 0.6, quirl: 4, knick: 1.9, astBogen: 0.35, haengen: 0, hemiZuProj: 1.4, nadelJahre: 3, nadelDichte: 9, nadelWinkel: 38,
+    zwiesel: null, cr: [55, 0.012, 1.3], hBand: [20, 34], gBand: [18, 42], lichtBand: [8, 40], dGrenze: 90 },
+  birke: { name: 'birke', latein: 'Betula pendula', reinekeB: 1.6, nMax25: 750, nasA: 1.4, nasB: 0.31, kroneA: 0.24, kroneB: 0.7,
+    kronenAnteil: 0.5, laiMax: 3.8, kExt: 0.5, klumpung: 0.75, blattL: 0.055, blattB: 0.04, blattA: 13e-4, blaetterJeTrieb: 5,
+    phyllo: 144, kegel: 0, huelleExp: 2.0, kronenMitte: 0.5, astWinkel: [0, 36, 48, 58, 66], tropismus: [1.0, 0.3, -0.2, -0.75, -1.1],
+    latAbstand: [0.75, 0.38, 0.2, 0.12, 0.06], latAnteil: [0.17, 0.22, 0.25, 0.28, 0.3], verfaerbDoy: 284, verfaerbBreite: 6, nadel: 0,
+    rinde: 4, blattForm: 2, breitestBei: 0.3, elementL: 0.055, zweigL: 0.2, belaubt: 0.75, austriebDoy: 110, fallVerzug: 15,
+    tauBlatt: 0.18, wai: 0.7, quirl: 0, knick: 1.4, astBogen: 0, haengen: 1, hemiZuProj: 1,
+    zwiesel: { h: [0.2, 0.6], n: [2, 4], neig: [6, 14] }, cr: [45, 0.02, 1.2], hBand: [16, 30], gBand: [12, 32], lichtBand: [10, 40], dGrenze: 65 }
+};
+
+const PARAMETER = [
+  { name: 'art', bereich: 'buche · eiche · fichte · kiefer · birke', quelle: 'ARTEN-Tafel (Pretzsch & Biber 2005, Forest Sci 51:304)', wert: 'buche' },
+  { name: 'saat', bereich: '0 … 2^32', quelle: '—', wert: 1180494 },
+  { name: 'seite', bereich: [40, 300], einheit: 'm', quelle: 'Fläche des gerechneten Bestandes (BWI-Probekreise 0,01–1 ha)', wert: 240 },
+  { name: 'sdiRel', bereich: [0.1, 1.0], einheit: 'SDI/SDImax', quelle: 'Reineke 1933; Long 1985: Kronenschluss 0,25, Selbstdurchforstung ab 0,6', wert: 0.72 },
+  { name: 'qFaktor', bereich: [1.2, 1.8], einheit: 'je 5-cm-Stufe', quelle: 'de Liocourt 1898; Meyer 1952; Plenter-/Urwald 1,2–1,5', wert: 1.30 },
+  { name: 'dMin', bereich: [1, 10], einheit: 'cm', quelle: 'Kluppschwelle 7 cm BWI; Verjüngung darunter', wert: 2 },
+  { name: 'dMax', bereich: [40, 250], einheit: 'cm', quelle: 'Sababurg: Hutebuchen bis ~130 cm, Hute-Eichen bis 250 cm BHD', wert: 128 },
+  { name: 'huteBaeume', bereich: [0, 40], einheit: 'Stk/ha', quelle: 'Bergmeier et al. 2010 (Hutewälder 10–30 Altbäume/ha)', wert: 11 },
+  { name: 'dHute', bereich: [50, 150], einheit: 'cm', quelle: 'Mindest-BHD der offen erwachsenen Altbäume', wert: 82 },
+  { name: 'doy', bereich: [1, 365], einheit: 'Tag', quelle: 'Vitasse et al. 2011: Buche 50 % Verfärbung ≈ Tag 290 ± 8', wert: 287 },
+  { name: 'totholz', bereich: [5, 550], einheit: 'm³/ha', quelle: 'Christensen et al. 2005: Buchen-Reservate Mittel 130 m³/ha', wert: 120 },
+  { name: 'sichtweite', bereich: [0.1, 50], einheit: 'km', quelle: 'Koschmieder 1924: β = 3,912 / V; Herbstdunst 0,3–2 km', wert: 0.55 },
+  { name: 'sonnenHoehe', bereich: [0, 62], einheit: '°', quelle: '51,5° N, 11. Okt. mittags ≈ 31° (Mittag: 90° − φ + δ, δ = 23,44°·sin(2π(284+Tag)/365), Cooper 1969)', wert: 31 },
+  { name: 'sonnenAzimut', bereich: [0, 360], einheit: '°', quelle: 'Süd = 180°', wert: 196 },
+  { name: 'bewoelkung', bereich: [0, 1], einheit: '1', quelle: 'Anteil diffusen Lichts (Spitters 1986)', wert: 0.72 },
+  { name: 'alter', bereich: [0, 250], einheit: 'Jahre', quelle: '0 = Plenter-/Urwald (de Liocourt); > 0 = schlagweiser Hochwald, Dg aus Chapman-Richards an den Ertragstafeln', wert: 0 },
+  { name: 'art2', bereich: 'keine · buche · eiche · fichte · kiefer · birke', quelle: 'Mischbaumart, stammzahlanteilig (BWI 2012: 76 % der Wälder gemischt)', wert: 'keine' },
+  { name: 'anteil2', bereich: [0, 0.9], einheit: 'Stammzahl', quelle: 'Mischungsanteil der art2', wert: 0 },
+  { name: 'schnee', bereich: [0, 80], einheit: 'cm', quelle: 'Schneehöhe im Freiland; Kronen-Interzeption Fichte bis 60 % (Hedstrom & Pomeroy 1998)', wert: 0 },
+  { name: 'hang', bereich: [0, 35], einheit: '°', quelle: 'Neigung des Waldhangs (Mittelgebirge 10–25°, Kalkalpen bis 35°); 0 = Ebene', wert: 0 },
+  { name: 'tal', bereich: [150, 1500], einheit: 'm', quelle: 'Abstand Bestandesmitte – Talgrund (Wiese, Waldrand mit Trauf)', wert: 600 },
+  { name: 'grat', bereich: [100, 1500], einheit: 'm', quelle: 'Höhe des Grats über dem Talgrund (Mittelgebirge 300–600 m, Voralpen bis 1200 m)', wert: 700 },
+  { name: 'wald', bereich: [0, 3000], einheit: 'm', quelle: 'Seite des Waldes um den Bestand, als Funktion gerechnet (1000 m = 1 km²)', wert: 1400 },
+  { name: 'budget', bereich: [1e6, 2e7], einheit: 'Dreiecke', quelle: 'Schirm-Budget der Welt für ALLES: 9 M', wert: 9e6 }
+];
+
+function standard() { const p = {}; for (const e of PARAMETER) p[e.name] = e.wert; return p; }
+
+// ---- Zufall und Rauschen (nur aus der Saat) ----
+function zufall(seed) {
+  let s = seed >>> 0;
+  return function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gauss(r) { return Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283185307 * r()); }
+function hash2(i, j, s) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function rauschen(x, z, s) {
+  const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = hash2(i, j, s), b = hash2(i + 1, j, s), c = hash2(i, j + 1, s), d = hash2(i + 1, j + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, z, s, o) { let a = 0, w = 0.5, f = 1; for (let k = 0; k < o; k++) { a += w * rauschen(x * f, z * f, s + k * 17); f *= 2.03; w *= 0.5; } return a; }
+
+// ---- Gesetze als Funktionen ----
+// Höhe aus BHD (Näslund 1936, ex3): h = 1,3 + (D/(a + b·D))^3
+function naeslundHoehe(D, a) { return 1.3 + Math.pow(D / (a.nasA + a.nasB * D), 3); }
+// Kronenradius (Pretzsch 2014, Allometrie r_k = a·D^b)
+function kronenRadius(D, a) { return a.kroneA * Math.pow(D, a.kroneB); }
+// Reineke 1933 / Zeide-Summe: SDI = Σ n_i (D_i/25)^b
+function sdiSumme(nJeHa, D, b) { let s = 0; for (let i = 0; i < D.length; i++) s += nJeHa[i] * Math.pow(D[i] / 25, b); return s; }
+// Monsi & Saeki 1953 / Nilson 1971: Lückenwahrscheinlichkeit P = exp(-G·Ω·L/sin(β))
+function lueckenWahrscheinlichkeit(lai, omega, sinBeta) { return Math.exp(-0.5 * omega * lai / Math.max(0.05, sinBeta)); }
+// Kronenschluss: LAI = LAImax·(1 - e^(-3·SDIrel))  (Bestandes-LAI sättigt mit der Dichte; Bréda 2003)
+function bestandesLai(sdiRel, a) { return a.laiMax * (1 - Math.exp(-3 * sdiRel)); }
+// Seneszenz: Anteil verfärbter Blätter, logistisch um den Verfärbungstag (Vitasse 2011)
+function verfaerbung(doy, a) { return 1 / (1 + Math.exp(-(doy - a.verfaerbDoy) / a.verfaerbBreite)); }
+// Belaubung: Austrieb und Abwurf, je logistisch (Menzel 2003; Vitasse 2011). Nadelbäume: immer 1.
+function laubAnteil(doy, a) {
+  if (a.nadel) return 1;
+  const auf = 1 / (1 + Math.exp(-(doy - a.austriebDoy - 2) / 4));
+  const ab = 1 / (1 + Math.exp((doy - a.verfaerbDoy - a.fallVerzug) / 5));
+  return auf * ab;
+}
+// Blattentfaltung: ein Blatt erreicht seine Größe ~18 Tage nach dem Aufbrechen der Knospe (Buche: Schulz 1997)
+function entfaltung(tage) { return Math.max(0, Math.min(1, tage / 18)); }
+// Dg aus dem Alter (Chapman-Richards, an Ertragstafeln I. Bonität gelegt)
+function dgAusAlter(t, a) { return a.cr[0] * Math.pow(1 - Math.exp(-a.cr[1] * t), a.cr[2]); }
+// Sichtbarer Anteil der Blattfläche einer Krone von außen (Kronenschale): (1 − e^(−G·L))/(G·L), G = 0,5 (Ross 1981)
+// Untergrenze 0,3: die Schale ist nie dünner als die halbe Blattlage, die zwischen den Klumpen durchscheint (Klumpung Ω ≈ 0,5)
+function kronenSchale(laiKrone) { const g = 0.5 * Math.max(0.01, laiKrone); return Math.max(0.3, (1 - Math.exp(-g)) / g); }
+// Schnee am Boden unter dem Dach: Interzeption I = Imax·(1 − e^(−PAI/2)); Fichte bis 60 %, kahle Laubbäume ~10 % (Hedstrom & Pomeroy 1998)
+function schneeAmBoden(schnee, pai, nadel) { return schnee * (1 - (nadel ? 0.6 : 0.12) * (1 - Math.exp(-pai / 2))); }
+// Mittagshöhe der Sonne (Cooper 1969): h = 90° − φ + δ
+function mittagsSonne(doy, breite) { return 90 - breite + 23.44 * Math.sin(6.283185307 * (284 + doy) / 365); }
+
+function derive(p) {
+  const a = ARTEN[p.art] || ARTEN.buche, ha = p.seite * p.seite / 1e4;
+  const a2 = p.art2 && ARTEN[p.art2] && p.anteil2 > 0 ? ARTEN[p.art2] : null, m2 = a2 ? p.anteil2 : 0;
+  const D = [], w = [];
+  // Durchmesser-Rahmen der Art: die Adresse nennt dMax/dHute, die Art begrenzt sie (Hute-Erbe bleibt ¾ des Größten)
+  const dMaxA = Math.min(p.dMax, a.dGrenze), dHuteA = Math.min(p.dHute, 0.75 * dMaxA);
+  if (p.alter > 0) {
+    // schlagweiser Hochwald: eingipflige Verteilung um Dg(t), Variationskoeffizient 0,25 (Gadow & Hui 1999)
+    const dg = dgAusAlter(p.alter, a), sd = 0.25 * dg;
+    for (let d = Math.max(p.dMin + 2.5, dg - 2.6 * sd); d <= dg + 2.6 * sd; d += 2.5) { D.push(d); w.push(Math.exp(-0.5 * ((d - dg) / sd) ** 2)); }
+  } else {
+    // de Liocourt: n_i = n0·q^-i in 5-cm-Stufen
+    for (let i = 0, d = p.dMin + 2.5; d <= dHuteA; i++, d += 5) { D.push(d); w.push(Math.pow(p.qFaktor, -i)); }
+  }
+  const dHuteMittel = 0.5 * (dHuteA + dMaxA);
+  const sdiHute = p.huteBaeume * Math.pow(dHuteMittel / 25, a.reinekeB);
+  const sdiMax = a.nMax25 * (1 - m2) + (a2 ? a2.nMax25 * m2 : 0), sdiZiel = p.sdiRel * sdiMax;
+  const einheit = sdiSumme(w, D, a.reinekeB);
+  const n0 = Math.max(0, (sdiZiel - sdiHute) / einheit);
+  const nJeHa = w.map(x => x * n0);
+  let N = p.huteBaeume, G = p.huteBaeume * Math.PI * Math.pow(dHuteMittel / 200, 2), sD2 = p.huteBaeume * dHuteMittel * dHuteMittel, sDm = p.huteBaeume * dHuteMittel / 100;
+  for (let i = 0; i < D.length; i++) { N += nJeHa[i]; G += nJeHa[i] * Math.PI * Math.pow(D[i] / 200, 2); sD2 += nJeHa[i] * D[i] * D[i]; sDm += nJeHa[i] * D[i] / 100; }
+  const Dq = Math.sqrt(sD2 / N);
+  const mische = (f) => f(a) * (1 - m2) + (a2 ? f(a2) * m2 : 0);
+  const lai = mische(x => bestandesLai(p.sdiRel, x));
+  const anteil = mische(x => laubAnteil(p.doy, x));
+  // optisch wirksame Fläche: belaubt zählt das Blatt (das Holz steht dahinter), kahl zählt das Holz
+  const pai = mische(x => bestandesLai(p.sdiRel, x) * laubAnteil(p.doy, x) + x.wai * (1 - Math.exp(-3 * p.sdiRel)) * (1 - laubAnteil(p.doy, x)));
+  const nadelAnteil = mische(x => x.nadel);
+  // Farbe des Lichts unter dem Dach (Endler 1993): durch Blätter gefiltert = gelbgrün, durch Lücken = Himmel.
+  // Anteil des blattgefilterten Lichts relativ zur Buche (tau 0,15) – bei der Buche im Laub genau 1.
+  const gruenLicht = Math.min(1, mische(x => laubAnteil(p.doy, x) * x.tauBlatt / 0.15));
+  const sinB = Math.sin(p.sonnenHoehe * Math.PI / 180);
+  const az = p.sonnenAzimut * Math.PI / 180, el = p.sonnenHoehe * Math.PI / 180;
+  const dMaxEff = p.alter > 0 ? Math.max(D[D.length - 1] || 30, p.huteBaeume > 0 ? dMaxA : 0) : dMaxA;
+  const hMax = naeslundHoehe(dMaxEff, a);
+  const transmission = Math.exp(-a.kExt * pai);
+  return {
+    art: a, art2: a2, anteil2: m2, ha, D, nJeHa, dMaxA, dHuteA, n0, N, G, Dq, sdiZiel, sdiMax, sdiHute, dHuteMittel,
+    lai, pai, laubAnteil: anteil, nadelAnteil, gruenLicht,
+    transmission,                                                       // Beer-Lambert am Boden
+    sonnenFleck: lueckenWahrscheinlichkeit(pai, a.klumpung, sinB),      // Anteil besonnter Bodenfläche
+    beta: 3.912 / (p.sichtweite * 1000),                               // Koschmieder-Extinktion [1/m]
+    freieWeglaenge: 1 / ((N / 1e4) * (sDm / N)),                       // Poisson: λ = 1/(n·D̄) zwischen Stämmen
+    verfaerbt: verfaerbung(p.doy, a),
+    hMax, dMaxEff, kroneOben: hMax, kroneUnten: hMax * (1 - a.kronenAnteil) * 0.9,
+    sonne: [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)],
+    schneeBoden: schneeAmBoden(p.schnee, pai, nadelAnteil > 0.5),
+    sprossFlaeche: a.blattA * a.blaetterJeTrieb,
+    tafel: rangTafel(p.saat + 5)
+  };
+}
+
+// ---- Bestand: Lage, Größe, Art, Geschichte jedes Baums ----
+function bestand(p, d) {
+  const r = zufall(p.saat), a = d.art, S = p.seite, H = S / 2, ha = d.ha;
+  const baeume = [];
+  const passt = (x, z, rk, h, hcb, D) => {
+    for (const b of baeume) {
+      const dx = b.x - x, dz = b.z - z, dd = dx * dx + dz * dz;
+      // Standraum: gleiche Schicht 0,55·(rk_i + rk_j); unter fremder Krone nur Stammabstand
+      const unter = h < b.hcb * 0.85 || b.h < hcb * 0.85;
+      const m = unter ? 0.012 * (D + b.D) + 0.25 : 0.55 * (rk + b.rk);
+      if (dd < m * m) return false;
+    }
+    return true;
+  };
+  const formen = (b, ab) => {
+    const offen = b.offen, [u1, u2, u3] = b.u;
+    b.art = ab; b.h = naeslundHoehe(b.D, ab) * (offen ? 0.93 : 1) * (0.94 + 0.1 * u1);
+    b.rk = kronenRadius(b.D, ab) * (offen ? (ab.nadel ? 1.3 : 1.15) : 1) * (0.85 + 0.3 * u2);
+    // Kronenlänge: Schattbaumarten halten im Unterstand lange Kronen (Pretzsch 2009: Kronenprozent steigt mit Beschattung)
+    b.unterstand = Math.max(0, Math.min(1, (0.75 - b.h / d.hMax) / 0.45));
+    const kr = Math.min(0.85, ab.kronenAnteil + 0.3 * b.unterstand * (ab.lichtBand[0] < 5 ? 1 : 0.4));
+    b.hcb = offen ? b.h * (ab.nadel ? 0.06 : 0.3) : b.h * (1 - kr) * (0.9 + 0.2 * u3);
+    b.bruch = b.h; return b;
+  };
+  const neu = (D, offen) => {
+    const u1 = r(), u2 = r(), u3 = offen ? 0 : r(), saat = (r() * 4294967296) >>> 0;
+    return formen({ D, offen, tot: false, saat, u: [u1, u2, u3] }, a);
+  };
+  // 1) Hute-Erbe zuerst (sie standen vor dem Bestand)
+  const nH = Math.round(p.huteBaeume * ha);
+  for (let i = 0, t = 0; i < nH && t < nH * 200; t++) {
+    const D = d.dHuteA + (d.dMaxA - d.dHuteA) * Math.pow(r(), 0.8), b = neu(D, true);
+    const x = (r() * 2 - 1) * H, z = (r() * 2 - 1) * H;
+    let ok = true; const m = 0.55 / Math.sqrt(p.huteBaeume / 1e4);
+    for (const c of baeume) if ((c.x - x) ** 2 + (c.z - z) ** 2 < m * m) ok = false;
+    if (ok) { b.x = x; b.z = z; baeume.push(b); i++; }
+  }
+  // 2) Stufen vom Dicken zum Dünnen, mit Standraum (de Liocourt oder Altersklasse)
+  const breite = p.alter > 0 ? 2.5 : 5;
+  for (let k = d.D.length - 1; k >= 0; k--) {
+    const soll = d.nJeHa[k] * ha; let n = Math.floor(soll); if (r() < soll - n) n++;
+    for (let i = 0; i < n; i++) {
+      const D = d.D[k] + (r() - 0.5) * breite, b = neu(D, false);
+      for (let t = 0; t < 40; t++) {
+        const x = (r() * 2 - 1) * H, z = (r() * 2 - 1) * H;
+        if (d.art2) formen(b, artAn(p, d, x, z, b.saat));   // Mischung in Gruppen: die Art folgt dem Ort
+        if (passt(x, z, b.rk, b.h, b.hcb, D)) { b.x = x; b.z = z; baeume.push(b); break; }
+      }
+    }
+  }
+  // 3) Totholz: ein Drittel stehend (Christensen 2005), aus den dicken Stufen; zwei Drittel liegend
+  const vSoll = p.totholz * ha; let vSteh = 0;
+  const kand = baeume.filter(b => b.D > Math.min(35, d.Dq * 0.9) && !b.offen).sort((x, y) => hash2(x.saat, 3, 7) - hash2(y.saat, 3, 7));
+  for (const b of kand) {
+    if (vSteh > vSoll / 3) break;
+    b.tot = true; b.bruch = b.h * (0.3 + 0.45 * hash2(b.saat, 5, 1));
+    vSteh += 0.5 * Math.PI * (b.D / 200) ** 2 * b.bruch;
+  }
+  const staemme = [];
+  let vLieg = 0;
+  const dL = Math.min(70, d.Dq * 1.6);
+  while (vLieg < vSoll * 2 / 3) {
+    const D = 18 + dL * Math.pow(r(), 1.6), L = 6 + 0.22 * D * (0.6 + 0.8 * r());
+    const x = (r() * 2 - 1) * H, z = (r() * 2 - 1) * H, w = r() * Math.PI * 2;
+    staemme.push({ x, z, w, D, L, zerfall: r() }); vLieg += Math.PI * (D / 200) ** 2 * L * 0.85;
+  }
+  return { baeume, staemme, vSteh, vLieg };
+}
+
+// ---- Gelände: sanftes Relief, Wurzelanlauf, Wurfteller ----
+function gelaende(p, st) {
+  const L = landschaft(p);
+  const s = p.saat ^ 0x5bd1e995, big = st.baeume.filter(b => b.D > 25), H = p.seite / 2, zelle = 8;
+  const n = Math.ceil(p.seite / zelle) + 1, raster = new Array(n * n);
+  for (let i = 0; i < raster.length; i++) raster[i] = [];
+  for (const b of big) { const i = Math.floor((b.x + H) / zelle), j = Math.floor((b.z + H) / zelle); raster[Math.max(0, Math.min(n - 1, j)) * n + Math.max(0, Math.min(n - 1, i))].push(b); }
+  // Schirm einer Krone über dem Boden: 0 am Stamm, 1 außerhalb der Krone (für die Interzeption: Baumscheiben im Schnee)
+  const krone = function (x, z) {
+    const i = Math.floor((x + H) / zelle), j = Math.floor((z + H) / zelle); let f = 1;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+      for (const b of raster[jj * n + ii]) { const dd = Math.hypot(x - b.x, z - b.z), t = Math.max(0, Math.min(1, (dd - 0.2 * b.rk) / (0.95 * b.rk))); f = Math.min(f, t * t * (3 - 2 * t)); }
+    }
+    return f;
+  };
+  const hoehe = function (x, z) {
+    let y = 1.4 * (fbm(x * 0.012, z * 0.012, s, 3) - 0.5) + 0.12 * (fbm(x * 0.15, z * 0.15, s + 9, 3) - 0.5) + 0.025 * (rauschen(x * 1.3, z * 1.3, s + 4) - 0.5);
+    const i = Math.floor((x + H) / zelle), j = Math.floor((z + H) / zelle);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+      for (const b of raster[jj * n + ii]) {
+        const dd = Math.hypot(x - b.x, z - b.z), R = b.D / 200;
+        if (dd < R * 4 + 1.5) y += 0.06 * Math.sqrt(b.D / 30) * Math.exp(-Math.max(0, dd - R) / (0.6 + R)); // Streu-/Wurzelhügel
+      }
+    }
+    return y + hangHoehe(L, x, z);
+  };
+  hoehe.krone = krone; hoehe.land = L;
+  return hoehe;
+}
+
+// ---- Die Landschaft: der Hang ist eine Funktion (Neigung, Talgrund, Gegenhang, Rinnen); der Shader rechnet dieselbe Formel ----
+function weich(u, w) { return Math.max(u, 0) + w * Math.log(1 + Math.exp(-Math.abs(u) / w)); }
+function hangRoh(L, x, z) {
+  if (!L.T) return 0;
+  const auf = weich(L.tal - z, L.w), gegen = 0.55 * L.T * weich(z - L.tal, L.w) / L.R;
+  const rin = L.A * (0.6 * Math.sin(0.0105 * x + 0.8 * Math.sin(0.0041 * z)) + 0.4 * Math.sin(0.023 * x + 0.006 * z + 2.1)) * auf / (auf + 150);
+  const G = L.G * (1 + 0.22 * Math.sin(0.0011 * x + 0.7) + 0.12 * Math.sin(0.0029 * x + 2.3));   // der Grat ist keine Linie: Kuppen und Sättel
+  return G * Math.tanh(L.T * auf / G) + L.R * Math.tanh(gegen) + rin;   // der Hang läuft in einen Grat der Höhe G über dem Tal aus
+}
+// T = tan(Neigung); der Gegenhang steigt mit 0,55·T und läuft in einer Kuppe von R = 260 m aus; Rinnen 40·T m tief (Kerbtäler im Mittelgebirge)
+function landschaft(p) {
+  const L = { T: Math.tan(Math.max(0, p.hang) * Math.PI / 180), tal: p.tal, w: 60, R: 260, G: Math.max(50, p.grat), A: 0, C0: 0 };
+  L.A = 40 * L.T; L.C0 = hangRoh(L, 0, 0);
+  return L;
+}
+function hangHoehe(L, x, z) { return L.T ? hangRoh(L, x, z) - L.C0 : 0; }
+
+// Ein Rauschfeld als Rang 0…1 (empirische Verteilung aus 4096 Proben): ein Schwellwert auf dem Rang IST der Flächenanteil
+function rangTafel(s) { const v = []; for (let i = 0; i < 4096; i++) v.push(fbm((i % 64) * 1.37 + 0.31, Math.floor(i / 64) * 1.37 + 0.77, s, 3)); return v.sort((a, b) => a - b); }
+function rang(T, x) { let lo = 0, hi = T.length; while (lo < hi) { const m = (lo + hi) >> 1; if (T[m] < x) lo = m + 1; else hi = m; } return lo / T.length; }
+// Mischung in Gruppen und Horsten (Ø 20–40 m; Burschel & Huss 1997), nicht Stamm um Stamm: der Anteil ist eine Fläche
+function mischRang(p, d, x, z) { return rang(d.tafel, fbm(x * 0.025, z * 0.025, p.saat + 701, 3)); }
+function artAn(p, d, x, z, saat) {
+  if (!d.art2) return d.art;
+  return mischRang(p, d, x, z) + 0.16 * (hash2(saat, 17, 3) - 0.5) < d.anteil2 ? d.art2 : d.art;
+}
+// Störung: Einzelbaum-Lücken und Gruppen-Lücken (Buchen-Urwald: Lückenanteil 2–8 %, Feldmann et al. 2018); lichter Bestand = mehr Lücken
+function lueckenAnteil(p) { return { gruppe: 0.035 + 0.12 * Math.max(0, 0.7 - p.sdiRel), einzel: 0.03 }; }
+function lueckeRang(p, d, x, z) { return rang(d.tafel, fbm(x * 0.018, z * 0.018, p.saat + 907, 3)); }
+// Waldrand: Abstand [m], innen positiv. Unten der Talgrund mit Wiese, seitlich und oben ein unruhiger Saum
+function waldRand(p, x, z) {
+  if (!(p.wald > 0)) return -1;
+  const s = p.saat + 313, half = p.wald / 2;
+  // Rodungsgrenzen folgen dem Gelände: breite Zungen im Hang, Buchten am Talgrund (Amplitude ~ 0,3 der Waldseite)
+  const xr = half * (1 + 1.2 * (fbm(z * 0.0022, 0.5, s, 4) - 0.5)) + 0.12 * half * Math.sin(z * 0.006 + 1.7);
+  const zu = p.tal - 30 + 140 * (fbm(x * 0.004, 1.5, s + 1, 4) - 0.5);
+  const zo = p.tal - p.wald + 0.6 * half * (fbm(x * 0.0025, 2.5, s + 2, 4) - 0.5);
+  // Rodungsinseln im Hang (Almen, Wiesen; ~8 % der Fläche): der Rang des Feldes über 0,92 ist offen, 400 m je Rang-Einheit als Randabstand
+  const insel = (0.92 - rang(TAFEL_RODUNG(p), fbm(x * 0.0035, z * 0.0035, s + 3, 3))) * 400;
+  const gu = p.tal + 140 + 120 * (fbm(x * 0.004, 3.5, s + 4, 4) - 0.5), go = p.tal + p.wald;
+  const hier = Math.min(zu - z, z - zo), gegen = Math.min(z - gu, go - z);
+  return Math.min(xr - Math.abs(x), Math.max(hier, gegen), insel);
+}
+const RODUNG = new Map();
+function TAFEL_RODUNG(p) { const k = p.saat + 316; if (!RODUNG.has(k)) RODUNG.set(k, rangTafel(k)); return RODUNG.get(k); }
+// Der Wald als Funktion: ein Gitter aus Kronen der Oberschicht (Stammzahl aus derselben Verteilung wie der Bestand)
+function waldFeld(p, d) {
+  const a = d.art, D = [], w = [];
+  for (let i = 0; i < d.D.length; i++) if (naeslundHoehe(d.D[i], a) >= 0.62 * d.hMax) { D.push(d.D[i]); w.push(d.nJeHa[i]); }
+  if (!D.length) { D.push(d.D[d.D.length - 1] || 30); w.push(1); }
+  let nOber = 0; for (const x of w) nOber += x;
+  nOber = Math.max(40, nOber + p.huteBaeume);
+  return { D, w, summe: w.reduce((s, x) => s + x, 0), c: Math.sqrt(1e4 / nOber), nOber, breite: p.alter > 0 ? 2.5 : 5, H: p.seite / 2 };
+}
+function waldZelle(p, d, Wf, i, j) {
+  const s = p.saat + 4111, u = (k) => hash2(i, j, s + k * 7919);
+  const x = (i + 0.15 + 0.7 * u(1)) * Wf.c, z = (j + 0.15 + 0.7 * u(2)) * Wf.c;
+  if (Math.abs(x) < Wf.H && Math.abs(z) < Wf.H) return null;   // im Bestand stehen die gerechneten Bäume
+  const rand = waldRand(p, x, z);
+  if (rand < 0) return null;
+  const saat = (u(3) * 4294967296) >>> 0, la = lueckenAnteil(p);
+  if (u(9) < la.einzel || lueckeRang(p, d, x, z) > 1 - la.gruppe) return null;
+  const ab = artAn(p, d, x, z, saat);
+  let q = u(4) * Wf.summe, k = 0; while (k < Wf.D.length - 1 && q > Wf.w[k]) { q -= Wf.w[k]; k++; }
+  const D = Math.max(8, Wf.D[k] + (u(5) - 0.5) * Wf.breite);
+  // Trauf: am Rand stehen die Kronen tief und breit (Lichtkronen, Waldmantel)
+  const trauf = Math.max(0, 1 - rand / 14);
+  const h = naeslundHoehe(D, ab) * (0.94 + 0.1 * u(6));
+  const rk = kronenRadius(D, ab) * (0.85 + 0.3 * u(7)) * (1 + 0.3 * trauf);
+  const hcb = h * (1 - ab.kronenAnteil) * (0.9 + 0.2 * u(8)) * (1 - 0.85 * trauf);
+  return { x, z, D, h, rk, hcb, art: ab, saat, trauf };
+}
+// Die Krone als Körper: Rotationskörper des Kronenprofils (kronenMitte, huelleExp, kegel), Fichten mit Quirl-Etagen;
+// Stufe 0 (> 40 px), 1 (> 12 px), 2 (> 2 px). Attribut k = (Krone?, t, r(t), dr/dt) — die Gestalt entsteht im Vertex aus rk, Kronenansatz, Höhe
+const KLUMPEN = { buche: 0.16, eiche: 0.26, birke: 0.13, fichte: 0.05, kiefer: 0.3 };   // Rauheit der Kronenoberfläche (Anteil von rk)
+function koerper(a, stufe) {
+  const nr = [12, 7, 5][stufe], nE = a.quirl ? Math.round(18 * a.kronenAnteil) : 0;
+  const nt = stufe === 0 ? (nE ? nE * 3 : 10) : stufe === 1 ? 5 : 2;
+  const m = a.kronenMitte, ex = a.kegel ? 1 : 1 / a.huelleExp;
+  const glatt = (t) => t < m ? Math.pow(Math.sin(Math.PI / 2 * Math.max(0, t) / m), 0.7) : Math.pow(Math.max(0, (1 - t) / (1 - m)), ex);
+  const prof = (t) => {
+    let r = t < m ? Math.pow(Math.sin(Math.PI / 2 * Math.max(0, t) / m), 0.7) : Math.pow(Math.max(0, (1 - t) / (1 - m)), ex);
+    if (stufe === 0 && nE && t < 0.97) r *= 0.88 + 0.12 * (1 - ((t * nE) % 1));   // Quirl-Etagen: hängende Zweige, die Spitzen der Etage außen
+    return r;
+  };
+  const ts = stufe === 2 ? [0, m, 1] : Array.from({ length: nt + 1 }, (_, k) => k / nt);
+  const pos = [], k = [], idx = [];
+  const ring = (t, r, dr, krone, n) => { for (let j = 0; j <= n; j++) { const f = j / n * 6.283185; pos.push(Math.cos(f), t, Math.sin(f)); k.push(krone, t, r, dr); } };
+  for (const t of ts) { const e = 0.01; ring(t, prof(t), (glatt(Math.min(1, t + e)) - glatt(Math.max(0, t - e))) / (Math.min(1, t + e) - Math.max(0, t - e)), 1, nr); }
+  for (let i = 0; i < ts.length - 1; i++) for (let j = 0; j < nr; j++) { const a0 = i * (nr + 1) + j, b0 = a0 + nr + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+  if (stufe < 2) {   // Stamm vom Boden bis in die Krone
+    const ns = stufe ? 4 : 6, o = pos.length / 3;
+    ring(0, 1, 0, 0, ns); ring(1, 1, 0, 0, ns);
+    for (let j = 0; j < ns; j++) { const a0 = o + j, b0 = a0 + ns + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+  }
+  return { pos: new Float32Array(pos), k: new Float32Array(k), idx: new Uint32Array(idx), dreiecke: idx.length / 3 };
+}
+// Die Karte des Daches: was unter 2 px fällt, trägt der Boden — dieselben Felder (Rand, Mischung, Lücke), gerastert
+function dachKarte(p, d, N) {
+  const x0 = -p.wald * 0.7, x1 = p.wald * 0.7, z0 = p.tal - p.wald - 220, z1 = p.tal + p.wald + 60;
+  const daten = new Uint8Array(N * N * 4), la = lueckenAnteil(p);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = x0 + (i + 0.5) / N * (x1 - x0), z = z0 + (j + 0.5) / N * (z1 - z0), o = (j * N + i) * 4;
+    const rand = waldRand(p, x, z);
+    daten[o] = Math.round(255 * Math.max(0, Math.min(1, (rand + 4) / 12)));
+    daten[o + 1] = d.art2 ? Math.round(255 * Math.max(0, Math.min(1, (d.anteil2 + 0.08 - mischRang(p, d, x, z)) / 0.16))) : 0;
+    daten[o + 2] = Math.round(255 * Math.max(0, Math.min(1, (lueckeRang(p, d, x, z) - (1 - la.gruppe - 0.01)) / 0.02)));
+    daten[o + 3] = 255;
+  }
+  return { daten, N, x0, x1, z0, z1 };
+}
+
+// ---- Puffer ----
+function Puffer(T, n) { this.T = T; this.a = new T(n || 4096); this.n = 0; }
+Puffer.prototype.platz = function (k) { if (this.n + k > this.a.length) { const b = new this.T(Math.max(this.a.length * 2, this.n + k)); b.set(this.a.subarray(0, this.n)); this.a = b; } };
+Puffer.prototype.p2 = function (x, y) { this.platz(2); this.a[this.n++] = x; this.a[this.n++] = y; };
+Puffer.prototype.p3 = function (x, y, z) { this.platz(3); this.a[this.n++] = x; this.a[this.n++] = y; this.a[this.n++] = z; };
+Puffer.prototype.p4 = function (x, y, z, w) { this.platz(4); this.a[this.n++] = x; this.a[this.n++] = y; this.a[this.n++] = z; this.a[this.n++] = w; };
+Puffer.prototype.fertig = function () { return this.a.slice(0, this.n); };
+
+function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+function kreuz(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function punkt(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function senkrecht(t) { const h = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; return norm(kreuz(t, h)); }
+function drehe(v, ach, w) { // Rodrigues
+  const c = Math.cos(w), s = Math.sin(w), k = ach, d = punkt(k, v), x = kreuz(k, v);
+  return [v[0] * c + x[0] * s + k[0] * d * (1 - c), v[1] * c + x[1] * s + k[1] * d * (1 - c), v[2] * c + x[2] * s + k[2] * d * (1 - c)];
+}
+
+// ---- Röhre: Ringe entlang einer Achse, Normalen aus dem Gitter ----
+// form(i, theta, y) -> relativer Radius-Faktor (Wurzelanlauf, Spannrückigkeit, Borke)
+function roehre(G, pts, rad, seg, info, form) {
+  const n = pts.length;
+  G.dreiecke += (n - 1) * seg * 2;
+  if (G.zaehlen) return;
+  const v0 = G.pos.n / 3, P = new Float32Array(n * (seg + 1) * 3);
+  let t0 = norm([pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]]), nn = senkrecht(t0), lang = 0;
+  const V = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    const t = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    const dp = punkt(nn, t); nn = norm([nn[0] - t[0] * dp, nn[1] - t[1] * dp, nn[2] - t[2] * dp]);
+    const bb = kreuz(t, nn);
+    if (i > 0) lang += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
+    V[i] = lang;
+    for (let k = 0; k <= seg; k++) {
+      const th = (k / seg) * 6.283185307, c = Math.cos(th), s = Math.sin(th);
+      const f = form ? form(i, th, pts[i][1]) : 1, rr = rad[i] * f;
+      const o = (i * (seg + 1) + k) * 3;
+      P[o] = pts[i][0] + (nn[0] * c + bb[0] * s) * rr; P[o + 1] = pts[i][1] + (nn[1] * c + bb[1] * s) * rr; P[o + 2] = pts[i][2] + (nn[2] * c + bb[2] * s) * rr;
+    }
+  }
+  const at = (i, k) => (Math.max(0, Math.min(n - 1, i)) * (seg + 1) + ((k + seg) % seg)) * 3;
+  for (let i = 0; i < n; i++) for (let k = 0; k <= seg; k++) {
+    const o = (i * (seg + 1) + k) * 3, a = at(i, k + 1), b = at(i, k - 1), c = at(i + 1, k), d = at(i - 1, k);
+    const tu = [P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]], tv = [P[c] - P[d], P[c + 1] - P[d + 1], P[c + 2] - P[d + 2]];
+    let nr = norm(kreuz(tu, tv));
+    const ax = pts[i], aus = [P[o] - ax[0], P[o + 1] - ax[1], P[o + 2] - ax[2]];
+    if (punkt(nr, aus) < 0) nr = [-nr[0], -nr[1], -nr[2]];
+    G.pos.p3(P[o], P[o + 1], P[o + 2]); G.nor.p3(nr[0], nr[1], nr[2]);
+    G.uv.p2(k / seg, V[i]); G.holz.p4(info[0], info[1], rad[i], info[3]);
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) {
+    const a = v0 + i * (seg + 1) + k, b = a + seg + 1;
+    G.idx.p3(a, b, a + 1); G.idx.p3(a + 1, b, b + 1);
+  }
+}
+
+// ---- Krone: Hülle (Superellipsoid; Kegel für die Fichte) ----
+function huelle(b, a) {
+  const yB = b.hcb, yT = b.h, yC = yB + a.kronenMitte * (yT - yB), e = a.huelleExp;
+  return function drin(x, y, z) {
+    const rr = Math.hypot(x - b.x, z - b.z);
+    if (y > yT || y < yB - 1.5) return false;
+    let R;
+    if (a.kegel) R = b.rk * Math.pow(Math.max(0, (yT - y) / (yT - yB)), 0.85) * (y < yB + 0.12 * (yT - yB) ? 0.85 : 1);
+    else { const u = (y - yC) / (y > yC ? yT - yC : yC - yB + 1.5); R = b.rk * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), e)), 1 / e); }
+    return rr < R;
+  };
+}
+function abstandZurHuelle(drin, p, d, max) {
+  let l = 0; const s = 0.3;
+  while (l < max) { l += s; if (!drin(p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l)) return l; }
+  return max;
+}
+
+// ---- Baum: Achsen nach dem Röhrenmodell (Shinozaki 1964; da Vinci: Σ r_Kind² = r_Eltern²) ----
+// Was dünner als ein Pixel ist, bleibt im Gesetz (seine Lage trägt Laub), wird aber nicht als Röhre gezeichnet: der Geist-Ast.
+function baum(b, kam, G, stat, welt) {
+  const a = b.art, r = zufall(b.saat), drin = huelle(b, a), R0 = (b.D / 200), tot = b.tot;
+  const dist = Math.max(1, Math.hypot(b.x - kam.pos[0], b.h * 0.5 - kam.pos[1], b.z - kam.pos[2]));
+  const pxM = kam.pxProMeter / dist;                     // Pixel je Meter am Baum
+  const px = b.h * pxM;
+  let maxOrd = px > 700 ? 4 : px > 300 ? 3 : px > 110 ? 2 : 1;
+  if (b.D < 8) maxOrd = Math.min(maxOrd + 1, 4);
+  const rMin = Math.max(0.0016, 1.2 / pxM / 6.283);       // Ast dünner als ~1 Pixel Umfang wird Geist: Laubträger ohne Röhre
+  const segFuer = (rad) => Math.max(3, Math.min(28, Math.round(6.283 * rad * pxM / 5)));
+  const baumZ = r();
+  const spitzen = [];                                     // Blatt-Träger: [x,y,z, gewicht, streuung, dx,dz]
+  const rIdx = a.rinde * 10;
+  const form = (D) => (i, th, y) => {
+    const yb = y - b.boden;
+    let f = 1 + (0.55 + 0.25 * Math.cos(5 * th + b.saat)) * Math.exp(-Math.max(0, yb) / (0.35 + D / 160)) * (a.nadel ? 0.7 : 1); // Wurzelanlauf
+    if (b.offen && !a.nadel) f *= 1 + 0.06 * Math.sin(3 * th + yb * 0.7) + 0.04 * Math.sin(7 * th - yb * 1.3);          // Spannrückigkeit
+    if (a.rinde === 1 || (a.rinde === 3 && yb < b.h * 0.45)) f *= 1 - 0.035 * Math.pow(Math.abs(Math.sin(9 * th + 2.1 * Math.sin(yb * 0.9 + th * 3))), 4); // Borke: Längsrisse
+    return f;
+  };
+  // Schneelast beugt die Äste der Nadelbäume (die Kammfichte lässt den Schnee abgleiten)
+  const last = a.nadel ? Math.min(1, welt.schnee / 40) * 0.25 : 0;
+  let latPhase = r() * 6.283;
+  function achse(p, d, r0, len, ord, stamm, geist, duerr) {
+    const step = ord === 0 ? Math.min(0.45, Math.max(0.12, len / 40)) : Math.max(0.05, Math.min(0.5, len / 7));
+    const n = Math.max(2, Math.ceil(len / step)), st = len / n;
+    const pts = [p.slice()], rad = [r0]; let W = 1, q = p.slice(), dir = d.slice();
+    const kinder = []; let naechster = (stamm && !b.offen) ? (a.nadel && !tot ? Math.min(b.hcb, 1.8 + r()) : b.hcb) : a.latAbstand[ord] * (0.4 + r());
+    let wegLat = 0;
+    const trop = duerr ? 0 : (stamm && b.offen && !a.nadel ? 0.2 : a.tropismus[ord] - (ord ? last : 0)) * (tot ? 0.6 : 1);   // Hute-Stämmlinge: Lichtgenuss von allen Seiten
+    for (let i = 1; i <= n; i++) {
+      const w = [gauss(r) * 0.3, gauss(r) * 0.12, gauss(r) * 0.3];
+      const wb = duerr ? 0.25 : ord ? a.knick : (b.offen ? 0.15 : 0.4);
+      const bogen = ord === 1 && !duerr ? a.astBogen * (i / n) * (i / n) * 2 : duerr ? -0.18 : 0;   // Totast: gerade, leicht fallend          // Fichte/Kiefer: der Ast hängt durch, die Spitze richtet sich auf
+      dir = norm([dir[0] + w[0] * st * wb, dir[1] + (trop + bogen) * st + w[1] * st, dir[2] + w[2] * st * wb]);
+      if (ord > 0 && !duerr && !drin(q[0] + dir[0] * st, q[1] + dir[1] * st, q[2] + dir[2] * st)) {
+        // an der Hülle biegt der Ast ab (Licht-Suche an der Kronenaußenseite)
+        const zur = norm([b.x - q[0], 0.6, b.z - q[2]]);
+        dir = norm([dir[0] + zur[0] * 0.5, dir[1] + zur[1] * 0.5, dir[2] + zur[2] * 0.5]);
+      }
+      q = [q[0] + dir[0] * st, q[1] + dir[1] * st, q[2] + dir[2] * st];
+      wegLat += st;
+      const imKroneRaum = ord > 0 || q[1] > b.hcb || (b.offen && q[1] > b.hcb) || (a.nadel && stamm && q[1] > b.boden + 1.6);
+      const ende = tot ? q[1] > b.bruch : false;
+      if (ende) { pts.push(q); rad.push(r0 * Math.sqrt(W)); break; }
+      if (!geist && !duerr && ord < maxOrd && imKroneRaum && wegLat >= naechster && i < n) {
+        wegLat = 0; naechster = a.latAbstand[ord] * (0.6 + 0.8 * r()) * (ord === 0 && b.D < 12 ? 0.6 : 1);
+        const quirl = ord === 0 && a.quirl ? a.quirl : 1;                    // Quirl: ein Jahrestrieb, k Äste rundum (Rauh-Modell)
+        for (let qk = 0; qk < quirl; qk++) {
+          const f = a.latAnteil[ord] * (0.6 + 0.8 * r()) * (ord === 0 && tot ? 0.4 : 1);
+          // Totast: unter der lebenden Krone bleibt der Nadelbaum-Ast als dürres Stummelholz stehen (Fichte: kaum natürliche Astreinigung).
+          // Seine Röhren sind stillgelegt und stecken als Kernholz im Stamm (Shinozaki 1964): der Stamm verliert unter ihm nichts.
+          const duerr = a.nadel && ord === 0 && q[1] < b.hcb;
+          const rVor = r0 * Math.sqrt(W), rK = r0 * Math.sqrt(W * f) * (duerr ? 0.5 : 1); if (!duerr) W *= 1 - f;
+          const rNach = r0 * Math.sqrt(W);
+          if (stat && !duerr) { stat.gabeln++; stat.fehler = Math.max(stat.fehler, Math.abs(rNach * rNach + rK * rK - rVor * rVor) / (rVor * rVor)); }
+          latPhase += quirl > 1 ? 6.283 / quirl * (0.8 + 0.4 * r()) : (a.phyllo + gauss(r) * 18) * Math.PI / 180;
+          const quer = senkrecht(dir), um = drehe(quer, dir, latPhase);
+          let kd = norm(drehe(dir, norm(kreuz(dir, um)), (a.astWinkel[ord + 1] + gauss(r) * 9) * Math.PI / 180));
+          if (ord + 1 >= 2 && !a.haengen) kd = norm([kd[0], kd[1] * 0.55 + 0.08, kd[2]]);   // Plagiotropie: Zweige ordnen sich in die Fläche
+          let kl = ord === 0 ? abstandZurHuelle(drin, q, kd, b.rk * 1.6) * (0.75 + 0.3 * r()) :
+            Math.min(abstandZurHuelle(drin, q, kd, b.rk), (len - i * st) * 0.6 + 0.4) * (0.6 + 0.4 * r());
+          if (tot) kl *= ord === 0 ? 0.25 : 0.5;
+          if (duerr) kl = r() < 0.3 ? 0.12 + 0.25 * r() : (0.3 + 2.6 * r()) * (0.35 + 0.65 * Math.min(1, (q[1] - b.boden) / Math.max(1, b.hcb - b.boden)));   // Totäste: ein Drittel abgebrochen, sonst unten kurz, zur Krone hin länger
+          if (kl > 0.15 && !(duerr && rK < rMin)) kinder.push([q.slice(), duerr ? norm([kd[0], kd[1] - 0.35, kd[2]]) : kd, rK, kl, ord + 1, rK < rMin, duerr]);
+        }
+      }
+      pts.push(q); rad.push(r0 * Math.sqrt(W) * (ord === 0 ? 1 : 1 - 0.35 * i / n));
+      if (r0 * Math.sqrt(W) < rMin * 0.7 && !geist) break;
+    }
+    if (pts.length >= 2 && !geist) roehre(G, pts, rad, segFuer(r0), [ord, baumZ, 0, rIdx + (tot || duerr ? 1 : 0)], ord === 0 && p[1] < b.boden + 0.5 ? form(b.D) : null);
+    // Blattträger: die feinsten Achsen (oder Geist-Äste) tragen das Laub; Nadelbäume nur auf den Nadeljahrgängen
+    if (!tot && !duerr && (ord >= maxOrd || kinder.length === 0 || geist) && ord > 0) {
+      const streu = Math.min(ord >= 3 ? 0.12 : ord === 2 ? 0.45 : 0.9, 0.22 * b.rk);
+      const ab = Math.floor(pts.length * (1 - a.belaubt));
+      for (let i = ab; i < pts.length; i++) spitzen.push([pts[i][0], pts[i][1], pts[i][2], rad[i] * rad[i] + 1e-6, streu, dir[0], dir[2]]);
+    }
+    for (const k of kinder) achse(k[0], k[1], k[2], k[3], k[4], false, k[5] || geist, k[6]);
+  }
+  const fuss = [b.x, b.boden - 0.4, b.z];
+  if (b.offen && !tot && a.zwiesel) {
+    // Weidbaum (Hutebuche, Hute-Eiche, Stockausschlag der Birke): früh gegabelt, mehrere Stämmlinge
+    const z = a.zwiesel;
+    const hG = z.h[0] + (z.h[1] - z.h[0]) * r(), k = z.n[0] + Math.floor(r() * (z.n[1] - z.n[0])), anteile = [];
+    let su = 0; for (let i = 0; i < k; i++) { const x = 0.5 + r(); anteile.push(x); su += x; }
+    const pts = [fuss], rad = [R0 * 1.05]; const ns = Math.ceil((hG + 0.4) / 0.2);
+    let q = fuss.slice(); const neig = [gauss(r) * 0.04, 1, gauss(r) * 0.04];
+    for (let i = 1; i <= ns; i++) { q = [q[0] + neig[0] * 0.2, q[1] + 0.2 * (hG + 0.4) / (ns * 0.2), q[2] + neig[2] * 0.2]; pts.push(q.slice()); rad.push(R0 * (1.05 - 0.12 * i / ns) * (1 - 0.35 * Math.max(0, (i - ns + 4) / 4))); }   // der Zwiesel verschwindet in den Stämmlingen
+    roehre(G, pts, rad, segFuer(R0), [0, baumZ, 0, rIdx], form(b.D));
+    const rTop = R0 * 0.93;
+    let ph = r() * 6.28;
+    for (let i = 0; i < k; i++) {
+      ph += 6.283 / k * (0.7 + 0.6 * r());
+      const neigung = (z.neig[0] + (z.neig[1] - z.neig[0]) * r()) * Math.PI / 180;
+      const d = norm([Math.sin(neigung) * Math.cos(ph), Math.cos(neigung), Math.sin(neigung) * Math.sin(ph)]);
+      const st = [q[0] + d[0] * rTop * 0.3, q[1] - 0.8, q[2] + d[2] * rTop * 0.3];
+      achse(st, d, rTop * Math.sqrt(anteile[i] / su) * 1.08, (b.h - hG) * (0.85 + 0.15 * r()), 0, true, false);
+    }
+  } else {
+    const lean = [gauss(r) * 0.05, 1, gauss(r) * 0.05];   // Phototropie zur Lücke: leichte Schiefe
+    achse(fuss, norm(lean), R0 * 1.02, (tot ? b.bruch : b.h) + 0.4, 0, true, false);
+  }
+  return spitzen;
+}
+
+// ---- Laub-Einheiten: was am Schirm EIN Trieb ist, je Art und Nähe ----
+// Blattumriss: halbe Breite über s∈[0,1] (Grund → Spitze)
+function umriss(a, s) {
+  if (a.blattForm === 1) {   // Eiche: verkehrt-eiförmig, 4–5 Lappenpaare, Buchten bis zur halben Spreite, geöhrter Grund
+    const env = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(s, 0.72))), 0.55);
+    return 0.5 * env * (0.52 + 0.48 * Math.pow(Math.abs(Math.cos(Math.PI * 4.5 * s + 0.3)), 0.7)) + (s < 0.07 ? 0.06 : 0);
+  }
+  if (a.blattForm === 2) {   // Birke: dreieckig-rautenförmig, breitester Punkt bei 0,3, lang zugespitzt, doppelt gesägt
+    const env = s < 0.3 ? Math.pow(Math.sin(Math.PI / 2 * s / 0.3), 0.55) : Math.pow((1 - s) / 0.7, 1.1);
+    return 0.5 * env * (1 - 0.08 * Math.abs(Math.sin(Math.PI * 16 * s)));
+  }
+  return 0.5 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(s, 0.85))), 0.8);   // Buche: elliptisch, zugespitzt
+}
+// Geometrie-Sammler
+function Geo() { this.pos = []; this.nor = []; this.uv = []; this.idx = []; this.flaeche = 0; }
+Geo.prototype.v = function (p, n, u, w) { this.pos.push(p[0], p[1], p[2]); this.nor.push(n[0], n[1], n[2]); this.uv.push(u, w); return this.pos.length / 3 - 1; };
+Geo.prototype.t = function (a, b, c, zaehlt) {
+  this.idx.push(a, b, c);
+  if (zaehlt) { const P = this.pos, A = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]], B = [P[b * 3], P[b * 3 + 1], P[b * 3 + 2]], C = [P[c * 3], P[c * 3 + 1], P[c * 3 + 2]]; const k = kreuz([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]); this.flaeche += 0.5 * Math.hypot(k[0], k[1], k[2]); }
+};
+Geo.prototype.fertig = function (traegt) { return { pos: new Float32Array(this.pos), nor: new Float32Array(this.nor), uv: new Float32Array(this.uv), idx: new Uint32Array(this.idx), dreiecke: this.idx.length / 3, flaeche: this.flaeche, traegt: traegt || 1 }; };
+// Ein Blatt an (x0,0,0) in Richtung (ex,ey,ez), Fläche in der Ebene mit Normale nrm
+function blatt(G, a, ursprung, ex, quer, nrm, l, bb, reihen, kz, zaehlt) {
+  const v0 = G.pos.length / 3;
+  for (let i = 0; i <= reihen; i++) {
+    const s = reihen === 2 ? [0, a.breitestBei, 1][i] : i / reihen, hb = reihen === 2 ? (i === 1 ? 0.5 * bb : 0) : umriss(a, s) * bb;
+    const droop = -0.18 * s * s * l, falte = reihen > 2 ? 0.10 * hb : 0;
+    const c = [ursprung[0] + ex[0] * (0.008 + s * l), ursprung[1] + ex[1] * (0.008 + s * l) + droop, ursprung[2] + ex[2] * (0.008 + s * l)];
+    const L = [c[0] - quer[0] * hb, c[1] - quer[1] * hb + kz * (-hb) - falte, c[2] - quer[2] * hb], R = [c[0] + quer[0] * hb, c[1] + quer[1] * hb + kz * hb - falte, c[2] + quer[2] * hb];
+    if (reihen > 2) { G.v(L, [nrm[0] - quer[0] * 0.25, nrm[1], nrm[2] - quer[2] * 0.25], 0, s); G.v([c[0], c[1] + falte * 0.4, c[2]], nrm, 0.5, s); G.v(R, [nrm[0] + quer[0] * 0.25, nrm[1], nrm[2] + quer[2] * 0.25], 1, s); }
+    else { G.v(L, nrm, 0, s); G.v(R, nrm, 1, s); }
+  }
+  if (reihen > 2) for (let i = 0; i < reihen; i++) { const a0 = v0 + i * 3, b0 = a0 + 3; G.t(a0, b0, a0 + 1, zaehlt); G.t(a0 + 1, b0, b0 + 1, zaehlt); G.t(a0 + 1, b0 + 1, a0 + 2, zaehlt); G.t(a0 + 2, b0 + 1, b0 + 2, zaehlt); }
+  else { G.t(v0, v0 + 2, v0 + 4, zaehlt); G.t(v0, v0 + 4, v0 + 3, zaehlt); }
+}
+// Laub-Trieb: Buche zweizeilig, Eiche als Rosette am Triebende (Pseudo-Quirl), Birke zweizeilig an hängendem Langtrieb
+function laubTrieb(a, detail, rosette) {
+  const G = new Geo(), n = a.blaetterJeTrieb, reihen = detail ? (a.blattForm === 1 ? 16 : 6) : 2;
+  const kopien = rosette ? 3 : 1;
+  for (let k = 0; k < kopien; k++) {
+    const rw = k * Math.PI / 3 + (k ? 0.25 : 0);   // Fern-Klumpen: drei Triebe um die Achse gedreht – ein Zweig-Büschel, das von allen Seiten deckt
+    const um = (v) => [v[0], v[1] * Math.cos(rw) - v[2] * Math.sin(rw), v[1] * Math.sin(rw) + v[2] * Math.cos(rw)];
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.6) / n, seite = j % 2 ? 1 : -1;
+      let x0, w, phi;
+      if (a.blattForm === 1) { x0 = 0.1 + 0.12 * Math.pow(t, 0.4); w = (40 + 40 * (1 - t)) * Math.PI / 180; phi = j * 2.513; }   // Eiche: gedrängt an der Spitze, 2/5-Stellung
+      else { x0 = 0.02 + t * 0.21; w = (64 - 14 * t) * Math.PI / 180; phi = seite > 0 ? 0 : Math.PI; }
+      const g = 0.75 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.1));
+      const kreis = a.blattForm === 1 ? [0, Math.sin(phi) * 0.45, Math.cos(phi)] : [0, 0, seite];
+      const ex = norm([Math.cos(w), Math.sin(w) * kreis[1], Math.sin(w) * kreis[2]]);
+      const nrm0 = [0, 1, 0], quer = norm(kreuz(nrm0, ex));
+      const kz = ((j * 7) % 5 - 2) * 0.16;
+      blatt(G, a, um([x0, 0, 0]), um(ex), um(quer), um(norm(kreuz(ex, quer))), a.blattL * g, a.blattB * g, reihen, kz, true);
+    }
+    // der Trieb selbst (Achse), als schmales Band – im Winter bleibt er
+    const v0 = G.pos.length / 3, w0 = 0.0018;
+    G.v(um([0, -w0, 0]), um([0, 1, 0]), 0.5, 0); G.v(um([0, w0, 0]), um([0, 1, 0]), 0.5, 0); G.v(um([0.24, -w0 * 0.5, 0]), um([0, 1, 0]), 0.5, 1); G.v(um([0.24, w0 * 0.5, 0]), um([0, 1, 0]), 0.5, 1);
+    G.t(v0, v0 + 2, v0 + 1); G.t(v0 + 1, v0 + 2, v0 + 3);
+  }
+  return G.fertig(kopien);
+}
+// Kahler Zweig (Winter): Langtrieb im Zickzack (Buche), Seitentriebe mit spitzen Knospen; Birke: lange, hängende Rutentriebe
+function kahlerZweig(a) {
+  const G = new Geo(), dick = a.blattForm === 2 ? 0.0016 : 0.0024;
+  const band = (p0, p1, w0, w1, uv0, uv1) => {
+    const d = norm([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
+    for (const q of [norm(kreuz(d, [0, 1, 0.001])), norm(kreuz(d, norm(kreuz(d, [0, 1, 0.001]))))]) {
+      const nn = norm(kreuz(q, d)), v = G.pos.length / 3;
+      G.v([p0[0] - q[0] * w0, p0[1] - q[1] * w0, p0[2] - q[2] * w0], nn, 0, uv0); G.v([p0[0] + q[0] * w0, p0[1] + q[1] * w0, p0[2] + q[2] * w0], nn, 1, uv0);
+      G.v([p1[0] - q[0] * w1, p1[1] - q[1] * w1, p1[2] - q[2] * w1], nn, 0, uv1); G.v([p1[0] + q[0] * w1, p1[1] + q[1] * w1, p1[2] + q[2] * w1], nn, 1, uv1);
+      G.t(v, v + 2, v + 1); G.t(v + 1, v + 2, v + 3);
+    }
+  };
+  const L = a.zweigL, glieder = 4, hang = a.haengen ? -0.5 : 0.05;
+  let p = [0, 0, 0];
+  for (let i = 0; i < glieder; i++) {
+    const zz = (i % 2 ? 1 : -1) * 0.025 * L / 0.26, q = [p[0] + L / glieder, p[1] + hang * L / glieder * (i + 1) / glieder, zz];
+    band(p, q, dick * (1 - 0.2 * i), dick * (1 - 0.2 * (i + 1)), i / glieder, (i + 1) / glieder);
+    if (i > 0) { const s = (i % 2 ? 1 : -1), sl = L * (0.55 - 0.1 * i); band(p, [p[0] + sl * 0.6, p[1] + (a.haengen ? -0.6 : 0.1) * sl, p[2] + s * sl * 0.75], dick * 0.7, dick * 0.35, 0, 1); }
+    p = q;
+  }
+  return G.fertig(1);
+}
+// Nadel-Zweig. detail: jede Nadel ein schmales Blatt (spiralig, Divergenz 137,5°); sonst die Bürste (Sägeband über Kreuz):
+// Sägezähne = die Nadelspitzen, halbe Breite = Nadellänge·sin(Winkel). fern: der ganze Wedel als ein gezähntes Kreuz.
+function nadelZweig(a, stufe) {
+  const G = new Geo(), Ln = a.elementL, wn = Math.sin(a.nadelWinkel * Math.PI / 180), kiefer = a.blattForm === 4;
+  const zweige = [];   // [p0, richtung, länge, alter0..1]
+  const L = a.zweigL;
+  zweige.push([[0, 0, 0], norm([1, kiefer ? 0.18 : -0.08, 0]), L]);
+  // Kiefer: am Astende ein Quirl aus 3–4 Trieben (Endknospe + Quirlknospen), die Nadeln nur im äußeren Teil — der Pinsel
+  if (kiefer) for (const [dx, dy, dz, f] of [[0.78, 0.32, 0.55, 0.7], [0.78, 0.32, -0.55, 0.7], [0.7, 0.68, 0.1, 0.6]]) zweige.push([[0, 0, 0], norm([dx, dy, dz]), L * f]);
+  if (!kiefer) for (let i = 1; i <= 6; i++) {                       // Fichte: zweizeilige Seitenzweige, nach außen kürzer
+    const t = i / 7.2, s = i % 2 ? 1 : -1, x = t * L;
+    zweige.push([[x, -0.08 * x, 0], norm([0.62, -0.18 - 0.25 * a.haengen, s * 0.78]), L * 0.48 * (1 - t * 0.65)]);
+  }
+  const dir2pts = (z, u) => [z[0][0] + z[1][0] * z[2] * u, z[0][1] + z[1][1] * z[2] * u, z[0][2] + z[1][2] * z[2] * u];
+  if (stufe === 'nah') {
+    for (const z of zweige) {
+      const anzahl = Math.round(z[2] * 100 * a.nadelDichte / (kiefer ? 1 : 10)), d = z[1], q0 = senkrecht(d);
+      for (let k = 0; k < anzahl; k++) {
+        const u = kiefer ? 0.45 + 0.55 * k / anzahl : k / anzahl, c = dir2pts(z, u);
+        let um = drehe(q0, d, k * 2.39996);
+        if (!kiefer) um = norm([um[0], um[1] * 0.6 + 0.35, um[2]]);       // Fichtennadeln richten sich zum Licht (Bürste oben dichter)
+        for (const paar of kiefer ? [-0.12, 0.12] : [0]) {
+          const ax = norm([d[0] * Math.cos(a.nadelWinkel * Math.PI / 180) + um[0] * wn + paar, d[1] * Math.cos(a.nadelWinkel * Math.PI / 180) + um[1] * wn, d[2] * Math.cos(a.nadelWinkel * Math.PI / 180) + um[2] * wn]);
+          const l = Ln * (kiefer ? 0.9 + 0.2 * Math.sin(k) : 0.85 + 0.3 * u), b = kiefer ? 0.0009 : 0.0007, qn = norm(kreuz(ax, um));
+          const nrm = norm(kreuz(qn, ax)), v = G.pos.length / 3;
+          G.v([c[0] - qn[0] * b, c[1] - qn[1] * b, c[2] - qn[2] * b], nrm, 0, u); G.v([c[0] + qn[0] * b, c[1] + qn[1] * b, c[2] + qn[2] * b], nrm, 1, u);
+          G.v([c[0] + ax[0] * l, c[1] + ax[1] * l - (kiefer ? 0.004 : 0), c[2] + ax[2] * l], nrm, 0.5, u);
+          G.t(v, v + 1, v + 2, true);
+        }
+      }
+    }
+  } else if (kiefer) {
+    // Pinsel als Sterne: je Trieb Kränze aus Nadelbündeln, die schräg nach vorn abstehen (Nadelwinkel), fern ein Stern an der Spitze
+    const kraenze = stufe === 'fern' ? [0.85] : [0.55, 0.78, 1.0], k = stufe === 'fern' ? 7 : 6, w = a.nadelWinkel * Math.PI / 180;
+    for (const z of zweige) {
+      const d = z[1], q0 = senkrecht(d);
+      kraenze.forEach((u, ki) => {
+        const c = dir2pts(z, u);
+        for (let j = 0; j < k; j++) {
+          const um = drehe(q0, d, (j + 0.5 * ki) * 6.283 / k);
+          const l = Ln * (stufe === 'fern' ? 1.6 : 1.1) * (u < 1 ? 1 : 0.8);
+          const ax = norm([d[0] * Math.cos(w) + um[0] * Math.sin(w), d[1] * Math.cos(w) + um[1] * Math.sin(w), d[2] * Math.cos(w) + um[2] * Math.sin(w)]);
+          const qn = norm(kreuz(ax, um)), b = stufe === 'fern' ? 0.012 : 0.006, nrm = norm(kreuz(qn, ax));
+          const nO = nrm[1] < 0 ? [-nrm[0], -nrm[1], -nrm[2]] : nrm;
+          const i0 = G.v([c[0] - qn[0] * b, c[1] - qn[1] * b, c[2] - qn[2] * b], nO, 0, u), i1 = G.v([c[0] + qn[0] * b, c[1] + qn[1] * b, c[2] + qn[2] * b], nO, 1, u);
+          const i2 = G.v([c[0] + ax[0] * l, c[1] + ax[1] * l - 0.004, c[2] + ax[2] * l], nO, 0.5, u);
+          G.t(i0, i1, i2, true);
+        }
+      });
+    }
+  } else {
+    const zaehne = stufe === 'fern' ? 5 : 4;
+    const liste = stufe === 'fern' && !kiefer ? [[[0, 0, 0], norm([1, -0.12, 0]), L]] : zweige;
+    for (const z of liste) {
+      const d = z[1], hb = stufe === 'fern' && !kiefer ? L * 0.34 : Ln * wn * (kiefer ? 1.0 : 0.85);
+      for (const q of [norm(kreuz(d, [0, 1, 0.001])), [0, 1, 0]]) {
+        const qq = norm([q[0] - d[0] * punkt(q, d), q[1] - d[1] * punkt(q, d), q[2] - d[2] * punkt(q, d)]), nrm = norm(kreuz(d, qq));
+        const nOben = nrm[1] < 0 ? [-nrm[0], -nrm[1], -nrm[2]] : nrm;
+        const u0 = kiefer ? 0.3 : 0;
+        for (let j = 0; j < zaehne; j++) {
+          const ua = u0 + (1 - u0) * j / zaehne, ub = u0 + (1 - u0) * (j + 1) / zaehne, um = 0.5 * (ua + ub);
+          const huell = stufe === 'fern' && !kiefer ? Math.sin(Math.PI * Math.min(1, um * 1.15)) : (kiefer ? Math.min(1, 1.6 * um) : 1);
+          const A = dir2pts(z, ua), B = dir2pts(z, ub), M = dir2pts(z, Math.min(1, um + 0.12));
+          for (const s of [-1, 1]) {
+            const T = [M[0] + qq[0] * hb * huell * s, M[1] + qq[1] * hb * huell * s, M[2] + qq[2] * hb * huell * s];
+            const ia = G.v(A, nOben, 0.5, ua), ib = G.v(B, nOben, 0.5, ub), it = G.v(T, nOben, s < 0 ? 0 : 1, um);
+            G.t(ia, ib, it, true);
+          }
+        }
+      }
+    }
+  }
+  return G.fertig(1);
+}
+// Alle Einheiten einer Art; die Fläche, die eine Einheit trägt, ist die Nadel-/Blattfläche des Triebes, den sie vertritt
+function einheiten(a) {
+  if (a.nadel) {
+    // Fichte: auch fern bleibt der Kamm (Ast mit hängenden Zweigen) die Einheit – ein einzelner Wedel läse sich als Laubblatt
+    const nah = nadelZweig(a, 'nah'), mittel = nadelZweig(a, 'mittel'), fern = a.vorhang ? nadelZweig(a, 'mittel') : nadelZweig(a, 'fern');
+    const A = nah.flaeche * a.hemiZuProj;
+    mittel.flaeche = A; fern.flaeche = A; nah.flaeche = A;
+    return { nah, mittel, fern, kahl: null };
+  }
+  const nah = laubTrieb(a, true, false), mittel = laubTrieb(a, false, false), fern = laubTrieb(a, false, true);
+  const A = nah.flaeche; nah.flaeche = A; mittel.flaeche = A; fern.flaeche = 3 * A;
+  const kahl = kahlerZweig(a); kahl.flaeche = A;
+  return { nah, mittel, fern, kahl };
+}
+
+// ---- Belaubung eines Baums: Fläche bleibt, Dreiecke folgen den Pixeln ----
+// σ = Soll-Größe einer Laub-Einheit am Schirm [px]. Eine Einheit wird s-fach gestreckt, ihre Zahl fällt mit 1/s² – die Deckung bleibt.
+// Ab s ≈ 2,4–4 (gestreut) wird die Einheit zum Klumpen, der nur auf der Kronenschale sitzt (Ross 1981).
+function belauben(b, spitzen, kam, L, E, welt) {
+  const a = b.art, r = zufall(b.saat ^ 0x2545F491), soll = b.blattflaeche;
+  if (!spitzen.length || soll <= 0) return;
+  let su = 0; for (const t of spitzen) su += t[3];
+  const yLo = b.hcb, yHi = b.h, laiK = soll / (Math.PI * b.rk * b.rk), schale = kronenSchale(laiK);
+  const baumTermin = (hash2(b.saat, 11, 2) - 0.5) * 12, baumAuf = (hash2(b.saat, 17, 3) - 0.5) * 10 - 9 * b.unterstand;   // Unterstand treibt früher (Augspurger & Bartlett 2003)
+  const Lb = L[a.name];
+  let fl = 0, versuche = 0;
+  while (fl < soll && versuche++ < 4e6) {
+    let u = r() * su, j = 0; while (j < spitzen.length - 1 && u > spitzen[j][3]) { u -= spitzen[j][3]; j++; }
+    const t = spitzen[j], sp = t[4];
+    let x = t[0] + gauss(r) * sp, y = t[1] + gauss(r) * sp * 0.5, z = t[2] + gauss(r) * sp;
+    let tiefe = Math.min(1, Math.hypot(x - b.x, z - b.z) / Math.max(0.5, b.rk));
+    const ds = Math.hypot(x - kam.pos[0], y - kam.pos[1], z - kam.pos[2]);
+    if (ds < 1.3) continue;
+    const pxM = kam.pxProMeter / ds;
+    const s = Math.max(1, welt.sigma / (a.zweigL * pxM));
+    const q = a.elementL * pxM;
+    const fern = s > 2.4 + 1.6 * r();
+    const typ = fern ? 'fern' : q >= 7.8 ? 'nah' : 'mittel';
+    const e = E[a.name][typ];
+    let flaecheJe = e.flaeche * s * s;
+    if (fern) {   // Klumpen: nur die Schale ist sichtbar; jeder Klumpen vertritt 1/schale so viel Fläche und rückt nach außen
+      flaecheJe /= schale;
+      if (tiefe < 0.7) { const f = (0.7 + 0.3 * r()) / Math.max(0.05, tiefe); x = b.x + (x - b.x) * Math.min(f, 6); z = b.z + (z - b.z) * Math.min(f, 6); tiefe = Math.min(1, tiefe * Math.min(f, 6)); }
+    }
+    if (fl + flaecheJe > soll && r() > (soll - fl) / flaecheJe) break;   // die letzte Einheit nur anteilig: die Fläche bleibt im Erwartungswert
+    fl += flaecheJe;
+    const oben = Math.max(0, Math.min(1, (y - yLo) / (yHi - yLo)));
+    const sonnenblatt = oben * tiefe;
+    // Jahreslauf je Blatt: Aufbruch, Entfaltung, Verfärbung, Abwurf
+    const termin = baumTermin - 6 * sonnenblatt + gauss(r) * 3;
+    let ziel = Lb[typ], groesse = 1;
+    if (!a.nadel) {
+      const auf = a.austriebDoy + baumAuf + gauss(r) * 2.5, ab = a.verfaerbDoy + termin + a.fallVerzug + gauss(r) * 4;
+      if (welt.doy < auf || welt.doy > ab) ziel = Lb.kahl;
+      else groesse = 0.3 + 0.7 * Math.sqrt(entfaltung(welt.doy - auf));
+    }
+    // Trieb-Richtung: nach außen, in die Fläche (Schattenblätter waagrecht, Sonnenblätter steiler: Lichtakklimation)
+    let ax = norm([t[5] + gauss(r) * 0.6, 0, t[6] + gauss(r) * 0.6]);
+    const kipp = (gauss(r) * 14 + 35 * sonnenblatt * (r() < 0.5 ? 1 : -1)) * Math.PI / 180;
+    const nY = drehe([0, 1, 0], ax, kipp + gauss(r) * 0.15);
+    const haengt = a.haengen * (0.6 + 0.4 * r()) + (groesse < 1 ? 0.5 * (1 - groesse) : 0);   // Birken-Ruten und junges Laub hängen
+    ax = norm(drehe(ax, norm(kreuz(ax, [0, 1, 0])), -0.25 - 1.1 * haengt + gauss(r) * 0.25));
+    let zz = norm(kreuz(ax, nY)); let yy = kreuz(zz, ax);
+    if (a.vorhang) {   // Kammfichte: die Zweige zweiter Ordnung hängen als Vorhang vom Ast — die Ebene des Zweigs steht senkrecht
+      const w = a.vorhang * (0.7 + 0.3 * r()) * Math.PI / 2; const c = Math.cos(w), sn = Math.sin(w);
+      const y2 = [yy[0] * c + zz[0] * sn, yy[1] * c + zz[1] * sn, yy[2] * c + zz[2] * sn]; zz = kreuz(ax, y2); yy = y2;
+    }
+    const sk = s * (0.8 + 0.4 * r()) * (1 - 0.25 * sonnenblatt) * (ziel === Lb.kahl ? 1 : groesse);
+    ziel.n++;
+    if (welt.zaehlen) continue;
+    ziel.m.platz(16);
+    const m = ziel.m.a, o = ziel.m.n; ziel.m.n += 16;
+    m[o] = ax[0] * sk; m[o + 1] = ax[1] * sk; m[o + 2] = ax[2] * sk; m[o + 3] = 0;
+    m[o + 4] = yy[0] * sk; m[o + 5] = yy[1] * sk; m[o + 6] = yy[2] * sk; m[o + 7] = 0;
+    m[o + 8] = zz[0] * sk; m[o + 9] = zz[1] * sk; m[o + 10] = zz[2] * sk; m[o + 11] = 0;
+    m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
+    ziel.info.p4(termin, tiefe, r(), oben);
+  }
+  L.flaeche += fl;
+}
+// Quadratur über das Kronen-Ellipsoid: je Höhe f der Radius ρ = √(1−(2f−1)²), darauf Achse + Ringe in 4 Richtungen (je Ring um 45° versetzt).
+// 1/ds² ist konvex — wenige Stichpunkte nahe der Kamera verfälschen die Summe; dichte Quadratur hält die Vorhersage am Bau.
+const PROBE = []; for (const f of [0.15,0.4,0.65,0.9]) { const rho = Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)); PROBE.push([f, 0, 0]); [0.5,0.95].forEach((q, i) => { for (let k = 0; k < 4; k++) { const w = (k + 0.5 * i) * Math.PI / 2; PROBE.push([f, q * rho * Math.cos(w), q * rho * Math.sin(w)]); } }); }
+// Vorhersage der Laub-Dreiecke für ein σ (ohne zu bauen): je Baum drei Höhen der Krone, Fläche/(A·s²)·Dreiecke
+function laubSchaetzung(baeume, kam, E, sigma, doy) {
+  let tris = 0;
+  for (const b of baeume) {
+    if (b.tot || !b.imSchirm) continue;
+    const a = b.art, e = E[a.name], anteil = laubAnteil(doy, a), schale = kronenSchale(b.blattflaeche / (Math.PI * b.rk * b.rk));
+    for (const [f, ox, oz] of PROBE) {   // 3 Höhen × (Achse + 4 Seiten bei 0,7·r_k): die Krone als 15 Stichpunkte
+      const y = b.hcb + (b.h - b.hcb) * f, ds = Math.max(1.5, Math.hypot(b.x + ox * b.rk - kam.pos[0], y - kam.pos[1], b.z + oz * b.rk - kam.pos[2]));
+      const pxM = kam.pxProMeter / ds, s = Math.max(1, sigma / (a.zweigL * pxM)), q = a.elementL * pxM;
+      const pf = Math.max(0, Math.min(1, (s - 2.4) / 1.6));
+      const typT = q >= 7.8 ? e.nah : e.mittel;
+      const nN = b.blattflaeche / PROBE.length * (1 - pf) / (typT.flaeche * s * s), nF = b.blattflaeche / PROBE.length * pf * schale / (e.fern.flaeche * s * s);
+      const lt = nN * typT.dreiecke + nF * e.fern.dreiecke;
+      tris += a.nadel ? lt : lt * anteil + (nN + nF) * (1 - anteil) * e.kahl.dreiecke;
+    }
+  }
+  return tris;
+}
+
+// ---- Streu: ein trockenes, eingerolltes Blatt; unter Nadelbäumen der Zapfen ----
+function streuGeometrie(a) {
+  const pos = [], nor = [], uv = [], idx = [];
+  if (a.nadel) {   // Zapfen: Spindel aus Schuppen-Ringen (Fichte 10–16 cm hängend, Kiefer 3–6 cm), liegend
+    const Lz = a.blattForm === 4 ? 0.05 : 0.13, Rz = a.blattForm === 4 ? 0.016 : 0.02, R = 7, Q = 6;
+    for (let i = 0; i <= R; i++) for (let j = 0; j <= Q; j++) {
+      const s = i / R, w = j / Q * 6.283, rr = Rz * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + s * 0.95)), 0.7) * (1 + 0.12 * Math.cos(w * 3 + i * 1.7));
+      pos.push((s - 0.5) * Lz, rr * Math.sin(w) + Rz * 0.9, rr * Math.cos(w)); nor.push(0, Math.sin(w), Math.cos(w)); uv.push(j / Q, s);
+    }
+    for (let i = 0; i < R; i++) for (let j = 0; j < Q; j++) { const a0 = i * (Q + 1) + j, b0 = a0 + Q + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+    return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), idx: new Uint32Array(idx), dreiecke: idx.length / 3, zapfen: true };
+  }
+  const R = 4, Q = 2, L = a.blattL, B = a.blattB;
+  for (let i = 0; i <= R; i++) {
+    const s = i / R, hb = umriss(a, s) * B;
+    for (let j = 0; j <= Q; j++) {
+      const q = j / Q * 2 - 1, x = (s - 0.5) * L, z = q * hb;
+      const y = 0.22 * B * q * q + 0.05 * L * Math.sin(s * Math.PI) - 0.02 * L * Math.cos(q * 3); // Einrollen der Ränder beim Trocknen
+      pos.push(x, y, z); nor.push(0, 1, -0.4 * q); uv.push(j / Q, s);
+    }
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < Q; j++) { const a0 = i * (Q + 1) + j, b0 = a0 + Q + 1; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), idx: new Uint32Array(idx), dreiecke: idx.length / 3 };
+}
+
+// ---- Der Blick des Fotografen: vor dem nächsten Weidbaum (sonst vor einem der stärksten), in der offensten Richtung ----
+function blick(p, st, d, H, B) {
+  const lebend = st.baeume.filter(b => !b.tot), mitte = (x, y) => (x.x * x.x + x.z * x.z) - (y.x * y.x + y.z * y.z);
+  let hute = lebend.filter(b => b.offen).sort(mitte);
+  if (!hute.length) {   // kein Weidbaum: einer der stärksten 5 % nahe der Mitte
+    const ds = lebend.map(b => b.D).sort((x, y) => y - x), schwelle = ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.05))] || 0;
+    hute = lebend.filter(b => b.D >= schwelle).sort(mitte);
+  }
+  if (!hute.length) hute = st.baeume.slice().sort(mitte);
+  const held = hute[0];
+  const ab = held.offen ? 9.5 : Math.max(4, Math.min(9.5, 3 + 0.09 * held.D));
+  let best = null;
+  for (let k = 0; k < 24; k++) {
+    const w = k / 24 * 6.283;
+    const cx = held.x + Math.cos(w) * ab, cz = held.z + Math.sin(w) * ab;
+    let kosten = 0;
+    for (const b of st.baeume) {
+      const dx = b.x - cx, dz = b.z - cz, dd = Math.hypot(dx, dz);
+      if (dd < 3) kosten += 50 * b.D / 30;
+      // Bäume auf der Sichtlinie zum Held verdecken ihn
+      const vx = held.x - cx, vz = held.z - cz, vl = Math.hypot(vx, vz), t = (dx * vx + dz * vz) / (vl * vl);
+      if (t > 0.03 && t < 0.92) { const sx = cx + vx * t - b.x, sz = cz + vz * t - b.z, q = Math.hypot(sx, sz), wink = q / (t * vl); if (wink < 0.16) kosten += (3 + b.D / 5) * (0.16 - wink) / 0.16 * 4; }
+    }
+    // Gegenlicht vermeiden: Sonne eher im Rücken/seitlich
+    kosten += 8 * Math.max(0, -(Math.cos(w) * d.sonne[0] + Math.sin(w) * d.sonne[2]));
+    // zweiter Weidbaum rechts im Bild belohnt
+    for (const z of hute.slice(1, 6)) { const dx = z.x - cx, dz = z.z - cz, dd = Math.hypot(dx, dz); if (dd < 25) kosten -= 6; }
+    if (!best || kosten < best.k) best = { k: kosten, x: cx, z: cz };
+  }
+  const y = H(best.x, best.z) + 1.62;
+  const yaw = Math.atan2(held.x - best.x, -(held.z - best.z)) + 0.06;
+  return { pos: [best.x, y, best.z], yaw, pitch: 9.5 * Math.PI / 180, fovY: 56 * Math.PI / 180, held };
+}
+
+function build(p, naehe) {
+  naehe = naehe || {};
+  const d = derive(p), a = d.art, st = bestand(p, d), H = gelaende(p, st);
+  const zaehlen = !!naehe.nurKosten;
+  for (const b of st.baeume) b.boden = H(b.x, b.z);
+  // Blattfläche je Baum ∝ Kronenschirmfläche, Summe = LAI·Fläche (bei Vollbelaubung; der Jahreslauf entscheidet je Blatt)
+  let su = 0; for (const b of st.baeume) if (!b.tot) su += b.rk * b.rk * bestandesLai(p.sdiRel, b.art) / d.lai;
+  for (const b of st.baeume) b.blattflaeche = b.tot ? 0 : d.lai * p.seite * p.seite * b.rk * b.rk * bestandesLai(p.sdiRel, b.art) / d.lai / su * b.art.hemiZuProj;
+  const breit = naehe.breite || 1280, hoch = naehe.hoehe || 960;
+  const kam = Object.assign(blick(p, st, d, H), naehe.kamera || {});
+  if (naehe.dreh && !(naehe.abstand > 0)) kam.yaw += naehe.dreh;
+  const fern = (naehe.abstand || 0) > 0;
+  if (fern) {
+    const e = (naehe.neigung != null ? naehe.neigung : 7) * Math.PI / 180, A = naehe.abstand, ty = H(0, 0) + 0.7 * d.hMax;
+    const cz = A * Math.cos(e); let cy = ty + A * Math.sin(e);
+    cy = Math.max(cy, H(0, cz) + (waldRand(p, 0, cz) > -15 ? d.hMax + 15 : 2.5));
+    kam.pos = [0, cy, cz]; kam.yaw = 0;
+    kam.pitch = naehe.kamera && naehe.kamera.pitch != null ? naehe.kamera.pitch : Math.atan2(ty - cy, cz);
+    if (naehe.dreh) kam.yaw += naehe.dreh;
+  }
+  if (naehe.hoch) kam.pos[1] += naehe.hoch;
+  kam.pxProMeter = hoch / (2 * Math.tan(kam.fovY / 2));
+  const hfov = 2 * Math.atan(Math.tan(kam.fovY / 2) * breit / hoch);
+  const fw = [Math.sin(kam.yaw), 0, -Math.cos(kam.yaw)];
+  const weit = naehe.weit || 125;
+  const sichtbar = (x, z, rad) => {
+    const dx = x - kam.pos[0], dz = z - kam.pos[2], dist = Math.hypot(dx, dz);
+    if (dist < rad + 0.5) return dist > 2.2;                         // der Fotograf steht in einer Lücke
+    const c = (dx * fw[0] + dz * fw[2]) / dist, w = Math.acos(Math.max(-1, Math.min(1, c)));
+    return w < hfov / 2 + Math.atan(rad / dist) + 0.05 && dist < weit;
+  };
+  const arten = [a].concat(d.art2 && d.art2 !== a ? [d.art2] : []);
+  const neuG = () => ({ pos: new Puffer(Float32Array, zaehlen ? 4 : 1 << 20), nor: new Puffer(Float32Array, zaehlen ? 4 : 1 << 20), uv: new Puffer(Float32Array, zaehlen ? 4 : 1 << 19), holz: new Puffer(Float32Array, zaehlen ? 4 : 1 << 20), idx: new Puffer(Uint32Array, zaehlen ? 4 : 1 << 21), dreiecke: 0, zaehlen });
+  const G = {}; for (const x of arten) G[x.name] = neuG();
+  const E = {}; for (const x of arten) E[x.name] = einheiten(x);
+  const L = { flaeche: 0, soll: 0 };
+  for (const x of arten) { L[x.name] = {}; for (const t of ['nah', 'mittel', 'fern', 'kahl']) L[x.name][t] = { m: new Puffer(Float32Array, zaehlen ? 16 : 1 << 16), info: new Puffer(Float32Array, zaehlen ? 4 : 1 << 14), n: 0 }; }
+  const stat = { gabeln: 0, fehler: 0 };
+  const welt = { doy: p.doy, schnee: p.schnee, sigma: 20, zaehlen };
+  let nBaum = 0;
+  // Schicht 1–2: Gerüst und Haut der Bäume (nur im Schirm, Detail nach Pixeln); die Laub-Träger bleiben am Baum
+  const traeger = [];
+  for (const b of st.baeume) {
+    b.imSchirm = !fern && sichtbar(b.x, b.z, b.rk);
+    if (!b.imSchirm) continue;
+    traeger.push([b, baum(b, kam, G[b.art.name], stat, welt)]); nBaum++; if (!b.tot) L.soll += b.blattflaeche;
+  }
+  // Schicht 3: liegendes Totholz (Stämme, mit Zerfall gesackt) und Reisig
+  const r = zufall(p.saat ^ 0x9e3779b9);
+  const Ga = G[a.name];
+  for (const s of st.staemme) {
+    if (fern || !sichtbar(s.x, s.z, s.L * 0.5)) continue;
+    const R = s.D / 200, n = Math.max(3, Math.ceil(s.L / 0.5)), pts = [], rad = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n - 0.5, x = s.x + Math.cos(s.w) * t * s.L, z = s.z + Math.sin(s.w) * t * s.L;
+      const rr = R * (1 - 0.35 * (t + 0.5)) * (1 - 0.25 * s.zerfall);
+      pts.push([x, H(x, z) + rr * (0.75 - 0.3 * s.zerfall), z]); rad.push(rr);
+    }
+    const dist = Math.hypot(s.x - kam.pos[0], s.z - kam.pos[2]);
+    roehre(Ga, pts, rad, Math.max(4, Math.min(20, Math.round(6.283 * R * kam.pxProMeter / Math.max(2, dist) / 5))), [0, r(), 0, a.rinde * 10 + 2 + s.zerfall * 0.9],
+      (i, th) => 1 - s.zerfall * 0.18 * Math.max(0, Math.sin(th)) + 0.04 * Math.sin(th * 5 + i));
+  }
+  // Reisig: Feinholz 0,3–1 Stück je m² (Harmon 1986); nur nah, wo es Pixel trifft; unter tiefem Schnee verschwunden
+  const nReis = fern || d.schneeBoden > 8 ? 0 : Math.round(0.5 * 0.5 * hfov * 40 * 40);
+  for (let i = 0; i < nReis; i++) {
+    const w = kam.yaw + (r() - 0.5) * (hfov + 0.3), dd = 3 + Math.pow(r(), 1.5) * 37;
+    const x = kam.pos[0] + Math.sin(w) * dd, z = kam.pos[2] - Math.cos(w) * dd, len = 0.5 + 3.5 * Math.pow(r(), 2), rr = 0.008 + 0.04 * r() * r();
+    let rich = r() * 6.283, q = [x, 0, z]; const pts = [], rad = [];
+    const n = Math.max(2, Math.ceil(len / 0.2));
+    for (let k = 0; k <= n; k++) { pts.push([q[0], H(q[0], q[2]) + rr * 0.8, q[2]]); rad.push(rr * (1 - 0.5 * k / n)); rich += gauss(r) * 0.25; q = [q[0] + Math.cos(rich) * len / n, 0, q[2] + Math.sin(rich) * len / n]; }
+    roehre(Ga, pts, rad, 3, [3, r(), 0, a.rinde * 10 + 2.6], null);
+  }
+  // Schicht 4: Boden als Polar-Gitter um die Kamera (Ringabstand ∝ Entfernung = konstante Pixel)
+  const B = { pos: new Puffer(Float32Array, 1 << 18), nor: new Puffer(Float32Array, 1 << 18), sch: new Puffer(Float32Array, 1 << 17), idx: new Puffer(Uint32Array, 1 << 19) };
+  // Schneedecke als Gestalt: Tiefe = Freiland × (1 − Interzeption unter der Krone); unter Fichten Baumscheiben (Hedstrom & Pomeroy 1998)
+  const sMax = d.schneeBoden / 100, sKrone = d.nadelAnteil > 0.5 ? 0.15 : 0.8;
+  const tiefe = (x, z) => sMax > 0 ? sMax * (sKrone + (1 - sKrone) * H.krone(x, z)) * (0.85 + 0.3 * fbm(x * 0.08, z * 0.08, p.saat + 31, 2)) : 0;
+  const Hs = sMax > 0 ? (x, z) => H(x, z) + tiefe(x, z) : H;
+  const nW = 300, w0 = kam.yaw - hfov / 2 - 0.35, w1 = kam.yaw + hfov / 2 + 0.35, ringe = [];
+  const rMax = Math.min(15000, Math.max(260, 4.6 / d.beta, fern ? naehe.abstand + p.wald + 800 : 0));
+  for (let rr = 0.6; rr < rMax; rr *= 1.022) ringe.push(rr);
+  kam.fern = rMax * 1.2; kam.nah = fern ? 0.5 : 0.1;
+  const bodenDreiecke = (ringe.length - 1) * nW * 2;
+  if (!zaehlen) {
+    for (let i = 0; i < ringe.length; i++) for (let j = 0; j <= nW; j++) {
+      const w = w0 + (w1 - w0) * j / nW, x = kam.pos[0] + Math.sin(w) * ringe[i], z = kam.pos[2] - Math.cos(w) * ringe[i];
+      const e = Math.max(0.02, ringe[i] * 0.01), y = Hs(x, z);
+      const nx = Hs(x - e, z) - Hs(x + e, z), nz = Hs(x, z - e) - Hs(x, z + e), nn = norm([nx, 2 * e, nz]);
+      B.pos.p3(x, y, z); B.nor.p3(nn[0], nn[1], nn[2]); B.sch.p2(tiefe(x, z), 0);
+    }
+    for (let i = 0; i < ringe.length - 1; i++) for (let j = 0; j < nW; j++) { const a0 = i * (nW + 1) + j, b0 = a0 + nW + 1; B.idx.p3(a0, a0 + 1, b0); B.idx.p3(a0 + 1, b0 + 1, b0); }
+  }
+  // Schicht 5: Streu — die oberste Blattlage (1,3 Lagen Deckung, Laubfall ≈ LAI/Jahr), unter Nadelbäumen Zapfen (Fichte ~1,5/m²);
+  // Radius aus den Pixeln (Blatt ≥ 4,4 px) und aus dem Budget (≤ 22 %); unter geschlossenem Schnee keine Streu
+  const streu = streuGeometrie(a);
+  const S = { m: new Puffer(Float32Array, zaehlen ? 16 : 1 << 20), info: new Puffer(Float32Array, zaehlen ? 4 : 1 << 18), n: 0 };
+  // Deckung der Streu: Buche 1,3 Lagen (zersetzt langsam), Eiche 1,0, Birke 0,45 (schnell zersetzt, Gras dazwischen; Cotrufo 2000)
+  const lagen = { buche: 1.3, eiche: 1.0, birke: 0.45 }[a.name] || 1;
+  const dichteStreu = streu.zapfen ? (a.blattForm === 4 ? 3 : 1.5) : lagen / (a.blattA * 0.8);
+  const sektor = 0.5 * (hfov + 0.3), nMaxS = 0.22 * p.budget / streu.dreiecke;
+  const rPix = streu.zapfen ? (a.blattForm === 4 ? 0.05 : 0.13) * kam.pxProMeter / 4.4 : a.blattL * kam.pxProMeter / 4.4;
+  const rStreu = Math.min(16 * (streu.zapfen ? 1.5 : 1), rPix, Math.sqrt(nMaxS / (dichteStreu * sektor) + 2.2 * 2.2));
+  const nStreu = fern || d.schneeBoden > 3 ? 0 : Math.max(0, Math.round(dichteStreu * sektor * (rStreu * rStreu - 2.2 * 2.2)));
+  for (let i = 0; i < nStreu; i++) {
+    const w = kam.yaw + (r() - 0.5) * (hfov + 0.3), dd = Math.sqrt(2.2 * 2.2 + r() * (rStreu * rStreu - 2.2 * 2.2));
+    const x = kam.pos[0] + Math.sin(w) * dd, z = kam.pos[2] - Math.cos(w) * dd, y = H(x, z) + 0.004 + r() * 0.012;
+    const rand = Math.max(0, (dd / rStreu - 0.72) / 0.28);   // zum Rand hin werden die Blätter kleiner: die Grenze der Streu verschwimmt im Boden
+    const yw = r() * 6.283, kp = gauss(r) * 0.25, s = (0.85 + 0.35 * r() * (r() < 0.5 ? 1 : -0.4)) * (1 - 0.85 * rand * rand);
+    const ax = norm([Math.cos(yw), kp * 0.5, Math.sin(yw)]), up0 = norm([gauss(r) * 0.2, 1, gauss(r) * 0.2]), zz = norm(kreuz(ax, up0)), yy = kreuz(zz, ax);
+    S.n++;
+    if (zaehlen) { r(); r(); continue; }
+    S.m.p4(ax[0] * s, ax[1] * s, ax[2] * s, 0); S.m.p4(yy[0] * s, yy[1] * s, yy[2] * s, 0); S.m.p4(zz[0] * s, zz[1] * s, zz[2] * s, 0); S.m.p4(x, y, z, 1);
+    S.info.p4(r(), r(), dd, 0);
+  }
+  // Schicht 7: der Wald als Funktion — Kronen als Körper nach Pixeln (Stufe 0 > 40 px, 1 > 12 px, 2 > 2 px, dazwischen wächst die Krone aus dem Punkt);
+  // was unter 2 px fällt, trägt der Boden als Dach-Karte. Budget: der ganze Hang aus der Ferne ≤ 2 M, im Bestand ≤ 12 % des Schirms
+  const Wf = waldFeld(p, d), KG = {}, KB = {};
+  for (const x of arten) { KG[x.name] = [0, 1, 2].map(s => koerper(x, s)); KB[x.name] = [0, 1, 2].map(() => ({ I: [], M: [], Z: [], n: 0 })); }
+  const cpK = Math.cos(kam.pitch), vorn = [Math.sin(kam.yaw) * cpK, Math.sin(kam.pitch), -Math.cos(kam.yaw) * cpK];
+  const rechts = norm(kreuz(vorn, [0, 1, 0])), obenK = kreuz(rechts, vorn);
+  const tX = Math.tan(hfov / 2), tY = Math.tan(kam.fovY / 2), dMaxK = 4.6 / d.beta;
+  const kand = [];
+  const pruefe = (b, y0) => {
+    const cy = y0 + 0.5 * (b.h + b.hcb), v = [b.x - kam.pos[0], cy - kam.pos[1], b.z - kam.pos[2]];
+    const dist = Math.hypot(v[0], v[1], v[2]), rad = Math.max(b.rk, 0.5 * b.h);
+    if (dist > dMaxK || dist < 1) return;
+    const zc = punkt(v, vorn); if (zc < -rad) return;
+    const zz = Math.max(zc, 0.5);
+    if (Math.abs(punkt(v, rechts)) > tX * zz + rad * 1.5 || Math.abs(punkt(v, obenK)) > tY * zz + rad * 1.5) return;
+    kand.push([b, y0, 2 * b.rk * kam.pxProMeter / dist]);
+  };
+  for (const b of st.baeume) if (!b.tot && !b.imSchirm && b.h >= 0.62 * d.hMax) pruefe(b, b.boden);
+  if (p.wald > 0) {
+    const c = Wf.c, i0 = Math.floor(-p.wald * 0.7 / c), i1 = Math.ceil(p.wald * 0.7 / c), j0 = Math.floor((p.tal - p.wald - 220) / c), j1 = Math.ceil((p.tal + p.wald) / c);
+    const kosW = Math.cos(Math.min(3.1, hfov / 2 + 0.35 + Math.max(0, -kam.pitch)));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const vx = (i + 0.5) * c - kam.pos[0], vz = (j + 0.5) * c - kam.pos[2], dh = Math.hypot(vx, vz);
+      if (dh > dMaxK) continue;
+      if (dh > 80 && (vx * fw[0] + vz * fw[2]) / dh < kosW) continue;   // außerhalb des Schirms keine Felder rechnen
+      const b = waldZelle(p, d, Wf, i, j); if (b) pruefe(b, H(b.x, b.z));
+    }
+  }
+  const kBudget = fern ? Math.max(3e5, 2e6 - bodenDreiecke) : Math.min(1.2e6, 0.12 * p.budget);
+  let fK = 1;
+  const stufeK = (px) => px >= 40 * fK ? 0 : px >= 12 * fK ? 1 : px >= 2 * fK ? 2 : -1;
+  const summeK = () => { let s = 0; for (const [b, , px] of kand) { const k = stufeK(px); if (k >= 0) s += KG[b.art.name][k].dreiecke; } return s; };
+  for (let k = 0; k < 40 && summeK() > kBudget; k++) fK *= 1.12;
+  let koerperT = 0, rkS = 0, rkN = 0;
+  for (const [b, y0, px] of kand) {
+    rkS += b.rk; rkN++;
+    const k = stufeK(px); if (k < 0) continue;
+    const name = b.art.name, Kb = KB[name][k];
+    const fs = Math.min(1, Math.max(0, (px / fK - 2) / 1.5)), sm = fs * fs * (3 - 2 * fs);
+    const verschub = (hash2(b.saat, 31, 7) - 0.5) * 12;   // Verfärbung streut von Baum zu Baum um ±6 Tage (Vitasse et al. 2011)
+    Kb.n++; koerperT += KG[name][k].dreiecke;
+    if (zaehlen) continue;
+    Kb.I.push(b.x, y0, b.z, hash2(b.saat, 41, 2) * 6.283);
+    Kb.M.push(b.rk * sm, b.h - (b.h - b.hcb) * sm, b.h, Math.max(0.04, b.D / 200) * (0.4 + 0.6 * sm));
+    Kb.Z.push(laubAnteil(p.doy + verschub, b.art), verschub, hash2(b.saat, 43, 5), b.trauf || 0);
+  }
+  const koerperOut = { f: fK, c: Wf.c, rk: rkN ? rkS / rkN : 4, geo: {}, sets: {} };
+  for (const x of arten) { koerperOut.geo[x.name] = KG[x.name]; koerperOut.sets[x.name] = KB[x.name].map(s => ({ I: new Float32Array(s.I), M: new Float32Array(s.M), Z: new Float32Array(s.Z), n: s.n })); }
+  // Schicht 6: das Laub — σ so, dass alles unter dem Budget bleibt (Vorhersage, dann Bau)
+  let holzT = 0; for (const x of arten) holzT += G[x.name].dreiecke;
+  const rest = Math.max(0.15 * p.budget, 0.97 * p.budget - holzT - bodenDreiecke - nStreu * streu.dreiecke - koerperT);
+  const sb = st.baeume;
+  let sigma = 20;
+  if (laubSchaetzung(sb, kam, E, sigma, p.doy) > rest) {
+    let lo = 20, hi = 400;
+    for (let k = 0; k < 24; k++) { const m = Math.sqrt(lo * hi); if (laubSchaetzung(sb, kam, E, m, p.doy) > rest) lo = m; else hi = m; }
+    sigma = hi;
+  }
+  let laubT = 0, laubN = {};
+  for (let versuch = 0; versuch < 4; versuch++) {   // Bau; trifft die Vorhersage nicht, wächst σ mit √(Ist/Rest) — die Grenze hält immer
+    welt.sigma = sigma; L.flaeche = 0;
+    for (const x of arten) for (const t of ['nah', 'mittel', 'fern', 'kahl']) { const set = L[x.name][t]; set.m.n = 0; set.info.n = 0; set.n = 0; }
+    for (const [b, sp] of traeger) if (!b.tot) belauben(b, sp, kam, L, E, welt);
+    laubT = 0; laubN = {};
+    for (const x of arten) for (const t of ['nah', 'mittel', 'fern', 'kahl']) { const set = L[x.name][t]; if (set.n) { laubT += set.n * E[x.name][t].dreiecke; laubN[x.name + '.' + t] = set.n; } }
+    if (laubT <= rest) break;
+    sigma *= Math.sqrt(laubT / rest) * 1.04;
+  }
+  let aufrufe = 1 + (nStreu ? 1 : 0) + 2;
+  for (const x of arten) for (const s of KB[x.name]) if (s.n) aufrufe++;   // Boden, Streu, Hintergrund + Nachbearbeitung
+  for (const x of arten) { if (G[x.name].dreiecke) aufrufe++; for (const t of ['nah', 'mittel', 'fern', 'kahl']) if (L[x.name][t].n) aufrufe++; }
+  const kosten = { holz: holzT, laub: laubT, streu: nStreu * streu.dreiecke, boden: bodenDreiecke, koerper: koerperT, koerperF: +fK.toFixed(2), gesamt: holzT + laubT + nStreu * streu.dreiecke + bodenDreiecke + koerperT, aufrufe, sigma: +sigma.toFixed(1), vorhersageLaub: Math.round(laubSchaetzung(sb, kam, E, sigma, p.doy)), budget: p.budget, einheiten: laubN };
+  if (zaehlen) return { d, st, kam, hfov, kosten, nBaum, dreiecke: kosten.gesamt };
+  const holz = {};
+  for (const x of arten) { const g = G[x.name]; holz[x.name] = { pos: g.pos.fertig(), nor: g.nor.fertig(), uv: g.uv.fertig(), holz: g.holz.fertig(), idx: g.idx.fertig(), dreiecke: g.dreiecke }; }
+  const laub = { flaeche: L.flaeche, soll: L.soll };
+  for (const x of arten) { laub[x.name] = {}; for (const t of ['nah', 'mittel', 'fern', 'kahl']) { const set = L[x.name][t]; laub[x.name][t] = { m: set.m.fertig(), info: set.info.fertig(), n: set.n }; } }
+  return {
+    d, st, kam, hfov, H, arten: arten.map(x => x.name), einheit: E,
+    holz, laub, koerper: koerperOut, land: H.land, karte: p.wald > 0 ? dachKarte(p, d, p.wald > 2000 ? 768 : 384) : null,
+    boden: { pos: B.pos.fertig(), nor: B.nor.fertig(), sch: B.sch.fertig(), idx: B.idx.fertig(), dreiecke: B.idx.n / 3 },
+    streu: { m: S.m.fertig(), info: S.info.fertig(), n: S.n },
+    streuBlatt: streu, stat, nBaum, kosten,
+    dreiecke: kosten.gesamt
+  };
+}
+
+// Die KOSTEN je Nähe als Funktion: dieselbe Rechnung wie build, nur gezählt (Dreiecke je Schicht, Zeichen-Aufrufe, σ)
+function kosten(p, naehe) { return build(p, Object.assign({}, naehe, { nurKosten: true })).kosten; }
+
+function lehren(p) {
+  const w = build(p), d = w.d, st = w.st, a = d.art, ha = d.ha, L = [];
+  const lebend = st.baeume.filter(b => !b.tot);
+  const pruef = (name, soll, ist, ok, quelle) => L.push({ name, soll, ist, wahr: !!ok, quelle });
+  const dicht = p.sdiRel / 0.72;
+  // 1 Reineke/Zeide: SDI des gebauten Bestandes
+  let sdi = 0; for (const b of st.baeume) sdi += Math.pow(b.D / 25, a.reinekeB); sdi /= ha;
+  pruef('Bestandesdichte SDI', `${d.sdiZiel.toFixed(0)} ±12 %`, sdi.toFixed(0), Math.abs(sdi / d.sdiZiel - 1) < 0.12, 'Reineke 1933; Zeide 1983 Summenform');
+  pruef('Selbstdurchforstung: SDI ≤ SDImax', `≤ ${d.sdiMax.toFixed(0)}`, sdi.toFixed(0), sdi <= d.sdiMax, 'Pretzsch & Biber 2005');
+  if (p.alter > 0) {
+    let s2 = 0, nn2 = 0; for (const b of st.baeume) if (!b.offen) { s2 += b.D * b.D; nn2++; }
+    const dq = Math.sqrt(s2 / nn2), soll = dgAusAlter(p.alter, a);
+    pruef('Dg aus dem Alter', `${soll.toFixed(1)} cm ±10 %`, dq.toFixed(1) + ' cm', Math.abs(dq / soll - 1) < 0.1, 'Chapman-Richards an Ertragstafel I. Bon.');
+  } else {
+    // 2 de Liocourt: q aus den gebauten Stufen (Regression ln n ~ i), nur D < dHute, Stufen mit n ≥ 3
+    const stufen = d.D.map(() => 0); for (const b of st.baeume) if (!b.offen) { const i = Math.round((b.D - p.dMin - 2.5) / 5); if (i >= 0 && i < stufen.length) stufen[i]++; }
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0; stufen.forEach((n, i) => { if (n >= 3) { sx += i; sy += Math.log(n); sxx += i * i; sxy += i * Math.log(n); m++; } });
+    const q = Math.exp(-(m * sxy - sx * sy) / (m * sxx - sx * sx));
+    pruef('de Liocourt q', `${p.qFaktor} ±0,12`, q.toFixed(3), Math.abs(q - p.qFaktor) < 0.12, 'de Liocourt 1898');
+  }
+  // 3 Grundfläche (Band der Art, mit der Dichte skaliert)
+  let G = 0; for (const b of st.baeume) G += Math.PI * (b.D / 200) ** 2; G /= ha;
+  pruef('Grundfläche G', `${(a.gBand[0] * dicht).toFixed(0)}–${(a.gBand[1] * dicht).toFixed(0)} m²/ha`, G.toFixed(1), G > a.gBand[0] * dicht && G < a.gBand[1] * dicht, 'Commarmot 2005 (Buche), Ertragstafeln je Art');
+  // 4 Clark-Evans R (Bäume ≥ 7 cm, Randkorrektur durch Innenfläche)
+  const k = st.baeume.filter(b => b.D >= 7), H = p.seite / 2 - 12; let su = 0, nn = 0;
+  for (const b of k) { if (Math.abs(b.x) > H || Math.abs(b.z) > H) continue; let mi = 1e9; for (const c of k) if (c !== b) mi = Math.min(mi, Math.hypot(b.x - c.x, b.z - c.z)); su += mi; nn++; }
+  const R = (su / nn) / (0.5 / Math.sqrt(k.length / (p.seite * p.seite)));
+  pruef('Clark-Evans R', '1,0–1,6 (regelmäßiger als Zufall)', R.toFixed(2), R >= 1.0 && R <= 1.6, 'Clark & Evans 1954; Buchen-Altbestände 1,1–1,4');
+  // 5 Höhe: Oberhöhe
+  const hs = lebend.map(b => b.h).sort((x, y) => y - x), h100 = hs.slice(0, Math.max(1, Math.round(100 * ha))).reduce((s, x) => s + x, 0) / Math.max(1, Math.round(100 * ha));
+  if (p.alter > 0) { const soll = naeslundHoehe(dgAusAlter(p.alter, a) * 1.25, a); pruef('Oberhöhe h100', `${soll.toFixed(1)} m ±15 %`, h100.toFixed(1), Math.abs(h100 / soll - 1) < 0.15, 'Näslund an D100 ≈ 1,25·Dg'); }
+  else pruef('Oberhöhe h100', `${a.hBand[0]}–${a.hBand[1]} m (${a.latein})`, h100.toFixed(1), h100 > a.hBand[0] && h100 < a.hBand[1], 'Ertragstafeln: Schober 1967 Bu, Assmann-Franz 1963 Fi, Wiedemann 1943 Ki');
+  // 6 Blattfläche: gebaute Fläche (Laub + kahle Triebe vertreten je ihre Fläche) gegen Soll
+  pruef('Blattfläche gebaut / Soll', '1 ±6 %', (w.laub.flaeche / w.laub.soll).toFixed(3), Math.abs(w.laub.flaeche / w.laub.soll - 1) < 0.06, 'LAI = ' + d.lai.toFixed(2) + ' (Bréda 2003)');
+  // 7 Licht am Boden (Band der Art im Laub; kahl: 20–70 %)
+  const band = d.laubAnteil > 0.5 ? a.lichtBand : [20, 70];
+  pruef('Licht am Boden T = e^(−k·PAI)', `${band[0]}–${band[1]} %`, (d.transmission * 100).toFixed(1) + ' %', d.transmission * 100 > band[0] && d.transmission * 100 < band[1], 'Monsi & Saeki 1953; Ellenberg; Leuchner 1999 (kahl)');
+  // 8 Röhrenmodell
+  pruef('da Vinci: Σr²_nach = r²_vor', '|Δ| < 1e-9', w.stat.fehler.toExponential(1) + ' an ' + w.stat.gabeln + ' Gabeln', w.stat.fehler < 1e-9, 'Shinozaki 1964; Eloy 2011');
+  // 9 Totholz
+  let vl = 0; for (const s of st.staemme) vl += Math.PI * (s.D / 200) ** 2 * s.L * 0.85;
+  const vt = (st.vSteh + vl) / ha;
+  pruef('Totholz-Vorrat', `${p.totholz} ±20 %`, vt.toFixed(0) + ' m³/ha', Math.abs(vt / p.totholz - 1) < 0.2, 'Christensen et al. 2005');
+  // 10 Freie Weglänge zwischen Stämmen in 1,3 m Höhe: gebaute Strahlen gegen Poisson λ = 1/(n·D̄)
+  const rr = zufall(p.saat + 77); let summe = 0, zahl = 0;
+  for (let i = 0; i < 600; i++) {
+    const x0 = (rr() - 0.5) * p.seite * 0.4, z0 = (rr() - 0.5) * p.seite * 0.4, wi = rr() * 6.283, dx = Math.cos(wi), dz = Math.sin(wi);
+    let best = 1e9; for (const b of st.baeume) { const R = b.D / 200, ox = b.x - x0, oz = b.z - z0, t = ox * dx + oz * dz; if (t <= 0) continue; const qq = ox * ox + oz * oz - t * t; if (qq < R * R) best = Math.min(best, t - Math.sqrt(R * R - qq)); if (Math.hypot(ox, oz) < R) best = 0; }
+    const cap = p.seite * 0.4; summe += Math.min(best, cap); if (best < cap) zahl++;   // zensierte Exponential-MLE: Weg / Treffer
+  }
+  const lam = summe / zahl;
+  pruef('freie Sichtweite zwischen Stämmen', `λ = ${d.freieWeglaenge.toFixed(1)} m ±30 %`, lam.toFixed(1) + ' m', Math.abs(lam / d.freieWeglaenge - 1) < 0.3, 'Poisson-Stammwald: P(frei) = e^(−n·D̄·r)');
+  // 11 Sonnenflecken
+  pruef('Sonnenfleck-Anteil P_gap', '0,2–80 %', (d.sonnenFleck * 100).toFixed(1) + ' %', d.sonnenFleck > 0.002 && d.sonnenFleck < 0.8, 'Nilson 1971: P = e^(−G·Ω·L/sin β)');
+  // 12 Jahreslauf: Anteil belaubter Triebe gegen das Gesetz laubAnteil(Tag)
+  let nl = 0, nk = 0; for (const x of w.arten) for (const t of ['nah', 'mittel', 'fern']) nl += w.laub[x][t].n; for (const x of w.arten) nk += w.laub[x].kahl.n;
+  const istA = nl / Math.max(1, nl + nk);
+  pruef('belaubte Triebe / alle', `${d.laubAnteil.toFixed(2)} ±0,1`, istA.toFixed(2), Math.abs(istA - d.laubAnteil) < 0.1, 'Menzel 2003; Vitasse 2011 (Austrieb, Abwurf)');
+  // 13 Kosten: alles im Schirm unter dem Budget, und die Vorhersage trifft den Bau
+  pruef('Dreiecke im Schirm ≤ Budget', `≤ ${(p.budget / 1e6).toFixed(1)} M`, (w.dreiecke / 1e6).toFixed(2) + ' M', w.dreiecke <= p.budget, 'Schirm-Budget der Welt');
+  pruef('Laub-Vorhersage / Bau', '1 ±25 %', (w.kosten.vorhersageLaub / Math.max(1, w.kosten.laub)).toFixed(2), Math.abs(w.kosten.vorhersageLaub / Math.max(1, w.kosten.laub) - 1) < 0.25, 'kosten(p, naehe) = dieselbe Rechnung');
+  const wahr = L.filter(x => x.wahr).length;
+  return { wahr, von: L.length, lehren: L, N: Math.round(d.N), Dq: d.Dq.toFixed(1), G: G.toFixed(1), dreiecke: Math.round(w.dreiecke), baeumeImSchirm: w.nBaum };
+}
+return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslundHoehe, kronenRadius, sdiSumme, lueckenWahrscheinlichkeit, bestandesLai, verfaerbung, laubAnteil, entfaltung, dgAusAlter, kronenSchale, schneeAmBoden, mittagsSonne, derive, bestand, gelaende, weich, hangRoh, landschaft, hangHoehe, rangTafel, rang, mischRang, artAn, lueckenAnteil, lueckeRang, waldRand, RODUNG, TAFEL_RODUNG, waldFeld, waldZelle, KLUMPEN, koerper, dachKarte, Puffer, norm, kreuz, punkt, senkrecht, drehe, roehre, huelle, abstandZurHuelle, baum, umriss, Geo, blatt, laubTrieb, kahlerZweig, nadelZweig, einheiten, belauben, PROBE, laubSchaetzung, streuGeometrie, blick, build, kosten, lehren };
+    })();
+    // DICHTE-ENDE
     Object.assign(N, {
-        BESTAND_DICHTE,
-        bestandesLai,
-        lichtUnterDach,
-        bestandDichte,
-        bestandDichteHaelt,
+        DICHTE,
+        dichteHaelt,
         forestCellRng,
         FOREST_STAND,
         FREISTAND,
