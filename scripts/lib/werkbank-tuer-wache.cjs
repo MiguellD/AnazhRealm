@@ -392,7 +392,13 @@ async function nervLesen(tuer) {
 const nervDrucken = (n) => {
     console.log(n.welt);
     if (n.ungelesen || !n.fremd.length) return console.log(n.ungelesen ? `NEBEN DER TÜR ungelesen (${n.ms} ms): ${n.ungelesen} — keine Kachel ändert sich` : `NEBEN DER TÜR: keiner (nur Tür, Folge, Wache, Nerv und dieser Ruf; gelesen in ${n.ms} ms)`); // prettier-ignore
-    const Z = n.fremd.map((p) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): ${p.zeile}`);
+    // (platz1 A99) gleiche Prozesse (Befehl · Baum · Macher) stehen in EINER Zeile mit allen pid — vier Chrome waren vier Zeilen à 200 Zeichen
+    const G = new Map();
+    for (const p of n.fremd) {
+        const rest = String(p.zeile).replace(/^pid \d+ /, "");
+        G.set(rest, [...(G.get(rest) || []), p.pid]);
+    }
+    const Z = [...G].map(([rest, pids]) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): pid ${pids.join(", ")} ${rest}`);
     const b = require("./haushalt.cjs").gesagtBlock(`NEBEN DER TÜR ${Z.length}:`, Z);
     if (b === false) console.log(`NEBEN DER TÜR ${Z.length} unverändert`);
     else if (b === null) Z.forEach((z) => console.log(z));

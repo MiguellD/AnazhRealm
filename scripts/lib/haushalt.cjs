@@ -361,9 +361,8 @@ function kontextLast(zeilen, mutante = null) {
 // die drei, die sahen, sahen ab Ruf 9–13 — der Fuß nannte es nie. Der Takt merkt den Ruf des ersten GELESENEN eigenen Bilds (Read auf
 // png/jpg/webp, nie referenz/ oder entwurf/ — dieselbe Zählung wie journalAus); ohne ihn mahnt der Fuß ab Ruf TAKT.blick bis zum Soll
 // und danach jeden zehnten Ruf. arXiv 2611.24073 (3D GameDev Arena 2026): Sieger 8–11 % Blicke, 20–30 % weniger Rufe → Soll ≤ Ruf 25.
-// zielA: ab Ruf 75 nennt die Ziellinie A (platz-kreis Satz 5: A kostet ≈ 25 Rufe) — bis hier erst ab 80, drei von 12 Läufen brauchten
-// ihre Rufe ohne Landung auf; v 4, weil der Zustand das Feld bild trägt
-const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, kLande: 10, blick: 20, blickSoll: 25, zielA: 75, v: 5 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+// (platz1 A99) zielA fiel: die Ziellinie spricht erst über dem Soll der Zeile A24a; v 4, weil der Zustand das Feld bild trägt
+const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, kLande: 10, blick: 20, blickSoll: 25, v: 5 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
 // (rein, O(1)) der Ruf und der Pfad eines Werkzeug-Rufs → ist er der erste eigene Blick?
 const eigenerBlick = (c) => !!c && c.type === "tool_use" && c.name === "Read" && BILD_DATEI_RE.test(String((c.input && c.input.file_path) || "")) && !FREMD_BILD_RE.test(String(c.input.file_path)); // prettier-ignore
 // (rein) der Zustand des Takts → " · BLICK fehlt …" | "" — still, sobald ein eigenes Bild gelesen ist
@@ -419,18 +418,16 @@ function haushaltTakt(z, buf, groesse) {
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
     const seitK = s.vorK && /^[KA]$/.test(s.stufe || "") ? ` · seit K ${s.rufe - s.vorK} Rufe (Soll ≤ ${TAKT.kLande} bis \`lande\`${s.rufe - s.vorK > TAKT.kLande ? " — darüber: `schritt A`, dann `lande` jetzt" : ""})` : ""; // prettier-ignore
     const stufe = (s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : "") + seitK; // prettier-ignore
-    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${blickFehlt(s)}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
+    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${blickFehlt(s)}${zielLinie(s.rufe)}`; // prettier-ignore
     return { zustand: s, zeile, brach };
 }
 // (platz8, A24a) DIE ZIELLINIE DES LAUFS (Liu et al. 2025, BATS arXiv 2511.17006: das Verbleibende in jeder Antwort, −40,4 % Suchrufe):
 // ab Ruf LAST.ruf[1] nennt der Fuß die Rufe bis LAST_SOLL.rufe und den nächsten Stempel der Stufe — vorher sprach er erst ab Ruf 101
 // (platz8 B3d 10.12.: 112 Rufe, 20 stumme Rufe zwischen 80 und 100). Rein, O(1) → " · …" | ""
-const NAECHSTER = Object.freeze({ I: "schritt P", P: "schritt E", E: "schritt R", R: "schritt K", K: "schritt A", A: "lande" });
-function zielLinie(rufe, stufe) {
-    if (rufe > LAST_SOLL.rufe) return " · über dem Soll der Zeile A24a — jetzt `schritt A` und `lande` (oder `tausch … --zurueck`)";
-    if (rufe < TAKT.zielA) return "";
-    const n = NAECHSTER[stufe] || "schritt I";
-    return ` · ZIELLINIE noch ${LAST_SOLL.rufe - rufe} Rufe — nächster Stempel \`${n}\`${n === "lande" ? "" : ", dann A und `lande`"}`;
+// (platz1 A99) die Mahnung ab Ruf 75 „nächster Stempel, dann A“ FÄLLT: sie brach die Schleife Bau → Tausch → Bild mitten im Lauf
+// (3,5 Runden je Lauf); es spricht nur noch das Soll der Zeile A24a darüber
+function zielLinie(rufe) {
+    return rufe > LAST_SOLL.rufe ? " · über dem Soll der Zeile A24a — jetzt `schritt A` und `lande` (oder `tausch … --zurueck`)" : "";
 }
 // (platz8, A24a) DAS SOLL DER ZEILE AUS FREMDEN LÄUFEN (`haushalt journal --nach <kopf>`): die Läufe anderer Plätze, deren erster Ruf nach
 // der Zeit eines Kopfs liegt, gegen die vor ihm — je Größe der HÖCHSTE Wert (das Soll gilt je Lauf), mit den Namen der Macher in der
@@ -1164,9 +1161,9 @@ function haushaltSelbsttest() {
         const s26 = haushaltTakt({ ...s14.zustand, vorK: 2, gemeldet: 0 }, Buffer.alloc(0), 1e9);
         if (/seit K/.test(s12.zeile) || !/ · seit K 0 Rufe \(Soll ≤ 10 bis `lande`\)$/.test(s13.zeile) || !/ · seit K 1 Rufe/.test(s14.zeile) || !/seit K 12 Rufe .*darüber: `schritt A`, dann `lande` jetzt/.test(s26.zeile) || s14.brach) f.push(`A68: seit K im Takt „${s13.zeile}“ · „${s14.zeile}“ · „${s26.zeile}“`); // prettier-ignore
         if (!/K bei Ruf 99 > Rufe 14/.test(haushaltTakt({ ...s14.zustand, vorK: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A68: der Nerv haushaltTaktHaelt schwieg an K hinter dem letzten Ruf"); // prettier-ignore
-        // (platz8, A55) die Ziellinie: Ruf 74 still, Ruf 75 in R → „noch 25 Rufe — nächster Stempel `schritt K`“, Ruf 95 in A → `lande`, Ruf 101 über dem Soll
-        const zl = [zielLinie(74, "R"), zielLinie(75, "R"), zielLinie(95, "A"), zielLinie(101, "K")];
-        if (zl[0] || !/noch 25 Rufe — nächster Stempel `schritt K`, dann A/.test(zl[1]) || !/noch 5 Rufe — nächster Stempel `lande`$/.test(zl[2]) || !/über dem Soll/.test(zl[3])) f.push(`A24a: Ziellinie ${JSON.stringify(zl)}`); // prettier-ignore
+        // (platz1 A99) die Ziellinie: Ruf 75 und 95 still (die Schleife läuft), Ruf 101 über dem Soll
+        const zl = [zielLinie(75), zielLinie(95), zielLinie(101)];
+        if (zl[0] || zl[1] || !/über dem Soll/.test(zl[2])) f.push(`A99: Ziellinie ${JSON.stringify(zl)}`); // prettier-ignore
         // (werkzeug2, A55) der Blick im Takt: 21 Rufe ohne Bild → „BLICK fehlt: Ruf 21“; ein Read auf referenz/…png zählt nicht (Ruf 22
         // mahnt); ein eigenes .jpg (Ruf 23) → still, bild = 23; Ruf 29 ohne Bild schweigt (nur jeder zehnte nach dem Soll); bild 99 weckt den Nerv
         const blickZug = (id, p) => zug(id, 20000, 5, [{ type: "tool_use", id: `u${id}`, name: "Read", input: { file_path: p } }]);
