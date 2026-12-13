@@ -635,5 +635,17 @@ function heimNachzug(buch, kopf) {
     return { tuer, dateien, traegt: Object.fromEntries(dateien.map((d) => [d, letzt[d]])) };
 }
 
-Object.assign(WERKBANK_NAMEN, { heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+// DIE PROBE MISST VON DER LINIE, AUS EINER RECHNUNG (platz6 A117; Koordinator 13.12. 23:12: „das Feld von der Probe wechselt mit dem Kopf
+// der Welt, nie mit der Datei“ — drei Probes von platz2 an :4851 trugen `von` b54f6fa6, den Stand des Ladens der Tür, die Wand verlangt
+// den Blob der Linie 9baf13fc, der Rufer riet ihn aus der Liste der Tausche): je Buch der Probe der Blob, den die Welt JETZT trägt (`von`),
+// gegen den Blob am Kopf ihrer Linie — dieselben zwei Zahlen, die `landeAbnahme` vergleicht; quer ist, was nicht gleich ist. Die Tür
+// rechnet es vor dem ersten Griff, der Rufer zieht das Quere auf die Linie und ruft die Probe neu (Forsgren 2018: ein Beleg je Änderung,
+// Lead Time < 1 h). → [{ d, von, linie }]
+function probeQuer(von, linie) {
+    return Object.keys(linie || {})
+        .filter((d) => d !== "cores.manifest.json" && linie[d] && (von || {})[d] !== linie[d])
+        .map((d) => ({ d, von: (von || {})[d] || null, linie: linie[d] }));
+}
+
+Object.assign(WERKBANK_NAMEN, { probeQuer, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore
