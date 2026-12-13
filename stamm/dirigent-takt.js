@@ -889,6 +889,14 @@ class AnazhRealm_dirigent_takt {
         const A = L && L[L.length - 1];
         return !!A && (A.art === "sprung" || A.art === "welt") && A.steht == null && A.stufen[stufe] == null;
     }
+    // ist die Stufe `stufe` offen und jede vor ihr (ANKUNFT_STUFEN) geschlossen? Ihr Blick-Bauer baut erst dann ohne Frist — sonst
+    // nimmt er dem Boden den Lade-Takt (OMEN 13.12., kalter Sprung 0 0: boden 2,8 s ohne, 7–8,3 s mit den Bauten ohne Frist)
+    _ankunftStufeDran(stufe) {
+        if (!this._ankunftStufeOffen(stufe)) return false;
+        const S = AnazhRealm.ANKUNFT_STUFEN;
+        for (let i = 0; i < S.length && S[i] !== stufe; i++) if (this._ankunftStufeOffen(S[i])) return false;
+        return true;
+    }
     // je Stufe der Term, der sie am längsten hielt (der zuletzt schloss), mit Sekunde, Meistem und Halter — beim Meisten und
     // zuletzt (null: keiner ihrer Terme war offen)
     _ankunftHalter(A) {
@@ -4141,7 +4149,12 @@ AnazhRealm.BAUER_BLICK = Object.freeze({
     // des Terms dorf, `_dorfBlickOffen`), solange ihre Stufe bauten offen ist. Bis hier teilte der Zug die Lade-Frist und hob ein
     // Haus je Takt: OMEN 13.12., Sprung 0 0, 34 Häuser im Blick bei 7,5 s, 31 bei 9,9 s, 2 bei 50 s. Epic, World Partition 2021:
     // die Zellen der Streaming-Quelle laden blockierend (bBlockOnSlowLoading), der Rest streamt nach
-    dorf: (w) => (w._ankunftStufeOffen("bauten") ? w._dorfBlickOffen | 0 : 0),
+    dorf: (w) => (w._ankunftStufeDran("bauten") ? w._dorfBlickOffen | 0 : 0),
+    // DIE BAUTEN IM BLICK BAUEN OHNE FRIST (A16b): der Gang des Culls (`_bauFrist("bau")`) und die Stufen-Wahl gießen unter dem
+    // Ladeschirm, solange die Stufe bauten offen ist und der Term bauten Einträge ohne Bild zählt (`_bautenBlickOffen`). Bis hier
+    // teilten sie die Lade-Frist: OMEN 13.12., kalter Sprung 0 0, 148 Bauten neu, der Term bauten hielt die Ankunft bis 7–8,3 s
+    bau: (w) => (w._ankunftStufeDran("bauten") ? w._bautenBlickOffen | 0 : 0),
+    stufen: (w) => (w._ankunftStufeDran("bauten") ? w._bautenBlickOffen | 0 : 0),
     bewohner: (w) => w._bewohnerWerkImBlick(),
     // DER HORIZONT HAT SEINEN RANG NEBEN DEM WALD (ankunft2 9.12.): ein Ring, der noch nie ganz stand (`ready` fehlt: ein Sprung,
     // ein Boot — er zeichnet nicht, jede Richtung zeigt das Loch), hat alle seine offenen Punkte im Blick. Bis hier fragte sein

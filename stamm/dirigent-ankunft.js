@@ -1368,6 +1368,10 @@ class AnazhRealm_dirigent_ankunft {
             )
                 zeuge = ungebaut++ ? zeuge : e;
         }
+        // der Zähler des Blick-Bauers der Bauten (`BAUER_BLICK.bau` · `.stufen`, A16b): nie mehr Bauten im Blick als in der Nähe
+        if (!AnazhRealm.blickZaehlerHaelt(ungebaut, nah.length))
+            this._bruchMelden(`BAUTEN IM BLICK: ${this._bautenBlickOffen | 0} -> ${ungebaut} ohne Bild, mehr als ${nah.length} in der Nähe (dirigent-ankunft.js, Täter A16b)`); // prettier-ignore
+        this._bautenBlickOffen = ungebaut;
         nah.length = 0;
         // DER NERV DER ANKUNFT (ankunft1, die Ratsche): der Zeuge, der die Bauten hält, trägt am Schirm mindestens die Fehler-Grenze —
         // sonst wartet das erste Bild auf ein Ding, das der Schirm nicht zeigt (`_ankunftNerv`; O(1), still bis zum Bruch)
