@@ -2223,11 +2223,27 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// buehne({ renderer, kern, suche }) → das Fenster der Seite (ihre Oberfläche, z. B. fenster." + ns + "); die Seite zeichnet auf dem Renderer des Wirts.",
         ...importe,
         "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
+        "// DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen",
+        "// mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)",
+        "export async function bauer(wirt) {",
+        "const __stumm = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : __stumm), apply: () => __stumm, construct: () => __stumm, set: () => true }); // prettier-ignore",
+        "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __stumm; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, Scene }); // prettier-ignore",
+        "const gruppe = new __THREE.Group();",
+        "for (const s of __szenen) for (const o of [...s.children]) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);",
+        "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
+        "return { gruppe, fenster };",
+        "}",
+        "// DIE BÜHNE: die Seite auf dem Renderer des Wirts (Licht, Kamera, Linse wie im Entwurf) → ihr Fenster (z. B. fenster." + ns + ")",
         "export async function buehne(wirt) {",
-        "const { " + namen.join(", ") + " } = wirt.kern;",
         "const __r = wirt.renderer, __init = __r.init;",
         "__r.init = async function () { __r.init = __init; return __r; }; // der Renderer des Wirts steht schon",
-        "const THREE = Object.assign({}, __THREE, { WebGPURenderer: function (o) { if (o && o.antialias) __r.samples = 4; return __r; } });",
+        "return seite(wirt, { WebGPURenderer: function (o) { if (o && o.antialias) __r.samples = 4; return __r; } });",
+        "}",
+        "async function seite(wirt, tausch) {",
+        "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
+        "const { " + namen.join(", ") + " } = __k;",
+        "const THREE = Object.assign({}, __THREE, tausch);",
         "const __el = () => ({ value: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {} });",
         "const document = { body: __el(), getElementById: __el, createElement: __el, querySelector: __el, title: '' };",
         "const addEventListener = () => {}, location = { search: wirt.suche || '' }, window = Object.create(globalThis);",
@@ -2447,7 +2463,8 @@ function einbau(g, o = {}) {
     aus.geschrieben = !!(aus.zieht && ziel && !o.trocken && L.art !== "gleich");
     // die Bühne reist im selben Ruf: worlds/<studio>/entwurf-<g>.js, das Studio des Kerns (bindung.json `studio` oder <name>-core.js → worlds/<name>)
     const studio = bind.studio || (kernDatei ? "worlds/" + path.basename(kernDatei).replace(/-core\.js$|\.js$/, "") : null);
-    if (aus.zieht && studio && fs.existsSync(path.join(WURZEL, studio))) {
+    // die Bühne liest die Namen des Kerns aus dem Namensraum des Spiels — auch über einer Hand-Fassung (ihr Abstand steht in HAND)
+    if (!aus.fehler.length && !aus.schatten.length && studio && fs.existsSync(path.join(WURZEL, studio))) {
         const B = einbauBuehne(src, K, ns, g, kernDatei);
         if (B.fehler) aus.fehler.push("Bühne: " + B.fehler);
         else {
