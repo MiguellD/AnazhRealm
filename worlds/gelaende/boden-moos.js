@@ -25,31 +25,6 @@ function bodenMoosStart() {
     // Die Höhe 88 m liegt über dem Grund (86,4 m).
     const BEET = Object.freeze({ x0: -320, breite: 40, z0: 125, laenge: 160, y: 88 });
     const POLSTER = Object.freeze({ x: -220, z: 178 }); // die Mitte der Polster auf dem nassen Streifen (B15b)
-    // die Kugel des Grunds: Halbmesser 1 m (hinter dem Fels, 0,18 m), 96 × 48 Felder (≈ 3,75° je Feld, die Unschärfe 0,12 des Entwurfs),
-    // sichtbar nur einem Auge näher als 0,15 m an ihrer Mitte (die Sicht `polster` steht 0,4 m fern und sieht sie nie)
-    // die Zahlen stehen im Kern (`MOOS_KUPPEL.grund`, cm des Entwurfs → m); der Kern ist erst im Bau des Beets da
-    const grundVon = (K) => {
-        const GK = K.MOOS_KUPPEL.grund;
-        return { r: GK.r / 100, seg: GK.seg, sicht: GK.sicht / 100 };
-    };
-    const kuppelGrund = { kugel: null, sicht: 0 };
-    // die Szene blendet die Kugel vor dem Ausschnitt (`onBeforeRender` der Szene läuft vor `_projectObject`, WebGL wie WebGPU); der Haken
-    // kettet sich an den Haken, den die Seite vor dem ersten Laden trug (einmal gemerkt); ein heißer Tausch dieser Datei ersetzt den Haken
-    // ganz; das Auge wird vor dem Maß gerechnet (eine eben gestellte Kamera trägt sonst die Matrix des letzten Bilds)
-    const SZ = S.szene;
-    if (!("moosGrundVor" in SZ.userData)) SZ.userData.moosGrundVor = SZ.onBeforeRender;
-    const vor = SZ.userData.moosGrundVor;
-    SZ.onBeforeRender = function (r, sc, cam) {
-        const H = SZ.userData.moosGrund;
-        if (H && H.kugel) {
-            cam.updateMatrixWorld();
-            const e = cam.matrixWorld.elements;
-            const p = H.kugel.matrixWorld.copy(H.kuppel.matrixWorld).multiply(H.lokal).elements;
-            H.kugel.visible = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) < H.sicht;
-        }
-        return vor.apply(this, arguments);
-    };
-    SZ.userData.moosGrund = kuppelGrund;
     const feuchte = (x) => Math.min(1, Math.max(0, (x - BEET.x0) / (3 * BEET.breite)));
     const streifen = (wirt, k) => {
         const T = window.THREE;
@@ -210,17 +185,53 @@ function bodenMoosStart() {
         // B15b: die Polster der Triebe auf dem nassen Streifen (das EINE Bauteil der Welt `_moosTriebeGruppe`, 7 cm Raster um
         // POLSTER), daneben der Nerv `moosTriebHaelt`: provoziert (Trieb 14 cm, 0,4 cm) feuert er, am Gesetz schweigt er
         // B15d: EINE Stelle trägt die Kuppel des Entwurfs (`K.moosKuppel`: die Kolonien verschmolzen über der Felskuppe), der Fels
-        // darunter aus derselben reinen Funktion `K.moosKuppelFels` (cm → m)
+        // darunter aus derselben reinen Funktion `K.moosKuppelFels` (cm → m), sein Stoff je Ecke aus `K.moosKuppelBoden`: Moos-dunkel unter
+        // dem Polster und auf der steilen Flanke, Fels wo er frei steht, Waldboden ringsum — matt (der Entwurf `sub`, nie nackter Sand)
         const st = [{ x: POLSTER.x, y: BEET.y + 0.002, z: POLSTER.z, kuppel: true }];
         const T3 = window.THREE;
-        const fg = new T3.PlaneGeometry(0.36, 0.28, 72, 56);
-        fg.rotateX(-Math.PI / 2);
-        const fp = fg.attributes.position;
-        for (let i = 0; i < fp.count; i++) fp.setY(i, 0.01 * Math.max(0, K.moosKuppelFels(100 * fp.getX(i), 100 * fp.getZ(i))) - 0.003); // prettier-ignore
-        fg.computeVertexNormals();
-        const fels = new T3.Mesh(fg, new T3.MeshStandardMaterial({ color: 0x5c554b, roughness: 0.9 }));
+        const MK = K.MOOS_KUPPEL;
+        // die Saat der Stelle wie `_moosTriebeGruppe` (stamm/vegetation-wiese.js): dieselben Kolonien tragen Triebe und Boden
+        const saat = (Math.imul(Math.round(POLSTER.x * 100), 73856093) ^ Math.imul(Math.round(POLSTER.z * 100), 19349663)) >>> 0; // prettier-ignore
+        const kol = K.moosKuppelKolonien(saat);
+        const t1 = performance.now();
+        let yS = 0;
+        let nS = 0;
+        const stoff = new T3.MeshStandardMaterial({ vertexColors: true, roughness: MK.boden.rough, metalness: 0 });
+        const gefaerbt = (geo, hoehe) => {
+            geo.rotateX(-Math.PI / 2);
+            const p = geo.attributes.position;
+            const c = new Float32Array(3 * p.count);
+            for (let i = 0; i < p.count; i++) {
+                const x = 100 * p.getX(i);
+                const z = 100 * p.getZ(i);
+                if (hoehe) p.setY(i, 0.01 * Math.max(0, K.moosKuppelFels(x, z)) - 0.003);
+                const a = K.moosKuppelBoden(x, z, kol);
+                c.set(a, 3 * i);
+                yS += 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+                nS++;
+            }
+            geo.setAttribute("color", new T3.BufferAttribute(c, 3));
+            geo.computeVertexNormals();
+            return geo;
+        };
+        const fels = new T3.Mesh(gefaerbt(new T3.PlaneGeometry(0.36, 0.28, 72, 56), true), stoff);
         fels.position.set(POLSTER.x, BEET.y + 0.002, POLSTER.z);
         fels.receiveShadow = true;
+        // DIE SCHEIBE DER BÜHNE (B15d): der Hintergrund der Kuppel ist ihr Ort — matter dunkler Waldboden `MK.boden.scheibe` cm im Raster
+        // `raster` cm, 0,5 mm unter dem Fuß der Triebe (der Fels steht dort, wo er trägt, über ihr); sie zählt nicht zum Umriss der Kuppel
+        const sw = MK.boden.scheibe / 100;
+        const sn = Math.round(MK.boden.scheibe / MK.boden.raster);
+        const scheibe = new T3.Mesh(gefaerbt(new T3.PlaneGeometry(sw, sw, sn, sn), false), stoff);
+        scheibe.name = "moos-kuppel-boden";
+        scheibe.position.set(POLSTER.x, BEET.y + 0.0015, POLSTER.z);
+        scheibe.receiveShadow = true;
+        g.add(scheibe);
+        const msBoden = performance.now() - t1;
+        const yBoden = yS / nS;
+        const bruchBoden = K.moosKuppelBodenHaelt(yBoden, stoff.roughness, msBoden);
+        if (bruchBoden) wirt._bruchMelden(bruchBoden);
+        const nervB = !!K.moosKuppelBodenHaelt(0.3, 0.88, 5) && !!K.moosKuppelBodenHaelt(0.04, 0.3, 5) && !!K.moosKuppelBodenHaelt(0.04, 0.88, 200) && !K.moosKuppelBodenHaelt(0.04, 0.88, 5); // prettier-ignore
+        stand.moos.boden = { ecken: nS, ms: +msBoden.toFixed(1), yMittel: +yBoden.toFixed(4), rough: stoff.roughness, nerv: nervB, bruch: bruchBoden }; // prettier-ignore
         // das Werk der Reihe ist die Kuppel selbst (Fels + Triebe), nie das ganze Beet: so misst UMRISS das Polster, nicht den Boden
         const kuppel = new T3.Group();
         kuppel.name = "moos-kuppel";
@@ -232,41 +243,6 @@ function bodenMoosStart() {
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);
         kuppel.add(tg);
-        // DER GRUND (B15d): hinter der Kuppel steht der Wald des Entwurfs als Kern-Funktion `K.moosKuppelGrund` je Ecke einer Kugel um
-        // das Auge des Entwurfs (`MOOS_KUPPEL.kamera.auge`, cm → m); sie zeigt sich nur einem Auge näher als `GRUND.sicht` an ihrer Mitte
-        // (die Sicht `kuppel`), jede andere Sicht und die Welt sehen sie nie (die Szene blendet sie vor dem Ausschnitt).
-        const t1 = performance.now();
-        const A = K.MOOS_KUPPEL.kamera.auge;
-        const GRUND = grundVon(K);
-        const kg = new T3.SphereGeometry(GRUND.r, GRUND.seg[0], GRUND.seg[1]);
-        const kp = kg.attributes.position;
-        const kc = new Float32Array(3 * kp.count);
-        let yS = 0;
-        for (let i = 0; i < kp.count; i++) {
-            const c = K.moosKuppelGrund(kp.getX(i), kp.getY(i), kp.getZ(i));
-            kc.set(c, 3 * i);
-            yS += 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        }
-        kg.setAttribute("color", new T3.BufferAttribute(kc, 3));
-        const kugel = new T3.Mesh(kg, new T3.MeshBasicMaterial({ vertexColors: true, side: T3.BackSide, fog: false })); // prettier-ignore
-        kugel.name = "moos-kuppel-grund";
-        kugel.position.set(POLSTER.x + A[0] / 100, BEET.y + 0.002 + A[1] / 100, POLSTER.z + A[2] / 100);
-        // sie schreibt Tiefe: der Himmel der Bühne dahinter fällt am Tiefentest, nie überdeckt er den Wald
-        kugel.frustumCulled = false;
-        kugel.visible = false;
-        g.add(kugel);
-        // sie hängt am Rahmen der Kuppel (dreht die Bühne Werk und Auge nach der Sonne, dreht der Wald mit), zählt aber nicht zu ihrem Umriss
-        g.updateMatrixWorld(true);
-        const lokal = kuppel.worldToLocal(kugel.getWorldPosition(new T3.Vector3()));
-        kugel.matrixAutoUpdate = false;
-        kugel.matrixWorldAutoUpdate = false;
-        Object.assign(kuppelGrund, { kugel, kuppel, sicht: GRUND.sicht, lokal: new T3.Matrix4().makeTranslation(lokal.x, lokal.y, lokal.z) });
-        const msGrund = performance.now() - t1;
-        const yGrund = yS / kp.count;
-        const bruchGrund = K.moosKuppelGrundHaelt(yGrund, msGrund);
-        if (bruchGrund) wirt._bruchMelden(bruchGrund);
-        const nervG = !!K.moosKuppelGrundHaelt(0.01, 5) && !!K.moosKuppelGrundHaelt(0.2, 200) && !K.moosKuppelGrundHaelt(0.2, 5); // prettier-ignore
-        stand.moos.grundKarte = { ecken: kp.count, ms: +msGrund.toFixed(1), yMittel: +yGrund.toFixed(3), nerv: nervG, bruch: bruchGrund }; // prettier-ignore
         // die Nerven: Trieb 14 cm · 0,4 cm feuern, 1× schweigt; der Stiel der Kapsel 12 cm feuert, die Vorlage schweigt; der Bau 0,2 s feuert
         const MT = K.MOOS_TRIEB;
         const nervT = !!K.moosTriebHaelt(0, 14 / MT.laenge) && !!K.moosTriebHaelt(0, 0.4 / MT.laenge) && !K.moosTriebHaelt(0, 1) && !!K.moosTriebHaelt(MT.sorten, 12 / MT.sporo[0].L) && !K.moosTriebHaelt(MT.sorten, 1) && !!K.moosTriebBauHaelt(200, 1) && !K.moosTriebBauHaelt(5, 1); // prettier-ignore
