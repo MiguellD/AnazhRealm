@@ -119,7 +119,7 @@ function stueck(text, kopf) { // der Text einer Definition: vom Kopf bis die Kla
 }
 const BUEHNE_KOEPFE = [...buehne.matchAll(/^(?:const ([A-Za-z_]\w*) = (?:Fn\(|\(|\w+ =>)|(?:async )?function ([A-Za-z_]\w*)\(|scene\.backgroundNode = Fn)/gm)].map((m) => m[0]);
 const buehneErgebnis = {};
-for (const k of BUEHNE_KOEPFE) { const s = stueck(buehne, k); buehneErgebnis[k.replace(/ = .*|\(.*/, "").replace(/^(const|function) /, "")] = s && tal.includes(s) ? "wortgleich" : "FEHLT/ANDERS"; }
+for (const k of BUEHNE_KOEPFE) { const s = stueck(buehne, k); buehneErgebnis[k.replace(/ = .*|\(.*/, "").replace(/^(const|async function|function) /, "")] = s && tal.includes(s) ? "wortgleich" : "FEHLT/ANDERS"; }
 
 const gut = Object.entries(ergebnis).filter(([, v]) => v === "zahlengleich");
 for (const [k, v] of Object.entries(ergebnis)) console.log((v === "zahlengleich" ? "  = " : "  ✗ ") + k + (v === "zahlengleich" ? "" : " — " + v));

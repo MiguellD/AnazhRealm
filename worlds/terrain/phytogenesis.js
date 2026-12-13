@@ -180,6 +180,8 @@
     // Name der Seite, Renderer und Werk in den Wirts-Handles des Kerns (foundry-bruecke `let renderer, subject`; buildInstance stellt
     // `subject` nach jedem Guss zurück)
     Object.defineProperty(window, "scene", { get: () => STUDIO.szene });
+    // die Bühne des Jahreslaufs (worlds/terrain/tal.js, einbauer4 13.12.) zeichnet auf dem Renderer DIESES Studios und hält seinen Takt an
+    window.STUDIO = STUDIO;
     renderer = STUDIO.buehne.renderer; // eslint-disable-line no-undef
     artSetzen(art);
     STUDIO.steht.then(() => {
