@@ -109,6 +109,21 @@ function landeSelbsttest() {
         if (lf([{ d: "src/x.js", blob: b1, art: "werk" }], "werkbank: x · ohne Welt: Apparat", "ohne-welt-blind").fehlt.length !== 1) f.push("Mutante „ohne-welt-blind“ nimmt die Zeile ohne Welt trotzdem — der Fall misst nichts"); // prettier-ignore
         const skr = lf([{ d: "scripts/lib/x.cjs", blob: b2, art: "werk" }, { d: "docs/y.md", blob: b2, art: "werk" }], "werkbank: x");
         if (skr.fehlt.length || skr.skript.length !== 1 || skr.ohneSeite.length !== 1 || landungFehltZeile(skr) !== "") f.push(`landungFehlt (Skript und Blatt ohne Seite verlangen kein Bild): ${JSON.stringify(skr.fehlt)}`); // prettier-ignore
+        // (platz5 A102) NUR DAS STUDIO LIEST den Entwurf und worlds/ ohne Leser: (a) lebender Studio-Zug mit dem Blob → die Wand leer;
+        // (b) ohne Zug → `studio <name> sieh`, nie `blick`; mit Leser in stamm/ ist worlds/ wieder Welt; Mutante „Entwurf braucht Tür-Bild“
+        {
+            const E = [{ d: "artifacts/entwurf/zerfall/index.html", blob: b1, art: "werk" }, { d: "worlds/tetrapoda/entwurf-zerfall.js", blob: b2, art: "werk" }]; // prettier-ignore
+            const BK = { "stamm/kreatur-leben.js": "export const a = 1;" };
+            const ez = [{ art: "studio", studio: "entwurf", tuer: 4473, zug: 1, um: J - 60000, lebt: true, studioCode: { [E[0].d]: b1, [E[1].d]: b2 } }, { art: "karte", um: J - 1000 }]; // prettier-ignore
+            const ea = landungFehlt(E, ez, "entwurf: x", J, null, BK);
+            const eb = landungFehlt(E, [], "entwurf: x", J, null, BK);
+            const em = landungFehlt(E, ez, "entwurf: x", J, "Entwurf braucht Tür-Bild", BK);
+            const el = landungFehlt(E, ez, "entwurf: x", J, null, { "stamm/kreatur-leben.js": 'import("worlds/tetrapoda/entwurf-zerfall.js");' });
+            if (ea.fehlt.length || ea.nurStudio.length !== 2 || ea.jeWelt.length) f.push(`A102 (a) Entwurf mit lebendem Studio-Zug: die Wand ${JSON.stringify(ea.fehlt)}, nur Studio ${ea.nurStudio.length} (Soll leer, 2)`); // prettier-ignore
+            if (eb.fehlt.length !== 2 || !eb.fehlt.every((z) => /`studio <name> sieh`/.test(z) && !/blick|`tausch`/.test(z))) f.push(`A102 (b) Entwurf ohne Zug: ${JSON.stringify(eb.fehlt)} (Soll 2 × \`studio <name> sieh\`, nie blick)`); // prettier-ignore
+            if (!em.fehlt.some((z) => /`werkbank blick`/.test(z))) f.push("A102: Mutante „Entwurf braucht Tür-Bild“ bleibt still — der Fall misst nichts");
+            if (el.jeWelt.length !== 1 || el.jeWelt[0].d !== E[1].d || el.nurStudio.length !== 1) f.push(`A102: worlds/ mit Leser in stamm/ ist Welt: jeWelt ${JSON.stringify(el.jeWelt.map((x) => x.d))} (Soll die worlds/-Datei)`); // prettier-ignore
+        }
         // DER LETZTE KALTE WEG (giesserei1 9.12., Fall foundry-core 22 `const` → `var`): die Welt hält die Bindungen der Linie lexikalisch,
         // der Tausch verweigert heiß (`neuLaden` beim Namen) und kalt (`--echt`) — davor fiel der Kopf an „nie getauscht“. Jetzt nimmt
         // die Wand den Übergang, sofern die Probe ihn befindet; die Mutante „ohne-befund“ nähme auch einen weiter kalten Kopf

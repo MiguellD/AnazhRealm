@@ -437,7 +437,10 @@ function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null) {
 // LANDE LIEST DIE STRÖMUNG (werk20; Wort des Schöpfers 7.12. 13:3x „keine züge … das system pusht selbst“): statt eines Studio-Zugs
 // fragt die Wand je Blob den LETZTEN Tausch, der ihn trug — ein Zug des Studios (`studio`, Bild lebte), ein Tausch der Welt (`tausch`,
 // die Naht sagte „zeichnet“) oder eine grüne Probe (`probe`) — und liest sein `lebt`: lebte das Bild danach, ja oder nein
-const STUDIO_PFLICHT = /^(stamm|worlds)\//;
+// (platz5 A102) DER ENTWURF IST STUDIO-PFLICHT: eine Datei unter artifacts/entwurf/<g>/ liest der Studio-Zug der Wahl `entwurf <g>`
+// (A78b), nie eine Tür — der Zug bucht ihren Blob in `studioCode`, die Wand verlangt ihn und nie einen `blick` (`ENTWURF_NUR_STUDIO`)
+const STUDIO_PFLICHT = /^(stamm|worlds|artifacts\/entwurf)\//;
+const ENTWURF_NUR_STUDIO = /^artifacts\/entwurf\//;
 const TRAEGER_ARTEN = Object.freeze({ studio: "studioCode", tausch: "traegt", probe: "traegt" });
 // (rein, tuer4) der Täter eines Rot-Kopfs aus Betreff und Rumpf: „Rot zuerst: <Täter>“ (FOLGE ROT · <blob> <macher>, ein FUND, ein Akt) → der
 // Täter oder null — ohne Täter beim Namen ist kein Kopf ein Rot-Kopf
@@ -449,13 +452,15 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     const k = (b) => String(b || "").slice(0, 8);
     const aus = [];
     let letzterUm = 0;
+    // `studio.nur`: Dateien, deren EINZIGER Leser das Studio ist (Entwurf, worlds/ ohne Leser der Welt) — nur die erste Schleife fragt sie
+    const nur = (studio && studio.nur) || [];
     if (studio && !studio.ohne)
-        for (const x of dateien.filter((y) => STUDIO_PFLICHT.test(y.d) && y.blob !== ABNAHME_WEG && y.art !== "kalt")) {
+        for (const x of [...dateien, ...nur].filter((y) => STUDIO_PFLICHT.test(y.d) && y.blob !== ABNAHME_WEG && y.art !== "kalt")) {
             const feld = (z) => TRAEGER_ARTEN[z.art] && z[TRAEGER_ARTEN[z.art]] && z[TRAEGER_ARTEN[z.art]][x.d];
             const traeger = buch.filter((z) => feld(z) !== undefined && feld(z) !== null && feld(z) !== false);
             const dieser = traeger.filter((z) => feld(z) === x.blob || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch)).sort((a, b) => b.um - a.um); // prettier-ignore
             const l = dieser[0];
-            if (!l) aus.push(`${x.d} (${k(x.blob)}): ${traeger.length ? `${traeger.length} Tausch/Züge, keiner trug diesen Blob` : "nie getauscht"} — Speichern im Studio (\`studio <name> sieh\`) oder \`tausch\` aus diesem Baum, oder „ohne Studio: <Grund>“ im Betreff`); // prettier-ignore
+            if (!l) aus.push(`${x.d} (${k(x.blob)}): ${traeger.length ? `${traeger.length} Tausch/Züge, keiner trug diesen Blob` : "nie getauscht"} — Speichern im Studio (\`studio <name> sieh\`)${nur.includes(x) ? "" : " oder `tausch` aus diesem Baum"}, oder „ohne Studio: <Grund>“ im Betreff`); // prettier-ignore
             // ein Eintrag ohne Urteil (gebucht vor werk20, `lebt` fehlt) staut niemanden (Koordinator 14:05: „lande ohne Zug und ohne Stau“)
             else if (l.lebt === false) aus.push(`${x.d} (${k(x.blob)}): nach dem letzten Tausch dieses Blobs (${l.art}, vor ${Math.round((jetzt - l.um) / 60000)} min) lebte das Bild NICHT — heilen, dann neu speichern/tauschen`); // prettier-ignore
             else letzterUm = Math.max(letzterUm, l.um);
@@ -524,14 +529,26 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
 const OHNE_WELT_RE = /ohne Welt: ([^·\n]+)/;
 const landeSkript = (x) => x.art === "werk" && /^scripts\/.+\.(cjs|ps1)$/.test(x.d);
 const landeOhneSeite = (x) => x.art === "werk" && FOLGE_OHNE_WELT.test(x.d) && !/^scripts\//.test(x.d) && !REITER_SEITE.test(x.d); // prettier-ignore
-function landungFehlt(je, buch, kopfText, jetzt, mutante = null) {
+// (platz5 A102) NUR DAS STUDIO LIEST: ein Buch ohne Seitenbezug unter artifacts/entwurf/ oder unter worlds/, das kein Buch der Welt lädt
+// (`buecher` = { pfad: text } von stamm/ und der Seite, `dienLeser` A103), fällt aus `jeWelt` — sein Beleg ist der Studio-Zug mit
+// seinem Blob, nie ein Bild der Tür, die es nie liest (HTML Standard, module map). Ohne `buecher` bleibt worlds/ Welt wie bisher.
+// Landeversuche an der Wand des Bilds mit Entwurf-Datei 1 → 0. Mutante „Entwurf braucht Tür-Bild“: der Stand bis hier
+const landeNurStudio = (x, buecher, mutante) => {
+    if (mutante === "Entwurf braucht Tür-Bild" || x.art !== "werk") return false;
+    if (ENTWURF_NUR_STUDIO.test(x.d)) return true;
+    if (!buecher || !/^worlds\//.test(x.d)) return false;
+    require("./werkbank-zug-glied-selbsttest.cjs");
+    return !require("./werkbank-namen.cjs").dienLeser([x.d], buecher).length;
+};
+function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null) {
     const kopf = String(kopfText || "").split("\n").find((z) => z.trim()) || "";
     const rotKopf = landeRotZuerst(kopfText);
     const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(kopf) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
     const ohneWelt = mutante === "ohne-welt-blind" ? undefined : (OHNE_WELT_RE.exec(kopf) || [])[1];
-    const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
-    const fehlt = landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null });
-    return { fehlt, jeWelt, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) };
+    const nurStudio = je.filter((x) => landeNurStudio(x, buecher, mutante));
+    const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !nurStudio.includes(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
+    const fehlt = landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null, nur: nurStudio });
+    return { fehlt, jeWelt, nurStudio, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
 }
 // (rein) die EINE Zeile vorn an der Antwort: "" ohne Lücke, sonst „zur Landung fehlt (n): <was — Griff> | …“ (gekappt, je Lücke ganz)
 function landungFehltZeile(r, max = 600) {

@@ -25,6 +25,14 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
         const bild = () => warte(new Promise((ja) => w.requestAnimationFrame(ja)), "ein gezeichnetes Bild");
         await bild();
         await bild();
+        // eine Seite mit Haken (ENTWURF_FANG) zeichnet nach `await renderer.init()` erst NACH ihrem load (WebGPU, platz5 A102): bis zu
+        // ihrem ersten render warten, dann zwei Bilder — sonst fehlt der Streifen der Maske (Kopf 0,0)
+        if (w.__azHaken && w.__azHaken.length) {
+            while (!w.__azBilder && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
+            if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — der Haken der Maske zeichnete nie` }; // prettier-ignore
+            await bild();
+            await bild();
+        }
         if (w.__sichtFehler) return { fehler: `die Sicht der Seite warf „${String(w.__sichtFehler).slice(0, 200)}“ — kein Bild in falscher Sicht` };
         return await warte(new Promise((ja, nein) => w.requestAnimationFrame(() => {
             try {
@@ -36,18 +44,24 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
                 const gb = w.getComputedStyle(d.body).backgroundColor, gh = w.getComputedStyle(d.documentElement).backgroundColor; // prettier-ignore
                 g.fillStyle = !leer(gb) ? gb : !leer(gh) ? gh : "#ffffff"; // der Grund, den der Browser unter eine Seite ohne Farbe legt
                 g.fillRect(0, 0, a.breit, a.hoch);
+                // der Haken zeichnet das letzte Bild der Seite IM SELBEN TASK neu (`__azLetzt`): eine WebGPU-Leinwand trägt ihr Bild nur bis
+                // zum Ende des Tasks, in dem es entstand (W3C WebGPU, Canvas Rendering: „get a copy of the image contents of a context“) — danach ist sie schwarz
+                if (w.__azLetzt && w.__azHaken && w.__azHaken.length) w.__azLetzt();
                 const markiert = [...d.querySelectorAll("canvas[data-az]")];
                 let n = 0;
+                const spur = [];
                 for (const cv of markiert.length ? markiert : [...d.querySelectorAll("canvas")]) {
                     const r = cv.getBoundingClientRect();
                     if (r.width < 1 || r.height < 1 || w.getComputedStyle(cv).visibility === "hidden" || !cv.width || !cv.height) continue;
                     g.imageSmoothingEnabled = Math.abs(cv.width - r.width) > 0.5 || Math.abs(cv.height - r.height) > 0.5;
                     g.drawImage(cv, r.left, r.top, r.width, r.height);
+                    spur.push(g.getImageData(1, 1, 1, 1).data[0]);
                     n++;
                 }
                 if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
                 window.__studioGross = c.toDataURL(a.art, 0.9);
-                ja({ gross: window.__studioGross.length, leinwaende: n });
+                const zustand = `Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
+                ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand });
             } catch (e) {
                 nein(e);
             }
@@ -63,6 +77,8 @@ async function studioHalter() {
     const seiten = statikServer({
         keinCache: true,
         wandle: (p, d) => {
+            // die Mess-Kopie einer Entwurf-Seite (`_az-*.html`, entwurfBild) ist kein Buch: sie geschrieben → kein Zug, der die Seite unter dem Rahmen neu lädt (platz5 A102: Kopf 0,0)
+            if (/(^|\/)artifacts\/entwurf\/[\w-]+\/_az-[\w.-]+\.html$/.test(String(p).replace(/\\/g, "/"))) return d;
             const fp = path.join(root, p);
             try {
                 gelesen.set(fp, d ? fs.statSync(fp).mtimeMs : null);
@@ -1115,7 +1131,8 @@ async function studioHalter() {
         try {
             const basis = abnahmeBasis();
             // das Geänderte UND das Neue unter stamm/ und worlds/ (platz5 C51: das Beet worlds/gelaende/boden-moos.js, neu im Gast-Baum, fehlte im Zug)
-            const ds = basis ? WERKBANK_NAMEN.baumAenderung(basis, ["stamm", "worlds"]).filter((d) => fs.existsSync(path.join(root, d))) : []; // prettier-ignore
+            // (platz5 A102) und der Ordner des Entwurfs (artifacts/entwurf/<g>/): sein Leser ist dieser Zug, die Wand des Bilds fragt seinen Blob
+            const ds = basis ? WERKBANK_NAMEN.baumAenderung(basis, ["stamm", "worlds", "artifacts/entwurf"]).filter((d) => fs.existsSync(path.join(root, d))) : []; // prettier-ignore
             o.abnahme = studioZugZeile(o, STUDIO_TUER, Object.fromEntries(ds.map((d) => [d, werkBlob(fs.readFileSync(path.join(root, d)))])), ds.length ? abnahmePatch(basis, ds) : {}); // prettier-ignore
             if (o.abnahme && !studioGastIst()) abnahmeBuchen(o.abnahme);
         } catch (e) {
@@ -1280,7 +1297,7 @@ async function studioHalter() {
         const daten = await grossHolen(r.gross);
         fs.mkdirSync(path.dirname(b.datei), { recursive: true });
         fs.writeFileSync(b.datei, Buffer.from(daten.slice(daten.indexOf(",") + 1), "base64"));
-        return { datei: b.datei, ms: Date.now() - t0, leinwaende: r.leinwaende, tuer: STUDIO_TUER };
+        return { datei: b.datei, ms: Date.now() - t0, leinwaende: r.leinwaende, seite: r.seite || [], zustand: r.zustand || "", tuer: STUDIO_TUER };
     };
     const tat = async (b) => {
         const v = b.verb;

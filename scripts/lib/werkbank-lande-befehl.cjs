@@ -323,7 +323,7 @@ async function landeBefehl() {
         // in jedem Neu-Lauf nach einem Umsetzen, und die Wand des Bilds stand rot trotz der Ausnahme im Betreff. Die Wand ist EINE
         // Rechnung (`landungFehlt`, A68): dieselbe druckt der Fuß jeder Antwort ab E vorn — hier hält sie
         const buchA = abnahmeBuchLesen(autor);
-        const W = landungFehlt(je, buchA, kopfText, Date.now());
+        const W = landungFehlt(je, buchA, kopfText, Date.now(), null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null); // prettier-ignore
         const { ohneStudio, ohneWelt, jeWelt } = W;
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {
             abnahmeBuchen({ art: "ohne-studio", grund: ohneStudio.trim(), dateien: je.filter((x) => STUDIO_PFLICHT.test(x.d)).map((x) => x.d) });
@@ -518,7 +518,7 @@ function landungFehltJetzt(autor, jetzt = Date.now()) {
     } catch {}
     const kopfText = kopf === L ? "" : git(["log", "-1", "--format=%B", kopf]);
     const { je } = landeJe(L, baum);
-    const r = landungFehlt(je, abnahmeBuchLesen(autor), kopfText, jetzt);
+    const r = landungFehlt(je, abnahmeBuchLesen(autor), kopfText, jetzt, null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null); // prettier-ignore
     const zeile = je.length ? landungFehltZeile(r) || `zur Landung fehlt kein Beleg (${je.length} Datei(en): ${r.jeWelt.length} der Welt belegt, ${r.skript.length + r.ohneSeite.length} ohne Seite)` : ""; // prettier-ignore
     fs.writeFileSync(ged, JSON.stringify({ schluessel, zeile }));
     return zeile;

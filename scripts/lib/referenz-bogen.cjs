@@ -557,7 +557,10 @@ async function EINPASSEN(a, K, finde) {
     const klon = obj.clone(true);
     obj.matrixWorld.decompose(klon.position, klon.quaternion, klon.scale);
     const weiss = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
-    klon.traverse((o) => o.isMesh && (o.material = weiss));
+    // der Grund einer Bühne (`userData.grund`, entwurf-saug buehne: Boden, Krümel, Streu) ist nicht das Ding — er fällt aus dem Umriss
+    const grund = [];
+    klon.traverse((o) => (o.userData && o.userData.grund ? grund.push(o) : o.isMesh && (o.material = weiss)));
+    for (const o of grund) o.removeFromParent();
     const szene = new T.Scene();
     szene.background = new T.Color(0x000000);
     szene.add(klon);

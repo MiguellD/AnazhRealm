@@ -2136,8 +2136,14 @@ function rotText({ m = "", f = "", kopf = "", kopfGelandet = true }, mutante = n
     return m || f ? String(m || f) : kopfGelandet ? "" : String(kopf);
 }
 // (rein, platz3 A62) trägt der Kopf kein Buch der Welt? — ja nur bei mindestens einer Datei und jeder davon „nie Welt“ (kette.cjs)
-function kopfOhneWelt(dateien) {
-    return Array.isArray(dateien) && dateien.length > 0 && dateien.every((f) => require("./kette.cjs").NIE_WELT.test(String(f)));
+// (platz5 A102) EINE DATEI UNTER worlds/ IST WELT NUR MIT LESER: die Welt lädt einen Bauer nur, wenn ein Buch des Baums ihn nennt
+// (`dienLeser`, A103; HTML Standard, module map) — `buecher` = { pfad: text } der Bücher von Linie und Kopf (mappe.cjs `kopfDateien`
+// hängt sie an), ohne sie zählt worlds/ als Welt wie bisher. Landeversuche am Tausch-Tor mit Studio-Datei ohne Leser 3 → 0.
+// Mutante „worlds immer Welt“: der Stand bis hier
+function kopfOhneWelt(dateien, buecher = dateien && dateien.buecher, mutante = null) {
+    const nie = require("./kette.cjs").NIE_WELT;
+    const leser = buecher && mutante !== "worlds immer Welt" ? (require("./werkbank-zug-glied-selbsttest.cjs"), require("./werkbank-namen.cjs").dienLeser) : null; // prettier-ignore
+    return Array.isArray(dateien) && dateien.length > 0 && dateien.every((f) => nie.test(String(f)) || (leser != null && /^worlds\//.test(String(f)) && !leser([String(f)], buecher).length)); // prettier-ignore
 }
 // (rein, platz3 A62) DER BRIEF AM KOPF: trägt der Kopf kein Buch der Welt, steht seine Zeile „ohne Welt“ (das Feld, aus dem die Tür die Karte
 // der Werkbank rechnet, `karteBilder` 0) — ein Brief mit eigenem „ohne Welt“ bleibt, wie er ist
@@ -3053,6 +3059,11 @@ function schrittSelbsttest() {
         const ohneT = [landeUrteil(sW(["scripts/lib/brief.cjs", "scripts/lib/schritt.cjs"]), "p1", "x", zuRot), landeUrteil(sW(["scripts/lib/brief.cjs", "stamm/siedlung-menge.js"]), "p1", "x", zuRot), landeUrteil(sW(null), "p1", "x", zuRot), landeUrteil(sW(["scripts/lib/brief.cjs"]), "p1", "x", zuRot, "Tausch immer")].map((u) => (u || {}).urteil); // prettier-ignore
         const kB = [karteBilder(briefSicht(briefAmKopf({ fuenf: { gesetz: "A62" }, ort: "" }, ["scripts/lib/brief.cjs"]))), karteBilder(briefSicht(briefAmKopf({ fuenf: { gesetz: "A62" }, ort: "" }, ["scripts/lib/brief.cjs", "worlds/aufzug/a.js"]))), karteBilder(briefSicht(briefAmKopf({ fuenf: { gesetz: "A62" }, ort: "" }, null)))].join(); // prettier-ignore
         if (kB !== `${KARTE.werkbank},${KARTE.welt},${KARTE.welt}`) f.push(`A62: die Karte am Kopf ohne Buch der Welt ${kB} (Soll ${KARTE.werkbank},${KARTE.welt},${KARTE.welt})`);
+        // (platz5 A102) worlds/ ohne Leser ist keine Welt, mit Leser im Kopf wieder; Mutante „worlds immer Welt“ fällt am Fall (a)
+        const WZ = ["scripts/lib/entwurf-saug.cjs", "worlds/tetrapoda/entwurf-zerfall.js"], KL = { "stamm/kreatur-leben.js": "export const a = 1;" };
+        const KLmit = { "stamm/kreatur-leben.js": 'import("worlds/tetrapoda/entwurf-zerfall.js");' };
+        const wL = [kopfOhneWelt(WZ, KL), kopfOhneWelt(WZ, KLmit), kopfOhneWelt(WZ, KL, "worlds immer Welt"), kopfOhneWelt(Object.assign([...WZ], { buecher: KL }))].join(); // prettier-ignore
+        if (wL !== "true,false,false,true") f.push(`A102: worlds/ ist Welt nur mit Leser: ${wL} (Soll true,false,false,true — ohne Leser, mit Leser, Mutante, angehängt)`); // prettier-ignore
         if (ohneT.join() !== "STUFE,HALT,HALT,HALT" || kopfOhneWelt([]) || !kopfOhneWelt(["docs/a.md", "scripts/x.cjs"])) f.push(`A62: der Tausch nur mit Buch der Welt: ${ohneT.join()} (Soll STUFE,HALT,HALT,HALT)`); // prettier-ignore
         // (c) das Tor jeder Station nennt die Formen von ZU, bevor der Macher baut — mit ihrem Griff; „ZU blind“ schweigt
         const zuT = zuSatz({ zu: laufLuecken({ blaetter: {} }, zuRot).zu });
