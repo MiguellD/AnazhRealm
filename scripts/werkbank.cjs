@@ -541,6 +541,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 rufNeben("Ort", ow.ms, `${ow.dateien.length} Dateien, ${ow.koepfe.length} Köpfe, neben dem Nerv`);
                 const nein = S.kOhneSprosse(n.blatt.zeilen, ow.sprossen);
                 if (nein) throw new Absage(nein, { hilfe: "" });
+                // (platz2 A88) der Zeuge der Platzhalter-Zahl: ein Wort der Sprosse, vorher = nachher — still bis zum Bruch, hält nie
+                const ph = S.platzhalterZahl(n.blatt.zeilen, ow.sprossen);
+                if (ph) console.log(ph);
                 console.log(`SPROSSE AM ORT · ${ow.sprossen.length ? ow.sprossen.map(S.sprosseText).join(" | ") : `keine an ${ow.dateien.length} Dateien`}`);
             }
             // (platz1 A62) die Grenze der Größen beim Schreiben, bevor ein Macher an der zehnten eine echte Zeile streicht

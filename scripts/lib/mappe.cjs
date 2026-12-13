@@ -1197,7 +1197,8 @@ function woerterLesen(woerter, zeilen, mutante = "") {
         if (mein.length === 1) je[mein[0]].zeilen.push(z);
         else for (const i of mein) je[i].mehr = true;
     }
-    return woerter.map((w, i) => ({ ...w, wert: je[i].zeilen.length === 1 ? je[i].zeilen[0].wert : NaN, vorher: je[i].zeilen.length === 1 ? je[i].zeilen[0].vorher : NaN, mehr: je[i].mehr || je[i].zeilen.length > 1 })); // prettier-ignore
+    const eine = (i, k, leer) => (je[i].zeilen.length === 1 && je[i].zeilen[0][k] != null ? je[i].zeilen[0][k] : leer);
+    return woerter.map((w, i) => ({ ...w, wert: eine(i, "wert", NaN), vorher: eine(i, "vorher", NaN), offen: eine(i, "offen", null), mehr: je[i].mehr || je[i].zeilen.length > 1 })); // prettier-ignore
 }
 
 // (rein) DIE BUCHUNG EINES K: `K` das Blatt K der Tür ({ zeilen: [[Größe, Soll, vorher, nachher]] }), `worte` die Wortliste
@@ -1409,7 +1410,7 @@ function wortInsBuch(K, worte, o = {}) {
     return { liste, neu, nicht };
 }
 // (rein) die Zeilen des K je Sprosse: K → { je: Map "leiter n" → { leiter, n, zeilen }, ohne }
-function kJe(K) {
+function kJe(K, mutante = null) {
     const S = require("./schritt.cjs");
     const zelleMax = S.BLATT.zelleMax;
     const je = new Map();
@@ -1429,14 +1430,17 @@ function kJe(K) {
         }
         if (!jetzt) continue;
         const nachher = z.length >= 4 ? z[3] : z[z.length - 1];
-        je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), gekuerzt: String(z[0]).length >= zelleMax, ...sollZelle(z[1]), wert: zahlIn(nachher), vorher: z.length >= 4 ? zahlIn(z[2]) : NaN }); // prettier-ignore
+        // (platz2 A88) ein offenes Wort trägt keine Zahl — auch wenn sein Grund eine nennt („misst der nächste Kopf mit 3 Juroren“ war
+        // bis hier ein Nachher 3); Mutante „offen bucht“ (der Stand bis hier)
+        const of = mutante === "offen bucht" ? null : S.kOffen(z);
+        je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), gekuerzt: String(z[0]).length >= zelleMax, ...sollZelle(z[1]), wert: of ? NaN : zahlIn(nachher), vorher: !of && z.length >= 4 ? zahlIn(z[2]) : NaN, offen: of ? of.grund : null }); // prettier-ignore
     }
     return { je, ohne };
 }
 function buchtAus(K, worte, o = {}) {
     // das Buch, wie bucheMappe es schreibt: geheilt (worteHeilen), nie roh — ein Wort ohne Namen ist hier schon gefallen oder benannt
     const liste = worte instanceof Map ? worte : new Map(((worteHeilen(worte, o.mutante).liste || {}).sprossen || []).map((s) => [s.leiter + " " + s.n, s])); // prettier-ignore
-    const { je, ohne } = kJe(K);
+    const { je, ohne } = kJe(K, o.mutante);
     const sprossen = [];
     for (const [id, Z] of je) {
         const kurz = Z.leiter + "#" + Z.n;
@@ -1466,6 +1470,12 @@ function buchtAus(K, worte, o = {}) {
         const blindW = o.mutante === "blind" ? [] : blindWoerter(W.blind).filter((b) => !woerter.some((w) => w.wort === b.wort));
         const werte = woerterLesen([...woerter, ...blindW], Z.zeilen, o.mutante);
         const fehlt = werte.filter((w) => !Number.isFinite(w.wert));
+        // (platz2 A88) ein offenes Wort nennt sich mit seinem Grund — die Sprosse bucht nicht, bis ein Kopf es misst
+        const offen = fehlt.filter((w) => w.offen);
+        if (offen.length && offen.length === fehlt.length) {
+            aus(null, "das K lässt " + offen.map((w) => w.wort + " offen (" + String(w.offen).slice(0, 160) + ")").join(", ") + " — die Sprosse bucht nicht, bis ein Kopf es misst", werte); // prettier-ignore
+            continue;
+        }
         if (fehlt.length) {
             aus(null, "das K trägt " + fehlt.map((w) => w.wort + (w.mehr ? " (mehrdeutig)" : "")).join(", ") + " nicht mit Zahl — die Größe heißt `" + kurz + " <wort der Liste>`", werte); // prettier-ignore
             continue;
