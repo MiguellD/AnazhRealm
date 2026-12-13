@@ -117,7 +117,9 @@
   // ---------------------------------------------------------------- 5 · DAS BUDGET
   // Gemessen am Profi-Band: p95 ≤ 33 ms auf dem Standardgerät. Die Zahlen sind der Vertrag, nicht ein Wunsch.
   // 13,5 M: der ganze Hain des dichte-Entwurfs (8,64 M für ein Auge, Entwurf 8,9 ms je Bild) + Zerfall in voller Nähe (1,3 M) + Ferne
-  const BUDGET = { dreiecke: 13.5e6, aufrufe: 64, msBild: 33, msBauJeBild: 7, msBauSprung: 120 };
+  // 24 M (Wurf 3): gemessen 13,2 M Dreiecke = 7,3 ms p50 / 21,6 ms p95 im Stand (Tab vorn, Radeon geteilt mit einer zweiten Welt) — der Hain je Kachel
+  // trägt die ganze Reichweite (125 m) ohne Fläche ab 28 m
+  const BUDGET = { dreiecke: 24e6, aufrufe: 64, msBild: 33, msBauJeBild: 7, msBauSprung: 120 };
   // plane(): verteilt das Budget nach Gewicht, Kachel für Kachel von nah nach fern. Ein Gesetz sagt VORHER, was eine Kachel
   // bei dieser Stufe kostet (kosten); passt sie nicht, fällt die Stufe — bis zur Fläche (Stufe 3 = keine Gestalt, der Boden trägt).
   function plane(gesetze, auftraege, budget) {

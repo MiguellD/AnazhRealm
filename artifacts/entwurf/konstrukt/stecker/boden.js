@@ -67,10 +67,8 @@
       const fleck = smoothstep(0.72, 0.75, mx_noise_float(pw.xz.mul(7.0)).mul(0.5).add(0.5)).mul(wald.mul(nah)).mul(0.28); // Sonnentaler unter Buchen: Lochkamera-Bilder der Sonne, dm-groß
       const m = new THREE.MeshBasicNodeMaterial();
       m.colorNode = U.licht(c, normalWorld, max(dach, fleck), mix(float(1), dach.mul(2.0).add(0.15).min(1), wald.mul(nah)));
-      // wo der Hain seinen eigenen Boden trägt (Keil des Kerns bis 258 m), schweigt dieser — EIN Boden je Punkt
-      const H = U.uHain, rel = pw.xz.sub(H.xy), dw = T.atan(rel.x, rel.y.negate()).sub(H.z), dwn = T.abs(T.atan(T.sin(dw), T.cos(dw)));
-      const zerfallFrei = U.ausserInsel(pw, float(0.97));
-      m.maskNode = T.step(H.w, dwn).add(T.step(258.0, length(rel))).add(T.step(H.w, float(0))).greaterThan(0.5).and(zerfallFrei);
+      // EIN Grund: der Hain steht auf W.hoehe wie dieser Boden (sein Boden gewinnt den Gleichstand per Tiefen-Versatz); nur die Insel des Zerfalls schweigt ihn
+      m.maskNode = U.ausserInsel(pw, float(0.97));
       return { stoffe: { boden: m } };
     },
   };

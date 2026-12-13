@@ -13,7 +13,9 @@
     vorkommen,
     eingang(K, adr, W, k) {
       if (!k) return { tag: W.p.tag, saat: W.p.saat };
-      let v = 0, n = 0; for (const [a, b] of [[0, 0], [-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { v += vorkommen(W.boden.ort(k.cx + a * k.groesse, k.cz + b * k.groesse)); n++; }
+      // Gedächtnis der Funktion vorkommen(Kachel) an der Welt W (Schlüssel: W + i,j) — der Planer fragt 449 Kacheln je 4 m Gehen (23 ms → 0)
+      const M = W.__talV || (W.__talV = new Map()), mk = k.i + ',' + k.j; let v = M.get(mk), n = 5;
+      if (v === undefined) { v = 0; for (const [a, b] of [[0, 0], [-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) v += vorkommen(W.boden.ort(k.cx + a * k.groesse, k.cz + b * k.groesse)); M.set(mk, v); }
       if (v / n < 0.02) return null;
       const P = W.p;
       return { saat: P.saat, kSaat: B().kachelSaat(adr.saat, k.i, k.j, 'tal'), baumDichte: P.baumDichte, baumHoehe: P.baumHoehe, anteilHemlock: P.anteilHemlock,

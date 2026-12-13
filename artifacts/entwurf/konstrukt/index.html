@@ -49,7 +49,7 @@ camera.rotation.order = 'YXZ';
 const U = {
   uSonne: uniform(new THREE.Vector3(0, 1, 0)), uSonnenFarbe: uniform(new THREE.Color(1, 1, 1)), uHimmel: uniform(new THREE.Color(0.3, 0.4, 0.55)), uGrund: uniform(new THREE.Color(0.1, 0.09, 0.07)),
   uHell: uniform(1), uAuge: uniform(new THREE.Vector3()), uBaumWeit: uniform(150), uWaldT: uniform(0.06), uVerf: uniform(0), uSchattenZiel: uniform(0.7),
-  uHainMitte: uniform(new THREE.Vector2()), uFussY: uniform(0), uImHain: uniform(0), uHain: uniform(new THREE.Vector4(0, 0, 0, -1)),
+  uFussY: uniform(0), uImHain: uniform(0),
   uZerfall: uniform(new THREE.Vector4(0, 0, 0, -1)), uDach: uniform(1),
   uBeta: uniform(3.912 / 85000), uWaldDunst: uniform(0), uDunstFarbe: uniform(new THREE.Color(0.6, 0.68, 0.78)), uWaldLuft: uniform(new THREE.Color(0.50, 0.56, 0.42)),
 };
@@ -132,7 +132,7 @@ function stimmeFilm() {
 function zeichne() { renderer.info.reset(); pipeline.render(); }
 
 // ---------------------------------------------------------------- Werker (Kerne in Web Workern) · Gedächtnis · Sammler
-const nWerker = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)), werker = [], frei = [], schlange = [], laufend = new Map();
+const nWerker = +(new URLSearchParams(location.search).get('werker')) || Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)), werker = [], frei = [], schlange = [], laufend = new Map();
 let jobId = 0; const scheibenMs = [], bauMs = { boden: [], hain: [], wald: [], tal: [], zerfall: [] };
 for (let i = 0; i < nWerker; i++) { const w = new Worker('werk.js'); w.onmessage = (e) => fertig(w, e.data); werker.push(w); frei.push(w); }
 const gedaechtnis = new B.Gedaechtnis(260);
@@ -157,7 +157,9 @@ function instanzMesh(vorlageGeo, mat, matrizen, n, inst) {
   m.instanceMatrix = new THREE.InstancedBufferAttribute(matrizen, 16); m.count = n; m.frustumCulled = false; return m;
 }
 const sammler = new Map(); // sammel-Schlüssel → { vorlage, teile: Map(memoKey → teil), mesh, schmutzig }
-function fertig(w, m) {
+let fertigMs = 0;
+function fertig(w, m) { const t0 = performance.now(); fertigInnen(w, m); fertigMs += performance.now() - t0; }
+function fertigInnen(w, m) {
   frei.push(w); const j = laufend.get(m.id); laufend.delete(m.id); verteile();
   if (!j) return;
   scheibenMs.push(...m.scheiben); if (scheibenMs.length > 6000) scheibenMs.splice(0, 3000); bauMs[j.gesetz].push(m.ms);
@@ -170,28 +172,56 @@ function fertig(w, m) {
       s.teile.set(j.key, t); eintrag.sammel.push(t.sammel); continue;
     }
     const o = t.art === 'netz' ? new THREE.Mesh(geo(t), stoffe[t.stoff]) : instanzMesh(geo(t.vorlage), stoffe[t.stoff], t.matrizen, t.n, t.inst);
-    o.frustumCulled = false; if (t.ort) { o.position.set(t.ort[0], t.ort[1], t.ort[2]); o.rotation.y = t.ort[3]; }
+    o.frustumCulled = !!t.kugel; if (t.kugel) { const s = new THREE.Sphere(new THREE.Vector3(t.kugel[0], t.kugel[1], t.kugel[2]), t.kugel[3]); if (o.isInstancedMesh) o.boundingSphere = s; else o.geometry.boundingSphere = s; } if (t.ort) { o.position.set(t.ort[0], t.ort[1], t.ort[2]); o.rotation.y = t.ort[3]; }
     if (t.schatten) { o.castShadow = t.schatten !== 'nur-empfangen'; o.receiveShadow = true; }
     o.visible = false; scene.add(o); eintrag.objekte.push(o); eintrag.aufrufe++;
   }
+  eintrag.offen = eintrag.objekte.slice(); eintrag.bytes = eintrag.objekte.reduce((s, o) => s + groesse(o), 0); hochQ.push(eintrag); // sichtbar erst, wenn jedes Objekt im Budget je Bild hochgeladen ist
   gedaechtnis.lege(j.key, eintrag, wirf);
   zeige();
 }
-function wirf(e) { for (const o of e.objekte) { scene.remove(o); o.geometry.dispose(); } for (const s of e.sammel) { const S = sammler.get(s); if (S) { S.teile.delete(e.key); S.schmutzig = true; } } }
+// Hochladen mit Budget je Bild: ein Objekt lädt seine Puffer im ersten Bild hoch, in dem es gezeichnet wird — darum wird je Bild nur so viel neu sichtbar,
+// wie das Budget trägt; ein Eintrag steht (und löst seinen Vorgänger ab) erst, wenn alle seine Objekte oben sind. compileAsync fiel: es baut Pipelines
+// für einen fremden Zeichen-Rahmen und hielt die GPU bis 8 s an (gemessen beim Gehen, Wurf 3).
+const hochQ = [], HOCH_BUDGET = 8e6; let hochBytes = 0;
+function groesse(o) { let s = o.geometry.index ? o.geometry.index.array.byteLength : 0; for (const a of Object.values(o.geometry.attributes)) s += a.array.byteLength; if (o.isInstancedMesh) s += o.instanceMatrix.array.byteLength; return s; }
+function hochladen() {
+  let used = 0; hochBytes = 0;
+  while (hochQ.length) {
+    const e = hochQ[0]; if (e.weg) { hochQ.shift(); continue; }
+    while (e.offen.length) { const o = e.offen[0], b = groesse(o); if (used && used + b > (sprung ? Infinity : HOCH_BUDGET)) break; o.userData.oben = true; used += b; e.offen.shift(); }
+    if (e.offen.length) break;
+    e.bereit = true; hochQ.shift();
+  }
+  hochBytes = used; if (used) { zeige(); raeume(); }
+}
+// Speicher der GPU: ein Gedächtnis ist wegwerfbar — was nicht zu sehen ist, fällt, sobald die Puffer SPEICHER übersteigen (das älteste zuerst).
+// Gemessen (Wurf 3): ohne diese Grenze wuchs der Hain beim Gehen um 127 MB je 17 m, und die GPU stockte 250–370 ms ohne eigenes Zutun.
+const SPEICHER = 700e6;
+function raeume() {
+  let s = 0; for (const [, e] of gedaechtnis.m) s += e.bytes || 0;
+  for (const [k, e] of [...gedaechtnis.m]) { if (s <= SPEICHER) break; if (e.an || !e.bereit) continue; gedaechtnis.m.delete(k); wirf(e); s -= e.bytes || 0; }
+  window.__speicherMB = Math.round(s / 1e6);
+}
+window.__hoch = () => ({ sammler: [...sammler].map(([k, s]) => k + ':' + s.teile.size + ':' + (s.mesh ? s.mesh.count : 0)), q: hochQ.map(e => e.gesetz + ':' + e.offen.length + (e.weg ? ' weg' : '')), bild: bild.length, sprung: !!sprung, bildAn });
+const steht = (key) => { const e = gedaechtnis.m.get(key); return !!(e && e.bereit); };
+function wirf(e) { e.weg = true; for (const o of e.objekte) { scene.remove(o); o.geometry.dispose(); } for (const s of e.sammel) { const S = sammler.get(s); if (S) { S.teile.delete(e.key); S.schmutzig = true; } } }
 
 // ---------------------------------------------------------------- Planer: Budget vor dem Bau, Kacheln von nah nach fern
-let soll = [], sollBoden = null, konto = {}, letzterPlan = { x: 1e9, z: 1e9, gier: 1e9, t: 0 }, sprung = null, bildAn = false;
+const planMs = {}; window.__planMs = planMs; let kandidatIds = new Set(), soll = [], sollBoden = null, konto = {}, letzterPlan = { x: 1e9, z: 1e9, gier: 1e9, t: 0 }, sprung = null, bildAn = false;
 const auge = { x: 0, y: 0, z: 0, yaw: 0, nick: 0 };
 function hfov() { return 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * BREIT / HOCH); }
 function plane() {
   const adrQ = B.zuSuche(adr), a3 = [auge.x, auge.y, auge.z], auftr = [], anwesend = new Set();
-  let hainDa = false;
+  let hainDa = false; kandidatIds = new Set(['boden']);
   for (const n of gesteckt()) {
     const g = { bauteil: kerne[n].bauteil, K: kerne[n].K };
-    const kacheln = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge, fovY: camera.fov * Math.PI / 180 })) : B.kachelnImSchirm(a3, auge.yaw, hfov(), g.bauteil.kachel, g.bauteil.reichweite);
-    if (n === 'hain' && kacheln.length) hainDa = true;
+    const tK = performance.now(); const kacheln = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge, fovY: camera.fov * Math.PI / 180 })) : B.kachelnImSchirm(a3, auge.yaw, hfov(), g.bauteil.kachel, g.bauteil.reichweite);
+    if (n === 'hain' && kacheln.length) hainDa = true; const tE = performance.now();
     for (const k of kacheln) {
-      if (n === 'wald' && hainDa && k.dist < 125) continue; /* die Nähe des Laubwalds ist der Hain (ganzer Kern), die Kacheln tragen die Ferne */ const p = g.bauteil.eingang(g.K, adr, W, k); if (!p) continue; auftr.push({ gesetz: g, kachel: k, p, stufeSoll: g.bauteil.stufeFuer(k.dist), bekannt: (st) => { const e = gedaechtnis.m.get(B.schluessel(n, p, k, st)); return e ? { dreiecke: e.dreiecke, aufrufe: e.objekte.length } : null; } }); anwesend.add(g); }
+      kandidatIds.add(n + ':' + k.i + ',' + k.j);
+      if (n === 'wald' && hainDa && (adr.art === 'buche' || adr.art === 'eiche')) continue; /* steht das Auge im Laubwald, IST der Hain der Laubwald bis zur Reichweite */ const p = g.bauteil.eingang(g.K, adr, W, k); if (!p) continue; auftr.push({ gesetz: g, kachel: k, p, stufeSoll: g.bauteil.stufeFuer(k.dist), bekannt: (st) => { const e = gedaechtnis.m.get(B.schluessel(n, p, k, st)); return e ? { dreiecke: e.dreiecke, aufrufe: e.objekte.length } : null; } }); anwesend.add(g); }
+    planMs[n] = [Math.round(tE - tK), Math.round(performance.now() - tE), kacheln.length];
   }
   const r = B.plane([...anwesend, { bauteil: kerne.boden.bauteil, K: kerne.boden.K }], auftr); konto = r.konto;
   // wo der Planer eine Kachel zur Fläche fallen ließ, trägt ab dort der Boden das Kronendach (sonst: kahle Wiese, wo Wald steht)
@@ -212,21 +242,22 @@ function plane() {
 // zeige(): was im Plan steht und fertig ist, wird sichtbar; was fehlt, hält seinen Vorgänger derselben Kachel (keine Löcher)
 function zeige() {
   const fertigeKachel = new Map();
-  for (const s of [sollBoden, ...soll]) if (s && gedaechtnis.hat(s.key)) fertigeKachel.set(s.kachelId, s.key);
+  for (const s of [sollBoden, ...soll]) if (s && steht(s.key)) fertigeKachel.set(s.kachelId, s.key);
   const sichtbar = new Set(fertigeKachel.values());
   const sollIds = new Set([sollBoden, ...soll].filter(Boolean).map(s => s.kachelId));
   for (const [k, e] of gedaechtnis.m) {
-    const an = sichtbar.has(k) || (!sprung && sollIds.has(e.kachelId) && !fertigeKachel.has(e.kachelId) && e.vorher);
+    // was stand, hält, bis sein Nachfolger steht oder die Kachel den Schirm verlässt — auch wenn der Plan sie gerade zur Fläche drückt (beim Gehen fehlt der Wald nie)
+    const an = sichtbar.has(k) || (!sprung && kandidatIds.has(e.kachelId) && !fertigeKachel.has(e.kachelId) && e.vorher);
     for (const o of e.objekte) o.visible = !!an;
+    if (!!e.an !== !!an) for (const s of e.sammel) { const S = sammler.get(s); if (S) S.schmutzig = true; }
     e.vorher = an; e.an = an;
   }
   let hainAn = null, zerfallAn = null; for (const e of gedaechtnis.m.values()) { if (e.gesetz === 'hain' && e.an) hainAn = e; if (e.gesetz === 'zerfall' && e.an && e.stufe === 0) zerfallAn = e; }
   if (zerfallAn) U.uZerfall.value.set(zerfallAn.kachel.cx, zerfallAn.kachel.cz, (zerfallAn.p.saat % 628) / 100, 1); else U.uZerfall.value.w = -1;
-  U.uImHain.value = hainAn ? 1 : 0; dachLicht();
-  if (hainAn) { const k = hainAn.kachel, c = hainAn.p.kamera; U.uHainMitte.value.set(k.cx, k.cz); U.uFussY.value = auge.y - c.pos[1]; U.uHain.value.set(k.cx + c.pos[0], k.cz + c.pos[2], c.yaw, 2 * Math.atan(Math.tan(c.fovY / 2) * BREIT / HOCH) / 2 + 0.35); }
-  else U.uHain.value.w = -1;
-  for (const [, s] of sammler) s.schmutzig = true;
-  if (sprung && schlange.length === 0 && laufend.size === 0 && [sollBoden, ...soll].every(s => gedaechtnis.hat(s.key))) {
+  // die Luft des Bestands gilt, so weit das Auge im Laubwald steht (Ortsgesetz am Auge, stetig) — nicht, weil eine Kachel steht
+  U.uImHain.value = hainAn ? Math.min(1, Math.max(0, (STECKER.hain.vorkommen(W.boden.ort(auge.x, auge.z)) - 0.3) / 0.4)) : 0; dachLicht();
+  U.uFussY.value = auge.y - adr.augHoehe;
+  if (sprung && schlange.length === 0 && laufend.size === 0 && [sollBoden, ...soll].every(s => steht(s.key))) {
     sprung.sek = (performance.now() - sprung.t0) / 1000; sprung.fertig = true; window.__sprungSek = sprung.sek; sprung = null; bildAn = true;
   }
 }
@@ -281,7 +312,7 @@ const taste = new Set(); addEventListener('keydown', (e) => taste.add(e.key.toLo
 let ziehen = null; renderer.domElement.addEventListener('pointerdown', (e) => { ziehen = [e.clientX, e.clientY]; });
 addEventListener('pointerup', () => { ziehen = null; });
 addEventListener('pointermove', (e) => { if (!ziehen) return; auge.yaw += (e.clientX - ziehen[0]) * 0.004; auge.nick = Math.max(-1.4, Math.min(1.4, auge.nick - (e.clientY - ziehen[1]) * 0.004)); ziehen = [e.clientX, e.clientY]; });
-let gehAuto = null; const bild = [];
+let gehAuto = null, gehMisst = false; const bild = [];
 function geh(dt) {
   let v = 0, s = 0; const schnell = taste.has('shift') ? 5 : 1;
   if (taste.has('w')) v += 1.4 * schnell; if (taste.has('s')) v -= 1.4 * schnell; if (taste.has('a')) s -= 1.4 * schnell; if (taste.has('d')) s += 1.4 * schnell;
@@ -294,7 +325,8 @@ function geh(dt) {
 let tLetzt = performance.now();
 function schleife(t) {
   const dt = Math.min(0.1, (t - tLetzt) / 1000); bild.push(t - tLetzt); if (bild.length > 600) bild.shift(); tLetzt = t;
-  geh(dt); kamera();
+  if (gehMisst) { requestAnimationFrame(schleife); return; }
+  geh(dt); kamera(); hochladen();
   if (Math.hypot(auge.x - letzterPlan.x, auge.z - letzterPlan.z) > 4 || Math.abs(auge.yaw - letzterPlan.gier) > 0.12 || t - letzterPlan.t > 1500) plane();
   if (t - sammelZeit > 300) { sammle(); sammelZeit = t; }
   if (bildAn) zeichne();
@@ -321,26 +353,42 @@ function zeigeMesser() {
   L.push(sprung ? `SPRUNG … ${((performance.now() - sprung.t0) / 1000).toFixed(1)} s` : `Sprung bis volles Bild: ${z.sprungSek != null ? z.sprungSek.toFixed(2) + ' s' : '—'}`);
   messer.textContent = L.join('\n');
 }
+// Probe: was kostet ein NEUES Objekt im ersten Bild — derselbe Puffer (nur Pipeline/Bindung) oder neue Puffer (Hochladen)?
+window.__neuProbe = async (stoff = 'hainHolz', neuePuffer = false) => {
+  let vor = null; scene.traverse((o) => { if (!vor && o.isMesh && o.visible && o.material === stoffe[stoff]) vor = o; });
+  if (!vor) return 'kein ' + stoff;
+  const g = neuePuffer ? vor.geometry.clone() : vor.geometry, o = vor.isInstancedMesh ? new THREE.InstancedMesh(g, vor.material, vor.count) : new THREE.Mesh(g, vor.material);
+  if (vor.isInstancedMesh) { o.instanceMatrix = neuePuffer ? vor.instanceMatrix.clone() : vor.instanceMatrix; o.count = vor.count; }
+  o.position.copy(vor.position); o.frustumCulled = false; o.position.y += 0.01;
+  const pc = renderer._pipelines.caches.size, t = [];
+  scene.add(o);
+  for (let i = 0; i < 6; i++) { const a = performance.now(); zeichne(); const b = performance.now(); await renderer.backend.device.queue.onSubmittedWorkDone(); t.push([Math.round(b - a), Math.round(performance.now() - b)]); }
+  const pn = renderer._pipelines.caches.size; scene.remove(o); if (neuePuffer) g.dispose();
+  return { t, pipelinesNeu: pn - pc, mb: groesse(o) / 1e6 };
+};
+window.__neuProbe.leer = 0;
 window.__stand = zahlen;
 window.__adresse = () => B.zuSuche(adr);
 // Gehen, gemessen: jedes Bild = Gehen + Planen + Sammeln + Zeichnen, gewartet bis die GPU fertig ist (unabhängig vom rAF-Takt des Fensters)
 window.__geh = async (bilder = 300, v = 1.4, dreh = 0) => {
-  const t = [], d = []; gehAuto = { v, dreh };
+  const t = [], d = [], h = [], ph = []; gehAuto = { v, dreh }; gehMisst = true;
   for (let i = 0; i < bilder; i++) {
     const a = performance.now(); geh(1 / 30); kamera();
     if (Math.hypot(auge.x - letzterPlan.x, auge.z - letzterPlan.z) > 4 || Math.abs(auge.yaw - letzterPlan.gier) > 0.12) plane();
-    if (i % 9 === 0) sammle();
-    zeichne(); await renderer.backend.device.queue.onSubmittedWorkDone();
-    t.push(performance.now() - a); d.push(renderer.info.render.triangles);
+    const b = performance.now(); if (i % 9 === 0) sammle();
+    const c = performance.now(); hochladen(); const e = performance.now(); zeichne(); const f = performance.now(); await renderer.backend.device.queue.onSubmittedWorkDone();
+    t.push(performance.now() - a); h.push(hochBytes); ph.push([b - a, c - b, e - c, f - e, performance.now() - f, fertigMs].map(x => Math.round(x))); fertigMs = 0;
+    let s = 0; for (const [, en] of gedaechtnis.m) if (en.an) s += en.dreiecke; d.push(s);
     await new Promise((r) => setTimeout(r, 0));
   }
-  gehAuto = null; const z = zahlen();
-  return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95), max: Math.max(...t), dreieckeP50: B.quantil(d, 0.5), meter: bilder / 30 * v, offen: z.offen, je: z.je };
+  gehAuto = null; gehMisst = false; const z = zahlen();
+  window.__gehReihe = { ms: t, dreiecke: d, hoch: h, phasen: ph };
+  return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95), max: Math.max(...t), ueber50: t.filter(x => x > 50).length, dreieckeP50: B.quantil(d, 0.5), dreieckeMin: Math.min(...d), meter: bilder / 30 * v, offen: z.offen, hochMax: Math.max(...h), je: z.je };
 };
 // GPU-Bildzeit im Stand: n Bilder, je auf die GPU gewartet (wie dichte.messe)
 window.__messe = async (n = 30) => { const t = []; for (let i = 0; i < n; i++) { const a = performance.now(); zeichne(); await renderer.backend.device.queue.onSubmittedWorkDone(); t.push(performance.now() - a); } return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95) }; };
 window.__welt = () => ({ auge: W.auge, ereignis: W.ereignisOrt, geschichte: W.geschichte.bis(W.t), kamera: [auge.x, auge.y, auge.z, auge.yaw, auge.nick] });
-window.__bereit = () => !sprung && bildAn && schlange.length === 0 && laufend.size === 0;
+window.__bereit = () => !sprung && bildAn && schlange.length === 0 && laufend.size === 0 && hochQ.length === 0;
 // Schnappschuss mit Stempel; anker = Pfad zum bild.jpg des Entwurfs → links der Entwurf, rechts der Sockel
 window.__schnapp = async (datei, titel = '', anker = null) => {
   // das Bild im SELBEN Takt wie das Zeichnen greifen: die Leinwand-Textur von WebGPU verfällt nach dem Vorzeigen
