@@ -3927,11 +3927,10 @@ class AnazhRealm_kreatur_leben {
                 KF.fleisch = Math.min(KF.fleisch, KF.fleisch0 * vw.rest);
                 const u = vw.umfang;
                 creature.scale.set(KF.sx * u, KF.sy * u, creature.scale.z);
-                const fr = this._frustumCache,
-                    rand = this._kreaturBlickRand();
-                const fort = fr && rand >= 0 && dying.t >= dying.dauer && this._kreaturAusserBlick(creature, fr, rand);
-                if ((!(KF.fleisch > 0) || fort) && dying.t >= dying.dauer)
-                    dying.nachklang = Math.min(dying.nachklang, dying.t - dying.dauer + (fort ? 0 : dying.sinken));
+                // der Leib ist GESCHICHTE (der Tod mit Zeit und Wärme): er bleibt, bis die Fresser oder die Grad-Tage das Weichgewebe
+                // genommen haben — außer Blick kostet er kein Bild, nur diesen Takt
+                if (!(KF.fleisch > 0) && dying.t >= dying.dauer)
+                    dying.nachklang = Math.min(dying.nachklang, dying.t - dying.dauer + dying.sinken);
                 else dying.nachklang = Infinity;
             }
             // er sinkt in der letzten Spanne seiner Frist in die Erde (die Höhe seines Leibs), dann fällt er
