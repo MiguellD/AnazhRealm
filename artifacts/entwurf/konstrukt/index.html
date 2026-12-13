@@ -1,0 +1,295 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Sockel â€” das Konstrukt</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;max-width:100vw;max-height:100vh;margin:0 auto}
+#messer{position:fixed;left:8px;top:8px;font:11px/1.35 ui-monospace,Consolas,monospace;color:#ece6d6;background:rgba(0,0,0,.5);padding:6px 9px;white-space:pre;pointer-events:none;border-radius:4px}
+body.rein #messer{display:none}
+</style>
+<script type="importmap">{"imports":{"three/webgpu":"../../../vendor/three.webgpu.min.js","three/tsl":"../../../vendor/three.tsl.min.js"}}</script>
+<script src="bauteil.js"></script>
+<script src="stecker/sockel-recht.js"></script>
+<script src="stecker/boden.js"></script>
+<script src="stecker/wald.js"></script>
+<script src="stecker/tal.js"></script>
+<script src="stecker/zerfall.js"></script>
+</head>
+<body>
+<div id="messer">stecke die Kerne â€¦</div>
+<script type="module">
+// DER SOCKEL â€” eine laufende kleine Welt: Boden, Auge, Uhr. Er erzeugt nichts, was ein Gesetz kann: er steckt Kerne, verteilt
+// ein festes Budget, baut in Werkern (Scheiben, GedÃ¤chtnis), zeigt den Messer und springt zu jeder Adresse.
+import * as THREE from 'three/webgpu';
+import * as T from 'three/tsl';
+const { uniform, vec3, float, mix, max, dot, normalize, smoothstep, exp, positionWorldDirection, positionWorld, cameraPosition, length, fog, min, pow } = T;
+const B = BAUTEIL, SR = SOCKEL_RECHT, GESETZE = ['wald', 'tal', 'zerfall'], BREIT = 1280, HOCH = 960, messer = document.getElementById('messer');
+const such = new URLSearchParams(location.search);
+if (such.has('rein')) document.body.classList.add('rein');
+
+// ---------------------------------------------------------------- Kerne stecken (unverÃ¤ndert, aus den Entwurfs-Seiten)
+const kerne = {};
+for (const n of ['boden', ...GESETZE]) { const st = STECKER[n]; kerne[n] = { bauteil: st, K: B.steckeKern(await (await fetch(st.quelle)).text(), st.exporte) }; }
+let adr = B.ausSuche(such), W = SR.welt(B, kerne.boden, adr);
+const gesteckt = () => GESETZE.filter(n => String(adr.typ).split(',').includes(n));
+
+// ---------------------------------------------------------------- Renderer Â· Licht Â· Luft (was der Sockel jedem Gesetz gibt)
+const renderer = new THREE.WebGPURenderer({ antialias: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(BREIT, HOCH);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = such.has('belichtung') ? +such.get('belichtung') : 1.0;
+await renderer.init();
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(adr.fov, BREIT / HOCH, 0.03, 90000);
+camera.rotation.order = 'YXZ';
+const U = {
+  uSonne: uniform(new THREE.Vector3(0, 1, 0)), uSonnenFarbe: uniform(new THREE.Color(1, 1, 1)), uHimmel: uniform(new THREE.Color(0.3, 0.4, 0.55)), uGrund: uniform(new THREE.Color(0.1, 0.09, 0.07)),
+  uHell: uniform(1), uAuge: uniform(new THREE.Vector3()), uBaumWeit: uniform(150), uWaldT: uniform(0.06), uVerf: uniform(0), uSchattenZiel: uniform(0.7),
+  uBeta: uniform(3.912 / 85000), uWaldDunst: uniform(0), uDunstFarbe: uniform(new THREE.Color(0.6, 0.68, 0.78)), uWaldLuft: uniform(new THREE.Color(0.32, 0.36, 0.22)),
+};
+// Licht: Sonne (Richtung und Farbe aus dem Sonnen-Gesetz des Bodens) Â· Himmel/Grund (Halbkugel). direkt = Anteil Sonne (Schatten/Dach), ao = Himmelssicht.
+U.licht = (albedo, n, direkt, ao) => albedo.mul(U.uSonnenFarbe.mul(max(dot(n, U.uSonne), 0).mul(direkt)).add(mix(U.uGrund, U.uHimmel, n.y.mul(0.5).add(0.5)).mul(ao)));
+// Himmel: Rayleigh-Blau zum Zenit, Dunst am Horizont (WeglÃ¤nge âˆ 1/sin h), Sonnenscheibe und Hof
+scene.backgroundNode = T.Fn(() => {
+  const d = normalize(positionWorldDirection), y = max(d.y, 0.0), weg = float(1).div(y.add(0.04)).min(25.0);
+  const c = mix(vec3(0.10, 0.25, 0.62), U.uDunstFarbe, float(1).sub(exp(weg.mul(-0.09)))).mul(U.uHell);
+  const s = max(dot(d, U.uSonne), 0.0);
+  return c.add(U.uSonnenFarbe.mul(pow(s, 900.0).mul(30.0).add(pow(s, 12.0).mul(0.25))));
+})();
+// Luft: Koschmieder (Î² = 3,912/V) Ã¼ber der Welt + Luftlicht im Bestand (das Wald-Gesetz: grÃ¼n gefiltertes Dachlicht, V â‰ˆ 0,55 km)
+const abstand = length(positionWorld.sub(cameraPosition));
+scene.fogNode = fog(mix(U.uDunstFarbe.mul(U.uHell), U.uWaldLuft.mul(U.uHell), min(U.uWaldDunst.mul(400.0), 1.0)),
+  float(1).sub(exp(U.uBeta.mul(abstand).add(U.uWaldDunst.mul(min(abstand, 160.0))).negate())));
+function stimmeLicht() {
+  const s = W.sonnenRichtung, f = W.sonnenFarbe, hell = Math.max(0.04, Math.min(1, Math.sin(W.sonne.el) * 3 + 0.1));
+  U.uSonne.value.set(s[0], s[1], s[2]);
+  const E = 2.7 * (1 - 0.75 * adr.wetter) * (W.sonne.el > 0 ? 1 : 0);
+  U.uSonnenFarbe.value.setRGB(f[0] * E, f[1] * E, f[2] * E);
+  U.uHell.value = hell; U.uHimmel.value.setRGB(0.30 * hell, 0.40 * hell, 0.56 * hell).lerp(new THREE.Color(0.42 * hell, 0.44 * hell, 0.46 * hell), adr.wetter);
+  U.uGrund.value.setRGB(0.10 * hell, 0.09 * hell, 0.07 * hell);
+  U.uBeta.value = 3.912 / (W.sichtweite * 1000);
+  if (kerne.wald) { const p0 = kerne.wald.bauteil.eingang(kerne.wald.K, adr, W), dk = kerne.wald.bauteil.deckt(p0, kerne.wald.K); U.uWaldT.value = dk.transmission; U.uVerf.value = Math.min(1, dk.verfaerbt * 1.4); }
+}
+
+// ---------------------------------------------------------------- Stoffe: jedes Gesetz bringt seine, der Sockel gibt Licht und Luft
+const stoffe = {}, stimmer = {};
+for (const n of ['boden', ...GESETZE]) {
+  const g = kerne[n], p0 = g.bauteil.eingang(g.K, adr, W);
+  const r = g.bauteil.stoff(THREE, T, W, p0, g.K, U); Object.assign(stoffe, r.stoffe); stimmer[n] = r.stimme;
+}
+
+// ---------------------------------------------------------------- Werker (Kerne in Web Workern) Â· GedÃ¤chtnis Â· Sammler
+const nWerker = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)), werker = [], frei = [], schlange = [], laufend = new Map();
+let jobId = 0; const scheibenMs = [], bauMs = { boden: [], wald: [], tal: [], zerfall: [] };
+for (let i = 0; i < nWerker; i++) { const w = new Worker('werk.js'); w.onmessage = (e) => fertig(w, e.data); werker.push(w); frei.push(w); }
+const gedaechtnis = new B.Gedaechtnis(260);
+function verteile() {
+  while (frei.length && schlange.length) {
+    const j = schlange.shift(), w = frei.pop(); laufend.set(j.id, j);
+    w.postMessage({ id: j.id, gesetz: j.gesetz, p: j.p, kachel: j.kachel, stufe: j.stufe, adrQ: j.adrQ, px: W.pxProMeter });
+  }
+}
+function geo(t) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); if (t.nor) g.setAttribute('normal', new THREE.BufferAttribute(t.nor, 3));
+  for (const [k, [a, n]] of Object.entries(t.attr || {})) g.setAttribute(k, new THREE.BufferAttribute(a, n));
+  g.setIndex(new THREE.BufferAttribute(t.idx, 1)); return g;
+}
+function instanzMesh(vorlageGeo, mat, matrizen, n, inst) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(vorlageGeo.attributes)) g.setAttribute(k, a);
+  g.setIndex(vorlageGeo.index);
+  for (const [k, [a, c]] of Object.entries(inst || {})) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, c));
+  const m = new THREE.InstancedMesh(g, mat, Math.max(1, n));
+  m.instanceMatrix = new THREE.InstancedBufferAttribute(matrizen, 16); m.count = n; m.frustumCulled = false; return m;
+}
+const sammler = new Map(); // sammel-SchlÃ¼ssel â†’ { vorlage, teile: Map(memoKey â†’ teil), mesh, schmutzig }
+function fertig(w, m) {
+  frei.push(w); const j = laufend.get(m.id); laufend.delete(m.id); verteile();
+  if (!j) return;
+  scheibenMs.push(...m.scheiben); if (scheibenMs.length > 6000) scheibenMs.splice(0, 3000); bauMs[j.gesetz].push(m.ms);
+  const eintrag = { key: j.key, gesetz: j.gesetz, kachelId: j.kachelId, stufe: j.stufe, objekte: [], sammel: [], dreiecke: 0, aufrufe: 0, ms: m.ms };
+  for (const t of m.teile) {
+    eintrag.dreiecke += B.dreieckeVon(t);
+    if (t.art === 'instanzen' && t.sammel) {
+      let s = sammler.get(t.sammel);
+      if (!s) { s = { vorlage: geo(t.vorlage), stoff: t.stoff, teile: new Map(), mesh: null, schmutzig: true }; sammler.set(t.sammel, s); }
+      s.teile.set(j.key, t); eintrag.sammel.push(t.sammel); continue;
+    }
+    const o = t.art === 'netz' ? new THREE.Mesh(geo(t), stoffe[t.stoff]) : instanzMesh(geo(t.vorlage), stoffe[t.stoff], t.matrizen, t.n, t.inst);
+    o.frustumCulled = false; if (t.ort) { o.position.set(t.ort[0], t.ort[1], t.ort[2]); o.rotation.y = t.ort[3]; }
+    o.visible = false; scene.add(o); eintrag.objekte.push(o); eintrag.aufrufe++;
+  }
+  gedaechtnis.lege(j.key, eintrag, wirf);
+  zeige();
+}
+function wirf(e) { for (const o of e.objekte) { scene.remove(o); o.geometry.dispose(); } for (const s of e.sammel) { const S = sammler.get(s); if (S) { S.teile.delete(e.key); S.schmutzig = true; } } }
+
+// ---------------------------------------------------------------- Planer: Budget vor dem Bau, Kacheln von nah nach fern
+let soll = [], sollBoden = null, konto = {}, letzterPlan = { x: 1e9, z: 1e9, gier: 1e9, t: 0 }, sprung = null, bildAn = false;
+const auge = { x: 0, y: 0, z: 0, yaw: 0, nick: 0 };
+function hfov() { return 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * BREIT / HOCH); }
+function plane() {
+  const adrQ = B.zuSuche(adr), a3 = [auge.x, auge.y, auge.z], auftr = [], anwesend = new Set();
+  for (const n of gesteckt()) {
+    const g = { bauteil: kerne[n].bauteil, K: kerne[n].K };
+    const kacheln = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge })) : B.kachelnImSchirm(a3, auge.yaw, hfov(), g.bauteil.kachel, g.bauteil.reichweite);
+    for (const k of kacheln) { const p = g.bauteil.eingang(g.K, adr, W, k); if (!p) continue; auftr.push({ gesetz: g, kachel: k, p, stufeSoll: g.bauteil.stufeFuer(k.dist) }); anwesend.add(g); }
+  }
+  const r = B.plane([...anwesend, { bauteil: kerne.boden.bauteil, K: kerne.boden.K }], auftr); konto = r.konto;
+  soll = r.plan.map(a => ({ gesetz: a.gesetz.bauteil.name, p: a.p, kachel: a.kachel, stufe: a.stufe, kachelId: a.gesetz.bauteil.name + ':' + a.kachel.i + ',' + a.kachel.j, key: B.schluessel(a.gesetz.bauteil.name, a.p, a.kachel, a.stufe), adrQ }));
+  // Boden: der Keil um das Auge, gedÃ¤chtnisfÃ¤hig Ã¼ber das gerasterte Auge (12 m) und die gerasterte Blickrichtung (10Â°)
+  const gq = Math.round(auge.yaw / 0.1745), kb = { i: Math.round(auge.x / 12), j: Math.round(auge.z / 12) }, pb = Object.assign({}, W.p, { gierQ: gq });
+  const kachelB = { i: kb.i, j: kb.j, auge: [kb.i * 12, 0, kb.j * 12], gier: gq * 0.1745, halb: hfov() / 2 + 0.75 };
+  sollBoden = { gesetz: 'boden', p: pb, kachel: kachelB, stufe: 0, kachelId: 'boden', key: B.schluessel('boden', pb, kachelB, 0), adrQ };
+  const alle = [sollBoden, ...soll], offen = new Set([...schlange.map(j => j.key), ...[...laufend.values()].map(j => j.key)]);
+  schlange.length = 0; // neu ordnen: nah zuerst, was nicht mehr im Plan steht, fÃ¤llt aus der Schlange
+  for (const s of alle) if (!gedaechtnis.hat(s.key) && ![...laufend.values()].some(j => j.key === s.key)) schlange.push(Object.assign({ id: ++jobId }, s));
+  verteile(); zeige();
+  letzterPlan = { x: auge.x, z: auge.z, gier: auge.yaw, t: performance.now() };
+}
+// zeige(): was im Plan steht und fertig ist, wird sichtbar; was fehlt, hÃ¤lt seinen VorgÃ¤nger derselben Kachel (keine LÃ¶cher)
+function zeige() {
+  const fertigeKachel = new Map();
+  for (const s of [sollBoden, ...soll]) if (s && gedaechtnis.hat(s.key)) fertigeKachel.set(s.kachelId, s.key);
+  const sichtbar = new Set(fertigeKachel.values());
+  const sollIds = new Set([sollBoden, ...soll].filter(Boolean).map(s => s.kachelId));
+  for (const [k, e] of gedaechtnis.m) {
+    const an = sichtbar.has(k) || (!sprung && sollIds.has(e.kachelId) && !fertigeKachel.has(e.kachelId) && e.vorher);
+    for (const o of e.objekte) o.visible = !!an;
+    e.vorher = an; e.an = an;
+  }
+  for (const [, s] of sammler) s.schmutzig = true;
+  if (sprung && schlange.length === 0 && laufend.size === 0 && [sollBoden, ...soll].every(s => gedaechtnis.hat(s.key))) {
+    sprung.sek = (performance.now() - sprung.t0) / 1000; sprung.fertig = true; window.__sprungSek = sprung.sek; sprung = null; bildAn = true;
+  }
+}
+let sammelZeit = 0;
+function sammle() {
+  for (const [key, s] of sammler) {
+    if (!s.schmutzig) continue; s.schmutzig = false;
+    const teile = [...s.teile.entries()].filter(([k]) => gedaechtnis.m.get(k)?.an).map(([, t]) => t);
+    const n = teile.reduce((a, t) => a + t.n, 0);
+    if (s.mesh) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; }
+    if (!n) continue;
+    const mat = new Float32Array(n * 16), inst = {};
+    for (const [k, [, c]] of Object.entries(teile[0].inst)) inst[k] = [new Float32Array(n * c), c];
+    let o = 0; for (const t of teile) { mat.set(t.matrizen, o * 16); for (const [k, [a, c]] of Object.entries(t.inst)) inst[k][0].set(a, o * c); o += t.n; }
+    s.mesh = instanzMesh(s.vorlage, stoffe[s.stoff], mat, n, inst); s.dreiecke = n * s.vorlage.index.count / 3; scene.add(s.mesh);
+  }
+}
+
+// ---------------------------------------------------------------- Auge Â· Uhr Â· Sprung
+function setzeAuge() {
+  const a = W.auge; auge.x = a.x; auge.z = a.z; auge.y = a.y;
+  if (a.ziel) { const dx = a.ziel[0] - a.x, dz = a.ziel[2] - a.z, dy = a.ziel[1] - a.y; auge.yaw = Math.atan2(dx, -dz); auge.nick = Math.atan2(dy, Math.hypot(dx, dz)); }
+  else { auge.yaw = a.yaw; auge.nick = a.nick; }
+  camera.fov = adr.fov; camera.updateProjectionMatrix();
+}
+function kamera() {
+  camera.position.set(auge.x, auge.y, auge.z); camera.rotation.set(auge.nick, -auge.yaw, 0);
+  U.uAuge.value.set(auge.x, auge.y, auge.z);
+  const o = W.boden.ort(auge.x, auge.z); U.uWaldDunst.value = gesteckt().includes('wald') ? STECKER.wald.vorkommen(o) * 3.912 / 550 : 0;
+  U.uSchattenZiel.value = 0.35 + 0.65 * (1 - (gesteckt().includes('wald') ? STECKER.wald.vorkommen(W.boden.ort(W.ereignisOrt[0], W.ereignisOrt[1])) : 0)) + 0.3;
+}
+function stimme() {
+  stimmeLicht();
+  for (const n of ['boden', ...GESETZE]) if (stimmer[n]) {
+    const g = kerne[n], pk = g.bauteil.punkt ? g.bauteil.punkte(Object.assign(W, { auge }))[0] : null;
+    const p = pk ? g.bauteil.eingang(g.K, adr, W, pk) : g.bauteil.eingang(g.K, adr, W);
+    if (p) stimmer[n](p, W);
+  }
+}
+// Sprung: neue Adresse â†’ neue Welt-Funktion; die Geschichte bleibt; kein Bild, bis der Plan ganz steht (= so, wie kalt geladen)
+window.__springe = (q) => {
+  const neu = B.ausSuche(typeof q === 'string' ? q : B.zuSuche(Object.assign({}, adr, q)));
+  adr = neu; W = SR.welt(B, kerne.boden, adr, W);
+  const tod = W.geschichte.bis(W.t, 'tod')[0]; if (tod) adr.alter = Math.round((W.t - tod.t) * 100) / 100;
+  history.replaceState(null, '', '?' + B.zuSuche(adr));
+  setzeAuge(); kamera(); stimme(); sprung = { t0: performance.now() }; bildAn = false; window.__sprungSek = null; plane();
+  return B.zuSuche(adr);
+};
+
+// ---------------------------------------------------------------- Gehen (WASD, Pfeile, Maus) und die Schleife
+const taste = new Set(); addEventListener('keydown', (e) => taste.add(e.key.toLowerCase())); addEventListener('keyup', (e) => taste.delete(e.key.toLowerCase()));
+let ziehen = null; renderer.domElement.addEventListener('pointerdown', (e) => { ziehen = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { ziehen = null; });
+addEventListener('pointermove', (e) => { if (!ziehen) return; auge.yaw += (e.clientX - ziehen[0]) * 0.004; auge.nick = Math.max(-1.4, Math.min(1.4, auge.nick - (e.clientY - ziehen[1]) * 0.004)); ziehen = [e.clientX, e.clientY]; });
+let gehAuto = null; const bild = [];
+function geh(dt) {
+  let v = 0, s = 0; const schnell = taste.has('shift') ? 5 : 1;
+  if (taste.has('w')) v += 1.4 * schnell; if (taste.has('s')) v -= 1.4 * schnell; if (taste.has('a')) s -= 1.4 * schnell; if (taste.has('d')) s += 1.4 * schnell;
+  if (taste.has('arrowleft')) auge.yaw -= dt * 0.8; if (taste.has('arrowright')) auge.yaw += dt * 0.8;
+  if (gehAuto) { v = gehAuto.v; auge.yaw += gehAuto.dreh * dt; }
+  if (!v && !s) return;
+  const f = [Math.sin(auge.yaw), -Math.cos(auge.yaw)], r = [Math.cos(auge.yaw), Math.sin(auge.yaw)];
+  auge.x += (f[0] * v + r[0] * s) * dt; auge.z += (f[1] * v + r[1] * s) * dt; auge.y = W.hoehe(auge.x, auge.z, 0.1) + adr.augHoehe;
+}
+let tLetzt = performance.now();
+function schleife(t) {
+  const dt = Math.min(0.1, (t - tLetzt) / 1000); bild.push(t - tLetzt); if (bild.length > 600) bild.shift(); tLetzt = t;
+  geh(dt); kamera();
+  if (Math.hypot(auge.x - letzterPlan.x, auge.z - letzterPlan.z) > 4 || Math.abs(auge.yaw - letzterPlan.gier) > 0.12 || t - letzterPlan.t > 1500) plane();
+  if (t - sammelZeit > 300) { sammle(); sammelZeit = t; }
+  if (bildAn) renderer.render(scene, camera);
+  if ((t | 0) % 4 === 0 || !bildAn) zeigeMesser();
+  requestAnimationFrame(schleife);
+}
+function zahlen() {
+  const je = {};
+  for (const n of ['boden', ...GESETZE]) je[n] = { dreiecke: 0, aufrufe: 0, kacheln: 0 };
+  for (const [, e] of gedaechtnis.m) if (e.an) { je[e.gesetz].dreiecke += e.dreiecke; je[e.gesetz].aufrufe += e.objekte.length; je[e.gesetz].kacheln++; }
+  for (const [k, s] of sammler) if (s.mesh) { const n = k.startsWith('tal') ? 'tal' : 'wald'; je[n].aufrufe++; }
+  const b = bild.slice(-240);
+  return { je, konto, bildP50: B.quantil(b, 0.5), bildP95: B.quantil(b, 0.95), scheibeP50: B.quantil(scheibenMs, 0.5), scheibeP95: B.quantil(scheibenMs, 0.95), scheibeMax: scheibenMs.length ? Math.max(...scheibenMs) : 0,
+    bau: Object.fromEntries(Object.entries(bauMs).map(([k, v]) => [k, { n: v.length, p50: B.quantil(v, 0.5), max: v.length ? Math.max(...v) : 0 }])),
+    info: { dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.drawCalls }, offen: schlange.length + laufend.size, sprungSek: window.__sprungSek, werker: nWerker };
+}
+function zeigeMesser() {
+  const z = zahlen(), L = [];
+  L.push(`Adresse  ${B.zuSuche(adr) || '(Ursprung)'}`);
+  L.push(`Uhr      Jahr ${adr.epoche} Â· Tag ${adr.tagImJahr} Â· ${adr.stunde.toFixed(1)} h Â· Sonne ${(W.sonne.el * 180 / Math.PI).toFixed(1)}Â° Â· ${W.temperatur(auge.x, auge.z).toFixed(1)} Â°C Â· Boden ${W.hoehe(auge.x, auge.z).toFixed(0)} m`);
+  L.push(`Budget   ${(B.BUDGET.dreiecke / 1e6).toFixed(1)} M Dreiecke Â· ${B.BUDGET.aufrufe} Aufrufe Â· ${B.BUDGET.msBild} ms Bild â€” im Bild ${(z.info.dreiecke / 1e6).toFixed(2)} M Â· ${z.info.aufrufe} Aufrufe`);
+  for (const n of ['boden', ...gesteckt()]) { const k = z.konto[n], j = z.je[n]; L.push(`${n.padEnd(8)} ${(j.dreiecke / 1e6).toFixed(2).padStart(5)} M${k ? ' / ' + (k.darfD / 1e6).toFixed(2) + ' M' : ''} Â· ${j.kacheln} Kacheln${k ? ' Â· ' + k.flaeche + ' als FlÃ¤che' : ''} Â· Bau p50 ${z.bau[n].p50.toFixed(0)} ms`); }
+  L.push(`Bild     p50 ${z.bildP50.toFixed(1)} ms Â· p95 ${z.bildP95.toFixed(1)} ms   Werk: ${z.offen} offen Â· ${nWerker} Werker Â· Scheibe p95 ${z.scheibeP95.toFixed(1)} ms`);
+  L.push(sprung ? `SPRUNG â€¦ ${((performance.now() - sprung.t0) / 1000).toFixed(1)} s` : `Sprung bis volles Bild: ${z.sprungSek != null ? z.sprungSek.toFixed(2) + ' s' : 'â€”'}`);
+  messer.textContent = L.join('\n');
+}
+window.__stand = zahlen;
+window.__adresse = () => B.zuSuche(adr);
+window.__geh = (sek, v = 1.4, dreh = 0) => new Promise((ok) => { bild.length = 0; gehAuto = { v, dreh }; setTimeout(() => { gehAuto = null; const z = zahlen(); const b = bild.slice(5); ok({ p50: B.quantil(b, 0.5), p95: B.quantil(b, 0.95), n: b.length, ...z }); }, sek * 1000); });
+// GPU-Bildzeit im Stand: n Bilder, je auf die GPU gewartet (wie dichte.messe)
+window.__messe = async (n = 30) => { const t = []; for (let i = 0; i < n; i++) { const a = performance.now(); renderer.render(scene, camera); await renderer.backend.device.queue.onSubmittedWorkDone(); t.push(performance.now() - a); } return { p50: B.quantil(t, 0.5), p95: B.quantil(t, 0.95) }; };
+window.__bereit = () => !sprung && bildAn && schlange.length === 0 && laufend.size === 0;
+// Schnappschuss mit Stempel; anker = Pfad zum bild.jpg des Entwurfs â†’ links der Entwurf, rechts der Sockel
+window.__schnapp = async (datei, titel = '', anker = null) => {
+  sammle(); renderer.render(scene, camera); await renderer.backend.device.queue.onSubmittedWorkDone();
+  const bmp = await createImageBitmap(renderer.domElement), z = zahlen(), c = document.createElement('canvas'), w = anker ? 2 * BREIT : BREIT;
+  c.width = w; c.height = HOCH; const g = c.getContext('2d');
+  if (anker) { const im = new Image(); im.src = anker; await im.decode(); const s = Math.max(BREIT / im.width, HOCH / im.height), iw = im.width * s, ih = im.height * s; g.drawImage(im, (BREIT - iw) / 2, (HOCH - ih) / 2, iw, ih); g.drawImage(bmp, BREIT, 0, BREIT, HOCH); }
+  else g.drawImage(bmp, 0, 0, BREIT, HOCH);
+  const st = [titel, B.zuSuche(adr), `Bild p50 ${z.bildP50.toFixed(1)} / p95 ${z.bildP95.toFixed(1)} ms Â· ${(z.info.dreiecke / 1e6).toFixed(2)} M Dreiecke Â· ${z.info.aufrufe} Aufrufe Â· ` + ['boden', ...gesteckt()].map(n => `${n} ${(z.je[n].dreiecke / 1e6).toFixed(2)} M`).join(' Â· ') + (z.sprungSek != null ? ` Â· Sprung ${z.sprungSek.toFixed(2)} s` : '')];
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, HOCH - 62, w, 62); g.fillStyle = '#f0ead8'; g.font = '15px Consolas, monospace';
+  st.forEach((s, i) => g.fillText(s, 10, HOCH - 44 + i * 18));
+  if (anker) { g.fillText('ENTWURF (bild.jpg)', 10, 22); g.fillText('SOCKEL (dieselbe Adresse)', BREIT + 10, 22); }
+  const r = await fetch('/speichern?datei=' + encodeURIComponent(datei), { method: 'POST', body: c.toDataURL('image/jpeg', 0.9) }).catch(() => null);
+  return r ? await r.text() : 'kein Server';
+};
+window.__kontakt = async (liste, datei = 'reihe.jpg', spalten = 4) => {
+  const ims = []; for (const s of liste) { const im = new Image(); im.src = s + '?v=' + Date.now(); await im.decode(); ims.push(im); }
+  const zw = 640, zh = 480, c = document.createElement('canvas'), zeilen = Math.ceil(ims.length / spalten); c.width = zw * spalten; c.height = zh * zeilen; const g = c.getContext('2d');
+  ims.forEach((im, i) => { const s = Math.min(zw / im.width, zh / im.height), iw = im.width * s, ih = im.height * s; g.drawImage(im, (i % spalten) * zw + (zw - iw) / 2, Math.floor(i / spalten) * zh + (zh - ih) / 2, iw, ih); });
+  const r = await fetch('/speichern?datei=' + encodeURIComponent(datei), { method: 'POST', body: c.toDataURL('image/jpeg', 0.88) }); return r.text();
+};
+window.__vergleich = async (a, b) => { // mittlere absolute Pixel-Abweichung zweier Bilder (0â€¦255)
+  const lade = async (s) => { const im = new Image(); im.src = s + '?v=' + Date.now(); await im.decode(); const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 320, 240); return g.getImageData(0, 0, 320, 240).data; };
+  const x = await lade(a), y = await lade(b); let s = 0; for (let i = 0; i < x.length; i += 4) s += Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]); return s / (x.length / 4 * 3);
+};
+
+// ---------------------------------------------------------------- Start = ein Sprung an die Adresse der Seite
+setzeAuge(); kamera(); stimme(); sprung = { t0: performance.now(), kalt: true }; plane();
+requestAnimationFrame(schleife);
+</script>
+</body>
+</html>
