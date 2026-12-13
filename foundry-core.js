@@ -283,10 +283,10 @@ var KACHEL_VIS = { lab: "tile-12", host: "none" };
 // prettier-ignore
 var SAISON_GESETZ = {
     stuetzen: [
-        { ti: 0x6a9a3e, ac: 0x88b450, pr: 0.72, bl: 0.85, ha: 0.7 },
-        { ti: 0x4f7a30, ac: 0x6f9a3a, pr: 1.0, bl: 0.12, ha: 1.0 },
-        { ti: 0xb0702a, ac: 0xd2922f, pr: 0.55, bl: 0.0, ha: 0.8 },
-        { ti: 0x6e6650, ac: 0x847c64, pr: 0.06, bl: 0.0, ha: 0.35 },
+        { ti: 0x6a9a3e, ac: 0x88b450, pr: 0.72, ha: 0.7 },
+        { ti: 0x4f7a30, ac: 0x6f9a3a, pr: 1.0, ha: 1.0 },
+        { ti: 0xb0702a, ac: 0xd2922f, pr: 0.55, ha: 0.8 },
+        { ti: 0x6e6650, ac: 0x847c64, pr: 0.06, ha: 0.35 },
     ],
     bau: 0x4f7a30,       // die Toenung, mit der ein Koerper gebacken ist (Sommer, setSeasonColors("summer"))
     // himmel-buch-1 (02.12.) — DAS TOTE GLIED (NPV): die Farbe der abgestorbenen Pflanze, Aehre und Stroh des Grases (emitGrass
@@ -297,8 +297,9 @@ var SAISON_GESETZ = {
     stroh: 0xc8b27a,
     mulMin: 0.25, mulMax: 4.0,
     kartenGewicht: 0.8,  // die Karte folgt der Saison zu 80 % (Impostor-Shader mix(1, uSeasonMul, 0.8))
-    // vegetation.K5 (30.10., additiv) — DIE PRAESENZ DES JAHRS: `pr` zieht jedes Blatt (aType typ.laub), `bl` jede Bluete
-    // (typ.bluete) auf seine Mitte (injectWind: transformed = mix(aCenter, transformed, pres)), Labor UND Welt (`_jahrLage`);
+    // vegetation.K5 (30.10., additiv) — DIE PRAESENZ DES JAHRS: `pr` zieht jedes Blatt (aType typ.laub) auf seine Mitte (injectWind:
+    // transformed = mix(aCenter, transformed, pres)), Labor UND Welt (`_jahrLage`); die Bluete (typ.bluete) ist seit jahreslauf#3
+    // ein Ereignis der Waerme je Art und Instanz (phyto-jahr `bluehImJahr`, die Folge der Wiese) — die lineare Stuetze `bl` fiel;
     // Rinde 0, Nadel 2 und der Halm ausserhalb des Gras-Stoffs (Schilf) stehen. Die Karte hebt ihre Alpha-Schwelle um
     // (1 - pr) * karteSchwelle (der Studio-Impostor, die Welt-Karte) — die gebackene Karte ist Sommer (volle Krone).
     // vegetation.K5#2 (05.11., additiv) — DIE GESTALT DES HALMS: `ha` kuerzt jeden Halm des Grases (der Gras-Stoff, Halm 4)

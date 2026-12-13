@@ -301,6 +301,11 @@
         austriebKd: 153,
         bluehKd: 79,
         bluehMax: 0.85, // die volle Blüte (SAISON_GESETZ bl des Frühlings)
+        // DIE FOLGE DER WIESE (jahreslauf#3): jede Art ohne Zeile blüht als Ereignis der Wärme — die Instanz trägt ihre Art `u`
+        // ∈ [0,1), ihre Schwelle ab + spanne · u² (die Folge drängt sich früh: Löwenzahn · Hahnenfuß · Margerite, dann Klee und
+        // Flockenblume), ihre Dauer kd (≈ 4 Wochen). DWD 1991–2020: Vollfrühling (Apfelblüte) Tag 116 ≈ GTS 395 → der Beginn,
+        // Frühsommer (Holunder) Tag 147 → der Gipfel; das Ende vor der Mitte des Sommers (GTS ≈ 1 700 im Bezugs-Klima)
+        wiese: Object.freeze({ ab: 380, spanne: 1200, kd: 350 }),
     });
     // Die Schwellen einer Art: [GTS des Laubs, GTS der Blüte oder −1 (die Blüte des SAISON_GESETZ)]
     function phaenoArt(art) {
@@ -345,14 +350,26 @@
         );
         return A.min(A.add(A.k(w), A.mul(r, A.k(1 - w))), herbst);
     }
-    // Die Blüte einer Art im Jahr (Schwelle `Fb` ≥ 0): steigt über die halbe Dauer ab der Schwelle, fällt nach der Dauer
-    function bluehImJahr(A, G, Fb) {
+    // Die Blüte einer Art im Jahr (Schwelle `Fb` ≥ 0): steigt über die halbe Dauer ab der Schwelle, fällt nach der Dauer.
+    // DIE WIESE (jahreslauf#3): reicht der Rufer `wiese` { u, herbst, aus } (eine Art ohne Blüte-Zeile, Fb −1), blüht die Instanz
+    // in der Folge der Wiese — Schwelle `wiese.ab + wiese.spanne · u²`, Dauer `wiese.kd` (DWD 1991–2020: Vollfrühling Tag 116,
+    // Frühsommer Tag 147) — und schließt mit dem Licht des Herbsts: die Hülle fällt mit dem Laub des Herbsts `herbst` von 1 (Mitte
+    // des Sommers) auf 0 an `aus` (SAISON_GESETZ pr des Herbsts), denn im Herbst steht die Summe (Delpierre et al. 2009). Bis
+    // jahreslauf#3 blühte jede Wiese am linearen `bl` der Stützen: halbe Blüte am Tag 63 im Schnee, 0,12 im Juli.
+    function bluehImJahr(A, G, Fb, wiese) {
         const P = PHAENO_GESETZ;
-        const h = 2 / P.bluehKd;
-        const d = A.add(G, A.mul(Fb, A.k(-1)));
+        const W = P.wiese;
+        const kd = wiese ? W.kd : P.bluehKd;
+        const F = wiese ? A.add(A.k(W.ab), A.mul(A.mul(wiese.u, wiese.u), A.k(W.spanne))) : Fb;
+        const h = 2 / kd;
+        const d = A.add(G, A.mul(F, A.k(-1)));
         const auf = A.min(A.max(A.mul(d, A.k(h)), A.k(0)), A.k(1));
-        const ab = A.min(A.max(A.mul(A.add(d, A.k(-P.bluehKd)), A.k(h)), A.k(0)), A.k(1));
-        return A.mul(A.mul(auf, A.add(A.k(1), A.mul(ab, A.k(-1)))), A.k(P.bluehMax));
+        const ab = A.min(A.max(A.mul(A.add(d, A.k(-kd)), A.k(h)), A.k(0)), A.k(1));
+        const b = A.mul(A.mul(auf, A.add(A.k(1), A.mul(ab, A.k(-1)))), A.k(P.bluehMax));
+        if (!wiese) return b;
+        const s = 1 / (1 - wiese.aus);
+        const e = A.min(A.max(A.mul(A.add(wiese.herbst, A.k(-wiese.aus)), A.k(s)), A.k(0)), A.k(1));
+        return A.mul(b, e);
     }
     // DAS KÄTZCHEN (Meisterkarte 2 leben.pflanzen.jahreslauf#3, additiv): die Arten, deren Blüte das PHAENO_GESETZ trägt — Hasel,
     // Schwarz-Erle, Hänge-Birke, die Kätzchenblüher —, tragen ihre Blüte als Organ der Gestalt: das männliche Kätzchen hängt am

@@ -62,8 +62,8 @@ function pruefe(o) {
     );
     // die Sommer-Karten a, b backen im Herbst neu, c trägt seine Stufe (8), d ist nicht gelegt; der zweite Takt ruht
     const z = (key, jahr, gebacken = 1) => [key, { key, jahr, gebacken }];
-    const w = Object.assign(Object.create(A.prototype), { _kartenAtlas: { zellen: new Map([z("a", 0), z("b", 4), z("c", 8), z("d", 0, 0)]) }, _impostorBakeQueue: [], _schneeTakt() {}, _pegelTakt() {} }); // prettier-ignore
-    w.state = { seasonPhase: 0.625, autoSeason: false };
+    const w = Object.assign(Object.create(A.prototype), { _kartenAtlas: { zellen: new Map([z("a", 0), z("b", 4), z("c", 8), z("d", 0, 0)]) }, _impostorBakeQueue: [], _schneeTakt() {}, _pegelTakt() {}, _karteJahrPraesenz() {} }); // prettier-ignore
+    w.state = { seasonPhase: 0.625, autoSeason: false, logBuffer: [] };
     const u = { uSeasonMul: { value: { r: 1, g: 1, b: 1 } } };
     w._ensureSeasonUniforms = () => (w.state.seasonUniforms = u);
     if (o.mul) w._saisonMul = o.mul;
@@ -256,6 +256,38 @@ function pruefe(o) {
     if (!fernLiest) f10.push("der Fern-Faden trägt den Herbst der Art nicht (Teile, Feld oder Karte)");
     if (!stammLiest) f10.push("Ring-Stoff, Ring, Karte oder Feld lesen den Herbst der Art nicht");
     pruef("F10 der Herbst je Art in der Ferne", f10.length === 0, (f10.length ? f10.join(" · ") + " | " : "") + f10d.join(" · ")); // prettier-ignore
+    // F11 DIE FOLGE DER WIESE (jahreslauf#3): die Blüte einer Art ohne Zeile ist ein Ereignis der Wärme — die Deckung über das Jahr
+    // (halbe Wochen) beginnt am Vollfrühling (DWD 1991–2020 Apfelblüte Tag 116 ≈ GTS 395 K, Band 300–500 K), gipfelt im Frühsommer
+    // (Holunder Tag 147, Band 550–1000 K), schweigt vor dem Vegetationsbeginn (GTS 200 K) und ab der Mitte des Herbstes; der Nerv
+    // `_bluehFolgeHaelt` feuert auf der provozierten Blüte; der Stoff liest dasselbe Gesetz je Instanz, die lineare Stütze `bl` ist tot.
+    // Täter vorher: `bl` 0,85/0,12/0/0 — die halbe Blüte Woche 9 nach der Wintermitte (GTS ≈ 20 K), im Juli noch 0,12.
+    const Ww = Object.assign(Object.create(A.prototype), { state: { seasonPhase: 0.375 } });
+    const wmelde = [];
+    Ww._bruchMelden = (m) => wmelde.push(m);
+    const wring = (v) => ((v % 1) + 1) % 1;
+    const wkurve = [];
+    for (let k = 0; k < 104; k++) {
+        const ph = wring(0.875 + k / 104);
+        wkurve.push({ k, g: Ww._laubJahr(ph).g, y: praes.call(Ww, ph, {}, "wiese_ohne_zeile").y, ph });
+    }
+    const f11 = [];
+    const wan = wkurve.find((q) => q.y >= 0.05);
+    const wgipfel = wkurve.reduce((m, q) => (q.y > m.y ? q : m), wkurve[0]);
+    const wfrueh = wkurve.filter((q) => q.g < 200 && q.y > 0.005);
+    const wspaet = wkurve.filter((q) => wring(q.ph - 0.625) < 0.25 && q.y > 0.005);
+    if (!wan || wan.g < 300 || wan.g > 500) f11.push(`Beginn bei GTS ${wan ? wan.g.toFixed(0) : "–"} K außer [300, 500]`);
+    if (wgipfel.g < 550 || wgipfel.g > 1000) f11.push(`Gipfel bei GTS ${wgipfel.g.toFixed(0)} K außer [550, 1000]`);
+    if (wfrueh.length) f11.push(`${wfrueh.length} halbe Wochen blühen vor GTS 200`);
+    if (wspaet.length) f11.push(`${wspaet.length} halbe Wochen blühen nach der Mitte des Herbstes`);
+    if (wmelde.length) f11.push(`der Nerv feuerte im Lauf: ${wmelde[0]}`);
+    const wnerv = [A._bluehFolgeHaelt(100, 0.3), A._bluehFolgeHaelt(400, 0.3), A._bluehFolgeHaelt(600, 0.9)];
+    if (!wnerv[0] || wnerv[1] || !wnerv[2]) f11.push(`der Nerv: früh ${!!wnerv[0]} · im Band ${!!wnerv[1]} · über voll ${!!wnerv[2]}`);
+    if (SG.stuetzen.some((s) => "bl" in s)) f11.push("die lineare Stütze bl lebt im SAISON_GESETZ");
+    if (stammLib.fehlt("_jahrLage", /bluehImJahr\(A, J\.x, -1, wiese\)/, { wandel: o.stamm })) f11.push("der Stoff liest die Folge der Wiese nicht (`_jahrLage`)"); // prettier-ignore
+    const wtag = (q) => Math.round(wring(q.ph - 0.875) * 365 - 10);
+    const wwo = (q) => `Tag ${wtag(q)} GTS ${q.g.toFixed(0)} y ${q.y.toFixed(3)}`;
+    const wsieben = [0.125, 0.375, 0.5, 0.625].map((p) => wkurve[Math.round(wring(p - 0.875) * 104) % 104]).map(wwo).join(" · ");
+    pruef("F11 die Folge der Wiese", f11.length === 0, (f11.length ? f11.join(" · ") + " | " : "") + `Beginn ${wan ? wwo(wan) : "–"} · Gipfel ${wwo(wgipfel)} · ${wsieben}`); // prettier-ignore
     return aus;
 }
 const WELT = (ph) => A.prototype._saisonMul.call(null, ph, {});
@@ -298,6 +330,11 @@ if (SELBSTTEST) {
     const rohQ = (ph, art) => { const m = WELT(ph), w = A._herbstGewicht(ph), v = rohV(art, SG0), c = (q, i) => Math.min(SG0.mulMax, Math.max(SG0.mulMin, q + w * v[i])); return { r: c(m.r, 0), g: c(m.g, 1), b: c(m.b, 2) }; }; // prettier-ignore
     check("Selbst-Test 20: Ton der Art roh ÷ bau → F9 rot", roh({ mulArt: rohQ, versatz: rohV }, "F9"));
     check("Selbst-Test 21: Bäcker ohne die Mischung der Art → F9 rot", roh({ kern: (t) => t.replace('.lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? _lm.strauch : _lm.art)', ".lerp(vegFarbe(P.leafCol), 0.45)") }, "F9")); // prettier-ignore
+    // der Täter von jahreslauf#3: die Wiese blüht linear zwischen den Stützen (bl 0,85 · 0,12 · 0 · 0), der Stoff ohne die Folge
+    const blAlt = [0.85, 0.12, 0, 0];
+    const linear = function (ph, out) { const L = A._saisonLage(ph), i = L.SG.stuetzen.indexOf(L.a), j = L.SG.stuetzen.indexOf(L.b); out.y = blAlt[i] + (blAlt[j] - blAlt[i]) * L.k; out.x = 1; return out; }; // prettier-ignore
+    check("Selbst-Test 28: die Wiese blüht linear (bl) → F11 rot", roh({ praesenz: linear }, "F11"));
+    check("Selbst-Test 29: Stoff ohne die Folge → F11 rot", roh({ stamm: (s) => s.replace("P.bluehImJahr(A, J.x, -1, wiese)", "P.bluehImJahr(A, J.x, art.y)") }, "F11")); // prettier-ignore
     // der Täter der Ferne (jahreslauf#2): das Dach tönt jede Art mit dem Bestand (der Herbst der Art fehlt im Jahr der Arten), der
     // Faden rechnet die Teile ohne die Art, der Ring-Stoff, das Feld oder die Karte lesen den Herbst nicht, die Kamm-Krone tönt den Bestand
     const ohneArt = (J) => Object.assign({}, J, { herbst: J.herbst.map(() => J.stuetze.slice()) });
