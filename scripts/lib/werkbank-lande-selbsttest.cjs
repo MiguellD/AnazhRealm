@@ -192,6 +192,14 @@ function landeSelbsttest() {
                 const r116 = landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(quer, J - 5e5), kopf116, []), J);
                 if (!(r116.length === 1 && /der EINE Griff: `werkbank probe fachwerk-core\.js -- bild/.test(r116[0]) && !/--zurueck|--aus/.test(r116[0]))) f.push(`A117 Fall A116: die Probe gegen 35b3a3bd nennt nicht genau EINEN Griff (${JSON.stringify(r116)})`); // prettier-ignore
                 if (landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, [probe(quer, J - 5e5), probe(lin, J - 1e5)].join("\n"), kopf116, []), J).length) f.push("A117 Fall A116: die Probe von der Linie mit Bild belegt den Kopf nicht"); // prettier-ignore
+                // (platz6 A117, Koordinator 23:12) die Tür trug b54f6fa6 aus ihrem Laden, die Linie 9baf13fc: `probeQuer` nennt das Buch,
+                // dieselbe Rechnung trägt danach `von` = Linie, und die Wand nimmt den Kopf; Mutante: die Welt trägt die Linie → still
+                const PQ = WERKBANK_NAMEN.probeQuer;
+                const laden = B("b54f6fa6");
+                const pq = PQ({ [fk]: laden, "cores.manifest.json": B("1") }, { [fk]: lin, "cores.manifest.json": B("2") });
+                if (!(pq.length === 1 && pq[0].d === fk && pq[0].von === laden && pq[0].linie === lin)) f.push(`A117 Fall b54f6fa6: probeQuer nennt das quere Buch nicht (${JSON.stringify(pq)})`); // prettier-ignore
+                if (PQ({ [fk]: lin }, { [fk]: lin }).length || PQ({ neu: B("3") }, { neu: null }).length) f.push("A117 Mutante probeQuer: die Welt auf der Linie (oder ein neues Buch) heißt quer"); // prettier-ignore
+                if (!/nie gegen die Linie|der EINE Griff/.test(landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(laden, J - 5e5), kopf116, []), J).join())) f.push("A117 Fall b54f6fa6: die Probe vom Laden belegt den Kopf an der Wand — von und Linie gehen auseinander"); // prettier-ignore
                 const em = "worlds/garage/entwurf-motorrad.js";
                 const st = (um, lebt) => zeile({ um, autor: "platz5", art: "studio", tuer: 4475, studioCode: { [em]: B("722bcdf7") }, lebt });
                 const kopf110 = [{ d: "vehicle-core.js", blob: B("9a96232a"), art: "heiss", linie: B("add26e1f") }, { d: em, blob: B("722bcdf7"), art: "werk", linie: null }]; // prettier-ignore

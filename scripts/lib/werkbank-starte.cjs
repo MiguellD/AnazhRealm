@@ -5222,6 +5222,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // der Text der Probe je Tausch: die Dateien des Rufers, das Übrige des Kerns vom Kopf der Welt
                     const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
                     const rueckText = (x) => Object.fromEntries(x.dateien.map((d) => [d, traegt(d)]));
+                    // DIE PROBE MISST VON DER LINIE (platz6 A117, `probeQuer`): `von` und die Linie aus EINER Rechnung, hier vor dem ersten
+                    // Griff — trägt die Welt ein Buch der Probe anders als den Kopf ihrer Linie, nimmt die Probe nichts und nennt es
+                    const vonBlob = (d) => { try { return gitBlob(d, traegt(d)); } catch { return null; } }; // prettier-ignore
+                    const quer = WERKBANK_NAMEN.probeQuer(Object.fromEntries(Object.keys(texte).map((d) => [d, vonBlob(d)])), Object.fromEntries(Object.keys(texte).map((d) => [d, gitKennung(`${kopf}:${d}`)]))); // prettier-ignore
+                    if (quer.length) return send({ fehler: `PROBE QUER ZUR LINIE: die Welt trägt ${quer.map((q) => `${q.d} ${String(q.von).slice(0, 8)}`).join(", ")}, die Linie ${String(kopf).slice(0, 8)} ${quer.map((q) => q.linie.slice(0, 8)).join(", ")} — die Probe nahm nichts`, quer, kopf, ms: Date.now() - t0 }); // prettier-ignore
                     const frist = Math.max(5000, TUER_HALT_MS - 5000 - Number(b.rueckMs || 0));
                     // DIE WELT STEHT NUR IM ZUG (Hülle 21; Akt 1050, 7.12.: die Probe von fachwerk mit Bild hielt die Tür 83,7 s, die Welt
                     // stand 64 s am Stück — Fernosts Probe 1051 ohne fachwerk 66,9 s Tür bei 6,3 s Haupt-Faden; ein Folge-Tausch desselben
