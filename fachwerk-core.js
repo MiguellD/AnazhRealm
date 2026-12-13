@@ -12177,14 +12177,11 @@
         }
     }
 
-    // ═══ DER AUFZUG (B24, aufzug-anatomie): eine Kabine, die in einem Schacht aus wenigen Maßen folgt und nach einem geschlossenen
-    //     Fahrplan von Ruhe zu Ruhe fährt. Der DOM-freie Kern des Entwurfs (artifacts/entwurf/aufzug/index.html, Marker KERN · ZUSTAND)
-    //     steht hier WÖRTLICH — `derive` (alle abgeleiteten Maße, dieselbe Quelle baut und prüft) · `evalLehren` (22 Lehren mit Band) ·
-    //     `planFahrt`/`planEval` (7 Segmente ± Ruck, geschlossen ausgewertet) · `AmaxEN` · die sechs Formen (PRESETS) und Kulturen. Eine
-    //     andere Form ist ein anderer Wert, kein neuer Bau. Der Prüfstand des Archivs läuft gegen DIESEN Block
-    //     (worlds/fachwerk/pruef/pruefstand_aufzug.mjs, 76 Prüfungen) und gleicht ihn gegen die Seite ab. Leser: das Labor (worlds/fachwerk).
-    //     Quelle: EN 81-20:2020 Tab. 6 (1000 kg → 2,40 m² Kabinenfläche) · Peters 1995 „Ideal Lift Kinematics“ (t = d/v + v/a + a/j).
-    var AUFZUG = (function () {
+    // AUFZUG-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/aufzug/index.html WORTGLEICH, 22 Namen; geschrieben
+    // von `werkbank entwurf einbau aufzug` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const AUFZUG = (function () {
+        // ─KERN·BEGINN─  (DOM-frei · der Prüfstand pruefstand_aufzug.mjs lädt diesen Block wörtlich)
         // ATMUNGS-Konstanten: EINE Quelle für Geometrie UND Lehre (Gesetz-Fusion — kein Auseinanderlaufen mehr)
         const VENTK={sRows:2,sH:0.005,sCap:2.2,rH:0.006,tuerSpalt:0.005,fanR:0.075,gitN:3,gitH:0.006,gitL:0.078,glasGit:[0.30,0.09]};
         // LICHT-Konstanten: Lumenquellen + Nutzwirkungsgrad je Deckentyp — E ≈ Φ·η/A (ehrliche Näherung, kein Raytracing)
@@ -12398,7 +12395,12 @@
           const v=L.fn(P,D);const lo=L.band[0],hi=L.band[1];const bw=hi-lo;
           let st='pass';if(v<lo-bw*0.18||v>hi+bw*0.18)st='fail';else if(v<lo||v>hi)st='warn';
           return{L,v,st};});}
+        // ─KERN·ENDE─
 
+        // ════════════════════════════════════════════════════════════════════
+        // ZUSTAND
+        // ════════════════════════════════════════════════════════════════════
+        // ─ZUSTAND·BEGINN─  (DOM-frei · vom Prüfstand geladen)
         const CULTURES={   // Kultur = AUSBAU-Preset: schreibt die fünf Ausbau-Wahlen — mehr nicht, alles bleibt einzeln übersteuerbar
           'Edelstahl':{wand:'geschliffen',boden:'feinstein',decke:'spots', spiegel:'band',griff:'edel'},
           'Klassik'  :{wand:'laminat',    boden:'parkett',  decke:'voute', spiegel:'hoch',griff:'brass'},
@@ -12419,40 +12421,105 @@
           'Express':{schachtB:2.30,schachtT:2.40,grube:2.55,kopf:4.70,kabB:1.60,kabT:1.55,kabH:2.40,tuerB:1.10,nennlast:1275,etagen:12,geschossH:3.80,geschw:2.5,beschl:1.1,ruck:1.3,ausgleich:0.50,zuladung:35,kultur:'Edelstahl',panelHex:0xc8ccd2,schachtStil:'beton',aufhaengung:1,schienen:2,ggwLage:'hinten',durchlader:false},
           'Autoaufzug':{schachtB:3.80,schachtT:6.04,grube:1.50,kopf:4.15,kabB:2.60,kabT:5.80,kabH:2.10,tuerB:2.40,nennlast:3000,etagen:4,geschossH:3.00,geschw:0.35,beschl:0.4,ruck:0.4,ausgleich:0.50,zuladung:60,rille:38,aufhaengung:2,schienen:4,ggwLage:'seitlich',durchlader:true,kultur:'Industrie',panelHex:0x9aa4ad,schachtStil:'beton'},
         };
-
-        // Die Form beim Namen: Grundwerte, die Zeile der Form, dann die Kultur ihres Ausbaus (applyKultur des Entwurfs).
-        function form(name) {
-            if (!PRESETS[name]) throw new Error("fachwerk AUFZUG.form: keine Form " + name);
-            var p = Object.assign({}, P, PRESETS[name]);
-            return Object.assign(p, CULTURES[p.kultur]);
+        // ─ZUSTAND·ENDE─
+        const PARAMS=[
+          {id:'schachtB',lab:'Schachtbreite',min:1.2,max:4.2,step:.01,grp:'SCHACHT',law:'Kabine + Schienen + Fangrahmen müssen quer hinein'},
+          {id:'schachtT',lab:'Schachttiefe',min:1.2,max:7.5,step:.01,grp:'SCHACHT',law:'vorn Türtaschen · hinten Gegengewicht + Spiel'},
+          {id:'grube',lab:'Grubentiefe',min:0.4,max:3.0,step:.05,grp:'SCHACHT',law:'Puffer + Schutzraum unter der tiefsten Stellung'},
+          {id:'kopf',lab:'Schachtkopf',min:2.2,max:5.6,step:.05,grp:'SCHACHT',law:'Überfahrt + Schutzraum über der höchsten Stellung'},
+          {id:'kabB',lab:'Kabinenbreite',min:0.8,max:3.0,step:.01,grp:'KABINE',law:'Fangrahmen-Breite = B + 0,07 → Schienenlage'},
+          {id:'kabT',lab:'Kabinentiefe',min:0.9,max:6.2,step:.01,grp:'KABINE',law:'Front an der Türlinie · Tiefe frisst GGW-Raum'},
+          {id:'kabH',lab:'Kabinenhöhe',min:2.0,max:2.6,step:.01,grp:'KABINE',law:'lichte Höhe ≥ 2,0 m (EN 81-20) · Türhöhe folgt'},
+          {id:'tuerB',lab:'Türbreite',min:0.7,max:2.6,step:.01,grp:'KABINE',law:'zentralöffnend: 2 Blätter à B/2 in Türtaschen'},
+          {id:'handlaufH',lab:'Handlaufhöhe',min:0.78,max:1.12,step:.005,grp:'KABINE',law:'EN 81-70: 0,90 m ± 25 mm — die Hand findet ihn blind'},
+          {id:'nennlast',lab:'Nennlast Q',min:180,max:4000,step:5,grp:'ANLAGE',law:'Q → Norm-Maximalfläche, Seilzahl, Gegengewicht'},
+          {id:'etagen',lab:'Etagen',min:2,max:12,step:1,grp:'ANLAGE',law:'Haltestellen · Förderhöhe = (n−1)·Geschoss'},
+          {id:'geschossH',lab:'Geschosshöhe',min:2.4,max:4.5,step:.05,grp:'ANLAGE',law:'OKFF → OKFF · bestimmt das Portal-Raster'},
+          {id:'geschw',lab:'Nenngeschwindigkeit',min:0.15,max:4.0,step:.05,grp:'DYNAMIK · FAHRKOMFORT',law:'v → Puffer, Grube und Kopf wachsen mit'},
+          {id:'beschl',lab:'Beschleunigung',min:0.3,max:1.5,step:.05,grp:'DYNAMIK · FAHRKOMFORT',dyn:true,law:'a ≈ 0,5–1,2 m/s² · mehr = sportlich, unbequem'},
+          {id:'ruck',lab:'Ruck (da/dt)',min:0.2,max:2.5,step:.05,grp:'DYNAMIK · FAHRKOMFORT',dyn:true,law:'DER Komfortparameter: klein = butterweich'},
+          {id:'ausgleich',lab:'Ausgleich q',min:0.35,max:0.60,step:.01,grp:'DYNAMIK · FAHRKOMFORT',law:'GGW = Kabine + q·Q · q≈0,5 halbiert die Antriebsarbeit'},
+          {id:'seilRate',lab:'Seil-Steifigkeit',min:40,max:170,step:1,grp:'DYNAMIK · FAHRKOMFORT',dyn:true,law:'weicher = mehr Absacken beim Zustieg, mehr Nachwippen'},
+          {id:'daempfung',lab:'Dämpfung',min:4,max:24,step:.5,grp:'DYNAMIK · FAHRKOMFORT',dyn:true,law:'ζ = c/2√k · höher = kein Nachwippen beim Halt'},
+          {id:'zuladung',lab:'Zuladung',min:0,max:120,step:5,grp:'DYNAMIK · FAHRKOMFORT',dyn:true,law:'% von Q → Seildehnung, Traktion · >100 % = Überlast'},
+          {id:'rille',lab:'Keilrillenwinkel γ',min:32,max:45,step:1,grp:'DYNAMIK · FAHRKOMFORT',dyn:true,law:'µ_eff = µ₀/sin(γ/2): enger = mehr Traktion, mehr Seilverschleiß'},
+          {id:'aufhaengung',lab:'Aufhängung 1:1 / 2:1',min:1,max:2,step:1,grp:'AUFHÄNGUNG · FÜHRUNG',law:'2:1: Flaschenrollen an Kabine & GGW — halbe Seilkraft, doppelte Scheibendrehzahl'},
+          {id:'schienen',lab:'Führungsschienen',min:2,max:4,step:2,grp:'AUFHÄNGUNG · FÜHRUNG',law:'4 Schienen tragen das Auffahr-Kippmoment → Lehre EXZENTRIZITÄT'},
+        ];
+        // AUSBAU — die Wahlen der Ausstattung (die Seite baut ihre Knöpfe daraus, PARAMETER ihre Bereiche)
+        const AUSBAU=[
+          ['wand','WAND — PANEELE',[['geschliffen','Geschliffen'],['leinen','Leinen'],['pulver','Pulver'],['laminat','Laminat'],['glas','Glas']]],
+          ['boden','BODEN',[['feinstein','Feinstein'],['parkett','Parkett'],['stein','Stein'],['riffel','Riffel'],['gummi','Gummi']]],
+          ['decke','DECKE — LICHT',[['spots','Spots'],['voute','Voute'],['linie','Lichtlinie'],['raster','Raster'],['licht','Lichtdecke'],['himmel','Himmel']]],
+          ['spiegel','SPIEGEL',[['kein','Kein'],['band','Band'],['halb','Halb'],['ganz','Ganz']]],
+          ['tragmittel','TRAGMITTEL — AUFHÄNGUNG',[['stahl','Stahlseil'],['riemen','Flachriemen'],['aramid','Aramid']]],
+        ];
+        // PARAMETER — Name, Bereich mit Quelle (das Gesetz des Reglers), Wert der Szene; die Wahlen tragen ihre Liste als Bereich
+        const PARAMETER=[
+          ...PARAMS.map(q=>({name:q.id,wert:P[q.id],bereich:[q.min,q.max],quelle:q.law,haengt:q.grp})),
+          ...AUSBAU.map(([id,lab,w])=>({name:id,wert:P[id],bereich:w.map(x=>x[0]),quelle:lab,haengt:'AUSBAU'})),
+          {name:'griff',wert:P.griff,bereich:['edel','brass','steel'],quelle:'Handlauf-Werkstoff der Kultur',haengt:'AUSBAU'},
+          {name:'kultur',wert:P.kultur,bereich:Object.keys(CULTURES),quelle:'Kultur = Preset der fünf Ausbau-Wahlen',haengt:'AUSBAU'},
+          {name:'ggwLage',wert:P.ggwLage,bereich:['hinten','seitlich'],quelle:'Gegengewicht hinter oder neben der Kabine (Lehre luft)',haengt:'AUFHÄNGUNG · FÜHRUNG'},
+          {name:'durchlader',wert:P.durchlader,bereich:[false,true],quelle:'Portale vorn und hinten: die Rückwand des Schachts wird Türwand',haengt:'SCHACHT'},
+          {name:'schachtStil',wert:P.schachtStil,bereich:['beton','glas'],quelle:'Werkstoff der Schachtwände (Panorama: Glas)',haengt:'SCHACHT'},
+          {name:'panelHex',wert:P.panelHex,bereich:[0,0xffffff],quelle:'Farbe der Tableau-Paneele (sRGB)',haengt:'KABINE'},
+        ];
+        // BUILD — die Gestalt des Schachtturms in Schichten vom Gerüst zur Haut: grube · schacht (Wände) · front (Türwand um die Portale, beim
+        // Durchlader auch hinten) · lobby (Platte, Rückwand) · stele (Ruftableau) · zarge (Zargen, Sturz, Schwelle). Je Schicht ein Float64Array
+        // von Quadern [cx,cy,cz, hx,hy,hz] (Mitte, halbe Kanten in m) — die Seite zeichnet aus genau diesen Zahlen (Bq). Unter naehe 0,3 fallen
+        // Stelen und Zargen: aus der Ferne liest sich das Portal als Lücke im Band der Frontwand.
+        function build(p,naehe=1){const D=derive(p),wt=0.14,sb=p.schachtB,st=p.schachtT,Ht=D.Ht,gb=p.grube,tE=D.tEff,tH=D.tH,n=p.etagen;
+          const S={grube:[],schacht:[],front:[],lobby:[],stele:[],zarge:[]},q=(a,...v)=>{a.push(...v);};
+          q(S.grube,0,-gb-0.10,0,sb/2+wt+0.02,0.10,st/2+wt+0.02);                                    // Grubenboden
+          const cy=(Ht-gb)/2,hy=(Ht+gb)/2;
+          q(S.schacht,-(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);q(S.schacht,(sb/2+wt/2),cy,0,wt/2,hy,st/2+wt);  // Wand links · rechts
+          if(!D.durch)q(S.schacht,0,cy,-(st/2+wt/2),sb/2,hy,wt/2);                                     // Wand hinten (geschlossen)
+          const zF=st/2+wt/2,ws=sb/2-(tE/2+0.10);
+          for(const s of(D.durch?[1,-1]:[1])){const f=(cx,cy2,hw,hh)=>q(S.front,cx,cy2,s*zF,hw,hh,wt/2);
+            f(0,(-gb)/2,sb/2,gb/2);                                                                    // unter EG
+            for(let i=0;i<n;i++){const y=D.floors[i],yA=y+tH+0.10,yB=(i<n-1)?D.floors[i+1]:Ht;
+              if(yB-yA>0.02)f(0,(yA+yB)/2,sb/2,(yB-yA)/2);                                            // Band über dem Portal
+              if(ws>0.02){f(-(tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);f((tE/2+0.10+ws/2),y+(tH+0.10)/2,ws/2,(tH+0.10)/2);}}}
+          for(let i=0;i<n;i++){const y=D.floors[i],wh=(i<n-1)?(p.geschossH-0.10)/2:1.35;
+            q(S.lobby,0,y-0.09,st/2+wt+1.30,sb/2+1.5,0.09,1.30);q(S.lobby,0,y+wh,st/2+wt+2.64,sb/2+1.5,wh,0.04);  // Platte · Rückwand
+            if(naehe>=0.3)q(S.stele,tE/2+0.55,y+0.55,st/2+wt+0.30,0.05,0.55,0.05);
+            if(naehe>=0.3)for(const sd of(D.durch?[1,-1]:[1])){const zf=sd*(st/2+0.02);
+              q(S.zarge,-(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06);q(S.zarge,(tE/2+0.05),y+tH/2+0.05,zf,0.05,tH/2+0.05,0.06);
+              q(S.zarge,0,y+tH+0.05,zf,tE/2+0.10,0.05,0.06);q(S.zarge,0,y-0.012,sd*(st/2-0.02),tE/2+0.15,0.012,0.09);}}
+          const G={};for(const k in S)G[k]=new Float64Array(S[k]);return G;}
+        // LEHREN — je Lehre Name, Soll (das Band), Ist, ok (pass), Stufe (pass · warn · fail)
+        function lehren(p){return evalLehren(p).map(({L,v,st})=>({name:L.id,soll:L.band,ist:v,ok:st==='pass',stufe:st}));}
+        // DIE FORM BEIM NAMEN (der Leser der Welt, fachwerk aufzugForm): Grundwerte, die Zeile der Form, dann die Kultur ihres Ausbaus (applyKultur)
+        function form(name){
+          if(!PRESETS[name])throw new Error("fachwerk AUFZUG.form: keine Form "+name);
+          const p=Object.assign({},P,PRESETS[name]);
+          return Object.assign(p,CULTURES[p.kultur]);
         }
-        // DER NERV (Ratsche): wo die Kabine eine Fahrt SETZT, prüft er den Plan, den das Bild ohnehin rechnet — O(1), 7 Segmente. Jede
+        // DER NERV DER FAHRT (Ratsche): wo die Kabine eine Fahrt SETZT, prüft er den Plan, den das Bild ohnehin rechnet — O(1), 7 Segmente. Jede
         // Fahrt endet in Ruhe bündig an der Schwelle (Peters 1995: Ruhe zu Ruhe; Soll ≤ 5 mm, EN 81-20 5.12.1.1.1 Haltegenauigkeit ± 10 mm)
         // und die Tür bleibt in der Fahrt zu (abschluss.md Befund 3). Still (null) bis zum Bruch, dann der Satz für `_bruchMelden`.
-        function fahrtHaelt(pl, y1, tuer01) {
-            var e = planEval(pl, pl.T),
-                dy = Math.abs(e.y - y1);
-            if (!(dy <= 0.005) || !(Math.abs(e.v) <= 1e-6))
-                return "aufzug: die Fahrt endet nicht bündig in Ruhe — Schwelle " + y1 + " m, Ende " + e.y + " m (|Δ| " + dy + " > 0,005), v " + e.v + " m/s · Täter fachwerk-core.js AUFZUG.planFahrt";
-            if (tuer01 > 0) return "aufzug: die Tür steht in der Fahrt " + tuer01 + " offen (Soll 0) · Täter der Leser, der die Tür in der Fahrt öffnet";
-            return null;
+        function fahrtHaelt(pl,y1,tuer01){
+          const e=planEval(pl,pl.T),dy=Math.abs(e.y-y1);
+          if(!(dy<=0.005)||!(Math.abs(e.v)<=1e-6))
+            return "aufzug: die Fahrt endet nicht bündig in Ruhe — Schwelle "+y1+" m, Ende "+e.y+" m (|Δ| "+dy+" > 0,005), v "+e.v+" m/s · Täter fachwerk-core.js AUFZUG.planFahrt";
+          if(tuer01>0)return "aufzug: die Tür steht in der Fahrt "+tuer01+" offen (Soll 0) · Täter der Leser, der die Tür in der Fahrt öffnet";
+          return null;
         }
-        // DER NERV DER MASCHINE (Ratsche): wo `aufzugTeile` Treibscheibe und Gegengewicht SETZT, prüft er die Werte, die `derive`
-        // ohnehin rechnet — O(1). EN 81-20:2014 5.5.2.2.1: Treibscheibe D/d ≥ 40 für Stahlseile (Aramid 25, Riemen D ≥ minD);
-        // Gegengewicht = Kabine + q·Q mit q 0,40–0,50 (Janovský 1999, Elevator Mechanical Design: Ausgleich 40–50 % der Nennlast).
-        function maschineHaelt(D, P) {
-            var t = D.trag,
-                Dd = (2 * t.rTreib) / t.d,
-                K = TRAGK[t.art];
-            if (t.art === "riemen" ? !(2 * t.rTreib >= t.minD - 1e-9) : !(Dd >= K.minRatio - 1e-9))
-                return "aufzug: die Treibscheibe ist zu klein — D " + (2 * t.rTreib).toFixed(3) + " m, D/d " + Dd.toFixed(1) + " (Soll ≥ " + (K.minRatio || "minD " + t.minD) + ", EN 81-20 5.5.2.2.1) · Täter fachwerk-core.js AUFZUG.derive rTreib";
-            var q = (D.mGgw - D.mKab) / P.nennlast;
-            if (!(q >= 0.35 - 1e-6 && q <= 0.6 + 1e-6)) return "aufzug: das Gegengewicht gleicht " + (q * 100).toFixed(0) + " % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
-            return null;
+        // DER NERV DER MASCHINE (Ratsche): wo `aufzugTeile` Treibscheibe und Gegengewicht SETZT, prüft er die Werte, die `derive` ohnehin
+        // rechnet — O(1). EN 81-20:2014 5.5.2.2.1: Treibscheibe D/d ≥ 40 für Stahlseile (Aramid 25, Riemen D ≥ minD); Gegengewicht =
+        // Kabine + q·Q mit q 0,40–0,50 (Janovský 1999, Elevator Mechanical Design: Ausgleich 40–50 % der Nennlast).
+        function maschineHaelt(D,P){
+          const t=D.trag,Dd=(2*t.rTreib)/t.d,K=TRAGK[t.art];
+          if(t.art==="riemen"?!(2*t.rTreib>=t.minD-1e-9):!(Dd>=K.minRatio-1e-9))
+            return "aufzug: die Treibscheibe ist zu klein — D "+(2*t.rTreib).toFixed(3)+" m, D/d "+Dd.toFixed(1)+" (Soll ≥ "+(K.minRatio||"minD "+t.minD)+", EN 81-20 5.5.2.2.1) · Täter fachwerk-core.js AUFZUG.derive rTreib";
+          const q=(D.mGgw-D.mKab)/P.nennlast;
+          if(!(q>=0.35-1e-6&&q<=0.6+1e-6))return "aufzug: das Gegengewicht gleicht "+(q*100).toFixed(0)+" % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
+          return null;
         }
-        return Object.freeze({ AmaxEN: AmaxEN, derive: derive, evalLehren: evalLehren, LEHREN: LEHREN, folgeSchritt: folgeSchritt, VENTK: VENTK, CULTURES: CULTURES, P: P, PRESETS: PRESETS, planFahrt: planFahrt, planEval: planEval, form: form, fahrtHaelt: fahrtHaelt, maschineHaelt: maschineHaelt });
+        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, PARAMETER, build, lehren, form, fahrtHaelt, maschineHaelt };
     })();
-
+    // AUFZUG-ENDE
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle
     //     mit dem Wickel-Halbmesser r (Bauch der Trommel + Halbmesser des Seils). Der Zustand ist der Kurbelwinkel φ (rad,
     //     0 = das Seil ganz abgewickelt, der Eimer taucht `eintauch` unter den Spiegel); der Hub des Eimers IST r·φ, begrenzt
@@ -20143,7 +20210,7 @@
         // DIE AUSSTATTUNG (Feuerstelle · Marktstand · Brunnen) — das Labor-Dorf baut seine Brunnen und Stände hierüber
         AUSSTATTUNG: AUSSTATTUNG,
         // brunnen-haspel — die einfache Maschine: Welle mit Kurbel (Hub = r·φ, Kraft = Last · r ÷ Arm); der Wirt dreht sie
-        AUFZUG: AUFZUG, // der Aufzug (B24): derive · evalLehren · planFahrt · planEval · form · fahrtHaelt (Leser: das Labor worlds/fachwerk, der Prüfstand)
+        AUFZUG, // der Aufzug (B24): derive · evalLehren · planFahrt · planEval · form · fahrtHaelt (Leser: das Labor worlds/fachwerk, der Prüfstand)
         HASPEL: HASPEL,
         haspelMass: haspelMass,
         haspelLage: haspelLage,

@@ -1,5 +1,11 @@
 {
   "entwurf": "aufzug",
+  "einbau": {
+    "kern": "fachwerk-core.js",
+    "name": "AUFZUG",
+    "studio": "worlds/fachwerk",
+    "vor": "// ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL"
+  },
   "parameter": {
     "gattung": {
       "art": "welt",
