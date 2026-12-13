@@ -217,12 +217,13 @@ function frame(now) {
             display.render(renderer, null);
         } catch (err) {
             showFallback("Strom-Welt: Render-Fehler — " + (err && err.message));
+            renderer.setAnimationLoop(null);
             renderer = null;
         }
     }
-    requestAnimationFrame(frame);
 }
-if (renderer && fluid && display) requestAnimationFrame(frame);
+// der Takt am Renderer (nie ein eigenes requestAnimationFrame): der Modul-Lauf der Hülle (A120) hält den alten Takt mit seiner Bühne an
+if (renderer && fluid && display) renderer.setAnimationLoop(frame);
 
 // --- W12 Phase 2 — DSL-Brücke: die Heimat-Welt reicht Befehle herein. ---
 // three-fluid-fx kennt AnazhRealm nicht; die Übersetzung von DSL-Wörtern in

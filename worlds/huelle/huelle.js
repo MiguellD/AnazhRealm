@@ -2162,10 +2162,22 @@
     // zieht als GANZES um — sein Text läuft neu, die Seite erklärt sich neu (`bruecke` · `studio` · `buehne`), und erst wenn das
     // Neue steht, fällt das Alte: seine Bühne (Renderer, Leinwand, Takt) und die Hörer, die sein Laden legte. Wirft der Lauf oder
     // erklärt sich nichts, fällt das Neue und das Alte bleibt — N von N oder 0 von N (Gray 1978, Zwei-Phasen-Commit; Vite HMR:
-    // `dispose` der alten Fassung, sonst volles Laden). Bis hier lud jede dieser Seiten kalt neu, 7 von 15 worlds-Büchern der Studios.
+    // `dispose` der alten Fassung, sonst volles Laden). Bis hier lud jede dieser Seiten kalt neu, 7 von 15 worlds-Büchern der Studios;
+    // die Module (fluid.js, kadaver.js) folgen als Modul-Lauf per import() (A120: 13/15 → 15/15, Tausch 85 ms statt 1304 ms Laden).
     // Der Prüfstein: nach dem Lauf steht die Seite wie kalt geladen — so viele Leinwände, Regler und Knöpfe wie kalt, dieselbe Stunde.
     var seitenLauf = null; // { neu: [Bühnen], hoerer: [[ziel, typ, fn, opt]], erklaert: n } — nur während eines Umzugs
     var hoererJe = new Map(); // Pfad des Skripts → die Hörer, die sein Laden (oder sein letzter Lauf) legte
+    function modulImStapel() {
+        if (!doc) return null;
+        var mods = doc.querySelectorAll('script[type="module"][src]');
+        if (!mods.length) return null;
+        var st = String(new Error().stack || "");
+        for (var m of mods) {
+            var p = new URL(m.src, wurzel.location.href).pathname;
+            if (st.indexOf(p) >= 0) return p;
+        }
+        return null;
+    }
     (function () {
         var ET = wurzel.EventTarget && wurzel.EventTarget.prototype;
         if (!ET || ET.addEventListener.__seitenLauf) return;
@@ -2173,10 +2185,9 @@
         var neuAdd = function (typ, fn, o) {
             var L = seitenLauf ? seitenLauf.hoerer : null;
             var cs = !L && doc.currentScript;
-            if (cs && cs.src) {
-                var k = new URL(cs.src, wurzel.location.href).pathname;
-                L = hoererJe.get(k) || (hoererJe.set(k, []), hoererJe.get(k));
-            }
+            // ein Modul hat kein `currentScript`: sein Hörer trägt den Pfad im Stapel (Rahmen `…/fluid.js?tausch=3:104`)
+            var k = cs && cs.src ? new URL(cs.src, wurzel.location.href).pathname : !L && !cs ? modulImStapel() : null;
+            if (k) L = hoererJe.get(k) || (hoererJe.set(k, []), hoererJe.get(k));
             if (L) L.push([this, typ, fn, o]);
             return add.call(this, typ, fn, o);
         };
@@ -2214,8 +2225,8 @@
                 /* das Ziel ist fort */
             }
     }
-    function buehneWeg(B) {
-        if (!B || !B.eigen) return;
+    function buehneWeg(B, auchFremd) {
+        if (!B || (!B.eigen && !auchFremd)) return;
         buehnen.delete(B);
         try {
             B.renderer.setAnimationLoop(null);
@@ -2444,7 +2455,15 @@
                     }
                     if (!drin || !heiss.some((x) => x.datei === d)) kalt.push({ datei: d, grund: "eine Datei des Kerns " + zeile.id + ", nach der keine Datei der Seite ihren Namensraum schließt" }); // prettier-ignore
                 } else if (!sk) kalt.push({ datei: d, grund: /\.html$/.test(d) ? "das Dokument der Seite" : /\.css$/.test(d) ? "ein Blatt der Seite" : "kein Skript dieser Seite (die Seite las es beim Laden)" }); // prettier-ignore
-                else if (sk.type === "module") kalt.push({ datei: d, grund: "ein Modul (import) — es bindet beim Laden" });
+                else if (sk.type === "module") {
+                    // DER MODUL-LAUF (A120): ein Modul der Seite läuft neu per `import()` unter seiner Tausch-Adresse (Vite HMR: `?t=`) — eine
+                    // frische Instanz, seine Importe bleiben EINE Instanz je Adresse (three, die Kerne); baut es die Seite (studio · bruecke ·
+                    // buehne), beginnt es auf dem kalten Leib, sonst (ein Zusatz wie kadaver.js) bleibt der Leib, und die Namen, die es ans
+                    // Fenster legt, sind seine Ankunft
+                    var mt = (await lies(d)).text, mn = [], mre = /\bwindow\.([A-Za-z_$][\w$]*)\s*=(?!=)/g, mm; // prettier-ignore
+                    while ((mm = mre.exec(mt))) if (mn.indexOf(mm[1]) < 0) mn.push(mm[1]);
+                    heiss.push({ datei: d, el: sk, adresse: (await lies(d)).adresse, ns: null, seite: true, modul: true, baut: /AnazhHuelle\.(studio|bruecke|buehne)\s*\(/.test(mt), namen: mn }); // prettier-ignore
+                }
                 else if (sk.src === HIER) kalt.push({ datei: d, grund: "die Hülle selbst — sie trägt die Brücke der Seite" });
                 else if (/^stamm\//.test(d)) {
                     // DER STAMM AN DER BÜHNE DER WELT (takt 32, worlds/bild): zeichnet eine Bühne mit dem Renderer der Welt (jede),
@@ -2528,14 +2547,17 @@
             return aus2;
         };
         // der Lauf zählt, was der neue Text erklärt (Bühnen, Hörer, `bruecke` · `studio` · `buehne`); `lassFallen` nimmt das Neue zurück
-        var eigeneVorher = Array.from(buehnen).filter((b) => b.eigen).length;
+        // gezählt: jede Bühne der Seite außer der des Stamms — ein Modul bringt seinen Renderer (fluid), seine Bühne ist nicht `eigen`
+        var leinwandDerSeite = (b) => b.eigen || !b.wirt;
+        var eigeneVorher = Array.from(buehnen).filter(leinwandDerSeite).length;
         var alteSeite = wurzel.AnazhHuelle && wurzel.AnazhHuelle.buehneDerSeite;
         var lauf = { neu: [], hoerer: [], erklaert: 0, leib: null };
         var lassFallen = function () {
             seitenLauf = null;
             leibZurueck(lauf.leib);
             for (var xh of heiss) hoererWeg(xh.hoerer);
-            lauf.neu.forEach(buehneWeg);
+            lauf.neu.forEach((b) => buehneWeg(b, lauf.modul));
+            for (var na of lauf.namenAlt || []) wurzel[na[0]] = na[1];
             if (lauf.neu.length && wurzel.AnazhHuelle) wurzel.AnazhHuelle.buehneDerSeite = alteSeite;
         };
         try {
@@ -2547,6 +2569,18 @@
                     var e0 = lauf.erklaert;
                     xk.plan = await klassischPlan({ text: texte.get(xk.datei).text, url: xk.adresse, namen: xk.klassisch, laden: skriptBlob, leser: seitenTexte, ganz: !!xk.seite }); // prettier-ignore
                     xk.erklaert = lauf.erklaert - e0;
+                    seitenLauf = null;
+                } else if (xk.modul) {
+                    if (xk.baut && !lauf.leib) lauf.leib = leibKalt();
+                    lauf.modul = true;
+                    xk.namenAlt = xk.namen.map((n) => [n, wurzel[n]]);
+                    lauf.namenAlt = (lauf.namenAlt || []).concat(xk.namenAlt);
+                    seitenLauf = lauf;
+                    lauf.hoerer = xk.hoerer = [];
+                    var e1 = lauf.erklaert;
+                    await import(xk.adresse);
+                    xk.erklaert = lauf.erklaert - e1;
+                    xk.namenNeu = xk.namenAlt.filter((p) => wurzel[p[0]] !== p[1]).length;
                     seitenLauf = null;
                 }
         } catch (e) {
@@ -2569,7 +2603,8 @@
         wurzel.addEventListener("error", fang);
         try {
             for (var x of heiss)
-                if (x.plan) klassischAnnehmen(x.plan);
+                if (x.modul) continue;
+                else if (x.plan) klassischAnnehmen(x.plan);
                 else await new Promise(function (ja) {
                     var el = doc.createElement("script");
                     el.src = x.adresse;
@@ -2585,7 +2620,9 @@
         }
         heiss.forEach(function (x, i) {
             if (fehler.length) return;
-            if (x.seite) {
+            if (x.modul) {
+                if (!x.erklaert && !x.namenNeu) fehler.push(x.datei + ": das Modul erklärte sich im Lauf nicht und legte keinen Namen neu (" + x.namen.slice(0, 4).join(", ") + ") — nicht angekommen"); // prettier-ignore
+            } else if (x.seite) {
                 if (!x.erklaert) fehler.push(x.datei + ": die Seite erklärte sich im Lauf nicht (bruecke · studio · buehne) — nicht angekommen"); // prettier-ignore
             } else if (!wurzel[x.ns] || wurzel[x.ns] === alt[i]) fehler.push(x.datei + ": " + x.ns + " steht nicht neu — nicht angekommen");
         });
@@ -2598,14 +2635,18 @@
         }
         // das Neue steht: das Alte fällt — die Bühnen, die das neue Laden ersetzte, und die Hörer, die das alte Laden legte
         if (lauf.neu.some((b) => b.eigen)) for (var Bo of Array.from(buehnen)) if (Bo.eigen && lauf.neu.indexOf(Bo) < 0) buehneWeg(Bo);
+        // ein Modul bringt seinen Renderer mit (fluid: `buehne: { renderer }`): die alte fremde Bühne seines Laufs fällt samt Takt
+        // (`setAnimationLoop`) und Leinwand — nie die Bühne des Stamms (`wirt`), nie eine, deren Renderer das Neue trägt
+        var neuR = lauf.neu.map((b) => b.renderer);
+        if (lauf.modul && lauf.neu.some((b) => !b.eigen)) for (var Bf of Array.from(buehnen)) if (!Bf.eigen && !Bf.wirt && lauf.neu.indexOf(Bf) < 0 && neuR.indexOf(Bf.renderer) < 0) buehneWeg(Bf, true); // prettier-ignore
         for (var xs of heiss)
-            if (xs.plan && xs.el && xs.el.src) {
+            if ((xs.plan || xs.modul) && xs.el && xs.el.src) {
                 var kp = new URL(xs.el.src, wurzel.location.href).pathname;
                 hoererWeg(hoererJe.get(kp));
                 hoererJe.set(kp, xs.hoerer);
             }
         faeden = faeden.filter((b) => buehnen.has(b));
-        var leinwand = seiteEineLeinwand(eigeneVorher, Array.from(buehnen).filter((b) => b.eigen).length, heiss.map((x) => x.datei).join(", ")); // prettier-ignore
+        var leinwand = seiteEineLeinwand(eigeneVorher, Array.from(buehnen).filter(leinwandDerSeite).length, heiss.map((x) => x.datei).join(", ")); // prettier-ignore
         if (leinwand) console.error(leinwand);
         schritt("laden");
         var getauscht = stammGetauscht.concat(heiss.map((x) => ({ datei: x.datei, ns: x.ns }))).concat(nurFaden.map((x) => ({ datei: x, ns: null }))); // prettier-ignore
