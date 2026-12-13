@@ -396,7 +396,10 @@ function bodenAb(stufen) {
     return ab;
 }
 const ENTWURF_HAKEN_DA = `if(!window.THREE||!THREE.WebGLRenderer||!window.__azHaken)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden/die Maske greifen nur dort");`; // prettier-ignore
-const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()},N=${rahmenNah.toString()},bodenAb=${bodenAb.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;if(!p)return true}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const B=__azBoden(sc,werk),kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh&&!B.has(o)&&!__azWerkAus(o,werk))kb.union(bx.setFromObject(o))});if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=N(R(e,c.fov,c.aspect,0.9,c.near),e);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
+// DAS WERK DER SEITE (`__azWerkAus`, `__azBoden`): Rahmen UND Maske lesen es — die Maske jeder Art trägt es, auch WebGPU ohne Rahmen
+// (platz5 A102: ohne es warf der Haken der Maske an der WebGPU-Seite „__azBoden is not defined“, Kopf des Streifens 0,0 statt 65,90)
+const ENTWURF_WERK = `const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),bodenAb=${bodenAb.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;if(!p)return true}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B};`; // prettier-ignore
+const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}const v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()},N=${rahmenNah.toString()};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const B=__azBoden(sc,werk),kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh&&!B.has(o)&&!__azWerkAus(o,werk))kb.union(bx.setFromObject(o))});if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=N(R(e,c.fov,c.aspect,0.9,c.near),e);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
 // `kamera` „x,y,z>tx,ty,tz[,fov]“ und `ohneBoden`: jedes Bild der Seite geht durch THREE.WebGLRenderer.render — dort stellt der Griff
 // die Kamera (Lage, Ziel, Öffnung) und blendet jedes GridHelper-Raster aus; ohne globales THREE meldet die Seite den Fehler, kein stilles Bild
 function entwurfKamera(k) {
@@ -415,14 +418,16 @@ function entwurfRender(ohneBoden, kamera) {
 // DER HAKEN AM RENDERER (A71): three r128 legt `render` je Renderer an (nicht am Prototyp) — der Haken am Prototyp griff dort nie, die
 // Maske des Aufzugs blieb das Bild der Seite (Kopf des Streifens 7,7 statt 65,90). Vor dem ersten Skript der Seite fängt `ENTWURF_FANG`
 // den Bau von THREE.WebGLRenderer (auch den UMD-Bau `THREE = {}`, dann `THREE.WebGLRenderer = …`) und hüllt `render` JEDES Renderers in
-// die Kette `window.__azHaken` (je Glied `function(weiter, szene, kamera)`), die die Sicht beim Laden füllt
-const ENTWURF_FANG = `<script>(()=>{const H=window.__azHaken=[];const wickle=(C)=>{if(typeof C!=="function"||C.__az)return C;const W=function(...a){const r=new C(...a),r0=r.render,de=r.domElement;if(de&&de.dataset){for(const x of document.querySelectorAll("canvas[data-az]"))delete x.dataset.az;de.dataset.az=1;if(window.__azLeinwand)window.__azLeinwand()}r.render=function(sc,c){let i=0;const weiter=(s,k)=>(i<H.length?H[i++].call(this,weiter,s,k):r0.call(this,s,k));return weiter(sc,c)};return r};W.prototype=C.prototype;Object.setPrototypeOf(W,C);W.__az=1;return W};const fange=(T)=>{if(!T||typeof T!=="object")return;let C=T.WebGLRenderer;if(C){try{T.WebGLRenderer=wickle(C)}catch(e){}return}Object.defineProperty(T,"WebGLRenderer",{configurable:true,enumerable:true,get(){return C},set(v){C=wickle(v)}})};if(window.THREE)return fange(window.THREE);let T0;Object.defineProperty(window,"THREE",{configurable:true,enumerable:true,get(){return T0},set(v){T0=v;fange(v)}})})();</script>`; // prettier-ignore
+// die Kette `window.__azHaken` (je Glied `function(weiter, szene, kamera)`), die die Sicht beim Laden füllt. Nur das ÄUSSERE Bild einer
+// Szene geht durch die Kette: WebGPU zeichnet die Schatten eines Spots IN ihrem Bild durch `render(szene, schatten.camera)` — eine
+// perspektivische Kamera, die sonst als „letztes Bild“ die Maske aus dem Licht zeichnete (platz5 A102: Deckung 38,5 % statt > 50 %)
+const ENTWURF_FANG = `<script>(()=>{const H=window.__azHaken=[];const F=window.__azFehler=[],fw=(e)=>{const m=String((e&&(e.reason||e.error||e).message)||(e&&e.reason)||e);if(F.length<3)F.push(m.slice(0,200))};addEventListener("error",fw);addEventListener("unhandledrejection",fw);const wickle=(C)=>{if(typeof C!=="function"||C.__az)return C;const W=function(...a){const r=new C(...a),r0=r.render,de=r.domElement;if(de&&de.dataset){for(const x of document.querySelectorAll("canvas[data-az]"))delete x.dataset.az;de.dataset.az=1;if(window.__azLeinwand)window.__azLeinwand()}let tief=0;r.render=function(sc,c){window.__azBilder=(window.__azBilder||0)+1;const sz=!!(sc&&sc.isScene);if(sz&&tief)return r0.call(this,sc,c);if(sz&&c&&c.isPerspectiveCamera)window.__azLetzt=()=>r.render(sc,c);let i=0;const weiter=(s,k)=>(i<H.length?H[i++].call(this,weiter,s,k):r0.call(this,s,k));if(sz)tief++;try{return weiter(sc,c)}finally{if(sz)tief--}};return r};W.prototype=C.prototype;Object.setPrototypeOf(W,C);W.__az=1;return W};const fange=(T)=>{if(!T||typeof T!=="object")return;let C=T.WebGLRenderer;if(C){try{T.WebGLRenderer=wickle(C)}catch(e){}return}Object.defineProperty(T,"WebGLRenderer",{configurable:true,enumerable:true,get(){return C},set(v){C=wickle(v)}})};if(window.THREE)return fange(window.THREE);let T0;Object.defineProperty(window,"THREE",{configurable:true,enumerable:true,get(){return T0},set(v){T0=v;fange(v)}})})();</script>`; // prettier-ignore
 // DIE BÜHNE AUS DER LEBENDEN SEITE (A71; Hartley & Zisserman 2004: P = K[R|t], 11 Freiheitsgrade — verglichen wird nur mit der Kamera,
 // die das Bild nahm; Friedman & Jones 2015 Cryptomatte: die Maske kommt vom Renderer, nie aus der Schwelle des Fotos): `maske` zeichnet
 // jedes Bild der Seite weiß auf schwarz — nur das Werk (`userData.werk`, sonst jedes Netz ohne Boden, Himmel, Raster, Schild) — und legt
 // die Kamera NACH dem Bild (fitCam, --kamera), die stärkste Sonne, die Schauseite und die Kiste des Werks als Streifen von Byte-Blöcken
 // (3 px, Kopf „AZ“ + Länge, Prüfsumme) oben links in die Seite; `entwurfStreifen` liest ihn aus dem PNG zurück
-const ENTWURF_MASKE = `${ENTWURF_HAKEN_DA}{const weiss=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),schwarz=new THREE.Color(0),bx=new THREE.Box3(),v=new THREE.Vector3(),u=new THREE.Vector3(),r4=(x)=>Math.round(x*1e4)/1e4;let streifen=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const weg=[],B=__azBoden(sc,werk);sc.traverse(o=>{if(o.visible&&(B.has(o)||__azWerkAus(o,werk))){weg.push(o);o.visible=false}});const alt={bg:sc.background,fog:sc.fog,ov:sc.overrideMaterial,tm:this.toneMapping};sc.background=schwarz;sc.fog=null;sc.overrideMaterial=weiss;this.toneMapping=THREE.NoToneMapping;let r;try{r=weiter(sc,c)}finally{const kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh)kb.union(bx.setFromObject(o))});sc.background=alt.bg;sc.fog=alt.fog;sc.overrideMaterial=alt.ov;this.toneMapping=alt.tm;for(const o of weg)o.visible=true;let sonne=null,st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;o.getWorldPosition(v);(o.target?o.target.getWorldPosition(u):u.set(0,0,0));v.sub(u).normalize();sonne=[r4(v.x),r4(v.y),r4(v.z),r4(o.intensity)]}});let schau=werk&&Number.isFinite(werk.userData.schau)?werk.userData.schau:null;if(schau==null)sc.traverse(o=>{if(schau==null&&o.userData&&Number.isFinite(o.userData.schau))schau=o.userData.schau});c.updateMatrixWorld(true);c.getWorldPosition(v);c.getWorldDirection(u);const d=JSON.stringify({v:1,ort:[r4(v.x),r4(v.y),r4(v.z)],blick:[r4(u.x),r4(u.y),r4(u.z)],fov:r4(c.fov),aspect:r4(c.aspect),box:kb.isEmpty()?null:[kb.min.toArray().map(r4),kb.max.toArray().map(r4)],sonne,schau,werk:!!werk,weg:weg.length,rahmen:r4(window.__azRahmen||0),breit:innerWidth,hoch:innerHeight});const b=[...new TextEncoder().encode(d)];const n=b.length,k=[65,90,n>>8,n&255,...b,b.reduce((a,x)=>(a+x)&255,0)];if(!streifen){streifen=document.createElement("canvas");streifen.style.cssText="position:fixed;left:0;top:0;z-index:2147483647;image-rendering:pixelated;pointer-events:none";document.body.appendChild(streifen);streifen.dataset.az=1}const je=Math.floor(innerWidth/3),zl=Math.ceil(k.length/je);streifen.width=je*3;streifen.height=zl*3;streifen.style.width=je*3+"px";streifen.style.height=zl*3+"px";const g=streifen.getContext("2d");for(let i=0;i<k.length;i++){g.fillStyle="rgb("+k[i]+","+k[i]+","+k[i]+")";g.fillRect((i%je)*3,Math.floor(i/je)*3,3,3)}}return r})}`; // prettier-ignore
+const ENTWURF_MASKE = `${ENTWURF_HAKEN_DA}{const weiss=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),schwarz=new THREE.Color(0),bx=new THREE.Box3(),v=new THREE.Vector3(),u=new THREE.Vector3(),r4=(x)=>Math.round(x*1e4)/1e4;let streifen=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const weg=[],B=__azBoden(sc,werk);sc.traverse(o=>{if(o.visible&&(B.has(o)||__azWerkAus(o,werk))){weg.push(o);o.visible=false}});const alt={bg:sc.background,fog:sc.fog,ov:sc.overrideMaterial,tm:this.toneMapping};sc.background=schwarz;sc.fog=null;sc.overrideMaterial=weiss;this.toneMapping=THREE.NoToneMapping;let r;try{r=weiter(sc,c)}finally{const kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh)kb.union(bx.setFromObject(o))});sc.background=alt.bg;sc.fog=alt.fog;sc.overrideMaterial=alt.ov;this.toneMapping=alt.tm;for(const o of weg)o.visible=true;let sonne=null,st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;o.getWorldPosition(v);(o.target?o.target.getWorldPosition(u):u.set(0,0,0));v.sub(u).normalize();sonne=[r4(v.x),r4(v.y),r4(v.z),r4(o.intensity)]}});let schau=werk&&Number.isFinite(werk.userData.schau)?werk.userData.schau:null;if(schau==null)sc.traverse(o=>{if(schau==null&&o.userData&&Number.isFinite(o.userData.schau))schau=o.userData.schau});c.updateMatrixWorld(true);c.getWorldPosition(v);c.getWorldDirection(u);const d=JSON.stringify({v:1,ort:[r4(v.x),r4(v.y),r4(v.z)],blick:[r4(u.x),r4(u.y),r4(u.z)],fov:r4(c.fov),aspect:r4(c.aspect),box:kb.isEmpty()?null:[kb.min.toArray().map(r4),kb.max.toArray().map(r4)],sonne,schau,werk:!!werk,weg:weg.length,rahmen:r4(window.__azRahmen||0),breit:innerWidth,hoch:innerHeight});const b=[...new TextEncoder().encode(d)];const n=b.length,k=[65,90,n>>8,n&255,...b,b.reduce((a,x)=>(a+x)&255,0)];if(!streifen){streifen=document.createElement("canvas");streifen.style.cssText="position:fixed;left:0;top:0;z-index:2147483647;image-rendering:pixelated;pointer-events:none";document.body.appendChild(streifen);streifen.dataset.az=1}const je=Math.floor(innerWidth/3),zl=Math.ceil(k.length/je);streifen.width=je*3;streifen.height=zl*3;streifen.style.width=je*3+"px";streifen.style.height=zl*3+"px";const g=streifen.getContext("2d");for(let i=0;i<k.length;i++){g.fillStyle="rgb("+k[i]+","+k[i]+","+k[i]+")";g.fillRect((i%je)*3,Math.floor(i/je)*3,3,3)}}return r});if(window.__azLetzt)window.__azLetzt()}`; // prettier-ignore
 // DAS FOTO IM LICHT DER WELT (A78): die Welt trägt EIN Licht (welt-licht.js, die Sonne) und die Tonkurve Khronos PBR Neutral; die Seite
 // zeichnet ihr Werk hier unter demselben — nur ihr Führungslicht (das stärkste DirectionalLight) bleibt, jedes andere Licht und
 // scene.environment fallen, die Tonkurve wird Neutral (three r128 kennt sie nicht: ihr GLSL ersetzt CustomToneMapping im Chunk)
@@ -434,7 +439,7 @@ function entwurfStreifen(px, breit) {
     const s = px.W / (Number(breit) || px.W);
     const je = Math.floor((Number(breit) || px.W) / 3);
     const byte = (i) => px.u8[(Math.floor((Math.floor(i / je) * 3 + 1.5) * s) * px.W + Math.floor(((i % je) * 3 + 1.5) * s)) * 4];
-    if (byte(0) !== 65 || byte(1) !== 90) throw new Absage(`entwurf bild: der Streifen der Bühne fehlt im Bild der Maske (Kopf ${byte(0)},${byte(1)} statt 65,90) — die Seite zeichnete nicht durch THREE.WebGLRenderer.render`); // prettier-ignore
+    if (byte(0) !== 65 || byte(1) !== 90) throw new Absage(`entwurf bild: der Streifen der Bühne fehlt im Bild der Maske (Kopf ${byte(0)},${byte(1)} statt 65,90) — die Seite zeichnete nicht durch render ihres Renderers (WebGL oder WebGPU, ENTWURF_FANG)`); // prettier-ignore
     const n = byte(2) * 256 + byte(3), b = Buffer.alloc(n); // prettier-ignore
     let summe = 0;
     for (let i = 0; i < n; i++) summe = (summe + (b[i] = byte(4 + i))) & 255;
@@ -550,7 +555,10 @@ function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = 
     // am Modul-Haken erst nach dem Laden, der Fehler der Sicht nähme ihm das Foto
     const drei = art === "global" || art === "modul";
     if (/<\/script/i.test(String(sicht || ""))) throw new Absage("entwurf bild --sicht: der Code der Sicht trägt kein </script>");
-    const s = `${ENTWURF_LEINWAND}${entwurfRender(ohneBoden, kamera)}${drei ? `var __azE=${Number(einheit) > 0 ? Number(einheit) : 1};${ENTWURF_RAHMEN}` : ""}${maske ? ENTWURF_MASKE : ""}${welt ? ENTWURF_WELT : ""}${String(sicht || "").trim()}`; // prettier-ignore
+    // die Maske einer WebGPU-Seite trägt das Werk ohne den Rahmen (dieselbe Kamera wie ihr Foto, das ohne Rahmen entstand) und zeichnet
+    // das letzte Bild der Seite durch den Haken neu (`__azLetzt`): ihre Seite zeichnet nach `await renderer.init()` oft nur einmal
+    const e = `var __azE=${Number(einheit) > 0 ? Number(einheit) : 1};`;
+    const s = `${ENTWURF_LEINWAND}${entwurfRender(ohneBoden, kamera)}${drei ? `${e}${ENTWURF_RAHMEN}` : maske && art === "webgpu" ? `${e}${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}}` : ""}${maske ? ENTWURF_MASKE : ""}${welt ? ENTWURF_WELT : ""}${String(sicht || "").trim()}`; // prettier-ignore
     const kern = `<script>window.addEventListener("load",()=>{try{${s}\n}catch(e){window.__sichtFehler=String((e&&e.message)||e)}});</script>`;
     if (drei || ohneBoden || kamera || maske || welt) {
         // ein Modul-Entwurf (three aus der Import-Map) trägt den Haken in der Kopie seiner Import-Map — der Fang davor ist derselbe
@@ -561,8 +569,30 @@ function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = 
     const i = String(html).toLowerCase().lastIndexOf("</body>");
     return i < 0 ? `${html}${kern}` : `${String(html).slice(0, i)}${kern}${String(html).slice(i)}`;
 }
+// (rein) was der Maske einer Seite fehlt, damit ihr Haken zeichnet: das Werk vor der Maske, das Gedächtnis des letzten Bilds im Fang,
+// das Neuzeichnen hinter dem Haken — [] heißt, die Maske kann zeichnen
+function entwurfMaskeFehlt(seite) {
+    const s = String(seite || ""), m = s.indexOf("const weiss=new THREE.MeshBasicMaterial"), w = s.indexOf("window.__azBoden=function"); // prettier-ignore
+    const fehlt = [];
+    if (m < 0) fehlt.push("kein Haken der Maske");
+    if (w < 0 || w > m) fehlt.push("kein Werk (__azBoden, __azWerkAus) vor dem Haken der Maske");
+    if (!/window\.__azLetzt=\(\)=>r\.render\(sc,c\)/.test(s)) fehlt.push("der Fang merkt das letzte Bild nicht");
+    if (!/if\(window\.__azLetzt\)window\.__azLetzt\(\)/.test(s.slice(m))) fehlt.push("die Maske zeichnet das letzte Bild nicht neu");
+    if (!/if\(sz&&tief\)return r0\.call\(this,sc,c\)/.test(s)) fehlt.push("ein Bild IN einem Bild (der Schatten eines Spots) geht durch die Kette");
+    return fehlt;
+}
 function entwurfSelbsttest() {
     const f = [];
+    // DIE MASKE JEDER ART (platz5 A102): eine WebGPU-Seite trägt das Werk ohne Rahmen; die Mutante „nur WebGL“ (das Werk nur im Rahmen)
+    // ist die Seite von vorher — dort muss der Leser rot sagen; r184 leitet renderAsync durch this.render (der Fang greift beide)
+    const gpuH = `<script type="importmap">${JSON.stringify({ imports: { "three/webgpu": "../v/three.webgpu.js" } })}</script><script type="module">import * as THREE from "three/webgpu";</script>`; // prettier-ignore
+    const gpuM = entwurfSeite(gpuH, "", false, "", true);
+    const gpuMut = gpuM.replace(`${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}}`, "");
+    if (entwurfMaskeFehlt(gpuM).length) f.push(`die Maske der WebGPU-Seite: ${entwurfMaskeFehlt(gpuM).join(" · ")}`);
+    if (gpuMut === gpuM || !entwurfMaskeFehlt(gpuMut).some((x) => /kein Werk/.test(x))) f.push("die Mutante „nur WebGL“ (Maske ohne Werk an WebGPU) blieb still");
+    if (/function rahmenAbstand/.test(gpuM)) f.push("die Maske der WebGPU-Seite trägt den Rahmen — ihre Kamera wäre nicht die des Fotos");
+    const gpuV = path.join(root, "vendor", "three.webgpu.min.js");
+    if (fs.existsSync(gpuV) && !/async renderAsync\(e,t\)\{[^}]*await this\.init\(\),this\.render\(e,t\)\}/.test(fs.readFileSync(gpuV, "utf8"))) f.push("vendor/three.webgpu.min.js: renderAsync geht nicht mehr durch this.render — der Fang griffe es nicht"); // prettier-ignore
     const h = "<html><body><canvas></canvas><script>const cam={z:1};</script></body></html>";
     const h0 = entwurfSeite(h, "");
     if (!h0.includes(ENTWURF_LEINWAND) || /__azHaken|function rahmenAbstand/.test(h0)) f.push("die Seite ohne three trug die Leinwand nicht oder einen Render-Haken");
@@ -733,7 +763,18 @@ async function entwurfBild(g, wahl = {}) {
     const zeichne = async (mSeite, zielPng = mRoh, was = "die Maske") => {
         fs.mkdirSync(path.dirname(zielPng), { recursive: true });
         const bm = await reiterBild(mSeite, zielPng, `${was} (${art})`);
+        seiteWarf = [...(bm.seite || []).map((x) => `warf ${x}`), bm.zustand].filter(Boolean).join(" | ");
         return require("./abnahme-urteil.cjs").pngLesen(fs.readFileSync(bm.datei));
+    };
+    // was die Seite unter dem Haken warf (ENTWURF_FANG `__azFehler`): ohne Streifen ist es der Grund beim Namen (platz5 A102)
+    let seiteWarf = "";
+    const streifen = (px) => {
+        try {
+            return entwurfStreifen(px, breit);
+        } catch (e) {
+            if (seiteWarf && e instanceof Absage) throw new Absage(`${e.message} — die Seite: ${seiteWarf}`);
+            throw e;
+        }
     };
     const kopfB = art === "ohne" ? `ENTWURF ${g} · BÜHNE FEHLT: die Seite trägt weder three noch WebGL — keine buehne.json, keine maske.png` : art === "webgl2" ? await (async () => { // prettier-ignore
     const roh = entwurfSeite(html0, wahl.sicht);
@@ -753,7 +794,7 @@ async function entwurfBild(g, wahl = {}) {
     const em = ES.einheitDerSeite(html0);
     const mSeite = entwurfSeite(html0, wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", true, em);
     const px = await zeichne(mSeite);
-    const st = entwurfStreifen(px, breit);
+    const st = streifen(px);
     const bue = entwurfBuehneAusStreifen(st.daten);
     if (!bue) throw new Absage(`entwurf bild ${g}: der Streifen trägt kein Werk (keine Kiste) — die Maske blieb schwarz: ${JSON.stringify(st.daten).slice(0, 200)}`); // prettier-ignore
     // DIE BÜHNE SPRICHT METER (BIPM 2019): eine Seite in cm („Einheit: 1 = 1 cm“) legt Abstand, Ziel, Kiste und Kamera × 0,01 ab
@@ -785,7 +826,10 @@ async function entwurfBild(g, wahl = {}) {
         else fs.rmSync(neu, { force: true });
     }
     const nerv = ES.deckungHaelt(deck, g);
-    if (nerv) throw new Absage(`ENTWURF ${g} · ZWEI KAMERAS: ${nerv} — keine maske.png, keine buehne.json geschrieben`);
+    if (nerv) {
+        fs.writeFileSync(path.join(ziel, "_az-maske-abgelehnt.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
+        throw new Absage(`ENTWURF ${g} · ZWEI KAMERAS: ${nerv} — keine maske.png, keine buehne.json geschrieben · die Maske (_az-maske-abgelehnt.png): Fläche ${r3(weiss / (px.W * px.H))} Umriss ${JSON.stringify(umriss)} · Kamera ${JSON.stringify(bue.kamera)} fov ${bue.fov} · Streifen weg ${st.daten.weg} werk ${st.daten.werk} box ${JSON.stringify(st.daten.box)}`); // prettier-ignore
+    }
     fs.writeFileSync(path.join(ziel, "maske.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
     bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche: r3(weiss / (px.W * px.H)), umriss, ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
     bue.art = art;

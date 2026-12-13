@@ -1893,9 +1893,17 @@ function entwurfDeckung(rgb, w, h, m) {
         return z;
     };
     const zW = mittel(fI, 4), zG = mittel(gI, 6), nah = (i, z) => z.reduce((a, c) => Math.min(a, d2(i, c)), Infinity); // prettier-ignore
+    // DIE GLÄTTE (Boykov & Jolly 2001, der Glätte-Term von GrabCut): ein Pixel gehört zum Motiv, wenn die Mehrheit seiner Nachbarn
+    // (Fenster 2 % der Bildbreite) die Farbe des Werks trägt — körniger Boden im Ton des Fells (zerfall: Erde unter einem Kadaver) fällt
+    // als Rauschen, die geschlossene Fläche des Werks bleibt (platz5 A102: Deckung der kameragleichen Maske 42,1 % ohne Glätte)
+    const roh = new Uint8Array(n);
+    for (const i of [...fI, ...gI]) roh[i] = nah(i, zW) < nah(i, zG) ? 1 : 0;
+    const R = Math.max(1, Math.round(0.01 * w)), S = new Uint32Array((w + 1) * (h + 1)); // prettier-ignore
+    for (let y = 0; y < h; y++) for (let x = 0, z = 0; x < w; x++) (z += roh[y * w + x]), (S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + z); // prettier-ignore
     let schnitt = 0, verein = 0; // prettier-ignore
     for (const i of [...fI, ...gI]) {
-        const p = nah(i, zW) < nah(i, zG) ? 1 : 0;
+        const x = i % w, y = (i / w) | 0, a = Math.max(0, x - R), b = Math.max(0, y - R), c = Math.min(w, x + R + 1), d = Math.min(h, y + R + 1); // prettier-ignore
+        const p = 2 * (S[d * (w + 1) + c] - S[b * (w + 1) + c] - S[d * (w + 1) + a] + S[b * (w + 1) + a]) > (c - a) * (d - b) ? 1 : 0;
         (schnitt += p & m[i]), (verein += p | m[i]);
     }
     return verein ? schnitt / verein : 0;
@@ -2276,7 +2284,8 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "{ const b = new __THREE.Box3().setFromObject(szene), c = b.isEmpty() ? new __THREE.Vector3() : b.getCenter(new __THREE.Vector3()), d = kamera.getWorldDirection(new __THREE.Vector3()), z = kamera.position.clone().addScaledVector(d, Math.max(0.01, c.clone().sub(kamera.position).dot(d))); szene.userData.sicht = { ort: kamera.position.toArray(), ziel: z.toArray(), fov: kamera.fov }; } // prettier-ignore",
         "// DER GRUND IST NICHT DAS DING (Hartley & Zisserman 2004: verglichen wird nur dasselbe Objekt): was flach liegt (Höhe < 10 % seiner Breite)",
         "// und ≥ 80 % der Breite der Bühne deckt — Boden, Krümel, Streu —, trägt userData.grund; das Studio misst Umriss und Farbe ohne ihn",
-        "{ const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore",
+        "// — nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist Grund alles außerhalb davon",
+        "{ let w = null; szene.traverse((o) => { if (!w && o !== szene && o.userData && o.userData.werk === true) w = o; }); const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; if (w) { let p = o; while (p && p !== w) p = p.parent; if (!p) o.userData.grund = true; return; } const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore",
         "szene.userData.zeichne = (K) => {",
         "  if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore",
         "  const davor = __zustand(); __setze(__seiteZ);",
