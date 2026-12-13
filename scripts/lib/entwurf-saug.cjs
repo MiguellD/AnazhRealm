@@ -1625,7 +1625,8 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     // ZWEI KAMERAS GELTEN NICHT: stammt das Foto nicht aus dem Zug der Bühne, misst kein Umriss über zwei Kameras — die Sicht bleibt
     // die des Quelltexts, ohne Maske, der Bruch steht beim Namen in den Lücken (`entwurf blaetter` nennt ihn je Ordner)
     const ek = entwurfBlaetter(path.dirname(e.bild), path.basename(e.bild));
-    if (!ek.eine) return { ...e, zahlen: z, sicht: { ...s0, maske: null, maskeGanz: false, groesse: b.groesse || null, werk: !!b.werk, luecken: [...((s0 && s0.luecken) || []), `ZWEI KAMERAS (${ek.gruende.join(" · ")}) — \`werkbank.cjs entwurf bild ${e.gegenstand}\` legt Foto, Maske und Bühne in einem Zug`] }, vorzug: entwurfVorzug(html) }; // prettier-ignore
+    // A86: die Kiste des Motivs stammt aus EINEM Zug (Bühne und ihre Maske) — sie gilt als Maß, auch wo das Foto ein anderes ist
+    if (!ek.eine) return { ...e, zahlen: z, sicht: { ...s0, maske: null, maskeGanz: false, groesse: b.groesse || null, werk: !!b.werk, umriss: (b.maske && b.maske.umriss) || null, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, fov: b.fov != null ? b.fov : s0 && s0.fov, luecken: [...((s0 && s0.luecken) || []), `ZWEI KAMERAS (${ek.gruende.join(" · ")}) — \`werkbank.cjs entwurf bild ${e.gegenstand}\` legt Foto, Maske und Bühne in einem Zug`] }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     // eine Bühne aus den Uniforms (eigene Shader, kein Szenengraph): Öffnung und Seitenverhältnis gelten, Lage und Blick stehen im Rahmen
     // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
     if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore

@@ -1,82 +1,51 @@
 {
  "quelle": "seite",
  "fov": 34,
- "aspect": 1.0526,
- "az": 10.7,
+ "aspect": 1.4222,
+ "az": 10.8,
  "el": 9.5,
- "abstand": 4.9644,
+ "abstand": 20.38,
  "ziel": [
-  -0.0839,
-  0.0309,
-  0.0346
+  -0.88,
+  2.75,
+  0.3
  ],
  "schau": 0,
  "werk": false,
  "groesse": [
-  2.3956,
-  0.2769,
-  1.7428
- ],
- "mitte": [
-  0.0011,
-  0.119,
-  -0.5299
+  10.22,
+  7.01,
+  12.74
  ],
  "kamera": {
   "ort": [
-   0.8302,
-   0.8326,
-   4.3148
+   4.01,
+   12.2,
+   15.1
   ],
   "ziel": [
-   -0.0828,
-   0.0115,
-   -0.4953
+   0.26,
+   8.83,
+   -4.64
   ]
  },
  "sonne": null,
  "licht": null,
- "weg": 34,
- "breit": 800,
- "hoch": 760,
- "einheit": 0.01,
- "foto": {
-  "datei": "bild.jpg",
-  "W": 800,
-  "H": 760,
-  "sha1": "72277be3b1bdfaffe3b8a3ecb6800bedec345b7b"
- },
+ "weg": 50,
+ "breit": 1280,
+ "hoch": 900,
  "maske": {
   "datei": "maske.png",
-  "W": 800,
-  "H": 760,
-  "flaeche": 0.021,
+  "W": 1280,
+  "H": 900,
+  "flaeche": 0.011,
   "umriss": [
-   0.216,
-   0.445,
-   0.669,
-   0.558
+   0.159,
+   0.159,
+   0.826,
+   0.718
   ],
   "ganz": true
  },
- "art": "modul",
- "ecken": {
-  "drin": 8,
-  "von": 8,
-  "max": 0.9,
-  "rahmen": 429.7283
- },
- "welt": {
-  "datei": "bild-welt.png",
-  "W": 800,
-  "H": 760,
-  "foto": "72277be3b1bdfaffe3b8a3ecb6800bedec345b7b",
-  "L": 25.4,
-  "fuehrung": null,
-  "aus": [
-   "Nebenlichter 1",
-   "Umgebungslicht"
-  ],
-  "kurve": "Führungslicht der Seite + Tonkurve der Welt (Khronos PBR Neutral 2024)"
- }
+ "art": "modul"
 }
