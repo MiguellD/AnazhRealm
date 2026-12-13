@@ -880,7 +880,22 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
 const wahlNerv = (w, neu) => (w && w.x && w.bruch ? `NERV wahlReihe: ${neu} zog ${w.x.id} — ${w.bruch} (Täter scripts/lib/brief.cjs zugWahl)` : null);
 // (platz1 A99) DER BRIEF IST EIN RUF: die Sprosse, Welt und Pose der Zeile reisen schon mit dem Zug (bis hier erst mit dem zweiten Brief
 // `--fuenf`) — das Gesetz der fünf trägt danach der Stempel `schritt E` (schritt.cjs stempelAus), der fünf-Brief ist nie mehr Pflicht
-const zugBrief = (neu, x, um) => ({ b: { macher: neu, um, studio: null, fuenf: { gesetz: `${x.id} der Schlange (${x.schluessel}) — gezogen ${new Date(um).toTimeString().slice(0, 8)}, das Gesetz folgt mit dem Stempel \`schritt E\``, sprosse: zeileSprosse({ A: [x] }, x.id), ...zeileOrt({ A: [x] }, x.id) } } }); // prettier-ignore
+// (platz2, A60) DER ZUG TRÄGT, WAS DER FÜNF-BRIEF TRUG: den Ort der Zeile, ihr Feld „ohne Welt“ (A87) und an einer Zeile des Buchs werkbank
+// Zeile 2 „ohne Studio: die Werkbank selbst“ — bis hier fehlten alle drei, jede Werkbank-Zeile forderte Studio-Bild und Welt-Paar (ZU 2 → STUFE)
+const zugBrief = (neu, x, um) => ({ b: { macher: neu, um, studio: null, ...(x.ort ? { ort: String(x.ort) } : {}), ...(x.ohneWelt ? { ohneWelt: String(x.ohneWelt) } : {}), fuenf: { gesetz: `${x.id} der Schlange (${x.schluessel}) — gezogen ${new Date(um).toTimeString().slice(0, 8)}, das Gesetz folgt mit dem Stempel \`schritt E\``, ...(x.buch === "werkbank" ? { werktisch: "ohne Studio: die Werkbank selbst" } : {}), sprosse: zeileSprosse({ A: [x] }, x.id), ...zeileOrt({ A: [x] }, x.id) } } }); // prettier-ignore
+// (rein; platz2, A60) DAS HEIM DES LEBENS: das Heim `h0` des Baums (Gerät und Tür bleiben) mit Macher, Buch, Zeile, Schlüssel und Soll der
+// gezogenen Zeile `x` — bis hier schrieb nur der Fünf-Brief das Heim, der Zug (A99) nie: `lande` las das Heim des vorigen Lebens und buchte
+// dessen Zeile gegen dessen Soll (d0cb28b041: A60 gelandet als „SCHLANGE C225 stufe“). Ohne Heim null (die Tür wählt der nächste Fünf-Brief)
+// Gray & Cheriton 1989 (Leases): ein Zustand gilt nur für seinen Halter und seine Frist — nach dem Wechsel des Halters nie vertrauen
+const zugHeim = (h0, neu, x, jetzt) => (h0 && x ? { geraet: h0.geraet, port: h0.port, um: jetzt, macher: neu, buch: x.buch, zeile: x.id, zeilen: [x.id], schluessel: [x.schluessel], soll: sollDerZeilen([x]), grund: `der Zug ${x.id} für ${neu} (Tür des Heims davor)` } : null); // prettier-ignore
+// (rein) NERV heimZug (platz2, A60): das Heim `h` des Baums gilt für `autor`, sein Brief `b` ist jünger und nennt einen Schlüssel der Schlange,
+// den das Heim nicht trägt — `lande` rechnete die Zeile des vorigen Lebens. O(1) am Wert, den `lande` ohnehin liest; still bei Einklang
+function heimZugNerv(h, b, autor, mutante = null) {
+    if (!h || !b || !b.fuenf || h.macher !== autor || !Array.isArray(h.schluessel)) return null;
+    const k = String(b.fuenf.gesetz || "").match(/\bS-[ABC]\d+[a-z]?-[0-9a-f]{6}\b/g) || [];
+    const trifft = mutante === "Heim blind" || k.some((s) => h.schluessel.includes(s));
+    return k.length && !trifft && (b.um || 0) > (h.um || 0) ? `NERV heimZug: der Brief von ${autor} nennt ${k.join(", ")}, das Heim des Baums ${(h.zeilen || [h.zeile]).join(", ")} (${h.schluessel.join(", ")}) — lande rechnete die Zeile des vorigen Lebens (Täter scripts/lib/brief.cjs zugZiehen)` : null; // prettier-ignore
+}
 // DER ZUG (liest und schreibt): die Schlange `S` dieses Geräts, die Türen `gefragt` → { macher, x, schon, um } | { macher, trocken, … }
 function zugZiehen(S, { neu, gefragt = [], hier = null, schloss = ZUG.schloss, zeile = null, auf = [], baum = null }, mutante = null) {
     const WL = require("./wort.cjs");
@@ -906,7 +921,16 @@ function zugZiehen(S, { neu, gefragt = [], hier = null, schloss = ZUG.schloss, z
         if (nerv) throw new Absage(nerv);
         const alle = zeilenAlle(S);
         if (!w) return { macher: neu, trocken: true, gehalten: alle.filter((y) => y.halter).length, ort: alle.filter((y) => y.ortHalter).length, fremd: alle.filter((y) => hier && y.geraet !== "beide" && y.geraet !== hier).length }; // prettier-ignore
+        // ein Brief, der schon steht, bleibt: ein jüngerer begänne ein neues Leben (die Tür verwirft dann jedes Blatt des Laufs)
         if (!w.schon) WL.wortAnhaengen([zugBrief(neu, w.x, jetzt)]);
+        // (platz2, A60) das Heim des Baums trägt das Leben, das der Zug beginnt — gezogen wie beim Namen erneut bestätigt
+        if (baum && mutante !== "Heim bleibt") {
+            const WB = require("./welt-boot.cjs");
+            const h0 = WB.heimLesen(baum);
+            const traegt = h0 && h0.macher === neu && Array.isArray(h0.schluessel) && h0.schluessel.includes(w.x.schluessel); // ein Fünf-Brief legte es schon (auch für die Familie)
+            const h1 = traegt ? null : zugHeim(h0, neu, w.x, w.schon ? briefe[neu].um : jetzt);
+            if (h1) WB.heimSchreiben(baum, h1);
+        }
         // (platz8, A20) was der Koordinator bei jedem Start von Hand tippte, rechnet der Zug: das Erbe des Platzes und die Plätze daneben
         const lebend = (S.quellen && S.quellen.lebend) || [];
         const ortD = String(w.x.ort || "").match(ORT_DATEI) || [];
@@ -1764,9 +1788,20 @@ const sollDerZeilen = (zeilen) => (zeilen || []).flatMap((x) => postenDerZeile(x
 // `lande` lesen es dort — ein Gedächtnis, dessen Schlüssel der Lauf ist (ein Brief, ein Leben, eine Zeile); bis hier rechnete jedes K die
 // ganze Schlange neu (cat-file, git log, Wort-Strom, Enden: das Glied Ende 1,3–2,0 s). Eine Heim-Datei ohne Soll (ein Brief vor diesem
 // Code) rechnet es EINMAL und legt es dazu
+// (platz2, A60) das Heim, das `lande` liest — mit dem Nerv heimZug gegen den Brief des Lebens (ein Heim des vorigen Lebens hält die Landung)
+function heimDesLaufs(root, autor) {
+    const h = require("./welt-boot.cjs").heimLesen(root);
+    let b = null;
+    try {
+        b = JSON.parse(fs.readFileSync(require("./wort.cjs").BRIEFE_ORT, "utf8"))[autor];
+    } catch {}
+    const nerv = heimZugNerv(h, b, autor);
+    if (nerv) throw new Absage(nerv);
+    return h;
+}
 function landeSoll(root, autor) {
     const WB = require("./welt-boot.cjs");
-    const h = WB.heimLesen(root);
+    const h = heimDesLaufs(root, autor);
     const lauf = !!(h && h.macher === autor && Array.isArray(h.schluessel) && h.schluessel.length);
     if (lauf && Array.isArray(h.soll)) return h.soll;
     const L = landeSchluessel(root, autor);
@@ -1990,7 +2025,7 @@ function briefFuenf(autor) {
     }
 }
 function landeSchluessel(root, autor) {
-    const h = require("./welt-boot.cjs").heimLesen(root);
+    const h = heimDesLaufs(root, autor);
     if (h && h.macher === autor && Array.isArray(h.schluessel) && h.schluessel.length) return { schluessel: h.schluessel, fremd: [] };
     let b = null;
     try {
@@ -3099,6 +3134,20 @@ function schlangeGesetzSelbsttest(worte = null) {
         const nerv = (m) => { try { zugZiehen(SD(), { neu: "p9", zeile: "A12", schloss: path.join(require("os").tmpdir(), `anazh-a20-nerv-${process.pid}.lock`) }, m); return ""; } catch (e) { return String(e.message); } }; // prettier-ignore
         if (!/^NERV zugBeimNamen: --zeile A12 zog (?!A12 )[ABC]\d+[a-z]? für p9/.test(nerv("Name überhört"))) f.push(`Zeile A20: der Nerv zugBeimNamen feuert nicht am provozierten Bruch: ${nerv("Name überhört") || "still"}`); // prettier-ignore
         if (!/VERWEIGERT für p9: A12 hält p7/.test(zugText({ macher: "p9", zeile: "A12", nein: "A12 hält p7" }))) f.push("Zeile A20: zugText nennt die Absage nicht beim Namen");
+        // (platz2, A60) DER ZUG IST EIN LEBEN: sein Brief trägt Ort, „ohne Welt“ und Zeile 2 der Werkbank, sein Heim die gezogene Zeile
+        const WS = require("./wort.cjs");
+        const SC = require("./schritt.cjs");
+        const x60 = { id: "A60", buch: "werkbank", schluessel: "S-A60-0a0b0c", ort: "scripts/lib/wort.cjs", titel: "Reihe der Tür" };
+        const sicht = (x) => SC.briefSicht(WS.briefSieben(zugBrief("p2", x, J).b));
+        if (SC.karteBilder(sicht(x60)) !== 0 || !/ohne Studio: die Werkbank selbst/.test(sicht(x60).werktisch) || sicht(x60).ort !== "scripts/lib/wort.cjs") f.push(`Zeile A60: der Zug einer Werkbank-Zeile fordert Bilder der Welt oder verliert den Ort: ${JSON.stringify(sicht(x60))}`); // prettier-ignore
+        const xW = { ...x60, buch: "licht", ohneWelt: "das Studio allein" };
+        if (sicht(xW).ohneWelt !== "das Studio allein" || sicht(xW).werktisch || SC.karteBilder(sicht({ ...xW, ohneWelt: null })) !== 4) f.push(`Zeile A60: „ohne Welt“ reist nicht mit dem Zug oder eine Welt-Zeile verliert ihre Bilder: ${JSON.stringify(sicht(xW))}`); // prettier-ignore
+        const h225 = { geraet: "OMEN", port: 4851, um: J - 9e6, macher: "p2", buch: "dichte", zeile: "C225", zeilen: ["C225"], schluessel: ["S-C225-ec9ea6"], soll: [{ name: "Ring", soll: "≤ 85 %", id: "C225" }] }; // prettier-ignore
+        const h60 = zugHeim(h225, "p2", x60, J);
+        if (!h60 || h60.zeile !== "A60" || h60.buch !== "werkbank" || h60.port !== 4851 || h60.geraet !== "OMEN" || h60.schluessel.join() !== "S-A60-0a0b0c" || h60.soll.some((p) => p.id !== "A60") || zugHeim(null, "p2", x60, J) !== null) f.push(`Zeile A60: das Heim des Zugs trägt nicht die gezogene Zeile an der alten Tür: ${JSON.stringify(h60)}`); // prettier-ignore
+        // der Nerv heimZug: provoziert (Heim C225, Brief A60 jünger) feuert er mit Täter, am Heim des Zugs schweigt er, Mutante „Heim blind“ schweigt
+        const b60 = WS.briefSieben(zugBrief("p2", x60, J).b);
+        if (!/^NERV heimZug: .*S-A60-0a0b0c.*C225.*Täter scripts\/lib\/brief\.cjs zugZiehen/.test(heimZugNerv(h225, b60, "p2") || "") || heimZugNerv(h60, b60, "p2") !== null || heimZugNerv(h225, b60, "p2", "Heim blind") !== null || heimZugNerv(h225, b60, "p7") !== null) f.push(`Zeile A60: der Nerv heimZug feuert nicht am Heim des vorigen Lebens oder spricht im Einklang: ${heimZugNerv(h225, b60, "p2")}`); // prettier-ignore
         // (platz7, A21) NERV zweigeWarten: provoziert (1,2 s Warten) feuert er mit Wert und Täter, im Soll (0,05 s) schweigt er
         if (!/^NERV zweigeWarten: .*1\.20 s .*Täter scripts\/lib\/brief\.cjs/.test(zweigeWartenNerv(1.2) || "") || zweigeWartenNerv(0.05) !== null) f.push(`Zeile A21: der Nerv zweigeWarten feuert nicht am Bruch oder spricht im Soll: ${zweigeWartenNerv(1.2)} · ${zweigeWartenNerv(0.05)}`); // prettier-ignore
         let wirft = 0;
