@@ -308,6 +308,7 @@ async function landeBefehl() {
     // fehlende Fähigkeit beim Namen, kein Schalter; ohne Seitenbezug → ein Bild aus diesem Baum, dessen Code den Blob trug.
     // Band: Rossi, Facebook 2017 („Rapid release at massive scale“) — jede Änderung läuft zuerst bei den Mitarbeitern, dann bei 2 %
     // der Produktion; gemessen 7.12.: 403 Köpfe an der Linie in 24 h, keiner trug einen Beleg von Tausch und Bild
+    let heissD = []; // (A117) die heißen Dateien des Kopfs — nach dem Schub zieht die Heim-Tür sie auf den Blob der Linie nach
     {
         let J = null;
         try {
@@ -316,6 +317,7 @@ async function landeBefehl() {
             rot(`die Tafel der Ladung liest sich nicht (${String(e.message).split("\n")[0]}) — ohne ihr Urteil je Datei nimmt die Wand des Bilds keinen Kopf`); // prettier-ignore
         }
         const { T, je, ueber } = J;
+        heissD = je.filter((x) => x.art === "heiss").map((x) => x.d);
         if (T.plan.dienste.length) console.log(`LANDE · dein Kopf ändert einen Dienst, den keine Seite lädt: ${T.plan.dienste.join(", ")} — er trägt den neuen Code erst nach seinem Neustart`); // prettier-ignore
         if (ueber.size) console.log(`LANDE · DER LETZTE KALTE WEG: ${[...new Set(ueber.values())].join(" · ")}`);
         const kopfText = `${betreff}\n${g("log", "-1", "--format=%B", H).stdout || ""}`;
@@ -418,6 +420,22 @@ async function landeBefehl() {
     // die Landung ist A im IPERKA-Stand des Machers (scripts/lib/schritt.cjs) — an der stehenden Welt des Geräts, ohne Warten
     const weltTuer = Number(klonWert("werkbank.welt")) || 0;
     if (weltTuer) await werkbankRuf(weltTuer, "/schritt", { lande: `${kopfNun.slice(0, 10)} · ${g("log", "-1", "--format=%s", kopfNun).stdout.trim()}` }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
+    // DIE HEIM-TÜR TRÄGT DIE LINIE (platz1, A117, `heimNachzug`): trug der letzte Tausch des Autors an seiner Tür eine gelandete Datei mit
+    // anderem Blob als der Kopf (der formatierte Kopf, ein Vorstand), zieht die Landung genau sie aus diesem Baum nach — über die Hand,
+    // denselben Weg wie der Tausch des Machers (scripts/hand.ps1 → raum-halter.cjs handTuer: das Heim hier oder fern im Gast-Baum)
+    {
+        const HN = WERKBANK_NAMEN.heimNachzug(abnahmeBuchLesen(autor), Object.fromEntries(heissD.map((d) => [d, gitKennung(`${kopfNun}:${d}`)])));
+        const griffe = HN.dateien.filter((d) => d !== "cores.manifest.json");
+        if (griffe.length) {
+            const wo = `${HN.dateien.map((d) => `${d} ${String(HN.traegt[d]).slice(0, 8)} → ${String(gitKennung(`${kopfNun}:${d}`)).slice(0, 8)}`).join(" · ")} an :${HN.tuer}`; // prettier-ignore
+            const argv = ["tausch", ...griffe, "--aus", "."];
+            const t1 = Date.now();
+            const o = await fetch(`http://127.0.0.1:${Number(process.env.WERKBANK_HAND) || 4312}/hand`, { method: "POST", headers: { "content-type": "application/json; charset=utf-8" }, body: JSON.stringify({ argv, autor, baum: root, env: {}, id: require("crypto").randomUUID().replace(/-/g, "") }), signal: AbortSignal.timeout(120e3) }).then((r) => r.json()).catch((e) => ({ fehler: String(e.message || e) })); // prettier-ignore
+            const zeile = String((o && o.aus) || "").split("\n").find((z) => /^TAUSCH|ROT|ABSAGE/.test(z)) || "";
+            if (o && !o.fehler && o.code === 0) console.log(`LANDE · DIE HEIM-TÜR TRÄGT DIE LINIE: ${wo} nachgezogen in ${((Date.now() - t1) / 1000).toFixed(1)} s${zeile ? ` · ${zeile.slice(0, 200)}` : ""}`); // prettier-ignore
+            else console.log(`LANDE · DIE HEIM-TÜR TRÄGT FREMD: ${wo} — der Nachzug fiel (${String((o && (o.fehler || o.err || zeile)) || "keine Antwort").trim().slice(0, 240)}); dein Griff: \`& scripts/hand.ps1 ${argv.join(" ")}\` oder \`tausch ${griffe.join(" ")} --zurueck\``); // prettier-ignore
+        }
+    }
     // DIE LANDUNG SCHLIESST DEN PLATZ (tuer3; schnee6 8.12.: gelandet, A an der Runde verweigert — der Platz zählte eine Stunde weiter)
     const platz = await platzEnde(root, `gelandet ${kopfNun.slice(0, 10)}`, autor).catch((e) => `blieb: ${e.message}`);
     if (platz) console.log(`LANDE · PLATZ ${platz}`);
