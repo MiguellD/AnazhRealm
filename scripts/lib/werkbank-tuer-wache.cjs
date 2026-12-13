@@ -89,15 +89,53 @@ const ladeBild = (buch, jetzt = Date.now()) => ({
 // höchstens einen Akt zurück und steht nach dem Laden auf LADE_ORT_M genau, sonst bricht die Ladung laut
 const LADE_ORT_M = 2;
 const ladeOrtPaar = (o) => Array.isArray(o) && o.length >= 2 && Number.isFinite(o[0]) && Number.isFinite(o[1]);
-// der Ort, den eine sterbende Tür ihrem Nachfolger reicht (die Treppe, Stufe 2: `WERKBANK_LADE_ORT` = { ort, blick })
+// DAS ERBE DER WELT (werkzeug2 A83; Kubernetes StatefulSet 2024: ein Pod kehrt mit derselben Identität wieder — Name, Netz, Speicher,
+// 3 von 3 gleich; systemd 2024: Restart= hebt höchstens StartLimitBurst 5 je 10 s): die sterbende Tür reicht ihrem Nachfolger (die
+// Treppe, Stufe 2, und die Wiederkehr in `tuerDa`) `WERKBANK_LADE_ORT` = { reise, welt, saat, ort, blick } — der Reise-Satz der Welt,
+// die sie trug, ihre Kennung und Saat, der Ort und der Blick des Spielers; ohne Reise-Satz ist es die Welt des Starts
+function weltErbe(o) {
+    if (!o || typeof o !== "object") return null;
+    const reise = typeof o.reise === "string" && /^reise\s+-?\d/.test(o.reise) ? o.reise.trim() : null;
+    if (!reise && !ladeOrtPaar(o.ort)) return null;
+    return { reise, welt: o.welt != null ? String(o.welt) : null, saat: o.saat != null ? o.saat : null, ort: ladeOrtPaar(o.ort) ? [o.ort[0], o.ort[1]] : null, blick: ladeOrtPaar(o.blick) ? [o.blick[0], o.blick[1]] : null }; // prettier-ignore
+}
+// das Urteil der Wiederkehr: `geboren` = { welt, saat, ort } der Seite nach dem Erwachen → null (sie trägt die Welt des Erbes, der
+// Spieler steht auf LADE_ORT_M an seinem Ort) | der Satz „WELT ROT …“, der als Banner vorn steht
+function weltErbeUrteil(erbe, geboren) {
+    if (!erbe) return null;
+    const g = geboren || {};
+    const r = erbe.reise ? ` (Reise ${erbe.reise})` : "";
+    if (erbe.welt != null && String(g.welt) !== erbe.welt) return `WELT ROT: die Tür trägt ${g.welt == null ? "keine Welt" : g.welt}, sie trug ${erbe.welt}${r}`; // prettier-ignore
+    if (erbe.saat != null && String(g.saat) !== String(erbe.saat)) return `WELT ROT: die Tür trägt die Saat ${g.saat}, sie trug ${erbe.saat} in ${erbe.welt}${r}`; // prettier-ignore
+    if (erbe.ort && (!ladeOrtPaar(g.ort) || Math.hypot(g.ort[0] - erbe.ort[0], g.ort[1] - erbe.ort[1]) > LADE_ORT_M)) return `WELT ROT: der Spieler steht ${ladeOrtPaar(g.ort) ? g.ort.map(Math.round).join(" ") : "ohne Ort"}, er stand ${erbe.ort.map(Math.round).join(" ")} in ${erbe.welt || "der Welt des Starts"}${r}`; // prettier-ignore
+    return null;
+}
 const LADE_ORT_ERBE = (() => {
     try {
-        const o = JSON.parse(process.env.WERKBANK_LADE_ORT || "null");
-        return o && ladeOrtPaar(o.ort) ? { ort: o.ort, blick: ladeOrtPaar(o.blick) ? o.blick : null } : null;
+        return weltErbe(JSON.parse(process.env.WERKBANK_LADE_ORT || "null"));
     } catch {
         return null;
     }
 })();
+// DER SELBSTTEST DES ERBES (`start --selbsttest`): die Reise-Welt kehrt am Ort wieder (grün), die Dorf-Welt am Dorf statt der Reise
+// steht ROT, die richtige Welt mit dem Spieler am Dorf steht ROT, ein Erbe ohne Reise bleibt die Welt des Starts, ein leeres Erbe
+// urteilt nie; `urteil` ersetzt die Mutante
+function weltErbeSelbsttest(urteil = weltErbeUrteil) {
+    const f = [];
+    const E = weltErbe({ reise: "reise -49.75 -96.26", welt: "ort-4975s-9626w", saat: 4975, ort: [12.4, -30.1], blick: [0.4, -0.1] });
+    const fall = (name, soll, erbe, geboren) => {
+        const u = urteil(erbe, geboren);
+        if (soll ? !u || !u.startsWith(soll) : u) f.push(`ERBE ${name}: ${u || "still"}`);
+    };
+    if (!E || E.reise !== "reise -49.75 -96.26" || E.welt !== "ort-4975s-9626w") f.push(`ERBE gelesen: ${JSON.stringify(E)}`);
+    fall("die Reise-Welt kehrt am Ort wieder", null, E, { welt: "ort-4975s-9626w", saat: 4975, ort: [13, -30] });
+    fall("die Dorf-Welt am Dorf statt der Reise", "WELT ROT: die Tür trägt still-weiher", E, { welt: "still-weiher", saat: 1, ort: [-1168, -652] }); // prettier-ignore
+    fall("die Reise-Welt, der Spieler am Dorf", "WELT ROT: der Spieler steht -1168 -652", E, { welt: "ort-4975s-9626w", saat: 4975, ort: [-1168, -652] }); // prettier-ignore
+    fall("die Saat der Welt wechselte", "WELT ROT: die Tür trägt die Saat 7", E, { welt: "ort-4975s-9626w", saat: 7, ort: [13, -30] }); // prettier-ignore
+    fall("ein Erbe ohne Reise am Ort", null, weltErbe({ ort: [-1290, -1307] }), { welt: "still-weiher", saat: 1, ort: [-1290, -1307] }); // prettier-ignore
+    fall("kein Erbe urteilt nie", null, weltErbe(null), { welt: "still-weiher", ort: [0, 0] });
+    return f;
+}
 // `stand` = { ort: [x, z], blick: [gier, nick] | null } (der zuletzt gelesene Ort), `start` = der Messort der Tür ({ id, x, z, dorfZug }
 // aus scripts/lib/welt-orte.cjs `messort`) | null, `nav` = die Seite lud sich selbst → { ort, blick, quelle, dorfZug } | null
 function ladeOrt(stand, start, nav = null) {
@@ -172,6 +210,13 @@ const ladeOrtMutanten = async () => {
         if (!rot.test(r.join(" | "))) f.push(`die Mutante „${name}“ steht nicht ROT am Fall (${r.join(" | ") || "grün"})`);
         else console.log(`  ORT (Mutante „${name}“): ROT an ${r.length} von 7 Prüfungen — ${r.map((x) => x.split(":")[0]).join(" · ")}`);
     }
+    // das Erbe der Welt (A83): grün an 7 von 7, die Mutante „nur der Ort zählt“ (der Stand vor A83: die Wiederkehr am Dorf in
+    // still-weiher war still) steht ROT
+    f.push(...weltErbeSelbsttest());
+    const nurOrt = (e, g) => weltErbeUrteil(e && { ...e, welt: null, saat: null }, g);
+    const rotE = weltErbeSelbsttest(nurOrt);
+    if (!rotE.some((x) => /Dorf-Welt am Dorf/.test(x))) f.push(`die Mutante „nur der Ort zählt“ steht nicht ROT am Erbe (${rotE.join(" | ") || "grün"})`); // prettier-ignore
+    else console.log(`  ERBE (Mutante „nur der Ort zählt“): ROT an ${rotE.length} von 7 Prüfungen — ${rotE.map((x) => x.split(":")[0]).join(" · ")}`); // prettier-ignore
     return f;
 };
 // DER LADESCHIRM HAT EINEN NAMEN (werkbank1; GTX 4490 6.12. 17:40 und 17:52 UTC: zwei Ladeschirme ohne Seiten-Ladung — `/akt` kannte
@@ -497,5 +542,5 @@ function tuerWache(o) {
     return { an, aus, rennen, takt, taeter, stueck, z };
 }
 
-Object.assign(WERKBANK_NAMEN, { raumZeile, ladungAnkunft, ladungKurz, liegenZeile, WIRKUNG_DURCH_MS, LADE_KLASSE_OHNE, ladeBuchNeu, ladeBuchen, SELBST_FENSTER_MS, selbstTaeter, ladeBild, LADE_ORT_M, ladeOrtPaar, LADE_ORT_ERBE, ladeOrt, ortNachLaden, ladeOrtSelbsttest, ladeOrtMutanten, SCHIRM_OHNE, schirmBuchNeu, schirmSteht, schirmKurz, schirmBuchen, schirmBild, weltZeile, NERV_DIENST, istWerkbankBaum, nebenProzesse, prozessListe, PROZESS_WQL, prozessListeLos, PROZESS_LESEN_MS, prozessZeilen, prozessListeVorab, nervLesen, nervDrucken, schrittNervSelbsttest, tuerWache }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { raumZeile, ladungAnkunft, ladungKurz, liegenZeile, WIRKUNG_DURCH_MS, LADE_KLASSE_OHNE, ladeBuchNeu, ladeBuchen, SELBST_FENSTER_MS, selbstTaeter, ladeBild, LADE_ORT_M, ladeOrtPaar, LADE_ORT_ERBE, weltErbe, weltErbeUrteil, weltErbeSelbsttest, ladeOrt, ortNachLaden, ladeOrtSelbsttest, ladeOrtMutanten, SCHIRM_OHNE, schirmBuchNeu, schirmSteht, schirmKurz, schirmBuchen, schirmBild, weltZeile, NERV_DIENST, istWerkbankBaum, nebenProzesse, prozessListe, PROZESS_WQL, prozessListeLos, PROZESS_LESEN_MS, prozessZeilen, prozessListeVorab, nervLesen, nervDrucken, schrittNervSelbsttest, tuerWache }); // prettier-ignore
 module.exports = { binden: () => { ({ RAUM_LEER_MB, STAND, WACHE, WACHE_WECHSEL, argv, fs, path, raumGehen, raumProzess, raumUhr, stichSeiteZeile, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
