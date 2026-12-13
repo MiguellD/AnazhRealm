@@ -2209,7 +2209,9 @@ function einbauKern(src) {
 function einbauBuehne(src, K, ns, g, kernDatei) {
     const a = src.indexOf("// KERN-ENDE"), e = src.lastIndexOf("</script>"); // prettier-ignore
     if (a < 0 || e < a) return { fehler: "keine BÜHNE nach KERN-ENDE" };
-    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "");
+    // steht der Kern in einem klassischen <script> und die Bühne in einem eigenen <script type="module">, fällt die Naht dazwischen
+    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").replace(/^\s*<\/script>\s*<script[^>]*>/, "");
+    if (/<\/?script\b/.test(rumpf)) return { fehler: "die Bühne trägt HTML zwischen den Skripten — nur EIN Skript nach KERN-ENDE" };
     const importe = [];
     rumpf = rumpf.replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (importe.push(m), ""));
     const nsImp = importe.findIndex((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z));
@@ -2298,11 +2300,18 @@ function einbauLegen(wirt, ns, block, vor) {
     if (!wirt) return { text: block + "\n", art: "leer" };
     const alt = namensraumAus(wirt, ns);
     if (alt && !alt.markiert) return { text: wirt, art: "Hand", alt };
-    if (alt) return alt.text === block ? { text: wirt, art: "gleich" } : { text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" };
+    if (alt) return alt.text === block ? anmelden({ text: wirt, art: "gleich" }, ns) : anmelden({ text: wirt.slice(0, alt.von) + block + wirt.slice(alt.bis), art: "ersetzt" }, ns); // prettier-ignore
     const k = vor ? wirt.indexOf(vor) : wirt.lastIndexOf("\n    Object.assign(N, {");
     if (k < 0) return { text: wirt, art: "neu", fehler: "kein Anker im Wirt: " + (vor ? "„" + vor + "“ fehlt" : "`Object.assign(N, {` fehlt — --vor <Text der Zeile> nennt ihn") };
     const i = vor ? wirt.lastIndexOf("\n", k) : k;
-    return { text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" };
+    return anmelden({ text: wirt.slice(0, i) + "\n" + block + wirt.slice(i), art: "neu" }, ns);
+}
+// (rein) der Namensraum meldet sich im Kern an: NS steht im letzten `Object.assign(N, {` des Wirts, sonst liest ihn kein Spiel
+// (window.__<kern>Core.NS) — ein eingelegter Block ohne Anmeldung ist ein toter Zwilling; „gleich“ ohne Anmeldung wird „angemeldet“
+function anmelden(L, ns) {
+    const marke = "\n    Object.assign(N, {", j = L.text.lastIndexOf(marke); // prettier-ignore
+    if (j < 0 || new RegExp("\\n\\s+" + ns + ",").test(L.text.slice(j))) return L;
+    return { text: L.text.slice(0, j + marke.length) + "\n        " + ns + "," + L.text.slice(j + marke.length), art: L.art === "gleich" ? "angemeldet" : L.art };
 }
 // (rein) Gleichheit Bit für Bit: Zahlen Object.is, Typed Arrays je Element, Objekte je Schlüssel; Funktionen zählen am Text → null | „pfad: a ≠ b"
 function gleichTief(a, b, pfad = "", seen = new Set()) {
@@ -2775,6 +2784,11 @@ function selbsttest() {
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
     const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
+    const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)); // prettier-ignore
+    pruef("Einbau: PROBE meldet sich im Object.assign(N) an, ohne Anmeldung wird „gleich“ zu „angemeldet“", /Object\.assign\(N, \{\n {8}PROBE,\n {8}rand,/.test(L0.text) && /PROBE,\n {4}\}\)/.test(A0.text) && anmelden({ text: wirt0, art: "gleich" }, "PROBE").art === "angemeldet", L0.art + " · " + A0.art); // prettier-ignore
+    const B0 = einbauBuehne(ein.replace("</script>", "import * as THREE from 'three/webgpu';\nconst w = build(standard());\nwindow.X = w;\n</script>"), EK, "PROBE", "probe", "probe-core.js"); // prettier-ignore
+    const B1 = einbauBuehne(ein.replace("</script>", "const w = build({});\n</script>"), EK, "PROBE", "probe", "probe-core.js");
+    pruef("Bühne: wortgleich nach KERN-ENDE, build aus dem Kern, ohne three/webgpu-Import feuert", !B0.fehler && B0.namen === 1 && /export async function bauer/.test(B0.text) && /window\.X = w;/.test(B0.text) && !!B1.fehler, (B0.fehler || B0.namen) + " · " + (B1.fehler || "still")); // prettier-ignore
     pruef("Einbau: K = 4 im Kern feuert an K, derive, build, lehren (4 von 8)", V1.gleich === 4 && ["K", "derive(p)", "build(p, 0.05)", "lehren(p)"].every((n) => V1.pruef.find((x) => x.name === n && !x.ok)), V1.pruef.filter((x) => !x.ok).map((x) => x.name).join(",")); // prettier-ignore
     const fk = [...freieNamen(ohneText(nurCode(EK.kern.replace("Math.random()", "rand()"))))].filter((n) => !EK.namen.includes(n) && wirtNamen(wirt0).has(n));
     const LH = einbauLegen("(function () {\n    var PROBE = (function () {\n        const K = 3;\n        return { K };\n    })();\n})();\n", "PROBE", "x");
