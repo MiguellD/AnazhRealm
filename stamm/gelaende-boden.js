@@ -1336,6 +1336,35 @@ class AnazhRealm_gelaende_boden {
             if (M.size > AnazhRealm.GELAENDE_SAATEN) M.delete(M.keys().next().value);
             return L;
         }
+        // die Lage eines Reise-Orts ist Gedächtnis von planet-ort (B20, `_reiseLageNeu`): der Tausch des Planeten fragt sie neu —
+        // gemeldet vor dem Merker der Lage, damit auch eine stehende Welt (heißer Tausch dieses Buchs) ihren Leser trägt
+        if (!(this._abgeleitete && this._abgeleitete.has("reiseLage"))) {
+            const probe = AnazhRealm.reiseLageBruch; // der Selbsttest des Nervs: ein Riss feuert, die gehaltene Lage schweigt
+            const vor = { ort: { delta: { wildnis: { lager: 1 } } }, gelaende: { terme: [{ lager: 1 }] } };
+            const o = { lagerstaette: { fels: 3 }, delta: { wildnis: { lager: 3 } } };
+            const gut = { ort: { delta: { wildnis: { lager: 3 } } }, gelaende: { terme: [{ lager: 3 }] } };
+            const riss = { ort: { delta: { wildnis: { lager: 3 } } }, gelaende: { terme: [{ lager: 1 }] } };
+            if (probe(vor, gut, o) !== null || probe(vor, riss, o) === null)
+                throw new Error("reiseLageBruch: der Selbsttest des Nervs hält nicht");
+            this._abgeleitetMelden("reiseLage", {
+                buecher: ["planet"],
+                zaehle: () => ({ alt: 0, neu: this._reiseLageStand ? 1 : 0, offen: this._reiseLageLauf ? 1 : 0 }),
+                erneuere: () => {
+                    this._reiseLageLauf = this._reiseLageNeu().then(
+                        (s) => {
+                            this._reiseLageLauf = null;
+                            this._reiseLageStand = s;
+                            this.log(`Lage nach dem Planet-Tausch: ${s}`, "INFO");
+                        },
+                        (e) => {
+                            this._reiseLageLauf = null;
+                            this._bruchMelden("LAGE: der Leser nach dem Planet-Tausch warf — " + (e && e.message), e);
+                        }
+                    );
+                    return 1;
+                },
+            });
+        }
         if (this._gelaendeLage) return this._gelaendeLage;
         const realm = this;
         this._gelaendeLage = {
