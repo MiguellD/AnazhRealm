@@ -3374,13 +3374,14 @@
         let [grundWahl, grundRoh] = [frage.get("grund") || o.grund || null, null];
         const grundRegler = {};
         for (const k of GRUND_REGLER) if (frage.has(k) && Number.isFinite(+frage.get(k))) grundRegler[k] = +frage.get(k);
-        const rasterAn = T.TSL.uniform(0);
+        const [rasterAn, krumeAn] = [T.TSL.uniform(0), T.TSL.uniform(0)];
         // die lineare Albedo der Wahl (null: der Boden der Atmosphäre) — dieselbe für das Licht beim Bau und jeden Wechsel
         const grundFarbe = () => {
             if (grundWahl && !GRUND_WAHL.includes(grundWahl)) throw new Error(`DIE BÜHNE: der Grund „${grundWahl}“ ist keine Wahl (${GRUND_WAHL.join(" · ")})`); // prettier-ignore
             const A = B.wirt && B.wirt.constructor;
             const stelle = grundRoh && A ? grundDerStelle(grundRoh, A) : null;
             rasterAn.value = grundWahl === "matrix" ? 1 : 0;
+            krumeAn.value = grundWahl === "real" ? 1 : 0;
             if (!grundWahl) return stelle;
             if (grundWahl === "real" && stelle && !Object.keys(grundRegler).length) return stelle;
             return grundDerWahl(grundWahl, A, grundRegler).farbe;
@@ -4418,7 +4419,27 @@
                 };
                 const dunkel = L.max(linie(1, 1).mul(0.55), linie(10, 1.6).mul(0.8));
                 stoff.colorNode = L.materialColor.mul(L.float(1).sub(dunkel.mul(rasterAn)));
-                if (B.wirt) B.wirt._leuchtStoff(stoff, null);
+                // DIE KRUME DER ERDE (A129, gelaende-core `krumeFlaeche`): die Wahl REAL trägt das Korn des Ah — dieselben zwei Proben
+                // im Atlas wie der Schnitt der Welt, Albedo (Mittel 1) und Relief; die Normale aus der Ableitung der Höhe im Schirm
+                // (Mikkelsen 2010, perturbNormalArb, Steigung in Meter je Meter). Ein Wert (`krumeAn`), kein zweiter Stoff.
+                const GK = wurzel.__gelaendeCore;
+                if (B.wirt) {
+                    const O = B.wirt.constructor._felsRechenwerkTSL(L, B.wirt._rauschAtlas().raum);
+                    const wp = L.positionWorld;
+                    const pxM = wp.sub(L.cameraPosition).length().mul(2).div(L.cameraProjectionMatrix.element(1).y.mul(L.screenSize.y)); // prettier-ignore
+                    // ein Fn-Rumpf ohne Layout (die Zellen falten in EINER Schleife, die Proben bleiben im Graph)
+                    const kr = L.Fn(() => {
+                        const k = GK.krumeFlaeche(O, wp.x, wp.z, GK.schnittRausch(O, wp.x, L.float(0), wp.z), pxM);
+                        return L.vec2(k.faktor, k.hoehe);
+                    })().toVar();
+                    stoff.colorNode = stoff.colorNode.mul(L.mix(L.float(1), kr.x, krumeAn));
+                    const h = kr.y.mul(krumeAn);
+                    const [sx, sy, n] = [L.positionView.dFdx(), L.positionView.dFdy(), L.normalViewGeometry];
+                    const [r1, r2] = [sy.cross(n), n.cross(sx)];
+                    const det = sx.dot(r1);
+                    stoff.normalNode = det.abs().mul(n).sub(det.sign().mul(r1.mul(h.dFdx()).add(r2.mul(h.dFdy())))).normalize();
+                    B.wirt._leuchtStoff(stoff, null);
+                }
                 grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;

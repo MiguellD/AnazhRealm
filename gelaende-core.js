@@ -10877,6 +10877,81 @@
         wurzel: Object.freeze({ fh: 7, fv: 1.6, breite: Object.freeze([0.002, 0.008]), licht: Object.freeze([0.45, 0.85]), hell: 0.55 }), // prettier-ignore
         saat: 0x51c7,
     });
+    // DIE KRUME DER FLÄCHE (A129): dieselbe Krume wie im Schnitt (`krume`, zwei Proben von `schnittRauschO` auf y = 0) liegt auf
+    // der Oberfläche des Ah als Albedo UND als Relief — die Kappe des Aggregats hebt sich um 0,32 · m0, die Scholle (Bruchkörper aus
+    // 4,2 Aggregaten) um 0,55 · m1 / 4,2 (Perfect & Kay 1995: Fragmentierung N(>d) ∝ d^−2,6, Aggregate 1–10 mm KA5 2005). Hell liegt
+    // oben: die Kappe trocknet, die Fuge hält den dunklen Humus. Was der Pixel nicht trägt, ist sein Mittel (sicht, wie im Schnitt).
+    // R = [r0, r1]; pxM = Meter je Pixel. → { faktor (Albedo relativ, Mittel 1), hoehe (m, Mittel 0) }
+    // Die HÖHLUNG (Entwurf zerfall, baueBoden): die Fuge zwischen den Krümeln sieht weniger Himmel — 0,72 + 160 · 1,2 · Höhe,
+    // geklemmt 0,22 … 1, geteilt durch ihr Mittel: die Albedo der Erde (Post 2000, `grundHaelt`) bleibt im Mittel, die Fuge dunkelt.
+    // Der KLUMPEN (Allmaras 1966, RUSLE2: die Zufalls-Rauheit RR der Fläche trägt Klumpen 2–100 mm, die gesetzte, unbearbeitete
+    // Erde RR ≈ 6 mm): eine dritte Zelle m 60 mm, Kuppe 0,15 · m (Radius 0,62 der Zelle: die Klumpen stehen rund, die Lücke liegt tief), Fuge 0,05 · m — die Höhe der drei Stufen streut ≈ 3 mm.
+    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.72, 192, 0.22]), klumpen: Object.freeze([0.06, 0.15, 0.05]) }); // prettier-ignore
+    // Die GESTALT ist die Zelle (Entwurf zerfall, bodenHoehe): das Aggregat (Zelle m0) eine kugelige Kappe 0,32 · m0 mit dem Riss
+    // F2 − F1 dazwischen (0,14 · m0), die Scholle (Zelle m1 = 4,2 Aggregate) ein Bruchkörper 0,55 · m1 / 4,2 mit Riss 0,35 · m1 / 4,2,
+    // der Klumpen (KRUME_RELIEF.klumpen); je Stufe um ihr Mittel (gezogen, `krumeMittel`), damit der Pixel, der sie nicht trägt, das
+    // Mittel trägt.
+    function krumeZelleO(o, x, z, m, sh) {
+        const u = o.fest(o.div(x, m)),
+            w = o.fest(o.div(z, m));
+        const iu = o.fest(o.floor(u)),
+            iw = o.fest(o.floor(w));
+        const [f1, f2] = o.falte(9, [9, 9, 0, 0], (q, zs) => {
+            const qa = o.floor(o.div(q, 3));
+            const ci = o.fest(o.add(iu, o.sub(qa, 1))),
+                ck = o.fest(o.add(iw, o.sub(o.sub(q, o.mul(3, qa)), 1)));
+            const du = o.sub(o.add(ci, o.zufall(sh, ci, ck, 0)), u);
+            const dw = o.sub(o.add(ck, o.zufall((sh ^ 0x11) >>> 0, ci, ck, 0)), w);
+            const d = o.fest(o.sqrt(o.add(o.mul(du, du), o.mul(dw, dw))));
+            const c = o.fest(o.step(d, zs[0]));
+            return [o.min(zs[0], d), o.wahl(c, zs[0], o.min(zs[1], d)), zs[2], zs[3]];
+        });
+        return [f1, f2];
+    }
+    function krumeGestaltO(o, x, z) {
+        const [m0, m1] = SCHNITT_KORN.krume.m;
+        const KL = KRUME_RELIEF.klumpen;
+        const sh = (FELS_SAAT ^ SCHNITT_KORN.saat ^ 0xa129) >>> 0;
+        const kappe = (f, r, p) => o.sqrt(o.max(0, o.sub(1, o.mul(o.div(f, r), o.div(f, r)))));
+        const riss = (a, b, w) => o.sub(1, o.glatt(0, 3 * w, o.sub(b, a))); // ≈ exp(−(F2 − F1)/w)
+        const [a1, a2] = krumeZelleO(o, x, z, m0, sh);
+        const [b1, b2] = krumeZelleO(o, x, z, m1, (sh ^ 0x37) >>> 0);
+        const [c1, c2] = krumeZelleO(o, x, z, KL[0], (sh ^ 0x5b) >>> 0);
+        const g1 = m1 / 4.2;
+        return [
+            o.sub(o.mul(0.32 * m0, kappe(a1, 0.66)), o.mul(0.14 * m0, riss(a1, a2, 0.05))),
+            o.sub(o.mul(0.55 * g1, kappe(b1, 0.62)), o.mul(0.35 * g1, riss(b1, b2, 0.1))),
+            o.sub(o.mul(KL[1] * KL[0], kappe(c1, 0.55)), o.mul(KL[2] * KL[0], riss(c1, c2, 0.2))),
+        ];
+    }
+    let _krumeMittelMemo = null;
+    function krumeMittel() {
+        if (_krumeMittelMemo !== null) return _krumeMittelMemo;
+        const [a1, a2, H] = [0.6180339887498949, 0.7548776662466927, KRUME_RELIEF.hoehlung];
+        const P = Array.from({ length: 4096 }, (_, i) => [((i * a1) % 1) * 3, ((i * a2) % 1) * 3]);
+        const G = P.map(([x, z]) => krumeGestaltO(ZAHL, x, z));
+        const mu = [0, 1, 2].map((k) => G.reduce((s, g) => s + g[k], 0) / G.length);
+        let s = 0;
+        for (const g of G) s += Math.min(1, Math.max(H[2], H[0] + H[1] * (g[0] - mu[0] + g[1] - mu[1] + g[2] - mu[2])));
+        return (_krumeMittelMemo = Object.freeze({ mu: Object.freeze(mu), hoehlung: s / G.length }));
+    }
+    function krumeFlaecheO(o, x, z, R, pxM) {
+        const K = SCHNITT_KORN.krume;
+        const H = KRUME_RELIEF.hoehlung;
+        const M = krumeMittel();
+        const v0 = o.fest(o.glatt(1.5, 4, o.div(K.m[0], pxM)));
+        const v1 = o.fest(o.glatt(1.5, 4, o.div(K.m[1], pxM)));
+        const s0 = o.fest(o.mul(v0, R[0]));
+        const v2 = o.fest(o.glatt(1.5, 4, o.div(KRUME_RELIEF.klumpen[0], pxM)));
+        const s1 = o.fest(o.mul(v1, R[1]));
+        const [h0, h1, h2] = krumeGestaltO(o, x, z);
+        const hoehe = o.fest(o.add(o.add(o.mul(v0, o.sub(h0, M.mu[0])), o.mul(v1, o.sub(h1, M.mu[1]))), o.mul(v2, o.sub(h2, M.mu[2])))); // prettier-ignore
+        const m = M.hoehlung;
+        // das Mittel der Höhlung wandert mit der Sicht des Klumpens: fern trägt der Pixel H[0], nah das gezogene Mittel
+        const hoehlung = o.div(o.min(1, o.max(H[2], o.add(H[0], o.mul(H[1], hoehe)))), o.add(H[0], o.mul(m - H[0], v2)));
+        const faktor = o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), hoehlung);
+        return { faktor, hoehe };
+    }
     function schnittSteinO(o, x, y, z) {
         const S = SCHNITT_KORN.stein;
         const sh = (FELS_SAAT ^ SCHNITT_KORN.saat) >>> 0;
@@ -15468,6 +15543,7 @@
         SCHNITT_KORN: SCHNITT_KORN, // relief7: das Korn des Schnitts (Skelett, Krume, Gefüge, Wurzeln) als Körper im Raum
         schnittKorn: schnittKornO,
         schnittRausch: schnittRauschO,
+        krumeFlaeche: krumeFlaecheO, // A129: die Krume auf der Fläche des Ah (Albedo und Relief, dieselben Proben wie der Schnitt)
         ZAHL: ZAHL, // das Rechenwerk der Zahlen (der Vertex, die Probe): `schnittKorn(G.ZAHL, …)`
         schnittTonMittel: schnittTonMittel,
         schnittFarbe: schnittFarbeO, // die Farbe des Schnitts aus Korn und Ecke (Fragment und Studio)
