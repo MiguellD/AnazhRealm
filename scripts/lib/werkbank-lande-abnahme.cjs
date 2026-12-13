@@ -418,15 +418,46 @@ function raumZugNerv(b, getragen) {
     if (!b || !b.gast || b.abnahme || !d.length || b.code !== 0) return "";
     return `ABNAHME-BUCH ROT: der Zug dort trug ${d.slice(0, 3).join(", ")}${d.length > 3 ? ` (+${d.length - 3})` : ""}, die Antwort keine Abnahme-Zeile — der Wächter dort fährt einen Code ohne \`gastZugAbnahme\` oder der Zug lief nicht zu Ende; \`lande\` sähe ihn nicht: erneut \`studio <name> sieh\``; // prettier-ignore
 }
-function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null) {
+// DER BELEG HÄNGT AM BLOB, NIE AM BAUM ODER AUTOR (platz6 A117; Schlange 13.12.: A113, A116 und A110 standen gebaut, keiner landete am
+// Abend, A113 > 47 min vom ersten `lande` — die Wand las nur das Buch des eigenen Baums und darin nur Zeilen des eigenen Autors; der
+// Tausch des Koordinators an der Radeon belegte für den Macher nichts): mit `je` (die Dateien des Kopfs) liest sie dazu die Bücher ALLER
+// Bäume neben diesem (`<eltern>/<Stamm>*`) und nimmt jede Zeile, gleich wer rief, die einen Blob oder die Änderung des Kopfs trug; die
+// Karte und jede Zeile ohne Blob des Kopfs bleiben die des Autors. `fremde` (Texte) ersetzt die Platte im Selbsttest.
+// Band: DORA 2021 (Forsgren et al.) — Lead Time elite < 1 h vom Commit bis zur Produktion
+const ABNAHME_BLOB_FELDER = ["traegt", "code", "studioCode"];
+const abnahmeTraegtKopf = (z, je) => je.some((x) => ABNAHME_BLOB_FELDER.some((f) => z[f] && z[f][x.d] === x.blob) || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch)); // prettier-ignore
+function abnahmeBuecherNeben(baum = root) {
+    const eltern = path.dirname(path.resolve(baum));
+    const stamm = path.basename(path.resolve(baum)).split("-")[0];
+    const rel = path.relative(root, ABNAHME_BUCH());
+    let namen = [];
+    try {
+        namen = fs.readdirSync(eltern).filter((n) => n.split("-")[0] === stamm && path.join(eltern, n) !== path.resolve(baum));
+    } catch {
+        return [];
+    }
+    return namen.map((n) => path.join(eltern, n, rel)).filter((f) => fs.existsSync(f));
+}
+function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null, je = null, fremde = null) {
     let t = text;
     if (t == null)
         try {
             t = fs.readFileSync(ABNAHME_BUCH(), "utf8");
         } catch {
-            return [];
+            t = "";
         }
-    return String(t).split("\n").map((z) => { try { return JSON.parse(z); } catch { return null; } }).filter((z) => z && z.autor === autor && jetzt - z.um <= ABNAHME_FENSTER_MS).map((z) => ({ ...z, bild: !!z.abnahme && (text != null || fs.existsSync(z.abnahme)) })); // prettier-ignore
+    const lies = (z) => { try { return JSON.parse(z); } catch { return null; } }; // prettier-ignore
+    const im = (z) => z && jetzt - z.um <= ABNAHME_FENSTER_MS;
+    const kopf = (je || []).filter((x) => x.blob && x.blob !== ABNAHME_WEG);
+    const nadeln = kopf.flatMap((x) => [x.blob, x.patch].filter(Boolean));
+    const eigen = String(t).split("\n").map(lies).filter((z) => im(z) && (z.autor === autor || (kopf.length && abnahmeTraegtKopf(z, kopf)))); // prettier-ignore
+    let neben = [];
+    if (nadeln.length) {
+        const texte = fremde != null ? fremde : abnahmeBuecherNeben().map((f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } }); // prettier-ignore
+        // erst die Nadel im Text (ein Buch trägt bis 2,4 MB), dann JSON — gelesen wird nur, was einen Blob des Kopfs nennt
+        neben = texte.flatMap((x) => String(x).split("\n").filter((z) => nadeln.some((n) => z.includes(n))).map(lies).filter((z) => im(z) && abnahmeTraegtKopf(z, kopf))); // prettier-ignore
+    }
+    return [...eigen, ...neben].sort((a, b) => a.um - b.um).map((z) => ({ ...z, bild: !!z.abnahme && (text != null || fremde != null || fs.existsSync(z.abnahme)) })); // prettier-ignore
 }
 // DIE WAND (rein): je Datei des Kopfs `{ d, blob, art: heiss|kalt|werk, grund }` gegen die Zeilen des Buchs → die roten Sätze, jeder mit
 // dem Täter (die Datei, der Blob) und dem nächsten Griff. `mutante` „ohne-bild“: der Tausch allein genügt (der Selbsttest fällt an ihr)
@@ -482,7 +513,7 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             continue;
         }
         const feld = x.art === "heiss" ? "traegt" : "code";
-        const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch und Bild in einem Akt; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
+        const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch von der Linie und Bild in einem Akt, gleich an welcher Tür und aus welchem Baum; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
         // DAS BILD GILT FÜR DIE ÄNDERUNG, NIE FÜR DIE UMGESETZTE DATEI (werk 4; Koordinator 7.12.: vier Runden blick → lande, 7c06b52c ·
         // 78e33005 · 567968b2 · a7a10e3c — jede Landung eines anderen in derselben Datei gab dem rebasten Kopf einen neuen Blob): ein Kopf
@@ -511,7 +542,7 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         if (mutante !== "ohne-linie" && x.art === "heiss" && x.linie !== undefined && getauscht.length && !alt.length && !linieHeiss.length) {
             const z = getauscht[getauscht.length - 1];
             const vonL = z.von[x.d] === (x.linie || null);
-            aus.push(vonL ? `${x.d} (${k(x.blob)}) tauscht gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} NICHT heiß (${z.kalt}) — der fehlende Faden; jede Welt der Folge lüde kalt. Webe ihn (\`tausch ${x.d} --aus .\` nennt ihn), bis der Zug von der Linie heiß geht, dann \`bild\`` : `${x.d} (${k(x.blob)}) tauschte heiß nur gegen ${z.von[x.d] ? k(z.von[x.d]) : "eine leere Datei"} (den Stand der Welt deiner Tür), nie gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} — jede andere Welt tauscht von der Linie: \`tausch ${x.d} --zurueck\`, dann \`tausch ${x.d} --aus .\` (geht er nicht heiß, nennt die Antwort den fehlenden Faden), dann \`bild\``); // prettier-ignore
+            aus.push(vonL ? `${x.d} (${k(x.blob)}) tauscht gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} NICHT heiß (${z.kalt}) — der fehlende Faden; jede Welt der Folge lüde kalt. Webe ihn (\`tausch ${x.d} --aus .\` nennt ihn), bis der Zug von der Linie heiß geht, dann \`bild\`` : `${x.d} (${k(x.blob)}) tauschte heiß nur gegen ${z.von[x.d] ? k(z.von[x.d]) : "eine leere Datei"} (den Stand der Welt deiner Tür), nie gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} — jede andere Welt tauscht von der Linie; der EINE Griff: \`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (die Probe zieht die Tür erst auf den Kopf ihrer Welt, dann misst sie Linie → Kopf und bucht den Beleg; geht er nicht heiß, nennt die Antwort den fehlenden Faden)`); // prettier-ignore
             continue;
         }
         if (mutante === "ohne-bild" || gleich.some((z) => z.bild)) continue;

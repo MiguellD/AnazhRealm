@@ -324,8 +324,10 @@ async function landeBefehl() {
         // (platz3 9.12.) der Lauf mit dem Code der Linie trägt kein -m/-F: sein Betreff ist der des Kopfs H — bis hier fiel „ohne Studio“
         // in jedem Neu-Lauf nach einem Umsetzen, und die Wand des Bilds stand rot trotz der Ausnahme im Betreff. Die Wand ist EINE
         // Rechnung (`landungFehlt`, A68): dieselbe druckt der Fuß jeder Antwort ab E vorn — hier hält sie
-        const buchA = abnahmeBuchLesen(autor);
-        const W = landungFehlt(je, buchA, kopfText, Date.now(), null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null); // prettier-ignore
+        const buchA = abnahmeBuchLesen(autor, Date.now(), null, je); // A117: der Beleg hängt am Blob — jedes Buch dieses Geräts, gleich wer rief
+        const fremdBeleg = buchA.filter((z) => z.autor !== autor);
+        if (fremdBeleg.length) console.log(`LANDE · Belege fremder Hand für die Blobs dieses Kopfs: ${[...new Set(fremdBeleg.map((z) => `${z.autor} ${z.art}${z.tuer ? ` :${z.tuer}` : ""}`))].slice(0, 6).join(" · ")}`); // prettier-ignore
+        const W =landungFehlt(je, buchA, kopfText, Date.now(), null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null); // prettier-ignore
         const { ohneStudio, ohneWelt, jeWelt } = W;
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {
             abnahmeBuchen({ art: "ohne-studio", grund: ohneStudio.trim(), dateien: je.filter((x) => STUDIO_PFLICHT.test(x.d)).map((x) => x.d) });
