@@ -7184,7 +7184,7 @@
     const felsSandO = (o, G) => o.add(FELS.akzentAnteil, o.mul(FELS_SAND_FALTE - FELS.akzentAnteil, o.step(1e-6, G.amp)));
     // Die SPREIZUNG der Folge: der Tonstein der Turbidite ist dunkelgrau, der Sandstein hell (BGS Lexicon, Crackington Fm.) — die
     // Bank-Farbe spreizt sich um ihr Mittel, das Mittel bleibt; Millook Haven σL* 19,5 bei L* 36 (Heimat 1, die Falte FELS_SPREIZ_FALTE).
-    const FELS_SPREIZ_FALTE = 3;
+    const FELS_SPREIZ_FALTE = 5;
     const felsSpreizO = (o, G) => o.add(1, o.mul(FELS_SPREIZ_FALTE - 1, o.step(1e-6, G.amp)));
     // `lage`: die Lage des Fein-Terms (`felsFeinO(…).lage`) — der Boden des Spiels rechnet Körper und Farbe aus EINER Lage (B19)
     function felsWandZO(o, G, x, y, z, aus, lage) {
