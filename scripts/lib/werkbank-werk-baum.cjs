@@ -728,9 +728,10 @@ async function entwurfBild(g, wahl = {}) {
     const tuer = await entwurfTuer(wahl.port).catch((e) => { if (wahl.port) throw e; return (absage = e), null; }); // prettier-ignore
     if (tuer === null) return WERKBANK_NAMEN.entwurfFern(null, String(g), wahl, absage);
     const t0 = Date.now();
-    // DIE FRIST (A71): ein Zug, der länger als 30 s zeichnet, hält an und nennt, woran — er hält die Welt nicht fest
+    // DIE FRIST (A71): ein Bild, das länger als 30 s zeichnet, hält an und nennt, woran — er hält die Welt nicht fest. Sie gilt JE BILD
+    // (platz5 A111): das zweite Foto nach einer Maske von 25 s bekam vom Rest der Zug-Frist 5 s und brach (mikroben, vulkan)
     const FRIST = 30000;
-    const frist = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was}: binnen ${FRIST / 1000} s kam kein Bild von der Tür — abgebrochen, der Zug hält die Welt nicht`)), FRIST - (Date.now() - t0)).unref())]); // prettier-ignore
+    const frist = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was}: binnen ${FRIST / 1000} s kam kein Bild von der Tür — abgebrochen, der Zug hält die Welt nicht`)), FRIST).unref())]); // prettier-ignore
     // ein Reiter-Ruf: die Seite liegt im Ordner des Entwurfs (relative Pfade der Seite gelten), ihr WebGL behält den Puffer
     // (ENTWURF_PUFFER), der Halter setzt ihr Bild zusammen und schreibt es; die Kopie fällt nach dem Bild
     const reiterBild = async (s, ziel, was) => {
@@ -763,6 +764,19 @@ async function entwurfBild(g, wahl = {}) {
     // damit relative Pfade ihrer Import-Map und Skripte gelten, und fällt nach dem Bild
     const html0 = fs.readFileSync(quelle, "utf8");
     const art = entwurfArt(html0);
+    // DIE BÜHNE IST EIN GEDÄCHTNIS DES FOTOS (Satz 8 der DENKWEISE, platz5 A111): ihr Schlüssel ist der sha1 des Fotos, das sie trägt —
+    // steht das Foto Byte für Byte und trägt die Bühne dort denselben sha1 (mit ihrer Maske und ihrem Welt-Bild), schreibt der Griff
+    // nichts neu; eine neue Sicht, Kamera oder ein neues Fenster zeichnet das Foto neu und damit die Bühne
+    const bueAlt = (() => {
+        const d = path.dirname(datei), b = path.join(d, "buehne.json"); // prettier-ignore
+        if (fotoNeu || !fs.existsSync(b)) return null;
+        let j = null;
+        try { j = JSON.parse(fs.readFileSync(b, "utf8")); } catch (e) { return null; } // prettier-ignore
+        if (!j || !j.foto || j.foto.sha1 !== foto.sha1) return null;
+        if (art !== "webgl2" && !fs.existsSync(path.join(d, "maske.png"))) return null;
+        if (j.welt && j.welt.datei && !fs.existsSync(path.join(d, j.welt.datei))) return null;
+        return j;
+    })();
     const mRoh = path.join(root, "artifacts", "werkbank", `entwurf-${g}-maske-roh.png`);
     const zeichne = async (mSeite, zielPng = mRoh, was = "die Maske") => {
         fs.mkdirSync(path.dirname(zielPng), { recursive: true });
@@ -780,7 +794,7 @@ async function entwurfBild(g, wahl = {}) {
             throw e;
         }
     };
-    const kopfB = art === "ohne" ? `ENTWURF ${g} · BÜHNE FEHLT: die Seite trägt weder three noch WebGL — keine buehne.json, keine maske.png` : art === "webgl2" ? await (async () => { // prettier-ignore
+    const kopfB = bueAlt ? `ENTWURF ${g} · BÜHNE STAND (${art}): buehne.json${art === "webgl2" ? "" : " und maske.png"} tragen das Foto sha1 ${foto.sha1.slice(0, 8)} — Gedächtnis des Fotos, nichts neu geschrieben (eine neue Sicht, Kamera oder ein Fenster zeichnet neu)` : art === "ohne" ? `ENTWURF ${g} · BÜHNE FEHLT: die Seite trägt weder three noch WebGL — keine buehne.json, keine maske.png` : art === "webgl2" ? await (async () => { // prettier-ignore
     const roh = entwurfSeite(html0, wahl.sicht);
     const a = roh.search(/<script/i);
     const px = await zeichne(a < 0 ? ENTWURF_UNIFORM + roh : roh.slice(0, a) + ENTWURF_UNIFORM + roh.slice(a));
@@ -1077,11 +1091,14 @@ async function entwurfAlle(wahl = {}) {
         const t0 = Date.now();
         const k = await entwurfBild(g, { ...wahl, port: tuer, datei: "" }).then((s) => ({ s }), (e) => ({ fehler: String(e.message || e).split("\n")[0] })); // prettier-ignore
         const w = path.join(ord, g, "bild-welt.png");
-        const welt = fs.existsSync(w) && fs.statSync(w).mtimeMs >= t0 - 1000;
-        const grund = k.fehler ? k.fehler.slice(0, 160) : welt ? "" : ((k.s.match(/IM LICHT DER WELT GERECHNET \(([^)]*)\)/) || k.s.match(/BÜHNE FEHLT[^—\n]*/) || [k.s.split("\n")[0]])[1] || "").slice(0, 120); // prettier-ignore
-        z.push({ welt, zeile: `${g.padEnd(22)} ${welt ? "ZWEITES FOTO" : "ohne       "} ${String(Date.now() - t0).padStart(6)} ms${grund ? " · " + grund : ""}` });
+        const welt = fs.existsSync(w);
+        // je Entwurf EIN Wort (A111): BILD = das Foto liegt und der Zug warf nicht · die Bühne STAND (Gedächtnis), NEU, FEHLT oder FEHLER
+        const bild = !k.fehler && fs.existsSync(path.join(ord, g, "bild.jpg"));
+        const buehne = k.fehler ? "FEHLER" : /BÜHNE STAND/.test(k.s) ? "STAND " : /BÜHNE FEHLT/.test(k.s) ? "FEHLT " : "NEU   ";
+        const grund = k.fehler ? k.fehler.slice(0, 160) : buehne === "FEHLT " ? ((k.s.match(/BÜHNE FEHLT[^—\n]*/) || [""])[0]).slice(0, 120) : ""; // prettier-ignore
+        z.push({ bild, buehne, welt, zeile: `${g.padEnd(22)} ${bild ? "BILD" : "ohne"} · Bühne ${buehne} · ${welt ? "zweites Foto" : "ohne zweites"} ${String(Date.now() - t0).padStart(6)} ms${grund ? " · " + grund : ""}` }); // prettier-ignore
     }
-    return `ENTWURF BILD --alle · zweites Foto ${z.filter((x) => x.welt).length} von ${z.length} · am Werktisch :${tuer}, nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
+    return `ENTWURF BILD --alle · Bild ${z.filter((x) => x.bild).length} von ${z.length} · Bühne stand ${z.filter((x) => x.buehne === "STAND ").length}, neu ${z.filter((x) => x.buehne === "NEU   ").length} · zweites Foto ${z.filter((x) => x.welt).length} · am Werktisch :${tuer}, nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
 }
 
 Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfAlle, entwurfFernHaelt, entwurfWeltDort, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore

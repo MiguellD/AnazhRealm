@@ -2265,18 +2265,21 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// selbst in jeder Pose des Wirts (userData.zeichne(K): die Kamera der Seite an Ort, Blick und Öffnung von K durch die Kette der Seite)",
         "// — der Wirt legt kein Licht, keinen Grund und keine Tonkurve daneben (Shingo 1985: Umrüsten ohne Nachstellen, < 10 min)",
         "export async function buehne(wirt) {",
-        "const __r = wirt.renderer, __init = __r.init;",
-        "__r.init = async function () { __r.init = __init; return __r; }; // der Renderer des Wirts steht schon",
+        "const __r = wirt.renderer;",
         "const __szenen = [], Scene = class extends __THREE.Scene { constructor() { super(); __szenen.push(this); } };",
         "const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamera { constructor(...a) { super(...a); __kameras.push(this); } }; // prettier-ignore",
         "const __ketten = [], RenderPipeline = __THREE.RenderPipeline && class extends __THREE.RenderPipeline { constructor(...a) { super(...a); __ketten.push(this); } }; // prettier-ignore",
-        "// der Zustand des Renderers gehört dem, der zeichnet: die Seite setzt ihre Tonkurve und Schatten, der Wirt behält Größe und seine — je Bild getauscht",
+        "// der Zustand des Renderers gehört dem, der zeichnet: die Seite schreibt Tonkurve, Farbraum und Schatten in IHR Fach (__fach), nie in den",
+        "// Renderer des Wirts — kein Foto des Wirts vor dem Warten, das danach alt zurückfiele (A111: die Welt trug nach der Bühne die Tonkurve",
+        "// vom Laden statt ihrer Kurve, „Belichtung 0.677 statt 0.677“); Größe, Dichte, Init und Schleife bleiben beim Wirt; nur in zeichne() liegt",
+        "// ihr Fach auf dem Renderer, und was die Kette der Seite dort setzt, nimmt das Fach danach mit (Shingo 1985: Umrüsten ohne Nachstellen)",
         "const __zustand = () => ({ toneMapping: __r.toneMapping, toneMappingExposure: __r.toneMappingExposure, outputColorSpace: __r.outputColorSpace, schatten: __r.shadowMap.enabled, schattenArt: __r.shadowMap.type }); // prettier-ignore",
         "const __setze = (z) => { __r.toneMapping = z.toneMapping; __r.toneMappingExposure = z.toneMappingExposure; __r.outputColorSpace = z.outputColorSpace; __r.shadowMap.enabled = z.schatten; __r.shadowMap.type = z.schattenArt; }; // prettier-ignore",
-        "const __wirtZ = __zustand(), __groesse = __r.getSize(new __THREE.Vector2()), __dichte = __r.getPixelRatio();",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore",
-        "const __seiteZ = __zustand();",
-        "__setze(__wirtZ); __r.setPixelRatio(__dichte); __r.setSize(__groesse.x, __groesse.y, false);",
+        "let __fach = __zustand(), __zeichnet = false;",
+        "const __schatten = { get enabled() { return __fach.schatten; }, set enabled(v) { __fach.schatten = v; }, get type() { return __fach.schattenArt; }, set type(v) { __fach.schattenArt = v; } }; // prettier-ignore",
+        "const __still = { init: 1, setSize: 1, setPixelRatio: 1, setAnimationLoop: 1 }, __eigen = { toneMapping: 1, toneMappingExposure: 1, outputColorSpace: 1 }; // prettier-ignore",
+        "const __rs = new Proxy(__r, { get: (o, k) => (k in __still ? (k === 'init' ? async () => __rs : () => {}) : !__zeichnet && k in __eigen ? __fach[k] : !__zeichnet && k === 'shadowMap' ? __schatten : ((v) => (typeof v === 'function' ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k, v) => (!__zeichnet && k in __eigen ? (__fach[k] = v) : k === 'shadowMap' || (o[k] = v), true) }); // prettier-ignore",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __rs; }, Scene, PerspectiveCamera, ...(RenderPipeline ? { RenderPipeline } : {}) }); // prettier-ignore",
         "const szene = __szenen[0], kamera = __kameras[__kameras.length - 1], kette = __ketten[0], oberflaeche = fenster[KERN.ns] || {}; // prettier-ignore",
         "if (!szene || !kamera) throw new Error(`buehne ${KERN.entwurf}: die Seite legte ${__szenen.length} Szenen und ${__kameras.length} Kameras — keine Bühne zu tragen`); // prettier-ignore",
         "szene.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
@@ -2288,8 +2291,8 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "{ let w = null; szene.traverse((o) => { if (!w && o !== szene && o.userData && o.userData.werk === true) w = o; }); const v = new __THREE.Vector3(), s0 = new __THREE.Box3().setFromObject(szene).getSize(new __THREE.Vector3()), breit = Math.max(s0.x, s0.z); szene.traverse((o) => { if (!(o.isMesh || o.isPoints)) return; if (w) { let p = o; while (p && p !== w) p = p.parent; if (!p) o.userData.grund = true; return; } const s = new __THREE.Box3().setFromObject(o).getSize(v), b = Math.max(s.x, s.z); if (s.y < 0.1 * b && b >= 0.8 * breit) o.userData.grund = true; }); } // prettier-ignore",
         "szene.userData.zeichne = (K) => {",
         "  if (K) { kamera.position.copy(K.getWorldPosition(new __THREE.Vector3())); kamera.quaternion.copy(K.getWorldQuaternion(new __THREE.Quaternion())); kamera.fov = K.fov || kamera.fov; kamera.aspect = K.aspect || kamera.aspect; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); } // prettier-ignore",
-        "  const davor = __zustand(); __setze(__seiteZ);",
-        "  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __setze(davor); } // prettier-ignore",
+        "  const davor = __zustand(); __setze(__fach); __zeichnet = true;",
+        "  try { if (typeof oberflaeche.zeichnen === 'function') oberflaeche.zeichnen(); else if (kette) kette.render(); else __r.render(szene, kamera); } finally { __zeichnet = false; __fach = __zustand(); __setze(davor); } // prettier-ignore",
         "  return true;",
         "};",
         "fenster.werk = szene;",
@@ -2313,14 +2316,34 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     return { text, namen: namen.length, importe: importe.length, zeilen: rumpf.split("\n").length };
 }
 // (rein) der Block zwischen den Marken NS-ANFANG / NS-ENDE — gehört dem Sauger, ein zweiter Lauf schreibt ihn gleich (idempotent)
+// — der Kern steht um 8 Spalten eingerückt (A111, platz7: an Spalte 0 läse die Hülle kern-heiss.cjs jede Bindung als Buch-Bindung und
+// der heiße Tausch fiele kalt), nie eine Zeile, die in einer Vorlage `…` beginnt (ihr Wert bliebe sonst nicht wortgleich)
+function einruecken(kern) {
+    const zeilen = kern.split("\n"), aus = [];
+    let art = null; // null · ' · " · ` · / (Block-Kommentar)
+    for (const z of zeilen) {
+        aus.push(art === "`" || !z ? z : "        " + z);
+        for (let k = 0; k < z.length; k++) {
+            const c = z[k];
+            if (art === "/") { if (c === "*" && z[k + 1] === "/") (art = null), k++; continue; } // prettier-ignore
+            if (art) { if (c === "\\") k++; else if (c === art) art = null; continue; } // prettier-ignore
+            if (c === "/" && z[k + 1] === "/") break;
+            if (c === "/" && z[k + 1] === "*") (art = "/"), k++;
+            else if (c === "'" || c === '"' || c === "`") art = c;
+        }
+        if (art === "'" || art === '"') art = null;
+    }
+    return aus.join("\n");
+}
 function einbauBlock(ns, g, kern, namen) {
+    kern = einruecken(kern);
     return [
         "    // " + ns + "-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/" + g + "/index.html WORTGLEICH, " + namen.length + " Namen; geschrieben",
         "    // von `werkbank entwurf einbau " + g + "` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.",
         "    // prettier-ignore",
         "    const " + ns + " = (function () {",
         kern,
-        "return { " + namen.join(", ") + " };",
+        "        return { " + namen.join(", ") + " };",
         "    })();",
         "    // " + ns + "-ENDE",
     ].join("\n"); // prettier-ignore
@@ -2873,6 +2896,9 @@ function selbsttest() {
     const EA = einbauLauf(kernBlock(ein).text, "({ " + EK.namen.join(", ") + " })", fe);
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
+    const spalte0 = (L0.text.match(/^(const|let|var|function|async function|class) [A-Za-z_$]/gm) || []).length;
+    const vorl = einruecken("const a = `x\n  y`;\n/* b\nc */ const d = '`';\nconst e = 1;");
+    pruef("Einbau: der Block trägt keine Bindung an Spalte 0 (die Hülle läse den Kern als klassisches Buch, der heiße Tausch fiele kalt), die Vorlage bleibt wortgleich", spalte0 === 0 && /^(const|function) /m.test(EK.kern) && vorl === "        const a = `x\n  y`;\n        /* b\n        c */ const d = '`';\n        const e = 1;", "Spalte 0 im Wirt: " + spalte0 + " · " + JSON.stringify(vorl).slice(0, 120)); // prettier-ignore
     const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)); // prettier-ignore
     pruef("Einbau: PROBE meldet sich im Object.assign(N) an, ohne Anmeldung wird „gleich“ zu „angemeldet“", /Object\.assign\(N, \{\n {8}PROBE,\n {8}rand,/.test(L0.text) && /PROBE,\n {4}\}\)/.test(A0.text) && anmelden({ text: wirt0, art: "gleich" }, "PROBE").art === "angemeldet", L0.art + " · " + A0.art); // prettier-ignore
