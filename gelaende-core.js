@@ -6541,8 +6541,15 @@
     // Gürteln fallen meist 20–60°, die Tafel-Deckschichten der Kratone < 5° (Ramsay & Huber 1987; Twiss & Moores 2007). Die Heimat
     // (faltung 0, ohne Streichen) trägt `FELS_GEO_HEIMAT`: dieselbe Fläche wie vorher, bis aufs Bit. Wer keine Lage hat (die
     // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
-    // Die Wellenlänge folgt der dominanten Bank (C14): Currie, Patnode & Trump 1962 (GSA Bull. 73:655), λ ≈ 27 × Mächtigkeit.
-    const FALTUNG = Object.freeze({ grad: 60, lambdaJeDicke: 27, lambda: 27 * FELS.bank * FELS.paketDicke[1], band: [19, 35] });
+    // DAS MASS DER FOLGE (C14): die gefaltete Lage ist die Turbidit-Folge, nicht die Tafel der Heimat — sie ist dünn- bis
+    // mittelbankig (BGS Lexicon, Crackington Fm.; Tucker 1982: mittelbankig 10–30 cm). Ihre Bank ist die der Heimat × `FELS_FOLGE_FALTE`
+    // (0,08–0,5 m, log-Mittel 0,2 m); die Heimat (amp 0) trägt × 1, bis aufs Bit. Ein Wert der Geologie über G.amp, kein Uniform.
+    const FELS_FOLGE_FALTE = 0.25;
+    const felsFolgeO = (o, G) => o.add(1, o.mul(FELS_FOLGE_FALTE - 1, o.step(1e-6, G.amp)));
+    // Die Wellenlänge folgt der dominanten (massigsten) Bank DER FOLGE (C14): Currie, Patnode & Trump 1962 (GSA Bull. 73:655),
+    // λ ≈ 27 × Mächtigkeit → 27 × 0,5 m = 13,4 m (Millook Haven: Periode ≈ 13 m; vorher an der Heimat-Bank 2 m: 53,5 m, zwei Schenkel).
+    const FALTUNG_T = FELS.bank * FELS.paketDicke[1] * FELS_FOLGE_FALTE;
+    const FALTUNG = Object.freeze({ grad: 60, lambdaJeDicke: 27, lambda: 27 * FALTUNG_T, band: [19, 35] });
     // DER KNICK (C14): eine Falte geschichteter Wechsellagerung ist ein Chevron — gerade Schenkel, enges Scharnier, kein Sinus
     // (Ramsay 1974, GSA Bull. 85:1741: Scharnier-Radius ~ eine Bank-Dicke, Zwischenwinkel → 60°). Der Zug läuft in Zyklen u (k·h1/2π),
     // phasengleich zu sin(2πu), Spitze ±1; r = Scharnier-Radius je Wellenlänge (eine Bank t bei λ = 27 t → r = 2/27, C1-glatt).
@@ -6563,7 +6570,7 @@
     function faltungHaelt(G) {
         if (!G) return null;
         if (!(G.k > 0)) return null; // die Heimat ohne Falte (den Lager-Fels fragt der Stamm selbst, `lagerFelsHaelt`)
-        const t = FELS.bank * FELS.paketDicke[1],
+        const t = FALTUNG_T,
             lt = TAU / G.k / t,
             steil = (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI;
         if (!(lt >= FALTUNG.band[0] && lt <= FALTUNG.band[1]))
@@ -6577,6 +6584,7 @@
             k = TAU / FALTUNG.lambda,
             a = (grad) => (Math.tan((grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL);
         if (!faltungHaelt({ k: TAU / 400, amp: 0 })) v.push("λ 400 m feuert nicht");
+        if (!faltungHaelt({ k: TAU / 53.46, amp: 0 })) v.push("λ 53,5 m an der Heimat-Bank feuert nicht");
         if (!faltungHaelt({ k, amp: a(80) })) v.push("Schenkel 80° feuert nicht");
         if (faltungHaelt({ k, amp: a(FALTUNG.grad) })) v.push("das Gesetz feuert");
         if (faltungHaelt(felsGeoFalte(1, 0, 0))) v.push("die volle Falte feuert");
@@ -6850,11 +6858,15 @@
         const F = FELS;
         const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
             h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
-        const s = o.fest(o.add(bankYO(o, G, y, h1), o.mul(o.mul(welle, F.fein.welle), F.bank)));
-        const p = o.fest(paketAnO(o, s));
+        const by = bankYO(o, G, y, h1),
+            m = o.fest(felsFolgeO(o, G));
+        const s = o.fest(o.add(by, o.mul(o.mul(o.mul(welle, F.fein.welle), F.bank), m)));
+        // die Folge zählt Pakete und Bänke in ihrem Mass (sf = s / m); was in Metern gilt (d, Dicke, Fugen-Abstand), trägt × m
+        const sf = o.fest(o.div(s, m));
+        const p = o.fest(paketAnO(o, sf));
         const pa = o.fest(paketGrenzeO(o, p));
         const d = o.fest(paketBankO(o, p));
-        const u = o.fest(o.div(o.sub(s, pa), d));
+        const u = o.fest(o.div(o.sub(sf, pa), d));
         const top = o.div(o.sub(paketGrenzeO(o, o.add(p, 1)), pa), d);
         const j = o.fest(o.floor(u));
         // die vier Grenzen j − 1 … j + 2 in EINER Falte (q = 0 … 3): die erste ist die Untergrenze, die zweite und dritte zählen
@@ -6879,10 +6891,11 @@
         aus.h2 = h2;
         aus.paket = p;
         aus.bank = o.fest(o.sub(o.add(j, ist2), o.sub(1, ist1)));
-        aus.d = d;
-        aus.dicke = o.mul(o.sub(hi, lo), d);
-        aus.unten = o.fest(o.mul(o.sub(u, lo), d));
-        aus.oben = o.fest(o.mul(o.sub(hi, u), d));
+        const dm = o.fest(o.mul(d, m));
+        aus.d = dm;
+        aus.dicke = o.mul(o.sub(hi, lo), dm);
+        aus.unten = o.fest(o.mul(o.sub(u, lo), dm));
+        aus.oben = o.fest(o.mul(o.sub(hi, u), dm));
         return aus;
     }
     const felsLage = (x, y, z, welle, aus, G) => felsLageO(ZAHL, x, y, z, welle || 0, aus, G);
@@ -7176,7 +7189,7 @@
     function felsWelleO(o, x, y, z, G) {
         const F = FELS;
         const sy = bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)));
-        return o.mul(F.fein.rausch, o.rausch(o.mul(x, F.fein.xz), o.div(o.mul(sy, F.fein.y), F.bank), o.mul(z, F.fein.xz)));
+        return o.mul(F.fein.rausch, o.rausch(o.mul(x, F.fein.xz), o.div(o.mul(sy, F.fein.y), o.mul(F.bank, felsFolgeO(o, G))), o.mul(z, F.fein.xz))); // prettier-ignore
     }
     // DER KÖRPER DER FELSWAND (C14): die Wand steht nicht als Platte — die harte (sandige) Bank steht als Rippe vor, die weiche
     // tritt als Kehle zurück (Ramsay 1974: Kompetenz-Kontrast; Kante gerundet in `kante`), Störungen zerlegen die Wand in Schollen

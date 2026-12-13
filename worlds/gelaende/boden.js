@@ -383,7 +383,8 @@
     // Die harten Bänke stehen als Rippen vor (Ramsay & Huber 1987: Kompetenz-Kontrast), die Wand trägt `aStoff` 1 — das Blindpaar
     // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
     // Der Körper der Wand ist `felsWandZ` des Kerns (Rippe, Kehle, Scholle, Rinne) — die Wand liest ihn, sie rechnet keinen eigenen.
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 400, ny: 170, neige: 0.45 });
+    // das Netz 0,15 m: die Bank der Folge (0,08–0,5 m, `FELS_FOLGE_FALTE`) braucht zwei Knoten je Bank (Nyquist), vorher 0,3 m
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 800, ny: 340, neige: 0.45 });
     const falte = (wirt, faltung) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
