@@ -4415,6 +4415,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // NERV schauHaelt (platz3 B3d): die Schau über 10 s (Nielsen 1993) nennt ihr längstes Glied, still bis zum Bruch
                     const schauNerv = tuerWege().modul().schauHaelt(aus);
                     if (schauNerv) (tod(schauNerv), void page.evaluate((t) => r._bruchMelden(t), schauNerv).catch(() => {}));
+                    // NERV leserSchauHaelt (A127): die Lese-Schau des Auto-Ziels ging an der Pacht vorbei — hielt sie das Heim?
+                    const leserNerv = tuerWege().modul().leserSchauHaelt(sa, aus);
+                    if (leserNerv) (tod(leserNerv), (aus.nerv = leserNerv), void page.evaluate((t) => r._bruchMelden(t), leserNerv).catch(() => {})); // prettier-ignore
                     console.log(`[tür] Akt ${sa.nr} (${sa.autor} · schau): ${aus.glieder}${aus.ort ? ` · Auge ${aus.ort.abstandM} m vom Ziel${aus.ort.blickGrad != null ? `, ${aus.ort.blickGrad}° neben dem Blick` : ""}` : ""}${aus.fehler ? ` · ROT ${aus.fehler.slice(0, 160)}` : ""}`); // prettier-ignore
                     return send(aus);
                 }

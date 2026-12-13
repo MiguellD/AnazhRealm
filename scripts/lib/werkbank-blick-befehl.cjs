@@ -408,7 +408,10 @@ async function amOrt(ort, wer, last) {
         if (ort.welt) await weltReisen(ort.welt, wer);
         // `blick`: die Schau dreht das Auge VOR ihrem Plateau zum Ziel — die Ankunft zählt, was das Bild sieht (V1: bauten 9 offen hinter dem Rücken)
         const blick = [+last.lx, +last.ly, +last.lz].every(Number.isFinite) ? [+last.lx, +last.ly, +last.lz] : undefined;
-        return await rufe("/schau", { x: +last.px, z: +last.pz, blick, warteS: 30, stufen: ["boden", "bauten", "auge"], innen: { weg: "/bild", last }, stunde: last.stunde }); // prettier-ignore
+        // `name: "auto-ziel"` (A127): die Akt-Zeile „schau auto-ziel“ macht sie zum LESER der Tür (tuer-wege.cjs LESE_SCHAU) — sie hält das
+        // Heim, stellt Spieler, Blick und Uhr zurück und geht an fremden Paaren vorbei (vorher 42,8–191,8 s Frage bis Bild, fast alles Reihe);
+        // hielt sie das Heim nicht, feuert `leserSchauHaelt`
+        return await rufe("/schau", { name: "auto-ziel", x: +last.px, z: +last.pz, blick, warteS: 30, stufen: ["boden", "bauten", "auge"], innen: { weg: "/bild", last }, stunde: last.stunde }); // prettier-ignore
     } finally {
         const tBild = ((Date.now() - t0) / 1000).toFixed(1);
         if (vor.welt && ort.welt && vor.welt !== ort.welt) await weltReisen(vor.welt, wer).catch((e) => console.error(`HEIM ${wer}: die Rückreise brach — ${e.message}`)); // prettier-ignore
