@@ -20,3 +20,21 @@ Jede Adresse hängt an `index.html?`. Die Dreiecke zählt der Kern (`kosten(p, n
 | 14-buche-tele | `fov=14` | 7,97 M | Keine Rauten mehr. Die Blätter haben Umriss, die Stämme füllen das Bild. σ 121 zeigt, dass das Budget die Blätter vergröbert. Fehler: Die Rinde ist im Tele zu weich. |
 | 15-ohne-hutebaum | `huteBaeume=0&totholz=550&sdiRel=0.3` | 4,27 M | Kein Absturz mehr: `blick` greift auf den stärksten Baum zurück. Licht, Herbstlaub und viel Totholz am Boden. |
 | 16-buche-laubfall | `doy=330&bewoelkung=0.5` | 6,14 M | Tag 330: Die Kronen sind kahl, frische Streu liegt am Boden, einzelne Blätter hängen noch. |
+
+# Reihe Dichte 3 — der Wald von 5 km bis an den Stamm (`reihe-3.jpg`)
+
+Die Landschaft ist eine Adresse: `L = tal=350&wald=5000&grat=750&sichtweite=25&sonnenAzimut=235&bewoelkung=0.25`. Für den Flug kommt `H = art=fichte&art2=buche&anteil2=0.35&doy=290&alter=110&huteBaeume=0&sdiRel=0.6&hang=24&sonnenHoehe=24` + L dazu. `abstand` (m) und `neigung` (°) setzen die Kamera auf die Linie zur Bestandesmitte. Das Budget für die Fernstufen ist 2 M, die Zahlen kommen aus `kosten(p, naehe)`.
+
+| Bild | Adresse | Dreiecke | Was das Auge sieht |
+|---|---|---|---|
+| 17-flug-5km | `abstand=5000&`H | 1,72 M | Hang und Gegenhang liegen im Dunst. Der Wald ist Farbe und Rauheit, die Lichtungen sind helle Flecken. Fehler: Seitlich endet der Wald am Rand des Kartenfelds, dahinter liegt Wiese. |
+| 18-flug-1500m | `abstand=1500&`H | 1,88 M | Grat mit Kuppen und Sätteln, Rinnen im Hang und das Wiesenband im Tal. Die Buche bildet goldene Gruppen im Fichtengrün. |
+| 19-flug-300m | `abstand=300&`H | 1,65 M | Die Kronen sind Körper: Fichtenkegel, Buchenkuppeln in Gruppen, dazu Lücken und Lichtungen. Man liest die Art am Dach. |
+| 20-flug-40m | `abstand=60&neigung=40&`H | 0,50 M | Fichtenspitzen und Buchenkuppeln einzeln. Fehler: Die Körper sind noch glatte Drehkörper, Zweig-Etagen und Laubklumpen fehlen. |
+| 21-flug-stamm | H | 8,06 M | Der volle Bestand am Hang: Fichtensäulen mit Buchen dazwischen, Totholz und Reisig. Zwischen 40 m und Stamm springt das Bild, weil das Dach von innen kein Körper ist (siehe rezept.md §8). |
+| 22–26 Dach aus 40 m | `abstand=60&neigung=40&art=…` | 0,34–0,50 M | Buche als Kuppeln in Gelb und Grün, Eiche als breite, lockere Kuppeln. Fichte im Januar als verschneite Kegel, Kiefer als Schirme über Sandboden, Birke als schmale, gelbe Kronen. |
+| 27–31 Gegenhang 900 m | `abstand=900&neigung=3&art=…` | 1,59–1,96 M | Jede Art hat ihre eigene Dachfarbe. Fichte im Januar: Schnee auf dem Dach, Lichtung und Talwiese weiß. |
+| 32-bergwald-gegenhang | `abstand=1200&neigung=4&`H mit `doy=296&sonnenHoehe=10&sonnenAzimut=150&sichtweite=18` | 1,96 M | **Das Bild:** 35 % Buche als goldene und rostrote Inseln im Dunkelgrün, mit Luftperspektive. Es schlägt die Buchen-Szene noch nicht: Die Fernkronen vorn sind facettig, und der Hang ist nicht nach Sonne schattiert. `bild.jpg` bleibt deshalb die Buche. |
+| 33/34 Birke Austrieb | `doy=114` | 1,96 / 3,26 M | Das hellste Grün des Waldes, gegen 31 (Herbst-Gelb). |
+| 35-kiefer-pinsel | `art=kiefer&alter=120&…&pitch=24` | 2,76 M | Nadelpinsel an den Astenden (Quirl aus 3–4 Trieben, Nadelkränze außen). Von unten lesen sich die Kronen noch fein-laubig. |
+| 36-buche-szene | *(leer)* | 6,29 M | Die Szene aus Dichte 1 ist unverändert, `lehren` 15/15. |

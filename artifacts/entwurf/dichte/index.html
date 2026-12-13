@@ -39,35 +39,35 @@ const ARTEN = {
     latAbstand: [1.05, 0.55, 0.30, 0.16, 0.08], latAnteil: [0.2, 0.22, 0.25, 0.27, 0.3], verfaerbDoy: 290, verfaerbBreite: 7, nadel: 0,
     rinde: 0, blattForm: 0, breitestBei: 0.45, elementL: 0.078, zweigL: 0.26, belaubt: 0.7, austriebDoy: 118, fallVerzug: 18,
     tauBlatt: 0.15, wai: 0.9, quirl: 0, knick: 1.2, astBogen: 0, haengen: 0, hemiZuProj: 1,
-    zwiesel: { h: [2.2, 4.8], n: [3, 5.6], neig: [17, 34] }, cr: [75, 0.009, 1.3], hBand: [30, 42], gBand: [28, 48], lichtBand: [1, 10] },
-  eiche: { name: 'eiche', latein: 'Quercus robur', reinekeB: 1.664, nMax25: 800, nasA: 1.9, nasB: 0.31, kroneA: 0.36, kroneB: 0.72,
+    zwiesel: { h: [2.2, 4.8], n: [3, 5.6], neig: [17, 34] }, cr: [75, 0.009, 1.3], hBand: [30, 42], gBand: [28, 48], lichtBand: [1, 10], dGrenze: 160 },
+  eiche: { name: 'eiche', latein: 'Quercus robur', reinekeB: 1.664, nMax25: 800, nasA: 1.6, nasB: 0.31, kroneA: 0.36, kroneB: 0.72,
     kronenAnteil: 0.55, laiMax: 5.0, kExt: 0.42, klumpung: 0.7, blattL: 0.10, blattB: 0.06, blattA: 40e-4, blaetterJeTrieb: 6,
     phyllo: 144, kegel: 0, huelleExp: 2.0, kronenMitte: 0.5, astWinkel: [0, 62, 60, 60, 60], tropismus: [0.7, 0.1, 0.05, 0.03, 0.02],
     latAbstand: [1.2, 0.6, 0.3, 0.16, 0.08], latAnteil: [0.24, 0.25, 0.27, 0.28, 0.3], verfaerbDoy: 300, verfaerbBreite: 9, nadel: 0,
     rinde: 1, blattForm: 1, breitestBei: 0.62, elementL: 0.10, zweigL: 0.22, belaubt: 0.45, austriebDoy: 124, fallVerzug: 22,
     tauBlatt: 0.10, wai: 1.1, quirl: 0, knick: 2.6, astBogen: 0, haengen: 0, hemiZuProj: 1,
-    zwiesel: { h: [2.6, 5.5], n: [3, 5], neig: [38, 62] }, cr: [95, 0.007, 1.3], hBand: [24, 38], gBand: [20, 42], lichtBand: [3, 20] },
+    zwiesel: { h: [2.6, 5.5], n: [3, 5], neig: [38, 62] }, cr: [95, 0.007, 1.3], hBand: [24, 38], gBand: [20, 42], lichtBand: [3, 20], dGrenze: 250 },
   fichte: { name: 'fichte', latein: 'Picea abies', reinekeB: 1.664, nMax25: 1400, nasA: 1.3, nasB: 0.27, kroneA: 0.22, kroneB: 0.6,
     kronenAnteil: 0.5, laiMax: 9.0, kExt: 0.5, klumpung: 0.5, blattL: 0.02, blattB: 0.002, blattA: 0.3e-4, blaetterJeTrieb: 40,
     phyllo: 137.5, kegel: 1, huelleExp: 2.0, kronenMitte: 0.3, astWinkel: [0, 78, 58, 62, 62], tropismus: [1.5, -0.12, -0.55, -0.3, 0.0],
     latAbstand: [0.42, 0.22, 0.12, 0.1, 0.06], latAnteil: [0.035, 0.14, 0.22, 0.3, 0.3], verfaerbDoy: 999, verfaerbBreite: 1, nadel: 1,
     rinde: 2, blattForm: 3, breitestBei: 0.5, elementL: 0.018, zweigL: 0.30, belaubt: 0.55, austriebDoy: 145, fallVerzug: 0,
     tauBlatt: 0.03, wai: 1.0, quirl: 5, knick: 0.6, astBogen: 0.55, haengen: 0.6, vorhang: 0.75, hemiZuProj: 1.5, nadelJahre: 6, nadelDichte: 55, nadelWinkel: 52,
-    zwiesel: null, cr: [70, 0.012, 1.4], hBand: [30, 46], gBand: [35, 70], lichtBand: [1, 10] },
+    zwiesel: null, cr: [70, 0.012, 1.4], hBand: [30, 46], gBand: [35, 70], lichtBand: [1, 10], dGrenze: 150 },
   kiefer: { name: 'kiefer', latein: 'Pinus sylvestris', reinekeB: 1.593, nMax25: 1000, nasA: 1.5, nasB: 0.3, kroneA: 0.26, kroneB: 0.7,
     kronenAnteil: 0.33, laiMax: 3.0, kExt: 0.5, klumpung: 0.6, blattL: 0.05, blattB: 0.0015, blattA: 0.5e-4, blaetterJeTrieb: 40,
     phyllo: 137.5, kegel: 0, huelleExp: 1.6, kronenMitte: 0.72, astWinkel: [0, 72, 55, 50, 50], tropismus: [1.2, 0.12, 0.1, 0.06, 0.04],
     latAbstand: [0.55, 0.36, 0.22, 0.12, 0.06], latAnteil: [0.06, 0.22, 0.25, 0.3, 0.3], verfaerbDoy: 999, verfaerbBreite: 1, nadel: 1,
     rinde: 3, blattForm: 4, breitestBei: 0.5, elementL: 0.055, zweigL: 0.24, belaubt: 0.32, austriebDoy: 130, fallVerzug: 0,
     tauBlatt: 0.04, wai: 0.6, quirl: 4, knick: 1.9, astBogen: 0.35, haengen: 0, hemiZuProj: 1.4, nadelJahre: 3, nadelDichte: 9, nadelWinkel: 38,
-    zwiesel: null, cr: [55, 0.012, 1.3], hBand: [20, 34], gBand: [18, 42], lichtBand: [8, 40] },
+    zwiesel: null, cr: [55, 0.012, 1.3], hBand: [20, 34], gBand: [18, 42], lichtBand: [8, 40], dGrenze: 90 },
   birke: { name: 'birke', latein: 'Betula pendula', reinekeB: 1.6, nMax25: 750, nasA: 1.4, nasB: 0.31, kroneA: 0.24, kroneB: 0.7,
     kronenAnteil: 0.5, laiMax: 3.8, kExt: 0.5, klumpung: 0.75, blattL: 0.055, blattB: 0.04, blattA: 13e-4, blaetterJeTrieb: 5,
     phyllo: 144, kegel: 0, huelleExp: 2.0, kronenMitte: 0.5, astWinkel: [0, 36, 48, 58, 66], tropismus: [1.0, 0.3, -0.2, -0.75, -1.1],
     latAbstand: [0.75, 0.38, 0.2, 0.12, 0.06], latAnteil: [0.17, 0.22, 0.25, 0.28, 0.3], verfaerbDoy: 284, verfaerbBreite: 6, nadel: 0,
     rinde: 4, blattForm: 2, breitestBei: 0.3, elementL: 0.055, zweigL: 0.2, belaubt: 0.75, austriebDoy: 110, fallVerzug: 15,
     tauBlatt: 0.18, wai: 0.7, quirl: 0, knick: 1.4, astBogen: 0, haengen: 1, hemiZuProj: 1,
-    zwiesel: { h: [0.2, 0.6], n: [2, 4], neig: [6, 14] }, cr: [45, 0.02, 1.2], hBand: [16, 30], gBand: [12, 32], lichtBand: [10, 40] }
+    zwiesel: { h: [0.2, 0.6], n: [2, 4], neig: [6, 14] }, cr: [45, 0.02, 1.2], hBand: [16, 30], gBand: [12, 32], lichtBand: [10, 40], dGrenze: 65 }
 };
 
 const PARAMETER = [
@@ -149,15 +149,17 @@ function derive(p) {
   const a = ARTEN[p.art] || ARTEN.buche, ha = p.seite * p.seite / 1e4;
   const a2 = p.art2 && ARTEN[p.art2] && p.anteil2 > 0 ? ARTEN[p.art2] : null, m2 = a2 ? p.anteil2 : 0;
   const D = [], w = [];
+  // Durchmesser-Rahmen der Art: die Adresse nennt dMax/dHute, die Art begrenzt sie (Hute-Erbe bleibt ¾ des Größten)
+  const dMaxA = Math.min(p.dMax, a.dGrenze), dHuteA = Math.min(p.dHute, 0.75 * dMaxA);
   if (p.alter > 0) {
     // schlagweiser Hochwald: eingipflige Verteilung um Dg(t), Variationskoeffizient 0,25 (Gadow & Hui 1999)
     const dg = dgAusAlter(p.alter, a), sd = 0.25 * dg;
     for (let d = Math.max(p.dMin + 2.5, dg - 2.6 * sd); d <= dg + 2.6 * sd; d += 2.5) { D.push(d); w.push(Math.exp(-0.5 * ((d - dg) / sd) ** 2)); }
   } else {
     // de Liocourt: n_i = n0·q^-i in 5-cm-Stufen
-    for (let i = 0, d = p.dMin + 2.5; d <= p.dHute; i++, d += 5) { D.push(d); w.push(Math.pow(p.qFaktor, -i)); }
+    for (let i = 0, d = p.dMin + 2.5; d <= dHuteA; i++, d += 5) { D.push(d); w.push(Math.pow(p.qFaktor, -i)); }
   }
-  const dHuteMittel = 0.5 * (p.dHute + p.dMax);
+  const dHuteMittel = 0.5 * (dHuteA + dMaxA);
   const sdiHute = p.huteBaeume * Math.pow(dHuteMittel / 25, a.reinekeB);
   const sdiMax = a.nMax25 * (1 - m2) + (a2 ? a2.nMax25 * m2 : 0), sdiZiel = p.sdiRel * sdiMax;
   const einheit = sdiSumme(w, D, a.reinekeB);
@@ -177,11 +179,11 @@ function derive(p) {
   const gruenLicht = Math.min(1, mische(x => laubAnteil(p.doy, x) * x.tauBlatt / 0.15));
   const sinB = Math.sin(p.sonnenHoehe * Math.PI / 180);
   const az = p.sonnenAzimut * Math.PI / 180, el = p.sonnenHoehe * Math.PI / 180;
-  const dMaxEff = p.alter > 0 ? Math.max(D[D.length - 1] || 30, p.huteBaeume > 0 ? p.dMax : 0) : p.dMax;
+  const dMaxEff = p.alter > 0 ? Math.max(D[D.length - 1] || 30, p.huteBaeume > 0 ? dMaxA : 0) : dMaxA;
   const hMax = naeslundHoehe(dMaxEff, a);
   const transmission = Math.exp(-a.kExt * pai);
   return {
-    art: a, art2: a2, anteil2: m2, ha, D, nJeHa, n0, N, G, Dq, sdiZiel, sdiMax, sdiHute, dHuteMittel,
+    art: a, art2: a2, anteil2: m2, ha, D, nJeHa, dMaxA, dHuteA, n0, N, G, Dq, sdiZiel, sdiMax, sdiHute, dHuteMittel,
     lai, pai, laubAnteil: anteil, nadelAnteil, gruenLicht,
     transmission,                                                       // Beer-Lambert am Boden
     sonnenFleck: lueckenWahrscheinlichkeit(pai, a.klumpung, sinB),      // Anteil besonnter Bodenfläche
@@ -227,7 +229,7 @@ function bestand(p, d) {
   // 1) Hute-Erbe zuerst (sie standen vor dem Bestand)
   const nH = Math.round(p.huteBaeume * ha);
   for (let i = 0, t = 0; i < nH && t < nH * 200; t++) {
-    const D = p.dHute + (p.dMax - p.dHute) * Math.pow(r(), 0.8), b = neu(D, true);
+    const D = d.dHuteA + (d.dMaxA - d.dHuteA) * Math.pow(r(), 0.8), b = neu(D, true);
     const x = (r() * 2 - 1) * H, z = (r() * 2 - 1) * H;
     let ok = true; const m = 0.55 / Math.sqrt(p.huteBaeume / 1e4);
     for (const c of baeume) if ((c.x - x) ** 2 + (c.z - z) ** 2 < m * m) ok = false;
@@ -679,6 +681,8 @@ function nadelZweig(a, stufe) {
   const zweige = [];   // [p0, richtung, länge, alter0..1]
   const L = a.zweigL;
   zweige.push([[0, 0, 0], norm([1, kiefer ? 0.18 : -0.08, 0]), L]);
+  // Kiefer: am Astende ein Quirl aus 3–4 Trieben (Endknospe + Quirlknospen), die Nadeln nur im äußeren Teil — der Pinsel
+  if (kiefer) for (const [dx, dy, dz, f] of [[0.78, 0.32, 0.55, 0.7], [0.78, 0.32, -0.55, 0.7], [0.7, 0.68, 0.1, 0.6]]) zweige.push([[0, 0, 0], norm([dx, dy, dz]), L * f]);
   if (!kiefer) for (let i = 1; i <= 6; i++) {                       // Fichte: zweizeilige Seitenzweige, nach außen kürzer
     const t = i / 7.2, s = i % 2 ? 1 : -1, x = t * L;
     zweige.push([[x, -0.08 * x, 0], norm([0.62, -0.18 - 0.25 * a.haengen, s * 0.78]), L * 0.48 * (1 - t * 0.65)]);
@@ -688,7 +692,7 @@ function nadelZweig(a, stufe) {
     for (const z of zweige) {
       const anzahl = Math.round(z[2] * 100 * a.nadelDichte / (kiefer ? 1 : 10)), d = z[1], q0 = senkrecht(d);
       for (let k = 0; k < anzahl; k++) {
-        const u = kiefer ? 0.25 + 0.75 * k / anzahl : k / anzahl, c = dir2pts(z, u);
+        const u = kiefer ? 0.45 + 0.55 * k / anzahl : k / anzahl, c = dir2pts(z, u);
         let um = drehe(q0, d, k * 2.39996);
         if (!kiefer) um = norm([um[0], um[1] * 0.6 + 0.35, um[2]]);       // Fichtennadeln richten sich zum Licht (Bürste oben dichter)
         for (const paar of kiefer ? [-0.12, 0.12] : [0]) {
@@ -700,6 +704,25 @@ function nadelZweig(a, stufe) {
           G.t(v, v + 1, v + 2, true);
         }
       }
+    }
+  } else if (kiefer) {
+    // Pinsel als Sterne: je Trieb Kränze aus Nadelbündeln, die schräg nach vorn abstehen (Nadelwinkel), fern ein Stern an der Spitze
+    const kraenze = stufe === 'fern' ? [0.85] : [0.55, 0.78, 1.0], k = stufe === 'fern' ? 7 : 6, w = a.nadelWinkel * Math.PI / 180;
+    for (const z of zweige) {
+      const d = z[1], q0 = senkrecht(d);
+      kraenze.forEach((u, ki) => {
+        const c = dir2pts(z, u);
+        for (let j = 0; j < k; j++) {
+          const um = drehe(q0, d, (j + 0.5 * ki) * 6.283 / k);
+          const l = Ln * (stufe === 'fern' ? 1.6 : 1.1) * (u < 1 ? 1 : 0.8);
+          const ax = norm([d[0] * Math.cos(w) + um[0] * Math.sin(w), d[1] * Math.cos(w) + um[1] * Math.sin(w), d[2] * Math.cos(w) + um[2] * Math.sin(w)]);
+          const qn = norm(kreuz(ax, um)), b = stufe === 'fern' ? 0.012 : 0.006, nrm = norm(kreuz(qn, ax));
+          const nO = nrm[1] < 0 ? [-nrm[0], -nrm[1], -nrm[2]] : nrm;
+          const i0 = G.v([c[0] - qn[0] * b, c[1] - qn[1] * b, c[2] - qn[2] * b], nO, 0, u), i1 = G.v([c[0] + qn[0] * b, c[1] + qn[1] * b, c[2] + qn[2] * b], nO, 1, u);
+          const i2 = G.v([c[0] + ax[0] * l, c[1] + ax[1] * l - 0.004, c[2] + ax[2] * l], nO, 0.5, u);
+          G.t(i0, i1, i2, true);
+        }
+      });
     }
   } else {
     const zaehne = stufe === 'fern' ? 5 : 4;
@@ -805,7 +828,9 @@ function belauben(b, spitzen, kam, L, E, welt) {
   }
   L.flaeche += fl;
 }
-const PROBE = []; for (const f of [0.25, 0.6, 0.9]) for (const [ox, oz] of [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) PROBE.push([f, ox, oz]);
+// Quadratur über das Kronen-Ellipsoid: je Höhe f der Radius ρ = √(1−(2f−1)²), darauf Achse + Ringe in 4 Richtungen (je Ring um 45° versetzt).
+// 1/ds² ist konvex — wenige Stichpunkte nahe der Kamera verfälschen die Summe; dichte Quadratur hält die Vorhersage am Bau.
+const PROBE = []; for (const f of [0.15,0.4,0.65,0.9]) { const rho = Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)); PROBE.push([f, 0, 0]); [0.5,0.95].forEach((q, i) => { for (let k = 0; k < 4; k++) { const w = (k + 0.5 * i) * Math.PI / 2; PROBE.push([f, q * rho * Math.cos(w), q * rho * Math.sin(w)]); } }); }
 // Vorhersage der Laub-Dreiecke für ein σ (ohne zu bauen): je Baum drei Höhen der Krone, Fläche/(A·s²)·Dreiecke
 function laubSchaetzung(baeume, kam, E, sigma, doy) {
   let tris = 0;
@@ -817,7 +842,7 @@ function laubSchaetzung(baeume, kam, E, sigma, doy) {
       const pxM = kam.pxProMeter / ds, s = Math.max(1, sigma / (a.zweigL * pxM)), q = a.elementL * pxM;
       const pf = Math.max(0, Math.min(1, (s - 2.4) / 1.6));
       const typT = q >= 7.8 ? e.nah : e.mittel;
-      const nN = b.blattflaeche / 15 * (1 - pf) / (typT.flaeche * s * s), nF = b.blattflaeche / 15 * pf * schale / (e.fern.flaeche * s * s);
+      const nN = b.blattflaeche / PROBE.length * (1 - pf) / (typT.flaeche * s * s), nF = b.blattflaeche / PROBE.length * pf * schale / (e.fern.flaeche * s * s);
       const lt = nN * typT.dreiecke + nF * e.fern.dreiecke;
       tris += a.nadel ? lt : lt * anteil + (nN + nF) * (1 - anteil) * e.kahl.dreiecke;
     }
@@ -1413,7 +1438,7 @@ const mBoden = new THREE.Mesh(gBoden, boden); mBoden.frustumCulled = false; scen
 const FARBE = {   // [grün dunkel, grün hell, gelb, braun, Austrieb]
   buche: [[0.09, 0.20, 0.02], [0.16, 0.29, 0.035], [0.42, 0.33, 0.03], [0.30, 0.11, 0.025], [0.34, 0.50, 0.07]],
   eiche: [[0.08, 0.16, 0.025], [0.14, 0.23, 0.04], [0.36, 0.30, 0.06], [0.26, 0.15, 0.05], [0.36, 0.40, 0.08]],
-  birke: [[0.12, 0.22, 0.03], [0.20, 0.31, 0.05], [0.55, 0.42, 0.02], [0.36, 0.22, 0.04], [0.38, 0.52, 0.08]],
+  birke: [[0.12, 0.22, 0.03], [0.20, 0.31, 0.05], [0.55, 0.42, 0.02], [0.36, 0.22, 0.04], [0.46, 0.64, 0.10]],   // Birkenaustrieb: das hellste Grün des Waldes
   fichte: [[0.025, 0.06, 0.025], [0.05, 0.10, 0.04], [0.05, 0.10, 0.04], [0.15, 0.10, 0.05], [0.30, 0.48, 0.10]],
   kiefer: [[0.06, 0.10, 0.06], [0.10, 0.15, 0.09], [0.12, 0.15, 0.06], [0.30, 0.20, 0.08], [0.32, 0.42, 0.18]]
 };

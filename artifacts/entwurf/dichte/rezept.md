@@ -66,8 +66,41 @@
 **Was noch nicht geht (offen, beim Namen):**
 - **Das Dach von oben** (03, 06, 13): Die ferne Einheit bleibt ein Zweig. Eine Fläche mit Kronenspitzen fehlt. Ab etwa 40 m Höhe liest sich der Rand als Hecke. Der Schnitt dazu wäre eine Einheit „Kronenoberfläche" für s > 8, also die ganze Krone als Hülle mit Normalenrauschen.
 - Die **Kiefernkrone** liest sich laubartig. Es fehlen die Nadelpinsel an den Triebenden (eine Einheit mit 2–3 Jahrgängen als Büschel). Die Kiefernborke wirkt nah wie Maserholz.
-- `lehren` ist rot bei: Kiefer G 45,8 (Band 18–42) und Birke G 35,1 (Band 12–32) im Plenter-Standard, Eiche h100 23,5 (Band 24–38) und der Laub-Vorhersage bei Fichte (0,69) und Eiche (0,53). Den Fehler der Vorhersage fängt die Nachregel-Schleife zwar ab, sie kostet aber einen zusätzlichen Bau.
+- ~~`lehren` rot bei Kiefer G, Birke G, Eiche h100 und der Laub-Vorhersage~~ → geheilt in Dichte 3 (§8): alle fünf Arten stehen bei 15/15.
 - Der Auwald fehlt, weil Weide, Erle und Esche noch keine Zeilen in `ARTEN` haben. Hochwasser-Spülsaum und Bodenfeuchte fehlen ebenfalls.
 - Bildzeit bei geteilter GPU: 11–24 ms für Buche, bei Spitzen in Fichte und Birke bis 1 s (gemessen bei laufender fremder Welt, kein reiner Wert).
 - Die Austriebsfarbe der Birke ist zu schwach. Ein Sonnenfleck auf dem Schnee erscheint als weißes Oval.
 - **Fichte Januar gegen Buche Oktober:** 02 ist ehrlich, aber noch nicht stärker. `bild.jpg` bleibt die Buchen-Szene, neu gerechnet mit dem neuen Kern.
+
+## 8. Dichte 3: das Kronendach als Fläche, die ein Wald ist
+
+**Der Wald ist eine Funktion des Orts.** Außerhalb des gebauten Bestandsquadrats rechnet `waldZelle(p, d, Wf, i, j)` jeden Baum aus einer Zelle. Die Zellen sind ein gejittertes Gitter mit c = √(10⁴/N_Oberschicht), der Hash kommt aus der Saat. Gespeichert wird kein Baum. Die Kamera bestimmt, welche Zellen gerechnet werden (Frustum, Pixelgröße).
+
+| Gesetz | Funktion | Formel | Quelle (Zahl) | Kosten |
+|---|---|---|---|---|
+| Landschaft | `hangRoh`, `landschaft`, `hangHoehe` (in TSL gespiegelt) | Hang: G·tanh(T·auf/G). Der Grat G schwankt mit (1 + 0,22·sin + 0,12·sin) und bildet so Kuppen und Sättel. Gegenhang: 260·tanh(0,55·T·weich(z−tal)/260). Dazu Rinnen mit 40·T | Mittelgebirgshang 15–30° | 0 |
+| Waldrand | `waldRand(p,x,z)` | Abstand zum Rand = min(seitlich, max(Hang, Gegenhang), Lichtung). Die Ränder sind fbm-rau, das Talband ist Wiese | — | 0 |
+| Mischung in Gruppen | `rangTafel`, `rang`, `artAn` | Ein fbm-Feld, rang-gleichverteilt: Schwelle auf dem Rang = Flächenanteil. Klumpengröße je Art: Buche 0,16, Eiche 0,26, Fichte 0,05, Kiefer 0,3, Birke 0,13 | Bergmischwald: Buche truppweise (Pretzsch 2009) | 0 |
+| Lücken | `lueckenAnteil`, `lueckeRang` | Einzelbaum-Lücken 3 %, Gruppenlücken 3,5 % + 12 %·max(0, 0,7 − sdiRel) | Lückenanteil im Buchen-Urwald 5–15 % (Kenderes 2009) | 0 |
+| Trauf | `waldZelle` | Randbäume innerhalb von 14 m tragen tiefe, breite Kronen | Waldrand-Aufbau | 0 |
+| Kronenkörper | `koerper(a, stufe)` + Shader | Drehkörper aus kronenMitte/huelleExp/kegel. Bei der Fichte bilden Etagen r·(0,88+0,12·(1−frac)) nur die Gestalt, die Normale folgt dem glatten Profil. Farbe nach demselben Jahreslaufgesetz wie das Blatt, Selbstschatten nach Profilhöhe | — | 3 Stufen nach Pixeln: > 40, > 12, > 2 px (·fK) |
+| Kein Sprung | Vertex-Shader | Zwischen 2 und 3,5 px wächst der Körper aus dem Punkt (smoothstep). Unter 2 px trägt der Boden das Dach | — | 0 |
+| Dach-Karte | `dachKarte(p,d,N)` → DataTexture | R = Wald, G = Anteil art2, B = Gruppenlücke. Der Boden mischt wF = 1 − smoothstep(2; 3,5; Kronen-px) | — | 384² bzw. 768² Byte |
+| Schnee auf dem Kegel | Shader | Bei Nadelbäumen trägt jede Zweig-Etage Schnee, auch an steilen Flanken (Schwelle −0,05…0,55 auf n_y + Rauschen) | Hedstrom & Pomeroy 1998 | 0 |
+| Luft über dem Dach | `uOffen`, `uHimmelOffen` | Über dem Dach streut das Himmelsblau statt des grünen Unterlichts | Koschmieder 1924 | 0 |
+| Kiefern-Nadelpinsel | `nadelZweig` (Kiefer) | Am Astende ein Quirl aus Endtrieb + 3 Seitentrieben, Nadeln nur im äußeren Teil (u ≥ 0,45). Mittel/fern als Kränze aus Nadelbündeln im Nadelwinkel | Kiefer: 2–3 Jahrgänge, Nadeln am Triebende (Reich 1996) | Kiefer 2,45 M (vorher 2,26 M) |
+| Birkenaustrieb | Farbe | Austriebsgrün (0,46; 0,64; 0,10), das hellste Grün des Waldes | — | 0 |
+| Durchmesser-Rahmen der Art | `derive`: `dGrenze` | dMaxA = min(dMax, dGrenze), dHuteA = min(dHute, ¾·dMaxA). Buche 160, Eiche 250, Fichte 150, Kiefer 90, Birke 65 cm | Stärkste Kiefern und Birken in Mitteleuropa (Wiedemann 1943, Schwappach) | 0 |
+| Eiche Höhe | `ARTEN.eiche.nasA` 1,9 → 1,6 | Mit h(60 cm) ≈ 27 m trifft die Eiche die Ertragstafel | Jüttner 1955, I. Bon. | 0 |
+| Laub-Vorhersage | `PROBE` | Quadratur über das Kronen-Ellipsoid: 4 Höhen × (Achse + 2 Ringe à 4) = 36 Punkte, ρ = √(1−(2f−1)²). 1/ds² ist konvex, wenige Punkte nahe der Kamera verfälschen die Summe | — | Vorhersage/Bau: Fichte 0,70 → 0,79, Eiche 0,53 → 1,13, Buche 0,98 |
+
+**Kosten** (alle aus `kosten(p, naehe)`, `naehe = {abstand, neigung}`): Ein ganzer Hang mit Gegenhang liegt im Bild bei ≤ 1,96 M (5 km 1,72 M, 1,5 km 1,88 M, 300 m 1,65 M, Gegenhang 900 m 1,59–1,96 M je Art). Aus 40 m über dem Dach sind es 0,34–0,50 M, am Stamm 8,06 M. Damit das Körperbudget (2 M − Boden) hält, wächst fK in Schritten von 1,12, bis die Körper passen. Die Buchen-Szene bleibt bei 6,29 M und 15/15. `lehren`: Buche, Eiche, Fichte, Kiefer und Birke stehen im Standard alle bei 15/15 (vorher 14, 14, 13, 14, 15).
+
+**Was noch nicht stimmt (offen, beim Namen):**
+- **Der Sprung 40 m → Stamm:** Der volle Bestand wird von innen gebaut und von oben nach dem 1D-Profil beleuchtet, er ist dann schwarz. Die Stufe 40 m zeigt deshalb nur Körper. Fehlen: ein Übergang Körper → belaubte Krone an derselben Stelle und ein Kronenlicht nach Kronenhöhe statt nach Bestandeshöhe.
+- **Hang-Schattierung:** Körper und Dach-Karte werden nicht nach Sonnenstand am Hang schattiert. Der Gegenhang ist im Licht flach, der Sonnen-Azimut ändert ihn kaum.
+- **Fernkörper sind facettig** (Stufe 2 bei 100–300 m vorn). `bild.jpg` bleibt die Buche: 32-bergwald-gegenhang ist die erste echte Landschaft, schlägt sie aber noch nicht.
+- Das Kartenfeld endet seitlich bei ±0,7·wald. Aus 5 km sieht man den Rand als Wiese.
+- Die Birke ist von oben zu schmal und zu kegelig. Am Kiefern-Gegenhang zeigt sich ein heller Streifen zwischen Wald und Wiese.
+- Eiche gleichaltrig (`alter=160`): Clark-Evans 1,62–1,65 (Band ≤ 1,6), und mit Hutebäumen h100 20,4 statt 28,5. Beides war schon vor Dichte 3 rot.
+- Der Auwald wartet, wie vom Koordinator gesetzt.
