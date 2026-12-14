@@ -419,6 +419,16 @@ async function weltStehtWarten(max) {
     };
     if (!r._weltSteht() && bis) {
         t0 = performance.now();
+        // DIE FRISTEN ZÄHLEN AB DER POSE (A16b; Nielsen 1993: die 10 s der Aufmerksamkeit beginnen, wenn der Blick am Ziel steht): die
+        // Werkbank spannt Ruhe und Grenze vor Pose, Stunde und Blick-Wahl (werkbank-starte `__standUhr`/`__ankunftUhr`) — an OMEN
+        // verbrauchten die 10,8 s des Akts beide, der Schuss ging nach 1 Takt („Ruhe-Frist schnitt“ seit 0,1 s, Bauten 11 ohne Bild).
+        // Hier, wo das Warten auf die Ankunft beginnt, stehen sie neu
+        if (window.__standFrist) {
+            clearTimeout(window.__standUhr), clearTimeout(window.__ankunftUhr);
+            window.__standUm = window.__ankunftUm = false;
+            window.__standUhr = setTimeout(() => (window.__standUm = true), window.__standRuheMs);
+            window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), window.__ankunftMs);
+        }
         while (!r._weltSteht() && !ankunft() && !window.__standUm && !window.__ankunftUm) (await takt(), n++);
         ank.grund = r._weltSteht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute) ? null : window.__ankunftUm ? "grenze" : "still"; // prettier-ignore
         while (imBild() && !window.__bildBisUm) (await takt(), n++);
