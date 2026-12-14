@@ -1,7 +1,7 @@
 # BESTAND felswand — „Gebirge und ihre Wände“ (platz6, 14.12., Baum f5e3961ddd + ungelandeter Entwurf)
 
 **FELD** — die Wand ist eine Funktion aus Ort (Gestein, Lagerung, Falte, Gelände), Zeit (Abtrag, Epoche, Alter der Haut, Tide, Welle) und Nähe, kein gesetztes Exemplar; die Welt führt sie heute schon als Feld des Bodens (`felsGeologie(L)` gelaende-core.js:6642, Körper `felsWandZO` gelaende-core.js:7256).
-**116 Stücke, davon TRÄGT 47 · SCHWÄCHER 45 · FEHLT 13** (dazu UNGELESEN 11: im Baum nicht gegriffen, ohne Urteil).
+**116 Stücke, davon TRÄGT 52 · SCHWÄCHER 41 · FEHLT 12** (Stand 593087d056 + 48c4a9fefc) (dazu UNGELESEN 11: im Baum nicht gegriffen, ohne Urteil).
 **ACHSEN:** Ort stamm/feld-dsl.js:1203 · Saat stamm/feld-dsl.js:2304 · Uhr worlds/huelle/huelle.js:3593 · Epoche planet-core.js:2670 (`planetKlimaGlobal(plan, zeitMa)`) + stamm/studio-wort.js:338 · Alter stamm/feld-dsl.js:2545 (`_entwurfAlterP`) · Jahreszeit planet-core.js:2504 (`sonnenLauf`) + stamm/bild-himmel.js:1973 · Klima planet-core.js:2900 (`planetKlimaR`) · Nässe planet-core.js:2900 + gelaende-core.js:7497 (`felsFarbe` `feucht`) · Höhe planet-core.js:3077 (`KLIMA.lapse` 6,5 K/km) · Geologie gelaende-core.js:6642 · Nachbarn/Gelände gelaende-core.js:11845 (`hoehe(L,x,z)`) · Gezeit gelaende-core.js:14948 · Seegang gelaende-core.js:15536 · Nähe worlds/huelle/huelle.js:3239 · ABTRAG über 10⁶–10⁸ a FEHLT.
 
 **HALT DER GRIFFE (wörtlich, in zwei Rufen nicht heilbar ohne das Gesetz zu berühren):**
@@ -33,7 +33,7 @@ Spalten: Name im Entwurf (index.html:Zeile) | was Anazh heute trägt | Urteil | 
 - rinne (Z.182) | gelaende-core.js:7241 `WAND.rinne` an der Schollengrenze | SCHWÄCHER | fest 3,6–10,5 m alle 17 m, kein Dichte-Regler, kein Schuttkegel je Rinne | gelaende
 - kueste (Z.187) | gelaende-core.js:15135 `gezeitKuesten` | TRÄGT | — | gelaende
 - kamm (Z.188) | planet-core.js:211 `gratKm` | SCHWÄCHER | Grat im km-Maß, keine Kante/Türme am Wandkopf (grat 0…1) | gelaende
-- G.spalte (Z.195: fels + decke kies/boden/schutt) | gelaende-core.js:11820 `hangSchutt`, 11844 `schuttFaecher` | SCHWÄCHER | Decke nur als Stoff-Anteil; Halde im Schüttwinkel 36° als Höhe fehlt (Welt: Schattenwinkel 27,5°) | gelaende
+- G.spalte (Z.195: fels + decke kies/boden/schutt) | gelaende-core.js:11820 `hangSchutt`, 11844 `schuttFaecher` | TRÄGT (593087d056: `wandKoerper` legt die Halde im Schüttwinkel `schuttWinkel` als Höhe an den Fuß jeder Stufe, Statham 1976) | — | gelaende
 - raster (Z.236) | — | UNGELESEN | — | gelaende
 - blick (Z.243) | worlds/huelle/huelle.js:3521 Kamera | TRÄGT | — | kein Umzug (Bühne, die Welt führt die Kamera)
 - fertig (Z.254, pxBrenn) | worlds/huelle/huelle.js:3521 | TRÄGT | — | kein Umzug
@@ -50,7 +50,7 @@ Spalten: Name im Entwurf (index.html:Zeile) | was Anazh heute trägt | Urteil | 
 - ai (Z.358) | gelaende-core.js:6671 | SCHWÄCHER | Dicke im Scharnier nicht nach Klasse 1B (1,00 ± 0,03) / Klasse 3 (≥ 1) | gelaende
 - schenkel (Z.366) | gelaende-core.js:6671 | SCHWÄCHER | gerader Anteil > 0,7 (Ramsay 1974) ungemessen | gelaende
 - delta (Z.377) | gelaende-core.js:7241 `WAND` rippe 1,35 / kehle 0,66 m fest | SCHWÄCHER | fest statt ∝ 1/UCS je Gestein (Sunamura 1992) und Alter | gelaende
-- Z.ort (Z.382) | gelaende-core.js:6565 `FELS.kluft` 3,2 m | SCHWÄCHER | Abstand fest statt Bankdicke/1,3 (Narr & Suppe 1991) | gelaende
+- Z.ort (Z.382) | gelaende-core.js:6565 `FELS.kluft` 3,2 m | TRÄGT (593087d056: `wandKoerper` J = Paket / kluftIndex, Narr & Suppe 1991) | — | gelaende
 - Z.scharnier (Z.412) | — | FEHLT | Scharnier-Netz (Bogen) | gelaende
 - Z.welt (Z.425) | gelaende-core.js:8102 `felsLage(x,y,z,…,G)` | TRÄGT | — | gelaende
 - Z.bankBei (Z.426) | gelaende-core.js:8102 | TRÄGT | — | gelaende
@@ -85,11 +85,11 @@ Spalten: Name im Entwurf (index.html:Zeile) | was Anazh heute trägt | Urteil | 
 - sekunde (Z.53) | worlds/huelle/huelle.js:3593 | TRÄGT | — | kein Umzug
 - alter (Z.54) | stamm/feld-dsl.js:2545 `_entwurfAlterP` | SCHWÄCHER | Haut nach Jahren (Rinde, Flechte 0,4 mm/a) fehlt, `FELS.flechteDeckung` fest 0,6 | gelaende
 - abtrag (Z.55) | — | FEHLT | Relief/Neigung/Halde/Rundung aus 10⁶–10⁸ a | gelaende
-- gestein (Z.56) | gelaende-core.js:6642 `lager` 1–7 + FELS-Heimat | SCHWÄCHER | 1 von 7 Wand-Gesteinen | gelaende
+- gestein (Z.56) | gelaende-core.js:6642 `lager` 1–7 + FELS-Heimat | TRÄGT (48c4a9fefc: `felsGeoGestein` liest die Tafel der sieben Gesteine, `ortGestein` wählt je Ort) | — | gelaende
 - bankMedian (Z.57) | gelaende-core.js:6528 `FELS.bank` 0,9 m | SCHWÄCHER | fest, Entwurf 0,03–12 m je Gestein | gelaende
 - bankStreuung (Z.58) | gelaende-core.js:6530 `bankStreu` 0,85 gleich verteilt | SCHWÄCHER | kein σ von ln t (Entwurf 0,62) | gelaende
 - hartAnteil (Z.59) | gelaende-core.js:7250 `felsSandO` 0,25 / 0,5 | SCHWÄCHER | zwei Werte statt 0,25–0,998 je Gestein (Turbidit 0,62) | gelaende
-- kluftIndex (Z.60) | gelaende-core.js:6565 | SCHWÄCHER | kein Verhältnis zur Bank (Soll 1,3) | gelaende
+- kluftIndex (Z.60) | gelaende-core.js:6565 | TRÄGT (593087d056: Kluft-Abstand = Paket / `G.kluft` je Gestein) | — | gelaende
 - verkuerzung (Z.61) | gelaende-core.js:6659 `felsGeoFalte(faltung)` → Schenkel ≤ 60° | TRÄGT | — | gelaende
 - viskositaet (Z.62) | gelaende-core.js:6599 `FALTUNG.lambdaJeDicke` 27 | SCHWÄCHER | λ/t fest 27 statt 2π(μ/6)^⅓ (20–3000) | gelaende
 - einfallen (Z.63) | gelaende-core.js:6520 `FELS.einfall` 0,07 rad (4°) | SCHWÄCHER | fest; 78° und −1 (Schalen folgen der Wand) fehlen | gelaende
@@ -102,7 +102,7 @@ Spalten: Name im Entwurf (index.html:Zeile) | was Anazh heute trägt | Urteil | 
 ## GESTEIN-Tafel (Z.13–35, 7)
 
 - 0 Turbidit Millook | gelaende-core.js:6534 + :7252 (Millook Haven, Crackington Fm.) | TRÄGT | — | gelaende
-- 1 Kalk/Dolomit | — | FEHLT | Wand-Gestein | gelaende
+- 1 Kalk/Dolomit | gelaende-core.js `GESTEIN_HEIMAT` (die Kalk-Plattform) | TRÄGT (48c4a9fefc) | — | gelaende
 - 2 Granit | gelaende-core.js:8302 Granitblock (Moos-Substrat) | SCHWÄCHER | Block statt Schalen-Dom (Exfoliation) | gelaende
 - 3 Säulenbasalt | foundry-core.js:6239 | SCHWÄCHER | Feld im Studio-Shader, keine Wand der Welt | gelaende
 - 4 Gneis | gelaende-core.js:7596 `LAGER_FELS` (Lagerstätten-Fels) | SCHWÄCHER | nur als Lager, nicht als Wand | gelaende

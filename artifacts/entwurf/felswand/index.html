@@ -936,7 +936,7 @@ function felsStoff(art) { // art: 'koerper' (Instanzen, Scharniere) oder 'flaech
   return m;
 }
 // ---------- Szene aus den Schichten ----------
-  const gruppe = new THREE.Group(), werk = new THREE.Group(); werk.userData.werk = true; gruppe.add(werk); // das Werk: Gestein, FlÃ¤che, Gras; das Meer liegt daneben
+  const gruppe = new THREE.Group(), werk = new THREE.Group(); werk.userData.werk = true; werk.userData.schau = Math.PI; gruppe.add(werk); // die Schauseite der Wand blickt nach −z, zum Auge an kueste − naehe (blick) // das Werk: Gestein, FlÃ¤che, Gras; das Meer liegt daneben
 const mKoerper = felsStoff('koerper'), mFlaeche = felsStoff('flaeche'); let zeichen = 0;
 const netz = (q, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.positionen, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.normalen, 3)); if (q.lokal) g.setAttribute('lokal', new THREE.BufferAttribute(q.lokal, 3)); g.setIndex(new THREE.BufferAttribute(q.indizes, 1)); for (const k in extra || {}) g.setAttribute(k, extra[k]); return g; };
 for (const q of bau.schichten.koerper) {
