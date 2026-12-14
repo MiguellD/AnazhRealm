@@ -1347,7 +1347,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             console.log(`WIDERSPRUCH Griff ↔ Welt: ${w} (Griff und Blick-Wahl der Welt messen beide Gelände und Wald)`);
             if (w) console.log(`NERV sichtWiderspruch: ${zielOrt}: der Griff sagt frei, die Abnahme nennt Gelände als Täter — 0 → ${w}, Schwelle 5 %, Täter scripts/lib/werkbank-ort.cjs`); // prettier-ignore
         }
-        if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
+        if (hinten[0] === "bild" && (!schauRot || WERKBANK_NAMEN.rotBildAus(o && o.innen && o.innen.fehler))) await bildBeleg(o && o.innen); // ein rotes Bild bucht seinen Grund (A134), nie einen Beleg
         process.exit(schauRot ? 1 : 0);
     }
     else if (cmd === "erdbau" && a[0] === "speicher") {
@@ -1604,7 +1604,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         stundeZeile(o);
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {
-            if (schauDruck(o, "bild")) process.exit(1);
+            if (schauDruck(o, "bild")) (await bildBeleg(o.innen && WERKBANK_NAMEN.rotBildAus(o.innen.fehler) ? o.innen : null), process.exit(1));
             o = o.innen;
         }
         await bildBeleg(o, a);
@@ -2108,6 +2108,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
                 if (o.fehler) console.log("  ROT: " + o.fehler);
                 if (o.innen && o.innen.fehler) console.log("  ROT im Akt: " + o.innen.fehler);
+                const rb = o.innen && (o.tausch || []).length && WERKBANK_NAMEN.rotBildAus(o.innen.fehler);
+                if (rb) abnahmeBuchen({ art: "bild-rot", tuer: PORT, welt: o.kopf, rotBild: rb.rotBild, rot: rb.rot, rotTraegt: Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))])) }); // prettier-ignore
                 if (o.rueckRot) console.log("  ROT: " + o.rueckRot);
                 process.exit(1);
             }
