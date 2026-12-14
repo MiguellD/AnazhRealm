@@ -2235,7 +2235,10 @@ function stufeBuchtNicht(u, mutante = null) {
 // 1990 (Must-meet = Knockout am Tor). (rein) → die Zeilen; Mutante „K-Soll eigen“ (der Stand bis hier: die blanke Abschrift urteilt)
 let kSollMutante = null;
 let urteilMutante = null; // (werkzeug2 A45) „ohne Urteil landet“: eine Größe ohne Zahl zählt nicht gegen GRÜN — der Selbsttest muss sie sehen
-const kForderungen = (I) => (I && Array.isArray(I.zeilen) ? I.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "M").map((z) => ({ w: kWorte(z[1]), soll: String(z[2] || ""), t: sollTeile(z[2]) })).filter((f) => /[≤≥<>]/.test(f.t.v) && Number.isFinite(f.t.a)); // prettier-ignore
+// (platz1 A133) DAS SOLL DER ZEILE ERBT MIT: neben den Forderungen (M) des I stehen die Posten der Zeile der Schlange (`landeSoll`,
+// {name, soll}) — am 13.12. machte „ohne Vergleich: gleich“ dreimal aus erfülltem Soll eine STUFE (A116 „620“ statt „≤ 620“, „10“ statt
+// „≤ 10“), weil das I die Schranke nicht abschrieb; die Zeile trug sie. Mutante „Zeile blind“ (der Stand bis hier: nur das I)
+const kForderungen = (I, posten = []) => [...(I && Array.isArray(I.zeilen) ? I.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "M").map((z) => [z[1], z[2]]), ...(kSollMutante === "Zeile blind" ? [] : (posten || []).filter((p) => p && p.name && p.soll).map((p) => [p.name, p.soll]))].map(([n, s]) => ({ w: kWorte(n), soll: String(s || ""), t: sollTeile(s) })).filter((f) => /[≤≥<>]/.test(f.t.v) && Number.isFinite(f.t.a)); // prettier-ignore
 function kSollQuelle(z, M) {
     if (!Array.isArray(z) || /[≤≥<>=]/.test(zeichenHeil(z[1]))) return null;
     const a = sollTeile(z[1]).a;
@@ -2243,22 +2246,22 @@ function kSollQuelle(z, M) {
     if (!Number.isFinite(a) || !w.length) return null;
     return M.find((f) => f.t.a === a && f.w.filter((y) => w.some((x) => x.startsWith(y) || y.startsWith(x))).length >= Math.min(2, f.w.length)) || null; // prettier-ignore
 }
-function kSollErben(zeilen, I, mutante = null) {
-    const M = mutante === "K-Soll eigen" ? [] : kForderungen(I);
+function kSollErben(zeilen, I, mutante = null, posten = []) {
+    const M = mutante === "K-Soll eigen" ? [] : kForderungen(I, posten);
     return M.length ? zeilen.map((z) => { const f = kSollQuelle(z, M); return f ? [z[0], f.soll, z[2], z[3]] : z; }) : zeilen; // prettier-ignore
 }
 // (rein, O(1) je Zeile) DER NERV K-SOLL: keine gespeicherte K-Zeile trägt ein blankes Soll, wo ihre Forderung eine Schranke nennt (Schwelle 0,
 // Pahl & Beitz 2007) — "" still, sonst der Bruch mit Zeile, Soll vorher → Forderung und Täter
-function kSollHaelt(Z, I) {
-    const M = kForderungen(I);
+function kSollHaelt(Z, I, posten = []) {
+    const M = kForderungen(I, posten);
     const z = M.length ? (Z || []).find((x) => kSollQuelle(x, M)) : null;
     return z ? `NERV K-SOLL: „${z[0]}“ urteilt am blanken Soll ${z[1]}, ihre Forderung sagt ${kSollQuelle(z, M).soll} (Schwelle 0, Pahl & Beitz 2007) · Täter scripts/lib/schritt.cjs blattNorm K (kSollErben)` : ""; // prettier-ignore
 }
 function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZeile = []) {
     const K = s && s.blaetter && s.blaetter.K;
     if (!K || !Array.isArray(K.zeilen)) return null;
-    const nervK = kSollHaelt(K.zeilen, s.blaetter.I);
-    const Z = kSollErben(K.zeilen.filter(Array.isArray), s.blaetter.I, kSollMutante);
+    const nervK = kSollHaelt(K.zeilen, s.blaetter.I, sollZeile);
+    const Z = kSollErben(K.zeilen.filter(Array.isArray), s.blaetter.I, kSollMutante, sollZeile);
     const { r, je, stuecke, nerv: nervRund } = kTafel(Z, rundMutante);
     const tafel = stuecke.join(" · ");
     const besser = je.filter(([, x]) => x.richtung === "besser").length;
@@ -2760,6 +2763,13 @@ function schrittSelbsttest() {
         if (!/^NERV K-SOLL/.test(kSollHaelt(kRoh, kI)) || kSollHaelt([["Sekunden bis zur Absage eines Griffs", "≤ 2 s", "15", "0,7"]], kI) || kSollHaelt(kRoh, {})) f.push("der Nerv K-SOLL feuert nicht am blanken Soll oder ohne Bruch"); // prettier-ignore
         const kU = landeUrteil({ blaetter: { I: kI, K: { zeilen: kRoh } }, kRunden: [1] }, "p1", "Sieger II");
         if (!kU || !kU.nervK || !/1 von 1 im Soll/.test(kU.zeile || "")) f.push(`K-Soll: landeUrteil urteilt am blanken Soll (${kU && kU.zeile})`);
+        // (A133) die Zeile trägt die Schranke, das I nicht: „Dreiecke Stufe 1 | 620 | 700 | 576“ ist im Soll ≤ 620 der Zeile
+        const kZ = [["Dreiecke Stufe 1", "620", "700", "576"]], kP = [{ name: "Dreiecke der Stufe 1", soll: "≤ 620" }]; // prettier-ignore
+        const kZU = landeUrteil({ blaetter: { I: { zeilen: [] }, K: { zeilen: kZ } }, kRunden: [1] }, "p1", "Sieger II", [], null, kP);
+        kSollMutante = "Zeile blind";
+        const kZB = landeUrteil({ blaetter: { I: { zeilen: [] }, K: { zeilen: kZ } }, kRunden: [1] }, "p1", "Sieger II", [], null, kP);
+        kSollMutante = null;
+        if (!kZU || !/1 von 1 im Soll/.test(kZU.zeile || "") || !kZU.nervK || !kZB || /1 von 1 im Soll/.test(kZB.zeile || "")) f.push(`K-Soll der Zeile: „620“ erbt „≤ 620“ der Zeile nicht oder die Mutante „Zeile blind“ erbt doch (${kZU && kZU.zeile} · ${kZB && kZB.zeile})`); // prettier-ignore
     }
     // (werkzeug2 A45) eine Größe ohne Zahl hält GRÜN (STUFE beim Namen), „ohne Sprosse“ nie; die Mutante „ohne Urteil landet“ schließt GRÜN
     {

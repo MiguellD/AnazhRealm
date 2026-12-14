@@ -823,6 +823,9 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const F = (kopf && kopf.felder) || {};
     const ort = art === "ohne" ? "ohne Brief an dieser Tür" : art === "leer" ? "der Brief trägt keine fünf Zeilen" : String(s.ort || "").slice(0, 240);
     const z = [
+        // (A133) DIE ERSTE ZEILE IST DAS MOTIV: ein Streifen mit fremdem Werk ist kein Bild — die Zeile „Studio-Bild neben Referenz“ fiel
+        // (sie zählte jedes Bild: der Wolf-Streifen an A129 stand grün neben dem Frischling, 1 → 0)
+        ...(art === "studio" || art === "leer" || o.werk ? [motivZeile(o.werk || null, o.motiv || null, studio)] : []),
         st ? ["Ort und Zahl (Stempel E)", ort, !!st.ort && !!(st.zahl || []).filter(Boolean).length] : ["Ort und Zahl (Zeile 5 des Briefs)", ort, art === "ohne" ? "ohne" : !!s.ort], // prettier-ignore
         st && !B.I ? ["I Pflichtenheft mit Quelle (Jahr, Zahl)", `im Stempel E · Q ${stQ}`, "ohne"] : ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I && `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}`, !!B.I], // prettier-ignore
         st && !B.P ? ["P Morphkasten mit Pfad", "im Lauf mit Stempel E keine Station", "ohne"] : ["P Morphkasten mit Pfad", B.P && B.P.summe, !!B.P],
@@ -835,7 +838,6 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // DER WERKTISCH (netz1 8.12.; nah1 wählte im Morphkasten „Welt 4496“ als Tausch-Ort, der Brief nannte ein Studio — es stand grün):
         // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
         art === "ohne" ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "ohne Brief an dieser Tür", "ohne"] : st && !B.P ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", `der Ort des Stempels: ${String(st.ort).slice(0, 120)}`, "ohne"] : werktischZeile(s, B.P), // prettier-ignore
-        ...(art === "studio" || art === "leer" ? [["Studio-Bild neben Referenz", studio && studio.name, !!studio]] : []),
         // DIE SERIE DER ACHSE (fahrt1 8.12.: ein Übergang zeigt sich als Serie über EINE Achse mit gezählten Sprüngen; platz3 A18: die Achse
         // des GEGENSTANDS, im R der Streifen, im K sein Urteil — `studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen ihn ab)
         ...serie,
@@ -864,6 +866,23 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     return z.map(([soll, ist, st, extra]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}), ...(extra ? { serie: extra } : {}) })); // prettier-ignore
 }
 
+// (rein, A133) DAS MOTIV EINES STREIFENS aus dem Text des Halters: die Wahl der Fußzeile („Wahl <art> <rezept> …“) und ob er ein
+// fremdes Werk neben einen Entwurf stellte („FEHLER ENTWURF <g>“) → { wahl, fremd }
+function motivDesStreifens(text) {
+    const t = String(text || "");
+    const w = /\bWahl (.+?)(?= Same | ·|\n|$)/.exec(t);
+    const f = /FEHLER ENTWURF (\S+)/.exec(t);
+    return { wahl: w ? w[1].trim() : null, fremd: f ? f[1] : null };
+}
+// (rein, A133) DIE ZEILE MOTIV: `werk` das Feld „Werk <g>“ der Zeile, `motiv` das des jüngsten Streifens, `studio` sein Bild → [Soll, Ist, ok];
+// ohne Werk der Zeile zählt das Bild wie bisher, mit Werk nur ein Streifen, dessen Wahl entwurf_<g> trägt und kein FEHLER ENTWURF
+function motivZeile(werk, motiv, studio) {
+    const soll = "MOTIV: Werk der Zeile im Streifen ja/nein";
+    if (!werk) return [soll, studio ? `${studio.name} · die Zeile nennt kein Werk` : null, !!studio];
+    if (!motiv || !motiv.wahl) return [soll, `nein — Werk ${werk}, kein Streifen mit Wahl in diesem Lauf`, false];
+    const ja = !motiv.fremd && new RegExp(`(^|[\\s_])${werk}\\b`).test(motiv.wahl);
+    return [soll, `${ja ? "ja" : "nein"} — Werk ${werk} · Wahl ${motiv.wahl}${motiv.fremd ? ` · FEHLER ENTWURF ${motiv.fremd}` : ""}`, ja];
+}
 // (rein, kette1) DIE ZEILE GLIED: `rumpf` das Feld GLIED des Rumpfs, `brief` das Glied aus Zeile 1 des Briefs (undefined: kein Brief an dieser
 // Tür, "": ein Brief ohne Glied — vor dem 9.12.), `mitKopf` ein Kopf ist gelandet → [Soll, Ist, ok]; ein Glied, das kein Glied der neun
 // Ketten ist (scripts/lib/kette.cjs `gliedFinden`), steht ROT
@@ -1133,7 +1152,10 @@ function mappeSchreiben(root, autor, s, o = {}) {
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
-    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
+    // (A133) das Werk der Zeile (Feld „Werk <g>“ im Brief) und das Motiv des jüngsten Streifens dieses Laufs (studio-<tür>.motiv.json)
+    const werk = (() => { try { return require("./brief.cjs").briefFuenf(autor).werk || null; } catch { return null; } })(); // prettier-ignore
+    const motiv = (() => { const d = path.join(root, "artifacts/werkbank"); const m = fs.existsSync(d) ? fs.readdirSync(d).filter((n) => /^studio-\d+\.motiv\.json$/.test(n)).map((n) => ({ p: path.join(d, n), ms: fs.statSync(path.join(d, n)).mtimeMs })).filter((x) => !(x.ms < seit)).sort((a, b) => b.ms - a.ms)[0] : null; return m ? JSON.parse(fs.readFileSync(m.p, "utf8")) : null; })(); // prettier-ignore
+    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { werk, motiv, ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);
     // (werkzeug2 A45) das Urteil der Mappe ist das von `lande` — derselbe Rechner (`mappeUrteil`), oben auf der Seite
     const urteil = mappeMutante === "Mappe ohne Urteil" ? undefined : o.urteil !== undefined ? o.urteil : mappeUrteil(root, autor, s, { sollZeile: o.sollZeile }); // prettier-ignore
@@ -1583,6 +1605,10 @@ const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Br
 
 function mappeSelbsttest() {
     const f = [];
+    // (A133) die Mutante: der Wolf-Streifen neben dem Frischling (A129) zählt nicht als Bild; der Frischling zählt
+    const wolf = motivDesStreifens("GLEICH MIT GLEICH: Stunde 0,3 · Wahl kreatur wolf Same 0 entwurf_zerfall · Sicht\nFEHLER ENTWURF zerfall neben x");
+    const frisch = motivDesStreifens("GLEICH MIT GLEICH: Stunde 0,3 · Wahl entwurf entwurf_zerfall Same 0 entwurf_zerfall · Sicht");
+    if (motivZeile("zerfall", wolf, { name: "s" })[2] !== false || motivZeile("zerfall", frisch, { name: "s" })[2] !== true || motivZeile("zerfall", null, { name: "s" })[2] !== false) f.push(`MOTIV: Wolf ${JSON.stringify(wolf)} · Frischling ${JSON.stringify(frisch)}`); // prettier-ignore
     const S = require("./schritt.cjs");
     const I = S.blattNorm("I", S.blattText("I", "M Bild über den Raum | ≥ 1000000 ; Q Perforce 2025 | exit 0 ; REF | schneegrenze/001_schneegrenze.jpg ; PROFI | Bild neben Referenz | ISO 3664 2009").roh).blatt;
     const E = S.blattNorm("E", S.blattText("E", S.NUTZWERT_BEISPIEL).roh).blatt;
@@ -2198,4 +2224,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { kopfDateien, baumBuecher, gegenstandImPaar,weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
+module.exports = { kopfDateien, baumBuecher, gegenstandImPaar,weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherSelbst, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, bildAmWerk, ortDesWerks, werkHaelt, ZIEL_NAH, zielNahM, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, motivDesStreifens, motivZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
