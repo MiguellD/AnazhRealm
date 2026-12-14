@@ -680,6 +680,24 @@ function probeQuer(von, linie) {
         .filter((d) => d !== "cores.manifest.json" && linie[d] && (von || {})[d] !== linie[d])
         .map((d) => ({ d, von: (von || {})[d] || null, linie: linie[d] }));
 }
+// DIE LINIE DER PROBE NENNT DER RUFER, AUS DER QUELLE DER LANDUNG (platz5 A134, Fund 22c7737cb2: die Motorrad-Bühne von platz2 hielt an
+// PROBE QUER ZUR LINIE, weil die Tür ihre Linie aus `welt.kopf` las — dem Kopf, den ihre Folge zuletzt meldete —, und der Rufer die Welt
+// auf diesen alten Stand zog, nicht auf den, gegen den `landeAbnahme` den Beleg prüft): der Rufer holt die Spitze wie `lande`
+// (`linieHolen`, ls-remote) und rechnet die Blobs in SEINEM Baum, die Tür vergleicht nur (Bazel REAPI v2 2019: ein Ergebnis gilt für
+// genau die Eingaben, die es las). `probeLinieWort` baut das Wort am Rufer, `probeLinie` prüft es an der Tür → { kopf, blobs } | { fehler }
+const PROBE_KENNUNG = /^[0-9a-f]{40}$/;
+const probeLinieWort = (kopf, dateien, kennung = gitKennung) => ({ kopf, blobs: Object.fromEntries(dateien.map((d) => [d, kennung(`${kopf}:${d}`) || null])) }); // prettier-ignore
+function probeLinie(linie, dateien, mutante = null) {
+    const L = mutante === "tuer-kopf" ? null : linie;
+    if (!L || !PROBE_KENNUNG.test(String(L.kopf || ""))) return { fehler: "PROBE OHNE LINIE: der Rufer nennt den Kopf seiner Linie nicht (`linie: { kopf, blobs }`, werkbank-lande-abnahme.cjs probeLinieWort) — die Probe nahm nichts" }; // prettier-ignore
+    const blobs = {};
+    for (const d of dateien) {
+        const x = (L.blobs || {})[d];
+        if (x != null && !PROBE_KENNUNG.test(String(x))) return { fehler: `PROBE OHNE LINIE: ${d} trägt keinen Blob der Linie (${String(x).slice(0, 12)})` };
+        blobs[d] = x || null;
+    }
+    return { kopf: L.kopf, blobs };
+}
 // (platz1, Koordinator 14.12. 01:5x) DAS ZIEL DES ZUGS IST EINE RECHNUNG: die Wache der Tür (werkbank-starte.cjs /tausch) und der Zug der
 // Probe auf die Linie (werkbank.cjs `probeZugWort`) lesen dieselbe Funktion — bis hier trug der Zug nur texte, die Wache wies ihn als
 // „Rufer neuer als die Tür“ ab, und seit e242fcf231 (13.12. 23:29) fiel jede Probe an einer quer tragenden Tür (platz6 2×, platz7 3×)
@@ -688,5 +706,5 @@ const tauschOhneZiel = (b) => !TAUSCH_ZIEL.some((k) => b && b[k]);
 // quer → das Wort des Zugs wie werkbank-tausch-aus.cjs `last` (datei + mit + texte + aus)
 const probeZugWort = (quer, text, baum) => { const qd = quer.map((q) => q.d); return { datei: qd[0], ...(qd.length > 1 ? { mit: qd.slice(1) } : {}), texte: Object.fromEntries(qd.map((d) => [d, text(d)])), aus: { baum } }; }; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer,heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

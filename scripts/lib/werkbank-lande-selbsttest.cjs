@@ -245,6 +245,13 @@ function landeSelbsttest() {
                 const pq = PQ({ [fk]: laden, "cores.manifest.json": B("1") }, { [fk]: lin, "cores.manifest.json": B("2") });
                 if (!(pq.length === 1 && pq[0].d === fk && pq[0].von === laden && pq[0].linie === lin)) f.push(`A117 Fall b54f6fa6: probeQuer nennt das quere Buch nicht (${JSON.stringify(pq)})`); // prettier-ignore
                 if (PQ({ [fk]: lin }, { [fk]: lin }).length || PQ({ neu: B("3") }, { neu: null }).length) f.push("A117 Mutante probeQuer: die Welt auf der Linie (oder ein neues Buch) heißt quer"); // prettier-ignore
+                // (platz5 A134, Fund 22c7737cb2) die Linie nennt der Rufer (Spitze wie `lande`): die Welt trägt die Spitze `lin`, der alte
+                // `welt.kopf` stünde auf `laden` — mit dem Wort des Rufers 0 quer; ohne Wort (Mutante tuer-kopf) nimmt die Probe nichts, laut
+                const PL = WERKBANK_NAMEN.probeLinie, K = B("9961b09b"); // prettier-ignore
+                const wortL = WERKBANK_NAMEN.probeLinieWort(K, [fk, "neu.js"], (x) => (x === `${K}:${fk}` ? lin : null));
+                const pl = PL(wortL, [fk, "neu.js"]);
+                if (pl.fehler || pl.kopf !== K || PQ({ [fk]: lin }, pl.blobs).length) f.push(`A134 Fund 22c7737cb2: die Linie des Rufers hält die Probe quer (${JSON.stringify(pl)})`); // prettier-ignore
+                if (!PL(wortL, [fk], "tuer-kopf").fehler || !PL(null, [fk]).fehler || !PL({ kopf: "9961b09b", blobs: {} }, [fk]).fehler) f.push("A134 Mutante tuer-kopf: eine Probe ohne die Linie des Rufers läuft still weiter"); // prettier-ignore
                 // (platz1) der Zug der Probe auf die Linie trägt sein Ziel: die Wache der Tür (`tauschOhneZiel`) lässt ihn durch, je queres Buch ein Text;
                 // Mutante: das Wort nur mit texte (bis e242fcf231 → hier) weist die Wache ab
                 const { probeZugWort: PZ, tauschOhneZiel: TO } = WERKBANK_NAMEN;

@@ -2023,7 +2023,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         rufGlied("Reflex-Plan");
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (wie am Tausch)
         const t0 = Date.now(); // vom Ruf bis zur Zeile der Strömung (wie am Tausch, `unterStimme`)
-        const probeRuf = () => rufe("/probe", { texte, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null, ...aufWort() }); // prettier-ignore
+        // (platz5 A134, Fund 22c7737cb2) die Linie der Probe ist die Spitze, die `lande` holt (`linieHolen`), ihre Blobs aus diesem Baum
+        const fernL = WERKBANK_NAMEN.linieHolen((...a) => gitRuf(...a), ["welt"]);
+        if (fernL.fehler || !fernL.spitze.welt) throw new Absage(`probe: die Linie kommt nicht (${fernL.fehler || "die Ferne nennt welt nicht"}) — keine Tür genommen`); // prettier-ignore
+        const linie = WERKBANK_NAMEN.probeLinieWort(fernL.spitze.welt, Object.keys(texte));
+        const probeRuf = () => rufe("/probe", { texte, linie, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null, ...aufWort() }); // prettier-ignore
         o = await probeRuf().catch(async (e) => {
             await reflex.bericht;
             throw e;

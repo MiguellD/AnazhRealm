@@ -484,7 +484,7 @@ async function folgeZurueck(o, uhr) {
             if (g.status !== 0) return null; // eine gelöschte Datei tauscht nicht heiß
             texte[d] = g.stdout;
         }
-        const a = await rufe("/probe", { texte, baum: "folge-zurueck" }).catch((e) => ({ fehler: String(e.message || e) }));
+        const a = await rufe("/probe", { texte, linie: WERKBANK_NAMEN.probeLinieWort(kopf, Object.keys(texte)), baum: "folge-zurueck" }).catch((e) => ({ fehler: String(e.message || e) }));
         return a.fehler || !a.nachher ? null : a.nachher;
     };
     const hilft = async (S) => {
