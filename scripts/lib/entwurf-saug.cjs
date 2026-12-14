@@ -2184,9 +2184,10 @@ function wahlDesEntwurfs(g, dsl, vorzug) {
     const L = [].concat(dsl || []).map(String);
     if (!g) return null;
     const mit = L.filter((w) => woerter(w).includes(g));
-    if (L.includes(g)) return g;
-    // die eingebaute Art des Entwurfs (A102, foundry-bruecke ENTWURF → entwurf_<g>) ist SEIN Werk — eine Hand-Gestalt daneben ist der Zwilling
+    // die eingebaute Art des Entwurfs (A102, foundry-bruecke ENTWURF → entwurf_<g>) ist SEIN Werk — eine Hand-Gestalt daneben ist der
+    // Zwilling, auch wenn sie genau <g> heißt (A138: fachwerk trägt die Ausstattung „aufzug“ neben „entwurf_aufzug“)
     if (L.includes("entwurf_" + g)) return "entwurf_" + g;
+    if (L.includes(g)) return g;
     return mit.find((w) => vorzug && woerter(w).includes(vorzug)) || mit[0] || null;
 }
 // (rein) die Zeile der Gegenprobe: gezeigt ≠ Entwurf → ROT mit beiden Namen, nie eine Zahl; passt → null
@@ -2495,9 +2496,13 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// Seite; ohne sie misst die Seite an IHRER Kamera auf dem Schirm des Wirts — der stumme Renderer trägt dessen Maß, nie 0 (zerfall:",
         "// naeheJetzt() las domElement.height = 0 → build(p, 0), die gröbste Stufe, 48 532 Dreiecke, der Streifen des Kleids zerfiel im Gitter)",
         "const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {}, addEventListener() {}, removeEventListener() {} }; // prettier-ignore",
-        "const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : __stumm[k]) });",
+        "// die Fähigkeiten des Wirts (r128 `R.capabilities.getMaxAnisotropy()`, A138 aufzug): stumm hieß 0, WebGPU verwirft einen Sampler unter 1 —",
+        "// die Grenze trägt die Norm (W3C WebGPU 2024, GPUSamplerDescriptor.maxAnisotropy: die Hardware klemmt bei 16)",
+        "const __faehig = new Proxy({ getMaxAnisotropy: () => 16, isWebGL2: true }, { get: (o, k) => (k in o ? o[k] : __stumm[k]) });",
+        "const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : k === 'capabilities' ? __faehig : __stumm[k]) });",
         "if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
+        "// das Auge der Seite (r128 klassisch: THREE.OrbitControls aus examples/js, A138 aufzug) ist stumm — die Hülle trägt das EINE Auge",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, OrbitControls: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
         "const gruppe = new __THREE.Group();",
         "// nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne",
         "// das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m",
@@ -2511,6 +2516,9 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// trägt, tritt in EINE Gruppe mit userData.werk; Boden, Himmel, Gitter und Schilder bleiben Bühne. Ohne ein Netz des Werks bleibt die",
         "// Gruppe leer, und die Welt sagt es (stamm/feld-dsl.js _entwurfBauen)",
         "if (__s0 && !__erkl.length) { const __azE = " + em + "; " + regel + " __s0.updateMatrixWorld(true); const __B = __azBoden(__s0, null), __W = new __THREE.Group(), __raus = []; __W.userData.werk = true; for (const c of [...__s0.children]) { let n = 0; c.traverse((o) => { if (o.isMesh) (__B.has(o) || __azWerkAus(o, null) ? __raus.push(o) : n++); else if (o.isGridHelper || o.isSprite) __raus.push(o); }); if (n) __W.add(c); } for (const o of __raus) o.removeFromParent(); if (__W.children.length) gruppe.add(__W); } // prettier-ignore",
+        "// DAS LICHT IM WERK (A138 aufzug: die Deckenleuchte der Kabine, ein PointLight in kg) ist Licht der Seite — die Welt zeichnet unter IHREM",
+        "// Licht allein (welt-licht.js „ein Licht PointLight“), die Wahl trägt die Nebenlichter als Zahlen; das Werk behält nur seine Körper",
+        "{ const __licht = []; gruppe.traverse((o) => { if (o.isLight) __licht.push(o); }); for (const o of __licht) o.removeFromParent(); } // prettier-ignore",
         "// DIE EINHEIT DER SEITE (einheitDerSeite, „Einheit: 1 = 1 cm“): Meter je Einheit — die Welt spricht Meter (BIPM 2019) und stellt das Werk damit",
         "gruppe.userData.einheit = " + em + ";",
         "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",

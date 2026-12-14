@@ -16,9 +16,13 @@ const __kameras = [], PerspectiveCamera = class extends __THREE.PerspectiveCamer
 // Seite; ohne sie misst die Seite an IHRER Kamera auf dem Schirm des Wirts — der stumme Renderer trägt dessen Maß, nie 0 (zerfall:
 // naeheJetzt() las domElement.height = 0 → build(p, 0), die gröbste Stufe, 48 532 Dreiecke, der Streifen des Kleids zerfiel im Gitter)
 const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: wirt.hoehe || globalThis.innerHeight || 1080, style: {}, toBlob: () => {}, addEventListener() {}, removeEventListener() {} }; // prettier-ignore
-const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : __stumm[k]) });
+// die Fähigkeiten des Wirts (r128 `R.capabilities.getMaxAnisotropy()`, A138 aufzug): stumm hieß 0, WebGPU verwirft einen Sampler unter 1 —
+// die Grenze trägt die Norm (W3C WebGPU 2024, GPUSamplerDescriptor.maxAnisotropy: die Hardware klemmt bei 16)
+const __faehig = new Proxy({ getMaxAnisotropy: () => 16, isWebGL2: true }, { get: (o, k) => (k in o ? o[k] : __stumm[k]) });
+const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : k === 'capabilities' ? __faehig : __stumm[k]) });
 if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore
-const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
+// das Auge der Seite (r128 klassisch: THREE.OrbitControls aus examples/js, A138 aufzug) ist stumm — die Hülle trägt das EINE Auge
+const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, OrbitControls: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
 const gruppe = new __THREE.Group();
 // nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne
 // das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m
@@ -32,6 +36,9 @@ for (const o of __erkl) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && 
 // trägt, tritt in EINE Gruppe mit userData.werk; Boden, Himmel, Gitter und Schilder bleiben Bühne. Ohne ein Netz des Werks bleibt die
 // Gruppe leer, und die Welt sagt es (stamm/feld-dsl.js _entwurfBauen)
 if (__s0 && !__erkl.length) { const __azE = 1; const wb=new __THREE.Box3(),wv=new __THREE.Vector3(),bx=new __THREE.Box3(),bodenAb=function bodenAb(stufen) { let luecke = 3; let ab = stufen.length; for (let i = 0; i < stufen.length; i++) { const q = stufen[i][1] > 0 ? stufen[i][0] / stufen[i][1] : Infinity; if (q > luecke) (luecke = q), (ab = i); } return ab; };const __azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;if(!p)return true}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===__THREE.BackSide)};const __azBoden=function(sc,werk){const kand=[],rest=new __THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B}; __s0.updateMatrixWorld(true); const __B = __azBoden(__s0, null), __W = new __THREE.Group(), __raus = []; __W.userData.werk = true; for (const c of [...__s0.children]) { let n = 0; c.traverse((o) => { if (o.isMesh) (__B.has(o) || __azWerkAus(o, null) ? __raus.push(o) : n++); else if (o.isGridHelper || o.isSprite) __raus.push(o); }); if (n) __W.add(c); } for (const o of __raus) o.removeFromParent(); if (__W.children.length) gruppe.add(__W); } // prettier-ignore
+// DAS LICHT IM WERK (A138 aufzug: die Deckenleuchte der Kabine, ein PointLight in kg) ist Licht der Seite — die Welt zeichnet unter IHREM
+// Licht allein (welt-licht.js „ein Licht PointLight“), die Wahl trägt die Nebenlichter als Zahlen; das Werk behält nur seine Körper
+{ const __licht = []; gruppe.traverse((o) => { if (o.isLight) __licht.push(o); }); for (const o of __licht) o.removeFromParent(); } // prettier-ignore
 // DIE EINHEIT DER SEITE (einheitDerSeite, „Einheit: 1 = 1 cm“): Meter je Einheit — die Welt spricht Meter (BIPM 2019) und stellt das Werk damit
 gruppe.userData.einheit = 1;
 gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };
@@ -61,6 +68,95 @@ const requestAnimationFrame = () => 0, cancelAnimationFrame = () => {};
 const __cm = __THREE.ColorManagement.enabled;
 __THREE.ColorManagement.enabled = false;
 try {
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b10);scene.fog=new THREE.FogExp2(0x070b10,0.008);
+const cam=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,0.1,400);cam.position.set(7.5,4.5,10.5);
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.04;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(R.domElement);
+
+// ── leichte Studio-Env (wie in der Fahrzeug-Basis) ──
+(function(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#8497a8');g.addColorStop(.45,'#3c4a58');g.addColorStop(1,'#080c12');
+x.fillStyle=g;x.fillRect(0,0,1024,512);
+x.fillStyle='rgba(255,255,255,.32)';x.fillRect(120,40,160,70);x.fillRect(620,30,150,64);
+const t=new THREE.CanvasTexture(c);const p=new THREE.PMREMGenerator(R);scene.environment=p.fromEquirectangular(t).texture;t.dispose();})();
+
+// ── Licht ──
+scene.add(new THREE.HemisphereLight(0x7a8da0,0x0c1016,0.55));
+const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(7,12,6);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);key.shadow.bias=-0.0001;
+Object.assign(key.shadow.camera,{left:-9,right:9,top:26,bottom:-4,far:80});scene.add(key);scene.add(key.target);
+const fill=new THREE.DirectionalLight(0x4f8fa6,0.8);fill.position.set(-7,6,-5);scene.add(fill);
+const rim=new THREE.DirectionalLight(0x6fd0e8,0.55);rim.position.set(-3,4,8);scene.add(rim);
+
+// ── Materialien (geteilt, nie disposen) ──
+const M={
+  hard : new THREE.MeshBasicMaterial({color:0x6fd0e8}),
+  joint: new THREE.MeshBasicMaterial({color:0xffb24a}),
+  steel: new THREE.MeshStandardMaterial({color:0x55677a,roughness:0.45,metalness:0.85,envMapIntensity:1.2}),
+  rail : new THREE.MeshStandardMaterial({color:0xb4c0cc,roughness:0.3,metalness:0.85,envMapIntensity:1.6}),
+  alu  : new THREE.MeshStandardMaterial({color:0x9aa3ad,roughness:0.42,metalness:0.7,envMapIntensity:1.2}),
+  edel : new THREE.MeshStandardMaterial({color:0xc8ccd2,roughness:0.32,metalness:0.92,envMapIntensity:1.8}),
+  panel: new THREE.MeshPhysicalMaterial({color:0xc8ccd2,roughness:0.42,metalness:0.55,clearcoat:0.6,clearcoatRoughness:0.15,envMapIntensity:1.6}),
+  holz : new THREE.MeshStandardMaterial({color:0x6b4a2f,roughness:0.62,metalness:0.05,envMapIntensity:0.6}),
+  brass: new THREE.MeshStandardMaterial({color:0xb08d3e,roughness:0.28,metalness:0.95,envMapIntensity:2.0}),
+  glass: new THREE.MeshPhysicalMaterial({color:0x0a0f18,metalness:0,roughness:0.02,transparent:true,opacity:0.35,clearcoat:1,envMapIntensity:3.0,side:THREE.DoubleSide}),
+  glasS: new THREE.MeshPhysicalMaterial({color:0x24404c,metalness:0,roughness:0.05,transparent:true,opacity:0.16,clearcoat:1,envMapIntensity:2.0,side:THREE.DoubleSide,depthWrite:false}),
+  schacht:new THREE.MeshStandardMaterial({color:0x2a3340,roughness:0.9,metalness:0.05,transparent:true,opacity:0.12,side:THREE.DoubleSide,depthWrite:false}),
+  beton: new THREE.MeshStandardMaterial({color:0x353c46,roughness:0.92,metalness:0.05}),
+  betonH:new THREE.MeshStandardMaterial({color:0x3f4854,roughness:0.9,metalness:0.05}),
+  kabBoden:new THREE.MeshStandardMaterial({color:0x2e3138,roughness:0.55,metalness:0.15}),
+  decke: new THREE.MeshStandardMaterial({color:0xdfe3e8,roughness:0.7,metalness:0.05}),
+  lichtK:new THREE.MeshStandardMaterial({color:0xeef4ff,emissive:0xcfe4ff,emissiveIntensity:1.3,roughness:0.3}),
+  lichtG:new THREE.MeshBasicMaterial({color:0x4ec98a}),
+  riemen:new THREE.MeshStandardMaterial({color:0x232629,roughness:0.5,metalness:0.15,envMapIntensity:0.7}),
+  seilAra:new THREE.MeshStandardMaterial({color:0x1d2024,roughness:0.6,metalness:0.2,envMapIntensity:0.6}),
+  kabel:new THREE.MeshStandardMaterial({color:0x2c3036,roughness:0.85,metalness:0.1}),
+  notgelb:new THREE.MeshBasicMaterial({color:0xf2c14e}),
+  fuge:new THREE.MeshStandardMaterial({color:0x14181d,roughness:0.9}),
+  holzB:new THREE.MeshStandardMaterial({color:0x5c4128,roughness:0.62}),
+  stein:new THREE.MeshPhysicalMaterial({color:0x2a2f36,roughness:0.18,metalness:0.05,clearcoat:0.5}),
+  riffel:new THREE.MeshStandardMaterial({color:0x9aa2aa,roughness:0.55,metalness:0.75}),
+  lichtW:new THREE.MeshStandardMaterial({color:0xffe6c0,emissive:0xffd9a0,emissiveIntensity:1.2,roughness:0.3}),
+  ggw  : new THREE.MeshStandardMaterial({color:0x3a536a,roughness:0.35,metalness:0.9,envMapIntensity:1.4}),
+  platte:new THREE.MeshStandardMaterial({color:0x4c5866,roughness:0.5,metalness:0.7,envMapIntensity:1.0}),
+  motor: new THREE.MeshStandardMaterial({color:0x3a536a,roughness:0.35,metalness:0.9,envMapIntensity:1.4}),
+  puffer:new THREE.MeshStandardMaterial({color:0xc7a11a,roughness:0.5,metalness:0.3}),
+  trim : new THREE.MeshStandardMaterial({color:0x14161e,roughness:0.6,metalness:0.2}),
+  mirror:new THREE.MeshPhysicalMaterial({color:0xdfe6ee,metalness:1,roughness:0.04,envMapIntensity:3.0}),
+  seil : new THREE.MeshStandardMaterial({color:0x8a929c,roughness:0.35,metalness:0.8,envMapIntensity:1.2}),
+  neg  : new THREE.MeshBasicMaterial({color:0xff5a7a,transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false}),
+  negB : new THREE.MeshBasicMaterial({color:0xff5a7a,transparent:true,opacity:0.045,side:THREE.DoubleSide,depthWrite:false}),
+};
+
+// ── Geometrie-Helfer (wie in der Fahrzeug-Basis) ──
+function box(w,h,d,m){const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.castShadow=true;me.receiveShadow=true;return me;}
+function B(cx,cy,cz,hw,hh,hd,m,rotX){const me=box(hw*2,hh*2,hd*2,m);me.position.set(cx,cy,cz);if(rotX)me.rotation.x=rotX;return me;}
+function cyl(rt,rb,h,m,seg){const me=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||24),m);me.castShadow=true;me.receiveShadow=true;return me;}
+function C(cx,cy,cz,axis,r,len,m,seg){const me=cyl(r,r,len,m,seg||20);
+  if(axis==='z')me.rotation.x=Math.PI/2;else if(axis==='x')me.rotation.z=Math.PI/2;me.position.set(cx,cy,cz);return me;}
+function dot(p,m,r){const me=new THREE.Mesh(new THREE.SphereGeometry(r||0.024,14,10),m);me.position.set(p[0],p[1],p[2]);return me;}
+function seg2(a,b,m){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]);return new THREE.Line(g,m);}
+function polyline(pts,m){const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p)));return new THREE.Line(g,m);}
+function torusX(r,t,m){const me=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,40),m);me.rotation.y=Math.PI/2;return me;}
+function cylBetween(a,b,r,m){const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b);const d=new THREE.Vector3().subVectors(Bv,A);const len=d.length()||0.001;
+  const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),m);me.position.copy(A).addScaledVector(d,0.5);
+  me.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());me.castShadow=true;return me;}
+
+// ── Text-Label als Sprite (für Maßlinien & Gelenke) ──
+function label(text,hex,scale){scale=scale||0.42;
+  const fs=46,pad=10;const cv=document.createElement('canvas');const cx=cv.getContext('2d');
+  cx.font=`600 ${fs}px ui-monospace,Menlo,monospace`;const w=cx.measureText(text).width;
+  cv.width=w+pad*2;cv.height=fs+pad*2;cx.font=`600 ${fs}px ui-monospace,Menlo,monospace`;
+  cx.fillStyle='rgba(7,11,16,.78)';const rr=11;cx.beginPath();
+  cx.moveTo(rr,0);cx.arcTo(cv.width,0,cv.width,cv.height,rr);cx.arcTo(cv.width,cv.height,0,cv.height,rr);
+  cx.arcTo(0,cv.height,0,0,rr);cx.arcTo(0,0,cv.width,0,rr);cx.fill();
+  cx.fillStyle=hex;cx.textBaseline='middle';cx.fillText(text,pad,cv.height/2+2);
+  const t=new THREE.CanvasTexture(cv);t.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  sp.scale.set(cv.width/cv.height*scale,scale,1);sp.renderOrder=999;return sp;}
+
+
 // ── Ebenen ──
 const show={frame:false,joints:false,cal:true,pkg:false,seile:true,haut:true,neg:false,luft:false};
 const LREG={frame:[],joints:[],cal:[],pkg:[],seile:[],haut:[],neg:[],luft:[]};
