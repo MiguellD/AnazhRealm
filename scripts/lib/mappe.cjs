@@ -1709,13 +1709,14 @@ function mappeSelbsttest() {
         const vorA = (s, m) => {
             const rot = mappeSoll(s, [], null, undefined, { ref: { zeile: null }, mutante: m }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll)).map(lueckeMitIst); // prettier-ignore
             const u = S.landeUrteil(s, "p1", "", rot);
-            return { tor: S.torLuecken("K", (u && u.urteil === "HALT" && u.fehlt) || []), u };
+            return { tor: S.torLuecken("K", (u && u.urteil === "HALT" && u.fehlt) || []), lk: S.torLuecken("K", (u && u.fehlt) || []), u }; // prettier-ignore
         };
         const mit = stE ? vorA(sSt(stE)) : null;
         const blind = stE ? vorA(sSt(stE), "Stempel blind") : null;
         const ohne = vorA(sSt(null));
         if (!mit || mit.tor.length || !mit.u || mit.u.urteil === "HALT" || mit.u.urteil === "VERWORFEN") f.push(`Lauf mit Stempel E ohne I und P: Tor A ${mit ? mit.tor.join(" · ") : JSON.stringify(stT).slice(0, 160)} · Urteil ${mit && mit.u && mit.u.urteil} (Soll: A steht, lande geht)`); // prettier-ignore
-        if (!blind || !blind.tor.some((x) => /Ort und Zahl/.test(x)) || !ohne.tor.some((x) => /Ort und Zahl/.test(x))) f.push(`Mutante „Stempel blind“ / Lauf ohne Stempel: Tor A ${blind && blind.tor.length} · ${ohne.tor.length} Lücken (Soll: verweigert an Ort und Zahl)`); // prettier-ignore
+        // (platz5 A134, KOPF 5) die Lücke hält nicht mehr: sie steht OFFEN (STUFE, bucht nie) an Ort und Zahl, statt Tor A zu sperren
+        if (!blind || blind.u.urteil !== "STUFE" || !blind.lk.some((x) => /Ort und Zahl/.test(x)) || ohne.u.urteil !== "STUFE" || !ohne.lk.some((x) => /Ort und Zahl/.test(x))) f.push(`Mutante „Stempel blind“ / Lauf ohne Stempel: ${blind && blind.u.urteil} ${blind && blind.lk.length} · ${ohne.u.urteil} ${ohne.lk.length} Lücken offen (Soll: STUFE, offen an Ort und Zahl)`); // prettier-ignore
     }
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
     if (!/Soll aus dem Brief ↔ Ist <small>5 von 6 · 1 ROT · 8 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore

@@ -130,7 +130,7 @@ async function landeBefehl() {
     // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
     let urteil = null;
     if (/\d$/.test(String(autor))) {
-        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreff);
+        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreff || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""); // prettier-ignore
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
             const W = require("./wort.cjs");
@@ -245,7 +245,11 @@ async function landeBefehl() {
     if (vorH !== H && !process.env.WERKBANK_LANDE_NEU && g("diff", "--name-only", vorH, H, "--", "scripts/werkbank.cjs", "scripts/lib").stdout.trim()) {
         console.log(`LANDE · das Umsetzen auf ${L.slice(0, 8)} brachte neue Wände der Linie — die Landung urteilt neu mit ihrem Code`);
         const neu = argv.filter((x, i) => !["-m", "-F"].includes(x) && !["-m", "-F"].includes(argv[i - 1]));
-        const r = require("child_process").spawnSync(process.execPath, [WERKBANK, ...neu], { cwd: root, stdio: "inherit", env: { ...process.env, WERKBANK_LANDE_NEU: "1" } }); // prettier-ignore
+        // (platz5 A134, KOPF 5; VORRANG 3 „LANDE rot ohne Grund-Zeile, der zweite Ruf landet“) der neue Prozess bekam den Betreff nicht
+        // (das Urteil las die Zahl des Betreffs leer → HALT) und schrieb seinen Grund an den Bildschirm des Wächters statt in die Antwort
+        // des Rufers: er erbt den Betreff (`WERKBANK_LANDE_BETREFF`), seine Zeilen gehen durch diesen Faden
+        const r = require("child_process").spawnSync(process.execPath, [WERKBANK, ...neu], { cwd: root, encoding: "utf8", maxBuffer: 64 << 20, env: { ...process.env, WERKBANK_LANDE_NEU: "1", WERKBANK_LANDE_BETREFF: betreff } }); // prettier-ignore
+        for (const z of `${r.stdout || ""}${r.stderr || ""}`.split(/\r?\n/)) if (z.trim()) console.log(z);
         if (r.status !== 0) {
             const z = zuruecklegen();
             if (z) console.error(`LANDE ROT im Lauf mit dem Code der Linie${z}`);
