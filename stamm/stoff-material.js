@@ -4260,14 +4260,17 @@ class AnazhRealm_stoff_material {
                 sn: _geoU((g) => g.sn),
                 amp: _geoU((g) => g.amp),
                 k: _geoU((g) => g.k),
+                // das Gestein der Wand (C14, gelaende-core `felsGeoGestein`): Faktor der Bank und harter Anteil aus der Zeile der Tafel
+                bf: _geoU((g) => g.bf),
+                sand: _geoU((g) => g.sand),
             };
             // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
-                    const _G = { te, cs, sn, amp, k };
+                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand]) => {
+                    const _G = { te, cs, sn, amp, k, bf, sand };
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G);
                     // DER KÖRPER DER WAND (B19, gelaende-core `felsWand`): Rippe, Kehle, Scholle und Rinne aus DERSELBEN Lage;
                     // xyz reisen als Abstand zur 1 (der Zweig ohne Gewicht gibt 0 → Bank, Kante, Korn 1, Körper 0)
@@ -4291,6 +4294,8 @@ class AnazhRealm_stoff_material {
                         { name: "sn", type: "float" },
                         { name: "amp", type: "float" },
                         { name: "k", type: "float" },
+                        { name: "bf", type: "float" },
+                        { name: "sand", type: "float" },
                     ],
                 });
             // DER KÖRPER DES LAGERS TRÄGT KEINE BANK (B20, gelaende-core `lagerAusbissO`, dasselbe Gesetz wie Ecke und Punkt): wo
@@ -4311,7 +4316,7 @@ class AnazhRealm_stoff_material {
                 ? _T.min(1, GK.lagerAusbissO(_O, _geo, _lagerK, wp.x, wp.y, wp.z).mul(_lagerU((k) => 2 * k.an)))
                 : _T.float(0);
             const _feinV4 = AnazhRealm._zweig4TSL(_T)(
-                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k, _geo.bf, _geo.sand),
                 _gate
             ).mul(_T.float(1).sub(_lagerFrei));
             const _feinV = _feinV4.xyz.add(1);

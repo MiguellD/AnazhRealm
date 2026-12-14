@@ -140,14 +140,32 @@ function parameterWert(e) {
     return undefined;
 }
 // (rein) die Parameter-Tafel → p
-function parameterP(T) {
+function parameterP(T, ns) {
     const p = {};
     // (platz1, A97) auch die Zeile als Tupel [Name, min, max, Quelle, Wert] (fremde-atmosphaeren Z. 25): sonst p = { undefined: … }, lehren 2 von 11
     const tupel = (e) => Array.isArray(e) && typeof e[0] === "string";
     const zahlen = (e) => e.filter((x) => typeof x === "number");
     if (Array.isArray(T)) for (const e of T) if (tupel(e)) p[e[0]] = typeof e[e.length - 1] === "number" && zahlen(e).length > 2 ? e[e.length - 1] : zahlen(e).length >= 2 ? (zahlen(e)[0] + zahlen(e)[1]) / 2 : zahlen(e)[0]; else p[e.name || e.id] = parameterWert(e); // prettier-ignore
     else if (T && typeof T === "object") for (const k of Object.keys(T)) p[k] = parameterWert(T[k]);
-    return p;
+    return parameterVorgabe(ns, p);
+}
+// (rein) DIE VORGABE DER LEEREN ZEILE (platz6, C14): trägt eine Zeile der Tafel `wert: null`, gibt das Werk den Wert aus seiner Heimat
+// (felswand: die Zeile der Gesteins-Tafel; der Entwurf nennt dafür `szene(w)` oder `standard(w)`) — sonst rechnete derive mit null
+// (bankMedian null → Bank-Dicke 0 → bankGitter „Invalid typed array length: Infinity“). Gilt nur, wo eine Zeile leer ist; die Vorgabe
+// muss jede leere Zeile endlich füllen, sonst bleibt p, wie es war. → p
+function parameterVorgabe(ns, p) {
+    const leer = Object.keys(p).filter((k) => p[k] === null);
+    const geber = ns && ["szene", "standard"].map((n) => ns[n]).find((f) => typeof f === "function");
+    if (!leer.length || !geber) return p;
+    const w = {};
+    for (const k of Object.keys(p)) if (p[k] !== null) w[k] = p[k];
+    let v;
+    try {
+        v = geber(w);
+    } catch {
+        return p;
+    }
+    return v && typeof v === "object" && leer.every((k) => Number.isFinite(v[k])) ? Object.assign({}, p, v) : p;
 }
 // (rein) Dreiecke einer Bau-Antwort: indices/3 bzw. positions/9, mal Instanzen (Matrizen/16)
 function dreiecke(o, tiefe = 0) {
@@ -346,7 +364,7 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
     }
     // (platz1, A97) p bleibt p: build und lehren rufen derive selbst (Vertrag PARAMETER → derive(p) → build(p, naehe) → lehren(p)); das
     // Gemisch aus p und derive brach dichte (p.art wurde das Objekt ARTEN[i], ARTEN[p.art].reinekeB warf). derive läuft allein, gemessen.
-    const p = parameterP(K.PARAMETER);
+    const p = parameterP(K.PARAMETER, K);
     aus.parameter = Object.keys(p).length;
     if (!K.PARAMETER) aus.fehler.push("PARAMETER fehlt im Block");
     if (K.derive)
@@ -1901,7 +1919,9 @@ function abgleichBlatt(gegenstand, n = 100, o = {}) {
         const p = Object.assign({}, P0, pres.length ? voll(pres[i % pres.length]) : {});
         for (const k of Object.keys(p)) if (typeof p[k] === "number" && !Number.isInteger(p[k])) p[k] *= 0.9 + 0.2 * r();
         for (const e of bereiche) p[e.name] = e.von + (e.bis - e.von) * r();
-        return p;
+        // die Tafel mit leeren Zeilen nennt ihre Vorgabe: der Punkt geht durch sie (felswand rundet `gestein` auf eine Zeile der Tafel)
+        if (zeilen.some((e) => e && e.wert === null)) for (const k of zeilen) if (k && k.wert === null && typeof k.name === "string") p[k.name] = null; // prettier-ignore
+        return parameterVorgabe(ctx, p);
     });
     const gesetze = [];
     let ohne = 0;
@@ -3203,7 +3223,7 @@ function einbauVergleich(A, B, namen, naehe, frist, vorA = null) {
         // die Frist ist fair: der Kern bekommt mindestens das Anderthalbfache dessen, was der Entwurf brauchte (mikroben: 9,3 s gegen 8 s riss nur die Uhr)
         const ruf = (S, block = BLOCK_MS) => {
             S.ctx.__K = S.ns;
-            S.ctx.__p = parameterP(S.ns.PARAMETER);
+            S.ctx.__p = parameterP(S.ns.PARAMETER, S.ns);
             S.ctx.Math.random = folge(20261213);
             // die Uhr ist ein Eingang wie der Zufall: beide Seiten lesen dieselbe Schritt-Uhr (sukzession misst zeit.nah mit Date.now)
             let u = 0;

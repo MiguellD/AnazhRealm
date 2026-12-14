@@ -384,17 +384,20 @@
     // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
     // Der Körper der Wand ist `felsWandZ` des Kerns (Rippe, Kehle, Scholle, Rinne) — die Wand liest ihn, sie rechnet keinen eigenen.
     const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 400, ny: 170, neige: 0.45 });
-    const falte = (wirt, faltung) => {
+    const falte = (wirt, faltung, gestein) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
         const BF = wirt.constructor.BODEN_FARBE;
         const B = K.felsBasis(BF.rock, null, null, BF.dirt);
-        const G = faltung > 0 ? K.felsGeoFalte(faltung, 0, 0) : K.FELS_GEO_HEIMAT;
+        const G =
+            gestein > 0 ? K.felsGeoGestein(gestein, faltung, 0, 0) : faltung > 0 ? K.felsGeoFalte(faltung, 0, 0) : K.FELS_GEO_HEIMAT;
         const geo = new T.PlaneGeometry(FALTE.breite, FALTE.hoehe, FALTE.nx, FALTE.ny);
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
         const teil = { bank: 0, hart: 0 };
+        // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
+        const fuss = FALTE.breite / FALTE.nx;
         let lo = Infinity,
             hi = -Infinity,
             hart = 0;
@@ -403,7 +406,7 @@
                 y = FALTE.hoehe / 2 + p.getY(i);
             // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
             const z0 = FALTE.z - FALTE.neige * y;
-            const dz = K.felsWandZ(G, x, y, z0, teil);
+            const dz = K.felsWandZ(G, x, y, z0, teil, fuss);
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
             hart += teil.hart;
@@ -415,7 +418,7 @@
         const farbe = new Float32Array(n * 3);
         const out = [0, 0, 0];
         for (let i = 0; i < n; i++) {
-            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, 0.25, out, 0, G);
+            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, fuss, out, 0, G);
             farbe.set(out, i * 3);
         }
         const vier = (q, w) => {
@@ -437,7 +440,7 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
-        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || K.felsSandHaelt(hart / n) }; // prettier-ignore
+        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
         return m;
     };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
@@ -787,13 +790,14 @@
                 return stand.aufschluss;
             }),
         // die Felswand der Kollisionszone (`falte`): `faltung` 0..1 aus dem Feld der Geologie → window.__g für das Blindpaar
-        falte: (faltung = 1) =>
+        // `gestein` 1..7: die Zeile der Tafel FELSWAND.GESTEIN (C14, `felsGeoGestein`), 0 der Fels der Falte bzw. Heimat
+        falte: (faltung = 1, gestein = 0) =>
             STUDIO.buehne.engine().then((wirt) => {
                 for (let o; (o = STUDIO.szene.getObjectByName("boden-falte")); ) {
                     STUDIO.szene.remove(o);
                     o.geometry.dispose();
                 }
-                const w = falte(wirt, +faltung);
+                const w = falte(wirt, +faltung, +gestein);
                 STUDIO.szene.add(w);
                 STUDIO.wecke();
                 window.__g = w;
