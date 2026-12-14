@@ -1128,6 +1128,18 @@ function schlangeBruch(z) {
     if (!/·\s*Ort\s+\S/i.test(z)) return "das Feld „· Ort <datei>“ hinter dem Titel fehlt";
     return "die Form „- A1 · <buch> · <titel> · Ort <datei> · Gerät radeon|omen|beide“ trägt sie nicht";
 }
+// DIE ZEILE, WIE DER KOORDINATOR SIE SCHREIBT (platz5, A134 Kopf 7; Koordinator 14.12.: A140 las sich zweimal nicht — erst
+// „· **kern (Uhr) ·“, dann „…fallen.) ORT stamm/dirigent-takt.js“ ohne „·“): rein, die Zeile → die Form der Schlange. Fett fällt,
+// eine Klammer hinter dem Buch fällt (ein einzelnes „**“ wie im Glob „scripts/**“ bleibt), „Ort“/„ORT“ vor einem Pfad (mit „/“ oder „.“) ist das Feld auch ohne „·“. Was einen Sinn
+// trägt (das Gerät), errät sie nie: es fehlt beim Namen, und der Schub des PLAN nennt die Zeile (scripts/hooks/pre-push.cjs planBruch).
+// Eine gestrichene Zeile („- ~~A17~~ GEFALLEN …“) ist gefallen, kein Bruch → null. Mutante „Form streng“: die Zeile bleibt roh.
+function schlangeNorm(z, mutante = null) {
+    if (/^-\s*~~[AB]\d+[a-z]?~~/i.test(z)) return mutante === "Form streng" ? z : null;
+    if (mutante === "Form streng") return z;
+    let s = z.replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, "$1").replace(/^(-\s*[AB]\d+[a-z]?\s*·\s*[a-z][\w-]*)\s*\([^)·]*\)\s*·/i, "$1 ·");
+    if (!/·\s*Ort\s+\S/i.test(s)) s = s.replace(/\s+Ort\s+(?=[\w.-]*\/[\w./-]*|[\w/-]+\.[a-z]{1,5}\b)/i, " · Ort ");
+    return s;
+}
 // rein: die Felder hinter „Ort“ → { sprosse, geraet (null: die Zeile liest sich nicht), notiz }
 function schlangeFelder(rest) {
     // A53: der Welt-Ort einer Zeile ist ein Feld (Welt <seed>, Pose px,py,pz>lx,ly,lz), nie Notiz — blick/bild stellen ihn selbst.
@@ -1770,8 +1782,8 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     Object.defineProperty(S, "vierte", { enumerable: false, writable: true, value: [] }); // (platz2, A56) `vierteLaeufe` je Familie
     const gelesen = [];
     for (let i = ab + 1; ab >= 0 && i < zeilen.length && !/^## /.test(zeilen[i]); i++) {
-        const z = zeilen[i].trim();
-        if (!z.startsWith("-")) continue;
+        const z = zeilen[i].trim().startsWith("-") ? schlangeNorm(zeilen[i].trim(), mutante) : null;
+        if (!z) continue;
         const m = SCHLANGE_ZEILE.exec(z);
         const F = m ? schlangeFelder(m[6]) : null;
         if (!m || !F.geraet) {
@@ -2862,7 +2874,11 @@ function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei 
     const alle = zeilenAlle(S);
     const SZ = startZeilen(frei, L.map((x) => x.macher), kreis, jetzt, mutante);
     const E = entwurf ? entwurfZeilen(S, entwurf.index, entwurf.anker, entwurf.klon, mutante, new Set(L.flatMap((x) => x.zeilen))) : null; // prettier-ignore
+    // (platz5, A134 Kopf 7) DIE ZEILE, DIE KEIN BRIEF SIEHT, ZUERST UND BEIM NAMEN: bis hier stand sie als „FEHLT“ am Ende der Tafel
+    // des Platzes, der Koordinator erfuhr sie erst vom gestarteten Macher (A140 14.12., zweimal). Mutante „Bruch still“
+    const bricht = mutante === "Bruch still" ? [] : ((S && S.fehlt) || []).filter((t) => /liest sich nicht/.test(t));
     return [
+        ...(bricht.length ? [`**Die Schlange bricht** (${bricht.length} — kein Brief sieht diese Zeile, bis sie die Form trägt: \`- A1 · <buch> · <titel> · Ort <datei> · Gerät radeon|omen|beide\`):`, ...bricht.map((t) => `- ${t}`)] : []), // prettier-ignore
         ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} · ${E.startbar} startbar${E.start.length ? ` — die nächsten ${E.start.length}; vor der Start-Zeile des Machers startet der Koordinator EINE, den engsten Gegenstand, EIN Entwurf zur Zeit, er rechnet auf der Karte der Meister-Welt; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):` : " — keine Start-Zeile, erst die Bestellung):"}`, ...E.start.map((z) => `- ${z}`), ...(E.fehlt.length ? [`- Foto fehlt (die Bestellung, ${E.fehlt.length}): ${E.fehlt.map((f) => `${f.id} ${f.pfad || "kein Anker"}${f.grund ? ` (${f.grund})` : ""}${f.bestellung ? ` — Bestellung: „${f.bestellung}“` : ""}`).join(" · ")}`] : [])] : []), // prettier-ignore
         ...(SZ.length ? [`**Frei geworden** (${SZ.length} — je Platz EINE Zeile, kopiert als Start-Prompt; die Zeile der Schlange zieht der Zug, Erbe und Plätze rechnet der Brief):`, ...SZ.map((z) => `- ${z}`)] : []), // prettier-ignore
         `**Die Plätze** (${L.length} lebend — gerechnet aus Brief, Lebenszeichen, Landung und Heim-Ende, kein Hand-Block):`,
@@ -3096,6 +3112,15 @@ function schlangeGesetzSelbsttest(worte = null) {
     // (A133) das Werk der Zeile ist ein Feld; die Mutante (Werk als Notiz) muss ROT werden
     const FK = schlangeFelder("Gerät omen · Ort worlds/tetrapoda · Werk zerfall");
     if (FK.werk !== "zerfall" || /Werk/.test(FK.notiz || "") || zeileOrt({ A: [{ id: "A1", werk: FK.werk }] }, "A1").werk !== "zerfall" || schlangeFelder("Gerät omen").werk !== null) f.push(`schlangeFelder Werk: ${JSON.stringify(FK)}`); // prettier-ignore
+    // (platz5 A134 Kopf 7) DIE FORMEN DES KOORDINATORS: fett mit Klammer hinter dem Buch (A140 9c848298d3), „ORT pfad“ ohne „·“
+    // (A140 fee6bd7386), „am Ort steht.“ bleibt Titel, ohne Gerät beim Namen, gestrichen gefallen, der Glob „scripts/**“ unberührt
+    const planK = ["## SCHLANGE", "- A140 · **kern (Uhr) · ROT ZUERST: keine nicht endliche Zahl** · Ort stamm/dirigent-takt.js · Gerät beide", "- A141 · kern · am Ort steht. ROT ZUERST (Koordinator 14.12.) ORT stamm/dirigent-takt.js (`_loopLeib`), dazu mehr · Gerät omen", "- A142 · kern · ohne Gerät ORT stamm/x.js", "- ~~A17~~ GEFALLEN 10.12.", "- A90 · werkbank · nur scripts/** · Ort scripts/werkbank.cjs · Gerät beide", "## STAND"].join("\n"); // prettier-ignore
+    const kIst = (m) => { const S = schlangeLesen(planK, null, [], "Radeon", [], null, m); return `${[...S.A, ...(S.jenseits || [])].map((x) => `${x.id}:${x.buch}:${x.ort}:${x.titel}`).join("|")} # ${S.fehlt.map((t) => t.replace(/:.*/s, "")).join("|")}`; }; // prettier-ignore
+    const kSoll = "A140:kern:stamm/dirigent-takt.js:ROT ZUERST: keine nicht endliche Zahl|A141:kern:stamm/dirigent-takt.js:am Ort steht. ROT ZUERST (Koordinator 14.12.)|A90:werkbank:scripts/werkbank.cjs:nur scripts/** # Zeile 4 liest sich nicht (kein Feld „Gerät radeon|omen|beide“)"; // prettier-ignore
+    if (kIst(null) !== kSoll) f.push(`Kopf 7: die Formen des Koordinators lesen sich ${kIst(null)} (Soll ${kSoll})`);
+    if (!/Zeile 2 liest sich nicht.*Zeile 3 liest sich nicht.*Zeile 5 liest sich nicht/.test(kIst("Form streng"))) f.push(`Kopf 7: die Mutante „Form streng“ blieb grün — ${kIst("Form streng")}`); // prettier-ignore
+    const stK = (m) => standZeilen(schlangeLesen(planK, null, [], "Radeon"), {}, Date.now(), m).slice(0, 2).join(" | ");
+    if (!/^\*\*Die Schlange bricht\*\* \(1 — .* \| - Zeile 4 liest sich nicht \(kein Feld „Gerät/.test(stK(null)) || /bricht/.test(stK("Bruch still"))) f.push(`Kopf 7: der Stand nennt die Zeile ohne Gerät nicht zuerst — ${stK(null).slice(0, 160)}`); // prettier-ignore
     // (platz5 A134) das Werk des Laufs aus der Zeile; Mutante „Brief allein“ (Zeile mit Werk, Brief ohne) muss den Wolf durchlassen
     const LW = { schluessel: ["S-A129-abcdef"] }, ZW = [{ schluessel: "S-A129-abcdef", werk: "zerfall" }, { schluessel: "S-A1-000000", werk: null }]; // prettier-ignore
     const WL = [werkDesLaufs(LW, ZW).werk, werkDesLaufs(LW, ZW, "Brief allein").werk, !!werkDesLaufs(LW, []).absage, werkDesLaufs({ schluessel: [] }, ZW).werk].join(); // prettier-ignore
