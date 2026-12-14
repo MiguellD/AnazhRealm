@@ -156,6 +156,27 @@
                     "grund": ""
                 }
             ]
+        },
+        "lebenslauf": {
+            "schluessel": "ec2034aed8365596",
+            "saat": 7,
+            "welt": "a6c27d4e5c",
+            "zeit": "2026-12-14T01:56:51.807Z",
+            "s": 52,
+            "stationen": [
+                {
+                    "name": "STUDIO",
+                    "traegt": true,
+                    "zahl": "artifacts/entwurf/lebenslauf/bild.jpg · 1920x1200 · 320 KB · 10 ms am Werktisch :4470 (Foto stand, Byte für Byte) · Sicht der Start der Seite · das Foto blieb dort: bild.jpg (über 380 KB) · 50.8 s",
+                    "grund": ""
+                },
+                {
+                    "name": "GESETZT",
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "die Welt OMEN :4851 über den Raum kennt entwurf_lebenslauf nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, foundry-bruecke.js:561 · der Zug: tausch phyto-wald.js phyto-core.js --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (worlds/fachwerk/entwurf-lebenslauf.js) kommt über die Linie (`lande`) — die Tür: „eine neue Datei lädt kalt“"
+                }
+            ]
         }
     }
 }
