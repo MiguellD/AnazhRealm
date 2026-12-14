@@ -2305,8 +2305,10 @@ class AnazhRealm_vegetation_wiese {
         const sek = Math.PI / 8;
         const schluessel = Math.floor(p.x / c) + "," + Math.floor(p.z / c) + "," + Math.floor((p.y / c) | 0) + "," + Math.round(Math.atan2(dir.x, dir.z) / sek) + "," + Math.round(Math.asin(Math.max(-1, Math.min(1, dir.y))) / sek); // prettier-ignore
         const t0 = performance.now();
-        // trug der letzte Bau Lücken (Boden noch nicht gezeichnet), baut er nach 250 ms erneut, bis die Decke ganz steht
+        // trug der letzte Bau Lücken (Boden noch nicht gezeichnet), baut er nach 250 ms erneut — höchstens 8 Mal je Schlüssel
+        // (2 s Ankunft), so zahlt ein Loch ohne Boden (Wasser, Haus) den Neubau nie im Dauertakt
         if (schluessel === MN.schluessel && !(MN.lueckeBis && t0 > MN.lueckeBis)) return;
+        MN.versuche = schluessel === MN.schluessel ? (MN.versuche || 0) + 1 : 0;
         MN.schluessel = schluessel;
         MN.luecke = false;
         if (MN.knoten.size > 4096) MN.knoten.clear();
@@ -2334,7 +2336,7 @@ class AnazhRealm_vegetation_wiese {
         g.name = "moos-nah";
         st.scene.add(g);
         MN.gruppe = g;
-        MN.lueckeBis = MN.luecke ? t0 + 250 : 0;
+        MN.lueckeBis = MN.luecke && MN.versuche < 8 ? t0 + 250 : 0;
         MN.stand = Object.assign({ stellen: st2.length, msBau: +msBau.toFixed(1), ms: +(performance.now() - t0).toFixed(1), x: +p.x.toFixed(1), z: +p.z.toFixed(1) }, g.userData.stand); // prettier-ignore
         // der Stand der letzten Decken mit Trieben (der Leser nach einem Bild an fremder Pose: die Kamera kehrt danach heim)
         if (MN.stand.triebe > 0) (MN.spur || (MN.spur = [])).push(MN.stand) > 8 && MN.spur.shift();
