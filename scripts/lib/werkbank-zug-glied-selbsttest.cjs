@@ -422,18 +422,23 @@ function linieLesung({ gelesen = null, linie = null, welt = null, takt = null, g
     const seit = Number.isFinite(gelesen) ? gelesen : geteilt && Number.isFinite(t0) ? t0 : null;
     const alterS = seit == null ? null : Math.max(0, Math.round((jetzt - seit) / 1000));
     const still = mutante !== "blind" && alterS != null && alterS > schwelleS;
+    // DER STOSS ERST, WENN DIE FOLGE STEHT (platz5 A134, 14.12.: sieben Stöße 12:45–13:52 an :4496, Lesung → Stoß 62–72 s, jedes Mal
+    // lebte die Folge, ein langsames Holen nach einer Landung hielt sie): Kubernetes node-lifecycle (2024) — erst NotReady (die Zeile
+    // der Kachel), die Räumung erst nach pod-eviction-timeout; hier der Stoß an den Koordinator erst, wenn zwei Schwellen verstrichen
+    const stoss = still && mutante !== "stoss am Rand" ? alterS > 2 * schwelleS : still;
     const uhr = (t) => new Date(t).toTimeString().slice(0, 8);
     const k10 = (x) => (x ? String(x).slice(0, 10) : "?");
     const folgt = seit == null ? "nie — keine Folge meldete sich an dieser Tür" : still ? "steht" : "ja";
     const zeile = !still ? null : `LINIE UNGELESEN an :${port}: ${Number.isFinite(gelesen) ? `die letzte Lesung der Linie war ${uhr(gelesen)} (Linie ${k10(linie)})` : `seit dem Start ${uhr(seit)} las keine Folge die Linie`}, älter als ${schwelleS} s — die Welt steht an ${k10(welt)}, ob die Linie weiter ist, weiß die Tür nicht; die Folge an diesem Gerät: \`node scripts/werkbank.cjs folge --von origin/welt\``; // prettier-ignore
-    return { gelesen: Number.isFinite(gelesen) ? new Date(gelesen).toISOString() : null, alterS, schwelleS, linie: linie ? k10(linie) : null, folgt, still, zeile };
+    return { gelesen: Number.isFinite(gelesen) ? new Date(gelesen).toISOString() : null, alterS, schwelleS, linie: linie ? k10(linie) : null, folgt, still, stoss, zeile };
 }
 // (rein) DER ÜBERGANG DER LESUNG: `vorher` der Schlüssel des letzten Stillstands (null = frisch), `L` die Lesung jetzt → { schl, tat }
-// — tat „sag“ (Streifen + EIN Stoß) nur am Übergang in einen NEUEN Stillstand, „heil“ (Streifen fällt) am Übergang zurück, sonst null
+// — tat „sag“ (Streifen + Zeile im Log) am Übergang in einen NEUEN Stillstand, „stoss“ (EIN Stoß an den Koordinator) am Übergang
+// desselben Stillstands über zwei Schwellen, „heil“ (Streifen fällt) am Übergang zurück, sonst null
 function linieUebergang(vorher, L, mutante = null) {
-    const schl = L && L.still ? L.gelesen || "nie" : null;
+    const schl = L && L.still ? `${L.gelesen || "nie"}${L.stoss ? "!" : ""}` : null;
     if (schl === vorher && mutante !== "je Takt") return { schl, tat: null };
-    return { schl, tat: schl ? "sag" : vorher ? "heil" : null };
+    return { schl, tat: !schl ? (vorher ? "heil" : null) : L.stoss ? "stoss" : "sag" };
 }
 // (A100) DIE STREIFEN DER TÜR SIND EINE FUNKTION, NIE EIN GEHALTENER ÜBERGANG (Nielsen 1994, Heuristik 1: der Zustand ist sichtbar und
 // wahr; Nielsen 1993: Rückmeldung ≤ 1 s — hier ≤ ein Takt von 15 s): je Streifen, den die Tür setzt, sein Soll aus der Lesung jetzt
@@ -504,11 +509,16 @@ function zugKaltSelbsttest(mutante = null) {
     for (const [was, o] of [["frisch", { gelesen: T0, jetzt: T0 + 10e3 }], ["Takt 60 s", { gelesen: T0, takt: 60, jetzt: T0 + 200e3 }], ["ohne Folge", { jetzt: T0, t0: T0 - 3600e3 }]]) { const L = linieLesung({ geteilt: was !== "ohne Folge", ...o }, mutante); if (L.still || L.zeile) f.push(`die Lesung ${was} heißt still: ${JSON.stringify(L)}`); } // prettier-ignore
     const LN = linieLesung({ geteilt: true, t0: T0, jetzt: T0 + 90e3, port: 4851 }, mutante);
     if (!LN.still || !/seit dem Start \d\d:\d\d:\d\d las keine Folge/.test(LN.zeile || "")) f.push(`die geteilte Tür ohne Lesung schweigt: ${JSON.stringify(LN)}`); // prettier-ignore
-    // der Takt der Tür (15 s) über 43 min Stillstand und die Heilung: frisch · 172 × still · frisch → genau ein „sag“, ein „heil“
-    const reihe = [{ still: false }, ...Array.from({ length: 172 }, () => ({ still: true, gelesen: "2026-12-12T05:13:58.000Z" })), { still: false }]; // prettier-ignore
+    // der Fehl-Stoß 14.12. 13:52:35 an :4496 (Lesung 13:51:33, 62 s; die längste Lücke des Tags 72 s): die Kachel sagt es, kein Stoß
+    if (!LO.stoss) f.push(`die stehende Folge (43 min) stößt nicht: ${JSON.stringify(LO)}`);
+    const LF = linieLesung({ gelesen: T0, takt: 15, geteilt: true, jetzt: T0 + 72e3 }, mutante);
+    if (!LF.still || LF.stoss) f.push(`eine lebende Folge nach einem langsamen Holen (72 s) ${LF.still ? "stößt den Koordinator" : "schweigt auch in der Kachel"}`); // prettier-ignore
+    // der Takt der Tür (15 s) über 43 min Stillstand und die Heilung: frisch · 172 × still (ab dem 5. über zwei Schwellen) · frisch →
+    // genau ein „sag“, ein „stoss“, ein „heil“
+    const reihe = [{ still: false }, ...Array.from({ length: 172 }, (_, i) => ({ still: true, stoss: i >= 4, gelesen: "2026-12-12T05:13:58.000Z" })), { still: false }]; // prettier-ignore
     let sv = null;
     const taten = reihe.map((L) => { const u = linieUebergang(sv, L, mutante === "blind" ? "je Takt" : null); sv = u.schl; return u.tat; }).filter(Boolean); // prettier-ignore
-    if (taten.join(",") !== "sag,heil") f.push(`ein Stillstand von 43 min gibt ${taten.filter((t) => t === "sag").length} Stöße statt 1 (${taten.length} Taten)`); // prettier-ignore
+    if (taten.join(",") !== "sag,stoss,heil") f.push(`ein Stillstand von 43 min gibt ${taten.filter((t) => t === "stoss").length} Stöße statt 1 (${taten.join(",")})`); // prettier-ignore
     // (A100) der Fall OMEN :4851 13.12.: die Säule trägt LINIE UNGELESEN 12:26:06 aus dem vorigen Prozess, die Übergabe startet frisch, die
     // Lesung ist 5 s alt → der erste Takt nimmt den Streifen (Mutante „gehalten“: er bleibt) und der Nerv nennt ihn; ein Heil-Streifen
     // nach seinen 120 s fällt, die Schau steht, solange sie läuft; still bleibt still und setzt den Streifen genau einmal

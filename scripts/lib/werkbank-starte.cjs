@@ -3590,6 +3590,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         if (!u.tat) return;
         if (u.tat === "heil") return console.log(`[werkbank] die Linie ist wieder gelesen (${L.linie || "?"})`);
         console.log(`[werkbank] ${L.zeile}`);
+        // der Stoß an den Koordinator erst über zwei Schwellen (`linieLesung` stoss): ein langsames Holen der lebenden Folge bleibt Kachel und Log
+        if (u.tat !== "stoss") return;
         try {
             const W = require("./wort.cjs");
             const g = W.geraetHier();
