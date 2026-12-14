@@ -1984,6 +1984,10 @@
     delete root.__phytoNaht;
 
     root.__phytoCore = {
+        SUKZESSION: N.SUKZESSION, // Entwurf sukzession — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
+        ENTWURF: {
+            sukzession: { ns: "SUKZESSION", buehne: "worlds/fachwerk/entwurf-sukzession.js" },
+        },
         streuPcg: streuPcg,
         streuPcgFloat: streuPcgFloat,
         streuZelle: streuZelle,
