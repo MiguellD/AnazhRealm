@@ -126,7 +126,7 @@
 //                                                           regler:<id> · takt · abstand · <name> mit --stelle — je Schritt eine Kachel im Bogen,
 //                                                           ΔBild/ΔZahl je Übergang, der SPRUNG rot (Iglewicz-Hoaglin M > 3,5), Streifen im Blatt-Ort
 //   node scripts/werkbank.cjs fahrt abstand=300>2:5 | uhr=6>20:5 --auf x,y,z --von x,y,z | takt=0>4:6 --auf x,y,z --ziel "tier hirsch" [--uhr h] [--saison w] [--deckel 30]  DIE FAHRT IN DER WELT: EIN Akt (ferner Ort: EINE Schau), ≤ 8 Schritte; takt folgt der Bahn des Ziels
-//   node scripts/werkbank.cjs reise <x> <z> [--uhr h] [--saison <wort>] [--warte s]  DER SPRUNG DURCH RAUM UND ZEIT in EINEM Akt: das erste Bild ↔ das gestandene am selben Ort, ohne HUD, ΔBild
+//   node scripts/werkbank.cjs reise <x> <z> [--uhr h] [--saison <wort>] [--tage n] [--jahre n] [--warte s]  DER SPRUNG DURCH RAUM UND ZEIT in EINEM Akt: das erste Bild ↔ das gestandene am selben Ort, ohne HUD, ΔBild
 //   node scripts/werkbank.cjs fahrt --selbsttest             die reine Funktion der Fahrt und die heißen Wege der Tür (scripts/lib/tuer-wege.cjs, der Lader)
 //   node scripts/werkbank.cjs studio <name> sieh [--seit <zug>]   wartet ≤ 60 s auf den Zug nach dem letzten Speichern: Zeilen + Bild
 //   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben r] [--datei f.png] [--kamera x,y,z --ziel x,y,z [--fov f]]
@@ -1338,7 +1338,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Bild trägt denselben Winter (bis hier stellte /schau den Winter und das Bild stand wieder im Sommer)
         const saison = saisonWort() || (zielOrt && /^eis/.test(zielOrt) ? "winter" : null);
         if (zielOrt && innenS && innenS.last && saison) innenS.last.saison = saison;
-        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: sx, z: sz, warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: zielS, innen: innenS, stunde: stundeWort(), saison }); // prettier-ignore
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: sx, z: sz, warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: zielS, innen: innenS, stunde: stundeWort(), saison, ...WERKBANK_NAMEN.sprungWort() }); // prettier-ignore
         stundeZeile(o);
         const schauRot = schauDruck(o, hinten[0]);
         if (ortZeile) {

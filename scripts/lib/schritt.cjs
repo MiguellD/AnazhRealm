@@ -4271,11 +4271,33 @@ async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE
 // ein sauberer Baum steht danach auf `<neu>-<zeile>` = Linie, der Stand gestaged ohne Commit; ein Baum mit eigenen Änderungen bleibt
 // unberührt und bekommt den Befehl → { art: auf|gelandet|keiner|steht|rot, zweig, kopf, blaetter, zeilen }
 let ratscheMutante = null;
+// (platz7 A134) FRAGEN STATT HOLEN: `git fetch` kostete im geteilten Speicher (3 611 Packs, 2 810 Zweige am Ursprung) 5,3–5,8 s, auch wenn
+// nichts Neues kam — die Ratsche war 6,8 s von 18,8 s des Briefs. `ls-remote` mit Muster fragt in 0,6 s; ein Zeiger, dessen Commit schon im
+// Speicher liegt (jeder Baum des Geräts holt in denselben), wird `update-ref` (≈ 0,1 s), nur ein fehlender Commit holt — genau seinen Zweig.
+// Quelle: Chacon & Straub 2014 §10.6 (Transfer-Protokoll: die Ref-Anzeige ist ein Rundlauf, das Pack erst nach der Verhandlung). Mutante
+// „holt immer“: der Stand bis hier. (rein) aus der Anzeige („<sha>\trefs/heads/<n>“) und den eigenen Zeigern die, die sich bewegten
+const ratscheBewegt = (anzeige, lokal) =>
+    String(anzeige || "").split("\n").map((z) => z.trim().split(/\s+/)).filter(([s, r]) => /^[0-9a-f]{40}$/.test(s || "") && /^refs\/heads\/./.test(r || "")) // prettier-ignore
+        .map(([sha, r]) => ({ sha, quelle: r, ziel: `refs/remotes/origin/${r.slice(11)}` })).filter((x) => lokal.get(x.ziel) !== x.sha); // prettier-ignore
+async function ratscheHolen(baum, id, spitze) {
+    const sp = spitze.replace(/^origin\//, ""), muster = `refs/remotes/origin/*-${id}`; // prettier-ignore
+    if (ratscheMutante === "holt immer") return (await ratscheGit(baum, ["fetch", "-q", "origin", `+refs/heads/*-${id}:${muster}`, `+refs/heads/${sp}:refs/remotes/${spitze}`]), { holte: 2 }); // prettier-ignore
+    const ls = await ratscheGit(baum, ["ls-remote", "origin", `refs/heads/*-${id}`, `refs/heads/${sp}`]);
+    if (!ls.ok) return { holte: 0, rot: ls.err };
+    const lokal = new Map((await ratscheGit(baum, ["for-each-ref", "--format=%(refname) %(objectname)", muster, `refs/remotes/${spitze}`])).out.split("\n").filter(Boolean).map((z) => z.split(" "))); // prettier-ignore
+    const fehlt = [];
+    for (const b of ratscheBewegt(ls.out, lokal)) {
+        if ((await ratscheGit(baum, ["cat-file", "-e", `${b.sha}^{commit}`], { GIT_NO_LAZY_FETCH: "1" })).ok) await ratscheGit(baum, ["update-ref", b.ziel, b.sha]); // prettier-ignore
+        else fehlt.push(`+${b.quelle}:${b.ziel}`);
+    }
+    if (fehlt.length) await ratscheGit(baum, ["fetch", "-q", "origin", ...fehlt]);
+    return { holte: fehlt.length };
+}
 async function ratscheAuflegen(baum, id, neu, spitze = RATSCHE.spitze) {
     if (!/^[A-Za-z]\d+[a-z]?$/.test(String(id || ""))) return { art: "keiner", zeilen: [] };
     ratschePflege(baum);
     const muster = `refs/remotes/origin/*-${id}`;
-    await ratscheGit(baum, ["fetch", "-q", "origin", `+refs/heads/*-${id}:${muster}`, `+refs/heads/${spitze.replace(/^origin\//, "")}:refs/remotes/${spitze}`]); // prettier-ignore
+    await ratscheHolen(baum, id, spitze);
     const refs = (await ratscheGit(baum, ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(objectname)%09%(committerdate:unix)", muster])).out.split("\n").filter(Boolean); // prettier-ignore
     const linie = (await ratscheGit(baum, ["rev-parse", `${spitze}^{tree}`])).out;
     // (platz7 A134) ÜBERHOLT: die jüngste Landung der Zeile auf der Linie (Betreff „… SCHLANGE <id> zu|stufe“) nach dem ältesten Zweig —
@@ -4388,6 +4410,10 @@ async function ratscheSelbsttest() {
         const p10 = ratscheFaellig(fs.readdirSync(oPack).filter((n) => n.endsWith(".idx")).map(() => 1), 0, false, 0);
         if (p10) g(o, "multi-pack-index", "write", "--no-progress");
         if (!p10 || !fs.existsSync(path.join(oPack, "multi-pack-index")) || ratscheFaellig([1], fs.statSync(path.join(oPack, "multi-pack-index")).mtimeMs, false, 0)) f.push("(10) die Pflege schrieb keinen Index oder hält ihn danach für veraltet"); // prettier-ignore
+        // (12) fragen statt holen: von drei angezeigten Zeigern bewegte sich einer, ein fremder Ref-Name zählt nie
+        const sA = "a".repeat(40), sB = "b".repeat(40); // prettier-ignore
+        const bw = ratscheBewegt(`${sA}\trefs/heads/platz1-A40\n${sB}\trefs/heads/welt\n${sA}\trefs/tags/x\nkaputt`, new Map([["refs/remotes/origin/platz1-A40", sA], ["refs/remotes/origin/welt", sA]])); // prettier-ignore
+        if (bw.length !== 1 || bw[0].ziel !== "refs/remotes/origin/welt" || bw[0].sha !== sB) f.push(`(12) ratscheBewegt: ${JSON.stringify(bw)} (Soll: nur welt → ${sB.slice(0, 4)})`);
         if (ratscheGelandet("a", "b") || ratscheGelandet(null, null) || ratscheNeue("ablage.txt\0scripts/n.js\0artifacts/b.jpg\0vendor/v.js").join() !== "scripts/n.js") f.push("(rein) ratscheGelandet / ratscheNeue: zwei Bäume gelten als einer oder die Ablage reist mit"); // prettier-ignore
     } catch (x) {
         f.push(`Werktisch der Ratsche: ${String((x && x.message) || x).split("\n")[0]}`);

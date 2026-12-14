@@ -432,7 +432,21 @@ async function uhrHin(a, B) {
     const lief = !!(st.renderer && typeof st.renderer.getAnimationLoop === "function" && st.renderer.getAnimationLoop());
     if (!lief && typeof window.__loop === "function") window.__loop(true);
     const vor = { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, ...(typeof window.__uhrVor === "function" ? { jahr: window.__uhrVor().jahr } : {}), ...lese() }; // prettier-ignore
-    r._uhrAkt = { nr: a.nr, autor: a.autor, h: a.h, saison: a.saison == null ? null : a.saison, offen: true, t: performance.now() };
+    // DER SPRUNG UM TAGE UND JAHRE (A134): die EINE Welt-Uhr rückt vor (`_weltUhrNimm`, dieselbe Tür wie der Stand eines Mitspielers),
+    // der Gang des Tags trägt die Tage im nächsten Bild (`tickDayNight`), jedes Buch, das t liest (Brand, Sukzession, Zerfall), steht
+    // als Funktion der neuen Zeit; ohne `h` steht danach die Stunde von vorher (dieselbe Pose, dasselbe Licht). Ein Jahr ist
+    // `jahrK · tagS / normS` Welt-Sekunden (der Kalender, `_kalender`). `uhrZurueck` stellt die Uhr um genau `vorS` zurück
+    const K = (a.tage || a.jahre) && typeof r._kalender === "function" ? r._kalender() : null;
+    const vorS = K ? (a.tage || 0) * K.tagS + ((a.jahre || 0) * K.jahrK * K.tagS) / K.normS : 0;
+    if ((a.tage || a.jahre) && !(vorS > 0 && typeof r._weltUhrNimm === "function" && typeof r._weltUhrNeu === "function")) return !lief && window.__loop && window.__loop(false), { fehler: "die Welt trägt keinen Kalender oder keine Tür der Welt-Uhr (_kalender, _weltUhrNimm, _weltUhrNeu)" }; // prettier-ignore
+    r._uhrAkt = { nr: a.nr, autor: a.autor, h: a.h, saison: a.saison == null ? null : a.saison, vorS, offen: true, t: performance.now() };
+    if (vorS > 0) {
+        const s0 = st.spielZeit;
+        r._weltUhrNimm(s0 + vorS);
+        if (!(st.spielZeit >= s0 + vorS - 1e-6)) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: `die Welt-Uhr nahm den Sprung nicht (${s0} → ${st.spielZeit}, Soll +${vorS.toFixed(0)} s)`, vor }; // prettier-ignore
+        await bild();
+        if (a.h == null) r.setTimeOfDay(vor.tod, "regler");
+    }
     if (a.h != null && !r.setTimeOfDay((((a.h % 24) + 24) % 24) / 24, "regler")) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: "die Uhr nahm die Stunde nicht (setTimeOfDay verweigerte)", vor }; // prettier-ignore
     if (a.saison != null && !r.setSeason(String(a.saison), st.spielZeit)) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: `die Welt nahm die Jahreszeit „${a.saison}“ nicht (setSeason verweigerte)`, vor }; // prettier-ignore
     await bild();
@@ -442,14 +456,23 @@ async function uhrHin(a, B) {
     for (let i = 0; i < B.bilderNach && performance.now() - t0 < B.nachMs; i++) await bild();
     const nach = lese();
     if (!lief && typeof window.__loop === "function") window.__loop(false);
-    return { h: a.h, saison: a.saison == null ? null : a.saison, lief, vor, erst, nach };
+    return { h: a.h, saison: a.saison == null ? null : a.saison, tage: a.tage || 0, jahre: a.jahre || 0, vorS, lief, vor: { ...vor, t: vor.spielZeit }, erst: { ...erst, t: st.spielZeit }, nach }; // prettier-ignore
 }
 // IN DER SEITE: die Uhr steht wieder, wo sie ohne den Akt stünde
 // — über den EINEN Weg jedes Akts, der die Uhr stellt (`__uhrZurueck`, ausgabe-aufnahme; die Bühne gibt sie ebenso zurück, werk22)
 function uhrZurueck(u) {
     const r = window.anazhRealm;
     if (typeof window.__uhrZurueck !== "function") return { fehler: "die Seite trägt `__uhrZurueck` nicht (AUSGABE_INSTALL fehlt)" };
+    // der Sprung um Tage und Jahre geht zurück, wie er kam: die Welt-Uhr steht um `vorS` früher (`_weltUhrNeu`, der Anker des Tags
+    // mit), und wer seinen Tag aus der Uhr liest, stellt sich neu (`_weltUhrSprung`); die Taten bleiben, ihr Bild ist f(t − Tat)
+    let tZurueck = null;
+    if (u.vorS > 0 && r && r.state && typeof r._weltUhrNeu === "function") {
+        r._weltUhrNeu(r.state.spielZeit - u.vorS);
+        r._weltUhrSprung = (r._weltUhrSprung | 0) + 1;
+        tZurueck = r.state.spielZeit;
+    }
     const z = window.__uhrZurueck(u.vor);
+    if (tZurueck != null) z.tZurueck = tZurueck;
     if (r._uhrAkt) (r._uhrAkt.offen = false), (r._uhrAkt.ende = performance.now());
     // wie lange die Uhr fremd stand (der Schöpfer sieht die Meister-Welt, während der Akt setzt und zurückstellt)
     const fremdS = r._uhrAkt && r._uhrAkt.t != null ? Math.round((performance.now() - r._uhrAkt.t) / 100) / 10 : null;
@@ -476,8 +499,10 @@ function uhrUrteil(u, z, B = UHR_BAND) {
     const zurueck = z ? `Uhr zurück ${hm(z.ist)} (Soll ${hm(z.soll)}, Δ ${zurueckMin.toFixed(1)} min${z.tag !== z.tagVor ? `, Tag ${z.tagVor} → ${z.tag}` : ""}${Number.isFinite(z.fremdS) ? `; die Uhr stand ${String(z.fremdS).replace(".", ",")} s fremd` : ""})` : "Uhr NICHT zurückgestellt"; // prettier-ignore
     // das Jahr: der Sprung der Phase (Wort und Phase vorher → im ersten Bild) und ob es zurück steht (`z.jahr`, die Phase nach dem Akt)
     const jahr = u.saison != null || (vor.phase != null && erst.phase != null && vor.phase !== erst.phase) ? ` · JAHR ${vor.saison || "?"} ${vor.phase ?? "?"} → ${erst.saison || "?"} ${erst.phase ?? "?"}${z && Number.isFinite(z.jahr) ? ` (zurück ${+z.jahr.toFixed(4)})` : ""}` : ""; // prettier-ignore
-    const ok = !!z && zurueckMin <= 1;
-    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h)${jahr} · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
+    // der Sprung um Tage und Jahre: die Welt-Uhr vorher → im ersten Bild und zurück (Soll: zurück ≤ 1 Bild-Takt über dem Vorher)
+    const welt = u.vorS > 0 ? ` · WELT-UHR +${u.jahre ? `${u.jahre} J ` : ""}${u.tage ? `${u.tage} T ` : ""}(${Math.round(u.vorS)} s): ${Math.round(vor.t)} → ${Math.round(erst.t)}${z && Number.isFinite(z.tZurueck) ? ` → zurück ${Math.round(z.tZurueck)}` : " NICHT zurück"}` : ""; // prettier-ignore
+    const ok = !!z && zurueckMin <= 1 && !(u.vorS > 0 && !(z && Number.isFinite(z.tZurueck) && Math.abs(z.tZurueck - vor.t) < 60));
+    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h)${welt}${jahr} · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
 }
 
 // der Code für den Beginn jedes Dokuments (und für das Einsetzen in eine stehende Seite): die Wache mit ihrem Kern und ihrem Band
@@ -596,6 +621,11 @@ function stromWacheSelbsttest() {
     // (reise1) der Sprung ins Jahr ohne Stunde: die Zeile nennt Wort und Phase vorher → im ersten Bild und die Phase danach
     const J = uhrUrteil({ h: null, saison: "frühsommer", vor: { uhr: 0.5, saison: "autumn", phase: 0.62 }, erst: { uhr: 0.5, saison: "spring", phase: 0.2164 }, nach: { uhr: 0.5 } }, { soll: 0.5, ist: 0.5, tag: 1, tagVor: 1, jahr: 0.6201 }); // prettier-ignore
     if (!J.ok || !/JAHR autumn 0\.62 → spring 0\.2164 \(zurück 0\.6201\)/.test(J.zeile)) f.push(`uhrUrteil Jahr: ${J.zeile}`);
+    // der Sprung um Jahre (A134): die Welt-Uhr vor → erst → zurück steht in der Zeile; kam sie nicht zurück, ist das Urteil rot
+    const S = { h: null, jahre: 10, tage: 0, vorS: 26400, vor: { uhr: 0.5, t: 1000 }, erst: { uhr: 0.5, t: 27400 }, nach: { uhr: 0.5 } }; // prettier-ignore
+    const SU = uhrUrteil(S, { soll: 0.5, ist: 0.5, tag: 1, tagVor: 1, tZurueck: 1001 });
+    if (!SU.ok || !/WELT-UHR \+10 J \(26400 s\): 1000 → 27400 → zurück 1001/.test(SU.zeile)) f.push(`uhrUrteil Sprung: ${SU.zeile}`);
+    if (uhrUrteil(S, { soll: 0.5, ist: 0.5, tag: 1, tagVor: 1 }).ok) f.push("uhrUrteil Sprung: eine Welt-Uhr, die nicht zurückkam, gilt als gut");
     for (const fn of [uhrHin, uhrZurueck])
         try {
             new Function(`return (${fn})`);

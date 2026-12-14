@@ -22,7 +22,7 @@ async function fahrtBefehl(a) {
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "fahrt"}-fahrt-welt-${ax.name}`);
     const t0 = Date.now();
-    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}) }); // prettier-ignore
+    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}), ...sprungWort() }); // prettier-ignore
     const aktS = +((Date.now() - t0) / 1000).toFixed(1);
     if (!o.fahrt) {
         console.log(`FAHRT DER WELT ${tuerOrt("/fahrt")} ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}${o.schau ? ` · Schau ${o.schau.glieder || ""}${o.schau.fehler ? ` ROT ${o.schau.fehler}` : ""}` : ""}`); // prettier-ignore
@@ -43,7 +43,7 @@ async function fahrtBefehl(a) {
     if (!o.datei || m.fehlen) process.exitCode = 1;
 }
 // DIE REISE (Satz 8 der Denkweise als Fähigkeit: „nach einem SPRUNG der Uhr, des Orts … steht die Welt im ersten Bild so, wie sie dort
-// kalt geladen stünde“): `reise <x> <z> [--uhr h] [--saison <wort>] [--warte s]` — EIN Akt: die Tür stellt Stunde und Jahreszeit
+// kalt geladen stünde“): `reise <x> <z> [--uhr h] [--saison <wort>] [--tage n] [--jahre n] [--warte s]` — EIN Akt: die Tür stellt Stunde und Jahreszeit
 // (`uhrHin`), springt an den Ort (EINE Schau), nimmt das erste Bild gleich nach der Ankunft und das gestandene nach dem Warten (beide
 // ohne HUD) und stellt Ort und Zeit zurück. Das gestandene Bild vertritt das kalt geladene; ΔBild ist die Zahl des Sprungs, was im
 // ersten Bild offen war, steht beim Namen seiner Stufe, der Halter der Ankunft beim Namen seines Buchs
@@ -84,13 +84,13 @@ async function satzBefehl(a) {
 }
 async function reiseBefehl(a) {
     const [x, z] = [Number(a[0]), Number(a[1])];
-    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--saison <wort>] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt"); // prettier-ignore
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--saison <wort>] [--tage n] [--jahre n] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt"); // prettier-ignore
     const F = FAHRT_LIB(), st = stundeWort(), sa = saisonWort(); // prettier-ignore
     const ordner = require("./mappe.cjs").mappeOrdner(root);
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}${sa ? `-${sa}` : ""}`); // prettier-ignore
     const t0 = Date.now();
-    const o = await rufe("/reise", { x, z, ...(opt("--blick") != null ? { blick: String(opt("--blick")) } : {}), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
+    const o = await rufe("/reise", { x, z, ...(opt("--blick") != null ? { blick: String(opt("--blick")) } : {}), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}), ...sprungWort() }); // prettier-ignore
     const aktS = +((Date.now() - t0) / 1000).toFixed(1);
     const R = o.reise;
     if (!R) {
@@ -284,6 +284,20 @@ const stundeWort = (v = opt("--uhr")) => {
     const x = Number(String(v).replace(",", "."));
     if (!Number.isFinite(x) || x < 0 || x > 24) throw new Absage(`--uhr ${v}: die Stunde gilt von 0 bis 24`);
     return x <= 1 ? +(x * 24).toFixed(4) : x;
+};
+// DER SPRUNG DER WELT-UHR (A134, Koordinator 14.12.: „die Welt-Uhr springt nicht um TAGE und JAHRE“): `--tage n` · `--jahre n` rückt
+// die EINE Welt-Uhr (`_weltUhrNimm`, stamm/dirigent-takt.js) im Akt um n Tage oder Spieljahre vor — die Stunde bleibt, das erste Bild
+// ist die Welt dort als Funktion von t; nach dem Akt steht die Uhr, wo sie ohne ihn stünde (`UHR_WEG`, strom-wache `uhrZurueck`) → {} | { tage, jahre }
+const sprungWort = () => {
+    const o = {};
+    for (const k of ["tage", "jahre"]) {
+        const v = opt(`--${k}`);
+        if (v == null || v === true || v === "") continue;
+        const x = Number(String(v).replace(",", "."));
+        if (!Number.isFinite(x) || x <= 0 || x > 1000) throw new Absage(`--${k} ${v}: der Sprung gilt vorwärts, über 0 bis 1000`);
+        o[k] = x;
+    }
+    return o;
 };
 const stundeZeile = (o) => o && o.stunde && o.stunde.zeile && console.log(o.stunde.zeile);
 const bildLast = (a) => ({
@@ -648,5 +662,5 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     return { reihe, pflicht: mutante === "buch vor kern" ? vorn.length + buecher.length + kerne.length : vorn.length + kerne.length, kerne, buecher, kalt };
 }
 
-Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, SPEICHER_JE_TAUSCH_MB, heapJeTausch, heapJeTauschNerv, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, sprungWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, SPEICHER_JE_TAUSCH_MB, heapJeTausch, heapJeTauschNerv, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN); } }; // prettier-ignore
