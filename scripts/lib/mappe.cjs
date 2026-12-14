@@ -1139,6 +1139,18 @@ function zeileHaelt(z, werk, mutante = mappeMutante) {
     if (BLATT_ZEILE.test(z.soll)) return false;
     return !(/^MOTIV/.test(z.soll) && !werk && mutante !== "Motiv ohne Werk hält");
 }
+// (platz7 A134) DIE ZÄHLER DES JOURNALS ZUR ZEILE DES BETREFFS (schritt.cjs `journalInK` liest sie): die Läufe ab dem jüngsten Kopf
+// derselben Zeile auf origin/welt gegen die davor (haushalt.cjs `journalNach`, auch der eigene Lauf) — ohne „SCHLANGE <Zeile>“ oder
+// ohne Kopf der Zeile keine Zeile (das Urteil liest dann nur Betreff und Blatt)
+function journalDerZeile(root, betreff) {
+    const z = /\bSCHLANGE\s+([A-Z]\d+[a-z]?)\b/.exec(String(betreff || ""));
+    if (!z) return [];
+    const r = require("child_process").spawnSync("git", ["log", "-1", "--format=%ct", "-E", `--grep=SCHLANGE ${z[1]}( |$)`, "origin/welt"], { cwd: root, encoding: "utf8" }); // prettier-ignore
+    const kopfMs = Number(String(r.stdout || "").trim()) * 1000;
+    if (!(kopfMs > 0)) return [];
+    const HL = require("./haushalt.cjs");
+    return HL.journalNach(HL.journaleJuengste(40), kopfMs, "").zeilen;
+}
 function mappeUrteil(root, autor, s, o = {}) {
     const S = require("./schritt.cjs");
     const akt0 = o.akt || { schritte: s ? { [autor]: s } : {} };
@@ -1153,6 +1165,7 @@ function mappeUrteil(root, autor, s, o = {}) {
             console.log(`URTEIL · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
         }
     u.kopfDateien = o.kopfDateien !== undefined ? o.kopfDateien : kopfDateien(root); // (platz3 A62) ohne Buch der Welt kein Tausch zu messen
+    u.journalK = o.journalK !== undefined ? o.journalK : journalDerZeile(root, u.betreff);
     if (!s || s.vererbtAn || u.rotZuerst) return S.urteilDerTuer(akt, autor, o.tuer, [], null, u); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
     let rot = [];
     try {

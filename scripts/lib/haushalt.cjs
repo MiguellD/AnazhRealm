@@ -89,6 +89,7 @@ const PAPIER_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|wort|fund|refe
 // sechs Läufe: 11–30 Rufe, Soll ≤ 3) — dieselbe Klasse, mit der er die Läufe zählte, nun in jedem Journal und am Fuß von `lande`
 const VERFAHREN_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|brief|wort)\b/;
 const BILD_DATEI_RE = /\.(?:png|jpe?g|webp)$/i;
+const KACHEL_HAND_RE = /--bild\b|\.(?:png|jpe?g|webp)\b/i;
 const WERK_DATEI_RE = /\.(?:c?js|mjs|ts|json|glsl|wgsl|html|css)$/i;
 const FREMD_BILD_RE = /[\\/](?:referenz|entwurf)[\\/]/;
 // (werkzeug2, A55 Tor 1) der VERSUCH eines Bilds: ein Griff, der ein Bild der Welt oder des Studios schreibt; die Tür steht in --port/--tuer.
@@ -147,6 +148,9 @@ function journalAus(zeilen) {
                 r.werk = /^(?:Edit|Write|NotebookEdit)$/.test(c.name) && WERK_DATEI_RE.test(pfad) && !/[\\/]artifacts[\\/]/.test(pfad);
                 r.papier = PAPIER_RE.test(cmd) || (/^(?:Edit|Write)$/.test(c.name) && /\.(?:md|txt)$/i.test(pfad));
                 r.verfahren = (VERFAHREN_RE.exec(cmd.replace(/hand\.ps1/, "werkbank.cjs")) || [""])[0].split(/\s+/).pop() || null;
+                // (platz7 A134) DER RUF VOM BILD IN DIE KACHEL: ein Verfahren, das ein Bild trägt (`schritt R --bild …`, ein Pfad .jpg/.png) —
+                // die Hand trug es, wo `bildInKachel` es selbst tragen soll (Soll der Zeile ≤ 0)
+                r.kachel = !!r.verfahren && KACHEL_HAND_RE.test(cmd);
                 if (BILD_GRIFF_RE.test(cmd)) (r.versuch = (TUER_RE.exec(cmd) || [0, "?"])[1]), griffGrund.set(c.id, "");
             }
         } else if (j.type === "user" && m && Array.isArray(m.content))
@@ -232,7 +236,7 @@ function journalAus(zeilen) {
     const erstW = rufe.findIndex((r) => r.werk);
     const vJe = {};
     for (const r of rufe) if (r.verfahren) vJe[r.verfahren] = (vJe[r.verfahren] || 0) + 1;
-    Object.assign(S.lauf, { kreis, verfahrenJe: vJe, verfahren: rufe.filter((r) => r.verfahren).length, erstWerk: erstW < 0 ? null : erstW + 1, werkBild: Math.round((100 * rufe.filter((r) => r.werk || r.blick).length) / (rufe.length || 1)) }); // prettier-ignore
+    Object.assign(S.lauf, { kreis, verfahrenJe: vJe, verfahren: rufe.filter((r) => r.verfahren).length, kachel: rufe.filter((r) => r.kachel).length, erstWerk: erstW < 0 ? null : erstW + 1, werkBild: Math.round((100 * rufe.filter((r) => r.werk || r.blick).length) / (rufe.length || 1)) }); // prettier-ignore
     // (A55 Tor 1) KEIN Versuch → die Zeile an den Macher; Versuch ohne gelesenes Bild → VERWEHRT, beim Namen der Tür und mit dem Grund
     const V = rufe.filter((r) => r.versuch);
     S.lauf.versuche = V.length;
@@ -486,6 +490,7 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
         ["Rufe Verfahren", "≤ 3", (j) => j.stufen.lauf.verfahren, Math.max],
         ["erster Code-Edit Ruf", "≤ 15", (j) => j.stufen.lauf.erstWerk || (still(j) ? j.stufen.lauf.rufe : null), Math.max],
         ["Code-Edits + Bild %", "≥ 50", (j) => (still(j) ? j.stufen.lauf.werkBild : null), Math.min],
+        ["Rufe vom Bild bis in die Kachel", "≤ 0", (j) => (j.stufen.lauf.kachel == null ? null : j.stufen.lauf.kachel), Math.max],
     ];
     for (const [n, soll, f, h] of G134) {
         const w = (A) => A.map((j) => [j.name, f(j)]).filter((x) => x[1] != null);
@@ -1336,6 +1341,9 @@ function haushaltSelbsttest() {
         // Edit unter artifacts/ und ein .md sind keiner; (Edit + Bild) / Rufe
         const ed = (id, p) => ({ type: "tool_use", id, name: "Edit", input: { file_path: p } });
         const L134 = journalAus([a(0, "n1", 1000, [b(0, "v1", "& scripts/hand.ps1 brief --zeile A1")]), a(10, "n2", 1000, [ed("e1", "C:/x/scripts/lib/a.cjs")]), a(20, "n3", 1000, [ed("e2", "C:/x/artifacts/b.cjs"), ed("e3", "C:/x/a.md")]), a(30, "n4", 1000, [b(30, "v2", "node scripts/werkbank.cjs wort --an k \"x\"")])]).lauf; // prettier-ignore
+        // (platz7 A134) der Ruf vom Bild in die Kachel: ein Verfahren mit Bild zählt, eines ohne nicht
+        const K134 = journalAus([a(0, "n1", 1000, [b(0, "v1", "node scripts/werkbank.cjs schritt R \"x\" --bild artifacts/werkbank/s.jpg")])]).lauf; // prettier-ignore
+        if (K134.kachel !== 1 || L134.kachel !== 0) f.push(`A134 Kachel-Rufe ${K134.kachel} / ${L134.kachel} (Soll 1 / 0)`);
         if (L134.verfahren !== 2 || L134.erstWerk !== 2 || L134.werkBild !== 20) f.push(`A134 der Zähler: ${JSON.stringify(L134)} (Soll Verfahren 2, erster Code-Edit Ruf 2, Code-Edits + Bild 20 %)`); // prettier-ignore
         const Lr = journalAus(zr).lauf;
         if (Lr.blicke !== 2 || Lr.erstesBild !== 4) f.push(`ein Bild der Referenz zählte als eigenes oder die Antwort mit Bild fehlt: ${JSON.stringify(Lr)}`); // prettier-ignore

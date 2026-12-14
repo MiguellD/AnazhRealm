@@ -2176,6 +2176,9 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
         if (!bz.length) return halt(`dein Betreff nennt keine Zahl ${groessen || "„<Größe> <vorher> -> <nachher>“"} — die EINE Zahl im Betreff ist das Urteil (kein Blatt K)${kAlt ? `; deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : ""} — nenne sie, dann lande`, laufLuecken(s, rot, mutante).fehlt, laufLuecken(s, rot, mutante).zu); // prettier-ignore
         s.blaetter = { ...s.blaetter, K: { art: "sollist", zeilen: bz, um: seit, ausBetreff: true } };
     }
+    // (platz7 A134) was die Griffe selbst zählten, ist K: die Zeilen des Journals (`journalNach`) zu den Posten der Zeile, die keine K-Zeile trägt
+    const jk = mutante === "Journal blind" ? [] : journalInK(s.blaetter.K.zeilen, o && o.journalK, (o && o.sollZeile) || []);
+    if (jk.length) s.blaetter = { ...s.blaetter, K: { ...s.blaetter.K, zeilen: [...s.blaetter.K.zeilen, ...jk], ausJournal: jk.length } };
     if (rz) {
         const u0 = landeUrteil(s, autor, pfadAus(s.blaetter), [], "Forderung blind", (o && o.sollZeile) || []);
         // (platz8, A24a) EIN ROT-ZUERST-KOPF SCHLIESST NIE DIE ZEILE, DIE ER TRÄGT: er heilt einen Bruch, das Soll der Zeile mass er nicht —
@@ -2270,6 +2273,24 @@ function betreffTafel(betreff, posten = []) {
         const e = m[4] ? ` ${m[4]}` : "";
         const soll = p ? p.soll : `${zahl(m[3]) <= zahl(m[2]) ? "≤" : "≥"} ${m[3]}${e}`;
         aus.push([name.slice(0, 120), soll, `${m[2]}${e}`, `${m[3]}${e}`]);
+    }
+    return aus;
+}
+// (platz7 A134) WAS DIE GRIFFE SELBST ZÄHLTEN, IST DIE K-ZEILE: das Journal jedes Laufs zählt die Größen der Zeile (haushalt.cjs
+// `journalNach`: „<Größe> <Läufe> | <Soll> | vorher | nachher“) — bis hier musste der Macher sie mit der Hand in ein Blatt K oder den
+// Betreff schreiben, und 5 von 5 Posten von A134 standen in jeder Landung „ohne K-Zeile“ (3ab8e0326a). Je Posten ohne K-Zeile die
+// Journal-Zeile mit seinen tragenden Wörtern (Wort-Deckung wie `betreffTafel`), Soll aus der Zeile; ein ungemessenes Nachher („–“)
+// bleibt offen. Band: Shingo 1986 (Poka-yoke: die Vorrichtung misst selbst, 0 Handgriffe am Prüfling). (rein) K-Zeilen, Journal-Zeilen,
+// Posten → neue K-Zeilen [Größe, Soll, vorher, nachher]
+function journalInK(zeilen, journal, posten = []) {
+    const J = (Array.isArray(journal) ? journal : []).map((z) => String(z).split(" | ").map((x) => x.trim())).filter((z) => z.length === 4 && z[3] !== "–"); // prettier-ignore
+    if (!J.length) return [];
+    const deckt = (a, b) => { const w = kWorte(a), v = kWorte(b); return w.length > 0 && w.filter((y) => v.some((x) => x.startsWith(y) || y.startsWith(x))).length >= Math.min(2, w.length); }; // prettier-ignore
+    const aus = [];
+    for (const p of (posten || []).filter((x) => x && x.name && x.soll)) {
+        if ((zeilen || []).some((z) => Array.isArray(z) && deckt(p.name, z[0]))) continue;
+        const j = J.find((z) => deckt(p.name, z[0]));
+        if (j) aus.push([j[0].slice(0, 120), String(p.soll), j[2], j[3]]);
     }
     return aus;
 }
@@ -3224,6 +3245,13 @@ function schrittSelbsttest() {
         const sB = { schritte: { p1: { aufgabe: 1000, blaetter: {} } } };
         const bU = [urteilDerTuer(sB, "p1", 1, [], null, { briefUm: 500, betreff: "werk: Kachel 2 -> 0" }), urteilDerTuer(sB, "p1", 1, [], "Betreff blind", { briefUm: 500, betreff: "werk: Kachel 2 -> 0" })].map((u) => u && u.urteil).join(); // prettier-ignore
         if (!/^(GRÜN|STUFE),HALT$/.test(bU)) f.push(`das Urteil ohne Blatt K aus dem Betreff: ${bU} (Soll GRÜN|STUFE,HALT — Mutante „Betreff blind“)`); // prettier-ignore
+        // (platz7 A134) das Journal trägt die Posten der Zeile ohne K-Zeile: ohne Journal stehen beide offen, mit Journal keiner; ein
+        // ungemessenes Nachher bleibt offen; Mutante „Journal blind“ (der Stand bis hier)
+        const pJ = [{ name: "Rufe Verfahren", soll: "≤ 3" }, { name: "Rufe vom Bild bis in die Kachel", soll: "≤ 0" }, { name: "erster Code-Edit Ruf", soll: "≤ 15" }]; // prettier-ignore
+        const jJ = ["Rufe Verfahren platz7(brief 1) | ≤ 3 | 15 | 2", "Rufe vom Bild bis in die Kachel platz7 | ≤ 0 | – | 0", "erster Code-Edit Ruf platz7 | ≤ 15 | 108 | –"];
+        const oJ = (j, m = null) => urteilDerTuer(sB, "p1", 1, [], m, { briefUm: 500, betreff: "werk: Mutanten 2 -> 0", sollZeile: pJ, journalK: j }); // prettier-ignore
+        const uJ = [oJ([]), oJ(jJ), oJ(jJ, "Journal blind")].map((u) => (u && u.ohneSoll ? u.ohneSoll.length : "?")).join();
+        if (uJ !== "3,1,3" || journalInK([["Rufe Verfahren", "≤ 3", "1", "1"]], jJ, pJ).length !== 1) f.push(`journalInK: Posten ohne K-Zeile ${uJ} (Soll 3,1,3 — das Journal trägt zwei, das ungemessene bleibt) · eine K-Zeile der Hand verdrängt das Journal`); // prettier-ignore
         // (platz5 A134) die Tür antwortet ohne Stand des Machers: sein Brief beginnt den Lauf — Betreff urteilt; ohne Brief und Mutante HALT
         const sL = { schritte: {} };
         const bS = [standAusBrief(sL, "p1", 500), standAusBrief(sL, "p1", 0), standAusBrief(sL, "p1", 500, "Stand verlangt"), standAusBrief({ fehlerTuer: "x" }, "p1", 500)].map((a) => { const u = urteilDerTuer(a, "p1", 1, [], null, { briefUm: 500, betreff: "werk: Kachel 2 -> 0" }); return u && u.urteil; }).join(); // prettier-ignore
@@ -4328,4 +4356,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { betreffTafel, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, standAusBrief, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, bildDesAkts, bildInKachel, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { betreffTafel, journalInK, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, standAusBrief, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, bildDesAkts, bildInKachel, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
