@@ -2470,7 +2470,11 @@ class AnazhRealm_feld_dsl {
             E.glied = "der Kern der Seite " + E.seite + " zeichnet";
             try {
                 if (!S) throw new Error("die Seite ist nicht geladen");
-                const w = S.law.zeichne(S.law.build(this._entwurfBauP(g), naehe), S.law.T);
+                // nurWerk (artifacts/entwurf/VERTRAG.md): die Welt nimmt nur das Werk, die Bühne der Seite trägt der Boden des Orts —
+                // zerfall bei Nähe 1050 px: der Bau 2,80 s → 0,43 s im Haupt-Faden nach dem Sprung an die Pose des Fotos
+                const w = S.law.zeichne(S.law.build(this._entwurfBauP(g), naehe, true), S.law.T);
+                const ms = performance.now() - E.baut;
+                if (!AnazhRealm.entwurfFadenHaelt(ms) && !E.fadenRiss) ((E.fadenRiss = true), this._bruchMelden(`ENTWURF ${E.name}: der Bau der Seite ${E.seite} bei Nähe ${Math.round(naehe)} px hielt den Haupt-Faden ${Math.round(ms)} ms > ${AnazhRealm.ENTWURF_FADEN_MS} ms (Nielsen 1993) — Täter stamm/feld-dsl.js _entwurfBauen (build ohne nurWerk?)`)); // prettier-ignore
                 if (g.parent && nr === E.nr) this._entwurfWerkEin(g, E, w);
             } catch (e) {
                 this.log(`ENTWURF ${E.name}: der Kern der Seite ${E.seite} riss — ${e && e.message}`, "ERROR");
@@ -2491,7 +2495,7 @@ class AnazhRealm_feld_dsl {
         R.zug
             .then((m) => {
                 if (nr === E.nr) E.glied = "der Bauer " + E.buehne + " baut";
-                const w = m.bauer({ kern: B, p: this._entwurfBauP(g), naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
+                const w = m.bauer({ kern: B, p: this._entwurfBauP(g), naehe, nurWerk: true, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
                 return Promise.resolve(w).then((w) => ({ w, m }));
             })
             .then(({ w, m }) => {
@@ -3160,8 +3164,16 @@ AnazhRealm.ENTWURF_BAU_MS = 10000;
 AnazhRealm.entwurfBauHaelt = function (ms) {
     return ms >= 0 && ms <= AnazhRealm.ENTWURF_BAU_MS;
 };
+// DER NERV DES FADENS (C294): der Bau einer Seite steht im Haupt-Faden — jedes Bild wartet auf ihn; über 1 s reißt der Fluss
+// (Nielsen 1993: 1,0 s hält den Gedankenfluss, 0,1 s gilt als sofort) und die Ruhe-Frist des ersten Bilds sieht kein Fortkommen
+AnazhRealm.ENTWURF_FADEN_MS = 1000;
+AnazhRealm.entwurfFadenHaelt = function (ms) {
+    return ms >= 0 && ms <= AnazhRealm.ENTWURF_FADEN_MS;
+};
 // Selbsttest beim Laden: die Ratsche feuert über der Frist und auf NaN, schweigt darunter; die Stufe kippt erst beim Faktor 2
 if (
+    AnazhRealm.entwurfFadenHaelt(2795) ||
+    !AnazhRealm.entwurfFadenHaelt(430) ||
     AnazhRealm.entwurfBauHaelt(10001) ||
     AnazhRealm.entwurfBauHaelt(NaN) ||
     !AnazhRealm.entwurfBauHaelt(0) ||

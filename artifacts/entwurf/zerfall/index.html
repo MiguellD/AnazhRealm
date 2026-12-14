@@ -757,7 +757,9 @@ function kruemelVorlage(saat) { // Ikosaeder, einmal geteilt, rau verformt
   return fertig(m);
 }
 
-function build(p, naehe = 1000) {
+// nurWerk (VERTRAG: die Welt ruft build(p, naehe, true)): nur die Schichten des Werks — Boden, Krümel und Streu trägt in der Welt
+// der Boden des Orts; der Boden der Bühne kostet bei Nähe 1050 px 2,29 s von 2,80 s des Baus (node, platz2 14.12.)
+function build(p, naehe = 1000, nurWerk = false) {
   const d = derive(p);
   const q = klemm(naehe / 1000, 0.04, 1.5);
   const R = zufall(p.saat);
@@ -766,11 +768,11 @@ function build(p, naehe = 1000) {
   const eier = baueEier(d, q, R);
   const maden = baueMaden(d, q, R);
   const fliegen = baueFliegen(d, q, R);
-  const boden = baueBoden(d, q);
-  const kruemel = baueKruemel(d, q, R);
-  const streu = baueStreu(d, q, R);
+  const boden = nurWerk ? null : baueBoden(d, q);
+  const kruemel = nurWerk ? null : baueKruemel(d, q, R);
+  const streu = nurWerk ? null : baueStreu(d, q, R);
   return { d, q, schichten: { boden, kruemel, streu, leib, haare, eier, maden, fliegen },
-    vorlagen: { haar: haarVorlage(), ei: eiVorlage(), made: madenVorlage(), fliege: fliegenVorlage(), fluegel: fluegelVorlage(), kruemel: kruemelVorlage(p.saat) } };
+    vorlagen: { haar: haarVorlage(), ei: eiVorlage(), made: madenVorlage(), fliege: fliegenVorlage(), fluegel: fluegelVorlage(), kruemel: nurWerk ? null : kruemelVorlage(p.saat) } };
 }
 
 function lehren(p) {
@@ -950,10 +952,12 @@ function zeichne(bau, T) {
     return im;
   }
   const g = new THREE.Group();
-  const boden = new THREE.Mesh(geo(S.boden, { ao: [S.boden.ao, 1], abst: [S.boden.abst, 1] }), bodenStoff());
-  boden.receiveShadow = true; boden.castShadow = true; g.add(boden);
-  g.add(instanzen(geo(V.kruemel), kruemelStoff(S.kruemel.ton, S.kruemel.ao), S.kruemel.matrizen, S.kruemel.n));
-  const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), streuStoff()); st.castShadow = st.receiveShadow = true; g.add(st);
+  if (S.boden) { // die Bühne nur, wenn der Bau sie trägt (build ohne nurWerk)
+    const boden = new THREE.Mesh(geo(S.boden, { ao: [S.boden.ao, 1], abst: [S.boden.abst, 1] }), bodenStoff());
+    boden.receiveShadow = true; boden.castShadow = true; g.add(boden);
+    g.add(instanzen(geo(V.kruemel), kruemelStoff(S.kruemel.ton, S.kruemel.ao), S.kruemel.matrizen, S.kruemel.n));
+    const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), streuStoff()); st.castShadow = st.receiveShadow = true; g.add(st);
+  }
   const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { ton: [S.leib.ton, 1], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [S.leib.uv, 2] }), leibStoff());
   // DAS WERK (userData.werk): der Kadaver mit Fell, Eiern, Maden und Fliegen ist das Motiv des Fotos; Boden, Krümel und Streu sind Bühne
   const tier = new THREE.Group(); tier.userData.werk = true; g.add(tier);
