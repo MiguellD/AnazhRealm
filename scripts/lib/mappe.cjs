@@ -1187,7 +1187,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
     // (A133) das Werk der Zeile (Feld „Werk <g>“ im Brief) und das Motiv des jüngsten Streifens dieses Laufs (studio-<tür>.motiv.json)
-    const werk = (() => { try { return require("./brief.cjs").briefFuenf(autor).werk || null; } catch { return null; } })(); // prettier-ignore
+    const werk = require("./brief.cjs").werkDerZeile(root, autor); // (platz5 A134) aus der Zeile des Laufs, nie still null
     const motiv = (() => { const d = path.join(root, "artifacts/werkbank"); const m = fs.existsSync(d) ? fs.readdirSync(d).filter((n) => /^studio-\d+\.motiv\.json$/.test(n)).map((n) => ({ p: path.join(d, n), ms: fs.statSync(path.join(d, n)).mtimeMs })).filter((x) => !(x.ms < seit)).sort((a, b) => b.ms - a.ms)[0] : null; return m ? JSON.parse(fs.readFileSync(m.p, "utf8")) : null; })(); // prettier-ignore
     const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { werk, motiv, ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);

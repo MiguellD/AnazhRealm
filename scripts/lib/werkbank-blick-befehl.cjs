@@ -376,12 +376,9 @@ function briefOrt() {
         }
         return _woOrt;
     }
-    try {
-        const f = require("./brief.cjs").briefFuenf(autorName());
-        return { welt: (f && f.welt) || null, pose: (f && f.pose) || null };
-    } catch {
-        return { welt: null, pose: null };
-    }
+    // (platz5 A134) Welt und Pose aus der Zeile des Laufs (brief.cjs ortDesLaufs) — das Feld des Briefs trug sie nicht in jedem Zug
+    const f = autorName() ? require("./brief.cjs").ortDesLaufs(root, autorName()) : null;
+    return { welt: (f && f.welt) || null, pose: (f && f.pose) || null };
 }
 // (A127) DAS AUTO-ZIEL: `bild --wo <ding>` bringt das Auge an Ort UND Uhr des Treffers und den Spieler zurück, wo er stand — Blinn
 // 1988: die Kamera rahmt das Ziel, das Foto kehrt zum Spieler zurück; Nielsen 1993: 10 s hält die Aufmerksamkeit (Soll Frage → Bild ≤ 60 s)

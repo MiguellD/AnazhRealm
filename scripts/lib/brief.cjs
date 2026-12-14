@@ -2136,6 +2136,26 @@ function briefFuenf(autor) {
         return null;
     }
 }
+// (platz5 A134, Koordinator 14.12. 10:12: platz7 an A129 „· Werk zerfall“ sah wieder den stehenden Wolf, 42 % gedeckt) DAS WERK DES LAUFS
+// kommt aus EINER Quelle — der Zeile, die das Heim (oder der Brief) des Laufs nennt; bis hier fragte der Griff `briefFuenf().werk`, das der
+// Zug nie schrieb (zugBrief trägt nur `gesetz`), und ein `catch` machte daraus null: die Wand `werkDerZeileWahl` schwieg. (rein) L aus
+// landeSchluessel · zeilen der Schlange → { werk } | { absage }; Mutante „Brief allein“ (der Stand bis hier: das Feld des Briefs)
+function werkDesLaufs(L, zeilen, mutante = null) {
+    if (mutante === "Brief allein") return { werk: (L && L.briefWerk) || null };
+    const k = (L && L.schluessel) || [];
+    if (!k.length) return { werk: null, welt: null, pose: null }; // kein Lauf, keine Zeile — kein Werk
+    const z = (zeilen || []).filter((x) => x && k.includes(x.schluessel));
+    if (!z.length) return { absage: `das Werk des Laufs: die Zeile ${k.join(", ")} steht nicht in der Schlange — ohne sie weiß der Griff nicht, ob sie ein Werk trägt (Täter scripts/lib/brief.cjs werkDerZeile)` }; // prettier-ignore
+    const je = (f) => z.map((x) => x[f]).find(Boolean) || null;
+    return { werk: je("werk"), welt: je("welt"), pose: je("pose") };
+}
+// Werk, Welt und Pose des Laufs aus seiner Zeile (Absage, wenn die Zeile fehlt) — die Leser: studio reihe|sieh, mappe, blick
+function ortDesLaufs(root, autor) {
+    const W = werkDesLaufs(landeSchluessel(root, autor), zeilenAlle(schlangeHier(root, { ohneGrok: true })));
+    if (W.absage) throw new Absage(W.absage);
+    return W;
+}
+const werkDerZeile = (root, autor) => ortDesLaufs(root, autor).werk;
 function landeSchluessel(root, autor) {
     const h = heimDesLaufs(root, autor);
     let b = null;
@@ -3077,6 +3097,10 @@ function schlangeGesetzSelbsttest(worte = null) {
     // (A133) das Werk der Zeile ist ein Feld; die Mutante (Werk als Notiz) muss ROT werden
     const FK = schlangeFelder("Gerät omen · Ort worlds/tetrapoda · Werk zerfall");
     if (FK.werk !== "zerfall" || /Werk/.test(FK.notiz || "") || zeileOrt({ A: [{ id: "A1", werk: FK.werk }] }, "A1").werk !== "zerfall" || schlangeFelder("Gerät omen").werk !== null) f.push(`schlangeFelder Werk: ${JSON.stringify(FK)}`); // prettier-ignore
+    // (platz5 A134) das Werk des Laufs aus der Zeile; Mutante „Brief allein“ (Zeile mit Werk, Brief ohne) muss den Wolf durchlassen
+    const LW = { schluessel: ["S-A129-abcdef"] }, ZW = [{ schluessel: "S-A129-abcdef", werk: "zerfall" }, { schluessel: "S-A1-000000", werk: null }]; // prettier-ignore
+    const WL = [werkDesLaufs(LW, ZW).werk, werkDesLaufs(LW, ZW, "Brief allein").werk, !!werkDesLaufs(LW, []).absage, werkDesLaufs({ schluessel: [] }, ZW).werk].join(); // prettier-ignore
+    if (WL !== "zerfall,,true,") f.push(`werkDesLaufs: ${WL} (Soll zerfall,,true, — die Zeile trägt das Werk, ohne Zeile Absage, ohne Lauf kein Werk)`); // prettier-ignore
     const OZ = zeileOrt({ A: [{ id: "A53", welt: FW.welt, pose: FW.pose }] }, "A53");
     if (OZ.welt !== FW.welt || OZ.pose !== FW.pose || zeileOrt({ A: [] }, "A53").welt !== null) f.push(`zeileOrt: ${JSON.stringify(OZ)}`); // prettier-ignore
     // A2 trägt die Notiz VOR „Gerät“ (die Hand schrieb sie dorthin), A12 kein Gerät — sie steht beim Namen wie „A2x“
@@ -3831,7 +3855,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
+module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

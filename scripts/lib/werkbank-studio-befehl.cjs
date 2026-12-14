@@ -711,7 +711,8 @@ async function studioBefehl(a) {
     // artifacts/entwurf/<g>/bild.jpg — der Halter stellt dann entwurf_<g> selbst auf die Bühne (A129 zeigte ≈ 20 Streifen den Wolf)
     // (A136 platz1) das Werk reist als `werkDerZeile` zum Halter: er stellt entwurf_<g> in JEDEM Zug, auch neben einem eigenen Foto und
     // mit `--nach`; eine fremde Wahl (`--wort wolf`, `--werk {kind:"wolf"}`) und ein `sieh` an einer Reihe ohne das Werk sind eine Absage
-    const werkDerZeile = (a[1] === "reihe" || a[1] === "sieh") && autorName() ? (() => { try { return require("./brief.cjs").briefFuenf(autorName()).werk || null; } catch { return null; } })() : null; // prettier-ignore
+    // (platz5 A134) aus der Zeile des Laufs (brief.cjs werkDerZeile), nie aus dem Feld des Briefs und nie still null: fehlt die Zeile, Absage
+    const werkDerZeile = (a[1] === "reihe" || a[1] === "sieh") && autorName() ? require("./brief.cjs").werkDerZeile(root, autorName()) : null; // prettier-ignore
     if (werkDerZeile) {
         const ref = `artifacts/entwurf/${werkDerZeile}/bild.jpg`;
         if (!fs.existsSync(path.join(root, ref))) throw new Absage(`studio reihe: die Zeile nennt Werk ${werkDerZeile}, ${ref} fehlt`);
