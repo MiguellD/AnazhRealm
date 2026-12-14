@@ -2188,7 +2188,9 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     // blind“ (der Stand bis hier: ohne Blatt K hielt jede Landung)
     if (!s.blaetter.K) {
         const bz = mutante === "Betreff blind" ? [] : betreffTafel(o && o.betreff, (o && o.sollZeile) || []);
-        if (!bz.length) return halt(`${kAlt ? `deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : `dein Lauf (seit ${hh(seit)}) trägt keine K-Tafel`} und dein Betreff keine Zahl „<Größe> <vorher> -> <nachher>“ — nenne sie im Betreff, dann lande`, laufLuecken(s, rot, mutante).fehlt, laufLuecken(s, rot, mutante).zu); // prettier-ignore
+        // (platz5 A134) kein Blatt ist Pflicht: der Grund nennt nur die EINE Zahl und die Größen der Zeile, nie ein fehlendes Blatt K
+        const groessen = ((o && o.sollZeile) || []).filter((p) => p && p.name).map((p) => `„${p.name} <vorher> -> <nachher>“`).slice(0, 3).join(" oder "); // prettier-ignore
+        if (!bz.length) return halt(`dein Betreff nennt keine Zahl ${groessen || "„<Größe> <vorher> -> <nachher>“"} — die EINE Zahl im Betreff ist das Urteil (kein Blatt K)${kAlt ? `; deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : ""} — nenne sie, dann lande`, laufLuecken(s, rot, mutante).fehlt, laufLuecken(s, rot, mutante).zu); // prettier-ignore
         s.blaetter = { ...s.blaetter, K: { art: "sollist", zeilen: bz, um: seit, ausBetreff: true } };
     }
     if (rz) {
@@ -3191,7 +3193,7 @@ function schrittSelbsttest() {
         const kNeu = urteilDerTuer({ schritte: { p1: { aufgabe: 1000, blaetter: { K: { ...sK.blaetter.K, um: 2500 } } } } }, "p1", 1, [], null, { briefUm: 2000 }); // prettier-ignore
         const kLeer = urteilDerTuer({ schritte: { p1: { aufgabe: 1000, blaetter: {} } } }, "p1", 1, [], null, rzO);
         const fremdU = [rzFremd, rzBlind, kNeu, kLeer].map((u) => u && u.urteil).join();
-        if (fremdU !== "HALT,STUFE,GRÜN,HALT" || !/Tafel ist die des Laufs vor deinem Brief/.test(rzFremd.grund) || !/trägt keine K-Tafel/.test(kLeer.grund)) f.push(`die fremde Tafel am Rot-Kopf: ${fremdU} (Soll HALT,STUFE,GRÜN,HALT)`); // prettier-ignore
+        if (fremdU !== "HALT,STUFE,GRÜN,HALT" || !/Tafel ist die des Laufs vor deinem Brief/.test(rzFremd.grund) || !/Betreff nennt keine Zahl/.test(kLeer.grund) || /K-Tafel/.test(kLeer.grund)) f.push(`die fremde Tafel am Rot-Kopf: ${fremdU} (Soll HALT,STUFE,GRÜN,HALT)`); // prettier-ignore
         // (platz1 A134) die Zahl des Betreffs ist die K-Tafel, wo kein Blatt K steht: Soll erbt die Zeile, ein Stück ohne Posten seine Richtung
         const bT = betreffTafel("x y: Rufe Verfahren 11 -> 3, Suche ABSAGE -> 4,6 s · Kachel 2 -> 0 · SCHLANGE A1 stufe", [{ name: "Rufe Verfahren", soll: "≤ 3" }]); // prettier-ignore
         if (bT.map((z) => z.join("|")).join(";") !== "Rufe Verfahren|≤ 3|11|3;Kachel|≤ 0|2|0") f.push(`betreffTafel: ${JSON.stringify(bT)} (Soll Rufe Verfahren ≤ 3 11 3 ; Kachel ≤ 0 2 0)`); // prettier-ignore

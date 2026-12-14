@@ -1121,6 +1121,21 @@ function baumBuecher(root) {
     return buecher;
 }
 let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen
+// (liest artifacts/werkbank) das Motiv des jüngsten Streifens dieses Laufs (studio-<tür>.motiv.json, A133) — EIN Leser für Mappe und Urteil
+function motivDesLaufs(root, seit) {
+    const d = path.join(root, "artifacts/werkbank");
+    const m = fs.existsSync(d) ? fs.readdirSync(d).filter((n) => /^studio-\d+\.motiv\.json$/.test(n)).map((n) => ({ p: path.join(d, n), ms: fs.statSync(path.join(d, n)).mtimeMs })).filter((x) => !(x.ms < seit)).sort((a, b) => b.ms - a.ms)[0] : null; // prettier-ignore
+    return m ? JSON.parse(fs.readFileSync(m.p, "utf8")) : null;
+}
+// (rein, platz5 A134) HÄLT EINE ZEILE DER MAPPE DIE LANDUNG? Kein Blatt (BLATT_ZEILE); das MOTIV nur, wo die Zeile der Schlange ein Werk
+// trägt — ohne Werk verlangte es ein Studio-Bild (platz6 A16b 14.12. 10:17: HALT „Blatt Motiv im Streifen fehlt“ an einer Zeile des
+// Dirigenten, 110 Rufe ohne Landung). Mutante „Motiv ohne Werk hält“: der Stand bis hier
+const BLATT_ZEILE = /^(A Karte|LEHRE|K Soll-Ist|R Fahrt|Ort und Zahl|I Pflichtenheft|P Morphkasten|E Stempel|E Nutzwert|Werktisch|GLIED|STÜTZE|REF|Soll aus der Referenz)/; // prettier-ignore
+function zeileHaelt(z, werk, mutante = mappeMutante) {
+    if (mutante === "Blatt hält") return !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll);
+    if (BLATT_ZEILE.test(z.soll)) return false;
+    return !(/^MOTIV/.test(z.soll) && !werk && mutante !== "Motiv ohne Werk hält");
+}
 function mappeUrteil(root, autor, s, o = {}) {
     const S = require("./schritt.cjs");
     const akt0 = o.akt || { schritte: s ? { [autor]: s } : {} };
@@ -1150,11 +1165,13 @@ function mappeUrteil(root, autor, s, o = {}) {
         const A = s.blaetter && s.blaetter.A;
         const pl = A && Array.isArray(A.bilder) && A.bilder.length >= 3 ? null : paarDesLaufs(root, seit, { werkOrt: ortDesWerks(s) });
         if (pl) s = { ...s, blaetter: { ...s.blaetter, A: { ...(A || {}), bilder: pl.bilder, ausLauf: true } } };
-        const BLATT_ZEILE = /^(A Karte|LEHRE|K Soll-Ist|R Fahrt|Ort und Zahl|I Pflichtenheft|P Morphkasten|E Stempel|E Nutzwert|Werktisch|GLIED|STÜTZE|REF|Soll aus der Referenz)/; // prettier-ignore
-        const haelt = (z) => (mappeMutante === "Blatt hält" ? !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) : !BLATT_ZEILE.test(z.soll));
+        // (platz5 A134) Werk der Zeile und Motiv des Streifens wie in der Mappe (`mappeSchreiben`) — bis hier rechnete das Urteil die Zeile MOTIV
+        // ohne beide, sie stand an jeder Zeile mit Ort „fehlt“
+        const werk = require("./brief.cjs").werkDerZeile(root, autor);
+        const haelt = (z) => zeileHaelt(z, werk);
         // ein Paar, das „mit A“ käme, kommt jetzt aus den Griffen — ohne Bild-Paar des Laufs ist die Zeile rot (der Leser: `landeUrteil` Welt-Paar)
         const ohnePaar = (z) => /^Paar vorher/.test(z.soll) && /^kommt mit A/.test(z.ist) ? { ...z, ok: false, ohne: false, ist: "kein Bild-Paar gleicher Pose und Uhr seit Beginn des Laufs — `bild <px py pz lx ly lz>` vor und nach dem `tausch`" } : z; // prettier-ignore
-        rot = mappeSoll(s, mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit }).map(ohnePaar).filter((z) => !z.ok && haelt(z) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
+        rot = mappeSoll(s, mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit, werk, motiv: werk ? motivDesLaufs(root, seit) : null }).map(ohnePaar).filter((z) => !z.ok && haelt(z) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
     } catch (e) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }
@@ -1188,7 +1205,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
     // (A133) das Werk der Zeile (Feld „Werk <g>“ im Brief) und das Motiv des jüngsten Streifens dieses Laufs (studio-<tür>.motiv.json)
     const werk = require("./brief.cjs").werkDerZeile(root, autor); // (platz5 A134) aus der Zeile des Laufs, nie still null
-    const motiv = (() => { const d = path.join(root, "artifacts/werkbank"); const m = fs.existsSync(d) ? fs.readdirSync(d).filter((n) => /^studio-\d+\.motiv\.json$/.test(n)).map((n) => ({ p: path.join(d, n), ms: fs.statSync(path.join(d, n)).mtimeMs })).filter((x) => !(x.ms < seit)).sort((a, b) => b.ms - a.ms)[0] : null; return m ? JSON.parse(fs.readFileSync(m.p, "utf8")) : null; })(); // prettier-ignore
+    const motiv = motivDesLaufs(root, seit);
     const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { werk, motiv, ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);
     // (werkzeug2 A45) das Urteil der Mappe ist das von `lande` — derselbe Rechner (`mappeUrteil`), oben auf der Seite
@@ -2109,6 +2126,15 @@ function mappeSelbsttest() {
         const pL = paarDesLaufs("/", 0, { liste: L3 }), pS = paarDesLaufs("/", 15, { liste: L3 }), pU = paarDesLaufs("/", 0, { liste: L3.slice(0, 2) }); // prettier-ignore
         if (!pL || pL.bilder.join() !== ",v.jpg,n.jpg" || pS || pU) f.push(`das Paar des Laufs: ${JSON.stringify(pL && pL.bilder)} (Soll ,v.jpg,n.jpg) · nach seit ${!!pS} · Uhr ungleich ${!!pU} (Soll false)`); // prettier-ignore
         if (motivDerWelt({ bilder: pL.bilder }, pL.abnahme) !== "") f.push(`das Motiv des Laufs-Paars: ${motivDerWelt({ bilder: pL.bilder }, pL.abnahme)}`);
+        // (platz5 A134) DER ECHTE FALL platz6 A16b (14.12. 10:17): Brief mit Ort, ohne Werktisch, Zeile ohne Werk — die Zeile MOTIV hält nicht
+        // mehr (Mutante „Motiv ohne Werk hält“: der Stand, HALT „Motiv im Streifen fehlt“), mit Werk hält sie; sein Betreff ohne Zahl nennt nur
+        // die Zahl, mit „Haeuser offen 11 -> 0“ trägt er die Tafel
+        const s6 = { ort: "stamm/dirigent-takt.js", blaetter: {}, fuenf: { gesetz: "A16b der Schlange (S-A16b-14d6a8) — gezogen 10:01:22" } };
+        const m6 = mappeSoll(s6, [], null, "", { ref: { zeile: null } }).find((z) => /^MOTIV/.test(z.soll));
+        const h6 = m6 ? [zeileHaelt(m6, null), zeileHaelt(m6, null, "Motiv ohne Werk hält"), zeileHaelt(m6, "baum")].join() : "keine Zeile MOTIV"; // prettier-ignore
+        if (h6 !== "false,true,true") f.push(`die Zeile MOTIV am Fall platz6 A16b: ${h6} (Soll false,true,true — ohne Werk hält sie nicht)`);
+        const t6 = [S.betreffTafel("frist ankunft: 0,1 s mit 11 Haeusern offen -> Warten bis Ankunft oder 10 s · SCHLANGE A16b stufe").length, S.betreffTafel("frist ankunft: Haeuser offen 11 -> 0 · SCHLANGE A16b stufe").length].join(); // prettier-ignore
+        if (t6 !== "0,1") f.push(`der Betreff von platz6 A16b: ${t6} Zeilen (Soll 0,1)`);
     }
     // (platz6, A21a, Fund 8) DAS BILD DER FREMDEN TÜR: steht · fern beim Namen (das jüngste, mit Abnahme) · ein fremder Name trifft nicht · nichts
     {
@@ -2159,7 +2185,8 @@ function mappeSelbsttest() {
         const ls = (d) => (d === path.join(B, "artifacts", "werkbank") ? ["studio-4476.jpg", "studio-4476.referenz-0.jpg", "studio-4476.log"] : d === path.join(F, "artifacts", "werkbank") ? ["studio-4477.jpg"] : []); // prettier-ignore
         const sS = { ort: "worlds/gelaende", werktisch: "worlds/gelaende" };
         const st1 = mappeBilder(sS, [], null, B, { seit: 500, liste: ls, zeit: () => 900 });
-        const z1 = mappeSoll(sS, st1, null, "", { ref: { zeile: null } }).find((z) => /^Studio-Bild/.test(z.soll));
+        // (platz5 A134) die Zeile „Studio-Bild neben Referenz“ fiel mit A133 ins MOTIV — eine Zeile ohne Werk trägt dort das Studio-Bild des Laufs
+        const z1 = mappeSoll(sS, st1, null, "", { ref: { zeile: null } }).find((z) => /^MOTIV/.test(z.soll));
         if (!st1.some((b) => b.rolle === "Studio" && b.name === "studio-4476.jpg") || !z1 || !z1.ok) f.push(`mappeBilder: das Studio-Bild dieses Laufs fehlt (${JSON.stringify(st1.map((b) => b.name))})`); // prettier-ignore
         if (mappeBilder(sS, [], null, B, { seit: 1000, liste: ls, zeit: () => 900 }).some((b) => b.rolle === "Studio")) f.push("mappeBilder: ein Studio-Bild vor dem Beginn des Laufs zählt"); // prettier-ignore
         if (mappeBilder(sS, [], null, path.join(path.sep, "leer"), { seit: 0, liste: ls, zeit: () => 900 }).some((b) => b.rolle === "Studio")) f.push("mappeBilder: das Studio-Bild eines fremden Baums zählt"); // prettier-ignore
