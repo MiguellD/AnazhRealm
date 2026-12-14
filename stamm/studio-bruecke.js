@@ -1811,16 +1811,36 @@ class AnazhRealm_studio_bruecke {
         // (`this._x = …`, `this._x.set(…)`, `this.state.x …`), hält Gebautes nach dem alten Gesetz — auch wo die Kette ihn nicht nennt
         // (der geteilte Graph `_geteilteGraphen` in `_graphTeilen` hinter `_werkStoffGestalt`: ohne ihn nähme der neue Stoff den alten
         // Graphen beim gleichen Zeichen). Ein Register, das kein geänderter Bauer füllt, bleibt (es trägt Eigentum bis zum Abschied)
+        // DER WEG NACH OBEN (A134, 14.12.: das Moos im Studio gelaende blieb über drei Züge sRGB 131,145,71, obwohl `_terrainGeologyAlbedo`
+        // das Korn senkte): das Gesetz eines Bauers lebt auch in jedem FAULEN Gedächtnis, das sein RUFER füllt — `_buildPbrNodeMaterial`
+        // legt den Graphen in `_werkStoffGestalt` und `_geteilteGraphen` (Schlüssel: die Werte des Stoffs, nie das Gesetz); der
+        // nächste Werk-Stoff gleicher Signatur nahm den alten Graphen ganz. Satz 8: ein Gedächtnis ohne das Gesetz im Schlüssel ist
+        // wegwerfbar — es fällt (nur das faule: `X || (X = …)`, `X ??= …`, `if (X) return X`; eine Tafel des Baus bleibt)
         if (H) {
+            const glieder = (k) => [...String(this[k]).matchAll(/\bthis\.(_\w+)\(/g)].map((c) => c[1]);
             const nah = new Set(bauer.keys());
-            for (const k of bauer.keys()) for (const c of String(this[k]).matchAll(/\bthis\.(_\w+)\(/g)) nah.add(c[1]);
-            for (const k of nah)
-                if (typeof this[k] === "function")
-                    for (const m of String(this[k]).matchAll(
-                        /\bthis\.(state\.)?(\w+)(?:\s*(?:\|\||\?\?)?=(?!=)|\.set\()/g
-                    )) {
-                        const v = m[1] ? this.state && this.state[m[2]] : this[m[2]];
-                        if (H.merkerWert(v)) merker.add((m[1] ? "state." : "r.") + m[2]);
+            for (const k of bauer.keys()) for (const c of glieder(k)) nah.add(c);
+            const oben = new Set();
+            for (const k of bauer.keys())
+                for (const r of H.rufer(k))
+                    if (typeof this[r] === "function" && !nah.has(r)) {
+                        oben.add(r);
+                        for (const c of glieder(r)) if (!nah.has(c)) oben.add(c);
+                    }
+            const faulGelegt = (q, n) =>
+                new RegExp(`this\\.${n}\\s*(?:\\|\\||\\?\\?)\\s*(?:=|\\(\\s*this\\.${n}\\s*=)|if \\(!?this\\.${n}\\)`).test(q); // prettier-ignore
+            for (const [satz, alle] of [
+                [nah, true],
+                [oben, false],
+            ])
+                for (const k of satz)
+                    if (typeof this[k] === "function") {
+                        const q = String(this[k]);
+                        for (const m of q.matchAll(/\bthis\.(state\.)?(\w+)(?:\s*(?:\|\||\?\?)?=(?!=)|\.set\()/g)) {
+                            const v = m[1] ? this.state && this.state[m[2]] : this[m[2]];
+                            if (H.merkerWert(v) && (alle || (!m[1] && faulGelegt(q, m[2]))))
+                                merker.add((m[1] ? "state." : "r.") + m[2]);
+                        }
                     }
         }
         if (merker.size) neu.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
