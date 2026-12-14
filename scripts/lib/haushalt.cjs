@@ -853,6 +853,11 @@ const AUSGANG_LANDE = /Kopf\/Köpfe auf welt, Kopf [0-9a-f]{6}|LANDE · (?:SCHLA
 const AUSGANG_HALT = /ZUM SCHLUSS DER ZEILE FEHLT \(HALT\):(.{0,400})/;
 const AUSGANG_NEIN = /lande verweigert — NICHT BESSER/;
 const AUSGANG_WAND = /DIE WAND DES BILDS \(\d+ von \d+/;
+// (platz8 A134; FUND dbbb1da7d3: platz8 hielt 00:03 an „dein Betreff nennt keine Zahl“ — `schritt.cjs urteilDerTuer` —, die Zeile
+// „Landungen, die an einem fehlenden Blatt fielen“ zählte es 0 -> 1 und verwarf) DAS HALT NENNT SEINE ART: „zahl“ (der Betreff trägt die EINE
+// Zahl nicht), „tuer“ (die Tür schweigt), „paar“, sonst „halt“ — ein Blatt verlangt nur das letzte. Ein Zeuge misst, was sein Name sagt
+// (champion.md: „misst der Nerv etwas anderes, als sein Name sagt“). Mutante „jedes HALT ein Blatt“ (der Stand bis hier)
+const haltArt = (t, mutante = null) => (/Paar/.test(t) ? "paar" : mutante === "jedes HALT ein Blatt" ? "halt" : /Betreff nennt keine Zahl/.test(t) ? "zahl" : /antwortet nicht/.test(t) ? "tuer" : "halt"); // prettier-ignore
 function laufAusgang(z, mutante = null) {
     const L = new Set(); // die Kennungen der Rufe, die `lande` riefen
     for (const s of z || [])
@@ -874,7 +879,7 @@ function laufAusgang(z, mutante = null) {
         if (AUSGANG_NEIN.test(s)) return "verworfen";
         if (AUSGANG_WAND.test(s)) return "wand";
         const h = AUSGANG_HALT.exec(s);
-        if (h) return /Paar/.test(h[1]) ? "paar" : "halt";
+        if (h) return haltArt(h[1], mutante);
         return AUSGANG_LANDE.test(s) ? "gelandet" : "rot";
     }
     return null;
@@ -1291,6 +1296,11 @@ function haushaltSelbsttest() {
         const lb = [[lu, a70], [lu, tr("lande verweigert — NICHT BESSER: Rufe 12 → 14")], [lu, tr("LANDE · SCHLANGE platz2: S-A68-1 (STUFE)\nDIE WAND DES BILDS (1 von 2 Dateien ohne Beleg)")], [lu, grep], [lu, tr("lande: cannot lock ref")]].map((z) => laufAusgang(z)); // prettier-ignore
         const lm = [laufAusgang([lu, a70], "Stand"), laufAusgang([lu, grep], "Stand")];
         if (lb.join() !== "gelandet,verworfen,wand,,rot" || lm.join() !== ",gelandet") f.push(`A68: laufAusgang ${lb.join()} · Mutante Stand ${lm.join()}`); // prettier-ignore
+        // (platz8 A134) das HALT nennt seine Art: der Betreff ohne Zahl → zahl · die stumme Tür → tuer · ein Blatt → halt; die Mutante zählt jedes als Blatt
+        const hZ = [lu, tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): dein Betreff nennt keine Zahl „Rufe Verfahren <vorher> -> <nachher>“ — die EINE Zahl im Betreff ist das Urteil (kein Blatt K)")]; // prettier-ignore
+        const hT = [lu, tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): die Tür :4496 antwortet nicht (ohne Stände)")];
+        const ha = [laufAusgang(hZ), laufAusgang(hT), laufAusgang(hZ, "jedes HALT ein Blatt")];
+        if (ha.join() !== "zahl,tuer,halt") f.push(`A134 die Art des HALT: ${ha.join()} (Soll zahl,tuer,halt — Mutante „jedes HALT ein Blatt“ zählt das Blatt)`); // prettier-ignore
         // (platz2, A68) die zwei Zeilen hinter dem Tor: ein Lauf mit K, der nicht landete und nicht verworfen wurde, steht (halt, wand);
         // ein Lauf ohne K zählt nicht; die Rufe K → Landung nur der gelandeten, je Seite der höchste
         const Jk = [["b1", 100, "gelandet", 14], ["b2", 200, "halt", null], ["b3", 300, null, null, false], ["b4", 500, "gelandet", 6], ["b5", 600, "verworfen", null], ["b6", 700, "wand", null]].map(([name, von, ausgang, kLande, k = true]) => ({ name, ms: 2000, stufen: Object.assign([{ von }], { lauf: { k, kLande } }), last: { rufe: 9 }, ausgang })); // prettier-ignore
