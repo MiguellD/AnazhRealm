@@ -50,7 +50,10 @@ function platzLebt(t, jetzt, e = null) {
 const platzGemerkt = new Map();
 function platzVon(name, jetzt = Date.now()) {
     const m = platzGemerkt.get(name);
-    if (m && jetzt - m.um < PLATZ.merkeMs) return m.v;
+    // (platz8, A134) der Schlüssel des Gemerkten trägt die Zeit seines Transkripts: schrieb der Agent seit dem Merken (sein Ende), liest
+    // EIN stat + der Schwanz derselben Datei neu — so fällt die Pacht eines Geendeten im nächsten Takt der Tür, nicht 20 s später
+    if (m && jetzt - m.um < PLATZ.merkeMs && !(m.v && m.v.datei && mtimeVon(m.v.datei) !== m.v.ms)) return m.v;
+    if (m && m.v && m.v.datei && jetzt - m.um < PLATZ.merkeMs) return platzMerken(name, { f: m.v.datei }, jetzt);
     return platzMerken(name, require("./haushalt.cjs").transkriptSuche(name, { fensterMs: PLATZ.fensterMs, jetzt }), jetzt);
 }
 // (platz7, A21) die Transkripte vieler Macher in EINEM Gang (`transkriptSuche` mit Liste) — danach antwortet `platzVon` aus dem Gemerkten
@@ -59,6 +62,13 @@ function platzeVorab(namen, jetzt = Date.now()) {
     if (!offen.length) return;
     const karte = require("./haushalt.cjs").transkriptSuche(offen, { fensterMs: PLATZ.fensterMs, jetzt });
     for (const n of offen) platzMerken(n, karte.get(String(n).toLowerCase()) || null, jetzt);
+}
+function mtimeVon(f) {
+    try {
+        return fs.statSync(f).mtimeMs;
+    } catch {
+        return -1;
+    }
 }
 function platzMerken(name, t, jetzt) {
     let v = null;

@@ -2888,6 +2888,20 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000), ...(a.haelt && { haelt: a.haelt[a.haelt.length - 1] }) }; // prettier-ignore
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
     const gliedJetzt = () => tuerWege().modul().gliedBild(tuer.glied, Date.now()); // das offene Paar: Halter, Rest, Akte (A48)
+    // DAS GLIED FÄLLT MIT SEINEM MACHER (platz8, A134, scripts/lib/tuer-wege.cjs `gliedEndet`): endete der Halter der Pacht — sein Wort
+    // (`/schritt lande`, `platzEnde`) oder das Urteil seines Transkripts (`platzEndeGrund`) —, gibt die Pacht Tür und Dateien frei, mit
+    // dem Wortlaut seines Grunds; die Reihe bucht vorher ihre Zeit auf ihn (`reiheBuchen`)
+    const gliedFaellt = (ende) => {
+        const P = tuerWege().modul();
+        const jetzt = Date.now();
+        P.reiheBuchen(tuer.reihe, tuer.halter, tuer.glied, jetzt);
+        const z = P.gliedEndet(tuer.glied, ende, jetzt);
+        if (!z) return false;
+        console.log(`[tür] ${z}`);
+        tuer.glied = null;
+        clearTimeout(tuer.gliedUhr);
+        return true;
+    };
     const tuerWeiter = () => {
         // DAS BUCH DER REIHE (A60, `reiheBuchen`): jeder Wartende bucht seine Zeit auf den, der ihn hielt — die Antwort nennt ihn
         const P = tuerWege().modul();
@@ -2915,10 +2929,12 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         // DIE PACHT (A48, scripts/lib/tuer-wege.cjs `gliedWahl`): in einem offenen Paar tritt nur sein Halter ein, der Leser geht durch (A60) —
         // der fremde Schreiber wartet bis zur Freigabe oder zur Frist (`tuer.gliedUhr` weckt die Reihe an `glied.bis`)
         const jetzt = Date.now();
+        if (P.gliedOffen(tuer.glied, jetzt)) gliedFaellt(WERKBANK_NAMEN.platzEndeGrund(tuer.glied.autor, jetzt));
         const i = P.gliedWahl(tuer.reihe, tuer.letzter, tuer.glied, jetzt, tuerWahl);
         if (i < 0) {
             clearTimeout(tuer.gliedUhr);
-            if (P.gliedOffen(tuer.glied, jetzt)) tuer.gliedUhr = setTimeout(tuerWeiter, tuer.glied.bis - jetzt + 50);
+            // die Uhr weckt an der Frist, spätestens alle GLIED_ENDE.pruefMs — dann fragt die Tür das Urteil seines Machers neu
+            if (P.gliedOffen(tuer.glied, jetzt)) tuer.gliedUhr = setTimeout(tuerWeiter, Math.min(tuer.glied.bis - jetzt + 50, P.GLIED_ENDE.pruefMs)); // prettier-ignore
             return;
         }
         const a = (tuer.halter = tuer.reihe.splice(i, 1)[0]);
@@ -3787,7 +3803,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für
                 // drei seiner Dateien): seine Blobs sind die Linie, die Folge trägt sie — sie sperren keinen Griff und stehen nicht mehr als fremd
                 if (b.lande !== undefined) for (const t of tauschSeitLaden) if (t.autor === von && t.fremd) (t.gelandet = t.fremd), (t.fremd = null); // prettier-ignore
-                if (b.lande !== undefined) tuerWeiter(); // (A134) wer hinter ihm wartete, tritt jetzt ein
+                // (A134) seine Pacht fällt mit dem Wortlaut seines Worts (`gliedFaellt`), wer hinter ihm wartete, tritt jetzt ein
+                if (b.lande !== undefined && tuer.glied && tuer.glied.autor === von) gliedFaellt({ um: Date.now(), grund: typeof b.lande === "string" && b.lande ? b.lande : `${von} landete` }); // prettier-ignore
+                if (b.lande !== undefined) tuerWeiter();
                 // (platz7, A28) DIE EDITS DES PLATZES fallen mit ihm: was er an dieser Tür grub, nimmt die Welt als Ereignis zurück (vorlauf2),
                 // nie ein Gegen-Ereignis — bis hier standen platz5s drei Löcher an der OMEN nach seiner Rente (10.12.)
                 const ks = b.lande !== undefined && page ? SCHRITT_LIB.erdbauDesPlatzes(erdbauBuch, von) : [];

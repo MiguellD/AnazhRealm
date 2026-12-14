@@ -598,6 +598,17 @@ function gliedNach(glied, akt, jetzt, band = PAAR_BAND) {
     const oeffnet = GLIED_MACHER.test(autor) && !akt.zu && !akt.zurueck && (gliedAendert(akt) || akt.weg === "/paar");
     return !g && oeffnet ? { autor, seit: jetzt, bis: jetzt + band.gnadeS * 1000, akte: 1, weg: akt.weg } : g;
 }
+// DAS GLIED FÄLLT MIT SEINEM MACHER (platz8, A134; OMEN 14.12.: `glied platz4 /tausch` hielt die Tür 187 s, nachdem sein Agent endete —
+// die Pacht kannte nur Gnade und Frist, nie das Urteil tot/lebt, scripts/lib/platz-leben.cjs). `ende` { um, grund } kommt als Wort
+// (`/schritt lande`: Landung, `schritt A`, `platzEnde` des Wächters) oder als Urteil seines Transkripts (`platzEndeGrund`, geweckt lebt
+// er wieder) — die Pacht fällt mit dem Wortlaut des Grunds, auch wenn seine letzten Akte sie bis zur Frist trugen. Die Tür fragt, solange
+// einer hinter der Pacht wartet, je `pruefMs`. Quelle: Gray & Cheriton 1989 (SOSP, Leases): stirbt der Halter, endet seine Pacht spätestens mit ihrer
+// Frist — weiß der Verwalter den Tod, gibt er sie sofort frei; Kubernetes Node Lease 2024: Erneuerung 10 s → Soll ≤ 15 s nach dem Ende
+const GLIED_ENDE = Object.freeze({ pruefMs: 10e3, sollS: 15 });
+function gliedEndet(glied, ende, jetzt) {
+    if (!gliedOffen(glied, jetzt) || !ende || !ende.grund) return null;
+    return `GLIED FÄLLT: die Pacht von ${glied.autor} (${String(glied.weg || "/?").slice(1)}, seit ${Math.round((jetzt - glied.seit) / 1000)} s, Rest ${Math.ceil((glied.bis - jetzt) / 1000)} s) gibt Tür und Dateien frei — ${ende.grund}`; // prettier-ignore
+}
 // DER LESER GEHT VOR (A60): ein Bild, ein Blick, ein Schirm, ein erklärtes Lese-eval ändern die Welt nicht (die Sicht und die Uhr gehen
 // zurück, `UHR_WEG`) — die Pacht hält nur Schreiber; vorher wartete ein `bild` 149,9 s hinter dem Paar von werkzeug2 (75–90 s) und zwei
 // fremden Tauschen (≥ 16 s). Die Schau (das ferne Bild) reist und baut kalt: sie ist ein Schreiber — AUSSER der Schau des Auto-Ziels
@@ -840,6 +851,25 @@ function paarSelbsttest() {
     // (A134) wer hinter einem lebenden Halter wartet, tritt nie ein — der Nächste geht vor; sein Buch nennt den Halter, nie die Tür
     const hinter = { autor: "platz4", weg: "/tausch", ankunft: 1, wartet: { grund: "platz7 hält stamm/vegetation-wiese.js (Akt 9660)", auf: ["platz7"] } }; // prettier-ignore
     if (gliedWahl([hinter, { autor: "platz5", weg: "/tausch" }], "x", null, 1000, w) !== 1 || gliedWahl([hinter], "x", null, 1000, w) !== -1) f.push("ein Griff hinter einem lebenden Halter trat in die Tür"); // prettier-ignore
+    // (platz8 A134) DAS GLIED FÄLLT MIT SEINEM MACHER — OMEN 14.12.: die Pacht von platz4 (/tausch) trugen seine Akte bis zur Frist
+    // (240 s), sein Agent endete nach 53 s, platz5 wartete ab 20 s mit einem Tausch dahinter; die Tür fragt je pruefMs, die Mutante nie
+    const endeSpiel = (mutante) => {
+        let gl = gliedNach(null, { autor: "platz4", weg: "/tausch" }, 0);
+        for (let s = 30; s <= 150; s += 30) gl = gliedNach(gl, { autor: "platz4", weg: "/bild" }, s * 1000);
+        for (let t = 20000; t <= 600000; t += GLIED_ENDE.pruefMs) {
+            const z = mutante ? null : gliedEndet(gl, t >= 53000 ? { um: 53000, grund: "der Agent endete vor 0 min" } : null, t);
+            if (z) gl = null;
+            if (gliedWahl([{ autor: "platz5", weg: "/tausch" }], "platz4", gl, t, w) === 0) return { haltS: t / 1000 - 53, z };
+        }
+        return { haltS: Infinity, z: null };
+    };
+    const e0 = endeSpiel(true), e1 = endeSpiel(false); // prettier-ignore
+    const wortG = gliedEndet(g, { um: 5000, grund: "der Platz von platz6 endet (schritt A)" }, 5000);
+    console.log(`GLIED 14.12. (platz4 endete, seine Pacht trug bis zur Frist): Sekunden, die das Glied eines geendeten Machers die Tür hält ${e0.haltS} → ${e1.haltS} (Transkript, Soll ≤ ${GLIED_ENDE.sollS}) · ${wortG ? 0 : "?"} (Wort /schritt lande)`); // prettier-ignore
+    if (!(e1.haltS <= GLIED_ENDE.sollS) || !/— der Agent endete vor 0 min$/.test(e1.z || "")) f.push(`das Glied eines geendeten Machers hielt die Tür ${e1.haltS} s (Soll ≤ ${GLIED_ENDE.sollS}, Grund „${e1.z}“)`); // prettier-ignore
+    if (!/^GLIED FÄLLT: die Pacht von platz6 \(tausch.*— der Platz von platz6 endet \(schritt A\)$/.test(wortG || "")) f.push(`das Wort /schritt lande ließ die Pacht stehen: ${wortG}`); // prettier-ignore
+    if (gliedEndet(g, null, 5000) || gliedEndet(g, { grund: "x" }, PAAR_BAND.fristS * 1000 + 1)) f.push("gliedEndet fällt eine Pacht ohne Ende oder eine geschlossene");
+    if (e0.haltS < 180) f.push(`Mutante (die Tür fragt das Urteil nie): ${e0.haltS} s (Soll 187 — der Fall misst nichts)`);
     reiheBuchen([hinter], null, null, 780000);
     if (!/Halter platz7 hält stamm\/vegetation-wiese\.js \(Akt 9660\)$/.test(reiheZeile(780000, hinter.halterMs))) f.push(`die Reihe nennt den Halter des Wartenden nicht: ${reiheZeile(780000, hinter.halterMs)}`); // prettier-ignore
     // (A60) der Blick kommt als `/eval` mit `was` „eval blick-spieler“ (die Akt-Zeile der Tür): er geht durch die Pacht, ein anderes eval
@@ -1084,4 +1114,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, griffBild, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, GLIED_ENDE, gliedEndet, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, griffBild, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore

@@ -537,16 +537,19 @@ function totWort(akt0, jetzt = Date.now()) {
     const tot = [...new Set(L.filter((h) => !h.tuer).map((h) => h.autor))].map((a) => ({ autor: a, um: platzEndeUm(a, jetzt) || E.get(a) || 0 })).filter((t) => t.um > 0).map((t) => ({ autor: t.autor, vorS: Math.max(0, Math.round((jetzt - t.um) / 1000)) })); // prettier-ignore
     return tot.length ? { tot } : {};
 }
-// (rein bis auf das Transkript) wann der Platz eines Machers endete → ms | null (lebt er, null)
-function platzEndeUm(a, jetzt = Date.now()) {
+// (rein bis auf das Transkript) wann und warum der Platz eines Machers endete → { um, grund } | null (lebt er, null); `e` der Stand der
+// Tür (wer auf seine Landung wartet, lebt) — die Pacht der Tür fällt mit diesem Grund (`gliedEndet`, scripts/lib/tuer-wege.cjs)
+function platzEndeGrund(a, jetzt = Date.now(), e = null) {
     try {
         const P = require("./platz-leben.cjs");
         const t = P.platzVon(a, jetzt);
-        return t && !P.platzLebt(t, jetzt).lebt ? t.ms : null;
+        const u = t && P.platzLebt(t, jetzt, e);
+        return u && !u.lebt ? { um: t.ms, grund: u.grund } : null;
     } catch {
         return null;
     }
 }
+const platzEndeUm = (a, jetzt = Date.now()) => (platzEndeGrund(a, jetzt) || { um: null }).um;
 async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, zugDateien = null }) {
     const zurueck = hat("zurueck");
     if (zurueck && opt("--aus") != null) throw new Absage("tausch: --aus und --zurueck schließen einander aus");
@@ -870,5 +873,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, tuerAbsage, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
