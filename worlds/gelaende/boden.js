@@ -430,6 +430,7 @@
                 P.planetPunkt(S, bR, lR, 16, p);
                 const lager = P.planetLagerstaette(plan, bR, lR, 0);
                 const o = { land: p.hoeheM > 0, orogenAktiv: p.orogenAktiv, orogenStaerke: p.orogenStaerke, krusteAlterMa: og.krusteAlterMa, gross: P.planetGrossFeld(S, bR, lR, og.stauchung), delta: { wildnis: Object.assign({}, og.delta.wildnis, { lager: lager.fels, gestein: K.ortGestein(p, og.krusteAlterMa) }) } }; // prettier-ignore
+                o.zonen = K.wandZonen(samen, 4); // die Zahl der Zeile C14 an derselben Saat (gelaende-core `wandZonen`, Nerv `wandZonenHaelt`)
                 return [best, o];
             })
             .then(([best, o]) => {
@@ -438,7 +439,7 @@
                 const erbgut = K.erbgutNormal(K.ortErbgut(K.erbgutNormal(wirt._gelaende().erbgut), o.delta.wildnis, o.gross)); // prettier-ignore
                 const G = Object.freeze(Object.assign({}, K.felsGeologie({ erbgut: { terme: erbgut } }), { cs: 1, sn: 0 })); // prettier-ignore
                 if (G.gestein !== ziel) throw new Error(`falte: das Erbgut des Orts trägt Gestein ${G.gestein}, nicht ${ziel} (felsGeologie)`); // prettier-ignore
-                const ort = { art, breite: best.breite, laenge: best.laenge, km: Math.round((best.d * 6371)), land: o.land, orogenAktiv: o.orogenAktiv, orogenStaerke: +o.orogenStaerke.toFixed(2), krusteAlterMa: Math.round(o.krusteAlterMa), faltung: +(o.delta.wildnis.faltung || 0).toFixed(3), gestein: o.delta.wildnis.gestein }; // prettier-ignore
+                const ort = { art, breite: best.breite, laenge: best.laenge, km: Math.round((best.d * 6371)), land: o.land, orogenAktiv: o.orogenAktiv, orogenStaerke: +o.orogenStaerke.toFixed(2), krusteAlterMa: Math.round(o.krusteAlterMa), faltung: +(o.delta.wildnis.faltung || 0).toFixed(3), gestein: o.delta.wildnis.gestein, zonen: `Kollision ${o.zonen.kollision.pct} %/${o.zonen.kollision.n} Kraton ${o.zonen.kraton.pct} %/${o.zonen.kraton.n} Naht ${o.zonen.naht.pct} %/${o.zonen.naht.n} Nerv ${K.wandZonenHaelt(o.zonen) || "still"}` }; // prettier-ignore
                 return { G, ort };
             });
         _ortJe.set(schl, w);
@@ -553,7 +554,7 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         // die Wahl nennt Ort und Geologie im Bogen der Reihe (Gestein, λ, Amplitude) — das Bild trägt, woraus es gerechnet ist
-        const wahl = `${preset} ${ort ? ort.breite + "°/" + ort.laenge + "° " : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}`; // prettier-ignore
+        const wahl = `${preset} ${ort ? ort.breite + "°/" + ort.laenge + "° " : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}${ort ? " · " + ort.zonen : ""}`; // prettier-ignore
         m.userData.werk = { kind: "felswand", preset: wahl, seed: ort ? Math.round(ort.breite * 1000 + ort.laenge) : 0 };
         m.userData.sicht = { ort: [FALTE.x + 27, 11, 40], ziel: [FALTE.x, 9, -4], fov: 40 }; // schräg von unten rechts: Bankstufe, Kluftblock und Halde am Fuss im selben Bild
         stand.falte = { ort, faltung, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, bloecke: +(bloecke / n).toFixed(3), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
