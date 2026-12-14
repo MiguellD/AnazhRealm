@@ -700,9 +700,9 @@ async function wacheBefehl({ last, wer, port, sag }) {
     sag(`BEFEHL für ${wer.autor}: werkbank.cjs ${argv.join(" ").slice(0, 160)}${g ? ` · ${g.zeile}` : ""} · Ausgang ${r.code} · ${ms} ms`);
     const k = 512 * 1024; // das Ende jeder Ausgabe (der Raum trägt Stücke, die Antwort bleibt unter RAUM_RUF.dateiMax)
     // das Bild reist zurück (`rufDatei`): das Bild, das der Griff nennt (`BILD <pfad>` · `BLICK <tür> <pfad> (…)`, jeder Griff — platz6, A22),
-    // sonst das Blatt der Studio-Tür (`studio-<tür>.jpg`)
-    const bildZ = /^\s*(?:BILD|BLICK)\b[^\n]*?\s(\S+\.(?:png|jpe?g))(?:\s|$)/m.exec(r.aus);
-    const blatt = bildZ ? path.resolve(g ? g.pfad : root, bildZ[1]) : studio ? path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`) : null;
+    // sonst das Blatt der Studio-Tür (`studio-<tür>.jpg`); das ROTE Bild (`ROT-Bild <pfad>`) reist wie das grüne, sein Urteil im Beleg (A134)
+    const bildZ = tuerWege().modul().griffBild(r.aus, r.err);
+    const blatt = bildZ ? path.resolve(g ? g.pfad : root, bildZ.pfad) : studio ? path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`) : null;
     const abnahme = studio ? gastZugAbnahme(g.pfad, gast.tuer) : null; // (platz8) der jüngste Zug des Gast-Baums, gebucht beim Rufer
     const bildDatei = blatt && fs.existsSync(blatt) ? blatt : null;
     const fracht = frachtVor ? H.handFracht(frachtVor, { autor: wer.autor, ohne: [bildDatei] }) : null;

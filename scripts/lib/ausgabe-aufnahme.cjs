@@ -398,6 +398,8 @@ async function weltStehtWarten(max) {
     let t0 = 0;
     const ank = { offen: {}, s: {}, taeter: {}, takte: 0, grund: null, grenzeMs: window.__ankunftMs || 0 };
     let imBlick = -1;
+    // DIE FRIST IN BILDERN DES GERÄTS (A134): `ohne` zählt die Takte seit dem letzten Fall der offenen Zahl, `tFall` seine Zeit
+    let [ohne, tFall] = [0, 0];
     const ankunft = () => {
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
         const z = { boden: A.boden | 0, bauten: A.bauten | 0, auge: o.auge | 0, leute: o.leute | 0, wald: A.wald | 0 };
@@ -409,6 +411,8 @@ async function weltStehtWarten(max) {
         }
         ank.offen = z;
         const summe = z.boden + z.bauten + z.auge;
+        if (imBlick >= 0 && summe < imBlick) [ohne, tFall] = [0, performance.now()];
+        else if (imBlick >= 0) ohne++;
         if (imBlick >= 0 && summe < imBlick && window.__standRuheMs > 0 && !window.__ankunftUm) {
             clearTimeout(window.__standUhr);
             window.__standUm = false;
@@ -427,8 +431,19 @@ async function weltStehtWarten(max) {
         window.__standUm = window.__ankunftUm = false;
         window.__standUhr = setTimeout(() => (window.__standUm = true), window.__standRuheMs);
         window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), window.__ankunftMs);
-        while (!r._weltSteht() && !ankunft() && !window.__standUm && !window.__ankunftUm) (await takt(), n++);
-        ank.grund = r._weltSteht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute) ? null : window.__ankunftUm ? "grenze" : "still"; // prettier-ignore
+        // DIE FRIST IST EINE FUNKTION DES GERÄTS (A134; Google 2019 Android vitals: ein Bild über 700 ms ist „eingefroren“): an OMEN lief
+        // ein Bild bis 941 ms, 4 s Ruhe waren dort vier Bilder, das Auge fiel alle fünf und die Ruhe schnitt mitten in der Ankunft. Die
+        // Ruhe schneidet erst nach `__standRuheTakte` Bildern ohne Fall, die Grenze erst nach `__ankunftTakte` Bildern ab der Pose und
+        // nur, wenn die offene Zahl steht — ihre Kappe ist der Rest der Frist (`__ankunftKappeMs`), nie eine pauschal längere Zahl
+        const [ruheT, grenzeT, kappe] = [window.__standRuheTakte | 0, window.__ankunftTakte | 0, window.__ankunftKappeMs || Infinity];
+        [ohne, tFall] = [0, t0];
+        let abPose = 0;
+        const steht = () => ohne >= ruheT && performance.now() - tFall >= window.__standRuheMs;
+        const still = () => window.__standUm && ohne >= ruheT;
+        const grenze = () => window.__ankunftUm && abPose >= grenzeT && (!grenzeT || steht() || performance.now() - t0 >= kappe);
+        while (!r._weltSteht() && !ankunft() && !still() && !grenze()) (await takt(), n++, abPose++);
+        ank.grund = r._weltSteht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute) ? null : grenze() ? "grenze" : "still"; // prettier-ignore
+        ank.bilder = { ruhe: ruheT, grenze: grenzeT, ohne, abPose };
         // DER HALTER DES AUGES (A134): `_augeOffen` zählt ohne Namen, die Stufe trägt keinen Term — bleibt das Auge an der Frist offen,
         // fragt die Abnahme EINMAL mit `je` und nennt den ersten mit Art, Name und Abstand (Nielsen 1993: wer über 10 s wartet, braucht
         // den Grund). Bis hier stand an OMEN „auge 1 seit 5.0 s — die Ruhe-Frist schnitt“ ohne Täter (schau 806 6 --jahre 10)
@@ -502,14 +517,14 @@ async function ersterTaktSelbsttest() {
 async function fristAbPoseSelbsttest() {
     const vm = require("vm");
     const v = [];
-    const lauf = async (quelle) => {
+    const lauf = async (quelle, { taktMs = 100, auge = () => 0, bauten = (t) => Math.max(0, 6 - t), frist = {} } = {}) => {
         let jetzt = 0;
         const uhren = new Map();
         let id = 0;
         const setTimeout = (fn, ms) => (uhren.set(++id, { fn, ab: jetzt, um: jetzt + ms, lebt: true }), id);
         const clearTimeout = (k) => { const u = uhren.get(k); if (u) u.lebt = false; }; // prettier-ignore
         const laufen = () => { for (const u of uhren.values()) if (u.lebt && u.um <= jetzt) (u.lebt = false), u.fn(); }; // prettier-ignore
-        const window = { __standFrist: true, __standRuheMs: 4000, __ankunftMs: 10000 };
+        const window = { __standFrist: true, __standRuheMs: 4000, __ankunftMs: 10000, ...frist };
         // der Akt: die Werkbank spannt beide Uhren, die Pose braucht 10,8 s
         window.__standUhr = setTimeout(() => (window.__standUm = true), 4000);
         window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), 10000);
@@ -519,23 +534,23 @@ async function fristAbPoseSelbsttest() {
         let verbrauchtS = null;
         const vec = (x) => ({ x, clone() { return vec(this.x); }, copy(o) { this.x = o.x; return this; } }); // prettier-ignore
         const st = { verbTafel: { gehalten: {} }, camera: { position: vec(0), quaternion: vec(1), fov: 50, updateProjectionMatrix() {}, updateMatrixWorld() {} }, timeOfDay: 0.5, player: { emotions: {} } }; // prettier-ignore
-        const offen = () => Math.max(0, 6 - takte);
         const r = {
             _weltSteht: () => false,
-            _weltOffen: () => ({ alter: 0, auge: 0, leute: 0 }),
+            _weltOffen: () => ({ alter: 0, auge: auge(takte), leute: 0 }),
             _ankunftOffen: () => {
                 if (verbrauchtS == null) verbrauchtS = (jetzt - uhren.get(window.__ankunftUhr).ab) / 1000;
-                return { boden: 0, bauten: offen(), wald: 0 };
+                return { boden: 0, bauten: bauten(takte), wald: 0 };
             },
             _uhrSetzen() {},
             _applyDayNightToScene() {},
             _himmelFrisch: async () => {},
             _weltStand: {},
         };
-        const __seitenTakt = async () => ((jetzt += 100), takte++, laufen());
+        const __seitenTakt = async () => ((jetzt += taktMs), takte++, laufen());
         const ctx = { st, r, window, setTimeout, clearTimeout, performance: { now: () => jetzt }, __seitenTakt, __weltStehtNach: async () => 0 }; // prettier-ignore
         const n = await vm.runInNewContext(`(${quelle})`, ctx)(30);
-        return { n, verbrauchtS, offen: window.__standAnkunft.offen.bauten, grund: window.__standAnkunft.grund };
+        const A = window.__standAnkunft;
+        return { n, verbrauchtS, offen: A.offen.bauten, auge: A.offen.auge, grund: A.grund, s: jetzt / 1000 };
     };
     const quelle = weltStehtWarten.toString();
     const echt = await lauf(quelle);
@@ -545,7 +560,19 @@ async function fristAbPoseSelbsttest() {
     const m = ohne === quelle ? null : await lauf(ohne);
     // die Pose 10,8 s plus der erste Takt des Schusses (0,1 s): die Mutante trägt genau 10,9 s verbraucht, 1 Takt, 5 Bauten offen
     if (m && !(m.verbrauchtS === 10.9 && m.n === 1 && m.offen === 5)) v.push(`MUTANTE (Frist ab Akt-Beginn) stand grün: verbraucht ${m.verbrauchtS} s, Bauten ${m.offen} offen — der Fall prüft die Frist nicht`); // prettier-ignore
-    return { fehler: v, echt, mutante: m };
+    // DIE FRIST DES GERÄTS (A134): OMEN, 941 ms je Bild, das Auge fällt 6 → 0 je sechs Bilder (5,6 s > 4 s Ruhe) — die Frist in Bildern
+    // wartet, bis es 0 steht; die MUTANTE „Frist in ms“ (Takte 0, wie bis 14.12.) schneidet „still“ mit offenem Auge. Ein Auge, das
+    // steht, schneidet nach max(4 s, 10 Bildern) — die Frist wartet nur auf Fortschritt
+    const omen = { taktMs: 941, bauten: () => 0, frist: { __standRuheTakte: 10, __ankunftTakte: 25, __ankunftKappeMs: 48000 } };
+    const faellt = (t) => Math.max(0, 6 - Math.floor(t / 6));
+    const g = await lauf(quelle, { ...omen, auge: faellt });
+    if (!(g.auge === 0 && g.grund == null)) v.push(`die Frist in Bildern schnitt die Ankunft an OMEN: Auge ${g.auge} offen, Grund ${g.grund}, nach ${g.n} Bildern (${g.s} s)`); // prettier-ignore
+    const gm = await lauf(quelle, { ...omen, auge: faellt, frist: { __standRuheTakte: 0, __ankunftTakte: 0 } });
+    if (!(gm.auge > 0 && gm.grund === "still")) v.push(`MUTANTE (Frist in ms statt Bildern) stand grün: Auge ${gm.auge} offen, Grund ${gm.grund} — der Fall prüft das Gerät nicht`); // prettier-ignore
+    const s = await lauf(quelle, { ...omen, auge: () => 1 });
+    // der erste Takt des Schusses plus 10 Bilder ohne Fall = 11 Takte
+    if (!(s.grund === "still" && s.n === 11)) v.push(`ein stehendes Auge an OMEN schnitt nicht nach 10 Bildern: Grund ${s.grund} nach ${s.n} Bildern (${s.s} s)`); // prettier-ignore
+    return { fehler: v, echt, mutante: m, geraet: { omen: g, mutante: gm, steht: s } };
 }
 
 function buehne(o) {

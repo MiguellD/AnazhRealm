@@ -614,15 +614,25 @@ const LESE_SCHAU = /^schau auto-ziel\b/;
 // `ankunftMs` (A118, Glied D9 Ankunft/Schlange): die Ruhe-Frist zählt ab dem letzten FORTSCHRITT im Blick (Boden · Bauten · Auge,
 // `_ankunftOffen`), die Grenze der Ankunft ist Nielsens 10 s (1993, 5.5: die Aufmerksamkeit) — bis hier schnitt die Ruhe nach 4 s, was
 // noch ankam, und das Bild nahm GRÜN ab (4496: „Bauten offen“ nach 4,1 s, Ruf 8,4 s)
-const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, ankunftMs: 10000, reserveMs: 12000, mindestMs: 1000, getragenMs: 1 }); // prettier-ignore
+// DIE FRIST IST EINE FUNKTION DES GERÄTS (platz6 A134, Koordinator 14.12. 21:29: an OMEN :4851 kam nach `schau … -- bild` viermal kein
+// Bild, „auge 1 seit 5,6 s — die Ruhe-Frist schnitt“, das Gerät zeichnete bis 941 ms je Bild): eine Frist in ms allein sieht an einem
+// Bild von 941 ms vier Bilder — die Ankunft hatte keine Gelegenheit zu fallen. Die Ruhe schneidet erst, wenn seit dem letzten
+// FORTSCHRITT im Blick `ruheMs` UND `ruheTakte` Bilder vergingen, die Grenze erst nach `ankunftMs` UND `ankunftTakte` Bildern ab der
+// Pose — an 60 Hz sind 4 s 240 Bilder, die Takte greifen nie, an OMEN (941 ms) ruht sie 9,4 s und grenzt 23,5 s; nie über `kappeMs`
+// (die Restfrist des Rufers abzüglich Reserve, Gray & Cheriton 1989). Band: Android vitals (Google 2019, „frozen frames“: ein Bild über
+// 700 ms ist eingefroren — darüber trägt keine Frist in ms) · Nielsen 1993 (10 s an der Referenz) · Takte im Verhältnis 4 : 10 der ms
+const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, ankunftMs: 10000, reserveMs: 12000, mindestMs: 1000, getragenMs: 1, ruheTakte: 10, ankunftTakte: 25, kappeOhneRestMs: 5 * 60000 }); // prettier-ignore
 function bildFrist({ lebt, ist, restMs, getragen } = {}) {
     const B = BILD_FRIST_BAND;
     const rest = Number.isFinite(restMs) ? Math.max(0, restMs) : Infinity;
     const grenze = Math.max(B.mindestMs, rest - B.reserveMs);
-    const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : 5 * 60000) : Math.min(B.schussMs, grenze));
+    const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : B.kappeOhneRestMs) : Math.min(B.schussMs, grenze));
     const ruheMs = getragen && !ist ? B.getragenMs : lebt && !ist ? Math.min(B.ruheMs, schussMs) : 0;
-    const ankunftMs = lebt && !ist && !getragen ? Math.round(Math.max(ruheMs, Math.min(B.ankunftMs, grenze))) : ruheMs;
-    return { ruheMs, schussMs, ankunftMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+    const wartet = !!(lebt && !ist && !getragen);
+    const ankunftMs = wartet ? Math.round(Math.max(ruheMs, Math.min(B.ankunftMs, grenze))) : ruheMs;
+    const [ruheTakte, ankunftTakte] = wartet ? [B.ruheTakte, B.ankunftTakte] : [0, 0];
+    const kappeMs = Math.round(Number.isFinite(grenze) ? grenze : B.kappeOhneRestMs);
+    return { ruheMs, schussMs, ankunftMs, ruheTakte, ankunftTakte, kappeMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
 }
 // DIE ANKUNFT DER SCHAU IST DAS AUGE (platz3 12.12., Schlange B3d, Glied D9 Ankunft/Schlange): `bild` an der Hang-Pose kehrte nach
 // 27,4 s zurück — hin 12,3 s wartete `umstellen` den GANZEN Ring (bis 12) und die Ruhe der Welt, danach wartete die Schau ihr Plateau
@@ -648,9 +658,20 @@ function schauHaelt(aus, vorherS) {
 }
 // NERV bildFristHaelt (O(1), am Ende eines Bild-Akts): der Schuss hielt die Tür länger, als seine Frist und die Reserve erlauben — die
 // Frist der Seite griff nicht (eine zweite Uhr hielt), still bis zum Bruch
+// DAS BILD DES GRIFFS (platz6, A134): SEHEN ist nicht BEWEISEN — der Griff nennt sein Bild als `BILD <pfad>` · `BLICK <tür> <pfad>`,
+// die rote Abnahme als `ROT-Bild <pfad>` (werkbank-starte: `*-rot.png` neben seinem `.abnahme.json` mit dem Urteil ROT). Beide reisen
+// zum Rufer (`wacheBefehl` → `rufDatei`), das Urteil reist im Beleg mit: an OMEN sah der Macher nach einem Sprung 4 von 4 Bildern nicht
+function griffBild(aus, err) {
+    const z = /^\s*(?:BILD|BLICK)\b[^\n]*?\s(\S+\.(?:png|jpe?g))(?:\s|$)/m.exec(String(aus || ""));
+    if (z) return { pfad: z[1], rot: false };
+    const r = /ROT-Bild (\S+\.png)/.exec(`${aus || ""}\n${err || ""}`);
+    return r ? { pfad: r[1], rot: true } : null;
+}
+
 function bildFristHaelt(a, dauerMs) {
     if (!a || !/^\/bild$/.test(a.weg || "") || !a.frist || !Number.isFinite(dauerMs)) return null;
-    const grenze = Math.max(a.frist.schussMs, a.frist.ankunftMs || 0) + BILD_FRIST_BAND.reserveMs;
+    // die Ankunft eines langsamen Geräts wartet ihre Takte bis an die Kappe (`kappeMs`): auch sie ist Frist, keine zweite Uhr
+    const grenze = Math.max(a.frist.schussMs, a.frist.ankunftTakte ? a.frist.kappeMs || 0 : 0, a.frist.ankunftMs || 0) + BILD_FRIST_BAND.reserveMs; // prettier-ignore
     return dauerMs > grenze ? `NERV bildFristHaelt: Akt ${a.nr || "?"} (${a.autor} · ${a.weg}) hielt ${(dauerMs / 1000).toFixed(1)} s, die Frist des Schusses war ${(a.frist.schussMs / 1000).toFixed(1)} s (Grenze ${(grenze / 1000).toFixed(1)} s, Gray & Cheriton 1989: die Frist endet vor dem Recht der Tür) — eine zweite Uhr hielt den Schuss · Täter scripts/lib/ausgabe-aufnahme.cjs erstRuhe (bildFrist, scripts/lib/tuer-wege.cjs)` : null; // prettier-ignore
 }
 // DER LESER DER PACHT (A60): was an der Tür wirklich ankommt — `/bild`, `/schirm`, das Lese-eval und der Blick, der als `/eval` mit dem Namen
@@ -835,6 +856,13 @@ function paarSelbsttest() {
     if (bildFrist({ lebt: true, restMs: 17000 }).ankunftMs !== 5000) f.push("mit 17 s Rest wächst die Ankunft über die Grenze (Soll 5000)"); // prettier-ignore
     if (tuerWelt.ankunftMs !== 0 || bildFrist({ lebt: true, restMs: 60000, getragen: true }).ankunftMs !== 1) f.push("die Ankunft wartet an der Tür-Welt oder am getragenen Schuss"); // prettier-ignore
     if (bildFristHaelt({ nr: 2, autor: "platz1", weg: "/bild", frist: lebend }, 21000)) f.push("bildFristHaelt feuert an 21 s, obwohl die Ankunft 10 s + Reserve trägt"); // prettier-ignore
+    // (platz6 A134) die Frist des Geräts: an der lebenden Welt zählt sie Takte bis an die Kappe (Rest − Reserve), an Tür-Welt und getragenem Schuss keine
+    if (lebend.ruheTakte !== 10 || lebend.ankunftTakte !== 25 || lebend.kappeMs !== 48000 || tuerWelt.ruheTakte || bildFrist({ lebt: true, restMs: 60000, getragen: true }).ankunftTakte) f.push(`die Takte der Frist: ${JSON.stringify(lebend)}`); // prettier-ignore
+    if (bildFristHaelt({ nr: 3, autor: "platz6", weg: "/bild", frist: lebend }, 30000) || !bildFristHaelt({ nr: 3, autor: "platz6", weg: "/bild", frist: lebend }, 61000)) f.push("bildFristHaelt: die Ankunft eines langsamen Geräts (30 s) feuert oder der Bruch über dem Recht der Tür (61 s) schweigt"); // prettier-ignore
+    // (platz6 A134) das rote Bild reist wie das grüne: OMEN 21:29 „ABNAHME ROT [… die Ruhe-Frist schnitt] · ROT-Bild …-rot.png“
+    const rotAus = "  ROT: ABNAHME ROT [Ankunft im Blick offen: auge 1 seit 5.6 s] · ROT-Bild artifacts/werkbank/bild-7-rot.png";
+    const gb = [griffBild("BILD artifacts/werkbank/bild-7.png\n"), griffBild(rotAus), griffBild("", rotAus), griffBild("Ausgang 1")];
+    if (!(gb[0] && !gb[0].rot && gb[1] && gb[1].rot && gb[1].pfad === "artifacts/werkbank/bild-7-rot.png" && gb[2] && gb[2].rot && gb[3] === null)) f.push(`griffBild: das rote Bild reist nicht (${JSON.stringify(gb)})`); // prettier-ignore
     const knapp = bildFrist({ lebt: false, restMs: 15000 });
     if (knapp.schussMs !== 3000) f.push(`mit 15 s Rest: Schuss ${knapp.schussMs} ms (Soll 3000 — Rest minus Reserve)`);
     const tafel = bildFrist({ ist: true, restMs: 60000 });
@@ -1034,4 +1062,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, griffBild, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
