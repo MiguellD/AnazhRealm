@@ -1,0 +1,10 @@
+{
+    "heim": {
+        "kern": "gelaende-core.js",
+        "studio": "worlds/gelaende",
+        "art": "gerechnet",
+        "wert": 0.1153,
+        "abstand": 1.6,
+        "zeit": "2026-12-14"
+    }
+}

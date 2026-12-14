@@ -1,0 +1,31 @@
+{
+    "heim": {
+        "kern": "fachwerk-core.js",
+        "studio": "worlds/fachwerk",
+        "art": "steht",
+        "wert": 0,
+        "abstand": 0,
+        "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "8d4cdfb1c1d583b5",
+        "saat": 7,
+        "welt": "9608ebec35",
+        "zeit": "2026-12-14T09:58:59.930Z",
+        "s": 88.3,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/aufzug/bild.jpg: UMRISS 83 % gedeckt (Band ≥ 50 %) · ΔE00 32,6 · MASSE L/H 0,29 ↔ 0,29 · das Bild der Reihe blieb dort · 72.7 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "der Einbau schrieb eben worlds/fachwerk/entwurf-aufzug.js — die Welt OMEN :4851 über den Raum trägt noch den Stand davor, ihr Bild wäre das alte · der Zug: tausch worlds/fachwerk/entwurf-aufzug.js --aus C:/Users/micha/AnazhRealm-bewohner, dann derselbe Griff — foundry-bruecke.js:557"
+            }
+        ]
+    }
+}

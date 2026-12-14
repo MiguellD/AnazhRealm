@@ -1,0 +1,31 @@
+{
+    "heim": {
+        "kern": "phyto-wald.js",
+        "studio": "worlds/fachwerk",
+        "art": "steht",
+        "wert": 0,
+        "abstand": 0,
+        "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "8a1510128d65ea29",
+        "saat": 7,
+        "welt": "dfd04fdd0a",
+        "zeit": "2026-12-14T09:32:13.446Z",
+        "s": 21.1,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/sukzession/bild.jpg: UMRISS 83 % gedeckt (Band ≥ 50 %) · ΔE00 15,6 · MASSE L/H 4 ↔ 3,92 · artifacts/werkbank/integriere-sukzession/studio-werk.jpg (409 kB) · 13.3 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "die Welt OMEN (die Tür des Geräts) über den Raum kennt entwurf_sukzession nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, foundry-bruecke.js:557 · der Zug: tausch phyto-wald.js phyto-core.js --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (worlds/fachwerk/entwurf-sukzession.js) kommt über die Linie (`lande`) — die Tür: „eine neue Datei lädt kalt“"
+            }
+        ]
+    }
+}

@@ -1,0 +1,31 @@
+{
+    "heim": {
+        "kern": "planet-core.js",
+        "studio": "worlds/garage",
+        "art": "gerechnet",
+        "wert": 0.0843,
+        "abstand": 1.1,
+        "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "ce729a4d8213cc85",
+        "saat": 7,
+        "welt": null,
+        "zeit": "2026-12-14T04:19:08.269Z",
+        "s": 31.6,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio garage neben artifacts/entwurf/eis/bild.jpg: UMRISS 56 % gedeckt (Band ≥ 50 %) · ΔE00 11,4 · MASSE L/H 3,62 ↔ 4,9 · artifacts/werkbank/integriere-eis/studio-werk.jpg (433 kB) · 31.4 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+            }
+        ]
+    }
+}

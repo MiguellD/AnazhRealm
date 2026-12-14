@@ -1,0 +1,10 @@
+{
+    "heim": {
+        "kern": "planet-core.js",
+        "studio": "worlds/tetrapoda",
+        "art": "gerechnet",
+        "wert": 0.1085,
+        "abstand": 1.13,
+        "zeit": "2026-12-14"
+    }
+}

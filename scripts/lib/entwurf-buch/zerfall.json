@@ -1,0 +1,37 @@
+{
+    "heim": {
+        "kern": "tetrapoda-core.js",
+        "studio": "worlds/tetrapoda",
+        "art": "steht",
+        "wert": 0,
+        "abstand": 0,
+        "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "bd4ffe69fd0bb1d6",
+        "saat": 7,
+        "welt": "1b50393473",
+        "zeit": "2026-12-14T08:32:47.073Z",
+        "s": 45.9,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,5 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (500 kB) · 34.5 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": true,
+                "zahl": "Saat 7 · 36998 Dreiecke in 6 Gittern · Gestalt 130482 · 17.28 m vor dem Auge bei 8.25 15.84 · Fleck 15 m vor, -8 m zur Seite auf Erde (Erde 100 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 54.8° hoch zur Stunde 12 (das Foto nennt keine Sonne (buehne.json sonne/licht), Mittag; 1 von 139 Flecken geprüft gegen 20 Schattenwerfer, 320 ms) · gedreht -160° auf das Azimut 7.6° des Fotos · L 0.35 m aus dem Kern · Nähe 14 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 96 px → Gestalt 507397 (1×) · Saat 7 bei Nähe 16 px → Gestalt 130482 (1×) · Saat 7 bei Nähe 20 px → Gestalt 130482 (1×) · Saat 7 bei Nähe 15 px → Gestalt 130482 (2×) · Saat 7 bei Nähe 14 px → Gestalt 130482 (1×) · 1.4 s",
+                "grund": ""
+            },
+            {
+                "name": "WELT",
+                "traegt": true,
+                "zahl": "artifacts/werkbank/integriere-zerfall-saat7.png (391 kB) gegen integriere-zerfall-saat7-ohne.png (ohne Werk, gleiche Pose) neben artifacts/entwurf/zerfall/bild.jpg · Umriss 92 % gedeckt (Band ≥ 50 %) · ΔE00 3,0 (Band ≤ 9,1: Studio 4,5 + 2 JND) · das Feld 103 × 69 von 160 × 90 Bildpunkten · Schwelle ΔE00 9,1 · Pose des Fotos (az 7.6°, el 64.7°, 0.68 m) im Sichtfeld 27,0° (Foto 27°) zur Stunde 12 · Saat 7 · Gestalt 130482 · 8.6 s",
+                "grund": ""
+            }
+        ]
+    }
+}

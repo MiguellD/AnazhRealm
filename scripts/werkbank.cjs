@@ -725,7 +725,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         stand[g] = { schluessel: S.integriereSchluessel(R), saat, welt: akt.welt ? String(akt.welt).slice(0, 10) : null, zeit: new Date().toISOString(), s: Math.round(R.ms / 100) / 10, stationen: R.stationen.filter((s) => ["STUDIO", "GESETZT", "WELT"].includes(s.name)) }; // prettier-ignore
         fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
         console.log(S.integriereBericht(R, `Saat ${saat}`));
-        if (!trocken && S.integriereLanden(g, stand[g])) console.log(`  DER LAUF STEHT IM BUCH scripts/lib/entwurf-buch.json (Schlüssel ${stand[g].schluessel}) — gelandet zählt ihn die Tafel jedes Geräts: nimm das Buch in den Zug (git add)`); // prettier-ignore
+        if (!trocken && S.integriereLanden(g, stand[g])) console.log(`  DER LAUF STEHT IM BLATT scripts/lib/entwurf-buch/${g}.json (Schlüssel ${stand[g].schluessel}) — gelandet zählt ihn die Tafel jedes Geräts: nimm das Blatt in den Zug (git add)`); // prettier-ignore
         if (letztes(W)) console.log(`  DAS WERK STEHT ${tuerOrt("/dsl")} bei ${letztes(W).x} ${letztes(W).z} (${W.n} Werk ${R.rezept} in der Szene, bis die Welt neu lädt) — kein Wort der Welt nimmt einen Entwurf: ${S.zeileIn("stamm/feld-dsl.js", /^\s*_entwurfSetzen\(name, ort, opts\)/)}`); // prettier-ignore
         if (R.geschrieben.length) console.log(`  DER EINBAU SCHRIEB ${R.geschrieben.join(", ")} — der Zug in die Welt: tausch ${R.geschrieben.join(" ")} --aus ${root.replace(/\\/g, "/")}`); // prettier-ignore
         // Baum ≠ Kopf an Kern oder Bühne: die Welt trägt den Kopf der Linie oder einen Tausch — der Griff sagt es, statt ein fremdes Bild zu taufen

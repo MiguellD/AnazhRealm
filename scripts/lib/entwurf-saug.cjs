@@ -2983,34 +2983,37 @@ function heimStudio(kern, B, frage) {
     return { studio: rang.length ? rang[0].name : null, wie: rang.length ? "lädt " + basis + ", im Wortschatz am nächsten (" + rang.length + " Welten laden ihn)" : "", welten: rang.slice(0, 3) }; // prettier-ignore
 }
 // DAS BUCH DER ENTWÜRFE (GESCHICHTE, A128 — Koordinator 14.12.: „ein einmal gerechnetes Heim kippt nie mehr, weil ein anderer einen Kern
-// ändert“ · „was du gelandet hast, zählt die Tafel selbst“): scripts/lib/entwurf-buch.json trägt je Entwurf sein HEIM (Kern, Studio, Wert,
-// Abstand, Tag der Rechnung) und seinen letzten LAUF der lebenden Stationen mit Schlüssel. Ein Ereignis mit Zeit, gelandet wie Code: der
-// Wortschatz-Rang (rVSM, Zhou 2012) hängt an JEDEM Kern, sein Abstand × 1,1 kippte an einer fremden Änderung (fremde-atmosphaeren 14.12.:
-// planet-core 0,1091 gegen gelaende-core 0,1001, × 1,09) — die Rechnung fällt EINMAL, das Buch hält sie, eine Marke im Kern geht vor
-const BUCH = path.join(__dirname, "entwurf-buch.json");
-let buchFach = null;
-function buchLesen() {
-    if (!buchFach) {
-        buchFach = fs.existsSync(BUCH) ? JSON.parse(fs.readFileSync(BUCH, "utf8")) : {};
-        buchFach.heim = buchFach.heim || {};
-        buchFach.lauf = buchFach.lauf || {};
+// ändert“ · „was du gelandet hast, zählt die Tafel selbst“): das Buch trägt je Entwurf sein HEIM (Kern, Studio, Wert, Abstand, Tag der
+// Rechnung) und seinen letzten LAUF der lebenden Stationen mit Schlüssel. Ein Ereignis mit Zeit, gelandet wie Code: der Wortschatz-Rang
+// (rVSM, Zhou 2012) hängt an JEDEM Kern, sein Abstand × 1,1 kippte an einer fremden Änderung (fremde-atmosphaeren 14.12.: planet-core
+// 0,1091 gegen gelaende-core 0,1001, × 1,09) — die Rechnung fällt EINMAL, das Buch hält sie, eine Marke im Kern geht vor.
+// EIN BLATT JE ENTWURF (A136, Koordinator 14.12.: zwei Macher hielten an einer Landung dieselbe Buch-Datei, platz4 wurde verweigert):
+// scripts/lib/entwurf-buch/<g>.json — wer einen Entwurf führt, hält nur sein Blatt; EIN Leser (buchLesen), EIN Schreiber (buchSchreiben)
+const BUCH = path.join(__dirname, "entwurf-buch");
+const buchOrt = (g) => "scripts/lib/entwurf-buch/" + g + ".json";
+const buchFach = new Map();
+function buchLesen(g) {
+    if (!buchFach.has(g)) {
+        const f = path.join(BUCH, g + ".json");
+        buchFach.set(g, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {});
     }
-    return buchFach;
+    return buchFach.get(g);
 }
-const buchSchreiben = () => fs.writeFileSync(BUCH, JSON.stringify(buchLesen(), null, 4) + "\n");
-// (Griff `--heim --fest`) jedes saubere Heim (steht | gerechnet, ohne Nerv, mit Studio) tritt ins Buch; steht die Marke heute in einem
-// anderen Kern als das Buch sagt, gilt die Marke und das Buch folgt
-function heimFestigen() {
-    const b = buchLesen(), neu = []; // prettier-ignore
-    for (const g of entwuerfe()) {
-        const H = heimVon(g), e = b.heim[g]; // prettier-ignore
-        if (!H.kern || H.nerv || !H.studio || !["steht", "gerechnet"].includes(H.art) || (e && e.kern === H.kern && e.studio === H.studio)) continue;
-        b.heim[g] = { kern: H.kern, studio: H.studio, art: H.art, wert: H.wert, abstand: H.abstand, zeit: new Date().toISOString().slice(0, 10) };
-        neu.push(g + " → " + H.kern + " · " + H.studio + (e ? " (vorher " + e.kern + " · " + e.studio + ")" : ""));
-    }
-    if (neu.length) buchSchreiben();
-    return neu;
+function buchSchreiben(g) {
+    fs.mkdirSync(BUCH, { recursive: true });
+    fs.writeFileSync(path.join(BUCH, g + ".json"), JSON.stringify(buchLesen(g), null, 4) + "\n");
 }
+// ein sauberes Heim (steht | gerechnet, ohne Nerv, mit Studio) tritt in das Blatt seines Entwurfs; steht die Marke heute in einem anderen
+// Kern als das Blatt sagt, gilt die Marke und das Blatt folgt. `art` setzt der Einbau: seine Marke steht ab diesem Ruf im Kern
+function heimEintragen(g, H, art) {
+    const b = buchLesen(g), e = b.heim; // prettier-ignore
+    if (!H.kern || H.nerv || !H.studio || !["steht", "gerechnet"].includes(art || H.art) || (e && e.kern === H.kern && e.studio === H.studio)) return "";
+    b.heim = { kern: H.kern, studio: H.studio, art: art || H.art, wert: H.wert, abstand: H.abstand, zeit: new Date().toISOString().slice(0, 10) };
+    buchSchreiben(g);
+    return g + " → " + H.kern + " · " + H.studio + (e ? " (vorher " + e.kern + " · " + e.studio + ")" : "");
+}
+// (Griff `--heim --fest`) jedes saubere Heim aller Entwürfe — der Einbau schreibt das seine selbst (einbau), der Griff holt Ältere nach
+const heimFestigen = () => entwuerfe().map((g) => heimEintragen(g, heimVon(g))).filter(Boolean);
 // DIE RECHNUNG: g → { ns, kern, studio, art: steht | gerechnet | Ausnahme | Griff | offen, wert, abstand, grund, ort (Datei:Zeile), nerv }.
 // `blind` rechnet, als stünde der Entwurf noch nirgends (ohne Hand-Feld, ohne Marke, ohne den eigenen Block im Kern) — die Probe der
 // Rechnung an dem, was schon steht
@@ -3029,12 +3032,12 @@ function heimVon(g, o = {}) {
     const st = stMarke.length ? stMarke : stAlle;
     const manOrt = (datei) => zeileIn("cores.manifest.json", new RegExp('"' + String(datei).replace(/[.\\/]/g, "\\$&") + '"'));
     // das Heim im Buch gilt, solange sein Kern im Bestand steht; `blind` (die Probe der Rechnung) liest es nicht
-    const buchHeim = o.blind ? null : ((e) => (e && B.skripte.some((s) => s.datei === e.kern) ? e : null))(buchLesen().heim[g]);
+    const buchHeim = o.blind ? null : ((e) => (e && B.skripte.some((s) => s.datei === e.kern) ? e : null))(buchLesen(g).heim);
     if (o.kern) Object.assign(H, { kern: o.kern, art: "Griff", grund: "--kern am Griff", ort: manOrt(o.kern) });
     else if (ausnahme.kern) Object.assign(H, { kern: ausnahme.kern, art: "Ausnahme", grund: "Ausnahme von Hand: " + ausnahme.grund, ort: zeileIn("artifacts/entwurf/" + g + "/bindung.json", /"grund"/) }); // prettier-ignore
     else if (!o.blind && st.length === 1) Object.assign(H, { kern: st[0].datei, ns: o.name || st[0].ns, art: "steht", grund: "der Namensraum steht im Kern (" + st[0].art + ")", ort: st[0].ort }); // prettier-ignore
     else if (!o.blind && st.length > 1) Object.assign(H, { grund: "der Namensraum des Entwurfs steht in " + st.length + " Kernen (" + st.map((x) => x.ort).join(", ") + ")", ort: st[0].ort, nerv: "NERV heimHaelt: " + g + " — der Namensraum steht in " + st.length + " Kernen · Schwelle 1 · Täter scripts/lib/entwurf-saug.cjs heimVon" }); // prettier-ignore
-    else if (buchHeim) Object.assign(H, { kern: buchHeim.kern, art: "gerechnet", wert: buchHeim.wert, abstand: buchHeim.abstand, grund: (buchHeim.art === "steht" ? "stand am " + buchHeim.zeit + " als Marke des Einbaus in " + buchHeim.kern : "gerechnet am " + buchHeim.zeit + " (" + buchHeim.kern + " " + buchHeim.wert + ", × " + buchHeim.abstand + ")") + " und im Buch der Entwürfe gehalten — das Heim ist Geschichte, es kippt nicht am Wortschatz fremder Kerne", ort: zeileIn("scripts/lib/entwurf-buch.json", new RegExp('"' + g.replace(/[^\w]/g, ".") + '": \\{')) }); // prettier-ignore
+    else if (buchHeim) Object.assign(H, { kern: buchHeim.kern, art: "gerechnet", wert: buchHeim.wert, abstand: buchHeim.abstand, grund: (buchHeim.art === "steht" ? "stand am " + buchHeim.zeit + " als Marke des Einbaus in " + buchHeim.kern : "gerechnet am " + buchHeim.zeit + " (" + buchHeim.kern + " " + buchHeim.wert + ", × " + buchHeim.abstand + ")") + " und im Buch der Entwürfe gehalten — das Heim ist Geschichte, es kippt nicht am Wortschatz fremder Kerne", ort: zeileIn(buchOrt(g), /"heim": \{/) }); // prettier-ignore
     else if (!K) Object.assign(H, { grund: "die Seite trägt keinen KERN-Block", ort: zeileIn("artifacts/entwurf/" + g + "/index.html", /<script/i) });
     else {
         // blind: der eigene Block und die eigene Zeile ENTWURF.<g> zählen nicht zum Wortschatz ihres Kerns
@@ -3204,6 +3207,9 @@ function einbau(g, o = {}) {
             }
         }
     }
+    // DAS HEIM TRITT INS BLATT (A136): vulkan und galaxien zogen ein, ihr Heim stand nie im Buch — nur der Griff `--heim --fest` schrieb es,
+    // und keiner fuhr ihn nach ihrem Einbau. Der Ruf, der die Marke in den Kern legt, legt das Heim in das Blatt des Entwurfs
+    if (aus.zieht && !o.trocken && !aus.fehler.length) aus.heim = heimEintragen(g, H, "steht");
     aus.ms = Date.now() - t0;
     return aus;
 }
@@ -3530,11 +3536,11 @@ function integriereSchluessel(R, fest = false) {
 // gelandet zählt ihn die Tafel jedes Geräts (integriereErinnert); trägt er gleich weit, löst er den gehaltenen ab, wenn seine Zahlen anders
 // stehen (A128: das Buch hielt für zerfall WELT „Umriss 13 %“ aus einem Lauf vor dem Band, der neue Lauf maß 55 % und trat nicht ein)
 function integriereLanden(g, lauf) {
-    const b = buchLesen(), n = (x) => (x && Array.isArray(x.stationen) ? x.stationen.filter((s) => s.traegt).length : 0), alt = b.lauf[g]; // prettier-ignore
+    const b = buchLesen(g), n = (x) => (x && Array.isArray(x.stationen) ? x.stationen.filter((s) => s.traegt).length : 0), alt = b.lauf; // prettier-ignore
     const zahlen = (x) => x.stationen.map((s) => String(s.zahl || "").replace(/\d+[.,]?\d* (s|ms|kB)\b/g, "")).join("\n");
     if (!lauf || !n(lauf) || (alt && alt.schluessel === lauf.schluessel && (n(alt) > n(lauf) || (n(alt) === n(lauf) && zahlen(alt) === zahlen(lauf))))) return false; // prettier-ignore
-    b.lauf[g] = lauf;
-    buchSchreiben();
+    b.lauf = lauf;
+    buchSchreiben(g);
     return true;
 }
 // die festen Stationen als Gedächtnis ihrer Funktion: derselbe Baum (Seite, Bindung, Rezept, Kern, Bühne, Sauger) → dieselbe Kette, ohne
@@ -3553,13 +3559,13 @@ function integriereFestGemerkt(g, fach) {
 function integriereErinnert(R, m) {
     if (R.haelt) return R;
     // das Gedächtnis des Geräts (der letzte Lauf hier) oder das gelandete Buch der Entwürfe — wer den Schlüssel trägt, gilt
-    const k = integriereSchluessel(R), buch = buchLesen().lauf[R.g]; // prettier-ignore
+    const k = integriereSchluessel(R), buch = buchLesen(R.g).lauf; // prettier-ignore
     const hier = m && m.schluessel === k && Array.isArray(m.stationen);
     // (A128) ohne Lauf für diesen Schlüssel hält die Kette an der ersten LEBENDEN Station, mit Ort — „trägt bis REZEPT, dahinter offen“
     // (motorrad) war ein Halt ohne Datei:Zeile; der Halt an STUDIO bleibt ein Halt des Laufs, `--alle --live` fährt ihn (integriereLiveWahl)
     if (!hier && !(buch && buch.schluessel === k && Array.isArray(buch.stationen))) {
         const S = INTEGRIERE.stationen, n = R.stationen.length; // prettier-ignore
-        if (n && n < S.length) integriereWeiter(R, S[n], false, "", "kein Lauf an einer Tür trägt den Schlüssel " + k + (buch ? " (das Buch trägt " + buch.schluessel + " vom " + String(buch.zeit || "").slice(0, 10) + ")" : "") + " — der Griff `werkbank entwurf integriere " + R.g + "` fährt die lebenden Stationen — " + zeileIn("scripts/lib/entwurf-buch.json", /"lauf": \{/)); // prettier-ignore
+        if (n && n < S.length) integriereWeiter(R, S[n], false, "", "kein Lauf an einer Tür trägt den Schlüssel " + k + (buch ? " (das Buch trägt " + buch.schluessel + " vom " + String(buch.zeit || "").slice(0, 10) + ")" : "") + " — der Griff `werkbank entwurf integriere " + R.g + "` fährt die lebenden Stationen — " + zeileIn(buchOrt(R.g), /"lauf": \{/)); // prettier-ignore
         return R;
     }
     if (!hier) m = buch;
@@ -4005,7 +4011,7 @@ if (require.main === module) {
     } else if (a[0] === "--heim") {
         // DER GRIFF (A128): das Heim jedes Entwurfs als Rechnung; --blind prüft sie an den Heimen, die schon stehen
         const t0 = Date.now();
-        // --fest schreibt jedes saubere Heim ins Buch der Entwürfe (scripts/lib/entwurf-buch.json), dort kippt es nicht mehr
+        // --fest schreibt jedes saubere Heim in das Blatt seines Entwurfs (scripts/lib/entwurf-buch/<g>.json), dort kippt es nicht mehr
         if (a.includes("--fest")) console.log("HEIM FEST: " + (heimFestigen().join("\n           ") || "nichts Neues — jedes saubere Heim steht im Buch"));
         console.log(heimTafel({ blind: a.includes("--blind") }) + " · " + (Date.now() - t0) + " ms");
     } else if (a[0] === "--alle" && !a.includes("--einbau")) {

@@ -1,0 +1,31 @@
+{
+    "heim": {
+        "kern": "koerper-core.js",
+        "studio": "worlds/koerperstudio",
+        "art": "gerechnet",
+        "wert": 0.1056,
+        "abstand": 1.2,
+        "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "391ce706e89405d7",
+        "saat": 7,
+        "welt": null,
+        "zeit": "2026-12-14T04:18:26.770Z",
+        "s": 63.7,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio koerperstudio neben artifacts/entwurf/groesse/bild.jpg: UMRISS 72 % gedeckt (Band ≥ 50 %) · ΔE00 10,1 · MASSE L/H 3,7 ↔ 3,27 · artifacts/werkbank/integriere-groesse/studio-werk.jpg (571 kB) · 63.4 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+            }
+        ]
+    }
+}

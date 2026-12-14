@@ -1,0 +1,10 @@
+{
+    "heim": {
+        "kern": "vehicle-core.js",
+        "studio": "worlds/garage",
+        "art": "steht",
+        "wert": 0,
+        "abstand": 0,
+        "zeit": "2026-12-14"
+    }
+}

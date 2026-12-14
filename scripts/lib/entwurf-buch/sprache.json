@@ -1,0 +1,10 @@
+{
+    "heim": {
+        "kern": "klang-core.js",
+        "studio": "worlds/klang",
+        "art": "gerechnet",
+        "wert": 0.1262,
+        "abstand": 2.45,
+        "zeit": "2026-12-14"
+    }
+}

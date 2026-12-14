@@ -1,0 +1,10 @@
+{
+    "heim": {
+        "kern": "wolken-core.js",
+        "studio": "worlds/wolken",
+        "art": "gerechnet",
+        "wert": 0.2033,
+        "abstand": 2.88,
+        "zeit": "2026-12-14"
+    }
+}

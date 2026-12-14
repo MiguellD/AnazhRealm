@@ -1,0 +1,31 @@
+{
+    "heim": {
+        "kern": "phyto-wald.js",
+        "studio": "worlds/fachwerk",
+        "art": "steht",
+        "wert": 0,
+        "abstand": 0,
+        "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "fb9c9310f01a036e",
+        "saat": 7,
+        "welt": null,
+        "zeit": "2026-12-14T04:09:38.046Z",
+        "s": 42.7,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/lebenslauf/bild.jpg: UMRISS 67 % gedeckt (Band ≥ 50 %) · ΔE00 50,4 · MASSE L/H 1,97 ↔ 2,28 · artifacts/werkbank/integriere-lebenslauf/studio-werk.jpg (452 kB) · 41.5 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+            }
+        ]
+    }
+}
