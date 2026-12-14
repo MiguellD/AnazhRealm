@@ -244,7 +244,8 @@
       "achsen": [
         "Epoche"
       ],
-      "quelle": "PARAMETER",
+      "faden": "jahrOrt",
+      "quelle": "PARAMETER „Stufe“",
       "aus": "Aufsauger"
     },
     "gattung": {
@@ -269,7 +270,7 @@
       "dwc": "occurrenceID",
       "welt": "stamm/feld-dsl.js:2304",
       "entwurf": [],
-      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.1014 `function rnd(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967`)"
+      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.1015 `function rnd(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967`)"
     },
     "Ort": {
       "zustand": "Lücke",
@@ -306,7 +307,7 @@
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2507",
+      "welt": "stamm/feld-dsl.js:2545",
       "entwurf": [],
       "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
       "massstab": {}
@@ -323,7 +324,7 @@
       "dwc": "eventTime",
       "welt": "worlds/huelle/huelle.js:3593",
       "entwurf": [],
-      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.1711 `function animate(){requestAnimationFrame(animate);const dt=Math.min(1/30,clock.getDelta()`)"
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.1712 `function animate(){requestAnimationFrame(animate);const dt=Math.min(1/30,clock.getDelta()`)"
     },
     "Nähe": {
       "zustand": "Lücke",

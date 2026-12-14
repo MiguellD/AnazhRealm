@@ -90,7 +90,7 @@
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2507",
+      "welt": "stamm/feld-dsl.js:2545",
       "entwurf": [],
       "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
       "massstab": {}

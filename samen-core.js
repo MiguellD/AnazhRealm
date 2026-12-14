@@ -796,17 +796,52 @@
     // Zahl der Szene): je Parameter EIN Faden auf einen Namen des Welt-Felds (Namen aus beweis/weltfeld.cjs), er gilt nur bei
     // gleicher Einheit. Megyesi, Nawrocki, Haskell 2005 (J Forensic Sci 50:618): Zerfall folgt den Grad-Tagen ADD = Σ T_Luft
     // (Basis 0 °C) — die Temperatur ist die Luft am Ort zur Stunde. Ohne Feld-Wert bleibt die Vorgabe der Szene stehen.
+    // Der AKT ist GESCHICHTE (die Felder, die der Stempel einmal liest, stamm/feld-dsl.js `_entwurfAkt`): saat, der Leib aus der
+    // Saat (`leibAusSaat`: alterJahre, masseKg), die Haardichte der Wärme am Akt, Korn und Krone des Orts.
     const FADEN = Object.freeze({
         temperatur: Object.freeze({ feld: "tLuftC", einheit: "°C", k: 1 }),
         feuchte: Object.freeze({ feld: "feuchte", einheit: "rel.", k: 1 }),
         tageszeit: Object.freeze({ feld: "stunde", einheit: "h", k: 24 }),
+        saat: Object.freeze({ feld: "saat", einheit: "", k: 1 }),
+        masse: Object.freeze({ feld: "masseKg", einheit: "kg", k: 1 }),
+        alterWochen: Object.freeze({ feld: "alterJahre", einheit: "Wochen", k: 52.1775 }),
+        haarDichte: Object.freeze({ feld: "haarDichte", einheit: "1/cm²", k: 1 }),
+        kornBoden: Object.freeze({ feld: "kornMm", einheit: "mm", k: 1 }),
+        kronenHoehe: Object.freeze({ feld: "kroneM", einheit: "m", k: 1 }),
+        // DIE EPOCHE AM ORT: das Jahr der nächsten Siedlung (ihr Plan-Jahr + Spanne, dieselbe Quelle, die Straßen alt macht)
+        // läuft über die Knoten-Jahre des Buchs (`r.achse`, steigend) zur Stufe i + t — der Aufzug des Jahres 1300 ist Tretrad
+        epoche: Object.freeze({ feld: "jahrOrt", einheit: "Stufe", achse: true }),
     });
+    // DER LEIB AUS DER SAAT (ZERFALL masse „Saat (Alter, Geschlecht)“, alterWochen „Jahreszeit (Frischzeit März–Mai) · Saat“): der
+    // Tote eines Bestands mit festem Jahres-Überleben S stirbt im Lebensjahr n = ⌊ln u / ln S⌋ (geometrisch; Toïgo et al. 2008,
+    // J Wildl Manage 72(7): Sus scrofa jährliche Sterblichkeit > 50 %, gleich über Alter und Geschlecht → S = 0,5), geboren im
+    // Frühling (Phase 0 der Welt-Uhr) — sein Alter ist n + Phase. M∞ liegt im Band der Kohorten (Douhard, Gamelon et al. 2021, Ecol
+    // Evol, Gompertz Châteauvillain: ♂ 70,41–158,89 kg, ♀ 48,54–80,56 kg); die Masse zur Zeit rechnet das EINE Wachstum der Welt
+    const LEIB_SAAT = Object.freeze({
+        wildschwein: Object.freeze({ S: 0.5, mInf: Object.freeze([[48.54, 80.56], [70.41, 158.89]]) }),
+    });
+    function saatMisch(s, k) {
+        let h = (s ^ Math.imul(k, 0x9e3779b1)) >>> 0;
+        h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    // leibAusSaat(gattung, saat, phase) → { alterJahre, mInf, maennlich } | null (Gattung ohne Band)
+    function leibAusSaat(gattung, saat, phase) {
+        const L = LEIB_SAAT[gattung];
+        if (!L || !Number.isFinite(saat) || !Number.isFinite(phase)) return null;
+        const s = saat >>> 0,
+            n = Math.floor(Math.log(1 - saatMisch(s, 1)) / Math.log(L.S)),
+            maennlich = saatMisch(s, 2) < 0.5,
+            b = L.mInf[maennlich ? 1 : 0];
+        return { alterJahre: n + (((phase % 1) + 1) % 1), mInf: b[0] + (b[1] - b[0]) * saatMisch(s, 3), maennlich };
+    }
     function fadenAm(r) {
         const f = r && FADEN[r.name];
         return f && f.einheit === r.einheit ? f : null;
     }
     function fadenWert(r, f, roh) {
-        const v = roh * f.k;
+        const v = f.achse ? (Array.isArray(r.achse) && r.achse.length && Number.isFinite(roh) ? zeitAchse(r.achse, roh) : NaN) : roh * f.k;
         const b = r.bereich;
         return b ? Math.min(b[1], Math.max(b[0], v)) : v;
     }
@@ -846,6 +881,19 @@
         if (fadenBruch(P[0], 22.1, 22.1)) riss.push("ein gehaltener Faden feuert");
         if (!fadenBruch(P[0], 22.1, 17) || !fadenBruch(P[0], NaN, 17)) riss.push("Szenen-Zahl oder Feld ohne Zahl schweigt");
         if (fadenAm({ name: "temperatur", einheit: "K" }) || entfalte(P, { tLuftC: 99 }, {}).p.temperatur !== 38) riss.push("Einheit oder Bereich");
+        // der Leib: im ersten Lebensjahr stirbt 1 − S = 0,5 ± 0,08 der Saaten, M∞ im Band des Geschlechts, Alter = n + Phase
+        let jung = 0;
+        for (let s = 1; s <= 512; s++) {
+            const l = leibAusSaat("wildschwein", s, 0.25),
+                b = LEIB_SAAT.wildschwein.mInf[l.maennlich ? 1 : 0];
+            if (l.alterJahre < 1) jung++;
+            if (l.mInf < b[0] || l.mInf > b[1] || ((l.alterJahre - 0.25) % 1) !== 0) riss.push("Leib der Saat " + s);
+        }
+        if (Math.abs(jung / 512 - 0.5) > 0.08 || leibAusSaat("einhorn", 1, 0) !== null) riss.push("Überleben " + jung + "/512 oder fremde Gattung");
+        // die Epoche: 1300 liegt nach dem Tretrad (1220) vor der Hydraulik (1846) → Stufe 1,x; 2000 nach 1996 → 6; ohne Achse kein Wert
+        const E = { name: "epoche", einheit: "Stufe", bereich: [0, 6], achse: [-25, 1220, 1846, 1853, 1880, 1903, 1996] };
+        const ep = (j) => entfalte([E], { jahrOrt: j }, {}).p.epoche;
+        if (Math.floor(ep(1300)) !== 1 || ep(2000) !== 6 || fadenBruch(E, 1300, ep(1300)) || !Number.isNaN(fadenWert({ name: "epoche" }, FADEN.epoche, 1300))) riss.push("die Epoche am Ort");
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Fäden — " + riss.join(" · "));
     }
 
@@ -869,6 +917,8 @@
         fadenAm: fadenAm,
         entfalte: entfalte,
         fadenBruch: fadenBruch,
+        LEIB_SAAT: LEIB_SAAT,
+        leibAusSaat: leibAusSaat,
         mulberry32: mulberry32,
         mulberrySchritt: mulberrySchritt,
         samenHash: samenHash,
