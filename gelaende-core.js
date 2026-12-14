@@ -10877,38 +10877,48 @@
         wurzel: Object.freeze({ fh: 7, fv: 1.6, breite: Object.freeze([0.002, 0.008]), licht: Object.freeze([0.45, 0.85]), hell: 0.55 }), // prettier-ignore
         saat: 0x51c7,
     });
-    // DIE KRUME DER FLÄCHE (A129): dieselbe Krume wie im Schnitt (`krume`, zwei Proben von `schnittRauschO` auf y = 0) liegt auf
-    // der Oberfläche des Ah als Albedo UND als Relief — die Kappe des Aggregats hebt sich um 0,32 · m0, die Scholle (Bruchkörper aus
-    // 4,2 Aggregaten) um 0,55 · m1 / 4,2 (Perfect & Kay 1995: Fragmentierung N(>d) ∝ d^−2,6, Aggregate 1–10 mm KA5 2005). Hell liegt
-    // oben: die Kappe trocknet, die Fuge hält den dunklen Humus. Was der Pixel nicht trägt, ist sein Mittel (sicht, wie im Schnitt).
-    // R = [r0, r1]; pxM = Meter je Pixel. → { faktor (Albedo relativ, Mittel 1), hoehe (m, Mittel 0) }
-    // Die HÖHLUNG (Entwurf zerfall, baueBoden): die Fuge zwischen den Krümeln sieht weniger Himmel — 0,72 + 160 · 1,2 · Höhe,
-    // geklemmt 0,22 … 1, geteilt durch ihr Mittel: die Albedo der Erde (Post 2000, `grundHaelt`) bleibt im Mittel, die Fuge dunkelt.
-    // Der KLUMPEN (Allmaras 1966, RUSLE2: die Zufalls-Rauheit RR der Fläche trägt Klumpen 2–100 mm, die gesetzte, unbearbeitete
-    // Erde RR ≈ 6 mm): eine dritte Zelle m 60 mm, Kuppe 0,15 · m (Radius 0,62 der Zelle: die Klumpen stehen rund, die Lücke liegt tief), Fuge 0,05 · m — die Höhe der drei Stufen streut ≈ 3 mm.
-    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.72, 192, 0.22]), klumpen: Object.freeze([0.06, 0.15, 0.05]) }); // prettier-ignore
+    // DIE KRUME DER FLÄCHE (A129): der Boden des Entwurfs zerfall (`bodenHoehe`, `baueBoden`, `baueKruemel`) zieht 1:1 um —
+    // dieselben Konstanten, dieselbe Reihenfolge: die Welle (fbm 0,007 m bei 5/m, 0,0022 m bei 24/m), das AGGREGAT (Zelle g =
+    // `KRUME_KORN`, Kappe 0,2 g √(1 − (F1/0,66)²), Riss 0,14 g e^(−(F2−F1)/0,05)), die SCHOLLEN (`KRUME_SCHOLLE`: ein Haufen statt des Netzes 4,2 g, 0,55 g (1 − (F1/0,8)²)^0,7,
+    // Riss 0,35 g e^(−(F2−F1)/0,04)), das FEINE (Zelle 0,34 g, 0,34 · 0,3 g √(1 − (F1/0,7)²)) und darauf die KRÜMEL (halb
+    // eingebettete Ellipsoide, Durchmesser nach dem Potenzgesetz der Fragmentierung N(>d) ∝ d^−D, Perfect & Kay 1995: D 2,5–2,9;
+    // 1,8 mm … 2,6 g, Deckung 20 %, runder Rand wie die Scholle; je Krümel ein Ton, 0,6 % Mineralkörner — bild.jpg: ≈ 10 helle Körner je 24 × 24 cm). Krümelgefüge humoser Oberboden: Aggregate 1–10 mm
+    // (KA5, AG Boden 2005). Was der Pixel nicht trägt, ist sein Mittel (sicht, wie im Schnitt). R = [r0, r1]; pxM = Meter je Pixel.
+    // → { faktor (Albedo relativ, Mittel 1/RAU), hoehe (m, Mittel 0) }
+    // Die HÖHLUNG (baueBoden `aoBoden`): klemm(0,72 + 160 · cav, 0,22, 1), cav ≈ 1,2 · (Höhe − Mittel der Umgebung bis 2 cm) — die
+    // Welle zählt nicht, sie ist breiter als das Umfeld; geteilt durch ihr Mittel: die Albedo der Erde (Post 2000) bleibt im Mittel.
+    const KRUME_KORN = 0.005;
+    // das Netz, auf dem der Entwurf den Boden rechnet (baueBoden: 1000 Teilungen auf 1 m, zur Mitte 0,4-fach verdichtet — 0,8 …
+    // 1,9 mm je Masche): was schmaler ist, trägt der Boden der Referenz nicht
+    const KRUME_GLATT = 0.0015;
+    // der Hub des Aggregats am Bild des Entwurfs (bild.jpg, 0,6 mm je Pixel): es ist die Haut der Schollen, kein eigenes Netz
+    const KRUME_HUB = 0.2 * KRUME_KORN;
+    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.72, 192, 0.22]) });
+    // die Krümel des Entwurfs: dmin 1,8 mm, dmax 2,6 g, Deckung 20 %; D = 8/3 (im Band 2,5–2,9: d = dmin · y^(−3/8) zieht
+    // sich aus Wurzeln, das Rechenwerk kennt keine Potenz); die Zelle dmax/2 trägt höchstens einen Krümel mit der Wahrscheinlichkeit p
+    const KRUME_KRUEMEL = (() => {
+        const [dmin, dmax, D, deck] = [0.0018, KRUME_KORN * 2.6, 8 / 3, 0.2];
+        const md2 = (((D / (D - 2)) * dmin ** D * (dmin ** (2 - D) - dmax ** (2 - D))) / (1 - (dmin / dmax) ** D)); // E[d²]
+        const zelle = dmax * 0.6; // der größte Krümel (Halbachse 0,6 d) reicht nie über die Nachbarzelle: keine Kante im Gitter
+        return Object.freeze({ dmin, dmax, D, zelle, p: Math.min(1, (deck * zelle * zelle) / ((md2 * Math.PI) / 4)), rest: (dmin / dmax) ** D, mineral: 0.006, sx: [0.4, 0.2], sy: [0.3, 0.18], c: [-0.25, 0.55], rund: true }); // prettier-ignore
+    })();
+    // DIE SCHOLLEN (bild.jpg: ein Haufen runder Klumpen 1 … 3 cm, keine Zelle, kein Netz): dasselbe Gesetz wie die Krümel eine
+    // Stufe gröber — Durchmesser nach Perfect & Kay 1995 (D = 8/3) von 1 bis 3 cm, jede Zelle trägt eine (Deckung ≈ 64 %, der Rest
+    // ist Welle und Aggregat), halb eingebettet; der Rand rundet über das Netz (glatt statt √): kein Steilrand, den die Normale
+    // aus der Ableitung des Schirms als Strich zeichnet
+    const KRUME_SCHOLLE = (() => {
+        const [dmin, dmax, D] = [0.01, 0.03, 8 / 3];
+        return Object.freeze({ dmin, dmax, D, zelle: dmax * 0.6, p: 1, rest: (dmin / dmax) ** D, mineral: 0, sx: [0.5, 0.1], sy: [0.28, 0.14], c: [-0.3, 0.5], rund: true }); // prettier-ignore
+    })();
     // Cierniewski 2008: Albedo der glatten Erde = 1,3 × der rauen bei Sonnen-Zenit 0–60° (1,15 bei 85°) — die Fläche, die die Krume trägt, teilt durch sie
     const KRUME_RAU = 1.3;
-    // die Lücke zwischen Krümeln sieht ein Viertel des Himmels der Kuppe (Höhlung einer Pore Ø ≈ Tiefe, Sichtfaktor ≈ 0,25)
-    const KRUME_LUECKE = 0.75;
-    // Die GESTALT ist die Zelle (Entwurf zerfall, bodenHoehe): das Aggregat (Zelle m0) eine kugelige Kappe 0,32 · m0 mit dem Riss
-    // F2 − F1 dazwischen (0,14 · m0), die Scholle (Zelle m1 = 4,2 Aggregate) ein Bruchkörper 0,55 · m1 / 4,2 mit Riss 0,35 · m1 / 4,2,
-    // der Klumpen (KRUME_RELIEF.klumpen); je Stufe um ihr Mittel (gezogen, `krumeMittel`), damit der Pixel, der sie nicht trägt, das
-    // Mittel trägt.
-    // die Kappe q · (2 − q), q = 1 − (d/r)²: rund oben, am Rand endlich steil — die Halbkugel (√q) stand am Rand senkrecht, ihre
-    // Normale zog jede Zelle mit einem schwarzen Strich nach (Nahbild 14.12.: Fliesen statt Krümel)
-    function krumeKappeO(o, d, r) {
-        const q = o.fest(o.max(0, o.sub(1, o.mul(o.div(d, r), o.div(d, r)))));
-        return o.mul(q, o.sub(2, q));
-    }
-    // → [F1, F2, Kuppe]: die Kuppe ist das Höchste der Krümel der neun Zellen, jeder mit SEINEM Radius r0 … r1 (je Zelle gezogen,
-    // Fragmentierung Perfect & Kay 1995) — stetig über jede Zellgrenze, die Lücke zwischen den Krümeln liegt tief
-    function krumeZelleO(o, x, z, m, sh, r0, r1) {
+    // Worley F1/F2 der Zelle m (der Entwurf `zellen2`): neun Nachbarn, der Kern je Zelle gestreut
+    function krumeZelleO(o, x, z, m, sh) {
         const u = o.fest(o.div(x, m)),
             w = o.fest(o.div(z, m));
         const iu = o.fest(o.floor(u)),
             iw = o.fest(o.floor(w));
-        const [f1, f2, kuppe] = o.falte(9, [9, 9, 0, 0], (q, zs) => {
+        const [f1, f2] = o.falte(9, [9, 9, 0, 0], (q, zs) => {
             const qa = o.floor(o.div(q, 3));
             const ci = o.fest(o.add(iu, o.sub(qa, 1))),
                 ck = o.fest(o.add(iw, o.sub(o.sub(q, o.mul(3, qa)), 1)));
@@ -10916,50 +10926,109 @@
             const dw = o.sub(o.add(ck, o.zufall((sh ^ 0x11) >>> 0, ci, ck, 0)), w);
             const d = o.fest(o.sqrt(o.add(o.mul(du, du), o.mul(dw, dw))));
             const c = o.fest(o.step(d, zs[0]));
-            const r = o.add(r0, o.mul(r1 - r0, o.zufall((sh ^ 0x23) >>> 0, ci, ck, 0)));
-            return [o.min(zs[0], d), o.wahl(c, zs[0], o.min(zs[1], d)), o.max(zs[2], krumeKappeO(o, d, r)), zs[3]];
+            return [o.min(zs[0], d), o.wahl(c, zs[0], o.min(zs[1], d)), 0, 0];
         });
-        return [f1, f2, kuppe];
+        return [f1, f2];
+    }
+    // DIE KRÜMEL (baueKruemel): je Zelle mit p ein Krümel, Durchmesser dd aus dem Potenzgesetz, Halbachsen sx = dd (0,4 … 0,6),
+    // sy = dd (0,3 … 0,48), die Mitte sy (−0,25 … 0,3) über dem Boden; seine Höhe über dem Boden max(0, c + sy √(1 − (r/sx)²)),
+    // das Höchste der neun Zellen. → [Höhe, Ton (0 … 1, die Mineralkörner 1)]
+    function krumeKruemelO(o, x, z, sh, K = KRUME_KRUEMEL) {
+        const m = K.zelle;
+        const u = o.fest(o.div(x, m)),
+            w = o.fest(o.div(z, m));
+        const iu = o.fest(o.floor(u)),
+            iw = o.fest(o.floor(w));
+        const wurzel8 = (v) => {
+            const s = o.sqrt(o.sqrt(v));
+            return o.mul(s, o.sqrt(s)); // v^(3/8)
+        };
+        const [kh, kt] = o.falte(9, [0, 0, 0, 0], (q, zs) => {
+            const qa = o.floor(o.div(q, 3));
+            const ci = o.fest(o.add(iu, o.sub(qa, 1))),
+                ck = o.fest(o.add(iw, o.sub(o.sub(q, o.mul(3, qa)), 1)));
+            const zf = (k) => o.zufall((sh ^ k) >>> 0, ci, ck, 0);
+            const du = o.mul(o.sub(o.add(ci, zf(0x01)), u), m);
+            const dw = o.mul(o.sub(o.add(ck, zf(0x02)), w), m);
+            const r = o.sqrt(o.add(o.mul(du, du), o.mul(dw, dw)));
+            const dd = o.fest(o.div(K.dmin, wurzel8(o.sub(1, o.mul(zf(0x03), 1 - K.rest)))));
+            const sx = o.fest(o.mul(dd, o.add(K.sx[0], o.mul(K.sx[1], zf(0x04)))));
+            const sy = o.fest(o.mul(dd, o.add(K.sy[0], o.mul(K.sy[1], zf(0x05)))));
+            const q1 = o.sub(1, o.mul(o.div(r, sx), o.div(r, sx)));
+            const e = K.rund ? o.glatt(o.div(-2 * KRUME_GLATT, sx), 1, q1) : o.sqrt(o.max(0, q1));
+            const da = K.p < 1 ? o.step(zf(0x06), K.p) : 1; // die Zelle trägt einen Krümel
+            const h = o.fest(o.mul(da, o.max(0, K.rund ? o.mul(o.mul(sy, o.add(1 + K.c[0], o.mul(K.c[1], zf(0x07)))), e) : o.mul(sy, o.add(o.add(K.c[0], o.mul(K.c[1], zf(0x07))), o.wahl(o.step(1e-6, e), e, -9)))))); // prettier-ignore
+            const ton = o.wahl(o.step(zf(0x08), K.mineral), 1, zf(0x09));
+            const c = o.fest(o.step(zs[0], h));
+            return [o.max(zs[0], h), o.wahl(c, ton, zs[1]), 0, 0];
+        });
+        return [kh, kt];
     }
     function krumeGestaltO(o, x, z) {
-        const [m0, m1] = SCHNITT_KORN.krume.m;
-        const KL = KRUME_RELIEF.klumpen;
+        const g = KRUME_KORN;
         const sh = (FELS_SAAT ^ SCHNITT_KORN.saat ^ 0xa129) >>> 0;
-        const riss = (a, b, w) => o.sub(1, o.glatt(0, 3 * w, o.sub(b, a))); // ≈ exp(−(F2 − F1)/w)
-        // der Krümel füllt seine Zelle nicht (Radius 0,4 … 0,8): zwischen den Krümeln liegt die Lücke tief und dunkel (die vierte
-        // Zahl, die Kuppe des Krümels 0 … 1, trägt ihre Höhlung), statt dass jede Zellgrenze eine Fuge zieht
-        const [, , ak] = krumeZelleO(o, x, z, m0, sh, 0.4, 0.8);
-        const [b1, b2, bk] = krumeZelleO(o, x, z, m1, (sh ^ 0x37) >>> 0, 0.55, 0.85);
-        const [c1, c2, ck] = krumeZelleO(o, x, z, KL[0], (sh ^ 0x5b) >>> 0, 0.55, 0.85);
-        const g1 = m1 / 4.2;
+        // das Netz des Entwurfs trägt nichts unter KRUME_GLATT: der Riss (≈ exp(−(F2 − F1)/w)) wird so breit wie das Netz und
+        // um seine Fläche flacher, der Rand der Kappe rundet über dieselbe Breite (das glatte Maximum, Quílez 2013) — kein Knick,
+        // den die Normale aus der Ableitung des Schirms als Naht zeichnet
+        // der Riss e^(−(F2 − F1)/w) trägt die Fläche w; über das Netz (F2 − F1 ≈ 2 × Abstand zur Kante: s = 2 GLATT/m) verteilt
+        // bleibt seine Fläche, die Tiefe fällt auf 2w/s — der Riss des Aggregats 0,14 g → 0,023 g, wie der Entwurf ihn zeigt
+        const riss = (a, b, w, m, kehle = 0) => {
+            const s = Math.max(3 * w, (2 * KRUME_GLATT) / m, kehle);
+            return o.mul(Math.min(1, (2 * w) / s), o.sub(1, o.glatt(0, s, o.sub(b, a))));
+        };
+        // die Kappe √(1 − (F1/r)²) über das Netz gemittelt ist ein runder Buckel ohne Knick: glatt (C¹) vom Rand des Netzes bis zur Mitte
+        // — und wo zwei Buckel sich an der Kante der Zelle treffen (F2 = F1), knickt die Fläche: das Netz rundet die Kehle über
+        // dieselbe Breite (glatt(F2 − F1) ist an der Kante C¹), sonst zeichnet die Normale jede Zelle als Linie
+        const kappe = (f, f2, r, m, kehle = 0) => o.mul(o.glatt(-(2 * KRUME_GLATT) / m / r, 1, o.sub(1, o.mul(o.div(f, r), o.div(f, r)))), o.glatt(0, Math.max((2 * KRUME_GLATT) / m, kehle), o.sub(f2, f))); // prettier-ignore
+        const fbm = (s, k) => {
+            let h = 0;
+            for (let i = 0, a = 0.5, f = 1; i < 3; i++, a *= 0.5, f *= 2.07) h = o.add(h, o.mul(a, o.rausch(o.add(o.mul(x, s * f), 7.1 * (i + k)), 0.3 + 3.3 * k, o.add(o.mul(z, s * f), 3.7 * (i + k))))); // prettier-ignore
+            return h;
+        };
+        const [a1, a2] = krumeZelleO(o, x, z, g, sh);
+
+        // das Feine (Zelle 0,34 g) liegt unter dem Netz: es trägt dort sein Mittel, die Zelle rechnet nur, wo es sichtbar ist
+        const feinSicht = Math.min(1, Math.max(0, ((g * 0.34) / KRUME_GLATT - 1.5) / 2.5));
+        const fein = feinSicht > 0 ? o.mul(0.34 * 0.3 * g * feinSicht, kappe(...krumeZelleO(o, x, z, g * 0.34, (sh ^ 0x23) >>> 0), 0.7, g * 0.34)) : 0; // prettier-ignore
+        const [sh3] = krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE);
+        const [kh, kt] = krumeKruemelO(o, x, z, (sh ^ 0x5b) >>> 0);
         return [
-            o.mul(0.32 * m0, ak),
-            o.sub(o.mul(0.55 * g1, bk), o.mul(0.35 * g1, riss(b1, b2, 0.1))),
-            o.sub(o.mul(KL[1] * KL[0], ck), o.mul(KL[2] * KL[0], riss(c1, c2, 0.2))),
-            ak,
+            o.mul(0.007, fbm(5, 0)),
+            o.mul(0.0022, fbm(24, 1)),
+            o.sub(o.mul(KRUME_HUB, kappe(a1, a2, 0.66, g)), o.mul(0.14 * g, riss(a1, a2, 0.05, g))),
+            sh3,
+            fein,
+            kh,
+            kt,
         ];
+    }
+    // die Sicht je Stufe (das Mittel, das der Pixel trägt, wenn er sie nicht trägt): Welle, Welle, Aggregat, Scholle, Feines, Krümel
+    const KRUME_STUFE_M = Object.freeze([0.2, 0.04, KRUME_KORN, 0.02, KRUME_KORN * 0.34, KRUME_KORN]);
+    // der rohe Faktor nah: die Höhlung des Bodens, auf dem Krümel sein Ton (bodenFarbe feinTon · 0,25 auf 0,8 · 1,08, das
+    // Mineralkorn 0,24/0,21/0,18 gegen den Humus 0,052/0,042/0,035 · 0,8) — der Krümel liegt frei, seine Höhlung ist 1
+    function krumeRohO(o, hl, kh, kt) {
+        const H = KRUME_RELIEF.hoehlung;
+        const boden = o.min(1, o.max(H[2], o.add(H[0], o.mul(H[1], hl))));
+        const ton = o.wahl(o.step(0.995, kt), 5.8, o.mul(1.08, o.add(1, o.mul(0.31, o.sub(kt, 0.5)))));
+        const auf = o.glatt(0, 0.0003, kh);
+        return o.add(boden, o.mul(auf, o.sub(ton, boden)));
     }
     let _krumeMittelMemo = null;
     function krumeMittel() {
         if (_krumeMittelMemo !== null) return _krumeMittelMemo;
-        const [a1, a2, H] = [0.6180339887498949, 0.7548776662466927, KRUME_RELIEF.hoehlung];
-        const P = Array.from({ length: 4096 }, (_, i) => [((i * a1) % 1) * 3, ((i * a2) % 1) * 3]);
-        const G = P.map(([x, z]) => krumeGestaltO(ZAHL, x, z));
-        const mu = [0, 1, 2].map((k) => G.reduce((s, g) => s + g[k], 0) / G.length);
-        let s = 0;
-        let l = 0;
-        for (const g of G) {
-            s += Math.min(1, Math.max(H[2], H[0] + H[1] * (g[0] - mu[0] + g[1] - mu[1] + g[2] - mu[2])));
-            l += 1 - KRUME_LUECKE * (1 - g[3]) * (1 - g[3]);
-        }
-        const [hm, lm] = [s / G.length, l / G.length];
-        // das wahre Mittel des Faktors nah (Höhlung und Lücke hängen beide an der Kuppe, das Mittel des Produkts ≠ Produkt der Mittel)
-        let f = 0;
-        for (const g of G) {
-            const h = Math.min(1, Math.max(H[2], H[0] + H[1] * (g[0] - mu[0] + g[1] - mu[1] + g[2] - mu[2])));
-            f += (h / (KRUME_RAU * hm)) * ((1 - KRUME_LUECKE * (1 - g[3]) * (1 - g[3])) / lm);
-        }
-        return (_krumeMittelMemo = Object.freeze({ mu: Object.freeze(mu), hoehlung: hm, luecke: lm, faktor: f / G.length }));
+        const [a1, a2] = [0.6180339887498949, 0.7548776662466927];
+        const probe = (x0, z0) => {
+            const G = Array.from({ length: 4096 }, (_, i) => krumeGestaltO(ZAHL, x0 + ((i * a1) % 1) * 3, z0 + ((i * a2) % 1) * 3)); // prettier-ignore
+            const mu = [0, 1, 2, 3, 4, 5].map((k) => G.reduce((s, g) => s + g[k], 0) / G.length);
+            return { G, mu };
+        };
+        const rohVon = (G, mu) => G.reduce((s, g) => s + krumeRohO(ZAHL, g[2] - mu[2] + g[3] - mu[3] + g[4] - mu[4], g[5], g[6]), 0) / G.length; // prettier-ignore
+        const A = probe(0, 0);
+        const roh = rohVon(A.G, A.mu);
+        // die Gegenprobe an einem fernen Ort: der nahe Faktor der Fläche dort (roh / (RAU · roh des Gedächtnisses)) — ein Gedächtnis,
+        // das nur am Ort seiner Probe stimmt, reißt hier
+        const B = probe(173.3, -291.7);
+        return (_krumeMittelMemo = Object.freeze({ mu: Object.freeze(A.mu), roh, faktor: rohVon(B.G, A.mu) / (KRUME_RAU * roh) })); // prettier-ignore
     }
     // DER NERV DER KRUME (A129): die raue Erde trägt im Mittel 1/1,3 … 1/1,15 der Albedo der glatten Probe (Cierniewski 2008,
     // Sonnen-Zenit 0–60° … 85°) — O(1) auf dem Gedächtnis `krumeMittel`, das die Fläche ohnehin rechnet; null oder { wert, schwelle }
@@ -10979,21 +11048,19 @@
         const K = SCHNITT_KORN.krume;
         const H = KRUME_RELIEF.hoehlung;
         const M = krumeMittel();
-        const v0 = o.fest(o.glatt(1.5, 4, o.div(K.m[0], pxM)));
-        const v1 = o.fest(o.glatt(1.5, 4, o.div(K.m[1], pxM)));
-        const s0 = o.fest(o.mul(v0, R[0]));
-        const v2 = o.fest(o.glatt(1.5, 4, o.div(KRUME_RELIEF.klumpen[0], pxM)));
-        const s1 = o.fest(o.mul(v1, R[1]));
-        const [h0, h1, h2, ak] = krumeGestaltO(o, x, z);
-        // die LÜCKE zwischen den Krümeln: 1 − L · (1 − Kuppe)², um ihr Mittel, getragen, soweit der Pixel den Krümel trägt (v0)
-        const ka = o.sub(1, ak);
-        const luecke = o.add(1, o.mul(v0, o.sub(o.div(o.sub(1, o.mul(KRUME_LUECKE, o.mul(ka, ka))), M.luecke), 1)));
-        const hoehe = o.fest(o.add(o.add(o.mul(v0, o.sub(h0, M.mu[0])), o.mul(v1, o.sub(h1, M.mu[1]))), o.mul(v2, o.sub(h2, M.mu[2])))); // prettier-ignore
-        const m = M.hoehlung;
-        // das Mittel der Höhlung wandert mit der Sicht des Klumpens: fern trägt der Pixel H[0], nah das gezogene Mittel
-        // die raue Erde trägt die Albedo der glatten Probe (Post 2000 maß gesiebt, geglättet) geteilt durch RAU (Cierniewski 2008)
-        const hoehlung = o.div(o.min(1, o.max(H[2], o.add(H[0], o.mul(H[1], hoehe)))), o.mul(KRUME_RAU, o.add(H[0], o.mul(m - H[0], v2)))); // prettier-ignore
-        const faktor = o.mul(o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), hoehlung), luecke);
+        const sicht = (m) => o.fest(o.glatt(1.5, 4, o.div(m, pxM)));
+        const s0 = o.mul(sicht(K.m[0]), R[0]);
+        const s1 = o.mul(sicht(K.m[1]), R[1]);
+        const v = KRUME_STUFE_M.map(sicht);
+        const G = krumeGestaltO(o, x, z);
+        const d = (k) => o.mul(v[k], o.sub(G[k], M.mu[k]));
+        // die Höhlung sieht das Umfeld bis 2 cm: Aggregat, Scholle, Feines; die Welle hebt die Fläche, sie höhlt nicht
+        const hl = o.fest(o.add(o.add(d(2), d(3)), d(4)));
+        const hoehe = o.fest(o.add(o.add(o.add(d(0), d(1)), hl), o.mul(v[5], G[5])));
+        // fern trägt der Pixel H[0] (die Höhe im Mittel), nah das gezogene Mittel des rohen Faktors
+        const roh = krumeRohO(o, hl, o.mul(v[5], G[5]), G[6]);
+        const nenn = o.mul(KRUME_RAU, o.add(H[0], o.mul(M.roh - H[0], v[2])));
+        const faktor = o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), o.div(roh, nenn));
         return { faktor, hoehe };
     }
     function schnittSteinO(o, x, y, z) {

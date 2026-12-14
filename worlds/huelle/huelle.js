@@ -4698,6 +4698,20 @@
     const GRUND_REGLER = ["waerme", "regen", "feuchte", "bewuchs"];
     const FLIESE = [0.32, 0.225, 0.14];
     const GRUND_BAND_ERDE = [0.069 * 2 - 0.114, 0.069 * 8 - 0.114];
+    // DER HUMUS DES GRUNDS (A129): unter der Krume liegt der Ah — sein Humus färbt neutral, nicht nur dunkel (FAO, Guidelines for
+    // Soil Description 2006: der mollic Ah feucht Chroma ≤ 3, die Schwarzerde 10YR 2/1; Munsell-Chroma 1 ≈ C*ab 5). Die Erde der
+    // Palette (`dirt` 0x5c4a33) trägt C*ab ≈ 16 bei h ≈ 77° (2,5Y, oliv): der Grund behält ihre Helligkeit L*, sein Chroma fällt auf
+    // GRUND_AH_CHROMA, sein Ton auf 10YR (Munsell 10YR 2/2 = #3d2a1c, h_ab ≈ 62°). Lab aus linearem sRGB (D65, CIE 1976).
+    const GRUND_AH_CHROMA = 5;
+    const GRUND_AH_TON = (62 * Math.PI) / 180;
+    function grundHumus(c) {
+        const Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const fy = Y > 216 / 24389 ? Math.cbrt(Y) : (Y * 24389) / 27 / 116 + 16 / 116;
+        const fi = (f) => (f ** 3 > 216 / 24389 ? f ** 3 : ((116 * f - 16) * 27) / 24389);
+        const X = 0.95047 * fi(fy + (GRUND_AH_CHROMA * Math.cos(GRUND_AH_TON)) / 500);
+        const Z = 1.08883 * fi(fy - (GRUND_AH_CHROMA * Math.sin(GRUND_AH_TON)) / 200);
+        return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z];
+    }
     function grundDerWahl(wahl, A, R) {
         R = R || {};
         if (wahl === "matrix") return { farbe: [0.18, 0.18, 0.18], raster: 1 };
@@ -4711,7 +4725,8 @@
         const P = GK.ortErde(A.BODEN_FARBE, { ort: { klimaHeute: K } });
         const klemm = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
         const [nass, wuchs] = [1 - 0.5 * klemm(R.feuchte), klemm(R.bewuchs)];
-        return { farbe: [0, 1, 2].map((i) => (P.dirt[i] + (P.mead[i] - P.dirt[i]) * wuchs) * nass), raster: 0 };
+        const ah = grundHumus(P.dirt);
+        return { farbe: [0, 1, 2].map((i) => (ah[i] + (P.mead[i] - ah[i]) * wuchs) * nass), raster: 0 };
     }
     // DER NERV DES GRUNDS: die Erde (REAL) liegt im Band nach Post 2000, und das Netz trägt dieselbe Albedo wie der Rückstrahl
     // (`B.welt.boden`) — O(1) auf Werten, die die Bühne ohnehin setzt; null, solange er hält, sonst der Satz des Bruchs
