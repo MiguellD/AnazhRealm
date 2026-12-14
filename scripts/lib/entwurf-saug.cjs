@@ -2879,7 +2879,7 @@ function einbauAlle() {
 // bleiben offen. Die drei festen Stationen (Einbau · Bühne · Rezept) liest `integriereFest` aus dem Baum, die drei lebenden (Studio ·
 // gesetzt · Welt) reicht der Griff der Werkbank an der stehenden Welt nach (`entwurf integriere`, scripts/werkbank.cjs).
 // Band: Forsgren, Humble, Kim 2021 (Accelerate State of DevOps) — Elite: lead time for changes < 1 h; das Soll hier 5 min je Entwurf
-const INTEGRIERE = Object.freeze({ stationen: Object.freeze(["EINBAU", "BÜHNE", "REZEPT", "STUDIO", "GESETZT", "WELT"]), minuten: 5, tafelS: 60, bauerS: 20 }); // prettier-ignore
+const INTEGRIERE = Object.freeze({ stationen: Object.freeze(["EINBAU", "BÜHNE", "REZEPT", "STUDIO", "GESETZT", "WELT"]), minuten: 5, tafelS: 60, bauerS: 20, fuellt: 0.4, fuelltMin: 0.05, uhr: 12 }); // prettier-ignore
 const ORT_WORT = /[\w./-]+\.\w+:\d+/; // Datei:Zeile — ohne sie ist ein HALT kein Grund, nur ein Wort
 // die Zeile, an der eine Datei des Baums ein Muster trägt (gelesen, nie aus dem Kopf): `<datei>:<n>`, ohne Treffer Zeile 1
 function zeileIn(rel, muster) {
@@ -2901,6 +2901,24 @@ function integriereWeiter(R, name, traegt, zahl, grund) {
     if (!traegt) R.haelt = name;
     if (ohneOrt) R.nerv = "NERV integriereHaltOhneOrt: " + R.g + " hält an " + name + " ohne Datei:Zeile („" + String(grund || "").slice(0, 80) + "“) · Schwelle 1 Adresse je HALT · Täter scripts/lib/entwurf-saug.cjs integriereWeiter"; // prettier-ignore
     return R;
+}
+// (platz3, A128) DER ORT AUS DER LÄNGE — eine Funktion, kein Wurf: wie weit vor dem Auge ein Werk der Länge L steht, damit es `fuellt`
+// der Bildhöhe füllt: D = L / (2 · tan(fov/2) · fuellt) vom Auge (Höhe h über dem Fuß), am Boden ab = √(D² − h²) in den Grenzen des
+// Worts `at_player_forward` (1 … 50 m). Der frühere feste Abstand 6 m stellte zerfall (L 0,27 m) auf 2,0 % der Bildbreite.
+// Band: Johnson 1958 (Image Intensifier Symposium) — Identifizieren ab 6,4 Linienpaaren ≈ 13 px über das Maß; die Station hält unter fuelltMin
+function integriereOrt(L, fov, augeH, fuellt = INTEGRIERE.fuellt) {
+    const t = 2 * Math.tan(((fov > 0 ? fov : 60) * Math.PI) / 360), h = augeH > 0 ? augeH : 1.6; // prettier-ignore
+    const D = L > 0 ? L / (t * fuellt) : 6;
+    const abstand = Math.max(1, Math.min(50, Math.sqrt(Math.max(0, D * D - h * h))));
+    return { abstand: +abstand.toFixed(2), fuellt: L > 0 ? +(L / (t * Math.hypot(abstand, h))).toFixed(3) : 0 };
+}
+// DER BLICK AUF DAS WERK: Gier und Nick vom Auge zur Mitte des Werks (vorn = (sin g · cos n, sin n, cos g · cos n) — dieselbe EINE
+// Vorwärts-Richtung wie `_blickVorn`, stamm/koerper-bewegung.js), dazu der Abstand vom Auge und der Anteil der Bildhöhe, den L dort füllt
+function integriereZiel(auge, werk, L, fov) {
+    const dx = werk[0] - auge[0], dy = werk[1] + (L > 0 ? L * 0.25 : 0) - auge[1], dz = werk[2] - auge[2]; // prettier-ignore
+    const ab = Math.hypot(dx, dy, dz);
+    const fuellt = L > 0 && ab > 0 ? L / (2 * ab * Math.tan(((fov > 0 ? fov : 60) * Math.PI) / 360)) : 0;
+    return { gier: +Math.atan2(dx, dz).toFixed(3), nick: +Math.atan2(dy, Math.hypot(dx, dz)).toFixed(3), ab: +ab.toFixed(2), fuellt: +fuellt.toFixed(3) };
 }
 // die drei festen Stationen aus dem Baum: der Einbau (zahlengleich), die Bühnen-Datei, die Zeile ENTWURF.<g> im Kern, aus der die
 // Brücke das Rezept entwurf_<g> baut. `trocken` schreibt nichts (die Tafel der 18); Kern und Studio rechnet heimVon, ohne Heim hält EINBAU
@@ -3309,6 +3327,10 @@ function selbsttest() {
     const ankerL = [ankerA, ankerB, ankerC, "(function () {\n    const a = 1;\n})();\n"].map((w) => einbauLegen(w, "PROBE", ankerBlk));
     const ankerOk = ankerL.slice(0, 3).map((L) => L.art === "neu" && !L.fehler && L.text.indexOf("PROBE-ENDE") < L.text.search(/\/\/ der Export|const api = /) && /\{\n[ \t]+PROBE: PROBE,\n[ \t]+a,\n/.test(L.text) && einbauLegen(L.text, "PROBE", ankerBlk).art === "gleich"); // prettier-ignore
     pruef("Anker: ohne Object.assign(N) trägt das Export-Literal des Kerns den Block davor und den Namen darin (Literal, Object.freeze, Alias api), zweiter Lauf gleich, ohne Export fehlt der Anker", ankerOk.every(Boolean) && /^ {4}PROBE: PROBE,$/m.test(ankerL[2].text) && /weder .Object\.assign/.test(ankerL[3].fehler || ""), ankerOk.join() + " · " + (ankerL[3].fehler || "still").slice(0, 40)); // prettier-ignore
+    // (A128) der Ort aus der Länge: ein kleines Werk steht am nächsten Fleck des Worts (1 m), ein großes so weit, dass es 40 % der Bildhöhe
+    // füllt; der Blick zielt hinab auf das Werk am Fuß und geradeaus auf ein fernes
+    const ortK = integriereOrt(0.27, 60, 1.6), ortG = integriereOrt(20, 60, 1.6), zielK = integriereZiel([0, 1.6, 0], [0, 0, 1], 0, 60), zielS = integriereZiel([0, 1.6, 0], [3, 1.6, 0], 0, 60); // prettier-ignore
+    pruef("Ort: L 0,27 m steht bei 1 m, L 20 m füllt 40 % der Bildhöhe; der Blick auf ein Werk am Fuß nickt hinab, auf eines rechts giert er π/2", ortK.abstand === 1 && ortG.abstand > 40 && ortG.abstand < 50 && Math.abs(ortG.fuellt - 0.4) < 0.005 && Math.abs(zielK.nick + 1.012) < 0.002 && zielK.gier === 0 && Math.abs(zielS.gier - 1.571) < 0.002 && zielS.nick === 0, [ortK.abstand, ortG.abstand, ortG.fuellt, zielK.nick, zielS.gier].join()); // prettier-ignore
     // (A119) die Kette: sechs tragen → durch, still · die dritte hält → drei offen, keine Station dahinter zählt · ein HALT ohne Datei:Zeile feuert
     const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, name !== halt, "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
     const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"); // prettier-ignore
@@ -3318,7 +3340,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereErinnert, integriereBericht, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereErinnert, integriereBericht, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
