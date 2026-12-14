@@ -80,6 +80,11 @@ const MeshStandardNodeMaterial = requireWebGPU("MeshStandardNodeMaterial");
 // licht-eine-skala — der Sprite im Stoff der Knoten (die Klasse Erscheinung: Kreatur-Aura, Namensschild). Bis hier reichte die
 // Tür ihn nicht durch: `new THREE.SpriteNodeMaterial` warf, sobald ein Tier eine Aufgabe trug (`_refreshCreatureTaskAura`).
 const SpriteNodeMaterial = requireWebGPU("SpriteNodeMaterial");
+// zerfall im Kern (f5b774685d) — der Leichnam trägt physikalische Stoffe: Anisotropie am Fell, Klarlack am nassen Gewebe, Irisieren
+// an Fliegenleib und Flügel (tetrapoda-core `ZERFALL.zeichne`, 1:1 aus dem Entwurf). Bis hier reichte die Tür die Klasse nicht durch:
+// `new THREE.MeshPhysicalNodeMaterial` warf in der Welt („is not a constructor“, Folge der Meister-Welt 14.12. 17:42), das Studio
+// lud sie selbst aus three/webgpu — so trug die Bühne, was die Welt nicht zeichnen konnte.
+const MeshPhysicalNodeMaterial = requireWebGPU("MeshPhysicalNodeMaterial");
 // V12.0-vendor.1 — r184 hat den `WebGPU`-Capability-Wrapper entfernt
 // (war r160's `WebGPU.isAvailable()`). Direkt-Lookup via `navigator.gpu`
 // in der Renderer-Auswahl-Logik (Stamm `_holzWahl`).
@@ -95,6 +100,7 @@ THREE_GLOBAL.MeshLambertNodeMaterial = MeshLambertNodeMaterial;
 THREE_GLOBAL.MeshToonNodeMaterial = MeshToonNodeMaterial;
 THREE_GLOBAL.MeshStandardNodeMaterial = MeshStandardNodeMaterial;
 THREE_GLOBAL.SpriteNodeMaterial = SpriteNodeMaterial;
+THREE_GLOBAL.MeshPhysicalNodeMaterial = MeshPhysicalNodeMaterial;
 // V18.98 — Post-Processing-Heilung: `PostProcessing`/`RenderPipeline` lebt im
 // three/webgpu-Bundle und wurde hier NIE kopiert → der ganze V17-Post-FX-Bogen
 // (Bloom · Grading · Kanten-Schärfe · Entgrauen) war still aus. SOFT-Lookup
