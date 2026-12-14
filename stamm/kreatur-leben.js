@@ -945,8 +945,15 @@ class AnazhRealm_kreatur_leben {
     // Der EINE Weg, auf dem ein Tier stirbt, gleich woran: im Kampf (_creatureCombatDeath, nach Loot, Schuld und Journal) und
     // am Alter (_creatureNaturalDeath, nach Trauer und Journal). Vorher nahm der Tod am Alter den Leib sofort (removeCreature):
     // „kehrt zur Erde zurück" und er war fort, mitten im Bild.
-    _kreaturFaellt(creature) {
+    // `ev`: der Tod als GESCHICHTE (`_todeLeiber`): ein Leib, den das Ereignis nach einem Sprung der Uhr oder dem Laden eines Stands
+    // wieder zeichnet — still (kein letzter Ruf, keine Last), Kipp-Richtung, Lage und Uhr aus dem Ereignis
+    _kreaturFaellt(creature, ev = null) {
         const ud = creature.userData;
+        if (ev) {
+            creature.position.set(ev.x, ev.y, ev.z);
+            creature.rotation.y = ev.gier;
+            creature.updateMatrixWorld?.(true);
+        } else this._tierRuf(creature, "trauer");
         // DER ÜBERGANG LEBEND → LEICHNAM (Welle LF kampf Nachbesserung 4): was das lebende Tier trug, endet HIER, in EINEM
         // Schritt — vorher endete es erst im Abschied 90 s später (removeCreature) oder nie (Tod-Zensus: die Aura des
         // Auftrags hing 90 s in der Luft, die Traglast blieb, ein Wolf, im Scheitel seines Sprungs getötet, lag 1,2 m über dem
@@ -956,7 +963,6 @@ class AnazhRealm_kreatur_leben {
         // Gefallenen). Auftrag und Traglast enden: die Last fällt an den Schöpfer zurück (für ihn geerntet oder ihm entnommen —
         // eine freie Bau-Last war nie seine), die Zeichen über dem Leib gehen (_leibZeichenFrei). Seine Sicht wählt danach der
         // Takt der Gefallenen wie die jedes Leibs im Bild (_leibSicht): die Stufe nach dem Abstand, nah mit Schatten.
-        this._tierRuf(creature, "trauer");
         if (ud._hopH > 0 && !ud._stossV) creature.position.y -= ud._hopH;
         ud._hopH = 0;
         ud._hopV = 0;
@@ -994,9 +1000,10 @@ class AnazhRealm_kreatur_leben {
             hx = -hx;
             hz = -hz;
         }
+        if (ev) [hx, hz] = [ev.dirX, ev.dirZ];
         // die Haltung des Falls steht fest: die Tod-Lage rechnet mit der Pose dieses Augenblicks, und kein Stufen-Wechsel
         // stellt den Leib danach in die Ruhe der Gestalt (`_gelenkStufe`; beide Stufen tragen dieselben Knochen)
-        ud._gelenk.haltungFest = true;
+        if (ud._gelenk) ud._gelenk.haltungFest = true; // ein Leib, den ein Ereignis wiederkehren lässt, trägt sein Gelenk erst mit dem Guss
         // wohin Platz ist (die Flanke hangab, steht dort eine Wand, die andere Flanke: `_todKippWahl`), rechnet der Leerlauf
         // (`_todLageBestellen`): bis die Tafel steht, ist `hebe` undefined und der Leib steht in der Haltung seines Todes —
         // `fall` (die Uhr des Kippens) zählt ab TOD_LAGE.vorlaufSec nach dem Tod (`_todLageFrist`), `t` (die Uhr des
@@ -1020,18 +1027,17 @@ class AnazhRealm_kreatur_leben {
         // ohne gemessene Gestalt hat keine Masse und kein Fleisch.
         const tbK = ud._tierBaum;
         // Seine VERWESUNG ist eine Funktion der Geschichte (tetrapoda `verwesung`): der Tod zur Welt-Stunde `h0` bei der
-        // Tagesmittel-Wärme `T0` des Orts (°C, Basis 0: Megyesi 2005) — die Grad-Tage rechnet `_tickLeichname` aus der Uhr.
-        if (tbK && tbK.leibV > 0) {
-            const fleisch = AnazhRealm._verhaltenGesetz().aas.fleischAnteil * this._leibMasse(creature);
-            ud.kadaver = {
-                fleisch,
-                fleisch0: fleisch,
-                gefressen: 0,
-                h0: this._weltStunde(),
-                T0: Math.max(0, this._temperaturAt(creature.position.y, 1)),
-                d: 0,
-                add: 0,
-            };
+        // Tagesmittel-Wärme `T0` des Orts (°C, Basis 0: Megyesi 2005) — die Grad-Tage rechnet `_tickLeichname` aus der Uhr. DER TOD
+        // IST EIN EREIGNIS IM STAND (`state.tode`, `_todEreignis`): der Kadaver liest Zeit, Wärme, Fleisch und Bisse aus ihm, der
+        // Leib ist seine Zeichnung (`_todeLeiber`) — bis hier lebte der Tod nur im Leib und ging mit ihm (Ende der Verwesung,
+        // Welt-Wechsel, Laden: ein Sprung zurück fand keinen Toten mehr)
+        if (ev) ud.kadaver = this._kadaverAus(ev);
+        else if (tbK && tbK.leibV > 0) {
+            const e = this._todEreignis(creature, hx, hz);
+            const TD = this.state.tode || (this.state.tode = []);
+            TD.push(e);
+            if (TD.length > AnazhRealm.TODE_MAX) TD.shift(); // der Stand wächst nie mit dem Weg: der älteste Tod fällt beim Namen
+            ud.kadaver = this._kadaverAus(e);
         }
         this._leibZeichenFrei(creature);
         // DER LEICHNAM IST KEIN WESEN (Welle LF kampf Nachbesserung 3): er verlässt die EINE Liste der Wesen im Moment des
@@ -1046,6 +1052,161 @@ class AnazhRealm_kreatur_leben {
         this.state.leichname.push(creature);
         this._uiDirty("hof");
         this._renderTaskStatusUI(); // sein Auftrag zählt nicht mehr
+    }
+
+    // DER TOD ALS EREIGNIS (Satz 8: GESCHICHTE — ein Ereignis mit Zeit, danach gilt wieder eine Funktion): Todes-Stunde h0, Wärme T0,
+    // Ort und Lage (x, y der Wurzel, z, Gier, Kipp-Richtung), die Gattung mit Seele, Größe und Saat der Gestalt (los), das Alter beim
+    // Tod und das Fleisch (fleischAnteil × Masse); `gefressen` sind die Bisse (jeder ein Ereignis, _kreaturAasZug). DAS ALTER kommt aus
+    // dem Leib: ein Tier des Lebens trägt `alterS`, ein Wesen ohne Lebenszyklus (DSL `spawn`, f02e7ad650) steht als Erwachsener —
+    // die Reife seiner Masse im Tempo der Art (Lebenskern `reifeS` × tetrapoda `lebensZeit`, wie `_bestandErbe`) — nie NaN.
+    _todEreignis(creature, dirX, dirZ) {
+        const ud = creature.userData,
+            p = creature.position,
+            LK = AnazhRealm._lebenKern();
+        const masse = this._leibMasse(creature),
+            jahrS = LK.gesetz().refS / LK.zeitJagd().jahreRef;
+        const alterS = ud.alterS > 0 ? ud.alterS : LK.reifeS(masse) * globalThis.__tetrapodaCore.lebensZeit(ud.gattung);
+        const h0 = this._weltStunde();
+        return {
+            id: `${h0.toFixed(4)}:${p.x.toFixed(2)}:${p.z.toFixed(2)}`,
+            welt: this.state.worldMeta && this.state.worldMeta.worldId,
+            soul: ud.soul,
+            gattung: ud.gattung,
+            name: typeof ud.name === "string" ? ud.name : null,
+            bodySize: Number.isFinite(ud.bodySize) ? ud.bodySize : 1,
+            los: ud.los,
+            gussDials: ud.gussDials || undefined,
+            alterS: ud.alterS > 0 ? ud.alterS : undefined,
+            alter: alterS / jahrS,
+            x: p.x,
+            y: ud.dying.baseY,
+            z: p.z,
+            gier: creature.rotation.y || 0,
+            dirX,
+            dirZ,
+            h0,
+            T0: Math.max(0, this._temperaturAt(p.y, 1)),
+            fleisch0: AnazhRealm._verhaltenGesetz().aas.fleischAnteil * masse,
+            gefressen: 0,
+        };
+    }
+    // DER KADAVER EINES LEIBS liest sein Ereignis: Zeit, Wärme, Fleisch und Bisse SIND die Felder des Ereignisses (ein Datieren des
+    // Griffs `leichnamDatieren` schreibt h0 ins Ereignis, ein Biss `gefressen`); der Rest ist Gedächtnis des Leibs (Stufe, Bau, Ort)
+    _kadaverAus(ev) {
+        return {
+            tod: ev,
+            fleisch: ev.fleisch0,
+            d: 0,
+            add: 0,
+            get h0() {
+                return this.tod.h0;
+            },
+            set h0(v) {
+                this.tod.h0 = v;
+            },
+            get T0() {
+                return this.tod.T0;
+            },
+            get fleisch0() {
+                return this.tod.fleisch0;
+            },
+            get gefressen() {
+                return this.tod.gefressen;
+            },
+            set gefressen(v) {
+                this.tod.gefressen = v;
+            },
+        };
+    }
+    // DER LEIB IST EINE FUNKTION DES EREIGNISSES (rein): er liegt, solange der Tod geschehen ist (h0 ≤ jetzt) und Weichgewebe trägt
+    // (fleisch0 · rest(ADD) − Bisse > 0, tetrapoda `verwesung`, Payne 1965 · Megyesi 2005) — vor dem Tod und nach dem Zerfall nicht
+    static todLiegt(ev, jetztH, rest) {
+        return jetztH >= ev.h0 - 1e-6 && ev.fleisch0 * rest - (ev.gefressen || 0) > 0;
+    }
+    // DER NERV DER GESCHICHTE (Ratsche, O(1) auf den Zahlen, die der Abgleich ohnehin zählt): jedes Ereignis, dessen Leib liegen
+    // soll, hat seinen Leib (Satz 8, Prüfstein: nach dem Sprung der Uhr steht die Welt im ersten Bild, wie sie kalt geladen stünde)
+    static todeHalten(soll, ist) {
+        return ist >= soll ? null : `${ist} Leiber für ${soll} liegende Tode (Satz 8: nach dem Sprung steht die Welt wie kalt geladen)`; // prettier-ignore
+    }
+    // DER ABGLEICH: die Leiber der Gefallenen folgen ihren Ereignissen dieser Welt (`todLiegt`) — ein fehlender Leib kehrt wieder
+    // (`_restoreCreatureFromSnapshot` mit Seele, Größe, Saat der Gestalt, dann der stille Fall `_kreaturFaellt(c, ev)`), ein Leib vor
+    // seinem Tod geht, ein Leib, dessen Ereignis der Stand nicht mehr trägt, geht. Der Takt der Gefallenen ruft ihn nur am Sprung der
+    // Uhr, an einem neuen Stand und an einer neuen Zahl der Leiber — nie je Bild.
+    _todeLeiber() {
+        const TD = this.state.tode || (this.state.tode = []),
+            L = this.state.leichname,
+            welt = this.state.worldMeta && this.state.worldMeta.worldId;
+        const jetzt = this._weltStunde(),
+            T = globalThis.__tetrapodaCore;
+        // EIN TOTER OHNE EREIGNIS (gefallen unter dem Buch vor der Geschichte, der heiße Tausch): sein Tod wird Geschichte mit
+        // SEINER Stunde, Wärme, seinem Fleisch und seinen Bissen — danach folgt auch er seinem Ereignis, kein Leib bleibt ohne
+        for (const c of L) {
+            const k = c.userData.kadaver,
+                dy = c.userData.dying;
+            if (!k || k.tod || !dy || !Number.isFinite(k.h0)) continue;
+            const ev = this._todEreignis(c, dy.dirX, dy.dirZ);
+            const gier = dy.baseQuat ? new THREE.Euler().setFromQuaternion(dy.baseQuat, "YXZ").y : ev.gier;
+            Object.assign(ev, {
+                gier,
+                h0: k.h0,
+                T0: Number.isFinite(k.T0) ? k.T0 : ev.T0,
+                fleisch0: Number.isFinite(k.fleisch0) ? k.fleisch0 : ev.fleisch0,
+                gefressen: k.gefressen || 0,
+            });
+            TD.push(ev);
+            if (TD.length > AnazhRealm.TODE_MAX) TD.shift();
+            c.userData.kadaver = Object.assign(this._kadaverAus(ev), {
+                fleisch: k.fleisch,
+                d: k.d || 0,
+                add: k.add || 0,
+            });
+            for (const key of Object.keys(k)) if (!(key in c.userData.kadaver)) c.userData.kadaver[key] = k[key];
+        }
+        const da = new Map();
+        for (const c of L) if (c.userData.kadaver && c.userData.kadaver.tod) da.set(c.userData.kadaver.tod.id, c);
+        let [soll, ist] = [0, 0];
+        for (const ev of TD) {
+            if (ev.welt !== welt) continue;
+            const c = da.get(ev.id);
+            da.delete(ev.id);
+            const pseudo = {
+                userData: { kadaver: { h0: ev.h0 }, dying: { baseY: ev.y }, gattung: ev.gattung },
+                position: { y: ev.y },
+            };
+            const liegt = AnazhRealm.todLiegt(ev, jetzt, T.verwesung(this._kadaverGradTage(pseudo)).rest);
+            if (!liegt) {
+                if (c && jetzt < ev.h0 - 1e-6) this.removeCreature(c); // vor dem Tod lag hier kein Toter
+                continue;
+            }
+            soll++;
+            if (c) {
+                ist++;
+                continue;
+            }
+            const snap = { ...ev, position: { x: ev.x, y: ev.y, z: ev.z } };
+            const neu = this._restoreCreatureFromSnapshot(snap, undefined, ev.los);
+            if (!neu) continue;
+            this._kreaturFaellt(neu, ev);
+            ist++;
+        }
+        for (const c of da.values()) this.removeCreature(c); // sein Ereignis ging mit dem Stand
+        const bruch = AnazhRealm.todeHalten(soll, ist);
+        if (bruch) this._bruchMelden(`LEICHNAM: ${bruch} — Täter stamm/kreatur-leben.js _todeLeiber`);
+        return { soll, ist };
+    }
+    // DIE TODE IM STAND (speicher-welten, Zeile „tode“): die Ereignisse dieser Welt — Leiber reisen nie, sie sind Zeichnung
+    _todeImStand() {
+        const welt = this.state.worldMeta && this.state.worldMeta.worldId;
+        return (this.state.tode || []).filter((ev) => ev.welt === welt);
+    }
+    // DIE TODE EINES GELADENEN STANDS ersetzen die der Seite (der Abgleich zeichnet ihre Leiber im nächsten Takt); ein Stand ohne
+    // Zeile (vor der Geschichte des Todes) trägt keine
+    _todeLaden(liste) {
+        const ok = (e) =>
+            e && typeof e.id === "string" && typeof e.soul === "string" && [e.h0, e.x, e.y, e.z, e.fleisch0].every(Number.isFinite); // prettier-ignore
+        this.state.tode = (Array.isArray(liste) ? liste.filter(ok) : [])
+            .slice(-AnazhRealm.TODE_MAX)
+            .map((e) => ({ ...e, gefressen: e.gefressen > 0 ? e.gefressen : 0 }));
     }
 
     // DIE TOD-LAGE (Q4, K-D19): der Körper kippt um seine Wurzel auf die Kipp-Richtung h = (hx, hz) zu. Ein Punkt der Haut
@@ -3897,7 +4058,20 @@ class AnazhRealm_kreatur_leben {
     // die Tafel rechnete der Leerlauf oder `_todLageFrist`, halten.K5) kippt er (~83° smoothstep über kippDauerSec) auf ihre Flanke,
     // liegt bis zur Frist, sinkt, DANN removeCreature; je Takt seine Sicht (_leibSicht). Rein optisch, der Strom trägt die Lage (q).
     _tickLeichname(delta, auge, zeilen) {
-        const L = this.state.leichname;
+        const L = this.state.leichname,
+            TD = this.state.tode;
+        // DIE LEIBER FOLGEN DEN TODEN (`_todeLeiber`): am Sprung der Uhr, an einem neuen Stand (eine neue Liste) und an einer neuen
+        // Zahl der Tode oder Leiber — sonst kostet die Geschichte nichts
+        if ((TD && TD.length) || L.length) {
+            const m = this._todeMarke || (this._todeMarke = {});
+            const sp = this._weltUhrSprung | 0,
+                h = this._weltStunde(); // die Uhr zurück (`__uhrZurueck`, der Rücksprung eines Akts) zählt kein Sprung-Zähler
+            if (m.sp !== sp || m.td !== TD || m.n !== TD.length || m.l !== L.length || !(h >= m.h)) {
+                this._todeLeiber();
+                Object.assign(m, { sp, td: TD, n: TD.length, l: L.length });
+            }
+            m.h = h;
+        }
         for (let i = L.length - 1; i >= 0; i--) {
             const creature = L[i];
             const dying = creature.userData.dying;
@@ -4064,7 +4238,8 @@ class AnazhRealm_kreatur_leben {
                 KF.ort = {
                     gattung: ud.gattung,
                     masse: this._leibMasse(creature),
-                    alter: ud.alterS / (LK.gesetz().refS / LK.zeitJagd().jahreRef),
+                    // das Alter beim Tod aus dem Ereignis (`_todEreignis`: ein Wesen ohne Lebenszyklus steht als Erwachsener)
+                    alter: KF.tod ? KF.tod.alter : ud.alterS / (LK.gesetz().refS / LK.zeitJagd().jahreRef),
                     saat: ud.los,
                     feuchte: this._feuchteAt(x, z, y0),
                     kornBoden: G.korn(this._gelaende(), x, z, {}),
@@ -4812,6 +4987,9 @@ AnazhRealm.TOD_BODEN_ZELLE = 0.5;
 // steht der Leib in der Haltung seines Todes, dann fällt er — steht die Tafel da nicht, rechnet der Takt ihren Rest
 // (`_todLageFrist`); vorher fiel er, wann der Leerlauf sie brachte (headless unbelastet 0,05 s, unter Last 15 Hz 0,67 s).
 AnazhRealm.TOD_LAGE = Object.freeze({ fristMs: 50, scheibeMs: 2, vorlaufSec: 0.2 });
+// DIE TODE IM STAND (`_todEreignis`, `_todeLeiber`): höchstens so viele Ereignisse je Welt — ein Reh liegt bei 15 °C rund 650 ADD
+// ≈ 43 Tage (Payne 1965, Megyesi 2005); 64 tragen die Tode eines Reviers über diese Spanne, der älteste fällt beim Namen
+AnazhRealm.TODE_MAX = 64;
 // DER LEBENSRAUM (tetrapoda LEBENSRAUM_GESETZ + bodenKlasse · lebensraum · lebensraumWahl, DURST_GESETZ + durst,
 // ETHOGRAMM_GESETZ + lichtPhase · ruhePegel · aesung · taetigkeit, Tiere K4): Art × Ort × Uhr — die Boden-Klasse eines Orts, die
 // Eignung je Gattung und ihr Tag. Fail-closed.

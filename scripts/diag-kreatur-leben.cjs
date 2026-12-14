@@ -3608,7 +3608,8 @@ if (V) {
         q2 = core.kadaverQuer(G2, 0.38);
     check("Gestalt frisch: Bauch unverändert", q0.unten === 1 && q0.breite === 1 && G0.dunkel === 0, JSON.stringify(q0));
     check("Gestalt 110 ADD: Bauch +42 % (Probst 2020)", Math.abs(q1.unten - 1.42) < 0.02, q1.unten.toFixed(3));
-    check("Gestalt 650 ADD: eingefallen, dunkel", Math.abs(q2.unten - 0.64) < 0.01 && G2.dunkel > 0.99, q2.unten.toFixed(3) + " " + G2.dunkel.toFixed(3));
+    // Payne 1965, fortgeschritten: die Haut liegt auf dem Skelett — der Schwund fällt über den ganzen Rumpf, am Bauch am tiefsten
+    check("Gestalt 650 ADD: eingefallen auf das Skelett, dunkel", q2.unten < 0.4 && q2.oben < q0.oben && G2.dunkel > 0.99, q2.unten.toFixed(3) + " " + G2.dunkel.toFixed(3));
     check("Verwesung Tag 30 (450 ADD) fortgeschritten, eingesunken", st(30).stufe === 3 && st(30).einfall > 0, st(30).name);
     check("Verwesung Tag 50 (750 ADD) trocken", st(50).stufe === 4, st(50).name);
     const grenze = VW.stufen.map((s) => Math.round(s * VW.skelettADD));
@@ -3672,6 +3673,15 @@ if (V) {
         check(`Grad-Tage: Tod bei Frost, 3 Tage → ${kalt.toFixed(1)} ADD > 0`, kalt > 0 && KL.gradTageHaelt(kalt, 3, F) === null);
         check("Grad-Tage: stehendes Jahr = Tage × Wärme", Math.abs(KL.gradTage(F, 0.33, 2, 0) - 36) < 1e-9);
         check("Nerv Grad-Tage: über der Decke → feuert", typeof KL.gradTageHaelt(3 * 18 + 1, 3, F) === "string" && typeof KL.gradTageHaelt(-1, 3, F) === "string"); // prettier-ignore
+    }
+    // DER TOD ALS GESCHICHTE (Satz 8): der Leib liegt ab der Stunde des Todes, solange Weichgewebe bleibt — vor dem Tod (Sprung
+    // zurück) und nach dem Zerfall nicht; der Nerv feuert, wenn ein liegender Tod ohne Leib bleibt, sonst still
+    {
+        const ev = { h0: 100, fleisch0: 20, gefressen: 5 };
+        check("Tod: nach dem Tod mit Fleisch → liegt", KL.todLiegt(ev, 130, 0.5) === true);
+        check("Tod: vor dem Tod (Sprung zurück) → liegt nicht", KL.todLiegt(ev, 99, 1) === false);
+        check("Tod: zerfallen oder gefressen → liegt nicht", KL.todLiegt(ev, 900, 0.2) === false);
+        check("Nerv Tode: Leib fehlt → feuert, sonst still", typeof KL.todeHalten(1, 0) === "string" && KL.todeHalten(1, 1) === null); // prettier-ignore
     }
     const P = { x: 45, z: 0 }; // BÜHNE: der Gleichlauf zweier Seiten hängt nicht am Ort, beide tragen dieselbe Saat und dasselbe Werk
     const ORTE = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000].map((m, k) => [P.x + m * Math.cos(k * 2.39996), P.z + m * Math.sin(k * 2.39996)]);

@@ -8978,7 +8978,7 @@
     // DIE VERWESUNG EINES KADAVERS (D4/Leib, das Glied nach dem Tod): eine reine Funktion der Grad-Tage `add` (Megyesi 2005,
     // Basis 0 °C) — zahlengleich mit dem Rezept artifacts/entwurf/zerfall (Gesetz 8): die Stufen an den Grenzen nach Payne 1965,
     // 35/110/300/650/1300 ADD (frisch · gebläht · aktiv · fortgeschritten · trocken · Reste; das Weichgewebe ist bei 1300 ADD
-    // fort, Vass 2011: 1285), die Blähung +42 % Umfang, steigend 20–50 ADD (voll in der Stufe gebläht, 35–110), zusammenfallend 115–175 ADD (der Bauch öffnet;
+    // fort, Vass 2011: 1285), die Blähung +42 % Umfang, steigend 20–67 ADD (voll in der Stufe gebläht, 35–110, und am Beginn der Wildschwein-Reihe), zusammenfallend 115–175 ADD (der Bauch öffnet;
     // Probst 2020, Wildschwein-Reihe: Blähung 67–144 ADD, Bauch offen 160–539). Der Leib sinkt ab der aktiven Stufe
     // ein, `rest` ist der Anteil des Weichgewebes (das Aas der Fresser). Der Zerfallsgrad d = add / skelettADD.
     var VERWESUNG = Object.freeze({
@@ -8987,7 +8987,7 @@
         namen: Object.freeze(["frisch", "geblaeht", "aktiv", "fortgeschritten", "trocken", "reste"]),
         blaehGipfel: 0.42,
         skelett: 0.1, // Prange 1979: das Skelett trägt 6–10 % der Masse eines Säugers
-        blaeh: Object.freeze([20 / 1300, 50 / 1300, 115 / 1300, 175 / 1300]),
+        blaeh: Object.freeze([20 / 1300, 67 / 1300, 115 / 1300, 175 / 1300]),
     });
     function _verwGlatt(a, b, x) {
         var t = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : x >= b ? 1 : 0;
@@ -9024,7 +9024,7 @@
         return null;
     }
     // DIE GESTALT DES KADAVERS je Stufe (D4/Leib) — zahlengleich mit dem Entwurf artifacts/entwurf/zerfall (derive, quer, die
-    // Farbe der Verwesung): Blähung des Bauchs aus `verwesung` (0,42; 20–50 ADD steigend, 115–175 fallend), Einfall bis 0,8
+    // Farbe der Verwesung): Blähung des Bauchs aus `verwesung` (0,42; 20–67 ADD steigend, 115–175 fallend), Einfall bis 0,8
     // (feucht) / 0,45 (trocken) über 100–400 ADD, über den ganzen Rumpf, am tiefsten an Kopf (u 0,72–0,9) und Bauch, Fellverlust 55–220 ADD, Grün
     // 18–60, Marmor 40–110, Dunkel 90–420 ADD (Payne 1965; Probst 2020, Wildschwein-Reihe: Blähung 67–144 ADD). feuchte ∈ [0, 1].
     // (einbauer2 13.12.) ein dünner Leser des Gesetzbuchs ZERFALL (`zerfallStufe`, dieselbe Funktion, die `derive` des Entwurfs
@@ -9316,7 +9316,7 @@
           const trocken = 1 - glatt(0.25, 0.6, feuchte);
           // Faulgas: Bauchradius +42 % am Gipfel, voll ab 50 ADD, ganz in der Stufe gebläht (35–110 ADD; Payne 1965:
           // Schweine gebläht ab Tag 2 im Sommer; Probst 2020, Wildschwein: gebläht 67–144 ADD) — vorher voll erst ab 100
-          const blaeh = 0.42 * glatt(20, 50, ADD) * (1 - glatt(115, 175, ADD));
+          const blaeh = 0.42 * glatt(20, 67, ADD) * (1 - glatt(115, 175, ADD));
           // Weichteilverlust durch Madenfraß: der Großteil fällt in der aktiven Stufe (110–300 ADD), zu Beginn der fortgeschrittenen
           // sind die Larven abgewandert (Anderson & VanLaerhoven 1996; Probst 2020: Bauch offen 160–539 ADD) — die Rampe 100–400 ADD
           const schwund = (0.8 - 0.35 * trocken) * glatt(100, 400, ADD);

@@ -1155,8 +1155,8 @@ class AnazhRealm_speicher_welten {
             // Volle Komponenten-Persistenz je Kreatur (Name+Soul+Memory+bornAt+position); Specs live aus memory.
             // Tasks + carrying bewusst NICHT persistiert (Gesten leben im Moment, Identität lebt fort) — die Bindung an den
             // Spieler (bond + Folgen) ist Identität und reist mit (`_serializeCreature` bindung, halten.K5).
-            // Ein Gefallener liegt nie in state.creatures (er zog beim Tod nach state.leichname) — er reist nie in den
-            // Snapshot und erwacht nie beim Reload.
+            // Ein Gefallener liegt nie in state.creatures (er zog beim Tod nach state.leichname) — sein Leib reist nie in den
+            // Snapshot; sein TOD reist als Ereignis (Zeile „tode“), der Leib ist danach eine Funktion der Uhr (`_todeLeiber`).
             // Je Wesen ein Glied mit seiner Marke (`_kreaturMarke`: was `_serializeCreature` liest) — ein Wesen, das ruht, fragt der
             // Besen ohne neues JSON (bis speicher-takt ohne Marke: jedes Wesen je Runde serialisiert und gesendet).
             [
@@ -1170,6 +1170,9 @@ class AnazhRealm_speicher_welten {
                     glied: (c) => (c.userData ? this._serializeCreature(c) : c),
                 },
             ],
+            // DER TOD IST GESCHICHTE (Satz 8): je Gefallenem ein Ereignis mit Stunde, Ort, Gattung, Masse und Saat der Gestalt
+            // (`_todEreignis`) — nach dem Laden und dem Sprung der Uhr liegt sein Leib, wie die Uhr ihn zeigt (`_todeLeiber`)
+            ["tode", () => this._todeImStand()],
             ["creatureEmotions", () => this._etikettenImStand()],
             // halten.K4 — die Pfeile, die in Gelände und Bau stecken (`_pfeilStecken`); die im Tier reisen mit dem Tier
             [
