@@ -10893,7 +10893,8 @@
     const KRUME_GLATT = 0.0015;
     // der Hub des Aggregats am Bild des Entwurfs (bild.jpg, 0,6 mm je Pixel): es ist die Haut der Schollen, kein eigenes Netz
     const KRUME_HUB = 0.2 * KRUME_KORN;
-    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.78, 110, 0.4]) });
+    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.78, 60, 0.4]) });
+    const KRUME_MULDE = 20; // die Mulde des Reliefs dunkelt je Meter Tiefe (1 cm: 20 %), der Rücken hellt ebenso — linear, im Mittel 1
     // die Krümel des Entwurfs: dmin 1,8 mm, dmax 2,6 g, Deckung 20 %; D = 8/3 (im Band 2,5–2,9: d = dmin · y^(−3/8) zieht
     // sich aus Wurzeln, das Rechenwerk kennt keine Potenz); die Zelle dmax/2 trägt höchstens einen Krümel mit der Wahrscheinlichkeit p
     const KRUME_KRUEMEL = (() => {
@@ -10911,6 +10912,14 @@
         return Object.freeze({ dmin, dmax, D, zelle: dmax * 0.6, p: 1, rest: (dmin / dmax) ** D, mineral: 0, sx: [0.5, 0.1], sy: [0.22, 0.1], c: [-0.3, 0.5] }); // prettier-ignore
     })();
     const KRUME_BROECKEL = Object.freeze([0.0095, 0.0016, 0.5]); // [Zelle m, Hub m, T]
+    // DIE BROCKEN (bild.jpg: 3–5 Korn, lose auf der Fläche, jeder mit eigener Schattenkante): dasselbe Gesetz eine Stufe gröber,
+    // Deckung 9 %, die Mitte über dem Boden (c ≥ 0) — Kluten 2–100 mm über den Aggregaten (Römkens & Wang 1986)
+    const KRUME_BROCKEN = (() => {
+        const [dmin, dmax, D, deck] = [0.015, 0.025, 8 / 3, 0.09];
+        const md2 = (((D / (D - 2)) * dmin ** D * (dmin ** (2 - D) - dmax ** (2 - D))) / (1 - (dmin / dmax) ** D)); // E[d²]
+        const zelle = dmax * 0.6;
+        return Object.freeze({ dmin, dmax, D, zelle, p: Math.min(1, (deck * zelle * zelle) / ((md2 * Math.PI) / 4)), rest: (dmin / dmax) ** D, mineral: 0, sx: [0.42, 0.16], sy: [0.32, 0.14], c: [0, 0.35] }); // prettier-ignore
+    })();
     // Cierniewski 2008: Albedo der glatten Erde = 1,3 × der rauen bei Sonnen-Zenit 0–60° (1,15 bei 85°) — die Fläche, die die Krume trägt, teilt durch sie
     const KRUME_RAU = 1.3;
     // Worley F1/F2 der Zelle m (der Entwurf `zellen2`): neun Nachbarn, der Kern je Zelle gestreut; dazu der Zufall [0, 1) der
@@ -11007,10 +11016,11 @@
         const [fa, fb] = feinSicht > 0 ? krumeZelleO(o, x, z, g * 0.34, (sh ^ 0x23) >>> 0) : [0, 0];
         const fein = feinSicht > 0 ? o.mul(0.34 * 0.3 * g * feinSicht, kappe(fa, fb, 0.7, g * 0.34)) : 0;
         const [bm, bh, bT] = KRUME_BROECKEL;
-        const scholle = o.max(krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE)[0], dach(krumeZelleO(o, x, z, bm, (sh ^ 0x38) >>> 0), bm, bh, bT)); // prettier-ignore
+        const scholle = o.max(o.max(krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE)[0], dach(krumeZelleO(o, x, z, bm, (sh ^ 0x38) >>> 0), bm, bh, bT)), krumeKruemelO(o, x, z, (sh ^ 0x71) >>> 0, KRUME_BROCKEN)[0]); // prettier-ignore
         const [kh, kt] = krumeKruemelO(o, x, z, (sh ^ 0x5b) >>> 0);
         return [
-            o.mul(0.007, fbm(5, 0)),
+            // das RELIEF: Mulden und Buckel über 10–20 cm (Grundwelle 14 cm), die Krume trägt RR 0,85 cm (σ der Höhe), Kluten 5–50 mm (Zobeck & Onstad 1987)
+            o.mul(0.055, fbm(7, 0)),
             o.mul(0.0022, fbm(24, 1)),
             o.sub(dach(A, g, KRUME_HUB, 0.5), o.mul(0.14 * g, riss(a1, a2, 0.05, g))),
             scholle,
@@ -11039,7 +11049,7 @@
             const mu = [0, 1, 2, 3, 4, 5].map((k) => G.reduce((s, g) => s + g[k], 0) / G.length);
             return { G, mu };
         };
-        const rohVon = (G, mu) => G.reduce((s, g) => s + krumeRohO(ZAHL, g[2] - mu[2] + g[3] - mu[3] + g[4] - mu[4], g[5], g[6]), 0) / G.length; // prettier-ignore
+        const rohVon = (G, mu) => G.reduce((s, g) => s + krumeRohO(ZAHL, g[2] - mu[2] + g[3] - mu[3] + g[4] - mu[4], g[5], g[6]) * (1 + KRUME_MULDE * (g[0] - mu[0])), 0) / G.length; // prettier-ignore
         const A = probe(0, 0);
         const roh = rohVon(A.G, A.mu);
         // die Gegenprobe an einem fernen Ort: der nahe Faktor der Fläche dort (roh / (RAU · roh des Gedächtnisses)) — ein Gedächtnis,
@@ -11079,8 +11089,9 @@
         // die Höhlung sieht das Umfeld bis 2 cm: Aggregat, Scholle, Feines; die Welle hebt die Fläche, sie höhlt nicht
         const hl = o.fest(o.add(o.add(d(2), d(3)), d(4)));
         const hoehe = o.fest(o.add(o.add(o.add(d(0), d(1)), hl), o.mul(v[5], G[5])));
-        // fern trägt der Pixel H[0] (die Höhe im Mittel), nah das gezogene Mittel des rohen Faktors
-        const roh = krumeRohO(o, hl, o.mul(v[5], G[5]), G[6]);
+        // fern trägt der Pixel H[0] (die Höhe im Mittel), nah das gezogene Mittel des rohen Faktors; die Mulde des Reliefs hält
+        // das Wasser und den Schatten (KRUME_MULDE), der Rücken trocknet hell
+        const roh = o.mul(krumeRohO(o, hl, o.mul(v[5], G[5]), G[6]), o.add(1, o.mul(KRUME_MULDE, d(0))));
         const nenn = o.mul(KRUME_RAU, o.add(H[0], o.mul(M.roh - H[0], v[2])));
         const faktor = o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), o.div(roh, nenn));
         return { faktor, hoehe };
