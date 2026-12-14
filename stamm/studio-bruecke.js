@@ -9046,6 +9046,7 @@ AnazhRealm.KONSUM_LESER = Object.freeze({
     praegung: "werk.leser.praegung",
     streu: "werk.leser.streu",
     welt: "werk.leser.welt",
+    entwurf: "werk.leser.entwurf", // der Leser des Werk-Ziels KIND_POLICY.entwurf (A102) — ohne ihn warf die Zeile der Bibliothek und jeder Kern-Tausch lud die Welt neu
 });
 AnazhRealm.KNUTH_INVERS = 244002641;
 // DIE FENSTER-ZELLE DES KASTENS (huelle-fenster, neben ihrem Träger `_huelleFensterTraeger`): der Welt-March malt den Treffer auf
