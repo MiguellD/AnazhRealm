@@ -563,28 +563,24 @@ class AnazhRealm_siedlung_wege {
         return L > 0 ? Math.min(1, L * 255) * Math.min(1, this._bodenDeckeAt(x, z, "glut") * 255) : 0;
     }
 
-    // DAS LEUCHTEN DER LAVA (TSL, Leser `_lavaKruste`) aus der Temperatur `w` ihrer Oberfläche in der Spanne: beim Ausbruch t0
-    // leuchtet sie im Leucht-Gesetz der Glut (fachwerk `LEUCHT_FEUER`: Leuchtdichte = lineare Farbe × Stärke, das Glutbett des
-    // Herdfeuers) in der Farbe ihrer Temperatur (fachwerk `lichtFarbe`, der Planck-Ort); kühler fällt jeder Kanal mit dem
-    // Planck-Gesetz an seiner Wellenlänge (`GLUT_BILD`, die Wien-Näherung: e^(c₂/λ · (1/t0 − 1/T)), c₂/(λ·T) ≥ 14 in der ganzen
-    // Spanne) — Grün und Blau schneller als Rot: die Lava glüht orange aus, kirschrot, dunkel am Draper-Punkt (dort trägt der rote
-    // Kanal 10⁻⁷ des Ausbruchs). Der Planck-Ort des Kerns reicht ab 1 667 K, der Ausbruch liegt darunter (1 650 K): seine Farbe ist
-    // die des Orts an seinem Rand (1, 0,176, 0), ein Kanal ohne Farbe ist 0 (kein Glied im Programm). Bis hier trug der Boden
-    // unter der Lava kein Leuchten. `kalt` = 1/t0 − 1/T (1/K) der Oberfläche, T in der Spanne (`_lavaKruste` rechnet ihn).
+    // DAS LEUCHTEN DER LAVA (TSL, Leser `_lavaKruste`) aus der Temperatur `w` ihrer Oberfläche in der Spanne: das EINE Gesetz der
+    // Glut im Kern (gelaende-core `glutBild`: Planck × CIE 1931 in linearem sRGB, Wyman, Sloan & Shirley 2013) — beim Ausbruch t0
+    // die Leuchtdichte je Kanal, kühler fällt jeder Kanal mit seiner wirksamen Wellenlänge (e^(c₂/λ · (1/t0 − 1/T)), am Draper-
+    // Punkt und am Ausbruch gleich dem Gesetz) — Grün schneller als Rot: die Lava glüht orange aus, kirschrot, dunkel am Draper-
+    // Punkt. Bis hier fiel jeder Kanal an der dominanten Wellenlänge seiner Primärfarbe aus dem Planck-Ort (fachwerk `lichtFarbe`,
+    // erst ab 1 667 K, über dem Ausbruch). `kalt` = 1/t0 − 1/T (1/K) der Oberfläche, T in der Spanne (`_lavaKruste` rechnet ihn).
     _lavaGlutNode(_T, kalt) {
-        const FW = globalThis.__fachwerkCore;
-        if (!FW || typeof FW.glutLeuchtdichte !== "function" || typeof FW.lichtFarbe !== "function")
-            throw new Error("_lavaGlutNode: fachwerk trägt das Leucht-Gesetz der Glut oder den Planck-Ort nicht");
-        const t0 = this._lavaSpanne()[1];
-        const G = AnazhRealm.GLUT_BILD;
-        const farbe = FW.lichtFarbe(t0);
+        const G = globalThis.__gelaendeCore;
+        if (!G || typeof G.glutBild !== "function")
+            throw new Error("_lavaGlutNode: gelaende-core trägt das Bild der Glut (glutBild) nicht");
+        const B = G.glutBild(...this._lavaSpanne());
         const k7 = AnazhRealm._f32; // die kürzeste Zahl desselben f32 (`_f32`)
-        // die Leuchtdichte des Ausbruchs: der schwarze Körper bei t0 (fachwerk `glutLeuchtdichte`, cd/m²) in der EINEN Skala,
-        // auf die Farbe des Orts verteilt (ihre Luma trägt sie) — bis licht-eine-skala die Zahl des Labors `LEUCHT_FEUER`
-        const luma = 0.2126 * farbe[0] + 0.7152 * farbe[1] + 0.0722 * farbe[2];
-        const hell = FW.glutLeuchtdichte(t0) / __weltLicht.EINHEIT_LX / luma;
+        // die Leuchtdichte je Kanal beim Ausbruch (Planck × CIE 1931, cd/m²) in der EINEN Skala; kühler fällt jeder Kanal mit
+        // seiner wirksamen Wellenlänge (`glutBild`), ein Kanal ohne Licht ist 0 (kein Glied im Programm)
         const kanal = (k) =>
-            farbe[k] > 0 ? _T.exp(kalt.mul(k7(G.c2 / (G.lambdaNm[k] * 1e-9)))).mul(k7(farbe[k] * hell)) : _T.float(0);
+            B.lambdaNm[k] > 0
+                ? _T.exp(kalt.mul(k7(B.c2 / (B.lambdaNm[k] * 1e-9)))).mul(k7(B.farbe[k] / __weltLicht.EINHEIT_LX))
+                : _T.float(0);
         return _T.vec3(kanal(0), kanal(1), kanal(2));
     }
 
@@ -2021,6 +2017,10 @@ class AnazhRealm_siedlung_wege {
                     // DER NERV DES RISSES (`lavaRissHaelt`, O(1) beim Bau, still bis zum Bruch)
                     const rb = AnazhRealm.lavaRissHaelt(K.rissK, globalThis.__gelaendeCore.LAVA.krusteBasis, t0);
                     if (rb) this._bruchMelden(`LAVA_KRUSTE: ${rb} · Täter: stamm/siedlung-wege.js (LAVA_KRUSTE.rissK)`, new Error("riss")); // prettier-ignore
+                    // DER NERV DER FORM (`lavaKrusteFormHaelt`, O(1) beim Bau): die Kante der Scholle ist der Freibord ihrer Kruste
+                    const kf = globalThis.__gelaendeCore.lavaKrusteForm(1 / AnazhRealm.WEGE_KARTE.saum.freq);
+                    const fb = globalThis.__gelaendeCore.lavaKrusteFormHaelt(K.relief, kf.krusteM);
+                    if (fb) this._bruchMelden(`LAVA_KRUSTE: ${fb} · Täter: gelaende-core.js (lavaKrusteForm)`, new Error("form")); // prettier-ignore
                     const wr = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
@@ -2035,8 +2035,27 @@ class AnazhRealm_siedlung_wege {
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
                     // Streckfeld f = 1 + streck·r.x (Mittel 1: im Mittel Hons C); die Leitung trägt den Abfall der Basis zur Haut
-                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel
-                    const wh = wr.sub(wr.sub(w).mul(r.x.mul(K.streck).add(1).max(0))).max(0);
+                    // als ALTER: die Haut der Dicke C·f ist f²·t alt (gelaende-core `lavaHautStreck`: w − 2b·ln f), dünne Haut glüht
+                    // länger, dicke kürzer — unter dem Draper-Punkt (das Byte am Boden der Glut) trägt w kein Alter, dort streckt nichts.
+                    // Bis hier lief f linear zwischen Haut und Schmelze: wo f ≤ 0, glühte die Haut wie die Schmelze, Stunden nach dem Guss
+                    const hs = globalThis.__gelaendeCore.lavaHautStreck({ stein: this._stoff("stein") }, globalThis.__gelaendeCore.LAVA.dicke); // prettier-ignore
+                    // DER NERV DER STRECKUNG (`lavaHautStreckHaelt`, O(1) beim Bau, still bis zum Bruch)
+                    const hb = globalThis.__gelaendeCore.lavaHautStreckHaelt(hs);
+                    if (hb) this._bruchMelden(`LAVA_KRUSTE: ${hb} · Täter: gelaende-core.js (lavaHautStreck)`, new Error("streck")); // prettier-ignore
+                    const fh = r.x.mul(K.streck).add(1).max(K.streckMin);
+                    const gh = w
+                        .sub(2 / 255)
+                        .mul(255 / 8)
+                        .clamp(0.0, 1.0);
+                    const wh = w
+                        .sub(
+                            fh
+                                .log()
+                                .mul(k7(2 * hs.b))
+                                .mul(gh)
+                        )
+                        .max(0)
+                        .min(wr);
                     const T = _T
                         .mix(wh, wr, riss)
                         .mul(t0 - td)
@@ -5317,13 +5336,6 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
         pflaster: Object.freeze({ kanal: 1, wert: -1 }),
     }),
 });
-// DAS BILD DER GLUT (`_lavaGlutNode`): die zweite Strahlungskonstante des Planck-Gesetzes c₂ = h·c/k (m·K, CODATA 2018) und die
-// dominanten Wellenlängen der Primärfarben des Bilds (nm; sRGB, IEC 61966-2-1: R x 0,64 y 0,33 · G 0,30/0,60 · B 0,15/0,06) — an
-// ihnen fällt das Leuchten eines Körpers je Kanal mit seiner Temperatur.
-AnazhRealm.GLUT_BILD = Object.freeze({
-    c2: 1.438777e-2,
-    lambdaNm: Object.freeze([611, 549, 464]),
-});
 // DIE KRUSTE DER LAVA (`_lavaKruste`): das Feld der Schollen (die Raum-Probe des Laub-Rands, λ ≈ 1,4 m) und der feinen Risse (die
 // Kiesel-Oktave des Mikro-Reliefs, `TERRAIN_BUMP.freq2`, ihr Anteil `rissAnteil`) — beide lädt der Boden-Stoff ohnehin; der Riss
 // ist offen bis |n| < `offen` · w (beim Ausbruch etwa die Hälfte der Fläche im weichen Band, σ des Felds 0,25), die Scholle trägt
@@ -5337,10 +5349,20 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     fuge: 0.035,
     fugeTon: 0.45,
     ton: 0.25,
-    relief: 0.06,
+    // DIE FORM DER KRUSTE liest der Kern (`lavaKrusteForm`, Hon 1994 × Bai & Pollard 2000 × Archimedes): die Schollen sind Platten
+    // von 1/saum.freq m, sie rissen, als die Kruste ein Fünftel davon trug — die Kante steht um ihren Freibord (1 − ρk/ρ)·C über
+    // der Fuge (bis hier 6 cm von Hand). Das feine Netz ist die Platte der jungen Haut κ·C(alter_zehe) (3,7 cm), als Vielfaches
+    // von freq2 (bis hier 10 von Hand).
+    get relief() {
+        return globalThis.__gelaendeCore.lavaKrusteForm(1 / AnazhRealm.WEGE_KARTE.saum.freq).freibordM;
+    },
     streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·r.x (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
+    streckMin: 0.1, // die dünnste Haut: 1 mm in 1 cm (Keszthelyi & Denlinger 1996, mm–cm) — f ≥ 0,1, sonst wäre ln f unendlich
     rissK: 1140 + 273.15, // das Innere, das der Riss zeigt (K): Helz & Thornber 1987, Kilauea-Schmelze 1140 °C
-    netz: 10, // das feine Netz: freq2 · 10 = 27 /m → 3,7 cm = 5·C(32 s) (Bai & Pollard 2000; Hon 1994)
+    get netz() {
+        const g = globalThis.__gelaendeCore;
+        return 1 / (g.lavaPlatteM(g.VULKAN.werte().alter_zehe) * AnazhRealm.TERRAIN_BUMP.freq2);
+    },
     netzOffen: 0.6, // seine Fuge, Anteil der Schollen-Fuge (offen)
 });
 // DER NERV DES RISSES (rein, O(1)): der Riss zeigt die Schmelze — nie kälter als die Basis der Kruste (Hon 1994: 1070 °C), nie

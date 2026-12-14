@@ -3648,6 +3648,37 @@
         if (glutVoll[0] !== vollK) glutVoll = [vollK, VULKAN.glut(lavaP(), vollK - 273.15)[3]];
         return Math.min(1, VULKAN.glut(lavaP(), TK - 273.15)[3] / glutVoll[1]);
     }
+    // DAS BILD DER GLUT je Kanal (Planck × CIE 1931 in linearem sRGB, `VULKAN.glut`; Wyman, Sloan & Shirley 2013) für einen
+    // Schirm, der je Pixel nur e^x rechnet: der Kanal k fällt zwischen dem Draper-Punkt `tdK` und dem Ausbruch `t0K` wie
+    // e^(c₂/λ_k · (1/t0 − 1/T)) — λ_k die WIRKSAME Wellenlänge des Kanals, gewählt, dass die Kurve das Gesetz an beiden Enden
+    // trifft (der Wien-Bereich: c₂/(λT) ≥ 14, dort ist ln B linear in 1/T). `farbe` die Leuchtdichte je Kanal beim Ausbruch (cd/m²);
+    // ein Kanal ohne Licht beim Ausbruch trägt λ 0, einer ohne Licht am Draper-Punkt wird an der Mitte der Spanne gefasst.
+    // Gedächtnis: der Schlüssel trägt beide Enden. Bis hier fiel jeder Kanal an der dominanten Wellenlänge seiner Primärfarbe
+    // (611 · 549 · 464 nm) aus dem Planck-Ort ab 1 667 K, über dem Ausbruch.
+    const GLUT_C2 = 1.438777e-2; // c₂ = h·c/k (m·K, CODATA 2018)
+    // das Band des Nervs: der Abfall eines Kanals um eine Blende (Faktor 2) ist das Kleinste, was das Auge am Bild der Glut liest
+    const GLUT_BILD_BAND = 0.5;
+    let glutBildQ = null;
+    function glutBild(tdK, t0K) {
+        if (glutBildQ && glutBildQ.td === tdK && glutBildQ.t0 === t0K) return glutBildQ;
+        if (!(t0K > tdK && tdK > 0)) throw new Error("gelaende-core glutBild: die Spanne " + tdK + " → " + t0K + " K trägt keine Glut");
+        const p = lavaP(), a = VULKAN.glut(p, t0K - 273.15), tm = (tdK + t0K) / 2;
+        const unten = [VULKAN.glut(p, tdK - 273.15), VULKAN.glut(p, tm - 273.15)];
+        const lambdaNm = [0, 1, 2].map((k) => {
+            if (!(a[k] > 0)) return 0;
+            const [b, T] = unten[0][k] > 0 ? [unten[0][k], tdK] : [unten[1][k], tm];
+            return b > 0 && b < a[k] ? (GLUT_C2 * (1 / T - 1 / t0K)) / Math.log(a[k] / b) * 1e9 : 0;
+        });
+        return (glutBildQ = Object.freeze({ td: tdK, t0: t0K, c2: GLUT_C2, farbe: Object.freeze([a[0], a[1], a[2]]), lambdaNm: Object.freeze(lambdaNm) })); // prettier-ignore
+    }
+    // DER NERV DES GLUT-BILDS (rein, O(1)): die Kurve des Schirms weicht in der Mitte der Spanne vom Gesetz im roten Kanal (er trägt
+    // das Leuchten) höchstens um `band` (Anteil) ab; Rückgabe der Bruch als Satz oder null.
+    function glutBildHaelt(G, band) {
+        const tm = (G.td + G.t0) / 2, soll = VULKAN.glut(lavaP(), tm - 273.15)[0];
+        const ist = G.lambdaNm[0] > 0 ? G.farbe[0] * Math.exp((G.c2 / (G.lambdaNm[0] * 1e-9)) * (1 / G.t0 - 1 / tm)) : 0;
+        const ab = soll > 0 ? Math.abs(ist / soll - 1) : 1;
+        return ab <= band ? null : "das Glut-Bild weicht bei " + tm.toFixed(0) + " K im Rot um " + (ab * 100).toFixed(1) + " % > " + band * 100 + " % vom Gesetz ab"; // prettier-ignore
+    }
     // DIE LAVA (`alterS` s nach dem Guss, Decke `dicke` m): die Kruste wächst mit √t, bis sie die halbe Decke erreicht (`fest`);
     // danach kühlt die feste Platte als Ganzes (Carslaw & Jaeger 1959: erste Mode τ = d²·ρ·c/(π²·k)). `temperatur` ist die HAUT,
     // die das Auge sieht, `innen` die Schmelze unter ihr (der Riss zeigt sie), `glut` die Strahlung der Haut über dem Draper-Punkt.
@@ -3726,8 +3757,61 @@
         if (Number.isFinite(haut) && haut >= 0 && haut <= Math.max(0, alterS) + 1e-6) return null;
         return "die Haut ist " + (+haut).toFixed(1) + " s alt, der Guss " + (+alterS).toFixed(1) + " s (Hon 1994: Haut ≤ Guss)";
     }
+    // DIE FORM DER KRUSTE (vulkan C8): EIN Alter, drei Formen. Die Kruste ist C(t) = C_k·√(t/h) dick (Hon 1994); sie reißt in
+    // Platten κ·C (Bai & Pollard 2000, Nature 403:753: Bruchabstand/Schichtdicke 1–8, vor der Sättigung ≈ 5), die schwimmende
+    // Platte steht um den FREIBORD (1 − ρk/ρ)·C über der Schmelze im Riss (Archimedes; blasige Haut ρk/ρ 0,72), und die Seile der
+    // Pahoehoe falten mit λ0·(0,7 + 0,6·√(C/5 cm)) (Fink & Fletcher 1978, J. Volcanol. Geotherm. Res. 4:151: cm bis dm), sichtbar
+    // ab einer Minute. Ein Plattenmaß, das die Welt zeichnet, nennt das Alter, an dem die Platte riss — und damit ihren Freibord.
+    function lavaKrusteForm(platteM) {
+        const p = lavaP();
+        const C = platteM / p.platte_zu_kruste;
+        const alterS = (C / p.C_k) ** 2 * 3600;
+        const reif = Math.min(1, Math.max(0, (alterS - 60) / 540));
+        return Object.freeze({
+            alterS,
+            krusteM: C,
+            freibordM: (1 - p.rho_kruste_rel) * C,
+            seilM: p.seil_lambda * (0.7 + 0.6 * Math.sqrt(C / 0.05)),
+            seilAmpM: p.seil_amp * reif * reif * (3 - 2 * reif),
+        });
+    }
+    // das Plattenmaß der Haut eines Alters (s): κ·C(t) — das feine Netz der jungen Haut
+    function lavaPlatteM(alterS) {
+        const p = lavaP();
+        return p.platte_zu_kruste * p.C_k * Math.sqrt(Math.max(alterS, 0) / 3600);
+    }
+    // DER NERV DER FORM (rein, O(1)): der Freibord einer Platte liegt im Band des Entwurfs (ρk/ρ 0,5–0,95 → 5–50 % ihrer Dicke)
+    // und unter ihrer Dicke — sonst ist die Platte kein schwimmender Basalt. → null oder der Bruch als Satz.
+    function lavaKrusteFormHaelt(freibordM, krusteM) {
+        const q = freibordM / krusteM;
+        return q >= 0.05 && q <= 0.5 ? null : "Freibord " + freibordM.toFixed(3) + " m ist " + (q * 100).toFixed(0) + " % der Kruste " + krusteM.toFixed(3) + " m (Soll 5–50 %, Archimedes mit ρk/ρ 0,5–0,95)"; // prettier-ignore
+    }
+    // DIE GESTRECKTE HAUT (C8): eine Haut der Dicke f·C hat das Alter f²·t (Hon 1994: C ∝ √t). Im Glüh-Fenster fällt die Haut
+    // des Kerns (`lava`) logarithmisch in der Spanne: w(t) = b·ln(tE/t) (1 s 0,56 · 30 s 0,15 · 108 s 0), also glüht die Haut
+    // der Dicke f·C mit w − 2b·ln f. Unter dem Draper-Punkt trägt die Spanne das Alter nicht mehr: dort streckt nichts.
+    // Rückgabe { b, tE } aus EINEM Lauf des Kerns (Luft 20 °C, die Decke `dicke`).
+    function lavaHautStreck(stoff, dicke) {
+        const tE = lavaGlutEnde(20, stoff, dicke);
+        const w1 = (lava(1, false, 20, stoff, dicke).temperatur + 273.15 - LAVA.glueht) / (LAVA.ausbruch - LAVA.glueht);
+        return Object.freeze({ b: w1 / Math.log(tE), tE, w30: (lava(30, false, 20, stoff, dicke).temperatur + 273.15 - LAVA.glueht) / (LAVA.ausbruch - LAVA.glueht) }); // prettier-ignore
+    }
+    // DER NERV DER STRECKUNG (rein, O(1)): das Gesetz w = b·ln(tE/t) trifft die Haut des Kerns bei 30 s auf 0,05 der Spanne
+    // (Keszthelyi & Denlinger 1996: die Haut fällt in der ersten Minute von 1140 auf ≈ 600 °C) → null oder der Bruch als Satz.
+    function lavaHautStreckHaelt(s) {
+        const d = Math.abs(s.b * Math.log(s.tE / 30) - s.w30);
+        return d <= 0.05 ? null : "die gestreckte Haut verfehlt die Haut des Kerns bei 30 s um " + d.toFixed(3) + " der Spanne (Soll ≤ 0,05)"; // prettier-ignore
+    }
     function lavaSelbsttest() {
         const f = [];
+        const hs = lavaHautStreck({ stein: { rho: 2650, c: 790, tSchmelz: 1500 } }, LAVA.dicke);
+        if (lavaHautStreckHaelt(hs) !== null) f.push(lavaHautStreckHaelt(hs));
+        if (!lavaHautStreckHaelt({ b: hs.b * 2, tE: hs.tE, w30: hs.w30 })) f.push("der Nerv der Streckung schweigt bei doppeltem b"); // prettier-ignore
+        const kf = lavaKrusteForm(1 / 0.7);
+        if (Math.abs(lavaPlatteM(32) - 0.0367) > 0.001) f.push("die Platte der 32-s-Haut trägt " + lavaPlatteM(32).toFixed(4) + " m statt 3,7 cm (5·C, Hon 1994)"); // prettier-ignore
+        if (Math.abs(lavaPlatteM(kf.alterS) - 1 / 0.7) > 1e-9) f.push("Alter und Platte der Form sind nicht EIN Gesetz");
+        if (lavaKrusteFormHaelt(kf.freibordM, kf.krusteM) !== null) f.push(lavaKrusteFormHaelt(kf.freibordM, kf.krusteM));
+        if (!lavaKrusteFormHaelt(kf.krusteM, kf.krusteM)) f.push("der Form-Nerv schweigt bei einem Freibord so hoch wie die Kruste");
+        if (!(kf.seilM >= 0.02 && kf.seilM <= 0.4)) f.push("die Seile falten mit " + kf.seilM.toFixed(3) + " m statt cm bis dm (Fink & Fletcher 1978)"); // prettier-ignore
         if (Math.abs(lavaHautAlter(1500, 0.5) - 25) > 1e-6) f.push("die Haut 0,5 m hinter der Front trägt " + lavaHautAlter(1500, 0.5) + " s statt 25"); // prettier-ignore
         if (lavaHautAlter(1500, 40) !== 1500 || lavaHautAlter(1500, Infinity) !== 1500) f.push("das Innere trägt nicht das Alter des Gusses"); // prettier-ignore
         if (Math.abs(lavaHautAlter(9000, 0) - 1800) > 1e-6) f.push("die erstarrte Front altert nicht ab ihrem Ende");
@@ -3747,6 +3831,11 @@
         const st = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
         if (Math.abs(lava(0, false, 20, st).temperatur - 1145) > 0.01) f.push("t = 0 ist der Ausbruch (Helz & Thornber 1987: 1145 °C)"); // prettier-ignore
         if (!(glutAus(1000, LAVA.ausbruch) < 0.01) || glutAus(790, LAVA.ausbruch) !== 0) f.push("die Glut folgt nicht der Leuchtdichte (Planck × CIE)"); // prettier-ignore
+        const gb = glutBild(LAVA.glueht, LAVA.ausbruch);
+        if (!(gb.farbe[0] > gb.farbe[1] && gb.lambdaNm[0] > gb.lambdaNm[1] && gb.lambdaNm[1] > 0)) f.push("das Glut-Bild trägt Rot nicht über Grün: " + gb.lambdaNm.map((l) => l.toFixed(0)).join(" · ") + " nm"); // prettier-ignore
+        const gbn = glutBildHaelt(gb, GLUT_BILD_BAND);
+        if (gbn !== null) f.push(gbn);
+        if (!glutBildHaelt({ ...gb, lambdaNm: [gb.lambdaNm[0] * 2, gb.lambdaNm[1], gb.lambdaNm[2]] }, GLUT_BILD_BAND)) f.push("der Glut-Bild-Nerv schweigt bei doppelter Wellenlänge"); // prettier-ignore
         // Hon 1994: 1 h → 303 °C ±30 % über der Luft; die Glut der Haut endet nach Minuten, nie nach Stunden
         const h1 = lava(3600, false, 20, st).temperatur;
         if (Math.abs(h1 - 20 - 283) > 0.3 * 283) f.push("1 h trägt " + h1.toFixed(0) + " °C statt 303 ±30 %");
@@ -17831,6 +17920,13 @@
         LAVA: LAVA,
         waermeGang: waermeGang,
         glutAus: glutAus,
+        glutBild: glutBild,
+        lavaKrusteForm: lavaKrusteForm,
+        lavaPlatteM: lavaPlatteM,
+        lavaKrusteFormHaelt: lavaKrusteFormHaelt,
+        lavaHautStreck: lavaHautStreck,
+        lavaHautStreckHaelt: lavaHautStreckHaelt,
+        glutBildHaelt: glutBildHaelt,
         lava: lava,
         lavaHautHaelt: lavaHautHaelt,
         lavaGrundHaelt: lavaGrundHaelt,
