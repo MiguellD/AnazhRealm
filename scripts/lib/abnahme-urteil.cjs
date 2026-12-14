@@ -55,6 +55,14 @@ const SCHWELLEN = Object.freeze({
     ],
 });
 
+// DAS AUGE UNTER DEM BODEN (A112, A134; rein, in der Seite als `augeUnterBoden`): EINE Regel für das Urteil nach dem Bild und die Tür
+// VOR dem Bild (`/bild` verweigert die feste Pose, platz3 22:58–23:05: vier Bilder an Auge y 45 bei Boden y 91 verfielen) — der Grund
+// oder null. Ein Auge unter der obersten Fläche im Fest (keine Höhle: `imFels` false ist Luft am Auge) sieht die Welt von unten
+function augeUnterBoden(a, augeY) {
+    if (!a || !Number.isFinite(a.augeUeberBoden) || a.augeUeberBoden >= 0 || a.imFels === false) return null;
+    return `Auge ${(-a.augeUeberBoden).toFixed(1)} m unter dem Boden (Auge y ${Number.isFinite(augeY) ? augeY.toFixed(1) : "?"}, Boden bei y ${a.boden} ${a.bodenQuelle || ""})`; // prettier-ignore
+}
+
 // DAS URTEIL (rein; in der Seite als `__abnahmeUrteil` mit den Schwellen gebunden): { ok, rot: [{ feld, grund }], zeile }.
 function abnahmeUrteil(m, S) {
     const satz = m?.satz || "beweis";
@@ -117,8 +125,8 @@ function abnahmeUrteil(m, S) {
     // eines Stehenden liegt 1,43–1,74 m über dem Boden (DIN 33402-2, Augenhöhe stehend P5 Frau 1 430 mm … P95 Mann 1 735 mm); bis A112 nahmen zwei
     // Bilder 88 m unter dem Gelände GRÜN ab
     const a = m && m.pose;
-    if (a && Number.isFinite(a.augeUeberBoden) && a.augeUeberBoden < 0 && a.imFels !== false)
-        rot.push({ feld: "pose.augeUeberBoden", grund: `Auge ${(-a.augeUeberBoden).toFixed(1)} m unter dem Boden (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}, Boden bei y ${a.boden} ${a.bodenQuelle || ""}) — das Bild zeigt die Welt von unten` }); // prettier-ignore
+    const unter = augeUnterBoden(a, a && a.kamera ? +a.kamera[1] : NaN);
+    if (unter) rot.push({ feld: "pose.augeUeberBoden", grund: `${unter} — das Bild zeigt die Welt von unten` });
     if (a && Number.isFinite(a.unterWasser) && a.unterWasser > 0)
         rot.push({ feld: "pose.unterWasser", grund: `Auge ${a.unterWasser.toFixed(1)} m unter dem Wasser (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}) — das Bild zeigt den Grund durch den Spiegel` }); // prettier-ignore
     // DIE ANKUNFT IM BLICK (A118, ausgabe-aufnahme `weltStehtWarten` → `buehne.ankunft`): was das Auge zeigt — Boden, Bauten, Auge —
@@ -624,6 +632,17 @@ function abnahmeSelbsttest(fixtureDir) {
             "Auge 2.5 m unter dem Wasser",
         ],
     ];
+    // DIE TÜR VOR DEM BILD (A134, platz3 23:04 an :4851): dieselbe Regel verweigert Auge y 45 bei Boden y 91,05 — die Höhle und
+    // 1,7 m darüber gehen durch
+    for (const [name, a, y, soll] of [
+        ["Tür: Auge y 45 im Fels", { augeUeberBoden: -46.05, boden: 91.05, bodenQuelle: "gesetz", imFels: true }, 45, "Auge 46.0 m unter dem Boden (Auge y 45.0, Boden bei y 91.05 gesetz)"], // prettier-ignore
+        ["Tür: Höhle", { augeUeberBoden: -5, boden: 7, bodenQuelle: "gesetz", imFels: false }, 2, null],
+        ["Tür: 1,7 m darüber", { augeUeberBoden: 1.7, boden: 0.3, bodenQuelle: "gezeichnet", imFels: true }, 2, null],
+        ["Tür: Boden ungemessen", { augeUeberBoden: null }, 2, null],
+    ]) {
+        const g = augeUnterBoden(a, y);
+        if (g !== soll) v.push(`${name}: ${JSON.stringify(g)} statt ${JSON.stringify(soll)}`);
+    }
     for (const [name, fn, feld, wort] of faelle) {
         const m = gesund();
         fn(m);
@@ -3535,6 +3554,7 @@ function sollIstAbweisung(alt, neu, q) {
 
 module.exports = {
     SCHWELLEN,
+    augeUnterBoden,
     HIMMEL_SCHWARZ,
     drittelLuma,
     himmelUrteil,
@@ -3564,6 +3584,7 @@ module.exports = {
     luma709,
     cielab,
     ABNAHME_INSTALL:
+        `window.augeUnterBoden = ${augeUnterBoden};` +
         `window.__abnahmeUrteil = (m) => (${abnahmeUrteil.toString()})(m, ${JSON.stringify(SCHWELLEN)});` +
         `window.srgbLin = ${srgbLin};` +
         `window.linSrgb = ${linSrgb};` +

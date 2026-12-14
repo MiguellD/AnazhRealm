@@ -4694,6 +4694,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // nach dem Sprung der Uhr: verlangt 760 160 −40 → genommen 835 189 35 (110 m), kein Bild. Der Nerv A81 bleibt der Zeuge
                     const festPose = b.wahl == null && b.folge == null && !b.schauPose && [b.px, b.py, b.pz].every((v) => v != null && v !== "" && Number.isFinite(Number(v))); // prettier-ignore
                     if (festPose) b.wahl = 0;
+                    // (platz8, A134) DAS AUGE UNTER DEM BODEN VOR DEM BILD: die Welt kennt den Boden als Funktion (`__augeBoden`, A112) —
+                    // die feste Pose, deren Auge im Fest unter der obersten Fläche steht, verweigert die Tür mit EINER Zeile, bevor sie
+                    // zeichnet (platz3 22:58–23:05 an :4851: vier Bilder an Auge y 45 bei Boden y 91 verfielen erst im Urteil danach,
+                    // eins davon als Probe nach 27 s). Die Regel ist die EINE des Urteils (abnahme-urteil `augeUnterBoden`)
+                    if (festPose && !b.bewegt) {
+                        const unter = await page.evaluate((x, y, z, quelle) => (window.augeUnterBoden || (0, eval)(`(${quelle})`))(window.__augeBoden(x, y, z), y), +b.px, +b.py, +b.pz, AU.augeUnterBoden.toString()); // prettier-ignore
+                        if (unter) throw new Error(`ABNAHME ROT [bild: ${unter} — vor dem Zeichnen verweigert; nimm \`schau ${Math.round(+b.px)} ${Math.round(+b.pz)} -- bild\`]`); // prettier-ignore
+                    }
                     // DER INHALT DES ORTS (`imBild`, w27-ort-pose; D der Augen-Karte, w28-linse-wahr): was der Ort IST, zeigt das Bild — je
                     // Klasse der Teilung ein Mindest-Anteil seiner Pixel und das Band ihrer Farbe (`inhaltUrteil`); ein Messort ohne imBild ist
                     // ROT. Der Anteil gilt der Leinwand der Klasse (1920 × 1080: dort zählt die Teilung, nie in `--w`/`--h`). DIE FAMILIE EINES
