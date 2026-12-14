@@ -285,6 +285,29 @@ const zugSperreZeile = (V, port) =>
 // der verweigerte Griff ist EINE Zeile (Halter, Akt, Dateien, Griff); ein anderer Fehler behält die Antwort und endet mit seinem Grund
 const tuerAbsage = (o) => ({ json: !(o && o.verweigert), grund: o && o.fehler ? `${o.verweigert ? "tausch verweigert: " : "tausch bricht: "}${String(o.fehler)}` : null }); // prettier-ignore
 const zugFaelltZeile = (F, port) => `ZUG FÄLLT GANZ an :${port}: ${F.map((z) => `${zugSperreAkt(z)} von ${z.autor} (${z.dateien.join(", ")})${z.rest.length ? ` — ${z.rest.join(", ")} zur Linie im selben Akt` : ""}`).join(" · ")}`; // prettier-ignore
+// ═══ DER GRIFF WARTET HINTER DEM HALTER (platz8, A134; Koordinator 14.12. 22:02: an der OMEN :4851 endeten heute vier Läufe an „HALTER“
+// oder „FREMD LEBT“ — platz4 13 min an stamm/vegetation-wiese.js, die platz7 mit Akt 9660 hielt; der Macher gab nach zwei Absagen auf und
+// ließ gebautes Werk ungelandet) ═══ Bis hier sagte die Sperre am lebenden Zug NEIN. Jetzt (rein) WARTET der Griff in der Reihe der Tür
+// hinter dem Halter mit dessen Grund und fährt, sobald der Halter zurücktauscht, landet oder endet (dieselbe `zugSperre`, nie ein zweiter
+// Weg an ihr vorbei). Band: Gray & Reuter 1993 (strenges 2PL: wer eine gehaltene Sperre will, reiht sich hinter den Halter, bis dieser
+// committet oder abbricht; die Verklemmung im Warte-Graphen fällt am jüngsten Wartenden), Eswaran et al. 1976. Nur ein lebender, nicht
+// ganzer Zug lässt warten — ein ganzer Zug, der im Akt nicht fallen kann, bleibt die Absage beim Namen. Mutante „absage“: nie warten
+function zugWartet(Z, mutante = null) {
+    const alle = (Z && Z.verweigert) || [];
+    const V = alle.filter((z) => !z.ganz);
+    if (mutante === "absage" || !V.length || V.length !== alle.length) return null;
+    return { grund: V.map((z) => `${z.autor} hält ${z.getroffen.join(", ")} (${zugSperreAkt(z)})`).join(" · "), auf: [...new Set(V.map((z) => z.autor))] }; // prettier-ignore
+}
+// die Verklemmung (rein; Gray & Reuter 1993, Warte-Graph): [{ autor, ankunft, auf }] → der JÜNGSTE Wartende, dessen Halter (transitiv)
+// auf ihn selbst wartet — er tritt ein und hört die Absage beim Namen; ohne Kreis null
+function sperrKreis(warten) {
+    const klein = (x) => String(x || "").toLowerCase();
+    const kante = new Map();
+    for (const w of warten || []) kante.set(klein(w.autor), [...(kante.get(klein(w.autor)) || []), ...(w.auf || []).map(klein)]);
+    const erreicht = (von, ziel, sah = new Set()) => von === ziel || (!sah.has(von) && (sah.add(von), (kante.get(von) || []).some((n) => erreicht(n, ziel, sah)))); // prettier-ignore
+    const kreis = (warten || []).filter((w) => (w.auf || []).some((h) => erreicht(klein(h), klein(w.autor))));
+    return kreis.length ? kreis.reduce((a, b) => (b.ankunft > a.ankunft ? b : a)) : null;
+}
 function tauschAusSelbsttest(mutante = null) {
     const f = [];
     const M = [{ id: "fachwerk", scripts: ["fachwerk-core.js"] }, { id: "gelaende", scripts: ["gelaende-core.js", "gelaende-fern.js"] }];
@@ -372,6 +395,20 @@ function tauschAusSelbsttest(mutante = null) {
     if (ze.verweigert.length || ze.faellt.length) f.push(`der eigene zweite Tausch desselben Autors fällt: ${JSON.stringify(ze)}`);
     if (zugSperre(ZL, [{ datei: "gelaende-core.js", blob: "b21b21b2ff" }], "werkzeug1", [], [], true, HM).verweigert.length) f.push("derselbe Blob des Zugs wurde verweigert");
     if (zugSperre(ZL, ZG, "folge", [], [], true, HM).verweigert.length) f.push("die Folge wurde vom Zug verweigert");
+    // (platz8, A134) DER HEUTIGE FALL an der :4851: platz7 hält stamm/vegetation-wiese.js (Akt 9660), platz4 ruft tausch — er WARTET mit
+    // dem Grund des Halters; nach dem --zurueck von platz7 fährt er; ein beendeter platz7 gibt frei; ein ganzer Zug bleibt die Absage
+    const WS = [{ datei: "stamm/vegetation-wiese.js", autor: "platz7", fremd: { baum: "AnazhRealm-pm-platz7" }, blob: "9660966096", seit: 0, nr: 9660 }]; // prettier-ignore
+    const WG = [{ datei: "stamm/vegetation-wiese.js", blob: "4444444444" }];
+    const ww = zugWartet(zugSperre(fremdLebt(WS, 60000), WG, "platz4", [], [], true, HM), mutante);
+    if (!ww || !/^platz7 hält stamm\/vegetation-wiese\.js \(Akt 9660\)$/.test(ww.grund) || JSON.stringify(ww.auf) !== '["platz7"]') f.push(`platz4 wartet nicht hinter platz7: ${JSON.stringify(ww)}`); // prettier-ignore
+    WS.push({ datei: "stamm/vegetation-wiese.js", autor: "platz7", blob: "linie00000", seit: 90000, nr: 9671 });
+    if (fremdLebt(WS, 120000).length || zugWartet(zugSperre(fremdLebt(WS, 120000), WG, "platz4", [], [], true, HM), mutante)) f.push("platz4 wartet noch nach dem --zurueck von platz7"); // prettier-ignore
+    const wt = zugSperre(fremdLebt(WS.slice(0, 1), 60000), WG, "platz4", [], [{ autor: "platz7", vorS: 10 }], true, HM);
+    if (zugWartet(wt, mutante) || wt.faellt.length !== 1) f.push(`ein beendeter platz7 hält seine Datei weiter: ${JSON.stringify(wt)}`);
+    if (zugWartet(zugSperre(ZL, ZG, "werkzeug1", [], ["werkzeug2"], false, HM), mutante)) f.push("ein ganzer Zug, der im Akt nicht fallen kann, wartet statt der Absage");
+    if (zugWartet(zl, "absage") !== null || !zugWartet(zl, mutante)) f.push("der lebende Zug A63 wartet nicht");
+    const kr = sperrKreis([{ autor: "platz4", ankunft: 100, auf: ["platz7"] }, { autor: "platz7", ankunft: 200, auf: ["platz4"] }, { autor: "platz5", ankunft: 300, auf: ["platz7"] }]); // prettier-ignore
+    if (!kr || kr.autor !== "platz7" || sperrKreis([{ autor: "platz4", ankunft: 100, auf: ["platz7"] }, { autor: "platz5", ankunft: 300, auf: ["platz4"] }])) f.push(`die Verklemmung fällt nicht am jüngsten im Kreis: ${JSON.stringify(kr)}`); // prettier-ignore
     // der Nerv an der Liste der Tür: die Nacht (1 von 3 überschrieben) feuert, der ganz gefallene Zug und der eigene zweite Tausch schweigen
     const NL = ["gelaende-core.js", "voxel-worker.js", "stamm/gelaende-fern.js"].map((d) => ({ nr: 5031, autor: "werkzeug2", datei: d, fremd: { baum: "AnazhRealm-blitz" } })); // prettier-ignore
     const nacht = [...NL, { nr: 5037, autor: "werkzeug1", datei: "gelaende-core.js", fremd: { baum: "AnazhRealm-werkzeug" } }];
@@ -833,5 +870,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, tuerAbsage, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore

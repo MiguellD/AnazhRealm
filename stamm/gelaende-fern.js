@@ -1730,11 +1730,13 @@ class AnazhRealm_gelaende_fern {
                     // die Natur-Wand des Setzens (`_naturWand`: Grundriss, Weg und Acker, Wagen, Wasser; gemerkt je Dart,
                     // `_kronenFeldWand`) — wo der Körper nie steht, steht auch seine Krone nie
                     if (wand.get(d) !== false) continue;
-                    const alter = this._baumAlter(d.x, d.z, zelle);
+                    // die Gestalt des Orts (`_baumGestalt`: der Snag und der Sämling im Brand) — dieselbe wie im Nahfeld
+                    const g = this._baumGestalt(d, zelle);
+                    const alter = g ? (g === d ? 1 : g.ortAlter) : 0;
                     if (!(alter > 0)) continue;
                     const s = alter < 1 ? Math.min(d.s, kappe) * alter : d.s;
                     kf.gefragt = false;
-                    const karte = this._kronenFeldKarte(kf, d, s, alter);
+                    const karte = this._kronenFeldKarte(kf, g, s, alter);
                     if (karte) {
                         // T × R_y × S wie `_archEntryWorldMatrix` (der Fuß 0,5 m unter der Lage des Eintrags), × die Karte
                         const ry = Number.isFinite(d.rotY) ? d.rotY : 0;
