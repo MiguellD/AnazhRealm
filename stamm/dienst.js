@@ -2673,6 +2673,17 @@ AnazhRealm.WELT_FAEDEN = Object.freeze({
     "state.faunaLifecycle": "_tiereNeu",
     "r._faunaUhrSprung": "_tiereNeu",
     "r._bestandLage": "_tiereNeu",
+    // das Moos am Auge (A2b; Tausch von stamm/vegetation-wiese.js, OMEN :4851 14.12. 21:35: die Welt kam am Ort neu an, Gesehene
+    // Leute 16 → 5): ein Gedächtnis des Gelände-Kerns (Schlüssel `kern`), die Sorten mit ihrem Stoff und die Gefäße des Blicks —
+    // `_moosNeu` lässt es fallen, der nächste `_tickMoosNah` legt es nach dem Gesetz von jetzt an; Leute, Verkehr und Bau stehen
+    "r._moosNah": "_moosNeu",
+    "r._moosTriebSorten": "_moosNeu",
+    "r._moosTriebStoff": "_moosNeu",
+    "r._moosPolsterMs": "_moosNeu",
+    "r._moosNahDir": "_moosNeu",
+    "r._moosNahFrustum": "_moosNeu",
+    "r._moosNahPM": "_moosNeu",
+    "r._moosNahBox": "_moosNeu",
 });
 // DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
 // sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch

@@ -4687,6 +4687,36 @@ class AnazhRealm_studio_bruecke {
         const zeile = je.map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · ");
         return `${neu.size} Chunks säen neu (${schirm} im Schirm) · ${this._streuNeuOffen.size} Streu-Regionen neu · Wiese neu · Karten folgen der Fassung · ${Math.round(t1 - t0)} ms (${zeile})`; // prettier-ignore
     }
+    // DER LESER DES MOOSES AM AUGE (A2b, `WELT_FAEDEN` r._moosNah …): bis hier kam beim Tausch von stamm/vegetation-wiese.js die
+    // ganze Welt am Ort neu an (`_kernWeltAmOrt` → `_weltAbschied` nahm jedes Feld am Wirt; OMEN :4851 14.12. 21:35: Gesehene Leute
+    // 16 → 5). Das Moos am Auge ist ein GEDÄCHTNIS des Gelände-Kerns (Schlüssel `kern`): es fällt mit Gruppe, Sorten und Stoff, der
+    // nächste `_tickMoosNah` legt es nach dem Gesetz von jetzt in Scheiben an — was andere Bücher halten, bleibt stehen.
+    // Band: Erlang/OTP code_change (Armstrong 2003): je Modul höchstens 2 Fassungen, es wechseln nur die Prozesse des Moduls, 0 andere
+    _moosNeu() {
+        const t0 = performance.now();
+        const MN = this._moosNah;
+        const gruppe = MN && MN.gruppe;
+        if (gruppe && typeof this._moosNahAus === "function") this._moosNahAus();
+        else if (gruppe) gruppe.removeFromParent();
+        const S = this._moosTriebSorten || [];
+        const stoffe = new Set(this._moosTriebStoff ? [this._moosTriebStoff] : []);
+        for (const s of S) {
+            if (s && s.geo) s.geo.dispose();
+            if (s && s.mat) stoffe.add(s.mat);
+        }
+        for (const m of stoffe) if (m && typeof m.dispose === "function") m.dispose();
+        const kacheln = MN && MN.kacheln ? MN.kacheln.size : 0;
+        this._moosNah = null;
+        this._moosTriebSorten = null;
+        this._moosTriebStoff = null;
+        this._moosPolsterMs = 0;
+        const ms = performance.now() - t0;
+        const nerv = AnazhRealm.moosTauschBruch({ haengt: !!(gruppe && gruppe.parent), ms });
+        if (nerv) this._bruchMelden(`STAMM-TAUSCH: ${nerv}`);
+        if (!AnazhRealm.__moosTauschGeprueft)
+            for (const f of AnazhRealm._moosTauschSelbsttest((AnazhRealm.__moosTauschGeprueft = true))) this._bruchMelden(f);
+        return `Moos am Auge neu (${S.length} Sorten, ${stoffe.size} Stoff, ${kacheln} Kacheln frei) · ${ms.toFixed(1)} ms`;
+    }
     // DER LESER DES PLANETEN (werkzeug1 B20, KERN_TAUSCH.planet): bis hier kam beim Tausch von planet-core die ganze Welt am Ort neu
     // an (`_kernWeltAmOrt`, Bild-Halt 31 078 ms an :4496) — und trug danach doch das Lager der Ankunft, weil jedes Gedächtnis des
     // Planeten nur den Samen im Schlüssel trug, nie das Buch. Jetzt fällt genau dieses Gedächtnis: der Plan je Samen im Faden
@@ -8968,6 +8998,19 @@ AnazhRealm.planetTauschBruch = ({ ankunft, boden }) => {
 AnazhRealm.pflanzenTauschBruch = ({ ankunft, ms }) => {
     if (!ankunft && !(ms > 50)) return null;
     return `NERV PFLANZEN-TAUSCH: Ankunft ${ankunft ? 1 : 0} (Soll 0), längstes Glied ${Math.round(ms || 0)} ms (Soll ≤ 50) · Täter: stamm/studio-bruecke.js _pflanzenNeu`; // prettier-ignore
+};
+// DER NERV DES MOOS-TAUSCHS (rein, O(1), A2b): der Leser `_moosNeu` lässt keine alte Gruppe in der Szene (ein Geist des alten
+// Gesetzes neben dem neuen), und er hält das Bild nicht über dem Band (RAIL, Google 2015: eine Aufgabe ≤ 50 ms)
+AnazhRealm.moosTauschBruch = ({ haengt, ms }) => {
+    if (!haengt && !(ms > 50)) return null;
+    return `NERV MOOS-TAUSCH: alte Gruppe in der Szene ${haengt ? 1 : 0} (Soll 0), Leser ${Math.round(ms || 0)} ms (Soll ≤ 50) · Täter: stamm/studio-bruecke.js _moosNeu`; // prettier-ignore
+};
+AnazhRealm._moosTauschSelbsttest = () => {
+    const f = [];
+    if (!AnazhRealm.moosTauschBruch({ haengt: true, ms: 0 })) f.push("NERV moosTauschBruch: eine hängende Gruppe schweigt");
+    if (!AnazhRealm.moosTauschBruch({ haengt: false, ms: 120 })) f.push("NERV moosTauschBruch: 120 ms schweigen");
+    if (AnazhRealm.moosTauschBruch({ haengt: false, ms: 1 })) f.push("NERV moosTauschBruch: 1 ms feuern");
+    return f;
 };
 AnazhRealm._pflanzenTauschSelbsttest = () => {
     const f = [];
