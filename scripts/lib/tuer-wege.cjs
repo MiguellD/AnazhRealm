@@ -424,11 +424,11 @@ async function fahrt(T, b) {
 
 // ── /dsl ── DER INNERE AKT DER WELT (platz8 10.12., Schlange C8; Fund an raum-halter.cjs: kein Griff konnte über die Hand an einem
 // fernen Gerät eine Tat der Welt tun — der Guss einer Lava-Zelle lief nur als eval am eigenen Gerät). Der Akt nimmt NUR ein Programm
-// der Spiel-DSL als DATEN (Listen aus Text, Zahl, Wahrheit; kein Objekt, keine Funktion, kein Code) und gibt es dem EINEN Leser des
+// der Spiel-DSL als DATEN (Listen aus Text, Zahl, Wahrheit, schlichte Objekte aus Daten; keine Funktion, kein Code) und gibt es dem EINEN Leser des
 // Spiels, `dslRun` (stamm/feld-dsl.js) mit der Quelle des Menschen — derselbe Weg wie ein Satz im Chat; jeder Kopf des Programms
 // (das Op, bei `chain` jedes Glied) muss ein benanntes Op des Spiels (`dslEffects`) sein, sonst verweigert die Seite vor der ersten
 // Tat. Ein freies eval gibt es hier nie. Band: OWASP Injection Prevention (2021) — Allow-List der Befehle, Daten nie als Code
-const DSL_BAND = Object.freeze({ tiefe: 8, zeichen: 4000, op: /^[a-z_][a-z0-9_]*$/ });
+const DSL_BAND = Object.freeze({ tiefe: 8, zeichen: 4000, op: /^[a-z_][a-z0-9_]*$/, schluessel: /^[A-Za-z_][A-Za-z0-9_]{0,31}$/, verboten: ["__proto__", "constructor", "prototype"] }); // prettier-ignore
 // (rein) die Worte des Rufers → das Programm: `lava -40 0 8 lava -24 0 8` (ein Wort, das keine Zahl ist, beginnt ein Op; mehr als
 // eines wird `chain`) oder EIN Wort, das mit `[` beginnt (JSON)
 function dslAusWorten(w) {
@@ -463,7 +463,17 @@ function dslProgrammPruefen(p) {
             }
             return null;
         }
-        return `ein ${typeof x} ist kein Wort der DSL (nur Liste, Text, Zahl, Wahrheit)`;
+        // (A134) ein Ereignis mit Alter trägt seine Optionen als Objekt aus Daten (`["spawn_studio", "sukzession", {"jahre": 10}]`,
+        // feld-dsl liest `ov.jahre`): nur ein schlichtes Objekt, jeder Schlüssel ein Name, kein Schlüssel der Prototyp-Kette
+        if (typeof x === "object" && Object.getPrototypeOf(x) === Object.prototype) {
+            for (const [k, y] of Object.entries(x)) {
+                if (!DSL_BAND.schluessel.test(k) || DSL_BAND.verboten.includes(k)) return `der Schlüssel ${JSON.stringify(k)} ist kein Name der DSL`;
+                const g = geh(y, t + 1);
+                if (g) return g;
+            }
+            return null;
+        }
+        return `ein ${typeof x} ist kein Wort der DSL (nur Liste, Objekt aus Daten, Text, Zahl, Wahrheit)`;
     };
     const g = geh(p, 0);
     if (g) return g;
@@ -979,8 +989,8 @@ async function wegeSelbsttest() {
     // Köpfe nie — die Mutanten (ein Objekt, eine Funktion als Text-Kopf, ein Op außerhalb des Spiels) fallen vor der ersten Tat
     const w = dslAusWorten(["lava", "-56", "0", "-8", "lava", "-40", "0", "-8"]);
     if (JSON.stringify(w) !== '["chain",["lava",-56,0,-8],["lava",-40,0,-8]]') f.push(`dsl: die Worte ${JSON.stringify(w)}`);
-    if (dslProgrammPruefen(["lava", -40, 0, 8]) || dslProgrammPruefen(w)) f.push("dsl: ein gültiges Programm fiel");
-    for (const m of [{ eval: "x" }, ["lava", { x: 1 }], ["r.dslRun(1)"], ["chain", ["lava", 0, 0, 0], ["process.exit"]], "lava", [], ["lava", Infinity]]) {
+    if (dslProgrammPruefen(["lava", -40, 0, 8]) || dslProgrammPruefen(w) || dslProgrammPruefen(["spawn_studio", "sukzession", { jahre: 10 }])) f.push("dsl: ein gültiges Programm fiel"); // prettier-ignore
+    for (const m of [{ eval: "x" }, ["lava", JSON.parse('{"__proto__":{"x":1}}')], ["lava", { constructor: 1 }], ["lava", { "a b": 1 }], ["lava", new Date(0)], ["r.dslRun(1)"], ["chain", ["lava", 0, 0, 0], ["process.exit"]], "lava", [], ["lava", Infinity]]) {
         if (!dslProgrammPruefen(m)) f.push(`dsl: die Mutante ${JSON.stringify(m)} lief`);
     }
     const D = [];
