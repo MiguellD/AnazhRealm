@@ -287,6 +287,8 @@
     // Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit
     // 7.5R 3/3–2.5YR 4/11; Chromitit L* ≤ 32 im Anorthosit L* ≥ 60) steht neben dem Bild. Sicht: aufschluss=400,5,40>400,5,0
     const AUF = Object.freeze({ x: 400, breite: 14, hoehe: 10, abstand: 16, nx: 84, ny: 60, relief: 0.7 });
+    // der Bach der Bühne (C76): halber Lauf längs des Gefälles (m), Einzugsgebiet (km², die Breite liest `flussBreite`), Gefälle 0,3 %
+    const BACH = Object.freeze({ halbLaengs: 30, einzugKm2: 4, gefaelle: [0.0024, -0.0018] });
     const linLab = (r, g, b) => {
         const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
         const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047),
@@ -576,7 +578,13 @@
             S.szene.add(see);
             // DER BACH (werkzeug1 11.12., Schlange C76): Wasser mit Gefälle 0,3 % nach +x, −z — die Fläche fließt längs des Betts
             // (aFlow aus dem Gefälle, `_buehneWasser`), das Maß `@stroemung` liest den optischen Fluss zweier Bilder 0,5 s auseinander
-            const bach = wirt._buehneWasser(15, -45, 60, 0.1, 1.5, 64, S.buehne.grund && S.buehne.grund(), [0.0024, -0.0018]);
+            // DAS BETT (platz5 14.12.): ein Gerinne von 60 m Lauf, die Breite aus dem EINEN Gesetz der Breite (gelaende-core
+            // `flussBreite`, Dunne & Leopold 1978) für ein Einzugsgebiet von 4 km² — 9,85 m, die Bachklasse der Køge Å (10 m,
+            // referenz fluss-breite/001); bis hier ein Quadrat von 30 × 30 m
+            const G = globalThis.__gelaendeCore;
+            if (!G || typeof G.flussBreite !== "function") throw new Error("DER BACH DER BÜHNE: ohne gelaende-core `flussBreite` keine Breite des Betts");
+            stand.bachBreite = +G.flussBreite(BACH.einzugKm2 * 1e6).toFixed(2);
+            const bach = wirt._buehneWasser(BACH.halbLaengs, -45, 60, 0.1, 1.5, 64, S.buehne.grund && S.buehne.grund(), BACH.gefaelle, stand.bachBreite); // prettier-ignore
             bach.name = "boden-bach";
             bach.userData.werk = { kind: "wasser", preset: "bach", seed: 1 }; // das Werk der Reihe C76 (`--nach 'return window.__boden.see(''boden-bach'')'`)
             // derselbe Stoff wie der See: ohne seine Bücher baute `stoff` ihn vor dem Maß neu, die Uhr des Wassers stand still (12 von 12 Posen 0 Blöcke)

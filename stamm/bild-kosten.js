@@ -118,11 +118,27 @@ class AnazhRealm_bild_kosten {
     // Richtung des Gefälles als Anteil (der Shader trägt die Strömung des Gesetzes, WG.wellen.adv, wie am Fluss der Welt)
     // × centerness (die Bank-Rampe quer zum Bett: 0 am Ufer, 1 ab einem Viertel der Breite); der Spiegel sinkt stromab um S je Meter.
     // Ohne Gefälle steht der See (aFlow 0). Mehrere Wasser schneiden je ein Loch in den Grund (die Masken greifen UND)
-    _buehneWasser(halb, x = 0, z = 0, ueber = 0, tiefe = 3, teilung = 64, boden = null, gefaelle = null) {
+    // DIE BREITE DES BETTS (platz5 14.12., Schlange C76): mit `breite` (m, die Bankvoll-Breite des Laufs — der Leser nimmt sie aus dem
+    // EINEN Gesetz der Breite, gelaende-core `flussBreite`) ist das Wasser ein Gerinne: `halb` m längs des Gefälles, `breite` quer,
+    // Fläche, Loch und Becken im Rahmen des Betts gedreht. Bis hier war jeder Bach ein Quadrat von 2 · halb (30 m gegen 9–10 m der Køge Å)
+    _buehneWasser(
+        halb,
+        x = 0,
+        z = 0,
+        ueber = 0,
+        tiefe = 3,
+        teilung = 64,
+        boden = null,
+        gefaelle = null,
+        breite = null
+    ) {
         const T = this.constructor.THREE || window.THREE;
+        const S = gefaelle ? Math.hypot(gefaelle[0], gefaelle[1]) : 0;
+        // der Rahmen des Betts: e längs (die Richtung des Gefälles), quer = e um 90°; ohne Gefälle die Achsen der Welt
+        const [ex, ez] = S > 0 ? [gefaelle[0] / S, gefaelle[1] / S] : [1, 0], hq = breite > 0 ? breite / 2 : halb; // prettier-ignore
         if (boden) {
-            const { positionWorld, vec2, abs, max } = T.TSL;
-            const d = abs(positionWorld.xz.sub(vec2(x, z))), loch = max(d.x, d.y).greaterThan(halb); // prettier-ignore
+            const { positionWorld, vec2, abs, dot } = T.TSL;
+            const d = positionWorld.xz.sub(vec2(x, z)), loch = abs(dot(d, vec2(ex, ez))).greaterThan(halb).or(abs(dot(d, vec2(-ez, ex))).greaterThan(hq)); // prettier-ignore
             boden.material.maskNode = boden.material.maskNode ? boden.material.maskNode.and(loch) : loch;
             boden.material.needsUpdate = true;
         }
@@ -132,22 +148,23 @@ class AnazhRealm_bild_kosten {
                 `DAS WASSER DER BÜHNE: die Bühne nennt keinen Grund (state.grundDerBuehne) an (${x}, ${z})`
             );
         const y = grund + ueber;
-        const geo = new T.PlaneGeometry(2 * halb, 2 * halb, teilung, teilung);
+        // die Teilung quer folgt dem Seitenverhältnis (ein Gerinne von 60 × 10 m trägt 64 × 11 Felder, nie 64 × 64 Streifen)
+        const tq = Math.max(4, Math.round((teilung * hq) / halb)), dreh = Math.atan2(-ez, ex); // prettier-ignore
+        const geo = new T.PlaneGeometry(2 * halb, 2 * hq, teilung, tq);
         // die Wicklung der Iso-Fläche zeigt nach INNEN (das Material zeichnet BackSide): die Ebene liegt mit der Normale nach unten,
         // so steht sie von oben (dem Auge über dem Grund) — die Drehung war kein Symptom, die Höhe war es
         geo.rotateX(Math.PI / 2);
+        geo.rotateY(dreh); // lokal x → e (die Drehung um y lässt die Normale stehen)
         geo.translate(x, y, z);
         const n = geo.attributes.position.count;
         const eins = (k, v) => geo.setAttribute(k, new T.BufferAttribute(new Float32Array(n).fill(v), 1));
         const stoff = this._ensureHydroSurfaceMaterial(), fl = new Float32Array(2 * n); // prettier-ignore
-        const S = gefaelle ? Math.hypot(gefaelle[0], gefaelle[1]) : 0;
         if (S > 0) {
             // aFlow ist ein ANTEIL (|aFlow| ≤ 1, wie wasser-zellen.js): der Shader multipliziert mit WG.wellen.adv
-            const [ex, ez] = [gefaelle[0] / S, gefaelle[1] / S];
             const p = geo.attributes.position;
             for (let i = 0; i < n; i++) {
                 const [dx, dz] = [p.getX(i) - x, p.getZ(i) - z], quer = Math.abs(-ez * dx + ex * dz); // prettier-ignore
-                const c = Math.max(0, Math.min(1, (halb - quer) / (0.25 * halb)));
+                const c = Math.max(0, Math.min(1, (hq - quer) / (0.25 * hq)));
                 [fl[2 * i], fl[2 * i + 1]] = [ex * c, ez * c];
                 p.setY(i, p.getY(i) - S * (ex * dx + ez * dz));
             }
@@ -176,14 +193,17 @@ class AnazhRealm_bild_kosten {
         // Wasser (die Szenen-Tiefe hinter ihm fehlte), Ufer und Körper standen nicht. Das elliptische Paraboloid der Limnologie
         // (Hutchinson 1957: mittlere ÷ größte Tiefe 0,5) über dem Quadrat des Sees (s = max |Δ| ÷ halb): `tiefe` m in der Mitte, die
         // Uferlinie genau am Rand des Wassers, dahinter steigt das Ufer `ufer` m über den Pegel auf `rand` m Breite
-        const rand = 0.25 * halb, ufer = 0.5; // prettier-ignore
-        const bg = new T.PlaneGeometry(2 * (halb + rand), 2 * (halb + rand), teilung, teilung);
+        // Im Gerinne (`breite`) misst s längs und quer an der eigenen Halbachse, das Ufer steigt auf ein Viertel der halben Breite, die
+        // Sohle fällt stromab mit dem Spiegel (S je Meter)
+        const rand = 0.25 * hq, ufer = 0.5; // prettier-ignore
+        const bg = new T.PlaneGeometry(2 * (halb + rand), 2 * (hq + rand), teilung, Math.max(4, Math.round((teilung * (hq + rand)) / (halb + rand)))); // prettier-ignore
         bg.rotateX(-Math.PI / 2);
         const bp = bg.attributes.position;
         for (let i = 0; i < bp.count; i++) {
-            const s = Math.max(Math.abs(bp.getX(i)), Math.abs(bp.getZ(i))) / halb;
-            bp.setY(i, s < 1 ? -tiefe * (1 - s * s) : ufer * Math.min(1, ((s - 1) * halb) / rand));
+            const [l, q] = [bp.getX(i), bp.getZ(i)], s = Math.max(Math.abs(l) / halb, Math.abs(q) / hq), aus = Math.max(Math.abs(l) - halb, Math.abs(q) - hq); // prettier-ignore
+            bp.setY(i, (s < 1 ? -tiefe * (1 - s * s) : ufer * Math.min(1, aus / rand)) - S * l);
         }
+        bg.rotateY(dreh);
         bg.translate(x, y, z);
         bg.computeVertexNormals();
         // der nasse Grund: die Erde der Welt (BODEN_FARBE.dirt), nass halb so hell (Twomey, Bohren & Mergenthaler 1986: Albedo
