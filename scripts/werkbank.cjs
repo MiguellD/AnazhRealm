@@ -460,6 +460,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "entwurf" && a[0] === "integriere") {
         const S = require("./lib/entwurf-saug.cjs"), fs = require("fs"); // prettier-ignore
         if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "sechs Stationen tragen still, ein HALT lässt die Stationen dahinter offen, ein HALT ohne Datei:Zeile feuert den Nerv"); // prettier-ignore
+        // (platz3, A128; Koordinator 14.12.: GESETZT endete an der Radeon mit ECONNREFUSED) die Kette setzt in eine HEIM-Welt, nie lokal:
+        // ohne Heim des Baums und ohne `--port`/`--geraet` geht jeder Ruf an das erste Gerät der Heim-Tafel, das nicht Meister ist
+        // (scripts/lib/brief.cjs HEIM — die Meister-Tür ist nie ein Heim, Kubernetes 2018 NoSchedule), wie `dort --geraet omen`
+        if (!argv.includes("--port") && !argv.includes("--geraet") && !process.env.WERKBANK_PORT && !require("./lib/welt-boot.cjs").heimLesen(root)) {
+            const H = require("./lib/brief.cjs").HEIM, heim = Object.keys(H.geraete).find((d) => d !== H.meister); // prettier-ignore
+            process.argv.push("--geraet", heim.toLowerCase()), argv.push("--geraet", heim.toLowerCase()); // prettier-ignore
+            console.error(`HEIM · der Baum trägt kein Heim — die Kette ruft die Tür von ${heim} :${H.geraete[heim]} (scripts/lib/brief.cjs HEIM)`);
+        }
         const standDatei = ablage("integriere-stand.json");
         const stand = (() => { try { return JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch (e) { return {}; } })(); // prettier-ignore
         if (a[1] === "--alle" || hat("alle")) {
