@@ -2158,16 +2158,24 @@ class AnazhRealm_vegetation_wiese {
 
     // (das EINE Bauteil für Welt und Studio) die Polster an den Stellen [{ x, y, z }] (m), höchstens `budget` Triebe: je Stelle ein
     // Klon (`moosPolster`, Saat aus dem Ort), je Sorte EIN InstancedMesh ihrer Kern-Geometrie, die Farbe je Ecke aus Alter × Licht
-    _moosTriebeGruppe(stellen, budget) {
+    // `frist` (die Uhr in ms): die Welt baut die Sorten in Scheiben, je Bild mindestens EINE, und erhält null, bis alle stehen
+    // (der kalte Bau nach dem Tausch des Kerns kostete das Bild 42 ms für 0 Polster); das Studio ruft ohne Frist und baut ganz
+    _moosTriebSortenBau(frist = Infinity) {
         const GK = globalThis.__gelaendeCore;
         const MT = GK.MOOS_TRIEB;
-        if (!this._moosTriebSorten) {
-            // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core `laubDurchlass`)
-            const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
-            this._laubLichtStoff(mat, false);
-            this._moosTriebSorten = [];
+        const N = MT.sorten + MT.sporo.length;
+        if (!this._moosTriebSorten || this._moosTriebSorten.length < N) {
+            if (!this._moosTriebSorten) {
+                // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core `laubDurchlass`)
+                const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
+                this._laubLichtStoff(mat, false);
+                this._moosTriebSorten = [];
+                this._moosTriebStoff = mat;
+            }
+            const mat = this._moosTriebStoff;
             // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
-            for (let v = 0; v < MT.sorten + MT.sporo.length; v++) {
+            for (let v = this._moosTriebSorten.length, neu = 0; v < N; v++, neu++) {
+                if (neu > 0 && performance.now() > frist) return null;
                 const T = v < MT.sorten ? GK.moosTriebGeometrie(v, 100 + v) : GK.moosSporophytGeometrie(v - MT.sorten, 500 + v); // prettier-ignore
                 const geo = new THREE.BufferGeometry();
                 geo.setAttribute("position", new THREE.BufferAttribute(T.pos, 3));
@@ -2177,33 +2185,30 @@ class AnazhRealm_vegetation_wiese {
                 this._moosTriebSorten.push({ geo, mat, dreiecke: T.idx.length / 3 });
             }
         }
-        const je = this._moosTriebSorten.map(() => []);
+        return this._moosTriebSorten;
+    }
+    // DIE TRIEBE DER STELLEN in EINE Instanz je Sorte (Kapazität `budget` Triebe): `gruppe` ist die stehende Gruppe der Welt, deren
+    // Instanzen neu gefüllt werden — ohne sie baut der Ruf eine frische (das Studio), die nur ihre gefüllten Sorten trägt. Das Polster
+    // einer Stelle ist ihr Gedächtnis (`s.pol`, eine Funktion ihres Orts und der Saat); nach `frist` (die Uhr in ms) rechnet keine
+    // Stelle ihr Polster neu, sie zählt `offen` und wartet auf das nächste Bild (die Welt, A16b: 5 ms)
+    _moosTriebeGruppe(stellen, budget, gruppe = null, frist = Infinity) {
+        const GK = globalThis.__gelaendeCore;
+        const MT = GK.MOOS_TRIEB;
+        const S = this._moosTriebSortenBau();
+        const frisch = !gruppe;
+        if (frisch) {
+            gruppe = new THREE.Group();
+            gruppe.name = "moos-triebe";
+            for (const s of S) gruppe.add(new THREE.InstancedMesh(s.geo, s.mat, budget));
+        }
+        const ims = gruppe.children.slice();
+        const zahl = ims.map(() => 0);
         let n = 0;
         let polster = 0;
         let kapseln = 0;
-        for (const s of stellen) {
-            const saat =
-                (Math.imul(Math.round(s.x * 100), 73856093) ^ Math.imul(Math.round(s.z * 100), 19349663)) >>> 0;
-            const r = GK.moosZufall(saat);
-            // eine Stelle `kuppel` trägt die Kuppel des Entwurfs (die Kolonien verschmolzen über dem Fels), sonst EINE Kolonie
-            const pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
-            if (!pol.length) continue;
-            if (n + pol.length > budget) break;
-            // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
-            const bruch = GK.moosTriebHaelt(pol[0].sorte, pol[0].sc);
-            if (bruch) this._bruchMelden(bruch);
-            const kap = pol[pol.length - 1];
-            const bruchK = kap.sorte >= MT.sorten ? GK.moosTriebHaelt(kap.sorte, kap.sc) : null; // die letzte ist eine Kapsel, wenn das Polster weiblich ist
-            if (bruchK) this._bruchMelden(bruchK);
-            for (const t of pol) {
-                je[t.sorte].push(s, t);
-                if (t.sorte >= MT.sorten) kapseln++;
-            }
-            n += pol.length;
-            polster++;
-        }
-        const gruppe = new THREE.Group();
-        gruppe.name = "moos-triebe";
+        let offen = 0;
+        let neu = 0;
+        const spaet = performance.now() > frist;
         const M = new THREE.Matrix4();
         const q = new THREE.Quaternion();
         const qs = new THREE.Quaternion();
@@ -2211,28 +2216,64 @@ class AnazhRealm_vegetation_wiese {
         const sk = new THREE.Vector3();
         const Y = new THREE.Vector3(0, 1, 0);
         const d = new THREE.Vector3();
-        let dreiecke = 0;
-        let aufrufe = 0;
-        je.forEach((liste, v) => {
-            const k = liste.length / 2;
-            if (!k) return;
-            const S = this._moosTriebSorten[v];
-            const im = new THREE.InstancedMesh(S.geo, S.mat, k);
-            for (let i = 0; i < k; i++) {
-                const s = liste[2 * i];
-                const t = liste[2 * i + 1];
+        for (const s of stellen) {
+            let pol = s.pol;
+            if (!pol) {
+                // je Bild mindestens EIN neues Polster, wenn die Kacheln die Frist nicht schon trugen (dann baut das nächste Bild):
+                // ein Schritt trägt nie Kachel UND Polster über der Frist, und der Weg endet, weil die Kacheln enden
+                // ein Polster ist unteilbar: nach dem ersten beginnt ein weiteres nur, wenn es (so lang wie das letzte) vor der Frist endet
+                if ((neu > 0 || spaet) && performance.now() + (neu > 0 ? this._moosPolsterMs || 0 : 0) > frist) {
+                    offen++;
+                    continue;
+                }
+                const saat =
+                    (Math.imul(Math.round(s.x * 100), 73856093) ^ Math.imul(Math.round(s.z * 100), 19349663)) >>> 0;
+                const r = GK.moosZufall(saat);
+                // eine Stelle `kuppel` trägt die Kuppel des Entwurfs (die Kolonien verschmolzen über dem Fels), sonst EINE Kolonie
+                neu++;
+                const tP = performance.now();
+                pol = s.pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
+                this._moosPolsterMs = performance.now() - tP; // die Dauer des letzten Polsters: das Maß des nächsten
+                if (pol.length) {
+                    // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
+                    const bruch = GK.moosTriebHaelt(pol[0].sorte, pol[0].sc);
+                    if (bruch) this._bruchMelden(bruch);
+                    const kap = pol[pol.length - 1];
+                    const bruchK = kap.sorte >= MT.sorten ? GK.moosTriebHaelt(kap.sorte, kap.sc) : null; // die letzte ist eine Kapsel, wenn das Polster weiblich ist
+                    if (bruchK) this._bruchMelden(bruchK);
+                }
+            }
+            if (!pol.length) continue;
+            if (n + pol.length > budget) break;
+            for (const t of pol) {
+                const v = t.sorte;
                 p.set(s.x + t.fuss[0], s.y + t.fuss[1], s.z + t.fuss[2]);
                 q.setFromUnitVectors(Y, d.set(t.dir[0], t.dir[1], t.dir[2]));
                 q.multiply(qs.setFromAxisAngle(Y, t.spin));
-                im.setMatrixAt(i, M.compose(p, q, sk.setScalar(t.sc)));
+                ims[v].setMatrixAt(zahl[v]++, M.compose(p, q, sk.setScalar(t.sc)));
+                if (v >= MT.sorten) kapseln++;
             }
+            n += pol.length;
+            polster++;
+        }
+        let dreiecke = 0;
+        let aufrufe = 0;
+        ims.forEach((im, v) => {
+            im.count = zahl[v];
+            im.visible = zahl[v] > 0;
+            if (!zahl[v]) return;
             im.instanceMatrix.needsUpdate = true;
             im.computeBoundingSphere();
-            gruppe.add(im);
-            dreiecke += k * S.dreiecke;
+            dreiecke += zahl[v] * S[v].dreiecke;
             aufrufe++;
         });
-        gruppe.userData.stand = { polster, triebe: n - kapseln, kapseln, dreiecke, aufrufe };
+        if (frisch)
+            for (const im of ims)
+                if (!im.count) {
+                    gruppe.remove(im);
+                    im.dispose();
+                }
+        gruppe.userData.stand = { polster, triebe: n - kapseln, kapseln, dreiecke, aufrufe, offen };
         return gruppe;
     }
 
@@ -2285,16 +2326,18 @@ class AnazhRealm_vegetation_wiese {
     // DIE DECKE AM AUGE (B15a, Schöpfer: „das Moos ist eine DECKE über den Steinen … trägt sein eigenes Relief“): die Polster des
     // EINEN Bauteils (`_moosTriebeGruppe`) an den Stellen, die der Kern als Funktion von Ort und Saat nennt (gelaende-core
     // `moosNahStellen`: im Kreis `nahM` um das Auge, in der Sicht des Schirms, nah zuerst, höchstens `triebeNah` Triebe), wo das
-    // Moos-Gewicht der Ecke Moos sagt. Ein Gedächtnis: sein Schlüssel ist die Zelle des Auges (`zelleAugeM`), der Sektor des Blicks
-    // und der Kern; wechselt er, baut EIN Bild die Gruppe neu (der Nerv `moosTriebBauHaelt`), sonst steht sie.
+    // Moos-Gewicht der Ecke Moos sagt. Zwei Gedächtnisse ohne Auge im Schlüssel: die Kachel (`moosKachelStellen`, 0,98 m, Kern und
+    // Ort) und das Polster ihrer Stelle (`s.pol`); ein Bild baut Neues nur bis `fristMs` (nah und im Schirm zuerst, der Rest im
+    // nächsten Bild). Die Wahl am Auge (Zelle `zelleAugeM`, Sektor des Blicks) legt nur die gemerkten Triebe in die EINE Instanz je
+    // Sorte (`_moosTriebeGruppe` mit der stehenden Gruppe); der Nerv `moosTriebBauHaelt` hält jeden Schritt unter `schrittMs`.
     _tickMoosNah() {
         const st = this.state;
         const GK = globalThis.__gelaendeCore;
-        if (!GK || !GK.moosNahStellen || !st.scene || !st.camera) return;
+        if (!GK || !GK.moosKachelStellen || !st.scene || !st.camera) return;
         const MT = GK.MOOS_TRIEB;
         if (!this._moosNah || this._moosNah.kern !== GK) {
             if (this._moosNah && this._moosNah.gruppe) this._moosNahAus();
-            this._moosNah = { kern: GK, knoten: new Map(), schluessel: null, gruppe: null, stand: null };
+            this._moosNah = { kern: GK, knoten: new Map(), kacheln: new Map(), schluessel: null, gruppe: null, stand: null, offen: 0 }; // prettier-ignore
             this._moosTriebSorten = null; // die Geometrie der Sorten ist eine Funktion des Kerns
         }
         const MN = this._moosNah;
@@ -2307,11 +2350,27 @@ class AnazhRealm_vegetation_wiese {
         const t0 = performance.now();
         // trug der letzte Bau Lücken (Boden noch nicht gezeichnet), baut er nach 250 ms erneut — höchstens 8 Mal je Schlüssel
         // (2 s Ankunft), so zahlt ein Loch ohne Boden (Wasser, Haus) den Neubau nie im Dauertakt
-        if (schluessel === MN.schluessel && !(MN.lueckeBis && t0 > MN.lueckeBis)) return;
-        MN.versuche = schluessel === MN.schluessel ? (MN.versuche || 0) + 1 : 0;
+        // ein Bild mit offenen Kacheln oder Polstern (die Frist schnitt) baut im nächsten Bild weiter, bis nichts mehr offen ist
+        const nachLuecke = MN.lueckeBis && t0 > MN.lueckeBis;
+        if (schluessel === MN.schluessel && !MN.offen && !nachLuecke) return;
+        MN.versuche = schluessel === MN.schluessel && !MN.offen ? (MN.versuche || 0) + 1 : 0;
+        // die Kachel mit Lücke ist ein Wert „noch kein Boden“: gemerkt, bis der Nachbau nach 250 ms sie fallen lässt
+        if (nachLuecke) for (const [k, S] of MN.kacheln) if (S.luecke) MN.kacheln.delete(k);
         MN.schluessel = schluessel;
         MN.luecke = false;
         if (MN.knoten.size > 4096) MN.knoten.clear();
+        if (MN.kacheln.size > 1024) MN.kacheln.clear();
+        const frist = t0 + MT.fristMs;
+        // die Sorten in Scheiben: ein Bild, das noch eine Sorte baut, sucht keine Stellen und kommt im nächsten Bild wieder
+        if (!MN.gruppe && !this._moosTriebSortenBau(frist)) {
+            MN.offen = 1;
+            const ms = performance.now() - t0;
+            const bruch = GK.moosTriebBauHaelt(ms, 0, MT.schrittMs);
+            if (bruch) this._bruchMelden(bruch);
+            MN.stand = { sorten: this._moosTriebSorten.length, ms: +ms.toFixed(1) };
+            MN.msMax = Math.max(MN.msMax || 0, MN.stand.ms);
+            return;
+        }
         const yA = this._bodenSichtAt(p.x, p.z);
         cam.updateMatrixWorld();
         const F = this._moosNahFrustum || (this._moosNahFrustum = new THREE.Frustum());
@@ -2320,24 +2379,64 @@ class AnazhRealm_vegetation_wiese {
         const q = new THREE.Vector3();
         const yG = yA === null ? p.y : yA;
         const sieht = (x, z) => F.containsPoint(q.set(x, yG, z));
-        const stellen = GK.moosNahStellen(p.x, p.z, (x, z) => this._moosGewichtAt(x, z), sieht, MT.triebeNah);
+        const box = this._moosNahBox || (this._moosNahBox = new THREE.Box3());
+        const siehtKachel = (x0, z0, x1, z1) =>
+            F.intersectsBox(box.set(q.set(x0, yG - 2, z0), box.max.set(x1, yG + 2, z1)));
+        // die Kachel aus ihrem Gedächtnis; neu nur vor der Frist — und nie gemerkt, wenn ein Knoten keinen Boden trug
+        let kachelNeu = 0;
+        const kachel = (ki, kj) => {
+            const k = ki + "," + kj;
+            const S = MN.kacheln.get(k);
+            if (S) return S;
+            if (kachelNeu > 0 && performance.now() > frist) return null; // je Bild mindestens EINE neue Kachel: der Weg endet
+            const vor = MN.luecke;
+            MN.luecke = false;
+            const neu = GK.moosKachelStellen(ki, kj, (x, z) => this._moosGewichtAt(x, z));
+            if (MN.luecke) neu.luecke = true; // kein Bild baut sie im Dauertakt neu: nur der Nachbau der Lücke
+            MN.kacheln.set(k, neu);
+            MN.luecke = MN.luecke || vor;
+            kachelNeu++;
+            return neu;
+        };
+        const stellen = GK.moosNahStellen(p.x, p.z, kachel, sieht, MT.stellenNah, siehtKachel);
         const st2 = [];
+        let triebeGemerkt = 0;
+        let polOffen = 0;
         for (const s of stellen) {
+            // genug gemerkte Triebe für das Budget: keine fernere Stelle fragt mehr ihren Boden
+            if (triebeGemerkt > MT.triebeNah) break;
+            if (s.s.pol) triebeGemerkt += s.s.pol.length;
+            // nach der Frist fragt eine Stelle ohne Polster ihren Boden nicht mehr (sie baut erst im nächsten Bild)
+            else if (st2.length && performance.now() > frist) {
+                polOffen++;
+                continue;
+            }
             const y = this._bodenSichtAt(s.x, s.z);
-            if (y !== null) st2.push({ x: s.x, y, z: s.z });
+            // die Stelle der Kachel trägt ihr Polster als Gedächtnis (`s.pol`), die Höhe liest jedes Bild am gezeichneten Boden
+            if (y !== null)
+                st2.push(s.s.pol ? { x: s.x, y, z: s.z, pol: s.s.pol, kachel: s.s } : { x: s.x, y, z: s.z, kachel: s.s }); // prettier-ignore
             else MN.luecke = true;
         }
-        if (MN.gruppe) this._moosNahAus();
+        if (!MN.gruppe) {
+            // die stehende Gruppe der Welt: EINE Instanz je Sorte mit der Kapazität des Budgets, jedes Bild füllt nur ihre Zahl
+            const S = this._moosTriebSortenBau();
+            const g = new THREE.Group();
+            g.name = "moos-nah";
+            for (const s of S) g.add(new THREE.InstancedMesh(s.geo, s.mat, MT.triebeNah));
+            st.scene.add(g);
+            MN.gruppe = g;
+        }
         const tB = performance.now();
-        const g = this._moosTriebeGruppe(st2, MT.triebeNah);
+        const stand = this._moosTriebeGruppe(st2, MT.triebeNah, MN.gruppe, frist).userData.stand;
+        for (const s of st2) if (s.pol && !s.kachel.pol) s.kachel.pol = s.pol;
         const msBau = performance.now() - tB;
-        const bruch = GK.moosTriebBauHaelt(msBau, g.userData.stand.polster);
+        const ms = performance.now() - t0;
+        const bruch = GK.moosTriebBauHaelt(ms, stand.polster, MT.schrittMs);
         if (bruch) this._bruchMelden(bruch);
-        g.name = "moos-nah";
-        st.scene.add(g);
-        MN.gruppe = g;
+        MN.offen = stellen.offen + stand.offen + polOffen;
         MN.lueckeBis = MN.luecke && MN.versuche < 8 ? t0 + 250 : 0;
-        MN.stand = Object.assign({ stellen: st2.length, msBau: +msBau.toFixed(1), ms: +(performance.now() - t0).toFixed(1), x: +p.x.toFixed(1), z: +p.z.toFixed(1) }, g.userData.stand); // prettier-ignore
+        MN.stand = Object.assign({ stellen: st2.length, kachelNeu, kacheln: MN.kacheln.size, offen: MN.offen, msBau: +msBau.toFixed(1), ms: +ms.toFixed(1), x: +p.x.toFixed(1), z: +p.z.toFixed(1) }, stand); // prettier-ignore
+        MN.msMax = Math.max(MN.msMax || 0, MN.stand.ms);
         // der Stand der letzten Decken mit Trieben (der Leser nach einem Bild an fremder Pose: die Kamera kehrt danach heim)
         if (MN.stand.triebe > 0) (MN.spur || (MN.spur = [])).push(MN.stand) > 8 && MN.spur.shift();
     }

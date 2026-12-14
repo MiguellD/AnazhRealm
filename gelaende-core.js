@@ -8373,6 +8373,15 @@
         steile: 0.6,
         triebeNah: 1800,
         bauMs: 100, // ms, der Bau eines Orts am Auge hält kein Bild länger (Nielsen 1993: 0,1 s gilt als sofort)
+        // die Kachel des Nahfelds: kachelZellen × kachelZellen Zellen (0,98 m), ihre Stellen sind ein Gedächtnis ohne Auge; ein Bild
+        // baut neue Kacheln und Polster nur bis fristMs (React Scheduler 2019 frameYieldMs 5), ein Schritt hält das Bild ≤ schrittMs
+        // (Google RAIL 2015: ein Bild der Bewegung in 10 ms)
+        kachelZellen: 14,
+        // die Stellen der Wahl: ein Polster trägt 230–460 Triebe (die Spur am Hang -920 -1022), `triebeNah` füllen 4–8 — die Wahl
+        // nennt die nächsten 48 (das Sechsfache), so endet der Gang über die Kacheln nah am Auge
+        stellenNah: 48,
+        fristMs: 5,
+        schrittMs: 10,
         // DER SPOROPHYT (die Kapsel auf dem Stiel, der Entwurf `buildSporo`): fünf Vorlagen L Stiel (cm) · incl Neigung der Kapsel
         // (rad) · cal Haube; ein Polster ist weiblich mit `fertil`, dort trägt ein Trieb im Kern (0,85 R) mit `sporoP` seine Kapsel.
         // Band des Stiels 3–9 cm: Polytrichum commune 5–9 cm, P. juniperinum (1–)3–5, Polytrichastrum formosum 3–6 (FNA Bd. 28)
@@ -8826,37 +8835,69 @@
     function moosPolsterDichte(m) {
         return glatt(MOOS.decke[0], MOOS.decke[1], m);
     }
-    // (rein) DIE STELLEN DER DECKE AM AUGE (B15a, der Faden in die Welt): je Zelle `nahZelle` cm (das Raster der Polster im Beet,
-    // B15b) ein Kandidat, sein Fuß gejittert aus dem Hash der Zelle — eine Funktion von Ort und Saat, nie vom Auge; er trägt sein
-    // Polster, wenn ein zweiter Hash der Zelle unter der Dichte der Decke liegt (`moosPolsterDichte(m)`, m = `moos(x, z)` das
-    // Moos-Gewicht des Orts, dasselbe wie `aMoos`). Das Auge (ax, az) wählt nur: im Kreis `nahM` m, in der Sicht `sieht(x, z)`
-    // (optional, der Schirm), nah zuerst, höchstens `n` Stellen. Kosten ∝ (nahM/Zelle)², nie an der Welt. → [{ x, z, d, m }]
-    function moosNahStellen(ax, az, moos, sieht, n, K = MOOS_TRIEB) {
+    // (rein) DIE STELLEN EINER KACHEL DER DECKE (B15a): die Kachel (ki, kj) aus `kachelZellen`² Zellen `nahZelle` cm (das Raster der
+    // Polster im Beet, B15b); je Zelle ein Kandidat, sein Fuß gejittert aus dem Hash der Zelle — eine Funktion von Ort und Saat, nie
+    // vom Auge; er trägt sein Polster, wenn ein zweiter Hash der Zelle unter der Dichte der Decke liegt (`moosPolsterDichte(m)`,
+    // m = `moos(x, z)` das Moos-Gewicht des Orts, dasselbe wie `aMoos`). So ist die Kachel ein Gedächtnis, dessen Schlüssel kein
+    // Auge trägt. → [{ x, z, m }]
+    function moosKachelStellen(ki, kj, moos, K = MOOS_TRIEB) {
         const c = K.nahZelle * K.cm;
-        const R = K.nahM;
-        const i0 = Math.floor((ax - R) / c),
-            i1 = Math.ceil((ax + R) / c),
-            j0 = Math.floor((az - R) / c),
-            j1 = Math.ceil((az + R) / c);
-        const kand = [];
-        for (let j = j0; j <= j1; j++)
-            for (let i = i0; i <= i1; i++) {
+        const Z = K.kachelZellen;
+        const out = [];
+        for (let j = kj * Z; j < kj * Z + Z; j++)
+            for (let i = ki * Z; i < ki * Z + Z; i++) {
                 const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x6d2b79f5) >>> 0;
                 const r = moosZufall(h);
                 const x = (i + r()) * c,
                     z = (j + r()) * c;
-                const d = Math.hypot(x - ax, z - az);
-                if (d > R || (sieht && !sieht(x, z))) continue;
-                kand.push({ x, z, d, p: r() });
+                const p = r();
+                const m = moos(x, z);
+                if (!(m > MOOS.decke[0]) || !(p < moosPolsterDichte(m))) continue;
+                out.push({ x, z, m });
             }
-        kand.sort((a, b) => a.d - b.d);
-        const out = [];
-        for (const k of kand) {
-            if (out.length >= n) break;
-            const m = moos(k.x, k.z);
-            if (!(m > MOOS.decke[0]) || !(k.p < moosPolsterDichte(m))) continue;
-            out.push({ x: k.x, z: k.z, d: k.d, m });
+        return out;
+    }
+    // (rein) DIE STELLEN DER DECKE AM AUGE (B15a, der Faden in die Welt): die Kacheln im Kreis `nahM` m um das Auge (ax, az), in der
+    // Sicht `siehtKachel(x0, z0, x1, z1)` (optional, der Schirm), nah zuerst; `kachel(ki, kj)` nennt ihre Stellen
+    // (`moosKachelStellen` oder sein Gedächtnis) oder null, solange sie nicht gebaut ist (dann zählt `offen`). Das Auge wählt nur:
+    // im Kreis, in der Sicht `sieht(x, z)`, nah zuerst, höchstens `n` Stellen; ein Schritt kostet ∝ Stellen der Sicht, nie Zellen.
+    // → [{ x, z, d, m, s }] mit .offen (Kacheln ohne Stellen)
+    function moosNahStellen(ax, az, kachel, sieht, n, siehtKachel, K = MOOS_TRIEB) {
+        const L = K.nahZelle * K.cm * K.kachelZellen;
+        const R = K.nahM;
+        const kach = [];
+        for (let kj = Math.floor((az - R) / L); kj <= Math.floor((az + R) / L); kj++)
+            for (let ki = Math.floor((ax - R) / L); ki <= Math.floor((ax + R) / L); ki++) {
+                const x0 = ki * L,
+                    z0 = kj * L;
+                const dMin = Math.hypot(Math.max(x0 - ax, 0, ax - x0 - L), Math.max(z0 - az, 0, az - z0 - L));
+                if (dMin > R || (siehtKachel && !siehtKachel(x0, z0, x0 + L, z0 + L))) continue;
+                kach.push({ ki, kj, dMin });
+            }
+        kach.sort((a, b) => a.dMin - b.dMin);
+        const nachD = (a, b) => a.d - b.d;
+        let out = [];
+        let offen = 0;
+        for (const t of kach) {
+            // sind n Stellen gewählt und liegt die nächste Kachel ferner als die n-te, trägt keine fernere mehr eine Stelle
+            if (out.length >= n) {
+                out.sort(nachD).length = n;
+                if (out[n - 1].d <= t.dMin) break;
+            }
+            const S = kachel(t.ki, t.kj);
+            if (!S) {
+                offen++;
+                continue;
+            }
+            for (const s of S) {
+                const d = Math.hypot(s.x - ax, s.z - az);
+                if (d > R || (sieht && !sieht(s.x, s.z))) continue;
+                out.push({ x: s.x, z: s.z, d, m: s.m, s });
+            }
         }
+        out.sort(nachD);
+        if (out.length > n) out.length = n;
+        out.offen = offen;
         return out;
     }
     // (rein) die Sorte v ∈ [0, 7) des Triebs: die Parameter, mit denen der Entwurf seine sieben Vorlagen baut
@@ -9193,10 +9234,11 @@
         return null;
     }
     // (rein) der Nerv des Baus am Auge (B15c): ein Ort baut seine Triebe in EINEM Bild — hält der Bau länger als 0,1 s, steht
-    // das Bild (Nielsen 1993: 0,1 s gilt als sofort); `ms` der Bau, `polster` seine Polster
-    function moosTriebBauHaelt(ms, polster) {
-        if (ms > MOOS_TRIEB.bauMs)
-            return `moosTrieb: der Bau am Auge hielt das Bild ${ms.toFixed(1)} ms für ${polster} Polster (Schwelle ${MOOS_TRIEB.bauMs} ms, Nielsen 1993) — Täter _moosTriebeGruppe/moosPolster`;
+    // das Bild (Nielsen 1993: 0,1 s gilt als sofort); `ms` der Bau, `polster` seine Polster; die Welt reicht `schwelle` = schrittMs
+    // (ein Schritt am Auge, Google RAIL 2015: 10 ms je Bild), das Studio baut sein Beet in EINEM Bau unter bauMs
+    function moosTriebBauHaelt(ms, polster, schwelle = MOOS_TRIEB.bauMs) {
+        if (ms > schwelle)
+            return `moosTrieb: der Bau am Auge hielt das Bild ${ms.toFixed(1)} ms für ${polster} Polster (Schwelle ${schwelle} ms${schwelle === MOOS_TRIEB.bauMs ? ", Nielsen 1993" : ", Google RAIL 2015"}) — Täter _moosTriebeGruppe/moosNahStellen`; // prettier-ignore
         return null;
     }
     // DIE FARBE DER ERDE NACH DEM KLIMA DES ORTS (karte2.planet.relief.boden#1) — die Erde (`dirt`, die einzige nackte Boden-Klasse der
@@ -16545,6 +16587,7 @@
         MOOS_TRIEB: MOOS_TRIEB,
         moosPolsterDichte: moosPolsterDichte,
         moosNahStellen: moosNahStellen,
+        moosKachelStellen: moosKachelStellen,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,
