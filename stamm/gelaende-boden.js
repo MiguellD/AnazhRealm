@@ -969,7 +969,15 @@ class AnazhRealm_gelaende_boden {
         const G = globalThis.__gelaendeCore;
         if (!st.worldMeta || !st.playerMesh || !G || !G.HANG) return false;
         const H = G.HANG;
-        const Z = this._hangStandJetzt();
+        const jetzt = st.spielZeit || 0;
+        let Z = this._hangStandJetzt();
+        // DER SPRUNG DER UHR IST RECHNUNG, NIE GESCHICHTE (Satz 8; platz7 Fund 99df6ccab5: 43 Kegel aus einem Tausch, +22 je fremdem
+        // Akt): ging die Welt-Uhr seit dem letzten Takt zurück oder weiter als EIN Wetter-Zug, vergisst der Stand seine Zellen — jede
+        // entsteht neu wie beim kalten Laden (`_hangZelle`: was schon unter der Vorgeschichte nicht hält, ist still längst abgegangen).
+        // Bis A136 rechnete der erste Schritt nach dem Sprung den Regen des ganzen Fensters nach und schrieb den Abriss als Erdbau.
+        const sprung = AnazhRealm.hangUhrSprung(Z.uhr, jetzt, AnazhRealm.WETTER_ZUG_SEK);
+        if (sprung) Z = this._hangStandNeu(Z, jetzt);
+        Z.uhr = jetzt;
         const p = st.playerMesh.position;
         const s = H.zelleM;
         const [mx, mz] = [Math.floor(p.x / (4 * s)), Math.floor(p.z / (4 * s))];
@@ -993,7 +1001,6 @@ class AnazhRealm_gelaende_boden {
             // zurück — sein Abriss steht in der Edit-Karte)
             for (const [key, c] of Z.zellen) if (Math.hypot(c.x - p.x, c.z - p.z) > RM + 4 * s) Z.zellen.delete(key);
         }
-        const jetzt = st.spielZeit || 0;
         const n = Math.min(budget == null ? H.takt : budget, Z.ring.length);
         const neuMax = budget == null ? H.neuTakt : Infinity;
         let neu = 0;
@@ -1013,24 +1020,41 @@ class AnazhRealm_gelaende_boden {
             this._hangSchritt(c, jetzt);
             if (!ging && c.fs < 1) {
                 c.fest = true; // die Seite fragt die Zelle nie wieder: ihr Akt ist gesandt, sein Wirken legt den Abriss
+                // DER NERV AM ABGANG (die Ratsche, O(1)): Geschichte schreibt nur ein Schritt in der stetigen Uhr dieses Stands unter
+                // dem Kern, unter dem er entstand — sonst ist der Abriss nachgerechnet (Schwelle aus Satz 8: 0 Edits aus Rechnung)
+                const riss = AnazhRealm.hangAbgangHaelt(c, Z, G);
+                if (riss)
+                    this._bruchMelden(
+                        `HANG AUS RECHNUNG: ${riss} an Zelle ${cx},${cz} fs ${c.fs.toFixed(3)} · Täter gelaende-boden _hangTakt (platz1 A136)`
+                    );
                 ging = this._feldAkt({ art: "hang", w: jetzt, x: c.x, z: c.z }, true);
             }
         }
         return ging;
     }
 
-    // DER STAND DES HANGS dieser Welt (die Zellen im Ring, der Ring, die Rutschungen, die Wege): einer je `worldMeta`, frisch mit ihr
+    // DER STAND DES HANGS dieser Welt (die Zellen im Ring, der Ring, die Rutschungen, die Wege): ein GEDÄCHTNIS, sein Schlüssel ist
+    // `worldMeta` und der Kern des Geländes (`__gelaendeCore`, ein heißer Tausch legt ihn neu) — tauscht der Kern, entsteht jede
+    // Zelle unter seinem Gesetz neu wie beim kalten Laden; die Rutschungen sind Geschichte und gehen mit (`_hangStandNeu`)
     _hangStandJetzt() {
         const wm = this.state.worldMeta;
         const Z = this._hangStand;
-        if (Z && Z.wm === wm) return Z;
+        if (Z && Z.wm === wm && Z.kern === globalThis.__gelaendeCore) return Z;
+        return this._hangStandNeu(Z && Z.wm === wm ? Z : null, this.state.spielZeit || 0);
+    }
+
+    // DER STAND NEU ab der Welt-Uhr `seit` (die stetige Uhr beginnt): leer an Zellen, die Rutschungen von `alt` (derselben Welt) bleiben
+    _hangStandNeu(alt, seit) {
         return (this._hangStand = {
-            wm,
+            wm: this.state.worldMeta,
+            kern: globalThis.__gelaendeCore,
+            seit,
+            uhr: seit,
             zellen: new Map(),
             ring: [],
             mitte: null,
             i: 0,
-            rutsche: [],
+            rutsche: alt ? alt.rutsche : [],
             aus: {},
             pfad: null,
         });
@@ -1099,6 +1123,7 @@ class AnazhRealm_gelaende_boden {
     // mm/h) Stück für Stück je Wetter-Zug, das Wasser im Boden (`hangWasser`, exakt je Stück) und die Standsicherheit (`hangHalt`)
     _hangSchritt(c, jetzt) {
         const G = globalThis.__gelaendeCore;
+        c.vor = c.t; // wo der Schritt begann (der Nerv am Abgang, `hangAbgangHaelt`)
         if (!(jetzt > c.t)) {
             c.t = jetzt;
             return;
@@ -4745,6 +4770,37 @@ AnazhRealm.EXPLORE = Object.freeze({
 // Frage nach ihr stehen (ein Wartender fragt je 50 ms, ein ferner Leser der Siedlung je Runde nach der Antwort des Fadens);
 // mehr als `decke` gehaltene Kacheln brechen laut (ein Kasten ± 2 048 m trägt höchstens 9 Kacheln).
 AnazhRealm.HYDRO_HALTER = Object.freeze({ fristMs: 20000, decke: 64 });
+// DER SPRUNG DER HANG-UHR (rein, O(1)): "" oder der Grund — die Welt-Uhr ging seit dem letzten Takt `vor` zurück oder weiter als
+// EIN Wetter-Zug `zugS` (dieselbe Schwelle wie der Sprung des Regens, bild-himmel `_tickRain`); `vor` null ist der erste Takt
+AnazhRealm.hangUhrSprung = function (vor, jetzt, zugS) {
+    if (vor == null || !Number.isFinite(vor)) return "";
+    if (jetzt < vor) return `Uhr zurück ${vor.toFixed(0)} → ${jetzt.toFixed(0)} s`;
+    if (jetzt - vor > zugS) return `Uhr vor um ${(jetzt - vor).toFixed(0)} s über ${zugS} s`;
+    return "";
+};
+// DER NERV AM ABGANG (rein, O(1)): "" oder der Riss — eine Zelle geht nur aus einem Schritt ab, der in der stetigen Uhr ihres Stands
+// `Z` begann (`c.vor` ≥ `Z.seit`), unter dem Kern `G`, unter dem der Stand entstand
+AnazhRealm.hangAbgangHaelt = function (c, Z, G) {
+    if (Z.kern !== G) return "der Kern des Geländes tauschte unter dem Stand";
+    if (!(c.vor >= Z.seit)) return `Schritt ab ${c.vor} vor der stetigen Uhr seit ${Z.seit}`;
+    return "";
+};
+// DER SELBSTTEST DES SPRUNGS (rein, Millisekunden): die Uhr stetig, zurück, über einen Zug; der Nerv still am stetigen Schritt und
+// feuernd am getauschten Kern und am Schritt aus der Zeit vor dem Stand → [Fehler]
+AnazhRealm._hangSprungSelbsttest = function () {
+    const f = [];
+    const S = AnazhRealm.hangUhrSprung;
+    if (S(null, 50, 120) || S(100, 100, 120) || S(100, 220, 120)) f.push("Sprung an stetiger Uhr");
+    if (!S(100, 99, 120)) f.push("Uhr zurück still");
+    if (!S(100, 221, 120)) f.push("Uhr über einen Zug still");
+    const G = {};
+    const Z = { kern: G, seit: 1000 };
+    const N = AnazhRealm.hangAbgangHaelt;
+    if (N({ vor: 1000 }, Z, G) || N({ vor: 1500 }, Z, G)) f.push("Nerv feuert am stetigen Schritt");
+    if (!N({ vor: 1500 }, Z, {})) f.push("Nerv still am getauschten Kern");
+    if (!N({ vor: 999 }, Z, G) || !N({}, Z, G)) f.push("Nerv still am Schritt vor dem Stand");
+    return f;
+};
 // DIE NAHT DES ABSCHIEDS (`_erdbauAbschiedTakt`): je Präfix eines Erdbau-Schlüssels aus dem Gesetz die Methode des Buchs, das ihn
 // hergibt — (Schlüssel, Spieler) → ob er fiel; das Buch urteilt an seinem Anker, ein Nein fragt im nächsten Takt neu. Ein Buch,
 // das Erdbau aus dem Gesetz legt, hängt sich hier mit EINER Zeile ein. Es bleiben, was ein Akt legte (Abweichung): `haus:` (das
