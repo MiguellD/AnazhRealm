@@ -4250,17 +4250,25 @@ async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE
 // der Brief: holt die Zweige der Zeile vom Ursprung (EIN fetch), nimmt den jüngsten ungelandeten Kopf und legt ihn dem Nachfolger auf —
 // ein sauberer Baum steht danach auf `<neu>-<zeile>` = Linie, der Stand gestaged ohne Commit; ein Baum mit eigenen Änderungen bleibt
 // unberührt und bekommt den Befehl → { art: auf|gelandet|keiner|steht|rot, zweig, kopf, blaetter, zeilen }
+let ratscheMutante = null;
 async function ratscheAuflegen(baum, id, neu, spitze = RATSCHE.spitze) {
     if (!/^[A-Za-z]\d+[a-z]?$/.test(String(id || ""))) return { art: "keiner", zeilen: [] };
     ratschePflege(baum);
     const muster = `refs/remotes/origin/*-${id}`;
     await ratscheGit(baum, ["fetch", "-q", "origin", `+refs/heads/*-${id}:${muster}`, `+refs/heads/${spitze.replace(/^origin\//, "")}:refs/remotes/${spitze}`]); // prettier-ignore
-    const refs = (await ratscheGit(baum, ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(objectname)", muster])).out.split("\n").filter(Boolean); // prettier-ignore
+    const refs = (await ratscheGit(baum, ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(objectname)%09%(committerdate:unix)", muster])).out.split("\n").filter(Boolean); // prettier-ignore
     const linie = (await ratscheGit(baum, ["rev-parse", `${spitze}^{tree}`])).out;
+    // (platz7 A134) ÜBERHOLT: die jüngste Landung der Zeile auf der Linie (Betreff „… SCHLANGE <id> zu|stufe“) nach dem ältesten Zweig —
+    // ein ungelandeter Kopf, der älter ist, lag dem Lauf dieser Landung im Brief vor, und er ging weiter; ihn wieder aufzulegen ist
+    // Vergangenheit statt Erbe (14.12.: jeder Brief von A134 endete mit Exit 1 an platz5-A134 66f280e0fd 14:53, zwei Landungen von platz7
+    // später). Ein Lauf, der nach seiner Stufe weiter Tore legt, ist jünger und bleibt Erbe. Mutante „überholt legt auf“ (der Stand bis hier)
+    const aeltester = Math.min(...refs.map((r) => Number(r.split("\t")[2]) || Infinity));
+    const landung = refs.length && ratscheMutante !== "überholt legt auf" ? Number((await ratscheGit(baum, ["log", "-1", "--format=%ct", "--fixed-strings", `--grep=SCHLANGE ${id} `, `--since=@${Number.isFinite(aeltester) ? aeltester : 0}`, spitze])).out) || 0 : 0; // prettier-ignore
     for (const r of refs) {
-        const [zweig, kopf] = r.split("\t");
+        const [zweig, kopf, um] = r.split("\t");
         const name = zweig.replace(/^origin\//, "");
         if (!RATSCHE.zweig.test(name)) continue;
+        if (landung && Number(um) < landung) return { art: "gelandet", zweig: name, kopf, zeilen: [] };
         const vereint = await ratscheVereint(baum, kopf, spitze);
         if (ratscheGelandet(vereint, linie)) continue;
         const log = (await ratscheGit(baum, ["log", "-n", String(RATSCHE.koepfe), "--format=%s%x1f%b%x1e", kopf, `^${spitze}`])).out;
@@ -4339,6 +4347,19 @@ async function ratscheSelbsttest() {
         const r4 = await ratscheAuflegen(h, "A32", "platz9");
         const r4b = await ratscheLegen(a, "platz5", "A", "");
         if (r4.art !== "gelandet" || g(h, "status", "--porcelain", "--untracked-files=no") || r4b.art !== "ohne") f.push(`(4) Zweig schon gelandet: Brief ${r4.art} · Tor ${r4b.text}`); // prettier-ignore
+        // (11) überholt: platz3-A40 legte ein Tor und landete nie, danach landete ein Lauf der Zeile direkt auf der Linie („SCHLANGE A40
+        // stufe“, ohne eigenen Zweig) — der Brief legt nichts auf; die Mutante „überholt legt auf“ legt den alten Stand wieder auf
+        const i11 = klon("i11");
+        g(i11, "switch", "-q", "-c", "platz3-A40"), schreib(i11, "scripts/alt.js", "alt\n");
+        await ratscheLegen(i11, "platz3", "R", "");
+        const j11 = klon("j11");
+        schreib(j11, "scripts/neu4.js", "neu4\n"), g(j11, "add", "-A"); // prettier-ignore
+        cp.execFileSync("git", ["-C", j11, "commit", "-qm", "werkbank neu4 · Wert 2 -> 1 · SCHLANGE A40 stufe"], { windowsHide: true, stdio: "ignore", env: { ...process.env, GIT_COMMITTER_DATE: "2099-01-01T00:00:00" } }); // prettier-ignore
+        g(j11, "push", "-q", "origin", "HEAD:welt");
+        const r11 = await ratscheAuflegen(klon("k11"), "A40", "platz9");
+        ratscheMutante = "überholt legt auf";
+        const r11m = await ratscheAuflegen(klon("l11"), "A40", "platz9").finally(() => (ratscheMutante = null));
+        if (r11.art !== "gelandet" || r11m.art !== "auf") f.push(`(11) überholt: Brief ${r11.art} (Soll gelandet) · Mutante ${r11m.art} (Soll auf)`);
         // (9) die Pflege rein: 65 Packs jünger als der Index → fällig · 64 → still · ohne Index → fällig · Riegel → still
         if (!ratscheFaellig(Array(65).fill(2), 1, false) || ratscheFaellig(Array(64).fill(2), 1, false) || !ratscheFaellig([1, 2], 0, false, 1) || ratscheFaellig(Array(99).fill(2), 1, true)) f.push("(9) ratscheFaellig: Schwelle, fehlender Index oder Riegel falsch"); // prettier-ignore
         // (10) die Pflege echt: der Ursprung ohne Index mit Schwelle 0 → `multi-pack-index write` schreibt ihn neben dem Griff
