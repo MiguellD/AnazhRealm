@@ -577,7 +577,7 @@ class AnazhRealm_studio_bruecke {
             // Stamm ihn nicht mehr liest — die Brücke lehnte ab, es blieb nur kalt mit Neuladen an drei Geräten): ein Pflicht-Schlüssel
             // darf fallen, wenn im Stand NACH dem Zug kein Leser ihn liest — die Texte der Seite und des Fadens, wie der Server sie
             // jetzt trägt (der Zug bringt seine Leser mit; das Buch selbst zählt nicht). Liest ihn einer: ROT mit dem Namen des Lesers
-            const leser = fehlt && fehlt.length ? await this._pflichtLeser(fehlt, zeile.scripts) : new Map();
+            const leser = fehlt && fehlt.length ? await this._pflichtLeser(fehlt, zeile.scripts, ns) : new Map();
             const bleibt = fehlt ? fehlt.filter((k) => leser.get(k).length) : null;
             if (!fehlt || bleibt.length) {
                 zurueck();
@@ -1149,8 +1149,9 @@ class AnazhRealm_studio_bruecke {
     }
     // DIE LESER DER SCHLÜSSEL `namen` IM STAND NACH DEM ZUG (`kernTausch`, die Pflicht am Zug): je Name die Skripte der Seite und der
     // Faden des Gesetzes (`FADEN_QUELLE.faden`), deren Code ihn als Namen trägt (`x.name`, `name`, `["name"]`) — vom Server, wie er
-    // sie jetzt trägt; die Dateien des Buchs (`ohne`) zählen nicht. → Map Name → [Datei]
-    async _pflichtLeser(namen, ohne) {
+    // sie jetzt trägt; die Dateien des Buchs (`ohne`) zählen nicht; ob ein Code den Schlüssel DES Namensraums `ns` liest, sagt
+    // `_liestSchluessel`. → Map Name → [Datei]
+    async _pflichtLeser(namen, ohne, ns) {
         const je = new Map(namen.map((k) => [k, []]));
         const quellen = [...document.scripts]
             .map((s) => (s.getAttribute("src") || "").replace(/\?.*$/, ""))
@@ -1165,9 +1166,27 @@ class AnazhRealm_studio_bruecke {
                 continue;
             }
             const t = AnazhRealm._codeKern(await r.text());
-            for (const k of namen) if (new RegExp(`(?<![\\w$])${k}(?![\\w$])`).test(t)) je.get(k).push(d);
+            for (const k of namen) if (AnazhRealm._liestSchluessel(t, ns, k)) je.get(k).push(d);
         }
         return je;
+    }
+    // LIEST DER CODE `t` DEN SCHLÜSSEL `k` DES NAMENSRAUMS `ns`? (rein, `_pflichtLeser`; A128, platz3 14.12.: der Rücktausch von
+    // phyto-core an :4851 scheiterte an „SUKZESSION gelesen von gelaende-fern.js“ und „ENTWURF gelesen von planet-core.js“ — der
+    // bloße Name zählte das Feld des Wirts `AnazhRealm.SUKZESSION` und das EIGENE `ENTWURF: {` eines anderen Kerns als Leser).
+    // Ein Leser nennt den Namensraum (`root.__phytoCore`; die generischen Leser über alle Kerne prüfen den Schlüssel ohnehin,
+    // foundry-bruecke `zk.kern.ENTWURF`) und nennt `k` nicht nur als Feld des Wirts (`AnazhRealm.k`), als eigene Bindung
+    // (`const k =`) oder als Schlüssel eines eigenen Literals (`k: {`, `k: k`, `k: "…"`). Ohne `ns` zählt der Name allein.
+    static _liestSchluessel(t, ns, k) {
+        const wort = (w) => new RegExp(`(?<![\\w$])${w.replace(/\$/g, "\\$")}(?![\\w$])`);
+        if (!wort(k).test(t)) return false;
+        if (ns && !wort(ns).test(t)) return false;
+        const e = k.replace(/\$/g, "\\$");
+        const eigen = new RegExp(
+            `AnazhRealm\\.${e}(?![\\w$])|\\b(?:const|let|var|function|class)\\s+${e}(?![\\w$])|` +
+                `(?<![\\w$.])${e}\\s*:\\s*(?:[{\\[("'\`\\d-]|function\\b|${e}(?![\\w$]))`,
+            "g"
+        );
+        return wort(k).test(t.replace(eigen, " "));
     }
     // DIE TEXTE DER ANDEREN BÜCHER DER SEITE (`_klassischPlan`: wer liest eine Bindung am Wirt?) — jedes Skript der Seite außer `ohne`
     async _seitenTexte(ohne) {

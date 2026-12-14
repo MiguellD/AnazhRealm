@@ -2524,7 +2524,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             if (hat.has(d)) continue;
             try {
                 aus[d] = weltTraegt.has(d) ? weltTraegt.get(d) : ladeText.get(`${welt.ladeKopf}:${d}`);
-                if (aus[d] === undefined) ladeText.set(`${welt.ladeKopf}:${d}`, (aus[d] = weltFassung(weltTraegt, d, welt.ladeKopf, (ref) => gitRuf("show", ref)))); // prettier-ignore
+                if (aus[d] === undefined) ladeText.set(`${welt.ladeKopf}:${d}`, (aus[d] = weltFassung(weltTraegt, d, welt.ladeKopf, (ref) => gitRuf("show", ref), null))); // prettier-ignore
+                if (aus[d] === null) delete aus[d]; // (platz3, A128) die Datei trug die Welt nie: unbekannt, das Urteil sagt „bauer“ laut
             } catch {
                 delete aus[d]; // die Datei trug der Kopf des Ladens nicht: unbekannt, das Urteil sagt „bauer“ laut
             }
@@ -2608,11 +2609,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         if (!js.length) return [];
         const kopf = welt.ladeKopf || welt.kopf || gitKennung("HEAD");
         const alt = (d) => {
-            try {
-                return weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref));
-            } catch {
-                return ""; // eine neue Datei nimmt nichts
-            }
+            return weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref), ""); // eine neue Datei nimmt nichts
         };
         const ueber = new Map([...weltTraegt].filter(([d]) => /\.m?js$/.test(d)));
         for (const [d, t] of js) ueber.set(d, t);
@@ -2711,11 +2708,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const dateien = (x) => (x.datei ? [x.datei] : ["cores.manifest.json", ...((M.find((c) => c && c.id === x.kern) || {}).scripts || [])]);
         const kopf = welt.ladeKopf || welt.kopf || gitKennung("HEAD");
         const text = (d) => {
-            try {
-                return weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref));
-            } catch {
-                return null;
-            }
+            return weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref), null); // die Welt trug sie nie: ihr Vorher ist nichts
         };
         const vorText = Object.fromEntries(liste.map((x) => [x.kern || x.datei, Object.fromEntries(dateien(x).map((d) => [d, text(d)]))]));
         const neu = {};
@@ -2786,7 +2779,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const texte = Object.fromEntries(offen.map((g) => [g.datei, g.text]));
         const luecke = tauschLuecke(texte);
         if (luecke.length) return laut(`FÄLLT: ${offen.map(name).join(" · ")} — ${lueckeText(luecke)}`, { faellt: offen.map(name), fehler: lueckeText(luecke) }); // prettier-ignore
-        const traegt = (d) => weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref));
+        const traegt = (d) => weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref), null); // (platz3, A128) nie getragen: nichts
         const manifest = JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
         const args = tauschArgs(texte, manifest);
         const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
@@ -4964,7 +4957,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 if (req.url === "/tausch" && (b.texte || b.zurueck)) {
                     const t0 = Date.now();
                     const kopf = welt.kopf || gitKennung("HEAD");
-                    const traegt = (d) => weltFassung(weltTraegt, d, welt.ladeKopf || kopf, (ref) => gitRuf("show", ref));
+                    // (platz3, A128) eine Datei, die die Welt nie trug, ist nichts (`nie`): bis hier warf der Leser der Studio-Seiten (Zeile
+                    // `weltStudioSeiten` unten) an der Bühne eines Entwurfs, die eine getauschte index.html nennt, und kein Tausch ging mehr
+                    const traegt = (d) => weltFassung(weltTraegt, d, welt.ladeKopf || kopf, (ref) => gitRuf("show", ref), null);
                     const amKopf = (d) => {
                         const g = gitRuf("show", `${kopf}:${d}`);
                         if (g.status !== 0) throw new Error(`${d} steht nicht am Kopf der Welt ${kopf.slice(0, 8)} — kein Rücktausch dorthin`);
@@ -5248,7 +5243,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const texte = b.texte || {};
                     const kopf = welt.kopf || gitKennung("HEAD");
                     // der Stand, den die Welt JETZT trägt (`weltTraegt`, sonst die Fassung ihres Ladens) — dorthin tauscht die Probe zurück
-                    const traegt = (d) => weltFassung(weltTraegt, d, welt.ladeKopf || kopf, (ref) => gitRuf("show", ref));
+                    const traegt = (d) => weltFassung(weltTraegt, d, welt.ladeKopf || kopf, (ref) => gitRuf("show", ref), null); // (platz3, A128) nie getragen: nichts
                     const manifest = JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
                     const args = tauschArgs(texte, manifest);
                     // der Text der Probe je Tausch: die Dateien des Rufers, das Übrige des Kerns vom Kopf der Welt
