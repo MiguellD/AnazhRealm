@@ -1117,14 +1117,17 @@ class AnazhRealm_speicher_welten {
         return (this._standZeilen = [
             [
                 "playerPosition",
-                () =>
-                    st().playerMesh
-                        ? {
-                              x: st().playerMesh.position.x,
-                              y: st().playerMesh.position.y,
-                              z: st().playerMesh.position.z,
-                          }
-                        : { x: 0, y: 5, z: 0 },
+                // DER STAND SCHREIBT NUR ENDLICHE LAGE (A140): JSON schreibt NaN als null, und der Leser stellte den Spieler je
+                // Achse auf (0, 5, 0) — eine Lage aus NaN ist kein Ort. Der Stand trägt dann die letzte endliche Lage dieser
+                // Sitzung (ohne sie keine: der Genesis-Ort), der Bruch steht beim Namen
+                () => {
+                    const p = st().playerMesh && st().playerMesh.position;
+                    if (!p) return { x: 0, y: 5, z: 0 };
+                    if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z))
+                        return (this._standLageEndlich = { x: p.x, y: p.y, z: p.z });
+                    this._bruchMelden(`STAND: die Lage des Spielers ist nicht endlich (${p.x}, ${p.y}, ${p.z}) — der Stand trägt die letzte endliche`); // prettier-ignore
+                    return this._standLageEndlich || null;
+                },
                 // der Augenblick: jeder Stand des Takts fragt die Lage selbst (der Besen nie)
                 { augenblick: true },
             ],
@@ -1352,8 +1355,9 @@ class AnazhRealm_speicher_welten {
             // (spec/golden/v1/snapshot-head.json, MUST weiter produziert), das Laden setzt sie nie (Leben-Schau 2: jeder
             // alte Stand trug den 8-min-Tag und hielte ihn fest).
             // DIE WELT-UHR (feld.K2#2) reist: nach dem Reload laufen Front, Zug, Leben und Brand an ihr weiter (`_weltUhrNimm`).
-            ["spielZeit", () => st().spielZeit, { augenblick: true }],
-            ["timeOfDay", () => (typeof st().timeOfDay === "number" ? st().timeOfDay : 0.5), { augenblick: true }],
+            // … nur endlich (A140): eine nicht endliche Uhr reist nicht (`_weltUhrNimm` des Lesers nimmt null nie)
+            ["spielZeit", () => zahl(st().spielZeit, null), { augenblick: true }],
+            ["timeOfDay", () => zahl(st().timeOfDay, 0.5), { augenblick: true }],
             // DAS JAHR DER WELT (speicher.K4): die Phase der Saison reist — ohne sie begann jede Wiederkehr am Sommer-Anfang
             // (0,375), und der Pegel des Jahrs (`_pegelTafel`: die Schmelze hebt See und Fluss) zeichnete Ufer, Wasser und den
             // Boden der Gruben am Fluss anders als vor dem Speichern (Grube am Bach der Mess-Wiese: der Boden-Chunk 777 → 774

@@ -313,10 +313,13 @@ class AnazhRealm_speicher_laden {
             this.log("Welt vor Erst-Spawn (Save ohne playerPosition) — der Genesis-Spawn übernimmt");
             return;
         }
-        const playerPosition = state.playerPosition;
-        const safeX = Number.isFinite(playerPosition.x) ? playerPosition.x : 0;
-        const safeY = Number.isFinite(playerPosition.y) ? playerPosition.y : 5;
-        const safeZ = Number.isFinite(playerPosition.z) ? playerPosition.z : 0;
+        // DER STAND LIEST NUR ENDLICHE LAGE (A140): ganz oder gar nicht — bis hier setzte der Leser jede nicht endliche Achse
+        // einzeln auf (0, 5, 0) und stellte den Spieler an einen Ort, den nie einer trug; jetzt übernimmt der Genesis-Spawn
+        const { x: safeX, y: safeY, z: safeZ } = state.playerPosition;
+        if (!(Number.isFinite(safeX) && Number.isFinite(safeY) && Number.isFinite(safeZ))) {
+            this._bruchMelden(`STAND: die Lage des Stands ist nicht endlich (${safeX}, ${safeY}, ${safeZ}) — der Genesis-Spawn übernimmt`); // prettier-ignore
+            return;
+        }
         this.state.terrainEverGenerated = true;
         if (!this.state.playerMesh) return;
         this.state.playerMesh.position.set(safeX, safeY, safeZ);

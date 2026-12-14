@@ -41,7 +41,16 @@ class AnazhRealm_dirigent_takt {
         // DIE UHR LÄUFT NACH DEM BILD AM FREIEN PLATZ NIE ZURÜCK (stand-ruht, `_gpuLeineNachholen`): jener Takt stempelt die Wanduhr
         // des Augenblicks; der rAF danach trägt den Beginn SEINES Bilds, der davor liegen kann — er ist dann ein zeitloser Takt
         const t0 = Number.isFinite(time) ? time : performance.now();
-        const t = t0 < lastTime && lastTime === this._taktNachT ? lastTime : t0;
+        // DIE UHR DES TAKTS IST ENDLICH (A140, ECMA-262 §21.3.2.24/25: Math.max/min mit NaN ist NaN — eine Uhr undefined trug
+        // delta NaN in spielZeit, `_uhrSpielZeit`, worldMeta.tag und `_kamZiel.y`, die OMEN :4851 warf 17 641-mal und lud dreimal
+        // neu): hält die Uhr des letzten Takts keine endliche Zahl (ein Tausch, der den Takt neu band, ein Boot, der ihn nie
+        // stellte), ist DIESER Takt zeitlos (delta 0) und stellt sie; der Täter steht beim Namen im Buch der Brüche (`__werkAkt`)
+        const uhrFehlt = !Number.isFinite(lastTime);
+        if (uhrFehlt)
+            this._bruchMelden(
+                `TAKT: die Uhr des letzten Takts ist nicht endlich (_loopZeit ${lastTime}) — zeitloser Takt, delta 0`
+            );
+        const t = !uhrFehlt && t0 < lastTime && lastTime === this._taktNachT ? lastTime : t0;
         // DIE BUCH-UHR am Kopf (`_uhrKopf`): die Lücke seit dem Ende des letzten Takts bekommt ihre Namen, bevor der Takt rechnet
         this._uhrKopf(t0, kopf);
         // DIE WANDUHR UND DER SPIEL-TAKT (K21, Lehre 13): EINE Obergrenze des Takts, HIER an der Wurzel. Eine Pause
@@ -54,13 +63,13 @@ class AnazhRealm_dirigent_takt {
         // DIE WELT ENTSCHEIDET NACH IHRER EIGENEN UHR (w28-welt-uhr): jedes Glied, das Welt-Zustand trägt oder zeichnet, liest die
         // Spiel-Zeit (`spielZeit`, unten) — nie den rAF-Stempel; die Liste der Wanduhr-Leser mit Grund ist die Tafel
         // spec/uhr/geraetezeit.json, ihre Wand gate:wetter-wache (W).
-        const wandDelta = Math.max(0.001, (t - lastTime) / 1000);
+        const wandDelta = uhrFehlt ? 0.001 : Math.max(0.001, (t - lastTime) / 1000);
         // DER ZEITLOSE TAKT (w28-funktion-welt-2): ein Takt am Stempel des letzten — es verging keine Zeit — baut die Welt
         // (Strom, Foundry, Stufen, Fege-Takte) und lebt nicht: Spiel-Takt 0, und er ruht wie ein Lade-Takt (`ruht`, unten).
         // Bis hier trug ihn der Boden der Wanduhr (`wandDelta` ≥ 1 ms) als 1 ms Leben: N Rufe am selben Stempel bewegten Tiere,
         // Bewohner, Licht und Schwarm um N ms — die Welt hing daran, WIE OFT einer fragte, nicht an ihrer Uhr (A gegen A,
         // zwei Abdrücke zugleich an 88b3f266: 515 gegen 206 Takte des Einschwingens, 44 Dinge anders). rAF stempelt nie zweimal.
-        const zeitlos = t === lastTime;
+        const zeitlos = uhrFehlt || t === lastTime;
         const delta = zeitlos ? 0 : Math.min(wandDelta, AnazhRealm.TAKT_DECKEL_S);
         this._loopZeit = t;
         const wandZeit = t / 1000;
@@ -89,6 +98,12 @@ class AnazhRealm_dirigent_takt {
         this._kalenderZeit(); // der Regler der Tag-Länge gilt ab der Grenze des Takts (der Versatz legt sich vor dem Schritt)
         this._perfSenseLap("_kalenderZeit");
         this.state.spielZeit += delta; // DIE WELT-UHR: nur Takte der Heimat-Welt zählen (das Portal friert sie ein)
+        // der Nerv der Welt-Uhr (A140): ihre drei Schreiber (dieser Takt, `_weltUhrNimm`, `_weltUhrNeu`) nehmen nur Endliches —
+        // steht sie dennoch nicht endlich, schrieb ein Vierter an ihnen vorbei: still bis zum Bruch, O(1)
+        if (!Number.isFinite(this.state.spielZeit))
+            this._bruchMelden(
+                `WELT-UHR: spielZeit ${this.state.spielZeit} nach delta ${delta} — ein Schreiber an den drei vorbei`
+            );
         this.state.weltTakt++; // … und ihre Takte (der Eintritt einer Karte, `aEin`)
         const spielZeit = this.state.spielZeit; // die Uhr jedes Glieds dieses Takts, das Welt trägt oder zeichnet
         // DIE BILD-UHR (A9, Gesetz #0): die EINE Shader-Zeit der Welt in Sekunden, hier EINMAL je Takt geschrieben — Himmel,
@@ -2856,6 +2871,9 @@ class AnazhRealm_dirigent_takt {
     // Sprung nähme die Ströme der Saat (`_bestandSprung`: gate:kreatur-takt Teil 2 maß acht Saaten als eine). Bis
     // beobachter-ein-weg schrieben acht Proben die Welt-Uhr selbst (auch rückwärts), und der Tag stand.
     _weltUhrNeu(t = 0) {
+        // die Uhr der Welt nimmt nur endliche Zeit (A140): eine nicht endliche Geburt stellt nichts und steht beim Namen
+        if (!Number.isFinite(t))
+            return this._bruchMelden(`WELT-UHR: _weltUhrNeu(${t}) — keine endliche Zeit, die Uhr bleibt`);
         this.state._uhrSpielZeit = t;
         this.state.spielZeit = t;
     }
