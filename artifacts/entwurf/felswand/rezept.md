@@ -1,51 +1,44 @@
-# Rezept: gefaltete Felswand (Chevron-Falten, Millook Haven)
+# Rezept — Gebirge und ihre Wände
 
-**1.** Eine gefaltete Küstenwand entsteht so: Ein Wechselpaket aus hartem Sandstein und weichem Tonstein wurde unter seitlichem Druck zu Knickfalten gestaucht, und die Brandung legt es heute so frei, dass der Härteunterschied jede Bank als Rippe nachzeichnet.
+**1. Was macht eine Felswand zur Felswand?** Fels ist ein Gitter aus Trennflächen (Bankung, Schieferung, Schalen, Klüfte, Säulen), das Hebung und Abtrag anschneiden — was man sieht, sind die Zellen dieses Gitters an der Haut, vorstehend wo hart, zurückweichend wo weich, darunter ihr eigener Schutt.
 
-**2. Die Gesetze, nach ihrem Anteil am Bild** (alle als Abstandsfeld im Shader, also 0 Dreiecke je Gesetz; die ms habe ich nicht je Gesetz getrennt gemessen, nur gesamt, siehe 3.)
-1. **Chevron-Faltung** (`chev`, `cliffZ`): `asin(c·sin)` bildet einen Knick mit geraden Schenkeln. Die Schenkel stehen 35° zur Achsenebene (Öffnungswinkel 70°), Periode 13 m, Achsenebene 6° (liegend), Scharnierschärfe c = 0,997, Achse taucht mit 0,22 ab. Quellen: Ramsay 1974, GSA Bull. 85:1741–1754 (Knickfalten in Wechselfolgen, die Schenkel sperren bei etwa 60° Öffnung); Geol. Soc. „Millook Haven“: liegende Chevrons.
-2. **Differentielle Erosion**: Der Tonstein wittert bis 0,22 m zurück, der Sandstein bleibt mit abgebrochenen Kanten stehen. Sandreiche Pakete stehen als Rippen bis ±0,45 m heraus. Der Sandstein bricht in Terrassen, der Tonstein blättert entlang der Schichtung. Die Werte sind geschätzt, eine Zahlenquelle fehlt.
-3. **Turbidit-Rhythmus** (Bouma 1962): Zellen von 0,42 m, Sandanteil 0,5 ± 0,45, 14 % amalgamierte Bänke, nach oben feiner gradiert. Crackington-Formation, Oberkarbon, etwa 320 Ma, variszisch gefaltet um 300 Ma.
-4. **Klüfte senkrecht zur Bank**: Abstand 1,25 × Bankdicke (Narr & Suppe 1991, J. Struct. Geol. 13:1037). Jeder Block ist eigens versetzt und gekippt; 20 % sind ausgebrochen und zeigen helle, frische Narben.
-5. **Verwerfungen und Pfeiler**: Schollen von 17 m, je Scholle bis ±1,4 m versetzt, 0,35 m tiefe Störungsletten. Rinnen von 1,2–3,5 m Tiefe folgen den Störungen, die Facetten haben je eine eigene Streichrichtung und damit eigenes Licht.
-6. **Licht**: Die Sonne steht 12° hoch, ihre Scheibe misst 0,53° und gibt so den Halbschatten. Atmosphäre mit Einfachstreuung nach Nishita 1993: Rayleigh β = (5,8; 13,5; 33,1)·10⁻⁶ m⁻¹ mit Skalenhöhe 8 km, Mie 21·10⁻⁶ m⁻¹ mit 1,2 km, für Küstendunst ×1,8. Oberfläche nach Oren-Nayar 1994 (σ 0,45). Pfadverfolgung mit Sonnenschatten und einer diffusen Reflexion, 64 Proben.
-7. **Brandungsgeröll**: Blöcke r 0,2–0,95 m, Gerölle 0,07–0,27 m, ein dichtes Kiesfeld im Raster von 0,21 m. Die Größe folgt Zufall², also gibt es viele kleine. Abgeplattet, mit einzelnen Quarzadern. Klassen nach Wentworth 1922 (Block > 256 mm).
-8. **Leben in Zonen nach Gischt** (Lewis 1964, *The Ecology of Rocky Shores*): Abrieb bis 3,2 m, schwarze Verrucaria 1,8–5,6 m, orange Xanthoria/Caloplaca 3,6–15 m, darüber graue Krusten. Dazu Sickerstreifen, Hangschutt, Gras und Stechginster an der Kante.
-9. **Wolken**: eine Altocumulus-Schicht in 1 900 m Höhe, von der Sonne durchleuchtet.
+**2. Die Gesetze, nach Anteil am Bild**
+1. Bank-Gitter mit Falte — `bankGitter` · Grenzfläche a(b) = Σt/sinφ + Knick-Treppe F(b), Kreisbogen am Scharnier r ≤ 0,196·L·tanφ; Wellenlänge L/T = 2π(μ/6)^⅓ (Biot 1961, 27 bei μ 475: Currie 1962), Chevron sperrt bei 60° (Ramsay 1974), Bank 1B / weiche Lage Klasse 3 (Ramsay 1967) · ~185 000 Zellen, 6–9 Mio Dreiecke der Szene.
+2. Bankdicke lognormal — `bankDicke` · t = Median·exp(σ·N), σ 0,4–1,0 (Talling 2001), Pakete aus `paket` · 0 Dreiecke (Maß).
+3. Kluftabstand ∝ Bankdicke — `Z.ort` (K0 = L·FSI/t) · FSI Median 1,3 (Narr & Suppe 1991) · steckt in 1.
+4. Anwitterung — `delta` · hart +0,11·w·(t/0,14)^0,45 m vor, weich −0,13·w·(t/0,14)^0,6 zurück; Abtrag ∝ 1/Festigkeit (Sunamura 1992) · lehren: +0,15 m.
+5. Gelände — `gelaende` · Wand tan(Neigung) nach Gesteinsfestigkeit (Selby 1980), Rinnen, Grat, Halde mit 36° Schüttwinkel (32–38°, Selby 1993), Fallsortierung grob nach unten (Kirkby & Statham 1975) · Fläche ≈ 0,5–1,5 Mio Dreiecke.
+6. Säulen-Gitter — `saeulenGitter` · Sechseck-Parkett, Fläche je Säule (√3/2)·D², D 0,1–2 m (Goehring & Morris 2008), Kolonnade/Entablatur/Schlackendach · Basalt-Szene 22,9 Mio Dreiecke.
+7. Klima und Zeit — `derive` · T = 27 − 0,0068·φ² − 6,5 K/km (ICAO), Frostsprengfenster −3…−8 °C (Hales & Roering 2007), Meer −134 m bei 21 ka (Lambeck 2014), Flechte 0,4 mm/a · 0 Dreiecke.
+8. Sonne — `sonnenstand` · Deklination 23,44°·sin(2π(284+N)/365) (Cooper 1969), sphärische Astronomie · Licht + Schatten 4096².
+9. Meer — `wellenzahl`, `hoehe` · ω² = g·k·tanh(k·d) (Airy), Brecher H/d ≤ 0,78 (McCowan 1894), Spiegel Fresnel/Schlick · ~0,2 Mio Dreiecke.
+10. Nähe-Gesetz — `stufeVon`, `achse` · Zell-LOD 1/2/4/9/18 Teilungen nach Pixeln, Abtastschritt ∝ Abstand/Brennweite · Kante 5,9 px im Mittel.
+11. Stoff (TSL, je Gesetz eine Fn) — `fnGesteinsfarbe` (frisch → Fe-Rinde), `fnStreifen` (Wasser-/Lackstreifen), `fnFlechten`, `fnGezeitenzone` (Stephenson 1949), `fnNaesse`, `fnSchnee`, `fnStaub`, `fnKornNormale`, `fnHimmel` (Preetham 1999).
 
-**3. Kosten** (gemessen mit EXT_disjoint_timer_query; Gerät AMD Radeon 890M iGPU, ANGLE/D3D11, geteilt mit einer laufenden Welt)
-- Dreiecke: 1 Vollbild-Dreieck je Durchgang. Zeichen-Aufrufe: 1 × Himmel einmalig, je Probe etwa 70–80 Kacheln + 1 Anzeige, insgesamt rund 5 000. Danach 0: Die Seite steht still, sobald 64 Proben erreicht sind.
-- GPU-Zeit: 2,0–2,9 s je Probe bei 1920×1080, rund 190 s bis zum fertigen Bild. Die Shader-Übersetzung dauert 17–21 s (vorher 87 s, bis map nur noch an einer Stelle eingesetzt wird).
-- Das ist **kein Echtzeit-Bild**, sondern ein Standbild, das sich aufsummiert.
-- Ein Lauf mit 165-ms-Kacheln verlor den GPU-Kontext. Seitdem regelt sich jede Kachel selbst auf 35 ms oder weniger.
+**3. Die Formen.** Gebankte Sedimente (Turbidit, Kalk, Tafel-Sandstein), massige Plutonite mit Entlastungsschalen (Granit), Laven mit Abkühlungssäulen (Basalt), Metamorphite gefaltet/geschiefert (Gneis, Tonschiefer); auf dem Mars dieselben Sedimentfalten ohne Wasser und Leben. Eine Form = ein Wert, kein neuer Bau (`gestein` 0–6 setzt die Heimat-Werte, jeder einzeln überschreibbar):
+- `gestein` 0–6 (Tabelle GESTEIN, UCS nach Hoek & Brown 1997) — Art des Gitters und alle Heimatwerte · Ort · Szene 0.
+- `bankMedian` 0,03–12 m (Talling 2001; Säulen Goehring 2008) — Maß jeder Zelle, Blockgröße der Halde · Gestein · 0,14.
+- `bankStreuung` 0,05–1,1 · `hartAnteil` 0,25–0,998 · `kluftIndex` 0,2–2,4 (Narr & Suppe) — Rhythmus, Vorsprung, Blockform · Gestein.
+- `verkuerzung` 0,02–0,72 · `viskositaet` 20–3000 · `einfallen`/`fallrichtung`/`achsLage` — Faltenform und Lage · Tektonik (10⁶ a) · 0,5 / 475 / 78° / 90° / 4°.
+- `wandHoehe` 5–600 m · `wandNeigung` 35–87° (Selby 1980) · `abtrag` 0–1 — Relief, Rundung, Halde · Zeit 10⁶–10⁸ a · 27 m / 72° / 0,12.
+- `grat`, `rinnen` 0–1 — Hochfläche ↔ Grat, Rinnen + Schuttkegel · Vereisung/Frost.
+- `breite`, `hoeheUeberMeer`, `wandRichtung`, `feuchte`, `eisen` — Licht, Temperatur, Schnee, Gras, Flechte, Rindenfarbe · Ort/Klima · 50,77° / 0 m / 208° / 0,8 / 0,55.
+- `epoche` 0–22 ka · `tagImJahr` · `stunde` · `wetter` · `tide` · `seegang` · `sekunde` · `alter` 0–20 000 a — Zeit vom Jahrtausend bis zur Sekunde · Szene 0 / 201 / 16 / 0,15 / 0,3 / 0,9 / 7 / 600.
+- `planet` 0/1 — Erde g 9,81 · Mars g 3,71 (West-Candor, Okubo 2010) · `naehe` 0,5–4000 m — Blick · `saat`.
 
-**4. Was im Bild noch nicht stimmt**
-- Die Wand ist 48 m hoch, die echte bei Millook etwa 80 m (Craven & Lloyd 2023).
-- Rechts im Schatten liest sich das Kluftnetz noch zu sehr als Mauerwerk.
-- Die Tonstein-Kehlen sind zu sauber: kein loser Schiefergrus, keine Schuttkegel am Fuß.
-- Das Falten-Gesetz ist nur EINE Funktion: Es fehlen parasitäre Kleinfalten, Verdickung im Scharnier und Sattelriffe als echter Hohlraum.
-- Die Gerölle sind zu hell und zu trocken: kein Nassglanz, keine Algen, kein Meer im Bild.
-- Die Flechtenzonen sind kaum zu sehen. Die Tiefe des Kliffs liest sich nur über die Perspektive, kaum über den Dunst.
-- Gemessen habe ich gegen keine Fotoreferenz, nur gegen die Zahlen oben.
+Vorkommen: Felswände stehen, wo Hebung den Abtrag überholt — Kollisionsgebirge (Alpen, Kaledoniden), Plateaus mit Flusseinschnitt (Colorado), Steilküsten mit Brandung (Cornwall, Antrim) und vereiste Tröge. Zeit: Ablagerung und Faltung in 10⁶–10⁸ a (Millook: Karbon, variskische Faltung ~300 Ma), Wandrückverlegung cm–m je Jahrhundert, Rinde und Flechte in Jahren bis Jahrtausenden, Frost und Steinschlag in Stunden, Welle und Licht in Sekunden.
 
-**5. Die Formen**
-- **Arten:** Chevron- oder Knickfalten (Millook, Hartland); konzentrische Biegefalten (Lulworth Crumple); ähnliche Fließfalten in duktilem Gestein; Knickbänder; Kofferfalten. Dazu die Orientierung: aufrecht, geneigt, liegend.
-- **Auf anderen Planeten:** gefaltete Schichtpakete in Valles Marineris auf dem Mars (Metz et al. 2010, JGR). Dort gilt `spray=0`, `veg=0`, und es gibt keine Brandung.
-- **Was in jeder Form gleich bleibt:** Wechsel von Hart und Weich, Stauchung parallel zur Schicht, Klüfte senkrecht zur Bank, und die Erosion macht den Härtekontrast sichtbar.
-- **Was noch keine Form ist, sondern Konstante:** die Atmosphäre (β Rayleigh/Mie) und die Wandgeologie unter der Zeit (Rückwitterungsrate). Ein Marshimmel ist deshalb heute ein Umbau und kein Wert.
+**4. Kosten der Szene** (`index.html` ohne Angabe): 10,8 Mio Dreiecke, ~303 000 Instanzen, 23 Netze (je Form×Stufe EIN instanzierter Aufruf) — Zähler meldet 99 Zeichen-Aufrufe inkl. Schatten-Pass, 180–270 ms je Teilbild (Median aus 9, Schatten 4096², Kantenglättung an) auf diesem Gerät, geteilt mit der laufenden Meister-Welt; Bau des Kerns 9–10 s in node. Basalt: 22,9 Mio Dreiecke, 311 ms. Tafel-Sandstein: 2,5 Mio, 140 ms.
 
-Jeder Parameter ist URL-Wert = Bereich (Quelle) → was er im Bild ändert · **Wert in dieser Szene**:
-- `limb`: Schenkel zur Achsenebene, Öffnung = 2 × limb, von 0° isoklinal über 30° eng und 70° offen bis 120° flach (Fleuty 1964). Ändert die Spitze der Zickzacks · **35°**
-- `axial`: Achsenebene, 0–10° liegend bis 80–90° aufrecht (Fleuty 1964). Ändert, ob die Spitzen seitlich oder nach oben zeigen · **6°**
-- `sharp`: 0,5 sinusartig, konzentrisch, bis 0,999 Knick, also Biege- gegen Knickfalte · **0,997**
-- `hinge`: Periode, von cm (Runzelschieferung) bis km. Ändert die Zahl der Zickzacks je Wand · **13 m**
-- `cell` · `sand` · `amalg`: dünnbankige Crackington-Fm. bis Sandsteinbänke der Bude-Fm. im Meterbereich. Ändern den Streifenrhythmus und die Rippenbreite · **0,42 m · 0,5 · 0,14**
-- `joint`: Kluftabstand ÷ Bankdicke, 1,0–1,3 (Narr & Suppe 1991). Ändert die Blockgröße · **1**
-- `shale` · `step` · `rough`: Tiefe der Kehlen, der Abbruchstufen und der Rauheit · **0,22 · 0,55 · 0,05 m**
-- `height`: 10–150 m, Millook etwa 80 m · **48 m**
-- `spray`: Höhenfaktor der Flechtenzonen, bei geschützter bis exponierter Küste etwa ×0,5 bis ×5 (Lewis 1964) · **1**
-- `veg` · `seep` · `abr`: Bewuchs, Sickerstreifen, Abriebhöhe · **1 · 1 · 3,2 m**
-- `sunel` · `sunaz`: Tages- und Jahreszeit; eine NW-Wand bekommt im Sommer Abendsonne · **12° · 68°**
-- `haze`: Dunst, von klar 1 bis Seenebel 10 · **1,8**
+**5. Was noch nicht stimmt**
+- Gischt: der flache Brandungssaum wird eine opake weiße Decke statt Spitzenschaum (`gestein=3`, Szene 0 vorne links).
+- Ferne Haut ohne Fels: jenseits des Zell-Radius Rk = pxB·t/1,5 zeigt die Fläche nur Farbe, keine Bänke; `naehe=800` liest sich als grüne Walze, `naehe=2500` fast leer.
+- Wiese im Vordergrund der Gebirgsszenen (`gestein=1,2,4,5`) ist ein gleichförmiger Halm-Teppich ohne Steine, Moos, Lücken.
+- Granit (`gestein=2`) zeigt Platten statt gewölbter Schalenkuppel; Tonschiefer (`gestein=6`): die Wand verschwindet fast unter der Halde, obere Hänge blass-glatt.
+- Weiche Lage / Fugengrund nah (`naehe=1.5`) ist eine glatte Fläche; Kiesel zu sauber und gleichförmig.
+- Winter-Temperatur: Jahresamplitude 4 + 0,2·|φ| kennt keine Meeresdämpfung → Schnee am Brandungsfuß in Cornwall (`tagImJahr=20`) ist zu häufig (Kältewelle statt Regel).
+- Nach Sonnenuntergang (`stunde=20.2`) fehlt das Blau der Dämmerung, der Himmel wird braungrau.
+- Am Wellenschatten der Rinnen-Flanken (`gestein=1`) stehen Bank-Gesimse als dünne Lamellen.
+- lehren meldet FALSCH: „Dreiecke folgen den Pixeln" bei `gestein=1,2,5` (6× ferner → 1,4–2,5× Dreiecke, die Fläche wächst mit 14·naehe); „Banklänge bleibt erhalten" beim Gneis (`gestein=4`, 0,915 statt 1 ± 0,08). Die Wellenlängen-Prüfung ist außerhalb μ 475 nur noch die Biot-Formel gegen sich selbst.
 
-Gegenprobe: `?axial=90&limb=50&sharp=0.6&hinge=18&cell=0.25` ergibt aufrechte, runde Biegefalten mit demselben Bau und nur anderen Werten.
+**6. Der Kern in einer Zeile:** `node -e "const s=require('fs').readFileSync('index.html','utf8');const k=s.slice(s.indexOf('// KERN-ANFANG'),s.indexOf('// KERN-ENDE'));const K=new Function(k+';return{szene,build,lehren}')();const p=K.szene({});console.log(K.lehren(p).filter(l=>l.wahr).length)"` — Szene: **20 von 20 wahr** (Basalt 12/12, Schiefer 19/19, Kalk/Granit/Sandstein 18/19, Gneis 18/19).
