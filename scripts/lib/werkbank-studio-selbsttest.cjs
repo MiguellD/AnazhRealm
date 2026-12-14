@@ -480,7 +480,8 @@ async function eErbeNein(autor, tuer) {
 // Zeile der Mappe urteilt nie, sie steht offen in der Zeile URTEIL
 // (platz3, A22b) `stand` — der Stand, den der Rufer eben von der Tür bekam ({ schritte: { [autor]: … } }, `schritt K` aus der Antwort
 // auf /schritt): dann fragt das Urteil die Tür nicht noch einmal
-async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
+// (platz1 A134) `betreff` — der Betreff des Kopfs: ohne K-Blatt trägt seine Zahl „<Größe> <vorher> -> <nachher>“ die K-Tafel (`betreffTafel`)
+async function urteilVon(autor, tuer, rotZuerst = null, stand = null, betreff = "") {
     const S = require("./schritt.cjs");
     const M = require("./mappe.cjs");
     // (platz3) DIE STUMME TÜR IST KEIN PASSIERSCHEIN (`urteilDerTuer`): ohne Antwort oder ohne Stand HALT beim Namen, nie null
@@ -499,7 +500,7 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
     // (werkzeug2 A45) EIN Rechner des Urteils: Mappe und `lande` rufen dieselbe Funktion (`mappeUrteil`, mappe.cjs) — Rot-Filter, Soll
     // der Zeile, Motiv der Welt; vorher rechneten beide getrennt und die K-Zeile der Mappe stand ROT, wo `lande` GRÜN sprach
     const t = Date.now();
-    const u = M.mappeUrteil(root, autor, s, { akt, tuer, rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 });
+    const u = M.mappeUrteil(root, autor, s, { akt, tuer, rotZuerst, betreff, briefUm: (briefDesRufers(autor) || {}).um || 0 });
     rufNeben("Mappe", Date.now() - t);
     return u;
 }

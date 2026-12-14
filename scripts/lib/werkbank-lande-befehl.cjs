@@ -49,14 +49,16 @@ async function landeBefehl() {
         const rotT = require("./schritt.cjs").rotText({ m: opt("-m", "") || "", f: fRot && fs.existsSync(fRot) ? fs.readFileSync(fRot, "utf8") : "", kopf: gitDa("log", "-1", "--format=%B").stdout || "", kopfGelandet: gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status === 0 }); // prettier-ignore
         const rotZuerst = (rotZuerstT = landeRotZuerst(rotT));
         const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
-        if (st && st.fehler) rot(st.fehler);
+        // (platz1 A134) die Weigerung einer ÄLTEREN Tür um ein Blatt hält nicht mehr: das Urteil rechnet der Baum (`urteilVon`) aus Bild und Zahl
+        if (st && st.fehler) (/Blatt|Blätter|schritt [EKA]\b|vor „A“/.test(st.fehler) ? console.log(`LANDE · die Tür nennt ${String(st.fehler).slice(0, 160)} — kein Blatt ist Pflicht, das Urteil rechnet der Baum`) : rot(st.fehler)); // prettier-ignore
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
         // DIE VIER BLÄTTER HALTEN VOR DEM SCHUB (platz5, A42; Shingo 1986 Poka-Yoke — 4 Halte NACH dem Schub, weil LEHRE · GLIED · QUELLE ·
         // GRIFF nur im Schritt standen): der Rumpf erbt sie aus den Blättern der Tür und dem Brief; fehlt eins, hält `lande` hier beim Namen
         if (/\d$/.test(autor) && !rotZuerst && st && st.schritt) {
             vierQuelle = { blaetter: st.schritt.blaetter || {}, fuenf: require("./brief.cjs").briefFuenf(autor) };
             const v = require("./schritt.cjs").rumpfVier(autor, vierQuelle.blaetter, vierQuelle.fuenf, rotT);
-            if (v.fehlt.length) rot(`der Rumpf erbt nicht alle vier Blätter — es fehlt ${v.fehlt.map((x) => `${x.feld}: ${x.griff}`).join(" · ")}`);
+            // (platz1 A134) die vier Zeilen stehen im Rumpf, soweit es sie gibt — ein fehlendes Blatt hält die Landung nicht mehr
+            if (v.fehlt.length) console.log(`LANDE · der Rumpf trägt ohne ${v.fehlt.map((x) => x.feld).join(" · ")}`);
         }
         // ZEILE 1 DER LANDUNG (buchung1 9.12.): welche Sprosse dieser Kopf trägt und ob sie bucht, mit dem Wort — vor allem anderen
         let bz;
@@ -118,7 +120,7 @@ async function landeBefehl() {
     // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
     let urteil = null;
     if (/\d$/.test(String(autor))) {
-        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT);
+        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreff);
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
             const W = require("./wort.cjs");

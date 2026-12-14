@@ -219,7 +219,9 @@ function werkBaumStand(pfad, manifest, B) {
     let bild = null;
     let kand = [];
     try {
-        kand = fs.readdirSync(ab).filter((f) => /^(studio-\d+\.jpg|(schirm|bild|blick)\b.*\.(png|jpe?g))$/i.test(f) && !/\.maske\./.test(f)); // prettier-ignore
+        // (platz1 A134) ein Bild einer fernen Tür heißt `fern-<host>-bild-…` (raum-halter.cjs, wort.cjs) — bis hier fiel es aus der Kachel,
+        // und sie zeigte das ältere Studio-Blatt; eine Referenz (`bild-referenz-…`) ist kein Bild des Arbeiters
+        kand = fs.readdirSync(ab).filter((f) => /^(fern-[\w.-]+?-)?(studio-\d+\.jpg|(schirm|bild|blick)\b.*\.(png|jpe?g))$/i.test(f) && !/\.maske\.|referenz/i.test(f)); // prettier-ignore
     } catch {
         /* ohne Ablage kein Bild */
     }

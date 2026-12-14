@@ -217,7 +217,7 @@ function landeSelbsttest() {
             const st = (b) => landeAbnahme([{ d: "stamm/s.js", blob: b1, art: "heiss" }], b, J, "ohne-bild", { ohne: null });
             if (!st(S(false, true)).some((z) => /lebte das Bild NICHT/.test(z))) f.push(`lande liest die Strömung: ein Tausch ohne lebendes Bild ging durch (${st(S(false, true)).join(" | ")})`); // prettier-ignore
             if (st(S(true, true)).length) f.push(`lande liest die Strömung: Tausch lebte + Karte fiel (${st(S(true, true)).join(" | ")})`);
-            if (!st(S(true, false)).some((z) => /keine Karte nach dem letzten Tausch/.test(z))) f.push("lande liest die Strömung: ohne Karte nach dem lebenden Tausch ging es durch");
+            if (st(S(true, false)).length) f.push(`lande hält ohne Karte nach dem lebenden Tausch (A134: kein Blatt ist Pflicht): ${st(S(true, false)).join(" | ")}`); // prettier-ignore
             if (st(S(undefined, true)).length) f.push(`lande staut: ein Tausch vor werk20 (ohne Urteil) fiel (${st(S(undefined, true)).join(" | ")})`);
         }
         // DER ZUG ÜBER DEN RAUM (platz8, FUND 7a1561faa9; fahrzeug1 9.12.: worlds/garage/garage.js lief nur im Studio, 16 Züge an der OMEN im

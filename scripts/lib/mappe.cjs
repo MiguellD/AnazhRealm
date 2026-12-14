@@ -337,6 +337,22 @@ function paarZeile(A, abn, baum = BAUM_DES_MODULS, o = {}) {
     const p = paarGleich(a, n);
     return [soll, `${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`, p.gleich];
 }
+// (platz1 A134) DAS PAAR DES LAUFS AUS DEN GRIFFEN: `bild` und `blick` legen `<bild>.abnahme.json` in `<baum>/artifacts/werkbank` — das
+// Nachher ist das jüngste seit Beginn des Laufs (`seit`), das Vorher das älteste davor mit gleicher Pose und Uhr (`paarGleich`), beide am
+// Ort des Werks (`bildAmWerk`). Bis hier trug nur die Karte A das Paar (`schritt A --blatt`): 3 von 4 Landungen fielen an einem Blatt.
+// `o.liste` [{ pfad, ms, ab }] ersetzt das Dateisystem im Selbsttest → { bilder: ["", vorher, nachher], ausLauf: true } | null
+function paarDesLaufs(baum, seit = 0, o = {}) {
+    let L = o.liste;
+    if (!L) {
+        const W = path.join(baum, "artifacts", "werkbank");
+        const n = fs.existsSync(W) ? fs.readdirSync(W).filter((x) => x.endsWith(".abnahme.json") && !/^studio-/.test(x)) : [];
+        L = n.map((x) => { const p = path.join(W, x), ms = fs.statSync(p).mtimeMs; if (ms < seit) return null; try { const b = p.replace(/\.abnahme\.json$/, ""); const bild = [".jpg", ".png", ".jpeg", ".webp"].map((e) => b + e).find((y) => fs.existsSync(y)); return bild ? { pfad: bild, ms, ab: JSON.parse(fs.readFileSync(p, "utf8")) } : null; } catch { return null; } }).filter(Boolean); // prettier-ignore
+    }
+    const am = L.filter((x) => x.ms >= seit && x.ab && !bildAmWerk(x.ab, o.werkOrt)).sort((a, b) => a.ms - b.ms);
+    for (let j = am.length - 1; j > 0; j--)
+        for (let i = 0; i < j; i++) if (paarGleich(am[i].ab, am[j].ab).gleich === true) return { bilder: ["", am[i].pfad, am[j].pfad], ausLauf: true, abnahme: [am[i].ab, am[j].ab] }; // prettier-ignore
+    return null;
+}
 // (rein; platz6, A21a, Fund 5) DAS MOTIV DER WELT: der Grund, warum das Nachher der Karte A das Motiv NICHT im Bild der Welt zeigt — leer,
 // wenn A Referenz · vorher · nachher trägt, das Nachher eine Abnahme der Welt ist (blick, `serie.urteil` STEHT) und das Paar gleich steht.
 // Das Urteil liest ihn (schritt.cjs motivStufe): GRÜN schließt nur, was das Bild zeigt. Quelle: Zhang 2018 (BAPPS) — Menschen 73,9 %, L2 63,2 %
@@ -347,7 +363,10 @@ function motivDerWelt(A, abn, baum = BAUM_DES_MODULS, o = {}) {
     if (!n) return `das Nachher ${path.basename(b[2])} ist kein Bild der Welt (keine Abnahme von blick)`;
     const w = bildAmWerk(n, o.werkOrt) || (a ? bildAmWerk(a, o.werkOrt) : "");
     if (w) return `${path.basename(bildAmWerk(n, o.werkOrt) ? b[2] : b[1])}: ${w}`;
-    const u = n.serie && n.serie.urteil;
+    // (platz1 A134) ein Bild von `bild` trägt keine Serie, aber sein Urteil und die Ankunft der Welt (`buehne.ankunft.offen` je Feld 0):
+    // die Welt stand, als es fiel — dasselbe Wort wie STEHT der Serie
+    const steht = (x) => x.ok === true && !!(x.buehne && x.buehne.ankunft && x.buehne.ankunft.offen) && Object.values(x.buehne.ankunft.offen).every((v) => !v); // prettier-ignore
+    const u = n.serie ? n.serie.urteil : steht(n) ? "STEHT" : undefined;
     if (u !== "STEHT") return `das Nachher ${path.basename(b[2])} steht nicht (Serie ${u || "fehlt"} — blick --serie)`;
     const p = paarGleich(a, n);
     if (p.gleich !== true) return `Paar ${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`;
@@ -492,7 +511,8 @@ function vorherSelbst(argv, { autor, baum, seit = 0, lies = null, mutante = null
 }
 function motivInhalt(b, baum = BAUM_DES_MODULS, o = {}) {
     const lies = o.lies || ((p) => bildVon(p, baum));
-    const B = b.slice(0, 3).map((p) => [p, lies(p)]);
+    // (platz1 A134) das Paar aus den Griffen (`paarDesLaufs`) trägt keine Referenz: dann misst der Inhalt nur, ob das Werk das Bild erreicht
+    const B = b.slice(0, 3).map((p, i) => [p, i || p ? lies(p) : { ohne: true }]);
     const kaputt = B.find(([, x]) => !x || x.fehlt);
     if (kaputt) return `das Bild ${path.basename(kaputt[0])} liest sich nicht (${(kaputt[1] && kaputt[1].fehlt) || "leer"}) — der Inhalt des Paars bleibt ungemessen`;
     const F = require("./fahrt.cjs");
@@ -502,6 +522,7 @@ function motivInhalt(b, baum = BAUM_DES_MODULS, o = {}) {
     const [[, R], [pv, V], [pn, N]] = B;
     const dBild = F.bildDelta(daumen(V), daumen(N));
     if (dBild != null && dBild < F.FAHRT.bodenBild) return `Motiv nicht im Bild — das Werk erreicht das Bild nicht: ${path.basename(pv)} ↔ ${path.basename(pn)} ΔBild ${dBild} < ${F.FAHRT.bodenBild} Luma; lege das Werk in die Blickachse (\`reise <x> <z>\`, dann \`blick --serie\` vorher und nachher)`; // prettier-ignore
+    if (R.ohne) return "";
     const mr = mittel(R), dv = de00(mittel(V), mr), dn = de00(mittel(N), mr); // prettier-ignore
     return dn - dv > MOTIV.weg ? `das Nachher entfernt sich vom Motiv der Referenz: ΔE00 ${dv.toFixed(1)} → ${dn.toFixed(1)} (Band ≤ ${MOTIV.weg}, Sharma 2005)` : ""; // prettier-ignore
 }
@@ -1103,7 +1124,7 @@ let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil
 function mappeUrteil(root, autor, s, o = {}) {
     const S = require("./schritt.cjs");
     const akt = o.akt || { schritte: s ? { [autor]: s } : {} };
-    const u = { rotZuerst: o.rotZuerst || null, briefUm: o.briefUm != null ? o.briefUm : laufSeit(autor, s), sollZeile: o.sollZeile };
+    const u = { rotZuerst: o.rotZuerst || null, briefUm: o.briefUm != null ? o.briefUm : laufSeit(autor, s), sollZeile: o.sollZeile, betreff: o.betreff || null }; // prettier-ignore
     if (u.sollZeile === undefined)
         try {
             u.sollZeile = require("./brief.cjs").landeSoll(root, autor);
@@ -1120,7 +1141,17 @@ function mappeUrteil(root, autor, s, o = {}) {
         const dateien = fs.existsSync(ord) ? fs.readdirSync(ord).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(ord, n), ms: fs.statSync(path.join(ord, n)).mtimeMs })).filter((d) => !(d.ms < seit)) : []; // prettier-ignore
         // „R Fahrt“ und K stehen in der Mappe, halten aber nie (K urteilt `landeUrteil` selbst); das Studio-Bild nicht, wenn der Brief „ohne Studio“ sagt (reise1 8.12.)
         const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
-        rot = mappeSoll(s, mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
+        // (platz1 A134) DIE LANDUNG URTEILT AUS BILD UND ZAHL: ohne Karte A trägt der Lauf sein Paar aus den Griffen (`paarDesLaufs`); kein
+        // Blatt hält mehr (Ort und Zahl, I, P, E, Werktisch, GLIED, STÜTZE, REF, Soll aus der Referenz stehen in der Mappe, rot nie) — rot
+        // bleibt, was das Bild zeigt: MOTIV, Vorher, Paar, Serie, Nerv. Mutante „Blatt hält“: der Stand bis hier
+        const A = s.blaetter && s.blaetter.A;
+        const pl = A && Array.isArray(A.bilder) && A.bilder.length >= 3 ? null : paarDesLaufs(root, seit, { werkOrt: ortDesWerks(s) });
+        if (pl) s = { ...s, blaetter: { ...s.blaetter, A: { ...(A || {}), bilder: pl.bilder, ausLauf: true } } };
+        const BLATT_ZEILE = /^(A Karte|LEHRE|K Soll-Ist|R Fahrt|Ort und Zahl|I Pflichtenheft|P Morphkasten|E Stempel|E Nutzwert|Werktisch|GLIED|STÜTZE|REF|Soll aus der Referenz)/; // prettier-ignore
+        const haelt = (z) => (mappeMutante === "Blatt hält" ? !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) : !BLATT_ZEILE.test(z.soll));
+        // ein Paar, das „mit A“ käme, kommt jetzt aus den Griffen — ohne Bild-Paar des Laufs ist die Zeile rot (der Leser: `landeUrteil` Welt-Paar)
+        const ohnePaar = (z) => /^Paar vorher/.test(z.soll) && /^kommt mit A/.test(z.ist) ? { ...z, ok: false, ohne: false, ist: "kein Bild-Paar gleicher Pose und Uhr seit Beginn des Laufs — `bild <px py pz lx ly lz>` vor und nach dem `tausch`" } : z; // prettier-ignore
+        rot = mappeSoll(s, mappeBilder(s, dateien, null, root, { seit }), null, undefined, { root, seit }).map(ohnePaar).filter((z) => !z.ok && haelt(z) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map(lueckeMitIst); // prettier-ignore — (A33) die Lücke trägt ihr IST
     } catch (e) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }
@@ -2069,6 +2100,12 @@ function mappeSelbsttest() {
         if (!pW("ohne Studio: die Werkbank selbst").ohne || pW("ohne Studio: eingefädelt an Tür 4496").ok) f.push("das Paar der Welt gilt an der Werkbank oder fällt an der Welt");
         const pz = paarZeile(sA.blaetter.A, [ab(14), ab(16)]);
         if (pz[2] !== false || !/^fehlt: Paar/.test(`fehlt: ${pz[0]}`) || paarZeile(null)[2] !== "ohne") f.push(`die Zeile Paar: ${JSON.stringify(pz)}`);
+        // (platz1 A134) das Paar des Laufs aus den Griffen: gleiche Pose und Uhr seit Beginn → Vorher und Nachher; andere Uhr oder vor `seit` → null
+        const bA = (k, u) => ({ ok: true, pose: { kamera: k }, ziel: { name: "werk", imBild: true, gezeichnet: true }, buehne: { uhr: u, ankunft: { offen: { boden: 0 } } } });
+        const L3 = [{ pfad: "v.jpg", ms: 10, ab: bA([6, 96, 14], 0.5) }, { pfad: "x.jpg", ms: 20, ab: bA([6, 96, 14], 0.9) }, { pfad: "n.jpg", ms: 30, ab: bA([6, 96, 14], 0.5) }]; // prettier-ignore
+        const pL = paarDesLaufs("/", 0, { liste: L3 }), pS = paarDesLaufs("/", 15, { liste: L3 }), pU = paarDesLaufs("/", 0, { liste: L3.slice(0, 2) }); // prettier-ignore
+        if (!pL || pL.bilder.join() !== ",v.jpg,n.jpg" || pS || pU) f.push(`das Paar des Laufs: ${JSON.stringify(pL && pL.bilder)} (Soll ,v.jpg,n.jpg) · nach seit ${!!pS} · Uhr ungleich ${!!pU} (Soll false)`); // prettier-ignore
+        if (motivDerWelt({ bilder: pL.bilder }, pL.abnahme) !== "") f.push(`das Motiv des Laufs-Paars: ${motivDerWelt({ bilder: pL.bilder }, pL.abnahme)}`);
     }
     // (platz6, A21a, Fund 8) DAS BILD DER FREMDEN TÜR: steht · fern beim Namen (das jüngste, mit Abnahme) · ein fremder Name trifft nicht · nichts
     {

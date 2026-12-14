@@ -1355,7 +1355,8 @@ const BLATT_FORM = Object.freeze({ I:"M <Forderung> | <Soll mit Zahl> ; W <Wunsc
 // und Studio-Zug R, Bild K) und die Landung (`landet` → A verlangt K). Folge und Meister (ohne Ziffer) gehen frei. Band: Shingo 1986,
 // „Zero Quality Control: Source Inspection and the Poka-Yoke System“ (112 Vorrichtungen; die Prüfung VOR dem Schritt macht den Fehler
 // unmöglich, statt ihn danach zu melden) — Soll: Sprünge ohne Blatt 5 → 0, Stöße dafür 5 → 0. → "" oder die Weigerung beim Namen
-const SPRUNG_MUTANTEN = ["sprung-frei", "k-blind", "blatt-blind", "stoss", "lesen-neu", "uebergabe-leer"];
+const SPRUNG_MUTANTEN = ["sprung-frei", "k-blind", "blatt-blind", "lesen-neu", "uebergabe-leer", "tor-wort"];
+const K_BILD = /^(bild|sieh)$/; // (platz1 A134) die Akte, deren Bild das Tor öffnet (SCHRITT.abgeleitet → K)
 let sprungMutante = null; // nur `sprungSelbsttest` setzt sie (try/finally)
 function sprungFehlt(blaetter, b) {
     if (sprungMutante === "sprung-frei") return "";
@@ -2006,7 +2007,7 @@ const LUECKE_GRIFF = Object.freeze([
     [/Vorher-Bild am Ort/, "`blick --serie --datei <mappe>/<name>-vorher.png` am Ort des Werks (Pose und Welt-Uhr legt die Abnahme daneben), dann `schritt E` erneut; das Nachher nimmt Pose und Uhr aus ihm: `blick --wie <vorher>` — steht der Ort nicht in Reichweite: `fund <datei> \"Ort nicht erreichbar: …\"` und Ende nach I"], // prettier-ignore
     [/Forderung ohne K-Zeile/, "miss sie: eine Zeile im K mit gleichem Soll wie in I oder einem Wort der Forderung im Namen (ein ungemessenes Vorher ist „–“)"],
     [/REF:/, "`referenz suche \"<wort>\"` oder `referenz neu …`, dann `schritt I --blatt \"… ; REF | <ordner>/<datei> ; PROFI | <wie> | <wer Jahr>\"`"],
-    [/Paar/, "das Nachher mit `blick --wie <vorher>` (Pose und Uhr aus der Abnahme des Vorher, nie abgetippt), dann `schritt A --blatt …`"],
+    [/Paar/, "`bild <px py pz lx ly lz>` vor und nach dem `tausch` (die Werkbank nimmt das Paar gleicher Pose und Uhr selbst, kein Blatt)"],
     [/Studio-Bild/, "`studio <name> sieh` (das Bild neben der Referenz) — oder Zeile 2 des Briefs „ohne Studio: <Grund>“"],
     // (platz3, A18) die Serie der Achse des Gegenstands: der Griff je Achse steht EINMAL, in scripts/lib/mappe.cjs ACHSEN (`serieGriff`)
     [/Serie der Achse|Sprung der Uhr|NERV der Serie/, (x) => require("./mappe.cjs").serieGriff(x)],
@@ -2070,12 +2071,9 @@ const ohneFormen = (zeilen) => {
 };
 let ohneMutante = null; // Selbsttest: „Zelle schneidet“ — das Urteil liest die OHNE-Zeile der Kachel, geschnitten bei zelleMax (der Stand bis A98b)
 const zuFormDer = (x) => ZU_FORM.find(([, re]) => re.test(String(x).split(require("./mappe.cjs").LUECKE_IST)[0])) || null;
-// die K-Zeile, die den Tausch an der stehenden Welt misst (Bildzeit gegen die Streuung des Rücktauschs, Bruch, Neu-Laden, Stocker)
-const ZU_TAUSCH = /tausch|bildzeit|neu-?laden|bruch|stocker/i;
-const ZU_TAUSCH_GRIFF = '`schritt K --blatt "… ; Bildzeit im Tausch | ≤ 33 ms | <a> rück <b> | <c> rück <d> ; Bruch im Tausch | = 0 | 0 | 0"`';
 // (rein) die Formen von ZU, die ein Lauf noch nicht trägt → [{ name, luecke }] — der Text, den das Tor jeder Station vor dem Bau druckt
 const zuOffenText = (zu) => (zu || []).map((x) => { const g = lueckeMitGriff(x); return `${(zuFormDer(x) || [x])[0]} → ${g.length > String(x).length ? g.slice(String(x).length + 3) : "Griff im Brief"}`; }).join(" · "); // prettier-ignore
-const zuSatz = (u) => (u && (u.zu || []).length ? `FÜR ZU FEHLT NOCH (ohne sie landet der Lauf STUFE mit K-Zeile zum Tausch und „OHNE | <Form> | <Grund>“ in A, nie GRÜN, keine Sprosse): ${zuOffenText(u.zu)}` : ""); // prettier-ignore
+const zuSatz = (u) => (u && (u.zu || []).length ? `FÜR ZU FEHLT NOCH (ohne sie landet der Lauf STUFE, nie GRÜN, keine Sprosse; ohne Bild-Paar hält ein Kopf mit Buch der Welt): ${zuOffenText(u.zu)}` : ""); // prettier-ignore
 // (rein) DIE LÜCKEN DES LAUFS — EINE Funktion für das Tor jeder Station (scripts/werkbank.cjs `schritt`) und für `lande` (`landeUrteil`):
 // die Forderungen ohne K-Zeile, die Zeugen der Serie (halten nie), die Lücken der Mappe — mit Griff; `leck` sind die, deren Station schon
 // ein Blatt trägt (ihr Tor hat sie genannt, der Lauf ging darüber — der Nerv TOR-LECK)
@@ -2174,7 +2172,13 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     const s = { ...s0, blaetter: blaetterDesLaufs(s0.blaetter, seit, mutante), ...(o && Array.isArray(o.kopfDateien) ? { kopfDateien: o.kopfDateien } : {}) }; // prettier-ignore
     const hh = (ms) => new Date(ms).toTimeString().slice(0, 5);
     const kAlt = (s0.blaetter && s0.blaetter.K) || (s0.vorig && s0.vorig.K); // (A73) das Bild der Tür trägt das K des Laufs davor in `vorig`
-    if (!s.blaetter.K) return halt(`${kAlt ? `deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : `dein Lauf (seit ${hh(seit)}) trägt keine K-Tafel`} — \`schritt K --blatt …\` aus diesem Lauf, dann lande`, laufLuecken(s, rot, mutante).fehlt, laufLuecken(s, rot, mutante).zu); // prettier-ignore
+    // (platz1 A134) ohne K dieses Laufs urteilt die Zahl des Betreffs (`betreffTafel`) — HALT nur, wenn auch er keine nennt; Mutante „Betreff
+    // blind“ (der Stand bis hier: ohne Blatt K hielt jede Landung)
+    if (!s.blaetter.K) {
+        const bz = mutante === "Betreff blind" ? [] : betreffTafel(o && o.betreff, (o && o.sollZeile) || []);
+        if (!bz.length) return halt(`${kAlt ? `deine Tafel ist die des Laufs vor deinem Brief (K ${hh(Number(kAlt.um) || 0)}, Lauf seit ${hh(seit)}: Brief ${hh(bu)}, Aufgabe ${hh(auf)})` : `dein Lauf (seit ${hh(seit)}) trägt keine K-Tafel`} und dein Betreff keine Zahl „<Größe> <vorher> -> <nachher>“ — nenne sie im Betreff, dann lande`, laufLuecken(s, rot, mutante).fehlt, laufLuecken(s, rot, mutante).zu); // prettier-ignore
+        s.blaetter = { ...s.blaetter, K: { art: "sollist", zeilen: bz, um: seit, ausBetreff: true } };
+    }
     if (rz) {
         const u0 = landeUrteil(s, autor, pfadAus(s.blaetter), [], "Forderung blind", (o && o.sollZeile) || []);
         // (platz8, A24a) EIN ROT-ZUERST-KOPF SCHLIESST NIE DIE ZEILE, DIE ER TRÄGT: er heilt einen Bruch, das Soll der Zeile mass er nicht —
@@ -2250,6 +2254,27 @@ function kSollErben(zeilen, I, mutante = null, posten = []) {
     const M = mutante === "K-Soll eigen" ? [] : kForderungen(I, posten);
     return M.length ? zeilen.map((z) => { const f = kSollQuelle(z, M); return f ? [z[0], f.soll, z[2], z[3]] : z; }) : zeilen; // prettier-ignore
 }
+// (platz1 A134) DIE ZAHL DES BETREFFS IST DAS SOLL-IST: der Betreff jedes Kopfs trägt „<Größe> <vorher> -> <nachher>“ (der Haken des Schubs
+// verlangt ihn) — bis hier urteilte `lande` nur aus dem Blatt K, und 3 von 4 Landungen fielen an einem fehlenden Blatt. Je Stück (getrennt an
+// „, “ und „ · “; ein Dezimalkomma trägt kein Leerzeichen) die Größe (nach dem letzten „:“), vorher, nachher und Einheit; das Soll erbt die
+// Zeile der Schlange (`landeSoll`, Wort-Deckung wie `kSollQuelle`), ein Stück ohne Posten trägt die Richtung, die es nennt (Pahl & Beitz
+// 2007: Kennwert UND Vergleich). (rein) Betreff, Posten → K-Zeilen [Größe, Soll, vorher, nachher]
+function betreffTafel(betreff, posten = []) {
+    const P = (posten || []).filter((p) => p && p.name && p.soll).map((p) => ({ w: kWorte(p.name), soll: String(p.soll) }));
+    const zahl = (x) => Number(String(x).replace(",", "."));
+    const aus = [];
+    for (const teil of String(betreff || "").split("\n")[0].split(/,\s+|\s+·\s+/)) {
+        const m = /^(.*?)\s(-?\d+(?:[.,]\d+)?)\s*(?:->|→)\s*(-?\d+(?:[.,]\d+)?)\s*([a-zA-Zµ%°]{0,3})\b/.exec(teil.trim());
+        const name = m ? m[1].split(":").pop().trim() : "";
+        if (!name) continue;
+        const w = kWorte(name);
+        const p = P.find((f) => f.w.filter((y) => w.some((x) => x.startsWith(y) || y.startsWith(x))).length >= Math.min(2, f.w.length || 1)); // prettier-ignore
+        const e = m[4] ? ` ${m[4]}` : "";
+        const soll = p ? p.soll : `${zahl(m[3]) <= zahl(m[2]) ? "≤" : "≥"} ${m[3]}${e}`;
+        aus.push([name.slice(0, 120), soll, `${m[2]}${e}`, `${m[3]}${e}`]);
+    }
+    return aus;
+}
 // (rein, O(1) je Zeile) DER NERV K-SOLL: keine gespeicherte K-Zeile trägt ein blankes Soll, wo ihre Forderung eine Schranke nennt (Schwelle 0,
 // Pahl & Beitz 2007) — "" still, sonst der Bruch mit Zeile, Soll vorher → Forderung und Täter
 function kSollHaelt(Z, I, posten = []) {
@@ -2302,21 +2327,17 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
         const bA = s.blaetter.A || {};
         const ohne = ohneMutante === "Zelle schneidet" ? (Array.isArray(bA.zeilen) ? bA.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "OHNE").map((z) => [String(z[1] || "").slice(0, BLATT.zelleMax), String(z[3] || "")]) : Array.isArray(bA.ohne) ? bA.ohne.filter(Array.isArray) : ohneFormen((Array.isArray(bA.zeilen) ? bA.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "OHNE").map((z) => [z[1], String(z[3] || z[2] || "").replace(/^–$/, "")])); // prettier-ignore
         const grundDer = (f) => { const z = ohne.find((o) => o[0] === f[0] || f[2].test(String(o[0] || ""))); return z ? String(z[1] || "").trim() : ""; }; // prettier-ignore
-        const ohneSind = ohne.length ? `deine OHNE-Zeilen tragen ${ohne.map((o) => o[0]).join(", ")} — es fehlt` : "die Karte nennt das fehlende Bild beim Namen mit Grund —";
-        // (platz3, A62; FUND f585098556) einen Tausch an der stehenden Welt gibt es nur, wenn der Kopf ein Buch der Welt trägt: sind alle
-        // Dateien des Laufs (`s.kopfDateien`, mappe.cjs `kopfDateien`) „nie Welt“ (kette.cjs `NIE_WELT`), verlangt die STUFE keine Tausch-Zeile
-        // — 2 von 2 Landeversuchen der Werkbank hielten daran, der Griff `tausch` nimmt keine Werkbank-Datei. Mutante „Tausch immer“
+        // (platz3, A62; FUND f585098556) ein Kopf ohne Buch der Welt (`s.kopfDateien` alle „nie Welt“, kette.cjs `NIE_WELT`) trägt kein Welt-Paar
         const ohneWelt = mutante !== "Tausch immer" && kopfOhneWelt(s.kopfDateien);
-        const tausch = ohneWelt || Z.some((z, i) => r.je[i] && ZU_TAUSCH.test(String(z[0] || "")));
-        const halt = [
-            ...(tausch ? [] : [`K Tausch an der stehenden Welt ohne K-Zeile (eine STUFE ohne ${formen.map((f) => f[0]).join(", ")} misst Bildzeit gegen die Streuung des Rücktauschs und den Bruch) → ${ZU_TAUSCH_GRIFF}`]), // prettier-ignore
-            ...formen.filter((f) => !grundDer(f)).map((f) => `A OHNE ${f[0]}: ${ohneSind} „OHNE | ${f[0]} | <Grund>“ → \`schritt A --blatt "… ; OHNE | ${f[0]} | <Grund>"\``), // prettier-ignore
-        ];
-        if (halt.length) {
-            const weit = [..."IPERK"].filter((b) => s.blaetter[b]).pop();
-            return { urteil: "HALT", ohneK, ungezaehlt, ganz, fehlt: halt, zu, leck: weit ? torLuecken(weit, halt, mutante) : [], offen: r.offen, grund: `${grundK} · ${halt.length} Lücke${halt.length === 1 ? "" : "n"} der STUFE ohne ZU`, zeile: null }; // prettier-ignore
+        // (platz1 A134) DIE FORMEN VON ZU VERLANGEN KEIN BLATT: bis hier hielt die STUFE ohne K-Zeile zum Tausch und ohne „OHNE | <Form> |
+        // <Grund>“ in A (HALT) — der Tausch nennt seine Strömung selbst, das Bild-Paar holen die Griffe. Eine fehlende Form bleibt offen (STUFE,
+        // bucht nie); nur der Kopf mit Buch der Welt ohne Bild-Paar hält (Mutante „ohne Paar landet“: ein Kopf ohne Bild landet)
+        const paarFehlt = !ohneWelt && formen.some((f) => f[0] === "Welt-Paar" && !grundDer(f)) && mutante !== "ohne Paar landet";
+        if (paarFehlt) {
+            const halt = [`Paar vorher ↔ nachher: ein Kopf mit Buch der Welt landet nur mit dem Bild-Paar gleicher Pose und Uhr → \`bild <px py pz lx ly lz>\` vor und nach dem \`tausch\` (die Werkbank nimmt das Vorher selbst)`]; // prettier-ignore
+            return { urteil: "HALT", ohneK, ungezaehlt, ganz, fehlt: halt, zu, leck: [], offen: r.offen, grund: `${grundK} · ohne Bild-Paar`, zeile: null }; // prettier-ignore
         }
-        zuOffen = formen.map((f) => `${f[0]}: ${grundDer(f)}`.slice(0, 120));
+        zuOffen = formen.map((f) => `${f[0]}: ${grundDer(f) || "ohne Bild der Griffe"}`.slice(0, 120));
     }
     // (platz8, A24a) das Soll der Zeile: ein ungemessener Posten hält die Zeile offen — GRÜN wird STUFE, beim Namen in der Zeile URTEIL
     const ohneSoll = sollOhneK(sollZeile, Z, mutante, autor);
@@ -2407,31 +2428,31 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
     if (ev.art) {
         const basis = e || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [] };
         const letzt = { ...(basis.letzt || {}), [ev.art === "sieh" ? "studio" : ev.art]: jetzt };
-        // (werk 7) die Landung beginnt nur mit allen Blättern vor „A“ — `lande` liest die Weigerung und endet ROT, bevor es etwas berührt
-        const vorA = macher && ev.art === "landet" ? (ev.rot && sprungMutante !== "rot-blind" ? (basis.blaetter && basis.blaetter.K ? "" : "K") : sprungFehlt(basis.blaetter, "A")) : ""; // (tuer4) der Rot-Kopf landet mit dem Soll-Ist allein: Täter im Rumpf, Heilung im K
-        if (vorA) return { fehler: sprungText("A", vorA, "lande") };
+        // (platz1 A134) DIE LANDUNG VERLANGT KEIN BLATT: bis hier begann `landet` nur mit allen Blättern vor „A“ (werk 7) — 3 von 4 Landungen
+        // fielen an einem fehlenden Blatt oder einer älteren Tür; das Urteil liest jetzt das Bild-Paar der Griffe und die Zahl des Betreffs
+        // (`urteilDerTuer`), die Tür nimmt die Landung an
         const b = SCHRITT.abgeleitet[ev.art];
         // NACH „A“ BEGINNT NUR DAS WORT DES MACHERS EINE NEUE AUFGABE (`schritt I`), nie ein Lese-Akt (werk10; werk9 7.12. 08:49: `lande`
         // setzte A mit allen vier Blättern, der Blick danach — `eval blick-spieler`, ein Lese-Akt — begann eine frische Aufgabe I und
         // warf die Blätter; `schritt A "<das Bild im Spiel>"` verweigerte „I ohne Pflichtenheft · P · E · K“, die Übergabe 08:44:54 hieß
         // der Täter). Der Blick NACH der Landung ist das A der Aufgabe (champion.md: A = das Bild im Spiel). Mutante „lesen-neu“ = wie bis hier
         const setzt = b && b !== basis.buchstabe && basis.buchstabe !== "A?" && (b !== "I" || basis.buchstabe === "?" || (sprungMutante === "lesen-neu" && basis.buchstabe === "A")); // prettier-ignore
-        if (!setzt) return { e: { ...basis, letzt } };
+        // (platz1 A134) DAS TOR ÖFFNET MIT DEM ERSTEN BILD: ein Bild (`bild`, `blick`, `schirm`, `studio … sieh`) ist das Ergebnis des
+        // Vorversuchs, wenn noch keines steht — bis hier verlangte das Tor `schritt R "<Ergebnis>"` von Hand (praesentWort wartete im R)
+        const ersterBlick = K_BILD.test(ev.art) && !basis.versuch && sprungMutante !== "tor-wort" ? { versuch: { zeile: `das erste Bild (${ev.art}) — die Kachel trägt es`, um: jetzt } } : {}; // prettier-ignore
+        if (!setzt) return { e: { ...basis, ...(BAUEN.test(String(basis.buchstabe)) ? ersterBlick : {}), letzt } };
         // ein Bild oder Tausch nach der Landung ist noch dieselbe Aufgabe (werk 18, Fund bewohner 18 7.12. 00:5x: nach `lande` und dem
         // Bild danach nannte die Kachel „I ohne Pflichtenheft · P ohne Morphkasten · E ohne Nutzwert“ — das abgeleitete K hatte die
         // Blätter der Aufgabe fallen lassen)
         const frisch = !e || (basis.buchstabe === "A" && b === "I");
-        // (werk 7) der abgeleitete Sprung (ein Tausch nach I ist R, ein Bild K) setzt den Buchstaben nie über ein fehlendes Blatt: der Stand
-        // bleibt, die Weigerung steht EINMAL je Buchstabe vorn in der Antwort seines Akts — nie ein Wort an den Koordinator
-        const sprung = macher ? sprungFehlt(frisch ? {} : basis.blaetter, b) : "";
-        if (sprung) return sprungBleibt({ ...basis, letzt }, b, sprung, ev.art);
-        return { e: { ...neu(b, frisch ? "" : basis.zeile, frisch ? jetzt : basis.aufgabe, frisch), versuche: b === "I" ? 0 : basis.versuche || 0, letzt } }; // prettier-ignore
+        // (platz1 A134; bis hier werk 7) der abgeleitete Sprung setzt den Buchstaben OHNE Blatt: ein Tausch ist R, ein Bild K — der Macher
+        // baut und sieht, die Kachel trägt sein Bild, das Tor öffnet; die Weigerung „der Tausch setzt R nicht“ (`sprungBleibt`, `weig`,
+        // Mutante „stoss“) fiel. Der Ruf beim Namen (`schritt R`) prüft weiter, was er trägt
+        return { e: { ...neu(b, frisch ? "" : basis.zeile, frisch ? jetzt : basis.aufgabe, frisch), versuche: b === "I" ? 0 : basis.versuche || 0, ...(BAUEN.test(b) ? ersterBlick : {}), letzt } }; // prettier-ignore
     }
     if (ev.lande !== undefined) return { e: neu("A", `gelandet: ${ev.lande}`, e ? e.aufgabe : jetzt, !e) };
     if (ev.zug !== undefined) {
         const vor = e || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [], blaetter: {} };
-        const sprung = macher && !BAUEN.test(String(vor.buchstabe)) ? sprungFehlt(vor.blaetter, "R") : "";
-        if (sprung) return sprungBleibt(vor, "R", sprung, "tausch");
         if (!e) return { e: { buchstabe: "R", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: ev.zug ? 0 : 1, an: [], verlauf: "R", blaetter: {} } }; // abgeleitet: ein Zug ist R
         if (e.buchstabe !== "R" && e.buchstabe !== "K" && e.buchstabe !== "A?") return { e: { ...neu("R", e.zeile, e.aufgabe, false), versuche: ev.zug ? 0 : 1 } }; // prettier-ignore — nach „A“ dieselbe Aufgabe (werk 18)
         if (e.buchstabe === "R" || e.buchstabe === "K") {
@@ -2469,14 +2490,6 @@ function gedaechtnisNimm(tuer, G, ueber) {
     for (const [k, v] of G.schritte || []) if (ueber || !tuer.schritte.has(k)) tuer.schritte.set(k, v);
     for (const [k, v] of Object.entries(G.dauern || {})) if (ueber || tuer.dauern[k] == null) tuer.dauern[k] = v;
     return GEDAECHTNIS_FELDER.filter((f) => G[f] != null).length;
-}
-// der abgeleitete Sprung, verweigert (werk 7): der Eintrag bleibt in seinem Buchstaben und merkt, welcher Buchstabe verweigert ist
-// (`weig`) — die Zeile geht EINMAL je Buchstabe vor die Antwort (Tausch-Akt und Zug am selben Tausch sagen es nicht zweimal)
-const SPRUNG_ART = Object.freeze({ tausch: "der Tausch", studio: "der Studio-Zug", bild: "das Bild", sieh: "die Studio-Sicht" });
-function sprungBleibt(basis, b, f, art) {
-    // die Mutante „stoss“: der Sprung gelingt trotz Weigerung — wie bis 7.12. (die Kachel steht im BAUEN, die Präsentation stößt an)
-    const e = sprungMutante === "stoss" ? { ...basis, buchstabe: b, weig: b } : { ...basis, weig: b };
-    return basis.weig === b ? { e } : { e, zeile: `${SPRUNG_ART[art] || "der Akt"} setzt ${b} nicht — ${sprungText(b, f)}` };
 }
 // EIN BAUM, EIN MACHER — KEIN GEIST (studio3 6.12.; GTX-Koordinator 16:07: `studio` stand 3,0 h auf „K“ — der Studio-Halter war ohne
 // Autor gestartet —, dazu derselbe Macher unter zwei alten Namen auf „P“ und „K“, von Hand mit `schritt A` geschlossen): jeder Ruf
@@ -3081,10 +3094,11 @@ function schrittSelbsttest() {
         const zu3 = [landeUrteil(kZu("Leiber | ≤ 1 | – | – ; Bildzeit im Tausch | ≤ 33 ms | – | –", aZ), "p1", "x", zuRot), landeUrteil(kZu(kZ.replace("Bruch im Tausch | = 0 | 0 | 0", "Bruch im Tausch | = 0 | 0 | 1"), aZ), "p1", "x", zuRot), landeUrteil(kZu(kZ, aZ), "p1", "x", zuRot, "ZU schließt")].map((u) => (u || {}).urteil); // prettier-ignore
         const zuNerv = urteilHaelt(landeUrteil(kZu(kZ, aZ), "p1", "x", zuRot, "ZU schließt"));
         if (zu3.join() !== "VERWORFEN,VERWORFEN,GRÜN" || !/^NERV URTEIL-LÜCKE: GRÜN ohne Form von ZU/.test(zuNerv)) f.push(`A98: verweigert bleiben ohne Zahl · Bruch im Tausch, die Mutante „ZU schließt“ fängt der Nerv: ${zu3.join()} (Soll VERWORFEN,VERWORFEN,GRÜN) · ${zuNerv}`); // prettier-ignore
-        const zuH = [landeUrteil(kZu(kZ, null), "p1", "x", zuRot), landeUrteil(kZu("Leiber | ≤ 1 | 3 | 1", aZ), "p1", "x", zuRot), landeUrteil(kZu(kZ, aZ), "p1", "x", zuRot, "ZU blind")].map((u) => u || {}); // prettier-ignore
-        if (zuH.map((u) => u.urteil).join() !== "HALT,HALT,HALT" || zuH[0].fehlt.join(" ").split("A OHNE").length !== 3 || torLuecken("K", zuH[0].fehlt).length || torLuecken("K", zuH[1].fehlt).length !== 1 || !/^K Tausch an der stehenden Welt/.test(zuH[1].fehlt[0])) f.push(`A98: ohne OHNE · ohne Tausch · „ZU blind“: ${zuH.map((u) => `${u.urteil} ${(u.fehlt || []).join(" | ")}`).join(" ;; ")}`); // prettier-ignore
-        // (platz3 A62) ein Kopf ohne Buch der Welt misst keinen Tausch: STUFE; ein Buch der Welt, kein Wissen oder „Tausch immer“ hält wie bisher
-        const sW = (d) => ({ ...kZu("Leiber | ≤ 1 | 3 | 1", aZ), kopfDateien: d });
+        // (platz1 A134) ohne Blatt A und ohne Bild-Paar hält der Kopf; ohne K-Zeile zum Tausch landet er STUFE; „ohne Paar landet“ (Mutante) STUFE
+        const zuH = [landeUrteil(kZu(kZ, null), "p1", "x", zuRot), landeUrteil(kZu("Leiber | ≤ 1 | 3 | 1", aZ), "p1", "x", zuRot), landeUrteil(kZu(kZ, null), "p1", "x", zuRot, "ohne Paar landet"), landeUrteil(kZu(kZ, aZ), "p1", "x", zuRot, "ZU blind")].map((u) => u || {}); // prettier-ignore
+        if (zuH.map((u) => u.urteil).join() !== "HALT,STUFE,STUFE,HALT" || zuH[0].fehlt.length !== 1 || !/^Paar vorher ↔ nachher: ein Kopf mit Buch der Welt/.test(zuH[0].fehlt[0])) f.push(`A134: ohne Paar · ohne Tausch-Zeile · „ohne Paar landet“ · „ZU blind“: ${zuH.map((u) => `${u.urteil} ${(u.fehlt || []).join(" | ")}`).join(" ;; ")} (Soll HALT,STUFE,STUFE,HALT)`); // prettier-ignore
+        // (platz3 A62) ein Kopf ohne Buch der Welt trägt kein Welt-Paar: STUFE; ein Buch der Welt, kein Wissen oder „Tausch immer“ hält ohne Paar
+        const sW = (d) => ({ ...kZu("Leiber | ≤ 1 | 3 | 1", null), kopfDateien: d });
         const ohneT = [landeUrteil(sW(["scripts/lib/brief.cjs", "scripts/lib/schritt.cjs"]), "p1", "x", zuRot), landeUrteil(sW(["scripts/lib/brief.cjs", "stamm/siedlung-menge.js"]), "p1", "x", zuRot), landeUrteil(sW(null), "p1", "x", zuRot), landeUrteil(sW(["scripts/lib/brief.cjs"]), "p1", "x", zuRot, "Tausch immer")].map((u) => (u || {}).urteil); // prettier-ignore
         const kB = [karteBilder(briefSicht(briefAmKopf({ fuenf: { gesetz: "A62" }, ort: "" }, ["scripts/lib/brief.cjs"]))), karteBilder(briefSicht(briefAmKopf({ fuenf: { gesetz: "A62" }, ort: "" }, ["scripts/lib/brief.cjs", "worlds/aufzug/a.js"]))), karteBilder(briefSicht(briefAmKopf({ fuenf: { gesetz: "A62" }, ort: "" }, null)))].join(); // prettier-ignore
         if (kB !== `${KARTE.werkbank},${KARTE.welt},${KARTE.welt}`) f.push(`A62: die Karte am Kopf ohne Buch der Welt ${kB} (Soll ${KARTE.werkbank},${KARTE.welt},${KARTE.welt})`);
@@ -3102,7 +3116,7 @@ function schrittSelbsttest() {
         const aV = "B ; N Werk | 8 | besser ; OHNE | Vorher, Studio, Paar, MASS | die Welt stand nicht ; LEHRE | l";
         const stufen = (m) => koepfe.filter((x) => (landeUrteil(kZu(kZ, aV), "p1", "x", [x], m) || {}).urteil === "STUFE").length;
         // (platz1, A98b) DIE ZEILE OHNE WELT: vier Formen fehlen, K im Soll, drei Forderungen — vier OHNE-Zeilen oder EINE mit vier Formen
-        // (49 Zeichen über zelleMax) landen STUFE; die Mutante „Zelle schneidet“ (der Stand bis hier) hält HALT an „A OHNE Welt-Paar“
+        // (49 Zeichen über zelleMax) landen STUFE; die Mutante „Zelle schneidet“ (der Stand bis hier) hält HALT am fehlenden Bild-Paar (A134)
         const ohneW = ["Vorher-Bild", "Studio-Bild", "Welt-Paar", "MASS"].map((x) => `OHNE | ${x} | die Welt stand nicht`).join(" ; ");
         const aW4 = `B ; N Werk | 8 | a ; N Zwei | 8 | b ; N Drei | 8 | c ; ${ohneW} ; LEHRE | l`;
         const aW1 = "B ; N Werk | 8 | a ; N Zwei | 8 | b ; N Drei | 8 | c ; OHNE | Vorher-Bild, Studio-Bild, Referenz-Bild, Welt-Paar | die Welt stand nicht ; LEHRE | l"; // prettier-ignore
@@ -3111,7 +3125,7 @@ function schrittSelbsttest() {
         ohneMutante = "Zelle schneidet";
         const wM = landeUrteil(kZu(kZ, aW1), "p1", "x", koepfe) || {};
         ohneMutante = null;
-        if (nW4.fehler || nW4.blatt.zeilen.length > BLATT.zeilenMax || (nW4.blatt.ohne || []).length !== 4 || wU.map((u) => u.urteil).join() !== "STUFE,STUFE" || wU.some((u) => (u.zuOffen || []).length !== 4) || wM.urteil !== "HALT" || !/A OHNE Welt-Paar: deine OHNE-Zeilen tragen .* — es fehlt „OHNE \| Welt-Paar \| <Grund>“/.test((wM.fehlt || []).join(" "))) f.push(`A98b: die Zeile ohne Welt: Blatt ${nW4.fehler || `${nW4.blatt.zeilen.length} Zeilen, ${(nW4.blatt.ohne || []).length} Formen`} · ${wU.map((u) => `${u.urteil} ${(u.fehlt || []).join(" / ")}`).join(" ; ")} (Soll STUFE,STUFE) · Mutante ${wM.urteil} ${(wM.fehlt || []).join(" / ")} (Soll HALT an A OHNE Welt-Paar)`); // prettier-ignore
+        if (nW4.fehler || nW4.blatt.zeilen.length > BLATT.zeilenMax || (nW4.blatt.ohne || []).length !== 4 || wU.map((u) => u.urteil).join() !== "STUFE,STUFE" || wU.some((u) => (u.zuOffen || []).length !== 4) || wM.urteil !== "HALT" || !/^Paar vorher ↔ nachher: ein Kopf mit Buch der Welt landet nur mit dem Bild-Paar/.test((wM.fehlt || []).join(" "))) f.push(`A98b: die Zeile ohne Welt: Blatt ${nW4.fehler || `${nW4.blatt.zeilen.length} Zeilen, ${(nW4.blatt.ohne || []).length} Formen`} · ${wU.map((u) => `${u.urteil} ${(u.fehlt || []).join(" / ")}`).join(" ; ")} (Soll STUFE,STUFE) · Mutante ${wM.urteil} ${(wM.fehlt || []).join(" / ")} (Soll HALT an A OHNE Welt-Paar)`); // prettier-ignore
         if (stufen(null) !== 4 || stufen("ZU blind") !== 0) f.push(`A98: wartende Köpfe als STUFE ${stufen(null)} von 4 (Soll 4), „ZU blind“ ${stufen("ZU blind")} (Soll 0) · ${koepfe.map((x) => { const u = landeUrteil(kZu(kZ, aV), "p1", "x", [x], null) || {}; return `${u.urteil}: ${(u.fehlt || []).join(" / ")}`; }).join(" · ")}`);
         if (!/^ZUM SCHLUSS DER ZEILE FEHLT \(STUFE\): Leiber 3 → 2 \(Soll ≤ 1\) 50 % des Wegs$/.test(schlussZeile(w2))) f.push(`die Schluss-Zeile der STUFE nennt die Zahl außer Soll nicht: ${schlussZeile(w2)}`); // prettier-ignore
         // (platz3) DIE STUMME TÜR: ohne Antwort, ohne Stände, ohne Stand des Machers HALT beim Namen; ein vererbter geht ohne Urteil; mit
@@ -3166,6 +3180,12 @@ function schrittSelbsttest() {
         const kLeer = urteilDerTuer({ schritte: { p1: { aufgabe: 1000, blaetter: {} } } }, "p1", 1, [], null, rzO);
         const fremdU = [rzFremd, rzBlind, kNeu, kLeer].map((u) => u && u.urteil).join();
         if (fremdU !== "HALT,STUFE,GRÜN,HALT" || !/Tafel ist die des Laufs vor deinem Brief/.test(rzFremd.grund) || !/trägt keine K-Tafel/.test(kLeer.grund)) f.push(`die fremde Tafel am Rot-Kopf: ${fremdU} (Soll HALT,STUFE,GRÜN,HALT)`); // prettier-ignore
+        // (platz1 A134) die Zahl des Betreffs ist die K-Tafel, wo kein Blatt K steht: Soll erbt die Zeile, ein Stück ohne Posten seine Richtung
+        const bT = betreffTafel("x y: Rufe Verfahren 11 -> 3, Suche ABSAGE -> 4,6 s · Kachel 2 -> 0 · SCHLANGE A1 stufe", [{ name: "Rufe Verfahren", soll: "≤ 3" }]); // prettier-ignore
+        if (bT.map((z) => z.join("|")).join(";") !== "Rufe Verfahren|≤ 3|11|3;Kachel|≤ 0|2|0") f.push(`betreffTafel: ${JSON.stringify(bT)} (Soll Rufe Verfahren ≤ 3 11 3 ; Kachel ≤ 0 2 0)`); // prettier-ignore
+        const sB = { schritte: { p1: { aufgabe: 1000, blaetter: {} } } };
+        const bU = [urteilDerTuer(sB, "p1", 1, [], null, { briefUm: 500, betreff: "werk: Kachel 2 -> 0" }), urteilDerTuer(sB, "p1", 1, [], "Betreff blind", { briefUm: 500, betreff: "werk: Kachel 2 -> 0" })].map((u) => u && u.urteil).join(); // prettier-ignore
+        if (!/^(GRÜN|STUFE),HALT$/.test(bU)) f.push(`das Urteil ohne Blatt K aus dem Betreff: ${bU} (Soll GRÜN|STUFE,HALT — Mutante „Betreff blind“)`); // prettier-ignore
         if (Object.keys(blaetterDesLaufs({ I: { um: 1 }, K: { um: 3 }, P: {} }, 2)).join() !== "K") f.push("blaetterDesLaufs: ein Blatt vor dem Lauf oder ohne Zeit bleibt"); // prettier-ignore
         const rotAlt = "werkbank: … · Rot zuerst: 704e7411dd liess mappeBilder";
         const rt = [rotText({ m: "bild-sicht: Kimm · SCHLANGE C3 stufe", kopf: rotAlt }), rotText({ kopf: rotAlt, kopfGelandet: true }), rotText({ kopf: rotAlt, kopfGelandet: false }), rotText({ m: "x", kopf: rotAlt }, "Kopf erbt")].map((t) => /Rot zuerst/.test(t)); // prettier-ignore
@@ -3530,8 +3550,9 @@ function schrittSelbsttest() {
     if (!pwm || !/ · VORVERSUCH „Takt“ an node → Takt hält 30 ms · I 1 M · 1 W · P Pfad 2 aus 2 Kombinationen · Vorversuch „Takt“ an node · E I 8.85 ↔ II 4.23, Sieger I · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(pwm.text) || /Bild je Buch/.test(pwm.text)) f.push(`die Präsentation mit Mappe: ${pwm && pwm.text}`); // prettier-ignore
     const pwF = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "OMEN", "C:\\m\\p1-mappe.html", false); // (A39e) der Leser sitzt am Meister
     if (!pwF || /C:\//.test(pwF.text) || !/ · Mappe `werkbank\.cjs mappe p1` — frag nach/.test(pwF.text) || pfadReist(pwF.text, false, "OMEN")) f.push(`pfad-reist: die Präsentation an einen fernen Leser: ${pwF && pwF.text}`); // prettier-ignore
-    // (werk 7) ohne Blatt kommt kein Macher ins BAUEN: I → Bild bleibt I, ein Tausch ohne Eintrag bleibt „?“ — die Präsentation schweigt
-    if (pw2 || pw3 || pm.get("p2").buchstabe !== "I" || pm.get("p3").buchstabe !== "?") f.push(`die Präsentation ohne Blatt spricht noch: ${JSON.stringify([pw2, pw3, pm.get("p2").buchstabe, pm.get("p3").buchstabe])}`); // prettier-ignore
+    // (platz1 A134; bis hier werk 7: ohne Blatt blieb I → Bild in I, der Tausch ohne Eintrag „?“, die Präsentation schwieg) der Griff
+    // setzt den Buchstaben ohne Blatt, das Tor öffnet mit dem ersten Bild bzw. dem Tausch ohne Vorversuch
+    if (!pw2 || !pw3 || pm.get("p2").buchstabe !== "K" || pm.get("p3").buchstabe !== "R") f.push(`die Präsentation ohne Blatt schweigt: ${JSON.stringify([pw2, pw3, pm.get("p2").buchstabe, pm.get("p3").buchstabe])}`); // prettier-ignore
     const lang = praesentWort("p4", { buchstabe: "K", verlauf: "IPEK", aufgabeUm: t, ort: "x".repeat(300), blaetter: { I: { summe: "9 M", zeilen: Array.from({ length: 30 }, (_, i) => ["M", `Forderung ${i} `.repeat(6), "≥ 1"]) } } }, "RADEON"); // prettier-ignore
     if (lang.text.length > PRAESENT.textMax || !lang.text.endsWith('`wort --an p4 "…"` (vorn in seiner nächsten Antwort)') || !lang.text.includes("x".repeat(160) + "“")) f.push(`die lange Präsentation verliert ihren Fuß oder ihren Ort: ${lang.text.slice(-160)}`); // prettier-ignore
     // DAS GERÄT ALS KACHEL: offline nach 10 min rot, unter Deckel ab dem ersten Sehen (orange 5, rot 10), still ab der jüngsten Regung;
@@ -3844,11 +3865,11 @@ function sprungSelbsttest(m = null) {
         if (r.e) tuer.set(a, r.e);
         return r;
     };
-    // (tuer4) DER ROT-KOPF LANDET MIT DEM SOLL-IST (ferne1 1ed903c4): mit Täter und K-Blatt geht `landet` ohne I · P · E, ohne K nie
+    // (platz1 A134) DIE LANDUNG GEHT OHNE BLATT: mit und ohne K nimmt die Tür `landet` an — das Urteil liest Bild und Betreff (`urteilDerTuer`)
     {
         const r1 = schrittFort({ buchstabe: "K", seit: t, aufgabe: t, versuche: 0, an: [], blaetter: { K: { art: "sollist", zeilen: [["Leinwand eingefroren", "0", "1", "0"]] } } }, { art: "landet", rot: "FOLGE ROT · 1ed903c4 ferne1" }, t, {}, "ferne1"); // prettier-ignore
-        const r2 = schrittFort({ buchstabe: "R", seit: t, aufgabe: t, versuche: 0, an: [], blaetter: {} }, { art: "landet", rot: "FOLGE ROT · 1ed903c4 ferne1" }, t, {}, "ferne1"); // prettier-ignore
-        if (r1.fehler || !r2.fehler) f.push(`der Rot-Kopf: mit K ${r1.fehler || "geht"} (Soll geht), ohne K ${r2.fehler ? "verweigert" : "geht"} (Soll verweigert)`); // prettier-ignore
+        const r2 = schrittFort({ buchstabe: "R", seit: t, aufgabe: t, versuche: 0, an: [], blaetter: {} }, { art: "landet" }, t, {}, "ferne1"); // prettier-ignore
+        if (r1.fehler || r2.fehler) f.push(`die Landung ohne Blatt: mit K ${r1.fehler || "geht"}, ohne Blatt ${r2.fehler || "geht"} (Soll geht, geht)`); // prettier-ignore
     }
     const ipe = (a) => {
         fort(a, { buchstabe: "I", zeile: "Quelle", blatt: blattText("I", "M Sprünge ohne Blatt | 5 → 0 ; Q Shingo 1986 | 112 Vorrichtungen ; REF | haus/a.jpg ; PROFI | Bild neben Referenz | ISO 3664 2009").roh });
@@ -3867,7 +3888,17 @@ function sprungSelbsttest(m = null) {
         const s1 = schrittBild(tuer, {}, t + 11 * 60e3).takt30;
         const stoss = [praesentWort("takt30", s1, "RADEON"), kachelWort("takt30", s1, "RADEON")].filter(Boolean);
         const frei = schrittFort(undefined, { buchstabe: "R", zeile: "x" }, t, {}, "folge");
-        if (!r1.fehler || !/^schritt R verweigert: E ohne Stempel — .*`schritt E --blatt "[^"]+"`, dann `schritt R "…"`$/.test(r1.fehler) || s1.buchstabe !== "I" || !/^der Tausch setzt R nicht — schritt R verweigert/.test(z1.zeile || "") || z2.zeile || stoss.length || frei.fehler) f.push(`(1) I → R ohne P/E: Ruf ${JSON.stringify(r1.fehler || "gilt")} · Stand ${s1.buchstabe} · Tausch ${JSON.stringify(z1.zeile || null)} · Zug ${JSON.stringify(z2.zeile || null)} · Stöße ${stoss.length} · Folge ${frei.fehler || "frei"} (soll Weigerung, I, eine Zeile, keine, 0, frei)`); // prettier-ignore
+        // (platz1 A134) der Ruf beim Namen weigert sich weiter; der Tausch setzt R OHNE Blatt und schweigt, das Tor öffnet (bis hier: I, eine
+        // Weigerung, 0 Stöße)
+        if (!r1.fehler || !/^schritt R verweigert: E ohne Stempel — .*`schritt E --blatt "[^"]+"`, dann `schritt R "…"`$/.test(r1.fehler) || s1.buchstabe !== "R" || z1.zeile || z2.zeile || !stoss.length || !/^ZWISCHENPRÄSENTATION takt30 → R/.test(stoss[0].text) || frei.fehler) f.push(`(1) I → Tausch ohne P/E: Ruf ${JSON.stringify(r1.fehler || "gilt")} · Stand ${s1.buchstabe} · Tausch ${JSON.stringify(z1.zeile || null)} · Zug ${JSON.stringify(z2.zeile || null)} · Tor ${stoss.length ? stoss[0].text.slice(0, 60) : "zu"} · Folge ${frei.fehler || "frei"} (soll Weigerung, R, keine, keine, offen, frei)`); // prettier-ignore
+        // (platz1 A134) DAS TOR ÖFFNET MIT DEM ERSTEN BILD: P trägt einen Vorversuch, der Tausch setzt R (das Tor wartet), das Bild setzt K
+        // und ist das Ergebnis — kein `schritt R "<Ergebnis>"`; die Mutante „tor-wort“ (wie bis hier) lässt das Tor ohne Ergebnis gehen
+        ipe("blick1");
+        fort("blick1", { art: "tausch" });
+        const zu = praesentWort("blick1", schrittBild(tuer, {}, t).blick1, "RADEON");
+        fort("blick1", { art: "bild" });
+        const sb = schrittBild(tuer, {}, t).blick1, auf = praesentWort("blick1", sb, "RADEON");
+        if (zu || sb.buchstabe !== "K" || !auf || !/VORVERSUCH „Ort“ an Rufer → das erste Bild \(bild\)/.test(auf.text) || /NERV vorversuch/.test(auf.text)) f.push(`das Tor öffnet mit dem ersten Bild: im R ${zu ? "offen" : "zu"} · ${sb.buchstabe} · ${auf ? auf.text.slice(0, 200) : "zu"} (Soll zu · K · VORVERSUCH → das erste Bild)`); // prettier-ignore
         // (2) I → P → E → R mit Blättern gilt (beim Namen und abgeleitet aus dem Tausch); die Präsentation trägt den Nutzwert als Zahl und
         // nie ein fehlendes Blatt
         ipe("takt31");
@@ -3885,7 +3916,7 @@ function sprungSelbsttest(m = null) {
         fort("ankunft1", { buchstabe: "K", zeile: "Soll-Ist", blatt: blattText("K", "Sprünge ohne Blatt | ≤ 0 | 5 | 0").roh });
         const l4 = fort("ankunft1", { art: "landet" });
         const r4 = fort("ankunft1", { buchstabe: "A", zeile: "ausgewertet" });
-        if (!/^schritt A verweigert: K ohne Soll-Ist — .*`schritt K --blatt "/.test(r3.fehler || "") || !/^lande verweigert: K ohne Soll-Ist — .*dann `lande -m "…"`$/.test(l3.fehler || "") || l4.fehler || r4.fehler || tuer.get("ankunft1").buchstabe !== "A") f.push(`(3) A ohne K: Ruf ${JSON.stringify(r3.fehler || "gilt")} · Landung ${JSON.stringify(l3.fehler || "gilt")} · mit K ${l4.fehler || r4.fehler || tuer.get("ankunft1").buchstabe}`); // prettier-ignore
+        if (!/^schritt A verweigert: K ohne Soll-Ist — .*`schritt K --blatt "/.test(r3.fehler || "") || l3.fehler || l4.fehler || r4.fehler || tuer.get("ankunft1").buchstabe !== "A") f.push(`(3) A ohne K: Ruf ${JSON.stringify(r3.fehler || "gilt")} · Landung ${JSON.stringify(l3.fehler || "gilt")} · mit K ${l4.fehler || r4.fehler || tuer.get("ankunft1").buchstabe}`); // prettier-ignore
         // (4) werk9 7.12.: lande setzt A mit allen Blättern, der Blick danach (ein Lese-Akt) lässt sie stehen, `schritt A` gilt ohne Nachreichen
         ipe("werk9");
         fort("werk9", { buchstabe: "K", zeile: "Soll-Ist", blatt: blattText("K", "Lade-Wege | ≥ 7 | 1 | 7").roh });
@@ -4233,4 +4264,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM,blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { betreffTafel, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM,blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore

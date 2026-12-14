@@ -482,7 +482,6 @@ const landeRotZuerst = (text) => {
 function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     const k = (b) => String(b || "").slice(0, 8);
     const aus = [];
-    let letzterUm = 0;
     // `studio.nur`: Dateien, deren EINZIGER Leser das Studio ist (Entwurf, worlds/ ohne Leser der Welt) — nur die erste Schleife fragt sie
     const nur = (studio && studio.nur) || [];
     if (studio && !studio.ohne)
@@ -494,10 +493,8 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             if (!l) aus.push(`${x.d} (${k(x.blob)}): ${traeger.length ? `${traeger.length} Tausch/Züge, keiner trug diesen Blob` : "nie getauscht"} — Speichern im Studio (\`studio <name> sieh\`)${nur.includes(x) ? "" : " oder `tausch` aus diesem Baum"}, oder „ohne Studio: <Grund>“ im Betreff`); // prettier-ignore
             // ein Eintrag ohne Urteil (gebucht vor werk20, `lebt` fehlt) staut niemanden (Koordinator 14:05: „lande ohne Zug und ohne Stau“)
             else if (l.lebt === false) aus.push(`${x.d} (${k(x.blob)}): nach dem letzten Tausch dieses Blobs (${l.art}, vor ${Math.round((jetzt - l.um) / 60000)} min) lebte das Bild NICHT — heilen, dann neu speichern/tauschen`); // prettier-ignore
-            else letzterUm = Math.max(letzterUm, l.um);
         }
-    // … und die KARTE nach dem letzten lebenden Tausch (`schritt A --blatt`, vier Bilder, die Noten der Forderungen, die Lehre)
-    if (studio && !studio.ohne && letzterUm && !buch.some((z) => z.art === "karte" && z.um >= letzterUm)) aus.push(`keine Karte nach dem letzten Tausch — \`schritt A --blatt "${require("./schritt.cjs").BLATT_FORM.A}"\``); // prettier-ignore
+    // (platz1 A134) die Karte nach dem letzten Tausch (`schritt A --blatt`) hält nicht mehr: das Paar des Laufs tragen die Griffe selbst
     for (const x of dateien) {
         // EINE KALTE DATEI IST BELEGT WIE JEDE (werk29, die kalte Fracht): derselbe Autor lud die Welt seiner Tür mit DIESEM Blob kalt
         // (`tausch <d> --aus .`, die Zeile trägt `kalt`) und ein Bild steht danach — bis hier fiel jede kalte Datei ohne Weg an dieser Wand
