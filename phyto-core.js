@@ -1984,6 +1984,10 @@
     delete root.__phytoNaht;
 
     root.__phytoCore = {
+        MIKROBEN: N.MIKROBEN, // Entwurf mikroben — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
+        ENTWURF: {
+            mikroben: { ns: "MIKROBEN", buehne: "worlds/fachwerk/entwurf-mikroben.js" },
+        },
         streuPcg: streuPcg,
         streuPcgFloat: streuPcgFloat,
         streuZelle: streuZelle,

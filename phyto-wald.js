@@ -3245,7 +3245,537 @@ function lehren(p) {
 return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslundHoehe, kronenRadius, sdiSumme, lueckenWahrscheinlichkeit, bestandesLai, verfaerbung, laubAnteil, entfaltung, dgAusAlter, kronenSchale, schneeAmBoden, mittagsSonne, derive, bestand, gelaende, weich, hangRoh, landschaft, hangHoehe, rangTafel, rang, mischRang, artAn, lueckenAnteil, lueckeRang, waldRand, RODUNG, TAFEL_RODUNG, waldFeld, waldZelle, KLUMPEN, koerper, dachKarte, Puffer, norm, kreuz, punkt, senkrecht, drehe, roehre, huelle, abstandZurHuelle, baum, umriss, Geo, blatt, laubTrieb, kahlerZweig, nadelZweig, einheiten, belauben, PROBE, laubSchaetzung, streuGeometrie, blick, build, kosten, lehren };
     })();
     // DICHTE-ENDE
+    // MIKROBEN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/mikroben/index.html WORTGLEICH, 26 Namen; geschrieben
+    // von `werkbank entwurf einbau mikroben` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const MIKROBEN = (function () {
+        // Mikrobenmatten heißer Quellen: die Farbe ist ein Thermometer.
+        // Kette: PARAMETER -> derive(p) -> build(p, naehe) -> lehren(p). Reine Funktionen, Zufall nur aus p.saat.
+        const PARAMETER = {
+          saat:          { wert: 1872, bereich: [0, 2147483647], quelle: 'frei (1872 = Gründung Yellowstone)', haengt: 'Saat' },
+          R:             { wert: 55, einheit: 'm', bereich: [0.3, 60], quelle: 'NPS: Grand Prismatic Ø ≈ 110 m (370 ft); Quelltöpfe meist 1–20 m', haengt: 'Ort (Quelle) · Jahrtausende (Kraterwachstum)' },
+          elliptik:      { wert: 0.84, bereich: [0.55, 1], quelle: 'Luftbild: ≈ 90 × 110 m', haengt: 'Ort' },
+          tiefe:         { wert: 49, einheit: 'm', bereich: [0.3, 50], quelle: 'NPS: 160 ft ≈ 49 m', haengt: 'Ort · Jahrtausende' },
+          Q:             { wert: 2120, einheit: 'L/min', bereich: [1, 15000], quelle: 'NPS: 560 gal/min ≈ 2 120 L/min; Excelsior ≈ 4 000 gal/min', haengt: 'Jahre (Erdbeben 1959) · Monate (Schmelzwasser)' },
+          T_quelle:      { wert: 87, einheit: '°C', bereich: [60, 93], quelle: 'NPS: 87 °C im Schlot; Siedepunkt in 2 200 m ≈ 93 °C', haengt: 'Saat (Quelle) · Jahrhunderte' },
+          T_rand:        { wert: 66, einheit: '°C', bereich: [40, 93], quelle: 'Oberflächen-Messungen GPS 63–72 °C (Brock 1978)', haengt: 'Stunden (Luft, Wind) · Saat' },
+          T_luft:        { wert: 21, einheit: '°C', bereich: [-40, 30], quelle: 'NOAA West Yellowstone: Jan-Mittel −11 °C, Juli-Max 27 °C', haengt: 'Jahreszeit · Tageszeit · Klima' },
+          feuchte:       { wert: 0.38, bereich: [0.15, 1], quelle: 'rel. Feuchte Sommer-Mittag 30–45 %', haengt: 'Stunden · Klima' },
+          wind:          { wert: 3.2, einheit: 'm/s', bereich: [0, 15], quelle: 'Mittel 2–5 m/s', haengt: 'Stunden' },
+          windRichtung:  { wert: 240, einheit: '° (woher)', bereich: [0, 360], quelle: 'vorherrschend SW–W', haengt: 'Stunden · Klima' },
+          hoehe:         { wert: 2200, einheit: 'm ü. M.', bereich: [0, 5000], quelle: 'Midway Geyser Basin 2 190 m', haengt: 'Ort' },
+          breite:        { wert: 44.525, einheit: '°N', bereich: [-90, 90], quelle: 'GPS 44,525° N', haengt: 'Ort' },
+          tag:           { wert: 172, einheit: 'Tag d. J.', bereich: [1, 365], quelle: 'Foto 2013, Sommer', haengt: 'Jahreszeit' },
+          stunde:        { wert: 13.2, einheit: 'h Sonnenzeit', bereich: [0, 24], quelle: 'Schattenlänge im Foto', haengt: 'Tageszeit' },
+          T_photo_max:   { wert: 73, einheit: '°C', bereich: [70, 75], quelle: 'Brock 1967, Science 158: Obergrenze Photosynthese 73–75 °C', haengt: 'nichts (Biochemie)' },
+          versickerung:  { wert: 140, einheit: 'm', bereich: [20, 400], quelle: 'Schätzung: Abflusslänge bis Filmriss', haengt: 'Ort (Sinter-Porosität) · Monate' },
+          q_film:        { wert: 2.2e-5, einheit: 'm²/s', bereich: [5e-6, 5e-5], quelle: 'Schätzung: Film 1 mm × 1 cm/s', haengt: 'nichts' },
+          fingerBreite:  { wert: 6.5, einheit: 'm', bereich: [1, 20], quelle: 'Luftbild GPS: Rinnenabstand 4–10 m', haengt: 'Saat · Jahre' },
+          wanderung:     { wert: 0.03, einheit: '1/a', bereich: [0, 0.2], quelle: 'Schätzung: Rinnen verlagern sich über Jahre', haengt: 'Jahre' },
+          jahr:          { wert: 2013, einheit: 'a', bereich: [1870, 2100], quelle: 'Foto 2013', haengt: 'Jahre' },
+          huegel:        { wert: 3.2, einheit: 'm', bereich: [0, 12], quelle: 'Sinterhügel einige m; Ablagerung ~ mm/a über Jahrtausende (Schätzung)', haengt: 'Jahrtausende' },
+          terrasse:      { wert: 0.11, einheit: 'm', bereich: [0, 0.4], quelle: 'Mikroterrassen cm–dm (Fouke 2011)', haengt: 'Jahre' },
+          kolloid:       { wert: 0.022, einheit: '1/m', bereich: [0.002, 0.08], quelle: 'Schätzung: Rückstreuung kolloidaler Kieselsäure bei 450 nm, ∝ λ⁻⁴', haengt: 'Saat (Chemie) · Jahre' },
+          jahreSeitFeuer:{ wert: 25, einheit: 'a', bereich: [0, 300], quelle: 'Feuer 1988 (36 % des Parks), Foto 2013', haengt: 'Jahre · Jahrhunderte' },
+          H_max:         { wert: 23, einheit: 'm', bereich: [12, 35], quelle: 'Pinus contorta 15–30 m (Lotan & Critchfield 1990)', haengt: 'Ort (Boden) · Klima' },
+          k_wuchs:       { wert: 0.024, einheit: '1/a', bereich: [0.01, 0.06], quelle: 'Chapman-Richards, Schätzung für Hochplateau', haengt: 'Klima' },
+          c_wuchs:       { wert: 1.25, bereich: [1, 2], quelle: 'Chapman-Richards Formparameter', haengt: 'nichts' },
+          nadelJahre:    { wert: 5, einheit: 'a', bereich: [3, 10], quelle: 'Lodgepole hält Nadeln 4–8 Jahre', haengt: 'Klima' },
+          walddichte:    { wert: 0.055, einheit: '1/m²', bereich: [0.005, 0.3], quelle: 'reifer Lodgepole-Bestand 400–1 000 /ha', haengt: 'Jahrhunderte (Feuer)' },
+          besucher:      { wert: 85, einheit: 'Menschen', bereich: [0, 400], quelle: 'NPS: ≈ 4 Mio Besuche/a; Sommer-Mittag am Steg', haengt: 'Kultur (seit 1870) · Jahreszeit · Tageszeit' },
+        };
+
+        function werte(P) { const p = {}; for (const k in (P || PARAMETER)) p[k] = (P || PARAMETER)[k].wert; return p; }
+        function glatt(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+        function klemme(x, a, b) { return x < a ? a : x > b ? b : x; }
+        function zufall(s) { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        function hash2(i, j, s) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+        function rausch(x, y, s) {
+          const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+          const g = (a, b, dx, dy) => { const h = hash2(a, b, s) * 6.283185307; return Math.cos(h) * dx + Math.sin(h) * dy; };
+          const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+          const n00 = g(i, j, fx, fy), n10 = g(i + 1, j, fx - 1, fy), n01 = g(i, j + 1, fx, fy - 1), n11 = g(i + 1, j + 1, fx - 1, fy - 1);
+          return (n00 + (n10 - n00) * u + (n01 - n00) * v + (n00 - n10 - n01 + n11) * u * v) * 1.41;
+        }
+        function fbm(x, y, s, o) { let a = 0.5, f = 1, sum = 0; for (let k = 0; k < o; k++) { sum += a * rausch(x * f, y * f, s + k * 31); f *= 2.03; a *= 0.5; } return sum; }
+
+        // Gesetz: Sättigungsdampfdruck (Tetens 1930), kPa
+        function dampfdruck(T) { return 0.6108 * Math.exp(17.27 * T / (T + 237.3)); }
+        // Gesetz: Wärmeverlust einer heißen Wasserfläche = Konvektion (McAdams) + Verdunstung (Bowen) + Strahlung
+        function waermeUebergang(p, Tw) {
+          const druck = 101.3 * Math.pow((293 - 0.0065 * p.hoehe) / 293, 5.26);
+          const gamma = 0.000665 * druck;
+          // Wind am Film: logarithmisches Profil, z0 = 1 mm, Messhöhe 10 m -> 0,1 m über dem Sinter
+          const uFilm = p.wind * Math.log(0.1 / 0.001) / Math.log(10 / 0.001);
+          const hc = 5.7 + 3.8 * uFilm;
+          const ea = p.feuchte * dampfdruck(p.T_luft);
+          const Tm = (Tw + p.T_luft) / 2;
+          const bowenInv = Math.max(0, (dampfdruck(Tm) - ea) / (gamma * Math.max(0.5, Tm - p.T_luft)));
+          const hr = 4 * 0.97 * 5.67e-8 * Math.pow(Tm + 273.15, 3);
+          return { hc, hr, hv: hc * bowenInv, h: hc * (1 + bowenInv) + hr, druck, gamma, ea };
+        }
+        // Gesetz: Abkühlung entlang einer versickernden Rinne, geschlossen integriert
+        // dT/ds = -(T-Ta)/L(q), L = rho*c*q/h, q(s) = q0*exp(-s/Ls)  =>  T = Ta + (T0-Ta)*exp(-(Ls/L0)*(exp(s/Ls)-1))
+        function abkuehlung(T0, Ta, s, q0, h, Ls) { const L0 = 4.18e6 * q0 / h; return Ta + (T0 - Ta) * Math.exp(-(Ls / L0) * (Math.exp(s / Ls) - 1)); }
+        // Gesetz: Höhenwachstum Chapman-Richards
+        function kiefernHoehe(p, alter) { return 1.3 + (p.H_max - 1.3) * Math.pow(1 - Math.exp(-p.k_wuchs * alter), p.c_wuchs); }
+        // Gesetz: Sonnenstand (Deklination nach Cooper 1969, Stundenwinkel)
+        function sonnenstand(p) {
+          const phi = p.breite * Math.PI / 180, decl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + p.tag) / 365);
+          const H = (p.stunde - 12) * 15 * Math.PI / 180;
+          const sa = Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(H), alt = Math.asin(sa);
+          let az = Math.acos(klemme((Math.sin(decl) - sa * Math.sin(phi)) / (Math.cos(alt) * Math.cos(phi)), -1, 1));
+          if (H > 0) az = 2 * Math.PI - az;
+          return { alt, az, dir: [Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)] };
+        }
+
+        function derive(p) {
+          const d = {};
+          d.waerme = waermeUebergang(p, p.T_rand);
+          d.sonne = sonnenstand(p);
+          d.licht = klemme(Math.sin(d.sonne.alt) * 1.05, 0.05, 1); // Bestrahlung relativ -> Carotinoid/Chlorophyll
+          d.jungH = kiefernHoehe(p, p.jahreSeitFeuer);
+          d.altH = kiefernHoehe(p, 120);
+          const ea = p.feuchte * dampfdruck(p.T_luft);
+          const wr = (p.windRichtung + 180) * Math.PI / 180; // wohin
+          d.windVek = [Math.sin(wr) * p.wind, 0, -Math.cos(wr) * p.wind];
+          const Qm3 = p.Q / 60000;
+          // Quellen: GPS aus den Parametern, Nachbarn mit festen Werten (Midway Geyser Basin, NPS-Karte, genähert)
+          d.quellen = [
+            { name: 'Grand Prismatic', x: 0, z: 0, R: p.R, e: p.elliptik, D: p.tiefe, flach: 0.7, Q: Qm3, T0: p.T_rand, Tq: p.T_quelle, krater: 0, lippe: 0.18,
+              lappen: [[Math.PI, 1.0], [2.35, 0.9], [0.3, 0.85], [1.45, 0.55], [-2.3, 0.4]], s: p.saat + 11 },
+            { name: 'Excelsior', x: 175, z: -150, R: 40, e: 0.62, D: 8, flach: 0.4, Q: 4000 * 3.785 / 60000, T0: 89, Tq: 93, krater: 3.2, lippe: 0.1,
+              lappen: [[0.2, 1.0]], s: p.saat + 23 },
+            { name: 'Turquoise', x: -25, z: -178, R: 16, e: 0.86, D: 4, flach: 0.5, Q: Qm3 * 0.04, T0: 62, Tq: 72, krater: 0.15, lippe: 0.1,
+              lappen: [[2.0, 1.0], [-0.3, 0.6]], s: p.saat + 37 },
+            { name: 'Opal', x: 62, z: -205, R: 9, e: 0.8, D: 3, flach: 0.4, Q: Qm3 * 0.03, T0: 66, Tq: 80, krater: 0.4, lappen: [[0.8, 1.0]], lippe: 0.1, s: p.saat + 41 },
+          ];
+          for (const q of d.quellen) {
+            const r = zufall(q.s); q.rr = [];
+            for (let k = 2; k <= 7; k++) q.rr.push([k, (0.03 + 0.03 * r()) / Math.sqrt(k - 1), r() * 6.283]);
+            // Lappen-Mittel für Kontinuität: Integral der Gewichte über den Umfang
+            let m = 0; for (let i = 0; i < 360; i++) m += lappenGewicht(q, i / 360 * 2 * Math.PI); q.lappenMittel = m / 360;
+            let u = 0; for (let i = 0; i < 360; i++) { const t = i / 360 * 2 * Math.PI; u += randAbstand(q, t) * 2 * Math.PI / 360; } q.umfang = u;
+            q.q0 = q.Q / q.umfang; // m²/s je m Rand
+            let fm = 0; const rf = zufall(q.s + 1000); for (let i = 0; i < 4000; i++) { const f = finger(p, q, rf() * 2000, rf() * 200, 0); fm += 0.03 + f ** 4; } q.fingMittel = fm / 4000;
+            let mn = 1e9; for (let i = 0; i < 128; i++) { const t = i / 128 * 2 * Math.PI, rr = randAbstand(q, t); mn = Math.min(mn, grund(p, q.x + rr * Math.cos(t), q.z + rr * Math.sin(t), d)); }
+            q.spiegel = mn + q.lippe * 0.4 - q.krater; // Überlauf am tiefsten Randpunkt
+            q.dampf = 1 - Math.exp(-((dampfdruck(q.Tq * 0.5 + q.T0 * 0.5) - ea) / dampfdruck(p.T_luft)) / 60);
+          }
+          d.steg = [[-175, -20], [-120, -78], [-40, -104], [55, -100], [118, -72], [150, -96], [178, -96], [252, -150], [235, -206], [150, -224], [70, -236], [-10, -222], [-80, -196], [-150, -140], [-190, -70], [-175, -20]];
+          return d;
+        }
+        function randFaktor(q, th) { let f = 1; for (const [k, a, ph] of q.rr) f += a * Math.cos(k * th + ph); return f; }
+        function randAbstand(q, th) { const c = Math.cos(th), s = Math.sin(th); return randFaktor(q, th) / Math.sqrt((c / q.R) ** 2 + (s / (q.R * q.e)) ** 2); }
+        // Rinnen-Feld: Fasern entlang des Fließwegs, sie teilen und vereinen sich; ph = Jahr × Wanderung
+        // schritt = Abtastweite des Lesers (m): Fasern unter ihr werden gemittelt statt gefaltet
+        function finger(p, q, u, sd, ph, schritt) {
+          const sch = schritt || 0, fb = p.fingerBreite;
+          const w2 = 1 - glatt(0.25, 0.6, sch / (fb * 0.38)), w3 = 1 - glatt(0.25, 0.6, sch / (fb * 0.14));
+          const f = rausch(u / fb, sd / 70 + ph, q.s + 2) + 0.55 * w2 * rausch(u / (fb * 0.38), sd / 22 + ph * 1.7, q.s + 3) + 0.25 * w3 * rausch(u / (fb * 0.14), sd / 8, q.s + 4);
+          return glatt(-0.05, 0.55, f);
+        }
+        function lappenGewicht(q, th) { let w = 0.12; for (const [t0, a] of q.lappen) w += a * Math.exp(4.5 * (Math.cos(th - t0) - 1)); return w; }
+
+        function hangKoord(p, x, z) { return z + 0.22 * x + 35 * fbm(x / 260, z / 260, p.saat + 2, 3); }
+        // Grundgelände ohne Thermalwirkung (Hügel, Hang, Plateau, Berge, Fluss)
+        function grund(p, x, z, d) {
+          const s = p.saat;
+          let h = 0.35 * fbm(x / 70, z / 70, s + 1, 3);
+          for (const q of d.quellen) { const r2 = ((x - q.x) ** 2 + (z - q.z) ** 2) / (q.R * 3.4) ** 2; h += (q === d.quellen[0] ? p.huegel : p.huegel * 0.5) * Math.exp(-r2); }
+          const zh = hangKoord(p, x, z);
+          const hang = glatt(175, 340, zh);
+          if (hang > 0) h += 46 * hang + hang * (2.5 * fbm(x / 35, z / 35, s + 3, 4) + 6 * fbm(x / 160, z / 160, s + 9, 2));
+          if (z < -900) { const plat = glatt(-1200, -2700, z + 500 * fbm(x / 2200, z / 2200, s + 4, 3)); h += 150 * plat * (1 + 0.5 * fbm(x / 800, z / 800, s + 5, 4)); }
+          const berg = glatt(-6500, -12500, z);
+          if (berg > 0) h += berg * (280 + 520 * (1 - Math.abs(fbm(x / 3500, z / 3500, s + 6, 6))));
+          const fx = -360 + 70 * Math.sin(z / 170) + 35 * Math.sin(z / 61 + 1.3);
+          if (z < -120 && z > -3200) h -= 1.6 * (1 - glatt(5, 16, Math.abs(x - fx))) * glatt(-120, -200, z) * (1 - glatt(-2600, -3200, z));
+          return h;
+        }
+
+        // DAS FELD: Höhe, Temperatur, Nässe, Relikt, Wald … an jedem Ort eine Funktion von Saat, Ort und Jahr
+        function feld(p, d, x, z, o) {
+          const s = p.saat;
+          let h = grund(p, x, z, d);
+          let T = p.T_luft, nass = 0, alt = 0, kanal = 0, sinter = 0, tief = 0, Tb = 0, becken = -1, rho0 = 9, fx_ = 0, fz_ = 0, hatU = false;
+          const zh = hangKoord(p, x, z), randRausch = 45 * fbm(x / 120, z / 120, s + 7, 3);
+          for (let qi = 0; qi < d.quellen.length; qi++) {
+            const q = d.quellen[qi], dx = x - q.x, dz = z - q.z, r = Math.hypot(dx, dz) + 1e-6;
+            const ausdehnung = (qi === 0 ? 4.6 : qi === 1 ? 3.0 : 4.0) * q.R + randRausch;
+            if (r > ausdehnung * 1.3 + q.R) continue;
+            const th = Math.atan2(dz, dx), rr = randAbstand(q, th), rho = r / rr;
+            sinter = Math.max(sinter, 1 - glatt(ausdehnung * 0.82, ausdehnung, r));
+            if (rho < 1) {
+              const dd = q.flach * glatt(1.0, 0.975, rho) + (q.D - q.flach) * Math.pow(glatt(0.93, 0.25, rho), 1.2);
+              h = q.spiegel - dd; tief = dd; becken = qi; rho0 = rho;
+              Tb = q.T0 + 3 + (q.Tq - q.T0 - 3) * glatt(0.85, 0.4, rho); sinter = 1;
+              continue;
+            }
+            const sd = r - rr; // Abstand vom Rand
+            if (sd < 3.5) { h = Math.max(h, q.spiegel + q.krater + q.lippe * (1 - glatt(0, 3.5, sd))); }
+            // Abfluss: Lappen, Finger, Abkühlung, Versickerung
+            if (sd > ausdehnung * 1.15) continue;
+            const wob = sd / (sd + 30);
+            let ths = th - Math.PI / 2; if (ths < -Math.PI) ths += 2 * Math.PI; // Naht des Winkels nach Norden (hinter das Becken, Steg)
+            const thw = ths + Math.PI / 2 + 0.33 * fbm(sd / 50, ths * 2.2, q.s + 1, 3) * wob;
+            const W = lappenGewicht(q, thw) / q.lappenMittel;
+            const u = thw * q.R, jp = p.jahr * p.wanderung; // Bogenmaß am Rand: Fasern laufen radial und weiten sich mit dem Abstand
+            const fing = finger(p, q, u, sd, jp, o.schritt), fingAlt = finger(p, q, u, sd, jp - 0.35, o.schritt);
+            // am Rand läuft der Überlauf als Schichtfluss über die ganze Lippe; erst stromab sammelt er sich in Rinnen
+            const kKonz = 1 + ((0.03 + fing ** 4) / q.fingMittel - 1) * glatt(2, 30, sd); // Konzentration in Rinnen, Mittel = 1 (Kontinuität)
+            const q0 = q.q0 * W * kKonz;
+            const qs = q0 * Math.exp(-sd / p.versickerung);
+            const wet = glatt(p.q_film, 4 * p.q_film, qs) * glatt(0, 1, sinter + 0.3);
+            if (!hatU || wet > nass) { fx_ = u; fz_ = sd; hatU = true; }
+            if (wet > 0.001) {
+              const h_ = d.waerme.h;
+              const Tl = abkuehlung(q.T0, p.T_luft, sd, Math.max(q0, 1e-9), h_, p.versickerung);
+              if (wet * (Tl - p.T_luft) > nass * (T - p.T_luft)) T = Tl;
+              nass = Math.max(nass, wet);
+            }
+            const qa = q.q0 * W * (0.03 + fingAlt ** 4) / q.fingMittel * Math.exp(-sd / (p.versickerung * 1.3));
+            alt = Math.max(alt, glatt(p.q_film, 3 * p.q_film, qa) * sinter);
+            kanal = Math.max(kanal, fing * wet);
+            if (sinter > 0.2 && sd > 3) {
+              // Mikroterrassen (Rimstone-Dämme) quer zum Fluss, Rinnen eingeschnitten
+              const ph = sd / 1.7 + 0.6 * rausch(u / 3, sd / 6, q.s + 5);
+              const saw = ph - Math.floor(ph);
+              const sichtbar = 1 - glatt(0.3, 0.75, (o.schritt || 0) / 1.7); // Terrassen unter der Abtastweite: ihr Mittel, keine Moiré-Falte
+              h += p.terrasse * (sichtbar * glatt(0, 0.35, saw) * (1 - glatt(0.85, 1, saw)) + (1 - sichtbar) * 0.55) * Math.max(wet, alt * 0.6) * glatt(3, 12, sd);
+              h -= 0.09 * fing * wet + 0.05 * fingAlt;
+            }
+          }
+          alt = Math.max(0, alt - nass);
+          const amHang = glatt(160, 205, zh); sinter *= 1 - amHang; nass *= 1 - amHang; alt *= 1 - amHang;
+          // Wald, Wiese, Brand
+          const fx = -360 + 70 * Math.sin(z / 170) + 35 * Math.sin(z / 61 + 1.3);
+          const fluss = z < -120 ? (1 - glatt(4, 7, Math.abs(x - fx))) * glatt(-120, -200, z) * (1 - glatt(-2600, -3200, z)) : 0;
+          const wiese = Math.max(0, glatt(160, 60, Math.abs(x - fx) + 50 * fbm(x / 200, z / 200, s + 12, 3)) * glatt(-150, -260, z) * (1 - glatt(-1300, -1700, z)));
+          const lichtung = glatt(0.6, 0.8, fbm(x / 500, z / 500, s + 13, 3) + 0.5);
+          let wald = (1 - glatt(0.0, 0.6, sinter)) * (1 - wiese) * (1 - lichtung * 0.45);
+          if (Math.hypot(x - NAEHE.kamera[0], z - NAEHE.kamera[2]) < 12) wald = 0; // Aussichtspunkt
+          const brand = Math.max(glatt(140, 185, zh), glatt(0.1, 0.35, fbm(x / 600, z / 600, s + 14, 3)));
+          o.h = h; o.T = T; o.nass = nass; o.alt = alt; o.kanal = kanal; o.sinter = sinter; o.tief = tief; o.Tb = Tb; o.becken = becken; o.rho = rho0;
+          o.wald = wald; o.wiese = wiese; o.fluss = fluss; o.brand = brand; o.fx = fx_; o.fz = fz_;
+          return o;
+        }
+
+        const NAEHE = { kamera: [-34, 0, 306], ziel: [6, 0, -25], alpha: 0.0005, px: 3.2, sektor: 0.62, rMax: 22000, baumMax: 1700, hoehe: 48 };
+
+        // ---- Kiefer (Pinus contorta): Quirl je Jahrestrieb, Nadeln nur an den letzten nadelJahre Trieben
+        function kiefer(p, seed, alter, H, lod, tot) {
+          const rnd = zufall(seed);
+          const R = { pos: [], nrm: [], ao: [], idx: [] }, N = { pos: [], nrm: [], ao: [], idx: [] };
+          const v3 = (a, b, c) => [a, b, c];
+          const add = (B, P, n, a) => { B.pos.push(P[0], P[1], P[2]); B.nrm.push(n[0], n[1], n[2]); B.ao.push(a); return B.pos.length / 3 - 1; };
+          const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+          const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+          const rohr = (B, a, b, r0, r1, seiten, ao0, ao1) => {
+            const ax = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+            let t = Math.abs(ax[1]) < 0.9 ? kreuz(ax, [0, 1, 0]) : kreuz(ax, [1, 0, 0]); t = norm(t); const bt = kreuz(ax, t);
+            const i0 = B.pos.length / 3;
+            for (let k = 0; k <= seiten; k++) {
+              const w = k / seiten * 6.2832, c = Math.cos(w), s = Math.sin(w), n = [t[0] * c + bt[0] * s, t[1] * c + bt[1] * s, t[2] * c + bt[2] * s];
+              add(B, [a[0] + n[0] * r0, a[1] + n[1] * r0, a[2] + n[2] * r0], n, ao0); add(B, [b[0] + n[0] * r1, b[1] + n[1] * r1, b[2] + n[2] * r1], n, ao1);
+            }
+            for (let k = 0; k < seiten; k++) { const j = i0 + k * 2; B.idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
+          };
+          const Hk = (a) => kiefernHoehe(p, a);
+          const Hs = H / Hk(alter);
+          const stammR = 0.012 * H + 0.02;
+          const kroneBasis = tot ? 0.9 : (alter < 40 ? 0.04 : 0.5);
+          // Stamm mit leichter Krümmung
+          const seg = lod === 0 ? 10 : lod === 1 ? 3 : 1, seiten = lod === 0 ? 7 : lod === 1 ? 4 : 3;
+          const lean = [(rnd() - 0.5) * 0.02 * H, (rnd() - 0.5) * 0.02 * H];
+          const stammPunkt = (y) => { const t = y / H; return [lean[0] * t * t + 0.15 * Math.sin(t * 7 + seed) * t, y, lean[1] * t * t + 0.15 * Math.cos(t * 5 + seed) * t]; };
+          for (let i = 0; i < seg; i++) { const y0 = i / seg * H, y1 = (i + 1) / seg * H; rohr(R, stammPunkt(y0), stammPunkt(y1), stammR * (1 - 0.92 * y0 / H), stammR * (1 - 0.92 * y1 / H), seiten, 0.5 + 0.5 * y0 / H, 0.5 + 0.5 * y1 / H); }
+          if (lod === 2) {
+            // fern: Krone als gezackte schmale Pyramiden-Stapel (Fläche)
+            if (!tot) {
+              const stufen = 3, basis = H * kroneBasis;
+              for (let st = 0; st < stufen; st++) {
+                const y0 = basis + (H - basis) * st / stufen * 0.85, y1 = Math.min(H * 1.02, y0 + (H - basis) * 0.5);
+                const rr = 0.2 * H * (1 - st / stufen * 0.6) * (0.85 + 0.3 * rnd()), off = rnd() * 6.28;
+                const c = stammPunkt(y1), top = add(N, c, [0, 1, 0], 1);
+                const ring = [];
+                for (let k = 0; k < 4; k++) { const w = off + k * 1.5708; const n = [Math.cos(w), 0.3, Math.sin(w)]; const P = stammPunkt(y0); ring.push(add(N, [P[0] + Math.cos(w) * rr, y0 + rr * 0.15 * (rnd() - 0.5), P[2] + Math.sin(w) * rr], norm(n), 0.55)); }
+                for (let k = 0; k < 4; k++) N.idx.push(ring[k], top, ring[(k + 1) % 4]);
+              }
+            }
+            return { rinde: R, nadel: N };
+          }
+          if (lod === 1) {
+            // mittel: Nadelwolke im Kronen-Umriss — Radius aus derselben Astlänge wie im Körper, Büschel an den Quirlen
+            if (!tot) {
+              const basis = H * kroneBasis, nB = alter < 40 ? 170 : 230;
+              for (let i = 0; i < nB; i++) {
+                const a = 2 + Math.floor(rnd() * (alter - 2)), y = Hk(a) * Hs; if (y < basis || y > H) { i--; if (rnd() < 0.02) break; continue; }
+                const rel = (H - y) / H, Lmax = 0.2 * H * Math.pow(rel, 0.75) * (alter < 40 ? 1.15 : 0.85);
+                const w = rnd() * 6.2832, rr = Lmax * Math.sqrt(0.25 + 0.75 * rnd()), P0 = stammPunkt(y);
+                const P = [P0[0] + Math.cos(w) * rr, y + (0.55 - 0.85 * rel) * rr * 0.6 + (rnd() - 0.5) * 0.3, P0[2] + Math.sin(w) * rr];
+                const nrm = norm([Math.cos(w), 0.5, Math.sin(w)]), ao = klemme(0.3 + 0.7 * rr / (Lmax + 0.2), 0.25, 1);
+                const s = 0.35 + 0.25 * rnd();
+                for (let k2 = 0; k2 < 2; k2++) {
+                  const w2 = w + (rnd() - 0.5) * 2.4, D = norm([Math.cos(w2), (rnd() - 0.3) * 1.2, Math.sin(w2)]), side = norm(kreuz(D, [0, 1, 0]));
+                  const a1 = add(N, [P[0] - D[0] * s - side[0] * s * 0.35, P[1] - D[1] * s, P[2] - D[2] * s - side[2] * s * 0.35], nrm, ao * 0.8);
+                  const a2 = add(N, [P[0] - D[0] * s + side[0] * s * 0.35, P[1] - D[1] * s + 0.12, P[2] - D[2] * s + side[2] * s * 0.35], nrm, ao * 0.8);
+                  const a3 = add(N, [P[0] + D[0] * s * 1.3, P[1] + D[1] * s * 1.3, P[2] + D[2] * s * 1.3], nrm, ao);
+                  N.idx.push(a1, a2, a3);
+                }
+              }
+            } else {
+              for (let i = 0; i < 6; i++) { const y = H * (0.3 + 0.6 * rnd()), P0 = stammPunkt(y), w = rnd() * 6.28, L = 0.4 + rnd() * 1.2; rohr(R, P0, [P0[0] + Math.cos(w) * L, y + 0.1 * L, P0[2] + Math.sin(w) * L], 0.04, 0.01, 3, 0.7, 0.8); }
+            }
+            return { rinde: R, nadel: N };
+          }
+          // Quirle: einer je Jahrestrieb, Höhe aus der Wachstumskurve
+          const quirlSchritt = 1;
+          for (let a = 2; a <= alter; a += quirlSchritt) {
+            const y = Hk(a) * Hs; if (y > H - 0.15) break;
+            const rel = (H - y) / H, astAlter = alter - a;
+            const lebend = y > H * kroneBasis && !tot;
+            if (!lebend && rnd() < 0.55) continue;
+            const nAst = 4 + Math.floor(rnd() * 3) - (lod === 1 ? 1 : 0);
+            const Lmax = 0.2 * H * Math.pow(rel, 0.75) * (alter < 40 ? 1.15 : 0.85);
+            const P0 = stammPunkt(y), off = rnd() * 6.28;
+            for (let b = 0; b < nAst; b++) {
+              const w = off + b / nAst * 6.2832 + (rnd() - 0.5) * 0.5;
+              const L = lebend ? Lmax * (0.75 + 0.5 * rnd()) : 0.12 + 0.25 * rnd() * (tot ? 2.5 : 1);
+              const hebung = lebend ? (0.55 - 0.85 * rel) + (rnd() - 0.5) * 0.25 : -0.1 + rnd() * 0.3;
+              const dir = norm([Math.cos(w), hebung, Math.sin(w)]);
+              const mitte = [P0[0] + dir[0] * L * 0.5, P0[1] + dir[1] * L * 0.5 - 0.06 * L, P0[2] + dir[2] * L * 0.5];
+              const spitze = [P0[0] + dir[0] * L, P0[1] + dir[1] * L + (lebend ? 0.05 * L : -0.05 * L), P0[2] + dir[2] * L];
+              const r0 = lebend ? stammR * 0.35 * (0.5 + rel) : 0.015 + 0.01 * rel;
+              if (lod === 0 || L > 0.8) { rohr(R, P0, mitte, r0, r0 * 0.6, 4, 0.45, 0.6); rohr(R, mitte, spitze, r0 * 0.6, r0 * 0.15, 3, 0.6, 0.8); }
+              if (!lebend) continue;
+              // Nadelzone: die letzten nadelJahre Triebe des Astes
+              const nadelAnteil = Math.min(1, p.nadelJahre / Math.max(1, astAlter + 1));
+              const tStart = 1 - nadelAnteil;
+              const abstand = 0.075, nSp = 9, spL = 0.15, spW = 0.03;
+              const zweige = [[P0, mitte, spitze]];
+              if (lod === 0 && L > 0.7) for (let z = 0; z < 3; z++) {
+                const t = 0.45 + 0.17 * z, Pz = [P0[0] + (spitze[0] - P0[0]) * t, P0[1] + (spitze[1] - P0[1]) * t, P0[2] + (spitze[2] - P0[2]) * t];
+                const sw = w + (z % 2 ? 1 : -1) * (0.7 + 0.4 * rnd()), lz = L * 0.32 * (1.1 - t * 0.5);
+                const Ez = [Pz[0] + Math.cos(sw) * lz, Pz[1] + 0.12 * lz, Pz[2] + Math.sin(sw) * lz];
+                rohr(R, Pz, Ez, r0 * 0.25, r0 * 0.08, 3, 0.6, 0.8);
+                zweige.push([Pz, [(Pz[0] + Ez[0]) / 2, (Pz[1] + Ez[1]) / 2, (Pz[2] + Ez[2]) / 2], Ez, 0.2]);
+              }
+              for (const zw of zweige) {
+                const [A, M, E] = zw, t0 = zw[3] !== undefined ? zw[3] : tStart;
+                const len = Math.hypot(E[0] - A[0], E[1] - A[1], E[2] - A[2]);
+                const n = Math.max(1, Math.floor(len * (1 - t0) / abstand));
+                for (let k = 0; k <= n; k++) {
+                  const t = t0 + (1 - t0) * k / n, u = 1 - t;
+                  const P = [u * u * A[0] + 2 * u * t * M[0] + t * t * E[0], u * u * A[1] + 2 * u * t * M[1] + t * t * E[1], u * u * A[2] + 2 * u * t * M[2] + t * t * E[2]];
+                  const ax = norm([E[0] - A[0], E[1] - A[1], E[2] - A[2]]);
+                  let tt = norm(kreuz(ax, [0, 1, 0])); const bt = kreuz(ax, tt);
+                  const aussen = norm([P[0] - P0[0] * 0.8, (P[1] - y) + 0.6, P[2] - P0[2] * 0.8]);
+                  const radial = Math.hypot(P[0], P[2]) / (Lmax + 0.3);
+                  const ao = klemme(0.25 + 0.6 * radial + 0.25 * (1 - rel), 0.2, 1);
+                  for (let sp = 0; sp < nSp; sp++) {
+                    const w2 = sp / nSp * 6.2832 + rnd() * 0.8, c = Math.cos(w2), s2 = Math.sin(w2);
+                    const quer = [tt[0] * c + bt[0] * s2, tt[1] * c + bt[1] * s2, tt[2] * c + bt[2] * s2];
+                    const vor = 0.55 + 0.3 * rnd();
+                    const D = norm([quer[0] + ax[0] * vor, quer[1] + ax[1] * vor + 0.25, quer[2] + ax[2] * vor]);
+                    const sl = spL * (0.7 + 0.6 * rnd()) * (k === n ? 1.25 : 1);
+                    const side = norm(kreuz(D, quer));
+                    const a1 = add(N, [P[0] - side[0] * spW * 0.5, P[1] - side[1] * spW * 0.5, P[2] - side[2] * spW * 0.5], aussen, ao * 0.85);
+                    const a2 = add(N, [P[0] + side[0] * spW * 0.5, P[1] + side[1] * spW * 0.5, P[2] + side[2] * spW * 0.5], aussen, ao * 0.85);
+                    const a3 = add(N, [P[0] + D[0] * sl, P[1] + D[1] * sl, P[2] + D[2] * sl], aussen, ao);
+                    N.idx.push(a1, a2, a3);
+                  }
+                }
+              }
+            }
+          }
+          // Leittrieb
+          if (!tot) {
+            const top = stammPunkt(H), unten = stammPunkt(H - 0.7);
+            const nT = lod === 0 ? 7 : 2;
+            for (let k = 0; k < nT; k++) {
+              const y = H - 0.7 + k * 0.1; const P = stammPunkt(y);
+              for (let sp = 0; sp < 6; sp++) {
+                const w2 = sp / 6 * 6.2832 + rnd(); const D = norm([Math.cos(w2), 1.3, Math.sin(w2)]); const sl = 0.16 * (lod ? 2 : 1);
+                const side = [-Math.sin(w2), 0, Math.cos(w2)];
+                const a1 = add(N, [P[0] - side[0] * 0.025, P[1], P[2] - side[2] * 0.025], [D[0], 0.5, D[2]], 0.95);
+                const a2 = add(N, [P[0] + side[0] * 0.025, P[1], P[2] + side[2] * 0.025], [D[0], 0.5, D[2]], 0.95);
+                const a3 = add(N, [P[0] + D[0] * sl, P[1] + D[1] * sl, P[2] + D[2] * sl], [D[0], 0.5, D[2]], 1);
+                N.idx.push(a1, a2, a3);
+              }
+            }
+            void top; void unten;
+          }
+          return { rinde: R, nadel: N };
+        }
+
+        function packe(B) { return { pos: new Float32Array(B.pos), nrm: new Float32Array(B.nrm), ao: new Float32Array(B.ao), idx: (B.pos.length / 3 > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx)) }; }
+
+        function build(p, naehe) {
+          naehe = naehe || NAEHE;
+          const d = derive(p), o = {};
+          const cam = naehe.kamera, yaw = Math.atan2(naehe.ziel[2] - cam[2], naehe.ziel[0] - cam[0]);
+          const k = naehe.alpha * naehe.px;
+          const out = { schichten: {} };
+          // Schicht 1 — Gerüst: Gelände als Polarnetz um die Kamera, Dreiecke folgen den Pixeln
+          const ringe = []; { let r = 3; while (r < naehe.rMax) { ringe.push(r); r += k * r * Math.min(6, Math.max(1, r / Math.min(naehe.hoehe, 1.7 + 0.3 * r))); } ringe.push(naehe.rMax); }
+          const nS = Math.ceil(2 * naehe.sektor / k) + 1, nR = ringe.length, nV = nR * nS;
+          const pos = new Float32Array(nV * 3), f1 = new Float32Array(nV * 4), f2 = new Float32Array(nV * 4), f3 = new Float32Array(nV * 2);
+          for (let i = 0; i < nR; i++) {
+            const r = ringe[i], krone = glatt(naehe.baumMax * 0.72, naehe.baumMax * 0.98, r);
+            for (let j = 0; j < nS; j++) {
+              const w = yaw - naehe.sektor + 2 * naehe.sektor * j / (nS - 1);
+              const x = cam[0] + Math.cos(w) * r, z = cam[2] + Math.sin(w) * r;
+              o.schritt = Math.max((ringe[Math.min(nR - 1, i + 1)] - ringe[Math.max(0, i - 1)]) / 2, r * 2 * naehe.sektor / (nS - 1));
+              feld(p, d, x, z, o);
+              const v = i * nS + j;
+              // fern als Fläche: das Kronendach wird Gelände, wo die Einzelbäume enden
+              const kh = krone * o.wald * (d.altH * 0.9) * (0.85 + 0.3 * rausch(x / 60, z / 60, p.saat + 90));
+              pos[v * 3] = x; pos[v * 3 + 1] = o.h + kh; pos[v * 3 + 2] = z;
+              f1[v * 4] = o.T; f1[v * 4 + 1] = o.nass; f1[v * 4 + 2] = o.alt; f1[v * 4 + 3] = o.wald * (0.35 + 0.65 * krone);
+              f2[v * 4] = o.wiese; f2[v * 4 + 1] = o.fluss; f2[v * 4 + 2] = o.sinter; f2[v * 4 + 3] = o.brand;
+              f3[v * 2] = o.fx; f3[v * 2 + 1] = o.fz; // Fließkoordinaten (Bogen u am Rand, Abstand s): das Korn der Matte läuft mit dem Wasser
+            }
+          }
+          const nrm = new Float32Array(nV * 3);
+          for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) {
+            const v = i * nS + j, a = (Math.max(0, i - 1)) * nS + j, b = (Math.min(nR - 1, i + 1)) * nS + j, c = i * nS + Math.max(0, j - 1), e = i * nS + Math.min(nS - 1, j + 1);
+            const rx = pos[b * 3] - pos[a * 3], ry = pos[b * 3 + 1] - pos[a * 3 + 1], rz = pos[b * 3 + 2] - pos[a * 3 + 2];
+            const tx = pos[e * 3] - pos[c * 3], ty = pos[e * 3 + 1] - pos[c * 3 + 1], tz = pos[e * 3 + 2] - pos[c * 3 + 2];
+            let nx = ry * tz - rz * ty, ny = rz * tx - rx * tz, nz = rx * ty - ry * tx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            const l = Math.hypot(nx, ny, nz) || 1; nrm[v * 3] = nx / l; nrm[v * 3 + 1] = ny / l; nrm[v * 3 + 2] = nz / l;
+          }
+          const idx = new Uint32Array((nR - 1) * (nS - 1) * 6); let t = 0;
+          for (let i = 0; i < nR - 1; i++) for (let j = 0; j < nS - 1; j++) { const a = i * nS + j, b = a + 1, c = a + nS, e = c + 1; idx[t++] = a; idx[t++] = b; idx[t++] = c; idx[t++] = b; idx[t++] = e; idx[t++] = c; }
+          out.schichten.gelaende = { pos, nrm, f1, f2, f3, idx, ringe: nR, segmente: nS };
+          o.schritt = 0.5;
+          // Schicht 2 — Wasserkörper: Spiegel am tiefsten Randpunkt, Tiefe und Bodentemperatur je Punkt
+          out.schichten.wasser = d.quellen.map((q) => {
+            const dist = Math.hypot(q.x - cam[0], q.z - cam[2]);
+            const st = Math.max(0.2, k * dist * 1.2), nr = Math.ceil(q.R / st) + 2, ns = Math.ceil(2 * Math.PI * q.R / st);
+            const P = [], A = [], I = [];
+            for (let i = 0; i <= nr; i++) {
+              const rho = Math.min(1.03, i / nr * 1.03);
+              for (let j = 0; j < ns; j++) {
+                const th = j / ns * 2 * Math.PI, ra = randAbstand(q, th) * rho;
+                const x = q.x + ra * Math.cos(th), z = q.z + ra * Math.sin(th);
+                feld(p, d, x, z, o);
+                P.push(x, q.spiegel, z); A.push(o.becken >= 0 ? o.tief : 0, o.becken >= 0 ? o.Tb : q.T0, rho, q.T0);
+              }
+            }
+            for (let i = 0; i < nr; i++) for (let j = 0; j < ns; j++) { const a = i * ns + j, b = i * ns + (j + 1) % ns, c = a + ns, e = b + ns; I.push(a, b, c, b, e, c); }
+            return { name: q.name, pos: new Float32Array(P), attr: new Float32Array(A), idx: new Uint32Array(I) };
+          });
+          // Schicht 3 — Bäume: Arten-Varianten (jung nach Feuer, alt, tot) × Nähe; Instanzen je Ort
+          const varianten = [];
+          const vDef = [['jung', p.jahreSeitFeuer, false], ['jung', Math.round(p.jahreSeitFeuer * 0.8), false], ['alt', 110, false], ['alt', 140, false], ['tot', 120, true]];
+          for (let lod = 0; lod < 3; lod++) for (let vi = 0; vi < vDef.length; vi++) {
+            const [art, alter, tot] = vDef[vi], H = kiefernHoehe(p, alter);
+            const k_ = kiefer(p, p.saat * 7 + vi * 101 + lod, alter, H, lod, tot);
+            varianten.push({ art, lod, vi, H, rinde: packe(k_.rinde), nadel: packe(k_.nadel), inst: [] });
+          }
+          const rnd = zufall(p.saat + 5), zelle = 1 / Math.sqrt(p.walddichte);
+          const xr = [cam[0] - naehe.baumMax, cam[0] + naehe.baumMax], zr = [cam[2] - naehe.baumMax, cam[2] + 30];
+          for (let gx = xr[0]; gx < xr[1]; gx += zelle) for (let gz = zr[0]; gz < zr[1]; gz += zelle) {
+            const x = gx + rnd() * zelle, z = gz + rnd() * zelle, dx = x - cam[0], dz = z - cam[2], dist = Math.hypot(dx, dz);
+            const r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
+            if (dist > naehe.baumMax || dist < 8) continue;
+            let dw = Math.atan2(dz, dx) - yaw; dw = Math.atan2(Math.sin(dw), Math.cos(dw));
+            if (Math.abs(dw) > naehe.sektor + 0.12) continue;
+            feld(p, d, x, z, o);
+            if (r1 > o.wald) continue;
+            const jung = o.brand > 0.5 && r4 < o.brand;
+            const tot = o.brand > 0.5 && r2 < 0.16 * o.brand;
+            if (jung && !tot && r2 > 0.4) continue; // Verjüngung nach Feuer: lückig
+            if (tot && dist < 90) continue;
+            const vi = tot ? 4 : jung ? (r3 < 0.5 ? 0 : 1) : (r3 < 0.5 ? 2 : 3);
+            const vH = vDef[vi], Hz = kiefernHoehe(p, vH[1]) * (0.7 + 0.55 * r2);
+            const pix = Hz / (dist * naehe.alpha);
+            const lod = pix > 260 ? 0 : pix > 50 ? 1 : 2;
+            const V = varianten[lod * vDef.length + vi];
+            const s = Hz / V.H, w = r3 * 6.2832 + r4 * 17;
+            V.inst.push(x, o.h - 0.15, z, w, s, s * (0.92 + 0.16 * r1));
+          }
+          out.schichten.baeume = varianten.map(V => ({ art: V.art, lod: V.lod, H: V.H, rinde: V.rinde, nadel: V.nadel, inst: new Float32Array(V.inst) }));
+          // Schicht 4 — Steg und Menschen (Kultur: Holzstege seit den 1960ern, Besucherstrom)
+          { const P = [], I = [], pfad = d.steg, breite = 2.4;
+            const quad = (a, b, c, e) => { const i0 = P.length / 3; P.push(...a, ...b, ...c, ...e); I.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
+            const punkte = [];
+            for (let i = 0; i < pfad.length - 1; i++) {
+              const [ax, az] = pfad[i], [bx, bz] = pfad[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 3);
+              for (let k2 = 0; k2 < n; k2++) { const t2 = k2 / n; punkte.push([ax + (bx - ax) * t2, az + (bz - az) * t2]); }
+            }
+            punkte.push(punkte[0]);
+            const ys = punkte.map(([x, z]) => feld(p, d, x, z, o).h + 0.45);
+            for (let i = 0; i < punkte.length - 1; i++) {
+              const [ax, az] = punkte[i], [bx, bz] = punkte[i + 1]; const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * breite / 2, nz = (bx - ax) / L * breite / 2;
+              const ya = ys[i], yb = ys[i + 1];
+              quad([ax - nx, ya, az - nz], [ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz]);
+              quad([ax + nx, ya, az + nz], [ax + nx, ya - 0.5, az + nz], [bx + nx, yb - 0.5, bz + nz], [bx + nx, yb, bz + nz]);
+              quad([ax - nx, ya - 0.5, az - nz], [ax - nx, ya, az - nz], [bx - nx, yb, bz - nz], [bx - nx, yb - 0.5, bz - nz]);
+            }
+            const M = [], F = [], rm = zufall(p.saat + 77);
+            const kleider = [[0.75, 0.1, 0.08], [0.1, 0.2, 0.55], [0.9, 0.85, 0.8], [0.15, 0.15, 0.17], [0.85, 0.6, 0.1], [0.3, 0.5, 0.25], [0.8, 0.3, 0.5], [0.4, 0.55, 0.75]];
+            let gruppe = 0, gi = 0;
+            for (let n = 0; n < p.besucher; n++) {
+              if (gruppe <= 0) { gi = Math.floor(rm() * (punkte.length - 1)); gruppe = 1 + Math.floor(rm() * 4); }
+              gruppe--;
+              const i = Math.min(punkte.length - 2, gi + Math.floor(rm() * 2)), t2 = rm(); const [ax, az] = punkte[i], [bx, bz] = punkte[i + 1];
+              const L = Math.hypot(bx - ax, bz - az) || 1, side = (rm() - 0.5) * 1.6;
+              const x = ax + (bx - ax) * t2 - (bz - az) / L * side, z = az + (bz - az) * t2 + (bx - ax) / L * side;
+              M.push(x, ys[i] + (ys[i + 1] - ys[i]) * t2, z, 1.55 + rm() * 0.3);
+              F.push(...kleider[Math.floor(rm() * kleider.length)]);
+            }
+            out.schichten.steg = { pos: new Float32Array(P), idx: new Uint32Array(I) };
+            out.schichten.menschen = { inst: new Float32Array(M), farbe: new Float32Array(F) };
+          }
+          // Schicht 5 — Haut: Dampf über jedem Becken, Stärke aus dem Sättigungsdefizit
+          { const A = [], B = [], rd = zufall(p.saat + 99);
+            for (const q of d.quellen) {
+              const n = Math.round(q.dampf * q.R * q.R * q.e * 0.45 + 6);
+              for (let i = 0; i < n; i++) {
+                const th = rd() * 6.2832, rho = Math.sqrt(rd()) * 0.92, ra = randAbstand(q, th) * rho;
+                A.push(q.x + ra * Math.cos(th), q.spiegel + 0.3, q.z + ra * Math.sin(th), rd());
+                B.push(Math.max(4, q.R * 0.22) * (0.7 + 0.6 * rd()), rd() * 100, 16 + 18 * rd(), q.dampf * (0.5 + 0.5 * glatt(q.T0 - 10, q.Tq, q.Tq)));
+              }
+            }
+            out.schichten.dampf = { a: new Float32Array(A), b: new Float32Array(B) };
+          }
+          out.derive = d;
+          return out;
+        }
+
+        function lehren(p) {
+          const d = derive(p), L = [];
+          const pr = (name, soll, ist, ok, quelle) => L.push({ name, soll, ist, wahr: !!ok, quelle });
+          pr('Photosynthese-Obergrenze', '73–75 °C', p.T_photo_max, p.T_photo_max >= 72.5 && p.T_photo_max <= 75, 'Brock 1967, Science 158');
+          const q = d.quellen[0];
+          let sum = 0; for (let i = 0; i < 720; i++) { const th = i / 720 * 2 * Math.PI; sum += q.q0 * lappenGewicht(q, th) / q.lappenMittel * randAbstand(q, th) * 2 * Math.PI / 720; }
+          pr('Kontinuität am Rand Σq·dl = Q', q.Q.toFixed(4) + ' m³/s', sum.toFixed(4), Math.abs(sum / q.Q - 1) < 0.02, 'Massenerhaltung');
+          pr('Wärmeübergang heißer Wasserfläche', '50–300 W/m²K', d.waerme.h.toFixed(0), d.waerme.h > 50 && d.waerme.h < 300, 'McAdams + Bowen + Stefan-Boltzmann');
+          // Orange Zone: Abstand, bei dem eine mittlere Rinne 55 °C erreicht
+          let wmax = 0; for (let i = 0; i < 360; i++) wmax = Math.max(wmax, lappenGewicht(q, i / 57.3) / q.lappenMittel);
+          const q0 = q.q0 * wmax * 1.02 / q.fingMittel; let s55 = 0; while (s55 < 400 && abkuehlung(q.T0, p.T_luft, s55, q0, d.waerme.h, p.versickerung) > 50) s55 += 0.5;
+          pr('Hauptrinne bis 50 °C (Rand der Orange-Zone in mattenFarbe)', '15–90 m (Luftbild GPS: Band 30–60 m)', s55, s55 >= 15 && s55 <= 90, 'Luftbild / NPS');
+          const a = [0.34, 0.0565, 0.0092];
+          pr('Rot erlischt in 1/(2a_rot) m', '≈ 1,5 m (Pope & Fry 1997)', (1 / (2 * a[0])).toFixed(2), Math.abs(1 / (2 * a[0]) - 1.47) < 0.1, 'Pope & Fry 1997');
+          const s = sonnenstand({ ...p, tag: 172, stunde: 12 }), soll = 90 - p.breite + 23.44;
+          pr('Mittagshöhe Sonne 21. Juni', soll.toFixed(1) + '°', (s.alt * 180 / Math.PI).toFixed(1), Math.abs(s.alt * 180 / Math.PI - soll) < 0.6, 'Sphärische Astronomie');
+          const hj = kiefernHoehe(p, 25);
+          pr('Lodgepole 25 a nach Feuer', '3–10 m', hj.toFixed(1), hj >= 3 && hj <= 10, 'Turner et al., Yellowstone-Verjüngung nach 1988');
+          const ha = kiefernHoehe(p, 120);
+          pr('Lodgepole reif (120 a)', '15–30 m', ha.toFixed(1), ha >= 15 && ha <= 30, 'Lotan & Critchfield 1990');
+          const sommer = derive({ ...p, T_luft: 22 }).quellen[0].dampf, winter = derive({ ...p, T_luft: -18 }).quellen[0].dampf;
+          pr('Dampf: Winter > Sommer', 'Winter sichtbar dichter', winter.toFixed(2) + ' > ' + sommer.toFixed(2), winter > sommer * 1.5, 'Sättigungsdefizit (Tetens)');
+          let ueber = true; for (let i = 0; i < 128; i++) { const th = i / 128 * 2 * Math.PI, rr = randAbstand(q, th); if (grund(p, q.x + rr * Math.cos(th), q.z + rr * Math.sin(th), d) + q.lippe * 0.4 < q.spiegel - 1e-6) ueber = false; }
+          pr('Spiegel = tiefster Randpunkt (Überlauf)', 'kein Randpunkt unter Spiegel', ueber, ueber, 'Hydrostatik');
+          return { wahr: L.filter(x => x.wahr).length, von: L.length, lehren: L };
+        }
+        return { PARAMETER, werte, glatt, klemme, zufall, hash2, rausch, fbm, dampfdruck, waermeUebergang, abkuehlung, kiefernHoehe, sonnenstand, derive, randFaktor, randAbstand, finger, lappenGewicht, hangKoord, grund, feld, NAEHE, kiefer, packe, build, lehren };
+    })();
+    // MIKROBEN-ENDE
     Object.assign(N, {
+        MIKROBEN,
         DICHTE,
         dichteHaelt,
         forestCellRng,
