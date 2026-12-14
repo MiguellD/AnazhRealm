@@ -407,7 +407,7 @@ const SCHAU_DING = function (zielArg) {
         const halter = KF && KF.leib;
         const base = { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, gezeichnet: k.steht, ...(tod && { tod, leiber }), ...(KF && { stunde: +k.alterH.toFixed(1), add: +k.add.toFixed(1), T0: +KF.T0.toFixed(1) }), ...(KF && KF.welt && { welt: KF.welt }), weitere: L.length - 1, ding: k.ding }; // prettier-ignore
         if (!halter) return { ...base, steht: false, pose: lebewesenPose(k), leib: false };
-        if (!KF.sicht) return { ...base, fehler: `der Leib des Zerfalls von ${k.name} trägt keine Sicht der Seite (kadaver.sicht) — Täter stamm/kreatur-leben.js _kadaverLeibSetzen · worlds/tetrapoda/entwurf-zerfall.js bauer`, steht: false }; // prettier-ignore
+        if (!KF.sicht) return { ...base, fehler: `der Leib des Zerfalls von ${k.name} trägt keine Sicht der Seite (kadaver.sicht) — Täter stamm/kreatur-leben.js _kadaverLeibSetzen · artifacts/entwurf/zerfall/index.html zeichne (SICHT)`, steht: false }; // prettier-ignore
         halter.updateWorldMatrix(true, true);
         const punkte = werkKiste(halter);
         if (!punkte) return { ...base, steht: false, pose: lebewesenPose(k), leib: "ohne Gestalt" };
