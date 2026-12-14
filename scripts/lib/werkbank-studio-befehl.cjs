@@ -372,6 +372,8 @@ async function studioFern(host, a, w = {}) {
     // das Bild: über den Raum schrieb `raumRuf` es an `bild`; am selben Gerät liegt es im Gast-Baum
     if (!host && o.datei && fs.existsSync(o.datei)) (fs.mkdirSync(path.dirname(bild), { recursive: true }), fs.copyFileSync(o.datei, bild));
     const da = fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000;
+    // DAS MOTIV DES STREIFENS (A133): die Wahl, die der Halter zeigte, liegt neben dem Bild — die Mappe misst ihre erste Zeile daran
+    if (da && ["sieh", "reihe"].includes(verb)) fs.writeFileSync(bild.replace(/\.jpg$/i, ".motiv.json"), JSON.stringify(require("./mappe.cjs").motivDesStreifens(b.aus || ""))); // prettier-ignore
     console.log(`STUDIO AN ${ort.toUpperCase()} · ${b.gast || "ohne Gast-Baum"} · Ausgang ${b.code} · ${((Date.now() - t0) / 1000).toFixed(1)} s, davon dort ${(b.ms / 1000).toFixed(1)} s${da ? ` · BILD hier ${bild}` : " · kein neues Bild"}`); // prettier-ignore
     process.exitCode = b.code;
     // der Kopf des Rufers kommt NACH dem Bild (`KOPF_NACH`): Wunden und Worte stehen in derselben Antwort, nur hinter dem Bild
@@ -676,6 +678,15 @@ async function studioBefehl(a) {
         const i = process.argv.indexOf(a[2]);
         a[2] = fs.readFileSync(path.resolve(a[2]), "utf8");
         if (i >= 0) process.argv[i] = a[2];
+    }
+    // DAS WERK DER ZEILE (A133): trägt die belegte Zeile das Feld „Werk <g>“ und nennt die Reihe keine Referenz, steht sie neben
+    // artifacts/entwurf/<g>/bild.jpg — der Halter stellt dann entwurf_<g> selbst auf die Bühne (A129 zeigte ≈ 20 Streifen den Wolf)
+    const werkDerZeile = a[1] === "reihe" && !argv.includes("--neben") && autorName() ? (() => { try { return require("./brief.cjs").briefFuenf(autorName()).werk || null; } catch { return null; } })() : null; // prettier-ignore
+    if (werkDerZeile) {
+        const ref = `artifacts/entwurf/${werkDerZeile}/bild.jpg`;
+        if (!fs.existsSync(path.join(root, ref))) throw new Absage(`studio reihe: die Zeile nennt Werk ${werkDerZeile}, ${ref} fehlt`);
+        for (const L of new Set([argv, process.argv])) L.push("--neben", ref);
+        console.error(`WERK DER ZEILE ${werkDerZeile} · --neben ${ref}`);
     }
     if (a[0] && a[1] !== "hilfe") {
         const w = await studioGeraetWaehlen(a[1] || "oeffne");

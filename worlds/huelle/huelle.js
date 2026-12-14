@@ -1791,8 +1791,101 @@
     // liest ab dann die neue Erklärung (Annahme, Werk, Wort, Panorama); bis hier hing je Tausch ein Hörer mehr am Fenster, jede Heimat
     // und jede Bitte um das Panorama kam zweimal an
     var brueckeLebt = null;
+    // DER ENTWURF JEDER SEITE (A133; bis hier von Hand nur in garage.js, tetrapoda zeigte neben dem Frischling den Wolf, ≈ 20 Streifen):
+    // trägt ein Kern der Seite `ENTWURF` (`entwurf einbau <g>`: Namensraum + Bühnen-Modul mit `bauer` und `WAHL` im Ordner der Seite),
+    // stellt das Wort `entwurf_<g>` JEDER Brücke das Werk des bauer auf die EINE Bühne, die das Werk der Seite trägt (ihr Grund, ihre
+    // Sonne, ihre Luft; die WAHL der Seite an `B.wahl`) — das Werk der Seite ruht, bis ein anderes Wort fällt, und `werk()` nennt den
+    // Entwurf. Ein fremdes Werk im Streifen ist kein Bild: das Auge erkennt das Motiv in 150 ms (Thorpe, Fize, Marlot 1996).
+    function entwurfDerSeite(opt) {
+        if (opt.entwurfDerSeite) return opt;
+        var ordner = ((wurzel.location && wurzel.location.pathname) || "").replace(/[^/]*$/, "");
+        var je = {};
+        Object.keys(wurzel).forEach(function (n) {
+            var k = /^__\w+Core$/.test(n) ? wurzel[n] : null;
+            for (var g in (k && k.ENTWURF) || {}) {
+                var e = k.ENTWURF[g],
+                    dir = e && typeof e.buehne === "string" ? "/" + e.buehne.replace(/[^/]*$/, "") : null;
+                if (dir && ordner.slice(-dir.length) === dir && !je[g]) je[g] = { kern: k, e: e };
+            }
+        });
+        if (!Object.keys(je).length) return opt;
+        opt.entwurfDerSeite = true;
+        var wortSeite = opt.wort,
+            werkSeite = opt.werk,
+            aktiv = null;
+        opt.dsl = (Array.isArray(opt.dsl) ? opt.dsl : []).concat(
+            Object.keys(je)
+                .map(function (g) {
+                    return "entwurf_" + g;
+                })
+                .filter(function (w) {
+                    return (opt.dsl || []).indexOf(w) < 0;
+                })
+        );
+        function weg() {
+            var a = aktiv;
+            aktiv = null;
+            if (!a || !a.gruppe) return;
+            a.gruppe.removeFromParent();
+            if (wurzel.__g === a.werk) wurzel.__g = null;
+            if (a.seite) a.seite.visible = true;
+            a.buehne.wahl(null);
+            if (a.buehne.wecke) a.buehne.wecke();
+        }
+        function zeige(g) {
+            weg();
+            var x = je[g],
+                a = (aktiv = { g: g });
+            return import(new URL(x.e.buehne.split("/").pop(), doc.baseURI).href).then(function (m) {
+                return Promise.resolve(m.bauer({ kern: x.kern[x.e.ns], suche: "" })).then(function (f) {
+                    if (aktiv !== a) return;
+                    var seite = opt.wurzel ? opt.wurzel() : null,
+                        szene = seite;
+                    while (szene && szene.parent) szene = szene.parent;
+                    buehnen.forEach(function (b) {
+                        if (!a.buehne && (!szene || b.szene === szene)) a.buehne = b;
+                    });
+                    if (!a.buehne) throw new Error("entwurf_" + g + ": keine Bühne trägt das Werk der Seite");
+                    // das Werk ist, was die Seite Werk nennt (userData.werk === true); Schilder und Lehren (Sprites, Linien) sind ihr
+                    // Werkzeug — die Kiste des Bogens (Box3 zählt auch Unsichtbares) bliese ein Schild zum Werk auf
+                    var w = null,
+                        fort = [];
+                    f.gruppe.traverse(function (o) {
+                        if (!w && o !== f.gruppe && o.userData && o.userData.werk === true) w = o;
+                    });
+                    w = w || f.gruppe;
+                    w.traverse(function (o) {
+                        if (o.isSprite || o.isLine) fort.push(o);
+                    });
+                    fort.forEach(function (o) {
+                        o.removeFromParent();
+                    });
+                    a.gruppe = f.gruppe;
+                    a.werk = w;
+                    a.seite = seite;
+                    if (seite) seite.visible = false;
+                    a.buehne.szene.add(f.gruppe);
+                    a.buehne.wahl(m.WAHL || null);
+                    wurzel.__g = w;
+                    if (a.buehne.wecke) a.buehne.wecke();
+                });
+            });
+        }
+        opt.wort = function (w) {
+            var g = /^entwurf_/.test(w) ? w.slice(8) : null;
+            if (g && je[g]) return zeige(g);
+            weg();
+            return wortSeite ? wortSeite.apply(this, arguments) : undefined;
+        };
+        if (werkSeite)
+            opt.werk = function () {
+                if (aktiv && aktiv.werk) return { kind: "entwurf", preset: "entwurf_" + aktiv.g, seed: 0, ov: {} };
+                return werkSeite.apply(this, arguments);
+            };
+        return opt;
+    }
     function bruecke(opt) {
-        opt = opt || {};
+        opt = entwurfDerSeite(opt || {});
         if (seitenLauf) seitenLauf.erklaert++;
         if (brueckeLebt) return brueckeLebt(opt);
         var eltern = wurzel.parent && wurzel.parent !== wurzel ? wurzel.parent : null;
@@ -3453,6 +3546,7 @@
             szene.add(sonne, sonne.target);
         }
         const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null, eigen: !o.renderer };
+        B.wecke = () => o.nachVorbau && o.nachVorbau(); // ein Wort von außen (die Brücke stellt einen Entwurf): die Seite zeichnet wieder
         if (seitenLauf) (seitenLauf.erklaert++, seitenLauf.neu.push(B));
         B.gobo = goboDerSonne(T, sonne);
         // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)

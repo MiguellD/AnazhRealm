@@ -1111,13 +1111,16 @@ function schlangeBruch(z) {
 // rein: die Felder hinter „Ort“ → { sprosse, geraet (null: die Zeile liest sich nicht), notiz }
 function schlangeFelder(rest) {
     // A53: der Welt-Ort einer Zeile ist ein Feld (Welt <seed>, Pose px,py,pz>lx,ly,lz), nie Notiz — blick/bild stellen ihn selbst.
-    const o = { sprosse: null, geraet: null, welt: null, pose: null, notiz: [] };
+    // A133: das Werk der Zeile ist ein Feld (Werk <entwurf>, artifacts/entwurf/<g>) — studio/reihe stellen es neben seine Referenz
+    const o = { sprosse: null, geraet: null, welt: null, pose: null, werk: null, notiz: [] };
     for (const f of String(rest || "").split(/\s*·\s*/).map((x) => x.trim()).filter(Boolean)) {
         const g = /^Gerät\s+(radeon|omen|beide)\b\s*(.*)$/i.exec(f);
         const s = /^Sprosse\s+(.+)$/.exec(f);
         const w = /^Welt\s+(\S+)$/.exec(f);
         const p = /^Pose\s+(-?[\d.]+(?:,-?[\d.]+){2}>-?[\d.]+(?:,-?[\d.]+){2})$/.exec(f);
-        if (w && !o.welt) o.welt = w[1];
+        const k = /^Werk\s+([a-z0-9][\w-]*)$/.exec(f);
+        if (k && !o.werk) o.werk = k[1];
+        else if (w && !o.welt) o.welt = w[1];
         else if (p && !o.pose) o.pose = p[1];
         else if (g && !o.geraet) (o.geraet = g[1].toLowerCase()), g[2] && o.notiz.push(g[2]);
         else if (s && !o.sprosse && !o.geraet) o.sprosse = s[1].trim();
@@ -1756,7 +1759,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
             continue;
         }
         const [, blk, n, buch, titel, ort] = m;
-        const x = { id: `${blk}${n}`, buch, titel, ort, sprosse: F.sprosse, geraet: F.geraet, welt: F.welt, pose: F.pose, notiz: F.notiz }; // prettier-ignore
+        const x = { id: `${blk}${n}`, buch, titel, ort, sprosse: F.sprosse, geraet: F.geraet, welt: F.welt, pose: F.pose, werk: F.werk, notiz: F.notiz }; // prettier-ignore
         x.schluessel = schlangeSchluessel(x);
         x.ohneWelt = zeileOhneWelt(titel, m[6]); // A87: das Feld reist in den Brief (alle[macher].ohneWelt), DEIN WEG und die Karte lesen es
         gelesen.push([x, blk]);
@@ -1827,7 +1830,7 @@ function zeileSprosse(S, id) {
 // (rein, werkzeug1 A53) der Welt-Ort der Zeile `id` → {welt, pose} (die Felder „Welt <seed>“, „Pose px,py,pz>lx,ly,lz“; fehlt eines: null)
 function zeileOrt(S, id) {
     const x = S && id ? [...(S.A || []), ...(S.B || []), ...(S.C || []), ...(S.jenseits || [])].find((z) => z.id === id) : null;
-    return { welt: (x && x.welt) || null, pose: (x && x.pose) || null };
+    return { welt: (x && x.welt) || null, pose: (x && x.pose) || null, werk: (x && x.werk) || null };
 }
 // (rein) DIE ZEILE C EINER SPROSSE (A20a (2)): `s` aus plan/worte.json an der Stelle `i` — Kennung C<i+1> (fest, solange die Fassung der
 // Wortliste steht; ein Zug kennt sie beim Namen), Buch aus der Zeile A/B derselben Leiter (die Hand nannte es) sonst das letzte Glied
@@ -3048,6 +3051,9 @@ function schlangeGesetzSelbsttest(worte = null) {
     // (werkzeug2 A87) das Feld „ohne Welt“ reist in den Brief; die Mutante „Feld überhört“ muss ROT werden
     f.push(...ohneWeltSelbsttest(null));
     if (!ohneWeltSelbsttest("Feld überhört").length) f.push("ohne Welt: die Mutante „Feld überhört“ bleibt still");
+    // (A133) das Werk der Zeile ist ein Feld; die Mutante (Werk als Notiz) muss ROT werden
+    const FK = schlangeFelder("Gerät omen · Ort worlds/tetrapoda · Werk zerfall");
+    if (FK.werk !== "zerfall" || /Werk/.test(FK.notiz || "") || zeileOrt({ A: [{ id: "A1", werk: FK.werk }] }, "A1").werk !== "zerfall" || schlangeFelder("Gerät omen").werk !== null) f.push(`schlangeFelder Werk: ${JSON.stringify(FK)}`); // prettier-ignore
     const OZ = zeileOrt({ A: [{ id: "A53", welt: FW.welt, pose: FW.pose }] }, "A53");
     if (OZ.welt !== FW.welt || OZ.pose !== FW.pose || zeileOrt({ A: [] }, "A53").welt !== null) f.push(`zeileOrt: ${JSON.stringify(OZ)}`); // prettier-ignore
     // A2 trägt die Notiz VOR „Gerät“ (die Hand schrieb sie dorthin), A12 kein Gerät — sie steht beim Namen wie „A2x“
