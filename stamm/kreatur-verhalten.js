@@ -342,7 +342,9 @@ class AnazhRealm_kreatur_verhalten {
         const K = best.userData.kadaver;
         const biss = Math.min(K.fleisch, voll - ud.magen, (voll / VG.aas.fressSec) * dt);
         if (biss > 0) {
+            // der Biss ist GESCHICHTE des Leichnams (`gefressen`): sein Fleisch rechnet _tickLeichname aus Grad-Tagen und ihr
             K.fleisch -= biss;
+            K.gefressen += biss;
             ud.magen += biss;
         }
         return true;

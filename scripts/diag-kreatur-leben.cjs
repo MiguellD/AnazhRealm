@@ -3620,8 +3620,13 @@ if (V) {
         st(0).umfang === 1 && Math.abs(core.verwesung(110).umfang - 1.42) < 0.005 && st(90).umfang < 0.4,
         [0, 110, 1350].map((a) => core.verwesung(a).umfang.toFixed(3)).join("/")
     );
-    check("Nerv Verwesung: der Grad fällt → feuert", typeof core.verwesungHaelt(0.4, 0.2) === "string");
-    check("Nerv Verwesung: vorwärts → still", core.verwesungHaelt(0.2, 0.4) === null && core.verwesungHaelt(-1, 0) === null);
+    check("Nerv Verwesung: der Grad fällt bei steigenden Grad-Tagen → feuert", typeof core.verwesungHaelt(0.4, 0.2, 100, 120) === "string");
+    check(
+        "Nerv Verwesung: vorwärts und der Sprung der Uhr zurück → still",
+        core.verwesungHaelt(0.2, 0.4, 100, 120) === null &&
+            core.verwesungHaelt(-1, 0, 0, 0) === null &&
+            core.verwesungHaelt(0.4, 0.1, 466, 12) === null
+    );
 }
 // ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
 // `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
