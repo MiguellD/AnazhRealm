@@ -3553,10 +3553,15 @@ var __weltLicht = (function () {
         const fremd = new Set();
         let sonne = false;
         szene.traverse((o) => {
-            // A126: ein Nebenlicht der WAHL ist ein Bruchteil der Sonne (ASC Lighting ratio, Führung:Füllung ≥ 1:1), nie ein eigenes Licht
+            // A126: ein Nebenlicht der WAHL ist ein Bruchteil der Sonne (ASC Lighting ratio, Führung:Füllung ≥ 1:1), nie ein eigenes Licht —
+            // seine Stärke schreibt HIER die Sonne des Bilds (platz6 A138: die Hülle schrieb sie vor dem Wurf aus der klaren Sonne, aufzug
+            // „wahl fill" 2,375 über der Sonne 0,05 unter der Wolke — die Bühne zeichnete kein Bild)
+            const anteil = o.isLight && o.userData.wahl ? o.userData.wahl.anteil : NaN;
+            if (B.sonne && anteil >= 0 && anteil <= 1) o.intensity = B.sonne.intensity * anteil;
             const wahlLicht = o.isLight && o.userData.wahl && B.sonne && o.intensity <= B.sonne.intensity;
             if (o === B.sonne) sonne = true;
-            else if (o.isLight && !wahlLicht) fremd.add(`ein Licht ${o.type} „${o.name}"`);
+            else if (o.isLight && !wahlLicht)
+                fremd.add(`ein Licht ${o.type} „${o.name}"${o.userData.wahl ? ` ${+o.intensity.toFixed(3)} über der Sonne ${B.sonne ? +B.sonne.intensity.toFixed(3) : "-"} (Anteil ${o.userData.wahl.anteil})` : ""}`);
             for (const m of [o.material].flat())
                 if (m && (m.envNode || m.envMap)) fremd.add(`eine eigene Umgebung am Stoff „${m.name || m.type}"`);
             stoffRecht(o);

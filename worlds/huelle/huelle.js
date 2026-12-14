@@ -4257,8 +4257,8 @@
                 }
             }
             for (const l of wahlLichter) {
+                // die Stärke schreibt die Bühne der Welt aus der Sonne DES Bilds (welt-licht, nach dem Wurf) — hier wacht der Nerv
                 const a = l.userData.wahl.anteil;
-                l.intensity = sonne.intensity * a;
                 if (!(a <= 1) && !l.userData.gemeldet && B.wirt && typeof B.wirt._bruchMelden === "function") {
                     l.userData.gemeldet = true;
                     B.wirt._bruchMelden(`WAHL DER BÜHNE: das Nebenlicht „${l.userData.wahl.wer}“ trägt ${a} der Führung (Schwelle 1, ASC Lighting ratio ≥ 1:1) — Täter: entwurf-saug entwurfWahl`); // prettier-ignore

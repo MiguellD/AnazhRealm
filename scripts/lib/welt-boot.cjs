@@ -3078,6 +3078,7 @@ function frageJa() {
 
 module.exports = {
     linieVoraus,
+    linieDesRufers,
     linieStummNerv,
     HEIM_DATEI,
     HEIM_OHNE,

@@ -96,6 +96,10 @@ function studioGastBaum({ baum, stand }, texte, binaer = {}) {
     const cp = require("child_process");
     const pfad = path.join(path.dirname(root), `gast-${baum}`);
     const git = (cwd, ...x) => cp.spawnSync("git", x, { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, env: { ...process.env, ...GIT_OHNE_HOLEN } }); // nie still aus dem Netz (gitDa); der Stand holt nur ausdrücklich
+    // DAS AUSCHECKEN HOLT (platz6 A138, 14.12.: an der GTX fiel jeder neue Gast-Baum mit „could not fetch b98cadc6 from promisor“ — im
+    // Teil-Klon blob:none liegt ein Blob erst nach dem Auschecken, und GIT_NO_LAZY_FETCH verbot genau das): worktree add und checkout des
+    // Stands schreiben Dateien, sie holen die fehlenden Blobs in EINEM Stoß (unpack-trees prefetch, git ≥ 2.25) — Fragen holen nie
+    const gitHolt = (cwd, ...x) => cp.spawnSync("git", x, { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
     const fiel = (r, was) => { if (r.status !== 0) throw new Error(`der Gast-Baum ${pfad}: ${was} fiel — ${String(r.stderr || r.stdout).trim().split("\n").pop()}`); return r; }; // prettier-ignore
     // der Kopf des Gast-Baums aus seiner Datei (jeder git-Ruf kostet ≈ 0,5–1,2 s auf dem heißen Weg Speichern → Bild)
     const kopfLesen = () => { try { const d = require("./welt-boot.cjs").gitVerzeichnis(pfad); return d ? fs.readFileSync(path.join(d, "HEAD"), "utf8").trim() : ""; } catch { return ""; } }; // prettier-ignore
@@ -107,7 +111,7 @@ function studioGastBaum({ baum, stand }, texte, binaer = {}) {
         if (fs.existsSync(pfad) && fs.lstatSync(rest, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(rest);
         if (fs.existsSync(pfad) && !fs.readdirSync(pfad).length) fs.rmdirSync(pfad);
         git(root, "worktree", "prune");
-        fiel(git(root, "worktree", "add", "-q", "--detach", pfad, stand), "git worktree add");
+        fiel(gitHolt(root, "worktree", "add", "-q", "--detach", pfad, stand), "git worktree add");
         neu = true;
     }
     const nm = path.join(pfad, "node_modules");
@@ -121,12 +125,12 @@ function studioGastBaum({ baum, stand }, texte, binaer = {}) {
     const imStand = (d) => !!gitKennung(`${stand}:${d}`, pfad);
     if (kopf !== stand) {
         for (const d of vorher) if (!imStand(d)) fs.rmSync(path.join(pfad, d), { force: true });
-        fiel(git(pfad, "checkout", "-q", "-f", "--detach", stand), `git checkout ${stand.slice(0, 10)}`);
+        fiel(gitHolt(pfad, "checkout", "-q", "-f", "--detach", stand), `git checkout ${stand.slice(0, 10)}`);
         vorher = [];
     }
     let geschrieben = 0, zurueck = 0; // prettier-ignore
     for (const d of vorher.filter((d) => !(d in texte) && !(d in binaer))) {
-        if (imStand(d)) fiel(git(pfad, "checkout", "-q", stand, "--", d), `git checkout -- ${d}`);
+        if (imStand(d)) fiel(gitHolt(pfad, "checkout", "-q", stand, "--", d), `git checkout -- ${d}`);
         else fs.rmSync(path.join(pfad, d), { force: true });
         zurueck++;
     }

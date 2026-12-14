@@ -3,35 +3,35 @@
  "fov": 34,
  "aspect": 1.9762,
  "az": 39.4,
- "el": 10.2,
- "abstand": 40.35,
+ "el": 10.3,
+ "abstand": 40.43,
  "ziel": [
-  0.59,
+  0.61,
   10.22,
-  -0.54
+  -0.56
  ],
  "schau": 0,
- "werk": false,
+ "werk": true,
  "groesse": [
   4.8,
   19.9,
-  4.88
+  4.96
  ],
  "mitte": [
   0,
   8.3,
-  1.25
+  1.29
  ],
  "kamera": {
   "ort": [
-   25.78,
-   15.75,
-   31.4
+   25.85,
+   15.77,
+   31.49
   ],
   "ziel": [
-   0.59,
+   0.61,
    8.57,
-   0.71
+   0.73
   ]
  },
  "sonne": {
@@ -43,25 +43,28 @@
   "az": 10,
   "el": 67.5
  },
- "weg": 93,
+ "weg": 45,
  "breit": 830,
  "hoch": 420,
  "foto": {
   "datei": "bild.jpg",
   "W": 830,
   "H": 420,
-  "sha1": "1fc6fb073a8c8e46059a8f52ffc917fc612e6417"
+  "sha1": "e290cb360a31a8992ec5fbae892488b98dcfa13f"
  },
+ "werkSchluessel": "503ef766301c",
  "maske": {
   "datei": "maske.png",
   "W": 830,
   "H": 420,
-  "flaeche": 0.034,
+  "flaeche": 0.089,
+  "deckung": 0.674,
+  "rahmen": false,
   "umriss": [
-   0.411,
+   0.408,
    0.095,
-   0.529,
-   0.9
+   0.531,
+   0.898
   ],
   "ganz": true
  },
@@ -70,20 +73,20 @@
   "drin": 8,
   "von": 8,
   "max": 0.9,
-  "rahmen": 4.4092
+  "rahmen": 0.1127
  },
  "welt": {
   "datei": "bild-welt.png",
   "W": 830,
   "H": 420,
-  "foto": "1fc6fb073a8c8e46059a8f52ffc917fc612e6417",
-  "L": 31.2,
+  "foto": "e290cb360a31a8992ec5fbae892488b98dcfa13f",
+  "L": 23.2,
   "fuehrung": "key 2,4",
   "aus": [
    "Nebenlichter 4",
    "Umgebungslicht",
    "Tonkurve ACESFilmic"
   ],
-  "kurve": "Neutral (Khronos 2024)"
+  "kurve": "Führungslicht der Seite + Tonkurve der Welt (Khronos PBR Neutral 2024)"
  }
 }
