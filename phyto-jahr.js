@@ -1005,7 +1005,524 @@
         return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: Nd, Pstand: Pd };
     }
 
+    // JAHRESLAUF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/jahreslauf/index.html WORTGLEICH, 43 Namen; geschrieben
+    // von `werkbank entwurf einbau jahreslauf` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const JAHRESLAUF = (function () {
+        // Das Gesetzbuch des Jahreslaufs einer subalpinen Wiese. Reine Funktionen: Zahlen hinein, Zahlen/Typed Arrays heraus.
+        // Kette: Klima (Sonne, Temperatur, Niederschlag) -> Schneedecke (Grad-Tag-Modell) -> Ausaperung je Ort ->
+        // Saisonlaenge -> Baumgrenze/Waldbild -> Phaenologie (Ergruenen, Bluete, Faerbung, Welke) -> Gestalt.
+        const PARAMETER = [
+          { name: 'breite', einheit: '° N', bereich: [-60, 70], quelle: 'Paradise, Mount Rainier 46,786° N (USGS GNIS)', wert: 46.786 },
+          { name: 'tag', einheit: 'Tag im Jahr', bereich: [1, 365], quelle: 'Kalender; Foto = NPS-Webcam im Hochsommer', wert: 222 },
+          { name: 'stunde', einheit: 'h Sonnenzeit', bereich: [5, 20], quelle: 'frei', wert: 16.4 },
+          { name: 'blickAz', einheit: '° von N', bereich: [0, 360], quelle: 'frei (Blick nach NNO über einen Nordhang: später Schnee = Wiese)', wert: 20 },
+          { name: 'hoeheKamera', einheit: 'm', bereich: [200, 3000], quelle: 'Paradise 1 650 m (NPS)', wert: 1650 },
+          { name: 'hoeheStation', einheit: 'm', bereich: [1654, 1654], quelle: 'Station Paradise USC00456898, 1 654 m (NOAA)', wert: 1654 },
+          { name: 'tJahr', einheit: '°C', bereich: [-15, 28], quelle: 'NOAA-Normalen 1991–2020 Paradise: Jahresmittel ≈ 3,1 °C', wert: 3.3 },
+          { name: 'tAmplitude', einheit: 'K', bereich: [2, 25], quelle: 'Paradise: Jan ≈ −3,3 °C, Aug ≈ 11,6 °C → ≈ 7,5 K', wert: 7.5 },
+          { name: 'tSchmelzLast', einheit: 'K', bereich: [0, 3], quelle: 'Paradise: Mai/Jun und Nov ≈ 1,4 K kälter als die reine Sinuswelle (Schnee-Kühlung, 2. Harmonische)', wert: 1.2 },
+          { name: 'tWaermsterTag', einheit: 'Tag', bereich: [190, 225], quelle: 'Paradise: Maximum Ende Juli/Anfang Aug', wert: 212 },
+          { name: 'gradient', einheit: 'K/km', bereich: [3.5, 9.8], quelle: 'Minder, Mote & Lundquist 2010 (JGR 115): Cascades 4–6 K/km', wert: 5.0 },
+          { name: 'tagesSpanne', einheit: 'K', bereich: [4, 18], quelle: 'Paradise Sommer Tmax−Tmin ≈ 9–11 K (NOAA)', wert: 10 },
+          { name: 'niederschlag', einheit: 'mm/a', bereich: [100, 8000], quelle: 'Paradise ≈ 2 900 mm/a (NOAA-Normalen)', wert: 2900 },
+          { name: 'nsSaison', einheit: '1', bereich: [0, 0.95], quelle: 'Dez ≈ 470 mm, Jul ≈ 40 mm → Amplitude ≈ 0,85', wert: 0.85 },
+          { name: 'nsNassTag', einheit: 'Tag', bereich: [1, 365], quelle: 'nassester Monat Dezember', wert: 355 },
+          { name: 'nsGradient', einheit: '1/km', bereich: [0, 1], quelle: 'orographische Zunahme ≈ 30–60 %/km (Cascades)', wert: 0.4 },
+          { name: 'schneeSchwelle', einheit: '°C', bereich: [-1, 3], quelle: 'Jennings et al. 2018 (Nat. Comm. 9): Regen/Schnee-Grenze ≈ 1 °C', wert: 1.0 },
+          { name: 'gradTagFaktor', einheit: 'mm/(K·d)', bereich: [2.5, 11], quelle: 'Hock 2003 (J. Hydrol. 282): Schnee 2,5–11', wert: 4.0 },
+          { name: 'saisonMin', einheit: 'd', bereich: [40, 140], quelle: 'Baum-Ansiedlung braucht ≥ ≈ 80 schneefreie Tage (Franklin et al. 1971)', wert: 82 },
+          { name: 'saisonVoll', einheit: 'd', bereich: [80, 250], quelle: 'geschlossener Wald ab ≈ 120 d (Franklin & Dyrness 1973)', wert: 122 },
+          { name: 'baumDichte', einheit: 'Bäume/ha', bereich: [50, 1500], quelle: 'subalpiner Tannen-Hemlock-Wald 300–800/ha (Franklin & Dyrness 1973)', wert: 520 },
+          { name: 'baumHoehe', einheit: 'm', bereich: [5, 45], quelle: 'A. lasiocarpa 15–25 m, T. mertensiana 15–30 m (Burns & Honkala 1990)', wert: 24 },
+          { name: 'anteilHemlock', einheit: '1', bereich: [0, 1], quelle: 'Rainier Südseite: Hemlock-Tannen-Mischung', wert: 0.45 },
+          { name: 'sichtweite', einheit: 'km', bereich: [10, 300], quelle: 'Koschmieder V = 3,912/β; Sommerdunst Cascades 40–90 km', wert: 85 },
+          { name: 'aerosolHoehe', einheit: 'm', bereich: [500, 4000], quelle: 'Skalenhöhe Aerosol ≈ 1,2–2 km', wert: 1600 },
+          { name: 'graserDichte', einheit: 'Halme/m²', bereich: [0, 2000], quelle: 'Seggen-Wiese; Bildanteil (gestreut)', wert: 240 },
+          { name: 'saat', einheit: '', bereich: [1, 1e9], quelle: 'frei', wert: 11 },
+        ];
+        // Blumen der Paradise-Wiesen: Spitze der Bluete in Tagen nach Ausaperung (MeadoWatch, Breckheimer et al. 2020: Bluete folgt der Schneeschmelze, Spitze ≈ 3–7 Wochen danach)
+        const BLUMEN = [
+          { art: 'Erythronium montanum (Lawinenlilie)', nach: 8, breite: 7, dichte: 2.2, farbe: [0.82, 0.8, 0.72], hoehe: 0.2 },
+          { art: 'Polygonum bistortoides (Knöterich)', nach: 26, breite: 10, dichte: 1.4, farbe: [0.86, 0.8, 0.76], hoehe: 0.42 },
+          { art: 'Lupinus latifolius (Lupine)', nach: 33, breite: 11, dichte: 7, farbe: [0.2, 0.17, 0.7], hoehe: 0.5 },
+          { art: 'Castilleja parviflora (Pinselkraut)', nach: 36, breite: 12, dichte: 1.0, farbe: [0.72, 0.05, 0.22], hoehe: 0.26 },
+          { art: 'Erigeron peregrinus (Berufkraut)', nach: 48, breite: 12, dichte: 1.3, farbe: [0.46, 0.33, 0.7], hoehe: 0.34 },
+        ];
+        const BAUMARTEN = {
+          tanne: { art: 'Abies lasiocarpa', basis: 0.035, rMax: 0.115, form: 0.92, winkel: 6, haengen: 0.12, quirle: 34, aeste: 5, nicken: 0, farbe: [0.026, 0.05, 0.045] },
+          hemlock: { art: 'Tsuga mertensiana', basis: 0.025, rMax: 0.16, form: 0.72, winkel: -16, haengen: 0.55, quirle: 28, aeste: 6, nicken: 0.05, farbe: [0.024, 0.047, 0.044] },
+        };
+
+        const RAD = Math.PI / 180, JAHR = 365;
+        const klemm = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+        const glatt = (a, b, x) => { const t = klemm((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+        const tagNorm = (t) => ((t - 1) % JAHR + JAHR) % JAHR + 1;
+        function werte(ueber = {}) { const p = {}; for (const q of PARAMETER) p[q.name] = q.wert; return Object.assign(p, ueber); }
+
+        // ---------- Zufall und Rauschen (nur aus der Saat) ----------
+        function zufall(saat) { let s = saat >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        function hash2(ix, iy, s) { let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+        const _n = [0, 0, 0];
+        function wertRauschen(x, y, s) { // Wertrauschen mit Ableitung (Quintik), Ergebnis in _n: [w 0..1, dw/dx, dw/dy]
+          const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+          const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10), uy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+          const dux = 30 * fx * fx * (fx * (fx - 2) + 1), duy = 30 * fy * fy * (fy * (fy - 2) + 1);
+          const a = hash2(ix, iy, s), b = hash2(ix + 1, iy, s), c = hash2(ix, iy + 1, s), d = hash2(ix + 1, iy + 1, s);
+          const k1 = b - a, k2 = c - a, k4 = a - b - c + d;
+          _n[0] = a + k1 * ux + k2 * uy + k4 * ux * uy; _n[1] = dux * (k1 + k4 * uy); _n[2] = duy * (k2 + k4 * ux);
+          return _n[0];
+        }
+        function fbm(x, y, okt, s) { let a = 0, b = 0.5, f = 1, w = 0; for (let i = 0; i < okt; i++) { const g = Math.min(1, okt - i); a += g * b * (wertRauschen(x * f, y * f, s + i) * 2 - 1); w += b; b *= 0.5; f *= 2.03; } return a / Math.max(w, 1e-6) ; }
+        // Erosions-fbm (Ableitungs-Daempfung): steile Hänge tragen weniger Feinform (Quilez 2008, "terrain raymarching")
+        function fbmErosion(x, y, okt, s) { let a = 0, b = 0.5, dx = 0, dy = 0, px = x, py = y; for (let i = 0; i < okt; i++) { wertRauschen(px, py, s + i); const g = Math.min(1, okt - i); dx += _n[1] * 2; dy += _n[2] * 2; a += g * b * (_n[0] * 2 - 1) / (1 + dx * dx + dy * dy); b *= 0.5; const nx = 1.6 * px - 1.2 * py, ny = 1.2 * px + 1.6 * py; px = nx; py = ny; } return a; }
+        function grat(x, y, okt, s) { let a = 0, b = 0.55, w = 1, f = 1; for (let i = 0; i < okt; i++) { let n = 1 - Math.abs(wertRauschen(x * f, y * f, s + i) * 2 - 1); n *= n; const g = Math.min(1, okt - i); a += g * n * b * w; w = klemm(n * 1.8); b *= 0.5; f *= 2.1; } return a; }
+        const oktaven = (L, s, max) => klemm(Math.log2(L / Math.max(s, 1e-3)) - 0.5, 0, max); // Feinform nur bis zum Gitterabstand (Dreiecke folgen den Pixeln)
+
+        // ---------- Gesetz 1: Sonne ----------
+        function sonnenDeklination(tag) { return 23.44 * RAD * Math.sin((2 * Math.PI * (284 + tag)) / 365); } // Cooper 1969
+        function tagesLaenge(breite, tag) { const d = sonnenDeklination(tag), f = breite * RAD; const c = (Math.sin(-0.833 * RAD) - Math.sin(f) * Math.sin(d)) / (Math.cos(f) * Math.cos(d)); return c >= 1 ? 0 : c <= -1 ? 24 : (2 * Math.acos(c)) / RAD / 15; }
+        function sonnenStand(breite, tag, stunde) {
+          const d = sonnenDeklination(tag), f = breite * RAD, w = (stunde - 12) * 15 * RAD;
+          const el = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(w));
+          let az = Math.acos(klemm((Math.sin(d) - Math.sin(el) * Math.sin(f)) / (Math.cos(el) * Math.cos(f)), -1, 1));
+          if (w > 0) az = 2 * Math.PI - az;
+          return { el, az };
+        }
+        // Rayleigh+Aerosol-Extinktion des Sonnenlichts entlang der Luftmasse (Kasten & Young 1989), Ergebnis: Transmission RGB
+        const BETA_R = [5.8e-6, 13.5e-6, 33.1e-6]; // Bruneton & Neyret 2008, Meereshoehe
+        function sonnenFarbe(p, el) {
+          const h = Math.max(el / RAD, -1), m = 1 / (Math.sin(Math.max(h, 0) * RAD) + 0.50572 * Math.pow(Math.max(h, 0) + 6.07995, -1.6364));
+          const bM = Math.max(3.912 / (p.sichtweite * 1000) - BETA_R[1], 1e-6) * 1.11;
+          return BETA_R.map((b) => Math.exp(-m * (b * 8000 * Math.exp(-p.hoeheKamera / 8000) + bM * p.aerosolHoehe * Math.exp(-p.hoeheKamera / p.aerosolHoehe) * 0.5)));
+        }
+        // ---------- Gesetz 2: Klima ----------
+        function temperatur(p, tag, z) { return p.tJahr + p.tAmplitude * Math.cos((2 * Math.PI * (tag - p.tWaermsterTag)) / JAHR) + p.tSchmelzLast * Math.cos((4 * Math.PI * (tag - 225)) / JAHR) - (p.gradient * (z - p.hoeheStation)) / 1000; }
+        function niederschlag(p, tag, z) { return (p.niederschlag / JAHR) * (1 + p.nsSaison * Math.cos((2 * Math.PI * (tag - p.nsNassTag)) / JAHR)) * Math.max(0.2, 1 + (p.nsGradient * (z - p.hoeheStation)) / 1000); }
+        // Wachstums-Index (Jolly, Nemani & Running 2005, GCB 11: GSI = iTmin · iPhoto · iVPD, 21-Tage-Mittel)
+        function gsi(p, tag, z) { const tmin = temperatur(p, tag, z) - p.tagesSpanne / 2; return klemm((tmin + 2) / 7) * klemm(tagesLaenge(p.breite, tagNorm(tag)) - 10); }
+        // ---------- Gesetz 3: Schneedecke (Grad-Tag-Modell, Hock 2003) ----------
+        function schneeJahr(p, z) {
+          // Wasserjahr ab 1. Sept; Schneeanteil weich um die Schwelle (Wetter-Streuung ±1,5 K)
+          let swe = 0, spitze = 0, spitzeTag = 0, aus = 0, ein = 0, swePro = new Float32Array(366);
+          for (let k = 0; k < 2 * JAHR; k++) {
+            const tag = tagNorm(244 + k), t = temperatur(p, tag, z), ns = niederschlag(p, tag, z);
+            const anteil = klemm((p.schneeSchwelle + 1.5 - t) / 3);
+            swe += ns * anteil; swe = Math.max(0, swe - p.gradTagFaktor * Math.max(t, 0));
+            if (k >= JAHR) { swePro[tag] = swe; if (swe > spitze) { spitze = swe; spitzeTag = tag; } }
+          }
+          // Ausaperung: erster schneefreier Tag nach der Spitze; Einschneien: erster Tag mit dauernder Decke danach
+          if (spitze < 5) return { spitze, aus: 1, ein: 366, swePro };
+          aus = 366;
+          for (let k = 0; k < JAHR; k++) { const tag = tagNorm(spitzeTag + k); if (swePro[tag] <= 0.5) { aus = spitzeTag + k; break; } }
+          if (aus === 366) return { spitze, aus: 366, ein: 366, swePro }; // ewiger Schnee
+          ein = aus + JAHR;
+          for (let k = aus - spitzeTag; k < JAHR; k++) { const tag = tagNorm(spitzeTag + k); if (swePro[tag] > 25) { ein = spitzeTag + k; break; } }
+          return { spitze, aus, ein, swePro };
+        }
+        // ---------- Gesetz 4: Phaenologie je Ort (aus Ausaperung, Wärmesumme, GSI) ----------
+        function waermeSumme(p, z, von, bis, d) { if (d) return d.gddAn(z, bis) - d.gddAn(z, von); let s = 0; for (let t = von; t < bis; t++) s += Math.max(0, temperatur(p, tagNorm(t), z)); return s; }
+        function gsi21(p, tag, z) { let s = 0; for (let k = 0; k < 21; k++) s += gsi(p, tag - k, z); return s / 21; }
+        function phaenologie(p, tag, ort, d) {
+          // ort: { z, aus, ein } ; tag im selben Jahr wie aus. Ergebnis: Anteile 0..1
+          const schnee = Math.max(glatt(2, -3, tag - ort.aus), glatt(-3, 2, tag - ort.ein));
+          const seit = tag - ort.aus;
+          const gdd = seit > 0 ? waermeSumme(p, ort.z, ort.aus, tag, d) : 0;
+          const g21 = ort.g21 !== undefined ? ort.g21 : gsi21(p, tag, ort.z);
+          const herbst = tag > p.tWaermsterTag ? 1 : 0;
+          const gruen = glatt(0, 220, gdd) * (1 - schnee) * (herbst ? glatt(0.18, 0.55, g21) : 1);
+          const reife = glatt(520, 1050, gdd); // Lebenszyklus der Wiesenkräuter (Wärmesumme bis zur Samenreife)
+          const welk = klemm(Math.max(reife * 0.75, herbst ? glatt(0.75, 0.3, g21) : 0)) * (1 - schnee);
+          const rot = herbst * glatt(0.9, 0.5, g21) * glatt(200, 500, gdd); // Anthocyan bei kalten Naechten + hellem Tag
+          const fall = herbst * glatt(0.3, 0.1, g21);
+          return { schnee, seit, gdd, gruen, welk, rot, fall, g21 };
+        }
+        function bluete(art, seit) { const x = (seit - art.nach) / art.breite; return { offen: Math.exp(-0.5 * x * x), stufe: klemm(x * 0.35 + 0.5) }; }
+        function blattFarbeBeere(ph, var1) { // Vaccinium membranaceum: Chlorophyll -> Anthocyan -> Braun
+          const g = [0.05, 0.12, 0.028], r = [0.36, 0.028, 0.032], o = [0.42, 0.13, 0.03], b = [0.13, 0.07, 0.035];
+          const rot = ph.rot, orange = rot * (1 - rot) * 1.6 * var1;
+          return [0, 1, 2].map((i) => { let c = g[i] * (1 - rot) + r[i] * rot + o[i] * orange; return c * (1 - ph.fall * 0.6) + b[i] * ph.fall * 0.6; });
+        }
+        function halmFarbe(ph, v) { // Segge/Gras: Chlorophyll -> Stroh
+          const jung = [0.06, 0.12, 0.03], alt = [0.36, 0.28, 0.14], tot = [0.2, 0.17, 0.12];
+          const w = klemm(ph.welk + v * 0.2);
+          return [0, 1, 2].map((i) => (jung[i] * (1 - w) + alt[i] * w) * (0.25 + 0.75 * Math.max(ph.gruen, w)) + tot[i] * (1 - Math.max(ph.gruen, w)) * 0.6);
+        }
+
+        // ---------- derive ----------
+        function derive(p) {
+          const d = { p };
+          d.schneeTab = []; // je 25 m: Ausaperung, Einschneien, Spitze
+          for (let z = 0; z <= 4500; z += 25) { const s = schneeJahr(p, z); d.schneeTab.push([s.aus, s.ein, s.spitze]); }
+          d.schneeAn = (z) => { const f = klemm(z / 25, 0, d.schneeTab.length - 1.001), i = Math.floor(f), t = f - i, a = d.schneeTab[i], b = d.schneeTab[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+          // Wärmesumme (Grad-Tage > 0 °C) kumuliert über zwei Jahre, je 25 m: O(1) je Ort und Tag
+          d.gddTab = []; for (let z = 0; z <= 4500; z += 25) { const c = new Float32Array(2 * JAHR + 2); for (let t = 1; t <= 2 * JAHR + 1; t++) c[t] = c[t - 1] + Math.max(0, temperatur(p, tagNorm(t), z)); d.gddTab.push(c); }
+          d.gddAn = (z, t) => { const f = klemm(z / 25, 0, d.gddTab.length - 1.001), i = Math.floor(f), w = f - i, k = klemm(Math.round(t), 0, 2 * JAHR + 1); return d.gddTab[i][k] * (1 - w) + d.gddTab[i + 1][k] * w; };
+          d.ausStation = schneeJahr(p, p.hoeheStation).aus;
+          d.sonne = sonnenStand(p.breite, p.tag, p.stunde);
+          d.sonneLokal = d.sonne.az - p.blickAz * RAD; // im Blick-Rahmen (vorn = −z)
+          d.sonnenRichtung = [Math.cos(d.sonne.el) * Math.sin(d.sonneLokal), Math.sin(d.sonne.el), -Math.cos(d.sonne.el) * Math.cos(d.sonneLokal)];
+          d.sonnenFarbe = sonnenFarbe(p, d.sonne.el);
+          d.tagLaenge = tagesLaenge(p.breite, p.tag);
+          d.betaMie = Math.max(3.912 / (p.sichtweite * 1000) - BETA_R[1], 1e-7);
+          d.dichteM2 = p.baumDichte / 10000;
+          d.gsiTab = []; for (let z = 0; z <= 4500; z += 100) d.gsiTab.push(gsi21(p, p.tag, z));
+          d.g21An = (z) => { const f = klemm(z / 100, 0, d.gsiTab.length - 1.001), i = Math.floor(f); return d.gsiTab[i] + (d.gsiTab[i + 1] - d.gsiTab[i]) * (f - i); };
+          // Gelände: eine Funktion des Orts (Blick-Rahmen: Kamera im Ursprung, vorn = −z, x = rechts)
+          const S = p.saat;
+          d.hoehe = (x, z, s) => {
+            const u = -z, r = Math.sqrt(x * x + z * z);
+            let h = p.hoeheKamera + 2;
+            h -= 560 * glatt(40, 2600, u + 500 * fbm(x / 3000, z / 3000, 2, S + 1)); // Hang ins Tal
+            const A = 950 * glatt(2300, 7500, u);
+            h += A * (-0.12 + 1.15 * grat(x / 5600 + 3.1, z / 5600, oktaven(5600, s, 7), S + 2));
+            // linkes Massiv (steil, Fels): Glazial-Kar-Wand
+            const ml = Math.hypot((x + 1250) / 1.0, (u - 1250) / 1.25);
+            h += Math.max(0, 1 - ml / 1450) ** 1.25 * (980 + 420 * grat(x / 900, z / 900, oktaven(900, s, 6), S + 7));
+            // Pyramide in der Mitte (Tal-Vulkanrest)
+            const mp = Math.hypot(x - 700, u - 8200);
+            h += Math.max(0, 1 - mp / 2600) ** 1.4 * (820 + 260 * grat(x / 700, z / 700, oktaven(700, s, 5), S + 9));
+            // rechter Grat mit Firnfeldern
+            const ab = (x - 4600 - 0.22 * (u - 2500)) / 1700;
+            h += Math.exp(-ab * ab) * glatt(1200, 4200, u) * (650 + 700 * grat(x / 1300, z / 1300, oktaven(1300, s, 6), S + 11));
+            // Feinform
+            h += 150 * glatt(200, 1800, r) * fbmErosion(x / 1100, z / 1100, oktaven(1100, s, 7), S + 3);
+            h += 10 * fbmErosion(x / 80, z / 80, oktaven(80, s, 4), S + 4);
+            h += 0.8 * fbm(x / 7, z / 7, oktaven(7, s, 3), S + 5);
+            h += 8 * Math.exp(-((r / 30) ** 2)) - 150 * glatt(6, 380, u) * glatt(-40, 30, u); // Aussichts-Kanzel: steiler Abbruch vor der Kamera
+            // Erdkruemmung mit Refraktion k = 0,13
+            return h - ((r * r) / (2 * 6371000)) * (1 - 0.13);
+          };
+          // Ort -> Boden-Gesetze (Ausaperung, Saison, Wald, Fels) aus Höhe und Normale
+          d.ortAus = (x, z, h, nx, ny, nz) => {
+            const neig = Math.acos(klemm(ny, -1, 1)); // rad
+            const expo = Math.atan2(nx, -nz) + p.blickAz * RAD; // Fall-Richtung, Welt-Azimut
+            const sn = d.schneeAn(h);
+            // Strahlung: Suedhang apert frueher (≈ 25 d je sin(Neigung)), Mulden/Waechten streuen ±10 d
+            const drift = 10 * fbm(x / 60 + 7, z / 60, 3, S + 21) + 6 * fbm(x / 13, z / 13, 2, S + 22);
+            const aus = sn[0] - 34 * Math.sin(neig) * Math.cos(expo - Math.PI) + drift;
+            const ein = sn[1] + 10 * Math.sin(neig) * Math.cos(expo - Math.PI) - drift * 0.3;
+            const saison = ein - aus;
+            const fels = Math.max(glatt(33 * RAD, 46 * RAD, neig), glatt(2350, 2600, h) * glatt(18 * RAD, 30 * RAD, neig));
+            const offen = 1 - glatt(p.saisonMin + 8, p.saisonVoll + 45, saison); // Parklandschaft: Baum-Inseln in Wiesen
+            const flecken = fbm(x / 140 + 3, z / 140, 4, S + 23) * 0.5 + 0.5 + 0.18 * fbm(x / 22, z / 22, 2, S + 24);
+            // Lawinenbahnen: Rinnen in der Falllinie auf 28–40° Hängen (Anrissgebiet 30–45°, McClung & Schaerer 2006), baumfrei, Erlen/Kraut
+            const hl = Math.hypot(nx, nz) || 1, fx = nx / hl, fz = nz / hl, quer = x * fz - z * fx, laengs = x * fx + z * fz;
+            const lawine = glatt(26 * RAD, 33 * RAD, neig) * glatt(0.1, 0.32, fbm(quer / 55 + 11, laengs / 700, 3, S + 25));
+            // Nassgallen: flache Talböden und Mulden tragen Seggen-Sumpf statt Wald (Staunässe)
+            const sumpf = glatt(5 * RAD, 1.5 * RAD, neig) * glatt(-0.05, 0.25, fbm(x / 420 + 5, z / 420, 3, S + 27));
+            const wald = (1 - sumpf) * (1 - lawine) * (1 - fels) * glatt(p.saisonMin, p.saisonMin + 18, saison) * glatt(offen * 0.62 - 0.04, offen * 0.62 + 0.16, flecken) * (1 - glatt(36 * RAD, 44 * RAD, neig));
+            return { aus, ein, saison, fels, wald, lawine, neig, expo, z: h };
+          };
+          d.ortInfo = (x, z, s) => {
+            const h = d.hoehe(x, z, s), hx = d.hoehe(x + s, z, s), hz = d.hoehe(x, z + s, s);
+            let nx = -(hx - h), ny = s, nz = -(hz - h); const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+            return Object.assign(d.ortAus(x, z, h, nx, ny, nz), { h, nx, ny, nz });
+          };
+          return d;
+        }
+
+        // ---------- Gestalt: Baum (Quirle -> Aeste -> Nadelbueschel), drei Naehen ----------
+        function baum(artName, lod, saat) {
+          const A = BAUMARTEN[artName], R = zufall(saat), P = [], N = [], AO = [], T = [], I = [];
+          const add = (x, y, z, nx, ny, nz, ao, tr) => { P.push(x, y, z); const l = Math.hypot(nx, ny, nz) || 1; N.push(nx / l, ny / l, nz / l); AO.push(ao); T.push(tr); return P.length / 3 - 1; };
+          const kronR = (y) => { const yr = klemm((y - A.basis) / (1 - A.basis)); return A.rMax * Math.pow(1 - yr, A.form) * (0.35 + 0.65 * Math.pow(Math.min(1, yr * 6 + 0.15), 0.5)); };
+          const achse = (y) => (y > 0.9 ? A.nicken * ((y - 0.9) / 0.1) ** 2 : 0);
+          if (lod === 0) {
+            // Stamm: 7 Seiten, verjüngt (Rinde)
+            const S = 7, Ringe = 10, r0 = 0.013;
+            for (let i = 0; i <= Ringe; i++) { const y = (i / Ringe) * 0.97, r = r0 * (1 - y) ** 1.1 + 0.0008; for (let k = 0; k < S; k++) { const a = (k / S) * Math.PI * 2; add(achse(y) + Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), 0, Math.sin(a), 0.25, -1); } }
+            for (let i = 0; i < Ringe; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + ((k + 1) % S); I.push(a, a + S, b, b, a + S, b + S); }
+            // Quirle und Äste mit Nadelbüscheln (verformte Oktaeder)
+            for (let q = 0; q < A.quirle; q++) {
+              const yq = A.basis + (1 - A.basis) * Math.pow((q + R() * 0.5) / A.quirle, 0.9), yr = (yq - A.basis) / (1 - A.basis);
+              const Rq = kronR(yq);
+              const nA = A.aeste + (R() < 0.5 ? 1 : 0) - (yr > 0.85 ? 2 : 0);
+              for (let a = 0; a < nA; a++) {
+                const phi = q * 2.4 + (a / nA) * Math.PI * 2 + (R() - 0.5) * 0.7;
+                const L = Rq * (0.75 + 0.45 * R()), ca = Math.cos(phi), sa = Math.sin(phi);
+                const wink = (A.winkel + (R() - 0.5) * 10) * RAD;
+                const bus = 10 + (L > 0.06 ? 5 : 0);
+                for (let b = 0; b < bus; b++) {
+                  const s = 0.18 + (0.82 * (b + 0.5)) / bus + (R() - 0.5) * 0.06;
+                  const seite = (b % 2 ? 1 : -1) * 0.18 * L * (1 - s) * R();
+                  const cx = achse(yq) + ca * L * s - sa * seite, cz = sa * L * s + ca * seite;
+                  const cy = yq + L * (Math.sin(wink) * s - A.haengen * s * s * 0.6) - (R() * 0.01);
+                  const g = (0.45 + 0.55 * (1 - s * 0.55)) * (0.009 + Rq * 0.14) * (0.75 + 0.5 * R());
+                  // Kronen-Normale (vom Stamm nach außen + oben) mischt mit der Büschel-Normale -> weiche Krone
+                  const tiefe = klemm(Math.hypot(cx, cz) / Math.max(Rq, 1e-3));
+                  const ao = (0.18 + 0.82 * Math.pow(tiefe, 0.85)) * (0.55 + 0.45 * Math.min(1, yr * 1.3 + 0.2));
+                  const cnx = ca, cny = 0.45 + yr * 0.4, cnz = sa;
+                  const ax = [ca * g * 1.25, 0, sa * g * 1.25], ay = [0, g * 0.42, 0], az = [-sa * g, 0, ca * g];
+                  const tr = s > 0.78 || yr > 0.9 ? 1 : 0;
+                  const ecke = (v, k) => { const j = 0.75 + 0.5 * R(); return [cx + v[0] * k * j, cy + v[1] * k * j, cz + v[2] * k * j]; };
+                  const pts = [ecke(ax, 1), ecke(ax, -1), ecke(ay, 1), ecke(ay, -1), ecke(az, 1), ecke(az, -1)];
+                  const idx = pts.map((v) => { const ox = v[0] - cx, oy = v[1] - cy, oz = v[2] - cz, lo = Math.hypot(ox, oy, oz) || 1; return add(v[0], v[1], v[2], 0.3 * ox / lo + 0.7 * cnx, 0.3 * oy / lo + 0.7 * cny, 0.3 * oz / lo + 0.7 * cnz, ao * (0.85 + 0.3 * R()), tr); });
+                  const [px, mx, py, my, pz, mz] = idx;
+                  I.push(px, py, pz, pz, py, mx, mx, py, mz, mz, py, px, px, pz, my, pz, mx, my, mx, mz, my, mz, px, my);
+                }
+              }
+            }
+          } else {
+            // Ferne: gezackte Stern-Etagen (lod 1) oder Spitz-Etagen (lod 2): dieselbe Krone als Fläche
+            const etagen = lod === 1 ? 7 : 2, zacken = lod === 1 ? 7 : 4;
+            const fuss = add(0, 0, 0, 0, -1, 0, 0.2, 0);
+            const stammTop = add(0, A.basis + 0.04, 0, 0, -1, 0, 0.2, 0);
+            for (let e = 0; e < etagen; e++) {
+              const y0 = A.basis + ((1 - A.basis) * e) / etagen, y1 = A.basis + ((1 - A.basis) * (e + (lod === 1 ? 1.55 : 1.45))) / etagen;
+              const yr = e / etagen, Rb = kronR(y0 + 0.01) * (lod === 1 ? 1.05 : 0.95);
+              const spitze = add(achse(Math.min(y1, 1)), Math.min(y1, 1), 0, 0, 1, 0, 0.9, e === etagen - 1 ? 1 : 0);
+              const ring = [];
+              for (let k = 0; k < zacken * 2; k++) {
+                const a = (k / (zacken * 2)) * Math.PI * 2 + e * 1.3 + R() * 0.2, lang = k % 2 === 0;
+                const r = Rb * (lang ? 0.9 + 0.25 * R() : 0.45 + 0.1 * R());
+                const yy = y0 - (lang ? A.haengen * 0.04 + 0.01 : -0.012);
+                ring.push(add(Math.cos(a) * r, yy, Math.sin(a) * r, Math.cos(a), 0.55 + yr * 0.3, Math.sin(a), lang ? 0.75 : 0.35, 0));
+              }
+              const unten = add(0, y0 + 0.015, 0, 0, -1, 0, 0.15, 0);
+              for (let k = 0; k < ring.length; k++) { const a = ring[k], b = ring[(k + 1) % ring.length]; I.push(spitze, b, a); if (lod === 1) I.push(unten, a, b); }
+            }
+            I.push(fuss, stammTop, fuss);
+          }
+          return { pos: new Float32Array(P), nor: new Float32Array(N), ao: new Float32Array(AO), trieb: new Float32Array(T), idx: new Uint32Array(I) };
+        }
+        // Dürrling (abgestorbener Baum): silberner Stamm mit Aststummeln — Lawinen, Feuer 1890er (Franklin et al. 1971)
+        function duerrling(saat) {
+          const R = zufall(saat), P = [], N = [], AO = [], T = [], I = [];
+          const add = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); AO.push(0.8); T.push(-1); return P.length / 3 - 1; };
+          const prisma = (x0, y0, z0, x1, y1, z1, r0, r1) => { const S = 5, b = P.length / 3, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dy, dz); let ux = -dz, uy = 0, uz = dx; if (Math.hypot(ux, uz) < 1e-6) { ux = 1; uz = 0; } const lu = Math.hypot(ux, uy, uz); ux /= lu; uz /= lu; const vx = (dy * uz - dz * uy) / l, vy = (dz * ux - dx * uz) / l, vz = (dx * uy - dy * ux) / l; for (let e = 0; e < 2; e++) for (let k = 0; k < S; k++) { const a = (k / S) * 6.283, c = Math.cos(a), s = Math.sin(a), r = e ? r1 : r0; const nx = ux * c + vx * s, ny = uy * c + vy * s, nz = uz * c + vz * s; add((e ? x1 : x0) + nx * r, (e ? y1 : y0) + ny * r, (e ? z1 : z0) + nz * r, nx, ny, nz); } for (let k = 0; k < S; k++) { const a = b + k, c = b + ((k + 1) % S); I.push(a, a + S, c, c, a + S, c + S); } };
+          prisma(0, 0, 0, 0.004, 0.97, 0.003, 0.014, 0.001);
+          for (let k = 0; k < 26; k++) { const y = 0.15 + 0.8 * R(), a = R() * 6.283, l = (0.02 + 0.06 * R()) * (1 - y); prisma(0, y, 0, Math.cos(a) * l, y - l * 0.3, Math.sin(a) * l, 0.003 * (1 - y) + 0.0008, 0.0004); }
+          return { pos: new Float32Array(P), nor: new Float32Array(N), ao: new Float32Array(AO), trieb: new Float32Array(T), idx: new Uint32Array(I) };
+        }
+        // Maitrieb der Nadelbäume: hellgrüne Spitzen ab ≈ 2 Wochen nach Ausaperung, dunkeln bis zum Herbst nach
+        function neuTrieb(tag, aus) { const s = tag - aus; return glatt(8, 24, s) * (1 - glatt(40, 95, s)); }
+        // ---------- Gestalt: Heidelbeer-Strauch (Vaccinium membranaceum), Blätter als echte Flächen ----------
+        function strauch(saat) {
+          const R = zufall(saat), P = [], N = [], AO = [], Z = [], I = [];
+          const add = (x, y, z, nx, ny, nz, ao, zf) => { P.push(x, y, z); const l = Math.hypot(nx, ny, nz) || 1; N.push(nx / l, ny / l, nz / l); AO.push(ao); Z.push(zf); return P.length / 3 - 1; };
+          const triebe = 9;
+          for (let t = 0; t < triebe; t++) {
+            const a = (t / triebe) * Math.PI * 2 + R(), neig = 0.25 + R() * 0.55, len = 0.65 + R() * 0.45;
+            const dx = Math.cos(a) * Math.sin(neig), dy = Math.cos(neig), dz = Math.sin(a) * Math.sin(neig);
+            const blaetter = 16;
+            for (let b = 0; b < blaetter; b++) {
+              const s = 0.25 + (0.75 * b) / blaetter, px = dx * len * s, py = dy * len * s, pz = dz * len * s;
+              const ba = a + (b % 2 ? 1.9 : -1.9) + (R() - 0.5), bl = 0.07 + 0.03 * R(), bw = bl * 0.42;
+              const ux = Math.cos(ba), uz = Math.sin(ba), uy = 0.15 + R() * 0.25; // Blatt-Achse
+              const tx = -uz, tz = ux; // quer
+              const ny = 1, ao = 0.4 + 0.6 * s, zf = R();
+              const nx = dx * 0.6, nz = dz * 0.6;
+              const v0 = add(px, py, pz, nx, ny, nz, ao * 0.8, zf);
+              const v1 = add(px + ux * bl * 0.5 + tx * bw, py + uy * bl * 0.5 + 0.01, pz + uz * bl * 0.5 + tz * bw, nx, ny, nz, ao, zf);
+              const v2 = add(px + ux * bl, py + uy * bl - 0.012, pz + uz * bl, nx, ny, nz, ao, zf);
+              const v3 = add(px + ux * bl * 0.5 - tx * bw, py + uy * bl * 0.5 + 0.01, pz + uz * bl * 0.5 - tz * bw, nx, ny, nz, ao, zf);
+              I.push(v0, v1, v2, v0, v2, v3);
+            }
+          }
+          return { pos: new Float32Array(P), nor: new Float32Array(N), ao: new Float32Array(AO), zuf: new Float32Array(Z), idx: new Uint32Array(I) };
+        }
+        // ---------- Gestalt: Fels-Block (verformtes Ikosaeder, Andesit) ----------
+        function block(saat, stufen = 2) {
+          const R = zufall(saat), t = (1 + Math.sqrt(5)) / 2;
+          let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => { const l = Math.hypot(...v); return v.map((c) => c / l); });
+          let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+          for (let s = 0; s < stufen; s++) { const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (mid.has(k)) return mid.get(k); const v = V[a].map((c, i) => (c + V[b][i]) / 2), l = Math.hypot(...v); V.push(v.map((c) => c / l)); mid.set(k, V.length - 1); return V.length - 1; }; const G = []; for (const [a, b, c] of F) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); G.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } F = G; }
+          const sx = 0.8 + R() * 0.6, sy = 0.45 + R() * 0.3, sz = 0.7 + R() * 0.6, sd = Math.floor(R() * 1e6);
+          // Kluft-Flächen: einige Ebenen schneiden den Block (Zerfall entlang Klüften)
+          const ebenen = []; for (let k = 0; k < 5; k++) { const a = R() * 6.28, b = (R() - 0.3) * 1.2; ebenen.push([Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b), 0.55 + R() * 0.3]); }
+          const P = [];
+          for (const v of V) {
+            let r = 1 + 0.18 * fbm(v[0] * 2 + 5, v[2] * 2 + v[1] * 1.7, 4, sd);
+            let x = v[0] * r * sx, y = v[1] * r * sy, z = v[2] * r * sz;
+            for (const e of ebenen) { const d = x * e[0] + y * e[1] + z * e[2] - e[3]; if (d > 0) { x -= e[0] * d * 0.85; y -= e[1] * d * 0.85; z -= e[2] * d * 0.85; } }
+            P.push(x, y, z);
+          }
+          const I = F.flat();
+          return { pos: new Float32Array(P), idx: new Uint32Array(I) };
+        }
+
+        // ---------- build: die Gestalt der Szene in Schichten (Gerüst -> Haut) ----------
+        function build(p, naehe = 1) {
+          const d = derive(p), R = zufall(p.saat * 7 + 1), out = { d, schichten: {} };
+          // Schicht 1: Gelände — Polar-Gitter um die Kamera; Ringabstand wächst mit r (Dreiecke folgen den Pixeln)
+          const keil = 64 * RAD, NT = Math.round(1150 * Math.sqrt(naehe)), NR = Math.round(860 * Math.sqrt(naehe)), r0 = 0.6, r1 = 70000;
+          const nv = NT * NR, pos = new Float32Array(nv * 3), wald = new Float32Array(nv), fels = new Float32Array(nv), aus = new Float32Array(nv), ein = new Float32Array(nv), nor = new Float32Array(nv * 3);
+          const dT = (2 * keil) / (NT - 1);
+          for (let i = 0; i < NR; i++) {
+            const r = r0 * Math.pow(r1 / r0, i / (NR - 1)), s = Math.max(r * dT, 0.02);
+            for (let j = 0; j < NT; j++) { const th = -keil + j * dT, x = r * Math.sin(th), z = -r * Math.cos(th), k = i * NT + j; pos[k * 3] = x; pos[k * 3 + 1] = d.hoehe(x, z, s); pos[k * 3 + 2] = z; }
+          }
+          for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) {
+            const k = i * NT + j, a = i * NT + Math.max(j - 1, 0), b = i * NT + Math.min(j + 1, NT - 1), c = Math.max(i - 1, 0) * NT + j, e = Math.min(i + 1, NR - 1) * NT + j;
+            const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2];
+            const vx = pos[e * 3] - pos[c * 3], vy = pos[e * 3 + 1] - pos[c * 3 + 1], vz = pos[e * 3 + 2] - pos[c * 3 + 2];
+            let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; } const l = Math.hypot(nx, ny, nz) || 1;
+            nor[k * 3] = nx / l; nor[k * 3 + 1] = ny / l; nor[k * 3 + 2] = nz / l;
+            const o = d.ortAus(pos[k * 3], pos[k * 3 + 2], pos[k * 3 + 1], nx / l, ny / l, nz / l);
+            wald[k] = o.wald; fels[k] = o.fels; aus[k] = o.aus; ein[k] = o.ein;
+          }
+          const idx = new Uint32Array((NR - 1) * (NT - 1) * 6); let q = 0;
+          for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NT - 1; j++) { const a = i * NT + j, b = a + 1, c = a + NT, e = c + 1; idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = e; idx[q++] = c; }
+          out.schichten.gelaende = { pos, nor, wald, fels, aus, ein, idx, NT, NR };
+          // Schicht 2: Bäume — eine Dichte je Fläche (Bäume/ha), Wahrscheinlichkeit = Waldgesetz am Ort; Nähe wählt die Gestalt
+          const bereich = [[0, 115, 64], [115, 800, 40], [800, 3800, 35]];
+          const baeume = { tanne: [[], [], []], hemlock: [[], [], []], snag: [] };
+          const zelle = Math.sqrt(1 / d.dichteM2);
+          for (let lod = 0; lod < 3; lod++) {
+            const [ra, rb, kw] = bereich[lod], halb = kw * RAD;
+            // Raster in Polar-Streifen, Zellgröße = mittlerer Baumabstand
+            for (let r = ra + zelle * 0.5; r < rb; r += zelle) {
+              const n = Math.ceil((2 * halb * r) / zelle);
+              for (let k = 0; k < n; k++) {
+                const th = -halb + ((k + R()) / n) * 2 * halb, rr = r + (R() - 0.5) * zelle;
+                if (rr < 6) continue;
+                const x = rr * Math.sin(th), z = -rr * Math.cos(th);
+                const o = d.ortInfo(x, z, Math.max(1, rr * 0.004));
+                if (R() > o.wald * (1 - glatt(0.85, 1.0, R()) * 0)) continue;
+                const saisonF = glatt(p.saisonMin - 5, p.saisonVoll + 40, o.saison); // Wuchs schrumpft zur Baumgrenze
+                const bestand = 0.6 + 0.55 * glatt(-0.35, 0.35, fbm(x / 380, z / 380, 3, p.saat + 61)); // Bestandesalter-Flecken (Feuer, Lawine, Sturm)
+                const H = p.baumHoehe * bestand * (0.3 + 0.75 * Math.pow(R(), 0.6)) * (0.35 + 0.65 * saisonF);
+                const hemP = klemm(p.anteilHemlock + (o.aus - d.ausStation) / 90); // Hemlock liebt späten Schnee, Tanne den trockeneren Hang
+                const art = R() < hemP ? 'hemlock' : 'tanne';
+                const breit = 0.85 + 0.35 * R(), rot = R() * 6.283, neig = (R() - 0.5) * 0.04;
+                const ton = [0.85 + 0.3 * R(), 0.85 + 0.3 * R(), 0.85 + 0.35 * R()];
+                const eintrag = [x, o.h - 0.15, z, H, breit, rot, neig, ton[0], ton[1], ton[2], o.aus];
+                if (R() < 0.03 && lod < 2) baeume.snag.push([x, o.h - 0.1, z, H * 0.8, 1, rot, neig * 3, 1, 1, 1, o.aus, lod]);
+                else baeume[art][lod].push(eintrag);
+              }
+            }
+          }
+          out.schichten.baeume = baeume;
+          out.schichten.baumGestalt = {};
+          for (const art of ['tanne', 'hemlock']) out.schichten.baumGestalt[art] = [0, 1, 2].map((lod) => baum(art, lod, p.saat * 31 + lod + (art === 'hemlock' ? 99 : 0)));
+          // Schicht 3: Sträucher, Blöcke, Halme, Blumen — nur im nahen Keil (fern trägt sie die Boden-Haut)
+          out.schichten.strauchGestalt = strauch(p.saat * 5 + 3);
+          const straeucher = [], bloecke = [], RS = zufall(p.saat * 13 + 5);
+          for (let r = 3; r < 220; r += 1.6) {
+            const halb = (r < 60 ? 58 : 40) * RAD, n = Math.ceil((2 * halb * r) / 1.6);
+            for (let k = 0; k < n; k++) {
+              const th = -halb + ((k + RS()) / n) * 2 * halb, x = r * Math.sin(th), z = -r * Math.cos(th);
+              const o = d.ortInfo(x, z, 0.5);
+              const strauchP = (1 - o.fels) * glatt(0.05, 0.4, o.wald + 0.25 * fbm(x / 9, z / 9, 2, p.saat + 41)) * 0.55 * (1 - glatt(0.75, 1, o.wald));
+              if (RS() < strauchP * naehe) straeucher.push([x, o.h - 0.05, z, 0.5 + RS() * 0.7, RS() * 6.28, o.aus, RS(), o.z, o.ein]);
+              const blockP = (0.02 + 0.5 * o.fels) * glatt(0.2, 0.7, fbm(x / 25, z / 25, 3, p.saat + 43) + 0.5);
+              if (RS() < blockP * 0.35) bloecke.push([x, o.h, z, 0.25 + 1.6 * Math.pow(RS(), 3), RS() * 6.28, Math.floor(RS() * 4)]);
+            }
+          }
+          out.schichten.straeucher = straeucher; out.schichten.bloecke = bloecke;
+          out.schichten.blockGestalt = [0, 1, 2, 3].map((i) => block(p.saat * 17 + i));
+          out.schichten.wiese = wiese(p, d, naehe);
+          return out;
+        }
+        // Wiese: Halme + Blumen nahe der Kamera (eine Geometrie je Schicht; Form hängt vom Tag ab: Knospe, Blüte, Frucht)
+        function wiese(p, d, naehe) {
+          const R = zufall(p.saat * 19 + 7), halme = [], orte = [];
+          const rMax = 42, halb = 40 * RAD;
+          const dichte = p.graserDichte * naehe;
+          // Halm-Orte: Wiese, wo kein Wald und kein Fels; Dichte fällt jenseits 18 m (dort trägt die Boden-Haut)
+          for (let r = 0.8; r < rMax; r += 0.5) {
+            const n = Math.ceil((2 * halb * r) / 0.5);
+            for (let k = 0; k < n; k++) {
+              const th = -halb + ((k + R()) / n) * 2 * halb, x0 = r * Math.sin(th), z0 = -r * Math.cos(th);
+              const o = d.ortInfo(x0, z0, 0.25);
+              const wiesenAnteil = (1 - o.fels) * (1 - glatt(0.3, 0.8, o.wald));
+              const m = dichte * 0.25 * wiesenAnteil * (1 - glatt(18, rMax, r) * 0.7);
+              let cnt = Math.floor(m) + (R() < m - Math.floor(m) ? 1 : 0);
+              orte.push([x0, z0, o]);
+              for (let c = 0; c < cnt; c++) { const x = x0 + (R() - 0.5) * 0.5, z = z0 + (R() - 0.5) * 0.5; halme.push([x, d.hoehe(x, z, 0.1), z, R(), o]); }
+            }
+          }
+          return { halme, orte };
+        }
+        function halmGeometrie(p, d, halme, tag) {
+          const n = halme.length, P = new Float32Array(n * 15), C = new Float32Array(n * 15), N = new Float32Array(n * 15), I = new Uint32Array(n * 9);
+          const R = zufall(p.saat * 23);
+          for (let b = 0; b < n; b++) {
+            const [x, y, z, v, o] = halme[b];
+            const ph = phaenologie(p, tag, { z: o.z, aus: o.aus, ein: o.ein, g21: d.g21An(o.z) }, d);
+            const lang = (0.07 + 0.25 * Math.pow(R(), 1.4)) * (0.25 + 0.75 * Math.max(ph.gruen, ph.welk)) * (1 - ph.schnee * 0.9);
+            const a = R() * 6.283, w = 0.003 + 0.003 * R(), lean = 0.15 + 0.45 * R() + ph.welk * 0.3, la = R() * 6.283;
+            const tx = Math.cos(a) * w, tz = Math.sin(a) * w, bx = Math.cos(la) * lean * lang, bz = Math.sin(la) * lean * lang;
+            const pts = [[x - tx, y, z - tz], [x + tx, y, z + tz], [x - tx * 0.7 + bx * 0.35, y + lang * 0.55, z - tz * 0.7 + bz * 0.35], [x + tx * 0.7 + bx * 0.35, y + lang * 0.55, z + tz * 0.7 + bz * 0.35], [x + bx, y + lang * (1 - lean * 0.35), z + bz]];
+            const f = halmFarbe(ph, v);
+            for (let k = 0; k < 5; k++) { const o3 = (b * 5 + k) * 3, hell = 0.55 + 0.45 * (k / 4); P.set(pts[k], o3); C[o3] = f[0] * hell; C[o3 + 1] = f[1] * hell; C[o3 + 2] = f[2] * hell; N[o3] = -Math.sin(a) * 0.4 + bx * 0.5; N[o3 + 1] = 0.85; N[o3 + 2] = Math.cos(a) * 0.4 + bz * 0.5; }
+            const o5 = b * 5; I.set([o5, o5 + 1, o5 + 2, o5 + 2, o5 + 1, o5 + 3, o5 + 2, o5 + 3, o5 + 4], b * 9);
+          }
+          return { pos: P, farbe: C, nor: N, idx: I };
+        }
+        function blumenGeometrie(p, d, orte, tag) {
+          const R = zufall(p.saat * 29 + 3), P = [], C = [], N = [], I = [];
+          const add = (x, y, z, c, nx, ny, nz) => { P.push(x, y, z); C.push(c[0], c[1], c[2]); const l = Math.hypot(nx, ny, nz) || 1; N.push(nx / l, ny / l, nz / l); return P.length / 3 - 1; };
+          const stiel = (x, y, z, h, c) => { const a = add(x - 0.002, y, z, c, 0, 1, 1), b = add(x + 0.002, y, z, c, 0, 1, 1), e = add(x, y + h, z, c, 0, 1, 1); I.push(a, b, e); };
+          const knopf = (x, y, z, r, c, hell) => { // kleiner Doppelkegel (Blüte/Knospe)
+            const t = add(x, y + r, z, c.map((v) => v * hell), 0, 1, 0), u = add(x, y - r * 0.8, z, c.map((v) => v * 0.6), 0, -1, 0), ring = [];
+            for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283 + R(); ring.push(add(x + Math.cos(a) * r, y, z + Math.sin(a) * r, c, Math.cos(a), 0.3, Math.sin(a))); }
+            for (let k = 0; k < 5; k++) I.push(t, ring[(k + 1) % 5], ring[k], u, ring[k], ring[(k + 1) % 5]);
+          };
+          const gruen = [0.05, 0.1, 0.03], frucht = [0.16, 0.12, 0.06];
+          for (const [x0, z0, o] of orte) {
+            const ph = phaenologie(p, tag, { z: o.z, aus: o.aus, ein: o.ein, g21: d.g21An(o.z) }, d);
+            if (ph.schnee > 0.5 || o.fels > 0.5 || o.wald > 0.6) continue;
+            for (let ai = 0; ai < BLUMEN.length; ai++) {
+              const art = BLUMEN[ai], bl = bluete(art, ph.seit);
+              const flecken = glatt(-0.1, 0.45, fbm(x0 / 6 + ai * 7, z0 / 6, 3, p.saat + 50 + ai)); // Blumen wachsen in Herden (klonal)
+              const m = art.dichte * 0.25 * flecken * (bl.offen > 0.03 || bl.stufe > 0.5 ? 1 : 0) * (1 - ph.welk * 0.6);
+              if (R() > m) continue;
+              const x = x0 + (R() - 0.5) * 0.5, z = z0 + (R() - 0.5) * 0.5, y = d.hoehe(x, z, 0.1);
+              const h = art.hoehe * (0.6 + 0.6 * R()) * (0.4 + 0.6 * glatt(0, 0.5, bl.stufe));
+              stiel(x, y, z, h, gruen);
+              const farbe = bl.stufe < 0.45 ? gruen.map((g, i) => g + (art.farbe[i] - g) * bl.offen * 0.6) : bl.stufe > 0.62 ? frucht.map((g, i) => g + (art.farbe[i] - g) * bl.offen) : art.farbe;
+              const offen = 0.3 + 0.7 * bl.offen;
+              if (ai === 2) for (let k = 0; k < 14; k++) knopf(x, y + h * (0.55 + 0.45 * (k / 14)), z, 0.016 * offen * (1 - k / 22), farbe.map((c) => c * (k > 10 ? 0.75 : 1)), 1.4); // Lupine: Traube
+              else if (ai === 3) for (let k = 0; k < 7; k++) knopf(x + (R() - 0.5) * 0.02, y + h * (0.8 + 0.2 * (k / 7)), z + (R() - 0.5) * 0.02, 0.012 * offen, farbe, 1.2); // Pinselkraut: Hochblätter
+              else if (ai === 1) for (let k = 0; k < 5; k++) knopf(x, y + h - k * 0.008, z, 0.011 * offen, farbe, 1.1); // Knöterich: Walze
+              else { // Lilie/Berufkraut: Kranz aus Blütenblättern um gelbe Mitte
+                const n = ai === 0 ? 6 : 14, rr = (ai === 0 ? 0.028 : 0.02) * offen, mitte = add(x, y + h, z, [0.6, 0.45, 0.04], 0, 1, 0);
+                for (let k = 0; k < n; k++) { const a = (k / n) * 6.283, a2 = a + 3.14 / n; const s1 = add(x + Math.cos(a) * rr, y + h - (ai === 0 ? rr * 0.6 : 0.002), z + Math.sin(a) * rr, farbe, Math.cos(a), 1, Math.sin(a)); const s2 = add(x + Math.cos(a2) * rr * 0.5, y + h, z + Math.sin(a2) * rr * 0.5, farbe, 0, 1, 0); I.push(mitte, s2, s1); }
+              }
+            }
+          }
+          return { pos: new Float32Array(P), farbe: new Float32Array(C), nor: new Float32Array(N), idx: new Uint32Array(I) };
+        }
+        // Haut des Bodens je Tag: Schneedecke und Grün je Ecke (aus Ausaperung/Einschneien des Orts)
+        function bodenTag(p, d, g, tag) {
+          const n = g.aus.length, schnee = new Float32Array(n), gruen = new Float32Array(n), welk = new Float32Array(n);
+          for (let k = 0; k < n; k++) {
+            const z = g.pos[k * 3 + 1], ph = phaenologie(p, tag, { z, aus: g.aus[k], ein: g.ein[k], g21: d.g21An(z) }, d);
+            schnee[k] = ph.schnee * (1 - g.fels[k] * 0.55); gruen[k] = ph.gruen; welk[k] = ph.welk;
+          }
+          return { schnee, gruen, welk };
+        }
+
+        // ---------- lehren: jedes Gesetz als Prüfung ----------
+        function lehren(p) {
+          const d = derive(p), L = [];
+          const pruef = (name, soll, toleranz, ist, quelle) => L.push({ name, soll, ist: Math.round(ist * 100) / 100, wahr: Math.abs(ist - soll) <= toleranz, quelle });
+          const st = schneeJahr(p, p.hoeheStation);
+          pruef('Spitzen-SWE Paradise [mm]', 1600, 500, st.spitze, 'NRCS SNOTEL 679 Paradise: Median ≈ 1,5–1,8 m');
+          pruef('Ausaperung Paradise [Tag]', 190, 15, st.aus, 'SNOTEL 679: Ausaperung Anfang–Mitte Juli');
+          pruef('Einschneien Paradise [Tag]', 305, 20, tagNorm(st.ein), 'Dauer-Schneedecke ab Ende Okt/Anfang Nov');
+          pruef('Jan-Mittel Paradise [°C]', -3.5, 1.5, temperatur(p, 15, p.hoeheStation), 'NOAA-Normalen 1991–2020');
+          pruef('Aug-Mittel Paradise [°C]', 11.6, 1.5, temperatur(p, 227, p.hoeheStation), 'NOAA-Normalen 1991–2020');
+          pruef('Tageslänge 21. Juni [h]', 15.9, 0.15, tagesLaenge(p.breite, 172), 'Astronomie 46,8° N inkl. Refraktion ≈ 15 h 54 min');
+          let baumgrenze = 0; for (let z = 1000; z < 3000; z += 10) { const s = d.schneeAn(z); if (s[1] - s[0] < p.saisonMin) { baumgrenze = z; break; } }
+          pruef('Baumgrenze [m]', 2000, 120, baumgrenze, 'Franklin & Dyrness 1973: Parklandschaft Rainier bis ≈ 2 000 m');
+          let spitzeLupine = 0, best = 0; const lu = BLUMEN[2];
+          for (let t = 150; t < 300; t++) { const b = bluete(lu, t - st.aus).offen; if (b > best) { best = b; spitzeLupine = t; } }
+          pruef('Lupinen-Spitze Paradise [Tag]', 222, 12, spitzeLupine, 'Paradise-Wildblumen: Spitze Ende Juli–Mitte Aug (NPS, MeadoWatch)');
+          let rotTag = 0; for (let t = 220; t < 330; t++) { const ph = phaenologie(p, t, { z: p.hoeheStation, aus: st.aus, ein: st.ein }, d); if (ph.rot > 0.5) { rotTag = t; break; } }
+          pruef('Heidelbeer-Rot (50 %) [Tag]', 268, 12, rotTag, 'NPS Rainier: Herbstfarbe Heidelbeere Mitte Sept–Anfang Okt');
+          pruef('Erdkrümmung 40 km [m]', 109, 3, ((40000 * 40000) / (2 * 6371000)) * 0.87, 'Geodäsie: d²/2R·(1−k), k = 0,13');
+          pruef('Sichtweite aus β [km]', p.sichtweite, 0.5, 3.912 / (d.betaMie + BETA_R[1]) / 1000, 'Koschmieder 1924: V = 3,912/β');
+          const T = BAUMARTEN.tanne; pruef('Tanne Kronenbreite/Höhe', 0.22, 0.06, 2 * T.rMax * 0.95, 'A. lasiocarpa: schmale Spitzkrone, B/H ≈ 0,2–0,25');
+          return L;
+        }
+        return { PARAMETER, BLUMEN, BAUMARTEN, RAD, klemm, glatt, tagNorm, werte, zufall, hash2, _n, wertRauschen, fbm, fbmErosion, grat, oktaven, sonnenDeklination, tagesLaenge, sonnenStand, BETA_R, sonnenFarbe, temperatur, niederschlag, gsi, schneeJahr, waermeSumme, gsi21, phaenologie, bluete, blattFarbeBeere, halmFarbe, derive, baum, duerrling, neuTrieb, strauch, block, build, wiese, halmGeometrie, blumenGeometrie, bodenTag, lehren };
+    })();
+    // JAHRESLAUF-ENDE
     Object.assign(N, {
+        JAHRESLAUF,
         WIND_GESETZ,
         boeTempo,
         stammDurchmesser,
