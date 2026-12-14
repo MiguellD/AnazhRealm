@@ -2449,18 +2449,13 @@ class AnazhRealm_feld_dsl {
             naehe = E.naehe,
             t0 = performance.now();
         E.baut = t0;
+        E.glied = "das Modul " + E.buehne + " lädt"; // das Glied, in dem der Bau steht — der Nerv der Frist nennt es
         R.zug
-            .then((m) =>
-                Promise.resolve(
-                    m.bauer({
-                        kern: B,
-                        p: E.p,
-                        naehe,
-                        breite: globalThis.innerWidth,
-                        hoehe: globalThis.innerHeight,
-                    })
-                ).then((w) => ({ w, m }))
-            ) // prettier-ignore
+            .then((m) => {
+                if (nr === E.nr) E.glied = "der Bauer " + E.buehne + " baut";
+                const w = m.bauer({ kern: B, p: E.p, naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
+                return Promise.resolve(w).then((w) => ({ w, m }));
+            })
             .then(({ w, m }) => {
                 if (!g.parent || fassung !== this._seitenModul(E.buehne).fassung) return; // weggeräumt oder getauscht, bevor der Bauer kam
                 if (nr !== E.nr) return; // eine jüngere Nähe baut schon
@@ -2508,10 +2503,12 @@ class AnazhRealm_feld_dsl {
             const E = g.userData.entwurf;
             if (E.baut) {
                 const ms = performance.now() - E.baut;
-                if (!AnazhRealm.entwurfBauHaelt(ms) && !E.bruch) {
-                    E.bruch = true;
-                    this._bruchMelden(`ENTWURF ${E.name}: der Bau der Nähe ${Math.round(E.naehe)} px steht seit ${Math.round(ms)} ms > ${AnazhRealm.ENTWURF_BAU_MS} ms (Frist der Ankunft) — Täter stamm/feld-dsl.js _entwurfBauen`); // prettier-ignore
-                }
+                if (AnazhRealm.entwurfBauHaelt(ms)) continue;
+                // DIE FRIST IST EINE FRIST (A136; GTX 14.12.: ein Bau stand 197 254 ms, `_entwurfOffen` hielt die Ankunft und das
+                // Stehen der Welt für immer offen, `bild` an der Pose des Fotos kam nie): nach ENTWURF_BAU_MS meldet der Nerv das Glied,
+                // in dem der Bau steht, und die Nähe gilt als versucht — das Werk der vorigen Stufe bleibt, ein später Bauer zieht nie ein
+                if (!E.bruch) this._bruchMelden(`ENTWURF ${E.name}: der Bau der Nähe ${Math.round(E.naehe)} px steht seit ${Math.round(ms)} ms > ${AnazhRealm.ENTWURF_BAU_MS} ms (Frist der Ankunft), ${E.glied || "?"} — Täter stamm/feld-dsl.js _entwurfBauen`); // prettier-ignore
+                ((E.bruch = true), E.nr++, (E.baut = 0), (E.gebaut = E.naehe));
                 continue;
             }
             const jetzt = AnazhRealm.entwurfNaehe(E.L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight); // prettier-ignore
