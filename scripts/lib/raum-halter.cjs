@@ -517,7 +517,8 @@ function handZeile({ argv: roh, autor, baum } = {}, { heim = null, hier = null, 
     // Hand nur, wenn seine Tür der Linie folgt — aus ihrem Zustand gerechnet (brief.cjs heimFolgtHand), nie per Name; fällt es heraus,
     // nennt EINE Zeile den Grund und die gewählte Tür. Band: Kubernetes Node-Lifecycle (2024) — NotReady-Knoten erhalten den Taint
     // NoSchedule, kein neuer Pod geht dorthin; Soll Züge an einer Tür hinter der Linie 0. Ein --geraet ist die Wahl des Rufers.
-    const raus = heimName ? folgt(heimName) : null;
+    // (A134) ein Rücktausch geht immer an sein Heim: er löst dort den Halt der Folge (`zurueckImBaum`), die Umleitung nähme ihm den Baum
+    const raus = heimName && !argv.includes("--zurueck") ? folgt(heimName) : null;
     if (raus && !raus.geraet) return { fehler: `die Hand: ${raus.grund} — und keine andere Tür folgt der Linie; ${heimName} startet seine Folge, oder ruf mit --geraet <Gerät>` }; // prettier-ignore
     const name = ig > 0 ? argv[ig + 1] : raus ? raus.geraet : heimName;
     const umzug = raus ? `${raus.grund} — fällt aus der Wahl, gewählt ${raus.geraet}` : null;
@@ -1423,6 +1424,8 @@ async function handSelbsttest() {
         if (!/folgt der Linie nicht — und keine andere Tür folgt/.test(keine.fehler || "")) f.push(`die Hand ging ohne folgende Tür: ${JSON.stringify(keine).slice(0, 200)}`); // prettier-ignore
         const ger = z(["probe", "stamm/x.js", "--geraet", "OMEN"], { folgt: tot });
         if (ger.host !== "LAPTOP" || ger.umzug) f.push("--geraet des Rufers wurde umgeleitet");
+        const zr = z(["tausch", "stamm/x.js", "--zurueck"], { folgt: tot }); // (A134) der Rücktausch löst den Halt an seinem Heim
+        if (zr.fehler || zr.host !== "LAPTOP" || zr.umzug) f.push(`der Rücktausch wurde vom haltenden Heim umgeleitet: ${JSON.stringify(zr).slice(0, 200)}`); // prettier-ignore
     }
     for (const x of [["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
     // (A22b) ein Griff des Stands bleibt an diesem Gerät, reist nie und trägt keine Datei — auch ohne fernes Heim; (A22c) auch `studio`

@@ -179,6 +179,7 @@ async function folgeSchritt(von, w = {}) {
     const wip = baumDa ? { faelle: [], konflikt: [] } : folgeWip(folgeGit(root), root, ziel, autorVon);
     if (wip.konflikt.length) {
         const z = wip.konflikt.map((k) => `${k.d} (WIP ${k.autor || "ohne Autor"}, Linie ${k.linie.join("/")}: ${k.grund})`).join(", ");
+        o.haeltDateien = wip.konflikt.map((k) => k.d); // (A134) die Tür nennt den Halt mit Datei (/weltkopf → akt.folgeHaelt), nie „folgt“
         o.haelt = `Konflikt des WIP mit ${von} an ${z} — nichts angefasst, der Autor führt (git merge-file <datei> HEAD:<datei> ${von}:<datei>)`;
         for (const k of wip.konflikt)
             await nebenRuf(`r._bruchMelden(${JSON.stringify(`an ${k.autor || "den Autor des WIP"}: FOLGE HÄLT an ${k.d} — dein WIP und ${k.linie.join("/")} auf der Linie (${k.grund}); mische dreiseitig und speichere, die Folge zieht im nächsten Takt`)}); return 1;`).catch(() => null); // prettier-ignore

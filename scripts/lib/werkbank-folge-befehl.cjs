@@ -1305,7 +1305,7 @@ async function folgeBefehl() {
         });
         if (o !== undefined) wurf = null;
         // (A22b) die Welt trägt die Linie wieder ohne Schritt der Folge (der Halt fiel von Hand): ihr Streifen fällt im selben Takt
-        if (o === null && haeltSeit !== null) (haeltSeit = null), (gehalten = null), await G("der Streifen fällt (banner)", 10000, () => banner(null).catch(() => null), { ersatz: null }); // prettier-ignore
+        if (o === null && haeltSeit !== null) (haeltSeit = null), (gehalten = null), await G("der Streifen fällt (banner)", 10000, () => Promise.all([banner(null).catch(() => null), rufe("/weltkopf", { haelt: null }).catch(() => null)]), { ersatz: null }); // prettier-ignore
         if (o && o.sammelt) {
             if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`), urteilFehlt(() => urteilAblegen(o.koepfe, urteilAus(o))); // prettier-ignore
             gesammelt = o.ziel + o.sammelt;
@@ -1315,6 +1315,8 @@ async function folgeBefehl() {
                 console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
                 urteilFehlt(() => urteilAblegen(o.koepfe || [], urteilAus(o)));
                 await G("der Streifen des Halts (banner)", 10000, () => banner(folgeHaeltStreifen(o, von, haeltSeit)).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen des Halts erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)), { ersatz: null }); // prettier-ignore
+                // (A134) der Halt steht im Stand der Tür (`akt.folgeHaelt`): Brief, Wahl und Hand nennen ihn mit Datei, nie „folgt ja“
+                await G("der Halt im Stand der Tür (/weltkopf)", 10000, () => rufe("/weltkopf", { haelt: { datei: (o.haeltDateien || []).join(", ") || null, grund: String(o.haelt).slice(0, 240), seit: haeltSeit } }).catch(() => null), { ersatz: null }); // prettier-ignore
             }
             gehalten = o.ziel + o.haelt;
         } else if (o) {
@@ -1361,6 +1363,7 @@ async function folgeBefehl() {
             }
             // (A22b) der Streifen des Halts fällt mit dem ersten Zug danach, auch wenn dieser Schritt selbst keinen setzt
             const s = folgeStreifen(o) === undefined && haeltSeit !== null ? null : folgeStreifen(o);
+            if (haeltSeit !== null) await G("der Halt fällt im Stand der Tür (/weltkopf)", 10000, () => rufe("/weltkopf", { haelt: null }).catch(() => null), { ersatz: null }); // prettier-ignore
             haeltSeit = null;
             if (s !== undefined) await G("der Streifen der Landung (banner)", 10000, () => banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)), { ersatz: null }); // prettier-ignore
             try {
