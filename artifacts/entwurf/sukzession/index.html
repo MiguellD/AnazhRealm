@@ -126,6 +126,41 @@ function himmelsLicht(d, dir) { const e = Math.asin(Math.max(dir[1], 0)) / RAD, 
 // ---------- Die Zeit der Sukzession ----------
 function chapmanRichards(t, hMax, k, c) { return t <= 0 ? 0 : hMax * Math.pow(1 - Math.exp(-k * t), c); }
 
+// DAS GESETZ DER ZEIT SEIT DEM FEUER (t in Jahren) — EINE reine Funktion: die Bühne des Entwurfs (`derive`) und die Welt
+// (stamm `_sukzession`: Asche-Albedo und Deckung jeder verbrannten Zelle) lesen sie. Turner et al. 1997 / Romme 1982:
+// Kohle e^(−t/0,9), Horstgras-Austrieb 1 − e^(−(t/0,8)²) in 1–3 J., Snags Weibull(14 J., 2,2), Sämlinge ≤ 535 000/ha.
+function zeit(t, p = {}) {
+  const kh = p.kronenHoehe || 18, ser = p.serotinie || 0.65;
+  return {
+    kohleRest: Math.exp(-Math.max(0, t) / 0.9),             // Kohle/Asche verschwinden mit Regen und Wiederbewuchs
+    aufwuchs: t <= 0 ? 0 : 1 - Math.exp(-Math.pow(t / 0.8, 2)), // Horstgräser treiben aus der Basis wieder aus (1–3 J.)
+    stoppelRest: Math.exp(-Math.max(0, t) / 1.5),
+    stehend: Math.exp(-Math.pow(Math.max(0, t) / 14, 2.2)), // Weibull-Fall der Brand-Snags
+    rotNadel: Math.exp(-Math.max(0, t) / 0.6),              // versengte Nadeln fallen im ersten Jahr
+    saemlingH: chapmanRichards(t - 1, kh * 1.15, 0.0148, 1.6),
+    saemlingDichte: t < 1 ? 0 : 535000 * Math.pow(ser / 0.65, 1.5) * Math.exp(-Math.max(0, t - 20) / 60),
+    weidenroeschen: t <= 0 ? 0 : (t / 3) * Math.exp(1 - t / 3),
+  };
+}
+// Die Jahre, an denen ein Kanal von `zeit` (monoton in t) die Stufen-Grenzen (k − ½)/n kreuzt (k = 1 … n) — die Welt
+// weckt ihren Nachwuchs nur dort (`_sukzessionNaechste`); halbiert auf dem Gesetz selbst, keine zweite Formel.
+const _grenzen = new Map();
+function zeitGrenzen(kanal, n) {
+  const key = kanal + "/" + n;
+  if (_grenzen.has(key)) return _grenzen.get(key);
+  const f = (t) => zeit(t)[kanal], fall = f(0) > f(50);
+  const G = [];
+  for (let k = 1; k <= n; k++) {
+    const g = (k - 0.5) / n;
+    let [lo, hi] = [0, 50];
+    for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if ((f(m) > g) === fall) lo = m; else hi = m; }
+    G.push(hi);
+  }
+  const out = Object.freeze(G.sort((x, y) => x - y));
+  _grenzen.set(key, out);
+  return out;
+}
+
 function derive(p, k = KOMPOSITION) {
   const sonne = sonnenstand(p.breite, p.tagImJahr, p.stunde, k.blickAzimut);
   const d = { sonne, betaR: [680, 550, 440].map((l) => rayleighBeta(l, p.hoehe)), betaM: p.dunst, saat: p.saat | 0 };
@@ -141,15 +176,7 @@ function derive(p, k = KOMPOSITION) {
     hs = hs.map((v, c) => v + L[c] * w); wsum += w;
   }
   d.himmelStrahl = hs.map((v) => v / wsum * Math.PI);
-  const t = p.jahre;
-  d.kohleRest = Math.exp(-t / 0.9);                        // Kohle/Asche verschwinden mit Regen und Wiederbewuchs
-  d.aufwuchs = t <= 0 ? 0 : 1 - Math.exp(-Math.pow(t / 0.8, 2)); // Horstgräser treiben aus der Basis wieder aus (1–3 J.)
-  d.stoppelRest = Math.exp(-t / 1.5);
-  d.stehend = Math.exp(-Math.pow(t / 14, 2.2));           // Weibull-Fall der Brand-Snags
-  d.rotNadel = Math.exp(-t / 0.6);                        // versengte Nadeln fallen im ersten Jahr
-  d.saemlingH = chapmanRichards(t - 1, p.kronenHoehe * 1.15, 0.0148, 1.6);
-  d.saemlingDichte = t < 1 ? 0 : 535000 * Math.pow(p.serotinie / 0.65, 1.5) * Math.exp(-Math.max(0, t - 20) / 60);
-  d.weidenroeschen = t <= 0 ? 0 : (t / 3) * Math.exp(1 - t / 3);
+  Object.assign(d, zeit(p.jahre, p));
   d.vergilbung = sig((p.tagImJahr - 200) / 9);
   d.rissAbstand = p.rissFaktor * p.schlammDicke;
   d.rissSpalt = 0.25 * p.schlammDicke;
@@ -779,6 +806,9 @@ function lehren(p) {
   const sd = 535000 * Math.pow(0.65 / 0.65, 1.5);
   pruef('Sämlinge bei voller Serotinie (1990)', '≤ 535 000 /ha (Turner et al. 1997)', sd.toFixed(0), sd <= 535000, 'Turner et al. 1997');
   pruef('Snags im Jahr 0 stehend', '1,00', d.stehend.toFixed(2), Math.abs(d.stehend - 1) < 1e-9, 'Weibull-Fall');
+  const z1 = zeit(1), z3 = zeit(3), gk = zeitGrenzen('kohleRest', 8);
+  pruef('Kohle nach 1 J. / Horstgras-Deckung nach 3 J.', 'Kohle 0,2–0,5 · Deckung ≥ 0,9 (Turner et al. 1997)', z1.kohleRest.toFixed(2) + ' / ' + z3.aufwuchs.toFixed(2), z1.kohleRest > 0.2 && z1.kohleRest < 0.5 && z3.aufwuchs >= 0.9, 'Romme 1982');
+  pruef('Stufen-Grenzen der Kohle steigen und treffen das Gesetz', '8 Grenzen, |Kohle − (k−½)/8| < 1e-6', gk.length + ' · ' + gk[0].toFixed(2) + '–' + gk[7].toFixed(2) + ' J.', gk.length === 8 && gk.every((t, i) => Math.abs(zeit(t).kohleRest - (8 - i - 0.5) / 8) < 1e-6), 'Halbierung');
   const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
   const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
   pruef('Halmbreite folgt dem Pixel (≥ 0,75 px)', '≥ 0,75 px bei 8 m und 150 m', (wNah / (8 * alpha)).toFixed(2) + ' / ' + (wFern / (150 * alpha)).toFixed(2), wNah / (8 * alpha) >= 0.749 && wFern / (150 * alpha) >= 0.749, 'Bedeckung erhalten: N·w = konst.');
