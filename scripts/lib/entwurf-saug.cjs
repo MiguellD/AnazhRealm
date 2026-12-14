@@ -882,6 +882,16 @@ function freieNamen(t) {
             if (n) lokal.add(n[1]);
         }
     for (const m of t.matchAll(/\b(?:const|let|var)\s*([{[][^=;]*?[}\]])\s*(?:=|\b(?:of|in)\b)/g)) nimm(m[1]);
+    // EINE Deklaration, mehrere Muster (`const [x0, z0] = a, [x1, z1] = b`), die Klasse und ihre Methoden (`fertig() {`) sind eigene Namen
+    // des Stücks, keine freien (A128: sukzession hielt an EINBAU mit dem Schatten „Puffer, fertig, Geo, x1“, 4 von 4 eigene Namen)
+    for (const m of t.matchAll(/\b(?:const|let|var)\s+(?=([^;\n]*))/g)) for (const e of m[1].matchAll(/,\s*([{[][^=;]*?[}\]])\s*=(?!=)/g)) nimm(e[1]); // prettier-ignore
+    for (const m of t.matchAll(/\bclass\s+([A-Za-z_$][\w$]*)/g)) lokal.add(m[1]);
+    const methode = new Set();
+    for (const m of t.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(([^()]*)\)\s*\{/g)) {
+        if (SCHLUESSEL.has(m[1])) continue;
+        methode.add(m.index);
+        nimm(m[2]);
+    }
     for (const m of t.matchAll(/\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)?\s*\(([^)]*)\)/g)) {
         if (m[1]) lokal.add(m[1]);
         nimm(m[2]);
@@ -892,7 +902,7 @@ function freieNamen(t) {
     const frei = new Set();
     for (const m of t.matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g)) {
         const n = m[0];
-        if (SCHLUESSEL.has(n) || GLOBAL.has(n) || lokal.has(n)) continue;
+        if (SCHLUESSEL.has(n) || GLOBAL.has(n) || lokal.has(n) || methode.has(m.index)) continue;
         let j = m.index - 1;
         while (j >= 0 && /\s/.test(t[j])) j--;
         if (t[j] === "." && t.slice(j - 2, j + 1) !== "...") continue;
@@ -2265,9 +2275,23 @@ function einbauKern(src) {
 // (`wirt.kern`, der zahlengleich eingezogene Kern — nie die Abschrift der Seite), document/addEventListener/location sind Attrappen,
 // `window` ist das Fenster der Seite: was sie dort ablegt (window.ZERFALL = {…}), ist ihre Oberfläche. Nichts wird von Hand
 // abgeschrieben (DORA 2019: Durchlaufzeit einer Änderung < 1 h; einbauer2 brauchte 157 Rufe für die Hand-Bühne des Zerfalls).
+// DAS WERK EINER SEITE OHNE ERKLÄRUNG (A128): die Regel der Maske des Studio-Bilds (scripts/lib/werkbank-werk-baum.cjs ENTWURF_WERK —
+// `__azWerkAus`: Netze über 40 m, flache Platten über 2 m und Innenseiten sind Bühne; `__azBoden`: Boden ist, was über der größten Lücke
+// > 3 liegt, Jenks 1967), gelesen aus der Seite, die `entwurf bild` der Maske gibt (`entwurfSeite`) — EINE Quelle: was die Maske Werk
+// nennt, setzt die Welt. (rein am Text) → der Text der zwei Funktionen für das Modul der Bühne (three heißt dort __THREE) oder null
+function werkRegelDerMaske() {
+    require("./werkbank-werk-baum.cjs");
+    const seite = require("./werkbank-namen.cjs").entwurfSeite('<script src="three.min.js"></script>', "", false, "", true, 1);
+    const m = /const wb=new THREE\.Box3\(\),[\s\S]*?return B\};/.exec(String(seite || ""));
+    if (!m) return null;
+    const t = m[0].replace("window.__azWerkAus=function", "const __azWerkAus=function").replace("window.__azBoden=function", "const __azBoden=function").replace(/\bTHREE\./g, "__THREE.").replace(/\s*\n\s*/g, " "); // prettier-ignore
+    return /const __azWerkAus=function/.test(t) && /const __azBoden=function/.test(t) && !/\bwindow\./.test(t) ? t : null;
+}
 function einbauBuehne(src, K, ns, g, kernDatei) {
     const a = src.indexOf("// KERN-ENDE"), e = src.lastIndexOf("</script>"); // prettier-ignore
     if (a < 0 || e < a) return { fehler: "keine BÜHNE nach KERN-ENDE" };
+    const regel = werkRegelDerMaske(), em = einheitDerSeite(src); // prettier-ignore
+    if (!regel) return { fehler: "die Regel der Maske (ENTWURF_WERK, __azWerkAus/__azBoden) ließ sich nicht lesen — " + zeileIn("scripts/lib/werkbank-werk-baum.cjs", /^const ENTWURF_WERK = /) };
     // steht der Kern in einem klassischen <script> und die Bühne in einem eigenen <script type="module">, fällt die Naht dazwischen
     let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").replace(/^\s*<\/script>\s*<script[^>]*>/, "");
     if (/<\/?script\b/.test(rumpf)) return { fehler: "die Bühne trägt HTML zwischen den Skripten — nur EIN Skript nach KERN-ENDE" };
@@ -2310,7 +2334,15 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne",
         "// das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m",
         "// für PMREMGenerator.fromScene; sie im Werk blähte die Kiste auf 36 m, das Studio rahmte eine Kugel statt des Leichnams)",
-        "for (const s of __szenen.slice(0, 1)) for (const o of ((w) => (w.length ? w : [...s.children]))(s.children.filter((o) => o.userData && o.userData.werk === true))) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o); // prettier-ignore",
+        "const __s0 = __szenen[0], __erkl = __s0 ? __s0.children.filter((o) => o.userData && o.userData.werk === true) : [];",
+        "for (const o of __erkl) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);",
+        "// DAS WERK OHNE ERKLÄRUNG (A128): nennt die Seite keines, gilt die Regel der Maske ihres Studio-Bilds (scripts/lib/werkbank-werk-baum.cjs",
+        "// ENTWURF_WERK, wortgleich; Jenks 1967: Boden ist, was über der größten Lücke > 3 liegt) — jedes Kind der Szene, das ein Netz des Werks",
+        "// trägt, tritt in EINE Gruppe mit userData.werk; Boden, Himmel, Gitter und Schilder bleiben Bühne. Ohne ein Netz des Werks bleibt die",
+        "// Gruppe leer, und die Welt sagt es (stamm/feld-dsl.js _entwurfBauen)",
+        "if (__s0 && !__erkl.length) { const __azE = " + em + "; " + regel + " __s0.updateMatrixWorld(true); const __B = __azBoden(__s0, null), __W = new __THREE.Group(), __raus = []; __W.userData.werk = true; for (const c of [...__s0.children]) { let n = 0; c.traverse((o) => { if (o.isMesh) (__B.has(o) || __azWerkAus(o, null) ? __raus.push(o) : n++); else if (o.isGridHelper || o.isSprite) __raus.push(o); }); if (n) __W.add(c); } for (const o of __raus) o.removeFromParent(); if (__W.children.length) gruppe.add(__W); } // prettier-ignore",
+        "// DIE EINHEIT DER SEITE (einheitDerSeite, „Einheit: 1 = 1 cm“): Meter je Einheit — die Welt spricht Meter (BIPM 2019) und stellt das Werk damit",
+        "gruppe.userData.einheit = " + em + ";",
         "gruppe.userData.werk = { kind: 'entwurf', preset: KERN.entwurf, seed: (wirt.p && wirt.p.saat) || 0 };",
         "// DIE SICHT DER ADRESSE: die Kamera der Seite (Ort, Blick, Öffnung), wie der Entwurf sich selbst zeigt — das Ziel ist der Punkt",
         "// ihrer Achse, der dem Mittelpunkt des Werks am nächsten liegt; das Studio rahmt das Werk dort (studioSeiteDesWerks)",
@@ -2431,10 +2463,10 @@ function einbauLegen(wirt, ns, block, vor) {
 // (rein) das Export-Literal eines Kerns: `root.__xCore = {` · `root.__xCore = Object.freeze({` · `const api = Object.freeze({` mit
 // `root.__xCore = api;` → { von: vor seiner Zeile und den Kommentar-Zeilen, die es tragen · innen: hinter der Kopfzeile · einzug } | null
 function exportLiteral(t) {
-    let lit = [...t.matchAll(/\n([ \t]*)root\.__\w+Core = (?:Object\.freeze\()?\{\n/g)].pop();
+    let lit = [...t.matchAll(/\n([ \t]*)root\.__\w+Core = (?:Object\.freeze\()?\{\r?\n/g)].pop();
     if (!lit) {
         const zu = [...t.matchAll(/\n[ \t]*root\.__\w+Core = ([A-Za-z_$][\w$]*);/g)].pop();
-        if (zu) lit = [...t.matchAll(new RegExp("\\n([ \\t]*)(?:const|var|let) " + zu[1].replace(/\$/g, "\\$") + " = (?:Object\\.freeze\\()?\\{\\n", "g"))].pop();
+        if (zu) lit = [...t.matchAll(new RegExp("\\n([ \\t]*)(?:const|var|let) " + zu[1].replace(/\$/g, "\\$") + " = (?:Object\\.freeze\\()?\\{\\r?\\n", "g"))].pop();
     }
     if (!lit) return null;
     let von = lit.index;
@@ -2463,9 +2495,55 @@ function artMelden(text, g, ns, buehne) {
         return { text: text.slice(0, zu) + nl + zeile + text.slice(zu), art: "neu" };
     }
     const k = text.search(/\n[ \t]*PARAMS_BY_KIND:[^\n]*\n/);
-    if (k < 0) return { text, fehler: "der Export trägt weder `ENTWURF: {` noch `PARAMS_BY_KIND:` als Anker" };
-    const e = text.indexOf("\n", k + 1) + 1;
+    // ein Kern ohne Regler-Tafel (gelaende, planet, die Familie phyto) trägt den Block als erste Zeile seines Export-Literals — derselbe
+    // Anker wie der Namensraum (`anmelden`); nur ein Text ganz ohne Export hält
+    const lit = k < 0 ? exportLiteral(text) : null;
+    if (k < 0 && !lit) return { text, fehler: "der Export trägt weder `ENTWURF: {` noch `PARAMS_BY_KIND:` noch ein Export-Literal `root.__<x>Core = {` als Anker" }; // prettier-ignore
+    const e = lit ? lit.innen : text.indexOf("\n", k + 1) + 1;
     return { text: text.slice(0, e) + "        ENTWURF: {" + nl + zeile + nl + "        }," + nl + text.slice(e), art: "neu" };
+}
+// (rein) der Namensraum einer FAMILIE reist in ihren Export (A128): ein Glied der Familie (phyto-jahr.js) legt NS auf die Naht N, das
+// Spiel liest aber `__<x>Core.NS` — der Export der Familie (phyto-core.js, er liest die Naht) trägt die Zeile `NS: N.NS,`; ohne sie
+// nennt ENTWURF einen Namensraum, den kein Leser findet → { text, art: neu | gleich, fehler }
+function familieMelden(text, ns, quelle) {
+    const lit = exportLiteral(text);
+    if (!lit) return { text, fehler: "der Export der Familie trägt kein Literal `root.__<x>Core = {`" };
+    if (!/\n[ \t]*const N = root\.__\w+Naht;/.test(text.slice(0, lit.von))) return { text, fehler: "der Export der Familie liest keine Naht (`const N = root.__<x>Naht;`)" }; // prettier-ignore
+    const steht = new RegExp("^[ \\t]+" + ns + ":[ \\t]*([^,\\n]*)", "m").exec(text.slice(lit.innen, lit.bis));
+    if (steht && steht[1].trim() !== "N." + ns) return { text, fehler: "der Name " + ns + " ist im Export der Familie vergeben (`" + ns + ": " + steht[1].trim() + "`) — der Namensraum des Entwurfs braucht einen freien Namen (nameFrei)" }; // prettier-ignore
+    if (steht) return { text, art: "gleich" };
+    const nl = text.includes("\r\n") ? "\r\n" : "\n";
+    return { text: text.slice(0, lit.innen) + "        " + ns + ": N." + ns + ", // " + quelle + nl + text.slice(lit.innen), art: "neu" };
+}
+// (rein) DER NAME IST FREI ODER ER WEICHT (A128): trägt das Heim oder der Export seiner Familie den Namen schon — ein Gesetz
+// `const LEBENSLAUF =`, ein Export-Schlüssel `LEBENSLAUF: LEBENSLAUF` —, heißt der Namensraum des Entwurfs ENTWURF_<NS>; sonst zeigt
+// ENTWURF.<g>.ns auf die Tafel des Gesetzes und das Rezept baut aus dem falschen Buch. Die eigene Export-Zeile `NS: N.NS` zählt nicht
+function nameFrei(ns, texte) {
+    const vergeben = new RegExp("(?:^|\\n)[ \\t]*(?:(?:const|let|var|function)\\s+" + ns + "\\b|" + ns + "\\s*:(?!\\s*N\\." + ns + "\\b))");
+    return texte.some((t) => t && vergeben.test(t)) ? "ENTWURF_" + ns : ns;
+}
+// der Export, den das Spiel liest: der Kern selbst, wo er sein Literal trägt — sonst das Glied SEINER Familie (cores.manifest.json,
+// dieselbe Zeile `scripts`, hinter ihm), das die Naht liest und das Literal schreibt → { datei, text, familie }
+function exportDatei(kernDatei) {
+    const lies = (d) => (d && fs.existsSync(path.join(WURZEL, d)) ? fs.readFileSync(path.join(WURZEL, d), "utf8") : null);
+    const kt = lies(kernDatei);
+    if (kt === null || exportLiteral(kt)) return { datei: kernDatei, text: kt, familie: false };
+    let man = [];
+    try {
+        const j = JSON.parse(fs.readFileSync(path.join(WURZEL, "cores.manifest.json"), "utf8"));
+        man = Array.isArray(j) ? j : j.cores || j.kerne || [];
+    } catch (e) {
+        man = [];
+    }
+    for (const e of man) {
+        const s = e.scripts || [], i = s.indexOf(kernDatei); // prettier-ignore
+        if (i < 0) continue;
+        for (const d of s.slice(i + 1)) {
+            const t = lies(d);
+            if (t !== null && exportLiteral(t) && /\n[ \t]*const N = root\.__\w+Naht;/.test(t)) return { datei: d, text: t, familie: true };
+        }
+    }
+    return { datei: kernDatei, text: kt, familie: false };
 }
 // (rein) der Namensraum meldet sich im Kern an: NS steht im letzten `Object.assign(N, {` des Wirts, sonst liest ihn kein Spiel
 // (window.__<kern>Core.NS) — ein eingelegter Block ohne Anmeldung ist ein toter Zwilling; „gleich“ ohne Anmeldung wird „angemeldet“
@@ -2610,6 +2688,16 @@ function heimHaelt(g, rang, patt = "") {
     if (!patt && b && a.wert < b.wert * HEIM.abstand) return "NERV heimHaelt: " + g + " — " + a.name + " " + a.wert + " liegt nur × " + (a.wert / b.wert).toFixed(2) + " vor " + b.name + " " + b.wert + " · Schwelle × " + HEIM.abstand + " · Täter scripts/lib/entwurf-saug.cjs heimVon"; // prettier-ignore
     return "";
 }
+// (rein) DAS PATT IN DER FAMILIE (A128): liegen Erster und Zweiter des Rangs in EINER Familie (dieselbe Export-Datei, eine Naht), ist das
+// Heim die Familie und nicht geraten — der Erste trägt den Block, der Abstand misst sich am ersten Kern AUSSERHALB der Familie (der eine
+// Fehlgriff der Blind-Probe, jahreslauf × 1,06, lag in der Familie phyto). → { familie, naechster } oder null
+function heimFamilie(rang, familie) {
+    const [a, b] = rang;
+    if (!a || !b) return null;
+    const f = familie(a.name);
+    if (!f || familie(b.name) !== f) return null;
+    return { familie: f, naechster: rang.find((x) => familie(x.name) !== f) || null };
+}
 // der Bestand, über den die Rechnung läuft: jedes Skript des Manifests im Wortlaut, sein Buch (id) und EIN Schlüssel über alles
 function heimBestand() {
     if (_heimBestand) return _heimBestand;
@@ -2687,7 +2775,10 @@ function heimVon(g, o = {}) {
     const K = fs.existsSync(seite) ? einbauKern(fs.readFileSync(seite, "utf8")) : null;
     const rez = path.join(ORDNER, g, "rezept.md");
     const frage = heimWorte((K ? K.kern : "") + "\n" + g + "\n" + (fs.existsSync(rez) ? fs.readFileSync(rez, "utf8") : ""));
-    const st = heimStehend(g, B.skripte);
+    // EIN HEIM: wo die Marke des Einbaus steht, wohnt der Entwurf — die Zeile ENTWURF.<g> im Kopf seiner Familie (die Naht, phyto-core.js
+    // exportiert, was phyto-wald.js trägt) ist sein Export, kein zweites Heim; ohne Marke zählt die Zeile
+    const stAlle = heimStehend(g, B.skripte), stMarke = stAlle.filter((x) => x.art === "Marke des Einbaus");
+    const st = stMarke.length ? stMarke : stAlle;
     const manOrt = (datei) => zeileIn("cores.manifest.json", new RegExp('"' + String(datei).replace(/[.\\/]/g, "\\$&") + '"'));
     if (o.kern) Object.assign(H, { kern: o.kern, art: "Griff", grund: "--kern am Griff", ort: manOrt(o.kern) });
     else if (ausnahme.kern) Object.assign(H, { kern: ausnahme.kern, art: "Ausnahme", grund: "Ausnahme von Hand: " + ausnahme.grund, ort: zeileIn("artifacts/entwurf/" + g + "/bindung.json", /"grund"/) }); // prettier-ignore
@@ -2698,7 +2789,7 @@ function heimVon(g, o = {}) {
         // blind: der eigene Block und die eigene Zeile ENTWURF.<g> zählen nicht zum Wortschatz ihres Kerns
         const ohne = (s) => {
             let t = s.text;
-            for (const x of st.filter((y) => y.datei === s.datei)) {
+            for (const x of stAlle.filter((y) => y.datei === s.datei)) {
                 const alt = namensraumAus(t, x.ns);
                 if (alt) t = t.slice(0, alt.von) + t.slice(alt.bis);
                 t = t.replace(new RegExp("^[ \\t]*[\"']?" + g.replace(/[^\w]/g, ".") + "[\"']?\\s*:\\s*\\{\\s*ns\\s*:.*$", "m"), "");
@@ -2706,7 +2797,8 @@ function heimVon(g, o = {}) {
             return heimWorte(t);
         };
         const doks = B.skripte.map((s) => ({ name: s.datei, worte: o.blind && st.some((y) => y.datei === s.datei) ? ohne(s) : s.worte || (s.worte = heimWorte(s.text)) })); // prettier-ignore
-        H.rang = heimRang(frage, doks).slice(0, 3);
+        const voll = heimRang(frage, doks);
+        H.rang = voll.slice(0, 3);
         const [a, b] = H.rang;
         H.wert = a ? a.wert : 0;
         H.abstand = a && b && b.wert > 0 ? +(a.wert / b.wert).toFixed(2) : 99;
@@ -2715,12 +2807,20 @@ function heimVon(g, o = {}) {
         const gN = g.toLowerCase().replace(/[^a-z0-9]/g, "");
         const nah = H.rang.filter((x) => x.wert >= HEIM.wert && path.basename(x.name, ".js").split("-").some((w) => w !== "core" && w.length >= HEIM.wort && gN.startsWith(w))); // prettier-ignore
         const patt = a && b && a.wert < b.wert * HEIM.abstand && nah.length === 1 ? nah[0] : null;
-        H.nerv = heimHaelt(g, H.rang, patt ? patt.name : "");
+        // DAS PATT IN DER FAMILIE: ohne Namen, der es bricht, zählt der Abstand zum ersten Kern außerhalb der Familie (heimFamilie)
+        const fam = !patt && a && b && a.wert < b.wert * HEIM.abstand ? heimFamilie(voll, (n) => (exportDatei(n) || {}).datei || n) : null;
+        H.nerv = heimHaelt(g, fam ? [a, fam.naechster].filter(Boolean) : H.rang, patt ? patt.name : "");
         const k = patt || a;
         H.ort = k ? manOrt(k.name) : "cores.manifest.json:1";
-        if (!H.nerv && patt) Object.assign(H, { kern: patt.name, art: "gerechnet", wert: patt.wert, grund: "Patt im Wortschatz (" + a.name + " " + a.wert + " × " + H.abstand + " vor " + b.name + "), der Name bricht es: " + patt.name + " " + patt.wert }); // prettier-ignore
+        if (!H.nerv && fam) Object.assign(H, { kern: a.name, art: "gerechnet", grund: "Patt in der Familie " + fam.familie + " (" + a.name + " " + a.wert + " × " + H.abstand + " vor " + b.name + "), das Heim ist die Familie: " + a.name + (fam.naechster ? ", × " + (a.wert / fam.naechster.wert).toFixed(2) + " vor " + fam.naechster.name + " " + fam.naechster.wert : "") }); // prettier-ignore
+        else if (!H.nerv && patt) Object.assign(H, { kern: patt.name, art: "gerechnet", wert: patt.wert, grund: "Patt im Wortschatz (" + a.name + " " + a.wert + " × " + H.abstand + " vor " + b.name + "), der Name bricht es: " + patt.name + " " + patt.wert }); // prettier-ignore
         else if (!H.nerv) Object.assign(H, { kern: a.name, art: "gerechnet", grund: "Wortschatz von KERN-Block und Rezept: " + a.name + " " + a.wert + ", × " + H.abstand + " vor " + (b ? b.name + " " + b.wert : "keinem") }); // prettier-ignore
         else H.grund = "das Heim ist nicht gerechnet: " + (a ? a.name + " " + a.wert : "kein Kern") + (b ? " gegen " + b.name + " " + b.wert + " (× " + H.abstand + ")" : "") + " · Schwellen Wert " + HEIM.wert + ", Abstand × " + HEIM.abstand + " · eine Ausnahme nennt bindung.json einbau { kern, grund }"; // prettier-ignore
+    }
+    // der Name weicht, wo das Heim oder der Export seiner Familie ihn schon trägt (nameFrei) — nur für einen Entwurf, der noch nicht steht
+    if (H.kern && H.art !== "steht" && !o.blind && !o.name && !ausnahme.name) {
+        const eigen = B.skripte.find((s) => s.datei === H.kern), X = exportDatei(H.kern); // prettier-ignore
+        H.ns = nameFrei(H.ns, [eigen && eigen.text, X && X.text]);
     }
     const S = ausnahme.studio ? { studio: ausnahme.studio, wie: "Ausnahme von Hand: " + ausnahme.grund, welten: [] } : heimStudio(H.kern, B, frage);
     Object.assign(H, { studio: S.studio, wie: S.wie, welten: S.welten });
@@ -2828,13 +2928,17 @@ function einbau(g, o = {}) {
             aus.buehne.geschrieben = !o.trocken && alt !== B.text;
             // DIE ART DER WELT (A102): der Kern nennt den Entwurf in `ENTWURF` (Name → Namensraum + Bühne) — die Brücke baut daraus
             // das Rezept entwurf_<g>, `spawn_studio entwurf_<g>` setzt ihn; ohne die Zeile kennt das Spiel den Entwurf nicht
-            const kp = kernDatei && path.join(WURZEL, kernDatei);
-            const kt = kp && fs.existsSync(kp) ? fs.readFileSync(kp, "utf8") : null;
-            const A = kt ? artMelden(kt, g, ns, aus.buehne.datei) : { fehler: "kein Kern " + kernDatei };
-            if (A.fehler) aus.fehler.push("Art: " + A.fehler);
+            // der Export ist der des Kerns oder — bei einem Glied einer Familie — der ihres Kopfs; dort stehen ENTWURF und der Namensraum
+            const ex = exportDatei(kernDatei);
+            let A = ex.text === null ? { fehler: "kein Kern " + kernDatei } : artMelden(ex.text, g, ns, aus.buehne.datei);
+            if (!A.fehler && ex.familie) {
+                const F = familieMelden(A.text, ns, "Entwurf " + g + " — der Namensraum des Glieds " + kernDatei + " (geschrieben von `werkbank entwurf einbau`)"); // prettier-ignore
+                A = F.fehler ? F : { text: F.text, art: A.art === "gleich" ? F.art : A.art };
+            }
+            if (A.fehler) aus.fehler.push("Art: " + A.fehler + (ex.familie ? " (" + ex.datei + ")" : ""));
             else {
-                aus.art = { art: A.art, zeile: "ENTWURF." + g + " → " + ns + " · " + aus.buehne.datei };
-                if (!o.trocken && A.art !== "gleich") fs.writeFileSync(kp, A.text);
+                aus.art = { art: A.art, datei: ex.datei, zeile: "ENTWURF." + g + " → " + ns + " · " + aus.buehne.datei, geschrieben: !o.trocken && A.art !== "gleich" }; // prettier-ignore
+                if (aus.art.geschrieben) fs.writeFileSync(path.join(WURZEL, ex.datei), A.text);
             }
         }
     }
@@ -2959,10 +3063,13 @@ function integriereFest(g, o = {}) {
     R.buehne = buDa ? String(bu.datei).replace(/\\/g, "/") : null;
     const fB = (r.fehler || []).find((f) => /^Bühne:/.test(f));
     integriereWeiter(R, "BÜHNE", buDa && !fB, buDa ? R.buehne + " · " + bu.zeilen + " Zeilen wortgleich aus der Seite, " + bu.namen + " Namen aus dem Kern, " + bu.importe + " Importe · " + artWort(bu.art) : "", (fB || (bu ? "Bühne: gerechnet (" + bu.zeilen + " Zeilen, " + bu.namen + " Namen aus dem Kern), nicht geschrieben — " + (o.trocken ? "die Tafel ist trocken, `werkbank entwurf integriere " + g + "` schreibt " + bu.datei : "der Einbau schrieb " + bu.datei + " nicht") + " · Studio " + bind.studio + " (" + H.wie + ")" : bind.studio ? "Bühne: das Studio " + bind.studio + " (" + H.wie + ") steht nicht im Baum" : "Bühne: keine Welt lädt " + bind.kern)) + " — " + (bind.studio ? zeileIn(ord + "/index.html", /KERN-ENDE/) : H.ort)); // prettier-ignore
-    const artZ = bind.kern ? zeileIn(bind.kern, new RegExp("^\\s*[\"']?" + g.replace(/[^\w]/g, ".") + "[\"']?\\s*:\\s*\\{\\s*ns\\s*:")) : ""; // prettier-ignore
+    const artKern = (r.art && r.art.datei) || bind.kern; // der Export, der die Art trägt (bei einer Familie ihr Kopf)
+    if (r.art && r.art.geschrieben && !R.geschrieben.includes(artKern)) R.geschrieben.push(artKern);
+    R.export = artKern;
+    const artZ = artKern ? zeileIn(artKern, new RegExp("^\\s*[\"']?" + g.replace(/[^\w]/g, ".") + "[\"']?\\s*:\\s*\\{\\s*ns\\s*:")) : ""; // prettier-ignore
     const fA = (r.fehler || []).find((f) => /^Art:/.test(f));
     const artDa = !!artZ && !/:1$/.test(artZ) && !fA;
-    integriereWeiter(R, "REZEPT", artDa, R.rezept + " ← ENTWURF." + g + " { ns " + r.ns + ", buehne " + R.buehne + " } an " + artZ + " · Leser " + zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/), (fA || "Art: der Kern nennt ENTWURF." + g + " nicht") + " — " + zeileIn(bind.kern || ord + "/bindung.json", /^\s*ENTWURF\s*:\s*\{/)); // prettier-ignore
+    integriereWeiter(R, "REZEPT", artDa, R.rezept + " ← ENTWURF." + g + " { ns " + r.ns + ", buehne " + R.buehne + " } an " + artZ + " · Leser " + zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/), (fA || "Art: der Kern nennt ENTWURF." + g + " nicht") + " — " + zeileIn(artKern || ord + "/bindung.json", /^\s*ENTWURF\s*:\s*\{/)); // prettier-ignore
     R.ms = Date.now() - t0;
     return R;
 }
@@ -3173,6 +3280,8 @@ function selbsttest() {
     pruef("ΔE00 Paar 1 nach Sharma 2005 = 2,0425", Math.abs(de - 2.0425) < 1e-4, de);
     const fn = freieNamen("const a=(()=>{const k1=2;return k1+Q})();for(const cn in X){cn}");
     pruef("freie Namen: innere Deklaration derselben Zeile und for-in sind lokal, Q und X frei", fn.has("Q") && fn.has("X") && !fn.has("k1") && !fn.has("cn"), [...fn].join(","));
+    const fk2 = freieNamen("class Puffer{fertig(n){return this.a.slice(0,n)}} const [x0,z0]=P[i],[x1,z1]=P[j]; new Puffer(3).fertig(x1+Q); frei(z1)");
+    pruef("freie Namen: Klasse, Methode und das zweite Muster einer Deklaration sind eigene Namen, Q und frei bleiben frei", fk2.has("Q") && fk2.has("frei") && fk2.has("P") && !["Puffer", "fertig", "x1", "z1", "n"].some((n) => fk2.has(n)), [...fk2].join(",")); // prettier-ignore
     const hs = [
         "const P={a:2,b:0.5};",
         "const M={steel:new THREE.MeshStandardMaterial({color:0x8a8f96}),stahl:new THREE.MeshStandardMaterial({color:0x8a8f97})};",
@@ -3305,13 +3414,25 @@ function selbsttest() {
     const B0 = einbauBuehne(ein.replace("</script>", "import * as THREE from 'three/webgpu';\nconst w = build(standard());\nwindow.X = w;\n</script>"), EK, "PROBE", "probe", "probe-core.js"); // prettier-ignore
     const B1 = einbauBuehne(ein.replace("</script>", "const w = build({});\n</script>"), EK, "PROBE", "probe", "probe-core.js");
     pruef("Bühne: wortgleich nach KERN-ENDE, build aus dem Kern, ohne three/webgpu-Import feuert", !B0.fehler && B0.namen === 1 && /export async function bauer/.test(B0.text) && /window\.X = w;/.test(B0.text) && !!B1.fehler, (B0.fehler || B0.namen) + " · " + (B1.fehler || "still")); // prettier-ignore
+    // A128 das Werk ohne Erklärung: die Bühne trägt die Regel der Maske wortgleich (zwei Funktionen, three als __THREE, kein window) und die
+    // Einheit der Seite; die Regel selbst feuert: ein Netz über 40 m ist Bühne, ein Würfel von 1 m Werk, eine Platte von 60 m unter ihm Boden
+    const RG = werkRegelDerMaske() || "";
+    const rgLauf = (() => { try { const V = function (x, y, z) { this.x = x || 0; this.y = y || 0; this.z = z || 0; }; const Box = function () { this.min = null; this.max = null; }; Box.prototype = { setFromObject(o) { this.min = o.k ? [0, 0, 0] : null; this.max = o.k ? o.k.slice() : null; return this; }, getSize(v) { const m = this.max || [0, 0, 0], n = this.min || [0, 0, 0]; v.x = m[0] - n[0]; v.y = m[1] - n[1]; v.z = m[2] - n[2]; return v; }, isEmpty() { return !this.max; }, union(b) { if (!b.max) return this; if (!this.max) { this.min = b.min.slice(); this.max = b.max.slice(); } else for (let i = 0; i < 3; i++) { this.min[i] = Math.min(this.min[i], b.min[i]); this.max[i] = Math.max(this.max[i], b.max[i]); } return this; }, clone() { const b = new Box(); b.min = this.min && this.min.slice(); b.max = this.max && this.max.slice(); return b; } }; const netz = (k) => ({ isMesh: true, k, material: {} }), w = netz([1, 1, 1]), platte = netz([60, 0.5, 60]), fern = netz([50, 50, 50]), sz = { traverseVisible(f) { [w, platte, fern].forEach(f); } }; const G = new Function("__THREE", "__azE", "netze", "sz", RG + " return { aus: netze.map((o) => __azWerkAus(o, null)), boden: __azBoden(sz, null).size };"); return JSON.stringify(G({ Box3: Box, Vector3: V, BackSide: 1 }, 1, [w, platte, fern], sz)); } catch (e) { return "Riss: " + e.message; } })(); // prettier-ignore
+    pruef("Bühne: das Werk ohne Erklärung liest die Regel der Maske (wortgleich, __THREE, kein window), die Einheit der Seite steht; Würfel 1 m Werk, Platte 60 m und Netz 50 m Bühne", /const __azWerkAus=function/.test(B0.text || "") && /__azBoden\(__s0, null\)/.test(B0.text || "") && /gruppe\.userData\.einheit = 1;/.test(B0.text || "") && !/window\.__az/.test(B0.text || "") && rgLauf === '{"aus":[false,true,true],"boden":0}', RG.length + " Zeichen · " + rgLauf); // prettier-ignore
     pruef("Einbau: K = 4 im Kern feuert an K, derive, build, lehren (4 von 8)", V1.gleich === 4 && ["K", "derive(p)", "build(p, 0.05)", "lehren(p)"].every((n) => V1.pruef.find((x) => x.name === n && !x.ok)), V1.pruef.filter((x) => !x.ok).map((x) => x.name).join(",")); // prettier-ignore
     const fk = [...freieNamen(ohneText(nurCode(EK.kern.replace("Math.random()", "rand()"))))].filter((n) => !EK.namen.includes(n) && wirtNamen(wirt0).has(n));
     const LH = einbauLegen("(function () {\n    var PROBE = (function () {\n        const K = 3;\n        return { K };\n    })();\n})();\n", "PROBE", "x");
     pruef("Einbau: rand() liest der Wirt → Schatten rand · Hand ohne Marken bleibt stehen (Hand, Rumpf const K = 3)", fk.join() === "rand" && LH.art === "Hand" && LH.alt.rumpf.trim() === "const K = 3;", fk.join() + " · " + LH.art); // prettier-ignore
+    // der Name eines Gesetzes ist vergeben: die Familie meldet ihn nicht „gleich“, der Entwurf weicht auf ENTWURF_<NS>; die eigene Zeile zählt nicht
+    const famG = "(function (root) {\n    const N = root.__xNaht;\n    const LAUF = Object.freeze({ a: 1 });\n    root.__xCore = {\n        LAUF: LAUF,\n        JAHR: N.JAHR, // Entwurf jahr\n    };\n})(this);\n";
+    pruef("Name: ein Gesetz gleichen Namens hält die Familie (Fehler statt gleich), der Entwurf weicht auf ENTWURF_LAUF, der eigene Export bleibt", /vergeben/.test(familieMelden(famG, "LAUF", "").fehler || "") && nameFrei("LAUF", [famG]) === "ENTWURF_LAUF" && nameFrei("JAHR", [famG]) === "JAHR" && nameFrei("LAUFEN", [null, famG]) === "LAUFEN" && familieMelden(famG, "ENTWURF_LAUF", "x").art === "neu", nameFrei("LAUF", [famG]) + " · " + nameFrei("JAHR", [famG])); // prettier-ignore
     const ex0 = "    return {\n        PARAMS_BY_KIND: { kreatur: PARAMS },\n        X: 1,\n";
     const M0 = artMelden(ex0, "zerfall", "ZERFALL", "worlds/t/entwurf-zerfall.js"), M1 = artMelden(M0.text, "zerfall", "ZERFALL", "worlds/t/entwurf-zerfall.js"); // prettier-ignore
     const M2 = artMelden(M1.text, "riss", "RISS", "worlds/t/entwurf-riss.js"), M3 = artMelden(M2.text, "zerfall", "ZERFALL", "worlds/t/zwei.js"); // prettier-ignore
+    // ein Kern ohne Regler-Tafel und eine Familie: der Block steht als erste Zeile im Export-Literal, der Namensraum des Glieds reist mit
+    const fam0 = "(function (root) {\n    const N = root.__xNaht;\n    // der Export\n    root.__xCore = {\n        a: a,\n    };\n})(this);\n";
+    const M4 = artMelden(fam0, "jahr", "JAHR", "worlds/t/entwurf-jahr.js"), F4 = familieMelden(M4.text, "JAHR", "Entwurf jahr"), F5 = familieMelden(F4.text, "JAHR", "Entwurf jahr"); // prettier-ignore
+    pruef("Art: ohne PARAMS_BY_KIND steht ENTWURF als erste Zeile im Export-Literal, die Familie trägt NS: N.NS einmal, ohne Naht fehlt", M4.art === "neu" && /root\.__xCore = \{\n        ENTWURF: \{\n            jahr: \{ ns: "JAHR"/.test(M4.text) && artMelden(M4.text, "jahr", "JAHR", "worlds/t/entwurf-jahr.js").art === "gleich" && F4.art === "neu" && /root\.__xCore = \{\n        JAHR: N\.JAHR, \/\/ Entwurf jahr\n        ENTWURF: \{/.test(F4.text) && F5.art === "gleich" && !!familieMelden(fam0.replace("const N = root.__xNaht;", ""), "JAHR", "").fehler, [M4.art, F4.art, F5.art].join()); // prettier-ignore
     pruef("Art: ENTWURF entsteht nach PARAMS_BY_KIND, zweiter Lauf gleich, dritte Art neu im Block, neue Bühne ersetzt, ohne Anker fehlt", M0.art === "neu" && M1.art === "gleich" && M2.art === "neu" && M3.art === "ersetzt" && (M3.text.match(/zerfall:/g) || []).length === 1 && M3.text.includes("riss:") && !!artMelden("x", "a", "A", "b").fehler, [M0.art, M1.art, M2.art, M3.art].join()); // prettier-ignore
     // (A128) das Heim: der Rang ordnet nach Wortschatz; der Nerv steht still bei klarem Abstand und feuert bei Patt, dünnem Wert und Wert 0
     const heimD = ["wald.js|baum baum krone stamm wurzel laub", "wagen.js|achse felge motor getriebe laub", "klang.js|welle klangfarbe frequenz laub"].map((x) => ({ name: x.split("|")[0], worte: heimWorte(x.split("|")[1]) })); // prettier-ignore
@@ -3319,6 +3440,10 @@ function selbsttest() {
     const heimKnapp = [{ name: "a.js", wert: 0.2 }, { name: "b.js", wert: 0.19 }]; // prettier-ignore
     const heimN = [heimHaelt("p", heimR), heimHaelt("p", heimKnapp), heimHaelt("p", [{ name: "a.js", wert: 0.05 }]), heimHaelt("p", [{ name: "a.js", wert: 0 }]), heimHaelt("p", heimKnapp, "b.js")]; // prettier-ignore
     pruef("Heim: der Wortschatz ordnet wald.js vor wagen.js (laub trägt jedes Buch und wiegt nichts); der Nerv steht still bei klarem Abstand, feuert bei × 1.05, bei Wert 0.05 und bei Wert 0, still mit Patt-Brecher", heimR[0].name === "wald.js" && heimR[0].wert > HEIM.wert && heimR[1].wert === 0 && !heimN[0] && /liegt nur × 1\.05/.test(heimN[1]) && /teilt nur 0\.05/.test(heimN[2]) && /kein Kern des Manifests/.test(heimN[3]) && !heimN[4], heimR.map((x) => x.name + " " + x.wert).join(" · ") + " · Nerv " + heimN.map((x) => (x ? "feuert" : "still")).join(",")); // prettier-ignore
+    // (A128) das Patt in der Familie: a und b in einer Familie → der Abstand zählt gegen den Ersten draußen; zwei Familien → null (Nerv hält)
+    const famR = [{ name: "a.js", wert: 0.2 }, { name: "b.js", wert: 0.19 }, { name: "c.js", wert: 0.1 }, { name: "d.js", wert: 0.09 }]; // prettier-ignore
+    const famEin = heimFamilie(famR, (n) => (n === "a.js" || n === "b.js" ? "ab-core.js" : n)), famZwei = heimFamilie(famR, (n) => n), famEng = heimFamilie([famR[0], famR[1], { name: "c.js", wert: 0.19 }], (n) => (n === "c.js" ? n : "ab-core.js")); // prettier-ignore
+    pruef("Heim: ein Patt in EINER Familie misst den Abstand am ersten Kern außerhalb (still bei × 2.00, feuert bei × 1.05), ein Patt zweier Familien bleibt ein Patt", !!famEin && famEin.familie === "ab-core.js" && famEin.naechster.name === "c.js" && !heimHaelt("p", [famR[0], famEin.naechster]) && famZwei === null && /liegt nur × 1\.05/.test(heimHaelt("p", [famR[0], famEng.naechster])), "Familie " + (famEin && famEin.familie) + " · draußen " + (famEin && famEin.naechster.name) + " · zwei Familien " + famZwei); // prettier-ignore
     // (A128) der Anker: der Export des Kerns trägt den Block davor und den Namen darin — Literal · Object.freeze · Alias; ohne Export fehlt er
     const ankerBlk = einbauBlock("PROBE", "probe", EK.kern, EK.namen);
     const ankerA = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__probeCore = {\n        a,\n    };\n})(this);\n";
