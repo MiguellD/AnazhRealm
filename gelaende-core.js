@@ -8844,18 +8844,67 @@
         const c = K.nahZelle * K.cm;
         const Z = K.kachelZellen;
         const out = [];
+        const aus = { x: 0, z: 0, m: 0 };
         for (let j = kj * Z; j < kj * Z + Z; j++)
-            for (let i = ki * Z; i < ki * Z + Z; i++) {
-                const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x6d2b79f5) >>> 0;
-                const r = moosZufall(h);
-                const x = (i + r()) * c,
-                    z = (j + r()) * c;
-                const p = r();
-                const m = moos(x, z);
-                if (!(m > MOOS.decke[0]) || !(p < moosPolsterDichte(m))) continue;
-                out.push({ x, z, m });
-            }
+            for (let i = ki * Z; i < ki * Z + Z; i++)
+                if (moosPolsterZelle(i, j, moos, aus, c)) out.push({ x: aus.x, z: aus.z, m: aus.m });
         return out;
+    }
+    // (rein) DIE EINE ZELLE DER DECKE (B15a): trägt die Zelle (i, j) der Kante `c` m ihr Polster? Ihr Fuß (aus.x, aus.z) gejittert aus
+    // dem Hash der Zelle, aus.m das Moos-Gewicht dort; sie trägt, wenn ein zweiter Hash unter `moosPolsterDichte(m)` liegt. Die Kachel
+    // (`moosKachelStellen`) und das Gras (`moosPolsterAm`) fragen DIESE Zelle — ein Gesetz, kein zweites Feld
+    function moosPolsterZelle(i, j, moos, aus, c = MOOS_TRIEB.nahZelle * MOOS_TRIEB.cm) {
+        const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x6d2b79f5) >>> 0;
+        const r = moosZufall(h);
+        aus.x = (i + r()) * c;
+        aus.z = (j + r()) * c;
+        const p = r();
+        aus.m = moos(aus.x, aus.z);
+        return aus.m > MOOS.decke[0] && p < moosPolsterDichte(aus.m);
+    }
+    // (rein) WO EIN POLSTER STEHT, WEICHT DAS GRAS (B15a): der Fuß eines Gras-Büschels (x, z) wurzelt nicht in einer Zelle, die ihr
+    // Polster trägt — die Konkurrenz ist die Teilung der Fläche: wo die Decke schließt (m ≥ decke[1]), trägt jede Zelle ihr Polster
+    // und kein Gras steht; ohne Moos (m ≤ decke[0]) steht das Gras wie ohne Gesetz; dazwischen weicht es im Anteil der Dichte.
+    // Bartels et al. 2018 (Front. Plant Sci. 9:858): Moos deckt geschlossene 2-m-Flächen bis 93,2 % — Gras bleibt ≤ 6,8 %; van der
+    // Wal, Pearce & Brooker 2005 (Oecologia 142:159): Moos und Gras teilen das Licht am Boden, wo das eine schließt, weicht das andere.
+    // `aus` (optional) trägt das Moos-Gewicht der Zelle (aus.m) für den Nerv → true, wenn das Gras weicht
+    function moosPolsterAm(x, z, moos, aus = { x: 0, z: 0, m: 0 }, K = MOOS_TRIEB) {
+        const c = K.nahZelle * K.cm;
+        return moosPolsterZelle(Math.floor(x / c), Math.floor(z / c), moos, aus, c);
+    }
+    // (rein) der Nerv der Konkurrenz (B15a): ein Büschel, das in der geschlossenen Decke (Moos-Gewicht m ≥ decke[1]) steht, bricht
+    // die Teilung der Fläche (Bartels et al. 2018: Gras ≤ 6,8 % unter geschlossenem Moos; das Gesetz gibt dort 0) → Bruch oder null
+    function moosGrasHaelt(m) {
+        if (m >= MOOS.decke[1])
+            return `moosGras: ein Gras-Büschel steht in der geschlossenen Decke (Moos-Gewicht ${m.toFixed(2)} ≥ ${MOOS.decke[1]}, Bartels et al. 2018: Gras ≤ 6,8 %) — Täter moosPolsterAm/_nahWieseKachelLauf`; // prettier-ignore
+        return null;
+    }
+    // (rein) DER BEWEIS DER KONKURRENZ im Kern: Gras-Büschel je m² im Gitter der Wiese (Schritt `schritt` m, ohne Jitter) im Fenster
+    // `seite` m um (x, z) unter dem Moos-Feld `moos` — einmal ohne Gesetz, einmal mit `moosPolsterAm` → { ohne, mit } (je m²)
+    function moosGrasDichte(x, z, moos, schritt = 0.72, seite = 3) {
+        let ohne = 0,
+            mit = 0;
+        for (let gz = Math.ceil((z - seite / 2) / schritt); gz * schritt < z + seite / 2; gz++)
+            for (let gx = Math.ceil((x - seite / 2) / schritt); gx * schritt < x + seite / 2; gx++) {
+                ohne++;
+                if (!moosPolsterAm(gx * schritt, gz * schritt, moos)) mit++;
+            }
+        return { ohne: ohne / (seite * seite), mit: mit / (seite * seite) };
+    }
+    // (rein) der Selbsttest der Konkurrenz: geschlossene Decke → 0 Büschel und der Nerv feuert auf ein Büschel dort; ohne Moos → das
+    // Gras wie ohne Gesetz und der Nerv still; halbe Decke → das Gras im Anteil 1 − Dichte (±0,15). → [Fehler]
+    function moosGrasSelbsttest() {
+        const f = [];
+        const zu = moosGrasDichte(-919.95, -1021.96, () => 0.8, 0.07, 3);
+        if (zu.mit !== 0) f.push(`geschlossene Decke trägt ${zu.mit.toFixed(1)} Büschel/m²`);
+        const frei = moosGrasDichte(-919.95, -1021.96, () => 0.05, 0.07, 3);
+        if (frei.mit !== frei.ohne) f.push(`ohne Moos weicht Gras ${frei.ohne.toFixed(1)} → ${frei.mit.toFixed(1)}/m²`);
+        const halb = moosGrasDichte(-919.95, -1021.96, () => 0.4, 0.07, 3);
+        const soll = 1 - moosPolsterDichte(0.4);
+        if (Math.abs(halb.mit / halb.ohne - soll) > 0.15) f.push(`halbe Decke: Gras-Anteil ${(halb.mit / halb.ohne).toFixed(2)} statt ${soll.toFixed(2)}`); // prettier-ignore
+        if (!moosGrasHaelt(0.8)) f.push("der Nerv schweigt in der geschlossenen Decke");
+        if (moosGrasHaelt(0.1)) f.push("der Nerv feuert ohne Moos");
+        return f;
     }
     // (rein) DIE STELLEN DER DECKE AM AUGE (B15a, der Faden in die Welt): die Kacheln im Kreis `nahM` m um das Auge (ax, az), in der
     // Sicht `siehtKachel(x0, z0, x1, z1)` (optional, der Schirm), nah zuerst; `kachel(ki, kj)` nennt ihre Stellen
@@ -16588,6 +16637,11 @@
         moosPolsterDichte: moosPolsterDichte,
         moosNahStellen: moosNahStellen,
         moosKachelStellen: moosKachelStellen,
+        moosPolsterZelle,
+        moosPolsterAm,
+        moosGrasHaelt,
+        moosGrasDichte,
+        moosGrasSelbsttest,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,
