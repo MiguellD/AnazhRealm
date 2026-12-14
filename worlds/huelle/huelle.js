@@ -4621,7 +4621,8 @@
                     // DIE HÖHLUNG BLEIBT BRAUN (A129): die Kippung der Facette, die ein Bildpunkt zeigt, sättigt weich bei tan 31° (t/√(1 + (t/0,6)²)) —
                     // die Schattenseite eines Krümels trägt im klaren Himmel noch das Streulicht, Anteil 0,165 der Bestrahlung (Erbs, Klein & Duffie
                     // 1982), die Bühne reicht dem Grund davon nichts: ohne die Grenze fiel jede abgewandte Facette auf L* 0,1 (Referenz p2 1,6)
-                    const KRUME_KIPP = 0.6;
+                    // 0,6 → 0,45 (tan 24°): seit die Fuge dunkelt (gelaende-core KRUME_FUGE), trug die volle Kippung das Korn über die Referenz (σL* 7,7 ↔ 5,4)
+                    const KRUME_KIPP = 0.45;
                     const h = kr.y.mul(krumeAn);
                     const [sx, sy, n] = [L.positionView.dFdx(), L.positionView.dFdy(), L.normalViewGeometry];
                     const [r1, r2] = [sy.cross(n), n.cross(sx)];
