@@ -2407,23 +2407,41 @@ class AnazhRealm_feld_dsl {
         const p = Object.assign({}, rec.s, opts.studioOv || {}, { saat: opts.seed });
         // DIE NÄHE (Kosten je Nähe, build(p, naehe)): die Pixel, die das Werk am Schirm der Welt füllt — Länge L des Kerns (derive)
         // über Abstand und Öffnung der Kamera; ohne sie misst die Seite an IHRER Kamera (Studio-Nähe: 2,26 Mio. Dreiecke am Ort)
-        const L = typeof B.derive === "function" ? B.derive(p).L : NaN;
+        // DIE LÄNGE HAT ZWEI QUELLEN (A128): der Kern nennt sie (derive(p).L — dann steht die Nähe VOR dem Bau, zerfall) oder die
+        // Welt misst sie an der Kiste des gebauten Werks (`_entwurfBauen`; der Bauer baut dann ohne Nähe, die Seite misst an IHRER
+        // Kamera). 16 von 18 Kernen nennen kein L; die Länge eines Werks ist eine Funktion seines Baus, kein Pflicht-Feld des Kerns
+        const dv = typeof B.derive === "function" ? B.derive(p) : null;
+        const L = dv && dv.L > 0 ? dv.L : null;
         const K = this.state.camera;
-        if (!(L > 0) || !K) {
-            this.log(`ENTWURF ${name}: ${!K ? "keine Kamera" : "der Kern nennt keine Länge L (derive)"} — keine Nähe, nichts gesetzt`, "ERROR"); // prettier-ignore
+        if (!K) {
+            this.log(`ENTWURF ${name}: keine Kamera — keine Nähe, nichts gesetzt`, "ERROR");
             g.removeFromParent();
             return null;
         }
-        const ab = Math.max(0.5, K.position.distanceTo(g.position));
-        const naehe = Math.max(1, (L / (2 * ab * Math.tan(((K.fov || 60) * Math.PI) / 360))) * globalThis.innerHeight);
+        const naehe = L ? this._entwurfNaehe(g, L) : 0;
         g.userData.naehe = naehe;
-        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe };
+        g.userData.entwurf = {
+            name,
+            kern: fx.kern,
+            buch: fx.buch,
+            buehne: fx.buehne,
+            p,
+            naehe,
+            L,
+            laenge: L ? "kern" : "kiste",
+        };
         // der Bauer ist ein Seiten-Modul (studio-bruecke.js `_seitenModul`, A120): sein Tausch baut jeden gesetzten Entwurf dieser
         // Bühne am Ort neu, ohne Neu-Laden der Seite (ein Rückruf je Bühne im Register)
         const e = this._seitenModul(fx.buehne, "ENTWURF_LIEST");
         if (!e.entwurf) ((e.entwurf = true), e.leser.add(() => this._entwurfNeu(fx.buehne)));
         this._entwurfBauen(g);
         return g;
+    }
+    // (rein an Kamera und Ort) die Pixel, die ein Werk der Länge L am Ort der Gruppe auf dem Schirm der Welt füllt
+    _entwurfNaehe(g, L) {
+        const K = this.state.camera;
+        const ab = Math.max(0.5, K.position.distanceTo(g.position));
+        return Math.max(1, (L / (2 * ab * Math.tan(((K.fov || 60) * Math.PI) / 360))) * globalThis.innerHeight);
     }
     // DER BAU EINES GESETZTEN ENTWURFS (`_entwurfSetzen`, und nach dem Tausch seines Bauers `_entwurfNeu`): die Fassung des Bauers im
     // Register ist der Schlüssel — ein Bau der vorigen Fassung zieht nie ein, das Werk der vorigen fällt, wenn das neue steht
@@ -2452,7 +2470,8 @@ class AnazhRealm_feld_dsl {
             .then(({ w, m }) => {
                 if (!g.parent || fassung !== this._seitenModul(E.buehne).fassung) return; // weggeräumt oder getauscht, bevor der Bauer kam
                 if (!this._seitenModulHaelt(E.buehne, fassung, m, "feld-dsl.js _entwurfBauen")) return;
-                // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true); Boden, Krümel, Streu trägt in der
+                // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true), oder ihr Bauer nennt es nach der Regel
+                // der Maske ihres Studio-Bilds (scripts/lib/entwurf-saug.cjs einbauBuehne, A128); Boden, Krümel, Streu trägt in der
                 // Welt der Boden des Orts (tetrapoda-core ZERFALL) — ohne Motiv setzt die Welt nichts und sagt es
                 let werk = null;
                 w.gruppe.traverse((o) => {
@@ -2465,6 +2484,30 @@ class AnazhRealm_feld_dsl {
                 }
                 werk.updateMatrixWorld(true);
                 werk.matrixWorld.decompose(werk.position, werk.quaternion, werk.scale);
+                // DIE WELT SPRICHT METER (BIPM 2019): die Einheit der Seite (Meter je Einheit, `gruppe.userData.einheit`) stellt das Werk
+                const em = w.gruppe.userData.einheit > 0 ? w.gruppe.userData.einheit : 1;
+                if (em !== 1) (werk.position.multiplyScalar(em), werk.scale.multiplyScalar(em));
+                let sicht = w.gruppe.userData.sicht;
+                if (sicht && em !== 1) sicht = { ort: sicht.ort.map((v) => v * em), ziel: sicht.ziel.map((v) => v * em), fov: sicht.fov }; // prettier-ignore
+                // DIE LÄNGE AUS DER KISTE (A128): nennt der Kern kein L, misst die Welt das gebaute Werk — seine größte Kante ist L, der
+                // Fuß seiner Kiste steht im Ursprung der Gruppe (auf dem Boden des Orts, wie das Auge ihn sieht); ohne Kiste steht nichts
+                if (E.laenge === "kiste") {
+                    werk.removeFromParent();
+                    werk.updateMatrixWorld(true);
+                    const kiste = new THREE.Box3().setFromObject(werk);
+                    const s = kiste.getSize(new THREE.Vector3());
+                    const L = kiste.isEmpty() ? 0 : Math.max(s.x, s.y, s.z);
+                    if (!(L > 0) || !Number.isFinite(L)) {
+                        this.log(`ENTWURF ${E.name}: das Werk der Seite ${E.buehne} hat keine Kiste (kein Netz mit Ausdehnung) — keine Länge, nichts gesetzt`, "ERROR"); // prettier-ignore
+                        if (!g.userData.entwurfWerk) g.removeFromParent();
+                        return;
+                    }
+                    const fuss = [(kiste.min.x + kiste.max.x) / 2, kiste.min.y, (kiste.min.z + kiste.max.z) / 2];
+                    werk.position.set(werk.position.x - fuss[0], werk.position.y - fuss[1], werk.position.z - fuss[2]);
+                    if (sicht) sicht = { ort: sicht.ort.map((v, i) => v - fuss[i]), ziel: sicht.ziel.map((v, i) => v - fuss[i]), fov: sicht.fov }; // prettier-ignore
+                    E.L = L;
+                    g.userData.naehe = this._entwurfNaehe(g, L);
+                }
                 const vor = g.userData.entwurfWerk;
                 if (vor) {
                     vor.removeFromParent();
@@ -2472,7 +2515,7 @@ class AnazhRealm_feld_dsl {
                 }
                 g.add(werk);
                 g.userData.entwurfWerk = werk;
-                g.userData.sicht = w.gruppe.userData.sicht;
+                g.userData.sicht = sicht;
             })
             .catch((e) => this.log(`ENTWURF ${E.name}: der Bauer ${E.buehne} riss — ${e && e.message}`, "ERROR"));
     }

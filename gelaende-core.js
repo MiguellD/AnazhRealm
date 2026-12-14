@@ -15454,6 +15454,10 @@
     }
 
     root.__gelaendeCore = Object.freeze({
+        ENTWURF: {
+            moos: { ns: "MOOS_ENTWURF", buehne: "worlds/gelaende/entwurf-moos.js" },
+        },
+        MOOS_ENTWURF: MOOS_ENTWURF,
         STREICH: STREICH,
         BETT: BETT,
         seegangBett: seegangBett,

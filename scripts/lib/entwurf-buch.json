@@ -131,29 +131,50 @@
     },
     "lauf": {
         "zerfall": {
-            "schluessel": "2687fec6ed8e9204",
+            "schluessel": "7dd9956d77648bed",
             "saat": 7,
-            "welt": "74148902f8",
-            "zeit": "2026-12-14T00:07:53.396Z",
-            "s": 81.5,
+            "welt": "9b46725fa4",
+            "zeit": "2026-12-14T03:10:49.714Z",
+            "s": 32.4,
             "stationen": [
                 {
                     "name": "STUDIO",
                     "traegt": true,
-                    "zahl": "artifacts/entwurf/zerfall/bild.jpg · 1920x1080 · 603 KB · 13 ms am Werktisch :4471 (Foto stand, Byte für Byte) · Sicht der Start der Seite · das Foto blieb dort: bild.jpg (über 380 KB) · 38.1 s",
+                    "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,3 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (529 kB) · 15.5 s",
                     "grund": ""
                 },
                 {
                     "name": "GESETZT",
                     "traegt": true,
-                    "zahl": "Saat 7 · 54832 Dreiecke in 6 Gittern · Gestalt 370673 · 3.07 m vor dem Auge bei 2 1 (Abstand 1 m aus L 0.35 m) · Nähe 80 px · 11 Regler · allein am Fleck · in der Szene Saat 11 bei Nähe 29 px → Gestalt 126527 (1×) · Saat 7 bei Nähe 35 px → Gestalt 130482 (1×) · Saat 11 bei Nähe 38 px → Gestalt 126527 (1×) · Saat 7 bei Nähe 39 px → Gestalt 130482 (1×) · Saat 7 bei Nähe 80 px → Gestalt 370673 (2×) · 32.5 s",
+                    "zahl": "Saat 7 · 74424 Dreiecke in 6 Gittern · Gestalt 601773 · 2.33 m vor dem Auge bei 0 1 (Abstand 1 m aus L 0.35 m des Kerns (derive)) · L ? · Nähe 105 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 105 px → Gestalt 601773 (1×) · 6.7 s",
                     "grund": ""
                 },
                 {
                     "name": "WELT",
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "das Werk füllt 9 % der Bildhöhe, Soll 40 % — das Fernglas kam nicht an: der Blick bat um 25,0°, die Abnahme nennt 75,0°; die Tür OMEN :4851 über den Raum baut den Blick aus ihrem Stand, scripts/lib/werkbank-buch-wache.cjs:529"
+                }
+            ]
+        },
+        "lebenslauf": {
+            "schluessel": "ec2034aed8365596",
+            "saat": 7,
+            "welt": "a6c27d4e5c",
+            "zeit": "2026-12-14T01:56:51.807Z",
+            "s": 52,
+            "stationen": [
+                {
+                    "name": "STUDIO",
                     "traegt": true,
-                    "zahl": "artifacts/werkbank/integriere-zerfall-saat7.jpg (251 kB) · das Werk 1.2° neben der Bildmitte, 3.07 m vom Auge · füllt 7 % der Bildhöhe (L 0.35 m, Soll 40 %, Halt unter 5 %) · Blick Gier 1.107 Nick -0.733 zur Stunde 12 · Saat 7 · Gestalt 370673 · 9.6 s",
+                    "zahl": "artifacts/entwurf/lebenslauf/bild.jpg · 1920x1200 · 320 KB · 10 ms am Werktisch :4470 (Foto stand, Byte für Byte) · Sicht der Start der Seite · das Foto blieb dort: bild.jpg (über 380 KB) · 50.8 s",
                     "grund": ""
+                },
+                {
+                    "name": "GESETZT",
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "die Welt OMEN :4851 über den Raum kennt entwurf_lebenslauf nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, foundry-bruecke.js:561 · der Zug: tausch phyto-wald.js phyto-core.js --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (worlds/fachwerk/entwurf-lebenslauf.js) kommt über die Linie (`lande`) — die Tür: „eine neue Datei lädt kalt“"
                 }
             ]
         }
