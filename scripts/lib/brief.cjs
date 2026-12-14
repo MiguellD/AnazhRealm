@@ -447,8 +447,26 @@ function tuerGedaechtnis(t, um) {
         fremd: (Array.isArray(t.fremd) ? t.fremd : []).slice(0, G.fremd).filter((h) => h && typeof h === "object").map((h) => ({ autor: txt(h.autor), datei: txt(h.datei), baum: txt(h.baum) })), // prettier-ignore
         // (A25) die Bäume der lebenden Studio-Halter des Geräts (der Wächter zählt seine Studio-Türen) | null = ein Wächter ohne Zählung
         studios: Array.isArray(t.studios) ? t.studios.slice(0, 20).map((s) => txt(String(s))) : null,
+        // (A138 platz6) der Weltkopf und das Leben der Tür: die Wahl nimmt nur eine Tür, die der Linie folgt (`tuerFolgtNicht`)
+        welt: typeof t.welt === "string" ? t.welt.slice(0, 40) : null,
+        lebt: typeof t.lebt === "boolean" ? t.lebt : null,
     };
 }
+// DIE TÜR, DIE DER LINIE FOLGT (platz6 A138, 14.12.; Koordinator 14.12.: Studio-Zug und Probe gingen an die GTX :4490, 46 Köpfe hinter
+// welt, lebt false, „folgt nie“ — der Gast-Baum dort fiel mit „could not fetch … from promisor“) — (rein) das `akt` einer Tür (live oder
+// ihr Gedächtnis), `wo`, die Linie des Rufers für ihren Weltkopf { linie, zeiten } (welt-boot.cjs linieDesRufers) → null (sie folgt) |
+// der Grund in einer Zeile. Eine Tür, die ihren Kopf nicht nennt, beweist das Folgen nicht. Band: Kubernetes 2024 (Node-Lifecycle: ein
+// Knoten ohne Ready bekommt den Taint NoSchedule, 0 neue Pods; node-monitor-grace-period 40 s) — die Schwelle trägt `linieVoraus` (≥ 60 s)
+function tuerFolgtNicht(akt, wo, linie = null) {
+    if (!akt) return null; // eine schweigende Tür zählt schon als Last ∞
+    if (akt.lebt === false) return `${wo} folgt der Linie nicht: ihre Welt lebt nicht${akt.welt ? ` (Kopf ${String(akt.welt).slice(0, 10)})` : ""}`; // prettier-ignore
+    if (typeof akt.welt !== "string") return `${wo} folgt der Linie nicht beweisbar: ihr Stand nennt keinen Weltkopf (ihr Wächter trägt Code vor A138)`; // prettier-ignore
+    if (!linie || !Array.isArray(linie.zeiten)) return null;
+    const V = require("./welt-boot.cjs").linieVoraus({ welt: akt.welt, linie: linie.linie, zeiten: linie.zeiten, wo, jetzt: Number.isFinite(akt.um) ? akt.um : Date.now() }); // prettier-ignore
+    return V.spaet ? `${wo} folgt der Linie nicht: Kopf ${akt.welt.slice(0, 10)}, ${V.hinter} Köpfe hinter ${String(linie.linie).slice(0, 10)}, der älteste seit ${Math.round(V.alterS / 60)} min (Schwelle ${V.schwelleS} s)` : null; // prettier-ignore
+}
+// die Linie des Rufers für das `akt` einer Tür (EIN git-Ruf je Weltkopf, welt-boot.cjs) → der Grund | null
+const tuerFolgtLinie = (k) => (k && k.akt ? tuerFolgtNicht(k.akt, `${k.geraet} :${k.port}`, typeof k.akt.welt === "string" ? require("./welt-boot.cjs").linieDesRufers(k.akt.welt) : null) : null); // prettier-ignore
 // (rein) das Gedächtnis zur Stunde `jetzt` → das `akt` des Briefs (seitSchritt gealtert) | { fehler } — der NERV: fehlt es oder ist es
 // älter als `altMs`, nennt der Fehler Gerät, Alter und Schwelle (die Wahl zählt die Tür dann wie eine schweigende: Last ∞)
 function tuerAusGedaechtnis(g, jetzt, geraet = "?") {
@@ -466,14 +484,26 @@ const fremdGedaechtnis = () => { try { return JSON.parse(fs.readFileSync(path.jo
 // und Stummem, deren Wächter jünger als `altMs` sprach, sonst „keine“ mit dem Grund je Tür. Der Griff an das stumme Heim nennt ihn
 // (wort.cjs `fern`), der Platz zieht um mit `--geraet <Name>` oder einem neuen Brief. Band: Gray & Cheriton 1989 (Leases: ein Halter, der
 // schweigt, verliert sein Recht binnen der Frist — hier 3 Abgleiche, 180 s)
-function tuerDaneben(stumm, fremd, jetzt) {
+// (A138) `folgt(k)` → Grund | null: eine Tür hinter der Linie ist keine andere Tür (`tuerFolgtLinie`)
+function tuerDaneben(stumm, fremd, jetzt, folgt = () => null) {
     const WL = require("./wort.cjs");
     const s = String(WL.GERAETE[stumm] || stumm || "").toLowerCase();
     const zu = Object.entries(HEIM.geraete).filter(([g]) => g.toLowerCase() !== s && g.toLowerCase() !== String(HEIM.meister).toLowerCase());
     const je = zu.map(([g, p]) => ({ g, p, m: tuerAusGedaechtnis(((fremd || {})[Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g)] || {}).akt, jetzt, g) })); // prettier-ignore
+    for (const t of je) if (t.m.akt && (t.nicht = folgt({ akt: t.m.akt, geraet: t.g, port: t.p }))) t.m = { fehler: t.nicht };
     const lebt = je.find((t) => t.m.akt);
     if (lebt) return { geraet: lebt.g, port: lebt.p, text: `die andere Tür: ${lebt.g} :${lebt.p} (ihr Wächter sprach vor ${lebt.m.akt.alterS} s) — \`--geraet ${lebt.g}\` am Griff oder ein neuer Brief` }; // prettier-ignore
     return { geraet: null, port: null, text: `keine andere Tür lebt (${je.map((t) => t.m.fehler).join(" · ") || "die Tafel trägt keine"})` };
+}
+// (A138) DIE HAND AN EINER HEIM-TÜR HINTER DER LINIE: das Gedächtnis der Heim-Tür `geraet` (Anzeige- oder Rechnername) → null (sie folgt
+// oder schweigt — das Schweigen nennt A135) | { grund, geraet (die folgende Tür daneben | null) }; der Wächter leitet den Griff dorthin um
+function heimFolgtHand(geraet, jetzt = Date.now(), fremd = fremdGedaechtnis(), folgt = tuerFolgtLinie) {
+    const WL = require("./wort.cjs");
+    const name = WL.GERAETE[geraet] || geraet;
+    const host = Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === name);
+    const m = host ? tuerAusGedaechtnis(((fremd || {})[host] || {}).akt, jetzt, name) : {};
+    const grund = m.akt ? folgt({ akt: m.akt, geraet: name, port: HEIM.geraete[name] }) : null;
+    return grund ? { grund, geraet: tuerDaneben(name, fremd, jetzt, folgt).geraet } : null;
 }
 // der Selbsttest des Nervs: frisch → akt mit gealtertem seitSchritt · alt → feuert · fehlt → feuert
 function tuerGedaechtnisSelbsttest() {
@@ -542,7 +572,7 @@ function tuerVomOrt(fuenf, kand = [], baum = null) {
     }
     return null;
 }
-function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = null, meister = HEIM.meister) {
+function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = null, meister = HEIM.meister, folgt = () => null) {
     const istMacher = (a) => /\d$/.test(a) && a !== neu && !tot(a);
     const heimVon = (a) => briefe && briefe[a] && briefe[a].heim && typeof briefe[a].heim.geraet === "string" ? briefe[a].heim.geraet : null; // prettier-ignore
     const lasten = kand.map((k, i) => {
@@ -555,7 +585,7 @@ function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = n
         const p95 = k.akt.leistung && Number.isFinite(k.akt.leistung.p95) ? k.akt.leistung.p95 : null;
         // VOLL: ein weiterer Macher ginge über den Deckel des Geräts, oder seine Welt zeichnet über HEIM.p95Max
         const voll = (deckel != null && m.size >= deckel) || (p95 != null && p95 > HEIM.p95Max);
-        return { ...k, macher: [...m].sort(), reihe, last: m.size + reihe, deckel, p95, voll };
+        return { ...k, macher: [...m].sort(), reihe, last: m.size + reihe, deckel, p95, voll, folgtNicht: folgt(k) || null };
     });
     // DER DECKEL UND DIE BILDZEIT DES GERÄTS (platz6 9.12., Schlange A22a; Koordinator 21:0x, Meister-Ansicht 21:00: alle vier frischen
     // Plätze des Abends — platz7, platz8, ankunft2, platz5 — bekamen Heim OMEN, dort 5 Macher bei Deckel 3 und p95 425–1554 ms, die Radeon
@@ -567,7 +597,8 @@ function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = n
     // sind alle voll, wählt zuerst ein Gerät, dessen Welt noch in der Bildzeit zeichnet (über dem Deckel wartet ein Macher, über der
     // Bildzeit warten alle — die vier Plätze des Abends fielen an die OMEN bei p95 425–1554 ms, die Radeon zeichnete 76 ms)
     // (A39) die Meister-Tür wählt wie jede nach Last, Deckel und Bildzeit: ihr Heim trägt Stand und Studio, getauscht wird an ihrer Tausch-Tür (wort.cjs heimTausch)
-    const alle = lasten.filter((k) => Number.isFinite(k.last));
+    // (A138) eine Tür, die der Linie nicht folgt, wählt nie — auch nicht nach Ort oder Blob; folgt keine, wählt keine, beim Namen
+    const alle = lasten.filter((k) => Number.isFinite(k.last) && !k.folgtNicht);
     const bildOk = alle.filter((k) => !(k.p95 != null && k.p95 > HEIM.p95Max));
     const offen = alle.some((k) => !k.voll) ? alle.filter((k) => !k.voll) : bildOk.length ? bildOk : alle;
     // DIE LAST VOR DEM TEXT DES ORTS (platz6 9.12., Schlange A22 Lauf 3; gemessen an den Heim-Dateien der Radeon 9.12.: 4 von 11 Plätzen
@@ -584,14 +615,19 @@ function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = n
     return { wahl, lasten, schloss, amOrt: !!amOrt, meister };
 }
 // (brief1) der Grund der Wahl in EINER Zeile: der Ort, wenn er wählte (die Last dahinter), sonst die Last — und ein Ort, dessen Tür schwieg
-const heimGrund = (r, ortTuer) => (r.amOrt ? `nach dem Ort: ${ortTuer.grund} · Last ${heimLastText(r.lasten)}` : `nach Last${ortTuer ? ` (der Ort nannte ${ortTuer.geraet}${(r.lasten.find((k) => String(k.geraet).toLowerCase() === String(ortTuer.geraet).toLowerCase()) || {}).fehler ? ", die Tür schwieg" : " — der Text des Orts bricht nur den Gleichstand, dieselbe Welt steht an beiden Türen"})` : ""}: ${heimLastText(r.lasten)}`); // prettier-ignore
+const heimGrund = (r, ortTuer) => heimFolgtText(r) + heimGrundLast(r, ortTuer);
+// (A138) EINE Zeile je Tür, die aus der Wahl fiel, und die gewählte Tür
+const heimFolgtText = (r) => ((r.lasten || []).some((k) => k.folgtNicht) ? `${r.lasten.filter((k) => k.folgtNicht).map((k) => k.folgtNicht).join(" · ")} — fällt aus der Wahl, gewählt ${r.wahl ? `${r.wahl.geraet} :${r.wahl.port}` : "keine Tür"} · ` : ""); // prettier-ignore
+const heimGrundLast = (r, ortTuer) => (r.amOrt ? `nach dem Ort: ${ortTuer.grund} · Last ${heimLastText(r.lasten)}` : `nach Last${ortTuer ? ` (der Ort nannte ${ortTuer.geraet}${(r.lasten.find((k) => String(k.geraet).toLowerCase() === String(ortTuer.geraet).toLowerCase()) || {}).fehler ? ", die Tür schwieg" : " — der Text des Orts bricht nur den Gleichstand, dieselbe Welt steht an beiden Türen"})` : ""}: ${heimLastText(r.lasten)}`); // prettier-ignore
 // DER NERV DER WAHL (platz6, A22 Lauf 3; rein, auf den Zahlen, die `heimWahl` ohnehin trägt): die gewählte Tür trägt höchstens die kleinste
 // Last — außer ein lebender Blob des Baums hält sie (`ortTuer.blob`). Still bis zum Bruch → Text | null
 function heimNerv(r, ortTuer = null) {
     // (A39) die Tausch-Tür der Wahl ist nie die Meister-Tür — tauscht ein Heim an der Meister-Welt, bricht ihr Schott (Nygard 2007, Bulkhead)
+    // (A138) die gewählte Tür folgt der Linie — sonst trägt jeder Studio-Zug und jede Probe dort einen Stand, den die Linie längst verließ
+    if (r && r.wahl && r.wahl.folgtNicht) return `NERV heim: die Wahl ${r.wahl.geraet} :${r.wahl.port} — ${r.wahl.folgtNicht}; folgend: ${(r.lasten || []).filter((k) => Number.isFinite(k.last) && !k.folgtNicht).map((k) => `${k.geraet} :${k.port}`).join(" · ") || "keine"} — Täter scripts/lib/brief.cjs heimWahl`; // prettier-ignore
     const tausch = r && r.wahl ? require("./wort.cjs").heimTausch(r.wahl) : null;
     if (tausch && heimMeister(tausch, r.meister)) return `NERV heim: die Tausch-Tür der Wahl ${r.wahl.geraet} :${r.wahl.port} ist die Meister-Tür ${tausch.geraet} :${tausch.port} — die Meister-Welt tauscht nie (HEIM.meister; ${heimLastText(r.lasten)}) — Täter scripts/lib/wort.cjs heimTausch`; // prettier-ignore
-    const alle = ((r && r.lasten) || []).filter((k) => Number.isFinite(k.last));
+    const alle = ((r && r.lasten) || []).filter((k) => Number.isFinite(k.last) && !k.folgtNicht);
     if (!r || !r.wahl || !alle.length) return null;
     // (A22a) über dem Deckel oder der Bildzeit wählt nie ein Gerät, solange ein anderes Platz hat — auch kein Blob (Lokalität kostet dort Warten)
     const frei = alle.filter((k) => !k.voll);
@@ -604,7 +640,7 @@ function heimNerv(r, ortTuer = null) {
     return r.wahl.last > min ? `NERV heim: die Wahl ${r.wahl.geraet} trägt Last ${r.wahl.last}, die kleinste ist ${min} (${heimLastText(r.lasten)}) — ohne lebenden Blob wählt die Last; Täter scripts/lib/brief.cjs heimWahl` : null; // prettier-ignore
 }
 const heimMeister = (k, m = HEIM.meister) => !!k && !!m && String(k.geraet).toLowerCase() === String(m).toLowerCase();
-const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port}${heimMeister(k) ? ` (Meister, Tausch an ${require("./wort.cjs").heimTausch(k).geraet} :${require("./wort.cjs").heimTausch(k).port})` : ""} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe}${k.deckel !== undefined ? ` · Deckel ${k.deckel ?? "?"}` : ""}${k.p95 != null ? ` · p95 ${Math.round(k.p95)} ms` : ""}${k.voll ? " · VOLL" : ""})`}`).join(" · "); // prettier-ignore
+const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port}${heimMeister(k) ? ` (Meister, Tausch an ${require("./wort.cjs").heimTausch(k).geraet} :${require("./wort.cjs").heimTausch(k).port})` : ""} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe}${k.deckel !== undefined ? ` · Deckel ${k.deckel ?? "?"}` : ""}${k.p95 != null ? ` · p95 ${Math.round(k.p95)} ms` : ""}${k.voll ? " · VOLL" : ""}${k.folgtNicht ? " · FOLGT NICHT" : ""})`}`).join(" · "); // prettier-ignore
 // DIE HALTER AM ORT (schloss1 8.12., rein; der Fall 14:08: der Brief von patina2 nannte in Zeile 5 stamm/stoff-material.js, während der
 // Blob 55213231 von schnee3 an der 4496 lebte — die „Nachbarn“ prüften nur die Dateien des Buchs, nie den Ort): jede Datei, die Zeile 5
 // nennt, gegen (1) die lebenden fremden Blobs beider Türen (`fremd` jeder Antwort von `/akt`, werkbank.cjs `lebendeHalter`), (2) die Bäume
@@ -1055,13 +1091,13 @@ async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, 
     const briefe = plaetzeBriefe(jetzt);
     glied("Heim-Briefe");
     const ortTuer = tuerVomOrt(fuenf, gefragt, path.basename(baum)); // (brief1) die Tür des Orts vor der Last
-    const r = heimWahl(gefragt, briefe, neu, path.basename(baum), jetzt, (a) => platzTot(a, jetzt), ortTuer);
+    const r = heimWahl(gefragt, briefe, neu, path.basename(baum), jetzt, (a) => platzTot(a, jetzt), ortTuer, HEIM.meister, tuerFolgtLinie);
     glied("Heim-Wahl");
     if (r.schloss.length) {
         const s = r.schloss[0];
         throw new Absage(`brief: den Baum ${path.basename(baum)} hält ${s.autor} (${s.buchstabe}, seit ${Math.round(s.seitS / 60)} min) — zwei Macher in einem Baum tauschen und landen einander fremde Blobs; ein freier Baum mit \`--baum <pfad>\`, oder ${s.autor} endet erst (\`schritt A\`)`); // prettier-ignore
     }
-    if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür antwortet —${heimLastText(r.lasten)}` }; // prettier-ignore
+    if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür antwortet und folgt der Linie — ${heimFolgtText(r)}${heimLastText(r.lasten)}` }; // prettier-ignore
     const wahl = { geraet: r.wahl.geraet, port: r.wahl.port, um: jetzt, macher: neu, ...(buch ? { buch } : {}), ...(belegt && belegt.zeilen.length ? { zeile: belegt.zeilen[0], zeilen: belegt.zeilen, schluessel: belegt.schluessel, ...(Array.isArray(belegt.soll) ? { soll: belegt.soll } : {}) } : {}), grund: heimGrund(r, ortTuer).slice(0, 400) }; // `buch` (tuer4): der Halter einer Zeile der Schlange
     // (tuer3) ein Brief ohne `--baum` aus dem Baum des Koordinators legt keinen Platz: dort arbeitet kein Macher (der Test-Brief des
     // Koordinators 8.12. stand als „Macher ohne Brief“ an der Tür, seine Heim-Datei im Folge-Baum AnazhRealm-mp)
@@ -1087,7 +1123,7 @@ async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
     const gefragt = await tuerenFragen({ aktVon, port });
     const briefe = plaetzeBriefe(jetzt);
     const tot = (a) => platzTot(a, jetzt);
-    const mit = heimWahl(gefragt, briefe, "—", "—", jetzt, tot);
+    const mit = heimWahl(gefragt, briefe, "—", "—", jetzt, tot, null, HEIM.meister, tuerFolgtLinie);
     const ohne = heimWahl(gefragt, briefe, "—", "—", jetzt);
     const z = [`LAST ${heimLastText(mit.lasten)} → die Wahl ${mit.wahl ? `${mit.wahl.geraet} :${mit.wahl.port}` : "keine"}`];
     for (const k of ohne.lasten) {
@@ -3782,6 +3818,23 @@ function briefSelbsttest() {
     const halt = (t) => z({ type: "user", message: { role: "user", content: [{ type: "text", text: t }] } });
     if (!transkriptEndet([z({ type: "assistant", message: { stop_reason: "tool_use" } }), halt("[Request interrupted by user for tool use]")])) f.push("Platz: ein gestoppter Agent (rad1 20:22) lebte weiter"); // prettier-ignore
     if (transkriptEndet([halt("[Request interrupted by user]"), z({ type: "assistant", message: { stop_reason: "end_turn" } }), halt("weiter, bitte")])) f.push("Platz: ein geweckter Agent blieb tot"); // prettier-ignore
+    // (A138) die Tür hinter der Linie wählt nie (Koordinator 14.12.: GTX :4490 46 Köpfe hinter welt, lebt false) — Mutante „tote Tür gewählt“
+    {
+        const ged = (welt, lebt) => tuerAusGedaechtnis(tuerGedaechtnis({ schritte: {}, reihe: [], welt, lebt }, J - 20e3), J, "GTX").akt;
+        const alt = { linie: "b862efc7ab00", zeiten: Array.from({ length: 46 }, (_, i) => J - 3600e3 + i * 1000) };
+        const folgt = (k) => tuerFolgtNicht(k.akt, `${k.geraet} :${k.port}`, k.akt && k.akt.welt === "f2f4af7f6d" ? alt : { linie: "b862efc7ab00", zeiten: [] }); // prettier-ignore
+        const rad = { geraet: "Radeon", port: 4496, akt: { welt: "b862efc7ab00", lebt: true, schritte: { r1: { buchstabe: "R", seitSchritt: 60 }, r2: { buchstabe: "E", seitSchritt: 60 } }, reihe: [] } }; // prettier-ignore
+        const gtxT = (welt, lebt) => ({ geraet: "GTX", host: "g", port: 4490, akt: ged(welt, lebt) });
+        const tot = heimWahl([rad, gtxT("f2f4af7f6d", false)], {}, "neu9", "x", J, () => false, null, HEIM.meister, folgt);
+        const hinter = heimWahl([rad, gtxT("f2f4af7f6d", true)], {}, "neu9", "x", J, () => false, null, HEIM.meister, folgt);
+        const stumm = heimWahl([rad, gtxT(undefined, undefined)], {}, "neu9", "x", J, () => false, null, HEIM.meister, folgt);
+        const folgend = heimWahl([rad, gtxT("b862efc7ab00", true)], {}, "neu9", "x", J, () => false, null, HEIM.meister, folgt);
+        const mutante = heimWahl([rad, gtxT("f2f4af7f6d", false)], {}, "neu9", "x", J); // die Wahl ohne die Regel: die tote Tür
+        for (const [was, r] of [["lebt false", tot], ["46 Köpfe hinter", hinter], ["ohne Weltkopf", stumm]]) if (!r.wahl || r.wahl.geraet !== "Radeon" || heimNerv(r) || !/^GTX :4490 folgt der Linie nicht.* — fällt aus der Wahl, gewählt Radeon :4496/.test(heimGrund(r))) f.push(`Linie: GTX ${was} (Last 0 gegen Radeon 2) → ${r.wahl && r.wahl.geraet} (Soll Radeon), Grund „${heimGrund(r).slice(0, 160)}“, Nerv ${heimNerv(r)}`); // prettier-ignore
+        if (!folgend.wahl || folgend.wahl.geraet !== "GTX" || /folgt der Linie/.test(heimGrund(folgend))) f.push(`Linie: eine folgende GTX (Last 0) fiel aus der Wahl → ${folgend.wahl && folgend.wahl.geraet}`); // prettier-ignore
+        if (!mutante.wahl || mutante.wahl.geraet !== "GTX" || !/^NERV heim: die Wahl GTX :4490 — GTX :4490 folgt der Linie nicht: ihre Welt lebt nicht/.test(heimNerv({ ...tot, wahl: tot.lasten[1] }) || "")) f.push(`Nerv heim schwieg, als die tote Tür gewählt war (Mutante: ${mutante.wahl && mutante.wahl.geraet}): ${heimNerv({ ...tot, wahl: tot.lasten[1] })}`); // prettier-ignore
+        if (heimWahl([{ ...rad, akt: { ...rad.akt, lebt: false } }], {}, "neu9", "x", J, () => false, null, HEIM.meister, folgt).wahl) f.push("Linie: folgt keine Tür, wählte die Wahl doch eine");
+    }
     if (heimWahl([{ geraet: "Radeon", port: 1, akt: { schritte: { buch8: { buchstabe: "K", seitSchritt: 60 } } } }], { buch8: { um: 0, heim: { geraet: require("./welt-boot.cjs").geraetKanon("radeon") } } }, "neu9", "b", 1e9).lasten[0].macher.join() !== "buch8") f.push("Last: ein Heim „radeon“ fehlte an der Radeon (buch8 20:2x)"); // prettier-ignore
     if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt || platzLebt({ ms: J - 60e3, ende: true }, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
     // (A18) der Fall B2 (9.12. 16:13:58 endete das Transkript, 16:14:31 der Schub): eine laufende Landung lebt; nach ihrem A oder 15 min nicht mehr
@@ -3926,7 +3979,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
+module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerFolgtNicht, tuerFolgtLinie, heimFolgtHand,tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

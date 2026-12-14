@@ -549,9 +549,12 @@ const studioLastZahl = (l) => (l ? (l.studios || 0) + (Number.isFinite(l.p95) ? 
 // (rein) erzwungen: Rechner (--geraet) | null (--gast-hier) | undefined · heim: Rechner der Heim-Tür | null · verb · eigenHier: ein Halter
 // dieses Baums steht hier · heimHatte: das Studio wurde an der Heim-Tür geöffnet (Geschichte) · last {hier, heim} → { fern, grund }
 // fern: undefined = der Weg ohne Heim (die Tür dieses Geräts) · null = Gast-Baum an diesem Gerät · Rechner = über den Raum dorthin
-function studioGeraetWahl({ erzwungen, heim, verb, eigenHier, heimHatte, last }) {
+// (A138 platz6) heimFolgtNicht: der Grund, warum die Heim-Tür der Linie nicht folgt (brief.cjs tuerFolgtNicht) | null — dann rechnet das
+// Studio an diesem Gerät, auch wenn sein Halter dort geöffnet wurde (Koordinator 14.12.: Zug und Probe an der GTX, 46 Köpfe hinter welt)
+function studioGeraetWahl({ erzwungen, heim, verb, eigenHier, heimHatte, last, heimFolgtNicht = null }) {
     if (erzwungen !== undefined) return { fern: erzwungen, grund: erzwungen ? `--geraet ${erzwungen}` : "--gast-hier" };
     if (!heim) return { fern: undefined, grund: "die Heim-Tür steht an diesem Gerät" };
+    if (heimFolgtNicht) return { fern: null, grund: `${heimFolgtNicht} — fällt aus der Wahl, das Studio rechnet an diesem Gerät` };
     if (eigenHier) return { fern: null, grund: "der Halter des Baums steht hier — seine Tür bleibt" };
     if (heimHatte) return { fern: heim, grund: `der Halter wurde an ${heim} geöffnet — seine Tür bleibt` };
     const h = studioLastZahl(last && last.hier), f = studioLastZahl(last && last.heim); // prettier-ignore
@@ -597,6 +600,13 @@ function studioGeraetWahlSelbsttest() {
     if (W({ last: { hier: frei, heim: null } }).fern !== null) f.push("studioGeraetWahl: Heim-Last unbekannt → nicht hier");
     if (W({ heimHatte: true, last: { hier: frei, heim: voll } }).fern !== "OMEN" || W({ eigenHier: true, last: { hier: voll, heim: frei } }).fern !== null) f.push("studioGeraetWahl: die Tür eines Halters wandert"); // prettier-ignore
     if (W({ heim: null, last: {} }).fern !== undefined) f.push("studioGeraetWahl: ohne fremde Heim-Tür nicht der Weg dieses Geräts");
+    // (A138) die Heim-Tür hinter der Linie trägt kein Studio — auch nicht ihr eigener Halter, auch nicht bei freier Last; Mutante „tote Tür gewählt“
+    const tot = "GTX :4490 folgt der Linie nicht: ihre Welt lebt nicht (Kopf f2f4af7f6d)";
+    const wt = W({ heim: "GTX", heimHatte: true, heimFolgtNicht: tot, last: { hier: voll, heim: frei } });
+    if (wt.fern !== null || !/folgt der Linie nicht.*fällt aus der Wahl/.test(wt.grund) || W({ heim: "GTX", heimHatte: true, last: { hier: voll, heim: frei } }).fern !== "GTX") f.push(`studioGeraetWahl: die tote Heim-Tür GTX wurde gewählt → ${wt.fern} (${wt.grund})`); // prettier-ignore
+    const B = require("./brief.cjs"), gt = (welt, lebt) => B.tuerAusGedaechtnis(B.tuerGedaechtnis({ studios: [], leistung: { p95: 20 }, welt, lebt }, 1e6 - 5000), 1e6, "GTX").akt; // prettier-ignore
+    const L = (akt, linie) => studioLastAusBlatt({ welt: { akt: B.tuerGedaechtnis({ studios: [], welt: "b862efc7ab", lebt: true }, 1e6 - 5000) }, fremd: { GTX: { akt } } }, "GTX", "gast-x", 1e6, [], linie); // prettier-ignore
+    if (!/lebt nicht/.test(L(gt("f2f4af7f6d", false), null).folgtNicht || "") || L(gt("b862efc7ab", true), { linie: "b862efc7ab", zeiten: [] }).folgtNicht) f.push("studioLastAusBlatt: das Gedächtnis der Heim-Tür urteilt das Folgen falsch"); // prettier-ignore
     // (A25) die Last hier kommt aus dem Gedächtnis der eigenen Tür: frisch → p95 und die Halter, alt → unbekannt (Last ∞) und der Fehler beim Namen
     const G = require("./brief.cjs").tuerGedaechtnis, jetzt = 1e6; // prettier-ignore
     const blatt = (um, dort = { studios: ["gast-a", "gast-b"] }, hier = { studios: ["gast-z"] }) => ({ welt: { akt: G({ leistung: { p95: 66 }, ...hier }, um) }, fremd: { OMEN: { akt: G({ leistung: { p95: 33 }, fremd: [{ baum: "gast-a" }, { baum: "gast-b" }], ...dort }, jetzt) } } }); // prettier-ignore
@@ -646,7 +656,9 @@ const studioOrtDatei = () => path.join(require("os").tmpdir(), `werkbank-studio-
 const studioHerdeNerv = (heim, dort) => (dort && !Array.isArray(dort.studios) ? `NERV studio-herde: das Gedächtnis der Tür ${heim} trägt keine Zahl ihrer Studio-Halter (Schwelle: eine Zählung je Abgleich, A25) — die Wahl sähe dort 0 Halter und schickte jeden Macher hin (Herde, Mitzenmacher 2000); ${heim} zählt als unbekannt · Täter scripts/lib/werkbank-buch-wache.cjs abgleich (der Wächter dort trägt alten Code)` : null); // prettier-ignore
 // (rein) oeffnungen: [{host, um, baum}] aus den Ort-Blättern dieses Geräts (studioOrtDatei je Baum; host STUDIO_ORT.hier = hier geöffnet)
 // → { hier, heim, eigenHier, fehler, nerv } — hier/heim null = unbekannt (die Wahl zählt sie wie eine schweigende Tür: Last ∞)
-function studioLastAusBlatt(blatt, heim, meinGast, jetzt, oeffnungen = []) {
+// (A138) `linie` { linie, zeiten } für den Weltkopf der Heim-Tür (welt-boot.cjs linieDesRufers; undefined = der Rufer fragt git selbst)
+// → `folgtNicht`: der Grund, warum die Heim-Tür der Linie nicht folgt | null
+function studioLastAusBlatt(blatt, heim, meinGast, jetzt, oeffnungen = [], linie) {
     const B = require("./brief.cjs"), b = blatt || {}; // prettier-ignore
     const hierG = B.tuerAusGedaechtnis(b.welt && b.welt.akt, jetzt, "dieses Gerät");
     const dort = b.fremd && b.fremd[heim] ? B.tuerAusGedaechtnis(b.fremd[heim].akt, jetzt, heim).akt : null;
@@ -660,7 +672,9 @@ function studioLastAusBlatt(blatt, heim, meinGast, jetzt, oeffnungen = []) {
     };
     const nerv = [studioHerdeNerv(heim, dort), studioHerdeNerv("dieses Gerät", hierG.akt)].filter(Boolean).join(" · ") || null;
     const eigenHier = !!(hierG.akt && Array.isArray(hierG.akt.studios) && hierG.akt.studios.some((s) => ich.has(s)));
-    return { hier: last(hierG.akt, STUDIO_ORT.hier), heim: last(dort, heim), eigenHier, fehler: hierG.fehler || null, nerv };
+    const L = linie !== undefined ? linie : dort && typeof dort.welt === "string" ? require("./welt-boot.cjs").linieDesRufers(dort.welt) : null; // prettier-ignore
+    const folgtNicht = dort ? B.tuerFolgtNicht(dort, heim, L) : null;
+    return { hier: last(hierG.akt, STUDIO_ORT.hier), heim: last(dort, heim), eigenHier, fehler: hierG.fehler || null, nerv, folgtNicht };
 }
 // die Ort-Blätter aller Bäume dieses Geräts (jüngstes Öffnen je Baum, STUDIO_ORT.merkMs) → [{host, um, baum}]
 function studioOeffnungenLesen(jetzt) {
@@ -678,10 +692,10 @@ function studioLastLesen(heim) {
     let blatt = null;
     try { blatt = JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), require("./brief.cjs").TUER_GED.blatt), "utf8")); } catch {} // prettier-ignore
     const jetzt = Date.now();
-    const { hier, heim: dort, eigenHier, fehler, nerv } = studioLastAusBlatt(blatt, heim, meinGast, jetzt, studioOeffnungenLesen(jetzt)); // prettier-ignore
+    const { hier, heim: dort, eigenHier, fehler, nerv, folgtNicht } = studioLastAusBlatt(blatt, heim, meinGast, jetzt, studioOeffnungenLesen(jetzt)); // prettier-ignore
     const zahl = (l) => (l ? `${l.gezaehlt} gezählt + ${l.seither} seither geöffnet` : "unbekannt");
     const zeile = `Rufe 0 Türen · Halter hier ${zahl(hier)}${dort !== undefined ? ` · ${heim} ${zahl(dort)}` : ""} · Last hier ${hier ? `aus dem Gedächtnis (${hier.alterS} s)` : `unbekannt: ${fehler || "das Gedächtnis zählt keine Halter"}`}`; // prettier-ignore
-    return { eigenHier, last: { hier, heim: dort }, zeile: [nerv, zeile].filter(Boolean).join(" · ") };
+    return { eigenHier, last: { hier, heim: dort }, folgtNicht, zeile: [nerv, zeile].filter(Boolean).join(" · ") };
 }
 async function studioGeraetWaehlen(verb) {
     const erzwungen = hat("gast-hier") ? null : argv.includes("--geraet") ? fernHost() || undefined : undefined;
@@ -690,10 +704,10 @@ async function studioGeraetWaehlen(verb) {
     let gemerkt = null;
     try { gemerkt = JSON.parse(fs.readFileSync(studioOrtDatei(), "utf8")); } catch {} // prettier-ignore
     const heimHatte = !!(gemerkt && gemerkt.host === heim && Date.now() - gemerkt.um < STUDIO_ORT.merkMs) && !STUDIO_ORT.oeffnen.includes(verb);
-    const { eigenHier, last, zeile } = studioLastLesen(heim);
+    const { eigenHier, last, zeile, folgtNicht } = studioLastLesen(heim);
     // ein Öffnen hier ist Geschichte wie eines dort (Ort-Blatt `@hier`): es trägt den eigenen Halter, bis der Wächter ihn zählt (≤ 1 Abgleich)
     const hierGeoeffnet = !!(gemerkt && gemerkt.host === STUDIO_ORT.hier && Date.now() - gemerkt.um < STUDIO_ORT.merkMs);
-    const w = studioGeraetWahl({ heim, verb, eigenHier: eigenHier || (hierGeoeffnet && !STUDIO_ORT.oeffnen.includes(verb)), heimHatte, last }); // prettier-ignore
+    const w = studioGeraetWahl({ heim, verb, eigenHier: eigenHier || (hierGeoeffnet && !STUDIO_ORT.oeffnen.includes(verb)), heimHatte, last, heimFolgtNicht: folgtNicht }); // prettier-ignore
     w.grund += ` · ${zeile}`;
     if (STUDIO_ORT.oeffnen.includes(verb)) fs.writeFileSync(studioOrtDatei(), JSON.stringify({ host: w.fern || STUDIO_ORT.hier, um: Date.now() }));
     else if (verb === "ende") fs.rmSync(studioOrtDatei(), { force: true });
