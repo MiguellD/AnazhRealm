@@ -36,12 +36,13 @@ class AnazhRealm_feld_brand {
             const j = Math.floor(v);
             const a = S(u - i);
             const b = S(v - j);
-            let [o, as, bu, wa] = [0, 0, 0, 0];
+            let [o, as, bu, wa, gm, ba] = [0, 0, 0, 0, 0, null];
             for (let k = 0; k < 4; k++) {
                 const w = (k & 1 ? a : 1 - a) * (k & 2 ? b : 1 - b);
                 const c = w > 0 ? zelle(i + (k & 1), j + (k >> 1)) : null;
                 const g = c ? (c.front ? w * c.front(x, z) : w) : 0; // die brennende Zelle: so weit ihre Front kam (`_brandFront`)
                 if (g > 0) ((o += g), (as += g * c.asche), (bu += g * c.busch), (wa += g * c.wald));
+                if (g > gm) ((gm = g), (ba = c.baum)); // der Baum im Brand folgt der stärksten Zelle (_baumGestalt)
             }
             if (!(o > 0)) return null;
             // das Rauschen wirkt am Rand (4·o·(1 − o)): im Innern einer Brandfläche bleibt sie ganz, fern von ihr ganz frei —
@@ -59,6 +60,7 @@ class AnazhRealm_feld_brand {
                 asche: as / o,
                 busch: bu / o,
                 wald: wa / o,
+                baum: ba,
             };
         };
     }
@@ -79,8 +81,11 @@ class AnazhRealm_feld_brand {
                       busch: Math.min(c.busch, s.busch),
                       wald: Math.min(c.wald, s.wald),
                       front: c.front && front,
+                      // der Baum folgt dem jüngsten Feuer
+                      baum: s.s < c.s ? s.baum : c.baum,
+                      s: Math.min(c.s, s.s),
                   }
-                : { asche: s.asche, busch: s.busch, wald: s.wald, front };
+                : { asche: s.asche, busch: s.busch, wald: s.wald, front, baum: s.baum, s: s.s };
         }
         return c;
     }
@@ -119,7 +124,14 @@ class AnazhRealm_feld_brand {
             const q = (t - b.t0 - weg(x, z) * k) / s;
             return q <= 0 ? 0 : (q >= 1 ? 1 : q) * (bett ? bett(x, z) : 1);
         };
-        return { asche: 1, busch: 0, wald: 0, front };
+        return { asche: 1, busch: 0, wald: 0, front, baum: this._brandBaumNull(), s: 0 };
+    }
+    // der Baum im Brand zur Stunde des Feuers (phyto-wald SUKZESSION.zeit(0)): EIN Stand für jede brennende Zelle
+    _brandBaumNull() {
+        return (
+            this.__brandBaumNull ||
+            (this.__brandBaumNull = this._brandBaumStand(globalThis.__phytoCore.SUKZESSION.zeit(0)))
+        );
     }
 
     // DIE MASSE DES BRANDS (same.physik.reaktion#1, front-brand) → { holz, brannte, asche, rauch } in kg zur Uhr t: HOLZ BRENNT ZU
@@ -1946,6 +1958,12 @@ AnazhRealm.BRAND = Object.freeze({
     schrittS: 1,
     sprungS: 10, // liegt die Welt-Uhr weiter vor, sprang sie: die Uhr des Brands geht von Ereignis zu Ereignis (`_tickBrand`)
     aufS: 4,
+    // die Borke des Snags im Brand (`_baumGestalt`, die Farben der Bühne phyto-wald SUKZESSION `waldInstanzen`, linear 0,06 ·
+    // 0,42): verkohlt schwarz, nach dem Abwittern der Kohle silbergrau
+    borke: Object.freeze({
+        schwarz: Object.freeze({ barkA: 0x2e2b28, barkB: 0x3d3934 }),
+        silber: Object.freeze({ barkA: 0x8c877e, barkB: 0xaca9a3 }),
+    }),
     ascheKorn: 0.3, // so viel vom Korn des Erdreichs zeigt die Asche-Decke (`_terrainGeologyAlbedo`)
     versengt: Object.freeze([0.9, 0.4, 0.2]), // der Ton (× die Farbe des Halms) des versengten Halms im Saum der Narbe (`_nahWieseKachelBueschel`)
     wieseS: 3, // so oft höchstens baut die Nah-Wiese über einer brennenden Zelle neu (`_brandMalen`)

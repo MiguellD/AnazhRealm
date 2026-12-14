@@ -3360,8 +3360,10 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
             stoppelRest: Math.exp(-Math.max(0, t) / 1.5),
             stehend: Math.exp(-Math.pow(Math.max(0, t) / 14, 2.2)), // Weibull-Fall der Brand-Snags
             rotNadel: Math.exp(-Math.max(0, t) / 0.6),              // versengte Nadeln fallen im ersten Jahr
+            rindeKohle: t <= 3 ? 1 : 0,                             // die verkohlte Borke der Snags wittert in 3 J. zum Silbergrau
             saemlingH: kh * 1.15 * reife,
             saemlingDichte: t < 1 ? 0 : 535000 * Math.pow(ser / 0.65, 1.5) * Math.exp(-Math.max(0, t - 20) / 60),
+            ansiedlung: t < 1 ? 0 : 535000 * Math.pow(ser / 0.65, 1.5), // die im 1.–3. J. angesiedelten Sämlinge je ha (vor der Selbstdurchforstung)
             weidenroeschen: t <= 0 ? 0 : (t / 3) * Math.exp(1 - t / 3),
           };
         }
@@ -3390,7 +3392,25 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         // danach steht der Ort, wie er ohne Feuer stünde: kein Heilen per Rampe. Feuer-Wiederkehr 100–300 J. (Romme 1982).
         function zeitEnde(n, nWald) {
           const letzte = (kanal, m) => { const G = zeitGrenzen(kanal, m); return G[G.length - 1]; };
-          return Math.max(letzte('kohleRest', n), letzte('aufwuchs', n), letzte('reife', nWald));
+          return Math.max(letzte('kohleRest', n), letzte('aufwuchs', n), letzte('reife', nWald), ...BRAND_BAUM_KANAELE.map((k) => letzte(k, n)));
+        }
+
+        // DER BAUM IM BRAND: ein Wurf je Baum — rote Krone (die Nadeln fallen im 1. J.), stehender Snag (schwarz, solange die Borke
+        // verkohlt ist, dann silbern) oder gefallener Stamm; darunter der Sämling der Pioniere, dicht nach der Dichte des Aufwuchses.
+        // Halbwert der Lodgepole-Snags 7,5–10 J. tief bis 15–20 J. hoch, < 20 % gefallen im 1. Jahrzehnt (Rhoades et al. 2017, USFS
+        // RMRS) — stehend(10) = 0,62; Sämlinge bis 535 000/ha (Turner et al. 1997).
+        const BRAND_BAUM_KANAELE = Object.freeze(['stehend', 'rotNadel', 'rindeKohle']);
+        const BRAND_BAUM = ['rot', 'snag', 'liegt'].map((form) => [0, 1].map((schwarz) => [0, 1].map((jung) => Object.freeze({ form, schwarz: schwarz === 1, jung: jung === 1 }))));
+        function brandBaum(z, uKrone, uSteh, uSaat, flaeche) {
+          const f = uKrone < 0.025 && z.rotNadel > 0.05 ? 0 : uSteh < z.stehend ? 1 : 2;
+          const jung = z.saemlingH > 0.3 && uSaat < Math.min(1, ((z.ansiedlung / 1e4) * flaeche) / 40);
+          return BRAND_BAUM[f][z.rindeKohle > 0.5 ? 1 : 0][jung ? 1 : 0];
+        }
+        // NERV: am Ende des Gesetzes (Rest s ≥ 1) steht kein Kanal des Baums im Brand mehr über 0 — sonst heilt der Ort mit Sprung.
+        function brandBaumHaelt(z, s) {
+          if (s < 1) return null;
+          const k = BRAND_BAUM_KANAELE.find((c) => z[c] > 0);
+          return k ? `Baum im Brand heilt mit Sprung: ${k} ${z[k]} bei Rest ${s.toFixed(2)} (Soll 0)` : null;
         }
 
         function derive(p, k = KOMPOSITION) {
@@ -3971,11 +3991,11 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
               const v = 0.8 + 0.4 * h2(ri, pi, d.saat + 607);
               if (!brand) baeume.push([x, h - 0.3, z, h2(ri, pi, 1) * 6.28, H, wk, gruen.map((c) => c * v)]);
               else {
-                const sev = h2(ri, pi, d.saat + 608);
-                if (sev < 0.025 && d.rotNadel > 0.05) baeume.push([x, h - 0.3, z, h2(ri, pi, 1) * 6.28, H, wk, rot.map((c, i) => (c * d.rotNadel + schwarz[i] * (1 - d.rotNadel)) * v)]);
-                else if (h2(ri, pi, d.saat + 609) < d.stehend) snags.push([x, h - 0.3, z, 0, H * 0.9, 1, (p.jahre > 3 ? silber : schwarz).map((c) => c * v)]);
+                const b = brandBaum(d, h2(ri, pi, d.saat + 608), h2(ri, pi, d.saat + 609), h2(ri, pi, d.saat + 610), sp * sp);
+                if (b.form === 'rot') baeume.push([x, h - 0.3, z, h2(ri, pi, 1) * 6.28, H, wk, rot.map((c, i) => (c * d.rotNadel + schwarz[i] * (1 - d.rotNadel)) * v)]);
+                else if (b.form === 'snag') snags.push([x, h - 0.3, z, 0, H * 0.9, 1, (b.schwarz ? schwarz : silber).map((c) => c * v)]);
                 else snags.push([x, h + 0.15, z, h2(ri, pi, 2) * 6.28, H * 0.9, 1, silber.map((c) => c * v), Math.PI / 2]);
-                if (d.saemlingH > 0.3 && h2(ri, pi, d.saat + 610) < Math.min(1, d.saemlingDichte / 1e4 * sp * sp / 40)) {
+                if (b.jung) {
                   baeume.push([x + 1.3, h - 0.1, z + 0.7, 0, d.saemlingH, 1.2, gruen.map((c) => c * v)]);
                 }
               }
@@ -4045,13 +4065,17 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           pruef('Stufen-Grenzen der Kohle steigen und treffen das Gesetz', '8 Grenzen, |Kohle − (k−½)/8| < 1e-6', gk.length + ' · ' + gk[0].toFixed(2) + '–' + gk[7].toFixed(2) + ' J.', gk.length === 8 && gk.every((t, i) => Math.abs(zeit(t).kohleRest - (8 - i - 0.5) / 8) < 1e-6), 'Halbierung');
           const te = zeitEnde(8, [0, 0.06, 0.18, 0.4, 0.7, 1]);
           pruef('Ende des Gesetzes (alle Kanäle auf letzter Stufe)', 'in der Feuer-Wiederkehr 100–300 J. (Romme 1982)', te.toFixed(1) + ' J.', te >= 100 && te <= 300, 'Romme 1982');
+          const bb = [0, 1, 10].map((t) => brandBaum(zeit(t), 0.5, 0.55, 0.5, 4)), bl = brandBaum(zeit(10), 0.5, 0.7, 0.5, 4);
+          const q8 = (z) => Object.fromEntries(BRAND_BAUM_KANAELE.map((c) => [c, Math.round(z[c] * 8) / 8]));
+          pruef('Baum im Brand: J. 0 schwarzer Snag · J. 10 silbern oder liegend mit Sämling', 'snag/schwarz · snag/schwarz · snag/silber · liegt+jung (stehend(10) = 0,62)', bb.map((b) => b.form + '/' + (b.schwarz ? 'schwarz' : 'silber')).join(' · ') + ' · ' + bl.form + (bl.jung ? '+jung' : ''), bb[0].form === 'snag' && bb[0].schwarz && bb[1].schwarz && bb[2].form === 'snag' && !bb[2].schwarz && bl.form === 'liegt' && bl.jung, 'Turner et al. 1997');
+          pruef('Nerv des Baums im Brand feuert und schweigt', 'feuert bei Rest 1 in J. 5 · still am Ende des Gesetzes', String(!!brandBaumHaelt(q8(zeit(5)), 1)) + ' · ' + String(brandBaumHaelt(q8(zeit(te)), 1)), !!brandBaumHaelt(q8(zeit(5)), 1) && brandBaumHaelt(q8(zeit(te)), 1) === null, 'Selbsttest');
           const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
           const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
           pruef('Halmbreite folgt dem Pixel (≥ 0,75 px)', '≥ 0,75 px bei 8 m und 150 m', (wNah / (8 * alpha)).toFixed(2) + ' / ' + (wFern / (150 * alpha)).toFixed(2), wNah / (8 * alpha) >= 0.749 && wFern / (150 * alpha) >= 0.749, 'Bedeckung erhalten: N·w = konst.');
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {
