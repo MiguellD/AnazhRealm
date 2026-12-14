@@ -450,6 +450,8 @@ function tuerGedaechtnis(t, um) {
         // (A138 platz6) der Weltkopf und das Leben der Tür: die Wahl nimmt nur eine Tür, die der Linie folgt (`tuerFolgtNicht`)
         welt: typeof t.welt === "string" ? t.welt.slice(0, 40) : null,
         lebt: typeof t.lebt === "boolean" ? t.lebt : null,
+        // (A134) der Halt der Folge mit Datei (der Wächter, /weltkopf) — die ferne Tür, die hält, folgt nicht
+        folgeHaelt: flach(t.folgeHaelt),
     };
 }
 // DIE TÜR, DIE DER LINIE FOLGT (platz6 A138, 14.12.; Koordinator 14.12.: Studio-Zug und Probe gingen an die GTX :4490, 46 Köpfe hinter
@@ -459,6 +461,10 @@ function tuerGedaechtnis(t, um) {
 // Knoten ohne Ready bekommt den Taint NoSchedule, 0 neue Pods; node-monitor-grace-period 40 s) — die Schwelle trägt `linieVoraus` (≥ 60 s)
 function tuerFolgtNicht(akt, wo, linie = null) {
     if (!akt) return null; // eine schweigende Tür zählt schon als Last ∞
+    // (platz7, A134; OMEN 14.12. 16:53: die Folge hielt am WIP von phyto-wald.js, `akt` sagte „folgt ja“) eine Folge, die hält, folgt nicht —
+    // der Satz nennt die Datei und den Griff, der sie löst
+    const H = akt.folgeHaelt;
+    if (H && (H.datei || H.grund)) return `${wo} folgt der Linie nicht: ihre Folge hält${H.datei ? ` an ${H.datei}` : ""}${Number.isFinite(H.seit) ? ` seit ${new Date(H.seit).toTimeString().slice(0, 5)}` : ""} (${String(H.grund || "").split(" — ")[0].slice(0, 160)})${H.datei ? ` — \`tausch ${String(H.datei).split(", ")[0]} --zurueck\` stellt sie im Baum der Tür auf HEAD` : ""}`; // prettier-ignore
     if (akt.lebt === false) return `${wo} folgt der Linie nicht: ihre Welt lebt nicht${akt.welt ? ` (Kopf ${String(akt.welt).slice(0, 10)})` : ""}`; // prettier-ignore
     if (typeof akt.welt !== "string") return `${wo} folgt der Linie nicht beweisbar: ihr Stand nennt keinen Weltkopf (ihr Wächter trägt Code vor A138)`; // prettier-ignore
     if (!linie || !Array.isArray(linie.zeiten)) return null;
@@ -511,6 +517,10 @@ function tuerGedaechtnisSelbsttest() {
     const frisch = tuerAusGedaechtnis(g, 6000, "T"), alt = tuerAusGedaechtnis(g, 1000 + TUER_GED.altMs + 1, "T"), leer = tuerAusGedaechtnis(null, 0, "T"); // prettier-ignore
     const ok = frisch.akt && frisch.akt.schritte.a.seitSchritt === 15 && !("blatt" in frisch.akt.schritte.a) && !("text" in frisch.akt.fremd[0]) && /alt/.test(alt.fehler || "") && /kein Gedächtnis/.test(leer.fehler || ""); // prettier-ignore
     if (!ok) throw new Error("tuerGedaechtnisSelbsttest: der Nerv der fremden Tür schweigt oder lügt");
+    // (A134) die ferne Tür, deren Folge am WIP hält, folgt nicht — der Satz nennt die Datei; ohne Halt bleibt er still
+    const h = tuerGedaechtnis({ welt: "0a83d49f91", lebt: true, folgeHaelt: { datei: "worlds/phyto/phyto-wald.js", grund: "Konflikt des WIP mit origin/welt an worlds/phyto/phyto-wald.js — nichts angefasst", seit: 1000 } }, 1000); // prettier-ignore
+    const satz = tuerFolgtNicht(tuerAusGedaechtnis(h, 2000, "OMEN").akt, "OMEN :4851");
+    if (!/^OMEN :4851 folgt der Linie nicht: ihre Folge hält an worlds\/phyto\/phyto-wald\.js .*tausch worlds\/phyto\/phyto-wald\.js --zurueck/.test(satz || "") || tuerFolgtNicht({ ...h, folgeHaelt: null }, "OMEN :4851") !== null) throw new Error(`tuerGedaechtnisSelbsttest: der Halt der Folge heißt „folgt“ (${satz})`); // prettier-ignore
     return true;
 }
 // (rein) der Deckel eines Geräts aus dem Haushalt, den seine Tür (oder die Tür dieses Geräts) nennt — `haushalt.geraete[<rechner>].deckel`,

@@ -110,6 +110,28 @@ function zurueckDateien({ wort, zeile = null, mit = [], tausch = [], autor, muta
     const d = mutante === "je Buch" ? zeile.scripts.slice() : zeile.scripts.filter((x) => meine.includes(x));
     return d.length ? { dateien: d } : { fehler: `zurück: an ${zeile.id} trägt die Welt keinen Tausch von ${autor} — nichts zurückzunehmen (eine Datei beim Namen nimmt nur sie zurück)` }; // prettier-ignore
 }
+// (platz7, A134; Koordinator 14.12.: die OMEN hielt seit 16:53 hinter der Linie am WIP von phyto-wald.js, drei Rücknahmen 9274/9276/9294
+// änderten ihren Baum nicht) DER RÜCKTAUSCH ERREICHT DEN BAUM DER TÜR: die Folge hält, solange eine Datei ihres Baums gegen HEAD
+// schmutzig ist und die Linie sie anders bewegt (`folgeWip` konflikt) — bis hier nahm `--zurueck` nur die Seite an den Kopf. Jetzt geht
+// jede genannte Datei, die im Baum gegen HEAD schmutzig ist, auf HEAD; ihr WIP liegt vorher als Flicken in `<git-dir>/werkbank-wip/`
+// (nie stash, nie verloren). Band: git-checkout(1) `git checkout <tree-ish> -- <pathspec>` setzt Index und Arbeitsbaum der Datei auf den
+// Baum — 1 Ruf je Datei, Soll Halt der Folge an WIP nach dem Griff 0. git(...arg) → { status, stdout }, ablegen(name, text) → Pfad ·
+// → { zurueck: [{ datei, wip }], fehler: [] }; Mutante „nur Seite“: der Stand bis hier, der Baum bleibt
+function zurueckImBaum(dateien, { git, ablegen, autor = "?", jetzt = Date.now(), mutante = null }) {
+    const o = { zurueck: [], fehler: [] };
+    if (mutante === "nur Seite" || !Array.isArray(dateien) || !dateien.length) return o;
+    const st = git("status", "--porcelain", "--untracked-files=no", "--", ...dateien);
+    const schmutz = new Set(String(st.stdout || "").split("\n").filter((z) => z.length > 3).map((z) => z.slice(3).trim().replace(/^"|"$/g, ""))); // prettier-ignore
+    for (const d of dateien.filter((x) => schmutz.has(x))) {
+        const diff = git("diff", "HEAD", "--", d);
+        if (diff.status !== 0) { o.fehler.push(`${d}: git diff HEAD fiel — der Baum bleibt`); continue; } // prettier-ignore
+        const wip = ablegen(`${new Date(jetzt).toISOString().replace(/[:.]/g, "-")}-${String(autor).replace(/[^\w.-]/g, "-")}-${path.basename(d)}.patch`, diff.stdout); // prettier-ignore
+        const co = git("checkout", "HEAD", "--", d);
+        if (co.status !== 0) o.fehler.push(`${d}: git checkout HEAD fiel (${String(co.stderr || "").trim().slice(0, 120)}) — WIP liegt in ${wip}`);
+        else o.zurueck.push({ datei: d, wip });
+    }
+    return o;
+}
 // DER BELEG EINES TAUSCHS (rein; das Abnahme-Buch, `landeAbnahme`): heiß oder kalt, dieselbe Zeile — `traegt` die Blobs der Antwort; kalt
 // trägt den Grund und die Blobs, die die neu geladene Seite an ihrer Adresse las (`seite`), und kein `lebt` (das Bild danach urteilt)
 function tauschBeleg(o, { zurueck = false, port, weltKopf, baum }) {
@@ -201,6 +223,11 @@ async function kaltTauschSelbsttest(mutante = null) {
     const r2 = zurueckDateien({ wort: "phyto", zeile: Z, tausch: T, autor: "fell1", mutante });
     if (JSON.stringify(r2.dateien) !== '["phyto-wald.js"]') f.push(`zurück phyto (fell1) nimmt fremde Dateien mit: ${JSON.stringify(r2)}`);
     if (!zurueckDateien({ wort: "phyto", zeile: Z, tausch: T, autor: "werk29", mutante }).fehler) f.push("zurück eines Kerns ohne eigenen Tausch nahm etwas zurück");
+    // (A134) `--zurueck` erreicht den Baum der Tür: die schmutzige phyto-wald.js geht auf HEAD, ihr WIP liegt als Flicken; die saubere bleibt
+    const ruf = [], lage = {};
+    const git = (...a) => (ruf.push(a.join(" ")), a[0] === "status" ? { status: 0, stdout: " M worlds/phyto/phyto-wald.js\n" } : a[0] === "diff" ? { status: 0, stdout: "@@ wip @@\n" } : { status: 0, stdout: "" }); // prettier-ignore
+    const zb = zurueckImBaum(["worlds/phyto/phyto-wald.js", "worlds/phyto/phyto-core.js"], { git, ablegen: (n, t) => ((lage[n] = t), `wip/${n}`), autor: "platz7", jetzt: J, mutante }); // prettier-ignore
+    if (zb.zurueck.map((x) => x.datei).join() !== "worlds/phyto/phyto-wald.js" || !ruf.includes("checkout HEAD -- worlds/phyto/phyto-wald.js") || ruf.some((r) => /checkout.*phyto-core/.test(r)) || Object.values(lage).join() !== "@@ wip @@\n") f.push(`zurück erreicht den Baum der Tür nicht: ${JSON.stringify({ zb, ruf, lage })}`); // prettier-ignore
     return f;
 }
 // ═══ EIN TAUSCH IST EIN ZUG (platz1, A63; die Nacht am 12.12.: werkzeug2 hielt an der OMEN :4851 den Zug B21 aus gelaende-core.js,
@@ -762,5 +789,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
