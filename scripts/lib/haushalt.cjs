@@ -85,6 +85,9 @@ const HAND_RE = /scripts[\\/]hand\.ps1\s+[a-z]/;
 // ins Bild und brauchten 20–30 % weniger Rufe): ein Blick ist ein Read auf ein Bild, eine Antwort mit Bild oder ein Bild-Griff der
 // Werkbank; WERK ist ein Edit am Code, PAPIER ein Blatt, eine Mappe, ein Wort oder eine Notiz
 const PAPIER_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|wort|fund|referenz)\b/;
+// (platz5 A134) DER ZÄHLER DES KOORDINATORS WIRD DER DES JOURNALS: „Verfahren“ sind die Griffe schritt · mappe · brief · wort (14.12.,
+// sechs Läufe: 11–30 Rufe, Soll ≤ 3) — dieselbe Klasse, mit der er die Läufe zählte, nun in jedem Journal und am Fuß von `lande`
+const VERFAHREN_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|brief|wort)\b/;
 const BILD_DATEI_RE = /\.(?:png|jpe?g|webp)$/i;
 const WERK_DATEI_RE = /\.(?:c?js|mjs|ts|json|glsl|wgsl|html|css)$/i;
 const FREMD_BILD_RE = /[\\/](?:referenz|entwurf)[\\/]/;
@@ -103,6 +106,7 @@ function journalAus(zeilen) {
     const groesse = new Map(); // tool_use_id → Tokens (Zeichen / 4)
     const verdichtet = []; // ts jeder Verdichtung (compact)
     let brief = null;
+    let kreis = false; // (platz5 A134) der Start trug das Blatt des freien Machers (artifacts/meister-0812/platz-kreis.md)
     const bildAntwort = new Set(); // tool_use_id, deren Antwort ein Bild trägt
     const griffGrund = new Map(); // tool_use_id eines Bild-Griffs → die erste Fehl-Zeile seiner Antwort ("" ohne)
     for (const l of zeilen) {
@@ -113,7 +117,7 @@ function journalAus(zeilen) {
             const ids = [...l.matchAll(/"tool_use_id":"([^"]+)"/g)].map((m) => m[1]);
             if (tz) for (const id of ids) ende.set(id, Date.parse(tz[1]) || 0), groesse.set(id, Math.round(l.length / 4 / ids.length));
             if (tz && /"compact_boundary"|"isCompactSummary":true/.test(l)) verdichtet.push(Date.parse(tz[1]) || 0);
-            if (brief == null && !ids.length && l.indexOf('"type":"user"') >= 0) brief = Math.round(l.length / 4);
+            if (brief == null && !ids.length && l.indexOf('"type":"user"') >= 0) (brief = Math.round(l.length / 4)), (kreis = l.indexOf("platz-kreis.md") >= 0); // prettier-ignore
             if (l.indexOf('"type":"image"') >= 0) for (const id of ids) bildAntwort.add(id);
             for (const id of ids) if (griffGrund.has(id)) griffGrund.set(id, (VERWEHRT_RE.exec(l) || [""])[0].trim());
             continue;
@@ -142,6 +146,7 @@ function journalAus(zeilen) {
                 r.fremdBild = c.name === "Read" && FREMD_BILD_RE.test(pfad);
                 r.werk = /^(?:Edit|Write|NotebookEdit)$/.test(c.name) && WERK_DATEI_RE.test(pfad) && !/[\\/]artifacts[\\/]/.test(pfad);
                 r.papier = PAPIER_RE.test(cmd) || (/^(?:Edit|Write)$/.test(c.name) && /\.(?:md|txt)$/i.test(pfad));
+                r.verfahren = (VERFAHREN_RE.exec(cmd.replace(/hand\.ps1/, "werkbank.cjs")) || [""])[0].split(/\s+/).pop() || null;
                 if (BILD_GRIFF_RE.test(cmd)) (r.versuch = (TUER_RE.exec(cmd) || [0, "?"])[1]), griffGrund.set(c.id, "");
             }
         } else if (j.type === "user" && m && Array.isArray(m.content))
@@ -223,6 +228,11 @@ function journalAus(zeilen) {
     const blicke = rufe.filter((r) => r.blick);
     const erst = rufe.findIndex((r) => r.blick && !r.fremdBild);
     S.lauf = { rufe: rufe.length, blicke: blicke.length, erstesBild: erst < 0 ? null : erst + 1, werk: rufe.filter((r) => r.werk).length, papier: rufe.filter((r) => r.papier).length }; // prettier-ignore
+    // (platz5 A134) die Zahlen der Zeile A134 je Lauf: Rufe Verfahren · erster Code-Edit (Ruf) · Code-Edits + Bild (% der Rufe)
+    const erstW = rufe.findIndex((r) => r.werk);
+    const vJe = {};
+    for (const r of rufe) if (r.verfahren) vJe[r.verfahren] = (vJe[r.verfahren] || 0) + 1;
+    Object.assign(S.lauf, { kreis, verfahrenJe: vJe, verfahren: rufe.filter((r) => r.verfahren).length, erstWerk: erstW < 0 ? null : erstW + 1, werkBild: Math.round((100 * rufe.filter((r) => r.werk || r.blick).length) / (rufe.length || 1)) }); // prettier-ignore
     // (A55 Tor 1) KEIN Versuch → die Zeile an den Macher; Versuch ohne gelesenes Bild → VERWEHRT, beim Namen der Tür und mit dem Grund
     const V = rufe.filter((r) => r.versuch);
     S.lauf.versuche = V.length;
@@ -465,6 +475,28 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
     const kl = (A) => A.filter((j) => j.ausgang === "gelandet" && hatK(j) && j.stufen.lauf.kLande != null);
     const klHoch = (A) => (kl(A).length ? String(Math.max(...kl(A).map((j) => j.stufen.lauf.kLande))) : "–");
     zeilen.push(`Rufe vom K bis zur Landung ${kl(pN).map((j) => `${j.name}:${j.stufen.lauf.kLande}`).join(" ") || "kein gelandeter Lauf"} | ≤ 10 | ${klHoch(pV)} | ${klHoch(pN)}`); // prettier-ignore
+    // (platz5 A134) DER FREIE MACHER: die Zahlen, mit denen der Koordinator am 14.12. sechs Läufe zählte, aus jedem Lauf nach dem Kopf (auch
+    // dem eigenen — das Blatt gilt für jeden) — je Größe der schlechteste Lauf: Verfahren und erster Code-Edit der höchste (ein Lauf ohne
+    // Code-Edit zählt mit seinen Rufen), Code-Edits + Bild der kleinste Anteil, Landungen am fehlenden Blatt die Läufe, deren `lande` HALT sagte
+    // ein laufender Lauf zählt, wo sein Wert nur wachsen kann (Verfahren, ein gesetzter erster Code-Edit), sein Anteil erst, wenn er schwieg
+    const mitL = (A) => A.filter((j) => j && j.stufen && j.stufen.lauf && j.stufen.lauf.verfahren != null);
+    const aV = mitL((J || []).filter((j) => j && beginn(j) < kopfMs)), aN = mitL((J || []).filter((j) => j && beginn(j) >= kopfMs)); // prettier-ignore
+    const still = (j) => jetzt - j.ms > TAKT.jungMs;
+    const G134 = [
+        ["Rufe Verfahren", "≤ 3", (j) => j.stufen.lauf.verfahren, Math.max],
+        ["erster Code-Edit Ruf", "≤ 15", (j) => j.stufen.lauf.erstWerk || (still(j) ? j.stufen.lauf.rufe : null), Math.max],
+        ["Code-Edits + Bild %", "≥ 50", (j) => (still(j) ? j.stufen.lauf.werkBild : null), Math.min],
+    ];
+    for (const [n, soll, f, h] of G134) {
+        const w = (A) => A.map((j) => [j.name, f(j)]).filter((x) => x[1] != null);
+        const lz = (A) => (w(A).length ? String(h(...w(A).map((x) => x[1]))) : "–");
+        const vj = (j) => (n === "Rufe Verfahren" ? `(${Object.entries(j.stufen.lauf.verfahrenJe || {}).map(([k, v]) => `${k} ${v}`).join(" ")})` : ""); // prettier-ignore
+        const je = aN.map((j) => [`${j.name}${vj(j)}`, f(j)]).filter((x) => x[1] != null).sort((x, y) => (h === Math.max ? y[1] - x[1] : x[1] - y[1])).slice(0, 4).map((x) => `${x[0]}:${x[1]}`).join(" ") || "kein Lauf"; // prettier-ignore
+        zeilen.push(`${n} ${je} | ${soll} | ${lz(aV)} | ${lz(aN)}`);
+    }
+    const an = (A) => A.map((j) => j.name).filter((x, i, a) => a.indexOf(x) === i).join(" ") || "kein Lauf";
+    const blattHalt = (A) => (A.some(fertig) ? String(A.filter((j) => fertig(j) && j.ausgang === "halt").length) : "–");
+    zeilen.push(`Landungen, die an einem fehlenden Blatt fielen ${an(aN.filter(fertig))} | ≤ 0 | ${blattHalt(aV)} | ${blattHalt(aN)}`);
     const nerv = pN.filter((j) => j.ausgang === "paar").map((j) => `NERV paar-halt: ${j.name} endete nach dem Kopf ohne Landung, die letzte Antwort von lande: HALT, es fehlt das Paar (Schwelle 0 je ${AUSGANG_FENSTER} Läufe, Fleming & DeMets 1996) · Täter scripts/lib/mappe.cjs paarZeile`).join("\n"); // prettier-ignore
     return { nach, vor, zeilen, nerv };
 }
@@ -796,7 +828,7 @@ function laufAusgang(z, mutante = null) {
 // der Blick EINES Laufs (A55) → „w1 4 Rufe · 1 Blick (25 %) · erstes eigenes Bild Ruf 3 · Werk 0 : Papier 2“
 function blickText(name, L) {
     const pct = Math.round((100 * L.blicke) / (L.rufe || 1));
-    return `${name} ${L.rufe} Rufe · ${L.blicke} ${L.blicke === 1 ? "Blick" : "Blicke"} (${pct} %) · erstes eigenes Bild ${L.erstesBild ? `Ruf ${L.erstesBild}` : L.verwehrt ? `VERWEHRT an Tür ${L.verwehrt.tuer} nach ${L.versuche} ${L.versuche === 1 ? "Versuch" : "Versuchen"} („${L.verwehrt.grund}“)` : "keins, kein Versuch"} · Werk ${L.werk} : Papier ${L.papier}`; // prettier-ignore
+    return `${name} ${L.rufe} Rufe · ${L.blicke} ${L.blicke === 1 ? "Blick" : "Blicke"} (${pct} %) · erstes eigenes Bild ${L.erstesBild ? `Ruf ${L.erstesBild}` : L.verwehrt ? `VERWEHRT an Tür ${L.verwehrt.tuer} nach ${L.versuche} ${L.versuche === 1 ? "Versuch" : "Versuchen"} („${L.verwehrt.grund}“)` : "keins, kein Versuch"} · Werk ${L.werk} : Papier ${L.papier}${L.verfahren != null ? ` · Rufe Verfahren ${L.verfahren} · erster Code-Edit Ruf ${L.erstWerk || "–"} · Code-Edits + Bild ${L.werkBild} %` : ""}`; // prettier-ignore
 }
 function journalSumme(J) {
     const je = new Map(), warten = new Map(); // prettier-ignore
@@ -1297,9 +1329,14 @@ function haushaltSelbsttest() {
         // (A55) der Blick des Laufs: der Griff `blick` (Ruf 3) ohne gelesenes Bild ist KEIN Blick, zwei Blätter sind Papier; ein Read auf referenz/ ist ein Blick, aber kein
         // eigenes Bild, eine Antwort mit Bild ist einer; die Schale steht nicht mehr in der Summe; wer über das Soll rief, ohne zu landen
         const su = journalSumme([{ name: "w1", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "halt" }, { name: "w2", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "gelandet" }]); // prettier-ignore
-        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 0 Blicke (0 %) · erstes eigenes Bild VERWEHRT an Tür 4496 nach 1 Versuch („die Antwort trug kein Bild“) · Werk 0 : Papier 2" || su.verwehrt.join() !== "w1 an Tür 4496,w2 an Tür 4496" || su.ohneVersuch.length || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
+        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 0 Blicke (0 %) · erstes eigenes Bild VERWEHRT an Tür 4496 nach 1 Versuch („die Antwort trug kein Bild“) · Werk 0 : Papier 2 · Rufe Verfahren 2 · erster Code-Edit Ruf – · Code-Edits + Bild 0 %" || su.verwehrt.join() !== "w1 an Tür 4496,w2 an Tür 4496" || su.ohneVersuch.length || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
         const zr = z.map((l) => l.replace("C:/x/scripts/lib/brief.cjs", "C:/x/referenz/anker/a.png").replace("node scripts/werkbank.cjs blick --port 4496", "node scripts/x.cjs")); // prettier-ignore
         zr.push(JSON.stringify({ type: "user", timestamp: t(96), message: { content: [{ type: "tool_result", tool_use_id: "s2", content: [{ type: "image" }] }] } })); // prettier-ignore
+        // (platz5 A134) der Zähler des freien Machers: brief · wort sind Verfahren, der Edit einer .cjs bei Ruf 2 ist der erste Code-Edit, ein
+        // Edit unter artifacts/ und ein .md sind keiner; (Edit + Bild) / Rufe
+        const ed = (id, p) => ({ type: "tool_use", id, name: "Edit", input: { file_path: p } });
+        const L134 = journalAus([a(0, "n1", 1000, [b(0, "v1", "& scripts/hand.ps1 brief --zeile A1")]), a(10, "n2", 1000, [ed("e1", "C:/x/scripts/lib/a.cjs")]), a(20, "n3", 1000, [ed("e2", "C:/x/artifacts/b.cjs"), ed("e3", "C:/x/a.md")]), a(30, "n4", 1000, [b(30, "v2", "node scripts/werkbank.cjs wort --an k \"x\"")])]).lauf; // prettier-ignore
+        if (L134.verfahren !== 2 || L134.erstWerk !== 2 || L134.werkBild !== 20) f.push(`A134 der Zähler: ${JSON.stringify(L134)} (Soll Verfahren 2, erster Code-Edit Ruf 2, Code-Edits + Bild 20 %)`); // prettier-ignore
         const Lr = journalAus(zr).lauf;
         if (Lr.blicke !== 2 || Lr.erstesBild !== 4) f.push(`ein Bild der Referenz zählte als eigenes oder die Antwort mit Bild fehlt: ${JSON.stringify(Lr)}`); // prettier-ignore
         const P = journalAus(z.map((l) => l.replace(/"name":"Bash"/g, '"name":"PowerShell"')));
