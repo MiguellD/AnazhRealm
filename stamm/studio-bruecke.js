@@ -4714,7 +4714,8 @@ class AnazhRealm_studio_bruecke {
         const nerv = AnazhRealm.moosTauschBruch({ haengt: !!(gruppe && gruppe.parent), ms });
         if (nerv) this._bruchMelden(`STAMM-TAUSCH: ${nerv}`);
         if (!AnazhRealm.__moosTauschGeprueft)
-            for (const f of AnazhRealm._moosTauschSelbsttest((AnazhRealm.__moosTauschGeprueft = true))) this._bruchMelden(f);
+            for (const f of AnazhRealm._moosTauschSelbsttest((AnazhRealm.__moosTauschGeprueft = true)))
+                this._bruchMelden(f);
         return `Moos am Auge neu (${S.length} Sorten, ${stoffe.size} Stoff, ${kacheln} Kacheln frei) · ${ms.toFixed(1)} ms`;
     }
     // DER LESER DES PLANETEN (werkzeug1 B20, KERN_TAUSCH.planet): bis hier kam beim Tausch von planet-core die ganze Welt am Ort neu
@@ -9007,7 +9008,8 @@ AnazhRealm.moosTauschBruch = ({ haengt, ms }) => {
 };
 AnazhRealm._moosTauschSelbsttest = () => {
     const f = [];
-    if (!AnazhRealm.moosTauschBruch({ haengt: true, ms: 0 })) f.push("NERV moosTauschBruch: eine hängende Gruppe schweigt");
+    if (!AnazhRealm.moosTauschBruch({ haengt: true, ms: 0 }))
+        f.push("NERV moosTauschBruch: eine hängende Gruppe schweigt");
     if (!AnazhRealm.moosTauschBruch({ haengt: false, ms: 120 })) f.push("NERV moosTauschBruch: 120 ms schweigen");
     if (AnazhRealm.moosTauschBruch({ haengt: false, ms: 1 })) f.push("NERV moosTauschBruch: 1 ms feuern");
     return f;
