@@ -1129,7 +1129,9 @@ class AnazhRealm_vegetation_baum {
                     _waldDart: true, // die Herkunft: ein Dart des Wald-Plans (der Bestand folgt ihm, `_waldNachwuchs`)
                 },
                 d.alter < 1 ? { _schicht: d.alter } : null, // die Schicht am Eintrag (`entry._schicht`): die Leser des Unterstands
-                ((ov) => (ov ? { studioOv: ov } : null))(this._waldPraegung(d, alter))
+                ((ov) => (ov ? { studioOv: ov } : null))(this._waldPraegung(d, alter)),
+                // der Baum im Brand: sein Ton je Instanz (`_baumGestalt`), am Schlüssel seiner Art
+                d.brandTon ? { tintH: d.brandTon[0], tintS: d.brandTon[1], tintV: d.brandTon[2] } : null
             )
         );
         if (this._scatterRegisterCell) this._scatterRegisterCell(d.x, d.z, "tree", d.sp, variantIndex);
@@ -1234,13 +1236,20 @@ class AnazhRealm_vegetation_baum {
                     const e = am(d);
                     if (e) getragen.add(e);
                     if (fd < 1 && d.keep >= fd) continue;
-                    const alter = this._baumAlter(d.x, d.z, zelle); // die Prägung des Orts (die Schicht trägt nur die Größe)
+                    // die Gestalt des Orts (_baumGestalt: Alter, Ton im Brand; die Schicht trägt nur die Größe)
+                    const g = this._baumGestalt(d, zelle);
+                    const alter = g ? (g === d ? 1 : g.ortAlter) : 0;
                     const ov = e && (e.studioOv || (e.opts && e.opts.studioOv));
-                    const soll = alter > 0 ? this._waldPraegung(d, alter) : null;
-                    if ((e ? (ov && ov.alter) || 1 : 0) === (alter > 0 ? (soll && soll.alter) || 1 : 0)) continue;
+                    const soll = g ? this._waldPraegung(g, alter) : null;
+                    // der Ton des Brands IST seine Kennung am Eintrag (`BRAND.ton`; die Tönung der Saat liegt nie über 1,08)
+                    const T = AnazhRealm.BRAND.ton;
+                    const ton = (h) => [T.rot[0], T.schwarz[0], T.silber[0]].indexOf(h);
+                    const ist = e ? ((ov && ov.alter) || 1) + "|" + ton(e.opts ? e.opts.tintH : e.tintH) : "";
+                    if (ist === (g ? ((soll && soll.alter) || 1) + "|" + ton(g.brandTon && g.brandTon[0]) : ""))
+                        continue;
                     if (e && e.opts) Q.splice(Q.indexOf(e), 1);
                     else if (e) this.removeArchitecture(e, { still: true });
-                    if (alter > 0) this._waldDartSetzen(d, alter);
+                    if (g) this._waldDartSetzen(g, alter);
                     n++;
                 }
         // der Baum des Walds ohne Dart im Plan fällt still (der Kasten der Darts: x0 ≤ x < x1, im gepflanzten Chunk)
@@ -1326,13 +1335,14 @@ class AnazhRealm_vegetation_baum {
                     // DAS ALTER DES ORTS (stoffe.K5#2, `_baumAlter`): wo ein Baum fiel oder die Narbe eines Brands liegt, steht
                     // kein Baum oder sein Jungwuchs, bis die Tat heilt (feld.K4); die Größe seiner Schicht (Zwischen- und
                     // Unterstand, phyto-core `forestSchicht`, `d.alter`) legt `_waldDartSetzen` an
-                    const alter = this._baumAlter(d.x, d.z, zelle);
+                    const g = this._baumGestalt(d, zelle);
+                    const alter = g ? (g === d ? 1 : g.ortAlter) : 0;
                     if (!(alter > 0)) continue;
                     // die Genesis-Lichtung hält die EINE Natur-Wand frei (`_naturSetzen`, die Plattform ist ein Grundriss)
                     // Dichte = die Vorlage: das Studio dünnt den Wald NIE (volle Dichte, Last über LOD + Sicht-Kappung).
                     // Im Studio-Regime ist fd=1 → dieser Check feuert nie; sonst dünnt der Perf-Regler.
                     if (fd < 1 && d.keep >= fd) continue;
-                    this._waldDartSetzen(d, alter);
+                    this._waldDartSetzen(g, alter);
                     planted++;
                     // Totholz: ~TOTHOLZ_RATE der Bäume tragen einen gefallenen Stamm in 3–5 m Abstand. Im Studio-Regime
                     // AUS (Monolith-Regel ohne Studio-Gesetz, Fremd-Silhouette); foundry-aus prüft das Band über

@@ -1701,11 +1701,12 @@ class AnazhRealm_gelaende_fern {
         const zelle = this._brandZellen();
         const kappe = AnazhRealm.SUKZESSION.kappe;
         // ein Puffer ohne Wurf-Reihe (der Stand vor dem Tausch) fällt
-        const k = (kf.neben && kf.neben.wirft && kf.neben) || {
+        const k = (kf.neben && kf.neben.ton && kf.neben) || {
             n: 0,
             ort: new Float64Array(K.max),
             w: new Float32Array(K.max * K.je),
             wirft: new Uint8Array(K.max), // 1: die Karte wirft (ihr Flat trägt den Zwilling)
+            ton: new Float32Array(K.max * 3), // der Ton je Krone (weiß; der Baum im Brand: `brandTon`)
         };
         k.wurf = null;
         const [a0, a1] = [KN.sichtM - KN.saumM, KN.sichtM];
@@ -1730,11 +1731,13 @@ class AnazhRealm_gelaende_fern {
                     // die Natur-Wand des Setzens (`_naturWand`: Grundriss, Weg und Acker, Wagen, Wasser; gemerkt je Dart,
                     // `_kronenFeldWand`) — wo der Körper nie steht, steht auch seine Krone nie
                     if (wand.get(d) !== false) continue;
-                    const alter = this._baumAlter(d.x, d.z, zelle);
+                    // die Gestalt des Orts (`_baumGestalt`: der Snag und der Sämling im Brand) — dieselbe wie im Nahfeld
+                    const g = this._baumGestalt(d, zelle);
+                    const alter = g ? (g === d ? 1 : g.ortAlter) : 0;
                     if (!(alter > 0)) continue;
                     const s = alter < 1 ? Math.min(d.s, kappe) * alter : d.s;
                     kf.gefragt = false;
-                    const karte = this._kronenFeldKarte(kf, d, s, alter);
+                    const karte = this._kronenFeldKarte(kf, g, s, alter);
                     if (karte) {
                         // T × R_y × S wie `_archEntryWorldMatrix` (der Fuß 0,5 m unter der Lage des Eintrags), × die Karte
                         const ry = Number.isFinite(d.rotY) ? d.rotY : 0;
@@ -1751,6 +1754,7 @@ class AnazhRealm_gelaende_fern {
                         ];
                         k.ort[n] = AnazhRealm._kronenFeldOrt(d.x, d.z);
                         k.wirft[n] = karte.wurf ? 1 : 0;
+                        k.ton.set(g.brandTon || [1, 1, 1], n * 3);
                         k.karte = karte;
                         if (karte.wurf) k.wurf = karte.wurf;
                         n++;
@@ -1816,9 +1820,11 @@ class AnazhRealm_gelaende_fern {
                 if (s === 1 && !(k.wirft && k.wirft[i])) continue;
                 senken[s].instanceMatrix.array.set(k.w.subarray(o, o + 16), zahl[s] * 16);
                 senken[s].geometry.attributes.aKarte.array.set(k.w.subarray(o + 16, o + 20), zahl[s] * 4);
+                if (s === 0) m.instanceColor.array.set(k.ton.subarray(i * 3, i * 3 + 3), zahl[0] * 3);
                 zahl[s]++;
             }
         }
+        m.instanceColor.needsUpdate = true;
         senken.forEach((x, s) => {
             x.count = zahl[s];
             x.instanceMatrix.needsUpdate = true;
@@ -1830,7 +1836,7 @@ class AnazhRealm_gelaende_fern {
 
     // DIE SENKE DER KARTEN (EIN Befehl für jede Krone der Mitte): das Quad und der Stoff des Atlas (die erste Karte reicht sie,
     // `_impostorLeaf`), die Instanz-Fassade jeder Karte (`_lodInstanceFacade`: `aKarte` je Instanz, `aEin` 0 — sie blendet nicht ein,
-    // sie steht, wo der Körper fehlt), die Farbe weiß (die Karte trägt die Farbe ihrer Gestalt).
+    // sie steht, wo der Körper fehlt), die Farbe weiß (die Karte trägt die Farbe ihrer Gestalt; der Baum im Brand seinen Ton).
     _kronenFeldNetz(kf, karte) {
         const K = AnazhRealm.KRONE_DER_MITTE;
         const m = AnazhRealm._instanzMesh(this._lodInstanceFacade(karte.geom, K.max), karte.mat, K.max);

@@ -3121,15 +3121,38 @@ class AnazhRealm_vegetation_wiese {
             busch: brand ? r(Z.aufwuchs) : 1,
             wald: brand ? AnazhRealm._jugendStufe(Z.reife) : 1,
             stubben: a.tat === "faellen" ? q(S.stubben, J) : 1,
+            // der Baum im Brand (phyto-wald SUKZESSION.brandBaum, `_baumGestalt`): Snag, rote Krone, Sämling — in Achteln
+            baum: brand ? this._brandBaumStand(Z) : null,
         };
         // DER NERV DER HEILUNG: heilt die Narbe (s ≥ 1, `_nachwuchs` streicht die Tat), muss das Gesetz schon dort stehen, wo der
-        // geheilte Ort steht (Kohle 0, Deckung 1, Wald 1) — sonst springt der Ort im Bild der Heilung (Schwelle ½ Stufe)
+        // geheilte Ort steht (Kohle 0, Deckung 1, Wald 1, kein Snag) — sonst springt der Ort im Bild der Heilung (Schwelle ½ Stufe)
         if (brand && s >= 1 && (z.asche > 0 || z.busch < 1 || z.wald < 1))
             this._bruchMelden(
                 `SUKZESSION heilt mit Sprung: Asche ${z.asche} Deckung ${z.busch} Wald ${z.wald} bei t ${this._brandJahre(s).toFixed(2)} J. (Soll 0 | 1 | 1) · Täter phyto-wald SUKZESSION.zeitEnde (stamm/vegetation-wiese.js _brandEnde)`
             );
-        z.stufe = [z.asche, z.busch, z.wald, z.stubben].join("|");
+        const bb = brand ? globalThis.__phytoCore.SUKZESSION.brandBaumHaelt(z.baum, s) : null;
+        if (bb)
+            this._bruchMelden(`${bb} · Täter phyto-wald SUKZESSION.brandBaum (stamm/vegetation-wiese.js _baumGestalt)`);
+        z.stufe = [z.asche, z.busch, z.wald, z.stubben].join("|") + (z.baum ? "|" + z.baum.stufe : "");
         return z;
+    }
+    // Der Stand des Baums im Brand zur Zeit Z (phyto-wald `zeit`) in Achteln: Snags stehend, rote Kronen, die verkohlte Borke,
+    // und die Ansiedlung als Anteil der Würfe des Walds (ein Wurf je `FOREST.cell² / dartsPerCell` m²), der einen Sämling trägt.
+    _brandBaumStand(Z) {
+        const [n, F] = [AnazhRealm.SUKZESSION.stufen, AnazhRealm.FOREST];
+        const r = (v) => Math.round(v * n) / n;
+        const fl = (F.cell * F.cell) / F.dartsPerCell;
+        const an = r(Math.min(1, ((Z.ansiedlung / 1e4) * fl) / 40));
+        const b = {
+            stehend: r(Z.stehend),
+            rotNadel: r(Z.rotNadel),
+            rindeKohle: Z.rindeKohle,
+            saemlingH: Z.saemlingH,
+            ansiedlung: (an * 4e5) / fl,
+            flaeche: fl,
+        };
+        b.stufe = [b.stehend, b.rotNadel, b.rindeKohle, an].join("|");
+        return Object.freeze(b);
     }
 
     // Die nächste Welt-Stunde, zu der sich die Sukzession einer Tat ändert (die nächste Stufen-Grenze einer ihrer Rampen),
@@ -3159,6 +3182,9 @@ class AnazhRealm_vegetation_wiese {
                 ["kohleRest", S.stufen],
                 ["aufwuchs", S.stufen],
                 ["reife", AnazhRealm._jugendStufen()],
+                ["stehend", S.stufen],
+                ["rotNadel", S.stufen],
+                ["rindeKohle", S.stufen],
             ])
                 for (const t of globalThis.__phytoCore.SUKZESSION.zeitGrenzen(kanal, m)) {
                     const g = t / this._brandEnde();
@@ -3235,7 +3261,7 @@ class AnazhRealm_vegetation_wiese {
     // (phyto-core `treeParams(…, alter)`): der Stubben eines gefällten Baums binnen ½ m treibt ihn (`stubben`), in der Narbe
     // eines Brands (Narbe ≥ ½, `_brandNarbe`) wächst er mit dem Wald ihrer Sukzession (`wald`); das jüngere gilt. Dasselbe
     // Gesetz wie Gras und Busch. `zelle` wie `_brandNarbe` (der Speicher eines Gangs).
-    _baumAlter(x, z, zelle) {
+    _baumAlter(x, z, zelle, narbe) {
         const I = this._tatIndex();
         if (!I.n) return 1;
         const J = AnazhRealm.SUKZESSION.jugend;
@@ -3244,8 +3270,55 @@ class AnazhRealm_vegetation_wiese {
         for (const a of I.je.get(this._lifeCellKey(x, z)) || [])
             if (a.tat === "faellen" && Math.hypot(a.x - x, a.z - z) <= 0.5)
                 al = Math.min(al, alter(this._sukzession(a).stubben));
-        const n = I.brand.length ? this._brandNarbe(x, z, zelle) : null;
+        const n = narbe !== undefined ? narbe : I.brand.length ? this._brandNarbe(x, z, zelle) : null;
         return n && n.m >= 0.5 ? Math.min(al, AnazhRealm._jugendStufe(n.wald)) : al;
+    }
+
+    // DIE GESTALT DES WALD-BAUMS AN SEINEM ORT (A139, phyto-wald SUKZESSION.brandBaum; Turner et al. 1997): der Wurf `d` selbst
+    // (`ortAlter` 1), ohne Tat am Ort; in der Narbe eines Brands (≥ ½) wirft der Baum seine drei festen Würfe gegen den Stand des
+    // Gesetzes zur Zeit seit dem Feuer — er steht mit roter Krone, bis die Nadeln fallen, als Snag (verkohlt schwarz, dann
+    // silbern) oder er liegt (nicht gezeichnet) und trägt den Sämling seiner Art im Alter des Walds (`_baumAlter`); null = kein
+    // Baum. Der stehende Baum im Brand bleibt Art und Gestalt (die Schlüssel seiner Karte), sein Zustand ist der Ton je Instanz
+    // (`brandTon`, `BRAND.ton`) — bis A139#2 trug der Snag eine eigene Art und Borke, und der Atlas lief über (Schicht 261 von 256).
+    // Je Wurf und Stand EIN eingefrorenes Objekt (der Nachwuchs misst den stehenden Baum gegen dieselbe Gestalt). Leser:
+    // `_waldNachwuchs`, `_forestPlantChunk`, `_kronenFeldKandidaten`.
+    _baumGestalt(d, zelle) {
+        const I = this._tatIndex();
+        if (!I.n) return d;
+        const n = I.brand.length ? this._brandNarbe(d.x, d.z, zelle) : null;
+        const al = this._baumAlter(d.x, d.z, zelle, n);
+        const B = n && n.m >= 0.5 ? n.baum : null;
+        let form = al >= 1 ? "ganz" : al > 0 ? "jung" : "kein";
+        if (B) {
+            const u = (k) => (Math.imul((d.seed >>> 0) ^ Math.imul(k, 0x9e3779b9), 2654435761) >>> 0) / 4294967296;
+            const b = globalThis.__phytoCore.SUKZESSION.brandBaum(B, u(1), u(2), u(3), B.flaeche);
+            form = b.form === "snag" ? (b.schwarz ? "schwarz" : "silber") : b.form;
+            if (form === "liegt") form = b.jung && al > 0 ? "jung" : "kein";
+        }
+        if (form === "kein") return null;
+        if (form === "ganz" && al >= 1) return d;
+        const W = this._baumGestaltMemo || (this._baumGestaltMemo = new WeakMap());
+        let M = W.get(d);
+        if (!M) W.set(d, (M = new Map()));
+        const k = form + "|" + al;
+        let g = M.get(k);
+        if (!g) {
+            // der Zustand des Baums im Brand ist ein Ton je Instanz (`BRAND.ton`), nie ein Schlüssel: die rote Krone bleibt
+            // Art und Gestalt, der Snag ist die EINE kahle Stange (`baum_totholz`, ihre Gestalten einmal im Atlas für jeden Brand)
+            const ton = AnazhRealm.BRAND.ton[form];
+            const snag = form === "schwarz" || form === "silber";
+            g = Object.freeze(
+                Object.assign(
+                    {},
+                    d,
+                    ton
+                        ? Object.assign({ ortAlter: 1, brandTon: ton }, snag ? { sp: "baum_totholz", T: 0 } : null)
+                        : { ortAlter: form === "ganz" ? 1 : al }
+                )
+            );
+            M.set(k, g);
+        }
+        return g;
     }
 
     // Die Dauer einer Tat in Spielstunden: die Stunden ihrer Klasse (`TAT_NARBE`) durch den Wuchs ihres Orts. Den Wuchs misst
