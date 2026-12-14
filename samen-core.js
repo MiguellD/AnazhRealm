@@ -808,6 +808,9 @@
         haarDichte: Object.freeze({ feld: "haarDichte", einheit: "1/cm²", k: 1 }),
         kornBoden: Object.freeze({ feld: "kornMm", einheit: "mm", k: 1 }),
         kronenHoehe: Object.freeze({ feld: "kroneM", einheit: "m", k: 1 }),
+        // DIE EPOCHE AM ORT: das Jahr der nächsten Siedlung (ihr Plan-Jahr + Spanne, dieselbe Quelle, die Straßen alt macht)
+        // läuft über die Knoten-Jahre des Buchs (`r.achse`, steigend) zur Stufe i + t — der Aufzug des Jahres 1300 ist Tretrad
+        epoche: Object.freeze({ feld: "jahrOrt", einheit: "Stufe", achse: true }),
     });
     // DER LEIB AUS DER SAAT (ZERFALL masse „Saat (Alter, Geschlecht)“, alterWochen „Jahreszeit (Frischzeit März–Mai) · Saat“): der
     // Tote eines Bestands mit festem Jahres-Überleben S stirbt im Lebensjahr n = ⌊ln u / ln S⌋ (geometrisch; Toïgo et al. 2008,
@@ -838,7 +841,7 @@
         return f && f.einheit === r.einheit ? f : null;
     }
     function fadenWert(r, f, roh) {
-        const v = roh * f.k;
+        const v = f.achse ? (Array.isArray(r.achse) && r.achse.length && Number.isFinite(roh) ? zeitAchse(r.achse, roh) : NaN) : roh * f.k;
         const b = r.bereich;
         return b ? Math.min(b[1], Math.max(b[0], v)) : v;
     }
@@ -887,6 +890,10 @@
             if (l.mInf < b[0] || l.mInf > b[1] || ((l.alterJahre - 0.25) % 1) !== 0) riss.push("Leib der Saat " + s);
         }
         if (Math.abs(jung / 512 - 0.5) > 0.08 || leibAusSaat("einhorn", 1, 0) !== null) riss.push("Überleben " + jung + "/512 oder fremde Gattung");
+        // die Epoche: 1300 liegt nach dem Tretrad (1220) vor der Hydraulik (1846) → Stufe 1,x; 2000 nach 1996 → 6; ohne Achse kein Wert
+        const E = { name: "epoche", einheit: "Stufe", bereich: [0, 6], achse: [-25, 1220, 1846, 1853, 1880, 1903, 1996] };
+        const ep = (j) => entfalte([E], { jahrOrt: j }, {}).p.epoche;
+        if (Math.floor(ep(1300)) !== 1 || ep(2000) !== 6 || fadenBruch(E, 1300, ep(1300)) || !Number.isNaN(fadenWert({ name: "epoche" }, FADEN.epoche, 1300))) riss.push("die Epoche am Ort");
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Fäden — " + riss.join(" · "));
     }
 

@@ -2590,6 +2590,10 @@ class AnazhRealm_feld_dsl {
         const kr = this._schwarmKrone(x, z, { x: Infinity, z: Infinity }, 12, 0);
         akt.kroneM = kr && Math.hypot(kr.x - x, kr.z - z) < kr.r ? Math.max(0, kr.y - g.position.y) : 0;
         akt.kornMm = globalThis.__gelaendeCore.korn(this._gelaende(), x, z, {});
+        // das Jahr des Orts (Faden epoche): die Gegenwart der nächsten Siedlung, derselbe Leser wie Straße und Werk der Zeit
+        // (`_trasseJahr`: plan.jahr + spanne) — ohne Siedlung kein Jahr, die Szene behält ihre Stufe
+        const jahrOrt = this._trasseJahr([x, z, x, z]);
+        if (Number.isFinite(jahrOrt)) akt.jahrOrt = jahrOrt;
         return akt;
     }
     // DIE PARAMETER DES BAUS: das Alter (`_entwurfAlterP`), dann je Faden der Wert des Felds am Ort (samen-core `entfalte`) — der Nerv
