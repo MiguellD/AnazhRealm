@@ -2294,7 +2294,11 @@ function einbauKern(src) {
     const a = src.indexOf("// KERN-ANFANG"), e = src.indexOf("// KERN-ENDE"); // prettier-ignore
     if (a < 0 || e < a) return null;
     const kern = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").split("\n").filter((z) => !EINBAU_EXPORT.test(z)).join("\n").replace(/\s+$/, ""); // prettier-ignore
-    return { kern, namen: [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]) };
+    // JEDER Deklarator der obersten Ebene ist ein Name des Kerns (eis: `const LAT = …, LON = …, TZ = -9, D2R = …` — bis 14.12. trug nur
+    // der erste, die Bühne warf „D2R is not defined“); let/var bleiben im Kern (ein Abbild eines Zustands wäre alt), Entpacktes ebenso
+    const erste = [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]);
+    const jede = oberDeklarationen(ohneText(nurCode(kern))).filter((d) => !d.entpackt && /^(function|const|class)$/.test(d.art)).map((d) => d.name); // prettier-ignore
+    return { kern, namen: [...erste, ...jede].filter((n, i, a) => a.indexOf(n) === i) };
 }
 // (rein) DIE BÜHNE DES ENTWURFS als Modul des Studios (A102): der Text nach KERN-ENDE bis </script> WORTGLEICH in einer Funktion
 // `buehne(wirt)`, die Seite in einem Sandkasten: ihre Importe stehen oben (der Namensraum aus three/webgpu heißt __THREE, die Seite
@@ -2570,7 +2574,9 @@ function exportLiteral(t) {
     let von = lit.index;
     for (;;) {
         const j = t.lastIndexOf("\n", von - 1);
-        if (j < 0 || !/^\n[ \t]*\/\//.test(t.slice(j, von))) break;
+        // die Marke `// NS-ENDE` eines stehenden Blocks ist KEIN Kommentar des Exports: stiege der Anker über sie, läge der zweite Entwurf
+        // IN den Marken des ersten und dessen nächster Lauf strich ihn (14.12. planet-core: EIS strich FREMDE_ATMOSPHAEREN, der Kern brach)
+        if (j < 0 || !/^\n[ \t]*\/\//.test(t.slice(j, von)) || /^\n[ \t]*\/\/ [A-Z][A-Z0-9_]*-ENDE[ \t]*\r?$/.test(t.slice(j, von))) break;
         von = j;
     }
     const zu = /\n[ \t]*\}\)?;/.exec(t.slice(lit.index + lit[0].length));
@@ -2579,13 +2585,15 @@ function exportLiteral(t) {
 // (rein) die Art der Welt meldet sich im Kern an (A102): die Zeile `<g>: { ns, buehne }` im Block `ENTWURF: {` des Exports —
 // ersetzt, wo sie steht, sonst eingelegt; fehlt der Block, steht er hinter `PARAMS_BY_KIND:` → { text, art: neu | ersetzt | gleich, fehler }
 function artMelden(text, g, ns, buehne) {
-    const zeile = "            " + g + ": { ns: " + JSON.stringify(ns) + ", buehne: " + JSON.stringify(buehne) + " },";
+    // ein Name mit Bindestrich (fremde-atmosphaeren) ist kein Bezeichner: er steht als Zeichenkette, sonst bricht der ganze Kern am Lesen
+    const schl = /^[A-Za-z_$][\w$]*$/.test(g) ? g : JSON.stringify(g), gRe = g.replace(/[^\w]/g, "\\$&"); // prettier-ignore
+    const zeile = "            " + schl + ": { ns: " + JSON.stringify(ns) + ", buehne: " + JSON.stringify(buehne) + " },";
     const nl = text.includes("\r\n") ? "\r\n" : "\n";
     const b = text.search(/\n[ \t]*ENTWURF: \{/);
     if (b >= 0) {
         const auf = text.indexOf("{", b), zu = text.indexOf(nl + "        },", auf); // prettier-ignore
         if (zu < 0) return { text, fehler: "der Block ENTWURF schließt nicht (`        },`)" };
-        const innen = text.slice(auf + 1, zu), m = innen.match(new RegExp("(\\r?\\n)[ \\t]*" + g + ": \\{[^\\r\\n]*")); // prettier-ignore
+        const innen = text.slice(auf + 1, zu), m = innen.match(new RegExp("(\\r?\\n)[ \\t]*\"?" + gRe + "\"?: \\{[^\\r\\n]*")); // prettier-ignore
         if (m) {
             const von = auf + 1 + m.index + m[1].length, bis = auf + 1 + m.index + m[0].length;
             return text.slice(von, bis) === zeile ? { text, art: "gleich" } : { text: text.slice(0, von) + zeile + text.slice(bis), art: "ersetzt" }; // prettier-ignore
@@ -2852,13 +2860,18 @@ function heimStehend(g, skripte) {
 // im Wortschatz am nächsten steht
 function heimStudio(kern, B, frage) {
     if (!kern) return { studio: null, wie: "", welten: [] };
-    const da = (rel) => fs.existsSync(path.join(WURZEL, rel));
+    // ein Studio ist ein Ordner unter worlds/ MIT index.html (werkbank-studio-ruhe.cjs `studioSeite`): worlds/wolken trägt nur Daten,
+    // die Bühne dorthin stand in keinem Studio (14.12.: „wolken ist kein Studio dieses Baums“)
+    // — und seine Seite löst `three/webgpu` auf (importmap): jede Bühne importiert es, worlds/flur trägt keine Karte der Importe und
+    // warf an jeder Bühne „Failed to resolve module specifier three/webgpu“ (jahreslauf, fremde-atmosphaeren)
+    const traegt = (html) => /"three\/webgpu"\s*:/.test(html);
+    const da = (rel) => ((p) => fs.existsSync(p) && traegt(fs.readFileSync(p, "utf8")))(path.join(WURZEL, rel, "index.html"));
     const basis = path.basename(kern);
     const nah = "worlds/" + basis.replace(/-core\.js$|\.js$/, "");
     if (da(nah)) return { studio: nah, wie: "Name des Kerns", welten: [] };
     const e = B.skripte.find((s) => s.datei === kern);
     if (e && da("worlds/" + e.id)) return { studio: "worlds/" + e.id, wie: "Buch " + e.id + " des Manifests", welten: [] };
-    const rang = heimRang(frage, heimWelten(B).filter((w) => w.text.includes(basis)).map((w) => ({ name: w.name, worte: w.worte }))); // prettier-ignore
+    const rang = heimRang(frage, heimWelten(B).filter((w) => w.text.includes(basis) && traegt(w.text)).map((w) => ({ name: w.name, worte: w.worte }))); // prettier-ignore
     return { studio: rang.length ? rang[0].name : null, wie: rang.length ? "lädt " + basis + ", im Wortschatz am nächsten (" + rang.length + " Welten laden ihn)" : "", welten: rang.slice(0, 3) }; // prettier-ignore
 }
 // DAS BUCH DER ENTWÜRFE (GESCHICHTE, A128 — Koordinator 14.12.: „ein einmal gerechnetes Heim kippt nie mehr, weil ein anderer einen Kern
@@ -3392,7 +3405,8 @@ function integriereLiveWahl(Rs, ohne = []) {
     const faehrt = [], bleibt = []; // prettier-ignore
     for (const R of Rs) {
         if (ohne.includes(R.g)) bleibt.push({ g: R.g, grund: "ausgenommen (--ohne)" });
-        else if (R.haelt && !R.nurTrocken) bleibt.push({ g: R.g, grund: "hält an " + R.haelt });
+        // ein Halt an einer LEBENDEN Station (STUDIO · GESETZT · WELT) ist der Stand des letzten Laufs: nur ein neuer Lauf hebt ihn
+        else if (R.haelt && !R.nurTrocken && /^(EINBAU|BÜHNE|REZEPT)$/.test(R.haelt)) bleibt.push({ g: R.g, grund: "hält an " + R.haelt });
         else faehrt.push(R.g);
     }
     return { faehrt, bleibt };
@@ -3703,7 +3717,16 @@ function selbsttest() {
     const fam0 = "(function (root) {\n    const N = root.__xNaht;\n    // der Export\n    root.__xCore = {\n        a: a,\n    };\n})(this);\n";
     const M4 = artMelden(fam0, "jahr", "JAHR", "worlds/t/entwurf-jahr.js"), F4 = familieMelden(M4.text, "JAHR", "Entwurf jahr"), F5 = familieMelden(F4.text, "JAHR", "Entwurf jahr"); // prettier-ignore
     pruef("Art: ohne PARAMS_BY_KIND steht ENTWURF als erste Zeile im Export-Literal, die Familie trägt NS: N.NS einmal, ohne Naht fehlt", M4.art === "neu" && /root\.__xCore = \{\n        ENTWURF: \{\n            jahr: \{ ns: "JAHR"/.test(M4.text) && artMelden(M4.text, "jahr", "JAHR", "worlds/t/entwurf-jahr.js").art === "gleich" && F4.art === "neu" && /root\.__xCore = \{\n        JAHR: N\.JAHR, \/\/ Entwurf jahr\n        ENTWURF: \{/.test(F4.text) && F5.art === "gleich" && !!familieMelden(fam0.replace("const N = root.__xNaht;", ""), "JAHR", "").fehler, [M4.art, F4.art, F5.art].join()); // prettier-ignore
+    const M6 = artMelden(M4.text, "fremde-luft", "FREMDE_LUFT", "worlds/t/entwurf-fremde-luft.js");
+    pruef("Art: ein Name mit Bindestrich steht als Zeichenkette im Block ENTWURF (der Kern bleibt lesbar), der zweite Ruf findet ihn wieder", M6.art === "neu" && /\n            "fremde-luft": \{ ns: "FREMDE_LUFT"/.test(M6.text) && !/\n\s*fremde-luft: /.test(M6.text) && artMelden(M6.text, "fremde-luft", "FREMDE_LUFT", "worlds/t/entwurf-fremde-luft.js").art === "gleich" && artMelden(M6.text.replace('"fremde-luft": {', "fremde-luft: {"), "fremde-luft", "FREMDE_LUFT", "worlds/t/entwurf-fremde-luft.js").art === "ersetzt", M6.art); // prettier-ignore
     pruef("Art: ENTWURF entsteht nach PARAMS_BY_KIND, zweiter Lauf gleich, dritte Art neu im Block, neue Bühne ersetzt, ohne Anker fehlt", M0.art === "neu" && M1.art === "gleich" && M2.art === "neu" && M3.art === "ersetzt" && (M3.text.match(/zerfall:/g) || []).length === 1 && M3.text.includes("riss:") && !!artMelden("x", "a", "A", "b").fehler, [M0.art, M1.art, M2.art, M3.art].join()); // prettier-ignore
+    // (A128, 14.12.) zwei Entwürfe in EINEM Kern mit Export-Literal: der zweite liegt HINTER der Marke des ersten, dessen nächster Lauf lässt ihn stehen
+    const zw0 = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__xCore = {\n        a: a,\n    };\n})(this);\n";
+    const zwA = einbauLegen(zw0, "EINS", einbauBlock("EINS", "eins", "const e = 1;", ["e"])), zwB = einbauLegen(zwA.text, "ZWEI", einbauBlock("ZWEI", "zwei", "const z = 2;", ["z"])); // prettier-ignore
+    const zwC = einbauLegen(zwB.text, "EINS", einbauBlock("EINS", "eins", "const e = 11;", ["e"]));
+    pruef("Legen: der zweite Entwurf eines Kerns liegt hinter der Marke des ersten, dessen neuer Lauf streicht ihn nicht", zwA.art === "neu" && zwB.art === "neu" && zwC.art === "ersetzt" && zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE") && zwC.text.includes("const ZWEI = (function") && zwC.text.includes("const e = 11;"), [zwA.art, zwB.art, zwC.art, zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE"), zwC.text.includes("const ZWEI = (function")].join()); // prettier-ignore
+    const kn = einbauKern("// KERN-ANFANG\nconst LAT = 63.876, LON = -160.788, TZ = -9, D2R = Math.PI / 180;\nlet zaehler = 0;\nfunction f(x) {\n    const innen = 1;\n    return x * D2R + innen;\n}\n// KERN-ENDE\n"); // prettier-ignore
+    pruef("Kern: jeder Deklarator der obersten Ebene ist ein Name (const a, b, c), let und Inneres nicht", kn.namen.join() === "LAT,f,LON,TZ,D2R", kn.namen.join());
     // (A128) das Heim: der Rang ordnet nach Wortschatz; der Nerv steht still bei klarem Abstand und feuert bei Patt, dünnem Wert und Wert 0
     const heimD = ["wald.js|baum baum krone stamm wurzel laub", "wagen.js|achse felge motor getriebe laub", "klang.js|welle klangfarbe frequenz laub"].map((x) => ({ name: x.split("|")[0], worte: heimWorte(x.split("|")[1]) })); // prettier-ignore
     const heimR = heimRang(heimWorte("kroneBreite stamm baum"), heimD);
@@ -3738,8 +3761,8 @@ function selbsttest() {
     const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, name !== halt, "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
     const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"); // prettier-ignore
     pruef("Integriere: sechs Stationen tragen still, HALT an REZEPT lässt drei offen, HALT ohne Datei:Zeile feuert den Nerv", !I0.haelt && !I0.nerv && /DURCH/.test(integriereBericht(I0)) && I1.stationen.length === 3 && !I1.nerv && (integriereBericht(I1).match(/offen$/gm) || []).length === 3 && /integriereHaltOhneOrt/.test(I2.nerv) && /X\.\s4 von 6 · hält an GESETZT/.test(integriereTafel([I2])), [I0.haelt, I1.stationen.length, I1.nerv || "still", I2.nerv ? "feuert" : "still"].join()); // prettier-ignore
-    const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", nurTrocken: true }, { g: "c", haelt: "EINBAU" }, { g: "d", haelt: null }], ["d"]); // prettier-ignore
-    pruef("Integriere live: es fährt, wer trägt oder nur trocken hält; ein echter HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne)", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
+    const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", nurTrocken: true }, { g: "c", haelt: "EINBAU" }, { g: "d", haelt: null }, { g: "e", haelt: "STUDIO" }], ["d"]); // prettier-ignore
+    pruef("Integriere live: es fährt, wer bis REZEPT steht (auch mit dem Halt des letzten Laufs an STUDIO); ein fester HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b,e" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne)", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
     return fall;
 }
 

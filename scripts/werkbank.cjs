@@ -548,7 +548,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const fehlt = ((ref.match(/am meisten FEHLT [^·]+/) || [""])[0] || "").trim();
             const masse = ((ref.match(/MASSE [^·]+/) || [""])[0] || "").trim();
             // der Grund ist das Wort des Studios selbst (seine Absage, sein Rot, sein Fehler), nie ein eigener Satz darüber
-            const dort = (k.fehler ? String(k.fehler).split("\n")[0] : zeilen.find((z) => /^(ABSAGE|ROT|FEHLER|NERV|BÜHNE FEHLT)/.test(z)) || "die Reihe des Studios nannte keine Zeile REFERENZ").slice(0, 320); // prettier-ignore
+            // — ein NERV ist ein Zeuge und nie der Grund (14.12.: zwei Halte trugen „NERV kopf-worte“ statt „kein Studio dieses Baums“)
+            const dort = (k.fehler ? String(k.fehler).split("\n")[0] : zeilen.find((z) => /^(ABSAGE|ROT|FEHLER|BÜHNE FEHLT|studio: )/.test(z)) || zeilen.find((z) => /Bild lebte NICHT/.test(z)) || "die Reihe des Studios nannte keine Zeile REFERENZ").slice(0, 320); // prettier-ignore
             S.integriereWeiter(R, "STUDIO", um != null && um >= band, `das Werk im Studio ${studio} neben artifacts/entwurf/${g}/bild.jpg: UMRISS ${um} % gedeckt (Band ≥ ${band} %) · ΔE00 ${dE == null ? "?" : String(dE).replace(".", ",")}${masse ? " · " + masse : ""}${kisteWerk > 0 ? ` · Kiste ${kisteWerk.toFixed(2)} m` : ""} · ${frisch ? relKB(bild) : "das Bild der Reihe blieb dort"} · ${sek(ts)}`, um == null ? `${dort} — ${S.zeileIn("scripts/lib/werkbank-studio-halter.cjs", /let sichten = R\.sichten/)}` : `der Umriss des Werks deckt ${um} % der Maske des Entwurfs, das Band liegt bei ${band} % (Everingham 2010)${fehlt ? " · " + fehlt : ""} — ${S.zeileIn("scripts/lib/referenz-bogen.cjs", /UMRISS \$/)}`); // prettier-ignore
         }
         // 5 GESETZT: die Welt kennt das Rezept, ein früheres Werk desselben Rezepts weicht, `spawn_studio` setzt mit Saat, der Bauer kommt

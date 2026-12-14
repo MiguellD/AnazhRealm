@@ -540,7 +540,98 @@
         return bruch;
     }
 
+    // WOLKEN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/wolken/index.html WORTGLEICH, 18 Namen; geschrieben
+    // von `werkbank entwurf einbau wolken` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const WOLKEN = (function () {
+        /* =====================================================================================
+           WOLKEN — eine Wolke ist kondensierter Wasserdampf: Luft steigt, kühlt trockenadiabatisch,
+           erreicht im Hebungskondensationsniveau die Sättigung und wird zu Milliarden Tröpfchen,
+           die das Licht fast verlustfrei, aber stark vorwärts streuen.
+           Alles hier folgt aus wenigen Größen (P). Eine andere Wolkenart ist ein anderer Wert.
+           ===================================================================================== */
+        const FORMS = {
+          'Cumulus humilis':      {T:22, Td:14, depth:450,  cov:0.30, cell:1900, N:350, fad:0.70, shear:0.10},
+          'Cumulus mediocris':    {T:25, Td:14, depth:1500, cov:0.52, cell:3600, N:300, fad:0.50, shear:0.18},
+          'Cumulus congestus':    {T:28, Td:18, depth:4200, cov:0.36, cell:5200, N:250, fad:0.35, shear:0.08},
+          'Stratocumulus':        {T:14, Td:11, depth:420,  cov:0.86, cell:1500, N:120, fad:0.85, shear:0.30},
+          'Altocumulus (4,2 km)': {T:20, Td:12, depth:320,  cov:0.62, cell:850,  N:100, fad:0.90, shear:0.40, base:4200},
+          'Cumulus maritim':      {T:21, Td:17, depth:1300, cov:0.40, cell:2600, N:60,  fad:0.50, shear:0.18},
+        };
+        const P = Object.assign({form:'Cumulus mediocris', base:0, sunEl:21, sunAz:56, haze:8.5, yaw:150, exposure:10, camH:40, pitch:15, fov:52, windU:6.5, windV:1.8},
+          FORMS['Cumulus mediocris']);
+
+        // ---------- Gesetze, die auf der CPU einmal gerechnet werden -------------------------------
+        const RE = 6371000, RHO_W = 1000, GAMMA_L = 2.0e-6;   // Γ_l: adiabatischer LWC-Anstieg ≈ 2 g m⁻³ km⁻¹
+        const lcl = (T, Td) => 125 * (T - Td);                // Espy: Hebungskondensationsniveau [m]
+        // Extinktion aus Mikrophysik: σ = 1.5·LWC/(ρw·r),  r = (3·LWC/(4π N ρw))^(1/3)  ⇒  σ = K·z^(2/3)
+        const sigmaK = (N, fad) => 1.5 * Math.cbrt(4 * Math.PI * N * 1e6 / 3) * Math.pow(RHO_W, -2 / 3) * Math.pow(fad * GAMMA_L, 2 / 3);
+        const dropletDiam = (z, N, fad) => 2 * 1.08 * Math.cbrt(3 * fad * GAMMA_L * z / (4 * Math.PI * N * 1e6 * RHO_W)) * 1e6; // µm, r_eff≈1.08 r_vol
+        // Mie-Phase der Tröpfchen, angenähert aus dem Durchmesser d (Jendersie & d'Eon 2023, HG + Draine)
+        function phaseParams(d) {
+          d = Math.min(50, Math.max(5, d));
+          const gHG = Math.exp(-0.0990567 / (d - 1.67154));
+          const gD = Math.exp(-2.20679 / (d + 3.91029) - 0.428934);
+          const a = Math.exp(3.62489 - 8.29288 / (d + 5.52825));
+          const wD = Math.exp(-0.599085 / (d - 0.641583) - 0.665888);
+          const gDm = gD * (1 + a * (3 + 2 * gD * gD) / 5) / (1 + a * (1 + 2 * gD * gD) / 3);
+          return {gHG, gD, a, wD, g: (1 - wD) * gHG + wD * gDm};
+        }
+        // Atmosphäre (Bruneton/Hillaire): Rayleigh, Mie (Dunst der Grenzschicht), Ozon
+        const BR = [5.802e-6, 13.558e-6, 33.1e-6], BO = [0.650e-6, 1.881e-6, 0.085e-6];
+        const betaM = () => 3.996e-6 * P.haze;
+        function odJS(h0, dir) {        // optische Dicke zur Atmosphärenoberkante (Strahl entlang dir)
+          const od = [0, 0, 0]; const n = 400, tmax = 300000 / Math.max(dir[1], 0.02);
+          let prev = 0;
+          for (let i = 1; i <= n; i++) {
+            const u = i / n, t = tmax * u * u, dt = t - prev, tm = 0.5 * (t + prev); prev = t;
+            const x = dir[0] * tm, y = h0 + dir[1] * tm, z = dir[2] * tm;
+            const h = y + (x * x + z * z) / (2 * RE); if (h < 0) return [1e4, 1e4, 1e4];
+            const dR = Math.exp(-h / 8000), dM = Math.exp(-h / 1200), dO = Math.max(0, 1 - Math.abs(h - 25000) / 15000);
+            for (let c = 0; c < 3; c++) od[c] += (BR[c] * dR + betaM() / 0.9 * dM + BO[c] * dO) * dt;
+          }
+          return od;
+        }
+        function sunDir() {
+          const e = P.sunEl * Math.PI / 180, a = (P.sunAz + P.yaw) * Math.PI / 180;
+          return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)];
+        }
+
+        // ---------- die Form: die Wolkenart und der Himmel sind die Parameter ----------
+        const PARAMETER = [
+          { name: 'form', wert: P.form, bereich: Object.keys(FORMS), quelle: 'Wolkenart: T, Td [°C], Tiefe [m], Bedeckung, Zelle [m], N [cm-3], fad, Scherung' },
+          { name: 'sunEl', wert: P.sunEl, bereich: [-5, 90], quelle: 'Sonnenhoehe [Grad]' },
+          { name: 'sunAz', wert: P.sunAz, bereich: [0, 360], quelle: 'Sonnenazimut [Grad]' },
+          { name: 'haze', wert: P.haze, bereich: [0, 40], quelle: 'Dunst: Vielfaches der Mie-Extinktion 3,996e-6 /m (Bruneton 2017)' },
+        ];
+        function derive(p) {
+          Object.assign(P, p);
+          const zb = P.base > 0 ? P.base : lcl(P.T, P.Td), K = sigmaK(P.N, P.fad);
+          const dD = dropletDiam(P.depth * 0.5, P.N, P.fad), ph = phaseParams(dD), sd = sunDir();
+          const odC = odJS(zb + P.depth * 0.5, sd), odG = odJS(0, sd);
+          return {zb, K, dD, ph, sd, sunC: odC.map(v => Math.exp(-v)), sunG: odG.map(v => Math.exp(-v)),
+            sigTop: K * Math.pow(P.depth, 2 / 3), vis: 3.912 / (BR[1] + betaM() / 0.9) / 1000};
+        }
+        // naehe stuft nichts: die Wolke ist ein Feld im Shader, die CPU rechnet ihre Gesetze einmal
+        function build(p, naehe = 1) {
+          const d = derive(p);
+          return { abgeleitet: d, himmel: { uSun: d.sd, uH: P.camH, uGM: 0.76, uMS: 1.45 } };
+        }
+        function lehren(p) {
+          const d = derive(p);
+          return [
+            { name: 'Troepfchen-Durchmesser Wolkenmitte [µm]', soll: [8, 34], ist: d.dD, quelle: 'Miles, Verlinde, Clothiaux 2000: r_eff 4-17 µm in Wasserwolken' },
+            { name: 'Asymmetrie g der Mie-Phase', soll: [0.80, 0.90], ist: d.ph.g, quelle: 'Hansen & Travis 1974: g = 0,85-0,87 fuer Wolkentroepfchen im Sichtbaren' },
+          ].map(l => ({ ...l, ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+        }
+        return { FORMS, P, RE, lcl, sigmaK, dropletDiam, phaseParams, BR, betaM, odJS, sunDir, PARAMETER, derive, build, lehren, RHO_W, GAMMA_L, BO };
+    })();
+    // WOLKEN-ENDE
     root.__wolkenCore = Object.freeze({
+        ENTWURF: {
+            wolken: { ns: "WOLKEN", buehne: "worlds/wolken/entwurf-wolken.js" },
+        },
+        WOLKEN: WOLKEN,
         WOLKE,
         GATTUNGEN,
         LEHREN,

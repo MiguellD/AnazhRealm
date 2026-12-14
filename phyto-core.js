@@ -1984,6 +1984,8 @@
     delete root.__phytoNaht;
 
     root.__phytoCore = {
+        MIKROBEN: N.MIKROBEN, // Entwurf mikroben — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
+        ERDE: N.ERDE, // Entwurf erde — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
         SUKZESSION: N.SUKZESSION, // Entwurf sukzession — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
         ENTWURF_LEBENSLAUF: N.ENTWURF_LEBENSLAUF, // Entwurf lebenslauf — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
         JAHRESLAUF: N.JAHRESLAUF, // Entwurf jahreslauf — der Namensraum des Glieds phyto-jahr.js (geschrieben von `werkbank entwurf einbau`)
@@ -1991,6 +1993,8 @@
             jahreslauf: { ns: "JAHRESLAUF", buehne: "worlds/flur/entwurf-jahreslauf.js" },
             lebenslauf: { ns: "ENTWURF_LEBENSLAUF", buehne: "worlds/fachwerk/entwurf-lebenslauf.js" },
             sukzession: { ns: "SUKZESSION", buehne: "worlds/fachwerk/entwurf-sukzession.js" },
+            erde: { ns: "ERDE", buehne: "worlds/fachwerk/entwurf-erde.js" },
+            mikroben: { ns: "MIKROBEN", buehne: "worlds/huelle/entwurf-mikroben.js" },
         },
         streuPcg: streuPcg,
         streuPcgFloat: streuPcgFloat,
