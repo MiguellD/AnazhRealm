@@ -199,7 +199,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         // (A65) die Lesung der Linie je Ruf (O(1)): ungelesen über der Schwelle heißt `neuer` null — „nicht älter“ weiß die Tür dann nicht
         const L = linieLesung({ gelesen: welt.linie && welt.linie.t, linie: welt.linie && welt.linie.kopf, welt: linie, takt: welt.linie && welt.linie.takt, geteilt: !!welt.geteilt, t0: boot.t0, port: PORT }); // prettier-ignore
         const s = tuerCodeGedaechtnis.stand;
-        return L.still ? Object.assign({}, s, { neuer: null, zeile: s.zeile || L.zeile, lesung: L }) : Object.assign({}, s, { lesung: L });
+        // (A134) die ungebuchte Arbeit des Tür-Baums, wie die Folge sie zuletzt las (leer = [], null: die Folge trägt Code vor A134)
+        const LW = Object.assign({}, L, { wip: (welt.linie && welt.linie.wip) || null });
+        return L.still ? Object.assign({}, s, { neuer: null, zeile: s.zeile || L.zeile, lesung: LW }) : Object.assign({}, s, { lesung: LW });
     };
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
@@ -3802,7 +3804,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 if (b.haelt !== undefined) welt.folgeHaelt = b.haelt && typeof b.haelt === "object" ? { datei: b.haelt.datei ? String(b.haelt.datei).slice(0, 200) : null, grund: String(b.haelt.grund || "").slice(0, 240), seit: Number(b.haelt.seit) || Date.now() } : null; // prettier-ignore
                 // (A65) die Lesung der Linie: die Folge nennt je Takt, was sie las (`linie`, `takt`) — der Blick der Tür trägt seine Zeit
                 const gl = typeof b.linie === "string" && /^[0-9a-f]{7,40}$/.test(b.linie) ? b.linie : k;
-                if (gl) welt.linie = { kopf: gl, t: Date.now(), takt: Number(b.takt) > 0 ? Number(b.takt) : (welt.linie && welt.linie.takt) || null }; // prettier-ignore
+                if (gl) welt.linie = { kopf: gl, t: Date.now(), takt: Number(b.takt) > 0 ? Number(b.takt) : (welt.linie && welt.linie.takt) || null, wip: Array.isArray(b.wip) ? b.wip.slice(0, 20).map(String) : (welt.linie && welt.linie.wip) || null }; // prettier-ignore
                 welt.geteilt = true; // eine Folge meldet sich: die Welt ist geteilt (die Tür des Orts gehört dem Meister)
                 return send(k || !b.kopf ? { welt: welt.kopf, lebt: !!welt.lebt } : { fehler: `kein Kopf: ${b.kopf}` });
             }

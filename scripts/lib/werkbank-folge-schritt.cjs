@@ -110,6 +110,12 @@ async function folgeNachlese(akt, welt) {
     }
     return { ziel: welt, landungen: [u.taeter.zeile], koepfe: u.taeter.autor ? [] : [gitText("rev-parse", u.taeter.h)], taeter: [u.taeter.zeile], tat: [`Nachlese: die Welt an ${welt.slice(0, 8)} meldet, was kein Schritt las — der Täter nach dem Namen im Satz und dem Diff der Seite`], rot: u.rot, offen: u.offen, steht: [], nachlese: true }; // prettier-ignore
 }
+// (A134) DER WERKTISCH EINES MACHERS (rein bis aufs Lesen): ein Baum, dessen Heim (`werkbank-heim.json`, `brief --baum`) einen Macher nennt —
+// seine ungebuchte Arbeit hält die Folge; jeder andere Baum ist der einer geteilten Tür und trägt nie ungebuchte Arbeit → true | false
+function folgeWerktisch(baum, lies = (b) => require("./welt-boot.cjs").heimLesen(b)) {
+    const h = lies(baum);
+    return !!(h && typeof h.macher === "string" && h.macher);
+}
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(von, w = {}) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -126,7 +132,9 @@ async function folgeSchritt(von, w = {}) {
     const ziel = gitText("rev-parse", von);
     // (A65) DIE LESUNG DER LINIE: je Takt nennt die Folge der Tür, was sie las und wann — schweigt sie, sagt die Tür es (`linieLesung`)
     // (A115) die Lesung im Schritt stellt die Uhr des eigenen Takts der Lesung (`folgeLesungTakt`) zurück
-    if (ziel) folgeLinieGelesen(ziel), await folgeGlied("die Meldung der Linie (/weltkopf)", 10000, () => rufe("/weltkopf", { linie: ziel, takt: w.takt || null }).catch(() => null), { ersatz: null, bleibt: true }); // prettier-ignore
+    // (A134) die Lesung trägt die ungebuchte Arbeit des Tür-Baums (`wip`, leer = []): an ihr sieht der Rufer, welcher Baum die Folge hält
+    const baumWip = String(folgeGit(root)(["status", "--porcelain", "--untracked-files=no"]).stdout || "").split("\n").filter((z) => z.length > 3).map((z) => z.slice(3).trim().replace(/^.* -> /, "").replace(/^"|"$/g, "")); // prettier-ignore
+    if (ziel) folgeLinieGelesen(ziel), await folgeGlied("die Meldung der Linie (/weltkopf)", 10000, () => rufe("/weltkopf", { linie: ziel, takt: w.takt || null, wip: baumWip.slice(0, 20) }).catch(() => null), { ersatz: null, bleibt: true }); // prettier-ignore
     // DIE WELT TRÄGT IHREN KOPF (`/akt` welt: der Kopf, den die Seite zuletzt ganz trug — beim Laden, nach jedem ganzen Schritt):
     // verglichen wird Welt ↔ Linie, nie Baum ↔ Linie — wer den Baum ohne Tausch bewegte, ließ die Welt hinter sich, und die Folge
     // holt sie nach. Eine Welt ohne diese Zahl (vor dem Neustart der Werkbank) steht am Kopf des Baums
@@ -176,7 +184,24 @@ async function folgeSchritt(von, w = {}) {
     // DIE UNGEBUCHTE ARBEIT DES BAUMS (`folgeWip`): ihr Autor ist der letzte Tausch der Welt an der Datei; ein echter Konflikt hält,
     // VOR jedem Griff, und steht beim Autor (Bruch-Buch `an <autor>:`, `werkbank karte`)
     const autorVon = (d) => [...(akt.tausch || [])].reverse().map((t) => t.datei === d && !/^(laden|folge)$/.test(t.autor) ? t.autor : null).find(Boolean) || null; // prettier-ignore
-    const wip = baumDa ? { faelle: [], konflikt: [] } : folgeWip(folgeGit(root), root, ziel, autorVon);
+    let wip = baumDa ? { faelle: [], konflikt: [] } : folgeWip(folgeGit(root), root, ziel, autorVon);
+    // (A134) DER BAUM EINER GETEILTEN TÜR TRÄGT NIE UNGEBUCHTE ARBEIT (raum-halter.cjs „DER BAUM DES WÄCHTERS IST KEIN WERKTISCH“; OMEN :4851
+    // 14.12.: die Folge hielt 16:53–18:10 an phyto-wald.js, kein Griff über den Raum erreichte den Baum): ohne Heim eines Machers
+    // (`werkbank-heim.json` mit `macher`, `brief --baum`) legt die Folge die Fassung als Patch ab (artifacts/werkbank/folge-wip-*.patch), stellt
+    // die Datei auf HEAD und zieht im selben Schritt weiter — der Werktisch eines Machers hält wie bisher. Band: git-checkout(1) „restore
+    // working tree files“ + Bazel RE v2 (2019) Soll 0 Dateien im Baum des Werkers; Soll Halte der Folge am Tür-Baum, die eine Hand brauchen, 0
+    if (wip.konflikt.length && !folgeWerktisch(root)) {
+        const ort = path.join(root, "artifacts", "werkbank");
+        const r = WERKBANK_NAMEN.zurueckImBaum(wip.konflikt.map((k) => k.d), { git: (...a) => folgeGit(root)(a), autor: "folge-wip", ablegen: (n, t) => (fs.mkdirSync(ort, { recursive: true }), fs.writeFileSync(path.join(ort, `folge-wip-${n}`), t), path.join(ort, `folge-wip-${n}`)) }); // prettier-ignore
+        for (const x of r.zurueck) {
+            const k = wip.konflikt.find((y) => y.d === x.datei) || {};
+            const z = `FOLGE RÄUMT den Baum der Tür: ${x.datei} (WIP ${k.autor || "ohne Autor"}, ${k.grund || "Konflikt"}) auf HEAD, die Fassung liegt in ${x.wip}`; // prettier-ignore
+            console.log(z), o.tat.push(z);
+            await nebenRuf(`r._bruchMelden(${JSON.stringify(`an ${k.autor || "den Autor des WIP"}: ${z} — der Baum einer geteilten Tür ist kein Werktisch; dein Stand reist mit \`tausch\` aus deinem Baum`)}); return 1;`).catch(() => null); // prettier-ignore
+        }
+        for (const f of r.fehler) console.log(`FOLGE RÄUMT NICHT: ${f}`);
+        if (r.zurueck.length) wip = folgeWip(folgeGit(root), root, ziel, autorVon);
+    }
     if (wip.konflikt.length) {
         const z = wip.konflikt.map((k) => `${k.d} (WIP ${k.autor || "ohne Autor"}, Linie ${k.linie.join("/")}: ${k.grund})`).join(", ");
         o.haeltDateien = wip.konflikt.map((k) => k.d); // (A134) die Tür nennt den Halt mit Datei (/weltkopf → akt.folgeHaelt), nie „folgt“
@@ -560,5 +585,5 @@ async function urteilWelt(o) {
     return { gesetz: urteilGesetz(w.sprossen, urteilLeitern(texte)), alterS: w.alterS };
 }
 
-Object.assign(WERKBANK_NAMEN, { folgeAnkunftRot, NACHLESE, folgeNach, nachleseDiff, nachleseKoepfe, nachleseUrteil, folgeNachlese, folgeSchritt, ZURUECK, zurueckVersucht, zurueckHalbiere, zurueckBaum, zurueckBetreff, kippIds, folgeZurueck, URTEIL, urteilOrt, urteilKurz, urteilLeitern, urteilGesetz, urteilAus, urteilAblegen, URTEIL_SEITE, urteilWelt }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { folgeAnkunftRot, NACHLESE, folgeNach, nachleseDiff, nachleseKoepfe, nachleseUrteil, folgeNachlese, folgeWerktisch, folgeSchritt, ZURUECK, zurueckVersucht, zurueckHalbiere, zurueckBaum, zurueckBetreff, kippIds, folgeZurueck, URTEIL, urteilOrt, urteilKurz, urteilLeitern, urteilGesetz, urteilAus, urteilAblegen, URTEIL_SEITE, urteilWelt }); // prettier-ignore
 module.exports = { binden: () => { ({ ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore

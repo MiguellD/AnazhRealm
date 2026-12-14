@@ -595,7 +595,15 @@ async function folgeBefehl() {
                 const fall = (w) => w.faelle.map((x) => `${x.d} ${x.fall}`).join(", ") + " | " + w.konflikt.map((x) => `${x.d} ${x.autor}/${x.linie.join("/")}`).join(", "); // prettier-ignore
                 if (fall(w1) !== "a.txt gleich, c.txt gemischt, d.txt fortsetzung | e.txt form/holz") f.push(`folgeWip: ${fall(w1)}`);
                 if (g("rev-parse", "HEAD") !== wipBasis || fs.readFileSync(path.join(d, "e.txt"), "utf8") !== zeilen(20, 2, "form anders")) f.push("folgeWip fasste den Baum an");
-                g("checkout", "-q", "HEAD", "--", "e.txt");
+                // (A134) der Baum ohne Heim eines Machers ist der einer geteilten Tür: die Folge räumt e.txt (Patch + HEAD); mit Heim hält sie
+                const { folgeWerktisch, zurueckImBaum } = WERKBANK_NAMEN;
+                const heimOhne = folgeWerktisch(d);
+                const heimMit = folgeWerktisch(d, () => ({ geraet: "OMEN", port: 4851, macher: "platz7" }));
+                let patch = "";
+                const lies0 = (n) => fs.readFileSync(path.join(d, n), "utf8");
+                const rz = zurueckImBaum(["e.txt"], { git: (...a) => git(a), autor: "folge-wip", ablegen: (n, t) => ((patch = t), n) });
+                if (heimOhne || !heimMit || rz.zurueck.length !== 1 || !/form anders/.test(patch) || lies0("e.txt").replace(/\r\n/g, "\n") !== git(["show", "HEAD:e.txt"]).stdout.replace(/\r\n/g, "\n") || folgeWip(git, d, linie, () => "form").konflikt.length) // prettier-ignore
+                    f.push(`folge räumt den Tür-Baum: Werktisch ohne Heim ${heimOhne}, mit ${heimMit} · zurück ${JSON.stringify(rz)} · Patch ${patch.length} B · e.txt ${JSON.stringify(lies0("e.txt").slice(0, 40))}`); // prettier-ignore
                 const w2 = folgeWip(git, d, linie, () => "form");
                 const h = folgeZug(git, d, linie, w2.faelle);
                 const lies = (n) => fs.readFileSync(path.join(d, n), "utf8");
