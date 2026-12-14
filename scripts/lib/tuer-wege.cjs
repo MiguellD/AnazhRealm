@@ -693,7 +693,14 @@ function leserSchauHaelt(akt, aus) {
 }
 // die Wahl des Nächsten: die Tür selbst vorn, dann der erste Leser (er hält die Tür Sekunden, kürzester Akt zuerst), offen dann nur der
 // Halter, sonst die Reihe wie bisher (`wahl` = tuerWahl); -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
+// (platz8, A134) wer hinter einem lebenden Halter wartet (`a.wartet`, werkbank-starte.cjs tuerWeiter), steht nicht zur Wahl — die Wahl
+// läuft über die übrigen, ihr Index zählt in der ganzen Reihe
 function gliedWahl(reihe, letzter, glied, jetzt, wahl) {
+    if (reihe.some((a) => a.wartet)) {
+        const frei = reihe.filter((a) => !a.wartet);
+        const i = frei.length ? gliedWahl(frei, letzter, glied, jetzt, wahl) : -1;
+        return i < 0 ? -1 : reihe.indexOf(frei[i]);
+    }
     if (!reihe.length) return -1;
     if (GLIED_IMMER.has(reihe[0].autor)) return 0;
     const leser = reihe.findIndex(gliedLiest);
@@ -712,7 +719,8 @@ function reiheBuchen(reihe, halter, glied, jetzt) {
         const von = a.gebucht || a.ankunft || jetzt;
         a.gebucht = jetzt;
         if (jetzt <= von) continue;
-        if (halter) buche(a, `${halter.autor} ${String(halter.weg || "/?").slice(1)}`, jetzt - von);
+        if (a.wartet) buche(a, a.wartet.grund, jetzt - von); // (A134) die Zeit hinter einem lebenden Halter gehört ihm, nie der Tür
+        else if (halter) buche(a, `${halter.autor} ${String(halter.weg || "/?").slice(1)}`, jetzt - von);
         else if (paar && paar.autor !== a.autor && paar.bis > von) {
             const bis = Math.min(jetzt, paar.bis);
             buche(a, `${paar.autor} Paar`, bis - von);
@@ -827,6 +835,11 @@ function paarSelbsttest() {
     if (gliedWahl([tausch], "x", g, 1000, w) !== -1) f.push("der fremde Schreiber trat in die offene Pacht");
     if (gliedWahl([{ autor: "platz1", weg: "/schau" }], "x", g, 1000, w) !== -1) f.push("die Schau (ferne Reise) trat in die offene Pacht");
     if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", art: "liest" }], "x", null, 1000, w) !== 1) f.push("das Lese-eval wartete hinter einem Tausch");
+    // (A134) wer hinter einem lebenden Halter wartet, tritt nie ein — der Nächste geht vor; sein Buch nennt den Halter, nie die Tür
+    const hinter = { autor: "platz4", weg: "/tausch", ankunft: 1, wartet: { grund: "platz7 hält stamm/vegetation-wiese.js (Akt 9660)", auf: ["platz7"] } }; // prettier-ignore
+    if (gliedWahl([hinter, { autor: "platz5", weg: "/tausch" }], "x", null, 1000, w) !== 1 || gliedWahl([hinter], "x", null, 1000, w) !== -1) f.push("ein Griff hinter einem lebenden Halter trat in die Tür"); // prettier-ignore
+    reiheBuchen([hinter], null, null, 780000);
+    if (!/Halter platz7 hält stamm\/vegetation-wiese\.js \(Akt 9660\)$/.test(reiheZeile(780000, hinter.halterMs))) f.push(`die Reihe nennt den Halter des Wartenden nicht: ${reiheZeile(780000, hinter.halterMs)}`); // prettier-ignore
     // (A60) der Blick kommt als `/eval` mit `was` „eval blick-spieler“ (die Akt-Zeile der Tür): er geht durch die Pacht, ein anderes eval
     // (Werk-Empfang, Code) und ein Weg `/blick`, den es an der Tür nicht gibt, warten; sein Nerv sieht ihn
     const blick = { autor: "platz2", weg: "/eval", was: "eval blick-spieler", ankunft: 0 };

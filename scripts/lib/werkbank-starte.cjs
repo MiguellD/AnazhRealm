@@ -820,6 +820,24 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         ...fremdLebt(tauschSeitLaden, Date.now(), null, linieBlob),
         ...(WERKBANK_NAMEN.TUER_WEGE ? WERKBANK_NAMEN.TUER_WEGE.bild().fremd.map((f) => ({ datei: f.datei, autor: f.autor, baum: f.baum || null, blob: f.sha, seitS: f.seitS, nr: null, tuer: true })) : []), // prettier-ignore
     ];
+    // DIE EINE SPERRE EINES GRIFFS (platz8, A134): dieselbe Rechnung für die Wahl der Reihe (`tuerWeiter`: wartet er hinter einem Halter?)
+    // und den Beginn des Akts (die Absage, die bleibt) — `zugSperre` über die lebenden Halter, `--auf`, und die Beendeten (der Rufer bringt,
+    // was sein Gerät weiß, `b.tot`; die Tür, was ihres weiß, `platzEndeUm` aus scripts/lib/platz-leben.cjs)
+    const zugUrteil = (weg, b, autor, lebend = lebendeHalter()) => {
+        const traegt = (d) => lebend.some((x) => x.datei === d);
+        const auf = String(b.auf || "").split(",").map((x) => x.trim()).filter(Boolean); // prettier-ignore
+        const griff = lebend.length ? halterGriff(weg, b, jsonLesen("cores.manifest.json"), traegt, (d, t) => gitBlob(d, Buffer.from(String(t)))) : []; // prettier-ignore
+        const tot = [...(Array.isArray(b.tot) ? b.tot.filter((t) => t && typeof t === "object") : []), ...[...new Set(lebend.map((x) => x.autor))].map((a) => ({ autor: a, um: WERKBANK_NAMEN.platzEndeUm(a) })).filter((t) => t.um).map((t) => ({ autor: t.autor, vorS: Math.max(0, Math.round((Date.now() - t.um) / 1000)) }))]; // prettier-ignore
+        const Z = lebend.length ? WERKBANK_NAMEN.zugSperre(lebend, griff, autor, auf, tot, weg === "/tausch" && !!(b.texte || b.zurueck) && !b.tuer) : { verweigert: [], faellt: [] }; // prettier-ignore
+        return { lebend, auf, griff, tot, Z };
+    };
+    const halterMelde = (an, text) => {
+        try {
+            WL().wortAnhaengen(an.map((x) => ({ w: WL().wortNeu({ von: "halter", geraet: WL().geraetHier(), an: [x], text, stoss: true }) }))); // prettier-ignore
+        } catch {
+            /* die Zeile steht trotzdem in der Reihe und beim Rufer */
+        }
+    };
     const treppeSperre = { an: null, los: null };
     const treppeBlick = { offen: null };
     // STUFE 2 — DER NEUSTART DER TÜR (EIN Weg für die Treppe, die dritte gefallene Heilung und die tote Tür, die `uebergabe` ruft, tuer2):
@@ -2875,6 +2893,22 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const P = tuerWege().modul();
         P.reiheBuchen(tuer.reihe, tuer.halter, tuer.glied, Date.now());
         if (tuer.halter || !tuer.reihe.length) return;
+        // DER GRIFF WARTET HINTER DEM HALTER (platz8, A134, `zugWartet`): ein Tausch oder eine Probe, die einen lebenden fremden Zug träfe,
+        // bleibt in der Reihe mit dessen Grund und tritt ein, sobald der Halter zurücktauscht (sein Akt endet → hier), landet (`/schritt
+        // lande` → hier) oder endet (dasselbe Wort, `platzEnde`; die Tür liest `platzEndeUm` bei jeder Wahl neu) — nie eine Frist. Der
+        // Halter hört EINMAL, wer wartet; die Verklemmung fällt am jüngsten Wartenden (`sperrKreis`), er tritt ein und hört die Absage
+        const lebend = tuer.reihe.some((a) => a.sperre) ? lebendeHalter() : [];
+        for (const a of tuer.reihe) {
+            const w = a.sperre && lebend.length && !a.kreis ? WERKBANK_NAMEN.zugWartet(a.sperre(lebend).Z) : null;
+            if (w && !a.gemeldet) {
+                a.gemeldet = true;
+                console.log(`[tür] Akt ${a.nr} (${a.autor} · ${a.was}) wartet hinter ${w.grund}`);
+                halterMelde(w.auf, `${a.autor} wartet an :${PORT} mit „${a.was}“ hinter deinem Zug (${w.grund}) — lande ihn oder tausch zurück, sein Griff fährt danach`); // prettier-ignore
+            }
+            a.wartet = w;
+        }
+        const kreis = WERKBANK_NAMEN.sperrKreis(tuer.reihe.filter((a) => a.wartet).map((a) => ({ autor: a.autor, ankunft: a.ankunft, auf: a.wartet.auf, a })));
+        if (kreis) ((kreis.a.wartet = null), (kreis.a.kreis = true), console.log(`[tür] Akt ${kreis.a.nr} (${kreis.a.autor}) VERKLEMMUNG mit ${kreis.auf.join(", ")} — der jüngste Wartende tritt ein`)); // prettier-ignore
         // DIE PACHT (A48, scripts/lib/tuer-wege.cjs `gliedWahl`): in einem offenen Paar tritt nur sein Halter ein, der Leser geht durch (A60) —
         // der fremde Schreiber wartet bis zur Freigabe oder zur Frist (`tuer.gliedUhr` weckt die Reihe an `glied.bis`)
         const jetzt = Date.now();
@@ -3713,7 +3747,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             // (werk 15) eine LADENDE Welt (Ladeschirm, oder die Ankunft steht noch nicht — dieselben zwei wie `weltZeile`) hält alle ebenso:
             // ihr Tausch und ihr Bild warten auf sie, nie auf den Macher
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
-            const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"}${gliedJetzt() && gliedJetzt().autor !== a.autor ? `, Paar von ${gliedJetzt().autor} noch ${gliedJetzt().restS} s` : ""})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
+            const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${a.wartet ? `wartet hinter ${a.wartet.grund}` : tuer.halter ? tuer.halter.autor : "frei"}${gliedJetzt() && gliedJetzt().autor !== a.autor ? `, Paar von ${gliedJetzt().autor} noch ${gliedJetzt().restS} s` : ""})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), glied: gliedJetzt(), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, folgeHaelt: welt.folgeHaelt || null, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, vorhangSteht: puls.vorhangStill, ankunftHaengt: puls.ankunftStill ? { ...puls.ankunftStill, stillS: puls.ankunftStill.fall ? Math.round((Date.now() - puls.ankunftStill.fall.seit) / 1000) : null } : null, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null, linie: tuerCode() }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
@@ -3744,6 +3778,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für
                 // drei seiner Dateien): seine Blobs sind die Linie, die Folge trägt sie — sie sperren keinen Griff und stehen nicht mehr als fremd
                 if (b.lande !== undefined) for (const t of tauschSeitLaden) if (t.autor === von && t.fremd) (t.gelandet = t.fremd), (t.fremd = null); // prettier-ignore
+                if (b.lande !== undefined) tuerWeiter(); // (A134) wer hinter ihm wartete, tritt jetzt ein
                 // (platz7, A28) DIE EDITS DES PLATZES fallen mit ihm: was er an dieser Tür grub, nimmt die Welt als Ereignis zurück (vorlauf2),
                 // nie ein Gegen-Ereignis — bis hier standen platz5s drei Löcher an der OMEN nach seiner Rente (10.12.)
                 const ks = b.lande !== undefined && page ? SCHRITT_LIB.erdbauDesPlatzes(erdbauBuch, von) : [];
@@ -3862,6 +3897,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
                 akt.weg = req.url;
+                // (platz8, A134) der Griff eines Tauschs oder einer Probe kennt seine Sperre schon in der Reihe: `tuerWeiter` lässt ihn hinter
+                // einem lebenden Halter warten, statt ihn am Beginn abzusagen — dieselbe `zugUrteil` wie am Beginn, kein zweiter Weg
+                if ((req.url === "/tausch" || req.url === "/probe") && b && !b.selbsttest) akt.sperre = (lebend) => zugUrteil(akt.weg, b, akt.autor, lebend); // prettier-ignore
                 // DIE ART DES AKTS (Koordinator 4.12., der Ring der Meister-Welt brach an jedem Lese-Takt der Folge): „liest“ nur ein eval,
                 // dessen Rufer es so erklärt (`art: "liest"`, der Neben-Ruf einer Werkbank ohne `/lesen`); jeder andere Akt ändert die Welt
                 // oder führt die Kamera (tausch, probe, bild, umstellen, reload, eval …) und bricht das Fenster des Preises
@@ -4960,36 +4998,26 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 let zugFiel = null;
                 if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest) {
                     const akt0 = akt || { nr: "innen", autor: rufer, was: req.url.slice(1) };
-                    const lebend = lebendeHalter();
-                    const traegt = (d) => lebend.some((x) => x.datei === d);
-                    const auf = String(b.auf || "").split(",").map((x) => x.trim()).filter(Boolean);
-                    const griff = lebend.length ? halterGriff(req.url, b, jsonLesen("cores.manifest.json"), traegt, (d, t) => gitBlob(d, Buffer.from(String(t)))) : []; // prettier-ignore
-                    // EIN TAUSCH IST EIN ZUG (platz1, A63, `zugSperre`): die Sperre gilt dem ganzen Akt des Halters — lebt er, fällt der Griff
-                    // mit Halter, Akt und allen Dateien seines Zugs; ist er übernommen (`--auf`) oder beendet (`tot`: der Rufer bringt, was
-                    // sein Gerät weiß, die Tür, was ihres weiß), geht der Rest seines Zugs im selben Akt zur Linie (`zugRest`, unten)
-                    const tot = [...(Array.isArray(b.tot) ? b.tot.filter((t) => t && typeof t === "object") : []), ...[...new Set(lebend.map((x) => x.autor))].map((a) => ({ autor: a, um: WERKBANK_NAMEN.platzEndeUm(a) })).filter((t) => t.um).map((t) => ({ autor: t.autor, vorS: Math.max(0, Math.round((Date.now() - t.um) / 1000)) }))]; // prettier-ignore
-                    const Z = lebend.length ? WERKBANK_NAMEN.zugSperre(lebend, griff, akt0.autor, auf, tot, req.url === "/tausch" && !!(b.texte || b.zurueck) && !b.tuer) : { verweigert: [], faellt: [] }; // prettier-ignore
+                    // EIN TAUSCH IST EIN ZUG (platz1, A63, `zugSperre`): die Sperre gilt dem ganzen Akt des Halters — lebt er, wartete der Griff
+                    // in der Reihe hinter ihm (A134, `tuerWeiter`); ist er übernommen (`--auf`) oder beendet (`tot`), geht der Rest seines Zugs
+                    // im selben Akt zur Linie (`zugRest`, unten). Verweigert wird hier nur noch der ganze Zug, der im Akt nicht fallen kann, das
+                    // Opfer einer Verklemmung (`akt.kreis`) und der innere Akt ohne Reihe
+                    const { lebend, auf, tot, Z } = zugUrteil(req.url, b, akt0.autor);
                     const zugTraeger = (L) => L.flatMap((z) => z.dateien.map((d) => ({ datei: d, autor: z.autor, blob: (lebend.find((x) => x.datei === d) || {}).blob || "" })));
                     const h = Z.verweigert.length ? zugTraeger(Z.verweigert) : [];
                     const ueber = zugTraeger(Z.faellt);
                     zugRest = Z.faellt.flatMap((z) => z.rest);
                     zugFiel = Z.faellt.length ? WERKBANK_NAMEN.zugFaelltZeile(Z.faellt, PORT) : null;
                     const wer = (L) => [...new Set(L.map((x) => x.autor))];
-                    const melde = (an, text) => {
-                        try {
-                            WL().wortAnhaengen(an.map((x) => ({ w: WL().wortNeu({ von: "halter", geraet: WL().geraetHier(), an: [x], text, stoss: true }) }))); // prettier-ignore
-                        } catch {
-                            /* die Absage steht trotzdem beim Rufer */
-                        }
-                    };
+                    const melde = halterMelde;
                     if (h.length) {
-                        const zeile = WERKBANK_NAMEN.zugSperreZeile(Z.verweigert, PORT);
+                        const zeile = `${akt0.kreis ? `VERKLEMMUNG an :${PORT}: du wartetest auf ${Z.verweigert.map((z) => z.autor).join(", ")}, und er auf dich (Gray & Reuter 1993: der jüngste Wartende fällt) — ` : ""}${WERKBANK_NAMEN.zugSperreZeile(Z.verweigert, PORT)}`; // prettier-ignore
                         console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) VERWEIGERT: ${zeile}`);
                         melde(wer(h), `${akt0.autor} wollte „${akt0.was}“ an :${PORT} und wurde verweigert — dein lebender Zug ${Z.verweigert.map((z) => `Akt ${z.nr} (${z.dateien.join(", ")})`).join(" · ")} bleibt; lande ihn, tausch zurück, oder ${akt0.autor} übernimmt ihn ganz mit \`--auf\``); // prettier-ignore
                         return send({ fehler: zeile, halter: h, zuege: Z.verweigert, verweigert: true });
                     }
                     if (ueber.length) {
-                        console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) ${zugFiel}${auf.length ? ` (--auf ${auf.join(",")})` : ""}${tot.length ? ` (beendet: ${tot.join(",")})` : ""}`); // prettier-ignore
+                        console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) ${zugFiel}${auf.length ? ` (--auf ${auf.join(",")})` : ""}${tot.length ? ` (beendet: ${tot.map((t) => t.autor).join(",")})` : ""}`); // prettier-ignore
                         melde(wer(ueber), `${akt0.autor} nahm an :${PORT} deinen ganzen Zug ${Z.faellt.map((z) => `Akt ${z.nr} (${z.dateien.join(", ")})`).join(" · ")} („${akt0.was}“) — ${zugRest.length ? `${zugRest.join(", ")} ging zur Linie, ` : ""}die Welt trägt jetzt seinen`); // prettier-ignore
                     }
                 }
