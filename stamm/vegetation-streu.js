@@ -2356,6 +2356,7 @@ class AnazhRealm_vegetation_streu {
         // Nach-Dünnen: eine Region, gebaut bei höherer Dichte als jetzt gilt, wird dünner re-gestreamt —
         // auch beim reinen Drehen ohne Re-Stream.
         this._tickFoliageThin(playerPos);
+        if (this._streuNeuOffen || this._waldWeichtGang) this._tickPflanzenNeu(playerPos);
         // Die Wiese dünnt nie (Kapazität atmet über Ring/LOD/Schatten); der Streu-Thin oben ist der Hebel.
         // Idle-Pass (Chunk-Streaming baut nichts): Merge-Cache der Hotbar-Baupläne vorwärmen → Auswahl/
         // Ghost/Platzieren ohne Hänger. Eins/Tick, nur unter Budget.
@@ -2400,6 +2401,69 @@ class AnazhRealm_vegetation_streu {
         this._disposeScatterRegion(bestKey);
         this._scatterRegion(regX, regZ, playerPos, performance.now()); // baut im Faden bei der AKTUELLEN (geringeren) Dichte
         return 1;
+    }
+
+    // DIE SCHEIBEN DES PFLANZEN-TAUSCHS (A16b, `_pflanzenNeu`): je Bild EINE Streu-Region neu (die nächste zuerst, ihr Bau läuft im
+    // Faden) und der alte Wurf der Chunks, deren neuer Wald gesetzt ist, unter der Frist (React Scheduler 2019: frameYieldMs 5)
+    _tickPflanzenNeu(playerPos) {
+        const st = this.state;
+        const frist = performance.now() + 5;
+        const O = this._streuNeuOffen;
+        const map = st.scatterRegions;
+        // das neue Gesetz MUSS ankommen: nie hinter `_frameOverBudget` (an der OMEN stand es dauernd, 11 Regionen blieben alt) — die
+        // Scheibe ist EIN Bau zur Zeit, der nächste erst, wenn der vorige im Faden gelandet ist
+        const baut = this._streuNeuBaut && map && map.get(this._streuNeuBaut);
+        if (O && (!O.size || !map)) this._streuNeuOffen = this._streuNeuBaut = null;
+        else if (O && playerPos && !(baut && baut._cont)) {
+            const SC = AnazhRealm.SCATTER;
+            let bestKey = null,
+                bestDist = Infinity;
+            for (const key of O) {
+                const r = map.get(key);
+                if (!r) {
+                    O.delete(key);
+                    continue;
+                }
+                if (r._cont) continue; // sie baut noch — ihr Bau liest schon das neue Buch
+                const d =
+                    ((r.regX + 0.5) * SC.regionM - playerPos.x) ** 2 + ((r.regZ + 0.5) * SC.regionM - playerPos.z) ** 2;
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestKey = key;
+                }
+            }
+            if (bestKey !== null) {
+                const { regX, regZ } = map.get(bestKey);
+                O.delete(bestKey);
+                this._disposeScatterRegion(bestKey);
+                this._scatterRegion(regX, regZ, playerPos, performance.now());
+                this._streuNeuBaut = bestKey;
+            }
+        }
+        const G = this._waldWeichtGang;
+        if (!G) return;
+        const { span } = this._voxelChunkConfig();
+        const Q = st.pendingVegSpawns || [];
+        const Z = st.scatterCounters;
+        for (let gi = 0; gi < G.length && performance.now() < frist; gi++) {
+            const g = G[gi];
+            // der alte Wurf steht, bis kein neuer Wurf seines Chunks mehr in der Schlange wartet — nie ein Loch
+            let wartet = false;
+            for (const t of Q) {
+                const p = t && t.position;
+                if (p && Math.floor(p.x / span) === g.cx && Math.floor(p.z / span) === g.cz) {
+                    wartet = true;
+                    break;
+                }
+            }
+            if (wartet) continue;
+            while (g.i < g.weg.length && performance.now() < frist) {
+                const e = g.weg[g.i++];
+                if (this.removeArchitecture(e, { still: true }) && Z && e._waldDart === true && Z.tree > 0) Z.tree--;
+            }
+            if (g.i >= g.weg.length) G.splice(gi--, 1);
+        }
+        if (!G.length && (!this._waldWeicht || !this._waldWeicht.size)) this._waldWeichtGang = null;
     }
 
     // Die EINE Wahrnehmungs-Distanz (Screen-Space-Error-LOD, phytogenesis

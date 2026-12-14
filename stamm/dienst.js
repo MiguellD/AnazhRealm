@@ -2430,7 +2430,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     phyto: Object.freeze({
-        welt: "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu heißen die ganze Pflanzenwelt neu",
+        welt: "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu leiten sich am Ort neu ab (`_pflanzenNeu`), nie die ganze Welt",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2438,8 +2438,8 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
                 leser: "_kernWerkeNeu",
             }),
             Object.freeze({
-                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
-                leser: "_kernWeltAmOrt",
+                was: "Wald, Streu, Wiese und Karten am Ort: sie leiten sich in Scheiben über die Bilder neu ab, der Schirm zuerst, ohne Ankunft (A16b)",
+                leser: "_pflanzenNeu",
             }),
         ]),
     }),
