@@ -8,29 +8,29 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "6a4e48f8c2d45ff4",
+        "schluessel": "4760b2af07c784c9",
         "saat": 7,
-        "welt": "913c6eeb88",
-        "zeit": "2026-12-14T10:58:57.712Z",
-        "s": 208.6,
+        "welt": "711c3884ad",
+        "zeit": "2026-12-14T14:23:53.899Z",
+        "s": 240.9,
         "stationen": [
             {
                 "name": "STUDIO",
-                "traegt": true,
-                "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,5 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (511 kB) · 37.1 s",
-                "grund": ""
+                "traegt": false,
+                "zahl": "",
+                "grund": "FEHLER ENTWURF zerfall neben, die Seite zeigt „wolf kreatur wolf“ — ihre Brücke trägt kein Wort mit „zerfall“: kein Abgleich, keine Zahl — scripts/lib/werkbank-studio-halter.cjs:850"
             },
             {
                 "name": "GESETZT",
                 "traegt": true,
-                "zahl": "Saat 7 · 36998 Dreiecke in 6 Gittern · Gestalt 130482 · 18.23 m vor dem Auge bei 16.48 9.6 · Fleck 8 m vor, -16 m zur Seite auf Erde (Erde 88 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 28.6° hoch zur Stunde 8 (die Sonne der Seite des Entwurfs 29° hoch — die Welt 28.6° um 8.00 Uhr; 7 von 103 Flecken geprüft gegen 17 Schattenwerfer, 1857 ms) · gedreht -124° auf das Azimut 7.6° des Fotos · L 0.35 m aus dem Kern · Nähe 13 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 21 px → Gestalt 130482 (1×) · Saat 7 bei Nähe 13 px → Gestalt 130482 (1×) · 121.7 s",
+                "zahl": "Saat 7 · 9158 Dreiecke in 6 Gittern · Gestalt 123755 · 16.63 m vor dem Auge bei 12.09 11.29 · Fleck 11 m vor, -12 m zur Seite auf Erde (Erde 55 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 33° hoch zur Stunde 16 (--stunde, das Foto nennt 8 (die Sonne der Seite des Entwurfs 29° hoch — die Welt 28.6° um 8.00 Uhr); 3 von 150 Flecken geprüft gegen 178 Schattenwerfer, 509 ms) · gedreht -140° auf das Azimut 7.6° des Fotos · L 0.35 m aus dem Kern · Nähe 15 px · 10 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 15 px → Gestalt 123755 (1×) · 187.0 s",
                 "grund": ""
             },
             {
                 "name": "WELT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "das Blindpaar sieht Werk und Foto auseinander: Pc 86,1 % (Soll ≤ 85; d′ 1,54 = Farbe 0,65 ⊕ Korn 1,39, σL* Werk 11,3 ↔ Foto 18,8) (Green & Swets 1966) — scripts/lib/entwurf-saug.cjs:3451"
+                "grund": "die freie Kamera legte das Bild mit Werk nicht: --geraet LAPTOP-4BN3RL0L: die Tür an LAPTOP-4BN3RL0L: /bild: socket hang up nach 13585 ms (Verbindung neu) — die Werkbank :4851 schloss sie — /bild riss (ECONNRESET), während die Tür sich an 12296 übergibt (Übergeber 16368) — ein Akt geht nie zweimal, lies den Stand — scripts/lib/werkbank-starte.cjs:3819"
             }
         ]
     }
