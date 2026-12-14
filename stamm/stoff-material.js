@@ -1198,6 +1198,7 @@ class AnazhRealm_stoff_material {
         let _moosPolster = null; // die Höhe des Moos-Polsters als Kipp der Normale (`_terrainGeologyAlbedo` → `polster`)
         let _moosPolsterGelesen = false; // der Nerv `moosReliefHaelt` fragt, ob die Normale ihn las
         let _felsRelief = null; // der Körper der Felswand als Höhe (`_terrainGeologyAlbedo` → `felsRelief`, gelaende-core `felsWand`)
+        let _krumeRelief = null; // die Krume der offenen Erde als Höhe (`_terrainGeologyAlbedo` → `krumeRelief`, gelaende-core `krumeFlaeche`)
         let _felsReliefGelesen = false; // der Nerv `felsReliefHaelt` fragt, ob die Normale ihn las
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
@@ -1394,6 +1395,7 @@ class AnazhRealm_stoff_material {
                             _moosHohl = _terrRough.hohl || null;
                             _moosPolster = _terrRough.polster || null;
                             _felsRelief = _terrRough.felsRelief || null;
+                            _krumeRelief = _terrRough.krumeRelief || null;
                         }
                     } else if (opts.pflanzenStoff) {
                         // Vegetation (Rinde + Laub) trägt die Per-Vertex-Albedo EXPLIZIT als colorNode (VOR der Response) —
@@ -2450,7 +2452,10 @@ class AnazhRealm_stoff_material {
                         // die Normale bleibt die des Bodens (bei 0,3 des Reliefs standen die Trapeze noch) — unter dem Licht ihres Feuers
                         // (1 m über dem Boden, ab 4 m flacher als die 13° des Reliefs) stand der Boden sonst als helle und schwarze
                         // Trapeze, ein Wellen-Muster wie Wasser (Dorf-Wiese, Nacht, 300 s)
-                        const _mkS = _steinBelag ? _lod.mul(_Tn.float(1.0).sub(_steinBelag.stein)) : _lod;
+                        // DIE KRUME IST DAS RELIEF DER OFFENEN ERDE (A129): wo sie liegt, tragen Klumpen und Kiesel des Mikro-Reliefs
+                        // nicht mehr — EIN Gesetz je Pixel (G4), unten kippt ihre Höhe die Normale
+                        const _lodE = _krumeRelief ? _lod.mul(_Tn.float(1.0).sub(_krumeRelief.gewicht)) : _lod;
+                        const _mkS = _steinBelag ? _lodE.mul(_Tn.float(1.0).sub(_steinBelag.stein)) : _lodE;
                         const _mkA = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
                         // DAS POLSTER BEGRÄBT DIE ERDE (B15a): unter geschlossenem Moos trägt der Boden kein Korn und keinen Kiesel —
                         // die Normale kippt die Höhe der Kissen (`polster.kipp`, Federmoos 3–10 cm), nicht die Krume darunter
@@ -2467,6 +2472,29 @@ class AnazhRealm_stoff_material {
                         // die Form des Ackers, ohne die Blende des Mikro-Reliefs — unter dünnem Schnee bleibt die Furche lesbar
                         if (_ackerKipp)
                             _baseN = _baseN.add(_begrabe(_ackerKipp, globalThis.__flurCore.FLUR_GESETZ.woelbung.minM));
+                        // DIE KRUME KIPPT DIE NORMALE (A129, Mikkelsen 2010: n' = n − ∇ₛh aus den Ableitungen des Schirms, wie die Bühne
+                        // worlds/huelle): die Sättigung KRUME_KIPP 0,45 hält den Kipp der Kante eines Aggregats; Stein, Polster und
+                        // Schnee decken sie wie das Korn
+                        if (_krumeRelief) {
+                            let _hk = _krumeRelief.hoehe.mul(_flatGate);
+                            if (_steinBelag) _hk = _hk.mul(_Tn.float(1.0).sub(_steinBelag.stein));
+                            if (_moosPolster) _hk = _hk.mul(_Tn.float(1.0).sub(_moosPolster.deckung));
+                            _kipps++;
+                            if (_hDecke) (_begrabene++, (_hk = _hk.mul(_gk.kornUnterDecke(_AT, _schneeDecke))));
+                            const KRUME_KIPP = 0.45;
+                            const _px = _Tn.dFdx(_wp),
+                                _py = _Tn.dFdy(_wp);
+                            const _r1 = _Tn.cross(_py, _nWahr),
+                                _r2 = _Tn.cross(_nWahr, _px);
+                            const _det = _Tn.dot(_px, _r1);
+                            const _detS = _Tn.select(_det.lessThan(0), _Tn.min(_det, -1e-9), _Tn.max(_det, 1e-9));
+                            const _grad = _r1
+                                .mul(_Tn.dFdx(_hk))
+                                .add(_r2.mul(_Tn.dFdy(_hk)))
+                                .div(_detS);
+                            const _t = _grad.length().div(KRUME_KIPP);
+                            _baseN = _Tn.normalize(_baseN).sub(_grad.div(_t.mul(_t).add(1).sqrt()));
+                        }
                         // DAS KORN DER ERDE (B13 platz8, gelaende-core `kornUnterDecke`, Warren 1982): die Albedo-Blende des Mikro-Reliefs
                         // (`_mikroStoff`) ist ein Kanal derselben Schicht — unter der Decke trägt sie (1 − f) wie die Farbe; bis hier lag das
                         // Korn der Erde über dem Weiß (Mulden im Platz des Schnees ΔL* 5,1 nah)
@@ -4355,6 +4383,44 @@ class AnazhRealm_stoff_material {
             const _green = _T.smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), _g2.sub(_rb2));
             // die Wiese: das Grün ohne das Moos des Gesetzes (B15) — die Nässe liest weiter das ganze Grün (Moos bleibt matt)
             const _wiese = _green.mul(_keinMoos);
+            // DIE KRUME DER OFFENEN ERDE (A129, gelaende-core `krumeFlaeche`, Cierniewski 2008: die raue Krume reflektiert um
+            // KRUME_RAU 1,3 weniger als die glatte): EIN Gesetz trägt die Erde der Bühne (worlds/huelle) und der Welt — die Erde
+            // ohne Wiese, Fels, Schutt, Moos, Asche und Kruste trägt ihren Faktor und ihre Höhe; das Raum-Rauschen der Krume trägt
+            // schon `_schnittKorn` (die Proben 0 und 1 gehen hier als 0 hinein, kein zweiter Kontrast). Der Fern-Ring trägt den
+            // fernen Zweig (die Konstante 1/KRUME_RAU), wertgleich zur Nähe dort: keine Naht am Ring der Chunks.
+            {
+                const _erdeW = _T
+                    .float(1)
+                    .sub(_green)
+                    .mul(_T.float(1).sub(_rockW.mul(_gRock)))
+                    .mul(_T.float(1).sub(_kornW))
+                    .mul(_keinMoos)
+                    .mul(roughOut && roughOut.asche ? _T.float(1).sub(roughOut.asche.deckung) : _T.float(1))
+                    .mul(roughOut && roughOut.kruste ? _T.float(1).sub(roughOut.kruste.deckung) : _T.float(1))
+                    .clamp(0, 1);
+                const _R0 = [_T.float(0), _T.float(0)];
+                let _kr;
+                if (felsImVertex) {
+                    const _pxM = wp
+                        .sub(_T.cameraPosition)
+                        .length()
+                        .mul(2)
+                        .div(_T.cameraProjectionMatrix.element(1).y.mul(_T.screenSize.y))
+                        .mul(this._ensureAtmoUniforms().schirmJeSzene);
+                    _kr = _T
+                        .Fn(() => {
+                            const k = _T.vec2(GK.krumeFlaeche(_O, wp.x, wp.z, _R0, _pxM, false).faktor, 0).toVar();
+                            _T.If(_pxM.lessThan(GK.krumeNahPxM), () => {
+                                const n = GK.krumeFlaeche(_O, wp.x, wp.z, _R0, _pxM, true);
+                                k.assign(_T.vec2(n.faktor, n.hoehe));
+                            });
+                            return k;
+                        })()
+                        .toVar();
+                    if (roughOut) roughOut.krumeRelief = { hoehe: _kr.y.mul(_erdeW), gewicht: _erdeW };
+                } else _kr = _T.vec2(GK.krumeFlaeche(_O, wp.x, wp.z, _R0, _T.float(1e3), false).faktor, 0);
+                _out = _out.mul(_T.mix(_T.float(1), _kr.x, _erdeW));
+            }
             const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));
             // DAS MOOS IST GESETZ (boden#1): der Vertex trägt es — am Chunk `felsStoff`, im Fern-Ring `felsStoffPunkt` mit `fern`
             // (gelaende-core `moosDeckung`: Feuchte, Klima, Schatten, Steile; fern das Mittel des Flecks). Der Shader legt kein
