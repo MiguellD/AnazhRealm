@@ -72,22 +72,28 @@ function szene(w) {
   const gi = Math.max(0, Math.min(GESTEIN.length - 1, Math.round(w.gestein !== undefined && isFinite(+w.gestein) ? +w.gestein : 0))), g = GESTEIN[gi];
   for (const q of PARAMETER) {
     let v = w[q.name];
-    if (v === undefined || v === '' || !isFinite(+v)) v = q.wert === null ? g[q.name] : q.wert;
+    if (v === undefined || v === null || v === '' || !isFinite(+v)) v =q.wert === null ? g[q.name] : q.wert;
     p[q.name] = Math.min(q.bereich[1], Math.max(q.bereich[0], +v));
   }
   p.planet = Math.round(p.planet); p.gestein = gi; return p;
 }
+// die leere Zeile (`wert: null`) ist die Heimat des Gesteins: wer p aus PARAMETER allein reicht (Welt, Aufsauger), bekommt sie hier —
+// sonst rechnete derive mit null (bankMedian null → Bank-Dicke 0 → bankGitter „Invalid typed array length: Infinity“)
+function voll(p) { for (const q of PARAMETER) if (typeof p[q.name] !== 'number' || !isFinite(p[q.name])) return szene(p); return p; }
 // ---------- Zufall nur aus der Saat ----------
 function hsh(a, b, c, d) {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177) ^ Math.imul(d | 0, 2246822519);
   h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+function mische(h) { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function gss(a, b, c, d) { const u = Math.max(1e-9, hsh(a, b, c, d)), v = hsh(a, b + 7919, c, d + 104729); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v); }
 function stufe(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 function rausch1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); const a = hsh(i, 3, s, 5), b = hsh(i + 1, 3, s, 5); return a + (b - a) * u; }
 function rausch2(x, y, s) {
   const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-  const a = hsh(xi, yi, s, 1), b = hsh(xi + 1, yi, s, 1), c = hsh(xi, yi + 1, s, 1), e = hsh(xi + 1, yi + 1, s, 1);
+  // dieselben vier hsh, die Faktoren der Ecken einmal: hsh(xi, yi, s, 1) = mische(X(xi) ^ Y(yi) ^ C(s, 1))
+  const c0 = Math.imul(s | 0, 1274126177) ^ Math.imul(1, 2246822519), x0 = Math.imul(xi | 0, 374761393), x1 = Math.imul((xi + 1) | 0, 374761393), y0 = Math.imul(yi | 0, 668265263) ^ c0, y1 = Math.imul((yi + 1) | 0, 668265263) ^ c0;
+  const a = mische(x0 ^ y0), b = mische(x1 ^ y0), c = mische(x0 ^ y1), e = mische(x1 ^ y1);
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy;
 }
 function fbm2(x, y, s, o) { let v = 0, a = 0.5, n = 0; for (let i = 0; i < o; i++) { v += a * rausch2(x, y, s + i * 17); n += a; a *= 0.5; x = x * 2.03 + 11.3; y = y * 2.03 + 7.1; } return v / n; }
@@ -124,7 +130,7 @@ function faltenTyp(d) { // Fleuty 1964
   return w > 150 ? 'ungefaltet' : eng + ', ' + lage;
 }
 function derive(p) {
-  const d = {}, G = GESTEIN[p.gestein]; d.gestein = G; d.gitter = G.gitter;
+  p = voll(p); const d = {}, G = GESTEIN[p.gestein]; d.gestein = G; d.gitter = G.gitter;
   d.mars = p.planet === 1 ? 1 : 0; d.g = d.mars ? 3.71 : 9.81;
   // Abtrag: Relief, Neigung, Rundung
   d.hoehe = p.wandHoehe * (1 - 0.55 * p.abtrag); d.neigung = Math.max(32, p.wandNeigung - 26 * p.abtrag);
@@ -212,18 +218,21 @@ function gelaende(p, d) {
     o.decke = function (z, hb) { // setzt G.kies/G.boden/G.schutt, liefert die Oberfläche
       const ze = (z - k) / q; let hs = hb; G.kies = 0; G.boden = 0; G.schutt = 0;
       if (d.meer) {
-        if (strand > 0.02) { const yk = yT + 0.95 * strand + (ze < 0 ? ze * tanK : ze * 0.05) + 0.14 * (fbm2(x / 3.1, z / 3.1, S + 18, 2) - 0.5); if (yk > hs) { hs = yk; G.kies = 1; } }
+        // jedes Rauschen trägt höchstens die Hälfte seiner Weite (fbm2 in [0, 1)): wo schon der Sockel plus diese Hälfte nicht über die Decke reicht, rechnet es nicht
+        if (strand > 0.02) { const yk0 = yT + 0.95 * strand + (ze < 0 ? ze * tanK : ze * 0.05); if (yk0 + 0.0701 > hs) { const yk = yk0 + 0.14 * (fbm2(x / 3.1, z / 3.1, S + 18, 2) - 0.5); if (yk > hs) { hs = yk; G.kies = 1; } } }
         if (ze < -1.5) { const yp = yT + ze * tanP - 0.2 + 0.1 * (rausch2(x / 2.2, z / 2.2, S + 19) - 0.5); if (yp > hs + 0.04) { hs = Math.min(yp, hs + 0.6); G.kies = 1; } }
       } else {
-        const yF = yT - 1.2 * Math.sqrt(ma) + ze * 0.11 + 0.8 * Math.sqrt(ma) * (fbm2(x / (14 * ma), z / (14 * ma), S + 18, 3) - 0.5);
-        if (ze < zW && yF > hs) { hs = yF; G.boden = 1; }
+        const yF0 = yT - 1.2 * Math.sqrt(ma) + ze * 0.11;
+        if (ze < zW && yF0 + 0.4001 * Math.sqrt(ma) > hs) { const yF = yF0 + 0.8 * Math.sqrt(ma) * (fbm2(x / (14 * ma), z / (14 * ma), S + 18, 3) - 0.5); if (yF > hs) { hs = yF; G.boden = 1; } }
       }
-      const ys = yT + hS + (ze - hS / tanW) * tanS + 0.3 * Math.sqrt(ma) * (fbm2(x / (2.5 * ma), z / (2.5 * ma), S + 20, 2) - 0.5);
-      if (ze < zW && ys > hs) { hs = ys; G.schutt = 1; G.kies = 0; G.boden = 0; }
+      const ys0 = yT + hS + (ze - hS / tanW) * tanS;
+      if (ze < zW && ys0 + 0.1501 * Math.sqrt(ma) > hs) { const ys = ys0 + 0.3 * Math.sqrt(ma) * (fbm2(x / (2.5 * ma), z / (2.5 * ma), S + 20, 2) - 0.5); if (ys > hs) { hs = ys; G.schutt = 1; G.kies = 0; G.boden = 0; } }
       if (ze > 0) { // Boden auf Schulter und Hochfläche
         const yr = hb - yT, top = stufe(0.6 * Hc, 0.8 * Hc, yr) * (1 - 0.85 * gr);
+        if (top > 0.01) {
         const fleck = stufe(0.42, 0.6, fbm2(x / (5 * ma), z / (5 * ma), S + 21, 3) + 0.5 * stufe(0.8 * Hc, 0.98 * Hc, yr));
         const c = top * fleck; if (c > 0.01) { hs = Math.max(hs, hb + 0.45 * c); G.boden = c; }
+        }
       }
       return hs;
     };
@@ -362,8 +371,9 @@ function bankGitter(p, d, box) {
     if (db1 < r * cosP) { const w = Math.sqrt(Math.max(0, r * r - db1 * db1)); return ((jj + 1 + jLo) & 1) !== 0 ? s + FK[jj + 1] - r / sinP + w : s + FK[jj + 1] + r / sinP - w; }
     return s + FK[jj] + sg(jj + jLo) * db0 * cot;
   }
-  const SCH = { lam: 0, mu: 0, L: 0, ell: 0 };
+  const SCH = { lam: 0, mu: 0, L: 0, ell: 0 }; let schI = NaN, schJ = NaN; // SCH ist eine Funktion von (i, jj): der letzte Ruf ist ihr Gedächtnis
   function schenkel(i, jj) { // gerader Teil der Bank i zwischen Knick jj und jj+1
+    if (i === schI && jj === schJ) return; schI = i; schJ = jj;
     const t = TT[i - iLo], sgn = sg(jj + jLo); SCH.ell = (BK[jj + 1] - BK[jj]) / sinP;
     SCH.lam = Math.max(rI(i, jj), rI(i + 1, jj) + sgn * t) * cot; SCH.mu = Math.max(rI(i, jj + 1), rI(i + 1, jj + 1) - sgn * t) * cot; SCH.L = SCH.ell - SCH.lam - SCH.mu;
     if (SCH.L < 0) { const f = SCH.ell / (SCH.lam + SCH.mu); SCH.lam *= f; SCH.mu *= f; SCH.L = 0; }
@@ -373,24 +383,32 @@ function bankGitter(p, d, box) {
   const wGr = (i, m, w0) => w0 * (m + 0.5 * (hsh(i, m, S, 44) - 0.5) + hsh(i, 9, S, 45));
   const kGr = (i, jj, k, K0) => (k <= 0 ? 0 : k >= K0 ? 1 : (k + 0.6 * (hsh(i * 131 + jj + jLo, k, S, 41) - 0.5)) / K0);
   const Z = { typ: 0, i: 0, jj: 0, cx: 0, cy: 0, cz: 0, len: 0, t: 0, ww: 0, sig: 1, hart: 1, w0: 0, w1: 0, delta: 0, dmin: 0, u: 0, zufall: 0, lage: 0 };
+  let loZuletzt = 0; // Gedächtnis der letzten Bank (wegwerfbar, nie falsch: geprüft vor Gebrauch)
+  const W0B = new Float64Array(nI + 1).fill(NaN), H45 = new Float64Array(nI + 1); let ewLo = -1, ewDq = NaN, ewE = 0, ewF = 1; // je Bank: w0 und ihr Zufall; die Stufe des letzten (Bank, dq)
   const mBasis = Math.floor(wLo / 0.03);
   function delta(i, hart, zz) { // Anwitterung: kompetente Bank steht vor, weiche tritt zurück (Sunamura 1992: Abtrag ∝ 1/Festigkeit)
     let dl = hart ? d.vorHart * (0.35 + 0.65 * hsh(i, 11, S, 46)) : -d.zurueckWeich * (0.6 + 0.4 * hsh(i, 12, S, 46));
     dl += (zz - 0.5) * 0.25 * Math.min(TT[i - iLo], 0.4) + d.paketVor * Math.max(-1, Math.min(1, paket(S, i & ~1)));
     return dl;
   }
-  Z.ort = function (x, y, z, dq, pxB) { // Punkt → Zelle; liefert Schlüssel oder −1
+  Z.ort = function (x, y, z, dq, pxB, knapp) { // Punkt → Zelle; liefert Schlüssel oder −1 (knapp: nur Schlüssel und dmin, ohne Mitte, Zufall und Anwitterung)
     x -= O[0]; y -= O[1]; z -= O[2];
     const a = x * A[0] + y * A[1] + z * A[2], b = x * B[0] + y * B[1] + z * B[2], w = x * W[0] + y * W[1] + z * W[2];
     let j = Math.floor(b / h); let jj = j - jLo; if (jj < 1 || jj >= nJ - 2) return -1;
     while (jj > 1 && b < BK[jj]) jj--; while (jj < nJ - 3 && b >= BK[jj + 1]) jj++;
-    let lo = 0, hi = nI; if (a < ai(iLo, b, jj) || a >= ai(iLo + nI, b, jj)) return -1;
-    while (hi - lo > 1) { const mi = (lo + hi) >> 1; if (ai(iLo + mi, b, jj) <= a) lo = mi; else hi = mi; }
+    // die Bänke liegen geordnet (ai steigt in i): die Bank des letzten Rufs ist die eine mit ai(lo) ≤ a < ai(lo+1), wenn sie es noch ist — sonst die Halbierung
+    let lo = loZuletzt; if (!(lo < nI && ai(iLo + lo, b, jj) <= a && a < ai(iLo + lo + 1, b, jj))) {
+      lo = 0; let hi = nI; if (a < ai(iLo, b, jj) || a >= ai(iLo + nI, b, jj)) return -1;
+      while (hi - lo > 1) { const mi = (lo + hi) >> 1; if (ai(iLo + mi, b, jj) <= a) lo = mi; else hi = mi; }
+      loZuletzt = lo;
+    }
     const i = iLo + lo, t = TT[lo], hart = (i & 1) === 0 ? 1 : 0, sgn = sg(jj + jLo);
     schenkel(i, jj);
     const dax = sgn * cosP, lamP = (a - SI[lo] - FK[jj]) * dax + (b - BK[jj]) * sinP;
-    const minLen = 3.5 * dq / pxB, w0 = w0von(i), ew = Math.max(0, Math.ceil(Math.log2(minLen * 1.2 / w0))), fw = Math.pow(2, ew);
-    let m = Math.floor(w / w0 - hsh(i, 9, S, 45)); if (w < wGr(i, m, w0)) m--; else if (w >= wGr(i, m + 1, w0)) m++;
+    const minLen = 3.5 * dq / pxB; let w0 = W0B[lo]; if (w0 !== w0) { w0 = W0B[lo] = w0von(i); H45[lo] = hsh(i, 9, S, 45); }
+    if (lo !== ewLo || dq !== ewDq) { ewLo = lo; ewDq = dq; ewE = Math.max(0, Math.ceil(Math.log2(minLen * 1.2 / w0))); ewF = Math.pow(2, ewE); }
+    const fw = ewF;
+    let m = Math.floor(w / w0 - H45[lo]); if (w < wGr(i, m, w0)) m--; else if (w >= wGr(i, m + 1, w0)) m++;
     const mB = Math.floor(m / fw) * fw; Z.w0 = wGr(i, mB, w0); Z.w1 = wGr(i, mB + fw, w0); Z.ww = Z.w1 - Z.w0;
     const wm = 0.5 * (Z.w0 + Z.w1); let am, bm, typ, kB = 0, jk = jj;
     if (SCH.L > 1e-4 && lamP >= SCH.lam && lamP <= SCH.ell - SCH.mu) {
@@ -400,14 +418,16 @@ function bankGitter(p, d, box) {
       Z.len = (u1 - u0) * SCH.L; const lm = SCH.lam + 0.5 * (u0 + u1) * SCH.L;
       am = SI[lo] + FK[jj] + dax * lm + sinP * t * 0.5; bm = BK[jj] + sinP * lm - sgn * cosP * t * 0.5; Z.sig = sgn;
     } else {
-      typ = 2; if (lamP > SCH.ell * 0.5) jk = jj + 1; bm = BK[jk]; am = 0.5 * (ai(i, bm, Math.min(jk, nJ - 2)) + ai(i + 1, bm, Math.min(jk, nJ - 2))); Z.len = 2 * t;
+      typ = 2; if (lamP > SCH.ell * 0.5) jk = jj + 1; Z.len = 2 * t; if (!knapp) { bm = BK[jk]; am = 0.5 * (ai(i, bm, Math.min(jk, nJ - 2)) + ai(i + 1, bm, Math.min(jk, nJ - 2))); }
     }
     Z.typ = typ; Z.i = i; Z.jj = jk; Z.t = t; Z.hart = hart; Z.u = (lo + iLo) * 0.618;
+    const schl = ((((lo * 256 + (jk & 255)) * 2 + (typ - 1)) * 1024 + kB) * 65536) + ((mB - mBasis) & 65535);
+    if (knapp) { Z.dmin = Math.min(t, Z.ww, Z.len); return schl; }
     Z.cx = O[0] + am * A[0] + bm * B[0] + wm * W[0]; Z.cy = O[1] + am * A[1] + bm * B[1] + wm * W[1]; Z.cz = O[2] + am * A[2] + bm * B[2] + wm * W[2];
     Z.zufall = hsh(i, jk * 1024 + kB, mB, S + 47); Z.delta = delta(i, hart, Z.zufall); Z.lage = SI[lo];
     if (hsh(i * 7 + jk, Math.floor(kB / 6), Math.floor(mB / (3 * fw)), S + 48) < 0.06) Z.delta -= 0.6 * Math.min(0.5, 2 * t) + 0.1; // Ausbruch
     Z.dmin = Math.min(t, Z.ww, Z.len);
-    return ((((lo * 256 + (jk & 255)) * 2 + (typ - 1)) * 1024 + kB) * 65536) + ((mB - mBasis) & 65535);
+    return schl;
   };
   Z.scharnier = function (i, jj, Ka) { // Polygonzüge der unteren/oberen Grenzfläche um Knick jj, in (a,b)
     const k = i - iLo, t = TT[k], pol = ((jj + jLo) & 1) !== 0, sb = sg(jj - 1 + jLo), sa = sg(jj + jLo), un = [], ob = [];
@@ -478,16 +498,23 @@ function ruhe(P, S, k, x, y, z, nx, ny, nz, sx, sy, sz, kipp, a0, a1, a2, a3, b0
   setze(P, x, y, z, tx * sx, ty * sx, tz * sx, ux * sy, uy * sy, uz * sy, bx * sz, by * sz, bz * sz, a0, a1, a2, a3, b0, b1, b2, b3);
 }
 // ---------- build: vom Gerüst zur Haut ----------
+// DIE KOSTEN AM SCHIRM: der Bau rechnet die Dichte (Abtastung, Reichweite der Körper, Stufen) an einem Schirm von BAU_PX × 1080 px —
+// ein Dreieck auf ≈ 4 px statt auf 1 px (Nanite zielt auf 1 Dreieck/px, Karis 2021; der Bau hier ist CPU im Bild-Takt: Kosten ∝ BAU_PX²); 0,45 hält lehren im Band der Kante 2–14 px am Schirm (0,4 gab 14,5 px)
+const BAU_PX = 0.45;
+// der Betrag im heißen Pfad: √(a² + b² + c²) — Math.hypot schützt vor Überlauf jenseits 1e154, den Meter der Wand nie erreichen, und kostet ein Vielfaches
+const hyp3 = (a, b, c) => Math.sqrt(a * a + b * b + c * c), hyp2 = (a, b) => Math.sqrt(a * a + b * b);
 function build(p, naehe) {
-  if (naehe === undefined) naehe = p.naehe;
-  const d = derive(p), S = p.saat | 0, G = gelaende(p, d), K = blick(p, d, G, naehe), E = K.auge, R = K.richtung, pxB = K.pxBrenn;
+  p = voll(p); if (naehe === undefined) naehe = p.naehe;
+  const d = derive(p), S = p.saat | 0, G = gelaende(p, d), K = blick(p, d, G, naehe), E = K.auge, R = K.richtung, pxB = K.pxBrenn * BAU_PX;
   const cosKegel = Math.cos(Math.min(80, Math.atan(Math.tan(K.fov * RAD / 2) * 2.04) / RAD + 12) * RAD);
-  const imBlick = (x, y, z, rad) => { const vx = x - E[0], vy = y - E[1], vz = z - E[2], l = Math.hypot(vx, vy, vz); return l < 3 + rad || (vx * R[0] + vy * R[1] + vz * R[2]) / l > cosKegel; };
+  const imBlick = (x, y, z, rad) => { const vx = x - E[0], vy = y - E[1], vz = z - E[2], l = hyp3(vx, vy, vz); return l < 3 + rad || (vx * R[0] + vy * R[1] + vz * R[2]) / l > cosKegel; };
+  // waagrecht schon aus dem Kegel (für jede Höhe: cos ≤ √(a² + R_y²), a = waagrechter Teil, für a ≤ 0 nur |R_y|) — dann ist imBlick falsch, ohne dass eine Höhe gerechnet wird
+  const kegelAus = (x, z, rad) => { const vx = x - E[0], vz = z - E[2], h = Math.sqrt(vx * vx + vz * vz); if (h < 3 + rad) return false; const a = Math.max(0, (vx * R[0] + vz * R[2]) / h); return a * a + R[1] * R[1] < cosKegel * cosKegel; };
   const Rk = Math.min(pxB * p.bankMedian / 1.5, 2600), tTyp = p.bankMedian, kern = { p, d, blick: K, schichten: {}, formen: {}, zahl: {} };
   const formen = ['kantA', 'kantB', 'rund', 'kiesel', 'saeule'], pools = {}; for (const f of formen) pools[f] = STUFEN.map(() => becken());
   const xe = E[0], ze = E[2] - G.kueste(xe), fernX = Math.max(260, 14 * naehe), seeY = d.seeHoehe;
   // Achsen der Abtastung: Schritt in px
-  const xAchse = (q, lo, hi, sMin) => achse(xe, lo, hi, (x) => Math.min(120, Math.max(sMin, q * Math.hypot(x - xe, naehe) / pxB)));
+  const xAchse = (q, lo, hi, sMin) => achse(xe, lo, hi, (x) => Math.min(120, Math.max(sMin, q * hyp2(x - xe, naehe) / pxB)));
   const spN = G.spalte(xe), neig = (z) => { const h = 0.05 * Math.max(1, d.hoehe / 27); return Math.cos(Math.atan(Math.abs(spN.fels(spN.k + (z + h) * spN.q) - spN.fels(spN.k + (z - h) * spN.q)) / (2 * h))); };
   const zAchse = (q, lo, hi, sMin) => achse(Math.min(hi, Math.max(lo, ze)), lo, hi, (z) => Math.min(120, Math.max(sMin, q * Math.max(1.2, Math.abs(z - ze)) / pxB)) * Math.max(0.12, neig(z)));
   const zOben = spN.zTop + (p.grat > 0.5 ? d.hoehe * 0.6 : 30 + d.hoehe * 0.4);
@@ -498,10 +525,10 @@ function build(p, naehe) {
   const GT = d.gitter === 1 ? saeulenGitter(p, d, box) : bankGitter(p, d, box);
   kern.gitter = GT;
   const scharn = { pos: [], nor: [], lok: [], sa: [], sb: [], idx: [] };
-  let nZellen = 0, nLimb = 0, nHinge = 0, sumVor = [0, 0], nVor = [0, 0];
+  let nTast = 0, nZellen = 0, nLimb = 0, nHinge = 0, sumVor = [0, 0], nVor = [0, 0];
   if (wandNah) {
     const xr0 = Math.max(box.x0, xe - Rk), xr1 = Math.min(box.x1, xe + Rk), zr0 = box.z0, zr1 = Math.min(box.z1, E[2] + Rk + 20);
-    const st = Math.max(0.05, Math.min(tTyp * 0.4, 0.6), Math.sqrt((xr1 - xr0) * (zr1 - zr0) / 1.6e6));
+    const st = Math.max(0.05, Math.min(tTyp * 0.4, 0.6), Math.sqrt((xr1 - xr0) * (zr1 - zr0) / (1.6e6 * BAU_PX * BAU_PX)));
     const RA = raster(xr0 - 2 * st, xr1 + 2 * st, zr0 - 2 * st, zr1 + 2 * st, st, G, true);
     kern.raster = RA;
     const sMinS = Math.max(0.012, tTyp * 0.12), xs = xAchse(3.4, xr0, xr1, sMinS), zs = zAchse(3.4, Math.max(-naehe - 6, zr0 - G.kueste(xe)), zOben, sMinS);
@@ -509,19 +536,34 @@ function build(p, naehe) {
     const tauAus = Math.max(0.2, 0.9 * d.vorHart + d.paketVor + 0.45 * tTyp), tauEin = Math.max(0.5, 1.3 * tTyp + d.zurueckWeich + d.paketVor), stMin = Math.max(0.012, 0.08 * tTyp), stMax = Math.max(0.2, 0.3 * tTyp);
     for (let ix = 0; ix < xs.length; ix++) {
       const x = xs[ix], kx = G.kueste(x), qx = Math.sqrt(1 + Math.pow((G.kueste(x + 0.6) - G.kueste(x - 0.6)) / 1.2, 2));
-      for (let iz = 0; iz < zs.length; iz++) {
-        const z = kx + zs[iz] * qx, hb = RA.fels(x, z); if (hb !== hb) continue;
-        const vx = x - E[0], vy = hb - E[1], vz = z - E[2], dist = Math.hypot(vx, vy, vz); if (dist > Rk) continue;
+      const dX = hyp2(x - xe, naehe), gX = ix ? 2 * (ix & -ix) * dX : Infinity, lim = Math.min(Rk, gX) * (1 + 1e-9) + 1e-9;
+      // dH ≥ |z − E_z|: nur die Spanne der z-Achse, deren z näher als die Grenze am Auge liegt, kann bestehen — ihr Anfang per Halbierung (z steigt mit iz)
+      if (Math.abs(x - E[0]) > lim) continue;
+      const zuLo = (E[2] - lim - kx) / qx, zuHi = (E[2] + lim - kx) / qx; let iz0 = 0; for (let h = zs.length; iz0 < h; ) { const m = (iz0 + h) >> 1; if (zs[m] < zuLo) iz0 = m + 1; else h = m; }
+      for (let iz = iz0; iz < zs.length && zs[iz] <= zuHi; iz++) {
+        // der waagrechte Abstand ist eine untere Schranke des wahren: was schon waagrecht aus Reichweite oder Takt fällt, liest das Raster nie
+        const z = kx + zs[iz] * qx, vx = x - E[0], vz = z - E[2], dH = Math.sqrt(vx * vx + vz * vz), gZ = iz ? 2 * (iz & -iz) * Math.max(1.2, Math.abs(zs[iz] - ze)) : Infinity;
+        if (dH > Rk || dH >= gX || dH >= gZ) continue;
+        // und der Kegel: über jede Höhe ist cos(v, R) ≤ √(a² + R_y²) mit a = (v_x R_x + v_z R_z)/dH, für a ≤ 0 sogar ≤ |R_y| — liegt das unter dem Kegel, fällt die Stelle ohne Raster
+        if (dH > 3) { const a = Math.max(0, (vx * R[0] + vz * R[2]) / dH); if (a * a + R[1] * R[1] < cosKegel * cosKegel) continue; }
+        const hb = RA.fels(x, z); if (hb !== hb) continue;
+        const vy = hb - E[1], dist = Math.sqrt(vx * vx + vy * vy + vz * vz); if (dist > Rk) continue;
+        // die Achsen sind getrennt (x nach dem Abstand am Fuß, z nach dem Abstand in z): wo der wahre Abstand größer ist, tastet
+        // nur jede 2^k-te Stelle — so folgt die Suche den 3,4 px des Schirms auch schräg und oben in der Wand (Nähe-Gesetz, Z. 39);
+        // Stelle i bleibt, solange 2^⌊log2(dist/d)⌋ ≤ ihr tiefstes Bit (i & −i), d. h. dist < 2·(i & −i)·d — derselbe Satz ohne Logarithmus
+        if (dist >= gX || dist >= gZ) continue; nTast++;
         if (dist > 3 && (vx * R[0] + vy * R[1] + vz * R[2]) / dist < cosKegel) continue;
         const dk = RA.oben(x, z) - hb; if (dk > 0.4 + tTyp || seeY - hb > 2.5) continue;
-        let nx = -(RA.fels(x + st, z) - RA.fels(x - st, z)) / (2 * st), nz = -(RA.fels(x, z + st) - RA.fels(x, z - st)) / (2 * st), ny = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+        let nx = -(RA.fels(x + st, z) - RA.fels(x - st, z)) / (2 * st), nz = -(RA.fels(x, z + st) - RA.fels(x, z - st)) / (2 * st), ny = 1; const nl = hyp3(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
         const dq = Math.pow(2, Math.round(Math.log2(Math.max(0.5, dist)) * 2) / 2);
         let tau = -tauAus, gef = 0, letzt = -2, wache = 0;
         while (tau < tauEin && gef < 2 && wache++ < 80) {
-          const key = GT.ort(x - nx * tau, hb - ny * tau, z - nz * tau, dq, pxB);
+          // knapp: der Schlüssel reicht, solange die Zelle schon bekannt ist — ihre Mitte, ihr Zufall und ihre Anwitterung rechnet erst die neue
+          const qx_ = x - nx * tau, qy_ = hb - ny * tau, qz_ = z - nz * tau, key = GT.ort(qx_, qy_, qz_, dq, pxB, true);
           if (key >= 0 && key !== letzt) {
             letzt = key; const r = karte.get(key);
             if (r !== undefined) { if (gef < rec[r * RB + 1]) rec[r * RB + 1] = gef; gef++; } else if (!verw.has(key)) {
+              GT.ort(qx_, qy_, qz_, dq, pxB);
               const hc = RA.fels(GT.cx, GT.cz), tief = Math.min((hc - GT.cy) * ny, (x - GT.cx) * nx + (hb - GT.cy) * ny + (z - GT.cz) * nz + 0.5 * GT.t); // Tiefe längs der Normalen: keine Zelle schwebt vor der Wand
               if (hc === hc && tief > -GT.delta) {
                 if (nRec * RB === rec.length) { const t = new Float64Array(rec.length * 2); t.set(rec); rec = t; }
@@ -548,7 +590,7 @@ function build(p, naehe) {
       const o = r * RB, bandLage = rec[o + 16], typ = rec[o], lage = rec[o + 1], cx = rec[o + 2], cy = rec[o + 3], cz = rec[o + 4], len = rec[o + 5], t = rec[o + 6], ww = rec[o + 7], sgn = rec[o + 8], zf = rec[o + 14], hart = rec[o + 15] >= 1 ? 1 : 0, ton = (rec[o + 15] - hart) * 2;
       if (!imBlick(cx, cy, cz, len + ww)) continue;
       { const hf = RA.fels(cx, cz), ho = RA.oben(cx, cz); if (ho - hf > 0.12 + 0.6 * t && ho - cy > 0.12 + 0.6 * t) continue; } // unter Kies, Schutt, Boden begraben (Decke über der Säule, nicht Wand über der Zelle)
-      const dist = Math.hypot(cx - E[0], cy - E[1], cz - E[2]), px = pxB / dist; if (t * px < 0.6) continue;
+      const dist = hyp3(cx - E[0], cy - E[1], cz - E[2]), px = pxB / dist; if (t * px < 0.6) continue;
       const dl = rec[o + 13], ao = lage > 0 ? 0.45 : Math.min(1, Math.max(0.35, 0.72 + 1.4 * dl / (d.vorHart + d.zurueckWeich + 0.01)));
       nZellen++; sumVor[hart] += dl; nVor[hart]++;
       if (typ === 1) {
@@ -573,16 +615,16 @@ function build(p, naehe) {
           viereck(U0, V0, P0, O0, nWm, [u0, -0.5, 0.5], [u1, -0.5, 0.5], [u1, 0.5, 0.5], [u0, 0.5, 0.5], sa, sb); // Stirn
           viereck(U1, V1, P1, O1, nW, [u0, -0.5, -0.5], [u1, -0.5, -0.5], [u1, 0.5, -0.5], [u0, 0.5, -0.5], sa, sb);
           // Ober- und Unterseite: Normale senkrecht zum Segment in (a,b)
-          let ta = pa - oa, tb = pb - obb, tl = Math.hypot(ta, tb) || 1; let na = tb / tl, nb = -ta / tl; if (na * (oa - ua) + nb * (obb - ub) < 0) { na = -na; nb = -nb; }
+          let ta = pa - oa, tb = pb - obb, tl = hyp2(ta, tb) || 1; let na = tb / tl, nb = -ta / tl; if (na * (oa - ua) + nb * (obb - ub) < 0) { na = -na; nb = -nb; }
           const nO = [na * A[0] + nb * B[0], na * A[1] + nb * B[1], na * A[2] + nb * B[2]];
           viereck(O0, P0, P1, O1, nO, [u0, 0.5, 0.5], [u1, 0.5, 0.5], [u1, 0.5, -0.5], [u0, 0.5, -0.5], sa, sb);
-          ta = va - ua; tb = vb - ub; tl = Math.hypot(ta, tb) || 1; na = tb / tl; nb = -ta / tl; if (na * (ua - oa) + nb * (ub - obb) < 0) { na = -na; nb = -nb; }
+          ta = va - ua; tb = vb - ub; tl = hyp2(ta, tb) || 1; na = tb / tl; nb = -ta / tl; if (na * (ua - oa) + nb * (ub - obb) < 0) { na = -na; nb = -nb; }
           const nU = [na * A[0] + nb * B[0], na * A[1] + nb * B[1], na * A[2] + nb * B[2]];
           viereck(U0, V0, V1, U1, nU, [u0, -0.5, 0.5], [u1, -0.5, 0.5], [u1, -0.5, -0.5], [u0, -0.5, -0.5], sa, sb);
         }
       }
     }
-    kern.zahl.abtastungen = xs.length * zs.length;
+    kern.zahl.abtastungen = xs.length * zs.length; kern.zahl.getastet = nTast;
   }
   kern.schichten.geruest = { rahmen: { a: d.A3, b: d.B3, w: d.W3, ursprung: d.O }, typ: d.typ };
   kern.schichten.baenke = { zahl: nLimb }; kern.zahl.vorHart = nVor[1] ? sumVor[1] / nVor[1] : 0; kern.zahl.vorWeich = nVor[0] ? sumVor[0] / nVor[0] : 0;
@@ -600,16 +642,18 @@ function build(p, naehe) {
     for (let ix = gx0; ix <= gx1 && nSchutt + nGeroell < 260000; ix++) {
       const x0 = ix * gm, sp = G.spalte(x0 + 0.5 * gm);
       for (let iz = Math.floor(zA / gm); iz <= Math.ceil(zB / gm); iz++) {
-        const k = ix * 7919 + iz, x = x0 + gm * hsh(ix, iz, S, 65), zeL = (iz + hsh(ix, iz, S, 66)) * gm, z = sp.k + zeL * sp.q, hb = sp.fels(z), hs = sp.decke(z, hb);
-        const sch = G.schutt, kies = G.kies, bod = G.boden; if (hs < seeY - 1.5) continue;
+        // erst das Los über seiner Obergrenze (0,85) und der Kegel, dann die Höhe (Rauschen): dieselben Blöcke, nur ohne die Höhe der verworfenen
+        const k = ix * 7919 + iz, x = x0 + gm * hsh(ix, iz, S, 65), zeL = (iz + hsh(ix, iz, S, 66)) * gm, z = sp.k + zeL * sp.q, los = hsh(ix, iz, S, 67);
+        if (los > 0.85 || kegelAus(x, z, 2)) continue;
+        const hb = sp.fels(z), hs = sp.decke(z, hb), sch = G.schutt; if (hs < seeY - 1.5) continue;
         const wahr = sch ? 0.85 : Math.min(0.5, (0.004 + 0.14 * Math.exp(zeL / (5 + 0.25 * d.hoehe))) * (d.meer ? 1.4 : 1) * (zeL > 1 ? 0 : 1));
-        if (hsh(ix, iz, S, 67) > wahr) continue;
+        if (los > wahr) continue;
         if (!imBlick(x, hs, z, 2)) continue;
-        const dist = Math.hypot(x - E[0], hs - E[1], z - E[2]), px = pxB / dist, mz = zellMass(k);
+        const dist = hyp3(x - E[0], hs - E[1], z - E[2]), px = pxB / dist, mz = zellMass(k);
         const gross = sch ? 0.8 + 0.9 * stufe(2, -8 - d.schuttHoehe, zeL) * hsh(k, 5, S, 68) : 1 + 2.2 * Math.pow(hsh(k, 5, S, 68), 3); // Fallsortierung: grob läuft weiter (Kirkby & Statham 1975)
         let c = mz[0] * gross, b = mz[1] * gross, a = mz[2] * gross; if (!sch && d.gitter !== 1) { c = Math.max(c, 0.45 * b); } if (a * px < 1.6) continue;
         if (a > 0.06 * dist) continue; // kein Block vor dem Auge: das Blickfeld bleibt der Wand
-        const e = 0.12 * tTyp; let nx = -(G.oben(x + e, z) - G.oben(x - e, z)) / (2 * e), nz = -(G.oben(x, z + e) - G.oben(x, z - e)) / (2 * e), ny = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+        const e = 0.12 * tTyp; let nx = -(G.oben(x + e, z) - G.oben(x - e, z)) / (2 * e), nz = -(G.oben(x, z + e) - G.oben(x, z - e)) / (2 * e), ny = 1; const nl = hyp3(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
         const nass = 0, rundlich = !sch && (d.meer || p.abtrag > 0.5) && d.gitter !== 1, form = fKant ? fKant : rundlich ? 'rund' : hsh(k, 6, S, 68) < 0.5 ? 'kantA' : 'kantB';
         const stf = stufeVon(Math.max(a, 1.5 * c) * px);
         if (form === 'saeule') ruhe(pools.saeule[stf], S, k, x, hs + 0.3 * c, z, nx, ny, nz, c, a, c, 2.2, 0, hsh(k, 7, S, 68), hsh(k, 8, S, 68), 0.85, c, sch ? 1 : 2, hsh(k, 9, S, 68), nass);
@@ -624,8 +668,8 @@ function build(p, naehe) {
         const x0 = ix * gk; if (Math.abs(x0 - xe) > rKi) continue; const sp = G.spalte(x0);
         for (let iz = kz0; iz <= kz1; iz++) {
           const x = x0 + gk * hsh(ix, iz, S, 69), z = (iz + hsh(ix, iz, S, 70)) * gk, dx = x - E[0], dz = z - E[2]; if (dx * dx + dz * dz > rKi * rKi) continue;
-          const hb = sp.fels(z), hs = sp.decke(z, hb); if (!G.kies || hs < seeY - 0.6) continue; if (!imBlick(x, hs, z, 0.3)) continue;
-          const k = ix * 104729 + iz, a = D50 * Math.exp(0.45 * gss(k, 1, S, 73)), dist = Math.hypot(dx, hs - E[1], dz), px = pxB / dist; if (a * px < 2.2) continue;
+          if (kegelAus(x, z, 0.3)) continue; const hb = sp.fels(z), hs = sp.decke(z, hb); if (!G.kies || hs < seeY - 0.6) continue; if (!imBlick(x, hs, z, 0.3)) continue;
+          const k = ix * 104729 + iz, a = D50 * Math.exp(0.45 * gss(k, 1, S, 73)), dist = hyp3(dx, hs - E[1], dz), px = pxB / dist; if (a * px < 2.2) continue;
           ruhe(pools.kiesel[Math.min(3, stufeVon(a * px * 0.55))], S, k, x, hs + 0.12 * a, z, 0, 0.94, -0.34, a, a * (0.32 + 0.2 * hsh(k, 2, S, 73)), a * (0.62 + 0.25 * hsh(k, 3, S, 73)), 0.7, hsh(k, 4, S, 73) < 0.3 ? 1 : 0, hsh(k, 5, S, 73), hsh(k, 6, S, 73), 0.9, a, 3, hsh(k, 7, S, 73), 0); nKies++;
         }
       }
@@ -636,8 +680,11 @@ function build(p, naehe) {
       for (let ix = x0; ix <= x1 && nGras < 220000; ix++) {
         const xb = ix * gg, sp = G.spalte(xb), zLo = Math.floor((E[2] - 3 - sp.k) / gg), zHi = Math.ceil((sp.zTop + 25) * sp.q / gg);
         for (let iz = zLo; iz <= zHi; iz++) {
-          const x = xb + gg * hsh(ix, iz, S, 74), z = sp.k + (iz + hsh(ix, iz, S, 75)) * gg, hb = sp.fels(z), hs = sp.decke(z, hb); if (G.boden < 0.25 || hsh(ix, iz, S, 76) > d.gras * G.boden * 1.3) continue;
-          const dx = x - E[0], dy = hs - E[1], dz = z - E[2], dist = Math.hypot(dx, dy, dz); if (dist > rG || !imBlick(x, hs, z, 0.5)) continue; const beh = Math.min(1, Math.pow(9 / dist, 1.6)); if (hsh(ix, iz, S, 84) > beh) continue; const dick = 1 / Math.sqrt(beh);
+          // G.boden ≤ 1 und dist ≥ der waagrechte Abstand: was schon damit fällt, rechnet keine Höhe
+          const x = xb + gg * hsh(ix, iz, S, 74), z = sp.k + (iz + hsh(ix, iz, S, 75)) * gg, los = hsh(ix, iz, S, 76), dx = x - E[0], dz = z - E[2];
+          if (los > d.gras * 1.3 || dx * dx + dz * dz > rG * rG) continue;
+          const hb = sp.fels(z), hs = sp.decke(z, hb); if (G.boden < 0.25 || los > d.gras * G.boden * 1.3) continue;
+          const dy = hs - E[1], dist = hyp3(dx, dy, dz); if (dist > rG || !imBlick(x, hs, z, 0.5)) continue; const beh = Math.min(1, Math.pow(9 / dist, 1.6)); if (hsh(ix, iz, S, 84) > beh) continue; const dick = 1 / Math.sqrt(beh);
           const ho = (0.14 + 0.3 * hsh(ix, iz, S, 77)) * (0.6 + 0.6 * d.gras), w = 6.283 * hsh(ix, iz, S, 78), c = Math.cos(w) * ho * 1.1 * dick, s = Math.sin(w) * ho * 1.1 * dick;
           setze(gr, x, hs - 0.02, z, c, 0, s, 0, ho, 0, -s, 0, c, hsh(ix, iz, S, 79), d.gruen, hsh(ix, iz, S, 80), 1, ho, 0, 0, 0); nGras++;
         }
@@ -662,9 +709,9 @@ function build(p, naehe) {
       const x = xs[ix], sp = G.spalte(x);
       for (let iz = 0; iz < nz; iz++) {
         const v = iz * nx + ix, z = sp.k + zs[iz] * sp.q; let hb = sp.fels(z); const hs = sp.decke(z, hb), kies = G.kies, bod = G.boden, sch = G.schutt;
-        const bk = GT.bankBei(x, hb, z), dist = Math.hypot(x - E[0], hb - E[1], z - E[2]); let y = hs, ao = 1;
+        const bk = GT.bankBei(x, hb, z); let y = hs, ao = 1;
         if (hs - hb < 0.02) {
-          const nahK = wandNah && dist < Rk - 2 * tTyp && imBlick(x, hb, z, 0);
+          const nahK = wandNah && hyp3(x - E[0], hb - E[1], z - E[2]) < Rk - 2 * tTyp && imBlick(x, hb, z, 0);
           if (nahK) { y = sp.fels(z - (0.7 * d.zurueckWeich + 0.15 * tTyp + 0.03)) - 0.08 * tTyp - 0.02; ao = 0.45; } // Grund der Fuge: nur so tief, wie die weiche Lage zurückwittert
           else if (bk) { const dl = bk[2]; y = sp.fels(z + dl) + 0.4 * dl; ao = 0.75 + 0.25 * bk[0]; }
         }
@@ -677,7 +724,7 @@ function build(p, naehe) {
     for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
       const a = (iz * nx + Math.max(0, ix - 1)) * 3, b = (iz * nx + Math.min(nx - 1, ix + 1)) * 3, c = (Math.max(0, iz - 1) * nx + ix) * 3, e = (Math.min(nz - 1, iz + 1) * nx + ix) * 3;
       const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[e] - pos[c], vy = pos[e + 1] - pos[c + 1], vz = pos[e + 2] - pos[c + 2];
-      let gx = vy * uz - vz * uy, gy = vz * ux - vx * uz, gz = vx * uy - vy * ux; const l = Math.hypot(gx, gy, gz) || 1; const v = (iz * nx + ix) * 3; nor[v] = gx / l; nor[v + 1] = gy / l; nor[v + 2] = gz / l;
+      let gx = vy * uz - vz * uy, gy = vz * ux - vx * uz, gz = vx * uy - vy * ux; const l = hyp3(gx, gy, gz) || 1; const v = (iz * nx + ix) * 3; nor[v] = gx / l; nor[v + 1] = gy / l; nor[v + 2] = gz / l;
     }
     for (let iz = 0; iz < nz - 1; iz++) for (let ix = 0; ix < nx - 1; ix++) { const a = iz * nx + ix; idx[t++] = a; idx[t++] = a + nx; idx[t++] = a + nx + 1; idx[t++] = a; idx[t++] = a + nx + 1; idx[t++] = a + 1; }
     kern.schichten.flaeche = { positionen: pos, normalen: nor, stoffA: sa, decke: dk, lage: lg, indizes: idx, dreiecke: idx.length / 3 };
@@ -690,10 +737,12 @@ function build(p, naehe) {
     const nR = rad.length, pos = new Float32Array(nR * (nS + 1) * 3), nor = new Float32Array(nR * (nS + 1) * 3), tf = new Float32Array(nR * (nS + 1) * 4);
     // Wellen: Dünung läuft auf die Küste, Wellenzahl folgt der Tiefe; Windsee darüber
     const komp = []; for (let i = 0; i < 4; i++) komp.push({ om: 2 * Math.PI / (Tp * (0.82 + 0.12 * i)), a: 0.32 * Hs * [0.55, 0.35, 0.25, 0.18][i], rx: Math.sin((-12 + 9 * i) * RAD), rz: Math.cos((-12 + 9 * i) * RAD), ph: 6.283 * hsh(i, 1, S, 91) });
+    // ab 60 m Tiefe rechnet jede Welle dieselbe Wellenzahl (die Tiefe ist dort gekappt): einmal je Welle, nicht je Ecke
+    for (const c of komp) { c.k0 = c.om * c.om / g; c.k60 = wellenzahl(c.om, 60, g); c.ks60 = Math.min(2.2, Math.sqrt(Math.max(0.3, c.k60 / c.k0))); c.dZ = NaN; c.kZ = 0; } // dZ/kZ: die Wellenzahl der letzten Tiefe (das ferne Meer hat eine)
     const wind = []; for (let i = 0; i < 9; i++) { const L = 0.35 * Math.pow(1.55, i), k = 2 * Math.PI / L, w = (hsh(i, 2, S, 92) - 0.5) * 2.2; wind.push({ k, om: Math.sqrt(g * k), a: 0.012 * L * (0.5 + Hs * 0.5), rx: Math.sin(w), rz: Math.cos(w), ph: 6.283 * hsh(i, 3, S, 92) }); }
     const hoehe = (x, z, tief, o) => { // η und Brecherzahl
       const dd = Math.max(0.05, tief); let eta = 0, Hl = 0;
-      for (const c of komp) { const k = wellenzahl(c.om, Math.min(dd, 60), g), k0 = c.om * c.om / g, ks = Math.min(2.2, Math.sqrt(Math.max(0.3, k / k0))); Hl += 2 * c.a * ks; eta += c.a * ks * Math.sin(k * (c.rx * x + c.rz * z) * 0.35 + k0 * (c.rx * x + c.rz * z) * 0.65 - c.om * t + c.ph); }
+      for (const c of komp) { const tiefW = dd >= 60, k = tiefW ? c.k60 : dd === c.dZ ? c.kZ : (c.dZ = dd, c.kZ = wellenzahl(c.om, dd, g)), k0 = c.k0, ks = tiefW ? c.ks60 : Math.min(2.2, Math.sqrt(Math.max(0.3, k / k0))); Hl += 2 * c.a * ks; eta += c.a * ks * Math.sin(k * (c.rx * x + c.rz * z) * 0.35 + k0 * (c.rx * x + c.rz * z) * 0.65 - c.om * t + c.ph); }
       const grenz = 0.78 * dd, daempf = Math.min(1, grenz / Math.max(1e-3, Hl)); eta *= daempf; // McCowan 1894: H/d ≤ 0,78
       const fl = Math.min(1, dd / 0.6); for (const c of wind) eta += c.a * fl * Math.sin(c.k * (c.rx * x + c.rz * z) - c.om * t + c.ph);
       o.bruch = Hl / grenz; o.Hl = Hl * daempf; return eta * stufe(-0.25, 0.3, tief);
@@ -701,7 +750,8 @@ function build(p, naehe) {
     const o = { bruch: 0, Hl: 0 }; let maxHd = 0;
     for (let ir = 0; ir < nR; ir++) for (let is = 0; is <= nS; is++) {
       const v = ir * (nS + 1) + is, w = kw - halb + 2 * halb * is / nS, x = E[0] + rad[ir] * Math.sin(w), z = E[2] + rad[ir] * Math.cos(w);
-      const tief = seeY - (rad[ir] < 900 ? G.oben(x, z) : -40), eta = hoehe(x, z, tief, o);
+      // trocken (tief ≤ −0,3): stufe(−0,25, 0,3, tief) = 0 nimmt η, stufe(−0,3, 0, tief) = 0 den Schaum — die Welle rechnet dort nicht
+      const tief = seeY - (rad[ir] < 900 ? G.oben(x, z) : -40), eta = tief <= -0.3 ? 0 : hoehe(x, z, tief, o);
       pos[v * 3] = x; pos[v * 3 + 1] = seeY + eta; pos[v * 3 + 2] = z; if (tief > 0.3) maxHd = Math.max(maxHd, o.Hl / tief);
       tf[v * 4] = tief; tf[v * 4 + 1] = Math.min(1, Math.max(0, stufe(0.75, 1.25, o.bruch) * stufe(-0.1, 0.5, tief) + stufe(0.35, 0.02, tief) * stufe(-0.3, 0, tief))); tf[v * 4 + 2] = hsh(ir, is, S, 93); tf[v * 4 + 3] = rad[ir];
     }
@@ -720,7 +770,7 @@ function build(p, naehe) {
 }
 // ---------- lehren: jedes Gesetz als Prüfung ----------
 function lehren(p) {
-  const d = derive(p), L = [], pr = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist: typeof ist === 'number' ? Math.round(ist * 1000) / 1000 : ist, wahr: !!wahr });
+  p = voll(p); const d = derive(p), L = [], pr = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist: typeof ist === 'number' ? Math.round(ist * 1000) / 1000 : ist, wahr: !!wahr });
   const S = p.saat | 0, bank = d.gitter === 0;
   pr('Faltenwellenlänge / Dicke der führenden Bank', p.viskositaet === 475 ? '27 (20–36)' : '2π(μ/6)^⅓ = ' + (2 * Math.PI * Math.cbrt(p.viskositaet / 6)).toFixed(1), 'Currie, Patnode & Trump 1962 (bei μ 475); Biot 1961', d.wellenZahl, p.viskositaet === 475 ? d.wellenZahl >= 20 && d.wellenZahl <= 36 : Math.abs(d.wellenZahl - 2 * Math.PI * Math.cbrt(p.viskositaet / 6)) < 1e-9);
   const so = sonnenstand(p.breite, p.tagImJahr, 12); pr('Sonnenhöhe am Mittag = 90° − |Breite − Deklination|', 90 - Math.abs(p.breite - so[2] / RAD), 'sphärische Astronomie; Cooper 1969', so[0] / RAD, Math.abs(so[0] / RAD - (90 - Math.abs(p.breite - so[2] / RAD))) < 0.01);
@@ -928,8 +978,9 @@ import * as TSL from 'three/tsl';
 const { normalize, positionWorld, cameraPosition, smoothstep, dot, oneMinus, length, vec3, max, exp, fog } = TSL;
 
 const adr = new URLSearchParams(location.search), werte = {}; for (const [k, v] of adr) werte[k] = v;
-// unter dem Haken der Werkbank (window.__azHaken: Maske, Foto) zählt EIN Bild ohne Streuung und ohne lehren — der Werktisch nimmt das erste Bild mit Werk
-const fang = !!(window.__azHaken && window.__azHaken.length);
+// unter dem Haken der Werkbank zählt EIN Bild ohne Streuung und ohne lehren — der Werktisch nimmt das erste Bild mit Werk; der Fang
+// legt `__azHaken` als leere Liste VOR jedes Skript, seine Haken kommen erst auf load (werkbank-werk-baum.cjs entwurfSeite) — die Liste zählt, nicht ihre Länge
+const fang = Array.isArray(window.__azHaken);
 const p = szene(werte), B = 1920, H = 1080, BILDER = fang ? 1 : Math.max(1, +(adr.get('bilder') || 24));
 const stempel = document.getElementById('stempel'), sag = (t) => { stempel.textContent = t; };
 const t0 = performance.now(), kern = build(p, p.naehe), d = kern.d, G = d.gestein, K = kern.blick, tBau = performance.now() - t0;
@@ -993,6 +1044,8 @@ for (let i = 0; i < BILDER; i++) {
 }
 // Kosten messen: ein Bild ohne Streuung
 const zeiten = []; for (let i = 0; i < (fang ? 1 : 9); i++) { const a = performance.now(); await teilbild(0, 1); zeiten.push(performance.now() - a); } zeiten.sort((a, b) => a - b);
+// der Fang hängt seine Haken erst auf `load` — die Bühne zeichnet darum weiter, bis ein Bild durch die Kette ging (Maske, Rahmen)
+if (fang) { const weiter = async () => { await teilbild(0, 1); requestAnimationFrame(weiter); }; requestAnimationFrame(weiter); }
 const info = renderer.info.render, ms = zeiten[zeiten.length >> 1], aufrufe = info.drawCalls || info.calls || zeichen;
 const L = fang || adr.get('lehren') === '0' ? [] : lehren(p), wahr = L.filter((l) => l.wahr).length;
 const st = {
