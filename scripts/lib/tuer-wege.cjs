@@ -580,7 +580,9 @@ const GLIED_MACHER = /^[a-z][a-z-]*\d+[a-z]?$/i; // platz6, werkzeug1, tuer11 �
 // dieselben wie TUER_IMMER_VORN: die Tür selbst und ihre Folge gehen nie hinter ein Paar — (A134 platz5, Koordinator 14.12. 21:28) der Kopf
 // der Linie ist die Voraussetzung jedes Griffs, kein Griff unter vielen: hinter einem Paar wartete die Folge bis zur Frist (240 s), die Tür
 // stand so lange hinter der Linie, und die Hand wies jeden Griff ab (Kubernetes 2024: ein Knoten bleibt NoSchedule, bis er Ready meldet)
-const GLIED_IMMER = new Set(["uebergabe", "werkbank", "folge"]);
+// (platz8, A134) dazu die Stimmen der Heilung (`weltTat`: schwarz · ankunft · vorhang, `zugOhneRuferTat`: tuer) — der Rücktausch des
+// Heil-Falls geht vor jede Reihe und jedes Paar (`HEIL_VORN`, werkbank-ankunft-still-selbsttest.cjs)
+const GLIED_IMMER = new Set(["uebergabe", "werkbank", "folge", "schwarz", "ankunft", "vorhang", "tuer"]);
 const gliedOffen = (g, jetzt) => !!g && jetzt < g.bis;
 // (A53) `/satz` ist ein Akt an der Welt wie Tausch und Sprung: `weltReisen` (werkbank-blick-befehl.cjs) reist per „reise B L“, die Pacht hält bis zum Paar
 const gliedAendert = (a) => a.weg === "/tausch" || a.weg === "/satz" || /^\/reise/.test(a.weg || "");

@@ -135,6 +135,24 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
     g.geheilt = jetzt;
     return { tat: "heilen", an: [], f: g, text: `${W} HEILT 2: ${wie} (${u.tot})${rueck} — die Seite läuft am Ort neu aus dem Baum der Tür, jeder fremde Blob fällt, einmal je Fall` }; // prettier-ignore
 }
+// DER HEIL-FALL GEHT VOR DIE REIHE (platz8, A134; OMEN :4851 14.12. ab 22:00: das Bild 15 min schwarz, `bild.ruht` „ein Akt hält die
+// Tür“, `heilung.fall` null — fünf Macher in der Reihe, die Tür war nie frei, das Urteil kam nie dran, jeder Macher las Schwarz, nahm
+// zurück und rief neu). Das Schwarz-Urteil lesen die Akte selbst (`schwarzBuchen` am Ende jedes Akts); es urteilt auch, während ein Akt
+// die Tür hält (`heilUrteilt`) — öffnet es den Fall (Rücktausch oder Neu-Lauf), wartet jeder Akt eines Machers mit dem Grund „der Heilung
+// der Welt“ (`heilWartet`), nur die Akte der Tür und ihrer Folge treten ein; ein wartender Akt hält die Tür nicht (`tuerRuht`), so liest
+// der Herzschlag das Bild nach dem Rücktausch und schließt den Fall. Band: Kubernetes Probes 2024 (die Probe läuft im Takt neben dem
+// Verkehr, nie hinter ihm; failureThreshold 3 × periodSeconds 10 = 30 s bis zum Neustart) — Soll: Minuten Schwarz an der Tür ≤ 2
+const HEIL_VORN = Object.freeze(new Set(["uebergabe", "werkbank", "folge", "schwarz", "ankunft", "vorhang", "tuer"]));
+function heilUrteilt(frei, heilAn, su, mutante = null) {
+    if (heilAn) return false;
+    return !!frei || (mutante !== "nur frei" && !!(su && su.tot));
+}
+function heilWartet(fall, a) {
+    return fall && a && !HEIL_VORN.has(a.autor) ? { grund: `der Heilung der Welt (${String(fall.text || "").slice(0, 160)})`, auf: [] } : null;
+}
+function tuerRuht(halter, reihe) {
+    return !!halter || (reihe || []).some((a) => !a.wartet);
+}
 // DIE STILLE ANKUNFT AN SPIELENDER SEITE (platz1, A5a; Fall OMEN 9.12. 19:22–19:46: nach einem halben Zug warf das Werk des Verkehrs
 // eines Orts — `leibAusscheren is not a function` —, die Stufe wagen schloss nie, die Ankunft „laden“ stand 24 min offen, die Seite
 // zeichnete; die Treppe zählte sie angekommen („wer spielt, ist da“: bereit, kein Ladeschirm), das Schwarz-Urteil sah ein lebendes
@@ -450,5 +468,5 @@ function tauschAbsageSelbsttest() {
     return f;
 }
 
-Object.assign(WERKBANK_NAMEN, { pulsSeite, bildUrteil, WELT_HEIL, weltHeilen, ANKUNFT_STILL, ankunftStill, ankunftHeilNerv, VORHANG_STILL, vorhangStill, vorhangStillSelbsttest, ankunftStillSelbsttest, umzugEnde, zugOhneRufer, zugFrischNerv, umzugEndeSelbsttest, tauschAbsage, tauschLadungNerv, tauschAbsageSelbsttest }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { pulsSeite, bildUrteil, WELT_HEIL, weltHeilen, HEIL_VORN, heilUrteilt, heilWartet, tuerRuht,ANKUNFT_STILL, ankunftStill, ankunftHeilNerv, VORHANG_STILL, vorhangStill, vorhangStillSelbsttest, ankunftStillSelbsttest, umzugEnde, zugOhneRufer, zugFrischNerv, umzugEndeSelbsttest, tauschAbsage, tauschLadungNerv, tauschAbsageSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ BILD_PULS, TREPPE, schwarzUrteil } = WERKBANK_NAMEN); } }; // prettier-ignore
