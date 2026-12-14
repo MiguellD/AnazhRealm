@@ -842,6 +842,8 @@ function geraetAufloesen(name, hier = geraetHier()) {
 // ln ln n / ln 2 statt ln n / ln ln n): die STAND-Tür (Brief, Schritte, Mappe, Studio) ist das gewählte Heim, die Meister-Radeon
 // eingeschlossen; die TAUSCH-Tür (tausch, probe, bild, blick) ist an der Meister-Tür immer die Tausch-Welt — die Meister-Welt tauscht nie
 const HEIM_TUEREN = Object.freeze({ meister: "Radeon", tausch: Object.freeze({ geraet: "OMEN", port: 4851 }) });
+// (A135) die Absage eines Griffs an ein stummes Heim nennt die andere Tür aus dem Wunden-Gedächtnis dieses Geräts (brief.cjs tuerDaneben)
+const tuerDanebenText = (host) => { const B = require("./brief.cjs"); return B.tuerDaneben(host, B.fremdGedaechtnis(), Date.now()).text; }; // prettier-ignore
 // (rein) ist das Gerät (Anzeige- oder Rechnername) die Meister-Radeon?
 const istMeister = (geraet) => [String(geraet || ""), GERAETE[geraet] || ""].some((g) => g.toLowerCase() === HEIM_TUEREN.meister.toLowerCase()); // prettier-ignore
 // (rein) die Tausch-Tür eines Heims { geraet, port } → { geraet, port }: am Meister die Tausch-Welt, sonst das Heim selbst; ohne Heim null
@@ -1105,7 +1107,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
                 if (m.type === "welcome" && Array.isArray(m.peers)) {
                     const da = wacheVon(host, m.peers);
                     if (teile) return void (da && wiederDa(da)); // der eigene Sockel kam wieder: derselbe Ruf an den Wächter von jetzt
-                    if (!da) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"})`)); // prettier-ignore
+                    if (!da) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"}) · ${tuerDanebenText(host)}`)); // prettier-ignore
                     teile = rufPacken({ weg, last, autor, baum });
                     hin = { stuecke: teile.length, zeichen: teile.reduce((n, t) => n + t.z.length, 0) }; // was über den Raum ging (die FERN-Zeile nennt es)
                     uhr.raum = Date.now();
@@ -1124,7 +1126,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
             if (!s || s.type !== "werk-antwort" || s.id !== id) return;
             if (s.quittung) return (quittiert = true), (uhr.quittung = uhr.quittung || Date.now()), clearTimeout(frist);
             // A35: der Halter sagt selbst ab — hinter seinem Sockel steht seit der Gnade kein Wächter (raum-halter.cjs `halterStumm`)
-            if (s.stumm) return ende(new Error(`--geraet ${host}: HEIM STUMM seit ${new Date(s.stumm.seit || 0).toTimeString().slice(0, 5)} — hinter dem Sockel ${s.stumm.name || m.peerId} steht kein Wächter mehr; der Griff ${weg} ist abgesagt, nichts lief dort`)); // prettier-ignore
+            if (s.stumm) return ende(new Error(`--geraet ${host}: HEIM STUMM seit ${new Date(s.stumm.seit || 0).toTimeString().slice(0, 5)} — hinter dem Sockel ${s.stumm.name || m.peerId} steht kein Wächter mehr; der Griff ${weg} ist abgesagt, nichts lief dort · ${tuerDanebenText(host)}`)); // prettier-ignore
             let w;
             try {
                 w = rufSammeln(korb, s);

@@ -404,8 +404,10 @@ async function refLogs(ordner, muster, seit = 0, lose = null) {
 }
 
 // ═══ DIE HEIM-TÜR (tuer1 8.12.; Schöpfer: „verteilt die queue über die beiden geräte falls mehrere macher die gesamtwelt nutzen“) ═══
-// Die Welt-Geräte mit ihrer Tür (der Wächter dort ruft seine eigene, der Port steht hier nur zum Nennen); ein Gerät außerhalb der Tafel
-// (die GTX, Deckel 1) wählt nie — sein Macher bleibt an seiner Tür. `lebtS`: ein Buchstabe außer A, jünger als eine Stunde, ist ein
+// Die Welt-Geräte mit ihrer Tür (der Wächter dort ruft seine eigene, der Port steht hier nur zum Nennen) — die EINE Tafel der Wahl; die
+// Muster des Orts (`tuerVomOrt`) und die andere Tür eines stummen Heims (`tuerDaneben`) leiten sich aus ihr ab. (platz1, A135; 14.12.:
+// alle vier Plätze tauschten an :4851, die GTX-Tür :4490 folgte der Linie leer) die GTX wählt wie die OMEN nach Last und Deckel (1, haushalt.cjs
+// DECKEL); schweigt ihr Wächter, ist ihr Gedächtnis alt und ihre Last ∞ — sie wählt nicht. `lebtS`: ein Buchstabe außer A, jünger als eine Stunde, ist ein
 // lebender Macher; `briefMs`: ein Brief der letzten 30 min zählt an seiner Heim-Tür, ehe sie ihn sieht. Band: Unreal Horde / Incredibuild
 // (Arbeit an den Agenten mit der kürzesten Schlange); gemessen 8.12. 12:47: 4 Macher in EINER Schlange an 4496, „/mappe wartet auf Akt
 // 2553 seit 36 s“, die OMEN-Welt 4851 leer
@@ -413,7 +415,7 @@ async function refLogs(ordner, muster, seit = 0, lose = null) {
 // OMEN :4851 2“): die Tür der Meister-Welt ist NIE ein Heim — sie wird gefragt und genannt, nie gewählt; schweigt die OMEN, wählt keine
 // Tür, beim Namen, ohne Rückfall. Band: Kubernetes 2018 (Taints and Tolerations: der Steuer-Knoten trägt NoSchedule, 0 Arbeit dort);
 // Zaharia et al. 2010 (Delay Scheduling: 99 % der Aufgaben am Knoten ihrer Daten, der Master nimmt keine)
-const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851 }), meister: "Radeon", aktMs: 20000, lebtS: 3600, briefMs: 30 * 60e3, p95Max: 100 });
+const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851, GTX: 4490 }), meister: "Radeon", aktMs: 20000, lebtS: 3600, briefMs: 30 * 60e3, p95Max: 100 });
 // DAS GEDÄCHTNIS DER FREMDEN TÜR (Satz 8, A21) — Band: Kubernetes Informer/List-Watch (2016): jeder Leser liest den lokalen Cache, 0 Rufe
 // an den Server je Frage; Lamport 1978: ein fremder Stand ist nur mit seiner Zeit wahr. Der Wächter eines Geräts legt das `/akt` seiner
 // Tür klein mit `um` in seinen werk-stand (`abgleich` ≤ 60 s, ≈ 2 s nach jeder Regung), der Wächter hier hält es im Wunden-Blatt, der
@@ -446,6 +448,22 @@ function tuerAusGedaechtnis(g, jetzt, geraet = "?") {
     const dt = Math.max(0, alt / 1000);
     const schritte = Object.fromEntries(Object.entries(g.schritte || {}).map(([a, s]) => [a, s && Number.isFinite(s.seitSchritt) ? { ...s, seitSchritt: s.seitSchritt + dt } : s])); // prettier-ignore
     return { akt: { ...g, schritte, alterS: Math.round(dt) } };
+}
+// das Wunden-Blatt dieses Geräts → { <rechner>: { akt, … } } (die Gedächtnisse der fremden Türen) | {} ohne Blatt
+const fremdGedaechtnis = () => { try { return JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), TUER_GED.blatt), "utf8")).fremd || {}; } catch { return {}; } }; // prettier-ignore
+// DIE ANDERE TÜR EINES STUMMEN HEIMS (platz1, A135; Koordinator 14.12.: „die GTX war heute Nacht fünfmal offline“) — (rein) das Gerät,
+// das schwieg (Anzeige- oder Rechnername), das Wunden-Gedächtnis `fremd`, die Stunde → der Satz mit der ersten Tür der Tafel außer Meister
+// und Stummem, deren Wächter jünger als `altMs` sprach, sonst „keine“ mit dem Grund je Tür. Der Griff an das stumme Heim nennt ihn
+// (wort.cjs `fern`), der Platz zieht um mit `--geraet <Name>` oder einem neuen Brief. Band: Gray & Cheriton 1989 (Leases: ein Halter, der
+// schweigt, verliert sein Recht binnen der Frist — hier 3 Abgleiche, 180 s)
+function tuerDaneben(stumm, fremd, jetzt) {
+    const WL = require("./wort.cjs");
+    const s = String(WL.GERAETE[stumm] || stumm || "").toLowerCase();
+    const zu = Object.entries(HEIM.geraete).filter(([g]) => g.toLowerCase() !== s && g.toLowerCase() !== String(HEIM.meister).toLowerCase());
+    const je = zu.map(([g, p]) => ({ g, p, m: tuerAusGedaechtnis(((fremd || {})[Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g)] || {}).akt, jetzt, g) })); // prettier-ignore
+    const lebt = je.find((t) => t.m.akt);
+    if (lebt) return { geraet: lebt.g, port: lebt.p, text: `die andere Tür: ${lebt.g} :${lebt.p} (ihr Wächter sprach vor ${lebt.m.akt.alterS} s) — \`--geraet ${lebt.g}\` am Griff oder ein neuer Brief` }; // prettier-ignore
+    return { geraet: null, port: null, text: `keine andere Tür lebt (${je.map((t) => t.m.fehler).join(" · ") || "die Tafel trägt keine"})` };
 }
 // der Selbsttest des Nervs: frisch → akt mit gealtertem seitSchritt · alt → feuert · fehlt → feuert
 function tuerGedaechtnisSelbsttest() {
@@ -484,9 +502,11 @@ const plaetzeBriefe = (jetzt, P = require("./welt-boot.cjs").plaetzeLesen()) => 
 // Nachbarn, nie den Ort). Band: Zaharia et al. 2010 (EuroSys, „Delay Scheduling“): die Arbeit läuft am Knoten ihrer Daten — Lokalität
 // ≈ 100 %, Durchsatz bis 2× —, die Last wählt nur ohne Lokalität; Kubernetes Pod-Affinität (2016) desgleichen
 // (rein) `fuenf` { ort, werktisch, … } | null · `kand` die Türen [{ geraet, port, akt }] · `baum` der Name des Baums → { geraet, grund } | null
-const TUER_PAAR = /\b(Radeon|OMEN)\b[\s\w-]{0,8}?:?\s?(4496|4851)(?!\d)/gi;
-const TUER_NUR = /(?<![\d.,])(4496|4851)(?![\d.,]\d)/g;
-const TUER_NAME = /\b(Radeon|OMEN)\b/gi;
+// die Muster aus der EINEN Tafel `HEIM.geraete` (A135: bis hier standen Radeon|OMEN und 4496|4851 hier ein zweites Mal)
+const TUER_G = Object.keys(HEIM.geraete).join("|"), TUER_P = Object.values(HEIM.geraete).join("|"); // prettier-ignore
+const TUER_PAAR = new RegExp(`\\b(${TUER_G})\\b[\\s\\w-]{0,8}?:?\\s?(${TUER_P})(?!\\d)`, "gi");
+const TUER_NUR = new RegExp(`(?<![\\d.,])(${TUER_P})(?![\\d.,]\\d)`, "g");
+const TUER_NAME = new RegExp(`\\b(${TUER_G})\\b`, "gi");
 function tuerVomOrt(fuenf, kand = [], baum = null) {
     const kanon = (g) => Object.keys(HEIM.geraete).find((k) => k.toLowerCase() === String(g).toLowerCase()) || null;
     const vonPort = (p) => Object.keys(HEIM.geraete).find((k) => HEIM.geraete[k] === Number(p)) || null;
@@ -1050,7 +1070,7 @@ async function tuerenFragen({ aktVon, port, jetzt = Date.now(), fremd }) {
     const WL = require("./wort.cjs");
     const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
     const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
-    const F = fremd || (kand.some((k) => k.host) ? (() => { try { return JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), TUER_GED.blatt), "utf8")).fremd || {}; } catch { return {}; } })() : {}); // prettier-ignore
+    const F = fremd || (kand.some((k) => k.host) ? fremdGedaechtnis() : {});
     return Promise.all(kand.map((k) => (k.host ? { ...k, ...tuerAusGedaechtnis(F[k.host] && F[k.host].akt, jetzt, k.geraet) } : aktVon(null, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))))); // prettier-ignore
 }
 async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
@@ -3572,6 +3592,26 @@ function briefSelbsttest() {
         const zwei = fuenfPlaetze([{ ...leerR, akt: { ...leerR.akt, haushalt } }, omen]);
         const ohne = fuenfPlaetze([omen, { ...leerR, akt: { ...leerR.akt, haushalt } }].slice(0, 1));
         if (Math.abs(zwei.R - zwei.O) > 1 || zwei.R < 2 || zwei.R > 4 || zwei.O > 3 || ohne.O !== 5) f.push(`fünf Plätze: Radeon ${zwei.R} ↔ OMEN ${zwei.O} (Soll Differenz ≤ 1, Radeon ≥ 2, keiner über dem Deckel), nur OMEN ${ohne.O} (Soll 5)`); // prettier-ignore
+        // (platz1, A135) DIE GTX IN DER WAHL: Türen außer der Meister 1 → 2; die GTX leer gegen eine OMEN mit einem Macher → GTX, ihr Tausch
+        // an ihr selbst (:4490, der Weg reist an DESKTOP-23QVBVH); ihr Wächter stumm (Gedächtnis älter als 3 Abgleiche) → die Wahl nennt OMEN
+        const tueren = Object.keys(HEIM.geraete).filter((g) => g !== HEIM.meister);
+        const radeonVoll = { ...radeon, akt: { ...radeon.akt, schritte: { ...radeon.akt.schritte } } };
+        const omen1 = { ...omen, akt: { schritte: { o1: s("R") }, reihe: [] } };
+        const gHost = Object.keys(WT.GERAETE).find((h) => WT.GERAETE[h] === "GTX");
+        const gtxGed = tuerGedaechtnis({ schritte: {}, reihe: [] }, J - 20e3);
+        const fremdFrisch = { [omen.host]: { akt: tuerGedaechtnis({ schritte: {} }, J - 10e3) }, [gHost]: { akt: gtxGed } };
+        const fremdStumm = { ...fremdFrisch, [gHost]: { akt: { ...gtxGed, um: J - TUER_GED.altMs - 1 } } };
+        const gtx = (F) => ({ geraet: "GTX", host: gHost, port: HEIM.geraete.GTX, ...tuerAusGedaechtnis(F[gHost].akt, J, "GTX") });
+        const g1 = heimWahl([radeonVoll, omen1, gtx(fremdFrisch)], {}, "neu9", "x", J);
+        const g2 = heimWahl([radeonVoll, omen1, gtx(fremdStumm)], {}, "neu9", "x", J);
+        const tG = g1.wahl && WT.heimTausch(g1.wahl);
+        const zG = WB.zielDesWegs(WB.heimZiel([], {}, { geraet: "GTX", port: 4490 }, "MiguellD"), "/tausch");
+        if (tueren.length !== 2 || !g1.wahl || g1.wahl.geraet !== "GTX" || heimNerv(g1) || !tG || tG.geraet !== "GTX" || tG.port !== 4490 || zG.host !== gHost || zG.port !== 4490 || WT.platzEndeTueren(g1.wahl).length !== 1) f.push(`GTX in der Wahl: Türen ${tueren.join("/")} (Soll 2), Wahl ${g1.wahl && g1.wahl.geraet} (Soll GTX, ${heimLastText(g1.lasten)}), Tausch ${tG && `${tG.geraet} :${tG.port}`}, Weg ${zG.host} :${zG.port}, Nerv ${heimNerv(g1)}`); // prettier-ignore
+        if (!g2.wahl || g2.wahl.geraet !== "OMEN" || !/GTX/.test(String((g2.lasten.find((k) => k.geraet === "GTX") || {}).fehler))) f.push(`Mutante GTX stumm: die Wahl nennt ${g2.wahl && g2.wahl.geraet} (Soll OMEN, ${heimLastText(g2.lasten)})`); // prettier-ignore
+        // die Absage am stummen Heim nennt die andere Tür; beide stumm → keine, beim Grund; der Ort „GTX :4490“ wählt die GTX
+        const d1 = tuerDaneben(gHost, fremdStumm, J), d2 = tuerDaneben("OMEN", fremdStumm, J), d3 = tuerDaneben("omen", fremdFrisch, J); // prettier-ignore
+        const vo = tuerVomOrt({ ort: "am Turm, GTX :4490" }, [], null);
+        if (d1.geraet !== "OMEN" || !/die andere Tür: OMEN :4851 .*--geraet OMEN/.test(d1.text) || d2.geraet !== null || !/keine andere Tür lebt \(Gedächtnis der Tür GTX ist \d+ s alt/.test(d2.text) || d3.geraet !== "GTX" || !vo || vo.geraet !== "GTX") f.push(`die andere Tür: GTX stumm → ${d1.text} · OMEN stumm, GTX alt → ${d2.text} · OMEN stumm, GTX frisch → ${d3.text} · Ort „GTX :4490“ → ${vo && vo.geraet}`); // prettier-ignore
     }
     const w1 = heimWahlB([radeon, omen], {}, "tuer1", "AnazhRealm-nerv", J);
     if (!w1.wahl || w1.wahl.geraet !== "OMEN" || w1.lasten[0].last !== 6 || w1.schloss.length) f.push(`Heim: 4 Macher + Reihe 2 an der Radeon, OMEN leer → ${w1.wahl && w1.wahl.geraet} (Last ${w1.lasten.map((k) => k.last).join("/")})`); // prettier-ignore
@@ -3788,7 +3828,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
+module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
