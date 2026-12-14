@@ -3268,15 +3268,31 @@ function zeileIn(rel, muster) {
     }
     return String(rel).replace(/\\/g, "/") + ":" + n;
 }
-// EINE Station an die Kette: nach dem ersten HALT nimmt die Kette keine mehr (sie bleiben offen); ein HALT ohne Datei:Zeile reißt den
-// Nerv `integriereHaltOhneOrt` — die Kette nennt dann sich selbst als Täter, statt einen Grund ohne Adresse zu drucken
+// EINE Station an die Kette: ALLE Stationen werden erfasst, auch hinter einem HALT (platz5 A134: ein Ruf nennt alle Halte eines Kopfs,
+// Läufe bis zur vollen Liste 5 → 1) — `R.haelt` ist der erste, `R.halte` alle; eine Station steht einmal (die erste Antwort gilt). Ein
+// HALT ohne Datei:Zeile reißt den Nerv `integriereHaltOhneOrt` — die Kette nennt dann sich selbst als Täter, statt einen Grund ohne Adresse zu drucken
 function integriereWeiter(R, name, traegt, zahl, grund) {
-    if (R.haelt) return R;
+    if (R.stationen.some((s) => s.name === name)) return R;
     const ohneOrt = !traegt && !ORT_WORT.test(String(grund || ""));
     R.stationen.push({ name, traegt: !!traegt, zahl: traegt ? String(zahl || "") : "", grund: traegt ? "" : String(grund || "ohne Grund") });
-    if (!traegt) R.haelt = name;
+    if (!traegt) (R.halte = R.halte || []).push(name), (R.haelt = R.haelt || name);
     if (ohneOrt) R.nerv = "NERV integriereHaltOhneOrt: " + R.g + " hält an " + name + " ohne Datei:Zeile („" + String(grund || "").slice(0, 80) + "“) · Schwelle 1 Adresse je HALT · Täter scripts/lib/entwurf-saug.cjs integriereWeiter"; // prettier-ignore
     return R;
+}
+// eine Station, deren Eingang eine haltende Station ist, hält mit DEREN Ort (die Liste nennt die Folge, der Griff hebt die Ursache)
+function integriereFolgt(R, name, aus) {
+    const s = R.stationen.find((x) => x.name === aus) || {};
+    const orte = String(s.grund || "").match(new RegExp(ORT_WORT.source, "g")) || [];
+    return integriereWeiter(R, name, false, "", "folgt aus " + aus + " (ihr Eingang hält) — " + (orte[orte.length - 1] || "scripts/lib/entwurf-saug.cjs:1"));
+}
+// DER EINGANG DER STATION WELT (platz5 A134; Funde 73b2ecac68, 597dd872db): WELT urteilt das Paar neben bild.jpg in der Maske des Fotos
+// aus der Pose der Bühne — fehlt maske.png oder buehne.json, kann kein Lauf sie heben; sie hält schon in der festen Kette, mit Ort und
+// dem einen Griff `entwurf bild <g>` (schrieb er sie nicht, hielt ENTWURF_RAHMEN an der Stelle unten), statt still „offen“ zu stehen
+function integriereWeltEingang(g) {
+    const ord = "artifacts/entwurf/" + g;
+    const fehlt = ["bild.jpg", "maske.png", "buehne.json"].filter((f) => !fs.existsSync(path.join(WURZEL, ord, f)));
+    if (!fehlt.length) return "";
+    return ord + " trägt kein " + fehlt.join(", kein ") + " — die Welt urteilt ohne Maske und Pose des Fotos nichts; der Griff `werkbank entwurf bild " + g + "` zeichnet sie, schrieb er sie nicht, hielt " + zeileIn("scripts/lib/werkbank-werk-baum.cjs", /ZWEI KAMERAS: \$\{nerv\}/) + " (zwei Kameras) oder sein Zeitablauf"; // prettier-ignore
 }
 // (platz3, A128) DER ORT AUS DER LÄNGE — eine Funktion, kein Wurf: wie weit vor dem Auge ein Werk der Länge L steht, damit es `fuellt`
 // der Bildhöhe füllt: D = L / (2 · tan(fov/2) · fuellt) vom Auge (Höhe h über dem Fuß), am Boden ab = √(D² − h²) in den Grenzen des
@@ -3481,8 +3497,11 @@ function integriereFest(g, o = {}) {
     const R = { g, rezept: "entwurf_" + g, stationen: [], haelt: null, nerv: H.nerv || "", kern: H.kern, studio: H.studio, heim: { art: H.art, wert: H.wert, abstand: H.abstand, grund: H.grund, ort: H.ort, wie: H.wie }, buehne: null, geschrieben: [] }; // prettier-ignore
     // ohne Heim rechnet die Kette keinen Beweis im leeren Wirt (≈ 3,5 s je Entwurf): die Haltestelle ist die Rechnung selbst, mit dem
     // Rang, der sie hielt; den Beweis des Blocks fährt `entwurf einbau <g> --trocken`
+    const weltEingang = integriereWeltEingang(g);
+    if (weltEingang) R.weltEingang = weltEingang;
     if (!H.kern) {
         integriereWeiter(R, "EINBAU", false, "", H.grund + " — " + H.ort);
+        if (weltEingang) integriereWeiter(R, "WELT", false, "", weltEingang);
         R.ms = Date.now() - t0;
         return R;
     }
@@ -3520,6 +3539,7 @@ function integriereFest(g, o = {}) {
     const fA = (r.fehler || []).find((f) => /^Art:/.test(f));
     const artDa = !!artZ && !/:1$/.test(artZ) && !fA;
     integriereWeiter(R, "REZEPT", artDa, R.rezept + " ← ENTWURF." + g + " { ns " + r.ns + ", buehne " + R.buehne + " } an " + artZ + " · Leser " + zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/), (fA || "Art: der Kern nennt ENTWURF." + g + " nicht") + " — " + zeileIn(artKern || ord + "/bindung.json", /^\s*ENTWURF\s*:\s*\{/)); // prettier-ignore
+    if (weltEingang) integriereWeiter(R, "WELT", false, "", weltEingang);
     R.ms = Date.now() - t0;
     return R;
 }
@@ -3533,7 +3553,7 @@ function integriereMass(I = INTEGRIERE, deckung = ENTWURF_DECKUNG_MIN) {
 function integriereSchluessel(R, fest = false) {
     const h = require("crypto").createHash("sha1");
     // `fest`: der Schlüssel der drei festen Stationen trägt dazu die Bindung, das Rezept (die Heim-Rechnung liest es), die Bühne am Ort des Studios und den Sauger selbst
-    const mehr = fest ? ["artifacts/entwurf/" + R.g + "/bindung.json", "artifacts/entwurf/" + R.g + "/rezept.md", R.studio ? R.studio + "/entwurf-" + R.g + ".js" : null, "scripts/lib/entwurf-saug.cjs"] : []; // prettier-ignore
+    const mehr = fest ? ["artifacts/entwurf/" + R.g + "/bindung.json", "artifacts/entwurf/" + R.g + "/rezept.md", "artifacts/entwurf/" + R.g + "/maske.png", "artifacts/entwurf/" + R.g + "/buehne.json", R.studio ? R.studio + "/entwurf-" + R.g + ".js" : null, "scripts/lib/entwurf-saug.cjs"] : []; // prettier-ignore
     // DER SCHLÜSSEL EINES LAUFS (nicht `fest`) trägt, was dem ENTWURF gehört: Seite, Bühne und SEIN Namensraum im Kern (namensraumAus), als
     // Text ohne Zeilenende des Geräts — er passt an jedem Gerät der Linie und kippt nicht, wenn ein anderer den Kern an anderer Stelle ändert
     const eigen = (rel) => {
@@ -3580,15 +3600,16 @@ function integriereFestGemerkt(g, fach) {
     return R;
 }
 function integriereErinnert(R, m) {
-    if (R.haelt) return R;
+    // (platz5 A134) auch hinter einem Halt der festen Kette: der Lauf trägt die lebenden Stationen bei, die noch fehlen
     // das Gedächtnis des Geräts (der letzte Lauf hier) oder das gelandete Buch der Entwürfe — wer den Schlüssel trägt, gilt
     const k = integriereSchluessel(R), buch = buchLesen(R.g).lauf; // prettier-ignore
     const hier = m && m.schluessel === k && Array.isArray(m.stationen);
     // (A128) ohne Lauf für diesen Schlüssel hält die Kette an der ersten LEBENDEN Station, mit Ort — „trägt bis REZEPT, dahinter offen“
     // (motorrad) war ein Halt ohne Datei:Zeile; der Halt an STUDIO bleibt ein Halt des Laufs, `--alle --live` fährt ihn (integriereLiveWahl)
     if (!hier && !(buch && buch.schluessel === k && Array.isArray(buch.stationen))) {
-        const S = INTEGRIERE.stationen, n = R.stationen.length; // prettier-ignore
-        if (n && n < S.length) integriereWeiter(R, S[n], false, "", "kein Lauf an einer Tür trägt den Schlüssel " + k + (buch ? " (das Buch trägt " + buch.schluessel + " vom " + String(buch.zeit || "").slice(0, 10) + ")" : "") + " — der Griff `werkbank entwurf integriere " + R.g + "` fährt die lebenden Stationen — " + zeileIn(buchOrt(R.g), /"lauf": \{/)); // prettier-ignore
+        const S = INTEGRIERE.stationen, n = S.findIndex((name) => !R.stationen.some((s) => s.name === name)); // prettier-ignore
+        const festTraegt = S.slice(0, 3).every((name) => (R.stationen.find((s) => s.name === name) || {}).traegt);
+        if (n > 0 && festTraegt) integriereWeiter(R, S[n], false, "", "kein Lauf an einer Tür trägt den Schlüssel " + k + (buch ? " (das Buch trägt " + buch.schluessel + " vom " + String(buch.zeit || "").slice(0, 10) + ")" : "") + " — der Griff `werkbank entwurf integriere " + R.g + "` fährt die lebenden Stationen — " + zeileIn(buchOrt(R.g), /"lauf": \{/)); // prettier-ignore
         return R;
     }
     if (!hier) m = buch;
@@ -3599,7 +3620,8 @@ function integriereErinnert(R, m) {
 function integriereBericht(R, kopf = "") {
     const S = INTEGRIERE.stationen;
     const n = R.stationen.filter((s) => s.traegt).length;
-    const z = ["INTEGRIERE " + R.g + (kopf ? " · " + kopf : "") + " · " + n + " von " + S.length + " Stationen tragen" + (R.haelt ? " · HÄLT an " + R.haelt : n === S.length ? " · DURCH bis zum Bild der Welt" : " · dahinter offen") + (R.ms != null ? " · " + (R.ms / 1000).toFixed(1) + " s" : "")]; // prettier-ignore
+    const H = R.halte || [];
+    const z = ["INTEGRIERE " + R.g + (kopf ? " · " + kopf : "") + " · " + n + " von " + S.length + " Stationen tragen" + (H.length ? " · " + H.length + " HALT" + (H.length === 1 ? "" : "E") + " in einem Ruf: " + H.join(", ") : n === S.length ? " · DURCH bis zum Bild der Welt" : " · dahinter offen") + (R.ms != null ? " · " + (R.ms / 1000).toFixed(1) + " s" : "")]; // prettier-ignore
     S.forEach((name, i) => {
         const s = R.stationen.find((x) => x.name === name);
         z.push("  " + (i + 1) + " " + name.padEnd(8) + (s ? (s.traegt ? "TRÄGT  " + s.zahl : "HÄLT   " + s.grund) : "offen"));
@@ -3607,13 +3629,19 @@ function integriereBericht(R, kopf = "") {
     if (R.nerv) z.push(R.nerv);
     return z.join("\n");
 }
+// (platz5 A134) die Fehl-Zeile des Griffs: ALLE Halte des Kopfs, je Halt Station und Grund mit Ort und Griff
+function integriereHalteZeile(R) {
+    const H = R.stationen.filter((s) => !s.traegt);
+    return H.length ? H.length + " HALT" + (H.length === 1 ? "" : "E") + " · " + R.g + ":\n" + H.map((s, i) => "  (" + (i + 1) + ") " + s.name + " — " + s.grund).join("\n") + "\n❌ INTEGRIERE " + R.g + " HÄLT an " + H.map((s) => s.name).join(", ") + " — " + H.length + " in einem Ruf, je Halt Ort und Griff oben" : ""; // prettier-ignore
+}
 // die Tafel: je Entwurf EINE Zeile (wie weit, wo er hält, warum), darunter die Haltestellen beim Namen gezählt
 function integriereTafel(Rs, ms) {
     const S = INTEGRIERE.stationen;
     const zeile = (R) => {
         const n = R.stationen.filter((s) => s.traegt).length;
         const h = R.stationen.find((s) => !s.traegt);
-        return R.g.padEnd(22) + " " + S.map((name, i) => (i < n ? "#" : R.haelt === name ? "X" : ".")).join("") + " " + n + " von " + S.length + (h ? " · hält an " + h.name + ": " + h.grund : n === S.length ? " · durch bis zum Bild der Welt" : " · trägt bis " + S[n - 1] + ", dahinter offen"); // prettier-ignore
+        const mehr = (R.halte || []).slice(1);
+        return R.g.padEnd(22) + " " + S.map((name) => { const s = R.stationen.find((x) => x.name === name); return !s ? "." : s.traegt ? "#" : "X"; }).join("") + " " + n + " von " + S.length + (h ? " · hält an " + h.name + ": " + h.grund + (mehr.length ? " · DAZU an " + mehr.join(", ") : "") : n === S.length ? " · durch bis zum Bild der Welt" : " · trägt bis " + S[n - 1] + ", dahinter offen"); // prettier-ignore
     };
     const bis = (name) => Rs.filter((R) => (R.stationen.find((s) => s.name === name) || {}).traegt).length;
     const halte = S.map((name) => [name, Rs.filter((R) => R.haelt === name).length]).filter((x) => x[1]);
@@ -3628,8 +3656,12 @@ function integriereLiveWahl(Rs, ohne = []) {
     for (const R of Rs) {
         if (ohne.includes(R.g)) bleibt.push({ g: R.g, grund: "ausgenommen (--ohne)" });
         // ein Halt an einer LEBENDEN Station (STUDIO · GESETZT · WELT) ist der Stand des letzten Laufs: nur ein neuer Lauf hebt ihn
-        else if (R.haelt && !R.nurTrocken && /^(EINBAU|BÜHNE|REZEPT)$/.test(R.haelt)) bleibt.push({ g: R.g, grund: "hält an " + R.haelt });
-        else faehrt.push(R.g);
+        else {
+            // ein Halt der festen Kette (oder der fehlende Eingang der WELT: Maske, Pose) hebt kein Lauf an der Tür — alle stehen beim Namen
+            const fest = (R.halte || []).filter((h) => /^(EINBAU|REZEPT)$/.test(h) || (h === "BÜHNE" && !R.nurTrocken) || (h === "WELT" && R.weltEingang));
+            if (fest.length) bleibt.push({ g: R.g, grund: "hält an " + fest.join(", ") });
+            else faehrt.push(R.g);
+        }
     }
     return { faehrt, bleibt };
 }
@@ -4021,18 +4053,24 @@ function selbsttest() {
     pruef("Werk im Ton des Grunds: Saum und schwacher Lauf werden EINE Fläche (Rumpf 160 + Lauf 16), der Fleck ohne Kern am Punkt bleibt draußen", !!wS.feld && wS.feld.n >= 176 && wS.feld.n <= 180 && wSi === 2 && wS.feld.x0 === 12, [wS.feld && wS.feld.n, wSi, wS.schwelle, wS.feld && wS.feld.x0].join()); // prettier-ignore
     pruef("Leib und Stunde: der Spieler wirft auf den Fleck vor ihm nur mit der Sonne im Rücken und nur so weit, wie sein Schatten reicht; die Stunde folgt der Sonne des Fotos, ohne Sonne der Mittag", leib.join() === "true,false,false" && stH.join() === "8,12,12", leib.join() + " · " + stH.join()); // prettier-ignore
     pruef("Pixel: das Feld am Punkt füllt 53 % der Bildhöhe und deckt seinen Umriss ganz; fern vom Punkt, ohne Änderung und im ganz geänderten Bild trägt nichts; der Punkt geradeaus liegt mittig, hinter der Kamera fehlt er; das Fernglas 25° begrenzt die Nähe", wA.fuellt === 0.533 && wA.feld.n === 96 && nF.iou === 1 && nF.dE < 1 && !wB.feld && !wC.feld && wC.gueltig && !wD.gueltig && Math.abs(pM.x - 0.5) < 1e-9 && Math.abs(pM.y - 0.5) < 1e-9 && pO.y < 0.4 && integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 1.6, -5]) === null && integriereTele(0.27, 1.9, 75) === 25 && integriereTele(20, 44, 60) === 59.2 && integriereTele(0, 5, 60) === 60, [wA.fuellt, wA.feld && wA.feld.n, nF && nF.iou, nF && nF.dE, wB.grund.slice(0, 24), wC.grund.slice(0, 12), wD.grund.slice(0, 14), integriereTele(0.27, 1.9, 75), integriereTele(20, 44, 60)].join()); // prettier-ignore
-    // (A119) die Kette: sechs tragen → durch, still · die dritte hält → drei offen, keine Station dahinter zählt · ein HALT ohne Datei:Zeile feuert
-    const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, name !== halt, "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
-    const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"); // prettier-ignore
-    pruef("Integriere: sechs Stationen tragen still, HALT an REZEPT lässt drei offen, HALT ohne Datei:Zeile feuert den Nerv", !I0.haelt && !I0.nerv && /DURCH/.test(integriereBericht(I0)) && I1.stationen.length === 3 && !I1.nerv && (integriereBericht(I1).match(/offen$/gm) || []).length === 3 && /integriereHaltOhneOrt/.test(I2.nerv) && /X\.\s4 von 6 · hält an GESETZT/.test(integriereTafel([I2])), [I0.haelt, I1.stationen.length, I1.nerv || "still", I2.nerv ? "feuert" : "still"].join()); // prettier-ignore
-    const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", nurTrocken: true }, { g: "c", haelt: "EINBAU" }, { g: "d", haelt: null }, { g: "e", haelt: "STUDIO" }], ["d"]); // prettier-ignore
-    pruef("Integriere live: es fährt, wer bis REZEPT steht (auch mit dem Halt des letzten Laufs an STUDIO); ein fester HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b,e" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne)", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
+    // (A119 → platz5 A134) die Kette: sechs tragen → durch, still · REZEPT hält → alle sechs erfasst, die drei dahinter tragen weiter · zwei Halte
+    // (REZEPT, WELT) stehen BEIDE in einem Ruf, der zweite mit Ort · eine Station steht einmal · ein HALT ohne Datei:Zeile feuert
+    const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, ![].concat(halt).includes(name), "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
+    const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"), I3 = kette(["REZEPT", "WELT"], "maske.png fehlt — werk-baum.cjs:875"); // prettier-ignore
+    integriereWeiter(I3, "WELT", true, "doppelt", "");
+    const T3 = integriereTafel([I3]), Z3 = integriereHalteZeile(I3); // prettier-ignore
+    pruef("Integriere: sechs Stationen tragen still, HALT an REZEPT erfasst alle sechs, zwei Halte stehen in EINEM Ruf, HALT ohne Datei:Zeile feuert den Nerv", !I0.haelt && !I0.nerv && /DURCH/.test(integriereBericht(I0)) && !integriereHalteZeile(I0) && I1.stationen.length === 6 && !I1.nerv && !/offen$/m.test(integriereBericht(I1)) && I3.halte.join() === "REZEPT,WELT" && I3.haelt === "REZEPT" && I3.stationen.length === 6 && /##X##X 4 von 6 · hält an REZEPT: .* · DAZU an WELT/.test(T3) && /^2 HALTE · probe:\n {2}\(1\) REZEPT — .*\n {2}\(2\) WELT — maske\.png fehlt — werk-baum\.cjs:875\n❌ INTEGRIERE probe HÄLT an REZEPT, WELT — 2 in einem Ruf/.test(Z3) && /integriereHaltOhneOrt/.test(I2.nerv) && /####X# 5 von 6 · hält an GESETZT/.test(integriereTafel([I2])), [I0.haelt, I1.stationen.length, I1.nerv || "still", I2.nerv ? "feuert" : "still", T3.split(" · ")[0], Z3].join(" | ")); // prettier-ignore
+    const Rf = { g: "probe", stationen: [], haelt: null, nerv: "" };
+    integriereFolgt(integriereWeiter(Rf, "BÜHNE", false, "", "Bühne fehlt — a/b.js:3 · dann c/d.html:9"), "STUDIO", "BÜHNE");
+    pruef("Integriere: eine Station mit haltendem Eingang hält mit dessen Ort (folgt aus), ohne den Nerv", Rf.halte.join() === "BÜHNE,STUDIO" && /folgt aus BÜHNE .* — c\/d\.html:9$/.test(Rf.stationen[1].grund) && !Rf.nerv, Rf.stationen.map((s) => s.grund).join(" | ")); // prettier-ignore
+    const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", halte: ["BÜHNE"], nurTrocken: true }, { g: "c", haelt: "EINBAU", halte: ["EINBAU", "WELT"] }, { g: "d", haelt: null }, { g: "e", haelt: "STUDIO", halte: ["STUDIO"] }, { g: "f", haelt: "WELT", halte: ["WELT"], weltEingang: "kein maske.png" }], ["d"]); // prettier-ignore
+    pruef("Integriere live: es fährt, wer bis REZEPT steht (auch mit dem Halt des letzten Laufs an STUDIO); ein fester HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b,e" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne),f:hält an WELT", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

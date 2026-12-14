@@ -102,6 +102,8 @@ function landeSelbsttest() {
         const lf = (je, kopf, mut = null) => landungFehlt(je, buch, kopf, J, mut);
         const kern = lf([{ d: "stamm/c.js", blob: b3, art: "heiss" }], "werkbank: x");
         if (!(kern.fehlt.length === 2 && /^zur Landung fehlt \(2\): stamm\/c\.js /.test(landungFehltZeile(kern)) && kern.fehlt.some((z) => /^stamm\/c\.js nie getauscht — `werkbank probe stamm\/c\.js -- bild/.test(z)))) f.push(`landungFehlt (Kern-Datei ohne Welt-Beleg): ${landungFehltZeile(kern)}`); // prettier-ignore
+        // JE LÜCKE IHRE REGEL (platz5 A134): jede Zeile von `fehlt` trägt Datei:Zeile der Regel, die sie schrieb — `lande` nennt alle Halte mit Ort in einem Ruf
+        if (!(kern.fehlt.orte && kern.fehlt.orte.length === kern.fehlt.length && kern.fehlt.orte.every((o) => /^werkbank-lande-abnahme\.cjs:\d+$/.test(o)))) f.push(`landungFehlt: die Lücken tragen keinen Ort ihrer Regel (${JSON.stringify(kern.fehlt.orte)})`); // prettier-ignore
         const studio = lf([{ d: "worlds/x/a.js", blob: b1, art: "werk" }], "studio x: y");
         if (!studio.fehlt.some((z) => /^worlds\/x\/a\.js \(a1000000\): nie getauscht — Speichern im Studio/.test(z))) f.push(`landungFehlt (Studio-Datei ungespeichert): ${JSON.stringify(studio.fehlt)}`); // prettier-ignore
         const ohneW = lf([{ d: "src/x.js", blob: b1, art: "werk" }, { d: "stamm/c.js", blob: b3, art: "heiss" }], "werkbank: x · ohne Welt: Apparat der Werkbank");
@@ -304,6 +306,8 @@ function landeSelbsttest() {
                 // LANGSAM IST NICHT TOT (A27): GRÜN mit Bild lebt · ROT aus Last nach 108 s mit Bild lebt, die Zeit steht als Zahl · ein Fehler oder kein Bild ist tot
                 const Lz = (o) => studioZugZeile({ ...zug, ...o }, 4473, { [G]: b1 }, {});
                 if (!Lz({}).lebt || !Lz({ urteil: "ROT", zugMs: 108000, fehler: [] }).lebt || Lz({ urteil: "ROT", zugMs: 108000 }).zugMs !== 108000 || Lz({ fehler: ["eval brach"] }).lebt || Lz({ bild: null }).lebt) f.push("der Studio-Zug lebt nach dem Urteil statt nach Bild und Fehler — ein langsamer Zug mit Bild hiess tot (C56)"); // prettier-ignore
+                // DER TOTE ZUG NENNT SEINEN GRUND (platz5 A134): der Halt der Bild-Wand trägt den ersten Fehler des Halters, nie nur „lebte NICHT“
+                if (!/nicht aus maske\.png/.test(Lz({ fehler: ["ENTWURF felswand: der Umriss der Referenz kam aus ?, nicht aus maske.png (keine Datei)"] }).tot || "") || "tot" in Lz({})) f.push("der tote Studio-Zug verschweigt seinen Grund (buendel C14: FEHLER ENTWURF ohne maske.png hiess nur „lebte NICHT“)"); // prettier-ignore
                 fs.mkdirSync(path.join(gast, "artifacts", "werkbank"), { recursive: true });
                 if (studioGastIst(gast)) f.push("ein Baum ohne Gast-Blatt gilt als Gast-Baum — sein Halter bucht nie bei sich");
                 fs.writeFileSync(path.join(gast, "artifacts", "werkbank", STUDIO_GAST.manifest), JSON.stringify([G]));

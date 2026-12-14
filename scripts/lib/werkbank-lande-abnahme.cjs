@@ -391,7 +391,9 @@ function studioZugZeile(o, tuer, code, patch) {
     if (!code || !Object.keys(code).length) return null;
     // LANGSAM IST NICHT TOT (A27; C56: ein Zug von 108 s MIT Bild hieß „lebte NICHT“): tot ist ein Zug ohne Bild oder mit Fehler, ein
     // ROT aus Last oder Maß bleibt eine Zahl im Bericht. Kubernetes Probes 2024: liveness ≠ startup, Startfenster 30 × 10 s = 300 s
-    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: !!o.bild && !(o.fehler || []).length, urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
+    // (platz5 A134, Halte-Liste) ein toter Zug trägt seinen Grund (`tot`): die Wand nennt ihn, statt „lebte NICHT“ ohne Täter
+    const lebt = !!o.bild && !(o.fehler || []).length;
+    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt, ...(lebt ? {} : { tot: String((o.fehler || [])[0] || "kein Bild").slice(0, 240) }), urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
 }
 // (rein) DER BELEG NENNT, WAS DAS STUDIO LUD (platz5 A134, Fund ad066c181c: der Mesh-Kopf und sukzession fielen an der Wand der Ankunft —
 // phyto-core.js und phyto-wald.js liegen an der Wurzel, der Beleg las nur stamm/ · worlds/ · artifacts/entwurf/, kein Kopf mit
@@ -413,7 +415,7 @@ function raumZugBuchung(z, buch, geraet, mutante = null) {
     if (mutante === "nur-dort" || !z || z.art !== "studio" || !z.wann || !z.studioCode || typeof z.studioCode !== "object") return null;
     const code = Object.entries(z.studioCode).filter(([d, b]) => BELEG_PFAD.test(d) && /^[0-9a-f]{40}$/.test(String(b)));
     if (!code.length || buch.some((x) => x.art === "studio" && x.wann === z.wann && x.tuer === z.tuer && x.studio === z.studio)) return null;
-    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, urteil: z.urteil || null, zugMs: Number.isFinite(z.zugMs) ? z.zugMs : null, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
+    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, ...(z.lebt !== true && z.tot ? { tot: String(z.tot).slice(0, 240) } : {}), urteil: z.urteil || null, zugMs: Number.isFinite(z.zugMs) ? z.zugMs : null, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
 }
 // der Rufer bucht den fernen Zug im Buch seines Baums → die Zeile der Antwort an den Macher oder ""
 function raumZugBuchen(z, geraet) {
@@ -494,7 +496,11 @@ const landeRotZuerst = (text) => {
 };
 function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     const k = (b) => String(b || "").slice(0, 8);
-    const aus = [];
+    // (platz5 A134, Halte-Liste) jede Lücke trägt die Zeile ihrer Regel (`aus.orte`, nicht aufzählbar: die Texte bleiben, wie sie waren) —
+    // die Landung nennt je Halt Regel mit Datei:Zeile, was fehlt, den Griff
+    const roh = [];
+    const orte = [];
+    const aus = { push: (s) => (orte.push(ortRufer(1)), roh.push(s)) };
     // `studio.nur`: Dateien, deren EINZIGER Leser das Studio ist (Entwurf, worlds/ ohne Leser der Welt) — nur die erste Schleife fragt sie
     const nur = (studio && studio.nur) || [];
     if (studio && !studio.ohne)
@@ -505,7 +511,7 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             const l = dieser[0];
             if (!l) aus.push(`${x.d} (${k(x.blob)}): ${traeger.length ? `${traeger.length} Tausch/Züge, keiner trug diesen Blob` : "nie getauscht"} — Speichern im Studio (\`studio <name> sieh\`)${nur.includes(x) ? "" : " oder `tausch` aus diesem Baum"}, oder „ohne Studio: <Grund>“ im Betreff`); // prettier-ignore
             // ein Eintrag ohne Urteil (gebucht vor werk20, `lebt` fehlt) staut niemanden (Koordinator 14:05: „lande ohne Zug und ohne Stau“)
-            else if (l.lebt === false) aus.push(`${x.d} (${k(x.blob)}): nach dem letzten Tausch dieses Blobs (${l.art}, vor ${Math.round((jetzt - l.um) / 60000)} min) lebte das Bild NICHT — heilen, dann neu speichern/tauschen`); // prettier-ignore
+            else if (l.lebt === false) aus.push(`${x.d} (${k(x.blob)}): nach dem letzten Tausch dieses Blobs (${l.art}, vor ${Math.round((jetzt - l.um) / 60000)} min) lebte das Bild NICHT${l.tot ? ` (${l.tot})` : ""} — heilen, dann neu speichern/tauschen${!l.tot && l.studio ? ` (den Fehler des Halters nennt \`werkbank studio ${l.studio} sieh\`)` : ""}`); // prettier-ignore
         }
     // (platz1 A134) die Karte nach dem letzten Tausch (`schritt A --blatt`) hält nicht mehr: das Paar des Laufs tragen die Griffe selbst
     for (const x of dateien) {
@@ -575,7 +581,13 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         const ab = Math.min(...gleich.map((z) => z.um));
         aus.push(`kein Bild nach dem Tausch von ${x.d} (${k(x.blob)}, getauscht vor ${Math.round((jetzt - ab) / 60000)} min) — ${griff}`);
     }
-    return aus;
+    Object.defineProperty(roh, "orte", { value: orte });
+    return roh;
+}
+// (rein) „<datei>.cjs:<zeile>“ des Rufers `stufe` Rahmen über dem Aufrufer, oder "" — die Zeile einer Regel ohne Handpflege
+function ortRufer(stufe = 0) {
+    const m = /([\w.-]+\.c?js):(\d+)/.exec(String(new Error().stack || "").split("\n")[stufe + 2] || "");
+    return m ? `${m[1]}:${m[2]}` : "";
 }
 // WAS DIE LANDUNG VERLANGEN WIRD, STEHT VOR IHR (werkzeug2, A68; Schlange 12.12.: drei von vier Läufen endeten STUFE, weil die Wand des
 // Bilds erst in `lande` sprach). EINE Rechnung für beide Leser: `lande` hält an ihr, der Fuß jeder Antwort ab E druckt sie vorn.
@@ -714,5 +726,5 @@ const tauschOhneZiel = (b) => !TAUSCH_ZIEL.some((k) => b && b[k]);
 // quer → das Wort des Zugs wie werkbank-tausch-aus.cjs `last` (datei + mit + texte + aus)
 const probeZugWort = (quer, text, baum) => { const qd = quer.map((q) => q.d); return { datei: qd[0], ...(qd.length > 1 ? { mit: qd.slice(1) } : {}), texte: Object.fromEntries(qd.map((d) => [d, text(d)])), aus: { baum } }; }; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { ortRufer, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -553,7 +553,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Werk des Rezepts in die Sicht des Entwurfs neben bild.jpg und rechnet UMRISS und ΔE00 (scripts/lib/referenz-bogen.cjs); die Station
         // liest ihre Zeile REFERENZ. Band: der Umriss deckt ≥ 50 % der Maske (Everingham et al. 2010, IoU > 0,5), ΔE00 steht daneben
         let kisteWerk = 0, dEStudio = null; // prettier-ignore
-        if (!R.haelt && !trocken) {
+        // ALLE HALTE IN EINEM RUF (platz5 A134): jede lebende Station fährt, sobald IHR Eingang steht, nicht erst, wenn keine davor hielt —
+        // hält ihr Eingang, hält sie mit dessen Ort (`integriereFolgt`); Läufe bis zur vollen Liste eines Kopfs 5 → 1
+        const traegt = (n) => !!(R.stationen.find((s) => s.name === n) || {}).traegt;
+        if (!trocken && !R.buehne) S.integriereFolgt(R, "STUDIO", "BÜHNE");
+        else if (!trocken && R.weltEingang) S.integriereFolgt(R, "STUDIO", "WELT"); // der Halter liest den Umriss aus maske.png (werkbank-studio-halter.cjs:931)
+        else if (!trocken) {
             const ts = Date.now(), fach = ablage(`integriere-${g}`), studio = path.basename(path.dirname(String(R.buehne || ""))); // prettier-ignore
             fs.mkdirSync(fach, { recursive: true });
             const k = await hand(["studio", studio, "reihe", "--tuer", String(opt("--tuer", 4471)), "--neben", `artifacts/entwurf/${g}/bild.jpg`]);
@@ -596,7 +601,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             for (const v of (N && N.werke) || []) (G[v.saat + " bei Nähe " + v.naehe + " px"] = G[v.saat + " bei Nähe " + v.naehe + " px"] || []).push(v.sig);
             return Object.keys(G).map((s) => `Saat ${s} → Gestalt ${[...new Set(G[s])].join(" ≠ ")} (${G[s].length}×)`).join(" · "); // prettier-ignore
         };
-        if (!R.haelt && !trocken) {
+        const festHaelt = ["EINBAU", "BÜHNE", "REZEPT"].find((n) => !traegt(n));
+        if (!trocken && festHaelt) S.integriereFolgt(R, "GESETZT", festHaelt);
+        else if (!trocken) {
             const ts = Date.now();
             const rezLesen = () => lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
             let rez = await rezLesen();
@@ -702,7 +709,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // `integriereWerkImBild`, solange die Maske des Fotos darunter bleibt — zerfall 21 %). Einmal ohne, einmal mit dem Werk (dieselbe Pose, dieselbe Stunde): das geänderte Feld
         // am Punkt des Werks liegt neben der Maske des Fotos — Umriss (IoU) und Farbe (ΔE00) wie im Studio. Band: Umriss ≥ 50 % (Everingham
         // 2010, IoU > 0,5); ΔE00 höchstens zwei eben merkliche Schritte über dem Studio (Mahy 1994: 1 JND ≈ 2,3) — die Welt steht wie das Studio
-        if (!R.haelt && !trocken) {
+        if (!trocken && !R.weltEingang && !traegt("GESETZT")) S.integriereFolgt(R, "WELT", "GESETZT");
+        else if (!trocken && !R.weltEingang) {
             const ts = Date.now();
             const N = W ? await lies(SICHT, "integriere-welt") : {};
             const w = letztes(N);
@@ -752,7 +760,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Griff sagt es mit dem Ort, statt über einen Lese-Weg zu räumen
         R.ms = Date.now() - t0;
         // trocken: die Kette endet nach REZEPT ohne Tür — das Gedächtnis eines lebenden Laufs bleibt stehen, keine Datei wird geschrieben
-        if (trocken) return (console.log(S.integriereBericht(R, "trocken · ohne Tür, ohne Datei")), R.haelt && (console.error(`HÄLT an ${R.haelt}: ${(R.stationen.find((s) => s.name === R.haelt) || {}).grund || ""}`), (process.exitCode = 2))); // prettier-ignore
+        if (trocken) return (console.log(S.integriereBericht(R, "trocken · ohne Tür, ohne Datei")), R.haelt && (console.error(S.integriereHalteZeile(R)), (process.exitCode = 2))); // prettier-ignore
         const akt = await rufe("/akt").catch(() => ({}));
         stand[g] = { schluessel: S.integriereSchluessel(R), saat, welt: akt.welt ? String(akt.welt).slice(0, 10) : null, zeit: new Date().toISOString(), s: Math.round(R.ms / 100) / 10, stationen: R.stationen.filter((s) => ["STUDIO", "GESETZT", "WELT"].includes(s.name)) }; // prettier-ignore
         fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
@@ -765,7 +773,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const anders = eigen.length ? String(require("child_process").spawnSync("git", ["status", "--porcelain", "--", ...eigen], { cwd: root, encoding: "utf8" }).stdout || "").split("\n").map((z) => z.slice(3).trim()).filter(Boolean) : []; // prettier-ignore
         if (anders.length && !R.geschrieben.length) console.log(`  BAUM ≠ KOPF an ${anders.join(", ")} — die Welt zeigt diesen Stand erst nach: tausch ${anders.join(" ")} --aus ${root.replace(/\\/g, "/")}`); // prettier-ignore
         for (const b of bilder) console.log(`BILD ${b.replace(/\\/g, "/")}`);
-        if (R.haelt) (console.error(`HÄLT an ${R.haelt}: ${(R.stationen.find((s) => s.name === R.haelt) || {}).grund || ""}`), (process.exitCode = 2)); // prettier-ignore
+        if (R.haelt) (console.error(S.integriereHalteZeile(R)), (process.exitCode = 2)); // prettier-ignore
         return;
     }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, jede Seite zeigt die Leinwand allein, jede three-Seite trägt den Rahmen (rahmenAbstand) vor ihrem ersten Skript, ein </script> in der Sicht hält an"); // prettier-ignore

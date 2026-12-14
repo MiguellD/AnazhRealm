@@ -2,7 +2,7 @@
 // werkbank-lande-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeBefehl · landeMain · studioHalterDesBaums
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, path, platzEnde, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
+let { ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
 
 async function landeBefehl() {
     const t0 = Date.now();
@@ -27,7 +27,17 @@ async function landeBefehl() {
         gemacht = null;
         return r.status === 0 ? " · dein Kopf liegt wieder im Index, derselbe Ruf `lande -m …` trägt ihn" : ` · dein Kopf blieb (reset: ${gitZeile(r)})`;
     };
-    const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)${zuruecklegen()}`), process.exit(1)); // prettier-ignore
+    // die Liste zuerst, die Grund-Zeile (absage.cjs GRUND_ZEILE) zuletzt: sie nennt den Rot-Grund und die Regeln der Halte oben
+    const rot = (z) => (console.error(`${halte.length ? `${halteZeile()}\n` : ""}❌ LANDE ROT · ${z === halteZeile() ? `${halte.length} Halt${halte.length === 1 ? "" : "e"} oben (${[...new Set(halte.map((h) => h.regel.replace(/ \(.*$/, "")))].map((r) => `${r} ×${halte.filter((h) => h.regel.startsWith(r)).length}`).join(", ")})` : `${z}${halte.length ? ` · dazu ${halte.length} Halt${halte.length === 1 ? "" : "e"} oben` : ""}`} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)${zuruecklegen()}`), process.exit(1)); // prettier-ignore
+    // ALLE HALTE EINES KOPFS IN EINEM RUF (platz5 A134; Schöpfer 14.12. „ein Werkzeug statt fünf Flicken“ — sukzession, mikroben, bewohner
+    // und gebirge liefen je bis zu fünfmal `lande`, jeder Lauf nannte den NÄCHSTEN Halt): jede Regel über dem Inhalt des Kopfs (Urteil,
+    // Halter, Rückbau, Betreff, Existenz, Prozess, Namen, Wand des Bilds) schreibt ihren Halt in die Liste und der Lauf geht weiter; rot
+    // endet er sofort nur, wo er nicht weiter KANN (kein Name, kein Index, keine Linie, ein Konflikt). Vor dem Schub — und in `--trocken` —
+    // steht die volle Liste: je Halt Regel mit Datei:Zeile, was fehlt, der Griff. Band: Shingo 1986 (Poka-Yoke, jeder Fehler an seiner
+    // Quelle), Nielsen 1994 H9 (die Meldung nennt das Problem und den Weg). Läufe bis zur vollen Liste eines Kopfs 5 → 1
+    const halte = [];
+    const halt = (regel, was, ort = ortRufer(1)) => halte.push({ regel, ort, was: String(was) });
+    const halteZeile = (H = halte) => `${H.length} HALT${H.length === 1 ? "" : "E"} zwischen Kopf und Linie:\n${H.map((h, i) => `  (${i + 1}) ${h.regel} [${h.ort || "?"}] — ${h.was}`).join("\n")}`; // prettier-ignore
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
     let eBlatt = null; // (tuer5) das Nutzwert-Blatt des Machers, wie die Tür es zur Landung nennt — es wird die Zeile NUTZWERT im Rumpf
@@ -120,7 +130,7 @@ async function landeBefehl() {
         const basisW = g("merge-base", "HEAD", "origin/welt").stdout.trim();
         const zug = (zugDateien = [...new Set([...g("diff", "--cached", "--name-only").stdout.split("\n"), ...(basisW ? g("diff", "--name-only", basisW, "HEAD").stdout.split("\n") : [])].map((d) => d.trim()).filter(Boolean))]); // prettier-ignore
         const nein = halterNein("lande", zug);
-        if (nein) rot(nein);
+        if (nein) halt("HALTER", nein);
     }
     // DAS URTEIL DES LAUFS (lauf1, scripts/lib/schritt.cjs `landeUrteil`; bis hier die Richtung, tuer7, mit der Halb-Wand, platz1 f62482d7:
     // ein Kopf mit allen Zeilen GLEICH außer Soll landete halb, ein BESSERER ohne fremden Blocker gar nicht) — aus der K-Tafel vorher ↔
@@ -143,13 +153,13 @@ async function landeBefehl() {
                 // ein Fall, ein Wort: derselbe Satz desselben Machers steht schon im Strom → kein zweites
                 if (![...W.wortLesen().worte.values()].some((w) => w.von === autor && w.text === text)) W.wortAnhaengen([{ w: W.wortNeu({ von: autor, geraet: W.geraetHier(), an: ["koordinator"], text }, Date.now()) }]); // prettier-ignore
             } catch {}
-            rot(`lande verweigert — NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“ · ${require("./schritt.cjs").RENTE}`); // prettier-ignore
+            halt("URTEIL VERWORFEN", `NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“ · ${require("./schritt.cjs").RENTE}`); // prettier-ignore
         }
         // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen, ein Blatt der Mappe fehlt oder die Tür schweigt — die EINE
         // Zeile mit den Griffen, nichts ins Erbe; derselbe Ruf `lande -m …` trägt ihn, sobald sie steht
-        if (u && u.urteil === "HALT") rot(`lande verweigert — ${require("./schritt.cjs").schlussZeile(u)}${require("./schritt.cjs").ungezaehltText(u)}`); // prettier-ignore
+        if (u && u.urteil === "HALT") halt("URTEIL HALT", `${require("./schritt.cjs").schlussZeile(u)}${require("./schritt.cjs").ungezaehltText(u)}`); // prettier-ignore
         const nervL = require("./schritt.cjs").urteilHaelt(u); // der Nerv der Zelle: ein landendes Urteil trägt nie eine Lücke
-        if (nervL) rot(nervL);
+        if (nervL) halt("NERV URTEIL", nervL);
         if (u && u.zeile) (urteil = u), console.log(`LANDE · ${u.zeile}`);
         // (platz1, A98) eine STUFE bucht nie: die Zeile BUCHUNG im Rumpf nennt den Grund, die Plan-Sprosse bleibt beim Namen
         const keine = require("./schritt.cjs").stufeBuchtNicht(u);
@@ -292,7 +302,7 @@ async function landeBefehl() {
     zeilen.push(...(await landeZeilenZurueck(root, L, H, beide, fremd)));
     const zurueck = landeFremd(zeilen, fremd, nimmt);
     rufGlied("Rückbau-Wand");
-    if (zurueck.length) rot(`dein Stand nähme eine fremde Landung seit deiner Basis ${basis.slice(0, 8)} zurück: ${zurueck.join(" | ")} — hole die Datei von der Linie und setze nur deine Zeilen (bewusst: --nimmt <kopf>)`); // prettier-ignore
+    if (zurueck.length) halt("RÜCKBAU-WAND", `dein Stand nähme eine fremde Landung seit deiner Basis ${basis.slice(0, 8)} zurück: ${zurueck.join(" | ")} — hole die Datei von der Linie und setze nur deine Zeilen (bewusst: --nimmt <kopf>)`); // prettier-ignore
     // (d) die Betreffe
     const offen = (() => {
         try {
@@ -303,20 +313,20 @@ async function landeBefehl() {
         }
     })();
     const bf = landeBetreff(g("log", "--format=%s", `${L}..${H}`).stdout.split("\n").filter(Boolean), (s) => BETRIEB.siegelBefund(s, offen)); // prettier-ignore
-    if (bf.length) rot(bf.join(" | "));
+    for (const b of bf) halt("BETREFF", b);
     // DIE EXISTENZ-FRAGE HOLT NIE (werk 1, `existenzOhneSperre`): je berührter Datei der Werkbank und ihrer Bibliothek am Kopf
     // FREMDE ZEILEN ZÄHLEN NIE (werk 5, Fund 75397ade6d): beide Linsen lesen am Kopf nur die Zeilen, die der Kopf über der Linie setzt
     const eigenL = new Map(g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => EXISTENZ_DATEIEN.test(d)).map((d) => [d, { text: g("show", `${H}:${d}`).stdout, nur: eigeneZeilen(g("diff", "-U0", "--no-renames", "--no-ext-diff", L, H, "--", d).stdout) }])); // prettier-ignore
     const eo = [...eigenL].flatMap(([d, x]) => existenzOhneSperre(x.text, d, x.nur));
-    if (eo.length) rot(`dein Kopf fragt git nach einem Commit, und die Frage holt still aus dem Netz (im Teil-Klon die ganze Geschichte): ${eo.slice(0, 3).join(" | ")} — über \`gitDa\` (GIT_NO_LAZY_FETCH)`); // prettier-ignore
+    if (eo.length) halt("EXISTENZ-FRAGE", `dein Kopf fragt git nach einem Commit, und die Frage holt still aus dem Netz (im Teil-Klon die ganze Geschichte): ${eo.slice(0, 3).join(" | ")} — über \`gitDa\` (GIT_NO_LAZY_FETCH)`); // prettier-ignore
     // EINE FRAGE, EIN PROZESS (werk 4, `frageJeProzess`): je berührter Datei der Werkbank und ihrer Bibliothek am Kopf
     const fj = [...eigenL].flatMap(([d, x]) => frageJeProzess(x.text, d, x.nur));
-    if (fj.length) rot(`dein Kopf fragt git je Name in einem eigenen Prozess (≈ 1,2 s an der GTX, das Glied ≈ 17 ms): ${fj.slice(0, 3).join(" | ")} — über \`gitKennung\` (scripts/lib/git-frage.cjs)`); // prettier-ignore
+    if (fj.length) halt("FRAGE JE PROZESS", `dein Kopf fragt git je Name in einem eigenen Prozess (≈ 1,2 s an der GTX, das Glied ≈ 17 ms): ${fj.slice(0, 3).join(" | ")} — über \`gitKennung\` (scripts/lib/git-frage.cjs)`); // prettier-ignore
     // DER GERUFENE NAME FÄLLT NIE STILL (werk 3, `namenFehlen`): je Buch des Kopfs die Glieder an der Linie gegen die am Kopf und ihre Leser
     {
         const buecher = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => NAMEN_BUCH.test(d));
         const nf = buecher.length ? namenFehlen(new Map(buecher.map((d) => [d, g("show", `${L}:${d}`).stdout || ""])), new Map(buecher.map((d) => [d, g("show", `${H}:${d}`).stdout || ""])), (n, art) => namenLeser(n, null, gitDa, art)) : []; // prettier-ignore
-        if (nf.length) rot(`dein Kopf nimmt einem Buch Glieder, die gerufen werden (${nf.length}): ${nf.join(" | ")} — stelle sie zurück oder nimm die Leser im selben Kopf mit`); // prettier-ignore
+        if (nf.length) halt("NAMEN", `dein Kopf nimmt einem Buch Glieder, die gerufen werden (${nf.length}): ${nf.join(" | ")} — stelle sie zurück oder nimm die Leser im selben Kopf mit`); // prettier-ignore
     }
     rufGlied("Betreff und Namen");
     // DIE WAND DES TAUSCHS UND DES BILDS (werk 2; Wort des Schöpfers: „der Umweg ist nicht verboten, sondern unmöglich“). Bis hier
@@ -327,13 +337,15 @@ async function landeBefehl() {
     // Band: Rossi, Facebook 2017 („Rapid release at massive scale“) — jede Änderung läuft zuerst bei den Mitarbeitern, dann bei 2 %
     // der Produktion; gemessen 7.12.: 403 Köpfe an der Linie in 24 h, keiner trug einen Beleg von Tausch und Bild
     let heissD = []; // (A117) die heißen Dateien des Kopfs — nach dem Schub zieht die Heim-Tür sie auf den Blob der Linie nach
+    let J = null;
     {
-        let J = null;
         try {
             J = landeJe(L, H);
         } catch (e) {
-            rot(`die Tafel der Ladung liest sich nicht (${String(e.message).split("\n")[0]}) — ohne ihr Urteil je Datei nimmt die Wand des Bilds keinen Kopf`); // prettier-ignore
+            halt("TAFEL DER LADUNG", `liest sich nicht (${String(e.message).split("\n")[0]}) — ohne ihr Urteil je Datei nimmt die Wand des Bilds keinen Kopf`); // prettier-ignore
         }
+    }
+    if (J) {
         const { T, je, ueber } = J;
         heissD = je.filter((x) => x.art === "heiss").map((x) => x.d);
         if (T.plan.dienste.length) console.log(`LANDE · dein Kopf ändert einen Dienst, den keine Seite lädt: ${T.plan.dienste.join(", ")} — er trägt den neuen Code erst nach seinem Neustart`); // prettier-ignore
@@ -358,10 +370,12 @@ async function landeBefehl() {
         }
         if (W.ohneBild.length) console.log(`LANDE · ohne Bild geschuldet: ${W.ohneBild.map((x) => x.d).join(", ")} — keine geänderte Zeile nennt ein Glied der Bild-Kette, der Beleg ist die Zahl im Betreff und der Selbsttest im Haken`); // prettier-ignore
         const wand = W.fehlt;
-        if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${jeWelt.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
+        // je Lücke ein Halt mit der Zeile ihrer Regel (`fehlt.orte`, landeAbnahme) — die Wand nennt alle Dateien, nie nur die erste
+        for (const [i, w] of wand.entries()) halt(`DIE WAND DES BILDS (${i + 1} von ${wand.length}, Buch ${path.relative(root, ABNAHME_BUCH())})`, w, (wand.orte && wand.orte[i]) || ortRufer(0)); // prettier-ignore
         console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${W.skript.length ? ` · Skripte ohne Bild (${W.skript.length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}${W.ohneSeite.length ? ` · Blätter ohne Seite (${W.ohneSeite.length}), kein Bild verlangt` : ""}`); // prettier-ignore
     }
     rufGlied("Wand des Bilds");
+    if (halte.length) rot(halteZeile());
     if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
     // DIE BATTERIE FÄLLT VOM KOPF (fluss 31; Schöpfer 6.12. 12:27: „wir sollten keine ci mehr fahren … sind das nicht alte wände, die es
     // zu durchbrechen gilt?“ — CLAUDE.md „Der Takt“: Prettier, Lint und Atlas über das Berührte ≈ 5 s, die volle Batterie richtet EINMAL
@@ -623,4 +637,4 @@ function studioHalterDesBaums() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeBefehl, landeMain, linieHolen, studioHalterDesBaums, landeJe, landungFehltJetzt }); // prettier-ignore
-module.exports = { binden: () => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, path, platzEnde, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
