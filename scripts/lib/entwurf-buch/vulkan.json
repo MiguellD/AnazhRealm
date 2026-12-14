@@ -1,7 +1,7 @@
 {
     "heim": {
-        "kern": "planet-core.js",
-        "studio": "worlds/tetrapoda",
+        "kern": "gelaende-core.js",
+        "studio": "worlds/gelaende",
         "art": "steht",
         "wert": 0,
         "abstand": 0,

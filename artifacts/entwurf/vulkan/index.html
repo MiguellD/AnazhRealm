@@ -31,9 +31,11 @@ const PARAMETER = [
   { name: 'T_kruste', einheit: '°C', bereich: [1050, 1090], quelle: 'Hon et al. 1994: Kruste = Lava unter 1070 °C', wert: 1070, haengt: 'Ort (Magma)' },
   { name: 'T_luft', einheit: '°C', bereich: [-60, 45], quelle: 'irdische Lufttemperaturen; Io −143, Venus +464', wert: 24, haengt: 'Klima, Jahreszeit, Ort (Planet)' },
   { name: 'C_k', einheit: 'm/√h', bereich: [0.07, 0.085], quelle: 'Hon et al. 1994: C = 0,0779 m·√(t/h)', wert: 0.0779, haengt: 'nichts (Gesetz)' },
-  { name: 'k_kruste', einheit: 'W/(m·K)', bereich: [0.4, 1.6], quelle: 'Keszthelyi 1995: blasige Kruste 0,4–1,0, dichter Basalt ≈ 1,5', wert: 0.9, haengt: 'Ort (Blasigkeit)' },
+  { name: 'k_kruste', einheit: 'W/(m·K)', bereich: [0.4, 1.6], quelle: 'Keszthelyi 1995: blasige Kruste 0,4–1,0, dichter Basalt ≈ 1,5; 1,0 trifft mit der Blasenhaut die Hon-Kurve (13 % statt 34 % bei 6 h)', wert: 1.0, haengt: 'Ort (Blasigkeit)' },
+  { name: 'haut', einheit: 'm', bereich: [0.002, 0.03], quelle: 'Keszthelyi & Denlinger 1996; Thordarson & Self 1998: blasenreiche Haut ≈ 1 cm über der dichten Kruste', wert: 0.01, haengt: 'Ort (Entgasung)' },
+  { name: 'poren', einheit: '', bereich: [0, 0.6], quelle: 'Maxwell-Eucken: k_Haut = k·(1 − φ)/(1 + φ/2); Pāhoehoe-Haut φ ≈ 0,2', wert: 0.2, haengt: 'Ort (Entgasung)' },
   { name: 'emissivitaet', einheit: '', bereich: [0.85, 0.98], quelle: 'Flynn & Mouginis-Mark 1992: Basaltglas 0,9–0,97', wert: 0.95, haengt: 'nichts' },
-  { name: 'h_konv', einheit: 'W/(m²·K)', bereich: [5, 100], quelle: 'Keszthelyi & Denlinger 1996: freie bis erzwungene Konvektion', wert: 30, haengt: 'Klima (Wind), Ort (Atmosphäre)' },
+  { name: 'h_konv', einheit: 'W/(m²·K)', bereich: [5, 100], quelle: 'Keszthelyi & Denlinger 1996: freie bis erzwungene Konvektion; 20 = freie Konvektion bei Windstille (Hon-Kurve 13 %)', wert: 20, haengt: 'Klima (Wind), Ort (Atmosphäre)' },
   { name: 'tau_y', einheit: 'Pa', bereich: [100, 100000], quelle: 'Hulme 1974; Moore 1987: Basaltloben 10²–10⁴ Pa', wert: 1700, haengt: 'Ort (Magma, Kristalle), Zeit (Abkühlung)' },
   { name: 'rho', einheit: 'kg/m³', bereich: [1000, 2800], quelle: 'Cashman & Kauahikaua 1997: Zehen-Pāhoehoe 30–60 % Blasen', wert: 2000, haengt: 'Ort (Entgasung)' },
   { name: 'rho_kruste_rel', einheit: '', bereich: [0.5, 0.95], quelle: 'Freibord schwimmender Kruste = (1 − ρk/ρ)·C; Blasenreiche Haut leichter', wert: 0.72, haengt: 'Ort (Entgasung)' },
@@ -141,16 +143,22 @@ function voronoi2(x, z, s) {
 function krusteDicke(p, t) { return p.C_k * Math.sqrt(Math.max(t, 0) / 3600); }
 
 // ---------- GESETZ 2: Oberflächentemperatur aus der Energiebilanz der Haut ----------
-// Leitung durch die Kruste (linear von T_kruste in Tiefe C bis Ts) = Abstrahlung + Konvektion
-//   k (Tb − Ts) / C(t) = ε σ (Ts⁴ − Ta⁴) + h (Ts − Ta)
+// Leitung durch die Kruste (von T_kruste in Tiefe C bis Ts) = Abstrahlung + Konvektion
+//   (Tb − Ts) / R(C) = ε σ (Ts⁴ − Ta⁴) + h (Ts − Ta)
+// R(C): die blasige Haut (Maxwell-Eucken, Dicke p.haut) in Reihe vor der dichten Kruste — ohne sie glühte die Haut 294 s statt 93 s
+function krusteWiderstand(p, C) {
+  const kHaut = (p.k_kruste * (1 - p.poren)) / (1 + p.poren / 2);
+  return C <= p.haut ? C / kHaut : p.haut / kHaut + (C - p.haut) / p.k_kruste;
+}
 function oberflaechenTemp(p, t) {
   const Tb = p.T_kruste + K0, Ta = p.T_luft + K0;
   const C = krusteDicke(p, t);
   if (C < 1e-7) return p.T_kruste;
+  const g = 1 / krusteWiderstand(p, C);
   let Ts = Tb;
   for (let i = 0; i < 40; i++) {
-    const f = (p.k_kruste * (Tb - Ts)) / C - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
-    const df = -p.k_kruste / C - 4 * p.emissivitaet * SIGMA * Ts ** 3 - p.h_konv;
+    const f = g * (Tb - Ts) - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+    const df = -g - 4 * p.emissivitaet * SIGMA * Ts ** 3 - p.h_konv;
     const n = Ts - f / df;
     Ts = Math.min(Tb, Math.max(Ta, n));
   }
@@ -158,7 +166,7 @@ function oberflaechenTemp(p, t) {
 }
 function bilanzRest(p, t) {
   const Ts = oberflaechenTemp(p, t) + K0, Tb = p.T_kruste + K0, Ta = p.T_luft + K0, C = krusteDicke(p, t);
-  return (p.k_kruste * (Tb - Ts)) / C - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+  return (Tb - Ts) / krusteWiderstand(p, C) - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
 }
 
 // ---------- GESETZ 3: Planck × CIE 1931 → Glut in linearem sRGB (cd/m²) ----------

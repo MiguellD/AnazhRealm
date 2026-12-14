@@ -529,14 +529,13 @@ class AnazhRealm_siedlung_wege {
         return this._bodenDeckeAt(x, z, "lava");
     }
 
-    // Die Spanne, in der die Lava sichtbar glüht (K): vom Draper-Punkt des Kerns (`LAVA.glueht`) bis zum Ausbruch, die Zeile stein
-    // der Stoff-Tafel über ihrem Schmelzen um die Überhitzung des Kerns (`LAVA.ueberhitzung`) — dieselben Zahlen wie der Gang.
+    // Die Spanne, in der die Lava sichtbar glüht (K): vom Draper-Punkt des Kerns (`LAVA.glueht`) bis zum Ausbruch des Kerns
+    // (`LAVA.ausbruch`, der Entwurf vulkan: Helz & Thornber 1987, 1145 °C) — dieselben Zahlen wie der Gang.
     _lavaSpanne() {
         const L = globalThis.__gelaendeCore.LAVA;
-        const S = globalThis.__schmiedeCore && globalThis.__schmiedeCore.STOFF_GESETZ.zeile("stein");
-        if (!S || !(S.tSchmelz > L.glueht))
-            throw new Error("_lavaSpanne: die Zeile stein der Stoff-Tafel trägt kein Schmelzen");
-        return [L.glueht, S.tSchmelz + L.ueberhitzung];
+        if (!(L.ausbruch > L.glueht))
+            throw new Error("_lavaSpanne: der Kern trägt keinen Ausbruch über dem Draper-Punkt");
+        return [L.glueht, L.ausbruch];
     }
 
     // Die Temperatur der Lava-Tat `a` in ihrer Spanne (`_lavaSpanne`) ∈ [0, 1]: 0 am Draper-Punkt und darunter (sie glüht nicht
