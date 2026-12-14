@@ -843,6 +843,8 @@ function geo(teile) {
   return g;
 }
 const welt = new THREE.Mesh(geo([...bau.schichten.loben, bau.schichten.feld]), stoffLava);
+// das Werk ist die Lava (Loben + Feld + Bruchstücke): flach und weit, die Regel der Maske nähme sie sonst als Boden
+welt.userData.werk = true;
 scene.add(welt);
 
 const sch = bau.schichten.scherben;
@@ -856,6 +858,7 @@ const scherben = new THREE.InstancedMesh(sg, stoffLava, sch.anzahl);
 scherben.instanceMatrix.array.set(sch.matrizen);
 scherben.instanceMatrix.needsUpdate = true;
 scherben.frustumCulled = false;
+scherben.userData.werk = true;
 scene.add(scherben);
 
 // ---------- Himmel, Umgebung, Dunst ----------

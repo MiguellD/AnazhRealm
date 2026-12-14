@@ -1883,7 +1883,7 @@
                     if (seite) seite.visible = false;
                     a.buehne.szene.add(f.gruppe);
                     if (a.buehne.stelle) a.buehne.stelle(w);
-                    a.buehne.wahl(m.WAHL || null);
+                    a.buehne.wahl(m.WAHL || null, w);
                     wurzel.__g = w;
                     if (a.buehne.wecke) a.buehne.wecke();
                 });
@@ -4206,12 +4206,35 @@
         // ratio: Führung:Füllung 2:1 bis 8:1, nie unter 1:1) — der Nerv meldet es mit Wert und Schwelle
         const wahlLichter = [];
         B.wahlIst = null;
-        B.wahl = (w) => {
+        // das Werk in Welt-Einheiten: jeder Stoff einmal (geteilte Stoffe zählen einmal), das Glühen des Knotens oder die Stärke des Glühens
+        // und jedes Licht des Werks ÷ EINHEIT_LX; der Rückgabewert ist der Beleg, den der Nerv des Lichts liest
+        const werkInWelt = (werk) => {
+            const f = 1 / wurzel.__weltLicht.EINHEIT_LX,
+                stoffe = new Set();
+            let lichter = 0;
+            werk.traverse((o) => {
+                if (o.isLight) (o.intensity *= f), lichter++;
+                for (const m of [].concat(o.material || [])) stoffe.add(m);
+            });
+            for (const m of stoffe) {
+                if (m.userData.lichtFaktor) continue;
+                if (m.emissiveNode) m.emissiveNode = m.emissiveNode.mul(f);
+                else if (m.emissiveIntensity != null) m.emissiveIntensity *= f;
+                m.userData.lichtFaktor = f;
+                m.needsUpdate = true;
+            }
+            return { faktor: f, stoffe: stoffe.size, lichter };
+        };
+        B.wahl = (w, werk) => {
             for (const l of wahlLichter.splice(0)) {
                 szene.remove(l, l.target);
                 l.dispose();
             }
             B.wahlIst = w || null;
+            // C8 DAS LICHT DES WERKS IN DER EINEN SKALA: spricht die Seite Leuchtdichte in cd/m² (`entwurfWahl` licht), trägt ihr Werk
+            // ÷ EINHEIT_LX (welt-licht, 1 Einheit = 16 090 cd/m²) wie die Lava der Welt (siedlung-wege glutLeuchtdichte ÷ EINHEIT_LX) — die
+            // Belichtung bleibt das Gesetz der Welt bei der Sonne der Seite. Bis hier glühte die Kīlauea-Zehe 16 090-fach: Werk L* 36,6, Foto 8,3
+            B.werkLicht = w && w.licht && w.licht.einheit === "cd/m²" && werk ? werkInWelt(werk) : null;
             ferneAn = null;
             for (const n of (w && w.neben) || []) {
                 const l = new T.DirectionalLight(n.farbe, 0);
@@ -4237,6 +4260,7 @@
         // DIE FERNE DER SEITE (`entwurfWahl` hinter): ihr Grund hinter der Platte als Bild (linear), getragen von der Kuppel der Bühne
         // (welt-licht `ferneSetzen`) — je Bühne einmal, nach einem Tausch von welt-licht erneut
         let augeGemeldet = false,
+            lichtGemeldet = false,
             ferneAn = null;
         const wahlTakt = () => {
             const mal = B.augeMal() || 1,
@@ -4255,6 +4279,12 @@
                     augeGemeldet = true;
                     B.wirt._bruchMelden(`WAHL DES AUGES: Belichtung ${k} statt ${W.belichtung} (Faktor ${W.augeMal} statt ${mal.toFixed(3)}, auge.anzeige ${B.wahlIst && B.wahlIst.auge ? B.wahlIst.auge.anzeige : "-"}, Schwelle 1 %) — Täter: ein Schreiber neben welt-licht augeSetzen`); // prettier-ignore
                 }
+            }
+            // DER NERV DES LICHTS (C8): spricht die Seite cd/m², trägt ihr Werk den Faktor der EINEN Skala (1 ÷ EINHEIT_LX) — still, bis ein
+            // Werk in Einheiten der Seite auf der Bühne der Welt glüht (Schwelle: der Faktor selbst, 16 090-fach zu hell)
+            if (B.wahlIst && B.wahlIst.licht && !lichtGemeldet && !(B.werkLicht && Math.abs(B.werkLicht.faktor * wurzel.__weltLicht.EINHEIT_LX - 1) < 1e-9) && B.wirt && typeof B.wirt._bruchMelden === "function") {
+                lichtGemeldet = true;
+                B.wirt._bruchMelden(`WAHL DES LICHTS: das Werk spricht ${B.wahlIst.licht.einheit} (${B.wahlIst.licht.wer} ${B.wahlIst.licht.lux} lx), trägt aber den Faktor ${B.werkLicht ? B.werkLicht.faktor : "keinen"} statt 1/${wurzel.__weltLicht.EINHEIT_LX} — Täter: huelle B.wahl ohne Werk (werkInWelt)`); // prettier-ignore
             }
             for (const l of wahlLichter) {
                 const a = l.userData.wahl.anteil;
