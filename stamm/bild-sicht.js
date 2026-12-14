@@ -1878,9 +1878,14 @@ class AnazhRealm_bild_sicht {
         // Die Flocke ist OPAK (Schaum ist Luft im Film, er deckt den Spiegel): ihre Deckung ist die Fläche, ihr Weiß `TR.hell` —
         // bis hier mischte sie 0,42 über den Spiegel, im Sonnenglanz trug sie keine Textur (210°/9 m: 3 von 12 Blöcken)
         const TR = AnazhRealm.WASSER_TRACER;
-        const fleck = (q) => smoothstep(TR.schwelle, TR.schwelle + 0.1, vnoise(q.mul(TR.frequenz).add(41.7)));
+        // der ruhige Lauf trägt kleine (`frequenzRuhig`), seltene (`schwelleRuhig`) und durchscheinende (`ruhigDeck`) Blasen, erst
+        // das brechende Wasser (Steilheit bis `bruchAb`) trägt die Flocke groß, dicht und deckend — zwei Lagen statt einer
+        // gemischten Frequenz, sonst schwimmt das Muster auf der Rampe
+        const flockBricht = smoothstep(float(TR.bruchVon), float(TR.bruchAb), aSlopeV);
+        const fleck = (q, f, s) => smoothstep(float(s), float(s + 0.1), vnoise(q.mul(f).add(41.7)));
+        const lage = (f, s) => mix(fleck(advA, f, s), fleck(advB, f, s), phaseBlend);
         const flockDeck = clamp(
-            mix(fleck(advA), fleck(advB), phaseBlend)
+            mix(lage(TR.frequenzRuhig, TR.schwelleRuhig).mul(TR.ruhigDeck), lage(TR.frequenz, TR.schwelle), flockBricht)
                 .mul(smoothstep(0.1, 0.4, fmag))
                 .mul(detailFade)
                 .mul(fluessig)
@@ -3679,20 +3684,34 @@ AnazhRealm.kimmHaelt = (eKugel, eHimmel, R, h) => {
 // ≥ 10 → 95 %; Fujita, Muste & Kruger 1998 LSPIV: Schaum und Späne tragen den Fluss im Bild): Schaumflocken sind die Gitterpunkte
 // eines Wert-Rauschens der Frequenz `frequenz` (1/m) über der Schwelle `schwelle` — je m² frequenz² · (1 − schwelle); das Fenster
 // `fensterM` ist 16 Bildpunkte des Auges 9 m über dem Bach (die LSPIV-Fenster der Praxis 0,5–1 m); `hell` ihr Weiß (0 … 1)
-AnazhRealm.WASSER_TRACER = Object.freeze({ frequenz: 6, schwelle: 0.65, fensterM: 0.9, hell: 0.6 });
+// Der Schaum DECKT nur, wo das Wasser bricht: der ruhige Lauf trägt kleine Blasen (`frequenzRuhig`, ≈ 7 cm) mit der Deckung
+// `ruhigDeck` (die natürliche Saat ruhiger Läufe ist dünn — Dinkel ≈ 10 % Saat-Dichte, Sharif 2022, U Twente), groß und voll erst
+// ab der Steilheit `bruchAb` des Wildwassers (|∇top| 1,2, dieselbe Schwelle wie `whitewater`); `bruchVon` öffnet die Rampe davor
+AnazhRealm.WASSER_TRACER = Object.freeze({
+    frequenz: 6,
+    schwelle: 0.65,
+    fensterM: 0.9,
+    hell: 0.6,
+    frequenzRuhig: 14,
+    ruhigDeck: 0.15,
+    schwelleRuhig: 0.74,
+    bruchVon: 0.4,
+    bruchAb: 1.2,
+});
 AnazhRealm.tracerJeFenster = (tr) => tr.frequenz * tr.frequenz * (1 - tr.schwelle) * tr.fensterM * tr.fensterM;
 // DER NERV DER TRACER (die Ratsche, O(1) beim Bau des Wasser-Stoffs): unter N_I 5 je Fenster trägt die Fläche den Fluss nicht mehr
 // ins Bild — der Riss nennt Wert und Schwelle (Täter: wer `WASSER_TRACER` oder die Flocken in _ensureHydroSurfaceMaterial setzt)
 AnazhRealm.wasserTracerRiss = (tr) => {
     const n = AnazhRealm.tracerJeFenster(tr);
-    return Number.isFinite(n) && n >= 5 && tr.hell > 0
+    return Number.isFinite(n) && n >= 5 && tr.hell > 0 && tr.ruhigDeck > 0 && tr.ruhigDeck <= 0.4 && tr.frequenzRuhig * tr.frequenzRuhig * (1 - tr.schwelleRuhig) * tr.fensterM * tr.fensterM >= 5 && tr.bruchVon < tr.bruchAb
         ? null
-        : `NERV wasser-tracer: N_I ${Number(n).toFixed(2)} je ${tr.fensterM} m-Fenster (Schwelle 5, Keane & Adrian 1992), Weiß ${tr.hell} — stamm/bild-sicht.js WASSER_TRACER`;
+        : `NERV wasser-tracer: N_I ${Number(n).toFixed(2)} je ${tr.fensterM} m-Fenster (Schwelle 5, Keane & Adrian 1992), Weiß ${tr.hell}, Deckung ruhig ${tr.ruhigDeck} (Band 0 … 0,4, Frequenz ruhig ${tr.frequenzRuhig}, Schwelle ruhig ${tr.schwelleRuhig}: ein ruhiger Bach trägt keinen deckenden Schaum), Bruch ${tr.bruchVon} … ${tr.bruchAb} — stamm/bild-sicht.js WASSER_TRACER`; // prettier-ignore
 };
 // der Selbsttest des Nervs beim Laden: gereizt (die alte Dichte 1,3 je m: N_I 0,4) feuert er, am Gesetz schweigt er
 if (
     AnazhRealm.wasserTracerRiss(AnazhRealm.WASSER_TRACER) ||
-    !AnazhRealm.wasserTracerRiss({ ...AnazhRealm.WASSER_TRACER, frequenz: 1.3 })
+    !AnazhRealm.wasserTracerRiss({ ...AnazhRealm.WASSER_TRACER, frequenz: 1.3 }) ||
+    !AnazhRealm.wasserTracerRiss({ ...AnazhRealm.WASSER_TRACER, ruhigDeck: 1 })
 )
     throw new Error("NERV wasser-tracer: der Selbsttest hält nicht (stamm/bild-sicht.js wasserTracerRiss)");
 // DER GLANZ DER WINDSEE AUF DEM BACH (C76; Hasselmann et al. 1973, JONSWAP: fp = 3,5 · (g/U) · (gF/U²)^−0,33, λ = g/(2π·fp²)):
