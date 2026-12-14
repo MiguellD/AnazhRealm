@@ -312,7 +312,7 @@ function profilVorStartSelbsttest() {
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
     // DER WAISE EINER ÜBERNOMMENEN TÜR (werk28): ihr Besitzer trägt die Startzeit des Geräts, der nächste Start fegt ihn
     fehler.push(...require("./welt-boot.cjs").waiseSelbsttest());
-    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...weltHeilenSelbsttest(), ...ankunftStillSelbsttest(), ...vorhangStillSelbsttest(), ...umzugEndeSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...weltHeilenSelbsttest(), ...ankunftStillSelbsttest(), ...vorhangStillSelbsttest(), ...umzugEndeSelbsttest(), ...WERKBANK_NAMEN.tauschAbsageSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
 }
 // DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
 // `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
