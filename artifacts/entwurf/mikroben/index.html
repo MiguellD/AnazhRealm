@@ -672,6 +672,8 @@ const bodenFarbe = Fn(() => {
   return c;
 });
 
+// DAS WERK (VERTRAG.md: GESETZT, das Motiv): der Sinter mit Quelltopf und Matten ist das Motiv — Bäume, Dampf, Stege bleiben Bühne
+const werk = new THREE.Group(); werk.userData.werk = true; scene.add(werk);
 const gel = B.schichten.gelaende;
 {
   const g = new THREE.BufferGeometry();
@@ -686,7 +688,7 @@ const gel = B.schichten.gelaende;
   const f = attribute('aF1', 'vec4'), g2 = attribute('aF2', 'vec4');
   m.roughnessNode = mix(mix(float(0.92), float(0.5), smoothstep(0.1, 0.8, f.y).mul(g2.z)), float(0.06), g2.y);
   m.metalnessNode = float(0);
-  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.frustumCulled = false; werk.add(mesh);
 }
 
 // Gesetz: Wasserkörper nach Beer-Lambert mit Rückstreuung kolloidaler Kieselsäure (λ⁻⁴)
@@ -710,7 +712,7 @@ for (const w of B.schichten.wasser) {
   m.colorNode = wasserFarbe(aw.x, aw.y);
   m.roughnessNode = float(0.035);
   m.metalnessNode = float(0);
-  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh);
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; werk.add(mesh);
 }
 
 // Bäume

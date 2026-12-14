@@ -5248,10 +5248,13 @@ class AnazhRealm_studio_bruecke {
         const M = this._entwurfSeiten || (this._entwurfSeiten = new Map());
         for (const [g, S] of M) this._entwurfSeiteRezept(g, S);
         if (this._entwurfSeitenZug) return;
-        this._entwurfSeitenZug = fetch("artifacts/entwurf/INDEX.txt", { cache: "no-store" })
+        // von der WURZEL des Baums (platz5 A134): relativ las das Studio unter /worlds/<studio>/ ein 404 und sein Bild starb — Welt und
+        // Studio lesen denselben Weg
+        this._entwurfSeitenZug = fetch("/artifacts/entwurf/INDEX.txt", { cache: "no-store" })
             .then((r) => (r.ok ? r.text() : Promise.reject(new Error("INDEX.txt antwortet " + r.status))))
             .then((text) => {
-                const namen = new Set(text.split("\n").map((z) => z.split("·")[0].trim()).filter((g) => /^[a-z0-9_-]+$/.test(g))); // prettier-ignore
+                // ein Eintrag trägt sein Datum; der Kopf der Tafel („gegenstand · Zeilen der Schlange · Datum“) ist kein Entwurf (platz7 Fund 1ffab7e7d8: 404 gegenstand)
+                const namen = new Set(text.split("\n").filter((z) => /·\s*\d{1,2}\.\d{1,2}\.\d{4}\s*$/.test(z)).map((z) => z.split("·")[0].trim()).filter((g) => /^[a-z0-9_-]+$/.test(g))); // prettier-ignore
                 return Promise.all([...namen].map((g) => this._entwurfSeiteLaden(g).catch((e) => this.log(`ENTWURF-SEITE ${g}: ${e && e.message}`, "ERROR")))); // prettier-ignore
             })
             .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
@@ -5259,7 +5262,7 @@ class AnazhRealm_studio_bruecke {
             .finally(() => (this._entwurfSeitenZug = null));
     }
     async _entwurfSeiteLaden(g) {
-        const r = await fetch("artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+        const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
         if (!r.ok) throw new Error("die Seite antwortet " + r.status);
         const html = await r.text();
         const a = html.indexOf("// KERN-ANFANG"),

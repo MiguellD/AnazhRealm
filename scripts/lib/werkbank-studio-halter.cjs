@@ -426,9 +426,15 @@ async function studioHalter() {
     // ihren Prozess (ohne `SR`), ist es derselbe Faden; steht er im eigenen, schneidet ihn erst RAHMEN_GRENZE_MS (Nielsen 1993: nach
     // 10 s verliert der Wartende den Faden) — eine Seite, die sich festrechnet, hält den Rahmen nie für den nächsten Ruf fest
     const RAHMEN_GRENZE_MS = 10000;
+    // DIE GRENZE FOLGT DEM PROZESS, NIE DEM GERÄT (platz5 A134; OMEN 14.12.: `entwurf bild vulkan` (webgpu) hielt die Welt-Seite
+    // 1,8 s, der Rahmen stand in SEINEM Prozess — die Welt wartete am GPU-Prozess, den die Pipelines des Entwurfs füllten, kein Skript
+    // des Rahmens lief in ihr; der Schnitt bei 1,75 s nahm die Maske, frei wurde nichts): mit eigenem Prozess gilt für beide Fäden
+    // RAHMEN_GRENZE_MS, ohne ihn die Grenze der Tür
+    const wacheGrenze = (eigen) => (eigen ? RAHMEN_GRENZE_MS : WACHE.grenzeMs);
     const wacheHaupt = async (was, arbeit) => {
-        const faeden = [{ s: S, grenze: WACHE.grenzeMs, wo: "den Haupt-Faden der Welt", ping: null }];
-        if (SR && SR !== S) faeden.push({ s: SR, grenze: RAHMEN_GRENZE_MS, wo: "den Faden seines Rahmens", ping: null });
+        const eigen = !!(SR && SR !== S);
+        const faeden = [{ s: S, grenze: wacheGrenze(eigen), wo: "den Haupt-Faden der Welt", ping: null }];
+        if (eigen) faeden.push({ s: SR, grenze: RAHMEN_GRENZE_MS, wo: "den Faden seines Rahmens", ping: null });
         let schnitt = null;
         const uhr = setInterval(() => {
             const t = Date.now();
@@ -1312,7 +1318,9 @@ async function studioHalter() {
         const t0 = Date.now();
         const breit = Math.min(3840, Math.max(320, Math.round(Number(b.breit) || 1280))), hoch = Math.min(2160, Math.max(240, Math.round(Number(b.hoch) || 900))); // prettier-ignore
         const jpg = /\.jpe?g$/i.test(b.datei);
-        const r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 25000 })})`, 30000)); // prettier-ignore
+        // die Frist der Seite (platz5 A134): vulkan baut synchron (build, Zeile 740) und zeichnet die Szene MIT Werk erst nach Bau und
+        // Umwelt-Würfel — 25 s nahmen nur die frühen Würfel-Bilder (Maske 10 %, „ZWEI KAMERAS“); die Welt hält das nicht, die Wache oben schon
+        const r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000 })})`, 60000)); // prettier-ignore
         if (r.fehler) throw new Error(`entwurf ${weg}: ${r.fehler}`);
         const daten = await grossHolen(r.gross);
         fs.mkdirSync(path.dirname(b.datei), { recursive: true });
