@@ -2237,7 +2237,6 @@ class AnazhRealm_feld_dsl {
     // `drehung` (Radiant um y, wie spawn_blueprint): die Pose, aus der ein Entwurf gesehen sein will — die Station GESETZT dreht das
     // Werk so, dass das Auge es aus dem Azimut seines Fotos sieht (buehne.json `az`); ohne sie wirft der Same die Drehung
     _spawnStudioWerk([what, positionNode, count, seed, ov, drehung], ctx) {
-        const dreh = (w) => (typeof drehung === "number" && Number.isFinite(drehung) ? drehung : w);
         const treffer = this._studioWortTreffer(what == null ? "" : String(what));
         const name = treffer ? treffer.ziel : null;
         if (!name) {
@@ -2261,7 +2260,8 @@ class AnazhRealm_feld_dsl {
             seed,
             ctx,
             jitter,
-            this._werkDerZeit(name, treffer, pos, ov)
+            this._werkDerZeit(name, treffer, pos, ov),
+            drehung
         );
         ctx.log.push({ event: "spawned_studio", count: spawned, pos, kind: name });
     }
@@ -2271,7 +2271,8 @@ class AnazhRealm_feld_dsl {
     // DAS WERK JE ART (KIND_POLICY `werk`, KI K2): eine Gattung erscheint als Wesen, ihr Stempel ist der Guss (`_dslWesenSetzen`);
     // eine Prägung schreibt der EINE Prägungs-Schreiber (`_praegungSetzen`), ihre lebenden Leser folgen; sonst baut oder
     // wächst der Bauplan.
-    _dslSpawnStudioItems(name, pos, n, seed, ctx, jitter, ov) {
+    _dslSpawnStudioItems(name, pos, n, seed, ctx, jitter, ov, drehung) {
+        const dreh = (w) => (typeof drehung === "number" && Number.isFinite(drehung) ? drehung : w);
         const befund = {};
         const stamp = this._studioStampFor(name, ov, befund);
         const istBaum = name.startsWith("baum_");
