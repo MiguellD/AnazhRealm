@@ -3795,8 +3795,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             }
             // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
-            if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest && !b.tuer)
-                return send({ fehler: "Rufer neuer als die Tür — Werkbank neu starten (der Tausch trägt weder kern noch datei)", ohneZiel: true }); // prettier-ignore
+            if (req.url === "/tausch" && WERKBANK_NAMEN.tauschOhneZiel(b))
+                return send({ fehler: `der Tausch trägt kein Ziel — es fehlt eines von ${WERKBANK_NAMEN.TAUSCH_ZIEL.join(" · ")}, es kam nur ${Object.keys(b).join(" · ") || "nichts"} (der Rufer baut sein Wort wie werkbank-tausch-aus.cjs \`last\`)`, ohneZiel: true }); // prettier-ignore
             // DIE LADENDE TÜR WEIST DEN TAUSCH AB (OMEN 7.12. 14:06: während 4851 kalt lud, tauschte ein Macher, ein Bild hielt 5,2 s — die
             // Absprache per Wort „kein Tausch, bis ich steht sage“ las er erst danach): solange ein Laden läuft oder wartet oder die Ankunft
             // nicht steht, fällt jeder Tausch beim Namen, sofort, ohne Akt — die Tür kennt den Zustand; die Absprache per Wort fällt

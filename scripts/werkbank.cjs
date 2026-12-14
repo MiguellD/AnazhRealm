@@ -1866,7 +1866,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // ihrer Linie zurück und ruft die Probe EINMAL neu; ihr `von` ist dann die Linie, und `probe <d> -- bild` ist der EINE Griff
         if (o.quer && o.quer.length) {
             const linieText = (d) => { const g = gitDa("show", `${o.kopf}:${d}`); if (g.status !== 0) throw new Absage(`probe: ${d} am Kopf der Linie ${String(o.kopf).slice(0, 8)} fehlt diesem Baum — \`git fetch origin welt\`, dann noch einmal`); return g.stdout; }; // prettier-ignore
-            const zl = await rufe("/tausch", { texte: Object.fromEntries(o.quer.map((q) => [q.d, linieText(q.d)])), ...aufWort(), ...kaltWort() });
+            // (platz1) der Zug trägt sein Ziel wie jeder Zug (werkbank-lande-abnahme.cjs `probeZugWort`, die Wache liest `tauschOhneZiel`)
+            const zl = await rufe("/tausch", { ...WERKBANK_NAMEN.probeZugWort(o.quer, linieText, path.basename(root)), ...aufWort(), ...kaltWort() });
             console.log(`PROBE VON DER LINIE · die Tür trug ${o.quer.map((q) => `${q.d} ${String(q.von).slice(0, 8)}`).join(", ")} — der Zug zog sie auf die Linie ${String(o.kopf).slice(0, 8)}${zl.fehler ? ` · ROT: ${zl.fehler}` : ""}`); // prettier-ignore
             if (zl.fehler) throw new Absage(`probe: der Zug auf die Linie brach (${zl.fehler}) — keine Probe gefahren; der Beleg verlangt Linie → Kopf`); // prettier-ignore
             o = await probeRuf();
