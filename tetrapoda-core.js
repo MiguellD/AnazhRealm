@@ -8988,6 +8988,7 @@
         blaehGipfel: 0.42,
         skelett: 0.1, // Prange 1979: das Skelett trägt 6–10 % der Masse eines Säugers
         blaeh: Object.freeze([20 / 1300, 67 / 1300, 115 / 1300, 175 / 1300]),
+        geruch: Object.freeze({ frisch: 0.1, abfall: 0.3, trocken: 0.05 }), // die Witterung je Stufe (`kadaverGeruch`, Forbes 2014)
     });
     function _verwGlatt(a, b, x) {
         var t = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : x >= b ? 1 : 0;
@@ -9011,6 +9012,31 @@
             // der Umfang des Rumpfs (Faktor): gebläht, dann eingefallen bis auf das Skelett (der Querschnitt folgt der Masse)
             umfang: (1 + blaeh) * Math.sqrt(V.skelett + (1 - V.skelett) * (1 - einfall)),
         };
+    }
+    // DIE WITTERUNG DES AASES (D4/Leib → Luft, das Glied zwischen Verwesung und Nase): der Kadaver gast aus, was die Stufe der
+    // Verwesung freisetzt — ein Faktor ∈ (0, 1] auf seine Quelle im Geruch-Feld, 1 am Gipfel. Frisch und gebläht gast er kaum
+    // (Spuren, eine Größenordnung unter dem Gipfel), mit dem Ende der Blähung steigt es steil (35–110 ADD), die aktive Stufe trägt
+    // den Gipfel (110–300 ADD), die fortgeschrittene fällt auf 0,3 (300–650 ADD), die trockene auf 0,05 (650–1300 ADD). Ein
+    // OFFENER Leib (Fresser bissen hinein) gast wie die aktive Stufe, deren Beginn das Öffnen des Leibs ist; der Abfall bleibt.
+    // Forbes et al. 2014 (PLoS One 9: e113681, Schwein, Sommer): VOC-Zahl und -Menge minimal frisch/gebläht, steiler Anstieg ab
+    // der aktiven Stufe (ADD 82,7), schneller Abfall in der fortgeschrittenen (ADD 184–544).
+    function kadaverGeruch(add, offen, V) {
+        V = V || VERWESUNG;
+        var G = V.geruch,
+            a = add > 0 && isFinite(add) ? add / V.skelettADD : 0,
+            s = V.stufen,
+            steig = offen ? 1 : _verwGlatt(s[0], s[1], a),
+            fall = 1 - (1 - G.abfall) * _verwGlatt(s[2], s[3], a) - (G.abfall - G.trocken) * _verwGlatt(s[3], s[4], a);
+        return (G.frisch + (1 - G.frisch) * steig) * fall;
+    }
+    // DER NERV DER WITTERUNG: der Faktor liegt in [trocken · frisch, 1] und gast nach dem Öffnen nie schwächer als geschlossen
+    // (dieselben Grad-Tage) — ein Grund bei Bruch, sonst null
+    function kadaverGeruchHaelt(g, add, offen, V) {
+        V = V || VERWESUNG;
+        var G = V.geruch;
+        if (!(g >= G.trocken * G.frisch - 1e-9 && g <= 1 + 1e-9)) return "Witterung " + g + " außerhalb [" + G.trocken * G.frisch + ", 1] bei " + add + " ADD";
+        if (offen && g < kadaverGeruch(add, false, V) - 1e-9) return "Witterung offen " + g.toFixed(4) + " unter geschlossen bei " + add + " ADD";
+        return null;
     }
     // DER NERV DER VERWESUNG: der Zerfallsgrad ist eine FUNKTION der Grad-Tage — er fällt nie, wenn sie steigen, und bleibt in
     // [0, 1]; springt die Welt-Uhr zurück, fallen Grad-Tage und Grad gemeinsam (kein Bruch, Satz 8) — ein Grund bei Bruch, sonst null.
@@ -10486,6 +10512,8 @@
         VERWESUNG: VERWESUNG,
         verwesung: verwesung,
         verwesungHaelt: verwesungHaelt,
+        kadaverGeruch: kadaverGeruch,
+        kadaverGeruchHaelt: kadaverGeruchHaelt,
         kadaverGestalt: kadaverGestalt,
         kadaverQuer: kadaverQuer,
         kadaverFarbe: kadaverFarbe,

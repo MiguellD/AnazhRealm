@@ -3628,6 +3628,20 @@ if (V) {
             core.verwesungHaelt(-1, 0, 0, 0) === null &&
             core.verwesungHaelt(0.4, 0.1, 466, 12) === null
     );
+    // DIE WITTERUNG DES AASES (Forbes et al. 2014: VOC minimal frisch/gebläht, Anstieg ab ADD 82,7, Abfall ADD 184–544): die Nase
+    // (Schwelle exp(−50/80) = 0,535) wittert den geschlossenen Leib nur im Band der Ausgasung, den offenen sofort
+    const g = (a, o) => core.kadaverGeruch(a, o),
+        schwelle = Math.exp(-50 / 80);
+    const fenster = [0, 300].map((a0) => {
+        let a = a0;
+        while (a < 1300 && (a0 === 0 ? g(a) < schwelle : g(a) >= schwelle)) a++;
+        return a;
+    });
+    check("Witterung frisch und trocken unter der Schwelle der Nase, Gipfel aktiv", g(0) < schwelle && g(200) === 1 && g(1300) < schwelle, [0, 110, 200, 650, 1300].map((a) => g(a).toFixed(2)).join("/"));
+    check("Witterung des geschlossenen Leibs im Band der Ausgasung (Forbes 2014: 82,7–544 ADD ± 20 %)", fenster[0] >= 66 && fenster[0] <= 100 && fenster[1] >= 435 && fenster[1] <= 653, fenster.join("–"));
+    check("Witterung offen: der Biss öffnet den Leib, er gast wie aktiv", g(0, true) === 1 && g(5, true) > g(5, false));
+    check("Nerv Witterung: außerhalb oder offen unter geschlossen → feuert", typeof core.kadaverGeruchHaelt(1.2, 200, false) === "string" && typeof core.kadaverGeruchHaelt(0.1, 50, true) === "string");
+    check("Nerv Witterung: das Gesetz → still", [0, 70, 200, 500, 1300, 2000].every((a) => core.kadaverGeruchHaelt(g(a, false), a, false) === null && core.kadaverGeruchHaelt(g(a, true), a, true) === null));
 }
 // ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
 // `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
