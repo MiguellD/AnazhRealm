@@ -618,6 +618,50 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
         process.exit(1);
     }
     belegBuchen(o);
+    // (Koordinator 14.12., A134 Lauf 3: die OMEN stand 6 Köpfe hinter der Linie, 2629d7de28 lag schon auf ihr) DIE TÜR ÄLTEREN CODES: das
+    // Zurückstellen im Baum der Tür sitzt im Prozess der Tür (werkbank-starte.cjs) — eine Tür, deren Folge AM WIP hält, zieht den Kopf nie,
+    // der es ihr brächte. Antwortet sie ohne `baum`, stellt der RUFER die genannten Dateien zurück, wenn der Baum der Tür an seinem Gerät
+    // liegt: der EINE Arbeitsbaum des Klons, der kein Gast und kein Werktisch eines Machers ist (kein Heim mit `macher`) und eine genannte
+    // Datei schmutzig trägt. Zwei Kandidaten = keiner (die Zeile nennt sie). Band: git-worktree(1) `list --porcelain` nennt jeden
+    // Arbeitsbaum mit Pfad; Soll Köpfe der Tür hinter der Linie nach dem Griff 0.
+    if (zurueck && !o.baum) {
+        const fsR = require("fs");
+        const cp = require("child_process");
+        const g = (cwd, ...a) => { const r = cp.spawnSync("git", a, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true }); return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" }; }; // prettier-ignore
+        const namen = [...new Set(dateien.filter((x) => typeof x === "string" && x))];
+        const hier = path.resolve(root).toLowerCase();
+        const gitDir = (b) => path.resolve(b, g(b, "rev-parse", "--git-dir").stdout.trim());
+        const werktisch = (b) => { try { return !!JSON.parse(fsR.readFileSync(path.join(gitDir(b), "werkbank-heim.json"), "utf8")).macher; } catch { return false; } }; // prettier-ignore
+        const kandidaten = !namen.length || !/^:\d+$/.test(String(tuerOrt("/tausch"))) ? [] : g(root, "worktree", "list", "--porcelain").stdout.split("\n").filter((z) => z.startsWith("worktree ")).map((z) => path.resolve(z.slice(9).trim())).filter((b) => b.toLowerCase() !== hier && !/^gast-/i.test(path.basename(b)) && !werktisch(b)); // prettier-ignore
+        // der Baum der Tür trägt ihr Tagebuch (`artifacts/werkbank/tuer-<port>-letzte.json`, die Tür schreibt es je Akt): unter mehreren
+        // Bäumen ist es der EINE, dessen Tagebuch dieser Akt eben schrieb (jünger als 5 min) — OMEN 14.12.: sechs Bäume, einer die Tür
+        const tagebuch = (b) => { try { return fsR.statSync(path.join(b, "artifacts", "werkbank", `tuer-${String(tuerOrt("/tausch")).slice(1)}-letzte.json`)).mtimeMs; } catch { return 0; } }; // prettier-ignore
+        const frisch = kandidaten.filter((b) => Date.now() - tagebuch(b) < 300000);
+        if (frisch.length === 1) {
+            const b = frisch[0];
+            const ort = path.join(gitDir(b), "werkbank-wip");
+            const bz = zurueckImBaum(namen, { git: (...a) => g(b, ...a), autor: process.env.WERKBANK_AUTOR || "?", ablegen: (n, t) => (fsR.mkdirSync(ort, { recursive: true }), fsR.writeFileSync(path.join(ort, n), t), path.join(ort, n)) }); // prettier-ignore
+            for (const x of bz.zurueck) console.log(`BAUM DER TÜR ${b}: ${x.datei} auf HEAD (der Rufer, die Tür fährt älteren Code), WIP in ${x.wip}`);
+            for (const x of bz.fehler) console.log(`BAUM DER TÜR ${b}: ${x}`);
+            // DIE LOSE DATEI (OMEN 14.12. 18:17: nach dem WIP hielt git selbst — „untracked working tree files would be overwritten by merge“):
+            // eine unverfolgte Datei, die die Linie NEU bringt, hält jeden Zug der Folge; sie geht beiseite (nie gelöscht) nach
+            // <git-dir>/werkbank-wip/lose-<zeit>/<pfad>. Band: git-merge(1) bricht vor dem Zug ab, solange eine solche Datei liegt.
+            const bringt = new Set(g(b, "diff", "--name-only", "--diff-filter=A", "HEAD", "origin/welt").stdout.split("\n").map((d) => d.trim()).filter(Boolean)); // prettier-ignore
+            const lose = g(b, "ls-files", "-o", "--exclude-standard").stdout.split("\n").map((d) => d.trim()).filter((d) => bringt.has(d));
+            const lager = path.join(ort, `lose-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+            for (const d of lose) {
+                try {
+                    fsR.mkdirSync(path.dirname(path.join(lager, d)), { recursive: true });
+                    // kopieren, dann lösen: Baum und git-dir liegen an der OMEN auf zwei Laufwerken (rename → EXDEV)
+                    fsR.copyFileSync(path.join(b, d), path.join(lager, d));
+                    fsR.unlinkSync(path.join(b, d));
+                } catch (e) {
+                    console.log(`BAUM DER TÜR ${b}: ${d} ließ sich nicht beiseitelegen (${String(e.message).slice(0, 120)})`);
+                }
+            }
+            if (lose.length) console.log(`BAUM DER TÜR ${b}: ${lose.length} lose Datei(en), die die Linie neu bringt, beiseite nach ${lager} (${lose.slice(0, 6).join(", ")})`);
+        } else if (kandidaten.length) console.log(`BAUM DER TÜR offen: ${frisch.length} von ${kandidaten.length} Arbeitsbäumen tragen ein frisches Tagebuch der Tür (${kandidaten.map((b) => path.basename(b)).join(" · ")}) — keiner angefasst`); // prettier-ignore
+    }
     const fremd = (o.bauten || []).filter((x) => x.fremd);
     // KALT (werk29, `kaltTauschen`): der Grund, das EINE Laden mit den Blobs des Tauschs und was die neue Seite an ihrer Adresse liest
     if (o.kalt) console.log(`TAUSCH KALT: ${o.kalt} — die Welt lud EINMAL neu mit genau diesen Blobs (die kalte Fracht der Tür); die Seite liest ${Object.entries(o.seite || {}).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(" · ") || "nichts"}${o.ankunft ? ` · Ankunft ${JSON.stringify(o.ankunft).slice(0, 160)}` : ""} — ein \`bild\` belegt sie für \`lande\``); // prettier-ignore
