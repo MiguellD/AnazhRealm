@@ -573,7 +573,10 @@ function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = 
     const e = `var __azE=${Number(einheit) > 0 ? Number(einheit) : 1};`;
     const s = `${ENTWURF_LEINWAND}${entwurfRender(ohneBoden, kamera)}${drei ? `${e}${ENTWURF_RAHMEN}` : maske && art === "webgpu" ? `${e}${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}}` : ""}${maske ? ENTWURF_MASKE : ""}${welt ? ENTWURF_WELT : ""}${String(sicht || "").trim()}`; // prettier-ignore
     const kern = `<script>window.addEventListener("load",()=>{try{${s}\n}catch(e){window.__sichtFehler=String((e&&e.message)||e)}});</script>`;
-    if (drei || ohneBoden || kamera || maske || welt) {
+    // DAS FOTO WARTET AUF DAS ERSTE BILD (platz8 A134, Fund d313d7094b): auch das Foto einer WebGPU-Seite trägt den Fang — der Halter
+    // zählt ihre Bilder (`__azBilder`) und nimmt das Foto erst nach ihrem ersten render, im selben Task neu gezeichnet (`__azLetzt`;
+    // W3C WebGPU: die Leinwand trägt ihr Bild nur bis zum Ende des Tasks); vorher kam es nach zwei Bildern, vor `await renderer.init()`
+    if (drei || ohneBoden || kamera || maske || welt || art === "webgpu") {
         // ein Modul-Entwurf (three aus der Import-Map) trägt den Haken in der Kopie seiner Import-Map — der Fang davor ist derselbe
         if (art === "modul" || art === "webgpu") html = entwurfModulHaken(html).html;
         const a = String(html).search(/<script/i);
@@ -603,6 +606,10 @@ function entwurfSelbsttest() {
     const gpuM = entwurfSeite(gpuH, "", false, "", true);
     const gpuMut = gpuM.replace(`${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}}`, "");
     if (entwurfMaskeFehlt(gpuM).length) f.push(`die Maske der WebGPU-Seite: ${entwurfMaskeFehlt(gpuM).join(" · ")}`);
+    // das Foto der WebGPU-Seite zählt ihre Bilder (der Halter wartet auf das erste render) — die Mutante ohne Fang ist die Seite von vorher
+    const gpuF = entwurfSeite(gpuH);
+    if (!(gpuF.indexOf("window.__azHaken=[]") >= 0 && gpuF.indexOf("window.__azHaken=[]") < gpuF.indexOf('type="module"') && /az-echt\/three\/webgpu/.test(gpuF))) f.push("das Foto der WebGPU-Seite trägt keinen Fang vor ihrem Modul — der Halter nähme es vor dem ersten render");
+    if (/__azHaken=\[\]/.test(entwurfSeite(gpuH.replace("three/webgpu", "x").replace("three/webgpu", "x")))) f.push("eine Seite ohne three trägt den Fang im Foto");
     if (gpuMut === gpuM || !entwurfMaskeFehlt(gpuMut).some((x) => /kein Werk/.test(x))) f.push("die Mutante „nur WebGL“ (Maske ohne Werk an WebGPU) blieb still");
     // die Mutante „weiß ohne Erklärung“ (platz5 A102, Radeon: Fläche 0,997, werk false) muss rot sagen
     const gpuOhne = gpuM.replace("else if(window.__azWerkSoll){if(window.__azWerkLetzt)window.__azLetzt=window.__azWerkLetzt;return weiter(sc,c)}", ""); // prettier-ignore
