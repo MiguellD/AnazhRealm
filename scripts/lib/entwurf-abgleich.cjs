@@ -411,13 +411,11 @@ function kernFahrzeug() {
 }
 // (rein bis auf das Lesen) der Abgleich: je Gesetz { name, punkte, gleich, max } und das Urteil n von m
 function abgleich(gegenstand, quelle, GK, n = 100) {
-    // ein Entwurf MIT Block (KERN-ANFANG … KERN-ENDE) braucht keinen Hand-Eintrag: jede Block-Funktion gegen die gleichnamige des Kerns
     const saug = require("./entwurf-saug.cjs");
     // (A95) der Gegenstand mit Hand-Eintrag zuerst: sein Gesetz gegen die Kern-Funktion anderen Namens (vulkan: krusteDicke ↔ lava)
     const bau = GEGENSTAND[gegenstand];
-    if (!(bau && GK) && typeof quelle === "string" && saug.kernBlock(quelle)) return saug.abgleichBlock(quelle, n);
-    // (platz2, A74) OHNE Block der allgemeine Weg: das gehobene Blatt (entwurf saug --heben) je Funktion gegen ihren Zwilling im Kern,
-    // die Argumente aus der Rufstelle des Entwurfs — keine Hand-Funktion je Gegenstand
+    // (A74) EIN allgemeiner Weg, mit und ohne Block: das gehobene Blatt (entwurf saug --heben) je Funktion gegen ihren Zwilling im Kern
+    // (nur Kerne, die „entwurf/<g>“ nennen), die Argumente aus der Rufstelle oder der Signatur des Entwurfs — keine Hand-Funktion
     if (!bau || !GK) return saug.abgleichBlatt(gegenstand, n, { quelle });
     const gesetze = bau(quelle, GK).map((g) => {
         if (g.fehlt) return { name: g.name, punkte: 0, gleich: 0, max: NaN, fehlt: g.fehlt };
@@ -463,8 +461,8 @@ if (require.main === module) {
     for (const x of r.gesetze) console.log(zeile(x));
     for (const d of DATEN) console.log("DATEN (Preset, kein Gesetz) " + d);
     console.log(`ABGLEICH ${g}: ${r.gleich} von ${r.von} Gesetzen zahlengleich an ${n} Punkten (${path.relative(WURZEL, datei)})${r.hand === 0 ? " · allgemein, ohne Hand-Funktion" + (r.ohneZwilling ? ", " + r.ohneZwilling + " reine ohne Zwilling" : "") : " · Hand-Funktion"}`); // prettier-ignore
-    // derselbe Gegenstand auf dem allgemeinen Weg (nur ohne Block: mit Block nennt `entwurf saug` die Lücken, der Hand-Eintrag die Gesetze)
-    if (GEGENSTAND[g] && !require("./entwurf-saug.cjs").kernBlock(quelle)) {
+    // derselbe Gegenstand auf dem allgemeinen Weg, mit und ohne Block
+    if (GEGENSTAND[g]) {
         // derselbe Gegenstand auf dem allgemeinen Weg: was die Hand-Funktion noch traegt, steht hier als Luecke beim Namen
         const A = require("./entwurf-saug.cjs").abgleichBlatt(g, n, { quelle });
         for (const x of A.gesetze) console.log("  allgemein " + zeile(x));
