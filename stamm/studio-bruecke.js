@@ -8086,6 +8086,7 @@ class AnazhRealm_studio_bruecke {
         const z = this._foundryEnsureImpostorRecord(preset, variant, ovE || undefined, ovE ? undefined : wer);
         if (z === null) return ovE ? false : null; // geprägt+backend → Geometrie · sonst L2 kalt
         if (!z) return false;
+        z._gelesen = performance.now(); // die Uhr des letzten Lesers: an der Decke des Atlas fällt die älteste (A141, `karteSchichtOpfer`)
         // Die Leser der Karte für den Karten-Takt (`karteRang`): ein GEDÄCHTNIS des Orts, nie ein gehaltener Wert — Weg und
         // Blick rechnet der Rang aus ihm, wenn Blick oder Leser sich ändern (`_karteRangVon`). `_leserWo` der nächste Wartende (wer näher
         // fragt, ersetzt ihn), `_leserBlick` einer, den der Kegel zeigt (wer im Blick fragt, ersetzt einen, der ihn verließ).
