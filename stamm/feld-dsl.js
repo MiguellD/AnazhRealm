@@ -2237,6 +2237,20 @@ class AnazhRealm_feld_dsl {
     // `drehung` (Radiant um y, wie spawn_blueprint): die Pose, aus der ein Entwurf gesehen sein will — die Station GESETZT dreht das
     // Werk so, dass das Auge es aus dem Azimut seines Fotos sieht (buehne.json `az`); ohne sie wirft der Same die Drehung
     _spawnStudioWerk([what, positionNode, count, seed, ov, drehung], ctx) {
+        // DAS EREIGNIS (Abnahme A139, 14.12.: „ein Feld hat keinen Ding-Bauer“): nennt ein Kern zum Wort eine Tat (ENTWURF[wort].tat,
+        // gelesen im Kern selbst, nie im Rezept-Katalog der Dinge), setzt der Satz keine Gestalt, sondern GESCHICHTE ins Feld der
+        // Welt — Ort, Fläche, Zeit (`_entwurfEreignis`); danach liest jeder Leser die Funktion seines Gesetzes
+        const tat = AnazhRealm._ereignisTat(what);
+        if (tat) {
+            const n = this.dslClamp(count, 1, 24);
+            const pos = this.dslEvalPos(positionNode, ctx);
+            // der Regler `jahre` des Entwurfs (die Zeit seit der Tat, wie die Bühne ihn trägt) legt die Geschichte vor die Uhr
+            const jahre = ov && typeof ov === "object" ? this.dslClamp(ov.jahre, 0, 1e3) : 0;
+            const k = this._entwurfEreignis(tat, pos, n, { jahre });
+            this._setzErgebnis(ctx, "spawn_studio", n, k, k < n ? { bett: n - k } : {}, String(what), "gesetzt");
+            ctx.log.push({ event: "spawned_studio", count: k, pos, kind: "ereignis:" + tat });
+            return;
+        }
         const treffer = this._studioWortTreffer(what == null ? "" : String(what));
         const name = treffer ? treffer.ziel : null;
         if (!name) {
@@ -2390,6 +2404,42 @@ class AnazhRealm_feld_dsl {
     // Bühne; die Welt setzt an `ort` eine Gruppe, in die der Bauer der Bühne (worlds/<studio>/entwurf-<g>.js, `bauer(wirt)`) die
     // Szene seiner Seite legt — dieselben Gitter und Stoffe wie im Studio an derselben Adresse (s des Rezepts ← Stempel ← Saat), kein
     // Hand-Leib je Objekt. Der Bauer lädt nach (Modul-Import); fehlt Kern, Buch oder Bühne oder reißt er, sagt es die Welt laut.
+    // DAS EREIGNIS EINES ENTWURFS im Feld der Welt: `tat` "brand" legt die Asche in die `n` Zellen (16 m, LIFE_FIELD) nächst `pos`,
+    // in denen ein Bett brennt (`_brandStoff`: Stoff genug, nicht nass, keine lebende Narbe) — dieselbe Zeile, die das Feuer
+    // schreibt (`_brandArbeit`: Ort in der Mitte der Zelle, Wuchs `w`), `jahre` (der Regler des Entwurfs) vor der Uhr: das
+    // Gesetz läuft im Wuchs des Orts (`_tatDauer`), also h = jetzt − jahre · Spieljahr / w. Gibt die Zahl der Zellen.
+    _entwurfEreignis(tat, pos, n, stamp) {
+        if (tat !== "brand") {
+            this.log(`ENTWURF: die Tat ${tat} kennt kein Ereignis — nichts gesetzt`, "ERROR");
+            return 0;
+        }
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        const [px, pz] = [pos && Number.isFinite(pos.x) ? pos.x : 0, pos && Number.isFinite(pos.z) ? pos.z : 0];
+        const want = Math.max(1, Math.floor(Number(n) || 1));
+        const R = Math.ceil(Math.sqrt(want)) + 1;
+        const [c0x, c0z] = [Math.floor(px / cs), Math.floor(pz / cs)];
+        const zellen = [];
+        for (let dx = -R; dx <= R; dx++)
+            for (let dz = -R; dz <= R; dz++) {
+                const [cx, cz] = [c0x + dx, c0z + dz];
+                zellen.push([Math.hypot((cx + 0.5) * cs - px, (cz + 0.5) * cs - pz), cx, cz]);
+            }
+        zellen.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+        const jahre = Math.max(0, Number(stamp.jahre) || 0);
+        const N = AnazhRealm.TAT_NARBE;
+        let k = 0;
+        for (const [, cx, cz] of zellen) {
+            if (k >= want) break;
+            if (!this._brandStoff(cx, cz)) continue;
+            const [x, z] = [(cx + 0.5) * cs, (cz + 0.5) * cs];
+            const w = Math.round(this._wuchsAt(x, z) * 1e3) / 1e3;
+            const h = this._weltStunde() - (jahre * AnazhRealm._spieljahrStunden()) / Math.max(N.lebMin, w);
+            this._tatSchreiben("brand", x, z, { w, h: Math.round(h * 1e4) / 1e4 });
+            k++;
+        }
+        return k;
+    }
+
     _entwurfSetzen(name, ort, opts) {
         const f = this._foundry,
             rec = f && f.recipes ? f.recipes[name] : null;
@@ -3150,6 +3200,18 @@ AnazhRealm.WERK_WEICHT_M = 0.5;
 // fahrbaren Grund 3,05 m vor dem Spieler und ragte unten aus dem Bild (Meister-Welt Daetert, fluss 11).
 AnazhRealm._werkNieNaeher = function (b, x, z) {
     return !b || (x - b.x) * b.fx + (z - b.z) * b.fz >= b.tiefe - AnazhRealm.WERK_WEICHT_M;
+};
+// DIE TAT EINES WORTS (A139): (rein über die geladenen Kerne) das Wort → die Tat seines Ereignisses, wie ein Kern sie in ENTWURF[wort].tat
+// nennt (phyto-core: sukzession → brand), oder null — dieselbe Lesung der Kerne `__<x>Core` wie foundry-bruecke `__entwurfKerne`, ohne Rezept
+AnazhRealm._ereignisTat = function (wort, S = globalThis) {
+    const w = typeof wort === "string" ? AnazhRealm._wortFalten(wort.trim()) : "";
+    if (!w) return null;
+    for (const ns of Object.keys(S)) {
+        const E = /^__\w+Core$/.test(ns) && S[ns] && typeof S[ns] === "object" ? S[ns].ENTWURF : null;
+        const e = E && typeof E === "object" ? E[w] : null;
+        if (e && typeof e.tat === "string") return e.tat;
+    }
+    return null;
 };
 // DIE NÄHE EINES ENTWURFS (A136, build(p, naehe)): die Pixel, die die Länge L (m) im Abstand ab (m) unter der Öffnung fovGrad (°) am
 // Schirm der Höhe hoehePx füllt — die Lochkamera, ab ≥ 0,5 m (das Auge steht nie im Werk), nie unter 1 px

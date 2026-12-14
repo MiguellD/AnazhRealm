@@ -3435,7 +3435,7 @@ class AnazhRealm_feld_leben {
                         J.dauer.set(g, Math.min(J.dauer.get(g), Math.max(1e-4, e.h - g.h)));
     }
 
-    // Die Narbe an (x,z): Σ Tiefe × Rest je Tat der Zelle (der Rest fällt linear von 1 auf 0 über ihre Dauer), gekappt.
+    // Die Narbe an (x,z): Σ Tiefe × Rest je Tat der Zelle (`_tatRest`), gekappt.
     _narbeAt(x, z, uhr) {
         const I = this._tatIndex();
         const je = I.n ? I.je.get(this._lifeCellKey(x, z)) : null;
@@ -3443,7 +3443,7 @@ class AnazhRealm_feld_leben {
         const N = AnazhRealm.TAT_NARBE;
         const h = this._weltStunde(uhr);
         let s = 0;
-        for (const a of je) s += N[a.tat].tiefe * Math.min(1, Math.max(0, 1 - (h - a.h) / I.dauer.get(a)));
+        for (const a of je) s += N[a.tat].tiefe * this._tatRest(a, h, I.dauer.get(a));
         return Math.min(N.max, s);
     }
 
@@ -3967,7 +3967,9 @@ AnazhRealm.TAT_NARBE = Object.freeze({
     // mit ihrer Stunde (`_tatIndex`) — die Gegen-Tat des Grabens wie der Abriss die des Werks. Bis nexus 4 las der Nexus eine
     // geschlossene Grube am Markt Daetert noch 64 Welt-Stunden (≈ 4,5 h am Gerät) als Raubbau und wünschte alle 165 s Regen
     ebnen: Object.freeze({ tiefe: 0, stunden: 1 }),
-    brand: Object.freeze({ tiefe: 0.3, stunden: 72, naehr: 0.4 }), // die Asche (`_brandSchritt`): solange sie liegt, brennt die Zelle nicht; sie düngt
+    // die Asche (`_brandSchritt`): solange die Narbe lebt, brennt die Zelle nicht; sie düngt — ihre Dauer ist das Gesetz der Zeit
+    // seit dem Feuer (`_tatDauer` → phyto-wald SUKZESSION.zeitEnde), keine feste Stundenzahl
+    brand: Object.freeze({ tiefe: 0.3, naehr: 0.4 }),
     lava: Object.freeze({ tiefe: 0.5, stunden: Infinity }), // die Lava (`_lavaGiessen`): erstarrt bleibt sie Stein
     riss: Object.freeze({ tiefe: 0.03, stunden: 24, naehr: 0.2 }), // ein Tod von Spieler-Hand (`_creatureCombatDeath`): ein Leben fehlt dem Ort, sein Leichnam nährt ihn
     bauen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein gebautes Werk (`_werkAkt`): seine Störungszone senkt das Leben, bis sein Abriss kommt (`_werkStoerungAt`)
