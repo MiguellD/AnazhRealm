@@ -65,10 +65,26 @@ function selbstTaeter({ halter, zuvor, bruch, jetzt, art = null, verworfen = fal
     const teile = [verworfen ? "Chrome verwarf den Reiter und lud ihn neu (wasDiscarded)" : `die Seite lud sich selbst${art ? ` (${art})` : ""}`];
     const akt = halter || (zuvor && jetzt - zuvor.ende < SELBST_FENSTER_MS ? zuvor : null);
     if (akt) teile.push(halter ? `im Akt ${akt.nr} (${akt.autor} · ${akt.was}${Number.isFinite(akt.seit) ? `, seit ${Math.round((jetzt - akt.seit) / 1000)} s` : ""})` : `${Math.round((jetzt - akt.ende) / 1000)} s nach Akt ${akt.nr} (${akt.autor} · ${akt.was})`); // prettier-ignore
-    if (bruch && bruch.um && jetzt - bruch.um < SELBST_FENSTER_MS) teile.push(`zuletzt rot vor ${((jetzt - bruch.um) / 1000).toFixed(1)} s: ${String(bruch.text).slice(0, 160)}`); // prettier-ignore
+    if (bruch && bruch.um && jetzt - bruch.um < SELBST_FENSTER_MS) teile.push(`zuletzt rot vor ${((jetzt - bruch.um) / 1000).toFixed(1)} s: ${String(bruch.text).slice(0, SPIEL_ROT_ZEICHEN)}`); // prettier-ignore
     if (teile.length === 1) teile.push(`kein Akt und keine rote Zeile der Seite in den ${SELBST_FENSTER_MS / 1000} s davor`);
     return { text: teile.join(" · "), autor: akt ? akt.autor : null, aktNr: akt ? akt.nr : null };
 }
+// DIE ROTE ZEILE DES SPIELS (platz3 A128, rein; OMEN 14.12. Akt 8399 · 8401 · 8403 · 8405: vier Züge luden die geteilte Welt selbst, jeder
+// BRUCH DER TÜR nannte „seit 29–43 s“ und KEINEN Grund): der EINE Melder des Spiels (`_bruchMelden` → `log(…, "ERROR")`, stamm/dienst.js)
+// schreibt mit console.log — die Tür las als rot nur console.error und WebGPU-Zeilen, also ging „WELT-WECHSEL: der Tausch am Ort brach
+// (<Wurf>) — die Seite lädt neu“ mit der Seite verloren, obwohl `selbstTaeter` genau diese Zeile erwartet. → der Satz ohne Kopf | null.
+// Band: Erlang/OTP (Armstrong 2003) — ein Prozess, der fällt, hinterlässt seinem Wächter IMMER den Grund (exit reason, 1 von 1);
+// 200 Zeichen tragen den Satz des Melders (39) samt Wurf und erster Stapelzeile und bleiben in der Zeile des Lade-Buchs (300)
+const SPIEL_ROT_ZEICHEN = 200;
+const spielRot = (text) => {
+    const m = /^\[[^\]\n]{1,60}\] \[ERROR\]\s+(\S[^\n]*)/.exec(String(text == null ? "" : text));
+    return m ? m[1].slice(0, SPIEL_ROT_ZEICHEN) : null;
+};
+// DER WURF EINER NAVIGATION (rein): so nennt puppeteer den Griff, unter dem die Seite ihr Dokument wechselte — der Wurf kommt VOR dem
+// Ereignis `framenavigated`, das den Täter setzt (beide gehören zu EINEM Commit der Navigation, CDP Runtime.executionContextsCleared →
+// Page.frameNavigated); der Zug wartet das Ereignis höchstens SELBST_EREIGNIS_MS ab, statt am rohen Wurf zu enden
+const SELBST_EREIGNIS_MS = 3000;
+const navigationsWurf = (text) => /Execution context was destroyed|Cannot find context with specified id|frame (?:was|got) detached|Inspected target navigated or closed/i.test(String(text == null ? "" : text)); // prettier-ignore
 // das Bild für `/akt`: je Klasse (die häufigste zuerst), je Stunde seit dem Beginn des Buchs, ohne Namen und die letzten Ladungen
 const ladeBild = (buch, jetzt = Date.now()) => ({
     seit: new Date(buch.seit).toISOString(),
@@ -548,5 +564,5 @@ function tuerWache(o) {
     return { an, aus, rennen, takt, taeter, stueck, z };
 }
 
-Object.assign(WERKBANK_NAMEN, { raumZeile, ladungAnkunft, ladungKurz, liegenZeile, WIRKUNG_DURCH_MS, LADE_KLASSE_OHNE, ladeBuchNeu, ladeBuchen, SELBST_FENSTER_MS, selbstTaeter, ladeBild, LADE_ORT_M, ladeOrtPaar, LADE_ORT_ERBE, weltErbe, weltErbeUrteil, weltErbeSelbsttest, ladeOrt, ortNachLaden, ladeOrtSelbsttest, ladeOrtMutanten, SCHIRM_OHNE, schirmBuchNeu, schirmSteht, schirmKurz, schirmBuchen, schirmBild, weltZeile, NERV_DIENST, istWerkbankBaum, nebenProzesse, prozessListe, PROZESS_WQL, prozessListeLos, PROZESS_LESEN_MS, prozessZeilen, prozessListeVorab, nervLesen, nervDrucken, schrittNervSelbsttest, tuerWache }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { raumZeile, ladungAnkunft, ladungKurz, liegenZeile, WIRKUNG_DURCH_MS, LADE_KLASSE_OHNE, ladeBuchNeu, ladeBuchen, SELBST_FENSTER_MS, selbstTaeter, SPIEL_ROT_ZEICHEN, spielRot, SELBST_EREIGNIS_MS, navigationsWurf, ladeBild, LADE_ORT_M, ladeOrtPaar, LADE_ORT_ERBE, weltErbe, weltErbeUrteil, weltErbeSelbsttest, ladeOrt, ortNachLaden, ladeOrtSelbsttest, ladeOrtMutanten, SCHIRM_OHNE, schirmBuchNeu, schirmSteht, schirmKurz, schirmBuchen, schirmBild, weltZeile, NERV_DIENST, istWerkbankBaum, nebenProzesse, prozessListe, PROZESS_WQL, prozessListeLos, PROZESS_LESEN_MS, prozessZeilen, prozessListeVorab, nervLesen, nervDrucken, schrittNervSelbsttest, tuerWache }); // prettier-ignore
 module.exports = { binden: () => { ({ RAUM_LEER_MB, STAND, WACHE, WACHE_WECHSEL, argv, fs, path, raumGehen, raumProzess, raumUhr, stichSeiteZeile, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
