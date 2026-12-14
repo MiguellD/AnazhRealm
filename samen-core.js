@@ -709,6 +709,89 @@
         return null;
     }
 
+    // DAS ALTER (A84): die Dauer SEIT einem Ereignis (Brand, Tod, Keimung, Stempel) — ein Intervall, kein Zeitpunkt (W3C OWL-Time
+    // 2022: Interval = hasBeginning + hasTemporalDuration, 10 TemporalUnits unitSecond … unitMillenium; Tage je Einheit nach dem
+    // gregorianischen Jahr 365,2425 d = UCUM a_g, ISO 8601). EINE Tafel für den Aufsauger (scripts/lib/entwurf-saug.cjs VORKOMMEN) und
+    // den Stempel der Welt (stamm/feld-dsl.js `_entwurfBauen`): [OWL-Einheit, Wort der Prosa, Tage je Einheit, Kürzel nach UCUM]
+    const ALTER_EINHEIT = Object.freeze([
+        Object.freeze(["unitMillenium", /jahrtausend/, 365242.5, null]),
+        Object.freeze(["unitCentury", /jahrhundert/, 36524.25, null]),
+        Object.freeze(["unitDecade", /jahrzehnt/, 3652.425, null]),
+        Object.freeze(["unitYear", /(?<![\wäöüß])jahre?(?![\wäöüß])/, 365.2425, /^(a|a_g|yr|jahre?)$/]),
+        Object.freeze(["unitMonth", /(?<![\wäöüß])monate?n?(?![\wäöüß])/, 30.436875, /^(mo|mo_g|monate?)$/]),
+        Object.freeze(["unitWeek", /(?<![\wäöüß])wochen?(?![\wäöüß])/, 7, /^(wk|wochen?)$/]),
+        Object.freeze(["unitDay", /(?<![\wäöüß])tage?n?(?! des jahres)(?![\wäöüß])/, 1, /^(d|tage?)$/]),
+        Object.freeze(["unitHour", /(?<![\wäöüß])stunden?(?![\wäöüß])/, 1 / 24, /^(h|stunden?)$/]),
+        Object.freeze(["unitMinute", /(?<![\wäöüß])minuten?(?![\wäöüß])/, 1 / 1440, /^(min|minuten?)$/]),
+        Object.freeze(["unitSecond", /(?<![\wäöüß])sekunden?(?![\wäöüß])/, 1 / 86400, /^(s|sekunden?)$/]),
+    ]);
+    // der Term des Alters (Darwin Core: ein Feld bindet an einen Term): Name, Term-Satz `haengt` und Etikett eines Parameters
+    const ALTER_TERM = Object.freeze({
+        wort: /^(alter|alter_?(jahre|wochen|tage)|dauer|seit)$/i,
+        haengt: /(?<![\wäöüß])(seit|minus|jahre|jahrzehnte|jahrhunderte?|jahrtausende?|brand|feuer|tod|todes\w*|keimung|pflanzung)(?![\wäöüß])/i,
+        etikett: /(\bseit\b|nach dem|post mortem)/i,
+    });
+    // (rein) der Maßstab eines Alters aus Prosa: die Einheiten des Intervalls und das Ereignis, an dem es beginnt
+    function alterMassstab(text) {
+        const s = String(text || "")
+            .replace(/([a-zäöü])([A-Z])/g, "$1 $2")
+            .replace(/_/g, " ")
+            .toLowerCase();
+        const einheiten = ALTER_EINHEIT.filter((e) => e[1].test(s)).map((e) => e[0]);
+        const ereignis = (s.match(/(?<![\wäöüß])(brand|feuer|tod\w*|keimung|pflanzung|geburt|stempel)/) || [])[1] || null;
+        return { ereignis, einheiten };
+    }
+    // (rein) Tage seit dem Ereignis in der Einheit eines Trägers (OWL-Einheit) → Zahl | NaN
+    function alterInEinheit(tage, einheit) {
+        const e = ALTER_EINHEIT.find((x) => x[0] === einheit);
+        return e ? tage / e[2] : NaN;
+    }
+    // (rein) trägt eine Zeile der PARAMETER-Tafel ({ name, einheit, haengt, bereich }) das Alter? → null | { name, einheit, tageJe,
+    // ereignis, bereich }: das Kürzel der Zeile führt (UCUM), sonst die EINE Einheit der Prosa; ohne beide ist tageJe NaN (der Nerv)
+    function alterTraeger(z) {
+        if (!z || typeof z !== "object") return null;
+        const name = String(z.name || z.id || "");
+        if (!(ALTER_TERM.wort.test(name) || (typeof z.haengt === "string" && ALTER_TERM.haengt.test(z.haengt)))) return null;
+        const k = String(z.einheit || "").trim();
+        const m = alterMassstab([z.haengt, name].join(" "));
+        const e = (k && ALTER_EINHEIT.find((x) => x[3] && x[3].test(k))) || (m.einheiten.length === 1 ? ALTER_EINHEIT.find((x) => x[0] === m.einheiten[0]) : null); // prettier-ignore
+        return { name, einheit: e ? e[0] : null, tageJe: e ? e[2] : NaN, ereignis: m.ereignis, bereich: Array.isArray(z.bereich) ? z.bereich : null };
+    }
+    // (rein) DER STEMPEL LIEST DIE WELT-UHR: das Alter eines Trägers = Wert des Stempels + (Welt-Tag − Tag des Stempels) in seiner
+    // Einheit, gekappt an das Ende seines Bereichs — eine Funktion der Uhr (DENKWEISE Satz 8: der Stempel ist Geschichte, danach Funktion)
+    function alterWert(stempel, tr, tage) {
+        const v = +stempel + Math.max(0, +tage || 0) / tr.tageJe;
+        return tr.bereich && v > tr.bereich[1] ? tr.bereich[1] : v;
+    }
+    // die Stufe, an der ein gebautes Alter neu baut: eine Oktave der Dauer (Faktor 2) — über den ganzen Bereich des Vulkan-Felds
+    // (3 600 s … 3·10¹¹ s) höchstens log2(8,3·10⁷) ≈ 26 Bauten, nie einer je Bild
+    const ALTER_STUFE = 2;
+    function alterStufeNeu(gebaut, jetzt) {
+        return gebaut > 0 ? jetzt / gebaut >= ALTER_STUFE : jetzt > gebaut;
+    }
+    // DER NERV DES ALTERS (Ratsche auf dem Wert, den der Stempel ohnehin setzt, O(1)): der Träger hat eine Einheit (OWL-Time
+    // hasTemporalDuration), das Alter läuft nie rückwärts (≥ Stempel) und ist die Funktion der Uhr → null (hält) | { was, wert, band }
+    function alterBruch(stempel, tr, tage, wert) {
+        if (!(tr && tr.tageJe > 0)) return { was: "einheit", wert: tr ? tr.einheit : null, band: ["unitSecond", "unitMillenium"] };
+        if (!(wert >= Math.min(+stempel, tr.bereich ? tr.bereich[1] : Infinity))) return { was: "rückwärts", wert, band: [+stempel, Infinity] };
+        const soll = alterWert(stempel, tr, tage);
+        if (Math.abs(wert - soll) > 1e-9 * Math.max(1, Math.abs(soll))) return { was: "uhr", wert, band: [soll, soll] };
+        return null;
+    }
+    // Selbsttest (Laden, O(1)): die Zeile alter_feld des Vulkans (s, „Zeit (Tage–Jahrtausende)“) trägt das Alter in Sekunden, ein
+    // Welt-Tag hebt 345 600 s auf 432 000 s; ein Träger ohne Einheit, ein rückwärts laufendes Alter feuern, ein gehaltenes schweigt
+    {
+        const tr = alterTraeger({ name: "alter_feld", einheit: "s", haengt: "Zeit (Tage–Jahrtausende)", bereich: [3600, 3e11] });
+        const ohne = alterTraeger({ name: "alter", haengt: "Zeit (Tage–Jahrtausende)" });
+        const riss = [];
+        if (!tr || tr.einheit !== "unitSecond" || alterWert(345600, tr, 1) !== 432000) riss.push("alter_feld trägt nicht in Sekunden");
+        if (alterTraeger({ name: "alter_zehe", einheit: "s", haengt: "Zeit (Sekunden)" })) riss.push("alter_zehe (Tageszeit) gilt als Alter");
+        if (alterBruch(345600, tr, 1, 432000)) riss.push("ein gehaltenes Alter feuert");
+        if (!alterBruch(345600, tr, 1, 345599) || !alterBruch(0, ohne, 1, 1)) riss.push("Rückwärts oder ohne Einheit schweigt");
+        if (!alterStufeNeu(345600, 691200) || alterStufeNeu(345600, 432000)) riss.push("die Stufe des Alters");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest des Alters — " + riss.join(" · "));
+    }
+
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
     // (`_weltMetaHeil`, stamm/speicher-welten.js); kein Leser der Saat ersetzt eine fehlende still durch sie.
@@ -716,6 +799,15 @@
 
     root.__samenCore = Object.freeze({
         EINGANG: EINGANG,
+        ALTER_EINHEIT: ALTER_EINHEIT,
+        ALTER_TERM: ALTER_TERM,
+        ALTER_STUFE: ALTER_STUFE,
+        alterMassstab: alterMassstab,
+        alterInEinheit: alterInEinheit,
+        alterTraeger: alterTraeger,
+        alterWert: alterWert,
+        alterStufeNeu: alterStufeNeu,
+        alterBruch: alterBruch,
         mulberry32: mulberry32,
         mulberrySchritt: mulberrySchritt,
         samenHash: samenHash,

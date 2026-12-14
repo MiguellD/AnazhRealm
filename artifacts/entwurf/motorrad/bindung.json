@@ -140,19 +140,29 @@
       "quelle": "Valeo 2024: an <= 1 000 lx, aus >= 3 000 lx",
       "achse": "Tageszeit"
     },
+    "damping": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "grip": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
     "verk": {
-      "art": "konstante",
-      "quelle": "PRESETS.Supersport",
+      "art": "regler",
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "motor": {
-      "art": "konstante",
-      "quelle": "PRESETS.Supersport",
+      "art": "regler",
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     },
     "kuehl": {
-      "art": "konstante",
-      "quelle": "PRESETS.Supersport",
+      "art": "regler",
+      "quelle": "PARAMETER",
       "aus": "Aufsauger"
     }
   },
@@ -160,7 +170,7 @@
     "Art": {
       "zustand": "trägt",
       "dwc": "scientificName",
-      "welt": "stamm/werkstatt-vorschau.js:901",
+      "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [
         "gattung"
       ],
@@ -169,7 +179,7 @@
     "Saat": {
       "zustand": "Lücke",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2299",
+      "welt": "stamm/feld-dsl.js:2304",
       "entwurf": [],
       "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
     },
@@ -183,7 +193,7 @@
     "Kultur": {
       "zustand": "trägt",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4421",
+      "welt": "worlds/huelle/huelle.js:4971",
       "entwurf": [
         "kultur"
       ],
@@ -206,9 +216,9 @@
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/siedlung-satz.js:891",
+      "welt": "stamm/feld-dsl.js:2503",
       "entwurf": [],
-      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)",
+      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
       "massstab": {}
     },
     "Jahreszeit": {
@@ -221,7 +231,7 @@
     "Tageszeit": {
       "zustand": "trägt",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3228",
+      "welt": "worlds/huelle/huelle.js:3576",
       "entwurf": [
         "scheinwerfer.an"
       ],
@@ -230,7 +240,7 @@
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:2949",
+      "welt": "worlds/huelle/huelle.js:3222",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
     }

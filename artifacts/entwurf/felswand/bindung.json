@@ -1,18 +1,59 @@
 {
   "entwurf": "felswand",
-  "parameter": {},
+  "parameter": {
+    "limb": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "hinge": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "axial": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "sharp": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "height": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "sunEl": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "sunAz": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "haze": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    }
+  },
   "vorkommen": {
     "Art": {
       "zustand": "Lücke",
       "dwc": "scientificName",
-      "welt": "stamm/werkstatt-vorschau.js:901",
+      "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [],
       "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
     },
     "Saat": {
       "zustand": "nah",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2299",
+      "welt": "stamm/feld-dsl.js:2304",
       "entwurf": [],
       "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.35 `float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p)`)"
     },
@@ -26,7 +67,7 @@
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4421",
+      "welt": "worlds/huelle/huelle.js:4971",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
     },
@@ -47,9 +88,9 @@
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/siedlung-satz.js:891",
+      "welt": "stamm/feld-dsl.js:2503",
       "entwurf": [],
-      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)",
+      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
       "massstab": {}
     },
     "Jahreszeit": {
@@ -62,14 +103,14 @@
     "Tageszeit": {
       "zustand": "nah",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3228",
+      "welt": "worlds/huelle/huelle.js:3576",
       "entwurf": [],
-      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.587 `const t0=performance.now();`)"
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.630 `const t0=performance.now();`)"
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:2949",
+      "welt": "worlds/huelle/huelle.js:3222",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
     }
