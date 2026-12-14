@@ -465,8 +465,25 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (a[1] === "--alle" || hat("alle")) {
             const t0 = Date.now();
             const fach = (stand["#fest"] = stand["#fest"] || {});
-            const Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fach), stand[g]));
+            let Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fach), stand[g]));
             fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
+            // DIE TAFEL LIVE (A128, Koordinator 14.12.: „der Richter wächst, der Angeklagte war nie im Saal“): `--alle --live [--ohne a,b]`
+            // fährt für jeden Entwurf, dessen feste Kette trägt (`integriereLiveWahl`), den Einzelgriff an der Tür — einer nach dem
+            // anderen, jeder Lauf tritt ins Buch der Entwürfe, sein Blatt liegt in der Ablage; die Tafel darunter liest die Läufe
+            if (hat("live")) {
+                const Wl = S.integriereLiveWahl(Rs, String(opt("--ohne", "")).split(",").map((s) => s.trim()).filter(Boolean)); // prettier-ignore
+                const durch = argv.slice(1).filter((x, i, arr) => x !== "integriere" && !["--alle", "--live", "--ohne"].includes(x) && arr[i - 1] !== "--ohne"); // prettier-ignore
+                for (const b of Wl.bleibt) console.log(`LIVE bleibt  ${b.g} · ${b.grund}`);
+                for (const g of Wl.faehrt) {
+                    const k = await new Promise((gut) => { const p = require("child_process").spawn(process.execPath, [__filename, "entwurf", "integriere", g, ...durch], { cwd: root, env: process.env, windowsHide: true }), t = []; p.stdout.on("data", (c) => t.push(c)); p.stderr.on("data", () => {}); p.on("close", (code) => gut({ code, aus: Buffer.concat(t).toString("utf8") })); p.on("error", (e) => gut({ code: -1, aus: "", fehler: e.message })); }); // prettier-ignore
+                    fs.writeFileSync(ablage(`integriere-${g}-lauf.txt`), k.aus);
+                    console.log("LIVE " + (k.aus.split("\n").find((z) => /^INTEGRIERE /.test(z)) || `INTEGRIERE ${g} · der Griff gab keine Zeile${k.fehler ? ": " + k.fehler : ""} (Exit ${k.code})`).trim() + ` · Blatt ${path.relative(root, ablage(`integriere-${g}-lauf.txt`)).replace(/\\/g, "/")}`); // prettier-ignore
+                }
+                const neu = (() => { try { return JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch (e) { return stand; } })(); // prettier-ignore
+                const fachNeu = (neu["#fest"] = neu["#fest"] || {});
+                Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fachNeu), neu[g]));
+                fs.writeFileSync(standDatei, JSON.stringify(neu, null, 1));
+            }
             const alt = Rs.filter((R) => R.gemerkt).length;
             return console.log(S.integriereTafel(Rs, Date.now() - t0) + ` · ${alt} von ${Rs.length} feste Ketten aus dem Gedächtnis (Schlüssel: Heim-Bestand, Seite, Bindung, Rezept, Kern, Bühne, Sauger), ${Rs.length - alt} neu gerechnet`); // prettier-ignore
         }
@@ -531,8 +548,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const fehlt = ((ref.match(/am meisten FEHLT [^·]+/) || [""])[0] || "").trim();
             const masse = ((ref.match(/MASSE [^·]+/) || [""])[0] || "").trim();
             // der Grund ist das Wort des Studios selbst (seine Absage, sein Rot, sein Fehler), nie ein eigener Satz darüber
-            const dort = (k.fehler ? String(k.fehler).split("\n")[0] : zeilen.find((z) => /^(ABSAGE|ROT|FEHLER|NERV|BÜHNE FEHLT)/.test(z)) || "die Reihe des Studios nannte keine Zeile REFERENZ").slice(0, 320); // prettier-ignore
-            S.integriereWeiter(R, "STUDIO", um != null && um >= band, `das Werk im Studio ${studio} neben artifacts/entwurf/${g}/bild.jpg: UMRISS ${um} % gedeckt (Band ≥ ${band} %) · ΔE00 ${dE == null ? "?" : String(dE).replace(".", ",")}${masse ? " · " + masse : ""}${kisteWerk > 0 ? ` · Kiste ${kisteWerk.toFixed(2)} m` : ""} · ${frisch ? relKB(bild) : "das Bild der Reihe blieb dort"} · ${sek(ts)}`, um == null ? `${dort} — ${S.zeileIn("scripts/lib/werkbank-studio-halter.cjs", /let sichten = R\.sichten/)}` : `der Umriss des Werks deckt ${um} % der Maske des Entwurfs, das Band liegt bei ${band} % (Everingham 2010)${fehlt ? " · " + fehlt : ""} — ${S.zeileIn("scripts/lib/referenz-bogen.cjs", /UMRISS \$/)}`); // prettier-ignore
+            // — ein NERV ist ein Zeuge und nie der Grund (14.12.: zwei Halte trugen „NERV kopf-worte“ statt „kein Studio dieses Baums“)
+            const dort = (k.fehler ? String(k.fehler).split("\n")[0] : zeilen.find((z) => /^(ABSAGE|ROT|FEHLER|BÜHNE FEHLT|studio: )/.test(z)) || zeilen.find((z) => /Bild lebte NICHT/.test(z)) || "die Reihe des Studios nannte keine Zeile REFERENZ").slice(0, 320); // prettier-ignore
+            // warf die Bühne des Entwurfs (eis 14.12.: ReferenceError in entwurf-eis.js:724, das Werk eine schwarze Platte, UMRISS 56 % aus Zufall über
+            // dem Band), ist IHR Wurf der Halt mit Datei:Zeile — das rote Wort des Studios, gelesen statt überstimmt
+            const wurf = zeilen.filter((z) => /^FEHLER /.test(z)).flatMap((z) => z.replace(/^FEHLER /, "").split(" | ")).find((z) => /\b\w*Error\b.*\bentwurf-[\w-]+\.js:\d+/.test(z)); // prettier-ignore
+            if (wurf) S.integriereWeiter(R, "STUDIO", false, "", `die Bühne des Entwurfs warf im Studio ${studio}: ${wurf.slice(0, 280)}${frisch ? " · " + relKB(bild) : ""}`);
+            else S.integriereWeiter(R, "STUDIO", um != null && um >= band, `das Werk im Studio ${studio} neben artifacts/entwurf/${g}/bild.jpg: UMRISS ${um} % gedeckt (Band ≥ ${band} %) · ΔE00 ${dE == null ? "?" : String(dE).replace(".", ",")}${masse ? " · " + masse : ""}${kisteWerk > 0 ? ` · Kiste ${kisteWerk.toFixed(2)} m` : ""} · ${frisch ? relKB(bild) : "das Bild der Reihe blieb dort"} · ${sek(ts)}`, um == null ? `${dort} — ${S.zeileIn("scripts/lib/werkbank-studio-halter.cjs", /let sichten = R\.sichten/)}` : `der Umriss des Werks deckt ${um} % der Maske des Entwurfs, das Band liegt bei ${band} % (Everingham 2010)${fehlt ? " · " + fehlt : ""} — ${S.zeileIn("scripts/lib/referenz-bogen.cjs", /UMRISS \$/)}`); // prettier-ignore
         }
         // 5 GESETZT: die Welt kennt das Rezept, ein früheres Werk desselben Rezepts weicht, `spawn_studio` setzt mit Saat, der Bauer kommt
         let W = null;
