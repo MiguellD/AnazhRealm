@@ -1,0 +1,161 @@
+{
+    "heim": {
+        "aufzug": {
+            "kern": "fachwerk-core.js",
+            "studio": "worlds/fachwerk",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "dichte": {
+            "kern": "phyto-wald.js",
+            "studio": "worlds/fachwerk",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "eis": {
+            "kern": "planet-core.js",
+            "studio": "worlds/garage",
+            "art": "gerechnet",
+            "wert": 0.0843,
+            "abstand": 1.1,
+            "zeit": "2026-12-14"
+        },
+        "erde": {
+            "kern": "phyto-wald.js",
+            "studio": "worlds/fachwerk",
+            "art": "gerechnet",
+            "wert": 0.1396,
+            "abstand": 1.25,
+            "zeit": "2026-12-14"
+        },
+        "felswand": {
+            "kern": "gelaende-core.js",
+            "studio": "worlds/gelaende",
+            "art": "gerechnet",
+            "wert": 0.1153,
+            "abstand": 1.6,
+            "zeit": "2026-12-14"
+        },
+        "fremde-atmosphaeren": {
+            "kern": "planet-core.js",
+            "studio": "worlds/flur",
+            "art": "gerechnet",
+            "wert": 0.1085,
+            "abstand": 1.13,
+            "zeit": "2026-12-14"
+        },
+        "groesse": {
+            "kern": "koerper-core.js",
+            "studio": "worlds/koerperstudio",
+            "art": "gerechnet",
+            "wert": 0.1056,
+            "abstand": 1.2,
+            "zeit": "2026-12-14"
+        },
+        "jahreslauf": {
+            "kern": "phyto-jahr.js",
+            "studio": "worlds/flur",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "lebenslauf": {
+            "kern": "phyto-wald.js",
+            "studio": "worlds/fachwerk",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "mikroben": {
+            "kern": "phyto-wald.js",
+            "studio": "worlds/fachwerk",
+            "art": "gerechnet",
+            "wert": 0.1391,
+            "abstand": 1.37,
+            "zeit": "2026-12-14"
+        },
+        "moos": {
+            "kern": "gelaende-core.js",
+            "studio": "worlds/gelaende",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "motorrad": {
+            "kern": "vehicle-core.js",
+            "studio": "worlds/garage",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "sprache": {
+            "kern": "klang-core.js",
+            "studio": "worlds/klang",
+            "art": "gerechnet",
+            "wert": 0.1262,
+            "abstand": 2.45,
+            "zeit": "2026-12-14"
+        },
+        "sukzession": {
+            "kern": "phyto-wald.js",
+            "studio": "worlds/fachwerk",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        },
+        "wolken": {
+            "kern": "wolken-core.js",
+            "studio": "worlds/wolken",
+            "art": "gerechnet",
+            "wert": 0.2033,
+            "abstand": 2.88,
+            "zeit": "2026-12-14"
+        },
+        "zerfall": {
+            "kern": "tetrapoda-core.js",
+            "studio": "worlds/tetrapoda",
+            "art": "steht",
+            "wert": 0,
+            "abstand": 0,
+            "zeit": "2026-12-14"
+        }
+    },
+    "lauf": {
+        "zerfall": {
+            "schluessel": "2687fec6ed8e9204",
+            "saat": 7,
+            "welt": "74148902f8",
+            "zeit": "2026-12-14T00:07:53.396Z",
+            "s": 81.5,
+            "stationen": [
+                {
+                    "name": "STUDIO",
+                    "traegt": true,
+                    "zahl": "artifacts/entwurf/zerfall/bild.jpg · 1920x1080 · 603 KB · 13 ms am Werktisch :4471 (Foto stand, Byte für Byte) · Sicht der Start der Seite · das Foto blieb dort: bild.jpg (über 380 KB) · 38.1 s",
+                    "grund": ""
+                },
+                {
+                    "name": "GESETZT",
+                    "traegt": true,
+                    "zahl": "Saat 7 · 54832 Dreiecke in 6 Gittern · Gestalt 370673 · 3.07 m vor dem Auge bei 2 1 (Abstand 1 m aus L 0.35 m) · Nähe 80 px · 11 Regler · allein am Fleck · in der Szene Saat 11 bei Nähe 29 px → Gestalt 126527 (1×) · Saat 7 bei Nähe 35 px → Gestalt 130482 (1×) · Saat 11 bei Nähe 38 px → Gestalt 126527 (1×) · Saat 7 bei Nähe 39 px → Gestalt 130482 (1×) · Saat 7 bei Nähe 80 px → Gestalt 370673 (2×) · 32.5 s",
+                    "grund": ""
+                },
+                {
+                    "name": "WELT",
+                    "traegt": true,
+                    "zahl": "artifacts/werkbank/integriere-zerfall-saat7.jpg (251 kB) · das Werk 1.2° neben der Bildmitte, 3.07 m vom Auge · füllt 7 % der Bildhöhe (L 0.35 m, Soll 40 %, Halt unter 5 %) · Blick Gier 1.107 Nick -0.733 zur Stunde 12 · Saat 7 · Gestalt 370673 · 9.6 s",
+                    "grund": ""
+                }
+            ]
+        }
+    }
+}
