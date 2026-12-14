@@ -3434,7 +3434,7 @@ function integriereWerkImBild(mit, ohne, punkt) {
             (c[0] += A[3 * i]), (c[1] += A[3 * i + 1]), (c[2] += A[3 * i + 2]);
         }
     if (!voll.n) return { ...kopf, grund: "das Feld am Werk schloss sich zu keiner Fläche" };
-    return { ...kopf, feld: voll, maske, lab: c.map((v) => v / voll.n), fuellt: +(Math.max(voll.x1 - voll.x0 + 1, voll.y1 - voll.y0 + 1) / h).toFixed(3) };
+    return { ...kopf, feld: voll, maske, lab: c.map((v) => v / voll.n), labBild: A, fuellt: +(Math.max(voll.x1 - voll.x0 + 1, voll.y1 - voll.y0 + 1) / h).toFixed(3) }; // prettier-ignore
 }
 // DAS WERK NEBEN DEM FOTO DES ENTWURFS: Umriss gegen Umriss, jeder auf seine Kiste gelegt (IoU, Everingham 2010), und Farbe gegen Farbe
 // (ΔE00 der Mittel, Sharma 2005) — GENANNT, kein Tor: die Sicht des Fotos ist nicht die des Spielers, ein Band dafür trägt keine Quelle
@@ -3458,7 +3458,26 @@ function integriereNebenFoto(werk, foto, maske) {
             const L = lab(foto.rgb[3 * (y * foto.w + x)], foto.rgb[3 * (y * foto.w + x) + 1], foto.rgb[3 * (y * foto.w + x) + 2]);
             (c[0] += L[0]), (c[1] += L[1]), (c[2] += L[2]), k++;
         }
-    return { iou: verein ? +(schnitt / verein).toFixed(3) : 0, dE: k ? +dE00(werk.lab, c.map((v) => v / k)).toFixed(1) : null }; // prettier-ignore
+    // DASSELBE URTEIL WIE DAS STUDIO (platz3, A138; Koordinator 14.12.: „kein Maß sieht Streifen oder Schatten, die Station ginge am
+    // gestreiften Tier falsch grün“): das Blindpaar des Studios (referenz-bogen KERN `zweiwahl`, Green & Swets 1966: 2AFC, Soll ≤ 85 %
+    // bei d′ 1,47) liest Farbe UND Korn σL* — die mittlere Hälfte der Kiste des Werks in der Welt gegen dieselbe des Umrisses im Foto
+    let blind = null;
+    if (werk.labBild) {
+        const KB = require("./referenz-bogen.cjs").KERN(), innen = (a0, a1) => [a0 + Math.floor((a1 - a0 + 1) / 4), a1 - Math.floor((a1 - a0 + 1) / 4)]; // prettier-ignore
+        const rechteck = (x0_, x1_, y0_, y1_, px) => {
+            const [a0, a1] = innen(x0_, x1_), [b0, b1] = innen(y0_, y1_), fw = a1 - a0 + 1, fh = b1 - b0 + 1; // prettier-ignore
+            if (fw < 2 || fh < 2) return null;
+            const R = new Float32Array(fw * fh * 3);
+            for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) R.set(px(a0 + x, b0 + y), 3 * (y * fw + x));
+            return { R, fw, fh };
+        };
+        const sx = foto.w / maske.w, sy = foto.h / maske.h; // prettier-ignore
+        const W = rechteck(f.x0, f.x1, f.y0, f.y1, (x, y) => werk.labBild.subarray(3 * (y * werk.w + x), 3 * (y * werk.w + x) + 3));
+        const Fo = rechteck(Math.floor(x0 * sx), Math.ceil((x1 + 1) * sx) - 1, Math.floor(y0 * sy), Math.ceil((y1 + 1) * sy) - 1, (x, y) => lab(foto.rgb[3 * (y * foto.w + x)], foto.rgb[3 * (y * foto.w + x) + 1], foto.rgb[3 * (y * foto.w + x) + 2])); // prettier-ignore
+        const z = W && Fo ? KB.zweiwahl(W.R, Fo.R, Fo.fw, Fo.fh) : null;
+        if (z) blind = { pc: +z.pc.toFixed(1), d: +z.d.toFixed(2), dFarbe: +z.dFarbe.toFixed(2), dKorn: +z.dKorn.toFixed(2), korn: z.korn.map((v) => +v.toFixed(1)), soll: 85, haelt: z.pc <= 85 }; // prettier-ignore
+    }
+    return { iou: verein ? +(schnitt / verein).toFixed(3) : 0, dE: k ? +dE00(werk.lab, c.map((v) => v / k)).toFixed(1) : null, blind }; // prettier-ignore
 }
 // die drei festen Stationen aus dem Baum: der Einbau (zahlengleich), die Bühnen-Datei, die Zeile ENTWURF.<g> im Kern, aus der die
 // Brücke das Rezept entwurf_<g> baut. `trocken` schreibt nichts (die Tafel der 18); Kern und Studio rechnet heimVon, ohne Heim hält EINBAU
@@ -3981,6 +4000,13 @@ function selbsttest() {
     const gruen = (x, y) => [118 + ((x * 7 + y * 3) % 3), 130, 90], tier = (x, y) => (x >= 12 && x < 28 && y >= 10 && y < 16 ? [70, 45, 30] : gruen(x, y)); // prettier-ignore
     const wA = integriereWerkImBild(flach(tier), flach(gruen), { x: 0.5, y: 0.45 }), wB = integriereWerkImBild(flach(tier), flach(gruen), { x: 0.97, y: 0.97 }), wC = integriereWerkImBild(flach(gruen), flach(gruen), { x: 0.5, y: 0.5 }), wD = integriereWerkImBild(flach(() => [240, 240, 240]), flach(gruen), { x: 0.5, y: 0.5 }); // prettier-ignore
     const nF = integriereNebenFoto(wA, flach(tier), flach((x, y) => (x >= 12 && x < 28 && y >= 10 && y < 16 ? [255, 255, 255] : [0, 0, 0])));
+    // (A138) das Blindpaar an der WELT: das gestreifte Werk neben dem gestreiften Foto hält (≤ 85 %), die Mutante ohne Streifen im Mittel
+    // derselben Farbe fällt am Korn σL* rot
+    const imLeib = (x, y) => x >= 12 && x < 28 && y >= 10 && y < 16, streif = (x, y) => (imLeib(x, y) ? (x % 2 ? [40, 25, 15] : [160, 120, 90]) : gruen(x, y)); // prettier-ignore
+    const glatt = (x, y) => (imLeib(x, y) ? [100, 72, 52] : gruen(x, y)), mLeib = flach((x, y) => (imLeib(x, y) ? [255, 255, 255] : [0, 0, 0])); // prettier-ignore
+    const bS = (integriereNebenFoto(integriereWerkImBild(flach(streif), flach(gruen), { x: 0.5, y: 0.45 }), flach(streif), mLeib) || {}).blind; // prettier-ignore
+    const bG = (integriereNebenFoto(integriereWerkImBild(flach(glatt), flach(gruen), { x: 0.5, y: 0.45 }), flach(streif), mLeib) || {}).blind; // prettier-ignore
+    pruef("Blindpaar an der WELT: das gestreifte Werk neben dem gestreiften Foto hält ≤ 85 %, die Mutante ohne Streifen fällt am Korn σL*", !!bS && !!bG && bS.haelt && !bG.haelt && bG.dKorn > bS.dKorn, [bS && bS.pc, bG && bG.pc, bG && bG.dKorn].join()); // prettier-ignore
     const pM = integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 1.6, 5]), pO = integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 2.6, 5]); // prettier-ignore
     // (A128) der Leib wirft: Sonne im Rücken (hinter dem Fuß, 55° hoch) auf den Fleck 1 m vor ihm → ja; Sonne vor ihm → nein; 3 m vor
     // ihm bei 55° (Schattenlänge 1,8 / tan 55° ≈ 1,3 m) → nein · die Stunde: Foto 30° hoch auf der Bahn → 8 Uhr, ohne Sonne → Mittag
