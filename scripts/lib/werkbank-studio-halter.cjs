@@ -767,7 +767,9 @@ async function studioHalter() {
             let wort = null;
             // zeigt die Seite eine Hand-Gestalt mit dem Namen (motorrad_supersport), trägt die Brücke aber die eingebaute Art
             // entwurf_<g> (A102), stellt die Reihe die Art — gleich mit gleich heißt das Werk des Entwurfs, nie sein Zwilling
-            if (!/\bentwurf\b/.test(String(gezeigt).replace(/_/g, " "))) {
+            // (platz2 A138) nur das EIGENE Wort entwurf_<g> hält die Reihe an — ein fremder Entwurf (galaxien nach
+            // fremde-atmosphaeren auf derselben Seite) wird gewechselt, nie als „schon ein Entwurf“ stehen gelassen
+            if (!String(gezeigt).split(/\s+/).includes("entwurf_" + gEntwurf)) {
                 const dsl = await werte("(() => { try { return (window.__studio.bruecke.dsl || []).map(String); } catch (e) { return []; } })()").catch(() => []); // prettier-ignore
                 const eb = ES.entwurfBuehne(gEntwurf);
                 const w = ES.wahlDesEntwurfs(gEntwurf, dsl, eb && eb.vorzug);

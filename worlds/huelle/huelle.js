@@ -1796,32 +1796,48 @@
     // stellt das Wort `entwurf_<g>` JEDER Brücke das Werk des bauer auf die EINE Bühne, die das Werk der Seite trägt (ihr Grund, ihre
     // Sonne, ihre Luft; die WAHL der Seite an `B.wahl`) — das Werk der Seite ruht, bis ein anderes Wort fällt, und `werk()` nennt den
     // Entwurf. Ein fremdes Werk im Streifen ist kein Bild: das Auge erkennt das Motiv in 150 ms (Thorpe, Fize, Marlot 1996).
+    // DIE ENTWÜRFE SIND EINE FUNKTION DER KERNE, NICHT DES AUGENBLICKS (platz2 A138, 14.12.): die Seite, deren Kerne mit der Engine
+    // NACH ihrer Brücke ankommen (gelaende: boden.js erklärt sich, bevor __gelaendeCore steht), las hier einmal keinen ENTWURF — dsl [],
+    // kein werk(), felswand und moos hielten an STUDIO mit „die Seite zeigt —“; je Lesung gerechnet (≈ 20 Kerne, ein Regex je Name)
+    // trägt die Brücke jedes Wort, sobald sein Kern steht, auch nach dem heißen Tausch eines Kerns
     function entwurfDerSeite(opt) {
         if (opt.entwurfDerSeite) return opt;
         var ordner = ((wurzel.location && wurzel.location.pathname) || "").replace(/[^/]*$/, "");
-        var je = {};
-        Object.keys(wurzel).forEach(function (n) {
-            var k = /^__\w+Core$/.test(n) ? wurzel[n] : null;
-            for (var g in (k && k.ENTWURF) || {}) {
-                var e = k.ENTWURF[g],
-                    dir = e && typeof e.buehne === "string" ? "/" + e.buehne.replace(/[^/]*$/, "") : null;
-                if (dir && ordner.slice(-dir.length) === dir && !je[g]) je[g] = { kern: k, e: e };
-            }
-        });
-        if (!Object.keys(je).length) return opt;
+        function jeJetzt() {
+            var je = {};
+            Object.keys(wurzel).forEach(function (n) {
+                var k = /^__\w+Core$/.test(n) ? wurzel[n] : null;
+                for (var g in (k && k.ENTWURF) || {}) {
+                    var e = k.ENTWURF[g],
+                        dir = e && typeof e.buehne === "string" ? "/" + e.buehne.replace(/[^/]*$/, "") : null;
+                    if (dir && ordner.slice(-dir.length) === dir && !je[g]) je[g] = { kern: k, e: e };
+                }
+            });
+            return je;
+        }
         opt.entwurfDerSeite = true;
         var wortSeite = opt.wort,
             werkSeite = opt.werk,
+            dslSeite = Array.isArray(opt.dsl) ? opt.dsl : [],
             aktiv = null;
-        opt.dsl = (Array.isArray(opt.dsl) ? opt.dsl : []).concat(
-            Object.keys(je)
-                .map(function (g) {
-                    return "entwurf_" + g;
-                })
-                .filter(function (w) {
-                    return (opt.dsl || []).indexOf(w) < 0;
-                })
-        );
+        Object.defineProperty(opt, "dsl", {
+            configurable: true,
+            enumerable: true,
+            get: function () {
+                return dslSeite.concat(
+                    Object.keys(jeJetzt())
+                        .map(function (g) {
+                            return "entwurf_" + g;
+                        })
+                        .filter(function (w) {
+                            return dslSeite.indexOf(w) < 0;
+                        })
+                );
+            },
+            set: function (v) {
+                dslSeite = Array.isArray(v) ? v : [];
+            },
+        });
         function weg() {
             var a = aktiv;
             aktiv = null;
@@ -1834,9 +1850,10 @@
         }
         function zeige(g) {
             weg();
-            var x = je[g],
+            var x = jeJetzt()[g],
                 a = (aktiv = { g: g });
-            return import(new URL(x.e.buehne.split("/").pop(), doc.baseURI).href).then(function (m) {
+            // die Bühne liegt neben der SEITE, nie neben ihrer <base> (gelaende: base ../../ → /entwurf-felswand.js 404)
+            return import(new URL(x.e.buehne.split("/").pop(), doc.URL).href).then(function (m) {
                 return Promise.resolve(m.bauer({ kern: x.kern[x.e.ns], suche: "" })).then(function (f) {
                     if (aktiv !== a) return;
                     var seite = opt.wurzel ? opt.wurzel() : null,
@@ -1874,15 +1891,15 @@
         }
         opt.wort = function (w) {
             var g = /^entwurf_/.test(w) ? w.slice(8) : null;
-            if (g && je[g]) return zeige(g);
+            if (g && jeJetzt()[g]) return zeige(g);
             weg();
             return wortSeite ? wortSeite.apply(this, arguments) : undefined;
         };
-        if (werkSeite)
-            opt.werk = function () {
-                if (aktiv && aktiv.werk) return { kind: "entwurf", preset: "entwurf_" + aktiv.g, seed: 0, ov: {} };
-                return werkSeite.apply(this, arguments);
-            };
+        // das Werk des Entwurfs nennt die Brücke auch, wo die Seite selbst keines erklärt (gelaende) — sonst null, wie der Vertrag sagt
+        opt.werk = function () {
+            if (aktiv && aktiv.werk) return { kind: "entwurf", preset: "entwurf_" + aktiv.g, seed: 0, ov: {} };
+            return werkSeite ? werkSeite.apply(this, arguments) : null;
+        };
         return opt;
     }
     function bruecke(opt) {
