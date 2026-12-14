@@ -1016,7 +1016,7 @@ async function s0BodenMessung({ hw, selbst, n }) {
         let k17 = null;
         if (hw && selbst && ro0.length) {
             const [T, AR] = [window.THREE, AnazhRealm];
-            const alt = [T.TSL, AR._felsRwMemo, AR._zweigMemo, AR._felsRechenwerkTSL, s.voxelChunkMaterial];
+            const alt = [T.TSL, window.__felsRechenwerk, AR._zweigMemo, AR._felsRechenwerkTSL, s.voxelChunkMaterial];
             const huelle = (f) => ({ get: (_, k) => (k === "setLayout" ? (l) => (/^fels/.test(l.name) ? f : f.setLayout(l)) : f[k]) });
             T.TSL = { ...alt[0], Fn: (...a) => ((f) => new Proxy(f, huelle(f)))(alt[0].Fn(...a)) };
             AR._felsRechenwerkTSL = function (TT, raum) {
@@ -1029,10 +1029,10 @@ async function s0BodenMessung({ hw, selbst, n }) {
             };
             let mat;
             try {
-                AR._felsRwMemo = s.voxelChunkMaterial = null;
+                window.__felsRechenwerk = s.voxelChunkMaterial = null;
                 mat = r._getVoxelChunkMaterial();
             } finally {
-                [T.TSL, AR._felsRwMemo, AR._zweigMemo, AR._felsRechenwerkTSL, s.voxelChunkMaterial] = alt;
+                [T.TSL, window.__felsRechenwerk, AR._zweigMemo, AR._felsRechenwerkTSL, s.voxelChunkMaterial] = alt;
             }
             const m2 = new T.Mesh(ro0[0].object.geometry, mat);
             m2.frustumCulled = false;

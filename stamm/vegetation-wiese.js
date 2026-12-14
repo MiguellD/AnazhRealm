@@ -2240,7 +2240,14 @@ class AnazhRealm_vegetation_wiese {
                 // eine Stelle `kuppel` trägt die Kuppel des Entwurfs (die Kolonien verschmolzen über dem Fels), sonst EINE Kolonie
                 neu++;
                 const tP = performance.now();
-                pol = s.pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
+                // der Radius ist der der Zelle (`moosPolsterRadius`): zur Decke hin wächst das Rand-Polster in die Fläche
+                if (!s.kuppel) r(); // der erste Wurf der Stelle war der Radius bis B15a; Höhe und Wuchskraft ziehen dieselben Würfe
+                pol = s.pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, s.kachel.R, 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
+                if (!s.kuppel) {
+                    // die Kuppe unter der Fläche (einzel false) steht nur nah am Auge (`kuppeNahM`): Rand und nächste Kuppen
+                    const bruchD = GK.moosKuppeHaelt(s.kachel.d, s.kachel.m, s.kachel.einzel !== false, s.d || 0);
+                    if (bruchD) this._bruchMelden(bruchD);
+                }
                 this._moosPolsterMs = performance.now() - tP; // die Dauer des letzten Polsters: das Maß des nächsten
                 if (pol.length) {
                     // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
@@ -2429,7 +2436,7 @@ class AnazhRealm_vegetation_wiese {
             const y = this._bodenSichtAt(s.x, s.z);
             // die Stelle der Kachel trägt ihr Polster als Gedächtnis (`s.pol`), die Höhe liest jedes Bild am gezeichneten Boden
             if (y !== null)
-                st2.push(s.s.pol ? { x: s.x, y, z: s.z, pol: s.s.pol, kachel: s.s } : { x: s.x, y, z: s.z, kachel: s.s }); // prettier-ignore
+                st2.push(s.s.pol ? { x: s.x, y, z: s.z, d: s.d, pol: s.s.pol, kachel: s.s } : { x: s.x, y, z: s.z, d: s.d, kachel: s.s }); // prettier-ignore
             else MN.luecke = true;
         }
         if (!MN.gruppe) {
