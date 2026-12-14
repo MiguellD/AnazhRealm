@@ -7,7 +7,9 @@ let { ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN
 // Werkbank `wort --an koordinator` und das Ende des Machers — ein Verfahrens-Ruf je Landung (Lauf 8abf4826d2: wort 4 von 7) und ein frischer
 // Macher je Stufe; seit platz-kreis 14.12. 00:54 setzt der Koordinator DENSELBEN fort, das Ende des Agenten IST sein Bericht (wort.cjs:1907)
 // und VERWORFEN schreibt sein Wort selbst (Z. 166) — Cooper 1990: das Tor ist ein Punkt, kein Gang
-const WEITER = "LAUF GEHT WEITER: kein Wort, kein Blatt — dein Kopf steht in deiner Kachel; bau am selben Bild weiter und lande die nächste Stufe; dein Schluss sind drei Sätze (Geschnitten · Gemessen · Offen) mit dem Pfad deines Bild-Paars in deiner Antwort, erst wenn das Bild neben der Referenz steht"; // prettier-ignore
+// (rein) die Zeile der Mappe ohne ihre Blatt-Lücken: „MAPPE <png> · Soll aus dem Brief ↔ Ist n von m (…) · k Bilder“ → „MAPPE <png> · k Bilder“
+const ohneBlattLuecken = (z) => String(z).replace(/ · Soll aus dem Brief ↔ Ist .*? · (\d+ Bilder)$/, " · $1");
+const WEITER ="LAUF GEHT WEITER: kein Wort, kein Blatt — dein Kopf steht in deiner Kachel; bau am selben Bild weiter und lande die nächste Stufe; dein Schluss sind drei Sätze (Geschnitten · Gemessen · Offen) mit dem Pfad deines Bild-Paars in deiner Antwort, erst wenn das Bild neben der Referenz steht"; // prettier-ignore
 
 async function landeBefehl() {
     const t0 = Date.now();
@@ -73,9 +75,8 @@ async function landeBefehl() {
         // GRIFF nur im Schritt standen): der Rumpf erbt sie aus den Blättern der Tür und dem Brief; fehlt eins, hält `lande` hier beim Namen
         if (/\d$/.test(autor) && !rotZuerst && st && st.schritt) {
             vierQuelle = { blaetter: st.schritt.blaetter || {}, fuenf: require("./brief.cjs").briefFuenf(autor) };
-            const v = require("./schritt.cjs").rumpfVier(autor, vierQuelle.blaetter, vierQuelle.fuenf, rotT);
-            // (platz1 A134) die vier Zeilen stehen im Rumpf, soweit es sie gibt — ein fehlendes Blatt hält die Landung nicht mehr
-            if (v.fehlt.length) console.log(`LANDE · der Rumpf trägt ohne ${v.fehlt.map((x) => x.feld).join(" · ")}`);
+            // (platz1 A134) die vier Zeilen stehen im Rumpf, soweit es sie gibt — ein fehlendes Blatt hält die Landung nicht mehr; (platz8 A134)
+            // und es ruft keinen `schritt` mehr nach: die Zeile „der Rumpf trägt ohne …“ (rumpfVier hier) fiel, der Rumpf erbt sie unten
         }
         // die Spitzen der Linie, des main und die Spur der Tafel in EINEM Blick der Ferne (`linieHolen`: geholt wird nur, was fehlt —
         // vorher zahlten welt, Tafel, main und die Karte je einen fetch, ≈ 5–7 s jeder)
@@ -245,7 +246,7 @@ async function landeBefehl() {
             if (zeile && !/^NUTZWERT /m.test(rumpf)) console.log(`LANDE · ${zeile.slice(0, 200)}`);
             if (proz) RH.prozesseLande(root, autor, { marke: true });
         }
-        if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
+        if (!zeile && !/\d$/.test(String(autor))) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
     }
     rufGlied("Kopf und Rumpf");
     const L = fern.spitze.welt || rot("die Ferne nennt die Linie welt nicht");
@@ -454,7 +455,9 @@ async function landeBefehl() {
     // ist ihr Pfad und drei Sätze (champion.md A); ohne Tür steht der Grund laut, die Landung bleibt
     const landeUm = Date.now();
     const ma = await mappeLesen(autor, null, kopfNun.slice(0, 10)).catch((e) => ({ fehler: String(e.message || e).slice(0, 200) }));
-    console.log(`LANDE · ${ma.fehler ? `MAPPE fehlt: ${ma.fehler}` : ma.zeile}`);
+    // (platz8 A134) dem Macher nennt die Mappe Pfad und Bilder — ihre Blatt-Lücken (K Soll-Ist, A-Karte, LEHRE · GLIED · QUELLE · GRIFF,
+    // STÜTZE, REF) sind keine Pflicht mehr und riefen `schritt` nach (Verfahren); die Seite selbst trägt sie weiter
+    console.log(`LANDE · ${ma.fehler ? `MAPPE fehlt: ${ma.fehler}` : /\d$/.test(String(autor)) ? ohneBlattLuecken(ma.zeile) : ma.zeile}`);
     rufGlied("Mappe");
     // DIE KARTE BUCHT AUS DER MAPPE (buch8): nennt das K die Sprosse und ihr Wort im Soll, mit Bild in der Mappe, schreibt die Landung EINE
     // Akte und bucht sie jetzt — kein Takt, keine Folge, kein Messen in der Welt (`karteAusMappe`); ohne K steht der Grund, die Landung bleibt
@@ -667,4 +670,4 @@ function studioHalterDesBaums() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeBefehl, landeMain, linieHolen, studioHalterDesBaums, landeJe, landungFehltJetzt }); // prettier-ignore
-module.exports = { WEITER, binden:() => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, selbstBeleg, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { WEITER, ohneBlattLuecken, binden:() => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, selbstBeleg, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
