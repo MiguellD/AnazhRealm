@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // DER HAUSHALT DES KONTOS IM SYSTEM (brief2, 6.12.; Schöpfer: „wir müssen irgendwie im system definieren wieviele tokens wir haben pro
 // zeit … und diese sauber verteilen“ · „arbeit verteilen passiv, tokens regeln passiv“ · 02:01 „also lauft kein einziger arbeiter mehr,
 // obwohl wir noch 12% haben in 40min, das war deutlich übersteuert“): die Transkripte der Sitzungen am Gerät tragen je Antwort ihren
@@ -66,6 +66,34 @@ function haushaltName(beschreibung, id) {
     if (m) return (m[1] + m[2]).toLowerCase();
     return /^[\w.-]+$/.test(k) ? k : `agent-${String(id || "").slice(0, 8)}`;
 }
+// (platz6 14.12., Schlange A134) DER NAME AUS DEM AUFTRAG: „NAME platzN“ in der ersten Nachricht des Transkripts — dieselbe Quelle, aus
+// der der Macher selbst WERKBANK_AUTOR setzt; die Beschreibung des Starts schreibt der Koordinator frei („Kette Glied 3 felswand …“ →
+// glied3, „C76 Schaum …“ → c76, „B1d Ankunft …“ → agent-…) und ist nur Ersatz. Bis hier urteilte ein ALTES Transkript, dessen
+// Beschreibung den Platz-Namen trug, über den lebenden Platz: zwei lebende Macher verloren ihren Studio-Halter mitten im Ruf.
+// GEDÄCHTNIS je Pfad (die erste Nachricht ändert sich nie); eine noch unvollständige erste Zeile wird nicht gemerkt.
+const AUFTRAG = Object.freeze({ kopfBytes: 16384, re: /\bNAME\s+([A-Za-z][\w-]{0,22}\d)\b/ });
+const auftragNamen = new Map();
+function auftragName(f) {
+    if (auftragNamen.has(f)) return auftragNamen.get(f);
+    let fd;
+    try {
+        fd = fs.openSync(f, "r");
+        const b = Buffer.alloc(AUFTRAG.kopfBytes);
+        const k = fs.readSync(fd, b, 0, b.length, 0);
+        const t = b.toString("utf8", 0, k);
+        const ende = t.indexOf("\n");
+        const m = AUFTRAG.re.exec(ende < 0 ? t : t.slice(0, ende));
+        const n = m ? m[1].toLowerCase() : null;
+        if (m || ende >= 0 || k === b.length) auftragNamen.set(f, n);
+        return n;
+    } catch {
+        return null;
+    } finally {
+        if (fd !== undefined) fs.closeSync(fd);
+    }
+}
+// der Name eines Transkripts `f` (die EINE Zuordnung für Haushalt, Platz-Leben, Brief und Wache): der Auftrag zuerst, sonst die Beschreibung
+const transkriptName = (f, beschreibung, id) => auftragName(f) || haushaltName(beschreibung, id);
 
 // ── DAS JOURNAL JE IPERKA-STUFE (werk21; Wort des Schöpfers 7.12. 14:46: „wenn die macher ebenfalls pro IPERKA-Stufe journal führen mit
 // ihren tokens, damit wir wissen wohin die zeit und tokenkosten gehen“) ── eine FUNKTION aus dem, was das System ohnehin hält: das
@@ -506,12 +534,20 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
         ["Code-Edits + Bild %", "≥ 50", (j) => (still(j) ? j.stufen.lauf.werkBild : null), Math.min],
         ["Rufe vom Bild bis in die Kachel", "≤ 0", (j) => (j.stufen.lauf.kachel == null ? null : j.stufen.lauf.kachel), Math.max],
     ];
+    // (platz6 A134, Entscheidung des Koordinators 14.12. 21:14) IM URTEIL ZÄHLT NUR DER EIGENE LAUF: misst der Lander (`autor`), trägt die
+    // Nachher-Spalte je Größe nur seinen Lauf — den jüngsten seines Namens, wie `kopfDesLaufs` ihn nimmt — und steht er vorn in der Liste;
+    // ein früheres Leben desselben Namens heißt dort `<name>-vorig` (kein „·“: das trennt die K-Stücke), nie der Lander. Ohne eigenen Lauf nach dem Kopf (Brief, Koordinator)
+    // bleibt die Zeile der Stand über alle Läufe, je Größe der schlechteste. Fremde Läufe stehen sichtbar daneben, sie verwerfen nie.
+    const ich = (J || []).filter((j) => j && eigen(j)).sort((a, b) => b.ms - a.ms)[0];
+    const meinN = ich && aN.includes(ich) ? [ich] : null;
+    const heisst = (j) => (eigen(j) && j !== ich ? `${j.name}-vorig` : j.name);
     for (const [n, soll, f, h] of G134) {
         const w = (A) => A.map((j) => [j.name, f(j)]).filter((x) => x[1] != null);
         const lz = (A) => (w(A).length ? String(h(...w(A).map((x) => x[1]))) : "–");
         const vj = (j) => (n === "Rufe Verfahren" ? `(${Object.entries(j.stufen.lauf.verfahrenJe || {}).map(([k, v]) => `${k} ${v}`).join(" ")})` : ""); // prettier-ignore
-        const je = aN.map((j) => [`${j.name}${vj(j)}`, f(j)]).filter((x) => x[1] != null).sort((x, y) => (h === Math.max ? y[1] - x[1] : x[1] - y[1])).slice(0, 4).map((x) => `${x[0]}:${x[1]}`).join(" ") || "kein Lauf"; // prettier-ignore
-        zeilen.push(`${n} ${je} | ${soll} | ${lz(aV)} | ${lz(aN)}`);
+        const reihe = (A) => A.map((j) => [`${heisst(j)}${vj(j)}`, f(j)]).filter((x) => x[1] != null).sort((x, y) => (h === Math.max ? y[1] - x[1] : x[1] - y[1])); // prettier-ignore
+        const je = [...(meinN ? reihe(meinN) : []), ...reihe(meinN ? aN.filter((j) => j !== ich) : aN)].slice(0, 4).map((x) => `${x[0]}:${x[1]}`).join(" ") || "kein Lauf"; // prettier-ignore
+        zeilen.push(`${n} ${je} | ${soll} | ${lz(aV)} | ${lz(meinN || aN)}`);
     }
     const an = (A) => A.map((j) => j.name).filter((x, i, a) => a.indexOf(x) === i).join(" ") || "kein Lauf";
     const blattHalt = (A) => (A.some(fertig) ? String(A.filter((j) => fertig(j) && j.ausgang === "halt").length) : "–");
@@ -763,7 +799,7 @@ function transkriptGang(offen, karte, { sitzung, wurzel, fensterMs, jetzt }) {
         for (const x of a.sort((p, q) => q.ms - p.ms))
             try {
                 gelesen++;
-                const n = haushaltName(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase(); // prettier-ignore
+                const n = auftragName(x.f) || haushaltName(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase(); // prettier-ignore
                 if (offen.has(n)) {
                     offen.delete(n);
                     karte.set(n, { ...x, gelesen });
@@ -795,8 +831,8 @@ function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".c
             }
             for (const x of a)
                 try {
-                    const name = haushaltName(JSON.parse(fs.readFileSync(path.join(S, x), "utf8")).description, "");
                     const f = path.join(S, x.replace(/\.meta\.json$/, ".jsonl"));
+                    const name = auftragName(f) || haushaltName(JSON.parse(fs.readFileSync(path.join(S, x), "utf8")).description, "");
                     if (/\d$/.test(name) && !/^agent-/.test(name)) alle.push({ name, f, ms: fs.statSync(f).mtimeMs });
                 } catch {}
         }
@@ -1074,9 +1110,9 @@ function haushaltLeser(wurzel = path.join(require("os").homedir(), ".claude", "p
                 let name = d.name;
                 if (!name)
                     try {
-                        name = haushaltName(JSON.parse(fs.readFileSync(d.meta, "utf8")).description, d.id);
+                        name = transkriptName(d.f, JSON.parse(fs.readFileSync(d.meta, "utf8")).description, d.id);
                     } catch {
-                        name = haushaltName("", d.id);
+                        name = transkriptName(d.f, "", d.id);
                     }
                 D.set(d.f, (E = { pos: 0, rest: "", name, ids: new Map() }));
             }
@@ -1304,6 +1340,29 @@ function haushaltSelbsttest() {
         fs.utimesSync(path.join(W, "p1", "alt-sitzung-1", "subagents"), alt, alt);
         const imFenster = transkriptSuche("platz6", { sitzung: "", wurzel: W, fensterMs: 3600e3 });
         if (!imFenster || !/meine-sitzung/.test(imFenster.f) || imFenster.gelesen > 2) f.push(`A21: der alte Ordner fiel nicht: ${JSON.stringify(imFenster)}`);
+        // (platz6, A134) der Name kommt aus dem AUFTRAG: drei lebende Macher mit frei geschriebener Beschreibung (die drei des 14.12.) gegen
+        // je ein ALTES Transkript, dessen Beschreibung den Platz-Namen trug — die Suche findet den Lebenden, nie den Alten
+        const S = path.join(W, "p2", "sitzung-a134", "subagents");
+        fs.mkdirSync(S, { recursive: true });
+        const lauf = (n, beschreibung, auftrag, ms) => {
+            fs.writeFileSync(path.join(S, `b${n}.meta.json`), JSON.stringify({ description: beschreibung }));
+            fs.writeFileSync(path.join(S, `b${n}.jsonl`), auftrag === null ? "" : JSON.stringify({ type: "user", message: { role: "user", content: auftrag } }) + "\n"); // prettier-ignore
+            fs.utimesSync(path.join(S, `b${n}.jsonl`), ms / 1000, ms / 1000);
+        };
+        const u = Date.now() - 30e3;
+        lauf(1, "platz6: A21 die eine Suche", null, u - 293 * 60e3);
+        lauf(2, "platz5: Bach", null, u - 120 * 60e3);
+        lauf(3, "platz3: Dorf", null, u - 90 * 60e3);
+        lauf(4, "Kette Glied 3 felswand Wand als Körper", "Lies zuerst … NAME platz6 · BAUM C:/x · ZEILE C14", u);
+        lauf(5, "C76 Schaum auf dem ruhigen Bach", "Lies zuerst … NAME platz5 · BAUM C:/y · ZEILE C76", u + 1);
+        lauf(6, "B1d Ankunft hängt am Dorf", "Lies zuerst … NAME platz3 · BAUM C:/z · ZEILE B1d", u + 2);
+        const lebend = transkriptSuche(["platz6", "platz5", "platz3"], { sitzung: "sitzung-a134", wurzel: W });
+        for (const [name, b] of [["platz6", "b4"], ["platz5", "b5"], ["platz3", "b6"]]) {
+            const x = lebend.get(name);
+            if (!x || path.basename(x.f) !== `${b}.jsonl`) f.push(`A134: ${name} fand ${x ? path.basename(x.f) : "nichts"} statt ${b}.jsonl — der Name kam nicht aus dem Auftrag`); // prettier-ignore
+        }
+        if (transkriptName(path.join(S, "b4.jsonl"), "Kette Glied 3 felswand", "x") !== "platz6") f.push("A134: transkriptName liest den Auftrag nicht");
+        if (transkriptName(path.join(S, "b1.jsonl"), "platz6: A21", "x") !== "platz6") f.push("A134: ohne Auftrag gilt die Beschreibung nicht mehr");
         fs.rmSync(W, { recursive: true, force: true });
     }
     const z = (id, ts, model, u) => JSON.stringify({ type: "assistant", timestamp: new Date(ts).toISOString(), message: { id, model, usage: u } }); // prettier-ignore
@@ -1363,6 +1422,14 @@ function haushaltSelbsttest() {
         const e7 = (au) => journalNach(J7, 400, au, 1e7).zeilen.filter((z) => /^(Code-Edits \+ Bild|Landungen, die)/.test(z)).map((z) => z.split(" | ")[3]).join(); // prettier-ignore
         if (kopfDesLaufs(J7, [300, 450, 600], "platz7") !== 450 || kopfDesLaufs(J7, [300, 450, 600], "") !== 600 || kopfDesLaufs([], [], "x") !== 0) f.push(`A134 der Kopf des Laufs ${kopfDesLaufs(J7, [300, 450, 600], "platz7")} (Soll 450)`); // prettier-ignore
         if (e7("platz7") !== "40,0" || e7("") !== "–,–") f.push(`A134 der eigene Lauf bei seiner Landung: ${e7("platz7")} / ${e7("")} (Soll 40,0 / –,–)`); // prettier-ignore
+        // (platz6 A134, 14.12. 21:14) der Fall des Tages am Täter: nach dem Kopf ein früheres Leben platz6 (281), platz7 (123), platz3 (52) und
+        // der Lander platz6 (12) gegen platz5 (217) davor — das Urteil (schritt.cjs `journalInK`) liest 12, der Stand ohne Lander 281; ist
+        // der eigene Lauf schlechter (300), liest das Urteil 300 wie bisher
+        const lf = (name, ms, erstWerk, von = 500) => ({ name, ms, ausgang: "gelandet", last: { rufe: 300 }, stufen: Object.assign([{ von }], { lauf: { verfahren: 1, rufe: 300, erstWerk, werkBild: 60 } }) }); // prettier-ignore
+        const T6 = (ich) => [lf("platz5", 2e6, 217, 100), lf("platz6", 3e6, 281), lf("platz7", 4e6, 123), lf("platz3", 5e6, 52), lf("platz6", 6e6, ich)];
+        const ce = (ich, au) => journalNach(T6(ich), 400, au, 1e7).zeilen.find((z) => z.startsWith("erster Code-Edit Ruf "));
+        const urt = (ich) => (require("./schritt.cjs").journalInK([], [ce(ich, "platz6")], [{ name: "erster Code-Edit Ruf", soll: "≤ 15" }], "platz6")[0] || [])[3]; // prettier-ignore
+        if (ce(12, "platz6") !== "erster Code-Edit Ruf platz6:12 platz6-vorig:281 platz7:123 platz3:52 | ≤ 15 | 217 | 12" || !/ \| 217 \| 281$/.test(ce(12, "koordinator")) || urt(12) !== "12" || urt(300) !== "300") f.push(`A134 das Urteil las fremde Läufe: ${ce(12, "platz6")} · Urteil ${urt(12)} / ${urt(300)} (Soll 12 / 300) · Stand ${ce(12, "koordinator")}`); // prettier-ignore
         if (L134.verfahren !== 2 || L134.erstWerk !== 2 || L134.werkBild !== 20) f.push(`A134 der Zähler: ${JSON.stringify(L134)} (Soll Verfahren 2, erster Code-Edit Ruf 2, Code-Edits + Bild 20 %)`); // prettier-ignore
         const Lr = journalAus(zr).lauf;
         if (Lr.blicke !== 2 || Lr.erstesBild !== 4) f.push(`ein Bild der Referenz zählte als eigenes oder die Antwort mit Bild fehlt: ${JSON.stringify(Lr)}`); // prettier-ignore
@@ -1462,4 +1529,4 @@ function haushaltSelbsttest() {
     if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { kopfDesLaufs, gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, laufAusgang, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { kopfDesLaufs, gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, laufAusgang, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, transkriptName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
