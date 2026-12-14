@@ -1,21 +1,21 @@
 // DIE BÜHNE DES ZERFALLS (einbauer2 13.12., D4/Leib) — der freie Entwurf artifacts/entwurf/zerfall wird das Tier-Studio: das
-// Gesetzbuch zahlengleich im Kern (tetrapoda-core.js ZERFALL: Leib, Fell, Verwesung, Eier, Maden, Fliegen, Boden, Krümel, Streu),
-// hier seine Bühne WORTGLEICH aus dem Entwurf (index.html, BÜHNE): die Stoffe als TSL-Knoten (fellFarbe, verwesung, durchscheinen,
-// leibStoff, haarStoff, bodenFarbe, bodenStoff, kruemelStoff, streuStoff, eiStoff, madenStoff, fliegenStoff, fluegelStoff), das Licht
-// (Abendsonne durch Kronenlücken: kronenLuecken als Lochkamera-Gesetz, Himmel, Umgebung des Kronendachs) und die Kamera (duenneLinse,
-// filmKorn) auf dem Renderer des Studios. Die Töne der Verwesung liest der Stoff aus dem Kern (KADAVER_TON — derselbe Satz wie der
-// Stempel der Welt kadaverFarbe). Die Eingänge sind die Namen der Welt (ZERFALL.PARAMETER, kadaverParameter).
+// Gesetzbuch zahlengleich im Kern (tetrapoda-core.js ZERFALL: Leib, Fell, Verwesung, Eier, Maden, Fliegen, Boden, Krümel, Streu und
+// ihre Stoffe als TSL-Knoten in ZERFALL.zeichne — dieselbe Funktion, die die Welt am Leichnam ruft), hier nur die Bühne WORTGLEICH
+// aus dem Entwurf (index.html, BÜHNE): das Licht (Abendsonne durch Kronenlücken: kronenLuecken als Lochkamera-Gesetz, Himmel,
+// Umgebung des Kronendachs) und die Kamera (duenneLinse, filmKorn) auf dem Renderer des Studios. Die Eingänge sind die Namen der
+// Welt (ZERFALL.PARAMETER, kadaverParameter).
 // Griffe: kadaverBuehne(p) · kadaverBuehne({aus: true}) · kadaverBild(o) · kadaverMessen(n) · kadaverStueck(i, n)
 // Heiß: der Modul-Lauf der Hülle (A120) lädt diesen Text neu per import(); die Griffe, neu ans Fenster gesetzt, sind seine Ankunft
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, uniform, float, vec2, vec3, vec4, mix, smoothstep, clamp, saturate, abs, max, pow, exp, dot, normalize, length, fract,
   positionWorld, normalWorld, cameraPosition, uv, instancedBufferAttribute, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float,
   pass, screenUV, screenSize, perspectiveDepthToViewZ, hash, oneMinus, sin } from 'three/tsl';
+import * as TSL from 'three/tsl';
 
 const warte = () => new Promise((r) => { const t = () => (window.STUDIO && window.renderer && window.__tetrapodaCore ? r() : setTimeout(t, 100)); t(); });
 await warte();
 await window.STUDIO.steht;
-const Z = window.__tetrapodaCore.ZERFALL, KT = window.__tetrapodaCore.KADAVER_TON;
+const Z = window.__tetrapodaCore.ZERFALL;
 const derive = Z.derive, build = Z.build, PARAMETER = Z.PARAMETER;
 const renderer = window.renderer;
 const such = new URLSearchParams(location.search);
@@ -38,7 +38,6 @@ sonne.shadow.bias = -0.00004; sonne.shadow.normalBias = 0.0004; sonne.shadow.rad
 scene.add(sonne, sonne.target);
 const U = {
   fleckSkala: uniform(2 * 3.2 * Math.tan(0.19)), halbschatten: uniform(0.06),
-  gruen: uniform(0), marmor: uniform(0), dunkel: uniform(0), insel: uniform(0), inselR: uniform(0.05),
   sonneRichtung: uniform(SONNE.clone()), sonneFarbe: uniform(new THREE.Color(1.0, 0.8, 0.6)), sonneStaerke: uniform(7.5),
   fokus: uniform(0.7), belichtung: uniform(parseFloat(such.get('belichtung') || '1.0')), cocSkala: uniform(1), near: uniform(camera.near), far: uniform(camera.far),
 };
@@ -79,147 +78,9 @@ scene.add(himmel);
   scene.environmentIntensity = 0.45;
 }
 
-// ---- Stoffe ----
-// Gesetz: Melanin — Eumelanin (dunkel) ↔ Phäomelanin (hell-gelblich) entlang des Fell-Tons
-function fellFarbe(t) { // reine Knoten-Funktion: ein Fn ohne Layout, von zwei Stoffen mit verschiedenen Eingängen gerufen, lieferte Schwarz
-  const dunkel = vec3(0.024, 0.018, 0.014), mittel = vec3(0.15, 0.115, 0.082), hell = vec3(0.56, 0.49, 0.39);
-  return mix(mix(dunkel, mittel, smoothstep(0.0, 0.45, t)), hell, smoothstep(0.42, 0.95, t));
-}
-// Gesetz: Verwesungsfarbe — Sulfhämoglobin färbt den Bauch grün, Marmorierung entlang der Venen, dann Nachdunkeln
-function verwesung(farbe, luv) {
-  const du = luv.x.sub(0.4).div(0.2); // kein pow() mit negativer Basis: in WGSL NaN
-  const bauch = smoothstep(0.45, 0.85, luv.y).mul(exp(du.mul(du).negate()));
-  const gruenTon = vec3(...KT.gruen);
-  const venen = smoothstep(0.42, 0.5, abs(mx_noise_float(vec3(luv.mul(vec2(40.0, 26.0)), 1.3)))).oneMinus();
-  let c = mix(farbe, gruenTon, U.gruen.mul(bauch).mul(0.7));
-  c = mix(c, vec3(...KT.marmor), U.marmor.mul(venen).mul(0.5));
-  return mix(c, c.mul(vec3(...KT.dunkel)), U.dunkel);
-}
-// Gesetz: Licht durch dünnen Knorpel (Ohr) — Rückstreuung, gerötet durch Hämoglobin
-function durchscheinen(n) {
-  const hinter = saturate(dot(n, U.sonneRichtung).negate().add(0.25));
-  return vec3(0.85, 0.32, 0.18).mul(hinter).mul(U.sonneStaerke).mul(0.03);
-}
-function leibStoff() {
-  const ton = attribute('ton', 'float'), stoff = attribute('stoff', 'float'), luv = attribute('luv', 'vec2'), ao = attribute('ao', 'float');
-  const m = new THREE.MeshPhysicalNodeMaterial();
-  const haut = verwesung(fellFarbe(ton).mul(0.7), luv);
-  const s = stoff;
-  m.colorNode = s.lessThan(0.5).select(haut, s.lessThan(1.5).select(vec3(0.075, 0.062, 0.055), s.lessThan(2.5).select(vec3(0.1, 0.07, 0.066),
-    s.lessThan(3.5).select(vec3(0.3, 0.25, 0.23), s.lessThan(4.5).select(vec3(0.018, 0.014, 0.012), s.lessThan(5.5).select(vec3(0.07, 0.05, 0.045), haut))))));
-  m.roughnessNode = s.lessThan(0.5).select(float(0.62), s.lessThan(1.5).select(float(0.4), s.lessThan(2.5).select(float(0.3), s.lessThan(3.5).select(float(0.5), s.lessThan(4.5).select(float(0.12), s.lessThan(5.5).select(float(0.3), float(0.6)))))));
-  m.aoNode = ao;
-  // Maske statt select: ein Fn-Ergebnis im select-Zweig färbte die ganze Haut schwarz
-  const knorpel = smoothstep(2.5, 2.6, s).mul(oneMinus(smoothstep(3.4, 3.5, s))).add(smoothstep(5.5, 5.6, s));
-  m.emissiveNode = durchscheinen(normalWorld).mul(knorpel);
-  return m;
-}
-// Gesetz: Haarglanz — anisotrope Spiegelung längs des Schafts (Kajiya-Kay über GGX-Anisotropie), Wurzel verdeckt, Spitzen ausgebleicht
-function haarStoff(tonArr) {
-  const ton = instancedBufferAttribute(new THREE.InstancedBufferAttribute(tonArr, 1));
-  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
-  const v = uv().y;
-  m.colorNode = verwesung(fellFarbe(ton).mul(mix(float(0.85), float(1.25), smoothstep(0.45, 1.0, v))), vec2(0.4, 0.3));
-  m.roughness = 0.48; m.anisotropy = 0.8; m.metalness = 0.0;
-  m.aoNode = mix(float(0.22), float(1.0), pow(v, 0.55));
-  return m;
-}
-// Gesetz: Humus — Albedo aus Huminstoffen, Mineralkörner, Feuchte; die Zersetzungsinsel dunkelt und glänzt
-function bodenFarbe(abst, feinTon) {
-  const p = positionWorld;
-  const n1 = mx_noise_float(p.mul(31.0)), n2 = mx_noise_float(p.mul(230.0)), n3 = mx_noise_float(p.mul(1300.0));
-  const humus = vec3(0.052, 0.042, 0.035);
-  const trocken = smoothstep(0.1, 0.6, mx_fractal_noise_float(p.mul(14.0), 3, 2.0, 0.5)).mul(0.35);
-  let c = humus.mul(float(0.8).add(n1.mul(0.2)).add(n2.mul(0.14)).add(n3.mul(0.1)).add(feinTon.mul(0.25)));
-  c = mix(c, c.mul(vec3(1.7, 1.6, 1.5)), trocken);
-  const korn = smoothstep(0.83, 0.9, mx_noise_float(p.mul(1700.0)).mul(0.5).add(0.5));
-  c = mix(c, vec3(0.42, 0.38, 0.33), korn.mul(0.5));
-  const insel = U.insel.mul(oneMinus(smoothstep(0.0, U.inselR, abst)));
-  return mix(c, vec3(0.016, 0.012, 0.009), insel.mul(0.85));
-}
-function bodenStoff() {
-  const m = new THREE.MeshStandardNodeMaterial();
-  const abst = attribute('abst', 'float');
-  m.colorNode = bodenFarbe(abst, float(0));
-  const insel = U.insel.mul(oneMinus(smoothstep(0.0, U.inselR, abst)));
-  m.roughnessNode = mix(float(0.88).sub(mx_noise_float(positionWorld.mul(300.0)).mul(0.08)), float(0.32), insel);
-  m.aoNode = attribute('ao', 'float');
-  return m;
-}
-function kruemelStoff(tonArr, aoArr) {
-  const ton = instancedBufferAttribute(new THREE.InstancedBufferAttribute(tonArr, 1));
-  const ao = instancedBufferAttribute(new THREE.InstancedBufferAttribute(aoArr, 1));
-  const m = new THREE.MeshStandardNodeMaterial();
-  const mineral = smoothstep(0.985, 0.995, ton);
-  m.colorNode = mix(bodenFarbe(float(1), ton.sub(0.5)).mul(1.08), vec3(0.24, 0.21, 0.18), mineral);
-  m.roughnessNode = mix(float(0.9), float(0.45), mineral);
-  m.aoNode = ao.mul(mix(float(0.55), float(1.0), saturate(normalWorld.y.add(0.4))));
-  return m;
-}
-function streuStoff() {
-  const m = new THREE.MeshStandardNodeMaterial();
-  const s = attribute('stoff', 'float'), t = attribute('ton', 'float'), fasern = mx_noise_float(positionWorld.mul(vec3(400, 60, 400)));
-  m.colorNode = s.lessThan(0.5).select(vec3(0.075, 0.055, 0.04).mul(float(0.8).add(fasern.mul(0.3))),
-    s.lessThan(1.5).select(vec3(0.52, 0.44, 0.29).mul(float(0.85).add(fasern.mul(0.2))),
-      s.lessThan(2.5).select(vec3(0.17, 0.12, 0.08), vec3(0.13, 0.075, 0.04).mul(t.add(0.6)))));
-  m.roughness = 0.8;
-  return m;
-}
-// Gesetz: Chorion — Eihülle cremeweiß, leere Hüllen nach dem Schlupf glasig-weiß und kollabiert
-function eiStoff(leerArr) {
-  const leer = instancedBufferAttribute(new THREE.InstancedBufferAttribute(leerArr, 1));
-  const m = new THREE.MeshPhysicalNodeMaterial();
-  m.colorNode = mix(vec3(0.5, 0.44, 0.31), vec3(0.7, 0.68, 0.62), leer);
-  m.roughness = 0.38;
-  return m;
-}
-function madenStoff() {
-  const m = new THREE.MeshPhysicalNodeMaterial();
-  m.colorNode = vec3(0.86, 0.8, 0.67).mul(float(0.92).add(smoothstep(0.85, 1.0, uv().x).mul(-0.6)));
-  m.roughness = 0.3; m.clearcoat = 0.6; m.clearcoatRoughness = 0.2;
-  return m;
-}
-// Gesetz: Strukturfarbe — Dünnschicht-Interferenz der Kutikula (Calliphoridae: metallisch grün/blau)
-function fliegenStoff() {
-  const s = attribute('stoff', 'float');
-  const m = new THREE.MeshPhysicalNodeMaterial();
-  m.colorNode = s.lessThan(0.5).select(vec3(0.05, 0.22, 0.16), s.lessThan(1.5).select(vec3(0.33, 0.06, 0.035), vec3(0.012, 0.011, 0.01)));
-  m.metalnessNode = s.lessThan(0.5).select(float(0.85), float(0.05));
-  m.roughnessNode = s.lessThan(0.5).select(float(0.26), s.lessThan(1.5).select(float(0.3), float(0.55)));
-  m.iridescence = 1.0; m.iridescenceIOR = 1.55; m.iridescenceThicknessRange = [260, 520];
-  return m;
-}
-// Gesetz: Flügelmembran — dünne Chitinhaut, Interferenzmuster (Shevtsova et al. 2011), Adern
-function fluegelStoff() {
-  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
-  const t = uv().x, v = uv().y;
-  const ader = max(max(smoothstep(0.035, 0.0, abs(v.sub(0.18).sub(t.mul(0.1)))), smoothstep(0.03, 0.0, abs(v.sub(0.45).sub(t.mul(0.05))))),
-    max(smoothstep(0.03, 0.0, abs(v.sub(0.72).add(t.mul(0.1)))), smoothstep(0.03, 0.0, abs(t.sub(0.55).sub(v.mul(0.12))))));
-  m.colorNode = mix(vec3(0.6, 0.6, 0.6), vec3(0.06, 0.05, 0.04), ader);
-  m.opacityNode = mix(float(0.16), float(0.85), ader);
-  m.roughness = 0.12; m.iridescence = 1.0; m.iridescenceIOR = 1.56; m.iridescenceThicknessRange = [150, 900];
-  return m;
-}
-
-// ---- Aufbau aus dem Kern ----
+// ---- Aufbau aus dem Kern: build und zeichne sind EIN Buch (tetrapoda-core.js ZERFALL) — Bühne und Welt rufen dieselbe Funktion ----
+const KNOTEN = { ...TSL, THREE };
 let welt = null;
-function geo(a, extra = {}) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
-  if (a.normal) g.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
-  if (a.uv) g.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
-  if (a.tangent) g.setAttribute('tangent', new THREE.BufferAttribute(a.tangent, 4));
-  for (const [k, [arr, n]] of Object.entries(extra)) g.setAttribute(k, new THREE.BufferAttribute(arr, n));
-  g.setIndex(new THREE.BufferAttribute(a.index, 1));
-  return g;
-}
-function instanzen(vorlage, mat, matrizen, n, schatten = true) {
-  const im = new THREE.InstancedMesh(vorlage, mat, Math.max(1, n));
-  im.instanceMatrix = new THREE.InstancedBufferAttribute(n ? matrizen : new Float32Array(16), 16);
-  im.count = n; im.frustumCulled = false; im.castShadow = schatten; im.receiveShadow = true;
-  if (!n) im.visible = false;
-  return im;
-}
 function naeheJetzt(L) { // Pixel, die der Leib füllt
   const dist = camera.position.distanceTo(KAM.ziel);
   return L / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) * renderer.domElement.height;
@@ -229,24 +90,9 @@ function aufbauen() {
   if (welt) { welt.gruppe.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); scene.remove(welt.gruppe); }
   const dVor = derive(P);
   const naehe = parseFloat(such.get('naehe') || '0') || naeheJetzt(dVor.L);
-  const B = build(P, naehe), S = B.schichten, V = B.vorlagen, d = B.d;
-  const g = new THREE.Group();
-  const boden = new THREE.Mesh(geo(S.boden, { ao: [S.boden.ao, 1], abst: [S.boden.abst, 1] }), bodenStoff());
-  boden.receiveShadow = true; boden.castShadow = true; g.add(boden);
-  const kr = geo(V.kruemel); g.add(instanzen(kr, kruemelStoff(S.kruemel.ton, S.kruemel.ao), S.kruemel.matrizen, S.kruemel.n));
-  const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), streuStoff()); st.castShadow = st.receiveShadow = true; g.add(st);
-  const luv = S.leib.uv;
-  const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { ton: [S.leib.ton, 1], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [luv, 2] }), leibStoff());
-  leib.castShadow = leib.receiveShadow = true; g.add(leib);
-  g.add(instanzen(geo(V.haar), haarStoff(S.haare.ton), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
-  g.add(instanzen(geo(V.ei), eiStoff(S.eier.leer), S.eier.matrizen, S.eier.n));
-  g.add(instanzen(geo(V.made), madenStoff(), S.maden.matrizen, S.maden.n));
-  const fl = geo(V.fliege, { stoff: [V.fliege.stoff, 1] });
-  g.add(instanzen(fl, fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
-  g.add(instanzen(geo(V.fluegel), fluegelStoff(), S.fliegen.matrizen, S.fliegen.n, false));
+  const B = build(P, naehe), d = B.d;
+  const g = Z.zeichne(B, KNOTEN).gruppe;
   scene.add(g);
-  U.gruen.value = d.gruen; U.marmor.value = d.marmor; U.dunkel.value = d.dunkel; U.insel.value = d.insel;
-  U.inselR.value = 0.02 + 0.12 * d.insel * Math.sqrt(P.masse / 2.4);
   U.halbschatten.value = d.halbschatten;
   welt = { gruppe: g, B, ms: performance.now() - t0, naehe };
   tafel();

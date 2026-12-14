@@ -3940,10 +3940,9 @@ class AnazhRealm_kreatur_leben {
                 KF.d = vw.d;
                 KF.fleisch = Math.min(KF.fleisch, KF.fleisch0 * vw.rest);
                 // DER LEIB IST DAS GESETZBUCH ZERFALL (Studio tetrapoda/kadaver, Payne 1965 · Megyesi 2005): liegt das Tier, trägt
-                // es den Leib aus `zeichne` der Seite des Entwurfs (kadaverParameter → Gau-Bau → zeichne) — Gattung, Masse, Alter,
+                // es den Leib aus `zeichne` des Kerns (kadaverParameter → Gau-Bau nurWerk → ZERFALL.zeichne) — Gattung, Masse, Alter,
                 // Saat, Tod (h0, T0) und Uhr vom Tier, Feuchte, Korn und Krone vom Ort; ein Gedächtnis je 5 Grad-Tage und Oktave der
-                // Nähe, nie ein Festwert (fehlt ein Eingang, wirft das Buch laut). Die Seiten liest die Welt mit dem Buch; hat sie es noch
-                // nicht, beginnt sie, während das Tier fällt (u < 1), nie im Bild des Leibs
+                // Nähe, nie ein Festwert (fehlt ein Eingang, wirft das Buch laut)
                 if (u >= 1) this._kadaverLeib(creature, KF, add, T);
                 else if (!this._entwurfSeiten) this._entwurfSeitenEin();
                 // der Leib ist GESCHICHTE (der Tod mit Zeit und Wärme): er bleibt, bis die Fresser oder die Grad-Tage das Weichgewebe
@@ -4027,8 +4026,8 @@ class AnazhRealm_kreatur_leben {
     }
 
     // DER LEIB DES GESETZBUCHS am Leichnam: die Eingänge aus den Lesern der Welt (kein Wert des Entwurfs), gebaut von `zeichne`
-    // der Seite (artifacts/entwurf/zerfall/index.html, Kern-Block — dieselbe Funktion, die das Studio zeichnet: Leib, Haar, Eier,
-    // Maden, Fliegen mit ihren Stoffen) an der Nähe des Auges (wirt.naehe: Pixel, die der Leib füllt), der Kern-Bau im Gau-Faden. Der
+    // des Kerns (tetrapoda-core.js ZERFALL, 1:1 aus artifacts/entwurf/zerfall/index.html — dieselbe Funktion, die die Bühne
+    // zeichnet: Leib, Haar, Eier, Maden, Fliegen mit ihren Stoffen) an der Nähe des Auges (wirt.naehe: Pixel, die der Leib füllt), der Kern-Bau im Gau-Faden. Der
     // Leib ist Kind des Tiers (er geht mit removeCreature → _disposeSoulGroup), die eigenen Netze des Tiers schweigen.
     // Gedächtnis: der Schlüssel floor(ADD/5) · Oktave der Nähe trägt jede Eingabe, die sich nach dem Tod noch ändert (die Uhr,
     // das Auge); der Ort und das Tier stehen.
@@ -4036,16 +4035,10 @@ class AnazhRealm_kreatur_leben {
         const stufe = Math.floor(Math.max(0, add) / 5);
         if (KF.zerfallBruch || KF.leibBau) return;
         const okt = KF.L ? Math.round(Math.log2(Math.max(1, this._kadaverNaehe(creature, KF.L)))) : -1;
-        // DER ANSCHLUSS (A131): die Seite des Entwurfs zerfall, wie die Welt sie las (studio-bruecke.js `_entwurfSeiteLaden`) — ihr
-        // Hash gehört zum Schlüssel: eine gelandete Seite baut den Leib im nächsten Takt neu. Liest die Welt die Seiten noch, wartet
-        // der Tote einen Takt; sind sie gelesen und zerfall fehlt, ist das der Bruch
-        const seite = this._entwurfSeiten && this._entwurfSeiten.get("zerfall");
-        if (!seite) {
-            if (this._entwurfSeitenZug) return;
-            if (!this._entwurfSeiten) return void this._entwurfSeitenEin();
-            return this._kadaverLeibBruch(KF, creature.userData, new Error("die Welt las keine Seite zerfall (artifacts/entwurf/INDEX.txt)")); // prettier-ignore
-        }
-        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === seite.hash) return;
+        // DAS BUCH ist die Fassung: ZERFALL des Kerns (tetrapoda-core.js) trägt build und zeichne — ein getauschtes Buch ist ein
+        // neues Objekt und baut den Leib im nächsten Takt neu
+        const Z = T.ZERFALL;
+        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === Z) return;
         const ud = creature.userData,
             x = creature.position.x,
             z = creature.position.z;
@@ -4077,21 +4070,18 @@ class AnazhRealm_kreatur_leben {
             w = { ...KF.ort, h0: KF.h0, T0: tage > 0 ? add / tage : KF.T0, weltStunde: wh };
             // die Eingänge des Baus (A114): Gedächtnis der Funktion, die Schau trägt sie ins Studio — dort baut dasselbe Buch denselben Toten
             KF.welt = w;
-            const Z = T.ZERFALL;
             const p = Z.kadaverParameter(w);
             if (!KF.L) KF.L = Z.derive(p).L;
             const px = this._kadaverNaehe(creature, KF.L);
-            const schluessel = { stufe, okt: Math.round(Math.log2(Math.max(1, px))), fassung: seite.hash };
-            // der Kern-Bau (Schichten, Vorlagen) rechnet im Gau-Faden; `zeichne` der Seite baut daraus Netze und Stoffe — DIESELBE
-            // Funktion, die das Studio zeichnet und die das Rezept entwurf_zerfall setzt (kein Bauer, kein stummer Renderer)
+            const schluessel = { stufe, okt: Math.round(Math.log2(Math.max(1, px))), fassung: Z };
+            // der Kern-Bau (build nurWerk: Schichten, Vorlagen) rechnet im Gau-Faden; `zeichne` des Kerns baut daraus Netze und
+            // Stoffe — DIESELBE Funktion, die die Bühne (worlds/tetrapoda/kadaver.js) zeichnet; T der Knoten = { THREE, ...THREE.TSL }
+            const knoten = this._zerfallKnoten || (this._zerfallKnoten = { ...THREE.TSL, THREE });
             KF.leibBau = this._fadenQuelle()
                 .then(() => this._gauFrage({ type: "zerfall-bau", p, naehe: px }))
                 .then((B) =>
-                    seite.law.zeichne(
-                        { d: Z.derive(p), q: B.q, schichten: B.schichten, vorlagen: B.vorlagen },
-                        seite.law.T
-                    )
-                ) // prettier-ignore
+                    Z.zeichne({ d: Z.derive(p), q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten)
+                )
                 .then((w) => this._kadaverLeibSetzen(creature, KF, w.gruppe, schluessel))
                 .catch((e) => this._kadaverLeibBruch(KF, ud, e))
                 .finally(() => (KF.leibBau = null));
@@ -4115,13 +4105,13 @@ class AnazhRealm_kreatur_leben {
                 (c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())
             );
         if (!creature.parent || !creature.userData.dying) return weg(gruppe);
-        // ein Bau der vorigen Seite zieht nie ein (die Landung kam mitten im Bau, der nächste Takt baut neu)
-        const S = this._entwurfSeiten && this._entwurfSeiten.get("zerfall");
-        if (!S || schluessel.fassung !== S.hash) return weg(gruppe);
-        // das Werk ist, was die Seite so nennt (userData.werk === true: Leib, Haar, Eier, Maden, Fliegen) — der Rest ist Bühne
+        // ein Bau des vorigen Buchs zieht nie ein (der Tausch kam mitten im Bau, der nächste Takt baut neu)
+        const K = globalThis.__tetrapodaCore;
+        if (!K || schluessel.fassung !== K.ZERFALL) return weg(gruppe);
+        // das Werk ist, was zeichne so nennt (userData.werk === true: Leib, Haar, Eier, Maden, Fliegen) — der Rest ist Bühne
         let werk = null;
         gruppe.traverse((o) => (werk = werk || (o.userData && o.userData.werk === true ? o : null)));
-        if (!werk) throw new Error("zeichne der Seite legte kein Werk (userData.werk === true)");
+        if (!werk) throw new Error("zeichne des Kerns legte kein Werk (userData.werk === true)");
         werk.parent.remove(werk);
         // die Sicht der Seite (ort · ziel · fov im Raum des Werks) bleibt beim Toten: aus ihr stellt `leichnamPose` das Auge der Welt
         KF.sicht = gruppe.userData.sicht || null;
@@ -4145,7 +4135,7 @@ class AnazhRealm_kreatur_leben {
     _kadaverLeibBruch(KF, ud, e) {
         KF.zerfallBruch = String((e && e.message) || e);
         this._bruchMelden(
-            `ZERFALL: ${KF.zerfallBruch} — Täter artifacts/entwurf/zerfall/index.html zeichne · kreatur-leben.js _kadaverLeib (${ud.gattung})`
+            `ZERFALL: ${KF.zerfallBruch} — Täter tetrapoda-core.js ZERFALL.zeichne · kreatur-leben.js _kadaverLeib (${ud.gattung})`
         );
     }
 

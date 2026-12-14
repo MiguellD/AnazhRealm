@@ -718,7 +718,8 @@ function nachricht(e) {
             // 2,4 s an 1 000 px) rechnet hier statt im Bild; die Puffer reisen per Transfer (Lehre 24), `d` rechnet der Rufer selbst
             // (derive ist rein und trägt eine Funktion, die kein Klon trägt)
             if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
-            const B = self.__tetrapodaCore.ZERFALL.build(msg.p, msg.naehe);
+            // nurWerk: Boden, Krümel und Streu trägt der Boden des Orts — der Bühnen-Boden kostete 2,29 s von 2,80 s des Baus
+            const B = self.__tetrapodaCore.ZERFALL.build(msg.p, msg.naehe, true);
             const puffer = new Set();
             const sammle = (o) => {
                 if (ArrayBuffer.isView(o)) puffer.add(o.buffer);
