@@ -10054,8 +10054,35 @@ AnazhRealm.gedaechtnisNamenLauf = (text, wurzeln, gelesen = null) => {
     const T = AnazhRealm._gedaechtnisTexte || (AnazhRealm._gedaechtnisTexte = new Map());
     if (T.size > 12000) T.clear();
     const [huelle, aus, offen] = [new Set(), new Set(), [...(wurzeln || [])]];
+    // (auch EIN Text liegt in Scheiben: die größten Methoden tragen 70–130 k Zeichen, ihr Lesen am Stück 1,5–3 ms OMEN, kalt nach
+    // einem Tausch an der Radeon 8,4 ms > 5 ms — so prüft das Lesen die Frist alle 256 Treffer und setzt beim nächsten Schritt fort)
+    let offenText = null;
+    const zerlege = (P, frist) => {
+        for (; P.stufe < 2; P.stufe++) {
+            const re = P.stufe ? P.ruf : P.namen;
+            for (let m, i = 1; (m = re.exec(P.code)); i++) {
+                (P.stufe ? P.rufe : P.z.namen).add(P.stufe ? m[1] : m[0]);
+                if (i % 256 === 0 && performance.now() >= frist) return false;
+            }
+        }
+        P.z.rufe = [...P.rufe];
+        T.set(P.s, P.z);
+        return true;
+    };
+    const folge = (z) => {
+        for (const n of z.namen) aus.add(n);
+        for (const r of z.rufe) if (!huelle.has(r)) offen.push(r);
+    };
     const schritt = (frist = Infinity) => {
-        while (offen.length) {
+        for (;;) {
+            if (offenText) {
+                if (!zerlege(offenText, frist)) return false;
+                const z = offenText.z;
+                offenText = null;
+                folge(z);
+                if (frist !== Infinity && offen.length && performance.now() >= frist) return false;
+            }
+            if (!offen.length) return true;
             const k = offen.pop();
             if (huelle.has(k)) continue;
             const t = text(k);
@@ -10063,20 +10090,16 @@ AnazhRealm.gedaechtnisNamenLauf = (text, wurzeln, gelesen = null) => {
             if (t == null) continue;
             huelle.add(k);
             const s = String(t);
-            let z = T.get(s);
+            const z = T.get(s);
             if (!z) {
                 const code = s.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
-                z = {
-                    namen: new Set(code.match(namen)),
-                    rufe: [...new Set(Array.from(code.matchAll(ruf), (m) => m[1]))],
-                };
-                T.set(s, z);
+                offenText = { s, code, z: { namen: new Set() }, rufe: new Set(), stufe: 0 };
+                [offenText.namen, offenText.ruf] = [new RegExp(namen), new RegExp(ruf)];
+                continue;
             }
-            for (const n of z.namen) aus.add(n);
-            for (const r of z.rufe) if (!huelle.has(r)) offen.push(r);
+            folge(z);
             if (frist !== Infinity && offen.length && performance.now() >= frist) return false;
         }
-        return true;
     };
     return { aus, schritt };
 };
