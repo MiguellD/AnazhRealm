@@ -384,37 +384,135 @@
     // DIE FELSWAND DER KOLLISIONSZONE (C14 platz1): EINE Wand quer zur Faltenachse, ihr Fels aus `felsGeoFalte(faltung)` — dem
     // Gesetz, das die Welt an jedem Ort mit `faltung` > 0 liest (Currie, Patnode & Trump 1962: λ ≈ 27 Bankdicken, Schenkel ≤ 60°).
     // Die harten Bänke stehen als Rippen vor (Ramsay & Huber 1987: Kompetenz-Kontrast), die Wand trägt `aStoff` 1 — das Blindpaar
-    // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
+    // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte("heimat")` die Kalk-Plattform (das Vorher)
     // Der Körper der Wand ist `felsWandZ` des Kerns (Rippe, Kehle, Scholle, Rinne) — die Wand liest ihn, sie rechnet keinen eigenen.
     // die Höhe der Küstenwand des Entwurfs (felswand: 29,9 E bei 1 E = 1 m), die Zeilen tragen dieselbe Kante wie die Spalten (0,3 m)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, nx: 400, ny: 100, neige: 0.45 });
-    const falte = (wirt, faltung, gestein) => {
+    // Das Netz läuft vom Grund vor der Wand (`grund` m, flach) über die Wand (`hoehe` − Rücken) in den Rücken (Radius `ruecken`):
+    // der Kopf der Wand biegt nach hinten in die Fläche, keine Kante (die Küstenwand des Entwurfs endet oben als runder Rücken)
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, nx: 320, ny: 140, neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
+    // DER ORT DER WAND (C14): die Wand des Studios ist die Wand eines ECHTEN Orts des Planeten der Welt — `art` „orogen“ (die
+    // Turbidit-Folge des aktiven Orogens, gefaltet) oder „kraton“ (der Tafel-Sandstein, flach). Der Kern sucht ihn (`ortGestein` auf
+    // `planetPunkt`, 2°-Raster, der nächste Land-Ort zum Anker der Heimat), die Frage des Orts (dieselben Griffe wie der Faden der Reise,
+    // `planetOrtAuftrag`) trägt sein Gestein, und die Geologie ist `felsGeologie` auf dem Erbgut, das die Reise dort gebiert
+    // (`ortErbgut`, stamm `_reiseSaat`) — keine Hand-Zahl. Der Schnitt der Bühne steht quer zur Faltenachse (Fall 0), wie das Kliff
+    // von Millook Haven die Chevrons schneidet. → { G, ort }
+    const ORT_ZIEL = Object.freeze({ orogen: 1, kraton: 6 });
+    const _ortJe = new Map();
+    const ortWand = (wirt, art) => {
+        const K = globalThis.__gelaendeCore;
+        const P = globalThis.__planetCore;
+        const ziel = ORT_ZIEL[art];
+        if (!ziel) throw new Error(`falte: der Ort „${art}“ ist keine Zone (orogen | kraton)`);
+        const samen = wirt._planetSamen();
+        const schl = samen + "|" + art;
+        if (_ortJe.has(schl)) return _ortJe.get(schl);
+        const RAD = Math.PI / 180;
+        const w = Promise.resolve()
+            .then(() => {
+                const plan = P.planetPlan(samen, P.PLANET_ERDE);
+                const S = P.planetScheibe(plan, 0);
+                const a = P.planetAnker(plan, 0, K.ortGesetz()); // der Anker der Heimat (der Faden `planet-anker` rechnet dasselbe)
+                const p = {};
+                let best = null;
+                for (let b = -70; b <= 70; b += 2)
+                    for (let l = -180; l < 180; l += 2) {
+                        P.planetPunkt(S, b * RAD, l * RAD, 16, p);
+                        if (!(p.hoeheM > 0) || K.ortGestein(p, plan.schollen[8 * p.scholle + 4]) !== ziel) continue;
+                        const c = Math.sin(a.breite) * Math.sin(b * RAD) + Math.cos(a.breite) * Math.cos(b * RAD) * Math.cos(l * RAD - a.laenge); // prettier-ignore
+                        const d = Math.acos(Math.max(-1, Math.min(1, c)));
+                        if (!best || d < best.d) best = { d, breite: b, laenge: l };
+                    }
+                if (!best) throw new Error(`falte: der Planet ${samen} trägt keinen Land-Ort der Zone ${art}`);
+                // die Frage des Orts mit denselben Griffen wie der Faden der Reise (voxel-worker `planetOrtAuftrag`): planetOrt, die
+                // Probe des Punkts, das Gestein und das Groß-Feld — der Planet-Faden steht in der Bühne nicht (er brach dort beim Wecken)
+                const bR = best.breite * RAD, lR = best.laenge * RAD;
+                const og = P.planetOrt(S, bR, lR, K.ortGesetz(), undefined, plan);
+                P.planetPunkt(S, bR, lR, 16, p);
+                const lager = P.planetLagerstaette(plan, bR, lR, 0);
+                const o = { land: p.hoeheM > 0, orogenAktiv: p.orogenAktiv, orogenStaerke: p.orogenStaerke, krusteAlterMa: og.krusteAlterMa, gross: P.planetGrossFeld(S, bR, lR, og.stauchung), delta: { wildnis: Object.assign({}, og.delta.wildnis, { lager: lager.fels, gestein: K.ortGestein(p, og.krusteAlterMa) }) } }; // prettier-ignore
+                return [best, o];
+            })
+            .then(([best, o]) => {
+                if (o.delta.wildnis.gestein !== ziel)
+                    throw new Error(`falte: der Ort ${best.breite} ${best.laenge} trägt Gestein ${o.delta.wildnis.gestein}, nicht ${ziel}`); // prettier-ignore
+                const erbgut = K.erbgutNormal(K.ortErbgut(K.erbgutNormal(wirt._gelaende().erbgut), o.delta.wildnis, o.gross)); // prettier-ignore
+                const G = Object.freeze(Object.assign({}, K.felsGeologie({ erbgut: { terme: erbgut } }), { cs: 1, sn: 0 })); // prettier-ignore
+                if (G.gestein !== ziel) throw new Error(`falte: das Erbgut des Orts trägt Gestein ${G.gestein}, nicht ${ziel} (felsGeologie)`); // prettier-ignore
+                const ort = { art, breite: best.breite, laenge: best.laenge, km: Math.round((best.d * 6371)), land: o.land, orogenAktiv: o.orogenAktiv, orogenStaerke: +o.orogenStaerke.toFixed(2), krusteAlterMa: Math.round(o.krusteAlterMa), faltung: +(o.delta.wildnis.faltung || 0).toFixed(3), gestein: o.delta.wildnis.gestein }; // prettier-ignore
+                return { G, ort };
+            });
+        _ortJe.set(schl, w);
+        w.catch(() => _ortJe.get(schl) === w && _ortJe.delete(schl));
+        return w;
+    };
+    // DIE HALDE AM FUSS (C14): die Blöcke vor der Wand sind die Kluft-Körper der Wand selbst — das Netz der Klüfte von `wandKoerper`
+    // (Stufe T aus der Bank, Abstand J = T / kluftIndex, Narr & Suppe 1991) legt die Zellen, je Zelle ein kantiger Block (Kante
+    // 0,35 … 0,75 J, Höhe 0,5 … 0,9 seiner Kante, gedreht) mit der Deckung, die bis zum Schatten der Wand fällt (Evans & Hungr 1993:
+    // Schattenwinkel 27,5°, `SCHUTT_FAECHER.schatten` — der Schutt reicht H / tan 27,5° vor den Fuß). Zwischen den Blöcken liegt
+    // das Korn des Gerölls (`schuttKorn`, FELS.geroell). → die Höhe des Blocks über dem Grund (m), 0 auf dem Grund
+    const haldeBlock = (K, G, x, d, H) => {
+        const bank = G.bf * K.FELS.bank * Math.sqrt(K.FELS.paketDicke[0] * K.FELS.paketDicke[1]);
+        const T = bank * Math.ceil(K.WAND_KOERPER.stufeMin / bank),
+            J = T / G.kluft;
+        const reich = H / Math.tan((K.SCHUTT_FAECHER.schatten * Math.PI) / 180);
+        const ci = Math.floor(x / J),
+            cj = Math.floor(d / J);
+        const z = (k) => K.ZAHL.zufall(K.FELS_SAAT, ci, cj, 97 + k);
+        if (!(z(0) < 0.85 * Math.max(0, 1 - ((cj + 0.5) * J) / reich))) return 0;
+        const a = J * (0.35 + 0.4 * z(1)) * 0.5,
+            hb = 2 * a * (0.5 + 0.4 * z(2)),
+            r = z(3) * Math.PI;
+        const u0 = x - (ci + 0.3 + 0.4 * z(4)) * J,
+            v0 = d - (cj + 0.3 + 0.4 * z(5)) * J;
+        const u = (u0 * Math.cos(r) + v0 * Math.sin(r)) / a,
+            v = (v0 * Math.cos(r) - u0 * Math.sin(r)) / (a * (0.7 + 0.3 * z(6)));
+        const q = u ** 6 + v ** 6;
+        return q < 1 ? hb * Math.pow(1 - q, 1 / 6) * (1 + 0.15 * (u * (z(7) - 0.5) + v * (z(8) - 0.5))) : 0;
+    };
+    const falte = (wirt, G, preset, ort) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
         const BF = wirt.constructor.BODEN_FARBE;
-        const G =
-            gestein > 0 || !(faltung > 0) ? K.felsGeoGestein(gestein > 0 ? gestein : K.GESTEIN_HEIMAT, faltung, 0, 0) : K.felsGeoFalte(faltung, 0, 0); // prettier-ignore
+        const faltung = ort ? ort.faltung : 0;
         const B = K.felsBasisGestein(G, K.felsBasis(BF.rock, null, null, BF.dirt)); // der Grundton des Gesteins (Rinde, frische Bank, weiche Lage)
         // Der Körper der Wand (Bank-Stufe, Kluft-Block, Halde) ist `wandKoerper` des Kerns, Kliff und Halde aus den Reglern
         const R = (id) => K.LANDFORM_REGLER.find((r) => r.id === id).def;
         const NW = { wl: -Infinity, tc: Math.tan((R("kliffWinkel") * Math.PI) / 180), ts: Math.tan((R("schuttWinkel") * Math.PI) / 180) }; // prettier-ignore
-        const geo = new T.PlaneGeometry(FALTE.breite, FALTE.hoehe, FALTE.nx, FALTE.ny);
+        // die Wand bis zum Rücken, der Rücken als Bogen (Tangente von der Böschung β bis waagrecht), davor der Grund
+        const beta = Math.atan(1 / FALTE.neige),
+            Rk = FALTE.ruecken,
+            Hw = FALTE.hoehe - Rk * (1 - Math.cos(beta)),
+            lang = FALTE.grund + Hw + Rk * beta;
+        const geo = new T.PlaneGeometry(FALTE.breite, lang, FALTE.nx, FALTE.ny);
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
+        const block = new Uint8Array(n);
         const teil = { bank: 0, hart: 0 };
         // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
         const fuss = FALTE.breite / FALTE.nx;
         let lo = Infinity,
             hi = -Infinity,
-            hart = 0;
+            hart = 0,
+            bloecke = 0;
         for (let i = 0; i < n; i++) {
             const x = FALTE.x + p.getX(i),
-                y = FALTE.hoehe / 2 + p.getY(i);
-            // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
-            const z0 = FALTE.z - FALTE.neige * y;
-            const y1 = y + K.wandKoerper(NW, G, x, z0, y, 1 / FALTE.neige, null);
-            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss);
+                s = lang / 2 + p.getY(i);
+            if (s <= FALTE.grund) {
+                // der Grund vor der Wand: flach, die Halde liegt als Blöcke auf ihm
+                const d = FALTE.grund - s,
+                    hb = haldeBlock(K, G, x, d, FALTE.hoehe);
+                if (hb > 0) (block[i] = 1), bloecke++;
+                p.setXYZ(i, x, hb, FALTE.z + d);
+                continue;
+            }
+            const sw = s - FALTE.grund;
+            // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos; oben der Rücken
+            const th = sw <= Hw ? beta : beta - (sw - Hw) / Rk;
+            const y = sw <= Hw ? sw : Hw + Rk * (Math.cos(th) - Math.cos(beta));
+            const z0 = sw <= Hw ? FALTE.z - FALTE.neige * y : FALTE.z - FALTE.neige * Hw - Rk * (Math.sin(beta) - Math.sin(th)); // prettier-ignore
+            const y1 = y + K.wandKoerper(NW, G, x, z0, y, Math.tan(th), null);
+            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss) * (th / beta); // der Rücken trägt die Bank, wo er steil ist
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
             hart += teil.hart;
@@ -427,6 +525,13 @@
         const out = [0, 0, 0];
         for (let i = 0; i < n; i++) {
             K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, fuss, out, 0, G);
+            // zwischen den Blöcken das Korn des Gerölls (die Helligkeit des Schutts der Welt, `schuttKorn`)
+            if (p.getY(i) < 0.01 && !block[i]) {
+                const k = K.schuttKorn(K.ZAHL, p.getX(i), p.getZ(i));
+                out[0] *= k;
+                out[1] *= k;
+                out[2] *= k;
+            }
             farbe.set(out, i * 3);
         }
         const vier = (q, w) => {
@@ -447,9 +552,11 @@
         m.name = "boden-falte";
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
-        m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
+        // die Wahl nennt Ort und Geologie im Bogen der Reihe (Gestein, λ, Amplitude) — das Bild trägt, woraus es gerechnet ist
+        const wahl = `${preset} ${ort ? ort.breite + "°/" + ort.laenge + "° " : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}`; // prettier-ignore
+        m.userData.werk = { kind: "felswand", preset: wahl, seed: ort ? Math.round(ort.breite * 1000 + ort.laenge) : 0 };
         m.userData.sicht = { ort: [FALTE.x + 27, 11, 40], ziel: [FALTE.x, 9, -4], fov: 40 }; // schräg von unten rechts: Bankstufe, Kluftblock und Halde am Fuss im selben Bild
-        stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
+        stand.falte = { ort, faltung, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, bloecke: +(bloecke / n).toFixed(3), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
         return m;
     };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
@@ -804,15 +911,22 @@
                 STUDIO.wecke();
                 return stand.aufschluss;
             }),
-        // die Felswand der Kollisionszone (`falte`): `faltung` 0..1 aus dem Feld der Geologie → window.__g für das Blindpaar
-        // `gestein` 1..7: die Zeile der Tafel FELSWAND.GESTEIN (C14, `felsGeoGestein`), 0 der Fels der Falte bzw. Heimat
-        falte: (faltung = 1, gestein = 0) =>
-            STUDIO.buehne.engine().then((wirt) => {
+        // die Felswand eines Orts des Planeten (`falte`): „orogen“ (Kollision, gefaltet) · „kraton“ (alte Kruste, flach) · „heimat“
+        // (die Kalk-Plattform der Heimat, `felsGeologie` der Welt) → window.__g für das Blindpaar
+        falte: (art = "orogen") =>
+            STUDIO.buehne
+                .engine()
+                .then((wirt) =>
+                    art === "heimat"
+                        ? [wirt, { G: globalThis.__gelaendeCore.felsGeologie(wirt._gelaende()), ort: null }]
+                        : ortWand(wirt, art).then((w) => [wirt, w])
+                )
+                .then(([wirt, { G, ort }]) => {
                 for (let o; (o = STUDIO.szene.getObjectByName("boden-falte")); ) {
                     STUDIO.szene.remove(o);
                     o.geometry.dispose();
                 }
-                const w = falte(wirt, +faltung, +gestein);
+                const w = falte(wirt, G, art, ort);
                 STUDIO.szene.add(w);
                 STUDIO.wecke();
                 window.__g = w;
