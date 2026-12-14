@@ -3608,7 +3608,8 @@ if (V) {
         q2 = core.kadaverQuer(G2, 0.38);
     check("Gestalt frisch: Bauch unverändert", q0.unten === 1 && q0.breite === 1 && G0.dunkel === 0, JSON.stringify(q0));
     check("Gestalt 110 ADD: Bauch +42 % (Probst 2020)", Math.abs(q1.unten - 1.42) < 0.02, q1.unten.toFixed(3));
-    check("Gestalt 650 ADD: eingefallen, dunkel", Math.abs(q2.unten - 0.64) < 0.01 && G2.dunkel > 0.99, q2.unten.toFixed(3) + " " + G2.dunkel.toFixed(3));
+    // Payne 1965, fortgeschritten: die Haut liegt auf dem Skelett — der Schwund fällt über den ganzen Rumpf, am Bauch am tiefsten
+    check("Gestalt 650 ADD: eingefallen auf das Skelett, dunkel", q2.unten < 0.4 && q2.oben < q0.oben && G2.dunkel > 0.99, q2.unten.toFixed(3) + " " + G2.dunkel.toFixed(3));
     check("Verwesung Tag 30 (450 ADD) fortgeschritten, eingesunken", st(30).stufe === 3 && st(30).einfall > 0, st(30).name);
     check("Verwesung Tag 50 (750 ADD) trocken", st(50).stufe === 4, st(50).name);
     const grenze = VW.stufen.map((s) => Math.round(s * VW.skelettADD));

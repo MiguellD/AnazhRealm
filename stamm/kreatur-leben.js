@@ -1003,7 +1003,7 @@ class AnazhRealm_kreatur_leben {
         if (ev) [hx, hz] = [ev.dirX, ev.dirZ];
         // die Haltung des Falls steht fest: die Tod-Lage rechnet mit der Pose dieses Augenblicks, und kein Stufen-Wechsel
         // stellt den Leib danach in die Ruhe der Gestalt (`_gelenkStufe`; beide Stufen tragen dieselben Knochen)
-        ud._gelenk.haltungFest = true;
+        if (ud._gelenk) ud._gelenk.haltungFest = true; // ein Leib, den ein Ereignis wiederkehren lässt, trägt sein Gelenk erst mit dem Guss
         // wohin Platz ist (die Flanke hangab, steht dort eine Wand, die andere Flanke: `_todKippWahl`), rechnet der Leerlauf
         // (`_todLageBestellen`): bis die Tafel steht, ist `hebe` undefined und der Leib steht in der Haltung seines Todes —
         // `fall` (die Uhr des Kippens) zählt ab TOD_LAGE.vorlaufSec nach dem Tod (`_todLageFrist`), `t` (die Uhr des
@@ -1133,11 +1133,35 @@ class AnazhRealm_kreatur_leben {
     // seinem Tod geht, ein Leib, dessen Ereignis der Stand nicht mehr trägt, geht. Der Takt der Gefallenen ruft ihn nur am Sprung der
     // Uhr, an einem neuen Stand und an einer neuen Zahl der Leiber — nie je Bild.
     _todeLeiber() {
-        const TD = this.state.tode || [],
+        const TD = this.state.tode || (this.state.tode = []),
             L = this.state.leichname,
             welt = this.state.worldMeta && this.state.worldMeta.worldId;
         const jetzt = this._weltStunde(),
             T = globalThis.__tetrapodaCore;
+        // EIN TOTER OHNE EREIGNIS (gefallen unter dem Buch vor der Geschichte, der heiße Tausch): sein Tod wird Geschichte mit
+        // SEINER Stunde, Wärme, seinem Fleisch und seinen Bissen — danach folgt auch er seinem Ereignis, kein Leib bleibt ohne
+        for (const c of L) {
+            const k = c.userData.kadaver,
+                dy = c.userData.dying;
+            if (!k || k.tod || !dy || !Number.isFinite(k.h0)) continue;
+            const ev = this._todEreignis(c, dy.dirX, dy.dirZ);
+            const gier = dy.baseQuat ? new THREE.Euler().setFromQuaternion(dy.baseQuat, "YXZ").y : ev.gier;
+            Object.assign(ev, {
+                gier,
+                h0: k.h0,
+                T0: Number.isFinite(k.T0) ? k.T0 : ev.T0,
+                fleisch0: Number.isFinite(k.fleisch0) ? k.fleisch0 : ev.fleisch0,
+                gefressen: k.gefressen || 0,
+            });
+            TD.push(ev);
+            if (TD.length > AnazhRealm.TODE_MAX) TD.shift();
+            c.userData.kadaver = Object.assign(this._kadaverAus(ev), {
+                fleisch: k.fleisch,
+                d: k.d || 0,
+                add: k.add || 0,
+            });
+            for (const key of Object.keys(k)) if (!(key in c.userData.kadaver)) c.userData.kadaver[key] = k[key];
+        }
         const da = new Map();
         for (const c of L) if (c.userData.kadaver && c.userData.kadaver.tod) da.set(c.userData.kadaver.tod.id, c);
         let [soll, ist] = [0, 0];
@@ -1160,7 +1184,7 @@ class AnazhRealm_kreatur_leben {
                 continue;
             }
             const snap = { ...ev, position: { x: ev.x, y: ev.y, z: ev.z } };
-            const neu = this._restoreCreatureFromSnapshot(snap, "sad", ev.los);
+            const neu = this._restoreCreatureFromSnapshot(snap, undefined, ev.los);
             if (!neu) continue;
             this._kreaturFaellt(neu, ev);
             ist++;
@@ -4038,13 +4062,15 @@ class AnazhRealm_kreatur_leben {
             TD = this.state.tode;
         // DIE LEIBER FOLGEN DEN TODEN (`_todeLeiber`): am Sprung der Uhr, an einem neuen Stand (eine neue Liste) und an einer neuen
         // Zahl der Tode oder Leiber — sonst kostet die Geschichte nichts
-        if (TD && TD.length) {
+        if ((TD && TD.length) || L.length) {
             const m = this._todeMarke || (this._todeMarke = {});
-            const sp = this._weltUhrSprung | 0;
-            if (m.sp !== sp || m.td !== TD || m.n !== TD.length || m.l !== L.length) {
+            const sp = this._weltUhrSprung | 0,
+                h = this._weltStunde(); // die Uhr zurück (`__uhrZurueck`, der Rücksprung eines Akts) zählt kein Sprung-Zähler
+            if (m.sp !== sp || m.td !== TD || m.n !== TD.length || m.l !== L.length || !(h >= m.h)) {
                 this._todeLeiber();
                 Object.assign(m, { sp, td: TD, n: TD.length, l: L.length });
             }
+            m.h = h;
         }
         for (let i = L.length - 1; i >= 0; i--) {
             const creature = L[i];
