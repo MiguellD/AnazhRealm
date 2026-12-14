@@ -4426,7 +4426,12 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (innen) {
                             const t3 = Date.now();
                             // das Plateau der Schau trug die Ankunft: ihr Schuss wartet keine zweite Ruhe (`bildFrist` `getragen`, platz3 B3d)
-                            aus.innen = await imAktRuf(sa, innen.weg, bildPose ? { ...innen.last, getragen: true } : innen.last);
+                            // — nur, wo das Auge des Bilds das der Schau ist (ohne Pose des Rufers oder die Pose des Dings). Nennt der Rufer ein
+                            // EIGENES Auge, sah das Plateau einen anderen Blick (platz7, A134: `schau 806 6 -- bild 760 160 -40 …` schoss nach 3
+                            // Takten „an der Grenze 0 s“ mit Bauten 1 und Auge 7 offen, ROT): dort wartet der Schuss die Ankunft seines Blicks
+                            // selbst ab (`ankunftMs` 10 s, Nielsen 1993), beim Bruch nennt die Abnahme den Täter je Stufe
+                            const eigen = Number.isFinite(Number(innen.last && innen.last.px)) && !innen.last.schauPose;
+                            aus.innen = await imAktRuf(sa, innen.weg, bildPose && !eigen ? { ...innen.last, getragen: true } : innen.last);
                             [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
                         }
                     } catch (e) {
