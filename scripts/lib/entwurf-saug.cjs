@@ -674,10 +674,10 @@ const ROLLE = [
 ];
 const KOPF = [
     "var p = { saat: 1 };",
-    "// Mulberry32 (Ettinger 2017): die besäte Folge; zufall() ersetzt jedes Math.random() des Entwurfs",
+    "// Mulberry32 (Ettinger 2017): die besäte Folge; __zufall() ersetzt jedes Math.random() des Entwurfs (eigener Name: die Fabrik zufall(saat) des Entwurfs bleibt seine)",
     "function __folge(s) { s = s >>> 0; return function () { s = (s + 0x6d2b79f5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }", // prettier-ignore
-    "var zufall = __folge(p.saat);",
-    "function saeen(neu) { p = Object.assign({ saat: 1 }, neu); zufall = __folge(p.saat); return p; }",
+    "var __zufall = __folge(p.saat);",
+    "function saeen(neu) { p = Object.assign({ saat: 1 }, neu); __zufall = __folge(p.saat); return p; }",
 ].join("\n");
 // (Blatt-Text, nie im Werkbank-Prozess gerufen) die Welt der Hülle im Blatt: THREE als TEILE-SCHREIBER — jedes Mesh trägt Form, Maß,
 // Lage und Stoff als Daten, das, was ein Kern herausgibt und eine Shell zeichnet (Fowler 2004, Mocks Aren't Stubs: ein Fake hält
@@ -1395,7 +1395,7 @@ function hebeQuelle(src, gegenstand, o = {}) {
     let zufallStellen = 0;
     const stueck = (d) => {
         const s = d.art === "function" ? src.slice(d.von, d.bis) : "var " + d.name + " = " + src.slice(d.init, d.bis).trim().replace(/;$/, "") + ";";
-        return s.replace(/Math\.random\(\)/g, () => (zufallStellen++, "zufall()"));
+        return s.replace(/Math\.random\(\)/g, () => (zufallStellen++, "__zufall()"));
     };
     const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {}, info() {} }, __samenCore: SAMEN }); // der Samen-Kern lädt vor jedem Kern, wie in der Seite
     vm.runInContext(KOPF, ctx);
@@ -1434,7 +1434,7 @@ function hebeQuelle(src, gegenstand, o = {}) {
     for (const d of hReihe) {
         if (d.entpackt && gesehenVon.has(d.von)) continue;
         gesehenVon.add(d.von);
-        huelleStuecke.push({ d, s: hStueck(d).replace(/Math\.random\(\)/g, () => (zufallStellen++, "zufall()")) });
+        huelleStuecke.push({ d, s: hStueck(d).replace(/Math\.random\(\)/g, () => (zufallStellen++, "__zufall()")) });
     }
     // die Namen, die der Entwurf nirgends deklariert und die ein leerer JS-Kontext nicht kennt: Welt-Griffe → Attrappe
     const leer = vm.createContext({});
@@ -1460,7 +1460,7 @@ function hebeQuelle(src, gegenstand, o = {}) {
     // DER ANLAUF: die Anweisungen der obersten Ebene in Quell-Folge (rebuild(), scene.add(…)) — danach steht der Zustand wie auf der Seite
     const anlauf = [];
     for (const a of anweisungen) {
-        const s = src.slice(a.von, a.bis).trim().replace(/Math\.random\(\)/g, "zufall()");
+        const s = src.slice(a.von, a.bis).trim().replace(/Math\.random\(\)/g, "__zufall()");
         try {
             vm.runInContext("(function () {" + s + "\n})()", lctx, { timeout: 300, filename: "entwurf", lineOffset: zeile(a.von) - 1 });
             anlauf.push({ zeile: zeile(a.von), s, lauf: true });
@@ -1678,9 +1678,9 @@ function hebeQuelle(src, gegenstand, o = {}) {
         "var TEILE = " + JSON.stringify(teile) + ";",
         "var STOFFE = " + JSON.stringify(stoffe) + ";",
         "var ZWILLING = " + JSON.stringify(zwilling) + ";",
-        'if (typeof module === "object" && module) module.exports = { p: p, saeen: saeen, zufall: function () { return zufall(); }, PARAMETER: PARAMETER, TEILE: TEILE, STOFFE: STOFFE, ZWILLING: ZWILLING, THREE: THREE, teileVon: teileVon' + [...new Set([...namen, ...hNamen])].filter((n) => !/^(p|saeen|zufall|THREE|teileVon)$/.test(n)).map((n) => ", " + n + ": " + n).join("") + " };", // prettier-ignore
+        'if (typeof module === "object" && module) module.exports = { p: p, saeen: saeen, zufall: function () { return __zufall(); }, PARAMETER: PARAMETER, TEILE: TEILE, STOFFE: STOFFE, ZWILLING: ZWILLING, THREE: THREE, teileVon: teileVon' + [...new Set([...namen, ...hNamen])].filter((n) => !/^(p|saeen|zufall|THREE|teileVon)$/.test(n)).map((n) => ", " + n + ": " + n).join("") + " };", // prettier-ignore
     ].join("\n");
-    return { gegenstand, src, t, ctx, decls, by, huelle, grund, liste, namen, hNamen, hGeladen, fremd, teileLauf, anlauf, mitStellvertreter, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler, farbraum: raum }; // prettier-ignore
+    return { gegenstand, src, t, ctx, lctx, decls, by, huelle, grund, liste, namen, hNamen, hGeladen, fremd, teileLauf, anlauf, mitStellvertreter, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler, farbraum: raum }; // prettier-ignore
 }
 
 // DER GRIFF: entwurf saug <g> --heben [--nach <datei>] → das Blatt, standardmäßig artifacts/werkbank/heben-<g>.cjs
@@ -1727,7 +1727,7 @@ function hebenBericht(H) {
 
 // der allgemeine Abgleich (SCHLANGE A74): jede gehobene reine Funktion mit Kern-Zwilling gegen ihn an Saat-Punkten, die Argumente
 // aus der ersten lösbaren Rufstelle des Entwurfs — ohne Hand-Funktion je Gegenstand. Gleich heißt Abweichung ≤ 1e-3 (oder beide werfen gleich).
-function rufStelle(H, name, ebene = 0) {
+function rufStelle(H, name, ebene = 0, weit = false) {
     const re = new RegExp("(?<![\\w$.])" + name.replace(/\$/g, "\\$") + "\\s*\\(", "g");
     let grund = "keine Rufstelle";
     for (const m of H.t.matchAll(re)) {
@@ -1740,13 +1740,18 @@ function rufStelle(H, name, ebene = 0) {
         const vorspann = [];
         const gesehen = new Set();
         let fehlt = null;
+        let lauf = false;
         const loese = (n, tiefe) => {
             if (gesehen.has(n) || fehlt) return;
             gesehen.add(n);
             if (n === "P" || n === "p") return;
             if (cont && cont.name !== name) {
                 // die letzte Zuweisung vor dem Ruf im Rufer (Deklaration oder `n = …`): die Definition, die den Ruf erreicht
-                const lok = [...H.t.slice(cont.von, m.index).matchAll(new RegExp("(?:\\b(?:const|let|var)\\s+|(?<![\\w$.]))" + n.replace(/\$/g, "\\$") + "\\s*=(?![=>])\\s*", "g"))].pop(); // prettier-ignore
+                const vorher = H.t.slice(cont.von, m.index);
+                const zuw = [...vorher.matchAll(new RegExp("(?:\\b(?:const|let|var)\\s+|(?<![\\w$.]))" + n.replace(/\$/g, "\\$") + "\\s*=(?![=>])\\s*", "g"))].pop(); // prettier-ignore
+                // die Schleifen-Bindung `for (const n of FELD)`: ihr erstes Glied ist der Wert, mit dem der Ruf zuerst läuft
+                const jede = weit && [...vorher.matchAll(new RegExp("\\b(?:const|let|var)\\s+" + n.replace(/\$/g, "\\$") + "\\s+of\\s+", "g"))].pop(); // prettier-ignore
+                const lok = jede && (!zuw || jede.index > zuw.index) ? jede : zuw;
                 if (lok) {
                     const s = cont.von + lok.index + lok[0].length;
                     let ende = s;
@@ -1758,14 +1763,15 @@ function rufStelle(H, name, ebene = 0) {
                         } else if (tf === 0 && (c === ";" || c === "\n" || c === ",")) break;
                     }
                     if (tiefe < 8) for (const f of freieNamen(H.t.slice(s, ende))) loese(f, tiefe + 1);
-                    vorspann.push("var " + n + " = " + H.src.slice(s, ende).trim() + ";");
+                    vorspann.push("var " + n + " = " + (lok === jede ? "(" + H.src.slice(s, ende).trim() + ")[0]" : H.src.slice(s, ende).trim()) + ";"); // prettier-ignore
                     return;
                 }
                 const pi = parameterVon(H.t, cont).indexOf(n);
                 if (pi >= 0) {
                     // ein Parameter des Rufers: das Argument an SEINER Rufstelle (die Kette hinauf, hoechstens drei Rufer)
-                    const hoch = ebene < 3 && !cont.name.includes(" ") ? rufStelle(H, cont.name, ebene + 1) : null;
+                    const hoch = ebene < 3 && !cont.name.includes(" ") ? rufStelle(H, cont.name, ebene + 1, weit) : null;
                     if (hoch && hoch.args && hoch.args[pi] != null) {
+                        if (hoch.lauf) lauf = true;
                         if (hoch.vorspann) vorspann.push(hoch.vorspann);
                         vorspann.push("var " + n + " = " + hoch.args[pi] + ";");
                         return;
@@ -1780,7 +1786,10 @@ function rufStelle(H, name, ebene = 0) {
                 vorspann.push("var " + n + " = " + H.src.slice(d.init, d.bis).trim().replace(/;$/, "") + ";");
                 return;
             }
-            if (!(n in H.ctx)) fehlt = n;
+            if (n in H.ctx) return;
+            // ein Bauer, den die Reinheit nur fallen ließ, weil er einen Zwischenspeicher beschreibt (quer → QS): sein Wert kommt aus dem Lauf
+            if (weit && H.lctx && n in H.lctx && typeof H.lctx[n] === "function") return void (lauf = true);
+            fehlt = n;
         };
         // ein Glied-Argument (`lift.plan`), das der Rufer vor dem Ruf zuweist, traegt den Ausdruck dieser Zuweisung
         const texte = args.map((x) => {
@@ -1797,7 +1806,7 @@ function rufStelle(H, name, ebene = 0) {
             grund = "Rufstelle Z." + zeilenRechner(H.src)(m.index) + " braucht " + fehlt;
             continue;
         }
-        return { args: texte.map((x) => x.text), vorspann: vorspann.join("\n"), zeile: zeilenRechner(H.src)(m.index) };
+        return { args: texte.map((x) => x.text), vorspann: vorspann.join("\n"), zeile: zeilenRechner(H.src)(m.index), lauf };
     }
     return { grund };
 }
@@ -1903,6 +1912,8 @@ function abwPfad(a, b, pfad = "", tiefe = 0) {
 // ein Ruf des Entwurfs im Abgleich: in seinem Kontext mit Frist (die Frist eines Stücks beim Laden, 500 ms)
 const RUF_MS = 500;
 const RUF = new vm.Script("__ruf()");
+const RUF_ARG = new vm.Script("__arg()");
+const MITSCHNITT = 10; // aufgenommene Rufe je Gesetz im Lauf // die Argumente einer Rufstelle mit derselben Frist: eine Schleife im Vorspann hängt nie
 function abgleichBlatt(gegenstand, n = 100, o = {}) {
     const seite = path.join(ORDNER, gegenstand, "index.html");
     const H = o.H || hebeQuelle(o.quelle || fs.readFileSync(seite, "utf8"), gegenstand, o);
@@ -1925,6 +1936,9 @@ function abgleichBlatt(gegenstand, n = 100, o = {}) {
     });
     const gesetze = [];
     let ohne = 0;
+    const mitschnitt = new Map();
+    // die Kopie eines Arguments im Reich des Laufs (Felder, Typ-Felder, Objekte bis Tiefe 6; eine Funktion bleibt sie selbst)
+    const klon = H.lctx ? vm.runInContext("(function k(x, t) { if (t > 6 || x === null || typeof x !== 'object') return x; if (ArrayBuffer.isView(x)) return x.slice(); if (Array.isArray(x)) return x.map(function (v) { return k(v, t + 1); }); var o = {}; for (var s in x) o[s] = k(x[s], t + 1); return o; })", H.lctx) : (x) => x; // prettier-ignore
     for (const name of H.namen) {
         const z = H.zwF.get(name);
         if (!z) {
@@ -1934,18 +1948,63 @@ function abgleichBlatt(gegenstand, n = 100, o = {}) {
         const stelle = rufStelle(H, name);
         // ohne lauffähige Rufstelle in der Seite: die Signatur, gebunden aus dem Entwurf (signaturStelle)
         const sig = stelle.args ? null : signaturStelle(H, name);
-        const ruf = stelle.args ? stelle : sig.args ? sig : { grund: stelle.grund + " · " + sig.grund };
+        // erst die enge Bindung (reiner Kontext, Signatur), dann die weite: Schleifen-Glied und Bauer aus dem Lauf (derive → d)
+        const weit = rufStelle(H, name, 0, true);
+        const ruf = stelle.args ? stelle : sig.args ? sig : weit.args ? weit : { grund: stelle.grund + " · " + sig.grund };
         if (!ruf.args) {
             gesetze.push({ name, kname: z.kname, punkte: 0, gleich: 0, max: Infinity, wo: z.wo, grund: ruf.grund });
             continue;
         }
-        let werte;
-        try {
-            werte = vm.runInContext("(function (P, p, __i) { return function () { " + ruf.vorspann + "\nreturn [" + ruf.args.join(", ") + "]; }; })", ctx);
-        } catch (e) {
-            gesetze.push({ name, kname: z.kname, punkte: 0, gleich: 0, max: Infinity, wo: z.wo, grund: "Rufstelle Z." + ruf.zeile + ": " + e.message });
-            continue;
+        let satz = vergleiche(name, z, ruf);
+        // trägt die enge Bindung keinen Vergleich (wirft an jedem Punkt, läuft über die Frist), versucht es die weite
+        if (satz.grund && weit.args && weit !== ruf) {
+            const w = vergleiche(name, z, weit);
+            satz = w.grund ? { ...satz, grund: satz.grund + " · weit: " + w.grund } : w;
         }
+        gesetze.push(satz);
+    }
+    // DER MITSCHNITT (Feathers 2004, Characterization Test: die Eingabe kommt aus dem Lauf, nie erfunden): ein Gesetz, das keine
+    // Bindung trägt (matrix tief in baueHaare, fellTon in baueLeib), wird an den Argumenten verglichen, mit denen der Lauf es rief
+    for (const [k, g] of gesetze.entries()) {
+        const liste = mitschnitt.get(g.name);
+        if (!g.grund || !liste || !liste.length) continue;
+        const m = vergleiche(g.name, H.zwF.get(g.name), { mitschnitt: liste, lauf: true, zeile: "(Mitschnitt des Laufs)" });
+        gesetze[k] = m.grund ? { ...g, grund: g.grund + " · Mitschnitt: " + m.grund } : m;
+    }
+    return { gesetze, gleich: gesetze.filter((g) => g.punkte && g.gleich === g.punkte).length, von: gesetze.length, ohneZwilling: ohne, hand: 0 };
+    // ein Gesetz an einer Rufstelle: Entwurf und Kern an denselben frisch gebauten Argumenten
+    function vergleiche(name, z, ruf) {
+        let werte;
+        const wctx = ruf.lauf && H.lctx ? H.lctx : ctx; // die Argumente eines Bauers aus dem Lauf entstehen im Lauf
+        if (ruf.mitschnitt) werte = (P, p, i) => () => klon(ruf.mitschnitt[i], 0);
+        else
+            try {
+                werte = vm.runInContext("(function (P, p, __i) { return function () { " + ruf.vorspann + "\nreturn [" + ruf.args.join(", ") + "]; }; })", wctx); // prettier-ignore
+            } catch (e) {
+                return { name, kname: z.kname, punkte: 0, gleich: 0, max: Infinity, wo: z.wo, grund: "Rufstelle Z." + ruf.zeile + ": " + e.message };
+            }
+        // ein Lauf nimmt auf, womit er jedes Gesetz mit Zwilling ruft (je Gesetz die ersten MITSCHNITT Rufe), danach steht der Lauf wie vorher
+        const huelle = ruf.lauf && !ruf.mitschnitt ? [...H.zwF.keys()].filter((n) => n !== name && typeof H.lctx[n] === "function") : []; // nie das verglichene Gesetz selbst: seine Argumente sind die der Bindung
+        const echt = huelle.map((n) => H.lctx[n]);
+        huelle.forEach((n, j) => {
+            const f = echt[j];
+            if (!mitschnitt.has(n)) mitschnitt.set(n, []);
+            const liste = mitschnitt.get(n);
+            H.lctx[n] = function (...a) {
+                // aufgenommen wird nur ein Ruf, der trägt: wirft er, waren seine Argumente die einer falschen Bindung, nicht des Laufs
+                const k = liste.length < MITSCHNITT ? klon(a, 0) : null;
+                const r = f.apply(this, a);
+                if (k && liste.length < MITSCHNITT) liste.push(k);
+                return r;
+            };
+        });
+        try {
+            return vergleicheReihe(name, z, ruf, werte, wctx);
+        } finally {
+            huelle.forEach((n, j) => (H.lctx[n] = echt[j]));
+        }
+    }
+    function vergleicheReihe(name, z, ruf, werte, wctx) {
         let gleich = 0,
             max = 0,
             argFehler = null,
@@ -1953,42 +2012,53 @@ function abgleichBlatt(gegenstand, n = 100, o = {}) {
             wurf = "",
             frist = null,
             erste = "";
-        for (const [i, p] of punkte.entries()) {
-            let x;
+        // ein Bauer aus dem Lauf (baueHaare über derive und baueLeib) baut je Punkt zwei ganze Leiber: fünf Punkte tragen den Vergleich
+        const reihe = ruf.mitschnitt || (ruf.lauf ? punkte.slice(0, 5) : punkte);
+        const argMs = ruf.lauf ? 10 * RUF_MS : RUF_MS; // zwei ganze Leiber je Punkt brauchen mehr als einen Ruf
+        for (const [i, p] of reihe.entries()) {
+            let x, xk;
             try {
-                x = werte(p, p, i)(); // die Argumente EINMAL: wirft schon die Rufstelle, ist der Punkt kein Vergleich
+                // die Argumente je Seite frisch (ein Netz, in das punkt() schreibt, trägt danach die Wirkung): wirft schon die Rufstelle, ist der Punkt kein Vergleich
+                wctx.__arg = werte(p, p, i);
+                x = RUF_ARG.runInContext(wctx, { timeout: argMs });
+                xk = RUF_ARG.runInContext(wctx, { timeout: argMs });
             } catch (e) {
                 argFehler = String((e && e.message) || e);
                 max = Infinity;
+                erste = erste || "Rufstelle Z." + ruf.zeile + " wirft an Punkt " + i + ": " + argFehler;
+                if (/timed out/.test(argFehler)) {
+                    frist = "Rufstelle Z." + ruf.zeile + " läuft über " + argMs + " ms an Punkt " + i;
+                    break;
+                }
                 continue;
             }
             let a, b, fa = null, fb = null; // prettier-ignore
-            ctx.__ruf = () => ctx[name](...x);
+            ctx.__ruf = () => (ruf.lauf && name in H.lctx ? H.lctx : name in ctx ? ctx : H.lctx)[name](...x); // ein Lauf ruft im Lauf: dort nimmt der Mitschnitt auf
             try {
-                a = RUF.runInContext(ctx, { timeout: RUF_MS }); // eine Schleife ohne Ende an gebundenen Argumenten reißt laut, sie hängt nie
+                a = RUF.runInContext(ctx, { timeout: argMs }); // eine Schleife ohne Ende an gebundenen Argumenten reißt laut, sie hängt nie
             } catch (e) {
                 fa = String((e && e.message) || e);
                 if (/timed out/.test(fa)) {
-                    frist = "läuft über " + RUF_MS + " ms an Punkt " + i;
+                    frist = "läuft über " + argMs + " ms an Punkt " + i;
                     break;
                 }
             }
             try {
-                b = z.f(...x);
+                b = z.f(...xk);
             } catch (e) {
                 fb = String((e && e.message) || e);
             }
             if (fa && fa === fb) (beideWerfen++, (wurf = fa));
-            const d = fa || fb ? (fa === fb ? 0 : Infinity) : abw(a, b);
+            // verglichen wird der Wert UND die Wirkung auf die Argumente (gitter, punkt, matrix schreiben in ihr Netz)
+            const d = fa || fb ? (fa === fb ? 0 : Infinity) : abw([a, x], [b, xk]);
             if (d <= 1e-3) gleich++;
-            else erste = erste || (fa || fb ? (fa ? "Entwurf" : "Kern") + " wirft „" + (fa || fb) + "“" : "erste Abweichung " + abwPfad(a, b));
+            else erste = erste || (fa || fb ? (fa ? "Entwurf" : "Kern") + " wirft „" + (fa || fb) + "“" : "erste Abweichung " + abwPfad([a, x], [b, xk]));
             max = Math.max(max, d);
         }
         // werfen beide an JEDEM Punkt gleich, ist nichts verglichen: kein Gleich aus dem Fehler
-        const grund = frist ? "Entwurf " + frist : argFehler && gleich === 0 ? "Rufstelle Z." + ruf.zeile + " wirft: " + argFehler : beideWerfen === punkte.length ? "beide werfen an jedem Punkt: " + wurf : null; // prettier-ignore
-        gesetze.push({ name, kname: z.kname, punkte: grund ? 0 : punkte.length, gleich: grund ? 0 : gleich, max: grund ? Infinity : max, wo: z.wo, ruf: ruf.zeile, grund, erste }); // prettier-ignore
+        const grund = frist ? "Entwurf " + frist : argFehler && gleich === 0 ? "Rufstelle Z." + ruf.zeile + " wirft: " + argFehler : beideWerfen === reihe.length ? "beide werfen an jedem Punkt: " + wurf : null; // prettier-ignore
+        return { name, kname: z.kname, punkte: grund ? 0 : reihe.length, gleich: grund ? 0 : gleich, max: grund ? Infinity : max, wo: z.wo, ruf: ruf.zeile, grund, erste }; // prettier-ignore
     }
-    return { gesetze, gleich: gesetze.filter((g) => g.punkte && g.gleich === g.punkte).length, von: gesetze.length, ohneZwilling: ohne, hand: 0 };
 }
 // eine Zahl aus dem echten Leser, frisch zur Rufzeit (nie eine Kopie hier)
 function leserZahl(datei, re) {
