@@ -1590,7 +1590,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             console.log(`ZUG GANZ (A23): vier Fälle des 9.12. — Mutanten ROT: ${mGanz.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             // DER KALTE ZUG VOR DER TÜR UND DER CODE DER TÜR (ankunft2, A23 Lauf 2): der Fall 18:56, der Nerv, `/akt` tuer.linie
             f.push(...zugKaltSelbsttest().map((x) => "KALT VOR DER TÜR: " + x));
-            const mKalt = ["alt", "blind", "gehalten", "modul", "boot"].map((m) => [m, zugKaltSelbsttest(m).length]);
+            const mKalt = ["alt", "blind", "gehalten", "modul"].map((m) => [m, zugKaltSelbsttest(m).length]);
             for (const [m, n] of mKalt) if (!n) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`);
             console.log(`KALT VOR DER TÜR (A23): der Fall 18:56, Nerv, Code der Tür — Mutanten ROT: ${mKalt.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             // DAS GLIED VOR DER TÜR (platz7, A23 Lauf 3): der Fall 17:10, das genommene Glied, der Nerv, echte Köpfe und die Gegenprobe der Linie

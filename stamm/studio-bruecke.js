@@ -1553,6 +1553,19 @@ class AnazhRealm_studio_bruecke {
         } finally {
             delete globalThis.__stammTausch;
         }
+        // DER TAKT LEGT SICH NEU AUS (A136): der Renderer hält die Closure, die `startEternalLoop` band — trägt die Welt einen Takt,
+        // den nicht der Text am Prototyp band (ein Zug an `startEternalLoop`, oder der Boot vor dem Text: `_taktVon` ist das Gedächtnis,
+        // sein Schlüssel der Text), legt der Tausch ihn hier einmal neu aus: die Uhr `_loopZeit` läuft stetig, eine Linse am Takt
+        // bleibt ihr; sonst führe die Welt den alten Leib still bei grüner Antwort. Band: Vite HMR `accept` ersetzt den Rückruf, nie die Seite
+        const taktText = String(AnazhRealm.prototype.startEternalLoop);
+        const taktNeu = !!this._takt && this._taktVon !== taktText;
+        if (taktNeu) {
+            const [uhr, linse, alt] = [this._loopZeit, this._gameLoopTick, this._takt];
+            this.startEternalLoop();
+            if (Number.isFinite(uhr)) this._loopZeit = uhr; // ein Takt vor `_loopLeib` hielt seine Uhr im Abschluss: dann gilt die neue
+            if (linse !== alt) this._gameLoopTick = linse;
+        }
+        if (this._takt) this._taktVon = taktText;
         // DER ZUSTAND DES BUCHS BLEIBT: eine Zeile `AnazhRealm.X = …` des Buchs, die ein veränderliches Feld neu setzte (eine Liste,
         // ein Gedächtnis), nimmt das alte zurück — was das Buch hält, ist nicht sein Gesetz
         let zustand = 0;
@@ -1857,7 +1870,7 @@ class AnazhRealm_studio_bruecke {
             `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt, Gestalt ${gestalt}${gestaltGleichJe.length ? ` (bleibt: ${gestaltGleichJe.join(", ")})` : ""}${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms)`,
             "INFO"
         );
-        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], gestalt, ...(gestaltGleichJe.length ? { gestaltBleibt: gestaltGleichJe } : {}), ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}) }; // prettier-ignore
+        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], gestalt, ...(gestaltGleichJe.length ? { gestaltBleibt: gestaltGleichJe } : {}), ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}), ...(taktNeu ? { takt: "neu ausgelegt" } : {}) }; // prettier-ignore
     }
     // DER TAUSCH EINES BUCHS DER WURZEL (welt-licht.js: `var __weltLicht = (function () { … })()`, das Licht der Welt und der Bühne):
     // sein Text läuft ein zweites Mal und setzt seinen Namensraum neu — jeder Leser, der ihn beim Ruf liest (`__weltLicht.himmelSicht`),

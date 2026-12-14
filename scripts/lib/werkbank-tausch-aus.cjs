@@ -466,7 +466,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
         const nahtW = lies(TAUSCH_NAHT);
         // (A120) die Seite der Welt samt ihren Modulen (`weltStudioSeiten(html, lies)`): ein Bauer unter worlds/, den ein Buch der Welt beim
         // Pfad lädt, tauscht die Brücke als Modul (`_seitenModul`) — kein Buch reist mit, keine Adresse wird umgeschrieben
-        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html, (d) => (texte[d] !== undefined ? texte[d] : lies(d))), teil: seitenTeile(null, nahtW), welt: lies }); // prettier-ignore
+        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html, (d) => (texte[d] !== undefined ? texte[d] : lies(d))), teil: seitenTeile(null, nahtW) }); // prettier-ignore
         const ohne = (l) => [...new Set(dateien)].filter((d) => !l.some((x) => x.datei === d));
         if (KU.fremd.length) throw new Absage(`tausch: ${zugKaltText(KU.fremd)} — keine Tür genommen; der Zug der Welt ohne sie: \`tausch ${ohne(KU.fremd).join(" ")} --aus ${baum}\``, { hilfe: "" }); // prettier-ignore
         if (KU.kalt.length && !hat("kalt")) kaltNein(`${was}: die Welt lüde KALT — ${zugKaltText(KU.kalt)} — keine Tür genommen; das Wort, das sie lädt: \`${was} --kalt\` (die Welt der Tür lädt EINMAL mit genau deinen Blobs, jede Ankunft dort beginnt neu)`); // prettier-ignore
