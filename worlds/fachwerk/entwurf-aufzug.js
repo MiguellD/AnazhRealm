@@ -2,7 +2,7 @@
 // KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: fachwerk-core.js AUFZUG (wirt.kern).
 // bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).
 import * as __THREE from "three/webgpu";
-export const KERN = {"entwurf":"aufzug","datei":"fachwerk-core.js","ns":"AUFZUG","namen":["VENTK","folgeSchritt","planFahrt","planEval","derive","evalLehren","CULTURES","P","PRESETS","PARAMS","AUSBAU","build"]};
+export const KERN = {"entwurf":"aufzug","datei":"fachwerk-core.js","ns":"AUFZUG","namen":["VENTK","folgeSchritt","planFahrt","planEval","derive","evalLehren","CULTURES","P","PRESETS","PARAMS","AUSBAU","epocheStufe","stoffDerStufe","stoffDerSchicht","stoffStufeHaelt","teile","build"]};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[{"wer":"fill","anteil":0.333,"richtung":[-0.718,0.472,-0.513],"farbe":"#4f8fa6"},{"wer":"rim","anteil":0.229,"richtung":[-0.336,0.291,0.896],"farbe":"#6fd0e8"}],"grund":null,"hinter":"#070b10","nebel":{"dichte":0.008,"beta":0.001,"farbe":"#070b10","abstand":13.3},"auge":{"kurve":"ACESFilmic","ev":0.057,"karte":2.39,"anzeige":0.518},"umgebung":{"staerke":3}};
@@ -51,7 +51,7 @@ return { gruppe, fenster };
 }
 async function seite(wirt, tausch) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
-const { VENTK, folgeSchritt, planFahrt, planEval, derive, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, build } = __k;
+const { VENTK, folgeSchritt, planFahrt, planEval, derive, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, epocheStufe, stoffDerStufe, stoffDerSchicht, stoffStufeHaelt, teile, build } = __k;
 // r128 → three/webgpu (Migration r152/r155): der Renderer ist der des Wirts, Encoding heißt Farbraum, Legacy-Licht trägt × π
 const __pi = (C) => class extends C { constructor(...a) { super(...a); this.intensity *= Math.PI; } }; // prettier-ignore
 const __T = Object.assign({}, __THREE, { WebGLRenderer: tausch.WebGPURenderer, sRGBEncoding: __THREE.SRGBColorSpace, LinearEncoding: __THREE.LinearSRGBColorSpace, DirectionalLight: __pi(__THREE.DirectionalLight), HemisphereLight: __pi(__THREE.HemisphereLight), AmbientLight: __pi(__THREE.AmbientLight) }, tausch); // prettier-ignore
@@ -133,6 +133,26 @@ const M={
   neg  : new THREE.MeshBasicMaterial({color:0xff5a7a,transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false}),
   negB : new THREE.MeshBasicMaterial({color:0xff5a7a,transparent:true,opacity:0.045,side:THREE.DoubleSide,depthWrite:false}),
 };
+// DIE STOFFE DER STUFE — die Rollen der Tafel (stoffDerStufe) auf die Materialien der Seite: M_HEUTE ist der Stoff von heute, M_ALT die
+// früheren Stoffe in den Tönen der Wirt-Tafel (fachwerk AUFZUG_STOFF, sRGB → linear für three r128: holz 8a6a4a · hanf b8a27a · eisen
+// 4a4c50 · ziegel b4705a). Die Stufe tauscht die Materialien der Rollen; Kabine, Seile, Grund und Schicht der Hebe lesen dieselbe Tafel.
+const M_HEUTE={...M};
+const M_ALT={
+  holz  : new THREE.MeshStandardMaterial({color:0x412511,roughness:0.85,metalness:0}),
+  hanf  : new THREE.MeshStandardMaterial({color:0x7a5c32,roughness:0.9,metalness:0}),
+  eisen : new THREE.MeshStandardMaterial({color:0x111214,roughness:0.6,metalness:0.6,envMapIntensity:0.8}),
+  ziegel: new THREE.MeshStandardMaterial({color:0x74291a,roughness:0.9,metalness:0,side:THREE.DoubleSide}),
+};
+const M_ROLLE={rahmen:['steel'],schiene:['rail'],blech:['edel','panel'],alu:['alu'],gewicht:['ggw'],platte:['platte'],antrieb:['motor'],puffer:['puffer'],
+  seil:['seil','seilAra','riemen'],boden:['kabBoden'],beton:['beton'],schachtwand:['schacht'],schachtglas:['glasS'],vorraum:['beton'],vorwand:['betonH']};
+function MS(s){return M_ALT[s]||M_HEUTE[M_ROLLE[s][0]];}
+function stoffeDerStufe(){const S=stoffDerStufe(P),b=stoffStufeHaelt(P);if(b)console.error(b);
+  for(const r in M_ROLLE)for(const k of M_ROLLE[r])M[k]=S[r]===r?M_HEUTE[k]:M_ALT[S[r]];}
+// die Schicht name von build(P) als Körper, jede Kiste im Stoff ihrer Stufe (stoffDerSchicht) — Grund, Schacht, Hebe, Gitter, Haus,
+// Lobby, Stele und Zarge zeichnet die Seite nur so
+function schichtZeichnen(name,ebene){const A=GEST[name],out=[];
+  for(let k=0;k<A.length;k+=6){const m=reg(ebene||'haut',Bq(A,k,MS(stoffDerSchicht(name,k/6,P))));gRoot.add(m);out.push(m);}
+  return out;}
 
 // ── Geometrie-Helfer (wie in der Fahrzeug-Basis) ──
 function box(w,h,d,m){const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.castShadow=true;me.receiveShadow=true;return me;}
@@ -173,6 +193,7 @@ const gGrund=new THREE.Group();scene.add(gGrund);
 let gKab=null,gGgw=null,DER=derive(P),GEST=build(P);
 let carDoors=null,landDoors=[],ROPES={list:[],kab:[],ggw:[]},SPIN=[],INDIC=null,wallMeshes=[],AMPELN=[],FANS=[],LOCKS=[],LUFTQ=null,KABEL=null,KOMPQ=[];
 let schachtSolid=false;
+stoffeDerStufe();
 
 function clearGroup(g){for(let i=g.children.length-1;i>=0;i--){const c=g.children[i];g.remove(c);
   c.traverse(o=>{if(o.geometry)o.geometry.dispose();
@@ -194,35 +215,31 @@ function buildGrund(D){
   const gm=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0x0a0f15,roughness:0.55,metalness:0.4,envMapIntensity:1.2}));
   gm.rotation.x=-Math.PI/2;gm.receiveShadow=true;gGrund.add(gm);
   const grid=new THREE.GridHelper(60,60,0x1c3340,0x0f1820);grid.position.y=0.002;grid.material.opacity=0.35;grid.material.transparent=true;gGrund.add(grid);
-  gRoot.add(Bq(GEST.grube,0,M.beton));                                           // Grubenboden
+  schichtZeichnen('grube');                                                     // Grubenboden
 }
-function buildSchacht(D){const W=GEST.schacht,F=GEST.front;
-  const wm=(P.schachtStil==='glas')?M.glasS:M.schacht;wallMeshes=[];
-  for(let k=0;k<W.length;k+=6)wallMeshes.push(reg('haut',Bq(W,k,wm)));          // Wand links · rechts · hinten (geschlossen)
-  for(const w of wallMeshes){w.castShadow=false;gRoot.add(w);}
-  // Frontwand (Türwand) — segmentiert um die Portale, immer Beton (Gebäudekern); beim Durchlader dieselbe hinten
-  for(let k=0;k<F.length;k+=6){const m=reg('haut',Bq(F,k,M.schacht));m.castShadow=false;gRoot.add(m);}
-  // die Hebe-Technik der Epoche (Ladebalken, Haspel, Tretrad, Wasserkasten, Winde) — Holz-Ton aus Mattmetall
-  const H=GEST.hebe,hm=new THREE.MeshStandardMaterial({color:0x7a5534,roughness:0.85,metalness:0});
-  for(let k=0;k<H.length;k+=6)gRoot.add(reg('haut',Bq(H,k,hm)));
+function buildSchacht(D){
+  wallMeshes=schichtZeichnen('schacht');                                         // Wand links · rechts · hinten (geschlossen)
+  for(const w of wallMeshes)w.castShadow=false;
+  // Frontwand (Türwand) — segmentiert um die Portale; beim Durchlader dieselbe hinten
+  for(const m of schichtZeichnen('front'))m.castShadow=false;
+  // die Hebe-Technik der Epoche (Ladebalken, Haspel, Tretrad, Wasserkasten, Winde), das Gitter des Schachts, Kesselhaus und Maschinenhaus
+  schichtZeichnen('hebe');schichtZeichnen('gitter');schichtZeichnen('haus');
 }
-function buildLobbys(D){const wt=0.14,sb=P.schachtB,st=P.schachtT,tE=D.tEff,L=GEST.lobby,S=GEST.stele;
+function buildLobbys(D){const wt=0.14,sb=P.schachtB,st=P.schachtT,tE=D.tEff,ruf=GEST.stele.length>0;
+  for(const m of schichtZeichnen('lobby'))m.receiveShadow=true;                  // Platte · Rückwand (erst mit Tür)
+  schichtZeichnen('stele');                                                      // Ruftableau-Stele (erst mit Strom)
   for(let i=0;i<P.etagen;i++){const y=D.floors[i];
-    const slab=reg('haut',Bq(L,i*12,M.beton));slab.receiveShadow=true;gRoot.add(slab);
-    gRoot.add(reg('haut',Bq(L,i*12+6,M.betonH)));                                // Lobby-Rückwand
     const big=label(i===0?'EG':String(i),'#6fd0e8',1.0);big.position.set(-(sb/2)*0.55-0.4,y+1.60,st/2+wt+2.58);gRoot.add(reg('haut',big));
-    gRoot.add(reg('haut',Bq(S,i*6,M.edel)));                                      // Ruftableau-Stele
-    gRoot.add(reg('haut',dot([tE/2+0.55,y+1.00,st/2+wt+0.33],M.lichtK,0.016)));
-    gRoot.add(reg('haut',dot([tE/2+0.55,y+1.08,st/2+wt+0.33],M.lichtK,0.016)));
+    if(ruf){gRoot.add(reg('haut',dot([tE/2+0.55,y+1.00,st/2+wt+0.33],M.lichtK,0.016)));
+      gRoot.add(reg('haut',dot([tE/2+0.55,y+1.08,st/2+wt+0.33],M.lichtK,0.016)));}
     const sm=label(i===0?'EG':String(i),'#cdd8e2',0.30);sm.position.set(-(tE/2+0.36),y+2.30,st/2+wt+0.04);gRoot.add(reg('haut',sm));
   }
 }
-function buildLanding(D){const st=P.schachtT,tE=D.tEff,tH=D.tH,Z=GEST.zarge;let c=0;landDoors=[];AMPELN=[];
+function buildLanding(D){const st=P.schachtT,tE=D.tEff,tH=D.tH;landDoors=[];AMPELN=[];
+  schichtZeichnen('zarge');                                                      // Zargen · Sturz · Schwelle
+  if(!epocheStufe(P).tuer)return;                                                // Schachttüren erst mit der Stufe, die sie trägt
   for(let i=0;i<P.etagen;i++){const y=D.floors[i];
     for(const sd of(D.durch?[1,-1]:[1])){const zp=sd*(st/2-0.045);
-      gRoot.add(reg('haut',Bq(Z,c,M.edel)));gRoot.add(reg('haut',Bq(Z,c+6,M.edel)));             // Zargen
-      gRoot.add(reg('haut',Bq(Z,c+12,M.edel)));                                                  // Sturz
-      gRoot.add(reg('haut',Bq(Z,c+18,M.alu)));c+=24;                                              // Schwelle
       const pw=tE/2+0.02;
       const L=reg('haut',B(-tE/4,y+tH/2,zp,pw/2,tH/2,0.017,M.edel));gRoot.add(L);
       const Rp=reg('haut',B( tE/4,y+tH/2,zp,pw/2,tH/2,0.017,M.edel));gRoot.add(Rp);
@@ -836,7 +853,7 @@ function rebuild(){
   clearGroup(gRoot);clearGroup(gGrund);
   for(const k in LREG)LREG[k].length=0;
   carDoors=null;landDoors=[];INDIC=null;FANS=[];LOCKS=[];LUFTQ=null;KABEL=null;KOMPQ=[];
-  DER=derive(P);GEST=build(P);
+  DER=derive(P);GEST=build(P);stoffeDerStufe();
   lift.y=Math.max(0,Math.min(lift.y,DER.H));
   if(lift.state!=='fahre'){const nf=Math.round(lift.y/P.geschossH);lift.y=Math.min(DER.H,Math.max(0,nf*P.geschossH));lift.target=lift.y;}
   gKab=new THREE.Group();gRoot.add(gKab);
@@ -856,7 +873,7 @@ function rebuild(){
   applySchnitt();
 }
 function applyVis(){for(const k in LREG)for(const o of LREG[k])o.visible=show[k];}
-function setWallOpacity(){M.schacht.opacity=schachtSolid?0.45:0.12;M.glasS.opacity=schachtSolid?0.34:0.16;}
+function setWallOpacity(){M_HEUTE.schacht.opacity=schachtSolid?0.45:0.12;M_HEUTE.glasS.opacity=schachtSolid?0.34:0.16;}
 
 // ── Lehren-Tafel rendern ──
 function pct(v,dom){return Math.max(0,Math.min(100,(v-dom[0])/(dom[1]-dom[0])*100));}

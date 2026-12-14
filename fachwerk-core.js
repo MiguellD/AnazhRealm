@@ -12177,7 +12177,7 @@
         }
     }
 
-    // AUFZUG-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/aufzug/index.html WORTGLEICH, 28 Namen; geschrieben
+    // AUFZUG-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/aufzug/index.html WORTGLEICH, 34 Namen; geschrieben
     // von `werkbank entwurf einbau aufzug` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const AUFZUG = (function () {
@@ -12498,6 +12498,29 @@
           if(!E)return "aufzug: der Ort im Jahr "+jahr+" bekommt keine Stufe der Hebe-Technik (Soll: immer die seiner Zeit) · Täter fachwerk-core.js ortAusstattung";
           if(isFinite(jahr)&&E.jahr>jahr)return "aufzug: die Technik "+E.id+" ("+E.jahr+") ist jünger als ihr Ort ("+jahr+", Δ "+(E.jahr-jahr)+" a > 0; "+E.quelle+") · Täter fachwerk-core.js ortAusstattung";
           return null;}
+        // DER STOFF DER STUFE (A84): je Rolle der Stoff-Tafel (die Töne nennt der Wirt, fachwerk AUFZUG_STOFF) der Werkstoff, den die Stufe an
+        // die Stelle des heutigen setzt — Eichenholz des Gerüsts und Hanfseil bis 1846, Schmiede- und Gusseisen ab Armstrong 1846, der Ziegel
+        // des gemauerten Schachts 1880–1996 (Quellen je Stufe oben). stoffDerSchicht nennt den Stoff der Kiste j einer Schicht von build: die
+        // EINE Tafel, aus der Seite und Welt zeichnen. Die früheren Stoffe sind STOFF_ALT; eine Stufe nennt nie einen Stoff außerhalb der Tafel.
+        const STOFF_ROLLEN=['rahmen','schiene','blech','alu','gewicht','platte','antrieb','puffer','seil','boden','beton','schachtwand','schachtglas','vorraum','vorwand'];
+        const STOFF_ALT=['holz','hanf','eisen','ziegel'];
+        function stoffDerStufe(p){const E=epocheStufe(p),S={};for(const r of STOFF_ROLLEN)S[r]=E.stoff[r]||r;return S;}
+        function stoffDerSchicht(name,j,p){const E=epocheStufe(p),a=E.antrieb,g=p.schachtStil==='glas'?'schachtglas':'schachtwand';
+          const r=name==='grube'?'beton':name==='schacht'||name==='front'?g:name==='lobby'?(E.tuer&&j%2?'vorwand':'vorraum'):name==='stele'?'blech':
+            name==='zarge'?(j%4===3?'alu':'blech'):name==='hebe'?(a==='dampf'||a==='elektro'||a==='hydraulik'?'eisen':'holz'):name==='gitter'?'eisen':name==='haus'?'ziegel':null;
+          if(!r)throw new Error("aufzug: die Schicht "+name+" hat keinen Stoff (stoffDerSchicht)");
+          return E.stoff[r]||r;}
+        // DER NERV DES STOFFS (Ratsche): wo die Seite die Stoffe ihrer Stufe SETZT, prüft er O(1) je Rolle, dass die Stufe nur Stoffe der Tafel
+        // nennt (heute oder STOFF_ALT) — ein Name außerhalb zeichnete das Teil im Stoff von heute. Still (null) bis zum Bruch.
+        function stoffStufeHaelt(p){const E=epocheStufe(p);
+          for(const r in E.stoff)if(!STOFF_ROLLEN.includes(r)||!STOFF_ALT.includes(E.stoff[r]))return "aufzug: die Stufe "+E.id+" setzt "+r+" → "+E.stoff[r]+" (Soll: Rolle aus STOFF_ROLLEN, Stoff aus "+STOFF_ALT.join(' · ')+"; "+E.quelle+") · Täter fachwerk-core.js AUFZUG EPOCHE_GESETZ";
+          return null;}
+        // DIE TEILE DER STUFE: je Schicht von build die Zahl der Kisten je Stoff, je Rolle ihr Stoff — die Liste, an der sich zwei Stufen scheiden
+        function teile(p,naehe=1){const G=build(p,naehe),S=stoffDerStufe(p),T=[];
+          for(const k in G){const n=G[k].length/6,z={};for(let j=0;j<n;j++){const s=stoffDerSchicht(k,j,p);z[s]=(z[s]||0)+1;}
+            if(n)T.push(k+' '+Object.keys(z).map(s=>z[s]+'×'+s).join(' '));}
+          for(const r of STOFF_ROLLEN)T.push(r+'='+S[r]);
+          return T;}
         // BUILD — die Gestalt des Schachtturms in Schichten vom Gerüst zur Haut: grube · schacht (Wände) · front (Türwand um die Portale, beim
         // Durchlader auch hinten) · lobby (Platte, Rückwand) · stele (Ruftableau) · zarge (Zargen, Sturz, Schwelle). Je Schicht ein Float64Array
         // von Quadern [cx,cy,cz, hx,hy,hz] (Mitte, halbe Kanten in m) — die Seite zeichnet aus genau diesen Zahlen (Bq). Unter naehe 0,3 fallen
@@ -12573,7 +12596,7 @@
           if(!(q>=0.35-1e-6&&q<=0.6+1e-6))return "aufzug: das Gegengewicht gleicht "+(q*100).toFixed(0)+" % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
           return null;
         }
-        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, ALT_HOLZ, EPOCHE_GESETZ, EPOCHE_JAHRE, PARAMETER, epocheAusJahr, epocheStufe, epocheHaelt, build, lehren, form, fahrtHaelt, maschineHaelt };
+        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, ALT_HOLZ, EPOCHE_GESETZ, EPOCHE_JAHRE, PARAMETER, epocheAusJahr, epocheStufe, epocheHaelt, STOFF_ROLLEN, STOFF_ALT, stoffDerStufe, stoffDerSchicht, stoffStufeHaelt, teile, build, lehren, form, fahrtHaelt, maschineHaelt };
     })();
     // AUFZUG-ENDE
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle
@@ -13898,33 +13921,6 @@
         eisen: { rolle: "stahl", hex: 0x4a4c50 },
         ziegel: { rolle: "stein", hex: 0xb4705a, albedo: [0.2, 0.4] },
     };
-    // DER STOFF JE SCHICHT VON AUFZUG.build (der Entwurf `buildLobbys` · `buildLanding`: grube M.beton · Wand und Front M.schacht
-    // bzw. M.glasS · Platte M.beton, Rückwand M.betonH · Stele M.edel · Zarge, Sturz M.edel, Schwelle M.alu) — j die Nummer der
-    // Kiste in ihrer Schicht. Die Platte vor der Tür trägt ≥ 1,50 × 1,50 m Bewegungsfläche (DIN 18040-1:2010, DGUV 215-112 Kap. 7)
-    var AUFZUG_SCHICHT = {
-        grube: "beton",
-        schacht: function (j, P) {
-            return P.schachtStil === "glas" ? "schachtglas" : "schachtwand";
-        },
-        front: function (j, P) {
-            return P.schachtStil === "glas" ? "schachtglas" : "schachtwand";
-        },
-        lobby: function (j) {
-            return j % 2 ? "vorwand" : "vorraum";
-        },
-        stele: "blech",
-        zarge: function (j) {
-            return j % 4 === 3 ? "alu" : "blech";
-        },
-        // die Hebe-Technik der Stufe (Ladebalken, Haspel, Tretrad aus Holz; Wasserkasten und Trommelwinde aus Eisen)
-        hebe: function (j, P) {
-            var a = AUFZUG.epocheStufe(P).antrieb;
-            return a === "dampf" || a === "elektro" || a === "hydraulik" ? "eisen" : "holz";
-        },
-        // der Gitterschacht der Stufe 1880 (Eisenstäbe) · Kesselhaus, Esse und Maschinenhaus (Ziegel)
-        gitter: "eisen",
-        haus: "ziegel",
-    };
     // DER NERV DER STOFFE (Ratsche): wo `aufzugTeile` den Ton eines Stoffs SETZT (einmal je Stoff und Bau), liest er die Albedo, die
     // `_linHex` ohnehin rechnet (Y nach ITU-R BT.709) — O(1). Ein Hex, das linear gemeint war und als sRGB steht, linearisiert doppelt:
     // Beton fällt auf Y ≈ 0,04, unter das Band 0,18–0,35 (Pomerantz et al. 2003). null = hält, sonst der Satz des Bruchs.
@@ -13966,14 +13962,14 @@
             yD = D.Ht;
         // DIE HAUT DES ENTWURFS kommt aus seinem Kern (AUFZUG.build(p, naehe): grube · schacht · front · lobby · stele · zarge,
         // je Kiste [cx, cy, cz, hx, hy, hz]); die Nähe ist die Stufe (fein 1, mittel 0: Stele und Zarge fallen unter 0,3), Stoff
-        // und Ebene je Schicht nennt AUFZUG_SCHICHT — der Wirt zeichnet sie, er rechnet sie nicht nach
+        // je Kiste nennt der Kern selbst (AUFZUG.stoffDerSchicht, dieselbe Zeile, aus der die Seite zeichnet) — der Wirt zeichnet
+        // sie, er rechnet sie nicht nach. Die Platte vor der Tür trägt ≥ 1,50 × 1,50 m Bewegungsfläche (DIN 18040-1:2010)
         var G = AUFZUG.build(P, fein ? 1 : 0);
         var schicht = function (name, i0, i1) {
-            var L = G[name],
-                Z = AUFZUG_SCHICHT[name];
+            var L = G[name];
             for (var i = 0; i + 5 < L.length; i += 6) {
                 var j = i / 6,
-                    st = typeof Z === "function" ? Z(j, P) : Z;
+                    st = AUFZUG.stoffDerSchicht(name, j, P);
                 if (j < (i0 || 0) || (i1 != null && j >= i1)) continue;
                 kiste(L[i] - L[i + 3], L[i] + L[i + 3], L[i + 1] - L[i + 4], L[i + 1] + L[i + 4], L[i + 2] - L[i + 5], L[i + 2] + L[i + 5], st); // prettier-ignore
             }
