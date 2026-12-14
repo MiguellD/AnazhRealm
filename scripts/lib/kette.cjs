@@ -245,6 +245,13 @@ const kreisText = (k) => `KREIS ${k.datei} · Glied ${k.glied} (Wort ${k.woerter
 // relative Änderungs-Dichte; drei Köpfe sind die kleinste Folge, die hin, zurück und wieder hin enthält)
 const WORT_G = new Map(DOMAENEN.flatMap((d) => KETTE[d].glieder.map((x, i) => [`${d}/${i}`, new RegExp(x.wort.source, "gi")])));
 const heiltGlied = (n, d, i) => { const m = String(n).replace(/^GLIED\s+/, ""); return m.includes("/") ? gliedFinden(m).name === gliedName(d, i) : deklTrifft(m, KETTE[d].glieder[i]); }; // prettier-ignore
+// (platz5, A139) DAS WORT GILT IN SEINER DOMÄNE (14.12.: „Sprung beim Heilen“ des Waldes und zweimal „Pose“ der Kamera setzten einen
+// KREIS an Mensch/Bewegung in stamm/feld-dsl.js, Köpfe mit Leib-Bewegung 0): ein Glied-Wort im Betreff zählt nur, wenn der Kopf eine
+// Datei der Domäne berührt (ihre Namensteile gegen `alias`: stamm/vegetation-wiese.js → D2, tetrapoda-core.js → D4) oder sein Betreff
+// das Glied beim Namen nennt (`GLIED Mensch/Bewegung`); Hülle und Kosten (D8, D9) leben in jedem Buch und zählen überall
+const QUER = new Set(["D8", "D9"]);
+const dateiDomaenen = (f) => { const t = norm(f).replace(/\.\w+$/, "").split(/[/\-_.]+/); return DOMAENEN.filter((d) => t.some((x) => KETTE[d].alias.test(x))); }; // prettier-ignore
+const nenntGlied = (s) => { const m = /GLIED:?\s+([^\s·,]+\/[^\s·,]+)/i.exec(String(s || "")); return m ? gliedFinden(m[1]).name || null : null; }; // prettier-ignore
 function kreiseAus(koepfe, jetzt = Date.now(), mutante = null) {
     const ab = jetzt - KREIS.stunden * 3600e3;
     const je = new Map();
@@ -253,11 +260,14 @@ function kreiseAus(koepfe, jetzt = Date.now(), mutante = null) {
         if (!(k.ms >= ab && k.ms <= jetzt + 60e3)) continue;
         const s = rumpfDerWelt(k.betreff, k.dateien, mutante);
         const welt = (k.dateien || []).filter((f) => !NIE_WELT.test(f));
+        const doms = new Set(welt.flatMap(dateiDomaenen));
+        const genannt = nenntGlied(k.betreff);
         for (const [key, re] of WORT_G) {
             const d = key.split("/")[0];
             const i = Number(key.split("/")[1]);
             if (mutante !== "kern-blind" && (k.kernNeu || []).some((n) => heiltGlied(n, d, i))) geheilt.add(key);
             if (!welt.length) continue;
+            if (mutante !== "domaene-blind" && !QUER.has(d) && !doms.has(d) && genannt !== gliedName(d, i)) continue;
             re.lastIndex = 0;
             const m = s.match(re);
             if (!m) continue;
@@ -408,6 +418,13 @@ function ketteSelbsttest() {
     if (kreiseAus([...blende, K(4, 1, "licht: das Auge hat ein Gesetz", ["exposure-core.js"], ["belichtungDerStunde"])], T).some((k) => k.glied === "Licht/Auge")) f.push("eine Kern-Funktion am Glied heilt den Kreis nicht"); // prettier-ignore
     if (!kreiseAus([...blende, K(4, 1, "licht: das Auge hat ein Gesetz", ["x-core.js"], ["belichtungDerStunde"])], T, "kern-blind").length) f.push("Mutante kern-blind fällt nicht"); // prettier-ignore
     if (kreiseAus([...blende, K(5, 1, "x: y", ["a.js"], ["Licht/Auge"])], T).some((k) => k.glied === "Licht/Auge")) f.push("die Marke GLIED heilt den Kreis nicht");
+    // (platz5, A139) der Fall des Waldes (14.12.): 12e23f9444 („Sprung beim Heilen“, phyto/feld) und die Pose-Köpfe 080c93f828, 9ea5d610d1
+    // an stamm/feld-dsl.js zählen nicht an Mensch/Bewegung; drei Köpfe an einer Datei des Menschen oder mit dem Glied beim Namen zählen
+    const wald = [K("a", 40, "entwurf ort: WELT misst aus der Pose des Fotos mit und ohne Werk · SCHLANGE A128 stufe", ["scripts/werkbank.cjs", "stamm/feld-dsl.js"]), K("b", 30, "werkbank: schau stellt das Auge an die Pose der Buehne · SCHLANGE A76 zu", ["scripts/lib/werkbank-starte.cjs", "stamm/feld-dsl.js"]), K("c", 2, "sukzession als Ereignis: Heilung 4,5 -> 158,9 J., Sprung beim Heilen -> 0 · SCHLANGE A139 stufe", ["phyto-core.js", "phyto-wald.js", "stamm/feld-dsl.js", "stamm/feld-leben.js", "stamm/vegetation-wiese.js"])]; // prettier-ignore
+    if (kreiseAus(wald, T).some((k) => k.glied === "Mensch/Bewegung")) f.push("Sprung und Pose ausserhalb des Menschen feuern einen Kreis an Mensch/Bewegung (Soll still)"); // prettier-ignore
+    if (!kreiseAus(wald, T, "domaene-blind").some((k) => k.glied === "Mensch/Bewegung")) f.push("die Mutante „domaene-blind“ blieb still");
+    if (!kreiseAus(wald.map((k) => ({ ...k, dateien: [...k.dateien, "stamm/mensch-gang.js"] })), T).some((k) => k.glied === "Mensch/Bewegung" && k.datei === "stamm/mensch-gang.js")) f.push("drei Köpfe an einer Datei des Menschen feuern nicht"); // prettier-ignore
+    if (!kreiseAus(wald.map((k) => ({ ...k, betreff: k.betreff + " · GLIED Mensch/Bewegung" })), T).some((k) => k.glied === "Mensch/Bewegung")) f.push("das Glied beim Namen im Betreff zählt nicht"); // prettier-ignore
     // was der Kern neu lernte: Deklarationen und Marken eines Texts (der Vergleich jetzt ↔ vor dem Fenster liest genau diese Namen)
     const kn = [...kernNamen("function belichtungDerStunde(t) {}\n    const AUGE_GESETZ = {};\n// GLIED Licht/Auge\nif (x) { y(); }")].join();
     if (kn !== "belichtungDerStunde,AUGE_GESETZ,Licht/Auge") f.push(`die Namen des Kerns: ${kn}`);
