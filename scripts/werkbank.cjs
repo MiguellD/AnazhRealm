@@ -594,8 +594,23 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         };
         if (!R.haelt && !trocken) {
             const ts = Date.now();
-            const rez = await lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
-            const augeH = rez.augeH > 0.3 && rez.augeH < 3 ? rez.augeH : 1.6;
+            const rezLesen = () => lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
+            let rez = await rezLesen();
+            // (platz6, A138) DER ZUG DER STATION: kennt die Welt das Rezept nicht oder schrieb der Einbau eben, trägt die Station Kern, Art und
+            // Bühne als EINEN heißen Zug aus diesem Baum an dieselbe Tür (`integriereZug`) und liest das Rezept danach neu — nie mehr „der Zug: tausch …“ als Rat
+            const zugZ = WERKBANK_NAMEN.integriereZug(R, rez, (d) => fs.existsSync(path.join(root, d)));
+            let zugWort = "", zugHalt = ""; // prettier-ignore
+            if (zugZ) {
+                const tz = Date.now();
+                const k = await hand(["tausch", ...zugZ.dateien, "--aus", root.replace(/\\/g, "/"), "--port", String(PORT)]);
+                const text = k.fehler ? String(k.fehler) : [k.aus, k.err].filter(Boolean).join("\n");
+                fs.writeFileSync(ablage(`integriere-${g}-zug.txt`), text);
+                const vorRez = rez.rezept;
+                rez = await rezLesen();
+                zugWort = `der Zug ${zugZ.dateien.join(" ")} trug in ${sek(tz)}${!vorRez && rez.rezept ? `, die Welt kennt ${R.rezept} seitdem` : ""}`;
+                if (k.fehler || k.code) zugHalt = `der Zug der Station (tausch ${zugZ.dateien.join(" ")} --aus ${root.replace(/\\/g, "/")}) kam nicht an: ${(text.split("\n").find((z) => /Absage|verweigert|ABSAGE|ROT|fehlt|nicht/.test(z)) || text.split("\n")[0] || "ohne Wort").trim().slice(0, 280)} — ${S.zeileIn("scripts/lib/werkbank-tausch-aus.cjs", /^function integriereZug/)}`; // prettier-ignore
+            }
+            const augeH =rez.augeH > 0.3 && rez.augeH < 3 ? rez.augeH : 1.6;
             const bahn = buehne && (buehne.sonne || buehne.licht) ? await lies(`const wl = globalThis.__weltLicht; if (!wl || typeof r._dayNightSunDirection !== "function") return { bahn: [] }; const B = []; for (let h = 5; h <= 12.001; h += 0.25) { const d = r._dayNightSunDirection(wl.sonnenWinkel(h / 24)).clone().normalize(); B.push([h, +((Math.asin(Math.max(-1, Math.min(1, d.y))) * 180) / Math.PI).toFixed(2)]); } return { bahn: B };`, "integriere-bahn") : {}; // prettier-ignore
             const St = S.integriereStunde(buehne, bahn.bahn);
             (stunde = St.h), (stundeQuelle = St.quelle);
@@ -604,12 +619,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const vor = rez.rezept ? await lies(SICHT, "integriere-vorher") : {};
             const vorN = vor.n || 0;
             if (rez.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} antwortet nicht: ${rez.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
-            else if (!rez.rezept) S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} kennt ${R.rezept} nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)} · der Zug: tausch ${[...new Set([R.kern, R.export].filter((d) => typeof d === "string" && d))].join(" ")} --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (${R.buehne}) kommt über die Linie (\`lande\`) — die Tür: „eine neue Datei lädt kalt“`); // prettier-ignore
+            else if (zugHalt) S.integriereWeiter(R, "GESETZT", false, "", zugHalt);
+            else if (!rez.rezept) S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} kennt ${R.rezept} nicht${zugWort ? " — " + zugWort + ", ihre Brücke las ENTWURF danach nicht" : ""} — ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)} (fehlt Namensraum, PARAMETER oder buehne, steht ${R.rezept} in den Zwillingen der Foundry)`); // prettier-ignore
             // die Welt setzt nur, was Buch, Bühne und eine Länge L trägt (`_entwurfSetzen`): dieselben drei Fragen VOR dem Setzen, damit
             // die Haltestelle den wahren Grund am Ort nennt statt „nichts gesetzt“
             else if (!rez.buchDa || typeof rez.buehne !== "string") S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} trägt ${!rez.buchDa ? `kein Buch ${rez.kern}.${rez.buch}` : "keine Bühne im Rezept"} — ${S.zeileIn("stamm/feld-dsl.js", /kein Buch " \+ fx\.kern/)} · ${R.kern ? S.zeileIn(R.kern, new RegExp("^\\s*ENTWURF\\s*:\\s*\\{")) : ""}`); // prettier-ignore
             else if (rez.riss) S.integriereWeiter(R, "GESETZT", false, "", `der Kern riss an derive: ${rez.kern}.${rez.buch}.derive(p) → „${rez.riss.slice(0, 120)}“ — die Welt setzt damit nichts, ${S.zeileIn("stamm/feld-dsl.js", /DIE LÄNGE HAT ZWEI QUELLEN/)} · derive des Entwurfs: ${S.zeileIn("artifacts/entwurf/" + g + "/index.html", /\bderive\b\s*[(=:]|function\s+derive\b/)}`); // prettier-ignore
-            else if (R.geschrieben.length) S.integriereWeiter(R, "GESETZT", false, "", `der Einbau schrieb eben ${R.geschrieben.join(", ")} — die Welt ${tuerOrt("/lesen")} trägt noch den Stand davor, ihr Bild wäre das alte · der Zug: tausch ${R.geschrieben.join(" ")} --aus ${root.replace(/\\/g, "/")}, dann derselbe Griff — ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)}`); // prettier-ignore
             else if (vor.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} liest die Szene nicht: ${vor.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
             else {
                 // DER ORT AUS DEM ENTWURF (Koordinator 14.12.: „wer setzt den Entwurf vor das Auge, und warum in den Schatten auf Stein?“): der
@@ -662,7 +677,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (o && o.fehler) S.integriereWeiter(R, "GESETZT", false, "", `der Akt /dsl riss: ${String(o.fehler).split("\n")[0]} — ${S.zeileIn("stamm/feld-dsl.js", /^\s*spawn_studio: \(/)}`); // prettier-ignore
                 else if (!w) S.integriereWeiter(R, "GESETZT", false, "", `${nass}die Welt setzte nichts: ${rot || W.fehler || "die Seite nennt kein Werk (userData.werk) oder der Bauer riss"} — ${S.zeileIn("stamm/feld-dsl.js", /nennt kein Werk \(userData\.werk\)/)}`); // prettier-ignore
                 else if (!w.kinder || !w.tri) S.integriereWeiter(R, "GESETZT", false, "", `der Bauer ${rez.buehne} trug binnen ${S.INTEGRIERE.bauerS} s kein Gitter in die Gruppe (${w.kinder} Kinder, ${w.tri} Dreiecke)${rot ? ": " + rot : ""} — ${S.zeileIn("stamm/feld-dsl.js", /der Bauer \$\{fx\.buehne\} riss/)}`); // prettier-ignore
-                else S.integriereWeiter(R, "GESETZT", true, `Saat ${w.saat} · ${w.tri} Dreiecke in ${w.mesh} Gittern · Gestalt ${w.sig} · ${w.ab} m vor dem Auge bei ${w.x} ${w.z} · ${fleckWort || `Abstand ${abstand} m, Seite ${seite} m von Hand`} · L ${w.L > 0 ? w.L.toFixed(2) + " m " + (w.laenge === "kiste" ? "aus der Kiste des gebauten Werks" : "aus dem Kern") : "?"} · Nähe ${w.naehe} px · ${rez.regler} Regler · ${nah ? `${nah} früheres Werk am selben Fleck (das Bild trägt beide; --seite <m> stellt daneben)` : "allein am Fleck"} · in der Szene ${saaten(W)} · ${sek(ts)}`); // prettier-ignore
+                else S.integriereWeiter(R, "GESETZT", true, `${zugWort ? zugWort + " · " : ""}Saat ${w.saat} ·${w.tri} Dreiecke in ${w.mesh} Gittern · Gestalt ${w.sig} · ${w.ab} m vor dem Auge bei ${w.x} ${w.z} · ${fleckWort || `Abstand ${abstand} m, Seite ${seite} m von Hand`} · L ${w.L > 0 ? w.L.toFixed(2) + " m " + (w.laenge === "kiste" ? "aus der Kiste des gebauten Werks" : "aus dem Kern") : "?"} · Nähe ${w.naehe} px · ${rez.regler} Regler · ${nah ? `${nah} früheres Werk am selben Fleck (das Bild trägt beide; --seite <m> stellt daneben)` : "allein am Fleck"} · in der Szene ${saaten(W)} · ${sek(ts)}`); // prettier-ignore
                 if (!w) W = null;
                 else W.L = w.L > 0 ? w.L : rez.L;
                 }
@@ -1578,6 +1593,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("bodenblind").length) f.push("die Mutante „bodenblind“ (die Wache sieht die Chunks und den Fern-Ring nicht als Ableitung) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("Rezept still").length) f.push("die Mutante „Rezept still“ (A138: die Station GESETZT trägt eine NEUE Bühne nicht in die Welt) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("eine Datei").length) f.push("die Mutante „eine Datei“ (A63: die Tür nimmt die eine Datei eines fremden Zugs an, der Rest steht halb) bleibt grün — der Fall misst nichts"); // prettier-ignore
             for (const m of ["urteilt offen", "wachsen zählt"]) if (!tauschAusSelbsttest(m).length) f.push(`die Mutante „${m}“ (A31b: die Wache urteilt die offene Ableitung · A48c: Wachsen als Fortschritt) bleibt grün — der Fall misst nichts`); // prettier-ignore
             // DER ZUG AUS KERN UND BUCH (zug1, `zugOrdnung`): Kerne → Pflicht → Bücher; die Mutante „buch vor kern“ (der Fall der Nacht) fällt
