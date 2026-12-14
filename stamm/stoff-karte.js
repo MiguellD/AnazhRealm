@@ -270,9 +270,7 @@ class AnazhRealm_stoff_karte {
             nt: 0,
             masse: null, // __phytoCore.karteMasse der Schicht
             cap: 0, // Schichten der Texturen
-            n: 0, // vergebene Schichten (höchstens die Decke des Geräts, `_karteDecke`)
-            frei: [], // die Schichten gefallener Zellen (`_karteZelleFaellt`): ihr Platz wird neu gelegt, bevor `n` wächst
-            decke: 0, // die Schichten, die das Gerät trägt (`karteDecke`): EINE Quelle für Reihen und Textur
+            n: 0, // vergebene Schichten
             map: null,
             nmap: null,
             lmap: null, // die Sonnen-Sicht der Krone (A7-Term): der Anteil des Richtlichts, den die eigene Krone durchlässt
@@ -778,6 +776,18 @@ class AnazhRealm_stoff_karte {
         if (ok) z.gebacken = true;
         else ((z.gescheitert = true), this._karteAbzugBruch(z, "gescheitert"));
         if (z._endeLoes) z._endeLoes(!!ok);
+        if (ok) this._karteFassungFolgt(this._kartenAtlas, z);
+    }
+    // DIE ALTE FASSUNG FÄLLT, SOBALD DIE NEUE LIEGT (A141, `karteFassungAlt`): bis zur Ablage der neuen Fassung `|t<n>` steht die alte
+    // im Bild (der alte steht, bis der neue da ist), danach liest sie kein Stand des Kerns mehr — sie fällt, ihr Platz wird frei. So
+    // trägt der Atlas nach jedem Tausch eines Baum-Gesetzes höchstens zwei Fassungen einer Art, nie zwanzig
+    _karteFassungFolgt(at, z) {
+        if (!at || !at.zellen) return;
+        for (const alt of [...at.zellen.values()]) {
+            if (!AnazhRealm.karteFassungAlt(alt.key, z.key, this._kernStandJe)) continue;
+            if ([at.offen, at.ablage, at.ablageNach].some((o) => o && o.z === alt)) continue;
+            this._karteZelleFaellt(at, alt);
+        }
     }
 
     // Das EINE Einheits-Gitter der Karten (`KARTE_GITTER` Zellen auf der Stammachse, y ∈ 0..1, indiziert) mit DREI
@@ -2897,12 +2907,9 @@ class AnazhRealm_stoff_karte {
         const jeArten = {}; // je Arten-Satz: [neu, stehen] — die Lesung nennt, welche Gestalten das geänderte Glied lesen
         for (const z of at.zellen.values()) {
             if (!z.gebacken || z.gescheitert || z._abzug) continue;
-            // ein toter Schlüssel (sein Kern stand seither neu, A141) backt nie neu: er fällt, sein Platz wird frei
-            const inArbeit = [at.offen, at.ablage, at.ablageNach].some((o) => o && o.z === z);
-            if (!inArbeit && AnazhRealm.karteSchluesselTot(z.key, this._kernStandJe)) {
-                this._karteZelleFaellt(at, z);
-                continue;
-            }
+            // ein toter Schlüssel (sein Kern stand seither neu, A141) backt nie neu: er steht, bis seine neue Fassung liegt
+            // (`_karteFassungFolgt`), oder fällt als erster an der Decke (`karteSchichtOpfer`)
+            if (AnazhRealm.karteSchluesselTot(z.key, this._kernStandJe)) continue;
             const L = z._liegt || {};
             const GJ = z._gesetzJe || {};
             const Fz = this._karteGesetz(z._arten); // die Fassung der Arten dieser Gestalt (ungewusst: die ganze)
@@ -3013,22 +3020,21 @@ class AnazhRealm_stoff_karte {
     // ihr Platz wird neu gelegt. Bis hier wuchs der Atlas mit jedem Tausch eines Baum-Gesetzes um seine neuen Schlüssel `|t<n>` und gab
     // nie eine Schicht frei: die OMEN stand 656 s schwarz bei 292 Schichten über 256 (`_karteWachsen` jenseits maxTextureArrayLayers).
     // `schutz` die Zelle, die fragt (ihre zweite Schicht) · `roh` die leere Schicht: eine nie gezeichnete zuerst. → Index | null
+    // `at.frei` (die Plätze gefallener Zellen) und `at.decke` sind Gedächtnis am Atlas: gelegt beim ersten Griff, ein Atlas vor dem
+    // Tausch dieses Buchs (n über der Decke) fällt hier Zelle um Zelle unter die Decke zurück — kein Platz über ihr wird neu gelegt
     _karteSchichtNimm(at, schutz, roh) {
         const decke = this._karteDecke(at);
+        const frei = at.frei || (at.frei = []);
         // die leere Schicht liegt, bevor ein Platz neu gelegt wird: eine Zelle auf fremdem Platz zeigt nie die Bytes der gefallenen
         if (!roh && at.leerIdx == null && at.n + 1 >= decke) this._karteLeerSchicht(at);
-        if (!at.frei.length && at.n >= decke) {
-            const Z = new Set([
-                schutz,
-                at.offen && at.offen.z,
-                at.ablage && at.ablage.z,
-                at.ablageNach && at.ablageNach.z,
-            ]);
+        const Z = new Set([schutz, at.offen && at.offen.z, at.ablage && at.ablage.z, at.ablageNach && at.ablageNach.z]);
+        while (!frei.length && at.n >= decke) {
             const opfer = AnazhRealm.karteSchichtOpfer(at.zellen.values(), this._kernStandJe, Z);
-            if (opfer) this._karteZelleFaellt(at, opfer);
+            if (!opfer) break;
+            this._karteZelleFaellt(at, opfer, roh);
         }
         const neu = at.n < decke ? at.n : null;
-        const idx = roh && neu != null ? at.n++ : at.frei.length ? at.frei.pop() : neu != null ? at.n++ : null;
+        const idx = roh && neu != null ? at.n++ : frei.length ? frei.pop() : neu != null ? at.n++ : null;
         this._karteDeckeNerv(at, idx, decke);
         if (idx != null && at.map && idx >= at.cap) this._impostorAtlasTexturen(at, idx + 1);
         return idx;
@@ -3036,16 +3042,19 @@ class AnazhRealm_stoff_karte {
     // EINE ZELLE FÄLLT (ihr Schlüssel ist tot, oder die Decke braucht ihren Platz): sie verlässt das Gedächtnis und die Schlange, ihr
     // Stempel zeigt die leere Schicht, ihre Schichten werden frei; wer auf sie wartet, erwacht und fragt neu — ein lebender Leser baut
     // sie unter seinem Schlüssel wieder (wie kalt geladen), ein toter fragt nie mehr
-    _karteZelleFaellt(at, z) {
+    // `roh`: sie fällt für die leere Schicht selbst — ihr Platz wird die leere Schicht, ihr Stempel zeigt dann schon auf sie
+    _karteZelleFaellt(at, z, roh) {
         if (at.zellen.get(z.key) === z) at.zellen.delete(z.key);
         const q = this._impostorBakeQueue;
         const i = q ? q.indexOf(z.key) : -1;
         if (i >= 0) q.splice(i, 1);
         // die leere Schicht liegt vor dem ersten Fall (an der Decke liegt sie schon: `_karteSchichtNimm` legt sie davor)
-        if (at.leerIdx == null) this._karteLeerSchicht(at);
+        if (at.leerIdx == null && !roh) this._karteLeerSchicht(at);
         if (at.vollU && Number.isInteger(z.idx) && at.leerIdx != null)
             at.vollU.array[z.idx] = at.kahlU.array[z.idx] = at.leerIdx;
-        for (const s of [z.idx, z.zweitIdx]) if (Number.isInteger(s) && s !== at.leerIdx) at.frei.push(s);
+        const frei = at.frei || (at.frei = []);
+        const decke = this._karteDecke(at);
+        for (const s of [z.idx, z.zweitIdx]) if (Number.isInteger(s) && s !== at.leerIdx && s < decke) frei.push(s);
         [z.idx, z.zweitIdx, z._flat, z._liegt, z.gescheitert] = [null, null, null, {}, true];
         at.gefallen = (at.gefallen || 0) + 1;
         if (z._endeLoes) z._endeLoes(false);
@@ -3065,7 +3074,7 @@ class AnazhRealm_stoff_karte {
     }
     // DER NERV DER DECKE (A141, `karteDeckeHaelt`, rein, O(1)): wo das Gesetz eine Schicht setzt, liegt sie unter der Decke des Geräts
     _karteDeckeNerv(at, idx, decke) {
-        if (AnazhRealm.karteDeckeHaelt(at.n, idx, decke)) return;
+        if (AnazhRealm.karteDeckeHaelt(idx, decke)) return;
         this._bruchMelden(`KARTE-DECKE: Schicht ${idx == null ? "keine frei" : idx} bei ${at.n} vergebenen — vorher ≤ ${decke} → jetzt ${idx == null ? "kein Platz (jede Zelle in Arbeit)" : idx + 1}, Schwelle ${decke} (WebGPU maxTextureArrayLayers) · Täter: stamm/stoff-karte.js _karteSchichtNimm`); // prettier-ignore
     }
     // DER SCHLÜSSEL DES PLANS DER ABLAGE (`_karteRechenPlan`, die Lage der Platte und die Puffer des Rechners): jede Eingabe, die er liest
@@ -3274,6 +3283,12 @@ AnazhRealm.karteSchluesselTot = function (key, standJe) {
     const jetzt = standJe && standJe.has(art) ? standJe.get(art) : null;
     return m ? jetzt !== Number(m[1]) : jetzt != null;
 };
+// DIE ALTE FASSUNG (A141): `alt` ist tot und trägt denselben Stamm wie die gelegte `neu` (der Schlüssel ohne `|t<n>`) → bool
+AnazhRealm.karteFassungAlt = function (alt, neu, standJe) {
+    if (!alt || alt === neu || !AnazhRealm.karteSchluesselTot(alt, standJe)) return false;
+    const stamm = (k) => k.replace(/\|t\d+$/, "");
+    return stamm(alt) === stamm(neu);
+};
 // DAS OPFER AN DER DECKE (A141; Belady 1966 / LRU, Mattson et al. 1970): die tote Zelle zuerst, die am längsten ungelesene davon;
 // ohne tote die am längsten ungelesene lebende (`_gelesen`); nie eine in `schutz` (in Arbeit) und nie eine ohne Schicht → Zelle | null
 AnazhRealm.karteSchichtOpfer = function (zellen, standJe, schutz) {
@@ -3288,8 +3303,8 @@ AnazhRealm.karteSchichtOpfer = function (zellen, standJe, schutz) {
     return tot || lebend;
 };
 // DER NERV DER DECKE (A141, O(1)): vergeben ≤ Decke und die gesetzte Schicht darunter; keine Schicht (null) reißt ihn → bool
-AnazhRealm.karteDeckeHaelt = function (n, idx, decke) {
-    return n <= decke && idx != null && idx >= 0 && idx < decke;
+AnazhRealm.karteDeckeHaelt = function (idx, decke) {
+    return idx != null && idx >= 0 && idx < decke;
 };
 // DAS GITTER DER KARTE (heil-laub-tiefe, `_impostorQuad` und der Stoff): `zellen` Spalten × Zeilen, an deren Ecken der Stoff die
 // Tiefe der Gestalt liest (`vertexNode`; der frühe Tiefentest bleibt, kein frag_depth) — die Mitte trägt die Kuppel der Krone,
@@ -4284,6 +4299,7 @@ AnazhRealm._karteDeckeSelbsttest = function () {
     const f = [];
     const P = AnazhRealm.prototype;
     const glieder = ["_karteDecke", "_karteSchichtNimm", "_karteZelleFaellt", "_karteLeerSchicht", "_karteDeckeNerv"];
+    glieder.push("_karteEndet", "_karteFassungFolgt");
     if (glieder.some((g) => typeof P[g] !== "function")) return ["karteDecke: ein Glied der Decke fehlt der Klasse"];
     const tot = AnazhRealm.karteSchluesselTot;
     const J = new Map([["tanne", 3]]);
@@ -4297,13 +4313,13 @@ AnazhRealm._karteDeckeSelbsttest = function () {
     if (AnazhRealm.karteDecke(8192) !== 256 || AnazhRealm.karteDecke(0) !== 256 || AnazhRealm.karteDecke(128) !== 128)
         f.push("karteDecke: die Decke ist nicht min(Gerät, Reihen)");
     const N = AnazhRealm.KARTEN_ATLAS_SCHICHTEN;
-    const lauf = () => {
+    // `erbe`: der Atlas vor dem Tausch dieses Buchs (OMEN 22:00, 292 Schichten, ohne `frei` und `decke`) — er fällt unter die Decke
+    // `folgt`: jede neue Fassung wird abgelegt (`_karteEndet`) — die alte fällt, der Atlas steht nach dem zweiten Tausch still
+    const lauf = (erbe, folgt) => {
         const bruch = [];
         const at = {
             ...{
                 n: 0,
-                frei: [],
-                decke: AnazhRealm.karteDecke(256),
                 zellen: new Map(),
                 leerIdx: null,
                 map: null,
@@ -4316,7 +4332,8 @@ AnazhRealm._karteDeckeSelbsttest = function () {
         R._bruchMelden = (m) => bruch.push(m);
         R._impostorAtlasTexturen = () => at;
         for (const g of glieder) R[g] = P[g];
-        let [uhr, hoch] = [0, 0];
+        let [uhr, hoch, je] = [0, 0, []];
+        for (; erbe && at.n < 292; at.n++) at.zellen.set(`fimp:tanne|${at.n}|t0`, { key: `fimp:tanne|${at.n}|t0`, idx: at.n, _gelesen: ++uhr }); // prettier-ignore
         for (let t = 1; t <= 20; t++) {
             R._kernStandJe.set("tanne", t);
             for (let g = 0; g < 40; g++) {
@@ -4324,17 +4341,27 @@ AnazhRealm._karteDeckeSelbsttest = function () {
                 z.idx = R._karteSchichtNimm(at, z);
                 at.zellen.set(z.key, z);
                 if (g % 2 === 0) z.zweitIdx = R._karteSchichtNimm(at, z);
-                hoch = Math.max(hoch, at.n);
+                hoch = Math.max(hoch, erbe ? z.idx + 1 : at.n);
+                if (folgt) R._karteEndet(z, true);
             }
+            je.push(at.n);
         }
-        return { at, bruch, hoch };
+        return { at, bruch, hoch, je };
     };
+    const F = lauf(false, true);
+    if (F.bruch.length || F.je[19] !== F.je[1] || F.je[19] > F.je[0] + 3)
+        f.push(
+            `karteFassungAlt: Schichten je Tausch ${F.je.join(",")} — die alte Fassung fiel nicht, als die neue lag`
+        );
+    const E = lauf(true);
+    if (E.hoch > N || E.bruch.length || [...E.at.zellen.keys()].filter((k) => k.endsWith("|t20")).length !== 40)
+        f.push(`karteDecke: der Atlas vor dem Tausch (292 Schichten) legte Schicht ${E.hoch} · ${E.bruch[0] || ""}`);
     const L = lauf();
     const belegt = [L.at.leerIdx];
     for (const z of L.at.zellen.values()) belegt.push(z.idx, ...(Number.isInteger(z.zweitIdx) ? [z.zweitIdx] : []));
     const jetzt = [...L.at.zellen.keys()].filter((k) => k.endsWith("|t20")).length;
-    if (L.hoch > L.at.decke || L.bruch.length)
-        f.push(`karteDecke: nach 20 Tauschen ${L.hoch} Schichten bei Decke ${L.at.decke} · ${L.bruch[0] || ""}`);
+    if (L.hoch > N || L.bruch.length)
+        f.push(`karteDecke: nach 20 Tauschen ${L.hoch} Schichten bei Decke ${N} · ${L.bruch[0] || ""}`);
     if (new Set(belegt).size !== belegt.length || belegt.some((s) => !Number.isInteger(s)))
         f.push("karteDecke: zwei lebende Zellen teilen eine Schicht (oder eine trägt keine)");
     if (jetzt !== 40)
