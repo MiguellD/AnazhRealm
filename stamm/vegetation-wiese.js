@@ -1905,6 +1905,14 @@ class AnazhRealm_vegetation_wiese {
         // und das Licht am Grund — gefragt nur, wenn eine Art untergetaucht lebt und die Zelle unter Wasser liegt
         const taucht = arten.some((A) => A.zeile.wasser);
         const riff = taucht ? this._riffDeckung() || 0 : 0;
+        // DIE NARBE DES BRANDS (A139): Arten mit `brand` (die Pioniere) lesen die Schicht des Gesetzes am Ort (phyto-wald
+        // SUKZESSION.pionier aus Baum-Stand, Narbe und Wald der Sukzession) — gefragt nur, wenn ein Brand in der Welt liegt
+        const SK = globalThis.__phytoCore.SUKZESSION;
+        // die Narbe als EINE Funktion je Kachel (`_brandNarbeFn`: Saat und Zellen einmal, je Punkt nur ihre vier Zellen)
+        const narbe =
+            arten.some((A) => A.zeile.brand) && this._tatIndex().brand.length > 0
+                ? this._brandNarbeFn(this._brandZellen())
+                : null;
         for (let gj = tz * n; gj < tz * n + n; gj++) {
             for (let gi = tx * n; gi < tx * n + n; gi++) {
                 const x = (gi + 0.5) * Z;
@@ -1932,7 +1940,12 @@ class AnazhRealm_vegetation_wiese {
                     riff,
                     bettLicht: null,
                     brandung: null,
+                    brand: null,
                 };
+                if (narbe) {
+                    const nb = narbe(x, z);
+                    if (nb && nb.baum) u.brand = SK.pionier(nb.baum, nb.m, nb.wald, SK.PIONIER_SOLL);
+                }
                 // DAS LICHT AM GRUND (die Koralle): der Anteil des Lichts der Oberfläche in der Tiefe −ufer, e^(−Kd·z) mit der Dämpfung des
                 // Wassers am Ort (`_wasserMedium`: die Optik des EINEN Plankton-Gesetzes, der grüne Kanal trägt das PAR)
                 if (taucht && riff > 0 && u.ufer < 0) {
@@ -1979,7 +1992,9 @@ class AnazhRealm_vegetation_wiese {
                     for (let i = 0; i < anzahl; i++) {
                         const px = x + (w() - 0.5) * Z;
                         const pz = z + (w() - 0.5) * Z;
-                        const s = A.zeile.skala[0] + w() * (A.zeile.skala[1] - A.zeile.skala[0]);
+                        const s =
+                            (A.zeile.skala[0] + w() * (A.zeile.skala[1] - A.zeile.skala[0])) *
+                            (A.zeile.brand ? u.brand.hoehe : 1); // die Pioniere in der Höhe ihres Jahrs
                         const rot = w() * Math.PI * 2;
                         const same = (w() * 4294967296) >>> 0;
                         const ordnung = w();
@@ -3150,8 +3165,11 @@ class AnazhRealm_vegetation_wiese {
             saemlingH: Z.saemlingH,
             ansiedlung: (an * 4e5) / fl,
             flaeche: fl,
+            // die Pionier-Schicht (phyto-wald SUKZESSION.pionier): ihre Höhe in Stufen, ihre Dichte aus dem Gesetz der Zeit
+            pionierH: r(Z.pionierH),
+            saemlingDichte: Z.saemlingDichte,
         };
-        b.stufe = [b.stehend, b.rotNadel, b.rindeKohle, an].join("|");
+        b.stufe = [b.stehend, b.rotNadel, b.rindeKohle, an, b.pionierH].join("|");
         return Object.freeze(b);
     }
 
@@ -3185,6 +3203,7 @@ class AnazhRealm_vegetation_wiese {
                 ["stehend", S.stufen],
                 ["rotNadel", S.stufen],
                 ["rindeKohle", S.stufen],
+                ["pionierH", S.stufen],
             ])
                 for (const t of globalThis.__phytoCore.SUKZESSION.zeitGrenzen(kanal, m)) {
                     const g = t / this._brandEnde();
@@ -3233,6 +3252,8 @@ class AnazhRealm_vegetation_wiese {
         const [cx, cz] = [Math.floor(a.x / cs), Math.floor(a.z / cs)];
         if (!this._ascheMalen(cx, cz))
             this._nahRingNeuIn((cx - 0.5) * cs, (cz - 0.5) * cs, (cx + 1.5) * cs, (cz + 1.5) * cs);
+        // die Pioniere der Narbe stehen in der Nah-Streu (Boden-Zeile `brand`): ihre Kacheln lesen die neue Stufe
+        this._nahStreuNeuIn((cx - 0.5) * cs, (cz - 0.5) * cs, (cx + 1.5) * cs, (cz + 1.5) * cs);
         return true;
     }
 
