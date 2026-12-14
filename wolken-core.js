@@ -337,20 +337,40 @@
     // Höhe(f) = yA + f·(yP − yA − c) + f²·c; je Art ∫₀¹ e^{−(Höhe−y0)/H} df geschlossen über erf. Aus 10 km an die Kimm (357 km) trug die
     // Gerade die Dichte von 10 km bis ans Ende: τ_R 1,2 statt ≈ 6, der dunkle Boden schien unter der Kimm zu 30 % durch (Studio kimm 0,87)
     const erfcx = (x) => {
-        // e^{x²}·erfc(x), x ≥ 0: Abramowitz & Stegun 7.1.26 (|ε| ≤ 1,5·10⁻⁷ in erfc) bis 2,5, darüber die Reihe 1/(x√π)·(1 − 1/2x² + 3/4x⁴ − 15/8x⁶)
-        if (x > 2.5) {
-            const i = 1 / (x * x);
-            return (1 - i / 2 + 0.75 * i * i - 1.875 * i * i * i) / (x * Math.sqrt(Math.PI));
+        // e^{x²}·erfc(x), x ≥ 0, auf 10⁻¹² genau: bis 2,5 e^{x²} − 2/√π·Σ 2ⁿx^{2n+1}/(2n+1)!! (Abramowitz & Stegun 7.1.6, nur positive
+        // Glieder), darüber der Kettenbruch 1/√π·1/(x + ½/(x + 1/(x + 3⁄2/(x + …)))) (A&S 7.1.14, 60 Stufen). 7.1.26 (|ε| ≤ 1,5·10⁻⁷ in
+        // erfc) und die Reihe 1/(x√π)·(1 − 1/2x² …) irrten in erfcx um bis 4·10⁻⁴ — mehr, als der Nerv der Ferne zwischen Bogen und Gerade trennt
+        if (x < 2.5) {
+            const x2 = 2 * x * x;
+            let t = x,
+                s = x;
+            for (let n = 1; n < 200 && t > 1e-17 * s; n++) s += t *= x2 / (2 * n + 1);
+            return Math.exp(x * x) - (2 / Math.sqrt(Math.PI)) * s;
         }
-        const t = 1 / (1 + 0.3275911 * x);
-        return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+        let f = x;
+        for (let k = 60; k >= 1; k--) f = x + k / 2 / f;
+        return 1 / (Math.sqrt(Math.PI) * f);
     };
     const erfPos = (x) => (x >= 0 ? 1 - erfcx(x) * Math.exp(-x * x) : erfcx(-x) * Math.exp(-x * x) - 1);
     // ∫₀¹ e^{E − p·f − q·f²} df, q ≥ 0 (E die Dichte am Auge im Exponenten) — stabil: liegt der Scheitel außerhalb, trägt erfcx; innen erf.
-    // q < 10⁻³ (unter 4 km im Dunst, 10 km in der Rayleigh-Luft): die Gerade, um q/3 gemindert (|ε| ≤ 3·10⁻⁴) — dieselbe Rechnung wie
-    // die Luft der Stoffe (bild-himmel `schicht`, float32: erf kleiner Argumente verlöre dort seine Stellen)
+    // q < 10⁻³ (unter 4 km im Dunst, 10 km in der Rayleigh-Luft): die Gerade, um q·<f²>_p gemindert — e^{−q f²} = 1 − q f² + O(q²),
+    // <f²>_p das Mittel von f² unter dem Gewicht e^{−p f} (Taylor 1. Ordnung, |ε| ≤ q²/2 ≤ 5·10⁻⁷); das feste q/3 (gleichmäßiges
+    // Gewicht) irrte um q·(1/3 − <f²>_p) bis 3·10⁻⁴ und ließ den hängenden Weg weniger tragen als die Gerade (FERNE IN DER SPALTE,
+    // τ 1,6978 < 1,6980); die Luft der Stoffe (bild-himmel `schicht`, float32) trägt noch q/3
+    // ∫₀¹ e^{−p f} df und <f²>_p = ∫ f² e^{−p f} df ÷ ∫ e^{−p f} df (bei kleinem |p| die Reihe, sonst geschlossen, nie ein e^{+|p|})
+    const gewichtMittel = (p) => (Math.abs(p) < 1e-3 ? 1 - p / 2 + (p * p) / 6 : -Math.expm1(-p) / p);
+    function gewichtF2(p) {
+        if (Math.abs(p) < 0.05) return 1 / 3 - p / 12 + (p * p) / 360;
+        const k = p * p + 2 * p + 2;
+        if (p > 0) {
+            const e = Math.exp(-p);
+            return (2 - e * k) / (p * p * (1 - e));
+        }
+        const e = Math.exp(p);
+        return (2 * e - k) / (p * p * (e - 1));
+    }
     function haengIntegral(E, p, q) {
-        if (Math.abs(q) < 1e-3) return Math.exp(E) * (Math.abs(p) < 1e-3 ? 1 - p / 2 : -Math.expm1(-p) / p) * (1 - q / 3);
+        if (Math.abs(q) < 1e-3) return Math.exp(E) * gewichtMittel(p) * (1 - q * gewichtF2(p));
         const s = Math.sqrt(q);
         const u0 = p / (2 * s),
             u1 = s + u0;
@@ -450,6 +470,9 @@
             }
         }
         if (ferneMonotonHaelt(lagen(a), [0, 10000, 0], kugel(10000), 0, -bogen) === null) f.push("Bogen −1/2R still");
+        // der steile Hang (q < 10⁻³, der Punkt 2,5 H über dem Auge in 2 und 3 km): still — das feste q/3 ließ hier den Bogen unter die Gerade
+        const hang = [[-2000, 3000, 0], [-3000, 3000, 0]];
+        if (ferneMonotonHaelt([[1e-4, 1200]], [0, 0, 0], hang, 0, bogen) !== null) f.push("steiler Hang mit kleinem q feuert");
         return f;
     }
     // DER ANTEIL DER LUFT UNTER DER DECKE (werkzeug2 12.12., B14e; Bohren 1987: unter der Decke streut die Luft das Licht ihrer
