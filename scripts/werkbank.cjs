@@ -510,34 +510,44 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const R = S.integriereFest(g, { trocken });
         const name = JSON.stringify(R.rezept);
         const lies = async (code, wie) => { const o = await rufe("/lesen", { code, name: wie }).catch((e) => ({ fehler: e.message })); return o && o.fehler ? { fehler: String(o.fehler).split("\n")[0] } : (o && o.ergebnis) || {}; }; // prettier-ignore
-        const SICHT = `const K = r.state.camera, out = []; for (const o of r.state.scene.children) { const w = o.userData && o.userData.werk; if (!w || w.kind !== "entwurf" || w.preset !== ${name}) continue; let tri = 0, mesh = 0, sig = 0; o.traverse((m) => { if (!m.isMesh || !m.geometry) return; mesh++; const gm = m.geometry, P = gm.attributes && gm.attributes.position; const n = gm.index ? gm.index.count : P ? P.count : 0; tri += (n / 3) * (m.isInstancedMesh ? m.count : 1); if (P && P.array) for (let i = 0; i < P.array.length; i += 97) sig += Math.abs(P.array[i]) * ((i % 7) + 1); const I = m.isInstancedMesh && m.instanceMatrix ? m.instanceMatrix.array : null; if (I) for (let i = 0, e = Math.min(I.length, m.count * 16); i < e; i += 5) sig += Math.abs(I[i]) * ((i % 11) + 1); }); const v = o.position.clone().project(K); out.push({ saat: w.seed, kinder: o.children.length, mesh, tri: Math.round(tri), sig: Math.round(sig * 100), x: +o.position.x.toFixed(2), y: +o.position.y.toFixed(2), z: +o.position.z.toFixed(2), ab: +K.position.distanceTo(o.position).toFixed(2), naehe: Math.round(o.userData.naehe || 0), L: o.userData.entwurf && o.userData.entwurf.L > 0 ? +(+o.userData.entwurf.L).toFixed(3) : null, laenge: (o.userData.entwurf && o.userData.entwurf.laenge) || null, sx: Math.round((v.x * 0.5 + 0.5) * innerWidth), sy: Math.round((0.5 - v.y * 0.5) * innerHeight), vorn: v.z < 1 }); } const P = r.state.playerMesh && r.state.playerMesh.position, erste = r.state.cameraMode === "first" || !P; return { n: out.length, werke: out, breit: innerWidth, hoch: innerHeight, fov: K.fov || 60, auge: erste ? K.position.toArray().map((v) => +v.toFixed(2)) : [+P.x.toFixed(2), +(P.y + 1.6).toFixed(2), +P.z.toFixed(2)], gier: r.state.yaw, fuss: P ? [P.x, P.y, P.z] : null };`; // prettier-ignore
+        const SICHT = `const K = r.state.camera, out = []; for (const o of r.state.scene.children) { const w = o.userData && o.userData.werk; if (!w || w.kind !== "entwurf" || w.preset !== ${name}) continue; let tri = 0, mesh = 0, sig = 0; o.traverse((m) => { if (!m.isMesh || !m.geometry) return; mesh++; const gm = m.geometry, P = gm.attributes && gm.attributes.position; const n = gm.index ? gm.index.count : P ? P.count : 0; tri += (n / 3) * (m.isInstancedMesh ? m.count : 1); if (P && P.array) for (let i = 0; i < P.array.length; i += 97) sig += Math.abs(P.array[i]) * ((i % 7) + 1); const I = m.isInstancedMesh && m.instanceMatrix ? m.instanceMatrix.array : null; if (I) for (let i = 0, e = Math.min(I.length, m.count * 16); i < e; i += 5) sig += Math.abs(I[i]) * ((i % 11) + 1); }); const v = o.position.clone().project(K); out.push({ saat: w.seed, kinder: o.children.length, mesh, tri: Math.round(tri), sig: Math.round(sig * 100), x: +o.position.x.toFixed(2), y: +o.position.y.toFixed(2), z: +o.position.z.toFixed(2), ry: +o.rotation.y.toFixed(4), ab:+K.position.distanceTo(o.position).toFixed(2), naehe: Math.round(o.userData.naehe || 0), L: o.userData.entwurf && o.userData.entwurf.L > 0 ? +(+o.userData.entwurf.L).toFixed(3) : null, laenge: (o.userData.entwurf && o.userData.entwurf.laenge) || null, sx: Math.round((v.x * 0.5 + 0.5) * innerWidth), sy: Math.round((0.5 - v.y * 0.5) * innerHeight), vorn: v.z < 1 }); } const P = r.state.playerMesh && r.state.playerMesh.position, erste = r.state.cameraMode === "first" || !P; return { n: out.length, werke: out, breit: innerWidth, hoch: innerHeight, fov: K.fov || 60, auge: erste ? K.position.toArray().map((v) => +v.toFixed(2)) : [+P.x.toFixed(2), +(P.y + 1.6).toFixed(2), +P.z.toFixed(2)], gier: r.state.yaw, fuss: P ? [P.x, P.y, P.z] : null };`; // prettier-ignore
         // DIE HAND (scripts/hand.ps1): ein Griff an die Tür des stehenden Wächters, ohne Kind-Prozess an diesem Gerät — dieselbe Antwort {aus, err, code}
         const hand = (worte) => new Promise((gut) => { const tuer = Number(process.env.WERKBANK_HAND) || 4312, koerper = Buffer.from(JSON.stringify({ argv: worte, autor: process.env.WERKBANK_AUTOR || "", baum: root, env: {}, id: require("crypto").randomBytes(16).toString("hex") })); const q = require("http").request({ host: "127.0.0.1", port: tuer, path: "/hand", method: "POST", headers: { "content-type": "application/json; charset=utf-8", "content-length": koerper.length } }, (a) => { const t = []; a.on("data", (c) => t.push(c)).on("end", () => { try { gut(JSON.parse(Buffer.concat(t).toString("utf8") || "{}")); } catch (e) { gut({ fehler: `die Hand an 127.0.0.1:${tuer} antwortete ${a.statusCode} ohne Blatt: ${e.message}` }); } }); }); q.on("error", (e) => gut({ fehler: `die Hand an 127.0.0.1:${tuer} antwortet nicht: ${e.message}` })); q.setTimeout(150000, () => q.destroy(new Error("keine Antwort binnen 150 s"))); q.end(koerper); }); // prettier-ignore
-        // DER BLICK DER STATION: der Blick liest seine Worte aus process.argv (`argOpt`, scripts/lib/welt-boot.cjs) — Datei, Ziel, Sichtfeld und
-        // Stunde stehen dort, für das Bild ohne Werk und das Bild mit Werk DIESELBEN Zahlen (ein Paar gilt nur bei gleicher Pose und Welt-Uhr)
-        const argSetz = (k, v) => { const i = process.argv.indexOf(k); if (i < 0) process.argv.push(k, String(v)); else process.argv[i + 1] = String(v); }; // prettier-ignore
-        const blickIn = async (datei, Z) => {
-            const ts = Date.now();
-            argSetz("--datei", datei);
-            if (Z) argSetz("--gier", Z.gier), argSetz("--nick", Z.nick), Z.fov > 0 && argSetz("--fov", Z.fov);
-            process.argv.includes("--uhr") || process.argv.push("--uhr", String(S.INTEGRIERE.uhr));
-            const f = await blickBefehl().then(() => "", (e) => String(e.message || e).split("\n")[0]); // prettier-ignore
-            // der Blick benennt sein Bild selbst (`blick-<zeit>.jpg`), wo er `--datei` nicht aus diesen Worten liest: das frische Bild IST das der Station
-            const fach = path.dirname(ablage("x"));
-            const jung = fs.readdirSync(fach).filter((n) => /^blick-\d+\.jpg$/.test(n)).map((n) => path.join(fach, n)).filter((d) => fs.statSync(d).mtimeMs >= ts - 2000).sort((x, y) => fs.statSync(y).mtimeMs - fs.statSync(x).mtimeMs)[0]; // prettier-ignore
-            if (!f && jung && !(fs.existsSync(datei) && fs.statSync(datei).mtimeMs >= ts - 2000)) fs.renameSync(jung, datei);
-            // die POSE des Blicks steht in seiner Abnahme (Kamera, Blick-Richtung, Sichtfeld)
-            const pose = (() => { try { return JSON.parse(fs.readFileSync(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", "utf8")).pose; } catch (e) { return null; } })(); // prettier-ignore
-            return { f, da: !f && fs.existsSync(datei) && fs.statSync(datei).mtimeMs >= ts - 2000, pose };
+        // DIE POSE DES FOTOS (Koordinator 14.12.: „der Umriss neben bild.jpg aus der Pose der Referenz“): buehne.json trägt Kamera und Ziel
+        // im Rahmen des Werks (Meter, Fuß im Ursprung) — gedreht um die Drehung des gesetzten Werks und an seinen Ort geschoben, sieht die
+        // freie Kamera der Welt (`/bild`) das Werk aus derselben Pose und demselben Sichtfeld wie das Foto; ohne `kamera` rechnet sie aus az/el/abstand
+        const buehne = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "artifacts/entwurf", g, "buehne.json"), "utf8")); } catch (e) { return null; } })(); // prettier-ignore
+        const azFoto = buehne && Number.isFinite(+buehne.az) ? (+buehne.az * Math.PI) / 180 : 0;
+        const poseImWerk = (w) => {
+            if (!buehne || !w) return null;
+            const el = ((+buehne.el || 0) * Math.PI) / 180, ab = +buehne.abstand || 0, zi = Array.isArray(buehne.ziel) ? buehne.ziel.map(Number) : [0, 0, 0]; // prettier-ignore
+            const k = buehne.kamera && Array.isArray(buehne.kamera.ort) ? buehne.kamera.ort.map(Number) : [zi[0] + ab * Math.sin(azFoto) * Math.cos(el), zi[1] + ab * Math.sin(el), zi[2] + ab * Math.cos(azFoto) * Math.cos(el)]; // prettier-ignore
+            const z = buehne.kamera && Array.isArray(buehne.kamera.ziel) ? buehne.kamera.ziel.map(Number) : zi;
+            const c = Math.cos(w.ry || 0), s = Math.sin(w.ry || 0), welt = (p) => [w.x + p[0] * c + p[2] * s, w.y + p[1], w.z - p[0] * s + p[2] * c]; // prettier-ignore
+            const m = Array.isArray(buehne.mitte) ? buehne.mitte.map(Number) : [0, 0, 0];
+            return { kamera: welt(k), ziel: welt(z), mitte: welt(m), fov: +buehne.fov || 27, aspekt: +buehne.aspect || 16 / 9 };
         };
+        // DER SCHUSS: die freie Kamera der Tür (`/bild`, scripts/lib/werkbank-starte.cjs) in genau dieser Pose zur Stunde der Station, PNG
+        // (der Leser liest JPEG nur im Gleichanteil) — ein ROTES Bild legt die Tür als `*-rot.png` ab, es ist dennoch das Bild der Pose
+        const BILD_B = 640, BILD_H = Math.round(640 / ((buehne && +buehne.aspect) || 16 / 9));
+        const schuss = async (d, Q) => {
+            const rotD = d.replace(/\.png$/i, "-rot.png");
+            for (const x of [d, rotD]) fs.rmSync(x, { force: true });
+            const o = await rufe("/bild", { px: Q.kamera[0], py: Q.kamera[1], pz: Q.kamera[2], lx: Q.ziel[0], ly: Q.ziel[1], lz: Q.ziel[2], fov: Q.fov, datei: d, uhr: S.INTEGRIERE.uhr / 24, stunde: S.INTEGRIERE.uhr, w: BILD_B, h: BILD_H, wahl: 0, fuss: "false" }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+            const da = [d, rotD].find((x) => fs.existsSync(x)) || null;
+            return { f: o && o.fehler ? String(o.fehler).split("\n")[0] : "", da };
+        };
+        // das NEUESTE Werk des Rezepts sichtbar oder nicht: das Bild ohne Werk ist dieselbe Welt, dieselbe Pose, nur ohne dieses Werk (auch sein Schatten fehlt)
+        const zeig = (an) => lies(`let l = null; for (const o of r.state.scene.children) { const w = o.userData && o.userData.werk; if (w && w.kind === "entwurf" && w.preset === ${name}) l = o; } if (l) l.visible = ${an ? "true" : "false"}; return { da: !!l };`, "integriere-zeig"); // prettier-ignore
         const bildVon = (d) => { try { const b = require("./lib/referenz-pose.cjs").bildLesen(fs.readFileSync(d)); return b && !b.fehlt ? b : null; } catch (e) { return null; } }; // prettier-ignore
+        const pz0 = (v) => Math.round(100 * (+v || 0));
         const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
         const letztes = (X) => (X && X.werke && X.werke.length ? X.werke[X.werke.length - 1] : null);
         const bilder = [];
         // 4 STUDIO: das URTEIL DES WERKS (Koordinator 14.12.: „das ist das Foto, nicht das Werk daneben“) — die Reihe des Studios stellt das
         // Werk des Rezepts in die Sicht des Entwurfs neben bild.jpg und rechnet UMRISS und ΔE00 (scripts/lib/referenz-bogen.cjs); die Station
         // liest ihre Zeile REFERENZ. Band: der Umriss deckt ≥ 50 % der Maske (Everingham et al. 2010, IoU > 0,5), ΔE00 steht daneben
-        let kisteWerk = 0;
+        let kisteWerk = 0, dEStudio = null; // prettier-ignore
         if (!R.haelt && !trocken) {
             const ts = Date.now(), fach = ablage(`integriere-${g}`), studio = path.basename(path.dirname(String(R.buehne || ""))); // prettier-ignore
             fs.mkdirSync(fach, { recursive: true });
@@ -548,6 +558,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const ref = zeilen.find((z) => /^REFERENZ /.test(z)) || "";
             const zahl = (m) => (m ? Number(String(m[1]).replace(",", ".")) : null);
             const um = zahl(ref.match(/UMRISS (\d+) % gedeckt/)), dE = zahl(ref.match(/FARBE ΔE00 ([\d.,]+)/)); // prettier-ignore
+            dEStudio = dE;
             // die Kiste des Werks in Metern („gegen Werk a × b × c m“): die Länge vor dem Setzen, wo der Kern keine nennt
             const ki = ref.match(/gegen Werk ([\d.,]+) × ([\d.,]+) × ([\d.,]+) m/);
             kisteWerk = ki ? Math.max(0, ...ki.slice(1, 4).map((v) => Number(v.replace(",", ".")) || 0)) : 0;
@@ -570,8 +581,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // 5 GESETZT: die Welt kennt das Rezept, ein früheres Werk desselben Rezepts weicht, `spawn_studio` setzt mit Saat, der Bauer kommt
         let W = null;
         // das Bild der Welt und sein Zwilling OHNE Werk (dieselbe Pose, dieselbe Stunde, vor dem Setzen genommen): das Paar der Station WELT
-        const datei = argv.includes("--datei") ? path.resolve(String(opt("--datei", ""))) : ablage(`integriere-${g}-saat${saat}.jpg`); // prettier-ignore
-        let paar = null;
+        const datei = argv.includes("--datei") ? path.resolve(String(opt("--datei", ""))).replace(/\.jpe?g$/i, ".png") : ablage(`integriere-${g}-saat${saat}.png`); // prettier-ignore
+        let fleckWort = "";
         // Soll „dieselbe Saat → dieselbe Gestalt, zwei Saaten → zwei“: die Szene trägt jedes gesetzte Werk des Rezepts mit Saat und Gestalt —
         // die Station liest sie nebeneinander, statt eine Reihe zu fahren
         const saaten = (N) => {
@@ -582,13 +593,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!R.haelt && !trocken) {
             const ts = Date.now();
             const rez = await lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
-            // DIE LÄNGE VOR DEM SETZEN: der Kern nennt sie (derive(p).L) — oder die Kiste des Werks, die die Station STUDIO eben neben ihr
-            // Foto legte (buehne.json `groesse` in Metern); die Welt misst sie danach am gebauten Werk selbst (`_entwurfBauen`, userData.entwurf.L)
-            const kiste = kisteWerk > 0 ? kisteWerk : (() => { try { const q = JSON.parse(fs.readFileSync(path.join(root, "artifacts/entwurf", g, "buehne.json"), "utf8")).groesse; return Array.isArray(q) ? Math.max(0, ...q.map(Number).filter((v) => v > 0 && Number.isFinite(v))) : 0; } catch (e) { return 0; } })(); // prettier-ignore
-            const lVor = rez.L > 0 ? rez.L : kiste > 0 ? kiste : null, augeH = rez.augeH > 0.3 && rez.augeH < 3 ? rez.augeH : 1.6; // prettier-ignore
-            const ortL = S.integriereOrt(lVor, rez.fov, augeH);
-            const abstandWie = abstand != null ? "von Hand" : rez.L > 0 ? `aus L ${(+rez.L).toFixed(2)} m des Kerns (derive)` : kiste > 0 ? `aus der Kiste ${kiste.toFixed(2)} m ${kisteWerk > 0 ? "des Werks im Studio" : "des Entwurfs (buehne.json)"}` : "ohne Länge vor dem Setzen: die Vorgabe"; // prettier-ignore
-            if (abstand == null) abstand = ortL.abstand; // prettier-ignore
+            const augeH = rez.augeH > 0.3 && rez.augeH < 3 ? rez.augeH : 1.6;
             const vor = rez.rezept ? await lies(SICHT, "integriere-vorher") : {};
             const vorN = vor.n || 0;
             if (rez.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} antwortet nicht: ${rez.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
@@ -600,21 +605,29 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             else if (R.geschrieben.length) S.integriereWeiter(R, "GESETZT", false, "", `der Einbau schrieb eben ${R.geschrieben.join(", ")} — die Welt ${tuerOrt("/lesen")} trägt noch den Stand davor, ihr Bild wäre das alte · der Zug: tausch ${R.geschrieben.join(" ")} --aus ${root.replace(/\\/g, "/")}, dann derselbe Griff — ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)}`); // prettier-ignore
             else if (vor.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} liest die Szene nicht: ${vor.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
             else {
-                // DAS BILD OHNE WERK: der Ort des Worts at_player_forward ist eine Funktion von Fuß und Gier (stamm/feld-dsl.js) — die Station
-                // rechnet ihn VOR dem Setzen, weicht einem früheren Werk am selben Fleck zur Seite (zwei gleiche Gestalten am selben Ort ändern
-                // kein Pixel) und nimmt den Blick dorthin im Fernglas (`integriereTele`); die Station WELT nimmt danach dieselben Zahlen
+                // DER ORT AUS DEM ENTWURF (Koordinator 14.12.: „wer setzt den Entwurf vor das Auge, und warum in den Schatten auf Stein?“): der
+                // Fleck des Worts at_player_forward ist eine Funktion von Fuß und Gier (stamm/feld-dsl.js); die Station rechnet die Flecke vor dem
+                // Auge, liest an jedem den GRUND der Welt (`_wegeBelagAt`: Erde · Pflaster · Fahrbahn) und das LICHT zur Stunde der Station (die
+                // Richtung der Sonne `_dayNightSunDirection`, ein Strahl je Ecke gegen jedes Gitter, das Schatten wirft) und nimmt den nächsten
+                // Fleck auf Erde im vollen Licht — die Referenz liegt im Licht auf Erde; ein früheres Werk desselben Rezepts hält 1,2 m Abstand
                 const fuss = Array.isArray(vor.fuss) ? vor.fuss : Array.isArray(vor.auge) ? [vor.auge[0], vor.auge[1] - augeH, vor.auge[2]] : null; // prettier-ignore
+                let theta = null;
                 if (fuss && Number.isFinite(vor.gier) && Array.isArray(vor.auge)) {
-                    const sg = Math.sin(vor.gier), cg = Math.cos(vor.gier), ort = (s) => [fuss[0] + sg * abstand - cg * s, fuss[2] + cg * abstand + sg * s]; // prettier-ignore
-                    const frei = (s) => { const [x, z] = ort(s); return !(vor.werke || []).some((v) => Math.hypot(v.x - x, v.z - z) < 1.2); }; // prettier-ignore
-                    if (!argv.includes("--seite")) seite = [0, 1.5, -1.5, 3, -3, 4.5, -4.5].find(frei) ?? seite;
-                    const [x, z] = ort(seite);
-                    const bod = await lies(`return { y: typeof r._voxelSurfaceY === "function" ? r._voxelSurfaceY(${x}, ${z}) : null };`, "integriere-boden");
-                    const Z0 = S.integriereZiel(vor.auge, [x, Number.isFinite(bod.y) ? bod.y : fuss[1], z], lVor, vor.fov);
-                    paar = { gier: Z0.gier, nick: Z0.nick, fov: S.integriereTele(lVor, Z0.ab, vor.fov), ohne: datei.replace(/(\.[a-z]+)?$/i, (e) => "-ohne" + (e || ".jpg")) }; // prettier-ignore
-                    Object.assign(paar, await blickIn(paar.ohne, paar));
+                    const sg = Math.sin(vor.gier), cg = Math.cos(vor.gier), ort = (d, s) => [fuss[0] + sg * d - cg * s, fuss[2] + cg * d + sg * s]; // prettier-ignore
+                    const ds = abstand != null ? [abstand] : [1, 1.5, 2, 3, 4, 6, 8], ss = argv.includes("--seite") ? [seite] : [0, 1, -1, 2, -2, 3, -3, 5, -5]; // prettier-ignore
+                    const kand = ds.flatMap((d) => ss.map((s) => [...ort(d, s), d, s])).filter(([x, z]) => !(vor.werke || []).some((v) => Math.hypot(v.x - x, v.z - z) < 1.2)).map((k) => k.map((v) => +v.toFixed(3))); // prettier-ignore
+                    const F = await lies(`const D3 = (typeof T !== "undefined" && T) || window.THREE, K = ${JSON.stringify(kand)}, t0 = performance.now(); if (typeof r._wegeBelagAt !== "function" || typeof r._bodenSichtAt !== "function") return { fehler: "die Welt nennt _wegeBelagAt oder _bodenSichtAt nicht" }; const out = K.map(([x, z, d, s]) => { const a = {}; r._wegeBelagAt(x, z, a); const erde = +(a.erde || 0), stein = +(a.pflaster || 0) + +(a.fahr || 0); return { x, z, d, s, y: r._bodenSichtAt(x, z), erde: +erde.toFixed(2), stein: +stein.toFixed(2), klasse: erde >= 0.5 ? 0 : stein < 0.5 ? 1 : 2 }; }).filter((f) => Number.isFinite(f.y)); out.sort((a, b) => a.klasse - b.klasse || a.d - b.d || Math.abs(a.s) - Math.abs(b.s)); const wl = globalThis.__weltLicht, sd = wl && D3 && typeof r._dayNightSunDirection === "function" ? r._dayNightSunDirection(wl.sonnenWinkel(${S.INTEGRIERE.uhr} / 24)).clone().normalize() : null; if (!sd) return { flecke: out.slice(0, 1), n: out.length, sonne: null, ms: Math.round(performance.now() - t0) }; const ohne = new Set(), P = r.state.playerMesh; if (P) P.traverse((o) => ohne.add(o)); const sicht = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }; const sch = []; r.state.scene.traverse((o) => { if (o.isMesh && o.castShadow && !ohne.has(o) && sicht(o)) sch.push(o); }); const ray = new D3.Raycaster(); ray.far = 80; const geprueft = []; for (const f of out) { if (geprueft.length >= 12 || performance.now() - t0 > 4000) break; let hell = 0; for (const [dx, dz] of [[0, 0], [0.15, 0.15], [-0.15, 0.15], [0.15, -0.15], [-0.15, -0.15]]) { ray.set(new D3.Vector3(f.x + dx, f.y + 0.1, f.z + dz), sd); if (!ray.intersectObjects(sch, false).length) hell++; } f.licht = hell / 5; geprueft.push(f); if (f.klasse === 0 && hell === 5) break; } return { flecke: geprueft, n: out.length, sonne: [+sd.x.toFixed(3), +sd.y.toFixed(3), +sd.z.toFixed(3)], hoehe: +((Math.asin(Math.max(-1, Math.min(1, sd.y))) * 180) / Math.PI).toFixed(1), schatten: sch.length, ms: Math.round(performance.now() - t0) };`, "integriere-fleck"); // prettier-ignore
+                    const fl = (F && F.flecke) || [];
+                    const best = fl.find((f) => f.klasse === 0 && f.licht === 1) || fl.slice().sort((a, b) => a.klasse - b.klasse || (b.licht || 0) - (a.licht || 0))[0]; // prettier-ignore
+                    if (best) {
+                        abstand = best.d;
+                        seite = best.s;
+                        // DIE DREHUNG: das Auge des Spielers sieht das Werk aus dem Azimut des Fotos (buehne.json `az`, im Rahmen des Werks)
+                        theta = +(Math.atan2(vor.auge[0] - best.x, vor.auge[2] - best.z) - azFoto).toFixed(4);
+                        fleckWort = `Fleck ${best.d} m vor, ${best.s} m zur Seite auf ${best.klasse === 0 ? "Erde" : best.klasse === 1 ? "Grund ohne Stein" : "Stein"} (Erde ${pz0(best.erde)} %, Pflaster+Fahrbahn ${pz0(best.stein)} %) im Licht ${best.licht == null ? "?" : pz0(best.licht) + " %"} der Sonne ${F.hoehe == null ? "?" : F.hoehe + "° hoch"} zur Stunde ${S.INTEGRIERE.uhr} (${fl.length} von ${F.n} Flecken geprüft gegen ${F.schatten ?? "?"} Schattenwerfer, ${F.ms} ms) · gedreht ${((theta * 180) / Math.PI).toFixed(0)}° auf das Azimut ${buehne ? buehne.az : "?"}° des Fotos`; // prettier-ignore
+                    } else fleckWort = `kein Fleck las sich (${F && F.fehler ? F.fehler : "keiner frei"}) — der Fleck des Worts`;
                 }
-                const o = await rufe("/dsl", { worte: [JSON.stringify(["spawn_studio", R.rezept, ["at_player_forward", abstand, seite], 1, saat])] }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+                const o = await rufe("/dsl", { worte: [JSON.stringify(["spawn_studio", R.rezept, ["at_player_forward", abstand == null ? 2 : abstand, seite], 1, saat, null, theta])] }).catch((e) => ({ fehler: e.message })); // prettier-ignore
                 const D = (o && o.dsl) || {};
                 const rot = (D.log || []).map((l) => (typeof l === "string" ? l : (l && (l.msg || l.text || l.message)) || JSON.stringify(l))).join(" | ").slice(0, 420); // prettier-ignore
                 // vier Würfe im Wasser fallen benannt (`weicht.wasser`): der Ort trägt kein Werk des Lands — der Grund ist der Ort, nicht die Kette
@@ -632,57 +645,59 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (o && o.fehler) S.integriereWeiter(R, "GESETZT", false, "", `der Akt /dsl riss: ${String(o.fehler).split("\n")[0]} — ${S.zeileIn("stamm/feld-dsl.js", /^\s*spawn_studio: \(/)}`); // prettier-ignore
                 else if (!w) S.integriereWeiter(R, "GESETZT", false, "", `${nass}die Welt setzte nichts: ${rot || W.fehler || "die Seite nennt kein Werk (userData.werk) oder der Bauer riss"} — ${S.zeileIn("stamm/feld-dsl.js", /nennt kein Werk \(userData\.werk\)/)}`); // prettier-ignore
                 else if (!w.kinder || !w.tri) S.integriereWeiter(R, "GESETZT", false, "", `der Bauer ${rez.buehne} trug binnen ${S.INTEGRIERE.bauerS} s kein Gitter in die Gruppe (${w.kinder} Kinder, ${w.tri} Dreiecke)${rot ? ": " + rot : ""} — ${S.zeileIn("stamm/feld-dsl.js", /der Bauer \$\{fx\.buehne\} riss/)}`); // prettier-ignore
-                else S.integriereWeiter(R, "GESETZT", true, `Saat ${w.saat} · ${w.tri} Dreiecke in ${w.mesh} Gittern · Gestalt ${w.sig} · ${w.ab} m vor dem Auge bei ${w.x} ${w.z} (Abstand ${abstand} m ${abstandWie}) · L ${w.L > 0 ? w.L.toFixed(2) + " m " + (w.laenge === "kiste" ? "aus der Kiste des gebauten Werks" : "aus dem Kern") : "?"} · Nähe ${w.naehe} px · ${rez.regler} Regler · ${nah ? `${nah} früheres Werk am selben Fleck (das Bild trägt beide; --seite <m> stellt daneben)` : "allein am Fleck"} · in der Szene ${saaten(W)} · ${sek(ts)}`); // prettier-ignore
+                else S.integriereWeiter(R, "GESETZT", true, `Saat ${w.saat} · ${w.tri} Dreiecke in ${w.mesh} Gittern · Gestalt ${w.sig} · ${w.ab} m vor dem Auge bei ${w.x} ${w.z} · ${fleckWort || `Abstand ${abstand} m, Seite ${seite} m von Hand`} · L ${w.L > 0 ? w.L.toFixed(2) + " m " + (w.laenge === "kiste" ? "aus der Kiste des gebauten Werks" : "aus dem Kern") : "?"} · Nähe ${w.naehe} px · ${rez.regler} Regler · ${nah ? `${nah} früheres Werk am selben Fleck (das Bild trägt beide; --seite <m> stellt daneben)` : "allein am Fleck"} · in der Szene ${saaten(W)} · ${sek(ts)}`); // prettier-ignore
                 if (!w) W = null;
-                else (W.L = w.L > 0 ? w.L : rez.L), (W.soll = W.L > 0 ? S.integriereOrt(W.L, W.fov || rez.fov, augeH).abstand : null), (W.vonHand = abstandWie === "von Hand");
+                else W.L = w.L > 0 ? w.L : rez.L;
             }
         }
-        // 6 WELT: der Blick des Spielers (derselbe Griff wie `blick`) mit DENSELBEN Zahlen wie das Bild ohne Werk; das PIXEL urteilt
-        // (Koordinator 14.12.: „kein Pixel gegen bild.jpg“): das Feld, das sich am gerechneten Punkt des Werks änderte, füllt das Soll der
-        // Bildhöhe (`integriereWerkImBild`, INTEGRIERE.fuellt) — oder die Station hält; Umriss und Farbe neben bild.jpg stehen daneben
+        // 6 WELT: DAS BILD DER WELT AUS DER POSE DES FOTOS (Koordinator 14.12.: „WELT trägt erst, wenn der Umriss neben bild.jpg aus der Pose
+        // der Referenz trägt — mit der Zahl, die das Studio schon rechnet“): die freie Kamera steht, wo die Kamera des Fotos zum Werk stand, und
+        // blickt wie sie; ihr Sichtfeld trägt den Rahmen des Fotos zur halben Bildhöhe (dieselbe Perspektive, das Paar bleibt unter der Hälfte
+        // geänderter Bildpunkte, `integriereWerkImBild`). Einmal ohne, einmal mit dem Werk (dieselbe Pose, dieselbe Stunde): das geänderte Feld
+        // am Punkt des Werks liegt neben der Maske des Fotos — Umriss (IoU) und Farbe (ΔE00) wie im Studio. Band: Umriss ≥ 50 % (Everingham
+        // 2010, IoU > 0,5); ΔE00 höchstens zwei eben merkliche Schritte über dem Studio (Mahy 1994: 1 JND ≈ 2,3) — die Welt steht wie das Studio
         if (!R.haelt && !trocken) {
-            const ts = Date.now(), wG = letztes(W);
-            // ohne Bild davor zielt der Blick auf das gesetzte Werk (`integriereZiel`), im Fernglas (`integriereTele`)
-            const Z = paar || (wG && W.auge ? (() => { const z = S.integriereZiel(W.auge, [wG.x, wG.y, wG.z], W.L, W.fov); return { gier: z.gier, nick: z.nick, fov: S.integriereTele(W.L, z.ab, W.fov) }; })() : null); // prettier-ignore
-            const { f, da, pose: P } = await blickIn(datei, Z);
-            const N = da ? await lies(SICHT, "integriere-welt") : {};
+            const ts = Date.now();
+            const N = W ? await lies(SICHT, "integriere-welt") : {};
             const w = letztes(N);
-            // im Bild steht das Werk, wenn die POSE des Blicks (seine Abnahme: Kamera, Blick-Richtung) es im Kegel des Bilds trägt — die
-            // Szene danach steht wieder in der Sicht des Spielers und sagt über das Bild nichts
-            const zuWerk = w && P && Array.isArray(P.kamera) && Array.isArray(P.blick) ? [w.x - P.kamera[0], w.y - P.kamera[1], w.z - P.kamera[2]] : null; // prettier-ignore
-            const abAuge = zuWerk ? Math.hypot(...zuWerk) : 0;
-            const winkel = abAuge ? (Math.acos(Math.max(-1, Math.min(1, (zuWerk[0] * P.blick[0] + zuWerk[1] * P.blick[1] + zuWerk[2] * P.blick[2]) / abAuge))) * 180) / Math.PI : null; // prettier-ignore
-            const fov = (P && P.fov) || N.fov || 60;
-            const imBild = !!w && winkel != null && winkel < fov / 2;
-            const L = W && W.L > 0 ? +W.L : 0;
-            const gerechnet = imBild && L > 0 ? L / (2 * abAuge * Math.tan((fov * Math.PI) / 360)) : 0;
-            // DAS PIXEL: Bild mit Werk gegen Bild ohne Werk, gleiche Pose und Stunde; der Punkt des Werks aus der Pose der Abnahme
-            const mit = da ? bildVon(datei) : null, ohne = paar && paar.da ? bildVon(paar.ohne) : null; // prettier-ignore
-            const punkt = mit && zuWerk ? S.integriereBildPunkt(P.kamera, P.blick, fov, mit.w / mit.h, [w.x, w.y + L * 0.25, w.z]) : null;
+            const Q0 = poseImWerk(w);
+            const Q = Q0 && { ...Q0, fov: +((2 * Math.atan(2 * Math.tan((Q0.fov * Math.PI) / 360)) * 180) / Math.PI).toFixed(2) }; // prettier-ignore
+            const ohneD = datei.replace(/\.png$/i, "-ohne.png");
+            let mitS = { f: "", da: null }, ohneS = { f: "", da: null }; // prettier-ignore
+            if (Q) {
+                const z0 = await zeig(false);
+                ohneS = z0.fehler || !z0.da ? { f: z0.fehler || "das Werk fehlt in der Szene", da: null } : await schuss(ohneD, Q);
+                await zeig(true);
+                mitS = await schuss(datei, Q);
+            }
+            const mit = mitS.da ? bildVon(mitS.da) : null, ohne = ohneS.da ? bildVon(ohneS.da) : null; // prettier-ignore
+            const punkt = mit && Q ? S.integriereBildPunkt(Q.kamera, Q.ziel.map((v, i) => v - Q.kamera[i]), Q.fov, mit.w / mit.h, Q.mitte) : null;
             const B = mit && ohne ? S.integriereWerkImBild(mit, ohne, punkt) : null;
-            const foto = bildVon(path.join(root, "artifacts/entwurf", g, "bild.jpg")), maske = bildVon(path.join(root, "artifacts/entwurf", g, "maske.png")); // prettier-ignore
+            const fotoD = path.join(root, "artifacts/entwurf", g, "bild.jpg");
+            const foto = bildVon(fotoD), maske = bildVon(path.join(root, "artifacts/entwurf", g, "maske.png")); // prettier-ignore
             const F = B && B.gueltig && B.feld && foto && maske ? S.integriereNebenFoto(B, foto, maske) : null;
-            const fuellt = B && B.gueltig && B.feld ? B.fuellt : 0;
-            const liest = fuellt >= S.INTEGRIERE.fuellt;
-            // kam das Fernglas an? die Tür baut den Blick aus IHREM Stand (`fernLast`, scripts/lib/werkbank-buch-wache.cjs): die Abnahme nennt das Sichtfeld
-            const tele = Z && Z.fov > 0 ? Z.fov : null, teleKam = tele == null || (P && Math.abs(P.fov - tele) < 0.6); // prettier-ignore
-            if (da) bilder.push(datei);
-            if (paar && paar.da) bilder.push(paar.ohne);
+            const dEBand = dEStudio != null ? +(dEStudio + S.INTEGRIERE.urteil * S.INTEGRIERE.jnd).toFixed(1) : null;
+            const umriss = !!F && F.iou >= S.ENTWURF_DECKUNG_MIN, farbe = !!F && dEBand != null && F.dE != null && F.dE <= dEBand; // prettier-ignore
+            if (mitS.da) bilder.push(mitS.da);
+            if (ohneS.da) bilder.push(ohneS.da);
+            if (fs.existsSync(fotoD)) bilder.push(fotoD);
             const pz = (v) => (100 * v).toFixed(0), komma = (v, n = 1) => (+v).toFixed(n).replace(".", ","); // prettier-ignore
             const feld = B && B.feld ? `${B.feld.x1 - B.feld.x0 + 1} × ${B.feld.y1 - B.feld.y0 + 1} von ${B.w} × ${B.h} Bildpunkten` : "kein Feld";
-            const zeile = `${da ? relKB(datei) : path.relative(root, datei).replace(/\\/g, "/")}${paar && paar.da ? " gegen " + path.basename(paar.ohne) + " (ohne Werk, gleiche Pose)" : ""} · das Feld des Werks ${feld} füllt ${pz(fuellt)} % der Bildhöhe (Soll ≥ ${pz(S.INTEGRIERE.fuellt)} %, gerechnet aus L ${L ? L.toFixed(2) : "?"} m: ${pz(gerechnet)} %) · Schwelle ΔE00 ${B ? komma(B.schwelle) : "?"} · neben bild.jpg ${F ? `Umriss ${pz(F.iou)} % gedeckt · ΔE00 ${komma(F.dE)}` : "ohne Urteil"} · Sichtfeld ${komma(fov)}°${tele != null ? ` (Fernglas ${komma(tele)}°)` : ""} · ${winkel == null ? "?" : winkel.toFixed(1)}° neben der Bildmitte, ${abAuge.toFixed(2)} m vom Auge · Blick Gier ${P ? P.gier : "?"} Nick ${P ? P.nick : "?"} zur Stunde ${opt("--uhr")} · Saat ${saat} · Gestalt ${w ? w.sig : "?"} · ${sek(ts)}`; // prettier-ignore
-            const grund = !da
-                ? `der Blick legte kein Bild${f ? ": " + f : ""} — ${S.zeileIn("scripts/lib/werkbank-blick-befehl.cjs", /^async function blickBefehl\(/)}`
-                : !imBild
-                  ? `das Werk steht nicht im Bild (${w ? `${winkel == null ? "die Abnahme des Blicks trägt keine Pose" : winkel.toFixed(1) + "° neben der Bildmitte bei Sichtfeld " + fov}` : "es wich nach dem Setzen"}) — ${S.zeileIn("scripts/lib/entwurf-saug.cjs", /^function integriereZiel\(/)}`
-                  : !ohne
-                    ? `das Bild ohne Werk fehlt${paar ? (paar.f ? ": " + paar.f : " (" + path.basename(paar.ohne) + " liest sich nicht)") : ": die Szene nannte vor dem Setzen weder Fuß noch Gier"} — ohne Paar gleicher Pose urteilt kein Pixel, ${S.zeileIn("scripts/lib/werkbank-blick-befehl.cjs", /^async function blickBefehl\(/)}`
+            const zeile = `${mitS.da ? relKB(mitS.da) : path.relative(root, datei).replace(/\\/g, "/")}${ohneS.da ? " gegen " + path.basename(ohneS.da) + " (ohne Werk, gleiche Pose)" : ""} neben artifacts/entwurf/${g}/bild.jpg · Umriss ${F ? pz(F.iou) : "?"} % gedeckt (Band ≥ ${pz(S.ENTWURF_DECKUNG_MIN)} %) · ΔE00 ${F && F.dE != null ? komma(F.dE) : "?"} (Band ≤ ${dEBand == null ? "?" : komma(dEBand)}: Studio ${dEStudio == null ? "?" : komma(dEStudio)} + ${S.INTEGRIERE.urteil} JND) · das Feld ${feld} · Schwelle ΔE00 ${B ? komma(B.schwelle) : "?"} · Pose des Fotos (az ${buehne ? buehne.az : "?"}°, el ${buehne ? buehne.el : "?"}°, ${buehne ? buehne.abstand : "?"} m) im Sichtfeld ${Q ? komma(Q.fov) : "?"}° (Foto ${Q0 ? Q0.fov : "?"}°) zur Stunde ${S.INTEGRIERE.uhr} · Saat ${saat} · Gestalt ${w ? w.sig : "?"} · ${sek(ts)}`; // prettier-ignore
+            const grund = !w
+                ? `kein gesetztes Werk ${R.rezept} in der Szene — ${S.zeileIn("stamm/feld-dsl.js", /^\s*spawn_studio: \(/)}`
+                : !Q
+                  ? `artifacts/entwurf/${g}/buehne.json trägt keine Pose (az, el, abstand oder kamera) — ohne Pose des Fotos steht kein Bild daneben`
+                  : !mit || !ohne
+                    ? `die freie Kamera legte ${!mit ? "das Bild mit Werk" : "das Bild ohne Werk"} nicht${(!mit ? mitS.f : ohneS.f) ? ": " + (!mit ? mitS.f : ohneS.f) : ""} — ${S.zeileIn("scripts/lib/werkbank-starte.cjs", /"\/bild"/)}`
                     : !B.gueltig || !B.feld
-                      ? `${B.grund} (${pz(B.anteil)} % des Bilds über der Schwelle ΔE00 ${komma(B.schwelle)}) — ${S.zeileIn("scripts/lib/entwurf-saug.cjs", /^function integriereWerkImBild\(/)}`
-                      : !teleKam
-                        ? `das Werk füllt ${pz(fuellt)} % der Bildhöhe, Soll ${pz(S.INTEGRIERE.fuellt)} % — das Fernglas kam nicht an: der Blick bat um ${komma(tele)}°, die Abnahme nennt ${P ? komma(P.fov) : "?"}°; die Tür ${tuerOrt("/eval")} baut den Blick aus ihrem Stand, ${S.zeileIn("scripts/lib/werkbank-buch-wache.cjs", /BLICK_SPIELER\(/)}`
-                        : `das Werk füllt ${pz(fuellt)} % der Bildhöhe (${feld}, ${abAuge.toFixed(2)} m vom Auge im Sichtfeld ${komma(fov)}°), Soll ${pz(S.INTEGRIERE.fuellt)} % — das Fernglas ${S.INTEGRIERE.fernglas}° ist die Nähe des Blicks (${S.zeileIn("stamm/koerper-fahrt.js", /ZOOM_FOV_DEG\s*=/)}), der nächste Fleck des Worts liegt bei 1 m (${S.zeileIn("stamm/feld-dsl.js", /zahl\("at_player_forward", \["dsl\.was\.abstand"\], dist, 1, 50, 5\)/)}) · ${S.zeileIn("scripts/lib/entwurf-saug.cjs", /^function integriereTele\(/)}`;
-            S.integriereWeiter(R, "WELT", da && imBild && liest, zeile, grund);
+                      ? `${B.grund} (${pz(B.anteil || 0)} % des Bilds über der Schwelle ΔE00 ${komma(B.schwelle || 0)}) — ${S.zeileIn("scripts/lib/entwurf-saug.cjs", /^function integriereWerkImBild\(/)}`
+                      : !F
+                        ? `bild.jpg oder maske.png des Entwurfs liest sich nicht — ${S.zeileIn("scripts/lib/entwurf-saug.cjs", /^function integriereNebenFoto\(/)}`
+                        : !umriss
+                          ? `der Umriss des Werks in der Welt deckt ${pz(F.iou)} % der Maske des Fotos aus seiner Pose, das Band liegt bei ${pz(S.ENTWURF_DECKUNG_MIN)} % (Everingham 2010) — ${S.zeileIn("scripts/lib/entwurf-saug.cjs", /^function integriereNebenFoto\(/)}`
+                          : `die Farbe des Werks in der Welt liegt ΔE00 ${komma(F.dE)} neben dem Foto, das Studio bei ${dEStudio == null ? "?" : komma(dEStudio)}, das Band bei ${dEBand == null ? "?" : komma(dEBand)} (Mahy 1994, ${S.INTEGRIERE.urteil} × JND ${S.INTEGRIERE.jnd}) — Licht und Grund des Flecks: ${fleckWort || "von Hand"}`; // prettier-ignore
+            S.integriereWeiter(R, "WELT", umriss && farbe, zeile, grund);
         }
         // das gesetzte Werk STEHT (Szene der Welt, keine Geschichte): die Welt kennt kein Wort, das einen Entwurf wieder nimmt — der
         // Griff sagt es mit dem Ort, statt über einen Lese-Weg zu räumen
