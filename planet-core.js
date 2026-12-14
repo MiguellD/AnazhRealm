@@ -4769,7 +4769,1416 @@
     return n + 128;
   }
 
+    // EIS-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/eis/index.html WORTGLEICH, 22 Namen; geschrieben
+    // von `werkbank entwurf einbau eis` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const EIS = (function () {
+        const P = {
+          doy: 327,      // 23. November: Zufrieren
+          hour: 14.6,    // Ortszeit AKST, Sonne knapp über dem Horizont
+          wind: 7,       // m/s aus Ost, ablandig
+          swell: 0.9,    // Dünung aus Südwest
+          sal: 31,       // psu, Norton Sound
+          dT: 0,         // Klimaversatz der Luft
+          ev: 0,
+        };
+
+        // ------------------------------------------------------------ Gesetze (CPU)
+        const LAT = 63.876, LON = -160.788, TZ = -9, D2R = Math.PI / 180;
+
+        // Sonnenstand: Spencer-Reihen (NOAA) für Deklination und Zeitgleichung
+        function sunVec(doy, hour) {
+          const g = 2 * Math.PI / 365 * (doy - 1 + (hour - 12) / 24);
+          const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+          const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+          const tst = hour * 60 + eot + 4 * LON - 60 * TZ;
+          const ha = (tst / 4 - 180) * D2R, la = LAT * D2R;
+          const up = Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha);
+          const east = -Math.cos(dec) * Math.sin(ha);
+          const north = Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(ha);
+          return [north, up, -east];               // Welt: +x Nord, +y oben, +z West
+        }
+
+        // Jahresgang der Lufttemperatur in Unalakleet (Jan ~ -15.8 C, Jul ~ +11.4 C)
+        const Ta = (d) => -2.2 + P.dT - 13.6 * Math.cos(2 * Math.PI * (d - 20) / 365);
+        function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+        // Meereis aus dem Klima, Tag für Tag ab dem 1. September (Meer offen)
+        function seaIce(doy) {
+          const Tf = -0.0575 * P.sal;                          // Gefrierpunkt (UNESCO 1983, linear in S)
+          const ki = 2.03, ks = 0.31, rho = 917, Lf = 3.34e5;  // Eis-/Schnee-Wärmeleitung, Dichte, Schmelzwärme
+          const Q0 = 60;                                       // Kelvin-Tage Wärme der Deckschicht
+          let Qc = 0, h = 0, hs = 0, days = 0, land = 0, frozen = false, melt = 0;
+          const start = 244, n = (doy - start + 365) % 365;
+          for (let i = 0; i <= n; i++) {
+            const d = (start + i) % 365, T = Ta(d);
+            if (T < -0.5) land += 0.0035; else land = Math.max(0, land - 0.004 * Math.max(T, 0.5));
+            if (!frozen) {
+              if (T < Tf) Qc += Tf - T; else Qc = Math.max(0, Qc - (T - Tf) * 0.5);
+              if (Qc > Q0 && T < Tf) frozen = true;
+            }
+            if (frozen) {
+              if (T < Tf) {
+                // Stefan: rho L dh/dt = (Tf - T) / (h/ki + hs/ks + 1/hA)   (Maykut 1986)
+                h += 86400 * ki * (Tf - T) / (rho * Lf * (h + (ki / ks) * hs + 0.1));
+                days++;
+                if (T < -1) hs = Math.min(0.35, hs + 0.0022);
+              } else {
+                const m = Math.max(0, T - Tf) * 0.009;
+                if (hs > 0) hs = Math.max(0, hs - m * 2.5); else h -= m;
+                melt += Math.max(0, T - Tf);
+                if (h <= 0) { h = 0; hs = 0; frozen = false; Qc = 0; days = 0; melt = 0; }
+              }
+            }
+          }
+          let c = frozen ? 1 - Math.exp(-days / 11) : 0;
+          if (frozen && melt > 0) c *= Math.exp(-melt / 140);
+          const fuse = smooth(0.2, 0.5, h);
+          const floe = Math.min(3.2, 0.6 + 7.5 * h) * (0.6 + 0.4 * Math.min(P.swell, 1.5));
+          return { Tf, h, hs, c, fuse, floe, days, land: Math.min(0.5, land), T: Ta(doy) };
+        }
+        function formName(s) {
+          if (s.c < 0.03) return 'offenes Wasser';
+          if (s.h < 0.03) return 'Frazil- und Grease-Eis';
+          if (s.fuse < 0.15) return P.swell > 0.2 ? 'Pfannkucheneis in Grease-Eis' : 'Nilas';
+          if (s.fuse < 0.85) return 'verkittete Pfannkuchen, graues Jungeis';
+          return s.h < 0.7 ? 'einjähriges dünnes Festeis' : 'einjähriges Festeis';
+        }
+
+        // Atmosphäre (gleiche Konstanten wie der Himmel-Shader): Sonnenfarbe am Boden
+        const RE = 6360e3, RA = 6460e3;
+        const BR = [5.802e-6, 13.558e-6, 33.1e-6], BMe = 4.44e-6, BO = [0.65e-6, 1.881e-6, 0.085e-6];
+        function sunTransmittance(sd) {
+          const y0 = RE + 10, b = y0 * sd[1], c = y0 * y0 - RA * RA;
+          const L = -b + Math.sqrt(b * b - c), N = 200, ds = L / N;
+          let r = 0, m = 0, o = 0;
+          for (let i = 0; i < N; i++) {
+            const t = ds * (i + 0.5);
+            const alt = Math.hypot(sd[0] * t, y0 + sd[1] * t, sd[2] * t) - RE;
+            if (alt < 0) return [0, 0, 0];
+            r += Math.exp(-alt / 8000); m += Math.exp(-alt / 1200); o += Math.max(0, 1 - Math.abs(alt - 25000) / 15000);
+          }
+          r *= ds; m *= ds; o *= ds;
+          return [0, 1, 2].map((k) => Math.exp(-(BR[k] * r + BMe * m + BO[k] * o)));
+        }
+
+        // Treibholz: gebleichte Stämme auf Strandwall und Hinterstrand
+        function makeLogs() {
+          let s = 20231004;
+          const rnd = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+          const A = [], B = [];
+          for (let i = 0; i < 16; i++) {
+            const x = -26 + rnd() * 46, d = 6 + rnd() * 20, z = 40 + 0.13 * x - d;
+            const ang = Math.atan2(0.13, 1) + (rnd() - 0.5) * (rnd() < 0.3 ? 2.8 : 0.6);
+            const len = 1.0 + rnd() * rnd() * 5.0, r = 0.11 + rnd() * rnd() * 0.32;
+            A.push(x, z, r, len); B.push(Math.cos(ang), Math.sin(ang), rnd(), 0);
+          }
+          return { A: new Float32Array(A), B: new Float32Array(B) };
+        }
+        const LOGS = makeLogs();
+
+        // ── PARAMETER: jede Stellgroesse als Zahl — Wert = Zustand der Szene, Bereich = Regler, Quelle = ihr Gesetz ──
+        // Gefrierpunkt des Meerwassers: Fofonoff & Millard 1983 (UNESCO), Tf(S=31 psu) = -1.69 C; die Seite rechnet linear -0.0575 S = -1.78 C
+        const PARAMETER = [
+          { name: 'doy', wert: P.doy, bereich: [1, 365], quelle: 'Jahresgang der Luft: Ta = -2.2 - 13.6 cos(2 pi (d - 20) / 365)' },
+          { name: 'hour', wert: P.hour, bereich: [7, 19], quelle: 'Sonnenstand: Spencer-Reihen (NOAA), Deklination und Zeitgleichung' },
+          { name: 'wind', wert: P.wind, bereich: [0, 20], quelle: 'Wind m/s aus Ost: Seerauch und Wellen' },
+          { name: 'swell', wert: P.swell, bereich: [0, 2], quelle: 'Duenung: Schollengroesse 0.6 + 0.4 min(swell, 1.5)' },
+          { name: 'sal', wert: P.sal, bereich: [0, 40], quelle: 'Gefrierpunkt Tf = -0.0575 S (UNESCO 1983)' },
+          { name: 'dT', wert: P.dT, bereich: [-15, 15], quelle: 'Klimaversatz der Luft in K' },
+          { name: 'ev', wert: P.ev, bereich: [-3, 3], quelle: 'Belichtung EV' },
+        ];
+        // derive: der Zustand des Orts EINMAL — Sonne, Meereis, Sonnenfarbe am Boden (P ist der Zustand der Szene, p setzt ihn)
+        function derive(p) {
+          Object.assign(P, p);
+          const sd = sunVec(P.doy, P.hour);
+          const ice = seaIce(P.doy);
+          const T = sunTransmittance(sd[1] > -0.02 ? [sd[0], Math.max(sd[1], 0.0005), sd[2]] : [1, 0.0005, 0]);
+          const I = 20;
+          const sunCol = sd[1] > -0.01 ? T.map((x) => x * I * smooth(-0.01, 0.005, sd[1])) : [0, 0, 0];
+          return { sd, ice, T, I, sunCol, form: formName(ice) };
+        }
+        // build: das Treibholz als Zahlen (je Stamm x, z, Radius, Laenge · Richtung, Saat); in der Ferne liegen weniger Staemme (16 nah)
+        function build(p, naehe = 1) {
+          const n = Math.max(4, Math.min(16, Math.round(16 * naehe)));
+          return { staemme: LOGS.A.slice(0, 4 * n), achsen: LOGS.B.slice(0, 4 * n) };
+        }
+        // lehren: jede Lehre als Soll-Band gegen ihren Ist-Wert am selben Zustand, der gezeichnet wird
+        function lehren(p) {
+          Object.assign(P, p);
+          const L = [
+            { name: 'Gefrierpunkt bei S psu', soll: [-1.79, -1.59], ist: seaIce(P.doy).Tf, quelle: 'Fofonoff & Millard 1983: Tf(31) = -1.69 C' },
+            { name: 'Luft Januar Unalakleet', soll: [-17.5, -14.0], ist: Ta(20), quelle: 'Normalwert Jan ~ -15.8 C' },
+            { name: 'Luft Juli Unalakleet', soll: [10.0, 13.0], ist: Ta(202.5), quelle: 'Normalwert Jul ~ +11.4 C' },
+          ];
+          return L.map((l) => Object.assign(l, { ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+        }
+        return { P, LAT, sunVec, Ta, smooth, seaIce, formName, RE, BR, sunTransmittance, makeLogs, LOGS, PARAMETER, derive, build, lehren, LON, TZ, D2R, RA, BMe, BO };
+    })();
+    // EIS-ENDE
+    // FREMDE_ATMOSPHAEREN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/fremde-atmosphaeren/index.html WORTGLEICH, 13 Namen; geschrieben
+    // von `werkbank entwurf einbau fremde-atmosphaeren` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const FREMDE_ATMOSPHAEREN = (function () {
+        // Fremde Atmosphären — das Gesetzbuch. Reine Funktionen: Zahlen hinein, Zahlen/Typed Arrays heraus, Zufall nur aus der Saat.
+        // Eine andere Form (Erde-Abend, Mars-Mittag, Staubsturm, Titan) ist ein anderer Wert dieser Tabelle, kein neuer Bau.
+        const PARAMETER = [
+          // [Name, min, max, Quelle, Wert der Szene]
+          ['planetRadius', 2.4397e6, 6.371e6, 'Mars 3 389,5 km (IAU, Archinal 2018); Erde 6 371 km', 3.3895e6],
+          ['schwere', 1.35, 9.81, 'Mars 3,71 m/s² · Titan 1,35 · Erde 9,81', 3.71],
+          ['druck', 30, 1.0e7, 'Mars 400–1 000 Pa, Gusev ≈ 700 Pa (Haberle 2017) · Erde 101 325 · Venus 9,2 MPa', 700],
+          ['molmasse', 0.028, 0.044, 'Mars 95 % CO2 → 0,04334 kg/mol · Luft 0,02897', 0.04334],
+          ['rayleighKoeff', 1, 2.6, 'Rayleigh-Querschnitt rel. Luft: N2 ≈ 1, CO2 ≈ 2,45 (Sneep & Ubachs 2005)', 2.45],
+          ['temperatur', 90, 740, 'Mars-Mittel 210 K (Haberle 2017) · Erde 288 · Titan 94', 210],
+          ['sonnenAbstand', 0.39, 9.6, 'AE; Mars 1,38–1,67, Spirit Sol 489 ≈ 1,49', 1.49],
+          ['tauStaub', 0.0, 5, 'Staub-τ bei 880 nm: MER 0,2–1, Staubsturm 2007 > 4 (Lemmon 2015)', 0.55],
+          ['staubSkala', 5e3, 15e3, 'Staub gut gemischt bis ~ Gas-Skalenhöhe 11 km (Pollack 1979)', 11e3],
+          ['rEff', 0.5, 3, 'effektiver Staubradius 1,5 µm (Wolff & Clancy 2003; Lemmon 2004: 1,47 µm)', 1.5],
+          ['nuEff', 0.1, 0.6, 'effektive Varianz 0,3 (Wolff & Clancy 2003)', 0.3],
+          ['omegaRot', 0.9, 0.99, 'Einfachstreualbedo 670 nm 0,96–0,98 (Tomasko 1999; Wolff 2009)', 0.97],
+          ['omegaGruen', 0.75, 0.95, '550 nm 0,85–0,93 (Ockert-Bell 1997; Wolff 2009)', 0.89],
+          ['omegaBlau', 0.5, 0.88, '450 nm 0,60–0,80, Eisenoxid schluckt Blau (Ockert-Bell 1997; Tomasko 1999)', 0.7],
+          ['gKoerper', 0.2, 0.5, 'Brechungs-/Reflexionsanteil; ergibt g_gesamt 0,63–0,70 (Wolff 2009)', 0.38],
+          ['sonneHoehe', 0, 90, 'Grad über dem Horizont; Foto: Sonnenuntergang', 2.4],
+          ['sonneAzimut', -40, 40, 'Grad rechts der Blickachse (Blick nach Westen)', 12],
+          ['huegelHoehe', 30, 120, 'Husband Hill ≈ 90 m über der Gusev-Ebene (Squyres 2006)', 92],
+          ['hurst', 0.6, 0.9, 'Hurst-Exponent Mars-Gelände 0,7–0,85 (Orosei 2003)', 0.8],
+          ['rauheit1m', 0.005, 0.08, 'RMS-Höhe bei 1 m Basis, Gusev-Ebene 0,02–0,04 m (Golombek 2005)', 0.03],
+          ['steinEbene', 0.02, 0.2, 'Steinbedeckung k Gusev-Ebene 0,05–0,10 (Golombek 2005)', 0.07],
+          ['steinHuegel', 0.1, 0.4, 'Columbia Hills felsiger, k 0,15–0,35 (Golombek 2006)', 0.24],
+          ['kraterSaettigung', 0, 0.1, 'Anteil der Gault-Sättigung N(>D) = 1,54·D^-2 m^-2 (Gault 1970); Gusev nahe Gleichgewicht (Golombek 2006)', 0.035],
+          ['kraterDDMax', 0.1, 0.2, 'd/D frisch 0,2 (Pike 1977); Gusev-Hohlformen ≈ 0,1 und flacher (Golombek 2006)', 0.2],
+          ['windAzimut', 0, 360, 'Windschweife zeigen nach SSO ≈ 150° (Greeley 2004)', 150],
+          ['kameraHoehe', 1.0, 2.0, 'Pancam-Mast 1,54 m über Grund (Bell 2003)', 1.54],
+          ['kameraX', -400, 400, 'Standort (m, +x = Norden) am Sporn', -95],
+          ['kameraZ', -400, 400, 'Standort (m, +z = Osten)', -60],
+          ['saat', 1, 1e9, 'Saat', 4711],
+        ];
+        const WERTE = (tab) => Object.fromEntries(tab.map((z) => [z[0], z[4]]));
+
+        function rng(seed) {
+          let a = seed >>> 0;
+          return () => {
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+        function rauschen2(seed) {
+          const r = rng(seed), perm = new Uint16Array(512), gx = new Float32Array(256), gz = new Float32Array(256);
+          const p = [...Array(256).keys()];
+          for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+          for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+          for (let i = 0; i < 256; i++) { const a = r() * Math.PI * 2; gx[i] = Math.cos(a); gz[i] = Math.sin(a); }
+          return (x, z) => {
+            const xf = Math.floor(x), zf = Math.floor(z), fx = x - xf, fz = z - zf;
+            const X = xf & 255, Z = zf & 255;
+            const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+            const h00 = perm[perm[X] + Z], h10 = perm[perm[X + 1] + Z], h01 = perm[perm[X] + Z + 1], h11 = perm[perm[X + 1] + Z + 1];
+            const a = gx[h00] * fx + gz[h00] * fz, b = gx[h10] * (fx - 1) + gz[h10] * fz;
+            const c = gx[h01] * fx + gz[h01] * (fz - 1), d = gx[h11] * (fx - 1) + gz[h11] * (fz - 1);
+            return 1.41 * (a + (b - a) * u + (c - a + (a - b + d - c) * u) * v);
+          };
+        }
+        function rauschen3(seed) { // Wert-Rauschen 3D, für die Steingestalt
+          const h = (x, y, z) => { let n = (x * 374761393 + y * 668265263 + z * 1274126177 + seed * 974634281) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 * 2 - 1; };
+          return (x, y, z) => {
+            const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi;
+            const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+            const L = (a, b, t) => a + (b - a) * t;
+            return L(L(L(h(xi, yi, zi), h(xi + 1, yi, zi), u), L(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), u), v),
+              L(L(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), u), L(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), u), v), w);
+          };
+        }
+        const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+        // ---- derive: jede abgeleitete Größe aus den Parametern ----
+        function derive(p) {
+          const d = { p };
+          const NA = 6.02214e23;
+          d.skalenHoehe = (8.314462 * p.temperatur) / (p.molmasse * p.schwere); // H = RT/(Mg)
+          d.RHs = p.planetRadius / p.staubSkala; // Kugelschale der Luftmasse (Staub)
+          d.F = 1361 / (p.sonnenAbstand * p.sonnenAbstand); // Sonnenkonstante 1361 W/m² (Kopp & Lean 2011) / d²
+          const saeuleErde = 101325 / ((0.02897 / NA) * 9.80665), saeule = p.druck / ((p.molmasse / NA) * p.schwere);
+          d.tauR550 = 0.0973 * (saeule / saeuleErde) * p.rayleighKoeff; // Erde 0,0973 bei 550 nm (Bodhaine 1999)
+          d.lambda = [0.65, 0.55, 0.45]; // µm, Kanäle R G B
+          d.tauR = d.lambda.map((l) => d.tauR550 * Math.pow(0.55 / l, 4.08));
+          d.tauStaub = d.lambda.map(() => p.tauStaub); // Ångström-Exponent ≈ 0 im Sichtbaren (Lemmon 2004)
+          d.x = d.lambda.map((l) => (2 * Math.PI * p.rEff) / l); // Größenparameter
+          d.omega = [p.omegaRot, p.omegaGruen, p.omegaBlau];
+          d.omegaK = d.omega.map((w) => 2 * w - 1); // Q_ext ≈ 2: die Hälfte ist Beugung (verlustfrei), nur die andere Hälfte schluckt
+          d.gGesamt = d.omega.map((w, i) => (0.5 * (1 - 1 / (d.x[i] * d.x[i])) + 0.5 * d.omegaK[i] * p.gKoerper) / w);
+          // log-normale Größenverteilung, 3-Punkt-Gauß-Hermite, nach Querschnitt gewichtet
+          const s = Math.sqrt(Math.log(1 + p.nuEff)), f = Math.exp(Math.sqrt(3) * s);
+          const wn = [1 / 6, 2 / 3, 1 / 6], fr = [1 / f, 1, f], wa = wn.map((w, i) => w * fr[i] * fr[i]);
+          const sa = wa.reduce((a, b) => a + b, 0);
+          d.groessen = fr; d.groessenGewicht = wa.map((w) => w / sa);
+          const el = (p.sonneHoehe * Math.PI) / 180, az = (p.sonneAzimut * Math.PI) / 180;
+          d.sonne = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+          d.sonneRadius = ((0.5332 / 2) * Math.PI / 180) / p.sonnenAbstand; // 32′ bei 1 AE
+          d.wind = [Math.cos((p.windAzimut * Math.PI) / 180), Math.sin((p.windAzimut * Math.PI) / 180)]; // +x = Norden, +z = Osten
+          d.kraterGault = 1.54;
+          d.qVon = (k) => 1.79 + 0.152 / k; // Golombek & Rapp 1997
+          // Gelände-Anordnung: Blick nach Westen (-z), Husband-Massiv hinten links, ein Sporn läuft vorn links zur Ebene hinab
+          d.massiv = [-260, 260, 260];
+          d.sporn = [[-190, 70], [150, -720]];
+          d.kamera = [p.kameraX, p.kameraZ];
+          return d;
+        }
+
+        // ---- Gelände: Funktion des Orts ----
+        function gelaendeGesetz(d) {
+          const p = d.p, S = p.saat;
+          const nW1 = rauschen2(S + 11), nW2 = rauschen2(S + 12), nF = rauschen2(S + 13), nO = rauschen2(S + 14), nK = rauschen2(S + 15);
+          const [A, B] = d.sporn, bx = B[0] - A[0], bz = B[1] - A[1], bl = Math.hypot(bx, bz), ux = bx / bl, uz = bz / bl;
+          // huegel(x,z): großer Bau — Massiv ∪ Sporn, weich vereinigt
+          function huegel(x, z) {
+            const wx = x + 55 * nW1(x / 420, z / 420), wz = z + 55 * nW2(x / 420, z / 420);
+            const mx = (wx - d.massiv[0]) / d.massiv[2], mz = (wz - d.massiv[1]) / (d.massiv[2] * 0.85);
+            const m = p.huegelHoehe * Math.exp(-(mx * mx + mz * mz));
+            const ax = wx - A[0], az = wz - A[1];
+            const tt = (ax * ux + az * uz) / bl, t = Math.min(1.15, Math.max(-0.3, tt)), lat = ax * uz - az * ux;
+            const kamm = p.huegelHoehe * Math.max(0, 1 - 0.95 * Math.pow(Math.max(0, t), 1.4)) * glatt(-0.3, 0.05, t);
+            const w = 95 + 130 * Math.max(0, t);
+            const s = kamm * Math.exp(-(lat / w) * (lat / w)) * (lat < 0 ? 1 : 1);
+            const k = 7; return k * Math.log(Math.exp(m / k) + Math.exp(s / k)) - k * Math.log(2) * Math.exp(-Math.abs(m - s) / k) * 0; // glattes Maximum
+          }
+          // fBm mit Hurst-Exponent; Oktaven nur bis zur Wellenlänge, die das Gitter tragen kann (lamMin)
+          function relief(x, z, lamMin, hm) {
+            let h = 0, lam = 256, g = 0; // oberhalb ~250 m knickt das Mars-Spektrum ab (Orosei 2003): Ebene bleibt eben
+            const a1 = p.rauheit1m / 0.36;
+            while (lam > lamMin * 0.5 && g < 20) {
+              const fade = glatt(lamMin * 0.5, lamMin, lam);
+              h += fade * a1 * Math.pow(lam, p.hurst) * nF(x / lam + g * 17.3, z / lam - g * 7.1) * (1 + 0.5 * hm);
+              lam *= 0.5; g++;
+            }
+            // Felsbänke am Hang: gratartiges Rauschen, 48 m … 1,5 m
+            lam = 48;
+            let o = 0;
+            while (lam > Math.max(1.5, lamMin * 0.5)) {
+              const fade = glatt(lamMin * 0.5, lamMin, lam);
+              const n = 1 - Math.abs(nO(x / lam + 3.3, z / lam + 1.7));
+              o += fade * 0.025 * lam * n * n * n * n;
+              lam *= 0.5;
+            }
+            return h + o * hm * hm;
+          }
+          const flecken = (x, z) => nK(x / 35, z / 35) * 0.6 + nK(x / 9 + 5, z / 9) * 0.4;
+          return { huegel, relief, flecken };
+        }
+
+        // ---- build: die Gestalt in Schichten. naehe = { px: Winkel eines Pixels (rad), blickAzimut (rad) } ----
+        function build(p, naehe) {
+          const d = derive(p), G = gelaendeGesetz(d), R = rng(p.saat);
+          const px = naehe.px, blick = naehe.blickAzimut || 0;
+          // Schicht 1 · GRUND: polares Gitter um das Auge. Kante tangential = 8 px; radial = 3·tangential, in der Ferne
+          //   so weit, dass die verkürzte Kante (Höhe H über der Ebene: Δ = H·dr/r²) ≥ 4 px bleibt. Die Dreiecke folgen den Pixeln.
+          const S = Math.max(64, Math.round((2 * Math.PI) / (8 * px) / 8) * 8);
+          const dTh = (2 * Math.PI) / S, r0 = 0.22, rMax = 42000, Href = 100;
+          const RR = [r0];
+          while (RR[RR.length - 1] < rMax) { const r = RR[RR.length - 1]; RR.push(r * (1 + Math.max(3 * dTh, (4 * px * r) / Href))); }
+          const NR = RR.length;
+          const ringOf = (r) => { // gebrochener Ring-Index
+            if (r <= r0) return 0; if (r >= RR[NR - 1]) return NR - 1;
+            let lo = 0, hi = NR - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (RR[m] <= r) lo = m; else hi = m; }
+            return lo + (r - RR[lo]) / (RR[lo + 1] - RR[lo]);
+          };
+          const NV = NR * S + 1;
+          const X = new Float32Array(NV), Z = new Float32Array(NV), Y = new Float32Array(NV), HM = new Float32Array(NV);
+          const staub = new Float32Array(NV), sicht = new Float32Array(NV).fill(1);
+          const cx = d.kamera[0], cz = d.kamera[1];
+          const sinT = new Float64Array(S), cosT = new Float64Array(S);
+          for (let j = 0; j < S; j++) { const th = j * dTh - Math.PI; sinT[j] = Math.sin(th); cosT[j] = Math.cos(th); }
+          for (let i = 0; i < NR; i++) {
+            const r = RR[i], lamMin = 2 * Math.max(3 * r * dTh, i + 1 < NR ? RR[i + 1] - r : 0), kr = (r * r) / (2 * p.planetRadius);
+            for (let j = 0; j < S; j++) {
+              const v = i * S + j, x = cx + r * sinT[j], z = cz - r * cosT[j];
+              const hb = G.huegel(x, z), hm = glatt(4, 45, hb);
+              X[v] = x; Z[v] = z; HM[v] = hm;
+              Y[v] = hb + G.relief(x, z, Math.max(lamMin, 0.012), hm) - kr;
+              staub[v] = 0.45 + 0.35 * G.flecken(x, z) - 0.25 * hm;
+            }
+          }
+          { const v = NR * S; X[v] = cx; Z[v] = cz; let s = 0; for (let j = 0; j < S; j++) s += Y[j]; Y[v] = s / S; HM[v] = HM[0]; staub[v] = staub[0]; }
+
+          // Polare Gitter-Abfrage: welche Ecken liegen im Kreis (x,z,rad)?
+          function proKreis(x, z, rad, fn) {
+            const rx = x - cx, rz = z - cz, rc = Math.hypot(rx, rz);
+            const iLo = Math.max(0, Math.floor(ringOf(rc - rad)));
+            const iHi = Math.min(NR - 1, Math.ceil(ringOf(rc + rad)));
+            let jLo = 0, jHi = S - 1;
+            if (rc > rad * 1.01) {
+              const thc = Math.atan2(rx, -rz), dt = Math.asin(rad / rc);
+              jLo = Math.floor((thc - dt + Math.PI) / dTh); jHi = Math.ceil((thc + dt + Math.PI) / dTh);
+            }
+            for (let i = iLo; i <= iHi; i++) for (let jj = jLo; jj <= jHi; jj++) {
+              const j = ((jj % S) + S) % S, v = i * S + j, dx = X[v] - x, dz = Z[v] - z, dd = dx * dx + dz * dz;
+              if (dd <= rad * rad) fn(v, dx, dz, Math.sqrt(dd));
+            }
+          }
+          function hoeheBei(x, z) { // genau auf dem gezeichneten Dreieck (a,b,c | b,e,c)
+            const rx = x - cx, rz = z - cz, r = Math.hypot(rx, rz);
+            if (r < r0) return Y[NR * S];
+            const fi = ringOf(r), fj = (Math.atan2(rx, -rz) + Math.PI) / dTh;
+            const i0 = Math.min(NR - 2, Math.floor(fi)), j0 = Math.floor(fj), ti = fi - i0, tj = fj - j0;
+            const a = (i, j) => Y[i * S + (((j % S) + S) % S)];
+            const A = a(i0, j0), Bq = a(i0, j0 + 1), C = a(i0 + 1, j0), E = a(i0 + 1, j0 + 1);
+            return ti + tj <= 1 ? A + (Bq - A) * tj + (C - A) * ti : E + (C - E) * (1 - tj) + (Bq - E) * (1 - ti);
+          }
+
+          // Schicht 2 · KRATER: Größen-Häufigkeit N(>D) = f·1,54·D^-2 (Gault 1970), nur wo D ≥ 10 px
+          const krater = [];
+          if (p.kraterSaettigung > 0) for (let b = 0; b < 9; b++) {
+            const Dlo = Math.pow(2, b), Dhi = Dlo * 2;
+            const Rb = Math.min(16000, Dlo / (10 * px));
+            const n = p.kraterSaettigung * d.kraterGault * (1 / (Dlo * Dlo) - 1 / (Dhi * Dhi)) * Math.PI * Rb * Rb;
+            const cnt = Math.floor(n + R());
+            for (let c = 0; c < cnt; c++) {
+              const u = R(), D = 1 / Math.sqrt(1 / (Dlo * Dlo) - u * (1 / (Dlo * Dlo) - 1 / (Dhi * Dhi)));
+              const rr = Rb * Math.sqrt(R()), th = R() * Math.PI * 2;
+              const x = cx + rr * Math.sin(th), z = cz - rr * Math.cos(th);
+              if (Math.hypot(x - cx, z - cz) < D * 0.8 + 3) continue; // das Auge steht nicht im Krater
+              const dD = 0.025 + (p.kraterDDMax - 0.025) * Math.pow(R(), 2.2); // die meisten sind abgetragene Hohlformen
+              krater.push({ x, z, D, dD });
+            }
+          }
+          for (const k of krater) {
+            const Rk = k.D / 2, tiefe = k.dD * k.D, wall = 0.036 * k.D * (k.dD / 0.2), nExp = 2 + 3 * (1 - k.dD / p.kraterDDMax);
+            let hmK = 0; proKreis(k.x, k.z, 0.1, (v) => { hmK = HM[v]; });
+            const amp = 1 - 0.65 * hmK;
+            proKreis(k.x, k.z, Rk * 2.2, (v, dx, dz, rho) => {
+              const s = rho / Rk;
+              let h;
+              if (s < 1) { h = -tiefe + (tiefe + wall) * Math.pow(s, nExp); staub[v] += 0.55 * (1 - s * s) * (1 - k.dD / p.kraterDDMax); }
+              else h = wall * Math.pow(s, -3) * (1 - glatt(1.6, 2.2, s)); // Auswurf ∝ (r/R)^-3 (McGetchin 1973)
+              Y[v] += h * amp;
+            });
+          }
+
+          // Schicht 3 · STEINE: Golombek & Rapp 1997 — kumulative Flächenbedeckung F_k(D) = k·e^(-q(k)·D)
+          //   Anzahldichte n(D) = k·q·e^(-qD) / (π D²/4). Kleinster Stein = 6 px; nur im Blickfächer ±80°.
+          const steine = [];
+          const sektor = (80 * Math.PI) / 180, Dmax = 2.4;
+          const nDichte = (k, qq, D) => (k * qq * Math.exp(-qq * D)) / ((Math.PI * D * D) / 4);
+          let r = 0.35;
+          while (r < 600) {
+            const dr = Math.max(0.03, r * 0.06), rm = r + dr / 2;
+            const Dmin = Math.max(0.012, 4 * px * rm);
+            if (Dmin < Dmax) {
+              const nTh = Math.max(1, Math.round((2 * sektor * rm) / dr)), dth = (2 * sektor) / nTh;
+              for (let c = 0; c < nTh; c++) {
+                const th = blick - sektor + (c + 0.5) * dth, x0 = cx + rm * Math.sin(th), z0 = cz - rm * Math.cos(th);
+                const hb = G.huegel(x0, z0), hm = glatt(4, 45, hb);
+                const k = Math.max(0.01, (p.steinEbene + (p.steinHuegel - p.steinEbene) * hm) * (0.75 + 0.6 * G.flecken(x0 * 1.7, z0 * 1.7)));
+                const qq = d.qVon(k);
+                let integ = 0; const NQ = 24, lr = Math.log(Dmax / Dmin);
+                for (let s = 0; s < NQ; s++) { const D = Dmin * Math.exp(((s + 0.5) / NQ) * lr); integ += nDichte(k, qq, D) * D * (lr / NQ); }
+                const lam = integ * rm * dth * dr;
+                let cnt;
+                if (lam > 30) cnt = Math.max(0, Math.round(lam + Math.sqrt(lam) * Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.2832 * R())));
+                else { cnt = 0; let L = Math.exp(-lam), pp = R(); while (pp > L) { cnt++; pp *= R(); } }
+                for (let s = 0; s < cnt; s++) {
+                  let D; for (;;) { const u = R(); D = 1 / (1 / Dmin - u * (1 / Dmin - 1 / Dmax)); if (R() < Math.exp(-qq * (D - Dmin))) break; }
+                  const rr = r + R() * dr, tt = blick - sektor + (c + R()) * dth;
+                  const x = cx + rr * Math.sin(tt), z = cz - rr * Math.cos(tt);
+                  steine.push({ x, z, D, r: rr, form: Math.floor(R() * 8), dreh: R() * Math.PI * 2, b: 0.62 + 0.3 * R(), c: 0.42 + 0.32 * R(), grab: 0.05 + 0.3 * R(), kipp: R(), kipp2: R() });
+                }
+              }
+            }
+            r += dr;
+          }
+          // Schicht 4 · WINDSCHWEIFE: Sand im Lee jedes Steins, Länge ≈ 3–5·D, flacher als der Stein (Greeley 2004)
+          const wx = d.wind[0], wz = d.wind[1];
+          for (const s of steine) {
+            if (s.D < 0.06 || s.r > 110) continue;
+            const Rr = s.D * 0.5, L = s.D * (3 + 2.5 * s.kipp), a0 = Rr * 0.55;
+            proKreis(s.x + wx * L * 0.5, s.z + wz * L * 0.5, L * 0.5 + Rr, (v) => {
+              const dx = X[v] - s.x, dz = Z[v] - s.z, al = dx * wx + dz * wz, lat = dx * wz - dz * wx;
+              if (al <= a0 || al >= L) return;
+              const t = (al - a0) / (L - a0), w = Rr * (0.9 - 0.55 * t), h = 0.16 * s.D * Math.pow(1 - t, 1.2) * Math.exp(-(lat / w) * (lat / w)) * glatt(0, Rr * 0.5, al - a0);
+              Y[v] += h; staub[v] += Math.min(0.7, (h / (0.16 * s.D)) * 0.9);
+            });
+          }
+          // Sitz auf dem Grund (nach den Schweifen): der Stein liegt AUF dem Regolith — Sitzhöhe = höchster Punkt unter der Grundfläche
+          for (const s of steine) {
+            const e = Math.max(0.05, s.D * 0.5), f = s.D * 0.35;
+            s.y = Math.max(hoeheBei(s.x, s.z), hoeheBei(s.x + f, s.z), hoeheBei(s.x - f, s.z), hoeheBei(s.x, s.z + f), hoeheBei(s.x, s.z - f));
+            const gx = (hoeheBei(s.x + e, s.z) - hoeheBei(s.x - e, s.z)) / (2 * e), gz = (hoeheBei(s.x, s.z + e) - hoeheBei(s.x, s.z - e)) / (2 * e);
+            const nl = Math.hypot(gx, 1, gz); s.n = [-gx / nl, 1 / nl, -gz / nl];
+          }
+          for (const s of steine) {
+            if (s.r > 140) continue;
+            const Rr = s.D * 0.5;
+            // Himmelssicht am Fuß: ein Stein der Höhe h verdeckt aus Abstand ρ etwa den Raumwinkelanteil ½·(1 − cos(atan(h/ρ)))
+            const hS = s.D * s.c * 0.5 * (1.6 - s.grab);
+            proKreis(s.x, s.z, Rr * 2.2, (v, dx, dz, rho) => {
+              const rr2 = Math.max(rho - Rr * 0.85, 0.002);
+              const occ = 0.5 * (1 - Math.cos(Math.atan(hS / rr2))) * (rho > Rr * 0.85 ? 1 : 0);
+              sicht[v] = Math.min(sicht[v], 1 - occ);
+            });
+          }
+          for (let v = 0; v < NV; v++) staub[v] = Math.min(1, Math.max(0, staub[v]));
+
+          // Indizes + Normalen des Grunds
+          const idx = new Uint32Array((NR - 1) * S * 6 + S * 3);
+          let n = 0;
+          for (let i = 0; i < NR - 1; i++) for (let j = 0; j < S; j++) {
+            const a = i * S + j, b = i * S + ((j + 1) % S), c = a + S, e = b + S;
+            idx[n++] = a; idx[n++] = b; idx[n++] = c; idx[n++] = b; idx[n++] = e; idx[n++] = c;
+          }
+          for (let j = 0; j < S; j++) { idx[n++] = NR * S; idx[n++] = (j + 1) % S; idx[n++] = j; }
+          const pos = new Float32Array(NV * 3), nrm = new Float32Array(NV * 3);
+          for (let v = 0; v < NV; v++) { pos[v * 3] = X[v]; pos[v * 3 + 1] = Y[v]; pos[v * 3 + 2] = Z[v]; }
+          flaechenNormalen(pos, idx, nrm);
+          const grund = { pos, nrm, sicht, staub, idx, S, NR, dTh, r0 };
+
+          // Steinformen: 8 Urformen × 3 Nähen (Ikosaeder 1 / 2 / 4 Teilungen); dieselbe Gestalt-Funktion für jede Nähe
+          const formen = [];
+          for (let f = 0; f < 8; f++) formen.push([0, 1, 2, 4].map((t) => steinForm(p.saat * 31 + f * 101, t)));
+          // Instanz-Matrizen je (Form, Nähe); Nähe aus den Pixeln, die der Stein füllt (≈ 4–16 px² je Dreieck)
+          const gruppen = new Map();
+          for (const s of steine) {
+            const Dpx = s.D / (s.r * px), lod = Dpx > 120 ? 3 : Dpx > 35 ? 2 : Dpx > 10 ? 1 : 0;
+            const key = s.form * 4 + lod;
+            if (!gruppen.has(key)) gruppen.set(key, []);
+            const a = s.D * 1.15 * 0.5, c = s.D * s.c * 0.5, b = s.D * (0.85 * s.b / 0.77) * 0.5;
+            // oben = Hangnormale (der Stein ruht auf dem Hang) + Zufallskippung ±8°
+            let ux2 = s.n[0] + (s.kipp - 0.5) * 0.28, uy2 = s.n[1], uz2 = s.n[2] + (s.kipp2 - 0.5) * 0.28;
+            const ul = Math.hypot(ux2, uy2, uz2); ux2 /= ul; uy2 /= ul; uz2 /= ul;
+            let fx = Math.cos(s.dreh), fz = Math.sin(s.dreh), fy = 0;
+            const dp = fx * ux2 + fy * uy2 + fz * uz2; fx -= dp * ux2; fy -= dp * uy2; fz -= dp * uz2;
+            const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+            const rx = uy2 * fz - uz2 * fy, ry = uz2 * fx - ux2 * fz, rz = ux2 * fy - uy2 * fx;
+            const y = s.y + (0.55 - s.grab) * c; // Fuß der Urform liegt bei −0,55: eingesunken um grab·c
+            gruppen.get(key).push(rx * a, ry * a, rz * a, 0, ux2 * c, uy2 * c, uz2 * c, 0, fx * b, fy * b, fz * b, 0, s.x, y, s.z, 1);
+          }
+          const gruppenArr = [...gruppen].map(([k, m]) => ({ form: Math.floor(k / 4), lod: k % 4, matrizen: new Float32Array(m) }));
+          // Sicht zur Sonne: höchster Geländewinkel in Sonnenrichtung gegen die Scheibe (für das Objektiv-Streulicht)
+          const auge = hoeheBei(cx, cz) + p.kameraHoehe, az = Math.atan2(d.sonne[0], -d.sonne[2]);
+          let hor = -Math.PI / 2;
+          for (let rr = 0.5; rr < rMax * 0.9; rr *= 1.02) {
+            const x = cx + rr * Math.sin(az), z = cz - rr * Math.cos(az);
+            hor = Math.max(hor, Math.atan2(hoeheBei(x, z) - auge, rr));
+          }
+          const elS = Math.asin(d.sonne[1]);
+          const sonneFrei = Math.min(1, Math.max(0, (elS - hor + d.sonneRadius) / (2 * d.sonneRadius)));
+          return { d, grund, steine, krater, formen, gruppen: gruppenArr, kameraY: auge, sonneFrei };
+        }
+
+        function flaechenNormalen(pos, idx, nrm) {
+          nrm.fill(0);
+          for (let t = 0; t < idx.length; t += 3) {
+            const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+            const e1x = pos[b] - pos[a], e1y = pos[b + 1] - pos[a + 1], e1z = pos[b + 2] - pos[a + 2];
+            const e2x = pos[c] - pos[a], e2y = pos[c + 1] - pos[a + 1], e2z = pos[c + 2] - pos[a + 2];
+            const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+            for (const k of [a, b, c]) { nrm[k] += nx; nrm[k + 1] += ny; nrm[k + 2] += nz; }
+          }
+          for (let k = 0; k < nrm.length; k += 3) { const l = Math.hypot(nrm[k], nrm[k + 1], nrm[k + 2]) || 1; nrm[k] /= l; nrm[k + 1] /= l; nrm[k + 2] /= l; }
+        }
+
+        // Steinform: Basalt bricht an Klüften → konvexer Körper aus Zufallsebenen, Kanten verwittert (weiches Minimum), Blasenporen
+        function steinForm(seed, teil) {
+          const R = rng(seed), N3 = rauschen3(seed & 0xffff);
+          const ebenen = [];
+          const nE = 9 + Math.floor(R() * 7);
+          for (let k = 0; k < nE; k++) {
+            const z = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - z * z);
+            ebenen.push([s * Math.cos(a), z * 0.8, s * Math.sin(a), 0.72 + 0.26 * R()]);
+          }
+          // Ikosaeder, geteilt
+          const t = (1 + Math.sqrt(5)) / 2;
+          let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => { const l = Math.hypot(...v); return v.map((c) => c / l); });
+          let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+          for (let s = 0; s < teil; s++) {
+            const mid = new Map(), F2 = [];
+            const m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (mid.has(k)) return mid.get(k); const v = [(V[a][0] + V[b][0]) / 2, (V[a][1] + V[b][1]) / 2, (V[a][2] + V[b][2]) / 2]; const l = Math.hypot(...v); V.push(v.map((c) => c / l)); mid.set(k, V.length - 1); return V.length - 1; };
+            for (const [a, b, c] of F) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); F2.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+            F = F2;
+          }
+          const pos = new Float32Array(V.length * 3), ao = new Float32Array(V.length);
+          V.forEach((u, i) => {
+            let sum = 0;
+            for (const [nx, ny, nz, dd] of ebenen) { const c = u[0] * nx + u[1] * ny + u[2] * nz; if (c > 0.02) sum += Math.pow(c / dd, 48); }
+            let rad = Math.min(1.25, Math.pow(sum, -1 / 48));
+            rad *= 1 + 0.045 * N3(u[0] * 3 + 7, u[1] * 3, u[2] * 3) + 0.018 * N3(u[0] * 9, u[1] * 9 + 3, u[2] * 9);
+            const por = N3(u[0] * 22, u[1] * 22, u[2] * 22 + 11); rad *= 1 - 0.02 * Math.max(0, por - 0.55) / 0.45;
+            let y = u[1] * rad; if (y < -0.55) y = -0.55 + (y + 0.55) * 0.3; // Fuß abgeflacht (ruht)
+            pos[i * 3] = u[0] * rad; pos[i * 3 + 1] = y; pos[i * 3 + 2] = u[2] * rad;
+            ao[i] = 0.45 + 0.55 * glatt(-0.7, 0.45, y);
+          });
+          const idx = new Uint32Array(F.flat()), nrm = new Float32Array(pos.length);
+          flaechenNormalen(pos, idx, nrm);
+          return { pos, nrm, ao, idx };
+        }
+
+        // ---- lehren: jedes Gesetz als Prüfung ----
+        function lehren(p) {
+          const d = derive(p), L = [];
+          const pr = (name, soll, quelle, ist, ok) => L.push({ name, soll, quelle, ist: +(+ist).toPrecision(4), wahr: !!ok });
+          pr('Skalenhöhe H = RT/(Mg) [km]', '10,8–11,1', 'Haberle 2017', d.skalenHoehe / 1000, Math.abs(d.skalenHoehe / 1000 - 10.95) < 0.6);
+          pr('Sonnenfluss am Mars [W/m²]', '490–715', '1361/d², d 1,38–1,67 AE', d.F, d.F > 490 && d.F < 715);
+          pr('Rayleigh-τ(550) Mars', '0,002–0,006', 'CO2-Säule, Sneep & Ubachs 2005', d.tauR550, d.tauR550 > 0.002 && d.tauR550 < 0.006);
+          pr('g_gesamt(670 nm) Staub', '0,63–0,72', 'Wolff 2009', d.gGesamt[0], d.gGesamt[0] > 0.63 && d.gGesamt[0] < 0.72);
+          pr('Beugungskeule blau schmaler als rot (x_b/x_r)', '>1,3', 'Fraunhofer: Breite ∝ λ/r', d.x[2] / d.x[0], d.x[2] / d.x[0] > 1.3);
+          pr('Sonnendurchmesser am Mars [°]', '0,32–0,39', '0,533°/d', (2 * d.sonneRadius * 180) / Math.PI, (2 * d.sonneRadius * 180) / Math.PI > 0.32 && (2 * d.sonneRadius * 180) / Math.PI < 0.39);
+          // Gestalt prüfen: grober Bau (Pixel ×4) genügt
+          const B = build(p, { px: (62 / 960) * (Math.PI / 180), blickAzimut: 0 });
+          // Krater-Häufigkeit: Steigung von log N(>D) gegen log D (je Fläche, in der D ≥ 10 px gilt)
+          const px = (62 / 960) * (Math.PI / 180), bins = [];
+          for (let b = 0; b < 8; b++) { const Dlo = 2 ** b, Rb = Math.min(16000, Dlo / (10 * px)); bins.push(B.krater.filter((k) => k.D >= Dlo && k.D < Dlo * 2 && Math.hypot(k.x, k.z) < Rb).length / (Math.PI * Rb * Rb)); }
+          const cum = bins.map((_, i) => bins.slice(i).reduce((a, b) => a + b, 0));
+          const xs = cum.map((_, i) => Math.log(2 ** i)), ys = cum.map((c) => Math.log(c + 1e-30));
+          const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+          const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+          pr('Krater N(>D) ∝ D^b, b', '−2,0 ± 0,3', 'Gault 1970 / Hartmann', slope, Math.abs(slope + 2) < 0.3);
+          // Steine: Flächenbedeckung D ≥ 0,25 m im Ring 10–60 m gegen k·e^(-q·0,25)
+          const ring = B.steine.filter((s) => s.r > 10 && s.r < 60 && s.D >= 0.25);
+          const fl = (80 / 180) * Math.PI * (60 * 60 - 10 * 10);
+          const ist = ring.reduce((a, s) => a + (Math.PI * s.D * s.D) / 4, 0) / fl;
+          // Soll aus demselben Feld k(x,z): Mittel über die Ringsteine ist unbekannt → Bereich Ebene…Hügel
+          const lo = p.steinEbene * 0.6 * Math.exp(-d.qVon(p.steinEbene) * 0.25), hi = p.steinHuegel * 1.4 * Math.exp(-d.qVon(p.steinHuegel) * 0.25);
+          pr('Stein-Flächenbedeckung D ≥ 0,25 m (10–60 m)', `${lo.toFixed(3)}–${hi.toFixed(3)}`, 'Golombek & Rapp 1997', ist, ist > lo && ist < hi);
+          // Hügel über der Ebene
+          //   Gipfel des gebauten Gitters minus Median der Ebene (> 1,5 km vom Massiv), Krümmung um das Auge herausgerechnet
+          const g = B.grund, Ys = []; let gipfel = -1e9;
+          for (let v = 0; v < g.pos.length / 3; v++) {
+            const x = g.pos[v * 3], z = g.pos[v * 3 + 2], rk = Math.hypot(x - p.kameraX, z - p.kameraZ);
+            const y = g.pos[v * 3 + 1] + (rk * rk) / (2 * p.planetRadius), rm = Math.hypot(x - B.d.massiv[0], z - B.d.massiv[1]);
+            if (rm < 1500) gipfel = Math.max(gipfel, y); else if (rk < 8000 && v % 5 === 0) Ys.push(y);
+          }
+          Ys.sort((a, b) => a - b);
+          const hub = gipfel - Ys[Math.floor(Ys.length * 0.5)];
+          pr('Hügel über der Ebene [m]', `${p.huegelHoehe} ± 15 %`, 'Squyres 2006', hub, Math.abs(hub / p.huegelHoehe - 1) < 0.15);
+          // Horizont: Krümmungsabfall bei 10 km = r²/2R
+          pr('Krümmungsabfall bei 10 km [m]', (1e8 / (2 * p.planetRadius)).toFixed(2), 'Kugel R', 1e8 / (2 * p.planetRadius), true);
+          // Dreiecke folgen den Pixeln: tangentiale Kante in px
+          pr('Gitterkante tangential [px]', '≤ 8', 'Schirm', g.dTh / px, g.dTh / px <= 8.05);
+          return L;
+        }
+        const KERN = { PARAMETER, WERTE, derive, build, lehren };
+        return { PARAMETER, WERTE, rng, rauschen2, rauschen3, glatt, derive, gelaendeGesetz, build, flaechenNormalen, steinForm, lehren, KERN };
+    })();
+    // FREMDE_ATMOSPHAEREN-ENDE
+    // GALAXIEN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/galaxien/index.html WORTGLEICH, 25 Namen; geschrieben
+    // von `werkbank entwurf einbau galaxien` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const GALAXIEN = (function () {
+        /* ---------------- Physik auf der CPU: Planck × Kamera-Filter, Linien, CCM ---------------- */
+        // Die Kamera ist ein Weltraumteleskop mit Breitbandfiltern wie HST/ACS F814W·F555W·F435W (I·V·B → R·G·B)
+        // plus schmalem Hα-Filter F658N im Rot — so entstehen die Farbbilder, gegen die dieses Bild antritt.
+        const FILT = [[814, 75], [555, 42], [435, 36]];                // Schwerpunkt, Gauß-σ (nm), Sirianni+ 2005 Bandbreiten
+        const NB = [656.3, 4.0, .9];                                    // F658N: Mitte, σ, Gewicht im Rot-Kanal
+        const gs = (l, m, s) => Math.exp(-.5 * ((l - m) / s) ** 2);
+        function planck(lnm, T) { const l = lnm * 1e-9; return 1 / (l ** 5 * (Math.exp(1.438777e-2 / (l * T)) - 1)); }
+        function camRaw(spec) { // spec(λ) über die drei Filter integrieren
+          const c = [0, 0, 0];
+          for (let l = 340; l <= 1000; l += 1) { const s = spec(l); for (let i = 0; i < 3; i++) c[i] += s * gs(l, FILT[i][0], FILT[i][1]); c[0] += s * NB[2] * gs(l, NB[0], NB[1]); }
+          return c;
+        }
+        // Weißpunkt wie in der Astro-Fotometrie: ein G2V-Stern (Sonne, 5772 K) ist weiß
+        const WB = camRaw(l => planck(l, 5772));
+        const wb = c => { const r = c.map((v, i) => v / WB[i]); const Y = .2126 * r[0] + .7152 * r[1] + .0722 * r[2]; return r.map(v => v / Y); };
+        const bbRGB = T => wb(camRaw(l => planck(l, T)));
+        function hiiRGB() { // Case-B-Rekombination (Osterbrock & Ferland 2006): Hα/Hβ = 2.86, typische Scheiben-HII-Verhältnisse
+          const lines = [[656.3, 1.0], [658.4, .30], [654.8, .10], [486.1, 1 / 2.86], [434.0, .47 / 2.86], [410.2, .26 / 2.86],
+            [500.7, .30], [495.9, .10], [671.6, .12], [673.1, .09], [372.7, .25]];
+          const ln = camRaw(l => { let s = 0; for (const [m, a] of lines) s += a * gs(l, m, .5); return s; });
+          const pl = camRaw(l => planck(l, 25000)), k = (ln[1] + ln[2]) / (pl[1] + pl[2]) * .35;   // eingebettete OB-Sterne + Kontinuum
+          return wb(ln.map((v, i) => v + k * pl[i]));
+        }
+        function ccm(lnm, Rv = 3.1) { // Cardelli, Clayton & Mathis 1989, optisch 1.1 ≤ x ≤ 3.3 µm⁻¹
+          const x = 1000 / lnm, y = x - 1.82;
+          const a = 1 + .17699 * y - .50447 * y ** 2 - .02427 * y ** 3 + .72085 * y ** 4 + .01979 * y ** 5 - .77530 * y ** 6 + .32999 * y ** 7;
+          const b = 1.41338 * y + 2.28305 * y ** 2 + 1.07233 * y ** 3 - 5.38434 * y ** 4 - .62251 * y ** 5 + 5.30260 * y ** 6 - 2.09002 * y ** 7;
+          return a + b / Rv;
+        }
+        const EXT = FILT.map(([l]) => ccm(l));   // A_λ/A_V in I, V, B
+
+        /* ---------------- Sérsic / Prugniel–Simien ---------------- */
+        const bN = n => 2 * n - 1 / 3 + 4 / (405 * n) + 46 / (25515 * n * n);       // Ciotti & Bertin 1999
+        const pPS = n => 1 - .6097 / n + .05563 / (n * n);                            // Prugniel & Simien 1997 (Lima Neto 1999)
+        function bulgeUnit(n, Re, q) { // ∫ρ dV für ρ = x^-p exp(-b x^(1/n)), x = r/Re, Abschneiden wie im Shader
+          const b = bN(n), p = pPS(n); let s = 0; const N = 4000, xm = 25;
+          for (let i = 0; i < N; i++) { const x = Math.max((i + .5) / N * xm, .02); s += x ** (2 - p) * Math.exp(-b * x ** (1 / n)) * (xm / N); }
+          return 4 * Math.PI * q * Re ** 3 * s;
+        }
+
+        /* ---------------- Die Formen: EIN Satz Parameter je Hubble-Typ ---------------- */
+        // m Arme · pitch Steigung (°) · arm Dichtewellen-Kontrast · flocc Flockigkeit · gas Sternbildungsrate · tau zentrale
+        // face-on V-Tiefe · BT Bulge/Gesamt · Re, n, q Sérsic · bar, barL Balken · Rd Skalenlänge (kpc) · zO/zY/zD Skalenhöhen
+        // BVo/BVy/BVb integrierte B−V-Farben der alten Scheibe, jungen Sterne, des Bulges (Roberts & Haynes 1994: B−V je Typ)
+        const bvT = bv => 4600 * (1 / (.92 * bv + 1.7) + 1 / (.92 * bv + .62));   // Ballesteros 2012: B−V → Farbtemperatur
+        const TYPES = {
+          Sa:  {m:2, pitch:8,  arm:.55, flocc:.30, gas:.30, tau:1.1, BT:.42, Re:1.35, n:3.6, q:.74, bar:0, barL:0,   Rd:3.4, zO:.42, zY:.11, zD:.07, BVo:.80, BVy:.05, BVb:.95},
+          Sb:  {m:2, pitch:19, arm:.85, flocc:.42, gas:.75, tau:1.6, BT:.20, Re:1.05, n:2.4, q:.66, bar:0, barL:0,   Rd:3.4, zO:.40, zY:.12, zD:.07, BVo:.72, BVy:-.08, BVb:.90},
+          Sc:  {m:2, pitch:21, arm:1.0, flocc:.55, gas:1.2, tau:1.4, BT:.06, Re:.70,  n:1.4, q:.60, bar:0, barL:0,   Rd:3.6, zO:.36, zY:.12, zD:.075, BVo:.60, BVy:-.14, BVb:.82},
+          SBb: {m:2, pitch:15, arm:.95, flocc:.32, gas:.75, tau:1.5, BT:.14, Re:.80,  n:2.0, q:.62, bar:1, barL:4.4, Rd:3.4, zO:.40, zY:.12, zD:.07, BVo:.72, BVy:-.08, BVb:.90},
+          Sd:  {m:3, pitch:27, arm:.22, flocc:1.0, gas:1.3, tau:1.0, BT:.02, Re:.45,  n:1.0, q:.60, bar:0, barL:0,   Rd:3.2, zO:.33, zY:.12, zD:.08, BVo:.50, BVy:-.18, BVb:.75},
+          S0:  {m:2, pitch:12, arm:.0,  flocc:.08, gas:.03, tau:.25, BT:.50, Re:1.4,  n:3.5, q:.70, bar:0, barL:0,   Rd:3.0, zO:.50, zY:.15, zD:.10, BVo:.86, BVy:.30, BVb:.95},
+          E:   {m:2, pitch:12, arm:.0,  flocc:.0,  gas:.0,  tau:.0,  BT:1.0, Re:3.2,  n:4.0, q:.78, bar:0, barL:0,   Rd:3.0, zO:.50, zY:.15, zD:.10, BVo:.90, BVy:.30, BVb:.96},
+        };
+        const ORDER = ['Sa', 'Sb', 'Sc', 'SBb', 'Sd', 'S0', 'E'];
+
+        /* ---------------- die Szene: eine Gruppe ---------------- */
+        const GRUPPE = { type: 'Sb', inc: 61, pa: -28 };
+        // Drei raymarschierte Scheiben (Haupt, Kante, Balken) + analytische Elliptische + Feld.
+        function galaxiesOf(s) {
+          return [
+            {key:'main', t:Object.assign({}, TYPES[s.type]), pos:[-5.5, 1.0, 0], inc:s.inc, pa:s.pa, half:18, L:1.0, seed:7, map:2048},
+            {key:'edge', t:Object.assign({}, TYPES.Sb, {Rd:1.15, zO:.30, zY:.09, zD:.06, BT:.16, Re:.55, pitch:11, tau:4.5, gas:.45}), pos:[14.9, -8.7, -40], inc:87.6, pa:-14, half:6.4, L:.13, seed:31, map:512},
+            {key:'bar',  t:Object.assign({}, TYPES.SBb, {Rd:1.25, barL:1.7, Re:.33, zO:.25, zY:.08, zD:.05, pitch:17, gas:1.0}), pos:[-16.5, -11.8, -60], inc:38, pa:64, half:6.8, L:.20, seed:53, map:512},
+          ];
+        }
+        const ELLIPTICAL = {pos:[20.0, 9.4], Re:1.9, n:4.0, q:.80, pa:34, L:.55};
+        // Amplituden je Scheibe: Scheibe exp(-R/Rd) sech^2(z/zO) (Freeman 1970), Bulge Sersic/Prugniel-Simien, Staub tau/(2 zD)
+        function amplituden(g, naehe) {
+          const t = g.t;
+          const Ld = 2 * Math.PI * t.Rd * t.Rd * 2 * t.zO;             // ∫ exp(-R/Rd) sech²(z/zO) dV
+          const Lb = bulgeUnit(t.n, t.Re, t.q);
+          g.diskA = t.BT >= .999 ? 0 : g.L * (1 - t.BT) / Ld * 60;
+          g.bulgeA = g.L * t.BT / Lb * 60;
+          g.H = Math.min(g.half, Math.max(6 * t.zO, (t.BT > .9 ? 4.5 : 3.2) * t.Re * t.q));
+          g.sig = t.tau / (2 * t.zD) * 2.5;
+          g.N = Math.max(8, Math.round((g.key === 'main' ? 120 : 64) * naehe));   // Marsch-Schritte je Strahl
+          return g;
+        }
+        // Roberts & Haynes 1994: B-V je Hubble-Typ Sb 0.6-0.8; Osterbrock & Ferland 2006: Halpha/Hbeta = 2.86 (Case B)
+        const PARAMETER = [
+          { name: 'inc', wert: GRUPPE.inc, bereich: [0, 90], quelle: 'Neigung der Hauptscheibe [deg]' },
+          { name: 'pa', wert: GRUPPE.pa, bereich: [-90, 90], quelle: 'Positionswinkel der Hauptscheibe [deg]' },
+        ];
+        function derive(p) {
+          Object.assign(GRUPPE, p);
+          const t = TYPES[GRUPPE.type];
+          return { typ: GRUPPE.type, cO: bbRGB(bvT(t.BVo)), cY: bbRGB(bvT(t.BVy)), cB: bbRGB(bvT(t.BVb)), cH: hiiRGB().map(v => v * .55), ext: EXT };
+        }
+        function build(p, naehe = 1) {
+          derive(p);
+          return { galaxien: galaxiesOf(GRUPPE).map(g => amplituden(g, naehe)), elliptisch: ELLIPTICAL };
+        }
+        function lehren(p) {
+          const d = derive(p), Tsb = bvT(TYPES.Sb.BVo);
+          return [
+            { name: 'A_B/A_V', soll: [1.28, 1.40], ist: d.ext[2] / d.ext[1], quelle: 'Cardelli, Clayton & Mathis 1989, R_V = 3.1: A_B/A_V = 1.32 (440/550 nm)' },
+            { name: 'b_n bei n = 4', soll: [7.66, 7.68], ist: bN(4), quelle: 'Ciotti & Bertin 1999: b_4 = 7.669' },
+            { name: 'Farbtemperatur alte Scheibe Sb', soll: [4500, 5500], ist: Tsb, quelle: 'Ballesteros 2012, B-V 0.72' },
+            { name: 'Weisspunkt G2V', soll: [0.999, 1.001], ist: bbRGB(5772)[1], quelle: 'G2V-Stern (5772 K) ist weiss' },
+          ].map(l => ({ ...l, ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
+        }
+        return { FILT, NB, gs, planck, camRaw, WB, wb, bbRGB, hiiRGB, ccm, EXT, bN, pPS, bulgeUnit, bvT, TYPES, ORDER, GRUPPE, galaxiesOf, ELLIPTICAL, amplituden, PARAMETER, derive, build, lehren };
+    })();
+    // GALAXIEN-ENDE
+    // VULKAN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/vulkan/index.html WORTGLEICH, 46 Namen; geschrieben
+    // von `werkbank entwurf einbau vulkan` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const VULKAN = (function () {
+        // ============================================================================================
+        // Der Kern: Pāhoehoe — eine Lava, deren Haut schneller erstarrt, als sie fließt.
+        // Reine Funktionen: Zahlen hinein, Zahlen / Typed Arrays heraus. Zufall nur aus der Saat.
+        // Kette: PARAMETER → derive(p) → build(p, naehe) → lehren(p)
+        // ============================================================================================
+        const SIGMA = 5.670374419e-8; // Stefan-Boltzmann W/(m² K⁴)
+        const K0 = 273.15;
+
+        const PARAMETER = [
+          { name: 'T_eruption', einheit: '°C', bereich: [1100, 1200], quelle: 'Helz & Thornber 1987: Kīlauea-Tholeiit 1140–1150 °C; Andesit ≈ 950, Komatiit ≈ 1600, Karbonatit ≈ 550', wert: 1145, haengt: 'Ort (Magma)' },
+          { name: 'T_kruste', einheit: '°C', bereich: [1050, 1090], quelle: 'Hon et al. 1994: Kruste = Lava unter 1070 °C', wert: 1070, haengt: 'Ort (Magma)' },
+          { name: 'T_luft', einheit: '°C', bereich: [-60, 45], quelle: 'irdische Lufttemperaturen; Io −143, Venus +464', wert: 24, haengt: 'Klima, Jahreszeit, Ort (Planet)' },
+          { name: 'C_k', einheit: 'm/√h', bereich: [0.07, 0.085], quelle: 'Hon et al. 1994: C = 0,0779 m·√(t/h)', wert: 0.0779, haengt: 'nichts (Gesetz)' },
+          { name: 'k_kruste', einheit: 'W/(m·K)', bereich: [0.4, 1.6], quelle: 'Keszthelyi 1995: blasige Kruste 0,4–1,0, dichter Basalt ≈ 1,5', wert: 0.9, haengt: 'Ort (Blasigkeit)' },
+          { name: 'emissivitaet', einheit: '', bereich: [0.85, 0.98], quelle: 'Flynn & Mouginis-Mark 1992: Basaltglas 0,9–0,97', wert: 0.95, haengt: 'nichts' },
+          { name: 'h_konv', einheit: 'W/(m²·K)', bereich: [5, 100], quelle: 'Keszthelyi & Denlinger 1996: freie bis erzwungene Konvektion', wert: 30, haengt: 'Klima (Wind), Ort (Atmosphäre)' },
+          { name: 'tau_y', einheit: 'Pa', bereich: [100, 100000], quelle: 'Hulme 1974; Moore 1987: Basaltloben 10²–10⁴ Pa', wert: 1700, haengt: 'Ort (Magma, Kristalle), Zeit (Abkühlung)' },
+          { name: 'rho', einheit: 'kg/m³', bereich: [1000, 2800], quelle: 'Cashman & Kauahikaua 1997: Zehen-Pāhoehoe 30–60 % Blasen', wert: 2000, haengt: 'Ort (Entgasung)' },
+          { name: 'rho_kruste_rel', einheit: '', bereich: [0.5, 0.95], quelle: 'Freibord schwimmender Kruste = (1 − ρk/ρ)·C; Blasenreiche Haut leichter', wert: 0.72, haengt: 'Ort (Entgasung)' },
+          { name: 'g', einheit: 'm/s²', bereich: [1.62, 9.81], quelle: 'Mond 1,62 · Io 1,80 · Mars 3,71 · Venus 8,87 · Erde 9,81', wert: 9.81, haengt: 'Ort (Planet)' },
+          { name: 'zehe_breite', einheit: 'm', bereich: [0.1, 2], quelle: 'Hon et al. 1994; Self et al. 1998: Zehen 0,1–1 m, Loben bis 10 m', wert: 0.98, haengt: 'Saat' },
+          { name: 'zehe_laenge', einheit: 'm', bereich: [0.15, 3], quelle: 'wie zehe_breite', wert: 1.4, haengt: 'Saat' },
+          { name: 'v_haut', einheit: 'm/s', bereich: [0.002, 0.05], quelle: 'Hon et al. 1994: Zehen rücken mm/s bis cm/s vor', wert: 0.02, haengt: 'Zeit (Sekunden), Ort (Förderrate)' },
+          { name: 'alter_zehe', einheit: 's', bereich: [1, 600], quelle: 'Lebensdauer einer Zehe: Sekunden bis Minuten (Hon 1994)', wert: 32, haengt: 'Zeit (Sekunden)' },
+          { name: 'alter_eltern', einheit: 's', bereich: [60, 86400], quelle: 'Mutterlobus: Minuten bis Stunden', wert: 1500, haengt: 'Zeit (Minuten)' },
+          { name: 'alter_feld', einheit: 's', bereich: [3600, 3e11], quelle: 'Puʻu ʻŌʻō-Feld 1983–2018; Untergrund Tage bis Jahrtausende alt', wert: 345600, haengt: 'Zeit (Tage–Jahrtausende)' },
+          { name: 'dehnrate', einheit: '1/s', bereich: [0.002, 0.05], quelle: 'Annahme nach Hon 1994: die Zehenhaut verdoppelt ihre Fläche in Minuten', wert: 0.012, haengt: 'Zeit (Sekunden), Ort (Förderrate)' },
+          { name: 'dehn_tau', einheit: 's', bereich: [10, 600], quelle: 'Hon et al. 1994: das Aufblähen einer Zehe klingt in Minuten ab (Zeitkonstante angenommen)', wert: 40, haengt: 'Zeit (Sekunden–Minuten)' },
+          { name: 'dehn_riss', einheit: '', bereich: [0.02, 0.2], quelle: 'Bruchdehnung glasiger, heißer Haut (Annahme)', wert: 0.05, haengt: 'nichts' },
+          { name: 'platte_zu_kruste', einheit: '', bereich: [1, 8], quelle: 'Bai & Pollard 2000: Bruchabstand/Schichtdicke → ≈ 1 bei Sättigung, größer davor', wert: 5, haengt: 'nichts' },
+          { name: 'seil_lambda', einheit: 'm', bereich: [0.02, 0.2], quelle: 'Fink & Fletcher 1978: Seillava-Wellenlänge cm bis dm', wert: 0.085, haengt: 'Zeit (Krustendicke)' },
+          { name: 'seil_amp', einheit: 'm', bereich: [0, 0.04], quelle: 'Fink & Fletcher 1978', wert: 0.006, haengt: 'Zeit (Krustendicke)' },
+          { name: 'hang', einheit: '°', bereich: [0, 8], quelle: 'Pāhoehoe-Felder meist < 5° (Hon 1994; Rowland & Walker 1990)', wert: 1.5, haengt: 'Ort' },
+          { name: 'himmel_lux', einheit: 'lx', bereich: [0.001, 100000], quelle: 'CIE: Neumondnacht 0,001 · Dämmerung 3–400 · bedeckter Tag 1000–20000 · Sonne 100000', wert: 12, haengt: 'Tageszeit, Klima' },
+          { name: 'bruch_D', einheit: '', bereich: [2, 3], quelle: 'Turcotte 1986: Fragmentgrößen N(>r) ∝ r^−D, D ≈ 2,5', wert: 2.5, haengt: 'nichts' },
+          { name: 'saat', einheit: '', bereich: [0, 2 ** 31], quelle: '—', wert: 1994, haengt: 'Saat' },
+        ];
+
+        function werte(ueber) {
+          const p = {};
+          for (const e of PARAMETER) p[e.name] = e.wert;
+          return Object.assign(p, ueber || {});
+        }
+
+        // ---------- Zufall aus der Saat ----------
+        function hash3(x, y, z, s) {
+          let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1440662683) ^ Math.imul(s | 0, 1274126177);
+          h = Math.imul(h ^ (h >>> 13), 1274126177);
+          h = Math.imul(h ^ (h >>> 16), 2246822519);
+          h ^= h >>> 15;
+          return (h >>> 0) / 4294967296;
+        }
+        function glatt(t) { return t * t * (3 - 2 * t); }
+        function rausch3(x, y, z, s) {
+          const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+          const fx = glatt(x - ix), fy = glatt(y - iy), fz = glatt(z - iz);
+          const a = hash3(ix, iy, iz, s), b = hash3(ix + 1, iy, iz, s), c = hash3(ix, iy + 1, iz, s), d = hash3(ix + 1, iy + 1, iz, s);
+          const e = hash3(ix, iy, iz + 1, s), f = hash3(ix + 1, iy, iz + 1, s), g = hash3(ix, iy + 1, iz + 1, s), h = hash3(ix + 1, iy + 1, iz + 1, s);
+          const l0 = a + (b - a) * fx, l1 = c + (d - c) * fx, l2 = e + (f - e) * fx, l3 = g + (h - g) * fx;
+          const m0 = l0 + (l1 - l0) * fy, m1 = l2 + (l3 - l2) * fy;
+          return m0 + (m1 - m0) * fz;
+        }
+        function fbm3(x, y, z, s, o) {
+          let a = 0.5, f = 1, sum = 0, n = 0;
+          for (let i = 0; i < o; i++) { sum += a * rausch3(x * f, y * f, z * f, s + i * 101); n += a; a *= 0.5; f *= 2.03; }
+          return sum / n;
+        }
+        function fbm2(x, z, s, o) { return fbm3(x, 0.5, z, s, o); }
+        function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+        // Voronoi in 3D: Abstand zur Zellgrenze (exakt über Mittelsenkrechte), Zellmitte, Zellkennung
+        const VO = { d: 0, d1: 0, cx: 0, cy: 0, cz: 0, id: 0 };
+        const _vc = new Float64Array(81);
+        function voronoi3(x, y, z, s) {
+          const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+          let b = 1e9, best = 0, bi = 0, bj = 0, bk = 0, n = 0;
+          for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+            const gx = ix + i, gy = iy + j, gz = iz + k;
+            const px = gx + 0.08 + 0.84 * hash3(gx, gy, gz, s), py = gy + 0.08 + 0.84 * hash3(gx, gy, gz, s + 17), pz = gz + 0.08 + 0.84 * hash3(gx, gy, gz, s + 31);
+            _vc[n * 3] = px; _vc[n * 3 + 1] = py; _vc[n * 3 + 2] = pz;
+            const dx = px - x, dy = py - y, dz = pz - z, dd = dx * dx + dy * dy + dz * dz;
+            if (dd < b) { b = dd; best = n; bi = gx; bj = gy; bk = gz; }
+            n++;
+          }
+          const bx = _vc[best * 3], by = _vc[best * 3 + 1], bz = _vc[best * 3 + 2];
+          let m = 1e9;
+          for (let q = 0; q < 27; q++) {
+            if (q === best) continue;
+            const qx = _vc[q * 3], qy = _vc[q * 3 + 1], qz = _vc[q * 3 + 2];
+            const ex = qx - bx, ey = qy - by, ez = qz - bz, el = Math.sqrt(ex * ex + ey * ey + ez * ez);
+            const dist = (((qx + bx) * 0.5 - x) * ex + ((qy + by) * 0.5 - y) * ey + ((qz + bz) * 0.5 - z) * ez) / el;
+            if (dist < m) m = dist;
+          }
+          VO.d = m; VO.d1 = Math.sqrt(b); VO.cx = bx; VO.cy = by; VO.cz = bz; VO.id = hash3(bi, bj, bk, s + 7);
+        }
+        const V2 = { d: 0, id: 0, cx: 0, cz: 0 };
+        const _v2 = new Float64Array(18);
+        function voronoi2(x, z, s) {
+          const ix = Math.floor(x), iz = Math.floor(z);
+          let b = 1e9, best = 0, bi = 0, bk = 0, n = 0;
+          for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) {
+            const gx = ix + i, gz = iz + k;
+            const px = gx + 0.1 + 0.8 * hash3(gx, 0, gz, s), pz = gz + 0.1 + 0.8 * hash3(gx, 0, gz, s + 31);
+            _v2[n * 2] = px; _v2[n * 2 + 1] = pz;
+            const dd = (px - x) ** 2 + (pz - z) ** 2;
+            if (dd < b) { b = dd; best = n; bi = gx; bk = gz; }
+            n++;
+          }
+          const bx = _v2[best * 2], bz = _v2[best * 2 + 1];
+          let m = 1e9;
+          for (let q = 0; q < 9; q++) {
+            if (q === best) continue;
+            const qx = _v2[q * 2], qz = _v2[q * 2 + 1], ex = qx - bx, ez = qz - bz, el = Math.hypot(ex, ez);
+            const dist = (((qx + bx) * 0.5 - x) * ex + ((qz + bz) * 0.5 - z) * ez) / el;
+            if (dist < m) m = dist;
+          }
+          V2.d = m; V2.id = hash3(bi, 0, bk, s + 7); V2.cx = bx; V2.cz = bz;
+        }
+
+        // ---------- GESETZ 1: Krustenwachstum (Hon et al. 1994) ----------
+        function krusteDicke(p, t) { return p.C_k * Math.sqrt(Math.max(t, 0) / 3600); }
+
+        // ---------- GESETZ 2: Oberflächentemperatur aus der Energiebilanz der Haut ----------
+        // Leitung durch die Kruste (linear von T_kruste in Tiefe C bis Ts) = Abstrahlung + Konvektion
+        //   k (Tb − Ts) / C(t) = ε σ (Ts⁴ − Ta⁴) + h (Ts − Ta)
+        function oberflaechenTemp(p, t) {
+          const Tb = p.T_kruste + K0, Ta = p.T_luft + K0;
+          const C = krusteDicke(p, t);
+          if (C < 1e-7) return p.T_kruste;
+          let Ts = Tb;
+          for (let i = 0; i < 40; i++) {
+            const f = (p.k_kruste * (Tb - Ts)) / C - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+            const df = -p.k_kruste / C - 4 * p.emissivitaet * SIGMA * Ts ** 3 - p.h_konv;
+            const n = Ts - f / df;
+            Ts = Math.min(Tb, Math.max(Ta, n));
+          }
+          return Ts - K0;
+        }
+        function bilanzRest(p, t) {
+          const Ts = oberflaechenTemp(p, t) + K0, Tb = p.T_kruste + K0, Ta = p.T_luft + K0, C = krusteDicke(p, t);
+          return (p.k_kruste * (Tb - Ts)) / C - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+        }
+
+        // ---------- GESETZ 3: Planck × CIE 1931 → Glut in linearem sRGB (cd/m²) ----------
+        function planck(lamNm, T) { // W / (m² · sr · nm)
+          const l = lamNm * 1e-9, h = 6.62607015e-34, c = 299792458, k = 1.380649e-23;
+          return (2 * h * c * c) / (l ** 5) / (Math.exp((h * c) / (l * k * T)) - 1) * 1e-9;
+        }
+        function g1(x, m, s1, s2) { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); }
+        function cie(l) { // Wyman, Sloan & Shirley 2013, mehrlappige Gauß-Anpassung der CIE-1931-Normspektralwerte
+          return [
+            1.056 * g1(l, 599.8, 37.9, 31.0) + 0.362 * g1(l, 442.0, 16.0, 26.7) - 0.065 * g1(l, 501.1, 20.4, 26.2),
+            0.821 * g1(l, 568.8, 46.9, 40.5) + 0.286 * g1(l, 530.9, 16.3, 31.1),
+            1.217 * g1(l, 437.0, 11.8, 36.0) + 0.681 * g1(l, 459.0, 26.0, 13.8),
+          ];
+        }
+        function glut(p, Tc) { // Leuchtdichte der Oberfläche bei Tc (°C) als lineares sRGB in cd/m²
+          const T = Tc + K0;
+          let X = 0, Y = 0, Z = 0;
+          for (let l = 380; l <= 780; l += 5) { const b = planck(l, T) * 5, c = cie(l); X += b * c[0]; Y += b * c[1]; Z += b * c[2]; }
+          const s = 683 * p.emissivitaet;
+          X *= s; Y *= s; Z *= s;
+          return [
+            Math.max(0, 3.2406 * X - 1.5372 * Y - 0.4986 * Z),
+            Math.max(0, -0.9689 * X + 1.8758 * Y + 0.0415 * Z),
+            Math.max(0, 0.0557 * X - 0.204 * Y + 1.057 * Z),
+            Y,
+          ];
+        }
+        // Gedächtnis von Gesetz 2∘3: Alter der Haut → Glut. Schlüssel = alle Parameter, wegwerfbar.
+        const LUT_LG0 = -2, LUT_LG1 = 10, LUT_N = 512;
+        function glutTabelle(p) {
+          const d = new Float32Array(LUT_N * 4);
+          for (let i = 0; i < LUT_N; i++) {
+            const lg = LUT_LG0 + ((LUT_LG1 - LUT_LG0) * i) / (LUT_N - 1);
+            const Ts = oberflaechenTemp(p, 10 ** lg);
+            const c = glut(p, Ts);
+            d[i * 4] = Math.log2(c[0] + 1e-30); d[i * 4 + 1] = Math.log2(c[1] + 1e-30); d[i * 4 + 2] = Math.log2(c[2] + 1e-30); d[i * 4 + 3] = Ts;
+          }
+          return d;
+        }
+        function lutLies(lut, lg) {
+          const u = Math.min(LUT_N - 1.001, Math.max(0, ((lg - LUT_LG0) / (LUT_LG1 - LUT_LG0)) * (LUT_N - 1)));
+          const i = Math.floor(u), f = u - i, a = i * 4, b = a + 4;
+          return [2 ** (lut[a] + (lut[b] - lut[a]) * f), 2 ** (lut[a + 1] + (lut[b + 1] - lut[a + 1]) * f), 2 ** (lut[a + 2] + (lut[b + 2] - lut[a + 2]) * f)];
+        }
+
+        // ---------- GESETZ 4: Lobenhöhe aus der Fließgrenze (Hulme 1974) ----------
+        // Bingham-Lobus: h(d) = √(2 τ d / (ρ g)) im Abstand d vom Rand; Kronenhöhe bei d = halbe Breite.
+        function hulmeHoehe(p, d) { return Math.sqrt((2 * p.tau_y * Math.max(d, 0)) / (p.rho * p.g)); }
+        function lobusProfil(p, d, H) { const hs = hulmeHoehe(p, d); return (hs * H) / Math.pow(hs ** 6 + H ** 6, 1 / 6); }
+
+        // ---------- GESETZ 5: Fragmentgrößen (Turcotte 1986) ----------
+        function bruchGroesse(p, u, rmin, rmax) { return Math.min(rmax, rmin * Math.pow(Math.max(u, 1e-9), -1 / p.bruch_D)); }
+
+        // ---------- Szene: welche Loben, wo, wie alt (aus p und Saat) ----------
+        function szene(p) {
+          const s = p.saat, zb = p.zehe_breite / 2, zl = p.zehe_laenge / 2;
+          const L = [];
+          const zr = -0.42;
+          const F = [Math.sin(zr), Math.cos(zr)];
+          // ruhe = seit wann der Lobus nicht mehr vorrückt (s): die jüngste Haut seiner Stirn ist so alt
+          const ae = p.alter_eltern;
+          L.push({ name: 'zehe', cx: 0, cz: 0, a: zl, b: zb, rot: zr, alter: p.alter_zehe, ruhe: 0, ueber: 0.085, seil: 0, saat: s + 1,
+            auf: [{ x: -F[0] * zl * 0.92, z: -F[1] * zl * 0.92, a0: 2 }] });
+          L.push({ name: 'eltern', cx: 0.62, cz: -1.75, a: 1.55, b: 1.2, rot: -0.15, alter: ae, ruhe: ae * 0.85, ueber: 0.03, seil: 1, saat: s + 2,
+            auf: [{ x: -F[0] * zl * 0.5, z: -F[1] * zl * 0.5, a0: 2 }] });
+          L.push({ name: 'zehe2', cx: 1.78, cz: -0.42, a: 0.5, b: 0.3, rot: 0.75, alter: p.alter_zehe * 0.4, ruhe: 0, ueber: 0.05, seil: 0, saat: s + 3,
+            auf: [{ x: 1.45, z: -0.75, a0: 1 }] });
+          L.push({ name: 'rechts', cx: 1.12, cz: 0.62, a: 0.78, b: 0.52, rot: 0.25, alter: ae * 2.2, ruhe: ae * 2, ueber: 0.04, seil: 1, saat: s + 4, auf: [] });
+          L.push({ name: 'links', cx: -1.45, cz: -0.85, a: 0.95, b: 0.6, rot: -0.7, alter: ae * 0.4, ruhe: ae * 0.3, ueber: 0.05, seil: 1, saat: s + 5,
+            auf: [{ x: -1.0, z: -0.3, a0: 4 }] });
+          L.push({ name: 'linksvorn', cx: -1.02, cz: 0.32, a: 0.52, b: 0.2, rot: -1.15, alter: p.alter_zehe * 1.2, ruhe: 4, ueber: 0.03, seil: 0, saat: s + 6, auf: [] });
+          L.push({ name: 'hinten', cx: -0.7, cz: -2.7, a: 1.9, b: 1.3, rot: 0.3, alter: ae * 4, ruhe: ae * 3.8, ueber: 0.03, seil: 1, saat: s + 7, auf: [] });
+          // ferne Ausbrüche im Feld: die meisten ruhen schon, einzelne Stirnen glühen
+          for (let i = 0; i < 7; i++) {
+            const w = -0.6 + 1.2 * hash3(i, 1, 2, s), r = 4.5 + 14 * hash3(i, 3, 4, s) ** 1.3;
+            const cx = 0.6 - Math.sin(w) * r, cz = -0.6 - Math.cos(w) * r;
+            const b = 0.6 + 1.4 * hash3(i, 5, 6, s), a = b * (1.2 + 0.8 * hash3(i, 7, 8, s));
+            const alter = 10 ** (1.5 + 2.2 * hash3(i, 2, 9, s)), ruht = hash3(i, 4, 4, s) < 0.6;
+            L.push({ name: 'fern' + i, cx, cz, a, b, rot: Math.PI * 2 * hash3(i, 9, 1, s), alter, ruhe: ruht ? alter * 0.8 : 0, ueber: 0.03, seil: 1, saat: s + 10 + i, auf: [] });
+          }
+          for (const l of L) l.H = hulmeHoehe(p, l.b);
+          return L;
+        }
+
+        // ---------- Welt unter der Zehe: altes Pāhoehoe-Feld ----------
+        function feld(p) {
+          const s = p.saat + 500, H = [];
+          // alte Loben (Buckel), Größen nach Potenzgesetz, eingesackt
+          for (let i = 0; i < 520; i++) {
+            const x = (hash3(i, 1, 0, s) - 0.5) * 90, z = (hash3(i, 2, 0, s) - 0.5) * 90 - 20;
+            const b = bruchGroesse(p, hash3(i, 3, 0, s), 0.45, 4.5), a = b * (1.1 + 1.2 * hash3(i, 4, 0, s));
+            H.push({ x, z, a, b, rot: 6.283 * hash3(i, 5, 0, s), Hh: hulmeHoehe(p, b) * (0.45 + 0.3 * hash3(i, 6, 0, s)), lam: p.seil_lambda * (1 + 1.5 * hash3(i, 7, 0, s)) });
+          }
+          const zelle = 5, eimer = new Map();
+          for (let i = 0; i < H.length; i++) {
+            const h = H[i], r = Math.max(h.a, h.b);
+            for (let gx = Math.floor((h.x - r) / zelle); gx <= Math.floor((h.x + r) / zelle); gx++)
+              for (let gz = Math.floor((h.z - r) / zelle); gz <= Math.floor((h.z + r) / zelle); gz++) {
+                const k = gx * 10007 + gz;
+                if (!eimer.has(k)) eimer.set(k, []);
+                eimer.get(k).push(i);
+              }
+          }
+          return { H, eimer, zelle, saat: s, tan: Math.tan((p.hang * Math.PI) / 180) };
+        }
+        const GM = { y: 0, seil: 0 };
+        function grundMakro(p, W, x, z) {
+          let y = -W.tan * z + 0.35 * (fbm2(x * 0.06, z * 0.06, W.saat, 3) - 0.5);
+          const k = Math.floor(x / W.zelle) * 10007 + Math.floor(z / W.zelle), list = W.eimer.get(k);
+          let hm = 0, seil = 0;
+          if (list) for (const i of list) {
+            const h = W.H[i], c = Math.cos(h.rot), sn = Math.sin(h.rot), dx = x - h.x, dz = z - h.z;
+            const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+            const rr = Math.sqrt((lx / h.a) ** 2 + (lz / h.b) ** 2);
+            if (rr >= 1) continue;
+            const hh = lobusProfil(p, (1 - rr) * h.b, h.Hh);
+            if (hh > hm) {
+              hm = hh;
+              const ph = (lx - (1.6 * lz * lz) / h.b) / h.lam;
+              seil = p.seil_amp * Math.sin(ph * 6.2832) * smooth(0.15, 0.45, 1 - rr) * smooth(0.05, 0.3, rr);
+            }
+          }
+          GM.y = y + hm; GM.seil = seil;
+          return GM.y;
+        }
+        function grund(p, W, x, z) {
+          let y = grundMakro(p, W, x, z) + GM.seil;
+          // Abkühlungsrisse (Säulenklüfte an der Oberfläche) — Gräben 3–4 cm tief
+          const wx = (fbm2(x * 1.7, z * 1.7, W.saat + 21, 2) - 0.5) * 0.5, wz = (fbm2(x * 1.7, z * 1.7, W.saat + 22, 2) - 0.5) * 0.5;
+          voronoi2(x / 0.75 + wx, z / 0.75 + wz, W.saat + 3);
+          const dR = V2.d * 0.75;
+          y -= 0.022 * (1 - smooth(0.0, 0.01 + 0.012 * V2.id, dR));
+          // schalige Kruste: Platten mit kleinen Stufen und Neigung
+          voronoi2(x / 0.16, z / 0.16, W.saat + 9);
+          const pid = V2.id;
+          y += (pid - 0.5) * 0.004 + ((x - V2.cx * 0.16) * (hash3(pid * 1e6, 1, 0, 1) - 0.5) + (z - V2.cz * 0.16) * (hash3(pid * 1e6, 2, 0, 1) - 0.5)) * 0.025;
+          y -= 0.004 * (1 - smooth(0.0, 0.003, V2.d * 0.16));
+          y += 0.012 * (fbm2(x * 7, z * 7, W.saat + 5, 3) - 0.5);
+          return y;
+        }
+
+        // ---------- abgeleitete Größen ----------
+        function derive(p) {
+          const d = {};
+          d.H_zehe = hulmeHoehe(p, p.zehe_breite / 2);
+          d.C_zehe = krusteDicke(p, p.alter_zehe);
+          d.C_eltern = krusteDicke(p, p.alter_eltern);
+          d.C_feld = krusteDicke(p, p.alter_feld);
+          d.C_1h = krusteDicke(p, 3600);
+          d.Ts_zehe = oberflaechenTemp(p, p.alter_zehe);
+          d.Ts_eltern = oberflaechenTemp(p, p.alter_eltern);
+          d.Ts_feld = oberflaechenTemp(p, p.alter_feld);
+          d.wien_um = 2897.771955 / (p.T_eruption + K0);
+          d.strahlung_kruste = p.emissivitaet * SIGMA * (p.T_kruste + K0) ** 4;
+          d.platte_zehe = p.platte_zu_kruste * d.C_zehe;
+          d.freibord_zehe = (1 - p.rho_kruste_rel) * d.C_zehe;
+          d.riss_oeffnet_s = p.dehn_riss / p.dehnrate;
+          d.lut = glutTabelle(p);
+          d.lappen = szene(p);
+          d.feld = feld(p);
+          return d;
+        }
+
+        // ---------- Nähe: Kantenlänge folgt den Pixeln ----------
+        function kante(naehe, x, y, z, r) {
+          const k = naehe.kamera, dist = Math.max(0.5, 0.8 * Math.hypot(x - k[0], y - k[1], z - k[2]));
+          return (dist / naehe.fokusPx) * naehe.pxKante;
+        }
+        function standardNaehe(hoehePx) {
+          return { kamera: [0.5, 0.0, 1.42], hoeheAug: 0.34, ziel: [-0.04, 0.07, -0.2], fovGrad: 30, seitenRad: Math.atan(Math.tan((15 * Math.PI) / 180) * 16 / 9), fokusPx: hoehePx / 2 / Math.tan((15 * Math.PI) / 180), pxKante: 6 };
+        }
+
+        // ---------- Schicht: ein Lobus (Gerüst → Hülle → Haut) ----------
+        function lobusBau(p, d, sp, s, out, naehe) {
+          const W = d.feld, H = sp.H;
+          const Fx = Math.sin(sp.rot), Fz = Math.cos(sp.rot), Sx = Math.cos(sp.rot), Sz = -Math.sin(sp.rot);
+          const harm = [];
+          for (let k = 2; k <= 6; k++) harm.push([k, (0.07 / k) * (0.5 + hash3(k, 0, 0, sp.saat)), 6.283 * hash3(k, 1, 0, sp.saat)]);
+          const randR = (t0) => {
+            const c = Math.cos(t0), sn = Math.sin(t0);
+            let m = 1;
+            for (const h of harm) m += h[1] * Math.cos(h[0] * t0 + h[2]);
+            return ((sp.a * sp.b) / Math.sqrt((sp.b * c) ** 2 + (sp.a * sn) ** 2)) * m * (1 + 0.1 * c);
+          };
+          // Spalten folgen den Pixeln: dθ = Kante(θ)/R(θ); vom Auge abgewandte Flanken gröber
+          const NS = 720, kum = new Float64Array(NS + 1);
+          let sMin = 1e9;
+          for (let q = 0; q < NS; q++) {
+            const t0 = ((q + 0.5) / NS) * Math.PI * 2, c = Math.cos(t0), sn = Math.sin(t0), R = randR(t0);
+            const ox = Fx * c + Sx * sn, oz = Fz * c + Sz * sn, x = sp.cx + R * ox, z = sp.cz + R * oz;
+            const kx = naehe.kamera[0] - x, kz = naehe.kamera[2] - z, zu = (ox * kx + oz * kz) / Math.hypot(kx, kz);
+            // außerhalb des Bildwinkels: grob (Blickwinkel des Randpunkts gegen die Blickachse)
+            const bx = naehe.ziel[0] - naehe.kamera[0], bz = naehe.ziel[2] - naehe.kamera[2];
+            const wink = Math.abs(Math.atan2(-kx * bz + kz * bx, -kx * bx - kz * bz));
+            const ausser = smooth(naehe.seitenRad, naehe.seitenRad + 0.25, wink);
+            const sk = Math.max(s, kante(naehe, x, H * 0.5, z)) * (1 + 2.5 * smooth(-0.1, -0.7, zu)) * (1 + 5 * ausser);
+            if (ausser < 0.5) sMin = Math.min(sMin, sk);
+            kum[q + 1] = kum[q] + ((Math.PI * 2) / NS) * (R / sk);
+          }
+          const nc = Math.max(32, Math.ceil(kum[NS]));
+          const sZeile = Math.max(sMin < 1e8 ? sMin : 0.05, s, 0.6 * kante(naehe, sp.cx, H * 0.5, sp.cz));
+          const nr = Math.max(10, Math.ceil((H * 1.5 + sp.b * 1.1) / sZeile));
+          const rows = nr + 2; // Reihe 0 = Sockel unter dem Boden
+          const nv = rows * nc;
+          const P = new Float64Array(nv * 3), arc = new Float64Array(nv), th = new Float64Array(nc);
+          for (let i = 0, q = 0; i < nc; i++) {
+            const ziel = (i / nc) * kum[NS];
+            while (q < NS - 1 && kum[q + 1] < ziel) q++;
+            th[i] = ((q + (ziel - kum[q]) / Math.max(1e-12, kum[q + 1] - kum[q])) / NS) * Math.PI * 2;
+          }
+          for (let i = 0; i < nc; i++) {
+            const t0 = th[i];
+            const c = Math.cos(t0), sn = Math.sin(t0);
+            const R = randR(t0);
+            const front = Math.pow(Math.max(0, c), 1.4);
+            let ax = 0, ay = 0, az = 0;
+            for (let j = 0; j <= nr; j++) {
+              const t = j / nr, dd = R * t * t, Hl = H * (0.62 + 0.38 * smooth(-1.0, 0.5, c * (1 - t * t))), h = lobusProfil(p, dd, Hl), eta = h / Hl;
+              const o = sp.ueber * front * 4 * eta * (1 - eta) * (1 - t);
+              const r = R - dd + o;
+              const x = sp.cx + r * (Fx * c + Sx * sn), z = sp.cz + r * (Fz * c + Sz * sn);
+              const y = grundMakro(p, W, x, z) + h + 0.004;
+              const v = (j + 1) * nc + i;
+              P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z;
+              if (j > 0) { const q = v - nc; arc[v] = arc[q] + Math.hypot(x - P[q * 3], y - P[q * 3 + 1], z - P[q * 3 + 2]); }
+            }
+            // Sockel: unter dem Boden eingeschlagen
+            const v0 = nc + i, x0 = P[v0 * 3] - 0.015 * (Fx * c + Sx * sn), z0 = P[v0 * 3 + 2] - 0.015 * (Fz * c + Sz * sn);
+            P[i * 3] = x0; P[i * 3 + 1] = grundMakro(p, W, x0, z0) - 0.06; P[i * 3 + 2] = z0;
+          }
+          // glatte Normalen der Hülle
+          const N = new Float64Array(nv * 3);
+          for (let j = 0; j < rows; j++) for (let i = 0; i < nc; i++) {
+            const v = j * nc + i, il = j * nc + ((i + nc - 1) % nc), ir = j * nc + ((i + 1) % nc);
+            const jd = Math.max(0, j - 1) * nc + i, ju = Math.min(rows - 1, j + 1) * nc + i;
+            const ax = P[ir * 3] - P[il * 3], ay = P[ir * 3 + 1] - P[il * 3 + 1], az = P[ir * 3 + 2] - P[il * 3 + 2];
+            const bx = P[ju * 3] - P[jd * 3], by = P[ju * 3 + 1] - P[jd * 3 + 1], bz = P[ju * 3 + 2] - P[jd * 3 + 2];
+            let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+            const l = Math.hypot(nx, ny, nz) || 1;
+            nx /= l; ny /= l; nz /= l;
+            if (j === rows - 1 || l < 1e-12) { nx = 0; ny = 1; nz = 0; }
+            N[v * 3] = nx; N[v * 3 + 1] = ny; N[v * 3 + 2] = nz;
+          }
+          // Haut: Alter der Haut → Platten, Risse, Freibord, Seile
+          const lgA = new Float32Array(nv);
+          const L0 = Math.max(0.012, p.platte_zu_kruste * krusteDicke(p, sp.alter));
+          const rr = 1 - p.rho_kruste_rel;
+          const Q = new Float32Array(nv * 3);
+          let rissN = 0, hautN = 0, rissSoll = 0, reliefMax = 0;
+          for (let j = 0; j < rows; j++) for (let i = 0; i < nc; i++) {
+            const v = j * nc + i;
+            const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+            const c = Math.cos(th[i]);
+            // Hautalter: neue Haut reißt am vorderen Fuß auf und wandert mit v_haut zur Krone
+            const fr = Math.pow((1 + c) * 0.5, 3);
+            let a = Math.min(sp.alter, sp.ruhe + 0.4 + (arc[v] + 0.6 * (1 - fr)) / (p.v_haut * Math.max(fr, 0.015)));
+            for (const b of sp.auf) a = Math.min(a, b.a0 * Math.exp(Math.hypot(x - b.x, z - b.z) / 0.06 + Math.max(0, y - grundMakro(p, W, x, z) - 0.12) / 0.03)); // Aufbruch: Riss am Fuß der Mutterhaut, örtlich
+            const aRoh = a;
+            a *= Math.exp(1.1 * (fbm3(x * 4.5, y * 4.5, z * 4.5, sp.saat + 40, 3) - 0.5));
+            a = Math.max(0.3, Math.min(a, sp.alter * 1.6));
+            // Risse zweier Ordnungen: öffnen, wenn die Dehnung die Bruchdehnung übersteigt
+            let al = a, rel = 0;
+            // Meridian (Richtung, in der die Haut von der Stirn zur Krone wandert) – dort wird gedehnt
+            const vu = Math.min(rows - 1, j + 1) * nc + i, vd = Math.max(0, j - 1) * nc + i;
+            let mx = P[vu * 3] - P[vd * 3], my = P[vu * 3 + 1] - P[vd * 3 + 1], mz = P[vu * 3 + 2] - P[vd * 3 + 2];
+            const ml = Math.hypot(mx, my, mz) || 1;
+            mx /= ml; my /= ml; mz /= ml;
+            const an = 0.75 * (x * mx + y * my + z * mz);
+            // Dehnung: die Haut rollt über die Stirn (stärker gedehnt) und bläht sich mit der Zehe (klingt mit dehn_tau ab)
+            const tau = p.dehn_tau, eMax = p.dehnrate * (1 + 3 * fr) * tau;
+            const e = eMax * (1 - Math.exp(-a / tau));
+            // Plattengröße folgt der Krustendicke beim Reißen: L = κ·C(a), gestuft in Oktaven von L0
+            const Lw = Math.max(0.007, p.platte_zu_kruste * krusteDicke(p, Math.min(aRoh, sp.alter)));
+            const ok = Math.max(0, Math.min(3, Math.round(Math.log(L0 / Lw) / Math.log(2.2))));
+            const Lk = L0 / Math.pow(2.2, ok), e0 = p.dehn_riss;
+            // Risse laufen nie gerade: das Feld der Zellen ist leicht verwunden
+            const wx = (rausch3(x * 1.3 / Lk, y * 1.3 / Lk, z * 1.3 / Lk, sp.saat + 11) - 0.5) * 0.6;
+            const wy = (rausch3(x * 1.3 / Lk, y * 1.3 / Lk, z * 1.3 / Lk, sp.saat + 12) - 0.5) * 0.6;
+            const wz = (rausch3(x * 1.3 / Lk, y * 1.3 / Lk, z * 1.3 / Lk, sp.saat + 13) - 0.5) * 0.6;
+            voronoi3((x + an * mx) / Lk + wx, (y + an * my) / Lk + wy, (z + an * mz) / Lk + wz, sp.saat + 70 + ok);
+            const dB = VO.d * Lk;
+            hautN++;
+            // Platte: kissenförmig gewölbt und leicht gekippt
+            const flach = 1 - 0.65 * smooth(120, 900, a); // ältere Platten sind von der Blähung verschweißt
+            rel += 0.022 * Lk * flach * Math.max(0, 1 - (VO.d1 / 0.75) ** 2) * smooth(0, 0.3 * Lk, dB);
+            rel += (VO.id - 0.5) * 0.035 * Lk * flach * ((x / Lk - VO.cx) * (hash3(VO.id * 1e7, 3, 0, 1) - 0.5) + (z / Lk - VO.cz) * (hash3(VO.id * 1e7, 4, 0, 1) - 0.5));
+            // jede Platte hat ihr eigenes Alter: sie riss zu ihrer Zeit von der Haut (±40 %)
+            const aPl = a * Math.exp(0.5 * (VO.id - 0.5));
+            al = aPl;
+            // Naht: wo die junge Haut noch nicht klafft, sind die Plattenränder gestaucht und dicker → dunkle Adern
+            if (e < e0 * 1.6) {
+              const naht = (1 - smooth(0, 0.07 * Lk, dB)) * (1 - smooth(e0 * 0.9, e0 * 1.6, e));
+              al = al * (1 + 2.2 * naht);
+            }
+            if (e > e0) {
+              const phi = (e - e0) / (1 + e), halb = ((phi * Lk) / 4) * (0.25 + 1.5 * rausch3((x * 2.5) / Lk, (y * 2.5) / Lk, (z * 2.5) / Lk, sp.saat + 63));
+              rissSoll += phi;
+              // Risse zweiter Ordnung: in der Platte reißt die dünnere Haut feiner nach
+              voronoi3((x + an * mx) / (Lk / 2.2) + wy, (y + an * my) / (Lk / 2.2) + wz, (z + an * mz) / (Lk / 2.2) + wx, sp.saat + 90 + ok);
+              const dB2 = VO.d * (Lk / 2.2), halb2 = halb * 0.35 * smooth(0.3, 0.8, VO.id + 0.3 * fr);
+              if (dB2 < halb2) al = Math.min(al, Math.max(a - 2.5 * tau, aPl * (0.3 + 0.7 * (dB2 / halb2))));
+              if (dB < halb) {
+                // Spreizungsmitte: frisch, solange die Zehe sich bläht; danach altert auch die Fuge
+                const tOff = -tau * Math.log(Math.max(1e-6, 1 - e0 / eMax)), aMitte = Math.max(0.15, a - 2.5 * tau);
+                al = Math.min(al, aMitte + (dB / halb) * Math.max(0.2, a - tOff - aMitte));
+                rissN++;
+              }
+            }    // Freibord: Haut steht um (1 − ρk/ρ)·C(Alter) über der Schmelze
+            rel += rr * (krusteDicke(p, al) - krusteDicke(p, a));
+            // Seillava auf älteren Loben (bogig, konvex stromab)
+            if (sp.seil) {
+              const lx = (x - sp.cx) * Fx + (z - sp.cz) * Fz, lz = (x - sp.cx) * Sx + (z - sp.cz) * Sz;
+              const lam = p.seil_lambda * (0.7 + 0.6 * Math.sqrt(krusteDicke(p, a) / 0.05));
+              const ph = (lx - (1.3 * lz * lz) / sp.b) / lam + 0.4 * fbm3(x * 2, 0, z * 2, sp.saat + 9, 2);
+              const band = smooth(0.4, 0.1, Math.abs(lz) / sp.b) * smooth(0.45, 0.65, fbm3(x * 0.8, 0, z * 0.8, sp.saat + 19, 2));
+              rel += p.seil_amp * Math.sin(ph * 6.2832) * smooth(60, 600, a) * band * (j > 1 ? 1 : 0);
+            }
+            if (j === 0) rel = 0;
+            reliefMax = Math.max(reliefMax, Math.abs(rel));
+            Q[v * 3] = x + N[v * 3] * rel; Q[v * 3 + 1] = y + N[v * 3 + 1] * rel; Q[v * 3 + 2] = z + N[v * 3 + 2] * rel;
+            lgA[v] = Math.log10(al);
+          }
+          const idx = [];
+          for (let j = 0; j < rows - 1; j++) for (let i = 0; i < nc; i++) {
+            const a = j * nc + i, b = j * nc + ((i + 1) % nc), c2 = a + nc, d2 = b + nc;
+            if (j === rows - 2) { idx.push(a, b, c2); } // Krone: Fächer zum Pol
+            else idx.push(a, b, d2, a, d2, c2);
+          }
+          out.push({ name: sp.name, pos: Q, lgA, idx, nc, rows, s, stat: { rissIst: rissN / Math.max(1, hautN), rissSoll: rissSoll / Math.max(1, hautN), reliefMax, L0, Hmax: H } });
+        }
+
+        // ---------- Schicht: das alte Feld (polar um das Auge — nah als Körper, fern als Fläche) ----------
+        function feldBau(p, d, naehe, lap) {
+          const W = d.feld, k = naehe.kamera, hAug = naehe.hoeheAug;
+          const blick = Math.atan2(naehe.ziel[0] - k[0], naehe.ziel[2] - k[2]);
+          const halb = (40 * Math.PI) / 180;
+          const dphi = naehe.pxKante * 1.25 / naehe.fokusPx;
+          const ns = Math.ceil((2 * halb) / dphi) + 1;
+          const rr = [0.35];
+          while (rr[rr.length - 1] < 120) { const r = rr[rr.length - 1]; rr.push(r + Math.max(r * dphi, (r * r * dphi) / hAug) * 0.9); }
+          const nrr = rr.length, nv = nrr * ns;
+          const pos = new Float32Array(nv * 3), lgA = new Float32Array(nv);
+          const lgF = Math.log10(p.alter_feld);
+          for (let j = 0; j < nrr; j++) for (let i = 0; i < ns; i++) {
+            const w = blick - halb + (2 * halb * i) / (ns - 1), r = rr[j];
+            const x = k[0] + Math.sin(w) * r, z = k[2] + Math.cos(w) * r;
+            const v = j * ns + i;
+            pos[v * 3] = x; pos[v * 3 + 2] = z;
+            pos[v * 3 + 1] = r < 30 ? grund(p, W, x, z) : grundMakro(p, W, x, z);
+            lgA[v] = lgF;
+          }
+          const idx = [];
+          for (let j = 0; j < nrr - 1; j++) for (let i = 0; i < ns - 1; i++) {
+            const a = j * ns + i, b = a + 1, c = a + ns, e = c + 1;
+            idx.push(a, e, b, a, c, e);
+          }
+          return { name: 'feld', pos, lgA, idx, stat: { ringe: nrr, speichen: ns } };
+        }
+
+        // ---------- Schicht: Bruchstücke alter Schalenkruste (Instanzen) ----------
+        function scherbenBau(p, d, naehe, lap) {
+          const s = p.saat + 900, k = naehe.kamera;
+          // Grundform: unregelmäßige, gewölbte Platte
+          const n = 9, pos = [], idx = [];
+          const ring = [];
+          for (let i = 0; i < n; i++) { const w = (i / n) * 6.2832 + 0.3 * (hash3(i, 0, 0, s) - 0.5); const r = 0.7 + 0.3 * hash3(i, 1, 0, s); ring.push([Math.cos(w) * r, Math.sin(w) * r]); }
+          pos.push(0, 0.16, 0);
+          for (let i = 0; i < n; i++) pos.push(ring[i][0] * 0.55, 0.13 + 0.02 * hash3(i, 2, 0, s), ring[i][1] * 0.55);
+          for (let i = 0; i < n; i++) pos.push(ring[i][0], 0.05, ring[i][1]);
+          for (let i = 0; i < n; i++) pos.push(ring[i][0] * 0.96, -0.12, ring[i][1] * 0.96);
+          pos.push(0, -0.14, 0);
+          const T = 0, I1 = 1, I2 = 1 + n, I3 = 1 + 2 * n, B = 1 + 3 * n;
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            idx.push(T, I1 + j, I1 + i);
+            idx.push(I1 + i, I1 + j, I2 + j, I1 + i, I2 + j, I2 + i);
+            idx.push(I2 + i, I2 + j, I3 + j, I2 + i, I3 + j, I3 + i);
+            idx.push(B, I3 + i, I3 + j);
+          }
+          const mats = [], groessen = [];
+          const blick = Math.atan2(naehe.ziel[0] - k[0], naehe.ziel[2] - k[2]);
+          let versuch = 0;
+          while (mats.length / 16 < 2600 && versuch < 40000) {
+            versuch++;
+            const w = blick + (hash3(versuch, 1, 0, s) - 0.5) * 1.5, r = 0.5 + 6 * hash3(versuch, 2, 0, s) ** 1.6;
+            const x = k[0] + Math.sin(w) * r, z = k[2] + Math.cos(w) * r;
+            let drin = false;
+            for (const l of lap) {
+              const dx = x - l.cx, dz = z - l.cz, c = Math.cos(l.rot), sn = Math.sin(l.rot);
+              const lx = dx * sn + dz * c, lz = dx * c - dz * sn;
+              if ((lx / (l.a + 0.08)) ** 2 + (lz / (l.b + 0.08)) ** 2 < 1.15) { drin = true; break; }
+            }
+            if (drin) continue;
+            const g = bruchGroesse(p, hash3(versuch, 3, 0, s), 0.01, 0.07);
+            groessen.push(g);
+            const y = grund(p, d.feld, x, z);
+            const ry = 6.2832 * hash3(versuch, 4, 0, s), tx = (hash3(versuch, 5, 0, s) - 0.5) * 0.35, tz = (hash3(versuch, 6, 0, s) - 0.5) * 0.35;
+            const sy = g * (0.25 + 0.25 * hash3(versuch, 7, 0, s));
+            // Matrix = T · Rx(tx) · Rz(tz) · Ry(ry) · S(g, sy, g) — spaltenweise
+            const cy = Math.cos(ry), syy = Math.sin(ry), cx = Math.cos(tx), sx = Math.sin(tx), cz = Math.cos(tz), sz = Math.sin(tz);
+            const Ry = [[cy, 0, syy], [0, 1, 0], [-syy, 0, cy]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]], Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]];
+            const mul = (A, Bm) => A.map((row, i) => [0, 1, 2].map((j) => row[0] * Bm[0][j] + row[1] * Bm[1][j] + row[2] * Bm[2][j]));
+            const R = mul(mul(Rx, Rz), Ry), S = [g, sy, g];
+            mats.push(R[0][0] * S[0], R[1][0] * S[0], R[2][0] * S[0], 0, R[0][1] * S[1], R[1][1] * S[1], R[2][1] * S[1], 0, R[0][2] * S[2], R[1][2] * S[2], R[2][2] * S[2], 0, x, y + sy * 0.02, z, 1);
+          }
+          return { name: 'scherben', pos: new Float32Array(pos), idx, matrizen: new Float32Array(mats), anzahl: mats.length / 16, groessen, lgF: Math.log10(p.alter_feld * 3) };
+        }
+
+        // ---------- Himmelssicht: Horizontwinkel über dem Höhenraster aller Schichten ----------
+        function himmelSicht(p, d, schichten, mitte, ausdehnung, zelle) {
+          const n = Math.ceil(ausdehnung / zelle), R = new Float32Array(n * n).fill(-1e9);
+          const x0 = mitte[0] - ausdehnung / 2, z0 = mitte[1] - ausdehnung / 2;
+          for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) R[j * n + i] = grundMakro(p, d.feld, x0 + (i + 0.5) * zelle, z0 + (j + 0.5) * zelle);
+          for (const sch of schichten) {
+            const P = sch.pos;
+            for (let v = 0; v < P.length / 3; v++) {
+              const i = Math.floor((P[v * 3] - x0) / zelle), j = Math.floor((P[v * 3 + 2] - z0) / zelle);
+              if (i < 0 || j < 0 || i >= n || j >= n) continue;
+              if (P[v * 3 + 1] > R[j * n + i]) R[j * n + i] = P[v * 3 + 1];
+            }
+          }
+          const schritte = [0.025, 0.05, 0.1, 0.18, 0.32, 0.6, 1.1, 2.0];
+          const dirs = [];
+          for (let k = 0; k < 10; k++) dirs.push([Math.cos((k / 10) * 6.2832), Math.sin((k / 10) * 6.2832)]);
+          for (const sch of schichten) {
+            const P = sch.pos, nv = P.length / 3, V = new Float32Array(nv);
+            for (let v = 0; v < nv; v++) {
+              const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+              let sum = 0;
+              for (const dr of dirs) {
+                let mt = 0;
+                for (const st of schritte) {
+                  const i = Math.floor((x + dr[0] * st - x0) / zelle), j = Math.floor((z + dr[1] * st - z0) / zelle);
+                  if (i < 0 || j < 0 || i >= n || j >= n) break;
+                  const t = (R[j * n + i] - y) / st;
+                  if (t > mt) mt = t;
+                }
+                sum += mt / Math.sqrt(1 + mt * mt);
+              }
+              V[v] = Math.max(0.05, 1 - sum / dirs.length);
+            }
+            sch.himmel = V;
+          }
+        }
+
+        // ---------- build: die Gestalt in benannten Schichten ----------
+        function build(p, naehe) {
+          const d = derive(p);
+          naehe = naehe || standardNaehe(1080);
+          const k = naehe.kamera.slice();
+          k[1] = grundMakro(p, d.feld, k[0], k[2]) + naehe.hoeheAug;
+          const z = naehe.ziel.slice();
+          naehe = Object.assign({}, naehe, { kamera: k, ziel: z });
+          const loben = [];
+          for (const sp of d.lappen) {
+            const s = 0.0012;
+            lobusBau(p, d, sp, s, loben, naehe);
+          }
+          const feldS = feldBau(p, d, naehe, d.lappen);
+          const scherben = scherbenBau(p, d, naehe, d.lappen);
+          himmelSicht(p, d, [...loben, feldS], [0.2, -0.5], 7, 0.012);
+          scherben.himmel = new Float32Array(scherben.pos.length / 3).fill(1);
+          for (let v = 0; v < scherben.pos.length / 3; v++) scherben.himmel[v] = scherben.pos[v * 3 + 1] < 0 ? 0.55 : 0.95;
+          let dreiecke = scherben.anzahl * (scherben.idx.length / 3) + feldS.idx.length / 3;
+          for (const l of loben) dreiecke += l.idx.length / 3;
+          return { naehe, d, schichten: { loben, feld: feldS, scherben }, dreiecke };
+        }
+
+        // ---------- Licht der Glut: aus den heißen Häuten, nach Ort gebündelt ----------
+        function lichtquellen(p, bau, tPlus, anzahl, nah) {
+          const lut = bau.d.lut, zelle = 0.45, B = new Map();
+          for (const l of bau.schichten.loben) {
+            const P = l.pos, A = l.lgA, idx = l.idx;
+            if (!l.flaeche) {
+              const F = new Float32Array(P.length / 3);
+              for (let t = 0; t < idx.length; t += 3) {
+                const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+                const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+                const ar = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 3;
+                F[idx[t]] += ar; F[idx[t + 1]] += ar; F[idx[t + 2]] += ar;
+              }
+              l.flaeche = F;
+            }
+            for (let v = 0; v < A.length; v++) {
+              const a = 10 ** A[v] + tPlus;
+              if (a > 3000) continue;
+              const c = lutLies(lut, Math.log10(a)), Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+              const w = Y * l.flaeche[v];
+              if (w < 1e-4) continue;
+              const key = Math.floor(P[v * 3] / zelle) * 7919 + Math.floor(P[v * 3 + 2] / zelle);
+              let e = B.get(key);
+              if (!e) { e = { I: 0, x: 0, y: 0, z: 0, r: 0, g: 0, b: 0 }; B.set(key, e); }
+              e.I += w; e.x += P[v * 3] * w; e.y += P[v * 3 + 1] * w; e.z += P[v * 3 + 2] * w;
+              e.r += c[0] * l.flaeche[v]; e.g += c[1] * l.flaeche[v]; e.b += c[2] * l.flaeche[v];
+            }
+          }
+          const gew = (e) => (nah ? e.I / (0.3 + (e.x / e.I - nah[0]) ** 2 + (e.z / e.I - nah[2]) ** 2) : e.I);
+          const out = [...B.values()].sort((a, b) => gew(b) - gew(a)).slice(0, anzahl).map((e) => {
+            const m = Math.max(e.r, e.g, e.b);
+            return { I: e.I, pos: [e.x / e.I, e.y / e.I + 0.06, e.z / e.I], farbe: [e.r / m, e.g / m, e.b / m] };
+          });
+          return out;
+        }
+
+        // ---------- lehren: jedes Gesetz als Prüfung ----------
+        function lehren(p) {
+          const d = derive(p), L = [];
+          const pr = (name, soll, ist, wahr, quelle) => L.push({ name, soll, ist, wahr: !!wahr, quelle });
+          const C1 = krusteDicke(p, 3600);
+          pr('Kruste nach 1 h (Hon 1994)', 0.0779, +C1.toFixed(5), Math.abs(C1 - 0.0779) < 1e-4, 'Hon et al. 1994');
+          pr('Kruste wächst mit √t: C(4 h)/C(1 h)', 2, +(krusteDicke(p, 14400) / C1).toFixed(4), Math.abs(krusteDicke(p, 14400) / C1 - 2) < 1e-6, 'Stefan-Problem');
+          const rest = bilanzRest(p, p.alter_zehe);
+          pr('Hautbilanz geschlossen (W/m²)', 0, +rest.toFixed(4), Math.abs(rest) < 1, 'Leitung = Strahlung + Konvektion');
+          pr('Draper-Punkt: Zehenkrone glüht (°C > 525)', 525, +d.Ts_zehe.toFixed(1), d.Ts_zehe > 525, 'Draper 1847');
+          pr('Draper-Punkt: Feld dunkel (°C < 525)', 525, +d.Ts_feld.toFixed(1), d.Ts_feld < 525, 'Draper 1847');
+          // Planck: Integral über alle Wellenlängen = σT⁴/π
+          const T = p.T_kruste + K0;
+          let I = 0;
+          for (let l = 100; l < 200000; l *= 1.002) I += planck(l, T) * l * 0.002;
+          const sb = (SIGMA * T ** 4) / Math.PI;
+          pr('Planck-Integral = σT⁴/π (W/m²/sr)', +sb.toFixed(0), +I.toFixed(0), Math.abs(I / sb - 1) < 0.01, 'Stefan-Boltzmann');
+          let lm = 0, bm = 0;
+          for (let l = 500; l < 6000; l += 1) { const b = planck(l, p.T_eruption + K0); if (b > bm) { bm = b; lm = l; } }
+          pr('Wien: Glutmaximum bei T_eruption (µm)', +d.wien_um.toFixed(3), lm / 1000, Math.abs(lm / 1000 - d.wien_um) < 0.005, 'Wien 1893');
+          const Hs = hulmeHoehe(p, p.zehe_breite / 2);
+          pr('Zehendicke im Bereich 0,1–0,5 m', '0,1–0,5', +Hs.toFixed(3), Hs > 0.1 && Hs < 0.5, 'Hon et al. 1994; Self et al. 1998');
+          const pIo = Object.assign({}, p, { g: 1.8 });
+          const rIo = hulmeHoehe(pIo, p.zehe_breite / 2) / Hs;
+          pr('Io: Zehe √(9,81/1,80) dicker', +Math.sqrt(9.81 / 1.8).toFixed(4), +rIo.toFixed(4), Math.abs(rIo - Math.sqrt(9.81 / 1.8)) < 1e-6, 'Hulme 1974');
+          // Geometrie
+          const n1 = standardNaehe(540); n1.pxKante = 12;
+          const b1 = build(p, n1);
+          const z = b1.schichten.loben.find((l) => l.name === 'zehe');
+          let hIst = 0;
+          for (let v = z.nc; v < z.pos.length / 3; v++) hIst = Math.max(hIst, z.pos[v * 3 + 1] - 0.004 - grundMakro(p, d.feld, z.pos[v * 3], z.pos[v * 3 + 2]));
+          pr('Hulme-Krone der gebauten Zehe (m)', +Hs.toFixed(3), +hIst.toFixed(3), Math.abs(hIst / Hs - 1) < 0.12, 'Hulme 1974');
+          pr('Rissanteil = Flächendehnung (e−e₀)/(1+e)', +z.stat.rissSoll.toFixed(3), +z.stat.rissIst.toFixed(3), Math.abs(z.stat.rissIst - z.stat.rissSoll) < 0.5 * z.stat.rissSoll + 0.02, 'Flächenerhalt der Haut');
+          const n2 = standardNaehe(1080); n2.pxKante = 12;
+          const b2 = build(p, n2);
+          const zt1 = z.idx.length, zt2 = b2.schichten.loben.find((l) => l.name === 'zehe').idx.length;
+          pr('Dreiecke folgen Pixeln: doppelte Auflösung → ≈ 4× Dreiecke', 4, +(zt2 / zt1).toFixed(2), zt2 / zt1 > 3 && zt2 / zt1 < 5, 'Nähe-Gesetz');
+          const g = b1.schichten.scherben.groessen.slice().sort((a, b) => a - b), n = g.length;
+          const r1 = g[Math.floor(n * 0.5)], r2 = g[Math.floor(n * 0.9)];
+          const Dist = Math.log(0.5 / 0.1) / Math.log(r2 / r1);
+          pr('Bruchstücke N(>r) ∝ r^−D', p.bruch_D, +Dist.toFixed(2), Math.abs(Dist - p.bruch_D) < 0.35, 'Turcotte 1986');
+          const L0 = z.stat.L0;
+          pr('Plattengröße = κ·C(Alter) (m)', +(p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)).toFixed(4), +L0.toFixed(4), Math.abs(L0 - p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)) < 1e-6 || L0 === 0.012, 'Bai & Pollard 2000');
+          return { wahr: L.filter((x) => x.wahr).length, von: L.length, pruefungen: L };
+        }
+        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, oberflaechenTemp, bilanzRest, planck, g1, cie, glut, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N };
+    })();
+    // VULKAN-ENDE
   const api = Object.freeze({
+        VULKAN: VULKAN,
+        GALAXIEN: GALAXIEN,
+        FREMDE_ATMOSPHAEREN: FREMDE_ATMOSPHAEREN,
+        ENTWURF: {
+            eis: { ns: "EIS", buehne: "worlds/garage/entwurf-eis.js" },
+            "fremde-atmosphaeren": { ns: "FREMDE_ATMOSPHAEREN", buehne: "worlds/tetrapoda/entwurf-fremde-atmosphaeren.js" },
+            galaxien: { ns: "GALAXIEN", buehne: "worlds/tetrapoda/entwurf-galaxien.js" },
+            vulkan: { ns: "VULKAN", buehne: "worlds/tetrapoda/entwurf-vulkan.js" },
+        },
+    EIS: EIS,
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,

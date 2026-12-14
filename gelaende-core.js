@@ -8217,7 +8217,7 @@
         // die Palette des Entwurfs (linear): jung · reif · alt · tot · Spitze · Durchlicht lebend · Durchlicht tot, `green` cm bis tot, `occK` 1/cm
         farbe: Object.freeze({ young: [0.15, 0.26, 0.035], mature: [0.03, 0.085, 0.016], old: [0.065, 0.055, 0.018], dead: [0.045, 0.028, 0.014], tip: [0.12, 0.05, 0.02], transG: [0.28, 0.46, 0.05], transB: [0.22, 0.1, 0.025], green: 1.45, occK: 1.35 }), // prettier-ignore
     });
-    // MOOS_ENTWURF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/moos/index.html WORTGLEICH, 23 Namen; geschrieben
+    // MOOS_ENTWURF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/moos/index.html WORTGLEICH, 24 Namen; geschrieben
     // von `werkbank entwurf einbau moos` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const MOOS_ENTWURF = (function () {
@@ -8320,7 +8320,7 @@
           t*=1-smooth(0.15,0.6,pT);
           return t;
         }
-        return { mulberry32, R, rand, smooth, lerp, PERM, GX, noise2, fbm2, ROCK, LOGP, LOGLEN, soilH, rockH, logT, logH, smax, sub, H, nrmAt, polyCol, polyT, hypT };
+        return { mulberry32, R, rand, smooth, lerp, PERM, GX, noise2, fbm2, ROCK, LOGP, LOGLEN, soilH, rockH, logT, logH, smax, sub, H, nrmAt, polyCol, polyT, hypT, GY };
     })();
     // MOOS_ENTWURF-ENDE
     // DIE KUPPEL (B15d, die Szene des Entwurfs `artifacts/entwurf/moos/index.html`, cm): ein Polster ist nie EINE Kolonie, es ist die
@@ -15464,7 +15464,75 @@
         return (Math.PI * H) / (T * Math.sinh(k * tiefe));
     }
 
+    // FELSWAND-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/felswand/index.html WORTGLEICH, 8 Namen; geschrieben
+    // von `werkbank entwurf einbau felswand` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const FELSWAND = (function () {
+        const deg=Math.PI/180;
+        // ------------------------------------------------------------ DIE FORM: Millook Haven (Crackington-Formation, Oberkarbon)
+        const W0={
+          limb: 35,          // Schenkel gegen Achsenebene [deg] -> Oeffnungswinkel 70
+          hinge: 13.0,       // Scharnierabstand senkrecht zur Achsenebene [m]
+          axial: 6,          // Achsenebene gegen horizontal [deg]: 0 liegend, 90 aufrecht
+          sharp: .997,       // 1 = Knick, 0.5 = sinusfoermig
+          plunge: .22, undul: 1.3, jitter: .06, ridge: .3,
+          cell: .42, sand: .5, amalg: .14, shale: .22,
+          joint: 1, fall: .2, step: .55, rough: .05,
+          height: 48, lean: .07, slope: .9, bay: .0008,
+          spray: 1, veg: 1, seep: 1, abr: 3.2,
+          sunEl: 12, sunAz: 68, sunI: 22, haze: 1.8,
+          ev: .85,
+          cam: [4,1.2,27], tgt: [-8,14.5,0], fov: 64,
+        };
+        function sunDirOf(w){ return [Math.cos(w.sunEl*deg)*Math.sin(w.sunAz*deg), Math.sin(w.sunEl*deg), Math.cos(w.sunEl*deg)*Math.cos(w.sunAz*deg)]; }
+        function uniformsOf(w){
+          return {
+            uFold: [1/Math.tan(w.limb*deg),w.hinge,w.axial*deg,w.sharp],
+            uFold2: [w.plunge,w.undul,w.jitter,w.ridge],
+            uBed: [w.cell,w.sand,w.amalg,w.shale],
+            uBed2: [w.joint,w.fall,w.step,w.rough],
+            uCliff: [w.height,w.lean,w.slope,w.bay],
+            uLife: [w.spray,w.veg,w.seep,w.abr],
+            uSunDir: sunDirOf(w), uSunI: [w.sunI], uHaze: [w.haze],
+          };
+        }
+        // Fleuty 1964: Zwischenschenkelwinkel eng 30-70, offen 70-120 Grad; liegende Falte = Achsenebene 0-10 Grad
+        const PARAMETER=[
+          { name: 'limb', wert: W0.limb, bereich: [10, 60], quelle: 'Ramsay 1974, Chevron-Faltung: Oeffnungswinkel = 2 x Schenkel' },
+          { name: 'hinge', wert: W0.hinge, bereich: [2, 30], quelle: 'Scharnierabstand [m] der Crackington-Formation' },
+          { name: 'axial', wert: W0.axial, bereich: [0, 90], quelle: 'Fleuty 1964: liegend 0-10 Grad' },
+          { name: 'sharp', wert: W0.sharp, bereich: [0.5, 1], quelle: 'Ramsay 1974: 1 = Knick, 0.5 = sinusfoermig' },
+          { name: 'height', wert: W0.height, bereich: [10, 120], quelle: 'Kliffhoehe [m]' },
+          { name: 'sunEl', wert: W0.sunEl, bereich: [0, 90], quelle: 'Sonnenhoehe [deg]' },
+          { name: 'sunAz', wert: W0.sunAz, bereich: [0, 360], quelle: 'Sonnenazimut [deg]' },
+          { name: 'haze', wert: W0.haze, bereich: [0, 5], quelle: 'Nishita 1993, Mie-Dunst' },
+        ];
+        function derive(p){
+          Object.assign(W0,p);
+          return { sunDir: sunDirOf(W0), uniforms: uniformsOf(W0), oeffnung: 2*W0.limb };
+        }
+        function build(p,naehe=1){
+          const d=derive(p);
+          return { uniforms: d.uniforms, cam: W0.cam, tgt: W0.tgt, fov: W0.fov, spp: Math.max(1,Math.round(64*naehe)) };
+        }
+        function lehren(p){
+          const d=derive(p), L=Math.hypot(...d.sunDir);
+          return [
+            { name: 'Zwischenschenkelwinkel', soll: [30, 120], ist: d.oeffnung, quelle: 'Fleuty 1964: eng 30-70, offen 70-120 Grad' },
+            { name: 'Achsenebene liegend', soll: [0, 10], ist: W0.axial, quelle: 'Fleuty 1964: liegende Falte 0-10 Grad' },
+            { name: 'Sonnenvektor Laenge', soll: [0.999999, 1.000001], ist: L, quelle: 'Einheitsvektor aus Hoehe und Azimut' },
+          ].map(l=>({ ...l, ok: l.ist>=l.soll[0] && l.ist<=l.soll[1] }));
+        }
+        return { deg, W0, sunDirOf, uniformsOf, PARAMETER, derive, build, lehren };
+    })();
+    // FELSWAND-ENDE
     root.__gelaendeCore = Object.freeze({
+        MOOS_ENTWURF: MOOS_ENTWURF,
+        ENTWURF: {
+            felswand: { ns: "FELSWAND", buehne: "worlds/gelaende/entwurf-felswand.js" },
+            moos: { ns: "MOOS_ENTWURF", buehne: "worlds/gelaende/entwurf-moos.js" },
+        },
+        FELSWAND: FELSWAND,
         STREICH: STREICH,
         BETT: BETT,
         seegangBett: seegangBett,

@@ -175,6 +175,11 @@ export default [
         },
     },
     {
+        // DIE BÜHNE EINES ENTWURFS (A128, `werkbank entwurf einbau`): ein ES-Modul, das der Einbau aus der Seite des Entwurfs in das
+        // Studio seines Heims schreibt — gerechnet, nie Hand; ihr Richter ist die Station STUDIO der Kette, wie in jedem anderen Studio
+        ignores: ["worlds/*/entwurf-*.js"],
+    },
+    {
         // DER SPEICHER-FADEN (Lehre 24): ein Worker — die Platte (IndexedDB), der save-server per fetch
         files: ["speicher-faden.js"],
         languageOptions: {
