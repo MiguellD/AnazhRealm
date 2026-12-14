@@ -1886,6 +1886,12 @@
         // Felds über dem Substrat: die Pflege hebt, der Fraß senkt) — w · max(0, 1 + leben · u.leben); ohne Overlay (0) und
         // ohne Leser (das Labor) wirkt es neutral.
         if (zeile.leben && da(u.leben) && u.leben !== 0) w *= Math.max(0, 1 + zeile.leben * u.leben);
+        // DIE NARBE DES BRANDS (A139): `brand` nennt den Kanal der Narbe am Ort (u.brand, SUKZESSION.pionier: pionier · liegend);
+        // ohne Narbe steht die Art nicht
+        if (zeile.brand) {
+            if (!u.brand) return 0;
+            w *= Math.max(0, Math.min(1, u.brand[zeile.brand] || 0));
+        }
         return w;
     }
 
@@ -3350,6 +3356,14 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         // DAS GESETZ DER ZEIT SEIT DEM FEUER (t in Jahren) — EINE reine Funktion: die Bühne des Entwurfs (`derive`) und die Welt
         // (stamm `_sukzession`: Asche-Albedo und Deckung jeder verbrannten Zelle) lesen sie. Turner et al. 1997 / Romme 1982:
         // Kohle e^(−t/0,9), Horstgras-Austrieb 1 − e^(−(t/0,8)²) in 1–3 J., Snags Weibull(14 J., 2,2), Sämlinge ≤ 535 000/ha.
+        const PIONIER_H = 1.5; // die Endhöhe der Pionier-Schicht (m), Leser `zeit` und `pionier`
+        // die Dichte (Stämme/ha), mit der die Schicht voll steht — das dichte Drittel der Brandfläche (Kashian et al. 2004: > 60 %
+        // unter 5 000/ha, der Rest bis > 500 000/ha); die Boden-Zeile `wiederbewaldung` (foundry-core) zeichnet sie: 28 Horste je
+        // 100 m² zu 7 Sämlingen
+        const PIONIER_SOLL = 20000;
+        // DER FALL DER SNAGS (Weibull, Skala l J., Form k): Median l·(ln 2)^(1/k) = 11,8 J. — im Band des Halbwerts der
+        // Lodgepole-Snags nach Feuer 7,5–10 J. (tief) bis 15–20 J. (hoch), < 20 % gefallen im 1. Jahrzehnt (Rhoades et al. 2017)
+        const SNAG_FALL = Object.freeze({ l: 14, k: 2.2 });
         function zeit(t, p = {}) {
           const kh = p.kronenHoehe || 18, ser = p.serotinie || 0.65;
           const reife = chapmanRichards(t - 1, 1, 0.0148, 1.6); // der Jungwuchs als Anteil seiner Endhöhe (Chapman-Richards)
@@ -3358,10 +3372,11 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
             kohleRest: Math.exp(-Math.max(0, t) / 0.9),             // Kohle/Asche verschwinden mit Regen und Wiederbewuchs
             aufwuchs: t <= 0 ? 0 : 1 - Math.exp(-Math.pow(t / 0.8, 2)), // Horstgräser treiben aus der Basis wieder aus (1–3 J.)
             stoppelRest: Math.exp(-Math.max(0, t) / 1.5),
-            stehend: Math.exp(-Math.pow(Math.max(0, t) / 14, 2.2)), // Weibull-Fall der Brand-Snags
+            stehend: Math.exp(-Math.pow(Math.max(0, t) / SNAG_FALL.l, SNAG_FALL.k)), // Weibull-Fall der Brand-Snags
             rotNadel: Math.exp(-Math.max(0, t) / 0.6),              // versengte Nadeln fallen im ersten Jahr
             rindeKohle: t <= 3 ? 1 : 0,                             // die verkohlte Borke der Snags wittert in 3 J. zum Silbergrau
             saemlingH: kh * 1.15 * reife,
+            pionierH: Math.min(1, (kh * 1.15 * reife) / PIONIER_H), // die Pionier-Schicht gegen ihre Endhöhe (darüber trägt sie der Wald)
             saemlingDichte: t < 1 ? 0 : 535000 * Math.pow(ser / 0.65, 1.5) * Math.exp(-Math.max(0, t - 20) / 60),
             ansiedlung: t < 1 ? 0 : 535000 * Math.pow(ser / 0.65, 1.5), // die im 1.–3. J. angesiedelten Sämlinge je ha (vor der Selbstdurchforstung)
             weidenroeschen: t <= 0 ? 0 : (t / 3) * Math.exp(1 - t / 3),
@@ -3411,6 +3426,34 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           if (s < 1) return null;
           const k = BRAND_BAUM_KANAELE.find((c) => z[c] > 0);
           return k ? `Baum im Brand heilt mit Sprung: ${k} ${z[k]} bei Rest ${s.toFixed(2)} (Soll 0)` : null;
+        }
+        // DIE PIONIERE IN DER NARBE (A139): die Schicht der Sämlinge unter dem Wald zur Zeit `b` (`zeit` oder der Stand der Welt),
+        // in der Narbe `m` mit der Reife `wald` ihres Walds — ihre Höhe (bis PIONIER_H, darüber ist sie der Jungwuchs des Walds), ihre
+        // Deckung als Ansiedlung gegen die Soll-Dichte `soll` (Stämme/ha) der zeichnenden Zeile, weichend mit der Reife (sie WIRD
+        // der Wald), und der Anteil liegender Stämme. Turner et al. 1997: Sämlinge bis 535 000/ha; Kashian et al. 2004: 0 bis
+        // > 500 000/ha, > 60 % der Brandfläche < 5 000/ha; Rhoades et al. 2017: stehend(10) = 0,62. Leser: die Bühne, die Nah-Streu.
+        function pionier(b, m, wald, soll) {
+          if (!b || !(m > 0)) return null;
+          const sichtbar = b.pionierH >= 1 / 8; // unter 19 cm steht der Sämling in der Krautschicht
+          const deckung = sichtbar ? m * Math.min(1, b.saemlingDichte / soll) * Math.max(0, 1 - wald) : 0;
+          return { pionier: deckung, hoehe: PIONIER_H * b.pionierH, liegend: m * (1 - b.stehend) };
+        }
+        // DER LIEGENDE STAMM (A139): der Snag, den `brandBaum` mit demselben Wurf `uSteh` fällt (uSteh ≥ stehend des Stands `b`),
+        // liegt an SEINEM Ort in SEINER Richtung `richtung` (rad, der Wurf `uRicht` seiner Saat) — sein Fall-Jahr ist die Umkehr
+        // des Weibull-Falls `SNAG_FALL` an seinem Wurf (Rhoades et al. 2017: Halbwert 7,5–20 J.); null = er steht. Leser: die
+        // Gestalt des Wald-Baums (`_baumGestalt`), die Bühne.
+        function liegt(b, uSteh, uRicht, mutante = null) {
+          if (!b || !(uSteh >= b.stehend)) return null;
+          const fallJahr = mutante === 'Fall ohne Umkehr' ? SNAG_FALL.l : SNAG_FALL.l * Math.pow(-Math.log(Math.max(1e-9, uSteh)), 1 / SNAG_FALL.k);
+          return { fallJahr, richtung: 2 * Math.PI * uRicht };
+        }
+        // NERV liegtHaelt (O(1), Zeuge): der gelegte Stamm `L` trägt das Fall-Jahr SEINES Wurfs — stehend(fallJahr) = uSteh (Weibull-Umkehr,
+        // Rhoades et al. 2017) und es liegt nicht vor dem Stand `b` (uSteh ≥ stehend) — sonst fällt der Wald nach einem anderen Gesetz als
+        // `brandBaum`; → null oder der Satz mit Wert und Schwelle 1e-6. Mutante „Fall ohne Umkehr“ (liegt mit festem Fall-Jahr l)
+        function liegtHaelt(b, uSteh, L) {
+          if (!L) return null;
+          const s = Math.exp(-Math.pow(Math.max(0, L.fallJahr) / SNAG_FALL.l, SNAG_FALL.k));
+          return Math.abs(s - uSteh) > 1e-6 || !(uSteh >= b.stehend) ? `liegender Stamm fällt nach fremdem Gesetz: stehend(${L.fallJahr.toFixed(2)} J.) = ${s.toFixed(4)} gegen Wurf ${uSteh.toFixed(4)} (Schwelle 1e-6, phyto-wald liegt)` : null; // prettier-ignore
         }
 
         function derive(p, k = KOMPOSITION) {
@@ -3995,8 +4038,11 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
                 if (b.form === 'rot') baeume.push([x, h - 0.3, z, h2(ri, pi, 1) * 6.28, H, wk, rot.map((c, i) => (c * d.rotNadel + schwarz[i] * (1 - d.rotNadel)) * v)]);
                 else if (b.form === 'snag') snags.push([x, h - 0.3, z, 0, H * 0.9, 1, (b.schwarz ? schwarz : silber).map((c) => c * v)]);
                 else snags.push([x, h + 0.15, z, h2(ri, pi, 2) * 6.28, H * 0.9, 1, silber.map((c) => c * v), Math.PI / 2]);
-                if (b.jung) {
-                  baeume.push([x + 1.3, h - 0.1, z + 0.7, 0, d.saemlingH, 1.2, gruen.map((c) => c * v)]);
+                // die Pioniere um den Baum im Brand (SUKZESSION.pionier, dieselbe Schicht wie die Nah-Streu der Welt): bis 8 Sämlinge je Wurf
+                const P = pionier(d, 1, d.reife, PIONIER_SOLL), nP = P ? Math.round(8 * P.pionier) : 0;
+                for (let j = 0; j < nP; j++) {
+                  const a = h2(ri + j, pi, d.saat + 611) * 6.28, q = (0.3 + 0.7 * h2(ri + j, pi, d.saat + 612)) * sp * 0.5;
+                  baeume.push([x + Math.cos(a) * q, h - 0.05, z + Math.sin(a) * q, a, P.hoehe * (0.7 + 0.6 * h2(ri + j, pi, d.saat + 613)), 0.55, gruen.map((c) => c * v * 1.3)]);
                 }
               }
             }
@@ -4068,6 +4114,13 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const bb = [0, 1, 10].map((t) => brandBaum(zeit(t), 0.5, 0.55, 0.5, 4)), bl = brandBaum(zeit(10), 0.5, 0.7, 0.5, 4);
           const q8 = (z) => Object.fromEntries(BRAND_BAUM_KANAELE.map((c) => [c, Math.round(z[c] * 8) / 8]));
           pruef('Baum im Brand: J. 0 schwarzer Snag · J. 10 silbern oder liegend mit Sämling', 'snag/schwarz · snag/schwarz · snag/silber · liegt+jung (stehend(10) = 0,62)', bb.map((b) => b.form + '/' + (b.schwarz ? 'schwarz' : 'silber')).join(' · ') + ' · ' + bl.form + (bl.jung ? '+jung' : ''), bb[0].form === 'snag' && bb[0].schwarz && bb[1].schwarz && bb[2].form === 'snag' && !bb[2].schwarz && bl.form === 'liegt' && bl.jung, 'Turner et al. 1997');
+          const pj = [0, 1, 10].map((t) => { const z = zeit(t); return pionier(z, 1, z.reife, PIONIER_SOLL); });
+          pruef('Pioniere J. 0 · 1 · 10: Deckung / Höhe', '0 · 0 · 1 / hüfthoch 0,5–1,2 m (Turner et al. 1997, Kashian et al. 2004)', pj.map((P) => P.pionier.toFixed(2)).join(' · ') + ' / ' + pj[2].hoehe.toFixed(2) + ' m', pj[0].pionier === 0 && pj[1].pionier === 0 && pj[2].pionier > 0.9 && pj[2].hoehe > 0.5 && pj[2].hoehe < 1.2, 'Chapman–Richards');
+          const lw = (t) => { const z = zeit(t); let n = 0, gleich = true; for (let i = 0; i < 1000; i++) { const u = (i + 0.5) / 1000, L2 = liegt(z, u, 0.5); n += L2 ? 1 : 0; gleich = gleich && !!L2 === (brandBaum(z, 0.5, u, 0.5, 4).form === 'liegt') && (!L2 || L2.fallJahr <= t + 1e-9); } return [n / 1000, gleich]; };
+          const [l0, g0] = lw(0), [l10, g10] = lw(10), med = liegt(zeit(30), 0.5, 0).fallJahr;
+          pruef('Liegende Stämme J. 0 · 10 · Median des Falls', '0 · 1 − stehend(10) = 0,38 · Halbwert 7,5–20 J. (Rhoades et al. 2017), derselbe Wurf wie brandBaum', l0.toFixed(2) + ' · ' + l10.toFixed(2) + ' · ' + med.toFixed(1) + ' J.', l0 === 0 && Math.abs(l10 - (1 - zeit(10).stehend)) < 0.01 && med >= 7.5 && med <= 20 && g0 && g10, 'Weibull-Umkehr');
+          const z20 = zeit(20), nl = [liegt(z20, 0.6, 0), liegt(z20, 0.6, 0, 'Fall ohne Umkehr')].map((L2) => liegtHaelt(z20, 0.6, L2));
+          pruef('Nerv liegtHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Fall ohne Umkehr“)', (nl[0] === null ? 'still' : 'feuert') + ' · ' + (nl[1] ? 'feuert' : 'still'), nl[0] === null && !!nl[1], 'Selbsttest');
           pruef('Nerv des Baums im Brand feuert und schweigt', 'feuert bei Rest 1 in J. 5 · still am Ende des Gesetzes', String(!!brandBaumHaelt(q8(zeit(5)), 1)) + ' · ' + String(brandBaumHaelt(q8(zeit(te)), 1)), !!brandBaumHaelt(q8(zeit(5)), 1) && brandBaumHaelt(q8(zeit(te)), 1) === null, 'Selbsttest');
           const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
           const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
@@ -4075,7 +4128,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, pionier, PIONIER_H, PIONIER_SOLL, liegt, liegtHaelt, SNAG_FALL, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {

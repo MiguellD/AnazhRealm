@@ -757,6 +757,7 @@ var PORTAL_RENDER_CONFIG = {
                 korallenschutt: 2,
                 totstamm: 1,
                 stumpf: 1,
+                wiederbewaldung: 1,
                 blume: 2,
                 geroell: 1,
                 "*": 16,
@@ -818,6 +819,7 @@ var PORTAL_RENDER_CONFIG = {
             korallenschutt: 1,
             totstamm: 1,
             stumpf: 1,
+            wiederbewaldung: 1,
         },
         rarity: { kristalle: 0.05, basalt: 0.3, sediment: 0.35, findling: 0.6, zacken: 0.6 },
         // DAS BODEN-GESETZ (Waldboden 04.10.): wo jede Boden-Art wächst — EINE Zeile je Art, der EINE Auswerter
@@ -884,6 +886,17 @@ var PORTAL_RENDER_CONFIG = {
                 skala: [0.75, 1.25],
                 hang: 0.8,
                 licht: [-1, -0.5, 0.6, 0.9],
+            },
+            // der Jungwuchs der Brandfläche (A139): 28 Horste zu 7 Sämlingen je 100 m² = 20 000/ha bei voller Deckung
+            // (SUKZESSION.PIONIER_SOLL, Kashian et al. 2004); er steht nur in der Narbe (brand = der Kanal von SUKZESSION.pionier)
+            wiederbewaldung: {
+                ring: "nah",
+                dichte: 28,
+                skala: [0.8, 1.2],
+                hang: 0.9,
+                weite: 40,
+                brand: "pionier",
+                labor: false,
             },
             totholz: {
                 ring: "wald",
@@ -4406,6 +4419,19 @@ function emitTotholz(P) {
         sR = self.__samenCore.salzStrom(Math.floor(SEED), 0x7a5e),
         nSaem = Math.round(5 * Z.saemling);
     const zeige = (n, a) => Math.round(n * a - 1e-9);
+    if (P.form === "jungwuchs") {
+        // Der Jungwuchs der Brandfläche (A139, phyto-wald SUKZESSION.pionier): ein Horst aus 7 Sämlingen (`__saemling`, dasselbe
+        // Gesetz wie der Sämling auf dem Ammenstamm) zu 1 m Endhöhe; die Welt skaliert ihn mit der Höhe der Pioniere im Jahr
+        for (let i = 0; i < 7; i++) {
+            const a = rnd() * 6.2831853,
+                q = Math.sqrt(rnd()) * 0.55,
+                hs = 0.6 + 0.4 * rnd(),
+                dr = rnd() * 6.2831853;
+            if (amBild(hs, 1.2)) __saemling(geos, [Math.cos(a) * q, 0, Math.sin(a) * q], hs, amBild(0.3 * hs, 1.2) ? 3 : 1, dr);
+        }
+        addMerged(geos, barkMat);
+        return { height: 1 };
+    }
     if (P.form === "stumpf") {
         // Der Stumpf: Wurzelanlauf mit Brettwurzel-Furchen (das Rinden-Gesetz, `_bphase`), Kappe gesägt oder gebrochen; weich
         // bröckelt die Kappe (die Höhe sinkt mit der Braunfäule)
@@ -5724,6 +5750,13 @@ var PRESETS = {
         s: { api: 0.5, delta: 2.3, slim: 0.4, trop: 0.2, leaf: 0.55 },
         fx: { form: "stumpf", barkA: 0x3a2c1e, barkB: 0x5a4a38 },
     },
+    // der Jungwuchs der Brandfläche (A139): ein Horst von Kiefern-Sämlingen, nur in der Narbe eines Brands (Boden-Zeile `brand`)
+    wiederbewaldung: {
+        kind: "deadwood",
+        panel: "plant",
+        s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.2, leaf: 0.5 },
+        fx: { form: "jungwuchs", barkA: 0x6a5038, barkB: 0x6a5038 },
+    },
     // Die Buche: glatte graue Rinde, ganzrandiges Blatt, breite Kuppel (die Mammut-Nische des Wald-Generators heißt
     // seit 04.10. baum_mammut — baum_buche ist die Buche). Buche · Karst · Totholz tragen place none: Buche und Karst
     // setzt die Welt über ihre bestehenden Nischen (Genese · Streu-Krone), das stehende Totholz nur der Labor-Wald
@@ -5985,7 +6018,7 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
         holz = "buche";
     return {
         kind: "deadwood",
-        form: fx.form === "stumpf" ? "stumpf" : "liegend",
+        form: fx.form === "stumpf" || fx.form === "jungwuchs" ? fx.form : "liegend",
         laenge: lerp(2.4, 6.0, d.slim) * J(0.15),
         hoehe: lerp(0.28, 0.85, d.slim) * J(0.15),
         radius: lerp(0.12, 0.34, d.leaf) * J(0.15),
@@ -13633,7 +13666,7 @@ var LOD_AUGE = (function () {
                     fern: je({ farn: [0.0152] }),
                     reed: je({ schilf: [0.0153] }),
                     brush: je({ gestruepp: [0.2083] }),
-                    deadwood: je({ totstamm: [0.0114], stumpf: [0.007] }),
+                    deadwood: je({ totstamm: [0.0114], stumpf: [0.007], wiederbewaldung: [0.007] }),
                     // DER SPIELPLATZ UND DIE ARENA (fachwerk, schmiede): gemessen wie Haus und Tor (der Kanten-Versatz der Linse am Bau,
                     // kronen-linse `wechselProbe`, am alten Haushalt 12 m; die hängenden Teile 2,5 m über dem Boden gemessen)
                     bank: je({ sitzbank: [0.0031] }),
