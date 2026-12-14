@@ -3494,6 +3494,10 @@ function integriereFest(g, o = {}) {
     R.ms = Date.now() - t0;
     return R;
 }
+// (rein) das Maß des Tors WELT als Text ohne Zeilenende des Geräts: Bänder, Schwellen und die Messer im Wortlaut
+function integriereMass(I = INTEGRIERE, deckung = ENTWURF_DECKUNG_MIN) {
+    return [JSON.stringify(I), deckung, integriereWerkImBild, integriereNebenFoto].map((x) => String(x).replace(/\r/g, "")).join("\0"); // prettier-ignore
+}
 // DAS GEDÄCHTNIS DER LEBENDEN STATIONEN (Studio · gesetzt · Welt): sein Schlüssel trägt jede Eingabe des Baums — die Seite, den Kern,
 // die Bühne im Wortlaut. Ändert sich eine, passt der Schlüssel nicht mehr und die Tafel zeigt die Stationen wieder offen (wegwerfbar,
 // nie falsch); die Welt, an der der Lauf stand, nennt die Zeile selbst
@@ -3508,8 +3512,10 @@ function integriereSchluessel(R, fest = false) {
         const b = rel === R.kern && R.ns ? namensraumAus(t, R.ns) : null;
         return b ? b.text : t;
     };
-    // die Fassung des URTEILS gehört in den Schlüssel eines Laufs: ein Lauf, den ein früheres Urteil trug (Geometrie statt Pixel), passt nicht mehr
-    if (!fest) h.update("urteil:" + INTEGRIERE.urteil + "\0");
+    // DAS MASS gehört in den Schlüssel eines Laufs (Satz 8: ein Gedächtnis trägt JEDE Eingabe): das Tor der Station WELT (scripts/werkbank.cjs
+    // `integriere`) misst mit INTEGRIERE (Urteil, JND, Füllung), dem Band der Deckung und den zwei Messern im Wortlaut — ein Lauf, den ein
+    // früheres Maß trug, passt nicht mehr und fällt (A136: „Umriss 13 %“ zählte unter dem neuen Tor weiter, 1b50393473 hob 45 → 92 %)
+    if (!fest) h.update("mass:" + integriereMass() + "\0");
     for (const rel of ["artifacts/entwurf/" + R.g + "/index.html", R.kern, R.buehne, ...mehr]) {
         h.update(String(rel) + "\0");
         try {
@@ -3716,6 +3722,7 @@ function selbsttest() {
         pruef("A86 eine Kamera: die Maske auf dem Polster des Fotos deckt sein Werk ≥ 90 %, der Nerv bleibt still", dEine >= 0.9 && deckungHaelt(dEine, "moos") === null, dEine); // prettier-ignore
         pruef("A86 Mutante Startsicht: der Streifen des Rückzugs quer durch Polster und Grund deckt < 50 %, der Nerv feuert mit Schwelle und Täter", dStreifen < ENTWURF_DECKUNG_MIN && /NERV deckung moos: .* Schwelle 50 % .*Täter .*ENTWURF_RAHMEN/.test(deckungHaelt(dStreifen, "moos") || ""), dStreifen); // prettier-ignore
         pruef("A86 eine zweite Kamera neben dem Motiv deckt < 50 %", dFremd < ENTWURF_DECKUNG_MIN, dFremd);
+        pruef("A136 Mutante Mass: ein geaendertes Band (JND, Deckung) aendert das Mass im Schluessel eines Laufs, gleiches Band nicht", integriereMass({ ...INTEGRIERE, jnd: INTEGRIERE.jnd + 0.1 }) !== integriereMass() && integriereMass(INTEGRIERE, ENTWURF_DECKUNG_MIN + 0.05) !== integriereMass() && integriereMass() === integriereMass(), 0); // prettier-ignore
         pruef("A86 ohne Werk oder ohne Grund keine Deckung (0)", entwurfDeckungFoto(foto, maske(0, 0, 0, 0), w, h) === 0 && entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h) === 0, entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h)); // prettier-ignore
     }
     pruef("A71 Gegenstand aus neben: …/entwurf/motorrad/bild.jpg → motorrad, ein fremdes Bild → null", entwurfAusNeben(["artifacts\\entwurf\\motorrad\\bild.jpg"]) === "motorrad" && entwurfAusNeben(["referenz/anker/x/bild.jpg"]) === null, entwurfAusNeben(["artifacts/entwurf/motorrad/bild.jpg"])); // prettier-ignore
