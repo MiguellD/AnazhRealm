@@ -2418,13 +2418,10 @@ class AnazhRealm_feld_dsl {
             g.removeFromParent();
             return null;
         }
-        const naehe = AnazhRealm.entwurfNaehe(L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight);
+        const ab = Math.max(0.5, K.position.distanceTo(g.position));
+        const naehe = Math.max(1, (L / (2 * ab * Math.tan(((K.fov || 60) * Math.PI) / 360))) * globalThis.innerHeight);
         g.userData.naehe = naehe;
-        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0 };
-        // DIE NÄHE FOLGT DEM AUGE (A136): jeder gesetzte Entwurf steht im Register der Nähe, `_entwurfNaeheTakt` baut ihn neu, wenn
-        // die Kamera ihn eine Stufe näher oder ferner sieht — die Nähe des Wurfs (2,6–16 m: 15–96 px) war eingefroren, die Streifen
-        // des Kleids zerfielen im gröbsten Leib (4 798 Dreiecke), auch wenn das Auge 0,7 m davor stand
-        (this._entwurfGruppen || (this._entwurfGruppen = new Set())).add(g);
+        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe };
         // der Bauer ist ein Seiten-Modul (studio-bruecke.js `_seitenModul`, A120): sein Tausch baut jeden gesetzten Entwurf dieser
         // Bühne am Ort neu, ohne Neu-Laden der Seite (ein Rückruf je Bühne im Register)
         const e = this._seitenModul(fx.buehne, "ENTWURF_LIEST");
@@ -2444,18 +2441,13 @@ class AnazhRealm_feld_dsl {
         const R = this._seitenModul(E.buehne, "ENTWURF_LIEST");
         const fassung = R.fassung;
         const B = globalThis[E.kern] ? globalThis[E.kern][E.buch] : null;
-        // der Bau dieser Nähe ist der jüngste (nr): ein älterer, der später kommt, zieht nie ein; `baut` (ms) hält die Ankunft offen
-        const nr = ++E.nr,
-            naehe = E.naehe,
-            t0 = performance.now();
-        E.baut = t0;
         R.zug
             .then((m) =>
                 Promise.resolve(
                     m.bauer({
                         kern: B,
                         p: E.p,
-                        naehe,
+                        naehe: E.naehe,
                         breite: globalThis.innerWidth,
                         hoehe: globalThis.innerHeight,
                     })
@@ -2463,7 +2455,6 @@ class AnazhRealm_feld_dsl {
             ) // prettier-ignore
             .then(({ w, m }) => {
                 if (!g.parent || fassung !== this._seitenModul(E.buehne).fassung) return; // weggeräumt oder getauscht, bevor der Bauer kam
-                if (nr !== E.nr) return; // eine jüngere Nähe baut schon
                 if (!this._seitenModulHaelt(E.buehne, fassung, m, "feld-dsl.js _entwurfBauen")) return;
                 // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true); Boden, Krümel, Streu trägt in der
                 // Welt der Boden des Orts (tetrapoda-core ZERFALL) — ohne Motiv setzt die Welt nichts und sagt es
@@ -2487,53 +2478,7 @@ class AnazhRealm_feld_dsl {
                 g.userData.entwurfWerk = werk;
                 g.userData.sicht = w.gruppe.userData.sicht;
             })
-            .catch((e) => this.log(`ENTWURF ${E.name}: der Bauer ${E.buehne} riss — ${e && e.message}`, "ERROR"))
-            .finally(() => {
-                // die versuchte Nähe gilt als gebaut, auch wenn der Bauer riss — der Takt baut erst die nächste Stufe, nie jedes Bild
-                if (nr === E.nr) ((E.baut = 0), (E.gebaut = naehe));
-            });
-    }
-    // DIE NÄHE IM TAKT (A136; dirigent-takt.js nach `_loopCamera`): je gesetztem Entwurf die Pixel, die er am Schirm füllt — kreuzt
-    // die Nähe eine Stufe (`entwurfNaeheNeu`, Faktor 2) gegen die gebaute, baut sein Bauer ihn in dieser Nähe neu; ohne Entwurf O(1).
-    // Läuft ein Bau, wacht der Nerv `entwurfBauHaelt` über seine Dauer (die Frist der Ankunft)
-    _entwurfNaeheTakt() {
-        const S = this._entwurfGruppen;
-        if (!S || !S.size) return;
-        const K = this.state.camera;
-        for (const g of S) {
-            if (!g.parent) {
-                S.delete(g);
-                continue;
-            }
-            const E = g.userData.entwurf;
-            if (E.baut) {
-                const ms = performance.now() - E.baut;
-                if (!AnazhRealm.entwurfBauHaelt(ms) && !E.bruch) {
-                    E.bruch = true;
-                    this._bruchMelden(`ENTWURF ${E.name}: der Bau der Nähe ${Math.round(E.naehe)} px steht seit ${Math.round(ms)} ms > ${AnazhRealm.ENTWURF_BAU_MS} ms (Frist der Ankunft) — Täter stamm/feld-dsl.js _entwurfBauen`); // prettier-ignore
-                }
-                continue;
-            }
-            const jetzt = AnazhRealm.entwurfNaehe(E.L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight); // prettier-ignore
-            if (!AnazhRealm.entwurfNaeheNeu(E.gebaut || E.naehe, jetzt)) continue;
-            E.naehe = g.userData.naehe = jetzt;
-            E.bruch = false;
-            this._entwurfBauen(g);
-        }
-    }
-    // DER ENTWURF IM SCHIRM, DESSEN NÄHE NOCH KOMMT → Anzahl: sein Bau läuft, oder das Auge steht eine Stufe von der gebauten Nähe
-    // (eine Funktion der Kamera, kein gehaltener Wert) — er hält die Ankunft (dirigent-ankunft.js `_weltbildLuecken`) und das Stehen
-    // der Welt (dirigent-takt.js `_weltOffen().alter`): bis hier schoss `bild` an der Pose des Fotos nach 0 Takten, die Nähe des Wurfs
-    // (14 px) stand im Bild, die Streifen fehlten
-    _entwurfOffen() {
-        let n = 0;
-        const K = this.state.camera;
-        for (const g of this._entwurfGruppen || []) {
-            const E = g.userData.entwurf;
-            if (!g.parent || !this._schirmTraegt(g.position)) continue;
-            if (E.baut || AnazhRealm.entwurfNaeheNeu(E.gebaut || E.naehe, AnazhRealm.entwurfNaehe(E.L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight))) n++; // prettier-ignore
-        }
-        return n;
+            .catch((e) => this.log(`ENTWURF ${E.name}: der Bauer ${E.buehne} riss — ${e && e.message}`, "ERROR"));
     }
     // DER LESER IM REGISTER (A120): nach dem Tausch des Bauers `buehne` baut jeder gesetzte Entwurf dieser Bühne neu → Anzahl
     _entwurfNeu(buehne) {
@@ -3009,32 +2954,3 @@ AnazhRealm.WERK_WEICHT_M = 0.5;
 AnazhRealm._werkNieNaeher = function (b, x, z) {
     return !b || (x - b.x) * b.fx + (z - b.z) * b.fz >= b.tiefe - AnazhRealm.WERK_WEICHT_M;
 };
-// DIE NÄHE EINES ENTWURFS (A136, build(p, naehe)): die Pixel, die die Länge L (m) im Abstand ab (m) unter der Öffnung fovGrad (°) am
-// Schirm der Höhe hoehePx füllt — die Lochkamera, ab ≥ 0,5 m (das Auge steht nie im Werk), nie unter 1 px
-AnazhRealm.entwurfNaehe = function (L, ab, fovGrad, hoehePx) {
-    return Math.max(1, (L / (2 * Math.max(0.5, ab) * Math.tan(((fovGrad || 60) * Math.PI) / 360))) * hoehePx);
-};
-// DIE STUFE DER NÄHE: neu gebaut wird erst, wenn die Nähe um den Faktor 2 wuchs oder fiel (Williams 1983, „Pyramidal Parametrics“:
-// eine Stufe der Detail-Pyramide = Faktor 2 der Schirmgröße) — dazwischen hält die gebaute Stufe (Hysterese, kein Flackern beim Gehen)
-AnazhRealm.ENTWURF_NAEHE_STUFE = 1;
-AnazhRealm.entwurfNaeheNeu = function (gebaut, jetzt) {
-    return Math.abs(Math.log2(jetzt / gebaut)) >= AnazhRealm.ENTWURF_NAEHE_STUFE;
-};
-// DER NERV DES BAUS (A136): ein Bau einer Nähe steht nie länger als die Frist der Ankunft (ms; der Wächter des ersten Bilds wartet
-// höchstens so lange auf die Lücke „bauten“, scripts/lib/werkbank-starte.cjs grenzeMs) — darüber sieht das Auge den gröberen Leib
-AnazhRealm.ENTWURF_BAU_MS = 10000;
-AnazhRealm.entwurfBauHaelt = function (ms) {
-    return ms >= 0 && ms <= AnazhRealm.ENTWURF_BAU_MS;
-};
-// Selbsttest beim Laden: die Ratsche feuert über der Frist und auf NaN, schweigt darunter; die Stufe kippt erst beim Faktor 2
-if (
-    AnazhRealm.entwurfBauHaelt(10001) ||
-    AnazhRealm.entwurfBauHaelt(NaN) ||
-    !AnazhRealm.entwurfBauHaelt(0) ||
-    !AnazhRealm.entwurfBauHaelt(10000) ||
-    AnazhRealm.entwurfNaeheNeu(100, 190) ||
-    !AnazhRealm.entwurfNaeheNeu(100, 200) ||
-    !AnazhRealm.entwurfNaeheNeu(100, 50) ||
-    Math.round(AnazhRealm.entwurfNaehe(0.38, 0.68, 27, 1080)) !== 1257
-)
-    throw new Error("feld-dsl.js: Selbsttest entwurfBauHaelt/entwurfNaeheNeu/entwurfNaehe gebrochen");
