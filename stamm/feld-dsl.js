@@ -2429,9 +2429,12 @@ class AnazhRealm_feld_dsl {
         const alter = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).map((z) => globalThis.__samenCore.alterTraeger(z)).filter((tr) => tr && typeof p[tr.name] === "number"); // prettier-ignore
         // DIE FÄDEN DES FELDS (A84, Satz 8; samen-core `FADEN`): jeder Parameter mit einem Faden ist eine Funktion des Orts und der
         // Welt-Uhr (`_entwurfFeld`) — die Szene (rec.s) bleibt nur Vorgabe für Parameter ohne Feld
-        const faeden = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).filter((z) => globalThis.__samenCore.fadenAm(z));
         // die Geburt ist GESCHICHTE (ein Ereignis mit Zeit) — sie lebt nur in der Szene, kein Spielstand trägt sie über ein Neu-Laden
-        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, faeden, geburt: this._weltTag() }; // prettier-ignore
+        const E = (g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, faeden: [], geburt: this._weltTag() }); // prettier-ignore
+        // DER AKT LIEST DIE WELT EINMAL (`_entwurfAkt`): Saat, Leib, Haar, Korn, Krone — ein Faden gilt, wo das Feld ihn trägt
+        E.akt = this._entwurfAkt(g, B, p);
+        const feld0 = this._entwurfFeld(g);
+        E.faeden = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).filter((z) => { const f = globalThis.__samenCore.fadenAm(z); return f && Number.isFinite(feld0[f.feld]); }); // prettier-ignore
         // DIE NÄHE FOLGT DEM AUGE (A136): jeder gesetzte Entwurf steht im Register der Nähe, `_entwurfNaeheTakt` baut ihn neu, wenn
         // die Kamera ihn eine Stufe näher oder ferner sieht — die Nähe des Wurfs (2,6–16 m: 15–96 px) war eingefroren, die Streifen
         // des Kleids zerfielen im gröbsten Leib (4 798 Dreiecke), auch wenn das Auge 0,7 m davor stand
@@ -2561,7 +2564,29 @@ class AnazhRealm_feld_dsl {
         const tLuftC = globalThis.__gelaendeCore.temperaturAus(F, st.seasonPhase, st.timeOfDay, this._wetterFeldAm(x, z, t), this._luftmasseWaerme(x, z)); // prettier-ignore
         const jahr = this._kalenderZeit(t) / this._kalender().jahrK;
         const feuchte = globalThis.__phytoCore.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter, jahr).feuchte; // prettier-ignore
-        return { tLuftC, feuchte, stunde: st.timeOfDay, phase: st.seasonPhase };
+        return Object.assign({ tLuftC, feuchte, stunde: st.timeOfDay, phase: st.seasonPhase }, g.userData.entwurf && g.userData.entwurf.akt); // prettier-ignore
+    }
+    // DER AKT (Satz 8: GESCHICHTE, ein Ereignis mit Zeit, danach Funktion): was der Stempel einmal liest, aus denselben Lesern wie
+    // der Tod eines Tiers (kreatur-leben.js `_kadaverLeib`) — die Saat; der Leib aus ihr (samen-core `leibAusSaat`, die Masse aus dem
+    // EINEN Wachstum leben-core `masseZurZeit`, ein Jahr = refS / jahreRef); die Haardichte der Luft am Akt (das Buch,
+    // `haarDichteWaerme`); Korn des Bodens (gelaende-core `korn`) und Höhe der Krone über dem Leib (`_schwarmKrone`) am Ort
+    _entwurfAkt(g, B, p) {
+        const S = globalThis.__samenCore,
+            x = g.position.x,
+            z = g.position.z;
+        const akt = { saat: (p.saat >>> 0) & 0x7fffffff, tAktC: this._entwurfFeld(g).tLuftC };
+        const gz = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).find((r) => r && r.name === "gattung");
+        const leib = S.leibAusSaat(p.gattung || (gz && gz.wert), akt.saat, this.state.seasonPhase);
+        if (leib) {
+            const LK = AnazhRealm._lebenKern();
+            akt.alterJahre = leib.alterJahre;
+            akt.masseKg = LK.masseZurZeit(leib.mInf, (leib.alterJahre * LK.gesetz().refS) / LK.zeitJagd().jahreRef);
+        }
+        if (typeof B.haarDichteWaerme === "function") akt.haarDichte = B.haarDichteWaerme(akt.tAktC);
+        const kr = this._schwarmKrone(x, z, { x: Infinity, z: Infinity }, 12, 0);
+        akt.kroneM = kr && Math.hypot(kr.x - x, kr.z - z) < kr.r ? Math.max(0, kr.y - g.position.y) : 0;
+        akt.kornMm = globalThis.__gelaendeCore.korn(this._gelaende(), x, z, {});
+        return akt;
     }
     // DIE PARAMETER DES BAUS: das Alter (`_entwurfAlterP`), dann je Faden der Wert des Felds am Ort (samen-core `entfalte`) — der Nerv
     // `fadenBruch` wacht über den Wert, den der Bau ohnehin setzt (ein Feld ohne Zahl, ein Wert, der nicht der Faden seines Felds ist)
