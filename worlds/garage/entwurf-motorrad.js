@@ -3,9 +3,12 @@
 // bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).
 import * as __THREE from "three/webgpu";
 export const KERN = {"entwurf":"motorrad","datei":"vehicle-core.js","ns":"MOTORRAD","namen":["Spring","deriveM","deriveLanes","evalLehren","P","PRESETS","CULTURES","PARAMS","build"]};
-// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
+// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
-export const WAHL = {"neben":[{"wer":"fill","anteil":0.308,"richtung":[-0.713,0.4,-0.576],"farbe":"#4f8fa6"},{"wer":"rim","anteil":0.231,"richtung":[-0.345,0.315,0.884],"farbe":"#6fd0e8"}],"nebel":{"dichte":0.024,"beta":0.003,"farbe":"#070b10","abstand":5.2},"auge":{"kurve":"ACESFilmic","ev":0.057},"umgebung":{"staerke":3}};
+// A126 der Grund aus der Stütze: der Stoff der Seite (#0a0f15, Metall 0,4) lebt von ihrer Umgebung und fällt unter dem Himmel der Welt
+// schwarz — die Farbe ist das BILD des Grunds im Foto (referenz-bogen `Grund oben`, Foto L*a*b* 53/−3/−7 → sRGB #72818a), matt;
+// die Bühne rechnet seine Albedo durch das Auge der Seite (auge.anzeige)
+export const WAHL = {"neben":[{"wer":"fill","anteil":0.308,"richtung":[-0.713,0.4,-0.576],"farbe":"#4f8fa6"},{"wer":"rim","anteil":0.231,"richtung":[-0.345,0.315,0.884],"farbe":"#6fd0e8"}],"grund":{"farbe":"#72818a","rauheit":1,"metall":0,"umgebung":1,"raster":1,"weite":60,"fuge":0.5},"hinter":"#070b10","nebel":{"dichte":0.024,"beta":0.003,"farbe":"#070b10","abstand":5.2},"auge":{"kurve":"ACESFilmic","ev":0.057,"karte":2.67,"anzeige":0.557},"umgebung":{"staerke":3}};
 // DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen
 // mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)
 export async function bauer(wirt) {

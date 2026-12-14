@@ -1865,6 +1865,7 @@
                     a.seite = seite;
                     if (seite) seite.visible = false;
                     a.buehne.szene.add(f.gruppe);
+                    if (a.buehne.stelle) a.buehne.stelle(w);
                     a.buehne.wahl(m.WAHL || null);
                     wurzel.__g = w;
                     if (a.buehne.wecke) a.buehne.wecke();
@@ -3516,6 +3517,14 @@
             const stelle = grundRoh && A ? grundDerStelle(grundRoh, A) : null;
             rasterAn.value = grundWahl === "matrix" ? 1 : 0;
             krumeAn.value = grundWahl === "real" ? 1 : 0;
+            // A126 DIE WAHL TRÄGT DEN GRUND DER SEITE (`entwurfWahl` grund): ohne Wort und unter der Matrix steht das Werk auf dem Stoff
+            // seiner Seite (Albedo, Rauheit, Metall, Umgebung, Raster) — ein Wort real|pflaster|fliese des Spielers schlägt sie
+            const wg = B.wahlIst && B.wahlIst.grund;
+            if (wg && (!grundWahl || grundWahl === "matrix")) {
+                // die Fuge der Seite deckt mit der Deckung ihres Rasters (GridHelper `opacity`), ohne Zahl ganz
+                rasterAn.value = wg.raster ? (wg.fuge > 0 ? wg.fuge : 1) : grundWahl === "matrix" ? 1 : 0;
+                return B.augeAlbedo(new T.Color(wg.farbe).toArray());
+            }
             if (!grundWahl) return stelle;
             if (grundWahl === "real" && stelle && !Object.keys(grundRegler).length) return stelle;
             return grundDerWahl(grundWahl, A, grundRegler).farbe;
@@ -4186,6 +4195,7 @@
                 l.dispose();
             }
             B.wahlIst = w || null;
+            ferneAn = null;
             for (const n of (w && w.neben) || []) {
                 const l = new T.DirectionalLight(n.farbe, 0);
                 l.name = "wahl " + n.wer;
@@ -4195,9 +4205,40 @@
                 wahlLichter.push(l);
             }
             luftLegen();
+            if (B.welt) B.grundSetzen();
+            else B.steht.then(() => B.grundSetzen());
             return B.wahlIst;
         };
+        // DAS AUGE DER SEITE (A126, `entwurfWahl` auge.anzeige): die Blende der Bühne steht so, dass die 18-%-Karte unter der Kurve der
+        // Welt das Bild trägt, das sie auf der Seite trug (ISO 2720: die Karte eicht das Auge) — `kartenWeg(D)` ist die Kurve der Welt
+        // rückwärts (welt-licht `tonKurveZurueck`), das k·L, das die Anzeige D gibt; der Faktor über dem Gesetz ist kartenWeg(D) ÷
+        // zielKarte, gesetzt beim EINEN Schreiber der Bühne (welt-licht `augeSetzen`)
+        const kartenWeg = (D) => wurzel.__weltLicht.tonKurveZurueck(D);
+        B.augeMal = () => (B.wahlIst && B.wahlIst.auge && B.wahlIst.auge.anzeige > 0 ? kartenWeg(B.wahlIst.auge.anzeige) / wurzel.__weltLicht.BELICHTUNG.zielKarte : null); // prettier-ignore
+        // der Grund der Wahl ist das BILD seines Fotos: seine Albedo je Kanal durch dasselbe Auge, 0,18 · kartenWeg(Bild) ÷ kartenWeg(Karte)
+        B.augeAlbedo = (rgb) => (B.augeMal() ? rgb.map((c) => (0.18 * kartenWeg(c)) / kartenWeg(B.wahlIst.auge.anzeige)) : rgb);
+        // DIE FERNE DER SEITE (`entwurfWahl` hinter): ihr Grund hinter der Platte als Bild (linear), getragen von der Kuppel der Bühne
+        // (welt-licht `ferneSetzen`) — je Bühne einmal, nach einem Tausch von welt-licht erneut
+        let augeGemeldet = false,
+            ferneAn = null;
         const wahlTakt = () => {
+            const mal = B.augeMal() || 1,
+                W = B.welt;
+            if (W && W.augeSetzen && W.augeMal !== mal) W.augeSetzen(mal);
+            if (W && W.ferneSetzen && ferneAn !== W) {
+                const h = B.wahlIst && B.wahlIst.hinter;
+                W.ferneSetzen(h ? new T.Color(h).toArray() : null);
+                ferneAn = W;
+            }
+            // DER NERV DES AUGES: die Bühne trägt den Faktor der Wahl, und der Renderer die Belichtung ihres EINEN Schreibers
+            // (Schwelle 1 %, die Stufe der 8-bit-Anzeige) — still, bis ein zweiter Schreiber die Blende verstellt
+            if (W && W.augeSetzen && !augeGemeldet && W.belichtung > 0) {
+                const k = B.renderer.toneMappingExposure;
+                if ((W.augeMal !== mal || Math.abs(k / W.belichtung - 1) > 0.01) && B.wirt && typeof B.wirt._bruchMelden === "function") {
+                    augeGemeldet = true;
+                    B.wirt._bruchMelden(`WAHL DES AUGES: Belichtung ${k} statt ${W.belichtung} (Faktor ${W.augeMal} statt ${mal.toFixed(3)}, auge.anzeige ${B.wahlIst && B.wahlIst.auge ? B.wahlIst.auge.anzeige : "-"}, Schwelle 1 %) — Täter: ein Schreiber neben welt-licht augeSetzen`); // prettier-ignore
+                }
+            }
             for (const l of wahlLichter) {
                 const a = l.userData.wahl.anteil;
                 l.intensity = sonne.intensity * a;
@@ -4531,13 +4572,15 @@
         // auf dem Boden (das Haus mit dem Keller im Gelände, der Baum mit den Wurzeln — die Welt setzt es so), ein Werk, das um
         // seinen Ursprung liegt (die Klinge: mehr als ein Drittel unter ihm), auf seinem Fuß; der Leib steht auf seiner Sohle.
         // → { mitte, rad, null }
-        let grund = null;
+        let grund = null,
+            grundWeite = 1;
         B.stelle = (g) => {
             g.updateMatrixWorld(true);
             const bb = new T.Box3().setFromObject(g);
             const [c, hoch] = [bb.getCenter(new T.Vector3()), bb.max.y - bb.min.y];
             const rad = bb.getSize(new T.Vector3()).length() / 2;
-            const werk = g.userData.werk || {};
+            // das Werk einer Entwurf-Seite trägt `userData.werk === true` (sein Zeichen, A133), kein Blatt
+            const werk = g.userData.werk && typeof g.userData.werk === "object" ? g.userData.werk : {};
             const y0 = g.getWorldPosition(new T.Vector3()).y;
             werk.null = werk.leib || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
             if (!grund) {
@@ -4588,7 +4631,8 @@
             // der Grund reicht bis an den Rand der Sicht (die Weite der Kamera `S.rahmen`: 80 · rad + 400 m), dort trägt ihn die Luft
             // der Welt in die Farbe des Horizonts — bis hier endete er bei 30 · rad, darüber lag nachts und in der Dämmerung ein
             // dunkles Band zwischen Grund und Himmel (studio11-nacht-r3, studio12-r3t)
-            grund.scale.setScalar(2 * (80 * rad + 400));
+            grundWeite = 2 * (80 * rad + 400);
+            grundStoff();
             Object.assign(sonne.shadow.camera, { left: -2.2 * rad, right: 2.2 * rad, top: 2.2 * rad, bottom: -2.2 * rad, near: 1, far: 160 + 4 * rad });
             sonne.shadow.camera.updateProjectionMatrix();
             o.sonnenWeite = 80 + 2 * rad;
@@ -4597,6 +4641,14 @@
             return { mitte: c, rad, null: werk.null };
         };
         B.grund = () => grund;
+        // der Stoff des Grunds: matt (Rauheit 1, Metall 0) oder der Stoff der Seite, solange ihre Wahl ihn trägt (`grundFarbe`)
+        const grundStoff = () => {
+            if (!grund) return;
+            const wg = B.wahlIst && B.wahlIst.grund && (!grundWahl || grundWahl === "matrix") ? B.wahlIst.grund : null;
+            Object.assign(grund.material, { roughness: wg ? wg.rauheit : 1, metalness: wg ? wg.metall : 0, envMapIntensity: wg ? wg.umgebung : 1 }); // prettier-ignore
+            // die Platte der Seite endet, wo ihre Weite endet (PlaneGeometry), dahinter steht ihre Ferne (`hinter`)
+            grund.scale.setScalar(wg && wg.weite > 0 ? wg.weite : grundWeite);
+        };
         // DER GRUND ALS WAHL (A123, `grundDerWahl`): das Wort der Seite `?grund=real|pflaster|fliese|matrix` (oder `o.grund` der
         // Erklärung) und die Regler `?waerme= ?regen= ?feuchte= ?bewuchs=`; ohne Wahl trägt die Bühne den Grund der Stelle des Werks
         // der Welt, sonst den Boden der Atmosphäre. Umstellen ist EIN Wert für Netz und Rückstrahl — kein Neu-Laden.
@@ -4606,6 +4658,7 @@
             for (const k in regler || {}) if (GRUND_REGLER.includes(k)) grundRegler[k] = +regler[k];
             B.welt.bodenSetzen(grundFarbe());
             if (grund) grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
+            grundStoff();
             const bruch = grundWahl ? grundHaelt(grundWahl, B.welt.boden, grund ? grund.material.color.toArray() : null) : null;
             if (bruch && B.wirt && typeof B.wirt._bruchMelden === "function") B.wirt._bruchMelden(bruch);
             if (B.leisteNeu) B.leisteNeu();
