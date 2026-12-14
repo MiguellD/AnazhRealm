@@ -149,6 +149,25 @@ function landeSelbsttest() {
             if (!nzOhne.fehlt.length) f.push("A134 Kopf ohne Bild OHNE Zahl im Betreff landet ohne Beleg");
             if (!nzMut.fehlt.length) f.push("Mutante „Bild immer geschuldet“ nimmt den Kopf ohne Bild trotzdem — der Fall misst nichts");
             if (!nzZeich.fehlt.length) f.push("A134 eine Änderung, die zeichnet, landet mit Zahl allein ohne Bild");
+            // (platz8 A134, E-27a/c) DIE ABNAHME DURCH DEN NERV: Nerv im Soll, mit Mutante im Kopf → kein Bild hält, STUFE an Bild-Formen
+            // wird GRÜN; Nerv ohne Mutante · Zahl nur im Betreff · Mutante „Bild hält trotz Nerv“ → die Wand steht wie bis hier
+            const NA = WERKBANK_NAMEN.nervAbnahme;
+            const NH = WERKBANK_NAMEN.nervHebt;
+            const nervZ = "netz x: Gleichstand 3 -> 0\n\nNERV huelleHaelt: 0 (Soll ≤ 1) · Mutante „Hülle bricht“ · stamm/netz-p2p.js";
+            const kernT = { "stamm/netz-p2p.js": "function huelleHaelt(){} // Mutante „Hülle bricht“" };
+            const nervJa = NA(nervZ, (d) => kernT[d], ["stamm/netz-p2p.js"]);
+            const nervOhneMut = NA(nervZ, () => "function huelleHaelt(){}", ["stamm/netz-p2p.js"]);
+            const nervNurBetreff = NA(nervZ, () => "", []);
+            const ZE = [{ ...NZ[0], zeichnet: true }];
+            const lfN = (nerv, mut = null) => landungFehlt(ZE, buch, nervZ, J, mut, null, nerv);
+            const uS = { urteil: "STUFE", ganz: true, fehlt: [], ohneSoll: [], offenW: [], zuOffen: ["Welt-Paar: ohne Bild der Griffe"], offen: ["ZU fehlt: Welt-Paar"], zeile: "URTEIL A1: STUFE · ZU OFFEN (bucht nicht): Welt-Paar: ohne Bild der Griffe" }; // prettier-ignore
+            const ja = lfN(nervJa);
+            const gehoben = NH(uS, nervJa);
+            if (!(nervJa && nervJa.ok && !ja.fehlt.length && ja.nervBeleg.length === 1 && gehoben.urteil === "GRÜN" && /ABNAHME DURCH NERV huelleHaelt 0/.test(gehoben.zeile) && !gehoben.offen.length)) f.push(`E-27a Nerv im Soll, kein Bild: landet nicht (${JSON.stringify({ nervJa, fehlt: ja.fehlt, u: gehoben.urteil })})`); // prettier-ignore
+            if (!(nervOhneMut && !nervOhneMut.ok && lfN(nervOhneMut).fehlt.length && NH(uS, nervOhneMut).urteil === "STUFE")) f.push("E-27c Nerv ohne Mutante hält nicht"); // prettier-ignore
+            if (!(nervNurBetreff && !nervNurBetreff.ok && NA("netz x: Gleichstand 3 -> 0", () => "", []) === null && lfN(nervNurBetreff).fehlt.length)) f.push("E-27a Zahl nur im Betreff hält nicht"); // prettier-ignore
+            if (!(lfN(nervJa, "Bild hält trotz Nerv").fehlt.length && NH(uS, nervJa, "Bild hält trotz Nerv").urteil === "STUFE")) f.push("Mutante „Bild hält trotz Nerv“ nimmt den Nerv trotzdem — der Fall misst nichts"); // prettier-ignore
+            if (NH({ ...uS, ohneSoll: ["Gleichstand"] }, nervJa).urteil !== "STUFE") f.push("E-27a der Nerv hebt eine Zeile, deren Soll ungemessen blieb"); // prettier-ignore
         }
         // (platz5 A102) NUR DAS STUDIO LIEST den Entwurf und worlds/ ohne Leser: (a) lebender Studio-Zug mit dem Blob → die Wand leer;
         // (b) ohne Zug → `studio <name> sieh`, nie `blick`; mit Leser in stamm/ ist worlds/ wieder Welt; Mutante „Entwurf braucht Tür-Bild“

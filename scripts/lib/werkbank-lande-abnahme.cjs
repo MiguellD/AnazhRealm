@@ -654,7 +654,36 @@ function aenderungZeichnet(diff, mutante = null) {
     return !z.length || z.some((l) => BILD_KETTE.test(l.slice(1)));
 }
 const KOPF_ZAHL = /\d\s*(?:->|→)\s*\d/;
-function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null) {
+// (platz8 A134, E-27a/c Koordinator 15.12.: „eine Landung, deren Zeile ein Soll als ZAHL trägt, bucht ihr Urteil aus dem Nerv-Wert gegen das
+// Soll … ein fehlendes Vorher-Bild, Welt-Paar oder Abnahme-Bild hält sie NIE“) DIE ABNAHME IST DER NERV: der Kopf trägt in Betreff oder
+// Rumpf EINE Zeile `NERV <name>: <wert> (Soll <soll>) · Mutante „<m>“ · <datei>` → { name, wert, soll, mutante, datei, ok, grund } oder null.
+// ok nur, wenn (1) der Nerv in <datei> am Kopf steht (die Zahl kommt aus dem Kern, nie aus dem Betreff allein), (2) die Mutante in <datei>
+// oder einer Datei des Kopfs steht (ein Nerv ohne Mutante ist kein Beleg, DeMillo/Lipton/Sayward 1978: ein Test zählt erst, wenn er eine
+// Mutante tötet) und (3) der Wert im Soll steht. Band: Beyer et al. 2016 (Google SRE, Kap. 6) — gemessen wird das Symptom gegen sein
+// Soll (SLO); das Bild bleibt Beleg der Meister-Welt nach der Landung. Soll `abnahme.vonBildGehalten` 0 (E-27a)
+const NERV_ZEILE = /^NERV ([\w$.#-]+):? (\S+(?: %)?) \(Soll ([^)]+)\) · Mutante [„"]([^“”"]+)[“”"] · (\S+)\s*$/m;
+function nervAbnahme(kopfText, lesen, dateien = []) {
+    const m = NERV_ZEILE.exec(String(kopfText || ""));
+    if (!m) return null;
+    const [, name, wert, soll, mutante, datei] = m;
+    const n = { name, wert, soll, mutante, datei };
+    const text = (d) => { try { return String(lesen(d) || ""); } catch { return ""; } }; // prettier-ignore
+    if (!text(datei).includes(name)) return { ...n, ok: false, grund: `der Nerv ${name} steht nicht in ${datei} am Kopf — die Zahl kommt aus dem Kern, nie aus dem Betreff allein` }; // prettier-ignore
+    if (![datei, ...dateien].some((d) => text(d).includes(mutante))) return { ...n, ok: false, grund: `die Mutante „${mutante}“ steht in keiner Datei des Kopfs — ein Nerv ohne Mutante, die ihn rot macht, ist kein Beleg (E-27c)` }; // prettier-ignore
+    const im = require("./schritt.cjs").sollErfuellt(soll, wert);
+    return im === true ? { ...n, ok: true, grund: "" } : { ...n, ok: false, grund: `der Nerv ${name} steht mit ${wert} ${im === false ? "außer" : "ohne lesbares"} Soll ${soll}` }; // prettier-ignore
+}
+// (rein, platz8 A134 E-27a) DAS URTEIL AUS DEM NERV: eine STUFE, die nur an Formen des Bilds hielt (ZU OFFEN: Vorher-Bild, Welt-Paar,
+// Abnahme-Bild · MOTIV ohne Bild der Welt) und deren Zahlen alle im Soll stehen, wird GRÜN, wenn der Nerv des Kopfs belegt (`nervAbnahme`);
+// jede andere Lücke (Soll der Zeile ungemessen, Hold, Lücke, Rot zuerst) bleibt. Mutante „Bild hält trotz Nerv“: der Stand bis hier
+function nervHebt(u, nerv, mutante = null) {
+    if (!u || !nerv || !nerv.ok || u.urteil !== "STUFE" || mutante === "Bild hält trotz Nerv") return u;
+    if (!u.ganz || (u.fehlt || []).length || (u.ohneSoll || []).length || (u.offenW || []).length || / · ROT ZUERST: /.test(String(u.zeile))) return u; // prettier-ignore
+    if (!(u.zuOffen || []).length && !u.motiv) return u;
+    const zeile = `${String(u.zeile || "").replace(/^(URTEIL \S+: )STUFE/, "$1GRÜN").replace(" · ZU OFFEN (bucht nicht): ", " · BILD ALS BELEG (hält nie, E-27a): ").replace(" · MOTIV ohne Bild der Welt (GRÜN schließt nur, was das Bild zeigt): ", " · MOTIV als Beleg: ")} · ABNAHME DURCH NERV ${nerv.name} ${nerv.wert} (Soll ${nerv.soll}, Mutante „${nerv.mutante}“, ${nerv.datei})`; // prettier-ignore
+    return { ...u, urteil: "GRÜN", zuOffen: [], motiv: undefined, bildBeleg: [...(u.zuOffen || []), ...(u.motiv ? [u.motiv] : [])], offen: (u.offen || []).filter((x) => !/^(ZU fehlt|Motiv): /.test(x)), zeile }; // prettier-ignore
+}
+function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null, nerv = null) {
     const kopf = String(kopfText || "").split("\n").find((z) => z.trim()) || "";
     const rotKopf = landeRotZuerst(kopfText);
     const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(kopf) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
@@ -663,8 +692,10 @@ function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null)
     // die Bücher ohne Zeichen der Bild-Kette: nur mit der Zahl im Betreff, nie ein kalter Weg oder ein Übergang (die Welt lädt dort neu)
     const ohneBild = KOPF_ZAHL.test(kopf) && mutante !== "Bild immer geschuldet" ? je.filter((x) => STUDIO_PFLICHT.test(x.d) && x.zeichnet === false && x.art !== "kalt" && !x.uebergang) : []; // prettier-ignore
     const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !nurStudio.includes(x) && !ohneBild.includes(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
-    const fehlt = landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null, nur: nurStudio });
-    return { fehlt, jeWelt, nurStudio, ohneBild, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
+    // (platz8 A134, E-27a) belegt der Nerv des Kopfs (`nervAbnahme`), hält kein fehlendes Bild: die Wand des Bilds ist die Wand des Nervs
+    const nervBelegt = !!(nerv && nerv.ok) && mutante !== "Bild hält trotz Nerv";
+    const fehlt = nervBelegt ? [] : landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null, nur: nurStudio });
+    return { fehlt, nervBeleg: nervBelegt ? jeWelt : [], jeWelt, nurStudio, ohneBild, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
 }
 // (rein) die EINE Zeile vorn an der Antwort: "" ohne Lücke, sonst „zur Landung fehlt (n): <was — Griff> | …“ (gekappt, je Lücke ganz)
 function landungFehltZeile(r, max = 600) {
@@ -768,5 +799,5 @@ function probeRestNachAnkunft(texte, ankunft, M, mutante) {
     return Object.fromEntries([...rest, ...(kern && texte["cores.manifest.json"] !== undefined ? ["cores.manifest.json"] : [])].map((d) => [d, texte[d]])); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

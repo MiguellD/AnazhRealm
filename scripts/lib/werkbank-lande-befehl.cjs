@@ -149,6 +149,9 @@ async function landeBefehl() {
     // trug den Betreff leer ins Urteil und hielt an „dein Betreff nennt keine Zahl“, obwohl der Kopf „214 -> 173 ms“ nennt — es liest den
     // jüngsten eigenen Kopf über origin/welt, der die SCHLANGE nennt
     const betreffU = betreff || (() => { const b = g("merge-base", "HEAD", "origin/welt").stdout.trim(); const s = b ? g("log", "--format=%s", `${b}..HEAD`).stdout.split("\n").map((x) => x.trim()).filter(Boolean) : []; return s.find((x) => /SCHLANGE/.test(x)) || s[0] || ""; })(); // prettier-ignore
+    // (platz8 A134, E-27a) DER NERV DES KOPFS (`nervAbnahme`): aus -m, -F und dem eigenen Kopf über der Linie, die Texte am Index — er hebt
+    // das Urteil und öffnet die Wand des Bilds
+    const nervK = (() => { const text = `${betreffU}\n${textF}\n${index ? "" : g("log", "--format=%B", "origin/welt..HEAD").stdout}`; const dat = g("diff", "--cached", "--name-only", "origin/welt").stdout.split("\n").filter(Boolean); return WERKBANK_NAMEN.nervAbnahme(text, (d) => g("show", `:${d}`).stdout, dat); })(); // prettier-ignore
     // (platz8, A134) DER BETREFF UND DAS HEIM NENNEN DIESELBE ZEILE (`betreffHeimFremd`): sonst urteilt der Lauf mit dem Soll einer fremden
     // Zeile und schriebe sein VERWORFEN in ihr Erbe — `lande` endet hier, vor dem Urteil und vor jedem Wort
     if (/\d$/.test(String(autor)) && betreffU) {
@@ -158,7 +161,7 @@ async function landeBefehl() {
         if (fremdH) rot(fremdH);
     }
     if (/\d$/.test(String(autor))) {
-        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreffU || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""); // prettier-ignore
+        const u = WERKBANK_NAMEN.nervHebt(await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreffU || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""), nervK); // prettier-ignore
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
             const W = require("./wort.cjs");
@@ -376,7 +379,11 @@ async function landeBefehl() {
         const fremdBeleg = buchA.filter((z) => z.autor !== autor);
         if (fremdBeleg.length) console.log(`LANDE · Belege fremder Hand für die Blobs dieses Kopfs: ${[...new Set(fremdBeleg.map((z) => `${z.autor} ${z.art}${z.tuer ? ` :${z.tuer}` : ""}`))].slice(0, 6).join(" · ")}`); // prettier-ignore
         const buecherW = je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null;
-        let W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW);
+        let W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW, nervK);
+        if (W.nervBeleg.length) {
+            abnahmeBuchen({ art: "nerv", nerv: nervK.name, wert: nervK.wert, soll: nervK.soll, mutante: nervK.mutante, datei: nervK.datei, dateien: W.nervBeleg.map((x) => x.d), blobs: W.nervBeleg.map((x) => x.blob) }); // prettier-ignore
+            console.log(`LANDE · ABNAHME DURCH NERV ${nervK.name} ${nervK.wert} (Soll ${nervK.soll}, Mutante „${nervK.mutante}“) — ${W.nervBeleg.length} Buch/Bücher der Welt ohne Tausch und Bild, das Bild sieht die Meister-Welt nach der Landung (E-27a)`); // prettier-ignore
+        } else if (nervK && !nervK.ok) console.log(`LANDE · NERV ohne Beleg: ${nervK.grund}`);
         // DER BELEG GILT DEM WERK (platz5 A134, `selbstBeleg`): hält die Wand und trug ein lebendes Bild dieses Kopfs das Werk, fährt
         // `lande` die Probe der heißen Dateien selbst — EIN Zug von der Linie an seiner Pose, derselbe Griff `probe` — und liest das Buch neu
         const sb = W.fehlt.length ? selbstBeleg(je, buchA) : null;
@@ -387,7 +394,7 @@ async function landeBefehl() {
             const zeilen = `${pr.stdout || ""}\n${pr.stderr || ""}`.split("\n").filter((z) => /^(PROBE|\s+(ABNAHME-BUCH|ROT|ANKUNFT|Bildzeit))|❌|ABSAGE/.test(z)); // prettier-ignore
             console.log(`LANDE · DER BELEG GILT DEM WERK: das Bild ${path.basename(String(sb.von.abnahme))} (${sb.von.autor} ${sb.von.art} :${sb.tuer}, vor ${Math.round((Date.now() - sb.von.um) / 60000)} min) trug dein Werk — \`lande\` fährt die Probe ${sb.dateien.length} heißer Datei(en) als EINEN Zug von der Linie an seiner Pose (${sb.pose.join(" ")}): ${pr.status === 0 ? "GRÜN" : `ROT (Ausgang ${pr.status}${pr.error ? `, ${pr.error.message}` : ""})`}${zeilen.length ? `\n  ${zeilen.slice(0, 6).map((z) => z.trim().slice(0, 300)).join("\n  ")}` : ""}`); // prettier-ignore
             buchA = abnahmeBuchLesen(autor, Date.now(), null, je);
-            W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW);
+            W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW, nervK);
         }
         const { ohneStudio, ohneWelt, jeWelt } = W;
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {
@@ -612,7 +619,8 @@ function landungFehltJetzt(autor, jetzt = Date.now()) {
     } catch {}
     const kopfText = kopf === L ? "" : git(["log", "-1", "--format=%B", kopf]);
     const { je } = landeJe(L, baum);
-    const r = landungFehlt(je, abnahmeBuchLesen(autor), kopfText, jetzt, null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null); // prettier-ignore
+    const nerv = WERKBANK_NAMEN.nervAbnahme(kopfText, (d) => git(["show", `${baum}:${d}`]), je.map((x) => x.d)); // (platz8 A134, E-27a) der Fuß rechnet dieselbe Wand
+    const r = landungFehlt(je, abnahmeBuchLesen(autor), kopfText, jetzt, null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null, nerv); // prettier-ignore
     const zeile = je.length ? landungFehltZeile(r) || `zur Landung fehlt kein Beleg (${je.length} Datei(en): ${r.jeWelt.length} der Welt belegt, ${r.skript.length + r.ohneSeite.length} ohne Seite)` : ""; // prettier-ignore
     fs.writeFileSync(ged, JSON.stringify({ schluessel, zeile }));
     return zeile;
