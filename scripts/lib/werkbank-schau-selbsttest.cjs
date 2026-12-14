@@ -373,7 +373,29 @@ const buchNamen = () => {
 // hergab (`abschied` { vorMb, nachMb, ms }, `tauschAbschied`), der Stand danach, die Spitze und die Isolate, die sie trugen (`hub`: je
 // Isolat sein höchster Stand über seiner ersten Lesung, ab SPEICHER_HUB_MB, die größten zuerst), der Stand nach dem ersten Takt
 const SPEICHER_HUB_MB = 20;
-const speicherFalte = (L, abschied = null) => {
+// HEAP JE TAUSCH (A63, platz3; Koordinator 14.12.: OMEN 1 028 → 2 477 MB, FPS 35 → 13 in 13 min — die stehende Welt gab nicht frei,
+// was ein Tausch ersetzte): gemessen 14.12. an :4851, gelaende-core hin und zurück — vor dem Griff gesammelt 965, Spitze 1 815 MB
+// (seite +98, voxel +91, fern-3 +81), vor dem nächsten Griff gesammelt 794 MB: kein Halter hält das alte Buch, der Hub ist Müll, der
+// bis zum NÄCHSTEN Tausch stand. Chromium 2015 (blog „smarter garbage collection“): V8 gibt im Leerlauf erst nach Minuten her (Gmail
+// 2,5 min → bis −45 %), ein Faden, der nach `kern-neu` ruht, nie. Die Naht, an der das Alte geht, ist das Ende DESSELBEN Tauschs: dort
+// sammelt die Tür (`gesammelt`), und was bleibt, ist der Heap je Tausch — robust gegen die Welt, die daneben lebt: der Median der
+// Fäden (jeder lud dasselbe Buch) × ihre Zahl; ein Buch, dessen alte Fassung ein Gedächtnis hält, hebt JEDEN Faden. Soll ≤ 5 MB.
+const SPEICHER_JE_TAUSCH_MB = 5;
+const heapJeTausch = (vor, nach) => {
+    const v = new Map(((vor && vor.isolate) || []).filter((x) => Number.isFinite(x.mb)).map((x) => [x.name, x.mb]));
+    const d = ((nach && nach.isolate) || []).filter((x) => x.name !== "seite" && Number.isFinite(x.mb) && v.has(x.name)).map((x) => x.mb - v.get(x.name)); // prettier-ignore
+    if (!d.length) return null;
+    d.sort((a, b) => a - b);
+    const m = d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2;
+    return Math.round(m * d.length * 10) / 10;
+};
+// DER NERV DES TAUSCHS, DER NICHT HERGIBT (rein): still, solange der Heap je Tausch im Soll steht; reißt er, nennt er Wert, Schwelle,
+// Quelle und den Akt als Täter → Text | null
+const heapJeTauschNerv = (F, wer) =>
+    F && Number.isFinite(F.jeTauschMb) && F.jeTauschMb > SPEICHER_JE_TAUSCH_MB
+        ? `NERV HEAP JE TAUSCH: ${wer} ließ nach dem Collector ${F.jeTauschMb} MB stehen (Median der Fäden × ${F.faeden}; gesammelt ${F.vorMb} → ${F.gesammeltMb} MB) — Schwelle ${SPEICHER_JE_TAUSCH_MB} MB (A63; Chromium 2015: ein ruhender Faden gibt nie her) — ein Gedächtnis hält die alte Fassung` // prettier-ignore
+        : null;
+const speicherFalte = (L, abschied = null, gesammelt = null) => {
     const l = (L || []).filter((x) => x && Number.isFinite(x.mb));
     if (!l.length) return null;
     const r = (x) => Math.round(x);
@@ -383,7 +405,14 @@ const speicherFalte = (L, abschied = null) => {
     const hub = [...hoch].map(([name, m]) => ({ name, mb: r(m - (erst.get(name) || 0)) })).filter((x) => x.mb >= SPEICHER_HUB_MB).sort((a, b) => b.mb - a.mb).slice(0, 4); // prettier-ignore
     const F = { vorMb: r(l[0].mb), spitzeMb: r(Math.max(...l.map((x) => x.mb))), nachMb: r(l[l.length - 1].mb), lesungen: l.length, isolate: (l[l.length - 1].isolate || []).map((x) => ({ name: x.name, mb: x.mb == null ? null : r(x.mb) })).sort((a, b) => (b.mb ?? -1) - (a.mb ?? -1)), hub }; // prettier-ignore
     if (abschied) F.abschied = abschied;
-    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB`; // prettier-ignore
+    const G = gesammelt && Number.isFinite(gesammelt.mb) ? gesammelt : null;
+    if (G) {
+        F.gesammeltMb = r(G.mb);
+        F.sammelMs = G.ms;
+        F.jeTauschMb = heapJeTausch(l[0], G);
+        F.faeden = (G.isolate || []).filter((x) => x.name !== "seite").length;
+    }
+    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB${G ? ` → gesammelt in ${G.ms} ms → ${F.gesammeltMb} MB · Heap je Tausch ${F.jeTauschMb == null ? "ungemessen" : (F.jeTauschMb > 0 ? "+" : "") + F.jeTauschMb + " MB"} (Soll ≤ ${SPEICHER_JE_TAUSCH_MB})` : ""}`; // prettier-ignore
     return F;
 };
 // DIE REISE DES SPEICHERS (rein, takt 7, Leser `/umstellen` und `/akt` speicher.orte): `vor` und `nach` die gehaltenen Lesungen
@@ -619,5 +648,5 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     return { reihe, pflicht: mutante === "buch vor kern" ? vorn.length + buecher.length + kerne.length : vorn.length + kerne.length, kerne, buecher, kalt };
 }
 
-Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, SPEICHER_JE_TAUSCH_MB, heapJeTausch, heapJeTauschNerv, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN); } }; // prettier-ignore

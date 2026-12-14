@@ -23,7 +23,7 @@
     // Der Schlüssel der Hydro-Kachel an (x, z): Regionen der Kante `regionSize` um den Ursprung. Leser: die Hydro-
     // Auflösung des Wirts (`_hydroFor`, Worker `hydroFor`).
     function kachelSchluessel(L, x, z) {
-        const size = L.regionSize;
+        const size = L.regionSize + 0;
         if (!(size > 0)) throw new Error("gelaende-core: die Lage trägt keine regionSize");
         const half = size / 2;
         return Math.floor((x + half) / size) + "," + Math.floor((z + half) / size);
