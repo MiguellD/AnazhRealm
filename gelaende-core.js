@@ -6614,6 +6614,10 @@
     const _knickS0 = Math.sqrt(0.25 + KNICK.r * KNICK.r);
     // die steilste Neigung des Zugs je Zyklus (r → 0: die Dreieckswelle, 4)
     const KNICK_STEIL = 1 / (_knickS0 * (_knickS0 - KNICK.r));
+    // DIE SEHNE DER FALTE (C14): Biot 1961 / Currie 1962 nennen λ = 27 t als BOGEN der Bank beim Knicken; die Chevron-Falte behält
+    // die Bank-Länge (Ramsay 1967: Verkürzung e = 1 − cos θ), ihre Sehne ist λ·cos θ — bei Schenkeln von 60° die halbe (Turbidit
+    // 9,5 → 4,7 m, die feinen Chevrons des Entwurfs). f = Schenkel / FALTUNG.grad. → k (rad/m), 0 ohne Falte
+    const faltungK = (lambdaBogen, f) => (f > 0 ? TAU / (lambdaBogen * Math.cos((f * FALTUNG.grad * Math.PI) / 180)) : 0);
     function knickZugO(o, u) {
         const z = o.mul(2, u),
             n = o.floor(z),
@@ -6639,8 +6643,8 @@
         const t = G.t || FALTUNG_T,
             lj = G.lj || FALTUNG.lambdaJeDicke,
             band = FALTUNG.band.map((b) => (b * lj) / FALTUNG.lambdaJeDicke),
-            lt = TAU / G.k / t,
-            steil = (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI;
+            steil = (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI,
+            lt = TAU / G.k / t / Math.cos((steil * Math.PI) / 180); // λ/t auf dem BOGEN der Bank (`faltungK`)
         if (!(lt >= band[0] && lt <= band[1]))
             return `λ/t ${lt.toFixed(1)} außerhalb ${band[0].toFixed(1)}–${band[1].toFixed(1)} (Biot 1961, Currie 1962: ${lj.toFixed(1)})`;
         if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
@@ -6649,7 +6653,7 @@
     // DER SELBSTTEST DES NERVS: die alte Falte (λ 400 m) feuert, ein Schenkel von 80° feuert, das Gesetz bleibt still. → [] oder die Verstöße
     function faltungHaeltSelbsttest() {
         const v = [],
-            k = TAU / FALTUNG.lambda,
+            k = faltungK(FALTUNG.lambda, 1),
             a = (grad) => (Math.tan((grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL);
         if (!faltungHaelt({ k: TAU / 400, amp: 0 })) v.push("λ 400 m feuert nicht");
         if (!faltungHaelt({ k: TAU / 53.46, amp: 0 })) v.push("λ 53,5 m an der Heimat-Bank feuert nicht");
@@ -6692,12 +6696,13 @@
     // Die Geologie der gefalteten Lage aus dem Feld `faltung` 0..1, der Fallrichtung und dem Lager — reine Funktion, EINE Quelle
     // für die Welt (felsGeologie) und die Felswand des Studios (C14; Currie, Patnode & Trump 1962: λ ≈ 27 t, Schenkel ≤ 60°).
     function felsGeoFalte(faltung, fall, lager) {
-        const k = TAU / FALTUNG.lambda;
+        const f = Math.max(0, Math.min(1, faltung)),
+            k = faltungK(FALTUNG.lambda, f);
         return Object.freeze({
             te: FELS_TE,
             cs: Math.cos(fall),
             sn: Math.sin(fall),
-            amp: (Math.tan((Math.max(0, Math.min(1, faltung)) * FALTUNG.grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL),
+            amp: (Math.tan((f * FALTUNG.grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL),
             k,
             bf: FELS_FOLGE_FALTE,
             sand: FELS_SAND_FALTE,
@@ -6718,10 +6723,10 @@
         if (!r || gi < 1) throw new Error(`felsGeoGestein: Gestein ${gestein} ist keine Zeile der Tafel (1..${FELSWAND.GESTEIN.length}, K10)`); // prettier-ignore
         const bf = r.bankMedian / FELS_BANK_MEDIAN,
             t = FELS.bank * FELS.paketDicke[1] * bf,
-            lj = TAU * Math.cbrt(r.viskositaet / 6),
-            k = TAU / (lj * t);
+            lj = TAU * Math.cbrt(r.viskositaet / 6);
         const theta = r.verkuerzung >= FELS_GESTEIN_VERFORMT ? (Math.acos(1 - r.verkuerzung) * 180) / Math.PI : 0;
         const f = Math.max(Math.max(0, Math.min(1, faltung || 0)), Math.min(1, theta / FALTUNG.grad));
+        const k = faltungK(lj * t, f);
         return Object.freeze({
             te: r.einfallen <= FELS_GESTEIN_FLACH ? Math.tan((Math.max(0, r.einfallen) * Math.PI) / 180) : FELS_TE,
             cs: Math.cos(fall),
@@ -6752,6 +6757,60 @@
         if (p.orogenAktiv) return p.orogenStaerke >= GESTEIN_ORT.kernStaerke ? Z.gneis : Z.turbidit;
         if (p.orogenStaerke > GESTEIN_ORT.orogenSpur) return p.orogenAlterMa < GESTEIN_ORT.schieferMa ? Z.schiefer : Z.gneis;
         return krusteAlterMa > GESTEIN_ORT.kratonMa ? Z.tafel : Z.kalk;
+    }
+    // DIE WÄNDE DER ZONEN (C14, planet.geologie.gebirge#1): über das Gitter des Planeten (Schritt `grad`°, Breite ±70°) je Land-Ort
+    // die Lage — Kollisionszone: aktives Orogen; alter Kraton: Kruste > `kratonMa` ohne aktives Orogen —, sein Gestein (`ortGestein`)
+    // und die Faltung des Orts (planet-core `planetOrt`, dasselbe Feld, das `felsGeologie` liest) → die Wand des Orts
+    // (`felsGeoGestein`) gilt verformt, wenn ihre Schenkel steiler stehen als die Schwelle der Verkürzung (Ramsay 1967: e 0,1 ⇒
+    // θ 25,8°). Jeder Land-Ort trägt Wände (Hang ≥ tan 20° in seinem Relief, `WAND_KOERPER`); gezählt werden Orte, das Soll ist die
+    // Zeile C14 (Kollision ≥ 80 %, Kraton ≤ 20 %). → { samen, grad, schwelleGrad, kollision: {n, verformt, pct}, kraton: {…} }
+    const WAND_ZONEN_SOLL = Object.freeze({ kollisionMin: 80, kratonMax: 20 });
+    const wandSchenkelGrad = (G) => (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI;
+    function wandZonen(samen, grad = 4) {
+        if (!samen) throw new Error("wandZonen: ohne Saat kein Planet (K10)");
+        const P = _planet(),
+            RAD = Math.PI / 180,
+            plan = P.planetPlan(samen, P.PLANET_ERDE),
+            S = P.planetScheibe(plan, 0),
+            og = ortGesetz(),
+            schwelleGrad = (Math.acos(1 - FELS_GESTEIN_VERFORMT) * 180) / Math.PI,
+            z = { kollision: { n: 0, verformt: 0 }, kraton: { n: 0, verformt: 0 }, naht: { n: 0, verformt: 0 } },
+            p = {};
+        for (let b = -70; b <= 70; b += grad)
+            for (let l = -180; l < 180; l += grad) {
+                P.planetPunkt(S, b * RAD, l * RAD, 16, p);
+                if (!(p.hoeheM > 0)) continue;
+                // die Lage in der Sprache von `ortGestein`: das aktive Orogen ist die Kollision; der alte Kraton ist die Kruste über
+                // `kratonMa` OHNE Orogen-Spur (die Zeile der Tafel) — die erloschene Naht auf ihm zählt `naht`, ohne Urteil
+                const alt = plan.schollen[8 * p.scholle + 4] > GESTEIN_ORT.kratonMa;
+                const zone = p.orogenAktiv ? z.kollision : !alt ? null : p.orogenStaerke > GESTEIN_ORT.orogenSpur ? z.naht : z.kraton;
+                if (!zone) continue;
+                const o = P.planetOrt(S, b * RAD, l * RAD, og, undefined, plan);
+                const G = felsGeoGestein(ortGestein(p, o.krusteAlterMa), o.delta.wildnis.faltung, 0, 0);
+                zone.n++;
+                if (wandSchenkelGrad(G) >= schwelleGrad) zone.verformt++;
+            }
+        for (const k in z) z[k].pct = z[k].n ? Math.round((1000 * z[k].verformt) / z[k].n) / 10 : NaN;
+        return Object.freeze({ samen, grad, schwelleGrad: Math.round(schwelleGrad * 10) / 10, ...z });
+    }
+    // DER NERV DER ZONEN: die Zahl aus `wandZonen` gegen die Zeile C14 — weniger als 80 % verformte Wände in der Kollision, mehr als
+    // 20 % im alten Kraton oder eine leere Zone reißen. → null | Text
+    function wandZonenHaelt(Z) {
+        if (!Z || !(Z.kollision.n > 0) || !(Z.kraton.n > 0)) return `wandZonen: eine Zone ohne Ort (Kollision ${Z && Z.kollision.n}, Kraton ${Z && Z.kraton.n})`; // prettier-ignore
+        if (Z.kollision.pct < WAND_ZONEN_SOLL.kollisionMin) return `wandZonen: Kollision ${Z.kollision.pct} % verformt < ${WAND_ZONEN_SOLL.kollisionMin} % (Saat ${Z.samen})`; // prettier-ignore
+        if (Z.kraton.pct > WAND_ZONEN_SOLL.kratonMax) return `wandZonen: Kraton ${Z.kraton.pct} % verformt > ${WAND_ZONEN_SOLL.kratonMax} % (Saat ${Z.samen})`; // prettier-ignore
+        return null;
+    }
+    function wandZonenHaeltSelbsttest() {
+        const v = [],
+            Z = (kn, kv, tn, tv) => ({ samen: "probe", kollision: { n: kn, verformt: kv, pct: (100 * kv) / kn }, kraton: { n: tn, verformt: tv, pct: (100 * tv) / tn } }); // prettier-ignore
+        if (wandZonenHaelt(Z(100, 92, 100, 0))) v.push("92 % / 0 % feuert");
+        if (!wandZonenHaelt(Z(100, 79, 100, 0))) v.push("Kollision 79 % feuert nicht");
+        if (!wandZonenHaelt(Z(100, 92, 100, 21))) v.push("Kraton 21 % feuert nicht");
+        if (!wandZonenHaelt(Z(100, 92, 0, 0))) v.push("der leere Kraton feuert nicht");
+        if (wandSchenkelGrad(felsGeoGestein(1, 0, 0, 0)) < 25.8) v.push("der Turbidit liegt flach");
+        if (wandSchenkelGrad(felsGeoGestein(6, 0, 0, 0)) >= 25.8) v.push("die Tafel ist verformt");
+        return v;
     }
     // Die Bank-Höhe über der Lage (y) an h1, gefaltet im Knick-Zug — die Heimat ohne Falte rechnet genau die alte Summe.
     const bankYO = (o, G, y, h1) => {
@@ -17537,6 +17596,9 @@
         felsWand: felsWandZO,
         felsWandHaelt,
         felsWandHaeltSelbsttest,
+        wandZonen,
+        wandZonenHaelt,
+        wandZonenHaeltSelbsttest,
         felsSandHaelt,
         felsSandHaeltSelbsttest,
         FELS_WAND: WAND,
