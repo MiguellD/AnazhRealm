@@ -2841,8 +2841,11 @@ function koordinatorPunkte(md) {
 // Stunden). Mutante „Entwurf ohne Foto“ (jede Zeile der Welt bekäme einen Entwurf). EIN Entwurf zur Zeit (Koordinator 11.12.: er rechnet im
 // Browser auf der Karte der Meister-Welt, sechs zugleich brachen sie ein) — der Brief nennt die nächsten DREI (start: 3, A75), der
 // Koordinator wählt den engsten Gegenstand. (rein bis auf entwurfIndexLesen)
-const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 3, foto: /2AFC|Blindpaar/i }); // prettier-ignore
+const ENTWURF = Object.freeze({ ordner: "artifacts/entwurf", index: "INDEX.txt", blatt: "artifacts/meister-0812/freier-entwurf.md", start: 3, foto: /2AFC|Blindpaar/i, spiel: /Vergleichs?titel|Vergleichsspiel|gegen (?:ein|das|den) (?:anderes? )?(?:Spiel|Titel)\b/i }); // prettier-ignore
 const entwurfFoto = (x, mutante = null) => istWelt(x) && (mutante === "Entwurf ohne Foto" || postenDerZeile(x).some((p) => ENTWURF.foto.test(JSON.stringify(p)))); // prettier-ignore
+// (platz5, A70 Soll „ihr Gegenstand ist ein Ding“) ein Blindpaar gegen ein ANDERES SPIEL (C508: „dieselbe Kameralage im Vergleichstitel“)
+// hat kein Foto der Welt zum Ziel: kein Entwurf, keine Bestellung „Foto mit Motiv messlatte“ — der Stand nennt es beim Namen. Mutante „Spiel als Foto“
+const entwurfSpiel = (x, mutante = null) => mutante !== "Spiel als Foto" && postenDerZeile(x).map((p) => JSON.stringify(p)).filter((t) => ENTWURF.foto.test(t)).every((t) => ENTWURF.spiel.test(t)); // prettier-ignore
 const entwurfName = (s) => faltName(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const faltName = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 // (rein, A70) `text` der INDEX, `bilder` { gegenstand: ms } die bild.jpg → [{ gegenstand, zeilen: [id], datum, bild, ms }] — jede Zeile des
@@ -2882,8 +2885,10 @@ function entwurfZeilen(S, index = [], anker = () => null, klon = "<klon>", mutan
     const je = new Map();
     const ohne = [];
     const fehlt = [];
+    const spiel = [];
     for (const x of wahlReihe(S)) {
         if (!x || gehalten.has(x.id) || x.halter || da.has(entwurfFamilie(x.id)) || !entwurfFoto(x, mutante)) continue;
+        if (mutante !== "Entwurf ohne Foto" && entwurfSpiel(x, mutante)) { spiel.push(x.id); continue; } // prettier-ignore
         const a = anker(x);
         const g = entwurfGegenstand(x, a);
         if (g && hat.has(g)) continue;
@@ -2894,7 +2899,7 @@ function entwurfZeilen(S, index = [], anker = () => null, klon = "<klon>", mutan
     }
     const k = String(klon).replace(/\\/g, "/");
     const start = [...je].slice(0, ENTWURF.start).map(([g, v]) => `(Agent general-purpose, model opus, kein champion) Lies ${k}/${ENTWURF.blatt} GANZ und folge ihm. GEGENSTAND ${g} · ORDNER ${k}/${ENTWURF.ordner}/${g} · FOTO ${path.isAbsolute(v.foto) || /^[A-Za-z]:\//.test(v.foto) ? v.foto : `${k}/${v.foto}`}${v.motiv ? ` (MOTIV ${v.motiv})` : ""} — danach die Zeile \`${g} · ${v.ids.join(" ")} · <Datum>\` in ${ENTWURF.ordner}/${ENTWURF.index}`); // prettier-ignore
-    return { ohne, start, fehlt, startbar: je.size };
+    return { ohne, start, fehlt, spiel, startbar: je.size };
 }
 // (rein) die Ids der Zeile → { gegenstand, bild, rezept } aus dem INDEX (die Familie erbt), sonst null; `klon` der Ort der Pfade
 function entwurfDerZeile(klon, ids = [], index = entwurfAmBaum(klon)) {
@@ -2916,6 +2921,7 @@ function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei 
     return [
         ...(bricht.length ? [`**Die Schlange bricht** (${bricht.length} — kein Brief sieht diese Zeile, bis sie die Form trägt: \`- A1 · <buch> · <titel> · Ort <datei> · Gerät radeon|omen|beide\`):`, ...bricht.map((t) => `- ${t}`)] : []), // prettier-ignore
         ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} · ${E.startbar} startbar${E.start.length ? ` — die nächsten ${E.start.length}; vor der Start-Zeile des Machers startet der Koordinator EINE, den engsten Gegenstand, EIN Entwurf zur Zeit, er rechnet auf der Karte der Meister-Welt; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):` : " — keine Start-Zeile, erst die Bestellung):"}`, ...E.start.map((z) => `- ${z}`), ...(E.fehlt.length ? [`- Foto fehlt (die Bestellung, ${E.fehlt.length}): ${E.fehlt.map((f) => `${f.id} ${f.pfad || "kein Anker"}${f.grund ? ` (${f.grund})` : ""}${f.bestellung ? ` — Bestellung: „${f.bestellung}“` : ""}`).join(" · ")}`] : [])] : []), // prettier-ignore
+        ...(E && E.spiel.length ? [`- kein Entwurf (Blindpaar gegen ein anderes Spiel, kein Foto der Welt, ${E.spiel.length}): ${E.spiel.join(" ")}`] : []), // prettier-ignore
         ...(SZ.length ? [`**Frei geworden** (${SZ.length} — je Platz EINE Zeile, kopiert als Start-Prompt; die Zeile der Schlange zieht der Zug, Erbe und Plätze rechnet der Brief):`, ...SZ.map((z) => `- ${z}`)] : []), // prettier-ignore
         `**Die Plätze** (${L.length} lebend — gerechnet aus Brief, Lebenszeichen, Landung und Heim-Ende, kein Hand-Block):`,
         ...L.map((x) => { const s = (schritte || {})[x.macher]; const z = x.zeilen.map((id) => { const y = alle.find((q) => q.id === id); return y ? `${id} ${y.buch}${y.sprosse ? ` (${y.sprosse})` : ""}` : `${id} (zu)`; }); return `- ${x.macher}${s && s.buchstabe ? ` · ${s.buchstabe}` : ""} · ${z.join(" + ") || "keine Zeile"}${x.baum ? ` · Baum ${x.baum}` : ""}${x.geraet ? ` · ${x.geraet}${x.heim ? ` :${x.heim}` : ""}` : ""}`; }), // prettier-ignore
@@ -3566,6 +3572,11 @@ function wahlSelbsttest(worte) {
     // (5) das Foto im Speicher des Geräts: der Gegenstand aus dem Anker-Ordner, FOTO der absolute Pfad, nie <klon>/<absolut>
     const EFs = entwurfZeilen({ A: [], B: [], C: [{ ...SF.C[0], id: "C757" }] }, [], () => ({ foto: "D:/lager/sprosse-mensch.zeit.erde.1/010.jpg", ordner: "sprosse-mensch.zeit.erde.1", liegt: true }), "k"); // prettier-ignore
     if (EFs.startbar !== 1 || !/GEGENSTAND erde · .* · FOTO D:\/lager\/sprosse-mensch\.zeit\.erde\.1\/010\.jpg — /.test(EFs.start[0] || "")) f.push(`A70 (5): das Foto im Speicher startet nicht — ${JSON.stringify(EFs)}`); // prettier-ignore
+    // (6) ein Blindpaar gegen ein anderes Spiel ist kein Foto-Soll: kein Entwurf, keine Bestellung, im Stand beim Namen; Mutante „Spiel als Foto“
+    const SP = { A: [], B: [], C: [{ id: "C508", buch: "messlatte", titel: "Messlatte · Soll: Blindpaar gegen dieselbe Kameralage im Vergleichstitel ≥ 20 %", sprosse: "mensch.stadt.messlatte S1" }, { id: "C139", buch: "archiv", titel: "Archiv · Soll: Bildvergleich gegen Fotos des Colorado-Plateaus (2AFC ≤ 80 %)", sprosse: "planet.zeit.archiv S2" }] }; // prettier-ignore
+    const EP = entwurfZeilen(SP, [], () => null, "k");
+    const stP = standZeilen(SP, {}, J + 10, null, [], "k.md", { index: [], anker: () => null, klon: "k" }).join("\n");
+    if (EP.spiel.join() !== "C508" || EP.ohne.join() !== "C139" || EP.fehlt.map((q) => q.id).join() !== "C139" || !stP.includes("- kein Entwurf (Blindpaar gegen ein anderes Spiel, kein Foto der Welt, 1): C508") || !entwurfZeilen(SP, [], () => null, "k", "Spiel als Foto").fehlt.some((q) => q.id === "C508")) f.push(`A70 (6): das Blindpaar gegen ein Spiel — ${JSON.stringify(EP)}`); // prettier-ignore
     const ixL = entwurfIndexLesen("motorrad · B23 B23a · 11.12.\nkein Eintrag\n", { motorrad: 5, moos: 7 });
     if (ixL.length !== 2 || !ixL[0].bild || ixL[0].ms !== 5 || ixL[0].zeilen.join() !== "B23,B23a" || ixL[1].gegenstand !== "moos" || ixL[1].zeilen.length || entwurfIndexLesen("eis · B18 · x", {})[0].bild) f.push(`A70 (4): der INDEX der Linie liest sich falsch — ${JSON.stringify(ixL)}`); // prettier-ignore
     // (7) EINE Zahl: offen je Familie eine (unter dem Deckel und jenseits), ohne geschlossene
