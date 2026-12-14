@@ -1,4 +1,4 @@
-// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
+﻿// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
 //
 // Die EINE Quelle der 2D-Höhe der Welt: der Term-Auswerter des Erbguts (`worldMeta.erbgut` in seiner Normalform —
 // Wildnis, Insel, Rampe, Bucht) und der Wildnis-Term = die LANDFORM (K16: Großform-Splines T1, Flussnetz T2 mit seinen
@@ -10947,7 +10947,8 @@
     const KRUME_GLATT = 0.0015;
     // der Hub des Aggregats am Bild des Entwurfs (bild.jpg, 0,6 mm je Pixel): es ist die Haut der Schollen, kein eigenes Netz
     const KRUME_HUB = 0.2 * KRUME_KORN;
-    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.78, 60, 0.4]) });
+    // die Höhlung 60 → 30 je m: das Dunkel trägt nun die Fuge (KRUME_FUGE), der Rücken hellt nur halb — sonst trieben helle Kuppen das Korn über die Referenz (σL* 7,9 ↔ 5,4)
+    const KRUME_RELIEF = Object.freeze({ hoehlung: Object.freeze([0.78, 30, 0.4]) });
     const KRUME_MULDE = 20; // die Mulde des Reliefs dunkelt je Meter Tiefe (1 cm: 20 %), der Rücken hellt ebenso — linear, im Mittel 1
     // die Krümel des Entwurfs: dmin 1,8 mm, dmax 2,6 g, Deckung 20 %; D = 8/3 (im Band 2,5–2,9: d = dmin · y^(−3/8) zieht
     // sich aus Wurzeln, das Rechenwerk kennt keine Potenz); die Zelle dmax/2 trägt höchstens einen Krümel mit der Wahrscheinlichkeit p
@@ -11050,7 +11051,10 @@
         // die Kappe √(1 − (F1/r)²) über das Netz gemittelt ist ein runder Buckel ohne Knick: glatt (C¹) vom Rand des Netzes bis zur Mitte
         // — und wo zwei Buckel sich an der Kante der Zelle treffen (F2 = F1), knickt die Fläche: das Netz rundet die Kehle über
         // dieselbe Breite (glatt(F2 − F1) ist an der Kante C¹), sonst zeichnet die Normale jede Zelle als Linie
-        const kappe = (f, f2, r, m, kehle = 0) => o.mul(o.glatt(-(2 * KRUME_GLATT) / m / r, 1, o.sub(1, o.mul(o.div(f, r), o.div(f, r)))), o.glatt(0, Math.max((2 * KRUME_GLATT) / m, kehle), o.sub(f2, f))); // prettier-ignore
+        // KLUMPEN, NICHT GRUBEN (A129, bild.jpg: runde Aggregate liegen auf, dicht an dicht, die Fuge dunkel): die Kappe ist eine
+        // Kugel √(glatt(1 − (F1/r)²)) — voll bis an den Rand, steil an der Fuge (Krümelgefüge, KA5 2005); die Glocke glatt(q) allein
+        // trug breite flache Kuppen, die zur Ebene verschmolzen, und ließ nur die Ecken der Zellen als Gruben stehen
+        const kappe = (f, f2, r, m, kehle = 0) => o.mul(o.sqrt(o.max(0, o.glatt(-(2 * KRUME_GLATT) / m / r, 1, o.sub(1, o.mul(o.div(f, r), o.div(f, r)))))), o.glatt(0, Math.max((2 * KRUME_GLATT) / m, kehle), o.sub(f2, f))); // prettier-ignore
         const fbm = (s, k) => {
             let h = 0;
             for (let i = 0, a = 0.5, f = 1; i < 3; i++, a *= 0.5, f *= 2.07) h = o.add(h, o.mul(a, o.rausch(o.add(o.mul(x, s * f), 7.1 * (i + k)), 0.3 + 3.3 * k, o.add(o.mul(z, s * f), 3.7 * (i + k))))); // prettier-ignore
@@ -11067,7 +11071,11 @@
         // der Bröckel ist eine Kappe je Zelle (bodenHoehe der Schollen: (1 − (F1/0,8)²)^0,7, die Fuge dazwischen) — kein Dach mit Graten
         const [b1, b2, brc] = krumeZelleO(o, x, z, bm, (sh ^ 0x38) >>> 0);
         const broeckel = o.mul(o.mul(bh, o.add(0.45, o.mul(0.55, brc))), kappe(b1, b2, 0.8, bm));
-        const scholle = o.max(o.max(krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE)[0], broeckel), krumeKruemelO(o, x, z, (sh ^ 0x71) >>> 0, KRUME_BROCKEN)[0]); // prettier-ignore
+        const auf = o.max(krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE)[0], krumeKruemelO(o, x, z, (sh ^ 0x71) >>> 0, KRUME_BROCKEN)[0]); // prettier-ignore
+        const scholle = o.max(auf, broeckel);
+        // DIE FUGE IST DUNKEL (A129, bild.jpg: zwischen den Klumpen schwarz): die Verdeckung der schmalen Fuge aus F2 − F1 des Bröckels
+        // (Breite 0,4 Zelle ≈ 1,9 mm je Seite, nie unter dem Netz), nicht eine dunklere Albedo — eine Scholle, die über der Fuge liegt, deckt sie
+        const fuge = o.mul(o.sub(1, o.glatt(0, Math.max(0.4, (2 * KRUME_GLATT) / bm), o.sub(b2, b1))), o.sub(1, o.glatt(0, 0.0006, o.sub(auf, broeckel)))); // prettier-ignore
         const [kh, kt] = krumeKruemelO(o, x, z, (sh ^ 0x5b) >>> 0);
         return [
             // das RELIEF: Mulden und Buckel über 10–20 cm (Grundwelle 14 cm), die Krume trägt RR 0,85 cm (σ der Höhe), Kluten 5–50 mm (Zobeck & Onstad 1987)
@@ -11078,12 +11086,16 @@
             fein,
             kh,
             kt,
+            fuge,
         ];
     }
     // die Sicht je Stufe (das Mittel, das der Pixel trägt, wenn er sie nicht trägt): Welle, Welle, Aggregat, Scholle, Feines, Krümel
     const KRUME_STUFE_M = Object.freeze([0.2, 0.04, KRUME_KORN, 0.02, KRUME_KORN * 0.34, KRUME_KORN]);
     // der rohe Faktor nah: die Höhlung des Bodens, auf dem Krümel sein Ton (bodenFarbe feinTon · 0,25 auf 0,8 · 1,08, das
     // Mineralkorn 0,24/0,21/0,18 gegen den Humus 0,052/0,042/0,035 · 0,8) — der Krümel liegt frei, seine Höhlung ist 1
+    // die Fuge des Bröckels (fu 0 … 1) verdeckt das Licht bis auf 0,2 — eine Verdeckung, keine Albedo: sie liegt hinter dem
+    // Mittel der Albedo (der Nerv `krumeHaelt` misst die Albedo allein), der Krümel, der darauf liegt, deckt sie
+    const KRUME_FUGE = 0.8;
     function krumeRohO(o, hl, kh, kt) {
         const H = KRUME_RELIEF.hoehlung;
         const boden = o.min(1, o.max(H[2], o.add(H[0], o.mul(H[1], hl))));
@@ -11143,8 +11155,9 @@
         // fern trägt der Pixel H[0] (die Höhe im Mittel), nah das gezogene Mittel des rohen Faktors; die Mulde des Reliefs hält
         // das Wasser und den Schatten (KRUME_MULDE), der Rücken trocknet hell
         const roh = o.mul(krumeRohO(o, hl, o.mul(v[5], G[5]), G[6]), o.add(1, o.mul(KRUME_MULDE, d(0))));
+        const verdeckt = o.sub(1, o.mul(o.mul(KRUME_FUGE, v[3]), o.mul(G[7], o.sub(1, o.glatt(0, 0.0003, o.mul(v[5], G[5]))))));
         const nenn = o.mul(KRUME_RAU, o.add(H[0], o.mul(M.roh - H[0], v[2])));
-        const faktor = o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), o.div(roh, nenn));
+        const faktor = o.mul(o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), o.div(roh, nenn)), verdeckt);
         return { faktor, hoehe };
     }
     function schnittSteinO(o, x, y, z) {
