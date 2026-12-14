@@ -556,10 +556,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // ALLE HALTE IN EINEM RUF (platz5 A134): jede lebende Station fährt, sobald IHR Eingang steht, nicht erst, wenn keine davor hielt —
         // hält ihr Eingang, hält sie mit dessen Ort (`integriereFolgt`); Läufe bis zur vollen Liste eines Kopfs 5 → 1
         const traegt = (n) => !!(R.stationen.find((s) => s.name === n) || {}).traegt;
-        if (!trocken && !R.buehne) S.integriereFolgt(R, "STUDIO", "BÜHNE");
+        if (!trocken && !R.studio) S.integriereFolgt(R, "STUDIO", "BÜHNE");
         else if (!trocken && R.weltEingang) S.integriereFolgt(R, "STUDIO", "WELT"); // der Halter liest den Umriss aus maske.png (werkbank-studio-halter.cjs:931)
         else if (!trocken) {
-            const ts = Date.now(), fach = ablage(`integriere-${g}`), studio = path.basename(path.dirname(String(R.buehne || ""))); // prettier-ignore
+            const ts = Date.now(), fach = ablage(`integriere-${g}`), studio = R.studio; // prettier-ignore
             fs.mkdirSync(fach, { recursive: true });
             const k = await hand(["studio", studio, "reihe", "--tuer", String(opt("--tuer", 4471)), "--neben", `artifacts/entwurf/${g}/bild.jpg`]);
             const text = k.fehler ? String(k.fehler) : [k.aus, k.err].filter(Boolean).join("\n");
