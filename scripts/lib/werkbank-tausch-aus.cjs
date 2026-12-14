@@ -114,6 +114,19 @@ function tauschBeleg(o, { zurueck = false, port, weltKopf, baum }) {
     const von = (o.bauten || []).filter((x) => x.von !== undefined);
     return { art: zurueck ? "zurueck" : "tausch", tuer: port, welt: weltKopf, aus: baum, traegt, ...(von.length ? { von: Object.fromEntries(von.map((x) => [x.datei, x.von])) } : {}), ...(o.kalt ? { kalt: o.kalt, seite: o.seite || {} } : { lebt: naht.length > 0 && naht.every((u) => u.urteil === "zeichnet") }), ...(o.stimmeRot && o.stimmeRot.length ? { rot: o.stimmeRot } : {}) }; // prettier-ignore
 }
+// (platz6, A138, Koordinator 14.12.: „eine NEUE Bühne erreicht die lebende Welt in Sekunden, ohne Neu-Laden und ohne dass ein Macher von
+// Hand tauscht“) DER ZUG DER STATION GESETZT (rein): kennt die Welt das Rezept nicht oder schrieb der Einbau eben, trägt die Station Kern,
+// Art und Bühne als EINEN heißen Zug aus ihrem Baum (die Brücke lädt die neue Bühne beim Namen, `_seitenModulTausch`; der Kern gebiert die
+// Fäden der Foundry neu und das Buch liest ENTWURF frisch, foundry-bruecke.js:557). Quelle: Forsgren, Humble, Kim 2018 (Accelerate) —
+// Lead Time der Elite < 1 h; Band hier: die Welt kennt die neue Bühne ≤ 60 s nach dem Griff. R { kern, export, buehne, geschrieben } ·
+// rez { rezept, fehler } · da(datei) im Baum → { dateien } | null; Mutante „Rezept still“: der Stand bis hier, nur das Geschriebene reist
+function integriereZug(R, rez, da, mutante = null) {
+    if (!R || !rez || rez.fehler) return null;
+    const neu = !rez.rezept && mutante !== "Rezept still";
+    if (!neu && !(R.geschrieben || []).length) return null;
+    const d = [...new Set([...(neu ? [R.kern, R.export, R.buehne] : []), ...(R.geschrieben || [])].filter((x) => typeof x === "string" && x && da(x)))]; // prettier-ignore
+    return d.length ? { dateien: d } : null;
+}
 // DER SELBSTTEST DES KALTEN TAUSCHS (`tausch --aus --selbsttest`, ohne Welt, Millisekunden): der Seiten-Server der Tür liefert nach einem
 // kalten Tausch von foundry-core.js genau dessen Blob (über http, wie die Seite lädt), die Linie bewegt die Datei → die Linie gewinnt, die
 // Heilung nimmt alles; der Beleg steht im Abnahme-Buch und `lande` nimmt die Datei mit dem Bild danach; `--zurueck` einer Datei lässt jede
@@ -390,6 +403,16 @@ function tauschAusSelbsttest(mutante = null) {
     const nB17 = wacheNachAbleitung(Object.assign({ urteilAb: 40 }, wB17)) || wacheFrist(wB17, 5000);
     if (nB17) f.push(`ein Nerv der Wache feuerte am B17-Zug nach 2 s: ${nB17}`);
     if (!/NERV wache-frist/.test(wacheFrist({ ableitung: { ende: null, ms: 20156, offen: "wald 35, foundry 72, karten 44" } }, 5000) || "")) f.push("der Nerv wache-frist schwieg an 20 s gehaltener Tür"); // prettier-ignore
+    // (platz6, A138) DIE STATION GESETZT TRÄGT DEN ZUG: kennt die Welt das Rezept nicht (sukzession: Kern + neue Bühne nie geladen) oder
+    // schrieb der Einbau eben, trägt sie Kern, Art und Bühne als EINEN Zug; kennt sie es und schrieb nichts, trägt sie nichts
+    const da = (d) => d !== "fehlt.js";
+    const RZ = { kern: "phyto-wald.js", export: "phyto-wald.js", buehne: "worlds/fachwerk/entwurf-sukzession.js", geschrieben: [] };
+    const z1 = integriereZug(RZ, { rezept: false }, da, mutante);
+    if (!z1 || JSON.stringify(z1.dateien) !== '["phyto-wald.js","worlds/fachwerk/entwurf-sukzession.js"]') f.push(`die Station GESETZT trägt die NEUE Bühne nicht: ${JSON.stringify(z1)}`); // prettier-ignore
+    if (integriereZug(RZ, { rezept: true }, da, mutante)) f.push("die Station GESETZT trug einen Zug, obwohl die Welt das Rezept kennt und nichts geschrieben ist");
+    const z2 = integriereZug({ ...RZ, buehne: "fehlt.js", geschrieben: ["phyto-core.js"] }, { rezept: true }, da, mutante);
+    if (!z2 || JSON.stringify(z2.dateien) !== '["phyto-core.js"]') f.push(`der Einbau schrieb eben, die Station trug nicht genau das Geschriebene: ${JSON.stringify(z2)}`); // prettier-ignore
+    if (integriereZug(RZ, { rezept: false, fehler: "ECONNREFUSED" }, da, mutante)) f.push("die Station trug einen Zug an eine Tür, die nicht antwortet");
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
@@ -704,5 +727,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zugSperre, zugSperreZeile, zugFaelltZeile, zugHalbLebtNerv, platzEndeUm, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
