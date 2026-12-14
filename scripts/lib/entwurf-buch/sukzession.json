@@ -8,23 +8,29 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "8a1510128d65ea29",
+        "schluessel": "54f62a0e2311767f",
         "saat": 7,
-        "welt": "dfd04fdd0a",
-        "zeit": "2026-12-14T09:32:13.446Z",
-        "s": 21.1,
+        "welt": "c2c48889d3",
+        "zeit": "2026-12-14T15:05:51.917Z",
+        "s": 101.3,
         "stationen": [
             {
                 "name": "STUDIO",
                 "traegt": true,
-                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/sukzession/bild.jpg: UMRISS 83 % gedeckt (Band ≥ 50 %) · ΔE00 15,6 · MASSE L/H 4 ↔ 3,92 · artifacts/werkbank/integriere-sukzession/studio-werk.jpg (409 kB) · 13.3 s",
+                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/sukzession/bild.jpg: UMRISS 96 % gedeckt (Band ≥ 50 %) · ΔE00 8,8 · MASSE L/H 9,1 ↔ 9 · artifacts/werkbank/integriere-sukzession/studio-werk.jpg (391 kB) · 37.8 s",
                 "grund": ""
             },
             {
                 "name": "GESETZT",
+                "traegt": true,
+                "zahl": "Saat 7 · 5015 Dreiecke in 1 Gittern · Gestalt 373288 · 14.84 m vor dem Auge bei 12.29 8.97 · Fleck 8 m vor, -12 m zur Seite auf Erde (Erde 82 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 41.9° hoch zur Stunde 9.5 (die Sonne des Fotos 40.9° hoch — die Welt 41.9° um 9.50 Uhr; 6 von 150 Flecken geprüft gegen 13 Schattenwerfer, 1150 ms) · gedreht -124° auf das Azimut 0° des Fotos · L 4.20 m aus dem Kern · Nähe 199 px · 19 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 199 px → Gestalt 373288 (1×) · 8.4 s",
+                "grund": ""
+            },
+            {
+                "name": "WELT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die Welt OMEN (die Tür des Geräts) über den Raum kennt entwurf_sukzession nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, foundry-bruecke.js:557 · der Zug: tausch phyto-wald.js phyto-core.js --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (worlds/fachwerk/entwurf-sukzession.js) kommt über die Linie (`lande`) — die Tür: „eine neue Datei lädt kalt“"
+                "grund": "der Umriss des Werks in der Welt deckt 30 % der Maske des Fotos aus seiner Pose, das Band liegt bei 50 % (Everingham 2010) — das Feld 5 × 110 von 192 × 128 Bildpunkten, 1 % des Bilds über der Schwelle ΔE00 10,5 — scripts/lib/entwurf-saug.cjs:3855"
             }
         ]
     }
