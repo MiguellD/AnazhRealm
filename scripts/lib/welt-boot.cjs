@@ -2551,6 +2551,8 @@ function antwortLesen(o, wo = "der Tür") {
         const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");
         if (!FREMD_GESAGT.has(k)) (FREMD_GESAGT.add(k), console.error(o.fremdZeile));
     }
+    // (A134) der Riss am Bild (`zugGerissen`): ein anderer schrieb seit deinem Tausch eine deiner Dateien — rot bei jedem Ruf
+    if (o && typeof o.gerissenZeile === "string") console.error(o.gerissenZeile);
     // (ankunft2, A23 Lauf 2) die Tür trägt älteren Code als die Linie ihrer Welt (`tuerCodeStand`): einmal je Prozess und Stand, mit dem Griff
     if (o && typeof o.tuerAlt === "string" && !FREMD_GESAGT.has(o.tuerAlt)) (FREMD_GESAGT.add(o.tuerAlt), console.error(o.tuerAlt));
     // die GPU im Akt (treiber 1, werkbank.cjs `gpuUrteil`): ein verlorenes Gerät oder eine Schlange über TdrDelay steht ROT bei jedem Rufer

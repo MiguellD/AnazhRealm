@@ -308,6 +308,45 @@ function sperrKreis(warten) {
     const kreis = (warten || []).filter((w) => (w.auf || []).some((h) => erreicht(klein(h), klein(w.autor))));
     return kreis.length ? kreis.reduce((a, b) => (b.ankunft > a.ankunft ? b : a)) : null;
 }
+// ═══ DER ZUG IST EIN GANZES (platz8, A134; Koordinator 15.12. 00:13: „ein Kern, zwei Macher an einer Tür“ fiel zum vierten und fünften
+// Mal — Akt 9912 an der :4851: platz6 tauschte gelaende-core.js, während stoff-material.js von platz4 lebte, dessen gelaende-core sein
+// eigener Rückzug zur Linie gestellt hatte; „GK.moosPolsterDichteO is not a function“, 2430 Würfe, TREPPE 1) ═══ `fremdLebt` sah nur die
+// Dateien, deren Blob NICHT die Linie ist: die Datei, die ein lebender Zug zur Linie zurückgab, fiel aus seiner Sperre, und ein fremder
+// Tausch riss den Zug, der von ihr lebt. Jetzt (rein) trägt der lebende Zug jede Datei, die sein Autor seit dem Laden schrieb und seither
+// kein anderer (`mit`), bis er landet oder ganz zurücktauscht. Band: Gray & Reuter 1993 (strenges 2PL: auch die Lesesperren der
+// Transaktion halten bis zum Commit — 0 zerrissene Transaktionen). `liste` (tauschSeitLaden) · `lebend` (lebendeHalter) → lebend +
+// [{ datei, autor, blob, seitS, nr, mit: true }]. Mutante „eine Datei“: der Zug ist nur, was fremd lebt
+function zugGlieder(liste, lebend, jetzt = Date.now(), mutante = null) {
+    const L = lebend || [];
+    if (mutante === "eine Datei") return L;
+    const klein = (x) => String(x || "").toLowerCase();
+    const halter = new Map(L.filter((x) => !x.tuer && x.nr != null).map((x) => [klein(x.autor), x]));
+    const hat = new Set(L.map((x) => x.datei));
+    const letzt = new Map();
+    for (const t of liste || []) if (t && t.datei && !t.methode) letzt.set(t.datei, t);
+    const mit = [];
+    for (const [d, t] of letzt) {
+        const h = halter.get(klein(t.autor));
+        if (h && !hat.has(d)) mit.push({ datei: d, autor: h.autor, baum: h.baum || null, blob: String(t.blob || "").slice(0, 10), seitS: Math.round((jetzt - t.seit) / 1000), nr: t.nr == null ? h.nr : t.nr, mit: true }); // prettier-ignore
+    }
+    return [...L, ...mit];
+}
+// DER RISS AM BILD (rein): die Dateien, die `autor` fremd tauschte und deren letzten Eintrag seither ein anderer mit anderem Blob schrieb —
+// das Bild des Rufers zeigt dann nicht sein Werk; gelandet (sein Blob ist die Linie) reißt nichts → [{ datei, blob, jetzt, von }]
+function zugGerissen(liste, autor, linie = () => null) {
+    const klein = (x) => String(x || "").toLowerCase();
+    const eigen = new Map();
+    const letzt = new Map();
+    for (const t of liste || []) {
+        if (!t || !t.datei || t.methode) continue;
+        letzt.set(t.datei, t);
+        if (klein(t.autor) === klein(autor)) eigen.set(t.datei, t);
+    }
+    return [...eigen]
+        .filter(([d, e]) => e.fremd && e.blob && klein(letzt.get(d).autor) !== klein(autor) && letzt.get(d).blob !== e.blob && linie(d) !== e.blob)
+        .map(([d, e]) => ({ datei: d, blob: String(e.blob).slice(0, 8), jetzt: String(letzt.get(d).blob || "—").slice(0, 8), von: letzt.get(d).autor }));
+}
+const zugGerissenZeile = (G, port) => `GERISSEN an :${port}: ${G.map((g) => `${g.datei} trägt nicht deinen Blob ${g.blob}, sondern ${g.jetzt} von ${g.von}`).join(" · ")} — dein Zug steht halb, dieses Bild zeigt nicht dein Werk; tausch ihn ganz neu oder frag ${[...new Set(G.map((g) => g.von))].join(", ")}`; // prettier-ignore
 function tauschAusSelbsttest(mutante = null) {
     const f = [];
     const M = [{ id: "fachwerk", scripts: ["fachwerk-core.js"] }, { id: "gelaende", scripts: ["gelaende-core.js", "gelaende-fern.js"] }];
@@ -409,6 +448,25 @@ function tauschAusSelbsttest(mutante = null) {
     if (zugWartet(zl, "absage") !== null || !zugWartet(zl, mutante)) f.push("der lebende Zug A63 wartet nicht");
     const kr = sperrKreis([{ autor: "platz4", ankunft: 100, auf: ["platz7"] }, { autor: "platz7", ankunft: 200, auf: ["platz4"] }, { autor: "platz5", ankunft: 300, auf: ["platz7"] }]); // prettier-ignore
     if (!kr || kr.autor !== "platz7" || sperrKreis([{ autor: "platz4", ankunft: 100, auf: ["platz7"] }, { autor: "platz5", ankunft: 300, auf: ["platz4"] }])) f.push(`die Verklemmung fällt nicht am jüngsten im Kreis: ${JSON.stringify(kr)}`); // prettier-ignore
+    // (platz8, A134) AKT 9912 an der :4851: platz4 tauschte gelaende-core.js und stoff-material.js (ein Zug), sein Rückzug stellte
+    // gelaende-core zur Linie, stoff-material lebte — platz6 greift gelaende-core.js: er WARTET hinter dem ganzen Zug von platz4
+    const RL = { "gelaende-core.js": "linie9900g", "stamm/stoff-material.js": "linie9900s" };
+    const RS = [
+        { nr: 9900, autor: "platz4", datei: "gelaende-core.js", seit: 0, blob: "4444g44444", fremd: { baum: "AnazhRealm-pm-platz4" } },
+        { nr: 9900, autor: "platz4", datei: "stamm/stoff-material.js", seit: 0, blob: "4444s44444", fremd: { baum: "AnazhRealm-pm-platz4" } },
+        { nr: 9905, autor: "platz4", datei: "gelaende-core.js", seit: 30000, blob: "linie9900g" },
+    ];
+    const RG = [{ datei: "gelaende-core.js", blob: "6666g66666" }];
+    const rw = zugWartet(zugSperre(zugGlieder(RS, fremdLebt(RS, 60000, null, (d) => RL[d]), 60000, HM), RG, "platz6", [], [], true, HM), mutante); // prettier-ignore
+    if (!rw || !/^platz4 hält gelaende-core\.js \(Akte? 99/.test(rw.grund)) f.push(`platz6 riss den halben Zug von platz4 (Akt 9912): ${JSON.stringify(rw)}`); // prettier-ignore
+    const rf = zugSperre(zugGlieder(RS, fremdLebt(RS, 60000, null, (d) => RL[d]), 60000, HM), RG, "platz6", ["platz4"], [], true, HM);
+    if (rf.faellt.length !== 1 || JSON.stringify(rf.faellt[0].rest) !== '["stamm/stoff-material.js"]') f.push(`--auf platz4 nimmt den Zug nicht ganz (stoff-material.js zur Linie): ${JSON.stringify(rf.faellt)}`); // prettier-ignore
+    if (zugGlieder([...RS, { nr: 9910, autor: "platz4", datei: "stamm/stoff-material.js", seit: 40000, blob: "linie9900s" }], fremdLebt([...RS, { nr: 9910, autor: "platz4", datei: "stamm/stoff-material.js", seit: 40000, blob: "linie9900s" }], 60000, null, (d) => RL[d]), 60000, HM).length) f.push("der ganz zurückgetauschte Zug von platz4 hält weiter"); // prettier-ignore
+    // der Riss am Bild: tauscht platz6 doch (`--auf`), nennt das Bild von platz4 gelaende-core rot; gelandet reißt nichts
+    const RR = [RS[0], RS[1], { nr: 9912, autor: "platz6", datei: "gelaende-core.js", seit: 50000, blob: "6666g66666", fremd: { baum: "AnazhRealm-pm-platz6" } }]; // prettier-ignore
+    const gr = zugGerissen(RR, "platz4", (d) => RL[d]);
+    if (gr.length !== 1 || gr[0].datei !== "gelaende-core.js" || gr[0].von !== "platz6" || !/^GERISSEN an :4851: gelaende-core\.js trägt nicht deinen Blob 4444g444, sondern 6666g666 von platz6/.test(zugGerissenZeile(gr, 4851))) f.push(`der Riss am Bild schweigt: ${JSON.stringify(gr)}`); // prettier-ignore
+    if (zugGerissen(RR, "platz4", (d) => (d === "gelaende-core.js" ? "4444g44444" : RL[d])).length || zugGerissen(RR, "platz6", (d) => RL[d]).length) f.push("der Riss am Bild nennt einen gelandeten oder den eigenen Blob");
     // der Nerv an der Liste der Tür: die Nacht (1 von 3 überschrieben) feuert, der ganz gefallene Zug und der eigene zweite Tausch schweigen
     const NL = ["gelaende-core.js", "voxel-worker.js", "stamm/gelaende-fern.js"].map((d) => ({ nr: 5031, autor: "werkzeug2", datei: d, fremd: { baum: "AnazhRealm-blitz" } })); // prettier-ignore
     const nacht = [...NL, { nr: 5037, autor: "werkzeug1", datei: "gelaende-core.js", fremd: { baum: "AnazhRealm-werkzeug" } }];
@@ -883,5 +941,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rotBildAus, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore

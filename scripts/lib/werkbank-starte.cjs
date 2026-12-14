@@ -823,7 +823,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     // DIE EINE SPERRE EINES GRIFFS (platz8, A134): dieselbe Rechnung für die Wahl der Reihe (`tuerWeiter`: wartet er hinter einem Halter?)
     // und den Beginn des Akts (die Absage, die bleibt) — `zugSperre` über die lebenden Halter, `--auf`, und die Beendeten (der Rufer bringt,
     // was sein Gerät weiß, `b.tot`; die Tür, was ihres weiß, `platzEndeUm` aus scripts/lib/platz-leben.cjs)
-    const zugUrteil = (weg, b, autor, lebend = lebendeHalter()) => {
+    // (A134) der lebende Zug ist ein GANZES: dazu jede Datei, die sein Autor seit dem Laden schrieb und seither kein anderer (`zugGlieder`)
+    const zugLebend = () => WERKBANK_NAMEN.zugGlieder(tauschSeitLaden, lebendeHalter());
+    const zugUrteil = (weg, b, autor, lebend = zugLebend()) => {
         const traegt = (d) => lebend.some((x) => x.datei === d);
         const auf = String(b.auf || "").split(",").map((x) => x.trim()).filter(Boolean); // prettier-ignore
         const griff = lebend.length ? halterGriff(weg, b, jsonLesen("cores.manifest.json"), traegt, (d, t) => gitBlob(d, Buffer.from(String(t)))) : []; // prettier-ignore
@@ -2911,7 +2913,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         // bleibt in der Reihe mit dessen Grund und tritt ein, sobald der Halter zurücktauscht (sein Akt endet → hier), landet (`/schritt
         // lande` → hier) oder endet (dasselbe Wort, `platzEnde`; die Tür liest `platzEndeUm` bei jeder Wahl neu) — nie eine Frist. Der
         // Halter hört EINMAL, wer wartet; die Verklemmung fällt am jüngsten Wartenden (`sperrKreis`), er tritt ein und hört die Absage
-        const lebend = tuer.reihe.some((a) => a.sperre) ? lebendeHalter() : [];
+        const lebend = tuer.reihe.some((a) => a.sperre) ? zugLebend() : [];
         for (const a of tuer.reihe) {
             // (A134) der offene Heil-Fall geht vor jeden Halter: kein Akt eines Machers beginnt an einem toten Bild (`heilWartet`)
             const h = WERKBANK_NAMEN.heilWartet(tuer.heilFall, a);
@@ -3705,6 +3707,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // (schloss1) dazu die fremden Texte der Tür-Wege (`tuerWegeLader`): EINE Liste der lebenden Halter, die auch der Tausch prüft
                 const fr = lebendeHalter();
                 if (fr.length) o = Object.assign({}, o, { fremd: fr, fremdZeile: fremdZeile(fr, PORT) });
+                // (A134) DER RISS AM BILD (`zugGerissen`): schrieb ein anderer seit deinem Tausch eine deiner Dateien, nennt jede Antwort es rot
+                const rz = akt && akt.autor ? WERKBANK_NAMEN.zugGerissen(tauschSeitLaden, akt.autor, linieBlob) : [];
+                if (rz.length) o = Object.assign({}, o, { gerissen: rz, gerissenZeile: WERKBANK_NAMEN.zugGerissenZeile(rz, PORT) });
                 // (ankunft2, A23 Lauf 2) trägt die Tür älteren Code als die Linie ihrer Welt, sagt es jede Antwort mit dem Griff der Übergabe
                 const tc = tuerCode();
                 if (tc && tc.zeile) o = Object.assign({}, o, { tuerAlt: tc.zeile });
