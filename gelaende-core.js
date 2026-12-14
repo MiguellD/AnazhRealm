@@ -8368,6 +8368,7 @@
         // Decke (`moosPolsterDichte`: dieselbe Rampe, die die Fuge schließt), höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb:
         // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
         nahM: 4,
+        nahZelle: 7, // cm, das Raster der Polster (das Beet B15b): 2 × der mittlere Radius eines Polsters (1,8 … 4 cm) + Fuge
         zelleAugeM: 0.5,
         steile: 0.6,
         triebeNah: 1800,
@@ -8824,6 +8825,39 @@
     // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
     function moosPolsterDichte(m) {
         return glatt(MOOS.decke[0], MOOS.decke[1], m);
+    }
+    // (rein) DIE STELLEN DER DECKE AM AUGE (B15a, der Faden in die Welt): je Zelle `nahZelle` cm (das Raster der Polster im Beet,
+    // B15b) ein Kandidat, sein Fuß gejittert aus dem Hash der Zelle — eine Funktion von Ort und Saat, nie vom Auge; er trägt sein
+    // Polster, wenn ein zweiter Hash der Zelle unter der Dichte der Decke liegt (`moosPolsterDichte(m)`, m = `moos(x, z)` das
+    // Moos-Gewicht des Orts, dasselbe wie `aMoos`). Das Auge (ax, az) wählt nur: im Kreis `nahM` m, in der Sicht `sieht(x, z)`
+    // (optional, der Schirm), nah zuerst, höchstens `n` Stellen. Kosten ∝ (nahM/Zelle)², nie an der Welt. → [{ x, z, d, m }]
+    function moosNahStellen(ax, az, moos, sieht, n, K = MOOS_TRIEB) {
+        const c = K.nahZelle * K.cm;
+        const R = K.nahM;
+        const i0 = Math.floor((ax - R) / c),
+            i1 = Math.ceil((ax + R) / c),
+            j0 = Math.floor((az - R) / c),
+            j1 = Math.ceil((az + R) / c);
+        const kand = [];
+        for (let j = j0; j <= j1; j++)
+            for (let i = i0; i <= i1; i++) {
+                const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x6d2b79f5) >>> 0;
+                const r = moosZufall(h);
+                const x = (i + r()) * c,
+                    z = (j + r()) * c;
+                const d = Math.hypot(x - ax, z - az);
+                if (d > R || (sieht && !sieht(x, z))) continue;
+                kand.push({ x, z, d, p: r() });
+            }
+        kand.sort((a, b) => a.d - b.d);
+        const out = [];
+        for (const k of kand) {
+            if (out.length >= n) break;
+            const m = moos(k.x, k.z);
+            if (!(m > MOOS.decke[0]) || !(k.p < moosPolsterDichte(m))) continue;
+            out.push({ x: k.x, z: k.z, d: k.d, m });
+        }
+        return out;
     }
     // (rein) die Sorte v ∈ [0, 7) des Triebs: die Parameter, mit denen der Entwurf seine sieben Vorlagen baut
     function moosTriebSorte(v) {
@@ -16510,6 +16544,7 @@
         moosKlima: moosKlima,
         MOOS_TRIEB: MOOS_TRIEB,
         moosPolsterDichte: moosPolsterDichte,
+        moosNahStellen: moosNahStellen,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,
