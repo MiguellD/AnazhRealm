@@ -504,7 +504,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // der Abstand ist eine Funktion der Länge L des Kerns (`integriereOrt`: das Werk füllt 40 % der Bildhöhe); `--abstand <m>` setzt ihn von Hand
         let abstand = argv.includes("--abstand") ? Number(opt("--abstand", 6)) : null;
         const sek = (t) => ((Date.now() - t) / 1000).toFixed(1) + " s";
-        const R = S.integriereFest(g);
+        // `--trocken` entscheidet HIER, einmal für die ganze Kette: kein Einbau, keine Bühne, keine Art, kein Lauf ins Buch — nur das
+        // Gedächtnis (integriere-stand.json) und die Blätter der Ablage (A128: `integriere motorrad --trocken` schrieb entwurf-motorrad.js)
+        const trocken = hat("trocken");
+        const R = S.integriereFest(g, { trocken });
         const name = JSON.stringify(R.rezept);
         const lies = async (code, wie) => { const o = await rufe("/lesen", { code, name: wie }).catch((e) => ({ fehler: e.message })); return o && o.fehler ? { fehler: String(o.fehler).split("\n")[0] } : (o && o.ergebnis) || {}; }; // prettier-ignore
         const SICHT = `const K = r.state.camera, out = []; for (const o of r.state.scene.children) { const w = o.userData && o.userData.werk; if (!w || w.kind !== "entwurf" || w.preset !== ${name}) continue; let tri = 0, mesh = 0, sig = 0; o.traverse((m) => { if (!m.isMesh || !m.geometry) return; mesh++; const gm = m.geometry, P = gm.attributes && gm.attributes.position; const n = gm.index ? gm.index.count : P ? P.count : 0; tri += (n / 3) * (m.isInstancedMesh ? m.count : 1); if (P && P.array) for (let i = 0; i < P.array.length; i += 97) sig += Math.abs(P.array[i]) * ((i % 7) + 1); const I = m.isInstancedMesh && m.instanceMatrix ? m.instanceMatrix.array : null; if (I) for (let i = 0, e = Math.min(I.length, m.count * 16); i < e; i += 5) sig += Math.abs(I[i]) * ((i % 11) + 1); }); const v = o.position.clone().project(K); out.push({ saat: w.seed, kinder: o.children.length, mesh, tri: Math.round(tri), sig: Math.round(sig * 100), x: +o.position.x.toFixed(2), y: +o.position.y.toFixed(2), z: +o.position.z.toFixed(2), ab: +K.position.distanceTo(o.position).toFixed(2), naehe: Math.round(o.userData.naehe || 0), L: o.userData.entwurf && o.userData.entwurf.L > 0 ? +(+o.userData.entwurf.L).toFixed(3) : null, laenge: (o.userData.entwurf && o.userData.entwurf.laenge) || null, sx: Math.round((v.x * 0.5 + 0.5) * innerWidth), sy: Math.round((0.5 - v.y * 0.5) * innerHeight), vorn: v.z < 1 }); } const P = r.state.playerMesh && r.state.playerMesh.position, erste = r.state.cameraMode === "first" || !P; return { n: out.length, werke: out, breit: innerWidth, hoch: innerHeight, fov: K.fov || 60, auge: erste ? K.position.toArray().map((v) => +v.toFixed(2)) : [+P.x.toFixed(2), +(P.y + 1.6).toFixed(2), +P.z.toFixed(2)], gier: r.state.yaw, fuss: P ? [P.x, P.y, P.z] : null };`; // prettier-ignore
@@ -535,7 +538,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Werk des Rezepts in die Sicht des Entwurfs neben bild.jpg und rechnet UMRISS und ΔE00 (scripts/lib/referenz-bogen.cjs); die Station
         // liest ihre Zeile REFERENZ. Band: der Umriss deckt ≥ 50 % der Maske (Everingham et al. 2010, IoU > 0,5), ΔE00 steht daneben
         let kisteWerk = 0;
-        if (!R.haelt) {
+        if (!R.haelt && !trocken) {
             const ts = Date.now(), fach = ablage(`integriere-${g}`), studio = path.basename(path.dirname(String(R.buehne || ""))); // prettier-ignore
             fs.mkdirSync(fach, { recursive: true });
             const k = await hand(["studio", studio, "reihe", "--tuer", String(opt("--tuer", 4471)), "--neben", `artifacts/entwurf/${g}/bild.jpg`]);
@@ -576,7 +579,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             for (const v of (N && N.werke) || []) (G[v.saat + " bei Nähe " + v.naehe + " px"] = G[v.saat + " bei Nähe " + v.naehe + " px"] || []).push(v.sig);
             return Object.keys(G).map((s) => `Saat ${s} → Gestalt ${[...new Set(G[s])].join(" ≠ ")} (${G[s].length}×)`).join(" · "); // prettier-ignore
         };
-        if (!R.haelt) {
+        if (!R.haelt && !trocken) {
             const ts = Date.now();
             const rez = await lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
             // DIE LÄNGE VOR DEM SETZEN: der Kern nennt sie (derive(p).L) — oder die Kiste des Werks, die die Station STUDIO eben neben ihr
@@ -637,7 +640,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // 6 WELT: der Blick des Spielers (derselbe Griff wie `blick`) mit DENSELBEN Zahlen wie das Bild ohne Werk; das PIXEL urteilt
         // (Koordinator 14.12.: „kein Pixel gegen bild.jpg“): das Feld, das sich am gerechneten Punkt des Werks änderte, füllt das Soll der
         // Bildhöhe (`integriereWerkImBild`, INTEGRIERE.fuellt) — oder die Station hält; Umriss und Farbe neben bild.jpg stehen daneben
-        if (!R.haelt) {
+        if (!R.haelt && !trocken) {
             const ts = Date.now(), wG = letztes(W);
             // ohne Bild davor zielt der Blick auf das gesetzte Werk (`integriereZiel`), im Fernglas (`integriereTele`)
             const Z = paar || (wG && W.auge ? (() => { const z = S.integriereZiel(W.auge, [wG.x, wG.y, wG.z], W.L, W.fov); return { gier: z.gier, nick: z.nick, fov: S.integriereTele(W.L, z.ab, W.fov) }; })() : null); // prettier-ignore
@@ -684,11 +687,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // das gesetzte Werk STEHT (Szene der Welt, keine Geschichte): die Welt kennt kein Wort, das einen Entwurf wieder nimmt — der
         // Griff sagt es mit dem Ort, statt über einen Lese-Weg zu räumen
         R.ms = Date.now() - t0;
+        // trocken: die Kette endet nach REZEPT ohne Tür — das Gedächtnis eines lebenden Laufs bleibt stehen, keine Datei wird geschrieben
+        if (trocken) return (console.log(S.integriereBericht(R, "trocken · ohne Tür, ohne Datei")), R.haelt && (console.error(`HÄLT an ${R.haelt}: ${(R.stationen.find((s) => s.name === R.haelt) || {}).grund || ""}`), (process.exitCode = 2))); // prettier-ignore
         const akt = await rufe("/akt").catch(() => ({}));
         stand[g] = { schluessel: S.integriereSchluessel(R), saat, welt: akt.welt ? String(akt.welt).slice(0, 10) : null, zeit: new Date().toISOString(), s: Math.round(R.ms / 100) / 10, stationen: R.stationen.filter((s) => ["STUDIO", "GESETZT", "WELT"].includes(s.name)) }; // prettier-ignore
         fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
         console.log(S.integriereBericht(R, `Saat ${saat}`));
-        if (S.integriereLanden(g, stand[g])) console.log(`  DER LAUF STEHT IM BUCH scripts/lib/entwurf-buch.json (Schlüssel ${stand[g].schluessel}) — gelandet zählt ihn die Tafel jedes Geräts: nimm das Buch in den Zug (git add)`); // prettier-ignore
+        if (!trocken && S.integriereLanden(g, stand[g])) console.log(`  DER LAUF STEHT IM BUCH scripts/lib/entwurf-buch.json (Schlüssel ${stand[g].schluessel}) — gelandet zählt ihn die Tafel jedes Geräts: nimm das Buch in den Zug (git add)`); // prettier-ignore
         if (letztes(W)) console.log(`  DAS WERK STEHT ${tuerOrt("/dsl")} bei ${letztes(W).x} ${letztes(W).z} (${W.n} Werk ${R.rezept} in der Szene, bis die Welt neu lädt) — kein Wort der Welt nimmt einen Entwurf: ${S.zeileIn("stamm/feld-dsl.js", /^\s*_entwurfSetzen\(name, ort, opts\)/)}`); // prettier-ignore
         if (R.geschrieben.length) console.log(`  DER EINBAU SCHRIEB ${R.geschrieben.join(", ")} — der Zug in die Welt: tausch ${R.geschrieben.join(" ")} --aus ${root.replace(/\\/g, "/")}`); // prettier-ignore
         // Baum ≠ Kopf an Kern oder Bühne: die Welt trägt den Kopf der Linie oder einen Tausch — der Griff sagt es, statt ein fremdes Bild zu taufen
