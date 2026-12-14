@@ -3509,6 +3509,8 @@ class AnazhRealm_netz_p2p {
             else if (innen && innen.type === "werk-blatt" && !this._p2pMsgWerkBlatt(innen) && innen.geraet !== (this.state.werkstatt || {}).hier) B.raum.fremdB = (B.raum.fremdB || 0) + m.data.length; // prettier-ignore
             // DER DRAHT DER PLATTE (einheit16, `_drahtNachricht`): eine Frage nach Körpern, ein Stück einer Gabe
             else if (innen && (innen.type === "platte-frage" || innen.type === "platte-gabe") && typeof m.peerId === "string") this._drahtNachricht(innen, m.peerId.slice(0, 64)); // prettier-ignore
+            // DER ZUG DES BUCHS (platz8, A122, `_zugNachricht`): ein Stück eines getauschten Buchs vom Meister-Gerät
+            else if (innen && innen.type === "zug-stueck" && typeof m.peerId === "string") this._zugNachricht(innen, m.peerId.slice(0, 64)); // prettier-ignore
         }
         B.raum.peers = da.size;
     }
@@ -3571,6 +3573,142 @@ class AnazhRealm_netz_p2p {
         const B = this._werkBuch();
         const host = (/^wss?:\/\/([^:/]+)/.exec((B.raum && B.raum.url) || "") || [])[1] || "";
         return host === "127.0.0.1" || host === "localhost" || (typeof location !== "undefined" && host === location.hostname); // prettier-ignore
+    }
+
+    // DER ZUG DES BUCHS (platz8, A122): tauscht die lebende Welt am Meister-Gerät ein Buch (`_tauschReihe`, stamm/studio-bruecke.js),
+    // reist jede Datei, deren Text sich dabei änderte, als Zug (Datei · sha256 · Stücke) durch den Raum der Werkstatt an jede lebende
+    // Welt der anderen Geräte — kein zweiter Kanal, kein Ruf an GitHub. Die nimmt ihn erst, wenn jeder sha256 über den gefügten Text
+    // stimmt (`zugHaelt`, fail-closed: ein falscher verweigert den ganzen Zug laut beim Namen), und tauscht dasselbe Buch mit den Texten
+    // des Zugs vor ihrem Server (die Kette lokal → Peer → Server). `lande` schreibt weiter in git, als Archiv. Leser: `r._zugStand()`.
+    _zugStand() {
+        return this._zug || (this._zug = { ein: new Map(), kette: Promise.resolve(), empfang: false, n: { gesandt: 0, stuecke: 0, empfangen: 0, gleich: 0, nein: 0, fall: 0, msWeg: null, msTausch: null, msSha: null, github: 0 }, letzt: null, id: 0 }); // prettier-ignore
+    }
+    // die lebende Welt eines Geräts (die Tür setzt `__weltLebt` an `/weltkopf`); nur sie sendet und nimmt einen Zug
+    _zugLebt() {
+        return typeof window !== "undefined" && !!window.__weltLebt;
+    }
+    // DER SENDER (aus `_tauschReihe` nach dem Erfolg; `vor` die Texte der Seite vor dem Tausch): nur die lebende Welt am Meister-Gerät
+    // — sie trägt die Linie (ihre Folge tauscht jede Landung), also reist nur Gelandetes; der Versuch eines Machers an der Welt eines
+    // anderen Geräts bleibt dort, wo seine Tür ihn kennt und zurücknimmt (FREMD LEBT). Ein empfangener Zug reist nie weiter
+    _zugNachTausch(was, vor) {
+        const Z = this._zugStand();
+        const R = this._werkRaum;
+        if (Z.empfang || !this._zugLebt() || !R || !this._werkRaumHier() || !this._drahtGeschwister().length) return;
+        const B = this._buchTexte;
+        const neu = B ? [...B].filter(([d, t]) => typeof t === "string" && (!vor || vor.get(d) !== t)) : [];
+        if (!neu.length) return;
+        const ZG = AnazhRealm.ZUG;
+        const F = AnazhRealm.FADEN_QUELLE;
+        const art = F && was === F.faden ? "faden" : /[./]/.test(was) ? "stamm" : "kern";
+        const id = `${R.peerId}-${++Z.id}`;
+        const t = Date.now();
+        const t0 = performance.now();
+        const zug = neu.slice(0, ZG.dateienMax).map(([d, text], j) => ({ type: "zug-stueck", pv: ZG.pv, id, art, was, t, k: Math.min(neu.length, ZG.dateienMax), j, d, sha: AnazhRealm.zugSha(text), text })); // prettier-ignore
+        Z.n.msSha = Math.round(performance.now() - t0);
+        const falsch = zug.find((x) => !AnazhRealm.zugSieb({ ...x, i: 0, n: 1, teil: "" }));
+        if (falsch || neu.length > ZG.dateienMax)
+            return this._bruchMelden(`ZUG ${was}: ${falsch ? `die Datei „${String(falsch.d).slice(0, 80)}“ besteht das Sieb nicht` : `${neu.length} Dateien > ${ZG.dateienMax}`} — der Zug fährt nicht, die anderen Geräte holen das Buch aus git (stamm/netz-p2p.js _zugNachTausch)`); // prettier-ignore
+        for (const { text, ...kopf } of zug) {
+            const st = AnazhRealm.zugStuecke(text, ZG.stueck);
+            st.forEach((teil, i) => this._drahtSenden({ ...kopf, i, n: st.length, teil }));
+            Z.n.stuecke += st.length;
+        }
+        Z.n.gesandt++;
+        Z.letzt = { richtung: "aus", was, art, um: t, d: zug.map((x) => x.d), sha: zug.map((x) => x.sha) };
+    }
+    // DER EMPFÄNGER: Stücke eines Zugs von einer Welt (`w-…`) sammeln; gefügt prüft der Nerv jeden sha256, erst dann der Tausch;
+    // die Welt am Meister nimmt keinen Zug, sie trägt die Linie (git) und sendet sie
+    _zugNachricht(innen, von) {
+        const Z = this._zugStand();
+        const ZG = AnazhRealm.ZUG;
+        if (!/^w-/.test(von) || !this._zugLebt() || this._werkRaumHier()) return;
+        const jetzt = Date.now();
+        for (const [id, e] of Z.ein)
+            if (jetzt - e.seit > ZG.fallMs) {
+                Z.ein.delete(id);
+                if (e.nein) continue; // ein verweigerter Zug schluckte seine übrigen Stücke bis hier
+                Z.n.fall++;
+                this._bruchMelden(`ZUG ${e.was} von ${e.von}: nach ${ZG.fallMs / 1000} s fehlen Stücke — der Zug fiel, die Folge holt das Buch aus git`); // prettier-ignore
+            }
+        const x = AnazhRealm.zugSieb(innen);
+        const id = x ? x.id : String((innen && innen.id) || "?").slice(0, 80);
+        let e = Z.ein.get(id);
+        if (!e) {
+            if (Z.ein.size >= ZG.einMax) return;
+            e = { was: x ? x.was : String((innen && innen.was) || "?").slice(0, 120), art: x && x.art, t: x && x.t, k: x && x.k, von, seit: jetzt, dateien: new Map(), nein: false }; // prettier-ignore
+            Z.ein.set(id, e);
+        }
+        if (e.nein) return;
+        if (!x || e.von !== von || e.was !== x.was || e.k !== x.k) {
+            e.nein = true;
+            Z.n.nein++;
+            return this._bruchMelden(`ZUG ${e.was} von ${von} laut verweigert — ein Stück besteht das Sieb nicht (Pfad, sha256, Zahl der Stücke oder ein zweiter Absender): nichts wird getauscht (Täter: der Sender, stamm/netz-p2p.js _zugNachTausch)`); // prettier-ignore
+        }
+        let f = e.dateien.get(x.d);
+        if (!f) {
+            if (e.dateien.size >= e.k) return;
+            f = { sha: x.sha, n: x.n, teile: new Array(x.n), da: 0 };
+            e.dateien.set(x.d, f);
+        }
+        if (f.sha !== x.sha || f.n !== x.n) return;
+        if (f.teile[x.i] === undefined) [f.teile[x.i], f.da] = [x.teil, f.da + 1];
+        if (e.dateien.size < e.k || [...e.dateien.values()].some((g) => g.da < g.n)) return;
+        Z.ein.delete(id); // der Zug ist gefügt
+        const dateien = [...e.dateien].map(([d, g]) => ({ d, sha: g.sha, text: g.teile.join("") }));
+        const riss = AnazhRealm.zugHaelt(dateien);
+        if (riss) {
+            Z.n.nein++;
+            Z.letzt = { richtung: "nein", was: e.was, von, um: jetzt, riss };
+            return this._bruchMelden(`ZUG ${e.was} von ${von} laut verweigert — ${riss}: der gefügte Text ist nicht der benannte Blob, nichts wird getauscht (Täter: der Sender, stamm/netz-p2p.js _zugNachTausch)`); // prettier-ignore
+        }
+        Z.kette = Z.kette.then(() => this._zugTausche(e, dateien)).catch((err) => this._bruchMelden(`ZUG ${e.was}: ${String((err && err.message) || err).slice(0, 200)}`)); // prettier-ignore
+    }
+    // der Tausch mit den Texten des Zugs vor dem Server (dieselbe Pfad-Regel wie die Tür, scripts/lib/werkbank-starte.cjs `seitenGriff`)
+    async _zugTausche(e, dateien) {
+        const Z = this._zugStand();
+        const B = this._buchTexte || (this._buchTexte = new Map());
+        if (dateien.every((x) => B.get(x.d) === x.text)) {
+            Z.n.gleich++;
+            Z.n.msWeg = Date.now() - e.t; // der Weg gilt auch, wenn die Welt den Blob schon trug (Uhren der Geräte, NTP ±50 ms)
+            Z.letzt = { richtung: "gleich", was: e.was, von: e.von, um: Date.now(), d: dateien.map((x) => x.d), sha: dateien.map((x) => x.sha) }; // prettier-ignore
+            return;
+        }
+        while (this._tauschLauf) await this._tauschLauf.kette.catch(() => {}); // ein laufender Tausch (Folge, Tür) endet zuerst
+        const texte = Object.fromEntries(dateien.map((x) => [x.d, x.text]));
+        const echt = window.fetch;
+        const basis = decodeURIComponent(new URL(".", location.href).pathname);
+        window.fetch = (u, o) => {
+            const p = decodeURIComponent(new URL(typeof u === "string" ? u : u.href || u.url, location.href).pathname).slice(basis.length); // prettier-ignore
+            if (texte[p] === undefined) return echt(u, o);
+            return Promise.resolve(
+                new Response(texte[p], { status: 200, headers: { "Content-Type": "text/javascript" } })
+            );
+        };
+        Z.empfang = true;
+        const t0 = performance.now();
+        try {
+            if (e.art === "faden") await this.fadenTausch(e.was);
+            else if (e.art === "stamm") await this.stammTausch(e.was);
+            else await this.kernTausch(e.was);
+        } catch (err) {
+            Z.n.nein++;
+            Z.letzt = {
+                richtung: "warf",
+                was: e.was,
+                von: e.von,
+                fehler: String((err && err.message) || err).slice(0, 200),
+            };
+            return this._bruchMelden(
+                `ZUG ${e.was} von ${e.von}: der Tausch mit den Texten des Zugs warf — ${Z.letzt.fehler}`
+            );
+        } finally {
+            window.fetch = echt;
+            Z.empfang = false;
+        }
+        Z.n.empfangen++;
+        Z.n.msTausch = Math.round(performance.now() - t0);
+        Z.n.msWeg = Date.now() - e.t;
+        Z.letzt = { richtung: "ein", was: e.was, von: e.von, um: Date.now(), d: dateien.map((x) => x.d), sha: dateien.map((x) => x.sha), traegt: dateien.every((x) => B.get(x.d) === x.text) }; // prettier-ignore
     }
 
     // DER DRAHT DER PLATTE (einheit16; Schöpfer 6.12. ≈ 22:31: „wenn die radeon als master die welt rechnet, wird sie gestreamt und
@@ -4075,6 +4213,91 @@ AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "
 // Nachricht bis 70 000 Zeichen, `_werkRaumNachricht`; der Dienst ein `data` bis 65 536), höchstens Stücke je Gabe (64 MB Zeichen),
 // Fragen je Bündel, Gegendruck des Sockels (Bytes), die Stille eines Geschwisters, nach der die Schale selbst baut (ms)
 AnazhRealm.DRAHT = Object.freeze({ pv: 1, stueck: 30000, stueckeMax: 2200, buendel: 250, puffer: 1048576, stilleMs: 4000, gibFlug: 4, ausMax: 4194304 }); // prettier-ignore
+// DER ZUG DES BUCHS (platz8, A122, `_zugNachTausch` · `_zugNachricht`): Protokoll-Stufe, Zeichen je Stück (der Dienst nimmt ein `data`
+// bis 65 536 Zeichen; JSON verdoppelt im schlimmsten Fall ein Zeichen), höchstens Stücke einer Datei, Dateien eines Zugs, die Frist
+// eines unvollständigen Zugs, offene Züge zugleich. Band: BitTorrent BEP 3 (Cohen 2008) — Stücke fester Länge (üblich 2^18 = 262 144 B),
+// jedes vor der Annahme an seinem Hash geprüft; hier prüft der sha256 (FIPS 180-4) die ganze gefügte Datei, die Länge setzt der Dienst
+AnazhRealm.ZUG = Object.freeze({ pv: 1, stueck: 16000, stueckeMax: 2200, dateienMax: 48, fallMs: 60000, einMax: 8 }); // prettier-ignore
+// sha256 (FIPS 180-4, 2015) über die UTF-8-Bytes eines Texts (ein einsames Surrogat wird U+FFFD wie TextEncoder) — rein, ohne crypto.subtle,
+// das an einer Welt ohne sicheren Ursprung (http://<lan>:…) fehlt; die Konstanten sind die Bruchteile der Wurzeln der ersten Primzahlen
+AnazhRealm.zugSha = (() => {
+    const P = [];
+    for (let p = 2; P.length < 64; p++) if (P.every((q) => p % q)) P.push(p);
+    const K = P.map((p) => ((Math.cbrt(p) % 1) * 4294967296) | 0);
+    const H = P.slice(0, 8).map((p) => ((Math.sqrt(p) % 1) * 4294967296) | 0);
+    const W = new Int32Array(64);
+    return (text) => {
+        const s = String(text);
+        const u = new Uint8Array(s.length * 3 + 72);
+        let n = 0;
+        for (let i = 0; i < s.length; i++) {
+            let c = s.charCodeAt(i);
+            if (c >= 0xd800 && c < 0xe000) {
+                const d = c < 0xdc00 ? s.charCodeAt(i + 1) : 0;
+                if (d >= 0xdc00 && d < 0xe000) [c, i] = [0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00), i + 1];
+                else c = 0xfffd;
+            }
+            if (c < 0x80) u[n++] = c;
+            else if (c < 0x800) [u[n++], u[n++]] = [0xc0 | (c >> 6), 0x80 | (c & 63)];
+            else if (c < 0x10000) [u[n++], u[n++], u[n++]] = [0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)];
+            else [u[n++], u[n++], u[n++], u[n++]] = [0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)]; // prettier-ignore
+        }
+        const ende = ((n + 9 + 63) >> 6) << 6;
+        u[n] = 0x80;
+        const hoch = Math.floor(n / 0x20000000);
+        const tief = (n << 3) >>> 0;
+        for (let i = 0; i < 4; i++) [u[ende - 8 + i], u[ende - 4 + i]] = [(hoch >>> (24 - 8 * i)) & 255, (tief >>> (24 - 8 * i)) & 255]; // prettier-ignore
+        const h = H.slice();
+        for (let o = 0; o < ende; o += 64) {
+            for (let i = 0; i < 16; i++) W[i] = (u[o + 4 * i] << 24) | (u[o + 4 * i + 1] << 16) | (u[o + 4 * i + 2] << 8) | u[o + 4 * i + 3]; // prettier-ignore
+            for (let i = 16; i < 64; i++) {
+                const a = W[i - 15];
+                const b = W[i - 2];
+                const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+                const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+                W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+            }
+            let [a, b, c, d, e, f, g, k] = h;
+            for (let i = 0; i < 64; i++) {
+                const t1 = (k + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0; // prettier-ignore
+                const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0; // prettier-ignore
+                [k, g, f, e, d, c, b, a] = [g, f, e, (d + t1) | 0, c, b, a, (t1 + t2) | 0];
+            }
+            [a, b, c, d, e, f, g, k].forEach((x, i) => (h[i] = (h[i] + x) | 0));
+        }
+        return h.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+    };
+})();
+// die Stücke eines Texts (gefügt mit join("") wieder derselbe Text)
+AnazhRealm.zugStuecke = (text, n) => {
+    const s = String(text);
+    const a = [];
+    for (let i = 0; i < s.length; i += n) a.push(s.slice(i, i + n));
+    return a.length ? a : [""];
+};
+// DAS SIEB EINES STÜCKS (rein): ein Pfad nie hinaus (kein „..“, kein „/“ vorn), sha256 als 64 Hex, die Zahlen im Rahmen von `ZUG` — sonst null
+AnazhRealm.zugSieb = (x) => {
+    const Z = AnazhRealm.ZUG;
+    const pfad = (p) => typeof p === "string" && /^[\w][\w./-]{0,159}$/.test(p) && !p.includes("..");
+    if (!x || typeof x !== "object" || x.pv !== Z.pv || typeof x.id !== "string" || !/^[\w.:-]{1,80}$/.test(x.id))
+        return null;
+    if (!["kern", "stamm", "faden"].includes(x.art) || !pfad(x.was) || !pfad(x.d) || !Number.isFinite(x.t)) return null;
+    if (typeof x.sha !== "string" || !/^[0-9a-f]{64}$/.test(x.sha) || typeof x.teil !== "string" || x.teil.length > Z.stueck) return null; // prettier-ignore
+    const ganz = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+    if (!ganz(x.k, Z.dateienMax) || x.k < 1 || !ganz(x.n, Z.stueckeMax) || x.n < 1 || !ganz(x.i, x.n - 1)) return null;
+    return { id: x.id, art: x.art, was: x.was, d: x.d, sha: x.sha, k: x.k, n: x.n, i: x.i, t: x.t, teil: x.teil };
+};
+// DER NERV DES ZUGS (rein, je gefügtem Zug über den Text, den der Tausch ohnehin liest; platz8, A122): trägt eine Datei einen anderen
+// sha256 als den gesandten, ist es ein Riss (der Text), sonst null — der Empfänger tauscht dann nichts. Schwelle 0 Bit:
+// BitTorrent BEP 3 (Cohen 2008) — ein Stück, dessen Hash nicht stimmt, wird nie angenommen und nie weitergereicht
+AnazhRealm.zugHaelt = (dateien) => {
+    for (const x of Array.isArray(dateien) ? dateien : []) {
+        if (!x || typeof x.text !== "string") return `${(x && x.d) || "?"}: der Text fehlt`;
+        const ist = AnazhRealm.zugSha(x.text);
+        if (ist !== x.sha) return `${x.d}: sha256 ${String(x.sha).slice(0, 12)} gesandt → ${ist.slice(0, 12)} gefügt`;
+    }
+    return null;
+};
 // Mesh-Router-Dispatch-Table: p2pHandleMessage mappt den WS-Nachrichtentyp auf eine
 // `_p2pMsg<Type>`-Methode — ein neuer Typ ist ein Eintrag + eine Methode. Kanal-exklusive Typen
 // (world-pull, llm-request, subworld-srv, …) laufen bewusst über _p2pHandleChannelMessage.
