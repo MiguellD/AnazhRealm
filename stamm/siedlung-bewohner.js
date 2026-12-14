@@ -7546,6 +7546,24 @@ class AnazhRealm_siedlung_bewohner {
         return q;
     }
 
+    // DER NERV DES AUFHOLENS (mensch.menge.bevoelkerung S2: der Ort ist f(Kette, Uhr), Soll ≤ 2 m): wer frei geht (kein Gruß), schon
+    // im Tempo seines Tags war und mehr als 2 m hinter seiner Kette liegt, MUSS schneller gehen als sein Tempo, sobald das Diagramm
+    // der Dichte es zulässt (Wunsch · v(ρ) ÷ v(0) > Tempo) — O(1) auf den Zahlen, die `_bewohnerGehen` ohnehin rechnet, still bis
+    // zum Bruch. Reißt er, deckelt etwas den Wunsch unter das freie Tempo, und der Rückstand bleibt liegen (der Bruch vor dem Schnitt:
+    // die Dichte deckelte das freie Tempo, Weidmann 1993 skaliert den Wunsch)
+    _aufholenNerv(S, b, rueck, v0, wunsch, gr, rho) {
+        if (!(rueck > 2) || gr < 1 || !(v0 >= b.tempo) || !(b.tempoTag <= b.tempo)) return false;
+        const f = rho > 0 ? AnazhRealm.Gesetz("menge:schritt")(1, rho) : 1;
+        if (!(wunsch * f > b.tempo)) return false;
+        const Z = S.aufholBruch || (S.aufholBruch = { n: 0 });
+        Z.n++;
+        if (!Z.erst) {
+            Z.erst = `#${b.nr} ${b.rolle} rück ${rueck.toFixed(1)} m · Tempo ${b.tempo.toFixed(2)} → Tag ${b.tempoTag.toFixed(2)} m/s (Wunsch ${wunsch.toFixed(2)}, v(ρ)/v0 ${f.toFixed(3)}, ρ ${rho.toFixed(2)})`; // prettier-ignore
+            this._bruchMelden(`AUFHOLEN GEDECKELT: ein freier Naher hinter seiner Kette geht nicht schneller als sein Tempo („${(S.plan && S.plan.name) || S.key}“, Schwelle 2 m) — ${Z.erst} · Täter: stamm/siedlung-bewohner.js (_bewohnerGehen)`); // prettier-ignore
+        }
+        return true;
+    }
+
     // DER GANG IM TAKT (mensch.K3 Staffel 2, „Ausweichen ohne Berührung"): der Schritt längs des Wegs (`_bewohnerSchritt`);
     // kommt ein Leib in die Vorschau, wählt das Ausweichen (`_bewohnerAusweichen`) das Tempo, und der Schritt lenkt danach.
     // Sein Tempo (`vx`, `vz`) lesen die anderen. Die Ankunft geht ohne Zuschauer (`_bewohnerSchritt` allein). Liefert, ob sich
@@ -7603,20 +7621,24 @@ class AnazhRealm_siedlung_bewohner {
         // DER GRUSS NIMMT DEN SCHRITT ZURÜCK (koerper `grussSchritt`): für die Dauer seines Grußes geht er den Anteil des Gesetzes,
         // gebremst und wieder angefahren nach dem Steuer-Gesetz — bis hier nickte er im vollen Schritt, das Nicken las sich nicht
         const gr = b.gruss ? window.__koerperCore.grussSchritt(b.gruss.F, this.state.spielZeit - b.gruss.t0) : 1;
-        const soll = Math.max(
-            v0 - SG.brems * gE * dt,
-            Math.min(v0 + SG.beschl * gE * dt, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr)
-        );
-        b.tempoTag = Math.max(b.tempo * Math.min(0.5, gr), Math.min(b.tempo * (1 + BW.aufholen), soll));
+        const [vMin, vMax] = [b.tempo * Math.min(0.5, gr), b.tempo * (1 + BW.aufholen)];
+        const wunsch = Math.max(vMin, Math.min(vMax, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr));
+        const soll = Math.max(v0 - SG.brems * gE * dt, Math.min(v0 + SG.beschl * gE * dt, wunsch));
+        b.tempoTag = Math.max(vMin, Math.min(vMax, soll));
         // DIE DICHTE BREMST DEN SCHRITT (Meisterkarte 2 mensch.menge.dichte S3, das EINE Fundamental-Diagramm menge-core `schritt`,
         // Weidmann 1993: v(ρ) = 1,34 · (1 − e^(−1,913 · (1/ρ − 1/5,4)))): wer draußen geht, liest die Dichte um sich — die Leiber
-        // draußen binnen `dichteM` (er selbst mit) durch die Fläche des Kreises — und geht höchstens sein Tempo mal v(ρ) ÷ v(0); bei
-        // 1 P/m² 79 %, bei 2 P/m² 45 % seines freien Schritts. Bis hier ging er im Gedränge sein freies Tempo und wich nur aus.
+        // draußen binnen `dichteM` (er selbst mit) durch die Fläche des Kreises — und geht höchstens seinen WUNSCH mal v(ρ) ÷ v(0);
+        // bei 1 P/m² 79 %, bei 2 P/m² 45 % des Schritts, den er gehen will. Der Wunsch trägt das Aufholen: das Diagramm skaliert das
+        // gewünschte Tempo des Gehenden (Weidmann 1993: frei 0,97–1,65 m/s um 1,34; Helbing und Molnár 1995: der Eilige bis 1,3 · v0).
+        // Bis hier deckelte die Dichte sein FREIES Tempo — und weil er selbst mitzählt (ρ ≥ 1 ÷ 7,07 m² > 0), holte draußen kein Naher
+        // je auf: jeder Gruß, jede Tür, jede Fahrbahn blieb als Rückstand liegen (Jäger auf langen Gängen bei Tag 44,8–140,9 m hinter
+        // ihrer Kette, mensch.menge.bevoelkerung S2).
         this._leuteLap("_bewohnerGehen");
         const rho = b.drinnen || !b.weg || !S.raster ? 0 : this._bewohnerDichte(S, x0, z0);
         this._leuteLap("_bewohnerDichte");
-        if (rho > 0) b.tempoTag = Math.min(b.tempoTag, AnazhRealm.Gesetz("menge:schritt")(b.tempo, rho));
+        if (rho > 0) b.tempoTag = Math.min(b.tempoTag, AnazhRealm.Gesetz("menge:schritt")(wunsch, rho));
         b.rho = rho;
+        this._aufholenNerv(S, b, rueck, v0, wunsch, gr, rho);
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
         b.versatzWer = dt > 0.1 ? "gang lang" : "gang";
