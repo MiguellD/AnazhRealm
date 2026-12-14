@@ -452,6 +452,8 @@ function tuerGedaechtnis(t, um) {
         lebt: typeof t.lebt === "boolean" ? t.lebt : null,
         // (A134) der Halt der Folge mit Datei (der Wächter, /weltkopf) — die ferne Tür, die hält, folgt nicht
         folgeHaelt: flach(t.folgeHaelt),
+        // (A134 platz5) liest die Folge der Tür (die Lesung der Linie, werkbank-starte.cjs `tuerCode`)? false = sie liest, true = sie steht
+        folgeStill: t.tuer && t.tuer.linie && t.tuer.linie.lesung && typeof t.tuer.linie.lesung.still === "boolean" ? t.tuer.linie.lesung.still : null, // prettier-ignore
     };
 }
 // DIE TÜR, DIE DER LINIE FOLGT (platz6 A138, 14.12.; Koordinator 14.12.: Studio-Zug und Probe gingen an die GTX :4490, 46 Köpfe hinter
@@ -509,7 +511,19 @@ function heimFolgtHand(geraet, jetzt = Date.now(), fremd = fremdGedaechtnis(), f
     const host = Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === name);
     const m = host ? tuerAusGedaechtnis(((fremd || {})[host] || {}).akt, jetzt, name) : {};
     const grund = m.akt ? folgt({ akt: m.akt, geraet: name, port: HEIM.geraete[name] }) : null;
-    return grund ? { grund, geraet: tuerDaneben(name, fremd, jetzt, folgt).geraet } : null;
+    if (!grund) return null;
+    // (A134 platz5; Koordinator 14.12. 21:28: nach jeder Landung wies die Hand drei Griffe ab, „OMEN :4851 folgt der Linie nicht … seit 4 min“,
+    // während die Folge hinter eben diesen Griffen in der Reihe stand) eine Tür, die nur SPÄT ist — sie lebt, hält nicht, nennt ihren Kopf —
+    // und deren Folge liest (die Lesung geht, oder ihr Akt steht in Reihe oder Glied), holt die Linie gleich ein: der Griff WARTET dort,
+    // hinter der Folge, die vor jedem Griff fährt (tuer-wege.cjs GLIED_IMMER) — nie umgeleitet, nie abgewiesen
+    if (heimWartet(m.akt)) return { grund, wartet: true, geraet: null };
+    return { grund, geraet: tuerDaneben(name, fremd, jetzt, folgt).geraet };
+}
+// (rein) das Gedächtnis einer Tür hinter der Linie → true, wenn sie nur spät ist und ihre Folge liest
+function heimWartet(akt) {
+    if (!akt || akt.lebt === false || typeof akt.welt !== "string" || (akt.folgeHaelt && (akt.folgeHaelt.datei || akt.folgeHaelt.grund))) return false; // prettier-ignore
+    const folgeImGlied = [akt.halter, ...(Array.isArray(akt.reihe) ? akt.reihe : [])].some((a) => a && a.autor === "folge");
+    return akt.folgeStill === false || folgeImGlied;
 }
 // der Selbsttest des Nervs: frisch → akt mit gealtertem seitSchritt · alt → feuert · fehlt → feuert
 function tuerGedaechtnisSelbsttest() {
@@ -521,6 +535,11 @@ function tuerGedaechtnisSelbsttest() {
     const h = tuerGedaechtnis({ welt: "0a83d49f91", lebt: true, folgeHaelt: { datei: "worlds/phyto/phyto-wald.js", grund: "Konflikt des WIP mit origin/welt an worlds/phyto/phyto-wald.js — nichts angefasst", seit: 1000 } }, 1000); // prettier-ignore
     const satz = tuerFolgtNicht(tuerAusGedaechtnis(h, 2000, "OMEN").akt, "OMEN :4851");
     if (!/^OMEN :4851 folgt der Linie nicht: ihre Folge hält an worlds\/phyto\/phyto-wald\.js .*tausch worlds\/phyto\/phyto-wald\.js --zurueck/.test(satz || "") || tuerFolgtNicht({ ...h, folgeHaelt: null }, "OMEN :4851") !== null) throw new Error(`tuerGedaechtnisSelbsttest: der Halt der Folge heißt „folgt“ (${satz})`); // prettier-ignore
+    // (A134 platz5) die späte Tür, deren Folge liest, lässt den Griff warten · steht die Folge, hält sie oder lebt die Welt nicht → umleiten/abweisen
+    const spaet = (x) => tuerGedaechtnis({ welt: "1b5e28d13a", lebt: true, reihe: [], ...x }, 1000);
+    const liest = spaet({ tuer: { linie: { lesung: { still: false } } } }), imGlied = spaet({ halter: { autor: "folge", was: "eval" } });
+    const steht = spaet({ tuer: { linie: { lesung: { still: true } } } }), haelt = { ...liest, folgeHaelt: h.folgeHaelt }, tot = { ...liest, lebt: false }; // prettier-ignore
+    if (liest.folgeStill !== false || !heimWartet(liest) || !heimWartet(imGlied) || heimWartet(steht) || heimWartet(haelt) || heimWartet(tot)) throw new Error("tuerGedaechtnisSelbsttest: der Griff hinter einer lesenden Folge wird abgewiesen, oder eine stehende Folge lässt warten"); // prettier-ignore
     return true;
 }
 // (rein) der Deckel eines Geräts aus dem Haushalt, den seine Tür (oder die Tür dieses Geräts) nennt — `haushalt.geraete[<rechner>].deckel`,

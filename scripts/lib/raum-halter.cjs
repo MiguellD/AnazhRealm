@@ -518,7 +518,12 @@ function handZeile({ argv: roh, autor, baum } = {}, { heim = null, hier = null, 
     // nennt EINE Zeile den Grund und die gewählte Tür. Band: Kubernetes Node-Lifecycle (2024) — NotReady-Knoten erhalten den Taint
     // NoSchedule, kein neuer Pod geht dorthin; Soll Züge an einer Tür hinter der Linie 0. Ein --geraet ist die Wahl des Rufers.
     // (A134) ein Rücktausch geht immer an sein Heim: er löst dort den Halt der Folge (`zurueckImBaum`), die Umleitung nähme ihm den Baum
-    const raus = heimName && !argv.includes("--zurueck") ? folgt(heimName) : null;
+    // (platz5 A134, Koordinator 14.12. 21:28: nach jeder Landung wies die Hand jeden Griff ab, während die Folge hinter eben diesen Griffen in
+    // der Reihe stand) eine Tür, die nur hinter der Linie steht und deren Folge liest (`wartet`, brief.cjs heimFolgtHand), ist keine tote
+    // Tür: die Folge fährt vor jedem Griff (tuer-wege.cjs GLIED_IMMER), der Griff WARTET dort in der Reihe und nennt den Grund
+    const frage = heimName && !argv.includes("--zurueck") ? folgt(heimName) : null;
+    const wartet = frage && frage.wartet ? `${frage.grund} — der Griff wartet in der Reihe der Tür, ihre Folge fährt vor ihm` : null;
+    const raus = wartet ? null : frage;
     if (raus && !raus.geraet) return { fehler: `die Hand: ${raus.grund} — und keine andere Tür folgt der Linie; ${heimName} startet seine Folge, oder ruf mit --geraet <Gerät>` }; // prettier-ignore
     const name = ig > 0 ? argv[ig + 1] : raus ? raus.geraet : heimName;
     const umzug = raus ? `${raus.grund} — fällt aus der Wahl, gewählt ${raus.geraet}` : null;
@@ -550,7 +555,7 @@ function handZeile({ argv: roh, autor, baum } = {}, { heim = null, hier = null, 
         const beleg = /\.(jpe?g|png)$/i.test(rel) ? rel.replace(/\.(jpe?g|png)$/i, ".abnahme.json") : null;
         if (beleg && istDatei(beleg)) dateien.add(beleg);
     }
-    return { argv: rein, host, ziel, dateien: [...dateien], ...(umzug ? { umzug } : {}) };
+    return { argv: rein, host, ziel, dateien: [...dateien], ...(umzug ? { umzug } : {}), ...(wartet ? { wartet } : {}) };
 }
 
 // DER BAUM DES WÄCHTERS IST KEIN WERKTISCH (platz3 10.12., Schlange A22b, Rot zuerst; der Fall 10.12. 00:34–01:26: platz7 rief
@@ -1151,7 +1156,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const vorher = (x, autor, b) => { const M = require("./mappe.cjs"); return M.blickMitVorher(x, { autor, baum: b, seit: M.laufSeit(autor, null) }); }; // prettier-ignore
         const folgt = (n) => require("./brief.cjs").heimFolgtHand(n);
         const z = handZeile({ ...r, baum }, { heim: baum ? heim(baum) : null, hier, aufloesen, istDatei, vorher, folgt });
-        if (z.umzug) sag(`die Hand: ${z.umzug}`);
+        if (z.umzug || z.wartet) sag(`die Hand: ${z.umzug || z.wartet}`);
         if (z.fehler) return antworte(res, 400, z);
         if (z.stand) {
             try {
@@ -1215,7 +1220,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             if (belegZ) (fracht = [fracht, belegZ].filter(Boolean).join("\n")), sag(belegZ);
             if (vorherZ) fracht = [vorherZ, fracht].filter(Boolean).join("\n");
             if (melde) melde({ ...st });
-            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet, z.umzug].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}), ...(wiederGrund ? { wiederGrund } : {}), ...(wieder ? { wieder } : {}) }); // prettier-ignore
+            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet, z.umzug, z.wartet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}), ...(wiederGrund ? { wiederGrund } : {}), ...(wieder ? { wieder } : {}) }); // prettier-ignore
         } catch (e) {
             return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
         }
@@ -1426,6 +1431,9 @@ async function handSelbsttest() {
         if (ger.host !== "LAPTOP" || ger.umzug) f.push("--geraet des Rufers wurde umgeleitet");
         const zr = z(["tausch", "stamm/x.js", "--zurueck"], { folgt: tot }); // (A134) der Rücktausch löst den Halt an seinem Heim
         if (zr.fehler || zr.host !== "LAPTOP" || zr.umzug) f.push(`der Rücktausch wurde vom haltenden Heim umgeleitet: ${JSON.stringify(zr).slice(0, 200)}`); // prettier-ignore
+        // (A134) nur hinter der Linie, die Folge liest: der Griff geht an sein Heim und wartet dort, kein Fehler, kein Umzug
+        const spaet = z(["tausch", "stamm/x.js"], { folgt: (n) => ({ grund: `${n} :4851 folgt der Linie nicht: Kopf 1b5e28d13a, 1 Köpfe hinter fe85748a0d`, wartet: true, geraet: null }) }); // prettier-ignore
+        if (spaet.fehler || spaet.host !== "LAPTOP" || spaet.umzug || !/ — der Griff wartet in der Reihe der Tür/.test(spaet.wartet || "")) f.push(`die Hand wies den Griff ab, der nur auf die Folge wartet: ${JSON.stringify(spaet).slice(0, 240)}`); // prettier-ignore
     }
     for (const x of [["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
     // (A22b) ein Griff des Stands bleibt an diesem Gerät, reist nie und trägt keine Datei — auch ohne fernes Heim; (A22c) auch `studio`

@@ -778,9 +778,10 @@ async function folgeBefehl() {
                 if (lh !== "1111111") f.push(`leserHoertUmzug: ${lh}, Soll 1111111 (lesen · schirm · eval liest · eval ändert · hinter Probe · ohne Halter · hinter reload)`); // prettier-ignore
                 if (!/^Tausch läuft seit 41 s \(Akt 7 · takt3 · tausch stamm\/dienst\.js\)/.test(umzugLaeuftZeile(t, 42400))) f.push(`umzugLaeuftZeile: ${umzugLaeuftZeile(t, 42400)}`); // prettier-ignore
             }
-            // kein Autor zweimal, solange ein anderer wartet — die Übergabe und die Heilung bleiben vorn, ein Autor allein läuft weiter
-            const wahl = [[reihe("folge", "einheit4"), "folge"], [reihe("folge", "einheit4"), "einheit4"], [reihe("folge", "folge"), "folge"], [reihe("uebergabe", "x"), "uebergabe"], [reihe("werkbank", "x"), "werkbank"], [reihe("a", "b"), null], [[], "a"]].map(([q, l]) => tuerWahl(q, l)).join(); // prettier-ignore
-            if (wahl !== "1,0,0,0,0,0,-1") f.push(`tuerWahl: ${wahl}, Soll 1,0,0,0,0,0,-1`);
+            // kein Autor zweimal, solange ein anderer wartet — die Übergabe, die Heilung und die Folge bleiben vorn (A134: auch ihr Tausch nach
+            // ihrem eval geht vor den Macher, der Kopf der Linie ist die Voraussetzung jedes Griffs), ein Autor allein läuft weiter
+            const wahl = [[reihe("folge", "einheit4"), "folge"], [reihe("folge", "einheit4"), "einheit4"], [reihe("folge", "folge"), "folge"], [reihe("uebergabe", "x"), "uebergabe"], [reihe("werkbank", "x"), "werkbank"], [reihe("a", "b"), null], [[], "a"], [reihe("a", "b"), "a"]].map(([q, l]) => tuerWahl(q, l)).join(); // prettier-ignore
+            if (wahl !== "0,0,0,0,0,0,-1,1") f.push(`tuerWahl: ${wahl}, Soll 0,0,0,0,0,0,-1,1`);
             const akte = [{ halter: { nr: 197, autor: "stadt2", was: "probe" }, reihe: [] }, { halter: null, reihe: [{}] }, { halter: null, reihe: [] }]; // prettier-ignore
             const gesagt = [];
             const frei = await tuerFreiAbwarten((x) => gesagt.push(x), 5000, async () => akte.shift());
