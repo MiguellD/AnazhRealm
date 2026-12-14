@@ -121,7 +121,17 @@ class AnazhRealm_bild_kosten {
     // DIE BREITE DES BETTS (platz5 14.12., Schlange C76): mit `breite` (m, die Bankvoll-Breite des Laufs — der Leser nimmt sie aus dem
     // EINEN Gesetz der Breite, gelaende-core `flussBreite`) ist das Wasser ein Gerinne: `halb` m längs des Gefälles, `breite` quer,
     // Fläche, Loch und Becken im Rahmen des Betts gedreht. Bis hier war jeder Bach ein Quadrat von 2 · halb (30 m gegen 9–10 m der Køge Å)
-    _buehneWasser(halb, x = 0, z = 0, ueber = 0, tiefe = 3, teilung = 64, boden = null, gefaelle = null, breite = null) {
+    _buehneWasser(
+        halb,
+        x = 0,
+        z = 0,
+        ueber = 0,
+        tiefe = 3,
+        teilung = 64,
+        boden = null,
+        gefaelle = null,
+        breite = null
+    ) {
         const T = this.constructor.THREE || window.THREE;
         const S = gefaelle ? Math.hypot(gefaelle[0], gefaelle[1]) : 0;
         // der Rahmen des Betts: e längs (die Richtung des Gefälles), quer = e um 90°; ohne Gefälle die Achsen der Welt

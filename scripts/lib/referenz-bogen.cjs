@@ -1583,7 +1583,8 @@ async function stroemungMassSeite(optischerFluss) {
     const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0)));
     const zeichne = () => B.studio.buehne.bild(B.studio.kamera) === true;
     const bildGanz = async () => { for (let i = 0; i < 30; i++) { await new Promise((ok) => requestAnimationFrame(ok)); if (zeichne()) return true; } return false; }; // prettier-ignore
-    const ruhe = async () => { B.studio.wecke && B.studio.wecke(); let n = 0; for (let i = 0; i < 120 && n < 3; i++) { await new Promise((ok) => requestAnimationFrame(ok)); n = zeichne() ? n + 1 : 0; } return n >= 3; }; // prettier-ignore
+    const ruhe = async () => { B.studio.wecke && B.studio.wecke(); let n = 0; for (let i = 0; i < 30 && n < 2; i++) { await new Promise((ok) => requestAnimationFrame(ok)); n = zeichne() ? n + 1 : 0; } return n >= 2; }; // prettier-ignore
+    // die Ruhe je Pose: zwei ganze Bilder in Folge, höchstens 30 — an der geteilten OMEN (Laden 24 s) hielten drei aus 120 das Mass über die Frist der Tür (120 s, platz5 14.12.)
     // der Selbsttest der reinen Funktion: Rauschen um (3,4 · −2,1) Zellen verschoben muss binnen 0,25 Zellen zurückkommen
     const N0 = 96, rz = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); }; // prettier-ignore
     const glatt = (x, y) => { const [ix, iy] = [Math.floor(x), Math.floor(y)], [fx, fy] = [x - ix, y - iy]; return 255 * ((1 - fy) * ((1 - fx) * rz(ix, iy) + fx * rz(ix + 1, iy)) + fy * ((1 - fx) * rz(ix, iy + 1) + fx * rz(ix + 1, iy + 1))); }; // prettier-ignore
