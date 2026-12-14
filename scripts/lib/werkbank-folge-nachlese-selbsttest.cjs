@@ -119,11 +119,12 @@ const karteZeile = (b) =>
 // im Soll und erfuhr erst nach dem Schub, dass die Lesung ihr Wort „mehrdeutig“ fand): bevor der Zug etwas berührt, sagt `lande`, welche
 // Sprosse das K trägt und ob sie bucht — dieselbe reine Lesung wie die Akte danach (scripts/lib/mappe.cjs `buchtAus`), die Liste und
 // die Karte vom Zweig punkte-maschine, das Bild aus der Karte A oder dem Blatt-Ort. `B` die Blätter des Machers an der Tür
-function landeBuchungZeile(autor, B, e = null) {
+// `o.geholt`: `lande` holte die Spur schon in seinem EINEN Blick der Ferne (`linieHolen`, platz1 A134 — der zweite fetch kostete 5,5 s)
+function landeBuchungZeile(autor, B, e = null, o = {}) {
     const M = require("./mappe.cjs");
     const T = require("./tafel-akte.cjs");
     if (!B || !B.K) return `BUCHUNG keine — ${autor} trägt kein K an der Tür (die Sprosse bucht mit \`schritt K --blatt "<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>"\`)`; // prettier-ignore
-    T.holen(() => gitRuf("fetch", "-q", "origin", T.holRef(T.TAFEL.zweig)));
+    if (!o.geholt) T.holen(() => gitRuf("fetch", "-q", "origin", T.holRef(T.TAFEL.zweig)));
     const lies = (d) => { const r = gitRuf("show", `origin/${T.TAFEL.zweig}:${d}`); try { return r.status === 0 ? JSON.parse(r.stdout) : null; } catch { return null; } }; // prettier-ignore
     const worte = lies(T.TAFEL.worte);
     if (!worte) return `BUCHUNG ROT — origin/${T.TAFEL.zweig} trägt ${T.TAFEL.worte} nicht, keine Sprosse lesbar`;
@@ -139,7 +140,7 @@ function karteAusMappe(o) {
     const z = [];
     const K = o.s && o.s.blaetter && o.s.blaetter.K;
     if (!K) return [`KARTE 2: ${o.autor} trägt kein K — keine Akte (die Sprosse bucht mit \`schritt K --blatt "<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>"\`)`]; // prettier-ignore
-    T.holen(() => gitRuf("fetch", "-q", "origin", T.holRef(T.TAFEL.zweig)));
+    if (!o.geholt) T.holen(() => gitRuf("fetch", "-q", "origin", T.holRef(T.TAFEL.zweig)));
     const lies = (d) => { const r = gitRuf("show", `origin/${T.TAFEL.zweig}:${d}`); return r.status === 0 ? JSON.parse(r.stdout) : null; }; // prettier-ignore
     const worte = lies(T.TAFEL.worte);
     if (!worte) return [`KARTE 2 ROT: origin/${T.TAFEL.zweig} trägt ${T.TAFEL.worte} nicht — die Wortliste fehlt, keine Akte`];

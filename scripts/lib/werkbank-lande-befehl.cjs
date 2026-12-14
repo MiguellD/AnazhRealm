@@ -2,7 +2,7 @@
 // werkbank-lande-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeBefehl · landeMain · studioHalterDesBaums
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, path, platzEnde, root, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
+let { ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, path, platzEnde, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
 
 async function landeBefehl() {
     const t0 = Date.now();
@@ -34,6 +34,7 @@ async function landeBefehl() {
     let vierQuelle = null; // (platz5, A42) Blätter der Tür und fünf Zeilen des Briefs — LEHRE · GLIED · QUELLE · GRIFF im Rumpf
     let buchungZ = null; // (platz1, A1) die Zeile BUCHUNG mit der Sprosse der Plan-Zeile — sie geht in den Rumpf, nicht nur auf die Konsole
     let rotZuerstT = null; // (platz3) der Täter des Rot-Kopfs: sein eigener Weg durch das Urteil (`urteilDerTuer` o.rotZuerst)
+    let fern = null; // (platz1 A134) die Spitzen der Ferne aus EINEM Blick (`linieHolen`) — Linie, main, Tafel
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
         const tuer = Number(klonWert("werkbank.welt")) || PORT;
@@ -52,6 +53,7 @@ async function landeBefehl() {
         // (platz1 A134) die Weigerung einer ÄLTEREN Tür um ein Blatt hält nicht mehr: das Urteil rechnet der Baum (`urteilVon`) aus Bild und Zahl
         if (st && st.fehler) (/Blatt|Blätter|schritt [EKA]\b|vor „A“/.test(st.fehler) ? console.log(`LANDE · die Tür nennt ${String(st.fehler).slice(0, 160)} — kein Blatt ist Pflicht, das Urteil rechnet der Baum`) : rot(st.fehler)); // prettier-ignore
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
+        rufGlied("Tür");
         // DIE VIER BLÄTTER HALTEN VOR DEM SCHUB (platz5, A42; Shingo 1986 Poka-Yoke — 4 Halte NACH dem Schub, weil LEHRE · GLIED · QUELLE ·
         // GRIFF nur im Schritt standen): der Rumpf erbt sie aus den Blättern der Tür und dem Brief; fehlt eins, hält `lande` hier beim Namen
         if (/\d$/.test(autor) && !rotZuerst && st && st.schritt) {
@@ -60,10 +62,15 @@ async function landeBefehl() {
             // (platz1 A134) die vier Zeilen stehen im Rumpf, soweit es sie gibt — ein fehlendes Blatt hält die Landung nicht mehr
             if (v.fehlt.length) console.log(`LANDE · der Rumpf trägt ohne ${v.fehlt.map((x) => x.feld).join(" · ")}`);
         }
+        // die Spitzen der Linie, des main und die Spur der Tafel in EINEM Blick der Ferne (`linieHolen`: geholt wird nur, was fehlt —
+        // vorher zahlten welt, Tafel, main und die Karte je einen fetch, ≈ 5–7 s jeder)
+        fern = linieHolen(g, ["welt", "main"], gitKennung, [TAFEL_SPUR()]);
+        if (fern.fehler) rot(`die Linie kommt nicht: ${fern.fehler}`);
+        rufGlied("Holen", fern.geholt.length ? `geholt ${fern.geholt.join("+")}` : "nichts geholt");
         // ZEILE 1 DER LANDUNG (buchung1 9.12.): welche Sprosse dieser Kopf trägt und ob sie bucht, mit dem Wort — vor allem anderen
         let bz;
         try {
-            bz = landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter, st && st.schritt);
+            bz = landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter, st && st.schritt, { geholt: true });
         } catch (e) {
             bz = `BUCHUNG ROT — die Lesung des K warf: ${String((e && e.message) || e).slice(0, 160)}`;
         }
@@ -72,9 +79,12 @@ async function landeBefehl() {
         buchungZ = require("./mappe.cjs").buchungRumpfZeile(bz, plan);
         console.log(`LANDE · ${buchungZ}`);
         if (plan && !require("./mappe.cjs").buchungTag([`SCHLANGE x\n${buchungZ}`]).planImK) console.log(`LANDE · NERV PLAN-SPROSSE: deine Plan-Zeile nennt ${plan}, dein K trägt sie nicht — die Landung bucht sie nicht (schritt K --blatt "${plan} <wort> | <Soll> | <vorher> | <nachher>")`); // prettier-ignore
+        rufGlied("Buchung");
         console.log("NERV vor der Landung:");
         nervDrucken(await nervLesen(tuer));
     }
+    // (platz1 A134) DIE GLIEDER DER LANDUNG IN DER UHR DES GRIFFS (`rufGlied`): bis hier stand alles nach dem Laden als EIN Glied „Ende“ (82,8 s)
+    rufGlied("Nerv");
     // DAS GEMEINSAME git-VERZEICHNIS OHNE git-RUF (werk 5; Fund 357c8b1603 der OMEN, git 2.30.1: den Schalter path-format von `rev-parse`
     // gibt es erst ab git 2.31 — das alte git druckte den Schalter wörtlich, der Hauptbaum hieß wie der Schalter): aus `.git`
     // und `commondir` des Baums (`gemeinVon`, scripts/lib/git-frage.cjs), an jedem git gleich
@@ -146,6 +156,7 @@ async function landeBefehl() {
         if (keine && buchungZ) (buchungZ = require("./mappe.cjs").buchungRumpfZeile(keine, (/ · PLAN-SPROSSE (\S+)$/.exec(buchungZ) || [])[1])), console.log(`LANDE · ${buchungZ}`); // prettier-ignore
         if (u && u.urteil === "STUFE") console.log(`LANDE · ${require("./schritt.cjs").schlussZeile(u)} — dein Nachher ist das Vorher des nächsten Laufs${require("./schritt.cjs").ungezaehltText(u)}`); // prettier-ignore
     }
+    rufGlied("Urteil");
     if (index) {
         console.log(index);
         // (platz9, A44) DAS WORT IM BETREFF RECHNET DAS URTEIL (scripts/lib/brief.cjs `betreffAmUrteil`): „SCHLANGE <id> zu“ nur bei GRÜN,
@@ -209,10 +220,8 @@ async function landeBefehl() {
         }
         if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
     }
-    // die Linie in den eigenen FETCH_HEAD (`--refmap=`: kein Schloss auf dem geteilten Ref)
-    const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
-    if (hol.status !== 0) rot(`die Linie kommt nicht: ${gitZeile(hol)}`);
-    const L = fetchZweig(g, "welt") || rot("FETCH_HEAD trägt die Linie welt nicht — ein zweiter fetch im selben Baum schrieb ihn neu (nie neben lande holen)"); // prettier-ignore
+    rufGlied("Kopf und Rumpf");
+    const L = fern.spitze.welt || rot("die Ferne nennt die Linie welt nicht");
     const reflog = g("reflog", "show", "--format=%H%x09%ct%x09%gs", zweig).stdout.split("\n").filter(Boolean).map((z) => { const [sha, s, ...m] = z.split("\t"); return { sha, ms: +s * 1000, msg: m.join("\t") }; }); // prettier-ignore
     const roh = landeBasis(reflog, Date.now()) || gitKennung("HEAD");
     const basis = g("merge-base", roh, L).stdout.trim();
@@ -229,6 +238,7 @@ async function landeBefehl() {
         }
     }
     const H = gitKennung("HEAD");
+    rufGlied("Linie");
     // DIE WAND IST DIE DER LINIE (werk 5; Fund 75397ade6d: takt30 fiel an den Zeilen 4468 und 10760 von werk4, schon an der Linie — sein
     // Prozess las sie mit der Linse seiner alten Basis): brachte das Umsetzen fremde Zeilen in die Werkbank oder ihre Bibliothek,
     // urteilt EIN neuer Prozess mit dem Code von H (der Index ist schon der Kopf; WERKBANK_LANDE_NEU hält es bei einem Neustart)
@@ -277,6 +287,7 @@ async function landeBefehl() {
     }
     zeilen.push(...(await landeZeilenZurueck(root, L, H, beide, fremd)));
     const zurueck = landeFremd(zeilen, fremd, nimmt);
+    rufGlied("Rückbau-Wand");
     if (zurueck.length) rot(`dein Stand nähme eine fremde Landung seit deiner Basis ${basis.slice(0, 8)} zurück: ${zurueck.join(" | ")} — hole die Datei von der Linie und setze nur deine Zeilen (bewusst: --nimmt <kopf>)`); // prettier-ignore
     // (d) die Betreffe
     const offen = (() => {
@@ -303,6 +314,7 @@ async function landeBefehl() {
         const nf = buecher.length ? namenFehlen(new Map(buecher.map((d) => [d, g("show", `${L}:${d}`).stdout || ""])), new Map(buecher.map((d) => [d, g("show", `${H}:${d}`).stdout || ""])), (n, art) => namenLeser(n, null, gitDa, art)) : []; // prettier-ignore
         if (nf.length) rot(`dein Kopf nimmt einem Buch Glieder, die gerufen werden (${nf.length}): ${nf.join(" | ")} — stelle sie zurück oder nimm die Leser im selben Kopf mit`); // prettier-ignore
     }
+    rufGlied("Betreff und Namen");
     // DIE WAND DES TAUSCHS UND DES BILDS (werk 2; Wort des Schöpfers: „der Umweg ist nicht verboten, sondern unmöglich“). Bis hier
     // SAGTE die Tafel der Ladung (takt 15) nur an, dass ein Kopf jede Welt neu lädt, und ließ ihn durch — sie fällt in diese Wand: je
     // Datei des Kopfs EIN Urteil derselben Tafel (`ladeTafel`; heiß nur gegen die Linie, tuer3) und EIN Beleg aus dem Abnahme-Buch des Baums
@@ -344,6 +356,7 @@ async function landeBefehl() {
         if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${jeWelt.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
         console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${W.skript.length ? ` · Skripte ohne Bild (${W.skript.length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}${W.ohneSeite.length ? ` · Blätter ohne Seite (${W.ohneSeite.length}), kein Bild verlangt` : ""}`); // prettier-ignore
     }
+    rufGlied("Wand des Bilds");
     if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
     // DIE BATTERIE FÄLLT VOM KOPF (fluss 31; Schöpfer 6.12. 12:27: „wir sollten keine ci mehr fahren … sind das nicht alte wände, die es
     // zu durchbrechen gilt?“ — CLAUDE.md „Der Takt“: Prettier, Lint und Atlas über das Berührte ≈ 5 s, die volle Batterie richtet EINMAL
@@ -359,9 +372,9 @@ async function landeBefehl() {
     let verloren = 0;
     for (let runde = 1; ; runde++) {
         if (runde > 1) {
-            const neu = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
-            if (neu.status !== 0) rot(`die Linie kommt nicht: ${gitZeile(neu)}`);
-            const L2 = fetchZweig(g, "welt") || rot("FETCH_HEAD trägt die Linie welt nicht — ein zweiter fetch im selben Baum schrieb ihn neu (nie neben lande holen)"); // prettier-ignore
+            const neu = linieHolen(g, ["welt"]);
+            if (neu.fehler) rot(`die Linie kommt nicht: ${neu.fehler}`);
+            const L2 = neu.spitze.welt || rot("die Ferne nennt die Linie welt nicht");
             if (gitDa("merge-base", "--is-ancestor", L2, "HEAD").status !== 0) {
                 const rb = gs("-c", "core.editor=true", "rebase", "-q", L2);
                 if (rb.status !== 0) {
@@ -381,8 +394,10 @@ async function landeBefehl() {
         console.error(`LANDE · Runde ${runde}: das Rennen um welt verloren (${String(s.stderr).trim().split("\n").pop().slice(0, 120)}) — die nächste Runde holt die Linie`); // prettier-ignore
     }
     kopfNun = gitKennung("HEAD");
+    rufGlied("Schub");
     g("update-ref", LINIE_REF, kopfNun);
-    console.log(landeMain(g, kopfNun));
+    console.log(landeMain(g, kopfNun, gitDa, LANDE_MAIN_PAUSE_MS, fern.spitze.main));
+    rufGlied("main");
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(`LANDE · BILANZ ${landS.toFixed(1)} s: Rückbau-Wand · Betreff · Takt im Schub · Rennen ${verloren}`);
@@ -391,12 +406,13 @@ async function landeBefehl() {
     const landeUm = Date.now();
     const ma = await mappeLesen(autor, null, kopfNun.slice(0, 10)).catch((e) => ({ fehler: String(e.message || e).slice(0, 200) }));
     console.log(`LANDE · ${ma.fehler ? `MAPPE fehlt: ${ma.fehler}` : ma.zeile}`);
+    rufGlied("Mappe");
     // DIE KARTE BUCHT AUS DER MAPPE (buch8): nennt das K die Sprosse und ihr Wort im Soll, mit Bild in der Mappe, schreibt die Landung EINE
     // Akte und bucht sie jetzt — kein Takt, keine Folge, kein Messen in der Welt (`karteAusMappe`); ohne K steht der Grund, die Landung bleibt
     try {
         if (ma.fehler) console.log("LANDE · KARTE 2: ohne Mappe keine Akte");
         else if (require("./schritt.cjs").stufeBuchtNicht(urteil)) console.log(`LANDE · KARTE 2: keine Akte — ${require("./schritt.cjs").stufeBuchtNicht(urteil)}`); // prettier-ignore
-        else for (const z of karteAusMappe({ autor, kopf: kopfNun, s: ma.s, m: ma.m, tuer: ma.tuer, landeUm })) console.log(`LANDE · ${z}`);
+        else for (const z of karteAusMappe({ autor, kopf: kopfNun, s: ma.s, m: ma.m, tuer: ma.tuer, landeUm, geholt: true })) console.log(`LANDE · ${z}`);
     } catch (e) {
         console.log(`LANDE · KARTE 2 ROT: die Buchung aus der Mappe warf — ${String(e.message).slice(0, 160)}`);
     }
@@ -421,6 +437,7 @@ async function landeBefehl() {
     } catch (e) {
         console.log(`LANDE · die Verkündung des Gesetzes fiel: ${String(e.message).slice(0, 160)} — sag es den Koordinatoren mit \`wort --an koordinator@<gerät>\``); // prettier-ignore
     }
+    rufGlied("Karte und Verkündung");
     // die Landung ist A im IPERKA-Stand des Machers (scripts/lib/schritt.cjs) — an der stehenden Welt des Geräts, ohne Warten
     const weltTuer = Number(klonWert("werkbank.welt")) || 0;
     if (weltTuer) await werkbankRuf(weltTuer, "/schritt", { lande: `${kopfNun.slice(0, 10)} · ${g("log", "-1", "--format=%s", kopfNun).stdout.trim()}` }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
@@ -440,6 +457,7 @@ async function landeBefehl() {
             else console.log(`LANDE · DIE HEIM-TÜR TRÄGT FREMD: ${wo} — der Nachzug fiel (${String((o && (o.fehler || o.err || zeile)) || "keine Antwort").trim().slice(0, 240)}); dein Griff: \`& scripts/hand.ps1 ${argv.join(" ")}\` oder \`tausch ${griffe.join(" ")} --zurueck\``); // prettier-ignore
         }
     }
+    rufGlied("A und Nachzug");
     // DIE LANDUNG SCHLIESST DEN PLATZ (tuer3; schnee6 8.12.: gelandet, A an der Runde verweigert — der Platz zählte eine Stunde weiter)
     const platz = await platzEnde(root, `gelandet ${kopfNun.slice(0, 10)}`, autor).catch((e) => `blieb: ${e.message}`);
     if (platz) console.log(`LANDE · PLATZ ${platz}`);
@@ -545,11 +563,34 @@ function landungFehltJetzt(autor, jetzt = Date.now()) {
     fs.writeFileSync(ged, JSON.stringify({ schluessel, zeile }));
     return zeile;
 }
-function landeMain(g, kopf, gitDaHier = gitDa, pauseMs = LANDE_MAIN_PAUSE_MS) {
-    const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/main");
-    if (hol.status !== 0) return `LANDE · main bleibt — die Ferne gab main nicht (${gitZeile(hol)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
-    const M = fetchZweig(g, "main");
-    if (!M) return "LANDE · main bleibt — FETCH_HEAD trägt main nicht (ein zweiter fetch im selben Baum); die nächste Landung schiebt ihn nach";
+// (platz1 A134) DIE LINIE AUS DER FERNE NUR, WO SIE FEHLT: `fetch` stand in der Uhr des Griffs 7,2 s, auch wenn nichts neu kam
+// (GIT_TRACE2_PERF: die Ferne 0,7 s, die Verbundenheits-Probe `rev-list --not --all` gegen 6 281 lokale Refs 3,8 s, consume_refs
+// 1,8 s), und main zahlte ihn nach dem Schub ein zweites Mal; `ls-remote` nennt beide Spitzen in 0,7 s (git-fetch(1): die Probe
+// läuft je Fetch über alle Refs), geholt wird nur, was der Baum nicht schon trägt — in den eigenen FETCH_HEAD, kein geteiltes Ref
+// `spuren`: Zweige, deren Leser `origin/<z>` lesen (die Tafel) — sie folgen ihrer Spur (tafel-akte `holRef`), wenn die Spitze weiterging
+function linieHolen(g, zweige, kennung = gitKennung, spuren = []) {
+    const T = require("./tafel-akte.cjs");
+    const ls = g("ls-remote", "origin", ...[...zweige, ...spuren].map((z) => `refs/heads/${z}`));
+    if (ls.status !== 0) return { fehler: gitZeile(ls) };
+    const spitze = {};
+    for (const z of String(ls.stdout || "").split("\n")) {
+        const m = /^([0-9a-f]{40})\trefs\/heads\/(\S+)$/.exec(z.trim());
+        if (m) spitze[m[2]] = m[1];
+    }
+    const geholt = [...zweige.filter((z) => !spitze[z] || kennung(spitze[z]) !== spitze[z]), ...spuren.filter((z) => !spitze[z] || kennung(`refs/remotes/origin/${z}`) !== spitze[z])]; // prettier-ignore
+    if (geholt.length) {
+        const hol = T.holen(() => g("fetch", "-q", "--refmap=", "origin", ...geholt.map((z) => (spuren.includes(z) ? T.holRef(z) : `+refs/heads/${z}`))));
+        if (hol.status !== 0) return { fehler: gitZeile(hol) };
+        for (const z of geholt) spitze[z] = fetchZweig(g, z);
+    }
+    return { spitze, geholt };
+}
+const TAFEL_SPUR = () => require("./tafel-akte.cjs").TAFEL.zweig;
+function landeMain(g, kopf, gitDaHier = gitDa, pauseMs = LANDE_MAIN_PAUSE_MS, M0) {
+    const fern = M0 ? { spitze: { main: M0 } } : linieHolen(g, ["main"]);
+    if (fern.fehler) return `LANDE · main bleibt — die Ferne gab main nicht (${fern.fehler}); die nächste Landung schiebt ihn nach`; // prettier-ignore
+    const M = fern.spitze.main;
+    if (!M) return "LANDE · main bleibt — die Ferne nennt main nicht; die nächste Landung schiebt ihn nach";
     if (M === kopf) return `LANDE · main steht schon auf ${kopf.slice(0, 10)}`;
     if (gitDaHier("merge-base", "--is-ancestor", M, kopf).status !== 0) return `LANDE · main ${M.slice(0, 10)} trägt, was die Linie nicht trägt — main bleibt (nur vorwärts, nie mit Gewalt); der Koordinator führt ihn in die Linie`; // prettier-ignore
     const n = g("rev-list", "--count", "--no-merges", `${M}..${kopf}`).stdout.trim();
@@ -574,5 +615,5 @@ function studioHalterDesBaums() {
     }
 }
 
-Object.assign(WERKBANK_NAMEN, { landeBefehl, landeMain, studioHalterDesBaums, landeJe, landungFehltJetzt }); // prettier-ignore
-module.exports = { binden: () => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, path, platzEnde, root, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { landeBefehl, landeMain, linieHolen, studioHalterDesBaums, landeJe, landungFehltJetzt }); // prettier-ignore
+module.exports = { binden: () => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, path, platzEnde, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
