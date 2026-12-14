@@ -2,7 +2,7 @@
 // werkbank-lande-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeSelbsttest
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
+let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, selbstBeleg,abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
 
 function landeSelbsttest() {
     const f = [...WERKBANK_NAMEN.baumAenderungSelbsttest()]; // die neue Datei der Platte steht in Halter, Blick und Buch (platz5 C51)
@@ -104,6 +104,19 @@ function landeSelbsttest() {
         if (!(kern.fehlt.length === 2 && /^zur Landung fehlt \(2\): stamm\/c\.js /.test(landungFehltZeile(kern)) && kern.fehlt.some((z) => /^stamm\/c\.js nie getauscht — `werkbank probe stamm\/c\.js -- bild/.test(z)))) f.push(`landungFehlt (Kern-Datei ohne Welt-Beleg): ${landungFehltZeile(kern)}`); // prettier-ignore
         // JE LÜCKE IHRE REGEL (platz5 A134): jede Zeile von `fehlt` trägt Datei:Zeile der Regel, die sie schrieb — `lande` nennt alle Halte mit Ort in einem Ruf
         if (!(kern.fehlt.orte && kern.fehlt.orte.length === kern.fehlt.length && kern.fehlt.orte.every((o) => /^werkbank-lande-abnahme\.cjs:\d+$/.test(o)))) f.push(`landungFehlt: die Lücken tragen keinen Ort ihrer Regel (${JSON.stringify(kern.fehlt.orte)})`); // prettier-ignore
+        // DER BELEG GILT DEM WERK (platz5 A134): das letzte lebende Bild, das ein heißes Werk trug, gibt `lande` Dateien, Tür und Pose seiner Probe
+        {
+            const pz = { pose: { kamera: [10, 20, 30], blick: [0, 0, 1] } };
+            const lies = (a) => (a === "gut.json" ? pz : null);
+            const je = [{ d: "stamm/c.js", blob: b3, art: "heiss", linie: b1 }, { d: "stamm/d.js", blob: b2, art: "heiss" }]; // prettier-ignore
+            const z = (o) => ({ art: "blick", tuer: 4851, bild: "x.jpg", abnahme: "gut.json", um: J - 1, traegt: { "stamm/c.js": b2 }, ...o }); // prettier-ignore
+            const sb = selbstBeleg(je, [z({})], lies);
+            if (!(sb && sb.tuer === 4851 && sb.dateien.join() === "stamm/c.js,stamm/d.js" && sb.pose.join(" ") === "10 20 30 10 20 50")) f.push(`selbstBeleg (lebendes Bild mit Werk): ${JSON.stringify(sb)}`); // prettier-ignore
+            if (selbstBeleg(je, [z({ lebt: false })], lies)) f.push("selbstBeleg nimmt ein Bild, das nicht lebte");
+            if (selbstBeleg(je, [z({ traegt: { "stamm/c.js": b1 } })], lies)) f.push("selbstBeleg nimmt ein Bild, das nur die Linie trug");
+            if (selbstBeleg(je, [z({ abnahme: "weg.json" })], lies)) f.push("selbstBeleg nimmt ein Bild ohne Pose");
+        if (selbstBeleg(je, [z({ geraet: "anderes-geraet" })], lies, "hier")) f.push("selbstBeleg nimmt ein Bild eines anderen Geräts");
+        }
         const studio = lf([{ d: "worlds/x/a.js", blob: b1, art: "werk" }], "studio x: y");
         if (!studio.fehlt.some((z) => /^worlds\/x\/a\.js \(a1000000\): nie getauscht — Speichern im Studio/.test(z))) f.push(`landungFehlt (Studio-Datei ungespeichert): ${JSON.stringify(studio.fehlt)}`); // prettier-ignore
         const ohneW = lf([{ d: "src/x.js", blob: b1, art: "werk" }, { d: "stamm/c.js", blob: b3, art: "heiss" }], "werkbank: x · ohne Welt: Apparat der Werkbank");
@@ -597,4 +610,4 @@ function landeSelbsttest() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeSelbsttest }); // prettier-ignore
-module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, selbstBeleg,abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore

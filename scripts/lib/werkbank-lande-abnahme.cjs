@@ -585,6 +585,26 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     return roh;
 }
 // (rein) „<datei>.cjs:<zeile>“ des Rufers `stufe` Rahmen über dem Aufrufer, oder "" — die Zeile einer Regel ohne Handpflege
+// DER BELEG GILT DEM WERK, NIE DEM BLOB (platz5 A134; Koordinator 14.12.: platz8 trug ein gültiges Welt-Bild, `lande` stellte auf die
+// Linie um, feld-dsl.js wurde c097dc9c und der Beleg fiel; sukzession hielt an 10 Halten „nie getauscht“, obwohl EIN Zug sie trug):
+// nach dem Umstellen fährt `lande` selbst die Probe der heißen Dateien als EINEN Zug von der Linie, an der Pose des letzten Bilds,
+// das lebte und das Werk trug (ein Blob ≠ Linie in `traegt`), und bucht alle Dateien des Zugs. Rein: je, buch → { dateien, tuer,
+// pose: [px py pz lx ly lz], von } | null. Band: Humble/Farley 2010 (Continuous Delivery, Kap. 5 „only build your binaries once“) —
+// dasselbe Werk wird durch die Stufen befördert, der Beweis hängt an der Änderung, nie am Artefakt einer Stufe
+const abnahmeLesen = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } }; // prettier-ignore
+function selbstBeleg(je, buch, lesen = abnahmeLesen, hier = require("os").hostname()) {
+    const heiss = je.filter((x) => x.art === "heiss" && x.blob && x.blob !== ABNAHME_WEG);
+    const werk = (z) => heiss.some((x) => z.traegt && z.traegt[x.d] && z.traegt[x.d] !== (x.linie || null));
+    for (const z of heiss.length ? [...buch].sort((a, b) => b.um - a.um) : []) {
+        // nur ein Bild an einer Tür DIESES Geräts: die Probe geht an 127.0.0.1, ein Bild der Hand (`geraet`) gab ein anderes Gerät
+        if (!z.bild || z.lebt === false || !z.abnahme || !z.tuer || (z.geraet && z.geraet !== hier) || !werk(z)) continue;
+        const p = (lesen(z.abnahme) || {}).pose || {};
+        const k = p.kamera, b = p.blick; // prettier-ignore
+        if (!Array.isArray(k) || !Array.isArray(b) || k.length !== 3 || b.length !== 3 || ![...k, ...b].every(Number.isFinite)) continue;
+        return { dateien: heiss.map((x) => x.d), tuer: z.tuer, pose: [...k, ...k.map((v, i) => v + 20 * b[i])].map((v) => String(+v.toFixed(2))), von: z }; // prettier-ignore
+    }
+    return null;
+}
 function ortRufer(stufe = 0) {
     const m = /([\w.-]+\.c?js):(\d+)/.exec(String(new Error().stack || "").split("\n")[stufe + 2] || "");
     return m ? `${m[1]}:${m[2]}` : "";
@@ -726,5 +746,5 @@ const tauschOhneZiel = (b) => !TAUSCH_ZIEL.some((k) => b && b[k]);
 // quer → das Wort des Zugs wie werkbank-tausch-aus.cjs `last` (datei + mit + texte + aus)
 const probeZugWort = (quer, text, baum) => { const qd = quer.map((q) => q.d); return { datei: qd[0], ...(qd.length > 1 ? { mit: qd.slice(1) } : {}), texte: Object.fromEntries(qd.map((d) => [d, text(d)])), aus: { baum } }; }; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { ortRufer, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { ortRufer, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore
