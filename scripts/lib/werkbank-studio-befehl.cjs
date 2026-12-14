@@ -409,6 +409,8 @@ async function studioEntwurfHier(g) {
 }
 // (A78b) HIER, der Rufer ohne Werktisch: `entwurf bild <g>` geht denselben Weg wie `studio <name> reihe` (studioFern) — der Ordner des
 // Entwurfs reist mit, das zweite Foto kommt als Bild zurück, Foto, Maske und Bühne als Beilagen; fehlt dort der Halter, öffnet EIN Ruf ihn
+// das Wegwerf-Studio des Entwurfs: es lebt für EIN Foto, der Ruf, der es trägt, schließt es (der Zweig `entwurf` im Rufer)
+const ENTWURF_STUDIO = "bild";
 async function entwurfFern(host, g, wahl = {}, absage = null) {
     const T = STUDIO_TUEREN;
     // das Heim-Gerät zeichnet (fernHost — die Last-Wahl `studioGeraetWaehlen` kostete den Vorversuch 34 s vor dem Ruf, Nielsen 1993: 10 s)
@@ -418,18 +420,19 @@ async function entwurfFern(host, g, wahl = {}, absage = null) {
     if (!g) {
         const namen = fs.readdirSync(ord).filter((n) => fs.existsSync(path.join(ord, n, "index.html")));
         const z = [];
-        for (const n of namen) {
+        for (const [i, n] of namen.entries()) {
             const t0 = Date.now();
-            const k = await entwurfFern(host, n, { ...wahl, datei: "" }).then((s) => ({ s }), (e) => ({ fehler: String(e.message || e).split("\n")[0] })); // prettier-ignore
+            // die Reihe hält das Wegwerf-Studio bis zum letzten Entwurf offen, der letzte schließt es
+            const k = await entwurfFern(host, n, { ...wahl, datei: "", halten: i < namen.length - 1 }).then((s) => ({ s }), (e) => ({ fehler: String(e.message || e).split("\n")[0] })); // prettier-ignore
             const welt = /ZWEITES FOTO hier/.test(k.s || "");
             const grund = k.fehler ? k.fehler.slice(0, 160) : welt ? "" : ((k.s.match(/IM LICHT DER WELT GERECHNET \(([^)]*)\)/) || k.s.match(/BÜHNE FEHLT[^—\n]*/) || [k.s.split("\n")[0]])[1] || "").slice(0, 120); // prettier-ignore
             z.push({ welt, zeile: `${n.padEnd(22)} ${welt ? "ZWEITES FOTO" : "ohne       "} ${String(Date.now() - t0).padStart(6)} ms${grund ? " · " + grund : ""}` });
         }
         return `ENTWURF BILD --alle · zweites Foto ${z.filter((x) => x.welt).length} von ${z.length} · am Gerät des Studios (${WL().GERAETE[host] || host}), nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
     }
-    const name = wahl.studio || "bild";
+    const name = wahl.studio || ENTWURF_STUDIO;
     const pass = [["--sicht", wahl.sicht], ["--breit", wahl.breit], ["--hoch", wahl.hoch], ["--kamera", wahl.kamera]].filter(([, v]) => v).flat().map(String); // prettier-ignore
-    const argv = ["studio", name, "entwurf", g, ...pass, ...(wahl.ohneBoden ? ["--ohne-boden"] : [])];
+    const argv = ["studio", name, "entwurf", g, ...pass, ...(wahl.ohneBoden ? ["--ohne-boden"] : []), ...(wahl.halten ? ["--halten"] : [])];
     const tmp = ablage(`entwurf-fern-${g}.png`);
     const zug = () => studioFern(host, [name, "entwurf"], { argv, auch: `artifacts/entwurf/${g}/`, bild: tmp, still: true });
     let r = await zug().catch((e) => e);
@@ -838,7 +841,18 @@ async function studioBefehl(a) {
     if (verb === "entwurf") {
         const s = await lebt();
         if (!s || !s.studio) await ruf({ name, verb: "oeffne" });
-        return studioEntwurfHier(a[2]);
+        // WER WECKT, LÖST AB (platz5 A134; OMEN 14.12.: das Studio „bild“ eines Gast-Baums hielt :4471 nach `entwurf bild` 546 s mit
+        // „Runtime.evaluate — der Browser antwortete nicht“, die Tür blieb für jeden anderen Baum zu): weckte dieser Ruf den Halter, öffnete er
+        // das Studio, oder trägt der Halter das Wegwerf-Studio des Entwurfs („bild“, entwurfFern), schließt der Ruf ihn nach dem Foto
+        const wegwerf = (!vorher || !s || !s.studio || s.studio === ENTWURF_STUDIO) && !hat("halten");
+        try {
+            return await studioEntwurfHier(a[2]);
+        } finally {
+            if (wegwerf) {
+                const x = await studioAbloesen(STUDIO_TUER, `entwurf ${a[2] || "--alle"} fertig — wer weckt, löst ab`).catch((e) => ({ fehler: e.message }));
+                console.error(x && x.fehler ? `STUDIO ${name} blieb an :${STUDIO_TUER} offen: ${x.fehler}` : `STUDIO ${name} an :${STUDIO_TUER} nach dem Entwurf geschlossen${x ? ` (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s)` : ""}`); // prettier-ignore
+            }
+        }
     }
     // nur genannte Parameter reisen (`--query`, `--wort a,b`, `--werk '{"kind","preset","seed","ov"}'`); `--werk null` nimmt das Werk zurück
     const b = { name, verb };
