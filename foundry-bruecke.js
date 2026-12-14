@@ -396,6 +396,25 @@ const foundryKanal = (() => {
     function __zweitKerne() {
         return __ZWEIT_KERNE;
     }
+    // DIE ENTWÜRFE LESEN JEDEN KERN DES FADENS, AUCH DEN EIGENEN (A131, 14.12.): der Kern dieser Brücke (phyto, Manifest `ns:
+    // null`) steht nie unter den Zweit-Kernen — sein ENTWURF (phyto-core `ENTWURF.sukzession`) fiel aus jedem Buch, der Faden
+    // nannte nach dem Zug an :4851 9 Entwürfe ohne entwurf_sukzession, während das Studio ihn las. Dieselbe Regel wie die
+    // Seite (huelle `entwurfDerSeite`): jeder Namensraum `__<x>Core` des Fadens mit ENTWURF; die Zweit-Kerne zuerst (ihr Buch
+    // bleibt Zeile für Zeile), ein Namensraum ohne Manifest-Zeile trägt die id des Kerns dieser Brücke.
+    function __entwurfKerne() {
+        const S = typeof self !== "undefined" ? self : globalThis;
+        const cores = Array.isArray(S.__anazhCores) ? S.__anazhCores : [];
+        const eigen = cores.find((c) => c && !c.ns && typeof c.bruecke === "string");
+        const out = __zweitKerne().slice();
+        const da = new Set(out.map((zk) => zk.ns));
+        for (const ns of Object.keys(S)) {
+            const kern = /^__\w+Core$/.test(ns) && !da.has(ns) ? S[ns] : null;
+            if (!kern || typeof kern !== "object" || !kern.ENTWURF || typeof kern.ENTWURF !== "object") continue;
+            const zeile = cores.find((c) => c && c.ns === ns);
+            out.push({ id: zeile && typeof zeile.id === "string" ? zeile.id : eigen && typeof eigen.id === "string" ? eigen.id : ns, ns, kern }); // prettier-ignore
+        }
+        return out;
+    }
     function __renderConfigPayload() {
         // Reine Daten (JSON-klonbar) — die EINE Wahrnehmungs-Quelle (PORTAL_RENDER_CONFIG). Tiefe Kopie,
         // damit der Empfaenger nichts am Studio-Objekt mutiert.
@@ -553,7 +572,7 @@ const foundryKanal = (() => {
         // paramsByKind[entwurf_<g>] (die Zahl-Zeilen der PARAMETER: bereich → min/max, wert → def, quelle → law). Der Wirt setzt es
         // mit der Bühne des Entwurfs (feld-dsl `_entwurfSetzen`) — dieselbe Seite wie im Studio, kein Hand-Leib je Objekt.
         const entwurfRegler = {};
-        for (const zk of __zweitKerne()) {
+        for (const zk of __entwurfKerne()) {
             const E = zk.kern.ENTWURF;
             if (!E || typeof E !== "object") continue;
             for (const g in E) {

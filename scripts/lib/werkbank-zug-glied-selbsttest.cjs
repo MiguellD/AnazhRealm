@@ -76,6 +76,11 @@ function tauschAusBaum(baum, hier, da = fs.existsSync) {
     const w = String(baum || "").trim();
     if (!w || w === "." || w === path.basename(hier)) return hier;
     const p = path.isAbsolute(w) ? w : /[\\/]/.test(w) ? path.resolve(hier, w) : path.join(path.dirname(hier), w);
+    // DER PFAD DES RUFERS AN EINEM ANDEREN GERÄT (platz6, A131; FUND 845aecb8a5): `entwurf integriere` trägt seinen Zug als `tausch … --aus
+    // <eigener Pfad>` über die Hand an eine ferne Tür — dort rechnet er im Gast-Baum `gast-<baum>` (raum-halter `--gast`, werkbank-reflex-start
+    // studioGastBaum), der den Diff des Rufers trägt; der Pfad des Rufers ist dort kein Baum, sein Gast ist dieser Baum
+    const gast = /^([A-Za-z]:)?[\\/]/.test(w) ? `gast-${w.split(/[\\/]+/).filter(Boolean).pop()}` : null;
+    if (gast && gast === path.basename(hier) && !da(path.join(p, ".git"))) return hier;
     if (!da(path.join(p, ".git"))) throw new Absage(`tausch --aus: „${w}“ ist kein Baum (${p} trägt kein .git) — ein Name neben ${path.basename(hier)} oder ein Pfad`); // prettier-ignore
     return p;
 }

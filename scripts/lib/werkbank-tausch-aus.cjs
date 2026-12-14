@@ -334,6 +334,12 @@ function tauschAusSelbsttest(mutante = null) {
     const hier = path.join(path.sep, "omen", "wt", "d-huelle");
     if (tauschAusBaum(".", hier) !== hier || tauschAusBaum("d-huelle", hier) !== hier) f.push("der eigene Baum");
     if (tauschAusBaum("d-fernost", hier, () => true) !== path.join(path.sep, "omen", "wt", "d-fernost")) f.push("der Nachbar-Baum beim Namen");
+    const gastHier = path.join(path.sep, "omen", "wt", "gast-AnazhRealm-bewohner");
+    if (tauschAusBaum("C:/Users/x/AnazhRealm-bewohner", gastHier, () => false) !== gastHier) f.push("der Pfad des Rufers fand seinen Gast-Baum nicht (FUND 845aecb8a5)"); // prettier-ignore
+    try {
+        tauschAusBaum("C:/Users/x/AnazhRealm-fremd", gastHier, () => false);
+        f.push("ein fremder Pfad ging als Gast-Baum durch");
+    } catch {}
     try {
         tauschAusBaum("kein-baum", hier, () => false);
         f.push("ein Ordner ohne .git ging als Baum durch");
