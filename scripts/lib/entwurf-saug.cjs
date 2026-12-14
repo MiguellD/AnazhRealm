@@ -3305,6 +3305,33 @@ function integriereBildPunkt(kamera, blick, fov, aspekt, punkt) {
     const z = sk(d, b), t = Math.tan(((fov > 0 ? fov : 60) * Math.PI) / 360); // prettier-ignore
     return z > 0 ? { x: 0.5 + sk(d, r) / (2 * z * t * (aspekt > 0 ? aspekt : 16 / 9)), y: 0.5 - sk(d, u) / (2 * z * t) } : null;
 }
+// DER SCHATTEN DES LEIBS (A128, platz3 14.12.: zerfall WELT 28 % — der Fleck 1 m vor dem Fuß lag im Schatten des SPIELERS, den die
+// Prüfung der Schattenwerfer ausnahm): der Leib als senkrechter Zylinder um den Fuß, Höhe = Auge + Scheitel, Radius = halbe Schulterbreite
+// (Pheasant 1986: Schulterbreite 0,40–0,46 m → 0,23 m). Wirft er auf den Punkt p, schneidet der Strahl p + t·sd (t > 0, sd zur Sonne) den
+// Zylinder in einer Höhe zwischen Fuß und Scheitel. Rein, O(1); die Seite trägt dieselbe Funktion als Quelltext (`toString`)
+function integriereLeibWirft(p, sd, fuss, hoehe, radius) {
+    const ox = p[0] - fuss[0], oz = p[2] - fuss[2], a = sd[0] * sd[0] + sd[2] * sd[2]; // prettier-ignore
+    if (!(a > 1e-12) || !(hoehe > 0) || !(radius > 0)) return false;
+    const b = 2 * (ox * sd[0] + oz * sd[2]), c = ox * ox + oz * oz - radius * radius, D = b * b - 4 * a * c; // prettier-ignore
+    if (D < 0) return false;
+    const t0 = Math.max(0, (-b - Math.sqrt(D)) / (2 * a)), t1 = (-b + Math.sqrt(D)) / (2 * a); // prettier-ignore
+    if (t1 <= 0) return false;
+    const y0 = p[1] + sd[1] * t0 - fuss[1], y1 = p[1] + sd[1] * t1 - fuss[1]; // prettier-ignore
+    return Math.max(y0, y1) >= 0 && Math.min(y0, y1) <= hoehe;
+}
+// DIE STUNDE DES FOTOS (A128, Koordinator 14.12.: „Fleck und Bild eines gesetzten Entwurfs sind eine FUNKTION der Sonne der Stunde,
+// die Stunde kommt aus dem Licht des Fotos“): die Höhe der Sonne des Fotos (buehne.json `sonne.hoehe`, sonst `licht.el`) gegen die
+// Bahn der Sonne der Welt (`bahn`: [[stunde, höhe in Grad], …], gerechnet von der Seite) → die Stunde am Vormittag, deren Sonne so hoch
+// steht; steht die Sonne des Fotos höher als der Mittag der Welt, der Mittag; nennt das Foto keine Sonne, INTEGRIERE.uhr (Mittag)
+function integriereStunde(buehne, bahn) {
+    const s = buehne && buehne.sonne, l = buehne && buehne.licht; // prettier-ignore
+    const el = s && Number.isFinite(+s.hoehe) ? +s.hoehe : l && Number.isFinite(+l.el) ? +l.el : null;
+    if (el == null) return { h: INTEGRIERE.uhr, el: null, quelle: "das Foto nennt keine Sonne (buehne.json sonne/licht), Mittag" };
+    const B = (Array.isArray(bahn) ? bahn : []).filter((p) => Array.isArray(p) && p[0] <= INTEGRIERE.uhr && Number.isFinite(p[1]));
+    if (!B.length) return { h: INTEGRIERE.uhr, el, quelle: "die Welt nannte keine Bahn der Sonne, Mittag" };
+    const best = B.reduce((m, p) => (Math.abs(p[1] - el) < Math.abs(m[1] - el) ? p : m), B[0]);
+    return { h: +(+best[0]).toFixed(2), el, quelle: `die Sonne des Fotos ${el}° hoch — die Welt ${(+best[1]).toFixed(1)}° um ${(+best[0]).toFixed(2)} Uhr` };
+}
 // DAS WERK IM BILD — Pixel, keine Rechnung aus Pose und L: zwei Bilder gleicher Pose und Uhr (ohne · mit Werk, je { w, h, rgb } aus
 // bildLesen), je Pixel ΔE00; Werk ist, was über der Schwelle liegt und als EIN Feld am gerechneten Punkt hängt (höchstens 15 % der
 // Bildhöhe daneben). → Kiste, Anteil der Bildhöhe (längste Seite), mittlere Farbe, Maske. Über der Hälfte des Bilds ist es kein Paar.
@@ -3459,10 +3486,12 @@ function integriereSchluessel(R, fest = false) {
     return h.digest("hex").slice(0, 16);
 }
 // der Lauf tritt ins Buch der Entwürfe, wenn er weiter trägt als der dort gehaltene desselben Schlüssels (oder der Schlüssel neu ist) —
-// gelandet zählt ihn die Tafel jedes Geräts (integriereErinnert)
+// gelandet zählt ihn die Tafel jedes Geräts (integriereErinnert); trägt er gleich weit, löst er den gehaltenen ab, wenn seine Zahlen anders
+// stehen (A128: das Buch hielt für zerfall WELT „Umriss 13 %“ aus einem Lauf vor dem Band, der neue Lauf maß 55 % und trat nicht ein)
 function integriereLanden(g, lauf) {
     const b = buchLesen(), n = (x) => (x && Array.isArray(x.stationen) ? x.stationen.filter((s) => s.traegt).length : 0), alt = b.lauf[g]; // prettier-ignore
-    if (!lauf || !n(lauf) || (alt && alt.schluessel === lauf.schluessel && n(alt) >= n(lauf))) return false;
+    const zahlen = (x) => x.stationen.map((s) => String(s.zahl || "").replace(/\d+[.,]?\d* (s|ms|kB)\b/g, "")).join("\n");
+    if (!lauf || !n(lauf) || (alt && alt.schluessel === lauf.schluessel && (n(alt) > n(lauf) || (n(alt) === n(lauf) && zahlen(alt) === zahlen(lauf))))) return false; // prettier-ignore
     b.lauf[g] = lauf;
     buchSchreiben();
     return true;
@@ -3893,6 +3922,13 @@ function selbsttest() {
     const wA = integriereWerkImBild(flach(tier), flach(gruen), { x: 0.5, y: 0.45 }), wB = integriereWerkImBild(flach(tier), flach(gruen), { x: 0.97, y: 0.97 }), wC = integriereWerkImBild(flach(gruen), flach(gruen), { x: 0.5, y: 0.5 }), wD = integriereWerkImBild(flach(() => [240, 240, 240]), flach(gruen), { x: 0.5, y: 0.5 }); // prettier-ignore
     const nF = integriereNebenFoto(wA, flach(tier), flach((x, y) => (x >= 12 && x < 28 && y >= 10 && y < 16 ? [255, 255, 255] : [0, 0, 0])));
     const pM = integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 1.6, 5]), pO = integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 2.6, 5]); // prettier-ignore
+    // (A128) der Leib wirft: Sonne im Rücken (hinter dem Fuß, 55° hoch) auf den Fleck 1 m vor ihm → ja; Sonne vor ihm → nein; 3 m vor
+    // ihm bei 55° (Schattenlänge 1,8 / tan 55° ≈ 1,3 m) → nein · die Stunde: Foto 30° hoch auf der Bahn → 8 Uhr, ohne Sonne → Mittag
+    const sd55 = [0, Math.sin((55 * Math.PI) / 180), -Math.cos((55 * Math.PI) / 180)], sdV = [0, sd55[1], -sd55[2]]; // prettier-ignore
+    const bahn = [[6, 0], [8, 30], [10, 50], [12, 60], [14, 50]];
+    const leib = [integriereLeibWirft([0, 0.1, 1], sd55, [0, 0, 0], 1.75, 0.23), integriereLeibWirft([0, 0.1, 1], sdV, [0, 0, 0], 1.75, 0.23), integriereLeibWirft([0, 0.1, 3], sd55, [0, 0, 0], 1.75, 0.23)]; // prettier-ignore
+    const stH = [integriereStunde({ sonne: { hoehe: 31 } }, bahn).h, integriereStunde({ sonne: null, licht: null }, bahn).h, integriereStunde({ licht: { el: 70 } }, bahn).h]; // prettier-ignore
+    pruef("Leib und Stunde: der Spieler wirft auf den Fleck vor ihm nur mit der Sonne im Rücken und nur so weit, wie sein Schatten reicht; die Stunde folgt der Sonne des Fotos, ohne Sonne der Mittag", leib.join() === "true,false,false" && stH.join() === "8,12,12", leib.join() + " · " + stH.join()); // prettier-ignore
     pruef("Pixel: das Feld am Punkt füllt 53 % der Bildhöhe und deckt seinen Umriss ganz; fern vom Punkt, ohne Änderung und im ganz geänderten Bild trägt nichts; der Punkt geradeaus liegt mittig, hinter der Kamera fehlt er; das Fernglas 25° begrenzt die Nähe", wA.fuellt === 0.533 && wA.feld.n === 96 && nF.iou === 1 && nF.dE < 1 && !wB.feld && !wC.feld && wC.gueltig && !wD.gueltig && Math.abs(pM.x - 0.5) < 1e-9 && Math.abs(pM.y - 0.5) < 1e-9 && pO.y < 0.4 && integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 1.6, -5]) === null && integriereTele(0.27, 1.9, 75) === 25 && integriereTele(20, 44, 60) === 59.2 && integriereTele(0, 5, 60) === 60, [wA.fuellt, wA.feld && wA.feld.n, nF && nF.iou, nF && nF.dE, wB.grund.slice(0, 24), wC.grund.slice(0, 12), wD.grund.slice(0, 14), integriereTele(0.27, 1.9, 75), integriereTele(20, 44, 60)].join()); // prettier-ignore
     // (A119) die Kette: sechs tragen → durch, still · die dritte hält → drei offen, keine Station dahinter zählt · ein HALT ohne Datei:Zeile feuert
     const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, name !== halt, "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
@@ -3905,7 +3941,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

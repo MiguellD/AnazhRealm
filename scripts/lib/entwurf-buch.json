@@ -133,26 +133,26 @@
         "zerfall": {
             "schluessel": "af99079a32a8e93b",
             "saat": 7,
-            "welt": "7fe67ce484",
-            "zeit": "2026-12-14T05:31:24.842Z",
-            "s": 86.3,
+            "welt": "34eaffc312",
+            "zeit": "2026-12-14T07:31:52.456Z",
+            "s": 31.6,
             "stationen": [
                 {
                     "name": "STUDIO",
                     "traegt": true,
-                    "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,5 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (529 kB) · 47.9 s",
+                    "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,5 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (492 kB) · 15.2 s",
                     "grund": ""
                 },
                 {
                     "name": "GESETZT",
                     "traegt": true,
-                    "zahl": "Saat 7 · 74424 Dreiecke in 6 Gittern · Gestalt 601773 · 2.33 m vor dem Auge bei 0 1 (Abstand 1 m aus L 0.35 m des Kerns (derive)) · L ? · Nähe 105 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 105 px → Gestalt 601773 (1×) · 17.9 s",
+                    "zahl": "Saat 7 · 38072 Dreiecke in 6 Gittern · Gestalt 146474 · 5.63 m vor dem Auge bei 5.21 1.7 · Fleck 1 m vor, -5 m zur Seite auf Erde (Erde 76 %, Pflaster+Fahrbahn 101 %) im Licht 100 % der Sonne 54.8° hoch zur Stunde 12 (das Foto nennt keine Sonne (buehne.json sonne/licht), Mittag; 1 von 60 Flecken geprüft gegen 19 Schattenwerfer, 288 ms) · gedreht -109° auf das Azimut 7.6° des Fotos · L ? · Nähe 44 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 102 px → Gestalt 568603 (1×) · Saat 7 bei Nähe 80 px → Gestalt 368217 (1×) · Saat 7 bei Nähe 77 px → Gestalt 350699 (1×) · Saat 7 bei Nähe 44 px → Gestalt 146474 (1×) · 1.3 s",
                     "grund": ""
                 },
                 {
                     "name": "WELT",
                     "traegt": true,
-                    "zahl": "artifacts/werkbank/integriere-zerfall-saat7.jpg (130 kB) gegen integriere-zerfall-saat7-ohne.jpg (ohne Werk, gleiche Pose) · das Feld des Werks 28 × 52 von 160 × 90 Bildpunkten füllt 58 % der Bildhöhe (Soll ≥ 40 %, gerechnet aus L 0.35 m: 34 %) · Schwelle ΔE00 6,5 · neben bild.jpg Umriss 13 % gedeckt · ΔE00 12,6 · Sichtfeld 25,0° (Fernglas 25,0°) · 0.0° neben der Bildmitte, 2.33 m vom Auge · Blick Gier 0 Nick -1.11 zur Stunde 12 · Saat 7 · Gestalt 601773 · 19.0 s",
+                    "zahl": "artifacts/werkbank/integriere-zerfall-saat7.png (377 kB) gegen integriere-zerfall-saat7-ohne.png (ohne Werk, gleiche Pose) neben artifacts/entwurf/zerfall/bild.jpg · Umriss 57 % gedeckt (Band ≥ 50 %) · ΔE00 2,1 (Band ≤ 9,1: Studio 4,5 + 2 JND) · das Feld 47 × 31 von 160 × 90 Bildpunkten · Schwelle ΔE00 8,1 · Pose des Fotos (az 7.6°, el 64.7°, 0.68 m) im Sichtfeld 51,3° (Foto 27°) zur Stunde 12 · Saat 7 · Gestalt 146474 · 13.8 s",
                     "grund": ""
                 }
             ]
