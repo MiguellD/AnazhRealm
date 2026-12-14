@@ -3466,8 +3466,12 @@ class AnazhRealm_siedlung_bewohner {
                     if (b.fp) {
                         const F = b.fp;
                         if (!this._bewohnerWegHaelt(S, b, spV) || this._bewohnerWegOrt(b, jetzt) >= F.L) {
-                            // (die Zeit jenseits seines Endes gehört dem Schritt der CPU, der im selben Takt geht)
-                            b.gehDt = Math.max(0, this._bewohnerWegAb(b, jetzt) - delta);
+                            // (die Zeit jenseits seines Endes gehört dem Schritt der CPU, der im selben Takt geht — GENAU sie: der
+                            // Takt legt `delta` hinzu, also steht hier ihr Rest ohne `delta`, auch unter null. Bis hier deckelte
+                            // `max(0, …)`: endete das Stück binnen des Takts oder brach es ab, ging der Leib die Gerade bis jetzt UND
+                            // den ganzen Takt als Schritt — zweimal derselbe Weg in einem Bild, Daetwert :4851 „nah gang“ 0,33 m in
+                            // 0,105 s, koerper leibStetig erlaubt 0,32)
+                            b.gehDt = this._bewohnerWegAb(b, jetzt) - (b.weg && !vorTor ? delta : 0);
                             bewegt.push(b);
                             if (b.gehE) b.gehE.warte = Infinity;
                         } else b.gehDt = 0;
@@ -7621,7 +7625,12 @@ class AnazhRealm_siedlung_bewohner {
         // DER GRUSS NIMMT DEN SCHRITT ZURÜCK (koerper `grussSchritt`): für die Dauer seines Grußes geht er den Anteil des Gesetzes,
         // gebremst und wieder angefahren nach dem Steuer-Gesetz — bis hier nickte er im vollen Schritt, das Nicken las sich nicht
         const gr = b.gruss ? window.__koerperCore.grussSchritt(b.gruss.F, this.state.spielZeit - b.gruss.t0) : 1;
-        const [vMin, vMax] = [b.tempo * Math.min(0.5, gr), b.tempo * (1 + BW.aufholen)];
+        // DER EILIGE GEHT, ER RENNT NIE (Bohannon 1997, Age and Ageing 26:15–19, n = 230: schnelles Gehen bis 2,53 m/s — koerper
+        // `LEIB_STETIG.vMaxMS`, dieselbe Zahl, an der der Nerv der Stetigkeit das Bild misst): das Aufholen hebt den Wunsch bis
+        // `aufholen` über sein Tempo, nie über das schnelle Gehen. Bis hier trug es seit dem Schnitt der Dichte draußen bis 2 · Tempo
+        // (Kinder und Gärtner 2,6–2,9 m/s) — der Leib sprang im Bild (Daetwert :4851, „nah gang“ 0,33 m in 0,105 s, erlaubt 0,32)
+        const vMax = Math.min(b.tempo * (1 + BW.aufholen), Math.max(b.tempo, window.__koerperCore.LEIB_STETIG.vMaxMS));
+        const vMin = b.tempo * Math.min(0.5, gr);
         const wunsch = Math.max(vMin, Math.min(vMax, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr));
         const soll = Math.max(v0 - SG.brems * gE * dt, Math.min(v0 + SG.beschl * gE * dt, wunsch));
         b.tempoTag = Math.max(vMin, Math.min(vMax, soll));
