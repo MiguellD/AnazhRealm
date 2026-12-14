@@ -139,16 +139,20 @@ async function landeBefehl() {
     // Wort „VERWORFEN <macher> <schlüssel>: verworfen: <Pfad> weil <Zahl>“ ins Erbe der Zeile. Kein fremder Blocker ist ein Passierschein:
     // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
     let urteil = null;
+    // (platz8, A134) OHNE -m URTEILT DER BETREFF DES BEREITEN KOPFS: `lande --trocken -m` legt den Kopf schon (0ad6237d4c), das zweite `lande`
+    // trug den Betreff leer ins Urteil und hielt an „dein Betreff nennt keine Zahl“, obwohl der Kopf „214 -> 173 ms“ nennt — es liest den
+    // jüngsten eigenen Kopf über origin/welt, der die SCHLANGE nennt
+    const betreffU = betreff || (() => { const b = g("merge-base", "HEAD", "origin/welt").stdout.trim(); const s = b ? g("log", "--format=%s", `${b}..HEAD`).stdout.split("\n").map((x) => x.trim()).filter(Boolean) : []; return s.find((x) => /SCHLANGE/.test(x)) || s[0] || ""; })(); // prettier-ignore
     // (platz8, A134) DER BETREFF UND DAS HEIM NENNEN DIESELBE ZEILE (`betreffHeimFremd`): sonst urteilt der Lauf mit dem Soll einer fremden
     // Zeile und schriebe sein VERWORFEN in ihr Erbe — `lande` endet hier, vor dem Urteil und vor jedem Wort
-    if (/\d$/.test(String(autor)) && betreff) {
+    if (/\d$/.test(String(autor)) && betreffU) {
         const BR = require("./brief.cjs");
         const L = BR.landeSchluessel(root, autor);
-        const fremdH = BR.betreffHeimFremd(betreff, L.schluessel.map((s) => s.split("-")[1]), L.schluessel);
+        const fremdH = BR.betreffHeimFremd(betreffU, L.schluessel.map((s) => s.split("-")[1]), L.schluessel);
         if (fremdH) rot(fremdH);
     }
     if (/\d$/.test(String(autor))) {
-        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreff || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""); // prettier-ignore
+        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreffU || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""); // prettier-ignore
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
             const W = require("./wort.cjs");
