@@ -429,6 +429,17 @@ async function weltStehtWarten(max) {
         window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), window.__ankunftMs);
         while (!r._weltSteht() && !ankunft() && !window.__standUm && !window.__ankunftUm) (await takt(), n++);
         ank.grund = r._weltSteht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute) ? null : window.__ankunftUm ? "grenze" : "still"; // prettier-ignore
+        // DER HALTER DES AUGES (A134): `_augeOffen` zählt ohne Namen, die Stufe trägt keinen Term — bleibt das Auge an der Frist offen,
+        // fragt die Abnahme EINMAL mit `je` und nennt den ersten mit Art, Name und Abstand (Nielsen 1993: wer über 10 s wartet, braucht
+        // den Grund). Bis hier stand an OMEN „auge 1 seit 5.0 s — die Ruhe-Frist schnitt“ ohne Täter (schau 806 6 --jahre 10)
+        if (ank.grund && ank.offen.auge > 0 && !ank.taeter.auge && typeof r._augeOffen === "function") {
+            const [a, h] = [r._lodAuge?.(), []];
+            r._augeOffen((art, d) => h.length || h.push(art, d));
+            const p = h[1] && (h[1].position || h[1]);
+            const name = h[1] && (h[1].layer != null ? `Schicht ${h[1].layer}` : r._archKartenPreset?.(h[1]) || h[1].type || h[1].name || "ohne Namen"); // prettier-ignore
+            const was = { streu: "Streu-Zelle im Kreis der Berührung, nicht befördert", karte: "Karten-Ding ohne Bild", baum: "Baum als Karte, die Wahl nennt eine feinere Stufe" }; // prettier-ignore
+            if (p) ank.taeter.auge = { n: ank.offen.auge, halter: `${was[h[0]] || h[0]} ${name}${a && Number.isFinite(p.x) ? ` ${Math.hypot(p.x - a.x, p.z - a.z).toFixed(0)} m vom Auge` : ""}` }; // prettier-ignore
+        }
         while (imBild() && !window.__bildBisUm) (await takt(), n++);
         if (!angekommen() || imBild()) {
             const [o, A] = [r._weltOffen(), r._ankunftOffen()];
