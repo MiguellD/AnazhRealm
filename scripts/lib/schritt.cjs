@@ -2177,7 +2177,7 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
         s.blaetter = { ...s.blaetter, K: { art: "sollist", zeilen: bz, um: seit, ausBetreff: true } };
     }
     // (platz7 A134) was die Griffe selbst zählten, ist K: die Zeilen des Journals (`journalNach`) zu den Posten der Zeile, die keine K-Zeile trägt
-    const jk = mutante === "Journal blind" ? [] : journalInK(s.blaetter.K.zeilen, o && o.journalK, (o && o.sollZeile) || []);
+    const jk = mutante === "Journal blind" ? [] : journalInK(s.blaetter.K.zeilen, o && o.journalK, (o && o.sollZeile) || [], autor, mutante);
     if (jk.length) s.blaetter = { ...s.blaetter, K: { ...s.blaetter.K, zeilen: [...s.blaetter.K.zeilen, ...jk], ausJournal: jk.length } };
     if (rz) {
         const u0 = landeUrteil(s, autor, pfadAus(s.blaetter), [], "Forderung blind", (o && o.sollZeile) || []);
@@ -2282,15 +2282,30 @@ function betreffTafel(betreff, posten = []) {
 // Journal-Zeile mit seinen tragenden Wörtern (Wort-Deckung wie `betreffTafel`), Soll aus der Zeile; ein ungemessenes Nachher („–“)
 // bleibt offen. Band: Shingo 1986 (Poka-yoke: die Vorrichtung misst selbst, 0 Handgriffe am Prüfling). (rein) K-Zeilen, Journal-Zeilen,
 // Posten → neue K-Zeilen [Größe, Soll, vorher, nachher]
-function journalInK(zeilen, journal, posten = []) {
+// (platz7 A134, Fund 4f6817dac9) EINHEIT UND LAUF: zwei gedeckte Wörter reichten — ein Sekunden-Posten von A16b („≤ 9,2 s“) bekam die
+// Ruf-Zählung fremder Läufe („Rufe platz5 … platz2 139 → 329“) als Ist und fiel VERWORFEN. Eine Journal-Zeile wird K-Zeile nur, wenn die
+// Einheit ihres Solls die des Postens ist UND sie den landenden Lauf nennt; trägt sie seinen eigenen Wert (`<autor>(…):<n>`), ist er das
+// Nachher. Sonst bleibt der Posten ungemessen beim Namen. Band: Pahl & Beitz 2007 (eine Anforderung gilt nur mit Größe UND Einheit) ·
+// Mutante „Sekunden-Soll nimmt Ruf-Zähler“ (der Stand bis hier)
+const kEinheit = (soll, name = "") => (/\d\s*([A-Za-zµ%]+)\s*$/.exec(String(soll || "")) || /(?:^|\s)(%|ms|s|k|MB|KB)(?=\s|$)/.exec(String(name || "")) || [0, ""])[1]; // prettier-ignore
+const kLaufWert = (name, autor) => {
+    const a = String(autor || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!a) return null;
+    const m = new RegExp(`(?:^|\\s)${a}(?:\\([^)]*\\))?:(-?[\\d.,]+)`).exec(name);
+    return m ? m[1] : new RegExp(`(?:^|\\s)${a}(?=[\\s(:]|$)`).test(name) ? "" : null;
+};
+function journalInK(zeilen, journal, posten = [], autor = "", mutante = null) {
     const J = (Array.isArray(journal) ? journal : []).map((z) => String(z).split(" | ").map((x) => x.trim())).filter((z) => z.length === 4 && z[3] !== "–"); // prettier-ignore
     if (!J.length) return [];
     const deckt = (a, b) => { const w = kWorte(a), v = kWorte(b); return w.length > 0 && w.filter((y) => v.some((x) => x.startsWith(y) || y.startsWith(x))).length >= Math.min(2, w.length); }; // prettier-ignore
+    const blind = mutante === "Sekunden-Soll nimmt Ruf-Zähler";
     const aus = [];
     for (const p of (posten || []).filter((x) => x && x.name && x.soll)) {
         if ((zeilen || []).some((z) => Array.isArray(z) && deckt(p.name, z[0]))) continue;
-        const j = J.find((z) => deckt(p.name, z[0]));
-        if (j) aus.push([j[0].slice(0, 120), String(p.soll), j[2], j[3]]);
+        const j = J.find((z) => deckt(p.name, z[0]) && (blind || (kEinheit(p.soll) === kEinheit(z[1], z[0]) && kLaufWert(z[0], autor) != null)));
+        if (!j) continue;
+        const eigen = blind ? "" : kLaufWert(j[0], autor);
+        aus.push([j[0].slice(0, 120), String(p.soll), j[2], eigen || j[3]]);
     }
     return aus;
 }
@@ -3248,10 +3263,15 @@ function schrittSelbsttest() {
         // (platz7 A134) das Journal trägt die Posten der Zeile ohne K-Zeile: ohne Journal stehen beide offen, mit Journal keiner; ein
         // ungemessenes Nachher bleibt offen; Mutante „Journal blind“ (der Stand bis hier)
         const pJ = [{ name: "Rufe Verfahren", soll: "≤ 3" }, { name: "Rufe vom Bild bis in die Kachel", soll: "≤ 0" }, { name: "erster Code-Edit Ruf", soll: "≤ 15" }]; // prettier-ignore
-        const jJ = ["Rufe Verfahren platz7(brief 1) | ≤ 3 | 15 | 2", "Rufe vom Bild bis in die Kachel platz7 | ≤ 0 | – | 0", "erster Code-Edit Ruf platz7 | ≤ 15 | 108 | –"];
+        const jJ = ["Rufe Verfahren p1(brief 1) | ≤ 3 | 15 | 2", "Rufe vom Bild bis in die Kachel p1 | ≤ 0 | – | 0", "erster Code-Edit Ruf p1 | ≤ 15 | 108 | –"];
+        // (platz7 A134, Fund 4f6817dac9) Einheit UND Lauf: der Sekunden-Posten nimmt keinen Ruf-Zähler (fremder Lauf · eigener Lauf, andere
+        // Einheit), der eigene Wert eines Laufs ist sein Nachher; Mutante „Sekunden-Soll nimmt Ruf-Zähler“ nimmt die Zeile der Fremden
+        const pS = [{ name: "Wartezeit des Briefs", soll: "≤ 9,2 s" }], jS = ["Wartezeit des Briefs platz5:139 platz2:329 | ≤ 9 | 139 | 329"]; // prettier-ignore
+        const kS = [journalInK([], jS, pS, "platz3").length, journalInK([], ["Wartezeit des Briefs platz3:12 | ≤ 9 | 1 | 12"], pS, "platz3").length, journalInK([], jS, pS, "platz3", "Sekunden-Soll nimmt Ruf-Zähler").length, (journalInK([], ["Rufe Verfahren platz5(brief 4):9 p1(brief 1):2 | ≤ 3 | 4 | 9"], pJ, "p1")[0] || [])[3]].join(); // prettier-ignore
+        if (kS !== "0,0,1,2") f.push(`journalInK Einheit und Lauf: ${kS} (Soll 0,0,1,2 — fremder Lauf · fremde Einheit · Mutante · der eigene Wert)`);
         const oJ = (j, m = null) => urteilDerTuer(sB, "p1", 1, [], m, { briefUm: 500, betreff: "werk: Mutanten 2 -> 0", sollZeile: pJ, journalK: j }); // prettier-ignore
         const uJ = [oJ([]), oJ(jJ), oJ(jJ, "Journal blind")].map((u) => (u && u.ohneSoll ? u.ohneSoll.length : "?")).join();
-        if (uJ !== "3,1,3" || journalInK([["Rufe Verfahren", "≤ 3", "1", "1"]], jJ, pJ).length !== 1) f.push(`journalInK: Posten ohne K-Zeile ${uJ} (Soll 3,1,3 — das Journal trägt zwei, das ungemessene bleibt) · eine K-Zeile der Hand verdrängt das Journal`); // prettier-ignore
+        if (uJ !== "3,1,3" || journalInK([["Rufe Verfahren", "≤ 3", "1", "1"]], jJ, pJ, "p1").length !== 1) f.push(`journalInK: Posten ohne K-Zeile ${uJ} (Soll 3,1,3 — das Journal trägt zwei, das ungemessene bleibt) · eine K-Zeile der Hand verdrängt das Journal`); // prettier-ignore
         // (platz5 A134) die Tür antwortet ohne Stand des Machers: sein Brief beginnt den Lauf — Betreff urteilt; ohne Brief und Mutante HALT
         const sL = { schritte: {} };
         const bS = [standAusBrief(sL, "p1", 500), standAusBrief(sL, "p1", 0), standAusBrief(sL, "p1", 500, "Stand verlangt"), standAusBrief({ fehlerTuer: "x" }, "p1", 500)].map((a) => { const u = urteilDerTuer(a, "p1", 1, [], null, { briefUm: 500, betreff: "werk: Kachel 2 -> 0" }); return u && u.urteil; }).join(); // prettier-ignore
