@@ -342,13 +342,20 @@ function koerperAbweichung(e, k, M) {
 // DER VULKAN (A95 platz2): die Gesetze der Haut aus dem Block des Entwurfs (KERN-ANFANG … KERN-ENDE) gegen lava/lavaGlutEnde des
 // Gelände-Kerns (Hon 1994: C = 0,0779 m·√(t/h), 303 − 140·log10(t/h) °C) — jeder Ruf in den Block unter EINER Frist (imBlock), nie derive
 // (sie baut die Glut-Tabelle); was der Kern nicht trägt, steht als FEHLT mit Name und Zeile des Entwurfs
+// je Gesetz [Name im Entwurf, Wort, der Leser im Kern]: es trägt, wenn der Kern es exportiert ODER sein Gesetz außerhalb des
+// eingezogenen Blocks liest (`VULKAN.<leser>(` — Konsum, nie nur der Block daneben)
 const VULKAN_FEHLT = [
-    ["hulmeHoehe", "Lobus-Höhe (Hulme 1974)"],
-    ["lobusProfil", "Lobus-Profil (Hulme 1974)"],
-    ["bruchGroesse", "Bruchgröße (Turcotte 1986)"],
-    ["voronoi2", "Platten der Kruste (Bai & Pollard 2000)"],
-    ["planck", "Planck × CIE 1931 (Glut-Spektrum)"],
+    ["hulmeHoehe", "Lobus-Höhe (Hulme 1974)", "hulmeHoehe"],
+    ["lobusProfil", "Lobus-Profil (Hulme 1974)", "lobusProfil"],
+    ["bruchGroesse", "Bruchgröße (Turcotte 1986)", "bruchGroesse"],
+    ["voronoi2", "Platten der Kruste (Bai & Pollard 2000)", "voronoi2"],
+    ["planck", "Planck × CIE 1931 (Glut-Spektrum)", "glut"],
 ];
+function vulkanLiest(GK, f, leser) {
+    if (typeof GK[f] === "function") return true;
+    const text = fs.readFileSync(path.join(WURZEL, "gelaende-core.js"), "utf8").replace(/VULKAN-ANFANG[\s\S]*VULKAN-ENDE/, "");
+    return !!(GK.VULKAN && typeof GK.VULKAN[f] === "function" && text.includes("VULKAN." + leser + "("));
+}
 function vulkanGesetze(quelle, GK) {
     const S = require("./entwurf-saug.cjs");
     const frist = Date.now() + S.BLOCK_MS;
@@ -358,7 +365,7 @@ function vulkanGesetze(quelle, GK) {
     const ruf = (a, t) => ((ctx.__a = p), (ctx.__t = t), S.imBlock(ctx, a, frist, a));
     const zeiten = (n) => Array.from({ length: n }, (_, i) => 10 ** ((Math.log10(86400) * (i + 1)) / n)); // 1 s … 24 h, log
     const haut = (t) => GK.lava(t, false, 20, st, 10); // Decke 10 m: die halbe Decke deckelt die Kruste binnen 24 h nie
-    const Y0 = ruf("glut(__a, __t)[3]", st.stein.tSchmelz + 150); // die volle Glut des Kerns (t0 = Schmelze + Überhitzung)
+    const Y0 = ruf("glut(__a, __t)[3]", p.T_eruption); // die volle Glut: der Ausbruch (Helz & Thornber 1987), im Kern `LAVA.ausbruch`
     const ende = () => {
         let a = 0,
             b = 86400;
@@ -395,13 +402,13 @@ function vulkanGesetze(quelle, GK) {
         {
             name: "Glut 0…1 (glut·Y/Y(t0) ↔ lava.glut)",
             punkte: (n) => zeiten(n).map((t) => Math.abs(ruf("glut(__a, oberflaechenTemp(__a, __t))[3]", t) / Y0 - haut(t).glut)),
-            am: () => am(ruf("glut(__a, oberflaechenTemp(__a, __t))[3]", T) / Y0, haut(T).glut, zahl(4)) + " · Farbe des Entwurfs " + farbe() + " (Kern: FEHLT, nur T⁴-Rampe glutAus)",
+            am: () => am(ruf("glut(__a, oberflaechenTemp(__a, __t))[3]", T) / Y0, haut(T).glut, zahl(4)) + " · Farbe des Entwurfs " + farbe() + " (Kern: glutAus liest VULKAN.glut, die Farbe malt der Schirm)",
         },
         { name: "Glut-Ende s, Draper 525 °C (Bisektion der Haut ↔ lavaGlutEnde)", punkte: () => [Math.abs(ende() - GK.lavaGlutEnde(20, st))], am: () => `Entwurf ${ende().toFixed(1)} s ↔ Kern ${GK.lavaGlutEnde(20, st).toFixed(1)} s` },
     ];
     const orte = new Map(S.funktionen(quelle).map((f) => [f.name, f.zeile]));
-    for (const [f, name] of VULKAN_FEHLT)
-        if (orte.has(f) && typeof GK[f] !== "function") gesetze.push({ name, fehlt: `FEHLT im Kern — Entwurf ${f} Z. ${orte.get(f)}` });
+    for (const [f, name, leser] of VULKAN_FEHLT)
+        if (orte.has(f) && !vulkanLiest(GK, f, leser)) gesetze.push({ name, fehlt: `FEHLT im Kern — Entwurf ${f} Z. ${orte.get(f)}` });
     return gesetze;
 }
 const GEGENSTAND = { moos: moosGesetze, motorrad: motorradGesetze, vulkan: vulkanGesetze };
