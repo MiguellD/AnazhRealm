@@ -9117,6 +9117,34 @@
         return aus;
     }
     let ORT_HEIMAT_ERDE = null;
+    // DER HUMUS DES AH (A129): die offene Erde ist der Ah, sein Humus färbt neutral, nicht nur dunkel (FAO, Guidelines for Soil
+    // Description 2006: der mollic Ah feucht Chroma ≤ 3, die Schwarzerde 10YR 2/1; Munsell-Chroma 1 ≈ C*ab 5). Die Erde behält ihre
+    // Helligkeit L*, ihr Chroma fällt auf AH_HUMUS.chroma, ihr Ton auf 10YR (Munsell 10YR 2/2 = #3d2a1c, h_ab ≈ 62°). Lab aus linearem
+    // sRGB (D65, CIE 1976), der Zweig f = ∛t (die Erde im Band nach Post 2000 trägt Y ≥ 0,024, L* ≥ 17). EINE Quelle für den Grund
+    // der Bühne (huelle `grundDerWahl`) und die offene Erde der Welt (stoff-material, `_terrainGeologyAlbedo`): `T` ist der
+    // TSL-Namensraum (dann ist `c` ein vec3-Knoten), ohne `T` rechnet sie Zahlen.
+    const AH_HUMUS = Object.freeze({ chroma: 5, ton: (62 * Math.PI) / 180 });
+    function ahHumus(c, T) {
+        const [da, db] = [(AH_HUMUS.chroma * Math.cos(AH_HUMUS.ton)) / 500, (AH_HUMUS.chroma * Math.sin(AH_HUMUS.ton)) / 200];
+        if (T) {
+            const Y = T.dot(c, T.vec3(0.2126, 0.7152, 0.0722)).max(1e-6);
+            const fy = T.pow(Y, 1 / 3);
+            const [fx, fz] = [fy.add(da), fy.sub(db)];
+            const [X, Z] = [fx.mul(fx).mul(fx).mul(0.95047), fz.mul(fz).mul(fz).mul(1.08883)];
+            return T.vec3(
+                X.mul(3.2406).sub(Y.mul(1.5372)).sub(Z.mul(0.4986)),
+                X.mul(-0.9689).add(Y.mul(1.8758)).add(Z.mul(0.0415)),
+                X.mul(0.0557).sub(Y.mul(0.204)).add(Z.mul(1.057))
+            ).max(0);
+        }
+        const Y = Math.max(1e-6, 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+        const fy = Math.cbrt(Y);
+        const X = 0.95047 * (fy + da) ** 3;
+        const Z = 1.08883 * (fy - db) ** 3;
+        return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z].map(
+            (v) => Math.max(0, v)
+        );
+    }
     // DIE ERDE AM ANSCHNITT (boden#1): der Unterboden des Orts — die Erde in der Farbe seines Klimas (`ortErde` über der Erde des
     // Grundtons `B.erde`) × `ERDE_KLIMA.unterboden`. Leser: `felsStoff` und `felsStoffPunkt` (die Wand des Erdbaus). Ohne die Erde
     // im Grundton bricht der Anschnitt laut (`felsBasis(…, erde)`).
@@ -15694,6 +15722,8 @@
         moosTriebHaelt: moosTriebHaelt,
         ERDE_KLIMA: ERDE_KLIMA,
         ortErde: ortErde,
+        ahHumus: ahHumus, // A129: der Ah der offenen Erde (Chroma 5, 10YR) — Bühne und Welt lesen dasselbe
+        AH_HUMUS: AH_HUMUS,
         anschnittErde: anschnittErde,
         felsAnschnitt: felsAnschnitt,
         moosDeckung: moosDeckung,

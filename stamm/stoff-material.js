@@ -4419,7 +4419,8 @@ class AnazhRealm_stoff_material {
                         .toVar();
                     if (roughOut) roughOut.krumeRelief = { hoehe: _kr.y.mul(_erdeW), gewicht: _erdeW };
                 } else _kr = _T.vec2(GK.krumeFlaeche(_O, wp.x, wp.z, _R0, _T.float(1e3), false).faktor, 0);
-                _out = _out.mul(_T.mix(_T.float(1), _kr.x, _erdeW));
+                // der Ah (gelaende-core `ahHumus`, FAO 2006): die offene Erde behält ihr L*, ihr Chroma fällt auf 5 bei 10YR
+                _out = _T.mix(_out, GK.ahHumus(_out, _T), _erdeW).mul(_T.mix(_T.float(1), _kr.x, _erdeW));
             }
             const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));
             // DAS MOOS IST GESETZ (boden#1): der Vertex trägt es — am Chunk `felsStoff`, im Fern-Ring `felsStoffPunkt` mit `fern`
