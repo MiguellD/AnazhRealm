@@ -3503,8 +3503,11 @@ function integriereFest(g, o = {}) {
     const ka = seite.indexOf("// KERN-ANFANG"), ke = seite.indexOf("// KERN-ENDE"); // prettier-ignore
     if (ka >= 0 && ke > ka && /\bfunction zeichne\(/.test(seite.slice(ka, ke))) {
         R.anschluss = true;
-        const bu = "worlds/" + path.basename(String(H.studio || "")) + "/entwurf-" + g + ".js";
-        R.buehne = H.studio && fs.existsSync(path.join(WURZEL, bu)) ? bu : null;
+        // die Bühne ist die Seite selbst (der Bauer worlds/<studio>/entwurf-<g>.js fiel mit dem Anschluss, 639b3e2484): das Studio der
+        // Station STUDIO ist der Ordner des Werks, nicht eine Datei daneben
+        const st = path.basename(String(H.studio || ""));
+        R.buehne = null;
+        R.studio = st && fs.existsSync(path.join(WURZEL, "worlds", st)) ? st : null;
         const wort = "ANSCHLUSS, kein Schritt — die Welt liest den Kern-Block der Seite (" + zeileIn(ord + "/index.html", /function zeichne\(/) + ") über " + zeileIn("stamm/studio-bruecke.js", /async _entwurfSeiteLaden/); // prettier-ignore
         for (const s of ["EINBAU", "BÜHNE", "REZEPT"]) integriereWeiter(R, s, true, wort);
         R.ms = Date.now() - t0;
@@ -3543,6 +3546,7 @@ function integriereFest(g, o = {}) {
     const buDa = !!(bu && bu.datei && fs.existsSync(path.join(WURZEL, bu.datei)));
     if (bu && bu.geschrieben) R.geschrieben.push(bu.datei);
     R.buehne = buDa ? String(bu.datei).replace(/\\/g, "/") : null;
+    R.studio = R.buehne ? path.basename(path.dirname(R.buehne)) : null;
     const fB = (r.fehler || []).find((f) => /^Bühne:/.test(f));
     integriereWeiter(R, "BÜHNE", buDa && !fB, buDa ? R.buehne + " · " + bu.zeilen + " Zeilen wortgleich aus der Seite, " + bu.namen + " Namen aus dem Kern, " + bu.importe + " Importe · " + artWort(bu.art) : "", (fB || (bu ? "Bühne: gerechnet (" + bu.zeilen + " Zeilen, " + bu.namen + " Namen aus dem Kern), nicht geschrieben — " + (o.trocken ? "die Tafel ist trocken, `werkbank entwurf integriere " + g + "` schreibt " + bu.datei : "der Einbau schrieb " + bu.datei + " nicht") + " · Studio " + bind.studio + " (" + H.wie + ")" : bind.studio ? "Bühne: das Studio " + bind.studio + " (" + H.wie + ") steht nicht im Baum" : "Bühne: keine Welt lädt " + bind.kern)) + " — " + (bind.studio ? zeileIn(ord + "/index.html", /KERN-ENDE/) : H.ort)); // prettier-ignore
     // ein HALT, den nur die trockene Tafel kennt (die Bühne ist gerechnet, der echte Griff schreibt sie): er hält den Lauf LIVE nicht
