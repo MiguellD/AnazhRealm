@@ -109,6 +109,22 @@ function landeSelbsttest() {
         if (lf([{ d: "src/x.js", blob: b1, art: "werk" }], "werkbank: x · ohne Welt: Apparat", "ohne-welt-blind").fehlt.length !== 1) f.push("Mutante „ohne-welt-blind“ nimmt die Zeile ohne Welt trotzdem — der Fall misst nichts"); // prettier-ignore
         const skr = lf([{ d: "scripts/lib/x.cjs", blob: b2, art: "werk" }, { d: "docs/y.md", blob: b2, art: "werk" }], "werkbank: x");
         if (skr.fehlt.length || skr.skript.length !== 1 || skr.ohneSeite.length !== 1 || landungFehltZeile(skr) !== "") f.push(`landungFehlt (Skript und Blatt ohne Seite verlangen kein Bild): ${JSON.stringify(skr.fehlt)}`); // prettier-ignore
+        // (platz5 A134, Fund d6298177de) EIN BILD NUR, WO EINES GESCHULDET IST: keine geänderte Zeile nennt ein Glied der Bild-Kette
+        // und der Betreff trägt eine Zahl → die Wand leer; ohne Zahl oder mit Mutante „Bild immer geschuldet“ → die Wand steht
+        {
+            const AZ = WERKBANK_NAMEN.aenderungZeichnet;
+            const azJetzt = [AZ("@@ -1 +1 @@\n+    const m = new THREE.Mesh(g, mat);"), AZ("@@ -1 +1 @@\n+    const n = quittung(zug) + 1;\n-    const n = 0;"), AZ("+ const n = 1;", "Bild immer geschuldet")].join("|"); // prettier-ignore
+            if (azJetzt !== "true|false|true") f.push(`aenderungZeichnet (Mesh zeichnet, Quittung nicht, Mutante immer): ${azJetzt} (Soll true|false|true)`);
+            const NZ = [{ d: "stamm/netz-p2p.js", blob: b3, art: "heiss", zeichnet: false }];
+            const nzMit = lf(NZ, "netz x: GitHub-Rufe je Zug 1 -> 0");
+            const nzOhne = lf(NZ, "netz x: quittung");
+            const nzMut = lf(NZ, "netz x: GitHub-Rufe je Zug 1 -> 0", "Bild immer geschuldet");
+            const nzZeich = lf([{ ...NZ[0], zeichnet: true }], "netz x: GitHub-Rufe je Zug 1 -> 0");
+            if (nzMit.fehlt.length || nzMit.ohneBild.length !== 1) f.push(`A134 Kopf ohne Bild mit Zahl: die Wand ${JSON.stringify(nzMit.fehlt)} (Soll leer)`);
+            if (!nzOhne.fehlt.length) f.push("A134 Kopf ohne Bild OHNE Zahl im Betreff landet ohne Beleg");
+            if (!nzMut.fehlt.length) f.push("Mutante „Bild immer geschuldet“ nimmt den Kopf ohne Bild trotzdem — der Fall misst nichts");
+            if (!nzZeich.fehlt.length) f.push("A134 eine Änderung, die zeichnet, landet mit Zahl allein ohne Bild");
+        }
         // (platz5 A102) NUR DAS STUDIO LIEST den Entwurf und worlds/ ohne Leser: (a) lebender Studio-Zug mit dem Blob → die Wand leer;
         // (b) ohne Zug → `studio <name> sieh`, nie `blick`; mit Leser in stamm/ ist worlds/ wieder Welt; Mutante „Entwurf braucht Tür-Bild“
         {

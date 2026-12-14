@@ -356,6 +356,7 @@ async function landeBefehl() {
             abnahmeBuchen({ art: "ohne-welt", grund: ohneWelt, dateien: ohneW.map((x) => x.d) });
             console.log(`LANDE · ohne Welt: ${ohneWelt} — ${ohneW.map((x) => x.d).join(", ")} ohne Bild, die ${buchA.filter((z) => z.art === "ohne-welt").length + 1}. Ausnahme dieses Autors in 24 h (Abnahme-Buch)`); // prettier-ignore
         }
+        if (W.ohneBild.length) console.log(`LANDE · ohne Bild geschuldet: ${W.ohneBild.map((x) => x.d).join(", ")} — keine geänderte Zeile nennt ein Glied der Bild-Kette, der Beleg ist die Zahl im Betreff und der Selbsttest im Haken`); // prettier-ignore
         const wand = W.fehlt;
         if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${jeWelt.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
         console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${W.skript.length ? ` · Skripte ohne Bild (${W.skript.length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}${W.ohneSeite.length ? ` · Blätter ohne Seite (${W.ohneSeite.length}), kein Bild verlangt` : ""}`); // prettier-ignore
@@ -529,7 +530,9 @@ function landeJe(L, H) {
             }
         }
     }
-    const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
+    // (platz5 A134) je Buch der Welt, ob seine Änderung ein Glied der Bild-Kette nennt (`aenderungZeichnet`) — nur dort ist ein Bild geschuldet
+    const zeichnet = (d) => (/^(stamm|worlds|artifacts\/entwurf)\//.test(d) ? WERKBANK_NAMEN.aenderungZeichnet(g("diff", "-U0", L, H, "--", d).stdout) : true); // prettier-ignore
+    const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, zeichnet: zeichnet(d), ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
     return { T, je, ueber };
 }
 // DER FUSS JEDER ANTWORT AB E (A68): was `lande` aus DIESEM Baum jetzt verlangte — der Stand des Baums (Kopf und ungeschriebene Änderung

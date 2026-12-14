@@ -576,15 +576,31 @@ const landeNurStudio = (x, buecher, mutante) => {
     require("./werkbank-zug-glied-selbsttest.cjs");
     return !require("./werkbank-namen.cjs").weltLiest(x.d, buecher);
 };
+// (platz5 A134) DAS BILD IST NUR GESCHULDET, WO DIE ÄNDERUNG ZEICHNEN KANN (Koordinator 14.12., Fund d6298177de: der Zug über das Mesh,
+// 23608d8b, trug stamm/netz-p2p.js und stamm/studio-bruecke.js ohne ein Zeichen der Bild-Kette — vier Proben mit vier Posen, alle Ausgang 1,
+// kein Bild kann einen Netz-Schnitt beweisen). Rein: der Diff -U0 Linie → Kopf einer Datei → true, sobald eine geänderte Zeile ein Glied
+// der Bild-Kette nennt (THREE, Mesh, Stoff, Geometrie, Szene, Zeichnen, Shader, Textur, Lage/Sichtbarkeit eines Objekts); ohne Diff true.
+// Ein Kopf, dessen Bücher alle nicht zeichnen und der seine Zahl im Betreff trägt (`a -> b`), landet an Zahl und Selbsttest — die Wand
+// verlangt kein Bild. Band: ISA-18.2 / IEC 62682 (nach Emerson 2010) — ein Alarm nur, wo eine Handlung geschuldet ist (dieselbe Wurzel
+// wie A124 `bildGeschuldet`). Proben-Rufe für einen Kopf ohne Bild 4 → 0. Mutante „Bild immer geschuldet“: der Stand bis hier
+const BILD_KETTE = /\bTHREE\b|Mesh|[Mm]aterial|[Gg]eometr|\bscene\b|\b_?scene\w*|render|[Uu]niform|[Ss]hader|canvas|[Tt]extur|\.(position|rotation|scale|visible|matrix\w*|layers)\b|draw|[Ss]prite|[Ll]ight\b|[Cc]amera|instanc/; // prettier-ignore
+function aenderungZeichnet(diff, mutante = null) {
+    if (mutante === "Bild immer geschuldet" || diff == null) return true;
+    const z = String(diff).split("\n").filter((l) => /^[+-](?![+-]{2} )/.test(l) && !/^(\+\+\+|---) /.test(l));
+    return !z.length || z.some((l) => BILD_KETTE.test(l.slice(1)));
+}
+const KOPF_ZAHL = /\d\s*(?:->|→)\s*\d/;
 function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null) {
     const kopf = String(kopfText || "").split("\n").find((z) => z.trim()) || "";
     const rotKopf = landeRotZuerst(kopfText);
     const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(kopf) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
     const ohneWelt = mutante === "ohne-welt-blind" ? undefined : (OHNE_WELT_RE.exec(kopf) || [])[1];
     const nurStudio = je.filter((x) => landeNurStudio(x, buecher, mutante));
-    const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !nurStudio.includes(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
+    // die Bücher ohne Zeichen der Bild-Kette: nur mit der Zahl im Betreff, nie ein kalter Weg oder ein Übergang (die Welt lädt dort neu)
+    const ohneBild = KOPF_ZAHL.test(kopf) && mutante !== "Bild immer geschuldet" ? je.filter((x) => STUDIO_PFLICHT.test(x.d) && x.zeichnet === false && x.art !== "kalt" && !x.uebergang) : []; // prettier-ignore
+    const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !nurStudio.includes(x) && !ohneBild.includes(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
     const fehlt = landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null, nur: nurStudio });
-    return { fehlt, jeWelt, nurStudio, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
+    return { fehlt, jeWelt, nurStudio, ohneBild, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
 }
 // (rein) die EINE Zeile vorn an der Antwort: "" ohne Lücke, sonst „zur Landung fehlt (n): <was — Griff> | …“ (gekappt, je Lücke ganz)
 function landungFehltZeile(r, max = 600) {
@@ -659,5 +675,5 @@ const tauschOhneZiel = (b) => !TAUSCH_ZIEL.some((k) => b && b[k]);
 // quer → das Wort des Zugs wie werkbank-tausch-aus.cjs `last` (datei + mit + texte + aus)
 const probeZugWort = (quer, text, baum) => { const qd = quer.map((q) => q.d); return { datei: qd[0], ...(qd.length > 1 ? { mit: qd.slice(1) } : {}), texte: Object.fromEntries(qd.map((d) => [d, text(d)])), aus: { baum } }; }; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { TAUSCH_ZIEL, tauschOhneZiel, probeZugWort, probeQuer,heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { TAUSCH_ZIEL, tauschOhneZiel, probeZugWort, probeQuer,heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

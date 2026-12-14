@@ -419,6 +419,11 @@ const sollBool = (x) => (RICHTUNG.ja.test(String(x == null ? "" : x).trim()) ? 1
 // im Soll. Bestand bis 2f824ae161: 4 Band-Zeilen (3 Köpfe + B9), 2 falsch geurteilt. Band: JCGM 106:2012 §3.3 / OIML G 1-106 (Toleranz-
 // intervall [T_L, T_U] = das Intervall der zulässigen Werte, konform ist jeder Wert darin — keine Lage im Intervall ist besser). Mutante „Band blind“ (der Stand bis hier): „= a“.
 const SOLL_BAND = /^(?:im\s+)?(?:Band\s+)?(?:zwischen\s+)?(-?\d+(?:[.,]\d+)?)\s*(?:[a-zA-Zµ%°]{1,4}\s*)?(?:–|—|-|…|\.\.\.?|bis|und)\s*(-?\d+(?:[.,]\d+)?)(?=\s|$|[a-zA-Zµ%°])/i; // prettier-ignore
+const BRUCH = /^(\d+)\s*(?:\/|von)\s*(\d+)\b/;
+const bruchZahl = (x) => {
+    const m = BRUCH.exec(String(x == null ? "" : x).trim());
+    return m && Number(m[2]) > 0 ? Number(m[1]) / Number(m[2]) : blattZahl(x);
+};
 function sollTeile(soll) {
     const s = zeichenHeil(soll).trim();
     const band = richtungMutante === "Band blind" ? null : SOLL_BAND.exec(s);
@@ -432,8 +437,12 @@ function sollTeile(soll) {
     const m = /(≤|≥|<|>|=)/.exec(s);
     const vor = m ? s.slice(0, m.index) : "";
     const gilt = m && (m.index === 0 || (richtungMutante !== "Wort davor blind" && !/\d|[-–]\s*$/.test(vor)));
-    const v = gilt ? m[1] : "=";
     const rest = gilt ? s.slice(m.index + 1).trim() : s;
+    // (platz5 A134, Fund platz3 a439794be2) EIN BRUCH IST EINE QUOTE: „Stationen | 5/6 | 5/6 | 6/6“ las sich als „= 5“ — 6/6 hieß weiter
+    // vom Soll, SCHLECHTER, die Landung fiel VERWORFEN. „a/b“ · „a von b“ zählt als a ÷ b, ohne Vergleicher „≥“ (erreicht von b; mehr ist
+    // nie schlechter). Band: ISO 3534-1:2006 §2.10 (Anteil = Zahl der Treffer ÷ Zahl der Fälle). Mutante „Bruch blind“: der Stand bis hier
+    if (richtungMutante !== "Bruch blind" && BRUCH.test(rest)) return { v: gilt ? m[1] : "≥", a: bruchZahl(rest), zahl: bruchZahl };
+    const v = gilt ? m[1] : "=";
     const zahl = Number.isFinite(sollBool(rest)) ? sollBool : blattZahl;
     return { v, a: zahl(rest), zahl };
 }
@@ -3411,7 +3420,19 @@ function schrittSelbsttest() {
             richtungMutante = null;
         }
         if (bandJetzt !== "GRÜN|neu-|gleich-|besser+" || bandBlind !== "VERWORFEN|neu-|gleich-|besser-") f.push(`das Band liest sich als Richtung: B9 und Bestand ${bandJetzt} (Soll GRÜN|neu-|gleich-|besser+) · Mutante „Band blind“ ${bandBlind} (Soll VERWORFEN|neu-|gleich-|besser-)`); // prettier-ignore
-        if (g("im Band 2–5", "3", "4") !== "gleich" || g("zwischen 2 und 5", "7", "6") !== "besser" || g("2..5", "3", "6") !== "schlechter" || g("2 bis 5", "1", "6") !== "gleich" || g("2 … 5 m", "–", "4") !== "neu" || sollErfuellt("0,15-0,25 m", "0,2") !== true || sollErfuellt("im Band 0,32–0,63", "0,7") !== false || sollTeile("1 718").v !== "=" || sollTeile("3 von 3").v !== "=" || sollTeile("≤ 3").v !== "≤") f.push("das Band je Form (im Band · zwischen · .. · bis · …) oder ein Nicht-Band (1 718 · 3 von 3 · ≤ 3) liest sich falsch"); // prettier-ignore
+        if (g("im Band 2–5", "3", "4") !== "gleich" || g("zwischen 2 und 5", "7", "6") !== "besser" || g("2..5", "3", "6") !== "schlechter" || g("2 bis 5", "1", "6") !== "gleich" || g("2 … 5 m", "–", "4") !== "neu" || sollErfuellt("0,15-0,25 m", "0,2") !== true || sollErfuellt("im Band 0,32–0,63", "0,7") !== false || sollTeile("1 718").v !== "=" || sollTeile("3 von 3").v !== "≥" || sollTeile("≤ 3").v !== "≤") f.push("das Band je Form (im Band · zwischen · .. · bis · …) oder ein Nicht-Band (1 718 · 3 von 3 · ≤ 3) liest sich falsch"); // prettier-ignore
+        // (platz5 A134) der Bruch ist eine Quote: 5/6 → 6/6 bei Soll 5/6 ist im Soll und nie schlechter; 4/6 → 3/6 ist schlechter
+        {
+            const bJetzt = [g("5/6", "5/6", "6/6"), sollErfuellt("5/6", "6/6"), g("5/6", "4/6", "3/6"), g("≥ 2/3", "1/3", "3/3")].join("|");
+            richtungMutante = "Bruch blind";
+            let bBlind;
+            try {
+                bBlind = g("5/6", "5/6", "6/6");
+            } finally {
+                richtungMutante = null;
+            }
+            if (bJetzt !== "gleich|true|schlechter|besser" || bBlind !== "schlechter") f.push(`der Bruch liest sich nicht als Quote: ${bJetzt} (Soll gleich|true|schlechter|besser) · Mutante „Bruch blind“ ${bBlind} (Soll schlechter)`); // prettier-ignore
+        }
         if ((landeUrteil({ blaetter: { K: blattNorm("K", kb(3)).blatt } }, "p1", "", [], "gleich landet") || {}).urteil !== "STUFE") f.push("Mutante „gleich landet“ blieb ohne Wirkung — der Selbsttest sieht das Halb-Landen nicht"); // prettier-ignore
         const mix = { blaetter: { K: blattNorm("K", { zeilen: [["Leiber", "<= 1", "3", "2"], ["ms je Bild", "<= 5", "4", "9"]] }).blatt } };
         if ((landeUrteil(mix, "p1") || {}).urteil !== "VERWORFEN" || (landeUrteil(mix, "p1", "", [], "schlechter landet") || {}).urteil !== "STUFE") f.push("Mutante „schlechter landet“ blieb ohne Wirkung — der Selbsttest sieht die Ratsche nicht"); // prettier-ignore
