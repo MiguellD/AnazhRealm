@@ -27,14 +27,11 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
         await bild();
         // eine Seite mit Haken (ENTWURF_FANG) zeichnet nach `await renderer.init()` erst NACH ihrem load (WebGPU, platz5 A102): bis zu
         // ihrem ersten render warten, dann zwei Bilder — sonst fehlt der Streifen der Maske (Kopf 0,0)
-        // der Fang zählt die Bilder JEDER Kopie mit Renderer — auch des Fotos ohne Glied in der Kette (platz8 A134: das Foto einer
-        // WebGPU-Seite kam nach zwei Bildern, vor ihrem ersten render, und war leer)
-        if (Array.isArray(w.__azHaken)) {
+        if (w.__azHaken && w.__azHaken.length) {
             // erklärt die Seite ihr Werk (`__azWerkSoll`, platz5 A102), zählt erst ein Bild MIT ihm — nie das erste (Umwelt, Schatten, alte Szene)
             while (!(w.__azWerkSoll ? w.__azWerk : w.__azBilder) && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
-            const warf = (w.__azFehler || []).length ? ` — die Seite warf „${w.__azFehler.join(" | ").slice(0, 300)}“` : " — die Seite warf nichts, ihr Renderer wurde nie gebaut oder nie gerufen"; // prettier-ignore
-            if (w.__azWerkSoll && !w.__azWerk && w.__azBilder) return { fehler: `die Seite erklärt ihr Werk (userData.werk), zeichnete binnen ${Math.round((a.frist - 3000) / 1000)} s aber keine Szene mit ihm (Bilder ${w.__azBilder}) — keine Maske ohne Werk${warf}` }; // prettier-ignore
-            if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — kein gezeichnetes Bild, kein Foto, keine Maske${warf}` }; // prettier-ignore
+            if (w.__azWerkSoll && !w.__azWerk && w.__azBilder) return { fehler: `die Seite erklärt ihr Werk (userData.werk), zeichnete binnen ${Math.round((a.frist - 3000) / 1000)} s aber keine Szene mit ihm (Bilder ${w.__azBilder}) — keine Maske ohne Werk` }; // prettier-ignore
+            if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — der Haken der Maske zeichnete nie` }; // prettier-ignore
             await bild();
             await bild();
         }
@@ -51,7 +48,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
                 g.fillRect(0, 0, a.breit, a.hoch);
                 // der Haken zeichnet das letzte Bild der Seite IM SELBEN TASK neu (`__azLetzt`): eine WebGPU-Leinwand trägt ihr Bild nur bis
                 // zum Ende des Tasks, in dem es entstand (W3C WebGPU, Canvas Rendering: „get a copy of the image contents of a context“) — danach ist sie schwarz
-                if (w.__azLetzt && Array.isArray(w.__azHaken)) w.__azLetzt();
+                if (w.__azLetzt && w.__azHaken && w.__azHaken.length) w.__azLetzt();
                 const markiert = [...d.querySelectorAll("canvas[data-az]")];
                 let n = 0;
                 const spur = [];
