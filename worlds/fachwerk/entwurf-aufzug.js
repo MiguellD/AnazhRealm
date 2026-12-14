@@ -51,7 +51,8 @@ return { gruppe, fenster };
 }
 async function seite(wirt, tausch) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
-const { VENTK, folgeSchritt, planFahrt, planEval, derive, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, build } = __k;
+const __nw = (k) => (wirt.nurWerk && typeof k.build === 'function' ? Object.assign({}, k, { build: (p, n) => k.build(p, n, true) }) : k); // nur das Werk (C294): build(p, naehe, true) — VERTRAG.md
+const { VENTK, folgeSchritt, planFahrt, planEval, derive, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, build } = __nw(__k);
 // r128 → three/webgpu (Migration r152/r155): der Renderer ist der des Wirts, Encoding heißt Farbraum, Legacy-Licht trägt × π
 const __pi = (C) => class extends C { constructor(...a) { super(...a); this.intensity *= Math.PI; } }; // prettier-ignore
 const __T = Object.assign({}, __THREE, { WebGLRenderer: tausch.WebGPURenderer, sRGBEncoding: __THREE.SRGBColorSpace, LinearEncoding: __THREE.LinearSRGBColorSpace, DirectionalLight: __pi(__THREE.DirectionalLight), HemisphereLight: __pi(__THREE.HemisphereLight), AmbientLight: __pi(__THREE.AmbientLight) }, tausch); // prettier-ignore

@@ -8,11 +8,11 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "4760b2af07c784c9",
+        "schluessel": "0efbf6dcaed4616d",
         "saat": 7,
-        "welt": "711c3884ad",
-        "zeit": "2026-12-14T14:23:53.899Z",
-        "s": 240.9,
+        "welt": "3b53125c51",
+        "zeit": "2026-12-14T14:51:26.337Z",
+        "s": 78.1,
         "stationen": [
             {
                 "name": "STUDIO",
@@ -23,14 +23,14 @@
             {
                 "name": "GESETZT",
                 "traegt": true,
-                "zahl": "Saat 7 · 9158 Dreiecke in 6 Gittern · Gestalt 123755 · 16.63 m vor dem Auge bei 12.09 11.29 · Fleck 11 m vor, -12 m zur Seite auf Erde (Erde 55 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 33° hoch zur Stunde 16 (--stunde, das Foto nennt 8 (die Sonne der Seite des Entwurfs 29° hoch — die Welt 28.6° um 8.00 Uhr); 3 von 150 Flecken geprüft gegen 178 Schattenwerfer, 509 ms) · gedreht -140° auf das Azimut 7.6° des Fotos · L 0.35 m aus dem Kern · Nähe 15 px · 10 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 15 px → Gestalt 123755 (1×) · 187.0 s",
+                "zahl": "Saat 7 · 9158 Dreiecke in 6 Gittern · Gestalt 123755 · 12.45 m vor dem Auge bei 5.25 11.84 · Fleck 11 m vor, -5 m zur Seite auf Erde (Erde 100 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 28.6° hoch zur Stunde 8 (die Sonne der Seite des Entwurfs 29° hoch — die Welt 28.6° um 8.00 Uhr; 6 von 101 Flecken geprüft gegen 13 Schattenwerfer, 1160 ms) · gedreht -163° auf das Azimut 7.6° des Fotos · L 0.35 m aus dem Kern · Nähe 20 px · 10 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 20 px → Gestalt 123755 (1×) · 23.4 s",
                 "grund": ""
             },
             {
                 "name": "WELT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die freie Kamera legte das Bild mit Werk nicht: --geraet LAPTOP-4BN3RL0L: die Tür an LAPTOP-4BN3RL0L: /bild: socket hang up nach 13585 ms (Verbindung neu) — die Werkbank :4851 schloss sie — /bild riss (ECONNRESET), während die Tür sich an 12296 übergibt (Übergeber 16368) — ein Akt geht nie zweimal, lies den Stand — scripts/lib/werkbank-starte.cjs:3819"
+                "grund": "die freie Kamera legte das Bild ohne Werk nicht: --geraet LAPTOP-4BN3RL0L: die Tür an LAPTOP-4BN3RL0L: /bild: socket hang up nach 13653 ms (Verbindung neu) — die Werkbank :4851 schloss sie — /bild riss (ECONNRESET), während die Tür sich an 19228 übergibt (Übergeber 19360) — ein Akt geht nie zweimal, lies den Stand — scripts/lib/werkbank-starte.cjs:3819"
             }
         ]
     }

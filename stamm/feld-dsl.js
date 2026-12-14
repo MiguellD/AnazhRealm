@@ -2406,8 +2406,8 @@ class AnazhRealm_feld_dsl {
         g.name = name;
         // der Entwurf LIEGT auf dem Boden, wie das Auge ihn sieht (`_bodenSichtAt`) — die +0,5 der Voxel-Erdung hoben den Leichnam
         // 0,5 m über den Grund (-1233,75/-679,64: Boden 20,06, Werk 20,56)
-        const bodenY = typeof this._bodenSichtAt === "function" ? this._bodenSichtAt(ort.x, ort.z) : NaN;
-        g.position.set(ort.x, Number.isFinite(bodenY) ? bodenY : ort.y, ort.z);
+        g.position.set(ort.x, ort.y, ort.z);
+        const fuss = this._entwurfFuss(g, null);
         g.rotation.y = opts.rotationY || 0;
         g.userData.werk = { kind: "entwurf", preset: name, seed: opts.seed };
         this.state.scene.add(g);
@@ -2430,7 +2430,7 @@ class AnazhRealm_feld_dsl {
         // DIE FÄDEN DES FELDS (A84, Satz 8; samen-core `FADEN`): jeder Parameter mit einem Faden ist eine Funktion des Orts und der
         // Welt-Uhr (`_entwurfFeld`) — die Szene (rec.s) bleibt nur Vorgabe für Parameter ohne Feld
         // die Geburt ist GESCHICHTE (ein Ereignis mit Zeit) — sie lebt nur in der Szene, kein Spielstand trägt sie über ein Neu-Laden
-        const E = (g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, faeden: [], geburt: this._weltTag() }); // prettier-ignore
+        const E = (g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, faeden: [], geburt: this._weltTag(), fuss }); // prettier-ignore
         // DER AKT LIEST DIE WELT EINMAL (`_entwurfAkt`): Saat, Leib, Haar, Korn, Krone — ein Faden gilt, wo das Feld ihn trägt
         E.akt = this._entwurfAkt(g, B, p);
         const feld0 = this._entwurfFeld(g);
@@ -2634,6 +2634,20 @@ class AnazhRealm_feld_dsl {
     // DIE NÄHE IM TAKT (A136; dirigent-takt.js nach `_loopCamera`): je gesetztem Entwurf die Pixel, die er am Schirm füllt — kreuzt
     // die Nähe eine Stufe (`entwurfNaeheNeu`, Faktor 2) gegen die gebaute, baut sein Bauer ihn in dieser Nähe neu; ohne Entwurf O(1).
     // Läuft ein Bau, wacht der Nerv `entwurfBauHaelt` über seine Dauer (die Frist der Ankunft)
+    // DER FUSS DES ENTWURFS IST EINE FUNKTION DES GEZEICHNETEN BODENS (C294, OMEN 14.12.: zerfall stand bei y 89,37, der Boden am
+    // Fuß zeichnete 90,33 — das Werk lag 0,96 m im Grund, das Paar der Welt-Station schoss aus dem Fels): der Fuß liest den EINEN Leser
+    // `_bodenSichtAt`, ohne Karte das Gesetz (`_voxelSurfaceY`); sein Gedächtnis ist der Eintrag des Chunks unter ihm — tauscht der
+    // Einbau die Karte (Stufe, Neubau, Ankunft), liest der Takt den Fuß neu (`_entwurfNaeheTakt`, je Werk ein Map-Griff)
+    _entwurfFuss(g, vor) {
+        const vc = this.state.voxelChunks;
+        const span = this._voxelChunkConfig(0).span;
+        const key = vor ? vor.key : `${Math.floor(g.position.x / span)},${Math.floor(g.position.z / span)}`;
+        const karte = vc ? vc.get(key) : undefined;
+        const sicht = this._bodenSichtAt(g.position.x, g.position.z);
+        const y = sicht != null ? sicht : this._voxelSurfaceY(g.position.x, g.position.z);
+        if (Number.isFinite(y)) g.position.y = y;
+        return { key, karte, quelle: sicht != null ? "gezeichnet" : "gesetz" };
+    }
     _entwurfNaeheTakt() {
         const S = this._entwurfGruppen;
         if (!S || !S.size) return;
@@ -2644,6 +2658,7 @@ class AnazhRealm_feld_dsl {
                 continue;
             }
             const E = g.userData.entwurf;
+            if (E.fuss && this.state.voxelChunks && this.state.voxelChunks.get(E.fuss.key) !== E.fuss.karte) E.fuss = this._entwurfFuss(g, E.fuss); // prettier-ignore
             if (E.baut) {
                 const ms = performance.now() - E.baut;
                 if (AnazhRealm.entwurfBauHaelt(ms)) continue;

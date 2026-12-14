@@ -32,7 +32,8 @@ return { gruppe, fenster };
 }
 async function seite(wirt, __T) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
-const { P, smooth, formName, derive, build, D2R } = __k;
+const __nw = (k) => (wirt.nurWerk && typeof k.build === 'function' ? Object.assign({}, k, { build: (p, n) => k.build(p, n, true) }) : k); // nur das Werk (C294): build(p, naehe, true) — VERTRAG.md
+const { P, smooth, formName, derive, build, D2R } = __nw(__k);
 const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore
 const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore
 // das Dokument der Seite: ihre Leinwand ist echt (Maß des Wirts, nie das Fenster des Spiels), ihre Shader-Texte reisen mit, der Rest ist stumm

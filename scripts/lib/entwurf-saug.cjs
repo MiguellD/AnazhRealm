@@ -2757,6 +2757,11 @@ function einbauKern(src) {
     const lv = oberDeklarationen(ohneText(nurCode(kern))).filter((d) => !d.entpackt && /^(let|var)$/.test(d.art)).map((d) => d.name); // prettier-ignore
     return { kern, namen: [...erste, ...jede].filter((n, i, a) => a.indexOf(n) === i), zustand: lv.length ? buehnenNamen(lv, codeMaske(buehnenRumpf(src))) : [] }; // prettier-ignore
 }
+// NUR DAS WERK (C294, artifacts/entwurf/VERTRAG.md): die Welt ruft den Bauer mit wirt.nurWerk — er reicht es an build(p, naehe, true)
+// des Kerns weiter, dann baut der Kern nur die Schichten des Werks (zerfall: Boden, Krümel und Streu der Bühne fielen, 2 914 → 360 ms
+// im Haupt-Faden); bis hier rief die Bühne build(p, naehe) und baute jede Schicht der Szene, die die Welt danach verwarf
+const NUR_WERK_ZEILE =
+    "const __nw = (k) => (wirt.nurWerk && typeof k.build === 'function' ? Object.assign({}, k, { build: (p, n) => k.build(p, n, true) }) : k); // nur das Werk (C294): build(p, naehe, true) — VERTRAG.md"; // prettier-ignore
 // (rein) DIE BÜHNE DES ENTWURFS als Modul des Studios (A102): der Text nach KERN-ENDE bis </script> WORTGLEICH in einer Funktion
 // `buehne(wirt)`, die Seite in einem Sandkasten: ihre Importe stehen oben (der Namensraum aus three/webgpu heißt __THREE, die Seite
 // liest ein THREE, dessen WebGPURenderer der Renderer des Wirts ist), die Namen des Kerns liest sie aus dem Namensraum des Spiels
@@ -2825,7 +2830,7 @@ function einbauLeinwand(src, rumpf, K, ns, g, kernDatei) {
         "}",
         "async function seite(wirt, __T) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
-        ...(namen.length ? ["const { " + namen.join(", ") + " } = __k;"] : []),
+        ...(namen.length ? [NUR_WERK_ZEILE, "const { " + namen.join(", ") + " } = __nw(__k);"] : []),
         ...((K.zustand || []).length ? ["const __z = wirt.kern; // der Zustand des Kerns (" + K.zustand.join(", ") + "): gelesen am Kern selbst, nie ein Abbild"] : []), // prettier-ignore
         "const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore",
         "const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore",
@@ -2929,7 +2934,8 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "}",
         "async function seite(wirt, tausch) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
-        "const { " + namen.join(", ") + " } = __k;",
+        NUR_WERK_ZEILE,
+        "const { " + namen.join(", ") + " } = __nw(__k);",
         ...((K.zustand || []).length ? ["const __z = wirt.kern; // der Zustand des Kerns (" + K.zustand.join(", ") + "): gelesen am Kern selbst, nie ein Abbild"] : []), // prettier-ignore
         ...(klassisch
             ? [
