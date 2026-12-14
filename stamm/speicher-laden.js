@@ -1179,6 +1179,8 @@ class AnazhRealm_speicher_laden {
     _loadStateRestoreMiscState(state) {
         // halten.K4 — die steckenden Pfeile der Welt ersetzen die der Seite (`_pfeileSteckenLaden`, gedeckelt, endlich)
         this._pfeileSteckenLaden(state.pfeileStecken);
+        // die Tode der Welt ersetzen die der Seite (`_todeLaden`); ihre Leiber zeichnet der Takt der Gefallenen (`_todeLeiber`)
+        this._todeLaden(state.tode);
         // R6 (V18.152) — gewährte Fähigkeiten wiederherstellen, durch die
         // HEUTIGE Wand (Empfänger-Gesetz: auch Restauriertes prüft die
         // Regel-Wand + die Broadcast-Wand; Name id-förmig; bounded).

@@ -3673,6 +3673,15 @@ if (V) {
         check("Grad-Tage: stehendes Jahr = Tage × Wärme", Math.abs(KL.gradTage(F, 0.33, 2, 0) - 36) < 1e-9);
         check("Nerv Grad-Tage: über der Decke → feuert", typeof KL.gradTageHaelt(3 * 18 + 1, 3, F) === "string" && typeof KL.gradTageHaelt(-1, 3, F) === "string"); // prettier-ignore
     }
+    // DER TOD ALS GESCHICHTE (Satz 8): der Leib liegt ab der Stunde des Todes, solange Weichgewebe bleibt — vor dem Tod (Sprung
+    // zurück) und nach dem Zerfall nicht; der Nerv feuert, wenn ein liegender Tod ohne Leib bleibt, sonst still
+    {
+        const ev = { h0: 100, fleisch0: 20, gefressen: 5 };
+        check("Tod: nach dem Tod mit Fleisch → liegt", KL.todLiegt(ev, 130, 0.5) === true);
+        check("Tod: vor dem Tod (Sprung zurück) → liegt nicht", KL.todLiegt(ev, 99, 1) === false);
+        check("Tod: zerfallen oder gefressen → liegt nicht", KL.todLiegt(ev, 900, 0.2) === false);
+        check("Nerv Tode: Leib fehlt → feuert, sonst still", typeof KL.todeHalten(1, 0) === "string" && KL.todeHalten(1, 1) === null); // prettier-ignore
+    }
     const P = { x: 45, z: 0 }; // BÜHNE: der Gleichlauf zweier Seiten hängt nicht am Ort, beide tragen dieselbe Saat und dasselbe Werk
     const ORTE = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000].map((m, k) => [P.x + m * Math.cos(k * 2.39996), P.z + m * Math.sin(k * 2.39996)]);
     const haus = () => ({ id: "haus-mp", werk: true, position: { x: P.x, y: 0, z: P.z }, obb: { ex: 5, ez: 5, cx: P.x, cz: P.z }, x: P.x, z: P.z });
