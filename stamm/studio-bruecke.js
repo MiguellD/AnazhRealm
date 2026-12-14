@@ -4619,6 +4619,70 @@ class AnazhRealm_studio_bruecke {
         const je = [["Faden", tSync - t0], ["Hydro", tHydro - tSync], ["Ferne", tFern - tHydro], ["Stoff", t1 - tFern]].map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · "); // prettier-ignore
         return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je})`; // prettier-ignore
     }
+    // DER LESER DER PFLANZEN (A16b, KERN_TAUSCH.phyto): bis hier kam beim Tausch von phyto die ganze Welt am Ort neu an
+    // (`_kernWeltAmOrt`, OMEN :4851: ein Bild 5174 ms). Phyto trägt nur Wald, Streu, Wiese und Karten — sie leiten sich neu ab, in
+    // Scheiben über die Bilder, der Schirm zuerst: der Bestand des Walds fällt (`_forestDartMemo`, der Faden plant neu), jeder
+    // gesäte Chunk sät neu in der Saat des Takts (nah zuerst) und sein alter Wurf weicht erst, wenn der neue pflanzt (kein Loch);
+    // die Streu baut Region um Region im Faden neu (`_tickPflanzenNeu`), die Wiese baut neu, die Karten folgen ihrer Fassung
+    // (`_karteGesetzFolgt`). RAIL (Google 2015): eine Aufgabe ≤ 50 ms; React Scheduler 2019: frameYieldMs 5 (die Frist je Bild).
+    async _pflanzenNeu(id) {
+        const st = this.state;
+        const ankunftVor = this._ankunftSoll || null;
+        let t0 = performance.now();
+        this._forestDartMemo = null; // der nächste `_forestDartStand` zählt die Generation → der Faden des Walds plant neu
+        this._forestExtraCache = null;
+        const { span } = this._voxelChunkConfig();
+        const P = st.voxelPopulatedChunks || new Set();
+        const halt = st.worldMeta && st.worldMeta.feldStand; // ein gehaltenes Feld steht (wie `_saatGeht`)
+        const W = new Map();
+        for (const e of st.architectures || []) {
+            if (!e || e._ausGesetz !== true || e.feldWurf !== true || !e.position) continue;
+            const k = Math.floor(e.position.x / span) + "," + Math.floor(e.position.z / span);
+            if (!P.has(k) || (halt && halt.has && halt.has(k))) continue;
+            (W.get(k) || W.set(k, []).get(k)).push(e);
+        }
+        const tSammel0 = performance.now();
+        await new Promise((r) => setTimeout(r, 0));
+        const tSammel = performance.now();
+        t0 += tSammel - tSammel0; // die Zeit des Atems zählt nicht als Arbeit
+        const S = this._saatOffen || (this._saatOffen = new Map());
+        const neu = new Set();
+        let schirm = 0;
+        for (const k of P) {
+            if (halt && halt.has && halt.has(k)) continue;
+            const [cx, cz] = k.split(",").map(Number);
+            S.set(k, { cx, cz, i: 0 }); // auch ein halb gesäter Chunk beginnt neu: seine wartenden Würfe fallen unten
+            if (this._waldPflanzWarten) this._waldPflanzWarten.delete(k); // er pflanzt aus der Saat, nie zweimal
+            neu.add(k);
+            if (this._schirmTraegt({ x: (cx + 0.5) * span, z: (cz + 0.5) * span })) schirm++;
+        }
+        const pend = st.pendingVegSpawns;
+        if (pend && pend.length) {
+            // die wartenden Würfe der Chunks, die neu säen, fallen (wie `_saatGeht`): ihre Saat wirft sie neu
+            let j = 0;
+            for (const t of pend) if (!(t && t.position && neu.has(Math.floor(t.position.x / span) + "," + Math.floor(t.position.z / span)))) pend[j++] = t; // prettier-ignore
+            pend.length = j;
+        }
+        this._waldWeicht = W; // `_forestPlantChunk` reicht den alten Wurf eines Chunks in `_waldWeichtGang`, wenn der neue pflanzt
+        const tWald = performance.now();
+        const R = st.scatterRegions;
+        this._streuNeuOffen = new Set(R ? R.keys() : []);
+        const G = st.grassDirtyChunks || (st.grassDirtyChunks = new Set());
+        for (const k of (st.voxelChunks || new Map()).keys()) G.add(k);
+        const t1 = performance.now();
+        this._pflanzenNeuLauf = { kern: id, seit: Date.now(), chunks: W.size, schirm, streu: this._streuNeuOffen.size };
+        const je = [["Sammeln", tSammel0 - t0 + (tSammel - tSammel0)], ["Wald", tWald - tSammel], ["Streu", t1 - tWald]];
+        const nerv = AnazhRealm.pflanzenTauschBruch({
+            ankunft: (this._ankunftSoll || null) !== ankunftVor,
+            ms: Math.max(...je.map(([, ms]) => ms)),
+        });
+        if (nerv) this._bruchMelden(`KERN-TAUSCH ${id}: ${nerv}`);
+        if (!AnazhRealm.__pflanzenTauschGeprueft)
+            for (const f of AnazhRealm._pflanzenTauschSelbsttest((AnazhRealm.__pflanzenTauschGeprueft = true)))
+                this._bruchMelden(f);
+        const zeile = je.map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · ");
+        return `${neu.size} Chunks säen neu (${schirm} im Schirm) · ${this._streuNeuOffen.size} Streu-Regionen neu · Wiese neu · Karten folgen der Fassung · ${Math.round(t1 - t0)} ms (${zeile})`; // prettier-ignore
+    }
     // DER LESER DES PLANETEN (werkzeug1 B20, KERN_TAUSCH.planet): bis hier kam beim Tausch von planet-core die ganze Welt am Ort neu
     // an (`_kernWeltAmOrt`, Bild-Halt 31 078 ms an :4496) — und trug danach doch das Lager der Ankunft, weil jedes Gedächtnis des
     // Planeten nur den Samen im Schlüssel trug, nie das Buch. Jetzt fällt genau dieses Gedächtnis: der Plan je Samen im Faden
@@ -8890,6 +8954,19 @@ AnazhRealm._tauschBildSelbsttest = () => {
 AnazhRealm.planetTauschBruch = ({ ankunft, boden }) => {
     if (!ankunft && !(boden > 1)) return null;
     return `NERV PLANET-TAUSCH: Ankunft ${ankunft ? 1 : 0} (Soll 0), Boden-Läufe ${boden | 0} (Soll ≤ 1) · Täter: stamm/studio-bruecke.js _planetNeu`; // prettier-ignore
+};
+// DER NERV DES PFLANZEN-TAUSCHS (rein, O(1), A16b): ein Tausch von phyto ruft keine Ankunft, und kein Glied seines Lesers hält
+// das Bild über dem Band (RAIL, Google 2015: eine Aufgabe ≤ 50 ms) — reißt es, nennt er Wert, Schwelle und Täter
+AnazhRealm.pflanzenTauschBruch = ({ ankunft, ms }) => {
+    if (!ankunft && !(ms > 50)) return null;
+    return `NERV PFLANZEN-TAUSCH: Ankunft ${ankunft ? 1 : 0} (Soll 0), längstes Glied ${Math.round(ms || 0)} ms (Soll ≤ 50) · Täter: stamm/studio-bruecke.js _pflanzenNeu`; // prettier-ignore
+};
+AnazhRealm._pflanzenTauschSelbsttest = () => {
+    const f = [];
+    if (!AnazhRealm.pflanzenTauschBruch({ ankunft: true, ms: 0 })) f.push("NERV pflanzenTauschBruch: eine Ankunft schweigt");
+    if (!AnazhRealm.pflanzenTauschBruch({ ankunft: false, ms: 5174 })) f.push("NERV pflanzenTauschBruch: 5174 ms schweigen");
+    if (AnazhRealm.pflanzenTauschBruch({ ankunft: false, ms: 4 })) f.push("NERV pflanzenTauschBruch: 4 ms feuern");
+    return f;
 };
 AnazhRealm._planetTauschSelbsttest = () => {
     const f = [];

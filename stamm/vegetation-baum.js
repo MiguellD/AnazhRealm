@@ -1305,6 +1305,13 @@ class AnazhRealm_vegetation_baum {
             }
         }
         if (this._waldPflanzWarten) this._waldPflanzWarten.delete(ck);
+        // DER ALTE WURF WEICHT, WENN DER NEUE PFLANZT (A16b, `_pflanzenNeu`): nach dem Tausch von phyto steht der Wald des alten
+        // Buchs, bis sein Chunk neu pflanzt und die Schlange seine Würfe setzte — dann geht er in Scheiben (`_tickPflanzenNeu`)
+        const weicht = this._waldWeicht && this._waldWeicht.get(ck);
+        if (weicht) {
+            this._waldWeicht.delete(ck);
+            (this._waldWeichtGang || (this._waldWeichtGang = [])).push({ cx, cz, weg: weicht, i: 0 });
+        }
         // Jeder Dart des Bestands STEHT (das Urteil trägt `_forestCellDarts`, w4-b-pflanzen); die geborenen Darts eines
         // vorläufigen Bestands merkt der Gang je Aufruf (`geborenMerk` — KEIN chunk-übergreifender mutabler Zustand).
         const geborenMerk = new Map();
