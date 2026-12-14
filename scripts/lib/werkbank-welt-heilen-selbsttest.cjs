@@ -52,6 +52,34 @@ function weltHeilenSelbsttest() {
     if (lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht, { mutante: "ohne Rücktausch" }).kurz === b.kurz) f.push("Mutante „ohne Rücktausch“ fuhr wie das Gesetz");
     if (lauf((s) => s >= 300, [], { f0: b.g, ab: 50, bis: 500, mutante: "ohne Kreis" }).kurz === c.kurz) f.push("Mutante „ohne Kreis“ fuhr wie das Gesetz");
     if (lauf((s, z) => !z.length, nacht, { taeter: null, mutante: "jüngster fremder" }).kurz === a1.kurz) f.push("Mutante „jüngster fremder“ fuhr wie das Gesetz");
+    // (4) DIE OMEN 14.12. ab 22:00 (platz8, A134): fünf Macher in der Reihe, die Tür ist in jedem Herzschlag gehalten (frei nie), die Akte
+    // lesen Schwarz an ihrem Ende — bis hier urteilte das Heilen nur an freier Tür (15 min schwarz); jetzt öffnet das stehende Urteil den
+    // Fall vor der Reihe, die Macher warten mit dem Grund, die Seite lädt am Ort (≈ 60 s) → Soll ≤ 2 min schwarz
+    const N = WERKBANK_NAMEN;
+    const macher = ["platz4", "platz5", "platz6", "platz7", "platz9"];
+    const omen = (mutante) => {
+        let g = null, fall = null, hell = null, schwarzS = 0, grund = null; // prettier-ignore
+        for (let s = 0; s < 900; s += 10) {
+            const su = hell == null || s < hell ? { tot, seit: D, um: D + s * 1000, art: "schwarz", taeter: null } : null;
+            if (su) schwarzS += 10;
+            if (N.heilUrteilt(false, false, su, mutante)) {
+                const r = weltHeilen(su, [], g, D + s * 1000);
+                g = r.f;
+                if (r.tat === "heilen" && hell == null) (fall = { text: r.text }), (hell = s + 60);
+            }
+            if (fall && s >= hell) fall = null;
+            const reihe = macher.map((autor) => ({ autor }));
+            for (const a of reihe) a.wartet = N.heilWartet(fall, a);
+            if (fall && !grund) grund = { reihe: reihe.map((a) => (a.wartet ? 1 : 0)).join(""), text: reihe[0].wartet.grund, tuer: N.heilWartet(fall, { autor: "werkbank" }), ruht: N.tuerRuht(null, reihe), heilt: N.tuerRuht(null, [...reihe, { autor: "werkbank" }]) }; // prettier-ignore
+        }
+        return { min: schwarzS / 60, grund };
+    };
+    const o = omen();
+    if (!(o.min <= 2)) f.push(`(4) OMEN 14.12.: ${o.min.toFixed(1)} min schwarz bei gehaltener Tür (Soll ≤ 2 — das Urteil geht vor die Reihe)`);
+    if (!o.grund || o.grund.reihe !== "11111" || !/^der Heilung der Welt \(SCHWARZ HEILT 2/.test(o.grund.text) || o.grund.tuer || o.grund.ruht || !o.grund.heilt) f.push(`(4) die Reihe im Heil-Fall: ${JSON.stringify(o.grund)} (Soll fünf Macher warten mit „der Heilung der Welt“, der Akt der Tür tritt ein, Wartende halten die Tür nicht)`); // prettier-ignore
+    const o0 = omen("nur frei");
+    if (o0.min < 15) f.push(`Mutante „nur frei“ (das Urteil nur an freier Tür, bis A134): ${o0.min} min schwarz (Soll 15 — der Fall misst nichts)`);
+    console.log(`  OMEN 14.12. (fünf Macher, die Tür nie frei): Minuten schwarzes Bild ${o0.min.toFixed(1)} → ${o.min.toFixed(1)} (Soll ≤ 2), die Reihe wartet mit „${o.grund ? o.grund.text.slice(0, 40) : "—"}…“`); // prettier-ignore
     return f.map((x) => `WELT HEILT: ${x}`);
 }
 // DIE ZEILE DER FOLGE ZU DEN WERKZEUGEN (rein, fluss 33): `/akt` → `werkzeuge` (das letzte Einrichten der Tür) → EINE Zeile je neuem

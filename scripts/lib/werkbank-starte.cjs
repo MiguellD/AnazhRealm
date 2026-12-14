@@ -2899,11 +2899,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         // Halter hört EINMAL, wer wartet; die Verklemmung fällt am jüngsten Wartenden (`sperrKreis`), er tritt ein und hört die Absage
         const lebend = tuer.reihe.some((a) => a.sperre) ? lebendeHalter() : [];
         for (const a of tuer.reihe) {
-            const w = a.sperre && lebend.length && !a.kreis ? WERKBANK_NAMEN.zugWartet(a.sperre(lebend).Z) : null;
-            if (w && !a.gemeldet) {
-                a.gemeldet = true;
+            // (A134) der offene Heil-Fall geht vor jeden Halter: kein Akt eines Machers beginnt an einem toten Bild (`heilWartet`)
+            const h = WERKBANK_NAMEN.heilWartet(tuer.heilFall, a);
+            const w = h || (a.sperre && lebend.length && !a.kreis ? WERKBANK_NAMEN.zugWartet(a.sperre(lebend).Z) : null);
+            if (w && a.gemeldet !== w.grund) {
+                a.gemeldet = w.grund;
                 console.log(`[tür] Akt ${a.nr} (${a.autor} · ${a.was}) wartet hinter ${w.grund}`);
-                halterMelde(w.auf, `${a.autor} wartet an :${PORT} mit „${a.was}“ hinter deinem Zug (${w.grund}) — lande ihn oder tausch zurück, sein Griff fährt danach`); // prettier-ignore
+                if (h) halterMelde([a.autor], `dein „${a.was}“ wartet an :${PORT} hinter ${w.grund} — die Tür nimmt die fremden Akte auf die Linie und lädt am Ort neu, dein Akt fährt danach`); // prettier-ignore
+                else halterMelde(w.auf, `${a.autor} wartet an :${PORT} mit „${a.was}“ hinter deinem Zug (${w.grund}) — lande ihn oder tausch zurück, sein Griff fährt danach`); // prettier-ignore
             }
             a.wartet = w;
         }
@@ -3451,6 +3454,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             tod(`HEILUNG ${heil.n} FIEL nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${fiel}`);
         } finally {
             heil.an = null;
+            tuer.heilFall = null; // (A134) der Fall schließt mit dem Neu-Lauf, die Reihe tritt ein (`tuerAus` → `tuerWeiter`)
             puls.aktEnde = Date.now();
             puls.letzterAkt = { nr: akt.nr, autor: "werkbank", was: "heilen", ende: puls.aktEnde };
             tuerAus(akt);
@@ -3507,10 +3511,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         if (puls.laeuft || !heil.bereit || heil.ende) return;
         puls.laeuft = true;
         try {
-            const ruht = heil.an ? "die Welt heilt" : tuer.halter || tuer.reihe.length ? "ein Akt hält die Tür" : !welt.lebt ? "die Welt ruht zwischen den Akten (ohne folge --lebt)" : null; // prettier-ignore
+            // (A134) ein wartender Akt hält die Tür nicht (`tuerRuht`) — der Schlag liest das Bild, während die Reihe auf die Heilung wartet
+            const ruht = heil.an ? "die Welt heilt" : WERKBANK_NAMEN.tuerRuht(tuer.halter, tuer.reihe) ? "ein Akt hält die Tür" : !welt.lebt ? "die Welt ruht zwischen den Akten (ohne folge --lebt)" : null; // prettier-ignore
             const s = ruht ? null : pulsSeite(await Promise.race([page.evaluate(BILD_PULS_SEITE).catch(() => null), sleep(BILD_PULS.evalMs).then(() => null)])); // prettier-ignore
             // begann während des Lesens ein Akt oder die Heilung, ruht der Schlag (der Akt hält den Loop gewollt an)
-            const spaet = heil.an || tuer.halter || tuer.reihe.length ? "ein Akt hält die Tür" : null;
+            const spaet = heil.an || WERKBANK_NAMEN.tuerRuht(tuer.halter, tuer.reihe) ? "ein Akt hält die Tür" : null;
             // DIE WERKZEUGE FEHLEN (fluss 33): vor jedem anderen Urteil — ohne `__loop` lief auch der Loop nie wieder (der Griff unten warf
             // still); die Tür nimmt sich selbst als Akt vorn in die Reihe und richtet sie ein
             if (!ruht && !spaet && werkzeugeFehlen(s, WERKZEUG_STEMPEL) && !werk.laeuft) {
@@ -3542,7 +3547,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             // DIE WELT, DIE NICHT ANTWORTET, HEILT SICH SELBST (tuer9, `weltHeilen`): das Schwarz der Mitte — die Tür nimmt die fremden Akte auf
             // die Linie, dann läuft die Seite am Ort neu, einmal je Fall, ein zweiter binnen 10 min ist ein Wort; jede Tat mit Grund im Log und
             // als Wort (den Wurf der Welt richtet die Treppe, `treppeSchritt`)
-            if (!(ruht || spaet)) {
+            // (platz8, A134) DAS SCHWARZ GEHT VOR DIE REIHE (`heilUrteilt`): das Urteil, das die Akte an ihrem Ende selbst buchen, urteilt
+            // auch bei gehaltener Tür — öffnet es den Fall, wartet die Reihe der Macher (`tuer.heilFall`, `heilWartet` in `tuerWeiter`)
+            if (WERKBANK_NAMEN.heilUrteilt(!(ruht || spaet), heil.an, schnappStand.urteil)) {
                 // (platz1, A5a) DIE STILLE ANKUNFT (`ankunftStill`): die Ankunft regt sich die Frist des Geräts nicht, die Seite spielt —
                 // derselbe Heiler wie das Schwarz; eine stumme Lesung hält den Stand (das Schweigen richtet `bildUrteil`)
                 // der Tausch vor dem Fall (`weltHeilen` nimmt nur ihn): der jüngste binnen TAUSCH_VOR_FALL_MS, sonst kam der Fall ohne Tausch
@@ -3560,6 +3567,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const nerv = AS.u && puls.ankunftNerv !== AS.u.seit ? ankunftHeilNerv(AS.u, H.f, Date.now()) : null;
                 if (nerv) (puls.ankunftNerv = AS.u.seit), tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {}); // prettier-ignore
                 if (H.tat) weltTat(H);
+                if (H.tat === "zurueck" || H.tat === "heilen") tuer.heilFall = { text: H.text, seit: Date.now() };
+                else if (tuer.heilFall && !H.f.fall) (tod(`HEIL-FALL ZU nach ${Math.round((Date.now() - tuer.heilFall.seit) / 1000)} s: das Bild lebt — die Reihe tritt ein`), (tuer.heilFall = null), tuerWeiter()); // prettier-ignore
                 if (H.tat === "heilen") return void heilen(H.text, { browser: false });
             }
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
