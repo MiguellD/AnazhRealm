@@ -2028,7 +2028,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (hinten[0] && !innen[hinten[0]]) throw new Absage(`probe: der innere Akt „${hinten[0]}“ ist keiner von bild · schirm · karte · dsl`);
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
-        const texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
+        let texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
         rufGlied("Texte");
         const reflex = reflexStart(dateien);
         reflex.was = `probe ${dateien.join(" ")}`;
@@ -2038,69 +2038,79 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // (platz5 A134, Fund 22c7737cb2) die Linie der Probe ist die Spitze, die `lande` holt (`linieHolen`), ihre Blobs aus diesem Baum
         const fernL = WERKBANK_NAMEN.linieHolen((...a) => gitRuf(...a), ["welt"]);
         if (fernL.fehler || !fernL.spitze.welt) throw new Absage(`probe: die Linie kommt nicht (${fernL.fehler || "die Ferne nennt welt nicht"}) — keine Tür genommen`); // prettier-ignore
-        const linie = WERKBANK_NAMEN.probeLinieWort(fernL.spitze.welt, Object.keys(texte));
-        const probeRuf = () => rufe("/probe", { texte, linie, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null, ...aufWort() }); // prettier-ignore
-        o = await probeRuf().catch(async (e) => {
-            await reflex.bericht;
-            throw e;
-        });
-        // DIE PROBE MISST VON DER LINIE (platz6 A117, `probeQuer`): die Tür rechnet `von` und die Linie aus EINER Rechnung und nimmt nichts,
-        // wo die Welt quer trägt (A116: b54f6fa6 statt 9baf13fc, drei Proben ohne Beleg) — der Rufer zieht das Quere mit den Texten am Kopf
-        // ihrer Linie zurück und ruft die Probe EINMAL neu; ihr `von` ist dann die Linie, und `probe <d> -- bild` ist der EINE Griff
-        if (o.quer && o.quer.length) {
-            const linieText = (d) => { const g = gitDa("show", `${o.kopf}:${d}`); if (g.status !== 0) throw new Absage(`probe: ${d} am Kopf der Linie ${String(o.kopf).slice(0, 8)} fehlt diesem Baum — \`git fetch origin welt\`, dann noch einmal`); return g.stdout; }; // prettier-ignore
-            // (platz1) der Zug trägt sein Ziel wie jeder Zug (werkbank-lande-abnahme.cjs `probeZugWort`, die Wache liest `tauschOhneZiel`)
-            const zl = await rufe("/tausch", { ...WERKBANK_NAMEN.probeZugWort(o.quer, linieText, path.basename(root)), ...aufWort(), ...kaltWort() });
-            console.log(`PROBE VON DER LINIE · die Tür trug ${o.quer.map((q) => `${q.d} ${String(q.von).slice(0, 8)}`).join(", ")} — der Zug zog sie auf die Linie ${String(o.kopf).slice(0, 8)}${zl.fehler ? ` · ROT: ${zl.fehler}` : ""}`); // prettier-ignore
-            if (zl.fehler) throw new Absage(`probe: der Zug auf die Linie brach (${zl.fehler}) — keine Probe gefahren; der Beleg verlangt Linie → Kopf`); // prettier-ignore
-            o = await probeRuf();
-            if (o.quer && o.quer.length) throw new Absage(`probe: nach dem Zug trägt die Welt noch quer (${o.fehler}) — keine Probe gefahren`);
-        }
-        rufTuer(o, t0);
-        const v = o.vorher || {};
-        const n = o.nachher || null;
-        console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
-        // je Schritt seine Zeit und die Ruhe der Welt in den Zügen (Hülle 21): wo die Probe wartet, steht beim Namen
-        if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")} — die Welt ruhte ${(o.stehtMs / 1000).toFixed(1)} s (nur in den Zügen)${o.quittung && o.quittung.ms != null ? ` · Quittung der Fäden ${o.quittung.ms} ms` : ""}`); // prettier-ignore
-        if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
-        // was die Naht vor jedem Griff hergab (takt 12, `tauschAbschied`): je hin und zurück belegt vor → nach dem Collector
-        if (o.abschied) console.log(`  Speicher hergegeben vor dem Griff: ${o.abschied.map((x) => `${x.wo} ${x.vorMb} → ${x.nachMb} MB (${x.ms} ms)`).join(" · ")}`); // prettier-ignore
-        const strom = n ? stromDerTuer(v, n, stromKann(gitDa("diff", "-U3", o.kopf, "--", ...dateien).stdout)) : null;
-        for (const z of strom ? strom.zeilen : []) console.log("  " + z.replace(/^STROM(?= ·)/, `STROM probe · ${((Date.now() - t0) / 1000).toFixed(1)} s`));
-        for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
-        const masse = (s) => (s.sprossenJe || []).map(([id, x]) => [id, ((x && x.masse) || []).map((m) => [m[0], m[1], ""])]); // die Maße der Stimme der Tür (`seitenStimmeSeite`)
-        for (const z of n ? masseWechsel(masse(v), masse(n), urteilLeitern(Object.values(texte))) : []) console.log("  " + z);
-        const rot = [...(n ? [...stimmeNeu(v, n), ...strom.rot] : []), ...((o.gpu && o.gpu.rot) || []).map((z) => `GPU · ${z}`)];
-        for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
-        if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
-        if (hinten[0] === "bild" && o.innen && o.innen.datei) nahtZeile(String(o.innen.datei));
-        rufGlied("Urteil");
-        await reflexEnde(reflex.was, reflex, n ? v : null, n);
-        rufGlied("Reflex-Ende");
-        // DER BELEG DER PROBE (werk 2, das Abnahme-Buch): nur eine grüne Probe, die tauschte, trägt ihre Blobs; ihr Bild ist das des
-        // inneren Akts, solange die Welt sie trug — sein `*.abnahme.json` legt die Tür neben das Bild
-        if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
-            const bild = hinten[0] === "bild" && o.innen && o.innen.datei ? String(o.innen.datei) : null;
-            const traegt = Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))]));
-            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(o.von ? { von: o.von } : {}), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
-            console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
-        }
-        // EIN NEUES GESETZ HAT KEIN VORHER (platz5 A134, Koordinator 14.12.: „der Beleg ist das Studio-Bild und der Selbsttest des
-        // Namensraums, nie eine Probe gegen nichts“): kommt ein Kern am Ort neu an, bucht die Probe den Befund mit den Blobs — die Wand
-        // (`landeAbnahme`) verlangt für sie das Studio-Bild statt des Welt-Paars
-        if (o.ankunft && !o.rueckRot) {
-            const traegt = Object.fromEntries(Object.entries(texte).filter(([d]) => o.ankunft.dateien.includes(d)).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))])); // prettier-ignore
-            abnahmeBuchen({ art: "ankunft", tuer: PORT, welt: o.kopf, ankunft: traegt, grund: o.ankunft.grund });
-            console.log(`  ANKUNFT: ${o.ankunft.grund} — kein Vorher in derselben Welt, die Probe tauscht nichts; gebucht: ${Object.keys(traegt).join(", ")} — \`lande\` nimmt als Beleg das Studio-Bild dieses Blobs (\`studio <name> sieh\`)`); // prettier-ignore
+        // EIN RUF TRÄGT DEN GANZEN ZUG (platz5 A134, `probeRestNachAnkunft`): kommt ein Kern am Ort neu an, bucht der Ruf die Ankunft
+        // und fährt im selben Ruf die Probe des Rests (die Leser des Zugs) — getauscht und im Abnahme-Buch wie jede Probe
+        const angekommen = [];
+        for (;;) {
+            const linie = WERKBANK_NAMEN.probeLinieWort(fernL.spitze.welt, Object.keys(texte));
+            const probeRuf = () => rufe("/probe", { texte, linie, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null, ...aufWort() }); // prettier-ignore
+            o = await probeRuf().catch(async (e) => {
+                await reflex.bericht;
+                throw e;
+            });
+            // DIE PROBE MISST VON DER LINIE (platz6 A117, `probeQuer`): die Tür rechnet `von` und die Linie aus EINER Rechnung und nimmt nichts,
+            // wo die Welt quer trägt (A116: b54f6fa6 statt 9baf13fc, drei Proben ohne Beleg) — der Rufer zieht das Quere mit den Texten am Kopf
+            // ihrer Linie zurück und ruft die Probe EINMAL neu; ihr `von` ist dann die Linie, und `probe <d> -- bild` ist der EINE Griff
+            if (o.quer && o.quer.length) {
+                const linieText = (d) => { const g = gitDa("show", `${o.kopf}:${d}`); if (g.status !== 0) throw new Absage(`probe: ${d} am Kopf der Linie ${String(o.kopf).slice(0, 8)} fehlt diesem Baum — \`git fetch origin welt\`, dann noch einmal`); return g.stdout; }; // prettier-ignore
+                // (platz1) der Zug trägt sein Ziel wie jeder Zug (werkbank-lande-abnahme.cjs `probeZugWort`, die Wache liest `tauschOhneZiel`)
+                const zl = await rufe("/tausch", { ...WERKBANK_NAMEN.probeZugWort(o.quer, linieText, path.basename(root)), ...aufWort(), ...kaltWort() });
+                console.log(`PROBE VON DER LINIE · die Tür trug ${o.quer.map((q) => `${q.d} ${String(q.von).slice(0, 8)}`).join(", ")} — der Zug zog sie auf die Linie ${String(o.kopf).slice(0, 8)}${zl.fehler ? ` · ROT: ${zl.fehler}` : ""}`); // prettier-ignore
+                if (zl.fehler) throw new Absage(`probe: der Zug auf die Linie brach (${zl.fehler}) — keine Probe gefahren; der Beleg verlangt Linie → Kopf`); // prettier-ignore
+                o = await probeRuf();
+                if (o.quer && o.quer.length) throw new Absage(`probe: nach dem Zug trägt die Welt noch quer (${o.fehler}) — keine Probe gefahren`);
+            }
+            rufTuer(o, t0);
+            const rest = o.ankunft && !o.rueckRot ? WERKBANK_NAMEN.probeRestNachAnkunft(texte, [...angekommen, ...o.ankunft.dateien], M) : {};
+            const weiter = Object.keys(rest).length > 0 && Object.keys(rest).length < Object.keys(texte).length;
+            const v = o.vorher || {};
+            const n = o.nachher || null;
+            console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
+            // je Schritt seine Zeit und die Ruhe der Welt in den Zügen (Hülle 21): wo die Probe wartet, steht beim Namen
+            if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")} — die Welt ruhte ${(o.stehtMs / 1000).toFixed(1)} s (nur in den Zügen)${o.quittung && o.quittung.ms != null ? ` · Quittung der Fäden ${o.quittung.ms} ms` : ""}`); // prettier-ignore
+            if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
+            // was die Naht vor jedem Griff hergab (takt 12, `tauschAbschied`): je hin und zurück belegt vor → nach dem Collector
+            if (o.abschied) console.log(`  Speicher hergegeben vor dem Griff: ${o.abschied.map((x) => `${x.wo} ${x.vorMb} → ${x.nachMb} MB (${x.ms} ms)`).join(" · ")}`); // prettier-ignore
+            const strom = n ? stromDerTuer(v, n, stromKann(gitDa("diff", "-U3", o.kopf, "--", ...Object.keys(texte)).stdout)) : null;
+            for (const z of strom ? strom.zeilen : []) console.log("  " + z.replace(/^STROM(?= ·)/, `STROM probe · ${((Date.now() - t0) / 1000).toFixed(1)} s`));
+            for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
+            const masse = (s) => (s.sprossenJe || []).map(([id, x]) => [id, ((x && x.masse) || []).map((m) => [m[0], m[1], ""])]); // die Maße der Stimme der Tür (`seitenStimmeSeite`)
+            for (const z of n ? masseWechsel(masse(v), masse(n), urteilLeitern(Object.values(texte))) : []) console.log("  " + z);
+            const rot = [...(n ? [...stimmeNeu(v, n), ...strom.rot] : []), ...((o.gpu && o.gpu.rot) || []).map((z) => `GPU · ${z}`)];
+            for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
+            if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
+            if (hinten[0] === "bild" && o.innen && o.innen.datei) nahtZeile(String(o.innen.datei));
+            rufGlied("Urteil");
+            if (!weiter) await reflexEnde(reflex.was, reflex, n ? v : null, n);
+            rufGlied("Reflex-Ende");
+            // DER BELEG DER PROBE (werk 2, das Abnahme-Buch): nur eine grüne Probe, die tauschte, trägt ihre Blobs; ihr Bild ist das des
+            // inneren Akts, solange die Welt sie trug — sein `*.abnahme.json` legt die Tür neben das Bild
+            if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
+                const bild = hinten[0] === "bild" && o.innen && o.innen.datei ? String(o.innen.datei) : null;
+                const traegt = Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))]));
+                abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(o.von ? { von: o.von } : {}), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
+                console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
+            }
+            // EIN NEUES GESETZ HAT KEIN VORHER (platz5 A134, Koordinator 14.12.: „der Beleg ist das Studio-Bild und der Selbsttest des
+            // Namensraums, nie eine Probe gegen nichts“): kommt ein Kern am Ort neu an, bucht die Probe den Befund mit den Blobs — die Wand
+            // (`landeAbnahme`) verlangt für sie das Studio-Bild statt des Welt-Paars
+            if (o.ankunft && !o.rueckRot) {
+                const traegt = Object.fromEntries(Object.entries(texte).filter(([d]) => o.ankunft.dateien.includes(d)).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))])); // prettier-ignore
+                abnahmeBuchen({ art: "ankunft", tuer: PORT, welt: o.kopf, ankunft: traegt, grund: o.ankunft.grund });
+                console.log(`  ANKUNFT: ${o.ankunft.grund} — kein Vorher in derselben Welt; gebucht: ${Object.keys(traegt).join(", ")} — \`lande\` nimmt als Beleg das Studio-Bild dieses Blobs (\`studio <name> sieh\`)${weiter ? ` · derselbe Ruf tauscht und bucht den Rest des Zugs: ${Object.keys(rest).join(", ")}` : ""}`); // prettier-ignore
+                if (!weiter) return;
+                angekommen.push(...o.ankunft.dateien);
+                texte = rest;
+                continue;
+            }
+            if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
+                if (o.fehler) console.log("  ROT: " + o.fehler);
+                if (o.innen && o.innen.fehler) console.log("  ROT im Akt: " + o.innen.fehler);
+                if (o.rueckRot) console.log("  ROT: " + o.rueckRot);
+                process.exit(1);
+            }
             return;
         }
-        if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
-            if (o.fehler) console.log("  ROT: " + o.fehler);
-            if (o.innen && o.innen.fehler) console.log("  ROT im Akt: " + o.innen.fehler);
-            if (o.rueckRot) console.log("  ROT: " + o.rueckRot);
-            process.exit(1);
-        }
-        return;
     }
     else if (cmd === "pop" && SELBST) return selbsttestEnde([...treueLichtSelbsttest(), ...wurfWechselSelbsttest(), ...kachelLochSelbsttest(), ...groesseWechselSelbsttest(), ...standKontrolleSelbsttest()], "die Treue des Gangs nennt den Lichtmesser beim Namen: den Boden von main (0,3866915 ↔ 0,386436), die Belichtung des Schusses davor und ein Bild ohne `info.licht`; gleiches Licht ist leer — der Wurf der Stufe nennt das getauschte Büschel, nie das, das die Ferne mit dem Auge dazu baut — das Loch der Kachel nennt die, die fehlt und wiederkommt, und die, die bei stehender Welt wegbleibt; nie die am Ring und nie die Kachel der Ferne unter dem Auge — die Größe der Ferne nennt das Büschel, das am Neubau springt (0,4 → 2,5) und die Fracht ohne Zahl, nie das dazu gebaute — die Kontrolle im Stand nennt die Welt, die ohne das Lebende popt, und den blinden Griff");
     else if (cmd === "pop") {

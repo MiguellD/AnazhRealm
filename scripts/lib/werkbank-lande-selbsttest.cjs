@@ -285,6 +285,13 @@ function landeSelbsttest() {
                 const zw = PZ([...pq, { d: "stamm/b.js" }], (d) => `T ${d}`, "platz1");
                 if (TO(zw) || zw.datei !== fk || String(zw.mit) !== "stamm/b.js" || Object.keys(zw.texte).length !== 2 || zw.aus.baum !== "platz1") f.push(`A117 Zug der Probe: die Wache weist ihn ab oder ein Buch fehlt (${JSON.stringify(zw).slice(0, 160)})`); // prettier-ignore
                 if (!TO({ texte: zw.texte, aus: zw.aus })) f.push("A117 Mutante Zug nur mit texte: die Wache lässt ihn durch");
+                // (platz5 A134) Kopf 83163cb743: Ankunft samen-core + Leser feld-dsl — EIN Ruf trägt beide; das Manifest bleibt nur mit einem Kern im Rest
+                const { probeRestNachAnkunft: PR } = WERKBANK_NAMEN;
+                const MZ = [{ id: "samen", scripts: ["samen-core.js"] }, { id: "phyto", scripts: ["phyto-core.js"] }];
+                const tz = { "samen-core.js": "S", "stamm/feld-dsl.js": "F", "cores.manifest.json": "M" };
+                const rz = PR(tz, ["samen-core.js"], MZ), rk = PR({ ...tz, "phyto-core.js": "P" }, ["samen-core.js"], MZ); // prettier-ignore
+                if (Object.keys(rz).join() !== "stamm/feld-dsl.js" || rz["stamm/feld-dsl.js"] !== "F" || Object.keys(rk).sort().join() !== "cores.manifest.json,phyto-core.js,stamm/feld-dsl.js" || Object.keys(PR({ "samen-core.js": "S", "cores.manifest.json": "M" }, ["samen-core.js"], MZ)).length) f.push(`A134 Zug aus Ankunft + Leser: der Rest des Zugs ist falsch (${JSON.stringify([rz, rk])})`); // prettier-ignore
+                if (Object.keys(PR(tz, ["samen-core.js"], MZ, "nur Ankunft gebucht")).join() === "stamm/feld-dsl.js") f.push("A134 Mutante nur Ankunft gebucht besteht: der Leser des Zugs bliebe ungetauscht und ungebucht — drei `lande` für einen Zug"); // prettier-ignore
                 if (!/nie gegen die Linie|der EINE Griff/.test(landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(laden, J - 5e5), kopf116, []), J).join())) f.push("A117 Fall b54f6fa6: die Probe vom Laden belegt den Kopf an der Wand — von und Linie gehen auseinander"); // prettier-ignore
                 const em = "worlds/garage/entwurf-motorrad.js";
                 const st = (um, lebt) => zeile({ um, autor: "platz5", art: "studio", tuer: 4475, studioCode: { [em]: B("722bcdf7") }, lebt });
