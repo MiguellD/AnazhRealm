@@ -4587,8 +4587,19 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (!st.voxelChunks) throw new Error("bild: die Welt trägt 30 s nach dem Akt kein Buch der Chunks (`st.voxelChunks`) — sie kam nicht an");
                         const p = st.playerMesh.position, S = r._voxelChunkConfig(0).span; // prettier-ignore
                         const frei = Number.isFinite(x) && Number.isFinite(z);
-                        return { vorher: [+p.x.toFixed(2), +p.z.toFixed(2)], abstandM: frei ? Math.round(Math.hypot(p.x - x, p.z - z)) : 0, spanM: S, ring: r._voxelChunkConfig(0).ringRadius, geladen: !frei || st.voxelChunks.has(`${Math.floor(x / S)},${Math.floor(z / S)}`) }; // prettier-ignore
+                        // (platz7, A134) DER CHUNK DER KAMERA IM RING KOMMT AN: nach dem Sprung der Uhr (+10 J) baute der Ring neu, das
+                        // Bild fiel nach 125 ms ROT, obwohl die Kamera EINEN Chunk neben dem Spieler stand (760 −40 ↔ 806 6, Ring 3). Liegt
+                        // ihr Chunk im Ring, wartet das Bild ihn im Takt ab (Frist 10 s = `__ankunftMs`; Nielsen 1993: 10 s Grenze der
+                        // Aufmerksamkeit), beim Bruch nennt es den Halter: den Faden der Chunks (`st.voxelWorkerPending`)
+                        const key = frei ? `${Math.floor(x / S)},${Math.floor(z / S)}` : "", cfg = r._voxelChunkConfig(0); // prettier-ignore
+                        const pc = st.lastPlayerVoxelChunk, imRing = frei && pc && Math.max(Math.abs(Math.floor(x / S) - pc.cx), Math.abs(Math.floor(z / S) - pc.cz)) <= cfg.ringRadius; // prettier-ignore
+                        const w0 = performance.now();
+                        while (imRing && !st.voxelChunks.has(key) && performance.now() - w0 < 10000) await __werkTakt();
+                        const warteteMs = Math.round(performance.now() - w0), faden = st.voxelWorkerPending ? st.voxelWorkerPending.size : 0; // prettier-ignore
+                        return { vorher: [+p.x.toFixed(2), +p.z.toFixed(2)], abstandM: frei ? Math.round(Math.hypot(p.x - x, p.z - z)) : 0, spanM: S, ring: cfg.ringRadius, geladen: !frei || st.voxelChunks.has(key), imRing: !!imRing, key, warteteMs, faden }; // prettier-ignore
                     }, +b.px, +b.pz);
+                    if (!lage.geladen && lage.imRing)
+                        throw new Error(`bild: der Chunk der Kamera (${lage.key}, ${lage.abstandM} m vom Spieler ${lage.vorher.join(" ")}) liegt im Ring ${lage.ring} je ${lage.spanM} m und kam in ${(lage.warteteMs / 1000).toFixed(1)} s nicht an (Frist 10 s) — Halter: der Faden der Chunks (st.voxelWorkerPending ${lage.faden})`); // prettier-ignore
                     if (!lage.geladen)
                         throw new Error(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — die Welt trägt den Chunk der Kamera nicht (ein Bild von außen fährt die Tür als Schau dorthin, ein Bild im Akt nie)`); // prettier-ignore
                     // DIE BEWEGUNG (`--bewegung <Taste>[:m]`, w28-linse-wahr F): das Bild AUS Bewegung — der Loop läuft mit der gehaltenen
@@ -4608,6 +4619,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         });
                         Object.assign(b, { px: kam[0], py: kam[1], pz: kam[2], lx: kam[3], ly: kam[4], lz: kam[5], wahl: 0, bewegt: true });
                     }
+                    // (platz7, A134) DIE FESTE POSE IST DIE POSE: nennt der Rufer ein Auge ohne `--wahl`, schießt das Bild genau dort (Wahl 0).
+                    // Bis hier rückte die Blick-Wahl (42 Posen) es um und A81 nannte das Bild danach ROT — `schau 806 6 -- bild 760 160 -40 …`
+                    // nach dem Sprung der Uhr: verlangt 760 160 −40 → genommen 835 189 35 (110 m), kein Bild. Der Nerv A81 bleibt der Zeuge
+                    const festPose = b.wahl == null && b.folge == null && !b.schauPose && [b.px, b.py, b.pz].every((v) => v != null && v !== "" && Number.isFinite(Number(v))); // prettier-ignore
+                    if (festPose) b.wahl = 0;
                     // DER INHALT DES ORTS (`imBild`, w27-ort-pose; D der Augen-Karte, w28-linse-wahr): was der Ort IST, zeigt das Bild — je
                     // Klasse der Teilung ein Mindest-Anteil seiner Pixel und das Band ihrer Farbe (`inhaltUrteil`); ein Messort ohne imBild ist
                     // ROT. Der Anteil gilt der Leinwand der Klasse (1920 × 1080: dort zählt die Teilung, nie in `--w`/`--h`). DIE FAMILIE EINES
@@ -4723,7 +4739,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const plus = typeof b.py === "string" && b.py[0] === "+";
                     const fest = [b.px, b.py, b.pz].map(Number);
                     if (plus && m.pose && m.pose.kamera) fest[1] = +m.pose.kamera[1];
-                    const pg = fest.every(Number.isFinite) && b.wahl == null && b.folge == null && !b.schauPose && m.pose && poseGenommen(fest, m.pose.kamera); // prettier-ignore
+                    const pg = fest.every(Number.isFinite) && (b.wahl == null || festPose) && b.folge == null && !b.schauPose && m.pose && poseGenommen(fest, m.pose.kamera); // prettier-ignore
                     if (pg) rot.push({ schluessel: pg.schluessel, grund: pg.grund }), (o.pose = { verlangt: fest, genommen: m.pose.kamera.map((v) => +v.toFixed(2)) }); // prettier-ignore
                     // DIE MITTE AM GENOMMENEN BILD (A77 `werkBildMitteHaelt`): die Gestalt-Punkte der Pose der Schau durch die Kamera, die
                     // schoss — bis hier las der Nerv nur die verlangte Pose, das Motorrad stand im Bild bei 65 % der Höhe und er schwieg
