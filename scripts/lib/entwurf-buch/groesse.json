@@ -8,23 +8,23 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "391ce706e89405d7",
+        "schluessel": "f818563a14af8d49",
         "saat": 7,
-        "welt": null,
-        "zeit": "2026-12-14T04:18:26.770Z",
-        "s": 63.7,
+        "welt": "9da8eb9f7a",
+        "zeit": "2026-12-14T11:16:57.041Z",
+        "s": 53.8,
         "stationen": [
             {
                 "name": "STUDIO",
                 "traegt": true,
-                "zahl": "das Werk im Studio koerperstudio neben artifacts/entwurf/groesse/bild.jpg: UMRISS 72 % gedeckt (Band ≥ 50 %) · ΔE00 10,1 · MASSE L/H 3,7 ↔ 3,27 · artifacts/werkbank/integriere-groesse/studio-werk.jpg (571 kB) · 63.4 s",
+                "zahl": "das Werk im Studio koerperstudio neben artifacts/entwurf/groesse/bild.jpg: UMRISS 72 % gedeckt (Band ≥ 50 %) · ΔE00 34,4 · MASSE L/H 3,7 ↔ 3,27 · artifacts/werkbank/integriere-groesse/studio-werk.jpg (583 kB) · 49.0 s",
                 "grund": ""
             },
             {
                 "name": "GESETZT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+                "grund": "die Welt setzte nichts: {\"event\":\"ergebnis\",\"op\":\"spawn_studio\",\"gewollt\":1,\"gesetzt\":0,\"gruende\":{},\"art\":\"groesse\",\"verb\":\"gebaut\",\"folgt\":null} | {\"event\":\"spawned_studio\",\"count\":0,\"pos\":{\"x\":8.51077426240758,\"y\":91.6565085324405,\"z\":9.719156227634596},\"kind\":\"entwurf_groesse\"} — stamm/feld-dsl.js:2470"
             }
         ]
     }
