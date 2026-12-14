@@ -3495,6 +3495,21 @@ function integriereFest(g, o = {}) {
     const H = o.heim || heimVon(g);
     const bind = { kern: H.kern, studio: H.studio }; // Kern und Studio der Kette sind das gerechnete Heim (A128)
     const R = { g, rezept: "entwurf_" + g, stationen: [], haelt: null, nerv: H.nerv || "", kern: H.kern, studio: H.studio, heim: { art: H.art, wert: H.wert, abstand: H.abstand, grund: H.grund, ort: H.ort, wie: H.wie }, buehne: null, geschrieben: [] }; // prettier-ignore
+    // DER ANSCHLUSS (platz6, A131; system-entwurf Schnitt 2): trägt der Kern-Block der Seite `zeichne(bau, T)`, liest die Welt die Seite
+    // selbst (stamm/studio-bruecke.js `_entwurfSeiteLaden`, nach dem Hash des Blocks) — Einbau, Bühne und Rezept sind kein Schritt mehr,
+    // die Kette schreibt nichts und GESETZT fährt keinen Zug; nur das Studio liest noch die Bühne, solange sie steht
+    const seitePfad = path.join(ORDNER, g, "index.html"); // die Seite des Entwurfs ist das Datum des Lesers, kein Quelltext des Spiels
+    const seite = fs.existsSync(seitePfad) ? fs.readFileSync(seitePfad, "utf8") : "";
+    const ka = seite.indexOf("// KERN-ANFANG"), ke = seite.indexOf("// KERN-ENDE"); // prettier-ignore
+    if (ka >= 0 && ke > ka && /\bfunction zeichne\(/.test(seite.slice(ka, ke))) {
+        R.anschluss = true;
+        const bu = "worlds/" + path.basename(String(H.studio || "")) + "/entwurf-" + g + ".js";
+        R.buehne = H.studio && fs.existsSync(path.join(WURZEL, bu)) ? bu : null;
+        const wort = "ANSCHLUSS, kein Schritt — die Welt liest den Kern-Block der Seite (" + zeileIn(ord + "/index.html", /function zeichne\(/) + ") über " + zeileIn("stamm/studio-bruecke.js", /async _entwurfSeiteLaden/); // prettier-ignore
+        for (const s of ["EINBAU", "BÜHNE", "REZEPT"]) integriereWeiter(R, s, true, wort);
+        R.ms = Date.now() - t0;
+        return R;
+    }
     // ohne Heim rechnet die Kette keinen Beweis im leeren Wirt (≈ 3,5 s je Entwurf): die Haltestelle ist die Rechnung selbst, mit dem
     // Rang, der sie hielt; den Beweis des Blocks fährt `entwurf einbau <g> --trocken`
     const weltEingang = integriereWeltEingang(g);

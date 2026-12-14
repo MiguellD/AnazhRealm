@@ -2394,9 +2394,12 @@ class AnazhRealm_feld_dsl {
         const f = this._foundry,
             rec = f && f.recipes ? f.recipes[name] : null;
         const fx = (rec && rec.fx) || {};
-        const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null;
-        if (!rec || !B || typeof fx.buehne !== "string") {
-            this.log(`ENTWURF ${name}: ${!rec ? "kein Rezept" : !B ? "kein Buch " + fx.kern + "." + fx.buch : "keine Bühne"} — nichts gesetzt`, "ERROR"); // prettier-ignore
+        // DER ANSCHLUSS (A131): trägt das Rezept die Seite (fx.seite, studio-bruecke `_entwurfSeiteLaden`), ist ihr Kern-Block das
+        // Buch UND der Zeichner (`zeichne`) — keine Bühne, kein Seiten-Modul
+        const S = typeof fx.seite === "string" && this._entwurfSeiten ? this._entwurfSeiten.get(fx.seite) : null;
+        const B = S ? S.law : fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null;
+        if (!rec || !B || (!S && typeof fx.buehne !== "string")) {
+            this.log(`ENTWURF ${name}: ${!rec ? "kein Rezept" : !B ? (fx.seite ? "die Seite " + fx.seite + " ist nicht geladen" : "kein Buch " + fx.kern + "." + fx.buch) : "keine Bühne"} — nichts gesetzt`, "ERROR"); // prettier-ignore
             return null;
         }
         const g = new THREE.Group();
@@ -2435,8 +2438,14 @@ class AnazhRealm_feld_dsl {
         (this._entwurfGruppen || (this._entwurfGruppen = new Set())).add(g);
         // der Bauer ist ein Seiten-Modul (studio-bruecke.js `_seitenModul`, A120): sein Tausch baut jeden gesetzten Entwurf dieser
         // Bühne am Ort neu, ohne Neu-Laden der Seite (ein Rückruf je Bühne im Register)
-        const e = this._seitenModul(fx.buehne, "ENTWURF_LIEST");
-        if (!e.entwurf) ((e.entwurf = true), e.leser.add(() => this._entwurfNeu(fx.buehne)));
+        if (S) {
+            // die Seite zeichnet selbst: keine Bühne, kein Seiten-Modul im Register
+            g.userData.entwurf.seite = fx.seite;
+            g.userData.entwurf.buehne = null;
+        } else {
+            const e = this._seitenModul(fx.buehne, "ENTWURF_LIEST");
+            if (!e.entwurf) ((e.entwurf = true), e.leser.add(() => this._entwurfNeu(fx.buehne)));
+        }
         this._entwurfBauen(g);
         return g;
     }
@@ -2449,6 +2458,24 @@ class AnazhRealm_feld_dsl {
     }
     _entwurfBauen(g) {
         const E = g.userData.entwurf;
+        if (E.seite) {
+            // DER ANSCHLUSS (A131): der Kern-Block der Seite baut und zeichnet im Bild — dieselbe Funktion, die die Seite zeichnet
+            const S = this._entwurfSeiten && this._entwurfSeiten.get(E.seite);
+            const nr = ++E.nr,
+                naehe = E.naehe;
+            E.baut = performance.now();
+            E.glied = "der Kern der Seite " + E.seite + " zeichnet";
+            try {
+                if (!S) throw new Error("die Seite ist nicht geladen");
+                const w = S.law.zeichne(S.law.build(this._entwurfBauP(g), naehe), S.law.T);
+                if (g.parent && nr === E.nr) this._entwurfWerkEin(g, E, w);
+            } catch (e) {
+                this.log(`ENTWURF ${E.name}: der Kern der Seite ${E.seite} riss — ${e && e.message}`, "ERROR");
+            } finally {
+                if (nr === E.nr) ((E.baut = 0), (E.gebaut = naehe));
+            }
+            return;
+        }
         const R = this._seitenModul(E.buehne, "ENTWURF_LIEST");
         const fassung = R.fassung;
         const B = globalThis[E.kern] ? globalThis[E.kern][E.buch] : null;
@@ -2468,33 +2495,41 @@ class AnazhRealm_feld_dsl {
                 if (!g.parent || fassung !== this._seitenModul(E.buehne).fassung) return; // weggeräumt oder getauscht, bevor der Bauer kam
                 if (nr !== E.nr) return; // eine jüngere Nähe baut schon
                 if (!this._seitenModulHaelt(E.buehne, fassung, m, "feld-dsl.js _entwurfBauen")) return;
-                // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true); Boden, Krümel, Streu trägt in der
-                // Welt der Boden des Orts (tetrapoda-core ZERFALL) — ohne Motiv setzt die Welt nichts und sagt es
-                let werk = null;
-                w.gruppe.traverse((o) => {
-                    if (!werk && o.userData && o.userData.werk === true) werk = o;
-                });
-                if (!werk) {
-                    this.log(`ENTWURF ${E.name}: die Seite ${E.buehne} nennt kein Werk (userData.werk) — nichts gesetzt`, "ERROR"); // prettier-ignore
-                    if (!g.userData.entwurfWerk) g.removeFromParent();
-                    return;
-                }
-                werk.updateMatrixWorld(true);
-                werk.matrixWorld.decompose(werk.position, werk.quaternion, werk.scale);
-                const vor = g.userData.entwurfWerk;
-                if (vor) {
-                    vor.removeFromParent();
-                    vor.traverse((c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())); // prettier-ignore
-                }
-                g.add(werk);
-                g.userData.entwurfWerk = werk;
-                g.userData.sicht = w.gruppe.userData.sicht;
+                this._entwurfWerkEin(g, E, w);
             })
             .catch((e) => this.log(`ENTWURF ${E.name}: der Bauer ${E.buehne} riss — ${e && e.message}`, "ERROR"))
             .finally(() => {
                 // die versuchte Nähe gilt als gebaut, auch wenn der Bauer riss — der Takt baut erst die nächste Stufe, nie jedes Bild
                 if (nr === E.nr) ((E.baut = 0), (E.gebaut = naehe));
             });
+    }
+    // DAS WERK, NICHT DIE BÜHNE: die Seite nennt ihr Motiv (userData.werk === true); Boden, Krümel, Streu trägt in der Welt der
+    // Boden des Orts — ohne Motiv setzt die Welt nichts und sagt es. Das Werk der vorigen Nähe fällt, wenn das neue steht.
+    _entwurfWerkEin(g, E, w) {
+        let werk = w && w.werk && w.werk.userData && w.werk.userData.werk === true ? w.werk : null;
+        if (!werk && w && w.gruppe) {
+            w.gruppe.traverse((o) => {
+                if (!werk && o.userData && o.userData.werk === true) werk = o;
+            });
+        }
+        if (!werk) {
+            this.log(`ENTWURF ${E.name}: die Seite ${E.seite || E.buehne} nennt kein Werk (userData.werk) — nichts gesetzt`, "ERROR"); // prettier-ignore
+            if (!g.userData.entwurfWerk) g.removeFromParent();
+            return;
+        }
+        werk.updateMatrixWorld(true);
+        werk.matrixWorld.decompose(werk.position, werk.quaternion, werk.scale);
+        const vor = g.userData.entwurfWerk;
+        if (vor) {
+            vor.removeFromParent();
+            vor.traverse((c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())); // prettier-ignore
+        }
+        // die Bühne der Seite (Boden, Krümel, Streu) fällt mit ihren Gittern — das Werk zog eben aus ihr aus
+        if (w.gruppe && werk.parent !== w.gruppe) werk.removeFromParent();
+        if (w.gruppe) w.gruppe.traverse((c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())); // prettier-ignore
+        g.add(werk);
+        g.userData.entwurfWerk = werk;
+        g.userData.sicht = w.gruppe && w.gruppe.userData.sicht;
     }
     // DAS ALTER DES BAUS (A84): die Parameter des Stempels, jeder Träger des Alters um die Dauer seit dem Akt in seiner Einheit
     // vorgerückt (samen-core `alterWert`: Welt-Tag − geburt) — der Nerv `alterBruch` wacht über den Wert, den der Bau ohnehin setzt

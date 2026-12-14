@@ -5239,6 +5239,71 @@ class AnazhRealm_studio_bruecke {
             AnazhRealm._siedlungGesetzMemo = s;
         }
     }
+    // DER ANSCHLUSS (A131, system-entwurf Schnitt 2): die Welt liest die Seite eines Entwurfs selbst. artifacts/entwurf/INDEX.txt
+    // nennt die Gegenstände; der Kern-Block der Seite (KERN-ANFANG … KERN-ENDE) trägt PARAMETER, derive, build und
+    // `zeichne(bau, T)` — die Welt lädt ihn als Modul nach seinem Hash (SHA-256, 12 Zeichen) und setzt das Rezept entwurf_<g> mit
+    // fx.seite: kein Einbau in einen Kern, keine Bühne, kein Rezept-Schritt je Entwurf. Eine Seite ohne `zeichne` fährt noch über
+    // ihren Kern (foundry-bruecke `ENTWURF`); trägt ein Kern dieselbe Zeile, gewinnt die Seite (die EINE Quelle).
+    _entwurfSeitenEin() {
+        const M = this._entwurfSeiten || (this._entwurfSeiten = new Map());
+        for (const [g, S] of M) this._entwurfSeiteRezept(g, S);
+        if (this._entwurfSeitenZug) return;
+        this._entwurfSeitenZug = fetch("artifacts/entwurf/INDEX.txt", { cache: "no-store" })
+            .then((r) => (r.ok ? r.text() : Promise.reject(new Error("INDEX.txt antwortet " + r.status))))
+            .then((text) => {
+                const namen = new Set(text.split("\n").map((z) => z.split("·")[0].trim()).filter((g) => /^[a-z0-9_-]+$/.test(g))); // prettier-ignore
+                return Promise.all([...namen].map((g) => this._entwurfSeiteLaden(g).catch((e) => this.log(`ENTWURF-SEITE ${g}: ${e && e.message}`, "ERROR")))); // prettier-ignore
+            })
+            .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
+            // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import
+            .finally(() => (this._entwurfSeitenZug = null));
+    }
+    async _entwurfSeiteLaden(g) {
+        const r = await fetch("artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+        if (!r.ok) throw new Error("die Seite antwortet " + r.status);
+        const html = await r.text();
+        const a = html.indexOf("// KERN-ANFANG"),
+            b = html.indexOf("// KERN-ENDE");
+        if (a < 0 || b < a) return; // die Seite trägt keinen Kern-Block
+        const block = html.slice(html.indexOf("\n", a) + 1, b);
+        if (!/\bfunction zeichne\(/.test(block)) return; // noch kein Anschluss: ihr Kern-Entwurf fährt
+        const roh = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)));
+        const hash = Array.from(roh.slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("");
+        const vor = this._entwurfSeiten.get(g);
+        if (vor && vor.hash === hash) return;
+        const quelle = 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + block + "\nexport const T = { ...__TSL, THREE: __THREE };\nexport { PARAMETER, derive, build, zeichne };\n"; // prettier-ignore
+        const url = URL.createObjectURL(new Blob([quelle], { type: "text/javascript" }));
+        let law;
+        try {
+            law = await import(/* @vite-ignore */ url);
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+        const S = { hash, law };
+        this._entwurfSeiten.set(g, S);
+        this._entwurfSeiteRezept(g, S);
+        this.log(`ENTWURF-SEITE ${g}: Kern-Block ${hash} gelesen — das Rezept entwurf_${g} zeichnet die Seite`, "INFO");
+    }
+    // das Rezept der Seite: s = die Werte ihrer PARAMETER, die Regler aus den Zahl-Zeilen (bereich → min/max, wert → def, quelle → law)
+    _entwurfSeiteRezept(g, S) {
+        const f = this._foundry;
+        if (!f || !f.recipes || !S || !S.law || !Array.isArray(S.law.PARAMETER)) return;
+        const s = {},
+            rows = [];
+        for (const z of S.law.PARAMETER) {
+            if (!z || typeof z.name !== "string") continue;
+            if (typeof z.wert === "number" || typeof z.wert === "string") s[z.name] = z.wert;
+            if (!Array.isArray(z.bereich) || typeof z.wert !== "number") continue;
+            const row = { id: z.name, lab: z.name + (z.einheit ? " (" + z.einheit + ")" : ""), min: z.bereich[0], max: z.bereich[1], def: z.wert }; // prettier-ignore
+            if (Number.isInteger(z.bereich[0]) && Number.isInteger(z.bereich[1]) && z.bereich[1] - z.bereich[0] > 1e4)
+                row.step = 1;
+            if (typeof z.quelle === "string" && z.quelle.length > 1) row.law = z.quelle;
+            rows.push(row);
+        }
+        const id = "entwurf_" + g;
+        f.recipes[id] = { kind: "entwurf", panel: "entwurf-seite", lab: g, s, fx: { seite: g, hash: S.hash } };
+        if (f.paramsByKind) f.paramsByKind[id] = rows;
+    }
     _foundryIngestRecipes(book, paramsByKind, kindPolicy, stammbaum) {
         const f = this._foundry;
         if (!f || !book || typeof book !== "object") return;
@@ -5250,6 +5315,8 @@ class AnazhRealm_studio_bruecke {
         // B4-Regler-Tabellen der Kerne je kind (id/lab/min/max/step/def/law/grp): die Werkstatt rendert ihre
         // Slider daraus. must-ignore: Alt-Brücke ohne Feld → {} (keine Studio-Regler).
         f.paramsByKind = paramsByKind && typeof paramsByKind === "object" ? paramsByKind : {};
+        // DER ANSCHLUSS (A131): jede Entwurf-Seite mit `zeichne` im Kern-Block trägt ihr Rezept selbst — auch nach jedem Buch
+        this._entwurfSeitenEin();
         // Der Blueprint WIRD das Rezeptbuch: je Studio-Preset ein Rezept-Eintrag im foundry-State,
         // den der Generierungs-Pfad (_foundryRequest -> Studio buildInstance) + die kuenftige
         // in-process-Ableitung lesen. Kein Abbild in Code — die Daten leben im State, vom Studio gespeist.
