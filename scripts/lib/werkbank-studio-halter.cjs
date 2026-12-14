@@ -426,9 +426,15 @@ async function studioHalter() {
     // ihren Prozess (ohne `SR`), ist es derselbe Faden; steht er im eigenen, schneidet ihn erst RAHMEN_GRENZE_MS (Nielsen 1993: nach
     // 10 s verliert der Wartende den Faden) — eine Seite, die sich festrechnet, hält den Rahmen nie für den nächsten Ruf fest
     const RAHMEN_GRENZE_MS = 10000;
+    // DIE GRENZE FOLGT DEM PROZESS, NIE DEM GERÄT (platz5 A134; OMEN 14.12.: `entwurf bild vulkan` (webgpu) hielt die Welt-Seite
+    // 1,8 s, der Rahmen stand in SEINEM Prozess — die Welt wartete am GPU-Prozess, den die Pipelines des Entwurfs füllten, kein Skript
+    // des Rahmens lief in ihr; der Schnitt bei 1,75 s nahm die Maske, frei wurde nichts): mit eigenem Prozess gilt für beide Fäden
+    // RAHMEN_GRENZE_MS, ohne ihn die Grenze der Tür
+    const wacheGrenze = (eigen) => (eigen ? RAHMEN_GRENZE_MS : WACHE.grenzeMs);
     const wacheHaupt = async (was, arbeit) => {
-        const faeden = [{ s: S, grenze: WACHE.grenzeMs, wo: "den Haupt-Faden der Welt", ping: null }];
-        if (SR && SR !== S) faeden.push({ s: SR, grenze: RAHMEN_GRENZE_MS, wo: "den Faden seines Rahmens", ping: null });
+        const eigen = !!(SR && SR !== S);
+        const faeden = [{ s: S, grenze: wacheGrenze(eigen), wo: "den Haupt-Faden der Welt", ping: null }];
+        if (eigen) faeden.push({ s: SR, grenze: RAHMEN_GRENZE_MS, wo: "den Faden seines Rahmens", ping: null });
         let schnitt = null;
         const uhr = setInterval(() => {
             const t = Date.now();
