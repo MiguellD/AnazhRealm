@@ -456,6 +456,9 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     // DER KALTE WEG STEHT VOR DER TÜR (ankunft2, A23 Lauf 2, `zugKaltUrteil`; OMEN 9.12. 18:56): eine Studio-Seite, die die Welt nicht lädt,
     // reist nie im Zug der Welt; ein Zug, der kalt lädt, nennt jede Datei mit ihrem Grund und geht nur mit dem Wort `--kalt` — sonst nimmt
     // er keine Tür. Die Tür urteilt mit derselben Funktion noch einmal (ein Rufer älteren Codes)
+    // (A136) das Urteil reist mit dem Zug zur Tür (`kalt` im Akt): eine Tür älteren Codes, die den Grund nicht selbst fände, lädt mit ihm
+    // kalt, statt den Zug heiß zu tauschen (Akt 8652 an :4851: `--kalt` gesagt, die Tür tauschte heiß, der Leib blieb der des Boots)
+    let kaltZug = null;
     if (!zurueck) {
         const K = require("./git-frage.cjs").gitFrageSync(root);
         const lies = (d) => (K.inhalt(`${weltKopf}:${d}`) || K.inhalt(`HEAD:${d}`) || "").toString("utf8");
@@ -463,11 +466,12 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
         const nahtW = lies(TAUSCH_NAHT);
         // (A120) die Seite der Welt samt ihren Modulen (`weltStudioSeiten(html, lies)`): ein Bauer unter worlds/, den ein Buch der Welt beim
         // Pfad lädt, tauscht die Brücke als Modul (`_seitenModul`) — kein Buch reist mit, keine Adresse wird umgeschrieben
-        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html, (d) => (texte[d] !== undefined ? texte[d] : lies(d))), teil: seitenTeile(null, nahtW) }); // prettier-ignore
+        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html, (d) => (texte[d] !== undefined ? texte[d] : lies(d))), teil: seitenTeile(null, nahtW), welt: lies }); // prettier-ignore
         const ohne = (l) => [...new Set(dateien)].filter((d) => !l.some((x) => x.datei === d));
         if (KU.fremd.length) throw new Absage(`tausch: ${zugKaltText(KU.fremd)} — keine Tür genommen; der Zug der Welt ohne sie: \`tausch ${ohne(KU.fremd).join(" ")} --aus ${baum}\``, { hilfe: "" }); // prettier-ignore
         if (KU.kalt.length && !hat("kalt")) kaltNein(`${was}: die Welt lüde KALT — ${zugKaltText(KU.kalt)} — keine Tür genommen; das Wort, das sie lädt: \`${was} --kalt\` (die Welt der Tür lädt EINMAL mit genau deinen Blobs, jede Ankunft dort beginnt neu)`); // prettier-ignore
         if (KU.kalt.length) console.log(`KALT MIT WORT (--kalt): ${zugKaltText(KU.kalt)} — die Welt der Tür lädt EINMAL mit genau diesen Blobs`);
+        if (KU.kalt.length) kaltZug = zugKaltText(KU.kalt);
     }
     // die Reihe des Zugs VOR der Tür (dieselbe Funktion, die die Tür fährt): Kerne → Pflicht → Bücher; ein Kern, der nur kalt reist, steht beim
     // Namen; der Rückweg (A23) geht sie rückwärts — Bücher, Kerne, Naht
@@ -505,7 +509,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     const namen = dateien.map((d) => path.basename(d).replace(/\.js$/, ""));
     const leitern = eigen ? urteilLeitern(dateien.map((d) => ausDatei(path.join(root, d)))) : null;
     rufGlied("Diff und Leitern");
-    const last = { ...(zugDateien ? { datei: dateien[0], mit: dateien.slice(1) } : buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...aufWort(), ...totWort(akt0), ...kaltWort(), ...(kaltD.length ?{ kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : {}) }; // prettier-ignore
+    const last = { ...(zugDateien ? { datei: dateien[0], mit: dateien.slice(1) } : buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...aufWort(), ...totWort(akt0), ...kaltWort(), ...(kaltD.length ?{ kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : kaltZug ? { kalt: kaltZug } : {}) }; // prettier-ignore
     // DER BELEG IM ABNAHME-BUCH (A23: EINMAL, sobald die Welt den Zug trägt — auch wenn die Strömung danach ROT endet, `unterStimme` vorEnde):
     // der Tausch selbst (ohne Bild — `lande` will das Bild danach, `blick`/`bild`/`schau -- bild`)
     let gebucht = false;

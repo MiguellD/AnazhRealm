@@ -4984,7 +4984,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const texte = zugRest.length ? { ...texte0, ...Object.fromEntries(zugRest.filter((d) => texte0[d] === undefined).map((d) => [d, amKopf(d)])) } : texte0; // prettier-ignore
                     const manifest = b.zurueck ? manifest0 : JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
                     const nahtT = traegt(TAUSCH_NAHT);
-                    const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest, naht: kaltBuecher(null, nahtT), seite: weltStudioSeiten(traegt("index.html"), (d) => (texte[d] !== undefined ? texte[d] : traegt(d))), teil: seitenTeile(null, nahtT) }); // prettier-ignore
+                    const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest, naht: kaltBuecher(null, nahtT), seite: weltStudioSeiten(traegt("index.html"), (d) => (texte[d] !== undefined ? texte[d] : traegt(d))), teil: seitenTeile(null, nahtT), welt: traegt }); // prettier-ignore
                     const args = tauschArgs(texte, manifest);
                     if (!args.length) return send({ fehler: "tausch --aus: keine Datei im Akt", ms: Date.now() - t0 });
                     const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));

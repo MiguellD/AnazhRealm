@@ -347,15 +347,32 @@ function kaltVorab(texte, manifest) {
 // (A120) `seite` trägt auch die Module der Welt (`weltStudioSeiten(html, lies)`): ein Bauer, den ein Buch beim Pfad lädt, ist Seite, und
 // sein Text mit `export` tauscht die Brücke als Modul (`_seitenModul`) — bis hier reiste er als „dient“ in der Fracht unter umgeschriebener
 // Adresse im Buch (A103), und allein kam er nie an. Mutante „modul“: ein Modul ohne Vertrag heißt kalt (das Urteil bis A120)
-function zugKaltUrteil({ dateien = [], texte = {}, manifest = [], naht = [], seite = [], teil = [] } = {}, mutante = null) {
+// (A136) `welt(d)` liest die Fassung, die die Welt trägt: ändert der Zug den Text eines ABSCHLUSSES DES BOOTS (`BOOT_ABSCHLUSS`, eine
+// Methode, deren Closure einmal am Boot gebunden wird — `startEternalLoop` legt `takt` in `setAnimationLoop`), lädt er kalt: ein heißer
+// Tausch erreicht die gebundene Closure nie (fund 6ac30cac33: der Tausch des Loop-Leibs war grün und änderte nichts). Mutante „boot“: ohne
+// den Abschluss (das Urteil bis A136)
+const BOOT_ABSCHLUSS = { "stamm/dirigent-takt.js": ["startEternalLoop"] };
+// der Text einer Methode der Klasse (4 Leerzeichen Einzug, Prettier): vom Kopf `    name(` bis zur ersten `    }` danach → string|null
+function bootAbschlussText(t, name) {
+    if (typeof t !== "string") return null;
+    const s = t.replace(/\r/g, "");
+    const a = s.indexOf(`\n    ${name}(`);
+    if (a < 0) return null;
+    const e = s.indexOf("\n    }\n", a);
+    return e < 0 ? s.slice(a) : s.slice(a, e + 7);
+}
+function zugKaltUrteil({ dateien = [], texte = {}, manifest = [], naht = [], seite = [], teil = [], welt = null } = {}, mutante = null) {
     const kalt = [];
     const fremd = [];
     if (mutante === "alt") return { kalt, fremd };
     const ungeladen = [];
+    const bootAnders = (d, t) => mutante !== "boot" && typeof welt === "function" && (BOOT_ABSCHLUSS[d] || []).find((n) => typeof t === "string" && bootAbschlussText(t, n) !== bootAbschlussText(welt(d), n)); // prettier-ignore
     for (const d of dateien) {
         const t = texte[d];
         if (d === "cores.manifest.json") continue;
+        const boot = bootAnders(d, t);
         if (naht.includes(d)) kalt.push({ datei: d, grund: "die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)" });
+        else if (boot) kalt.push({ datei: d, grund: `der Zug ändert \`${boot}\`, einen Abschluss des Boots — ein heißer Tausch erreicht die gebundene Closure nie (A136)` }); // prettier-ignore
         else if (typeof t === "string" && kaltVorab({ [d]: t }, manifest)) kalt.push({ datei: d, grund: `${topLevelBindungen(t)} Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu` }); // prettier-ignore
         else if (/^worlds\//.test(d) && teil.some((re) => re.test(d))) {
             if (!seite.includes(d)) ungeladen.push(d);
@@ -476,6 +493,17 @@ function zugKaltSelbsttest(mutante = null) {
     const D = zugKaltUrteil({ dateien: Object.keys(TB), texte: TB, manifest: M, naht: [TAUSCH_NAHT], seite: [...seite, ...SM], teil }, mutante);
     const Dk = ""; // die Mutante „modul“ (der Vertrag vor dem Modul) legt Bauer und Bruder kalt — ROT
     if (D.kalt.map((x) => x.datei).join() !== Dk || D.fremd.map((x) => x.datei).join() !== "worlds/fachwerk/fachwerk.js") f.push(`der Zug mit Bauer: kalt [${D.kalt.map((x) => x.datei)}], fremd [${D.fremd.map((x) => x.datei)}] — Soll kalt [${Dk}], fremd fachwerk.js`); // prettier-ignore
+    // (A136) der Abschluss des Boots: der Zug ändert `startEternalLoop` → kalt mit Grund; nur der Leib (`_loopLeib`) → heiß; ohne Welt-Text
+    // urteilt die Regel nicht. Mutante „boot“: der Zug des Leibs ging heiß und änderte nichts — ROT
+    const TK = "stamm/dirigent-takt.js";
+    const altB = "class A {\n    startEternalLoop() {\n        const loop = () => 1;\n    }\n    _loopLeib() {\n        return 1;\n    }\n}\n";
+    const neuB = altB.replace("() => 1", "() => this._loopLeib()");
+    const neuL = altB.replace("return 1", "return 2");
+    const B = zugKaltUrteil({ dateien: [TK], texte: { [TK]: neuB }, manifest: M, welt: () => altB }, mutante);
+    if (B.kalt.map((x) => x.datei).join() !== TK || !/`startEternalLoop`, einen Abschluss des Boots/.test(zugKaltText(B.kalt))) f.push(`der Zug des Boot-Abschlusses: kalt [${zugKaltText(B.kalt)}] — Soll ${TK} mit Grund startEternalLoop`); // prettier-ignore
+    const L = zugKaltUrteil({ dateien: [TK], texte: { [TK]: neuL }, manifest: M, welt: () => altB }, mutante);
+    if (L.kalt.length) f.push(`der Zug nur des Leibs heißt kalt: ${zugKaltText(L.kalt)}`);
+    if (bootAbschlussText(altB, "startEternalLoop") !== "\n    startEternalLoop() {\n        const loop = () => 1;\n    }\n") f.push("bootAbschlussText schneidet die Methode falsch"); // prettier-ignore
     // der Nerv: ohne Wort feuert er, mit Wort, als Rückweg eines gefallenen Zugs, nach dem Selbst-Laden der Seite und für die Folge schweigt er
     if (!kaltOhneWortNerv({ kalt: "x", autor: "platz2" })) f.push("der Nerv schweigt an einer kalten Ladung ohne Wort");
     for (const o of [{ wort: true }, { faellt: "y" }, { selbst: true }, { zurueck: true }, { autor: "folge" }, { kalt: null }]) if (kaltOhneWortNerv({ kalt: "x", autor: "platz2", ...o })) f.push(`der Nerv feuert bei ${JSON.stringify(o)}`); // prettier-ignore
