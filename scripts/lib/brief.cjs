@@ -206,10 +206,20 @@ const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern, entwurf, ohn
 // DIE HAND (platz6 9.12., Schlange A22): ein Baum mit Heim an einem anderen Gerät ruft jeden Griff der Welt ohne Prozess an diesem Gerät
 // (scripts/hand.ps1 → die Tür am Wächter → /befehl an den Wächter dort; je Griff 0 statt 1 node + 2 git, `akt` 2 130 → 983 ms) — rein
 const handGriffZeile = (neu) => `**DIE HAND — dein Griff an die Welt** (deine Tür liegt an einem anderen Gerät): \`$env:WERKBANK_AUTOR='${neu}'; & scripts/hand.ps1 <griff …>\` für ${require("./raum-halter.cjs").HAND.griffe.join(" · ")} — der Griff rechnet am Gerät deiner Tür (Gast-Baum mit deinen Texten), an diesem Gerät startet kein Prozess; Abnahme-Zeilen und Blätter (Fahrt, Reise, Bild) kommen von selbst in dein Buch und deinen Blatt-Ort, \`lande\` und \`mappe\` sehen sie. Derselbe Griff über \`node scripts/werkbank.cjs\` verweigert in deinem Baum beim Namen (er startete hier node, ≈ 0,9 s, 80–170 MB). Auch ${require("./raum-halter.cjs").HAND.stand.map((g) => `\`${g}\``).join(" · ")} gehen über \`& scripts/hand.ps1\` — sie rechnen im Faden des Wächters an diesem Gerät, ohne Prozess (\`studio\` wählt sein Gerät selbst, A22c).`; // prettier-ignore
-function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN, offen = 0, neu, fern = false }, mutante = null) {
+// (platz5, A134 Kopf 6) DER BRIEF STELLT DEN ZWEIG: vier Läufe (platz2/5/6/7, 13.–14.12.) brauchten vor dem ersten Edit je 2–4 Rufe für
+// `git status`, `fetch`, `switch` aus dem Satz unten — ein Baum ohne Arbeit und ohne ungelandeten Zweig der Zeile wechselt im Brief selbst,
+// sonst nennt die Baum-Zeile den Weg wie bisher (rein: die Entscheidung; der git-Ruf steht am Ort des Briefs)
+function baumWechsel({ zweig, wip = 0, vorn = NaN, offen = 0, neu, zeile, eigenVorn = 0, verbunden = false }) {
+    if (!neu || !zeile || neu === "koordinator" || !verbunden) return null;
+    if (wip || !Number.isFinite(vorn) || vorn > 0 || offen || eigenVorn > 0) return null;
+    const z = `${neu}-${zeile}`;
+    return /^[\w.-]+$/.test(z) ? z : null;
+}
+function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN, offen = 0, neu, fern = false, gestellt = null }, mutante = null) {
     const abstand = Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt";
     const kopf = `**Dein Baum:** \`${baum}\` — Zweig ${zweig}, ${wip ? `${wip} Dateien ungesichert` : "ohne Ungesichertes"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${abstand}`; // prettier-ignore
     const landen = `Landen (PowerShell-Werkzeug, nie über die Git-Bash): \`${griffNativ(neu, 'lande -m "<Klasse · Zahl vorher → nachher>"', fern)}\`.`;
+    if (gestellt && mutante !== "gestellt-taub") return `${kopf} · der Brief stellte den Zweig ${gestellt} auf origin/welt (kein \`git status\`, kein \`fetch\`, kein \`switch\` von dir) — dein erster Ruf ist der erste Edit. ${landen}`; // prettier-ignore
     const arbeit = [wip ? `${wip} Dateien ungesichert` : "", vorn > 0 ? `${vorn} ${vorn === 1 ? "Kopf" : "Köpfe"} über der Linie, ungelandet` : "", !wip && !(vorn > 0) && offen ? `${offen} Dateien offen im Wunden-Blatt` : ""].filter(Boolean); // prettier-ignore
     const wechsel = `Zuerst \`git status\`, dann \`git fetch origin; git switch -c ${neu} origin/welt\`.`;
     if (arbeit.length && mutante !== "wechsel-immer") return `${kopf} · TRÄGT DIE ARBEIT von ${zweig} (${arbeit.join(", ")}) — kein Wechsel in diesem Baum: zuerst \`git status\`; entweder landet ${zweig} hier (Tausch und Bild, dann \`lande\`), oder du arbeitest in einem anderen Baum (\`brief … --baum <pfad>\`). ${landen}`; // prettier-ignore
@@ -1196,7 +1206,7 @@ const schlangeSchluessel = (x) => `S-${x.id}-${require("crypto").createHash("sha
 // Deklarationen der obersten Ebene (Überschriften in .md) mit Spanne von–bis, die Namen der fünf zuerst, dann die größten: der Read trifft
 // mit offset/limit. Quelle: Anthropic 2025, Context management — 84 % weniger Tokens in 100 Zügen ohne alte Antworten der Werkzeuge.
 // Rein: (Text, Worte der fünf) → { zeilen, text, weg, brach } · der Nerv: jede Spanne liegt in der Datei und überlappt die nächste nicht
-const KARTE = Object.freeze({ max: 6, dateien: 3, minZeilen: 5 }); // je Datei ≈ 170 Zeichen: der Brief bleibt ≤ BRIEF_MAX
+const KARTE = Object.freeze({ max: 6, dateien: 3, minZeilen: 5, konstanten: 4 }); // je Datei ≈ 170 Zeichen: der Brief bleibt ≤ BRIEF_MAX
 // (platz8, A24a) DIE SPANNEN EINES TEXTS (rein): bis hier sah die Karte nur Spalte 0 — in stamm/dirigent-ankunft.js (eine Klasse, 2 Deklarationen
 // auf 2 000 Zeilen) suchte der Macher seine Methoden mit `Grep "^    _[A-Za-z]+\("` und las sie in Stücken (A17 und B9 10.12.: 87 Rufe bis zum I,
 // dieselbe Datei 5- bis 9-mal). Jetzt: Spalte 0 (function, class, const/let/var, # Überschrift) UND Einrückung 4 (function, Methode); eine Deklaration
@@ -1314,7 +1324,17 @@ function ortKarte(text, worte = "", mutante = null, treffer = null, stellen = nu
     // ein Block nur aus Gerufenen ist Nachschlagen, kein Read des Orts: er steht hinter „ruft“, ein Name je Spanne
     const kern = B.filter((b) => b.namen.some((n) => !n.startsWith("→")));
     const nur = B.filter((b) => !kern.includes(b)).map((b) => `${b.namen.map((n) => n.slice(1)).join(" · ")} ${b.von}–${b.bis}`);
-    return { zeilen, reads: kern.length, text: blockText(kern) + (nur.length ? `${kern.length ? " · " : ""}ruft ${nur.join(" · ")}` : ""), weg: gross.length - wahl.length - nachbarn.length, brach: brach ? `ortKarteHaelt: ${brach.name} ${brach.von}–${brach.bis} bei ${zeilen} Zeilen` : null }; // prettier-ignore
+    // (platz5, A134 Kopf 6) die Konstanten am Ort: vier Läufe suchten vor dem ersten Edit 51-mal im Code, das häufigste Ziel war die Zeile
+    // einer GROSS geschriebenen Konstante, die der Ort liest und anderswo setzt (KRUME_…, BAUER_BLICK, …) — die Karte nennt sie mit Zeile
+    const defs = new Map();
+    zl.forEach((z, i) => { const m = /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Z][A-Z0-9_]{2,})\s*=/.exec(z); if (m && !defs.has(m[1])) defs.set(m[1], i + 1); }); // prettier-ignore
+    const drin = (n) => kern.some((b) => n >= b.von && n <= b.bis);
+    const kon = new Map();
+    // gezählt nur in den Spannen des Werks (ein Selbsttest liest jede Konstante der Datei), die meist gelesenen zuerst
+    const werkSp = wahl.filter((x) => !/selbsttest/i.test(x.name));
+    for (const b of mutante === "ohne-konstanten" ? [] : werkSp) for (const m of zl.slice(b.von - 1, b.bis).join("\n").matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)) { const z = defs.get(m[1]); if (z && !drin(z)) kon.set(m[1], [z, ((kon.get(m[1]) || [])[1] || 0) + 1]); } // prettier-ignore
+    const konst = [...kon].sort((a, b) => b[1][1] - a[1][1] || a[1][0] - b[1][0]).slice(0, KARTE.konstanten).sort((a, b) => a[1][0] - b[1][0]).map(([n, [z]]) => `${n} ${z}`); // prettier-ignore
+    return { zeilen, reads: kern.length, konst: konst.join(" · "), text: blockText(kern) + (nur.length ? `${kern.length ? " · " : ""}ruft ${nur.join(" · ")}` : ""), weg: gross.length - wahl.length - nachbarn.length, brach: brach ? `ortKarteHaelt: ${brach.name} ${brach.von}–${brach.bis} bei ${zeilen} Zeilen` : null }; // prettier-ignore
 }
 // (platz8, A24a) DER ORT AUS DEM ERBE (rein): die Zeile der Schlange nennt ihren Ort von Hand, und an A17 wie B9 lag er daneben — der Macher
 // suchte. Das Erbe der Zeile kennt ihn: die Zeilen, die ihre Köpfe schrieben. (`git show -U0` der Köpfe, Texte an origin/welt) → je Datei die
@@ -1418,7 +1438,7 @@ const ortZeilen = (o) =>
     o && o.fehler
         ? [`DEIN ORT: git las ihn nicht (${o.fehler}) — Täter scripts/lib/brief.cjs ortDesZugs`]
         : o && o.karten.length
-        ? [`DEIN ORT ${o.koepfe ? `AUS DEM ERBE (die Zeilen seiner ${o.koepfe} Köpfe, wie sie an origin/welt stehen; (n) = Zeilen des Erbes darin)` : "DER ZEILE (an origin/welt)"} — EIN Block von–bis = EIN Read (offset=von, limit=bis−von+1), er trägt die genannten Funktionen (→ = gerufen); ein Wort anderswo: \`werkbank.cjs wo <wort> [datei]\` nennt seinen Block:`, ...o.karten.map((k) => `- \`${k.datei}\` ${k.zeilen} Z., ${k.reads} Read${k.reads === 1 ? "" : "s"}: ${k.text}${k.weg ? ` · +${k.weg}` : ""}${k.brach ? ` · NERV ${k.brach}` : ""}`)] // prettier-ignore
+        ? [`DEIN ORT ${o.koepfe ? `AUS DEM ERBE (die Zeilen seiner ${o.koepfe} Köpfe, wie sie an origin/welt stehen; (n) = Zeilen des Erbes darin)` : "DER ZEILE (an origin/welt)"} — EIN Block von–bis = EIN Read (offset=von, limit=bis−von+1), er trägt die genannten Funktionen (→ = gerufen); ein Wort anderswo: \`werkbank.cjs wo <wort> [datei]\` nennt seinen Block:`, ...o.karten.map((k) => `- \`${k.datei}\` ${k.zeilen} Z., ${k.reads} Read${k.reads === 1 ? "" : "s"}: ${k.text}${k.weg ? ` · +${k.weg}` : ""}${k.konst ? ` · Konstanten ${k.konst}` : ""}${k.brach ? ` · NERV ${k.brach}` : ""}`)] // prettier-ignore
         : [];
 const SCHLANGE_RUMPF = /^SCHLANGE (\S+): (.+)$/m;
 // (platz2, A56) „· Leben <um des Briefs>“: der Schlüssel des Lebens, das landet — die Ruhe zählt Leben, nie Köpfe (`laeufeAusKoepfen`)
@@ -2546,7 +2566,23 @@ async function brief(buch, ctx) {
     const neuDat = st.slice(1).length - wip;
     const [vorn, hinten] = baumAbstand.out.trim().split(/\s+/).map(Number);
     const B0 = lebend.find((B) => B.pfad === baum);
-    p(baumZeile({ baum, zweig: zweigIst, wip, neuDat, vorn, hinten, offen: B0 ? B0.offen.length : 0, neu, fern: !!(heim && heim.wahl && heim.fern) }));
+    const offenB = B0 ? B0.offen.length : 0;
+    // der Zweig der Zeile: nur in einem verbundenen Baum (.git ist eine Datei — nie der Haupt-Baum des Koordinators), ohne Arbeit, und
+    // nur wenn der Zweig der Zeile nichts Ungelandetes trägt
+    let verbunden = false;
+    try { verbunden = fs.statSync(path.join(baum, ".git")).isFile(); } catch {} // prettier-ignore
+    const zielW = baumWechsel({ zweig: zweigIst, wip, vorn, offen: offenB, neu, zeile, verbunden });
+    let gestellt = null;
+    if (zielW) {
+        const eigen = zielW === zweigIst ? { out: "0" } : await git(baum, "rev-list", "--count", `origin/welt..refs/heads/${zielW}`);
+        if (baumWechsel({ zweig: zweigIst, wip, vorn, offen: offenB, neu, zeile, verbunden, eigenVorn: Number(eigen.out.trim()) || 0 })) {
+            await git(baum, "fetch", "-q", "origin", "welt");
+            const sw = await git(baum, "switch", "-q", "-C", zielW, "origin/welt");
+            if (sw.ok) gestellt = zielW;
+            else p(`- der Brief konnte den Zweig ${zielW} nicht stellen: ${sw.err}`);
+        }
+    }
+    p(baumZeile({ baum, zweig: gestellt || zweigIst, wip, neuDat, vorn: gestellt ? 0 : vorn, hinten: gestellt ? 0 : hinten, offen: offenB, neu, fern: !!(heim && heim.wahl && heim.fern), gestellt })); // prettier-ignore
     // die Heim-Tür (tuer1): wohin jeder Griff dieses Baums ohne Flag geht, und warum — die Lasten beider Türen beim Namen
     // DIE HAND IM BRIEF (platz6 9.12., Schlange A22 Lauf 2; gemessen: 0 von 4 Machern an der OMEN-Welt riefen `scripts/hand.ps1`, je Lauf
     // 38–150 Griffe der Welt über `node` an der Radeon — der Brief nannte sie nie): liegt die Tür an einem anderen Gerät, ist die Hand DER Griff
@@ -2670,7 +2706,7 @@ async function brief(buch, ctx) {
     const karteD = ((fuenf && String(fuenf.fuenf.ort || "").match(ORT_DATEI)) || []).filter((d) => fs.existsSync(path.join(root, d))).slice(0, KARTE.dateien); // prettier-ignore
     for (const d of karteD) {
         const k = ortKarte(fs.readFileSync(path.join(root, d), "utf8"), JSON.stringify(fuenf.fuenf));
-        if (k.text) p(`**Karte** \`${path.basename(d)}\` ${k.zeilen} Z. (EIN Read je Block, offset=von): ${k.text}${k.weg ? ` · +${k.weg}` : ""}${k.brach ? ` · NERV ${k.brach}` : ""}`); // prettier-ignore
+        if (k.text) p(`**Karte** \`${path.basename(d)}\` ${k.zeilen} Z. (EIN Read je Block, offset=von): ${k.text}${k.weg ? ` · +${k.weg}` : ""}${k.konst ? ` · Konstanten ${k.konst}` : ""}${k.brach ? ` · NERV ${k.brach}` : ""}`); // prettier-ignore
     }
     fachP("gesetz");
     // DAS ANGEHEFTETE GESETZ (fluss 31, scripts/lib/wort.cjs): jedes `wort --gesetz` an alle, an das Buch oder sein Gerät steht hier wörtlich
@@ -3793,6 +3829,10 @@ function briefSelbsttest() {
         const [e] = ortAusErbe("+++ b/k.js\n@@ -0,0 +4 @@\n+            return this.zeileDesErbes;\n+++ b/notiz.md\n+ eine Zeile, die nie zählt", new Map([["k.js", tk], ["notiz.md", "x"]])); // prettier-ignore
         const ke = e && ortKarte(e.text, "", null, e.treffer);
         if (!ke || ke.text !== "2–12: _stufeOffen (1) · →_hilf" || ke.brach || !ortKarte(tk, "K", "Spanne kippt", e.treffer).brach) f.push(`ortAusErbe: ${JSON.stringify(ke)}`); // prettier-ignore
+        // (platz5, A134 Kopf 6) die Konstante, die der Ort liest und vor ihm setzt, steht mit ihrer Zeile in der Karte
+        const tc = ["const KRUME_DICKE = 3;", ...tk.split("\n").map((z) => z.replace("this.zeileDesErbes", "this.zeileDesErbes + KRUME_DICKE"))].join("\n"); // prettier-ignore
+        const kc = (m) => ortKarte(tc, "", m, new Map([["_stufeOffen@3", 1]])).konst;
+        if (kc(null) !== "KRUME_DICKE 1" || kc("ohne-konstanten")) f.push(`ortKarte Konstanten: ${kc(null)} | Mutante ${kc("ohne-konstanten")}`); // prettier-ignore
     }
     if (briefUeber("**A** kurz\nx") !== null || !/die größten Blöcke: Blätter 47 · A kurz 11/.test(briefUeber(bu, 20) || "")) f.push(`briefUeber: ${briefUeber(bu, 20)}`); // prettier-ignore
     // (platz8, A24a) eine lange Lehre steht gekürzt — jedes Zeichen zahlt jeder folgende Ruf
@@ -3808,6 +3848,13 @@ function briefSelbsttest() {
     // (platz6, A22b) der Weg des Landens ist eine Funktion des Heims: fern → die Hand, sonst node — nie node für einen fernen Macher
     if (!/& scripts\/hand\.ps1 lande -m/.test(baumZeile({ ...o, fern: true })) || /node scripts\/werkbank\.cjs lande/.test(baumZeile({ ...o, fern: true })) || !/node scripts\/werkbank\.cjs lande/.test(baumZeile(o))) f.push("die Baum-Zeile nennt das Landen nicht nach dem Heim (fern → & scripts/hand.ps1, hier → node)"); // prettier-ignore
     if (/bleiben `node/.test(handGriffZeile("platz6")) || !/`lande`/.test(handGriffZeile("platz6"))) f.push("die Zeile der Hand nennt Griffe des Stands noch als node");
+    // (platz5, A134 Kopf 6) der Brief stellt den Zweig nur im leeren verbundenen Baum; gestellt nennt die Zeile keinen Wechsel mehr
+    const bw = { zweig: "werk2", wip: 0, vorn: 0, offen: 0, neu: "werk3", zeile: "A1", verbunden: true };
+    const bwRot = [["leer", {}, "werk3-A1"], ["wip", { wip: 1 }, null], ["vorn", { vorn: 2 }, null], ["Abstand unbekannt", { vorn: NaN }, null], ["offen", { offen: 1 }, null], ["Zweig der Zeile trägt Köpfe", { eigenVorn: 1 }, null], ["Haupt-Baum", { verbunden: false }, null], ["Koordinator", { neu: "koordinator" }, null], ["ohne Zeile", { zeile: null }, null]].filter(([, x, soll]) => baumWechsel({ ...bw, ...x }) !== soll).map(([n]) => n); // prettier-ignore
+    if (bwRot.length) f.push(`der Brief stellt den Zweig falsch: ${bwRot.join(", ")}`);
+    const gz = (m) => baumZeile({ ...o, gestellt: "werk3-A1" }, m);
+    if (!/stellte den Zweig werk3-A1/.test(gz(null)) || /git switch/.test(gz(null))) f.push("die Baum-Zeile nennt den gestellten Zweig nicht oder schickt den Macher doch zum Wechsel");
+    if (!/git switch -c/.test(gz("gestellt-taub"))) f.push("Mutante „gestellt-taub“ fiel nicht");
     if (urteil("wechsel-immer").length !== 3) f.push(`Mutante „wechsel-immer“ fiel nicht an genau den drei Fällen der Radeon (${urteil("wechsel-immer").join(", ")})`);
     const B = BETRIEB.join(" ");
     const regeln = [["R1 Tausch + Bild", /heiße Tausch.*Bild/], ["R2 Studio zuerst", /zuerst im Studio/], ["R3 kein schreibendes eval", /kein schreibendes eval, kein Neubau per eval/i], ["R4 Zahlen ohne Schwanken", /nicht schwanken/], ["R5 MB vor ↔ nach", /MB vor ↔ nach/], ["R6 Abnahme vor lande", /ERST dann `lande`/], ["O1 kein Reload/Linse/Node", /Linse, Reload, ein Lauf in Node/], ["O2 gleiche Pose", /GLEICHER Pose.*Referenz/], ["O3 Engine-Gesetz", /f\(saat, t\).*Blase/], ["O4 nur Werkbank-Wege", /Nur Werkbank-Wege/], ["O5 geteilte Welt", /Akte ≤ 30 s.*timeout.*Käfig ≥ 75 %/], ["O7 wer zuletzt", /wer hat zuletzt umgestellt, getauscht, geladen/]]; // prettier-ignore

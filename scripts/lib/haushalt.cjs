@@ -354,7 +354,8 @@ function kontextLast(zeilen, mutante = null) {
 // Der Zustand ist GEDÄCHTNIS (Schlüssel: Transkript und Versatz), wegwerfbar: ohne ihn zählt der Takt die Datei einmal ganz.
 // (ankunft2 10.12., A24a Lauf 2) DIE STUFE IM TAKT: 7 Läufe griffen vor dem ersten `schritt I` 30–78 Rufe (Median ≈ 64) — Grep und Read,
 // nie gemeldet, weil der Fuß nur Ruf und Kontext kannte. Der Takt liest die Stempel (STUFE_RE) im selben Strom: vorI = der Ruf, der
-// `schritt I` rief; über TAKT.vorI ohne ihn nennt der Fuß den Verzug (champion.md: I ≤ ein Zehntel des Auftrags = 10 von 100 Rufen).
+// `schritt I` rief; (platz5, A134 Kopf 6) über TAKT.vorEdit Rufe ohne Edit nennt der Fuß den Verzug — früher drängte er nach 10 Rufen
+// zum `schritt I`, und vier Läufe stempelten vor dem ersten Edit je 2–5 Blätter (Soll des Koordinators: erster Edit ≤ Ruf 15).
 // (platz2, A68) vorK: der Ruf des letzten `schritt K` — ab K nennt der Fuß „seit K n Rufe (Soll ≤ 10 bis `lande`)“ (BATS 2025, das
 // Verbleibende in jeder Antwort); v 3, weil der Zustand das Feld trägt
 // (werkzeug2, A55 Lauf 2) DER BLICK IM TAKT: an 12 Läufen (13.12.) lasen 5 von 8 vollen Läufen nie ein eigenes Bild (110–143 Rufe),
@@ -362,7 +363,7 @@ function kontextLast(zeilen, mutante = null) {
 // png/jpg/webp, nie referenz/ oder entwurf/ — dieselbe Zählung wie journalAus); ohne ihn mahnt der Fuß ab Ruf TAKT.blick bis zum Soll
 // und danach jeden zehnten Ruf. arXiv 2611.24073 (3D GameDev Arena 2026): Sieger 8–11 % Blicke, 20–30 % weniger Rufe → Soll ≤ Ruf 25.
 // (platz1 A99) zielA fiel: die Ziellinie spricht erst über dem Soll der Zeile A24a; v 4, weil der Zustand das Feld bild trägt
-const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, kLande: 10, blick: 20, blickSoll: 25, v: 5 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorEdit: 15, kLande: 10, blick: 20, blickSoll: 25, v: 6 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
 // (rein, O(1)) der Ruf und der Pfad eines Werkzeug-Rufs → ist er der erste eigene Blick?
 const eigenerBlick = (c) => !!c && c.type === "tool_use" && c.name === "Read" && BILD_DATEI_RE.test(String((c.input && c.input.file_path) || "")) && !FREMD_BILD_RE.test(String(c.input.file_path)); // prettier-ignore
 // (rein) der Zustand des Takts → " · BLICK fehlt …" | "" — still, sobald ein eigenes Bild gelesen ist
@@ -402,6 +403,7 @@ function haushaltTakt(z, buf, groesse) {
                 const st = c && c.type === "tool_use" && STUFE_RE.exec(String((c.input && c.input.command) || ""));
                 if (st) (s.stufe = st[1]), st[1] === "I" && !s.vorI && (s.vorI = s.rufe), st[1] === "K" && (s.vorK = s.rufe);
                 if (!s.bild && eigenerBlick(c)) s.bild = s.rufe;
+                if (!s.edit && c && c.type === "tool_use" && /^(Edit|Write|MultiEdit)$/.test(c.name || "")) s.edit = s.rufe;
                 const vc = c && c.type === "tool_use" ? String((c.input && c.input.command) || "") : "";
                 if (vc && BILD_GRIFF_RE.test(vc)) (s.versuch = (s.versuch || 0) + 1), (s.tuer = (TUER_RE.exec(vc) || [0, s.tuer || ""])[1]); // prettier-ignore
             }
@@ -417,7 +419,7 @@ function haushaltTakt(z, buf, groesse) {
     s.gemeldet = s.rufe;
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
     const seitK = s.vorK && /^[KA]$/.test(s.stufe || "") ? ` · seit K ${s.rufe - s.vorK} Rufe (Soll ≤ ${TAKT.kLande} bis \`lande\`${s.rufe - s.vorK > TAKT.kLande ? " — darüber: `schritt A`, dann `lande` jetzt" : ""})` : ""; // prettier-ignore
-    const stufe = (s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : "") + seitK; // prettier-ignore
+    const stufe = (s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : !s.edit && s.rufe > TAKT.vorEdit ? ` · kein Edit bis Ruf ${s.rufe} (Soll ≤ ${TAKT.vorEdit}) — DEIN ORT im Brief lesen, dann Edit` : "") + seitK; // prettier-ignore
     const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${blickFehlt(s)}${zielLinie(s.rufe)}`; // prettier-ignore
     return { zustand: s, zeile, brach };
 }
@@ -1150,9 +1152,13 @@ function haushaltSelbsttest() {
         if (!/haushaltTaktHaelt/.test(haushaltTakt(z, Buffer.alloc(0), 10).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg am geschrumpften Transkript");
         // (ankunft2, Lauf 2) die Stufe: 11 Rufe ohne Stempel → der Fuß nennt den Verzug; der Ruf über die Hand, der `schritt I` stempelt
         // (Ruf 12) → „Stufe I (I bei Ruf 12)“; ein Gedächtnis mit I hinter dem letzten Ruf weckt den Nerv, das echte schweigt
+        // (platz5, A134 Kopf 6) 16 Rufe ohne Edit → der Fuß nennt den Verzug zum Edit, nie mehr zum `schritt I`; ein Edit an Ruf 1 hält ihn still
         const Ts = Array.from({ length: 11 }, (_, i) => zug(`s${i}`, 20000 + i, 5, [])).concat(zug("sI", 30000, 5, [{ type: "tool_use", id: "uI", name: "PowerShell", input: { command: "& scripts/hand.ps1 schritt I 'x' --blatt 'y'" } }])); // prettier-ignore
         const s11 = haushaltTakt(null, Buffer.from(Ts.slice(0, 11).join("\n") + "\n"), 1e9), s12 = haushaltTakt(s11.zustand, Buffer.from(Ts[11] + "\n"), 1e9); // prettier-ignore
-        if (!/I fällig seit Ruf 10/.test(s11.zeile) || !/Stufe I \(I bei Ruf 12\)$/.test(s12.zeile) || s12.brach) f.push(`A24a: Stufe im Takt „${s11.zeile}“ · „${s12.zeile}“ · ${s12.brach}`); // prettier-ignore
+        const Tl = Array.from({ length: 16 }, (_, i) => zug(`l${i}`, 21000 + i, 5, []));
+        const sV = haushaltTakt(null, Buffer.from(Tl.join("\n") + "\n"), 1e9);
+        const sE = haushaltTakt(null, Buffer.from([zug("e0", 19000, 5, [{ type: "tool_use", id: "uE", name: "Edit", input: { file_path: "x" } }]), ...Tl.slice(1)].join("\n") + "\n"), 1e9); // prettier-ignore
+        if (/fällig|kein Edit/.test(s11.zeile) || !/kein Edit bis Ruf 16 \(Soll ≤ 15\)/.test(sV.zeile) || /schritt I/.test(sV.zeile) || /kein Edit/.test(sE.zeile) || !/Stufe I \(I bei Ruf 12\)$/.test(s12.zeile) || s12.brach) f.push(`A24a: Stufe im Takt „${s11.zeile}“ · „${sV.zeile}“ · „${sE.zeile}“ · „${s12.zeile}“ · ${s12.brach}`); // prettier-ignore
         if (!/I bei Ruf 99 > Rufe 12/.test(haushaltTakt({ ...s12.zustand, vorI: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg an I hinter dem letzten Ruf"); // prettier-ignore
         // (platz2, A68) seit K: der Ruf 13 stempelt K → „seit K 0 Rufe“, Ruf 14 → 1; zwölf Rufe nach K mahnt der Fuß A und lande; vor K
         // schweigt er; K hinter dem letzten Ruf weckt den Nerv

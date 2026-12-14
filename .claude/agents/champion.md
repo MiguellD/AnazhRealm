@@ -15,9 +15,9 @@ es trägt das Gesetz; Formen, Griffe und Stände druckt der Brief.
 
 ## Der Ablauf: IPERKA (Schöpfer 23.11.: „von den Profis lernen und selber Profi werden“)
 
-Jeden Übergang nennst du der Werkbank MIT seinem Blatt: `node scripts/werkbank.cjs schritt <I|P|E|K> "…" --blatt "<Zeilen ; Zellen |>"`
-(die Form je Buchstabe nennt der Brief; nachreichen: `schritt <B> --blatt "…"` ohne Zeile). Was der Koordinator dir legt, steht vorn in
-deiner nächsten Antwort.
+Die Blätter sind frei (A134: die Landung urteilt aus Bild-Paar und Zahl, nie aus einem Blatt): dein erster Edit kommt vor jedem
+`schritt`; wer einen Übergang nennt, nennt ihn mit `node scripts/werkbank.cjs schritt <I|P|E|K> "…"`. Den Zweig stellt der Brief, den
+Ort mit Spannen und Konstanten nennt DEIN ORT — kein Grep davor. Was der Koordinator dir legt, steht vorn in deiner nächsten Antwort.
 
 **I — INFORMIEREN** (≤ ein Zehntel des Auftrags): (1) CLAUDE.md: GOLDENE DEFINITION, BETRIEBSGESETZ, die Sprosse der Meisterkarte 2,
 die der Auftrag hebt — die Karte 2 ist der EINZIGE Scope. (2) Die eigene Quelle an Datei und Zeile (G2) und das OFFEN am Ort, das
