@@ -121,6 +121,10 @@ class AnazhRealm_bild_kosten {
     // DIE BREITE DES BETTS (platz5 14.12., Schlange C76): mit `breite` (m, die Bankvoll-Breite des Laufs — der Leser nimmt sie aus dem
     // EINEN Gesetz der Breite, gelaende-core `flussBreite`) ist das Wasser ein Gerinne: `halb` m längs des Gefälles, `breite` quer,
     // Fläche, Loch und Becken im Rahmen des Betts gedreht. Bis hier war jeder Bach ein Quadrat von 2 · halb (30 m gegen 9–10 m der Køge Å)
+    // DIE SCHNELLE (platz5 14.12., C76): mit `schnelle` { steil, halbLaengs } bricht das Wasser in der Mitte des Laufs auf ±halbLaengs m —
+    // dort trägt die Fläche die Steilheit `steil` der Stufen (|∇top| der Zellen-Tafel, wasser-zellen.js: die Lippe einer Kaskade,
+    // Montgomery & Buffington 1997: Kaskade ab 8 % Gefälle), auf 3 m zum ruhigen Lauf (S) gerampt; nur dort steht der Schaum, den die
+    // Strömungs-Messung liest (Fujita 1998: LSPIV misst auf dem Schaum der Schnelle), der ruhige Lauf davor und danach zeigt Spiegel und Grund
     _buehneWasser(
         halb,
         x = 0,
@@ -130,7 +134,8 @@ class AnazhRealm_bild_kosten {
         teilung = 64,
         boden = null,
         gefaelle = null,
-        breite = null
+        breite = null,
+        schnelle = null
     ) {
         const T = this.constructor.THREE || window.THREE;
         const S = gefaelle ? Math.hypot(gefaelle[0], gefaelle[1]) : 0;
@@ -158,7 +163,7 @@ class AnazhRealm_bild_kosten {
         geo.translate(x, y, z);
         const n = geo.attributes.position.count;
         const eins = (k, v) => geo.setAttribute(k, new T.BufferAttribute(new Float32Array(n).fill(v), 1));
-        const stoff = this._ensureHydroSurfaceMaterial(), fl = new Float32Array(2 * n); // prettier-ignore
+        const stoff = this._ensureHydroSurfaceMaterial(), fl = new Float32Array(2 * n), steil = new Float32Array(n).fill(S); // prettier-ignore
         if (S > 0) {
             // aFlow ist ein ANTEIL (|aFlow| ≤ 1, wie wasser-zellen.js): der Shader multipliziert mit WG.wellen.adv
             const p = geo.attributes.position;
@@ -166,6 +171,7 @@ class AnazhRealm_bild_kosten {
                 const [dx, dz] = [p.getX(i) - x, p.getZ(i) - z], quer = Math.abs(-ez * dx + ex * dz); // prettier-ignore
                 const c = Math.max(0, Math.min(1, (hq - quer) / (0.25 * hq)));
                 [fl[2 * i], fl[2 * i + 1]] = [ex * c, ez * c];
+                if (schnelle) steil[i] = S + (schnelle.steil - S) * Math.max(0, Math.min(1, (schnelle.halbLaengs + 3 - Math.abs(ex * dx + ez * dz)) / 3)); // prettier-ignore
                 p.setY(i, p.getY(i) - S * (ex * dx + ez * dz));
             }
             // NERV bach-bergab (C76): Wasser fliesst bergab (Leopold & Maddock 1953: v waechst mit dem Gefaelle) — die Hoehe faellt
@@ -184,7 +190,7 @@ class AnazhRealm_bild_kosten {
         eins("aWave", 0);
         eins("aStreich", 1);
         eins("aDepth", tiefe);
-        eins("aSlope", S);
+        geo.setAttribute("aSlope", new T.BufferAttribute(steil, 1));
         eins("aMeer", 0);
         const m = new T.Mesh(geo, stoff);
         m.renderOrder = 1;
