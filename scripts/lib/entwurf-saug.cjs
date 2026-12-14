@@ -2858,14 +2858,15 @@ function heimStehend(g, skripte) {
 }
 // das Studio des Kerns: sein Name (x-core.js → worlds/x) · sein Buch im Manifest (id) · sonst die Welt, die ihn lädt und dem Entwurf
 // im Wortschatz am nächsten steht
+const studioKarte = (html) => /"three\/webgpu"\s*:/.test(html);
+const studioTraegt = (rel) => ((p) => fs.existsSync(p) && studioKarte(fs.readFileSync(p, "utf8")))(path.join(WURZEL, rel, "index.html"));
 function heimStudio(kern, B, frage) {
     if (!kern) return { studio: null, wie: "", welten: [] };
     // ein Studio ist ein Ordner unter worlds/ MIT index.html (werkbank-studio-ruhe.cjs `studioSeite`): worlds/wolken trägt nur Daten,
     // die Bühne dorthin stand in keinem Studio (14.12.: „wolken ist kein Studio dieses Baums“)
     // — und seine Seite löst `three/webgpu` auf (importmap): jede Bühne importiert es, worlds/flur trägt keine Karte der Importe und
     // warf an jeder Bühne „Failed to resolve module specifier three/webgpu“ (jahreslauf, fremde-atmosphaeren)
-    const traegt = (html) => /"three\/webgpu"\s*:/.test(html);
-    const da = (rel) => ((p) => fs.existsSync(p) && traegt(fs.readFileSync(p, "utf8")))(path.join(WURZEL, rel, "index.html"));
+    const traegt = studioKarte, da = studioTraegt;
     const basis = path.basename(kern);
     const nah = "worlds/" + basis.replace(/-core\.js$|\.js$/, "");
     if (da(nah)) return { studio: nah, wie: "Name des Kerns", welten: [] };
@@ -2966,7 +2967,8 @@ function heimVon(g, o = {}) {
         H.ns = nameFrei(H.ns, [eigen && eigen.text, X && X.text]);
     }
     // das Studio reist mit dem Heim: auch „lädt den Kern, im Wortschatz am nächsten“ ist ein Rang, der an fremden Welten kippt
-    const imBuch = buchHeim && buchHeim.kern === H.kern && buchHeim.studio && fs.existsSync(path.join(WURZEL, buchHeim.studio));
+    // — das Buch hält ein Studio nur, solange es eines IST (index.html mit der Karte der Importe): wolken und flur standen im Buch und in keinem Studio
+    const imBuch = buchHeim && buchHeim.kern === H.kern && buchHeim.studio && studioTraegt(buchHeim.studio);
     const S = ausnahme.studio ? { studio: ausnahme.studio, wie: "Ausnahme von Hand: " + ausnahme.grund, welten: [] } : imBuch ? { studio: buchHeim.studio, wie: "im Buch der Entwürfe seit " + buchHeim.zeit, welten: [] } : heimStudio(H.kern, B, frage); // prettier-ignore
     Object.assign(H, { studio: S.studio, wie: S.wie, welten: S.welten });
     return H;
@@ -3062,7 +3064,9 @@ function einbau(g, o = {}) {
     // die Bühne reist im selben Ruf: worlds/<studio>/entwurf-<g>.js, das Studio des Kerns aus derselben Rechnung (heimStudio)
     const studio = H.studio;
     // die Bühne liest die Namen des Kerns aus dem Namensraum des Spiels — auch über einer Hand-Fassung (ihr Abstand steht in HAND)
-    if (!aus.fehler.length && !aus.schatten.length && studio && fs.existsSync(path.join(WURZEL, studio))) {
+    // — und NUR über einem Kern, der steht: zog der Block nicht (mikroben 14.12.: 28 von 29), schrieb der Ruf bis dahin Bühne und Zeile
+    // ENTWURF.<g> in den Kopf der Familie, `heimStehend` las die Zeile als „steht“ und das Heim kippte dorthin (phyto-wald → phyto-core)
+    if ((aus.zieht || L.art === "Hand") && !aus.fehler.length && !aus.schatten.length && studio && fs.existsSync(path.join(WURZEL, studio))) {
         const B = einbauBuehne(src, K, ns, g, kernDatei);
         if (B.fehler) aus.fehler.push("Bühne: " + B.fehler);
         else {
@@ -3084,6 +3088,10 @@ function einbau(g, o = {}) {
             else {
                 aus.art = { art: A.art, datei: ex.datei, zeile: "ENTWURF." + g + " → " + ns + " · " + aus.buehne.datei, geschrieben: !o.trocken && A.art !== "gleich" }; // prettier-ignore
                 if (aus.art.geschrieben) fs.writeFileSync(path.join(WURZEL, ex.datei), A.text);
+                // zieht die Bühne in ein anderes Studio, fällt die alte Datei im selben Ruf (kein Zwilling) — nur eine, die der Sauger schrieb
+                const vorher = (new RegExp("\\n[ \\t]*\"?" + g.replace(/[^\w]/g, "\\$&") + "\"?: \\{[^\\r\\n]*buehne: \"([^\"]+)\"").exec(ex.text) || [])[1];
+                const va = vorher && vorher !== aus.buehne.datei ? path.join(WURZEL, vorher) : null;
+                if (aus.art.geschrieben && va && fs.existsSync(va) && fs.readFileSync(va, "utf8").startsWith("// DIE BÜHNE DES ENTWURFS " + g + " ")) { fs.unlinkSync(va); aus.buehne.gefallen = vorher; } // prettier-ignore
             }
         }
     }
