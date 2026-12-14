@@ -664,9 +664,14 @@ function masseWechsel(vor, nach, leitern = null) {
 const FREMD_FENSTER_MS = 600000; // so lange gilt ein Rot der lebenden Welt als stehend (die Folge liest sie je 15 s)
 // DIE FASSUNG, DIE DIE WELT TRÄGT (rein bis auf `show`): der zuletzt getauschte Text der Datei, sonst ihr Text am Kopf des Ladens — der
 // Stand, auf den eine Probe zurücktauscht (nie der Kopf, den die Folge zuletzt meldete: er trägt einen GRÜNEN Schub erst nach der Landung)
-function weltFassung(traegt, d, ladeKopf, show) {
+// (platz3, A128) `nie` — das VORHER einer Datei, die die Welt nie trug: wer es reicht (die Tür `/tausch` für den Stand vor dem Zug), bekommt
+// es statt des Wurfs. Bis hier warf der Stand davor an jeder neuen Bühne eines Entwurfs, vor dem Urteil des kalten Wegs und auch mit
+// `--kalt` (OMEN Akt 8375, 14.12.: „eine neue Datei lädt kalt“ — und kalt lud sie nicht). Quelle: Armstrong 2003, Erlang/OTP code loading — ein
+// Modul ohne Fassung lädt als current, 0 alte Fassungen, kein Neustart des Knotens
+function weltFassung(traegt, d, ladeKopf, show, ...nie) {
     if (traegt.has(d)) return traegt.get(d);
     const g = show(`${ladeKopf}:${d}`);
+    if (g.status !== 0 && nie.length) return nie[0];
     if (g.status !== 0) throw new Error(`probe: ${d} trägt die Welt nicht (nicht am Kopf ihres Ladens ${String(ladeKopf).slice(0, 8)}) — eine neue Datei lädt kalt`); // prettier-ignore
     return g.stdout;
 }

@@ -4963,7 +4963,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     if (zd && zd.fehler) return send({ kern: b.kern, fehler: zd.fehler });
                     // (A120) DIE DATEI OHNE KOPF ZURÜCK: eine Datei der Fracht, die der Kopf nicht trägt, fällt aus der Fracht — kein Griff der
                     // Seite, kein Rücktausch an den Kopf (ein Modul der Seite bleibt in seiner letzten Fassung, bis ein Leser es neu ruft)
-                    const dienLos = zd ? zd.dateien.filter((d) => kaltFracht.has(d) && !gitKennung(`${kopf}:${d}`)) : [];
+                    // (platz3, A128) dasselbe für das heiß getauschte Modul ohne Kopf (die neue Bühne vor ihrer Landung): `amKopf` warf an ihm
+                    const dienLos = zd ? zd.dateien.filter((d) => (kaltFracht.has(d) || weltTraegt.has(d)) && !gitKennung(`${kopf}:${d}`)) : []; // prettier-ignore
                     for (const d of dienLos) kaltFracht.delete(d), weltTraegt.delete(d), tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf, blob: null, amKopf: null }); // prettier-ignore
                     if (zd && dienLos.length) zd.dateien = zd.dateien.filter((d) => !dienLos.includes(d));
                     if (zd && dienLos.length && !zd.dateien.length) return send({ zug: [], takte: 0, zurueck: true, bauten: dienLos.map((d) => ({ datei: d, blob: null, fremd: false })), naht: [], schritte: [], stehtMs: Date.now() - t0 }); // prettier-ignore
@@ -4976,7 +4977,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const args = tauschArgs(texte, manifest);
                     if (!args.length) return send({ fehler: "tausch --aus: keine Datei im Akt", ms: Date.now() - t0 });
                     const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
-                    const vorText = Object.fromEntries(args.map((x) => [x.kern || x.datei, Object.fromEntries(x.dateien.map((d) => [d, traegt(d)]))])); // prettier-ignore
+                    // (platz3, A128) DER STAND DAVOR EINER NEUEN DATEI IST NICHTS (`weltFassung` mit `nie`): die Bühne eines neuen Entwurfs trug die
+                    // Welt nie — ihr Vorher ist null (`von: null` in den Bauten, der kalte Stand davor lässt sie aus), sie tauscht als Modul
+                    // der Seite heiß (`_seitenModulTausch` legt sie ins Register) oder lädt mit dem Wort des Rufers kalt aus der Fracht
+                    const vorher = (d) => weltFassung(weltTraegt, d, welt.ladeKopf || kopf, (ref) => gitRuf("show", ref), null);
+                    const vorText = Object.fromEntries(args.map((x) => [x.kern || x.datei, Object.fromEntries(x.dateien.map((d) => [d, vorher(d)]))])); // prettier-ignore
+                    // fällt der Zug, geht ein Modul der Seite, das die Welt nie trug, nicht zurück: die Bücher, die es nennen, stehen wieder
+                    // auf ihrem Text davor, es bleibt ohne Leser im Register (A120) — sonst hieße es ein gebrochener Rücktausch und lüde kalt
+                    const mitVorher = (x) => !(x.datei && (vorText[x.datei] || {})[x.datei] === null && /^export\s/m.test(String(texte[x.datei] || ""))); // prettier-ignore
                     const schritte = [];
                     let ab = Date.now();
                     const schritt = (n) => (schritte.push([n, Date.now() - ab, lauf.wache ? wache.stueck(lauf.wache) : null]), (ab = Date.now())); // prettier-ignore
@@ -5046,7 +5054,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (!kalt && !faellt) schritt("takt");
                         if (t) faellt = `der erste Takt nach dem Zug warf — ${String(t).slice(0, 200)}`;
                         if (faellt && !b.zurueck) {
-                            const rf = await tauschZurueck(getauscht, vorText);
+                            const rf = await tauschZurueck(getauscht.filter(mitVorher), vorText);
                             schritt("zurück (Zug)");
                             // bricht der Rücktausch, lädt die Welt EINMAL mit dem Stand davor — nie bleibt ein halber Zug stehen
                             if (rf.length) kalt = `${faellt} · der Rücktausch brach: ${rf.join(" · ").slice(0, 200)}`;
@@ -5086,7 +5094,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // Linie ist der letzte stabile Stand; was die Wache an ihr misst, ist ihr Rot, nie ein Grund, den fremden Blob zu halten
                     if (grund && b.zurueck) console.log(`[tür] DIE LINIE BLEIBT Akt ${akt.nr} (${akt.autor} · ${args.map((x) => x.kern || x.datei).join(" + ")} --zurueck): die Wache nannte „${String(grund).slice(0, 200)}“ — das Rot der Linie, kein Rückzug auf den fremden Stand`); // prettier-ignore
                     if (tauschRueckzug(grund, !!b.zurueck)) {
-                        const rf = await tauschZurueck(getauscht, vorText);
+                        const rf = await tauschZurueck(getauscht.filter(mitVorher), vorText);
                         schritt("zurück (Wache)");
                         await tauschMess.nach();
                         console.log(`[tür] SELBST-RÜCKZUG Akt ${akt.nr} (${akt.autor} · ${args.map((x) => x.kern || x.datei).join(" + ")}): ${grund}${rf.length ? ` · der Rücktausch brach: ${rf.join(" · ")}` : ""}`); // prettier-ignore

@@ -1165,6 +1165,10 @@ async function folgeBefehl() {
         const zeig = (ref) => (ref === "lade:stamm/x.js" ? { status: 0, stdout: "alt" } : { status: 128, stdout: "" });
         const wt = new Map([["stamm/x.js", "neu"]]);
         if (weltFassung(wt, "stamm/x.js", "lade", zeig) !== "neu" || weltFassung(new Map(), "stamm/x.js", "lade", zeig) !== "alt") f.push("weltFassung: die Probe tauscht auf den Text zurück, den die Welt trug"); // prettier-ignore
+        // (platz3, A128) DIE DATEI, DIE DIE WELT NIE TRUG: mit `nie` ist ihr Vorher dieser Wert, ohne ihn wirft die Fassung weiter (die Probe)
+        let wurf = null;
+        try { weltFassung(new Map(), "worlds/x/entwurf-neu.js", "lade", zeig); } catch (e) { wurf = e.message; } // prettier-ignore
+        if (weltFassung(new Map(), "worlds/x/entwurf-neu.js", "lade", zeig, null) !== null || weltFassung(wt, "stamm/x.js", "lade", zeig, null) !== "neu" || !/trägt die Welt nicht/.test(String(wurf))) f.push("weltFassung nie: das Vorher einer neuen Datei ist null, die Fassung ohne `nie` wirft"); // prettier-ignore
         // DAS STEHENDE BRUCH, DAS WIEDERKAM (9ee62210 flur, „Marktstand 0 in ‚Miwert‘“): vor trug es nicht (aus dem Buch von 64 gefallen),
         // eine Stimme sah es aber vor `vor.t` — nicht neu, es steht beim Namen; ein Bruch, zum ersten Mal nach `vor.t` gesehen, ist neu
         const mz = "BEWOHNER: Marktstand 0 in ‚Miwert‘ — kein Händler [Akt 900 · folge · tausch]";
