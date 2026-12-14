@@ -131,29 +131,29 @@
     },
     "lauf": {
         "zerfall": {
-            "schluessel": "7dd9956d77648bed",
+            "schluessel": "af99079a32a8e93b",
             "saat": 7,
-            "welt": "9b46725fa4",
-            "zeit": "2026-12-14T03:10:49.714Z",
-            "s": 32.4,
+            "welt": "7fe67ce484",
+            "zeit": "2026-12-14T05:31:24.842Z",
+            "s": 86.3,
             "stationen": [
                 {
                     "name": "STUDIO",
                     "traegt": true,
-                    "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,3 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (529 kB) · 15.5 s",
+                    "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,5 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (529 kB) · 47.9 s",
                     "grund": ""
                 },
                 {
                     "name": "GESETZT",
                     "traegt": true,
-                    "zahl": "Saat 7 · 74424 Dreiecke in 6 Gittern · Gestalt 601773 · 2.33 m vor dem Auge bei 0 1 (Abstand 1 m aus L 0.35 m des Kerns (derive)) · L ? · Nähe 105 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 105 px → Gestalt 601773 (1×) · 6.7 s",
+                    "zahl": "Saat 7 · 74424 Dreiecke in 6 Gittern · Gestalt 601773 · 2.33 m vor dem Auge bei 0 1 (Abstand 1 m aus L 0.35 m des Kerns (derive)) · L ? · Nähe 105 px · 11 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 105 px → Gestalt 601773 (1×) · 17.9 s",
                     "grund": ""
                 },
                 {
                     "name": "WELT",
-                    "traegt": false,
-                    "zahl": "",
-                    "grund": "das Werk füllt 9 % der Bildhöhe, Soll 40 % — das Fernglas kam nicht an: der Blick bat um 25,0°, die Abnahme nennt 75,0°; die Tür OMEN :4851 über den Raum baut den Blick aus ihrem Stand, scripts/lib/werkbank-buch-wache.cjs:529"
+                    "traegt": true,
+                    "zahl": "artifacts/werkbank/integriere-zerfall-saat7.jpg (130 kB) gegen integriere-zerfall-saat7-ohne.jpg (ohne Werk, gleiche Pose) · das Feld des Werks 28 × 52 von 160 × 90 Bildpunkten füllt 58 % der Bildhöhe (Soll ≥ 40 %, gerechnet aus L 0.35 m: 34 %) · Schwelle ΔE00 6,5 · neben bild.jpg Umriss 13 % gedeckt · ΔE00 12,6 · Sichtfeld 25,0° (Fernglas 25,0°) · 0.0° neben der Bildmitte, 2.33 m vom Auge · Blick Gier 0 Nick -1.11 zur Stunde 12 · Saat 7 · Gestalt 601773 · 19.0 s",
+                    "grund": ""
                 }
             ]
         },
