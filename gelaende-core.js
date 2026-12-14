@@ -8369,6 +8369,11 @@
         // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
         nahM: 4,
         nahZelle: 7, // cm, das Raster der Polster (das Beet B15b): 2 × der mittlere Radius eines Polsters (1,8 … 4 cm) + Fuge
+        // cm, der Radius des freien Polsters (der Klon einer Spore, B15b); wo die Decke schließt, wächst er bis zur Ecke der Zelle
+        // (nahZelle/√2) × schluss — die Nachbarn überlappen an jeder Kante um 1,45 cm und verschmelzen zum Teppich (Bartels 2018:
+        // geschlossen bis 93,2 %); schluss 1: ein Polster von 4,95 cm trägt ≈ 830 Triebe, zwei füllen `triebeNah` (bei 1,05: eines)
+        polsterR: Object.freeze([1.8, 4]),
+        schluss: 1,
         zelleAugeM: 0.5,
         steile: 0.6,
         triebeNah: 1800,
@@ -8847,20 +8852,79 @@
         const aus = { x: 0, z: 0, m: 0 };
         for (let j = kj * Z; j < kj * Z + Z; j++)
             for (let i = ki * Z; i < ki * Z + Z; i++)
-                if (moosPolsterZelle(i, j, moos, aus, c)) out.push({ x: aus.x, z: aus.z, m: aus.m });
+                if (moosPolsterZelle(i, j, moos, aus, c)) out.push({ x: aus.x, z: aus.z, m: aus.m, R: aus.R });
         return out;
+    }
+    // (rein) DER RADIUS DES POLSTERS einer Zelle (cm) aus dem Wurf u ∈ [0, 1) und dem Moos-Gewicht m: frei (`polsterR`, der Klon
+    // einer Spore) wo die Decke offen ist, bis zur Ecke der Zelle × `schluss`, wo sie schließt — derselbe Anteil `moosPolsterDichte`,
+    // der die Zelle belegt, schließt die Fuge zwischen den Polstern (Bartels et al. 2018, Front. Plant Sci. 9:858: bis 93,2 %)
+    function moosPolsterRadius(u, m, K = MOOS_TRIEB) {
+        const frei = K.polsterR[0] + (K.polsterR[1] - K.polsterR[0]) * u;
+        return frei + (K.nahZelle * Math.SQRT1_2 * K.schluss - frei) * moosPolsterDichte(m);
+    }
+    // DER NERV DES TEPPICHS (O(1) auf dem Radius, den das Polster ohnehin rechnet): unter geschlossener Decke deckt jedes Polster
+    // seine Zelle bis zur Ecke — sonst bleibt eine Fuge ohne Gras und ohne Moos, der Bruch beim Namen
+    function moosTeppichHaelt(R, m, K = MOOS_TRIEB) {
+        const ecke = K.nahZelle * Math.SQRT1_2;
+        if (m >= MOOS.decke[1] && R < ecke - 1e-6)
+            return `moosTeppich: unter geschlossener Decke (m ${m.toFixed(3)}) Polster R ${R.toFixed(2)} cm < Ecke der Zelle ${ecke.toFixed(2)} cm — eine Fuge ohne Gras und ohne Moos (Bartels 2018: 93,2 %), Täter moosPolsterRadius`; // prettier-ignore
+        return null;
+    }
+    // (rein) DIE LÜCKEN DER DECKE: die Fläche im Quadrat [x0, x0 + seite)² (m), die weder ein Polster deckt (die Scheibe R um seinen
+    // Fuß, aus den 3 × 3 Zellen um den Punkt) noch Gras trägt (der Punkt liegt in einer belegten Zelle, `moosPolsterAm`), in
+    // Zellen je m² (Fläche ÷ nahZelle²), abgetastet auf dem Raster `schritt` m. `radius(stelle)` → cm (der Rufer kann einen alten
+    // Radius einsetzen, der Beweis vorher ↔ nachher)
+    function moosDeckeLuecken(moos, x0 = 0, z0 = 0, seite = 1, schritt = 0.005, radius = (s) => s.R, K = MOOS_TRIEB) {
+        const c = K.nahZelle * K.cm;
+        const aus = { x: 0, z: 0, m: 0, R: 0 };
+        const zellen = new Map();
+        const zelle = (i, j) => {
+            const k = i + "," + j;
+            let s = zellen.get(k);
+            if (s === undefined) {
+                s = moosPolsterZelle(i, j, moos, aus, c) ? { x: aus.x, z: aus.z, m: aus.m, R: aus.R } : null;
+                if (s) s.r = radius(s) * K.cm;
+                zellen.set(k, s);
+            }
+            return s;
+        };
+        let leer = 0;
+        let n = 0;
+        for (let z = z0 + schritt / 2; z < z0 + seite; z += schritt)
+            for (let x = x0 + schritt / 2; x < x0 + seite; x += schritt) {
+                n++;
+                const i = Math.floor(x / c);
+                const j = Math.floor(z / c);
+                if (!zelle(i, j)) continue; // die Zelle trägt kein Polster: dort steht das Gras
+                let deckt = false;
+                for (let b = -1; b <= 1 && !deckt; b++)
+                    for (let a = -1; a <= 1 && !deckt; a++) {
+                        const s = zelle(i + a, j + b);
+                        if (s && (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r) deckt = true;
+                    }
+                if (!deckt) leer++;
+            }
+        return leer / n / (c * c);
     }
     // (rein) DIE EINE ZELLE DER DECKE (B15a): trägt die Zelle (i, j) der Kante `c` m ihr Polster? Ihr Fuß (aus.x, aus.z) gejittert aus
     // dem Hash der Zelle, aus.m das Moos-Gewicht dort; sie trägt, wenn ein zweiter Hash unter `moosPolsterDichte(m)` liegt. Die Kachel
     // (`moosKachelStellen`) und das Gras (`moosPolsterAm`) fragen DIESE Zelle — ein Gesetz, kein zweites Feld
+    // Das Gewicht liest die Mitte der Zelle; der Fuß wandert um sie, so weit die Decke offen ist (1 − Dichte), und steht in der
+    // Mitte, wo sie schließt — mit dem Radius bis zur Ecke (`moosPolsterRadius`, aus.R cm) deckt das Raster dann jede Fläche
     function moosPolsterZelle(i, j, moos, aus, c = MOOS_TRIEB.nahZelle * MOOS_TRIEB.cm) {
         const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x6d2b79f5) >>> 0;
         const r = moosZufall(h);
-        aus.x = (i + r()) * c;
-        aus.z = (j + r()) * c;
+        const u = r();
+        const v = r();
         const p = r();
-        aus.m = moos(aus.x, aus.z);
-        return aus.m > MOOS.decke[0] && p < moosPolsterDichte(aus.m);
+        const xm = (i + 0.5) * c;
+        const zm = (j + 0.5) * c;
+        aus.m = moos(xm, zm);
+        const d = moosPolsterDichte(aus.m);
+        aus.x = xm + (u - 0.5) * c * (1 - d);
+        aus.z = zm + (v - 0.5) * c * (1 - d);
+        aus.R = moosPolsterRadius(r(), aus.m);
+        return aus.m > MOOS.decke[0] && p < d;
     }
     // (rein) WO EIN POLSTER STEHT, WEICHT DAS GRAS (B15a): der Fuß eines Gras-Büschels (x, z) wurzelt nicht in einer Zelle, die ihr
     // Polster trägt — die Konkurrenz ist die Teilung der Fläche: wo die Decke schließt (m ≥ decke[1]), trägt jede Zelle ihr Polster
@@ -8904,6 +8968,11 @@
         if (Math.abs(halb.mit / halb.ohne - soll) > 0.15) f.push(`halbe Decke: Gras-Anteil ${(halb.mit / halb.ohne).toFixed(2)} statt ${soll.toFixed(2)}`); // prettier-ignore
         if (!moosGrasHaelt(0.8)) f.push("der Nerv schweigt in der geschlossenen Decke");
         if (moosGrasHaelt(0.1)) f.push("der Nerv feuert ohne Moos");
+        // der Teppich: unter geschlossener Decke keine Fläche ohne Gras und ohne Polster, der Nerv feuert am freien Radius
+        const luecken = moosDeckeLuecken(() => 0.8, -920.5, -1022.5, 0.5, 0.01);
+        if (luecken > 0) f.push(`geschlossene Decke: ${luecken.toFixed(1)} Zellen/m² ohne Gras und ohne Polster`);
+        if (!moosTeppichHaelt(MOOS_TRIEB.polsterR[1], 0.8)) f.push("der Nerv des Teppichs schweigt am freien Radius");
+        if (moosTeppichHaelt(moosPolsterRadius(0, 0.8), 0.8)) f.push("der Nerv des Teppichs feuert am geschlossenen Radius");
         return f;
     }
     // (rein) DIE STELLEN DER DECKE AM AUGE (B15a, der Faden in die Welt): die Kacheln im Kreis `nahM` m um das Auge (ax, az), in der
@@ -16642,6 +16711,9 @@
         moosGrasHaelt,
         moosGrasDichte,
         moosGrasSelbsttest,
+        moosPolsterRadius,
+        moosTeppichHaelt,
+        moosDeckeLuecken,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,

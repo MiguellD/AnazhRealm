@@ -2240,7 +2240,13 @@ class AnazhRealm_vegetation_wiese {
                 // eine Stelle `kuppel` trägt die Kuppel des Entwurfs (die Kolonien verschmolzen über dem Fels), sonst EINE Kolonie
                 neu++;
                 const tP = performance.now();
-                pol = s.pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, 1.8 + 2.2 * r(), 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
+                // der Radius ist der der Zelle (`moosPolsterRadius`): wo die Decke schließt, überlappen die Nachbarn zum Teppich
+                if (!s.kuppel) r(); // der erste Wurf der Stelle war der Radius bis B15a; Höhe und Wuchskraft ziehen dieselben Würfe
+                pol = s.pol = s.kuppel ? GK.moosKuppel(saat) : GK.moosPolster(saat, s.kachel.R, 0.9 + 1.0 * r(), 0.82 + 0.3 * r()); // prettier-ignore
+                if (!s.kuppel) {
+                    const bruchT = GK.moosTeppichHaelt(s.kachel.R, s.kachel.m);
+                    if (bruchT) this._bruchMelden(bruchT);
+                }
                 this._moosPolsterMs = performance.now() - tP; // die Dauer des letzten Polsters: das Maß des nächsten
                 if (pol.length) {
                     // der Nerv (O(1) je Polster, auf dem ersten Trieb, den das Polster ohnehin rechnet)
