@@ -1005,7 +1005,7 @@
         return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: Nd, Pstand: Pd };
     }
 
-    // JAHRESLAUF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/jahreslauf/index.html WORTGLEICH, 43 Namen; geschrieben
+    // JAHRESLAUF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/jahreslauf/index.html WORTGLEICH, 44 Namen; geschrieben
     // von `werkbank entwurf einbau jahreslauf` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const JAHRESLAUF = (function () {
@@ -1518,7 +1518,7 @@
           const T = BAUMARTEN.tanne; pruef('Tanne Kronenbreite/Höhe', 0.22, 0.06, 2 * T.rMax * 0.95, 'A. lasiocarpa: schmale Spitzkrone, B/H ≈ 0,2–0,25');
           return L;
         }
-        return { PARAMETER, BLUMEN, BAUMARTEN, RAD, klemm, glatt, tagNorm, werte, zufall, hash2, _n, wertRauschen, fbm, fbmErosion, grat, oktaven, sonnenDeklination, tagesLaenge, sonnenStand, BETA_R, sonnenFarbe, temperatur, niederschlag, gsi, schneeJahr, waermeSumme, gsi21, phaenologie, bluete, blattFarbeBeere, halmFarbe, derive, baum, duerrling, neuTrieb, strauch, block, build, wiese, halmGeometrie, blumenGeometrie, bodenTag, lehren };
+        return { PARAMETER, BLUMEN, BAUMARTEN, RAD, klemm, glatt, tagNorm, werte, zufall, hash2, _n, wertRauschen, fbm, fbmErosion, grat, oktaven, sonnenDeklination, tagesLaenge, sonnenStand, BETA_R, sonnenFarbe, temperatur, niederschlag, gsi, schneeJahr, waermeSumme, gsi21, phaenologie, bluete, blattFarbeBeere, halmFarbe, derive, baum, duerrling, neuTrieb, strauch, block, build, wiese, halmGeometrie, blumenGeometrie, bodenTag, lehren, JAHR };
     })();
     // JAHRESLAUF-ENDE
     Object.assign(N, {

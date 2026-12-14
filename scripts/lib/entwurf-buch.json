@@ -158,23 +158,65 @@
             ]
         },
         "lebenslauf": {
-            "schluessel": "ec2034aed8365596",
+            "schluessel": "fb9c9310f01a036e",
             "saat": 7,
-            "welt": "a6c27d4e5c",
-            "zeit": "2026-12-14T01:56:51.807Z",
-            "s": 52,
+            "welt": null,
+            "zeit": "2026-12-14T04:09:38.046Z",
+            "s": 42.7,
             "stationen": [
                 {
                     "name": "STUDIO",
                     "traegt": true,
-                    "zahl": "artifacts/entwurf/lebenslauf/bild.jpg · 1920x1200 · 320 KB · 10 ms am Werktisch :4470 (Foto stand, Byte für Byte) · Sicht der Start der Seite · das Foto blieb dort: bild.jpg (über 380 KB) · 50.8 s",
+                    "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/lebenslauf/bild.jpg: UMRISS 67 % gedeckt (Band ≥ 50 %) · ΔE00 50,4 · MASSE L/H 1,97 ↔ 2,28 · artifacts/werkbank/integriere-lebenslauf/studio-werk.jpg (452 kB) · 41.5 s",
                     "grund": ""
                 },
                 {
                     "name": "GESETZT",
                     "traegt": false,
                     "zahl": "",
-                    "grund": "die Welt OMEN :4851 über den Raum kennt entwurf_lebenslauf nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, foundry-bruecke.js:561 · der Zug: tausch phyto-wald.js phyto-core.js --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (worlds/fachwerk/entwurf-lebenslauf.js) kommt über die Linie (`lande`) — die Tür: „eine neue Datei lädt kalt“"
+                    "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+                }
+            ]
+        },
+        "eis": {
+            "schluessel": "5863c24c475b5399",
+            "saat": 7,
+            "welt": null,
+            "zeit": "2026-12-14T04:04:35.668Z",
+            "s": 78.2,
+            "stationen": [
+                {
+                    "name": "STUDIO",
+                    "traegt": true,
+                    "zahl": "das Werk im Studio garage neben artifacts/entwurf/eis/bild.jpg: UMRISS 56 % gedeckt (Band ≥ 50 %) · ΔE00 41,9 · MASSE L/H 3,62 ↔ 4,9 · artifacts/werkbank/integriere-eis/studio-werk.jpg (425 kB) · 78.0 s",
+                    "grund": ""
+                },
+                {
+                    "name": "GESETZT",
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+                }
+            ]
+        },
+        "groesse": {
+            "schluessel": "57a5c2eb16eb59c2",
+            "saat": 7,
+            "welt": null,
+            "zeit": "2026-12-14T04:08:11.156Z",
+            "s": 72.2,
+            "stationen": [
+                {
+                    "name": "STUDIO",
+                    "traegt": true,
+                    "zahl": "das Werk im Studio koerperstudio neben artifacts/entwurf/groesse/bild.jpg: UMRISS 72 % gedeckt (Band ≥ 50 %) · ΔE00 29,2 · MASSE L/H 3,7 ↔ 3,27 · artifacts/werkbank/integriere-groesse/studio-werk.jpg (657 kB) · 71.8 s",
+                    "grund": ""
+                },
+                {
+                    "name": "GESETZT",
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
                 }
             ]
         }

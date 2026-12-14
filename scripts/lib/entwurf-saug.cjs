@@ -764,6 +764,22 @@ function ohneText(code) {
     }
     return a.join("").replace(/<\/?script[^>]*>/gi, (m) => " ".repeat(m.length));
 }
+// (rein) der Code in den Einschüben `${…}` der Schablonen-Texte: ohneText löscht die Schablone GANZ — ein Kern-Name, den die Bühne nur dort
+// nennt (eis 14.12.: `<b>Eis · ${formName(I)}</b>`), fiel aus der Entpackung des Kerns, die Bühne warf ReferenceError und das Werk blieb schwarz
+function einschuebe(code) {
+    let aus = "";
+    for (let k = code.indexOf("${"); k >= 0; k = code.indexOf("${", k + 2)) {
+        let e = k + 2, t = 1; // prettier-ignore
+        while (e < code.length && t) (t += code[e] === "{" ? 1 : code[e] === "}" ? -1 : 0), e++;
+        aus += " " + code.slice(k + 2, t ? e : e - 1);
+    }
+    return aus;
+}
+// (rein) die Namen des Kerns, die der Code der Bühne als Bezeichner nennt: nie als Glied (a.x, a?.x), wohl aber gespreizt (...x — jahreslauf
+// 14.12.: `new THREE.Vector3(...BETA_R)` fiel am Punkt davor aus der Entpackung, ReferenceError in entwurf-jahreslauf.js:89)
+function buehnenNamen(namen, code) {
+    return namen.filter((n) => new RegExp("(?<![\\w$])(?<!(?<!\\.\\.)\\.)" + n.replace(/\$/g, "\\$") + "(?![\\w$])").test(code));
+}
 // (rein) Tiefe der Klammern vor jedem Zeichen
 function tiefen(t) {
     const d = new Int16Array(t.length + 1);
@@ -2331,8 +2347,8 @@ function einbauLeinwand(src, rumpf, K, ns, g, kernDatei) {
         const id = /\bid\s*=\s*["']([\w-]+)["']/.exec(m[1]);
         if (id && /\btype\s*=\s*["']x-/.test(m[1])) texte[id[1]] = m[2].replace(/\r/g, "");
     }
-    const code = ohneText(nurCode(rumpf));
-    const namen = K.namen.filter((n) => new RegExp("(?<![\\w$.])" + n.replace(/\$/g, "\\$") + "(?![\\w$])").test(code));
+    const code = ohneText(nurCode(rumpf)) + einschuebe(nurCode(rumpf));
+    const namen = buehnenNamen(K.namen, code);
     const text = [
         "// DIE BÜHNE DES ENTWURFS " + g + " — GESCHRIEBEN von `werkbank entwurf einbau " + g + "` aus artifacts/entwurf/" + g + "/index.html (BÜHNE nach",
         "// KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: " + (kernDatei || "?") + " " + ns + " (wirt.kern).",
@@ -2406,8 +2422,8 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     importe[nsImp] = importe[nsImp].replace(/\bTHREE\b/, "__THREE");
     // jeder Name des Kerns, den die Bühne als Bezeichner nennt (nicht nach "."), kommt aus wirt.kern — ein inneres const desselben Namens
     // (z. B. `const P` in einer Hilfe) verdeckt ihn nur dort; die Bühne liegt in einem eigenen Block, ein Zuviel ist harmlos, ein Zuwenig wirft
-    const code = ohneText(nurCode(rumpf));
-    const namen = K.namen.filter((n) => new RegExp("(?<![\\w$.])" + n.replace(/\$/g, "\\$") + "(?![\\w$])").test(code));
+    const code = ohneText(nurCode(rumpf)) + einschuebe(nurCode(rumpf));
+    const namen = buehnenNamen(K.namen, code);
     const text = [
         "// DIE BÜHNE DES ENTWURFS " + g + " — GESCHRIEBEN von `werkbank entwurf einbau " + g + "` aus artifacts/entwurf/" + g + "/index.html (BÜHNE nach",
         "// KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: " + (kernDatei || "?") + " " + ns + " (wirt.kern).",
@@ -3735,6 +3751,9 @@ function selbsttest() {
     pruef("Legen: der zweite Entwurf eines Kerns liegt hinter der Marke des ersten, dessen neuer Lauf streicht ihn nicht", zwA.art === "neu" && zwB.art === "neu" && zwC.art === "ersetzt" && zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE") && zwC.text.includes("const ZWEI = (function") && zwC.text.includes("const e = 11;"), [zwA.art, zwB.art, zwC.art, zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE"), zwC.text.includes("const ZWEI = (function")].join()); // prettier-ignore
     const kn = einbauKern("// KERN-ANFANG\nconst LAT = 63.876, LON = -160.788, TZ = -9, D2R = Math.PI / 180;\nlet zaehler = 0;\nfunction f(x) {\n    const innen = 1;\n    return x * D2R + innen;\n}\n// KERN-ENDE\n"); // prettier-ignore
     pruef("Kern: jeder Deklarator der obersten Ebene ist ein Name (const a, b, c), let und Inneres nicht", kn.namen.join() === "LAT,f,LON,TZ,D2R", kn.namen.join());
+    const es = "el.innerHTML = `<b>Eis · ${formName(I)}</b> ${g({ a: 1 })}`; const s = 'fest';";
+    pruef("Bühne: ein gespreizter Kern-Name (...x) reist mit, ein Glied gleichen Namens (a.x, a?.x) nicht", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join() === "BETA_R,P$", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join()); // prettier-ignore
+    pruef("Bühne: ein Kern-Name im Einschub ${…} einer Schablone reist mit, der Text der Schablone nicht", !/formName/.test(ohneText(es)) && /\bformName\(I\)/.test(einschuebe(es)) && /g\(\{ a: 1 \}\)/.test(einschuebe(es)) && !/Eis|fest/.test(einschuebe(es)) && einschuebe("ohne") === "", einschuebe(es)); // prettier-ignore
     // (A128) das Heim: der Rang ordnet nach Wortschatz; der Nerv steht still bei klarem Abstand und feuert bei Patt, dünnem Wert und Wert 0
     const heimD = ["wald.js|baum baum krone stamm wurzel laub", "wagen.js|achse felge motor getriebe laub", "klang.js|welle klangfarbe frequenz laub"].map((x) => ({ name: x.split("|")[0], worte: heimWorte(x.split("|")[1]) })); // prettier-ignore
     const heimR = heimRang(heimWorte("kroneBreite stamm baum"), heimD);

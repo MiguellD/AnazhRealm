@@ -5,9 +5,9 @@ import * as __THREE from 'three/webgpu';
 import { Fn, attribute, uniform, vec3, float, mix, smoothstep, exp, max, min, pow, dot, normalize, length, positionWorld, cameraPosition,
   mx_fractal_noise_float, positionWorldDirection, output, select, abs, positionLocal, vec4, sin, clamp } from 'three/tsl';
 export const KERN = {"entwurf":"jahreslauf","datei":"phyto-jahr.js","ns":"JAHRESLAUF","namen":["PARAMETER","BLUMEN","BAUMARTEN","glatt","werte","phaenologie","bluete","blattFarbeBeere","derive","duerrling","neuTrieb","build","wiese","halmGeometrie","blumenGeometrie","bodenTag","lehren"]};
-// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
+// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
-export const WAHL = {"neben":[],"nebel":null,"auge":null,"umgebung":null};
+export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
 // DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen
 // mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)
 export async function bauer(wirt) {
@@ -25,8 +25,10 @@ const gruppe = new __THREE.Group();
 // nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne
 // das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m
 // für PMREMGenerator.fromScene; sie im Werk blähte die Kiste auf 36 m, das Studio rahmte eine Kugel statt des Leichnams)
-const __s0 = __szenen[0], __erkl = __s0 ? __s0.children.filter((o) => o.userData && o.userData.werk === true) : [];
-for (const o of __erkl) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.add(o);
+// das erklärte Werk liegt, wo die Seite es hängt (zerfall: tier in g neben dem Boden, eine Ebene tief): der Sucher steigt bis zum ersten
+// erklärten Knoten je Ast, attach hält seinen Ort in der Welt (Object3D.attach) — nur die Kinder der Szene zu lesen stellte den Boden mit
+const __s0 = __szenen[0], __erkl = []; if (__s0) { __s0.updateMatrixWorld(true); (function __such(o) { for (const c of [...o.children]) c.userData && c.userData.werk === true ? __erkl.push(c) : __such(c); })(__s0); } // prettier-ignore
+for (const o of __erkl) if (o.isMesh || o.isPoints || o.isLine || (o.isGroup && o.children.length)) gruppe.attach(o);
 // DAS WERK OHNE ERKLÄRUNG (A128): nennt die Seite keines, gilt die Regel der Maske ihres Studio-Bilds (scripts/lib/werkbank-werk-baum.cjs
 // ENTWURF_WERK, wortgleich; Jenks 1967: Boden ist, was über der größten Lücke > 3 liegt) — jedes Kind der Szene, das ein Netz des Werks
 // trägt, tritt in EINE Gruppe mit userData.werk; Boden, Himmel, Gitter und Schilder bleiben Bühne. Ohne ein Netz des Werks bleibt die
