@@ -131,29 +131,23 @@
     },
     "lauf": {
         "zerfall": {
-            "schluessel": "2687fec6ed8e9204",
+            "schluessel": "7dd9956d77648bed",
             "saat": 7,
-            "welt": "74148902f8",
-            "zeit": "2026-12-14T00:07:53.396Z",
-            "s": 81.5,
+            "welt": "9b46725fa4",
+            "zeit": "2026-12-14T03:09:14.871Z",
+            "s": 39.7,
             "stationen": [
                 {
                     "name": "STUDIO",
                     "traegt": true,
-                    "zahl": "artifacts/entwurf/zerfall/bild.jpg · 1920x1080 · 603 KB · 13 ms am Werktisch :4471 (Foto stand, Byte für Byte) · Sicht der Start der Seite · das Foto blieb dort: bild.jpg (über 380 KB) · 38.1 s",
+                    "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/zerfall/bild.jpg: UMRISS 91 % gedeckt (Band ≥ 50 %) · ΔE00 4,3 · MASSE L/H 1,5 ↔ 1,49 · Kiste 0.38 m · artifacts/werkbank/integriere-zerfall/studio-werk.jpg (532 kB) · 38.1 s",
                     "grund": ""
                 },
                 {
                     "name": "GESETZT",
-                    "traegt": true,
-                    "zahl": "Saat 7 · 54832 Dreiecke in 6 Gittern · Gestalt 370673 · 3.07 m vor dem Auge bei 2 1 (Abstand 1 m aus L 0.35 m) · Nähe 80 px · 11 Regler · allein am Fleck · in der Szene Saat 11 bei Nähe 29 px → Gestalt 126527 (1×) · Saat 7 bei Nähe 35 px → Gestalt 130482 (1×) · Saat 11 bei Nähe 38 px → Gestalt 126527 (1×) · Saat 7 bei Nähe 39 px → Gestalt 130482 (1×) · Saat 7 bei Nähe 80 px → Gestalt 370673 (2×) · 32.5 s",
-                    "grund": ""
-                },
-                {
-                    "name": "WELT",
-                    "traegt": true,
-                    "zahl": "artifacts/werkbank/integriere-zerfall-saat7.jpg (251 kB) · das Werk 1.2° neben der Bildmitte, 3.07 m vom Auge · füllt 7 % der Bildhöhe (L 0.35 m, Soll 40 %, Halt unter 5 %) · Blick Gier 1.107 Nick -0.733 zur Stunde 12 · Saat 7 · Gestalt 370673 · 9.6 s",
-                    "grund": ""
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "der Einbau schrieb eben worlds/tetrapoda/entwurf-zerfall.js — die Welt OMEN :4851 über den Raum trägt noch den Stand davor, ihr Bild wäre das alte · der Zug: tausch worlds/tetrapoda/entwurf-zerfall.js --aus C:/Users/micha/AnazhRealm-falte, dann derselbe Griff — foundry-bruecke.js:561"
                 }
             ]
         },
