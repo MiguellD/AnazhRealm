@@ -2,7 +2,7 @@
 // werkbank-lande-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeSelbsttest
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
+let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
 
 function landeSelbsttest() {
     const f = [...WERKBANK_NAMEN.baumAenderungSelbsttest()]; // die neue Datei der Platte steht in Halter, Blick und Buch (platz5 C51)
@@ -404,6 +404,25 @@ function landeSelbsttest() {
         const z = landeMain(gf, k9, gf, 0);
         if (!soll.test(z) || rufe.filter((r) => r.startsWith("push ")).length !== schub) f.push(`landeMain gefallener Schub (${fehler[0]}): ${z} · ${rufe.join(" | ")}`); // prettier-ignore
     }
+    // (platz1 A134) die Linie aus der Ferne nur, wo sie fehlt: tragen alle Spitzen im Baum, fällt kein fetch (7,2 s → ls-remote 0,7 s);
+    // provoziert (main fehlt im Baum) holt EIN fetch nur main und liest es aus dem FETCH_HEAD; gibt die Ferne nichts, steht der Fehler
+    for (const [daMain, soll, holt] of [[true, "", 0], [false, "main", 1]]) {
+        const rufe = [];
+        fs.writeFileSync(fh, `${m1}\t\tbranch 'main' of https://x\n`);
+        const gf = (...a) => (rufe.push(a.join(" ")), { status: 0, stdout: a[0] === "ls-remote" ? `${k9}\trefs/heads/welt\r\n${m1}\trefs/heads/main\r\n` : a[0] === "rev-parse" ? fh : "", stderr: "" }); // prettier-ignore
+        const h = linieHolen(gf, ["welt", "main"], (n) => (!daMain && n === m1 ? "" : n));
+        const fetche = rufe.filter((r) => r.startsWith("fetch "));
+        if (h.spitze?.welt !== k9 || h.spitze?.main !== m1 || h.geholt.join() !== soll || fetche.length !== holt || (holt && fetche[0] !== "fetch -q --refmap= origin +refs/heads/main")) f.push(`linieHolen (main ${daMain ? "da" : "fehlt"}): ${JSON.stringify(h)} · ${rufe.join(" | ")}`); // prettier-ignore
+    }
+    // die Spur der Tafel: steht origin/<spur> auf der Spitze, kein fetch; ging sie weiter, holt derselbe EINE fetch sie mit ihrer Spur
+    for (const [steht, holt] of [[true, 0], [false, 1]]) {
+        const rufe = [];
+        const gf = (...a) => (rufe.push(a.join(" ")), { status: 0, stdout: a[0] === "ls-remote" ? `${k9}\trefs/heads/welt\n${m1}\trefs/heads/pm\n` : a[0] === "rev-parse" ? fh : "", stderr: "" }); // prettier-ignore
+        const h = linieHolen(gf, ["welt"], (n) => (n === "refs/remotes/origin/pm" ? (steht ? m1 : k9) : n), ["pm"]);
+        const fetche = rufe.filter((r) => r.startsWith("fetch "));
+        if (fetche.length !== holt || (holt && fetche[0] !== "fetch -q --refmap= origin +refs/heads/pm:refs/remotes/origin/pm")) f.push(`linieHolen Spur (${steht ? "steht" : "ging weiter"}): ${JSON.stringify(h)} · ${rufe.join(" | ")}`); // prettier-ignore
+    }
+    if (!linieHolen(() => ({ status: 128, stdout: "", stderr: "fatal: unable to access" }), ["welt"]).fehler) f.push("linieHolen: die stumme Ferne nennt keinen Fehler");
     fs.rmSync(fh, { force: true });
     const b = [landeBasis(R, 10 * h), landeBasis(R, 20 * h), landeBasis(R, 40 * h)].join();
     if (b !== "c0,c1,") f.push(`landeBasis: ${b}, Soll c0,c1, (der älteste Stand im Fenster, über ein reset hinweg)`);
@@ -503,4 +522,4 @@ function landeSelbsttest() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeSelbsttest }); // prettier-ignore
-module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
