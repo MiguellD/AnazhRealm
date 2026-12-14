@@ -10957,15 +10957,15 @@
         const zelle = dmax * 0.6; // der größte Krümel (Halbachse 0,6 d) reicht nie über die Nachbarzelle: keine Kante im Gitter
         return Object.freeze({ dmin, dmax, D, zelle, p: Math.min(1, (deck * zelle * zelle) / ((md2 * Math.PI) / 4)), rest: (dmin / dmax) ** D, mineral: 0.006, sx: [0.4, 0.2], sy: [0.3, 0.18], c: [-0.25, 0.55] }); // prettier-ignore
     })();
-    // DIE SCHOLLEN (bild.jpg: kantige Klumpen 1 … 3 cm, die ineinander liegen, kein Netz, kein freier Grund): dasselbe Gesetz
-    // wie die Krümel eine Stufe gröber (Perfect & Kay 1995, D = 8/3), kantig wie sie; darunter deckt der BRÖCKEL (0,95 cm) die
-    // Fläche ganz — ein Worley-Feld, jede Zelle ein Bruchstück, sein Hang steigt vom Riss (F2 − F1 = 0) linear und rundet bis
-    // F2 − F1 = T zur Kuppe. Krümelgefüge 1–10 mm, Bröckel bis 5 cm (KA5, AG Boden 2005)
+    // DIE SCHOLLEN (bild.jpg: gerundete Klumpen 1 … 3 cm, die ineinander liegen, kein Netz, kein freier Grund): dasselbe Gesetz
+    // wie die Krümel eine Stufe gröber (Perfect & Kay 1995, D = 8/3), rund wie sie; darunter deckt der BRÖCKEL (0,95 cm) die
+    // Fläche ganz — ein Worley-Feld (Worley 1996), jede Zelle eine Kappe über F1, die Fuge bei F2 = F1. Krümelgefüge 1–10 mm,
+    // Bröckel bis 5 cm (KA5, AG Boden 2005)
     const KRUME_SCHOLLE = (() => {
         const [dmin, dmax, D] = [0.01, 0.03, 8 / 3];
         return Object.freeze({ dmin, dmax, D, zelle: dmax * 0.6, p: 1, rest: (dmin / dmax) ** D, mineral: 0, sx: [0.5, 0.1], sy: [0.22, 0.1], c: [-0.3, 0.5] }); // prettier-ignore
     })();
-    const KRUME_BROECKEL = Object.freeze([0.0095, 0.0016, 0.5]); // [Zelle m, Hub m, T]
+    const KRUME_BROECKEL = Object.freeze([0.0095, 0.0016]); // [Zelle m, Hub m]
     // DIE BROCKEN (bild.jpg: 3–5 Korn, lose auf der Fläche, jeder mit eigener Schattenkante): dasselbe Gesetz eine Stufe gröber,
     // Deckung 9 %, die Mitte über dem Boden (c ≥ 0) — Kluten 2–100 mm über den Aggregaten (Römkens & Wang 1986)
     const KRUME_BROCKEN = (() => {
@@ -11015,13 +11015,13 @@
             const zf = (k) => o.zufall((sh ^ k) >>> 0, ci, ck, 0);
             const du = o.mul(o.sub(o.add(ci, zf(0x01)), u), m);
             const dw = o.mul(o.sub(o.add(ck, zf(0x02)), w), m);
-            // KANTIG (bild.jpg: Bruchstücke, keine Perlen): der Umriss ist ein gedrehtes, gestrecktes Achteck — die Norm
-            // max(|a|, |b|, 0,75 (|a| + |b|)) knickt an acht Graten, die Kuppe darüber trägt ihre Facetten
+            // RUND (baueKruemel: Ellipsoide; bild.jpg: Blumenkohl-Klumpen, gerundete Aggregate — Krümelgefüge, KA5 2005): der
+            // Umriss ist eine gedrehte, gestreckte Ellipse, die Kuppe darüber eine Kappe ohne Grat
             const wk = o.mul(1.5707963, zf(0x0a));
             const [ca, sa] = [o.sin(o.add(wk, 1.5707963)), o.sin(wk)];
-            const a = o.abs(o.add(o.mul(du, ca), o.mul(dw, sa)));
-            const b = o.abs(o.mul(o.sub(o.mul(dw, ca), o.mul(du, sa)), o.add(1.5, o.mul(-0.5, zf(0x0b))))); // gestaucht 1 … 1,5: nie über die Nachbarzelle
-            const r = o.max(o.max(a, b), o.mul(0.75, o.add(a, b)));
+            const a = o.add(o.mul(du, ca), o.mul(dw, sa));
+            const b = o.mul(o.sub(o.mul(dw, ca), o.mul(du, sa)), o.add(1.5, o.mul(-0.5, zf(0x0b)))); // gestaucht 1 … 1,5: nie über die Nachbarzelle
+            const r = o.sqrt(o.add(o.mul(a, a), o.mul(b, b)));
             const dd = o.fest(o.div(K.dmin, wurzel8(o.sub(1, o.mul(zf(0x03), 1 - K.rest)))));
             const sx = o.fest(o.mul(dd, o.add(K.sx[0], o.mul(K.sx[1], zf(0x04)))));
             const sy = o.fest(o.mul(dd, o.add(K.sy[0], o.mul(K.sy[1], zf(0x05)))));
@@ -11056,12 +11056,6 @@
             for (let i = 0, a = 0.5, f = 1; i < 3; i++, a *= 0.5, f *= 2.07) h = o.add(h, o.mul(a, o.rausch(o.add(o.mul(x, s * f), 7.1 * (i + k)), 0.3 + 3.3 * k, o.add(o.mul(z, s * f), 3.7 * (i + k))))); // prettier-ignore
             return h;
         };
-        // das Bruchstück (KRUME_SCHOLLE): Hub (0,45 … 1) · t (2 − t/T)/T bis t = F2 − F1 = T, die Kehle rundet über das Netz
-        const dach = ([f1, f2, rc], m, hub, T) => {
-            const t = o.fest(o.min(o.sub(f2, f1), T));
-            const kehle = o.glatt(0, Math.max(0.04, (2 * KRUME_GLATT) / m), t);
-            return o.mul(o.mul(hub, o.add(0.45, o.mul(0.55, rc))), o.mul(o.mul(t, o.sub(2, o.div(t, T))), o.div(kehle, T)));
-        };
         const A = krumeZelleO(o, x, z, g, sh);
         const [a1, a2] = A;
 
@@ -11069,14 +11063,17 @@
         const feinSicht = Math.min(1, Math.max(0, ((g * 0.34) / KRUME_GLATT - 1.5) / 2.5));
         const [fa, fb] = feinSicht > 0 ? krumeZelleO(o, x, z, g * 0.34, (sh ^ 0x23) >>> 0) : [0, 0];
         const fein = feinSicht > 0 ? o.mul(0.34 * 0.3 * g * feinSicht, kappe(fa, fb, 0.7, g * 0.34)) : 0;
-        const [bm, bh, bT] = KRUME_BROECKEL;
-        const scholle = o.max(o.max(krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE)[0], dach(krumeZelleO(o, x, z, bm, (sh ^ 0x38) >>> 0), bm, bh, bT)), krumeKruemelO(o, x, z, (sh ^ 0x71) >>> 0, KRUME_BROCKEN)[0]); // prettier-ignore
+        const [bm, bh] = KRUME_BROECKEL;
+        // der Bröckel ist eine Kappe je Zelle (bodenHoehe der Schollen: (1 − (F1/0,8)²)^0,7, die Fuge dazwischen) — kein Dach mit Graten
+        const [b1, b2, brc] = krumeZelleO(o, x, z, bm, (sh ^ 0x38) >>> 0);
+        const broeckel = o.mul(o.mul(bh, o.add(0.45, o.mul(0.55, brc))), kappe(b1, b2, 0.8, bm));
+        const scholle = o.max(o.max(krumeKruemelO(o, x, z, (sh ^ 0x37) >>> 0, KRUME_SCHOLLE)[0], broeckel), krumeKruemelO(o, x, z, (sh ^ 0x71) >>> 0, KRUME_BROCKEN)[0]); // prettier-ignore
         const [kh, kt] = krumeKruemelO(o, x, z, (sh ^ 0x5b) >>> 0);
         return [
             // das RELIEF: Mulden und Buckel über 10–20 cm (Grundwelle 14 cm), die Krume trägt RR 0,85 cm (σ der Höhe), Kluten 5–50 mm (Zobeck & Onstad 1987)
             o.mul(0.055, fbm(7, 0)),
             o.mul(0.0022, fbm(24, 1)),
-            o.sub(dach(A, g, KRUME_HUB, 0.5), o.mul(0.14 * g, riss(a1, a2, 0.05, g))),
+            o.sub(o.mul(o.mul(KRUME_HUB, o.add(0.45, o.mul(0.55, A[2]))), kappe(a1, a2, 0.66, g)), o.mul(0.14 * g, riss(a1, a2, 0.05, g))),
             scholle,
             fein,
             kh,

@@ -15,6 +15,11 @@ function studioWegZeile(o) {
     const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
     return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
 }
+// (platz7 A129) DAS MOTIV AM EIGENEN GERÄT: bis hier legte nur `studioFern` die Wahl des Halters neben das Bild (A133) — ein Halter am
+// Gerät des Rufers ließ die Mappe ohne Motiv, `lande` hielt an „kein Streifen mit Wahl“, obwohl die Fußzeile die Wahl trug
+function studioMotivAblegen(zug, text) {
+    if (zug && zug.bild && fs.existsSync(zug.bild)) fs.writeFileSync(zug.bild.replace(/\.jpg$/i, ".motiv.json"), JSON.stringify(require("./mappe.cjs").motivDesStreifens(text))); // prettier-ignore
+}
 // DIE ZEILEN EINES ZUGS (rein, `sieh` · `reihe` · `tausch`): Kopf · LAST · MASS · FEHLER · BILD
 function studioZugZeilen(o) {
     if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
@@ -781,6 +786,7 @@ async function studioBefehl(a) {
         const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
         console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
+        if (verb === "sieh") studioMotivAblegen(o.zug, studioZugZeilen(o.zug).join("\n"));
         if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen || (o.zug.welt && o.zug.welt.rot)) process.exitCode = 1;
         return;
     }
@@ -902,6 +908,7 @@ async function studioBefehl(a) {
     if (verb === "reihe" || verb === "tausch") {
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
         console.log(studioZugZeilen(o.zug).join("\n") + `\n  (${Date.now() - t0} ms) — ab jetzt: Edit → \`studio ${name} sieh\` → Bild lesen`);
+        if (verb === "reihe") studioMotivAblegen(o.zug, studioZugZeilen(o.zug).join("\n"));
         if (o.zug && o.zug.fehler.length) process.exitCode = 1;
         return;
     }
