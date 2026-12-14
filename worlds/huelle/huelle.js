@@ -4563,9 +4563,16 @@
                     const wp = L.positionWorld;
                     const pxM = wp.sub(L.cameraPosition).length().mul(2).div(L.cameraProjectionMatrix.element(1).y.mul(L.screenSize.y)); // prettier-ignore
                     // ein Fn-Rumpf ohne Layout (die Zellen falten in EINER Schleife, die Proben bleiben im Graph)
+                    // die Kosten hängen am Schirm und an der Nähe: die Gestalt rechnet nur, wo die Wahl REAL steht und ein Bildpunkt
+                    // eine Stufe sieht (`krumeNahPxM`), fern trägt die Farbe allein (wertgleich)
                     const kr = L.Fn(() => {
-                        const k = GK.krumeFlaeche(O, wp.x, wp.z, GK.schnittRausch(O, wp.x, L.float(0), wp.z), pxM);
-                        return L.vec2(k.faktor, k.hoehe);
+                        const R = GK.schnittRausch(O, wp.x, L.float(0), wp.z);
+                        const k = L.vec2(GK.krumeFlaeche(O, wp.x, wp.z, R, pxM, false).faktor, 0).toVar();
+                        L.If(pxM.lessThan(GK.krumeNahPxM).and(krumeAn.greaterThan(0.5)), () => {
+                            const n = GK.krumeFlaeche(O, wp.x, wp.z, R, pxM, true);
+                            k.assign(L.vec2(n.faktor, n.hoehe));
+                        });
+                        return k;
                     })().toVar();
                     stoff.colorNode = stoff.colorNode.mul(L.mix(L.float(1), kr.x, krumeAn));
                     const h = kr.y.mul(krumeAn);

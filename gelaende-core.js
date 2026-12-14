@@ -11061,13 +11061,18 @@
         if (!krumeHaelt({ faktor: 0.5 })) v.push("die halbe Albedo feuert nicht");
         return v;
     }
-    function krumeFlaecheO(o, x, z, R, pxM) {
+    // DIE NÄHE DER KRUME: ab dieser Weite eines Bildpunkts (m) trägt keine Stufe mehr (sicht = 0, wo m / pxM ≤ 1,5) — dort ist
+    // die Fläche ihre Farbe allein, die Gestalt (Zellen, Krümel, Wellen) rechnet nur, wo ein Bildpunkt sie sehen kann
+    const KRUME_NAH_PXM = Math.max(...KRUME_STUFE_M) / 1.5;
+    function krumeFlaecheO(o, x, z, R, pxM, nah = true) {
         const K = SCHNITT_KORN.krume;
         const H = KRUME_RELIEF.hoehlung;
         const M = krumeMittel();
         const sicht = (m) => o.fest(o.glatt(1.5, 4, o.div(m, pxM)));
         const s0 = o.mul(sicht(K.m[0]), R[0]);
         const s1 = o.mul(sicht(K.m[1]), R[1]);
+        // fern (jede Stufe 0): die Höhe 0, der rohe Faktor die Höhlung im Mittel H[0], der Nenner RAU · H[0] — wertgleich zur Nähe dort
+        if (!nah) return { faktor: o.mul(o.add(1, o.add(o.mul(K.kontrast[0], s0), o.mul(K.kontrast[1], s1))), 1 / KRUME_RAU), hoehe: 0 }; // prettier-ignore
         const v = KRUME_STUFE_M.map(sicht);
         const G = krumeGestaltO(o, x, z);
         const d = (k) => o.mul(v[k], o.sub(G[k], M.mu[k]));
@@ -15671,6 +15676,7 @@
         SCHNITT_KORN: SCHNITT_KORN, // relief7: das Korn des Schnitts (Skelett, Krume, Gefüge, Wurzeln) als Körper im Raum
         schnittKorn: schnittKornO,
         schnittRausch: schnittRauschO,
+        krumeNahPxM: KRUME_NAH_PXM,
         krumeFlaeche: krumeFlaecheO, // A129: die Krume auf der Fläche des Ah (Albedo und Relief, dieselben Proben wie der Schnitt)
         ZAHL: ZAHL, // das Rechenwerk der Zahlen (der Vertex, die Probe): `schnittKorn(G.ZAHL, …)`
         schnittTonMittel: schnittTonMittel,
