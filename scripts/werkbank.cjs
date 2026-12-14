@@ -426,7 +426,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "wort" || cmd === "fund") return wortGriff(cmd, a, autor);
     // DIE MAPPE (scripts/lib/mappe.cjs): `mappe [<macher>]` — EINE Seite aus dem Stand der Tür (HTML + PNG im Blatt-Ort), je IPERKA-Buchstabe
     // das Blatt als Tabelle, die Bilder, „Soll aus dem Brief ↔ Ist“ (was fehlt, steht ROT, nie eine Weigerung)
-    if (cmd === "mappe" && SELBST) return selbsttestEnde(require("./lib/mappe.cjs").mappeSelbsttest(), "die Mappe zeichnet Σ G × E mit dem Sieger, das Soll-Ist rot je Zahl, ein fehlendes Blatt und jede fehlende Forderung des Briefs ROT, die Bilder neueste zuerst ohne die Mappe selbst, keine Zeile des Machers roh"); // prettier-ignore
+    if (cmd === "mappe" && SELBST) return selbsttestEnde(require("./lib/mappe.cjs").mappeSelbsttest(), "die Mappe zeichnet Σ G × E mit dem Sieger, das Soll-Ist rot je Zahl, ein fehlendes Blatt grau (freiwillig, platz5 A134), jede fehlende Forderung des Briefs ROT, die Bilder neueste zuerst ohne die Mappe selbst, keine Zeile des Machers roh"); // prettier-ignore
     // (platz1 A45b) `mappe --gegenstand <foto>,<vorher>,<nachher> [--soll "Blindpaar <Gegenstand> gegen Foto"]` — die K-Zeile
     // „<Gegenstand> im Welt-Paar am Ort“ eines Paars VOR dem Landen (dieselbe Funktion wie das Urteil, `weltPaarGegenstand`), mit der Kachel-Karte
     if (cmd === "mappe" && hat("gegenstand")) return console.log(require("./lib/mappe.cjs").weltPaarText(String(opt("--gegenstand", "")).split(","), String(opt("--soll", "") || "Blindpaar Gegenstand gegen Foto"))); // prettier-ignore
@@ -959,7 +959,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!sp.fehler) console.log(`SPIEGEL · die Tür :${tuer} schweigt (${grund}) — das Blatt steht im Spiegel deines Baums (${sp.spiegel.datei}); \`lande\` liest es, ein Tausch dort bleibt verweigert`); // prettier-ignore
             return sp;
         });
-        // (werk 7) ein Sprung über ein Blatt ist die Weigerung der Tür beim Namen (`sprungFehlt`) mit den Zeilen, die nachreichen — die
+        // (werk 7) ein Sprung über ein Blatt ist die Weigerung der Tür beim Namen (bis platz5 A134 `sprungFehlt`; seither ist kein Blatt Pflicht) mit den Zeilen, die nachreichen — die
         // Antwort des Machers, nie ein Hinweis neben einem gesetzten Buchstaben (der frühere „METHODE: … ohne …“ fiel)
         if (o.fehler && blatt && String(a[0]).toUpperCase() === "A" && /zeigt das Bild/.test(o.fehler)) throw new Absage(`schritt A: die Karte steht im Abnahme-Buch (\`lande\` liest sie), die Tür :${tuer} fährt Code vor werk19 und trägt sie erst nach ihrem Neustart in die Kachel — ${o.fehler}`); // prettier-ignore
         if (o.fehler) throw new Absage(o.fehler);

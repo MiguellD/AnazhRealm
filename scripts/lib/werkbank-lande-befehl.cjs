@@ -39,7 +39,7 @@ async function landeBefehl() {
     {
         const tuer = Number(klonWert("werkbank.welt")) || PORT;
         // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
-        // (werk 7) DIE LANDUNG BEGINNT NUR MIT ALLEN BLÄTTERN VOR „A“ (scripts/lib/schritt.cjs `sprungFehlt`): fehlt eines, weigert sich die
+        // (werk 7) DIE LANDUNG BEGINNT NUR MIT ALLEN BLÄTTERN VOR „A“ (bis platz5 A134 `sprungFehlt`, gefallen: kein Blatt ist Pflicht): fehlt eines, weigert sich die
         // Tür beim Namen, und `lande` endet ROT, bevor es etwas berührt — der Hinweis „METHODE: … ohne …“, der nie sperrte, fiel
         // DER ROT-KOPF IST LANDBAR (tuer4; Koordinator 8.12.: ferne1 heilte die stehende Leinwand an 4496, 1ed903c4, K 4 von 4 im Soll —
         // `schritt A` und `lande` verlangten die Blätter seines Studio-Briefs, die Heilung lebte nur als fremder Tausch, und die Treppe 0

@@ -317,6 +317,8 @@ function refZahlZeile(s, ref, mutante = null, R = require("./referenz.cjs")) {
 // „expected … found …“ in EINER Meldung; Nielsen 1994 Heuristik 9) — platz6 hielt viermal an „fehlt: Soll aus der Referenz“, das Ist (die REF,
 // ihre Zahlen) rechnete `refZahlZeile` schon und keiner druckte es. Die Mappe, `lande` und das Tor lesen EINE Form: `fehlt: <soll> — IST <ist>`
 const LUECKE_IST = " — IST ";
+// (platz5 A134) ein Blatt, das nicht liegt: kein Rot, kein Halt — es ist freiwillig (das Urteil liest Bild-Paar und Betreff)
+const FREIWILLIG = "nicht gelegt (freiwillig)";
 const lueckeMitIst = (z) => `fehlt: ${z.soll}${z.ist && z.ist !== "fehlt" ? `${LUECKE_IST}${String(z.ist).replace(/\s+/g, " ").slice(0, 200)}` : ""}`; // prettier-ignore
 // (rein) DIE ZEILE PAAR: vorher (A.bilder[1]) ↔ nachher (A.bilder[2]) mit ihren Abnahmen; zwei Bilder einer Studio-Reihe stehen in
 // derselben Sicht (die Reihe hält sie) — ohne A kommt die Zeile mit A
@@ -848,9 +850,10 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // (sie zählte jedes Bild: der Wolf-Streifen an A129 stand grün neben dem Frischling, 1 → 0)
         ...(art === "studio" || art === "leer" || o.werk ? [motivZeile(o.werk || null, o.motiv || null, studio)] : []),
         st ? ["Ort und Zahl (Stempel E)", ort, !!st.ort && !!(st.zahl || []).filter(Boolean).length] : ["Ort und Zahl (Zeile 5 des Briefs)", ort, art === "ohne" ? "ohne" : !!s.ort], // prettier-ignore
-        st && !B.I ? ["I Pflichtenheft mit Quelle (Jahr, Zahl)", `im Stempel E · Q ${stQ}`, "ohne"] : ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I && `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}`, !!B.I], // prettier-ignore
-        st && !B.P ? ["P Morphkasten mit Pfad", "im Lauf mit Stempel E keine Station", "ohne"] : ["P Morphkasten mit Pfad", B.P && B.P.summe, !!B.P],
-        [st ? "E Stempel (Ort · Zahl · Bild · Glied · Q · Griff)" : "E Nutzwert Σ G × E", B.E && B.E.summe, !!B.E],
+        // (platz5 A134) KEIN BLATT IST PFLICHT: ein fehlendes I · P · E steht „ohne“ (grau, kein Rot, kein Halt) — ein gelegtes wird gezeigt
+        st && !B.I ? ["I Pflichtenheft mit Quelle (Jahr, Zahl)", `im Stempel E · Q ${stQ}`, "ohne"] : ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I ? `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}` : FREIWILLIG, B.I ? true : "ohne"], // prettier-ignore
+        ["P Morphkasten mit Pfad", B.P ? B.P.summe : FREIWILLIG, B.P ? true : "ohne"],
+        [st ? "E Stempel (Ort · Zahl · Bild · Glied · Q · Griff)" : "E Nutzwert Σ G × E", B.E ? B.E.summe : FREIWILLIG, B.E ? true : "ohne"], // prettier-ignore
         vorherZeile(art, anWelt, bilder, o),
         // grün nur bei n von n: eine Größe ohne Urteil (keine Zahl) steht so wenig im Soll wie eine rote (Beck 2002: ein Test, der ohne
         // Erfüllung grün steht, ist schlimmer als keiner)
@@ -1056,7 +1059,7 @@ function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bi
     const name = { I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" };
     const blatt = (b) => {
         const x = B[b];
-        if (!x) return `<section><h2>${b} · ${name[b]}</h2><p class="rot">fehlt</p></section>`;
+        if (!x) return `<section><h2>${b} · ${name[b]}</h2><p class="ohne">${FREIWILLIG}</p></section>`; // (platz5 A134) kein Blatt ist Pflicht
         const unter = b === "I" && x.quelle ? `<p>Quelle: ${esc(x.quelle.join(" | "))}${x.referenz ? ` · Referenz ${esc(x.referenz)}` : ""}</p>` : "";
         const runden = b === "K" ? (s && s.kRunden) || [] : [];
         const sum = b === "K" && runden.length ? `Runde ${runden.length} · ${x.summe || ""}` : x.summe || "";
@@ -1673,7 +1676,7 @@ function mappeSelbsttest() {
     const soll = mappeSoll(s, bilder);
     const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
     // (A117) der Brief dieses Falls trägt keine Zeile 2 — der Werktisch steht OHNE, das fehlende P hält allein am Tor P
-    if (rot.join() !== "Ort,P,K,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,A — fehlend und das rote Soll-Ist, das Studio-Bild steht, der Gegenstand „Bild über den Raum“ nennt keine Achse, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore
+    if (rot.join() !== "Ort,K,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,K,A — kein Blatt ist Pflicht (platz5 A134), fehlend und das rote Soll-Ist, das Studio-Bild steht, der Gegenstand „Bild über den Raum“ nennt keine Achse, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore
     // (mappe2) DIE ZEILE IST EINE FUNKTION VON BRIEF UND KOPF — die vier Fälle des 8.12.:
     // tuer1 (ohne Studio, kein Tausch-Ort im Kasten, K 5 von 6 mit einer Größe ohne Zahl, Rumpf mit allen vier): Studio und Fahrt fallen,
     // der Werktisch steht, K steht ROT (nicht n von n), die Karte des Kopfs steht aus dem Rumpf
@@ -1694,7 +1697,7 @@ function mappeSelbsttest() {
     // probe1 (kein Brief an dieser Tür): Ort und Werktisch stehen OHNE mit „ohne Brief“, nie „fehlt“; Studio und Fahrt fallen
     const zP = mappeSoll({ blaetter: { I, E, K: K2von2() } }, []);
     const pRot = zP.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 7 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 7: Ort, Werktisch, Vorher, Lehre, Glied, Soll aus der Referenz, Paar ohne A)`); // prettier-ignore
+    if (pRot.join() !== "A" || zP.filter((z) => z.ohne).length !== 8 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT A, ohne 8: Ort, Werktisch, P freiwillig, Vorher, Lehre, Glied, Soll aus der Referenz, Paar ohne A)`); // prettier-ignore
     // (platz1, A99b) DER LAUF MIT STEMPEL E, ohne I und P, mit K im Soll: Tor A steht (keine Lücke bis K), `lande` geht; Mutante „Stempel
     // blind“ und der Lauf ohne Stempel verweigern an Ort und Zahl (platz5 C479: 6 Lücken vor A bei K 4 von 4)
     {
@@ -1715,7 +1718,7 @@ function mappeSelbsttest() {
         if (!blind || !blind.tor.some((x) => /Ort und Zahl/.test(x)) || !ohne.tor.some((x) => /Ort und Zahl/.test(x))) f.push(`Mutante „Stempel blind“ / Lauf ohne Stempel: Tor A ${blind && blind.tor.length} · ${ohne.tor.length} Lücken (Soll: verweigert an Ort und Zahl)`); // prettier-ignore
     }
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
-    if (!/Soll aus dem Brief ↔ Ist <small>5 von 7 · 2 ROT · 7 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
+    if (!/Soll aus dem Brief ↔ Ist <small>5 von 6 · 1 ROT · 8 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }
@@ -1877,7 +1880,7 @@ function mappeSelbsttest() {
     // (A14) die Mappe trägt die Basis ganz: je Kriterium Anteil, Kurve, X und E je Entwurf (die Kachel nur die Zeile „Basis 60 %“)
     if (!/<td>T3<\/td><td>8<\/td><td>ab 0\/1<\/td><td>0<\/td><td>10<\/td><td>0.5<\/td><td>5<\/td>/.test(h)) f.push("die Mappe trägt die Basis nicht ganz (T3: Anteil 8, Kurve ab 0/1, X 0 → E 10, X 0.5 → E 5)"); // prettier-ignore
     if (/<script>/.test(h)) f.push("die Seite trägt eine Zeile des Machers roh (Winkel)");
-    if (!/P · Morphkasten<\/h2><p class="rot">fehlt/.test(h)) f.push("ein fehlendes Blatt steht nicht ROT");
+    if (!/P · Morphkasten<\/h2><p class="ohne">nicht gelegt \(freiwillig\)/.test(h)) f.push("ein fehlendes Blatt steht nicht grau „freiwillig“ (platz5 A134: kein Blatt ist Pflicht)");
     // die Runden als Spalten: K1 rot, K2 im Soll; der Werktisch „worlds/x“ ↔ gewählt „Welt 4496“ steht rot, „Studio x“ grün
     const K2 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 0").roh).blatt;
     const K1 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 2").roh).blatt;

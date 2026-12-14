@@ -3861,7 +3861,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const artAkt = /^probe\b/.test(akt.was) && b && typeof b.studio === "string" ? "studio" : /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
                 akt.artAkt = artAkt;
                 // das Ende eines Wartens in der Reihe ist ein Lebenszeichen der Kachel (werk 14): die Zeit hinter der Tür zählt nie als Stillstand
-                // (werk 7) ein verweigerter abgeleiteter Sprung (Tausch → R, Bild → K ohne Blatt, `sprungFehlt`) steht vorn in der Antwort dieses Akts
+                // (werk 7) ein verweigerter abgeleiteter Sprung (Tausch → R, Bild → K; seit platz5 A134 weigert sich keiner am Blatt) stünde vorn in der Antwort dieses Akts
                 for (const art of [wartete > 500 && tuer.schritte.has(akt.autor) ? "gewartet" : null, artAkt].filter(Boolean)) {
                     const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern, akt.autor, werkJson(WERK_BRIEFE) || {});
                     tuer.schritte.set(akt.autor, r.e);

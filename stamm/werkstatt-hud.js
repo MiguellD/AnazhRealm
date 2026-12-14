@@ -946,7 +946,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel .tafel th{color:#998;font-weight:400}.werkstatt-kachel .tafel td.mark{background:#e8c890;color:#111;font-weight:700}
 .werkstatt-kachel .tafel th:first-child{width:36%}.werkstatt-kachel .tafel table.pflichtenheft th:first-child{width:7%}.werkstatt-kachel .tafel table.pflichtenheft th:nth-child(2){width:58%}
 .werkstatt-kachel .tafel td.ja{color:#8f8;font-weight:700}.werkstatt-kachel .tafel td.nein{color:#f77;font-weight:700}
-.werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}.werkstatt-kachel .marken .fehlt{color:#f66;text-decoration:line-through}
+.werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}
 .werkstatt-kachel .tafel .ort{color:#9cd;font-size:9.5px;line-height:11px;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1px}
 .werkstatt-kachel .marken .jetzt{color:#111;background:#e8c890;border-radius:2px}.werkstatt-kachel .marken .jetzt.lang{background:#fb3}
 .werkstatt-kachel .tafel .leib{display:flex;gap:4px;align-items:flex-start}.werkstatt-kachel .tafel .leib>img.vorschau{display:block;flex:0 0 34%;width:34%;height:auto;max-height:86px;object-fit:cover;border-radius:3px}.werkstatt-kachel .tafel .leib>:not(img){flex:1 1 auto;min-width:0}
@@ -1487,14 +1487,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     }
 
     // die sechs Marken IPERKA: der Verlauf der Aufgabe hell, der Buchstabe, in dem er steht, hinterlegt (ALT gelb), der Rest leise
-    // (werk 15) ein fälliges Blatt ohne Blatt (`S.fehlt`, scripts/lib/schritt.cjs `blattFehlt`) ist nie „war“: die Marke steht rot
-    // durchgestrichen — ein abgeleiteter Buchstabe (Tausch R, Bild K) zählt den Schritt nicht als gegangen
+    // (platz5 A134) kein Blatt ist Pflicht: die rote Marke des fälligen Blatts (werk 15, `S.fehlt`) fiel mit ihrer Quelle in der Tür
     _werkstattMarken(S) {
         const m = Object.assign(document.createElement("span"), { className: "marken" });
         const jetzt = String(S.buchstabe || "").charAt(0);
-        const fehlt = String(S.fehlt || "");
         for (const b of "IPERKA") {
-            const k = b === jetzt ? `jetzt${S.lang ? " lang" : ""}` : fehlt.includes(b) ? "fehlt" : String(S.verlauf || "").includes(b) ? "war" : ""; // prettier-ignore
+            const k = b === jetzt ? `jetzt${S.lang ? " lang" : ""}` : String(S.verlauf || "").includes(b) ? "war" : ""; // prettier-ignore
             m.append(Object.assign(document.createElement("span"), { className: k, textContent: b }));
         }
         return m;
@@ -1684,10 +1682,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         return n[art] || art;
     }
 
-    // „P ohne Morphkasten · E ohne Nutzwert“ (werk 15, `S.fehlt`) — (kachel1) dazu „R ohne Bild“ (in R kein Bild dieser Aufgabe) und
-    // „A ohne Karte“ (in A keine Karte): jede Stufe nennt ihr fehlendes Bild beim Namen, nicht nur die vier Blätter der Tür
+    // (kachel1) „R ohne Bild“ (in R kein Bild dieser Aufgabe) — (platz5 A134) die Blatt-Pflichten „I ohne Pflichtenheft · P ohne
+    // Morphkasten · E ohne Nutzwert · K ohne Soll-Ist · A ohne Karte“ fielen: geschuldet ist allein das Bild
     _werkstattFehlt(fehlt) {
-        const art = { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", R: "bild", K: "sollist", A: "karte" };
+        const art = { R: "bild" };
         return [...String(fehlt || "")].map((b) => this._t("ui.werkstatt-blatt-fehlt", { b, was: this._werkstattBlattName(art[b]) })).join(" · "); // prettier-ignore
     }
 
@@ -1933,11 +1931,11 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const zeit = S ? this._t("ui.werkstatt-kachel-zeit", { schritt: minute(seit(S.schrittUm, S.seitSchritt)), gesamt: minute(seit(S.aufgabeUm, S.seitAufgabe)) }) : ""; // prettier-ignore
                 const wartet =
                     KS && KS.stufe === "wartet" ? this._t("ui.werkstatt-kachel-wartet", { was: KS.wartet || "?" }) : "";
-                // DAS FEHLENDE BLATT BEIM NAMEN (werk 15): „P ohne Morphkasten“ rot vor der Zeile, ein Brief ohne fünf Zeilen „ohne Ort“
-                // (kachel1) dazu das fehlende Bild der Stufe eines Machers (Name mit Ziffer, dieselbe Regel wie die Tür): R ohne Bild dieser Aufgabe, A ohne Karte
+                // DAS FEHLENDE BILD BEIM NAMEN (kachel1): ein Macher (Name mit Ziffer, dieselbe Regel wie die Tür) in R ohne Bild dieser
+                // Aufgabe steht rot, ein Brief ohne fünf Zeilen „ohne Ort“ — (platz5 A134) kein Blatt ist Pflicht, die Blatt-Marken fielen
                 // (platz6 A124) nur wo ein Bild geschuldet ist: eine Zeile ohne Welt und ohne Studio (scripts/lib/schritt.cjs
                 // `bildGeschuldet`, die Tür nennt `bildSchuld: false`) zeigt in R ihr Blatt ohne Rot
-                const fehltB = S && /\d$/.test(A.name) ? `${S.fehlt || ""}${S.buchstabe === "R" && S.bildSchuld !== false && !bildFrisch ? "R" : ""}${S.buchstabe === "A" && !(S.blaetter && S.blaetter.A) ? "A" : ""}` : ""; // prettier-ignore
+                const fehltB = S && /\d$/.test(A.name) && S.buchstabe === "R" && S.bildSchuld !== false && !bildFrisch ? "R" : ""; // prettier-ignore
                 const fehlt = fehltB ? this._werkstattFehlt(fehltB) : "";
                 const ohneOrt = S && S.ort === "" ? this._t("ui.werkstatt-ort-fehlt") : "";
                 // DIE MAPPE JE MACHER (netz1 8.12., scripts/lib/mappe.cjs): ab der Zwischenpräsentation (R · K · A im Verlauf) liegt seine Abgabe als
@@ -1946,7 +1944,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // DIE TÜR DES MACHERS (tuer1, scripts/lib/schritt.cjs `schrittBild` heim): „OMEN :4851“ — seine Heim-Tür aus dem Brief —
                 // oder „← Radeon“ an der Tür, die ein Rufer eines anderen Geräts über den Raum erreicht; ein Datum, kein Satz der Tafel
                 const heim = S && typeof S.heim === "string" ? S.heim.replace(/^Raum ← /, "← ") : "";
-                const zz = JSON.stringify([A.konflikt, A.name, heim, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt || S ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang, S.zeile, S.fehlt] : 0, zeit, wartet, fehlt, ohneOrt, mappe]); // prettier-ignore
+                const zz = JSON.stringify([A.konflikt, A.name, heim, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt || S ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang, S.zeile] : 0, zeit, wartet, fehlt, ohneOrt, mappe]); // prettier-ignore
                 if (K.zz !== zz) {
                     K.zz = zz;
                     K.zeile.replaceChildren(...(S ? [this._werkstattMarken(S)] : []), span(A.konflikt ? "rot" : "", A.name), ...(heim ? [span("", ` · ${heim}`)] : []), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt || S ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : []), ...(zeit ? [span("zeit", ` · ${zeit}`)] : []), ...(wartet ? [span("wartet", ` · ${wartet}`)] : []), ...(fehlt ? [span("rot", ` · ${fehlt}`)] : []), ...(ohneOrt ? [span("rot", ` · ${ohneOrt}`)] : []), ...(mappe ? [span("", ` · ${mappe}`)] : []), ...(S && S.zeile ? [span("leise", ` · ${S.zeile}`)] : [])); // prettier-ignore
