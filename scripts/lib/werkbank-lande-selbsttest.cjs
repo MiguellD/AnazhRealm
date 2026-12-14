@@ -146,6 +146,15 @@ function landeSelbsttest() {
             const sf = (u) => landeAbnahme([{ d: "speicher-faden.js", blob: b1, art: "kalt", grund: "Seite", ...(u ? { uebergang: u } : {}) }], buch, J); // prettier-ignore
             if (sf("speicher-faden.js lädt nur mit der Seite").length || !/der kalte Weg/.test(sf(null).join())) f.push(`die Datei, die nur mit der Seite lädt: mit Befund ${sf("x").join()} / ohne ${sf(null).join()}`); // prettier-ignore
             if (!KH.kernUebergang(Z, L(linieT), L(kaltT), "ohne-befund")) f.push("Mutante „ohne-befund“ hält den weiter kalten Kopf auch — der Fall misst nichts");
+            // (platz5 A134) ein Kern, der am Ort NEU ankommt: die Probe bucht den Befund, die Wand nimmt das Studio-Bild dieses Blobs
+            const an = { um: J - 60000, autor: "platz4", art: "ankunft", ankunft: { "phyto-core.js": b1 }, grund: "phyto kommt am Ort neu an" };
+            const sb = (lebt, blob = b1) => ({ um: J - 30000, autor: "platz4", art: "studio", studioCode: { "phyto-core.js": blob }, lebt });
+            const ak = (zz, m = null) => landeAbnahme([{ d: "phyto-core.js", blob: b1, art: "heiss", linie: b2 }], zz, J, m);
+            if (!/kommt am Ort neu an .*studio <name> sieh/.test(ak([an]).join())) f.push(`die Ankunft ohne Studio-Bild hält nicht beim Griff: ${ak([an]).join()}`); // prettier-ignore
+            if (ak([an, sb(true)]).length) f.push(`die Ankunft mit lebendem Studio-Bild fällt an der Wand: ${ak([an, sb(true)]).join()}`);
+            if (!/lebte das Bild NICHT/.test(ak([an, sb(false)]).join())) f.push("die Ankunft mit totem Studio-Bild geht durch");
+            if (!/kommt am Ort neu an/.test(ak([an, sb(true, b2)]).join())) f.push("das Studio-Bild eines fremden Blobs belegt die Ankunft");
+            if (!/nie getauscht/.test(ak([an, sb(true)], "ohne-ankunft").join())) f.push("Mutante „ohne-ankunft“ hält den Kopf nicht — der Fall misst nichts"); // prettier-ignore
         }
         // HEISS GEGEN DIE LINIE (tuer3, Täter 658ae726 von licht1, 8.12.): welt-licht.js tauschte an der Radeon heiß gegen seinen vorigen
         // Tausch (von ≠ Linie), das Bild stand — die Wand nahm ihn, die OMEN lud gegen die Linie kalt und lag tot. Die Blobs sind die echten

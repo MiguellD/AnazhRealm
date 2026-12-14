@@ -2036,6 +2036,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(o.von ? { von: o.von } : {}), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
             console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
         }
+        // EIN NEUES GESETZ HAT KEIN VORHER (platz5 A134, Koordinator 14.12.: „der Beleg ist das Studio-Bild und der Selbsttest des
+        // Namensraums, nie eine Probe gegen nichts“): kommt ein Kern am Ort neu an, bucht die Probe den Befund mit den Blobs — die Wand
+        // (`landeAbnahme`) verlangt für sie das Studio-Bild statt des Welt-Paars
+        if (o.ankunft && !o.rueckRot) {
+            const traegt = Object.fromEntries(Object.entries(texte).filter(([d]) => o.ankunft.dateien.includes(d)).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))])); // prettier-ignore
+            abnahmeBuchen({ art: "ankunft", tuer: PORT, welt: o.kopf, ankunft: traegt, grund: o.ankunft.grund });
+            console.log(`  ANKUNFT: ${o.ankunft.grund} — kein Vorher in derselben Welt, die Probe tauscht nichts; gebucht: ${Object.keys(traegt).join(", ")} — \`lande\` nimmt als Beleg das Studio-Bild dieses Blobs (\`studio <name> sieh\`)`); // prettier-ignore
+            return;
+        }
         if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
             if (o.fehler) console.log("  ROT: " + o.fehler);
             if (o.innen && o.innen.fehler) console.log("  ROT im Akt: " + o.innen.fehler);

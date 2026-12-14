@@ -5296,6 +5296,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             await getragenLegen(x, texte);
                             const u = await wache.rennen(lauf.wache, page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x)));
                             schritt(`urteil ${x.kern}`);
+                            // (platz5 A134) ein Gesetz, das am Ort NEU ankommt, hat kein Vorher in derselben Welt: die Antwort trägt den
+                            // Befund (`ankunft`), der Rufer bucht ihn, und die Wand nimmt als Beleg das Studio-Bild dieses Blobs
+                            if (u.ankunft) aus.ankunft = { kern: x.kern, dateien: Object.keys(hinText(x)), grund: `${x.kern} kommt am Ort neu an (verlangt von ${u.welt.slice(0, 4).join(", ")})` }; // prettier-ignore
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
                         await ruht();

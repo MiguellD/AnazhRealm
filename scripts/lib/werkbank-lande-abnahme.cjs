@@ -509,8 +509,16 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             else if (mutante !== "ohne-bild" && !buch.some((z) => z.bild && z.um >= ab && z.traegt && z.traegt[x.d] === x.blob)) aus.push(`kein Bild nach dem kalten Tausch von ${x.d} (${k(x.blob)}) — \`bild\` aus diesem Baum`); // prettier-ignore
             continue;
         }
+        // EIN NEUES GESETZ HAT KEIN VORHER (platz5 A134): fand die Probe den Kern am Ort neu ankommend (`art: "ankunft"`, dieser Blob),
+        // belegt ihn das Studio-Bild desselben Blobs, das lebte — nie eine Probe gegen nichts
+        if (mutante !== "ohne-ankunft" && buch.some((z) => z.art === "ankunft" && z.ankunft && z.ankunft[x.d] === x.blob)) {
+            const st = buch.filter((z) => z.art === "studio" && z.studioCode && z.studioCode[x.d] === x.blob);
+            if (!st.length) aus.push(`${x.d} (${k(x.blob)}) kommt am Ort neu an (Befund der Probe) — der Beleg ist das Studio-Bild dieses Blobs: \`studio <name> sieh\``); // prettier-ignore
+            else if (st[st.length - 1].lebt === false) aus.push(`${x.d} (${k(x.blob)}) kommt am Ort neu an — nach dem letzten Studio-Zug dieses Blobs lebte das Bild NICHT — heilen, dann neu speichern`); // prettier-ignore
+            continue;
+        }
         const feld = x.art === "heiss" ? "traegt" : "code";
-        const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch von der Linie und Bild in einem Akt, gleich an welcher Tür und aus welchem Baum; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
+        const griff =x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch von der Linie und Bild in einem Akt, gleich an welcher Tür und aus welchem Baum; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
         // DAS BILD GILT FÜR DIE ÄNDERUNG, NIE FÜR DIE UMGESETZTE DATEI (werk 4; Koordinator 7.12.: vier Runden blick → lande, 7c06b52c ·
         // 78e33005 · 567968b2 · a7a10e3c — jede Landung eines anderen in derselben Datei gab dem rebasten Kopf einen neuen Blob): ein Kopf
