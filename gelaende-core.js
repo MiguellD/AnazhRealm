@@ -473,6 +473,8 @@
         { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
         // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
         { id: "lager", min: 0, max: 7, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
+        // das Gestein der Wand (C14): 0 der Fels der Heimat · 1..7 die Zeile der Tafel FELSWAND.GESTEIN (`ortGestein`, `felsGeoGestein`)
+        { id: "gestein", min: 0, max: 7, def: 0, law: "Gestein der Wand aus der Geschichte der Kruste (gelaende-core ortGestein)" },
     ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
@@ -6595,8 +6597,18 @@
     // Gürteln fallen meist 20–60°, die Tafel-Deckschichten der Kratone < 5° (Ramsay & Huber 1987; Twiss & Moores 2007). Die Heimat
     // (faltung 0, ohne Streichen) trägt `FELS_GEO_HEIMAT`: dieselbe Fläche wie vorher, bis aufs Bit. Wer keine Lage hat (die
     // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
-    // Die Wellenlänge folgt der dominanten Bank (C14): Currie, Patnode & Trump 1962 (GSA Bull. 73:655), λ ≈ 27 × Mächtigkeit.
-    const FALTUNG = Object.freeze({ grad: 60, lambdaJeDicke: 27, lambda: 27 * FELS.bank * FELS.paketDicke[1], band: [19, 35] });
+    // DAS MASS DER FOLGE (C14): die gefaltete Lage ist die Turbidit-Folge, nicht die Tafel der Heimat — sie ist dünn- bis
+    // mittelbankig (BGS Lexicon, Crackington Fm.; Tucker 1982: mittelbankig 10–30 cm). Ihre Bank ist die der Heimat × `FELS_FOLGE_FALTE`
+    // (0,08–0,5 m, log-Mittel 0,2 m); die Heimat (amp 0) trägt × 1, bis aufs Bit. Ein Wert der Geologie über G.amp, kein Uniform.
+    const FELS_FOLGE_FALTE = 0.25;
+    // Der Faktor ist ein Wert der Geologie (`G.bf`: Heimat 1, Falte FELS_FOLGE_FALTE, das Gestein aus seiner Tafel), im Shader ein Uniform.
+    const felsFolgeO = (o, G) => G.bf;
+    // der Sandanteil der gefalteten Turbidit-Folge (BGS Lexicon, Crackington Fm.: Sandstein 20–75 %; Bouma 1962) — `felsSandO`
+    const FELS_SAND_FALTE = 0.5;
+    // Die Wellenlänge folgt der dominanten (massigsten) Bank DER FOLGE (C14): Currie, Patnode & Trump 1962 (GSA Bull. 73:655),
+    // λ ≈ 27 × Mächtigkeit → 27 × 0,5 m = 13,4 m (Millook Haven: Periode ≈ 13 m; vorher an der Heimat-Bank 2 m: 53,5 m, zwei Schenkel).
+    const FALTUNG_T = FELS.bank * FELS.paketDicke[1] * FELS_FOLGE_FALTE;
+    const FALTUNG = Object.freeze({ grad: 60, lambdaJeDicke: 27, lambda: 27 * FALTUNG_T, band: [19, 35] });
     // DER KNICK (C14): eine Falte geschichteter Wechsellagerung ist ein Chevron — gerade Schenkel, enges Scharnier, kein Sinus
     // (Ramsay 1974, GSA Bull. 85:1741: Scharnier-Radius ~ eine Bank-Dicke, Zwischenwinkel → 60°). Der Zug läuft in Zyklen u (k·h1/2π),
     // phasengleich zu sin(2πu), Spitze ±1; r = Scharnier-Radius je Wellenlänge (eine Bank t bei λ = 27 t → r = 2/27, C1-glatt).
@@ -6614,14 +6626,25 @@
     }
     // DER NERV DER FALTE (C14): hält die gesetzte Geologie G das Gesetz? λ/t im Band der Quelle (27 ± 8) und kein Schenkel
     // steiler als `FALTUNG.grad` (a·k·KNICK_STEIL/2π ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
+    // Das Gestein (G.gestein, C14) trägt Bank und harten Anteil seiner Zeile der Tafel und sein eigenes λ/t (Biot 1961), das Band
+    // skaliert mit ihm (27 ± 8 bei μ 475).
     function faltungHaelt(G) {
         if (!G) return null;
+        if (G.gestein) {
+            const r = FELSWAND.GESTEIN[G.gestein - 1];
+            if (!r) return `Gestein ${G.gestein} ist keine Zeile der Tafel (FELSWAND.GESTEIN)`;
+            const median = G.bf * FELS_BANK_MEDIAN;
+            if (G.sand !== r.hartAnteil || !(Math.abs(median - r.bankMedian) <= 1e-9))
+                return `Gestein ${r.name}: Bank ${median.toFixed(2)} m, hart ${G.sand} statt der Tafel ${r.bankMedian} m, ${r.hartAnteil}`;
+        }
         if (!(G.k > 0)) return null; // die Heimat ohne Falte (den Lager-Fels fragt der Stamm selbst, `lagerFelsHaelt`)
-        const t = FELS.bank * FELS.paketDicke[1],
+        const t = G.t || FALTUNG_T,
+            lj = G.lj || FALTUNG.lambdaJeDicke,
+            band = FALTUNG.band.map((b) => (b * lj) / FALTUNG.lambdaJeDicke),
             lt = TAU / G.k / t,
             steil = (Math.atan(Math.abs((G.amp * G.k * KNICK_STEIL) / TAU)) * 180) / Math.PI;
-        if (!(lt >= FALTUNG.band[0] && lt <= FALTUNG.band[1]))
-            return `λ/t ${lt.toFixed(1)} außerhalb ${FALTUNG.band[0]}–${FALTUNG.band[1]} (Currie 1962: 27)`;
+        if (!(lt >= band[0] && lt <= band[1]))
+            return `λ/t ${lt.toFixed(1)} außerhalb ${band[0].toFixed(1)}–${band[1].toFixed(1)} (Biot 1961, Currie 1962: ${lj.toFixed(1)})`;
         if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
         return null;
     }
@@ -6631,13 +6654,23 @@
             k = TAU / FALTUNG.lambda,
             a = (grad) => (Math.tan((grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL);
         if (!faltungHaelt({ k: TAU / 400, amp: 0 })) v.push("λ 400 m feuert nicht");
+        if (!faltungHaelt({ k: TAU / 53.46, amp: 0 })) v.push("λ 53,5 m an der Heimat-Bank feuert nicht");
         if (!faltungHaelt({ k, amp: a(80) })) v.push("Schenkel 80° feuert nicht");
         if (faltungHaelt({ k, amp: a(FALTUNG.grad) })) v.push("das Gesetz feuert");
         if (faltungHaelt(felsGeoFalte(1, 0, 0))) v.push("die volle Falte feuert");
         if (faltungHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
+        for (let gi = 1; gi <= FELSWAND.GESTEIN.length; gi++) {
+            const G = felsGeoGestein(gi, 0, 0, 0);
+            if (faltungHaelt(G)) v.push(`das Gestein ${gi} feuert: ${faltungHaelt(G)}`);
+            if (!faltungHaelt({ ...G, sand: G.sand * 0.5 })) v.push(`der halbe Sand des Gesteins ${gi} feuert nicht`);
+            if (!faltungHaelt({ ...G, bf: G.bf * 2 })) v.push(`die doppelte Bank des Gesteins ${gi} feuert nicht`);
+            if (G.k > 0 && !faltungHaelt({ ...G, k: G.k * 2 })) v.push(`das halbe λ des Gesteins ${gi} feuert nicht`);
+        }
         return v;
     }
-    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0 });
+    // Die Bank der Heimat im Median: `FELS.bank` × das geometrische Mittel der log-gleichen Paket-Dicke (m)
+    const FELS_BANK_MEDIAN = FELS.bank * Math.sqrt(FELS.paketDicke[0] * FELS.paketDicke[1]);
+    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, bf: 1, sand: FELS.akzentAnteil });
     const _felsGeoMemo = new WeakMap();
     function felsGeologie(L) {
         if (!L || !L.erbgut) throw new Error("felsGeologie: ohne Lage keine Geologie (K10)");
@@ -6648,9 +6681,12 @@
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
         const m = Math.hypot(P.streichC, P.streichS);
         const lager = t0 && t0.lager >= 1 && t0.lager <= 7 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
-        if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
+        const gestein = t0 && t0.gestein >= 1 && t0.gestein <= 7 ? Math.round(t0.gestein) : 0; // das Gestein des Orts (C14, `ortGestein`)
+        const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
+        if (gestein) G = felsGeoGestein(gestein, faltung, fall, lager);
+        else if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
         else if (!(faltung > 0) && !(m > 0)) G = Object.freeze({ ...FELS_GEO_HEIMAT, lager });
-        else G = felsGeoFalte(faltung, m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen, lager);
+        else G = felsGeoFalte(faltung, fall, lager);
         _felsGeoMemo.set(L.erbgut, G);
         return G;
     }
@@ -6664,8 +6700,56 @@
             sn: Math.sin(fall),
             amp: (Math.tan((Math.max(0, Math.min(1, faltung)) * FALTUNG.grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL),
             k,
+            bf: FELS_FOLGE_FALTE,
+            sand: FELS_SAND_FALTE,
             lager: lager | 0,
         });
+    }
+    // DIE GESTEINE DER WAND (C14): `gestein` 1..7 ist die Zeile 0..6 der Tafel des Entwurfs „Gebirge und ihre Wände“
+    // (FELSWAND.GESTEIN, EINE Quelle; 0 bleibt der Fels der Heimat). Die Zeile setzt die Bank im Median (m), den harten Anteil, die
+    // Wellenlänge der Falte (Biot 1961: λ/t = 2π·(μ/6)^⅓ — 27 bei μ 475 wie Currie 1962, 13,5 im Gneis bei μ 60), die Schenkel aus
+    // ihrer Verkürzung (Ramsay 1967, Chevron: e = 1 − cos θ; erst ab e 0,1 — Kalk, Granit, Basalt und Tafel liegen flach) und das
+    // Einfallen der flachen Lage (≤ FELS_GESTEIN_FLACH°). Das Feld `faltung` des Orts kann die Falte nur steiler machen. → G
+    const FELS_GESTEIN_FLACH = 15;
+    const FELS_GESTEIN_VERFORMT = 0.1;
+    function felsGeoGestein(gestein, faltung, fall, lager) {
+        const gi = Math.round(gestein);
+        const r = FELSWAND.GESTEIN[gi - 1];
+        if (!r || gi < 1) throw new Error(`felsGeoGestein: Gestein ${gestein} ist keine Zeile der Tafel (1..${FELSWAND.GESTEIN.length}, K10)`); // prettier-ignore
+        const bf = r.bankMedian / FELS_BANK_MEDIAN,
+            t = FELS.bank * FELS.paketDicke[1] * bf,
+            lj = TAU * Math.cbrt(r.viskositaet / 6),
+            k = TAU / (lj * t);
+        const theta = r.verkuerzung >= FELS_GESTEIN_VERFORMT ? (Math.acos(1 - r.verkuerzung) * 180) / Math.PI : 0;
+        const f = Math.max(Math.max(0, Math.min(1, faltung || 0)), Math.min(1, theta / FALTUNG.grad));
+        return Object.freeze({
+            te: r.einfallen <= FELS_GESTEIN_FLACH ? Math.tan((Math.max(0, r.einfallen) * Math.PI) / 180) : FELS_TE,
+            cs: Math.cos(fall),
+            sn: Math.sin(fall),
+            amp: f > 0 ? (Math.tan((f * FALTUNG.grad * Math.PI) / 180) * TAU) / (k * KNICK_STEIL) : 0,
+            k: f > 0 ? k : 0,
+            bf,
+            sand: r.hartAnteil,
+            gestein: gi,
+            t,
+            lj,
+            lager: lager | 0,
+        });
+    }
+    // DAS GESTEIN DES ORTS (C14): die Zeile der Tafel aus der Geschichte seiner Kruste (planet-core `planetPunkt`, das Alter der
+    // Scholle) — Säulenbasalt am Hotspot und Plateau-Basalt (≤ 300 km), Granit am Pluton des Bogens (≤ 150 km), im aktiven Orogen die
+    // Turbidit-Folge der Kollision (Flysch) oder, wo es am stärksten hebt (≥ 0,6), sein Gneis-Kern; im erloschenen Orogen der
+    // Tonschiefer (< 300 Ma) oder der Gneis; auf dem Kraton (> 1 500 Ma, wie `tafel`) der Tafel-Sandstein, sonst die Kalk-Plattform.
+    // Kollisionszonen tragen so nur verformte Zeilen (Verkürzung ≥ 0,3), der Kraton nur flache. → 1..7 (die Zeile + 1)
+    const GESTEIN_ORT = Object.freeze({ basaltKm: 300, granitKm: 150, kernStaerke: 0.6, orogenSpur: 0.05, schieferMa: 300, kratonMa: 1500 }); // prettier-ignore
+    function ortGestein(p, krusteAlterMa) {
+        if (!p) throw new Error("ortGestein: ohne Punkt des Planeten kein Gestein (K10)");
+        const Z = { turbidit: 1, kalk: 2, granit: 3, basalt: 4, gneis: 5, tafel: 6, schiefer: 7 };
+        if ((p.vulkanArt === 2 || p.vulkanArt === 4) && p.vulkanAbstandKm <= GESTEIN_ORT.basaltKm) return Z.basalt;
+        if (p.vulkanArt === 1 && p.vulkanAbstandKm <= GESTEIN_ORT.granitKm) return Z.granit;
+        if (p.orogenAktiv) return p.orogenStaerke >= GESTEIN_ORT.kernStaerke ? Z.gneis : Z.turbidit;
+        if (p.orogenStaerke > GESTEIN_ORT.orogenSpur) return p.orogenAlterMa < GESTEIN_ORT.schieferMa ? Z.schiefer : Z.gneis;
+        return krusteAlterMa > GESTEIN_ORT.kratonMa ? Z.tafel : Z.kalk;
     }
     // Die Bank-Höhe über der Lage (y) an h1, gefaltet im Knick-Zug — die Heimat ohne Falte rechnet genau die alte Summe.
     const bankYO = (o, G, y, h1) => {
@@ -6904,11 +6988,15 @@
         const F = FELS;
         const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
             h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
-        const s = o.fest(o.add(bankYO(o, G, y, h1), o.mul(o.mul(welle, F.fein.welle), F.bank)));
-        const p = o.fest(paketAnO(o, s));
+        const by = bankYO(o, G, y, h1),
+            m = o.fest(felsFolgeO(o, G));
+        const s = o.fest(o.add(by, o.mul(o.mul(o.mul(welle, F.fein.welle), F.bank), m)));
+        // die Folge zählt Pakete und Bänke in ihrem Mass (sf = s / m); was in Metern gilt (d, Dicke, Fugen-Abstand), trägt × m
+        const sf = o.fest(o.div(s, m));
+        const p = o.fest(paketAnO(o, sf));
         const pa = o.fest(paketGrenzeO(o, p));
         const d = o.fest(paketBankO(o, p));
-        const u = o.fest(o.div(o.sub(s, pa), d));
+        const u = o.fest(o.div(o.sub(sf, pa), d));
         const top = o.div(o.sub(paketGrenzeO(o, o.add(p, 1)), pa), d);
         const j = o.fest(o.floor(u));
         // die vier Grenzen j − 1 … j + 2 in EINER Falte (q = 0 … 3): die erste ist die Untergrenze, die zweite und dritte zählen
@@ -6933,10 +7021,11 @@
         aus.h2 = h2;
         aus.paket = p;
         aus.bank = o.fest(o.sub(o.add(j, ist2), o.sub(1, ist1)));
-        aus.d = d;
-        aus.dicke = o.mul(o.sub(hi, lo), d);
-        aus.unten = o.fest(o.mul(o.sub(u, lo), d));
-        aus.oben = o.fest(o.mul(o.sub(hi, u), d));
+        const dm = o.fest(o.mul(d, m));
+        aus.d = dm;
+        aus.dicke = o.mul(o.sub(hi, lo), dm);
+        aus.unten = o.fest(o.mul(o.sub(u, lo), dm));
+        aus.oben = o.fest(o.mul(o.sub(hi, u), dm));
         return aus;
     }
     const felsLage = (x, y, z, welle, aus, G) => felsLageO(ZAHL, x, y, z, welle || 0, aus, G);
@@ -7230,7 +7319,7 @@
     function felsWelleO(o, x, y, z, G) {
         const F = FELS;
         const sy = bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)));
-        return o.mul(F.fein.rausch, o.rausch(o.mul(x, F.fein.xz), o.div(o.mul(sy, F.fein.y), F.bank), o.mul(z, F.fein.xz)));
+        return o.mul(F.fein.rausch, o.rausch(o.mul(x, F.fein.xz), o.div(o.mul(sy, F.fein.y), o.mul(F.bank, felsFolgeO(o, G))), o.mul(z, F.fein.xz))); // prettier-ignore
     }
     // DER KÖRPER DER FELSWAND (C14): die Wand steht nicht als Platte — die harte (sandige) Bank steht als Rippe vor, die weiche
     // tritt als Kehle zurück (Ramsay 1974: Kompetenz-Kontrast; Kante gerundet in `kante`), Störungen zerlegen die Wand in Schollen
@@ -7238,7 +7327,9 @@
     // und der Geologie G, gelesen von der Felswand des Studios; die Normale der Wand gibt den Rest. → der Versatz senkrecht zur Wand (m)
     // Die Spanne ist die der Kliffwand am Meer, nicht die des Handstücks: erst der dreifache Versatz trägt den Schatten in den
     // Kontrast des Fotos (Millook Haven, σL* 20; Vorversuch C14: × 1 → 9,8, × 3 → 13,4 bei 2AFC 98,1 → 96 %).
-    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 4.2, kipp: 0.18, stoerFall: 0.3, rinne: [3.6, 10.5], rinneBreite: 4.8 }); // prettier-ignore
+    // Die Pfeiler zwischen den Störungen stehen ± 1,4 m (Millook, Rezept der Felswand Gesetz 5); die Rinne schneidet ein Drittel des
+    // alten Maßes (vorher Versatz 4,2, Rinne 3,6–10,5 m: die Säulen standen als stärkste Gestalt vor dem Chevron, C14).
+    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 1.4, kipp: 0.18, stoerFall: 0.3, rinne: [1.2, 3.5], rinneBreite: 4.8 }); // prettier-ignore
     const WAND_SPANNE = Object.freeze([
         WAND.rippe + WAND.kehle,
         WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1],
@@ -7246,17 +7337,34 @@
     // DER SANDANTEIL DER FOLGE (C14) — der Anteil der harten Bank ist ein Wert der Geologie, keine Konstante des Stoffs: die gefaltete
     // Turbidit-Folge trägt die Hälfte Sandstein (BGS Lexicon, Crackington Fm.: Sandstein 20–75 %; Bouma 1962), die flach lagernde
     // Heimat `FELS.akzentAnteil`. Körper (felsWandZO), Farbe (felsKette) und Fein-Term (felsFeinO) lesen DIESE Funktion. → 0..1
-    const FELS_SAND_FALTE = 0.5;
-    const felsSandO = (o, G) => o.add(FELS.akzentAnteil, o.mul(FELS_SAND_FALTE - FELS.akzentAnteil, o.step(1e-6, G.amp)));
+    const felsSandO = (o, G) => G.sand;
     // Die SPREIZUNG der Folge: der Tonstein der Turbidite ist dunkelgrau, der Sandstein hell (BGS Lexicon, Crackington Fm.) — die
     // Bank-Farbe spreizt sich um ihr Mittel, das Mittel bleibt; Millook Haven σL* 19,5 bei L* 36 (Heimat 1, die Falte FELS_SPREIZ_FALTE).
     const FELS_SPREIZ_FALTE = 3;
     const felsSpreizO = (o, G) => o.add(1, o.mul(FELS_SPREIZ_FALTE - 1, o.step(1e-6, G.amp)));
+    // DER SAND DES PAKETS (C14) — die Folge trägt ihren Sand in Paketen: sandreiche Lappen über tonigen Zwischenlagen (Mutti &
+    // Normark 1987; BGS Lexicon, Crackington Fm.: Sandstein 20–75 %). Der Anteil jedes Pakets streut ± FELS_PAKET_STREU um den der
+    // Geologie, im Mittel bleibt er; die Heimat (Anteil `akzentAnteil`) streut nicht, das Gestein nahe 1 (Granit 99,6 %) kaum: die
+    // Streuung misst den kürzeren Abstand zu Heimat und Platte (Turbidit und Heimat bis aufs Bit wie zuvor). → 0..1
+    const FELS_PAKET_STREU = 0.3;
+    const felsPaketSandO = (o, sand, paket) =>
+        o.add(sand, o.mul(o.mul(FELS_PAKET_STREU / (FELS_SAND_FALTE - FELS.akzentAnteil), o.max(0, o.min(o.sub(sand, FELS.akzentAnteil), o.sub(1, sand)))), o.sub(o.mul(2, fzO(o, paket, 13, 0)), 1))); // prettier-ignore
+    // Wo das Netz die Bank trägt (Kante `fuss` ≤ ¼ ihrer Dicke, Nyquist wie `traegt`) → 1, ab der halben Dicke → 0
+    const felsTraegtO = (o, dicke, fuss) => o.sub(1, o.glatt(o.mul(0.25, dicke), o.mul(0.5, dicke), fuss));
+    // DIE HARTE BANK (Körper, Farbe, Fein-Term lesen DIESE Funktion): 1 Sandstein, 0 Tonstein; trägt das Netz (`fuss` m) die Bank
+    // nicht, steht ihr Erwartungswert — der Sand ihres Pakets, nie das Fell der Abtastung. → 0..1
+    function felsHartO(o, sand, L, fuss) {
+        const sp = felsPaketSandO(o, sand, L.paket);
+        const hart = o.sub(1, o.step(sp, fzO(o, L.paket, L.bank, 5)));
+        return fuss > 0 ? o.add(sp, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(hart, sp))) : hart;
+    }
     // `lage`: die Lage des Fein-Terms (`felsFeinO(…).lage`) — der Boden des Spiels rechnet Körper und Farbe aus EINER Lage (B19)
-    function felsWandZO(o, G, x, y, z, aus, lage) {
+    // `fuss`: die Kante des tragenden Netzes (m, wie `felsFarbe`) — die Bank, die es nicht trägt, steht als Mittel ihres Pakets
+    function felsWandZO(o, G, x, y, z, aus, lage, fuss) {
         const L = lage || felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
-        const hart = o.fest(o.sub(1, o.step(felsSandO(o, G), fzO(o, L.paket, L.bank, 5))));
-        const rand = o.glatt(0, WAND.kante, o.min(L.unten, L.oben));
+        const hart = o.fest(felsHartO(o, felsSandO(o, G), L, fuss));
+        const kante = o.glatt(0, WAND.kante, o.min(L.unten, L.oben));
+        const rand = fuss > 0 ? o.add(1, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(kante, 1))) : kante;
         const bank = o.fest(o.mul(rand, o.sub(o.mul(hart, WAND.rippe + WAND.kehle), WAND.kehle)));
         const xs = o.div(o.add(x, o.mul(WAND.stoerFall, y)), WAND.scholle);
         const b = o.fest(o.floor(xs)),
@@ -7270,11 +7378,10 @@
         const rinne = o.mul(tief, o.sub(1, o.glatt(0, WAND.rinneBreite, o.mul(o.min(f, o.sub(1, f)), WAND.scholle))));
         if (aus) {
             aus.bank = bank;
-            aus.hart = hart;
-        }
+            aus.hart = hart;        }
         return o.sub(o.add(bank, scholle), rinne);
     }
-    const felsWandZ = (G, x, y, z, aus) => felsWandZO(ZAHL, G, x, y, z, aus);
+    const felsWandZ = (G, x, y, z, aus, fuss) => felsWandZO(ZAHL, G, x, y, z, aus, undefined, fuss);
     // DER NERV DER WAND (C14): trägt die gesetzte Wand Körper? Die Spanne ihres Versatzes (hi − lo, m) liegt zwischen Rippe +
     // Kehle (darunter ist sie die flache Platte, Ramsay 1974) und dem Höchsten aus Bank, Scholle und Rinne. → null oder der Grund
     function felsWandHaelt(lo, hi) {
@@ -7334,7 +7441,7 @@
         const sand = felsSandO(o, G),
             spreiz = felsSpreizO(o, G);
         const mitte = o.mul(FM.akzent, o.div(sand, F.akzentAnteil));
-        const hart = o.sub(1, o.step(sand, fzO(o, L.paket, L.bank, 5)));
+        const hart = felsHartO(o, sand, L);
         const akz = o.div(
             o.add(o.add(1, o.mul(aRel, o.mul(spreiz, hart))), o.mul(o.mul(aRel, o.sub(1, spreiz)), mitte)),
             o.add(1, o.mul(aRel, mitte))
@@ -7448,15 +7555,19 @@
     function felsKette(B, m, L, K, T, out, sand, spreiz) {
         const F = FELS;
         const M = _felsMittelMemo || felsMittelWerte();
-        const tb = L ? T.tb : 0,
-            tf = K ? T.tf : 0,
-            tj = K ? T.tj : 0;
+        // die Bank trägt, wo das Netz IHRE Dicke trägt (die Folge der Falte ist ¼ der Heimat, C14), sonst der Sand ihres Pakets
+        const tb = L ? traegt(L.dicke, T.fuss) : 0,
+            sp = L ? felsPaketSandO(ZAHL, sand, L.paket) : sand,
+            // die Kanten und Klüfte einer Bank trägt das Netz nur, wo es die Bank trägt (Kluftabstand 1,25 × Bankdicke, Narr &
+            // Suppe 1991) — sonst ihr Mittel, nie ein Fell aus Fugen
+            tf = K ? T.tf * tb : 0,
+            tj = K ? T.tj * tb : 0;
         let r = B.basis[0] * m,
             g = B.basis[1] * m,
             b = B.basis[2] * m;
         // Bänke: die helle Bank (ihr Anteil `sand` aus der Geologie, felsSandO) und ihre Helligkeit.
         const mitte = M.akzent * (sand / F.akzentAnteil);
-        const akz0 = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < sand ? 1 : 0) : 0) + (1 - tb) * mitte;
+        const akz0 = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < sp ? 1 : 0) : 0) + (1 - tb) * M.akzent * (sp / F.akzentAnteil);
         const akz = spreiz === 1 ? akz0 : mitte + spreiz * (akz0 - mitte);
         r += (B.akzent[0] - r) * akz * F.sandMisch;
         g += (B.akzent[1] - g) * akz * F.sandMisch;
@@ -15556,66 +15667,771 @@
         return (Math.PI * H) / (T * Math.sinh(k * tiefe));
     }
 
-    // FELSWAND-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/felswand/index.html WORTGLEICH, 8 Namen; geschrieben
+    // FELSWAND-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/felswand/index.html WORTGLEICH, 38 Namen; geschrieben
     // von `werkbank entwurf einbau felswand` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const FELSWAND = (function () {
-        const deg=Math.PI/180;
-        // ------------------------------------------------------------ DIE FORM: Millook Haven (Crackington-Formation, Oberkarbon)
-        const W0={
-          limb: 35,          // Schenkel gegen Achsenebene [deg] -> Oeffnungswinkel 70
-          hinge: 13.0,       // Scharnierabstand senkrecht zur Achsenebene [m]
-          axial: 6,          // Achsenebene gegen horizontal [deg]: 0 liegend, 90 aufrecht
-          sharp: .997,       // 1 = Knick, 0.5 = sinusfoermig
-          plunge: .22, undul: 1.3, jitter: .06, ridge: .3,
-          cell: .42, sand: .5, amalg: .14, shale: .22,
-          joint: 1, fall: .2, step: .55, rough: .05,
-          height: 48, lean: .07, slope: .9, bay: .0008,
-          spray: 1, veg: 1, seep: 1, abr: 3.2,
-          sunEl: 12, sunAz: 68, sunI: 22, haze: 1.8,
-          ev: .85,
-          cam: [4,1.2,27], tgt: [-8,14.5,0], fov: 64,
-        };
-        function sunDirOf(w){ return [Math.cos(w.sunEl*deg)*Math.sin(w.sunAz*deg), Math.sin(w.sunEl*deg), Math.cos(w.sunEl*deg)*Math.cos(w.sunAz*deg)]; }
-        function uniformsOf(w){
-          return {
-            uFold: [1/Math.tan(w.limb*deg),w.hinge,w.axial*deg,w.sharp],
-            uFold2: [w.plunge,w.undul,w.jitter,w.ridge],
-            uBed: [w.cell,w.sand,w.amalg,w.shale],
-            uBed2: [w.joint,w.fall,w.step,w.rough],
-            uCliff: [w.height,w.lean,w.slope,w.bay],
-            uLife: [w.spray,w.veg,w.seep,w.abr],
-            uSunDir: sunDirOf(w), uSunI: [w.sunI], uHaze: [w.haze],
-          };
-        }
-        // Fleuty 1964: Zwischenschenkelwinkel eng 30-70, offen 70-120 Grad; liegende Falte = Achsenebene 0-10 Grad
-        const PARAMETER=[
-          { name: 'limb', wert: W0.limb, bereich: [10, 60], quelle: 'Ramsay 1974, Chevron-Faltung: Oeffnungswinkel = 2 x Schenkel' },
-          { name: 'hinge', wert: W0.hinge, bereich: [2, 30], quelle: 'Scharnierabstand [m] der Crackington-Formation' },
-          { name: 'axial', wert: W0.axial, bereich: [0, 90], quelle: 'Fleuty 1964: liegend 0-10 Grad' },
-          { name: 'sharp', wert: W0.sharp, bereich: [0.5, 1], quelle: 'Ramsay 1974: 1 = Knick, 0.5 = sinusfoermig' },
-          { name: 'height', wert: W0.height, bereich: [10, 120], quelle: 'Kliffhoehe [m]' },
-          { name: 'sunEl', wert: W0.sunEl, bereich: [0, 90], quelle: 'Sonnenhoehe [deg]' },
-          { name: 'sunAz', wert: W0.sunAz, bereich: [0, 360], quelle: 'Sonnenazimut [deg]' },
-          { name: 'haze', wert: W0.haze, bereich: [0, 5], quelle: 'Nishita 1993, Mie-Dunst' },
+        // Gebirge und ihre Wände. EIN Gesetz: Fels ist ein Gitter aus Trennflächen (Bankung/Schieferung/Schalen, Klüfte, Säulen)
+        // in einem Gefüge-Rahmen, verformt durch eine Falte, angeschnitten vom Gelände. Was man sieht, sind die Zellen an der Haut.
+        const RAD = Math.PI / 180;
+        const GESTEIN = [
+          { name: 'Turbidit (Sandstein/Schiefer)', ort: 'Millook Haven, Cornwall', gitter: 0, breite: 50.77, hoeheUeberMeer: 0, wandHoehe: 27, wandNeigung: 72, naehe: 32, feuchte: 0.8, grat: 0, rinnen: 0.3,
+            bankMedian: 0.14, bankStreuung: 0.62, hartAnteil: 0.62, kluftIndex: 1.3, verkuerzung: 0.5, viskositaet: 475, einfallen: 78, fallrichtung: 90, achsLage: 4, eisen: 0.55,
+            frisch: [0.34, 0.34, 0.33], rinde: [0.47, 0.37, 0.24], weich: [0.115, 0.115, 0.125], ader: 0.5, korn: 0.5, band: 0.25, rauh: 0.9, ucs: [110, 25], abtrag: 0.12 },
+          { name: 'Kalk/Dolomit, gebankt', ort: 'Dolomiten', gitter: 0, breite: 46.6, hoeheUeberMeer: 2300, wandHoehe: 150, wandNeigung: 81, naehe: 260, feuchte: 0.6, grat: 1, rinnen: 0.6,
+            bankMedian: 1.25, bankStreuung: 0.55, hartAnteil: 0.93, kluftIndex: 0.55, verkuerzung: 0.04, viskositaet: 475, einfallen: 7, fallrichtung: 200, achsLage: 0, eisen: 0.35,
+            frisch: [0.62, 0.6, 0.56], rinde: [0.66, 0.56, 0.44], weich: [0.38, 0.36, 0.33], ader: 0.15, korn: 0.2, band: 0.12, rauh: 0.85, ucs: [140, 40], abtrag: 0.15 },
+          { name: 'Granit, massig mit Schalen', ort: 'Sierra Nevada', gitter: 0, breite: 37.7, hoeheUeberMeer: 1300, wandHoehe: 190, wandNeigung: 77, naehe: 330, feuchte: 0.45, grat: 0.25, rinnen: 0.15,
+            bankMedian: 1.9, bankStreuung: 0.5, hartAnteil: 0.996, kluftIndex: 0.4, verkuerzung: 0.03, viskositaet: 475, einfallen: -1, fallrichtung: 0, achsLage: 90, eisen: 0.3,
+            frisch: [0.6, 0.59, 0.58], rinde: [0.6, 0.52, 0.44], weich: [0.3, 0.29, 0.28], ader: 0.1, korn: 1, band: 0.05, rauh: 0.8, ucs: [180, 100], abtrag: 0.1 },
+          { name: 'Säulenbasalt', ort: 'Antrim-Küste', gitter: 1, breite: 55.2, hoeheUeberMeer: 0, wandHoehe: 26, wandNeigung: 80, naehe: 36, feuchte: 0.85, grat: 0, rinnen: 0.2,
+            bankMedian: 0.5, bankStreuung: 0.14, hartAnteil: 0.9, kluftIndex: 0.7, verkuerzung: 0.02, viskositaet: 475, einfallen: 2, fallrichtung: 180, achsLage: 0, eisen: 0.5,
+            frisch: [0.13, 0.135, 0.145], rinde: [0.3, 0.24, 0.19], weich: [0.33, 0.13, 0.09], ader: 0, korn: 0.15, band: 0.04, rauh: 0.8, ucs: [250, 30], abtrag: 0.1 },
+          { name: 'Gneis, gefaltet', ort: 'Kaledoniden, Norwegen', gitter: 0, breite: 62, hoeheUeberMeer: 900, wandHoehe: 95, wandNeigung: 75, naehe: 170, feuchte: 0.7, grat: 0.6, rinnen: 0.4,
+            bankMedian: 0.6, bankStreuung: 0.7, hartAnteil: 0.84, kluftIndex: 0.5, verkuerzung: 0.4, viskositaet: 60, einfallen: 72, fallrichtung: 95, achsLage: 8, eisen: 0.3,
+            frisch: [0.5, 0.49, 0.5], rinde: [0.5, 0.45, 0.4], weich: [0.14, 0.14, 0.15], ader: 0.8, korn: 0.8, band: 0.85, rauh: 0.82, ucs: [160, 70], abtrag: 0.3 },
+          { name: 'Tafel-Sandstein, flach lagernd', ort: 'Colorado-Plateau', gitter: 0, breite: 36.9, hoeheUeberMeer: 1500, wandHoehe: 115, wandNeigung: 84, naehe: 220, feuchte: 0.12, grat: 0, rinnen: 0.25,
+            bankMedian: 4, bankStreuung: 0.7, hartAnteil: 0.62, kluftIndex: 0.3, verkuerzung: 0.02, viskositaet: 475, einfallen: 1.5, fallrichtung: 180, achsLage: 0, eisen: 0.97,
+            frisch: [0.62, 0.42, 0.3], rinde: [0.56, 0.24, 0.13], weich: [0.42, 0.2, 0.15], ader: 0, korn: 0.45, band: 0.5, rauh: 0.92, ucs: [70, 15], abtrag: 0.1 },
+          { name: 'Tonschiefer, verwittert', ort: 'Hohe Tauern (Schieferhülle)', gitter: 0, breite: 47.1, hoeheUeberMeer: 2500, wandHoehe: 210, wandNeigung: 62, naehe: 110, feuchte: 0.65, grat: 0.9, rinnen: 0.95,
+            bankMedian: 0.22, bankStreuung: 0.5, hartAnteil: 0.55, kluftIndex: 2.0, verkuerzung: 0.3, viskositaet: 60, einfallen: 50, fallrichtung: 160, achsLage: 12, eisen: 0.45,
+            frisch: [0.25, 0.26, 0.28], rinde: [0.4, 0.36, 0.3], weich: [0.15, 0.15, 0.16], ader: 0.6, korn: 0.3, band: 0.35, rauh: 0.72, ucs: [45, 15], abtrag: 0.6 },
         ];
-        function derive(p){
-          Object.assign(W0,p);
-          return { sunDir: sunDirOf(W0), uniforms: uniformsOf(W0), oeffnung: 2*W0.limb };
+        // Jede Zeile: Name · Bereich · Wert der Szene (null = Heimat des Gesteins, Tabelle GESTEIN) · woran er hängt · Quelle
+        const PARAMETER = [
+          { name: 'saat', bereich: [0, 999999], wert: 1974, haengt: 'Saat', quelle: '—' },
+          { name: 'naehe', bereich: [0.5, 4000], wert: null, haengt: 'Ort des Betrachters', quelle: 'Abstand Auge–Wandfuß in m; Dreiecke folgen 1080 px / (2·tan(fov/2)·Abstand)' },
+          { name: 'planet', bereich: [0, 1], wert: 0, haengt: 'Ort (Himmelskörper)', quelle: '0 Erde g 9,81 · 1 Mars g 3,71 m/s², gefaltete Schichten West-Candor (Okubo 2010)' },
+          { name: 'breite', bereich: [-66, 66], wert: null, haengt: 'Ort', quelle: 'Sonnenbahn (Cooper 1969), Jahresmittel T ≈ 27 − 0,0068·φ² °C' },
+          { name: 'hoeheUeberMeer', bereich: [0, 6000], wert: null, haengt: 'Ort', quelle: 'Temperaturgradient 6,5 K/km (ICAO); 0 = Brandungsfuß' },
+          { name: 'wandRichtung', bereich: [0, 360], wert: 208, haengt: 'Ort', quelle: 'Azimut der Wandnormalen' },
+          { name: 'wandNeigung', bereich: [35, 87], wert: null, haengt: 'Gestein · Vereisung', quelle: 'Selby 1980: Hangwinkel folgt Gesteinsmassenfestigkeit' },
+          { name: 'wandHoehe', bereich: [5, 600], wert: null, haengt: 'Hebung − Abtrag (Zeit 10⁶ a)', quelle: 'm über dem Fuß' },
+          { name: 'feuchte', bereich: [0, 1], wert: null, haengt: 'Klima', quelle: '0 arid … 1 ozeanisch: Flechten, Gras, Sickerwasser, Schnee' },
+          { name: 'epoche', bereich: [0, 22], wert: 0, haengt: 'Zeit (Jahrtausende)', quelle: 'ka vor heute; Meeresspiegel −134 m bei 21 ka (Lambeck 2014), −6 K (Annan & Hargreaves 2013)' },
+          { name: 'tagImJahr', bereich: [1, 365], wert: 201, haengt: 'Zeit (Monate)', quelle: 'Deklination 23,44°·sin(2π(284+N)/365)' },
+          { name: 'stunde', bereich: [0, 24], wert: 16, haengt: 'Zeit (Stunden)', quelle: 'wahre Ortszeit' },
+          { name: 'wetter', bereich: [0, 1], wert: 0.15, haengt: 'Zeit (Stunden–Tage)', quelle: '0 klar … 1 Sturm: Bewölkung, Dunst, Nässe' },
+          { name: 'tide', bereich: [-1, 1], wert: 0.3, haengt: 'Zeit (Stunden, M2 12,42 h)', quelle: 'Anteil am halben Springtidenhub 3,35 m (Bude)' },
+          { name: 'seegang', bereich: [0.1, 6], wert: 0.9, haengt: 'Wetter', quelle: 'signifikante Wellenhöhe Hs in m' },
+          { name: 'sekunde', bereich: [0, 600], wert: 7, haengt: 'Zeit (Sekunden)', quelle: 'Phase der Wellen' },
+          { name: 'alter', bereich: [0, 20000], wert: 600, haengt: 'Zeit (Jahre–Jahrtausende)', quelle: 'Jahre seit Freilegung der Haut: Rinde, Flechte 0,4 mm/a (Lichenometrie), Schutt' },
+          { name: 'abtrag', bereich: [0, 1], wert: null, haengt: 'Zeit (10⁶–10⁸ a)', quelle: '0 jung und schroff … 1 alt und abgetragen (Relief, Neigung, Halde, Rundung)' },
+          { name: 'gestein', bereich: [0, 6], wert: 0, haengt: 'Ort (Geologie)', quelle: 'Tabelle GESTEIN: 0 Turbidit · 1 Kalk · 2 Granit · 3 Basalt · 4 Gneis · 5 Tafel-Sandstein · 6 Tonschiefer (UCS nach Hoek & Brown 1997)' },
+          { name: 'bankMedian', bereich: [0.03, 12], wert: null, haengt: 'Gestein', quelle: 'Median der Bank-/Schalen-/Säulendicke in m; lognormal (Talling 2001), Säulen 0,1–2 m (Goehring & Morris 2008)' },
+          { name: 'bankStreuung', bereich: [0.05, 1.1], wert: null, haengt: 'Gestein', quelle: 'σ von ln(Dicke) (Talling 2001: 0,4–1,0)' },
+          { name: 'hartAnteil', bereich: [0.25, 0.998], wert: null, haengt: 'Gestein (Ablagerungsraum)', quelle: 'Anteil der kompetenten Lage (Sand:Ton, Kalk:Mergel)' },
+          { name: 'kluftIndex', bereich: [0.2, 2.4], wert: null, haengt: 'Gestein · Spannung', quelle: 'Bankdicke/Kluftabstand, Median 1,3 in Sandstein (Narr & Suppe 1991)' },
+          { name: 'verkuerzung', bereich: [0.02, 0.72], wert: null, haengt: 'Zeit (10⁶ a, Kollision)', quelle: 'e = 1 − sin(halber Zwischenwinkel); Chevron sperrt bei ≈ 60° (Ramsay 1974)' },
+          { name: 'viskositaet', bereich: [20, 3000], wert: null, haengt: 'Gestein · Temperatur', quelle: 'Kontrast μ₁/μ₂; L/T = 2π(μ/6)^⅓ (Biot 1961) → 27 bei 475 (Currie 1962)' },
+          { name: 'einfallen', bereich: [-1, 90], wert: null, haengt: 'Tektonik (Ort)', quelle: 'Einfallen der Lagerung in °; −1 = Schalen folgen der Wand (Gilbert 1904, Martel 2017)' },
+          { name: 'fallrichtung', bereich: [0, 360], wert: null, haengt: 'Tektonik (Ort)', quelle: '0 = aus der Wand heraus · 90 = entlang der Wand · 180 = in die Wand' },
+          { name: 'achsLage', bereich: [-90, 90], wert: null, haengt: 'Tektonik (Ort)', quelle: 'Lage der Faltenachse in der Lagerfläche (0 = streichend)' },
+          { name: 'grat', bereich: [0, 1], wert: null, haengt: 'Vereisung · Abtrag', quelle: '0 Hochfläche hinter der Kante … 1 scharfer Grat mit Türmen' },
+          { name: 'rinnen', bereich: [0, 1], wert: null, haengt: 'Klüfte · Frost', quelle: 'Dichte der Rinnen; jede Rinne speist einen Schuttkegel' },
+          { name: 'eisen', bereich: [0, 1], wert: null, haengt: 'Gestein', quelle: 'Fe-Gehalt: Rinde ocker bis rot (Goethit/Hämatit)' },
+        ];
+        function szene(w) {
+          w = w || {}; const p = {};
+          const gi = Math.max(0, Math.min(GESTEIN.length - 1, Math.round(w.gestein !== undefined && isFinite(+w.gestein) ? +w.gestein : 0))), g = GESTEIN[gi];
+          for (const q of PARAMETER) {
+            let v = w[q.name];
+            if (v === undefined || v === '' || !isFinite(+v)) v = q.wert === null ? g[q.name] : q.wert;
+            p[q.name] = Math.min(q.bereich[1], Math.max(q.bereich[0], +v));
+          }
+          p.planet = Math.round(p.planet); p.gestein = gi; return p;
         }
-        function build(p,naehe=1){
-          const d=derive(p);
-          return { uniforms: d.uniforms, cam: W0.cam, tgt: W0.tgt, fov: W0.fov, spp: Math.max(1,Math.round(64*naehe)) };
+        // ---------- Zufall nur aus der Saat ----------
+        function hsh(a, b, c, d) {
+          let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177) ^ Math.imul(d | 0, 2246822519);
+          h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
         }
-        function lehren(p){
-          const d=derive(p), L=Math.hypot(...d.sunDir);
-          return [
-            { name: 'Zwischenschenkelwinkel', soll: [30, 120], ist: d.oeffnung, quelle: 'Fleuty 1964: eng 30-70, offen 70-120 Grad' },
-            { name: 'Achsenebene liegend', soll: [0, 10], ist: W0.axial, quelle: 'Fleuty 1964: liegende Falte 0-10 Grad' },
-            { name: 'Sonnenvektor Laenge', soll: [0.999999, 1.000001], ist: L, quelle: 'Einheitsvektor aus Hoehe und Azimut' },
-          ].map(l=>({ ...l, ok: l.ist>=l.soll[0] && l.ist<=l.soll[1] }));
+        function gss(a, b, c, d) { const u = Math.max(1e-9, hsh(a, b, c, d)), v = hsh(a, b + 7919, c, d + 104729); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v); }
+        function stufe(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+        function rausch1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); const a = hsh(i, 3, s, 5), b = hsh(i + 1, 3, s, 5); return a + (b - a) * u; }
+        function rausch2(x, y, s) {
+          const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+          const a = hsh(xi, yi, s, 1), b = hsh(xi + 1, yi, s, 1), c = hsh(xi, yi + 1, s, 1), e = hsh(xi + 1, yi + 1, s, 1);
+          return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy;
         }
-        return { deg, W0, sunDirOf, uniformsOf, PARAMETER, derive, build, lehren };
+        function fbm2(x, y, s, o) { let v = 0, a = 0.5, n = 0; for (let i = 0; i < o; i++) { v += a * rausch2(x, y, s + i * 17); n += a; a *= 0.5; x = x * 2.03 + 11.3; y = y * 2.03 + 7.1; } return v / n; }
+        function rausch3(x, y, z, s) {
+          const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z); let fx = x - xi, fy = y - yi, fz = z - zi;
+          fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+          const l = (a, b, t) => a + (b - a) * t;
+          return l(l(l(hsh(xi, yi, zi, s), hsh(xi + 1, yi, zi, s), fx), l(hsh(xi, yi + 1, zi, s), hsh(xi + 1, yi + 1, zi, s), fx), fy),
+            l(l(hsh(xi, yi, zi + 1, s), hsh(xi + 1, yi, zi + 1, s), fx), l(hsh(xi, yi + 1, zi + 1, s), hsh(xi + 1, yi + 1, zi + 1, s), fx), fy), fz);
+        }
+        function fbm3(x, y, z, s, o) { let v = 0, a = 0.5, n = 0; for (let i = 0; i < o; i++) { v += a * rausch3(x, y, z, s + i * 13); n += a; a *= 0.5; x = x * 2.03 + 3.1; y = y * 2.03 + 5.7; z = z * 2.03 + 1.3; } return v / n; }
+        function smin(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
+
+        // ---------- Gesetze als Zahlen ----------
+        function sonnenstand(breite, tag, stunde) { // Cooper 1969 + sphärische Astronomie → [Höhe, Azimut] in rad
+          const dek = 23.44 * RAD * Math.sin(2 * Math.PI * (284 + tag) / 365), H = 15 * RAD * (stunde - 12), ph = breite * RAD;
+          const sinEl = Math.sin(ph) * Math.sin(dek) + Math.cos(ph) * Math.cos(dek) * Math.cos(H);
+          let az = Math.atan2(-Math.sin(H), Math.tan(dek) * Math.cos(ph) - Math.sin(ph) * Math.cos(H)); if (az < 0) az += 2 * Math.PI;
+          return [Math.asin(sinEl), az, dek];
+        }
+        function meeresspiegel(ka) { // Lambeck et al. 2014, stückweise
+          if (ka <= 7) return 0; if (ka <= 11.5) return -60 * (ka - 7) / 4.5; if (ka <= 16) return -60 - 60 * (ka - 11.5) / 4.5; return -120 - 14 * Math.min(1, (ka - 16) / 5);
+        }
+        function wellenzahl(omega, tiefe, g) { // Dispersion ω² = g·k·tanh(k·d), Newton
+          const k0 = omega * omega / g; let k = k0 / Math.sqrt(Math.tanh(Math.max(1e-4, k0 * tiefe)));
+          for (let i = 0; i < 4; i++) { const th = Math.tanh(k * tiefe), f = g * k * th - omega * omega, df = g * th + g * k * tiefe * (1 - th * th); k -= f / df; }
+          return k;
+        }
+        function korngroesse(v) { return 0.5 * Math.exp(-2.2 * v); } // Bouma 1962: gradiert, mm über der Sohle (v = 0 … 1)
+        function faltenTyp(d) { // Fleuty 1964
+          const w = d.zwischenWinkel, n = d.achsNeigung;
+          const eng = w > 120 ? 'sanft' : w > 70 ? 'offen' : w > 30 ? 'eng' : 'sehr eng';
+          const lage = n > 80 ? 'aufrecht' : n > 60 ? 'steil geneigt' : n > 30 ? 'geneigt' : n > 10 ? 'flach geneigt' : 'liegend';
+          return w > 150 ? 'ungefaltet' : eng + ', ' + lage;
+        }
+        function derive(p) {
+          const d = {}, G = GESTEIN[p.gestein]; d.gestein = G; d.gitter = G.gitter;
+          d.mars = p.planet === 1 ? 1 : 0; d.g = d.mars ? 3.71 : 9.81;
+          // Abtrag: Relief, Neigung, Rundung
+          d.hoehe = p.wandHoehe * (1 - 0.55 * p.abtrag); d.neigung = Math.max(32, p.wandNeigung - 26 * p.abtrag);
+          // Faltung (Biot 1961, Currie 1962, Ramsay 1974)
+          d.wellenZahl = 2 * Math.PI * Math.cbrt(p.viskositaet / 6);
+          d.phi = Math.asin(1 - p.verkuerzung); d.zwischenWinkel = 2 * d.phi / RAD;
+          d.tDom = p.bankMedian * Math.exp(1.2816 * p.bankStreuung);
+          d.schenkel = d.wellenZahl * d.tDom / 2; d.h = d.schenkel * Math.sin(d.phi);
+          d.tMax = 0.15 * d.schenkel * Math.tan(d.phi); d.rAussen = 0.196 * d.schenkel * Math.tan(d.phi);
+          d.chevron = stufe(0.1, 0.42, p.verkuerzung) * stufe(25, 300, p.viskositaet);
+          d.kappa = 0.42 + 2.2 * stufe(300, 30, p.viskositaet);
+          // Gefüge-Rahmen: a = Normale der Lagerung, w = Faltenachse, b = w × a
+          const ein = (p.einfallen < 0 ? d.neigung - 3 : p.einfallen) * RAD, fr = p.fallrichtung * RAD, pit = p.achsLage * RAD;
+          const hx = Math.sin(fr), hz = -Math.cos(fr);
+          const A = [Math.sin(ein) * hx, Math.cos(ein), Math.sin(ein) * hz];
+          const st = [-hz, 0, hx], dd = [Math.cos(ein) * hx, -Math.sin(ein), Math.cos(ein) * hz];
+          const W = [Math.cos(pit) * st[0] + Math.sin(pit) * dd[0], Math.sin(pit) * dd[1], Math.cos(pit) * st[2] + Math.sin(pit) * dd[2]];
+          const B = [W[1] * A[2] - W[2] * A[1], W[2] * A[0] - W[0] * A[2], W[0] * A[1] - W[1] * A[0]];
+          d.A3 = A; d.B3 = B; d.W3 = W; d.achsNeigung = Math.acos(Math.min(1, Math.abs(B[1]))) / RAD; // Neigung der Achsenebene
+          d.achsNeigung = 90 - Math.asin(Math.min(1, Math.abs(B[1]))) / RAD;
+          d.typ = d.gitter === 1 ? 'Säulen' : faltenTyp(d);
+          // Zeit und Klima
+          d.spiegel = meeresspiegel(p.epoche); d.kalt = p.epoche > 11.5 ? 6 * stufe(11.5, 18, p.epoche) : 0;
+          d.hoeheEff = p.hoeheUeberMeer - d.spiegel;
+          d.meer = !d.mars && d.hoeheEff < 6 ? 1 : 0;
+          d.tJahr = d.mars ? -60 : 27 - 0.0068 * p.breite * p.breite - 6.5 * d.hoeheEff / 1000 - d.kalt;
+          const amp = 4 + 0.2 * Math.abs(p.breite), sud = p.breite < 0 ? -1 : 1;
+          d.tJetzt = d.tJahr + sud * amp * Math.cos(2 * Math.PI * (p.tagImJahr - 200) / 365); d.tSommer = d.tJahr + amp;
+          d.schnee = d.mars ? 0 : Math.min(1, stufe(3.5, -2.5, d.tJetzt) * (0.35 + 0.65 * p.feuchte) + 0.8 * stufe(-5, -11, d.tJahr));
+          d.frost = d.mars ? 0.15 : Math.exp(-Math.pow((d.tJahr + 3) / 6, 2)); // Frostsprengfenster −3…−8 °C (Hales & Roering 2007)
+          d.gras = d.mars ? 0 : stufe(2, 8, d.tSommer) * Math.sqrt(p.feuchte) * (1 - 0.6 * d.schnee);
+          d.gruen = d.gras * (0.55 + 0.45 * Math.cos(2 * Math.PI * (p.tagImJahr - 170) / 365) * sud);
+          d.flechte = d.mars ? 0 : p.feuchte * stufe(-14, 2, d.tJahr) * (1 - Math.exp(-p.alter / 250));
+          d.rinde = 1 - Math.exp(-p.alter / 180); // Verwitterungsrinde
+          d.rund = Math.min(0.42, 0.035 + 0.3 * p.abtrag * (p.gestein === 2 ? 1.3 : 0.8) + 0.03 * Math.min(1, p.alter / 5000));
+          // Sonne
+          const so = sonnenstand(p.breite, p.tagImJahr, p.stunde); d.sonneHoehe = so[0] / RAD; d.sonneAzimut = so[1] / RAD;
+          const Wr = p.wandRichtung * RAD, N = [-Math.sin(Wr), -Math.cos(Wr)], E = [Math.cos(Wr), -Math.sin(Wr)], ce = Math.cos(so[0]);
+          d.sonne = [ce * (N[0] * Math.cos(so[1]) + E[0] * Math.sin(so[1])), Math.sin(so[0]), ce * (N[1] * Math.cos(so[1]) + E[1] * Math.sin(so[1]))];
+          // Fuß: Meer oder Tal
+          d.yFuss = d.meer ? 3.0 : 0; d.seeHoehe = d.meer ? p.tide * 3.35 : -1e6;
+          d.plattform = d.meer ? 4 : 9; d.schuttWinkel = 36;
+          const raeumt = d.meer ? 0.12 : 1; // das Meer räumt den Fuß
+          d.schuttHoehe = Math.min(0.7, (0.05 + 0.42 * p.abtrag + 0.22 * d.frost + 0.1 * Math.min(1, p.alter / 8000)) * raeumt) * d.hoehe;
+          d.witter = 0.5 + 0.5 * d.rinde + 0.6 * p.abtrag; // Tiefe der Anwitterung
+          d.vorHart = Math.min(0.6, 0.11 * d.witter * Math.pow(p.bankMedian / 0.14, 0.45)); d.zurueckWeich = Math.min(1.2, 0.13 * d.witter * Math.pow(p.bankMedian / 0.14, 0.6));
+          d.paketVor = Math.min(0.9, 0.3 * d.witter * Math.pow(p.bankMedian / 0.14, 0.5)); d.O = [0, d.yFuss + 0.9, 0]; d.xKap = 34;
+          d.tide = p.tide; return d;
+        }
+        // ---------- Gelände: Vorland · Wand · Rinne · Grat · Halde ----------
+        function gelaende(p, d) {
+          const S = p.saat | 0, tanW = Math.tan(d.neigung * RAD), tanP = Math.tan(d.plattform * RAD), tanB = Math.tan(40 * RAD), tanS = Math.tan(d.schuttWinkel * RAD), tanK = Math.tan(9 * RAD);
+          const yT = d.yFuss, Hn = d.hoehe, gr = p.grat, ma = Hn / 27; // ma: Maßstab der Wand gegen die Szene 0
+          const rAb = (46 + 30 * hsh(1, 2, S, 81)) * Math.sqrt(ma) / (0.35 + p.rinnen);
+          function rinne(x) { // Summe der nahen Rinnen: Tiefe 0…1
+            const k0 = Math.floor(x / rAb); let v = 0;
+            for (let k = k0 - 1; k <= k0 + 2; k++) { if (hsh(k, 5, S, 82) > 0.25 + 0.75 * p.rinnen) continue; const xg = (k + 0.2 + 0.6 * hsh(k, 6, S, 82)) * rAb, br = (2.6 + 2.4 * hsh(k, 7, S, 82)) * Math.sqrt(ma), q = (x - xg) / br; v += (0.5 + 0.5 * hsh(k, 8, S, 82)) * Math.exp(-q * q); }
+            return Math.min(1.2, v);
+          }
+          function kueste(x) { let z = 4.5 * Math.sqrt(ma) * (fbm2(x / (31 * Math.sqrt(ma)) + 3.3, 1.7, S + 11, 3) - 0.5); if (d.meer) z += 150 * stufe(d.xKap - 4, d.xKap + 90, x) - 420 * stufe(260, 700, x); return z; }
+          function kamm(x) {
+            let h = Hn * (0.84 + 0.32 * fbm2(x / (63 * ma) + 9.1, 4.2, S + 12, 2));
+            if (d.meer) h = h * (1 - 0.72 * stufe(d.xKap - 24, d.xKap + 14, x)) + Hn * 1.3 * stufe(230, 420, x);
+            h += gr * Hn * (0.16 * (fbm2(x / (7 * ma) + 2.2, 8.8, S + 13, 3) - 0.5) + 0.1 * (fbm2(x / (2.2 * ma), 1.1, S + 13, 2) - 0.5)) - 0.22 * Hn * gr * rinne(x);
+            return h;
+          }
+          const G = { kies: 0, boden: 0, schutt: 0, yT, kueste, kamm, rinne };
+          G.spalte = function (x) {
+            const k = kueste(x), q = Math.sqrt(1 + Math.pow((kueste(x + 0.6) - kueste(x - 0.6)) / 1.2, 2)), Hc = kamm(x), ri = rinne(x);
+            const hW = (0.66 + 0.32 * gr) * Hc, zW = hW / tanW, zTop = zW + (Hc - hW) / tanB;
+            const strand = d.meer ? (1 - stufe(2, 16, x)) : 0, hS = d.schuttHoehe * (0.5 + 1.1 * ri);
+            const o = { k, q, Hc, zTop };
+            o.fels = function (z) {
+              const ze = (z - k) / q;
+              if (ze <= 0) {
+                const riff = stufe(0, -4, ze); let y = yT + ze * tanP;
+                if (d.meer) y += riff * (0.5 * (fbm2(x / 4.6, z / 7.5, S + 14, 3) - 0.5) - 0.55 * Math.pow(1 - Math.abs(2 * rausch2(x / 6.3, z / 41, S + 15) - 1), 5));
+                else y += riff * 1.2 * ma * (fbm2(x / (9 * ma), z / (9 * ma), S + 14, 3) - 0.5);
+                return y;
+              }
+              const zw = Math.max(0, ze + (1.5 * Math.sqrt(ma) * (fbm2(x / (8.5 * ma) + 1.3, ze / (5 * ma), S + 16, 3) - 0.5) + 0.35 * (fbm2(x / 2.3, ze / 1.7, S + 17, 2) - 0.5)) * stufe(0, 2.5, ze) - (2.2 + 2.2 * ma) * ri * stufe(0, 1.5, ze));
+              const y1 = zw * tanW, y2 = hW + (zw - zW) * tanB, y3 = Hc + (zw - zTop) * (gr > 0.5 ? -1.1 * gr : 0.07 * (1 - 2 * gr));
+              return yT + smin(smin(y1, y2, 1.2 * Math.sqrt(ma)), y3, 2 * Math.sqrt(ma));
+            };
+            o.decke = function (z, hb) { // setzt G.kies/G.boden/G.schutt, liefert die Oberfläche
+              const ze = (z - k) / q; let hs = hb; G.kies = 0; G.boden = 0; G.schutt = 0;
+              if (d.meer) {
+                if (strand > 0.02) { const yk = yT + 0.95 * strand + (ze < 0 ? ze * tanK : ze * 0.05) + 0.14 * (fbm2(x / 3.1, z / 3.1, S + 18, 2) - 0.5); if (yk > hs) { hs = yk; G.kies = 1; } }
+                if (ze < -1.5) { const yp = yT + ze * tanP - 0.2 + 0.1 * (rausch2(x / 2.2, z / 2.2, S + 19) - 0.5); if (yp > hs + 0.04) { hs = Math.min(yp, hs + 0.6); G.kies = 1; } }
+              } else {
+                const yF = yT - 1.2 * Math.sqrt(ma) + ze * 0.11 + 0.8 * Math.sqrt(ma) * (fbm2(x / (14 * ma), z / (14 * ma), S + 18, 3) - 0.5);
+                if (ze < zW && yF > hs) { hs = yF; G.boden = 1; }
+              }
+              const ys = yT + hS + (ze - hS / tanW) * tanS + 0.3 * Math.sqrt(ma) * (fbm2(x / (2.5 * ma), z / (2.5 * ma), S + 20, 2) - 0.5);
+              if (ze < zW && ys > hs) { hs = ys; G.schutt = 1; G.kies = 0; G.boden = 0; }
+              if (ze > 0) { // Boden auf Schulter und Hochfläche
+                const yr = hb - yT, top = stufe(0.6 * Hc, 0.8 * Hc, yr) * (1 - 0.85 * gr);
+                const fleck = stufe(0.42, 0.6, fbm2(x / (5 * ma), z / (5 * ma), S + 21, 3) + 0.5 * stufe(0.8 * Hc, 0.98 * Hc, yr));
+                const c = top * fleck; if (c > 0.01) { hs = Math.max(hs, hb + 0.45 * c); G.boden = c; }
+              }
+              return hs;
+            };
+            return o;
+          };
+          G.fels = (x, z) => G.spalte(x).fels(z);
+          G.oben = (x, z) => { const s = G.spalte(x); return s.decke(z, s.fels(z)); };
+          return G;
+        }
+        function raster(x0, x1, z0, z1, st, G, mitDecke) {
+          const nx = Math.ceil((x1 - x0) / st) + 1, nz = Math.ceil((z1 - z0) / st) + 1, a = new Float32Array(nx * nz), b = mitDecke ? new Float32Array(nx * nz) : null;
+          for (let i = 0; i < nx; i++) { const sp = G.spalte(x0 + i * st); for (let j = 0; j < nz; j++) { const z = z0 + j * st, h = sp.fels(z); a[j * nx + i] = h; if (b) b[j * nx + i] = sp.decke(z, h); } }
+          const les = (f) => (x, z) => { const u = (x - x0) / st, v = (z - z0) / st; if (!(u >= 0 && v >= 0 && u < nx - 1 && v < nz - 1)) return NaN; const i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * nx + i; return f[k] * (1 - fu) * (1 - fv) + f[k + 1] * fu * (1 - fv) + f[k + nx] * (1 - fu) * fv + f[k + nx + 1] * fu * fv; };
+          return { fels: les(a), oben: b ? les(b) : null, st };
+        }
+        // ---------- Blick: Standort als Funktion der Nähe ----------
+        function blick(p, d, G, naehe) {
+          const xe = -10 * Math.sqrt(d.hoehe / 27) * Math.min(1, naehe / 20), ke = G.kueste(xe);
+          if (naehe < 6) { // das Detail, vor dem man kniet: ein Scharnier in Augenhöhe
+            const y = d.O[1] + 0.15, sp = G.spalte(0); let z = G.kueste(0) - 3; for (let i = 0; i < 400 && sp.fels(z) < y; i++) z += 0.02;
+            const ziel = [0, y, z], auge = [-0.34 * naehe, y + 0.16 * naehe + 0.2, z - 0.93 * naehe];
+            return fertig(auge, ziel, 38, 2.8);
+          }
+          const fern = stufe(1.6, 6, naehe / d.hoehe), ze = ke - naehe, boden = Math.max(G.oben(xe, ze), d.seeHoehe);
+          const auge = [xe, boden + 1.65 + fern * naehe * 0.05, ze], gier = (26 - 10 * fern) * RAD;
+          const xz = xe + naehe * Math.tan(gier), ziel = [xz, d.yFuss + (0.3 - 0.06 * fern) * G.kamm(xz), G.kueste(xz) + 0.1 * d.hoehe];
+          return fertig(auge, ziel, 50 - 20 * fern, 8);
+          function fertig(auge, ziel, fov, blende) {
+            const r = [ziel[0] - auge[0], ziel[1] - auge[1], ziel[2] - auge[2]], l = Math.hypot(r[0], r[1], r[2]);
+            return { auge, ziel, fov, blende, weite: l, richtung: [r[0] / l, r[1] / l, r[2] / l], pxBrenn: 1080 / (2 * Math.tan(fov * RAD / 2)) };
+          }
+        }
+        // ---------- Formen: der Klotz (Zelle des Bank-Gitters), die Säule, das Büschel ----------
+        function netzFertig(pos, lok, idx, schluessel) { // glatte Normalen über verschweißte Ecken
+          const V = pos.length / 3, nor = new Float32Array(V * 3), acc = new Map(), kid = new Int32Array(V); let nk = 0;
+          for (let v = 0; v < V; v++) { const key = schluessel(v); let id = acc.get(key); if (id === undefined) { id = nk++; acc.set(key, id); } kid[v] = id; }
+          const sum = new Float64Array(nk * 3);
+          for (let t = 0; t < idx.length; t += 3) {
+            const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+            const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+            const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+            for (const q of [idx[t], idx[t + 1], idx[t + 2]]) { const k = kid[q] * 3; sum[k] += nx; sum[k + 1] += ny; sum[k + 2] += nz; }
+          }
+          for (let v = 0; v < V; v++) { const k = kid[v] * 3, l = Math.hypot(sum[k], sum[k + 1], sum[k + 2]) || 1; nor[v * 3] = sum[k] / l; nor[v * 3 + 1] = sum[k + 1] / l; nor[v * 3 + 2] = sum[k + 2] / l; }
+          return { positionen: pos, normalen: nor, lokal: lok, indizes: idx, dreiecke: idx.length / 3 };
+        }
+        function klotz(n, rund, kanten, saat) { // Einheitswürfel: Kanten gerundet, Ecken abgeplatzt, oben plattig (Bouma Tb–Tc), Bruchrauheit
+          const N = n + 1, V = 6 * N * N, pos = new Float32Array(V * 3), lok = new Float32Array(V * 3), idx = new Uint32Array(36 * n * n), eb = [];
+          for (let i = 0; i < kanten; i++) {
+            let x = hsh(i, 1, saat, 21) < 0.5 ? -1 : 1, y = hsh(i, 2, saat, 21) < 0.5 ? -1 : 1, z = hsh(i, 3, saat, 21) < 0.5 ? -1 : 1;
+            if (hsh(i, 4, saat, 21) < 0.5) { const a = (hsh(i, 5, saat, 21) * 3) | 0; if (a === 0) x = 0; else if (a === 1) y = 0; else z = 0; }
+            x += 0.5 * (hsh(i, 6, saat, 21) - 0.5); y += 0.5 * (hsh(i, 7, saat, 21) - 0.5); z += 0.5 * (hsh(i, 8, saat, 21) - 0.5);
+            const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+            eb.push(x, y, z, 0.5 * (Math.abs(x) + Math.abs(y) + Math.abs(z)) * (1 - 0.035 - 0.13 * Math.pow(hsh(i, 9, saat, 21), 2)));
+          }
+          if (n < 4) { rund = n < 2 ? 0 : Math.min(rund, 0.02 + (rund > 0.25 ? rund : 0)); kanten = 0; } if (rund > 0.25 && n < 2) rund = 0.0; const m = 0.5 - rund, nl = Math.max(2, Math.floor(n / 1.5)); let v = 0, t = 0;
+          for (let f = 0; f < 6; f++) {
+            const basis = v;
+            for (let j = 0; j < N; j++) for (let i = 0; i < N; i++, v++) {
+              const a = i / n - 0.5, b = j / n - 0.5; let x, y, z;
+              if (f === 0) { x = 0.5; y = b; z = -a; } else if (f === 1) { x = -0.5; y = b; z = a; } else if (f === 2) { x = a; y = 0.5; z = -b; } else if (f === 3) { x = a; y = -0.5; z = b; } else if (f === 4) { x = a; y = b; z = 0.5; } else { x = -a; y = b; z = -0.5; }
+              lok[v * 3] = x; lok[v * 3 + 1] = y; lok[v * 3 + 2] = z;
+              const cx = Math.max(-m, Math.min(m, x)), cy = Math.max(-m, Math.min(m, y)), cz = Math.max(-m, Math.min(m, z));
+              let dx = x - cx, dy = y - cy, dz = z - cz; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+              x = cx + dx * rund; y = cy + dy * rund; z = cz + dz * rund;
+              for (let e = 0; e < eb.length; e += 4) { const s = x * eb[e] + y * eb[e + 1] + z * eb[e + 2] - eb[e + 3]; if (s > 0) { x -= eb[e] * s; y -= eb[e + 1] * s; z -= eb[e + 2] * s; } }
+              if (n >= 4) { const yy = lok[v * 3 + 1] + 0.5; if (yy > 0.56) { const e = 0.035 * hsh(Math.min(nl - 1, Math.floor(yy * nl)), 3, saat, 22); x *= 1 - e; z *= 1 - e; } }
+              if (n >= 4) { const r = (fbm3(x * 2.7 + 9.2, y * 2.7, z * 2.7, saat + 5, 3) - 0.5) * 0.07 * (1 + 2 * rund); x += dx * r; y += dy * r * 0.5; z += dz * r; }
+              pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
+            }
+            for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = basis + j * N + i; idx[t++] = a; idx[t++] = a + 1; idx[t++] = a + N + 1; idx[t++] = a; idx[t++] = a + N + 1; idx[t++] = a + N; }
+          }
+          return netzFertig(pos, lok, idx, (q) => Math.round((lok[q * 3] + 0.5) * n) + 64 * Math.round((lok[q * 3 + 1] + 0.5) * n) + 4096 * Math.round((lok[q * 3 + 2] + 0.5) * n));
+        }
+        function sechseck(n, saat) { // Einheitssäule: Schlüsselweite 1 in x, Höhe 1 in y; Kopf leicht gewölbt (Kugel-Pfanne-Gelenk)
+          const R = 1 / Math.sqrt(3), ringe = Math.max(1, n), seg = Math.max(1, n), M = 6 * seg, pos = [], lok = [], idx = [];
+          const rand = (k, hoch) => { const s = Math.floor(k / seg) % 6, f = (k % seg) / seg, a0 = (s * 60 + 30) * RAD, a1 = (s * 60 + 90) * RAD; return [R * (Math.cos(a0) * (1 - f) + Math.cos(a1) * f), hoch, R * (Math.sin(a0) * (1 - f) + Math.sin(a1) * f)]; };
+          const stoss = (x, y, z) => { const r = n >= 2 ? (fbm3(x * 3.1, y * 3.1, z * 3.1, saat + 3, 2) - 0.5) * 0.05 : 0; const l = Math.hypot(x, z) || 1; return [x * 0.985 + x / l * r, y, z * 0.985 + z / l * r]; };
+          for (let j = 0; j <= ringe; j++) for (let k = 0; k <= M; k++) { const q = rand(k % M, j / ringe - 0.5); lok.push(q[0], q[1], q[2]); const s = stoss(q[0], q[1], q[2]); pos.push(s[0], s[1], s[2]); }
+          for (let j = 0; j < ringe; j++) for (let k = 0; k < M; k++) { const a = j * (M + 1) + k; idx.push(a, a + M + 1, a + M + 2, a, a + M + 2, a + 1); }
+          for (const hoch of [0.5, -0.5]) {
+            const basis = pos.length / 3, wb = (hsh(saat, 4, 2, 7) - 0.4) * 0.07 * (hoch > 0 ? 1 : -1);
+            for (let r = 0; r <= ringe; r++) for (let k = 0; k <= M; k++) { const q = rand(k % M, hoch), f = r / ringe; lok.push(q[0] * f, hoch, q[2] * f); const s = stoss(q[0] * f, hoch, q[2] * f); pos.push(s[0], hoch + wb * (1 - f * f) - (f > 0.9 ? 0.012 : 0) * Math.sign(hoch), s[2]); }
+            for (let r = 0; r < ringe; r++) for (let k = 0; k < M; k++) { const a = basis + r * (M + 1) + k; if (hoch > 0) idx.push(a, a + 1, a + M + 2, a, a + M + 2, a + M + 1); else idx.push(a, a + M + 2, a + 1, a, a + M + 1, a + M + 2); }
+          }
+          const P = new Float32Array(pos), L = new Float32Array(lok);
+          return netzFertig(P, L, new Uint32Array(idx), (q) => Math.round(L[q * 3] * 4000) + 8192 * Math.round(L[q * 3 + 1] * 4000) + 67108864 * Math.round(L[q * 3 + 2] * 4000));
+        }
+        function bueschel(halme, saat) { // Grasbüschel: gebogene Halme, Höhe 1
+          const pos = [], lok = [], idx = [];
+          for (let hI = 0; hI < halme; hI++) {
+            const w = 6.283 * hsh(hI, 1, saat, 31), aus = 0.25 + 0.5 * hsh(hI, 2, saat, 31), ho = 0.6 + 0.4 * hsh(hI, 3, saat, 31), br = 0.035, b0 = pos.length / 3, cx = Math.cos(w), cz = Math.sin(w), fx = 0.12 * hsh(hI, 4, saat, 31) * cx, fz = 0.12 * hsh(hI, 4, saat, 31) * cz;
+            for (let s = 0; s <= 3; s++) { const f = s / 3, r = aus * f * f, y = ho * f, b = br * (1 - 0.85 * f); pos.push(fx + cx * r - cz * b, y, fz + cz * r + cx * b, fx + cx * r + cz * b, y, fz + cz * r - cx * b); lok.push(0, f, 0, 1, f, 0); }
+            for (let s = 0; s < 3; s++) { const a = b0 + s * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+          }
+          const P = new Float32Array(pos), nor = new Float32Array(P.length); for (let i = 0; i < nor.length; i += 3) nor[i + 1] = 1;
+          return { positionen: P, normalen: nor, lokal: new Float32Array(lok), indizes: new Uint32Array(idx), dreiecke: idx.length / 3 };
+        }
+        const STUFEN = [1, 2, 4, 9, 18];
+        function stufeVon(px) { return px < 8 ? 0 : px < 20 ? 1 : px < 56 ? 2 : px < 170 ? 3 : 4; } // Dreieckskante ≈ 4–9 px
+        // ---------- Bank-Gitter mit Falte ----------
+        function paket(S, i) { return 1.25 * (rausch1(i / 17 + 0.5, S + 31) + rausch1(i / 6.1, S + 32) - 1) * 1.7; }
+        function bankDicke(p, d, i) {
+          const S = p.saat | 0, pk = paket(S, i);
+          if ((i & 1) === 0) return Math.min(d.tMax, Math.max(0.012, p.bankMedian * Math.exp(p.bankStreuung * (0.8 * gss(i, 5, S, 7) + 0.6 * pk))));
+          return Math.min(0.8 * d.tMax, Math.max(0.003, p.bankMedian * (1 - p.hartAnteil) / p.hartAnteil * Math.exp(0.7 * gss(i, 6, S, 8) - 0.5 * pk)));
+        }
+        function bankGitter(p, d, box) {
+          const S = p.saat | 0, sinP = Math.sin(d.phi), cosP = Math.cos(d.phi), cot = cosP / sinP, h = d.h, FSI = p.kluftIndex, A = d.A3, B = d.B3, W = d.W3, O = d.O;
+          let aLo = 1e9, aHi = -1e9, bLo = 1e9, bHi = -1e9, wLo = 1e9;
+          for (let c = 0; c < 8; c++) {
+            const x = (c & 1 ? box.x1 : box.x0) - O[0], y = (c & 2 ? box.y1 : box.y0) - O[1], z = (c & 4 ? box.z1 : box.z0) - O[2];
+            const a = x * A[0] + y * A[1] + z * A[2], b = x * B[0] + y * B[1] + z * B[2], w = x * W[0] + y * W[1] + z * W[2];
+            aLo = Math.min(aLo, a); aHi = Math.max(aHi, a); bLo = Math.min(bLo, b); bHi = Math.max(bHi, b); wLo = Math.min(wLo, w);
+          }
+          const sg = (j) => ((j & 1) === 0 ? 1 : -1), Bfn = (j) => (j === 0 ? 0 : h * (j + 0.26 * (2 * hsh(j, 71, S, 3) - 1)));
+          const jLo = Math.floor(bLo / h) - 2, jHi = Math.ceil(bHi / h) + 3, nJ = jHi - jLo + 1, BK = new Float64Array(nJ), FK = new Float64Array(nJ), KV = new Float32Array(nJ);
+          for (let j = jLo; j <= jHi; j++) { BK[j - jLo] = Bfn(j); KV[j - jLo] = 0.72 + 0.5 * hsh(j, 72, S, 3); }
+          let F0 = 0; if (jLo > 0) for (let j = 0; j < jLo; j++) F0 += sg(j) * (Bfn(j + 1) - Bfn(j)) * cot; else for (let j = 0; j > jLo; j--) F0 -= sg(j - 1) * (Bfn(j) - Bfn(j - 1)) * cot;
+          FK[0] = F0; let fMin = F0, fMax = F0;
+          for (let k = 1; k < nJ; k++) { FK[k] = FK[k - 1] + sg(jLo + k - 1) * (BK[k] - BK[k - 1]) * cot; fMin = Math.min(fMin, FK[k]); fMax = Math.max(fMax, FK[k]); }
+          const sLo = aLo - fMax - 1, sHi = aHi - fMin + 1;
+          let iLo = 0, iHi = 0, s = 0; while (s < sHi) { s += bankDicke(p, d, iHi) / sinP; iHi++; } s = 0; while (s > sLo) { iLo--; s -= bankDicke(p, d, iLo) / sinP; }
+          iLo = Math.floor((iLo - 64) / 64) * 64; iHi = Math.ceil((iHi + 64) / 64) * 64; const nI = iHi - iLo;
+          const TT = new Float64Array(nI + 1), SI = new Float64Array(nI + 2), RP = new Float64Array(nI + 1), RM = new Float64Array(nI + 1);
+          let s0 = 0; if (iLo > 0) for (let i = 0; i < iLo; i++) s0 += bankDicke(p, d, i) / sinP; else for (let i = -1; i >= iLo; i--) s0 -= bankDicke(p, d, i) / sinP;
+          SI[0] = s0; for (let k = 0; k <= nI; k++) { TT[k] = bankDicke(p, d, iLo + k); SI[k + 1] = SI[k] + TT[k] / sinP; }
+          const qh = 1 / sinP - 1, rB = (k) => Math.max(0.02 * TT[k], Math.min(d.rAussen - TT[k], (d.rAussen - TT[k]) * (1 - d.chevron) + d.kappa * TT[k] * d.chevron));
+          for (let k = 0; k <= nI; k += 2) RP[k] = k < 2 || qh < 1e-3 ? rB(k) : Math.min(rB(k), RP[k - 2] + (TT[k - 2] + 0.64 * TT[k - 1] / sinP / qh) / 1.25);
+          for (let k = nI - (nI & 1); k >= 0; k -= 2) RM[k] = k + 2 > nI || qh < 1e-3 ? rB(k) : Math.min(rB(k), RM[k + 2] + (TT[k + 2] + 0.64 * TT[k + 1] / sinP / qh) / 1.25);
+          function rI(i, jj) { const k = i - iLo, v = KV[jj], pol = ((jj + jLo) & 1) !== 0; if ((i & 1) === 0) return pol ? v * RP[k] : v * RM[k] + TT[k]; return pol ? v * RP[k - 1] + TT[k - 1] : v * RM[k - 1]; }
+          function ai(i, b, jj) { // Lage der Grenzfläche i (a über b): gerade Schenkel, Kreisbogen am Scharnier
+            const s = SI[i - iLo], db0 = b - BK[jj]; let r = rI(i, jj);
+            if (db0 < r * cosP) { const w = Math.sqrt(Math.max(0, r * r - db0 * db0)); return ((jj + jLo) & 1) !== 0 ? s + FK[jj] - r / sinP + w : s + FK[jj] + r / sinP - w; }
+            const db1 = BK[jj + 1] - b; r = rI(i, jj + 1);
+            if (db1 < r * cosP) { const w = Math.sqrt(Math.max(0, r * r - db1 * db1)); return ((jj + 1 + jLo) & 1) !== 0 ? s + FK[jj + 1] - r / sinP + w : s + FK[jj + 1] + r / sinP - w; }
+            return s + FK[jj] + sg(jj + jLo) * db0 * cot;
+          }
+          const SCH = { lam: 0, mu: 0, L: 0, ell: 0 };
+          function schenkel(i, jj) { // gerader Teil der Bank i zwischen Knick jj und jj+1
+            const t = TT[i - iLo], sgn = sg(jj + jLo); SCH.ell = (BK[jj + 1] - BK[jj]) / sinP;
+            SCH.lam = Math.max(rI(i, jj), rI(i + 1, jj) + sgn * t) * cot; SCH.mu = Math.max(rI(i, jj + 1), rI(i + 1, jj + 1) - sgn * t) * cot; SCH.L = SCH.ell - SCH.lam - SCH.mu;
+            if (SCH.L < 0) { const f = SCH.ell / (SCH.lam + SCH.mu); SCH.lam *= f; SCH.mu *= f; SCH.L = 0; }
+          }
+          const fsi = (i) => ((i & 1) === 0 ? FSI : 0.3 * FSI);
+          const w0von = (i) => Math.min(12, Math.max(0.03, 1.5 * TT[i - iLo] / fsi(i) * (0.7 + 0.6 * hsh(i, 7, S, 43))));
+          const wGr = (i, m, w0) => w0 * (m + 0.5 * (hsh(i, m, S, 44) - 0.5) + hsh(i, 9, S, 45));
+          const kGr = (i, jj, k, K0) => (k <= 0 ? 0 : k >= K0 ? 1 : (k + 0.6 * (hsh(i * 131 + jj + jLo, k, S, 41) - 0.5)) / K0);
+          const Z = { typ: 0, i: 0, jj: 0, cx: 0, cy: 0, cz: 0, len: 0, t: 0, ww: 0, sig: 1, hart: 1, w0: 0, w1: 0, delta: 0, dmin: 0, u: 0, zufall: 0, lage: 0 };
+          const mBasis = Math.floor(wLo / 0.03);
+          function delta(i, hart, zz) { // Anwitterung: kompetente Bank steht vor, weiche tritt zurück (Sunamura 1992: Abtrag ∝ 1/Festigkeit)
+            let dl = hart ? d.vorHart * (0.35 + 0.65 * hsh(i, 11, S, 46)) : -d.zurueckWeich * (0.6 + 0.4 * hsh(i, 12, S, 46));
+            dl += (zz - 0.5) * 0.25 * Math.min(TT[i - iLo], 0.4) + d.paketVor * Math.max(-1, Math.min(1, paket(S, i & ~1)));
+            return dl;
+          }
+          Z.ort = function (x, y, z, dq, pxB) { // Punkt → Zelle; liefert Schlüssel oder −1
+            x -= O[0]; y -= O[1]; z -= O[2];
+            const a = x * A[0] + y * A[1] + z * A[2], b = x * B[0] + y * B[1] + z * B[2], w = x * W[0] + y * W[1] + z * W[2];
+            let j = Math.floor(b / h); let jj = j - jLo; if (jj < 1 || jj >= nJ - 2) return -1;
+            while (jj > 1 && b < BK[jj]) jj--; while (jj < nJ - 3 && b >= BK[jj + 1]) jj++;
+            let lo = 0, hi = nI; if (a < ai(iLo, b, jj) || a >= ai(iLo + nI, b, jj)) return -1;
+            while (hi - lo > 1) { const mi = (lo + hi) >> 1; if (ai(iLo + mi, b, jj) <= a) lo = mi; else hi = mi; }
+            const i = iLo + lo, t = TT[lo], hart = (i & 1) === 0 ? 1 : 0, sgn = sg(jj + jLo);
+            schenkel(i, jj);
+            const dax = sgn * cosP, lamP = (a - SI[lo] - FK[jj]) * dax + (b - BK[jj]) * sinP;
+            const minLen = 3.5 * dq / pxB, w0 = w0von(i), ew = Math.max(0, Math.ceil(Math.log2(minLen * 1.2 / w0))), fw = Math.pow(2, ew);
+            let m = Math.floor(w / w0 - hsh(i, 9, S, 45)); if (w < wGr(i, m, w0)) m--; else if (w >= wGr(i, m + 1, w0)) m++;
+            const mB = Math.floor(m / fw) * fw; Z.w0 = wGr(i, mB, w0); Z.w1 = wGr(i, mB + fw, w0); Z.ww = Z.w1 - Z.w0;
+            const wm = 0.5 * (Z.w0 + Z.w1); let am, bm, typ, kB = 0, jk = jj;
+            if (SCH.L > 1e-4 && lamP >= SCH.lam && lamP <= SCH.ell - SCH.mu) {
+              typ = 1; const K0 = Math.min(1023, Math.max(1, Math.round(SCH.L * fsi(i) / t))), ek = Math.max(0, Math.ceil(Math.log2(minLen / (SCH.L / K0)))), fk = Math.pow(2, ek);
+              const u = (lamP - SCH.lam) / SCH.L; let k = Math.min(K0 - 1, Math.floor(u * K0)); if (u < kGr(i, jj, k, K0)) k--; else if (u >= kGr(i, jj, k + 1, K0)) k++;
+              k = Math.max(0, Math.min(K0 - 1, k)); kB = Math.floor(k / fk) * fk; const u0 = kGr(i, jj, kB, K0), u1 = kGr(i, jj, Math.min(K0, kB + fk), K0);
+              Z.len = (u1 - u0) * SCH.L; const lm = SCH.lam + 0.5 * (u0 + u1) * SCH.L;
+              am = SI[lo] + FK[jj] + dax * lm + sinP * t * 0.5; bm = BK[jj] + sinP * lm - sgn * cosP * t * 0.5; Z.sig = sgn;
+            } else {
+              typ = 2; if (lamP > SCH.ell * 0.5) jk = jj + 1; bm = BK[jk]; am = 0.5 * (ai(i, bm, Math.min(jk, nJ - 2)) + ai(i + 1, bm, Math.min(jk, nJ - 2))); Z.len = 2 * t;
+            }
+            Z.typ = typ; Z.i = i; Z.jj = jk; Z.t = t; Z.hart = hart; Z.u = (lo + iLo) * 0.618;
+            Z.cx = O[0] + am * A[0] + bm * B[0] + wm * W[0]; Z.cy = O[1] + am * A[1] + bm * B[1] + wm * W[1]; Z.cz = O[2] + am * A[2] + bm * B[2] + wm * W[2];
+            Z.zufall = hsh(i, jk * 1024 + kB, mB, S + 47); Z.delta = delta(i, hart, Z.zufall); Z.lage = SI[lo];
+            if (hsh(i * 7 + jk, Math.floor(kB / 6), Math.floor(mB / (3 * fw)), S + 48) < 0.06) Z.delta -= 0.6 * Math.min(0.5, 2 * t) + 0.1; // Ausbruch
+            Z.dmin = Math.min(t, Z.ww, Z.len);
+            return ((((lo * 256 + (jk & 255)) * 2 + (typ - 1)) * 1024 + kB) * 65536) + ((mB - mBasis) & 65535);
+          };
+          Z.scharnier = function (i, jj, Ka) { // Polygonzüge der unteren/oberen Grenzfläche um Knick jj, in (a,b)
+            const k = i - iLo, t = TT[k], pol = ((jj + jLo) & 1) !== 0, sb = sg(jj - 1 + jLo), sa = sg(jj + jLo), un = [], ob = [];
+            schenkel(i, jj - 1); const muB = SCH.mu; schenkel(i, jj); const lamA = SCH.lam, w90 = Math.PI / 2 - d.phi;
+            for (let q = 0; q < 2; q++) {
+              const r = rI(i + q, jj), apA = SI[k + q] + FK[jj], apB = BK[jj], out = q ? ob : un;
+              const mb = q ? muB + sb * t * cot : muB, la = q ? lamA - sa * t * cot : lamA;
+              out.push(apA - sb * cosP * mb, apB - sinP * mb);
+              const cA = pol ? apA - r / sinP : apA + r / sinP;
+              for (let s = 0; s <= Ka; s++) { const u = s / Ka, th = pol ? (2 * u - 1) * w90 : Math.PI + (1 - 2 * u) * w90; out.push(cA + r * Math.cos(th), apB + r * Math.sin(th)); }
+              out.push(apA + sa * cosP * la, apB + sinP * la);
+            }
+            return { un, ob, t, pol };
+          };
+          Z.welt = (a, b, w, o, k) => { o[k] = O[0] + a * A[0] + b * B[0] + w * W[0]; o[k + 1] = O[1] + a * A[1] + b * B[1] + w * W[1]; o[k + 2] = O[2] + a * A[2] + b * B[2] + w * W[2]; };
+          Z.bankBei = function (x, y, z) { // für die ferne Fläche: [hart, Farbton, delta]
+            x -= O[0]; y -= O[1]; z -= O[2]; const a = x * A[0] + y * A[1] + z * A[2], b = x * B[0] + y * B[1] + z * B[2];
+            let jj = Math.floor(b / h) - jLo; if (jj < 1 || jj >= nJ - 2) return null; while (jj > 1 && b < BK[jj]) jj--; while (jj < nJ - 3 && b >= BK[jj + 1]) jj++;
+            let lo = 0, hi = nI; if (a < ai(iLo, b, jj) || a >= ai(iLo + nI, b, jj)) return null;
+            while (hi - lo > 1) { const mi = (lo + hi) >> 1; if (ai(iLo + mi, b, jj) <= a) lo = mi; else hi = mi; }
+            const i = iLo + lo, hart = (i & 1) === 0 ? 1 : 0; return [hart, hsh(i, 3, S, 49), delta(i, hart, 0.5), SI[lo]];
+          };
+          Z.tabelle = { iLo, nI, TT, SI, RP, RM, BK, FK, jLo, nJ, rI, ai, schenkel, SCH, fsi, w0von };
+          return Z;
+        }
+        // ---------- Säulen-Gitter (Abkühlungsklüfte) ----------
+        function saeulenGitter(p, d, box) {
+          const S = p.saat | 0, A = d.A3, B = d.B3, W = d.W3, O = d.O, D0 = p.bankMedian, Lf = 34 * D0, R3 = Math.sqrt(3) / 2;
+          const Z = { typ: 3, i: 0, jj: 0, cx: 0, cy: 0, cz: 0, len: 0, t: 0, ww: 0, sig: 1, hart: 1, w0: 0, w1: 0, delta: 0, dmin: 0, u: 0, zufall: 0, lage: 0 };
+          Z.ort = function (x, y, z, dq, pxB) {
+            x -= O[0]; y -= O[1]; z -= O[2];
+            let a = x * A[0] + y * A[1] + z * A[2]; const b = x * B[0] + y * B[1] + z * B[2], w = x * W[0] + y * W[1] + z * W[2];
+            a += Lf * 0.3 + 1.2 * D0 * (rausch2(b / (9 * D0), w / (9 * D0), S + 51) - 0.5);
+            const fl = Math.floor(a / Lf), v = a / Lf - fl, zone = v < 0.5 ? 0 : v < 0.9 ? 1 : 2; // Kolonnade · Entablatur · Schlackendach
+            const Dz = D0 * (zone === 0 ? 1 : zone === 1 ? 0.55 : 0.8) * (1 + p.bankStreuung * (hsh(fl, zone, S, 52) - 0.5));
+            const vb = 0.3 * Dz * (zone === 1 ? 2.2 : 1), wx = b + vb * (rausch2(b / (5 * Dz) + fl * 7.7, w / (5 * Dz), S + 53) - 0.5) * 2, wy = w + vb * (rausch2(b / (5 * Dz), w / (5 * Dz) + fl * 3.3, S + 54) - 0.5) * 2;
+            const rf = wy / (Dz * R3), qf = wx / Dz - rf / 2; let rx = Math.round(qf), rz = Math.round(rf), ry = Math.round(-qf - rf);
+            const dx = Math.abs(rx - qf), dy = Math.abs(ry + qf + rf), dz = Math.abs(rz - rf); if (dx > dy && dx > dz) rx = -ry - rz; else if (dy <= dz) rz = -rx - ry;
+            const bc = Dz * (rx + rz / 2), wc = Dz * R3 * rz;
+            const minLen = 3.5 * dq / pxB, sl0 = Dz / p.kluftIndex * (0.7 + 0.6 * hsh(rx, rz, fl, S + 55)), es = Math.max(0, Math.ceil(Math.log2(minLen / sl0))), fs = Math.pow(2, es);
+            const aRel = a - fl * Lf, zLo = zone === 0 ? 0 : zone === 1 ? 0.5 * Lf : 0.9 * Lf, zHi = zone === 0 ? 0.5 * Lf : zone === 1 ? 0.9 * Lf : Lf, off = hsh(rx, rz, fl + zone, S + 56) * sl0;
+            const m = Math.floor((aRel - zLo + off) / sl0), mB = Math.floor(m / fs) * fs, a0 = Math.max(zLo, zLo - off + mB * sl0), a1 = Math.min(zHi, zLo - off + (mB + fs) * sl0), am = 0.5 * (a0 + a1) + fl * Lf - Lf * 0.3;
+            Z.typ = 3; Z.len = Math.max(0.02, a1 - a0); Z.t = Dz; Z.ww = Dz; Z.hart = zone === 2 ? 0 : 1; Z.i = zone; Z.zufall = hsh(rx * 31 + mB, rz, fl, S + 57);
+            const bw = bc - (wx - b), ww = wc - (wy - w);
+            Z.cx = O[0] + am * A[0] + bw * B[0] + ww * W[0]; Z.cy = O[1] + am * A[1] + bw * B[1] + ww * W[1]; Z.cz = O[2] + am * A[2] + bw * B[2] + ww * W[2];
+            Z.delta = (zone === 0 ? d.vorHart * (0.2 + 1.6 * hsh(rx, rz, fl, S + 58)) : zone === 1 ? -0.3 * d.zurueckWeich : -1.5 * d.zurueckWeich) + (Z.zufall - 0.5) * 0.3 * Dz;
+            Z.dmin = Math.min(Dz, Z.len); Z.u = hsh(rx, rz, fl, S + 59); Z.lage = fl * Lf;
+            return ((((fl & 63) * 3 + zone) * 4096 + ((rx + 2048) & 4095)) * 4096 + ((rz + 2048) & 4095)) * 1024 + (mB & 1023);
+          };
+          Z.bankBei = function (x, y, z) { x -= O[0]; y -= O[1]; z -= O[2]; const a = x * A[0] + y * A[1] + z * A[2] + Lf * 0.3, v = a / Lf - Math.floor(a / Lf); return [v < 0.9 ? 1 : 0, hsh(Math.floor(a / Lf), 3, S, 49), v < 0.5 ? d.vorHart : v < 0.9 ? -0.3 * d.zurueckWeich : -1.5 * d.zurueckWeich, a]; };
+          return Z;
+        }
+        function achse(c, lo, hi, schritt) { // Stützstellen, deren Abstand den Pixeln folgt
+          const r = [c]; let x = c; while (x < hi) { x += schritt(x); r.push(Math.min(x, hi)); } const l = []; x = c; while (x > lo) { x -= schritt(x); l.push(Math.max(x, lo)); }
+          return Float64Array.from(l.reverse().concat(r));
+        }
+        function becken() { return { m: new Float32Array(16 * 256), a: new Float32Array(4 * 256), b: new Float32Array(4 * 256), n: 0, cap: 256 }; }
+        function setze(P, cx, cy, cz, Xx, Xy, Xz, Yx, Yy, Yz, Zx, Zy, Zz, a0, a1, a2, a3, b0, b1, b2, b3) {
+          if (P.n === P.cap) { P.cap *= 2; let t = new Float32Array(16 * P.cap); t.set(P.m); P.m = t; t = new Float32Array(4 * P.cap); t.set(P.a); P.a = t; t = new Float32Array(4 * P.cap); t.set(P.b); P.b = t; }
+          const o = P.n * 16, m = P.m, q = P.n * 4;
+          m[o] = Xx; m[o + 1] = Xy; m[o + 2] = Xz; m[o + 3] = 0; m[o + 4] = Yx; m[o + 5] = Yy; m[o + 6] = Yz; m[o + 7] = 0; m[o + 8] = Zx; m[o + 9] = Zy; m[o + 10] = Zz; m[o + 11] = 0; m[o + 12] = cx; m[o + 13] = cy; m[o + 14] = cz; m[o + 15] = 1;
+          P.a[q] = a0; P.a[q + 1] = a1; P.a[q + 2] = a2; P.a[q + 3] = a3; P.b[q] = b0; P.b[q + 1] = b1; P.b[q + 2] = b2; P.b[q + 3] = b3; P.n++;
+        }
+        function ruhe(P, S, k, x, y, z, nx, ny, nz, sx, sy, sz, kipp, a0, a1, a2, a3, b0, b1, b2, b3) { // Körper, der auf einer Fläche liegt: dünne Achse ≈ Flächennormale
+          let ux = nx + kipp * (hsh(k, 1, S, 61) - 0.5), uy = ny + kipp * (hsh(k, 2, S, 61) - 0.5), uz = nz + kipp * (hsh(k, 3, S, 61) - 0.5); let l = Math.hypot(ux, uy, uz); ux /= l; uy /= l; uz /= l;
+          const w = 6.283 * hsh(k, 4, S, 61); let tx = Math.cos(w), ty = 0, tz = Math.sin(w); const dt = tx * ux + ty * uy + tz * uz; tx -= ux * dt; ty -= uy * dt; tz -= uz * dt; l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l;
+          const bx = ty * uz - tz * uy, by = tz * ux - tx * uz, bz = tx * uy - ty * ux; // t × u, damit (t, u, b) rechtshändig
+          setze(P, x, y, z, tx * sx, ty * sx, tz * sx, ux * sy, uy * sy, uz * sy, bx * sz, by * sz, bz * sz, a0, a1, a2, a3, b0, b1, b2, b3);
+        }
+        // ---------- build: vom Gerüst zur Haut ----------
+        function build(p, naehe) {
+          if (naehe === undefined) naehe = p.naehe;
+          const d = derive(p), S = p.saat | 0, G = gelaende(p, d), K = blick(p, d, G, naehe), E = K.auge, R = K.richtung, pxB = K.pxBrenn;
+          const cosKegel = Math.cos(Math.min(80, Math.atan(Math.tan(K.fov * RAD / 2) * 2.04) / RAD + 12) * RAD);
+          const imBlick = (x, y, z, rad) => { const vx = x - E[0], vy = y - E[1], vz = z - E[2], l = Math.hypot(vx, vy, vz); return l < 3 + rad || (vx * R[0] + vy * R[1] + vz * R[2]) / l > cosKegel; };
+          const Rk = Math.min(pxB * p.bankMedian / 1.5, 2600), tTyp = p.bankMedian, kern = { p, d, blick: K, schichten: {}, formen: {}, zahl: {} };
+          const formen = ['kantA', 'kantB', 'rund', 'kiesel', 'saeule'], pools = {}; for (const f of formen) pools[f] = STUFEN.map(() => becken());
+          const xe = E[0], ze = E[2] - G.kueste(xe), fernX = Math.max(260, 14 * naehe), seeY = d.seeHoehe;
+          // Achsen der Abtastung: Schritt in px
+          const xAchse = (q, lo, hi, sMin) => achse(xe, lo, hi, (x) => Math.min(120, Math.max(sMin, q * Math.hypot(x - xe, naehe) / pxB)));
+          const spN = G.spalte(xe), neig = (z) => { const h = 0.05 * Math.max(1, d.hoehe / 27); return Math.cos(Math.atan(Math.abs(spN.fels(spN.k + (z + h) * spN.q) - spN.fels(spN.k + (z - h) * spN.q)) / (2 * h))); };
+          const zAchse = (q, lo, hi, sMin) => achse(Math.min(hi, Math.max(lo, ze)), lo, hi, (z) => Math.min(120, Math.max(sMin, q * Math.max(1.2, Math.abs(z - ze)) / pxB)) * Math.max(0.12, neig(z)));
+          const zOben = spN.zTop + (p.grat > 0.5 ? d.hoehe * 0.6 : 30 + d.hoehe * 0.4);
+          // ===== Schicht 1–3: Gerüst (Gitter + Falte), Bänke, Scharniere =====
+          const wandNah = naehe < Rk;
+          let kMax = -1e9; for (let x = xe - Math.min(Rk, fernX); x <= xe + Math.min(Rk, fernX); x += 2) kMax = Math.max(kMax, G.kueste(x)); // die Küste biegt zurück: der Rahmen folgt ihr
+          const box = { x0: xe - Math.min(Rk, fernX), x1: xe + Math.min(Rk, fernX), y0: d.yFuss - 12 - 0.2 * d.hoehe, y1: d.yFuss + d.hoehe * 1.6 + 8, z0: E[2] - 8, z1: kMax + zOben + 10 };
+          const GT = d.gitter === 1 ? saeulenGitter(p, d, box) : bankGitter(p, d, box);
+          kern.gitter = GT;
+          const scharn = { pos: [], nor: [], lok: [], sa: [], sb: [], idx: [] };
+          let nZellen = 0, nLimb = 0, nHinge = 0, sumVor = [0, 0], nVor = [0, 0];
+          if (wandNah) {
+            const xr0 = Math.max(box.x0, xe - Rk), xr1 = Math.min(box.x1, xe + Rk), zr0 = box.z0, zr1 = Math.min(box.z1, E[2] + Rk + 20);
+            const st = Math.max(0.05, Math.min(tTyp * 0.4, 0.6), Math.sqrt((xr1 - xr0) * (zr1 - zr0) / 1.6e6));
+            const RA = raster(xr0 - 2 * st, xr1 + 2 * st, zr0 - 2 * st, zr1 + 2 * st, st, G, true);
+            kern.raster = RA;
+            const sMinS = Math.max(0.012, tTyp * 0.12), xs = xAchse(3.4, xr0, xr1, sMinS), zs = zAchse(3.4, Math.max(-naehe - 6, zr0 - G.kueste(xe)), zOben, sMinS);
+            const karte = new Map(), verw = new Set(); const RB = 18; let rec = new Float64Array(RB * 4096), nRec = 0;
+            const tauAus = Math.max(0.2, 0.9 * d.vorHart + d.paketVor + 0.45 * tTyp), tauEin = Math.max(0.5, 1.3 * tTyp + d.zurueckWeich + d.paketVor), stMin = Math.max(0.012, 0.08 * tTyp), stMax = Math.max(0.2, 0.3 * tTyp);
+            for (let ix = 0; ix < xs.length; ix++) {
+              const x = xs[ix], kx = G.kueste(x), qx = Math.sqrt(1 + Math.pow((G.kueste(x + 0.6) - G.kueste(x - 0.6)) / 1.2, 2));
+              for (let iz = 0; iz < zs.length; iz++) {
+                const z = kx + zs[iz] * qx, hb = RA.fels(x, z); if (hb !== hb) continue;
+                const vx = x - E[0], vy = hb - E[1], vz = z - E[2], dist = Math.hypot(vx, vy, vz); if (dist > Rk) continue;
+                if (dist > 3 && (vx * R[0] + vy * R[1] + vz * R[2]) / dist < cosKegel) continue;
+                const dk = RA.oben(x, z) - hb; if (dk > 0.4 + tTyp || seeY - hb > 2.5) continue;
+                let nx = -(RA.fels(x + st, z) - RA.fels(x - st, z)) / (2 * st), nz = -(RA.fels(x, z + st) - RA.fels(x, z - st)) / (2 * st), ny = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+                const dq = Math.pow(2, Math.round(Math.log2(Math.max(0.5, dist)) * 2) / 2);
+                let tau = -tauAus, gef = 0, letzt = -2, wache = 0;
+                while (tau < tauEin && gef < 2 && wache++ < 80) {
+                  const key = GT.ort(x - nx * tau, hb - ny * tau, z - nz * tau, dq, pxB);
+                  if (key >= 0 && key !== letzt) {
+                    letzt = key; const r = karte.get(key);
+                    if (r !== undefined) { if (gef < rec[r * RB + 1]) rec[r * RB + 1] = gef; gef++; } else if (!verw.has(key)) {
+                      const hc = RA.fels(GT.cx, GT.cz), tief = Math.min((hc - GT.cy) * ny, (x - GT.cx) * nx + (hb - GT.cy) * ny + (z - GT.cz) * nz + 0.5 * GT.t); // Tiefe längs der Normalen: keine Zelle schwebt vor der Wand
+                      if (hc === hc && tief > -GT.delta) {
+                        if (nRec * RB === rec.length) { const t = new Float64Array(rec.length * 2); t.set(rec); rec = t; }
+                        const o = nRec * RB; rec[o + 16] = GT.lage; rec[o] = GT.typ; rec[o + 1] = gef; rec[o + 2] = GT.cx; rec[o + 3] = GT.cy; rec[o + 4] = GT.cz; rec[o + 5] = GT.len; rec[o + 6] = GT.t; rec[o + 7] = GT.ww; rec[o + 8] = GT.sig; rec[o + 9] = GT.i; rec[o + 10] = GT.jj; rec[o + 11] = GT.w0; rec[o + 12] = GT.w1; rec[o + 13] = GT.delta; rec[o + 14] = GT.zufall; rec[o + 15] = GT.hart + 2 * (GT.u - Math.floor(GT.u)) * 0.499;
+                        karte.set(key, nRec++); gef++;
+                      } else verw.add(key);
+                    }
+                  }
+                  tau += Math.min(stMax, Math.max(stMin, 0.4 * (key >= 0 ? GT.dmin : tTyp)));
+                }
+              }
+            }
+            // Zellen → Körper
+            const A = d.A3, B = d.B3, W = d.W3, sinP = Math.sin(d.phi), cosP = Math.cos(d.phi), p3 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            const eck = (a, b, w) => { GT.welt(a, b, w, p3, 0); return [p3[0], p3[1], p3[2]]; };
+            function viereck(q0, q1, q2, q3, n, l0, l1, l2, l3, sa, sb) {
+              const b = scharn.pos.length / 3, ux = q1[0] - q0[0], uy = q1[1] - q0[1], uz = q1[2] - q0[2], vx = q3[0] - q0[0], vy = q3[1] - q0[1], vz = q3[2] - q0[2];
+              const gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx, dreh = gx * n[0] + gy * n[1] + gz * n[2] < 0;
+              for (const q of [q0, q1, q2, q3]) { scharn.pos.push(q[0], q[1], q[2]); scharn.nor.push(n[0], n[1], n[2]); scharn.sa.push(sa[0], sa[1], sa[2], sa[3]); scharn.sb.push(sb[0], sb[1], sb[2], sb[3]); }
+              scharn.lok.push(l0[0], l0[1], l0[2], l1[0], l1[1], l1[2], l2[0], l2[1], l2[2], l3[0], l3[1], l3[2]);
+              if (dreh) scharn.idx.push(b, b + 2, b + 1, b, b + 3, b + 2); else scharn.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+            }
+            for (let r = 0; r < nRec; r++) {
+              const o = r * RB, bandLage = rec[o + 16], typ = rec[o], lage = rec[o + 1], cx = rec[o + 2], cy = rec[o + 3], cz = rec[o + 4], len = rec[o + 5], t = rec[o + 6], ww = rec[o + 7], sgn = rec[o + 8], zf = rec[o + 14], hart = rec[o + 15] >= 1 ? 1 : 0, ton = (rec[o + 15] - hart) * 2;
+              if (!imBlick(cx, cy, cz, len + ww)) continue;
+              { const hf = RA.fels(cx, cz), ho = RA.oben(cx, cz); if (ho - hf > 0.12 + 0.6 * t && ho - cy > 0.12 + 0.6 * t) continue; } // unter Kies, Schutt, Boden begraben (Decke über der Säule, nicht Wand über der Zelle)
+              const dist = Math.hypot(cx - E[0], cy - E[1], cz - E[2]), px = pxB / dist; if (t * px < 0.6) continue;
+              const dl = rec[o + 13], ao = lage > 0 ? 0.45 : Math.min(1, Math.max(0.35, 0.72 + 1.4 * dl / (d.vorHart + d.zurueckWeich + 0.01)));
+              nZellen++; sumVor[hart] += dl; nVor[hart]++;
+              if (typ === 1) {
+                nLimb++; const dax = sgn * cosP, nax = sinP, nbx = -sgn * cosP;
+                let Xx = dax * A[0] + sinP * B[0], Xy = dax * A[1] + sinP * B[1], Xz = dax * A[2] + sinP * B[2], Zx = -W[0], Zy = -W[1], Zz = -W[2];
+                const Yx = nax * A[0] + nbx * B[0], Yy = nax * A[1] + nbx * B[1], Yz = nax * A[2] + nbx * B[2];
+                if (zf < 0.5) { Xx = -Xx; Xy = -Xy; Xz = -Xz; Zx = -Zx; Zy = -Zy; Zz = -Zz; }
+                const fuge = Math.min(0.012, 0.03 * Math.min(len, t, ww)), l1 = len - fuge, t1 = t - 0.4 * fuge, w1 = ww - fuge;
+                const st = lage > 0 ? Math.min(1, stufeVon(Math.max(l1, 1.5 * t1, Math.min(w1, 4 * t1)) * px)) : stufeVon(Math.max(l1, 1.5 * t1, Math.min(w1, 4 * t1)) * px);
+                setze(pools[zf * 7 % 1 < 0.5 ? 'kantA' : 'kantB'][st], cx, cy, cz, Xx * l1, Xy * l1, Xz * l1, Yx * t1, Yy * t1, Yz * t1, Zx * w1, Zy * w1, Zz * w1, hart ? 0 : 1, ton, zf, ao, t, 0, hsh(r, 3, S, 63), bandLage);
+              } else if (typ === 3) {
+                nLimb++; const st = lage > 0 ? Math.min(1, stufeVon(Math.max(len, t) * px)) : stufeVon(Math.max(len, t) * px), g = t * 0.985;
+                const w = Math.floor(zf * 6) * 60 * RAD * 0, c = Math.cos(w), s = Math.sin(w);
+                setze(pools.saeule[st], cx, cy, cz, (B[0] * c + W[0] * s) * g, (B[1] * c + W[1] * s) * g, (B[2] * c + W[2] * s) * g, A[0] * (len - 0.006), A[1] * (len - 0.006), A[2] * (len - 0.006), -(W[0] * c - B[0] * s) * g, -(W[1] * c - B[1] * s) * g, -(W[2] * c - B[2] * s) * g, rec[o + 9] === 2 ? 1 : rec[o + 9] === 1 ? 0.3 : 0, ton, zf, ao, t, 0, hsh(r, 3, S, 63), 0);
+              } else { // Scharnier: Bogenkörper
+                nHinge++; const i = rec[o + 9], jj = rec[o + 10], w0 = rec[o + 11] + 0.003, w1 = rec[o + 12] - 0.003, Ka = lage > 0 ? 2 : Math.max(2, Math.min(14, Math.round(Math.sqrt(t * px) * 1.3)));
+                const hg = GT.scharnier(i, jj, Ka), n = hg.un.length / 2, sa = [hart ? 0 : 1, ton, zf, ao], sb = [t, 0, hsh(r, 3, S, 63), bandLage], nW = [W[0], W[1], W[2]], nWm = [-W[0], -W[1], -W[2]];
+                for (let k = 0; k < n - 1; k++) {
+                  const ua = hg.un[k * 2], ub = hg.un[k * 2 + 1], va = hg.un[k * 2 + 2], vb = hg.un[k * 2 + 3], oa = hg.ob[k * 2], obb = hg.ob[k * 2 + 1], pa = hg.ob[k * 2 + 2], pb = hg.ob[k * 2 + 3];
+                  const u0 = k / (n - 1) - 0.5, u1 = (k + 1) / (n - 1) - 0.5;
+                  const U0 = eck(ua, ub, w0), V0 = eck(va, vb, w0), O0 = eck(oa, obb, w0), P0 = eck(pa, pb, w0), U1 = eck(ua, ub, w1), V1 = eck(va, vb, w1), O1 = eck(oa, obb, w1), P1 = eck(pa, pb, w1);
+                  viereck(U0, V0, P0, O0, nWm, [u0, -0.5, 0.5], [u1, -0.5, 0.5], [u1, 0.5, 0.5], [u0, 0.5, 0.5], sa, sb); // Stirn
+                  viereck(U1, V1, P1, O1, nW, [u0, -0.5, -0.5], [u1, -0.5, -0.5], [u1, 0.5, -0.5], [u0, 0.5, -0.5], sa, sb);
+                  // Ober- und Unterseite: Normale senkrecht zum Segment in (a,b)
+                  let ta = pa - oa, tb = pb - obb, tl = Math.hypot(ta, tb) || 1; let na = tb / tl, nb = -ta / tl; if (na * (oa - ua) + nb * (obb - ub) < 0) { na = -na; nb = -nb; }
+                  const nO = [na * A[0] + nb * B[0], na * A[1] + nb * B[1], na * A[2] + nb * B[2]];
+                  viereck(O0, P0, P1, O1, nO, [u0, 0.5, 0.5], [u1, 0.5, 0.5], [u1, 0.5, -0.5], [u0, 0.5, -0.5], sa, sb);
+                  ta = va - ua; tb = vb - ub; tl = Math.hypot(ta, tb) || 1; na = tb / tl; nb = -ta / tl; if (na * (ua - oa) + nb * (ub - obb) < 0) { na = -na; nb = -nb; }
+                  const nU = [na * A[0] + nb * B[0], na * A[1] + nb * B[1], na * A[2] + nb * B[2]];
+                  viereck(U0, V0, V1, U1, nU, [u0, -0.5, 0.5], [u1, -0.5, 0.5], [u1, -0.5, -0.5], [u0, -0.5, -0.5], sa, sb);
+                }
+              }
+            }
+            kern.zahl.abtastungen = xs.length * zs.length;
+          }
+          kern.schichten.geruest = { rahmen: { a: d.A3, b: d.B3, w: d.W3, ursprung: d.O }, typ: d.typ };
+          kern.schichten.baenke = { zahl: nLimb }; kern.zahl.vorHart = nVor[1] ? sumVor[1] / nVor[1] : 0; kern.zahl.vorWeich = nVor[0] ? sumVor[0] / nVor[0] : 0;
+          kern.schichten.scharniere = { positionen: new Float32Array(scharn.pos), normalen: new Float32Array(scharn.nor), lokal: new Float32Array(scharn.lok), stoffA: new Float32Array(scharn.sa), stoffB: new Float32Array(scharn.sb), indizes: new Uint32Array(scharn.idx), zahl: nHinge, dreiecke: scharn.idx.length / 3 };
+          // ===== Schicht 4–6: Schutt (erbt die Zellmaße), Geröll, Kies =====
+          const zellMass = (k) => { // Maße einer zufälligen Zelle des Gitters: [dünn, mittel, lang]
+            if (d.gitter === 1) { const D = p.bankMedian * (0.8 + 0.4 * hsh(k, 1, S, 64)); return [D, D, D / p.kluftIndex * (0.7 + 0.8 * hsh(k, 2, S, 64))]; }
+            const t = bankDicke(p, d, 2 * Math.floor(hsh(k, 1, S, 64) * 4000)), b = t / p.kluftIndex * Math.exp(0.35 * gss(k, 2, S, 64)); return [t, b, b * (1.2 + hsh(k, 3, S, 64))];
+          };
+          const fKant = d.gitter === 1 ? 'saeule' : null; let nSchutt = 0, nGeroell = 0, nKies = 0, nGras = 0;
+          const gr = becken();
+          {
+            const gm = Math.max(tTyp * 1.25, 4 * naehe / pxB * 0.6), rS = Math.min(Rk * 1.3, pxB * tTyp / 1.4), gx0 = Math.floor((xe - rS) / gm), gx1 = Math.ceil((xe + rS) / gm);
+            const zA = -Math.min(naehe + 10, rS), zB = d.hoehe / Math.tan(d.neigung * RAD) * 0.8;
+            for (let ix = gx0; ix <= gx1 && nSchutt + nGeroell < 260000; ix++) {
+              const x0 = ix * gm, sp = G.spalte(x0 + 0.5 * gm);
+              for (let iz = Math.floor(zA / gm); iz <= Math.ceil(zB / gm); iz++) {
+                const k = ix * 7919 + iz, x = x0 + gm * hsh(ix, iz, S, 65), zeL = (iz + hsh(ix, iz, S, 66)) * gm, z = sp.k + zeL * sp.q, hb = sp.fels(z), hs = sp.decke(z, hb);
+                const sch = G.schutt, kies = G.kies, bod = G.boden; if (hs < seeY - 1.5) continue;
+                const wahr = sch ? 0.85 : Math.min(0.5, (0.004 + 0.14 * Math.exp(zeL / (5 + 0.25 * d.hoehe))) * (d.meer ? 1.4 : 1) * (zeL > 1 ? 0 : 1));
+                if (hsh(ix, iz, S, 67) > wahr) continue;
+                if (!imBlick(x, hs, z, 2)) continue;
+                const dist = Math.hypot(x - E[0], hs - E[1], z - E[2]), px = pxB / dist, mz = zellMass(k);
+                const gross = sch ? 0.8 + 0.9 * stufe(2, -8 - d.schuttHoehe, zeL) * hsh(k, 5, S, 68) : 1 + 2.2 * Math.pow(hsh(k, 5, S, 68), 3); // Fallsortierung: grob läuft weiter (Kirkby & Statham 1975)
+                let c = mz[0] * gross, b = mz[1] * gross, a = mz[2] * gross; if (!sch && d.gitter !== 1) { c = Math.max(c, 0.45 * b); } if (a * px < 1.6) continue;
+                if (a > 0.06 * dist) continue; // kein Block vor dem Auge: das Blickfeld bleibt der Wand
+                const e = 0.12 * tTyp; let nx = -(G.oben(x + e, z) - G.oben(x - e, z)) / (2 * e), nz = -(G.oben(x, z + e) - G.oben(x, z - e)) / (2 * e), ny = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+                const nass = 0, rundlich = !sch && (d.meer || p.abtrag > 0.5) && d.gitter !== 1, form = fKant ? fKant : rundlich ? 'rund' : hsh(k, 6, S, 68) < 0.5 ? 'kantA' : 'kantB';
+                const stf = stufeVon(Math.max(a, 1.5 * c) * px);
+                if (form === 'saeule') ruhe(pools.saeule[stf], S, k, x, hs + 0.3 * c, z, nx, ny, nz, c, a, c, 2.2, 0, hsh(k, 7, S, 68), hsh(k, 8, S, 68), 0.85, c, sch ? 1 : 2, hsh(k, 9, S, 68), nass);
+                else ruhe(pools[form][stf], S, k, x, hs + 0.28 * c, z, nx, ny, nz, a, c, b, sch ? 0.9 : 0.5, 0, hsh(k, 7, S, 68), hsh(k, 8, S, 68), 0.85, c, sch ? 1 : 2, hsh(k, 9, S, 68), nass);
+                if (sch) nSchutt++; else nGeroell++;
+              }
+            }
+            // Kies: Scheiben (Zingg) mit seewärts fallender Dachziegellage
+            if (d.meer) {
+              const D50 = 0.075, rKi = Math.min(40, pxB * D50 / 3.2), gk = D50 * 0.82, kx0 = Math.floor((xe - rKi) / gk), kx1 = Math.ceil((xe + rKi) / gk), kz0 = Math.floor((E[2] - 4) / gk), kz1 = Math.ceil((E[2] + rKi) / gk);
+              for (let ix = kx0; ix <= kx1 && nKies < 160000; ix++) {
+                const x0 = ix * gk; if (Math.abs(x0 - xe) > rKi) continue; const sp = G.spalte(x0);
+                for (let iz = kz0; iz <= kz1; iz++) {
+                  const x = x0 + gk * hsh(ix, iz, S, 69), z = (iz + hsh(ix, iz, S, 70)) * gk, dx = x - E[0], dz = z - E[2]; if (dx * dx + dz * dz > rKi * rKi) continue;
+                  const hb = sp.fels(z), hs = sp.decke(z, hb); if (!G.kies || hs < seeY - 0.6) continue; if (!imBlick(x, hs, z, 0.3)) continue;
+                  const k = ix * 104729 + iz, a = D50 * Math.exp(0.45 * gss(k, 1, S, 73)), dist = Math.hypot(dx, hs - E[1], dz), px = pxB / dist; if (a * px < 2.2) continue;
+                  ruhe(pools.kiesel[Math.min(3, stufeVon(a * px * 0.55))], S, k, x, hs + 0.12 * a, z, 0, 0.94, -0.34, a, a * (0.32 + 0.2 * hsh(k, 2, S, 73)), a * (0.62 + 0.25 * hsh(k, 3, S, 73)), 0.7, hsh(k, 4, S, 73) < 0.3 ? 1 : 0, hsh(k, 5, S, 73), hsh(k, 6, S, 73), 0.9, a, 3, hsh(k, 7, S, 73), 0); nKies++;
+                }
+              }
+            }
+            // Gras: Büschel auf Boden
+            if (d.gras > 0.05) {
+              const gg = Math.max(0.16, 3.2 * naehe / pxB * 0.35), rG = Math.min(600, pxB * 0.3 / 2.2), x0 = Math.floor((xe - rG) / gg), x1 = Math.ceil((xe + rG) / gg);
+              for (let ix = x0; ix <= x1 && nGras < 220000; ix++) {
+                const xb = ix * gg, sp = G.spalte(xb), zLo = Math.floor((E[2] - 3 - sp.k) / gg), zHi = Math.ceil((sp.zTop + 25) * sp.q / gg);
+                for (let iz = zLo; iz <= zHi; iz++) {
+                  const x = xb + gg * hsh(ix, iz, S, 74), z = sp.k + (iz + hsh(ix, iz, S, 75)) * gg, hb = sp.fels(z), hs = sp.decke(z, hb); if (G.boden < 0.25 || hsh(ix, iz, S, 76) > d.gras * G.boden * 1.3) continue;
+                  const dx = x - E[0], dy = hs - E[1], dz = z - E[2], dist = Math.hypot(dx, dy, dz); if (dist > rG || !imBlick(x, hs, z, 0.5)) continue; const beh = Math.min(1, Math.pow(9 / dist, 1.6)); if (hsh(ix, iz, S, 84) > beh) continue; const dick = 1 / Math.sqrt(beh);
+                  const ho = (0.14 + 0.3 * hsh(ix, iz, S, 77)) * (0.6 + 0.6 * d.gras), w = 6.283 * hsh(ix, iz, S, 78), c = Math.cos(w) * ho * 1.1 * dick, s = Math.sin(w) * ho * 1.1 * dick;
+                  setze(gr, x, hs - 0.02, z, c, 0, s, 0, ho, 0, -s, 0, c, hsh(ix, iz, S, 79), d.gruen, hsh(ix, iz, S, 80), 1, ho, 0, 0, 0); nGras++;
+                }
+              }
+            }
+          }
+          kern.schichten.schutt = { zahl: nSchutt }; kern.schichten.geroell = { zahl: nGeroell }; kern.schichten.kies = { zahl: nKies };
+          kern.schichten.gras = { matrizen: gr.m.subarray(0, gr.n * 16), stoffA: gr.a.subarray(0, gr.n * 4), zahl: gr.n, form: bueschel(naehe < 12 ? 6 : 4, S) };
+          // Körper bündeln: je Form und Stufe EIN Zeichen-Aufruf
+          let dreiecke = 0, instanzen = 0; kern.schichten.koerper = [];
+          for (const f of formen) for (let s = 0; s < STUFEN.length; s++) {
+            const P = pools[f][s]; if (!P.n) continue;
+            const n = STUFEN[s], netz = f === 'saeule' ? sechseck(n, S + s) : f === 'kiesel' ? klotz(n, 0.5, 0, S + 7) : f === 'rund' ? klotz(n, 0.3, 3, S + 9) : klotz(n, d.rund, n >= 2 ? (f === 'kantA' ? 7 : 5) : 0, S + (f === 'kantA' ? 1 : 2));
+            kern.schichten.koerper.push({ form: f, stufe: s, netz, matrizen: P.m.subarray(0, P.n * 16), stoffA: P.a.subarray(0, P.n * 4), stoffB: P.b.subarray(0, P.n * 4), zahl: P.n });
+            dreiecke += netz.dreiecke * P.n; instanzen += P.n;
+          }
+          // ===== Schicht 7: Fläche (die Haut im Fernen, der Grund unter den Körpern) =====
+          {
+            const xs = xAchse(9, xe - fernX, xe + fernX, Math.max(0.16, tTyp * 0.4)), zs = zAchse(9, -Math.max(60, 3 * naehe) - (d.meer ? 40 : 0), zOben + 0.5 * fernX * (p.grat > 0.5 ? 0.2 : 1), Math.max(0.16, tTyp * 0.4));
+            const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), sa = new Float32Array(nx * nz * 4), dk = new Float32Array(nx * nz * 4), lg = new Float32Array(nx * nz);
+            for (let ix = 0; ix < nx; ix++) {
+              const x = xs[ix], sp = G.spalte(x);
+              for (let iz = 0; iz < nz; iz++) {
+                const v = iz * nx + ix, z = sp.k + zs[iz] * sp.q; let hb = sp.fels(z); const hs = sp.decke(z, hb), kies = G.kies, bod = G.boden, sch = G.schutt;
+                const bk = GT.bankBei(x, hb, z), dist = Math.hypot(x - E[0], hb - E[1], z - E[2]); let y = hs, ao = 1;
+                if (hs - hb < 0.02) {
+                  const nahK = wandNah && dist < Rk - 2 * tTyp && imBlick(x, hb, z, 0);
+                  if (nahK) { y = sp.fels(z - (0.7 * d.zurueckWeich + 0.15 * tTyp + 0.03)) - 0.08 * tTyp - 0.02; ao = 0.45; } // Grund der Fuge: nur so tief, wie die weiche Lage zurückwittert
+                  else if (bk) { const dl = bk[2]; y = sp.fels(z + dl) + 0.4 * dl; ao = 0.75 + 0.25 * bk[0]; }
+                }
+                pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
+                sa[v * 4] = bk ? 1 - bk[0] : 0; sa[v * 4 + 1] = bk ? bk[1] : 0.5; sa[v * 4 + 2] = hsh(ix, iz, S, 83); sa[v * 4 + 3] = ao;
+                lg[v] = bk ? bk[3] : y; dk[v * 4] = kies; dk[v * 4 + 1] = bod; dk[v * 4 + 2] = sch; dk[v * 4 + 3] = seeY - hs;
+              }
+            }
+            const nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let t = 0;
+            for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+              const a = (iz * nx + Math.max(0, ix - 1)) * 3, b = (iz * nx + Math.min(nx - 1, ix + 1)) * 3, c = (Math.max(0, iz - 1) * nx + ix) * 3, e = (Math.min(nz - 1, iz + 1) * nx + ix) * 3;
+              const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[e] - pos[c], vy = pos[e + 1] - pos[c + 1], vz = pos[e + 2] - pos[c + 2];
+              let gx = vy * uz - vz * uy, gy = vz * ux - vx * uz, gz = vx * uy - vy * ux; const l = Math.hypot(gx, gy, gz) || 1; const v = (iz * nx + ix) * 3; nor[v] = gx / l; nor[v + 1] = gy / l; nor[v + 2] = gz / l;
+            }
+            for (let iz = 0; iz < nz - 1; iz++) for (let ix = 0; ix < nx - 1; ix++) { const a = iz * nx + ix; idx[t++] = a; idx[t++] = a + nx; idx[t++] = a + nx + 1; idx[t++] = a; idx[t++] = a + nx + 1; idx[t++] = a + 1; }
+            kern.schichten.flaeche = { positionen: pos, normalen: nor, stoffA: sa, decke: dk, lage: lg, indizes: idx, dreiecke: idx.length / 3 };
+          }
+          // ===== Schicht 8: Meer (nur am Brandungsfuß) =====
+          if (d.meer) {
+            const g = d.g, Hs = p.seegang, Tp = 5.5 + 2.2 * Math.sqrt(Hs), t = p.sekunde, hAuge = Math.max(1.2, E[1] - seeY);
+            const kw = Math.atan2(R[0], R[2]), halb = Math.min(Math.PI, Math.atan(Math.tan(K.fov * RAD / 2) * 16 / 9) + 0.5), nS = Math.ceil(2 * halb / (5.5 / pxB));
+            const rad = [0.4]; while (rad[rad.length - 1] < 30000) { const r = rad[rad.length - 1]; rad.push(r + Math.min(0.09 * r, Math.max(0.07, 3.5 * r * r / (hAuge * pxB)))); }
+            const nR = rad.length, pos = new Float32Array(nR * (nS + 1) * 3), nor = new Float32Array(nR * (nS + 1) * 3), tf = new Float32Array(nR * (nS + 1) * 4);
+            // Wellen: Dünung läuft auf die Küste, Wellenzahl folgt der Tiefe; Windsee darüber
+            const komp = []; for (let i = 0; i < 4; i++) komp.push({ om: 2 * Math.PI / (Tp * (0.82 + 0.12 * i)), a: 0.32 * Hs * [0.55, 0.35, 0.25, 0.18][i], rx: Math.sin((-12 + 9 * i) * RAD), rz: Math.cos((-12 + 9 * i) * RAD), ph: 6.283 * hsh(i, 1, S, 91) });
+            const wind = []; for (let i = 0; i < 9; i++) { const L = 0.35 * Math.pow(1.55, i), k = 2 * Math.PI / L, w = (hsh(i, 2, S, 92) - 0.5) * 2.2; wind.push({ k, om: Math.sqrt(g * k), a: 0.012 * L * (0.5 + Hs * 0.5), rx: Math.sin(w), rz: Math.cos(w), ph: 6.283 * hsh(i, 3, S, 92) }); }
+            const hoehe = (x, z, tief, o) => { // η und Brecherzahl
+              const dd = Math.max(0.05, tief); let eta = 0, Hl = 0;
+              for (const c of komp) { const k = wellenzahl(c.om, Math.min(dd, 60), g), k0 = c.om * c.om / g, ks = Math.min(2.2, Math.sqrt(Math.max(0.3, k / k0))); Hl += 2 * c.a * ks; eta += c.a * ks * Math.sin(k * (c.rx * x + c.rz * z) * 0.35 + k0 * (c.rx * x + c.rz * z) * 0.65 - c.om * t + c.ph); }
+              const grenz = 0.78 * dd, daempf = Math.min(1, grenz / Math.max(1e-3, Hl)); eta *= daempf; // McCowan 1894: H/d ≤ 0,78
+              const fl = Math.min(1, dd / 0.6); for (const c of wind) eta += c.a * fl * Math.sin(c.k * (c.rx * x + c.rz * z) - c.om * t + c.ph);
+              o.bruch = Hl / grenz; o.Hl = Hl * daempf; return eta * stufe(-0.25, 0.3, tief);
+            };
+            const o = { bruch: 0, Hl: 0 }; let maxHd = 0;
+            for (let ir = 0; ir < nR; ir++) for (let is = 0; is <= nS; is++) {
+              const v = ir * (nS + 1) + is, w = kw - halb + 2 * halb * is / nS, x = E[0] + rad[ir] * Math.sin(w), z = E[2] + rad[ir] * Math.cos(w);
+              const tief = seeY - (rad[ir] < 900 ? G.oben(x, z) : -40), eta = hoehe(x, z, tief, o);
+              pos[v * 3] = x; pos[v * 3 + 1] = seeY + eta; pos[v * 3 + 2] = z; if (tief > 0.3) maxHd = Math.max(maxHd, o.Hl / tief);
+              tf[v * 4] = tief; tf[v * 4 + 1] = Math.min(1, Math.max(0, stufe(0.75, 1.25, o.bruch) * stufe(-0.1, 0.5, tief) + stufe(0.35, 0.02, tief) * stufe(-0.3, 0, tief))); tf[v * 4 + 2] = hsh(ir, is, S, 93); tf[v * 4 + 3] = rad[ir];
+            }
+            const idx = []; for (let ir = 0; ir < nR - 1; ir++) for (let is = 0; is < nS; is++) { const a = ir * (nS + 1) + is, b = a + nS + 1; if (tf[a * 4] < -0.6 && tf[b * 4] < -0.6 && tf[(a + 1) * 4] < -0.6 && tf[(b + 1) * 4] < -0.6) continue; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+            for (let ir = 0; ir < nR; ir++) for (let is = 0; is <= nS; is++) {
+              const a = (ir * (nS + 1) + Math.max(0, is - 1)) * 3, b = (ir * (nS + 1) + Math.min(nS, is + 1)) * 3, c = (Math.max(0, ir - 1) * (nS + 1) + is) * 3, e = (Math.min(nR - 1, ir + 1) * (nS + 1) + is) * 3;
+              const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[e] - pos[c], vy = pos[e + 1] - pos[c + 1], vz = pos[e + 2] - pos[c + 2];
+              let gx = vy * uz - vz * uy, gy = vz * ux - vx * uz, gz = vx * uy - vy * ux; if (gy < 0) { gx = -gx; gy = -gy; gz = -gz; } const l = Math.hypot(gx, gy, gz) || 1, v = (ir * (nS + 1) + is) * 3; nor[v] = gx / l; nor[v + 1] = gy / l; nor[v + 2] = gz / l;
+            }
+            kern.schichten.meer = { positionen: pos, normalen: nor, tiefe: tf, indizes: new Uint32Array(idx), dreiecke: idx.length / 3, maxHd };
+          }
+          kern.zahl.zellen = nZellen; kern.zahl.instanzen = instanzen + gr.n;
+          kern.zahl.dreiecke = dreiecke + kern.schichten.scharniere.dreiecke + kern.schichten.flaeche.dreiecke + (kern.schichten.meer ? kern.schichten.meer.dreiecke : 0) + gr.n * kern.schichten.gras.form.dreiecke;
+          kern.zahl.koerperRadius = Rk;
+          return kern;
+        }
+        // ---------- lehren: jedes Gesetz als Prüfung ----------
+        function lehren(p) {
+          const d = derive(p), L = [], pr = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist: typeof ist === 'number' ? Math.round(ist * 1000) / 1000 : ist, wahr: !!wahr });
+          const S = p.saat | 0, bank = d.gitter === 0;
+          pr('Faltenwellenlänge / Dicke der führenden Bank', p.viskositaet === 475 ? '27 (20–36)' : '2π(μ/6)^⅓ = ' + (2 * Math.PI * Math.cbrt(p.viskositaet / 6)).toFixed(1), 'Currie, Patnode & Trump 1962 (bei μ 475); Biot 1961', d.wellenZahl, p.viskositaet === 475 ? d.wellenZahl >= 20 && d.wellenZahl <= 36 : Math.abs(d.wellenZahl - 2 * Math.PI * Math.cbrt(p.viskositaet / 6)) < 1e-9);
+          const so = sonnenstand(p.breite, p.tagImJahr, 12); pr('Sonnenhöhe am Mittag = 90° − |Breite − Deklination|', 90 - Math.abs(p.breite - so[2] / RAD), 'sphärische Astronomie; Cooper 1969', so[0] / RAD, Math.abs(so[0] / RAD - (90 - Math.abs(p.breite - so[2] / RAD))) < 0.01);
+          const om = 2 * Math.PI / 8, k = wellenzahl(om, 3, d.g); pr('Dispersion ω² = g·k·tanh(k·d), Rest', 0, 'Airy 1845', Math.abs(d.g * k * Math.tanh(k * 3) - om * om), Math.abs(d.g * k * Math.tanh(k * 3) - om * om) < 1e-6);
+          pr('Schüttwinkel der Halde', '32–38°', 'Selby 1993; Kirkby & Statham 1975', d.schuttWinkel, d.schuttWinkel >= 32 && d.schuttWinkel <= 38);
+          pr('Meeresspiegel im letzten Hochglazial', '−134 m bei 21 ka', 'Lambeck et al. 2014', meeresspiegel(21), Math.abs(meeresspiegel(21) + 134) < 1);
+          let mono = true; for (let v = 0; v < 1; v += 0.1) if (korngroesse(v + 0.1) >= korngroesse(v)) mono = false; pr('Korn wird in der Bank nach oben feiner', 'monoton fallend', 'Bouma 1962', korngroesse(0) + ' → ' + Math.round(korngroesse(1) * 1000) / 1000 + ' mm', mono);
+          if (bank) {
+            const G = bankGitter(p, d, { x0: -30, x1: 30, y0: d.O[1] - 20, y1: d.O[1] + 20, z0: -5, z1: 5 }), T = G.tabelle, sinP = Math.sin(d.phi);
+            pr('Zwischenschenkelwinkel der gesperrten Chevron-Falte', '≈ 60° (50–70°)', 'Ramsay 1974', d.zwischenWinkel, p.verkuerzung < 0.45 || (d.zwischenWinkel >= 50 && d.zwischenWinkel <= 70));
+            // gerade Schenkel, enges Scharnier: Anteil der geraden Länge am Bogen
+            let gerade = 0, bogen = 0, lnT = [], fsiL = [], par = 0, npar = 0, dick = 0, nd = 0, luecke = 1e9, wechsel = 0, nw = 0, laenge = 0, nl = 0;
+            const jm = Math.floor(T.nJ / 2);
+            for (let kk = 64; kk < T.nI - 64; kk++) {
+              const i = T.iLo + kk, t = T.TT[kk]; T.schenkel(i, jm); const Lg = T.SCH.L, r0 = T.rI(i, jm), r1 = T.rI(i, jm + 1), w = Math.PI - 2 * d.phi;
+              if ((i & 1) === 0) {
+                gerade += Lg; bogen += Lg + 0.5 * w * (r0 + r1); lnT.push(Math.log(t)); if (Lg > 0.05) { const K0 = Math.max(1, Math.round(Lg * p.kluftIndex / t)); fsiL.push(t / (Lg / K0)); }
+                const bm = T.BK[jm], th = (T.ai(i + 1, bm, jm) - T.ai(i, bm, jm)); par += th / t; npar++; // orthogonale Dicke am Scharnier (dort entlang a)
+                for (let j = 2; j < T.nJ - 3; j++) { T.schenkel(i, j); const q0 = T.rI(i, j), q1 = T.rI(i, j + 1), m0 = (j + T.jLo) & 1 ? q0 + 0.5 * t : q0 - 0.5 * t, m1 = (j + 1 + T.jLo) & 1 ? q1 + 0.5 * t : q1 - 0.5 * t; laenge += T.SCH.L + 0.5 * w * (Math.max(0, m0) + Math.max(0, m1)); nl += T.SCH.ell; } T.schenkel(i, jm);
+              } else { const bm = T.BK[jm], th = T.ai(i + 1, bm, jm) - T.ai(i, bm, jm); dick += th / (t / sinP); nd++; luecke = Math.min(luecke, th); }
+              wechsel += ((i & 1) === 0) !== (((i + 1) & 1) === 0) ? 1 : 0; nw++;
+            }
+            pr('Schenkel gerade, Scharnier eng: gerader Anteil der Bank', '> 0,7 bei Chevron', 'Ramsay 1974', gerade / bogen, d.chevron < 0.6 || gerade / bogen > 0.7);
+            pr('kompetente Bank hält ihre Dicke im Scharnier (Klasse 1B)', '1,00 ± 0,03', 'Ramsay 1967', par / npar, Math.abs(par / npar - 1) < 0.03);
+            pr('weiche Lage fließt ins Scharnier (Klasse 3), Dicke ≥ Schenkel', '≥ 1', 'Ramsay 1967', dick / nd, dick / nd >= 0.999);
+            pr('keine Bank durchdringt die nächste', '> 0 m', 'Stetigkeit', luecke, luecke > 0);
+            pr('Banklänge bleibt bei der Faltung erhalten (Biegegleitung): gefaltet / gestreckt', '1,00 ± 0,08', 'Ramsay 1974', laenge / nl, Math.abs(laenge / nl - 1) < 0.08);
+            lnT.sort((a, b) => a - b); const med = Math.exp(lnT[lnT.length >> 1]), mu = lnT.reduce((a, b) => a + b, 0) / lnT.length, sg = Math.sqrt(lnT.reduce((a, b) => a + (b - mu) * (b - mu), 0) / lnT.length);
+            pr('Bankdicke lognormal: Median', p.bankMedian + ' m ± 25 %', 'Talling 2001', med, Math.abs(med / p.bankMedian - 1) < 0.25);
+            pr('Bankdicke lognormal: σ von ln t', p.bankStreuung + ' ± 0,15', 'Talling 2001', sg, Math.abs(sg - p.bankStreuung) < 0.15);
+            fsiL.sort((a, b) => a - b); const fm = fsiL[fsiL.length >> 1]; pr('Kluftabstand ∝ Bankdicke: Median Dicke/Abstand', p.kluftIndex + ' ± 20 %', 'Narr & Suppe 1991', fm, Math.abs(fm / p.kluftIndex - 1) < 0.2);
+            pr('jede kompetente Bank trägt ihre weiche Kappe (Te)', '100 %', 'Bouma 1962', 100 * wechsel / nw, wechsel === nw);
+          } else {
+            pr('Säulendurchmesser', '0,1–2 m', 'Goehring & Morris 2008', p.bankMedian, p.bankMedian >= 0.1 && p.bankMedian <= 2);
+            const G = saeulenGitter(p, d, {}), set = new Set(); let n = 0; for (let i = 0; i < 4000; i++) { const b = 12 * hsh(i, 1, S, 95), w = 12 * hsh(i, 2, S, 95); const key = G.ort(d.O[0] + b * d.B3[0] + w * d.W3[0], d.O[1] + b * d.B3[1] + w * d.W3[1] + 0.2, d.O[2] + b * d.B3[2] + w * d.W3[2], 1, 1e9); set.add(Math.floor(key / 1024)); n++; }
+            const fl = 144 / set.size, D = Math.sqrt(fl * 2 / Math.sqrt(3)); pr('Sechseck-Parkett: Fläche je Säule = (√3/2)·D²', p.bankMedian + ' m ± 20 %', 'Minimum der Rissenergie; Goehring & Morris 2008', D, Math.abs(D / p.bankMedian - 1) < 0.2);
+          }
+          // Am gebauten Körper
+          const kb = build(p, p.naehe), z = kb.zahl;
+          pr('Anwitterung: kompetente Lage steht vor der weichen', '> 0,05 m', 'Sunamura 1992', z.vorHart - z.vorWeich, z.vorHart - z.vorWeich > 0.05 || z.zellen === 0);
+          if (kb.schichten.meer) pr('Brecher: Wellenhöhe / Wassertiefe', '≤ 0,78', 'McCowan 1894', kb.schichten.meer.maxHd, kb.schichten.meer.maxHd <= 0.781);
+          const kf = build(p, p.naehe * 6).zahl; pr('Dreiecke folgen den Pixeln, nicht der Welt: 6× ferner (≥ 15× Fläche im Bild) → Dreiecke', '0,1–1,3 ×', 'Nähe-Gesetz', kf.dreiecke / z.dreiecke, kf.dreiecke < 1.3 * z.dreiecke && kf.dreiecke > 0.1 * z.dreiecke);
+          let kante = 0, nk = 0; for (const q of kb.schichten.koerper) for (let i = 0; i < q.zahl; i += 17) { const m = q.matrizen, o = i * 16, gr = Math.max(Math.hypot(m[o], m[o + 1], m[o + 2]), Math.hypot(m[o + 8], m[o + 9], m[o + 10])), dist = Math.hypot(m[o + 12] - kb.blick.auge[0], m[o + 13] - kb.blick.auge[1], m[o + 14] - kb.blick.auge[2]); kante += gr * kb.blick.pxBrenn / dist / STUFEN[q.stufe]; nk++; }
+          pr('mittlere Dreieckskante am Schirm', '2–14 px', 'Nähe-Gesetz', nk ? kante / nk : 0, nk === 0 || (kante / nk >= 2 && kante / nk <= 14));
+          return L;
+        }
+        return { RAD, GESTEIN, PARAMETER, szene, hsh, gss, stufe, rausch1, rausch2, fbm2, rausch3, fbm3, smin, sonnenstand, meeresspiegel, wellenzahl, korngroesse, faltenTyp, derive, gelaende, raster, blick, netzFertig, klotz, sechseck, bueschel, STUFEN, stufeVon, paket, bankDicke, bankGitter, saeulenGitter, achse, becken, setze, ruhe, build, lehren };
     })();
     // FELSWAND-ENDE
     root.__gelaendeCore = Object.freeze({
@@ -15760,6 +16576,9 @@
         felsWelle: felsWelleO,
         felsGeologie,
         felsGeoFalte,
+        felsGeoGestein,
+        ortGestein,
+        GESTEIN_ORT,
         felsBankY,
         felsWandZ,
         felsWand: felsWandZO,
