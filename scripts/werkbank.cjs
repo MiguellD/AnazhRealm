@@ -598,11 +598,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         };
         if (!R.haelt && !trocken) {
             const ts = Date.now();
-            const rezLesen = () => lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const B = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
+            const rezLesen = () => lies(`const f = r._foundry, rec = f && f.recipes ? f.recipes[${name}] : null; const fx = (rec && rec.fx) || {}; const S = fx.seite && r._entwurfSeiten ? r._entwurfSeiten.get(fx.seite) : null; const B = S ? S.law : fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null; let L = null, riss = ""; try { L = B && typeof B.derive === "function" ? B.derive(Object.assign({}, rec.s, { saat: ${saat} })).L : null; } catch (e) { riss = String(e && e.message); } return { rezept: !!rec, buehne: fx.buehne || null, seite: S ? fx.seite + " " + S.hash : null, regler: rec && rec.s ? Object.keys(rec.s).length : 0, kern: fx.kern || null, buch: fx.buch || null, buchDa: !!B, L: typeof L === "number" ? L : null, riss, kamera: !!r.state.camera, fov: r.state.camera ? r.state.camera.fov : null, augeH: r.state.camera && r.state.playerMesh && r.state.cameraMode === "first" ? +(r.state.camera.position.y - r.state.playerMesh.position.y).toFixed(2) : null };`, "integriere-rezept");
             let rez = await rezLesen();
             // (platz6, A138) DER ZUG DER STATION: kennt die Welt das Rezept nicht oder schrieb der Einbau eben, trägt die Station Kern, Art und
             // Bühne als EINEN heißen Zug aus diesem Baum an dieselbe Tür (`integriereZug`) und liest das Rezept danach neu — nie mehr „der Zug: tausch …“ als Rat
-            const zugZ = WERKBANK_NAMEN.integriereZug(R, rez, (d) => fs.existsSync(path.join(root, d)));
+            // (platz6, A131) DER ANSCHLUSS: liest die Welt die Seite selbst (rez.seite), fährt die Station keinen Zug
+            const zugZ = R.anschluss ? null : WERKBANK_NAMEN.integriereZug(R, rez, (d) => fs.existsSync(path.join(root, d)));
             let zugWort = "", zugHalt = ""; // prettier-ignore
             if (zugZ) {
                 const tz = Date.now();
@@ -612,7 +613,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const vorRez = rez.rezept;
                 rez = await rezLesen();
                 zugWort = `der Zug ${zugZ.dateien.join(" ")} trug in ${sek(tz)}${!vorRez && rez.rezept ? `, die Welt kennt ${R.rezept} seitdem` : ""}`;
-                if (k.fehler || k.code) zugHalt = `der Zug der Station (tausch ${zugZ.dateien.join(" ")} --aus ${root.replace(/\\/g, "/")}) kam nicht an: ${(text.split("\n").find((z) => /Absage|verweigert|ABSAGE|ROT|fehlt|nicht/.test(z)) || text.split("\n")[0] || "ohne Wort").trim().slice(0, 280)} — ${S.zeileIn("scripts/lib/werkbank-tausch-aus.cjs", /^function integriereZug/)}`; // prettier-ignore
+                // das Urteil am ZUSTAND der Welt, nie am Exit des Griffs (Koordinator 14.12., dritter Halt an GESETZT: der Zug kam an, ein
+                // roter Streifen der Welt setzte den Exit): hält, wer danach weder Rezept noch Buch in der Welt findet
+                if ((k.fehler || k.code) && !(rez.rezept && rez.buchDa)) zugHalt = `der Zug der Station (tausch ${zugZ.dateien.join(" ")} --aus ${root.replace(/\\/g, "/")}) kam nicht an: ${(text.split("\n").find((z) => /Absage|verweigert|ABSAGE|ROT|fehlt|nicht/.test(z)) || text.split("\n")[0] || "ohne Wort").trim().slice(0, 280)} — ${S.zeileIn("scripts/lib/werkbank-tausch-aus.cjs", /^function integriereZug/)}`; // prettier-ignore
             }
             const augeH = rez.augeH > 0.3 && rez.augeH < 3 ? rez.augeH : 1.6;
             // DIE SONNE DES ENTWURFS (platz3, A138; 14.12.: zerfall trägt in buehne.json keine Sonne, die Seite el 29° — die Station stand
@@ -632,7 +635,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             else if (!rez.rezept) S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} kennt ${R.rezept} nicht${zugWort ? " — " + zugWort + ", ihre Brücke las ENTWURF danach nicht" : ""} — ${S.zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/)} (fehlt Namensraum, PARAMETER oder buehne, steht ${R.rezept} in den Zwillingen der Foundry)`); // prettier-ignore
             // die Welt setzt nur, was Buch, Bühne und eine Länge L trägt (`_entwurfSetzen`): dieselben drei Fragen VOR dem Setzen, damit
             // die Haltestelle den wahren Grund am Ort nennt statt „nichts gesetzt“
-            else if (!rez.buchDa || typeof rez.buehne !== "string") S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} trägt ${!rez.buchDa ? `kein Buch ${rez.kern}.${rez.buch}` : "keine Bühne im Rezept"} — ${S.zeileIn("stamm/feld-dsl.js", /kein Buch " \+ fx\.kern/)} · ${R.kern ? S.zeileIn(R.kern, new RegExp("^\\s*ENTWURF\\s*:\\s*\\{")) : ""}`); // prettier-ignore
+            else if (!rez.buchDa || (typeof rez.buehne !== "string" && !rez.seite)) S.integriereWeiter(R, "GESETZT", false, "", `die Welt ${tuerOrt("/lesen")} trägt ${!rez.buchDa ? `kein Buch ${rez.kern}.${rez.buch}` : "keine Bühne im Rezept"} — ${S.zeileIn("stamm/feld-dsl.js", /kein Buch " \+ fx\.kern/)} · ${R.kern ? S.zeileIn(R.kern, new RegExp("^\\s*ENTWURF\\s*:\\s*\\{")) : ""}`); // prettier-ignore
             else if (rez.riss) S.integriereWeiter(R, "GESETZT", false, "", `der Kern riss an derive: ${rez.kern}.${rez.buch}.derive(p) → „${rez.riss.slice(0, 120)}“ — die Welt setzt damit nichts, ${S.zeileIn("stamm/feld-dsl.js", /DIE LÄNGE HAT ZWEI QUELLEN/)} · derive des Entwurfs: ${S.zeileIn("artifacts/entwurf/" + g + "/index.html", /\bderive\b\s*[(=:]|function\s+derive\b/)}`); // prettier-ignore
             else if (vor.fehler) S.integriereWeiter(R, "GESETZT", false, "", `die Tür ${tuerOrt("/lesen")} liest die Szene nicht: ${vor.fehler} — ${S.zeileIn("scripts/werkbank.cjs", /cmd === "entwurf" && a\[0\] === "integriere"/)}`); // prettier-ignore
             else {

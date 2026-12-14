@@ -10239,10 +10239,10 @@
         PRESETS: PRESETS,
         PARAMS_BY_KIND: { kreatur: PARAMS },
         // A102 — die Entwürfe dieses Kerns als Arten der Welt: Name → Namensraum + Bühne (worlds/<studio>/entwurf-<g>.js, `werkbank
-        // entwurf einbau <g>` schreibt die Zeile); die Brücke baut daraus das Rezept entwurf_<g> und seine Regler aus PARAMETER
-        ENTWURF: {
-            zerfall: { ns: "ZERFALL", buehne: "worlds/tetrapoda/entwurf-zerfall.js" },
-        },
+        // entwurf einbau <g>` schreibt die Zeile); die Brücke baut daraus das Rezept entwurf_<g> und seine Regler aus PARAMETER.
+        // zerfall trägt sein Rezept seit dem ANSCHLUSS (A131) selbst: die Welt liest den Kern-Block seiner Seite (studio-bruecke.js
+        // `_entwurfSeiteLaden`); ZERFALL bleibt das Gesetz des Leichnams der Welt (kreatur-leben `_kadaverLeib`)
+        ENTWURF: {},
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
         STAMMBAUM: { studio: "Tetrapoda", arten: { kreatur: "Tiere", entwurf: "Entwürfe" } },
         // Die Lab-Quellen (die Shell liest DIESE eine Quelle — Aliasse):
