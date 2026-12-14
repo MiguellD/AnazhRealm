@@ -4,7 +4,9 @@
 // Die Sicht der Werkbank (`studio gelaende reihe --sichten`): moos=-260,126,95>-260,88,205 (nass · feucht · trocken von links) ·
 // moosnah=-220,98,140>-220,88,178 (der nasse Streifen nah: die Teppiche geschlossen, dazwischen Erde) ·
 // polster=-220.32,88.16,177.7>-220,88.03,178 (die Polster der Triebe mit ihren Kapseln, 40 cm vor dem Auge) ·
-// kuppel=-219.96,88.124,178.19>-220,88.088,177.99 (das Auge des Entwurfs `K.MOOS_KUPPEL.kamera`, 20 cm über der Kuppel, B15d).
+// kuppel=-219.96,88.124,178.19>-220,88.088,177.99 (das Auge des Entwurfs `K.MOOS_KUPPEL.kamera`, 20 cm über der Kuppel, B15d) ·
+// decke=-220.5,88.4,175.8>-220,88.05,179 (die geschlossene Decke als EINE Fläche des Bodens, 35 cm über ihr, B15a; Soll
+// entwurf/moos/bild.jpg Mittel sRGB 83,96,48).
 // Der Griff: `__bodenMoos.stand()` → { grund, y, moos[3], soll[3], anteileAbwPct, geschlossen[3] (% der Fläche mit Gewicht ≥ 0,9), bruch } · `__bodenMoos.legen()` legt neu (nach dem
 // heißen Tausch des Kerns, der die Seite stehen lässt).
 "use strict";
