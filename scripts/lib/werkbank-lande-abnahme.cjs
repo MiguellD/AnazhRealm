@@ -393,12 +393,25 @@ function studioZugZeile(o, tuer, code, patch) {
     // ROT aus Last oder Maß bleibt eine Zahl im Bericht. Kubernetes Probes 2024: liveness ≠ startup, Startfenster 30 × 10 s = 300 s
     return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: !!o.bild && !(o.fehler || []).length, urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {} }; // prettier-ignore
 }
+// (rein) DER BELEG NENNT, WAS DAS STUDIO LUD (platz5 A134, Fund ad066c181c: der Mesh-Kopf und sukzession fielen an der Wand der Ankunft —
+// phyto-core.js und phyto-wald.js liegen an der Wurzel, der Beleg las nur stamm/ · worlds/ · artifacts/entwurf/, kein Kopf mit
+// Wurzel-Kern konnte landen): die Änderung des Baums `geaendert` (relative Pfade) → die Dateien des Belegs: jede unter den Büchern der
+// Welt UND jede, die der Statik-Server des Studios seit dem Laden auslieferte (`geladen`, Set relativer Pfade). Band: Bazel REAPI v2
+// 2019, ActionResult — ein Ergebnis gilt für genau die Eingaben, die die Aktion las, keine mehr, keine weniger. `mutante` „ohne-wurzel“:
+// der Stand vor A134 (nur die Präfixe), der Selbsttest fällt an ihr
+function studioBelegDateien(geaendert, geladen, mutante = null) {
+    const g = geladen instanceof Set ? geladen : new Set(geladen || []);
+    return (geaendert || []).filter((d) => STUDIO_PFLICHT.test(d) || (mutante !== "ohne-wurzel" && g.has(d)));
+}
+// ein Pfad des Baums, den ein ferner Beleg tragen darf: relativ, ohne Aufstieg
+const BELEG_PFAD = /^(?![\\/]|[A-Za-z]:)(?!.*(^|\/)\.\.(\/|$))[\w@.+\-/]+$/;
 // (rein) die Zeile eines fernen Zugs gegen das Buch des Rufers → was er bucht (mit dem Gerät des Zugs) oder null: keine Zeile, keine Datei
-// unter stamm/ oder worlds/ mit Blob, oder derselbe Zug (Studio · Tür · Zeit des Zugs) steht schon. `mutante` „nur-dort“: der Rufer bucht
-// nie (der Stand vor platz8 — der Selbsttest fällt an ihr)
+// des Baums mit Blob, oder derselbe Zug (Studio · Tür · Zeit des Zugs) steht schon. `mutante` „nur-dort“: der Rufer bucht
+// nie (der Stand vor platz8 — der Selbsttest fällt an ihr). Der ferne Beleg trägt, was das Studio dort lud (`studioBelegDateien`) —
+// der Rufer siebt nie nach Präfix (A134: ein Wurzel-Kern fiel hier zum zweiten Mal aus dem Beleg)
 function raumZugBuchung(z, buch, geraet, mutante = null) {
     if (mutante === "nur-dort" || !z || z.art !== "studio" || !z.wann || !z.studioCode || typeof z.studioCode !== "object") return null;
-    const code = Object.entries(z.studioCode).filter(([d, b]) => STUDIO_PFLICHT.test(d) && /^[0-9a-f]{40}$/.test(String(b)));
+    const code = Object.entries(z.studioCode).filter(([d, b]) => BELEG_PFAD.test(d) && /^[0-9a-f]{40}$/.test(String(b)));
     if (!code.length || buch.some((x) => x.art === "studio" && x.wann === z.wann && x.tuer === z.tuer && x.studio === z.studio)) return null;
     return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, urteil: z.urteil || null, zugMs: Number.isFinite(z.zugMs) ? z.zugMs : null, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
 }
@@ -675,5 +688,5 @@ const tauschOhneZiel = (b) => !TAUSCH_ZIEL.some((k) => b && b[k]);
 // quer → das Wort des Zugs wie werkbank-tausch-aus.cjs `last` (datei + mit + texte + aus)
 const probeZugWort = (quer, text, baum) => { const qd = quer.map((q) => q.d); return { datei: qd[0], ...(qd.length > 1 ? { mit: qd.slice(1) } : {}), texte: Object.fromEntries(qd.map((d) => [d, text(d)])), aus: { baum } }; }; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { TAUSCH_ZIEL, tauschOhneZiel, probeZugWort, probeQuer,heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeQuer,heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

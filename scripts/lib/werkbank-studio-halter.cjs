@@ -1148,7 +1148,10 @@ async function studioHalter() {
             const basis = abnahmeBasis();
             // das Geänderte UND das Neue unter stamm/ und worlds/ (platz5 C51: das Beet worlds/gelaende/boden-moos.js, neu im Gast-Baum, fehlte im Zug)
             // (platz5 A102) und der Ordner des Entwurfs (artifacts/entwurf/<g>/): sein Leser ist dieser Zug, die Wand des Bilds fragt seinen Blob
-            const ds = basis ? WERKBANK_NAMEN.baumAenderung(basis, ["stamm", "worlds", "artifacts/entwurf"]).filter((d) => fs.existsSync(path.join(root, d))) : []; // prettier-ignore
+            // (platz5 A134) und jede geänderte Datei, die dieser Rahmen las (`gelesen`, der Statik-Server) — ein Kern an der Wurzel
+            // (phyto-core.js) steht im Beleg, wenn das Studio ihn lud: `lande` fragt denselben Beleg (`studioBelegDateien`)
+            const geladen = new Set([...gelesen.keys()].map((d) => path.relative(root, d).replace(/\\/g, "/")));
+            const ds = basis ? WERKBANK_NAMEN.studioBelegDateien(WERKBANK_NAMEN.baumAenderung(basis, ["."]), geladen).filter((d) => fs.existsSync(path.join(root, d))) : []; // prettier-ignore
             o.abnahme = studioZugZeile(o, STUDIO_TUER, Object.fromEntries(ds.map((d) => [d, werkBlob(fs.readFileSync(path.join(root, d)))])), ds.length ? abnahmePatch(basis, ds) : {}); // prettier-ignore
             if (o.abnahme && !studioGastIst()) abnahmeBuchen(o.abnahme);
         } catch (e) {

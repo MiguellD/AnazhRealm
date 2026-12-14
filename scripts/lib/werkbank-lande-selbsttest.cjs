@@ -171,6 +171,27 @@ function landeSelbsttest() {
             if (!/lebte das Bild NICHT/.test(ak([an, sb(false)]).join())) f.push("die Ankunft mit totem Studio-Bild geht durch");
             if (!/kommt am Ort neu an/.test(ak([an, sb(true, b2)]).join())) f.push("das Studio-Bild eines fremden Blobs belegt die Ankunft");
             if (!/nie getauscht/.test(ak([an, sb(true)], "ohne-ankunft").join())) f.push("Mutante „ohne-ankunft“ hält den Kopf nicht — der Fall misst nichts"); // prettier-ignore
+            // (platz5 A134, Fund ad066c181c) DER BELEG IST DER DES STUDIOS: der Kopf von sukzession (phyto-core.js · phyto-wald.js an der
+            // Wurzel, stamm/ · worlds/ · Entwurf daneben) — der Halter bucht, was er lud (`studioBelegDateien`), der ferne Rufer bucht
+            // dieselbe Zeile (`raumZugBuchung`), die Wand der Ankunft fragt sie. Mutante „ohne-wurzel“ (nur Präfixe): die Wand bleibt rot
+            const SB = WERKBANK_NAMEN.studioBelegDateien;
+            const ae = ["phyto-core.js", "phyto-wald.js", "stamm/vegetation-wiese.js", "worlds/fachwerk/entwurf-sukzession.js", "README.md", "platz4-msg.txt"]; // prettier-ignore
+            const gl = new Set(["phyto-core.js", "phyto-wald.js", "stamm/vegetation-wiese.js", "index.html", "README.md"]);
+            const blobs = { "phyto-core.js": b1, "phyto-wald.js": b2 };
+            const kopfW = ["phyto-core.js", "phyto-wald.js"].map((d) => ({ d, blob: blobs[d], art: "heiss", linie: "9f".padEnd(40, "0") }));
+            const anW = { um: J - 60000, autor: "platz4", art: "ankunft", ankunft: blobs, grund: "phyto kommt am Ort neu an" };
+            const belegt = (mut) => {
+                const ds = SB(ae, gl, mut);
+                const zl = studioZugZeile({ studio: "fachwerk", nr: 9, wann: "2026-12-14T12:00:00.000Z", bild: "s.jpg", fehler: [] }, 4474, Object.fromEntries(ds.map((d) => [d, blobs[d] || "7e".padEnd(40, "0")])), {}); // prettier-ignore
+                const fern = raumZugBuchung(zl, [], "OMEN");
+                return { ds, hier: landeAbnahme(kopfW, [anW, { um: J - 30000, autor: "platz4", ...zl }], J), fern: fern ? landeAbnahme(kopfW, [anW, { um: J - 30000, autor: "platz4", ...fern }], J) : ["der ferne Rufer bucht nichts"] }; // prettier-ignore
+            };
+            const bJ = belegt(null);
+            const bM = belegt("ohne-wurzel");
+            if (bJ.ds.join() !== "phyto-core.js,phyto-wald.js,stamm/vegetation-wiese.js,worlds/fachwerk/entwurf-sukzession.js,README.md") f.push(`der Beleg des Studios: ${bJ.ds.join()} (Soll: die Wurzel-Kerne, die Bücher der Welt und was der Rahmen las, nie die Kladde)`); // prettier-ignore
+            if (bJ.hier.length || bJ.fern.length) f.push(`ein Kopf mit Wurzel-Kern fällt an der Wand trotz Studio-Bild: hier ${bJ.hier.join()} · fern ${bJ.fern.join()}`); // prettier-ignore
+            if (bM.hier.length !== 2 || !/phyto-core\.js .*kommt am Ort neu an/.test(bM.hier.join())) f.push(`Mutante „ohne-wurzel“ (Wurzel-Kern fehlt im Beleg) hält die Wand nicht: ${bM.hier.join()}`); // prettier-ignore
+            if (raumZugBuchung({ ...studioZugZeile({ studio: "x", nr: 1, wann: "w", bild: "b", fehler: [] }, 1, { "../aus.js": b1 }, {}) }, [], "OMEN")) f.push("ein ferner Beleg mit Aufstieg (../) wird gebucht");
         }
         // HEISS GEGEN DIE LINIE (tuer3, Täter 658ae726 von licht1, 8.12.): welt-licht.js tauschte an der Radeon heiß gegen seinen vorigen
         // Tausch (von ≠ Linie), das Bild stand — die Wand nahm ihn, die OMEN lud gegen die Linie kalt und lag tot. Die Blobs sind die echten
