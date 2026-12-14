@@ -9717,10 +9717,22 @@
           const du = (ox * ca - oy * sa) / d.L, dp = (ox * sa + oy * ca) / rr;
           return flaeche(klemm(o.u + du, 0.004, 0.996), o.phi + dp, d);
         }
+        // DIE DECKUNG BLEIBT beim Lichten (Cook, Halstead, Planck & Ryu 2007, Stochastic Simplification of Aggregate Detail,
+        // ACM TOG 26:3 — zeichnet man den Anteil u, wächst die Fläche jedes Bleibenden um 1/u): ein Ding kleiner als ein Pixel
+        // (L ÷ naehe) wächst um s ≤ Pixel ÷ Größe und bleibt mit 1/s², ein Ding ab einem Pixel bleibt ganz. Vorher fiel bei
+        // 103 px 98 % von Eiern und Maden ohne Ausgleich — das Korn der Larvenmasse verschwand aus dem Bild der Welt.
+        function lichten(d, q, anteil, groesse) {
+          const pixel = d.L / (1000 * q);
+          if (anteil >= 1 || groesse >= pixel) return { s: 1, bleibt: 1 };
+          const s = Math.max(1, Math.min(1 / Math.sqrt(anteil), pixel / groesse));
+          return { s, bleibt: 1 / (s * s) };
+        }
+
         function baueEier(d, q, R) {
           const proOrt = ORTE.map(() => []);
           for (const g of d.gelege) proOrt[g.ort].push(g);
           const anteil = Math.min(1, q * q * 1.6);
+          const L8 = lichten(d, q, anteil, 0.0013);
           let ges = 0; for (const l of proOrt) ges += l.length * EI_JE_GELEGE;
           const M = new Float32Array((ges + 1) * 16), leer = new Float32Array(ges + 1);
           let n = 0, geschlüpft = 0;
@@ -9737,7 +9749,7 @@
               const bx = kx, by = ky, Rb = Math.sqrt(EI_JE_GELEGE * 0.42e-6 / (0.7 * 2.2) / Math.PI);
               const bundelRichtung = R() * Math.PI;
               for (let e = 0; e < EI_JE_GELEGE; e++) {
-                if (R() > anteil) continue;
+                if (R() > L8.bleibt) continue;
                 const rr = Math.sqrt(R()) * Rb * 1.25, ww = R() * Math.PI * 2;
                 const ox = bx + Math.cos(ww) * rr, oy = by + Math.sin(ww) * rr * 0.8;
                 const F = eiOrt(d, o, ox, oy);
@@ -9748,7 +9760,7 @@
                 const tilt = (R() - 0.5) * 1.4;
                 const dir = norm([t[0] + F.n[0] * tilt, t[1] + F.n[1] * tilt, t[2] + F.n[2] * tilt]);
                 const X = norm(kreuz(dir, F.n)), Z = norm(kreuz(X, dir));
-                const lang = 0.0013 * (0.93 + R() * 0.14), dick = 0.00032 * (0.9 + R() * 0.2) * (hatched ? 0.62 : 1);
+                const lang = 0.0013 * (0.93 + R() * 0.14) * L8.s, dick = 0.00032 * (0.9 + R() * 0.2) * (hatched ? 0.62 : 1) * L8.s;
                 matrix(M, n * 16, mal(X, dick), mal(dir, lang), mal(Z, dick * (hatched ? 0.6 : 1)), [F.p[0] + F.n[0] * hoehe, F.p[1] + F.n[1] * hoehe, F.p[2] + F.n[2] * hoehe]);
                 leer[n] = hatched ? 1 : 0; if (hatched) geschlüpft++; n++;
               }
@@ -9768,8 +9780,9 @@
             const o = ORTE[g.ort], len = d.madenLaenge(g.gs), dia = len * 0.2;
             const nO = proOrt[g.ort];
             const Rm = Math.sqrt(nO * len * dia / (0.75 * Math.max(1, Math.min(4, len / 0.004))) / Math.PI) * 1.2 + 0.004;
+            const L8 = lichten(d, q, anteil, len);
             for (let e = 0; e < EI_JE_GELEGE * 0.8; e++) {
-              if (R() > anteil) continue;
+              if (R() > L8.bleibt) continue;
               const rr = Rm * Math.sqrt(R()), ww = R() * Math.PI * 2;
               const F = eiOrt(d, o, Math.cos(ww) * rr, Math.sin(ww) * rr * 0.8);
               const ang = R() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
@@ -9777,7 +9790,7 @@
               const kopfab = len > 0.006 ? 0.4 + R() * 0.8 : (R() - 0.5) * 0.3; // große Larven fressen kopfüber in der Masse
               const dir = norm([t[0] - F.n[0] * kopfab, t[1] - F.n[1] * kopfab, t[2] - F.n[2] * kopfab]);
               const X = norm(kreuz(dir, F.n)), Z = norm(kreuz(X, dir));
-              const l = len * (0.85 + R() * 0.3), lage = R() * Math.min(3, len / 0.004) * dia;
+              const l = len * (0.85 + R() * 0.3) * L8.s, lage = R() * Math.min(3, len / 0.004) * dia;
               const m16 = new Float32Array(16);
               matrix(m16, 0, mal(X, l * 0.2), mal(dir, l), mal(Z, l * 0.2), [F.p[0] + F.n[0] * (lage + dia * 0.4), F.p[1] + F.n[1] * (lage + dia * 0.4), F.p[2] + F.n[2] * (lage + dia * 0.4)]);
               M.push(m16); laengen.push(l); n++;
