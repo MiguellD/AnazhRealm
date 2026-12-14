@@ -3815,6 +3815,8 @@
             if (amp > 0.001)
                 h += amp * (n.noise2D(x * 0.0263 + 3.1, z * 0.0263 - 7.7) * 2.6 + n.noise2D(x * 0.059 - 1.3, z * 0.059 + 5.2) * 1.0);
         }
+        // Der Körper der Wand (C14): Bank-Stufe, Kluft-Block und Halde des Gesteins am Ort, wo der Hang Fels trägt.
+        if (mitDetail && mess.hang > WAND_KOERPER.hang[0]) h += wandKoerper(N, felsGeologie(L), x, z, h, mess.hang, aus);
         // Der Sicherheits-Deckel bei 255 (tanh-Asymptote < Voxel-Decke 282,6).
         if (h > 255) h = 255 + 12 * Math.tanh((h - 255) / 12);
         // Ozean-Tiefe in Schichten (Schelf unberührt, Kontinentalhang, Variation nach Tiefe) — keine Phantom-Inseln.
@@ -6683,9 +6685,10 @@
         const lager = t0 && t0.lager >= 1 && t0.lager <= 7 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
         const gestein = t0 && t0.gestein >= 1 && t0.gestein <= 7 ? Math.round(t0.gestein) : 0; // das Gestein des Orts (C14, `ortGestein`)
         const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
+        // Die Heimat liest keinen Planeten: ohne Orogen (kein Streichen, keine Faltung) und ohne Kraton trägt sie die Zeile, die
+        // `ortGestein` dort setzt — die Kalk-Plattform (GESTEIN_HEIMAT); so trägt jede Wand der Welt das Gestein ihres Orts (C14).
         if (gestein) G = felsGeoGestein(gestein, faltung, fall, lager);
-        else if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
-        else if (!(faltung > 0) && !(m > 0)) G = Object.freeze({ ...FELS_GEO_HEIMAT, lager });
+        else if (!(faltung > 0) && !(m > 0)) G = felsGeoGestein(GESTEIN_HEIMAT, 0, fall, lager);
         else G = felsGeoFalte(faltung, fall, lager);
         _felsGeoMemo.set(L.erbgut, G);
         return G;
@@ -6702,6 +6705,7 @@
             k,
             bf: FELS_FOLGE_FALTE,
             sand: FELS_SAND_FALTE,
+            kluft: FELSWAND.GESTEIN[0].kluftIndex, // die Falte ist die Turbidit-Folge (Zeile 0 der Tafel)
             lager: lager | 0,
         });
     }
@@ -6730,6 +6734,7 @@
             k: f > 0 ? k : 0,
             bf,
             sand: r.hartAnteil,
+            kluft: r.kluftIndex,
             gestein: gi,
             t,
             lj,
@@ -6742,6 +6747,7 @@
     // Tonschiefer (< 300 Ma) oder der Gneis; auf dem Kraton (> 1 500 Ma, wie `tafel`) der Tafel-Sandstein, sonst die Kalk-Plattform.
     // Kollisionszonen tragen so nur verformte Zeilen (Verkürzung ≥ 0,3), der Kraton nur flache. → 1..7 (die Zeile + 1)
     const GESTEIN_ORT = Object.freeze({ basaltKm: 300, granitKm: 150, kernStaerke: 0.6, orogenSpur: 0.05, schieferMa: 300, kratonMa: 1500 }); // prettier-ignore
+    const GESTEIN_HEIMAT = 2; // die Kalk-Plattform: der letzte Zweig von `ortGestein` (kein Orogen, kein Vulkan, kein Kraton)
     function ortGestein(p, krusteAlterMa) {
         if (!p) throw new Error("ortGestein: ohne Punkt des Planeten kein Gestein (K10)");
         const Z = { turbidit: 1, kalk: 2, granit: 3, basalt: 4, gneis: 5, tafel: 6, schiefer: 7 };
@@ -6810,6 +6816,24 @@
             dunkel: dunkel ? [dunkel[0] * f, dunkel[1] * f, dunkel[2] * f] : [b[0] * 0.45, b[1] * 0.45, b[2] * 0.45],
             akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * FELS.sandTon[0], b[1] * FELS.sandTon[1], b[2] * FELS.sandTon[2]], // prettier-ignore
         });
+    }
+    // DER GRUNDTON DES GESTEINS (C14): trägt die Geologie eine Zeile der Tafel (G.gestein 1..7), ist der Fels ihre Rinde (Grundton),
+    // ihre frische harte Bank (Akzent) und ihre weiche Lage (dunkel) — linear wie der Entwurf sie zeichnet; ohne Zeile die Palette.
+    // Das Natur-Band hält `felsBasis` (Y ≤ FELS.grundMax; Kalk-Rinde Y 0,57 → 0,30, Basalt 0,25 bleibt). EIN Grundton je Zeile.
+    const _grundMemo = new Map();
+    // `B0` ist der Grundton der Palette (`felsBasis`): ohne Zeile bleibt er, mit Zeile trägt der neue seine Erde weiter.
+    // (je Punkt gerufen: der letzte Griff hält Gestein und Grundton ohne Schlüssel-Text — ein Gedächtnis, dessen Schlüssel beide trägt)
+    let _grundLetzt = { g: 0, b0: null, B: null };
+    function felsBasisGestein(G, B0) {
+        const r = G && G.gestein ? FELSWAND.GESTEIN[G.gestein - 1] : null;
+        if (!r) return B0;
+        if (_grundLetzt.g === G.gestein && (_grundLetzt.b0 === B0 || _grundLetzt.B === B0)) return _grundLetzt.B;
+        const erde = B0 && B0.erde ? B0.erde.dirt : null;
+        const key = `${G.gestein}|${erde ? erde.join(",") : ""}`;
+        let B = _grundMemo.get(key);
+        if (!B) _grundMemo.set(key, (B = felsBasis(r.rinde, r.weich, r.frisch, erde)));
+        _grundLetzt = { g: G.gestein, b0: B0, B };
+        return B;
     }
     // DAS RAUSCH-GESETZ (Welle G; K17-2 Nachbesserung 1 aus dem Stamm in den Kern): das EINE Gradienten-Rauschen der Boden-
     // Stoffe — das Perlin-Rauschen von MaterialX (three r184 `mx_noise_float`: die Gradienten-Menge nach `h & 15` aus dem
@@ -7382,6 +7406,90 @@
         return o.sub(o.add(bank, scholle), rinne);
     }
     const felsWandZ = (G, x, y, z, aus, fuss) => felsWandZO(ZAHL, G, x, y, z, aus, undefined, fuss);
+    // DER KÖRPER DER WAND (C14): die Bank ist eine STUFE mit Kante, die Kluft schneidet sie in Blöcke, am Fuß jeder Stufe liegt die
+    // Halde mit Höhe — im Höhenfeld (`wildnisY`), so tragen Silhouette, Schatten, Kollision und Wasser dieselbe Stufe. Die Lage ist
+    // die Bank-Fläche des Shaders (`felsBankY`: Einfallen und Falte je Gestein), die Stufe das mechanische Paket der Bank, das das
+    // Netz trägt (≥ stufeMin m, LOD0 1,8 m); Kliff `N.tc` (kliffWinkel), Halde `N.ts` (Statham 1976: Ruhewinkel 35–40°), dazwischen
+    // das Sims; die Klüfte stehen senkrecht im Abstand Paket / kluftIndex (Narr & Suppe 1991: Abstand ≈ Mächtigkeit / 1,3), jeder
+    // Block springt um seinen Teil der Stufe. Ab Hang tan 20° (Strahler 1950: Fels-Hänge ≥ 20°), voll ab tan 30°. Die Stufe hält das
+    // Mittel des Hangs (Masse und Wasser bleiben). `aus.schutt` trägt die Halde. → Δh (m)
+    const WAND_KOERPER = Object.freeze({ stufeMin: 4.5, hang: [0.36, 0.58], sprung: 0.35, kluftNetz: [3, 6], ueberWasser: 1 }); // prettier-ignore
+    let _wandKoerperBruch = false;
+    function wandKoerper(N, G, x, z, h, s, aus) {
+        const w = glatt(WAND_KOERPER.hang[0], WAND_KOERPER.hang[1], s);
+        if (!(w > 0) || !(h > N.wl + WAND_KOERPER.ueberWasser)) return 0;
+        if (!(G.kluft > 0)) throw new Error("wandKoerper: die Geologie trägt keinen Kluft-Index (felsGeologie, K10)");
+        const bank = G.bf * FELS_BANK_MEDIAN,
+            T = bank * Math.ceil(WAND_KOERPER.stufeMin / bank),
+            J = T / G.kluft,
+            a = G.sand;
+        const h1 = x * G.cs + z * G.sn;
+        const jw = glatt(WAND_KOERPER.kluftNetz[0], WAND_KOERPER.kluftNetz[1], J);
+        const sprung = jw > 0 ? jw * WAND_KOERPER.sprung * T * (fzO(ZAHL, Math.floor(h1 / J), Math.floor((z * G.cs - x * G.sn) / J), 89) - 0.5) : 0; // prettier-ignore
+        const v = felsBankY(G, h, h1) + sprung;
+        const r = v / T - Math.floor(v / T);
+        let pR = (a * s) / N.tc,
+            pS = ((1 - a) * s) / N.ts;
+        if (pR + pS > 1) {
+            const q = pR + pS;
+            pR /= q;
+            pS /= q;
+        }
+        const f = r < pS ? ((1 - a) * r) / pS : r < pS + pR ? 1 - a + (a * (r - pS)) / pR : 1;
+        const mitte = (pS * (1 - a)) / 2 + (pR * (2 - a)) / 2 + (1 - pR - pS) - 0.5;
+        const dh = w * T * (f - r - mitte);
+        if (aus && r < pS && w > aus.schutt) aus.schutt = w;
+        if (!_wandKoerperBruch) {
+            const grund = wandKoerperHaelt(dh, T);
+            if (grund) {
+                _wandKoerperBruch = true;
+                root.console.error(`[nerv wandKoerper] ${grund} an ${x.toFixed(1)} ${z.toFixed(1)} (Hang ${s.toFixed(2)}, Gestein ${G.gestein | 0}) — Täter: gelaende-core wandKoerper (C14)`); // prettier-ignore
+            }
+        }
+        return dh;
+    }
+    // DER NERV DES KÖRPERS (C14): die Stufe versetzt den Hang höchstens um anderthalb Stufen (|f − r| ≤ 1, |Mitte| ≤ ½) — mehr, oder
+    // keine Zahl, ist ein Bruch des Gesetzes. → null oder der Grund
+    function wandKoerperHaelt(dh, T) {
+        return Math.abs(dh) <= 1.5 * T + 1e-9 ? null : `Stufe ${dh} m jenseits ±${(1.5 * T).toFixed(2)} m (Paket ${T.toFixed(2)} m)`;
+    }
+    // DER SELBSTTEST: NaN und zwei Stufen feuern; jedes Gestein der Tafel bleibt auf jedem Hang still, hält über eine Stufe das Mittel
+    // des Hangs (≤ 2 %) und trägt Kliff, Sims und Halde. → [] oder die Verstöße
+    function wandKoerperHaeltSelbsttest() {
+        const v = [];
+        if (!wandKoerperHaelt(NaN, 5)) v.push("NaN feuert nicht");
+        if (!wandKoerperHaelt(10, 5)) v.push("zwei Stufen feuern nicht");
+        const N = { wl: -1e9, tc: Math.tan((74 * Math.PI) / 180), ts: Math.tan((35 * Math.PI) / 180) };
+        for (let gi = 1; gi <= FELSWAND.GESTEIN.length; gi++) {
+            const G = felsGeoGestein(gi, 0, 0, 0);
+            const T = G.bf * FELS_BANK_MEDIAN * Math.ceil(WAND_KOERPER.stufeMin / (G.bf * FELS_BANK_MEDIAN));
+            for (const s of [0.4, 0.7, 1.2, 3]) {
+                let summe = 0,
+                    steilMax = 0,
+                    flach = 0;
+                const n = 400,
+                    dx = (8 * T) / s / n;
+                let vor = null;
+                for (let i = 0; i < n; i++) {
+                    const x = i * dx,
+                        h = s * x + 50;
+                    const dh = wandKoerper(N, { ...G, cs: 1, sn: 0, te: 0, amp: 0, k: 0, kluft: 1e-3 }, x, 0, h, s, null);
+                    if (wandKoerperHaelt(dh, T)) v.push(`Gestein ${gi} Hang ${s} feuert: ${wandKoerperHaelt(dh, T)}`);
+                    summe += dh;
+                    if (vor !== null) {
+                        const g = (h + dh - vor) / dx;
+                        steilMax = Math.max(steilMax, g);
+                        if (Math.abs(g) < 1e-6) flach++;
+                    }
+                    vor = h + dh;
+                }
+                if (Math.abs(summe / n) > 0.02 * T) v.push(`Gestein ${gi} Hang ${s}: Mittel ${(summe / n).toFixed(3)} m`);
+                if (s >= 0.7 && steilMax < N.tc * 0.95) v.push(`Gestein ${gi} Hang ${s}: kein Kliff (${steilMax.toFixed(2)})`);
+                if (s === 0.7 && flach === 0) v.push(`Gestein ${gi} Hang ${s}: kein Sims`);
+            }
+        }
+        return v;
+    }
     // DER NERV DER WAND (C14): trägt die gesetzte Wand Körper? Die Spanne ihres Versatzes (hi − lo, m) liegt zwischen Rippe +
     // Kehle (darunter ist sie die flache Platte, Ramsay 1974) und dem Höchsten aus Bank, Scholle und Rinne. → null oder der Grund
     function felsWandHaelt(lo, hi) {
@@ -10908,6 +11016,8 @@
     }
     function felsStoff(L, B, o, P, N, I, H, C, n, feuchte) {
         const G = felsGeologie(L);
+        // die Farbe der Wand ist die ihres Gesteins (FELSWAND.GESTEIN rinde/weich/frisch), der Grundton des Bodens trägt nur die Erde
+        B = felsBasisGestein(G, B);
         const SW = new Float32Array(n);
         let gx0 = Infinity,
             gx1 = -Infinity,
@@ -12133,6 +12243,7 @@
     function felsStoffPunkt(L, B, o, x, y, z, ny, C, feuchte, aus, nz, fern) {
         const istFern = typeof fern === "number";
         if (istFern && !(fern >= 0)) throw new Error("felsStoffPunkt: der Schutthang der Ferne fehlt (" + fern + ")");
+        B = felsBasisGestein(felsGeologie(L), B); // dieselbe Farbe des Gesteins wie `felsStoff` je Vertex
         const st = 1 - ny;
         // das Moos der Erde am Punkt (dasselbe Gesetz wie `moosErde` je Vertex; `nz` die Nord-Komponente der Normale, ohne sie flach)
         const km = moosKlima(L);
@@ -16688,6 +16799,7 @@
         MULDE: MULDE,
         muldeEcken: muldeEcken,
         felsBasis: felsBasis,
+        felsBasisGestein,
         felsFarbe: felsFarbe,
         felsKruemmung: felsKruemmung,
         felsNetz: felsNetz,
@@ -16710,6 +16822,11 @@
         felsGeoFalte,
         felsGeoGestein,
         ortGestein,
+        GESTEIN_HEIMAT,
+        WAND_KOERPER,
+        wandKoerper,
+        wandKoerperHaelt,
+        wandKoerperHaeltSelbsttest,
         GESTEIN_ORT,
         felsBankY,
         felsWandZ,

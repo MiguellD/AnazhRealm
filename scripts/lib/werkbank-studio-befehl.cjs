@@ -326,6 +326,11 @@ const studioCodeDatei = (x) => typeof x === "string" && x.length < 400 && /\.(c?
 const nebenOrdner = (argv, wurzel) => {
     const i = Array.isArray(argv) ? argv.indexOf("--neben") : -1;
     const p = i >= 0 && argv[i + 1] ? path.relative(wurzel, path.resolve(wurzel, String(argv[i + 1]))).replace(/\\/g, "/") : "";
+    // (platz6 C14) EIN ENTWURF REIST GANZ: liegt die Referenz in einem Unterordner des Entwurfs (`--neben artifacts/entwurf/felswand/reihe/
+    // reihe.jpg`), reist der Ordner des Entwurfs, nicht nur `reihe/` — sonst blieben maske.png und buehne.json hier, der Halter las den
+    // Umriss aus GrabCut statt aus der Maske (Halt „der Umriss der Referenz kam aus GrabCut“, Umriss 48 %)
+    const ent = /^artifacts\/entwurf\/[\w-]+\//.exec(p);
+    if (ent) return ent[0];
     if (/^artifacts\/.+\//.test(p)) return p.slice(0, p.lastIndexOf("/") + 1);
     // (platz5 A102) `studio <name> entwurf <g>` trägt den Ordner SEINES Entwurfs wie `entwurf bild` (entwurfFern `auch`): ohne ihn zeichnete
     // der Gast an der Radeon die Seite am Stand der Linie (90eeec26, ohne userData.werk) statt der des Baums (ae60ea74) — Deckung 0 %

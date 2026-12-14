@@ -391,9 +391,12 @@
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
         const BF = wirt.constructor.BODEN_FARBE;
-        const B = K.felsBasis(BF.rock, null, null, BF.dirt);
         const G =
-            gestein > 0 ? K.felsGeoGestein(gestein, faltung, 0, 0) : faltung > 0 ? K.felsGeoFalte(faltung, 0, 0) : K.FELS_GEO_HEIMAT;
+            gestein > 0 || !(faltung > 0) ? K.felsGeoGestein(gestein > 0 ? gestein : K.GESTEIN_HEIMAT, faltung, 0, 0) : K.felsGeoFalte(faltung, 0, 0); // prettier-ignore
+        const B = K.felsBasisGestein(G, K.felsBasis(BF.rock, null, null, BF.dirt)); // der Grundton des Gesteins (Rinde, frische Bank, weiche Lage)
+        // Der Körper der Wand (Bank-Stufe, Kluft-Block, Halde) ist `wandKoerper` des Kerns, Kliff und Halde aus den Reglern
+        const R = (id) => K.LANDFORM_REGLER.find((r) => r.id === id).def;
+        const NW = { wl: -Infinity, tc: Math.tan((R("kliffWinkel") * Math.PI) / 180), ts: Math.tan((R("schuttWinkel") * Math.PI) / 180) }; // prettier-ignore
         const geo = new T.PlaneGeometry(FALTE.breite, FALTE.hoehe, FALTE.nx, FALTE.ny);
         const p = geo.attributes.position;
         const n = p.count;
@@ -409,11 +412,12 @@
                 y = FALTE.hoehe / 2 + p.getY(i);
             // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
             const z0 = FALTE.z - FALTE.neige * y;
-            const dz = K.felsWandZ(G, x, y, z0, teil, fuss);
+            const y1 = y + K.wandKoerper(NW, G, x, z0, y, 1 / FALTE.neige, null);
+            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss);
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
             hart += teil.hart;
-            p.setXYZ(i, x, y, z0 + dz);
+            p.setXYZ(i, x, y1, z0 + dz);
             krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
         }
         geo.computeVertexNormals();
@@ -443,6 +447,7 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         m.userData.werk = { kind: "felswand", preset: faltung > 0 ? "falte" : "heimat", seed: Math.round(100 * (faltung || 0)) };
+        m.userData.sicht = { ort: [FALTE.x + 45, 18, 62], ziel: [FALTE.x, 14, 0], fov: 40 }; // schräg von unten rechts: Bankstufe, Kluftblock und Halde am Fuss im selben Bild
         stand.falte = { faltung: faltung || 0, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
         return m;
     };
