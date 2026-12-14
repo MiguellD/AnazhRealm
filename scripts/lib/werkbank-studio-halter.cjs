@@ -756,7 +756,8 @@ async function studioHalter() {
         // Brücke, das <g> trägt, wartet auf das Stehen und liest ZURÜCK — zeigt sie noch immer ein fremdes Ding, ist die Reihe ROT mit
         // beiden Namen und misst nichts; Maß, Last und Bogen hängen ab hier am Gegenstand des Entwurfs
         const ES = require("./entwurf-saug.cjs");
-        const gEntwurf = R.nach ? null : ES.entwurfAusNeben(R.neben);
+        // (A136 platz1) trägt die belegte Zeile „Werk <g>“, ist <g> der Gegenstand — auch mit `--nach` und neben einem eigenen Foto
+        const gEntwurf = R.werkDerZeile || (R.nach ? null : ES.entwurfAusNeben(R.neben));
         const GEZEIGT = "(() => { const t = []; try { for (const s of (window.__studio || {}).sitzungen || []) { try { const z = s.zustand ? s.zustand() : null; if (z) for (const v of Object.values(z)) if (typeof v === 'string') t.push(v); } catch (e) {} } const w = window.__studio.bruecke && window.__studio.bruecke.werk ? window.__studio.bruecke.werk() : null; if (w) t.push(w.kind || w.art || '', w.preset || w.rezept || ''); } catch (e) {} return t.filter(Boolean).join(' '); })()"; // prettier-ignore
         o.gegenstand = null;
         if (gEntwurf && o.weg !== "brach") {
@@ -1341,7 +1342,7 @@ async function studioHalter() {
                 }
             });
             const jr = jahrDerReihe(b.jahr, zeilen);
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, stoff: b.stoff || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, jahr: jr.jahr, jahrGrund: jr.grund, zeilen, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
+            reihe = { name: z.name, werkDerZeile: b.werkDerZeile || null, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, stoff: b.stoff || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, jahr: jr.jahr, jahrGrund: jr.grund, zeilen, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
             const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr) && (/(^|&)jahr=/.test(z.query || "") || z.jahrAdresse === jr.jahr); // prettier-ignore
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }

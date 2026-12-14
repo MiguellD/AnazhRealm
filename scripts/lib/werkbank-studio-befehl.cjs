@@ -551,6 +551,34 @@ function studioGeraetWahl({ erzwungen, heim, verb, eigenHier, heimHatte, last })
     if (!STUDIO_ORT.oeffnen.includes(verb)) return { fern: null, grund: `kein Halter an ${heim} gemerkt, ${verb} sucht ihn hier · ${zahl}` }; // prettier-ignore
     return f < h ? { fern: heim, grund: `${heim} ist freier · ${zahl}` } : { fern: null, grund: `dieses Gerät ist frei${f === h ? " (gleich → das Gerät des Rufers)" : ""} · ${zahl}` }; // prettier-ignore
 }
+// (rein) DAS WERK DER ZEILE AM GRIFF (A136 platz1; Hartley & Zisserman 2004: ein Abgleich gilt nur zwischen Bildern DESSELBEN Objekts —
+// A129 zeigte 1 von 1 Streifen den Wolf neben dem Frischling, 43 % gedeckt): g · verb reihe|sieh · worte/werk der Wahl · reihe = die
+// gemerkte Reihe der Tür → { absage } — die Wahl des Machers (grund, feuchte, krume …) reist in `--query` daneben, nie darüber
+function werkDerZeileWahl(g, { verb, name = "<name>", worte = null, werk = null, reihe = null } = {}) {
+    if (!g) return { absage: null };
+    const ES = require("./entwurf-saug.cjs");
+    const ruf = `\`studio ${name} reihe --nach "…"\` ohne --wort/--werk (der Halter stellt entwurf_${g}), deine Wahl daneben mit \`--query grund=…&feuchte=…&krume=…\``; // prettier-ignore
+    if (verb === "reihe") {
+        const fremdWort = worte && worte.length && !worte.some((w) => ES.gegenstandPasst(g, w)) ? worte.join(",") : null;
+        const werkWort = werk ? [werk.kind, werk.preset, werk.art].filter(Boolean).join(" ") : "";
+        const fremdWerk = werk && !ES.gegenstandPasst(g, werkWort) ? werkWort || JSON.stringify(werk) : null;
+        if (fremdWort || fremdWerk) return { absage: `studio ${name} reihe: die Zeile trägt Werk ${g}, die Wahl stellt „${fremdWort || fremdWerk}“ — ein anderes Ding ist an dieser Zeile kein Bild: ${ruf}` }; // prettier-ignore
+    }
+    if (verb === "sieh" && reihe && reihe.werkDerZeile !== g) {
+        const w = reihe.bedingung && reihe.bedingung.wahl ? reihe.bedingung.wahl.werk : null;
+        return { absage: `studio ${name} sieh: die Reihe der Tür steht ohne das Werk der Zeile (${reihe.werkDerZeile ? "Werk " + reihe.werkDerZeile : "kein Werk"}${w ? ", zeigt „" + w + "“" : ""}) — ihr Streifen wäre ein fremdes Motiv neben Werk ${g}: erst ${ruf}` }; // prettier-ignore
+    }
+    return { absage: null };
+}
+function werkDerZeileSelbsttest() {
+    const f = [], W = werkDerZeileWahl, wolf = { werkDerZeile: null, bedingung: { wahl: { werk: "kreatur wolf Same 0" } } }; // prettier-ignore
+    if (!/wolf/.test(W("zerfall", { verb: "reihe", worte: ["wolf"] }).absage || "")) f.push("werkDerZeileWahl: --wort wolf an Werk zerfall ist keine Absage");
+    if (!/wolf/.test(W("zerfall", { verb: "reihe", werk: { kind: "kreatur", preset: "wolf" } }).absage || "")) f.push("werkDerZeileWahl: --werk wolf an Werk zerfall ist keine Absage"); // prettier-ignore
+    if (!/kreatur wolf/.test(W("zerfall", { verb: "sieh", reihe: wolf }).absage || "")) f.push("werkDerZeileWahl: sieh an der Wolf-Reihe (A129) ist keine Absage");
+    if (W("zerfall", { verb: "reihe", worte: ["entwurf_zerfall"] }).absage || W("zerfall", { verb: "reihe" }).absage) f.push("werkDerZeileWahl: die Wahl des Werks ist eine Absage"); // prettier-ignore
+    if (W("zerfall", { verb: "sieh", reihe: { werkDerZeile: "zerfall" } }).absage || W(null, { verb: "reihe", worte: ["wolf"] }).absage) f.push("werkDerZeileWahl: eine Reihe des Werks oder eine Zeile ohne Werk ist eine Absage"); // prettier-ignore
+    return f;
+}
 function studioGeraetWahlSelbsttest() {
     const f = [], W = (x) => studioGeraetWahl({ heim: "OMEN", verb: "reihe", eigenHier: false, heimHatte: false, ...x });
     const frei = { studios: 0, p95: 20 }, voll = { studios: 3, p95: 60 };
@@ -681,12 +709,19 @@ async function studioBefehl(a) {
     }
     // DAS WERK DER ZEILE (A133): trägt die belegte Zeile das Feld „Werk <g>“ und nennt die Reihe keine Referenz, steht sie neben
     // artifacts/entwurf/<g>/bild.jpg — der Halter stellt dann entwurf_<g> selbst auf die Bühne (A129 zeigte ≈ 20 Streifen den Wolf)
-    const werkDerZeile = a[1] === "reihe" && !argv.includes("--neben") && autorName() ? (() => { try { return require("./brief.cjs").briefFuenf(autorName()).werk || null; } catch { return null; } })() : null; // prettier-ignore
+    // (A136 platz1) das Werk reist als `werkDerZeile` zum Halter: er stellt entwurf_<g> in JEDEM Zug, auch neben einem eigenen Foto und
+    // mit `--nach`; eine fremde Wahl (`--wort wolf`, `--werk {kind:"wolf"}`) und ein `sieh` an einer Reihe ohne das Werk sind eine Absage
+    const werkDerZeile = (a[1] === "reihe" || a[1] === "sieh") && autorName() ? (() => { try { return require("./brief.cjs").briefFuenf(autorName()).werk || null; } catch { return null; } })() : null; // prettier-ignore
     if (werkDerZeile) {
         const ref = `artifacts/entwurf/${werkDerZeile}/bild.jpg`;
         if (!fs.existsSync(path.join(root, ref))) throw new Absage(`studio reihe: die Zeile nennt Werk ${werkDerZeile}, ${ref} fehlt`);
-        for (const L of new Set([argv, process.argv])) L.push("--neben", ref);
-        console.error(`WERK DER ZEILE ${werkDerZeile} · --neben ${ref}`);
+        const reiheDa = a[1] === "sieh" ? (() => { try { return JSON.parse(fs.readFileSync(ablage(`studio-${STUDIO_TUER}.reihe.json`), "utf8")); } catch { return null; } })() : null; // prettier-ignore
+        const W = werkDerZeileWahl(werkDerZeile, { verb: a[1], name: a[0], worte: opt("--wort") != null ? String(opt("--wort")).split(",").filter(Boolean) : null, werk: opt("--werk") != null ? JSON.parse(opt("--werk")) : null, reihe: reiheDa }); // prettier-ignore
+        if (W.absage) throw new Absage(W.absage);
+        if (a[1] === "reihe" && !argv.includes("--neben")) {
+            for (const L of new Set([argv, process.argv])) L.push("--neben", ref);
+            console.error(`WERK DER ZEILE ${werkDerZeile} · --neben ${ref}`);
+        } else if (a[1] === "reihe") console.error(`WERK DER ZEILE ${werkDerZeile} · der Halter stellt entwurf_${werkDerZeile}, dein --neben bleibt daneben`); // prettier-ignore
     }
     if (a[0] && a[1] !== "hilfe") {
         const w = await studioGeraetWaehlen(a[1] || "oeffne");
@@ -820,6 +855,7 @@ async function studioBefehl(a) {
         // DIE REIHE steht einmal: --nach (nach JEDEM Laden in der Seite) · --sichten · --fov · --neben (eine Referenz je Sicht oder eine
         // für alle) · --mass (Kennwerte { name: zahl | { wert, band } })
         if (opt("--nach") != null) b.nach = String(opt("--nach"));
+        if (werkDerZeile) b.werkDerZeile = werkDerZeile;
         // das Maß trägt einen Namen (`massPlan` prüft hier, bevor der Halter es liest): `@name` aus der Bibliothek oder `name=<code>`
         if (opt("--mass") != null) require("./referenz-bogen.cjs").massPlan((b.mass = String(opt("--mass"))));
         b.rahmen = require("./referenz-bogen.cjs").rahmen(opt("--rahmen"));
@@ -906,5 +942,5 @@ function studioHorizontZeile(datei) {
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)}`); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, werkDerZeileWahl, werkDerZeileSelbsttest, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, bildPoseLesen, fernHost, horizontKanteKm, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, rufGlied, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

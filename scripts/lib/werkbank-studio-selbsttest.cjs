@@ -209,6 +209,8 @@ function studioSelbsttest() {
     f.push(...RB_LIB().selbsttest().map((x) => `Referenz-Bogen: ${x}`));
     // (A25) die Wahl des Studio-Geräts: zwei Wahlen nach Last, --geraet zwingt, die Tür eines Halters bleibt, keine Welt-Tür gerufen
     f.push(...WERKBANK_NAMEN.studioGeraetWahlSelbsttest());
+    // (A136) das Werk der Zeile am Griff: fremde Wahl und die Wolf-Reihe an Werk zerfall sind eine Absage, das Werk selbst nicht
+    f.push(...WERKBANK_NAMEN.werkDerZeileSelbsttest());
     return f;
 }
 
