@@ -3290,6 +3290,8 @@ function integriereFest(g, o = {}) {
     R.buehne = buDa ? String(bu.datei).replace(/\\/g, "/") : null;
     const fB = (r.fehler || []).find((f) => /^Bühne:/.test(f));
     integriereWeiter(R, "BÜHNE", buDa && !fB, buDa ? R.buehne + " · " + bu.zeilen + " Zeilen wortgleich aus der Seite, " + bu.namen + " Namen aus dem Kern, " + bu.importe + " Importe · " + artWort(bu.art) : "", (fB || (bu ? "Bühne: gerechnet (" + bu.zeilen + " Zeilen, " + bu.namen + " Namen aus dem Kern), nicht geschrieben — " + (o.trocken ? "die Tafel ist trocken, `werkbank entwurf integriere " + g + "` schreibt " + bu.datei : "der Einbau schrieb " + bu.datei + " nicht") + " · Studio " + bind.studio + " (" + H.wie + ")" : bind.studio ? "Bühne: das Studio " + bind.studio + " (" + H.wie + ") steht nicht im Baum" : "Bühne: keine Welt lädt " + bind.kern)) + " — " + (bind.studio ? zeileIn(ord + "/index.html", /KERN-ENDE/) : H.ort)); // prettier-ignore
+    // ein HALT, den nur die trockene Tafel kennt (die Bühne ist gerechnet, der echte Griff schreibt sie): er hält den Lauf LIVE nicht
+    if (o.trocken && bu && !buDa && !fB) R.nurTrocken = true;
     const artKern = (r.art && r.art.datei) || bind.kern; // der Export, der die Art trägt (bei einer Familie ihr Kopf)
     if (r.art && r.art.geschrieben && !R.geschrieben.includes(artKern)) R.geschrieben.push(artKern);
     R.export = artKern;
@@ -3382,6 +3384,18 @@ function integriereTafel(Rs, ms) {
     const halte = S.map((name) => [name, Rs.filter((R) => R.haelt === name).length]).filter((x) => x[1]);
     const nerv = Rs.map((R) => R.nerv).filter(Boolean);
     return Rs.map(zeile).join("\n") + "\nINTEGRIERE ALLE: " + S.map((name) => "bis " + name + " " + bis(name)).join(" · ") + " von " + Rs.length + " · Haltestellen " + (halte.map((x) => x[0] + " " + x[1]).join(", ") || "keine") + (ms != null ? " · in " + (ms / 1000).toFixed(1) + " s (Soll ≤ " + INTEGRIERE.tafelS + " s)" : "") + (nerv.length ? "\n" + nerv.join("\n") : ""); // prettier-ignore
+}
+// DIE TAFEL LIVE (A128, Koordinator 14.12.: „der Richter wächst, der Angeklagte war nie im Saal“): wer fährt den echten Griff an der Tür?
+// Jeder Entwurf, dessen feste Kette trägt oder nur an der Trockenheit der Tafel hält; wer an einem echten Grund hält (Heim, Beweis,
+// Seite) oder beim Namen ausgenommen ist (das Werk eines anderen Halters), bleibt mit seinem Grund stehen
+function integriereLiveWahl(Rs, ohne = []) {
+    const faehrt = [], bleibt = []; // prettier-ignore
+    for (const R of Rs) {
+        if (ohne.includes(R.g)) bleibt.push({ g: R.g, grund: "ausgenommen (--ohne)" });
+        else if (R.haelt && !R.nurTrocken) bleibt.push({ g: R.g, grund: "hält an " + R.haelt });
+        else faehrt.push(R.g);
+    }
+    return { faehrt, bleibt };
 }
 
 function selbsttest() {
@@ -3724,12 +3738,14 @@ function selbsttest() {
     const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, name !== halt, "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
     const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"); // prettier-ignore
     pruef("Integriere: sechs Stationen tragen still, HALT an REZEPT lässt drei offen, HALT ohne Datei:Zeile feuert den Nerv", !I0.haelt && !I0.nerv && /DURCH/.test(integriereBericht(I0)) && I1.stationen.length === 3 && !I1.nerv && (integriereBericht(I1).match(/offen$/gm) || []).length === 3 && /integriereHaltOhneOrt/.test(I2.nerv) && /X\.\s4 von 6 · hält an GESETZT/.test(integriereTafel([I2])), [I0.haelt, I1.stationen.length, I1.nerv || "still", I2.nerv ? "feuert" : "still"].join()); // prettier-ignore
+    const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", nurTrocken: true }, { g: "c", haelt: "EINBAU" }, { g: "d", haelt: null }], ["d"]); // prettier-ignore
+    pruef("Integriere live: es fährt, wer trägt oder nur trocken hält; ein echter HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne)", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { saug, bericht, entwuerfe, saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

@@ -465,8 +465,25 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (a[1] === "--alle" || hat("alle")) {
             const t0 = Date.now();
             const fach = (stand["#fest"] = stand["#fest"] || {});
-            const Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fach), stand[g]));
+            let Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fach), stand[g]));
             fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
+            // DIE TAFEL LIVE (A128, Koordinator 14.12.: „der Richter wächst, der Angeklagte war nie im Saal“): `--alle --live [--ohne a,b]`
+            // fährt für jeden Entwurf, dessen feste Kette trägt (`integriereLiveWahl`), den Einzelgriff an der Tür — einer nach dem
+            // anderen, jeder Lauf tritt ins Buch der Entwürfe, sein Blatt liegt in der Ablage; die Tafel darunter liest die Läufe
+            if (hat("live")) {
+                const Wl = S.integriereLiveWahl(Rs, String(opt("--ohne", "")).split(",").map((s) => s.trim()).filter(Boolean)); // prettier-ignore
+                const durch = argv.slice(1).filter((x, i, arr) => x !== "integriere" && !["--alle", "--live", "--ohne"].includes(x) && arr[i - 1] !== "--ohne"); // prettier-ignore
+                for (const b of Wl.bleibt) console.log(`LIVE bleibt  ${b.g} · ${b.grund}`);
+                for (const g of Wl.faehrt) {
+                    const k = await new Promise((gut) => { const p = require("child_process").spawn(process.execPath, [__filename, "entwurf", "integriere", g, ...durch], { cwd: root, env: process.env, windowsHide: true }), t = []; p.stdout.on("data", (c) => t.push(c)); p.stderr.on("data", () => {}); p.on("close", (code) => gut({ code, aus: Buffer.concat(t).toString("utf8") })); p.on("error", (e) => gut({ code: -1, aus: "", fehler: e.message })); }); // prettier-ignore
+                    fs.writeFileSync(ablage(`integriere-${g}-lauf.txt`), k.aus);
+                    console.log("LIVE " + (k.aus.split("\n").find((z) => /^INTEGRIERE /.test(z)) || `INTEGRIERE ${g} · der Griff gab keine Zeile${k.fehler ? ": " + k.fehler : ""} (Exit ${k.code})`).trim() + ` · Blatt ${path.relative(root, ablage(`integriere-${g}-lauf.txt`)).replace(/\\/g, "/")}`); // prettier-ignore
+                }
+                const neu = (() => { try { return JSON.parse(fs.readFileSync(standDatei, "utf8")); } catch (e) { return stand; } })(); // prettier-ignore
+                const fachNeu = (neu["#fest"] = neu["#fest"] || {});
+                Rs = S.entwuerfe().map((g) => S.integriereErinnert(S.integriereFestGemerkt(g, fachNeu), neu[g]));
+                fs.writeFileSync(standDatei, JSON.stringify(neu, null, 1));
+            }
             const alt = Rs.filter((R) => R.gemerkt).length;
             return console.log(S.integriereTafel(Rs, Date.now() - t0) + ` · ${alt} von ${Rs.length} feste Ketten aus dem Gedächtnis (Schlüssel: Heim-Bestand, Seite, Bindung, Rezept, Kern, Bühne, Sauger), ${Rs.length - alt} neu gerechnet`); // prettier-ignore
         }
