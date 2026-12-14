@@ -1729,17 +1729,10 @@ function entwurfWahl(code) {
     const grund = pf ? { farbe: "#" + pf[1].toLowerCase(), rauheit: stoffZahl("roughness", 1), metall: stoffZahl("metalness", 0), umgebung: stoffZahl("envMapIntensity", 1), raster: gh ? r3(+gh[2] / +gh[3]) : 0, weite: +pl[1], ...(gd ? { fuge: +gd[1] } : {}) } : null; // prettier-ignore
     // DER GRUND DER SZENE (`scene.background`): eine Seite ohne Himmel zeigt hinter ihrer Platte diese Farbe — die Ferne der Bühne
     const hg = code.match(/scene\.background\s*=\s*new\s+(?:THREE\.)?Color\(\s*(?:0x|["']#)([0-9a-fA-F]{6})/);
-    // C8 DAS LICHT DER SEITE IN EINHEITEN: rechnet die Seite ihre Belichtung aus einem Parameter in Lux (`einheit: 'lx'`), spricht ihr Werk
-    // Leuchtdichte in cd/m² (CIE 1931 Y, Planck × CIE) — die Bühne führt es in die EINE Skala der Welt (welt-licht EINHEIT_LX), ihre
-    // Belichtung bleibt das Gesetz der Welt bei diesem Licht, kein Regler (Kīlauea-Dämmerung 12 lx → Seite 0,105 → Welt k)
-    const lxP = [...code.matchAll(/name\s*:\s*["'](\w+)["'][^}]*?einheit\s*:\s*["']lx["'][^}]*?wert\s*:\s*([\d.]+)/g)];
-    const exAus = (code.match(/toneMappingExposure\s*=\s*([^;\n]+)/) || [])[1] || "";
-    const lx = lxP.find((m) => new RegExp("\\b" + m[1] + "\\b").test(exAus));
     return {
         neben,
         grund,
         ...(hg ? { hinter: "#" + hg[1].toLowerCase() } : {}),
-        ...(lx ? { licht: { einheit: "cd/m²", wer: lx[1], lux: +lx[2] } } : {}),
         nebel: fog ? { dichte: +fog[2], beta: Math.max(0.001, r3(+fog[2] * +fog[2] * ab)), farbe: "#" + (fog[1] || "000000").toLowerCase(), abstand: ab } : null, // prettier-ignore
         // A126 DAS AUGE DER SEITE: `anzeige` ist das Bild (linear) der 18-%-Karte unter Licht, Belichtung und Tonkurve der Seite — die
         // Bühne legt ihre Blende so, dass dieselbe Karte unter der Kurve der Welt dasselbe Bild trägt (ISO 2720 / Lagarde 2014: die Karte
@@ -3695,9 +3688,6 @@ function selbsttest() {
     pruef("Wahl: Platte 60 m, Fuge deckt 0,5, hinter der Platte #070b10", wa.grund.weite === 60 && wa.grund.fuge === 0.5 && wa.hinter === "#070b10", JSON.stringify(wa.grund) + " " + wa.hinter); // prettier-ignore
     // A126 das Auge der Seite: die waagrechte Karte unter key 2,6 bei sin(Höhe) 8/9,6 = 2,17 → ACES(0,18 · 2,17 · 1,04) = 0,484
     pruef("Wahl: das Auge der Seite trägt die Karte 2,17 und ihr Bild 0,484 (ACESFilmic, Belichtung 1,04)", wa.auge.karte === 2.17 && Math.abs(wa.auge.anzeige - 0.484) < 0.002, JSON.stringify(wa.auge)); // prettier-ignore
-    // C8 die Seite in Einheiten (Vulkan: himmel_lux 12 lx in der Belichtung) trägt ihr Licht an die Bühne; die Seite ohne Lux nicht
-    const wl = entwurfWahl("const P = [{ name: 'himmel_lux', einheit: 'lx', bereich: [0.001, 1e5], wert: 12 }, { name: 'T', einheit: '°C', wert: 1150 }];\nrenderer.toneMapping = THREE.ACESFilmicToneMapping;\nrenderer.toneMappingExposure = 0.02 / (0.05 * p.himmel_lux / Math.PI);"); // prettier-ignore
-    pruef("Wahl: die Seite in Einheiten trägt ihr Licht (cd/m², himmel_lux 12 lx), die feste Seite keines", wl.licht && wl.licht.einheit === "cd/m²" && wl.licht.wer === "himmel_lux" && wl.licht.lux === 12 && !wa.licht, JSON.stringify(wl.licht) + " " + JSON.stringify(wa.licht)); // prettier-ignore
     // A71: die ganze Bühne als Zahl — Pose, Sonne relativ, Lücken
     const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
     pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));

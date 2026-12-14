@@ -8,7 +8,7 @@ import { Fn, attribute, uniform, texture, vec2, vec3, float, pow, log, exp2, mix
 export const KERN = {"entwurf":"vulkan","datei":"planet-core.js","ns":"VULKAN","namen":["werte","krusteDicke","oberflaechenTemp","LUT_LG0","standardNaehe","build","lichtquellen","lehren","LUT_LG1","LUT_N"]};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
-export const WAHL = {"neben":[],"grund":null,"licht":{"einheit":"cd/m²","wer":"himmel_lux","lux":12},"nebel":null,"auge":null,"umgebung":{"staerke":1}};
+export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":{"staerke":1}};
 // DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen
 // mit IHREN Stoffen), ohne Licht, Kamera und Linse; wirt.p setzt Parameter über die Vorgabe des Kerns (szene/standard)
 export async function bauer(wirt) {

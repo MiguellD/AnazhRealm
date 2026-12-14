@@ -5470,7 +5470,7 @@
         return { FILT, NB, gs, planck, camRaw, WB, wb, bbRGB, hiiRGB, ccm, EXT, bN, pPS, bulgeUnit, bvT, TYPES, ORDER, GRUPPE, galaxiesOf, ELLIPTICAL, amplituden, PARAMETER, derive, build, lehren };
     })();
     // GALAXIEN-ENDE
-    // VULKAN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/vulkan/index.html WORTGLEICH, 46 Namen; geschrieben
+    // VULKAN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/vulkan/index.html WORTGLEICH, 48 Namen; geschrieben
     // von `werkbank entwurf einbau vulkan` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const VULKAN = (function () {
@@ -5487,9 +5487,11 @@
           { name: 'T_kruste', einheit: '°C', bereich: [1050, 1090], quelle: 'Hon et al. 1994: Kruste = Lava unter 1070 °C', wert: 1070, haengt: 'Ort (Magma)' },
           { name: 'T_luft', einheit: '°C', bereich: [-60, 45], quelle: 'irdische Lufttemperaturen; Io −143, Venus +464', wert: 24, haengt: 'Klima, Jahreszeit, Ort (Planet)' },
           { name: 'C_k', einheit: 'm/√h', bereich: [0.07, 0.085], quelle: 'Hon et al. 1994: C = 0,0779 m·√(t/h)', wert: 0.0779, haengt: 'nichts (Gesetz)' },
-          { name: 'k_kruste', einheit: 'W/(m·K)', bereich: [0.4, 1.6], quelle: 'Keszthelyi 1995: blasige Kruste 0,4–1,0, dichter Basalt ≈ 1,5', wert: 0.9, haengt: 'Ort (Blasigkeit)' },
+          { name: 'k_kruste', einheit: 'W/(m·K)', bereich: [0.4, 1.6], quelle: 'Keszthelyi 1995: blasige Kruste 0,4–1,0, dichter Basalt ≈ 1,5', wert: 1.0, haengt: 'Ort (Blasigkeit)' },
+          { name: 'd_haut', einheit: 'm', bereich: [0, 0.03], quelle: 'Hon et al. 1994: blasige Glashaut der Zehe ≈ 1 cm über der dichten Kruste', wert: 0.01, haengt: 'Ort (Entgasung)' },
+          { name: 'poren_haut', einheit: '', bereich: [0, 0.6], quelle: 'Maxwell-Eucken: k_Haut = k·(1−φ)/(1+φ/2); Cashman & Kauahikaua 1997: Blasen 30–60 %', wert: 0.2, haengt: 'Ort (Entgasung)' },
           { name: 'emissivitaet', einheit: '', bereich: [0.85, 0.98], quelle: 'Flynn & Mouginis-Mark 1992: Basaltglas 0,9–0,97', wert: 0.95, haengt: 'nichts' },
-          { name: 'h_konv', einheit: 'W/(m²·K)', bereich: [5, 100], quelle: 'Keszthelyi & Denlinger 1996: freie bis erzwungene Konvektion', wert: 30, haengt: 'Klima (Wind), Ort (Atmosphäre)' },
+          { name: 'h_konv', einheit: 'W/(m²·K)', bereich: [5, 100], quelle: 'Keszthelyi & Denlinger 1996: freie bis erzwungene Konvektion', wert: 20, haengt: 'Klima (Wind), Ort (Atmosphäre)' },
           { name: 'tau_y', einheit: 'Pa', bereich: [100, 100000], quelle: 'Hulme 1974; Moore 1987: Basaltloben 10²–10⁴ Pa', wert: 1700, haengt: 'Ort (Magma, Kristalle), Zeit (Abkühlung)' },
           { name: 'rho', einheit: 'kg/m³', bereich: [1000, 2800], quelle: 'Cashman & Kauahikaua 1997: Zehen-Pāhoehoe 30–60 % Blasen', wert: 2000, haengt: 'Ort (Entgasung)' },
           { name: 'rho_kruste_rel', einheit: '', bereich: [0.5, 0.95], quelle: 'Freibord schwimmender Kruste = (1 − ρk/ρ)·C; Blasenreiche Haut leichter', wert: 0.72, haengt: 'Ort (Entgasung)' },
@@ -5598,15 +5600,21 @@
 
         // ---------- GESETZ 2: Oberflächentemperatur aus der Energiebilanz der Haut ----------
         // Leitung durch die Kruste (linear von T_kruste in Tiefe C bis Ts) = Abstrahlung + Konvektion
-        //   k (Tb − Ts) / C(t) = ε σ (Ts⁴ − Ta⁴) + h (Ts − Ta)
+        //   (Tb − Ts) / R(C) = ε σ (Ts⁴ − Ta⁴) + h (Ts − Ta),  R = blasige Haut (Maxwell-Eucken) in Reihe vor der dichten Kruste
+        // Hon et al. 1994 (GSA Bull. 106:351, Kīlauea): Ts = 303 − 140·log10(t/h) °C, Draper (525 °C) nach ≈ 93 s — Soll ±30 % (huelle: hautGegenHon)
+        function krusteWiderstand(p, C) {
+          const kH = (p.k_kruste * (1 - p.poren_haut)) / (1 + p.poren_haut / 2);
+          return C <= p.d_haut ? C / kH : p.d_haut / kH + (C - p.d_haut) / p.k_kruste;
+        }
         function oberflaechenTemp(p, t) {
           const Tb = p.T_kruste + K0, Ta = p.T_luft + K0;
           const C = krusteDicke(p, t);
           if (C < 1e-7) return p.T_kruste;
+          const g = 1 / krusteWiderstand(p, C);
           let Ts = Tb;
           for (let i = 0; i < 40; i++) {
-            const f = (p.k_kruste * (Tb - Ts)) / C - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
-            const df = -p.k_kruste / C - 4 * p.emissivitaet * SIGMA * Ts ** 3 - p.h_konv;
+            const f = g * (Tb - Ts) - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+            const df = -g - 4 * p.emissivitaet * SIGMA * Ts ** 3 - p.h_konv;
             const n = Ts - f / df;
             Ts = Math.min(Tb, Math.max(Ta, n));
           }
@@ -5614,7 +5622,13 @@
         }
         function bilanzRest(p, t) {
           const Ts = oberflaechenTemp(p, t) + K0, Tb = p.T_kruste + K0, Ta = p.T_luft + K0, C = krusteDicke(p, t);
-          return (p.k_kruste * (Tb - Ts)) / C - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+          return (Tb - Ts) / krusteWiderstand(p, C) - p.emissivitaet * SIGMA * (Ts ** 4 - Ta ** 4) - p.h_konv * (Ts - Ta);
+        }
+        // DER NERV DER KURVE (O(1) je Ruf, still bis zum Bruch): die Haut am Alter t (s) liegt im Band ±30 % um Hon 1994 — null oder der Satz des Bruchs.
+        function hautGegenHon(p, t, Ts) {
+          if (!(t >= 30 && t <= 86400)) return null;
+          const soll = 303 - 140 * Math.log10(t / 3600), abw = Math.abs(Ts - soll) / (soll - p.T_luft);
+          return abw <= 0.3 ? null : 'die Haut der Lava trägt nach ' + t.toFixed(0) + ' s ' + Ts.toFixed(0) + ' °C, Hon 1994 ' + soll.toFixed(0) + ' °C (' + (abw * 100).toFixed(0) + ' % > 30 %) — Täter oberflaechenTemp';
         }
 
         // ---------- GESETZ 3: Planck × CIE 1931 → Glut in linearem sRGB (cd/m²) ----------
@@ -5768,6 +5782,10 @@
           d.Ts_zehe = oberflaechenTemp(p, p.alter_zehe);
           d.Ts_eltern = oberflaechenTemp(p, p.alter_eltern);
           d.Ts_feld = oberflaechenTemp(p, p.alter_feld);
+          // die Kurve gegen Hon 1994 (Kennwert der Zeile C8) und das Glut-Ende am Draper-Punkt (Bisektion über das Alter)
+          d.hon_abw_pct = +Math.max(...[36, 360, 3600, 21600, 86400].map((t) => (Math.abs(oberflaechenTemp(p, t) - (303 - 140 * Math.log10(t / 3600))) / (283 - 140 * Math.log10(t / 3600))) * 100)).toFixed(1);
+          { let a = 0, b = 86400; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (oberflaechenTemp(p, m) > 525) a = m; else b = m; } d.glut_ende_s = (a + b) / 2; }
+          d.hon_bruch = hautGegenHon(p, p.alter_zehe, d.Ts_zehe) || hautGegenHon(p, p.alter_eltern, d.Ts_eltern) || hautGegenHon(p, p.alter_feld, d.Ts_feld);
           d.wien_um = 2897.771955 / (p.T_eruption + K0);
           d.strahlung_kruste = p.emissivitaet * SIGMA * (p.T_kruste + K0) ** 4;
           d.platte_zehe = p.platte_zu_kruste * d.C_zehe;
@@ -6131,6 +6149,9 @@
           pr('Hautbilanz geschlossen (W/m²)', 0, +rest.toFixed(4), Math.abs(rest) < 1, 'Leitung = Strahlung + Konvektion');
           pr('Draper-Punkt: Zehenkrone glüht (°C > 525)', 525, +d.Ts_zehe.toFixed(1), d.Ts_zehe > 525, 'Draper 1847');
           pr('Draper-Punkt: Feld dunkel (°C < 525)', 525, +d.Ts_feld.toFixed(1), d.Ts_feld < 525, 'Draper 1847');
+          pr('Haut folgt Hon 1994 an 36 s · 6 min · 1 h · 6 h · 24 h (Abw. %)', 30, d.hon_abw_pct, d.hon_abw_pct <= 30, 'Hon et al. 1994: 303 − 140·log10(t/h) °C');
+          pr('Glut-Ende der Haut (s, Hon 93 ±30 %)', 93, +d.glut_ende_s.toFixed(1), Math.abs(d.glut_ende_s - 93) <= 28, 'Hon et al. 1994 + Draper 1847');
+          pr('Nerv der Kurve feuert auf 1000 °C nach 1 h, still auf der Haut', 'Bruch · still', [!!hautGegenHon(p, 3600, 1000), !!hautGegenHon(p, 3600, oberflaechenTemp(p, 3600))].join(' · '), hautGegenHon(p, 3600, 1000) && !hautGegenHon(p, 3600, oberflaechenTemp(p, 3600)), 'Selbsttest des Nervs');
           // Planck: Integral über alle Wellenlängen = σT⁴/π
           const T = p.T_kruste + K0;
           let I = 0;
@@ -6165,7 +6186,7 @@
           pr('Plattengröße = κ·C(Alter) (m)', +(p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)).toFixed(4), +L0.toFixed(4), Math.abs(L0 - p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)) < 1e-6 || L0 === 0.012, 'Bai & Pollard 2000');
           return { wahr: L.filter((x) => x.wahr).length, von: L.length, pruefungen: L };
         }
-        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, oberflaechenTemp, bilanzRest, planck, g1, cie, glut, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N };
+        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, krusteWiderstand, oberflaechenTemp, bilanzRest, hautGegenHon, planck, g1, cie, glut, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N };
     })();
     // VULKAN-ENDE
   const api = Object.freeze({
