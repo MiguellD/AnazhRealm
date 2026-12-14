@@ -147,7 +147,8 @@ function journalAus(zeilen) {
                 r.fremdBild = c.name === "Read" && FREMD_BILD_RE.test(pfad);
                 r.werk = /^(?:Edit|Write|NotebookEdit)$/.test(c.name) && WERK_DATEI_RE.test(pfad) && !/[\\/]artifacts[\\/]/.test(pfad);
                 r.papier = PAPIER_RE.test(cmd) || (/^(?:Edit|Write)$/.test(c.name) && /\.(?:md|txt)$/i.test(pfad));
-                r.verfahren = (VERFAHREN_RE.exec(cmd.replace(/hand\.ps1/, "werkbank.cjs")) || [""])[0].split(/\s+/).pop() || null;
+                // (platz7 A134) ein Selbsttest eines Griffs prüft Code, er ist kein Verfahren (`mappe --selbsttest` zählte als Mappe)
+                r.verfahren = /--selbsttest\b/.test(cmd) ? null : (VERFAHREN_RE.exec(cmd.replace(/hand\.ps1/, "werkbank.cjs")) || [""])[0].split(/\s+/).pop() || null; // prettier-ignore
                 // (platz7 A134) DER RUF VOM BILD IN DIE KACHEL: ein Verfahren, das ein Bild trägt (`schritt R --bild …`, ein Pfad .jpg/.png) —
                 // die Hand trug es, wo `bildInKachel` es selbst tragen soll (Soll der Zeile ≤ 0)
                 r.kachel = !!r.verfahren && KACHEL_HAND_RE.test(cmd);
@@ -449,6 +450,16 @@ function zielLinie(rufe) {
 // der Zeit eines Kopfs liegt, gegen die vor ihm — je Größe der HÖCHSTE Wert (das Soll gilt je Lauf), mit den Namen der Macher in der
 // K-Zeile (scripts/lib/schritt.cjs sollOhneK zählt sie); „Rufe“ zählt nur ein Lauf, der schwieg (TAKT.jungMs) — ein laufender zählt
 // noch. J = journaleJuengste(n), rein → { nach: [{ name, rufe, k40, k80 }], vor: […], zeilen: ["<Größe> <Namen> | ≤ … | vorher | nachher"] }
+// (rein, platz7 A134) DER KOPF, GEGEN DEN EIN LAUF MISST: der jüngste Kopf der Zeile (`koepfeMs`, Zeit je Kopf) vor dem Beginn des
+// jüngsten Laufs des Rufers — sonst stünde der Läufer nach seiner ersten eigenen Landung auf der Seite „vorher“ und jede weitere Landung
+// trüge kein Nachher; ohne Lauf des Rufers der jüngste Kopf
+function kopfDesLaufs(J, koepfeMs, autor = "") {
+    const K = (koepfeMs || []).filter((x) => x > 0);
+    const eig = (J || []).filter((j) => j && autor && j.name === autor).sort((a, b) => b.ms - a.ms)[0];
+    const ab = eig ? (eig.stufen && eig.stufen.length ? Math.min(...eig.stufen.map((s) => s.von || Infinity)) : eig.ms) : Infinity;
+    const vor = K.filter((x) => x < ab);
+    return vor.length ? Math.max(...vor) : K.length ? Math.max(...K) : 0;
+}
 function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
     const beginn = (j) => (j.stufen && j.stufen.length ? Math.min(...j.stufen.map((s) => s.von || Infinity)) : j.ms);
     const fremd = (J || []).filter((j) => j && j.last && j.name !== autor);
@@ -464,7 +475,10 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
         return `${n} ${namen.join(" ") || "kein Lauf"} | ${soll} | ${wert(g, hoch(vor, g))} | ${wert(g, hoch(nach, g))}`;
     }); // prettier-ignore
     // (werkzeug2, A45) der Endpunkt: beendete Läufe ohne Landung, weil dem Schluss das Paar fehlte — je Seite die 7 dem Kopf nächsten
-    const fertig = (j) => jetzt - j.ms > TAKT.jungMs && j.ausgang !== undefined;
+    // (platz7 A134) der Lauf des Rufers (`autor`) ist am Ende seines Stücks, wenn er misst (`lande` urteilt über ihn): sein Anteil und
+    // sein letzter Ausgang zählen jetzt, nie erst nach dem Schweigen — sonst trägt die eigene Landung ihre Posten nie als K-Zeile
+    const eigen = (j) => !!autor && j.name === autor;
+    const fertig = (j) => (jetzt - j.ms > TAKT.jungMs || eigen(j)) && j.ausgang !== undefined;
     const naechste = (A, ab) => A.filter(fertig).sort((a, b) => (ab ? beginn(a) - beginn(b) : beginn(b) - beginn(a))).slice(0, AUSGANG_FENSTER); // prettier-ignore
     const pV = naechste(fremd.filter((j) => beginn(j) < kopfMs), false);
     const pN = naechste(fremd.filter((j) => beginn(j) >= kopfMs), true);
@@ -485,7 +499,7 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
     // ein laufender Lauf zählt, wo sein Wert nur wachsen kann (Verfahren, ein gesetzter erster Code-Edit), sein Anteil erst, wenn er schwieg
     const mitL = (A) => A.filter((j) => j && j.stufen && j.stufen.lauf && j.stufen.lauf.verfahren != null);
     const aV = mitL((J || []).filter((j) => j && beginn(j) < kopfMs)), aN = mitL((J || []).filter((j) => j && beginn(j) >= kopfMs)); // prettier-ignore
-    const still = (j) => jetzt - j.ms > TAKT.jungMs;
+    const still = (j) => jetzt - j.ms > TAKT.jungMs || eigen(j);
     const G134 = [
         ["Rufe Verfahren", "≤ 3", (j) => j.stufen.lauf.verfahren, Math.max],
         ["erster Code-Edit Ruf", "≤ 15", (j) => j.stufen.lauf.erstWerk || (still(j) ? j.stufen.lauf.rufe : null), Math.max],
@@ -1342,8 +1356,13 @@ function haushaltSelbsttest() {
         const ed = (id, p) => ({ type: "tool_use", id, name: "Edit", input: { file_path: p } });
         const L134 = journalAus([a(0, "n1", 1000, [b(0, "v1", "& scripts/hand.ps1 brief --zeile A1")]), a(10, "n2", 1000, [ed("e1", "C:/x/scripts/lib/a.cjs")]), a(20, "n3", 1000, [ed("e2", "C:/x/artifacts/b.cjs"), ed("e3", "C:/x/a.md")]), a(30, "n4", 1000, [b(30, "v2", "node scripts/werkbank.cjs wort --an k \"x\"")])]).lauf; // prettier-ignore
         // (platz7 A134) der Ruf vom Bild in die Kachel: ein Verfahren mit Bild zählt, eines ohne nicht
-        const K134 = journalAus([a(0, "n1", 1000, [b(0, "v1", "node scripts/werkbank.cjs schritt R \"x\" --bild artifacts/werkbank/s.jpg")])]).lauf; // prettier-ignore
-        if (K134.kachel !== 1 || L134.kachel !== 0) f.push(`A134 Kachel-Rufe ${K134.kachel} / ${L134.kachel} (Soll 1 / 0)`);
+        const K134 = journalAus([a(0, "n1", 1000, [b(0, "v1", "node scripts/werkbank.cjs schritt R \"x\" --bild artifacts/werkbank/s.jpg")]), a(5, "n2", 1000, [b(5, "v2", "node scripts/werkbank.cjs mappe --selbsttest")])]).lauf; // prettier-ignore
+        if (K134.kachel !== 1 || L134.kachel !== 0 || K134.verfahren !== 1) f.push(`A134 Kachel-Rufe ${K134.kachel} / ${L134.kachel}, Verfahren ${K134.verfahren} (Soll 1 / 0, 1: der Selbsttest ist keins)`); // prettier-ignore
+        // (platz7 A134) der junge Lauf des Rufers zählt bei seiner Landung (Anteil, Ausgang), derselbe Lauf eines anderen Rufers noch nicht
+        const J7 = [{ name: "platz7", ms: 1e7 - 1, ausgang: "gelandet", last: { rufe: 10 }, stufen: Object.assign([{ von: 500 }], { lauf: { verfahren: 1, rufe: 10, erstWerk: 3, werkBild: 40, kachel: 0 } }) }]; // prettier-ignore
+        const e7 = (au) => journalNach(J7, 400, au, 1e7).zeilen.filter((z) => /^(Code-Edits \+ Bild|Landungen, die)/.test(z)).map((z) => z.split(" | ")[3]).join(); // prettier-ignore
+        if (kopfDesLaufs(J7, [300, 450, 600], "platz7") !== 450 || kopfDesLaufs(J7, [300, 450, 600], "") !== 600 || kopfDesLaufs([], [], "x") !== 0) f.push(`A134 der Kopf des Laufs ${kopfDesLaufs(J7, [300, 450, 600], "platz7")} (Soll 450)`); // prettier-ignore
+        if (e7("platz7") !== "40,0" || e7("") !== "–,–") f.push(`A134 der eigene Lauf bei seiner Landung: ${e7("platz7")} / ${e7("")} (Soll 40,0 / –,–)`); // prettier-ignore
         if (L134.verfahren !== 2 || L134.erstWerk !== 2 || L134.werkBild !== 20) f.push(`A134 der Zähler: ${JSON.stringify(L134)} (Soll Verfahren 2, erster Code-Edit Ruf 2, Code-Edits + Bild 20 %)`); // prettier-ignore
         const Lr = journalAus(zr).lauf;
         if (Lr.blicke !== 2 || Lr.erstesBild !== 4) f.push(`ein Bild der Referenz zählte als eigenes oder die Antwort mit Bild fehlt: ${JSON.stringify(Lr)}`); // prettier-ignore
@@ -1443,4 +1462,4 @@ function haushaltSelbsttest() {
     if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, laufAusgang, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { kopfDesLaufs, gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, laufAusgang, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

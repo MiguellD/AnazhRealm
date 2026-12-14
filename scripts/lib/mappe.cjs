@@ -1142,14 +1142,16 @@ function zeileHaelt(z, werk, mutante = mappeMutante) {
 // (platz7 A134) DIE ZÄHLER DES JOURNALS ZUR ZEILE DES BETREFFS (schritt.cjs `journalInK` liest sie): die Läufe ab dem jüngsten Kopf
 // derselben Zeile auf origin/welt gegen die davor (haushalt.cjs `journalNach`, auch der eigene Lauf) — ohne „SCHLANGE <Zeile>“ oder
 // ohne Kopf der Zeile keine Zeile (das Urteil liest dann nur Betreff und Blatt)
-function journalDerZeile(root, betreff) {
+function journalDerZeile(root, betreff, autor = "") {
     const z = /\bSCHLANGE\s+([A-Z]\d+[a-z]?)\b/.exec(String(betreff || ""));
     if (!z) return [];
-    const r = require("child_process").spawnSync("git", ["log", "-1", "--format=%ct", "-E", `--grep=SCHLANGE ${z[1]}( |$)`, "origin/welt"], { cwd: root, encoding: "utf8" }); // prettier-ignore
-    const kopfMs = Number(String(r.stdout || "").trim()) * 1000;
-    if (!(kopfMs > 0)) return [];
+    const r = require("child_process").spawnSync("git", ["log", "-20", "--format=%ct", "-E", `--grep=SCHLANGE ${z[1]}( |$)`, "origin/welt"], { cwd: root, encoding: "utf8" }); // prettier-ignore
     const HL = require("./haushalt.cjs");
-    return HL.journalNach(HL.journaleJuengste(40), kopfMs, "").zeilen;
+    const J = HL.journaleJuengste(40);
+    // der Kopf vor dem Beginn des eigenen Laufs (`kopfDesLaufs`): die zweite Landung desselben Laufs misst gegen denselben Kopf wie die erste
+    const kopfMs = HL.kopfDesLaufs(J, String(r.stdout || "").split(/\s+/).filter(Boolean).map((x) => Number(x) * 1000), autor);
+    if (!(kopfMs > 0)) return [];
+    return HL.journalNach(J, kopfMs, autor || "").zeilen;
 }
 function mappeUrteil(root, autor, s, o = {}) {
     const S = require("./schritt.cjs");
@@ -1165,7 +1167,7 @@ function mappeUrteil(root, autor, s, o = {}) {
             console.log(`URTEIL · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
         }
     u.kopfDateien = o.kopfDateien !== undefined ? o.kopfDateien : kopfDateien(root); // (platz3 A62) ohne Buch der Welt kein Tausch zu messen
-    u.journalK = o.journalK !== undefined ? o.journalK : journalDerZeile(root, u.betreff);
+    u.journalK = o.journalK !== undefined ? o.journalK : journalDerZeile(root, u.betreff, autor);
     if (!s || s.vererbtAn || u.rotZuerst) return S.urteilDerTuer(akt, autor, o.tuer, [], null, u); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
     let rot = [];
     try {
