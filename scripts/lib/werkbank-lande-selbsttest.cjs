@@ -191,6 +191,18 @@ function landeSelbsttest() {
             if (bJ.ds.join() !== "phyto-core.js,phyto-wald.js,stamm/vegetation-wiese.js,worlds/fachwerk/entwurf-sukzession.js,README.md") f.push(`der Beleg des Studios: ${bJ.ds.join()} (Soll: die Wurzel-Kerne, die Bücher der Welt und was der Rahmen las, nie die Kladde)`); // prettier-ignore
             if (bJ.hier.length || bJ.fern.length) f.push(`ein Kopf mit Wurzel-Kern fällt an der Wand trotz Studio-Bild: hier ${bJ.hier.join()} · fern ${bJ.fern.join()}`); // prettier-ignore
             if (bM.hier.length !== 2 || !/phyto-core\.js .*kommt am Ort neu an/.test(bM.hier.join())) f.push(`Mutante „ohne-wurzel“ (Wurzel-Kern fehlt im Beleg) hält die Wand nicht: ${bM.hier.join()}`); // prettier-ignore
+            // (platz5 A134, Fund e0cf2c5858) EIN NEUES WERK HAT KEIN VORHER: phyto-wald.js fehlt an der Linie (`linie: null`), die Probe buchte
+            // keine Ankunft, die Tür verweigerte die Studio-Seite — ein früherer Tausch gegen den eigenen Stand stand im Buch (Zeile 560)
+            const nw = [{ d: "phyto-wald.js", blob: b2, art: "heiss", linie: null }];
+            const tz = { um: J - 90000, autor: "platz4", art: "tausch", traegt: { "phyto-wald.js": b2 }, von: { "phyto-wald.js": b1 }, bild: true };
+            const sw = (lebt) => ({ um: J - 30000, autor: "platz4", art: "studio", studioCode: { "phyto-wald.js": b2 }, lebt });
+            const nz = (zz, m = null) => landeAbnahme(nw, zz, J, m).join(" | ");
+            if (nz([sw(true)])) f.push(`ein neues Werk mit lebendem Studio-Bild fällt an der Wand: ${nz([sw(true)])}`);
+            if (nz([tz, sw(true)])) f.push(`ein neues Werk mit Studio-Bild hält an einem Tausch gegen den eigenen Stand: ${nz([tz, sw(true)])}`);
+            if (nz([tz])) f.push(`ein neues Werk mit Tausch und Bild hält „gegen die Linie“, die es nicht gibt: ${nz([tz])}`);
+            if (!/ist neu, die Linie trägt kein Vorher .*studio <name> sieh/.test(nz([]))) f.push(`ein neues Werk ohne jeden Beleg nennt den Studio-Griff nicht: ${nz([])}`); // prettier-ignore
+            if (!/neu, die Linie trägt kein Vorher|nie getauscht/.test(nz([sw(false)]))) f.push("ein neues Werk mit totem Studio-Bild geht durch");
+            if (!/NICHT heiß|nie gegen die Linie/.test(nz([tz, sw(true)], "neu braucht Vorher"))) f.push(`Mutante „neu braucht Vorher“ nimmt das neue Werk — der Fall misst nichts: ${nz([tz, sw(true)], "neu braucht Vorher")}`); // prettier-ignore
             if (raumZugBuchung({ ...studioZugZeile({ studio: "x", nr: 1, wann: "w", bild: "b", fehler: [] }, 1, { "../aus.js": b1 }, {}) }, [], "OMEN")) f.push("ein ferner Beleg mit Aufstieg (../) wird gebucht");
         }
         // HEISS GEGEN DIE LINIE (tuer3, Täter 658ae726 von licht1, 8.12.): welt-licht.js tauschte an der Radeon heiß gegen seinen vorigen

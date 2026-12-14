@@ -524,6 +524,13 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         }
         // EIN NEUES GESETZ HAT KEIN VORHER (platz5 A134): fand die Probe den Kern am Ort neu ankommend (`art: "ankunft"`, dieser Blob),
         // belegt ihn das Studio-Bild desselben Blobs, das lebte — nie eine Probe gegen nichts
+        // EIN NEUES WERK HAT KEIN VORHER (platz5 A134; Koordinator 14.12., Fund e0cf2c5858 von platz4: phyto-wald.js, 795 Zeilen, an der
+        // Linie nicht vorhanden, liest nur die Studio-Seite — die Wand verlangte einen Tausch gegen die Linie, der Tausch verweigerte die
+        // Studio-Seite als FREMD, sukzession konnte nie landen): trägt die Linie die Datei nicht (`linie: null`), ist das lebende
+        // Studio-Bild DIESES Blobs ihr Beleg wie bei der Ankunft; ohne es gilt der Weg der Tür, nur ohne Vorher (kein „gegen die Linie“).
+        // Band: git-ls-tree(1) — ein Pfad, der im Baum der Linie fehlt, hat keinen Blob. Mutante „neu braucht Vorher“: der Stand bis hier
+        const neu = x.linie === null && mutante !== "neu braucht Vorher";
+        if (neu && buch.some((z) => z.art === "studio" && z.studioCode && z.studioCode[x.d] === x.blob && z.lebt !== false)) continue;
         if (mutante !== "ohne-ankunft" && buch.some((z) => z.art === "ankunft" && z.ankunft && z.ankunft[x.d] === x.blob)) {
             const st = buch.filter((z) => z.art === "studio" && z.studioCode && z.studioCode[x.d] === x.blob);
             if (!st.length) aus.push(`${x.d} (${k(x.blob)}) kommt am Ort neu an (Befund der Probe) — der Beleg ist das Studio-Bild dieses Blobs: \`studio <name> sieh\``); // prettier-ignore
@@ -546,7 +553,8 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         const gleich = mit.filter((z) => blobs.has(z[feld][x.d]) || proPatch(z));
         if (!gleich.length) {
             const letzt = mit[mit.length - 1];
-            if (x.art === "heiss") aus.push(letzt ? `${x.d} getauscht als ${k(letzt.traegt[x.d])}, dein Kopf trägt ${k(x.blob)} — ${griff}` : `${x.d} nie getauscht — ${griff}`); // prettier-ignore
+            if (x.art === "heiss" && neu && !letzt) aus.push(`${x.d} (${k(x.blob)}) ist neu, die Linie trägt kein Vorher — der Beleg ist das Studio-Bild dieses Blobs (\`studio <name> sieh\`) oder ${griff}`); // prettier-ignore
+            else if (x.art === "heiss") aus.push(letzt ? `${x.d} getauscht als ${k(letzt.traegt[x.d])}, dein Kopf trägt ${k(x.blob)} — ${griff}` : `${x.d} nie getauscht — ${griff}`); // prettier-ignore
             else aus.push(letzt ? `${x.d}: dein letztes Bild lief mit ${k(letzt.code[x.d])}, dein Kopf trägt ${k(x.blob)} — ${griff}` : `${x.d}: kein Bild nach dem Kopf — ${griff}`); // prettier-ignore
             continue;
         }
@@ -557,7 +565,7 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         const getauscht = gleich.filter((z) => z.art === "tausch" || z.art === "probe");
         const alt = getauscht.filter((z) => !z.von || z.von[x.d] === undefined);
         const linieHeiss = getauscht.filter((z) => z.von && z.von[x.d] !== undefined && z.von[x.d] === (x.linie || null) && !z.kalt);
-        if (mutante !== "ohne-linie" && x.art === "heiss" && x.linie !== undefined && getauscht.length && !alt.length && !linieHeiss.length) {
+        if (mutante !== "ohne-linie" && !neu && x.art === "heiss" && x.linie !== undefined && getauscht.length && !alt.length && !linieHeiss.length) {
             const z = getauscht[getauscht.length - 1];
             const vonL = z.von[x.d] === (x.linie || null);
             aus.push(vonL ? `${x.d} (${k(x.blob)}) tauscht gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} NICHT heiß (${z.kalt}) — der fehlende Faden; jede Welt der Folge lüde kalt. Webe ihn (\`tausch ${x.d} --aus .\` nennt ihn), bis der Zug von der Linie heiß geht, dann \`bild\`` : `${x.d} (${k(x.blob)}) tauschte heiß nur gegen ${z.von[x.d] ? k(z.von[x.d]) : "eine leere Datei"} (den Stand der Welt deiner Tür), nie gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} — jede andere Welt tauscht von der Linie; der EINE Griff: \`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (die Probe zieht die Tür erst auf den Kopf ihrer Welt, dann misst sie Linie → Kopf und bucht den Beleg; geht er nicht heiß, nennt die Antwort den fehlenden Faden)`); // prettier-ignore
