@@ -199,6 +199,12 @@ function landeSelbsttest() {
                 const pq = PQ({ [fk]: laden, "cores.manifest.json": B("1") }, { [fk]: lin, "cores.manifest.json": B("2") });
                 if (!(pq.length === 1 && pq[0].d === fk && pq[0].von === laden && pq[0].linie === lin)) f.push(`A117 Fall b54f6fa6: probeQuer nennt das quere Buch nicht (${JSON.stringify(pq)})`); // prettier-ignore
                 if (PQ({ [fk]: lin }, { [fk]: lin }).length || PQ({ neu: B("3") }, { neu: null }).length) f.push("A117 Mutante probeQuer: die Welt auf der Linie (oder ein neues Buch) heißt quer"); // prettier-ignore
+                // (platz1) der Zug der Probe auf die Linie trägt sein Ziel: die Wache der Tür (`tauschOhneZiel`) lässt ihn durch, je queres Buch ein Text;
+                // Mutante: das Wort nur mit texte (bis e242fcf231 → hier) weist die Wache ab
+                const { probeZugWort: PZ, tauschOhneZiel: TO } = WERKBANK_NAMEN;
+                const zw = PZ([...pq, { d: "stamm/b.js" }], (d) => `T ${d}`, "platz1");
+                if (TO(zw) || zw.datei !== fk || String(zw.mit) !== "stamm/b.js" || Object.keys(zw.texte).length !== 2 || zw.aus.baum !== "platz1") f.push(`A117 Zug der Probe: die Wache weist ihn ab oder ein Buch fehlt (${JSON.stringify(zw).slice(0, 160)})`); // prettier-ignore
+                if (!TO({ texte: zw.texte, aus: zw.aus })) f.push("A117 Mutante Zug nur mit texte: die Wache lässt ihn durch");
                 if (!/nie gegen die Linie|der EINE Griff/.test(landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(laden, J - 5e5), kopf116, []), J).join())) f.push("A117 Fall b54f6fa6: die Probe vom Laden belegt den Kopf an der Wand — von und Linie gehen auseinander"); // prettier-ignore
                 const em = "worlds/garage/entwurf-motorrad.js";
                 const st = (um, lebt) => zeile({ um, autor: "platz5", art: "studio", tuer: 4475, studioCode: { [em]: B("722bcdf7") }, lebt });
