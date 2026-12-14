@@ -577,7 +577,10 @@ async function satz(T, b) {
 // Quelle: Gray & Cheriton 1989 (SOSP, Leases): ein Schreiber wartet höchstens die Frist der Pacht, kurze Fristen (10 s) nahezu optimal.
 const PAAR_BAND = Object.freeze({ gnadeS: 90, fristS: 240, wartenMittelS: 120, verlorenJeStunde: 0 });
 const GLIED_MACHER = /^[a-z][a-z-]*\d+[a-z]?$/i; // platz6, werkzeug1, tuer11 — nie folge, uebergabe, werkbank, koordinator
-const GLIED_IMMER = new Set(["uebergabe", "werkbank"]); // dieselben wie TUER_IMMER_VORN: die Tür selbst geht nie hinter ein Paar
+// dieselben wie TUER_IMMER_VORN: die Tür selbst und ihre Folge gehen nie hinter ein Paar — (A134 platz5, Koordinator 14.12. 21:28) der Kopf
+// der Linie ist die Voraussetzung jedes Griffs, kein Griff unter vielen: hinter einem Paar wartete die Folge bis zur Frist (240 s), die Tür
+// stand so lange hinter der Linie, und die Hand wies jeden Griff ab (Kubernetes 2024: ein Knoten bleibt NoSchedule, bis er Ready meldet)
+const GLIED_IMMER = new Set(["uebergabe", "werkbank", "folge"]);
 const gliedOffen = (g, jetzt) => !!g && jetzt < g.bis;
 // (A53) `/satz` ist ein Akt an der Welt wie Tausch und Sprung: `weltReisen` (werkbank-blick-befehl.cjs) reist per „reise B L“, die Pacht hält bis zum Paar
 const gliedAendert = (a) => a.weg === "/tausch" || a.weg === "/satz" || /^\/reise/.test(a.weg || "");
@@ -791,6 +794,10 @@ function paarSelbsttest() {
     if (h.bis > PAAR_BAND.fristS * 1000) f.push(`die Pacht wuchs über die Frist (${h.bis / 1000} s > ${PAAR_BAND.fristS} s)`);
     if (gliedNach(g, { autor: "platz6", weg: "/tausch", zurueck: true }, 5000) !== null) f.push("tausch --zurueck schloss die Pacht nicht");
     if (gliedNach(null, { autor: "folge", weg: "/tausch" }, 0)) f.push("die Folge öffnete eine Pacht");
+    // (A134) die Folge fährt durch jede offene Pacht vor jeden Griff — Mutante ohne „folge“ in GLIED_IMMER: -1, sie wartete bis zur Frist (240 s)
+    const fEval = { autor: "folge", weg: "/eval" }, fTausch = { autor: "folge", weg: "/tausch" };
+    if (gliedWahl([fTausch, { autor: "werkzeug1", weg: "/tausch" }], "x", g, 1000, w) !== 0 || gliedWahl([{ autor: "werkzeug1", weg: "/tausch" }, fEval], "x", g, 1000, w) !== 1) f.push(`die Folge wartete hinter der Pacht von ${g.autor} (bis zur Frist ${PAAR_BAND.fristS} s)`); // prettier-ignore
+    if (gliedHaelt(g, { ...fTausch, nr: 3 }, 1000)) f.push("gliedHaelt feuerte an der Folge");
     if (!gliedNach(null, { autor: "werkzeug1", weg: "/satz" }, 0)) f.push("die Reise per /satz (weltReisen) öffnete keine Pacht");
     // DIE REIHE DER LESER (A60): der Leser geht durch die Pacht und vor den Schreiber, der Schreiber und die Schau warten weiter
     const bild = { autor: "platz1", weg: "/bild", ankunft: 0 };

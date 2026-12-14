@@ -298,8 +298,9 @@ hauptLauf(async () => {
     if (cmd === "erwachen") return erwachenBefehl();
     if (cmd === "start" && SELBST) return selbsttestEnde([...profilVorStartSelbsttest(), ...(await portVorWeltSelbsttest()), ...(await ladeOrtSelbsttest()), ...(await ladeOrtMutanten())], "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung; jede Ladung behält den Ort des Spielers (kalter Weg der Folge, Weg von Hand, Heilung; der Ursprung fällt auf den Start-Ort); die Geschichte spielt nie einen Blob, dessen Datei die Linie seit dem Tausch bewegte (658ae726 aus git), eine Ankunft mit Wurf je Takt lädt nach 3 Takten ganz; vier Mutanten ROT"); // prettier-ignore
     if (cmd === "start") return starte();
-    // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
-    if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
+    // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR` — die Folge heißt IMMER „folge“ (A134 platz5: mit geerbtem Namen, z. B.
+    // „omen“, stand ihr eval 158 s hinten in der Reihe der Tür, statt vor jedem Griff zu fahren; tuer-wege.cjs GLIED_IMMER)
+    if (cmd === "folge") process.env.WERKBANK_AUTOR = "folge";
     // DER NAME IST PFLICHT, wer eine OFFENE Welt beim Port ruft (3.12.: die Akte am Meister hießen „unbenannt“ — welt-boot
     // `werkbankAutor` fiel still auf das Wort zurück, kein Macher setzte ihn): ohne `--autor`/`WERKBANK_AUTOR` hält der Ruf vor
     // dem ersten Griff. Frei: die eigene Welt (`--eigen`, das Tor der Gates ruft über WERKBANK_PORT), der Selbsttest, CI

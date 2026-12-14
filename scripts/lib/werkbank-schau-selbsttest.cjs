@@ -578,7 +578,7 @@ const tuerEinreihen = (reihe, akt) => {
 // zweimal vor ihm eintrat): kein Autor zweimal nacheinander, solange ein anderer wartet — die Reihe sonst wie `tuerEinreihen` sie legt
 // (Übergabe und Heilung vorn, die Folge vor den Machern). Band: Deficit Round Robin (Shreedhar & Varghese, SIGCOMM 1995) mit dem
 // Quantum EIN Akt je Runde — die Wartezeit eines Autors ist höchstens ein Akt je anderem wartenden Autor. → der Index in `reihe`
-const TUER_IMMER_VORN = new Set(["uebergabe", "werkbank"]);
+const TUER_IMMER_VORN = new Set(["uebergabe", "werkbank", "folge"]); // (A134) die Folge fährt vor jedem Griff, auch zweimal nacheinander
 const tuerWahl = (reihe, letzter) => {
     if (!reihe.length) return -1;
     if (TUER_IMMER_VORN.has(reihe[0].autor) || !letzter) return 0;
