@@ -71,7 +71,8 @@ function kachelWort(autor, s, geraet) {
     const k = s.kachel;
     const min = Math.round(k.stillS / 60);
     // der Ort aus Zeile 5 des Briefs (werk 15, `fuenfLesen`) statt „dein Ort, deine Zahl“ ohne Ort und Zahl (kein Blatt ist Pflicht, A134)
-    const ort = s.ort ? `Ort: „${String(s.ort).slice(0, 200)}“` : s.ort === "" ? "der Brief trug keine fünf Zeilen (`brief <buch> --fuenf <datei>`)" : "dein Ort, deine Zahl"; // prettier-ignore
+    // (platz5 A134) der Zug der Zeile trägt den Ort (brief.cjs zugBrief, A99) — ohne ihn nennt die Kachel die Zeile, nie den toten Weg `--fuenf`
+    const ort = s.ort ? `Ort: „${String(s.ort).slice(0, 200)}“` : "Ort und Zahl stehen in deiner Zeile der Schlange (`brief <buch>`)";
     const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · ${ort}; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt I|P|E|R|K|A "…"\`)`; // prettier-ignore
     // (lauf1, DIE ZWEI TORE) der Stoß des Einzelschritts geht an den Macher allein — der Koordinator sieht die rote Kachel, sein Wort kommt an Toren
     return { an: [autor], text, um: k.um + KACHEL.rotMs, stoss: true };
@@ -2594,6 +2595,33 @@ function nervSetzen(map, von, nerv, jetzt) {
     }
     for (const [a, zeilen] of je) if (map.has(a)) map.set(a, { ...map.get(a), nerv: zeilen.length ? { um: jetzt, zeilen } : null });
 }
+// (platz5 A134) DAS BILD UND DIE STRÖMUNG OHNE RUF IN DER KACHEL: der Akt, der ein Bild legt (`bild`, `studio … sieh`) oder die Welt
+// tauscht, trägt seine Datei und seine Zeile an den Eintrag des Machers — bis hier stand das erste Bild als Platzhalter („die Kachel
+// trägt es“) und der Macher reichte Pfad und Urteil mit zwei Rufen nach (`schritt K "…"`, `--blatt`). Band: Shingo 1986 (Poka-yoke:
+// die Information entsteht am Ort der Handlung, 0 Nachträge). (rein) Antwort eines Akts → { art, datei, zeile } | null
+function bildDesAkts(weg, o) {
+    if (!o || typeof o !== "object") return null;
+    const w = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+    if (weg === "/tausch") {
+        const kern = w(o.kern || (Array.isArray(o.zug) ? o.zug.map((x) => x && x.kern).filter(Boolean).join(" + ") : "")).slice(0, 80);
+        const b = o.bild && Number.isFinite(o.bild.nachMs) ? ` · Bild ${Math.round(o.bild.vorMs)} → ${Math.round(o.bild.nachMs)} ms` : ""; // prettier-ignore
+        const zeile = o.fehler ? `Strömung ${kern}: ROT ${w(o.fehler).slice(0, 160)}` : `Strömung ${kern}${b}${o.neuGeladen ? " · lud neu" : ""}`; // prettier-ignore
+        return { art: "tausch", datei: null, zeile };
+    }
+    const datei = typeof o.datei === "string" && /\.(jpe?g|png|webp)$/i.test(o.datei) ? o.datei : null;
+    const zeile = w(o.abnahme || o.urteil || o.fehler || "").slice(0, 200);
+    return datei || zeile ? { art: "bild", datei, zeile } : null;
+}
+const ERSTES_BILD_PLATZ = /^das erste Bild \(([a-z]+)\) — die Kachel trägt es$/;
+function bildInKachel(map, autor, b, jetzt) {
+    const e = map.get(autor);
+    if (!e || !b || !(b.datei || b.zeile)) return false;
+    const zeile = [b.datei ? `BILD ${String(b.datei).split("\\").join("/")}` : "", b.zeile || ""].filter(Boolean).join(" · ").slice(0, SCHRITT.zeileMax); // prettier-ignore
+    const p = e.versuch && ERSTES_BILD_PLATZ.exec(String(e.versuch.zeile || ""));
+    const versuch = p && b.art !== "tausch" ? { versuch: { zeile: `das erste Bild (${p[1]}) ${zeile}`.slice(0, SCHRITT.zeileMax), um: e.versuch.um } } : {}; // prettier-ignore
+    map.set(autor, { ...e, bild: { art: b.art, zeile, um: jetzt }, ...versuch });
+    return true;
+}
 // `warten`: autor → Ursache (sein Akt steht in der Reihe der Tür), „*“ → Ursache für alle (die Welt heilt) — `kachelStufe`
 // DER VERERBTE MACHER (schloss1 8.12.; 14:55 patina2: `schritt A` verweigert „erst nach K3“, die Kachel rot, sein Baum zählte als Last —
 // seine Klasse trug längst patina3): ein Brief mit „ERBE: … uebergabe-<vorgänger>.md“ oder „… Arbeit von <vorgänger>“ macht den Vorgänger
@@ -2632,7 +2660,10 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, nurP
         const im = jetzt - e.seit;
         const lang = im > PROZESS.altMs; // ALT: der Leitstand (werkstatt-hud `.iperka.lang`) zeichnet ihn hell
         const prozess = [...prozessWunden(autor, e, je, jetzt, briefe), laufErbt(autor, e, bu)].filter(Boolean); // (A73) der Nerv des Laufs in der Kachel
-        const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
+        const zeile0 = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
+        // (platz5 A134, `bildInKachel`) das Bild oder die Strömung des jüngsten Akts dieser Aufgabe steht in der Kachel, solange kein Schritt danach kam
+        const bild = e.bild && e.bild.um >= Math.max(e.aufgabe || 0, bu) ? e.bild : null;
+        const zeile = bild && bild.um >= e.seit ? [String(zeile0 || "").slice(0, Math.max(0, SCHRITT.zeileMax - bild.zeile.length - 3)), bild.zeile].filter(Boolean).join(" · ") : zeile0; // prettier-ignore
         // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
         // `ort` Zeile 5 seines Briefs ("" = Brief ohne fünf Zeilen, fehlt = kein Brief) — (platz5 A134) kein fälliges Blatt mehr
@@ -2647,7 +2678,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, nurP
             o[autor] = { buchstabe: "A", zeile: `vererbt an ${an} · ${e.buchstabe} ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax), vererbtAn: an, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang: false, alt: false, prozess: [], verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe({ ...e, buchstabe: "A" }, jetzt) }; // prettier-ignore
             continue;
         }
-        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), ...(briefSicht(br) || {}), ...(bildGeschuldet(briefSicht(br)) ? {} : { bildSchuld: false }), ...(e.kRunden ? { kRunden: e.kRunden } : {}), ...(e.versuch ? { versuch: e.versuch } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), ...(e.vorig ? { vorig: { buchstabe: e.vorig.buchstabe, aufgabeUm: e.vorig.aufgabe, bis: e.vorig.bis, blaetter: Object.keys(e.vorig.blaetter || {}).join(""), ...(e.vorig.blaetter && e.vorig.blaetter.K ? { K: { um: e.vorig.blaetter.K.um } } : {}) } } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
+        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), ...(briefSicht(br) || {}), ...(bildGeschuldet(briefSicht(br)) ? {} : { bildSchuld: false }), ...(e.kRunden ? { kRunden: e.kRunden } : {}), ...(e.versuch ? { versuch: e.versuch } : {}), ...(bild ? { bild } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), ...(e.vorig ? { vorig: { buchstabe: e.vorig.buchstabe, aufgabeUm: e.vorig.aufgabe, bis: e.vorig.bis, blaetter: Object.keys(e.vorig.blaetter || {}).join(""), ...(e.vorig.blaetter && e.vorig.blaetter.K ? { K: { um: e.vorig.blaetter.K.um } } : {}) } } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }
@@ -3885,6 +3916,12 @@ function sprungSelbsttest(m = null) {
         fort("blick1", { art: "tausch" });
         const zu = praesentWort("blick1", schrittBild(tuer, {}, t).blick1, "RADEON");
         fort("blick1", { art: "bild" });
+        // (platz5 A134) die Antwort des Akts legt Datei und Urteil ohne Ruf in die Kachel und in das Ergebnis des Tors; die Strömung des Tauschs ebenso
+        const kb = bildInKachel(tuer, "blick1", bildDesAkts("/bild", { datei: "artifacts/werkbank/b1.jpg", abnahme: "GRÜN σ 9,1" }), t + 1);
+        const kz = schrittBild(tuer, {}, t + 1).blick1;
+        if (!kb || !/BILD artifacts\/werkbank\/b1\.jpg · GRÜN σ 9,1$/.test(kz.zeile || "") || !/^das erste Bild \(bild\) BILD artifacts\/werkbank\/b1\.jpg/.test((kz.versuch && kz.versuch.zeile) || "")) f.push(`das Bild in der Kachel ohne Ruf: ${JSON.stringify([kb, kz.zeile, kz.versuch])} (Soll BILD <datei> · <Urteil> in Zeile und Ergebnis)`); // prettier-ignore
+        const st = bildDesAkts("/tausch", { kern: "gelaende-core.js", bild: { vorMs: 8.2, nachMs: 7.9 } }), sf = bildDesAkts("/tausch", { kern: "k.js", fehler: "der erste Takt warf" }); // prettier-ignore
+        if (!st || st.zeile !== "Strömung gelaende-core.js · Bild 8 → 8 ms" || !/^Strömung k\.js: ROT der erste Takt warf$/.test((sf && sf.zeile) || "") || bildDesAkts("/bild", {}) !== null) f.push(`die Strömung des Tauschs: ${JSON.stringify([st, sf])}`); // prettier-ignore
         const sb = schrittBild(tuer, {}, t).blick1, auf = praesentWort("blick1", sb, "RADEON");
         if (zu || sb.buchstabe !== "K" || !auf || !/VORVERSUCH „Ort“ an Rufer → das erste Bild \(bild\)/.test(auf.text) || /NERV vorversuch/.test(auf.text)) f.push(`das Tor öffnet mit dem ersten Bild: im R ${zu ? "offen" : "zu"} · ${sb.buchstabe} · ${auf ? auf.text.slice(0, 200) : "zu"} (Soll zu · K · VORVERSUCH → das erste Bild)`); // prettier-ignore
         // (2) I → P → E → R mit Blättern gilt (beim Namen und abgeleitet aus dem Tausch); die Präsentation trägt den Nutzwert als Zahl und
@@ -4252,4 +4289,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { betreffTafel, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, standAusBrief, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { betreffTafel, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, standAusBrief, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, bildDesAkts, bildInKachel, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore

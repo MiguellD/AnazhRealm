@@ -3640,6 +3640,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     if (r.e) tuer.schritte.set(akt.autor, r.e);
                     if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
                 }
+                // (platz5 A134) DAS BILD OHNE RUF: die Antwort eines Bild- oder Tausch-Akts legt Datei, Urteil und Strömung in die Kachel des Machers
+                if (akt && (akt.artAkt === "bild" || akt.weg === "/tausch") && tuer.schritte.has(akt.autor) && SCHRITT_LIB.bildInKachel(tuer.schritte, akt.autor, SCHRITT_LIB.bildDesAkts(akt.weg, o), Date.now())) prozessSchreiben(tuer); // prettier-ignore
                 const koordinator = wer && wer !== "unbenannt" ? SCHRITT_LIB.schrittAbholen(tuer.schritte, wer) : [];
                 // DIE WIRKUNG DES AKTS (fluss 46 → fluss 48): was er an der Welt ließ — wie lange er die Tür hielt, das LÄNGSTE BILD der
                 // Welt während des Akts (die Uhr des Bilds in der Seite, gemessen — bis hier stand hier „das Bild ruhte“ als Behauptung),
@@ -3731,6 +3733,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     console.log(`[werkbank] ${von} endet: ${z.filter(Boolean).length} von ${ks.length} Erdbau-Edits zurück (${ks.join(" · ")})`);
                 }
                 tuer.schritte.set(von, r.e);
+                // (platz5 A134) das Bild des Studios (`studio <name> sieh`) steht mit seiner Strömung in der Kachel, ohne weiteren Ruf
+                if (b.studio && (b.bild || b.zeile)) SCHRITT_LIB.bildInKachel(tuer.schritte, von, { art: "bild", datei: typeof b.bild === "string" ? b.bild : null, zeile: String(b.zeile || "").replace(/\s+/g, " ").trim().slice(0, 200) }, Date.now()); // prettier-ignore
                 if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, von, r.zeile, "tür", Date.now()); // (werk 7) der verweigerte Studio-Zug: vorn in der Antwort des Studio-Griffs
                 // DER NERV (werkbank1): die Prozesse neben der Tür, die der Ruf des Machers sah — je an die Kachel ihres Machers (sonst des Rufers), ROT als Prozess-Wunde
                 if (Array.isArray(b.nerv)) SCHRITT_LIB.nervSetzen(tuer.schritte, von, b.nerv, Date.now());

@@ -2649,7 +2649,6 @@ async function brief(buch, ctx) {
     // (f) die fünf Fächer — nur der Koordinator füllt sie
     // die fünf Fächer aus `--fuenf` (werk 15) — ohne sie stehen sie leer, mit dem Griff, der sie füllt
     const fach = (k) => (fuenf ? fuenf.fuenf[k] : "…");
-    if (!fuenf) p("(Die fünf Fächer füllt der Koordinator IM System: `werkbank.cjs brief <buch> --fuenf <datei>` mit „1. GESETZ: …“ bis „5. DER EINE ORT: …“ — der Ort steht dann in der Kachel, im roten Wort und über dem Soll-Ist des Machers.)"); // prettier-ignore
     // (platz8, A24a) die fünf, die der Macher selbst schrieb (`fuenf-<name>-…`), stehen schon in seinem Kontext — das Echo zahlte jeder
     // folgende Ruf ein zweites Mal (≈ 1,3 k Zeichen); der Koordinator-Brief (fremde Datei) trägt sie weiter wörtlich
     const selbst = !!(fuenf && ctx.fuenf && ctx.name && path.basename(String(ctx.fuenf)).startsWith(`fuenf-${ctx.name}-`));
@@ -2977,7 +2976,7 @@ async function briefKoordinator(ctx) {
     const griffe = (rumpfe.ok ? rumpfe.out.split("\x01") : []).map((b) => M.rumpfFelder(b).griff).filter(Boolean).slice(0, 5);
     p(griffe.length ? `- fehlende Griffe (${griffe.length}, aus dem Rumpf der Köpfe): ${griffe.join(" · ").slice(0, 2 * KOORD.zeileMax)}` : "- fehlende Griffe: kein Kopf der Linie binnen 2 Tagen trägt `GRIFF <macher>: …` im Rumpf"); // prettier-ignore
     p();
-    p(`**Der erste Griff:** \`node scripts/werkbank.cjs schirm --port ${tueren[0] || "<tür>"} --datei <bild>\` (das rote Banner zuerst), dann \`wort --warte\` (der Stoß hängt immer), Macher nur mit \`brief <buch> --name <macher> --fuenf <datei>\`.`); // prettier-ignore
+    p(`**Der erste Griff:** \`node scripts/werkbank.cjs schirm --port ${tueren[0] || "<tür>"} --datei <bild>\` (das rote Banner zuerst), dann \`wort --warte\` (der Stoß hängt immer), Macher nur mit der Start-Zeile des Briefs (der Zug trägt Zeile, Sprosse und Ort, A99).`); // prettier-ignore
     console.error(`(brief koordinator gerechnet in ${Date.now() - t0} ms)`); // die Dauer an stderr: gleiche Eingabe, gleiches Blatt
     return o.join("\n");
 }

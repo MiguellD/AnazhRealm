@@ -739,9 +739,10 @@ async function studioBefehl(a) {
     const lebtAn = (t) => studioAkt(t);
     // der Zug am Werktisch ist Kontakt des Machers (fluss 31, `prozessWunden` „baut an der Welt statt am Werktisch“): EIN freier Ruf an die
     // Hauptwerkbank (`/schritt` steht in TUER_FREI, nie in der Reihe), ohne zu warten
-    if (name && ["reihe", "tausch", "sieh"].includes(verb) && autorName())
+    // (platz5 A134) `sieh` ruft erst NACH seinem Bild, mit Datei und Urteil — ein Ruf, und die Kachel trägt das Bild
+    if (name && ["reihe", "tausch"].includes(verb) && autorName())
         try {
-            werkbankRuf(studioMeister(), "/schritt", { studio: name, ...(verb === "sieh" ? { sieh: true } : {}) }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
+            werkbankRuf(studioMeister(), "/schritt", { studio: name }, AbortSignal.timeout(2000)).catch(() => {});
         } catch (e) {
             /* ohne Hauptwerkbank: der Werktisch arbeitet trotzdem */
         }
@@ -787,6 +788,13 @@ async function studioBefehl(a) {
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
         console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
         if (verb === "sieh") studioMotivAblegen(o.zug, studioZugZeilen(o.zug).join("\n"));
+        if (verb === "sieh" && autorName()) {
+            const zz = studioZugZeilen(o.zug);
+            const zeile = [zz[0], ...zz.filter((x) => /^\s*(MASS|FEHLER)/.test(x))].join(" · ");
+            await Promise.resolve()
+                .then(() => werkbankRuf(studioMeister(), "/schritt", { studio: name, sieh: true, bild: (o.zug && o.zug.bild) || null, zeile }, AbortSignal.timeout(2000))) // prettier-ignore
+                .catch(() => {}); // ohne Hauptwerkbank: das Bild steht trotzdem in der Ausgabe
+        }
         if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen || (o.zug.welt && o.zug.welt.rot)) process.exitCode = 1;
         return;
     }
