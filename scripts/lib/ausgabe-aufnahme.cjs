@@ -419,6 +419,14 @@ async function weltStehtWarten(max) {
     };
     if (!r._weltSteht() && bis) {
         t0 = performance.now();
+        // DIE FRISTEN ZÄHLEN AB DER POSE (A16b; Nielsen 1993: die 10 s der Aufmerksamkeit beginnen, wenn der Blick am Ziel steht): die
+        // Werkbank spannt Ruhe und Grenze vor Pose, Stunde und Blick-Wahl (werkbank-starte `__standUhr`/`__ankunftUhr`) — an OMEN
+        // verbrauchten die 10,8 s des Akts beide, der Schuss ging nach 1 Takt („Ruhe-Frist schnitt“ seit 0,1 s, Bauten 11 ohne Bild).
+        // Hier, wo das Warten auf die Ankunft beginnt (`bis` = `__standFrist`), stehen sie neu
+        clearTimeout(window.__standUhr), clearTimeout(window.__ankunftUhr);
+        window.__standUm = window.__ankunftUm = false;
+        window.__standUhr = setTimeout(() => (window.__standUm = true), window.__standRuheMs);
+        window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), window.__ankunftMs);
         while (!r._weltSteht() && !ankunft() && !window.__standUm && !window.__ankunftUm) (await takt(), n++);
         ank.grund = r._weltSteht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute) ? null : window.__ankunftUm ? "grenze" : "still"; // prettier-ignore
         while (imBild() && !window.__bildBisUm) (await takt(), n++);
@@ -474,6 +482,59 @@ async function ersterTaktSelbsttest() {
     if (ohne === quelle) v.push("MUTANTE: der erste Takt steht nicht in weltStehtWarten");
     else if ((await lauf(ohne)).aktiv !== 0) v.push("MUTANTE (ohne ersten Takt) trug den Wert des Takts — der Fall prüft den Takt nicht");
     return v;
+}
+
+// DIE FRIST AB DER POSE IM SELBSTTEST (A16b, gestellte Uhr, ms): die Werkbank spannt Ruhe (4 s) und Grenze (10 s) zu Beginn des Akts,
+// die Pose steht nach den 10,8 s, die der Akt an OMEN maß (Pose -54 140 -110, Bauten 11 offen nach 1 Takt); die Bauten im Blick kommen
+// nach 6 Takten an. Gemessen wird die Frist, die beim ersten Blick des Wartens schon verbraucht war (`verbrauchtS`), und die Takte bis
+// zum Schuss. Die MUTANTE „Frist ab Akt-Beginn“ (ohne das Neu-Spannen) schießt nach 1 Takt mit 10,8 s verbraucht — sie muss rot stehen
+async function fristAbPoseSelbsttest() {
+    const vm = require("vm");
+    const v = [];
+    const lauf = async (quelle) => {
+        let jetzt = 0;
+        const uhren = new Map();
+        let id = 0;
+        const setTimeout = (fn, ms) => (uhren.set(++id, { fn, ab: jetzt, um: jetzt + ms, lebt: true }), id);
+        const clearTimeout = (k) => { const u = uhren.get(k); if (u) u.lebt = false; }; // prettier-ignore
+        const laufen = () => { for (const u of uhren.values()) if (u.lebt && u.um <= jetzt) (u.lebt = false), u.fn(); }; // prettier-ignore
+        const window = { __standFrist: true, __standRuheMs: 4000, __ankunftMs: 10000 };
+        // der Akt: die Werkbank spannt beide Uhren, die Pose braucht 10,8 s
+        window.__standUhr = setTimeout(() => (window.__standUm = true), 4000);
+        window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), 10000);
+        jetzt = 10800;
+        laufen();
+        let takte = 0;
+        let verbrauchtS = null;
+        const vec = (x) => ({ x, clone() { return vec(this.x); }, copy(o) { this.x = o.x; return this; } }); // prettier-ignore
+        const st = { verbTafel: { gehalten: {} }, camera: { position: vec(0), quaternion: vec(1), fov: 50, updateProjectionMatrix() {}, updateMatrixWorld() {} }, timeOfDay: 0.5, player: { emotions: {} } }; // prettier-ignore
+        const offen = () => Math.max(0, 6 - takte);
+        const r = {
+            _weltSteht: () => false,
+            _weltOffen: () => ({ alter: 0, auge: 0, leute: 0 }),
+            _ankunftOffen: () => {
+                if (verbrauchtS == null) verbrauchtS = (jetzt - uhren.get(window.__ankunftUhr).ab) / 1000;
+                return { boden: 0, bauten: offen(), wald: 0 };
+            },
+            _uhrSetzen() {},
+            _applyDayNightToScene() {},
+            _himmelFrisch: async () => {},
+            _weltStand: {},
+        };
+        const __seitenTakt = async () => ((jetzt += 100), takte++, laufen());
+        const ctx = { st, r, window, setTimeout, clearTimeout, performance: { now: () => jetzt }, __seitenTakt, __weltStehtNach: async () => 0 }; // prettier-ignore
+        const n = await vm.runInNewContext(`(${quelle})`, ctx)(30);
+        return { n, verbrauchtS, offen: window.__standAnkunft.offen.bauten, grund: window.__standAnkunft.grund };
+    };
+    const quelle = weltStehtWarten.toString();
+    const echt = await lauf(quelle);
+    if (!(echt.verbrauchtS === 0 && echt.offen === 0 && echt.grund == null && echt.n >= 6)) v.push(`die Frist zählte nicht ab der Pose: verbraucht ${echt.verbrauchtS} s beim ersten Blick, Bauten ${echt.offen} offen am Schuss, Grund ${echt.grund}, ${echt.n} Takte`); // prettier-ignore
+    const ohne = quelle.replace(/\n\s*clearTimeout\(window\.__standUhr\), clearTimeout\(window\.__ankunftUhr\);[^]*?window\.__ankunftMs\);\n/, "\n");
+    if (ohne === quelle) v.push("MUTANTE: das Neu-Spannen der Fristen steht nicht in weltStehtWarten");
+    const m = ohne === quelle ? null : await lauf(ohne);
+    // die Pose 10,8 s plus der erste Takt des Schusses (0,1 s): die Mutante trägt genau 10,9 s verbraucht, 1 Takt, 5 Bauten offen
+    if (m && !(m.verbrauchtS === 10.9 && m.n === 1 && m.offen === 5)) v.push(`MUTANTE (Frist ab Akt-Beginn) stand grün: verbraucht ${m.verbrauchtS} s, Bauten ${m.offen} offen — der Fall prüft die Frist nicht`); // prettier-ignore
+    return { fehler: v, echt, mutante: m };
 }
 
 function buehne(o) {
@@ -3053,6 +3114,7 @@ module.exports = {
     reglerSelbsttest,
     reglerAbweichung,
     ersterTaktSelbsttest,
+    fristAbPoseSelbsttest,
     abgabeRennen,
     abgabeRennenSelbsttest,
     tagHalten,
