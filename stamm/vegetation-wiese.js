@@ -2236,6 +2236,105 @@ class AnazhRealm_vegetation_wiese {
         return gruppe;
     }
 
+    // DAS MOOS-GEWICHT EINES ORTS (B15a): dasselbe Gesetz wie die Ecke des Chunks (`aMoos` = gelaende-core `felsStoffPunkt`
+    // aus.moos: Feuchte, Klima, Schatten, Steile, Teppich, Sohle), am Knoten des Rasters `zelleAugeM` um das Auge, bilinear
+    // dazwischen — ein Gedächtnis je Knoten, dessen Schlüssel der Kern trägt (`_moosNahStellen`). → m ∈ [0, 1]
+    _moosGewichtAt(x, z) {
+        const GK = globalThis.__gelaendeCore;
+        const MN = this._moosNah;
+        const c = GK.MOOS_TRIEB.zelleAugeM;
+        const knoten = (i, j) => {
+            const k = i + "," + j;
+            let m = MN.knoten.get(k);
+            if (m !== undefined) return m;
+            const px = i * c,
+                pz = j * c;
+            const y = this._bodenSichtAt(px, pz);
+            const yx = this._bodenSichtAt(px + c, pz);
+            const yz = this._bodenSichtAt(px, pz + c);
+            m = 0;
+            if (y !== null && yx !== null && yz !== null) {
+                // die Normale aus den Nachbarn des Rasters: (−∂y/∂x, 1, −∂y/∂z) normiert
+                const gx = (yx - y) / c,
+                    gz = (yz - y) / c;
+                const l = Math.sqrt(1 + gx * gx + gz * gz);
+                const FS = AnazhRealm.FELS_STOFF;
+                const aus = {};
+                GK.felsStoffPunkt(this._gelaende(), FS.basis, FS.netz, px, y, pz, 1 / l, [0, 0, 0], (fx, fz, fy) => this._feuchteAt(fx, fz, fy), aus, -gz / l); // prettier-ignore
+                m = aus.moos > 0 ? aus.moos : 0;
+            }
+            MN.knoten.set(k, m);
+            return m;
+        };
+        const u = x / c,
+            v = z / c;
+        const i = Math.floor(u),
+            j = Math.floor(v);
+        const fu = u - i,
+            fv = v - j;
+        const a = knoten(i, j) + (knoten(i + 1, j) - knoten(i, j)) * fu;
+        const b = knoten(i, j + 1) + (knoten(i + 1, j + 1) - knoten(i, j + 1)) * fu;
+        return a + (b - a) * fv;
+    }
+
+    // DIE DECKE AM AUGE (B15a, Schöpfer: „das Moos ist eine DECKE über den Steinen … trägt sein eigenes Relief“): die Polster des
+    // EINEN Bauteils (`_moosTriebeGruppe`) an den Stellen, die der Kern als Funktion von Ort und Saat nennt (gelaende-core
+    // `moosNahStellen`: im Kreis `nahM` um das Auge, in der Sicht des Schirms, nah zuerst, höchstens `triebeNah` Triebe), wo das
+    // Moos-Gewicht der Ecke Moos sagt. Ein Gedächtnis: sein Schlüssel ist die Zelle des Auges (`zelleAugeM`), der Sektor des Blicks
+    // und der Kern; wechselt er, baut EIN Bild die Gruppe neu (der Nerv `moosTriebBauHaelt`), sonst steht sie.
+    _tickMoosNah() {
+        const st = this.state;
+        const GK = globalThis.__gelaendeCore;
+        if (!GK || !GK.moosNahStellen || !st.scene || !st.camera) return;
+        const MT = GK.MOOS_TRIEB;
+        if (!this._moosNah || this._moosNah.kern !== GK) {
+            if (this._moosNah && this._moosNah.gruppe) this._moosNahAus();
+            this._moosNah = { kern: GK, knoten: new Map(), schluessel: null, gruppe: null, stand: null };
+            this._moosTriebSorten = null; // die Geometrie der Sorten ist eine Funktion des Kerns
+        }
+        const MN = this._moosNah;
+        const cam = st.camera;
+        const p = cam.position;
+        const dir = cam.getWorldDirection(this._moosNahDir || (this._moosNahDir = new THREE.Vector3()));
+        const c = MT.zelleAugeM;
+        const sek = Math.PI / 8;
+        const schluessel = Math.floor(p.x / c) + "," + Math.floor(p.z / c) + "," + Math.floor((p.y / c) | 0) + "," + Math.round(Math.atan2(dir.x, dir.z) / sek) + "," + Math.round(Math.asin(Math.max(-1, Math.min(1, dir.y))) / sek); // prettier-ignore
+        if (schluessel === MN.schluessel) return;
+        MN.schluessel = schluessel;
+        if (MN.knoten.size > 4096) MN.knoten.clear();
+        const t0 = performance.now();
+        const yA = this._bodenSichtAt(p.x, p.z);
+        cam.updateMatrixWorld();
+        const F = this._moosNahFrustum || (this._moosNahFrustum = new THREE.Frustum());
+        const PM = this._moosNahPM || (this._moosNahPM = new THREE.Matrix4());
+        F.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+        const q = new THREE.Vector3();
+        const yG = yA === null ? p.y : yA;
+        const sieht = (x, z) => F.containsPoint(q.set(x, yG, z));
+        const stellen = GK.moosNahStellen(p.x, p.z, (x, z) => this._moosGewichtAt(x, z), sieht, MT.triebeNah);
+        const st2 = [];
+        for (const s of stellen) {
+            const y = this._bodenSichtAt(s.x, s.z);
+            if (y !== null) st2.push({ x: s.x, y, z: s.z });
+        }
+        if (MN.gruppe) this._moosNahAus();
+        const tB = performance.now();
+        const g = this._moosTriebeGruppe(st2, MT.triebeNah);
+        const msBau = performance.now() - tB;
+        const bruch = GK.moosTriebBauHaelt(msBau, g.userData.stand.polster);
+        if (bruch) this._bruchMelden(bruch);
+        g.name = "moos-nah";
+        st.scene.add(g);
+        MN.gruppe = g;
+        MN.stand = Object.assign({ stellen: st2.length, msBau: +msBau.toFixed(1), ms: +(performance.now() - t0).toFixed(1) }, g.userData.stand); // prettier-ignore
+    }
+    _moosNahAus() {
+        const MN = this._moosNah;
+        MN.gruppe.removeFromParent();
+        for (const im of MN.gruppe.children) im.dispose(); // die Geometrie der Sorten hält der Wirt
+        MN.gruppe = null;
+    }
+
     // Je Takt (scatterDeco, prio 2): Kacheln im Ring um die KAMERA anlegen (nah zuerst, ≤ kachelnJeTakt Neubauten),
     // außerhalb fällt die Kachel; jede Kachel trägt jede ihrer Pflanzen in BEIDEN Stufen ihrer Art (die Armlänge `stufe0` trägt
     // L0, sonst die leichteste deklarierte Stufe — `_foundryDeclaredStage`), mit ihrer Weite (das Rand-Band, `_streuWeite`) —
@@ -2247,6 +2346,7 @@ class AnazhRealm_vegetation_wiese {
     _tickNahStreu(deadline) {
         const st = this.state;
         if (!st.scene || !st.camera || typeof THREE === "undefined") return 0;
+        this._tickMoosNah();
         const arten = this._nahStreuArten();
         if (!arten) return 0;
         const NS = AnazhRealm.NAH_STREU;

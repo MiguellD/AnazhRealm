@@ -579,9 +579,12 @@ function instanced(geos,insts,mat,cast=true){
     const ia=new Float32Array(L.length*2);L.forEach((e,k)=>{ia[k*2]=e[1];ia[k*2+1]=e[2];});
     g.setAttribute('aInst',new THREE.InstancedBufferAttribute(ia,2));
     const m=new THREE.InstancedMesh(g,mat,L.length);L.forEach((e,k)=>m.setMatrixAt(k,e[0]));
-    m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);out.push(m);});
+    m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;werk.add(m);out.push(m);});
   return out;
 }
+// DAS WERK DER SEITE (userData.werk, wie Maske und Buehne es lesen): die Triebe von Polytrichum, Hypnum und die Sporophyten;
+// Fels, Stamm, Streu, Tropfen und Licht sind Buehne. Die Gruppe steht im Ursprung, das Bild bleibt Pixel fuer Pixel.
+const werk=new THREE.Group();werk.userData.werk=true;scene.add(werk);
 instanced(polyVariants,polyInst,polyMat);
 instanced(hypVariants,hypInst,hypMat);
 instanced(sporoVariants,sporoInst,polyMat);
