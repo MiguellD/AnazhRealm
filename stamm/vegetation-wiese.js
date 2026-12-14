@@ -2253,7 +2253,12 @@ class AnazhRealm_vegetation_wiese {
             const yx = this._bodenSichtAt(px + c, pz);
             const yz = this._bodenSichtAt(px, pz + c);
             m = 0;
-            if (y !== null && yx !== null && yz !== null) {
+            // ein Knoten ohne gezeichneten Boden ist KEIN Wert: er bleibt aus dem Gedächtnis (sein Schlüssel trüge die Ankunft nicht)
+            if (y === null || yx === null || yz === null) {
+                MN.luecke = true;
+                return 0;
+            }
+            {
                 // die Normale aus den Nachbarn des Rasters: (−∂y/∂x, 1, −∂y/∂z) normiert
                 const gx = (yx - y) / c,
                     gz = (yz - y) / c;
@@ -2299,10 +2304,12 @@ class AnazhRealm_vegetation_wiese {
         const c = MT.zelleAugeM;
         const sek = Math.PI / 8;
         const schluessel = Math.floor(p.x / c) + "," + Math.floor(p.z / c) + "," + Math.floor((p.y / c) | 0) + "," + Math.round(Math.atan2(dir.x, dir.z) / sek) + "," + Math.round(Math.asin(Math.max(-1, Math.min(1, dir.y))) / sek); // prettier-ignore
-        if (schluessel === MN.schluessel) return;
-        MN.schluessel = schluessel;
-        if (MN.knoten.size > 4096) MN.knoten.clear();
         const t0 = performance.now();
+        // trug der letzte Bau Lücken (Boden noch nicht gezeichnet), baut er nach 250 ms erneut, bis die Decke ganz steht
+        if (schluessel === MN.schluessel && !(MN.lueckeBis && t0 > MN.lueckeBis)) return;
+        MN.schluessel = schluessel;
+        MN.luecke = false;
+        if (MN.knoten.size > 4096) MN.knoten.clear();
         const yA = this._bodenSichtAt(p.x, p.z);
         cam.updateMatrixWorld();
         const F = this._moosNahFrustum || (this._moosNahFrustum = new THREE.Frustum());
@@ -2316,6 +2323,7 @@ class AnazhRealm_vegetation_wiese {
         for (const s of stellen) {
             const y = this._bodenSichtAt(s.x, s.z);
             if (y !== null) st2.push({ x: s.x, y, z: s.z });
+            else MN.luecke = true;
         }
         if (MN.gruppe) this._moosNahAus();
         const tB = performance.now();
@@ -2326,7 +2334,10 @@ class AnazhRealm_vegetation_wiese {
         g.name = "moos-nah";
         st.scene.add(g);
         MN.gruppe = g;
-        MN.stand = Object.assign({ stellen: st2.length, msBau: +msBau.toFixed(1), ms: +(performance.now() - t0).toFixed(1) }, g.userData.stand); // prettier-ignore
+        MN.lueckeBis = MN.luecke ? t0 + 250 : 0;
+        MN.stand = Object.assign({ stellen: st2.length, msBau: +msBau.toFixed(1), ms: +(performance.now() - t0).toFixed(1), x: +p.x.toFixed(1), z: +p.z.toFixed(1) }, g.userData.stand); // prettier-ignore
+        // der Stand der letzten Decken mit Trieben (der Leser nach einem Bild an fremder Pose: die Kamera kehrt danach heim)
+        if (MN.stand.triebe > 0) (MN.spur || (MN.spur = [])).push(MN.stand) > 8 && MN.spur.shift();
     }
     _moosNahAus() {
         const MN = this._moosNah;
