@@ -11,6 +11,8 @@ const path = require("path");
 const vm = require("vm");
 
 const WURZEL = path.resolve(__dirname, "..", "..");
+require(path.join(WURZEL, "samen-core.js")); // A84: Tafel und Term des Alters aus dem EINEN Samen-Kern (Stempel der Welt und Aufsauger)
+const SAMEN = globalThis.__samenCore;
 const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
 const NAEHEN = [1, 0.3, 0.05];
 const FRIST_MS = 10000;
@@ -514,40 +516,15 @@ const VORKOMMEN = [
     { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr)/i, haengt: /(?<![\wäöüß])(epoche|zeitalter|jahr|ära|baujahr)(?![\wäöüß])/i, name: "jahr" },
     // A84 das ALTER: die Dauer SEIT einem Ereignis (Brand, Tod, Keimung, Stempel) — ein Intervall, kein Zeitpunkt (W3C OWL-Time 2022:
     // Interval = hasBeginning + hasTemporalDuration, 10 TemporalUnits unitSecond … unitMillenium; Darwin Core eventDate als ISO-8601-Intervall)
-    { achse: "Alter", dwc: "eventDate-Intervall (Beginn/Dauer)", datei: "stamm/siedlung-satz.js", muster: /const zeit = Math\.max\(0, Math\.floor\(this\._weltTag\(\)\) - \(entry\.geburt/, form: "_werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)", wort: /^(alter|alter_?(jahre|wochen|tage)|dauer|seit)$/i, etikett: /(\bseit\b|nach dem|post mortem)/i, haengt: /(?<![\wäöüß])(seit|minus|jahre|jahrzehnte|jahrhunderte?|jahrtausende?|brand|feuer|tod|todes\w*|keimung|pflanzung)(?![\wäöüß])/i, name: "alter" },
+    { achse: "Alter", dwc: "eventDate-Intervall (Beginn/Dauer)", datei: "stamm/feld-dsl.js", muster: /S\.alterWert\(E\.p\[tr\.name\], tr, tage\)/, form: "_entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)", wort: SAMEN.ALTER_TERM.wort, etikett: SAMEN.ALTER_TERM.etikett, haengt: SAMEN.ALTER_TERM.haengt, name: "alter" }, // prettier-ignore
     { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, haengt: /(?<![\wäöüß])(jahreszeit|saison|monat|tag des jahres)(?![\wäöüß])/i, name: "saison" },
     { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, haengt: /(?<![\wäöüß])(tageszeit|uhrzeit|uhr|sekunden?|tag(?! des jahres))(?![\wäöüß])/i, name: "t" },
     { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, haengt: /(?<![\wäöüß])(nähe|abstand|lod|stufe)(?![\wäöüß])/i, name: "naehe" },
 ];
 
-// A84 (rein) der Maßstab eines Alters: die Einheit des Intervalls aus Term-Satz, Etikett und Name, und das Ereignis, an dem es beginnt
-// (W3C OWL-Time 2022: 10 TemporalUnits; Tage je Einheit nach dem gregorianischen Jahr 365,2425 d, ISO 8601)
-const ALTER_EINHEIT = [
-    ["unitMillenium", /jahrtausend/, 365242.5],
-    ["unitCentury", /jahrhundert/, 36524.25],
-    ["unitDecade", /jahrzehnt/, 3652.425],
-    ["unitYear", /(?<![\wäöüß])jahre?(?![\wäöüß])/, 365.2425],
-    ["unitMonth", /(?<![\wäöüß])monate?n?(?![\wäöüß])/, 30.436875],
-    ["unitWeek", /(?<![\wäöüß])wochen?(?![\wäöüß])/, 7],
-    ["unitDay", /(?<![\wäöüß])tage?n?(?! des jahres)(?![\wäöüß])/, 1],
-    ["unitHour", /(?<![\wäöüß])stunden?(?![\wäöüß])/, 1 / 24],
-    ["unitMinute", /(?<![\wäöüß])minuten?(?![\wäöüß])/, 1 / 1440],
-    ["unitSecond", /(?<![\wäöüß])sekunden?(?![\wäöüß])/, 1 / 86400],
-];
-function alterMassstab(text) {
-    const s = String(text || "")
-        .replace(/([a-zäöü])([A-Z])/g, "$1 $2")
-        .replace(/_/g, " ")
-        .toLowerCase();
-    const einheiten = ALTER_EINHEIT.filter(([, re]) => re.test(s)).map(([u]) => u);
-    const ereignis = (s.match(/(?<![\wäöüß])(brand|feuer|tod\w*|keimung|pflanzung|geburt|stempel)/) || [])[1] || null;
-    return { ereignis, einheiten };
-}
-// (rein) Tage seit dem Ereignis (_werkAlter) in der Einheit des Trägers
-function alterInEinheit(tage, einheit) {
-    const e = ALTER_EINHEIT.find(([u]) => u === einheit);
-    return e ? tage / e[2] : NaN;
-}
+// A84 der Maßstab eines Alters (Einheit des Intervalls und Ereignis seines Beginns) ist EIN Gesetz im Samen-Kern (samen-core.js
+// `alterMassstab`, W3C OWL-Time 2022) — derselbe, mit dem der Stempel der Welt das Alter rechnet (stamm/feld-dsl.js `_entwurfAlterP`)
+const { alterMassstab, alterInEinheit } = SAMEN;
 
 // (rein) die Parameter eines Entwurfs mit Art: Tafel des Blocks (Bereich → Regler), Schieber der Seite (Regler), Gattungs- und Kultur-Tafeln
 function vorkommenParameter(code, B) {

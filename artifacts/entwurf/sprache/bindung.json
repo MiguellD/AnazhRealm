@@ -1,20 +1,31 @@
 {
   "entwurf": "sprache",
-  "parameter": {},
+  "parameter": {
+    "s": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "g": {
+      "art": "regler",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    }
+  },
   "vorkommen": {
     "Art": {
       "zustand": "Lücke",
       "dwc": "scientificName",
-      "welt": "stamm/werkstatt-vorschau.js:901",
+      "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [],
       "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
     },
     "Saat": {
       "zustand": "nah",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2299",
+      "welt": "stamm/feld-dsl.js:2304",
       "entwurf": [],
-      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.200 `float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); retur`)"
+      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.230 `float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); retur`)"
     },
     "Ort": {
       "zustand": "Lücke",
@@ -26,7 +37,7 @@
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4421",
+      "welt": "worlds/huelle/huelle.js:4971",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
     },
@@ -47,9 +58,9 @@
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/siedlung-satz.js:891",
+      "welt": "stamm/feld-dsl.js:2503",
       "entwurf": [],
-      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _werkAlter(entry) — Tage = Welt-Tag − entry.geburt (Tag des Stempel-Akts), alterInEinheit(Tage, Einheit des Trägers)",
+      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
       "massstab": {}
     },
     "Jahreszeit": {
@@ -62,14 +73,14 @@
     "Tageszeit": {
       "zustand": "nah",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3228",
+      "welt": "worlds/huelle/huelle.js:3576",
       "entwurf": [],
-      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.499 `let tau0 = performance.now(), paused = false, tauHold = 0;`)"
+      "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.529 `let tau0 = performance.now(), paused = false, tauHold = 0;`)"
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:2949",
+      "welt": "worlds/huelle/huelle.js:3222",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
     }

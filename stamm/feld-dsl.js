@@ -2420,7 +2420,11 @@ class AnazhRealm_feld_dsl {
         }
         const naehe = AnazhRealm.entwurfNaehe(L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight);
         g.userData.naehe = naehe;
-        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0 };
+        // DER STEMPEL LIEST DAS ALTER (A84; samen-core `alterTraeger`): der Akt ist ein Ereignis mit Zeit (`geburt`, der Welt-Tag),
+        // danach ist jeder Träger des Alters im Buch (PARAMETER: Term-Satz „seit / Jahrtausende / Tod …“, Einheit nach UCUM) eine
+        // Funktion der Welt-Uhr — `_entwurfAlterP` rechnet ihn je Bau, der Takt baut eine Oktave der Dauer später neu
+        const alter = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).map((z) => globalThis.__samenCore.alterTraeger(z)).filter((tr) => tr && typeof p[tr.name] === "number"); // prettier-ignore
+        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, geburt: this._weltTag() }; // prettier-ignore
         // DIE NÄHE FOLGT DEM AUGE (A136): jeder gesetzte Entwurf steht im Register der Nähe, `_entwurfNaeheTakt` baut ihn neu, wenn
         // die Kamera ihn eine Stufe näher oder ferner sieht — die Nähe des Wurfs (2,6–16 m: 15–96 px) war eingefroren, die Streifen
         // des Kleids zerfielen im gröbsten Leib (4 798 Dreiecke), auch wenn das Auge 0,7 m davor stand
@@ -2453,7 +2457,7 @@ class AnazhRealm_feld_dsl {
         R.zug
             .then((m) => {
                 if (nr === E.nr) E.glied = "der Bauer " + E.buehne + " baut";
-                const w = m.bauer({ kern: B, p: E.p, naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
+                const w = m.bauer({ kern: B, p: this._entwurfAlterP(E), naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
                 return Promise.resolve(w).then((w) => ({ w, m }));
             })
             .then(({ w, m }) => {
@@ -2488,6 +2492,29 @@ class AnazhRealm_feld_dsl {
                 if (nr === E.nr) ((E.baut = 0), (E.gebaut = naehe));
             });
     }
+    // DAS ALTER DES BAUS (A84): die Parameter des Stempels, jeder Träger des Alters um die Dauer seit dem Akt in seiner Einheit
+    // vorgerückt (samen-core `alterWert`: Welt-Tag − geburt) — der Nerv `alterBruch` wacht über den Wert, den der Bau ohnehin setzt
+    _entwurfAlterP(E) {
+        const S = globalThis.__samenCore;
+        if (!E.alter || !E.alter.length) return E.p;
+        const tage = this._weltTag() - E.geburt,
+            p = Object.assign({}, E.p);
+        for (const tr of E.alter) {
+            const wert = tr.tageJe > 0 ? S.alterWert(E.p[tr.name], tr, tage) : E.p[tr.name];
+            const b = S.alterBruch(E.p[tr.name], tr, tage, wert);
+            if (b && !E.alterBruch) ((E.alterBruch = true), this._bruchMelden(`ENTWURF ${E.name}: das Alter ${tr.name} ${b.was} — Stempel ${E.p[tr.name]} → jetzt ${b.wert}, Band ${b.band.join("–")} nach ${tage.toFixed(3)} Welt-Tagen (W3C OWL-Time 2022: ein Alter ist Beginn + Dauer in einer Einheit) — Täter stamm/feld-dsl.js _entwurfAlterP`)); // prettier-ignore
+            p[tr.name] = wert;
+        }
+        E.alterGebaut = p;
+        return p;
+    }
+    // (Takt) steht das Alter eines Trägers eine Oktave über dem gebauten (samen-core `alterStufeNeu`)? O(Träger), ohne Träger O(1)
+    _entwurfAlterNeu(E) {
+        if (!E.alter || !E.alter.length || !E.alterGebaut) return false;
+        const S = globalThis.__samenCore,
+            tage = this._weltTag() - E.geburt;
+        return E.alter.some((tr) => tr.tageJe > 0 && S.alterStufeNeu(E.alterGebaut[tr.name], S.alterWert(E.p[tr.name], tr, tage)));
+    }
     // DIE NÄHE IM TAKT (A136; dirigent-takt.js nach `_loopCamera`): je gesetztem Entwurf die Pixel, die er am Schirm füllt — kreuzt
     // die Nähe eine Stufe (`entwurfNaeheNeu`, Faktor 2) gegen die gebaute, baut sein Bauer ihn in dieser Nähe neu; ohne Entwurf O(1).
     // Läuft ein Bau, wacht der Nerv `entwurfBauHaelt` über seine Dauer (die Frist der Ankunft)
@@ -2512,8 +2539,10 @@ class AnazhRealm_feld_dsl {
                 continue;
             }
             const jetzt = AnazhRealm.entwurfNaehe(E.L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight); // prettier-ignore
-            if (!AnazhRealm.entwurfNaeheNeu(E.gebaut || E.naehe, jetzt)) continue;
-            E.naehe = g.userData.naehe = jetzt;
+            const naeheNeu = AnazhRealm.entwurfNaeheNeu(E.gebaut || E.naehe, jetzt);
+            // A84: auch das Alter baut neu — eine Oktave der Dauer seit dem Stempel (die Kruste des Felds wächst mit √t)
+            if (!naeheNeu && !this._entwurfAlterNeu(E)) continue;
+            if (naeheNeu) E.naehe = g.userData.naehe = jetzt;
             E.bruch = false;
             this._entwurfBauen(g);
         }
