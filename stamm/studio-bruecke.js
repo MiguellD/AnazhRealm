@@ -4944,6 +4944,10 @@ class AnazhRealm_studio_bruecke {
             this._foundryLiefer(f, m.platte ? "platte" : m.draht ? "draht" : "leer", "ortplan", m.liefer);
             const ps = f.pending.get(m.reqId);
             if (ps) (f.pending.delete(m.reqId), ps(m));
+        } else if (m.type === "zerfall") {
+            // der Leib des Leichnams (C294, foundry-bruecke `__replyZerfall`): die ganze Antwort (q, Schichten, Vorlagen)
+            const ps = f.pending.get(m.reqId);
+            if (ps) (f.pending.delete(m.reqId), ps(m));
         } else if (m.type === "settlement" || m.type === "slot" || m.type === "karte" || m.type === "ort-fern") {
             // N5.7 (W-A5b) — der Settlement-Kanal: die Slot-DATEN einer Siedlung (fachwerk exportSettlement, generisch
             // über die Zweit-Kern-Schleife der Brücke, der Dorf-Export der Platte); der Slot-Plan-Kanal (bauen.K2): das

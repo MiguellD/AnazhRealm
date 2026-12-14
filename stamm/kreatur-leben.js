@@ -1026,9 +1026,11 @@ class AnazhRealm_kreatur_leben {
             ud.kadaver = {
                 fleisch,
                 fleisch0: fleisch,
+                gefressen: 0,
                 h0: this._weltStunde(),
                 T0: Math.max(0, this._temperaturAt(creature.position.y, 1)),
                 d: 0,
+                add: 0,
             };
         }
         this._leibZeichenFrei(creature);
@@ -3899,15 +3901,15 @@ class AnazhRealm_kreatur_leben {
         for (let i = L.length - 1; i >= 0; i--) {
             const creature = L[i];
             const dying = creature.userData.dying;
-            dying.t += delta;
-            // DIE UHR DES FALLS IST SEINE GESCHICHTE (Satz 8): sein Alter seit dem Tod (h0, Welt-Stunden) in Sekunden der Welt-Uhr
-            // (`_kalender` tagS ÷ tagStunden) — ein frisch Gefallener kippt im Takt, ein datierter oder nach dem Sprung der Uhr liegt
-            // im ersten Bild, wie er kalt geladen läge
+            // DIE UHR DES FALLS IST EINE FUNKTION (Satz 8): sein Alter seit dem Tod (h0, Welt-Stunden) in Sekunden der Welt-Uhr
+            // (`_kalender` tagS ÷ tagStunden) — ein frisch Gefallener kippt im Takt, nach dem Sprung der Uhr vor UND zurück liegt er
+            // im ersten Bild, wie er kalt geladen läge (bis hier hielt ein Math.max den weitesten Sprung fest: 108 169 s nach dem
+            // Rücksprung auf Tag 0)
             const KF0 = creature.userData.kadaver;
             if (KF0) {
                 const kal = this._kalender();
-                dying.t = Math.max(dying.t, ((this._weltStunde() - KF0.h0) * kal.tagS) / kal.tagStunden);
-            }
+                dying.t = Math.max(0, ((this._weltStunde() - KF0.h0) * kal.tagS) / kal.tagStunden);
+            } else dying.t += delta;
             if (dying.hebe === undefined && dying.t >= AnazhRealm.TOD_LAGE.vorlaufSec) this._todLageFrist(creature);
             dying.fall = dying.hebe === undefined ? 0 : Math.max(0, dying.t - AnazhRealm.TOD_LAGE.vorlaufSec);
             const u = Math.min(1, dying.fall / Math.max(1e-6, dying.dauer));
@@ -3932,13 +3934,18 @@ class AnazhRealm_kreatur_leben {
                 const T = globalThis.__tetrapodaCore;
                 const add = this._kadaverGradTage(creature);
                 const vw = T.verwesung(add);
-                const bruch = T.verwesungHaelt(KF.d, vw.d);
+                const bruch = T.verwesungHaelt(KF.d, vw.d, KF.add, add);
                 if (bruch)
                     this._bruchMelden(
                         `VERWESUNG: ${bruch} — Täter tetrapoda-core.js verwesung · kreatur-leben.js _tickLeichname`
                     );
                 KF.d = vw.d;
-                KF.fleisch = Math.min(KF.fleisch, KF.fleisch0 * vw.rest);
+                KF.add = add;
+                // DAS FLEISCH IST FUNKTION + GESCHICHTE: was die Grad-Tage übrig lassen (fleisch0 · rest) weniger dem, was die
+                // Fresser nahmen (`gefressen`, jeder Biss ein Ereignis, kreatur-verhalten _kreaturAasZug) — kein Min-Halter, der den
+                // tiefsten Stand nach dem Rücksprung der Uhr festhielt (43,9 statt 68,6 kg)
+                if (!(KF.gefressen >= 0)) KF.gefressen = 0; // ein Leib, der vor dem Tausch dieses Buchs fiel, trug noch keine Bisse als Geschichte
+                KF.fleisch = Math.max(0, KF.fleisch0 * vw.rest - KF.gefressen);
                 // DER LEIB IST DAS GESETZBUCH ZERFALL (Studio tetrapoda/kadaver, Payne 1965 · Megyesi 2005): liegt das Tier, trägt
                 // es den Leib aus `zeichne` des Kerns (kadaverParameter → Gau-Bau nurWerk → ZERFALL.zeichne) — Gattung, Masse, Alter,
                 // Saat, Tod (h0, T0) und Uhr vom Tier, Feuchte, Korn und Krone vom Ort; ein Gedächtnis je 5 Grad-Tage und Oktave der
@@ -4033,12 +4040,17 @@ class AnazhRealm_kreatur_leben {
     // das Auge); der Ort und das Tier stehen.
     _kadaverLeib(creature, KF, add, T) {
         const stufe = Math.floor(Math.max(0, add) / 5);
-        if (KF.zerfallBruch || KF.leibBau) return;
+        if (KF.leibBau) return;
         const okt = KF.L ? Math.round(Math.log2(Math.max(1, this._kadaverNaehe(creature, KF.L)))) : -1;
         // DAS BUCH ist die Fassung: ZERFALL des Kerns (tetrapoda-core.js) trägt build und zeichne — ein getauschtes Buch ist ein
         // neues Objekt und baut den Leib im nächsten Takt neu
         const Z = T.ZERFALL;
         if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === Z) return;
+        // der Bruch gilt seinem Schlüssel (Stufe · Oktave · Buch): ein Wurf dort baut dort nicht noch einmal, die nächste Stufe,
+        // Nähe oder ein getauschtes Buch bauen neu — bis hier hielt EIN Wurf den Leib für immer bei seinem letzten Bild
+        const B0 = KF.zerfallBruch;
+        if (B0 && B0.stufe === stufe && B0.okt === okt && B0.fassung === Z) return;
+        KF.versuch = { stufe, okt, fassung: Z };
         const ud = creature.userData,
             x = creature.position.x,
             z = creature.position.z;
@@ -4074,20 +4086,46 @@ class AnazhRealm_kreatur_leben {
             if (!KF.L) KF.L = Z.derive(p).L;
             const px = this._kadaverNaehe(creature, KF.L);
             const schluessel = { stufe, okt: Math.round(Math.log2(Math.max(1, px))), fassung: Z };
-            // der Kern-Bau (build nurWerk: Schichten, Vorlagen) rechnet im Gau-Faden; `zeichne` des Kerns baut daraus Netze und
-            // Stoffe — DIESELBE Funktion, die die Bühne (worlds/tetrapoda/kadaver.js) zeichnet; T der Knoten = { THREE, ...THREE.TSL }
+            // der Kern-Bau (build nurWerk: Schichten, Vorlagen) ist ein WERK: er rechnet im Werk-Faden (foundry-bruecke Kanal
+            // „zerfall-bau“), die Pumpe reiht ihn nach seinem Abstand vor die Körper der Ferne. Bis hier stand er im Gau-Faden hinter
+            // dem Lauf der Bestände: nach 30 Tagen Sprung kam der Leib der Stufe 93 erst nach 23 s (ZERFALL.build selbst ≤ 1,05 s,
+            // Node an 1 024 px). `zeichne` des Kerns baut daraus Netze und Stoffe — DIESELBE Funktion, die die Bühne zeichnet
             const knoten = this._zerfallKnoten || (this._zerfallKnoten = { ...THREE.TSL, THREE });
-            KF.leibBau = this._fadenQuelle()
-                .then(() => this._gauFrage({ type: "zerfall-bau", p, naehe: px }))
-                .then((B) =>
-                    Z.zeichne({ d: Z.derive(p), q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten)
-                )
+            const f = this._foundry;
+            if (!f) throw new Error("kein Werk-Faden (`_foundry`) — der Leib des Leichnams baut nur dort");
+            const wort = `FOUNDRY TIMEOUT: zerfall-bau (Stufe ${stufe}) nach 45 s Arbeit ohne Reply → null`;
+            KF.leibBau = this._foundryAuftrag(
+                f,
+                "zfl",
+                { type: "zerfall-bau", p, naehe: px },
+                creature.position,
+                45000,
+                wort
+            ) // prettier-ignore
+                .then((B) => {
+                    if (!B || !B.schichten) throw new Error(wort);
+                    return Z.zeichne({ d: Z.derive(p), q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten);
+                })
                 .then((w) => this._kadaverLeibSetzen(creature, KF, w.gruppe, schluessel))
                 .catch((e) => this._kadaverLeibBruch(KF, ud, e))
                 .finally(() => (KF.leibBau = null));
         } catch (e) {
             this._kadaverLeibBruch(KF, ud, e);
         }
+    }
+    // DER LEICHNAM, DESSEN LEIB NOCH KOMMT (Satz 8: nach dem Sprung der Uhr steht er im ersten Bild, wie er kalt geladen stünde):
+    // offen ist jeder liegende Leichnam im Schirm, dessen Leib im Faden baut oder dessen Stufe die Grad-Tage noch nicht tragen
+    // (ein Bruch an dieser Stufe hält nicht) — die Welt nennt ihn unter `alter` (dirigent-takt `_weltOffen`), das Bild wartet ihn ab
+    _leichnamOffen() {
+        let n = 0;
+        for (const c of this.state.leichname || []) {
+            const KF = c.userData.kadaver;
+            if (!KF || !KF.versuch || !c.parent || !this._schirmTraegt(c.position)) continue;
+            const stufe = Math.floor(Math.max(0, KF.add) / 5),
+                B = KF.zerfallBruch;
+            if (KF.leibBau || (KF.leibStufe !== stufe && !(B && B.stufe === stufe))) n++;
+        }
+        return n;
     }
     // die Nähe des Auges (Bühne `naeheJetzt`): Pixel, die ein Leib der Länge L in der Ansicht des Spielers füllt
     _kadaverNaehe(creature, L) {
@@ -4133,9 +4171,9 @@ class AnazhRealm_kreatur_leben {
         KF.leibFassung = schluessel.fassung;
     }
     _kadaverLeibBruch(KF, ud, e) {
-        KF.zerfallBruch = String((e && e.message) || e);
+        KF.zerfallBruch = { ...KF.versuch, grund: String((e && e.message) || e) };
         this._bruchMelden(
-            `ZERFALL: ${KF.zerfallBruch} — Täter tetrapoda-core.js ZERFALL.zeichne · kreatur-leben.js _kadaverLeib (${ud.gattung})`
+            `ZERFALL: ${KF.zerfallBruch.grund} (Stufe ${KF.zerfallBruch.stufe}) — Täter tetrapoda-core.js ZERFALL.zeichne · kreatur-leben.js _kadaverLeib (${ud.gattung})`
         );
     }
 

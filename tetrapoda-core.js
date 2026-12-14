@@ -9012,12 +9012,15 @@
             umfang: (1 + blaeh) * Math.sqrt(V.skelett + (1 - V.skelett) * (1 - einfall)),
         };
     }
-    // DER NERV DER VERWESUNG: der Zerfallsgrad eines Kadavers läuft nur vorwärts (die Grad-Tage summieren, sie fallen nie) und
-    // bleibt in [0, 1] — ein Grund bei Bruch, sonst null.
-    function verwesungHaelt(dVorher, dJetzt) {
+    // DER NERV DER VERWESUNG: der Zerfallsgrad ist eine FUNKTION der Grad-Tage — er fällt nie, wenn sie steigen, und bleibt in
+    // [0, 1]; springt die Welt-Uhr zurück, fallen Grad-Tage und Grad gemeinsam (kein Bruch, Satz 8) — ein Grund bei Bruch, sonst null.
+    function verwesungHaelt(dVorher, dJetzt, addVorher, addJetzt) {
         if (!(dJetzt >= 0 && dJetzt <= 1)) return "Zerfallsgrad " + dJetzt + " außerhalb [0, 1]";
-        if (dVorher >= 0 && dJetzt < dVorher - 1e-9)
-            return "Zerfallsgrad fiel " + dVorher.toFixed(4) + " → " + dJetzt.toFixed(4) + " (Grad-Tage summieren nur)";
+        if (dVorher >= 0 && !(addJetzt < addVorher) && dJetzt < dVorher - 1e-9)
+            return (
+                "Zerfallsgrad fiel " + dVorher.toFixed(4) + " → " + dJetzt.toFixed(4) +
+                " bei Grad-Tagen " + addVorher + " → " + addJetzt + " (er steigt mit ihnen)"
+            );
         return null;
     }
     // DIE GESTALT DES KADAVERS je Stufe (D4/Leib) — zahlengleich mit dem Entwurf artifacts/entwurf/zerfall (derive, quer, die
