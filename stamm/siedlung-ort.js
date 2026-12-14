@@ -2219,10 +2219,50 @@ class AnazhRealm_siedlung_ort {
     // Spieler) kehrte keine Wiederkehr der Nachbarn je wieder, `dorf` 1 ohne Ende (Welt 4851, 140 s Takt). → ob er beiseite trat.
     _dorfZugWartet(q) {
         if (!q || !q.spielerSperrt || q.gang) return false;
+        this._dorfZugParken(q);
+        return true;
+    }
+    // der Zug tritt in den Wartesaal (je Zelle) und gibt den EINEN Platz frei, wenn er ihn hielt — nie fällt ein Zug still
+    _dorfZugParken(q) {
         if (!this._dorfZugWartend || this._dorfZugWartend.welt !== this.state)
             this._dorfZugWartend = Object.assign(new Map(), { welt: this.state }); // Instanz-Feld (die _editSaveTimer-Klasse)
         this._dorfZugWartend.set(q.cellKey, q);
-        this._autoSettlementQueue = null;
+        if (this._autoSettlementQueue === q) this._autoSettlementQueue = null;
+    }
+    // steht der Zug der Zelle k am Platz oder im Wartesaal? Dann kehrt sie eben wieder und ist nicht fällig (`_dorfWiederkehrZelle`)
+    _dorfZugHat(k) {
+        const q = this._autoSettlementQueue;
+        const W = this._dorfZugWartend;
+        return (!!q && q.cellKey === k) || (!!W && W.welt === this.state && W.has(k));
+    }
+    // DIE LOSE DES ZUGS IM BLICK (B1d, die EINE Frage für den Term „dorf“ der Ankunft und den Platz des Takts): seine offenen
+    // Häuser im Kreis R um p, die den Schirm halten (`imBlick`) — keins, solange er wartet (`_dorfZugBaut`).
+    _dorfZugImBlick(q, p, R, imBlick) {
+        let n = 0;
+        if (q && q.plan && Array.isArray(q.plan.slots) && q.origin && p && this._dorfZugBaut(q))
+            for (let i = q.idx; i < q.plan.slots.length; i++) {
+                const s = q.plan.slots[q.reihe[i]];
+                const hx = s && q.origin.x + s.x;
+                const hz = s && q.origin.z + s.z;
+                if (s && (hx - p.x) ** 2 + (hz - p.z) ** 2 <= R * R && imBlick(hx, hz)) n++;
+            }
+        return n;
+    }
+    _dorfZugImSchirm(q, p) {
+        const st = this.state;
+        const R = Number.isFinite(st.architectureCullingRadius) ? st.architectureCullingRadius : 150;
+        const ding = AnazhRealm.ERSTER_BLICK.dingM;
+        return this._dorfZugImBlick(q, p, R, (x, z) => this._haeltErstesBild(x, z, ding));
+    }
+    // DER PLATZ GEHÖRT DEM BLICK (B1d, `dorfPlatzWeicht`): ein Zug, dessen offene Häuser alle außer Blick liegen, tritt beiseite,
+    // sobald ein Ort nahe dem Spieler wiederkehren will — er baut weiter (der Wartesaal gibt ihn im nächsten Takt zurück), doch der
+    // Takt erreicht die Wiederkehr. Bis B1d hielt jeder bauende Zug den Takt vor ihr an (OMEN 14.12., kalt: „das Dorf kehrt
+    // wieder“ 160 s über der Frist 152 s, die Seite lud neu). → ob er beiseite trat.
+    _dorfZugWeicht(q, p) {
+        if (!q || q.gang || this._stlWegePending || this._autoSettlementPendingKey) return false;
+        const wk = this._dorfWiederkehrZelle(p);
+        if (!AnazhRealm.dorfPlatzWeicht(wk ? this._dorfZugImSchirm(q, p) : 1, !!wk)) return false;
+        this._dorfZugParken(q);
         return true;
     }
     // DIE WELT DES AKTS: ein Dorf gehört der Welt, in der es geworfen wurde. Der Welt-Wechsel tauscht den Zustand in der Seite
@@ -5114,7 +5154,8 @@ class AnazhRealm_siedlung_ort {
                 // der Tausch des Plans nannte es ihnen, `_bewohnerUmzug`; bis w28-leute-funktion gingen sie hier ein zweites Mal)
                 return;
             }
-            if (!this._dorfZugWartet(q)) return; // ein Zug, der baut, hält den Takt wie bisher
+            // ein Zug, der baut, hält den Takt — außer Blick nie vor einem Ort, der wiederkehren will (`_dorfZugWeicht`)
+            if (!this._dorfZugWartet(q) && !this._dorfZugWeicht(q, playerPos)) return;
         }
         // ein Erwachen zur Zeit; ohne Kanal (M8) oder Gesetz (`reihe` null) kein Akt
         if (this._autoSettlementPendingKey || !reihe) return;
@@ -5133,7 +5174,7 @@ class AnazhRealm_siedlung_ort {
             const [k, c] = wk;
             // Instanz-Feld (die _editSaveTimer-Klasse): der Ort, der unterwegs ist, und seit wann — der Term „dorf“ der Ankunft
             // hält nur für ihn, wenn er im Blick liegt (`_weltbildLuecken`, B1d)
-            this._stlWegePending = { x: c.x, z: c.z, nH: c.nH, seit: performance.now() };
+            this._stlWegePending = { k, x: c.x, z: c.z, nH: c.nH, seit: performance.now() };
             const anker = { x: c.x, z: c.z };
             const wieder = (plan2) =>
                 plan2 &&
@@ -5144,16 +5185,20 @@ class AnazhRealm_siedlung_ort {
                         this._erdbauReihe(E).find((e) => e.startsWith(`ort:${c.seed >>> 0}:`)) ||
                         AnazhRealm._ortSchluessel(plan2, anker);
                     const so = {};
-                    if (this._autoSettlementQueue || this._autoSettlementPendingKey) return;
                     const w = this._dorfWasserUrteil(v2.erdbau);
                     const gang = this._gang("dorfErwachen " + k, () => this._dorfErwachen(v2, anker, ort, k, w, so));
-                    this._autoSettlementQueue = Object.assign(
-                        this._dorfZug(this._dorfZugOffen(v2, anker), anker, k, gang),
-                        {
-                            so,
-                            wieder: true,
-                        }
-                    );
+                    const zug = Object.assign(this._dorfZug(this._dorfZugOffen(v2, anker), anker, k, gang), {
+                        so,
+                        wieder: true,
+                    });
+                    // DER ORT, DER KAM, FÄLLT NIE (B1d): hält ein Zug außer Blick den Platz, tritt er beiseite; sonst wartet der neue im
+                    // Wartesaal. Bis B1d fiel er hier still, die Zelle blieb fällig und kehrte ohne Ende wieder (der Export neu)
+                    const alt = this._autoSettlementQueue;
+                    const pm = this.state.playerMesh;
+                    if (alt && !alt.gang && !this._dorfZugImSchirm(alt, pm ? pm.position : anker))
+                        this._dorfZugParken(alt);
+                    if (this._autoSettlementQueue || this._autoSettlementPendingKey) this._dorfZugParken(zug);
+                    else this._autoSettlementQueue = zug;
                 });
             this._foundryRequestSettlement(this._ortDp(k, c), k === "start")
                 .then(wieder)
@@ -6017,6 +6062,7 @@ class AnazhRealm_siedlung_ort {
                 );
                 continue;
             }
+            if (this._dorfZugHat(k)) continue; // ihr Zug steht am Platz oder wartet: sie kehrt eben wieder (B1d, nie fällig vor sich selbst)
             const S = this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(k);
             if (this._stlWegeKeys && this._stlWegeKeys.has(k) && !(S && S.schlaeft)) continue; // die Kachel, die schlief, kehrt wieder (`_kachelSchlafTakt`)
             // die Stadt ab ihrem Rand (siedlung.K2), die Kachel einer Stadt am Schirm (`_ortAmSchirm`)
@@ -7245,6 +7291,9 @@ AnazhRealm.dorfOrtRang = (d2, blickRang) => d2 + blickRang;
 // die Zeit bis zum ersten Bild) unterwegs ist, während die Ankunft offen steht, hält den Ort im Blick hinter sich an (EIN Roundtrip
 // zur Zeit). → "" (hält) oder der Grund.
 AnazhRealm.DORF_PLAN = Object.freeze({ haltS: 3 });
+// DER PLATZ GEHÖRT DEM BLICK (B1d; Cesium 2019, s. o.: was außer Blick liegt, reiht hinten): der EINE Platz der Dorf-Züge weicht,
+// wenn der Zug kein offenes Haus im Blick trägt (nImBlick 0) und ein Ort nahe dem Spieler fällig ist. → ob er weicht.
+AnazhRealm.dorfPlatzWeicht = (nImBlick, faellig) => nImBlick === 0 && !!faellig;
 AnazhRealm.dorfPlanHaelt = function (imBlick, wartetS, haltS = AnazhRealm.DORF_PLAN.haltS) {
     return imBlick || !(wartetS > haltS)
         ? ""
@@ -7265,6 +7314,9 @@ AnazhRealm._dorfRangSelbsttest = function (rang = AnazhRealm.dorfOrtRang) {
     if (!AnazhRealm.dorfPlanHaelt(false, 4)) f.push("der Nerv: ein Plan außer Blick 4 s feuerte nicht");
     if (AnazhRealm.dorfPlanHaelt(true, 30)) f.push("der Nerv: ein Plan im Blick feuerte");
     if (AnazhRealm.dorfPlanHaelt(false, 2)) f.push("der Nerv: ein Plan unter der Schwelle feuerte");
+    if (!AnazhRealm.dorfPlatzWeicht(0, true)) f.push("der Platz: ein Zug außer Blick wich dem fälligen Ort nicht");
+    if (AnazhRealm.dorfPlatzWeicht(3, true)) f.push("der Platz: ein Zug mit 3 Häusern im Blick wich");
+    if (AnazhRealm.dorfPlatzWeicht(0, false)) f.push("der Platz: ein Zug wich ohne fälligen Ort");
     return f;
 };
 AnazhRealm._dorfRangMutanten = () =>
