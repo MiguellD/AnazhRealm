@@ -201,6 +201,9 @@ class AnazhRealm_vegetation_wiese {
         // Büschel in derselben Folge, nur in kürzeren Schritten
         const teilMs = 1;
         let teilBis = performance.now() + teilMs;
+        // das Moos-Gewicht des Orts aus dem EINEN Gedächtnis der Decke (`_moosGewichtAt`, dasselbe, das die Polster stellt)
+        const moosAm = (mx, mz) => this._moosGewichtAt(mx, mz);
+        const moosAus = { x: 0, z: 0, m: 0 };
         for (let gj = Math.ceil(z0 / step); gj * step < z0 + NW.kachel; gj++) {
             for (let gi = Math.ceil(x0 / step); gi * step < x0 + NW.kachel; gi++) {
                 if (performance.now() > teilBis) {
@@ -246,6 +249,11 @@ class AnazhRealm_vegetation_wiese {
                 const p0 = GC(L, m, rk, Infinity).grass * wg;
                 const p = p0 * nv;
                 if (wurf >= p) continue;
+                // WO EIN POLSTER STEHT, WEICHT DAS GRAS (B15a, gelaende-core `moosPolsterAm`): der Fuß wurzelt nicht in einer Zelle der
+                // Moos-Decke, die ihr Polster trägt — dieselbe Zelle, die `moosKachelStellen` stellt, dasselbe Moos-Gewicht des Orts
+                if (Gb.moosPolsterAm(x, z, moosAm, moosAus)) continue;
+                const bruchGras = Gb.moosGrasHaelt(moosAus.m);
+                if (bruchGras) this._bruchMelden(bruchGras);
                 const hoch = nv === 1 ? 1 : (nv * Math.min(1, p0)) / Math.min(1, p);
                 let sb = sk * (m > 0.8 ? 1.45 : 1) * hoch * (1 - grundAus.tritt * NW_TRITT);
                 if (nassAb) {
@@ -2165,14 +2173,14 @@ class AnazhRealm_vegetation_wiese {
         const MT = GK.MOOS_TRIEB;
         const N = MT.sorten + MT.sporo.length;
         if (!this._moosTriebSorten || this._moosTriebSorten.length < N) {
-            if (!this._moosTriebSorten) {
-                // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core `laubDurchlass`)
-                const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
+            if (!this._moosTriebSorten) this._moosTriebSorten = [];
+            // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core
+            // `laubDurchlass`); er wohnt nur in den Sorten (die erste Scheibe baut ihn), kein zweites Feld, das ein Tausch stehen ließe
+            let mat = this._moosTriebSorten.length ? this._moosTriebSorten[0].mat : null;
+            if (!mat) {
+                mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
                 this._laubLichtStoff(mat, false);
-                this._moosTriebSorten = [];
-                this._moosTriebStoff = mat;
             }
-            const mat = this._moosTriebStoff;
             // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
             for (let v = this._moosTriebSorten.length, neu = 0; v < N; v++, neu++) {
                 if (neu > 0 && performance.now() > frist) return null;
@@ -2280,9 +2288,20 @@ class AnazhRealm_vegetation_wiese {
     // DAS MOOS-GEWICHT EINES ORTS (B15a): dasselbe Gesetz wie die Ecke des Chunks (`aMoos` = gelaende-core `felsStoffPunkt`
     // aus.moos: Feuchte, Klima, Schatten, Steile, Teppich, Sohle), am Knoten des Rasters `zelleAugeM` um das Auge, bilinear
     // dazwischen — ein Gedächtnis je Knoten, dessen Schlüssel der Kern trägt (`_moosNahStellen`). → m ∈ [0, 1]
+    // der Stand der Decke am Auge — EIN Gedächtnis je Kern (die Knoten des Moos-Gewichts, die Kacheln der Polster): die Polster
+    // und das Gras (`_nahWieseKachelLauf`) lesen dieselben Knoten, wer zuerst fragt, legt ihn an
+    _moosNahStand(GK) {
+        if (!this._moosNah || this._moosNah.kern !== GK) {
+            if (this._moosNah && this._moosNah.gruppe) this._moosNahAus();
+            this._moosNah = { kern: GK, knoten: new Map(), kacheln: new Map(), schluessel: null, gruppe: null, stand: null, offen: 0 }; // prettier-ignore
+            this._moosTriebSorten = null; // die Geometrie der Sorten ist eine Funktion des Kerns
+        }
+        return this._moosNah;
+    }
+
     _moosGewichtAt(x, z) {
         const GK = globalThis.__gelaendeCore;
-        const MN = this._moosNah;
+        const MN = this._moosNahStand(GK);
         const c = GK.MOOS_TRIEB.zelleAugeM;
         const knoten = (i, j) => {
             const k = i + "," + j;
@@ -2335,11 +2354,7 @@ class AnazhRealm_vegetation_wiese {
         const GK = globalThis.__gelaendeCore;
         if (!GK || !GK.moosKachelStellen || !st.scene || !st.camera) return;
         const MT = GK.MOOS_TRIEB;
-        if (!this._moosNah || this._moosNah.kern !== GK) {
-            if (this._moosNah && this._moosNah.gruppe) this._moosNahAus();
-            this._moosNah = { kern: GK, knoten: new Map(), kacheln: new Map(), schluessel: null, gruppe: null, stand: null, offen: 0 }; // prettier-ignore
-            this._moosTriebSorten = null; // die Geometrie der Sorten ist eine Funktion des Kerns
-        }
+        this._moosNahStand(GK);
         const MN = this._moosNah;
         const cam = st.camera;
         const p = cam.position;
