@@ -432,7 +432,8 @@ function abgleich(gegenstand, quelle, GK, n = 100) {
         const max = a.reduce((m, x) => (x > m || x !== x ? x : m), 0);
         return { name: g.name, punkte: a.length, gleich: a.filter((x) => x <= SCHWELLE).length, max, ...(g.am ? { erste: g.am() } : {}) };
     });
-    return { gesetze, gleich: gesetze.filter((g) => g.punkte >= n && g.gleich === g.punkte).length, von: gesetze.length, fehlt: gesetze.filter((g) => g.fehlt).length };
+    // gleich heißt: an JEDEM Punkt des Gesetzes gleich — die Punkte stellt das Gesetz (motorrad: 5 Gattungen × 5 Kulturen = 25), nicht n
+    return { gesetze, gleich: gesetze.filter((g) => g.punkte > 0 && g.gleich === g.punkte).length, von: gesetze.length, fehlt: gesetze.filter((g) => g.fehlt).length };
 }
 
 // der Kern in node in der Reihe des Manifests (samen-core.js lädt vor gelaende-core.js), nur die reinen Kerne davor

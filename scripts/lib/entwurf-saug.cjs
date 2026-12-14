@@ -680,13 +680,17 @@ function abgleichBlock(src, n = 100, zwilling = kernZwilling) {
         .filter((nm, i, a) => a.indexOf(nm) === i && typeof B.ctx[nm] === "function");
     const gesetze = namen.map((name) => {
         const z = zwilling(name);
-        if (!z) return { name, punkte: 0, gleich: false, max: null, wo: "kein Kern-Zwilling" };
+        // dieselbe Form wie abgleichBlatt: gleich zählt Punkte (n/n), nie ein Wahrheitswert — der Leser nennt sonst „true/100 ABWEICHT“
+        if (!z) return { name, punkte: 0, gleich: 0, max: null, wo: "kein Kern-Zwilling" };
         let max = 0;
+        let gleich = 0;
         let riss = null;
         for (const p of punkte)
             try {
                 B.ctx.__a = p;
-                max = Math.max(max, abw(imBlock(B.ctx, name + "(__a)", frist + BLOCK_MS, name + "(p)"), z.f(p)));
+                const d = abw(imBlock(B.ctx, name + "(__a)", frist + BLOCK_MS, name + "(p)"), z.f(p));
+                if (d <= 1e-3) gleich++;
+                max = Math.max(max, d);
             } catch (e) {
                 max = Infinity;
                 if (e.frist) {
@@ -694,9 +698,9 @@ function abgleichBlock(src, n = 100, zwilling = kernZwilling) {
                     break;
                 }
             }
-        return Object.assign({ name, punkte: punkte.length, gleich: max <= 1e-3, max, wo: z.wo }, riss ? { fehler: riss } : {});
+        return Object.assign({ name, punkte: punkte.length, gleich: max <= 1e-3 ? punkte.length : gleich, max, wo: z.wo }, riss ? { fehler: riss } : {}); // prettier-ignore
     });
-    return { gesetze, gleich: gesetze.filter((g) => g.gleich).length, von: gesetze.length, hand: 0 };
+    return { gesetze, gleich: gesetze.filter((g) => g.punkte && g.gleich === g.punkte).length, von: gesetze.length, hand: 0 };
 }
 
 // (rein) nur der Code: CSS, Prosa und Kommentare werden Leerzeichen, die Zeilen bleiben (sonst trifft „background" den Boden)
@@ -728,6 +732,195 @@ const KOPF = [
     "var zufall = __folge(p.saat);",
     "function saeen(neu) { p = Object.assign({ saat: 1 }, neu); zufall = __folge(p.saat); return p; }",
 ].join("\n");
+// (Blatt-Text, nie im Werkbank-Prozess gerufen) die Welt der Hülle im Blatt: THREE als TEILE-SCHREIBER — jedes Mesh trägt Form, Maß,
+// Lage und Stoff als Daten, das, was ein Kern herausgibt und eine Shell zeichnet (Fowler 2004, Mocks Aren't Stubs: ein Fake hält
+// echten Zustand, eine Attrappe nur die Form) — und jeder andere Welt-Griff (document, renderer, requestAnimationFrame) eine STUMME
+// Attrappe: sie ruft nie zurück, zählt als 0 und läuft als leere Folge, so bleibt jede Funktion in node endlich.
+function blattWelt() {
+    var attrappe = function (name) {
+        var fach = {};
+        return new Proxy(function () {}, {
+            get: function (t, k) {
+                if (Object.prototype.hasOwnProperty.call(fach, k)) return fach[k];
+                if (k === Symbol.toPrimitive) return (h) => (h === "string" ? "" : 0);
+                if (k === Symbol.iterator) return () => [][Symbol.iterator]();
+                if (typeof k === "symbol" || k === "then") return undefined;
+                if (k === "length") return 0;
+                return (fach[k] = attrappe(name + "." + k));
+            },
+            set: (t, k, v) => ((fach[k] = v), true),
+            apply: () => attrappe(name + "()"),
+            construct: () => attrappe("new " + name),
+        });
+    };
+    var halb = function (o, name) {
+        return new Proxy(o, { get: (t, k) => (k in t || typeof k === "symbol" || k === "then" || k === "toJSON" ? t[k] : (t[k] = attrappe(name + "." + k))) }); // prettier-ignore
+    };
+    function V(x, y, z, w) {
+        this.x = x || 0;
+        this.y = y || 0;
+        this.z = z || 0;
+        if (w !== undefined) this.w = w;
+    }
+    var v = (f) =>
+        function () {
+            f.apply(this, arguments);
+            return this;
+        };
+    V.prototype = {
+        isVector3: true,
+        set: v(function (x, y, z, w) { this.x = x; this.y = y; this.z = z === undefined ? this.z : z; if (w !== undefined) this.w = w; }), // prettier-ignore
+        setScalar: v(function (s) { this.x = this.y = this.z = s; }),
+        copy: v(function (a) { this.x = a.x; this.y = a.y; this.z = a.z || 0; if (a.w !== undefined) this.w = a.w; }), // prettier-ignore
+        clone: function () { return new V(this.x, this.y, this.z, this.w); }, // prettier-ignore
+        add: v(function (a) { this.x += a.x; this.y += a.y; this.z += a.z || 0; }),
+        sub: v(function (a) { this.x -= a.x; this.y -= a.y; this.z -= a.z || 0; }),
+        addVectors: v(function (a, b) { this.x = a.x + b.x; this.y = a.y + b.y; this.z = (a.z || 0) + (b.z || 0); }),
+        subVectors: v(function (a, b) { this.x = a.x - b.x; this.y = a.y - b.y; this.z = (a.z || 0) - (b.z || 0); }),
+        addScaledVector: v(function (a, s) { this.x += a.x * s; this.y += a.y * s; this.z += (a.z || 0) * s; }),
+        multiplyScalar: v(function (s) { this.x *= s; this.y *= s; this.z *= s; }),
+        divideScalar: v(function (s) { this.x /= s; this.y /= s; this.z /= s; }),
+        negate: v(function () { this.x = -this.x; this.y = -this.y; this.z = -this.z; }),
+        lerp: v(function (a, t) { this.x += (a.x - this.x) * t; this.y += (a.y - this.y) * t; this.z += ((a.z || 0) - this.z) * t; }), // prettier-ignore
+        lerpVectors: v(function (a, b, t) { this.x = a.x + (b.x - a.x) * t; this.y = a.y + (b.y - a.y) * t; this.z = (a.z || 0) + ((b.z || 0) - (a.z || 0)) * t; }), // prettier-ignore
+        crossVectors: v(function (a, b) { var x = a.y * b.z - a.z * b.y, y = a.z * b.x - a.x * b.z; this.z = a.x * b.y - a.y * b.x; this.x = x; this.y = y; }), // prettier-ignore
+        cross: function (a) { return this.crossVectors(this.clone(), a); },
+        dot: function (a) { return this.x * a.x + this.y * a.y + this.z * (a.z || 0); },
+        lengthSq: function () { return this.dot(this); },
+        length: function () { return Math.sqrt(this.lengthSq()); },
+        normalize: function () { return this.divideScalar(this.length() || 1); },
+        setLength: function (l) { return this.normalize().multiplyScalar(l); },
+        distanceTo: function (a) { return this.clone().sub(a).length(); },
+        toArray: function () { return [this.x, this.y, this.z]; },
+        fromArray: v(function (a, i) { i = i || 0; this.x = a[i]; this.y = a[i + 1]; this.z = a[i + 2] || 0; }),
+        equals: function (a) { return a.x === this.x && a.y === this.y && (a.z || 0) === this.z; },
+        setFromUnitVectors: v(function (a, b) { var r = a.x * b.x + a.y * b.y + a.z * b.z + 1; this.x = a.y * b.z - a.z * b.y; this.y = a.z * b.x - a.x * b.z; this.z = a.x * b.y - a.y * b.x; this.w = r; var l = Math.hypot(this.x, this.y, this.z, r) || 1; this.x /= l; this.y /= l; this.z /= l; this.w /= l; }), // prettier-ignore
+        applyQuaternion: v(function () {}),
+        applyMatrix4: v(function () {}),
+        applyEuler: v(function () {}),
+        setFromMatrixPosition: v(function () {}),
+        setFromEuler: v(function () {}),
+        project: v(function () {}),
+        min: v(function (a) { this.x = Math.min(this.x, a.x); this.y = Math.min(this.y, a.y); this.z = Math.min(this.z, a.z || 0); }), // prettier-ignore
+        max: v(function (a) { this.x = Math.max(this.x, a.x); this.y = Math.max(this.y, a.y); this.z = Math.max(this.z, a.z || 0); }), // prettier-ignore
+    };
+    function Farbe(a, g, b) {
+        this.r = this.g = this.b = 1;
+        if (a !== undefined) this.set(a, g, b);
+    }
+    Farbe.prototype = {
+        isColor: true,
+        set: v(function (a, g, b) { if (g !== undefined) { this.r = a; this.g = g; this.b = b; } else if (a && a.isColor) this.copy(a); else if (typeof a === "number") this.setHex(a); else if (typeof a === "string" && /^#[0-9a-f]{6}$/i.test(a)) this.setHex(parseInt(a.slice(1), 16)); }), // prettier-ignore
+        setHex: v(function (h) { this.r = ((h >> 16) & 255) / 255; this.g = ((h >> 8) & 255) / 255; this.b = (h & 255) / 255; }),
+        setRGB: v(function (r, g, b) { this.r = r; this.g = g; this.b = b; }),
+        setScalar: v(function (s) { this.r = this.g = this.b = s; }),
+        copy: v(function (c) { this.r = c.r; this.g = c.g; this.b = c.b; }),
+        clone: function () { return new Farbe().copy(this); },
+        lerp: v(function (c, t) { this.r += (c.r - this.r) * t; this.g += (c.g - this.g) * t; this.b += (c.b - this.b) * t; }),
+        lerpColors: v(function (a, c, t) { this.copy(a).lerp(c, t); }),
+        multiplyScalar: v(function (s) { this.r *= s; this.g *= s; this.b *= s; }),
+        setHSL: v(function () {}),
+        offsetHSL: v(function () {}),
+        getHex: function () { var k = (x) => Math.max(0, Math.min(255, Math.round(x * 255))); return (k(this.r) << 16) | (k(this.g) << 8) | k(this.b); }, // prettier-ignore
+        getHexString: function () { return this.getHex().toString(16).padStart(6, "0"); },
+    };
+    function Ding(art) {
+        this.type = art;
+        this.name = "";
+        this.position = new V();
+        this.rotation = new V();
+        this.scale = new V(1, 1, 1);
+        this.quaternion = new V(0, 0, 0, 1);
+        this.userData = {};
+        this.children = [];
+        this.parent = null;
+        this.visible = true;
+    }
+    Ding.prototype = {
+        isObject3D: true, isMesh: false, isGroup: false, isLine: false, isPoints: false, isSprite: false, isInstancedMesh: false, isLight: false, isCamera: false, // prettier-ignore
+        geometry: undefined, material: undefined, castShadow: false, receiveShadow: false, renderOrder: 0, frustumCulled: true, layers: undefined, // prettier-ignore
+        add: function () { for (var i = 0; i < arguments.length; i++) { var o = arguments[i]; if (o && o !== this) { if (o.parent) o.parent.remove(o); o.parent = this; this.children.push(o); } } return this; }, // prettier-ignore
+        remove: function () { for (var i = 0; i < arguments.length; i++) { var j = this.children.indexOf(arguments[i]); if (j >= 0) { this.children.splice(j, 1); arguments[i].parent = null; } } return this; }, // prettier-ignore
+        clear: function () { while (this.children.length) this.remove(this.children[0]); return this; },
+        traverse: function (f) { f(this); for (var c of this.children.slice()) c.traverse(f); },
+        traverseVisible: function (f) { if (!this.visible) return; f(this); for (var c of this.children.slice()) c.traverseVisible(f); },
+        getObjectByName: function (n) { var r; this.traverse((o) => { if (!r && o.name === n) r = o; }); return r; },
+        getWorldPosition: function (a) { var w = (a || new V()).copy(this.position); for (var o = this.parent; o; o = o.parent) w.add(o.position); return w; }, // prettier-ignore
+        lookAt: function () {}, updateMatrix: function () {}, updateMatrixWorld: function () {}, // prettier-ignore
+        rotateX: function (a) { this.rotation.x += a; return this; }, rotateY: function (a) { this.rotation.y += a; return this; }, rotateZ: function (a) { this.rotation.z += a; return this; }, // prettier-ignore
+        translateX: function (a) { this.position.x += a; return this; }, translateY: function (a) { this.position.y += a; return this; }, translateZ: function (a) { this.position.z += a; return this; }, // prettier-ignore
+        setMatrixAt: function () {}, setColorAt: function () {}, dispose: function () {},
+        clone: function () { var o = Object.assign(Object.create(Object.getPrototypeOf(this)), this); o.position = this.position.clone(); o.rotation = this.rotation.clone(); o.scale = this.scale.clone(); o.children = []; o.parent = null; for (var c of this.children) o.add(c.clone()); return o; }, // prettier-ignore
+    };
+    var gebaut = [];
+    var ding = (art, flag) =>
+        function (geometry, material, n) {
+            var o = new Ding(art);
+            if (flag) o[flag] = true;
+            // beim Heben (__stapelZeilen) merkt sich jedes Mesh die Quell-Zeilen seines Rufs — der Lauf löst so die offene Stoff-Rolle
+            if (flag === "isMesh" && globalThis.__stapelZeilen) gebaut.push({ o: o, z: (String(new Error().stack).match(/entwurf:\d+/g) || []).map((s) => +s.slice(8)) }); // prettier-ignore
+            if (art === "Sprite") o.material = geometry;
+            else if (geometry !== undefined || material !== undefined) {
+                o.geometry = geometry;
+                o.material = material;
+            }
+            if (art === "InstancedMesh") (o.count = n || 0), (o.instanceMatrix = { needsUpdate: false });
+            return halb(o, art);
+        };
+    var Form = (art) =>
+        function () {
+            // die Ecken-Tafel ist leer (count 0): ein Verformer der Seite läuft durch, die Teile-Liste trägt Form und Maß, nie Ecken
+            var leer = () => { var a = { count: 0, itemSize: 3, array: [], needsUpdate: false }; for (var c of ["", "X", "Y", "Z", "W"]) (a["get" + c] = () => 0), (a["set" + c] = function () { return this; }); a.setXYZ = a.setXY = function () { return this; }; return a; }; // prettier-ignore
+            var g = halb({ type: art, isBufferGeometry: true, parameters: Array.prototype.slice.call(arguments), attributes: { position: leer(), normal: leer(), uv: leer() }, userData: {} }, art); // prettier-ignore
+            g.getAttribute = function (k) { return this.attributes[k]; }; // prettier-ignore
+            return g;
+        };
+    var formMethoden = "translate rotateX rotateY rotateZ scale center computeVertexNormals computeBoundingBox computeBoundingSphere dispose setAttribute setIndex setFromPoints toNonIndexed applyMatrix4 lookAt".split(" "); // prettier-ignore
+    var Stoff = (art) =>
+        function (o) {
+            var s = { type: art, isMaterial: true, userData: {}, transparent: false, opacity: 1, side: 0, needsUpdate: false };
+            for (var k in o || {}) s[k] = o[k];
+            s.color = new Farbe(o && o.color !== undefined ? o.color : 0xffffff);
+            if (o && o.emissive !== undefined) s.emissive = new Farbe(o.emissive);
+            s.clone = function () { return Stoff(art)(Object.assign({}, s, { color: s.color.getHex() })); }; // prettier-ignore
+            s.dispose = s.setValues = function () {};
+            return halb(s, art);
+        };
+    var bekannt = {
+        Vector2: V, Vector3: V, Vector4: V, Euler: V, Quaternion: function (x, y, z, w) { return new V(x, y, z, w === undefined ? 1 : w); }, Color: Farbe, // prettier-ignore
+        Object3D: ding("Object3D"), Group: ding("Group", "isGroup"), Scene: ding("Scene"), Mesh: ding("Mesh", "isMesh"), Line: ding("Line", "isLine"), LineSegments: ding("LineSegments", "isLine"), LineLoop: ding("LineLoop", "isLine"), Points: ding("Points", "isPoints"), Sprite: ding("Sprite", "isSprite"), InstancedMesh: ding("InstancedMesh", "isInstancedMesh"), // prettier-ignore
+        MathUtils: { clamp: (x, a, b) => Math.max(a, Math.min(b, x)), lerp: (a, b, t) => a + (b - a) * t, degToRad: (d) => (d * Math.PI) / 180, radToDeg: (r) => (r * 180) / Math.PI, smoothstep: (x, a, b) => { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mapLinear: (x, a1, a2, b1, b2) => b1 + ((x - a1) * (b2 - b1)) / (a2 - a1), euclideanModulo: (n, m) => ((n % m) + m) % m, damp: (x, y, l, dt) => x + (y - x) * (1 - Math.exp(-l * dt)) }, // prettier-ignore
+    };
+    var THREE = new Proxy(bekannt, {
+        get: function (t, k) {
+            if (k in t || typeof k === "symbol") return t[k];
+            if (/Geometry$/.test(k)) {
+                var F = Form(k.replace(/(Buffer)?Geometry$/, "") || k);
+                return (t[k] = function () {
+                    var g = F.apply(null, arguments);
+                    for (var m of formMethoden) g[m] = m === "setFromPoints" ? function (pts) { this.parameters = [pts.length]; return this; } : function () { return this; }; // prettier-ignore
+                    return g;
+                });
+            }
+            if (/Material$/.test(k)) return (t[k] = Stoff(k));
+            if (/Light$/.test(k) || /Camera$/.test(k)) return (t[k] = ding(k, /Light$/.test(k) ? "isLight" : "isCamera"));
+            return (t[k] = attrappe("THREE." + k));
+        },
+    });
+    // die Teile eines Baums als Daten: Form und Maß der Geometrie, Lage im Baum (Summe der Eltern-Lagen), Stoff (Name aus der Tafel `stoffe`)
+    var teileVon = function (wurzel, stoffe) {
+        var aus = [];
+        var namen = new Map();
+        for (var k in stoffe || {}) namen.set(stoffe[k], k);
+        (wurzel && wurzel.traverse ? wurzel : new Ding("leer")).traverse(function (o) {
+            if (!o.geometry || !o.geometry.type) return;
+            var w = o.getWorldPosition(new V());
+            aus.push({ form: o.geometry.type, mass: o.geometry.parameters, lage: [w.x, w.y, w.z], drehung: [o.rotation.x, o.rotation.y, o.rotation.z], stoff: namen.get(o.material) || (o.material && o.material.color ? "#" + o.material.color.getHexString() : null) }); // prettier-ignore
+        });
+        return aus;
+    };
+    return { THREE: THREE, attrappe: attrappe, teileVon: teileVon, gebaut: gebaut };
+}
 
 // (rein) Zeichenketten und Script-Marken werden Leerzeichen (gleiche Länge, Zeilen bleiben); ' und " enden spätestens am Zeilenende
 function ohneText(code) {
@@ -902,6 +1095,46 @@ function oberDeklarationen(t) {
             s = k + 1;
         }
         re.lastIndex = Math.max(e, re.lastIndex);
+    }
+    return aus;
+}
+// (rein) die Anweisungen auf oberster Ebene, die keine Deklaration sind (der Anlauf der Seite: `rebuild();animate();`, `scene.add(g)`) —
+// je Stück {von, bis} in Quell-Folge, getrennt am `;` der Tiefe 0 (nie vor einem `else`)
+function oberAnweisungen(t, decls) {
+    const d = tiefen(t);
+    const belegt = new Uint8Array(t.length + 1);
+    for (const x of decls) {
+        let a = x.von;
+        let b = x.bis;
+        if (x.art !== "function" && x.art !== "class") {
+            let k = a - 1;
+            while (k >= 0 && /\s/.test(t[k])) k--;
+            const w = t.slice(Math.max(0, k - 4), k + 1).match(/(?:^|[^\w$])(const|let|var)$/);
+            if (w) a = k + 1 - w[1].length;
+            else if (t[k] === ",") a = k;
+        }
+        let e = b;
+        while (e < t.length && /[ \t]/.test(t[e])) e++;
+        if (t[e] === ";") b = e + 1;
+        belegt.fill(1, a, b);
+    }
+    const aus = [];
+    let i = 0;
+    while (i < t.length) {
+        if (belegt[i] || d[i] !== 0 || /[\s;]/.test(t[i])) {
+            i++;
+            continue;
+        }
+        let k = i;
+        let bis = -1;
+        for (; k < t.length && !belegt[k]; k++) {
+            if (d[k] === 0 && t[k] === ";" && !/^\s*else\b/.test(t.slice(k + 1, k + 40))) break;
+            // ein Block-Ende auf eigener Zeile (`if (…) {…} else {…}` ⏎ nächste Anweisung) schließt auch ohne `;` — nie vor else/catch/finally/while
+            // und nie, wenn die Zeile danach den Ausdruck fortsetzt (`.then`, `(`, Operator)
+            if (t[k] === "}" && (d[k + 1] || 0) === 0 && /^[ \t]*\n\s*(?!else\b|catch\b|finally\b|while\b|[.,)\]?:+\-*/%=&|^(\[`])\S/.test(t.slice(k + 1, k + 60))) { bis = k + 1; break; } // prettier-ignore
+        }
+        aus.push({ von: i, bis: bis < 0 ? k : bis });
+        i = bis < 0 ? k + 1 : bis;
     }
     return aus;
 }
@@ -1232,14 +1465,109 @@ function hebeQuelle(src, gegenstand, o = {}) {
     }
     const imBlatt = new Set(geladen.map((x) => x.d.name));
     // die flache Liste (funktionen()) → je Funktion lauffähig oder ihr Grund
+    // DIE HÜLLE: jede übrige Deklaration (Zustand mit seinem Anfangswert, Bauer, Steuerung) in Abhängigkeits-Folge hinter dem Reinen —
+    // THREE ist im Blatt der Teile-Schreiber, jeder unbekannte Welt-Name eine stumme Attrappe; der Grund der Unreinheit bleibt als Notiz
+    const hReihe = [];
+    const hBesucht = new Set(imBlatt);
+    const hBesuche = (d) => {
+        if (hBesucht.has(d.name)) return;
+        hBesucht.add(d.name);
+        for (const n of d.frei) if (by.has(n)) hBesuche(by.get(n));
+        hReihe.push(d);
+    };
+    [...by.values()].forEach(hBesuche);
+    const hStueck = (d) => {
+        if (d.entpackt) return "var " + src.slice(d.von, d.bis).trim() + ";";
+        if (d.art === "function") return src.slice(d.von, d.bis);
+        if (d.art === "class") return "var " + d.name + " = " + src.slice(d.von, d.bis) + ";";
+        return d.init >= 0 ? "var " + d.name + " = " + src.slice(d.init, d.bis).trim().replace(/;$/, "") + ";" : "var " + d.name + ";";
+    };
+    const huelleStuecke = [];
+    const gesehenVon = new Set();
+    for (const d of hReihe) {
+        if (d.entpackt && gesehenVon.has(d.von)) continue;
+        gesehenVon.add(d.von);
+        huelleStuecke.push({ d, s: hStueck(d).replace(/Math\.random\(\)/g, () => (zufallStellen++, "zufall()")) });
+    }
+    // die Namen, die der Entwurf nirgends deklariert und die ein leerer JS-Kontext nicht kennt: Welt-Griffe → Attrappe
+    const leer = vm.createContext({});
+    const anweisungen = oberAnweisungen(t, decls);
+    const fremd = [...new Set([...decls.flatMap((d) => d.frei), ...anweisungen.flatMap((a) => [...freieNamen(t.slice(a.von, a.bis))])])].filter((n) => !by.has(n) && !/^(p|zufall|saeen|__folge|THREE|console)$/.test(n) && vm.runInContext("typeof " + n, leer) === "undefined"); // prettier-ignore
+    const WELT = "var __welt = (" + blattWelt.toString() + ")();\nvar THREE = __welt.THREE, __attrappe = __welt.attrappe, teileVon = __welt.teileVon;\n" + fremd.map((n) => "var " + n + " = __attrappe(" + JSON.stringify(n) + ");").join("\n"); // prettier-ignore
+    // DER LAUF: das Blatt in einem eigenen Kontext (die Mikro-Aufgaben in der Frist jedes Stücks), jede Funktion an ihrer Rufstelle gerufen
+    const lctx = vm.createContext({ console: { log() {}, warn() {}, error() {}, info() {} }, __stapelZeilen: true }, { microtaskMode: "afterEvaluate" }); // prettier-ignore
+    // jedes Stück läuft unter seiner Quell-Zeile (Stapel „entwurf:<Zeile>“), damit ein Mesh seinen Ruf in der Seite kennt
+    const anZeile = (d) => ({ filename: "entwurf", lineOffset: zeile(d.entpackt || d.init < 0 ? d.von : d.init) - 1 });
+    vm.runInContext(KOPF + "\n" + WELT, lctx, { timeout: 500 });
+    for (const x of geladen) vm.runInContext(x.s, lctx, { timeout: 500, ...anZeile(x.d) });
+    const hGeladen = [];
+    for (const x of huelleStuecke)
+        try {
+            vm.runInContext(x.s, lctx, { timeout: 300, ...anZeile(x.d) });
+            hGeladen.push(x);
+        } catch (e) {
+            fehler.set(x.d.name, "Hülle lädt nicht: " + String((e && e.message) || e).slice(0, 70));
+        }
+    const SAEEN = 'saeen(typeof P === "object" && P ? P : {});';
+    vm.runInContext(SAEEN, lctx, { timeout: 300 });
+    // DER ANLAUF: die Anweisungen der obersten Ebene in Quell-Folge (rebuild(), scene.add(…)) — danach steht der Zustand wie auf der Seite
+    const anlauf = [];
+    for (const a of anweisungen) {
+        const s = src.slice(a.von, a.bis).trim().replace(/Math\.random\(\)/g, "zufall()");
+        try {
+            vm.runInContext("(function () {" + s + "\n})()", lctx, { timeout: 300, filename: "entwurf", lineOffset: zeile(a.von) - 1 });
+            anlauf.push({ zeile: zeile(a.von), s, lauf: true });
+        } catch (e) {
+            const z = zeile(a.von);
+            anlauf.push({ zeile: z, s, lauf: false, grund: String((e && e.message) || e).slice(0, 70) });
+        }
+    }
+    const imLauf = new Set([...imBlatt, ...hGeladen.map((x) => x.d.name)]);
+    // ohne Rufstelle (eine Schnittstelle wie lehren(p), maschineHaelt(D,P)): je Parameter der Zustand gleichen Namens (p → P), sonst eine Attrappe
+    const mitStellvertreter = new Set();
+    const stellvertreter = (name) => {
+        const q = String(lctx[name]);
+        const kopf = q.match(/^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/) || q.match(/^[^(]*\(([^)]*)\)/); // auch `pp => …` ohne Klammer
+        const formal = kopf ? kopf[1].split(",").map((x) => (x.trim().match(/^[A-Za-z_$][\w$]*/) || [""])[0]) : [];
+        return formal.filter(Boolean).map((n) => (imLauf.has(n) && n !== name ? n : imLauf.has(n.toUpperCase()) ? n.toUpperCase() : "__attrappe(" + JSON.stringify(n) + ")")); // prettier-ignore
+    };
+    const ruf = (name) => {
+        const r = rufStelle({ t, src, huelle, by, ctx: lctx }, name);
+        const ende = "; if (typeof Promise === 'function' && __r instanceof Promise) __r.catch(function () {}); return __r; })()";
+        const stv = "var __r = " + name + "(" + stellvertreter(name).join(", ") + ")";
+        const versuche = r.args ? [r.vorspann + "\nvar __r = " + name + "(" + r.args.join(", ") + ")", "var __r = " + name + "()", stv] : ["var __r = " + name + "()", stv]; // prettier-ignore
+        let erst = null;
+        for (const v of versuche)
+            try {
+                vm.runInContext("(function () {" + v + ende, lctx, { timeout: 250 });
+                if (v === stv) mitStellvertreter.add(name);
+                return null;
+            } catch (e) {
+                erst = erst || (r.args ? "wirft an Z." + r.zeile : "wirft ohne Rufstelle") + ": " + String((e && e.message) || e).slice(0, 70);
+            }
+        return erst;
+    };
+    const gerufen = new Map();
+    const rufe = (n) => (gerufen.has(n) ? gerufen.get(n) : (gerufen.set(n, imLauf.has(n) && typeof lctx[n] === "function" ? ruf(n) : fehler.get(n) || grund.get(n) || "nicht im Blatt"), gerufen.get(n))); // prettier-ignore
+    // die flache Liste (funktionen()) → je Funktion gerufen ohne Wurf, oder ihr Grund; die Notiz nennt, was sie in der Welt berührt
     const flach = funktionen(code).filter((f) => f.rein);
     const liste = flach.map((f) => {
         const d = by.get(f.name);
-        if (d && d.zeile === f.zeile) return { name: f.name, zeile: f.zeile, lauf: imBlatt.has(f.name), grund: imBlatt.has(f.name) ? "" : grund.get(f.name) || fehler.get(f.name) || "nicht oben" }; // prettier-ignore
+        if (d && d.zeile === f.zeile) {
+            const g = rufe(f.name);
+            return { name: f.name, zeile: f.zeile, lauf: !g, grund: g || "", huelle: !imBlatt.has(f.name), notiz: grund.get(f.name) || "" };
+        }
         const vor = src.split("\n").slice(0, f.zeile - 1).join("\n").length + 1;
         const h = huelle(vor);
-        return { name: f.name, zeile: f.zeile, lauf: !!h && imBlatt.has(h.name), grund: h ? (imBlatt.has(h.name) ? "" : "in " + h.name + ": " + (grund.get(h.name) || fehler.get(h.name))) : "nicht oben", in: h ? h.name : null }; // prettier-ignore
+        const g = h ? rufe(h.name) : "nicht oben";
+        return { name: f.name, zeile: f.zeile, lauf: !g, grund: g ? (h ? "in " + h.name + ": " + g : g) : "", huelle: !h || !imBlatt.has(h.name), notiz: h ? "in " + h.name + ": " + (grund.get(h.name) || "") : "", in: h ? h.name : null }; // prettier-ignore
     });
+    // die Teile, die der Lauf wirklich gebaut hat: jeder Baum der Hülle (ein Object3D ohne Eltern) durch den Teile-Schreiber
+    const stoffTafel = lctx.M && typeof lctx.M === "object" ? lctx.M : null;
+    let teileLauf = 0;
+    try {
+        for (const x of hGeladen) if (lctx[x.d.name] && lctx[x.d.name].isObject3D === true && !lctx[x.d.name].parent) teileLauf += lctx.teileVon(lctx[x.d.name], stoffTafel).length; // prettier-ignore
+    } catch {}
     // PARAMETER: die Einträge der Tafel P (oder PARAMETER) mit Wert und Zeile
     const pd = by.get("P") || by.get("PARAMETER");
     const parameter = [];
@@ -1298,17 +1626,36 @@ function hebeQuelle(src, gegenstand, o = {}) {
     }
     // TEILE: die Form-Helfer (eine THREE-Geometrie im Rumpf, oder eine kurze Hülle um einen Helfer) und jeder ihrer Rufe
     const helfer = new Map();
+    // ein Helfer gibt das Teil zurück (`return …` oder ein Pfeil ohne Rumpf) — ein Bauer, der nur an gRoot hängt (buildGrund), ist keiner
+    const eigenesReturn = (s) => ((dd) => [...s.matchAll(/\breturn\s*[^\s;}]/g)].some((m) => dd[m.index] === 1))(tiefen(s)); // nie das einer inneren Funktion
+    const gibtZurueck = (d) => eigenesReturn(t.slice(d.init >= 0 ? d.init : d.von, d.bis)) ||/^\s*(?:async\s+)?(?:\([^()]*\)|[\w$]+)\s*=>\s*[^\s{]/.test(t.slice(d.init >= 0 ? d.init : d.von, d.bis)); // prettier-ignore
     for (const d of decls)
-        if (d.fn || d.art === "function") {
+        if ((d.fn || d.art === "function") && gibtZurueck(d)) {
             const g = t.slice(d.von, d.bis).match(/new\s+THREE\.(\w+?)(?:Buffer)?Geometry\s*\(/);
             if (g) helfer.set(d.name, { form: FORM[g[1]] || g[1].toLowerCase(), params: parameterVon(t, d) });
         }
     for (let r = 0; r < 2; r++)
         for (const d of decls)
-            if ((d.fn || d.art === "function") && !helfer.has(d.name) && d.bis - d.von < 400) {
+            if ((d.fn || d.art === "function") && !helfer.has(d.name) && d.bis - d.von < 400 && gibtZurueck(d)) {
                 const h = d.frei.find((n) => helfer.has(n));
                 if (h) helfer.set(d.name, { form: helfer.get(h).form, params: parameterVon(t, d) });
             }
+    // die offene Stoff-Rolle (wandMat(), ein Parameter `mat`) löst der Lauf: das Mesh, dessen Ruf-Stapel die Zeile trägt, nennt seinen Stoff
+    const matName = new Map();
+    if (stoffTafel) for (const [k, v] of Object.entries(stoffTafel)) if (v && typeof v === "object" && !matName.has(v)) matName.set(v, k);
+    const gebaut = (lctx.__welt && lctx.__welt.gebaut) || [];
+    const stoffAusLauf = (z) => {
+        const g = gebaut.find((x) => x.z.includes(z) && x.o.material && !Array.isArray(x.o.material));
+        if (!g) return null;
+        const n = matName.get(g.o.material);
+        if (n) return { stoff: n, tafel: (stoffe.find((x) => x.name === n) || stoffName(n, 0xffffff, false, tafel)).tafel };
+        const c = g.o.material.color;
+        if (!c || typeof c.getHexString !== "function") return null;
+        let hex = parseInt(c.getHexString(), 16);
+        if (raum.linear && !raum.shader) hex = srgbHexAusLinear(hex);
+        const s = "0x" + hex.toString(16).padStart(6, "0");
+        return { stoff: s, tafel: stoffName(s, hex, UNBELICHTET.test(String(g.o.material.type || "")), tafel).tafel };
+    };
     const teile = [];
     if (helfer.size) {
         const re = new RegExp("(?<![\\w$.])(" + [...helfer.keys()].map((n) => n.replace(/\$/g, "\\$")).join("|") + ")\\s*\\(", "g");
@@ -1328,19 +1675,31 @@ function hebeQuelle(src, gegenstand, o = {}) {
                 if (rolle === "stoff") {
                     let s = arg.text;
                     if (/^[A-Za-z_$][\w$]*$/.test(s) && h) {
-                        const lok = src.slice(h.von, m.index).match(new RegExp("\\b(?:const|let|var)\\s+" + s + "\\s*=\\s*([^;\\n]+)"));
-                        if (lok) s = lok[1].trim();
+                        // die lokale Bindung, auch hinter einem Komma (`const H=GEST.hebe,hm=new THREE.MeshStandardMaterial(…)`)
+                        const lok = src.slice(h.von, m.index).match(new RegExp("(?:\\b(?:const|let|var)\\s+|,\\s*)" + s + "\\s*=\\s*([^;\\n]+)"));
+                        if (lok) s = /^new\s+THREE\.\w*Material\b/.test(lok[1].trim()) ? arg.text : lok[1].trim();
                     }
-                    const k = s.match(/^[\w$]+\(\s*['"]([\w$]+)['"]/) || s.match(/\b[\w$]+\.([\w$]+)\b/) || s.match(/\[['"]([\w$]+)['"]\]/);
+                    const k = /^[A-Za-z_$][\w$]*$/.test(s) && stoffe.some((x) => x.name === s) ? [s, s] : s.match(/^[\w$]+\(\s*['"]([\w$]+)['"]/) || s.match(/\b[\w$]+\.([\w$]+)\b/) || s.match(/\[['"]([\w$]+)['"]\]/);
                     teil.stoff = k ? k[1] : "offen: " + v;
                 } else if (rolle === "in") teil.in = v;
                 else teil[rolle][pn] = v;
             });
             const st = teil.stoff && stoffe.find((x) => x.name === teil.stoff);
             teil.tafel = st ? st.tafel : teil.stoff && !/^offen/.test(teil.stoff) ? stoffName(teil.stoff, 0xffffff, false, tafel).tafel : null;
+            if (!teil.tafel) {
+                const l = stoffAusLauf(teil.zeile);
+                teil.stoffText = teil.stoff;
+                if (l) Object.assign(teil, l, { stoffQuelle: "Lauf" });
+            }
             teile.push(teil);
         }
     }
+    // ein Zweig, den der Lauf nicht nahm (`if(lam)…wandM`): dieselbe lokale Bindung in derselben Hülle trägt denselben Stoff
+    for (const x of teile)
+        if (!x.tafel && x.stoffText) {
+            const y = teile.find((u) => u.stoffQuelle === "Lauf" && u.in === x.in && u.stoffText === x.stoffText);
+            if (y) Object.assign(x, { stoff: y.stoff, tafel: y.tafel, stoffQuelle: "Lauf" });
+        }
     // ZWILLING: je Funktion im Blatt ihr Gesetz im Kern
     const zw = o.zwilling || zwillingeVon(gegenstand);
     const zwilling = {};
@@ -1354,20 +1713,27 @@ function hebeQuelle(src, gegenstand, o = {}) {
             }
         }
     const namen = geladen.map((x) => x.d.name);
+    const hNamen = [...new Set(hGeladen.flatMap((x) => (x.d.entpackt ? decls.filter((d) => d.von === x.d.von).map((d) => d.name) : [x.d.name])))];
     const blatt = [
         "// HEBEN " + gegenstand + " — Vorlage aus artifacts/entwurf/" + gegenstand + "/index.html (werkbank entwurf saug " + gegenstand + " --heben, SCHLANGE A74).",
         "// Nie ein Kern, nie gelandet, von keiner Seite geladen: die reinen Funktionen in Abhängigkeits-Folge (node), der Zufall an p.saat,",
         "// PARAMETER mit Zeile, TEILE der Form-Rufe, STOFFE mit Namen der STOFF-Tafel (Vorschlag nach CIEDE2000, Sharma 2005), ZWILLING im Kern.",
         KOPF,
+        "// WELT: THREE als Teile-Schreiber (Daten statt Pixel), jeder fremde Griff der Seite als Attrappe (Fowler 2004, Mocks Aren't Stubs)",
+        WELT,
         ...geladen.map((x) => "// Z." + x.d.zeile + "\n" + x.s),
-        'saeen(typeof P === "object" && P ? P : {});',
+        "// ── HÜLLE: Zustand mit Anfangswert und die Funktionen, die ihn schreiben, in Abhängigkeits-Folge (teileVon(<Wurzel>) liest die Teile)",
+        ...hGeladen.map((x) => "// Z." + x.d.zeile + "\n" + x.s),
+        SAEEN,
+        "// ── ANLAUF: die Anweisungen der obersten Ebene der Seite in Quell-Folge (nur die, die im Lauf nicht warfen)",
+        ...anlauf.filter((a) => a.lauf).map((a) => "// Z." + a.zeile + "\n(function () {" + a.s + "\n})();"),
         "var PARAMETER = " + JSON.stringify(parameter) + ";",
         "var TEILE = " + JSON.stringify(teile) + ";",
         "var STOFFE = " + JSON.stringify(stoffe) + ";",
         "var ZWILLING = " + JSON.stringify(zwilling) + ";",
-        'if (typeof module === "object" && module) module.exports = { p: p, saeen: saeen, zufall: function () { return zufall(); }, PARAMETER: PARAMETER, TEILE: TEILE, STOFFE: STOFFE, ZWILLING: ZWILLING' + namen.map((n) => ", " + n + ": " + n).join("") + " };", // prettier-ignore
+        'if (typeof module === "object" && module) module.exports = { p: p, saeen: saeen, zufall: function () { return zufall(); }, PARAMETER: PARAMETER, TEILE: TEILE, STOFFE: STOFFE, ZWILLING: ZWILLING, THREE: THREE, teileVon: teileVon' + [...new Set([...namen, ...hNamen])].filter((n) => !/^(p|saeen|zufall|THREE|teileVon)$/.test(n)).map((n) => ", " + n + ": " + n).join("") + " };", // prettier-ignore
     ].join("\n");
-    return { gegenstand, src, t, ctx, decls, by, huelle, grund, liste, namen, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler, farbraum: raum }; // prettier-ignore
+    return { gegenstand, src, t, ctx, decls, by, huelle, grund, liste, namen, hNamen, hGeladen, fremd, teileLauf, anlauf, mitStellvertreter, parameter, stoffe, teile, zwilling, zwF, zufallStellen, blatt, fehler, farbraum: raum }; // prettier-ignore
 }
 
 // DER GRIFF: entwurf saug <g> --heben [--nach <datei>] → das Blatt, standardmäßig artifacts/werkbank/heben-<g>.cjs
@@ -1386,12 +1752,17 @@ function hebenBericht(H) {
     const o = [];
     const lauf = H.liste.filter((f) => f.lauf);
     o.push("HEBEN " + H.gegenstand + " → " + path.relative(WURZEL, H.nach || "") + " (Vorlage, nie Kern) · " + H.namen.length + " Deklarationen in Abhängigkeits-Folge · Zufall an p.saat: " + H.zufallStellen + " Stellen"); // prettier-ignore
-    o.push("  reine Funktionen (flach) " + H.liste.length + " · im Blatt lauffähig in node " + lauf.length + " · beim Namen mit Grund " + (H.liste.length - lauf.length));
+    o.push("  reine Funktionen (flach) " + H.liste.length + " · im Blatt lauffähig in node (gerufen ohne Wurf) " + lauf.length + " · davon in der Hülle " + lauf.filter((f) => f.huelle).length + " · beim Namen mit Grund " + (H.liste.length - lauf.length)); // prettier-ignore
+    const an = H.anlauf || [];
+    o.push("  ANLAUF " + an.filter((a) => a.lauf).length + " von " + an.length + " Anweisungen der obersten Ebene ohne Wurf · ohne Rufstelle gerufen mit Stellvertretern (Zustand gleichen Namens, sonst Attrappe) " + (H.mitStellvertreter ? H.mitStellvertreter.size : 0)); // prettier-ignore
+    for (const a of an.filter((x) => !x.lauf)) o.push("    ANLAUF Z." + String(a.zeile).padEnd(5) + " " + a.s.slice(0, 40).replace(/\s+/g, " ") + " → " + a.grund);
+    o.push("  HÜLLE " + (H.hGeladen || []).length + " Stücke Zustand · TEILE gerufen (teileVon über die Wurzeln der Hülle) " + (H.teileLauf || 0) + " · Attrappe " + (H.fremd || []).length + (H.fremd && H.fremd.length ? " (" + H.fremd.slice(0, 10).join(", ") + (H.fremd.length > 10 ? ", …" : "") + ")" : "")); // prettier-ignore
     for (const f of H.liste.filter((x) => !x.lauf)) o.push("    " + f.name.padEnd(18) + " Z." + String(f.zeile).padEnd(5) + " " + f.grund);
     o.push("  PARAMETER " + H.parameter.length + (H.parameter.length ? " (" + H.parameter.slice(0, 6).map((x) => x.name + "=" + JSON.stringify(x.wert) + " Z." + x.zeile).join(", ") + (H.parameter.length > 6 ? ", …" : "") + ")" : "")); // prettier-ignore
     const formen = {};
     for (const x of H.teile) formen[x.form] = (formen[x.form] || 0) + 1;
-    o.push("  TEILE " + H.teile.length + " (" + Object.entries(formen).map(([k, v]) => k + " " + v).join(", ") + ") · mit Stoff-Namen der Tafel " + H.teile.filter((x) => x.tafel).length + " von " + H.teile.length); // prettier-ignore
+    o.push("  TEILE " + H.teile.length + " (" + Object.entries(formen).map(([k, v]) => k + " " + v).join(", ") + ") · mit Stoff-Namen der Tafel " + H.teile.filter((x) => x.tafel).length + " von " + H.teile.length + " (die offene Stoff-Rolle gelöst im Lauf " + H.teile.filter((x) => x.stoffQuelle === "Lauf").length + ")"); // prettier-ignore
+    for (const x of H.teile.filter((y) => !y.tafel)) o.push("    TEIL ohne Tafel Z." + String(x.zeile).padEnd(5) + " " + x.form + " " + (x.helfer || "") + " in " + x.in + " · " + (x.stoff || "kein Stoff-Argument")); // prettier-ignore
     const direkt = H.stoffe.filter((s) => s.art === "Tafel");
     const vor = H.stoffe.filter((s) => s.art === "Vorschlag");
     o.push("  STOFFE " + H.stoffe.length + " · mit Namen der STOFF-Tafel " + (direkt.length + vor.length) + " von " + H.stoffe.length + " (gleich benannt " + direkt.length + ", VORSCHLAG nach ΔE00 " + vor.length + ")"); // prettier-ignore
@@ -3721,7 +4092,7 @@ function selbsttest() {
     const A = abgleichBlock(roh, 20, (name) => (name === "hoehe" ? { f: (p) => p.r * 2, wo: "probe" } : name === "derive" ? { f: (p) => ({ d: p.r * 3 }), wo: "probe" } : null));
     const h = A.gesetze.find((g) => g.name === "hoehe");
     const d = A.gesetze.find((g) => g.name === "derive");
-    pruef("Abgleich ohne Hand: hoehe gleich, derive weicht ab, 0 Hand-Einträge", h.gleich && !d.gleich && A.hand === 0, A.gleich + " von " + A.von);
+    pruef("Abgleich ohne Hand: hoehe gleich, derive weicht ab, 0 Hand-Einträge", h.gleich === h.punkte && h.punkte === 20 && d.gleich < d.punkte && A.hand === 0, A.gleich + " von " + A.von);
     const t0 = Date.now();
     const E = require("./entwurf-abgleich.cjs").abgleich("probe-ohne-hand", roh, null, 5);
     pruef("entwurf-abgleich nimmt den Block ohne GEGENSTAND-Eintrag (4 Funktionen, 0 Hand)", E.hand === 0 && E.von === 4, E.von + " Gesetze, hand " + E.hand + " in " + (Date.now() - t0) + " ms");
@@ -3887,6 +4258,48 @@ function selbsttest() {
     };
     const gl = [glz((D, p) => D.s + p.a), glz((D, p) => D.s + p.a + 1)];
     pruef("allgemeiner Abgleich: law(DER,P) mit DER aus der Zuweisung im Rufer — Zwilling gleich 5/5, verschoben 0/5", gl[0] === "5/5" && gl[1] === "0/5", gl.join(" ")); // prettier-ignore
+    // A74 die Hülle: der Anlauf der Seite füllt den Zustand, Stellvertreter rufen eine Schnittstelle ohne Rufstelle, der Lauf löst die
+    // offene Stoff-Rolle, ein Bauer ohne return ist kein Helfer, das Blatt baut in node die Teile (Fake statt Attrappe, Fowler 2004)
+    const hh = [
+        "const P={a:2};",
+        "const M={steel:new THREE.MeshStandardMaterial({color:0x8a8f96})};",
+        "const scene=new THREE.Scene();",
+        "let gK=null;",
+        "function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);}",
+        "function wandMat(){return M.steel;}",
+        "function baue(){gK=new THREE.Group();const o=box(1,1,1,wandMat());o.position.set(0,2,0);gK.add(o);gK.add(new THREE.Mesh(new THREE.SphereGeometry(0.1),M.steel));scene.add(gK);/*" + "ein Bauer der Seite ".repeat(20) + "*/}", // prettier-ignore
+        "function fmt(pp){return pp.step>=1?'a':'b';}",
+        "function wirf(){throw new Error('probe wirft');}",
+        "function warte(){return new Promise(function(r){setTimeout(r,1e9);});}",
+        "if(P.a>1){baue();}",
+        "else{gK=null;}",
+        "requestAnimationFrame(function t(){requestAnimationFrame(t);});",
+        "unbekannt.machWas();",
+    ].join("\n"); // prettier-ignore
+    const t74 = Date.now();
+    const H2 = hebeQuelle(hh, "probe", { tafel: [{ name: "steel", lab, unbelichtet: false }], zwilling: () => null });
+    const ms74 = Date.now() - t74;
+    const an = H2.anlauf || [];
+    pruef("Anlauf: drei Anweisungen der obersten Ebene (if … else ist EINE), alle ohne Wurf — unbekannt wird Attrappe, rAF endet", an.length === 3 && /else/.test(an[0].s) && an.every((a) => a.lauf) && ms74 < 5000, JSON.stringify(an.map((a) => [a.zeile, a.lauf, a.grund])) + " " + ms74 + " ms"); // prettier-ignore
+    const li = (n) => H2.liste.find((f) => f.name === n) || {};
+    pruef("Stellvertreter: fmt(pp) ohne Rufstelle läuft mit einer Attrappe für pp, wirf wird beim Namen mit Grund genannt, warte bleibt endlich", li("fmt").lauf && H2.mitStellvertreter.has("fmt") && !li("wirf").lauf && /probe wirft/.test(li("wirf").grund) && li("warte").lauf, JSON.stringify(H2.liste.map((f) => [f.name, f.lauf, f.grund]))); // prettier-ignore
+    const tb = H2.teile.find((x) => x.helfer === "box");
+    pruef("Stoff aus dem Lauf: box(1,1,1,wandMat()) trägt steel, die Rolle gelöst an der Zeile des Rufs", tb && tb.stoff === "steel" && tb.stoffQuelle === "Lauf", JSON.stringify(H2.teile)); // prettier-ignore
+    pruef("Helfer: baue baut ohne return und ist kein Helfer, box ist einer", !H2.teile.some((x) => x.helfer === "baue") && !!tb, JSON.stringify(H2.teile.map((x) => x.helfer))); // prettier-ignore
+    const ex2 = { exports: {} };
+    let tv = [];
+    try {
+        vm.runInNewContext(H2.blatt, { module: ex2, Math, Object, console: { log() {} } });
+        tv = ex2.exports.teileVon(ex2.exports.scene, ex2.exports.M); // die Stoff-Tafel der Seite nennt den Namen
+    } catch (e) {
+        tv = [String(e.message)];
+    }
+    const tq = tv.find((x) => x && x.form === "Box") || {};
+    pruef("Blatt in node: der Anlauf baut die Szene, teileVon nennt Box Maß 1·1·1 auf Lage 0·2·0 aus steel und die Kugel", tv.length === 2 && JSON.stringify(tq.mass) === "[1,1,1]" && JSON.stringify(tq.lage) === "[0,2,0]" && tq.stoff === "steel" && tv.some((x) => x.form === "Sphere"), JSON.stringify(tv)); // prettier-ignore
+    const v3 = blattWelt().THREE;
+    const vek = new v3.Vector3(1, 2, 3).clone().sub(new v3.Vector3(1, 1, 1));
+    const ecken = new v3.BoxGeometry(1, 1, 1).getAttribute("position");
+    pruef("Teile-Schreiber: Vector3.clone ist ein Vektor (sub rechnet 0·1·2), die Ecken-Tafel ist leer und lesbar", vek.x === 0 && vek.y === 1 && vek.z === 2 && ecken && ecken.count === 0 && ecken.getX(0) === 0, JSON.stringify(vek) + " " + JSON.stringify(ecken && ecken.count)); // prettier-ignore
     const bzt = saugBlock({ text: "var PARAMETER={a:{v:1}};function derive(p){return {};}function lehren(p){return [];}function build(p,n){if(n>0.5)for(;;){}return {indices:[0,1,2]};}", zeile: 1 }); // prettier-ignore
     pruef("BAU unter der Zeitgrenze: Nähe 1 reißt laut, 0,05 und 0,3 gebaut, die Antwort hängt nicht", bzt.bau && /Zeitgrenze/.test(bzt.bau[0].fehler || "") && !bzt.bau[1].fehler && !bzt.bau[2].fehler && bzt.fehler.some((f) => /^BAU Naehe 1/.test(f)), JSON.stringify(bzt.bau)); // prettier-ignore
     // A95: der Mutant „Schleife ohne Fortschritt" in lehren (Z. 13 des Werks) — die Wache reißt binnen der Frist und nennt Zeile und Kette
