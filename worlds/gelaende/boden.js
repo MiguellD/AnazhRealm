@@ -459,7 +459,7 @@
     // (`PLATZ`, Sicht nah), mit `phase("winter")` der Werktisch des Grunds ohne Schnee über 0 °C (Edwards 2015)
     const LAVA_HEIM = Object.freeze({ x: 8, z: 8, luftC: 20 });
     let LAVA_ORT = LAVA_HEIM;
-    const LAVA_ZEH_HALB = 0.505; // halbe Zehenlänge (m), Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen
+    const LAVA_ZEH_HALB = 0.6; // halbe Zehenlänge (m), Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen, der Zeh im Foto 1,2 m
     const lava = (wirt, s, ort) => {
         if (ort) LAVA_ORT = Object.freeze({ ...LAVA_HEIM, ...ort });
         const wk = wirt._wegeKarteEnsure();
@@ -488,9 +488,30 @@
             STUDIO.szene.remove(o);
             o.geometry.dispose();
         }
-        const fleck = feld(wirt, [LAVA_ORT.x, LAVA_ORT.z], LAVA_ZEH_HALB, 30);
+        const ZEH = [LAVA_ORT.x, LAVA_ORT.z];
+        const fleck = feld(wirt, ZEH, LAVA_ZEH_HALB, 72);
         fleck.name = "boden-lava";
         fleck.position.y = 0.004;
+        // (C8) der Körper des Zehs: Höhe und Normale je Ecke aus dem Lobus der Fließgrenze im Kern (Hulme 1974), 0,505 m lang in der
+        // Fließrichtung (z) × 0,37 m. Die Ecken liegen auf Ringen um den Zeh (Shirley & Chiu 1997, die konzentrische Abbildung des
+        // Quadrats auf die Scheibe): Ring 32 von 36 ist der Rand des Lobus — der Saum folgt der Ellipse statt der Treppe des Gitters.
+        // Der Nerv lavaLobusHaelt hält jede gesetzte Höhe, ein Bruch meldet sich mit Ort und Wert.
+        const K = globalThis.__gelaendeCore, P = fleck.geometry.attributes.position, N = fleck.geometry.attributes.normal;
+        const NZ = fleck.geometry.attributes.aNormalZiel, LB = 0.37, RING = 36 / 32;
+        for (let i = 0; i < P.count; i++) {
+            const [a, b] = [(P.getX(i) - ZEH[0]) / LAVA_ZEH_HALB, (P.getZ(i) - ZEH[1]) / LAVA_ZEH_HALB];
+            const [r, f] = Math.abs(a) > Math.abs(b) ? [a, (Math.PI / 4) * (b / a)] : [b, b ? Math.PI / 2 - (Math.PI / 4) * (a / b) : 0]; // prettier-ignore
+            const [u, v] = [r * Math.cos(f) * RING * LB, r * Math.sin(f) * RING * LAVA_ZEH_HALB];
+            const l = K.lavaLobus(v, u, LAVA_ZEH_HALB, LB);
+            const riss = K.lavaLobusHaelt(l.h, LB);
+            if (riss && typeof wirt._bruchMelden === "function") wirt._bruchMelden("gelaende/boden lava " + i, riss);
+            P.setXYZ(i, ZEH[0] + u, P.getY(i) + l.h, ZEH[1] + v);
+            N.setXYZ(i, l.nz, l.ny, l.nx);
+            if (NZ) NZ.setXYZ(i, l.nz, l.ny, l.nx);
+        }
+        P.needsUpdate = N.needsUpdate = true;
+        if (NZ) NZ.needsUpdate = true;
+        fleck.geometry.computeBoundingSphere();
         // `aStoff` 1: der ganze Fleck ist Stoff der Lava — das Blindpaar (`--stoff`) misst ihn gegen das Rechteck im Foto
         const nF = fleck.geometry.attributes.position.count;
         fleck.geometry.setAttribute("aStoff", new window.THREE.BufferAttribute(new Float32Array(nF).fill(1), 1));
