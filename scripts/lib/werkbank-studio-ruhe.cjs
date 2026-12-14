@@ -716,10 +716,14 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
         if (!ok) throw new Error("der Rahmen zeichnet nicht — kein Bild-Takt (requestAnimationFrame) binnen " + takt / 1000 + " s: die Seite der Welt steht verdeckt oder ihr Haupt-Faden hängt"); // prettier-ignore
         let L = null;
         if (B && P && P.kamera) {
+            // DER VORBAU IST KEIN BILD-TAKT (platz2 A138): eine kalt geladene Seite baut ihr Werk in Raten (aufzug: 3 Vorbauten,
+            // der dritte 3470 ms im Faden für 212 Objekte) — der Takt von 2 s fiel in den Bau und warf „kein Bild“. Der Abzug wartet
+            // wie jeder Leser ohne Loop auf `B.werkSteht` (höchstens 20 s), erst dann zählt der Takt
+            if (typeof B.werkSteht === "function") await Promise.race([B.werkSteht(P.kamera), new Promise((r) => setTimeout(r, 20000))]); // prettier-ignore
             const bis = performance.now() + takt;
             let gab = false;
             while (!(gab = B.bild(P.kamera)) && performance.now() < bis) await new Promise((r) => setTimeout(r, 50));
-            if (!gab) throw new Error("die Bühne gab binnen " + takt / 1000 + " s kein Bild frei (B.darf: Vorbau, Licht oder Leine)");
+            if (!gab) throw new Error("die Bühne gab binnen " + takt / 1000 + " s kein Bild frei — es hält " + (B.haelt || (B.luecke && B.luecke.n ? "Bürger warten: " + B.luecke.n + " (" + (B.luecke.zeuge || "") + ")" : "kein Tor")) + " · Vorbauten " + JSON.stringify(((B.kalt && B.kalt.vorbauReihe) || []).slice(-3))); // prettier-ignore
             L = B.renderer.domElement;
         } else L = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0] || null;
         const q = document.createElement("canvas");
@@ -1044,8 +1048,9 @@ function studioPoseZeile(p) {
 }
 // DER HALTER TRÄGT SEINEN CODE (fluss 5.12.: das Etikett „+ cripts/werkbank.cjs“ der Garage neben dem 911 schrieb ein Halter, dessen
 // Code ein ungebuchter Stand des Griffs war — ein Halter lebt 30 min, der Rufer ändert sich mit jedem Edit): der Stand von werkbank.cjs
-// und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
-const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
+// und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen. Dazu der Generator
+// (entwurf-saug.cjs, im Halter `ES`: Wahl, Maß und Gestalt des Entwurfs) — platz2 A138: sein Edit erreichte die Hand nie, sie stellte weiter die Hand-Gestalt
+const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs"), path.join(SKRIPTE, "lib", "entwurf-saug.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
 Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, sonneDerSeite, sichtDerBuehne, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore

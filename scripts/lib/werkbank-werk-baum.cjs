@@ -408,8 +408,10 @@ function bodenAb(stufen) {
 }
 const ENTWURF_HAKEN_DA = `if(!window.THREE||!THREE.WebGLRenderer||!window.__azHaken)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden/die Maske greifen nur dort");`; // prettier-ignore
 // DAS WERK DER SEITE (`__azWerkAus`, `__azBoden`): Rahmen UND Maske lesen es — die Maske jeder Art trägt es, auch WebGPU ohne Rahmen
-// (platz5 A102: ohne es warf der Haken der Maske an der WebGPU-Seite „__azBoden is not defined“, Kopf des Streifens 0,0 statt 65,90)
-const ENTWURF_WERK = `const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),bodenAb=${bodenAb.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;if(!p)return true}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B};`; // prettier-ignore
+// (platz5 A102: ohne es warf der Haken der Maske an der WebGPU-Seite „__azBoden is not defined“, Kopf des Streifens 0,0 statt 65,90).
+// Was die Seite als Werk ERKLÄRT (`userData.werk`), ist Werk: Größe, Dünne und Innenseite urteilen nur ohne Erklärung (platz2 A138: die
+// Schachtwand des Aufzugs, 0,14 × 21 m, fiel als „Platte“ aus seinem erklärten Werk)
+const ENTWURF_WERK = `const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),bodenAb=${bodenAb.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;return!p}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B};`; // prettier-ignore
 const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}const v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()},N=${rahmenNah.toString()};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const B=__azBoden(sc,werk),kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh&&!B.has(o)&&!__azWerkAus(o,werk))kb.union(bx.setFromObject(o))});if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=N(R(e,c.fov,c.aspect,0.9,c.near),e);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
 // `kamera` „x,y,z>tx,ty,tz[,fov]“ und `ohneBoden`: jedes Bild der Seite geht durch THREE.WebGLRenderer.render — dort stellt der Griff
 // die Kamera (Lage, Ziel, Öffnung) und blendet jedes GridHelper-Raster aus; ohne globales THREE meldet die Seite den Fehler, kein stilles Bild
@@ -777,13 +779,16 @@ async function entwurfBild(g, wahl = {}) {
     const art = entwurfArt(html0);
     // DIE BÜHNE IST EIN GEDÄCHTNIS DES FOTOS (Satz 8 der DENKWEISE, platz5 A111): ihr Schlüssel ist der sha1 des Fotos, das sie trägt —
     // steht das Foto Byte für Byte und trägt die Bühne dort denselben sha1 (mit ihrer Maske und ihrem Welt-Bild), schreibt der Griff
-    // nichts neu; eine neue Sicht, Kamera oder ein neues Fenster zeichnet das Foto neu und damit die Bühne
+    // nichts neu; eine neue Sicht, Kamera oder ein neues Fenster zeichnet das Foto neu und damit die Bühne. Der Schlüssel trägt JEDE
+    // Eingabe der Maske (Satz 8): die Seite (ihre Werk-Erklärung `userData.werk`) und die Regel des Werks — platz2 A138: der Aufzug
+    // erklärte gRoot zum Werk, das Foto blieb Byte für Byte, die Maske blieb das Gerippe ohne Platten (Umriss 38 %)
+    const werkSchluessel = require("crypto").createHash("sha1").update(html0).update(ENTWURF_WERK).update(ENTWURF_MASKE).digest("hex").slice(0, 12); // prettier-ignore
     const bueAlt = (() => {
         const d = path.dirname(datei), b = path.join(d, "buehne.json"); // prettier-ignore
         if (fotoNeu || !fs.existsSync(b)) return null;
         let j = null;
         try { j = JSON.parse(fs.readFileSync(b, "utf8")); } catch (e) { return null; } // prettier-ignore
-        if (!j || !j.foto || j.foto.sha1 !== foto.sha1) return null;
+        if (!j || !j.foto || j.foto.sha1 !== foto.sha1 || j.werkSchluessel !== werkSchluessel) return null;
         if (art !== "webgl2" && !fs.existsSync(path.join(d, "maske.png"))) return null;
         if (j.welt && j.welt.datei && !fs.existsSync(path.join(d, j.welt.datei))) return null;
         return j;
@@ -816,6 +821,7 @@ async function entwurfBild(g, wahl = {}) {
     // die bis zum Bild nichts zeichnete, setzte keine Uniform)
     if (!bue.kamera) return `ENTWURF ${g} · BÜHNE FEHLT (webgl2): ${bue.uniforms.length ? `Uniforms ${bue.uniforms.join(" ")} ohne Kamera` : "die Seite setzte bis zum Bild keine Uniform der Kamera"} — LÜCKE ${bue.luecken.join(" · ")}`; // prettier-ignore
     bue.foto = foto;
+    bue.werkSchluessel = werkSchluessel;
     fs.writeFileSync(path.join(path.dirname(datei), "buehne.json"), JSON.stringify(bue, null, 1));
     fs.rmSync(path.join(path.dirname(datei), "maske.png"), { force: true });
     return `ENTWURF ${g} · BÜHNE aus den Uniforms (${bue.uniforms.join(" ")}) · Kamera ${bue.kamera ? `${bue.kamera.ort || "?"} Blick ${bue.kamera.blick || "?"} (${bue.kamera.von || "kein Blick"})` : "keine"} · fov ${bue.fov == null ? "?" : bue.fov + "°"}${bue.sonne ? ` · Sonne az ${bue.sonne.az}° h ${bue.sonne.hoehe}°` : ""} · LÜCKE ${bue.luecken.join(" · ")}\nENTWURF ${g} · IM LICHT DER WELT GERECHNET (webgl2: eigene Shader, kein Licht der Seite zum Abschalten) — der Bogen rechnet L* aus den Gliedern`; // prettier-ignore
@@ -837,6 +843,7 @@ async function entwurfBild(g, wahl = {}) {
         Object.assign(bue, { abstand: m(bue.abstand), ziel: bue.ziel.map(m), groesse: bue.groesse.map(m), mitte: bue.mitte.map(m), kamera: { ort: bue.kamera.ort.map(m), ziel: bue.kamera.ziel.map(m) }, einheit: em }); // prettier-ignore
     }
     bue.foto = foto;
+    bue.werkSchluessel = werkSchluessel;
     const rgb = Buffer.alloc(px.W * px.H * 3);
     let weiss = 0, x0 = px.W, y0 = px.H, x1 = -1, y1 = -1; // prettier-ignore
     for (let y = Math.ceil(st.zeilen); y < px.H; y++)

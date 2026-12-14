@@ -12309,7 +12309,8 @@
           const copZ=P.kabT/2-Math.min(0.45,Math.max(0.28,P.kabT*0.30));              // Eckabstand-Soll ≥ 0,40 m, wo die Tiefe es hergibt
           // ── SPIEGEL / WENDERAUM (EN 81-70): Rücksicht beim Rückwärts-Ausfahren ──
           const spiegelRueck=(!durch)&&(glas||P.spiegel!=='kein');
-          return {H:H,Ht:Ht,A:A,As:As,Amax:Amax,sollG:sollG,sollK:sollK,mKab:mKab,mGgw:mGgw,pers:pers,kW:kW,tH:tH,tEff:tEff,kbEx:kbEx,xr:xr,gw:gw,xg:xg,zKF:zKF,zK:zK,zG:zG,xGov:xGov,seile:seile,plateN:plateN,ggwH:ggwH,yTreib:yTreib,yUml:yUml,yHitch:yHitch,ratio:ratio,nS:nS,seit:seit,durch:durch,railZ:railZ,xgS:xgS,lueftN:lueftN,spalt:spalt,floors:floors,vent:vent,lum:lum,lux:lux,copN:copN,copRows:copRows,copCols:copCols,copTop:copTop,copZ:copZ,spiegelRueck:spiegelRueck,trag:trag,tPos:tPos,uPos:uPos,komp:komp,bufH:bufH,mSeil:mSeil,ggwT:ggwT,schiene:schiene,
+          // L = die größte Ausdehnung des Werks (Grube bis Schachtkopf, EN 81-20 5.2.5/5.2.6) — die Welt misst an ihr die Nähe (_entwurfSetzen)
+          return {L:Ht+P.grube,H:H,Ht:Ht,A:A,As:As,Amax:Amax,sollG:sollG,sollK:sollK,mKab:mKab,mGgw:mGgw,pers:pers,kW:kW,tH:tH,tEff:tEff,kbEx:kbEx,xr:xr,gw:gw,xg:xg,zKF:zKF,zK:zK,zG:zG,xGov:xGov,seile:seile,plateN:plateN,ggwH:ggwH,yTreib:yTreib,yUml:yUml,yHitch:yHitch,ratio:ratio,nS:nS,seit:seit,durch:durch,railZ:railZ,xgS:xgS,lueftN:lueftN,spalt:spalt,floors:floors,vent:vent,lum:lum,lux:lux,copN:copN,copRows:copRows,copCols:copCols,copTop:copTop,copZ:copZ,spiegelRueck:spiegelRueck,trag:trag,tPos:tPos,uPos:uPos,komp:komp,bufH:bufH,mSeil:mSeil,ggwT:ggwT,schiene:schiene,
           sollK:Math.max(sollK,P.kabH+0.58+rUml+(ratio===2?0.41+rUml:0.27),ggwH+(ratio===2?0.79+rUml:0.74))};}  // GGW+2:1-Rolle brauchen Luft unter den Traegern
 
         const LEHREN=[
