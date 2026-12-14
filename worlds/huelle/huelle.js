@@ -4618,11 +4618,17 @@
                         return k;
                     })().toVar();
                     stoff.colorNode = stoff.colorNode.mul(L.mix(L.float(1), kr.x, krumeAn));
+                    // DIE HÖHLUNG BLEIBT BRAUN (A129): die Kippung der Facette, die ein Bildpunkt zeigt, sättigt weich bei tan 31° (t/√(1 + (t/0,6)²)) —
+                    // die Schattenseite eines Krümels trägt im klaren Himmel noch das Streulicht, Anteil 0,165 der Bestrahlung (Erbs, Klein & Duffie
+                    // 1982), die Bühne reicht dem Grund davon nichts: ohne die Grenze fiel jede abgewandte Facette auf L* 0,1 (Referenz p2 1,6)
+                    const KRUME_KIPP = 0.6;
                     const h = kr.y.mul(krumeAn);
                     const [sx, sy, n] = [L.positionView.dFdx(), L.positionView.dFdy(), L.normalViewGeometry];
                     const [r1, r2] = [sy.cross(n), n.cross(sx)];
                     const det = sx.dot(r1);
-                    stoff.normalNode = det.abs().mul(n).sub(det.sign().mul(r1.mul(h.dFdx()).add(r2.mul(h.dFdy())))).normalize();
+                    const kipp = r1.mul(h.dFdx()).add(r2.mul(h.dFdy()));
+                    const t = kipp.length().div(det.abs().max(1e-12)).div(KRUME_KIPP);
+                    stoff.normalNode = det.abs().mul(n).sub(det.sign().mul(kipp.div(t.mul(t).add(1).sqrt()))).normalize();
                     B.wirt._leuchtStoff(stoff, null);
                 }
                 grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
