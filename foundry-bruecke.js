@@ -552,8 +552,12 @@ const foundryKanal = (() => {
         // entwurf_<g> (kind "entwurf", s = die Werte seiner PARAMETER, fx = Kern-Namensraum + Buch + Bühne) und seine Regler unter
         // paramsByKind[entwurf_<g>] (die Zahl-Zeilen der PARAMETER: bereich → min/max, wert → def, quelle → law). Der Wirt setzt es
         // mit der Bühne des Entwurfs (feld-dsl `_entwurfSetzen`) — dieselbe Seite wie im Studio, kein Hand-Leib je Objekt.
+        // Die Familie der Brücke selbst (phyto, im Manifest ohne `ns`) ist kein Zweit-Kern und trägt doch Entwürfe (jahreslauf in
+        // phyto-jahr.js): ihr Export `__phytoCore` liest hier als letzter mit — ein Zweit-Kern mit demselben Namen gewinnt (first-wins).
         const entwurfRegler = {};
-        for (const zk of __zweitKerne()) {
+        const __PC = (typeof self !== "undefined" ? self : globalThis).__phytoCore;
+        const entwurfKerne = __PC && typeof __PC === "object" ? __zweitKerne().concat([{ id: "phyto", ns: "__phytoCore", kern: __PC }]) : __zweitKerne();
+        for (const zk of entwurfKerne) {
             const E = zk.kern.ENTWURF;
             if (!E || typeof E !== "object") continue;
             for (const g in E) {
