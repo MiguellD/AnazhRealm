@@ -219,6 +219,27 @@
                     "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
                 }
             ]
+        },
+        "aufzug": {
+            "schluessel": "1296f2fc315d7a3c",
+            "saat": 7,
+            "welt": "dfd04fdd0a",
+            "zeit": "2026-12-14T09:33:35.154Z",
+            "s": 148,
+            "stationen": [
+                {
+                    "name": "STUDIO",
+                    "traegt": true,
+                    "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/aufzug/bild.jpg: UMRISS 83 % gedeckt (Band ≥ 50 %) · ΔE00 34,2 · MASSE L/H 0,29 ↔ 0,29 · artifacts/werkbank/integriere-aufzug/studio-werk.jpg (339 kB) · 41.6 s",
+                    "grund": ""
+                },
+                {
+                    "name": "GESETZT",
+                    "traegt": false,
+                    "zahl": "",
+                    "grund": "die Welt setzte nichts: {\"event\":\"ergebnis\",\"op\":\"spawn_studio\",\"gewollt\":1,\"gesetzt\":0,\"gruende\":{},\"art\":\"aufzug\",\"verb\":\"gebaut\",\"folgt\":null} | {\"event\":\"spawned_studio\",\"count\":0,\"pos\":{\"x\":12.2861008533168,\"y\":90.04778289794922,\"z\":8.970829813477803},\"kind\":\"entwurf_aufzug\"} — stamm/feld-dsl.js:2475"
+                }
+            ]
         }
     }
 }
