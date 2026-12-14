@@ -1200,8 +1200,8 @@ class AnazhRealm_feld_dsl {
             // Regler {id: Zahl}, KI K2) prägt das Werk über denselben Stempel, am Vertrag der Art geklemmt. Eine Prägung (der
             // Klang der Welt, die Gestalt des Spielers — KIND_POLICY `werk`) steht an keinem Ort: Ort und Zahl zählen dort nicht.
             // die Signatur ist die Form des Verbs (`_dslForm`: Prompt und Antwort-Form der Welt-KI lesen sie) — sie bleibt hier
-            spawn_studio: ([what, positionNode, count, seed, ov], ctx) =>
-                this._spawnStudioWerk([what, positionNode, count, seed, ov], ctx),
+            spawn_studio: ([what, positionNode, count, seed, ov, drehung], ctx) =>
+                this._spawnStudioWerk([what, positionNode, count, seed, ov, drehung], ctx),
             // Bau-Primitive: Position über die Selektor-Form (at_player, at_origin, near_player N), jeder Bau
             // = 1 Spawn-Budget. Optionales Seed für deterministische Visuals; beim Broadcast bettet der Sender
             // das verwendete Seed ein, damit alle Peers DIESELBEN Häuser sehen. spawn_village hebt das
@@ -2234,7 +2234,9 @@ class AnazhRealm_feld_dsl {
     // Wort-Katalog auf, eine Prägung steht an keinem Ort, sonst setzt `_dslSpawnStudioItems` n Werke am aufgelösten Ort (kein
     // Ort → `dslEvalPos` wirft benannt, `invalid_position` steht im Log). Ein Glied, damit der Griff der Werkstatt das Werk
     // setzt, ohne den Interpreter zu rufen (er zöge jede Op in die Werkstatt, gate:v1-pfad W7).
-    _spawnStudioWerk([what, positionNode, count, seed, ov], ctx) {
+    // `drehung` (Radiant um y, wie spawn_blueprint): die Pose, aus der ein Entwurf gesehen sein will — die Station GESETZT dreht das
+    // Werk so, dass das Auge es aus dem Azimut seines Fotos sieht (buehne.json `az`); ohne sie wirft der Same die Drehung
+    _spawnStudioWerk([what, positionNode, count, seed, ov, drehung], ctx) {
         const treffer = this._studioWortTreffer(what == null ? "" : String(what));
         const name = treffer ? treffer.ziel : null;
         if (!name) {
@@ -2258,7 +2260,8 @@ class AnazhRealm_feld_dsl {
             seed,
             ctx,
             jitter,
-            this._werkDerZeit(name, treffer, pos, ov)
+            this._werkDerZeit(name, treffer, pos, ov),
+            drehung
         );
         ctx.log.push({ event: "spawned_studio", count: spawned, pos, kind: name });
     }
@@ -2268,7 +2271,8 @@ class AnazhRealm_feld_dsl {
     // DAS WERK JE ART (KIND_POLICY `werk`, KI K2): eine Gattung erscheint als Wesen, ihr Stempel ist der Guss (`_dslWesenSetzen`);
     // eine Prägung schreibt der EINE Prägungs-Schreiber (`_praegungSetzen`), ihre lebenden Leser folgen; sonst baut oder
     // wächst der Bauplan.
-    _dslSpawnStudioItems(name, pos, n, seed, ctx, jitter, ov) {
+    _dslSpawnStudioItems(name, pos, n, seed, ctx, jitter, ov, drehung) {
+        const dreh = (w) => (typeof drehung === "number" && Number.isFinite(drehung) ? drehung : w);
         const befund = {};
         const stamp = this._studioStampFor(name, ov, befund);
         const istBaum = name.startsWith("baum_");
@@ -2322,7 +2326,7 @@ class AnazhRealm_feld_dsl {
             let nein = null; // keiner trug: der Grund der Suche
             if (grundriss) {
                 // DAS WERK MIT GRUNDRISS: Drehung und Same zuerst (der Grundriss dreht mit), dann der Ort, der es trägt
-                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: true };
+                opts = { seed: (baseSeed + i) >>> 0, rotationY: dreh(wurf() * Math.PI * 2), werk: true };
                 if (stempel(opts.seed)) opts.studioOv = stempel(opts.seed);
                 const off = n > 1 ? Math.max(jitter, 2.5) : 0;
                 const ziel = { x: pos.x + (wurf() - 0.5) * 2 * off, y: pos.y, z: pos.z + (wurf() - 0.5) * 2 * off };
@@ -2359,7 +2363,7 @@ class AnazhRealm_feld_dsl {
             ctx.budget.spawnsLeft--;
             const y = this._werkFuss(x, z, pos.y);
             if (!opts) {
-                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: true };
+                opts = { seed: (baseSeed + i) >>> 0, rotationY: dreh(wurf() * Math.PI * 2), werk: true };
                 if (istBaum) opts.scale = 0.8 + wurf() * 0.45;
                 if (stempel(opts.seed)) opts.studioOv = stempel(opts.seed);
                 opts.bestellt = this._werkBestellt(ctx, gewollt);
