@@ -530,10 +530,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DER SCHUSS: die freie Kamera der Tür (`/bild`, scripts/lib/werkbank-starte.cjs) in genau dieser Pose zur Stunde der Station, PNG
         // (der Leser liest JPEG nur im Gleichanteil) — ein ROTES Bild legt die Tür als `*-rot.png` ab, es ist dennoch das Bild der Pose
         const BILD_B = 640, BILD_H = Math.round(640 / ((buehne && +buehne.aspect) || 16 / 9));
-        const schuss = async (d, Q) => {
+        // `paarGrund`: das Bild OHNE Werk ist der Grund des Paars — die Tür legt es auch ROT ab (ein flacher Grund, σ < 4, hielt Station 6), das Urteil trägt das Bild mit Werk
+        const schuss = async (d, Q, paarGrund = false) => {
             const rotD = d.replace(/\.png$/i, "-rot.png");
             for (const x of [d, rotD]) fs.rmSync(x, { force: true });
-            const o = await rufe("/bild", { px: Q.kamera[0], py: Q.kamera[1], pz: Q.kamera[2], lx: Q.ziel[0], ly: Q.ziel[1], lz: Q.ziel[2], fov: Q.fov, datei: d, uhr: stunde / 24, stunde, w: BILD_B, h: BILD_H, wahl: 0, fuss: "false" }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+            const o = await rufe("/bild", { px: Q.kamera[0], py: Q.kamera[1], pz: Q.kamera[2], lx: Q.ziel[0], ly: Q.ziel[1], lz: Q.ziel[2], fov: Q.fov, datei: d, uhr: stunde / 24, stunde, w: BILD_B, h: BILD_H, wahl: 0, fuss: "false", paarGrund }).catch((e) => ({ fehler: e.message })); // prettier-ignore
             const da = [d, rotD].find((x) => fs.existsSync(x)) || null;
             return { f: o && o.fehler ? String(o.fehler).split("\n")[0] : "", da };
         };
@@ -683,7 +684,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             let mitS = { f: "", da: null }, ohneS = { f: "", da: null }; // prettier-ignore
             if (Q) {
                 const z0 = await zeig(false);
-                ohneS = z0.fehler || !z0.da ? { f: z0.fehler || "das Werk fehlt in der Szene", da: null } : await schuss(ohneD, Q);
+                ohneS = z0.fehler || !z0.da ? { f: z0.fehler || "das Werk fehlt in der Szene", da: null } : await schuss(ohneD, Q, true);
                 await zeig(true);
                 mitS = await schuss(datei, Q);
             }

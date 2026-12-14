@@ -4775,7 +4775,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const zeile = o.abnahme.zeile;
                     if (M) o.maske = { soll: M.soll, block: M.block, schatten: M.schatten, ms: M.ms, ziel: M.ziel, arten: M.arten, artenImBild: M.artenImBild, bild: M.bild, je: M.je.slice(0, 8).map((q) => `${q.ziel ? "ZIEL " : ""}${q.name} ${q.px} px${q.kern != null ? ` (${q.kern} Blöcke)` : ""} ${q.abstandM} m`) }; // prettier-ignore
                     delete o.abnahme;
-                    if (U.u === "ROT") throw new Error(`${zeile} · ROT-Bild ${datei}`);
+                    // DER GRUND DES PAARS (platz5 A134, Fund platz3: Station 6 WELT hielt am Bild OHNE Werk, Flachbild σ 2,7 < 4): das Bild ohne
+                    // Werk ist nur der Hintergrund, gegen den `integriereWerkImBild` das Werk abzieht — sein Urteil trägt das Bild MIT Werk;
+                    // `paarGrund` legt es mit seinem Urteil ab (`*-rot.png`, `abnahme` nennt den Grund) statt zu werfen
+                    if (U.u === "ROT" && !b.paarGrund) throw new Error(`${zeile} · ROT-Bild ${datei}`);
                     return send(Object.assign(o, { abnahme: zeile, datei, gesamtMs: Date.now() - t0 }));
                 }
                 // DAS PRÄGEN ALS AKT DER STEHENDEN TÜR (fluss 27; ein Golden prägte nur ein EIGENER Browser, die Schranke der zweiten Welt
