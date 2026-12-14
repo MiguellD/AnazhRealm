@@ -139,6 +139,14 @@ async function landeBefehl() {
     // Wort „VERWORFEN <macher> <schlüssel>: verworfen: <Pfad> weil <Zahl>“ ins Erbe der Zeile. Kein fremder Blocker ist ein Passierschein:
     // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
     let urteil = null;
+    // (platz8, A134) DER BETREFF UND DAS HEIM NENNEN DIESELBE ZEILE (`betreffHeimFremd`): sonst urteilt der Lauf mit dem Soll einer fremden
+    // Zeile und schriebe sein VERWORFEN in ihr Erbe — `lande` endet hier, vor dem Urteil und vor jedem Wort
+    if (/\d$/.test(String(autor)) && betreff) {
+        const BR = require("./brief.cjs");
+        const L = BR.landeSchluessel(root, autor);
+        const fremdH = BR.betreffHeimFremd(betreff, L.schluessel.map((s) => s.split("-")[1]), L.schluessel);
+        if (fremdH) rot(fremdH);
+    }
     if (/\d$/.test(String(autor))) {
         const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreff || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""); // prettier-ignore
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
