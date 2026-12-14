@@ -963,8 +963,12 @@ function zeichne(bau, T) {
   tier.add(instanzen(geo(V.made), madenStoff(), S.maden.matrizen, S.maden.n));
   tier.add(instanzen(geo(V.fliege, { stoff: [V.fliege.stoff, 1] }), fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
   tier.add(instanzen(geo(V.fluegel), fluegelStoff(), S.fliegen.matrizen, S.fliegen.n, false));
+  // die Sicht der Seite bleibt am Werk: aus ihr stellt die Welt das Auge auf den Toten (lebewesen.cjs leichnamPose liest ort − ziel und fov)
+  g.userData.sicht = SICHT;
   return { gruppe: g, werk: tier, U };
 }
+// DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
+const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
 // KERN-ENDE
 
 /* ======================================================================================
@@ -993,8 +997,8 @@ await renderer.init();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
-const camera = new THREE.PerspectiveCamera(27, innerWidth / innerHeight, 0.05, 20);
-const KAM = { pos: new THREE.Vector3(0.05, 0.66, 0.31), ziel: new THREE.Vector3(0.01, 0.02, 0.01) };
+const camera = new THREE.PerspectiveCamera(SICHT.fov, innerWidth / innerHeight, 0.05, 20);
+const KAM = { pos: new THREE.Vector3(...SICHT.ort), ziel: new THREE.Vector3(...SICHT.ziel) };
 camera.position.copy(KAM.pos); camera.lookAt(KAM.ziel);
 
 // ---- Licht: tiefe Abendsonne durch Unterwuchs (Sonnenflecken), Himmel durch das Kronendach ----
