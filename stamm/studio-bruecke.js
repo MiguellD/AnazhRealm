@@ -4671,7 +4671,11 @@ class AnazhRealm_studio_bruecke {
         for (const k of (st.voxelChunks || new Map()).keys()) G.add(k);
         const t1 = performance.now();
         this._pflanzenNeuLauf = { kern: id, seit: Date.now(), chunks: W.size, schirm, streu: this._streuNeuOffen.size };
-        const je = [["Sammeln", tSammel0 - t0 + (tSammel - tSammel0)], ["Wald", tWald - tSammel], ["Streu", t1 - tWald]];
+        const je = [
+            ["Sammeln", tSammel0 - t0 + (tSammel - tSammel0)],
+            ["Wald", tWald - tSammel],
+            ["Streu", t1 - tWald],
+        ];
         const nerv = AnazhRealm.pflanzenTauschBruch({
             ankunft: (this._ankunftSoll || null) !== ankunftVor,
             ms: Math.max(...je.map(([, ms]) => ms)),
@@ -8963,8 +8967,10 @@ AnazhRealm.pflanzenTauschBruch = ({ ankunft, ms }) => {
 };
 AnazhRealm._pflanzenTauschSelbsttest = () => {
     const f = [];
-    if (!AnazhRealm.pflanzenTauschBruch({ ankunft: true, ms: 0 })) f.push("NERV pflanzenTauschBruch: eine Ankunft schweigt");
-    if (!AnazhRealm.pflanzenTauschBruch({ ankunft: false, ms: 5174 })) f.push("NERV pflanzenTauschBruch: 5174 ms schweigen");
+    if (!AnazhRealm.pflanzenTauschBruch({ ankunft: true, ms: 0 }))
+        f.push("NERV pflanzenTauschBruch: eine Ankunft schweigt");
+    if (!AnazhRealm.pflanzenTauschBruch({ ankunft: false, ms: 5174 }))
+        f.push("NERV pflanzenTauschBruch: 5174 ms schweigen");
     if (AnazhRealm.pflanzenTauschBruch({ ankunft: false, ms: 4 })) f.push("NERV pflanzenTauschBruch: 4 ms feuern");
     return f;
 };

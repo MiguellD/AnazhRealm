@@ -2410,8 +2410,11 @@ class AnazhRealm_vegetation_streu {
         const frist = performance.now() + 5;
         const O = this._streuNeuOffen;
         const map = st.scatterRegions;
-        if (O && (!O.size || !map)) this._streuNeuOffen = null;
-        else if (O && playerPos && !st._frameOverBudget) {
+        // das neue Gesetz MUSS ankommen: nie hinter `_frameOverBudget` (an der OMEN stand es dauernd, 11 Regionen blieben alt) — die
+        // Scheibe ist EIN Bau zur Zeit, der nächste erst, wenn der vorige im Faden gelandet ist
+        const baut = this._streuNeuBaut && map && map.get(this._streuNeuBaut);
+        if (O && (!O.size || !map)) this._streuNeuOffen = this._streuNeuBaut = null;
+        else if (O && playerPos && !(baut && baut._cont)) {
             const SC = AnazhRealm.SCATTER;
             let bestKey = null,
                 bestDist = Infinity;
@@ -2422,7 +2425,8 @@ class AnazhRealm_vegetation_streu {
                     continue;
                 }
                 if (r._cont) continue; // sie baut noch — ihr Bau liest schon das neue Buch
-                const d = ((r.regX + 0.5) * SC.regionM - playerPos.x) ** 2 + ((r.regZ + 0.5) * SC.regionM - playerPos.z) ** 2;
+                const d =
+                    ((r.regX + 0.5) * SC.regionM - playerPos.x) ** 2 + ((r.regZ + 0.5) * SC.regionM - playerPos.z) ** 2;
                 if (d < bestDist) {
                     bestDist = d;
                     bestKey = key;
@@ -2433,6 +2437,7 @@ class AnazhRealm_vegetation_streu {
                 O.delete(bestKey);
                 this._disposeScatterRegion(bestKey);
                 this._scatterRegion(regX, regZ, playerPos, performance.now());
+                this._streuNeuBaut = bestKey;
             }
         }
         const G = this._waldWeichtGang;
