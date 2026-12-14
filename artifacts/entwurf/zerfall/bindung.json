@@ -21,6 +21,7 @@
         "Jahreszeit",
         "Tageszeit"
       ],
+      "faden": "tLuftC",
       "quelle": "PARAMETER „°C“",
       "aus": "Aufsauger"
     },
@@ -32,6 +33,7 @@
         "Ort",
         "Standort"
       ],
+      "faden": "feuchte",
       "quelle": "PARAMETER „rel.“",
       "aus": "Aufsauger"
     },
@@ -74,6 +76,7 @@
       "achsen": [
         "Tageszeit"
       ],
+      "faden": "stunde",
       "quelle": "PARAMETER „h“",
       "aus": "Aufsauger"
     },
@@ -152,7 +155,7 @@
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4971",
+      "welt": "worlds/huelle/huelle.js:4976",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
     },
@@ -178,7 +181,7 @@
     "Alter": {
       "zustand": "trägt",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2503",
+      "welt": "stamm/feld-dsl.js:2507",
       "entwurf": [
         "stunden"
       ],
@@ -207,7 +210,7 @@
     "Tageszeit": {
       "zustand": "trägt",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3576",
+      "welt": "worlds/huelle/huelle.js:3593",
       "entwurf": [
         "stunden",
         "temperatur",
@@ -218,7 +221,7 @@
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:3222",
+      "welt": "worlds/huelle/huelle.js:3239",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
     }
