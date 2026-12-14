@@ -2,7 +2,7 @@
 // werkbank-lande-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeSelbsttest
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, selbstBeleg,abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
+let { EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, rotBildAus, landungFehlt, landungFehltZeile, selbstBeleg,abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN; // prettier-ignore
 
 function landeSelbsttest() {
     const f = [...WERKBANK_NAMEN.baumAenderungSelbsttest()]; // die neue Datei der Platte steht in Halter, Blick und Buch (platz5 C51)
@@ -98,6 +98,16 @@ function landeSelbsttest() {
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
         if (landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J, "ohne-bild").length) f.push("Mutante „ohne-bild“ (der Tausch allein genügt) nimmt den Kopf ohne Bild nicht — der Fall misst nichts"); // prettier-ignore
         if (!landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J).length) f.push("die Landung ohne Bild nach dem Tausch geht durch");
+        // DAS ROTE BILD (platz8 A134, Felswand 14.12. 22:4x: „Ankunft im Blick offen“, eine Kiefer in 129 m): die Wurf-Zeile der Tür → das
+        // Buch trägt Grund und Pfad OHNE `abnahme`; die Wand nennt „Bild rot: <Grund>“, nie „kein Bild“, und nimmt den Kopf nie. Die Mutante
+        // „rot-als-kein-bild“ (der alte Satz) fällt am Fall
+        const wurf = "ABNAHME ROT [Ankunft im Blick offen: kiefer 1 seit 10 s (Täter wald)] · ROT-Bild C:/a/bild-rot.png";
+        const rb = rotBildAus(wurf);
+        if (!rb || rb.rotBild !== "C:/a/bild-rot.png" || !/^ABNAHME ROT \[Ankunft im Blick offen/.test(rb.rot) || rotBildAus("kein Bild: Zeitüberschreitung")) f.push(`rotBildAus liest die Wurf-Zeile der Tür nicht: ${JSON.stringify(rb)}`); // prettier-ignore
+        const rotBuch = abnahmeBuchLesen("werk2", J, [{ um: J - 8e6, autor: "werk2", art: "tausch", traegt: { "stamm/e.js": b2 } }, { um: J - 7e6, autor: "werk2", art: "bild-rot", rotTraegt: { "stamm/e.js": b2 }, ...rb }].map((z) => JSON.stringify(z)).join("\n")); // prettier-ignore
+        const rotZ = landeAbnahme([{ d: "stamm/e.js", blob: b2, art: "heiss" }], rotBuch, J);
+        if (!(rotZ.length === 1 && /^Bild rot nach dem Tausch von stamm\/e\.js \(b2000000\): ABNAHME ROT \[Ankunft im Blick offen: kiefer 1 .*\(ROT-Bild C:\/a\/bild-rot\.png\) — heile den genannten Täter/.test(rotZ[0]))) f.push(`Wand: ein rotes Bild heißt nicht „Bild rot: <Grund>“ — ${JSON.stringify(rotZ)}`); // prettier-ignore
+        if (!/^kein Bild nach dem Tausch von stamm\/e\.js/.test(landeAbnahme([{ d: "stamm/e.js", blob: b2, art: "heiss" }], rotBuch, J, "rot-als-kein-bild")[0] || "")) f.push("Mutante „rot-als-kein-bild“ hielt nicht mit dem alten Satz — der Fall misst nichts"); // prettier-ignore
         // WAS DIE LANDUNG VERLANGEN WIRD (werkzeug2, A68): dieselbe Rechnung für `lande` und den Fuß jeder Antwort ab E — je Fall die Zeile
         const lf = (je, kopf, mut = null) => landungFehlt(je, buch, kopf, J, mut);
         const kern = lf([{ d: "stamm/c.js", blob: b3, art: "heiss" }], "werkbank: x");
@@ -617,4 +627,4 @@ function landeSelbsttest() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeSelbsttest }); // prettier-ignore
-module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, landungFehlt, landungFehltZeile, selbstBeleg,abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ EXISTENZ_DATEIEN, LANDE_TAKT_BRAUCHT, LINIE_REF, STUDIO_GAST, WERKBANK, abnahmeBasis, abnahmeBuchLesen, rotBildAus, landungFehlt, landungFehltZeile, selbstBeleg,abnahmePatch, eigeneZeilen, existenzOhneSperre, frageJeProzess, fs, gastZugAbnahme, gitDa, gitKennung, gitRuf, gitZeile, landeAbnahme, landeBasis, landeBetreff, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeMain, linieHolen, landeRennen, landeSchloss, landeSchlossZeile, landeUmzug, landeVoraussetzungen, landungenFalte, namenFehlen, namenLeser, path, raumZugBuchung, raumZugNerv, root, rufe, studioGastIst, studioZugZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
