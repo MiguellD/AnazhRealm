@@ -391,7 +391,7 @@ function studioZugZeile(o, tuer, code, patch) {
     if (!code || !Object.keys(code).length) return null;
     // LANGSAM IST NICHT TOT (A27; C56: ein Zug von 108 s MIT Bild hieß „lebte NICHT“): tot ist ein Zug ohne Bild oder mit Fehler, ein
     // ROT aus Last oder Maß bleibt eine Zahl im Bericht. Kubernetes Probes 2024: liveness ≠ startup, Startfenster 30 × 10 s = 300 s
-    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: !!o.bild && !(o.fehler || []).length, urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {} }; // prettier-ignore
+    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: !!o.bild && !(o.fehler || []).length, urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
 }
 // (rein) DER BELEG NENNT, WAS DAS STUDIO LUD (platz5 A134, Fund ad066c181c: der Mesh-Kopf und sukzession fielen an der Wand der Ankunft —
 // phyto-core.js und phyto-wald.js liegen an der Wurzel, der Beleg las nur stamm/ · worlds/ · artifacts/entwurf/, kein Kopf mit

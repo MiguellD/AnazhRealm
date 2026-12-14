@@ -858,21 +858,24 @@ async function entwurfBild(g, wahl = {}) {
     const umriss = x1 < 0 ? null : [r3(x0 / px.W), r3(y0 / px.H), r3((x1 + 1) / px.W), r3((y1 + 1) / px.H)];
     // A86 EINE KAMERA HEISST: DER UMRISS DECKT DAS MOTIV (PASCAL VOC, IoU > 0,5). Stand das Foto aus einem früheren Zug und deckt der
     // Umriss sein Motiv nicht, zeichnet derselbe Zug es in SEINER Sicht neu; deckt er auch das nicht, schreibt der Griff nichts
-    let deck = ES.entwurfDeckungFoto(fotoB, rgb, px.W, px.H);
-    if (deck < ES.ENTWURF_DECKUNG_MIN && !fotoNeu) {
+    // RAHMEN = MOTIV (entwurf-saug rahmenMotiv): deckt das Werk ≥ 95 % des Rahmens, hat die IoU keinen Grund — die Fläche ist der Beleg
+    const flaeche = r3(weiss / (px.W * px.H));
+    const rahmen = ES.rahmenMotiv({ maske: { flaeche } });
+    let deck = rahmen ? null : ES.entwurfDeckungFoto(fotoB, rgb, px.W, px.H);
+    if (!rahmen && deck < ES.ENTWURF_DECKUNG_MIN && !fotoNeu) {
         const neu = datei.replace(/(\.\w+)$/, "-zug$1");
         await reiterBild(seite, neu, "das Foto (in der Sicht der Maske)");
         const nB = fs.readFileSync(neu), d2 = ES.entwurfDeckungFoto(nB, rgb, px.W, px.H); // prettier-ignore
         if (d2 >= ES.ENTWURF_DECKUNG_MIN) fs.renameSync(neu, datei), Object.assign(foto, ES.bildKopfMass(nB), { sha1: require("crypto").createHash("sha1").update(nB).digest("hex") }), (deck = d2); // prettier-ignore
         else fs.rmSync(neu, { force: true });
     }
-    const nerv = ES.deckungHaelt(deck, g);
+    const nerv = ES.deckungHaelt(deck, g, flaeche);
     if (nerv) {
         fs.writeFileSync(path.join(ziel, "_az-maske-abgelehnt.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
         throw new Absage(`ENTWURF ${g} · ZWEI KAMERAS: ${nerv} — keine maske.png, keine buehne.json geschrieben · die Maske (_az-maske-abgelehnt.png): Fläche ${r3(weiss / (px.W * px.H))} Umriss ${JSON.stringify(umriss)} · Kamera ${JSON.stringify(bue.kamera)} fov ${bue.fov} · Streifen weg ${st.daten.weg} werk ${st.daten.werk} box ${JSON.stringify(st.daten.box)}`); // prettier-ignore
     }
     fs.writeFileSync(path.join(ziel, "maske.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
-    bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche: r3(weiss / (px.W * px.H)), umriss, ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
+    bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche, deckung: deck == null ? null : r3(deck), rahmen: !!rahmen, umriss, ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
     bue.art = art;
     // DIE ECKEN DER WERK-KISTE IM RAHMEN (A71): gezählt wie `werkImRahmen` (|ndc| ≤ 0,95) an der Kamera, die das Bild nahm; `rahmen` sagt,
     // wie weit der Haken sie dafür zurückzog (Einheiten der Seite)
@@ -891,7 +894,7 @@ async function entwurfBild(g, wahl = {}) {
     }
     fs.writeFileSync(path.join(ziel, "buehne.json"), JSON.stringify(bue, null, 1));
     const kopfW = bue.welt ? `\nENTWURF ${g} · IM LICHT DER WELT ${path.relative(root, weltDatei).replace(/\\/g, "/")} · L* in der Maske ${bue.welt.L} · Führung ${bue.welt.fuehrung || "?"} · aus: ${bue.welt.aus.join(" · ") || "kein Licht der Seite"} · Führungslicht der Seite + Tonkurve der Welt` : `\nENTWURF ${g} · IM LICHT DER WELT GERECHNET (${art}: die Tonkurve liegt im Knoten-Graph, kein ShaderChunk) — der Bogen rechnet L* aus den Gliedern`; // prettier-ignore
-    const kopfM = `ENTWURF ${g} · BÜHNE (${art}) az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"}, deckt das Motiv im Foto zu ${Math.round(deck * 1000) / 10} % (IoU, Soll ≥ 50 %) · ECKEN ${bue.ecken.drin}/${bue.ecken.von} im Rahmen (|ndc| max ${bue.ecken.max}, Kamera ${bue.ecken.rahmen > 0 ? `${Math.round(bue.ecken.rahmen * 100) / 100} zurück` : "stand schon"})${kopfW}`; // prettier-ignore
+    const kopfM = `ENTWURF ${g} · BÜHNE (${art}) az ${bue.az}° el ${bue.el}° fov ${bue.fov}° Abstand ${bue.abstand} m Ziel ${bue.ziel} (über dem Fuß, Rahmen der Schauseite ${bue.schau}°) · Kamera ${bue.kamera.ort} > ${bue.kamera.ziel} · Werk ${bue.groesse} m${bue.werk ? " (userData.werk)" : ""}, ${bue.weg} Gestalten ausgeblendet · MASKE ${Math.round(bue.maske.flaeche * 1000) / 10} % des Bilds, ${bue.maske.ganz ? "ganz im Bild" : "AM RAND ABGESCHNITTEN"}, ${rahmen ? "RAHMEN = MOTIV (das Werk deckt ≥ 95 % des Rahmens, die IoU hat keinen Grund — das Urteil tragen Farbe und Stoff)" : `deckt das Motiv im Foto zu ${Math.round(deck * 1000) / 10} % (IoU, Soll ≥ 50 %)`} · ECKEN ${bue.ecken.drin}/${bue.ecken.von} im Rahmen (|ndc| max ${bue.ecken.max}, Kamera ${bue.ecken.rahmen > 0 ? `${Math.round(bue.ecken.rahmen * 100) / 100} zurück` : "stand schon"})${kopfW}`; // prettier-ignore
     return kopfM;
     })();
     // der Zeuge des Zugs: liegen Foto, Maske und Bühne jetzt aus EINER Kamera? (ohne Bühne gibt es nichts zu vergleichen)

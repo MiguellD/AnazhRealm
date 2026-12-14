@@ -2021,7 +2021,19 @@ function entwurfDeckungFoto(fotoBuf, maske, W, H) {
 }
 // DER NERV deckungHaelt (Ratsche, O(1) auf der Deckung, die der Zug ohnehin rechnet): EINE KAMERA heißt, der Umriss der Maske deckt das
 // Motiv im Foto — still ab IoU 0,5, sonst Ort, Wert und Täter
-function deckungHaelt(d, wer = "?") {
+// RAHMEN = MOTIV (Rother et al. 2004, GrabCut: das Modell des Grunds lernt aus dem Ring AUSSERHALB der Vorgabe — ohne Grund keine
+// IoU, die Deckung ist 0 aus Bauart, nie aus zwei Kameras): deckt das gezeichnete Werk ≥ 95 % des Rahmens (vulkan: Lava 0,997) oder malt
+// ein eigener Shader jeden Pixel (Bühne aus den Uniforms: wolken, galaxien), ist das Motiv ein ORT, kein Ding — der Umriss ist der Rahmen,
+// benannt mit seiner Fläche; das Urteil tragen Farbe und Stoff (ΔE00, L*, Korn), nie der Umriss
+const ENTWURF_RAHMEN_MOTIV = 0.95;
+function rahmenMotiv(b, mutante = null) {
+    if (!b || mutante === "ohne-rahmen") return null;
+    if (b.quelle === "uniform") return { flaeche: 1, von: "uniform" };
+    const f = b.maske && b.maske.flaeche;
+    return f != null && f >= ENTWURF_RAHMEN_MOTIV ? { flaeche: f, von: "maske" } : null;
+}
+function deckungHaelt(d, wer = "?", flaeche = null, mutante = null) {
+    if (rahmenMotiv({ maske: { flaeche } }, mutante)) return null;
     return d >= ENTWURF_DECKUNG_MIN ? null : `NERV deckung ${wer}: der Umriss der Maske deckt das Motiv im Foto zu ${Math.round(d * 1000) / 10} % · Schwelle ${ENTWURF_DECKUNG_MIN * 100} % (Everingham 2010, PASCAL VOC: IoU > 0,5) · Täter scripts/lib/werkbank-werk-baum.cjs ENTWURF_RAHMEN (die Kamera der Maske ist nicht die des Fotos)`; // prettier-ignore
 }
 // der Leser am Ordner: bild.jpg, maske.png, buehne.json lesen → entwurfEineKamera (+ die Datei des Fotos)
@@ -2058,9 +2070,11 @@ function entwurfBuehne(worte, ordner = ORDNER) {
     if (!ek.eine) return { ...e, zahlen: z, sicht: { ...s0, maske: null, maskeGanz: false, groesse: b.groesse || null, werk: !!b.werk, umriss: (b.maske && b.maske.umriss) || null, abstand: b.abstand, ziel: b.ziel, aspect: b.aspect, fov: b.fov != null ? b.fov : s0 && s0.fov, luecken: [...((s0 && s0.luecken) || []), `ZWEI KAMERAS (${ek.gruende.join(" · ")}) — \`werkbank.cjs entwurf bild ${e.gegenstand}\` legt Foto, Maske und Bühne in einem Zug`] }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     // eine Bühne aus den Uniforms (eigene Shader, kein Szenengraph): Öffnung und Seitenverhältnis gelten, Lage und Blick stehen im Rahmen
     // der Seite, nicht der Schauseite eines Werks — az/el/Abstand bleiben die des Quelltexts, ihre Lücken stehen beim Namen
-    if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || [])], maske: null, maskeGanz: false }, vorzug: entwurfVorzug(html) }; // prettier-ignore
+    const rahmen = rahmenMotiv(b);
+    const rahmenL = rahmen ? [`RAHMEN = MOTIV (Fläche ${String(rahmen.flaeche).replace(".", ",")}, ${rahmen.von}): der Umriss ist der Rahmen, das Urteil tragen Farbe und Stoff`] : []; // prettier-ignore
+    if (b.quelle === "uniform") return { ...e, zahlen: z, sicht: { ...s0, quelle: "uniform", fov: b.fov != null ? b.fov : s0 && s0.fov, aspect: b.aspect, kameraSeite: b.kamera, luecken: [...((s0 && s0.luecken) || []), ...(b.luecken || []), ...rahmenL], maske: null, maskeGanz: false, rahmen }, vorzug: entwurfVorzug(html) }; // prettier-ignore
     // A86: die Kiste des Motivs reist mit — groesse und werk der Seite, der Umriss der Maske; K.buehneMass liest daraus das Maß
-    const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, kamera: b.kamera || null, einheit: b.einheit || null, aspect: b.aspect, groesse: b.groesse || null, werk: !!b.werk, umriss: (b.maske && b.maske.umriss) || null, licht: b.licht || (s0 && s0.licht), luecken: ((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz) }; // prettier-ignore
+    const sicht = { ...s0, quelle: "seite", az: b.az, el: b.el, fov: b.fov, abstand: b.abstand, ziel: b.ziel, kamera: b.kamera || null, einheit: b.einheit || null, aspect: b.aspect, groesse: b.groesse || null, werk: !!b.werk, umriss: (b.maske && b.maske.umriss) || null, licht: b.licht || (s0 && s0.licht), luecken: [...((s0 && s0.luecken) || []).filter((l) => !/Laufzeit-Kamera/.test(l)), ...rahmenL], maske: b.maske && b.maske.datei ? path.join(path.dirname(e.bild), b.maske.datei) : null, maskeGanz: !!(b.maske && b.maske.ganz), rahmen }; // prettier-ignore
     // DAS FOTO IM LICHT DER WELT (A78): stammt es aus dem Zug dieses Fotos (sein Fingerabdruck), ist es die Referenz von Farbe und L* —
     // Nebenlichter, Umgebung und Tonkurve der Seite trägt es nicht mehr, sie sind keine Lücke der Bühne
     const wd = b.welt && b.welt.datei && path.join(path.dirname(e.bild), b.welt.datei);
@@ -3736,6 +3750,10 @@ function selbsttest() {
         pruef("A86 eine Kamera: die Maske auf dem Polster des Fotos deckt sein Werk ≥ 90 %, der Nerv bleibt still", dEine >= 0.9 && deckungHaelt(dEine, "moos") === null, dEine); // prettier-ignore
         pruef("A86 Mutante Startsicht: der Streifen des Rückzugs quer durch Polster und Grund deckt < 50 %, der Nerv feuert mit Schwelle und Täter", dStreifen < ENTWURF_DECKUNG_MIN && /NERV deckung moos: .* Schwelle 50 % .*Täter .*ENTWURF_RAHMEN/.test(deckungHaelt(dStreifen, "moos") || ""), dStreifen); // prettier-ignore
         pruef("A86 eine zweite Kamera neben dem Motiv deckt < 50 %", dFremd < ENTWURF_DECKUNG_MIN, dFremd);
+        // RAHMEN = MOTIV: vulkan (Werk 0,997 des Rahmens, Deckung 0 aus Bauart) und eine Bühne aus Uniforms tragen ihren benannten Fall,
+        // ein Ding mit 60 % Fläche und 0 Deckung bleibt rot; die Mutante ohne den Fall reißt vulkan wieder an der Deckung
+        const rV = rahmenMotiv({ maske: { flaeche: 0.997 } }), rU = rahmenMotiv({ quelle: "uniform" }), rD = rahmenMotiv({ maske: { flaeche: 0.6 } }); // prettier-ignore
+        pruef("Rahmen = Motiv: vulkan 0,997 und Uniform-Bühne benannt, still am Nerv; ein Ding (0,6) bleibt rot; Mutante ohne-rahmen reißt vulkan", rV && rV.von === "maske" && rU && rU.flaeche === 1 && rD === null && deckungHaelt(0, "vulkan", 0.997) === null && /NERV deckung vulkan/.test(deckungHaelt(0, "vulkan", 0.997, "ohne-rahmen") || "") && /NERV deckung moos/.test(deckungHaelt(0, "moos", 0.6) || ""), JSON.stringify([rV, rU, rD])); // prettier-ignore
         pruef("A136 Mutante Mass: ein geaendertes Band (JND, Deckung) aendert das Mass im Schluessel eines Laufs, gleiches Band nicht", integriereMass({ ...INTEGRIERE, jnd: INTEGRIERE.jnd + 0.1 }) !== integriereMass() && integriereMass(INTEGRIERE, ENTWURF_DECKUNG_MIN + 0.05) !== integriereMass() && integriereMass() === integriereMass(), 0); // prettier-ignore
         pruef("A86 ohne Werk oder ohne Grund keine Deckung (0)", entwurfDeckungFoto(foto, maske(0, 0, 0, 0), w, h) === 0 && entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h) === 0, entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h)); // prettier-ignore
     }
@@ -4013,7 +4031,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, abgleichBlock, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

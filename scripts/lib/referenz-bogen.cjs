@@ -533,7 +533,9 @@ async function EINPASSEN(a, K, finde) {
         m0 = new Uint8Array(cw * ch);
         for (let i = 0; i < m0.length; i++) m0[i] = pm[i * 4] + pm[i * 4 + 1] + pm[i * 4 + 2] > 381 ? 1 : 0;
     }
-    const umrissVon = m0 ? "maske.png" : "GrabCut";
+    // RAHMEN = MOTIV (entwurf-saug rahmenMotiv): eine Bühne, deren Werk den Rahmen füllt (Shader jeden Pixel), hat den Rahmen zum Umriss
+    if (!m0 && a.buehne && a.buehne.rahmen) m0 = new Uint8Array(cw * ch).fill(1);
+    const umrissVon = m0 ? (a.buehne && a.buehne.rahmen ? "rahmen" : "maske.png") : "GrabCut";
     if (!m0) m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
     const F0 = K.flaeche(m0, cw, ch);
     // A89 DER GRUND DER GESCHLOSSENEN BÜHNE (Leser: STUDIO_POSE `buehne`): trägt der Entwurf statt des Himmels einen Grund aus Textur
