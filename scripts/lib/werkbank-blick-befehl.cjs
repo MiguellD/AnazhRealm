@@ -225,7 +225,9 @@ const BLICK_BILDER = 20;
 // `toHaveScreenshot` wartet 5 s auf zwei gleiche Bilder und urteilt dann, es wartet nie unbegrenzt
 const BLICK_WARTE = Object.freeze({ s: 20, alleMs: 1000 });
 const BLICK_HINTERGRUND = ["leute"];
-const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `const st = r.state, TH = T || window.THREE;
+// `fov` (Grad, null = wie der Spieler): die NÄHE des Blicks — das Fernglas des Spiels für die Dauer des Bilds; `_kamFov` schreibt das
+// Sichtfeld nur, wenn sein Soll sich ändert (stamm/koerper-bewegung.js), der Haken setzt es je Spieler-Pass nach und nimmt es danach zurück
+const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false, fov = null) => `const st = r.state, TH = T || window.THREE;
     const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
     const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null, phase: typeof st.seasonPhase === "number" ? +st.seasonPhase.toFixed(4) : null, welt: typeof r._weltMetaDa === "function" ? String(r._weltMetaDa().seed || "") || null : null, wetter: st.weather ?? null, sonne: typeof r._sonnenRichtung === "function" ? +((Math.asin(Math.max(-1, Math.min(1, r._sonnenRichtung().y))) * 180) / Math.PI).toFixed(1) : null };
     if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
@@ -234,8 +236,9 @@ const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `con
     if (Object.keys(offen).length && !${!!trotz}) return { verweigert: "die Welt baut noch", offen, weltOffen, alter };
     const R = st.renderer, cam = st.camera;
     if (!R || !cam) return { verweigert: "die Welt trägt keinen Renderer oder keine Kamera", offen, weltOffen, alter };
-    const vor = { modus: st.cameraMode, gier: st.yaw, nick: st.pitch };
-    const soll = { modus: "first", gier: ${gier == null ? "vor.gier" : +gier}, nick: ${nick == null ? "vor.nick" : +nick} };
+    const vor = { modus: st.cameraMode, gier: st.yaw, nick: st.pitch, fov: cam.fov };
+    const soll = { modus: "first", gier: ${gier == null ? "vor.gier" : +gier}, nick: ${nick == null ? "vor.nick" : +nick}, fov: ${fov == null ? "vor.fov" : +fov} };
+    const feld = (f) => { if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); } };
     const orig = R.render;
     let n = 0, fang = false, kand = null, bild = null, pk = null, pose = null;
     const haltePose = () => { cam.updateMatrixWorld(true); const p = cam.getWorldPosition(new TH.Vector3()), d = cam.getWorldDirection(new TH.Vector3());
@@ -247,10 +250,10 @@ const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `con
             blick: d.toArray().map((v) => +v.toFixed(3)), spieler: L ? [L.x, L.y, L.z].map((v) => +v.toFixed(2)) : null, ueberBoden }; };
     try {
         if (vor.modus !== soll.modus) r.setCameraMode(soll.modus);
-        st.yaw = soll.gier; st.pitch = soll.nick;
-        if (vor.modus !== soll.modus || vor.gier !== soll.gier || vor.nick !== soll.nick) await new Promise((ok) => setTimeout(ok, 1500));
+        st.yaw = soll.gier; st.pitch = soll.nick; feld(soll.fov);
+        if (vor.modus !== soll.modus || vor.gier !== soll.gier || vor.nick !== soll.nick || vor.fov !== soll.fov) await new Promise((ok) => setTimeout(ok, 1500));
         R.render = function (szene, kamera, ...x) {
-            if (kamera === cam) { if (kand && !bild) (bild = kand), (pose = pk); if (++n === ${+bilder}) fang = true; }
+            if (kamera === cam) { feld(soll.fov); if (kand && !bild) (bild = kand), (pose = pk); if (++n === ${+bilder}) fang = true; }
             const v = orig.call(this, szene, kamera, ...x);
             // nur ein Pass auf die Leinwand zählt (nie ein Ziel wie Schatten oder Spiegel); der letzte vor dem nächsten Spieler-Pass gilt
             if (fang && !bild && !(R.getRenderTarget && R.getRenderTarget())) {
@@ -266,10 +269,10 @@ const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `con
         while (!bild && performance.now() - t0 < 20000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 50)); }
     } finally {
         R.render = orig;
-        [st.yaw, st.pitch] = [vor.gier, vor.nick];
+        [st.yaw, st.pitch] = [vor.gier, vor.nick]; feld(vor.fov);
         if (st.cameraMode !== vor.modus) r.setCameraMode(vor.modus);
     }
-    const zurueck = st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick;
+    const zurueck = st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick && cam.fov === vor.fov;
     // DER DAUMEN DES BILDS (platz7 9.12.): die Luma auf 64 × 36, dasselbe Maß wie „das Bild zeigt nichts“ — das Urteil der Serie
     // (fahrt.cjs blickSerie) liest ihn in node, ohne das JPEG zu entschlüsseln
     let daumen = null;
@@ -452,6 +455,9 @@ async function blickBefehl() {
     if (wie && wie.grund) throw new Absage(`blick --wie ${wieDatei}: ${wie.grund} — das Paar kann die Uhr nicht halten`, { hilfe: "" });
     const [gier, nick] = [zahl("--gier") ?? (wie && wie.gier), zahl("--nick") ?? (wie && wie.nick)];
     if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Absage("blick: --gier und --nick nehmen Radiant (Zahl)");
+    // `--fov <grad>`: die Nähe des Blicks (5 … 120°); ohne das Wort bleibt das Sichtfeld des Spielers
+    const fov = zahl("--fov");
+    if (fov !== null && !(fov >= 5 && fov <= 120)) throw new Absage("blick: --fov nimmt Grad zwischen 5 und 120 (das Fernglas des Spiels trägt 25)");
     const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
     if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür ${tuerOrt("/eval")} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
     // die Saison reist nur, wenn sie wechselt: `setSeason` springt die Phase in die Mitte der Jahreszeit (bild-himmel setSeason)
@@ -473,7 +479,7 @@ async function blickBefehl() {
         const trotz = Date.now() > warteBis;
         if (!offen || trotz) {
             // `gier`/`nick` reisen beim Namen mit: über den Raum baut der Wächter dort den Code aus ihnen (tuer1, RAUM_RUF.evalNamen)
-            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", ...uhrAkt, gier, nick }); // prettier-ignore
+            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true, fov), name: "blick-spieler", ...uhrAkt, gier, nick, fov }); // prettier-ignore
             B = Object.assign(blickBefund(roh), { stunde: (roh && roh.stunde) || null });
             if (B.bild || !B.offen || trotz) break;
             abgewiesen++;
@@ -519,7 +525,7 @@ async function blickBefehl() {
     let serie = null;
     if (hat("serie")) verdacht.push("--serie");
     if (verdacht.length && !hat("einzeln")) {
-        const nimm = async (g, n) => blickBefund(await rufe("/eval", { code: BLICK_SPIELER(g, n, BLICK_BILDER, true), name: "blick-spieler", ...uhrAkt, gier: g, nick: n })); // prettier-ignore
+        const nimm = async (g, n) => blickBefund(await rufe("/eval", { code: BLICK_SPIELER(g, n, BLICK_BILDER, true, fov), name: "blick-spieler", ...uhrAkt, gier: g, nick: n, fov })); // prettier-ignore
         const bilder = [{ b: B, t: Date.now() }];
         while (bilder.length < FS.BLICK_SERIE.n) {
             await sleep(1000);
@@ -614,6 +620,8 @@ function blickSelbsttest() {
         new Function("r", "T", "return (async () => {" + BLICK_SPIELER(0.5, -0.1) + "\n})()");
         new Function("r", "T", "return (async () => {" + BLICK_SPIELER(null, null) + "\n})()");
         new Function("r", "T", "return (async () => {" + BLICK_SPIELER(null, null, BLICK_BILDER, true) + "\n})()");
+        new Function("r", "T", "return (async () => {" + BLICK_SPIELER(0.5, -0.1, BLICK_BILDER, true, 25) + "\n})()");
+        if (!/fov: 25 \}/.test(BLICK_SPIELER(0, 0, BLICK_BILDER, true, 25)) || !/fov: vor\.fov \}/.test(BLICK_SPIELER(0, 0))) f.push("der Blick trägt das Sichtfeld nicht: --fov 25 steht nicht im Soll oder ohne das Wort bleibt nicht das des Spielers");
     } catch (e) {
         f.push(`der Code des Blicks lässt sich nicht lesen: ${e.message}`);
     }
