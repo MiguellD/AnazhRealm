@@ -13,7 +13,7 @@ Spalten: Name im Entwurf (index.html:Zeile) | was Anazh heute trägt | Urteil | 
 
 ## Kern-Funktionen (51)
 
-- szene (Z.70) | gelaende-core.js:6642 `felsGeologie(L)` (Heimat-Fels, Faltung, Lager 1–7) | SCHWÄCHER | 1 Wand-Gestein (Turbidit-Folge) statt 7 Tafel-Zeilen mit je 27 Kennwerten | gelaende (Gesetz des Bodens, liest planet)
+- szene (Z.70) | gelaende-core.js:6642 `felsGeologie(L)` (Heimat-Fels, Faltung, Lager 1–7) + `felsGeoGestein`/`ortGestein` (Tafel GESTEIN, 7 Zeilen; Bank, Sand, Faltung je Gestein) | TRÄGT (Kopf 48c4a9fefc) | — (Kluft-Gitter als Körper: Zeilen klotz, bankGitter) | gelaende (Gesetz des Bodens, liest planet)
 - hsh (Z.81) | gelaende-core.js:11809 `zufall(SAAT, i, k, 0)` | TRÄGT | — | gelaende
 - gss (Z.85) | leben-core.js:172 Box-Muller `normal` | TRÄGT | — | leben (gelaende liest)
 - stufe (Z.86) | gelaende-core.js:11818 `glatt` | TRÄGT | — | gelaende

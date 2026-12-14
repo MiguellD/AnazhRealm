@@ -767,25 +767,10 @@ function lehren(p) {
   pr('mittlere Dreieckskante am Schirm', '2–14 px', 'Nähe-Gesetz', nk ? kante / nk : 0, nk === 0 || (kante / nk >= 2 && kante / nk <= 14));
   return L;
 }
-// KERN-ENDE
-
-// ====================== Bild: three.js r184 · WebGPURenderer · Stoff und Licht als TSL ======================
-import * as THREE from 'three';
-import { Fn, vec2, vec3, vec4, float, attribute, uniform, positionWorld, normalWorld, cameraPosition, mix, smoothstep, clamp, max, min, dot, normalize, pow, exp, abs, sin, cos, fract, floor, acos, degrees, reflect, length, oneMinus, sqrt, mx_noise_float, mx_noise_vec3, mx_fractal_noise_float, mx_worley_noise_float, transformNormalToView, fog, select, step, saturate } from 'three/tsl';
-
-const adr = new URLSearchParams(location.search), werte = {}; for (const [k, v] of adr) werte[k] = v;
-const p = szene(werte), B = 1920, H = 1080, BILDER = Math.max(1, +(adr.get('bilder') || 24));
-const stempel = document.getElementById('stempel'), sag = (t) => { stempel.textContent = t; };
-const t0 = performance.now(), kern = build(p, p.naehe), d = kern.d, G = d.gestein, K = kern.blick, tBau = performance.now() - t0;
-window.kern = kern;
-
-const renderer = new THREE.WebGPURenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gpu' }) });
-document.body.appendChild(renderer.domElement); renderer.setPixelRatio(1); renderer.setSize(B, H, false);
-await renderer.init();
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(K.fov, B / H, Math.max(0.05, p.naehe * 0.004), 60000);
-
-// ---------- Himmel (Preetham 1999, wie three.js Sky) ----------
+// ---------- zeichne: das Werk Ã¼ber three/webgpu + TSL â€” Stoff, Himmel und Netze allein aus bau.p und bau.d (Preetham, Shirley & Smits 1999: Himmel; Stephenson 1949: Gezeitenzonen) ----------
+function zeichne(bau, T) {
+  const { THREE, Fn, vec2, vec3, vec4, float, attribute, uniform, positionWorld, normalWorld, cameraPosition, mix, smoothstep, clamp, max, dot, normalize, pow, exp, abs, cos, acos, degrees, reflect, length, oneMinus, mx_noise_float, mx_noise_vec3, mx_fractal_noise_float, mx_worley_noise_float, transformNormalToView } = T;
+  const p = bau.p, d = bau.d, G = d.gestein;
 const sonneV = new THREE.Vector3(...d.sonne), hoch = Math.max(-0.05, sonneV.y), wetter = p.wetter;
 const truebung = 2.2 + 9 * wetter + (d.mars ? 6 : 0), rayleigh = d.mars ? 0.25 : 1.1 + 1.4 * Math.max(0, 0.25 - hoch), mieK = 0.004 + 0.02 * wetter, mieG = 0.82;
 const sonnE = 1000 * Math.max(0, 1 - Math.exp(-((1.6110731556870734 - Math.acos(Math.max(-1, Math.min(1, sonneV.y)))) / 1.5)));
@@ -901,26 +886,27 @@ function felsStoff(art) { // art: 'koerper' (Instanzen, Scharniere) oder 'flaech
   return m;
 }
 // ---------- Szene aus den Schichten ----------
+  const gruppe = new THREE.Group(), werk = new THREE.Group(); werk.userData.werk = true; gruppe.add(werk); // das Werk: Gestein, FlÃ¤che, Gras; das Meer liegt daneben
 const mKoerper = felsStoff('koerper'), mFlaeche = felsStoff('flaeche'); let zeichen = 0;
 const netz = (q, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.positionen, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.normalen, 3)); if (q.lokal) g.setAttribute('lokal', new THREE.BufferAttribute(q.lokal, 3)); g.setIndex(new THREE.BufferAttribute(q.indizes, 1)); for (const k in extra || {}) g.setAttribute(k, extra[k]); return g; };
-for (const q of kern.schichten.koerper) {
+for (const q of bau.schichten.koerper) {
   const g = netz(q.netz, { stoffA: new THREE.InstancedBufferAttribute(q.stoffA, 4), stoffB: new THREE.InstancedBufferAttribute(q.stoffB, 4) });
-  const im = new THREE.InstancedMesh(g, mKoerper, q.zahl); im.instanceMatrix = new THREE.InstancedBufferAttribute(q.matrizen, 16); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; scene.add(im); zeichen++;
+  const im = new THREE.InstancedMesh(g, mKoerper, q.zahl); im.instanceMatrix = new THREE.InstancedBufferAttribute(q.matrizen, 16); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; werk.add(im); zeichen++;
 }
 {
-  const s = kern.schichten.scharniere; if (s.indizes.length) { const me = new THREE.Mesh(netz(s, { stoffA: new THREE.BufferAttribute(s.stoffA, 4), stoffB: new THREE.BufferAttribute(s.stoffB, 4) }), mKoerper); me.frustumCulled = false; me.castShadow = me.receiveShadow = true; scene.add(me); zeichen++; }
-  const f = kern.schichten.flaeche, mf = new THREE.Mesh(netz(f, { stoffA: new THREE.BufferAttribute(f.stoffA, 4), decke: new THREE.BufferAttribute(f.decke, 4), lage: new THREE.BufferAttribute(f.lage, 1) }), mFlaeche); mf.frustumCulled = false; mf.castShadow = mf.receiveShadow = true; scene.add(mf); zeichen++;
+  const s = bau.schichten.scharniere; if (s.indizes.length) { const me = new THREE.Mesh(netz(s, { stoffA: new THREE.BufferAttribute(s.stoffA, 4), stoffB: new THREE.BufferAttribute(s.stoffB, 4) }), mKoerper); me.frustumCulled = false; me.castShadow = me.receiveShadow = true; werk.add(me); zeichen++; }
+  const f = bau.schichten.flaeche, mf = new THREE.Mesh(netz(f, { stoffA: new THREE.BufferAttribute(f.stoffA, 4), decke: new THREE.BufferAttribute(f.decke, 4), lage: new THREE.BufferAttribute(f.lage, 1) }), mFlaeche); mf.frustumCulled = false; mf.castShadow = mf.receiveShadow = true; werk.add(mf); zeichen++;
 }
-if (kern.schichten.gras.zahl) { // Gras: Licht geht durch den Halm
-  const s = kern.schichten.gras, g = netz(s.form, { stoffA: new THREE.InstancedBufferAttribute(s.stoffA, 4) }), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.7 });
+if (bau.schichten.gras.zahl) { // Gras: Licht geht durch den Halm
+  const s = bau.schichten.gras, g = netz(s.form, { stoffA: new THREE.InstancedBufferAttribute(s.stoffA, 4) }), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.7 });
   const sA = attribute('stoffA', 'vec4'), lok = attribute('lokal', 'vec3'), v = normalize(cameraPosition.sub(positionWorld));
   const gruen = mix(vec3(0.3, 0.25, 0.1), vec3(0.16, 0.3, 0.06), sA.y), f = mix(gruen.mul(0.35), mix(gruen, vec3(0.5, 0.46, 0.22), sA.x.mul(0.5)), lok.y).mul(sA.z.mul(0.4).add(0.8));
   m.colorNode = mix(f, vec3(0.9, 0.92, 0.95), fnSchnee(positionWorld, vec3(0, 1, 0)).mul(0.8));
   m.emissiveNode = f.mul(fnUmlicht(vec3(0, 1, 0))).mul(lok.y.mul(0.7).add(0.3)).add(f.mul(uSonnFarbe).mul(pow(max(dot(v.negate(), uSonne), 0), 3)).mul(lok.y).mul(1.6));
-  const im = new THREE.InstancedMesh(g, m, s.zahl); im.instanceMatrix = new THREE.InstancedBufferAttribute(s.matrizen, 16); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); zeichen++;
+  const im = new THREE.InstancedMesh(g, m, s.zahl); im.instanceMatrix = new THREE.InstancedBufferAttribute(s.matrizen, 16); im.frustumCulled = false; im.receiveShadow = true; werk.add(im); zeichen++;
 }
-if (kern.schichten.meer) { // Meer: Fresnel-Spiegel des Himmels, Tiefe nach Beer-Lambert, Gischt am Brecher
-  const s = kern.schichten.meer, g = netz(s, { tiefe: new THREE.BufferAttribute(s.tiefe, 4) }), m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
+if (bau.schichten.meer) { // Meer: Fresnel-Spiegel des Himmels, Tiefe nach Beer-Lambert, Gischt am Brecher
+  const s = bau.schichten.meer, g = netz(s, { tiefe: new THREE.BufferAttribute(s.tiefe, 4) }), m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
   const tf = attribute('tiefe', 'vec4'), pw = positionWorld, v = normalize(cameraPosition.sub(pw)), weit = length(cameraPosition.sub(pw));
   const kr = mx_noise_vec3(vec3(pw.x.mul(1.7), p.sekunde * 0.6, pw.z.mul(2.3))).mul(0.5).add(mx_noise_vec3(vec3(pw.x.mul(6.1), p.sekunde * 1.3, pw.z.mul(7.7))).mul(0.3)).add(mx_noise_vec3(vec3(pw.x.mul(19), 3, pw.z.mul(23))).mul(0.15));
   const n = normalize(normalWorld.add(vec3(kr.x, 0, kr.z).mul(float(0.28).div(weit.mul(0.03).add(1)).add(0.03))));
@@ -930,8 +916,36 @@ if (kern.schichten.meer) { // Meer: Fresnel-Spiegel des Himmels, Tiefe nach Beer
   const fres = pow(oneMinus(max(dot(n, v), 0)), 5).mul(0.98).add(0.02);
   m.colorNode = mix(fnMeerfarbe(tf.x).mul(0.08), vec3(0.85, 0.87, 0.88), schaum); m.roughnessNode = mix(float(0.07), 0.8, schaum); m.normalNode = transformNormalToView(n);
   m.emissiveNode = mix(fnMeerfarbe(tf.x).mul(oneMinus(fres)).mul(0.7).add(fnHimmelGanz(reflect(v.negate(), n).mul(vec3(1, 1, 1)).add(vec3(0, 0.02, 0)).normalize().max(vec3(-1, 0.01, -1))).mul(fres)), vec3(0.8, 0.82, 0.84).mul(fnUmlicht(vec3(0, 1, 0))), schaum);
-  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; scene.add(me); zeichen++;
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; gruppe.add(me); zeichen++;
 }
+  return { gruppe, werk, U: { sonneV, sonnFarbe, uSonne, uSonnFarbe, uWetter, uHimmelK, uBoden, fnHimmel, fnHimmelGanz, fnUmlicht, zeichen } };
+}
+// KERN-ENDE
+
+// ====================== Bild: three.js r184 · WebGPURenderer · Stoff und Licht als TSL ======================
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+const { normalize, positionWorld, cameraPosition, smoothstep, dot, oneMinus, length, vec3, max, exp, fog } = TSL;
+
+const adr = new URLSearchParams(location.search), werte = {}; for (const [k, v] of adr) werte[k] = v;
+// unter dem Haken der Werkbank (window.__azHaken: Maske, Foto) zählt EIN Bild ohne Streuung und ohne lehren — der Werktisch nimmt das erste Bild mit Werk
+const fang = !!(window.__azHaken && window.__azHaken.length);
+const p = szene(werte), B = 1920, H = 1080, BILDER = fang ? 1 : Math.max(1, +(adr.get('bilder') || 24));
+const stempel = document.getElementById('stempel'), sag = (t) => { stempel.textContent = t; };
+const t0 = performance.now(), kern = build(p, p.naehe), d = kern.d, G = d.gestein, K = kern.blick, tBau = performance.now() - t0;
+window.kern = kern;
+
+const renderer = new THREE.WebGPURenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gpu' }) });
+document.body.appendChild(renderer.domElement); renderer.setPixelRatio(1); renderer.setSize(B, H, false);
+// unter dem Haken liest der Werktisch die WebGPU-Leinwand selbst (sie trägt ihr Bild nur im Task des render, W3C WebGPU): sie steht im Bild, die 2D-Entwicklung fällt
+if (fang) { renderer.domElement.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain'; document.getElementById('bild').style.display = 'none'; }
+await renderer.init();
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(K.fov, B / H, Math.max(0.05, p.naehe * 0.004), 60000);
+
+// ---------- das Werk: zeichne(bau, T) aus dem Kern; Himmelskugel, Dunst und Sonne der BÃ¼hne lesen sein U ----------
+const werkBild = zeichne(kern, { ...TSL, THREE }), U = werkBild.U; scene.add(werkBild.gruppe); let zeichen = U.zeichen;
+const { sonneV, sonnFarbe, uSonne, uSonnFarbe, uWetter, uHimmelK, uBoden, fnHimmel, fnHimmelGanz } = U, wetter = p.wetter;
 { // Himmelskugel
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }), dir = normalize(positionWorld.sub(cameraPosition));
   const scheibe = smoothstep(0.99995, 0.99999, dot(dir, uSonne)).mul(40).mul(oneMinus(smoothstep(0.5, 0.9, uWetter)));
@@ -978,9 +992,9 @@ for (let i = 0; i < BILDER; i++) {
   c2.putImageData(aus, 0, 0);
 }
 // Kosten messen: ein Bild ohne Streuung
-const zeiten = []; for (let i = 0; i < 9; i++) { const a = performance.now(); await teilbild(0, 1); zeiten.push(performance.now() - a); } zeiten.sort((a, b) => a - b);
-const info = renderer.info.render, ms = zeiten[4], aufrufe = info.drawCalls || info.calls || zeichen;
-const L = adr.get('lehren') === '0' ? [] : lehren(p), wahr = L.filter((l) => l.wahr).length;
+const zeiten = []; for (let i = 0; i < (fang ? 1 : 9); i++) { const a = performance.now(); await teilbild(0, 1); zeiten.push(performance.now() - a); } zeiten.sort((a, b) => a - b);
+const info = renderer.info.render, ms = zeiten[zeiten.length >> 1], aufrufe = info.drawCalls || info.calls || zeichen;
+const L = fang || adr.get('lehren') === '0' ? [] : lehren(p), wahr = L.filter((l) => l.wahr).length;
 const st = {
   wo: `${d.mars ? 'Mars' : 'Erde'} · ${p.breite}° · ${d.meer ? '0 m (Brandungsfuß)' : Math.round(d.hoeheEff) + ' m'} · ${Math.round(d.neigung)}° · ${d.mars ? 'kalt-trocken' : p.feuchte < 0.3 ? 'arid' : p.feuchte < 0.65 ? 'gemäßigt' : 'ozeanisch'} ${d.tJahr.toFixed(0)} °C`,
   wann: `${p.epoche} ka · Tag ${p.tagImJahr} · ${p.stunde} h · ${wetter < 0.3 ? 'klar' : wetter < 0.65 ? 'wolkig' : 'Sturm'}`,
