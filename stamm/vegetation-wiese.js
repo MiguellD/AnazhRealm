@@ -2830,7 +2830,7 @@ class AnazhRealm_vegetation_wiese {
             for (const a of je) {
                 if (a.tat === "klee") klee = Math.max(klee, (h - a.h) / AnazhRealm._spieljahrStunden());
                 const d = J.dauer.get(a);
-                if (N[a.tat].naehr && d) n += N[a.tat].naehr * Math.min(1, Math.max(0, 1 - (h - a.h) / d));
+                if (N[a.tat].naehr && d) n += N[a.tat].naehr * this._tatRest(a, h, d, "kohleRest");
             }
         }
         const sand = globalThis.__gelaendeCore.FELS.akzentAnteil;
@@ -2864,8 +2864,8 @@ class AnazhRealm_vegetation_wiese {
     // Busch → Wald, als FUNKTION ihres Rests (s = Alter / Dauer, die Dauer ist die der Narbe im Wuchs des Orts, `_tatDauer`):
     // `asche` (der Kanal G der Boden-Decke, `_ascheMalen`: der Boden-Stoff und die Nah-Wiese lesen ihn) ist der Kohle-Rest
     // des Gesetzes der Zeit (phyto-wald SUKZESSION.zeit) — das Gras kehrt zurück; `busch` (die Kräuter und Sträucher der Nah-Streu,
-    // `_nahStreuKachel`) ist sein Austrieb, `wald` (der Jungwuchs des Walds, `_baumAlter`) von wald[0] bis zur
-    // Heilung. Der gefällte Baum (Tat `faellen`) geht dieselbe Folge ab ihrem Wald: `stubben` — der Stumpf treibt ab stubben[0]
+    // `_nahStreuKachel`) ist sein Austrieb, `wald` (der Jungwuchs des Walds, `_baumAlter`) seine Reife — die Narbe lebt, bis
+    // das Gesetz endet (`_brandEnde`). Der gefällte Baum (Tat `faellen`) geht dieselbe Folge ab ihrem Wald: `stubben` — der Stumpf treibt ab stubben[0]
     // den Sämling, der bis zur Heilung zum Baum wächst. Die Rampen sind in Stufen gezählt (Achtel, der Jungwuchs in den Stufen
     // seiner Gestalt `SUKZESSION.jugend`; `stufe` ihr Schlüssel): nur dort ändert sich ein Leser, und nur dort weckt der
     // Nachwuchs (`_sukzessionNaechste`).
@@ -2884,20 +2884,22 @@ class AnazhRealm_vegetation_wiese {
         // Asche (die Albedo des Bodens, `_ascheMalen`) und Deckung (`busch`) folgen DEM GESETZ DER ZEIT SEIT DEM FEUER (phyto-wald
         // SUKZESSION.zeit; Turner et al. 1997, Romme 1982: Kohle e^(−t/0,9), Horstgras 1 − e^(−(t/0,8)²)) in Achteln — t in Jahren
         // im Wuchs des Orts (`_brandJahre`)
+        // und der Wald (`wald`, das Alter seines Jungwuchses) ist die Reife des Gesetzes (Chapman-Richards der Lodgepole) auf der
+        // nächsten Stufe seiner Gestalt (`_jugendStufe`): der Brand ist GESCHICHTE bis ans Ende des Gesetzes (`_brandEnde`), keine Rampe
         const Z = brand ? globalThis.__phytoCore.SUKZESSION.zeit(this._brandJahre(s)) : null;
         const r = (v) => Math.round(v * S.stufen) / S.stufen;
         const z = {
             s,
             asche: brand ? r(Z.kohleRest) : 0,
             busch: brand ? r(Z.aufwuchs) : 1,
-            wald: brand ? q(S.wald, J) : 1,
+            wald: brand ? AnazhRealm._jugendStufe(Z.reife) : 1,
             stubben: a.tat === "faellen" ? q(S.stubben, J) : 1,
         };
         // DER NERV DER HEILUNG: heilt die Narbe (s ≥ 1, `_nachwuchs` streicht die Tat), muss das Gesetz schon dort stehen, wo der
-        // geheilte Ort steht (Kohle 0, Deckung 1) — sonst springt der Boden im Bild der Heilung (Schwelle ½ Achtel)
-        if (brand && s >= 1 && (z.asche > 0 || z.busch < 1))
+        // geheilte Ort steht (Kohle 0, Deckung 1, Wald 1) — sonst springt der Ort im Bild der Heilung (Schwelle ½ Stufe)
+        if (brand && s >= 1 && (z.asche > 0 || z.busch < 1 || z.wald < 1))
             this._bruchMelden(
-                `SUKZESSION heilt mit Sprung: Asche ${z.asche} Deckung ${z.busch} bei t ${this._brandJahre(s).toFixed(2)} J. (Soll 0 | 1) · Täter TAT_NARBE.brand.stunden ÷ Spieljahr (stamm/vegetation-wiese.js _brandJahre)`
+                `SUKZESSION heilt mit Sprung: Asche ${z.asche} Deckung ${z.busch} Wald ${z.wald} bei t ${this._brandJahre(s).toFixed(2)} J. (Soll 0 | 1 | 1) · Täter phyto-wald SUKZESSION.zeitEnde (stamm/vegetation-wiese.js _brandEnde)`
             );
         z.stufe = [z.asche, z.busch, z.wald, z.stubben].join("|");
         return z;
@@ -2919,25 +2921,34 @@ class AnazhRealm_vegetation_wiese {
         const s = (this._weltStunde() - a.h) / d;
         const J = S.jugend.length;
         let n = 1;
-        for (const [[lo, hi], m = S.stufen] of a.tat === "brand" ? [[S.wald, J]] : [[S.stubben, J]])
-            for (let k = 0; k <= m; k++) {
-                const g = lo + ((hi - lo) * k) / m;
+        if (a.tat !== "brand")
+            for (let k = 0, [lo, hi] = S.stubben; k <= J; k++) {
+                const g = lo + ((hi - lo) * k) / J;
                 if (g > s + 1e-9 && g < n) n = g;
             }
-        // die Achtel von Asche und Deckung: die Jahre, an denen das Gesetz der Zeit sie kreuzt (phyto-wald `zeitGrenzen`)
-        if (a.tat === "brand")
-            for (const kanal of ["kohleRest", "aufwuchs"])
-                for (const t of globalThis.__phytoCore.SUKZESSION.zeitGrenzen(kanal, S.stufen)) {
-                    const g = t / this._brandJahre(1);
+        // die Stufen von Asche, Deckung und Wald: die Jahre, an denen das Gesetz der Zeit sie kreuzt (phyto-wald `zeitGrenzen`)
+        else
+            for (const [kanal, m] of [
+                ["kohleRest", S.stufen],
+                ["aufwuchs", S.stufen],
+                ["reife", AnazhRealm._jugendStufen()],
+            ])
+                for (const t of globalThis.__phytoCore.SUKZESSION.zeitGrenzen(kanal, m)) {
+                    const g = t / this._brandEnde();
                     if (g > s + 1e-9 && g < n) n = g;
                 }
         return a.h + n * d + 1e-6;
     }
 
-    // Die Jahre seit dem Feuer beim Rest `s` der Narbe: die Narbe dauert TAT_NARBE.brand.stunden Welt-Stunden im Wuchs 1 (im
+    // Die Jahre seit dem Feuer beim Rest `s` der Narbe: die Narbe dauert bis ans Ende des Gesetzes (`_brandEnde` Jahre, im
     // Wuchs w das 1/w-fache — das Gesetz läuft im Takt des Orts), ein Spieljahr `_spieljahrStunden`.
     _brandJahre(s) {
-        return (s * AnazhRealm.TAT_NARBE.brand.stunden) / AnazhRealm._spieljahrStunden();
+        return s * this._brandEnde();
+    }
+    // DAS ENDE DES BRANDS in Jahren (phyto-wald `zeitEnde`): Kohle und Deckung in Achteln, der Wald in den Stufen seiner Gestalt —
+    // ab dann steht jeder Kanal, wo der Ort ohne Feuer stünde, und die Tat fällt ohne Sprung (≈ 159 J., Romme 1982: 100–300 J.).
+    _brandEnde() {
+        return globalThis.__phytoCore.SUKZESSION.zeitEnde(AnazhRealm.SUKZESSION.stufen, AnazhRealm._jugendStufen());
     }
 
     // Die Leser einer Tat folgen ihrer Sukzession, wo sich ihre Stufe änderte (`_sukzStand`: die zuletzt gemalte Stufe je Tat,
@@ -2998,7 +3009,7 @@ class AnazhRealm_vegetation_wiese {
             if (a.tat === "faellen" && Math.hypot(a.x - x, a.z - z) <= 0.5)
                 al = Math.min(al, alter(this._sukzession(a).stubben));
         const n = I.brand.length ? this._brandNarbe(x, z, zelle) : null;
-        return n && n.m >= 0.5 ? Math.min(al, alter(n.wald)) : al;
+        return n && n.m >= 0.5 ? Math.min(al, AnazhRealm._jugendStufe(n.wald)) : al;
     }
 
     // Die Dauer einer Tat in Spielstunden: die Stunden ihrer Klasse (`TAT_NARBE`) durch den Wuchs ihres Orts. Den Wuchs misst
@@ -3010,7 +3021,9 @@ class AnazhRealm_vegetation_wiese {
         // das Werk heilt nicht (es steht bis zu seinem Abriss): es misst keinen Wuchs — seine Zeile trägt nur Ort, Fläche, Stempel
         if (a.tat === "bauen" || a.tat === "abriss") return Infinity;
         if (!Number.isFinite(a.w)) a.w = Math.round(this._wuchsAt(a.x, a.z) * 1e3) / 1e3;
-        return N[a.tat].stunden / Math.max(N.lebMin, a.w);
+        // der Brand ist Geschichte bis ans Ende seines Gesetzes (`_brandEnde` Spieljahre), nie eine Rampe fester Stunden
+        const st = a.tat === "brand" ? this._brandEnde() * AnazhRealm._spieljahrStunden() : N[a.tat].stunden;
+        return st / Math.max(N.lebMin, a.w);
     }
 
     // DER NACHWUCHS (feld.K4): geheilte Taten fallen aus dem Gedächtnis der Welt (`worldMeta.taten`), ihre Kachel baut neu
@@ -4165,11 +4178,20 @@ AnazhRealm.TOTHOLZ_ZEIT = Object.freeze({ stufen: 8 });
 AnazhRealm.SUKZESSION = Object.freeze({
     kappe: 1,
     malMs: 1,
-    wald: Object.freeze([0.6, 1]),
     stubben: Object.freeze([0.25, 1]),
     stufen: 8,
     jugend: Object.freeze([0.06, 0.18, 0.4, 0.7]),
 });
+// DIE STUFEN DES WALDS IN DER BRAND-NARBE: kein Baum, die Gestalten `jugend`, der gewachsene Wald — die Reife des Gesetzes
+// (phyto-wald `zeit().reife`) steht auf der nächsten (`_jugendStufe`), die Grenzen sind ihre Mitten (`zeitGrenzen`).
+AnazhRealm._jugendStufen = function () {
+    return this._jugendStufenL || (this._jugendStufenL = Object.freeze([0, ...this.SUKZESSION.jugend, 1]));
+};
+AnazhRealm._jugendStufe = function (v) {
+    let b = 0;
+    for (const s of this._jugendStufen()) if (Math.abs(s - v) < Math.abs(b - v)) b = s;
+    return b;
+};
 
 // IRON-BANDS: vertikale Eisenadern in tiefen Berg-Regionen (Ridge-Noise `1−|noise|`², unrotiert →
 // vertikale Linien-Cluster). EISEN ersetzt STEIN in der Tiefe, wo der Aderwert hoch ist UND genug

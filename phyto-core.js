@@ -1986,7 +1986,8 @@
     root.__phytoCore = {
         SUKZESSION: N.SUKZESSION, // Entwurf sukzession — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
         ENTWURF: {
-            sukzession: { ns: "SUKZESSION", buehne: "worlds/fachwerk/entwurf-sukzession.js" },
+            // `tat`: in der Welt ist die Sukzession ein EREIGNIS im Feld (der Brand, stamm `_entwurfEreignis`), kein Ding
+            sukzession: { ns: "SUKZESSION", buehne: "worlds/fachwerk/entwurf-sukzession.js", tat: "brand" },
         },
         streuPcg: streuPcg,
         streuPcgFloat: streuPcgFloat,

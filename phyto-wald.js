@@ -3352,13 +3352,15 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         // Kohle e^(−t/0,9), Horstgras-Austrieb 1 − e^(−(t/0,8)²) in 1–3 J., Snags Weibull(14 J., 2,2), Sämlinge ≤ 535 000/ha.
         function zeit(t, p = {}) {
           const kh = p.kronenHoehe || 18, ser = p.serotinie || 0.65;
+          const reife = chapmanRichards(t - 1, 1, 0.0148, 1.6); // der Jungwuchs als Anteil seiner Endhöhe (Chapman-Richards)
           return {
+            reife,
             kohleRest: Math.exp(-Math.max(0, t) / 0.9),             // Kohle/Asche verschwinden mit Regen und Wiederbewuchs
             aufwuchs: t <= 0 ? 0 : 1 - Math.exp(-Math.pow(t / 0.8, 2)), // Horstgräser treiben aus der Basis wieder aus (1–3 J.)
             stoppelRest: Math.exp(-Math.max(0, t) / 1.5),
             stehend: Math.exp(-Math.pow(Math.max(0, t) / 14, 2.2)), // Weibull-Fall der Brand-Snags
             rotNadel: Math.exp(-Math.max(0, t) / 0.6),              // versengte Nadeln fallen im ersten Jahr
-            saemlingH: chapmanRichards(t - 1, kh * 1.15, 0.0148, 1.6),
+            saemlingH: kh * 1.15 * reife,
             saemlingDichte: t < 1 ? 0 : 535000 * Math.pow(ser / 0.65, 1.5) * Math.exp(-Math.max(0, t - 20) / 60),
             weidenroeschen: t <= 0 ? 0 : (t / 3) * Math.exp(1 - t / 3),
           };
@@ -3366,20 +3368,29 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         // Die Jahre, an denen ein Kanal von `zeit` (monoton in t) die Stufen-Grenzen (k − ½)/n kreuzt (k = 1 … n) — die Welt
         // weckt ihren Nachwuchs nur dort (`_sukzessionNaechste`); halbiert auf dem Gesetz selbst, keine zweite Formel.
         const _grenzen = new Map();
+        const ZEIT_MAX = 400; // die Suche reicht über die längste Feuer-Wiederkehr (300 J., Romme 1982)
+        // `n` ist die Zahl gleicher Stufen oder die Liste der Stufen-Werte (steigend; die Grenzen sind ihre Mitten).
         function zeitGrenzen(kanal, n) {
           const key = kanal + "/" + n;
           if (_grenzen.has(key)) return _grenzen.get(key);
-          const f = (t) => zeit(t)[kanal], fall = f(0) > f(50);
+          const f = (t) => zeit(t)[kanal], fall = f(0) > f(ZEIT_MAX);
+          const mitten = Array.isArray(n) ? n.slice(1).map((v, i) => (v + n[i]) / 2) : Array.from({ length: n }, (_, i) => (i + 0.5) / n);
           const G = [];
-          for (let k = 1; k <= n; k++) {
-            const g = (k - 0.5) / n;
-            let [lo, hi] = [0, 50];
+          for (const g of mitten) {
+            let [lo, hi] = [0, ZEIT_MAX];
             for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if ((f(m) > g) === fall) lo = m; else hi = m; }
             G.push(hi);
           }
           const out = Object.freeze(G.sort((x, y) => x - y));
           _grenzen.set(key, out);
           return out;
+        }
+        // DAS ENDE DES GESETZES (Jahre): das Jahr, ab dem jeder Kanal, den die Welt liest, auf seiner letzten Stufe steht — Kohle
+        // und Deckung in `n`, der Jungwuchs in `nWald` Stufen. Bis dahin ist der Brand GESCHICHTE der Welt (Ort, Fläche, Zeit),
+        // danach steht der Ort, wie er ohne Feuer stünde: kein Heilen per Rampe. Feuer-Wiederkehr 100–300 J. (Romme 1982).
+        function zeitEnde(n, nWald) {
+          const letzte = (kanal, m) => { const G = zeitGrenzen(kanal, m); return G[G.length - 1]; };
+          return Math.max(letzte('kohleRest', n), letzte('aufwuchs', n), letzte('reife', nWald));
         }
 
         function derive(p, k = KOMPOSITION) {
@@ -4032,13 +4043,15 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const z1 = zeit(1), z3 = zeit(3), gk = zeitGrenzen('kohleRest', 8);
           pruef('Kohle nach 1 J. / Horstgras-Deckung nach 3 J.', 'Kohle 0,2–0,5 · Deckung ≥ 0,9 (Turner et al. 1997)', z1.kohleRest.toFixed(2) + ' / ' + z3.aufwuchs.toFixed(2), z1.kohleRest > 0.2 && z1.kohleRest < 0.5 && z3.aufwuchs >= 0.9, 'Romme 1982');
           pruef('Stufen-Grenzen der Kohle steigen und treffen das Gesetz', '8 Grenzen, |Kohle − (k−½)/8| < 1e-6', gk.length + ' · ' + gk[0].toFixed(2) + '–' + gk[7].toFixed(2) + ' J.', gk.length === 8 && gk.every((t, i) => Math.abs(zeit(t).kohleRest - (8 - i - 0.5) / 8) < 1e-6), 'Halbierung');
+          const te = zeitEnde(8, [0, 0.06, 0.18, 0.4, 0.7, 1]);
+          pruef('Ende des Gesetzes (alle Kanäle auf letzter Stufe)', 'in der Feuer-Wiederkehr 100–300 J. (Romme 1982)', te.toFixed(1) + ' J.', te >= 100 && te <= 300, 'Romme 1982');
           const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
           const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
           pruef('Halmbreite folgt dem Pixel (≥ 0,75 px)', '≥ 0,75 px bei 8 m und 150 m', (wNah / (8 * alpha)).toFixed(2) + ' / ' + (wFern / (150 * alpha)).toFixed(2), wNah / (8 * alpha) >= 0.749 && wFern / (150 * alpha) >= 0.749, 'Bedeckung erhalten: N·w = konst.');
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {

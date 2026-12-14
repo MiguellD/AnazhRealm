@@ -2298,6 +2298,25 @@ class AnazhRealm_feld_dsl {
             return w.spawned;
         }
         const entwurf = werk === "entwurf";
+        // DAS EREIGNIS (Abnahme A139, 14.12.: „ein Feld hat keinen Ding-Bauer“): nennt der Kern zum Entwurf eine Tat (ENTWURF
+        // `tat`, gelesen im Kern selbst, nie in einer Abschrift des Buchs), setzt der Satz keine Gestalt, sondern GESCHICHTE ins
+        // Feld der Welt — Ort, Fläche, Zeit (`_entwurfEreignis`); danach liest jeder Leser die Funktion seines Gesetzes.
+        const fx = entwurf ? (this._foundry.recipes[name] || {}).fx || {} : {};
+        const E = fx.kern && globalThis[fx.kern] ? globalThis[fx.kern].ENTWURF : null;
+        const tat = E ? (Object.values(E).find((e) => e && e.ns === fx.buch) || {}).tat : null;
+        if (typeof tat === "string") {
+            const k = this._entwurfEreignis(tat, pos, n, stamp || {});
+            this._setzErgebnis(
+                ctx,
+                "spawn_studio",
+                n,
+                k,
+                k < n ? { bett: n - k } : {},
+                this._werkLabel(name),
+                "gesetzt"
+            );
+            return k;
+        }
         const grundriss = !natur && !entwurf && !!this._grundrissGesetz(name);
         const schwimmt = ((this.state.blueprints || {})[name] || {}).medium === "wasser";
         const baseSeed =
@@ -2390,6 +2409,42 @@ class AnazhRealm_feld_dsl {
     // Bühne; die Welt setzt an `ort` eine Gruppe, in die der Bauer der Bühne (worlds/<studio>/entwurf-<g>.js, `bauer(wirt)`) die
     // Szene seiner Seite legt — dieselben Gitter und Stoffe wie im Studio an derselben Adresse (s des Rezepts ← Stempel ← Saat), kein
     // Hand-Leib je Objekt. Der Bauer lädt nach (Modul-Import); fehlt Kern, Buch oder Bühne oder reißt er, sagt es die Welt laut.
+    // DAS EREIGNIS EINES ENTWURFS im Feld der Welt: `tat` "brand" legt die Asche in die `n` Zellen (16 m, LIFE_FIELD) nächst `pos`,
+    // in denen ein Bett brennt (`_brandStoff`: Stoff genug, nicht nass, keine lebende Narbe) — dieselbe Zeile, die das Feuer
+    // schreibt (`_brandArbeit`: Ort in der Mitte der Zelle, Wuchs `w`), `jahre` (der Regler des Entwurfs) vor der Uhr: das
+    // Gesetz läuft im Wuchs des Orts (`_tatDauer`), also h = jetzt − jahre · Spieljahr / w. Gibt die Zahl der Zellen.
+    _entwurfEreignis(tat, pos, n, stamp) {
+        if (tat !== "brand") {
+            this.log(`ENTWURF: die Tat ${tat} kennt kein Ereignis — nichts gesetzt`, "ERROR");
+            return 0;
+        }
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        const [px, pz] = [pos && Number.isFinite(pos.x) ? pos.x : 0, pos && Number.isFinite(pos.z) ? pos.z : 0];
+        const want = Math.max(1, Math.floor(Number(n) || 1));
+        const R = Math.ceil(Math.sqrt(want)) + 1;
+        const [c0x, c0z] = [Math.floor(px / cs), Math.floor(pz / cs)];
+        const zellen = [];
+        for (let dx = -R; dx <= R; dx++)
+            for (let dz = -R; dz <= R; dz++) {
+                const [cx, cz] = [c0x + dx, c0z + dz];
+                zellen.push([Math.hypot((cx + 0.5) * cs - px, (cz + 0.5) * cs - pz), cx, cz]);
+            }
+        zellen.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+        const jahre = Math.max(0, Number(stamp.jahre) || 0);
+        const N = AnazhRealm.TAT_NARBE;
+        let k = 0;
+        for (const [, cx, cz] of zellen) {
+            if (k >= want) break;
+            if (!this._brandStoff(cx, cz)) continue;
+            const [x, z] = [(cx + 0.5) * cs, (cz + 0.5) * cs];
+            const w = Math.round(this._wuchsAt(x, z) * 1e3) / 1e3;
+            const h = this._weltStunde() - (jahre * AnazhRealm._spieljahrStunden()) / Math.max(N.lebMin, w);
+            this._tatSchreiben("brand", x, z, { w, h: Math.round(h * 1e4) / 1e4 });
+            k++;
+        }
+        return k;
+    }
+
     _entwurfSetzen(name, ort, opts) {
         const f = this._foundry,
             rec = f && f.recipes ? f.recipes[name] : null;
