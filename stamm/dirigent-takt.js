@@ -368,6 +368,9 @@ class AnazhRealm_dirigent_takt {
                 // headless 0,68 ms je Takt ohne Bild (die Kugel der Third-Kamera durch das Dichtefeld)
                 if (!zwischen) this._loopCamera(spielZeit);
                 this._perfSenseLap("_loopCamera");
+                // die Nähe jedes gesetzten Entwurfs folgt dem Auge, das eben stand (A136, feld-dsl.js; ohne Entwurf O(1))
+                if (!zwischen) this._entwurfNaeheTakt();
+                this._perfSenseLap("_entwurfNaeheTakt");
 
                 if (!ruht && !zwischen) {
                     // Ring 5 V2: Soul-Animation. Glieder/Flügel/Schweif werden

@@ -1313,6 +1313,11 @@ class AnazhRealm_dirigent_ankunft {
                 wartet.n,
                 wartet.zeuge
             );
+        // DER ENTWURF BAUT SEINE NÄHE (A136, feld-dsl.js `_entwurfNaeheTakt`): ein gesetzter Entwurf im Blick, dessen Bauer die
+        // Nähe des Auges noch baut, ist ein Bau, der läuft — das erste Bild zeigte sonst den gröberen Leib ohne die Streifen des Kleids
+        const entwurfBaut = this._entwurfBautImBlick(imBlick);
+        if (entwurfBaut)
+            luecke("bauten", ["ankunft.bauten", { n: entwurfBaut }], true, entwurfBaut, null, "stamm/feld-dsl.js _entwurfNaeheTakt"); // prettier-ignore
         if (!this._foundryEnabled()) return out;
         const f = this._foundry;
         if (this._foundryBuchOffen()) {
