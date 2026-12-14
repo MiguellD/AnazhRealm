@@ -1675,7 +1675,11 @@ function ruhtVon(erbe, weck = [], ids = [], mutante = null) {
     if (L.length < RUHE.laeufe || L.some((l) => l.urteil === "GRÜN")) return null;
     const seit = Number(L[0].ms) || 0;
     const re = (griff) => new RegExp(`(?:^|[^\\w])(?:${ids.map((i) => String(i).replace(/[^\w]/g, "")).join("|")})(?!\\w)${griff ? "\\s+neu\\b" : ""}`); // prettier-ignore
-    return (weck || []).some((w) => Number(w.ms) > seit && re(w.griff).test(String(w.text || ""))) ? null : { n: L.length, kopf: L[0].kopf, seit };
+    // (platz7, A134) der Entwurf weckt die FAMILIE (A70 `entwurfDerZeile`: B15a erbt den Entwurf von B15 und umgekehrt) — bis hier
+    // weckte ein INDEX „B15“ die Zeile B15a nie, der Brief des Machers gab ihr den Entwurf und die Ruhe hielt sie (14.12.: A16b, B15, B15a)
+    const fam = new Set(ids.map(entwurfFamilie));
+    const trifft = (w) => re(w.griff).test(String(w.text || "")) || (!w.griff && mutante !== "Entwurf weckt nur die Kennung" && String(w.text || "").split(/\s+/).some((t) => t && fam.has(entwurfFamilie(t)))); // prettier-ignore
+    return (weck || []).some((w) => Number(w.ms) > seit && trifft(w)) ? null : { n: L.length, kopf: L[0].kopf, seit };
 }
 // (platz2, A56) DER VIERTE LAUF OHNE NEUEN AUFTRAG, gerechnet aus dem Erbe: jeder Lauf, vor dem die RUHE.laeufe Läufe derselben Zeile alle
 // ohne GRÜN standen und kein Wecker (`ruhtVon`) zwischen dem dritten und ihm lag — gezählt ab dem Gesetz der Ruhe (1a0c7d572e, 11.12.
@@ -2955,6 +2959,31 @@ function entwurfDerZeile(klon, ids = [], index = entwurfAmBaum(klon)) {
     const d = `${String(klon).replace(/\\/g, "/")}/${ENTWURF.ordner}/${e.gegenstand}`;
     return { gegenstand: e.gegenstand, bild: `${d}/bild.jpg`, rezept: `${d}/rezept.md` };
 }
+// (platz7, A134) DER STAND JE ENTWURF DES INDEX: heute hielten drei Starts erst beim Macher (A16b, B15, B15a) — der INDEX nannte die
+// Zeile, ihr Entwurf war älter als ihr jüngster Lauf, sie ruhte, und der Koordinator sah es nicht. Die Tafel nennt je Gegenstand jede
+// Zeile mit Stand (wach · ruht seit Kopf · zu) und den Satz, der sie weckt. Fail fast (Shore 2004, IEEE Software 21(5):21–25).
+// (rein) S die Schlange, index aus entwurfIndexLesen → [Zeile]; Mutante „Entwurf ohne Stand“
+function entwurfStand(S, index = [], mutante = null) {
+    if (mutante === "Entwurf ohne Stand") return [];
+    const reihe = ["A", "B", "C", "cWeiter", "jenseits"].flatMap((b) => (S && S[b]) || []);
+    const zu = (S && S.zu) || [];
+    const o = [];
+    for (const e of index || []) {
+        if (!e || !(e.zeilen || []).length) continue;
+        const je = e.zeilen.map((id) => {
+            const z = zu.find((q) => q.id === id);
+            if (z) return `${id} zu ${String(z.kopf || "").slice(0, 8)} (${z.macher || "?"})`;
+            const x = reihe.find((q) => q.id === id || (q.familie || []).includes(id)) || reihe.find((q) => entwurfFamilie(q.id) === entwurfFamilie(id)); // prettier-ignore
+            if (!x) return `${id} nicht in der Schlange`;
+            const als = x.id !== id ? ` (als ${x.id})` : "";
+            const alt = !e.bild ? ", ohne bild.jpg" : Number(e.ms) && Number(x.ruht && x.ruht.seit) >= Number(e.ms) ? ", der Entwurf ist älter als der jüngste Lauf" : ""; // prettier-ignore
+            if (x.ruht) return `${id}${als} ruht seit ${String(x.ruht.kopf || "verworfen").slice(0, 10)} (${x.ruht.n} Läufe${alt}) — wecken: \`node scripts/werkbank.cjs wort "${x.id} neu: <Hindernis>" --an alle\` oder ein neues bild.jpg in ${ENTWURF.ordner}/${e.gegenstand}`; // prettier-ignore
+            return `${id}${als} wach · ${x.halter || (x.ortHalter ? `Ort hält ${x.ortHalter}` : "frei")}`;
+        });
+        o.push(`- ${e.gegenstand}${e.datum ? ` (${e.datum})` : ""}: ${je.join(" · ")}`);
+    }
+    return o.length ? [`**Die Entwürfe des INDEX** (${o.length}, ${ENTWURF.ordner}/${ENTWURF.index} — je Zeile ihr Stand; eine ruhende weckt nur das Wort oder ein jüngeres Bild):`, ...o] : []; // prettier-ignore
+}
 function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei = [], kreis = PLATZ_FREI.kreis, entwurf = null) {
     const Q = (S && S.quellen) || {};
     const L = mutante === "Hand-STAND" ? [] : plaetzeJetzt({ briefe: Q.briefe || {}, leben: Q.leben || new Map(), koepfe: Q.koepfe || [], lebend: Q.lebend || [], ende: Q.ende || null }, null, [], jetzt); // prettier-ignore
@@ -2968,6 +2997,7 @@ function standZeilen(S, schritte = {}, jetzt = Date.now(), mutante = null, frei 
         ...(bricht.length ? [`**Die Schlange bricht** (${bricht.length} — kein Brief sieht diese Zeile, bis sie die Form trägt: \`- A1 · <buch> · <titel> · Ort <datei> · Gerät radeon|omen|beide\`):`, ...bricht.map((t) => `- ${t}`)] : []), // prettier-ignore
         ...(E && E.ohne.length ? [`**Der freie Entwurf zuerst** (${E.ohne.length} freie Zeilen mit Foto-Soll ohne Entwurf: ${E.ohne.join(" ")} · ${E.startbar} startbar${E.start.length ? ` — die nächsten ${E.start.length}; vor der Start-Zeile des Machers startet der Koordinator EINE, den engsten Gegenstand, EIN Entwurf zur Zeit, er rechnet auf der Karte der Meister-Welt; die Ausnahme: kein champion, keine Goldene Definition, er landet nichts):` : " — keine Start-Zeile, erst die Bestellung):"}`, ...E.start.map((z) => `- ${z}`), ...(E.fehlt.length ? [`- Foto fehlt (die Bestellung, ${E.fehlt.length}): ${E.fehlt.map((f) => `${f.id} ${f.pfad || "kein Anker"}${f.grund ? ` (${f.grund})` : ""}${f.bestellung ? ` — Bestellung: „${f.bestellung}“` : ""}`).join(" · ")}`] : [])] : []), // prettier-ignore
         ...(E && E.spiel.length ? [`- kein Entwurf (Blindpaar gegen ein anderes Spiel, kein Foto der Welt, ${E.spiel.length}): ${E.spiel.join(" ")}`] : []), // prettier-ignore
+        ...(entwurf ? entwurfStand(S, entwurf.index, mutante) : []),
         ...(SZ.length ? [`**Frei geworden** (${SZ.length} — je Platz EINE Zeile, kopiert als Start-Prompt; die Zeile der Schlange zieht der Zug, Erbe und Plätze rechnet der Brief):`, ...SZ.map((z) => `- ${z}`)] : []), // prettier-ignore
         `**Die Plätze** (${L.length} lebend — gerechnet aus Brief, Lebenszeichen, Landung und Heim-Ende, kein Hand-Block):`,
         ...L.map((x) => { const s = (schritte || {})[x.macher]; const z = x.zeilen.map((id) => { const y = alle.find((q) => q.id === id); return y ? `${id} ${y.buch}${y.sprosse ? ` (${y.sprosse})` : ""}` : `${id} (zu)`; }); return `- ${x.macher}${s && s.buchstabe ? ` · ${s.buchstabe}` : ""} · ${z.join(" + ") || "keine Zeile"}${x.baum ? ` · Baum ${x.baum}` : ""}${x.geraet ? ` · ${x.geraet}${x.heim ? ` :${x.heim}` : ""}` : ""}`; }), // prettier-ignore
@@ -3592,6 +3622,13 @@ function wahlSelbsttest(worte) {
     if (EZ.ohne.join() !== "B7,B8" || EZ.start.length !== 1 || !/^\(Agent general-purpose, model opus, kein champion\) Lies C:\/k\/artifacts\/meister-0812\/freier-entwurf\.md GANZ und folge ihm\. GEGENSTAND moos · ORDNER C:\/k\/artifacts\/entwurf\/moos · FOTO C:\/k\/referenz\/anker\/moos-deckung\/a\.webp — danach die Zeile `moos · B7 B8 · <Datum>`/.test(EZ.start[0]) || /GOLDENE/.test(EZ.start[0])) f.push(`A51: der freie Entwurf — ${EZ.ohne.join()} | ${EZ.start.join(" | ")}`); // prettier-ignore
     if (!entwurfZeilen(SE, ixE, ankE, "k", "Entwurf ohne Foto").ohne.includes("B9")) f.push("A51: die Mutante „Entwurf ohne Foto“ blieb grün");
     if (entwurfZeilen(SE, [...ixE, { gegenstand: "moos", zeilen: [], datum: null, bild: true }], ankE, "k").ohne.join() !== "B10") f.push("A51: ein Ordner mit bild.jpg deckt seinen Gegenstand nicht"); // prettier-ignore
+    // (platz7, A134) der Stand je Entwurf des INDEX (wach · ruht seit Kopf · zu) und der Entwurf, der die Familie weckt
+    const SR = { A: [], B: [{ id: "B15a", buch: "b", titel: "t", ruht: { n: 3, kopf: "abcdef1234567", seit: 500 } }, { id: "B16", buch: "b", titel: "t", halter: "platz3" }], C: [], zu: [{ id: "A16b", kopf: "12345678x", macher: "platz1" }], fehlt: [] }; // prettier-ignore
+    const ixR = [{ gegenstand: "moos", zeilen: ["B15", "B16"], datum: "14.12.", bild: true, ms: 400 }, { gegenstand: "gras", zeilen: ["A16b", "C9"], datum: null, bild: true, ms: 1 }]; // prettier-ignore
+    const stR = entwurfStand(SR, ixR).join("\n");
+    if (!stR.includes("- moos (14.12.): B15 (als B15a) ruht seit abcdef1234 (3 Läufe, der Entwurf ist älter als der jüngste Lauf) — wecken: `node scripts/werkbank.cjs wort \"B15a neu: <Hindernis>\" --an alle`") || !stR.includes("B16 wach · platz3") || !stR.includes("- gras: A16b zu 12345678 (platz1) · C9 nicht in der Schlange") || !standZeilen(SR, {}, J + 10, null, [], "k.md", { index: ixR, anker: () => null, klon: "k" }).some((z) => /^\*\*Die Entwürfe des INDEX\*\* \(2,/.test(z)) || entwurfStand(SR, ixR, "Entwurf ohne Stand").length) f.push(`A134: der Stand je Entwurf — ${stR}`); // prettier-ignore
+    const erR = [300, 200, 100].map((ms) => ({ ms, kopf: `k${ms}`, macher: "p", urteil: "STUFE" }));
+    if (!ruhtVon(erR, [], ["B15a"]) || ruhtVon(erR, [{ ms: 400, text: "B15" }], ["B15a"]) || !ruhtVon(erR, [{ ms: 400, text: "B15" }], ["B15a"], "Entwurf weckt nur die Kennung") || !ruhtVon(erR, [{ ms: 400, text: "B15 neu", griff: true }], ["B15a"])) f.push("A134: der Entwurf weckt die Familie nicht, oder ein Wort ohne die Kennung weckt"); // prettier-ignore
     const stE = standZeilen(S6, {}, J + 10, null, [], "k.md", { index: [], anker: () => null, klon: "k" }).join("\n");
     const dE = deinWeg({ neu: "p", zeile: "B7", ohneStudio: true, entwurf: { gegenstand: "moos", bild: "k/b.jpg", rezept: "k/r.md" } }).join("\n");
     const stSE = standZeilen(SE, {}, J + 10, null, [], "k.md", { index: [], anker: ankE, klon: "k" });
