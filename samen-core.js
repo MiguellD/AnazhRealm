@@ -792,6 +792,63 @@
         if (riss.length) throw new Error("samen-core.js: Selbsttest des Alters — " + riss.join(" · "));
     }
 
+    // DIE FÄDEN DES FELDS (Satz 8: ein Parameter eines gesetzten Entwurfs ist eine FUNKTION aus Ort, Welt-Uhr und Saat, nie die
+    // Zahl der Szene): je Parameter EIN Faden auf einen Namen des Welt-Felds (Namen aus beweis/weltfeld.cjs), er gilt nur bei
+    // gleicher Einheit. Megyesi, Nawrocki, Haskell 2005 (J Forensic Sci 50:618): Zerfall folgt den Grad-Tagen ADD = Σ T_Luft
+    // (Basis 0 °C) — die Temperatur ist die Luft am Ort zur Stunde. Ohne Feld-Wert bleibt die Vorgabe der Szene stehen.
+    const FADEN = Object.freeze({
+        temperatur: Object.freeze({ feld: "tLuftC", einheit: "°C", k: 1 }),
+        feuchte: Object.freeze({ feld: "feuchte", einheit: "rel.", k: 1 }),
+        tageszeit: Object.freeze({ feld: "stunde", einheit: "h", k: 24 }),
+    });
+    function fadenAm(r) {
+        const f = r && FADEN[r.name];
+        return f && f.einheit === r.einheit ? f : null;
+    }
+    function fadenWert(r, f, roh) {
+        const v = roh * f.k;
+        const b = r.bereich;
+        return b ? Math.min(b[1], Math.max(b[0], v)) : v;
+    }
+    // entfalte(PARAMETER, feld, p) → { p, faeden }: p trägt je Faden den Wert des Felds, sonst die Vorgabe; faeden nennt sie
+    function entfalte(PARAMETER, feld, p) {
+        const aus = Object.assign({}, p);
+        const faeden = [];
+        for (const r of PARAMETER || []) {
+            const f = fadenAm(r);
+            if (!f || !feld || feld[f.feld] === undefined) continue;
+            aus[r.name] = fadenWert(r, f, feld[f.feld]);
+            faeden.push({ name: r.name, feld: f.feld, roh: feld[f.feld], wert: aus[r.name] });
+        }
+        return { p: aus, faeden };
+    }
+    // Nerv (O(1) je Faden, auf dem Wert, den der Bau ohnehin setzt): ein Feld-Wert, der keine Zahl ist, oder ein gesetzter Wert,
+    // der nicht der Faden seines Felds ist (außerhalb des Bereichs, eine Szenen-Zahl statt des Orts) — null, wenn er hält
+    function fadenBruch(r, roh, wert) {
+        const f = fadenAm(r);
+        if (!f) return { was: "faden", wert: r ? r.name : null, band: Object.keys(FADEN) };
+        if (!Number.isFinite(roh)) return { was: "feld", wert: roh, band: [f.feld] };
+        const soll = fadenWert(r, f, roh);
+        if (!(Math.abs(wert - soll) <= 1e-9 * Math.max(1, Math.abs(soll)))) return { was: "wert", wert, band: [soll, soll] };
+        return null;
+    }
+    // Selbsttest (Laden, O(1)): Zerfall bei 22,1 °C Luft und Stunde 0,654 trägt 22,1 °C und 15,7 h; die Szene (17 °C) schweigt
+    // nicht, ein Feld ohne Zahl feuert, ein Faden auf fremder Einheit gilt nicht
+    {
+        const P = [
+            { name: "temperatur", einheit: "°C", bereich: [-5, 38], wert: 17 },
+            { name: "tageszeit", einheit: "h", bereich: [0, 24], wert: 19.2 },
+            { name: "masse", einheit: "kg", bereich: [0.75, 150], wert: 2.4 },
+        ];
+        const e = entfalte(P, { tLuftC: 22.1, stunde: 0.654 }, { temperatur: 17, tageszeit: 19.2, masse: 2.4 });
+        const riss = [];
+        if (e.p.temperatur !== 22.1 || Math.abs(e.p.tageszeit - 15.696) > 1e-9 || e.p.masse !== 2.4 || e.faeden.length !== 2) riss.push("die Fäden des Zerfalls");
+        if (fadenBruch(P[0], 22.1, 22.1)) riss.push("ein gehaltener Faden feuert");
+        if (!fadenBruch(P[0], 22.1, 17) || !fadenBruch(P[0], NaN, 17)) riss.push("Szenen-Zahl oder Feld ohne Zahl schweigt");
+        if (fadenAm({ name: "temperatur", einheit: "K" }) || entfalte(P, { tLuftC: 99 }, {}).p.temperatur !== 38) riss.push("Einheit oder Bereich");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest der Fäden — " + riss.join(" · "));
+    }
+
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
     // (`_weltMetaHeil`, stamm/speicher-welten.js); kein Leser der Saat ersetzt eine fehlende still durch sie.
@@ -808,6 +865,10 @@
         alterWert: alterWert,
         alterStufeNeu: alterStufeNeu,
         alterBruch: alterBruch,
+        FADEN: FADEN,
+        fadenAm: fadenAm,
+        entfalte: entfalte,
+        fadenBruch: fadenBruch,
         mulberry32: mulberry32,
         mulberrySchritt: mulberrySchritt,
         samenHash: samenHash,

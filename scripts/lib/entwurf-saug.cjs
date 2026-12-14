@@ -533,7 +533,7 @@ function vorkommenParameter(code, B) {
     if (Array.isArray(T))
         for (const e of T)
             if (Array.isArray(e)) P[e[0]] = { art: typeof e[1] === "number" && typeof e[2] === "number" ? "regler" : "konstante", quelle: "PARAMETER" + (typeof e[3] === "string" ? " „" + e[3].slice(0, 40) + "“" : "") };
-            else if (e) P[e.name || e.id] = Object.assign({ art: e.bereich || e.range ? "regler" : "konstante", quelle: "PARAMETER" + (e.einheit ? " „" + e.einheit + "“" : "") }, typeof e.haengt === "string" && e.haengt.trim() ? { haengt: e.haengt.trim() } : {}); // prettier-ignore
+            else if (e) P[e.name || e.id] = Object.assign({ art: e.bereich || e.range ? "regler" : "konstante", quelle: "PARAMETER" + (e.einheit ? " „" + e.einheit + "“" : "") }, typeof e.haengt === "string" && e.haengt.trim() ? { haengt: e.haengt.trim() } : {}, SAMEN.fadenAm(e) ? { faden: SAMEN.fadenAm(e).feld } : {}); // prettier-ignore
     if (T && !Array.isArray(T) && typeof T === "object") for (const k of Object.keys(T)) P[k] = { art: T[k] && (T[k].bereich || T[k].range) ? "regler" : "konstante", quelle: "PARAMETER" };
     for (const m of code.matchAll(/<label>([^<]*)<input\b[^>]*\bid="([\w.-]+)"[^>]*type="?range/g)) P[m[2]] = { art: "regler", quelle: "Schieber „" + m[1].trim() + "“" };
     // die Zeilen-Tafel eines Pults: ['k', 'Etikett', min, max, …] → Regler mit Etikett
@@ -599,7 +599,8 @@ function bindungMit(alt, g, v) {
     const b = Object.assign({ entwurf: g }, alt || {});
     const par = {};
     for (const [n, h] of Object.entries((b.parameter && typeof b.parameter === "object" && b.parameter) || {})) if (h && h.aus !== "Aufsauger") par[n] = Object.assign({}, h, !h.achse && v.parameter[n] && v.parameter[n].achse ? { achse: v.parameter[n].achse } : {}); // prettier-ignore
-    for (const [n, e] of Object.entries(v.parameter)) if (!par[n]) par[n] = Object.assign({ art: e.art }, e.achse ? { achse: e.achse } : {}, e.haengt ? { haengt: e.haengt, achsen: v.achsen.filter((a) => a.entwurf.includes(n)).map((a) => a.achse) } : {}, { quelle: e.quelle, aus: "Aufsauger" }); // prettier-ignore
+    // A84 `faden`: der Name des Welt-Felds, dem der Stempel den Parameter bei jedem Bau entnimmt (samen-core FADEN · entfalte)
+    for (const [n, e] of Object.entries(v.parameter)) if (!par[n]) par[n] = Object.assign({ art: e.art }, e.achse ? { achse: e.achse } : {}, e.haengt ? { haengt: e.haengt, achsen: v.achsen.filter((a) => a.entwurf.includes(n)).map((a) => a.achse) } : {}, e.faden ? { faden: e.faden } : {}, { quelle: e.quelle, aus: "Aufsauger" }); // prettier-ignore
     b.parameter = par;
     b.vorkommen = {};
     for (const a of v.achsen) b.vorkommen[a.achse] = Object.assign({ zustand: a.zustand, dwc: a.dwc, welt: a.welt, entwurf: a.entwurf, vorschlag: a.vorschlag }, a.massstab ? { massstab: a.massstab } : {}); // prettier-ignore
@@ -4056,9 +4057,14 @@ if (require.main === module) {
             const allein = r.allein.parameter;
             const gleich = handN.filter(([n, h]) => allein[n] && allein[n].art === h.art).length;
             if (handN.length) arten.hand = gleich + " von " + handN.length + " gleich erkannt";
+            // die Parameter, die der Stempel bei jedem Bau aus Ort, Uhr und Saat rechnet: Träger des Alters + Fäden des Felds
+            const alterT = (r.V.achsen.find((x) => x.achse === "Alter") || { entwurf: [] }).entwurf;
+            const folgen = Object.keys(b.parameter).filter((n) => b.parameter[n].faden || alterT.includes(n));
+            if (folgen.length) arten.folgen = folgen.join("+");
+            zahl.folgen = (zahl.folgen || 0) + folgen.length;
             console.log("VORKOMMEN " + g.padEnd(20) + " trägt " + traegt.length + " von " + r.V.achsen.length + " (" + traegt.map((x) => x.achse + "=" + (x.entwurf.join("+") || "build")).join(", ") + ") · Parameter " + Object.keys(b.parameter).length + " " + JSON.stringify(arten) + (alt ? " · Hand-Zeilen " + Object.keys(alt).filter((k) => k !== "vorkommen").length + " bleiben" : " · neu") + " · " + r.ms + " ms" + (nerv ? "\n  " + nerv : "")); // prettier-ignore
         }
-        console.log("VORKOMMEN " + gebunden + " von " + da.length + " Entwürfen gebunden in " + (Date.now() - t0) + " ms · je Achse tragend: " + VORKOMMEN.map((x) => x.achse + " " + (zahl[x.achse] || 0)).join(" · ")); // prettier-ignore
+        console.log("VORKOMMEN " + gebunden + " von " + da.length + " Entwürfen gebunden in " + (Date.now() - t0) + " ms · je Achse tragend: " + VORKOMMEN.map((x) => x.achse + " " + (zahl[x.achse] || 0)).join(" · ") + " · Parameter folgen Ort Uhr Saat " + (zahl.folgen || 0)); // prettier-ignore
     } else if (a[0] === "--farbraum") {
         // DER GRIFF (A78): je Entwurf der Farbraum aus seiner Seite, wie viele gehobene Stoffe ihr Hex wechseln, der Nerv vorher → nachher
         const sum = [0, 0, 0, 0];

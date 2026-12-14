@@ -151,7 +151,7 @@
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4971",
+      "welt": "worlds/huelle/huelle.js:4976",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
     },
@@ -172,7 +172,7 @@
     "Alter": {
       "zustand": "trägt",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2503",
+      "welt": "stamm/feld-dsl.js:2507",
       "entwurf": [
         "alter"
       ],
@@ -196,14 +196,14 @@
     "Tageszeit": {
       "zustand": "nah",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3576",
+      "welt": "worlds/huelle/huelle.js:3593",
       "entwurf": [],
       "vorschlag": "p.t (eventTime) ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde) — die Seite rechnet Tageszeit selbst (Z.591 `const t0 = performance.now();`)"
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:3222",
+      "welt": "worlds/huelle/huelle.js:3239",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
     }

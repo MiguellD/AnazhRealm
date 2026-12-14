@@ -2424,7 +2424,11 @@ class AnazhRealm_feld_dsl {
         // danach ist jeder Träger des Alters im Buch (PARAMETER: Term-Satz „seit / Jahrtausende / Tod …“, Einheit nach UCUM) eine
         // Funktion der Welt-Uhr — `_entwurfAlterP` rechnet ihn je Bau, der Takt baut eine Oktave der Dauer später neu
         const alter = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).map((z) => globalThis.__samenCore.alterTraeger(z)).filter((tr) => tr && typeof p[tr.name] === "number"); // prettier-ignore
-        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, geburt: this._weltTag() }; // prettier-ignore
+        // DIE FÄDEN DES FELDS (A84, Satz 8; samen-core `FADEN`): jeder Parameter mit einem Faden ist eine Funktion des Orts und der
+        // Welt-Uhr (`_entwurfFeld`) — die Szene (rec.s) bleibt nur Vorgabe für Parameter ohne Feld
+        const faeden = (Array.isArray(B.PARAMETER) ? B.PARAMETER : []).filter((z) => globalThis.__samenCore.fadenAm(z));
+        // die Geburt ist GESCHICHTE (ein Ereignis mit Zeit) — sie lebt nur in der Szene, kein Spielstand trägt sie über ein Neu-Laden
+        g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, faeden, geburt: this._weltTag() }; // prettier-ignore
         // DIE NÄHE FOLGT DEM AUGE (A136): jeder gesetzte Entwurf steht im Register der Nähe, `_entwurfNaeheTakt` baut ihn neu, wenn
         // die Kamera ihn eine Stufe näher oder ferner sieht — die Nähe des Wurfs (2,6–16 m: 15–96 px) war eingefroren, die Streifen
         // des Kleids zerfielen im gröbsten Leib (4 798 Dreiecke), auch wenn das Auge 0,7 m davor stand
@@ -2457,7 +2461,7 @@ class AnazhRealm_feld_dsl {
         R.zug
             .then((m) => {
                 if (nr === E.nr) E.glied = "der Bauer " + E.buehne + " baut";
-                const w = m.bauer({ kern: B, p: this._entwurfAlterP(E), naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
+                const w = m.bauer({ kern: B, p: this._entwurfBauP(g), naehe, breite: globalThis.innerWidth, hoehe: globalThis.innerHeight }); // prettier-ignore
                 return Promise.resolve(w).then((w) => ({ w, m }));
             })
             .then(({ w, m }) => {
@@ -2508,6 +2512,48 @@ class AnazhRealm_feld_dsl {
         E.alterGebaut = p;
         return p;
     }
+    // DAS FELD AM ORT DES ENTWURFS (A84, Satz 8): die Namen von weltfeld.cjs, je aus dem EINEN Leser der Welt, der sie schon rechnet —
+    // tLuftC: gelaende-core `temperaturAus` (Feld der Höhe, Jahreszeit, Uhr, Wetter des Orts, Wärme der Luftmasse; derselbe Weg wie
+    // `_wolkenAmOrt`), feuchte: phyto-core `wetterAt` (die Front am Ort), stunde/phase: die Welt-Uhr (0..1). Ein Planet-Ort trägt sein
+    // Klima schon im Feld der Höhe (gelaende-core `ortGesetz` Δ klima); die Heimat hat keinen Planet-Punkt (`ort.teil` null)
+    _entwurfFeld(g) {
+        const st = this.state,
+            wm = st.worldMeta || {},
+            t = st.spielZeit,
+            x = g.position.x,
+            z = g.position.z;
+        const F = this._temperaturFeld(this._terrainMacroSurfaceY(x, z));
+        const tLuftC = globalThis.__gelaendeCore.temperaturAus(F, st.seasonPhase, st.timeOfDay, this._wetterFeldAm(x, z, t), this._luftmasseWaerme(x, z)); // prettier-ignore
+        const jahr = this._kalenderZeit(t) / this._kalender().jahrK;
+        const feuchte = globalThis.__phytoCore.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter, jahr).feuchte; // prettier-ignore
+        return { tLuftC, feuchte, stunde: st.timeOfDay, phase: st.seasonPhase };
+    }
+    // DIE PARAMETER DES BAUS: das Alter (`_entwurfAlterP`), dann je Faden der Wert des Felds am Ort (samen-core `entfalte`) — der Nerv
+    // `fadenBruch` wacht über den Wert, den der Bau ohnehin setzt (ein Feld ohne Zahl, ein Wert, der nicht der Faden seines Felds ist)
+    _entwurfBauP(g) {
+        const E = g.userData.entwurf,
+            S = globalThis.__samenCore,
+            p = this._entwurfAlterP(E);
+        if (!E.faeden || !E.faeden.length) return p;
+        const feld = this._entwurfFeld(g),
+            e = S.entfalte(E.faeden, feld, p);
+        for (const r of E.faeden) {
+            const b = S.fadenBruch(r, feld[S.FADEN[r.name].feld], e.p[r.name]);
+            if (b && !E.fadenBruch) ((E.fadenBruch = true), this._bruchMelden(`ENTWURF ${E.name}: der Faden ${r.name} ${b.was} — Feld ${S.FADEN[r.name].feld} ${b.wert}, Band ${b.band.join("–")} (Megyesi et al. 2005: Zerfall folgt den Grad-Tagen der Luft am Ort) — Täter stamm/feld-dsl.js _entwurfBauP`)); // prettier-ignore
+        }
+        E.feldGebaut = e.p;
+        E.feldPruef = performance.now();
+        return e.p;
+    }
+    // (Takt, je Sekunde einmal) steht ein Faden ein Zwanzigstel seines Bereichs neben dem gebauten (die Stunde rückt, das Wetter
+    // kippt)? Ohne Faden O(1)
+    _entwurfFeldNeu(g) {
+        const E = g.userData.entwurf;
+        if (!E.faeden || !E.faeden.length || !E.feldGebaut || performance.now() - E.feldPruef < 1000) return false;
+        E.feldPruef = performance.now();
+        const e = globalThis.__samenCore.entfalte(E.faeden, this._entwurfFeld(g), E.feldGebaut);
+        return E.faeden.some((r) => Math.abs(e.p[r.name] - E.feldGebaut[r.name]) * 20 >= r.bereich[1] - r.bereich[0]);
+    }
     // (Takt) steht das Alter eines Trägers eine Oktave über dem gebauten (samen-core `alterStufeNeu`)? O(Träger), ohne Träger O(1)
     _entwurfAlterNeu(E) {
         if (!E.alter || !E.alter.length || !E.alterGebaut) return false;
@@ -2543,7 +2589,7 @@ class AnazhRealm_feld_dsl {
             const jetzt = AnazhRealm.entwurfNaehe(E.L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight); // prettier-ignore
             const naeheNeu = AnazhRealm.entwurfNaeheNeu(E.gebaut || E.naehe, jetzt);
             // A84: auch das Alter baut neu — eine Oktave der Dauer seit dem Stempel (die Kruste des Felds wächst mit √t)
-            if (!naeheNeu && !this._entwurfAlterNeu(E)) continue;
+            if (!naeheNeu && !this._entwurfAlterNeu(E) && !this._entwurfFeldNeu(g)) continue;
             if (naeheNeu) E.naehe = g.userData.naehe = jetzt;
             E.bruch = false;
             this._entwurfBauen(g);
