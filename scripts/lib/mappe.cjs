@@ -1123,8 +1123,11 @@ function baumBuecher(root) {
 let mappeMutante = null; // „Mappe ohne Urteil“: die Seite trägt das Urteil nicht — der Selbsttest muss es sehen
 function mappeUrteil(root, autor, s, o = {}) {
     const S = require("./schritt.cjs");
-    const akt = o.akt || { schritte: s ? { [autor]: s } : {} };
+    const akt0 = o.akt || { schritte: s ? { [autor]: s } : {} };
     const u = { rotZuerst: o.rotZuerst || null, briefUm: o.briefUm != null ? o.briefUm : laufSeit(autor, s), sollZeile: o.sollZeile, betreff: o.betreff || null }; // prettier-ignore
+    // (platz5 A134) ohne Stand an der Tür beginnt der Brief den Lauf (`standAusBrief`) — Mappe, Paar und Motiv lesen ihn wie jeden
+    const akt = S.standAusBrief(akt0, autor, u.briefUm);
+    if (!s && akt !== akt0) s = akt.schritte[autor];
     if (u.sollZeile === undefined)
         try {
             u.sollZeile = require("./brief.cjs").landeSoll(root, autor);

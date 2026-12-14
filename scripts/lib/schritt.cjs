@@ -1676,7 +1676,8 @@ const SOLL_KOPF = /(?:^|·\s*|\.\s+)Soll\b(?:[^:·]{0,200}:)?\s*/;
 const SOLL_BLOSS = /(?:^|\s)(-?\d[\d.,]*)(?=\s|$)/; // „Ringe im Bild 0 an beiden Türen“ · „0 neue Puffer“: die bloße Zahl ist das Soll (=)
 const SOLL_WORT = /(?:^|·\s*)Wort\s+/;
 const SOLL_ENDE = /\.\s+[A-ZÄÖÜ„]|\.\s*$|\s·\s+(?:[A-ZÄÖÜ]{3,}\b|Gesetz\b|Ort\b|Sprosse\b|Gerät\b|Befund\b|Hindernis\b|Band\b)/;
-const SOLL_PFEIL = /(?:(-?\d[\d.,]*)\s*[^\s\d→]{0,4}\s*)?→\s*(≤|≥|<|>|=)?\s*(-?\d[\d.,]*)\s*([a-zA-Zµ%°]{1,4}\b|[%°])?/;
+// (platz5 A134) der Pfeil der Zeile ist „→“ ODER „->“ — bis hier las SOLL_VGL das „>“ von „1 -> 0“ als Soll „> 0“ (A134: NICHT BESSER an 1 → 0)
+const SOLL_PFEIL = /(?:(-?\d[\d.,]*)\s*[^\s\d→>-]{0,4}\s*)?(?:→|->)\s*(≤|≥|<=|>=|<|>|=)?\s*(-?\d[\d.,]*)\s*([a-zA-Zµ%°]{1,4}\b|[%°])?/;
 const SOLL_VGL = /(≤|≥|<=|>=|<|>|=)\s*(-?\d[\d.,]*)\s*([a-zA-Zµ%°]{1,4}\b|[%°])?/;
 // DER VERGLEICH IN WORTEN (platz8, A24a; Fund a51d51978e): „kein Bild über 50 ms“ las SOLL_BLOSS als „= 50“ — die Zeile A16 konnte
 // nie schließen, weil jede bessere Zahl am „=“ scheiterte. Das Wort vor der Zahl IST der Vergleich, eine Verneinung davor kehrt ihn
@@ -1692,7 +1693,7 @@ function postenAus(teil) {
     const m = p || v;
     if (!m) {
         // (platz8, A24a) ein Pfeil ohne Zahl dahinter ist ein Soll in Worten („0 von 58 → jeder neue Lauf …“, A18a) — keine Zahl der Zeile
-        if (/→/.test(s)) return null;
+        if (/→|->/.test(s)) return null;
         const w = SOLL_WORTVGL.exec(s);
         if (w) {
             const vor = s.slice(0, w.index);
@@ -2158,6 +2159,17 @@ function kopfOhneWelt(dateien, buecher = dateien && dateien.buecher, mutante = n
 // der Werkbank rechnet, `karteBilder` 0) — ein Brief mit eigenem „ohne Welt“ bleibt, wie er ist
 function briefAmKopf(br, dateien) {
     return br && !br.ohneWelt && kopfOhneWelt(dateien) ? { ...br, ohneWelt: "der Kopf trägt kein Buch der Welt (kette.cjs NIE_WELT)" } : br;
+}
+// (platz5 A134) DER LAUF BEGINNT MIT SEINEM BRIEF, NIE MIT `schritt I` (platz-kreis 14.12.: kein Blatt ist Pflicht): kennt die Tür, die
+// antwortet, keinen Stand des Machers — er zog den Brief und baute ohne `schritt`, `tausch` oder `sieh` (der Werktisch einer Zeile der
+// Werkbank ist node) —, ist sein Stand der frische Lauf seit dem Brief: Buchstabe „?“, keine Blätter; Bild und Zahl urteilen wie in jedem
+// Lauf (`mappeUrteil` liest dann Paar, Motiv und Serie an ihm). Bis hier HALT „kennt keinen Stand — `schritt I --blatt …`“: ein Ruf
+// Verfahren, den das Blatt nicht mehr kennt. Ohne Brief und an der stummen Tür bleibt HALT. Band: Shingo 1986 (Poka-Yoke: die Vorrichtung
+// misst selbst, 0 Handgriffe am Prüfling). (rein) Antwort der Tür, Autor, Brief-Zeit → Antwort mit Stand; Mutante „Stand verlangt“
+function standAusBrief(akt, autor, briefUm, mutante = null) {
+    const bu = Number(briefUm) || 0;
+    if (!akt || akt.fehlerTuer || !akt.schritte || akt.schritte[autor] || !bu || mutante === "Stand verlangt") return akt;
+    return { ...akt, schritte: { ...akt.schritte, [autor]: { buchstabe: "?", zeile: "", aufgabe: bu, seit: bu, blaetter: {}, ausBrief: true } } }; // prettier-ignore
 }
 function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     const halt = (luecke, mehr = [], zu = []) => ({ urteil: "HALT", ohneK: [], ganz: false, fehlt: [luecke, ...mehr], zu, offen: [], grund: luecke, zeile: null }); // prettier-ignore
@@ -3186,6 +3198,10 @@ function schrittSelbsttest() {
         const sB = { schritte: { p1: { aufgabe: 1000, blaetter: {} } } };
         const bU = [urteilDerTuer(sB, "p1", 1, [], null, { briefUm: 500, betreff: "werk: Kachel 2 -> 0" }), urteilDerTuer(sB, "p1", 1, [], "Betreff blind", { briefUm: 500, betreff: "werk: Kachel 2 -> 0" })].map((u) => u && u.urteil).join(); // prettier-ignore
         if (!/^(GRÜN|STUFE),HALT$/.test(bU)) f.push(`das Urteil ohne Blatt K aus dem Betreff: ${bU} (Soll GRÜN|STUFE,HALT — Mutante „Betreff blind“)`); // prettier-ignore
+        // (platz5 A134) die Tür antwortet ohne Stand des Machers: sein Brief beginnt den Lauf — Betreff urteilt; ohne Brief und Mutante HALT
+        const sL = { schritte: {} };
+        const bS = [standAusBrief(sL, "p1", 500), standAusBrief(sL, "p1", 0), standAusBrief(sL, "p1", 500, "Stand verlangt"), standAusBrief({ fehlerTuer: "x" }, "p1", 500)].map((a) => { const u = urteilDerTuer(a, "p1", 1, [], null, { briefUm: 500, betreff: "werk: Kachel 2 -> 0" }); return u && u.urteil; }).join(); // prettier-ignore
+        if (!/^(GRÜN|STUFE),HALT,HALT,HALT$/.test(bS)) f.push(`standAusBrief: ${bS} (Soll GRÜN|STUFE,HALT,HALT,HALT — der Brief beginnt den Lauf, Mutante „Stand verlangt“)`); // prettier-ignore
         if (Object.keys(blaetterDesLaufs({ I: { um: 1 }, K: { um: 3 }, P: {} }, 2)).join() !== "K") f.push("blaetterDesLaufs: ein Blatt vor dem Lauf oder ohne Zeit bleibt"); // prettier-ignore
         const rotAlt = "werkbank: … · Rot zuerst: 704e7411dd liess mappeBilder";
         const rt = [rotText({ m: "bild-sicht: Kimm · SCHLANGE C3 stufe", kopf: rotAlt }), rotText({ kopf: rotAlt, kopfGelandet: true }), rotText({ kopf: rotAlt, kopfGelandet: false }), rotText({ m: "x", kopf: rotAlt }, "Kopf erbt")].map((t) => /Rot zuerst/.test(t)); // prettier-ignore
@@ -3233,6 +3249,8 @@ function schrittSelbsttest() {
         const k18 = "Briefe mit Achse ohne Forderung ihres St | ≤ 0 | 10 | 0 ; Landung ohne Streifen der Achse (R Fahrt | ≤ 0 | 2 | 0 ; Gedaechtnis ohne verlangten Sprung der U | ≤ 0 | 1 | 0 ; K-Streifen ungleicher Bedingung oder mit | ≤ 0 | 1 | 0"; // prettier-ignore
         const u18 = landeUrteil(neuK(k18), "platz3", "", [], null, a18.map((p) => ({ ...p, id: "A18" })));
         const u18b = landeUrteil(neuK(k18), "platz3", "", [], "Zeilen-Soll blind", a18);
+        const a134 = sollPosten("x · Soll: Rufe Verfahren 11–30 -> <= 3 · Rufe vom Bild bis in die Kachel 2 -> 0 · Landungen, die an einem fehlenden Blatt fielen 1 -> 0").map((p) => p.soll).join(); // prettier-ignore
+        if (a134 !== "≤ 3,≤ 0,≤ 0") f.push(`sollPosten „->“: ${a134} (Soll ≤ 3,≤ 0,≤ 0 — der ASCII-Pfeil ist ein Pfeil, nie „> 0“)`);
         const uC = landeUrteil(neuK("planet.geologie.platten#3 horizont_senkung_bild_abw_grad | ≤ 0.1 ° | 0,4 | 0,05"), "p1", "", [], null, c3);
         const uA = landeUrteil(neuK("Kontext Ruf 40 Median ankunft2 platz7 | ≤ 110 k | 190 | 105 ; Kontext Ruf 80 Median ankunft2 platz7 | ≤ 150 k | 270 | 140 ; Rufe je Lauf ankunft2 platz7 | ≤ 100 | 170 | 90"), "p1", "", [], null, a24); // prettier-ignore
         // (platz8, A24a dritter Lauf) DER PRÜFSTAND: der Kopf 1364f3189f (seine Zeile URTEIL wörtlich gekürzt, Titel A24a aus PLAN.md) maß
@@ -4264,4 +4282,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { betreffTafel, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM,blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore
+module.exports = { betreffTafel, kopfOhneWelt, briefAmKopf, ZU_FORM,zuFormDer,zuSatz, stufeBuchtNicht, messerGriff, epocheUmrissMerkmale, epocheProben, epocheBlind, epocheBlindHaelt, epocheBlindMessen, epocheBlindSelbsttest, EPOCHE_FENSTER, messerLuecken, messerHaelt, MESSER_FORM, karteFuellen, KARTE_AUTO, kFuellen, messerVon, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, bildGeschuldet, briefSicht, briefAnWelt, briefOhneWelt, ohneWeltHinweis, KARTE, erdbauDesPlatzes,sollPosten, postenK, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, kOffen, platzhalterZahl, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, stempelAus, STEMPEL_FORM,blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, streuHinweis, RUECKFAHRT, kZellenRund, landeUrteil, schlussZeile, urteilHaelt, UNVERAENDERLICH_FORM, kZeileGrund, kUngezaehlt, forderungUngezaehlt, postenUngezaehlt, ungezaehltText, urteilDerTuer, standAusBrief, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, laufStand, laufErbt, rotText }; // prettier-ignore

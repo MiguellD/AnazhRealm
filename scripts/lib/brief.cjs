@@ -1905,15 +1905,18 @@ function heimDesLaufs(root, autor) {
     if (nerv) throw new Absage(nerv);
     return h;
 }
+const SOLL_FASSUNG = 2; // die Fassung des Soll-Lesers (schritt.cjs sollPosten); 2 = der ASCII-Pfeil „->“ ist ein Pfeil (platz5 A134)
 function landeSoll(root, autor) {
     const WB = require("./welt-boot.cjs");
     const h = heimDesLaufs(root, autor);
     const lauf = !!(h && h.macher === autor && Array.isArray(h.schluessel) && h.schluessel.length);
-    if (lauf && Array.isArray(h.soll)) return h.soll;
+    // (platz5 A134) das Gedächtnis des Solls trägt die Fassung seines Lesers im Schlüssel — ein Heim mit dem Soll des alten Lesers („2 -> 0“
+    // als „> 0“) urteilte nach dem Schnitt weiter falsch (Satz 8: ein Gedächtnis ist wegwerfbar und nie falsch)
+    if (lauf && Array.isArray(h.soll) && h.sollFassung === SOLL_FASSUNG) return h.soll;
     const L = landeSchluessel(root, autor);
     if (!L.schluessel.length) return [];
     const soll = sollDerZeilen(zeilenAlle(schlangeHier(root, { ohneGrok: true })).filter((x) => L.schluessel.includes(x.schluessel)));
-    if (lauf) WB.heimSchreiben(root, { ...h, soll });
+    if (lauf) WB.heimSchreiben(root, { ...h, soll, sollFassung: SOLL_FASSUNG });
     return soll;
 }
 // (platz8, A24a) wie viele Zeilen A · B · C ihr Soll als Posten tragen — die ohne beim Namen (die Hand schreibt sie als „<Name> ≤ x“)
