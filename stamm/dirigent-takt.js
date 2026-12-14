@@ -366,11 +366,13 @@ class AnazhRealm_dirigent_takt {
                 this._perfSenseLap("_tickMountedMovement");
                 // die Kamera ist Bild (ihre Glättung liest ihre eigene Uhr): der Zwischen-Takt wirft keinen Strahl — Genesis Third
                 // headless 0,68 ms je Takt ohne Bild (die Kugel der Third-Kamera durch das Dichtefeld)
-                if (!zwischen) this._loopCamera(spielZeit);
-                this._perfSenseLap("_loopCamera");
-                // die Nähe jedes gesetzten Entwurfs folgt dem Auge, das eben stand (A136, feld-dsl.js; ohne Entwurf O(1))
+                // die Nähe jedes gesetzten Entwurfs folgt dem Auge des letzten Bilds (A136, feld-dsl.js; ohne Entwurf O(1)) — VOR
+                // `_loopCamera`: der Schuss stellt seine Pose nach jedem Takt zurück, hinter der Kamera las der Takt das Auge des Spielers
+                // (17 m) und `_entwurfOffen` das des Schusses (0,7 m): 151 Takte offen, kein Bau
                 if (!zwischen) this._entwurfNaeheTakt();
                 this._perfSenseLap("_entwurfNaeheTakt");
+                if (!zwischen) this._loopCamera(spielZeit);
+                this._perfSenseLap("_loopCamera");
 
                 if (!ruht && !zwischen) {
                     // Ring 5 V2: Soul-Animation. Glieder/Flügel/Schweif werden
@@ -1224,6 +1226,7 @@ class AnazhRealm_dirigent_takt {
         o.tore = this._toreOffen();
         o.bau = st.bauSatzRaten ? st.bauSatzRaten.size : 0; // ein Bau-Bereich, der in Raten eintritt, steht noch nicht
         o.alter = this._werkeImSchirm(); // ein alterndes Werk im Schirm, dessen Körper noch kommt (der Rest altert im Blick)
+        o.alter += this._entwurfOffen(); // ein Entwurf im Schirm, dessen Nähe noch kommt (A136, feld-dsl.js)
         // (der Fahrer am Steuer ist nicht offen: sein Leib gehört dem Wagen, kein Feld trägt ihn (`_verkehrEinsteigen`) — bis hier
         // zählte er für immer, die Welt einer Stadt mit Verkehr stand nie: z78, GTX, Messort stadt „offen leiber 4–6")
         // OFFEN IST, WER DRAUSSEN NOCH NICHT ZEICHNET (menge-steht): die EINE Antwort, ob ein Leib zeichnet (`_leibGezeichnet`

@@ -2521,11 +2521,18 @@ class AnazhRealm_feld_dsl {
             this._entwurfBauen(g);
         }
     }
-    // der Bau eines Entwurfs, den das Auge gerade sieht, hält die Ankunft offen (dirigent-ankunft.js `_weltbildLuecken`) → Anzahl
-    _entwurfBautImBlick(imBlick) {
+    // DER ENTWURF IM SCHIRM, DESSEN NÄHE NOCH KOMMT → Anzahl: sein Bau läuft, oder das Auge steht eine Stufe von der gebauten Nähe
+    // (eine Funktion der Kamera, kein gehaltener Wert) — er hält die Ankunft (dirigent-ankunft.js `_weltbildLuecken`) und das Stehen
+    // der Welt (dirigent-takt.js `_weltOffen().alter`): bis hier schoss `bild` an der Pose des Fotos nach 0 Takten, die Nähe des Wurfs
+    // (14 px) stand im Bild, die Streifen fehlten
+    _entwurfOffen() {
         let n = 0;
-        for (const g of this._entwurfGruppen || [])
-            if (g.parent && g.userData.entwurf.baut && imBlick(g.position.x, g.position.z, g.userData.entwurf.L, g.position.y)) n++; // prettier-ignore
+        const K = this.state.camera;
+        for (const g of this._entwurfGruppen || []) {
+            const E = g.userData.entwurf;
+            if (!g.parent || !this._schirmTraegt(g.position)) continue;
+            if (E.baut || AnazhRealm.entwurfNaeheNeu(E.gebaut || E.naehe, AnazhRealm.entwurfNaehe(E.L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight))) n++; // prettier-ignore
+        }
         return n;
     }
     // DER LESER IM REGISTER (A120): nach dem Tausch des Bauers `buehne` baut jeder gesetzte Entwurf dieser Bühne neu → Anzahl
