@@ -525,6 +525,19 @@ function sonneDerReferenz(licht, zeilen) {
     const nerv = sz ? sonnenZeitNerv(+d[4] + +d[5] / 60, sz.uhr, `Ort ${breite}° ${laenge}°`) : null;
     return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3], breite), uhr }, nerv, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${wann} der Referenz${nerv ? ` · ${nerv}` : ""}` }; // prettier-ignore
 }
+// (rein; platz1 C8) DIE KAMERA DER BÜHNE ALS SICHT DER REFERENZ: nennt der Quelltext eines Entwurfs keine Kamera in Zahlen (sie steht
+// erst zur Laufzeit, `camera.position.fromArray(bau.naehe.kamera)`), trägt die Bühne sie als `userData.sicht` { ort, ziel, fov } — bild.jpg
+// ist das Bild DIESER Kamera; Richtung um +z und Höhe aus Ort − Ziel, Abstand und Ort 1 m = 1 m (Hartley & Zisserman 2004: 11 Freiheitsgrade,
+// alle stehen in der Kamera der Seite) → die Bühne für referenz-bogen EINPASSEN (`a.buehne`, Kamera der Seite in Metern) | null
+function sichtDerBuehne(si) {
+    const ok = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+    if (!si || !ok(si.ort) || !ok(si.ziel) || !(si.fov > 0)) return null;
+    const [dx, dy, dz] = [0, 1, 2].map((i) => si.ort[i] - si.ziel[i]);
+    const abstand = Math.hypot(dx, dy, dz);
+    if (!(abstand > 0)) return null;
+    const az = Math.round(((Math.atan2(dx, dz) * 180) / Math.PI) * 10) / 10, el = Math.round(((Math.asin(dy / abstand) * 180) / Math.PI) * 10) / 10; // prettier-ignore
+    return { az, el, fov: si.fov, abstand, ziel: si.ziel.slice(), einheit: 1, kamera: { ort: si.ort.slice(), ziel: si.ziel.slice() }, quelle: "Kamera der Bühne" }; // prettier-ignore
+}
 // (rein; platz1 C8) DIE SONNE DER SEITE: ein freier Entwurf hat kein Aufnahme-Datum, er hat sein eigenes Licht — die Höhe seiner Sonne aus
 // der Bühne (mit Kamera `sicht.licht`, ohne Kamera die Führung der Zahlen: DirectionalLight · SUN_DIR), sonst aus der Beleuchtungsstärke
 // seines Himmels (`*_lux` der Parameter-Tafel) über die Dämmerung (klarer Himmel 0° ≈ 400 lx, −6° ≈ 3,4 lx am Ende der bürgerlichen
@@ -1034,5 +1047,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, sonneDerSeite, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, sonneDerSeite, sichtDerBuehne, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore
