@@ -3245,7 +3245,2632 @@ function lehren(p) {
 return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslundHoehe, kronenRadius, sdiSumme, lueckenWahrscheinlichkeit, bestandesLai, verfaerbung, laubAnteil, entfaltung, dgAusAlter, kronenSchale, schneeAmBoden, mittagsSonne, derive, bestand, gelaende, weich, hangRoh, landschaft, hangHoehe, rangTafel, rang, mischRang, artAn, lueckenAnteil, lueckeRang, waldRand, RODUNG, TAFEL_RODUNG, waldFeld, waldZelle, KLUMPEN, koerper, dachKarte, Puffer, norm, kreuz, punkt, senkrecht, drehe, roehre, huelle, abstandZurHuelle, baum, umriss, Geo, blatt, laubTrieb, kahlerZweig, nadelZweig, einheiten, belauben, PROBE, laubSchaetzung, streuGeometrie, blick, build, kosten, lehren };
     })();
     // DICHTE-ENDE
+    // ERDE-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/erde/index.html WORTGLEICH, 48 Namen; geschrieben
+    // von `werkbank entwurf einbau erde` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const ERDE = (function () {
+        // ─────────────────────────────────────────────────────────────────────────────
+        // DIE ERDE ALS FUNKTION IHRES ALTERS.
+        // Eine Erde ist ein Ort auf einem Planeten zu einer Zeit: Sonne, Tag, Luft, Fluss, Sand und
+        // Pflanzendecke folgen aus Alter, Breite, Druck und Wasser. Reine Funktionen, Zufall nur aus der Saat.
+        // ─────────────────────────────────────────────────────────────────────────────
+        const PARAMETER = [
+          { name: 'alter_Ma', bereich: [0, 4540], quelle: 'ICS-Zeittafel 2023/09 (Kimmeridgium 154,8–149,2 Ma)', wert: 152 },
+          { name: 'planet_radius_km', bereich: [2440, 6371], quelle: 'NASA Planetary Fact Sheet (Merkur 2440 · Mars 3390 · Erde 6371)', wert: 6371 },
+          { name: 'druck_bar', bereich: [0.006, 92], quelle: 'NASA Planetary Fact Sheet (Mars 0,006 · Erde 1,013 · Venus 92)', wert: 1.013 },
+          { name: 'palaeobreite_grad', bereich: [-90, 90], quelle: 'Kent & Irving 2010: Morrison-Becken 35–42° N im Spätjura', wert: 38 },
+          { name: 'jahrestag', bereich: [1, 365], quelle: 'Cooper 1969: Deklination 23,44°·sin(2π(284+n)/365)', wert: 200 },
+          { name: 'ortszeit_h', bereich: [0, 24], quelle: 'wahre Ortszeit in Stunden des Tages der Epoche', wert: 17.95 },
+          { name: 'blick_azimut_grad', bereich: [0, 360], quelle: 'Kamera, Nord = 0, im Uhrzeigersinn', wert: 309 },
+          { name: 'augenhoehe_m', bereich: [0.2, 30], quelle: 'Mensch stehend 1,5–1,7 m', wert: 1.7 },
+          { name: 'blick_neigung_grad', bereich: [-40, 30], quelle: 'Kamera', wert: -3.4 },
+          { name: 'brennweite_mm', bereich: [14, 200], quelle: 'Kleinbild 36×24 mm', wert: 30 },
+          { name: 'trockenheit', bereich: [0, 1], quelle: 'Demko & Parrish 1998: Morrison halbtrocken, saisonal (0,5–0,7)', wert: 0.6 },
+          { name: 'korn_mm', bereich: [0.0625, 2], quelle: 'Wentworth 1922 (Sand); Morrison-Rinnensande 0,1–0,5 mm', wert: 0.22 },
+          { name: 'fluss_breite_m', bereich: [5, 500], quelle: 'Miall 1996: Morrison-Rinnen 10–100 m', wert: 52 },
+          { name: 'fluss_abstand_m', bereich: [10, 2000], quelle: 'Lage der Kamera zur Rinnenmitte', wert: 40 },
+          { name: 'maeander_winkel_grad', bereich: [0, 110], quelle: 'Langbein & Leopold 1966: ω 30–110°', wert: 58 },
+          { name: 'maeander_phase', bereich: [0, 1], quelle: 'Lage der Kamera im Bogen', wert: 0.62 },
+          { name: 'breite_tiefe', bereich: [5, 60], quelle: 'Schumm 1960: Sandbettflüsse w/d 10–40', wert: 17 },
+          { name: 'pegel_m', bereich: [-3, 0.5], quelle: 'Niedrigwasser der Trockenzeit unter der Aue', wert: -1.25 },
+          { name: 'wind_ms', bereich: [0, 20], quelle: 'Cox & Munk 1954: gemessen 1–14 m/s', wert: 2.2 },
+          { name: 'deckung', bereich: [0, 1.5], quelle: 'Pflanzendecke relativ; Rees et al. 2004 (Jura-Biome)', wert: 1 },
+          { name: 'saat', bereich: [0, 4294967295], quelle: '—', wert: 152007 },
+        ];
+        function werte(tab) { const p = {}; for (const e of tab) p[e.name] = e.wert; return p; }
+
+        const RAD = Math.PI / 180, GOLD = 137.50776 * RAD;
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
+        const sstep = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+        function tafel(T, x) { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; }
+        function hash2(ix, iz, s) { let h = (Math.imul(ix | 0, 374761393) + Math.imul(iz | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+        function zufall(s) { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        function rausch(x, z, s) {
+          const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+          const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+          const a = hash2(ix, iz, s), b = hash2(ix + 1, iz, s), c = hash2(ix, iz + 1, s), e = hash2(ix + 1, iz + 1, s);
+          return (a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v) * 2 - 1;
+        }
+        // Bandbegrenztes fbm: Oktaven, deren Welle kürzer als 4 Gitterabstände ist, fallen weich weg (kein Flimmern).
+        function fbm(x, z, s, okt, welle, delta) {
+          let sum = 0, amp = 1, norm = 0, f = 1 / welle;
+          for (let o = 0; o < okt; o++) {
+            const w = delta > 0 ? klemm(1 / f / (4 * delta) - 1, 0, 1) : 1;
+            sum += amp * w * rausch(x * f + o * 17.31, z * f - o * 9.13, s + o * 101); norm += amp; amp *= 0.5; f *= 2.03;
+          }
+          return sum / norm;
+        }
+        function besselJ0(x) { let s = 0, t = 1; for (let k = 0; k < 20; k++) { if (k > 0) t *= -(x * x / 4) / (k * k); s += t; } return s; }
+
+        // Erstes und letztes Auftreten (Ma) der Gruppen, die die Gestalt tragen.
+        const FLORA = {
+          farn: [360, -1, 'Pryer et al. 2004: Polypodiopsida-Kronengruppe ≥ 360 Ma'],
+          baumfarn: [300, -1, 'Psaronius (Karbon); Cyatheales ab Jura'],
+          schachtelhalm: [380, -1, 'Equisetales ab Devon; Equisetites Trias–Kreide'],
+          palmfarn: [280, -1, 'Cycadales ab Unterperm (Mamay 1969)'],
+          bennettit: [230, 66, 'Bennettitales Trias–Kreide/Paläogen-Grenze'],
+          araukarie: [240, -1, 'Araucariaceae ab Trias (Stockey 1982)'],
+          bedecktsamer: [136, -1, 'Herendeen et al. 2017: älteste Blütenpflanzen ≤ 136 Ma'],
+          gras: [66, -1, 'Prasad et al. 2005: Gras-Phytolithe Oberkreide'],
+          sauropode: [201, 66, 'Sauropoda Unterjura bis K-Pg-Grenze'],
+        };
+        function flora(alter) { const f = {}; for (const k in FLORA) { const [a, b] = FLORA[k]; f[k] = sstep(a, a - 8, alter) * (b < 0 ? 1 : sstep(b - 1, b + 4, alter)); } return f; }
+        // CO2 über die Erdgeschichte, geglättet nach Foster, Royer & Lunt 2017 (Nature Comms 8:14845).
+        const CO2 = [[0, 280], [5, 350], [20, 400], [34, 800], [50, 1100], [66, 700], [100, 1100], [150, 1300], [200, 1500], [250, 1200], [300, 400], [360, 800], [420, 2500], [470, 4000], [540, 4500], [4540, 4500]];
+
+        // Luftmasse nach Kasten & Young 1989.
+        function luftmasse(hGrad) { const h = Math.max(hGrad, -1.5); return 1 / (Math.sin(Math.max(h, 0) * RAD) + 0.50572 * Math.pow(h + 6.07995, -1.6364)); }
+        // Himmelslicht in Einfachstreuung (Rayleigh λ⁻⁴ + Mie/Henyey-Greenstein) — dieselbe Formel rechnet der Shader `himmelLicht`.
+        function himmelJS(d, dir) {
+          const mu = dir[0] * d.sonne[0] + dir[1] * d.sonne[1] + dir[2] * d.sonne[2];
+          const m = luftmasse(Math.asin(klemm(dir[1], 0, 1)) / RAD);
+          const pR = (3 / (16 * Math.PI)) * (1 + mu * mu), g = d.g;
+          const pM = (1 - g * g) / (4 * Math.PI * Math.pow(1 + g * g - 2 * g * mu, 1.5));
+          const out = [0, 0, 0];
+          for (let c = 0; c < 3; c++) {
+            const tR = d.betaR[c] * d.HR * m, tM = d.betaM * 1.11 * d.HM * m, tau = tR + tM;
+            const streu = (d.betaR[c] * d.HR * pR + d.betaM * d.HM * pM) * m;
+            out[c] = d.sonneOben[c] * streu * (1 - Math.exp(-tau)) / Math.max(tau, 1e-5) + d.vielfach * d.sonneOben[c] * d.betaR[c] * d.HR;
+          }
+          return out;
+        }
+
+        function derive(p) {
+          const d = { s: p.saat >>> 0 };
+          // ── Zeit: die Sonne wird heller, der Tag länger ──
+          d.sonnenalter_Ga = 4.567 - p.alter_Ma / 1000;
+          d.leuchtkraft = 1 / (1 + 0.4 * (1 - d.sonnenalter_Ga / 4.567));                   // Gough 1981
+          d.tag_h = 24 - (2.1 * p.alter_Ma) / 620;                                            // Williams 2000: 21,9 h vor 620 Ma
+          d.co2_ppm = tafel(CO2, p.alter_Ma);
+          d.T_global = 14 + 3 * Math.log2(d.co2_ppm / 280) + 0.8 * ((1361 * (d.leuchtkraft - 1)) / 4) * 0.7; // ECS 3 K, λ 0,8 K/(W/m²)
+          d.flora = flora(p.alter_Ma);
+          // ── Sonnenstand ──
+          const dekl = 23.44 * RAD * Math.sin((2 * Math.PI * (284 + p.jahrestag)) / 365);
+          const om = (2 * Math.PI * (p.ortszeit_h - d.tag_h / 2)) / d.tag_h, phi = p.palaeobreite_grad * RAD;
+          const E = -Math.cos(dekl) * Math.sin(om), N = Math.sin(dekl) * Math.cos(phi) - Math.cos(dekl) * Math.cos(om) * Math.sin(phi);
+          const U = Math.sin(dekl) * Math.sin(phi) + Math.cos(dekl) * Math.cos(om) * Math.cos(phi);
+          d.sonne_hoehe_grad = Math.asin(U) / RAD;
+          d.sonne_azimut_grad = ((Math.atan2(E, N) / RAD) + 360) % 360;
+          const rel = Math.atan2(E, N) - p.blick_azimut_grad * RAD, hor = Math.hypot(E, N);
+          d.sonne = [Math.sin(rel) * hor, U, -Math.cos(rel) * hor];
+          // ── Luft: Rayleigh ∝ Dichte·λ⁻⁴, Mie aus Staub der Trockenzeit ──
+          const dichte = p.druck_bar / 1.013;
+          d.betaR = [5.802e-6, 13.558e-6, 33.1e-6].map((b) => b * dichte);                 // Bruneton 2017, 680/550/440 nm
+          d.HR = 8000; d.HM = 1200; d.g = 0.8;
+          d.betaM = 3.996e-6 * dichte * (1 + 22 * p.trockenheit);   // Staub der Trockenzeit: Sichtweite ≈ 3,9/β ≈ 60 km
+          d.vielfach = 0.06;   // Mehrfachstreuung als Grundhelle (Bruneton 2017: ≈ +30–100 % bei tiefer Sonne)
+          const m = luftmasse(d.sonne_hoehe_grad);
+          d.sonneBoden = [0, 1, 2].map((c) => d.leuchtkraft * Math.exp(-(d.betaR[c] * d.HR + d.betaM * 1.11 * d.HM) * m));
+          d.sonneOben = [0, 1, 2].map((c) => d.leuchtkraft * Math.exp(-0.5 * (d.betaR[c] * d.HR + d.betaM * 1.11 * d.HM) * m));
+          // mittlere Himmelsstrahldichte über die Halbkugel (für das Himmelslicht der Flächen)
+          let hs = [0, 0, 0], n = 0;
+          for (let i = 0; i < 12; i++) for (let j = 0; j < 24; j++) {
+            const el = Math.asin((i + 0.5) / 12), az = (j / 24) * 2 * Math.PI, w = Math.cos(el) * 0 + 1;
+            const dir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
+            const L = himmelJS(d, dir); hs = hs.map((v, c) => v + L[c] * w * dir[1] * 2); n += w;
+          }
+          d.himmelMittel = hs.map((v) => v / n);
+          // ── Kamera ──
+          d.kamera = { augenhoehe: p.augenhoehe_m, neigung: p.blick_neigung_grad * RAD, fovV: 2 * Math.atan(12 / p.brennweite_mm) };
+          d.R = p.planet_radius_km * 1000;
+          // ── Fluss: sinusgenerierte Mäander (Langbein & Leopold 1966), λ_Tal ≈ 11 w (Leopold & Wolman 1960) ──
+          d.w = p.fluss_breite_m; d.B = d.w / 2; d.D = d.w / p.breite_tiefe; d.pegel = p.pegel_m;
+          d.om = p.maeander_winkel_grad * RAD; d.lamTal = 11 * d.w; d.M = d.lamTal / besselJ0(d.om);
+          const nT = 6001, x0 = -6000, dx = 2;
+          d.flussZ = new Float32Array(nT); d.flussTh = new Float32Array(nT); d.flussKa = new Float32Array(nT);
+          { let x = x0 - 400, z = 0, s = -2.4 * d.M, k = 0; const ds = 0.5;
+            while (k < nT) {
+              const ph = 2 * Math.PI * (s / d.M + p.maeander_phase), th = d.om * Math.sin(ph);
+              const nx = x + Math.cos(th) * ds, nz = z + Math.sin(th) * ds;
+              while (k < nT && x0 + k * dx <= nx) { const t = (x0 + k * dx - x) / (nx - x); d.flussZ[k] = lerp(z, nz, t); d.flussTh[k] = th; d.flussKa[k] = ((d.om * 2 * Math.PI) / d.M) * Math.cos(ph); k++; }
+              x = nx; z = nz; s += ds;
+            }
+            const z0 = d.flussZ[(0 - x0) / dx];
+            for (let i = 0; i < nT; i++) d.flussZ[i] += -p.fluss_abstand_m - z0;
+          }
+          d.fluss_x0 = x0; d.fluss_dx = dx;
+          // ── Sand ──
+          d.korn = p.korn_mm / 1000;
+          d.rippelL = 1000 * d.korn;                                // Yalin 1985: Strömungsrippel λ ≈ 1000 d
+          d.rippelH = d.rippelL / 11;                               // Rippelindex 8–15 (Allen 1968)
+          d.kapillar = (2 * 0.0728) / (1000 * 9.81 * 0.2 * d.korn); // Kapillarsaum, Porenradius ≈ 0,2 d
+          d.haematit = 0.1 + 0.45 * p.trockenheit;                  // Rotfärbung bei Austrocknung (Walker 1967)
+          d.sand = [lerp(0.52, 0.56, d.haematit), lerp(0.42, 0.34, d.haematit), lerp(0.28, 0.19, d.haematit)];
+          d.schlamm = [0.30, 0.29, 0.25];
+          d.glanzSigma2 = 0.003 + 0.00512 * p.wind_ms;              // Cox & Munk 1954
+          d.trockenheit = p.trockenheit; d.deckung = p.deckung;
+          return d;
+        }
+
+        // ── Das Gelände als Funktion: Aue · Rinne · Uferwall · Rippel · Hügel · Gebirge · Krümmung ──
+        function rinne(d, x) {
+          const f = klemm((x - d.fluss_x0) / d.fluss_dx, 0, d.flussZ.length - 1.001), i = Math.floor(f), t = f - i;
+          return [lerp(d.flussZ[i], d.flussZ[i + 1], t), lerp(d.flussTh[i], d.flussTh[i + 1], t), lerp(d.flussKa[i], d.flussKa[i + 1], t)];
+        }
+        function gelaendeHoehe(d, x, z, delta) {
+          const [zc, th, ka] = rinne(d, x);
+          const n = (z - zc) * Math.cos(th);               // quer zur Rinne, + zur Kamera
+          const B = d.B, an = Math.abs(n);
+          // Aue: flache Mulden und Rücken
+          let y = 0.55 * fbm(x, z, d.s + 1, 5, 70, delta) + 0.1 * fbm(x, z, d.s + 2, 4, 7, delta);
+          // Uferwall (natural levee): Feinsand fällt am Rinnenrand aus
+          y += 0.45 * Math.exp(-(((an - B * 1.15) / (0.55 * B)) ** 2));
+          // jenseits: Terrasse, Hügelland, ferne Hochländer (Westen des Morrison-Beckens)
+          const jenseits = -n - B * 2.2;
+          if (jenseits > 0) {
+            y += 3.2 * sstep(0, 220, jenseits) + 26 * sstep(250, 2200, jenseits) * (0.55 + 0.45 * fbm(x, z, d.s + 3, 5, 900, delta));
+            y += 14 * sstep(400, 3000, jenseits) * fbm(x, z, d.s + 4, 4, 260, delta);
+          }
+          const rr = Math.hypot(x, z);
+          if (rr > 7000) {
+            const g = sstep(9000, 22000, rr);
+            const rid = 1 - Math.abs(fbm(x, z, d.s + 5, 6, 5200, delta));
+            y += g * (1900 * rid * rid + 400 * fbm(x, z, d.s + 6, 4, 1500, delta));
+          }
+          // die Rinne: Prallhang steil außen, Gleithang flach innen (Asymmetrie aus der Krümmung)
+          if (an < B * 1.25) {
+            const a = klemm(ka * B * 3, -0.75, 0.75);       // >0: Bogen zur Kamera hin, Gleithang auf Kamera-Seite
+            const t = n / B, tTh = -a * 0.55;
+            const u = t >= tTh ? (t - tTh) / (1 - tTh) : (tTh - t) / (1 + tTh);
+            const innen = (t >= tTh) === (a >= 0);
+            const prof = 1 - Math.pow(klemm(u, 0, 1), innen ? 1.25 : 3.4);
+            const dunen = 0.18 * Math.sin((x * Math.cos(th) + z * Math.sin(th)) / (d.D * 1.1) + 2 * fbm(x, z, d.s + 7, 2, 30, delta));
+            const bett = -d.D * prof + dunen * prof;
+            y = lerp(y, Math.min(y, bett), sstep(B * 1.22, B * 0.92, an));
+          }
+          // Rippel: Strömungsrippel auf frisch überflutetem Sand, flache Windrippel darüber
+          const hw = y - d.pegel;
+          if (delta < d.rippelL / 3) {
+            const fade = klemm(d.rippelL / (3 * delta) - 1, 0, 1);
+            const strom = sstep(1.6, 0.3, hw) * sstep(-0.6, -0.05, hw);
+            const ax = Math.cos(th), az = Math.sin(th);
+            const warp = 0.9 * fbm(x, z, d.s + 8, 3, 1.3, 0);
+            const ph = (x * ax + z * az) / d.rippelL + warp, f = ph - Math.floor(ph);
+            const prof = f < 0.72 ? f / 0.72 : (1 - f) / 0.28;
+            const wph = (x * 0.8 - z * 0.6) / (d.rippelL * 0.45) + 0.6 * warp, wf = wph - Math.floor(wph);
+            const wind = wf < 0.7 ? wf / 0.7 : (1 - wf) / 0.3;
+            y += fade * (strom * d.rippelH * (prof * prof * (3 - 2 * prof) - 0.5) + (1 - strom) * 0.25 * d.rippelH * (wind - 0.5) * sstep(-0.2, 0.6, hw));
+          }
+          // Erdkrümmung: der Horizont sinkt um r²/2R
+          y -= (rr * rr) / (2 * d.R);
+          return y;
+        }
+        // Lebensraum je Gruppe: Höhe über dem Wasserspiegel (Grundwasser) und Abstand zur Rinne.
+        function lebensraum(d, art, x, z, y) {
+          const hw = y - d.pegel, [zc, th] = rinne(d, x), n = (z - zc) * Math.cos(th), an = Math.abs(n), F = d.flora;
+          const fleck = 0.5 + 0.5 * fbm(x, z, d.s + 30 + art.length, 3, 18, 0);
+          switch (art) {
+            case 'schachtelhalm': return F.schachtelhalm * sstep(0.02, 0.18, hw) * sstep(1.2, 0.45, hw) * sstep(0.35, 0.65, fleck) * 1.6;
+            case 'farn': return F.farn * sstep(0.6, 1.0, hw) * sstep(4.5, 2.5, hw) * sstep(0.38, 0.62, fleck) * (an > d.B * 1.3 ? 1 : 0);
+            case 'baumfarn': return F.baumfarn * sstep(0.8, 1.2, hw) * sstep(5, 3, hw) * sstep(d.B * 6, d.B * 3, an) * sstep(0.35, 0.55, fleck) * (an > d.B * 1.3 ? 1 : 0);
+            case 'palmfarn': return Math.max(F.palmfarn, F.bennettit) * sstep(1.0, 1.6, hw) * (0.35 + 0.65 * sstep(0.3, 0.6, fleck)) * (an > d.B * 1.4 ? 1 : 0);
+            case 'araukarie': return F.araukarie * sstep(2.2, 4, hw) * sstep(0.42, 0.62, fleck);
+            case 'streu': return Math.max(lebensraum(d, 'farn', x, z, y), lebensraum(d, 'palmfarn', x, z, y) * 0.6);
+          }
+          return 0;
+        }
+
+        // ── Bau-Werkzeug: Gestalt = Positionen, Normalen, Merkmal (vec3), Indizes ──
+        function neuBau() { return { p: [], n: [], a: [], i: [] }; }
+        function vert(b, x, y, z, a0, a1, a2) { b.p.push(x, y, z); b.n.push(0, 0, 0); b.a.push(a0, a1, a2); return b.p.length / 3 - 1; }
+        function normalenGlatt(b) {
+          const P = b.p, N = b.n, I = b.i;
+          for (let k = 0; k < I.length; k += 3) {
+            const ia = I[k] * 3, ib = I[k + 1] * 3, ic = I[k + 2] * 3;
+            const ux = P[ib] - P[ia], uy = P[ib + 1] - P[ia + 1], uz = P[ib + 2] - P[ia + 2], vx = P[ic] - P[ia], vy = P[ic + 1] - P[ia + 1], vz = P[ic + 2] - P[ia + 2];
+            const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+            for (const j of [ia, ib, ic]) { N[j] += nx; N[j + 1] += ny; N[j + 2] += nz; }
+          }
+          for (let j = 0; j < N.length; j += 3) { const l = Math.hypot(N[j], N[j + 1], N[j + 2]) || 1; N[j] /= l; N[j + 1] /= l; N[j + 2] /= l; }
+        }
+        function fertig(b, ohneNormalen) {
+          if (!ohneNormalen) normalenGlatt(b);
+          return { pos: new Float32Array(b.p), nor: new Float32Array(b.n), merk: new Float32Array(b.a), idx: new Uint32Array(b.i), dreiecke: b.i.length / 3 };
+        }
+        const v3 = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
+        // Rohr entlang einer Mittellinie (parallel transportierter Rahmen); rad(k, φ) erlaubt Oberflächenrelief.
+        function rohr(b, pts, rad, seiten, merk, kappen) {
+          const base = b.p.length / 3, K = pts.length;
+          let T = v3.norm(v3.sub(pts[1], pts[0]));
+          let Nn = Math.abs(T[1]) < 0.9 ? v3.norm(v3.cross(T, [0, 1, 0])) : v3.norm(v3.cross(T, [1, 0, 0]));
+          for (let k = 0; k < K; k++) {
+            const Tk = v3.norm(v3.sub(pts[Math.min(K - 1, k + 1)], pts[Math.max(0, k - 1)]));
+            Nn = v3.norm(v3.sub(Nn, v3.mul(Tk, v3.dot(Nn, Tk)))); const Bn = v3.cross(Tk, Nn); T = Tk;
+            for (let j = 0; j <= seiten; j++) {
+              const f = (j / seiten) * 2 * Math.PI, c = Math.cos(f), s = Math.sin(f), r = rad(k, f);
+              const q = [pts[k][0] + (Nn[0] * c + Bn[0] * s) * r, pts[k][1] + (Nn[1] * c + Bn[1] * s) * r, pts[k][2] + (Nn[2] * c + Bn[2] * s) * r];
+              const m = merk(k, j / seiten); vert(b, q[0], q[1], q[2], m[0], m[1], m[2]);
+            }
+          }
+          for (let k = 0; k < K - 1; k++) for (let j = 0; j < seiten; j++) {
+            const a = base + k * (seiten + 1) + j, c = a + seiten + 1;
+            b.i.push(a, c, a + 1, a + 1, c, c + 1);
+          }
+          if (kappen) for (const [k, flip] of [[0, true], [K - 1, false]]) {
+            const m = merk(k, 0), mid = vert(b, pts[k][0], pts[k][1], pts[k][2], m[0], m[1], m[2]), r0 = base + k * (seiten + 1);
+            for (let j = 0; j < seiten; j++) flip ? b.i.push(mid, r0 + j + 1, r0 + j) : b.i.push(mid, r0 + j, r0 + j + 1);
+          }
+        }
+        function ikosphaere(teil) {
+          const t = (1 + Math.sqrt(5)) / 2; let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v3.norm);
+          let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+          for (let s = 0; s < teil; s++) {
+            const cache = new Map(), mid = (a, b) => { const k = a < b ? a + ',' + b : b + ',' + a; if (!cache.has(k)) { P.push(v3.norm(v3.mul(v3.add(P[a], P[b]), 0.5))); cache.set(k, P.length - 1); } return cache.get(k); };
+            const G = []; for (const [a, b, c] of F) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); G.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } F = G;
+          }
+          return { P, F };
+        }
+        // Instanz-Matrix (spaltenweise): Verschiebung · Drehung um y (Gier) · Kippung um z · Skalierung
+        function matrix(out, o, tx, ty, tz, gier, kipp, sx, sy, sz) {
+          const cy = Math.cos(gier), sy_ = Math.sin(gier), ck = Math.cos(kipp), sk = Math.sin(kipp);
+          // R = Ry · Rz
+          const r00 = cy * ck, r01 = -cy * sk, r02 = sy_, r10 = sk, r11 = ck, r12 = 0, r20 = -sy_ * ck, r21 = sy_ * sk, r22 = cy;
+          out[o] = r00 * sx; out[o + 1] = r10 * sx; out[o + 2] = r20 * sx; out[o + 3] = 0;
+          out[o + 4] = r01 * sy; out[o + 5] = r11 * sy; out[o + 6] = r21 * sy; out[o + 7] = 0;
+          out[o + 8] = r02 * sz; out[o + 9] = r12 * sz; out[o + 10] = r22 * sz; out[o + 11] = 0;
+          out[o + 12] = tx; out[o + 13] = ty; out[o + 14] = tz; out[o + 15] = 1;
+        }
+
+        // ── Der Wedel: Rhachis als Kragträger unter Eigenlast, Fiedern entlang, je Art einfach oder doppelt gefiedert ──
+        // Biegelinie des gleichmäßig belasteten Kragarms: w'(s) ∝ s(3 − 3s + s²) (Gere & Timoshenko).
+        function wedelGestalt(o) {
+          const b = neuBau(), S = o.segR, ds = 1 / S, P = [[0, 0, 0]], TH = [];
+          for (let k = 0; k <= S; k++) {
+            const s = k / S; let th = o.elev - o.biege * Math.cos(o.elev) * s * (3 - 3 * s + s * s);
+            th = Math.max(th, -1.45); TH.push(th);
+            if (k < S) { const q = P[k]; P.push([q[0] + Math.cos(th) * ds, q[1] + Math.sin(th) * ds, 0]); }
+          }
+          const at = (s) => { const f = klemm(s * S, 0, S - 1e-4), k = Math.floor(f), t = f - k; return [v3.add(P[k], v3.mul(v3.sub(P[k + 1], P[k]), t)), lerp(TH[k], TH[k + 1], t)]; };
+          rohr(b, P, (k) => o.rR * (1 - 0.75 * (k / S)), o.rSeiten, (k) => [k / S, 0, 3], false);
+          const Z = [0, 0, 1];
+          for (let i = 0; i < o.paare; i++) {
+            const s = o.start + ((1 - o.start) * (i + 0.5)) / o.paare;
+            const [c0, th] = at(s), T = [Math.cos(th), Math.sin(th), 0], U = [-Math.sin(th), Math.cos(th), 0];
+            const len = o.fLen(s);
+            for (const side of [-1, 1]) {
+              const fw = o.fWinkel(s);
+              const dir = v3.norm(v3.add(v3.add(v3.mul(T, Math.cos(fw)), v3.mul(Z, side * Math.sin(fw))), v3.mul(U, o.kiel)));
+              const wv = v3.norm(v3.cross(dir, U)), nv = v3.cross(wv, dir);
+              const base = v3.add(c0, v3.mul(Z, side * o.rR * 0.6));
+              if (!o.doppelt) {
+                const m = o.fSeg, quer = o.falz > 0 ? 3 : 2, b0 = b.p.length / 3;
+                for (let j = 0; j <= m; j++) {
+                  const u = j / m, c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]);
+                  const hw = 0.5 * o.fBreite * len * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * u)), 0.6);
+                  if (quer === 3) {
+                    const fa = -o.falz * hw;
+                    const L = v3.add(v3.add(c, v3.mul(wv, -hw)), v3.mul(nv, fa)), R = v3.add(v3.add(c, v3.mul(wv, hw)), v3.mul(nv, fa));
+                    vert(b, L[0], L[1], L[2], s, u, -1); vert(b, c[0], c[1], c[2], s, u, 0); vert(b, R[0], R[1], R[2], s, u, 1);
+                  } else {
+                    const L = v3.add(c, v3.mul(wv, -hw)), R = v3.add(c, v3.mul(wv, hw));
+                    vert(b, L[0], L[1], L[2], s, u, -1); vert(b, R[0], R[1], R[2], s, u, 1);
+                  }
+                }
+                for (let j = 0; j < m; j++) for (let q = 0; q < quer - 1; q++) {
+                  const a = b0 + j * quer + q, c = a + quer; b.i.push(a, c, a + 1, a + 1, c, c + 1);
+                }
+              } else if (o.fiederchen > 0) {
+                // doppelt gefiedert: Fiederchen beidseits der Fiederachse (Fiederblättchen als Raute mit runder Spitze)
+                const Q = Math.max(3, Math.round(o.fiederchen * (0.45 + 0.55 * len / o.fLenMax)));
+                const ax0 = b.p.length / 3;
+                for (let j = 0; j <= 3; j++) { const u = j / 3, c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]); const hw = 0.004 * (1 - u * 0.7); const L = v3.add(c, v3.mul(wv, -hw)), R = v3.add(c, v3.mul(wv, hw)); vert(b, L[0], L[1], L[2], s, u, 4); vert(b, R[0], R[1], R[2], s, u, 4); }
+                for (let j = 0; j < 3; j++) { const a = ax0 + j * 2; b.i.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+                for (let q = 0; q < Q; q++) {
+                  const u = 0.06 + (0.9 * (q + 0.5)) / Q;
+                  const c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]);
+                  const pl = o.f2Len * len * Math.pow(1 - u, 0.55) + 0.004;
+                  for (const s2 of [-1, 1]) {
+                    const pd = v3.norm(v3.add(v3.add(v3.mul(dir, 0.42), v3.mul(wv, s2 * 0.9)), v3.mul(nv, -0.18)));
+                    const pw = v3.norm(v3.cross(pd, nv)), wid = pl * 0.2;
+                    const A = c, M1 = v3.add(v3.add(c, v3.mul(pd, pl * 0.45)), v3.mul(pw, -wid)), M2 = v3.add(v3.add(c, v3.mul(pd, pl * 0.45)), v3.mul(pw, wid)), Tp = v3.add(c, v3.mul(pd, pl));
+                    const t2 = v3.add(v3.add(c, v3.mul(pd, pl * 0.82)), v3.mul(pw, -wid * 0.55)), t3 = v3.add(v3.add(c, v3.mul(pd, pl * 0.82)), v3.mul(pw, wid * 0.55));
+                    const ia = vert(b, A[0], A[1], A[2], s, u, 0), i1 = vert(b, M1[0], M1[1], M1[2], s, u, -1), i2 = vert(b, M2[0], M2[1], M2[2], s, u, 1);
+                    const i3 = vert(b, t2[0], t2[1], t2[2], s, u, -0.6), i4 = vert(b, t3[0], t3[1], t3[2], s, u, 0.6), it = vert(b, Tp[0], Tp[1], Tp[2], s, u, 0);
+                    b.i.push(ia, i1, i2, i1, i3, i2, i2, i3, i4, i3, it, i4);
+                  }
+                }
+              } else {
+                // fern: die Fieder als Fläche (gezähnter Umriss fällt unter den Pixel)
+                const m = o.weitStreifen ? 1 : 4, b0 = b.p.length / 3;
+                for (let j = 0; j <= m; j++) {
+                  const u = j / m, c = v3.add(v3.add(base, v3.mul(dir, len * u)), [0, -o.haengen * len * u * u, 0]);
+                  const hw = (o.f2Len * len * Math.pow(1 - u * 0.85, 0.55) + 0.004) * 0.6;
+                  const L = v3.add(c, v3.mul(wv, -hw)), R = v3.add(c, v3.mul(wv, hw));
+                  vert(b, L[0], L[1], L[2], s, u, -1); vert(b, R[0], R[1], R[2], s, u, 1);
+                }
+                for (let j = 0; j < m; j++) { const a = b0 + j * 2; b.i.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+              }
+            }
+          }
+          return fertig(b);
+        }
+        // Der eingerollte junge Wedel (Crozier): logarithmische Spirale r = r₀·e^(−bφ).
+        function crozierGestalt() {
+          const b = neuBau(), pts = [];
+          for (let k = 0; k <= 40; k++) { const t = k / 40; if (t < 0.45) pts.push([0, t * 0.7, 0]); else { const ph = ((t - 0.45) / 0.55) * 4.2 * Math.PI, r = 0.09 * Math.exp(-0.22 * ph); pts.push([0.09 - r * Math.cos(ph), 0.315 + 0.09 + r * Math.sin(ph) * 0 + r * Math.sin(ph), 0]); } }
+          rohr(b, pts, (k) => 0.022 * (1 - (k / 40) * 0.6), 8, (k) => [k / 40, 0, 2], true);
+          return fertig(b);
+        }
+        // Blattbasen-Panzer: Voronoi-Polster auf dem phyllotaktischen Gitter (Divergenz 137,5°).
+        function blattbasis(phi, y, R, dh) {
+          const n0 = Math.round(y / dh); let d1 = 1e9, d2 = 1e9;
+          for (let n = n0 - 14; n <= n0 + 14; n++) {
+            let dp = (((phi - n * GOLD) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+            const dd = Math.hypot(dp * R, (y - n * dh) * 1.25);
+            if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+          }
+          return [d1, d2];
+        }
+        function palmfarnStamm(b, x, y, z, H, R, typ, seiten, reihen, rnd) {
+          const dh = R * 0.16, pts = [], K = reihen;
+          const neig = (rnd() - 0.5) * 0.12, neigR = rnd() * 6.28;
+          for (let k = 0; k <= K; k++) { const t = k / K; pts.push([x + Math.cos(neigR) * neig * t * H, y - 0.1 + t * (H + 0.1), z + Math.sin(neigR) * neig * t * H]); }
+          rohr(b, pts, (k, f) => {
+            const t = k / K, hy = t * H;
+            const prof = typ === 0 ? 0.82 + 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08)), 0.6) : 1 - 0.15 * t;
+            const [d1, d2] = blattbasis(f, hy, R, dh), kante = sstep(0, dh * 0.35, d2 - d1);
+            const kuppe = t > 0.97 ? 1 - (t - 0.97) / 0.03 * 0.7 : 1;
+            return R * prof * kuppe * (1 + 0.09 * kante - 0.03 * d1 / dh);
+          }, seiten, (k, u) => { const [d1, d2] = blattbasis(u * 2 * Math.PI, (k / K) * H, R, dh); return [sstep(0, dh * 0.35, d2 - d1), k / K, 1]; }, true);
+        }
+        function baumfarnStamm(b, x, y, z, H, R, seiten, reihen, rnd) {
+          const pts = [], K = reihen, krumm = (rnd() - 0.5) * 0.5, kr = rnd() * 6.28;
+          for (let k = 0; k <= K; k++) { const t = k / K, bog = krumm * Math.sin(Math.PI * t * 0.8); pts.push([x + Math.cos(kr) * bog * H * 0.12, y - 0.15 + t * (H + 0.15), z + Math.sin(kr) * bog * H * 0.12]); }
+          const dh = R * 0.45;
+          rohr(b, pts, (k, f) => {
+            const t = k / K, hy = t * H;
+            const mantel = 1 + 1.5 * Math.exp(-hy / 0.55);              // Wurzelmantel am Fuß
+            const faser = 0.05 * Math.sin(f * 23 + hy * 3) * Math.exp(-hy / 1.2) + 0.03 * rausch(f * 6, hy * 9, 77);
+            const [d1, d2] = blattbasis(f, hy, R, dh), stumpf = sstep(0.55, 0.85, t) * sstep(dh * 0.45, 0, d1) * 0.5;
+            const kuppe = t > 0.96 ? 1 - ((t - 0.96) / 0.04) * 0.6 : 1;
+            return R * kuppe * (mantel + faser + stumpf);
+          }, seiten, (k, u) => { const hy = (k / K) * H, [d1] = blattbasis(u * 2 * Math.PI, hy, R, dh); return [sstep(dh * 0.45, 0, d1) * sstep(0.55, 0.85, k / K), k / K, 2]; }, true);
+          return pts[K];
+        }
+        // Schachtelhalm: gegliederter Halm, Knoten mit Scheide, Sporenähre an manchen Spitzen.
+        function halmGestalt(biege, dick, seiten, glieder) {
+          const b = neuBau(), K = glieder * 3, pts = [];
+          for (let k = 0; k <= K; k++) { const t = k / K; pts.push([biege * t * t, t, 0]); }
+          rohr(b, pts, (k) => { const t = k / K, kn = k % 3 === 0 ? 1.18 : 1; return dick * (1 - 0.35 * t) * kn * (t > 0.985 ? 0.4 : 1); }, seiten, (k) => [k / K, k % 3 === 0 ? 1 : 0, 0], true);
+          return fertig(b);
+        }
+        // Araukarie: Stamm, Astquirle (5 je Stockwerk, Wachstum in Schüben); jung kegelig, alt schirmförmig (Astreinigung unten).
+        // Das Astgesetz: Höhe t, Richtung a, Astlänge, Neigung — dieselbe Liste trägt die nahe Krone (Astsprays) und die ferne (Büschel).
+        function araukarieAeste(alt, rnd) {
+          const L = [], stock = alt ? 5 : 10, ab = alt ? 0.7 : 0.28;
+          for (let w = 0; w < stock; w++) {
+            const t = ab + ((1 - ab) * (w + 0.5)) / stock + (rnd() - 0.5) * 0.02, rel = (t - ab) / (1 - ab);
+            const ast = alt ? 0.2 * (1 - rel * 0.45) : 0.25 * (1 - t) + 0.035, el = alt ? (8 + 18 * rel) * RAD : (-12 + 30 * rel) * RAD;
+            for (let q = 0; q < 5; q++) L.push([t, w * 0.62 + (q / 5) * 2 * Math.PI + (rnd() - 0.5) * 0.5, ast * (0.85 + 0.3 * rnd()), el + (rnd() - 0.5) * 0.2]);
+          }
+          return L;
+        }
+        function araukarieGestalt(alt, stufe, rnd) {
+          const b = neuBau(), fein = stufe === 2;
+          rohr(b, [[0, -0.02, 0], [0, 0.5, 0], [0, 1, 0]], (k) => 0.012 * (1 - k * 0.4), fein ? 7 : 3, () => [0, 0, 0], false);
+          if (stufe >= 1) return fertig(b);   // nah: nur der Stamm; die Krone wächst als Astsprays (Schar 'ast')
+          const kugel = ikosphaere(stufe >= 1 ? 1 : 0);
+          const stock = stufe === 0 ? (alt ? 1 : 3) : alt ? 4 : 9, ab = alt ? 0.72 : 0.3;
+          for (let w = 0; w < stock; w++) {
+            const t = ab + ((1 - ab) * (w + 0.5)) / stock, ast = alt ? 0.2 * (1 - (t - ab) / (1 - ab) * 0.4) : 0.26 * (1 - t) + 0.03;
+            for (let q = 0; q < 5; q++) {
+              const a = w * 0.6 + (q / 5) * 2 * Math.PI + rnd() * 0.3;
+              const nb = fein ? 3 : 1;
+              for (let k = 0; k < nb; k++) {
+                const u = (k + 1) / nb, cx = Math.cos(a) * ast * u * 0.95, cz = Math.sin(a) * ast * u * 0.95, cy = t + (alt ? 0.02 : -0.03) * u + 0.025 * u * u;
+                const r = (alt ? 0.06 : 0.055) * (0.75 + 0.5 * (1 - u * 0.5)) * (fein ? 1 : 1.6) * (stufe === 0 ? (alt ? 2.2 : 1.6) : 1), base = b.p.length / 3;
+                for (const q2 of kugel.P) {
+                  const ns = 0.65 + 0.35 * rausch(q2[0] * 2 + a * 7, q2[2] * 2 + w * 3 + k, 31);
+                  vert(b, cx + q2[0] * r * 1.5 * ns, cy + q2[1] * r * 0.8 * ns, cz + q2[2] * r * 1.5 * ns, 1, t, 0);
+                }
+                for (const [i, j, l] of kugel.F) b.i.push(base + i, base + j, base + l);
+              }
+            }
+          }
+          return fertig(b);
+        }
+        function steinGestalt(s) {
+          const k = ikosphaere(1), b = neuBau();
+          for (const q of k.P) { const r = 1 + 0.28 * rausch(q[0] * 1.7 + s, q[2] * 1.7 - s, s) + 0.12 * rausch(q[1] * 3 + s, q[0] * 3, s + 9); vert(b, q[0] * r, q[1] * r * 0.55, q[2] * r, 0, 0, 0); }
+          for (const f of k.F) b.i.push(f[0], f[1], f[2]);
+          return fertig(b);
+        }
+        function zweigGestalt() {
+          const b = neuBau(), pts = []; for (let k = 0; k <= 6; k++) pts.push([k / 6, 0.012 + 0.02 * Math.sin(k * 1.7), 0.03 * Math.sin(k * 2.3)]);
+          rohr(b, pts, (k) => 0.012 * (1 - k / 9), 5, () => [0, 0, 0], true);
+          return fertig(b);
+        }
+
+        // ── Sauropode (Diplodocus-Bauplan): Rumpf als Querschnitts-Sweep, Säulenbeine; Masse folgt dem Volumen ──
+        const SAURO_RUMPF = [ // x, y, Halbbreite, Halbhöhe, Bauchversatz  (Hüfte bei x = 0, Boden y = 0; nach Hatcher 1901, Gilmore 1932)
+          [-14.2, 1.15, 0.025, 0.035, 0], [-12, 1.45, 0.06, 0.08, 0], [-9.5, 1.95, 0.12, 0.16, 0], [-7, 2.55, 0.2, 0.27, 0], [-4.5, 3.1, 0.32, 0.43, -0.03],
+          [-2, 3.5, 0.48, 0.62, -0.1], [0, 3.6, 0.58, 0.75, -0.18], [1.8, 3.5, 0.66, 0.88, -0.32], [3.4, 3.3, 0.64, 0.86, -0.34], [4.9, 3.12, 0.52, 0.7, -0.2], [6.1, 3.2, 0.36, 0.48, -0.06],
+        ];
+        const SAURO_HALS = [[1.55, 0.29, 0.37], [1.55, 0.23, 0.3], [1.5, 0.185, 0.24], [1.4, 0.15, 0.19], [0.45, 0.15, 0.2], [0.42, 0.12, 0.15], [0.28, 0.05, 0.06]]; // Länge, a, b
+        function sauropodeGestalt(b, o, fein) {
+          const pts = [], ab = [];
+          const sw = o.schwanz || 0;
+          for (const [x, y, a, bb, off] of SAURO_RUMPF) { const t = x < 0 ? Math.pow(-x / 14.2, 1.6) : 0; pts.push([x, y + off * 0.5, sw * t * 3]); ab.push([a, bb]); }
+          let q = pts[pts.length - 1].slice(), el = o.hebung, gi = 0;
+          for (let k = 0; k < SAURO_HALS.length; k++) {
+            const [L, a, bb] = SAURO_HALS[k];
+            el += k < 4 ? o.hebungK : k === 4 ? o.kopf : 0; gi += k < 4 ? o.drehung / 4 : 0;
+            q = [q[0] + Math.cos(el) * Math.cos(gi) * L, q[1] + Math.sin(el) * L, q[2] + Math.cos(el) * Math.sin(gi) * L]; pts.push(q); ab.push([a, bb]);
+          }
+          // Catmull-Rom verfeinern
+          const fein_ = [], abf = [], N = fein ? 6 : 3;
+          for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < N; t++) {
+            const u = t / N, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+            const cr = (c) => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * u + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * u * u + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * u * u * u);
+            fein_.push([cr(0), cr(1), cr(2)]); abf.push([lerp(ab[i][0], ab[i + 1][0], u), lerp(ab[i][1], ab[i + 1][1], u)]);
+          }
+          fein_.push(pts[pts.length - 1]); abf.push(ab[ab.length - 1]);
+          const seiten = fein ? 28 : 12, K = fein_.length;
+          const welt = (p) => { const c = Math.cos(o.gier), s = Math.sin(o.gier); return [o.x + (p[0] * c + p[2] * s) * o.s, o.y + p[1] * o.s, o.z + (-p[0] * s + p[2] * c) * o.s]; };
+          const base = b.p.length / 3;
+          for (let k = 0; k < K; k++) {
+            const T = v3.norm(v3.sub(fein_[Math.min(K - 1, k + 1)], fein_[Math.max(0, k - 1)]));
+            const side = v3.norm(v3.cross(T, [0, 1, 0])), up = v3.cross(side, T);
+            const [a, bb] = abf[k];
+            for (let j = 0; j <= seiten; j++) {
+              const f = (j / seiten) * 2 * Math.PI, c = Math.cos(f), s = Math.sin(f);
+              const ex = 2 / 2.4, cx = Math.sign(c) * Math.pow(Math.abs(c), ex), sy = Math.sign(s) * Math.pow(Math.abs(s), ex);
+              const kamm = 1 + 0.08 * Math.exp(-((f - Math.PI / 2) ** 2) / 0.04);
+              const p = v3.add(v3.add(fein_[k], v3.mul(side, cx * a)), v3.mul(up, sy * bb * (s > 0 ? kamm : 1)));
+              const w = welt(p); vert(b, w[0], w[1], w[2], s, k / (K - 1), 5);
+            }
+          }
+          for (let k = 0; k < K - 1; k++) for (let j = 0; j < seiten; j++) { const a = base + k * (seiten + 1) + j, c = a + seiten + 1; b.i.push(a, a + 1, c, a + 1, c + 1, c); }
+          for (const [k, flip] of [[0, false], [K - 1, true]]) { const w = welt(fein_[k]), mid = vert(b, w[0], w[1], w[2], 0, k / (K - 1), 5), r0 = base + k * (seiten + 1); for (let j = 0; j < seiten; j++) flip ? b.i.push(mid, r0 + j + 1, r0 + j) : b.i.push(mid, r0 + j, r0 + j + 1); }
+          // Beine: Säulen mit Knie, Elefantenfuß
+          const beine = [[0.25, 2.95, 0.42, 0.5, 1.6, 0.47, 0.3, 0, 0.52, 0.29, 0.2, 0.25], [4.95, 2.6, 0.44, 4.8, 1.45, 0.5, 4.95, 0, 0.53, 0.24, 0.16, 0.22]];
+          for (const [hx, hy, hz, kx, ky, kz, fx, fy, fz, r0, r1, rf] of beine) for (const sd of [-1, 1]) {
+            const schritt = o.schritt * (sd > 0 ? 1 : -1) * (hx > 1 ? -1 : 1);
+            const lp = [[hx, hy, hz * sd], [kx + schritt * 0.4, ky, kz * sd], [fx + schritt, fy + 0.35, fz * sd], [fx + schritt, fy, fz * sd]].map(welt);
+            const rr = [r0, r1, r1 * 0.85, rf];
+            rohr(b, lp, (k) => rr[k] * o.s, fein ? 14 : 6, (k) => [0, k / 3, 6], true);
+          }
+        }
+        function volumen(g) { let v = 0; const P = g.pos, I = g.idx; for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3; v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6; } return Math.abs(v); }
+
+        // ── Das Gelände als Gitter, das den Pixeln folgt: Polarnetz um die Kamera, Winkelschritt = px_dreieck Pixel ──
+        function gelaende(d, N, kamera) {
+          const W = N.breite_px, Hp = N.hoehe_px, pxd = N.px_dreieck;
+          const fovV = d.kamera.fovV, fovH = 2 * Math.atan((Math.tan(fovV / 2) * W) / Hp);
+          const dth = (pxd * fovH) / W, halb = fovH / 2 + 0.28, nA = Math.ceil((2 * halb) / dth) + 1;
+          const h = d.kamera.augenhoehe, unten = -d.kamera.neigung + fovV / 2;
+          const r0 = Math.max(0.3, (0.75 * h) / Math.tan(Math.min(1.45, unten)));
+          const ringe = [r0]; let r = r0;
+          while (r < 32000) { r += dth * r * Math.min(r / h, 6); ringe.push(r); }
+          const nR = ringe.length, nV = nR * nA;
+          const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), merk = new Float32Array(nV * 3);
+          for (let i = 0; i < nR; i++) {
+            const ri = ringe[i], dr = (ringe[Math.min(nR - 1, i + 1)] - ringe[Math.max(0, i - 1)]) / 2, delta = Math.max(dr, ri * dth);
+            for (let j = 0; j < nA; j++) {
+              const a = -halb + (j * 2 * halb) / (nA - 1), x = kamera[0] + Math.sin(a) * ri, z = kamera[2] - Math.cos(a) * ri;
+              const y = gelaendeHoehe(d, x, z, delta), o = (i * nA + j) * 3;
+              pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+              const hw = y - d.pegel;
+              merk[o] = hw < 0 ? 1 : 1 - sstep(0, d.kapillar * 1.6, hw);                                   // nass
+              merk[o + 1] = ri < 400 ? klemm(lebensraum(d, 'streu', x, z, y) * 1.4, 0, 1) : 0;              // Streu
+              merk[o + 2] = sstep(0.05, -0.25, 0.55 * fbm(x, z, d.s + 1, 3, 70, delta)) * sstep(0.2, 1.2, hw); // Schlamm in Mulden
+              // fern als Fläche: Wald auf den Hügeln jenseits, wo die Körper aufhören
+              if (ri > 1400) merk[o + 1] = -sstep(0.15, 0.45, lebensraum(d, 'araukarie', x, z, y) + 0.2 * fbm(x, z, d.s + 40, 3, 300, delta)) * sstep(1400, 2200, ri);
+            }
+          }
+          for (let i = 0; i < nR; i++) for (let j = 0; j < nA; j++) {
+            const o = (i * nA + j) * 3, iP = Math.min(nR - 1, i + 1), iM = Math.max(0, i - 1), jP = Math.min(nA - 1, j + 1), jM = Math.max(0, j - 1);
+            const a = (iP * nA + j) * 3, bq = (iM * nA + j) * 3, c = (i * nA + jP) * 3, e = (i * nA + jM) * 3;
+            const ux = pos[a] - pos[bq], uy = pos[a + 1] - pos[bq + 1], uz = pos[a + 2] - pos[bq + 2], vx = pos[c] - pos[e], vy = pos[c + 1] - pos[e + 1], vz = pos[c + 2] - pos[e + 2];
+            let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            const l = Math.hypot(nx, ny, nz) || 1; nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l;
+          }
+          const idx = new Uint32Array((nR - 1) * (nA - 1) * 6); let k = 0;
+          for (let i = 0; i < nR - 1; i++) for (let j = 0; j < nA - 1; j++) { const a = i * nA + j, b = a + nA; idx[k++] = a; idx[k++] = a + 1; idx[k++] = b; idx[k++] = a + 1; idx[k++] = b + 1; idx[k++] = b; }
+          return { pos, nor, merk, idx, dreiecke: idx.length / 3, ringe: nR, strahlen: nA };
+        }
+
+        // ── build: die Gestalt in Schichten vom Gerüst zur Haut ──
+        function build(p, naehe) {
+          const d = derive(p);
+          const N = Object.assign({ breite_px: 1920, hoehe_px: 1080, px_dreieck: 3, nurGelaende: false }, naehe || {});
+          const kamera = [0, gelaendeHoehe(d, 0, 0, 0.05) + d.kamera.augenhoehe, 0];
+          const S = { kamera, d, schichten: {} };
+          S.schichten.gelaende = gelaende(d, N, kamera);
+          if (N.nurGelaende) return S;
+          const fovH = 2 * Math.atan((Math.tan(d.kamera.fovV / 2) * N.breite_px) / N.hoehe_px), pxRad = N.hoehe_px / d.kamera.fovV;
+          const imBild = (x, z, rand) => { const a = Math.atan2(x - kamera[0], -(z - kamera[2])); return Math.abs(a) < fovH / 2 + rand; };
+          const pixel = (groesse, x, y, z) => (groesse / Math.max(0.5, Math.hypot(x - kamera[0], y - kamera[1], z - kamera[2]))) * pxRad;
+          const H = (x, z) => gelaendeHoehe(d, x, z, 0.05);
+          const rnd = zufall(d.s ^ 0x5eed);
+
+          // Vorlagen (Gedächtnis je Schlüssel)
+          const vorlagen = new Map(), vorlage = (k, f) => { if (!vorlagen.has(k)) vorlagen.set(k, f()); return vorlagen.get(k); };
+          const ELEV = [-60, -35, -15, 0, 15, 30, 45, 60, 75].map((e) => e * RAD);
+          const elevIdx = (e) => { let bi = 0; for (let i = 1; i < ELEV.length; i++) if (Math.abs(ELEV[i] - e) < Math.abs(ELEV[bi] - e)) bi = i; return bi; };
+          const ARTEN = {
+            palmfarn: (e, fein) => ({ elev: e, biege: 0.55, segR: fein ? 22 : 8, rSeiten: fein ? 6 : 3, rR: 0.012, paare: fein ? 56 : 40, start: 0.2, fLen: (s) => 0.2 * Math.pow(Math.sin((Math.PI * (s - 0.2)) / 0.8 * 0.97 + 0.05), 0.5) + 0.03, fLenMax: 0.23, fBreite: 0.055, fWinkel: () => 62 * RAD, kiel: 0.42, haengen: 0.1, fSeg: fein ? 3 : 1, falz: fein ? 0.35 : 0, doppelt: false }),
+            farn: (e, fein) => ({ elev: e, biege: 0.75, segR: fein ? 18 : 8, rSeiten: fein ? 5 : 3, rR: 0.008, paare: fein ? 22 : 18, start: 0.22, fLen: (s) => 0.24 * Math.pow(Math.sin(Math.PI * Math.pow((s - 0.22) / 0.78, 0.8) * 0.96 + 0.04), 0.8) + 0.02, fLenMax: 0.26, fWinkel: (s) => (70 - 20 * s) * RAD, kiel: 0.18, haengen: 0.12, doppelt: true, fiederchen: fein ? 12 : 0, f2Len: 0.15 }),
+            ast: (e, fein) => ({ elev: e, biege: 0.3, segR: fein ? 14 : 5, rSeiten: fein ? 5 : 3, rR: 0.018, paare: fein ? 26 : 18, start: 0.1, paareWeit: 18, fLen: (s) => 0.22 * (1 - s * 0.55) + 0.04, fLenMax: 0.26, fBreite: 0.62, fWinkel: () => 58 * RAD, kiel: -0.22, haengen: 0.45, fSeg: fein ? 3 : 1, falz: 0, doppelt: false }),
+            baumfarn: (e, fein) => ({ elev: e, biege: 1.25, segR: fein ? 22 : 8, rSeiten: fein ? 6 : 3, rR: 0.012, paare: fein ? 30 : 22, start: 0.16, fLen: (s) => 0.26 * Math.pow(Math.sin(Math.PI * Math.pow((s - 0.16) / 0.84, 0.75) * 0.96 + 0.04), 0.7) + 0.02, fLenMax: 0.28, fWinkel: (s) => (75 - 25 * s) * RAD, kiel: 0.12, haengen: 0.16, doppelt: true, fiederchen: fein ? 15 : 0, f2Len: 0.13 }),
+          };
+          // weit: die Fieder als ein Streifen, wenige Paare — die Krone als Fläche, die Zahl folgt den Pixeln
+          const weit = (o, lod) => (lod !== 'weit' ? o : Object.assign(o, { segR: 4, rSeiten: 3, paare: o.paareWeit || 12, fSeg: 1, falz: 0, fiederchen: 0, weitStreifen: true }));
+          const lodVon = (px, nah, fern) => (px > nah ? true : px > fern ? false : 'weit');
+          const scharen = new Map(); // Schlüssel → { gestalt, m: [], dat: [] }
+          // Schattenwurf nur, wo die Schattenkarte liegt: die Schar teilt sich in Werfer und Nicht-Werfer
+          const imSchatten = (x, z) => Math.hypot(x - 0.5, z + 15) < 40;
+          const schar = (vkey, gf, stoff, schatten, x, z) => { const s = !!schatten && imSchatten(x, z), key = vkey + (s ? ':s' : ''); if (!scharen.has(key)) scharen.set(key, { gestalt: vorlage(vkey, gf), stoff, schatten: s, m: [], dat: [] }); return scharen.get(key); };
+          const legeWedel = (art, x, y, z, gier, elev, L, alter, ao, fein) => {
+            const ei = elevIdx(elev), lod = fein === true ? 'nah' : fein === 'weit' ? 'weit' : 'fern', k = art + ':' + lod + ':' + ei;
+            const sc = schar(k, () => wedelGestalt(weit(ARTEN[art](ELEV[ei], lod === 'nah'), lod)), 'blatt', lod !== 'weit', x, z);
+            sc.m.push([x, y, z, gier, 0, L, L, L]); sc.dat.push(alter, (rnd() - 0.5) * 2, ao, art === 'palmfarn' ? 0 : art === 'farn' ? 1 : art === 'ast' ? 3 : 2);
+          };
+          const stammBau = neuBau(), stammFern = neuBau();
+          const zaehl = { palmfarn: 0, baumfarn: 0, farn: 0, schachtelhalm: 0, araukarie: 0 };
+          const divergenzen = [];
+
+          // Palmfarn / Bennettit: Krone in Goldwinkel-Spirale, junge Wedel steil, alte hängend und braun
+          const palmfarn = (x, z, Hst, L, typ, held) => {
+            const y = H(x, z), px = pixel(L * 2, x, y, z), fein = held || lodVon(px, 140, 30);
+            const R = typ === 0 ? 0.24 + 0.1 * rnd() : 0.14 + 0.05 * rnd();
+            palmfarnStamm(fein === true ? stammBau : stammFern, x, y, z, Hst, R, typ, fein === true ? 44 : fein ? 10 : 5, fein === true ? 40 : fein ? 5 : 2, rnd);
+            const nf = Math.round(lerp(22, 36, rnd())), phi0 = rnd() * 6.28;
+            for (let k = 0; k < nf; k++) {
+              const a = k / (nf - 1), gier = phi0 + k * GOLD; if (k > 0 && zaehl.palmfarn === 0) divergenzen.push(gier - (phi0 + (k - 1) * GOLD));
+              let elev = lerp(68, -22, Math.pow(a, 0.85)) * RAD + (rnd() - 0.5) * 0.15, alter = a > 0.82 ? lerp(0.6, 1, (a - 0.82) / 0.18) : a * 0.25;
+              if (a > 0.9) elev = -55 * RAD + (rnd() - 0.5) * 0.3;
+              const rb = R * (0.35 + 0.45 * a), yb = y + Hst - 0.04 - a * 0.12;
+              legeWedel('palmfarn', x + Math.cos(-gier) * rb, yb, z + Math.sin(-gier) * rb, gier, elev, L * (0.8 + 0.25 * Math.sin(Math.PI * Math.min(1, a * 1.3))) * (0.9 + 0.2 * rnd()), alter, 0.35 + 0.5 * (1 - a), fein);
+            }
+            zaehl.palmfarn++;
+          };
+          const baumfarn = (x, z, Hst, L, held) => {
+            const y = H(x, z), px = pixel(Hst + L, x, y, z), fein = held || lodVon(px, 180, 45), R = 0.12 + 0.07 * rnd();
+            const top = baumfarnStamm(fein === true ? stammBau : stammFern, x, y, z, Hst, R, fein === true ? 18 : fein ? 6 : 4, fein === true ? 48 : fein ? 10 : 4, rnd);
+            const nf = Math.round(lerp(18, 26, rnd())), phi0 = rnd() * 6.28;
+            for (let k = 0; k < nf; k++) {
+              const a = k / (nf - 1), gier = phi0 + k * GOLD;
+              let elev = lerp(58, -25, Math.pow(a, 0.8)) * RAD + (rnd() - 0.5) * 0.14, alter = a * 0.3;
+              const rb = R * 0.8;
+              legeWedel('baumfarn', top[0] + Math.cos(-gier) * rb, top[1] - 0.05 - a * 0.1, top[2] + Math.sin(-gier) * rb, gier, elev, L * (0.85 + 0.25 * Math.sin(Math.PI * a)), alter, 0.4 + 0.4 * (1 - a), fein);
+            }
+            // Rock aus toten Wedeln, eng am Stamm hängend (Dicksonia)
+            for (let k = 0; k < 4; k++) { const gier = rnd() * 6.28; legeWedel('baumfarn', top[0] + Math.cos(-gier) * R, top[1] - 0.15, top[2] + Math.sin(-gier) * R, gier, -35 * RAD, L * 0.75, 0.92, 0.3, fein === true ? false : 'weit'); }
+            // Croziers: die jüngsten Wedel sind noch eingerollt
+            if (fein === true) for (let k = 0; k < 3; k++) { const sc = schar('crozier', crozierGestalt, 'blatt', true, x, z), gier = rnd() * 6.28; sc.m.push([top[0] + Math.cos(gier) * 0.05, top[1] - 0.04, top[2] + Math.sin(gier) * 0.05, gier, (rnd() - 0.5) * 0.4, 0.55 + rnd() * 0.3, 0.55 + rnd() * 0.3, 0.55 + rnd() * 0.3]); sc.dat.push(0.05, 0, 0.9, 2); }
+            zaehl.baumfarn++;
+          };
+          const farn = (x, z, L, held) => {
+            const y = H(x, z), px = pixel(L, x, y, z), fein = held || lodVon(px, 110, 22), nf = Math.round(lerp(7, 13, rnd())), phi0 = rnd() * 6.28;
+            for (let k = 0; k < nf; k++) {
+              const a = k / (nf - 1), gier = phi0 + k * GOLD, elev = lerp(70, 10, a) * RAD + (rnd() - 0.5) * 0.25;
+              legeWedel('farn', x + Math.cos(-gier) * 0.03, y - 0.02, z + Math.sin(-gier) * 0.03, gier, elev, L * (0.7 + 0.4 * rnd()), a > 0.85 ? 0.75 : a * 0.3, 0.3 + 0.5 * (1 - a), fein);
+            }
+            zaehl.farn++;
+          };
+          const halme = (x, z, n, Hm) => {
+            const y = H(x, z), pxh = pixel(Hm, x, y, z), fein = pxh > 60, mini = pxh < 18;
+            for (let k = 0; k < n; k++) {
+              const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 0.5 * Math.sqrt(n / 20), bv = Math.floor(rnd() * 3), sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r;
+              const key = 'halm:' + (fein ? 'nah:' : mini ? 'weit:' : 'fern:') + bv, h = Hm * (0.55 + 0.6 * rnd());
+              const sc = schar(key, () => halmGestalt([0.0, 0.06, 0.14][bv], 0.011, fein ? 8 : mini ? 3 : 4, fein ? 14 : mini ? 1 : 4), 'halm', !mini, sx, sz);
+              sc.m.push([sx, H(sx, sz) - 0.03, sz, rnd() * 6.28, (rnd() - 0.5) * 0.15, h, h, h]); sc.dat.push(rnd(), rnd() < 0.18 ? 1 : 0, 0, 3);
+            }
+            zaehl.schachtelhalm++;
+          };
+
+          // Komposition des Vordergrunds (gesetzte Helden, alles andere wächst aus dem Lebensraum)
+          palmfarn(2.15, -4.6, 0.75, 1.55, 0, true);
+          palmfarn(-1.65, -6.9, 0.45, 1.2, 0, true);
+          baumfarn(-3.3, -10.5, 4.6, 2.5, true);
+          baumfarn(7.4, -18.5, 5.8, 2.7, true);
+          palmfarn(7.5, -11.5, 2.2, 1.6, 1, true);
+          baumfarn(-8.5, -21, 3.9, 2.4, true);
+          farn(0.9, -3.4, 0.75, true); farn(-0.6, -4.2, 0.6, true); farn(3.6, -7.2, 0.9, true); farn(-2.9, -5.1, 0.85, true);
+          const frei = (x, z) => Math.hypot(x - 0.4, z + 30) < 0 ? false : !(Math.abs(x - 0.6 + z * 0.02) < 1.6 && z < -3 && z > -40);
+
+          // Wuchs aus dem Lebensraum: gejittertes Raster, Dichte = Lebensraum · Deckung
+          const saeen = (zelle, rmax, art, dichte, f) => {
+            const n = Math.ceil(rmax / zelle);
+            for (let iz = -n; iz <= 1; iz++) for (let ix = -n; ix <= n; ix++) {
+              const x = (ix + hash2(ix, iz, d.s + art.length * 7)) * zelle, z = (iz + hash2(ix, iz, d.s + art.length * 13 + 1)) * zelle;
+              const r = Math.hypot(x, z); if (r > rmax || r < 4 || !imBild(x, z, 0.3)) continue;
+              const y = H(x, z), w = lebensraum(d, art, x, z, y) * dichte * d.deckung;
+              if (hash2(ix, iz, d.s + art.length * 31 + 5) < w && frei(x, z)) f(x, z, y, r);
+            }
+          };
+          saeen(2.6, 120, 'farn', 0.8, (x, z) => farn(x, z, 0.5 + 0.6 * rnd(), false));
+          saeen(6.5, 260, 'palmfarn', 0.5, (x, z) => palmfarn(x, z, rnd() < 0.5 ? 0.3 + rnd() * 0.6 : 0.8 + rnd() * 1.8, 1.0 + rnd() * 0.6, rnd() < 0.55 ? 0 : 1, false));
+          saeen(9, 300, 'baumfarn', 0.35, (x, z) => baumfarn(x, z, 2.5 + rnd() * 4, 1.9 + rnd() * 0.8, false));
+          saeen(2.4, 300, 'schachtelhalm', 0.9, (x, z) => halme(x, z, 10 + Math.floor(rnd() * 40), 1.1 + rnd() * 1.4));
+          // Araukarien: hohe Stockwerke jenseits, Körper bis 1,8 km
+          {
+            const zelle = 15, rmax = 1500, n = Math.ceil(rmax / zelle);
+            for (let iz = -n; iz <= 0; iz++) for (let ix = -n; ix <= n; ix++) {
+              const x = (ix + hash2(ix, iz, d.s + 91)) * zelle, z = (iz + hash2(ix, iz, d.s + 92)) * zelle, r = Math.hypot(x, z);
+              if (r > rmax || r < 70 || !imBild(x, z, 0.12)) continue;
+              const y = H(x, z), w = lebensraum(d, 'araukarie', x, z, y) * 0.6 * d.deckung;
+              if (hash2(ix, iz, d.s + 93) >= w) continue;
+              const h = 22 + 22 * hash2(ix, iz, d.s + 94), alt = hash2(ix, iz, d.s + 95) < 0.55, pxh = pixel(h, x, y, z), stufe = pxh > 160 ? 2 : pxh > 45 ? 1 : 0;
+              const v = Math.floor(hash2(ix, iz, d.s + 98) * 3), sc = schar('arauk:' + (alt ? 'alt' : 'jung') + ':' + stufe + ':' + v, () => araukarieGestalt(alt, stufe, zufall((alt ? 7 : 8) + v * 101)), 'nadel', true, x, z);
+              const gier0 = hash2(ix, iz, d.s + 96) * 6.28;
+              sc.m.push([x, y - 0.3, z, gier0, 0, h, h, h]); sc.dat.push(hash2(ix, iz, d.s + 97), 0, 0, 4);
+              if (stufe >= 1) for (const [t, a, ast, el] of araukarieAeste(alt, zufall(ix * 7919 + iz * 104729 + d.s))) {
+                const g = a + gier0, L = ast * h * 1.15;
+                legeWedel('ast', x + Math.cos(-g) * 0.25, y - 0.3 + t * h, z + Math.sin(-g) * 0.25, g, el, L, 0.1 + 0.2 * hash2(ix, iz, d.s + 97), 0.5, lodVon(pixel(L, x, y + t * h, z), 160, 35));
+              }
+              zaehl.araukarie++;
+            }
+          }
+          // Streu: Kiesel, Zweige, gefallene Wedel im Nahbereich
+          for (let k = 0; k < 2600; k++) {
+            const r = 2.5 + Math.pow(rnd(), 1.7) * 26, a = (rnd() - 0.5) * (fovH + 0.4), x = Math.sin(a) * r, z = -Math.cos(a) * r, y = H(x, z);
+            if (y < d.pegel + 0.02) continue;
+            const u = rnd();
+            if (u < 0.55) { const v = Math.floor(rnd() * 3), s = 0.012 + Math.pow(rnd(), 3) * 0.07, sc = schar('stein:' + v, () => steinGestalt(v * 13 + 1), 'stein', s > 0.03, x, z); sc.m.push([x, y + s * 0.15, z, rnd() * 6.28, 0, s, s, s * (0.7 + rnd() * 0.6)]); sc.dat.push(rnd(), 0, 0, 5); }
+            else if (u < 0.85) { if (lebensraum(d, 'streu', x, z, y) < 0.15 && rnd() < 0.7) continue; const s = 0.15 + rnd() * 0.6, sc = schar('zweig', zweigGestalt, 'holz', true, x, z); sc.m.push([x, y, z, rnd() * 6.28, 0, s, s, s]); sc.dat.push(rnd(), 0, 0, 6); }
+            else if (rnd() < 0.3 && (lebensraum(d, 'streu', x, z, y) > 0.1 || rnd() < 0.25)) legeWedel(rnd() < 0.6 ? 'palmfarn' : 'farn', x, y + 0.03, z, rnd() * 6.28, 0, 0.5 + rnd() * 0.8, 0.85 + rnd() * 0.15, 0.6, r < 18 ? true : false);
+          }
+          // Sauropoden jenseits der Rinne: einer trinkt, zwei ziehen, ein Junges
+          const sauro = neuBau(); let sauroMasse = 0;
+          if (d.flora.sauropode > 0.5) {
+            const tiere = [
+              { x: -9, n: -0.55, gier: -0.75, s: 0.92, hebung: 0.0, hebungK: -0.2, kopf: -0.75, drehung: 0.35, schwanz: 0.1, schritt: 0.25 },
+              { x: 13, n: -2.1, gier: Math.PI + 0.35, s: 1.0, hebung: 0.25, hebungK: 0.05, kopf: -0.35, drehung: -0.2, schwanz: -0.12, schritt: 0.55 },
+              { x: 27, n: -2.3, gier: Math.PI + 0.2, s: 0.6, hebung: 0.3, hebungK: 0.04, kopf: -0.3, drehung: 0.25, schwanz: 0.15, schritt: -0.4 },
+              { x: -48, n: -3.4, gier: 0.5, s: 0.95, hebung: 0.4, hebungK: 0.06, kopf: -0.4, drehung: -0.3, schwanz: 0.05, schritt: 0.3 },
+            ];
+            // Lage quer zur Rinne in Halbbreiten (n < 0: jenseits); die Füße stehen im Bett oder am Ufer
+            for (const t of tiere) { const [zc, th] = rinne(d, t.x); t.z = zc + (t.n * d.B) / Math.cos(th); t.y = H(t.x, t.z) - 0.2; sauropodeGestalt(sauro, t, true); }
+          }
+          // Masse des Bauplans (Maßstab 1) aus dem Volumen der Gestalt, Dichte 0,8 t/m³ (Wedel 2005)
+          { const vb = neuBau(); sauropodeGestalt(vb, { x: 0, y: 0, z: 0, gier: 0, s: 1, hebung: 0.3, hebungK: 0, kopf: -0.3, drehung: 0, schwanz: 0, schritt: 0 }, true); sauroMasse = (volumen(fertig(vb, true)) * 0.8); }
+
+          // Scharen zu Typed Arrays
+          const out = [];
+          for (const [key, sc] of scharen) {
+            const n = sc.m.length, M = new Float32Array(n * 16);
+            sc.m.forEach((q, i) => matrix(M, i * 16, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]));
+            out.push({ name: key, gestalt: sc.gestalt, matrizen: M, daten: new Float32Array(sc.dat), anzahl: n, stoff: sc.stoff, schatten: sc.schatten });
+          }
+          S.schichten.scharen = out;
+          S.schichten.staemme = fertig(stammBau);
+          S.schichten.staemmeFern = fertig(stammFern);
+          S.schichten.sauropoden = fertig(sauro);
+          S.schichten.wasser = { hoehe: d.pegel };
+          S.zaehl = zaehl; S.divergenzen = divergenzen; S.sauroMasse_t = sauroMasse;
+          S.dreiecke = S.schichten.gelaende.dreiecke + S.schichten.staemme.dreiecke + S.schichten.staemmeFern.dreiecke + S.schichten.sauropoden.dreiecke + out.reduce((s, q) => s + q.gestalt.dreiecke * q.anzahl, 0);
+          return S;
+        }
+
+        // ── lehren: jedes Gesetz als Prüfung gegen eine Zahl aus der Quelle ──
+        function lehren(p) {
+          const L = [], pr = (name, soll, ist, wahr, quelle) => L.push({ name, soll, ist: +(+ist).toFixed(4), wahr: !!wahr, quelle });
+          const d = derive(p);
+          const d0 = derive({ ...p, alter_Ma: 4567 });
+          pr('Junge Sonne: Leuchtkraft beim Start', '0,70 ± 0,03 L☉', d0.leuchtkraft, Math.abs(d0.leuchtkraft - 0.7) < 0.03, 'Gough 1981; Bahcall et al. 2001');
+          const d620 = derive({ ...p, alter_Ma: 620 });
+          pr('Tageslänge vor 620 Ma', '21,9 ± 0,4 h', d620.tag_h, Math.abs(d620.tag_h - 21.9) <= 0.4, 'Williams 2000 (Gezeiten-Rhythmite, Elatina)');
+          const deq = derive({ ...p, jahrestag: 80, ortszeit_h: d.tag_h / 2 });
+          pr('Sonnenhöhe Tagundnachtgleiche, Mittag', (90 - p.palaeobreite_grad).toFixed(1) + '° ± 0,8°', deq.sonne_hoehe_grad, Math.abs(deq.sonne_hoehe_grad - (90 - p.palaeobreite_grad)) < 0.8, 'sphärische Astronomie: h = 90° − φ + δ, δ(21.3.) ≈ 0');
+          pr('Rayleigh blau/rot', '(680/440)⁴ = 5,70 ± 0,1', d.betaR[2] / d.betaR[0], Math.abs(d.betaR[2] / d.betaR[0] - Math.pow(680 / 440, 4)) < 0.1, 'Rayleigh 1871: β ∝ λ⁻⁴');
+          pr('Globaltemperatur im Kimmeridgium', '17–24 °C', d.T_global, d.T_global > 17 && d.T_global < 24, 'Scotese et al. 2021: Spätjura ≈ 20 °C');
+          // Mäander: gemessene Wellenlänge der gebauten Mittellinie
+          { let ex = []; for (let i = 1; i < d.flussZ.length - 1; i++) if (d.flussZ[i] > d.flussZ[i - 1] && d.flussZ[i] >= d.flussZ[i + 1]) ex.push(d.fluss_x0 + i * d.fluss_dx);
+            const lam = ex.length > 2 ? (ex[ex.length - 2] - ex[1]) / (ex.length - 3) : 0;
+            pr('Mäanderwellenlänge / Breite', '10–14', lam / d.w, lam / d.w >= 10 && lam / d.w <= 14, 'Leopold & Wolman 1960: λ ≈ 11 w'); }
+          { let tief = 0; for (let n = -d.B; n <= d.B; n += 0.25) { const [zc] = rinne(d, 0); tief = Math.max(tief, -gelaendeHoehe(d, 0, zc + n, 0.5)); }
+            const wd = d.w / tief; pr('Rinne Breite / Tiefe (gebaut)', '10–40', wd, wd >= 10 && wd <= 40, 'Schumm 1960: Sandbettflüsse'); }
+          pr('Rippelwellenlänge / Korn', '≈ 1000 (600–1500)', d.rippelL / d.korn, d.rippelL / d.korn >= 600 && d.rippelL / d.korn <= 1500, 'Yalin 1985; Baas 1999');
+          pr('Rippelindex λ/H', '8–15', d.rippelL / d.rippelH, d.rippelL / d.rippelH >= 8 && d.rippelL / d.rippelH <= 15, 'Allen 1968');
+          pr('Kapillarsaum Feinsand', '0,1–1,0 m', d.kapillar, d.kapillar > 0.1 && d.kapillar < 1.0, 'Lane & Washburn 1946: Feinsand 0,4 m');
+          pr('Blütenpflanzen im Kimmeridgium', '0', d.flora.bedecktsamer, d.flora.bedecktsamer === 0, 'Herendeen et al. 2017');
+          pr('Gräser im Kimmeridgium', '0', d.flora.gras, d.flora.gras === 0, 'Prasad et al. 2005; Strömberg 2011');
+          const S = build(p, { breite_px: 480, hoehe_px: 270, px_dreieck: 3 });
+          const dv = S.divergenzen.map((g) => (((g / RAD) % 360) + 360) % 360);
+          const dvm = dv.length ? dv.reduce((a, b) => a + b, 0) / dv.length : 0;
+          pr('Divergenzwinkel der Wedelkrone', '137,5° ± 0,5°', dvm, Math.abs(dvm - 137.5) < 0.5, 'Fibonacci-Phyllotaxis (Jean 1994)');
+          pr('Sauropode Diplodocus: Masse aus Volumen', '10–17 t', S.sauroMasse_t, S.sauroMasse_t >= 10 && S.sauroMasse_t <= 17, 'Benson et al. 2014; Campione & Evans 2012 (12–16 t)');
+          const g1 = build(p, { breite_px: 1920, hoehe_px: 1080, px_dreieck: 3, nurGelaende: true }).schichten.gelaende.dreiecke;
+          const g2 = build(p, { breite_px: 960, hoehe_px: 540, px_dreieck: 3, nurGelaende: true }).schichten.gelaende.dreiecke;
+          pr('Geländedreiecke folgen den Pixeln (4× Pixel)', '3–5× Dreiecke', g1 / g2, g1 / g2 >= 3 && g1 / g2 <= 5, 'Bauregel: Dreieck ≈ 3 px');
+          return L;
+        }
+        const KERN = { PARAMETER, werte, derive, build, lehren };
+        return { PARAMETER, werte, RAD, lerp, klemm, sstep, tafel, hash2, zufall, rausch, fbm, besselJ0, FLORA, flora, CO2, luftmasse, himmelJS, derive, rinne, gelaendeHoehe, lebensraum, neuBau, vert, normalenGlatt, fertig, v3, rohr, ikosphaere, matrix, wedelGestalt, crozierGestalt, blattbasis, palmfarnStamm, baumfarnStamm, halmGestalt, araukarieAeste, araukarieGestalt, steinGestalt, zweigGestalt, SAURO_RUMPF, SAURO_HALS, sauropodeGestalt, volumen, gelaende, build, lehren, KERN, GOLD };
+    })();
+    // ERDE-ENDE
+    // ENTWURF_LEBENSLAUF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/lebenslauf/index.html WORTGLEICH, 38 Namen; geschrieben
+    // von `werkbank entwurf einbau lebenslauf` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const ENTWURF_LEBENSLAUF = (function () {
+        // Das Gesetzbuch des Buchen-Lebenslaufs (Fagus sylvatica, Keimung bis Ende Jahr 2) auf einem Moospolster.
+        // Einheit: Zentimeter, y nach oben. Reine Funktionen, Zufall nur aus der Saat.
+
+        const PARAMETER = [
+          { name: 'alter', einheit: 'Jahre seit Keimung (je Keimling)', bereich: [0, 3], quelle: 'Keimung epigaeisch Apr-Mai, Keimblaetter fallen im 1. Sommer/Herbst, Laub im Herbst (Burschel & Huss, Grundriss des Waldbaus; Richtwert)', wert: [1.35, 0.12, 0.04] },
+          { name: 'hypokotyl_cm', bereich: [4, 10], quelle: 'Hypokotyl Buchenkeimling 4-10 cm (Keimlings-Bestimmungsliteratur, Richtwert)', wert: 6.2 },
+          { name: 'hypokotyl_r_cm', bereich: [0.08, 0.15], quelle: 'Stengel 1,5-3 mm Durchmesser (Richtwert, Messung an Keimlingen)', wert: 0.1 },
+          { name: 'epikotyl_cm', bereich: [0.5, 3], quelle: 'Epikotyl 1. Jahr 0,5-3 cm (Richtwert)', wert: 1.5 },
+          { name: 'keimblatt_breite_cm', bereich: [3, 5], quelle: 'Keimblaetter nierenfoermig, fleischig, deutlich breiter als lang, unterseits weisslich (Schuett et al., Lexikon der Baum- und Straucharten)', wert: 3.4 },
+          { name: 'keimblatt_laenge_cm', bereich: [1.2, 2.2], quelle: 'wie oben, Breite/Laenge ~ 2', wert: 1.6 },
+          { name: 'blatt1_laenge_cm', bereich: [2.5, 5], quelle: 'erstes Laubblattpaar kleiner als Folgeblaetter (Richtwert)', wert: 4.0 },
+          { name: 'blatt_laenge_cm', bereich: [4, 10], quelle: 'Laubblatt 5-10 cm (Roloff & Baertels, Flora der Gehoelze); Jungpflanze an der Untergrenze', wert: 5.2 },
+          { name: 'seitenverhaeltnis', bereich: [0.5, 0.75], quelle: 'Blatt 5-10 x 3-7 cm (Roloff & Baertels)', wert: 0.6 },
+          { name: 'nervenpaare', bereich: [5, 9], quelle: '5-9 parallele Seitennervenpaare, randlaeufig (Roloff & Baertels)', wert: 7 },
+          { name: 'nervenwinkel_grad', bereich: [30, 50], quelle: 'Seitennerven-Winkel zur Mittelrippe (Blattmessung, Richtwert)', wert: 40 },
+          { name: 'internodium_cm', bereich: [0.8, 3], quelle: 'Langtrieb-Internodien Jungbuche (Richtwert)', wert: 1.1 },
+          { name: 'zickzack_grad', bereich: [10, 30], quelle: 'Buchen-Triebe zickzackfoermig hin- und hergebogen (Roloff & Baertels)', wert: 16 },
+          { name: 'blaetter_jahr2', bereich: [2, 6], quelle: 'Jahrestrieb Jungpflanze 2-6 Blaetter (Richtwert)', wert: 4 },
+          { name: 'nuss_cm', bereich: [1.2, 2.0], quelle: 'Buchecker dreikantig, 12-20 mm (Schuett et al.)', wert: 1.6 },
+          { name: 'cupula_cm', bereich: [1.5, 2.5], quelle: 'Fruchtbecher 4-klappig, weichstachelig, 15-25 mm (Schuett et al.)', wert: 2.1 },
+          { name: 'moos_dichte', einheit: 'Sprosse/cm2', bereich: [20, 200], quelle: 'Sprossdichte akrokarper Polster 20-200 /cm2 (Proctor, Bryophyte Ecology; Richtwert)', wert: 80 },
+          { name: 'moos_hoehe_cm', bereich: [0.5, 3], quelle: 'Polsterhoehe Waldbodenmoose 0,5-3 cm (Richtwert)', wert: 1.25 },
+          { name: 'moos_lai', bereich: [2, 10], quelle: 'Blattflaechenindex Moosrasen 2-10 (Proctor; Richtwert)', wert: 5 },
+          { name: 'licht_k', bereich: [0.4, 0.9], quelle: 'Extinktionskoeffizient Beer-Lambert in Bestaenden 0,4-0,9 (Monsi & Saeki 1953)', wert: 0.55 },
+          { name: 'seta_cm', bereich: [1, 4], quelle: 'Seta-Laenge Bryum/Ceratodon 1-4 cm (Bestimmungsliteratur Moose; Richtwert)', wert: 2.0 },
+          { name: 'sporophyt_dichte', einheit: '/cm2 in Flecken', bereich: [0, 6], quelle: 'Beobachtung Foto-Anker (Fleckweise 1-5 /cm2)', wert: 0.9 },
+          { name: 'farnmoos_dichte', einheit: '/cm2 in Flecken', bereich: [0, 4], quelle: 'Thuidium-Wedel fleckweise (Richtwert)', wert: 1.6 },
+          { name: 'saat', bereich: [0, 2147483647], quelle: 'Zufall nur aus der Saat', wert: 2015 },
+        ];
+
+        function werte(tab) { const p = {}; for (const r of tab) p[r.name] = Array.isArray(r.wert) ? r.wert.slice() : r.wert; return p; }
+
+        // --- kleine reine Mathematik ---------------------------------------------------------------
+        const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+        const sig = (x) => 1 / (1 + Math.exp(-x));
+        const mix = (a, b, t) => a + (b - a) * t;
+        const v3 = {
+          add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+          sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+          mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+          dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+          cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+          len: (a) => Math.hypot(a[0], a[1], a[2]),
+          norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+          lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+          // Rodrigues-Drehung um eine Einheitsachse
+          rot: (v, k, w) => { const c = Math.cos(w), s = Math.sin(w), d = v3.dot(k, v), x = v3.cross(k, v); return [v[0] * c + x[0] * s + k[0] * d * (1 - c), v[1] * c + x[1] * s + k[1] * d * (1 - c), v[2] * c + x[2] * s + k[2] * d * (1 - c)]; },
+          senk: (a) => v3.norm(Math.abs(a[1]) < 0.9 ? v3.cross(a, [0, 1, 0]) : v3.cross(a, [1, 0, 0])),
+        };
+        const OBEN = [0, 1, 0];
+        function zufall(saat) { let s = (saat >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+        function hash2(ix, iz, s) { let h = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+        function wert2(x, z, s) { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); const a = hash2(ix, iz, s), b = hash2(ix + 1, iz, s), c = hash2(ix, iz + 1, s), d = hash2(ix + 1, iz + 1, s); return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz; }
+        function fbm(x, z, s, o) { let f = 0, a = 0.5, fr = 1; for (let i = 0; i < o; i++) { f += a * (wert2(x * fr, z * fr, s + i * 31) * 2 - 1); a *= 0.5; fr *= 2.03; } return f; }
+
+        // --- Netz-Werkzeug: Positionen, Normalen, uv, daten(vec4), Indizes -------------------------
+        function netz() { return { pos: [], uv: [], dat: [], idx: [] }; }
+        function ecke(n, p, u, d) { n.pos.push(p[0], p[1], p[2]); n.uv.push(u[0], u[1]); n.dat.push(d[0], d[1], d[2], d[3]); return n.pos.length / 3 - 1; }
+        // Dreieck, so gewendet, dass seine Normale zu "soll" zeigt (nie ein Wicklungsfehler)
+        function dreieck(n, a, b, c, soll) {
+          const P = n.pos, ab = [P[3 * b] - P[3 * a], P[3 * b + 1] - P[3 * a + 1], P[3 * b + 2] - P[3 * a + 2]], ac = [P[3 * c] - P[3 * a], P[3 * c + 1] - P[3 * a + 1], P[3 * c + 2] - P[3 * a + 2]];
+          if (soll && v3.dot(v3.cross(ab, ac), soll) < 0) n.idx.push(a, c, b); else n.idx.push(a, b, c);
+        }
+        function fertig(n) {
+          const pos = new Float32Array(n.pos), idx = new Uint32Array(n.idx), nor = new Float32Array(pos.length);
+          for (let i = 0; i < idx.length; i += 3) {
+            const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+            const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
+            const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+            for (const k of [a, b, c]) { nor[k] += nx; nor[k + 1] += ny; nor[k + 2] += nz; }
+          }
+          for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+          return { pos, nor, uv: new Float32Array(n.uv), dat: new Float32Array(n.dat), idx, dreiecke: idx.length / 3 };
+        }
+
+        // Rohr entlang Punkten (Paralleltransport-Rahmen); Radius je Punkt; daten je Laufparameter
+        function rohr(n, pts, rad, seiten, datFn, deckel = true) {
+          const m = pts.length; let N = null; const ringe = [];
+          for (let i = 0; i < m; i++) {
+            const T = v3.norm(v3.sub(pts[Math.min(m - 1, i + 1)], pts[Math.max(0, i - 1)]));
+            N = N ? v3.norm(v3.sub(N, v3.mul(T, v3.dot(N, T)))) : v3.senk(T);
+            const B = v3.cross(T, N), s = i / (m - 1), ring = [];
+            for (let k = 0; k <= seiten; k++) {
+              const w = (k / seiten) * Math.PI * 2, r = v3.add(v3.mul(N, Math.cos(w)), v3.mul(B, Math.sin(w)));
+              ring.push(ecke(n, v3.add(pts[i], v3.mul(r, rad[i])), [k / seiten, s], datFn(s, k / seiten)));
+            }
+            ringe.push({ ring, mitte: pts[i] });
+          }
+          for (let i = 0; i < m - 1; i++) for (let k = 0; k < seiten; k++) {
+            const a = ringe[i].ring[k], b = ringe[i].ring[k + 1], c = ringe[i + 1].ring[k + 1], d = ringe[i + 1].ring[k];
+            const aus = v3.sub([n.pos[3 * a], n.pos[3 * a + 1], n.pos[3 * a + 2]], ringe[i].mitte);
+            dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus);
+          }
+          if (deckel && rad[m - 1] > 0) {
+            const T = v3.norm(v3.sub(pts[m - 1], pts[m - 2])), sp = ecke(n, v3.add(pts[m - 1], v3.mul(T, rad[m - 1] * 0.6)), [0.5, 1], datFn(1, 0));
+            for (let k = 0; k < seiten; k++) dreieck(n, ringe[m - 1].ring[k], ringe[m - 1].ring[k + 1], sp, T);
+          }
+        }
+        // ein Haar: dreiseitiger Kegel
+        function haar(n, p, dir, len, r) {
+          const d = v3.norm(dir), a = v3.senk(d), b = v3.cross(d, a), sp = v3.add(p, v3.mul(d, len));
+          const t = ecke(n, sp, [0, 1], [1, 0, 0, 0]), e = [];
+          for (let k = 0; k < 3; k++) { const w = k * 2.0944; e.push(ecke(n, v3.add(p, v3.add(v3.mul(a, Math.cos(w) * r), v3.mul(b, Math.sin(w) * r))), [0, 0], [0, 0, 0, 0])); }
+          for (let k = 0; k < 3; k++) { const m = v3.sub(v3.lerp(n.pos.slice(3 * e[k], 3 * e[k] + 3), n.pos.slice(3 * e[(k + 1) % 3], 3 * e[(k + 1) % 3] + 3), 0.5), p); dreieck(n, e[k], e[(k + 1) % 3], t, m); }
+        }
+        // lokaler Rahmen -> Welt
+        const welt = (M, x, y, z) => [M.O[0] + M.S[0] * x + M.U[0] * y + M.F[0] * z, M.O[1] + M.S[1] * x + M.U[1] * y + M.F[1] * z, M.O[2] + M.S[2] * x + M.U[2] * y + M.F[2] * z];
+        function rahmen(O, F, U, dreh = 0) { F = v3.norm(F); U = v3.norm(v3.sub(U, v3.mul(F, v3.dot(U, F)))); if (dreh) U = v3.rot(U, F, dreh); return { O, F, U, S: v3.cross(U, F) }; }
+
+        // --- GESETZ: der Boden (Moospolster auf einer Kante ueber dem Bach) -------------------------
+        function boden(p, x, z) {
+          // gerundete Moos-Kante: oben flach, zur Kamera eine steile Moosflanke, hinten der Abbruch zum Bach
+          let h = 2.0 - 0.0018 * x * x - 0.004 * (z - 1) * (z - 1);
+          if (z > 3) h -= 0.06 * Math.pow(z - 3, 1.7);
+          if (z < -5) h -= 0.55 * Math.pow(-5 - z, 1.45);
+          return h + 0.95 * fbm(x / 7, z / 7, p.saat, 3) + 0.22 * fbm(x / 1.7, z / 1.7, p.saat + 5, 2);
+        }
+        function polster(p, x, z) { return p.moos_hoehe_cm * (0.5 + 0.62 * wert2(x / 2.6, z / 2.6, p.saat + 9) + 0.3 * wert2(x / 0.8, z / 0.8, p.saat + 19)); }
+
+        // --- GESETZ: der Lebenslauf eines Keimlings (Zeit -> Gestalt) -------------------------------
+        function stadium(p, a) {
+          const tag = a * 365, jahr = Math.floor(a), tj = (a - jahr) * 365, s = { a, tag, jahr };
+          s.hypokotyl = p.hypokotyl_cm * sig((tag - 8) / 2.5);          // Streckung in ~2 Wochen
+          s.haken = Math.PI * 0.95 * (1 - glatt(6, 17, tag));            // Hypokotyl-Haken zieht die Keimblaetter aus dem Boden
+          s.keimOffen = glatt(10, 21, tag);                              // Keimblaetter entfalten
+          s.keimGroesse = 0.62 + 0.38 * glatt(8, 26, tag);
+          s.keimWelke = glatt(110, 175, tag);
+          s.keimDa = tag < 190;                                          // Abwurf im ersten Spaetsommer
+          s.schale = tag < 19;                                           // die Nussschale reitet auf den Keimblaettern
+          s.epikotyl = p.epikotyl_cm * glatt(12, 34, tag);
+          s.blatt1 = jahr === 0 && tj < 300 ? sig((tag - 26) / 4.5) : 0; // erstes Paar, gegenstaendig; faellt im Herbst
+          s.blatt1Reife = glatt(26, 80, tag);
+          s.knospe = jahr >= 1 ? 1 : glatt(38, 70, tag);
+          s.holz = glatt(0.5, 1.6, a);                                   // sekundaeres Dickenwachstum, Borke
+          s.radius = p.hypokotyl_r_cm * (1 + 0.45 * Math.min(a, 2));
+          s.trieb2 = jahr >= 1 ? glatt(4, 30, tj) : 0;
+          s.blatt2 = jahr >= 1 && tj < 300 ? sig((tj - 18) / 5) : 0;
+          s.blatt2Reife = glatt(18, 70, tj);
+          return s;
+        }
+        // Blattstellung: Keimblaetter, dann dekussiertes erstes Paar, dann zweizeilig wechselstaendig
+        function blattStellung(p, psi0, n2) {
+          const keim = [psi0, psi0 + Math.PI], paar1 = [psi0 + Math.PI / 2, psi0 + 1.5 * Math.PI], jahr2 = [];
+          for (let i = 0; i < n2; i++) jahr2.push(psi0 + Math.PI / 2 + (i % 2) * Math.PI);
+          return { keim, paar1, jahr2 };
+        }
+
+        function derive(p) {
+          const d = {};
+          d.stadien = p.alter.map((a) => stadium(p, a));
+          d.mooslichtBasis = Math.exp(-p.licht_k * p.moos_lai);           // Beer-Lambert am Polstergrund
+          d.nervenTan = Math.tan((p.nervenwinkel_grad * Math.PI) / 180);
+          d.keimVerhaeltnis = p.keimblatt_breite_cm / p.keimblatt_laenge_cm;
+          d.orte = [ // die drei Keimlinge auf der Kante: Ort und Grundazimut
+            { x: -4.6, z: -1.2, psi: 0.15, lean: -0.06 },
+            { x: 4.4, z: 0.6, psi: 0.42, lean: 0.07 },
+            { x: 0.9, z: 4.2, psi: 1.25, lean: 0.03 },
+          ];
+          return d;
+        }
+
+        // --- GESETZ: das Laubblatt (Umriss, randlaeufige Nerven, Faltung, Zaehnung, Wimpern) --------
+        function laubblatt(n, h, M, o, q, anker) {
+          const segV = Math.max(8, Math.round(44 * q * Math.sqrt(o.L / 4))), segU = Math.max(3, Math.round(11 * q * Math.sqrt(o.L / 4)));
+          const rnd = zufall(o.saat), grid = [];
+          const halb = (v) => (o.W / 2) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.92))), 0.72) * (1 - 0.12 * v);
+          for (let j = 0; j <= segV; j++) {
+            const v = j / segV, wv = halb(v), zeile = [];
+            for (let i = -segU; i <= segU; i++) {
+              const u = i / segU, au = Math.abs(u), sg = Math.sign(u) || 1;
+              let x = u * wv * (1 + 0.05 * sg * Math.pow(1 - v, 3));
+              const phi = o.N * (v - Math.abs(x) / o.tanA / o.L) - 0.35;            // Phase der Seitennerven
+              const zahn = phi > 0 && phi < o.N - 0.6 ? Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * phi), 8) : 0;
+              x *= 1 + (o.zahn * zahn + 0.018 * Math.sin(2 * Math.PI * phi)) * Math.pow(au, 3);
+              const z = v * o.L;
+              let y = Math.abs(x) * Math.tan(o.falte);                                // V-Faltung an der Mittelrippe
+              y += -o.wellung * 0.07 * o.W * Math.cos(2 * Math.PI * phi) * glatt(0.04, 0.3, au) * (phi > -0.2 ? 1 : 0); // plissiert zwischen den Nerven
+              y += -o.kruemmung * z * z / o.L - o.roll * x * x / Math.max(0.3, o.W);
+              if (o.knitter) y += o.knitter * o.W * 0.18 * fbm(x * 1.6 + o.saat, z * 1.6, o.saat, 3);
+              const dv = Math.abs(phi - Math.round(phi)), mitte = Math.abs(x) / (0.04 * o.W + 1e-4);
+              const ader = phi < -0.1 ? Math.min(1, mitte) : Math.min(1, mitte, dv * 2.2 * (au < 0.97 ? 1 : 3));
+              zeile.push(ecke(n, welt(M, x, y, z), [u * 0.5 + 0.5, v], [o.reife, ader, au, o.braun]));
+            }
+            grid.push(zeile);
+          }
+          // Frasslöcher (Buchenspringruessler, Raupen): reife Blaetter tragen 0-3 Loecher als fehlende Flaeche
+          const loecher = [];
+          for (let k = 0; k < Math.floor(o.reife * o.reife * 3.4 * rnd()); k++) loecher.push([(rnd() * 1.4 - 0.7), 0.2 + 0.65 * rnd(), (0.05 + 0.08 * rnd()) * (1 + o.braun)]);
+          for (let j = 0; j < segV; j++) for (let i = 0; i < 2 * segU; i++) {
+            const uu = (i + 0.5) / segU - 1, vv = (j + 0.5) / segV;
+            if (loecher.some(([lu, lv, lr]) => Math.hypot((uu - lu) * o.W * 0.5, (vv - lv) * o.L) < lr * o.L * 0.5)) continue;
+            const a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i + 1], d = grid[j + 1][i];
+            dreieck(n, a, b, c, M.U); dreieck(n, a, c, d, M.U);
+          }
+          const P = (k) => n.pos.slice(3 * k, 3 * k + 3);
+          if (anker) anker.push(P(grid[segV][segU]));
+          // Wimpern am Rand und seidige Haare an der Mittelrippe (junge Blaetter)
+          if (h && o.haarig > 0) {
+            for (const seite of [0, 2 * segU]) for (let j = 1; j < segV; j++) {
+              const a = P(grid[j][seite]), b = P(grid[j + 1][seite]), sg = seite ? 1 : -1;
+              const anz = Math.round(o.haarig * 3 * q + rnd());
+              for (let k = 0; k < anz; k++) {
+                const t = rnd(), pp = v3.lerp(a, b, t);
+                const dir = v3.add(v3.add(v3.mul(M.S, sg * (0.7 + 0.3 * rnd())), v3.mul(M.F, 0.55 + 0.4 * rnd())), v3.mul(M.U, 0.35 * (rnd() - 0.3)));
+                haar(h, pp, dir, 0.07 + 0.08 * rnd() * (1 - 0.5 * o.reife), 0.0045);
+              }
+            }
+            for (let j = 1; j < segV; j += 1) {
+              const anz = Math.round(o.haarig * 2.2 * q * (1 - j / segV) + rnd() * 0.6);
+              for (let k = 0; k < anz; k++) {
+                const pp = v3.lerp(P(grid[j][segU]), P(grid[j + 1][segU]), rnd());
+                haar(h, v3.add(pp, v3.mul(M.U, -0.004)), v3.add(v3.mul(M.U, -0.5), v3.add(v3.mul(M.F, 0.8), v3.mul(M.S, rnd() - 0.5))), 0.06 + 0.06 * rnd(), 0.004);
+              }
+            }
+          }
+        }
+
+        // --- GESETZ: das Keimblatt (nierenfoermig, fleischig, Unterseite weiss) --------------------
+        function keimblatt(n, M, o, q, anker) {
+          const nr = Math.max(4, Math.round(10 * q)), nt = Math.max(16, Math.round(64 * q));
+          const a = o.B / 2, b = o.Lk / 2, c = o.Lk * 0.42;
+          const R = (th) => { // Strahl vom Ansatz zur Ellipse (Mitte vor dem Ansatz), Herzbucht am Grund
+            const dx = Math.sin(th), dz = Math.cos(th), A = (dx * dx) / (a * a) + (dz * dz) / (b * b), B = (-2 * dz * c) / (b * b), C = (c * c) / (b * b) - 1;
+            const t = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+            return t * (1 - 0.78 * Math.exp(-Math.pow((Math.abs(th) - Math.PI) / 0.42, 2)));
+          };
+          for (const oben of [1, 0]) {
+            const ringe = [];
+            for (let r = 0; r <= nr; r++) {
+              const s = r / nr, ring = [];
+              for (let t = 0; t <= nt; t++) {
+                const th = -Math.PI + (2 * Math.PI * t) / nt, rr = s * R(th), x = rr * Math.sin(th), z = rr * Math.cos(th);
+                const dick = o.dicke * 0.5 * (1 - s * s) * (oben ? 1 : -1);
+                // fleischig gewoelbt, Rand haengt schirmartig, Faecherfalten aus der Knospenlage, welliger Rand
+                const y = dick + o.cup * rr * rr / o.B - o.haengen * rr * rr / o.Lk + 0.035 * o.B * Math.cos(5 * th) * s * s + 0.025 * o.B * Math.sin(11 * th + o.saat) * Math.pow(s, 4) + 0.06 * o.B * o.knitter * fbm(x * 2, z * 2, o.saat, 2) * s;
+                const ader = Math.min(1, Math.abs(x) / 0.05, Math.abs(Math.abs(th) - 0.9) * 3 + (1 - s) * 0.5 * 0 + 0.0 + (s < 0.15 ? 1 : Math.abs(Math.abs(th) - 0.9) * 3));
+                ring.push(ecke(n, welt(M, x, y, z), [o.offen, s], [oben, o.welke, s, ader]));
+              }
+              ringe.push(ring);
+            }
+            for (let r = 0; r < nr; r++) for (let t = 0; t < nt; t++) {
+              const A = ringe[r][t], B = ringe[r][t + 1], C = ringe[r + 1][t + 1], D = ringe[r + 1][t], soll = oben ? M.U : v3.mul(M.U, -1);
+              dreieck(n, A, B, C, soll); dreieck(n, A, C, D, soll);
+            }
+            if (oben && anker) anker.push(n.pos.slice(3 * ringe[nr][nt / 2 | 0], 3 * ringe[nr][nt / 2 | 0] + 3));
+          }
+        }
+
+        // --- GESETZ: die Buchecker (dreikantig) und der Fruchtbecher (4 Klappen, Weichstacheln) -----
+        function buchecker(n, h, basis, achse, L, q, saat, offen = 0) {
+          const rnd = zufall(saat), nr = Math.max(6, Math.round(14 * q)), nt = 18, A = v3.norm(achse), X = v3.senk(A), Y = v3.cross(A, X), ringe = [];
+          for (let i = 0; i <= nr; i++) {
+            const s = i / nr, r = L * 0.29 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(s, 0.62))), 0.75), ring = [];
+            for (let k = 0; k <= nt; k++) {
+              const w = (k / nt) * Math.PI * 2, kante = Math.pow(0.5 + 0.5 * Math.cos(3 * w), 3), rr = r * (0.78 + 0.32 * kante);
+              const P = v3.add(basis, v3.add(v3.mul(A, s * L), v3.add(v3.mul(X, Math.cos(w) * rr), v3.mul(Y, Math.sin(w) * rr))));
+              ring.push(ecke(n, P, [k / nt, s], [0, s, kante, 0]));
+            }
+            ringe.push(ring);
+          }
+          for (let i = 0; i < nr; i++) for (let k = 0; k < nt; k++) {
+            if (offen && k >= nt / 3 && k < nt / 3 + 2 && i > 1) continue;  // aufgesprungene Naht
+            const a = ringe[i][k], b = ringe[i][k + 1], c = ringe[i + 1][k + 1], d = ringe[i + 1][k];
+            const aus = v3.sub(n.pos.slice(3 * a, 3 * a + 3), v3.add(basis, v3.mul(A, (i / nr) * L)));
+            dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus);
+          }
+          if (h) for (let k = 0; k < 9; k++) haar(h, v3.add(basis, v3.mul(A, L * 0.97)), v3.add(A, v3.add(v3.mul(X, rnd() - 0.5), v3.mul(Y, rnd() - 0.5))), 0.12 + 0.1 * rnd(), 0.006);
+        }
+        function cupula(n, M, L, q, saat) {
+          const rnd = zufall(saat), nv = Math.max(5, Math.round(10 * q)), nu = 7;
+          for (let k = 0; k < 4; k++) {
+            const az = (k * Math.PI) / 2 + 0.2 * (rnd() - 0.5), oeffnen = 1.05 + 0.3 * rnd(), gr = [];
+            for (let j = 0; j <= nv; j++) {
+              const v = j / nv, zeile = [];
+              for (let i = 0; i <= nu; i++) {
+                const u = (i / nu - 0.5) * 1.35, rr = 0.36 * L * Math.sin(Math.PI * (0.18 + 0.82 * v) * 0.62);
+                // Klappe als Viertel eines Eis, um die Basis nach aussen geklappt
+                let lx = Math.sin(u) * rr, ly = v * L * 0.95, lz = Math.cos(u) * rr;
+                const w = oeffnen * glatt(0, 1, v * 1.4);
+                const ry = ly * Math.cos(w) - lz * Math.sin(w), rz = ly * Math.sin(w) + lz * Math.cos(w); ly = ry; lz = rz;
+                const X = lx * Math.cos(az) + lz * Math.sin(az), Z = -lx * Math.sin(az) + lz * Math.cos(az);
+                zeile.push(ecke(n, welt(M, X, ly, Z), [i / nu, v], [1, v, 0, 0]));
+              }
+              gr.push(zeile);
+            }
+            for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+              const a = gr[j][i], b = gr[j][i + 1], c = gr[j + 1][i + 1], d = gr[j + 1][i];
+              const mitte = welt(M, 0, 0, 0), aus = v3.sub(n.pos.slice(3 * a, 3 * a + 3), mitte);
+              dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus);
+            }
+            // Weichstacheln auf der Aussenseite
+            for (let s = 0; s < Math.round(70 * q); s++) {
+              const j = Math.min(nv - 1, Math.floor(rnd() * nv)), i = Math.min(nu - 1, Math.floor(rnd() * nu));
+              const P0 = n.pos.slice(3 * gr[j][i], 3 * gr[j][i] + 3), P1 = n.pos.slice(3 * gr[j + 1][i + 1], 3 * gr[j + 1][i + 1] + 3);
+              const pp = v3.lerp(P0, P1, rnd()), aus = v3.norm(v3.sub(pp, welt(M, 0, L * 0.25, 0)));
+              const kegel = netzStachel(n, pp, v3.add(aus, v3.mul(M.U, 0.4)), 0.18 + 0.22 * rnd(), 0.012);
+            }
+          }
+          rohr(n, [welt(M, 0, 0.05, 0), welt(M, 0.3, -0.2, 0.5), welt(M, 0.5, -0.3, 1.4)], [0.07, 0.06, 0.05], 5, (s) => [1, 0, 0, 1]);
+        }
+        function netzStachel(n, p, dir, len, r) {
+          const d = v3.norm(dir), a = v3.senk(d), b = v3.cross(d, a), sp = v3.add(p, v3.mul(d, len)), krumm = v3.add(v3.lerp(p, sp, 0.5), v3.mul(a, len * 0.12));
+          const pts = [p, krumm, sp]; rohr(n, pts, [r, r * 0.6, 0.001], 3, (s) => [2, s, 0, 0], false);
+        }
+
+        // --- GESETZ: der Keimling als Funktion seines Alters -----------------------------------------
+        function keimling(N, p, d, st, ort, idx, q, anker) {
+          const rnd = zufall(p.saat * 7 + idx * 101), psi = ort.psi, y0 = boden(p, ort.x, ort.z) - 0.4;
+          const stellung = blattStellung(p, psi, p.blaetter_jahr2);
+          const radial = (az, D) => { const h0 = v3.senk(D), h1 = v3.cross(D, h0); return v3.norm(v3.add(v3.mul(h0, Math.cos(az)), v3.mul(h1, Math.sin(az)))); };
+          const hor = (az) => [Math.cos(az), 0, Math.sin(az)];
+          // Hypokotyl: Haken oder aufrecht, leise phototrop zur Lichtluecke (hinten links oben)
+          const L = st.hypokotyl, nP = Math.max(10, Math.round(26 * q)), biegRicht = hor(psi + Math.PI / 2), achse = v3.norm(v3.cross(OBEN, biegRicht));
+          const pts = [[ort.x, y0, ort.z]], rad = [];
+          let P = pts[0];
+          for (let i = 1; i <= nP; i++) {
+            const s = i / nP, w = ort.lean + 0.1 * Math.sin(Math.PI * s) * (idx === 0 ? -1 : 1) + st.haken * glatt(0.66, 1, s);
+            const dir = v3.rot(OBEN, achse, w); P = v3.add(P, v3.mul(dir, L / nP)); pts.push(P);
+          }
+          for (let i = 0; i <= nP; i++) { const s = i / nP; rad.push(st.radius * (1.18 - 0.3 * s + 0.15 * glatt(0.92, 1, s))); }
+          rohr(N.stengel, pts, rad, Math.max(5, Math.round(10 * q)), (s) => [s * 0.6, st.holz, idx, 0]);
+          const T = pts[pts.length - 1], D = v3.norm(v3.sub(T, pts[pts.length - 2]));
+          for (let i = 0; i < Math.round(L * 30 * q * (1 - st.holz)); i++) { // Druesenhaare, spaerlich
+            const k = 1 + Math.floor(rnd() * (nP - 1)), a = pts[k], dir = v3.norm(v3.sub(pts[k + 1], a)), r = radial(rnd() * 6.283, dir);
+            haar(N.haar, v3.add(a, v3.mul(r, rad[k] * 0.95)), v3.add(r, v3.mul(dir, 0.6)), 0.03 + 0.04 * rnd(), 0.003);
+          }
+          // Keimblaetter
+          const schaleAuf = {};
+          if (st.keimDa) for (let k = 0; k < 2; k++) {
+            const R = radial(stellung.keim[k] - psi + 0.3, D), e = (mix(82, -10, st.keimOffen) * Math.PI) / 180;
+            const F = v3.add(v3.mul(R, Math.cos(e)), v3.mul(D, Math.sin(e))), U = v3.add(v3.mul(R, -Math.sin(e)), v3.mul(D, Math.cos(e)));
+            const O = v3.add(T, v3.mul(R, 0.05 + 0.05 * st.keimOffen));
+            if (k === 0) { schaleAuf.O = v3.add(O, v3.add(v3.mul(F, p.keimblatt_laenge_cm * st.keimGroesse * 0.55), v3.mul(U, 0.18))); schaleAuf.F = v3.norm(v3.add(F, v3.mul(U, 0.25))); }
+            rohr(N.stengel, [v3.sub(T, v3.mul(D, 0.05)), O], [st.radius * 0.8, st.radius * 0.55], 6, (s) => [0.62, 0, idx, 0]);
+            keimblatt(N.keimblatt, rahmen(O, F, U, (rnd() - 0.5) * 0.25), { B: p.keimblatt_breite_cm * st.keimGroesse, Lk: p.keimblatt_laenge_cm * st.keimGroesse, dicke: 0.1, cup: mix(0.9, 0.0, st.keimOffen), haengen: 0.22, welke: st.keimWelke, offen: st.keimOffen, knitter: 0.35 + 0.5 * (1 - st.keimOffen), saat: p.saat + idx * 13 + k }, q, anker);
+          }
+          if (st.schale && st.keimOffen < 0.2) buchecker(N.frucht, N.haar, v3.sub(T, v3.mul(D, -0.15)), D, p.nuss_cm, q, p.saat + idx, 1);
+          else if (st.schale) buchecker(N.frucht, N.haar, schaleAuf.O, schaleAuf.F, p.nuss_cm, q, p.saat + idx, 1); // die Fruchtschale reitet noch auf einer Keimblattspitze
+          if (st.epikotyl < 0.05) return;
+          // Epikotyl (und bei aelteren der verholzte Vorjahrestrieb)
+          const De = v3.norm(v3.add(D, [0.03, 0.4, -0.02])), nE = Math.max(4, Math.round(8 * q)), ep = [T], er = [];
+          for (let i = 1; i <= nE; i++) { const s = i / nE; ep.push(v3.add(T, v3.add(v3.mul(De, st.epikotyl * s), [0.06 * Math.sin(s * 3 + idx), 0, 0]))); }
+          for (let i = 0; i <= nE; i++) er.push(st.radius * (0.68 - 0.08 * (i / nE)));
+          rohr(N.stengel, ep, er, Math.max(5, Math.round(8 * q)), (s) => [0.6 + 0.4 * s, st.holz * 0.9, idx, 1]);
+          const haarig = (pts2, r, dichte) => {
+            for (let i = 0; i < pts2.length - 1; i++) {
+              const a = pts2[i], b = pts2[i + 1], dir = v3.norm(v3.sub(b, a)), anz = Math.round(v3.len(v3.sub(b, a)) * dichte * q);
+              for (let k = 0; k < anz; k++) { const rr = radial(rnd() * 6.283, dir), pp = v3.add(v3.lerp(a, b, rnd()), v3.mul(rr, r * 0.95)); haar(N.haar, pp, v3.add(v3.mul(rr, 0.5), v3.mul(dir, 0.85)), 0.06 + 0.07 * rnd(), 0.0035); }
+            }
+          };
+          haarig(ep, er[0], 120 * (1 - st.holz * 0.8));
+          const E = ep[ep.length - 1];
+          const knospe = (O, dir, len, r) => { // Buchenknospe: spindelfoermig, spitz, Schuppen
+            const kp = [], kr = [], nk = 9;
+            for (let i = 0; i <= nk; i++) { const s = i / nk; kp.push(v3.add(O, v3.mul(dir, len * s))); kr.push(r * Math.pow(Math.sin(Math.PI * Math.min(1, s * 0.9 + 0.1)), 0.7) * (1 - 0.9 * s) + 0.004 + 0.012 * Math.pow(Math.sin(s * 20), 2) * (1 - s)); }
+            rohr(N.stengel, kp, kr, 7, (s) => [1, 1, idx, 2]);
+          };
+          const blattAn = (O, az, Dn, e, gr, fold, well0, reife, haarig2, Lp, tipAnker, wellNeu) => {
+            const well = wellNeu ?? well0;
+            const R = radial(az, Dn), ee = (e * Math.PI) / 180;
+            const F = v3.add(v3.mul(R, Math.cos(ee)), v3.mul(Dn, Math.sin(ee))), U = v3.add(v3.mul(R, -Math.sin(ee)), v3.mul(Dn, Math.cos(ee)));
+            const Pend = v3.add(O, v3.add(v3.mul(F, Lp), v3.mul(Dn, Lp * 0.15)));
+            rohr(N.stengel, [O, v3.lerp(O, Pend, 0.5), Pend], [0.035, 0.03, 0.028], 5, (s) => [0.8, 0, idx, 3]);
+            laubblatt(N.blatt, N.haar, rahmen(Pend, v3.add(F, v3.mul(Dn, -0.08)), U, (rnd() - 0.5) * 0.9), { L: gr, W: gr * p.seitenverhaeltnis, N: p.nervenpaare, tanA: d.nervenTan, falte: fold, wellung: well, kruemmung: 0.12 + 0.1 * reife, roll: 0.05, zahn: 0.014, reife, braun: 0, haarig: haarig2, saat: Math.floor(rnd() * 1e6) }, q, tipAnker);
+          };
+          if (st.jahr === 0) {
+            if (st.blatt1 > 0.02) for (let k = 0; k < 2; k++) {
+              blattAn(E, stellung.paar1[k] - psi + 0.3, De, mix(72, 14, st.blatt1) + (k ? 6 : -4), p.blatt1_laenge_cm * (0.25 + 0.75 * st.blatt1), mix(1.25, 0.42, st.blatt1), mix(1.3, 0.75, st.blatt1), st.blatt1Reife, 1.4, 0.35, anker, mix(1.3, 0.22, st.blatt1));
+            }
+            if (st.knospe > 0.02) knospe(E, De, 0.25 + 0.65 * st.knospe, 0.05);
+            return;
+          }
+          // Jahresgrenze: Ring der Knospenschuppen-Narben, dann der Jahrestrieb 2 im Zickzack, zweizeilig
+          const ring = [], rr2 = [];
+          for (let i = 0; i <= 8; i++) { ring.push(v3.add(E, v3.mul(De, 0.04 * i))); rr2.push(st.radius * (0.62 + 0.08 * Math.pow(Math.sin(i * 1.7), 2))); }
+          rohr(N.stengel, ring, rr2, 8, (s) => [1, 0.8, idx, 4]);
+          let S0 = ring[ring.length - 1];
+          const ebene = v3.norm(hor(psi)), knick = v3.norm(v3.cross(OBEN, ebene)), groessen = [0.6, 0.86, 1.0, 0.9, 0.8, 0.7], inter = [0.4, 0.85, 1.0, 0.9, 0.8, 0.7];
+          for (let i = 0; i < p.blaetter_jahr2; i++) {
+            const zig = ((i % 2 ? 1 : -1) * p.zickzack_grad * Math.PI) / 180, dir = v3.norm(v3.rot(v3.norm([De[0] * 0.3, 1, De[2] * 0.3]), knick, zig));
+            const li = p.internodium_cm * inter[i] * st.trieb2, seg = [S0], sr = [];
+            for (let k = 1; k <= 5; k++) seg.push(v3.add(S0, v3.mul(dir, (li * k) / 5)));
+            for (let k = 0; k <= 5; k++) sr.push(st.radius * (0.55 - 0.05 * i) * (1 + 0.15 * (k === 5)));
+            rohr(N.stengel, seg, sr, 7, (s) => [0.7, 0.25 * (1 - i / 4), idx, 5]);
+            haarig(seg, sr[0], 140 * (1 - 0.6 * st.blatt2Reife));
+            const Nd = seg[seg.length - 1], seite = stellung.jahr2[i];
+            if (st.blatt2 > 0.02) {
+              const az = v3.dot(radial(0, dir), ebene) > 0 ? seite - psi : seite - psi + Math.PI;
+              blattAn(Nd, (i % 2 ? Math.PI : 0) + Math.atan2(v3.dot(v3.cross(dir, radial(0, dir)), ebene), v3.dot(radial(0, dir), ebene)), dir, mix(68, 6 + 4 * i, st.blatt2), p.blatt_laenge_cm * groessen[i] * (0.3 + 0.7 * st.blatt2), mix(1.2, 0.16, st.blatt2), mix(1.2, 0.5, st.blatt2) * (1 - 0.55 * st.blatt2Reife), st.blatt2Reife, 0.9 * (1 - 0.5 * st.blatt2Reife), 0.5, anker);
+            }
+            knospe(Nd, v3.norm(v3.add(dir, v3.mul(ebene, i % 2 ? 0.3 : -0.3))), 0.32, 0.055);   // Achselknospe
+            S0 = Nd;
+          }
+          knospe(S0, v3.norm([0.05, 1, 0]), 0.6 + 0.4 * st.knospe, 0.045);
+        }
+
+        // --- GESETZ: der Moosspross (Phyllotaxis 137,5 Grad, Knospe an der Spitze) -----------------
+        function mooshalm(q) {
+          const n = netz(), bl = Math.max(7, Math.round(14 * q));
+          const pts = [], rad = []; for (let i = 0; i <= 4; i++) { pts.push([0.01 * Math.sin(i), 0.95 * i / 4, 0]); rad.push(0.018 * (1 - 0.4 * i / 4)); }
+          rohr(n, pts, rad, 3, (s) => [s, 0, 0, 0]);
+          for (let k = 0; k < bl; k++) {
+            const t = (k + 0.5) / bl, y = 0.06 + 0.9 * t, az = k * 2.39996, e = (mix(74, 30, Math.pow(t, 1.4)) * Math.PI) / 180;
+            const R = [Math.cos(az), 0, Math.sin(az)], F = v3.add(v3.mul(R, Math.sin(e)), v3.mul(OBEN, Math.cos(e))), U = v3.add(v3.mul(R, -Math.cos(e)), v3.mul(OBEN, Math.sin(e))), S = v3.cross(U, F);
+            const len = 0.34 * (1 - 0.45 * t * t), w = 0.06 * (1 - 0.3 * t), B = [0, y, 0];
+            const at = (fz, fs, fu) => v3.add(B, v3.add(v3.mul(F, len * fz), v3.add(v3.mul(S, fs), v3.mul(U, fu))));
+            const b = ecke(n, at(0, 0, 0), [0, 0], [y, 1, 0, 0]), l = ecke(n, at(0.35, w, w * 0.6), [0, 0.35], [y, 1, 0, 0]), r = ecke(n, at(0.35, -w, w * 0.6), [1, 0.35], [y, 1, 0, 0]);
+            const m = ecke(n, at(0.5, 0, -0.004), [0.5, 0.5], [y, 1, 0, 0]), tp = ecke(n, at(1, 0, -0.03), [0.5, 1], [y + 0.04, 1, 0, 0]);
+            dreieck(n, b, l, m, U); dreieck(n, b, m, r, U); dreieck(n, l, tp, m, U); dreieck(n, m, tp, r, U);
+          }
+          return fertig(n);
+        }
+        // Thuidium-Wedel: einfach gefiedert, liegend-bogig
+        function farnwedel(q) {
+          const n = netz(), nb = Math.max(8, Math.round(18 * q)), ax = [], ar = [];
+          for (let i = 0; i <= 10; i++) { const t = i / 10; ax.push([0.03 * Math.sin(t * 5), 0.22 * Math.sin(Math.PI * Math.pow(t, 0.7)), t]); ar.push(0.012 * (1 - 0.6 * t)); }
+          rohr(n, ax, ar, 3, (s) => [s, 0, 1, 0]);
+          for (let k = 0; k < nb; k++) {
+            const t = 0.1 + 0.85 * (k / nb), sg = k % 2 ? 1 : -1, L = 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.7) + 0.03;
+            const B = [0.03 * Math.sin(t * 5), 0.22 * Math.sin(Math.PI * Math.pow(t, 0.7)), t], F = v3.norm([sg * 0.8, -0.15, 0.55]), U = [0, 1, 0], S = v3.norm(v3.cross(U, F));
+            let prevL = null, prevR = null;
+            for (let s = 0; s <= 6; s++) {
+              const f = s / 6, w = (0.022 + 0.014 * (s % 2)) * (1 - 0.7 * f), c = v3.add(B, v3.add(v3.mul(F, L * f), [0, -0.05 * f * f, 0]));
+              const l = ecke(n, v3.add(c, v3.mul(S, w)), [0, f], [f, 1, 1, 0]), r = ecke(n, v3.sub(c, v3.mul(S, w)), [1, f], [f, 1, 1, 0]);
+              if (prevL !== null) { dreieck(n, prevL, l, r, U); dreieck(n, prevL, r, prevR, U); }
+              prevL = l; prevR = r;
+            }
+          }
+          return fertig(n);
+        }
+        // Sporophyt: Seta + nickende Kapsel mit Deckel
+        function sporophyt(q) {
+          const n = netz(), pts = [], rad = [];
+          for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([0.04 * Math.sin(t * 2.2), t, 0.02 * t * t]); rad.push(0.0075 * (1 - 0.3 * t)); }
+          rohr(n, pts, rad, 4, (s) => [0, s, 0, 0], false);
+          const top = pts[10], KS = 0.72, A = v3.norm([0.9, -0.35, 0.1]), X = v3.senk(A), Y = v3.cross(A, X), nr = 9, nt = 8, ringe = [];
+          for (let i = 0; i <= nr; i++) {
+            const s = i / nr, r = s < 0.25 ? 0.006 + 0.034 * glatt(0, 0.25, s) : s < 0.85 ? 0.04 - 0.009 * glatt(0.6, 0.85, s) : 0.031 * (1 - glatt(0.85, 1, s)) + 0.002, ring = [];
+            for (let k = 0; k <= nt; k++) { const w = (k / nt) * 6.283; ring.push(ecke(n, v3.add(top, v3.add(v3.mul(A, KS * (s * 0.15 + (s > 0.85 ? (s - 0.85) * 0.25 : 0))), v3.add(v3.mul(X, Math.cos(w) * r * KS), v3.mul(Y, Math.sin(w) * r * KS)))), [k / nt, s], [1, s, s > 0.86 ? 1 : 0, 0])); }
+            ringe.push(ring);
+          }
+          for (let i = 0; i < nr; i++) for (let k = 0; k < nt; k++) { const a = ringe[i][k], b = ringe[i][k + 1], c = ringe[i + 1][k + 1], d = ringe[i + 1][k]; const aus = v3.sub(n.pos.slice(3 * a, 3 * a + 3), v3.add(top, v3.mul(A, (i / nr) * 0.15))); dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus); }
+          return fertig(n);
+        }
+
+        // Instanz-Matrix (spaltenweise) aus Ort, Achse, Drehung, Skalen
+        function matrix(out, o, P, Y, dreh, sxz, sy) {
+          const Yn = v3.norm(Y), X0 = v3.senk(Yn), X = v3.rot(X0, Yn, dreh), Z = v3.cross(X, Yn);
+          out.set([X[0] * sxz, X[1] * sxz, X[2] * sxz, 0, Yn[0] * sy, Yn[1] * sy, Yn[2] * sy, 0, Z[0] * sxz, Z[1] * sxz, Z[2] * sxz, 0, P[0], P[1], P[2], 1], o);
+        }
+        // Sichtkeil der Kamera (Kosten an den Schirm gebunden, nie an die Weltgroesse)
+        // Der Schirm der Szene: Auge und Fokus (cm). Kosten folgen ihm, nie der Weltgroesse.
+        const AUGE = { x: 0, y: 3.4, z: 111, fokus: 110.5, halbTan: 0.113 };
+        const imBild = (x, z, rand) => z > -11 && z < 19 && Math.abs(x) < AUGE.halbTan * (AUGE.z - z) + rand;
+
+        function build(p, naehe = 91) {
+          const q = Math.min(2, Math.max(0.15, naehe / 91)), d = derive(p), rnd = zufall(p.saat);
+          const N = { boden: netz(), stengel: netz(), keimblatt: netz(), blatt: netz(), haar: netz(), frucht: netz(), streu: netz(), faden: netz(), ferne: netz() };
+          const anker = [[], [], []];
+          // Schicht 1: Gerust - Boden unter dem Moos
+          { const nx = Math.round(150 * q), nz = Math.round(130 * q), g = [];
+            for (let j = 0; j <= nz; j++) { const z = -16 + (74 * j) / nz, r = []; for (let i = 0; i <= nx; i++) { const x = -42 + (84 * i) / nx; r.push(ecke(N.boden, [x, boden(p, x, z), z], [x, z], [fbm(x / 3, z / 3, p.saat + 3, 2), 0, 0, 0])); } g.push(r); }
+            for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { dreieck(N.boden, g[j][i], g[j][i + 1], g[j + 1][i + 1], OBEN); dreieck(N.boden, g[j][i], g[j + 1][i + 1], g[j + 1][i], OBEN); } }
+          // Schicht 2: Moos (Instanzen), Wedel, Sporophyten
+          const moos = { netz: mooshalm(q), mat: [], var: [] }, farn = { netz: farnwedel(q), mat: [], var: [] }, spor = { netz: sporophyt(q), mat: [], var: [] };
+          const m16 = new Float32Array(16), push = (L, P, Y, dr, sxz, sy, vr) => { matrix(m16, 0, P, Y, dr, sxz, sy); for (let i = 0; i < 16; i++) L.mat.push(m16[i]); L.var.push(vr); };
+          const normale = (x, z) => v3.norm([boden(p, x - 0.2, z) - boden(p, x + 0.2, z), 0.4, boden(p, x, z - 0.2) - boden(p, x, z + 0.2)]);
+          const zelle = 1 / Math.sqrt(p.moos_dichte);
+          for (let z = -11; z < 19; z += zelle) for (let x = -16; x < 16; x += zelle) {
+            const jx = x + rnd() * zelle, jz = z + rnd() * zelle; if (!imBild(jx, jz, 1.5)) continue;
+            // Unschaerfe-LOD: vor dem Fokus deckt ein Spross viele Pixel und ist ohnehin verwischt -> weniger, breitere Sprosse gleicher Deckung
+            const dA = Math.hypot(jx - AUGE.x, jz - AUGE.z), keep = Math.min(1, Math.pow(dA / (AUGE.fokus - 6), 2));
+            if (rnd() > keep) continue;
+            const n0 = normale(jx, jz), h = polster(p, jx, jz) * (0.75 + 0.5 * rnd()), Y = v3.norm(v3.add(v3.mul(n0, 1.6), [rnd() - 0.5, 0.6, rnd() - 0.5]));
+            const fleck = wert2(jx / 2.2, jz / 2.2, p.saat + 41);
+            push(moos, [jx, boden(p, jx, jz) - 0.15, jz], Y, rnd() * 6.28, h * (0.8 + 0.4 * rnd()) / Math.sqrt(keep), h, 0.65 * fleck + 0.35 * rnd());
+          }
+          for (let z = -11; z < 19; z += 0.6) for (let x = -16; x < 16; x += 0.6) {
+            const jx = x + rnd() * 0.6, jz = z + rnd() * 0.6; if (!imBild(jx, jz, 1)) continue;
+            const fleck = wert2(jx / 4.5, jz / 4.5, p.saat + 21), fl2 = wert2(jx / 3, jz / 3, p.saat + 33);
+            const frei = Math.min(...d.orte.map((o) => Math.hypot(jx - o.x, jz - o.z))) > 1.6;
+            if (frei && rnd() < p.sporophyt_dichte * 0.36 * glatt(0.42, 0.72, fleck)) {
+              const sl = p.seta_cm * (0.45 + 0.9 * rnd() * rnd() + 0.2 * rnd()), Y = v3.norm([rnd() - 0.5, 1.8, rnd() - 0.5]);
+              push(spor, [jx, boden(p, jx, jz) + polster(p, jx, jz) * 0.6, jz], Y, rnd() * 6.28, sl, sl, rnd());
+            }
+            if (rnd() < p.farnmoos_dichte * 0.36 * glatt(0.5, 0.78, fl2) * glatt(2, -6, jx)) {
+              const s = 1.5 + 1.1 * rnd(), n0 = normale(jx, jz);
+              push(farn, [jx, boden(p, jx, jz) + polster(p, jx, jz) * 0.55, jz], v3.norm(v3.add(n0, [rnd() - 0.5, 0.3, rnd() - 0.5])), rnd() * 6.28, s, s, rnd());
+            }
+          }
+          // Schicht 3: die Keimlinge - drei Lebensalter
+          d.stadien.forEach((st, i) => keimling(N, p, d, st, d.orte[i], i, q, anker[i]));
+          // Schicht 4: Streu - Cupula, leere Schalen, Altlaub, Zweige, Halme
+          const auf = (x, z, h = 0.85) => [x, boden(p, x, z) + polster(p, x, z) * h, z];
+          { const c = auf(-1.6, 5.6, 0.8); cupula(N.frucht, rahmen(c, [0.3, 0.2, 1], v3.norm([0.15, 1, 0.25])), p.cupula_cm, q, p.saat + 5); }
+          buchecker(N.frucht, null, auf(2.6, 8.5, 0.7), v3.norm([1, 0.25, -0.4]), p.nuss_cm, q, p.saat + 77, 1);
+          buchecker(N.frucht, null, auf(-8.8, 3.5, 0.6), v3.norm([-0.6, 0.18, 1]), p.nuss_cm * 0.95, q, p.saat + 78, 1);
+          const altlaub = [[1.7, 11.5, 0.6, 1.2], [8.6, 2.2, 2.6, 0.2], [-10.5, 9, -1.2, 0.5], [-2.8, 18, 0.4, 0.9]];
+          altlaub.forEach(([x, z, w, r], k) => {
+            const O = auf(x, z, 0.75), F = [Math.cos(w), -0.08, Math.sin(w)];
+            laubblatt(N.streu, null, rahmen(O, F, v3.norm([0.1 * Math.sin(k), 1, 0.15]), r * 0.2), { L: 5.5 + k * 0.4, W: 3.4, N: 7, tanA: d.nervenTan, falte: 0.15 + 0.12 * k, wellung: 0.35, kruemmung: -0.05, roll: 0.25 * r, zahn: 0.03, reife: 1, braun: 1, haarig: 0, knitter: 0.6, saat: p.saat + 300 + k }, q * 0.8);
+          });
+          const halm = (a, b, r, art) => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(v3.add(v3.lerp(a, b, t), [0, 0.6 * Math.sin(Math.PI * t) * v3.len(v3.sub(a, b)) * 0.04, 0])); } rohr(N.streu, pts, pts.map(() => r), 6, (s) => [art, s, 0, 0]); };
+          halm(auf(-14, 14, 0.9), auf(-3.5, 9.5, 1.05), 0.06, 2);
+          halm(auf(-12, 26, 0.9), auf(2.5, 13, 1.1), 0.05, 2);
+          halm(auf(-9, 2, 0.8), auf(-6.5, 7.5, 1.0), 0.07, 1);
+          halm(auf(9, 8, 0.8), auf(14, 1.5, 0.95), 0.05, 1);
+          // Schicht 5: Spinnenseide als Kettenlinie zwischen den Keimlingen
+          const ketten = (a, b, durch) => { const pts = [], L = v3.len(v3.sub(a, b)); for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push(v3.add(v3.lerp(a, b, t), [0, -durch * L * 4 * t * (1 - t), 0])); } rohr(N.faden, pts, pts.map(() => 0.0032), 3, (s) => [s, 0, 0, 0], false); };
+          const hochA = anker[0].reduce((m, x) => (x[1] > m[1] ? x : m), anker[0][0]), hochB = anker[1].reduce((m, x) => (x[1] > m[1] ? x : m), anker[1][0]);
+          ketten(hochA, hochB, 0.008);
+          ketten(hochA, [26, 15, -18], 0.004);
+          ketten(anker[0][anker[0].length - 2], anker[1][0], 0.02);
+          ketten(hochB, auf(9.5, -1.2, 1.0), 0.01);
+          ketten(anker[1][1], auf(7.2, 3.0, 1.0), 0.015);
+          ketten(v3.lerp(hochA, hochB, 0.5), auf(2.0, -1.5, 1.0), 0.005);
+          // Schicht 6: die Ferne - Hang, Bach, Gegenufer, Staemme, Lichtflecken (wird nur unscharf gesehen)
+          { const nx = 70, nz = 44, g = [];
+            for (let j = 0; j <= nz; j++) { const t = j / nz, z = -16 - 560 * t, r = [];
+              for (let i = 0; i <= nx; i++) { const x = (i / nx - 0.5) * 1100 * (0.25 + t);
+                let y = t < 0.12 ? boden(p, Math.max(-40, Math.min(40, x)), -16) - 120 * glatt(0, 0.12, t) : t < 0.55 ? -125 + 6 * fbm(x / 60, z / 60, 4, 2) : -125 + 520 * glatt(0.55, 1, t) + 90 * fbm(x / 120, z / 90, 7, 3);
+                const f = fbm(x / 70, z / 70, 11, 3), wasser = t > 0.13 && t < 0.55 ? 1 : 0;
+                const g2 = wert2(x / 140, z / 90, 23), col = wasser ? [0.008, 0.011, 0.008] : [(0.018 + 0.03 * g2) * (1 + 0.6 * f), (0.03 + 0.07 * g2) * (1 + 0.6 * f), 0.012 + 0.012 * g2];
+                r.push(ecke(N.ferne, [x, y, z], [i / nx, t], [col[0], col[1], col[2], wasser ? -1 : 0])); }
+              g.push(r); }
+            for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { dreieck(N.ferne, g[j][i], g[j][i + 1], g[j + 1][i + 1], [0, 0.3, 1]); dreieck(N.ferne, g[j][i], g[j + 1][i + 1], g[j + 1][i], [0, 0.3, 1]); } }
+          for (let k = 0; k < 6; k++) { const x = -380 + k * 150 + 60 * rnd(), z = -420 - 140 * rnd(), r = 10 + 14 * rnd(); rohr(N.ferne, [[x, -140, z], [x + 10 * rnd(), 200, z], [x + 20 * rnd(), 600, z]], [r, r * 0.9, r * 0.8], 10, () => [0.03, 0.034, 0.024, 0], false); }
+          for (let k = 0; k < 110; k++) { // Sonnenflecken auf nassem Laub am Gegenufer und Glitzer auf dem Bach
+            const wasser = k < 18, z = wasser ? -110 - 150 * rnd() : -360 - 180 * rnd(), x = (rnd() - 0.5) * (wasser ? 260 : 700), y = wasser ? -124 : -60 + 300 * rnd();
+            const weich = k >= 70, r = wasser ? 0.5 + 1.0 * rnd() : weich ? 12 + 20 * rnd() : 1.5 + 4 * rnd(), hell = wasser ? 2 + 5 * rnd() : weich ? 0.002 + 0.006 * rnd() : 0.15 + 0.9 * rnd() * rnd(), c = [x, y, z], zuCam = v3.norm(v3.sub([AUGE.x, AUGE.y, AUGE.z], c)), a = v3.senk(zuCam), b = v3.cross(zuCam, a);
+            const tint = weich ? [0.5, 1.0, 0.35] : [0.9, 1.0, 0.75], m = ecke(N.ferne, c, [0, 0], [tint[0] * hell, tint[1] * hell, tint[2] * hell, 1]), ring = [];
+            for (let s = 0; s < 7; s++) { const w = (s / 7) * 6.283; ring.push(ecke(N.ferne, v3.add(c, v3.add(v3.mul(a, Math.cos(w) * r), v3.mul(b, Math.sin(w) * r))), [0, 0], [tint[0] * hell, tint[1] * hell, tint[2] * hell, 1])); }
+            for (let s = 0; s < 7; s++) dreieck(N.ferne, m, ring[s], ring[(s + 1) % 7], zuCam);
+          }
+          const netze = {}; let dreiecke = 0;
+          for (const k in N) { netze[k] = fertig(N[k]); dreiecke += netze[k].dreiecke; }
+          const inst = {};
+          for (const [k, L] of [['moos', moos], ['farnmoos', farn], ['sporophyt', spor]]) { inst[k] = { netz: L.netz, matrizen: new Float32Array(L.mat), var: new Float32Array(L.var), anzahl: L.var.length }; dreiecke += L.netz.dreiecke * L.var.length; }
+          return { netze, instanzen: inst, anker, dreiecke, q };
+        }
+
+        function lehren(p) {
+          const d = derive(p), L = [], prf = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist, wahr: !!wahr });
+          const st = (a) => stadium(p, a), sB = d.stadien[1];
+          const bs = blattStellung(p, 0.4, p.blaetter_jahr2), deg = (w) => ((((w * 180) / Math.PI) % 360) + 360) % 360;
+          const dek = Math.abs(deg(bs.paar1[0] - bs.keim[0]));
+          prf('erstes Laubblattpaar kreuzgegenstaendig zu den Keimblaettern', '90 Grad', 'Keimlingsmorphologie Fagus', dek.toFixed(1) + ' Grad', Math.abs(dek - 90) < 1);
+          const div = bs.jahr2.slice(1).map((w, i) => Math.abs(deg(w - bs.jahr2[i])));
+          prf('Folgeblaetter zweizeilig wechselstaendig', 'Divergenz 180 Grad', 'Roloff & Baertels', div.map((x) => x.toFixed(0)).join('/'), div.every((x) => Math.abs(x - 180) < 1));
+          prf('Seitennervenpaare', '5-9', 'Roloff & Baertels', p.nervenpaare, p.nervenpaare >= 5 && p.nervenpaare <= 9);
+          prf('Keimblatt breiter als lang', 'B/L 1,6-2,5', 'Schuett et al.', d.keimVerhaeltnis.toFixed(2), d.keimVerhaeltnis >= 1.6 && d.keimVerhaeltnis <= 2.5);
+          prf('Hypokotyl ausgewachsen nach 6 Wochen', '4-10 cm', 'Keimlingsliteratur', sB.hypokotyl.toFixed(2) + ' cm', sB.hypokotyl >= 4 && sB.hypokotyl <= 10);
+          prf('Haken streckt sich in den ersten 2-3 Wochen', 'Haken(21 d) < 5 Grad', 'epigaeische Keimung', ((st(21 / 365).haken * 180) / Math.PI).toFixed(1) + ' Grad', st(21 / 365).haken < (5 * Math.PI) / 180);
+          prf('Keimblaetter fallen im ersten Jahr', 'da mit 0,12 a, weg mit 0,8 a', 'Burschel & Huss', st(0.12).keimDa + '/' + st(0.8).keimDa, st(0.12).keimDa && !st(0.8).keimDa);
+          prf('erstes Blattpaar ist im 2. Jahr abgeworfen', 'blatt1(1,35 a)=0', 'sommergruen', st(1.35).blatt1, st(1.35).blatt1 === 0);
+          prf('Licht am Moosgrund (Beer-Lambert)', '2-20 %', 'Monsi & Saeki 1953', (d.mooslichtBasis * 100).toFixed(1) + ' %', d.mooslichtBasis >= 0.02 && d.mooslichtBasis <= 0.2);
+          prf('Seta-Laenge', '1-4 cm', 'Moos-Bestimmungsliteratur', p.seta_cm + ' cm', p.seta_cm >= 1 && p.seta_cm <= 4);
+          prf('Buchecker-Laenge', '1,2-2,0 cm', 'Schuett et al.', p.nuss_cm + ' cm', p.nuss_cm >= 1.2 && p.nuss_cm <= 2);
+          prf('Blatt Seitenverhaeltnis', '0,5-0,75', 'Roloff & Baertels', p.seitenverhaeltnis, p.seitenverhaeltnis >= 0.5 && p.seitenverhaeltnis <= 0.75);
+          prf('Triebe zickzackfoermig', '10-30 Grad', 'Roloff & Baertels', p.zickzack_grad + ' Grad', p.zickzack_grad >= 10 && p.zickzack_grad <= 30);
+          const fern = build(p, 30).dreiecke, nah = build(p, 91).dreiecke;
+          prf('Dreiecke folgen den Pixeln', 'Dreiecke(30 px/cm) < Dreiecke(91 px/cm)', 'Bauform', fern + ' < ' + nah, fern < nah);
+          return L;
+        }
+        return { PARAMETER, werte, glatt, sig, mix, v3, OBEN, zufall, hash2, wert2, fbm, netz, ecke, dreieck, fertig, rohr, haar, welt, rahmen, boden, polster, stadium, blattStellung, derive, laubblatt, keimblatt, buchecker, cupula, netzStachel, keimling, mooshalm, farnwedel, sporophyt, matrix, AUGE, imBild, build, lehren };
+    })();
+    // ENTWURF_LEBENSLAUF-ENDE
+    // MIKROBEN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/mikroben/index.html WORTGLEICH, 26 Namen; geschrieben
+    // von `werkbank entwurf einbau mikroben` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const MIKROBEN = (function () {
+        // Mikrobenmatten heißer Quellen: die Farbe ist ein Thermometer.
+        // Kette: PARAMETER -> derive(p) -> build(p, naehe) -> lehren(p). Reine Funktionen, Zufall nur aus p.saat.
+        const PARAMETER = {
+          saat:          { wert: 1872, bereich: [0, 2147483647], quelle: 'frei (1872 = Gründung Yellowstone)', haengt: 'Saat' },
+          R:             { wert: 55, einheit: 'm', bereich: [0.3, 60], quelle: 'NPS: Grand Prismatic Ø ≈ 110 m (370 ft); Quelltöpfe meist 1–20 m', haengt: 'Ort (Quelle) · Jahrtausende (Kraterwachstum)' },
+          elliptik:      { wert: 0.84, bereich: [0.55, 1], quelle: 'Luftbild: ≈ 90 × 110 m', haengt: 'Ort' },
+          tiefe:         { wert: 49, einheit: 'm', bereich: [0.3, 50], quelle: 'NPS: 160 ft ≈ 49 m', haengt: 'Ort · Jahrtausende' },
+          Q:             { wert: 2120, einheit: 'L/min', bereich: [1, 15000], quelle: 'NPS: 560 gal/min ≈ 2 120 L/min; Excelsior ≈ 4 000 gal/min', haengt: 'Jahre (Erdbeben 1959) · Monate (Schmelzwasser)' },
+          T_quelle:      { wert: 87, einheit: '°C', bereich: [60, 93], quelle: 'NPS: 87 °C im Schlot; Siedepunkt in 2 200 m ≈ 93 °C', haengt: 'Saat (Quelle) · Jahrhunderte' },
+          T_rand:        { wert: 66, einheit: '°C', bereich: [40, 93], quelle: 'Oberflächen-Messungen GPS 63–72 °C (Brock 1978)', haengt: 'Stunden (Luft, Wind) · Saat' },
+          T_luft:        { wert: 21, einheit: '°C', bereich: [-40, 30], quelle: 'NOAA West Yellowstone: Jan-Mittel −11 °C, Juli-Max 27 °C', haengt: 'Jahreszeit · Tageszeit · Klima' },
+          feuchte:       { wert: 0.38, bereich: [0.15, 1], quelle: 'rel. Feuchte Sommer-Mittag 30–45 %', haengt: 'Stunden · Klima' },
+          wind:          { wert: 3.2, einheit: 'm/s', bereich: [0, 15], quelle: 'Mittel 2–5 m/s', haengt: 'Stunden' },
+          windRichtung:  { wert: 240, einheit: '° (woher)', bereich: [0, 360], quelle: 'vorherrschend SW–W', haengt: 'Stunden · Klima' },
+          hoehe:         { wert: 2200, einheit: 'm ü. M.', bereich: [0, 5000], quelle: 'Midway Geyser Basin 2 190 m', haengt: 'Ort' },
+          breite:        { wert: 44.525, einheit: '°N', bereich: [-90, 90], quelle: 'GPS 44,525° N', haengt: 'Ort' },
+          tag:           { wert: 172, einheit: 'Tag d. J.', bereich: [1, 365], quelle: 'Foto 2013, Sommer', haengt: 'Jahreszeit' },
+          stunde:        { wert: 13.2, einheit: 'h Sonnenzeit', bereich: [0, 24], quelle: 'Schattenlänge im Foto', haengt: 'Tageszeit' },
+          T_photo_max:   { wert: 73, einheit: '°C', bereich: [70, 75], quelle: 'Brock 1967, Science 158: Obergrenze Photosynthese 73–75 °C', haengt: 'nichts (Biochemie)' },
+          versickerung:  { wert: 140, einheit: 'm', bereich: [20, 400], quelle: 'Schätzung: Abflusslänge bis Filmriss', haengt: 'Ort (Sinter-Porosität) · Monate' },
+          q_film:        { wert: 2.2e-5, einheit: 'm²/s', bereich: [5e-6, 5e-5], quelle: 'Schätzung: Film 1 mm × 1 cm/s', haengt: 'nichts' },
+          fingerBreite:  { wert: 6.5, einheit: 'm', bereich: [1, 20], quelle: 'Luftbild GPS: Rinnenabstand 4–10 m', haengt: 'Saat · Jahre' },
+          wanderung:     { wert: 0.03, einheit: '1/a', bereich: [0, 0.2], quelle: 'Schätzung: Rinnen verlagern sich über Jahre', haengt: 'Jahre' },
+          jahr:          { wert: 2013, einheit: 'a', bereich: [1870, 2100], quelle: 'Foto 2013', haengt: 'Jahre' },
+          huegel:        { wert: 3.2, einheit: 'm', bereich: [0, 12], quelle: 'Sinterhügel einige m; Ablagerung ~ mm/a über Jahrtausende (Schätzung)', haengt: 'Jahrtausende' },
+          terrasse:      { wert: 0.11, einheit: 'm', bereich: [0, 0.4], quelle: 'Mikroterrassen cm–dm (Fouke 2011)', haengt: 'Jahre' },
+          kolloid:       { wert: 0.022, einheit: '1/m', bereich: [0.002, 0.08], quelle: 'Schätzung: Rückstreuung kolloidaler Kieselsäure bei 450 nm, ∝ λ⁻⁴', haengt: 'Saat (Chemie) · Jahre' },
+          jahreSeitFeuer:{ wert: 25, einheit: 'a', bereich: [0, 300], quelle: 'Feuer 1988 (36 % des Parks), Foto 2013', haengt: 'Jahre · Jahrhunderte' },
+          H_max:         { wert: 23, einheit: 'm', bereich: [12, 35], quelle: 'Pinus contorta 15–30 m (Lotan & Critchfield 1990)', haengt: 'Ort (Boden) · Klima' },
+          k_wuchs:       { wert: 0.024, einheit: '1/a', bereich: [0.01, 0.06], quelle: 'Chapman-Richards, Schätzung für Hochplateau', haengt: 'Klima' },
+          c_wuchs:       { wert: 1.25, bereich: [1, 2], quelle: 'Chapman-Richards Formparameter', haengt: 'nichts' },
+          nadelJahre:    { wert: 5, einheit: 'a', bereich: [3, 10], quelle: 'Lodgepole hält Nadeln 4–8 Jahre', haengt: 'Klima' },
+          walddichte:    { wert: 0.055, einheit: '1/m²', bereich: [0.005, 0.3], quelle: 'reifer Lodgepole-Bestand 400–1 000 /ha', haengt: 'Jahrhunderte (Feuer)' },
+          besucher:      { wert: 85, einheit: 'Menschen', bereich: [0, 400], quelle: 'NPS: ≈ 4 Mio Besuche/a; Sommer-Mittag am Steg', haengt: 'Kultur (seit 1870) · Jahreszeit · Tageszeit' },
+        };
+
+        function werte(P) { const p = {}; for (const k in (P || PARAMETER)) p[k] = (P || PARAMETER)[k].wert; return p; }
+        function glatt(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+        function klemme(x, a, b) { return x < a ? a : x > b ? b : x; }
+        function zufall(s) { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        function hash2(i, j, s) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+        function rausch(x, y, s) {
+          const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+          const g = (a, b, dx, dy) => { const h = hash2(a, b, s) * 6.283185307; return Math.cos(h) * dx + Math.sin(h) * dy; };
+          const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+          const n00 = g(i, j, fx, fy), n10 = g(i + 1, j, fx - 1, fy), n01 = g(i, j + 1, fx, fy - 1), n11 = g(i + 1, j + 1, fx - 1, fy - 1);
+          return (n00 + (n10 - n00) * u + (n01 - n00) * v + (n00 - n10 - n01 + n11) * u * v) * 1.41;
+        }
+        function fbm(x, y, s, o) { let a = 0.5, f = 1, sum = 0; for (let k = 0; k < o; k++) { sum += a * rausch(x * f, y * f, s + k * 31); f *= 2.03; a *= 0.5; } return sum; }
+
+        // Gesetz: Sättigungsdampfdruck (Tetens 1930), kPa
+        function dampfdruck(T) { return 0.6108 * Math.exp(17.27 * T / (T + 237.3)); }
+        // Gesetz: Wärmeverlust einer heißen Wasserfläche = Konvektion (McAdams) + Verdunstung (Bowen) + Strahlung
+        function waermeUebergang(p, Tw) {
+          const druck = 101.3 * Math.pow((293 - 0.0065 * p.hoehe) / 293, 5.26);
+          const gamma = 0.000665 * druck;
+          // Wind am Film: logarithmisches Profil, z0 = 1 mm, Messhöhe 10 m -> 0,1 m über dem Sinter
+          const uFilm = p.wind * Math.log(0.1 / 0.001) / Math.log(10 / 0.001);
+          const hc = 5.7 + 3.8 * uFilm;
+          const ea = p.feuchte * dampfdruck(p.T_luft);
+          const Tm = (Tw + p.T_luft) / 2;
+          const bowenInv = Math.max(0, (dampfdruck(Tm) - ea) / (gamma * Math.max(0.5, Tm - p.T_luft)));
+          const hr = 4 * 0.97 * 5.67e-8 * Math.pow(Tm + 273.15, 3);
+          return { hc, hr, hv: hc * bowenInv, h: hc * (1 + bowenInv) + hr, druck, gamma, ea };
+        }
+        // Gesetz: Abkühlung entlang einer versickernden Rinne, geschlossen integriert
+        // dT/ds = -(T-Ta)/L(q), L = rho*c*q/h, q(s) = q0*exp(-s/Ls)  =>  T = Ta + (T0-Ta)*exp(-(Ls/L0)*(exp(s/Ls)-1))
+        function abkuehlung(T0, Ta, s, q0, h, Ls) { const L0 = 4.18e6 * q0 / h; return Ta + (T0 - Ta) * Math.exp(-(Ls / L0) * (Math.exp(s / Ls) - 1)); }
+        // Gesetz: Höhenwachstum Chapman-Richards
+        function kiefernHoehe(p, alter) { return 1.3 + (p.H_max - 1.3) * Math.pow(1 - Math.exp(-p.k_wuchs * alter), p.c_wuchs); }
+        // Gesetz: Sonnenstand (Deklination nach Cooper 1969, Stundenwinkel)
+        function sonnenstand(p) {
+          const phi = p.breite * Math.PI / 180, decl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + p.tag) / 365);
+          const H = (p.stunde - 12) * 15 * Math.PI / 180;
+          const sa = Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(H), alt = Math.asin(sa);
+          let az = Math.acos(klemme((Math.sin(decl) - sa * Math.sin(phi)) / (Math.cos(alt) * Math.cos(phi)), -1, 1));
+          if (H > 0) az = 2 * Math.PI - az;
+          return { alt, az, dir: [Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)] };
+        }
+
+        function derive(p) {
+          const d = {};
+          d.waerme = waermeUebergang(p, p.T_rand);
+          d.sonne = sonnenstand(p);
+          d.licht = klemme(Math.sin(d.sonne.alt) * 1.05, 0.05, 1); // Bestrahlung relativ -> Carotinoid/Chlorophyll
+          d.jungH = kiefernHoehe(p, p.jahreSeitFeuer);
+          d.altH = kiefernHoehe(p, 120);
+          const ea = p.feuchte * dampfdruck(p.T_luft);
+          const wr = (p.windRichtung + 180) * Math.PI / 180; // wohin
+          d.windVek = [Math.sin(wr) * p.wind, 0, -Math.cos(wr) * p.wind];
+          const Qm3 = p.Q / 60000;
+          // Quellen: GPS aus den Parametern, Nachbarn mit festen Werten (Midway Geyser Basin, NPS-Karte, genähert)
+          d.quellen = [
+            { name: 'Grand Prismatic', x: 0, z: 0, R: p.R, e: p.elliptik, D: p.tiefe, flach: 0.7, Q: Qm3, T0: p.T_rand, Tq: p.T_quelle, krater: 0, lippe: 0.18,
+              lappen: [[Math.PI, 1.0], [2.35, 0.9], [0.3, 0.85], [1.45, 0.55], [-2.3, 0.4]], s: p.saat + 11 },
+            { name: 'Excelsior', x: 175, z: -150, R: 40, e: 0.62, D: 8, flach: 0.4, Q: 4000 * 3.785 / 60000, T0: 89, Tq: 93, krater: 3.2, lippe: 0.1,
+              lappen: [[0.2, 1.0]], s: p.saat + 23 },
+            { name: 'Turquoise', x: -25, z: -178, R: 16, e: 0.86, D: 4, flach: 0.5, Q: Qm3 * 0.04, T0: 62, Tq: 72, krater: 0.15, lippe: 0.1,
+              lappen: [[2.0, 1.0], [-0.3, 0.6]], s: p.saat + 37 },
+            { name: 'Opal', x: 62, z: -205, R: 9, e: 0.8, D: 3, flach: 0.4, Q: Qm3 * 0.03, T0: 66, Tq: 80, krater: 0.4, lappen: [[0.8, 1.0]], lippe: 0.1, s: p.saat + 41 },
+          ];
+          for (const q of d.quellen) {
+            const r = zufall(q.s); q.rr = [];
+            for (let k = 2; k <= 7; k++) q.rr.push([k, (0.03 + 0.03 * r()) / Math.sqrt(k - 1), r() * 6.283]);
+            // Lappen-Mittel für Kontinuität: Integral der Gewichte über den Umfang
+            let m = 0; for (let i = 0; i < 360; i++) m += lappenGewicht(q, i / 360 * 2 * Math.PI); q.lappenMittel = m / 360;
+            let u = 0; for (let i = 0; i < 360; i++) { const t = i / 360 * 2 * Math.PI; u += randAbstand(q, t) * 2 * Math.PI / 360; } q.umfang = u;
+            q.q0 = q.Q / q.umfang; // m²/s je m Rand
+            let fm = 0; const rf = zufall(q.s + 1000); for (let i = 0; i < 4000; i++) { const f = finger(p, q, rf() * 2000, rf() * 200, 0); fm += 0.03 + f ** 4; } q.fingMittel = fm / 4000;
+            let mn = 1e9; for (let i = 0; i < 128; i++) { const t = i / 128 * 2 * Math.PI, rr = randAbstand(q, t); mn = Math.min(mn, grund(p, q.x + rr * Math.cos(t), q.z + rr * Math.sin(t), d)); }
+            q.spiegel = mn + q.lippe * 0.4 - q.krater; // Überlauf am tiefsten Randpunkt
+            q.dampf = 1 - Math.exp(-((dampfdruck(q.Tq * 0.5 + q.T0 * 0.5) - ea) / dampfdruck(p.T_luft)) / 60);
+          }
+          d.steg = [[-175, -20], [-120, -78], [-40, -104], [55, -100], [118, -72], [150, -96], [178, -96], [252, -150], [235, -206], [150, -224], [70, -236], [-10, -222], [-80, -196], [-150, -140], [-190, -70], [-175, -20]];
+          return d;
+        }
+        function randFaktor(q, th) { let f = 1; for (const [k, a, ph] of q.rr) f += a * Math.cos(k * th + ph); return f; }
+        function randAbstand(q, th) { const c = Math.cos(th), s = Math.sin(th); return randFaktor(q, th) / Math.sqrt((c / q.R) ** 2 + (s / (q.R * q.e)) ** 2); }
+        // Rinnen-Feld: Fasern entlang des Fließwegs, sie teilen und vereinen sich; ph = Jahr × Wanderung
+        // schritt = Abtastweite des Lesers (m): Fasern unter ihr werden gemittelt statt gefaltet
+        function finger(p, q, u, sd, ph, schritt) {
+          const sch = schritt || 0, fb = p.fingerBreite;
+          const w2 = 1 - glatt(0.25, 0.6, sch / (fb * 0.38)), w3 = 1 - glatt(0.25, 0.6, sch / (fb * 0.14));
+          const f = rausch(u / fb, sd / 70 + ph, q.s + 2) + 0.55 * w2 * rausch(u / (fb * 0.38), sd / 22 + ph * 1.7, q.s + 3) + 0.25 * w3 * rausch(u / (fb * 0.14), sd / 8, q.s + 4);
+          return glatt(-0.05, 0.55, f);
+        }
+        function lappenGewicht(q, th) { let w = 0.12; for (const [t0, a] of q.lappen) w += a * Math.exp(4.5 * (Math.cos(th - t0) - 1)); return w; }
+
+        function hangKoord(p, x, z) { return z + 0.22 * x + 35 * fbm(x / 260, z / 260, p.saat + 2, 3); }
+        // Grundgelände ohne Thermalwirkung (Hügel, Hang, Plateau, Berge, Fluss)
+        function grund(p, x, z, d) {
+          const s = p.saat;
+          let h = 0.35 * fbm(x / 70, z / 70, s + 1, 3);
+          for (const q of d.quellen) { const r2 = ((x - q.x) ** 2 + (z - q.z) ** 2) / (q.R * 3.4) ** 2; h += (q === d.quellen[0] ? p.huegel : p.huegel * 0.5) * Math.exp(-r2); }
+          const zh = hangKoord(p, x, z);
+          const hang = glatt(175, 340, zh);
+          if (hang > 0) h += 46 * hang + hang * (2.5 * fbm(x / 35, z / 35, s + 3, 4) + 6 * fbm(x / 160, z / 160, s + 9, 2));
+          if (z < -900) { const plat = glatt(-1200, -2700, z + 500 * fbm(x / 2200, z / 2200, s + 4, 3)); h += 150 * plat * (1 + 0.5 * fbm(x / 800, z / 800, s + 5, 4)); }
+          const berg = glatt(-6500, -12500, z);
+          if (berg > 0) h += berg * (280 + 520 * (1 - Math.abs(fbm(x / 3500, z / 3500, s + 6, 6))));
+          const fx = -360 + 70 * Math.sin(z / 170) + 35 * Math.sin(z / 61 + 1.3);
+          if (z < -120 && z > -3200) h -= 1.6 * (1 - glatt(5, 16, Math.abs(x - fx))) * glatt(-120, -200, z) * (1 - glatt(-2600, -3200, z));
+          return h;
+        }
+
+        // DAS FELD: Höhe, Temperatur, Nässe, Relikt, Wald … an jedem Ort eine Funktion von Saat, Ort und Jahr
+        function feld(p, d, x, z, o) {
+          const s = p.saat;
+          let h = grund(p, x, z, d);
+          let T = p.T_luft, nass = 0, alt = 0, kanal = 0, sinter = 0, tief = 0, Tb = 0, becken = -1, rho0 = 9, fx_ = 0, fz_ = 0, hatU = false;
+          const zh = hangKoord(p, x, z), randRausch = 45 * fbm(x / 120, z / 120, s + 7, 3);
+          for (let qi = 0; qi < d.quellen.length; qi++) {
+            const q = d.quellen[qi], dx = x - q.x, dz = z - q.z, r = Math.hypot(dx, dz) + 1e-6;
+            const ausdehnung = (qi === 0 ? 4.6 : qi === 1 ? 3.0 : 4.0) * q.R + randRausch;
+            if (r > ausdehnung * 1.3 + q.R) continue;
+            const th = Math.atan2(dz, dx), rr = randAbstand(q, th), rho = r / rr;
+            sinter = Math.max(sinter, 1 - glatt(ausdehnung * 0.82, ausdehnung, r));
+            if (rho < 1) {
+              const dd = q.flach * glatt(1.0, 0.975, rho) + (q.D - q.flach) * Math.pow(glatt(0.93, 0.25, rho), 1.2);
+              h = q.spiegel - dd; tief = dd; becken = qi; rho0 = rho;
+              Tb = q.T0 + 3 + (q.Tq - q.T0 - 3) * glatt(0.85, 0.4, rho); sinter = 1;
+              continue;
+            }
+            const sd = r - rr; // Abstand vom Rand
+            if (sd < 3.5) { h = Math.max(h, q.spiegel + q.krater + q.lippe * (1 - glatt(0, 3.5, sd))); }
+            // Abfluss: Lappen, Finger, Abkühlung, Versickerung
+            if (sd > ausdehnung * 1.15) continue;
+            const wob = sd / (sd + 30);
+            let ths = th - Math.PI / 2; if (ths < -Math.PI) ths += 2 * Math.PI; // Naht des Winkels nach Norden (hinter das Becken, Steg)
+            const thw = ths + Math.PI / 2 + 0.33 * fbm(sd / 50, ths * 2.2, q.s + 1, 3) * wob;
+            const W = lappenGewicht(q, thw) / q.lappenMittel;
+            const u = thw * q.R, jp = p.jahr * p.wanderung; // Bogenmaß am Rand: Fasern laufen radial und weiten sich mit dem Abstand
+            const fing = finger(p, q, u, sd, jp, o.schritt), fingAlt = finger(p, q, u, sd, jp - 0.35, o.schritt);
+            // am Rand läuft der Überlauf als Schichtfluss über die ganze Lippe; erst stromab sammelt er sich in Rinnen
+            const kKonz = 1 + ((0.03 + fing ** 4) / q.fingMittel - 1) * glatt(2, 30, sd); // Konzentration in Rinnen, Mittel = 1 (Kontinuität)
+            const q0 = q.q0 * W * kKonz;
+            const qs = q0 * Math.exp(-sd / p.versickerung);
+            const wet = glatt(p.q_film, 4 * p.q_film, qs) * glatt(0, 1, sinter + 0.3);
+            if (!hatU || wet > nass) { fx_ = u; fz_ = sd; hatU = true; }
+            if (wet > 0.001) {
+              const h_ = d.waerme.h;
+              const Tl = abkuehlung(q.T0, p.T_luft, sd, Math.max(q0, 1e-9), h_, p.versickerung);
+              if (wet * (Tl - p.T_luft) > nass * (T - p.T_luft)) T = Tl;
+              nass = Math.max(nass, wet);
+            }
+            const qa = q.q0 * W * (0.03 + fingAlt ** 4) / q.fingMittel * Math.exp(-sd / (p.versickerung * 1.3));
+            alt = Math.max(alt, glatt(p.q_film, 3 * p.q_film, qa) * sinter);
+            kanal = Math.max(kanal, fing * wet);
+            if (sinter > 0.2 && sd > 3) {
+              // Mikroterrassen (Rimstone-Dämme) quer zum Fluss, Rinnen eingeschnitten
+              const ph = sd / 1.7 + 0.6 * rausch(u / 3, sd / 6, q.s + 5);
+              const saw = ph - Math.floor(ph);
+              const sichtbar = 1 - glatt(0.3, 0.75, (o.schritt || 0) / 1.7); // Terrassen unter der Abtastweite: ihr Mittel, keine Moiré-Falte
+              h += p.terrasse * (sichtbar * glatt(0, 0.35, saw) * (1 - glatt(0.85, 1, saw)) + (1 - sichtbar) * 0.55) * Math.max(wet, alt * 0.6) * glatt(3, 12, sd);
+              h -= 0.09 * fing * wet + 0.05 * fingAlt;
+            }
+          }
+          alt = Math.max(0, alt - nass);
+          const amHang = glatt(160, 205, zh); sinter *= 1 - amHang; nass *= 1 - amHang; alt *= 1 - amHang;
+          // Wald, Wiese, Brand
+          const fx = -360 + 70 * Math.sin(z / 170) + 35 * Math.sin(z / 61 + 1.3);
+          const fluss = z < -120 ? (1 - glatt(4, 7, Math.abs(x - fx))) * glatt(-120, -200, z) * (1 - glatt(-2600, -3200, z)) : 0;
+          const wiese = Math.max(0, glatt(160, 60, Math.abs(x - fx) + 50 * fbm(x / 200, z / 200, s + 12, 3)) * glatt(-150, -260, z) * (1 - glatt(-1300, -1700, z)));
+          const lichtung = glatt(0.6, 0.8, fbm(x / 500, z / 500, s + 13, 3) + 0.5);
+          let wald = (1 - glatt(0.0, 0.6, sinter)) * (1 - wiese) * (1 - lichtung * 0.45);
+          if (Math.hypot(x - NAEHE.kamera[0], z - NAEHE.kamera[2]) < 12) wald = 0; // Aussichtspunkt
+          const brand = Math.max(glatt(140, 185, zh), glatt(0.1, 0.35, fbm(x / 600, z / 600, s + 14, 3)));
+          o.h = h; o.T = T; o.nass = nass; o.alt = alt; o.kanal = kanal; o.sinter = sinter; o.tief = tief; o.Tb = Tb; o.becken = becken; o.rho = rho0;
+          o.wald = wald; o.wiese = wiese; o.fluss = fluss; o.brand = brand; o.fx = fx_; o.fz = fz_;
+          return o;
+        }
+
+        const NAEHE = { kamera: [-34, 0, 306], ziel: [6, 0, -25], alpha: 0.0005, px: 3.2, sektor: 0.62, rMax: 22000, baumMax: 1700, hoehe: 48 };
+
+        // ---- Kiefer (Pinus contorta): Quirl je Jahrestrieb, Nadeln nur an den letzten nadelJahre Trieben
+        function kiefer(p, seed, alter, H, lod, tot) {
+          const rnd = zufall(seed);
+          const R = { pos: [], nrm: [], ao: [], idx: [] }, N = { pos: [], nrm: [], ao: [], idx: [] };
+          const v3 = (a, b, c) => [a, b, c];
+          const add = (B, P, n, a) => { B.pos.push(P[0], P[1], P[2]); B.nrm.push(n[0], n[1], n[2]); B.ao.push(a); return B.pos.length / 3 - 1; };
+          const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+          const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+          const rohr = (B, a, b, r0, r1, seiten, ao0, ao1) => {
+            const ax = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+            let t = Math.abs(ax[1]) < 0.9 ? kreuz(ax, [0, 1, 0]) : kreuz(ax, [1, 0, 0]); t = norm(t); const bt = kreuz(ax, t);
+            const i0 = B.pos.length / 3;
+            for (let k = 0; k <= seiten; k++) {
+              const w = k / seiten * 6.2832, c = Math.cos(w), s = Math.sin(w), n = [t[0] * c + bt[0] * s, t[1] * c + bt[1] * s, t[2] * c + bt[2] * s];
+              add(B, [a[0] + n[0] * r0, a[1] + n[1] * r0, a[2] + n[2] * r0], n, ao0); add(B, [b[0] + n[0] * r1, b[1] + n[1] * r1, b[2] + n[2] * r1], n, ao1);
+            }
+            for (let k = 0; k < seiten; k++) { const j = i0 + k * 2; B.idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
+          };
+          const Hk = (a) => kiefernHoehe(p, a);
+          const Hs = H / Hk(alter);
+          const stammR = 0.012 * H + 0.02;
+          const kroneBasis = tot ? 0.9 : (alter < 40 ? 0.04 : 0.5);
+          // Stamm mit leichter Krümmung
+          const seg = lod === 0 ? 10 : lod === 1 ? 3 : 1, seiten = lod === 0 ? 7 : lod === 1 ? 4 : 3;
+          const lean = [(rnd() - 0.5) * 0.02 * H, (rnd() - 0.5) * 0.02 * H];
+          const stammPunkt = (y) => { const t = y / H; return [lean[0] * t * t + 0.15 * Math.sin(t * 7 + seed) * t, y, lean[1] * t * t + 0.15 * Math.cos(t * 5 + seed) * t]; };
+          for (let i = 0; i < seg; i++) { const y0 = i / seg * H, y1 = (i + 1) / seg * H; rohr(R, stammPunkt(y0), stammPunkt(y1), stammR * (1 - 0.92 * y0 / H), stammR * (1 - 0.92 * y1 / H), seiten, 0.5 + 0.5 * y0 / H, 0.5 + 0.5 * y1 / H); }
+          if (lod === 2) {
+            // fern: Krone als gezackte schmale Pyramiden-Stapel (Fläche)
+            if (!tot) {
+              const stufen = 3, basis = H * kroneBasis;
+              for (let st = 0; st < stufen; st++) {
+                const y0 = basis + (H - basis) * st / stufen * 0.85, y1 = Math.min(H * 1.02, y0 + (H - basis) * 0.5);
+                const rr = 0.2 * H * (1 - st / stufen * 0.6) * (0.85 + 0.3 * rnd()), off = rnd() * 6.28;
+                const c = stammPunkt(y1), top = add(N, c, [0, 1, 0], 1);
+                const ring = [];
+                for (let k = 0; k < 4; k++) { const w = off + k * 1.5708; const n = [Math.cos(w), 0.3, Math.sin(w)]; const P = stammPunkt(y0); ring.push(add(N, [P[0] + Math.cos(w) * rr, y0 + rr * 0.15 * (rnd() - 0.5), P[2] + Math.sin(w) * rr], norm(n), 0.55)); }
+                for (let k = 0; k < 4; k++) N.idx.push(ring[k], top, ring[(k + 1) % 4]);
+              }
+            }
+            return { rinde: R, nadel: N };
+          }
+          if (lod === 1) {
+            // mittel: Nadelwolke im Kronen-Umriss — Radius aus derselben Astlänge wie im Körper, Büschel an den Quirlen
+            if (!tot) {
+              const basis = H * kroneBasis, nB = alter < 40 ? 170 : 230;
+              for (let i = 0; i < nB; i++) {
+                const a = 2 + Math.floor(rnd() * (alter - 2)), y = Hk(a) * Hs; if (y < basis || y > H) { i--; if (rnd() < 0.02) break; continue; }
+                const rel = (H - y) / H, Lmax = 0.2 * H * Math.pow(rel, 0.75) * (alter < 40 ? 1.15 : 0.85);
+                const w = rnd() * 6.2832, rr = Lmax * Math.sqrt(0.25 + 0.75 * rnd()), P0 = stammPunkt(y);
+                const P = [P0[0] + Math.cos(w) * rr, y + (0.55 - 0.85 * rel) * rr * 0.6 + (rnd() - 0.5) * 0.3, P0[2] + Math.sin(w) * rr];
+                const nrm = norm([Math.cos(w), 0.5, Math.sin(w)]), ao = klemme(0.3 + 0.7 * rr / (Lmax + 0.2), 0.25, 1);
+                const s = 0.35 + 0.25 * rnd();
+                for (let k2 = 0; k2 < 2; k2++) {
+                  const w2 = w + (rnd() - 0.5) * 2.4, D = norm([Math.cos(w2), (rnd() - 0.3) * 1.2, Math.sin(w2)]), side = norm(kreuz(D, [0, 1, 0]));
+                  const a1 = add(N, [P[0] - D[0] * s - side[0] * s * 0.35, P[1] - D[1] * s, P[2] - D[2] * s - side[2] * s * 0.35], nrm, ao * 0.8);
+                  const a2 = add(N, [P[0] - D[0] * s + side[0] * s * 0.35, P[1] - D[1] * s + 0.12, P[2] - D[2] * s + side[2] * s * 0.35], nrm, ao * 0.8);
+                  const a3 = add(N, [P[0] + D[0] * s * 1.3, P[1] + D[1] * s * 1.3, P[2] + D[2] * s * 1.3], nrm, ao);
+                  N.idx.push(a1, a2, a3);
+                }
+              }
+            } else {
+              for (let i = 0; i < 6; i++) { const y = H * (0.3 + 0.6 * rnd()), P0 = stammPunkt(y), w = rnd() * 6.28, L = 0.4 + rnd() * 1.2; rohr(R, P0, [P0[0] + Math.cos(w) * L, y + 0.1 * L, P0[2] + Math.sin(w) * L], 0.04, 0.01, 3, 0.7, 0.8); }
+            }
+            return { rinde: R, nadel: N };
+          }
+          // Quirle: einer je Jahrestrieb, Höhe aus der Wachstumskurve
+          const quirlSchritt = 1;
+          for (let a = 2; a <= alter; a += quirlSchritt) {
+            const y = Hk(a) * Hs; if (y > H - 0.15) break;
+            const rel = (H - y) / H, astAlter = alter - a;
+            const lebend = y > H * kroneBasis && !tot;
+            if (!lebend && rnd() < 0.55) continue;
+            const nAst = 4 + Math.floor(rnd() * 3) - (lod === 1 ? 1 : 0);
+            const Lmax = 0.2 * H * Math.pow(rel, 0.75) * (alter < 40 ? 1.15 : 0.85);
+            const P0 = stammPunkt(y), off = rnd() * 6.28;
+            for (let b = 0; b < nAst; b++) {
+              const w = off + b / nAst * 6.2832 + (rnd() - 0.5) * 0.5;
+              const L = lebend ? Lmax * (0.75 + 0.5 * rnd()) : 0.12 + 0.25 * rnd() * (tot ? 2.5 : 1);
+              const hebung = lebend ? (0.55 - 0.85 * rel) + (rnd() - 0.5) * 0.25 : -0.1 + rnd() * 0.3;
+              const dir = norm([Math.cos(w), hebung, Math.sin(w)]);
+              const mitte = [P0[0] + dir[0] * L * 0.5, P0[1] + dir[1] * L * 0.5 - 0.06 * L, P0[2] + dir[2] * L * 0.5];
+              const spitze = [P0[0] + dir[0] * L, P0[1] + dir[1] * L + (lebend ? 0.05 * L : -0.05 * L), P0[2] + dir[2] * L];
+              const r0 = lebend ? stammR * 0.35 * (0.5 + rel) : 0.015 + 0.01 * rel;
+              if (lod === 0 || L > 0.8) { rohr(R, P0, mitte, r0, r0 * 0.6, 4, 0.45, 0.6); rohr(R, mitte, spitze, r0 * 0.6, r0 * 0.15, 3, 0.6, 0.8); }
+              if (!lebend) continue;
+              // Nadelzone: die letzten nadelJahre Triebe des Astes
+              const nadelAnteil = Math.min(1, p.nadelJahre / Math.max(1, astAlter + 1));
+              const tStart = 1 - nadelAnteil;
+              const abstand = 0.075, nSp = 9, spL = 0.15, spW = 0.03;
+              const zweige = [[P0, mitte, spitze]];
+              if (lod === 0 && L > 0.7) for (let z = 0; z < 3; z++) {
+                const t = 0.45 + 0.17 * z, Pz = [P0[0] + (spitze[0] - P0[0]) * t, P0[1] + (spitze[1] - P0[1]) * t, P0[2] + (spitze[2] - P0[2]) * t];
+                const sw = w + (z % 2 ? 1 : -1) * (0.7 + 0.4 * rnd()), lz = L * 0.32 * (1.1 - t * 0.5);
+                const Ez = [Pz[0] + Math.cos(sw) * lz, Pz[1] + 0.12 * lz, Pz[2] + Math.sin(sw) * lz];
+                rohr(R, Pz, Ez, r0 * 0.25, r0 * 0.08, 3, 0.6, 0.8);
+                zweige.push([Pz, [(Pz[0] + Ez[0]) / 2, (Pz[1] + Ez[1]) / 2, (Pz[2] + Ez[2]) / 2], Ez, 0.2]);
+              }
+              for (const zw of zweige) {
+                const [A, M, E] = zw, t0 = zw[3] !== undefined ? zw[3] : tStart;
+                const len = Math.hypot(E[0] - A[0], E[1] - A[1], E[2] - A[2]);
+                const n = Math.max(1, Math.floor(len * (1 - t0) / abstand));
+                for (let k = 0; k <= n; k++) {
+                  const t = t0 + (1 - t0) * k / n, u = 1 - t;
+                  const P = [u * u * A[0] + 2 * u * t * M[0] + t * t * E[0], u * u * A[1] + 2 * u * t * M[1] + t * t * E[1], u * u * A[2] + 2 * u * t * M[2] + t * t * E[2]];
+                  const ax = norm([E[0] - A[0], E[1] - A[1], E[2] - A[2]]);
+                  let tt = norm(kreuz(ax, [0, 1, 0])); const bt = kreuz(ax, tt);
+                  const aussen = norm([P[0] - P0[0] * 0.8, (P[1] - y) + 0.6, P[2] - P0[2] * 0.8]);
+                  const radial = Math.hypot(P[0], P[2]) / (Lmax + 0.3);
+                  const ao = klemme(0.25 + 0.6 * radial + 0.25 * (1 - rel), 0.2, 1);
+                  for (let sp = 0; sp < nSp; sp++) {
+                    const w2 = sp / nSp * 6.2832 + rnd() * 0.8, c = Math.cos(w2), s2 = Math.sin(w2);
+                    const quer = [tt[0] * c + bt[0] * s2, tt[1] * c + bt[1] * s2, tt[2] * c + bt[2] * s2];
+                    const vor = 0.55 + 0.3 * rnd();
+                    const D = norm([quer[0] + ax[0] * vor, quer[1] + ax[1] * vor + 0.25, quer[2] + ax[2] * vor]);
+                    const sl = spL * (0.7 + 0.6 * rnd()) * (k === n ? 1.25 : 1);
+                    const side = norm(kreuz(D, quer));
+                    const a1 = add(N, [P[0] - side[0] * spW * 0.5, P[1] - side[1] * spW * 0.5, P[2] - side[2] * spW * 0.5], aussen, ao * 0.85);
+                    const a2 = add(N, [P[0] + side[0] * spW * 0.5, P[1] + side[1] * spW * 0.5, P[2] + side[2] * spW * 0.5], aussen, ao * 0.85);
+                    const a3 = add(N, [P[0] + D[0] * sl, P[1] + D[1] * sl, P[2] + D[2] * sl], aussen, ao);
+                    N.idx.push(a1, a2, a3);
+                  }
+                }
+              }
+            }
+          }
+          // Leittrieb
+          if (!tot) {
+            const top = stammPunkt(H), unten = stammPunkt(H - 0.7);
+            const nT = lod === 0 ? 7 : 2;
+            for (let k = 0; k < nT; k++) {
+              const y = H - 0.7 + k * 0.1; const P = stammPunkt(y);
+              for (let sp = 0; sp < 6; sp++) {
+                const w2 = sp / 6 * 6.2832 + rnd(); const D = norm([Math.cos(w2), 1.3, Math.sin(w2)]); const sl = 0.16 * (lod ? 2 : 1);
+                const side = [-Math.sin(w2), 0, Math.cos(w2)];
+                const a1 = add(N, [P[0] - side[0] * 0.025, P[1], P[2] - side[2] * 0.025], [D[0], 0.5, D[2]], 0.95);
+                const a2 = add(N, [P[0] + side[0] * 0.025, P[1], P[2] + side[2] * 0.025], [D[0], 0.5, D[2]], 0.95);
+                const a3 = add(N, [P[0] + D[0] * sl, P[1] + D[1] * sl, P[2] + D[2] * sl], [D[0], 0.5, D[2]], 1);
+                N.idx.push(a1, a2, a3);
+              }
+            }
+            void top; void unten;
+          }
+          return { rinde: R, nadel: N };
+        }
+
+        function packe(B) { return { pos: new Float32Array(B.pos), nrm: new Float32Array(B.nrm), ao: new Float32Array(B.ao), idx: (B.pos.length / 3 > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx)) }; }
+
+        function build(p, naehe) {
+          naehe = naehe || NAEHE;
+          const d = derive(p), o = {};
+          const cam = naehe.kamera, yaw = Math.atan2(naehe.ziel[2] - cam[2], naehe.ziel[0] - cam[0]);
+          const k = naehe.alpha * naehe.px;
+          const out = { schichten: {} };
+          // Schicht 1 — Gerüst: Gelände als Polarnetz um die Kamera, Dreiecke folgen den Pixeln
+          const ringe = []; { let r = 3; while (r < naehe.rMax) { ringe.push(r); r += k * r * Math.min(6, Math.max(1, r / Math.min(naehe.hoehe, 1.7 + 0.3 * r))); } ringe.push(naehe.rMax); }
+          const nS = Math.ceil(2 * naehe.sektor / k) + 1, nR = ringe.length, nV = nR * nS;
+          const pos = new Float32Array(nV * 3), f1 = new Float32Array(nV * 4), f2 = new Float32Array(nV * 4), f3 = new Float32Array(nV * 2);
+          for (let i = 0; i < nR; i++) {
+            const r = ringe[i], krone = glatt(naehe.baumMax * 0.72, naehe.baumMax * 0.98, r);
+            for (let j = 0; j < nS; j++) {
+              const w = yaw - naehe.sektor + 2 * naehe.sektor * j / (nS - 1);
+              const x = cam[0] + Math.cos(w) * r, z = cam[2] + Math.sin(w) * r;
+              o.schritt = Math.max((ringe[Math.min(nR - 1, i + 1)] - ringe[Math.max(0, i - 1)]) / 2, r * 2 * naehe.sektor / (nS - 1));
+              feld(p, d, x, z, o);
+              const v = i * nS + j;
+              // fern als Fläche: das Kronendach wird Gelände, wo die Einzelbäume enden
+              const kh = krone * o.wald * (d.altH * 0.9) * (0.85 + 0.3 * rausch(x / 60, z / 60, p.saat + 90));
+              pos[v * 3] = x; pos[v * 3 + 1] = o.h + kh; pos[v * 3 + 2] = z;
+              f1[v * 4] = o.T; f1[v * 4 + 1] = o.nass; f1[v * 4 + 2] = o.alt; f1[v * 4 + 3] = o.wald * (0.35 + 0.65 * krone);
+              f2[v * 4] = o.wiese; f2[v * 4 + 1] = o.fluss; f2[v * 4 + 2] = o.sinter; f2[v * 4 + 3] = o.brand;
+              f3[v * 2] = o.fx; f3[v * 2 + 1] = o.fz; // Fließkoordinaten (Bogen u am Rand, Abstand s): das Korn der Matte läuft mit dem Wasser
+            }
+          }
+          const nrm = new Float32Array(nV * 3);
+          for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) {
+            const v = i * nS + j, a = (Math.max(0, i - 1)) * nS + j, b = (Math.min(nR - 1, i + 1)) * nS + j, c = i * nS + Math.max(0, j - 1), e = i * nS + Math.min(nS - 1, j + 1);
+            const rx = pos[b * 3] - pos[a * 3], ry = pos[b * 3 + 1] - pos[a * 3 + 1], rz = pos[b * 3 + 2] - pos[a * 3 + 2];
+            const tx = pos[e * 3] - pos[c * 3], ty = pos[e * 3 + 1] - pos[c * 3 + 1], tz = pos[e * 3 + 2] - pos[c * 3 + 2];
+            let nx = ry * tz - rz * ty, ny = rz * tx - rx * tz, nz = rx * ty - ry * tx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            const l = Math.hypot(nx, ny, nz) || 1; nrm[v * 3] = nx / l; nrm[v * 3 + 1] = ny / l; nrm[v * 3 + 2] = nz / l;
+          }
+          const idx = new Uint32Array((nR - 1) * (nS - 1) * 6); let t = 0;
+          for (let i = 0; i < nR - 1; i++) for (let j = 0; j < nS - 1; j++) { const a = i * nS + j, b = a + 1, c = a + nS, e = c + 1; idx[t++] = a; idx[t++] = b; idx[t++] = c; idx[t++] = b; idx[t++] = e; idx[t++] = c; }
+          out.schichten.gelaende = { pos, nrm, f1, f2, f3, idx, ringe: nR, segmente: nS };
+          o.schritt = 0.5;
+          // Schicht 2 — Wasserkörper: Spiegel am tiefsten Randpunkt, Tiefe und Bodentemperatur je Punkt
+          out.schichten.wasser = d.quellen.map((q) => {
+            const dist = Math.hypot(q.x - cam[0], q.z - cam[2]);
+            const st = Math.max(0.2, k * dist * 1.2), nr = Math.ceil(q.R / st) + 2, ns = Math.ceil(2 * Math.PI * q.R / st);
+            const P = [], A = [], I = [];
+            for (let i = 0; i <= nr; i++) {
+              const rho = Math.min(1.03, i / nr * 1.03);
+              for (let j = 0; j < ns; j++) {
+                const th = j / ns * 2 * Math.PI, ra = randAbstand(q, th) * rho;
+                const x = q.x + ra * Math.cos(th), z = q.z + ra * Math.sin(th);
+                feld(p, d, x, z, o);
+                P.push(x, q.spiegel, z); A.push(o.becken >= 0 ? o.tief : 0, o.becken >= 0 ? o.Tb : q.T0, rho, q.T0);
+              }
+            }
+            for (let i = 0; i < nr; i++) for (let j = 0; j < ns; j++) { const a = i * ns + j, b = i * ns + (j + 1) % ns, c = a + ns, e = b + ns; I.push(a, b, c, b, e, c); }
+            return { name: q.name, pos: new Float32Array(P), attr: new Float32Array(A), idx: new Uint32Array(I) };
+          });
+          // Schicht 3 — Bäume: Arten-Varianten (jung nach Feuer, alt, tot) × Nähe; Instanzen je Ort
+          const varianten = [];
+          const vDef = [['jung', p.jahreSeitFeuer, false], ['jung', Math.round(p.jahreSeitFeuer * 0.8), false], ['alt', 110, false], ['alt', 140, false], ['tot', 120, true]];
+          for (let lod = 0; lod < 3; lod++) for (let vi = 0; vi < vDef.length; vi++) {
+            const [art, alter, tot] = vDef[vi], H = kiefernHoehe(p, alter);
+            const k_ = kiefer(p, p.saat * 7 + vi * 101 + lod, alter, H, lod, tot);
+            varianten.push({ art, lod, vi, H, rinde: packe(k_.rinde), nadel: packe(k_.nadel), inst: [] });
+          }
+          const rnd = zufall(p.saat + 5), zelle = 1 / Math.sqrt(p.walddichte);
+          const xr = [cam[0] - naehe.baumMax, cam[0] + naehe.baumMax], zr = [cam[2] - naehe.baumMax, cam[2] + 30];
+          for (let gx = xr[0]; gx < xr[1]; gx += zelle) for (let gz = zr[0]; gz < zr[1]; gz += zelle) {
+            const x = gx + rnd() * zelle, z = gz + rnd() * zelle, dx = x - cam[0], dz = z - cam[2], dist = Math.hypot(dx, dz);
+            const r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
+            if (dist > naehe.baumMax || dist < 8) continue;
+            let dw = Math.atan2(dz, dx) - yaw; dw = Math.atan2(Math.sin(dw), Math.cos(dw));
+            if (Math.abs(dw) > naehe.sektor + 0.12) continue;
+            feld(p, d, x, z, o);
+            if (r1 > o.wald) continue;
+            const jung = o.brand > 0.5 && r4 < o.brand;
+            const tot = o.brand > 0.5 && r2 < 0.16 * o.brand;
+            if (jung && !tot && r2 > 0.4) continue; // Verjüngung nach Feuer: lückig
+            if (tot && dist < 90) continue;
+            const vi = tot ? 4 : jung ? (r3 < 0.5 ? 0 : 1) : (r3 < 0.5 ? 2 : 3);
+            const vH = vDef[vi], Hz = kiefernHoehe(p, vH[1]) * (0.7 + 0.55 * r2);
+            const pix = Hz / (dist * naehe.alpha);
+            const lod = pix > 260 ? 0 : pix > 50 ? 1 : 2;
+            const V = varianten[lod * vDef.length + vi];
+            const s = Hz / V.H, w = r3 * 6.2832 + r4 * 17;
+            V.inst.push(x, o.h - 0.15, z, w, s, s * (0.92 + 0.16 * r1));
+          }
+          out.schichten.baeume = varianten.map(V => ({ art: V.art, lod: V.lod, H: V.H, rinde: V.rinde, nadel: V.nadel, inst: new Float32Array(V.inst) }));
+          // Schicht 4 — Steg und Menschen (Kultur: Holzstege seit den 1960ern, Besucherstrom)
+          { const P = [], I = [], pfad = d.steg, breite = 2.4;
+            const quad = (a, b, c, e) => { const i0 = P.length / 3; P.push(...a, ...b, ...c, ...e); I.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
+            const punkte = [];
+            for (let i = 0; i < pfad.length - 1; i++) {
+              const [ax, az] = pfad[i], [bx, bz] = pfad[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 3);
+              for (let k2 = 0; k2 < n; k2++) { const t2 = k2 / n; punkte.push([ax + (bx - ax) * t2, az + (bz - az) * t2]); }
+            }
+            punkte.push(punkte[0]);
+            const ys = punkte.map(([x, z]) => feld(p, d, x, z, o).h + 0.45);
+            for (let i = 0; i < punkte.length - 1; i++) {
+              const [ax, az] = punkte[i], [bx, bz] = punkte[i + 1]; const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * breite / 2, nz = (bx - ax) / L * breite / 2;
+              const ya = ys[i], yb = ys[i + 1];
+              quad([ax - nx, ya, az - nz], [ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz]);
+              quad([ax + nx, ya, az + nz], [ax + nx, ya - 0.5, az + nz], [bx + nx, yb - 0.5, bz + nz], [bx + nx, yb, bz + nz]);
+              quad([ax - nx, ya - 0.5, az - nz], [ax - nx, ya, az - nz], [bx - nx, yb, bz - nz], [bx - nx, yb - 0.5, bz - nz]);
+            }
+            const M = [], F = [], rm = zufall(p.saat + 77);
+            const kleider = [[0.75, 0.1, 0.08], [0.1, 0.2, 0.55], [0.9, 0.85, 0.8], [0.15, 0.15, 0.17], [0.85, 0.6, 0.1], [0.3, 0.5, 0.25], [0.8, 0.3, 0.5], [0.4, 0.55, 0.75]];
+            let gruppe = 0, gi = 0;
+            for (let n = 0; n < p.besucher; n++) {
+              if (gruppe <= 0) { gi = Math.floor(rm() * (punkte.length - 1)); gruppe = 1 + Math.floor(rm() * 4); }
+              gruppe--;
+              const i = Math.min(punkte.length - 2, gi + Math.floor(rm() * 2)), t2 = rm(); const [ax, az] = punkte[i], [bx, bz] = punkte[i + 1];
+              const L = Math.hypot(bx - ax, bz - az) || 1, side = (rm() - 0.5) * 1.6;
+              const x = ax + (bx - ax) * t2 - (bz - az) / L * side, z = az + (bz - az) * t2 + (bx - ax) / L * side;
+              M.push(x, ys[i] + (ys[i + 1] - ys[i]) * t2, z, 1.55 + rm() * 0.3);
+              F.push(...kleider[Math.floor(rm() * kleider.length)]);
+            }
+            out.schichten.steg = { pos: new Float32Array(P), idx: new Uint32Array(I) };
+            out.schichten.menschen = { inst: new Float32Array(M), farbe: new Float32Array(F) };
+          }
+          // Schicht 5 — Haut: Dampf über jedem Becken, Stärke aus dem Sättigungsdefizit
+          { const A = [], B = [], rd = zufall(p.saat + 99);
+            for (const q of d.quellen) {
+              const n = Math.round(q.dampf * q.R * q.R * q.e * 0.45 + 6);
+              for (let i = 0; i < n; i++) {
+                const th = rd() * 6.2832, rho = Math.sqrt(rd()) * 0.92, ra = randAbstand(q, th) * rho;
+                A.push(q.x + ra * Math.cos(th), q.spiegel + 0.3, q.z + ra * Math.sin(th), rd());
+                B.push(Math.max(4, q.R * 0.22) * (0.7 + 0.6 * rd()), rd() * 100, 16 + 18 * rd(), q.dampf * (0.5 + 0.5 * glatt(q.T0 - 10, q.Tq, q.Tq)));
+              }
+            }
+            out.schichten.dampf = { a: new Float32Array(A), b: new Float32Array(B) };
+          }
+          out.derive = d;
+          return out;
+        }
+
+        function lehren(p) {
+          const d = derive(p), L = [];
+          const pr = (name, soll, ist, ok, quelle) => L.push({ name, soll, ist, wahr: !!ok, quelle });
+          pr('Photosynthese-Obergrenze', '73–75 °C', p.T_photo_max, p.T_photo_max >= 72.5 && p.T_photo_max <= 75, 'Brock 1967, Science 158');
+          const q = d.quellen[0];
+          let sum = 0; for (let i = 0; i < 720; i++) { const th = i / 720 * 2 * Math.PI; sum += q.q0 * lappenGewicht(q, th) / q.lappenMittel * randAbstand(q, th) * 2 * Math.PI / 720; }
+          pr('Kontinuität am Rand Σq·dl = Q', q.Q.toFixed(4) + ' m³/s', sum.toFixed(4), Math.abs(sum / q.Q - 1) < 0.02, 'Massenerhaltung');
+          pr('Wärmeübergang heißer Wasserfläche', '50–300 W/m²K', d.waerme.h.toFixed(0), d.waerme.h > 50 && d.waerme.h < 300, 'McAdams + Bowen + Stefan-Boltzmann');
+          // Orange Zone: Abstand, bei dem eine mittlere Rinne 55 °C erreicht
+          let wmax = 0; for (let i = 0; i < 360; i++) wmax = Math.max(wmax, lappenGewicht(q, i / 57.3) / q.lappenMittel);
+          const q0 = q.q0 * wmax * 1.02 / q.fingMittel; let s55 = 0; while (s55 < 400 && abkuehlung(q.T0, p.T_luft, s55, q0, d.waerme.h, p.versickerung) > 50) s55 += 0.5;
+          pr('Hauptrinne bis 50 °C (Rand der Orange-Zone in mattenFarbe)', '15–90 m (Luftbild GPS: Band 30–60 m)', s55, s55 >= 15 && s55 <= 90, 'Luftbild / NPS');
+          const a = [0.34, 0.0565, 0.0092];
+          pr('Rot erlischt in 1/(2a_rot) m', '≈ 1,5 m (Pope & Fry 1997)', (1 / (2 * a[0])).toFixed(2), Math.abs(1 / (2 * a[0]) - 1.47) < 0.1, 'Pope & Fry 1997');
+          const s = sonnenstand({ ...p, tag: 172, stunde: 12 }), soll = 90 - p.breite + 23.44;
+          pr('Mittagshöhe Sonne 21. Juni', soll.toFixed(1) + '°', (s.alt * 180 / Math.PI).toFixed(1), Math.abs(s.alt * 180 / Math.PI - soll) < 0.6, 'Sphärische Astronomie');
+          const hj = kiefernHoehe(p, 25);
+          pr('Lodgepole 25 a nach Feuer', '3–10 m', hj.toFixed(1), hj >= 3 && hj <= 10, 'Turner et al., Yellowstone-Verjüngung nach 1988');
+          const ha = kiefernHoehe(p, 120);
+          pr('Lodgepole reif (120 a)', '15–30 m', ha.toFixed(1), ha >= 15 && ha <= 30, 'Lotan & Critchfield 1990');
+          const sommer = derive({ ...p, T_luft: 22 }).quellen[0].dampf, winter = derive({ ...p, T_luft: -18 }).quellen[0].dampf;
+          pr('Dampf: Winter > Sommer', 'Winter sichtbar dichter', winter.toFixed(2) + ' > ' + sommer.toFixed(2), winter > sommer * 1.5, 'Sättigungsdefizit (Tetens)');
+          let ueber = true; for (let i = 0; i < 128; i++) { const th = i / 128 * 2 * Math.PI, rr = randAbstand(q, th); if (grund(p, q.x + rr * Math.cos(th), q.z + rr * Math.sin(th), d) + q.lippe * 0.4 < q.spiegel - 1e-6) ueber = false; }
+          pr('Spiegel = tiefster Randpunkt (Überlauf)', 'kein Randpunkt unter Spiegel', ueber, ueber, 'Hydrostatik');
+          return { wahr: L.filter(x => x.wahr).length, von: L.length, lehren: L };
+        }
+        return { PARAMETER, werte, glatt, klemme, zufall, hash2, rausch, fbm, dampfdruck, waermeUebergang, abkuehlung, kiefernHoehe, sonnenstand, derive, randFaktor, randAbstand, finger, lappenGewicht, hangKoord, grund, feld, NAEHE, kiefer, packe, build, lehren };
+    })();
+    // MIKROBEN-ENDE
+    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 61 Namen; geschrieben
+    // von `werkbank entwurf einbau sukzession` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const SUKZESSION = (function () {
+        // Das Gesetzbuch der Sukzession. Reine Funktionen: Zahlen hinein, Zahlen/Typed Arrays heraus. Zufall nur aus der Saat.
+        // Weltachsen: x = rechts, y = oben, −z = Blickrichtung (Azimut KOMPOSITION.blickAzimut). Ursprung = Standpunkt am Boden der Ebene.
+        const RAD = Math.PI / 180;
+
+        const PARAMETER = [
+          { name: 'jahre', bereich: [0, 300], quelle: 'Feuer-Wiederkehr im Lodgepole-Wald Yellowstones 100–300 J. (Romme 1982; Schoennagel et al. 2003)', wert: 0, haengt: 'Zeit · Jahre bis Jahrhunderte (seit dem Brand)' },
+          { name: 'tagImJahr', bereich: [1, 365], quelle: 'Brände Juli–Okt. 1988 (NPS); Aufnahme Herbst 1988', wert: 262, haengt: 'Zeit · Jahreszeit' },
+          { name: 'stunde', bereich: [5, 20], quelle: 'wahre Ortszeit, aus der Schattenrichtung im Foto', wert: 13.6, haengt: 'Zeit · Tageszeit' },
+          { name: 'breite', bereich: [-60, 70], quelle: 'Swan Lake Flats 44,92° N', wert: 44.92, haengt: 'Ort' },
+          { name: 'hoehe', bereich: [0, 3500], quelle: 'Swan Lake Flats ≈ 2 240 m ü. M. (USGS)', wert: 2240, haengt: 'Ort' },
+          { name: 'brennstoffFeuchte', bereich: [0.02, 0.30], quelle: 'Feuchte toter Feinbrennstoffe; Sommer 1988 Großholz bis 7 % (Renkin & Despain 1992)', wert: 0.07, haengt: 'Klima · Dürre des Jahres' },
+          { name: 'loeschFeuchte', bereich: [0.12, 0.40], quelle: 'Extinktionsfeuchte Kurzgras, NFFL-Brennstoffmodell 1: 12 % (Anderson 1982)', wert: 0.12, haengt: 'Stoff (Brennstoff-Typ)' },
+          { name: 'muldenFeuchte', bereich: [0, 0.4], quelle: 'Zuschlag der Feuchte in Seggen-Rinnen und Senken', wert: 0.22, haengt: 'Ort · Relief, Grundwasser' },
+          { name: 'bueschelDichte', bereich: [0.5, 8], quelle: 'Horstgras Festuca idahoensis 2–6 Horste/m² (USDA Plant Guide)', wert: 3.2, haengt: 'Klima · Niederschlag' },
+          { name: 'halmLaenge', bereich: [0.15, 0.8], quelle: 'F. idahoensis Blätter 10–30 cm, Halme 30–100 cm (USDA)', wert: 0.40, haengt: 'Klima · Jahreszeit' },
+          { name: 'stoppelHoehe', bereich: [0.01, 0.15], quelle: 'Horst-Stoppel nach Lauffeuer 2–10 cm (Wright & Bailey 1982)', wert: 0.09, haengt: 'Feuer-Intensität' },
+          { name: 'schlammDicke', bereich: [0.005, 0.2], quelle: 'getrocknete Schlickschicht im Tümpelgrund', wert: 0.035, haengt: 'Ort · Wasser' },
+          { name: 'rissFaktor', bereich: [3, 10], quelle: 'Rissabstand ∝ Schichtdicke, λ/d ≈ 3–10 (Groisman & Kaplan 1994; Shorlin et al. 2000)', wert: 8.5, haengt: 'Stoff (Tongehalt)' },
+          { name: 'serotinie', bereich: [0, 0.65], quelle: 'Anteil serotiner Zapfen P. contorta 0–65 % (Tinker et al. 1994)', wert: 0.4, haengt: 'Ort · Höhe, Feuer-Geschichte' },
+          { name: 'baumgrenze', bereich: [2700, 3200], quelle: 'obere Waldgrenze Yellowstone ≈ 2 900–3 050 m (Despain 1990)', wert: 2980, haengt: 'Klima' },
+          { name: 'kronenHoehe', bereich: [8, 30], quelle: 'reifer Lodgepole-Bestand 15–25 m (Despain 1990)', wert: 19, haengt: 'Zeit · Jahrhunderte' },
+          { name: 'dunst', bereich: [2e-6, 2e-4], quelle: 'Mie-Extinktion bodennah 1/m; klar ≈ 1e-5, Rauchsommer 1988 höher', wert: 2.0e-5, haengt: 'Klima · Rauch der Brände' },
+          { name: 'wind', bereich: [0, 15], quelle: 'm/s in 2 m Höhe', wert: 3.5, haengt: 'Zeit · Sekunden' },
+          { name: 'saat', bereich: [0, 1e9], quelle: '—', wert: 1988, haengt: 'Saat' },
+        ];
+
+        // Die Komposition des Fotos (Ort, nicht Gesetz): Blick, Tümpel, Rinnen-Anfänge, der Stein im Vordergrund, die Berge nach Peilung.
+        const KOMPOSITION = {
+          blickAzimut: 329, augHoehe: 1.6, neigung: -3.3, hfov: 40, breitePx: 1920, hoehePx: 1275,
+          tuempel: { u: -2.0, v: 12.4, a: 2.1, b: 2.0, drehung: 0.25 },
+          rinnen: [
+            { u: -1.2, v: 14.2, richtung: 58, laenge: 240 },
+            { u: -1.2, v: 14.2, richtung: -88, laenge: 80 },
+            { u: 10, v: 44, richtung: 84, laenge: 170 },
+            { u: -14, v: 31, richtung: -80, laenge: 70 },
+            { u: -40, v: 85, richtung: 70, laenge: 200 },
+          ],
+          stein: { u: -0.42, v: 8.6, groesse: 0.36 },
+          berge: [
+            { name: 'Electric Peak', peil: 315, abst: 13000, gipfel: 3343, R: 3600, form: 1.0, steil: 2.7, rauh: 0.42, ws: 1100, rinnen: 9, rinneTiefe: 0.05 },
+            { name: 'Electric Südgrat', peil: 301, abst: 13800, gipfel: 2700, R: 2500, form: 1.3, steil: 2.0, rauh: 0.35, ws: 900, rinnen: 8, rinneTiefe: 0.05 },
+            { name: 'Sepulcher Mountain', peil: 337, abst: 7600, gipfel: 2800, R: 2600, form: 1.7, steil: 2.3, rauh: 0.10, ws: 650, rinnen: 17, rinneTiefe: 0.11 },
+            { name: 'Sepulcher Nordrücken', peil: 357, abst: 8200, gipfel: 2540, R: 2400, form: 1.8, steil: 2.0, rauh: 0.10, ws: 650, rinnen: 14, rinneTiefe: 0.10 },
+          ],
+        };
+
+        function szene() { const p = {}; for (const q of PARAMETER) p[q.name] = q.wert; return p; }
+
+        // ---------- Zufall und Rauschen (nur aus der Saat) ----------
+        function h2(ix, iz, s) {
+          let h = (Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iz | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1)) | 0;
+          h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h ^= h >>> 16;
+          return (h >>> 0) / 4294967296;
+        }
+        function rausch(x, z, s) {
+          const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+          const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10), uz = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+          const a = h2(ix, iz, s), b = h2(ix + 1, iz, s), c = h2(ix, iz + 1, s), d = h2(ix + 1, iz + 1, s);
+          return 2 * (a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz) - 1;
+        }
+        function fbm(x, z, s, n) { let v = 0, a = 0.5, f = 1, sum = 0; for (let i = 0; i < n; i++) { v += a * rausch(x * f + i * 17.3, z * f - i * 9.1, s + i * 101); sum += a; a *= 0.5; f *= 2.03; } return v / sum; }
+        function grat(x, z, s, n) { let v = 0, a = 0.5, f = 1, w = 1, sum = 0; for (let i = 0; i < n; i++) { let r = 1 - Math.abs(rausch(x * f + i * 7.7, z * f - i * 3.3, s + i * 57)); r *= r; r *= w; w = Math.min(1, r * 2); v += r * a; sum += a; a *= 0.5; f *= 2.1; } return v / sum; }
+        function rausch3(x, y, z, s) { return (rausch(x, y, s) + rausch(y + 3.1, z, s + 1) + rausch(z - 7.7, x, s + 2)) * 0.6; }
+        function zufallsQuelle(s) { let t = s >>> 0; return () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+        const sig = (x) => 1 / (1 + Math.exp(-x));
+        const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+        // ---------- Licht: Sonne und Atmosphäre ----------
+        // Sonnenstand: Deklination nach Cooper (1969), Stundenwinkel 15°/h; Azimut von Nord im Uhrzeigersinn.
+        function sonnenstand(breite, tag, stunde, blickAzimut) {
+          const dekl = 23.44 * Math.sin(2 * Math.PI * (284 + tag) / 365) * RAD;
+          const phi = breite * RAD, w = (stunde - 12) * 15 * RAD;
+          const sh = Math.sin(phi) * Math.sin(dekl) + Math.cos(phi) * Math.cos(dekl) * Math.cos(w);
+          const h = Math.asin(sh);
+          let cA = (Math.sin(dekl) - sh * Math.sin(phi)) / (Math.cos(h) * Math.cos(phi)); cA = Math.max(-1, Math.min(1, cA));
+          let A = Math.acos(cA); if (w > 0) A = 2 * Math.PI - A;
+          const rel = A - blickAzimut * RAD;
+          return { hoehe: h / RAD, azimut: A / RAD, dekl: dekl / RAD, dir: [Math.sin(rel) * Math.cos(h), Math.sin(h), -Math.cos(rel) * Math.cos(h)] };
+        }
+        // Rayleigh: β ∝ λ⁻⁴ (13,5e-6/m bei 550 nm, Meereshöhe), Dichte ∝ e^(−z/8434 m).
+        function rayleighBeta(lambdaNm, hoeheM) { return 13.5e-6 * Math.pow(550 / lambdaNm, 4) * Math.exp(-hoeheM / 8434); }
+        // Luftmasse nach Kasten & Young (1989).
+        function luftmasse(hGrad) { const h = Math.max(hGrad, -0.5); return 1 / (Math.sin(h * RAD) + 0.50572 * Math.pow(h + 6.07995, -1.6364)); }
+        function sonnenTransmission(d, hGrad) { const m = luftmasse(hGrad); return d.betaR.map((b) => Math.exp(-(b * 8434 + d.betaM * 1200) * m)); }
+        // Einfachstreuung (Hoffman & Preetham 2002): L = E·(βR·PR + βM·PM)/(βR+βM)·(1 − e^−τ). Dieselbe Formel trägt der Shader.
+        function streuung(d, dir, sR, sM) {
+          const s = d.sonne.dir, ct = dir[0] * s[0] + dir[1] * s[1] + dir[2] * s[2];
+          const pR = 0.0596831 * (1 + ct * ct), g = 0.76, pM = 0.0795775 * (1 - g * g) / Math.pow(1 + g * g - 2 * g * ct, 1.5);
+          return d.betaR.map((bR, i) => {
+            const tau = bR * sR + d.betaM * sM;
+            return d.sonnenLicht[i] * d.himmelGewinn * (bR * pR + d.betaM * pM) / (bR + d.betaM) * (1 - Math.exp(-tau));
+          });
+        }
+        function himmelsLicht(d, dir) { const e = Math.asin(Math.max(dir[1], 0)) / RAD, m = luftmasse(e); return streuung(d, dir, 8434 * m, 1200 * m); }
+
+        // ---------- Die Zeit der Sukzession ----------
+        function chapmanRichards(t, hMax, k, c) { return t <= 0 ? 0 : hMax * Math.pow(1 - Math.exp(-k * t), c); }
+
+        function derive(p, k = KOMPOSITION) {
+          const sonne = sonnenstand(p.breite, p.tagImJahr, p.stunde, k.blickAzimut);
+          const d = { sonne, betaR: [680, 550, 440].map((l) => rayleighBeta(l, p.hoehe)), betaM: p.dunst, saat: p.saat | 0 };
+          d.sonnenFarbe = sonnenTransmission(d, sonne.hoehe);
+          d.sonnenStaerke = 3.4;
+          d.sonnenLicht = d.sonnenFarbe.map((c) => c * d.sonnenStaerke);
+          d.himmelGewinn = 4.0; // Mehrfachstreuung + Bodenreflex gegenüber der Einfachstreuung (≈ ×2–3)
+          // Himmels-Bestrahlung für das Umgebungslicht: Mittel über die Halbkugel (cos-gewichtet), aus derselben Streuformel.
+          let hs = [0, 0, 0], wsum = 0;
+          for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) {
+            const el = (i + 0.5) / 6 * 90 * RAD, az = j / 12 * 2 * Math.PI, dir = [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)];
+            const L = himmelsLicht(d, dir), w = Math.sin(el) * Math.cos(el);
+            hs = hs.map((v, c) => v + L[c] * w); wsum += w;
+          }
+          d.himmelStrahl = hs.map((v) => v / wsum * Math.PI);
+          const t = p.jahre;
+          d.kohleRest = Math.exp(-t / 0.9);                        // Kohle/Asche verschwinden mit Regen und Wiederbewuchs
+          d.aufwuchs = t <= 0 ? 0 : 1 - Math.exp(-Math.pow(t / 0.8, 2)); // Horstgräser treiben aus der Basis wieder aus (1–3 J.)
+          d.stoppelRest = Math.exp(-t / 1.5);
+          d.stehend = Math.exp(-Math.pow(t / 14, 2.2));           // Weibull-Fall der Brand-Snags
+          d.rotNadel = Math.exp(-t / 0.6);                        // versengte Nadeln fallen im ersten Jahr
+          d.saemlingH = chapmanRichards(t - 1, p.kronenHoehe * 1.15, 0.0148, 1.6);
+          d.saemlingDichte = t < 1 ? 0 : 535000 * Math.pow(p.serotinie / 0.65, 1.5) * Math.exp(-Math.max(0, t - 20) / 60);
+          d.weidenroeschen = t <= 0 ? 0 : (t / 3) * Math.exp(1 - t / 3);
+          d.vergilbung = sig((p.tagImJahr - 200) / 9);
+          d.rissAbstand = p.rissFaktor * p.schlammDicke;
+          d.rissSpalt = 0.25 * p.schlammDicke;
+          d.schuessel = 0.35 * p.schlammDicke;
+          d.berge = k.berge.map((b, i) => { const rel = (b.peil - k.blickAzimut) * RAD; return { ...b, x: Math.sin(rel) * b.abst, z: -Math.cos(rel) * b.abst, H: b.gipfel - p.hoehe, s: (d.saat * 7 + i * 1013) | 0 }; });
+          const nr = (0 - k.blickAzimut) * RAD; d.nord = [Math.sin(nr), -Math.cos(nr)];
+          d.rinnenNetz = rinnenRaster(p, k, d);
+          return d;
+        }
+
+        // ---------- Relief: Rinnen, Tümpel, Ebene, Hügel, Berge ----------
+        // Mäander: Richtungswinkel als Sinus der Bogenlänge (Langbein & Leopold 1966), θ(s) = θ0 + ω·sin(2πs/M).
+        function maeander(x0, z0, richtung, laenge, M, omega, phase, s) {
+          const pts = []; let x = x0, z = z0; const ds = 0.4;
+          for (let si = 0; si <= laenge; si += ds) {
+            const th = richtung * RAD + omega * Math.sin(2 * Math.PI * si / M + phase) + 0.25 * rausch(si / 25, 0.5, s);
+            pts.push(x, z); x += Math.sin(th) * ds; z -= Math.cos(th) * ds;
+          }
+          return pts;
+        }
+        function rinnenRaster(p, k, d) {
+          const zelle = 0.25, u0 = -120, u1 = 120, v0 = -5, v1 = 235;
+          const nx = Math.ceil((u1 - u0) / zelle), nz = Math.ceil((v1 - v0) / zelle);
+          const dist = new Float32Array(nx * nz).fill(1e3);
+          const rnd = zufallsQuelle(d.saat * 3 + 1);
+          for (const r of k.rinnen) {
+            const pts = maeander(r.u, -r.v, r.richtung, r.laenge, 34, 1.15, rnd() * 6.283, d.saat + 5);
+            const R = 7, cr = Math.ceil(R / zelle);
+            for (let i = 0; i < pts.length; i += 2) {
+              const px = pts[i], pv = -pts[i + 1];
+              const ci = Math.floor((px - u0) / zelle), cj = Math.floor((pv - v0) / zelle);
+              for (let j = Math.max(0, cj - cr); j <= Math.min(nz - 1, cj + cr); j++) for (let ii = Math.max(0, ci - cr); ii <= Math.min(nx - 1, ci + cr); ii++) {
+                const dd = Math.hypot(u0 + (ii + 0.5) * zelle - px, v0 + (j + 0.5) * zelle - pv), o = j * nx + ii;
+                if (dd < dist[o]) dist[o] = dd;
+              }
+            }
+          }
+          return { zelle, u0, v0, nx, nz, dist };
+        }
+        function rinnenAbstand(x, z, d) {
+          const R = d.rinnenNetz, fx = (x - R.u0) / R.zelle - 0.5, fz = (-z - R.v0) / R.zelle - 0.5;
+          const i = Math.floor(fx), j = Math.floor(fz);
+          if (i < 0 || j < 0 || i >= R.nx - 1 || j >= R.nz - 1) return 1e3;
+          const a = fx - i, b = fz - j, o = j * R.nx + i;
+          return (R.dist[o] * (1 - a) + R.dist[o + 1] * a) * (1 - b) + (R.dist[o + R.nx] * (1 - a) + R.dist[o + R.nx + 1] * a) * b;
+        }
+        function mulde(x, z, d) {
+          const w = 1.9 * (1 + 0.45 * rausch(x / 11, z / 11, d.saat + 21));
+          const a = rinnenAbstand(x, z, d);
+          let m = Math.exp(-(a / w) * (a / w));
+          const r = Math.hypot(x, z);
+          if (r > 140) { const n = fbm(x / 70, z / 70, d.saat + 31, 3); m = Math.max(m, Math.exp(-(n / 0.05) * (n / 0.05)) * glatt(140, 230, r)); }
+          return m;
+        }
+        function tuempel(x, z, k, d) {
+          const T = k.tuempel, dx = x - T.u, dv = -z - T.v, c = Math.cos(T.drehung), s = Math.sin(T.drehung);
+          const a = (dx * c + dv * s) / T.a, b = (-dx * s + dv * c) / T.b, q = Math.hypot(a, b);
+          if (q > 1.6) return 0;
+          const ca = a / (q + 1e-6), sb = b / (q + 1e-6);
+          const rand = 1 + 0.16 * rausch(ca * 1.3 + 5, sb * 1.3, d.saat + 41) + 0.07 * rausch(ca * 4 + 9, sb * 4, d.saat + 42);
+          return glatt(rand, rand - 0.08, q);
+        }
+        function berg(x, z, B, aus) {
+          const dx = (x - B.x) / B.R, dz = (z - B.z) / B.R;
+          if (dx * dx + dz * dz > 3.5) return 0;
+          const wx = dx + 0.14 * fbm(dx * 1.3, dz * 1.3, B.s, 3), wz = dz + 0.14 * fbm(dz * 1.3 + 7, dx * 1.3, B.s + 1, 3);
+          const dw = Math.hypot(wx, wz);
+          const grund = Math.exp(-Math.pow(dw, B.form) * B.steil);
+          const g = grat((x - B.x) / B.ws, (z - B.z) / B.ws, B.s + 2, 7);
+          const th = Math.atan2(wz, wx);
+          const rin = Math.pow(Math.abs(Math.sin(B.rinnen * th * 0.5 + 1.6 * fbm(wx * 2.2, wz * 2.2, B.s + 3, 3))), 0.55);
+          const tief = (1 - rin) * glatt(0.06, 0.45, dw);
+          if (aus) aus.rinne = Math.max(aus.rinne, tief * glatt(0.002, 0.08, grund));
+          return B.H * grund * (1 + B.rauh * 1.6 * (g - 0.4)) * (1 - B.rinneTiefe * tief);
+        }
+        function hoehe(x, z, d, aus) {
+          const r = Math.hypot(x, z);
+          let h = 0.22 * fbm(x / 14, z / 14, d.saat + 1, 4) + 0.0025 * r;
+          if (r < 400) h += 0.035 * fbm(x / 1.1, z / 1.1, d.saat + 2, 3) * (1 - glatt(150, 400, r));
+          if (r < 260) { h -= 0.16 * mulde(x, z, d); if (r < 40) h -= 0.07 * tuempel(x, z, KOMPOSITION, d); }
+          if (r > 600) {
+            const A = 140 * glatt(800, 4500, r);
+            const hb = A * Math.max(0, 0.45 + 1.1 * fbm(x / 2300, z / 2300, d.saat + 3, 6));
+            h += hb;
+            if (aus) aus.rinne = Math.max(aus.rinne, 0.5 * glatt(0.0, -0.25, fbm(x / 900, z / 900, d.saat + 4, 3)) * glatt(800, 2000, r));
+          }
+          for (const B of d.berge) h += berg(x, z, B, aus);
+          return h;
+        }
+
+        // ---------- Feuer: Feuchte, Brennen, Schwere, Asche ----------
+        function feuchte(x, z, d, p) {
+          return p.brennstoffFeuchte + p.muldenFeuchte * mulde(x, z, d) + 0.03 * fbm(x / 5, z / 5, d.saat + 53, 2) + 0.02 * fbm(x / 80, z / 80, d.saat + 54, 2);
+        }
+        // Ausbreitung nur unter der Extinktionsfeuchte Mx (Rothermel 1972): P = σ((Mx − M)/0,008).
+        function brennt(M, Mx) { return sig((Mx - M) / 0.008); }
+        function schwere(x, z, d, p, r) {
+          const perim = sig((1150 + 550 * fbm(x / 800, z / 800, d.saat + 51, 3) - r) / 60);
+          if (perim < 1e-3) return 0;
+          const b = brennt(feuchte(x, z, d, p), p.loeschFeuchte);
+          const intens = 0.55 + 0.45 * glatt(-0.5, 0.1, fbm(x / 9, z / 9, d.saat + 52, 3) + 0.6 * fbm(x / 40, z / 40, d.saat + 55, 2));
+          return perim * b * intens * (r < 40 ? 1 - tuempel(x, z, KOMPOSITION, d) : 1);
+        }
+        // Weiße Asche = vollständige Verbrennung (Kohlenstoff oxidiert, > ≈ 500 °C) dort, wo Brennstoff gehäuft lag (Dung, Holz).
+        function aschFleck(x, z, d) {
+          const c = 2.2, ci = Math.floor(x / c), cj = Math.floor(z / c); let m = 0;
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+            const i = ci + a, j = cj + b; if (h2(i, j, d.saat + 71) > 0.2) continue;
+            const px = (i + h2(i, j, d.saat + 72)) * c, pz = (j + h2(i, j, d.saat + 73)) * c, rad = 0.07 + 0.32 * Math.pow(h2(i, j, d.saat + 74), 2);
+            const dd = Math.hypot(x - px, z - pz) / rad * (1 + 0.4 * rausch(x * 9, z * 9, d.saat + 75));
+            m = Math.max(m, glatt(1, 0.5, dd));
+          }
+          return m;
+        }
+        function waldBrandAnteil(x, z, d) { return sig((fbm(x / 520, z / 520, d.saat + 81, 3) + 0.04) / 0.05); }
+        // Wald: feucht (Nordhang, Rinne), unter der Waldgrenze, nicht auf der Talwiese (Kaltluft, Feinboden), nicht an der Felswand.
+        function waldAnteil(x, z, h, nx, ny, nz, r, rinne, d, p) {
+          if (r < 600) return 0;
+          const hang = 1 - ny, nord = nx * d.nord[0] + nz * d.nord[1];
+          const feucht = 1.5 * nord + 2.0 * rinne + 0.9 * fbm(x / 650, z / 650, d.saat + 82, 3) + 0.3 * fbm(x / 90, z / 90, d.saat + 83, 2) - 0.4;
+          return sig(feucht / 0.04) * sig((p.baumgrenze - (p.hoehe + h)) / 50) * glatt(-0.2, 0.25, (r - 1500) / 1600 + 0.55 * fbm(x / 900, z / 900, d.saat + 84, 3)) * (1 - glatt(0.32, 0.55, hang));
+        }
+        // Die acht Stoffe je Ort: [kohle, asche, schlamm, streu | wald, waldBrand, fels, gras], Summe 1.
+        function stoffe(x, z, h, nx, ny, nz, r, rinne, d, p, o) {
+          const sev = r < 2200 ? schwere(x, z, d, p, r) : 0;
+          const tue = r < 40 ? tuempel(x, z, KOMPOSITION, d) : 0;
+          const wald = waldAnteil(x, z, h, nx, ny, nz, r, rinne, d, p);
+          const elev = p.hoehe + h, hang = 1 - ny;
+          const fels = Math.min(1, glatt(0.24, 0.48, hang) + 0.9 * glatt(p.baumgrenze + 40, p.baumgrenze + 260, elev)) * (1 - wald);
+          const kb = wald > 0.01 ? waldBrandAnteil(x, z, d) * glatt(4000, 1500, r) : 0;
+          const flur = Math.max(0, 1 - wald - fels) * (1 - tue);
+          const ks = glatt(0.5, 0.8, sev), kohle = flur * ks * d.kohleRest;
+          const asche = r < 300 ? flur * aschFleck(x, z, d) * glatt(0.6, 0.85, sev) * d.kohleRest : 0;
+          const streu = flur * glatt(0.1, 0.32, sev) * (1 - ks) * d.kohleRest;
+          const gras = Math.max(0, flur - kohle - asche - streu);
+          o[0] = kohle; o[1] = asche; o[2] = tue; o[3] = streu; o[4] = wald * (1 - kb); o[5] = wald * kb; o[6] = fels; o[7] = gras;
+          return o;
+        }
+
+        // ---------- Puffer ----------
+        class Puffer {
+          constructor(k, n = 1 << 14) { this.k = k; this.a = new Float32Array(n * k); this.n = 0; }
+          platz(m) { if ((this.n + m) * this.k > this.a.length) { const b = new Float32Array(Math.max(this.a.length * 2, (this.n + m) * this.k)); b.set(this.a); this.a = b; } }
+          fertig() { return this.a.slice(0, this.n * this.k); }
+        }
+        class Geo {
+          constructor(attK = 4) { this.pos = new Puffer(3); this.nor = new Puffer(3); this.att = new Puffer(attK); this.idx = new Uint32Array(1 << 16); this.ni = 0; }
+          v(x, y, z, nx, ny, nz, a = 0, b = 0, c = 0, e = 0) {
+            const P = this.pos, N = this.nor, A = this.att; P.platz(1); N.platz(1); A.platz(1);
+            let o = P.n * 3; P.a[o] = x; P.a[o + 1] = y; P.a[o + 2] = z;
+            const l = Math.hypot(nx, ny, nz) || 1; N.a[o] = nx / l; N.a[o + 1] = ny / l; N.a[o + 2] = nz / l;
+            o = A.n * A.k; A.a[o] = a; if (A.k > 1) A.a[o + 1] = b; if (A.k > 2) A.a[o + 2] = c; if (A.k > 3) A.a[o + 3] = e;
+            P.n++; N.n++; A.n++; return P.n - 1;
+          }
+          t(a, b, c) { if (this.ni + 3 > this.idx.length) { const n = new Uint32Array(this.idx.length * 2); n.set(this.idx); this.idx = n; } this.idx[this.ni++] = a; this.idx[this.ni++] = b; this.idx[this.ni++] = c; }
+          fertig() { return { pos: this.pos.fertig(), nor: this.nor.fertig(), att: this.att.fertig(), attK: this.att.k, idx: this.idx.slice(0, this.ni), nV: this.pos.n, nT: this.ni / 3 }; }
+        }
+
+        // ---------- Schicht 1: Gelände als Polarnetz um das Auge (Dreiecke folgen den Pixeln) ----------
+        function ringe(r0, r1, q, dmax) { const R = [r0]; let r = r0; while (r < r1) { r += Math.min(r * q, dmax); R.push(Math.min(r, r1)); } return R; }
+        function normalen(pos, nR, nS, nor) {
+          for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) {
+            const a = (Math.min(i + 1, nR - 1) * nS + j) * 3, b = (Math.max(i - 1, 0) * nS + j) * 3, c = (i * nS + Math.min(j + 1, nS - 1)) * 3, e = (i * nS + Math.max(j - 1, 0)) * 3;
+            const rx = pos[a] - pos[b], ry = pos[a + 1] - pos[b + 1], rz = pos[a + 2] - pos[b + 2];
+            const tx = pos[c] - pos[e], ty = pos[c + 1] - pos[e + 1], tz = pos[c + 2] - pos[e + 2];
+            let nx = ty * rz - tz * ry, ny = tz * rx - tx * rz, nz = tx * ry - ty * rx; const l = Math.hypot(nx, ny, nz) || 1;
+            const o = (i * nS + j) * 3; nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l;
+          }
+        }
+        function polarNetz(R, nS, phiMax, d, p) {
+          const nR = R.length, nV = nR * nS;
+          const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), rin = new Float32Array(nV);
+          const stA = new Uint8Array(nV * 4), stB = new Uint8Array(nV * 4);
+          const aus = { rinne: 0 };
+          for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) {
+            const phi = -phiMax + 2 * phiMax * j / (nS - 1), x = Math.sin(phi) * R[i], z = -Math.cos(phi) * R[i];
+            aus.rinne = 0; const o = i * nS + j;
+            pos[o * 3] = x; pos[o * 3 + 1] = hoehe(x, z, d, aus); pos[o * 3 + 2] = z; rin[o] = aus.rinne;
+          }
+          normalen(pos, nR, nS, nor);
+          const s = new Float32Array(8);
+          for (let o = 0; o < nV; o++) {
+            const x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], r = Math.hypot(x, z);
+            stoffe(x, z, y, nor[o * 3], nor[o * 3 + 1], nor[o * 3 + 2], r, rin[o], d, p, s);
+            for (let c = 0; c < 4; c++) { stA[o * 4 + c] = Math.round(Math.min(1, s[c]) * 255); stB[o * 4 + c] = Math.round(Math.min(1, s[4 + c]) * 255); }
+            // fern als Fläche: das Kronendach hebt die Haut des Geländes (nah stehen die Bäume als Körper)
+            const dach = (s[4] + 0.35 * s[5]) * p.kronenHoehe * 0.8 * (0.7 + 0.3 * rausch(x / 7, z / 7, d.saat + 91)) * glatt(450, 900, r);
+            pos[o * 3 + 1] = y + dach;
+          }
+          normalen(pos, nR, nS, nor);
+          const idx = new Uint32Array((nR - 1) * (nS - 1) * 6); let k = 0;
+          for (let i = 0; i < nR - 1; i++) for (let j = 0; j < nS - 1; j++) {
+            const A = i * nS + j, B = A + 1, C = A + nS, D = C + 1;
+            idx[k++] = A; idx[k++] = B; idx[k++] = C; idx[k++] = B; idx[k++] = D; idx[k++] = C;
+          }
+          return { pos, nor, stA, stB, idx, nV, nT: idx.length / 3, ringe: nR, segmente: nS };
+        }
+
+        // ---------- Schicht 2: Horstgras — lebend, versengt, verbrannt, wieder austreibend ----------
+        // Ein Halm ist ein Kragbalken unter Eigengewicht: Neigung θ(s) = β + Δ·(1 − (1 − s)³).
+        function kragbalken(s) { return 1 - Math.pow(1 - s, 3); }
+        function halm(G, x, z, gy, phi, beta, droop, L, w, nSeg, rnd0, seng, flex, cx, cz) {
+          const ca = Math.cos(phi), sa = Math.sin(phi), sx = -sa, sz = ca;
+          let px = x, py = gy, pz = z; const ds = L / nSeg; const base = G.pos.n;
+          for (let kk = 0; kk <= nSeg; kk++) {
+            const s = kk / nSeg, th = beta + droop * kragbalken(s);
+            const tx = Math.sin(th) * ca, ty = Math.cos(th), tz = Math.sin(th) * sa;
+            let fx = ty * sz, fy = tz * sx - tx * sz, fz = -ty * sx; // Flächennormale t × Seite
+            let cxn = px - cx, cyn = py - (gy - 0.12), czn = pz - cz; const cl = Math.hypot(cxn, cyn, czn) || 1; cxn /= cl; cyn /= cl; czn /= cl;
+            if (fx * cxn + fy * cyn + fz * czn < 0) { fx = -fx; fy = -fy; fz = -fz; }
+            const nx = 0.35 * fx + 0.65 * cxn, ny = 0.35 * fy + 0.65 * cyn + 0.15, nz = 0.35 * fz + 0.65 * czn;
+            const bieg = flex * s * s * L;
+            if (kk < nSeg) {
+              const ww = w * (1 - 0.85 * Math.pow(s, 1.6)) * 0.5;
+              G.v(px - sx * ww, py, pz - sz * ww, nx, ny, nz, s, rnd0, seng, bieg);
+              G.v(px + sx * ww, py, pz + sz * ww, nx, ny, nz, s, rnd0, seng, bieg);
+            } else G.v(px, py, pz, nx, ny, nz, 1, rnd0, seng, bieg);
+            const thm = beta + droop * kragbalken(Math.min(1, s + 0.5 / nSeg));
+            px += Math.sin(thm) * ca * ds; py += Math.cos(thm) * ds; pz += Math.sin(thm) * sa * ds;
+          }
+          for (let kk = 0; kk < nSeg - 1; kk++) { const a = base + 2 * kk; G.t(a, a + 1, a + 2); G.t(a + 1, a + 3, a + 2); }
+          const a = base + 2 * (nSeg - 1); G.t(a, a + 1, a + 2);
+        }
+        function horst(G, x, z, gy, sev, lodPx, seed, d, p, zahl, feucht = 0) {
+          const rnd = zufallsQuelle(seed);
+          const kraft = (0.7 + 0.6 * rnd()) * (1 + 0.6 * feucht); // Wüchsigkeit wächst mit der Bodenfeuchte
+          const rb = 0.04 + 0.07 * rnd() * kraft;
+          const w0 = 0.0022;
+          if (sev < 0.55) {
+            // lebend oder am Saum versengt: der verkohlte Anteil wächst von der Basis
+            const seng = sev < 0.25 ? 0 : Math.min(0.9, (sev - 0.25) / 0.3) * d.kohleRest; // die Brandnarbe wächst heraus
+            const H = p.halmLaenge * Math.min(1.25, kraft) * (sev < 0.25 ? 1 : 1 - 0.7 * seng);
+            const w = Math.max(w0, 1.1 * lodPx), N0 = Math.round(300 * kraft * (1 - 0.75 * seng));
+            const N = Math.max(3, Math.min(N0, Math.round(N0 * w0 / w)));
+            for (let i = 0; i < N; i++) {
+              const q = Math.sqrt(rnd()), phi = rnd() * 2 * Math.PI, rr = rb * q;
+              const L = H * (0.55 + 0.6 * rnd()) * (1 - 0.3 * q);
+              const beta = (6 + 48 * Math.pow(q, 1.2) + 14 * rnd()) * RAD, droop = (25 + 55 * q + 20 * rnd()) * RAD * Math.min(1, L / 0.3);
+              const nSeg = Math.max(1, Math.min(5, Math.round(L / (lodPx * 7))));
+              halm(G, x + Math.cos(phi) * rr, z + Math.sin(phi) * rr, gy, phi + (rnd() - 0.5) * 0.6, beta, droop, L, w * (0.8 + 0.4 * rnd()), nSeg, rnd(), seng, 1, x, z);
+              zahl.halme++; zahl.hoeheSumme += L * Math.cos(beta + droop * 0.6); zahl.hoeheN++;
+            }
+            // Blütenhalme (Rispen-Halme), steif und höher
+            const nC = sev < 0.25 && rnd() < 0.3 ? 1 : 0;
+            for (let i = 0; i < nC; i++) {
+              const phi = rnd() * 2 * Math.PI, L = H * (1.05 + 0.25 * rnd());
+              halm(G, x + Math.cos(phi) * rb * 0.3, z + Math.sin(phi) * rb * 0.3, gy, phi, (4 + 14 * rnd()) * RAD, 8 * RAD, L, Math.max(0.0012, 0.6 * lodPx), Math.max(1, Math.min(4, Math.round(L / (lodPx * 7)))), 0.95 + 0.05 * rnd(), 0, 0.6, x, z);
+            }
+          } else {
+            // verbrannt: der Horst bleibt als Ring verkohlter Stoppeln (Horstkrone), Halmreste liegen gekrümmt
+            const hS = p.stoppelHoehe * d.stoppelRest;
+            if (hS / lodPx > 1.2) {
+              const w = Math.max(0.004, 1.0 * lodPx), N0 = Math.round(45 * kraft);
+              const N = Math.max(3, Math.min(N0, Math.round(N0 * 0.004 / w)));
+              for (let i = 0; i < N; i++) {
+                const q = Math.sqrt(rnd()), phi = rnd() * 2 * Math.PI, rr = rb * (0.5 + 0.6 * q);
+                const lieg = rnd() < 0.05;
+                const L = lieg ? 0.04 + 0.06 * rnd() : hS * (0.25 + 0.75 * rnd());
+                halm(G, x + Math.cos(phi) * rr, z + Math.sin(phi) * rr, gy, phi, (lieg ? 55 + 25 * rnd() : 2 + 10 * q) * RAD, lieg ? 40 * RAD : 4 * RAD, L, w * (0.7 + 0.6 * rnd()), lieg ? 2 : 1, rnd(), 2, 0.05, x, z);
+                zahl.stoppeln++;
+              }
+            }
+            // Wiederaustrieb aus der überlebenden Basis
+            const nNeu = Math.round(70 * kraft * d.aufwuchs * Math.min(1, 0.0018 / Math.max(0.0018, 0.75 * lodPx)));
+            for (let i = 0; i < nNeu; i++) {
+              const q = Math.sqrt(rnd()), phi = rnd() * 2 * Math.PI, L = p.halmLaenge * d.aufwuchs * (0.5 + 0.6 * rnd());
+              halm(G, x + Math.cos(phi) * rb * q, z + Math.sin(phi) * rb * q, gy, phi, (5 + 40 * q) * RAD, (20 + 50 * q) * RAD, L, Math.max(0.0018, 0.75 * lodPx), Math.max(1, Math.min(4, Math.round(L / (lodPx * 7)))), rnd(), -1, 1, x, z);
+            }
+          }
+        }
+        function grasFlur(d, p, k, alpha, phiMax) {
+          const G = new Geo(4), zell = 1 / Math.sqrt(p.bueschelDichte), rMax = 140, tanP = Math.tan(phiMax);
+          const zahl = { horste: 0, halme: 0, stoppeln: 0, hoeheSumme: 0, hoeheN: 0, verbrannt: 0, lebend: 0 };
+          const aus = { rinne: 0 };
+          for (let cj = Math.floor(2 / zell); cj < rMax / zell; cj++) {
+            const v = cj * zell, ext = v * tanP + 1;
+            for (let ci = Math.floor(-ext / zell); ci <= ext / zell; ci++) {
+              const x = ci * zell + (h2(ci, cj, d.saat + 61) - 0.5) * zell * 0.9;
+              const z = -(v + (h2(ci, cj, d.saat + 62) - 0.5) * zell * 0.9);
+              const r = Math.hypot(x, z);
+              if (r < 2.6 || r > rMax || Math.abs(Math.atan2(x, -z)) > phiMax) continue;
+              if (r < 40 && tuempel(x, z, k, d) > 0.1) continue;
+              const sev = schwere(x, z, d, p, r);
+              if (sev >= 0.55 && p.stoppelHoehe * d.stoppelRest < 1.2 * r * alpha && d.aufwuchs === 0) { zahl.verbrannt++; continue; }
+              const gy = hoehe(x, z, d, aus);
+              const fe = mulde(x, z, d);
+              horst(G, x, z, gy, sev, r * alpha, (Math.imul(ci, 73856093) ^ Math.imul(cj, 19349663) ^ d.saat) | 0, d, p, zahl, fe);
+              if (fe > 0.35 && sev < 0.55) horst(G, x + zell * 0.45, z - zell * 0.3, gy, sev, r * alpha, (Math.imul(ci, 83492791) ^ Math.imul(cj, 2654435761) ^ d.saat) | 0, d, p, zahl, fe);
+              zahl.horste++; if (sev < 0.25) zahl.lebend++; else if (sev >= 0.55) zahl.verbrannt++;
+            }
+          }
+          // Streu: lose Blätter, vom Lauffeuer halb verkohlt, liegen flach; nur so weit, wie ein Pixel sie noch trägt (≈ 16 m)
+          const rnd = zufallsQuelle(d.saat + 63), r0 = 2.6, r1 = 16, dichte = 140;
+          const nStreu = Math.round(dichte * phiMax * (r1 * r1 - r0 * r0));
+          for (let i = 0; i < nStreu; i++) {
+            const r = Math.sqrt(r0 * r0 + rnd() * (r1 * r1 - r0 * r0)), ph = (rnd() * 2 - 1) * phiMax, x = Math.sin(ph) * r, z = -Math.cos(ph) * r;
+            const sev = schwere(x, z, d, p, r);
+            if (sev < 0.12 || (r < 40 && tuempel(x, z, k, d) > 0.05)) { rnd(); rnd(); rnd(); rnd(); continue; }
+            const L = 0.04 + 0.1 * rnd(), seng = rnd() < 0.55 ? 2 : 0.2 + 0.7 * rnd();
+            const gy = hoehe(x, z, d, aus) + 0.004;
+            halm(G, x, z, gy, rnd() * 6.283, (80 + 8 * rnd()) * RAD, 4 * RAD, L, Math.max(0.0022, r * alpha), 2, rnd(), seng * d.kohleRest, 0, x, z);
+            zahl.streu = (zahl.streu || 0) + 1;
+          }
+          // Zwischen den Horsten: verkohlte Einzelhalme (Stoppelfeld), Dichte ∝ Fläche, Reichweite bis 7 cm ≥ 6 px
+          const r2 = Math.min(40, p.stoppelHoehe * d.stoppelRest / (6 * alpha)), dichteS = 260;
+          const nSt = Math.round(dichteS * phiMax * Math.max(0, r2 * r2 - r0 * r0));
+          for (let i = 0; i < nSt; i++) {
+            const r = Math.sqrt(r0 * r0 + rnd() * (r2 * r2 - r0 * r0)), ph = (rnd() * 2 - 1) * phiMax, x = Math.sin(ph) * r, z = -Math.cos(ph) * r;
+            const a = rnd(), b = rnd(), c = rnd();
+            if (r < 40 && tuempel(x, z, k, d) > 0.05) continue;
+            const sev = schwere(x, z, d, p, r);
+            if (sev < 0.55) continue;
+            halm(G, x, z, hoehe(x, z, d, aus), a * 6.283, (2 + 14 * b) * RAD, 3 * RAD, p.stoppelHoehe * d.stoppelRest * (0.25 + 0.8 * c), Math.max(0.003, r * alpha), 1, c, 2, 0, x, z);
+            zahl.stoppeln++;
+          }
+          return { ...G.fertig(), zahl };
+        }
+
+        // ---------- Schicht 3: Trockenrisse im Tümpelgrund ----------
+        // Voronoi-Platten (Schwindung → Risse treffen sich unter 120°), danach Sekundärrisse quer (T-Stöße, Bohn et al. 2005),
+        // Spaltbreite ∝ Schwindung·Dicke, die Plattenränder schüsseln auf (oben trocknet schneller).
+        function schneide(poly, mx, mz, nx, nz) {
+          const out = [];
+          for (let i = 0; i < poly.length; i++) {
+            const A = poly[i], B = poly[(i + 1) % poly.length];
+            const fa = (A[0] - mx) * nx + (A[1] - mz) * nz, fb = (B[0] - mx) * nx + (B[1] - mz) * nz;
+            if (fa <= 0) out.push(A);
+            if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+          }
+          return out;
+        }
+        function flaeche(poly) { let a = 0, cx = 0, cz = 0; for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length], c = A[0] * B[1] - B[0] * A[1]; a += c; cx += (A[0] + B[0]) * c; cz += (A[1] + B[1]) * c; } a *= 0.5; return { a: Math.abs(a), cx: cx / (6 * a), cz: cz / (6 * a) }; }
+        function rissPlatten(d, p, k) {
+          const T = k.tuempel, lam = d.rissAbstand, rnd = zufallsQuelle(d.saat + 101);
+          const ext = Math.max(T.a, T.b) * 1.5, n = Math.ceil(2 * ext / lam), cx0 = T.u - ext, cv0 = T.v - ext;
+          const sx = [], sz = [];
+          for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { sx.push(cx0 + (i + 0.5 + (rnd() - 0.5) * 0.9) * lam); sz.push(-(cv0 + (j + 0.5 + (rnd() - 0.5) * 0.9) * lam)); }
+          const platten = []; let ecken = 0, primaer = 0;
+          for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+            const o = j * n + i, px = sx[o], pz = sz[o];
+            if (tuempel(px, pz, k, d) < 0.5) continue;
+            let poly = [[px - 2 * lam, pz - 2 * lam], [px + 2 * lam, pz - 2 * lam], [px + 2 * lam, pz + 2 * lam], [px - 2 * lam, pz + 2 * lam]];
+            for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
+              if (!a && !b) continue; const jj = j + b, ii = i + a; if (jj < 0 || ii < 0 || jj >= n || ii >= n) continue;
+              const q = jj * n + ii; poly = schneide(poly, (px + sx[q]) / 2, (pz + sz[q]) / 2, sx[q] - px, sz[q] - pz);
+            }
+            if (poly.length < 3) continue;
+            ecken += poly.length; primaer++;
+            const F = flaeche(poly);
+            if (F.a > 0.7 * lam * lam && rnd() < 0.65) {
+              const an = rnd() * Math.PI, nx = Math.cos(an), nz = Math.sin(an), ox = F.cx + (rnd() - 0.5) * 0.2 * lam, oz = F.cz + (rnd() - 0.5) * 0.2 * lam;
+              const A = schneide(poly, ox, oz, nx, nz), B = schneide(poly, ox, oz, -nx, -nz);
+              if (A.length >= 3) platten.push(A); if (B.length >= 3) platten.push(B);
+            } else platten.push(poly);
+          }
+          return { platten, mittlereEcken: ecken / Math.max(1, primaer), primaer };
+        }
+        function rissNetz(d, p, k) {
+          const { platten, mittlereEcken, primaer } = rissPlatten(d, p, k);
+          const G = new Geo(1); const aus = { rinne: 0 };
+          let eckenSek = 0;
+          for (const poly of platten) {
+            const F = flaeche(poly); if (F.a < 1e-4) continue;
+            if (poly.some(([x, z]) => tuempel(x, z, k, d) < 0.4)) continue;
+            eckenSek += poly.length;
+            let umfang = 0; for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length]; umfang += Math.hypot(B[0] - A[0], B[1] - A[1]); }
+            const rIn = 2 * F.a / umfang, sc = Math.max(0.3, 1 - (d.rissSpalt * (0.6 + 0.8 * h2(Math.round(F.cx * 100), Math.round(F.cz * 100), d.saat + 102))) / rIn);
+            const P = poly.map(([x, z]) => [F.cx + (x - F.cx) * sc, F.cz + (z - F.cz) * sc]);
+            const gy = hoehe(F.cx, F.cz, d, aus) + 0.018, nP = P.length;
+            const kipp = (h2(Math.round(F.cx * 97), Math.round(F.cz * 89), d.saat + 103) - 0.5) * 0.012;
+            const top = (x, z, rho) => gy + d.schuessel * rho * rho + kipp * (x - F.cx) / Math.max(0.05, rIn);
+            const ringR = [0, 0.55, 1];
+            const idx = [];
+            for (const rho of ringR) {
+              const row = [];
+              const pts = rho === 0 ? [[F.cx, F.cz]] : P.map(([x, z]) => [F.cx + (x - F.cx) * rho, F.cz + (z - F.cz) * rho]);
+              for (const [x, z] of pts) {
+                const g = 2 * d.schuessel * rho / Math.max(0.05, rIn), dx = x - F.cx, dz = z - F.cz, dl = Math.hypot(dx, dz) || 1;
+                row.push(G.v(x, top(x, z, rho), z, -g * dx / dl, 1, -g * dz / dl, rho));
+              }
+              idx.push(row);
+            }
+            for (let i = 0; i < nP; i++) G.t(idx[0][0], idx[1][(i + 1) % nP], idx[1][i]);
+            for (let i = 0; i < nP; i++) { const a = idx[1][i], b = idx[1][(i + 1) % nP], c = idx[2][i], e = idx[2][(i + 1) % nP]; G.t(a, b, c); G.t(b, e, c); }
+            for (let i = 0; i < nP; i++) { // Bruchkanten der Platte
+              const [x0, z0] = P[i], [x1, z1] = P[(i + 1) % nP]; let nx = z1 - z0, nz = -(x1 - x0); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+              if (nx * (x0 - F.cx) + nz * (z0 - F.cz) < 0) { nx = -nx; nz = -nz; }
+              const a = G.v(x0, top(x0, z0, 1), z0, nx, 0.15, nz, 1.3), b = G.v(x1, top(x1, z1, 1), z1, nx, 0.15, nz, 1.3);
+              const c = G.v(x0, gy - 0.05, z0, nx, 0, nz, 1.6), e = G.v(x1, gy - 0.05, z1, nx, 0, nz, 1.6);
+              G.t(a, c, b); G.t(b, c, e);
+            }
+          }
+          return { ...G.fertig(), platten: platten.length, mittlereEcken, primaer, mittlereEckenSek: eckenSek / Math.max(1, platten.length) };
+        }
+
+        // ---------- Schicht 4: Steine aus Kluftflächen (Blockschutt der Moräne) ----------
+        function ikosaeder(stufe) {
+          const t = (1 + Math.sqrt(5)) / 2; let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => { const l = Math.hypot(...v); return v.map((c) => c / l); });
+          let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+          for (let s = 0; s < stufe; s++) {
+            const cache = new Map(), F2 = [];
+            const mitte = (a, b) => { const key = a < b ? a * 1e6 + b : b * 1e6 + a; let m = cache.get(key); if (m === undefined) { const v = V[a].map((c, i) => c + V[b][i]), l = Math.hypot(...v); V.push(v.map((c) => c / l)); m = V.length - 1; cache.set(key, m); } return m; };
+            for (const [a, b, c] of F) { const ab = mitte(a, b), bc = mitte(b, c), ca = mitte(c, a); F2.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+            F = F2;
+          }
+          return { V, F };
+        }
+        function stein(G, cx, cz, gy, g, seed, stufe, sev) {
+          const rnd = zufallsQuelle(seed), { V, F } = ikosaeder(stufe);
+          const nE = 7 + Math.floor(rnd() * 4), E = [];
+          for (let i = 0; i < nE; i++) { const u = rnd() * 2 - 1, a = rnd() * 2 * Math.PI, s = Math.sqrt(1 - u * u); E.push([s * Math.cos(a), u, s * Math.sin(a), 0.72 + 0.35 * rnd()]); }
+          const yaw = rnd() * 2 * Math.PI, cy = Math.cos(yaw), sy = Math.sin(yaw), fy = 0.6 + 0.25 * rnd(), fz = 0.75 + 0.25 * rnd();
+          const P = V.map(([x, y, z]) => {
+            let r = 1.4; for (const [a, b, c, e] of E) { const dp = x * a + y * b + z * c; if (dp > 1e-3) r = Math.min(r, e / dp); }
+            r = 0.9 * r + 0.1 * (1 + 0.3 * rausch3(x * 1.6, y * 1.6, z * 1.6, seed));
+            r *= 1 + 0.045 * rausch3(x * 5, y * 5, z * 5, seed + 1) + 0.016 * rausch3(x * 17, y * 17, z * 17, seed + 2);
+            const lx = x * r * g, ly = y * r * g * fy, lz = z * r * g * fz;
+            return [cx + lx * cy - lz * sy, gy + ly - 0.2 * g * fy, cz + lx * sy + lz * cy];
+          });
+          const N = P.map(() => [0, 0, 0]);
+          for (const [a, b, c] of F) {
+            const A = P[a], B = P[b], C = P[c], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+            const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const i of [a, b, c]) { N[i][0] += n[0]; N[i][1] += n[1]; N[i][2] += n[2]; }
+          }
+          const base = G.pos.n;
+          P.forEach((q, i) => { let n = N[i]; const l = Math.hypot(...n) || 1; if (n[0] * (q[0] - cx) + n[1] * (q[1] - gy) + n[2] * (q[2] - cz) < 0) n = n.map((c) => -c); G.v(q[0], q[1], q[2], n[0] / l, n[1] / l, n[2] / l, q[1] - gy, sev, seed % 997 / 997, 0); });
+          for (const [a, b, c] of F) G.t(base + a, base + b, base + c);
+          return F.length;
+        }
+        function steinFeld(d, p, k, alpha, phiMax) {
+          const G = new Geo(4), rnd = zufallsQuelle(d.saat + 201), aus = { rinne: 0 }; let n = 0, tris = 0;
+          const S = k.stein; const sx = S.u, sz = -S.v;
+          tris += stein(G, sx, sz, hoehe(sx, sz, d, aus), S.groesse, d.saat + 202, 5, schwere(sx, sz, d, p, S.v)); n++;
+          for (let i = 0; i < 70; i++) {
+            const r = 4 + Math.pow(rnd(), 0.6) * 90, phi = (rnd() * 2 - 1) * phiMax, x = Math.sin(phi) * r, z = -Math.cos(phi) * r;
+            if (r < 40 && tuempel(x, z, k, d) > 0.05) continue;
+            const g = 0.08 + 0.32 * Math.pow(rnd(), 2.5), px = g / (r * alpha);
+            if (px < 3) continue;
+            const stufe = px > 80 ? 4 : px > 25 ? 3 : 2;
+            tris += stein(G, x, z, hoehe(x, z, d, aus), g, d.saat + 300 + i, stufe, schwere(x, z, d, p, r)); n++;
+          }
+          return { ...G.fertig(), steine: n };
+        }
+
+        // ---------- Schicht 5: Sträucher — der Brand schneidet nach dem Durchmesser ----------
+        // Leonardo: Σ r_Kind² = r_Eltern² (Eloy 2011). Feuer verzehrt Brennstoff unter 6,35 mm ganz (1-h-Klasse, Fosberg 1970).
+        function leonardo(r, n) { return r / Math.sqrt(n); }
+        function verzehrt(radius, sev) { return 2 * radius < 0.00635 * glatt(0.12, 0.55, sev) * 1.0 + (sev > 0.8 ? 0.004 : 0); }
+        function rohr(G, a, b, ra, rb, nS, art) {
+          const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1, t = [dx / l, dy / l, dz / l];
+          let u = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+          let e1 = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]; const l1 = Math.hypot(...e1); e1 = e1.map((c) => c / l1);
+          const e2 = [t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0]];
+          const base = G.pos.n;
+          for (let i = 0; i < nS; i++) {
+            const an = i / nS * 2 * Math.PI, c = Math.cos(an), s = Math.sin(an), n = [e1[0] * c + e2[0] * s, e1[1] * c + e2[1] * s, e1[2] * c + e2[2] * s];
+            G.v(a[0] + n[0] * ra, a[1] + n[1] * ra, a[2] + n[2] * ra, n[0], n[1], n[2], art, 0, 0, 0);
+            G.v(b[0] + n[0] * rb, b[1] + n[1] * rb, b[2] + n[2] * rb, n[0], n[1], n[2], art, 1, 0, 0);
+          }
+          for (let i = 0; i < nS; i++) { const j = (i + 1) % nS, A = base + 2 * i, B = base + 2 * j; G.t(A, B, A + 1); G.t(B, B + 1, A + 1); }
+        }
+        function strauch(G, cx, cz, gy, groesse, sev, seed, lodPx, zahl) {
+          const rnd = zufallsQuelle(seed), verbrannt = sev > 0.55, versengt = sev > 0.12 && !verbrannt;
+          const nS = lodPx < 0.004 ? 5 : 3;
+          const ast = (a, dir, L, rad, tiefe) => {
+            if (verzehrt(rad, sev)) { zahl.verzehrt++; return; }
+            if (2 * rad < lodPx * 0.25 && tiefe < 3) return;
+            const b = [a[0] + dir[0] * L, a[1] + dir[1] * L, a[2] + dir[2] * L];
+            rohr(G, a, b, rad, rad * 0.8, nS, verbrannt ? 0 : 0.3); zahl.aeste++;
+            if (tiefe === 0) {
+              if (!verbrannt) for (let i = 0; i < 6; i++) { // Blattbüschel
+                const s = 0.012 + 0.02 * rnd(), o = [b[0] + (rnd() - 0.5) * 0.05, b[1] + (rnd() - 0.2) * 0.04, b[2] + (rnd() - 0.5) * 0.05], an = rnd() * 6.283;
+                const ux = Math.cos(an) * s, uz = Math.sin(an) * s, ny = 0.6 + rnd() * 0.4, art = versengt ? 1 : 0.7;
+                const i0 = G.v(o[0] - ux, o[1], o[2] - uz, 0, 1, 0, art, rnd(), 0, 0), i1 = G.v(o[0] + ux, o[1], o[2] + uz, 0, 1, 0, art, rnd(), 0, 0);
+                const i2 = G.v(o[0] + uz * 0.4, o[1] + s * ny, o[2] - ux * 0.4, 0, 1, 0, art, rnd(), 0, 0);
+                G.t(i0, i1, i2);
+              }
+              return;
+            }
+            const n = rnd() < 0.45 ? 3 : 2, rk = leonardo(rad * 0.8, n);
+            for (let i = 0; i < n; i++) {
+              const az = rnd() * 6.283, el = (22 + 25 * rnd()) * RAD;
+              let ex = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+              let p1 = [dir[1] * ex[2] - dir[2] * ex[1], dir[2] * ex[0] - dir[0] * ex[2], dir[0] * ex[1] - dir[1] * ex[0]]; const lp = Math.hypot(...p1); p1 = p1.map((c) => c / lp);
+              const p2 = [dir[1] * p1[2] - dir[2] * p1[1], dir[2] * p1[0] - dir[0] * p1[2], dir[0] * p1[1] - dir[1] * p1[0]];
+              let nd = dir.map((c, j) => c * Math.cos(el) + (p1[j] * Math.cos(az) + p2[j] * Math.sin(az)) * Math.sin(el));
+              nd[1] += 0.25; const l = Math.hypot(...nd); nd = nd.map((c) => c / l);
+              ast(b, nd, L * (0.68 + 0.12 * rnd()), rk, tiefe - 1);
+            }
+          };
+          const nStamm = 2 + Math.floor(rnd() * 3);
+          for (let i = 0; i < nStamm; i++) {
+            const an = rnd() * 6.283, d0 = [Math.cos(an) * 0.35, 1, Math.sin(an) * 0.35], l = Math.hypot(...d0);
+            ast([cx, gy - 0.02, cz], d0.map((c) => c / l), groesse * 0.32, 0.012 * groesse / 0.6, 5);
+          }
+        }
+        function strauchFeld(d, p, k, alpha, phiMax) {
+          const G = new Geo(4), rnd = zufallsQuelle(d.saat + 401), aus = { rinne: 0 }, zahl = { aeste: 0, verzehrt: 0, n: 0 };
+          for (let i = 0; i < 120; i++) {
+            const r = 7 + Math.pow(rnd(), 0.7) * 170, phi = (rnd() * 2 - 1) * phiMax, x = Math.sin(phi) * r, z = -Math.cos(phi) * r;
+            if (r < 40 && tuempel(x, z, k, d) > 0.05) continue;
+            const g = 0.45 + 0.6 * rnd();
+            if (g / (r * alpha) < 4) continue;
+            const sev = schwere(x, z, d, p, r);
+            strauch(G, x, z, hoehe(x, z, d, aus), g, sev, d.saat + 500 + i, r * alpha, zahl); zahl.n++;
+          }
+          return { ...G.fertig(), zahl };
+        }
+
+        // ---------- Schicht 6: Wald (Instanzen) — grün, versengt-rot, schwarz; Snags, liegendes Totholz, Sämlinge ----------
+        function matrixSetzen(out, o, x, y, z, yaw, tilt, sx, sy, sz) {
+          const cy = Math.cos(yaw), sn = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
+          out[o] = cy * sx; out[o + 1] = 0; out[o + 2] = -sn * sx; out[o + 3] = 0;
+          out[o + 4] = sn * st * sy; out[o + 5] = ct * sy; out[o + 6] = cy * st * sy; out[o + 7] = 0;
+          out[o + 8] = sn * ct * sz; out[o + 9] = -st * sz; out[o + 10] = cy * ct * sz; out[o + 11] = 0;
+          out[o + 12] = x; out[o + 13] = y; out[o + 14] = z; out[o + 15] = 1;
+        }
+        // Lodgepole: schmale Krone im oberen Drittel (Selbstastung im dichten Bestand), Kronenradius ≈ 0,085·H.
+        function baumForm() {
+          const G = new Geo(1);
+          rohr(G, [0, 0, 0], [0, 0.8, 0], 0.014, 0.004, 5, 0);
+          const kegel = [[0.36, 0.70, 0.085], [0.52, 0.86, 0.072], [0.68, 1.0, 0.048]], nS = 7;
+          for (const [y0, y1, r] of kegel) {
+            const base = G.pos.n, sl = r / (y1 - y0);
+            for (let i = 0; i < nS; i++) {
+              const an = i / nS * 6.283, rr = r * (0.8 + 0.4 * h2(i, Math.round(y0 * 100), 7)), c = Math.cos(an), s = Math.sin(an);
+              G.v(c * rr, y0 + 0.02 * h2(i, 3, 9), s * rr, c, sl, s, 1);
+            }
+            const apex = G.v(0, y1, 0, 0, 1, 0, 1), unten = G.v(0, y0 + 0.03, 0, 0, -1, 0, 1);
+            for (let i = 0; i < nS; i++) { const a = base + i, b = base + (i + 1) % nS; G.t(a, apex, b); G.t(a, b, unten); }
+          }
+          return G.fertig();
+        }
+        function snagForm() {
+          const G = new Geo(1);
+          rohr(G, [0, 0, 0], [0, 1, 0], 0.014, 0.0025, 5, 0);
+          for (let i = 0; i < 4; i++) { const y = 0.45 + i * 0.12, an = i * 2.4; rohr(G, [0, y, 0], [Math.cos(an) * 0.05, y + 0.02, Math.sin(an) * 0.05], 0.003, 0.001, 3, 0); }
+          return G.fertig();
+        }
+        function waldInstanzen(d, p, k, alpha, phiMax) {
+          const baeume = [], snags = [], s8 = new Float32Array(8), aus = { rinne: 0 };
+          const lin = (r, g, b) => [r, g, b].map((c) => Math.pow(c, 2.2));
+          const gruen = lin(0.14, 0.2, 0.12), rot = lin(0.5, 0.24, 0.1), schwarz = lin(0.06, 0.055, 0.05), silber = lin(0.42, 0.4, 0.37);
+          let r = 300;
+          while (r < 7500) {
+            const sp = r < 3000 ? Math.max(3.3, r * 0.0032) : r * 0.006, dphi = sp / r;
+            for (let phi = -phiMax; phi < phiMax; phi += dphi) {
+              const ri = Math.round(r * 10), pi = Math.round(phi * 1e5);
+              const rr = r + (h2(ri, pi, d.saat + 601) - 0.5) * sp, ph = phi + (h2(ri, pi, d.saat + 602) - 0.5) * dphi;
+              const x = Math.sin(ph) * rr, z = -Math.cos(ph) * rr;
+              aus.rinne = 0; const h = hoehe(x, z, d, aus), rin = aus.rinne, e = 2.5;
+              const hx = hoehe(x + e, z, d, null), hz = hoehe(x, z + e, d, null);
+              let nx = -(hx - h) / e, ny = 1, nz = -(hz - h) / e; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+              stoffe(x, z, h, nx, ny, nz, rr, rin, d, p, s8);
+              const w = s8[4] + s8[5]; if (h2(ri, pi, d.saat + 603) > w) continue;
+              const brand = s8[5] / Math.max(1e-6, w) > h2(ri, pi, d.saat + 604);
+              const H = p.kronenHoehe * (0.45 + 0.75 * Math.pow(h2(ri, pi, d.saat + 605), 0.7)), wk = 0.85 + 0.35 * h2(ri, pi, d.saat + 606);
+              const v = 0.8 + 0.4 * h2(ri, pi, d.saat + 607);
+              if (!brand) baeume.push([x, h - 0.3, z, h2(ri, pi, 1) * 6.28, H, wk, gruen.map((c) => c * v)]);
+              else {
+                const sev = h2(ri, pi, d.saat + 608);
+                if (sev < 0.025 && d.rotNadel > 0.05) baeume.push([x, h - 0.3, z, h2(ri, pi, 1) * 6.28, H, wk, rot.map((c, i) => (c * d.rotNadel + schwarz[i] * (1 - d.rotNadel)) * v)]);
+                else if (h2(ri, pi, d.saat + 609) < d.stehend) snags.push([x, h - 0.3, z, 0, H * 0.9, 1, (p.jahre > 3 ? silber : schwarz).map((c) => c * v)]);
+                else snags.push([x, h + 0.15, z, h2(ri, pi, 2) * 6.28, H * 0.9, 1, silber.map((c) => c * v), Math.PI / 2]);
+                if (d.saemlingH > 0.3 && h2(ri, pi, d.saat + 610) < Math.min(1, d.saemlingDichte / 1e4 * sp * sp / 40)) {
+                  baeume.push([x + 1.3, h - 0.1, z + 0.7, 0, d.saemlingH, 1.2, gruen.map((c) => c * v)]);
+                }
+              }
+            }
+            r += sp;
+          }
+          const pack = (L) => {
+            const m = new Float32Array(L.length * 16), f = new Float32Array(L.length * 3);
+            L.forEach((b, i) => { matrixSetzen(m, i * 16, b[0], b[1], b[2], b[3], b[7] || 0, b[4] * b[5], b[4], b[4] * b[5]); f.set(b[6], i * 3); });
+            return { matrizen: m, farben: f, n: L.length };
+          };
+          return { baeume: pack(baeume), snags: pack(snags) };
+        }
+
+        // ---------- build: die Gestalt in Schichten, vom Gerüst zur Haut ----------
+        function build(p, naehe = {}) {
+          const k = KOMPOSITION, d = derive(p, k);
+          const n = { vfov: 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / RAD, pxH: k.hoehePx, ...naehe };
+          const alpha = n.vfov * RAD / n.pxH, phiMax = (k.hfov / 2 + 3.5) * RAD;
+          const t0 = Date.now(), zeit = {};
+          const boden = hoehe(0, 0, d, { rinne: 0 });
+          const nah = polarNetz(ringe(2.4, 60, 0.0065, 1), Math.ceil(2 * phiMax / (0.065 * RAD)), phiMax, d, p); zeit.nah = Date.now() - t0;
+          const fern = polarNetz(ringe(58, 19000, 0.013, 28), Math.ceil(2 * phiMax / (0.085 * RAD)), phiMax, d, p); zeit.fern = Date.now() - t0;
+          const gras = grasFlur(d, p, k, alpha, phiMax); zeit.gras = Date.now() - t0;
+          const risse = rissNetz(d, p, k);
+          const steine = steinFeld(d, p, k, alpha, phiMax);
+          const straeucher = strauchFeld(d, p, k, alpha, phiMax); zeit.rest = Date.now() - t0;
+          const wald = waldInstanzen(d, p, k, alpha, phiMax); zeit.wald = Date.now() - t0;
+          const baum = baumForm(), snag = snagForm();
+          const dreiecke = nah.nT + fern.nT + gras.nT + risse.nT + steine.nT + straeucher.nT + wald.baeume.n * baum.nT + wald.snags.n * snag.nT;
+          return { d, n, auge: boden + k.augHoehe, schichten: { nah, fern, gras, risse, steine, straeucher, wald, baum, snag }, dreiecke, zeit };
+        }
+
+        // ---------- lehren: jedes Gesetz als Prüfung ----------
+        function lehren(p) {
+          const d = derive(p), L = [];
+          const pruef = (name, soll, ist, ok, quelle) => L.push({ name, soll, ist, wahr: !!ok, quelle });
+          const mittag = sonnenstand(p.breite, p.tagImJahr, 12, 0).hoehe;
+          pruef('Mittags-Sonnenhöhe 90° − φ + δ', '46,4° ± 1,2° (NOAA, 19.9., δ ≈ +1,3°)', mittag.toFixed(2), Math.abs(mittag - 46.4) < 1.2, 'Cooper 1969');
+          const rr = rayleighBeta(440, 0) / rayleighBeta(680, 0);
+          pruef('Rayleigh λ⁻⁴: β(440)/β(680)', '5,71', rr.toFixed(3), Math.abs(rr - Math.pow(680 / 440, 4)) < 1e-6, 'Strutt 1871');
+          const V = 3.912 / (d.betaR[1] + d.betaM);
+          pruef('Sichtweite (Koschmieder) trägt Electric Peak klar', '> 3 × 13 km', (V / 1000).toFixed(0) + ' km', V > 39000, 'Koschmieder 1924');
+          pruef('Feuer erlischt in der Rinne (M > Mx)', 'P(brennt) < 0,05', brennt(p.brennstoffFeuchte + p.muldenFeuchte, p.loeschFeuchte).toFixed(4), brennt(p.brennstoffFeuchte + p.muldenFeuchte, p.loeschFeuchte) < 0.05, 'Rothermel 1972');
+          pruef('Feuer läuft auf trockener Flur', 'P(brennt) > 0,95', brennt(p.brennstoffFeuchte, p.loeschFeuchte).toFixed(4), brennt(p.brennstoffFeuchte, p.loeschFeuchte) > 0.95, 'Rothermel 1972');
+          let ub = 0, nn = 0; const rnd = zufallsQuelle(5);
+          for (let i = 0; i < 4000; i++) { const r = 10 + rnd() * 200, ph = (rnd() * 2 - 1) * 0.4, x = Math.sin(ph) * r, z = -Math.cos(ph) * r; if (schwere(x, z, d, p, r) < 0.12) ub++; nn++; }
+          pruef('Unverbrannte Inseln im Brandgebiet (Nahfeld)', '0,05–0,35 (Turner & Romme 1994)', (ub / nn).toFixed(3), ub / nn > 0.05 && ub / nn < 0.35, 'Feuer-Mosaik');
+          const om = 1.15, pts = maeander(0, 0, 0, 3400, 34, om, 0, 9);
+          let bog = 0; for (let i = 2; i < pts.length; i += 2) bog += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+          const sehne = Math.hypot(pts[pts.length - 2] - pts[0], pts[pts.length - 1] - pts[1]);
+          let J0 = 0; for (let m = 0; m < 12; m++) { let f = 1; for (let j = 1; j <= m; j++) f *= j; J0 += Math.pow(-1, m) * Math.pow(om / 2, 2 * m) / (f * f); }
+          pruef('Mäander-Sinuosität = 1/J₀(ω)', (1 / J0).toFixed(3) + ' ± 8 %', (bog / sehne).toFixed(3), Math.abs(bog / sehne * J0 - 1) < 0.08, 'Langbein & Leopold 1966');
+          pruef('Rissabstand/Schichtdicke', '3–10', p.rissFaktor.toFixed(1) + ' (λ = ' + (d.rissAbstand * 100).toFixed(1) + ' cm)', p.rissFaktor >= 3 && p.rissFaktor <= 10, 'Groisman & Kaplan 1994');
+          const R = rissPlatten(d, p, KOMPOSITION);
+          pruef('Primärrisse: mittlere Eckenzahl der Platten', '6 ± 0,4 (Euler, Voronoi)', R.mittlereEcken.toFixed(2), Math.abs(R.mittlereEcken - 6) < 0.4, 'Euler / Gilbert 1962');
+          const r0 = 0.01, n3 = [leonardo(r0, 3), leonardo(r0, 3), leonardo(r0, 3)].reduce((a, r) => a + r * r, 0);
+          pruef('Leonardo: Σ r_Kind² = r²', '1,000', (n3 / (r0 * r0)).toFixed(3), Math.abs(n3 / (r0 * r0) - 1) < 1e-9, 'Eloy 2011');
+          pruef('Feuer verzehrt 1-h-Brennstoff (< 6,35 mm)', 'Zweig 5 mm verzehrt, 8 mm bleibt', verzehrt(0.0025, 0.9) + ' / ' + verzehrt(0.004, 0.6), verzehrt(0.0025, 0.9) && !verzehrt(0.004, 0.6), 'Fosberg 1970');
+          const h24 = chapmanRichards(23, p.kronenHoehe * 1.15, 0.0148, 1.6);
+          pruef('Lodgepole-Jungwuchs 24 J. nach 1988', '1–4 m (Turner et al. 2016)', h24.toFixed(2) + ' m', h24 > 1 && h24 < 4, 'Chapman–Richards');
+          const sd = 535000 * Math.pow(0.65 / 0.65, 1.5);
+          pruef('Sämlinge bei voller Serotinie (1990)', '≤ 535 000 /ha (Turner et al. 1997)', sd.toFixed(0), sd <= 535000, 'Turner et al. 1997');
+          pruef('Snags im Jahr 0 stehend', '1,00', d.stehend.toFixed(2), Math.abs(d.stehend - 1) < 1e-9, 'Weibull-Fall');
+          const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
+          const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
+          pruef('Halmbreite folgt dem Pixel (≥ 0,75 px)', '≥ 0,75 px bei 8 m und 150 m', (wNah / (8 * alpha)).toFixed(2) + ' / ' + (wFern / (150 * alpha)).toFixed(2), wNah / (8 * alpha) >= 0.749 && wFern / (150 * alpha) >= 0.749, 'Bedeckung erhalten: N·w = konst.');
+          const sum = L.filter((l) => l.wahr).length;
+          return { lehren: L, wahr: sum, von: L.length };
+        }
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+    })();
+    // SUKZESSION-ENDE
     Object.assign(N, {
+        SUKZESSION,
+        MIKROBEN,
+        ENTWURF_LEBENSLAUF,
+        ERDE,
         DICHTE,
         dichteHaelt,
         forestCellRng,

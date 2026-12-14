@@ -2686,7 +2686,9 @@ function familieMelden(text, ns, quelle) {
     if (!lit) return { text, fehler: "der Export der Familie trägt kein Literal `root.__<x>Core = {`" };
     if (!/\n[ \t]*const N = root\.__\w+Naht;/.test(text.slice(0, lit.von))) return { text, fehler: "der Export der Familie liest keine Naht (`const N = root.__<x>Naht;`)" }; // prettier-ignore
     const steht = new RegExp("^[ \\t]+" + ns + ":[ \\t]*([^,\\n]*)", "m").exec(text.slice(lit.innen, lit.bis));
-    if (steht && steht[1].trim() !== "N." + ns) return { text, fehler: "der Name " + ns + " ist im Export der Familie vergeben (`" + ns + ": " + steht[1].trim() + "`) — der Namensraum des Entwurfs braucht einen freien Namen (nameFrei)" }; // prettier-ignore
+    // `NS: NS` liest dieselbe Naht, wo der Kopf NS aus ihr entpackt (`const { …, DICHTE, … } = N;`, phyto-core.js A107)
+    const entpackt = (/\n[ \t]*const \{([^}]*)\} = N;/.exec(text.slice(0, lit.von)) || [, ""])[1].split(",").map((s) => s.trim()).includes(ns); // prettier-ignore
+    if (steht && steht[1].trim() !== "N." + ns && !(entpackt && steht[1].trim() === ns)) return { text, fehler: "der Name " + ns + " ist im Export der Familie vergeben (`" + ns + ": " + steht[1].trim() + "`) — der Namensraum des Entwurfs braucht einen freien Namen (nameFrei)" }; // prettier-ignore
     if (steht) return { text, art: "gleich" };
     const nl = text.includes("\r\n") ? "\r\n" : "\n";
     return { text: text.slice(0, lit.innen) + "        " + ns + ": N." + ns + ", // " + quelle + nl + text.slice(lit.innen), art: "neu" };

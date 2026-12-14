@@ -20330,6 +20330,9 @@
         PRESETS: PRESETS,
         // die Arten des Buchs als Literal (die Karte liest sie statisch, diag-atlas --find): die Geräte des Spielplatzes je ihre Art
         PARAMS_BY_KIND: { haus: PARAMS, ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, steg: BRUECKE_PARAMS, schaukel: GERAET_PARAMS, rutsche: GERAET_PARAMS, klettergeruest: GERAET_PARAMS, wippe: GERAET_PARAMS, reck: GERAET_PARAMS, balken: GERAET_PARAMS, wand: GERAET_PARAMS, hangelleiter: GERAET_PARAMS, graben: GRABEN_PARAMS },
+        ENTWURF: {
+            aufzug: { ns: "AUFZUG", buehne: "worlds/fachwerk/entwurf-aufzug.js" },
+        },
         buildInstance: buildInstance,
         sollStand: function () {
             return { treffer: SOLL_STAND.treffer, neu: SOLL_STAND.neu };
