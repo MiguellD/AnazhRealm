@@ -1635,6 +1635,17 @@ function buehneZahlen(code) {
         const fog = nebel && nebel[1] === "FogExp2" && cam ? { rho: +nebel[2], d: Math.hypot(...cam.map((v, i) => v - ziel[i])), Y: lumLinear((code.match(/FogExp2\(\s*(?:0x|["']#)([0-9a-fA-F]{6})/) || [])[1] || "000000", lin) } : null; // prettier-ignore
         aus.lichtAnteil = { stoff: hell.name, F: r2(hell.kd * fS), N: r2(hell.kd * nS), U: r2((hell.kd + hell.F0) * umgebungMittel(stops) * hell.ei), kurve: tm ? tm[1] : null, k: tm ? +tm[2] : 1, nebel: fog }; // prettier-ignore
     }
+    // A126 DIE KARTE DER SEITE (Leser: `entwurfWahl` auge): die Beleuchtung einer WAAGRECHTEN Fläche — die Fläche, an der die Welt ihre
+    // Blende eicht (welt-licht `belichtungAusLicht`: E waagrecht, die 18-%-Karte auf `zielKarte`) — aus Führung · Himmel · Umgebung der
+    // Seite, ohne die Nebenlichter (die trägt die Wahl als Anteil an der Sonne): Führung Stärke · sin(Höhe), Himmel Stärke · Y(Himmelsfarbe)
+    // (three r128 legacy, Normale oben), Umgebung ihr Mittel
+    const pk = fuehrung && zahl3(code.match(new RegExp("\\b" + fuehrung.name + "\\.position\\.set" + N3)));
+    if (pk && ziel) {
+        const hm = code.match(/new\s+(?:THREE\.)?HemisphereLight\(\s*(?:0x|["']#)([0-9a-fA-F]{6})["']?\s*,[^,]*,\s*([\d.]+)/);
+        const stops = /scene\.environment\s*=/.test(code) ? [...code.matchAll(/addColorStop\(\s*([\d.]+)\s*,\s*["']#([0-9a-fA-F]{6})["']/g)].map((m) => [+m[1], lumLinear(m[2], true)]) : []; // prettier-ignore
+        const d = pk.map((v, i) => v - ziel[i]);
+        aus.karte = r2(fuehrung.staerke * Math.max(0, d[1] / (Math.hypot(...d) || 1)) + (hm ? +hm[2] * lumLinear(hm[1], entwurfFarbraum(code).linear) : 0) + umgebungMittel(stops)); // prettier-ignore
+    }
     return aus;
 }
 
@@ -1663,10 +1674,26 @@ function entwurfWahl(code) {
     const fog = code.match(/new\s+(?:THREE\.)?FogExp2\(\s*(?:0x|["']#)?([0-9a-fA-F]{6})?["']?\s*,\s*([\d.]+)/);
     const ei = [...code.matchAll(/envMapIntensity\s*:\s*([\d.]+)/g)].map((m) => +m[1]);
     const ab = z.abstand || 1;
+    // A126 DER GRUND DER SEITE: die erste Platte (PlaneGeometry) mit ihrem Stoff und das Raster (GridHelper Weite/Teilung) — der Stoff
+    // geht an den EINEN Grund der Bühne, kein zweiter Boden (Kodak R-27: der Grund ist die Bezugsfläche, an ihm misst das Auge die Farbe)
+    // dazu ihre Weite (die Platte endet, dahinter steht der Grund der Szene) und die Deckung der Fuge (GridHelper `opacity`)
+    const pl = code.match(/PlaneGeometry\(\s*([\d.]+)[^)]*\)\s*,\s*new\s+(?:THREE\.)?Mesh(?:Standard|Physical)Material\(\{([^}]*)\}/);
+    const stoffZahl = (k, d) => { const m = pl && pl[2].match(new RegExp("\\b" + k + "\\s*:\\s*([\\d.]+)")); return m ? +m[1] : d; }; // prettier-ignore
+    const pf = pl && pl[2].match(/\bcolor\s*:\s*(?:0x|["']#)([0-9a-fA-F]{6})/);
+    const gh = code.match(/(\w+)\s*=\s*new\s+(?:THREE\.)?GridHelper\(\s*([\d.]+)\s*,\s*(\d+)/);
+    const gd = gh && code.match(new RegExp("\\b" + gh[1] + "\\.material\\.opacity\\s*=\\s*([\\d.]+)"));
+    const grund = pf ? { farbe: "#" + pf[1].toLowerCase(), rauheit: stoffZahl("roughness", 1), metall: stoffZahl("metalness", 0), umgebung: stoffZahl("envMapIntensity", 1), raster: gh ? r3(+gh[2] / +gh[3]) : 0, weite: +pl[1], ...(gd ? { fuge: +gd[1] } : {}) } : null; // prettier-ignore
+    // DER GRUND DER SZENE (`scene.background`): eine Seite ohne Himmel zeigt hinter ihrer Platte diese Farbe — die Ferne der Bühne
+    const hg = code.match(/scene\.background\s*=\s*new\s+(?:THREE\.)?Color\(\s*(?:0x|["']#)([0-9a-fA-F]{6})/);
     return {
         neben,
+        grund,
+        ...(hg ? { hinter: "#" + hg[1].toLowerCase() } : {}),
         nebel: fog ? { dichte: +fog[2], beta: Math.max(0.001, r3(+fog[2] * +fog[2] * ab)), farbe: "#" + (fog[1] || "000000").toLowerCase(), abstand: ab } : null, // prettier-ignore
-        auge: tm ? { kurve: tm[1], ev: r3(Math.log2(+tm[2])) } : null,
+        // A126 DAS AUGE DER SEITE: `anzeige` ist das Bild (linear) der 18-%-Karte unter Licht, Belichtung und Tonkurve der Seite — die
+        // Bühne legt ihre Blende so, dass dieselbe Karte unter der Kurve der Welt dasselbe Bild trägt (ISO 2720 / Lagarde 2014: die Karte
+        // eicht das Auge; three r128 ACESFilmic: Weiß 1,0 → 0,80)
+        auge: tm ? { kurve: tm[1], ev: r3(Math.log2(+tm[2])), ...(z.karte && TONKURVE[tm[1]] ? { karte: z.karte, anzeige: r3(TONKURVE[tm[1]](0.18 * z.karte * +tm[2])) } : {}) } : null, // prettier-ignore
         umgebung: /scene\.environment\s*=/.test(code) ? { staerke: ei.length ? Math.max(...ei) : 1 } : null,
     };
 }
@@ -2290,7 +2317,7 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).",
         ...importe,
         "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
-        "// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der",
+        "// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der",
         "// Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt",
         "export const WAHL = " + JSON.stringify(entwurfWahl(nurCode(src))) + ";",
         "// DER BAUER (die Art der Welt): die Seite auf einem stummen Renderer — was sie in ihre Szene legt (Gitter, Instanzen, Gruppen",
@@ -3075,8 +3102,12 @@ function selbsttest() {
     const auf = bz("const camera=new THREE.PerspectiveCamera(50,1,0.1,99);camera.position.set(0,2,10);\nconst sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(1,9,12);");
     pruef("Bühne: Sonne hinter der Kamera = Auflicht, Höhe > 30°", auf.licht === "Auflicht" && auf.sonneHoehe > 30, JSON.stringify(auf));
     // A126: die WAHL der Seite — Führung fällt (die Sonne der Welt), Füllung 0,8/2,6 = 0,308 mit Richtung und Farbe, Nebel β = ρ²·d
-    const wa = entwurfWahl(nurCode("<script>const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3,0,4);camera.lookAt(0,0,0);\nscene.fog=new THREE.FogExp2(0x070b10,0.024);\nrenderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;\nconst key=new THREE.DirectionalLight(0xffffff,2.6);key.position.set(4,8,3.5);\nconst fill=new THREE.DirectionalLight(0x4f8fa6,0.8);fill.position.set(0,0,-5);</script>")); // prettier-ignore
+    const wa = entwurfWahl(nurCode("<script>const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3,0,4);camera.lookAt(0,0,0);\nconst floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),\n  new THREE.MeshStandardMaterial({color:0x0a0f15,roughness:0.55,metalness:0.4,envMapIntensity:1.2}));\nconst grid=new THREE.GridHelper(60,60,0x1c3340,0x0f1820);grid.material.opacity=0.5;\nscene.background=new THREE.Color(0x070b10);\nscene.fog=new THREE.FogExp2(0x070b10,0.024);\nrenderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;\nconst key=new THREE.DirectionalLight(0xffffff,2.6);key.position.set(4,8,3.5);\nconst fill=new THREE.DirectionalLight(0x4f8fa6,0.8);fill.position.set(0,0,-5);</script>")); // prettier-ignore
     pruef("Wahl: 1 Nebenlicht fill Anteil 0,308 Richtung (0,0,−1) #4f8fa6, Nebel β 0,003, Auge ACESFilmic +0,057 EV, ohne eigene Szene", wa.neben.length === 1 && wa.neben[0].wer === "fill" && wa.neben[0].anteil === 0.308 && wa.neben[0].richtung.join() === "0,0,-1" && wa.neben[0].farbe === "#4f8fa6" && wa.nebel && wa.nebel.beta === 0.003 && wa.auge.kurve === "ACESFilmic" && wa.auge.ev === 0.057, JSON.stringify(wa)); // prettier-ignore
+    pruef("Wahl: der Grund der Seite #0a0f15 Rauheit 0,55 Metall 0,4 Umgebung 1,2 Raster 1 m", wa.grund && wa.grund.farbe === "#0a0f15" && wa.grund.rauheit === 0.55 && wa.grund.metall === 0.4 && wa.grund.umgebung === 1.2 && wa.grund.raster === 1, JSON.stringify(wa.grund)); // prettier-ignore
+    pruef("Wahl: Platte 60 m, Fuge deckt 0,5, hinter der Platte #070b10", wa.grund.weite === 60 && wa.grund.fuge === 0.5 && wa.hinter === "#070b10", JSON.stringify(wa.grund) + " " + wa.hinter); // prettier-ignore
+    // A126 das Auge der Seite: die waagrechte Karte unter key 2,6 bei sin(Höhe) 8/9,6 = 2,17 → ACES(0,18 · 2,17 · 1,04) = 0,484
+    pruef("Wahl: das Auge der Seite trägt die Karte 2,17 und ihr Bild 0,484 (ACESFilmic, Belichtung 1,04)", wa.auge.karte === 2.17 && Math.abs(wa.auge.anzeige - 0.484) < 0.002, JSON.stringify(wa.auge)); // prettier-ignore
     // A71: die ganze Bühne als Zahl — Pose, Sonne relativ, Lücken
     const mot = bz("const camera=new THREE.PerspectiveCamera(36,1,0.1,99);camera.position.set(3.2,1.6,3.9);\nconst o={};o.target=new THREE.Vector3(-0.05,0.72,0);\nconst key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,8,3.5);");
     pruef("Bühne: Ziel aus target=new Vector3, Pose az 39,8 el 9,8 fov 36", mot.kamera && Math.abs(mot.kamera.az - 39.8) < 0.3 && Math.abs(mot.kamera.el - 9.8) < 0.3 && mot.kamera.fov === 36, JSON.stringify(mot.kamera));

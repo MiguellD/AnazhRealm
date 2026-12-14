@@ -204,6 +204,15 @@ var __weltLicht = (function () {
     // der Tag-Achse) — die Nacht zeigt linear (Ferwerda 1996: das skotopische Bild ist L_d = m·L_w, kein photopischer Schwarzpunkt).
     // Bis hier quetschte das Quadrat alles unter dem Median der Nacht: der Sternhimmel fern der Laternen stand auf sRGB 1,5 statt
     // 11, die Milchstraße fiel in Schwarz, der Neumond-Boden auf Luma 1,1 (GTX 1050, Paar fern vom Platz).
+    // DIE KURVE RÜCKWÄRTS (platz6 A126): das k·L, das am Tag (Stufen 0, Fuß 1) die Anzeige D gibt — für ein graues D die Umkehr
+    // von `tonKurve` Zahl für Zahl (Khronos PBR Neutral 2024: Fuß 6,25·x² unter 0,08 bzw. Versatz 0,04, Schulter `schulter`); der
+    // Leser ist ein Bild einer Seite, das die Bühne unter der Kurve der Welt wieder tragen soll (das Auge und die Ferne der Wahl)
+    function tonKurveZurueck(D, B = BELICHTUNG) {
+        const d = 1 - B.schulter;
+        if (!(D > 0)) return 0;
+        if (D < 0.04) return Math.sqrt(D / 6.25);
+        return D < B.schulter ? D + 0.04 : (d * d) / (1 - Math.min(D, 0.999)) - d + B.schulter + 0.04;
+    }
     function tonKurve(THREE, B = BELICHTUNG) {
         const T = THREE.TSL;
         const S = B.schulter;
@@ -2983,7 +2992,12 @@ var __weltLicht = (function () {
         const kuppelBauen = () => {
             const kp = T.cameraProjectionMatrix.mul(T.cameraViewMatrix).mul(T.vec4(T.positionLocal.add(T.cameraPosition), 1));
             const stoff = new THREE.MeshBasicNodeMaterial();
-            stoff.colorNode = liesH(T.equirectUV(inWelt(T.positionLocal.normalize())));
+            // DIE FERNE DER SEITE (platz6 A126, `B.ferneSetzen`): eine Seite ohne Himmel (ein Studio-Raum, three `scene.background`
+            // unter FogExp2 — im Unendlichen trägt sie nur ihre Ferne) zeigt hinter dem Grund ihre Ferne, nie den Himmel der Welt;
+            // ohne Wahl der Anteil 0, die Kuppel ist der Himmel Zahl für Zahl
+            const ferne = T.uniform(new THREE.Color(0, 0, 0)),
+                ferneAn = T.uniform(0);
+            stoff.colorNode = T.mix(liesH(T.equirectUV(inWelt(T.positionLocal.normalize()))), ferne, ferneAn);
             stoff.vertexNode = T.vec4(kp.xy, kp.w, kp.w);
             stoff.side = THREE.BackSide;
             stoff.depthWrite = false;
@@ -2995,9 +3009,12 @@ var __weltLicht = (function () {
             k.castShadow = k.receiveShadow = false;
             k.userData.zeichenSchicht = "himmel"; // nach allem Opaken (`_zeichenRang`), wie die Kuppel der Welt
             k.userData.himmel = true; // die Hülle kleidet sie nie (`nackt`)
+            k.userData.ferne = { ferne, ferneAn };
             return k;
         };
-        const kuppel = erbe && erbe.kuppel ? erbe.kuppel : kuppelBauen();
+        // eine Kuppel aus einem Text ohne Ferne erbt nicht (ein Tausch dieses Buchs): sie geht, die neue trägt dieselbe Tafel
+        if (erbe && erbe.kuppel && !erbe.kuppel.userData.ferne && erbe.kuppel.parent) erbe.kuppel.parent.remove(erbe.kuppel);
+        const kuppel = erbe && erbe.kuppel && erbe.kuppel.userData.ferne ? erbe.kuppel : kuppelBauen();
         const kuppelStoff = kuppel.material;
         if (kuppel.parent !== szene) szene.add(kuppel);
         szene.background = null;
@@ -3271,13 +3288,36 @@ var __weltLicht = (function () {
         // Belichtung mit dem Pool der Welt — bis hier fielen die Leuchten mit dem Satz (`ziel` geleert), die Kamera der Bühne
         // öffnete bis zur nächsten Heimat ohne ihn (Studio bild Zug 328: Belichtung 52 272 statt 38 693)
         if (o.leuchten !== undefined) B.leuchtenSetzen(o.leuchten);
+        // DAS AUGE DER SEITE (platz6 A126): eine Bühne, die das Foto einer Seite nachstellt, belichtet wie deren Kamera — ein Faktor
+        // über dem Gesetz (die 18-%-Karte der Seite auf ihrem Bild statt auf `zielKarte`), gesetzt von der Wahl, 1 ohne sie; derselbe
+        // Schreiber, keine zweite Zeile (three.js r128 Seite: ACESFilmic, Belichtung 1,04, Karte 2,67 → Bild 0,557 ≈ +1,4 EV)
+        B.augeMal = 1;
+        B.augeSetzen = (mal) => {
+            const m = mal > 0 && Number.isFinite(mal) ? mal : 1;
+            if (m === B.augeMal) return false;
+            B.augeMal = m;
+            return B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
+        };
+        // DIE FERNE DER SEITE: ihr Bild (linear, je Kanal) steht hinter dem Grund unter der Belichtung von jetzt wieder als dasselbe Bild
+        // — die Leuchtdichte ist die Kurve rückwärts ÷ k (`tonKurveZurueck`), nachgeführt vom EINEN Schreiber der Belichtung; null nimmt sie
+        B.ferneBild = null;
+        const ferneTragen = () => {
+            const U = kuppel.userData.ferne;
+            U.ferneAn.value = B.ferneBild && B.belichtung > 0 ? 1 : 0;
+            if (U.ferneAn.value) U.ferne.value.setRGB(...B.ferneBild.map((v) => tonKurveZurueck(v) / B.belichtung));
+        };
+        B.ferneSetzen = (bild) => {
+            B.ferneBild = Array.isArray(bild) && bild.length === 3 && bild.every((v) => v >= 0 && v <= 1) ? bild.slice() : null;
+            ferneTragen();
+        };
         B.raum = (D, feld = 0) => {
             const vorher = B.belichtung;
             // VOR DER ERSTEN LESUNG DER TAFEL (der Bau, das Erbe der Puffer) misst der Messer nichts: die Belichtung der Kamera bleibt
             // (im Erbe die des Texts davor, sonst keine), nur der Raum am Auge reist zur Lesung
             if (E == null) return (B.raumAmAuge = D == null ? null : D), (B.raumFeld = feld), false;
             const r = derStunde({ leuchten, raum: D == null ? null : { D, feld } });
-            B.belichtung = R.toneMappingExposure = r.k;
+            B.belichtung = R.toneMappingExposure = r.k * B.augeMal;
+            ferneTragen();
             B.la = r.la;
             B.raumAmAuge = D == null ? null : D;
             B.raumFeld = feld;
@@ -4882,6 +4922,7 @@ var __weltLicht = (function () {
         BELICHTUNG,
         deckeln,
         tonKurve,
+        tonKurveZurueck,
         tonKurveSetzen,
         tonStufen,
         tonStufenSetzen,
