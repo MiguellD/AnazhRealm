@@ -3508,13 +3508,14 @@
         let [grundWahl, grundRoh] = [frage.get("grund") || o.grund || null, null];
         const grundRegler = {};
         for (const k of GRUND_REGLER) if (frage.has(k) && Number.isFinite(+frage.get(k))) grundRegler[k] = +frage.get(k);
-        const rasterAn = T.TSL.uniform(0);
+        const [rasterAn, krumeAn] = [T.TSL.uniform(0), T.TSL.uniform(0)];
         // die lineare Albedo der Wahl (null: der Boden der Atmosphäre) — dieselbe für das Licht beim Bau und jeden Wechsel
         const grundFarbe = () => {
             if (grundWahl && !GRUND_WAHL.includes(grundWahl)) throw new Error(`DIE BÜHNE: der Grund „${grundWahl}“ ist keine Wahl (${GRUND_WAHL.join(" · ")})`); // prettier-ignore
             const A = B.wirt && B.wirt.constructor;
             const stelle = grundRoh && A ? grundDerStelle(grundRoh, A) : null;
             rasterAn.value = grundWahl === "matrix" ? 1 : 0;
+            krumeAn.value = grundWahl === "real" ? 1 : 0;
             if (!grundWahl) return stelle;
             if (grundWahl === "real" && stelle && !Object.keys(grundRegler).length) return stelle;
             return grundDerWahl(grundWahl, A, grundRegler).farbe;
@@ -4553,7 +4554,27 @@
                 };
                 const dunkel = L.max(linie(1, 1).mul(0.55), linie(10, 1.6).mul(0.8));
                 stoff.colorNode = L.materialColor.mul(L.float(1).sub(dunkel.mul(rasterAn)));
-                if (B.wirt) B.wirt._leuchtStoff(stoff, null);
+                // DIE KRUME DER ERDE (A129, gelaende-core `krumeFlaeche`): die Wahl REAL trägt das Korn des Ah — dieselben zwei Proben
+                // im Atlas wie der Schnitt der Welt, Albedo (Mittel 1) und Relief; die Normale aus der Ableitung der Höhe im Schirm
+                // (Mikkelsen 2010, perturbNormalArb, Steigung in Meter je Meter). Ein Wert (`krumeAn`), kein zweiter Stoff.
+                const GK = wurzel.__gelaendeCore;
+                if (B.wirt) {
+                    const O = B.wirt.constructor._felsRechenwerkTSL(L, B.wirt._rauschAtlas().raum);
+                    const wp = L.positionWorld;
+                    const pxM = wp.sub(L.cameraPosition).length().mul(2).div(L.cameraProjectionMatrix.element(1).y.mul(L.screenSize.y)); // prettier-ignore
+                    // ein Fn-Rumpf ohne Layout (die Zellen falten in EINER Schleife, die Proben bleiben im Graph)
+                    const kr = L.Fn(() => {
+                        const k = GK.krumeFlaeche(O, wp.x, wp.z, GK.schnittRausch(O, wp.x, L.float(0), wp.z), pxM);
+                        return L.vec2(k.faktor, k.hoehe);
+                    })().toVar();
+                    stoff.colorNode = stoff.colorNode.mul(L.mix(L.float(1), kr.x, krumeAn));
+                    const h = kr.y.mul(krumeAn);
+                    const [sx, sy, n] = [L.positionView.dFdx(), L.positionView.dFdy(), L.normalViewGeometry];
+                    const [r1, r2] = [sy.cross(n), n.cross(sx)];
+                    const det = sx.dot(r1);
+                    stoff.normalNode = det.abs().mul(n).sub(det.sign().mul(r1.mul(h.dFdx()).add(r2.mul(h.dFdy())))).normalize();
+                    B.wirt._leuchtStoff(stoff, null);
+                }
                 grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;
@@ -4771,6 +4792,20 @@
     const GRUND_REGLER = ["waerme", "regen", "feuchte", "bewuchs"];
     const FLIESE = [0.32, 0.225, 0.14];
     const GRUND_BAND_ERDE = [0.069 * 2 - 0.114, 0.069 * 8 - 0.114];
+    // DER HUMUS DES GRUNDS (A129): unter der Krume liegt der Ah — sein Humus färbt neutral, nicht nur dunkel (FAO, Guidelines for
+    // Soil Description 2006: der mollic Ah feucht Chroma ≤ 3, die Schwarzerde 10YR 2/1; Munsell-Chroma 1 ≈ C*ab 5). Die Erde der
+    // Palette (`dirt` 0x5c4a33) trägt C*ab ≈ 16 bei h ≈ 77° (2,5Y, oliv): der Grund behält ihre Helligkeit L*, sein Chroma fällt auf
+    // GRUND_AH_CHROMA, sein Ton auf 10YR (Munsell 10YR 2/2 = #3d2a1c, h_ab ≈ 62°). Lab aus linearem sRGB (D65, CIE 1976).
+    const GRUND_AH_CHROMA = 5;
+    const GRUND_AH_TON = (62 * Math.PI) / 180;
+    function grundHumus(c) {
+        const Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const fy = Y > 216 / 24389 ? Math.cbrt(Y) : (Y * 24389) / 27 / 116 + 16 / 116;
+        const fi = (f) => (f ** 3 > 216 / 24389 ? f ** 3 : ((116 * f - 16) * 27) / 24389);
+        const X = 0.95047 * fi(fy + (GRUND_AH_CHROMA * Math.cos(GRUND_AH_TON)) / 500);
+        const Z = 1.08883 * fi(fy - (GRUND_AH_CHROMA * Math.sin(GRUND_AH_TON)) / 200);
+        return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z];
+    }
     function grundDerWahl(wahl, A, R) {
         R = R || {};
         if (wahl === "matrix") return { farbe: [0.18, 0.18, 0.18], raster: 1 };
@@ -4784,7 +4819,8 @@
         const P = GK.ortErde(A.BODEN_FARBE, { ort: { klimaHeute: K } });
         const klemm = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
         const [nass, wuchs] = [1 - 0.5 * klemm(R.feuchte), klemm(R.bewuchs)];
-        return { farbe: [0, 1, 2].map((i) => (P.dirt[i] + (P.mead[i] - P.dirt[i]) * wuchs) * nass), raster: 0 };
+        const ah = grundHumus(P.dirt);
+        return { farbe: [0, 1, 2].map((i) => (ah[i] + (P.mead[i] - ah[i]) * wuchs) * nass), raster: 0 };
     }
     // DER NERV DES GRUNDS: die Erde (REAL) liegt im Band nach Post 2000, und das Netz trägt dieselbe Albedo wie der Rückstrahl
     // (`B.welt.boden`) — O(1) auf Werten, die die Bühne ohnehin setzt; null, solange er hält, sonst der Satz des Bruchs
@@ -4792,6 +4828,8 @@
         const Y = 0.2126 * farbe[0] + 0.7152 * farbe[1] + 0.0722 * farbe[2];
         if (wahl === "real" && !(Y >= GRUND_BAND_ERDE[0] && Y <= GRUND_BAND_ERDE[1]))
             return `GRUND real: Albedo ${Y.toFixed(3)} außer dem Band der Erde ${GRUND_BAND_ERDE.map((v) => v.toFixed(3)).join(" … ")} (Post et al. 2000, 0,069 · V − 0,114, V 2 … 8) — Täter: huelle.js grundDerWahl`; // prettier-ignore
+        const krume = wahl === "real" ? wurzel.__gelaendeCore.krumeHaelt() : null;
+        if (krume) return `GRUND real: die Krume trägt ${krume.wert.toFixed(3)} der glatten Albedo, außer ${krume.schwelle.map((v) => v.toFixed(3)).join(" … ")} (Cierniewski 2008) — Täter: gelaende-core.js krumeFlaecheO`; // prettier-ignore
         if (netz && [0, 1, 2].some((i) => Math.abs(netz[i] - farbe[i]) > 1e-4))
             return `GRUND ${wahl}: das Netz trägt ${netz.map((v) => v.toFixed(3)).join("/")}, der Rückstrahl ${farbe.map((v) => v.toFixed(3)).join("/")} — Täter: huelle.js B.grundSetzen`; // prettier-ignore
         return null;
