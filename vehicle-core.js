@@ -12915,7 +12915,8 @@ function einspurPaket(D,P2,cult,LN,M,lack){
           {name:'verk',wert:P.verk,bereich:['voll','naked','cafe','cruiser','adv']},{name:'motor',wert:P.motor,bereich:['reihe','twin','v2','boxer']},
           {name:'kuehl',wert:P.kuehl,bereich:[0,1]},{name:'kultur',wert:'Klinge',bereich:Object.keys(CULTURES)}];
         // derive: die ganze Geometrie EINMAL — Ableitung, Fahrbahnen, Hardpoints
-        function derive(p){const D=deriveM(p);return{D,LN:deriveLanes(p,CULTURES[p.kultur]||CULTURES['Klinge']),H:hardpointsM(D,p)};}
+        // L: die Gesamtlänge [m] vom Scheitel des Vorderrads bis zum hintersten Punkt (Heck oder Hinterrad), wie ISO 612:1978 (6.1) sie misst — die Welt rechnet daraus die Nähe
+        function derive(p){const D=deriveM(p);return{D,LN:deriveLanes(p,CULTURES[p.kultur]||CULTURES['Klinge']),H:hardpointsM(D,p),L:(D.fAx+p.radRv)-Math.min(D.xTail,D.rAx-p.radRh)};}
         // build: das Geruest als Zahlen (Punkte, Liniensegmente als Paare); die Raeder teilen sich nach der Naehe (44 nah wie der Torus)
         function build(p,naehe=1){
           const D=deriveM(p),H=hardpointsM(D,p);

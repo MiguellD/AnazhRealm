@@ -8,23 +8,29 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "ae3ecd074fca7d80",
+        "schluessel": "07f5c631a657c35d",
         "saat": 7,
-        "welt": "c05e3d15aa",
-        "zeit": "2026-12-14T11:37:29.001Z",
-        "s": 28,
+        "welt": "aa41c91206",
+        "zeit": "2026-12-14T12:19:34.360Z",
+        "s": 37.3,
         "stationen": [
             {
                 "name": "STUDIO",
                 "traegt": true,
-                "zahl": "das Werk im Studio garage neben artifacts/entwurf/motorrad/bild.jpg: UMRISS 97 % gedeckt (Band ≥ 50 %) · ΔE00 5,2 · MASSE L/H 1,3 ↔ 1,31 · Kiste 2.13 m · artifacts/werkbank/integriere-motorrad/studio-werk.jpg (378 kB) · 23.7 s",
+                "zahl": "das Werk im Studio garage neben artifacts/entwurf/motorrad/bild.jpg: UMRISS 97 % gedeckt (Band ≥ 50 %) · ΔE00 5,3 · MASSE L/H 1,3 ↔ 1,31 · Kiste 2.13 m · artifacts/werkbank/integriere-motorrad/studio-werk.jpg (380 kB) · 16.1 s",
                 "grund": ""
             },
             {
                 "name": "GESETZT",
+                "traegt": true,
+                "zahl": "Saat 7 · 40528 Dreiecke in 247 Gittern · Gestalt 36113 · 14.8 m vor dem Auge bei 12.65 10.18 · Fleck 8 m vor, -12 m zur Seite auf Erde (Erde 100 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 54.8° hoch zur Stunde 12 (die Sonne des Fotos 56.4° hoch — die Welt 54.8° um 12.00 Uhr; 6 von 149 Flecken geprüft gegen 195 Schattenwerfer, 1700 ms) · gedreht -69° auf das Azimut -54.4° des Fotos · L 2.03 m aus dem Kern · Nähe 97 px · 21 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 121 px → Gestalt 36113 (1×) · Saat 7 bei Nähe 97 px → Gestalt 36113 (1×) · 2.7 s",
+                "grund": ""
+            },
+            {
+                "name": "WELT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die Welt setzte nichts: {\"event\":\"ergebnis\",\"op\":\"spawn_studio\",\"gewollt\":1,\"gesetzt\":0,\"gruende\":{},\"art\":\"motorrad\",\"verb\":\"gebaut\",\"folgt\":null} | {\"event\":\"spawned_studio\",\"count\":0,\"pos\":{\"x\":0.5107742624075804,\"y\":91.6565085324405,\"z\":3.7191562276345955},\"kind\":\"entwurf_motorrad\"} — stamm/feld-dsl.js:2470"
+                "grund": "die freie Kamera legte das Bild mit Werk nicht: ABNAHME ROT [Ankunft im Blick offen: bauten 4 seit 4.5 s (Täter stamm/feld-dsl.js _entwurfNaeheTakt) — die Ruhe-Frist schnitt] · beweis · Ankunft bauten 4.5 s · leute 4.5 s (68 Takte, still) · Auge 1.8 m über dem Boden · Sicht 0.0 % · Ziel Blickziel im Bild frei 4.23 m · Luma 79.5 σ 39.1 schwarz 0.8 % weiß 0.0 % · Stand 18.546.658 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · STRÖMTE an der Frist 4 s: Boden 0 · Bauten 4 im Blick · im Bild 0 · Auge 0 · Leute 188 offen (nach 68 Takten an der Frist — die Welt lebt) · ROT-Bild artifacts/werkbank/bild-1797250768864-rot.png (an OMEN :4851) — scripts/lib/werkbank-starte.cjs:3805"
             }
         ]
     }
