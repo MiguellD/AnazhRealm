@@ -3,6 +3,11 @@
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): landeBefehl · landeMain · studioHalterDesBaums
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
 let { ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, selbstBeleg, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
+// (platz8 A134) DER LAUF GEHT WEITER statt RENTE (schritt.cjs RENTE, lauf1): nach jeder Landung, jedem VERWORFEN und jedem A verlangte die
+// Werkbank `wort --an koordinator` und das Ende des Machers — ein Verfahrens-Ruf je Landung (Lauf 8abf4826d2: wort 4 von 7) und ein frischer
+// Macher je Stufe; seit platz-kreis 14.12. 00:54 setzt der Koordinator DENSELBEN fort, das Ende des Agenten IST sein Bericht (wort.cjs:1907)
+// und VERWORFEN schreibt sein Wort selbst (Z. 166) — Cooper 1990: das Tor ist ein Punkt, kein Gang
+const WEITER = "LAUF GEHT WEITER: kein Wort, kein Blatt — dein Kopf steht in deiner Kachel; bau am selben Bild weiter und lande die nächste Stufe; dein Schluss sind drei Sätze (Geschnitten · Gemessen · Offen) mit dem Pfad deines Bild-Paars in deiner Antwort, erst wenn das Bild neben der Referenz steht"; // prettier-ignore
 
 async function landeBefehl() {
     const t0 = Date.now();
@@ -165,7 +170,7 @@ async function landeBefehl() {
                 // ein Fall, ein Wort: derselbe Satz desselben Machers steht schon im Strom → kein zweites
                 if (![...W.wortLesen().worte.values()].some((w) => w.von === autor && w.text === text)) W.wortAnhaengen([{ w: W.wortNeu({ von: autor, geraet: W.geraetHier(), an: ["koordinator"], text }, Date.now()) }]); // prettier-ignore
             } catch {}
-            halt("URTEIL VERWORFEN", `NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“ · ${require("./schritt.cjs").RENTE}`); // prettier-ignore
+            halt("URTEIL VERWORFEN", `NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“, das Wort VERWORFEN ging schon an den Koordinator · ${WEITER}`); // prettier-ignore
         }
         // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen, ein Blatt der Mappe fehlt oder die Tür schweigt — die EINE
         // Zeile mit den Griffen, nichts ins Erbe; derselbe Ruf `lande -m …` trägt ihn, sobald sie steht
@@ -505,7 +510,7 @@ async function landeBefehl() {
     // DIE LANDUNG SCHLIESST DEN PLATZ (tuer3; schnee6 8.12.: gelandet, A an der Runde verweigert — der Platz zählte eine Stunde weiter)
     const platz = await platzEnde(root, `gelandet ${kopfNun.slice(0, 10)}`, autor).catch((e) => `blieb: ${e.message}`);
     if (platz) console.log(`LANDE · PLATZ ${platz}`);
-    if (/[0-9]$/.test(String(autor))) console.log(`LANDE · ${require("./schritt.cjs").RENTE}`); // (lauf1) DIE RENTE: nach A endet der Macher
+    if (/[0-9]$/.test(String(autor))) console.log(`LANDE · ${WEITER}`); // (platz8 A134) der Lauf geht weiter, die RENTE fiel
     // die stehenden Brüche (A54, `zeugenBuchen`): einmal je Tag als offener Bruch an den Halter seiner Datei, sonst still
     for (const z of zeugenBuchen([], "lande", true)) console.log("LANDE · " + z);
     // DER MACHER NIMMT SEIN STUDIO MIT (fluss 24; Fund des Schöpfers 5.12.: Kacheln und Reiter beendeter Macher standen weiter): der
@@ -662,4 +667,4 @@ function studioHalterDesBaums() {
 }
 
 Object.assign(WERKBANK_NAMEN, { landeBefehl, landeMain, linieHolen, studioHalterDesBaums, landeJe, landungFehltJetzt }); // prettier-ignore
-module.exports = { binden: () => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, selbstBeleg, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { WEITER, binden:() => { ({ ABNAHME_BUCH, ABNAHME_WEG, EXISTENZ_DATEIEN, FOLGE_OHNE_WELT, LANDE_RENNEN, LANDE_SCHLOSS, LANDE_TAKT_BRAUCHT, LINIE_REF, NAMEN_BUCH, PORT, REITER_SEITE, STUDIO_PFLICHT, WERKBANK, WERK_HL, WL, abnahmeBuchLesen, abnahmeBuchen, abnahmePatch, argv, autorName, eigeneZeilen, existenzOhneSperre, fetchZweig, frageJeProzess, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, halterNein, hat, karteAusMappe, kernVon, klonWert, ladeTafel, landeAblegen, landeAbnahme, landungFehlt, landungFehltZeile, landeBasis, landeBetreff, landeBuchungZeile, landeEigen, landeFremd, landeHaupt, landeJsonZurueck, landeRennen, landeRotZuerst, landeSchloss, landeSchlossZeile, landeVoraussetzungen, landeZeilenZurueck, mappeLesen, namenFehlen, namenLeser, nervDrucken, nervLesen, opt, ortRufer, path, platzEnde, selbstBeleg, root, rufGlied, studioAbloesen, studioAkt, urteilVon, werkJson, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore

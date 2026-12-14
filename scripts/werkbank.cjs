@@ -1017,7 +1017,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
             else if (u && u.urteil === "HALT") console.log(`A geht — URTEIL HALT, \`lande\` verweigert: ${S.schlussZeile(u)}`); // (platz3)
             else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
-            console.log(S.RENTE); // (lauf1) DIE RENTE: nach A drei Sätze an koordinator, dann endet der Macher
+            console.log(require("./lib/werkbank-lande-befehl.cjs").WEITER); // (platz8 A134) nach A geht der Lauf weiter, die RENTE fiel
         }
         // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
         // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung
