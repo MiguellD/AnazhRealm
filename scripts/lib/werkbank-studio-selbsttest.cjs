@@ -282,6 +282,7 @@ function werkStandSelbsttest(mutante = null) {
     if (mutante === "generation") quelle = quelle.replace("S.seit < vorher.seit) return false;", "false) return false;");
     if (mutante === "taub") quelle = quelle.replace("if (a.some((x) => ende.has(x.name))) return null;", "return null;");
     if (mutante === "sieb") quelle = quelle.replace("/^[ABC]\\d{1,4}[a-z]?$/.test(x.id)", "/^[ABC]\\d{1,2}$/.test(x.id)");
+    if (mutante === "zug") quelle = quelle.replace("if (ist !== x.sha) return", "if (false) return");
     const A = {};
     const K = require("vm").runInNewContext(`${quelle}\n;AnazhRealm_netz_p2p`, { AnazhRealm: A, _stammZonen: () => {}, Object, JSON, Math, Number, Set, Map, String, Array, Date, AbortSignal, performance: { now: () => 0 } }); // prettier-ignore
     const P = K.prototype;
@@ -314,6 +315,29 @@ function werkStandSelbsttest(mutante = null) {
     const zs = JSON.stringify(GS.zahl || null);
     if (ids !== "A20a(A20a/A20·2·T1 4 → 4 (Soll ≥ 5)),A5,B3b,C417" || zs !== JSON.stringify(sch.zahl) || (GS.plaetze || []).length !== 2) f.push(`(e) das Sieb der Schlange ließ ${ids || "nichts"} · Zahl ${zs} · Plätze ${(GS.plaetze || []).length} durch (Soll A20a(A20a/A20·2·…),A5,B3b,C417 · ${JSON.stringify(sch.zahl)} · 2)`); // prettier-ignore
     if (mutante === "sieb" ? bruch.length === vorE : bruch.length !== vorE) f.push(`(e) der Nerv des Siebs sagte ${bruch.length - vorE}× (Soll ${mutante === "sieb" ? "≥ 1" : "0"}): ${bruch.slice(vorE).join(" | ")}`); // prettier-ignore
+    // (f) platz8, A122, DER ZUG DES BUCHS: `zugSha` ist sha256 (gegen node crypto, mit Umlaut, Paar, einsamem Surrogat und 0/55/56/64
+    // Bytes an der Kante des Blocks), die Stücke fügen sich zum Text, das Sieb lässt keinen Pfad hinaus; ein gefügter Zug mit richtigem
+    // sha schweigt, mit falschem feuert der Nerv am Empfänger laut und tauscht nichts. Mutante `zug` (der Nerv vergleicht nie) → (f) ROT
+    const sha = (t) => require("crypto").createHash("sha256").update(t, "utf8").digest("hex");
+    for (const t of ["", "a".repeat(55), "a".repeat(56), "a".repeat(64), "Größe ✓ 𝄞 \ud800x", "const a = 1; // Größe ✓ 𝄞\n".repeat(900)])
+        if (A.zugSha(t) !== sha(t)) f.push(`(f) zugSha(${JSON.stringify(t.slice(0, 20))} · ${t.length}) = ${A.zugSha(t).slice(0, 12)} statt ${sha(t).slice(0, 12)}`); // prettier-ignore
+    const text = "const a = 1; // Größe ✓ 𝄞\n".repeat(1500);
+    const st = A.zugStuecke(text, A.ZUG.stueck);
+    if (st.length < 2 || st.join("") !== text || st.some((s) => s.length > A.ZUG.stueck)) f.push(`(f) die ${st.length} Stücke fügen sich nicht zum Text`); // prettier-ignore
+    const kopf = { type: "zug-stueck", pv: 1, id: "w-a-1", art: "stamm", was: "stamm/x.js", t: Date.now(), k: 1, j: 0, d: "stamm/x.js", sha: sha(text), n: st.length }; // prettier-ignore
+    if (!A.zugSieb({ ...kopf, i: 0, teil: st[0] }) || ["../geheim.js", "/etc/x", "a/../../b"].some((d) => A.zugSieb({ ...kopf, d, i: 0, teil: "" })) || A.zugSieb({ ...kopf, sha: "x", i: 0, teil: "" })) f.push("(f) das Sieb des Zugs nimmt einen Pfad hinaus oder einen falschen sha256 — oder kein gutes Stück"); // prettier-ignore
+    if (A.zugHaelt([{ d: kopf.d, sha: kopf.sha, text: st.join("") }]) !== null) f.push(`(f) der Nerv feuert beim richtigen sha: ${A.zugHaelt([{ d: kopf.d, sha: kopf.sha, text }])}`); // prettier-ignore
+    for (const k of ["_zugStand", "_zugNachricht"]) w[k] = P[k];
+    Object.assign(w, { _zugLebt: () => true, _werkRaumHier: () => false, _zugTausche: () => {} });
+    const vorF = bruch.length;
+    const falschSha = kopf.sha.replace(/^./, (c) => (c === "0" ? "1" : "0"));
+    st.forEach((teil, i) => w._zugNachricht({ ...kopf, id: "w-a-2", sha: falschSha, i, teil }, "w-a"));
+    const nein = bruch.slice(vorF);
+    if (nein.length !== 1 || !/laut verweigert — stamm\/x\.js: sha256/.test(nein[0] || "") || w._zugStand().n.nein !== 1) f.push(`(f) der Zug mit falschem sha: der Nerv sagte ${nein.length}× (Soll 1× „laut verweigert — stamm/x.js: sha256 …“) · ${nein.join(" | ")}`); // prettier-ignore
+    const kette = w._zugStand().kette;
+    st.forEach((teil, i) => w._zugNachricht({ ...kopf, id: "w-a-3", i, teil }, "w-a"));
+    // der richtige Zug geht in die Kette des Tauschs (`_zugTausche` läuft danach; hier zählt, dass er eingereiht und still ist)
+    if (w._zugStand().kette === kette || w._zugStand().ein.size !== 0 || bruch.length !== vorF + 1) f.push(`(f) der Zug mit richtigem sha: ${w._zugStand().kette === kette ? "nicht eingereiht" : "eingereiht"}, offen ${w._zugStand().ein.size} (Soll 0), Brüche ${bruch.length - vorF - 1} (Soll 0)`); // prettier-ignore
     return f;
 }
 function raumUrteilSelbsttest() {

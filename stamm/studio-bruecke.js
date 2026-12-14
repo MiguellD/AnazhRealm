@@ -201,6 +201,7 @@ class AnazhRealm_studio_bruecke {
         const vc = this.state && this.state.voxelChunks;
         const bodenVor = vc ? vc.size : 0; // trug die Welt Boden, muss sie ihn nach dem Tausch tragen (`_tauschZeichnetNach`)
         const leuteVor = typeof this._bewohnerHalb === "function" ? this._bewohnerHalb().halb : null; // (die Halben vor dem Tausch; null: der Nerv kam erst mit ihm)
+        const texteVor = new Map(this._buchTexte || []); // (platz8, A122) was die Seite vor dem Tausch trug — die Änderung reist als Zug
         this._tauschLauf = marke;
         const kette = (async () => {
             // der Zeuge lebt im Rahmen DIESER Kette allein (nie im Rahmen des Rufers, den die Marke hält): ihr `finally` liest ihn
@@ -218,6 +219,15 @@ class AnazhRealm_studio_bruecke {
             kette.then(ja, nein);
         });
         const aus = await marke.kette;
+        // DER ZUG DES BUCHS (platz8, A122; stamm/netz-p2p.js `_zugNachTausch`): an jeder lebenden Welt reist jede Datei,
+        // deren Text der Tausch änderte, mit sha256 über den Raum der Werkstatt an die lebenden Welten der anderen Geräte
+        if (typeof this._zugNachTausch === "function") {
+            try {
+                this._zugNachTausch(marke.was, texteVor);
+            } catch (e) {
+                this._bruchMelden(`ZUG ${marke.was}: der Sender warf — ${String((e && e.message) || e).slice(0, 200)}`);
+            }
+        }
         // der Tausch ist eine Ankunft (ankunft2, `_ankunftStufenTakt`): seine Marke beginnt eine neue Uhr der Art „tausch“
         this._tauschAnkunft = { was: marke.was };
         // KAM DER TAUSCH AM ORT AN (`amOrt`: ein Bauer der Welt nahm ihn, werk25; Fund 7.12.: `tausch --zurueck` von speicher-laden.js
