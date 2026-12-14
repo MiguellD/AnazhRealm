@@ -2788,7 +2788,8 @@ function einbauVergleich(A, B, namen, naehe, frist, vorA = null) {
     const rufe = [["derive(p)", "__K.derive(__p)", "derive"], ["build(p, " + naehe + ")", "__K.build(__p, " + naehe + ")", "build"], ["lehren(p)", "__K.lehren(__p)", "lehren"]]; // prettier-ignore
     for (const [name, ausdruck, f] of rufe) {
         if (typeof A.ns[f] !== "function") continue;
-        const ruf = (S) => {
+        // die Frist ist fair: der Kern bekommt mindestens das Anderthalbfache dessen, was der Entwurf brauchte (mikroben: 9,3 s gegen 8 s riss nur die Uhr)
+        const ruf = (S, block = BLOCK_MS) => {
             S.ctx.__K = S.ns;
             S.ctx.__p = parameterP(S.ns.PARAMETER);
             S.ctx.Math.random = folge(20261213);
@@ -2796,14 +2797,15 @@ function einbauVergleich(A, B, namen, naehe, frist, vorA = null) {
             let u = 0;
             S.ctx.Date.now = () => (u += 1);
             S.ctx.performance = { now: () => u++ };
+            const t0 = Date.now();
             try {
-                return { wert: imBlock(S.ctx, ausdruck, Math.max(frist, Date.now() + BLOCK_MS), name) };
+                return { wert: imBlock(S.ctx, ausdruck, Math.max(frist, Date.now() + block), name), ms: Date.now() - t0 };
             } catch (e) {
-                return { fehler: e.frist ? e.message : wurfText(e) };
+                return { fehler: e.frist ? e.message : wurfText(e), ms: Date.now() - t0 };
             }
         };
-        const a = vorA && vorA[f] ? vorA[f] : ruf(A), b = (werte[f] = ruf(B)); // prettier-ignore
-        const d = a.fehler || b.fehler ? (a.fehler === b.fehler ? null : "Entwurf " + (a.fehler || "läuft") + " · Kern " + (b.fehler || "läuft")) : gleichTief(a.wert, b.wert, f); // prettier-ignore
+        const a = vorA && vorA[f] ? vorA[f] : ruf(A), b = (werte[f] = ruf(B, Math.max(BLOCK_MS, a.fehler ? 0 : 1.5 * (a.ms || 0)))); // prettier-ignore
+        const d = a.fehler || b.fehler ? (a.fehler === b.fehler ? null : "Entwurf " + (a.fehler || "läuft") + " (" + a.ms + " ms) · Kern " + (b.fehler || "läuft") + " (" + b.ms + " ms)") : gleichTief(a.wert, b.wert, f); // prettier-ignore
         pruef.push({ name, ok: !d, ist: d || (a.fehler ? "beide werfen gleich: " + a.fehler : "Differenz 0") });
     }
     return { pruef, gleich: pruef.filter((x) => x.ok).length, von: pruef.length, wort, wortVon, werte };
@@ -2873,6 +2875,39 @@ function heimFamilie(rang, familie) {
     const f = familie(a.name);
     if (!f || familie(b.name) !== f) return null;
     return { familie: f, naechster: rang.find((x) => familie(x.name) !== f) || null };
+}
+// (rein) DIE LEITER BRICHT, WO DER WORTSCHATZ NICHT URTEILT (A128): die Zeile der Schlange (INDEX.txt → C<n> → worte.json) trägt die
+// Leiter des Schöpfers (planet.geologie.vulkan); genau EIN Glied, das ein Buch des Manifests benennt (id), und dieses Buch mit genau
+// EINEM Skript ist das Heim — zwei Glieder, zwei Skripte oder keines → null, der Nerv bleibt. → { kern, id } oder null
+function leiterHeim(leiter, skripte) {
+    if (!leiter) return null;
+    const ids = new Set(skripte.map((s) => s.id));
+    const treffer = [...new Set(String(leiter).split("."))].filter((w) => ids.has(w));
+    if (treffer.length !== 1) return null;
+    const eigen = skripte.filter((s) => s.id === treffer[0]);
+    return eigen.length === 1 ? { kern: eigen[0].datei, id: treffer[0] } : null;
+}
+// die Leiter eines Entwurfs: seine C-Zeile im INDEX der Entwürfe, ihre Sprosse in worte.json der Schlange (EIN git-Ruf je Prozess)
+let _worte;
+function leiterVon(g) {
+    let idx = "";
+    try {
+        idx = fs.readFileSync(path.join(ORDNER, "INDEX.txt"), "utf8");
+    } catch (e) {
+        return null;
+    }
+    const z = new RegExp("^" + g.replace(/[^\w]/g, "\\$&") + " · ([^·\\n]*)·", "m").exec(idx);
+    const c = z && /\bC(\d+)\b/.exec(z[1]);
+    if (!c) return null;
+    if (_worte === undefined) {
+        try {
+            _worte = JSON.parse(require("child_process").execFileSync("git", ["show", "origin/punkte-maschine:plan/worte.json"], { cwd: WURZEL, encoding: "utf8", maxBuffer: 64 << 20 })); // prettier-ignore
+        } catch (e) {
+            _worte = null;
+        }
+    }
+    const s = _worte && _worte.sprossen && _worte.sprossen[+c[1] - 1];
+    return s && s.leiter ? { zeile: "C" + c[1], leiter: s.leiter } : null;
 }
 // der Bestand, über den die Rechnung läuft: jedes Skript des Manifests im Wortlaut, sein Buch (id) und EIN Schlüssel über alles
 function heimBestand() {
@@ -3026,9 +3061,11 @@ function heimVon(g, o = {}) {
         H.nerv = heimHaelt(g, fam ? [a, fam.naechster].filter(Boolean) : H.rang, patt ? patt.name : "");
         const k = patt || a;
         H.ort = k ? manOrt(k.name) : "cores.manifest.json:1";
+        let lh;
         if (!H.nerv && fam) Object.assign(H, { kern: a.name, art: "gerechnet", grund: "Patt in der Familie " + fam.familie + " (" + a.name + " " + a.wert + " × " + H.abstand + " vor " + b.name + "), das Heim ist die Familie: " + a.name + (fam.naechster ? ", × " + (a.wert / fam.naechster.wert).toFixed(2) + " vor " + fam.naechster.name + " " + fam.naechster.wert : "") }); // prettier-ignore
         else if (!H.nerv && patt) Object.assign(H, { kern: patt.name, art: "gerechnet", wert: patt.wert, grund: "Patt im Wortschatz (" + a.name + " " + a.wert + " × " + H.abstand + " vor " + b.name + "), der Name bricht es: " + patt.name + " " + patt.wert }); // prettier-ignore
         else if (!H.nerv) Object.assign(H, { kern: a.name, art: "gerechnet", grund: "Wortschatz von KERN-Block und Rezept: " + a.name + " " + a.wert + ", × " + H.abstand + " vor " + (b ? b.name + " " + b.wert : "keinem") }); // prettier-ignore
+        else if ((lh = ((L) => L && Object.assign(leiterHeim(L.leiter, B.skripte) || {}, L))(leiterVon(g))) && lh.kern) Object.assign(H, { kern: lh.kern, art: "gerechnet", nerv: "", grund: "der Wortschatz urteilt nicht (" + H.nerv.replace(/^NERV heimHaelt: [^—]*— /, "").replace(/ · Täter.*$/, "") + "), die Leiter der Schlange bricht es: " + lh.zeile + " " + lh.leiter + " nennt das Buch " + lh.id + " → " + lh.kern, ort: manOrt(lh.kern) }); // prettier-ignore
         else H.grund = "das Heim ist nicht gerechnet: " + (a ? a.name + " " + a.wert : "kein Kern") + (b ? " gegen " + b.name + " " + b.wert + " (× " + H.abstand + ")" : "") + " · Schwellen Wert " + HEIM.wert + ", Abstand × " + HEIM.abstand + " · eine Ausnahme nennt bindung.json einbau { kern, grund }"; // prettier-ignore
     }
     // der Name weicht, wo das Heim oder der Export seiner Familie ihn schon trägt (nameFrei) — nur für einen Entwurf, der noch nicht steht
@@ -3170,7 +3207,7 @@ function einbau(g, o = {}) {
 }
 function einbauBericht(r) {
     const z = [];
-    z.push("EINBAU " + r.g + " → " + (r.kern || "?") + " " + (r.ns || "") + " · " + (r.namen || 0) + " Namen, " + (r.zeilen || 0) + " Zeilen · " + (r.art || "—") + (r.geschrieben ? " · geschrieben" : r.zieht ? " · nicht geschrieben (" + (r.art === "gleich" ? "steht gleich" : "trocken") + ")" : "") + " · " + r.ms + " ms"); // prettier-ignore
+    z.push("EINBAU " + r.g + " → " + (r.kern || "?") + " " + (r.ns || "") + " · " + (r.namen || 0) + " Namen, " + (r.zeilen || 0) + " Zeilen · " + ((r.art && typeof r.art === "object" ? r.art.art : r.art) || "—") + (r.geschrieben ? " · geschrieben" : r.zieht ? " · nicht geschrieben (" + (((r.art && r.art.art) || r.art) === "gleich" ? "steht gleich" : "trocken") + ")" : "") + " · " + r.ms + " ms"); // prettier-ignore
     const b = r.beweis;
     if (b) z.push("  ZAHLENGLEICH Entwurf ↔ Kern: " + b.gleich + " von " + b.von + " Prüfungen Differenz 0 (Namen " + (b.von - b.pruef.filter((x) => /\(p/.test(x.name)).length) + ", Vertrag an Nähe " + r.naehe + ") · Funktionen wortgleich " + b.wort + " von " + b.wortVon); // prettier-ignore
     if (b) for (const x of b.pruef.filter((x) => !x.ok).slice(0, 8)) z.push("    ROT " + x.name + " — " + x.ist);
@@ -3446,7 +3483,13 @@ function integriereErinnert(R, m) {
     // das Gedächtnis des Geräts (der letzte Lauf hier) oder das gelandete Buch der Entwürfe — wer den Schlüssel trägt, gilt
     const k = integriereSchluessel(R), buch = buchLesen().lauf[R.g]; // prettier-ignore
     const hier = m && m.schluessel === k && Array.isArray(m.stationen);
-    if (!hier && !(buch && buch.schluessel === k && Array.isArray(buch.stationen))) return R;
+    // (A128) ohne Lauf für diesen Schlüssel hält die Kette an der ersten LEBENDEN Station, mit Ort — „trägt bis REZEPT, dahinter offen“
+    // (motorrad) war ein Halt ohne Datei:Zeile; der Halt an STUDIO bleibt ein Halt des Laufs, `--alle --live` fährt ihn (integriereLiveWahl)
+    if (!hier && !(buch && buch.schluessel === k && Array.isArray(buch.stationen))) {
+        const S = INTEGRIERE.stationen, n = R.stationen.length; // prettier-ignore
+        if (n && n < S.length) integriereWeiter(R, S[n], false, "", "kein Lauf an einer Tür trägt den Schlüssel " + k + (buch ? " (das Buch trägt " + buch.schluessel + " vom " + String(buch.zeit || "").slice(0, 10) + ")" : "") + " — der Griff `werkbank entwurf integriere " + R.g + "` fährt die lebenden Stationen — " + zeileIn("scripts/lib/entwurf-buch.json", /"lauf": \{/)); // prettier-ignore
+        return R;
+    }
     if (!hier) m = buch;
     const wann = " · Lauf " + String(m.zeit || "").slice(0, 16).replace("T", " ") + (m.welt ? " an Welt " + m.welt : "") + ", Saat " + m.saat + ", " + m.s + " s" + (hier ? "" : " · aus dem Buch der Entwürfe"); // prettier-ignore
     for (const s of m.stationen) integriereWeiter(R, s.name, s.traegt, s.zahl + wann, s.grund);
@@ -3825,6 +3868,10 @@ function selbsttest() {
     const famR = [{ name: "a.js", wert: 0.2 }, { name: "b.js", wert: 0.19 }, { name: "c.js", wert: 0.1 }, { name: "d.js", wert: 0.09 }]; // prettier-ignore
     const famEin = heimFamilie(famR, (n) => (n === "a.js" || n === "b.js" ? "ab-core.js" : n)), famZwei = heimFamilie(famR, (n) => n), famEng = heimFamilie([famR[0], famR[1], { name: "c.js", wert: 0.19 }], (n) => (n === "c.js" ? n : "ab-core.js")); // prettier-ignore
     pruef("Heim: ein Patt in EINER Familie misst den Abstand am ersten Kern außerhalb (still bei × 2.00, feuert bei × 1.05), ein Patt zweier Familien bleibt ein Patt", !!famEin && famEin.familie === "ab-core.js" && famEin.naechster.name === "c.js" && !heimHaelt("p", [famR[0], famEin.naechster]) && famZwei === null && /liegt nur × 1\.05/.test(heimHaelt("p", [famR[0], famEng.naechster])), "Familie " + (famEin && famEin.familie) + " · draußen " + (famEin && famEin.naechster.name) + " · zwei Familien " + famZwei); // prettier-ignore
+    // (A128) die Leiter bricht, wo der Wortschatz nicht urteilt: EIN Glied nennt EIN Buch mit EINEM Skript → sein Kern; zwei Glieder, zwei Skripte, keines → null
+    const lSk = [{ id: "planet", datei: "planet-core.js" }, { id: "wolken", datei: "wolken-core.js" }, { id: "phyto", datei: "phyto-core.js" }, { id: "phyto", datei: "phyto-wald.js" }]; // prettier-ignore
+    const lEin = leiterHeim("planet.geologie.vulkan", lSk), lZwei = leiterHeim("planet.wetter.wolken", lSk), lFam = leiterHeim("leben.phyto.dichte", lSk), lKein = leiterHeim("mensch.kultur.sprache", lSk); // prettier-ignore
+    pruef("Heim: die Leiter der Schlange nennt planet-core.js für planet.geologie.vulkan; zwei Glieder (planet, wolken), ein Buch mit zwei Skripten und kein Glied bleiben null", !!lEin && lEin.kern === "planet-core.js" && lZwei === null && lFam === null && lKein === null, "vulkan " + (lEin && lEin.kern) + " · zwei " + lZwei + " · Familie " + lFam + " · keines " + lKein); // prettier-ignore
     // (A128) der Anker: der Export des Kerns trägt den Block davor und den Namen darin — Literal · Object.freeze · Alias; ohne Export fehlt er
     const ankerBlk = einbauBlock("PROBE", "probe", EK.kern, EK.namen);
     const ankerA = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__probeCore = {\n        a,\n    };\n})(this);\n";
