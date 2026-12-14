@@ -19000,7 +19000,7 @@
             { name: 'Dimorphismus m/f', soll: [1.05, 1.10], ist: d.dimorph, quelle: 'NCD-RisC 2016: Maenner 7-9 % groesser' },
           ].map(l=>({ ...l, ok: l.ist>=l.soll[0] && l.ist<=l.soll[1] }));
         }
-        return { P, POPS, mulberry, gauss, pick, lin, V3, lookAt, persp, ortho, mul, h3, vn3, buildPerson, TOPS, BOTS, SKIRTS, SKIN, childH, makePerson, ROUTES, WAIT, menge, PARAMETER, derive, build, lehren };
+        return { P, POPS, mulberry, gauss, pick, lin, V3, lookAt, persp, ortho, mul, h3, vn3, buildPerson, TOPS, BOTS, SKIRTS, SKIN, childH, makePerson, ROUTES, WAIT, menge, PARAMETER, derive, build, lehren, get G() { return G; }, set G(__v) { G = __v; } };
     })();
     // GROESSE-ENDE
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──

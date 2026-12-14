@@ -33,6 +33,7 @@ return { gruppe, fenster };
 async function seite(wirt, __T) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
 const { P, mulberry, gauss, lin, V3, lookAt, persp, ortho, mul, vn3, buildPerson, build } = __k;
+const __z = wirt.kern; // der Zustand des Kerns (G): gelesen am Kern selbst, nie ein Abbild
 const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore
 const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore
 // das Dokument der Seite: ihre Leinwand ist echt (Maß des Wirts, nie das Fenster des Spiels), ihre Shader-Texte reisen mit, der Rest ist stumm
@@ -533,7 +534,7 @@ function render(now){
   if(began){gl.endQuery(TQ.TIME_ELAPSED_EXT);}
   if(query&&!began&&gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)){if(!gl.getParameter(TQ.GPU_DISJOINT_EXT))gpuMs=gpuMs*.8+gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6*.2;gl.deleteQuery(query);query=null;}
   frame++;
-  if(frame%10===0){const txt=`Groesse — ${N} Menschen, Pop ${P.pop}, g=${G}\n${RT.w}x${RT.h} MSAA${RT.samples}\nDreiecke/Bild ${(trisFrame/1e6).toFixed(2)} M (+Schatten ${( (PM.tris*N+nBld/3+nProp/3)/1e6).toFixed(2)} M)\nZeichen-Aufrufe ${draws}\nFrame ${msAvg.toFixed(1)} ms  GPU ${gpuMs.toFixed(1)} ms\n${navigator.userAgent.match(/Chrome\/[\d.]+/)}`;
+  if(frame%10===0){const txt=`Groesse — ${N} Menschen, Pop ${P.pop}, g=${__z.G}\n${RT.w}x${RT.h} MSAA${RT.samples}\nDreiecke/Bild ${(trisFrame/1e6).toFixed(2)} M (+Schatten ${( (PM.tris*N+nBld/3+nProp/3)/1e6).toFixed(2)} M)\nZeichen-Aufrufe ${draws}\nFrame ${msAvg.toFixed(1)} ms  GPU ${gpuMs.toFixed(1)} ms\n${navigator.userAgent.match(/Chrome\/[\d.]+/)}`;
     hud.textContent=txt;window.__stats={tris:trisFrame,shadowTris:PM.tris*N+nBld/3+nProp/3,draws:draws,ms:msAvg,gpu:gpuMs,w:RT.w,h:RT.h,personTris:PM.tris};}
   if(P.save&&!saved&&frame>=P.frames){saved=true;const st=window.__stats||{};const r=gl.getExtension('WEBGL_debug_renderer_info');
     const info=JSON.stringify({...st,renderer:r?gl.getParameter(r.UNMASKED_RENDERER_WEBGL):''});

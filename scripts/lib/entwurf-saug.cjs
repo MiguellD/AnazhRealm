@@ -775,6 +775,46 @@ function einschuebe(code) {
     }
     return aus;
 }
+// (rein) die Code-Maske GLEICHER Länge: Kommentare und Texte sind Leerzeichen, die Einschübe ${…} der Schablonen stehen an ihrem Ort
+function codeMaske(roh) {
+    const nc = nurCode(roh), a = ohneText(nc).split(""); // prettier-ignore
+    for (let k = nc.indexOf("${"); k >= 0; k = nc.indexOf("${", k + 2)) {
+        let e = k + 2, t = 1; // prettier-ignore
+        while (e < nc.length && t) (t += nc[e] === "{" ? 1 : nc[e] === "}" ? -1 : 0), e++;
+        const innen = ohneText(nc.slice(k + 2, t ? e : e - 1));
+        for (let j = 0; j < innen.length; j++) a[k + 2 + j] = innen[j];
+    }
+    return a.join("");
+}
+// (rein) der Text der Bühne: nach KERN-ENDE bis zum letzten </script>, ohne die Naht zwischen klassischem Kern-Skript und Modul
+function buehnenRumpf(src) {
+    const a = src.indexOf("// KERN-ENDE"), e = src.lastIndexOf("</script>"); // prettier-ignore
+    return a < 0 || e < a ? "" : src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").replace(/^\s*<\/script>\s*<script[^>]*>/, ""); // prettier-ignore
+}
+// (rein) DER ZUSTAND DES KERNS IN DER BÜHNE (groesse 14.12.: `let POP = POPS.jp, G = POP.g;` im Kern, build() setzt G neu, die Bühne liest
+// `g=${G}` — „G is not defined“ in entwurf-groesse.js:536, der Takt der Seite endete im Bild 10): ein let/var des Kerns ist kein Abbild (es
+// wäre alt), die Bühne liest und setzt ihn am Kern selbst — `__z.<name>` über Leser und Setzer des Blocks. Nennt die Bühne den Namen auch
+// als eigenen (Deklaration, Parameter, Kurzform `{ x }`), ist die Umschrift nicht eindeutig → { halt, name }, sonst { text }
+function zustandLesen(rumpf, zustand) {
+    if (!zustand.length) return { text: rumpf };
+    const maske = codeMaske(rumpf), frei = freieNamen(maske), treffer = []; // prettier-ignore
+    for (const n of zustand) {
+        let zahl = 0;
+        for (const m of maske.matchAll(new RegExp("(?<![\\w$])(?<!(?<!\\.\\.)\\.)" + n.replace(/\$/g, "\\$") + "(?![\\w$])", "g"))) {
+            const vor = maske.slice(0, m.index).trimEnd().slice(-1), nach = maske.slice(m.index + n.length).trimStart()[0]; // prettier-ignore
+            if (nach === ":" && (vor === "{" || vor === ",")) continue; // der Schlüssel eines Objekts ist kein Leser
+            let j = m.index - 1, t = 0; // prettier-ignore
+            for (; j >= 0; j--) if (")]}".includes(maske[j])) t++; else if ("([{".includes(maske[j]) && !t--) break; // prettier-ignore
+            if ((vor === "{" || vor === ",") && (nach === "}" || nach === ",") && maske[j] === "{") return { halt: "die Bühne nennt den Zustand `" + n + "` des Kerns in einer Kurzform `{ " + n + " }`", name: n }; // prettier-ignore
+            treffer.push([m.index, n]);
+            zahl++;
+        }
+        if (zahl && !frei.has(n)) return { halt: "die Bühne nennt „" + n + "“ als eigenen Namen und liest zugleich den Zustand `" + n + "` des Kerns", name: n }; // prettier-ignore
+    }
+    let text = rumpf;
+    for (const [i, n] of treffer.sort((x, y) => y[0] - x[0])) text = text.slice(0, i) + "__z." + n + text.slice(i + n.length);
+    return { text };
+}
 // (rein) die Namen des Kerns, die der Code der Bühne als Bezeichner nennt: nie als Glied (a.x, a?.x), wohl aber gespreizt (...x — jahreslauf
 // 14.12.: `new THREE.Vector3(...BETA_R)` fiel am Punkt davor aus der Entpackung, ReferenceError in entwurf-jahreslauf.js:89)
 function buehnenNamen(namen, code) {
@@ -2314,7 +2354,9 @@ function einbauKern(src) {
     // der erste, die Bühne warf „D2R is not defined“); let/var bleiben im Kern (ein Abbild eines Zustands wäre alt), Entpacktes ebenso
     const erste = [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]);
     const jede = oberDeklarationen(ohneText(nurCode(kern))).filter((d) => !d.entpackt && /^(function|const|class)$/.test(d.art)).map((d) => d.name); // prettier-ignore
-    return { kern, namen: [...erste, ...jede].filter((n, i, a) => a.indexOf(n) === i) };
+    // DER ZUSTAND: die let/var der obersten Ebene, die die Bühne als Bezeichner nennt — sie reisen als Leser und Setzer (zustandLesen)
+    const lv = oberDeklarationen(ohneText(nurCode(kern))).filter((d) => !d.entpackt && /^(let|var)$/.test(d.art)).map((d) => d.name); // prettier-ignore
+    return { kern, namen: [...erste, ...jede].filter((n, i, a) => a.indexOf(n) === i), zustand: lv.length ? buehnenNamen(lv, codeMaske(buehnenRumpf(src))) : [] }; // prettier-ignore
 }
 // (rein) DIE BÜHNE DES ENTWURFS als Modul des Studios (A102): der Text nach KERN-ENDE bis </script> WORTGLEICH in einer Funktion
 // `buehne(wirt)`, die Seite in einem Sandkasten: ihre Importe stehen oben (der Namensraum aus three/webgpu heißt __THREE, die Seite
@@ -2385,12 +2427,13 @@ function einbauLeinwand(src, rumpf, K, ns, g, kernDatei) {
         "async function seite(wirt, __T) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
         ...(namen.length ? ["const { " + namen.join(", ") + " } = __k;"] : []),
+        ...((K.zustand || []).length ? ["const __z = wirt.kern; // der Zustand des Kerns (" + K.zustand.join(", ") + "): gelesen am Kern selbst, nie ein Abbild"] : []), // prettier-ignore
         "const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore",
         "const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore",
         "// das Dokument der Seite: ihre Leinwand ist echt (Maß des Wirts, nie das Fenster des Spiels), ihre Shader-Texte reisen mit, der Rest ist stumm",
         "const __texte = " + JSON.stringify(texte) + ";",
         "const __leinwand = (id) => __T.cv[id] || (__T.cv[id] = Object.assign(globalThis.document.createElement('canvas'), { width: __T.b, height: __T.h }));",
-        "const document = { body: __el(), hidden: false, title: '', getElementById: (id) => (" + JSON.stringify(ids) + ".includes(id) ? __leinwand(id) : id in __texte ? { textContent: __texte[id] } : __el()), createElement: (t) => (t === 'canvas' ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [] }; // prettier-ignore",
+        "const document = { body: __el(), hidden: false, title: '', getElementById: (id) => (" + JSON.stringify(ids) + ".includes(id) ? __leinwand(id) : id in __texte ? { textContent: __texte[id] } : __el()), createElement: (t) => (t === 'canvas' ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} }; // prettier-ignore",
         "const addEventListener = () => {}, location = { search: wirt.suche || '' }, innerWidth = __T.b, innerHeight = __T.h, devicePixelRatio = 1; // prettier-ignore",
         "const requestAnimationFrame = __T.raf, cancelAnimationFrame = () => {}, fetch = () => Promise.resolve({ ok: false, text: async () => '', json: async () => ({}) }); // prettier-ignore",
         "const window = (() => { const eigen = { document, location, addEventListener, innerWidth, innerHeight, devicePixelRatio, requestAnimationFrame, cancelAnimationFrame, fetch }; return new Proxy(globalThis, { get: (o, k) => (k in eigen ? eigen[k] : ((v) => (typeof v === 'function' && !/^[A-Z]/.test(String(k)) ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k, v) => ((eigen[k] = v), true), has: (o, k) => k in eigen || k in o }); })(); // prettier-ignore",
@@ -2407,10 +2450,19 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     const regel = werkRegelDerMaske(), em = einheitDerSeite(src); // prettier-ignore
     if (!regel) return { fehler: "die Regel der Maske (ENTWURF_WERK, __azWerkAus/__azBoden) ließ sich nicht lesen — " + zeileIn("scripts/lib/werkbank-werk-baum.cjs", /^const ENTWURF_WERK = /) };
     // steht der Kern in einem klassischen <script> und die Bühne in einem eigenen <script type="module">, fällt die Naht dazwischen
-    let rumpf = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").replace(/^\s*<\/script>\s*<script[^>]*>/, "");
+    let rumpf = buehnenRumpf(src);
     if (/<\/?script\b/.test(rumpf)) return { fehler: "die Bühne trägt HTML zwischen den Skripten — nur EIN Skript nach KERN-ENDE" };
+    const Z = zustandLesen(rumpf, K.zustand || []);
+    if (Z.halt) return { fehler: Z.halt + " — " + zeileIn("artifacts/entwurf/" + g + "/index.html", new RegExp("^\\s*(?:let|var)\\b.*(?<![\\w$.])" + Z.name.replace(/\$/g, "\\$") + "(?![\\w$])")) }; // prettier-ignore
+    rumpf = Z.text;
     const importe = [];
     rumpf = rumpf.replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (importe.push(m), ""));
+    // die Importe des Skripts VOR KERN-ANFANG gehören der Bühne, der Kern ist rein (sukzession 14.12.: `import { Fn, uniform, … } from
+    // 'three/tsl'` stand über dem Kern, die Bühne trug nur three/webgpu — „uniform is not defined“ in entwurf-sukzession.js:99)
+    const ka = src.indexOf("// KERN-ANFANG"), kopf = []; // prettier-ignore
+    if (ka > 0) src.slice(Math.max(0, src.lastIndexOf("<script", ka)), ka).replace(/\r/g, "").replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (kopf.push(m), "")); // prettier-ignore
+    // nur die Seite auf three/webgpu: die klassische (moos: `import * as THREE from 'three'` + addons) bleibt beim Tausch der Migration unten
+    if (kopf.some((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z))) importe.unshift(...kopf.filter((m) => !importe.includes(m))); // prettier-ignore
     // DIE KLASSISCHE SEITE (r128 vom CDN, ohne Import): sie liest das globale THREE — die Bühne gibt ihr three/webgpu mit dem Tausch der
     // Migration (three.js r152/r155: outputEncoding → outputColorSpace, Legacy-Licht × π, Farben ohne ColorManagement wie vor r139)
     const klassisch = !importe.length && /\bTHREE\./.test(rumpf);
@@ -2471,6 +2523,7 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "async function seite(wirt, tausch) {",
         "const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore",
         "const { " + namen.join(", ") + " } = __k;",
+        ...((K.zustand || []).length ? ["const __z = wirt.kern; // der Zustand des Kerns (" + K.zustand.join(", ") + "): gelesen am Kern selbst, nie ein Abbild"] : []), // prettier-ignore
         ...(klassisch
             ? [
                   "// r128 → three/webgpu (Migration r152/r155): der Renderer ist der des Wirts, Encoding heißt Farbraum, Legacy-Licht trägt × π",
@@ -2482,7 +2535,7 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// die Seite malt Umgebung und Rauch auf getContext('2d')",
         "const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore",
         "const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore",
-        "const document = { body: __el(), getElementById: __el, createElement: (t) => (t === 'canvas' && globalThis.document ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [], title: '' }; // prettier-ignore",
+        "const document = new Proxy({ body: __el(), hidden: false, getElementById: __el, createElement: (t) => (t === 'canvas' && globalThis.document ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, title: '' }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore", // jedes weitere Glied des Dokuments ist stumm, nie ein Wurf (jahreslauf 14.12.: document.addEventListener is not a function)
         "const addEventListener = () => {}, location = { search: wirt.suche || '' }; // prettier-ignore",
         "// das Fenster der Seite liest Getter und Methoden des echten Fensters AN IHM (Object.create(globalThis) rief sie am falschen Träger:",
         "// „Illegal invocation“ bei devicePixelRatio, requestAnimationFrame — platz6 A107) und schreibt in sein eigenes Fach, nie ins Spiel",
@@ -2524,15 +2577,16 @@ function einruecken(kern) {
     }
     return aus.join("\n");
 }
-function einbauBlock(ns, g, kern, namen) {
+function einbauBlock(ns, g, kern, namen, zustand) {
     kern = einruecken(kern);
+    const leser = (zustand || []).map((n) => "get " + n + "() { return " + n + "; }, set " + n + "(__v) { " + n + " = __v; }");
     return [
         "    // " + ns + "-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/" + g + "/index.html WORTGLEICH, " + namen.length + " Namen; geschrieben",
         "    // von `werkbank entwurf einbau " + g + "` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.",
         "    // prettier-ignore",
         "    const " + ns + " = (function () {",
         kern,
-        "        return { " + namen.join(", ") + " };",
+        "        return { " + [...namen, ...leser].join(", ") + " };",
         "    })();",
         "    // " + ns + "-ENDE",
     ].join("\n"); // prettier-ignore
@@ -3025,7 +3079,7 @@ function einbau(g, o = {}) {
     const ns = o.name || H.ns;
     const kernDatei = H.kern;
     Object.assign(aus, { ns, heim: H, kern: kernDatei || "(leerer Wirt)", namen: K.namen.length, zeilen: K.kern.split("\n").length });
-    const block = einbauBlock(ns, g, K.kern, K.namen);
+    const block = einbauBlock(ns, g, K.kern, K.namen, K.zustand);
     const ziel = kernDatei ? path.join(WURZEL, kernDatei) : null;
     if (ziel && !fs.existsSync(ziel)) return Object.assign(aus, { fehler: ["kein Kern " + kernDatei] });
     const wirt = ziel ? fs.readFileSync(ziel, "utf8").replace(/\r/g, "") : "";
@@ -3751,6 +3805,13 @@ function selbsttest() {
     pruef("Legen: der zweite Entwurf eines Kerns liegt hinter der Marke des ersten, dessen neuer Lauf streicht ihn nicht", zwA.art === "neu" && zwB.art === "neu" && zwC.art === "ersetzt" && zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE") && zwC.text.includes("const ZWEI = (function") && zwC.text.includes("const e = 11;"), [zwA.art, zwB.art, zwC.art, zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE"), zwC.text.includes("const ZWEI = (function")].join()); // prettier-ignore
     const kn = einbauKern("// KERN-ANFANG\nconst LAT = 63.876, LON = -160.788, TZ = -9, D2R = Math.PI / 180;\nlet zaehler = 0;\nfunction f(x) {\n    const innen = 1;\n    return x * D2R + innen;\n}\n// KERN-ENDE\n"); // prettier-ignore
     pruef("Kern: jeder Deklarator der obersten Ebene ist ein Name (const a, b, c), let und Inneres nicht", kn.namen.join() === "LAT,f,LON,TZ,D2R", kn.namen.join());
+    const zq = "<script type=\"module\">\n// KERN-ANFANG\nlet zaehler = 0, ruhe = 1;\nfunction hoch() {\n    zaehler++;\n}\n// KERN-ENDE\nimport * as THREE from 'three/webgpu';\nhoch();\nconst o = { zaehler: 1 };\nconst s = `n=${zaehler} ` + o.zaehler;\n</script>"; // prettier-ignore
+    const ZK = einbauKern(zq), ZB = einbauBuehne(zq, ZK, "ZP", "zp", "zp-core.js"), ZH = einbauBuehne(zq.replace("const o = { zaehler: 1 };", "const zaehler = 2;"), ZK, "ZP", "zp", "zp-core.js"); // prettier-ignore
+    const ZN = new Function(einbauBlock("ZP", "zp", ZK.kern, ZK.namen, ZK.zustand) + "\nreturn ZP;")();
+    ZN.hoch();
+    const zn1 = ZN.zaehler;
+    ZN.zaehler = 5;
+    pruef("Bühne: ein let des Kerns, das die Bühne liest, reist als Leser und Setzer (lebend, nie Abbild); Schlüssel und Glied bleiben, ein eigener Name gleicher Schrift hält", ZK.zustand.join() === "zaehler" && !ZB.fehler && ZB.text.includes("n=${__z.zaehler} ` + o.zaehler") && ZB.text.includes("{ zaehler: 1 }") && ZB.text.includes("const __z = wirt.kern;") && zn1 === 1 && ZN.zaehler === 5 && /eigenen Namen.*zp\/index\.html:\d+/.test(ZH.fehler || "") && !/get /.test(einbauBlock("PROBE", "probe", EK.kern, EK.namen, EK.zustand)), ZK.zustand.join() + " · " + (ZB.fehler || "") + " · " + zn1 + " · " + (ZH.fehler || "kein Halt")); // prettier-ignore
     const es = "el.innerHTML = `<b>Eis · ${formName(I)}</b> ${g({ a: 1 })}`; const s = 'fest';";
     pruef("Bühne: ein gespreizter Kern-Name (...x) reist mit, ein Glied gleichen Namens (a.x, a?.x) nicht", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join() === "BETA_R,P$", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join()); // prettier-ignore
     pruef("Bühne: ein Kern-Name im Einschub ${…} einer Schablone reist mit, der Text der Schablone nicht", !/formName/.test(ohneText(es)) && /\bformName\(I\)/.test(einschuebe(es)) && /g\(\{ a: 1 \}\)/.test(einschuebe(es)) && !/Eis|fest/.test(einschuebe(es)) && einschuebe("ohne") === "", einschuebe(es)); // prettier-ignore

@@ -2578,6 +2578,7 @@ class AnazhRealm_daten {
             "werk.kosten-hast": ["{menge}: hast {hast} {zeichen}", "{menge}: have {hast} {zeichen}"],
             "werk.kosten-keine": ["{name} — Bau-Kosten: keine", "{name} — build cost: none"],
             "werk.kosten-titel": ["{name} — Bau-Kosten: {liste}", "{name} — build cost: {liste}"],
+            "werk.leser.entwurf": ["entwurf", "draft"],
             "werk.leser.praegung": ["praegung", "imprint"],
             "werk.leser.streu": ["streu", "scatter"],
             "werk.leser.welt": ["welt", "world"],

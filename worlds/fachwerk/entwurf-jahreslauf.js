@@ -4,7 +4,7 @@
 import * as __THREE from 'three/webgpu';
 import { Fn, attribute, uniform, vec3, float, mix, smoothstep, exp, max, min, pow, dot, normalize, length, positionWorld, cameraPosition,
   mx_fractal_noise_float, positionWorldDirection, output, select, abs, positionLocal, vec4, sin, clamp } from 'three/tsl';
-export const KERN = {"entwurf":"jahreslauf","datei":"phyto-jahr.js","ns":"JAHRESLAUF","namen":["PARAMETER","BLUMEN","BAUMARTEN","glatt","werte","phaenologie","bluete","blattFarbeBeere","derive","duerrling","neuTrieb","build","wiese","halmGeometrie","blumenGeometrie","bodenTag","lehren"]};
+export const KERN = {"entwurf":"jahreslauf","datei":"phyto-jahr.js","ns":"JAHRESLAUF","namen":["PARAMETER","BLUMEN","BAUMARTEN","glatt","werte","BETA_R","phaenologie","bluete","blattFarbeBeere","derive","duerrling","neuTrieb","build","wiese","halmGeometrie","blumenGeometrie","bodenTag","lehren"]};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
@@ -45,7 +45,7 @@ return { gruppe, fenster };
 }
 async function seite(wirt, tausch) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
-const { PARAMETER, BLUMEN, BAUMARTEN, glatt, werte, phaenologie, bluete, blattFarbeBeere, derive, duerrling, neuTrieb, build, wiese, halmGeometrie, blumenGeometrie, bodenTag, lehren } = __k;
+const { PARAMETER, BLUMEN, BAUMARTEN, glatt, werte, BETA_R, phaenologie, bluete, blattFarbeBeere, derive, duerrling, neuTrieb, build, wiese, halmGeometrie, blumenGeometrie, bodenTag, lehren } = __k;
 const THREE = Object.assign({}, __THREE, tausch);
 // das Dokument der Seite: ihre Knöpfe und Regler sind stumm (jeder unbekannte Griff ein stummer Knoten), eine Leinwand ist echt —
 // die Seite malt Umgebung und Rauch auf getContext('2d')

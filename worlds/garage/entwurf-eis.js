@@ -3,7 +3,7 @@
 // DIE ART IST LEINWAND: die Seite zeichnet mit eigenem WebGL (kein three, keine Szene) — bauer({ kern, suche, p }) → { gruppe, fenster }:
 // eine Tafel 2 m hoch mit dem Bild der Seite; Licht und Luft der Welt erreichen sie nicht, sie trägt ihr eigenes Licht im Bild
 import * as __THREE from "three/webgpu";
-export const KERN = {"entwurf":"eis","datei":"planet-core.js","ns":"EIS","namen":["P","smooth","derive","build","D2R"]};
+export const KERN = {"entwurf":"eis","datei":"planet-core.js","ns":"EIS","namen":["P","smooth","formName","derive","build","D2R"]};
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
 export const ART = "leinwand";
 export async function bauer(wirt) {
@@ -32,7 +32,7 @@ return { gruppe, fenster };
 }
 async function seite(wirt, __T) {
 const __k = wirt.p ? Object.assign({}, wirt.kern, ...['szene', 'standard'].filter((n) => typeof wirt.kern[n] === 'function').map((n) => ({ [n]: () => Object.assign(wirt.kern[n](), wirt.p) }))) : wirt.kern; // prettier-ignore
-const { P, smooth, derive, build, D2R } = __k;
+const { P, smooth, formName, derive, build, D2R } = __k;
 const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore
 const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore
 // das Dokument der Seite: ihre Leinwand ist echt (Maß des Wirts, nie das Fenster des Spiels), ihre Shader-Texte reisen mit, der Rest ist stumm
