@@ -1116,8 +1116,30 @@ class AnazhRealm_dirigent_ankunft {
         const o = faellig ? faellig[1] : unterwegs;
         if (!o && !geplant) return false;
         const da = !o || !Number.isFinite(o.x) || imBlick(o.x, o.z, this._siedlungMehrM(o.nH));
-        if (da) luecke("dorf", [geplant ? "ankunft.dorf-geplant" : "ankunft.dorf-kehrt"], !faellig);
-        else if (unterwegs && !unterwegs.gemeldet && Number.isFinite(unterwegs.seit)) {
+        // DER EINE HALTER MIT NAMEN UND ZAHL (B1d): der Plan, der Export unterwegs oder der fällige Ort und wer den Platz hält —
+        // bis B1d hielt der nackte Satz „das Dorf kehrt wieder“ die Stufe bauten an der OMEN 160 s, ohne dass einer ihn nannte
+        const q = this._autoSettlementQueue;
+        const platz = q ? `der Platz trägt den Zug ${q.cellKey} (${q.plan ? q.plan.slots.length - q.idx : "?"} Lose)` : "der Platz ist frei"; // prettier-ignore
+        const halter = geplant
+            ? `Plan ${this._autoSettlementPendingKey} unterwegs`
+            : faellig
+              ? `Ort ${faellig[0]} (${faellig[1].nH} Häuser) fällig, ${platz}`
+              : `Export ${unterwegs.k || "?"} (${unterwegs.nH} Häuser) unterwegs`;
+        if (da)
+            luecke("dorf", [geplant ? "ankunft.dorf-geplant" : "ankunft.dorf-kehrt"], !faellig, 1, undefined, halter);
+        // der Nerv des Platzes (`dorfPlatzWeicht`): ein fälliger Ort, vor dem ein Zug ohne Haus im Blick den Platz über
+        // DORF_PLAN.haltS hält, bricht beim Namen — der Takt hätte ihn weichen lassen müssen (`_dorfZugWeicht`)
+        if (!(faellig && q && !q.gang)) this._dorfPlatzSeit = 0;
+        else if (!this._dorfPlatzSeit)
+            this._dorfPlatzSeit = performance.now(); // Instanz-Feld (die _editSaveTimer-Klasse)
+        else if (this._dorfPlatzSeit > 0) {
+            const g = AnazhRealm.dorfPlanHaelt(false, (performance.now() - this._dorfPlatzSeit) / 1000);
+            if (g && AnazhRealm.dorfPlatzWeicht(this._dorfZugImSchirm(q, p), true)) {
+                this._dorfPlatzSeit = -1;
+                this._bruchMelden(`DORF-PLATZ: ${halter} — ${g} — Täter stamm/siedlung-ort.js _dorfZugWeicht`);
+            }
+        }
+        if (!da && unterwegs && !unterwegs.gemeldet && Number.isFinite(unterwegs.seit)) {
             const wk = this._autoSettlementChannelLive() && this._dorfWiederkehrZelle(p);
             const g =
                 wk && imBlick(wk[1].x, wk[1].z, this._siedlungMehrM(wk[1].nH))
@@ -1400,15 +1422,8 @@ class AnazhRealm_dirigent_ankunft {
         // erste Weltbild in 4 von 5 Kalt-Läufen am Kopf von K60-3 ohne das Start-Dorf (Nicht-Baum-Einträge 107 statt 134).
         if (this._dorfTaktLebt()) {
             const q = this._autoSettlementQueue;
-            let haeuser = 0;
             // (die Häuser, die der Zug noch baut — keins, solange jedes auf den Spieler in seinem Grund wartet, `_dorfZugBaut`)
-            if (q && q.plan && Array.isArray(q.plan.slots) && q.origin && this._dorfZugBaut(q))
-                for (let i = q.idx; i < q.plan.slots.length; i++) {
-                    const s = q.plan.slots[q.reihe[i]];
-                    const hx = s && q.origin.x + s.x;
-                    const hz = s && q.origin.z + s.z;
-                    if (s && (hx - p.x) ** 2 + (hz - p.z) ** 2 <= R * R && imBlick(hx, hz)) haeuser++;
-                }
+            const haeuser = this._dorfZugImBlick(q, p, R, imBlick);
             // der Zähler des Blick-Bauers dorf (`BAUER_BLICK.dorf`, A16b): nie mehr als der Zug noch hebt (`blickZaehlerHaelt`)
             if (q && !AnazhRealm.blickZaehlerHaelt(haeuser, q.plan ? q.plan.slots.length - q.idx : 0))
                 this._bruchMelden(`DORF IM BLICK: ${this._dorfBlickOffen | 0} -> ${haeuser} Lose im Blick, mehr als der Zug noch hebt (dirigent-ankunft.js, Täter A16b)`); // prettier-ignore
