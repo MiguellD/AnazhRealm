@@ -3511,6 +3511,7 @@ class AnazhRealm_netz_p2p {
             else if (innen && (innen.type === "platte-frage" || innen.type === "platte-gabe") && typeof m.peerId === "string") this._drahtNachricht(innen, m.peerId.slice(0, 64)); // prettier-ignore
             // DER ZUG DES BUCHS (platz8, A122, `_zugNachricht`): ein Stück eines getauschten Buchs vom Meister-Gerät
             else if (innen && innen.type === "zug-stueck" && typeof m.peerId === "string") this._zugNachricht(innen, m.peerId.slice(0, 64)); // prettier-ignore
+            else if (innen && innen.type === "zug-quittung" && typeof m.peerId === "string") this._zugQuittungEin(innen, m.peerId.slice(0, 64)); // prettier-ignore
         }
         B.raum.peers = da.size;
     }
@@ -3581,7 +3582,7 @@ class AnazhRealm_netz_p2p {
     // stimmt (`zugHaelt`, fail-closed: ein falscher verweigert den ganzen Zug laut beim Namen), und tauscht dasselbe Buch mit den Texten
     // des Zugs vor ihrem Server (die Kette lokal → Peer → Server). `lande` schreibt weiter in git, als Archiv. Leser: `r._zugStand()`.
     _zugStand() {
-        return this._zug || (this._zug = { ein: new Map(), kette: Promise.resolve(), empfang: false, n: { gesandt: 0, stuecke: 0, empfangen: 0, gleich: 0, nein: 0, fall: 0, msWeg: null, msTausch: null, msSha: null, github: 0 }, letzt: null, id: 0 }); // prettier-ignore
+        return this._zug || (this._zug = { ein: new Map(), aus: new Map(), kette: Promise.resolve(), empfang: false, n: { gesandt: 0, stuecke: 0, empfangen: 0, gleich: 0, nein: 0, fall: 0, quittungen: 0, msQuittung: null, msWeg: null, msTausch: null, msSha: null, github: 0 }, letzt: null, quittung: null, id: 0 }); // prettier-ignore
     }
     // die lebende Welt eines Geräts (die Tür setzt `__weltLebt` an `/weltkopf`); nur sie sendet und nimmt einen Zug
     _zugLebt() {
@@ -3608,6 +3609,9 @@ class AnazhRealm_netz_p2p {
         const falsch = zug.find((x) => !AnazhRealm.zugSieb({ ...x, i: 0, n: 1, teil: "" }));
         if (falsch || neu.length > ZG.dateienMax)
             return this._bruchMelden(`ZUG ${was}: ${falsch ? `die Datei „${String(falsch.d).slice(0, 80)}“ besteht das Sieb nicht` : `${neu.length} Dateien > ${ZG.dateienMax}`} — der Zug fährt nicht, die anderen Geräte holen das Buch aus git (stamm/netz-p2p.js _zugNachTausch)`); // prettier-ignore
+        // der Abgang auf der EINEN Uhr des Senders; die Quittung des Empfängers schließt die Strecke (`_zugQuittungEin`)
+        Z.aus.set(id, { ab: performance.now(), was, sha: zug.map((x) => x.sha) });
+        if (Z.aus.size > ZG.einMax) Z.aus.delete(Z.aus.keys().next().value);
         for (const { text, ...kopf } of zug) {
             const st = AnazhRealm.zugStuecke(text, ZG.stueck);
             st.forEach((teil, i) => this._drahtSenden({ ...kopf, i, n: st.length, teil }));
@@ -3635,7 +3639,7 @@ class AnazhRealm_netz_p2p {
         let e = Z.ein.get(id);
         if (!e) {
             if (Z.ein.size >= ZG.einMax) return;
-            e = { was: x ? x.was : String((innen && innen.was) || "?").slice(0, 120), art: x && x.art, t: x && x.t, k: x && x.k, von, seit: jetzt, dateien: new Map(), nein: false }; // prettier-ignore
+            e = { id, was: x ? x.was : String((innen && innen.was) || "?").slice(0, 120), art: x && x.art, t: x && x.t, k: x && x.k, von, seit: jetzt, dateien: new Map(), nein: false }; // prettier-ignore
             Z.ein.set(id, e);
         }
         if (e.nein) return;
@@ -3659,6 +3663,7 @@ class AnazhRealm_netz_p2p {
         if (riss) {
             Z.n.nein++;
             Z.letzt = { richtung: "nein", was: e.was, von, um: jetzt, riss };
+            this._zugQuittung(e, "nein", dateien);
             return this._bruchMelden(`ZUG ${e.was} von ${von} laut verweigert — ${riss}: der gefügte Text ist nicht der benannte Blob, nichts wird getauscht (Täter: der Sender, stamm/netz-p2p.js _zugNachTausch)`); // prettier-ignore
         }
         Z.kette = Z.kette.then(() => this._zugTausche(e, dateien)).catch((err) => this._bruchMelden(`ZUG ${e.was}: ${String((err && err.message) || err).slice(0, 200)}`)); // prettier-ignore
@@ -3671,7 +3676,7 @@ class AnazhRealm_netz_p2p {
             Z.n.gleich++;
             Z.n.msWeg = Date.now() - e.t; // der Weg gilt auch, wenn die Welt den Blob schon trug (Uhren der Geräte, NTP ±50 ms)
             Z.letzt = { richtung: "gleich", was: e.was, von: e.von, um: Date.now(), d: dateien.map((x) => x.d), sha: dateien.map((x) => x.sha) }; // prettier-ignore
-            return;
+            return this._zugQuittung(e, "gleich", dateien);
         }
         while (this._tauschLauf) await this._tauschLauf.kette.catch(() => {}); // ein laufender Tausch (Folge, Tür) endet zuerst
         const texte = Object.fromEntries(dateien.map((x) => [x.d, x.text]));
@@ -3698,6 +3703,7 @@ class AnazhRealm_netz_p2p {
                 von: e.von,
                 fehler: String((err && err.message) || err).slice(0, 200),
             };
+            this._zugQuittung(e, "warf", dateien);
             return this._bruchMelden(
                 `ZUG ${e.was} von ${e.von}: der Tausch mit den Texten des Zugs warf — ${Z.letzt.fehler}`
             );
@@ -3709,6 +3715,33 @@ class AnazhRealm_netz_p2p {
         Z.n.msTausch = Math.round(performance.now() - t0);
         Z.n.msWeg = Date.now() - e.t;
         Z.letzt = { richtung: "ein", was: e.was, von: e.von, um: Date.now(), d: dateien.map((x) => x.d), sha: dateien.map((x) => x.sha), traegt: dateien.every((x) => B.get(x.d) === x.text) }; // prettier-ignore
+        this._zugQuittung(e, Z.letzt.traegt ? "ein" : "warf", dateien);
+    }
+    // DIE QUITTUNG (Koordinator 14.12.: „miss mit EINER Uhr … sie ersetzt das Raten“): der Empfänger nennt dem Sender Urteil und
+    // den sha256, den seine Welt nun trägt; der Sender misst Abgang → Quittung auf seiner eigenen Uhr (`Z.n.msQuittung`)
+    _zugQuittung(e, urteil, dateien) {
+        const B = this._buchTexte;
+        const traegt = dateien.map((x) => (B && B.get(x.d) === x.text ? x.sha : null));
+        this._drahtSenden({ type: "zug-quittung", pv: AnazhRealm.ZUG.pv, id: e.id, was: e.was, urteil, d: dateien.map((x) => x.d), traegt }, e.von); // prettier-ignore
+    }
+    _zugQuittungEin(innen, von) {
+        const Z = this._zugStand();
+        const a = innen && typeof innen.id === "string" ? Z.aus.get(innen.id) : null;
+        if (!a || !this._werkRaumHier() || !Array.isArray(innen.traegt)) return;
+        const ms = Math.round(performance.now() - a.ab);
+        const gleich = innen.traegt.length === a.sha.length && innen.traegt.every((s, i) => s === a.sha[i]);
+        Z.n.quittungen++;
+        Z.n.msQuittung = ms;
+        Z.quittung = {
+            id: innen.id,
+            was: a.was,
+            von,
+            urteil: String(innen.urteil).slice(0, 12),
+            ms,
+            gleich,
+            sha: a.sha,
+        };
+        if (!gleich) this._bruchMelden(`ZUG ${a.was}: ${von} quittiert „${Z.quittung.urteil}“ und trägt nicht den gesandten Blob nach ${ms} ms — die Folge holt das Buch aus git (stamm/netz-p2p.js _zugTausche)`); // prettier-ignore
     }
 
     // DER DRAHT DER PLATTE (einheit16; Schöpfer 6.12. ≈ 22:31: „wenn die radeon als master die welt rechnet, wird sie gestreamt und
