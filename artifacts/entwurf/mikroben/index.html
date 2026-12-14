@@ -127,6 +127,8 @@ function derive(p) {
     q.spiegel = mn + q.lippe * 0.4 - q.krater; // Überlauf am tiefsten Randpunkt
     q.dampf = 1 - Math.exp(-((dampfdruck(q.Tq * 0.5 + q.T0 * 0.5) - ea) / dampfdruck(p.T_luft)) / 60);
   }
+  // L: die Länge des Werks [m] — der Durchmesser der großen Quelle (2·R, NPS: Ø ≈ 110 m), aus ihr rechnet die Welt die Nähe
+  d.L = 2 * p.R;
   d.steg = [[-175, -20], [-120, -78], [-40, -104], [55, -100], [118, -72], [150, -96], [178, -96], [252, -150], [235, -206], [150, -224], [70, -236], [-10, -222], [-80, -196], [-150, -140], [-190, -70], [-175, -20]];
   return d;
 }

@@ -8,23 +8,29 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "8a1510128d65ea29",
+        "schluessel": "54f62a0e2311767f",
         "saat": 7,
-        "welt": "dfd04fdd0a",
-        "zeit": "2026-12-14T09:32:13.446Z",
-        "s": 21.1,
+        "welt": "c2c48889d3",
+        "zeit": "2026-12-14T15:01:56.001Z",
+        "s": 265.1,
         "stationen": [
             {
                 "name": "STUDIO",
                 "traegt": true,
-                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/sukzession/bild.jpg: UMRISS 83 % gedeckt (Band ≥ 50 %) · ΔE00 15,6 · MASSE L/H 4 ↔ 3,92 · artifacts/werkbank/integriere-sukzession/studio-werk.jpg (409 kB) · 13.3 s",
+                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/sukzession/bild.jpg: UMRISS 96 % gedeckt (Band ≥ 50 %) · ΔE00 8,8 · MASSE L/H 9,1 ↔ 9 · artifacts/werkbank/integriere-sukzession/studio-werk.jpg (391 kB) · 44.9 s",
                 "grund": ""
             },
             {
                 "name": "GESETZT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die Welt OMEN (die Tür des Geräts) über den Raum kennt entwurf_sukzession nicht — ihre Brücke liest ENTWURF aus dem Kern der WELT, foundry-bruecke.js:557 · der Zug: tausch phyto-wald.js phyto-core.js --aus <baum der Tür> trägt nur, was die Welt schon lud; eine NEUE Bühne (worlds/fachwerk/entwurf-sukzession.js) kommt über die Linie (`lande`) — die Tür: „eine neue Datei lädt kalt“"
+                "grund": "die Welt setzte nichts: {\"event\":\"ergebnis\",\"op\":\"spawn_studio\",\"gewollt\":1,\"gesetzt\":0,\"gruende\":{},\"art\":\"sukzession\",\"verb\":\"gebaut\",\"folgt\":null} | {\"event\":\"spawned_studio\",\"count\":0,\"pos\":{\"x\":12.25,\"y\":91.74512216073497,\"z\":8.84},\"kind\":\"entwurf_sukzession\"} — stamm/feld-dsl.js:2523"
+            },
+            {
+                "name": "WELT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "folgt aus GESETZT (ihr Eingang hält) — stamm/feld-dsl.js:2523"
             }
         ]
     }
