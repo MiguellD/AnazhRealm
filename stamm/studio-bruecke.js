@@ -762,10 +762,15 @@ class AnazhRealm_studio_bruecke {
                   ]),
             ...planLeser,
         ].join(" · ");
-        // die Zahl der Abgeleiteten des Buchs, NACH den Lesern: wer neu bestellt hat, zählt als offen
-        fertig();
+        // die Zahl der Abgeleiteten des Buchs, NACH den Lesern: wer neu bestellt hat, zählt als offen — jeder Schritt nach den
+        // Lesern in seinem eigenen Bild (der Schwanz ritt sonst mit dem letzten Leser in EINER Aufgabe, RAIL 50 ms, Google 2015)
+        await atme();
+        schritt("fassung");
         const fassungZeile = this._fassungZahl(id);
+        await atme();
+        schritt("angekommen");
         const an = angekommen();
+        fertig();
         if (an.fehlt.length) return nichtAn(an.fehlt);
         this.log(
             `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser} · ${fassungZeile}`,
@@ -4597,7 +4602,25 @@ class AnazhRealm_studio_bruecke {
             this._hydroWelt = (this._hydroWelt | 0) + 1;
             this._hydroBestellt = new Map();
         }
+        // die Gedächtnisse des neuen Buchs, die der Stand des Fadens trägt (`_voxelWorkerSnapshotState`), je in einer eigenen Scheibe
+        // (:4496 platz8 14.12.: Faden 216 ms in EINER Aufgabe; RAIL 50 ms, Google 2015) — der Stand liest sie danach gemerkt
+        const scheiben = [];
+        for (const [n, f] of [
+            ["Erbgut", () => this._erbgut()],
+            ["Ränder", () => this._ortRaender()],
+            ["Pegel", () => this._pegelGilt()],
+        ]) {
+            // prettier-ignore
+            const a = performance.now();
+            f();
+            const b = performance.now();
+            scheiben.push(`${n} ${Math.round(b - a)}`);
+            await new Promise((r) => setTimeout(r, 0));
+            t0 += performance.now() - b; // die Zeit des Atems zählt nicht als Arbeit
+        }
+        const tStand = performance.now();
         this._voxelWorkerSyncWorldgenState();
+        scheiben.push(`Stand ${Math.round(performance.now() - tStand)}`);
         // der Faden und der Stoff sind je eine Aufgabe (B20, OMEN :4851: zusammen 120 ms = Faden 78 + Stoff 41 in EINER Aufgabe über
         // dem Band von RAIL 50 ms): das Bild atmet dazwischen — der Stand dazwischen ist der alte Boden, die Kollision liest das Feld
         const tSync0 = performance.now();
@@ -4637,7 +4660,7 @@ class AnazhRealm_studio_bruecke {
         this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
         // die Zeit je Glied der Kette (RAIL: eine Aufgabe ≤ 50 ms) — der Nerv `tauschBildLang` nennt die Summe, diese Zeile das Glied
         const je = [["Faden", tSync - t0], ["Hydro", tHydro - tSync], ["Ferne", tFern - tHydro], ["Stoff", t1 - tFern]].map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · "); // prettier-ignore
-        return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je})`; // prettier-ignore
+        return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je}; Faden in Scheiben ${scheiben.join(" · ")})`; // prettier-ignore
     }
     // DER LESER DER PFLANZEN (A16b, KERN_TAUSCH.phyto): bis hier kam beim Tausch von phyto die ganze Welt am Ort neu an
     // (`_kernWeltAmOrt`, OMEN :4851: ein Bild 5174 ms). Phyto trägt nur Wald, Streu, Wiese und Karten — sie leiten sich neu ab, in
@@ -8975,7 +8998,7 @@ AnazhRealm.tauschBildLang = (datei, lang, zeit) => {
         const von = Math.max(zeit[i].t, w.start);
         if (bis - von >= 1) je.push(`${zeit[i].s} ${Math.round(bis - von)}`);
     }
-    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms · Täter: stamm/studio-bruecke.js kernTausch`; // prettier-ignore
+    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms${w.wer ? ` · im Bild ${w.wer}` : ""} · Täter: stamm/studio-bruecke.js kernTausch`; // prettier-ignore
 };
 // die langen Aufgaben der Seite (passiv: EIN Beobachter je Seite, ein Ring der letzten 128; kein Takt): `nimm()` gibt die seit dem Ruf
 AnazhRealm._tauschLangeAufgaben = () => {
@@ -8990,9 +9013,35 @@ AnazhRealm._tauschLangeAufgaben = () => {
         (AnazhRealm.__langeBeob = new PO((l) => auf(l.getEntries()))).observe({ type: "longtask" });
         R.auf = auf;
     }
+    {
+        // WER HIELT DAS BILD (W3C Long Animation Frames, Chrome 123): die Skripte eines langen Bilds mit Datei, Funktion und Rufer —
+        // der Nerv nennt beim „nach“ den Täter statt nur den Schritt; ohne Skript hielt es der Browser, der Sammler oder ein CDP-Ruf
+        if (R && !R.loafBeob && (PO.supportedEntryTypes || []).includes("long-animation-frame")) {
+            const S = (R.skripte = []);
+            const name = (s) => `${String(s.sourceURL || "").split(/[/?#]/).filter(Boolean).pop() || "?"}:${s.sourceFunctionName || "?"} (${s.invoker || s.invokerType || "?"})`; // prettier-ignore
+            const lies = (l) => {
+                for (const e of l) for (const s of e.scripts || []) if (s.duration >= 5) S.push({ start: s.startTime, dauer: s.duration, wer: name(s) }); // prettier-ignore
+                if (S.length > 256) S.splice(0, S.length - 256);
+            };
+            (R.loafBeob = new PO((l) => lies(l.getEntries()))).observe({ type: "long-animation-frame" });
+            R.lies = lies;
+        }
+    }
     const ab = performance.now();
+    // die Skripte, die in der Aufgabe liefen — das längste nennt den Täter
+    const wer = (a) => {
+        if (!R.skripte) return undefined;
+        let b = null;
+        for (const s of R.skripte) if (s.start >= a.start - 1 && s.start < a.start + a.dauer && (!b || s.dauer > b.dauer)) b = s; // prettier-ignore
+        return b ? `${b.wer} ${Math.round(b.dauer)} ms` : "ohne Skript der Seite (Browser, Sammler oder ein CDP-Ruf)";
+    };
     // `takeRecords`: was im Puffer wartet, zählt, bevor der Beobachter es bekommt
-    const nimm = () => (R && AnazhRealm.__langeBeob && R.auf(AnazhRealm.__langeBeob.takeRecords()), (R || []).filter((a) => a.start + a.dauer >= ab)); // prettier-ignore
+    const nimm = () => {
+        if (!R) return [];
+        if (AnazhRealm.__langeBeob) R.auf(AnazhRealm.__langeBeob.takeRecords());
+        if (R.loafBeob) R.lies(R.loafBeob.takeRecords());
+        return R.filter((a) => a.start + a.dauer >= ab).map((a) => ({ ...a, wer: wer(a) }));
+    };
     return { nimm };
 };
 // der Selbsttest des Nervs (rein): provoziert feuert er und nennt den Schritt, ohne Bruch schweigt er
@@ -9007,6 +9056,13 @@ AnazhRealm._tauschBildSelbsttest = () => {
     if (!n || !/gießer 290/.test(n))
         f.push("NERV tauschBildLang: eine Aufgabe von 300 ms im Gießer schweigt oder nennt ihn nicht");
     if (AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 40 }], z)) f.push("NERV tauschBildLang: 40 ms feuern");
+    if (
+        !/im Bild a\.js:f/.test(
+            AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 300, wer: "a.js:f (x) 280 ms" }], z) || ""
+        )
+    )
+        // prettier-ignore
+        f.push("NERV tauschBildLang: das Skript, das das Bild hielt, steht nicht in der Zeile");
     return f;
 };
 // DER NERV DES PLANETEN-TAUSCHS (rein, O(1), werkzeug1 B20): ein Tausch von planet-core ruft keine Ankunft und baut den Boden
