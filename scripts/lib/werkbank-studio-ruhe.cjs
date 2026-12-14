@@ -525,6 +525,29 @@ function sonneDerReferenz(licht, zeilen) {
     const nerv = sz ? sonnenZeitNerv(+d[4] + +d[5] / 60, sz.uhr, `Ort ${breite}° ${laenge}°`) : null;
     return { ort: { breite, jahr: jahrAusDatum(+d[1], +d[2], +d[3], breite), uhr }, nerv, grund: `Ort ${breite}° und Tag ${d[1]}-${d[2]}-${d[3]}${wann} der Referenz${nerv ? ` · ${nerv}` : ""}` }; // prettier-ignore
 }
+// (rein; platz1 C8) DIE SONNE DER SEITE: ein freier Entwurf hat kein Aufnahme-Datum, er hat sein eigenes Licht — die Höhe seiner Sonne aus
+// der Bühne (mit Kamera `sicht.licht`, ohne Kamera die Führung der Zahlen: DirectionalLight · SUN_DIR), sonst aus der Beleuchtungsstärke
+// seines Himmels (`*_lux` der Parameter-Tafel) über die Dämmerung (klarer Himmel 0° ≈ 400 lx, −6° ≈ 3,4 lx am Ende der bürgerlichen
+// Dämmerung, log-linear; darüber el = asin(E / 100 000 lx), die Sonne im Zenit) → { el, grund } | { fehlt }
+function sonneDerSeite(eb, html) {
+    if (!eb) return { fehlt: "kein Entwurf zur Referenz" };
+    const g = eb.gegenstand || "?";
+    const l = eb.sicht && eb.sicht.licht;
+    if (l && Number.isFinite(l.el)) return { el: l.el, grund: `Sonne aus der Bühne des Entwurfs ${g}, el ${l.el}°` };
+    const s = eb.zahlen && eb.zahlen.sonne;
+    if (s && Number.isFinite(s.hoehe)) return { el: s.hoehe, grund: `Sonne aus dem Licht der Seite ${g} (${(eb.zahlen && eb.zahlen.fuehrung) || "Richtung der Sonne"}), el ${s.hoehe}°` }; // prettier-ignore
+    // die Höhe der Sonne als Regler der Seite (felswand `sunEl: 12`, fremde-atmosphaeren `['sonneHoehe', 0, 90, '…', 2.4]`)
+    const H = "(?:sunEl|sun_el|sonneHoehe|sonnenHoehe|sonne_hoehe)";
+    const r = new RegExp(`\\[\\s*['"]${H}['"]\\s*,\\s*[-\\d.]+\\s*,\\s*[-\\d.]+\\s*,\\s*(?:'[^']*'|"[^"]*")\\s*,\\s*(-?[\\d.]+)`).exec(String(html || "")) || new RegExp(`\\b${H}\\s*:\\s*(-?[\\d.]+)`).exec(String(html || "")); // prettier-ignore
+    if (r && Number.isFinite(+r[1])) return { el: +r[1], grund: `Sonne aus dem Regler der Seite ${g}, el ${String(+r[1]).replace(".", ",")}°` }; // prettier-ignore
+    const m = /\b\w*_lux\b[^}]*?\bwert\s*:\s*([\d.]+)/.exec(String(html || ""));
+    const E = m ? +m[1] : NaN;
+    if (E > 0) {
+        const el = Math.round((E <= 400 ? Math.max(-18, (-6 * Math.log10(400 / E)) / Math.log10(400 / 3.4)) : (Math.asin(Math.min(1, E / 100000)) * 180) / Math.PI) * 10) / 10; // prettier-ignore
+        return { el, grund: `Himmel der Seite ${g} ${String(E).replace(".", ",")} lx → Sonne el ${String(el).replace(".", ",")}° (Dämmerung: 400 lx bei 0°, 3,4 lx bei −6°)` }; // prettier-ignore
+    }
+    return { fehlt: `die Seite ${g} trägt weder eine Sonne (DirectionalLight, SUN_DIR) noch eine Beleuchtungsstärke des Himmels (*_lux)` }; // prettier-ignore
+}
 // (rein; werkzeug2, A26) DIE ZONE AM ORT: Zonenzeit und Sommerzeit einer Kamera-Uhr aus Breite, Länge und Tag — Nordamerika an
 // Längenbändern (Arizona ohne Sommerzeit; Energy Policy Act 2005: ab 2007 2. So März bis 1. So Nov, davor 1. So Apr bis letzter So
 // Okt), Europa WEZ/MEZ/OEZ (Richtlinie 2000/84/EG: letzter So März bis letzter So Okt), sonst nautisch round(L/15) → { zone, sommer, tafel }
@@ -1011,5 +1034,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, sonneDerSeite, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore
