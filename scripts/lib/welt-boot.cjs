@@ -2553,6 +2553,8 @@ function antwortLesen(o, wo = "der Tür") {
     }
     // (A134) der Riss am Bild (`zugGerissen`): ein anderer schrieb seit deinem Tausch eine deiner Dateien — rot bei jedem Ruf
     if (o && typeof o.gerissenZeile === "string") console.error(o.gerissenZeile);
+    // (A134) der Rückzug, der nicht zurücknahm (`rueckLiegt`): die Datei, die liegen blieb, beim Namen — und der Ausgang ist nie 0
+    if (o && typeof o.liegtZeile === "string") (console.error(o.liegtZeile), (process.exitCode = 1));
     // (ankunft2, A23 Lauf 2) die Tür trägt älteren Code als die Linie ihrer Welt (`tuerCodeStand`): einmal je Prozess und Stand, mit dem Griff
     if (o && typeof o.tuerAlt === "string" && !FREMD_GESAGT.has(o.tuerAlt)) (FREMD_GESAGT.add(o.tuerAlt), console.error(o.tuerAlt));
     // die GPU im Akt (treiber 1, werkbank.cjs `gpuUrteil`): ein verlorenes Gerät oder eine Schlange über TdrDelay steht ROT bei jedem Rufer
@@ -2796,7 +2798,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
         const beginn = Date.now();
         const req = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", headers: kopf, signal, agent: false }, (r) => {
             let d = "";
-            r.on("data", (c) => (d += c));
+            r.setEncoding("utf8").on("data", (c) => (d += c));
             r.on("end", () => {
                 ende();
                 // KEIN RUF ENDET MIT 0 BYTE (die Tür B): eine leere Antwort ist ein Fehler beim Namen, nie ein stilles `{ roh: "" }`
@@ -2850,7 +2852,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
         wache = setInterval(() => {
             const q = http.request({ host: "127.0.0.1", port, path: "/akt", method: "POST", agent: false }, (r) => {
                 let d = "";
-                r.on("data", (c) => (d += c));
+                r.setEncoding("utf8").on("data", (c) => (d += c));
                 r.on("end", () => {
                     let t = null;
                     try {

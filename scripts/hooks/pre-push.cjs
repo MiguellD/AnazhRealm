@@ -236,7 +236,7 @@ if (require.main === module) {
             ende(w.code);
         }, TAKT.fristMs + TAKT.wandMs).unref();
         let ein = "";
-        process.stdin.on("data", (d) => (ein += d));
+        process.stdin.setEncoding("utf8").on("data", (d) => (ein += d));
         process.stdin.on("end", async () => {
             let buecher;
             lauf.phase = "git diff der Bücher";

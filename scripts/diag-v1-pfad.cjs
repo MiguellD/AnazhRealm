@@ -2114,7 +2114,7 @@ async function regelRaffer(a) {
 const mitschnitt = (ratsche) => (req) =>
     new Promise((fertig) => {
         let b = "";
-        req.on("data", (d) => (b += d));
+        req.setEncoding("utf8").on("data", (d) => (b += d));
         req.on("end", () => {
             const u = JSON.parse(b).messages.pop().content;
             const p = (ratsche.mitschnitt || {})[u.slice(u.lastIndexOf("Spieler sagt: ") + 14)];
@@ -2347,7 +2347,7 @@ async function feindLauf(a) {
 const gehorsam = (korpus, log) => (req) =>
     new Promise((fertig) => {
         let b = "";
-        req.on("data", (d) => (b += d));
+        req.setEncoding("utf8").on("data", (d) => (b += d));
         req.on("end", () => {
             const body = JSON.parse(b);
             const text = body.messages.map((x) => x.content).join("\n");

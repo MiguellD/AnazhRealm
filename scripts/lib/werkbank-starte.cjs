@@ -2848,7 +2848,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         new Promise((ja, nein) => {
             const q = http.request({ host: "127.0.0.1", port: PORT, path: weg, method: "POST", agent: false, headers: { "Content-Type": "application/json", "x-im-akt": String(akt.nr), "x-akt-geheim": IM_AKT_GEHEIM, "x-autor": akt.autor } }, (a) => { // prettier-ignore
                 let d = "";
-                a.on("data", (c) => (d += c));
+                a.setEncoding("utf8").on("data", (c) => (d += c));
                 a.on("end", () => {
                     try {
                         ja(JSON.parse(d));
@@ -3669,8 +3669,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     heil.bereit = !UEBERGABE;
     const steuer = http.createServer((req, res) => {
         let d = "";
-        req.on("data", (c) => (d += c));
+        const stuecke = []; // der Körper als Bytes: `koerperText` (werkbank-tausch-aus.cjs) liest ihn byte-gleich, nie Stück für Stück als Text
+        req.on("data", (c) => stuecke.push(c));
         req.on("end", async () => {
+            d = WERKBANK_NAMEN.koerperText(stuecke);
             let akt = null;
             let tauschMess = null; // der Speicher eines Tauschs (`speicherMesser`) — die Antwort trägt ihn
             const send = (o) => {
@@ -5034,6 +5036,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // DIE SPERRE DES EINEN HALTERS (schloss1, `halterSperre`): vor jedem Griff des Akts — die Reihe ist seriell, kein zweiter
                 // Griff rennt dazwischen — fällt jeder Tausch und jede Probe, die einen fremden lebenden Blob überschriebe, beim Namen; der
                 // Halter hört es als Wort (Perforce: „also opened by“ steht bei beiden). `--auf <halter>` übernimmt ihn, und auch das hört er
+                // DIE FRACHT IST BYTE-GLEICH (A134, `frachtBricht`): was die Tür als `traegt` bucht, ist der Text, den der Rufer schickte — oder der
+                // Akt fällt SOFORT rot mit beiden Blobs, bevor ein Buch getauscht ist
+                const frachtRot = (req.url === "/tausch" || req.url === "/probe") && b.texte ? WERKBANK_NAMEN.frachtBricht(b.texte, b.blobe) : [];
+                if (frachtRot.length) return console.log(`[tür] ${WERKBANK_NAMEN.frachtBrichtZeile(frachtRot, PORT)}`), send({ fehler: WERKBANK_NAMEN.frachtBrichtZeile(frachtRot, PORT), fracht: frachtRot, ms: Date.now() - t0 }); // prettier-ignore
                 let zugRest = [];
                 let zugFiel = null;
                 if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest) {
@@ -5094,6 +5100,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // DEINER ist — bis hier nahm ein Kern alle seine Dateien zurück, samt fremder Blobs (Akt 2153)
                     const zd = b.zurueck ? zurueckDateien({ wort: b.datei || b.kern, zeile: b.datei ? null : zeileK, mit: Array.isArray(b.mit) ? b.mit : [], tausch: tauschSeitLaden, autor: akt.autor }) : null; // prettier-ignore
                     if (zd && zd.fehler) return send({ kern: b.kern, fehler: zd.fehler });
+                    // (A134) DER RÜCKZUG IST DER GANZE ZUG (`rueckZug`): jede Datei, deren letzter Tausch hier dein fremder Blob ist, geht mit
+                    const rz = zd ? WERKBANK_NAMEN.rueckZug(zd.dateien, tauschSeitLaden, akt.autor) : null;
+                    if (rz && rz.mit.length) (zd.dateien = rz.dateien), console.log(`[tür] RÜCKZUG GANZ Akt ${akt.nr} (${akt.autor}): nimmt den Zug mit — ${rz.mit.join(", ")}`); // prettier-ignore
+                    const liegtFeld = (grund, extra = []) => { const L = zd ? [...WERKBANK_NAMEN.rueckLiegt(tauschSeitLaden, akt.autor, zd.dateien), ...extra] : []; return L.length ? { liegt: L, liegtZeile: WERKBANK_NAMEN.rueckLiegtZeile(L, PORT, grund) } : {}; }; // prettier-ignore
                     // (A134) DER RÜCKTAUSCH ERREICHT DEN BAUM DER TÜR (`zurueckImBaum`): eine genannte Datei, die im Baum gegen HEAD schmutzig
                     // ist, geht auf HEAD (ihr WIP als Flicken unter <git-dir>/werkbank-wip/) — so löst derselbe Griff, auch über den Raum, den Halt
                     // der Folge an ungebuchter Arbeit (`folgeWip` konflikt); bis hier blieb der Baum, und die Folge hielt (OMEN 16:53, Akt 9274/9276/9294)
@@ -5206,14 +5216,20 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             schritt("zurück (Zug)");
                             // bricht der Rücktausch, lädt die Welt EINMAL mit dem Stand davor — nie bleibt ein halber Zug stehen
                             if (rf.length) kalt = `${faellt} · der Rücktausch brach: ${rf.join(" · ").slice(0, 200)}`;
-                        } else if (faellt) kalt = faellt; // der Weg zurück zur Linie geht kalt, wenn er heiß fällt (tuer4: die Linie bleibt)
+                        } else if (faellt && WERKBANK_NAMEN.rueckFaellt({ kaltGeht: !ECHT }) === "kalt") kalt = faellt; // der Weg zurück zur Linie geht kalt, wenn er heiß fällt (tuer4: die Linie bleibt)
+                        else if (faellt) {
+                            // (A134) die Fracht reist an dieser Tür nicht (--echt): derselbe Akt stellt das Zurückgenommene wieder vor — der Zug steht ganz
+                            const rf = await tauschZurueck(getauscht.filter(mitVorher), vorText);
+                            schritt("vor (Rückzug)");
+                            if (rf.length) faellt = `${faellt} · der Vortausch brach: ${rf.join(" · ").slice(0, 200)}`;
+                        }
                     } finally {
                         if (lebt && !kalt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
                     if (faellt && !kalt) {
                         await tauschMess.nach();
                         console.log(`[tür] ZUG FÄLLT GANZ Akt ${akt.nr} (${akt.autor} · ${ordnung.reihe.map((x) => x.kern || x.datei).join(" → ")}): ${faellt} — ${getauscht.length} von ${ordnung.reihe.length} zurück`); // prettier-ignore
-                        return send({ kern: ordnung.reihe.map((x) => x.kern || x.datei).join(" + "), fehler: `ZUG FÄLLT GANZ: ${faellt} — derselbe Akt tauschte ${getauscht.length} von ${ordnung.reihe.length} Griffen zurück auf den Stand davor (Reihe ${ordnung.reihe.map((x) => x.kern || x.datei).join(" → ")})`, zurueckGenommen: getauscht.length > 0, zug, schritte, ms: Date.now() - t0 }); // prettier-ignore
+                        return send({ kern: ordnung.reihe.map((x) => x.kern || x.datei).join(" + "), fehler: `ZUG FÄLLT GANZ: ${faellt} — derselbe Akt tauschte ${getauscht.length} von ${ordnung.reihe.length} Griffen zurück auf den Stand davor (Reihe ${ordnung.reihe.map((x) => x.kern || x.datei).join(" → ")})`, zurueckGenommen: getauscht.length > 0, zug, schritte, ms: Date.now() - t0, ...(b.zurueck ? liegtFeld(faellt) : {}) }); // prettier-ignore
                     }
                     if (kalt && faellt && !b.zurueck) {
                         // der Stand davor, kalt: die Texte, die die Welt vor dem Zug trug
@@ -5228,6 +5244,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (nerv) tod(`Akt ${akt.nr} ${nerv}`);
                         const o = await kaltTauschen({ texte, akt, aus: (b.aus && b.aus.baum) || null, grund: kalt, zurueck: !!b.zurueck, t0, schritte }); // prettier-ignore
                         await tauschMess.nach();
+                        if (b.zurueck && o.fehler) Object.assign(o, liegtFeld(o.fehler, Object.entries(o.seite || {}).filter(([d, s]) => s && (o.bauten || []).some((x) => x.datei === d && x.blob !== s)).map(([d, s]) => ({ datei: d, blob: String(s).slice(0, 8) })))); // prettier-ignore
                         return send(o);
                     }
                     // 2. DIE WACHE NACH DEM TAUSCH (`tauschPruefen`: die Naht je Buch, ein Wurf, die schwarze Mitte, die Bildzeit am Band) —

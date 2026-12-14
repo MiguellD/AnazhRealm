@@ -41,8 +41,8 @@ async function frageProbe(befehle = frageBefehle()) {
             const t0 = Date.now();
             const k = require("child_process").spawn(process.execPath, [WERKBANK, c, "--port", String(tot)], { cwd: root, env, windowsHide: true });
             let aus = "";
-            k.stdout.on("data", (d) => (aus += d));
-            k.stderr.on("data", (d) => (aus += d));
+            k.stdout.setEncoding("utf8").on("data", (d) => (aus += d));
+            k.stderr.setEncoding("utf8").on("data", (d) => (aus += d));
             const frist = setTimeout(() => k.kill(), FRAGE.fristMs);
             k.on("close", (code) => (clearTimeout(frist), ja({ c, code, aus, ms: Date.now() - t0, stapel: FRAGE.stapel.test(aus), frist: code === null }))); // prettier-ignore
         });

@@ -1434,7 +1434,7 @@ async function studioHalter() {
     };
     const tuer = http.createServer((req, res) => {
         let d = "";
-        req.on("data", (c) => (d += c));
+        req.setEncoding("utf8").on("data", (c) => (d += c));
         req.on("end", () => {
             const antwort = (o) => (res.writeHead(200, { "Content-Type": "application/json" }), res.end(JSON.stringify(o)));
             // `/akt` trägt kein Feld `halter` und kein `reihe` (werkbankRuf liest beide als Akte, die an der Tür warten)

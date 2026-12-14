@@ -303,7 +303,7 @@ async function erwachen(ctx) {
     const holt = new Promise((ja) => {
         const k = cp.spawn("git", ["fetch", "-q", "origin", "main"], { cwd: ctx.root, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
         let err = "";
-        k.stderr.on("data", (d) => (err += d));
+        k.stderr.setEncoding("utf8").on("data", (d) => (err += d));
         k.on("exit", (c) => ja({ status: c, stderr: err }));
         k.on("error", (e) => ja({ status: 1, stderr: e.message }));
     });

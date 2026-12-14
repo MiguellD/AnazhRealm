@@ -1116,6 +1116,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
     const bediene = async (req, res) => {
         if (req.method !== "POST" || req.url !== "/hand") return antworte(res, 404, { fehler: "die Hand kennt nur POST /hand" });
         let roh = "";
+        req.setEncoding("utf8"); // ein Zeichen an der Stückgrenze bleibt ganz (A134, werkbank-tausch-aus.cjs koerperText)
         for await (const c of req) if ((roh += c).length > HAND.koerperMax) return antworte(res, 413, { fehler: `die Hand: der Körper ist größer als ${HAND.koerperMax} B` }); // prettier-ignore
         let r = null;
         try {

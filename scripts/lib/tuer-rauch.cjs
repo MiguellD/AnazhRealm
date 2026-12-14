@@ -34,7 +34,7 @@ const ruf = (port, weg, ms) =>
     new Promise((ja) => {
         const q = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", agent: false, timeout: ms, headers: { "Content-Type": "application/json", "x-autor": "rauch" } }, (a) => { // prettier-ignore
             let t = "";
-            a.on("data", (d) => (t += d));
+            a.setEncoding("utf8").on("data", (d) => (t += d));
             a.on("end", () => { try { ja({ code: a.statusCode, json: JSON.parse(t) }); } catch { ja({ code: a.statusCode, fehler: `keine JSON-Antwort: ${t.slice(0, 120)}` }); } }); // prettier-ignore
         });
         q.on("timeout", () => (q.destroy(), ja({ fehler: `keine Antwort binnen ${ms} ms` })));
@@ -113,8 +113,8 @@ async function tuerRauch({ cwd = path.resolve(__dirname, "../.."), fristMs = RAU
     const kind = BAUM.stempel(cp.spawn(process.execPath, ["scripts/werkbank.cjs", "start", "--ohne-welt", "--port", String(port)], { cwd, windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "rauch" } }), t0); // prettier-ignore
     let log = "";
     let tot = null;
-    kind.stdout.on("data", (d) => (log += d));
-    kind.stderr.on("data", (d) => (log += d));
+    kind.stdout.setEncoding("utf8").on("data", (d) => (log += d));
+    kind.stderr.setEncoding("utf8").on("data", (d) => (log += d));
     const ging = new Promise((ja) => kind.on("close", (c) => ((tot = c == null ? "Signal" : c), ja())));
     const L = { tot: null, antworten: [], ueberFrist: false, ms: 0, log: "" };
     const rest = () => fristMs - (Date.now() - t0);
