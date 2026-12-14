@@ -743,7 +743,9 @@ async function entwurfBild(g, wahl = {}) {
     const t0 = Date.now();
     // DIE FRIST (A71): ein Bild, das länger als 30 s zeichnet, hält an und nennt, woran — er hält die Welt nicht fest. Sie gilt JE BILD
     // (platz5 A111): das zweite Foto nach einer Maske von 25 s bekam vom Rest der Zug-Frist 5 s und brach (mikroben, vulkan)
-    const FRIST = 30000;
+    // (platz5 A134: der Rahmen steht im eigenen Prozess unter der Wache des Halters — 60 s, damit eine Seite mit synchronem Bau wie
+    // vulkan ihre Szene MIT Werk zeichnet; die Seite selbst hat 55 s)
+    const FRIST = 60000;
     const frist = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was}: binnen ${FRIST / 1000} s kam kein Bild von der Tür — abgebrochen, der Zug hält die Welt nicht`)), FRIST).unref())]); // prettier-ignore
     // ein Reiter-Ruf: die Seite liegt im Ordner des Entwurfs (relative Pfade der Seite gelten), ihr WebGL behält den Puffer
     // (ENTWURF_PUFFER), der Halter setzt ihr Bild zusammen und schreibt es; die Kopie fällt nach dem Bild

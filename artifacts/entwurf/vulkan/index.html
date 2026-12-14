@@ -842,8 +842,10 @@ function geo(teile) {
   g.computeVertexNormals();
   return g;
 }
+// DAS WERK (VERTRAG.md: GESETZT, das Motiv): Lavafeld mit Loben und Scherben ist das Motiv — Himmel und Licht bleiben Bühne
+const werk = new THREE.Group(); werk.userData.werk = true; scene.add(werk);
 const welt = new THREE.Mesh(geo([...bau.schichten.loben, bau.schichten.feld]), stoffLava);
-scene.add(welt);
+werk.add(welt);
 
 const sch = bau.schichten.scherben;
 const sg = new THREE.BufferGeometry();
@@ -856,7 +858,7 @@ const scherben = new THREE.InstancedMesh(sg, stoffLava, sch.anzahl);
 scherben.instanceMatrix.array.set(sch.matrizen);
 scherben.instanceMatrix.needsUpdate = true;
 scherben.frustumCulled = false;
-scene.add(scherben);
+werk.add(scherben);
 
 // ---------- Himmel, Umgebung, Dunst ----------
 scene.backgroundNode = himmelsLicht(positionWorldDirection);

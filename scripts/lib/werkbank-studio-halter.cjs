@@ -1318,7 +1318,9 @@ async function studioHalter() {
         const t0 = Date.now();
         const breit = Math.min(3840, Math.max(320, Math.round(Number(b.breit) || 1280))), hoch = Math.min(2160, Math.max(240, Math.round(Number(b.hoch) || 900))); // prettier-ignore
         const jpg = /\.jpe?g$/i.test(b.datei);
-        const r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 25000 })})`, 30000)); // prettier-ignore
+        // die Frist der Seite (platz5 A134): vulkan baut synchron (build, Zeile 740) und zeichnet die Szene MIT Werk erst nach Bau und
+        // Umwelt-Würfel — 25 s nahmen nur die frühen Würfel-Bilder (Maske 10 %, „ZWEI KAMERAS“); die Welt hält das nicht, die Wache oben schon
+        const r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000 })})`, 60000)); // prettier-ignore
         if (r.fehler) throw new Error(`entwurf ${weg}: ${r.fehler}`);
         const daten = await grossHolen(r.gross);
         fs.mkdirSync(path.dirname(b.datei), { recursive: true });
