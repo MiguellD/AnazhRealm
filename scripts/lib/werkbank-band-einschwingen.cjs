@@ -225,16 +225,15 @@ function rufUhrAn(was, schwelleMs = 0) {
     process.on("exit", () => {
         RUF_UHR.faden.disable();
         rufGlied("Ende");
-        if (uhrZeigt(performance.now() - RUF_UHR.null, schwelleMs)) console.log(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6));
+        // (platz7 A150) die Zeilen der Uhr stehen in EINEM Schreiben: der Haushalt setzt das Bild des Griffs einmal dahinter
+        const zeilen = [];
+        if (uhrZeigt(performance.now() - RUF_UHR.null, schwelleMs)) zeilen.push(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6)); // prettier-ignore
         const wd = require("worker_threads").workerData;
-        const nerv = wd && wd.handStand && Number.isFinite(wd.handStand.t0) && RUF_UHR.marken.length ? uhrNullNerv(RUF_UHR.marken[0][1], Date.now() - wd.handStand.t0) : null; // prettier-ignore
-        if (nerv) console.log(nerv);
-        const halt = fadenHaltNerv(RUF_UHR.an, RUF_UHR.faden.max / 1e6);
-        if (halt) console.log(halt);
-        const kopf = kopfWorteNerv(RUF_UHR.marken);
-        if (kopf) console.log(kopf);
-        const warm = ladenWarmNerv(wd && wd.handStand, RUF_UHR.marken.length && RUF_UHR.marken[0][0] === "Laden" ? RUF_UHR.marken[0][1] : NaN);
-        if (warm) console.log(warm);
+        zeilen.push(wd && wd.handStand && Number.isFinite(wd.handStand.t0) && RUF_UHR.marken.length ? uhrNullNerv(RUF_UHR.marken[0][1], Date.now() - wd.handStand.t0) : null); // prettier-ignore
+        zeilen.push(fadenHaltNerv(RUF_UHR.an, RUF_UHR.faden.max / 1e6), kopfWorteNerv(RUF_UHR.marken));
+        zeilen.push(ladenWarmNerv(wd && wd.handStand, RUF_UHR.marken.length && RUF_UHR.marken[0][0] === "Laden" ? RUF_UHR.marken[0][1] : NaN)); // prettier-ignore
+        const z = zeilen.filter(Boolean);
+        if (z.length) console.log(z.join("\n"));
     });
 }
 const hat = (k) => argv.includes("--" + k);

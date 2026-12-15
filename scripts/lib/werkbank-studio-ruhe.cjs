@@ -100,7 +100,7 @@ function studioSeite(name, wurzel = root) {
     const m = /^([\w-]+)(?:\.([\w-]+))?$/.exec(String(name || ""));
     const datei = m && (m[2] ? m[2] + ".html" : "index.html");
     if (!m || !fs.existsSync(path.join(wurzel, "worlds", m[1], datei)))
-        throw new Absage(`studio: „${name || ""}“ ist kein Studio dieses Baums — ${alle().join(" · ")}`);
+        throw new Absage(`studio: „${name || ""}“ ist kein Studio dieses Baums — gemeint: \`studio ${WERKBANK_NAMEN.studioNaechstes(String((m && m[1]) || name || ""), alle())}\` (alle: ${alle().join(" · ")})`, { hilfe: "" }); // prettier-ignore
     return `worlds/${m[1]}/${datei}`;
 }
 // die Dateien, die sich seit dem Lesen der Seite änderten (gelesen: Datei → Stand beim Lesen, `null` = fehlte beim Lesen; eine

@@ -595,7 +595,8 @@ function haushaltAmFuss(autor, alt, jetzt = Date.now(), suche = transkriptSuche)
 // „Writing effective tools for agents“ (2025): die knappe Antwort 72 statt 206 Tokens; EEMUA 191 (Alarm-Flut > 10 je 10 min ist ein
 // Fehler der Anlage, nicht des Bedieners). Gesetz: eine Zeile ≥ 40 Zeichen, die der Lauf schon las, fällt; Absage, Fehler, Urteil und
 // das Wort des Koordinators gehen IMMER durch (ein Macher, der dieselbe Absage zweimal bekommt, muss sie zweimal lesen).
-const GESAGT = Object.freeze({ minZeichen: 40, max: 8000, lebtMs: 8 * 3600e3, immer: /^\W{0,3}(KOORDINATOR|NERV|ABSTURZ|ZUM SCHLUSS|HALT|VERWORFEN|URTEIL|Error|✗|❌)|\bAbsage\b|verweigert|^[\w-]+( --\w+)?( \w+)?: / }); // prettier-ignore
+// (platz7 A150) NACH und BILD gehen immer durch: der Wert des Ausdrucks und der Pfad des Bilds sind die Antwort der Studio-Runde
+const GESAGT = Object.freeze({ minZeichen: 40, max: 8000, lebtMs: 8 * 3600e3, immer: /^\W{0,3}(KOORDINATOR|NERV|ABSTURZ|ZUM SCHLUSS|HALT|VERWORFEN|URTEIL|NACH |BILD |Error|✗|❌)|\bAbsage\b|verweigert|^[\w-]+( --\w+)?( \w+)?: / }); // prettier-ignore
 const zeileHash = (t) => {
     let h = 2166136261; // FNV-1a 32 bit
     for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
@@ -653,6 +654,10 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
         st.rest = s.slice(i + 1);
         const t = durch(s.slice(0, i));
         if (t == null) return fertig && fertig(), true;
+        const b = /(?:^|\n)\s*BILD (\S[^\n]*\.(?:jpg|png))\s*$/.exec(t);
+        st.bild = b ? b[1] : st.bild && !t.trim() ? st.bild : null; // das Bild, wenn es die zuletzt geschriebene Zeile war
+        // nach dem Fuß schreibt nur noch die Uhr (EIN Schreiben, werkbank-band-einschwingen.cjs rufUhrAn): das Bild bleibt die letzte Zeile
+        if (st.zuBild && !b) return orig(`${t}\nBILD ${st.zuBild}\n`, fertig);
         return orig(t + "\n", fertig);
     };
     process.on("exit", () => {
@@ -681,7 +686,12 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
                     fehlt = `NERV landungFehltJetzt: ${String((e && e.message) || e).split("\n")[0].slice(0, 160)} (Täter scripts/lib/werkbank-lande-befehl.cjs landungFehltJetzt)\n`; // prettier-ignore
                 }
             }
-            const t = (rest ? rest + "\n" : "") + nerv + fuss + fehlt + fussH;
+            // (platz7 A150) die Zeile HAUSHALT fällt aus der Antwort an den Macher (der Zähler bleibt im Gedächtnis `takt`, das Journal liest
+            // ihn); nur ihr Nerv spricht · war das Bild die letzte Zeile des Griffs, bleibt es die letzte der Antwort
+            const fussN = /^koord/i.test(String(autor)) ? fussH : fussH.split("\n").filter((z) => /^NERV /.test(z)).map((z) => z + "\n").join(""); // prettier-ignore
+            const vorBild = (rest ? rest + "\n" : "") + nerv + fuss + fehlt + fussN;
+            const t = vorBild + (vorBild && st.bild && !rest ? `BILD ${st.bild}\n` : "");
+            st.zuBild = !rest && st.bild;
             if (t) aus.fd != null || require("worker_threads").isMainThread ? fs.writeSync(aus.fd != null ? aus.fd : 1, t) : orig(t);
             fs.writeFileSync(datei, JSON.stringify({ seit, h: [...gesagt].slice(-GESAGT.max), ...(takt ? { takt } : {}) }));
         } catch {}

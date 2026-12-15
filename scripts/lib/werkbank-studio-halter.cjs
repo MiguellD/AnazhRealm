@@ -4,6 +4,10 @@
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
 let { Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_NACH_VOR, sonneDerReferenz, sonneDerSeite, sichtDerBuehne, STUDIO_SONNE_DER_REFERENZ, STUDIO_HELLE_DER_REFERENZ, uhrWiderBild, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
 
+// (platz7 A150) DER WERT VON `--nach` IN DER ANTWORT: der Ausdruck (ein Versprechen wird erwartet) reist flach als Wert — Funktion,
+// NaN, undefined, Kreis und Object3D beim Namen, je Ebene höchstens 64 Glieder; `roh` legt das Ergebnis für `STUDIO_LAST` ab
+const studioNachJs = (code, name, roh) => `(async () => { const r = await (async () => { ${code}\n})(); ${roh ? "window.__studioNachRoh = r; " : ""}const da = new WeakSet(); const flach = (v, t) => { if (v === undefined) return "undefined"; if (typeof v === "function") return "[Funktion " + (v.name || "anonym") + "]"; if (typeof v === "number" && !isFinite(v)) return String(v); if (v === null || typeof v !== "object") return v; if (v.isObject3D) return { object3d: v.name || v.type, kinder: v.children.length }; if (da.has(v)) return "[Kreis]"; if (t > 5) return "[tief]"; da.add(v); if (Array.isArray(v) || ArrayBuffer.isView(v)) return Array.from(v).slice(0, 64).map((x) => flach(x, t + 1)); const w = {}; for (const k of Object.keys(v).slice(0, 64)) w[k] = flach(v[k], t + 1); return w; }; return r === undefined ? undefined : flach(r, 0); })()\n//# sourceURL=werkbank/studio/${name}-nach.js`; // prettier-ignore
+
 // (in der Seite des Reiters) die Seite eines Entwurfs als Rahmen breit x hoch: laden, zwei Bilder stehen lassen, im dritten ihre
 // Leinwände zusammensetzen (die markierten `canvas[data-az]`, sonst jede sichtbare) über dem Grund der Seite — das Bild liegt in
 // `window.__studioGross` (der Halter liest es in Scheiben), die Antwort trägt seine Länge
@@ -836,7 +840,7 @@ async function studioHalter() {
         // Ausdruck legt sein Ergebnis roh in window.__studioNachRoh (ein Object3D reist nie als Wert), `STUDIO_LAST` nimmt, was neu kam
         const nachEval = async (was, code) => {
             try {
-                return await wacheHaupt(`--${was}`, () => werte(was !== "nach" ? `(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js` : `(async () => { const r = await (async () => { ${code}\n})(); window.__studioNachRoh = r; return r && r.isObject3D ? { object3d: r.name || r.type } : r; })()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`, 120000)); // prettier-ignore
+                return await wacheHaupt(`--${was}`, () => werte(was !== "nach" ? `(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js` : studioNachJs(code, z.name, true), 120000)); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`--${was}: ${fehlerText(e).split("\n")[0]}`);
                 return undefined;
@@ -845,6 +849,7 @@ async function studioHalter() {
         if (R.nach) {
             await ruf(STUDIO_NACH_VOR).catch((e) => o.fehler.push(`das Vorher der Szene: ${fehlerText(e).split("\n")[0]}`));
             o.nach = await nachEval("nach", R.nach);
+            if (o.nach === undefined) o.nachLeer = true; // JSON trägt kein undefined — die Antwort nennt es beim Namen
         }
         schritt("nach");
         // die Last NACH `--nach`: sie misst das Werk der Reihe (`STUDIO_LAST`), nie still das der Brücke
@@ -1134,8 +1139,11 @@ async function studioHalter() {
         if (ohneWerk) (fs.rmSync(BILD, { force: true }), (o.bild = null));
         else try {
             const b = await ruf(STUDIO_BOGEN_CODE(), { reihen, zeilen, hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
-            fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
-            o.bild = BILD;
+            // (platz7 A150) das Bild trägt Werk und Zug (`studio-<tür>-<werk>-<zug>.jpg`), die feste Adresse bleibt der Zeiger auf das jüngste
+            const benannt = ablage(`studio-${STUDIO_TUER}-${String(z.name).replace(/[^\w.-]+/g, "_")}-${o.nr}.jpg`);
+            fs.writeFileSync(benannt, Buffer.from(b.bild, "base64"));
+            fs.copyFileSync(benannt, BILD);
+            o.bild = benannt;
             if (b.korn && b.korn.length) o.korn = b.korn;
             for (const [k, w] of Object.entries(b.gemerkt || {})) {
                 const d = ablage(`studio-${STUDIO_TUER}.${k}.jpg`);
@@ -1282,6 +1290,7 @@ async function studioHalter() {
             const reihen = bogen.reihen.map((r, i) => ({ name: r.name, zellen: [...r.zellen.map(({ merke, ...c }) => c), ...(i === 0 && zelle ? [zelle] : [])] })); // prettier-ignore
             const b = await ruf(STUDIO_BOGEN_CODE(), { reihen, zeilen: [...bogen.zeilen, ...W.zeilen], hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
             fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
+            if (o.bild && o.bild !== BILD) fs.copyFileSync(BILD, o.bild); // das benannte Bild des Zugs trägt das Urteil der Welt mit
         });
         return { ...W, fertig: true, speichernBisWeltS: s, bisBlattS: +((Date.now() - o.gespeichert) / 1000).toFixed(1), bild: bildW, kopf: a.kopf, probeMs: a.probeMs }; // prettier-ignore
     };
@@ -1478,6 +1487,16 @@ async function studioHalter() {
             } catch {}
             // DER HALTER ERBT DEN RUFER (studio3 6.12.): sein Impuls (`/probe` an der Tür des Meisters) steht unter dem Namen, der zuletzt rief
             if (typeof b.autor === "string" && /^[w.-]{1,40}$/.test(b.autor) && b.autor !== process.env.WERKBANK_AUTOR) (sag(`Autor ${process.env.WERKBANK_AUTOR || "—"} → ${b.autor}`), (process.env.WERKBANK_AUTOR = b.autor)); // prettier-ignore
+            // (platz7 A150) `sieh --nach "<ausdruck>"`: nach dem Zug fragt der Ausdruck die stehende Seite — er ändert das Werk der Reihe
+            // nicht, die Antwort trägt seinen Wert in der Zeile NACH
+            if (req.url === "/sieh" && typeof b.nach === "string") {
+                const blick = async (r) => {
+                    if (!r.zug) return r;
+                    const v = await inKette(() => werte(studioNachJs(b.nach, z.name, false)), "sieh --nach").catch((e) => `[Fehler ${fehlerText(e).split("\n")[0]}]`); // prettier-ignore
+                    return { ...r, zug: { ...r.zug, nach: v, nachLeer: v === undefined } };
+                };
+                return void sieh(b.seit, b.ohneWelt).then(blick).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+            }
             if (req.url === "/sieh") return void sieh(b.seit, b.ohneWelt).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             if (req.url === "/welt") return void weltHand().then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             // DAS ENDE STEHT NIE HINTER DER KETTE (studio1 6.12.: `ende` wartete hinter einem hängenden Zug — der Halter ließ sich nicht

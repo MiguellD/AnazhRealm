@@ -18,9 +18,31 @@ function studioWegZeile(o) {
 // (platz7 A129) DAS MOTIV AM EIGENEN GERÄT: bis hier legte nur `studioFern` die Wahl des Halters neben das Bild (A133) — ein Halter am
 // Gerät des Rufers ließ die Mappe ohne Motiv, `lande` hielt an „kein Streifen mit Wahl“, obwohl die Fußzeile die Wahl trug
 function studioMotivAblegen(zug, text) {
-    if (zug && zug.bild && fs.existsSync(zug.bild)) fs.writeFileSync(zug.bild.replace(/\.jpg$/i, ".motiv.json"), JSON.stringify(require("./mappe.cjs").motivDesStreifens(text))); // prettier-ignore
+    if (!(zug && zug.bild && fs.existsSync(zug.bild))) return;
+    // (platz7 A150) neben dem benannten Bild UND neben dem Zeiger `studio-<tür>.jpg` (die Mappe liest den Zeiger, mappe.cjs motivDesLaufs)
+    const zeiger = path.join(path.dirname(zug.bild), path.basename(zug.bild).replace(/^(studio-\d+)-.+-\d+\.jpg$/i, "$1.jpg"));
+    for (const b of new Set([zug.bild, zeiger])) fs.writeFileSync(b.replace(/\.jpg$/i, ".motiv.json"), JSON.stringify(require("./mappe.cjs").motivDesStreifens(text))); // prettier-ignore
 }
-// DIE ZEILEN EINES ZUGS (rein, `sieh` · `reihe` · `tausch`): Kopf · LAST · MASS · FEHLER · BILD
+// (platz7 A150) das nächste Wort einer Liste zu einem verschriebenen (Damerau 1964: 80 % der Tippfehler sind EIN Einfügen,
+// Löschen, Tauschen oder Vertauschen zweier Nachbarn — der Abstand zählt jedes als 1; rein, O(n·m) je Wort)
+function studioNaechstes(wort, liste) {
+    const ab = (a, b) => {
+        const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+        for (let i = 1; i <= a.length; i++)
+            for (let j = 1; j <= b.length; j++) {
+                d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+            }
+        return d[a.length][b.length];
+    };
+    return liste.reduce((best, k) => (ab(wort, k) < ab(wort, best) ? k : best), liste[0]);
+}
+// (platz7 A150) der Wert von `--nach` als JSON in einer Zeile, ≤ 2 000 Zeichen (rein) — undefined heißt so, nie leer
+function studioNachText(v) {
+    const t = v === undefined ? "undefined (der Ausdruck gab nichts zurück — `return …` vergessen?)" : JSON.stringify(v);
+    return t.length > 2000 ? t.slice(0, 2000) + ` … (${t.length} Zeichen)` : t;
+}
+// DIE ZEILEN EINES ZUGS (rein, `sieh` · `reihe` · `tausch`): Kopf · LAST · MASS · NACH · BEFUND · Welt · BILD (die letzte Zeile)
 function studioZugZeilen(o) {
     if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
     return [
@@ -37,9 +59,11 @@ function studioZugZeilen(o) {
         ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
         ...(o.fahrt ? [`  ${o.fahrt.zeile}`, ...Object.entries(o.fahrt.dZahl || {}).map(([k, d]) => `    Δ${k} je Übergang ${d.map((x) => (x == null ? "—" : x)).join(" · ")}`), `    STREIFEN ${o.fahrt.bild || "keiner"}`] : []), // prettier-ignore
         ...(o.halb && o.halb.length ? [`  NERV zug-halb: ${o.getauscht.length} von ${o.gewollt} Büchern getauscht — fehlt ${o.halb.map((h) => h.datei).join(", ")} (das Bild zeigt das alte Buch)`] : []), // prettier-ignore
-        ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
-        `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
+        // (platz7 A150) der Wert des Ausdrucks von `--nach` steht ganz in der Antwort (JSON, ≤ 2 000 Zeichen) — kein Griff, ihn zu erraten
+        ...(o.nachLeer || "nach" in o ? [`  NACH ${studioNachText(o.nachLeer ? undefined : o.nach)}`] : []),
+        ...(o.fehler && o.fehler.length ? [`  BEFUND ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
+        `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
     ];
 }
 // DER KOPF EINES KERNS (`kopf <kern>`, Schöpfer 5.12.: versteckte Prüfschleifen benennen und abbauen): ein Kopf an einem Kern mit
@@ -383,12 +407,18 @@ async function studioFern(host, a, w = {}) {
     // das Bild: über den Raum schrieb `raumRuf` es an `bild`; am selben Gerät liegt es im Gast-Baum
     if (!host && o.datei && fs.existsSync(o.datei)) (fs.mkdirSync(path.dirname(bild), { recursive: true }), fs.copyFileSync(o.datei, bild));
     const da = fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000;
+    // (platz7 A150) das Bild hier trägt den Namen von dort (`studio-<tür>-<werk>-<zug>.jpg`), der Zeiger `studio-<tür>.jpg` bleibt
+    const dortName = da && /BILD \S*?(studio-\d+-[\w.-]+-\d+\.jpg)/.exec(b.aus || "");
+    if (dortName) fs.copyFileSync(bild, ablage(dortName[1]));
+    const hierBild = dortName ? ablage(dortName[1]) : bild;
     // DAS MOTIV DES STREIFENS (A133): die Wahl, die der Halter zeigte, liegt neben dem Bild — die Mappe misst ihre erste Zeile daran
-    if (da && ["sieh", "reihe"].includes(verb)) fs.writeFileSync(bild.replace(/\.jpg$/i, ".motiv.json"), JSON.stringify(require("./mappe.cjs").motivDesStreifens(b.aus || ""))); // prettier-ignore
-    console.log(`STUDIO AN ${ort.toUpperCase()} · ${b.gast || "ohne Gast-Baum"} · Ausgang ${b.code} · ${((Date.now() - t0) / 1000).toFixed(1)} s, davon dort ${(b.ms / 1000).toFixed(1)} s${da ? ` · BILD hier ${bild}` : " · kein neues Bild"}`); // prettier-ignore
-    process.exitCode = b.code;
-    // der Kopf des Rufers kommt NACH dem Bild (`KOPF_NACH`): Wunden und Worte stehen in derselben Antwort, nur hinter dem Bild
+    if (da && ["sieh", "reihe"].includes(verb)) for (const d of new Set([bild, hierBild])) fs.writeFileSync(d.replace(/\.jpg$/i, ".motiv.json"), JSON.stringify(require("./mappe.cjs").motivDesStreifens(b.aus || ""))); // prettier-ignore
+    console.log(`STUDIO AN ${ort.toUpperCase()} · ${b.gast || "ohne Gast-Baum"} · Ausgang ${b.code} · ${((Date.now() - t0) / 1000).toFixed(1)} s, davon dort ${(b.ms / 1000).toFixed(1)} s${da ? "" : " · kein neues Bild"}`); // prettier-ignore
+    // (platz7 A150) liegt ein Bild, endet die Runde mit Exit 0 — ein Befund im Bild ist Text, kein Fehler
+    process.exitCode = da && ["sieh", "reihe", "tausch", "welt"].includes(verb) ? 0 : b.code;
+    // der Kopf des Rufers kommt NACH dem Bild (`KOPF_NACH`): Wunden und Worte stehen in derselben Antwort, die letzte Zeile ist das Bild
     if (KOPF_NACH.an) (wundenKopf(), worteKopf());
+    if (da) console.log(`BILD ${hierBild}`);
 }
 // (A78b) DORT, im Gast-Baum am Gerät des Studios: entwurfBild an der Tür, die der Wächter gab — das zweite Foto reist als BILD (die erste
 // Zeile, die der Wächter liest), Foto, Maske und Bühne als BEILAGE (Base64 in der Ausgabe, ≤ 380 KB: der Wächter kappt bei 512 KB)
@@ -775,7 +805,8 @@ async function studioBefehl(a) {
     // KEIN PARAMETER FÄLLT STILL (platz9, A21a): ein Wort, das die Reihe nicht kennt, verweigert beim Namen, hier vor jeder Tür — sonst
     // stünde die Reihe bei der Vorgabe der Bühne und Vorher gleich Nachher sähe aus wie ein Werk
     const fremd = a[1] !== "reihe" ? [] : argv.filter((s) => /^--[a-z]/.test(s)).map((s) => s.slice(2).split("=")[0]).filter((k) => !REIHE_WORTE.has(k)); // prettier-ignore
-    if (fremd.length) throw new Absage(`studio reihe: --${fremd.join(", --")} kennt die Reihe nicht — sie nimmt ${[...REIHE_WORTE].map((k) => "--" + k).join(" · ")}`); // prettier-ignore
+    // (platz7 A150) ein verschriebenes Wort antwortet mit der EINEN richtigen Zeile, nie mit der ganzen Liste
+    if (fremd.length) throw new Absage(`studio reihe: --${fremd.join(", --")} kennt die Reihe nicht — gemeint: ${fremd.map((k) => "--" + studioNaechstes(k, [...REIHE_WORTE])).join(" · ")} (\`studio ${a[0]} hilfe\` nennt alle)`, { hilfe: "" }); // prettier-ignore
     // DAS STUDIO WANDERT MIT DER WELT (tuer3): arbeitet der Baum an einem anderen Gerät (Heim-Tür oder `--geraet`), öffnet es dort
     // DER CODE AUS DER DATEI (platz6, C61; FUND 4fd46908dc · 7cec16d480 · e29a92eeb3): Windows PowerShell 5.1 streicht jedes " in einem
     // Argument an ein natives Programm — `studio <n> eval 'x = "a"'` kam als SyntaxError an, jeder schreibende Code mit Text fiel;
@@ -848,7 +879,7 @@ async function studioBefehl(a) {
         if (!x) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
         return console.log(`STUDIO ${x.war.studio || "-"} geschlossen (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s; sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`); // prettier-ignore
     }
-    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt", "entwurf"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — hilfe · oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · entwurf · ende`); // prettier-ignore
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt", "entwurf"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — gemeint: \`studio ${name} ${studioNaechstes(verb, ["hilfe", "oeffne", "reihe", "sieh", "welt", "eval", "lesen", "bild", "tausch", "entwurf", "ende"])}\``, { hilfe: "" }); // prettier-ignore
     studioSeite(name);
     const t0 = Date.now();
     // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
@@ -857,18 +888,20 @@ async function studioBefehl(a) {
         if (!s) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
         // (platz6, A21a) der Zug an der Tür eines ANDEREN Baums ist nicht meiner — `sieh` · `welt` fragten nie, wem der Halter gehört
         if (s.baum && s.baum !== path.basename(root)) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält der Baum ${s.baum} sein Studio ${s.studio || "-"} (Halter ${s.pid}) — deine Tür mit \`--tuer 447x\`, \`studio\` nennt die besetzten`); // prettier-ignore
-        const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
+        const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ...(opt("--nach") != null ? { nach: String(opt("--nach")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
-        console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
-        if (verb === "sieh") studioMotivAblegen(o.zug, studioZugZeilen(o.zug).join("\n"));
+        const zz = studioZugZeilen(o.zug);
+        const noch = [...(o.offen ? [`  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\``] : []), ...(o.weltOffen ? ["  DIE WELT URTEILT NOCH — erneut `sieh`"] : [])]; // prettier-ignore
+        console.log([...zz.slice(0, -1), ...noch, zz[zz.length - 1]].join("\n")); // die letzte Zeile ist das Bild
+        if (verb === "sieh") studioMotivAblegen(o.zug, zz.join("\n"));
         if (verb === "sieh" && autorName()) {
-            const zz = studioZugZeilen(o.zug);
-            const zeile = [zz[0], ...zz.filter((x) => /^\s*(MASS|FEHLER)/.test(x))].join(" · ");
+            const zeile = [zz[0], ...zz.filter((x) => /^\s*(MASS|BEFUND)/.test(x))].join(" · ");
             await Promise.resolve()
                 .then(() => werkbankRuf(studioMeister(), "/schritt", { studio: name, sieh: true, bild: (o.zug && o.zug.bild) || null, zeile }, AbortSignal.timeout(2000))) // prettier-ignore
                 .catch(() => {}); // ohne Hauptwerkbank: das Bild steht trotzdem in der Ausgabe
         }
-        if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen || (o.zug.welt && o.zug.welt.rot)) process.exitCode = 1;
+        // (platz7 A150) liegt ein Bild, endet die Runde mit Exit 0: Befund, offene Welt und Rot sind Text in der Antwort
+        if (!o.zug || !o.zug.bild) process.exitCode = 1;
         return;
     }
     const vorher = await lebt();
@@ -999,9 +1032,11 @@ async function studioBefehl(a) {
     const o = await ruf(b);
     if (verb === "reihe" || verb === "tausch") {
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
-        console.log(studioZugZeilen(o.zug).join("\n") + `\n  (${Date.now() - t0} ms) — ab jetzt: Edit → \`studio ${name} sieh\` → Bild lesen`);
-        if (verb === "reihe") studioMotivAblegen(o.zug, studioZugZeilen(o.zug).join("\n"));
-        if (o.zug && o.zug.fehler.length) process.exitCode = 1;
+        const zz = studioZugZeilen(o.zug);
+        console.log([...zz.slice(0, -1), `  (${Date.now() - t0} ms) — ab jetzt: Edit → \`studio ${name} sieh\``, zz[zz.length - 1]].join("\n")); // die letzte Zeile ist das Bild
+        if (verb === "reihe") studioMotivAblegen(o.zug, zz.join("\n"));
+        // (platz7 A150) liegt ein Bild, endet die Runde mit Exit 0 — ein Befund ist Text
+        if (!o.zug || !o.zug.bild) process.exitCode = 1;
         return;
     }
     const werkZeile = o.werk && !o.werk.fehler ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk";
@@ -1042,5 +1077,5 @@ function studioHorizontZeile(datei) {
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)}`); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, maskeFracht, maskeAusFracht, maskeFrachtSelbsttest, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, werkDerZeileWahl, werkDerZeileSelbsttest, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, maskeFracht, maskeAusFracht, maskeFrachtSelbsttest, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, werkDerZeileWahl, werkDerZeileSelbsttest, studioLastAusBlatt, studioHerdeNerv, studioNaechstes }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, bildPoseLesen, fernHost, horizontKanteKm, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, rufGlied, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
