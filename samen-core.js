@@ -844,6 +844,270 @@
         { feld: "Boden", datei: "worlds/huelle/huelle.js", muster: /nachHeimat/, form: "nachHeimat({saat}): der Boden der Heimat trägt das Werk", aus: "boden" },
     ].map(Object.freeze));
     const WELT_SPRACHE = Object.freeze({ achsen: WELT_ACHSEN, pflichten: WELT_PFLICHTEN, faeden: FADEN });
+    // ── DIE MATRIX EINES ENTWURFS, EINMAL (A147 Stufe 2): der Sauger (node, im vm des Blocks) und das Skelett-Studio (Browser, am
+    // geladenen Block) fahren denselben Gang — Morris 1991 (Technometrics 33:161, One-At-a-Time: je Ursache allein, k = 5 Stufen
+    // über den Bereich, Ränder zuerst). Rein: der Leser reicht `rechne(p, mitFeld) → { d, f }` und die Uhr `um()`.
+    // prettier-ignore
+    const MORRIS = Object.freeze({ stufen: [0, 0.25, 0.5, 0.75, 1], orte: [[0, 0], [300, 0], [0, 900], [2500, 1500], [6000, -4000], [12000, 9000]], kanaele: 4, eps: 1e-9, epsFeld: 1e-6, wahl: 5 });
+    // (rein) die Ursachen der Tafel: je Zeile ihr Name und die Werte, über die sie fährt — Bereich (Tupel, bereich/range, min/max,
+    // log), Wahl (optionen/werte/wahl), Schalter (boolean); ohne Bereich steht die Zeile mit Grund, nie stumm
+    function ursachenDerTafel(T, p0) {
+        p0 = p0 || {};
+        const U = [];
+        const zahl = (x) => typeof x === "number" && Number.isFinite(x);
+        const reihe = (min, max, log) => MORRIS.stufen.map((u) => (log && min > 0 ? min * Math.pow(max / min, u) : min + (max - min) * u));
+        const zeile = (name, e) => {
+            if (!name) return;
+            if (Array.isArray(e)) {
+                const n = e.slice(1).filter(zahl);
+                return U.push(n.length >= 2 && n[1] > n[0] ? { name, werte: reihe(n[0], n[1], false), min: n[0], max: n[1] } : { name, werte: null, grund: "Tupel ohne Bereich" });
+            }
+            if (e && typeof e === "object") {
+                const b = Array.isArray(e.bereich) ? e.bereich : Array.isArray(e.range) ? e.range : [e.min, e.max];
+                if (zahl(b[0]) && zahl(b[1]) && b[1] > b[0]) return U.push({ name, werte: reihe(b[0], b[1], !!e.log), log: !!e.log, min: b[0], max: b[1] });
+                const w = ["optionen", "werte", "wahl", "options", "choices"].map((k) => e[k]).find((x) => Array.isArray(x) && x.length > 1);
+                if (w) return U.push({ name, werte: w.slice(0, MORRIS.wahl).map((x) => (x && typeof x === "object" ? (x.wert !== undefined ? x.wert : x.id !== undefined ? x.id : x.name) : x)) }); // prettier-ignore
+            }
+            if (typeof p0[name] === "boolean") return U.push({ name, werte: [false, true] });
+            U.push({ name, werte: null, grund: "ohne Bereich" });
+        };
+        if (Array.isArray(T)) for (const e of T) Array.isArray(e) ? typeof e[0] === "string" && zeile(e[0], e) : e && zeile(e.name || e.id, e);
+        else if (T && typeof T === "object") for (const k of Object.keys(T)) zeile(k, T[k]);
+        return U;
+    }
+    // (rein) die Form einer Antwort als flache Zahlen: oberste Ebene wörtlich, Felder und Objekte darunter als Summe ihrer Zahlen (Tiefe ≤ 2)
+    function formFlach(d) {
+        const o = {};
+        if (!d || typeof d !== "object") return o;
+        const summe = (v, t) => {
+            if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+            if (!v || typeof v !== "object" || t > 2) return 0;
+            const a = ArrayBuffer.isView(v) || Array.isArray(v) ? v : Object.values(v);
+            const schritt = Math.max(1, Math.floor(a.length / 2048));
+            let s = 0;
+            for (let i = 0; i < a.length; i += schritt) s += summe(a[i], t + 1);
+            return s;
+        };
+        for (const k of Object.keys(d)) {
+            const v = d[k];
+            if (typeof v === "number") o[k] = Number.isFinite(v) ? v : String(v);
+            else if (typeof v === "string" || typeof v === "boolean") o[k] = String(v);
+            else if (v && typeof v === "object") o[k + "Σ"] = summe(v, 0);
+        }
+        return o;
+    }
+    const formWeicht = (x, y, eps) => (typeof x === "number" && typeof y === "number" ? Math.abs(y - x) > eps * Math.max(1, Math.abs(x)) : x !== y);
+    // (rein, ohne Bezug nach außen — der Sauger legt ihren Text in das vm des Blocks) der Rufer von feld: drei Rufe kennen die Entwürfe,
+    // feld(p, x, z, out) · feld(d, x, z, out) · feld(p, d, x, z, out); der erste, der rechnet, gilt für alle Werte; ein Ergebnis-Objekt
+    // (feld(p) als Gedächtnis) zählt je Schlüssel einen Kanal (Zahl, sonst Länge)
+    function feldRufer(K) {
+        var modus = -1;
+        function eins(m, p, d, x, z, a) {
+            return m === 0 ? K.feld(p, x, z, a) : m === 1 ? K.feld(d, x, z, a) : K.feld(p, d, x, z, a);
+        }
+        function norm(r, a, n) {
+            var q = typeof r === "number" ? [r] : r && typeof r.length === "number" && typeof r !== "string" ? r : r && typeof r === "object" ? Object.keys(r).sort().map(function (k) { var v = r[k]; return typeof v === "number" ? v : v && typeof v.length === "number" ? v.length : v && typeof v.size === "number" ? v.size : 0; }) : a; // prettier-ignore
+            return Array.prototype.slice.call(q, 0, n).map(Number);
+        }
+        return function (p, d, orte, n) {
+            if (modus < 0) {
+                var letzter;
+                for (var m = 0; m < 3; m++) {
+                    try {
+                        eins(m, p, d, orte[0][0], orte[0][1], new Float32Array(8));
+                        modus = m;
+                        break;
+                    } catch (e) {
+                        letzter = e;
+                    }
+                }
+                if (modus < 0) throw letzter;
+            }
+            return orte.map(function (o) {
+                var a = new Float32Array(8);
+                return norm(eins(modus, p, d, o[0], o[1], a), a, n);
+            });
+        };
+    }
+    // (rein) DER GANG: p0 zweimal (was dabei weicht, ist Rauschen, nie Form), dann je Ursache allein ihre Ränder, dann ihr Inneres,
+    // solange `um()` nicht schlägt — so trägt jede Ursache mit Bereich einen Stand, auch wo derive teuer ist; ein Wurf mit `frist`
+    // bricht den Gang ab. Stand: formt (bewegt eine Größe von derive oder einen Kanal von feld) · tot · wirft · nicht gemessen · ohne Bereich
+    function morrisGang(U, p0, rechne, o) {
+        o = o || {};
+        const um = o.um || (() => false);
+        const wurf = o.wurf || ((e) => String((e && e.message) || e));
+        const M = { ursachen: [], groessen: 0, kanaele: 0, rauschen: [], fehler: [] };
+        let mitFeld = !!o.feld,
+            b0;
+        try {
+            b0 = rechne(Object.assign({}, p0), mitFeld);
+            const b1 = rechne(Object.assign({}, p0), mitFeld);
+            if (b0.d) for (const k of Object.keys(b0.d)) if (formWeicht(b0.d[k], b1.d[k], MORRIS.eps)) M.rauschen.push(k);
+        } catch (e) {
+            if (mitFeld && !e.frist) {
+                M.fehler.push("feld(p, x, z) " + wurf(e));
+                mitFeld = false;
+                try {
+                    b0 = rechne(Object.assign({}, p0), false);
+                } catch (e2) {
+                    M.fehler.push("derive(p) " + (e2.frist ? e2.message : wurf(e2)));
+                }
+            } else M.fehler.push("derive(p) " + (e.frist ? e.message : wurf(e)));
+        }
+        const groessen = b0 && b0.d ? Object.keys(b0.d).filter((k) => !M.rauschen.includes(k)) : [];
+        M.groessen = groessen.length;
+        M.kanaele = b0 && b0.f ? b0.f[0].length : 0;
+        const lauf = [];
+        for (const u of U) {
+            const z = { name: u.name, stand: "ohne Bereich", groessen: [], kanaele: [], wurf: 0 };
+            M.ursachen.push(z);
+            if (!u.werte) z.grund = u.grund;
+            else if (!b0) Object.assign(z, { stand: "wirft", grund: "der Kern rechnet bei p0 nicht" });
+            else lauf.push({ u, z, bew: new Set(), kan: new Set(), gerechnet: 0 });
+        }
+        const rand = (w) => (w.length > 1 ? [w[0], w[w.length - 1]] : w);
+        const innen = (w) => (w.length > 2 ? w.slice(1, -1) : []);
+        let abgebrochen = false;
+        for (const gang of [rand, innen])
+            for (const l of lauf)
+                for (const v of gang(l.u.werte)) {
+                    if (abgebrochen || um()) break;
+                    try {
+                        const b = rechne(Object.assign({}, p0, { [l.u.name]: v }), mitFeld);
+                        l.gerechnet++;
+                        if (b.d) for (const k of groessen) if (formWeicht(b0.d[k], b.d[k], MORRIS.eps)) l.bew.add(k);
+                        if (b.f) b.f.forEach((w, i) => w.forEach((y, c) => formWeicht(b0.f[i][c], y, MORRIS.epsFeld) && l.kan.add(c)));
+                    } catch (e) {
+                        if (e.frist) abgebrochen = true;
+                        else {
+                            l.z.wurf++;
+                            l.z.grund = wurf(e).slice(0, 80);
+                        }
+                    }
+                }
+        for (const { z, bew, kan, gerechnet } of lauf) {
+            z.groessen = [...bew];
+            z.kanaele = [...kan].sort();
+            z.stand = bew.size || kan.size ? "formt" : gerechnet ? "tot" : z.wurf ? "wirft" : "nicht gemessen";
+            if (z.stand === "nicht gemessen") z.grund = o.fristGrund || "Frist des Rechnens verbraucht";
+        }
+        return M;
+    }
+    // (rein) nennt die Zeile q einer Tafel die Achse a der Welt — ihr Name (wort), ihr Term-Satz `haengt` (Darwin Core: jedes Feld bindet
+    // an einen Term, A78) oder ihr Etikett; dieselben drei Proben wie der Sauger (entwurf-saug vorkommenWelt)
+    const achseNennt = (a, name, haengt, etikett) => a.wort.test(name) || !!(haengt && a.haengt.test(haengt)) || !!(etikett && a.etikett && a.etikett.test(etikett));
+    // DER KERN-BLOCK EINER ENTWURF-SEITE (rein, A142 → A147): der Text zwischen der Zeile `// KERN-ANFANG` und `// KERN-ENDE` — die
+    // Welt (stamm/studio-bruecke `_entwurfSeiteLaden`) und das Skelett-Studio (worlds/huelle/skelett.js) lesen die Seite durch DIESE
+    // drei, so ist der sha des Studios der sha der Welt; null = die Seite trägt keinen Block
+    function entwurfKernBlock(html) {
+        const a = html.indexOf("// KERN-ANFANG"),
+            b = html.indexOf("// KERN-ENDE");
+        return a < 0 || b < a ? null : html.slice(html.indexOf("\n", a) + 1, b);
+    }
+    // die Namen eines Kern-Blocks auf seiner äußersten Ebene — die Klammer-Tiefe 0 (Zeichenketten, Vorlagen mit ${…}, Kommentare und
+    // reguläre Ausdrücke übersprungen), nie die Einrückung: Vulkan B schreibt den Rumpf von `const KERN = (() => {` bündig, die
+    // kleinste Einrückung nannte `D` mit, der Import brach („Export 'D' is not defined“) — das Modul reicht jeden hinaus
+    function entwurfBlockNamen(block) {
+        const s = String(block);
+        const namen = [];
+        const re = /(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/y;
+        const vorlage = []; // die Tiefe, bei der ein ${ … } in eine Vorlage zurückkehrt
+        let tiefe = 0;
+        let vor = "\n"; // das letzte Zeichen außer Leerraum: entscheidet, ob ein / einen Ausdruck beginnt
+        for (let i = 0; i < s.length; i++) {
+            const c = s[i];
+            if (c === "/" && s[i + 1] === "/") i = s.indexOf("\n", i) < 0 ? s.length : s.indexOf("\n", i) - 1;
+            else if (c === "/" && s[i + 1] === "*") i = s.indexOf("*/", i + 2) < 0 ? s.length : s.indexOf("*/", i + 2) + 1;
+            else if (c === '"' || c === "'") {
+                for (i++; i < s.length && s[i] !== c && s[i] !== "\n"; i++) if (s[i] === "\\") i++;
+                vor = c;
+            } else if (c === "/" && /[(,=:[!&|?{};+\-*%<>~^\n]/.test(vor)) {
+                for (let klasse = false, j = i + 1; j < s.length && s[j] !== "\n"; j++) {
+                    if (s[j] === "\\") j++;
+                    else if (s[j] === "[") klasse = true;
+                    else if (s[j] === "]") klasse = false;
+                    else if (s[j] === "/" && !klasse) {
+                        i = j;
+                        break;
+                    }
+                }
+                vor = "/";
+            } else if (c === "`" || (c === "}" && vorlage.length && vorlage[vorlage.length - 1] === tiefe)) {
+                if (c === "}") vorlage.pop();
+                for (i++; i < s.length && s[i] !== "`"; i++) {
+                    if (s[i] === "\\") i++;
+                    else if (s[i] === "$" && s[i + 1] === "{") {
+                        vorlage.push(tiefe);
+                        i++;
+                        break;
+                    }
+                }
+                vor = "`";
+            } else if ("{([".includes(c)) (tiefe++, (vor = c));
+            else if ("})]".includes(c)) (tiefe--, (vor = c));
+            else if (/\s/.test(c)) {
+                if (c === "\n" && vor !== "\n" && !/[,=:([{+\-*/%&|?!<>.]/.test(vor)) vor = "\n";
+            } else {
+                if (tiefe === 0 && /[A-Za-z_$]/.test(c) && !/[\w$.]/.test(s[i - 1] || "")) {
+                    re.lastIndex = i;
+                    const m = re.exec(s);
+                    if (m) namen.push(m[1]);
+                }
+                vor = c;
+            }
+        }
+        const aus = [...new Set(namen)];
+        aus.rest = tiefe; // die Tiefe am Ende des Blocks: 0, wenn der Scanner jede Klammer schloss (der Nerv liest sie)
+        return aus;
+    }
+    // (rein) DER NERV DES SCANNERS: die Namen gelten nur, wenn die Klammer-Tiefe am Ende des Blocks 0 ist — ein falsch gelesener
+    // regulärer Ausdruck oder eine Vorlage verschiebt sie, dann sind die Namen der Tiefe 0 eine Lüge; O(1) auf dem Wert, den der Scan
+    // ohnehin trägt (Aho/Lam/Sethi/Ullman 2006, Kap. 3: ein Lexer, dessen Klammern nicht bei 0 enden, hat den Ausdruck falsch zerlegt)
+    function entwurfTiefeHaelt(namen) {
+        return !namen || !namen.rest;
+    }
+    // die Quelle des Moduls eines Blocks: three und TSL vor ihm (die Import-Map der Seite), jeder Name hinaus
+    function entwurfModulQuelle(block, namen) {
+        return 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + block + (namen.includes("T") ? "" : "\nexport const T = { ...__TSL, THREE: __THREE };") + "\nexport { " + namen.join(", ") + " };\n"; // prettier-ignore
+    }
+    // der sha eines Kern-Blocks: SHA-256 seines Texts, die ersten 6 Bytes hex (der Schlüssel des Gedächtnisses der Welt) → Promise
+    function entwurfKernHash(block) {
+        return globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)).then((b) => Array.from(new Uint8Array(b).slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("")); // prettier-ignore
+    }
+    // (rein) der Wert eines Parameter-Eintrags: wert · szene · value · default · Mitte des Bereichs (vorher entwurf-saug, A147)
+    function parameterWert(e) {
+        if (typeof e === "number" || typeof e === "string" || typeof e === "boolean") return e;
+        if (!e || typeof e !== "object") return e;
+        for (const k of ["wert", "szene", "value", "scene", "default", "def"]) if (e[k] !== undefined) return e[k];
+        const b = e.bereich || e.range;
+        if (Array.isArray(b) && b.length >= 2) return (b[0] + b[1]) / 2;
+        return undefined;
+    }
+    // (rein) die Parameter-Tafel → p; auch die Zeile als Tupel [Name, min, max, Quelle, Wert] (platz1, A97)
+    function parameterP(T, ns) {
+        const p = {};
+        const tupel = (e) => Array.isArray(e) && typeof e[0] === "string";
+        const zahlen = (e) => e.filter((x) => typeof x === "number");
+        if (Array.isArray(T)) for (const e of T) if (tupel(e)) p[e[0]] = typeof e[e.length - 1] === "number" && zahlen(e).length > 2 ? e[e.length - 1] : zahlen(e).length >= 2 ? (zahlen(e)[0] + zahlen(e)[1]) / 2 : zahlen(e)[0]; else p[e.name || e.id] = parameterWert(e); // prettier-ignore
+        else if (T && typeof T === "object") for (const k of Object.keys(T)) p[k] = parameterWert(T[k]);
+        return parameterVorgabe(ns, p);
+    }
+    // (rein) DIE VORGABE DER LEEREN ZEILE (platz6, C14): trägt eine Zeile `wert: null`, gibt das Werk den Wert aus seiner Heimat
+    // (`szene(w)` oder `standard(w)` des Entwurfs) — nur wo eine Zeile leer ist und die Vorgabe jede leere Zeile endlich füllt → p
+    function parameterVorgabe(ns, p) {
+        const leer = Object.keys(p).filter((k) => p[k] === null);
+        const geber = ns && ["szene", "standard"].map((n) => ns[n]).find((f) => typeof f === "function");
+        if (!leer.length || !geber) return p;
+        const w = {};
+        for (const k of Object.keys(p)) if (p[k] !== null) w[k] = p[k];
+        let v;
+        try {
+            v = geber(w);
+        } catch (e) {
+            return p;
+        }
+        return v && typeof v === "object" && leer.every((k) => Number.isFinite(v[k])) ? Object.assign({}, p, v) : p;
+    }
     // DER LEIB AUS DER SAAT (ZERFALL masse „Saat (Alter, Geschlecht)“, alterWochen „Jahreszeit (Frischzeit März–Mai) · Saat“): der
     // Tote eines Bestands mit festem Jahres-Überleben S stirbt im Lebensjahr n = ⌊ln u / ln S⌋ (geometrisch; Toïgo et al. 2008,
     // J Wildl Manage 72(7): Sus scrofa jährliche Sterblichkeit > 50 %, gleich über Alter und Geschlecht → S = 0,5), geboren im
@@ -947,6 +1211,21 @@
         alterBruch: alterBruch,
         FADEN: FADEN,
         WELT_SPRACHE: WELT_SPRACHE,
+        MORRIS: MORRIS,
+        ursachenDerTafel: ursachenDerTafel,
+        formFlach: formFlach,
+        formWeicht: formWeicht,
+        feldRufer: feldRufer,
+        morrisGang: morrisGang,
+        achseNennt: achseNennt,
+        entwurfKernBlock: entwurfKernBlock,
+        entwurfBlockNamen: entwurfBlockNamen,
+        entwurfTiefeHaelt: entwurfTiefeHaelt,
+        entwurfModulQuelle: entwurfModulQuelle,
+        entwurfKernHash: entwurfKernHash,
+        parameterWert: parameterWert,
+        parameterP: parameterP,
+        parameterVorgabe: parameterVorgabe,
         fadenAm: fadenAm,
         entfalte: entfalte,
         fadenBruch: fadenBruch,

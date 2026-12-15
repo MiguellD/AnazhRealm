@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- DAS SKELETT-STUDIO (platz5, A147, Glied 2 der Kette): die Hülle ohne Gesetzbündel — eine Entwurf-Seite unverändert am sha
+     (Samen-Kern `entwurfKernBlock`/`entwurfKernHash`, dasselbe Messer wie die Welt), ihre Ursachen als die zehn Achsen der Welt
+     (WELT_SPRACHE) über den EINEN Regler-Generator der Hülle, die Matrix lebend (Morris 1991 über `morrisGang`), die Reihe einer
+     Achse, die Lehren und die Kosten. Eigene strikte CSP wie jedes Studio; die Import-Map trägt three für das Modul des Blocks. -->
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' blob: 'sha256-0GvGmzWavRegxN1My7wRvCLRbft9D2pWirOHv/rDu50='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'self'; object-src 'none';"
+/>
+<title>Skelett-Studio — Entwurf am sha</title>
+<link rel="stylesheet" href="huelle.css?v=18.546.658">
+<style>
+html,body{margin:0;background:#0a0d12;color:var(--h-tinte);font:13px system-ui,-apple-system,"Segoe UI",sans-serif}
+#rahmen{display:grid;grid-template-columns:330px 1fr 360px;gap:12px;padding:12px;min-height:100vh;box-sizing:border-box}
+.s-spalte{display:flex;flex-direction:column;gap:10px;min-width:0}
+.s-kopf{font:600 14px system-ui,sans-serif}.s-kopf b{color:var(--h-akzent)}
+.s-zeile{font:11px var(--h-mono);color:var(--h-matt)}
+.s-zeile input,.s-zeile select{font:11px var(--h-mono);background:var(--h-feld);color:var(--h-tinte);border:1px solid var(--h-haar);border-radius:5px;padding:2px 5px}
+#bild{width:100%;aspect-ratio:1280/680;background:#000;border:1px solid var(--h-haar);border-radius:9px;display:block}
+table{border-collapse:collapse;font:10.5px var(--h-mono);width:100%;background:var(--h-feld)}
+th,td{border:1px solid var(--h-haar);padding:2px 5px;text-align:left;vertical-align:top}
+th{color:var(--h-matt);font-weight:600}
+.ja{color:#4ec98a}.nein{color:var(--h-fail)}.matt{color:var(--h-matt)}
+</style>
+</head>
+<body>
+<div id="rahmen">
+  <div class="s-spalte">
+    <div class="s-kopf"><b>Skelett</b> — <span id="name">…</span></div>
+    <div class="s-zeile">Entwurf <input id="wahl" size="20" /> <span id="sha"></span></div>
+    <div id="sitzung"></div>
+    <div id="regler"></div>
+  </div>
+  <div class="s-spalte">
+    <canvas id="bild" width="1280" height="680"></canvas>
+    <div class="s-zeile">Reihe entlang <select id="reiheAchse"></select> <span id="reiheStand"></span></div>
+    <div class="s-zeile" id="stand">die Seite lädt …</div>
+    <div id="kosten"></div>
+  </div>
+  <div class="s-spalte">
+    <div class="h-gruppe">MATRIX · URSACHE × GRÖSSE</div>
+    <div class="s-zeile" id="matrixKopf"></div>
+    <table id="matrix"></table>
+    <div class="h-gruppe">LEHREN · SOLL MIT QUELLE · IST · WAHR</div>
+    <table id="lehren"></table>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js","three/webgpu":"../../vendor/three.webgpu.min.js","three/tsl":"../../vendor/three.tsl.min.js"}}</script>
+<script src="../../samen-core.js?v=18.546.658" defer></script>
+<script src="huelle.js?v=18.546.658" defer></script>
+<script src="skelett.js?v=18.546.658" defer></script>
+</body>
+</html>
