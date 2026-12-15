@@ -1106,10 +1106,11 @@ class AnazhRealm_feld_dsl {
                 const a = this._kleeSaeen(p.x, p.z);
                 ctx.log.push({ event: "klee", x: a.x, z: a.z, h: a.h });
             },
-            lava: ([x, y, z], ctx) => {
+            // der Guss ist ein Ereignis mit Zeit: das vierte Glied ist sein Alter in Sekunden (`lava x y z 300`: vor 300 s gegossen)
+            lava: ([x, y, z, alter], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
-                const a = this._lavaGiessen(p.x, p.z);
-                ctx.log.push({ event: "lava", x: a.x, z: a.z, wasser: a.wasser });
+                const a = this._lavaGiessen(p.x, p.z, Number(alter) || 0);
+                ctx.log.push({ event: "lava", x: a.x, z: a.z, wasser: a.wasser, h: a.h });
             },
             skybox_color: ([color]) => {
                 // Die Farbe überschreibt himmelTint NICHT (das schriebe _dayNightApplySkybox jeden Frame zurück):

@@ -3669,13 +3669,35 @@
             const [b, T] = unten[0][k] > 0 ? [unten[0][k], tdK] : [unten[1][k], tm];
             return b > 0 && b < a[k] ? (GLUT_C2 * (1 / T - 1 / t0K)) / Math.log(a[k] / b) * 1e9 : 0;
         });
-        return (glutBildQ = Object.freeze({ td: tdK, t0: t0K, c2: GLUT_C2, farbe: Object.freeze([a[0], a[1], a[2]]), lambdaNm: Object.freeze(lambdaNm) })); // prettier-ignore
+        // DER BODEN DER GLUT je Kanal (cd/m²): die Kurve am Draper-Punkt — das Leuchten ist, was über ihr liegt, am Draper-Punkt 0
+        // wie `glutAus` (Draper 1847: 525 °C, ab dort sieht das Auge Glühen). Bis hier trug die Kurve dort ihren Rest e^(c₂/λ·(1/t0 −
+        // 1/td)) ≈ 2,5·10⁻⁶ des Ausbruchs: das Feld lag nach 71 min unter einem roten Film, sein Rand als hellrote Linie
+        const boden = lambdaNm.map((l, k) => (l > 0 ? a[k] * Math.exp((GLUT_C2 / (l * 1e-9)) * (1 / t0K - 1 / tdK)) : 0));
+        return (glutBildQ = Object.freeze({ td: tdK, t0: t0K, c2: GLUT_C2, farbe: Object.freeze([a[0], a[1], a[2]]), lambdaNm: Object.freeze(lambdaNm), boden: Object.freeze(boden) })); // prettier-ignore
+    }
+    // Der Kanal k des Glut-Bilds `G` bei `TK` (cd/m²) — die Rechnung des Schirms: farbe·e^(c₂/λ·(1/t0 − 1/T)) − boden, ≥ 0
+    function glutKanal(G, k, TK) {
+        if (!(G.lambdaNm[k] > 0) || !(TK > G.td)) return 0;
+        return Math.max(0, G.farbe[k] * Math.exp((G.c2 / (G.lambdaNm[k] * 1e-9)) * (1 / G.t0 - 1 / TK)) - G.boden[k]);
+    }
+    // DER NERV DES KALTEN FELDS (rein, O(1)): die Oberfläche bei `TK` leuchtet im roten Kanal höchstens `schwelleCdm2` (die absolute
+    // Schwelle des dunkel-adaptierten Auges ≈ 10⁻⁵ cd/m², Kalloniatis & Luu, Webvision) → null oder der Bruch als Satz
+    const GLUT_SCHWELLE_CDM2 = 1e-5;
+    // Die Weite der Glut aus dem Anteil `w` der Spanne, den die Karte trägt: die erste Stufe (1/254) hält das flüssige Innere
+    // (der Riss steht offen), sie ist kein Grad über dem Draper-Punkt — das Feld leuchtet erst über ihr (bis hier T = td + 2,4 K)
+    const GLUT_FLUES_STUFE = 1 / 254;
+    function glutWeite(w) {
+        return Math.max(0, w - GLUT_FLUES_STUFE) / (1 - GLUT_FLUES_STUFE);
+    }
+    function glutFeldHaelt(G, TK, schwelleCdm2) {
+        const L = glutKanal(G, 0, TK);
+        return L <= schwelleCdm2 ? null : "das Feld bei " + TK.toFixed(1) + " K leuchtet " + L.toExponential(2) + " cd/m² > " + schwelleCdm2 + " (die Schwelle des Auges)"; // prettier-ignore
     }
     // DER NERV DES GLUT-BILDS (rein, O(1)): die Kurve des Schirms weicht in der Mitte der Spanne vom Gesetz im roten Kanal (er trägt
     // das Leuchten) höchstens um `band` (Anteil) ab; Rückgabe der Bruch als Satz oder null.
     function glutBildHaelt(G, band) {
         const tm = (G.td + G.t0) / 2, soll = VULKAN.glut(lavaP(), tm - 273.15)[0];
-        const ist = G.lambdaNm[0] > 0 ? G.farbe[0] * Math.exp((G.c2 / (G.lambdaNm[0] * 1e-9)) * (1 / G.t0 - 1 / tm)) : 0;
+        const ist = glutKanal(G, 0, tm);
         const ab = soll > 0 ? Math.abs(ist / soll - 1) : 1;
         return ab <= band ? null : "das Glut-Bild weicht bei " + tm.toFixed(0) + " K im Rot um " + (ab * 100).toFixed(1) + " % > " + band * 100 + " % vom Gesetz ab"; // prettier-ignore
     }
@@ -3862,6 +3884,13 @@
         const gbn = glutBildHaelt(gb, GLUT_BILD_BAND);
         if (gbn !== null) f.push(gbn);
         if (!glutBildHaelt({ ...gb, lambdaNm: [gb.lambdaNm[0] * 2, gb.lambdaNm[1], gb.lambdaNm[2]] }, GLUT_BILD_BAND)) f.push("der Glut-Bild-Nerv schweigt bei doppelter Wellenlänge"); // prettier-ignore
+        // das Feld nach 71 min (4 260 s): die Haut liegt tief unter dem Draper-Punkt, der Schirm hält sie dort (das Byte) — es leuchtet 0
+        // auf der Stufe des flüssigen Inneren (die Karte trägt w ≥ 1/254, solange es fließt)
+        const wk = Math.max(GLUT_FLUES_STUFE, Math.round(Math.max(0, (lava(4260, false, 20, st).temperatur + 273.15 - gb.td) / (gb.t0 - gb.td)) * 254) / 254); // prettier-ignore
+        const tk = gb.td + glutWeite(wk) * (gb.t0 - gb.td);
+        if (glutFeldHaelt(gb, tk, GLUT_SCHWELLE_CDM2) !== null) f.push(glutFeldHaelt(gb, tk, GLUT_SCHWELLE_CDM2));
+        if (!glutFeldHaelt({ ...gb, boden: [0, 0, 0] }, tk + 1e-9, GLUT_SCHWELLE_CDM2)) f.push("der Feld-Nerv schweigt ohne den Boden der Glut"); // prettier-ignore
+        if (!glutFeldHaelt(gb, gb.td + wk * (gb.t0 - gb.td), GLUT_SCHWELLE_CDM2)) f.push("der Feld-Nerv schweigt, wenn die Stufe des Inneren als Grad glüht"); // prettier-ignore
         // Hon 1994: 1 h → 303 °C ±30 % über der Luft; die Glut der Haut endet nach Minuten, nie nach Stunden
         const h1 = lava(3600, false, 20, st).temperatur;
         if (Math.abs(h1 - 20 - 283) > 0.3 * 283) f.push("1 h trägt " + h1.toFixed(0) + " °C statt 303 ±30 %");
@@ -16841,7 +16870,7 @@
         return { RAD, GESTEIN, PARAMETER, szene, hsh, gss, stufe, rausch1, rausch2, fbm2, rausch3, fbm3, smin, sonnenstand, meeresspiegel, wellenzahl, korngroesse, faltenTyp, derive, gelaende, raster, blick, netzFertig, klotz, sechseck, bueschel, STUFEN, stufeVon, paket, bankDicke, bankGitter, saeulenGitter, achse, becken, setze, ruhe, build, lehren };
     })();
     // FELSWAND-ENDE
-    // VULKAN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/vulkan/index.html WORTGLEICH, 47 Namen; geschrieben
+    // VULKAN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/vulkan/index.html WORTGLEICH, 49 Namen; geschrieben
     // von `werkbank entwurf einbau vulkan` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const VULKAN = (function () {
@@ -17009,7 +17038,15 @@
             1.217 * g1(l, 437.0, 11.8, 36.0) + 0.681 * g1(l, 459.0, 26.0, 13.8),
           ];
         }
-        function glut(p, Tc) { // Leuchtdichte der Oberfläche bei Tc (°C) als lineares sRGB in cd/m²
+        // Am Draper-Punkt 0, kein Rest (Draper 1847: sichtbares Glühen ab 525 °C): je Kanal die Strahlung über der bei 525 °C, ≥ 0 —
+        // wortgleich im Kern (`glutKanal`: farbe·e^(c₂/λ·(1/t0 − 1/T)) − boden). Bis hier trug das Feld unter 525 °C einen roten Rest
+        const DRAPER_C = 525;
+        function glut(p, Tc) { // Leuchtdichte der Oberfläche bei Tc (°C) als lineares sRGB in cd/m², 0 bis zum Draper-Punkt
+          if (!(Tc > DRAPER_C)) return [0, 0, 0, 0];
+          const a = glutRoh(p, Tc), b = glutRoh(p, DRAPER_C);
+          return [Math.max(0, a[0] - b[0]), Math.max(0, a[1] - b[1]), Math.max(0, a[2] - b[2]), Math.max(0, a[3] - b[3])];
+        }
+        function glutRoh(p, Tc) { // die Strahlung Planck × CIE 1931 ohne Schwelle
           const T = Tc + K0;
           let X = 0, Y = 0, Z = 0;
           for (let l = 380; l <= 780; l += 5) { const b = planck(l, T) * 5, c = cie(l); X += b * c[0]; Y += b * c[1]; Z += b * c[2]; }
@@ -17544,7 +17581,7 @@
           pr('Plattengröße = κ·C(Alter) (m)', +(p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)).toFixed(4), +L0.toFixed(4), Math.abs(L0 - p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)) < 1e-6 || L0 === 0.012, 'Bai & Pollard 2000');
           return { wahr: L.filter((x) => x.wahr).length, von: L.length, pruefungen: L };
         }
-        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, krusteWiderstand, oberflaechenTemp, bilanzRest, planck, g1, cie, glut, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N };
+        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, krusteWiderstand, oberflaechenTemp, bilanzRest, planck, g1, cie, DRAPER_C, glut, glutRoh, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N };
     })();
     // VULKAN-ENDE
     root.__gelaendeCore = Object.freeze({
@@ -17957,6 +17994,11 @@
         lavaRissW: lavaRissW,
         lavaRissGlutHaelt: lavaRissGlutHaelt,
         glutBildHaelt: glutBildHaelt,
+        glutKanal: glutKanal,
+        glutFeldHaelt: glutFeldHaelt,
+        GLUT_SCHWELLE_CDM2: GLUT_SCHWELLE_CDM2,
+        GLUT_FLUES_STUFE: GLUT_FLUES_STUFE,
+        glutWeite: glutWeite,
         lava: lava,
         lavaHautHaelt: lavaHautHaelt,
         lavaGrundHaelt: lavaGrundHaelt,

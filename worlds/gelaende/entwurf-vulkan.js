@@ -250,7 +250,8 @@ const lq = lichtSetzen(0);
 renderer.toneMappingExposure = (url.has('ev') ? 2 ** +url.get('ev') : 1) * 0.02 / (0.05 * p.himmel_lux / Math.PI);
 
 // ---------- Lauf ----------
-let tStart = performance.now(), letzteLicht = 0, rahmen = [], gpuMs = 0;
+let tStart = performance.now(), letzteLicht = 0, rahmen = [], gpuMs = 0, zeitPlus = url.has('alter') ? +url.get('alter') : 0;
+if (zeitPlus) lichtSetzen(zeitPlus);
 const zeitraffer = url.has('raffer') ? +url.get('raffer') : 0;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const lehre = lehren(p);
@@ -264,7 +265,7 @@ function tafelSchreiben() {
 async function schleife() {
   if (document.hidden) return;
   const jetzt = performance.now();
-  uZeit.value = ((jetzt - tStart) / 1000) * zeitraffer;
+  uZeit.value = zeitPlus + ((jetzt - tStart) / 1000) * zeitraffer;
   if (zeitraffer && jetzt - letzteLicht > 2000) { lichtSetzen(uZeit.value); letzteLicht = jetzt; }
   renderer.render(scene, camera);
   rahmen.push(jetzt);
@@ -279,6 +280,8 @@ tafelSchreiben();
 
 window.__vulkan = {
   p, d, bau, bauMs, lehre, lq, renderer, scene, camera,
+  // der Guss ist ein Ereignis mit Zeit: jede Haut der Bühne um `s` Sekunden älter, ohne zu warten (wie `lava x y z <alter>` der Welt)
+  zeit(s) { zeitPlus = +s || 0; uZeit.value = zeitPlus; lichtSetzen(zeitPlus); },
   async bild(w = 1920, h = 1080, name = 'bild.jpg') {
     const alt = [renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio(), innerWidth, innerHeight];
     renderer.setAnimationLoop(null);

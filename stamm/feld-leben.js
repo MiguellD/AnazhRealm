@@ -3110,11 +3110,14 @@ class AnazhRealm_feld_leben {
     // ihrer Zelle (`auraAt`), leuchtet als Feuer (`_leuchtQuellen`), trägt unter dem Fuß „glut", erstarrt „stein"
     // (`_kontaktStoffAt`); am Wasser erstarrt sie schneller und unter Dampf. Die Tat bleibt: der Stein bleibt, die Narbe
     // (TAT_NARBE.lava) hält das Leben der Zelle.
-    _lavaGiessen(x, z) {
+    // DER GUSS IST GESCHICHTE (Satz 8): `alterS` setzt seine Zeit auf die Welt-Uhr minus das Alter — die Decke steht im ersten
+    // Bild so, wie sie nach so vielen Sekunden stünde (`_lavaZustand` rechnet aus h), ohne zu warten. Bis hier trug jeder Guss h = jetzt
+    _lavaGiessen(x, z, alterS = 0) {
         const y = this._voxelSurfaceY(x, z);
         const wasser = this._nassAt(x, z) ? 1 : 0;
         this._lavaTaktT = -Infinity; // der nächste Takt malt die neue Decke in den Boden (`_lavaTakt`)
-        return this._tatSchreiben("lava", x, z, { y: Math.round(y * 100) / 100, wasser });
+        const h = Math.round((this._weltStunde() - Math.max(0, alterS) / AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS) * 1e4) / 1e4; // prettier-ignore
+        return this._tatSchreiben("lava", x, z, { y: Math.round(y * 100) / 100, wasser, h });
     }
 
     // DIE ANSAAT DES KLEES (stoffe#2, der Schreib-Akt der DSL-Op `klee`): die 16-m-Zelle am Ort trägt ab dieser Stunde einen
