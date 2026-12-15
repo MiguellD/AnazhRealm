@@ -65,6 +65,9 @@ function augeUnterBoden(a, augeY) {
 
 // DAS URTEIL (rein; in der Seite als `__abnahmeUrteil` mit den Schwellen gebunden): { ok, rot: [{ feld, grund }], zeile }.
 function abnahmeUrteil(m, S) {
+    // (rein; im Leib, weil die Seite die Funktion als Text erhält) das Ziel ist der ungenannte Blickpunkt der Pose (kamera-nah: Z.name
+    // „Blickziel“, ohne Werk), und sein erster Verdecker ist das Gelände selbst (kamera-nah `sieht`: keine Hülle, kein Satz davor)
+    const zielSzene = (z) => !!z && z.frei === false && /^Blickziel( |$)/.test(String(z.name || "")) && z.benannt !== true && /^(an Punkt \d+ )?Gelände$/.test(String(z.vor || "")); // prettier-ignore
     const satz = m?.satz || "beweis";
     const regeln = (S && S[satz]) || null;
     const rot = [];
@@ -87,6 +90,12 @@ function abnahmeUrteil(m, S) {
     else
         for (const s of regeln) {
             if (s.wenn && lies(s.wenn) == null) continue;
+            // DER BLICKPUNKT OHNE WERK IST RICHTUNG, KEIN GEGENSTAND (platz8 A134, Koordinator 15.12.: an der Felswand C14 nahmen 12 von
+            // 12 Bildern ROT ab, „Ziel Blickziel verdeckt von Gelände“ 2,3–127 m vor dem Punkt — der Punkt boden+10 der Pose lag hinter
+            // der Kante des Reliefs, das das Bild zeigen sollte): trifft der Strahl eines ungenannten Blickziels zuerst das Gelände, ist
+            // das Gelände die Szene — GRÜN, gemeldet. Die Kuppe vor dem Auge urteilt weiter der Vordergrund (≤ 25 % näher als der halbe
+            // Abstand), der Fels an der Linse die Sicht (≤ 2 %); ein genanntes Werk hinter dem Gelände bleibt ROT beim Namen
+            if (s.feld === "ziel.frei" && zielSzene(m.ziel)) continue;
             const v = lies(s.feld);
             if (v == null || (typeof v === "number" && !Number.isFinite(v))) {
                 rot.push({ feld: s.feld, grund: `${s.feld} ungemessen` });
@@ -154,7 +163,7 @@ function abnahmeUrteil(m, S) {
     if (m?.leiber?.n) t.push(`Leiber näher als ${m.leiber.nahM} m: ${m.leiber.n - m.leiber.halb} von ${m.leiber.n} ganz (${m.leiber.teile} Teile)`);
     if (m?.ziel)
         t.push(
-            `Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : "VERDECKT"} ${m.ziel.abstand} m` +
+            `Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : zielSzene(m.ziel) ? `hinter Gelände in ${m.ziel.vorAbstand} m (Blickpunkt ohne Werk: das Gelände ist die Szene)` : "VERDECKT"} ${m.ziel.abstand} m` +
                 // der Leib ist nie Fläche der Linse (kamera-nah `sieht`, w27-ort-pose-voll): gezählt und gemeldet, nie geurteilt
                 (m.ziel.leiber
                     ? `, verdeckt nur von Leibern: ${m.ziel.leiber.n} Punkt${m.ziel.leiber.n > 1 ? "e" : ""}, nächster ${m.ziel.leiber.naechster} m (${m.ziel.leiber.name})`
@@ -531,6 +540,21 @@ function abnahmeSelbsttest(fixtureDir) {
         const u = abnahmeUrteil(m, SCHWELLEN);
         if (!u.ok) v.push(`Wand 0,6 m neben der Linse: fälschlich ROT — ${u.zeile}`);
         else if (!u.zeile.includes("Bau nah 0.6 m (haus_provenzalisch)")) v.push(`Wand 0,6 m: GRÜN ohne Meldung — ${u.zeile}`);
+    }
+    // der Blickpunkt ohne Werk hinter der Kante des Reliefs (Felswand C14, Pose 1560 73,56 300 → Punkt 49,12 m, Gelände in 39,94 m):
+    // GRÜN, gemeldet; dasselbe an einem genannten Werk (Wolf) und hinter einem Satz bleibt ROT
+    for (const [name, z, soll] of [
+        ["Blickziel hinter Gelände", { name: "Blickziel", frei: false, vor: "Gelände", vorAbstand: 39.94, abstand: 49.12 }, true],
+        ["Blickziel am Punkt hinter Gelände", { name: "Blickziel am Punkt 1", frei: false, vor: "an Punkt 1 Gelände", vorAbstand: 37.81 }, true], // prettier-ignore
+        ["Wolf hinter Gelände", { frei: false, vor: "Gelände", vorAbstand: 3.1 }, false],
+        ["Blickziel hinter Satz", { name: "Blickziel", frei: false, vor: "Satz oder Gelände", vorAbstand: 24.2 }, false],
+        ["Blickziel hinter Fels", { name: "Blickziel", frei: false, vor: "Natur stein_block", vorAbstand: 3.1 }, false],
+    ]) {
+        const m = gesund();
+        Object.assign(m.ziel, z);
+        const u = abnahmeUrteil(m, SCHWELLEN);
+        if (u.ok !== soll) v.push(`${name}: ${u.ok ? "GRÜN" : "ROT"}, Soll ${soll ? "GRÜN" : "ROT"} — ${u.zeile}`);
+        else if (soll && !u.zeile.includes("das Gelände ist die Szene")) v.push(`${name}: GRÜN ohne Meldung — ${u.zeile}`);
     }
     // DAS AUGE ÜBER DEM BODEN (A112): 1,7 m über dem Gelände (DIN 33402-2) und die Höhle (Luft am Auge) sind GRÜN, gemeldet
     for (const [name, a, wort] of [
