@@ -3421,6 +3421,26 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const jung = z.saemlingH > 0.3 && uSaat < Math.min(1, ((z.ansiedlung / 1e4) * flaeche) / 40);
           return BRAND_BAUM[f][z.rindeKohle > 0.5 ? 1 : 0][jung ? 1 : 0];
         }
+        // DIE FARBE DES BAUMS IM BRAND (sRGB; Turner et al. 1997, die Borke wittert in 3 J. vom Kohle-Schwarz L* ≈ 6 zum Silbergrau
+        // L* ≈ 42): grün lebend, rot versengt, schwarz verkohlt, silber verwittert — Leser die Bühne (`waldInstanzen`) und `brandTon`
+        const BRAND_FARBE = Object.freeze({ gruen: [0.14, 0.2, 0.12], rot: [0.5, 0.24, 0.1], schwarz: [0.06, 0.055, 0.05], silber: [0.42, 0.4, 0.37] });
+        // DER TON EINES ZUSTANDS AUF SEINEM GRUND (rein): der lineare Faktor je Kanal, der die Farbe `grund` (sRGB — das Laub unter der
+        // roten Krone, die Borke unter dem Snag) zur Farbe `form` trägt, gestaucht auf die Decke `decke` der Tönung (der Farbton steht,
+        // die Helle sinkt). Bis A139#4 tönte die Welt die Borke der Stange mit dem Faktor des Laubs — der Snag stand rot.
+        function brandTon(form, grund, decke = 1.2) {
+          const lin = (c) => c.map((v) => Math.pow(v, 2.2));
+          const g = lin(grund), q = lin(BRAND_FARBE[form]).map((v, i) => v / Math.max(1e-6, g[i]));
+          const k = Math.min(1, decke / Math.max(...q));
+          return Object.freeze(q.map((v) => v * k));
+        }
+        // NERV brandTonHaelt (O(1), Zeuge): der getönte Grund `grund × ton` trägt den Farbton seiner Form — Chroma (max − min der
+        // sRGB-Kanäle) ≤ 0,06 für den Snag (schwarz, silber: grau, nie rot) — sonst der Satz mit Wert und Schwelle
+        function brandTonHaelt(form, grund, ton) {
+          if (form !== 'schwarz' && form !== 'silber') return null;
+          const c = grund.map((v, i) => Math.pow(Math.pow(v, 2.2) * ton[i], 1 / 2.2));
+          const chroma = Math.max(...c) - Math.min(...c);
+          return chroma > 0.06 ? `Snag im Brand ${form} trägt Farbe: Chroma ${chroma.toFixed(3)} (Schwelle 0,06, phyto-wald brandTon)` : null;
+        }
         // NERV: am Ende des Gesetzes (Rest s ≥ 1) steht kein Kanal des Baums im Brand mehr über 0 — sonst heilt der Ort mit Sprung.
         function brandBaumHaelt(z, s) {
           if (s < 1) return null;
@@ -4016,7 +4036,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         function waldInstanzen(d, p, k, alpha, phiMax) {
           const baeume = [], snags = [], s8 = new Float32Array(8), aus = { rinne: 0 };
           const lin = (r, g, b) => [r, g, b].map((c) => Math.pow(c, 2.2));
-          const gruen = lin(0.14, 0.2, 0.12), rot = lin(0.5, 0.24, 0.1), schwarz = lin(0.06, 0.055, 0.05), silber = lin(0.42, 0.4, 0.37);
+          const [gruen, rot, schwarz, silber] = ['gruen', 'rot', 'schwarz', 'silber'].map((f) => lin(...BRAND_FARBE[f]));
           let r = 300;
           while (r < 7500) {
             const sp = r < 3000 ? Math.max(3.3, r * 0.0032) : r * 0.006, dphi = sp / r;
@@ -4121,6 +4141,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           pruef('Liegende Stämme J. 0 · 10 · Median des Falls', '0 · 1 − stehend(10) = 0,38 · Halbwert 7,5–20 J. (Rhoades et al. 2017), derselbe Wurf wie brandBaum', l0.toFixed(2) + ' · ' + l10.toFixed(2) + ' · ' + med.toFixed(1) + ' J.', l0 === 0 && Math.abs(l10 - (1 - zeit(10).stehend)) < 0.01 && med >= 7.5 && med <= 20 && g0 && g10, 'Weibull-Umkehr');
           const z20 = zeit(20), nl = [liegt(z20, 0.6, 0), liegt(z20, 0.6, 0, 'Fall ohne Umkehr')].map((L2) => liegtHaelt(z20, 0.6, L2));
           pruef('Nerv liegtHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Fall ohne Umkehr“)', (nl[0] === null ? 'still' : 'feuert') + ' · ' + (nl[1] ? 'feuert' : 'still'), nl[0] === null && !!nl[1], 'Selbsttest');
+          const borke = [0.353, 0.333, 0.294], tl = ['schwarz', 'silber'].map((f) => brandTonHaelt(f, borke, brandTon(f, borke))), tm = brandTonHaelt('silber', borke, brandTon('silber', BRAND_FARBE.gruen));
+          pruef('Snag auf seiner Borke grau, nie rot; Nerv brandTonHaelt feuert an der Mutante', 'still · still · feuert (Mutante „Ton auf dem Laub“)', tl.map((x) => (x ? 'feuert' : 'still')).join(' · ') + ' · ' + (tm ? 'feuert' : 'still'), !tl[0] && !tl[1] && !!tm, 'Selbsttest');
           pruef('Nerv des Baums im Brand feuert und schweigt', 'feuert bei Rest 1 in J. 5 · still am Ende des Gesetzes', String(!!brandBaumHaelt(q8(zeit(5)), 1)) + ' · ' + String(brandBaumHaelt(q8(zeit(te)), 1)), !!brandBaumHaelt(q8(zeit(5)), 1) && brandBaumHaelt(q8(zeit(te)), 1) === null, 'Selbsttest');
           const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
           const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
@@ -4128,7 +4150,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, pionier, PIONIER_H, PIONIER_SOLL, liegt, liegtHaelt, SNAG_FALL, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, pionier, PIONIER_H, PIONIER_SOLL, liegt, liegtHaelt, SNAG_FALL, BRAND_FARBE, brandTon, brandTonHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {

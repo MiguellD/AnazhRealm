@@ -1959,23 +1959,28 @@ AnazhRealm.BRAND = Object.freeze({
     sprungS: 10, // liegt die Welt-Uhr weiter vor, sprang sie: die Uhr des Brands geht von Ereignis zu Ereignis (`_tickBrand`)
     aufS: 4,
     // DER TON DES BAUMS IM BRAND (`_baumGestalt`): eine Größe des Stoffs je Instanz (`tintH/S/V` × Laub und Karte, `useInstanceTint`)
-    // am Schlüssel seiner Art — nie ein eigener Schlüssel je Zustand (der Atlas trägt 256 Schichten). Die Farben der Bühne
-    // phyto-wald SUKZESSION `waldInstanzen` (sRGB rot 0,5·0,24·0,1 · schwarz 0,06·0,055·0,05 · silber 0,42·0,4·0,37) linear durch
-    // ihr Grün 0,14·0,2·0,12, gestaucht auf die Decke 1,2 der Tönung (`spawnArchitecture`): der Farbton steht, die Helle sinkt
-    ton: (() => {
-        const lin = (c) => c.map((v) => Math.pow(v, 2.2));
-        const g = lin([0.14, 0.2, 0.12]);
-        const t = (c) => {
-            const q = lin(c).map((v, i) => v / g[i]);
-            const k = Math.min(1, 1.2 / Math.max(...q));
-            return Object.freeze(q.map((v) => v * k));
-        };
-        return Object.freeze({
-            rot: t([0.5, 0.24, 0.1]),
-            schwarz: t([0.06, 0.055, 0.05]),
-            silber: t([0.42, 0.4, 0.37]),
+    // am Schlüssel seiner Art — nie ein eigener Schlüssel je Zustand (der Atlas trägt 256 Schichten). Das Gesetz ist phyto-wald
+    // SUKZESSION.brandTon (die Farbe BRAND_FARBE auf IHREM Grund): die rote Krone auf dem Grün des Laubs, die Stange schwarz und
+    // silbern auf der Borke des Totholzes (PHYTO_PRESETS.totholz barkA/barkB) — bis A139#4 tönte der Faktor des Laubs die Borke,
+    // und der Snag stand rot. Ein Gedächtnis am Schlüssel Kern · Borke: ein getauschter Kern rechnet den Ton neu.
+    get ton() {
+        const SK = globalThis.__phytoCore.SUKZESSION;
+        const ph = globalThis.__terrainCore.PHYTO_PRESETS.totholz.ph;
+        const m = AnazhRealm._brandTonGedaechtnis;
+        if (m && m.SK === SK && m.ph === ph) return m.t;
+        const srgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((v) => v / 255);
+        const a = srgb(ph.barkA),
+            b = srgb(ph.barkB);
+        const borke = Object.freeze(a.map((v, i) => (v + b[i]) / 2));
+        const t = Object.freeze({
+            borke,
+            rot: SK.brandTon("rot", SK.BRAND_FARBE.gruen),
+            schwarz: SK.brandTon("schwarz", borke),
+            silber: SK.brandTon("silber", borke),
         });
-    })(),
+        AnazhRealm._brandTonGedaechtnis = { SK, ph, t };
+        return t;
+    },
     ascheKorn: 0.3, // so viel vom Korn des Erdreichs zeigt die Asche-Decke (`_terrainGeologyAlbedo`)
     versengt: Object.freeze([0.9, 0.4, 0.2]), // der Ton (× die Farbe des Halms) des versengten Halms im Saum der Narbe (`_nahWieseKachelBueschel`)
     wieseS: 3, // so oft höchstens baut die Nah-Wiese über einer brennenden Zelle neu (`_brandMalen`)

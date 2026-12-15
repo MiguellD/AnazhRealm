@@ -193,6 +193,26 @@ function brandBaumHaelt(z, s) {
   const k = BRAND_BAUM_KANAELE.find((c) => z[c] > 0);
   return k ? `Baum im Brand heilt mit Sprung: ${k} ${z[k]} bei Rest ${s.toFixed(2)} (Soll 0)` : null;
 }
+// DIE FARBE DES BAUMS IM BRAND (sRGB; Turner et al. 1997, die Borke wittert in 3 J. vom Kohle-Schwarz L* ≈ 6 zum Silbergrau
+// L* ≈ 42): grün lebend, rot versengt, schwarz verkohlt, silber verwittert — Leser die Bühne (`waldInstanzen`) und `brandTon`
+const BRAND_FARBE = Object.freeze({ gruen: [0.14, 0.2, 0.12], rot: [0.5, 0.24, 0.1], schwarz: [0.06, 0.055, 0.05], silber: [0.42, 0.4, 0.37] });
+// DER TON EINES ZUSTANDS AUF SEINEM GRUND (rein): der lineare Faktor je Kanal, der die Farbe `grund` (sRGB — das Laub unter der
+// roten Krone, die Borke unter dem Snag) zur Farbe `form` trägt, gestaucht auf die Decke `decke` der Tönung (der Farbton steht,
+// die Helle sinkt). Bis A139#4 tönte die Welt die Borke der Stange mit dem Faktor des Laubs — der Snag stand rot.
+function brandTon(form, grund, decke = 1.2) {
+  const lin = (c) => c.map((v) => Math.pow(v, 2.2));
+  const g = lin(grund), q = lin(BRAND_FARBE[form]).map((v, i) => v / Math.max(1e-6, g[i]));
+  const k = Math.min(1, decke / Math.max(...q));
+  return Object.freeze(q.map((v) => v * k));
+}
+// NERV brandTonHaelt (O(1), Zeuge): der getönte Grund `grund × ton` trägt den Farbton seiner Form — Chroma (max − min der
+// sRGB-Kanäle) ≤ 0,06 für den Snag (schwarz, silber: grau, nie rot) — sonst der Satz mit Wert und Schwelle
+function brandTonHaelt(form, grund, ton) {
+  if (form !== 'schwarz' && form !== 'silber') return null;
+  const c = grund.map((v, i) => Math.pow(Math.pow(v, 2.2) * ton[i], 1 / 2.2));
+  const chroma = Math.max(...c) - Math.min(...c);
+  return chroma > 0.06 ? `Snag im Brand ${form} trägt Farbe: Chroma ${chroma.toFixed(3)} (Schwelle 0,06, phyto-wald brandTon)` : null;
+}
 
 function derive(p, k = KOMPOSITION) {
   const sonne = sonnenstand(p.breite, p.tagImJahr, p.stunde, k.blickAzimut);
@@ -754,7 +774,7 @@ function snagForm() {
 function waldInstanzen(d, p, k, alpha, phiMax) {
   const baeume = [], snags = [], s8 = new Float32Array(8), aus = { rinne: 0 };
   const lin = (r, g, b) => [r, g, b].map((c) => Math.pow(c, 2.2));
-  const gruen = lin(0.14, 0.2, 0.12), rot = lin(0.5, 0.24, 0.1), schwarz = lin(0.06, 0.055, 0.05), silber = lin(0.42, 0.4, 0.37);
+  const [gruen, rot, schwarz, silber] = ['gruen', 'rot', 'schwarz', 'silber'].map((f) => lin(...BRAND_FARBE[f]));
   let r = 300;
   while (r < 7500) {
     const sp = r < 3000 ? Math.max(3.3, r * 0.0032) : r * 0.006, dphi = sp / r;

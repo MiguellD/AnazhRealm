@@ -2849,6 +2849,7 @@ class AnazhRealm_daten {
             "gestalt.wandlaterne-elektrisch": ["Wandlaterne · elektrisch", "Wall lantern · electric"],
             "gestalt.weide": ["Weide", "Willow"],
             "gestalt.weidenrute": ["Weidenrute", "Willow wand"],
+            "gestalt.wiederbewaldung": ["Jungwuchs der Brandfläche", "Post-fire regrowth"],
             "gestalt.wolf": ["Wolf", "Wolf"],
             "gestalt.reh": ["Reh", "Roe deer"],
             "gestalt.wildschwein": ["Wildschwein", "Wild boar"],

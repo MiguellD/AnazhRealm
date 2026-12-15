@@ -3356,8 +3356,15 @@ class AnazhRealm_vegetation_wiese {
         if (!g) {
             // der Zustand des Baums im Brand ist ein Ton je Instanz (`BRAND.ton`), nie ein Schlüssel: die rote Krone bleibt
             // Art und Gestalt, der Snag ist die EINE kahle Stange (`baum_totholz`, ihre Gestalten einmal im Atlas für jeden Brand)
-            const ton = AnazhRealm.BRAND.ton[form];
+            const T = AnazhRealm.BRAND.ton;
+            const ton = T[form];
             const snag = form === "schwarz" || form === "silber";
+            // DER NERV DER FARBE (phyto-wald SUKZESSION.brandTonHaelt): die Stange auf ihrer Borke grau, nie rot (Chroma ≤ 0,06)
+            const bt = snag ? globalThis.__phytoCore.SUKZESSION.brandTonHaelt(form, T.borke, ton) : null;
+            if (bt)
+                this._bruchMelden(
+                    `${bt} · Täter stamm/feld-brand.js BRAND.ton (stamm/vegetation-wiese.js _baumGestalt)`
+                );
             g = Object.freeze(
                 Object.assign(
                     {},

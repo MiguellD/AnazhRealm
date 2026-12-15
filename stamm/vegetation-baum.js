@@ -1416,6 +1416,9 @@ class AnazhRealm_vegetation_baum {
                     // × die Krautschicht des Orts (Reise: die Tafel `ortGesetz(teil).wuchs.decke`; die Heimat 1)
                     const pShrub = glocke * (1 - rk) * 0.42 * (1 - trail * 0.92) * this._gelaende().ort.wuchs.decke;
                     if (wurf >= pShrub) continue;
+                    // DIE NARBE DES BRANDS (phyto-wald SUKZESSION.zeit aufwuchs, Turner 1997): in der Narbe steht der Strauch nur im
+                    // Anteil seines Wiederaustriebs — derselbe Wurf, geordnet auf seine Chance (`_streuNachBrand`, wie die Krautschicht)
+                    if (!this._streuNachBrand(bxp, bzp, wurf / pShrub)) continue;
                     if (!this._landAt(bxp, bzp, 0.1)) continue;
                     // Busch-Spawn-Name ist ein GEWACHSENER Bauplan: busch_hazel ist eine Grammatik-Spezies, kein Built-in
                     // — der Bauplan entsteht über den Richter (`_growTreeBlueprintForSpawn`, region-gecacht), der Render
