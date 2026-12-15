@@ -9362,8 +9362,12 @@
         const strahl = (P, u, phi) => {
           const NS = P.u.length - 1, ju = klemm(u, 0, 1) * NS, j = Math.min(NS - 1, Math.floor(ju)), fu = ju - j;
           const kp = ((((phi / (2 * Math.PI)) % 1) + 1) % 1) * QK, k = Math.floor(kp) % QK, k1 = (k + 1) % QK, fk = kp - Math.floor(kp);
-          const A = P.strahl[j], B = P.strahl[j + 1];
-          return (1 - fu) * ((1 - fk) * A[k] + fk * A[k1]) + fu * ((1 - fk) * B[k] + fk * B[k1]);
+          const A = P.strahl[j], B = P.strahl[j + 1], a = (1 - fk) * A[k] + fk * A[k1], b = (1 - fk) * B[k] + fk * B[k1];
+          // die Enden sind Kappen, keine Kegel: der Nasenspiegel und der Steiß des lebenden Tiers schließen als Ellipsoid (Reh: die
+          // Kuppe der Nase r ≈ 0,01 Lt, kürzer als eine Station 0,017) — linear lief der Fang über die letzte Station in eine Spitze
+          if (j === NS - 1) return b + (a - b) * Math.sqrt(Math.max(0, 1 - fu * fu));
+          if (j === 0) return a + (b - a) * Math.sqrt(Math.max(0, 1 - (1 - fu) * (1 - fu)));
+          return (1 - fu) * a + fu * b;
         };
         // das Fell des lebenden Tiers am Strahl (u, φ): dieselben Stationen und Winkel wie strahl, die Farbe linear (gattungLeib fell)
         const fellAm = (P, u, phi, o) => {
@@ -9483,6 +9487,21 @@
             P.fell.push(R.map((r, k) => { const ph = (2 * Math.PI * k) / QK; return linRgb(fellFarbe(Pt, M, r * Lt * Math.sin(ph), cy + r * Lt * Math.cos(ph), z, z >= zKopf ? 'headGroup' : undefined)); }));
             mitte.push(cy);
           }
+          // DIE HAUT ÜBERBRÜCKT DIE KEHLE: zwischen dem Ende des Kehlkopfs und dem Winkel des Unterkiefers schneidet die Ebene nur die
+          // schmale Wurzel des Halses (Reh: Höhe 0,055 Lt bei u 0,783 zwischen 0,117 und 0,115) — das lebende Tier legt dort die Haut
+          // als Röhre über die Glieder (foundry `__kettenAus`), der Leichnam trug die Kerbe. Je Strahl die Schließung längs u über ±2
+          // Stationen an der Stützweite (Achse · cos φ + r): eine Kerbe schmaler als das Fenster fällt, ein stetes Gefälle (Fang) bleibt
+          const W = 2;
+          for (let k = 0; k < QK; k++) {
+            const c = Math.cos((2 * Math.PI * k) / QK), h = P.strahl.map((R, j) => mitte[j] / Lt * c + R[k]);
+            for (let j = W; j <= NS - W; j++) {
+              let l = -Infinity, r = -Infinity;
+              for (let i = 1; i <= W; i++) { l = Math.max(l, h[j - i]); r = Math.max(r, h[j + i]); }
+              const z = Math.min(l, r);
+              if (z > h[j]) P.strahl[j][k] = z - mitte[j] / Lt * c;
+            }
+          }
+          P.strahl.forEach((R, j) => { P.flaeche[j] = R.reduce((a, v) => a + 0.5 * v * v * (2 * Math.PI / QK), 0); P.breit[j] = Math.max(...R.map((v, k) => Math.abs(v * Math.sin((2 * Math.PI * k) / QK)))); });
           const zH = ort.get(T.legHL)[2];
           P.fellLauf = { oben: linRgb(fellFarbe(Pt, M, 0, M.sY, zH, 'legHL')), unten: linRgb(fellFarbe(Pt, M, 0, 0, zH, 'hlC')), schwanz: linRgb(fellFarbe(Pt, M, 0, M.sY, zmin, 'tailRoot')) };
           const rumpfU = P.u.map((u, j) => (u >= 0.175 && u <= 0.65 ? mitte[j] : null)).filter((v) => v != null), cRef = rumpfU.reduce((a, b) => a + b, 0) / rumpfU.length;
@@ -9656,21 +9675,25 @@
         function merkmal(u, phi, d, q) {
           MK.ein = 0; MK.stoff = 0; MK.kahl = false;
           const sL = d.L / 0.35, r = 0.5 * (q.wid + q.top);
-          const du = (u - 0.872) * d.L / (0.0075 * sL), dp = (phi - 1.0) * r / (0.0033 * sL);
+          // das gebrochene Auge: die Lidspalte des Rehs ≈ 2,3 cm lang (Augapfel ≈ 2,5 cm), im Tod halb geschlossen und flach
+          // eingesunken — ein tiefer Krater mit Wulst las sich im Studio als Loch mit hellem Rand
+          const du = (u - 0.872) * d.L / (0.0055 * sL), dp = (phi - 1.0) * r / (0.0028 * sL);
           const e2 = du * du + dp * dp;
-          if (e2 < 9) { MK.ein += -0.0021 * sL * Math.exp(-1.6 * e2) + 0.0009 * sL * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.38) ** 2)); if (e2 < 0.55) MK.stoff = 4; if (e2 < 2.4) MK.kahl = true; }
+          if (e2 < 9) { MK.ein += -0.0011 * sL * Math.exp(-1.6 * e2) + 0.0004 * sL * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.38) ** 2)); if (e2 < 0.55) MK.stoff = 4; if (e2 < 1.2) MK.kahl = true; }
           // die Maulspalte der Wiederkäuer endet im vorderen Drittel des Kopfs (Mundwinkel über dem ersten Prämolaren, ≈ 0,37
-          // der Kopflänge hinter der Nase; Habermehl 1985) — über die ganze Länge vom Auge bis zur Nase las sie sich als Schnabel
+          // der Kopflänge hinter der Nase; Habermehl 1985) — über die ganze Länge vom Auge bis zur Nase las sie sich als Schnabel;
+          // die Lippen liegen im Tod aufeinander: eine dunkle Linie, kaum vertieft (eine tiefe Rinne warf eine helle Kante wie Zähne)
           if (u > 0.9) {
             const pm = 2.3 - 0.9 * (u - 0.87), dist = (phi - pm) * r;
             const w = glatt(0.915, 0.94, u);
-            MK.ein += -0.0017 * sL * Math.exp(-((dist / (0.0013 * sL)) ** 2)) * w;
-            if (Math.abs(dist) < 0.0011 * sL && w > 0.5) MK.stoff = 5;
+            MK.ein += -0.0006 * sL * Math.exp(-((dist / (0.0018 * sL)) ** 2)) * w;
+            if (Math.abs(dist) < 0.0018 * sL && w > 0.5) MK.stoff = 5;
           }
           // der Nasenspiegel (Rhinarium): nackte, dunkle, feuchte Haut über Spitze und Seiten der Nase, das Kinn bleibt behaart
           if (u > 0.972 && Math.cos(phi) > -0.35 && MK.stoff === 0) { MK.stoff = 2; MK.kahl = true; }
           return MK;
         }
+        const LIEGE_DRUCK = 7500; // Pa, mittlerer Auflagedruck auf Waldboden: zwischen weicher Unterlage 6–8 und hartem Boden 10 kPa
         function leibPunkt(u, phi, d, o) {
           const q = quer(u, d);
           // der Rand ist der Strahl des lebenden Querschnitts (gattungLeib strahl), Rücken mit der Rückenhöhe, Bauch und Flanke mit
@@ -9682,15 +9705,24 @@
           const r0 = mischen(strahl(d.profil, u, phi), Math.sqrt(kurve(d.profil.u, d.profil.flaeche, u) / Math.PI), 0.6 * pr);
           let lat = r0 * s * q.fB;
           let dor = r0 * c * (c >= 0 ? q.fT : q.fB);
-          const wid = q.wid, ax = q.ax;
+          const wid = q.wid, ax = q.ax, rdv = 0.5 * (q.top + q.bot);
           const m = merkmal(u, phi, d, q);
           const rr = Math.hypot(lat, dor) || 1e-9, f = 1 + m.ein / rr;
           lat *= f; dor *= f;
           o.x = (lage(d.profil, u) - 0.55) * d.L;            // die Lage längs: u anatomisch, x am lebenden Tier (gattungLeib)
-          o.y = wid * 0.86 + lat * (lat > 0 ? mischen(0.88, 1, pr) : 1); // Seitenlage: obere Flanke sinkt unter dem Eigengewicht
+          // die Liegefläche aus dem Gewicht (PMC4945897 Tab. 3: Mensch auf hartem Boden 75,1 mmHg ≈ 10 kPa über 678 cm², weiche
+          // Unterlage 6–8 kPa): der Streifen der Auflage ist m g ÷ (Druck × Rumpf-Länge 0,55 L) breit, die Senke die Pfeilhöhe
+          // dieser Sehne am Krümmungsradius unten (Ellipse c² ÷ a) — vorher sank jeder Querschnitt pauschal 0,14 × Halbbreite
+          // ein (eine 12-cm-Kante am Reh, das Gewicht trägt 4–5 cm)
+          const bA = (9.81 * d.p.masse) / (LIEGE_DRUCK * 0.55 * d.L), rK = (rdv * rdv) / Math.max(1e-4, wid);
+          const senke = Math.min(0.3 * wid, (bA * bA) / (8 * rK));
+          o.y = wid - senke + lat * (lat > 0 ? mischen(0.88, 1, pr) : 1); // Seitenlage: obere Flanke sinkt unter dem Eigengewicht
           o.z = -(ax + dor);
-          const flach = 0.003; // Auflage: Weichgewebe gibt unter dem Eigengewicht nach
-          if (o.y < flach) o.y = flach * Math.exp((o.y - flach) / flach);
+          // Weichgewebe ist nahezu inkompressibel (Fung 1993, Poisson ν ≈ 0,49): was unter den Boden fiele, legt sich flach (weiches
+          // Minimum, die Schulter rundet mit dem halben Streifen) und quillt zur Seite — vorher klemmte 3 mm das Gewebe zur Kante
+          const kf = Math.max(0.001, 0.25 * senke + 0.002), y0 = o.y;
+          o.y = y0 > 12 * kf ? y0 : kf * Math.log1p(Math.exp(y0 / kf));
+          o.z -= (dor / rr) * 0.5 * (o.y - y0);
           o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid * 0.86; o.cz = -ax;
           return o;
         }
@@ -9900,7 +9932,7 @@
           const dA = norm([hA[2], 0, -hA[0]]).map((v, i, w) => v * (skalar(w, [_B.x - _B.cx, 0, _B.z - _B.cz]) < 0 ? -1 : 1)); // zum Rücken
           const le = 0.13 * d.L * Math.sqrt(d.k), we = 0.072 * d.L * Math.sqrt(d.k), th = 0.0007 * sL, nE = Math.round(18 * q) + 5;
           const randDunkel = (a, b) => 1 - 0.5 * glatt(0.75, 1, Math.max(Math.abs(b), a)); // der dunkle Saum und die Spitze
-          for (const [phiW, beta, oben] of [[0.42, 0.35, true], [-0.42, 0.8, false]]) {
+          for (const [phiW, beta, oben] of [[0.42, 0.35, true], [-0.42, 0.25, false]]) {
             const F0 = flaeche(0.8, phiW, d), N0 = F0.n;
             const dirE = norm([-hA[0] * Math.cos(beta) + dA[0] * Math.sin(beta), 0, -hA[2] * Math.cos(beta) + dA[2] * Math.sin(beta)]);
             const nA_ = [0, 1, 0], wE = norm(kreuz(nA_, dirE)), y0 = F0.p[1] - N0[1] * 0.002, yB = 0.0025 * sL;
@@ -9912,8 +9944,10 @@
               if (!fa || c[0] + c[1] + c[2] < fa[0] + fa[1] + fa[2]) fa = c;
             }
             for (const seite of [1, -1]) {
-              // die Seite, die nach oben schaut: am oberen Ohr die Außenseite (Fell), am unteren die Innenseite (helle Haut, weiße Haare)
-              const aussen = oben ? seite > 0 : seite < 0;
+              // die Seite, die nach oben schaut, ist an beiden die Außenseite (Fell): das obere fällt über den Nacken und kehrt sich,
+              // das untere liegt mit der Innenseite (zur Seite des Kopfs) auf dem Boden, unter dem Hals — vorher lag es als helles
+              // Blatt 45° neben dem Nacken und las sich als fremde Fläche
+              const aussen = seite > 0;
               gitter(m, nE, nE, false, (a, bb) => {
                 const b = bb * 2 - 1, wa = we * (0.3 + 0.7 * Math.sin(Math.PI * Math.pow(a, 0.72))) * Math.sqrt(1 - a * a * a * a);
                 const cup = 0.18 * we * (1 - b * b) * (1 - 0.6 * a) * (oben ? 1 : -0.4);
@@ -10321,7 +10355,7 @@
         // Ecke auf der CPU — dieselbe wie leibStoff des Studios (Melanin entlang des Fell-Tons × 0,7, Sulfhämoglobin im Bauch, Venen,
         // Nachdunkeln: kadaverFarbe mit d.gruen · d.marmor · d.dunkel), die Stoff-Klassen 1–5 in ihren Tönen. Boden, Krümel, Streu
         // trägt in der Welt der Boden des Orts; Eier, Maden, Fliegen liegen unter einem Pixel. → { d, leib, farbe }
-        const STOFF_TON = [null, [0.075, 0.062, 0.055], [0.1, 0.07, 0.066], [0.3, 0.25, 0.23], [0.018, 0.014, 0.012], [0.07, 0.05, 0.045], null];
+        const STOFF_TON = [null, [0.075, 0.062, 0.055], [0.035, 0.028, 0.027], [0.3, 0.25, 0.23], [0.018, 0.014, 0.012], [0.03, 0.024, 0.022], null];
         // Das Fell des Toten ist das Fell des Lebenden (baueLeib farbe: fellFarbe des lebenden Tiers am Strahl, gattungLeib fell);
         // Totenflecke und Verfärbung legt kadaverFarbe darüber (Payne 1965: das Fell bleibt bis zur Trockenstufe in seiner Farbe)
         function weltLeib(w, naehe) {
@@ -10461,12 +10495,17 @@
             const m = new THREE.MeshPhysicalNodeMaterial();
             const haut = verwesung(farbe, luv);
             const s = stoff;
-            m.colorNode = s.lessThan(0.5).select(haut, s.lessThan(1.5).select(vec3(0.075, 0.062, 0.055), s.lessThan(2.5).select(vec3(0.1, 0.07, 0.066),
-              s.lessThan(3.5).select(vec3(0.3, 0.25, 0.23), s.lessThan(4.5).select(vec3(0.018, 0.014, 0.012), s.lessThan(5.5).select(vec3(0.07, 0.05, 0.045), haut))))));
-            m.roughnessNode = s.lessThan(0.5).select(float(0.62), s.lessThan(1.5).select(float(0.4), s.lessThan(2.5).select(float(0.3), s.lessThan(3.5).select(float(0.5), s.lessThan(4.5).select(float(0.12), s.lessThan(5.5).select(float(0.3), float(0.6)))))));
+            // die Stoff-Klasse interpoliert im Dreieck: zwischen Fell (0) und Auge (4) oder Maulspalte (5) lief sie durch den hellen
+            // Knorpel (3) und legte einen weißen Saum um jedes Merkmal (Auge, Maul) — der Knorpel gilt nur, wo die Ecke ihn selbst trägt (|s − 3| < 0,05)
+            const k3 = s.sub(3).abs().lessThan(0.05);
+            m.colorNode = s.lessThan(0.5).select(haut, k3.select(vec3(0.3, 0.25, 0.23), s.lessThan(1.5).select(vec3(0.075, 0.062, 0.055), s.lessThan(2.5).select(vec3(0.035, 0.028, 0.027),
+              s.lessThan(4.5).select(vec3(0.018, 0.014, 0.012), s.lessThan(5.5).select(vec3(0.03, 0.024, 0.022), haut))))));
+            // die Rauheit ebenso nur an der eigenen Ecke: der Saum zwischen Fell und Maulspalte lief durch das spiegelnde Auge (0,12) und
+            // warf den Himmel als hellen Streifen mit Zähnen; im Tod trocknen Nase und Lippe, die Hornhaut trübt binnen Stunden (≈ 2 h offen)
+            m.roughnessNode = s.lessThan(0.5).select(float(0.62), s.sub(4).abs().lessThan(0.1).select(float(0.35), float(0.58)));
             m.aoNode = ao;
             // Maske statt select: ein Fn-Ergebnis im select-Zweig färbte die ganze Haut schwarz
-            const knorpel = smoothstep(2.5, 2.6, s).mul(oneMinus(smoothstep(3.4, 3.5, s))).add(smoothstep(5.5, 5.6, s));
+            const knorpel = smoothstep(2.95, 3.0, s).mul(oneMinus(smoothstep(3.0, 3.05, s))).add(smoothstep(5.5, 5.6, s));
             m.emissiveNode = durchscheinen(normalWorld).mul(knorpel);
             return m;
           }
