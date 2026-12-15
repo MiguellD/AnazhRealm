@@ -3316,6 +3316,8 @@ class AnazhRealm_daten {
             "grund.platz": ["kein fahrbarer Grund in Reichweite, die Welt stellt den Wagen nicht hin", "no drivable ground in reach, the world won't place the car"],
             "grund.regler": ["das Werk kennt diesen Regler nicht (das Log nennt ihn und die Regler seiner Art)", "the work doesn't know this dial (the log names it and the dials of its kind)"],
             "grund.seele": ["die Welt kennt diese Seele nicht", "the world doesn't know this soul"],
+            "grund.seite": ["die Seite des Entwurfs ist noch nicht geladen", "the design's page hasn't loaded yet"],
+            "grund.laenge": ["der Entwurf nennt keine Länge, die Welt kennt sein Maß nicht", "the design names no length, the world doesn't know its size"],
             "grund.unbekannt": ["die Welt kennt diesen Bauplan nicht", "the world doesn't know this blueprint"],
             "grund.unbenannt": ["ohne benannten Grund (das Log der Welt nennt ihn)", "without a named reason (the world's log names it)"],
             "grund.vertrag": ["der Stempel trägt einen Regler, den das Studio nicht ausweist", "the stamp carries a dial the studio doesn't declare"],

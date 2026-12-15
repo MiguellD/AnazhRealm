@@ -2910,7 +2910,7 @@ function werkRegelDerMaske() {
     const seite = require("./werkbank-namen.cjs").entwurfSeite('<script src="three.min.js"></script>', "", false, "", true, 1);
     const m = /const wb=new THREE\.Box3\(\),[\s\S]*?return B\};/.exec(String(seite || ""));
     if (!m) return null;
-    const t = m[0].replace("window.__azWerkAus=function", "const __azWerkAus=function").replace("window.__azBoden=function", "const __azBoden=function").replace(/\bTHREE\./g, "__THREE.").replace(/\s*\n\s*/g, " "); // prettier-ignore
+    const t = m[0].replace("window.__azWerkKiste=", "const __azWerkKiste=").replace("window.__azWerkAus=function", "const __azWerkAus=function").replace("window.__azBoden=function", "const __azBoden=function").replace(/\bTHREE\./g, "__THREE.").replace(/\s*\n\s*/g, " "); // prettier-ignore
     return /const __azWerkAus=function/.test(t) && /const __azBoden=function/.test(t) && !/\bwindow\./.test(t) ? t : null;
 }
 // DIE BÜHNE EINER LEINWAND-SEITE (A128): die Seite trägt kein three, sie zeichnet mit eigenem WebGL auf `<canvas id>` (Strahlen-Marsch,
@@ -3900,7 +3900,7 @@ function einbauAlle() {
 // bleiben offen. Die drei festen Stationen (Einbau · Bühne · Rezept) liest `integriereFest` aus dem Baum, die drei lebenden (Studio ·
 // gesetzt · Welt) reicht der Griff der Werkbank an der stehenden Welt nach (`entwurf integriere`, scripts/werkbank.cjs).
 // Band: Forsgren, Humble, Kim 2021 (Accelerate State of DevOps) — Elite: lead time for changes < 1 h; das Soll hier 5 min je Entwurf
-const INTEGRIERE = Object.freeze({ stationen: Object.freeze(["EINBAU", "BÜHNE", "REZEPT", "STUDIO", "GESETZT", "WELT"]), minuten: 5, tafelS: 60, bauerS: 20, fuellt: 0.4, fernglas: 25, jnd: 2.3, urteil: 2, uhr: 12 }); // prettier-ignore
+const INTEGRIERE = Object.freeze({ stationen: Object.freeze(["EINBAU", "BÜHNE", "REZEPT", "STUDIO", "GESETZT", "WELT"]), minuten: 5, tafelS: 60, bauerS: 20, fuellt: 0.4, fernglas: 25, jnd: 2.3, urteil: 2, uhr: 12, augeMin: 0.7 }); // prettier-ignore
 const ORT_WORT = /[\w./-]+\.\w+:\d+/; // Datei:Zeile — ohne sie ist ein HALT kein Grund, nur ein Wort
 // die Zeile, an der eine Datei des Baums ein Muster trägt (gelesen, nie aus dem Kopf): `<datei>:<n>`, ohne Treffer Zeile 1
 function zeileIn(rel, muster) {
