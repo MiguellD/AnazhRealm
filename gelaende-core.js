@@ -9055,6 +9055,24 @@
         if (hubM > K.band[1]) return { wert: hubM, schwelle: K.band[1] };
         return null;
     }
+    // DER KÖRPER DER KUPPE IM BLICK (B15d): die Kuppe steht ÜBER dem Boden — der Strahl des Auges trifft ihre Kappe, bevor er den
+    // Grund erreicht: der Pixel des Grundorts p zeigt die Kuppe am Ort p + s·h, s = V.xz / V.y (V zum Auge). Parallax-Mapping
+    // (Kaneko 2001) mit Versatz-Grenze (Welsh 2004: |s| ≤ 1,5, der Strahl flacher als 34° rutscht nicht über die Zelle) und
+    // einer Stufe der Fixpunkt-Suche (Start auf halber Höhe) — die Kappe von 6,5 cm (Leucobryum 3–6 cm, Tesky 1992 3–10 cm) steht aus
+    // 2 m sichtbar auf, ihre Rückseite verdeckt die Fuge dahinter; vorher trug die Decke nur die Normale (Relief 0 cm im Bild)
+    const MOOS_KUPPE_BLICK = Object.freeze({ grenze: 1.5 });
+    // (rein, ein Rechenwerk für CPU und TSL) die Höhe der Kuppe, die das Auge über dem Grundort (x, z) sieht; (sx, sz) = V.xz/V.y
+    function moosKuppeBlickO(o, x, z, sx, sz, K = MOOS_KUPPE) {
+        const h0 = moosKuppeO(o, o.add(x, o.mul(sx, K.hub * 0.5)), o.add(z, o.mul(sz, K.hub * 0.5)), K);
+        return moosKuppeO(o, o.add(x, o.mul(sx, h0)), o.add(z, o.mul(sz, h0)), K);
+    }
+    // DER NERV DES KÖRPERS (O(1), still bis zum Bruch): das Relief, das der Blick trägt (Versatz der Kappe ÷ |s|, m), liegt im
+    // Band der Polster (MOOS_KUPPE.band 3–10 cm); null still, sonst { wert, schwelle } — Mutante „Blick flach“ (s = 0: Relief 0)
+    function moosKuppeBlickHaelt(reliefM, K = MOOS_KUPPE) {
+        if (!(reliefM >= K.band[0])) return { wert: reliefM, schwelle: K.band[0] };
+        if (reliefM > K.band[1]) return { wert: reliefM, schwelle: K.band[1] };
+        return null;
+    }
     // DIE ZWEITE OKTAVE DER KISSEN (B15d): Polstermoos streut 3–30 cm (Leucobryum, Grimmia) — kleine Kissen von 9 cm, Hub 2,5 cm
     // (H:D ≈ 1:4, MDC Field Guide), füllen die Fugen der großen und überlappen sie (das Maximum der beiden Felder)
     const MOOS_KUPPE_KLEIN = Object.freeze({ zelle: 0.09, hub: 0.025, streu: 0.4, band: MOOS_KUPPE.band });
@@ -9080,7 +9098,9 @@
     function moosSaumAbstandO(o, m, gm, f, p, S = MOOS_SAUM) {
         const roh = o.div(o.sub(m, S.iso), o.max(gm, 0.02));
         const s = o.add(o.add(roh, o.mul(f, S.bucht)), o.mul(o.sub(p, 0.5), MOOS_KUPPE.zelle / 2));
-        const zu = o.glatt(S.voll, 1, m);
+        // die geschlossene Decke hebt den Abstand auf ≥ 1 m, die offene lässt ihn negativ (bis 15.12. hob `max(s, zu)` jeden Abstand
+        // vor dem Rand auf 0: der Pixel las dort smoothstep(−aa, aa, 0) = halbe Decke über jedem Fleck mit m > 0,02)
+        const zu = o.sub(o.mul(o.glatt(S.voll, 1, m), 2), 1);
         const leer = o.sub(1, o.glatt(0, 0.02, m));
         return o.sub(o.max(s, zu), o.mul(leer, 2));
     }
@@ -9115,7 +9135,7 @@
     // DER NERV DES SAUMS DER DECKE (O(1), still bis zum Bruch): wo die Feuchte `m` die Decke schließt (≥ 0,65, Bartels et al. 2018),
     // trägt die gesetzte Dichte `d` des Saums ≥ 0,99, und unter Feuchte 0 liegt kein Moos → null still, sonst { wert, schwelle }
     function moosSaumHaelt(m, d) {
-        if (m >= MOOS.decke[1] && d < 0.99) return { wert: d, schwelle: 0.99 };
+        if (m >= MOOS_SAUM.voll && d < 0.99) return { wert: d, schwelle: 0.99 }; // geschlossen erst ab `voll`, davor ist Rand
         if (m <= 0 && d > 0) return { wert: d, schwelle: 0 };
         return null;
     }
@@ -9203,6 +9223,9 @@
         stufePx: 2,
         stufen: 3,
         kapselCm: 0.42,
+        // der Durchlass des einschichtigen Blättchens (`moosDurchlass`): Rücken tau, Vorwärts-Keule vor × (V·−L)^n × (saum + Rücken)
+        // — gegen das Laub (LAUB_LICHT: Keule 0,7 × 4,5 nur am Rücken) trägt die Spitze den Saum auch seitlich zur Sonne (der Entwurf)
+        durchlass: Object.freeze({ tau: 1.1, vor: 2.6, n: 7, saum: 0.3 }),
         // das Nahfeld der Welt: im Kreis nahM (m) um das Auge trägt eine Ecke mit Normale ≥ steile ein Polster mit der Dichte der
         // Decke (`moosPolsterDichte`: dieselbe Rampe, die die Fuge schließt), höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb:
         // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
@@ -9612,7 +9635,7 @@
     // Zelle, wo die Hülle ≥ 0,22 cm trägt; je Trieb Fuß (m, relativ zur Mitte), Richtung (Normale von Grund + Hülle, 0,35 aufwärts),
     // Drehung, Maßstab (Wuchskraft der Kolonie, die dort am höchsten steht) und Sorte; die Kapseln aus einer eigenen Folge in den
     // fertilen Kolonien (0,85 R, `sporoP`) — Kosten ∝ Fläche / Zelle², nie an der Welt
-    function moosKolonieTriebe(seed, kol, grund, x0, x1, z0, z1) {
+    function moosKolonieTriebe(seed, kol, grund, x0, x1, z0, z1, sicht = null) {
         const rg = moosZufall(seed);
         const rs = moosZufall((seed ^ 0x5bd1e995) >>> 0);
         const Z = MOOS_TRIEB.zelle;
@@ -9652,7 +9675,10 @@
                 const h = (T + (-0.18 + 0.3 * rg())) / Math.max(dir[1], 0.45);
                 const gy = grund(px, pz);
                 const fuss = [px + dir[0] * (h - L * sc), gy + dir[1] * (h - L * sc), pz + dir[2] * (h - L * sc)];
-                aus.push({ fuss: fuss.map((q) => q * MOOS_TRIEB.cm), dir, spin: rg() * 6.283, sc, sorte: Math.floor(rg() * MOOS_TRIEB.sorten) });
+                // der Schirm (Gebot 7): ein Trieb außerhalb des Blicks zieht seine Würfe (die Saat bleibt), trägt aber kein Dreieck
+                const vis = !sicht || sicht(px, gy + T, pz);
+                const tr = { fuss: fuss.map((q) => q * MOOS_TRIEB.cm), dir, spin: rg() * 6.283, sc, sorte: Math.floor(rg() * MOOS_TRIEB.sorten) }; // prettier-ignore
+                if (vis) aus.push(tr);
                 // der Sporophyt steigt aus der Spitze des Triebs (0,25 cm unter ihr), aufrecht mit 0,45 der Trieb-Richtung
                 if (kol.some((c) => c.fert && (px - c.x) ** 2 + (pz - c.z) ** 2 < 0.7225 * c.R * c.R) && rs() < MOOS_TRIEB.sporoP) {
                     const sv = Math.floor(rs() * S);
@@ -9661,7 +9687,8 @@
                     sd = [sd[0] / sl, sd[1] / sl, sd[2] / sl];
                     const k = L * sc - 0.25;
                     const f = [fuss[0] + dir[0] * k, fuss[1] + dir[1] * k, fuss[2] + dir[2] * k];
-                    kapseln.push({ fuss: f.map((q) => q * MOOS_TRIEB.cm), dir: sd, spin: rs() * 6.283, sc: 0.85 + 0.3 * rs(), sorte: MOOS_TRIEB.sorten + sv }); // prettier-ignore
+                    const ka = { fuss: f.map((q) => q * MOOS_TRIEB.cm), dir: sd, spin: rs() * 6.283, sc: 0.85 + 0.3 * rs(), sorte: MOOS_TRIEB.sorten + sv }; // prettier-ignore
+                    if (vis) kapseln.push(ka);
                 }
             }
         return aus.concat(kapseln);
@@ -9676,7 +9703,26 @@
         const kol = moosKuppelKolonien(seed, K);
         // der Grund der Triebe ist das EINE Substrat (Boden ∪ Fels ∪ Stamm), auf dem auch das Netz der Kuppel liegt
         const grund = (x, z) => moosKuppelSubstrat(x, z, K).h;
-        return moosKolonieTriebe(seed, kol, grund, -18, 18, -14, 14);
+        return moosKolonieTriebe(seed, kol, grund, -18, 18, -14, 14, (x, y, z) => moosKuppelImBlick(x, y, z, K));
+    }
+    // (rein) DER SCHIRM DER KUPPEL (Gebot 7): liegt die Spitze (x, y, z) cm im Blick des Entwurfs (`netz`: Auge, Blick, fov, aspect,
+    // rand) — mit dem Saum einer Trieb-Länge, damit ein Trieb am Bildrand ganz steht. Kein Trieb dahinter trägt ein Dreieck: die Kosten
+    // folgen dem Schirm, nie der Fläche der Kuppel (Entwurf: 760 px hoch, fov 34° → 1 243 px Brennweite; die Zelle 0,3 cm deckt bei 34 cm
+    // noch 11 px, jeder Trieb im Blick ist also aufgelöst, keiner außerhalb sichtbar)
+    function moosKuppelImBlick(x, y, z, K = MOOS_KUPPEL) {
+        const N = K.netz;
+        const fl = Math.hypot(N.blick[0], N.blick[1], N.blick[2]);
+        const f0 = N.blick[0] / fl, f1 = N.blick[1] / fl, f2 = N.blick[2] / fl; // prettier-ignore
+        const hl = Math.hypot(f0, f2);
+        const r0 = -f2 / hl, r2 = f0 / hl; // prettier-ignore
+        const u0 = -f1 * r2, u1 = r2 * f0 - r0 * f2, u2 = f1 * r0; // prettier-ignore
+        const vx = x - N.auge[0], vy = y - N.auge[1], vz = z - N.auge[2]; // prettier-ignore
+        const d = vx * f0 + vy * f1 + vz * f2;
+        const saum = MOOS_TRIEB.laenge;
+        if (d < -saum) return false;
+        const t = Math.tan((N.fov * Math.PI) / 360) * N.rand;
+        const dd = Math.max(d, 0);
+        return Math.abs(vx * r0 + vz * r2) <= dd * t * N.aspect + saum && Math.abs(vx * u0 + vy * u1 + vz * u2) <= dd * t + saum;
     }
     // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
     // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
@@ -9754,15 +9800,22 @@
     // Bartels et al. 2018 (Front. Plant Sci. 9:858): Moos deckt geschlossene 2-m-Flächen bis 93,2 % — Gras bleibt ≤ 6,8 %; van der
     // Wal, Pearce & Brooker 2005 (Oecologia 142:159): Moos und Gras teilen das Licht am Boden, wo das eine schließt, weicht das andere.
     // `aus` (optional) trägt das Moos-Gewicht der Zelle (aus.m) für den Nerv → true, wenn das Gras weicht
+    // DIESELBE DECKUNG WIE DER STOFF (B15d): das Gras weicht auch, wo am Fuß der Teppich des Stoffs steht — die Linie des Rands
+    // (`moosSaumAbstandO`) liegt bei Bucht im Mittel (0) und Kuppe 0,5 genau auf m = iso 0,3; bis 15.12. wich das Gras erst ab
+    // decke[1] 0,65 ganz, der Teppich steht ab iso: zwischen beiden stand die Wiese dicht im Polster (Bartels 2018: ≤ 6,8 %)
     function moosPolsterAm(x, z, moos, aus = { x: 0, z: 0, m: 0 }, K = MOOS_TRIEB) {
         const c = K.nahZelle * K.cm;
-        return moosPolsterZelle(Math.floor(x / c), Math.floor(z / c), moos, aus, c);
+        if (moosPolsterZelle(Math.floor(x / c), Math.floor(z / c), moos, aus, c)) return true;
+        const m = moos(x, z);
+        if (m > MOOS_SAUM.iso) return true;
+        aus.m = m; // der Nerv (`moosGrasHaelt`) urteilt am Fuß des Büschels, der steht — nicht an der Mitte seiner Zelle
+        return false;
     }
-    // (rein) der Nerv der Konkurrenz (B15a): ein Büschel, das in der geschlossenen Decke (Moos-Gewicht m ≥ decke[1]) steht, bricht
+    // (rein) der Nerv der Konkurrenz (B15a): ein Büschel, das im Teppich des Stoffs (Moos-Gewicht m > iso des Rands) steht, bricht
     // die Teilung der Fläche (Bartels et al. 2018: Gras ≤ 6,8 % unter geschlossenem Moos; das Gesetz gibt dort 0) → Bruch oder null
     function moosGrasHaelt(m) {
-        if (m >= MOOS.decke[1])
-            return `moosGras: ein Gras-Büschel steht in der geschlossenen Decke (Moos-Gewicht ${m.toFixed(2)} ≥ ${MOOS.decke[1]}, Bartels et al. 2018: Gras ≤ 6,8 %) — Täter moosPolsterAm/_nahWieseKachelLauf`; // prettier-ignore
+        if (m > MOOS_SAUM.iso)
+            return `moosGras: ein Gras-Büschel steht im Teppich des Mooses (Moos-Gewicht ${m.toFixed(2)} > iso ${MOOS_SAUM.iso}, Bartels et al. 2018: Gras ≤ 6,8 %) — Täter moosPolsterAm/_nahWieseKachelLauf`; // prettier-ignore
         return null;
     }
     // (rein) DER BEWEIS DER KONKURRENZ im Kern: Gras-Büschel je m² im Gitter der Wiese (Schritt `schritt` m, ohne Jitter) im Fenster
@@ -9785,9 +9838,12 @@
         if (zu.mit !== 0) f.push(`geschlossene Decke trägt ${zu.mit.toFixed(1)} Büschel/m²`);
         const frei = moosGrasDichte(-919.95, -1021.96, () => 0.05, 0.07, 3);
         if (frei.mit !== frei.ohne) f.push(`ohne Moos weicht Gras ${frei.ohne.toFixed(1)} → ${frei.mit.toFixed(1)}/m²`);
-        const halb = moosGrasDichte(-919.95, -1021.96, () => 0.4, 0.07, 3);
-        const soll = 1 - moosPolsterDichte(0.4);
-        if (Math.abs(halb.mit / halb.ohne - soll) > 0.15) f.push(`halbe Decke: Gras-Anteil ${(halb.mit / halb.ohne).toFixed(2)} statt ${soll.toFixed(2)}`); // prettier-ignore
+        // vor dem Rand (m 0,25 < iso): das Gras im Anteil 1 − Dichte; im Teppich (m 0,4 > iso): kein Büschel, wie der Stoff dort deckt
+        const halb = moosGrasDichte(-919.95, -1021.96, () => 0.25, 0.07, 3);
+        const soll = 1 - moosPolsterDichte(0.25);
+        if (Math.abs(halb.mit / halb.ohne - soll) > 0.15) f.push(`vor dem Rand: Gras-Anteil ${(halb.mit / halb.ohne).toFixed(2)} statt ${soll.toFixed(2)}`); // prettier-ignore
+        const teppich = moosGrasDichte(-919.95, -1021.96, () => 0.4, 0.07, 3);
+        if (teppich.mit !== 0) f.push(`im Teppich (m 0,4 > iso) stehen ${teppich.mit.toFixed(1)} Büschel/m²`);
         if (!moosGrasHaelt(0.8)) f.push("der Nerv schweigt in der geschlossenen Decke");
         if (moosGrasHaelt(0.1)) f.push("der Nerv feuert ohne Moos");
         // die Decke ist EINE Fläche: unter geschlossener Decke kein Einzel-Polster, am Rand (m 0,4) stehen sie; der Nerv feuert
@@ -9825,9 +9881,12 @@
         if (!moosVorratHaelt(false)) f.push("der Nerv des Vorrats schweigt, wo der Pixel die Ecke liest");
         // der Nerv des Saums: still am Gesetz über das ganze Innere und beide Flecken; die Mutante „Saum ohne Randgewicht“ (der Fleck
         // verschiebt jede Feuchte über decke[0], OMEN moos-nachher3) feuert ihn
-        for (const mm of [MOOS.decke[1], 0.8, 1]) for (const fl of [-1, 1]) if (moosSaumHaelt(mm, saum(mm, fl))) f.push(`der Nerv des Saums feuert am Gesetz (m ${mm}, f ${fl})`); // prettier-ignore
-        const ohneRand = (m, fl) => moosPolsterDichte(m + fl * ((MOOS.decke[1] - MOOS.decke[0]) / 2) * glatt(0, MOOS.decke[0], m));
-        if (!moosSaumHaelt(0.7, ohneRand(0.7, -1))) f.push("der Nerv des Saums schweigt bei der Mutante „Saum ohne Randgewicht“");
+        for (const mm of [MOOS_SAUM.voll, 0.98, 1]) for (const fl of [-1, 1]) if (moosSaumHaelt(mm, saum(mm, fl))) f.push(`der Nerv des Saums feuert am Gesetz (m ${mm}, f ${fl})`); // prettier-ignore
+        // die Mutante „Decke ohne Schluss“ (die Bucht reißt auch die volle Decke auf) feuert ihn; vor dem Rand liest der Pixel 0
+        const ohneSchluss = (m, gm, fl) => ((m - MOOS_SAUM.iso) / gm + fl * MOOS_SAUM.bucht > 0 ? 1 : 0);
+        if (!moosSaumHaelt(0.96, ohneSchluss(0.96, 5, -1))) f.push("der Nerv des Saums schweigt bei der Mutante „Decke ohne Schluss“");
+        const vorRand = moosSaumAbstandO(ZAHL, 0.2, 1, 0, 0.5);
+        if (!(vorRand < -0.05)) f.push(`vor dem Rand steht halbe Decke (Abstand ${vorRand.toFixed(2)} m, Pixel liest ${vorRand >= 0 ? "≥ 0,5" : "< 0,5"})`); // prettier-ignore
         // die Kuppe: über 1 m² steht die höchste Kuppe ihren Hub über der Fuge (die Fuge liegt bei 0), der Nerv still; die
         // Mutante „Decke flach“ (Hub 0) feuert ihn
         const kuppeHub = (K) => {
@@ -9841,6 +9900,28 @@
         const hubWelt = kuppeHub(MOOS_KUPPE);
         if (moosKuppeHubHaelt(hubWelt)) f.push(`der Nerv der Kuppe feuert am Gesetz (Hub ${hubWelt.toFixed(3)} m)`);
         if (!moosKuppeHubHaelt(kuppeHub({ ...MOOS_KUPPE, hub: 0 }))) f.push("der Nerv der Kuppe schweigt bei der Mutante „Decke flach“");
+        // der Körper im Blick: aus 2 m Abstand und 1,7 m Augenhöhe (Blick 40° unter der Waagrechten, |s| = 1,19) springt der
+        // Gipfel jedes Polsters (Hub über der Hälfte) im Bild um seine Höhe·|s| gegen das Auge — gemessen als Versatz zum
+        // höchsten gesehenen Ort davor auf zehn Linien zu 1 m, Relief = Mittel der Versätze / |s|
+        const blickRelief = (s) => {
+            const [dx, w] = [0.0025, Math.ceil((1.5 * s * MOOS_KUPPE.hub) / 0.0025)];
+            let [r, n] = [0, 0];
+            for (let l = 0; l < 10; l++) {
+                const z = l * 0.37;
+                const flach = Array.from({ length: 400 }, (_, i) => moosKuppeO(ZAHL, i * dx, z));
+                const sicht = Array.from({ length: 400 }, (_, i) => moosKuppeBlickO(ZAHL, i * dx, z, s, 0));
+                for (let i = w + 1; i < 399; i++) {
+                    if (!(flach[i] > MOOS_KUPPE.hub * 0.5 && flach[i] >= flach[i - 1] && flach[i] > flach[i + 1])) continue;
+                    let j = i;
+                    for (let k = i - w; k <= i; k++) if (sicht[k] > sicht[j]) j = k;
+                    [r, n] = [r + (s > 0 ? ((i - j) * dx) / s : 0), n + 1];
+                }
+            }
+            return n ? r / n : 0;
+        };
+        const reliefBlick = blickRelief(Math.min(2 / 1.7, MOOS_KUPPE_BLICK.grenze));
+        if (moosKuppeBlickHaelt(reliefBlick)) f.push(`der Nerv des Körpers feuert am Gesetz (Relief im Blick ${reliefBlick.toFixed(3)} m)`); // prettier-ignore
+        if (!moosKuppeBlickHaelt(blickRelief(0))) f.push("der Nerv des Körpers schweigt bei der Mutante „Blick flach“");
         // der Ton: das Rechenwerk ist GESETZ 3, das Mittel der Decke ist 1, die Kuppe grünt, die Fuge ist braun
         for (const d of [0, 0.3, 1.2, 2.1, 3]) {
             const a = moosAlter(d);
@@ -10004,12 +10085,26 @@
     }
     // (rein) der NERV des Durchlichts: an der lebenden Spitze (d 0) lässt das Blättchen im Grün mehr durch, als es zurückwirft, und das
     // Durchlicht bleibt im Band der Quelle (Jacquemoud & Ustin 2019: T/R im Grün 0,5 … 6) — sonst null, ein Grund als Text
-    function moosDurchHaelt(P = MOOS_TRIEB.farbe) {
+    function moosDurchHaelt(P = MOOS_TRIEB.farbe, K = MOOS_TRIEB.durchlass) {
         const s = moosTriebFarbe(0, 0.9, 0, P);
         const q = s[4] / Math.max(1e-6, s[1]);
         if (!(q >= 0.5 && q <= 6)) return "Durchlicht/Albedo im Gruen " + q.toFixed(2) + " ausser 0,5 … 6";
         if (!(s[4] > s[3] && s[4] > s[5])) return "Durchlicht der Spitze nicht gruen (" + s.slice(3, 6).map((x) => x.toFixed(3)).join(" ") + ")"; // prettier-ignore
+        // das einschichtige Blättchen: im Gegenlicht (N·L −1, V·−L 1) trägt es mehr als das Laub (tau 1 × (0,3 + 0,7·4,5) = 3,45),
+        // seitlich zur Sonne (N·L 0) leuchtet sein Saum — sonst ist `moosDurchlass` kein Blatt von N = 1
+        const Z = { k: (x) => x, add: (a, b) => a + b, mul: (a, b) => a * b, max: Math.max, pow: Math.pow };
+        const g = moosDurchlass(Z, -1, 1, K);
+        const saum = moosDurchlass(Z, 0, 1, K);
+        if (!(g > 3.45 && saum > 0)) return "Durchlass N=1 Gegenlicht " + g.toFixed(2) + " Saum " + saum.toFixed(2);
         return null;
+    }
+    // (rein) DER DURCHLASS DES MOOS-BLÄTTCHENS über einer Algebra (wie `laubDurchlass`, nl = N·L der gesehenen Seite, vl = V·(−L)):
+    // das Blättchen ist EINE Zellschicht (Jacquemoud & Baret 1990, PROSPECT N = 1; Laub N 1,5–2,5) — es streut kaum, die Vorwärts-
+    // Keule trägt auch ohne Rücken-Licht (`saum`: die durchleuchtete Spitze im Gegenlicht). Rückgabe: der Faktor auf Licht × Durchlicht
+    function moosDurchlass(A, nl, vl, K = MOOS_TRIEB.durchlass) {
+        const hinten = A.max(A.mul(nl, A.k(-1)), A.k(0));
+        const vor = A.pow(A.max(vl, A.k(0.0001)), A.k(K.n));
+        return A.add(A.mul(A.k(K.tau), hinten), A.mul(A.mul(A.k(K.vor), vor), A.add(A.k(K.saum), hinten)));
     }
     // (rein) eine Röhre um die Punkte pts (cm) wie im Entwurf: Tangente aus der Mitten-Differenz, die Normale nachgeführt, je Ring
     // `seiten` Ecken mit Radius rad(t, a) und Farbe farbe(t, a); ecke(x, y, z, rgb) legt eine Ecke, I die Dreiecke
@@ -10515,6 +10610,7 @@
         if (dh) f.push("Durchlicht: " + dh);
         if (!moosDurchHaelt({ ...MOOS_TRIEB.farbe, transG: [0, 0, 0], transB: [0, 0, 0] })) f.push("Blatt ohne Durchlass feuert nicht");
         if (!moosDurchHaelt({ ...MOOS_TRIEB.farbe, transG: [5, 9, 1] })) f.push("Blatt aus Glas feuert nicht");
+        if (!moosDurchHaelt(MOOS_TRIEB.farbe, { tau: 1, vor: 0, n: 7, saum: 0 })) f.push("Blatt ohne Keule feuert nicht");
         // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1). Die Punkte liegen
         // im Raum wie die der Welt (y frei, nie auf der Gitter-Ebene y = 0 des Rauschens: dort ist wert3 breiter verteilt, das Mittel lag
         // seit C51 bei 0,059/0,248/0,342 statt 0,03/0,2/0,31 — der Zeuge maß die Ebene, nicht das Gesetz; B15d platz2 12.12.)
@@ -18402,6 +18498,9 @@
         MOOS_KUPPE,
         moosKuppeO,
         moosKuppeHubHaelt,
+        MOOS_KUPPE_BLICK,
+        moosKuppeBlickO,
+        moosKuppeBlickHaelt,
         MOOS_KUPPE_KLEIN,
         MOOS_SAUM,
         moosSaumAbstandO,
@@ -18423,6 +18522,7 @@
         moosTriebFarbe: moosTriebFarbe,
         moosStoff: moosStoff,
         moosDurchHaelt: moosDurchHaelt,
+        moosDurchlass: moosDurchlass,
         moosTriebGeometrie: moosTriebGeometrie,
         moosTriebStufe: moosTriebStufe,
         moosTriebPx: moosTriebPx,
@@ -18440,6 +18540,7 @@
         moosKuppelKolonien: moosKuppelKolonien,
         moosKolonieTriebe: moosKolonieTriebe,
         moosKuppel: moosKuppel,
+        moosKuppelImBlick: moosKuppelImBlick,
         moosTriebHaelt: moosTriebHaelt,
         ERDE_KLIMA: ERDE_KLIMA,
         ortErde: ortErde,
