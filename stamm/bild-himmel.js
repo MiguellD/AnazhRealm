@@ -4630,12 +4630,28 @@ class AnazhRealm_bild_himmel {
         const sichtEcke = T.varying(luftSicht(T.cameraPosition, T.positionWorld), "vLuftSicht");
         // … und die Front über der Luft ebenso (glatt: ihre Muster tragen Kilometer, die Masche ist feiner)
         const frontEcke = T.varying(frontDerLuft(T.cameraPosition, T.positionWorld), "vLuftFront");
-        const stoff = T.mix(
-            T.output.rgb.mul(durchlass(T.positionWorld)),
-            farbeMit(T.cameraPosition, T.positionWorld, sichtEcke, frontEcke),
-            faktor(T.cameraPosition, T.positionWorld)
-        );
-        st.scene.fogNode = T.vec4(stoff, T.output.a);
+        // DIE LUFT JE MISCHART (A155, die Naht der Entwürfe): ein Stoff trägt die Luft so, wie seine Farbe in den Puffer geht —
+        // deckend/gerade Alpha mix(Farbe·Durchlass, Luftlicht, f); vormultipliziert (One, 1−αs) Farbe·Durchlass·(1−f) +
+        // Luftlicht·f·α, sonst legt die leere Hülle eines Mediums (α 0) das Luftlicht als Kasten auf; additiv (Ziel One) nur
+        // Farbe·Durchlass·(1−f), das Luftlicht trägt der Grund dahinter schon (Porter & Duff 1984: vormultiplizierte Farbe
+        // C = c·α, „over“ C_s + (1−α_s)·C_d; Luft als Schicht: L = L₀·T + L_luft·(1−T), Koschmieder 1924).
+        const mischart = (m) => {
+            if (!m || m.blending === THREE.NormalBlending || m.blending === THREE.NoBlending) return "deckend";
+            if (m.blending === THREE.AdditiveBlending) return "additiv";
+            if (m.blending === THREE.CustomBlending && m.blendDst === THREE.OneFactor) return "additiv";
+            if (m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor) return "vormultipliziert";
+            return "deckend";
+        };
+        st.scene.fogNode = T.Fn((builder) => {
+            const f = faktor(T.cameraPosition, T.positionWorld);
+            const grund = T.output.rgb.mul(durchlass(T.positionWorld));
+            const art = mischart(builder && builder.material);
+            if (art === "additiv") return T.vec4(grund.mul(T.float(1).sub(f)), T.output.a);
+            const luft = farbeMit(T.cameraPosition, T.positionWorld, sichtEcke, frontEcke);
+            if (art === "vormultipliziert")
+                return T.vec4(grund.mul(T.float(1).sub(f)).add(luft.mul(f).mul(T.output.a)), T.output.a);
+            return T.vec4(T.mix(grund, luft, f), T.output.a);
+        })();
         st.luft = { U, faktor, farbe, mische };
         return st.luft;
     }

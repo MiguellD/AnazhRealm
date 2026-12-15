@@ -5880,6 +5880,19 @@ class AnazhRealm_studio_bruecke {
                 mat.colorNode = TS.vec4(c.rgb.mul(uE), c.a);
                 mat.userData.einheitWelt = true;
             }
+            // DIE FERN-EBENE SCHNEIDET KEINEN STOFF OHNE TIEFE (A155): ein Medium, das ohne Tiefen-Test von innen gezeichnet wird
+            // (BackSide), verlor jenseits von cam.far seine Hülle (das Dreieck aus 8 km); seine Tiefe trägt nichts, also klemmt
+            // die Ecke ihr Clip-z in die Ebene (WebGPU-Clip 0 ≤ z ≤ w; umgekehrte Tiefe: die Fern-Ebene ist z = 0), xy/w bleibt.
+            if (mat && mat.depthTest === false && !mat.vertexNode) {
+                mat.vertexNode = TS.Fn((builder) => {
+                    const c = TS.cameraProjectionMatrix.mul(TS.modelViewMatrix.mul(TS.vec4(TS.positionLocal, 1)));
+                    const z =
+                        builder.renderer.reversedDepthBuffer === true
+                            ? TS.max(c.z, c.w.mul(1e-6))
+                            : TS.min(c.z, c.w.mul(1 - 1e-6));
+                    return TS.vec4(c.x, c.y, z, c.w);
+                })();
+            }
         }
         this.state.scene.add(G);
         Object.assign(R, { G, T, Edat, texE, invP, uE, y0, bauMs: performance.now() - t0, bild: 0 });
