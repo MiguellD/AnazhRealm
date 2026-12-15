@@ -1345,6 +1345,152 @@ class AnazhRealm_gelaende_boden {
         return V;
     }
 
+    // DER RUFER GELÄNDE-FORM (A145, kette.md Glied 4): jede Entwurf-Seite, deren Welt-Block als VORKOMMEN die Gelände-Form nennt,
+    // legt `WELT.KERN.feld` am Eintrag ihres Buchs (der Vulkan des Orts, planet-core `planetVulkanDesOrts`) in den Grund — ein Apparat,
+    // nie ein Satz je Entwurf: Seite → `entwurfWeltBlock` → `entwurfEinKern` → `WELT.bindung(w)` → `KERN.derive` → zwei Gitter als
+    // GEDÄCHTNIS im Term (`form`, Schlüssel sha · Eintrag · Tag · Prüfsumme; gleich → kein Neubau). Der Kegel des Planeten fällt dort
+    // (`gross.kegel` → gelaende-core `grossNormal` `ohne`): EINE Form je Ort. Walker 1973 / Wood 1980: Kegel H/D ≈ 0,18, das Gitter
+    // reicht bis 2 R (der Vorversuch: jenseits 1,5 R trägt das Feld nur noch sein Fernfeld, 7,5 m am Median-Eintrag).
+    _gelaendeFormRufen() {
+        const wm = this.state.worldMeta;
+        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
+        if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
+        const weltId = wm.worldId;
+        const SC = globalThis.__samenCore;
+        const GK = globalThis.__gelaendeCore;
+        const t = q.ort;
+        const t00 = performance.now();
+        if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
+        const scheibe = () => new Promise((r) => setTimeout(r, 0));
+        return Promise.resolve(this._entwurfSeitenZug)
+            .then(async () => {
+                const seiten = [];
+                for (const g of [...(this._entwurfSeiten || new Map()).keys()].sort()) {
+                    const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+                    if (!r.ok) continue;
+                    const html = await r.text();
+                    const welt = SC.entwurfWeltBlock(html);
+                    if (welt == null || !/gelaendeform/.test(welt)) continue;
+                    const block = SC.entwurfKernBlock(html) + "\n" + welt;
+                    const sha = await SC.entwurfKernHash(block);
+                    const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, SC.entwurfBlockNamen(block))], { type: "text/javascript" })); // prettier-ignore
+                    let law;
+                    try {
+                        law = await import(/* @vite-ignore */ url);
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                    const E = SC.entwurfEinKern(law);
+                    if (E.W && E.W.VORKOMMEN && E.W.VORKOMMEN.art === "gelaendeform")
+                        seiten.push({ g, sha, K: E.K, W: E.W });
+                }
+                return seiten;
+            })
+            .then((seiten) =>
+                this._fadenQuelle()
+                    .then(() =>
+                        this._planetAuftrag(
+                            {
+                                type: "planet-ort",
+                                samen: t.samen,
+                                breite: t.breite,
+                                laenge: t.laenge,
+                                zeitMa: t.zeitMa,
+                                gross: true,
+                                vulkan: true,
+                            },
+                            "Form"
+                        )
+                    ) // prettier-ignore
+                    .then(async (o) => {
+                        // die Seite, deren Buch der Eintrag ist (planetVulkane); zwei Seiten für dasselbe Buch sind ein Bruch, nie ein Los
+                        const S = seiten.filter((s) => /planetVulkane/.test(String(s.W.VORKOMMEN.buch)));
+                        if (S.length > 1) this._bruchMelden(`GELÄNDE-FORM: ${S.map((s) => s.g).join(" und ")} legen beide die Form des Buchs planetVulkane — die erste (${S[0].g}) gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
+                        const v = o.vulkan;
+                        let form = null;
+                        let rand = 0;
+                        let feld0 = 0;
+                        if (S.length && v) {
+                            const { K, W, g, sha } = S[0];
+                            const w = Object.assign({}, v, {
+                                g: -o.schwere,
+                                regenMm: o.regen.mm,
+                                weltTag: this._weltTag(),
+                            });
+                            const wx = o.regen.windX, wz = o.regen.windZ; // prettier-ignore
+                            if (Number.isFinite(wx) && Number.isFinite(wz) && (wx || wz)) w.windri = (((Math.atan2(wx, wz) * 180) / Math.PI) + 360) % 360; // prettier-ignore
+                            const jahr = this._trasseJahr([v.x, v.z, v.x, v.z]);
+                            if (Number.isFinite(jahr)) w.jahr = jahr;
+                            const p = W.bindung(w);
+                            const d = K.derive(p);
+                            const aus = new Float32Array(8);
+                            // zwei Gitter in Scheiben (je 8 Zeilen ≈ 5 ms, React Scheduler frameYieldMs 5): grob bis 2 R, fein um den Schlot
+                            const gitter = async (n, half) => {
+                                const s = (2 * half) / (n - 1), m = (n - 1) / 2; // prettier-ignore
+                                const h = new Array(n * n);
+                                for (let j = 0; j < n; j++) {
+                                    for (let i = 0; i < n; i++)
+                                        h[j * n + i] = K.feld(p, (i - m) * s, (j - m) * s, aus)[0];
+                                    if (j % 8 === 7) await scheibe();
+                                }
+                                return { n, schrittM: s, h };
+                            };
+                            const grob = await gitter(129, 2 * d.R);
+                            const kr = Math.max(d.Rk || 0, d.Rcal || 0, d.Rmaar || 0);
+                            const fein = await gitter(65, Math.min(d.R, Math.max(150, 1.6 * kr)));
+                            // das Fernfeld (der Mittelwert des groben Rands) ist der Grund, nicht die Form
+                            let su = 0, zn = 0; // prettier-ignore
+                            for (let k = 0; k < 129; k++) for (const i of [k, 128 * 129 + k, k * 129, k * 129 + 128]) (su += grob.h[i]), zn++; // prettier-ignore
+                            rand = su / zn;
+                            let pruef = 2166136261;
+                            for (const G of [grob, fein])
+                                for (let i = 0; i < G.h.length; i++) {
+                                    G.h[i] = Math.round((G.h[i] - rand) * 10) / 10;
+                                    pruef = Math.imul(pruef ^ Math.round(G.h[i] * 10), 16777619) >>> 0;
+                                }
+                            feld0 = K.feld(p, 0, 0, aus)[0];
+                            form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:${pruef.toString(16)}`, x: v.x, z: v.z, grob, fein }; // prettier-ignore
+                        }
+                        const wm2 = this.state.worldMeta;
+                        if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
+                        const vor = AnazhRealm._weltGesetz(wm2);
+                        const w0 = vor.gelaende.terme[0];
+                        const t2 = Object.assign({}, w0, o.gross ? { gross: o.gross } : {});
+                        if (form) t2.form = form;
+                        else delete t2.form;
+                        const gleich = JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.form ? t2.form.quelle : "") === (w0.form ? w0.form.quelle : ""); // prettier-ignore
+                        const ms = Math.round(performance.now() - t00);
+                        if (gleich) return form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`; // prettier-ignore
+                        AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
+                        const boden = await this._bodenNeu("planet", null);
+                        // DIE RATSCHE (gelaende-core `formZwillingHaelt`, `formSchlotHaelt`): der Grund trägt EINE Form, und am Schlot die des Gesetzes
+                        const L0 = this._gelaende().erbgut.terme[0];
+                        const zwei = GK.formZwillingHaelt(L0);
+                        if (zwei) this._bruchMelden(`GELÄNDE-FORM: ${zwei.was} ${zwei.wert} (Schwelle ${zwei.schwelle}) — der Groß-Term trägt den Kegel des Planeten neben der Form ${form && form.quelle} · Täter stamm/gelaende-boden.js _gelaendeFormRufen`); // prettier-ignore
+                        if (form && !L0.form) this._bruchMelden(`GELÄNDE-FORM: der Grund der Welt trägt die Form ${form.quelle} nicht (der Term verlor sie) · Täter gelaende-core.js formNormal`); // prettier-ignore
+                        const schlot =
+                            form && L0.form ? GK.formSchlotHaelt(GK.formTerm(L0.form, v.x, v.z), -rand, feld0) : null;
+                        if (schlot) this._bruchMelden(`GELÄNDE-FORM: ${schlot.was} ${schlot.wert.toFixed(2)} (Schwelle ${schlot.schwelle}) — das Gedächtnis trägt das Feld des Gesetzes nicht · Täter gelaende-core.js formTerm`); // prettier-ignore
+                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld, ${ms} ms · ${boden}` : `Form fällt · ${boden}`; // prettier-ignore
+                    })
+            );
+    }
+    // der Ruf beim ersten Lesen einer Welt und nach jedem Tausch eines Buchs, das die Form trägt — O(1) je Lesen der Lage
+    _gelaendeFormStart() {
+        this._gelaendeFormLauf = this._gelaendeFormRufen().then(
+            (s) => {
+                this._gelaendeFormLauf = null;
+                this._gelaendeFormStand = s;
+                this.log(`GELÄNDE-FORM: ${s}`, "INFO");
+            },
+            (e) => {
+                this._gelaendeFormLauf = null;
+                this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e);
+            }
+        );
+        return 1;
+    }
+
     // DIE GELÄNDE-LAGE: was das Gesetzbuch liest, unter den Namen des Worker-Zustands — eine LEBENDE Sicht auf
     // `state` (jeder Zugriff liest den Stand von jetzt; kein zweiter Speicher, nichts zu synchronisieren). Der Rausch-
     // Strom entsteht beim ersten Lesen aus der Saat und steht im Gedächtnis der Saat (`_saatJe`, er fällt mit ihr); `erbgut` ist
@@ -1391,6 +1537,16 @@ class AnazhRealm_gelaende_boden {
                     return 1;
                 },
             });
+            this._abgeleitetMelden("gelaendeForm", {
+                buecher: ["planet", "gelaende", "boden"],
+                zaehle: () => ({ alt: 0, neu: this._gelaendeFormStand ? 1 : 0, offen: this._gelaendeFormLauf ? 1 : 0 }),
+                erneuere: () => this._gelaendeFormStart(),
+            });
+        }
+        const wmF = this.state && this.state.worldMeta;
+        if (wmF && this._gelaendeFormWelt !== wmF.worldId && !this._gelaendeFormLauf) {
+            this._gelaendeFormWelt = wmF.worldId;
+            setTimeout(() => this._gelaendeFormStart(), 0);
         }
         if (this._gelaendeLage) return this._gelaendeLage;
         const realm = this;
