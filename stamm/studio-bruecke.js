@@ -5810,6 +5810,123 @@ class AnazhRealm_studio_bruecke {
             .finally(() => URL.revokeObjectURL(url));
         return S.laedt;
     }
+    // DIE NAHT DES EREIGNISSES (A155, Vertrag artifacts/meister-1512/ergaenzer.md „Was die Welt reicht“): nennt das VORKOMMEN einer
+    // Seite die Art `ereignis`, ruft die Welt build, zeichne und bewege des Entwurfs UNVERÄNDERT — sie reicht Auge, Uhr, Licht, Tiefe
+    // und Umwelt im Raum des Werks (Ursprung = der Anker der Form), nie ein Wort des Entwurfs. Das Werk ist ein GEDÄCHTNIS seines
+    // Fensters (Schlüssel g:sha:id:Beginn): gebaut, wenn aktiv(p, t) > 0 wird, weg, wenn es 0 wird; dazwischen nur bewege (Satz 8).
+    // `anker` = { g, sha, K, W, w, x, z, feld0, id } aus _gelaendeFormRufen (gelaende-boden.js), null = kein Ereignis am Ort → Stand-Zeile
+    _entwurfEreignisRufen(anker) {
+        const SC = globalThis.__samenCore;
+        const alt = this._entwurfEreignis;
+        const art = anker && SC.entwurfVorkommen(anker.W).some((v) => v.art === "ereignis");
+        if (alt && (!art || alt.schluessel0 !== `${anker.g}:${anker.sha}:${anker.id}`)) this._entwurfEreignisWeg();
+        // DIE NAHT ALS FELD (A159 liest es, ohne Rechnung je Bild): je Entwurf, welche Teile des Vertrags die Welt ruft und welche nicht
+        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }, ["gelaendeform", "ereignis"]) : null;
+        if (T)
+            (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[anker.g] = Object.assign({ sha: anker.sha }, T);
+        if (!art) return "";
+        if (!this._entwurfEreignis) this._entwurfEreignis = Object.assign({}, anker, { schluessel0: `${anker.g}:${anker.sha}:${anker.id}`, G: null, fenster: null }); // prettier-ignore
+        const R = this._entwurfEreignis;
+        const p = R.W.bindung(Object.assign({}, R.w, { weltTag: this._weltTag() }));
+        const a = R.K.aktiv(p, p.t);
+        const bis = p.weltBeginnTag - this._weltTag();
+        const wann = a > 1e-6 ? `läuft (t ${Math.round(p.t / 3600)} h)` : Number.isFinite(bis) && bis > 0 ? `ruht, nächstes Fenster in ${bis.toFixed(1)} Tagen` : "ruht"; // prettier-ignore
+        return ` · EREIGNIS ${anker.g}: ${wann} · die Welt ruft ${T.n} von ${T.m} Teilen${T.fehlt.length ? " (fehlt: " + T.fehlt.join(", ") + ")" : ""}`; // prettier-ignore
+    }
+    _entwurfEreignisWeg() {
+        const R = this._entwurfEreignis;
+        this._entwurfEreignis = null;
+        if (!R || !R.G) return;
+        this.state.scene.remove(R.G);
+        R.G.traverse((o) => o.geometry && o.geometry.dispose());
+        for (const k in R.T.cache) if (R.T.cache[k] && R.T.cache[k].isMaterial) R.T.cache[k].dispose();
+        R.texE.dispose();
+    }
+    // das Werk eines Fensters: T im Raum des Werks (positionWorld und Blick der Kamera relativ zum Anker), Zeile 13–16 der Umwelt
+    // die Kamera im Werk; der Boden, die Steine und das Gras trägt die Welt selbst (der Vertrag: ZEICHNET nennt, was das Werk zeigt)
+    _entwurfEreignisBauen(R, p, cam) {
+        const t0 = performance.now();
+        const TS = THREE.TSL;
+        const uWerk = TS.uniform(new THREE.Matrix4());
+        const uWerkInv = TS.uniform(new THREE.Matrix4());
+        const tsl = Object.assign({}, TS, {
+            positionWorld: uWerkInv.mul(TS.vec4(TS.positionWorld, 1)).xyz,
+            cameraViewMatrix: TS.cameraViewMatrix.mul(uWerk),
+        });
+        const Edat = new Float32Array(32 * 4);
+        const texE = new THREE.DataTexture(Edat, 32, 1, THREE.RGBAFormat, THREE.FloatType);
+        texE.minFilter = texE.magFilter = THREE.NearestFilter;
+        texE.generateMipmaps = false;
+        texE.needsUpdate = true;
+        const invP = TS.uniform(new THREE.Matrix4());
+        const T = { THREE, tsl, umwelt: { E: TS.texture(texE), tiefe: this._szeneTiefe(), invP }, cache: {} };
+        const y0 = this.hoeheMitHerkunft(R.x, R.z).y - R.feld0;
+        const auge = { cx: cam.position.x - R.x, cy: cam.position.y - y0, cz: cam.position.z - R.z, pix: this._entwurfPix(cam) }; // prettier-ignore
+        const G = R.K.zeichne(R.K.build(p, auge, true), T);
+        G.position.set(R.x, y0, R.z);
+        G.updateMatrixWorld(true);
+        uWerk.value.copy(G.matrixWorld);
+        uWerkInv.value.copy(G.matrixWorld).invert();
+        // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 ihrer Sonne (bild-himmel _atmoE0)
+        const uE = TS.uniform(1);
+        const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
+        for (const m of G.children) {
+            m.visible = !Z || Z.includes(m.name);
+            if (!m.visible) continue;
+            m.layers.enable(0);
+            const mat = m.material;
+            if (mat && mat.colorNode && !mat.userData.einheitWelt) {
+                const c = mat.colorNode;
+                mat.colorNode = TS.vec4(c.rgb.mul(uE), c.a);
+                mat.userData.einheitWelt = true;
+            }
+        }
+        this.state.scene.add(G);
+        Object.assign(R, { G, T, Edat, texE, invP, uE, y0, bauMs: performance.now() - t0, bild: 0 });
+    }
+    _entwurfPix(cam) {
+        const el = this.state.renderer && this.state.renderer.domElement;
+        const H = (el && el.height) || 1080;
+        return H / (2 * Math.tan(((cam.fov || 60) * Math.PI) / 360));
+    }
+    // je Bild (dirigent-takt _loopRender): p aus der Uhr der Welt, aktiv entscheidet Bauen · Bewegen · Gehen, die Umwelt im Werk-Raum
+    _entwurfEreignisTakt(cam) {
+        const R = this._entwurfEreignis;
+        if (!R || !cam) return;
+        const p = R.W.bindung(Object.assign({}, R.w, { weltTag: this._weltTag() }));
+        const an = R.K.aktiv(p, p.t) > 1e-6;
+        const fenster = `${R.schluessel0}:${Math.round(p.weltBeginnTag * 1e3)}`;
+        if (R.G && (!an || R.fenster !== fenster)) {
+            const A = R;
+            this._entwurfEreignisWeg();
+            this._entwurfEreignis = Object.assign({}, A, { G: null, fenster: null });
+            return;
+        }
+        if (!an) return;
+        if (!R.G) {
+            this._entwurfEreignisBauen(R, p, cam);
+            R.fenster = fenster;
+            this.log(`EREIGNIS ${R.g}: gebaut in ${R.bauMs.toFixed(0)} ms (Fenster ${fenster})`);
+        }
+        R.K.bewege(R.G, p, { belichtung: 1 / 48 });
+        const el = this.state.renderer.domElement;
+        const m = cam.matrixWorld.elements.slice();
+        m[12] -= R.x;
+        m[13] -= R.y0;
+        m[14] -= R.z;
+        const sd = this._sonnenRichtung();
+        const welt = { sonne: [sd.x, sd.y, sd.z], auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, bild: R.bild++, schritte: 48 }; // prettier-ignore
+        R.W.UMWELT(R.Edat, p, R.G, welt);
+        // DER NERV DER UMWELT (samen-core entwurfUmweltHaelt): eine nicht endliche Zahl trägt das Werk als NaN durch jeden Strahl
+        const nan = globalThis.__samenCore.entwurfUmweltHaelt(R.Edat);
+        if (nan >= 0 && !R.nanGemeldet) {
+            R.nanGemeldet = true;
+            this._bruchMelden(`EREIGNIS ${R.g}: die Umwelt trägt in Zeile ${nan >> 2} (Feld ${nan & 3}) ${R.Edat[nan]} statt einer endlichen Zahl (Schwelle: endlich, IEEE 754) · Täter der Welt-Block UMWELT der Seite oder stamm/studio-bruecke.js _entwurfEreignisTakt`); // prettier-ignore
+        }
+        R.texE.needsUpdate = true;
+        R.invP.value.copy(cam.projectionMatrixInverse);
+        R.uE.value = this._atmoE0(null) / (R.W.LICHT || 1);
+    }
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
     // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne
     static _entwurfBlockNamen(block) {

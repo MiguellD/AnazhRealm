@@ -1382,8 +1382,8 @@ class AnazhRealm_gelaende_boden {
                         URL.revokeObjectURL(url);
                     }
                     const E = SC.entwurfEinKern(law);
-                    if (E.W && E.W.VORKOMMEN && E.W.VORKOMMEN.art === "gelaendeform")
-                        seiten.push({ g, sha, K: E.K, W: E.W });
+                    const V = SC.entwurfVorkommen(E.W).find((v) => v.art === "gelaendeform");
+                    if (V) seiten.push({ g, sha, K: E.K, W: E.W, buch: String(V.buch) });
                 }
                 return seiten;
             })
@@ -1405,13 +1405,14 @@ class AnazhRealm_gelaende_boden {
                     ) // prettier-ignore
                     .then(async (o) => {
                         // die Seite, deren Buch der Eintrag ist (planetVulkane); zwei Seiten für dasselbe Buch sind ein Bruch, nie ein Los
-                        const S = ohne ? [] : seiten.filter((s) => /planetVulkane/.test(String(s.W.VORKOMMEN.buch)));
+                        const S = ohne ? [] : seiten.filter((s) => /planetVulkane/.test(s.buch));
                         if (S.length > 1) this._bruchMelden(`GELÄNDE-FORM: ${S.map((s) => s.g).join(" und ")} legen beide die Form des Buchs planetVulkane — die erste (${S[0].g}) gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
                         const v = o.vulkan;
                         let form = null;
                         let rand = 0;
                         let feld0 = 0;
                         let feldZeile = "";
+                        let anker = null;
                         if (S.length && v) {
                             const { K, W, g, sha } = S[0];
                             const w = Object.assign({}, v, {
@@ -1473,6 +1474,7 @@ class AnazhRealm_gelaende_boden {
                             form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:polar:${pruef.toString(16)}`, x: v.x, z: v.z, gitter, stoff }; // prettier-ignore
                             const namen = ["Höhe", "Tephra", "Lava", "Bewuchs"];
                             const tot = [...spur].map((b, c) => (b && c > 3 ? "out[" + c + "]" : "")).filter(Boolean);
+                            anker = { g, sha, K, W, w, x: v.x, z: v.z, feld0, id: v.id };
                             feldZeile = ` · liest ${namen.length} von ${namen.length + tot.length} Werten des Felds (${namen.join(", ")})${tot.length ? ", ungelesen: " + tot.join(", ") : ""}`; // prettier-ignore
                         }
                         const wm2 = this.state.worldMeta;
@@ -1486,7 +1488,7 @@ class AnazhRealm_gelaende_boden {
                         else delete t2.formPolar;
                         const gleich = w0.form === undefined && JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.formPolar ? t2.formPolar.quelle : "") === (w0.formPolar ? w0.formPolar.quelle : ""); // prettier-ignore
                         const ms = Math.round(performance.now() - t00);
-                        if (gleich) return form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`; // prettier-ignore
+                        if (gleich) return (form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`) + this._entwurfEreignisRufen(anker); // prettier-ignore
                         AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
                         const boden = await this._bodenNeu("planet", null);
                         // DIE RATSCHE (gelaende-core `formZwillingHaelt`, `formSchlotHaelt`): der Grund trägt EINE Form, und am Schlot die des Gesetzes
@@ -1505,7 +1507,7 @@ class AnazhRealm_gelaende_boden {
                             const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));
                             if (kl) this._bruchMelden(`GELÄNDE-FORM: ${kl.was} ${kl.wert.toFixed(1)} (Schwelle ${kl.schwelle}) — der Schnee liest den Kegel in Erd-m · Täter gelaende-core.js schneeZunge`); // prettier-ignore
                         }
-                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}` : `Form fällt · ${boden}`; // prettier-ignore
+                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}${this._entwurfEreignisRufen(anker)}` : `Form fällt · ${boden}${this._entwurfEreignisRufen(null)}`; // prettier-ignore
                     })
             );
     }
