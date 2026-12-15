@@ -661,10 +661,47 @@ const KOPF_ZAHL = /\d\s*(?:->|→)\s*\d/;
 // oder einer Datei des Kopfs steht (ein Nerv ohne Mutante ist kein Beleg, DeMillo/Lipton/Sayward 1978: ein Test zählt erst, wenn er eine
 // Mutante tötet) und (3) der Wert im Soll steht. Band: Beyer et al. 2016 (Google SRE, Kap. 6) — gemessen wird das Symptom gegen sein
 // Soll (SLO); das Bild bleibt Beleg der Meister-Welt nach der Landung. Soll `abnahme.vonBildGehalten` 0 (E-27a)
-const NERV_ZEILE = /^NERV ([\w$.#-]+):? (\S+(?: %)?) \(Soll ([^)]+)\) · Mutante [„"]([^“”"]+)[“”"] · (\S+)\s*$/m;
+// (platz8 A134, Koordinator 15.12.: „Nerv gebaut, Wand hält“ — platz3 schrieb „NERV bauch: Tag 3 1,31, …“, der Wert in mehreren Wörtern
+// verfehlte `(\S+)`, die Zeile fiel still durch und die Wand des Bilds hielt ohne Wort zum Nerv) der Wert ist alles bis „ (Soll“; eine
+// Zeile, die mit `NERV ` beginnt und das Muster verfehlt, hält LAUT mit dem Glied, das fehlt (`nervZeileFehlt`), nie stilles Übergehen
+const NERV_FORMAT = "NERV <name>: <wert> (Soll <soll>) · Mutante „<m>“ · <datei>";
+const NERV_ZEILE = /^NERV ([\w$.#-]+):? (.+?) \(Soll ([^)]+)\) · Mutante [„"]([^“”"]+)[“”"] · (\S+)\s*$/m;
+// (rein) das erste fehlende Glied einer `NERV `-Zeile, die NERV_ZEILE verfehlt — in der Reihenfolge des Formats
+function nervZeileFehlt(zeile) {
+    const z = String(zeile || "").trim();
+    const nm = /^NERV ([\w$.#-]+):?(?: |$)/.exec(z);
+    if (!nm) return "der Name fehlt (nach „NERV “ ein Wort aus Buchstaben, Ziffern, $ . # -)";
+    const rest = z.slice(nm[0].length);
+    const iS = rest.indexOf(" (Soll ");
+    if (rest.startsWith("(Soll ") || iS === 0) return "der Wert fehlt (zwischen „<name>:“ und „(Soll“)";
+    if (iS < 0 || !/^ \(Soll [^)]+\)/.test(rest.slice(iS))) return "„(Soll <soll>)“ fehlt nach dem Wert (eine Klammer, die mit „(Soll “ beginnt)";
+    const nachSoll = rest.slice(iS).replace(/^ \(Soll [^)]+\)/, "");
+    if (!/^ · Mutante [„"][^“”"]+[“”"]/.test(nachSoll)) return "„ · Mutante „<m>““ fehlt nach dem Soll (der Name der Mutante in Anführung)";
+    const nachM = nachSoll.replace(/^ · Mutante [„"][^“”"]+[“”"]/, "");
+    if (!/^ · \S+\s*$/.test(nachM)) return `„ · <datei>“ fehlt am Ende (EIN Pfad ohne Leerzeichen, danach nichts; stand: „${nachM.trim().slice(0, 60)}“)`;
+    return "das Muster verfehlt";
+}
+// (rein) der Weg des Nervs in der Halt-Zeile der Wand des Bilds — ZUERST, mit dem Format wörtlich
+function nervWegZeile(nerv) {
+    if (nerv && !nerv.ok) return `DER NERV-WEG HIELT: ${nerv.grund} — Format \`${NERV_FORMAT}\``;
+    return `DER NERV-WEG ZUERST: eine Zeile \`${NERV_FORMAT}\` in Betreff oder einem weiteren -m öffnet diese Wand ohne Bild (E-27a)`;
+}
+// (rein, platz8 A134, Koordinator 15.12.: „`lande` endet IMMER mit genau einer letzten Zeile“) das Urteil der Linie aus Ausgang, Kopf und
+// eigener Lesung `git branch -r --contains` (`enthalten`): GELANDET nur, wenn origin/welt den Kopf trägt — nie aus dem Ausgang allein
+function landeSchlussZeile(code, kopf, enthalten, grund = "") {
+    const k = String(kopf || "").slice(0, 10) || "?";
+    const g = String(grund || "").replace(/\s+/g, " ").trim().slice(0, 240);
+    if (enthalten && !code && !g) return `GELANDET ${k} auf origin/welt`;
+    if (g) return `NICHT GELANDET: ${g}`;
+    return `NICHT GELANDET: ${code ? `Ausgang ${code} ohne Grund-Zeile (der Fehler steht oben)` : `origin/welt trägt den Kopf ${k} nicht (git branch -r --contains)`}`;
+}
 function nervAbnahme(kopfText, lesen, dateien = []) {
-    const m = NERV_ZEILE.exec(String(kopfText || ""));
-    if (!m) return null;
+    const kt = String(kopfText || "");
+    const m = NERV_ZEILE.exec(kt);
+    if (!m) {
+        const roh = (/^NERV\b.*$/m.exec(kt) || [])[0];
+        return roh ? { name: "", wert: "", soll: "", mutante: "", datei: "", ok: false, form: true, grund: `die Zeile „${roh.trim().slice(0, 120)}“ verfehlt das Muster: ${nervZeileFehlt(roh)}` } : null; // prettier-ignore
+    }
     const [, name, wert, soll, mutante, datei] = m;
     const n = { name, wert, soll, mutante, datei };
     const text = (d) => { try { return String(lesen(d) || ""); } catch { return ""; } }; // prettier-ignore
@@ -799,5 +836,5 @@ function probeRestNachAnkunft(texte, ankunft, M, mutante) {
     return Object.fromEntries([...rest, ...(kern && texte["cores.manifest.json"] !== undefined ? ["cores.manifest.json"] : [])].map((d) => [d, texte[d]])); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, NERV_FORMAT, nervZeileFehlt, nervWegZeile, landeSchlussZeile, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -168,6 +168,29 @@ function landeSelbsttest() {
             if (!(nervNurBetreff && !nervNurBetreff.ok && NA("netz x: Gleichstand 3 -> 0", () => "", []) === null && lfN(nervNurBetreff).fehlt.length)) f.push("E-27a Zahl nur im Betreff hält nicht"); // prettier-ignore
             if (!(lfN(nervJa, "Bild hält trotz Nerv").fehlt.length && NH(uS, nervJa, "Bild hält trotz Nerv").urteil === "STUFE")) f.push("Mutante „Bild hält trotz Nerv“ nimmt den Nerv trotzdem — der Fall misst nichts"); // prettier-ignore
             if (NH({ ...uS, ohneSoll: ["Gleichstand"] }, nervJa).urteil !== "STUFE") f.push("E-27a der Nerv hebt eine Zeile, deren Soll ungemessen blieb"); // prettier-ignore
+            // (platz8 A134, „Nerv gebaut, Wand hält“) der Wert in mehreren Wörtern trägt (platz3: „Tag 3 1,31, …“); jede `NERV `-Zeile, die das
+            // Muster verfehlt, hält LAUT mit ihrem Glied — je Glied eine Mutante; die Halt-Zeile der Wand nennt den Nerv-Weg zuerst
+            const kernB = { "stamm/b.js": "function bauchHaelt(){} // Mutante „Bauch bricht“" };
+            const mehr = NA("b x: 3 -> 0\nNERV bauchHaelt: Tag 3 1,31 (Soll ≤ 2) · Mutante „Bauch bricht“ · stamm/b.js", (d) => kernB[d], ["stamm/b.js"]); // prettier-ignore
+            if (!(mehr && !mehr.form && mehr.wert === "Tag 3 1,31" && mehr.datei === "stamm/b.js")) f.push(`Nerv mit Wert in mehreren Wörtern fällt still durch: ${JSON.stringify(mehr)}`); // prettier-ignore
+            const verfehlt = [
+                ["NERV : 1 (Soll ≤ 2) · Mutante „m“ · a.js", /der Name fehlt/],
+                ["NERV x: (Soll ≤ 2) · Mutante „m“ · a.js", /der Wert fehlt/],
+                ["NERV x: 1 · Mutante „m“ · a.js", /„\(Soll <soll>\)“ fehlt/],
+                ["NERV x: 1 (Soll ≤ 2) · a.js", /Mutante .* fehlt/],
+                ["NERV x: 1 (Soll ≤ 2) · Mutante „m“", /<datei>“ fehlt/],
+                ["NERV x: 1 (Soll ≤ 2) · Mutante „m“ · a.js und b.js", /<datei>“ fehlt/],
+            ];
+            for (const [z, re] of verfehlt) {
+                const v = NA(`k: 1 -> 0\n${z}`, () => "x", []);
+                if (!(v && v.form && !v.ok && re.test(v.grund))) f.push(`NERV-Zeile verfehlt das Muster, hält nicht laut mit ihrem Glied: ${z} → ${JSON.stringify(v)}`); // prettier-ignore
+            }
+            // (platz8 A134) DIE LETZTE ZEILE: GELANDET nur mit eigener Lesung der Linie und Ausgang 0; jedes andere Ende nennt seinen Grund
+            const LS = WERKBANK_NAMEN.landeSchlussZeile;
+            const lsJetzt = [LS(0, "abcdef123456", true), LS(1, "abc", true, "Halt oben"), LS(0, "abc", false), LS(0, "abc", true, "--trocken, kein Schub"), LS(1, "abc", false)].join("|"); // prettier-ignore
+            if (lsJetzt !== "GELANDET abcdef1234 auf origin/welt|NICHT GELANDET: Halt oben|NICHT GELANDET: origin/welt trägt den Kopf abc nicht (git branch -r --contains)|NICHT GELANDET: --trocken, kein Schub|NICHT GELANDET: Ausgang 1 ohne Grund-Zeile (der Fehler steht oben)") f.push(`landeSchlussZeile: ${lsJetzt}`); // prettier-ignore
+            const NW = WERKBANK_NAMEN.nervWegZeile;
+            if (!(NW(null).includes(WERKBANK_NAMEN.NERV_FORMAT) && /HIELT: .*verfehlt/.test(NW(NA("NERV x: 1", () => "", []))))) f.push("die Wand des Bilds nennt den Nerv-Weg nicht zuerst mit dem Format"); // prettier-ignore
         }
         // (platz5 A102) NUR DAS STUDIO LIEST den Entwurf und worlds/ ohne Leser: (a) lebender Studio-Zug mit dem Blob → die Wand leer;
         // (b) ohne Zug → `studio <name> sieh`, nie `blick`; mit Leser in stamm/ ist worlds/ wieder Welt; Mutante „Entwurf braucht Tür-Bild“

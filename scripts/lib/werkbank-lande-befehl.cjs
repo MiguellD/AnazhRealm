@@ -15,6 +15,19 @@ async function landeBefehl() {
     const t0 = Date.now();
     const BETRIEB = require("../diag-betriebsgesetz.cjs");
     const g = (...a) => gitRuf(...a);
+    // (platz8 A134, Koordinator 15.12.) DIE LETZTE ZEILE IST DAS URTEIL DER LINIE: jedes Ende von `lande` — Rot, Halt, --trocken, Wurf, der
+    // Lauf mit dem Code der Linie — schließt mit GENAU einer Zeile `GELANDET <kopf> auf origin/welt` (eigene Lesung `git branch -r
+    // --contains`) oder `NICHT GELANDET: <Grund>`, auch ohne Wächter; bis hier las der Macher sein Ende aus verstreuten Zeilen
+    let schlussGrund = "";
+    if (!process.env.WERKBANK_LANDE_NEU)
+        process.on("exit", (code) => {
+            let kopf = "", enthalten = false; // prettier-ignore
+            try {
+                kopf = g("rev-parse", "HEAD").stdout.trim();
+                enthalten = /^\s*origin\/welt\s*$/m.test(g("branch", "-r", "--contains", "HEAD").stdout);
+            } catch {}
+            console.log(WERKBANK_NAMEN.landeSchlussZeile(code, kopf, enthalten, schlussGrund));
+        });
     // ein Griff, der den Index schreibt, wartet ein fremdes Schloss ab (`landeSchloss`): höchstens LANDE_SCHLOSS.versuche Rufe
     const gs = (...a) => {
         for (let i = 1; ; i++) {
@@ -35,7 +48,7 @@ async function landeBefehl() {
         return r.status === 0 ? " · dein Kopf liegt wieder im Index, derselbe Ruf `lande -m …` trägt ihn" : ` · dein Kopf blieb (reset: ${gitZeile(r)})`;
     };
     // die Liste zuerst, die Grund-Zeile (absage.cjs GRUND_ZEILE) zuletzt: sie nennt den Rot-Grund und die Regeln der Halte oben
-    const rot = (z) => (console.error(`${halte.length ? `${halteZeile()}\n` : ""}❌ LANDE ROT · ${z === halteZeile() ? `${halte.length} Halt${halte.length === 1 ? "" : "e"} oben (${[...new Set(halte.map((h) => h.regel.replace(/ \(.*$/, "")))].map((r) => `${r} ×${halte.filter((h) => h.regel.startsWith(r)).length}`).join(", ")})` : `${z}${halte.length ? ` · dazu ${halte.length} Halt${halte.length === 1 ? "" : "e"} oben` : ""}`} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)${zuruecklegen()}`), process.exit(1)); // prettier-ignore
+    const rot = (z) => ((schlussGrund = String(z || "").split("\n").pop()), console.error(`${halte.length ? `${halteZeile()}\n` : ""}❌ LANDE ROT · ${z === halteZeile() ? `${halte.length} Halt${halte.length === 1 ? "" : "e"} oben (${[...new Set(halte.map((h) => h.regel.replace(/ \(.*$/, "")))].map((r) => `${r} ×${halte.filter((h) => h.regel.startsWith(r)).length}`).join(", ")})` : `${z}${halte.length ? ` · dazu ${halte.length} Halt${halte.length === 1 ? "" : "e"} oben` : ""}`} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)${zuruecklegen()}`), process.exit(1)); // prettier-ignore
     // ALLE HALTE EINES KOPFS IN EINEM RUF (platz5 A134; Schöpfer 14.12. „ein Werkzeug statt fünf Flicken“ — sukzession, mikroben, bewohner
     // und gebirge liefen je bis zu fünfmal `lande`, jeder Lauf nannte den NÄCHSTEN Halt): jede Regel über dem Inhalt des Kopfs (Urteil,
     // Halter, Rückbau, Betreff, Existenz, Prozess, Namen, Wand des Bilds) schreibt ihren Halt in die Liste und der Lauf geht weiter; rot
@@ -121,6 +134,9 @@ async function landeBefehl() {
     // (platz6, A21a) der Text der Datei ohne Byte-Order-Mark: PowerShell 5.1 `Out-File -Encoding utf8` schreibt EF BB BF vorn, git commit -F trug
     // es in den Betreff (ac57a4f0e9 auf welt) — der Kopf entsteht aus dem gereinigten Text, nie aus den Bytes der Datei
     const textF = datF ? fs.readFileSync(datF, "utf8").replace(/^\uFEFF/, "") : "";
+    // (platz8 A134, Koordinator 15.12.: „`lande` nimmt mehrfaches `-m` als Rumpf“) das erste -m ist der Betreff, jedes weitere eine Zeile des
+    // Rumpfs — wie git commit -m … -m …; bis hier fiel jedes zweite -m still weg, und eine NERV-Zeile im Rumpf erreichte die Wand nie
+    const rumpfM = argv.flatMap((x, i) => (iM >= 0 && i > iM + 1 && argv[i - 1] === "-m" ? [String(x || "")] : []));
     const betreff = iM >= 0 ? String(argv[iM + 1] || "") : datF ? textF.split(/\r?\n/)[0].trim() : "";
     const nimmt = argv.flatMap((x, i) => (argv[i - 1] === "--nimmt" ? [x] : []));
     // (a) der Index wird der Kopf — mit dem Bild dessen, was er trägt (bis hier die Zeile `git diff --cached --stat` im Brief)
@@ -151,7 +167,9 @@ async function landeBefehl() {
     const betreffU = betreff || (() => { const b = g("merge-base", "HEAD", "origin/welt").stdout.trim(); const s = b ? g("log", "--format=%s", `${b}..HEAD`).stdout.split("\n").map((x) => x.trim()).filter(Boolean) : []; return s.find((x) => /SCHLANGE/.test(x)) || s[0] || ""; })(); // prettier-ignore
     // (platz8 A134, E-27a) DER NERV DES KOPFS (`nervAbnahme`): aus -m, -F und dem eigenen Kopf über der Linie, die Texte am Index — er hebt
     // das Urteil und öffnet die Wand des Bilds
-    const nervK = (() => { const text = `${betreffU}\n${textF}\n${index ? "" : g("log", "--format=%B", "origin/welt..HEAD").stdout}`; const dat = g("diff", "--cached", "--name-only", "origin/welt").stdout.split("\n").filter(Boolean); return WERKBANK_NAMEN.nervAbnahme(text, (d) => g("show", `:${d}`).stdout, dat); })(); // prettier-ignore
+    const nervK = (() => { const text = `${betreffU}\n${rumpfM.join("\n")}\n${textF}\n${index ? "" : g("log", "--format=%B", "origin/welt..HEAD").stdout}`; const dat = g("diff", "--cached", "--name-only", "origin/welt").stdout.split("\n").filter(Boolean); return WERKBANK_NAMEN.nervAbnahme(text, (d) => g("show", `:${d}`).stdout, dat); })(); // prettier-ignore
+    // (platz8 A134) eine `NERV `-Zeile, die das Muster verfehlt, hält LAUT mit dem Glied, das fehlt — nie stilles Übergehen zur Wand des Bilds
+    if (nervK && nervK.form) rot(`NERV-ZEILE VERFEHLT DAS MUSTER — ${nervK.grund}; Format \`${WERKBANK_NAMEN.NERV_FORMAT}\``);
     // (platz8, A134) DER BETREFF UND DAS HEIM NENNEN DIESELBE ZEILE (`betreffHeimFremd`): sonst urteilt der Lauf mit dem Soll einer fremden
     // Zeile und schriebe sein VERWORFEN in ihr Erbe — `lande` endet hier, vor dem Urteil und vor jedem Wort
     if (/\d$/.test(String(autor)) && betreffU) {
@@ -198,7 +216,7 @@ async function landeBefehl() {
         } catch {}
         const amU = (t) => (/\d$/.test(String(autor)) ? require("./brief.cjs").betreffAmUrteil(t, urteil && urteil.urteil, ids) : t);
         const zF = datF ? textF.split(/\r?\n/) : [];
-        const c = datF ? gs("commit", "-q", "-m", [amU(zF[0]), ...zF.slice(1)].join("\n")) : gs("commit", "-q", "-m", amU(betreff));
+        const c = datF ? gs("commit", "-q", "-m", [amU(zF[0]), ...zF.slice(1)].join("\n")) : gs("commit", "-q", "-m", amU(betreff), ...rumpfM.flatMap((r) => ["-m", r]));
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
         gemacht = g("log", "-1", "--format=%s").stdout.trim();
         // DIE MARKE DER LANDUNG (A85): zwischen dem eigenen Kopf und Schub oder Zurücklegen nennt die Folge dieses Baums der Tür keinen
@@ -280,8 +298,10 @@ async function landeBefehl() {
         // (das Urteil las die Zahl des Betreffs leer → HALT) und schrieb seinen Grund an den Bildschirm des Wächters statt in die Antwort
         // des Rufers: er erbt den Betreff (`WERKBANK_LANDE_BETREFF`), seine Zeilen gehen durch diesen Faden
         const r = require("child_process").spawnSync(process.execPath, [WERKBANK, ...neu], { cwd: root, encoding: "utf8", maxBuffer: 64 << 20, env: { ...process.env, WERKBANK_LANDE_NEU: "1", WERKBANK_LANDE_BETREFF: betreff } }); // prettier-ignore
-        for (const z of `${r.stdout || ""}${r.stderr || ""}`.split(/\r?\n/)) if (z.trim()) console.log(z);
+        const zeilenK = `${r.stdout || ""}${r.stderr || ""}`.split(/\r?\n/).filter((z) => z.trim());
+        for (const z of zeilenK) console.log(z);
         if (r.status !== 0) {
+            schlussGrund = (zeilenK.filter((z) => /LANDE ROT · /.test(z)).pop() || "").replace(/^.*?LANDE ROT · /, "") || `der Lauf mit dem Code der Linie endete mit Ausgang ${r.status}`; // prettier-ignore
             const z = zuruecklegen();
             if (z) console.error(`LANDE ROT im Lauf mit dem Code der Linie${z}`);
         }
@@ -409,11 +429,13 @@ async function landeBefehl() {
         if (W.ohneBild.length) console.log(`LANDE · ohne Bild geschuldet: ${W.ohneBild.map((x) => x.d).join(", ")} — keine geänderte Zeile nennt ein Glied der Bild-Kette, der Beleg ist die Zahl im Betreff und der Selbsttest im Haken`); // prettier-ignore
         const wand = W.fehlt;
         // je Lücke ein Halt mit der Zeile ihrer Regel (`fehlt.orte`, landeAbnahme) — die Wand nennt alle Dateien, nie nur die erste
-        for (const [i, w] of wand.entries()) halt(`DIE WAND DES BILDS (${i + 1} von ${wand.length}, Buch ${path.relative(root, ABNAHME_BUCH())})`, w, (wand.orte && wand.orte[i]) || ortRufer(0)); // prettier-ignore
+        // (platz8 A134) die Halt-Zeile nennt ZUERST den Nerv-Weg mit dem Format wörtlich (`nervWegZeile`) — bis hier hielt die Wand ohne Wort zum Nerv
+        for (const [i, w] of wand.entries()) halt(`DIE WAND DES BILDS (${i + 1} von ${wand.length}, Buch ${path.relative(root, ABNAHME_BUCH())})`, i ? w : `${WERKBANK_NAMEN.nervWegZeile(nervK)} | ${w}`, (wand.orte && wand.orte[i]) || ortRufer(0)); // prettier-ignore
         console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${W.skript.length ? ` · Skripte ohne Bild (${W.skript.length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}${W.ohneSeite.length ? ` · Blätter ohne Seite (${W.ohneSeite.length}), kein Bild verlangt` : ""}`); // prettier-ignore
     }
     rufGlied("Wand des Bilds");
     if (halte.length) rot(halteZeile());
+    if (hat("trocken")) schlussGrund = "--trocken, kein Schub";
     if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
     // DIE BATTERIE FÄLLT VOM KOPF (fluss 31; Schöpfer 6.12. 12:27: „wir sollten keine ci mehr fahren … sind das nicht alte wände, die es
     // zu durchbrechen gilt?“ — CLAUDE.md „Der Takt“: Prettier, Lint und Atlas über das Berührte ≈ 5 s, die volle Batterie richtet EINMAL
