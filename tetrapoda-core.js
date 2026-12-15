@@ -9249,7 +9249,7 @@
           { name: 'kornBoden', bereich: [0.5, 20], einheit: 'mm', wert: 5, quelle: 'Krümelgefüge humoser Oberboden, Aggregate 1–10 mm (KA5, AG Boden 2005)', haengt: 'Ort · Gestein · Klima' },
           { name: 'kronenHoehe', bereich: [2, 40], einheit: 'm', wert: 7, quelle: 'Sonnenflecken = Lochkamera-Bilder der Sonne, Halbschatten = H·tan(0.53°) (Smith & Miller 1994)', haengt: 'Ort (Bestand, Unterwuchs)' },
           { name: 'saat', bereich: [0, 2147483647], einheit: '', wert: 4242, quelle: '—', haengt: 'Saat' },
-          { name: 'gattung', bereich: null, einheit: '', wert: 'wildschwein', quelle: 'tetrapoda GATTUNGEN (der Leib des Entwurfs ist Sus scrofa; jede andere Gattung trägt ihn × ihre Dials, gattungLeib)', haengt: 'Saat · Population' },
+          { name: 'gattung', bereich: null, einheit: '', wert: 'wildschwein', quelle: 'tetrapoda GATTUNGEN (der Leib ist der des lebenden Tiers der Gattung, quer geschnitten, gattungLeib)', haengt: 'Saat · Population' },
         ];
 
         function szene() { const p = {}; for (const e of PARAMETER) p[e.name] = e.wert; return p; }
@@ -9306,14 +9306,7 @@
           const t = z + g + 0.5; return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
         }
 
-        // ---------- Anatomie: Querschnitte eines Frischlings, je Länge L (u = 0 Schwanzansatz … 1 Rüsselscheibe) ----------
-        const PROFIL = {
-          u:     [0, 0.03, 0.08, 0.18, 0.30, 0.42, 0.54, 0.64, 0.72, 0.78, 0.84, 0.90, 0.95, 0.985, 1],
-          oben:  [0.150, 0.154, 0.160, 0.169, 0.172, 0.169, 0.172, 0.174, 0.156, 0.138, 0.110, 0.090, 0.073, 0.062, 0.057],
-          unten: [0.121, 0.127, 0.132, 0.143, 0.161, 0.169, 0.158, 0.143, 0.128, 0.117, 0.099, 0.066, 0.051, 0.046, 0.044],
-          breit: [0.088, 0.091, 0.095, 0.099, 0.105, 0.107, 0.101, 0.092, 0.081, 0.075, 0.066, 0.051, 0.044, 0.042, 0.041],
-          achse: [0, 0, 0, 0, 0, 0, 0, 0, -0.004, -0.014, -0.024, -0.034, -0.041, -0.045, -0.046],
-        };
+        // ---------- Anatomie: der Leib kommt vom lebenden Tier (gattungLeib); hier nur die Lage-Kette der Läufe ----------
         // Beine: Gelenkkette (Längs-Versatz, dorsoventral) je L, Radien je L. Seitenlage: links oben, rechts unten.
         const BEINE = [
           { name: 'vorn rechts', u: 0.645, seite: -1, weg: [[0, 0], [0.03, -0.14], [0.05, -0.25], [0.068, -0.335], [0.074, -0.372]], r: [0.042, 0.026, 0.016, 0.012, 0.0115] },
@@ -9365,26 +9358,161 @@
           if (s.stufe >= 3 && s.knochenKopf < 0.45) return 'Schädel nur ' + s.knochenKopf.toFixed(3) + ' < 0,45 frei in Stufe ' + s.stufe + ' bei ' + ADD + ' ADD';
           return null;
         }
-        // DER LEIB DER GATTUNG: das Profil des Entwurfs ist Sus scrofa (der Frischling, PROFIL · BEINE) — die Gattung wildschwein trägt es
-        // unverändert. Jede andere Gattung der Welt trägt es × ihre Dials gegen die des Wildschweins (tetrapoda GATTUNGEN, dieselbe Tabelle
-        // wie der Guss): bau = build/build_ws teilt die Querschnittsfläche (Höhe × bau^0,4, Breite × bau^0,6), die Länge wächst darum
-        // mit (m/bau)^⅓ bei gleicher Eichung k; lauf = leg/leg_ws streckt die Beinkette, ihre Radien × √bau. Frischlingsstreifen trägt nur
-        // das Wildschwein. Fail-closed: eine Gattung ohne Zeile (oder ein Zugtier) wirft beim Namen.
+        // DER LEIB DER GATTUNG IST DER DES LEBENDEN TIERS (leben.oeko.zerfall#2: „ein totes Tier an Tag 0 ist das lebende Tier, auf die
+        // Seite gelegt“): bauTier baut den Baum der Art an ihren Dials (GATTUNGEN, dieselbe Tabelle wie der Guss) mit einer Fabrik ohne
+        // Netz; jede Fell-Hülle von Rumpf, Hals und Kopf — dazu Keule und Schulter der Läufe über der Bauchlinie — wird quer zur
+        // Längsachse geschnitten (Ellipsoid ∩ Ebene, geschlossen), das Profil des Leichnams ist die Hülle der Schnitte. u bleibt
+        // anatomisch (0 Steiß · 0,175 Hüfte · 0,65 Schulter · 0,792 Ohr · 0,872 Auge · 1 Nase), so liegen Bauch, Auge, Maul und die
+        // Eiablage-Orte am Leib jeder Art; die Läufe tragen Länge und Radius des lebenden Laufs auf der Lage-Kette des Entwurfs (BEINE).
+        // Bis hier trug jede Art den Frischling × ihre Dials (PROFIL, ein Zwilling ohne Hals: das Reh lag als flache Echse). Fail-closed:
+        // eine Gattung ohne Zeile (oder ein Zugtier) wirft beim Namen.
+        const QN = 2.1;                                                          // Superellipse des Querschnitts (fast elliptisch)
+        const QFL = 4 * gamma(1 + 1 / QN) ** 2 / gamma(1 + 2 / QN);              // ihre Fläche je a·b: 4·Γ(1+1/n)²/Γ(1+2/n)
+        const lage = (P, u) => { const K = P.u, X = P.x, n = K.length; if (u <= K[0]) return X[0]; if (u >= K[n - 1]) return X[n - 1]; let i = 0; while (u > K[i + 1]) i++; return X[i] + (X[i + 1] - X[i]) * (u - K[i]) / (K[i + 1] - K[i]); };
+        const ZV = function (x, y, z) { this.x = x; this.y = y; this.z = z; };
+        ZV.prototype = { constructor: ZV,
+          set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; }, copy(o) { return this.set(o.x, o.y, o.z); }, clone() { return new ZV(this.x, this.y, this.z); },
+          add(o) { return this.set(this.x + o.x, this.y + o.y, this.z + o.z); }, sub(o) { return this.set(this.x - o.x, this.y - o.y, this.z - o.z); },
+          multiplyScalar(s) { return this.set(this.x * s, this.y * s, this.z * s); }, length() { return Math.hypot(this.x, this.y, this.z); },
+          normalize() { return this.multiplyScalar(1 / (this.length() || 1)); }, setScalar(a) { return this.set(a, a, a); },
+          applyQuaternion(q) { const x = this.x, y = this.y, z = this.z, tx = 2 * (q.y * z - q.z * y), ty = 2 * (q.z * x - q.x * z), tz = 2 * (q.x * y - q.y * x); return this.set(x + q.w * tx + q.y * tz - q.z * ty, y + q.w * ty + q.z * tx - q.x * tz, z + q.w * tz + q.x * ty - q.y * tx); } };
+        function zKnoten(form) {
+          const n = { form, position: new ZV(0, 0, 0), rotation: new ZV(0, 0, 0), scale: new ZV(1, 1, 1), quaternion: { x: 0, y: 0, z: 0, w: 1 }, gedreht: false, userData: {}, children: [], parent: null, name: '', visible: true,
+            // wie three Object3D.add: ein Kind hat EINEN Vater — es verlässt den alten (der Hals zieht aus dem Rumpf in neckRoot)
+            add(...c) { for (const x of c) { if (x.parent) { const i = x.parent.children.indexOf(x); if (i >= 0) x.parent.children.splice(i, 1); } x.parent = n; n.children.push(x); } return n; } };
+          return n;
+        }
+        const Z_FABRIK = {
+          gruppe: () => zKnoten(null), kugel: (r, k, sc) => { const n = zKnoten({ r: [r, r, r], k }); if (sc) n.scale.set(sc[0], sc[1], sc[2]); return n; },
+          kugelFein: (r, k) => zKnoten({ r: [r, r, r], k }), zylinder: (rt, rb, h, k) => zKnoten({ r: [(rt + rb) / 2, h / 2, (rt + rb) / 2], k }), v3: (x, y, z) => new ZV(x, y, z), fellSchweif: () => {},
+          // wie three setFromUnitVectors((0,1,0), dir): die Achse des Knotens zeigt in die Richtung
+          richte: (node, dir) => { const v = dir.clone().normalize(), w = v.y + 1; let q = w < 1e-6 ? [0, 0, 1, 0] : [v.z, 0, -v.x, w]; const l = Math.hypot(q[0], q[1], q[2], q[3]); node.quaternion = { x: q[0] / l, y: q[1] / l, z: q[2] / l, w: q[3] / l }; node.gedreht = true; },
+        };
+        // die Welt-Lage eines Knotens: 3×3 (zeilenweise, mit Maßstab) und Ort — Euler XYZ wie three, sonst sein Quaternion
+        function zWelt(n, P) {
+          let R;
+          if (n.gedreht) { const { x, y, z, w } = n.quaternion; R = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; }
+          else { const a = Math.cos(n.rotation.x), b = Math.sin(n.rotation.x), c = Math.cos(n.rotation.y), dd = Math.sin(n.rotation.y), e = Math.cos(n.rotation.z), f = Math.sin(n.rotation.z);
+            R = [c * e, -c * f, dd, a * f + b * e * dd, a * e - b * f * dd, -b * c, b * f - a * e * dd, b * e + a * f * dd, a * c]; }
+          const s = [n.scale.x, n.scale.y, n.scale.z], L = R.map((v, i) => v * s[i % 3]), M = new Array(9), p = n.position;
+          for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[3 * i + j] = P.M[3 * i] * L[j] + P.M[3 * i + 1] * L[3 + j] + P.M[3 * i + 2] * L[6 + j];
+          const t = [0, 1, 2].map((i) => P.t[i] + P.M[3 * i] * p.x + P.M[3 * i + 1] * p.y + P.M[3 * i + 2] * p.z);
+          return { M, t };
+        }
+        // Ellipsoid {t + A·s, |s| ≤ 1} ∩ Ebene (Zeile nz von A = c0): Spanne der Zeile qz — null, wo die Ebene es verfehlt
+        function zSchnitt(e, nz, qz, c0) {
+          const A = e.A, b0 = A[3 * nz], b1 = A[3 * nz + 1], b2 = A[3 * nz + 2], a0 = A[3 * qz], a1 = A[3 * qz + 1], a2 = A[3 * qz + 2];
+          const bb = b0 * b0 + b1 * b1 + b2 * b2, c = c0 - e.t[nz];
+          if (c * c >= bb) return null;
+          const ab = a0 * b0 + a1 * b1 + a2 * b2, aa = a0 * a0 + a1 * a1 + a2 * a2;
+          const mid = e.t[qz] + c * ab / bb, half = Math.sqrt(Math.max(0, aa - ab * ab / bb) * (1 - c * c / bb));
+          return [mid - half, mid + half];
+        }
+        const LEIB_OHNE = new Set(['earL', 'earR', 'tailRoot', 'geweih', 'bast', 'lidTL', 'lidTR']), LEIB_LAUF = ['legFL', 'legFR', 'legHL', 'legHR'];
+        function lebenderLeib(name) {
+          const B = bauTier(Z_FABRIK, GATTUNGEN[name]), T = B.teile, rolle = new Map(), teil = new Map();
+          for (const k in T) if (T[k] && !teil.has(T[k])) teil.set(T[k], k);
+          for (const k of LEIB_OHNE) if (T[k]) rolle.set(T[k], 'ohne');
+          for (const k of LEIB_LAUF) if (T[k]) rolle.set(T[k], k);
+          const leib = [], lauf = { legFL: [], legHL: [] }, auge = [], ort = new Map();
+          (function geh(n, P, r, tn) {
+            const W = zWelt(n, P), rr = rolle.get(n) || r, tt = teil.get(n) || tn;
+            ort.set(n, W.t);
+            if (n.form && rr !== 'ohne') {
+              const f = n.form, A = W.M.map((v, i) => v * f.r[i % 3]), e = { A, t: W.t, k: f.k, teil: tt };
+              if (f.k === 'tierauge') auge.push(W.t[2]);
+              if (rr === 'legFL' || rr === 'legHL') lauf[rr].push(e);
+              if (f.k === 'fell' || f.k === 'nase') { e.lauf = !!rr; leib.push(e); }
+            }
+            for (const c of n.children) geh(c, W, rr, tt);
+          })(T.wolf, { M: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] }, null, 'wolf');
+          let zmin = Infinity, zmax = -Infinity;
+          for (const e of leib) if (!e.lauf) { const h = Math.hypot(e.A[6], e.A[7], e.A[8]); zmin = Math.min(zmin, e.t[2] - h); zmax = Math.max(zmax, e.t[2] + h); }
+          const Lt = zmax - zmin;
+          // die anatomischen Anker (Steiß · Hüfte · Schulter · Ohr · Auge · Nase) an den Orten des Baums, streng steigend
+          const za = [zmin, ort.get(T.legHL)[2], ort.get(T.legFL)[2], ort.get(T.earL)[2], auge.reduce((a, b) => a + b, 0) / auge.length, zmax];
+          for (let i = 1; i < za.length; i++) za[i] = Math.max(za[i], za[i - 1] + 0.02 * Lt);
+          const anker = { u: [0, 0.175, 0.65, 0.792, 0.872, 1], x: za };
+          const schnitt = (z) => {
+            let top = -Infinity, bot = Infinity, wid = 0;
+            for (const e of leib) { if (e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (!y) continue; const x = zSchnitt(e, 2, 0, z); top = Math.max(top, y[1]); bot = Math.min(bot, y[0]); wid = Math.max(wid, -x[0], x[1]); }
+            if (!(top > bot)) return null;
+            for (const e of leib) { if (!e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (!y || 0.5 * (y[0] + y[1]) < bot) continue; const x = zSchnitt(e, 2, 0, z); top = Math.max(top, y[1]); wid = Math.max(wid, -x[0], x[1]); }
+            return { top, bot, wid };
+          };
+          const NS = 60, P = { u: [], x: [], oben: [], unten: [], breit: [], achse: [] }, mitte = [];
+          for (let j = 0; j <= NS; j++) {
+            const u = j / NS, z = Math.min(zmax - 1e-4 * Lt, Math.max(zmin + 1e-4 * Lt, lage(anker, u))), s = schnitt(z);
+            if (!s) throw new Error('zerfall: der Leib der Gattung „' + name + '“ hat bei u ' + u.toFixed(3) + ' keinen Schnitt');
+            P.u.push(u); P.x.push((z - zmin) / Lt); P.oben.push((s.top - s.bot) / 2 / Lt); P.unten.push((s.top - s.bot) / 2 / Lt); P.breit.push(s.wid / Lt);
+            mitte.push((s.top + s.bot) / 2);
+          }
+          const rumpfU = P.u.map((u, j) => (u >= 0.175 && u <= 0.65 ? mitte[j] : null)).filter((v) => v != null), cRef = rumpfU.reduce((a, b) => a + b, 0) / rumpfU.length;
+          P.achse = mitte.map((m) => (m - cRef) / Lt);
+          return { B, P, lauf, leib, Lt, zmin, cRef, schnitt };
+        }
+        // die Läufe: die Lage-Kette des Entwurfs (BEINE, Seitenlage) gestreckt auf die Länge des lebenden Laufs — von der halben Bauchtiefe
+        // an seiner Wurzel bis zum Huf —, die Radien des lebenden Laufs in den Höhen ihrer Gelenke (Schnitt quer zur Hochachse)
+        function lebendeLaeufe(V) {
+          const { P, lauf, Lt, cRef } = V;
+          return BEINE.map((b) => {
+            const vorn = b.u > 0.4, prim = lauf[vorn ? 'legFL' : 'legHL'], paar = BEINE.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1);
+            const tief = Math.abs(paar.weg[paar.weg.length - 1][1]);
+            const ach = kurve(P.u, P.achse, b.u) * Lt + cRef, bot = ach - kurve(P.u, P.unten, b.u) * Lt, y0 = ach - 0.5 * (ach - bot);
+            let grund = Infinity; for (const e of prim) grund = Math.min(grund, e.t[1] - Math.hypot(e.A[3], e.A[4], e.A[5]));
+            const len = y0 - grund, f = len / Lt / tief;
+            const r = b.weg.map((w, i) => {
+              const y = Math.max(grund + 0.03 * len, y0 - (Math.abs(paar.weg[i][1]) / tief) * len);
+              // die Glieder des Laufs stoßen mit Fugen aneinander: der Radius ist die stärkste Spanne im Fenster ±5 % der Lauflänge um das Gelenk
+              let rw = 0;
+              for (let k = -5; k <= 5; k++) { let lo = Infinity, hi = -Infinity; for (const e of prim) { const x = zSchnitt(e, 1, 0, y + 0.01 * k * len); if (x) { lo = Math.min(lo, x[0]); hi = Math.max(hi, x[1]); } } if (hi > lo) rw = Math.max(rw, (hi - lo) / 2); }
+              if (!(rw > 0)) throw new Error('zerfall: der Lauf ' + b.name + ' hat in der Höhe ' + y.toFixed(3) + ' keinen Schnitt');
+              return rw / Lt;
+            });
+            r[0] = r[1] * b.r[0] / b.r[1];                                       // die Wurzel liegt im Rumpf: das Verhältnis des Entwurfs
+            return { name: b.name, u: b.u, seite: b.seite, weg: b.weg.map((w) => [w[0] * f, w[1] * f]), r };
+          });
+        }
         const GATTUNG_LEIB = new Map();
         function gattungLeib(name) {
           if (GATTUNG_LEIB.has(name)) return GATTUNG_LEIB.get(name);
-          const g = GATTUNGEN[name], s = GATTUNGEN.wildschwein;
+          const g = GATTUNGEN[name];
           if (!g || g.zug) throw new Error('zerfall: die Gattung „' + name + '“ hat keinen Leib (GATTUNGEN: ' + Object.keys(GATTUNGEN).filter((x) => !GATTUNGEN[x].zug).join(' · ') + ')');
-          let G;
-          if (name === 'wildschwein') G = { name, profil: PROFIL, beine: BEINE, flaeche: 1, streifen: 1 };
-          else {
-            const bau = g.build / s.build, lauf = g.leg / s.leg, hoch = Math.pow(bau, 0.4), breit = Math.pow(bau, 0.6);
-            G = { name, flaeche: hoch * breit, streifen: 0,
-              profil: { u: PROFIL.u, oben: PROFIL.oben.map((x) => x * hoch), unten: PROFIL.unten.map((x) => x * hoch), breit: PROFIL.breit.map((x) => x * breit), achse: PROFIL.achse },
-              beine: BEINE.map((b) => ({ name: b.name, u: b.u, seite: b.seite, weg: b.weg.map((w) => [w[0] * lauf, w[1] * lauf]), r: b.r.map((r) => r * Math.sqrt(bau)) })) };
+          const V = lebenderLeib(name), P = V.P;
+          // das Volumen je L³ (dieselbe Gestalt, die quer() baut; Seitenlage: obere Flanke 0,88 → Fläche × 0,94), dX/du trägt die Lage
+          let v0 = 0; const NU = 400;
+          for (let i = 0; i < NU; i++) {
+            const u = (i + 0.5) / NU, dx = (lage(P, Math.min(1, u + 0.5 / NU)) - lage(P, Math.max(0, u - 0.5 / NU))) * NU;
+            v0 += QFL * kurve(P.u, P.breit, u) * 0.5 * (kurve(P.u, P.oben, u) + kurve(P.u, P.unten, u)) * 0.94 * dx / NU;
           }
+          const m = V.B.masse;
+          const G = { name, profil: P, beine: lebendeLaeufe(V), v0, streifen: name === 'wildschwein' ? 1 : 0,
+            // der lebende Rumpf (bauTier masse) als Zeuge des Nervs: Stationen, Kopf, und die Lage des Leichnams in ihm
+            lebend: { zRear: m.rumpf.zRear, zFront: m.rumpf.zFront, oben: m.rumpf.oben.slice(), unten: m.rumpf.unten.slice(), kopf: { y: m.kopf.y, z: m.kopf.z }, Lt: V.Lt, zmin: V.zmin, cRef: V.cRef } };
           GATTUNG_LEIB.set(name, G);
           return G;
+        }
+        // DER NERV DES LEIBS (leben.oeko.zerfall#2): der Leichnam an Tag 0 deckt den lebenden Rumpf seiner Art (bauTier masse.rumpf) im
+        // Umriss der Seite zu ≥ 80 % (Schnitt durch Vereinigung je Station) und trägt den Kopf an seinem Ort — ein Grund bei Bruch, sonst null
+        function leibHaelt(G) {
+          const D = leibDeckung(G); if (!D) return 'Leib ohne lebenden Zeugen';
+          if (!(D.deck >= 0.8)) return 'Umriss deckt den lebenden Rumpf nur ' + (100 * D.deck).toFixed(1) + ' % < 80 %';
+          if (!D.kopfIn) return 'Kopf des lebenden Tiers (y ' + D.kopfY.toFixed(3) + ') außerhalb des Leichnams [' + D.kopf[0].toFixed(3) + ', ' + D.kopf[1].toFixed(3) + ']';
+          return null;
+        }
+        // die Deckung als Zahl (Jaccard 1901: Schnitt / Vereinigung je Station) — der Nerv liest sie, die Landung nennt sie
+        function leibDeckung(G) {
+          const Lv = G && G.lebend; if (!Lv || !G.profil) return null;
+          const d0 = { k: 1, L: 1, blaeh: 0, schwund: 0, profil: G.profil }, n = Lv.oben.length;
+          const uBei = (z) => { const x = (z - Lv.zmin) / Lv.Lt; let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const mm = (lo + hi) / 2; if (lage(G.profil, mm) < x) lo = mm; else hi = mm; } return (lo + hi) / 2; };
+          const spanne = (z) => { const q = quer(uBei(z), d0); return [Lv.cRef + Lv.Lt * (q.ax - q.bot), Lv.cRef + Lv.Lt * (q.ax + q.top)]; };
+          let schnitt = 0, verein = 0;
+          for (let i = 0; i < n; i++) {
+            const z = Lv.zRear + (Lv.zFront - Lv.zRear) * i / (n - 1), s = spanne(z), lo = Lv.unten[i], hi = Lv.oben[i];
+            schnitt += Math.max(0, Math.min(hi, s[1]) - Math.max(lo, s[0])); verein += Math.max(hi, s[1]) - Math.min(lo, s[0]);
+          }
+          const k = spanne(Lv.kopf.z);
+          return { deck: schnitt / verein, kopf: k, kopfY: Lv.kopf.y, kopfIn: Lv.kopf.y >= k[0] && Lv.kopf.y <= k[1] };
         }
         // DIE EINGÄNGE DER WELT → die Parameter des Gesetzbuchs. Die Welt nennt sie, wie stamm sie führt (kreatur-leben `ud.kadaver`):
         // h0 die Welt-Stunde des Todes, weltStunde die Uhr jetzt, T0 die Tagesmittel-Wärme des Orts (°C, Basis 0: Megyesi 2005), die
@@ -9407,17 +9535,10 @@
           const G = gattungLeib(p.gattung);
           const B = -1.2815 * Math.pow(p.masse, -0.625) + 0.0284;                 // Henssge 1988 [1/h]
           const kernTemp = T + (37.2 - T) * Math.exp(B * h);
-          const L = 0.26 * Math.cbrt(p.masse / G.flaeche);                                    // geometrische Ähnlichkeit: L ∝ m^(1/3)
-          const n = 2.1;                                                          // Superellipse des Querschnitts (fast elliptisch)
-          // Querschnittsfläche einer Superellipse: 4ab·Γ(1+1/n)²/Γ(1+2/n); Volumen-Eichung auf m/ρ (ρ = 1050 kg/m³), Rumpf ≈ 88 %
-          const fl = 4 * gamma(1 + 1 / n) ** 2 / gamma(1 + 2 / n);
-          let V0 = 0; const NU = 400;
-          for (let i = 0; i < NU; i++) {
-            const u = (i + 0.5) / NU;
-            // dieselbe Gestalt, die quer() baut: Steiß-Rundung² · Muskel · Seitenlage (obere Flanke 0.88 → Fläche ×0.94)
-            V0 += fl * kurve(G.profil.u, G.profil.breit, u) * 0.5 * (kurve(G.profil.u, G.profil.oben, u) + kurve(G.profil.u, G.profil.unten, u)) * steiss(u) ** 2 * muskel(u) * 0.94 * L * L * L / NU;
-          }
-          const Vsoll = 0.88 * p.masse / 1050;
+          // Volumen-Eichung auf m/ρ (ρ = 1050 kg/m³), Leib ohne Läufe ≈ 88 %: die Gestalt der Art trägt v0 je L³ (gattungLeib), so ist
+          // L = (V/v0)^⅓ — geometrische Ähnlichkeit L ∝ m^⅓ an der Gestalt des lebenden Tiers, k bleibt die Probe der Eichung
+          const n = QN, Vsoll = 0.88 * p.masse / 1050;
+          const L = Math.cbrt(Vsoll / G.v0), V0 = G.v0 * L * L * L;
           const k = Math.sqrt(Vsoll / V0);
           // Fliegen: Flugaktivität aus Temperatur und Tageslicht, Anlockung frisch bis aktiv
           const licht = (tz) => { const z = ((tz % 24) + 24) % 24; return glatt(5, 7, z) * (1 - glatt(20.5, 22, z)); };
@@ -9445,8 +9566,6 @@
           return d;
         }
 
-        const steiss = (u) => 0.12 + 0.88 * Math.pow(Math.max(0, 1 - ((0.17 - Math.min(u, 0.17)) / 0.17) ** 2), 0.6); // Keulen runden den Steiß
-        const muskel = (u) => 1 + 0.09 * Math.exp(-(((u - 0.2) / 0.075) ** 2)) + 0.06 * Math.exp(-(((u - 0.63) / 0.06) ** 2)); // Keule, Schulter
         // der Faktor der Verwesung am Querschnitt bei u: Bauch-Glocke, Blähung, Schwund (quer und kadaverQuer lesen ihn)
         const QF = { bauch: 0, bl: 0, sw0: 0 };
         function querFaktor(uu, blaeh, schwund) {
@@ -9457,16 +9576,16 @@
           QF.sw0 = 1 - schwund * (0.6 + 0.4 * Math.max(glatt(0.72, 0.9, uu), bauch));
           return QF;
         }
-        // Querschnitt bei u: Rückenhöhe, Bauchtiefe, halbe Breite, Achsversatz, Kopfbeugung
-        const QS = { top: 0, bot: 0, wid: 0, ax: 0, zk: 0 };
+        // Querschnitt bei u: Rückenhöhe, Bauchtiefe, halbe Breite, Achsversatz (Steiß, Keule, Schulter und die Haltung von Hals und Kopf
+        // trägt das Profil des lebenden Tiers — bis hier rundeten steiss und muskel den Frischling, die Kopfbeugung zk bog ihn)
+        const QS = { top: 0, bot: 0, wid: 0, ax: 0 };
         function quer(u, d) {
           const uu = klemm(u, 0, 1), s = d.k * d.L;
-          const f = querFaktor(uu, d.blaeh, d.schwund), bl = f.bl, sw = f.sw0 * steiss(uu);
+          const f = querFaktor(uu, d.blaeh, d.schwund), bl = f.bl, sw = f.sw0;
           QS.top = kurve(d.profil.u, d.profil.oben, uu) * s * (0.9 + 0.1 * bl) * sw;
           QS.bot = kurve(d.profil.u, d.profil.unten, uu) * s * bl * sw;
-          QS.wid = kurve(d.profil.u, d.profil.breit, uu) * s * bl * sw * muskel(uu);
+          QS.wid = kurve(d.profil.u, d.profil.breit, uu) * s * bl * sw;
           QS.ax = kurve(d.profil.u, d.profil.achse, uu) * s;
-          QS.zk = uu > 0.7 ? 0.6 * d.L * (uu - 0.7) ** 2 : 0;
           return QS;
         }
         // Merkmale auf der Haut: geschlossenes Auge, Maulspalte — radialer Einzug in m und Stoff
@@ -9490,16 +9609,16 @@
           const c = Math.cos(phi), s = Math.sin(phi), e = 2 / d.n;
           let lat = q.wid * Math.sign(s) * Math.abs(s) ** e;
           let dor = (c >= 0 ? q.top : q.bot) * Math.sign(c) * Math.abs(c) ** e;
-          const wid = q.wid, ax = q.ax, zk = q.zk;
+          const wid = q.wid, ax = q.ax;
           const m = merkmal(u, phi, d, q);
           const rr = Math.hypot(lat, dor) || 1e-9, f = 1 + m.ein / rr;
           lat *= f; dor *= f;
-          o.x = (u - 0.55) * d.L;
+          o.x = (lage(d.profil, u) - 0.55) * d.L;            // die Lage längs: u anatomisch, x am lebenden Tier (gattungLeib)
           o.y = wid * 0.86 + lat * (lat > 0 ? 0.88 : 1); // Seitenlage: obere Flanke sinkt unter dem Eigengewicht
-          o.z = -(ax + dor) + zk;
+          o.z = -(ax + dor);
           const flach = 0.003; // Auflage: Weichgewebe gibt unter dem Eigengewicht nach
           if (o.y < flach) o.y = flach * Math.exp((o.y - flach) / flach);
-          o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid * 0.86; o.cz = -ax + zk;
+          o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid * 0.86; o.cz = -ax;
           return o;
         }
         const _A = {}, _B = {}, _C = {}, _D = {}, _E = {};
@@ -9516,8 +9635,8 @@
         // Gliedmaßen folgen der Schwere: in Seitenlage fällt das obere Bein aus der Hüfte auf sein unteres Paar und liegt ihm auf
         // (Adduktion bis Kontakt; die Gelenkwinkel bleiben, die Schwere steht senkrecht auf ihrer Ebene) — vorher lag es gespreizt daneben
         function beinKette(b, d, alle) {
-          const q = quer(b.u, d); const top = q.top, bot = q.bot, wid = q.wid, ax = q.ax, zk = q.zk;
-          const X0 = (b.u - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
+          const q = quer(b.u, d); const bot = q.bot, wid = q.wid, ax = q.ax;
+          const X0 = (lage(d.profil, b.u) - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
           const yStart = wid * 0.86 + b.seite * wid * 0.22;
           const paar = b.seite > 0 ? alle.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1) : null;
           const pkt = [], rad = [];
@@ -9526,7 +9645,7 @@
             const t = i / (n - 1), r = b.r[i] * rs;
             const w = paar ? [mischen(b.weg[i][0], paar.weg[i][0], 0.8) + 0.03 * t, mischen(b.weg[i][1], paar.weg[i][1], 0.8)] : b.weg[i];
             const yRest = paar ? 1.8 * paar.r[i] * rs + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
-            pkt.push([X0 + w[0] * d.L, mischen(yStart, yRest, glatt(0, 0.55, t)), -(D0 + w[1] * d.L) + zk]);
+            pkt.push([X0 + w[0] * d.L, mischen(yStart, yRest, glatt(0, 0.55, t)), -(D0 + w[1] * d.L)]);
             rad.push(r);
           }
           return { name: b.name, pkt, rad, seite: b.seite };
@@ -9894,7 +10013,7 @@
         function leibAbstand(x, z, d) {
           const u = x / d.L + 0.55, uu = klemm(u, 0, 1);
           const q = quer(uu, d);
-          const z0 = -(q.ax + q.top) + q.zk, z1 = -(q.ax - q.bot) + q.zk;
+          const z0 = -(q.ax + q.top), z1 = -(q.ax - q.bot);
           const dz = z < z0 ? z0 - z : z > z1 ? z - z1 : -Math.min(z - z0, z1 - z);
           const dx = u < 0 ? -u * d.L : u > 1 ? (u - 1) * d.L : 0;
           let best = dx > 0 ? Math.hypot(dx, Math.max(dz, 0)) : dz;
@@ -10134,8 +10253,9 @@
           const pruef = (name, soll, ist, wahr) => out.push({ name, soll, ist, wahr: !!wahr });
           const V = S.leib.volumen, Vs = d.Vsoll / (1 + 0.0) ;
           pruef('Leibvolumen = 0.88·m/ρ (ρ 1050 kg/m³, Rumpf ohne Beine)', `${(Vs * 1e3).toFixed(2)} l ±12 %`, `${(V * 1e3).toFixed(2)} l`, d.blaeh > 0.02 || Math.abs(V / Vs - 1) < 0.12);
-          pruef('Querschnitt-Eichung k (anatomisches Profil trägt die Masse)', '0.85–1.2', d.k.toFixed(3), d.k > 0.85 && d.k < 1.2);
-          const L100 = 0.26 * Math.cbrt(100);
+          const leibGrund = leibHaelt(gattungLeib(p.gattung));
+          pruef('Leib der Gattung = lebendes Tier (Umriss-IoU, liegend)', '≥ 0,8', leibGrund || 'hält', !leibGrund);
+          const L100 = derive({ ...p, gattung: 'wildschwein', masse: 100 }).L;
           pruef('Allometrie: Kopf-Rumpf-Länge Keiler 100 kg', '0.9–1.8 m (Briedermann 1990)', `${L100.toFixed(2)} m`, L100 >= 0.9 && L100 <= 1.8);
           pruef('Henssge: Kern hat Umgebungstemperatur erreicht', `|T_kern − T| < 0.5 °C nach ${p.stunden} h`, `${(d.kernTemp - p.temperatur).toFixed(2)} °C`, p.stunden < 20 || Math.abs(d.kernTemp - p.temperatur) < 0.5);
           const schlupf25 = SCHLUPF_GS / (25 - T_MIN_FLIEGE);
@@ -10334,7 +10454,7 @@
         // DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
         const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, lebenderLeib: lebenderLeib, leibHaelt: leibHaelt, leibDeckung: leibDeckung, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
