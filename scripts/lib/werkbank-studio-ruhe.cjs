@@ -702,8 +702,21 @@ function studioLastZeile(last, vor) {
 // Abzug zeichnet sie EIN Bild durch ihr Tor (`B.bild(kamera)`), im selben Schritt kopiert. DIE RUHE: zwei Abzüge nacheinander mit
 // gleichem Hash über alle Pixel (FNV-1a über die RGBA-Wörter), höchstens `hoechstens`; erst dann misst er 64 × 36 (hellstes Pixel unter
 // `schwarz` oder eine Spanne ≤ `leer`: ein lauter Fehler, nie ein Bild) und kodiert EINMAL. → { b64, gleich: n | null }
-async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
+async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer, frist = 21000 }) {
     const S = window.__studio || {}, br = S.bruecke; // prettier-ignore
+    // (platz8 A134) EINE FRIST IN DER SEITE, UNTER DER DES BROWSERS (Radeon 15.12.: die Meister-Welt nahm 95 % der GPU, :4470 fiel mit
+    // „Runtime.evaluate — der Browser antwortete nicht binnen 25 s“ ohne Grund; die Warter der Seite summierten Werk 20 s + 12 Abzüge × Takt
+    // 2 s über die Frist von CDP_FRIST_MS): jeder Warter nimmt nur den Rest bis `bis`; läuft sie ab, gilt der letzte Abzug, ohne ihn fällt
+    // EINE Zeile „Studio gab kein Bild“ mit Stufe, Reiter, Bild-Takt und GPU-Rückweg. Band: RAIL (Google 2020) — Abzug ≤ 100 ms je Bild
+    const t0 = performance.now(), bis = t0 + frist, rest = () => Math.max(0, bis - performance.now()); // prettier-ignore
+    const lage = { stufe: "Anfang", takt: null, rueck: null };
+    const keinBild = (warum) => new Error("Studio gab kein Bild: " + warum + " — Stufe " + lage.stufe + " nach " + Math.round(performance.now() - t0) + " ms · Reiter " + document.visibilityState + " · Bild-Takt " + (lage.takt == null ? "keiner" : lage.takt + " ms") + " · GPU-Rückweg " + (lage.rueck == null ? "ungemessen" : lage.rueck + " ms") + (document.visibilityState !== "visible" || lage.takt > 900 ? " (der Reiter steht verdeckt: Chrome drosselt seinen Takt)" : lage.rueck > 250 ? " (die GPU ist voll: das Lesen der Leinwand wartet auf sie)" : "")); // prettier-ignore
+    const taktMessen = async (ms) => {
+        const a = performance.now();
+        const ok = await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), ms))]); // prettier-ignore
+        if (ok) lage.takt = Math.round(performance.now() - a);
+        return ok;
+    };
     const schuss = async () => {
         // die Bühne der Brücke (wie `STUDIO_POSE`): ein Tausch von worlds/bild ließ die alte neben der neuen in `S.buehnen`, der Abzug
         // nahm die erste — die alte — und las ein schwarzes Bild (steht1 7.12.)
@@ -712,18 +725,21 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
         const B = (P && alle.find((x) => x.renderer === P.renderer)) || alle[0];
         // eine Bühne zeichnet ihr Bild selbst (`B.bild`, im selben Schritt kopiert) — nur eine Seite ohne sie braucht den Bild-Takt des
         // Reiters (steht1 7.12.: der verdeckte Reiter gibt rAF ≈ 1 Hz, sechs Abzüge mit je einem Takt rissen die Frist von 25 s)
-        const ok = B && P && P.kamera ? true : await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), takt))]); // prettier-ignore
-        if (!ok) throw new Error("der Rahmen zeichnet nicht — kein Bild-Takt (requestAnimationFrame) binnen " + takt / 1000 + " s: die Seite der Welt steht verdeckt oder ihr Haupt-Faden hängt"); // prettier-ignore
+        lage.stufe = "Bild-Takt";
+        const ok = B && P && P.kamera ? true : await taktMessen(Math.min(takt, rest()));
+        if (!ok) throw keinBild("der Rahmen zeichnet nicht — kein Bild-Takt (requestAnimationFrame) binnen " + takt / 1000 + " s");
         let L = null;
         if (B && P && P.kamera) {
             // DER VORBAU IST KEIN BILD-TAKT (platz2 A138): eine kalt geladene Seite baut ihr Werk in Raten (aufzug: 3 Vorbauten,
             // der dritte 3470 ms im Faden für 212 Objekte) — der Takt von 2 s fiel in den Bau und warf „kein Bild“. Der Abzug wartet
-            // wie jeder Leser ohne Loop auf `B.werkSteht` (höchstens 20 s), erst dann zählt der Takt
-            if (typeof B.werkSteht === "function") await Promise.race([B.werkSteht(P.kamera), new Promise((r) => setTimeout(r, 20000))]); // prettier-ignore
-            const bis = performance.now() + takt;
+            // wie jeder Leser ohne Loop auf `B.werkSteht` (höchstens bis zur Frist), erst dann zählt der Takt
+            lage.stufe = "Werk steht";
+            if (typeof B.werkSteht === "function") await Promise.race([B.werkSteht(P.kamera), new Promise((r) => setTimeout(r, Math.max(0, rest() - takt)))]); // prettier-ignore
+            lage.stufe = "Bühne gibt Bild";
+            const bisB = performance.now() + Math.min(takt, rest());
             let gab = false;
-            while (!(gab = B.bild(P.kamera)) && performance.now() < bis) await new Promise((r) => setTimeout(r, 50));
-            if (!gab) throw new Error("die Bühne gab binnen " + takt / 1000 + " s kein Bild frei — es hält " + (B.haelt || (B.luecke && B.luecke.n ? "Bürger warten: " + B.luecke.n + " (" + (B.luecke.zeuge || "") + ")" : "kein Tor")) + " · Vorbauten " + JSON.stringify(((B.kalt && B.kalt.vorbauReihe) || []).slice(-3))); // prettier-ignore
+            while (!(gab = B.bild(P.kamera)) && performance.now() < bisB) await new Promise((r) => setTimeout(r, 50));
+            if (!gab) throw keinBild("die Bühne gab binnen " + takt / 1000 + " s kein Bild frei — es hält " + (B.haelt || (B.luecke && B.luecke.n ? "Bürger warten: " + B.luecke.n + " (" + (B.luecke.zeuge || "") + ")" : "kein Tor")) + " · Vorbauten " + JSON.stringify(((B.kalt && B.kalt.vorbauReihe) || []).slice(-3))); // prettier-ignore
             L = B.renderer.domElement;
         } else L = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0] || null;
         const q = document.createElement("canvas");
@@ -754,15 +770,27 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
     };
     let [q, alt, gleich] = [null, null, null];
     for (let i = 1; i <= hoechstens; i++) {
-        q = await schuss();
-        const h = hash(q);
+        let n;
+        try {
+            n = await schuss();
+        } catch (e) {
+            if (q) break; // die Frist lief im Abzug ab: der letzte Abzug ist das Bild, die Ruhe bleibt offen (`gleich` null)
+            throw e;
+        }
+        lage.stufe = "GPU-Rückweg";
+        const a = performance.now();
+        const h = hash(n); // getImageData wartet, bis die GPU die Leinwand gezeichnet hat — die Zeit ist der Rückweg
+        lage.rueck = Math.round(performance.now() - a);
+        q = n;
         if (h === alt) {
             gleich = i;
             break;
         }
         alt = h;
+        if (rest() < 2 * lage.rueck + 300) break;
         if (i < hoechstens) await new Promise((r) => setTimeout(r, 120));
     }
+    if (!q) throw keinBild("kein Abzug binnen der Frist von " + frist / 1000 + " s");
     const k = document.createElement("canvas");
     [k.width, k.height] = [64, 36];
     const g = k.getContext("2d", { willReadFrequently: true });
