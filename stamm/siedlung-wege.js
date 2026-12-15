@@ -2241,12 +2241,41 @@ class AnazhRealm_siedlung_wege {
     // riss die Ratsche des Boden-Programms, gate:pruefbuehne-licht 101 675 > 100 062; mit der Atlas-Lage als ivec2 und den
     // kürzesten f32-Zahlen, `_rauschAtlas` · `_f32`, trägt das Programm 98 415, main 98 732). Rückgabe vec4: der Ton der
     // Kruste, `kalt` (1/t0 − 1/T der Oberfläche, `_lavaGlutNode`) und der Kipp (x, z).
+    // DIE PLATTEN DER JUNGEN HAUT SIND POLYGONE (Worley 1996, SIGGRAPH: F2 − F1 ist 0 auf der Kante der Voronoi-Zelle; Hon 1994 /
+    // Bai & Pollard 2000: die Haut reißt in Platten von ≈ 5·C mit geraden Fugen, Tripelpunkte unter ≈ 120°): x = F2 − F1 in
+    // Zellen, eine Zelle je Platte (`f` je Meter), die Zelle periodisch auf dem Gitter des Rauschens (`RAUSCH_GESETZ.P`). Bis hier
+    // war das feine Netz die Null-Linie eines Rauschens — gewellte Höhenlinien statt Platten (Studio gelaende, Zug 167).
+    // `x` ≈ (F2 − F1)/2 ist der Abstand zur Kante in Zellen (die Mittelsenkrechte zweier Kerne): die Weite der Fuge ist ein Abstand
+    _lavaPlatten(_T, f) {
+        const c = this._lavaPlattenKn || (this._lavaPlattenKn = new Map());
+        if (c.has(f)) return c.get(f);
+        const P = AnazhRealm.RAUSCH_GESETZ.P;
+        const zelle =
+            this._lavaZelleFn ||
+            (this._lavaZelleFn = _T.Fn(([i, x, g]) => {
+                const h = i.add(g).mod(P);
+                const o = _T.vec2(h.dot(_T.vec2(127.1, 311.7)), h.dot(_T.vec2(269.5, 183.3))).sin().mul(43758.5453).fract(); // prettier-ignore
+                return g.add(o).sub(x).length();
+            }));
+        const q = _T.positionWorld.xz.mod(_T.float(P / f)).mul(f);
+        const [i, x] = [q.floor(), q.fract()];
+        let [f1, f2] = [_T.float(9), _T.float(9)];
+        for (let u = -1; u <= 1; u++)
+            for (let v = -1; v <= 1; v++) {
+                const d = zelle(i, x, _T.vec2(u, v));
+                [f1, f2] = [_T.min(f1, d), _T.min(f2, _T.max(f1, d))];
+            }
+        const e =_T.vec3(f2.sub(f1).mul(0.5), 0, 0);
+        c.set(f, e);
+        return e;
+    }
+
     _lavaKruste(_T, schollen, w, decke, riss, flach = null) {
         const K = AnazhRealm.LAVA_KRUSTE;
         const f2 = AnazhRealm.TERRAIN_BUMP.freq2;
         const n2 = this._mikroFestProbe(_T, _T.positionWorld, f2);
         // DAS FEINE NETZ der jungen Haut (Bai & Pollard 2000: Plattenmaß ≈ 5·C; Hon 1994 C = 0,0779 m·√(t/h) → 3,7 cm bei 32 s)
-        const n3 = this._mikroFestProbe(_T, _T.positionWorld, f2 * K.netz);
+        const n3 = this._lavaPlatten(_T, f2 * K.netz);
         // die Zahlen kurz (die kürzeste desselben f32): jedes Zeichen des Boden-Programms zählt (`S0_ZEICHEN`)
         const k7 = AnazhRealm._f32;
         const fn =
