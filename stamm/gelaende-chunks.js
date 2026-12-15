@@ -1248,11 +1248,31 @@ class AnazhRealm_gelaende_chunks {
         this._voxelWorkerComputeChunkMesh(cx, cz, lod, platte)
             .then((meshData) => {
                 this.state.voxelMeshPending.delete(cacheKey);
-                if (this._voxelStand(cx, cz) !== expectedStateGen || this._pegelMarke(cx, cz) !== pegel) {
-                    this.state.voxelMeshGenAtRequest.delete(cacheKey);
-                    this._bodenFrei(meshData); // der Faden gibt das Netz frei, das hier verfällt
-                    return;
-                }
+                const jetzt = this._voxelStand(cx, cz);
+                const st = this.state;
+                const folge = st._kachelVerworfen || (st._kachelVerworfen = new Map());
+                const spaet = st._kachelSpaet || (st._kachelSpaet = new Set());
+                if (jetzt !== expectedStateGen || this._pegelMarke(cx, cz) !== pegel) {
+                    // DIE KACHEL KOMMT (A16b-stillstand): steigt der Stand schneller, als der Faden baut (am Start-Dorf fiel je
+                    // 0,5 s ein Grund, `_erdbauGrundFaellt` aus `_spawnSettlementSlot`), fiel jede Antwort hier und die ersten
+                    // `DIRTY_IM_FLUG` sperrten die Reihe (OMEN: 16 Kacheln standen 140 s, Stand 2|6110 → 2|6126 in 15 s). Nach
+                    // KACHEL_VERWORFEN_FOLGE Würfen in Folge tritt der Bau ein — jünger als das gezeichnete Netz —, die Kachel
+                    // baut hinten in der Reihe nach (`_kachelSpaet`), bis ein Bau den Stand trifft; der Nerv nennt den Heber.
+                    // Kung & Robinson 1981 (ACM TODS 6/2): die verhungernde optimistische Transaktion läuft nach k Wiederholungen
+                    // unter Sperre — ohne Grenze verhungert sie.
+                    const n = (folge.get(cacheKey) | 0) + 1;
+                    const nerv = AnazhRealm.kachelVerworfenNerv(n, expectedStateGen, jetzt);
+                    if (nerv && !spaet.has(`${cx},${cz}`))
+                        this._bruchMelden(`STAND-FILTER: Kachel ${cacheKey} ${nerv}`);
+                    if (n < AnazhRealm.KACHEL_VERWORFEN_FOLGE || this._pegelMarke(cx, cz) !== pegel) {
+                        folge.set(cacheKey, n);
+                        st.voxelMeshGenAtRequest.delete(cacheKey);
+                        this._bodenFrei(meshData); // der Faden gibt das Netz frei, das hier verfällt
+                        return;
+                    }
+                    spaet.add(`${cx},${cz}`);
+                } else spaet.delete(`${cx},${cz}`);
+                folge.delete(cacheKey);
                 this.state.voxelMeshGenAtRequest.delete(cacheKey);
                 if (!this.state.voxelMeshCache) this.state.voxelMeshCache = new Map();
                 this.state.voxelMeshCache.set(cacheKey, meshData);
@@ -3808,6 +3828,7 @@ class AnazhRealm_gelaende_chunks {
             // Streaming-Prune kann dirty Chunks aus voxelChunks entfernt haben (Spieler ging weg) — Marker stumm verwerfen.
             if (!this.state.voxelChunks.has(key)) {
                 dirty.delete(key);
+                if (this.state._kachelSpaet) this.state._kachelSpaet.delete(key);
                 continue;
             }
             const comma = key.indexOf(",");
@@ -3816,8 +3837,12 @@ class AnazhRealm_gelaende_chunks {
             const rang = this._bedarfWeg((cx + 0.5) * span, (cz + 0.5) * span);
             reihe.push({ key, cx, cz, d: Math.max(Math.abs(cx - pcx), Math.abs(cz - pcz)), rang });
         }
-        reihe.sort((a, b) => a.rang - b.rang); // der EINE Rang (w7-rang): die Zeit bis Bedarf, bis hier Chebyshev
         const st = this.state;
+        // der EINE Rang (w7-rang): die Zeit bis Bedarf, bis hier Chebyshev — eine Kachel, die spät eintrat (`_kachelSpaet`, ihr
+        // Netz ist gezeichnet, nur einen Stand alt), baut hinter jeder ohne frisches Netz nach
+        const spaet = st._kachelSpaet;
+        const hinten = (c) => (spaet && spaet.has(c.key) ? 1 : 0);
+        reihe.sort((a, b) => hinten(a) - hinten(b) || a.rang - b.rang);
         const worker = this._voxelFadenTraegt();
         const imFlug = worker ? AnazhRealm.DIRTY_IM_FLUG : 1;
         const strom = st._bodenEinbau; // die Ring-Distanz des Einbaus, den der Strom in diesem Frame schon tat
@@ -3832,7 +3857,9 @@ class AnazhRealm_gelaende_chunks {
             }
             dirty.delete(c.key);
             this._rebuildVoxelChunk(c.cx, c.cz);
-            if (!dirty.has(c.key)) einbau = true; // eingebaut (oder aufgegeben)
+            if (dirty.has(c.key)) continue;
+            einbau = true; // eingebaut (oder aufgegeben)
+            if (spaet && spaet.has(c.key)) dirty.add(c.key); // spät eingetreten: der Bau zum jetzigen Stand folgt hinten
         }
     }
 
@@ -3957,6 +3984,31 @@ AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit", "
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
+// Der Stand-Filter (`_fetchOrRequestChunkMesh`): so viele Antworten einer Kachel fallen in Folge, bevor ihr Bau eintritt und sie
+// hinten nachbaut (Kung & Robinson 1981: die k-mal gescheiterte optimistische Transaktion läuft unter Sperre).
+AnazhRealm.KACHEL_VERWORFEN_FOLGE = 3;
+// DER NERV DER KACHEL (A16b-stillstand, still bis zum Bruch, O(1) auf Werten, die der Filter ohnehin rechnet): fällt eine Kachel
+// zum KACHEL_VERWORFEN_FOLGE-ten Mal in Folge, nennt er den Heber — welches Glied des Stands (`_voxelStand` „welt|gen“) stieg.
+// → null (still) oder der Satz des Bruchs.
+AnazhRealm.kachelVerworfenNerv = (n, vorher, jetzt) => {
+    if (n !== AnazhRealm.KACHEL_VERWORFEN_FOLGE) return null;
+    const [w0, g0] = String(vorher).split("|");
+    const [w1, g1] = String(jetzt).split("|");
+    const heber =
+        w0 !== w1
+            ? "der Welt-Sync (voxelWorkerStateGen, _voxelWorkerSyncState)"
+            : g0 !== g1
+              ? "Edit, Erdbau oder Stau im 3×3 (_chunkGenKarte: _erdbauWirkt / _stauAn)"
+              : "der Pegel (_pegelMarke, wasser-hydro _pegelTakt)";
+    return `fiel ${n}× in Folge, Stand ${vorher} → ${jetzt} (Schwelle ${AnazhRealm.KACHEL_VERWORFEN_FOLGE}, Kung & Robinson 1981) · Heber: ${heber} · der Bau tritt ein und baut hinten nach`;
+};
+// Selbsttest des Nervs: provoziert feuert er, ohne Bruch schweigt er
+if (
+    AnazhRealm.kachelVerworfenNerv(3, "2|6110", "2|6113") === null ||
+    AnazhRealm.kachelVerworfenNerv(2, "2|6110", "2|6113") !== null ||
+    !/Welt-Sync/.test(AnazhRealm.kachelVerworfenNerv(3, "2|1", "3|1"))
+)
+    throw new Error("kachelVerworfenNerv: Selbsttest bricht");
 // Das Fenster des Boden-Strom (`_tickVoxelChunkStreaming`, w14-strom-tempo): so viele Netze im Flug (`voxelMeshPending`, mit
 // dem Neubau-Takt) hält der Strom außerhalb des Ladeschirms höchstens — der Faden baut FIFO, das Fenster hält seine Reihe frisch.
 AnazhRealm.BODEN_IM_FLUG = 4;
