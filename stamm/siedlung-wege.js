@@ -622,28 +622,58 @@ class AnazhRealm_siedlung_wege {
 
     // Die Zelle (cx, cz) → { asche: das Alter ihrer jüngsten Lava (s, `_lavaZustand`), busch: die Luft (°C), wald: 1 am Wasser }
     // (die Form, die `_brandNarbeFn` mittelt: am Rand zweier Güsse das gemittelte Alter) oder null; der Speicher für EINEN Gang.
+    // Der Guss mit Rate und Dauer ist keine Zelle: er trägt seine ZUNGE (`_lavaZungen`) — ihre Zellen tragen den Weg der Front
+    // als jüngeres Alter und den Umriss als `front`; `orte` sind die Flächen, die die Zungen zum Malen brauchen.
     _lavaJeZelle() {
-        const M = new Map();
-        return (cx, cz) => {
+        const [M, Z, G] = [new Map(), this._lavaZungen(), globalThis.__gelaendeCore];
+        const je = (cx, cz) => {
             const k = cx + "," + cz;
             let c = M.get(k);
             if (c === undefined) {
-                const a = this._lavaJuengste(k);
+                const [a0, zg] = [this._lavaJuengste(k), Z.get(k)];
+                const a = zg && !(a0 && !(a0.Q > 0) && a0.h > zg.a.h) ? zg.a : a0 && !(a0.Q > 0) ? a0 : null;
                 let z = null;
                 if (a) {
-                    const L = this._lavaZustand(a);
+                    const L = zg && a === zg.a ? zg.L : this._lavaZustand(a);
                     z = {
-                        asche: Math.max(0, L.alterS),
+                        asche: Math.max(0, L.alterS - (L.strom ? G.lavaStromAnkunft(L.strom, zg.weg) : 0)),
                         busch: this._temperaturAt(a.y, 0),
                         wald: a.wasser === 1 ? 1 : 0,
                         // der Guss mit Rate und Dauer (`_lavaGiessen`): sein Strom trägt den Inflationsriss (`_lavaFlaeche`)
                         strom: L.strom ? { Q: a.Q, tau: a.tau, hang: a.hang } : null,
+                        front: L.strom ? zg.zunge.front : undefined,
                     };
                 }
                 M.set(k, (c = z));
             }
             return c;
         };
+        je.orte = Z.orte;
+        return je;
+    }
+
+    // DIE ZUNGEN der Güsse mit Rate (C8, gelaende-core `lavaZunge`): je Zelle, die ein Saum trägt, die jüngste Zunge und der Weg
+    // ihrer Front dorthin. Die Bahn hangab ist ein Gedächtnis der Höhe (Schlüssel: Ort und L_gz), die Zunge eine Funktion des Alters.
+    _lavaZungen() {
+        const [G, cs, Z] = [globalThis.__gelaendeCore, AnazhRealm.LIFE_FIELD.cell, new Map()];
+        const B = (this._lavaBahnen ||= new Map());
+        Z.orte = [];
+        for (const a of this._tatIndex().lava) {
+            if (!(a.Q > 0)) continue;
+            const L = this._lavaZustand(a);
+            if (!L.strom) continue;
+            const bk = a.x + "," + a.z + "," + L.strom.Lgz.toFixed(1);
+            let b = B.get(bk);
+            if (!b) B.set(bk, (b = G.lavaZungeBahn((x, z) => this._voxelSurfaceY(x, z), a.x, a.z, L.strom, null)));
+            const zunge = G.lavaZunge(b, L.strom, cs, this._forestSeedInt() % 251);
+            // DER NERV DES UMRISSES (`lavaZungeHaelt`, O(1) auf der Zunge, die das Malen ohnehin rechnet)
+            const riss = G.lavaZungeHaelt(zunge, L.strom);
+            if (riss)
+                this._bruchMelden(`LAVA_STROM: ${riss} · Täter: gelaende-core.js (lavaZunge)`, new Error("umriss"));
+            for (const [k, weg] of zunge.zellen) if (!(Z.get(k)?.a.h > a.h)) Z.set(k, { a, zunge, weg, L });
+            for (const o of zunge.orte) Z.orte.push(Object.assign(o, { a }));
+        }
+        return Z;
     }
 
     // Die Fläche [x0, x1) × [z0, z1) in EINE Stufe: B die Decke (der Rand `m` der Narbe), A ihre Temperatur in der Spanne
@@ -771,7 +801,7 @@ class AnazhRealm_siedlung_wege {
         stufe.kronen.glut.fill(0);
         stufe.kronen.riss.fill(0);
         const zelle = this._lavaJeZelle();
-        this._deckeStufeMalen(stufe, this._tatIndex().lava, (s, x0, z0, x1, z1) =>
+        this._deckeStufeMalen(stufe, [...this._tatIndex().lava, ...zelle.orte], (s, x0, z0, x1, z1) =>
             this._lavaFlaeche(s, x0, z0, x1, z1, zelle)
         );
     }
@@ -849,8 +879,13 @@ class AnazhRealm_siedlung_wege {
             gemalt.set(a, g);
             const [cx, cz] = [Math.floor(a.x / cs), Math.floor(a.z / cs)];
             if (neu.has(cx + "," + cz)) continue;
-            neu.add(cx + "," + cz);
-            this._deckeMalen(cx, cz, (s, x0, z0, x1, z1) => this._lavaFlaeche(s, x0, z0, x1, z1, zelle));
+            // die Zunge des Gusses mit Rate (`_lavaZungen`): jede Fläche ihrer Bahn, nicht nur die Zelle der Quelle
+            for (const o of [a, ...zelle.orte.filter((o) => o.a === a)]) {
+                const [ox, oz] = [Math.floor(o.x / cs), Math.floor(o.z / cs)];
+                if (o !== a && neu.has(ox + "," + oz)) continue;
+                neu.add(ox + "," + oz);
+                this._deckeMalen(ox, oz, (s, x0, z0, x1, z1) => this._lavaFlaeche(s, x0, z0, x1, z1, zelle));
+            }
         }
         // der Rand der heißen Decke zündet das Bett daneben — NACH dem Malen: er sucht sein Ende in den Bytes der Decke
         // (`_lavaZuendet`; davor lagen sie leer, die Eintritte standen 2 m in der Zelle der Lava: gate:stand-takt L2-DECKE)
