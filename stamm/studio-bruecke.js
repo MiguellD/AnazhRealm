@@ -4829,7 +4829,8 @@ class AnazhRealm_studio_bruecke {
         // das Programm des Bodens las das alte Buch beim Bau (`_bodenStoffNeu`): es entsteht neu, jedes Netz trägt es
         const stoff = this._bodenStoffNeu();
         const t1 = performance.now();
-        this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
+        // `offen`: die Chunks dieses Tauschs, die noch nicht neu stehen — der Neubau gibt ihnen den Faden (`_bodenNeubauGang`)
+        this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], offen: new Set(vc.keys()), schirm, hydro, stoff }; // prettier-ignore
         // die Zeit je Glied der Kette (RAIL: eine Aufgabe ≤ 50 ms) — der Nerv `tauschBildLang` nennt die Summe, diese Zeile das Glied
         const je = [["Faden", tSync - t0], ["Hydro", tHydro - tSync], ["Ferne", tFern - tHydro], ["Stoff", t1 - tFern]].map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · "); // prettier-ignore
         return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je}; Faden in Scheiben ${scheiben.join(" · ")})`; // prettier-ignore

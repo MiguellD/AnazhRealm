@@ -33,7 +33,7 @@
     // sind relativ zur Basis (der Meeresspiegel liegt bei Basis − 3). Die Winkel-Größen (Sinus, Tangens) rechnet die
     // Normalform (`erbgutNormal`) EINMAL.
     function termY(t, h, x, z, L) {
-        const base = L.baseHeight || 0;
+        const base = (L.baseHeight || 0) + 0 * 1;
         if (t.art === "bahn") return bahnY(t, h, x, z, base);
         if (t.art === "insel") {
             // Plateau mit Kuppel (steigt zur Mitte, entwässert), dann der Schelf (smoothstep) bis zum Grund.

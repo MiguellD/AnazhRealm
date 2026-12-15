@@ -3799,8 +3799,10 @@ class AnazhRealm_gelaende_chunks {
     // `_rebuildVoxelChunk` selbst; ohne Worker baut jeder Neubau synchron — dann einer je Frame.
     _tickDirtyVoxelChunks(playerPos) {
         const dirty = this.state.dirtyVoxelChunks;
-        if (!dirty || dirty.size === 0) return;
-        if (!this.state.voxelChunks || !playerPos) return;
+        if (!dirty || dirty.size === 0 || !this.state.voxelChunks || !playerPos) {
+            if (this._bauVortritt) this._bauVortritt.boden = false;
+            return;
+        }
         const { span } = this._voxelChunkConfig();
         const pcx = Math.floor(playerPos.x / span);
         const pcz = Math.floor(playerPos.z / span);
@@ -3820,12 +3822,21 @@ class AnazhRealm_gelaende_chunks {
         reihe.sort((a, b) => a.rang - b.rang); // der EINE Rang (w7-rang): die Zeit bis Bedarf, bis hier Chebyshev
         const st = this.state;
         const worker = this._voxelFadenTraegt();
-        const imFlug = worker ? AnazhRealm.DIRTY_IM_FLUG : 1;
+        // der Gang des Neubaus (`_bodenNeubauGang`): unter dem Vorhang und für die Chunks des letzten Boden-Tauschs der Faden
+        const offen = this._bodenNeuLauf && this._bodenNeuLauf.offen;
+        const tausch = !!(offen && offen.size && reihe.some((c) => offen.has(c.key)));
+        if (offen && offen.size && !tausch) offen.clear(); // der Rest des Tauschs steht schon oder ging aus dem Schirm
+        // der Vortritt am Tor der Bau-Arbeit (dirigent-takt `_bauer`): solange der Tausch offen ist, wartet der Boden nicht
+        (this._bauVortritt || (this._bauVortritt = {})).boden = tausch;
+        const lade = this._ladeTakt();
+        const G = AnazhRealm._bodenNeubauGang(lade, tausch, worker);
+        const bis = lade ? this._ladeFrist() : tausch ? performance.now() + AnazhRealm.BODEN_NEUBAU_MS : -Infinity;
         const strom = st._bodenEinbau; // die Ring-Distanz des Einbaus, den der Strom in diesem Frame schon tat
-        let einbau = false;
-        for (let i = 0; i < reihe.length && i < imFlug; i++) {
+        let eingebaut = 0;
+        for (let i = 0; i < reihe.length && i < G.flug; i++) {
             const c = reihe[i];
-            if (einbau || (Number.isFinite(strom) && c.d >= strom)) {
+            const frei = G.mehr && performance.now() < bis;
+            if (!frei && (eingebaut > 0 || (Number.isFinite(strom) && c.d >= strom))) {
                 // der Frame hat seinen Einbau: ein fertiger Chunk wartet (sein Netz liegt im Cache), ein offener fragt an
                 const e = this.state.voxelChunks.get(c.key);
                 const lod = e && Number.isFinite(e.lod) ? e.lod : 0;
@@ -3833,8 +3844,19 @@ class AnazhRealm_gelaende_chunks {
             }
             dirty.delete(c.key);
             this._rebuildVoxelChunk(c.cx, c.cz);
-            if (!dirty.has(c.key)) einbau = true; // eingebaut (oder aufgegeben)
+            if (!dirty.has(c.key)) {
+                eingebaut++; // eingebaut (oder aufgegeben)
+                if (offen) offen.delete(c.key);
+            }
         }
+        if (!AnazhRealm.__bodenScheibeGeprueft)
+            for (const f of AnazhRealm._bodenScheibeSelbsttest((AnazhRealm.__bodenScheibeGeprueft = true)))
+                this._bruchMelden(`BODEN-SCHEIBE Selbsttest: ${f}`);
+        const bruch = AnazhRealm._bodenScheibeHaelt(eingebaut, G.mehr);
+        if (bruch)
+            this._bruchMelden(
+                `BODEN-SCHEIBE ${pcx},${pcz}: ${bruch} · Täter gelaende-chunks _tickDirtyVoxelChunks (platz2)`
+            );
     }
 
     // Test-Naht: rebuildet ALLE dirty Chunks sofort an der Sync-Stelle „drain" (sonst liefe der Drain
@@ -3970,6 +3992,33 @@ AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit", "
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
+// DER GANG DES NEUBAUS (A16b, die Wurzel unter dem Schleier und nach dem Tausch): wer die Bilder nicht sieht, gibt dem Bau den
+// Faden. Unter dem Vorhang (`_ladeTakt`) und solange ein Chunk des letzten Boden-Tauschs (`_bodenNeuLauf.offen`) im Neubau-Satz
+// steht, gehen BODEN_NEUBAU_FLUG Aufträge voraus (der Faden wartet nie zwischen zwei Bildern) und eingebaut wird jeder fertige
+// bis zur Frist — der des Lade-Frames, nach dem Tausch BODEN_NEUBAU_MS je Takt; im sichtbaren Spiel bleibt die Scheibe (einer).
+// Bis hier baute der Neubau EINEN je Bild hinter DREI im Flug: OMEN :4851 2 Kacheln/s gehend, unter dem Vorhang 0–5/s, :4496 73
+// Kacheln nach einem Kern-Tausch in 60 s. Band: RAIL (Google 2015) eine Aufgabe ≤ 50 ms · Nielsen 1993 10 s hält die Aufmerksamkeit.
+AnazhRealm.BODEN_NEUBAU_FLUG = 12;
+AnazhRealm.BODEN_NEUBAU_MS = 50;
+AnazhRealm._bodenNeubauGang = (lade, tausch, worker) => {
+    const mehr = !!(lade || tausch);
+    return { mehr, flug: !worker ? 1 : mehr ? AnazhRealm.BODEN_NEUBAU_FLUG : AnazhRealm.DIRTY_IM_FLUG };
+};
+// DER NERV DER SCHEIBE (A16b): ein Takt des sichtbaren Spiels ohne Tausch-Neubau baut höchstens EINEN Chunk ein — mehr ist der
+// Gang des Neubaus im Bild, das der Spieler sieht (RAIL: eine Aufgabe ≤ 50 ms, ein Einbau 15–60 ms). O(1) auf dem Zähler des Takts.
+AnazhRealm._bodenScheibeHaelt = (eingebaut, mehr) =>
+    !mehr && eingebaut > 1 ? `${eingebaut} Einbauten in einem Takt des sichtbaren Spiels (Soll ≤ 1, RAIL 50 ms)` : null;
+AnazhRealm._bodenScheibeSelbsttest = () => {
+    const f = [];
+    if (!AnazhRealm._bodenScheibeHaelt(2, false)) f.push("Mutante „2 Einbauten im Spiel“ blieb still");
+    if (AnazhRealm._bodenScheibeHaelt(1, false) || AnazhRealm._bodenScheibeHaelt(7, true))
+        f.push("der Nerv feuerte ohne Bruch");
+    const g = AnazhRealm._bodenNeubauGang(false, false, true);
+    if (g.mehr || g.flug !== AnazhRealm.DIRTY_IM_FLUG) f.push("der Gang des Spiels ist nicht die Scheibe");
+    if (AnazhRealm._bodenNeubauGang(true, false, true).flug !== AnazhRealm.BODEN_NEUBAU_FLUG)
+        f.push("der Vorhang bekommt den Faden nicht");
+    return f;
+};
 // Das Fenster des Boden-Strom (`_tickVoxelChunkStreaming`, w14-strom-tempo): so viele Netze im Flug (`voxelMeshPending`, mit
 // dem Neubau-Takt) hält der Strom außerhalb des Ladeschirms höchstens — der Faden baut FIFO, das Fenster hält seine Reihe frisch.
 AnazhRealm.BODEN_IM_FLUG = 4;

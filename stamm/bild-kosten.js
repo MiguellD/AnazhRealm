@@ -1080,8 +1080,6 @@ class AnazhRealm_bild_kosten {
                 leibWerden: 0, // Leiber am Auge der Welt im Werden, im letzten Bild (`_leibGanz`)
                 leibBild: -1, // das Bild der Vortritts-Frist werdender Leiber und ihr Ende (`_leibVortritt`)
                 leibBis: 0,
-                ladeVortrittBild: -1, // das Bild der Vortritts-Frist unter dem Schirm und ihr Ende (`_ladeVortritt`)
-                ladeVortrittBis: 0,
                 neu: [],
                 bau: null, // { p, label } — das Geräte-Versprechen des eben angelegten Baus
                 bereichFrisch: false, // r184 öffnete in DIESEM Zug den Fehler-Bereich eines Pipeline-Baus (`_erstAbsageWache`)
@@ -1160,16 +1158,12 @@ class AnazhRealm_bild_kosten {
         // am Bären, Frist stets verbraucht: 3 Knoten-Bauten in 10 s, der Bär kalt Minuten ohne Haut und Haar); jetzt baut jedes
         // seiner Teile im Bild bis zur gemeinsamen Vortritts-Frist dieses Bilds (ERST_BAU_MS ab dem ersten Ruf, `_leibVortritt`) —
         // an den Schirm gebunden: nur solange ein Leib im Bild wird.
-        const vortritt = this._leibWerdend(ro.object)
-            ? this._leibVortritt(t0, N.nodeFrame.frameId)
-            : this._ladeTakt()
-              ? this._ladeVortritt(t0, N.nodeFrame.frameId)
-              : 0;
-        const frist = Math.max(this._bauFrist("knoten", true), vortritt);
+        const leib = this._leibWerdend(ro.object) ? this._leibVortritt(t0, N.nodeFrame.frameId) : 0;
+        const frist = Math.max(this._bauFrist("knoten", true), leib);
         // SEIN PFLICHT-STÜCK (w19-gang-hitch): der erste Ruf des Takts baut einen Schritt auch nach der Frist, jeder weitere wartet.
         // IM SPIEL IST ES DAS EINE DES TAKTS (w28-takt-frist, `_bauStueck`): ging nach der Frist schon ein Bauer des Planers seines,
         // wartet der Knoten-Bau und wird hungriger (bis hier ging er seines NEBEN jedem: Radeon, Wiese im Gang, 9,0 ms ab p95).
-        if (!vortritt && !this._bauStueck("knoten", t0 >= frist)) return false;
+        if (!leib && !this._bauStueck("knoten", t0 >= frist)) return false;
         const key = N.getForRenderCacheKey(ro);
         let s = N.nodeBuilderCache.get(key);
         // DER BAUER GILT NUR FÜR DEN STAND, DEN ER ANLEGTE (schwarz1 8.12.): ein Bau in Raten geht über Bilder, sein Bauer hält Stoff
@@ -1295,7 +1289,6 @@ class AnazhRealm_bild_kosten {
         const N = renderer && renderer._nodes;
         if (!N || typeof N.getForRenderCacheKey !== "function")
             return this.log("BAU-SCHLÜSSEL: r184-Nodes.getForRenderCacheKey nicht gefunden (Vendor-Drift)", "ERROR");
-        this._programmGedaechtnis(renderer); // der Schlüssel hält, was er baute, für die Wiederkehr
         if (N.__anazhBauSchluessel) return;
         const NEUTRAL = AnazhRealm.BAU_NEUTRAL;
         const blick = { get: (m, p) => (NEUTRAL.includes(p) && typeof m[p] === "number" ? 1 : Reflect.get(m, p, m)) };
@@ -1331,76 +1324,6 @@ class AnazhRealm_bild_kosten {
             return loese.call(this, ro);
         };
         BI.__anazhAbschiedOhneBau = true;
-    }
-    // DAS GEDÄCHTNIS DER PROGRAMME (A16b, Koordinator 15.12.: „Programme sind eine Funktion der Stoff-Menge der Welt, nicht des
-    // Orts“): r184 löst mit dem LETZTEN Render-Objekt eines Stoffs seinen Bau, seine Pipeline und ihre Programme (`Nodes.delete`
-    // → `nodeBuilderCache.delete`, `Pipelines.delete` → `_releasePipeline`/`_releaseProgram` bei `usedTimes` 0; vendor gelesen).
-    // Wer das Dorf verließ und wiederkam, baute jedes Programm des Dorfs neu, unter dem Vorhang 3 bis 26 Programme im Bau (OMEN,
-    // −1168 −652, Heimat 94 → 95 → 99 Pipelines: das Dorf fiel beim Gehen). Der Bau ist ein GEDÄCHTNIS einer Funktion: sein
-    // Schlüssel (der Bau-Schlüssel des Stoffs, der Schlüssel der Pipeline) trägt jede Eingabe, er ist nie falsch. Das Gedächtnis
-    // hält, was sein letzter Leser verlässt, mit EINEM Leser mehr (`usedTimes` + 1), die ältesten zuerst gelöst, wenn mehr als
-    // PROGRAMM_GEDAECHTNIS_N warten (der Stoff-Satz einer Welt: 88 Pipelines an der Heimat, das Dorf ≈ 30 dazu). Quelle: Epic,
-    // „PSO Precaching“ (UE 5.2): ein PSO auf Abruf kostet 100 ms und mehr, jedes mögliche wird vor seinem ersten Bild gebaut.
-    _programmGedaechtnis(renderer) {
-        const P = renderer && renderer._pipelines;
-        const N = renderer && renderer._nodes;
-        if (
-            !P ||
-            !N ||
-            typeof P.delete !== "function" ||
-            typeof N.delete !== "function" ||
-            typeof P._releasePipeline !== "function" ||
-            typeof P._releaseProgram !== "function"
-        )
-            // prettier-ignore
-            return this.log("PROGRAMM-GEDÄCHTNIS: r184-Pipelines/Nodes.delete nicht gefunden (Vendor-Drift)", "ERROR");
-        if (P.__anazhGedaechtnis) return;
-        const G = (P.__anazhGedaechtnisMap = new Map()); // gehaltenes Ding → sein Lösen, das älteste zuerst
-        const app = this;
-        const halte = (ding, loese) => {
-            G.set(ding, loese);
-            while (G.size > AnazhRealm.PROGRAMM_GEDAECHTNIS_N) {
-                const [alt, los] = G.entries().next().value;
-                G.delete(alt);
-                los();
-            }
-        };
-        const prog = (p) => {
-            p.usedTimes--;
-            if (p.usedTimes === 0) P._releaseProgram(p);
-        };
-        const loesePipe = P.delete;
-        P.delete = function (ro) {
-            const t = ro && ro.isRenderObject ? this.get(ro).pipeline : undefined;
-            if (t && !t.isComputePipeline && t.usedTimes === 1 && !G.has(t) && t.vertexProgram && t.fragmentProgram) {
-                [t.usedTimes, t.vertexProgram.usedTimes, t.fragmentProgram.usedTimes] = [t.usedTimes + 1, t.vertexProgram.usedTimes + 1, t.fragmentProgram.usedTimes + 1]; // prettier-ignore
-                halte(t, () => {
-                    const bruch = AnazhRealm.programmGedaechtnisHaelt(t.usedTimes, P.caches.get(t.cacheKey) === t);
-                    if (bruch) app._bruchMelden(`${bruch} · ${t.cacheKey}`);
-                    t.usedTimes--;
-                    if (t.usedTimes === 0) P._releasePipeline(t);
-                    prog(t.vertexProgram);
-                    prog(t.fragmentProgram);
-                });
-            }
-            return loesePipe.call(this, ro);
-        };
-        const loeseBau = N.delete;
-        N.delete = function (ro) {
-            const s = ro && ro.isRenderObject ? this.get(ro).nodeBuilderState : undefined;
-            if (s && s.usedTimes === 1 && !G.has(s)) {
-                const key = this.getForRenderCacheKey(ro);
-                if (this.nodeBuilderCache.get(key) === s) {
-                    s.usedTimes++;
-                    halte(s, () => {
-                        s.usedTimes--;
-                        if (s.usedTimes === 0 && N.nodeBuilderCache.get(key) === s) N.nodeBuilderCache.delete(key);
-                    });
-                }
-            }
-            return loeseBau.call(this, ro);
-        };
-        P.__anazhGedaechtnis = true;
     }
 
     // DIE ABSAGE EINER PIPELINE (Welle K): r184 verschluckt die Absage von createRenderPipelineAsync (`catch(e){}`,
@@ -1911,18 +1834,6 @@ class AnazhRealm_bild_kosten {
         const E = this._erstZeichnungStand();
         if (E.leibBild !== bild) [E.leibBild, E.leibBis] = [bild, t0 + AnazhRealm.ERST_BAU_MS];
         return E.leibBis > t0 ? E.leibBis : 0;
-    }
-    // DAS BILD UNTER DEM SCHIRM HAT VORTRITT (A16b, `_knotenRate`): unter dem Ladeschirm und dem Vorhang des Sprungs ist der
-    // Knoten-Bau dessen, was das Bild zeichnen will, die Arbeit, auf die der Schirm wartet — die aufschiebbare des Lade-Frames
-    // (Streu, Gras, Pflanzung) verbrauchte die EINE Frist vor dem Render, und der Bau ging EINEN Schritt je Bild (OMEN, Dorf
-    // −1168 −652: 2 Knoten-Bauten in 8 s unter dem Vorhang bei 2 Bildern je s, 13 Geometrie-Arenen ohne Bild bis zum Deckel).
-    // Der erste Bau im Lade-Bild stellt seine Frist (LADE_TAKT_MS), jeder weitere desselben Bilds teilt sie; der Schirm deckt
-    // das Bild, ein längeres Lade-Bild sieht niemand. Quelle: Epic, „PSO Precaching“ (UE 5.2) — jedes Programm, das ein Bild
-    // braucht, steht vor ihm; ein PSO auf Abruf kostet 100 ms und mehr. → das Ende der Frist, 0: sie ist verbraucht
-    _ladeVortritt(t0, bild) {
-        const E = this._erstZeichnungStand();
-        if (E.ladeVortrittBild !== bild) [E.ladeVortrittBild, E.ladeVortrittBis] = [bild, t0 + AnazhRealm.LADE_TAKT_MS];
-        return E.ladeVortrittBis > t0 ? E.ladeVortrittBis : 0;
     }
     // GEHÖRT DAS TEIL EINEM LEIB IM WERDEN? (`_leibGanz`) — die Hülle des Leibs einmal je Teil gesucht und am Teil gemerkt
     _leibWerdend(o) {
@@ -5049,27 +4960,6 @@ AnazhRealm._wahlImPassSelbsttest = function () {
     if (!AnazhRealm.wahlImPass(undefined)) f.push("ohne Uhr: der Nerv feuerte");
     return f;
 };
-// ═══ DAS GEDÄCHTNIS DER PROGRAMME (A16b, `_programmGedaechtnis`) — reine Funktionen ═══
-// die Zahl der Pipelines und Bauten, die ohne Leser warten (je eine Zeile): der Stoff-Satz der Welt in zwei Orten, gemessen OMEN
-// 15.12. (Heimat 88 Pipelines, das Dorf ≈ 30 dazu); darüber fällt das älteste zuerst. Epic, PSO Precaching (UE 5.2): ein PSO auf Abruf ≥ 100 ms
-AnazhRealm.PROGRAMM_GEDAECHTNIS_N = 512;
-// DER NERV DES GEDÄCHTNISSES (rein, O(1), am Lösen eines gehaltenen Dings): was das Gedächtnis hält, trägt seinen Leser (`usedTimes`
-// ≥ 1) und steht unter seinem Schlüssel im Cache von r184 — sonst löste es ein anderer unter der Hand, und die Wiederkehr baute neu.
-// → der Satz des Bruchs, null im Gesetz (Schwelle: der Leser des Gedächtnisses, 1)
-AnazhRealm.programmGedaechtnisHaelt = function (usedTimes, imCache) {
-    if (Number.isFinite(usedTimes) && usedTimes >= 1 && imCache === true) return null;
-    return `PROGRAMM-GEDÄCHTNIS GERISSEN: eine gehaltene Pipeline trägt ${usedTimes} Leser, im Cache ${imCache === true ? "ja" : "nein"} (Soll ≥ 1 und ja) — ein Lösen an r184 vorbei (Täter: stamm/bild-kosten.js _programmGedaechtnis)`; // prettier-ignore
-};
-if (
-    AnazhRealm.programmGedaechtnisHaelt(1, true) ||
-    AnazhRealm.programmGedaechtnisHaelt(3, true) ||
-    !AnazhRealm.programmGedaechtnisHaelt(0, true) ||
-    !AnazhRealm.programmGedaechtnisHaelt(1, false) ||
-    !AnazhRealm.programmGedaechtnisHaelt(NaN, true)
-)
-    throw new Error(
-        "programmGedaechtnisHaelt: der Selbsttest des Nervs „Gedächtnis der Programme“ reisst (bild-kosten.js)"
-    );
 // ═══ DIE RUHE DES TEILBAUMS (kosten2 9.12., `_szeneGang`) — reine Funktionen ═══
 // Armstrong 2017 (Unity Spotlight „Optimizing the hierarchy“): die Arbeit an der Hierarchie gehört nur den bewegten Wurzeln
 // (≈ 10 FPS am Zielgerät, ≤ 50 bewegte je Wurzel); kosten1 9.12.: der Gang kostet den BESUCH (0,93 ms für 2 264 Knoten), nicht compose.
