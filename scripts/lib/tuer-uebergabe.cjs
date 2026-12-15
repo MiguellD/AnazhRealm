@@ -36,6 +36,11 @@ function uebergabeDarf(sperre, jetzt, wer, lebt = lebtStd) {
 function tuerAbgabeDarf(tuer, last) {
     if (tuer.abgegeben) return { darf: false, wort: `die Tür (Prozess ${tuer.pid}) gab schon an den Prozess ${tuer.abgegeben} ab` };
     if (last && last.von != null && Number(last.von) !== tuer.pid) return { darf: false, wort: `das Kind ${last.pid} kam für die Tür im Prozess ${last.von}, sie ist aber Prozess ${tuer.pid}${tuer.von ? ` (übernommen vom Prozess ${tuer.von})` : ""} — eine zweite Übergabe derselben Epoche; die Tür bleibt` }; // prettier-ignore
+    // DIE REIHE GEHT VOR (OMEN :4851 15.12. 01:20, Übergabe 3b1e003cf9 → 6320c88798): die Übergabe wies jeden wartenden Akt ab („dein Akt
+    // lief nicht; ruf erneut“), fünf Macher verloren nach 150–190 s Warten ihren Zug — sie stellt sich hinten an wie jeder Rufer: wartet
+    // ein Akt hinter ihr, bleibt die alte Tür, das Kind geht, der nächste Rufer an leerer Reihe übergibt
+    const wartend = Math.max(0, Number(tuer.wartend) || 0);
+    if (wartend > 0) return { darf: false, wort: `${wartend} Akt${wartend === 1 ? "" : "e"} warte${wartend === 1 ? "t" : "n"} in der Reihe (${(tuer.wartendNr || []).slice(0, 4).join(", ") || "?"}) — die Übergabe stellt sich hinten an, die Tür bleibt bis zur leeren Reihe` }; // prettier-ignore
     return { darf: true, wort: null };
 }
 
@@ -146,6 +151,12 @@ function uebergabeSelbsttest() {
     if (tuerAbgabeDarf({ ...tuer, abgegeben: 5 }, { pid: 1, von: 309928 }).darf) f.push("Epoche: eine Tür gab zweimal ab");
     const mutante = (t, l) => ({ darf: !t.abgegeben || !l }); // die Regel vor tuer10: nur „schon abgegeben?“
     if (!mutante(tuer, { pid: 315872, von: 315872 }).darf) f.push("die Mutante ohne Epoche wies den Fall ab — der Fall misst nichts");
+    // die Reihe am Fall :4851 01:20: vier Akte warteten, die Übergabe hätte sie abgewiesen — Soll: die Übergabe wartet, nie die Reihe
+    const reihe = tuerAbgabeDarf({ ...tuer, pid: 2872, von: null, wartend: 4, wartendNr: [10056, 10057, 10062, 10063] }, { pid: 3001, von: 2872 });
+    if (reihe.darf || !/stellt sich hinten an/.test(reihe.wort || "")) f.push(`Reihe: die Übergabe wies vier wartende Akte ab (${JSON.stringify(reihe)})`);
+    if (!tuerAbgabeDarf({ ...tuer, pid: 2872, von: null, wartend: 0 }, { pid: 3001, von: 2872 }).darf) f.push("Reihe: an leerer Reihe übergab die Tür nicht");
+    const mutReihe = (t, l) => ({ darf: !t.abgegeben && !(l && l.von != null && Number(l.von) !== t.pid) }); // die Regel vor dem 15.12.: die Reihe zählt nicht
+    if (!mutReihe({ pid: 2872, wartend: 4 }, { pid: 3001, von: 2872 }).darf) f.push("die Mutante ohne Reihe wies den Fall ab — der Fall misst nichts");
     // die Sperre an der Platte: zwei Nehmer, Freigabe, eine verwaiste, die Brücke
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anazh-uebergabe-test-"));
     try {

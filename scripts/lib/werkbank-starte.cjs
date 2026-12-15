@@ -576,6 +576,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         if (leer && leer.mb > RAUM.leerMb) (await sammeln().catch(() => {}), (leer = (await haufen()) || leer));
         return { vorMb: vor ? Math.round(vor.mb) : null, isolateVor: vor ? vor.isolate.length : null, leerMb: leer ? Math.round(leer.mb) : null, ms: Date.now() - t0, mit, rVor: rVor && rVor.map((x) => x.id), gehen }; // prettier-ignore
     };
+    // DIE LADUNG SAGT SICH AN (OMEN :4851 15.12. 01:27: der Zug von platz4 brach nach 126 s an „Execution context was destroyed …
+    // navigation“, ohne Grund und Datei): bevor die Seite neu lädt, hört jeder lebende und wartende Akt den Grund — gesetzt, sobald die Tür steht
+    let ladeAnsage = () => {};
     const lade = async (grund, nav) => {
         boot.ladungen++;
         // die kalte Fracht vor dem Laden (werk29, `kaltFrachtLaden`): mit einer Heilung fällt sie ganz, sonst, was die Linie bewegte
@@ -585,6 +588,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         for (const x of frachtFiel) console.log(`[tür] KALTE FRACHT FÄLLT: ${x.datei} ${String(x.blob).slice(0, 8)} von ${x.autor} — ${x.warum}`);
         for (const nr of frachtFiel.akte) zugGefallen.add(nr);
         const z = ladeBuchen(boot.ladeBuch, grund);
+        ladeAnsage(z);
         // die Uhr der Treppe läuft ab hier (`treppeSchritt`) — vor der Zeile, damit der Schein sie mit ihr trägt. HALB (treppe1, `treppeVon`):
         // die Ladung trägt fremde Texte über der Linie — die kalte Fracht des Seiten-Servers oder fremde Tausche, die die Geschichte nachspielt;
         // eine Heilung trägt keine (Fracht und Geschichte fallen mit ihr)
@@ -801,6 +805,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     // DIE BINDUNGEN, DIE DER TREPPE-TAKT LIEST, STEHEN VOR SEINEM START (zug1, Fund 30f954aaf8; Nerv `taktVorZeile`): der Takt läuft ab
     // dem ersten Laden — was er liest, muss vor `setInterval` entstanden sein, sonst wirft jeder Takt „Cannot access … before initialization“
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null, schritte: new Map(), dauern: {}, nachreich: new Map(), lesen: new Map() };
+    ladeAnsage = (z) => {
+        for (const a of [tuer.halter, ...tuer.reihe]) if (a && a.weg !== "/reload" && typeof a.laut === "function") a.laut(`SEITE LÄDT NEU wegen ${(z && z.klasse) || "?"}${z && z.text ? ` — ${String(z.text).slice(0, 160)}` : ""}${z && z.autor ? ` (${z.autor})` : ""} · dein Akt ${a.nr} (${a.autor || "?"} · ${a.was || a.weg || "?"}) ${a === tuer.halter ? "hält die Seite — sein Faden bricht mit der Ladung" : "wartet und läuft danach an der frischen Welt"}`); // prettier-ignore
+    };
     const SCHRITT_LIB = require("./schritt.cjs");
     const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch|schau|reise|fahrt)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
     // der Blob einer Datei am Kopf, dem die Welt folgt (`fremdLebt`: ein gelandeter fremder Blob ist die Linie) — ein git-Ruf je Kopf und Datei
@@ -6513,7 +6520,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 if (req.url === "/uebergabe") {
                     // DIE EPOCHE (tuer10, scripts/lib/tuer-uebergabe.cjs `tuerAbgabeDarf`): die Tür gibt nur an das Kind ab, das für SIE kam —
                     // ein zweites Kind derselben Lage (Fall 8.12. 23:52) erhält ein Wort, die Tür bleibt, wie sie ist
-                    const epoche = require("./tuer-uebergabe.cjs").tuerAbgabeDarf({ pid: process.pid, abgegeben: heil.abgegeben || null, von: (boot.uebernahme && boot.uebernahme.von) || null }, b); // prettier-ignore
+                    const epoche = require("./tuer-uebergabe.cjs").tuerAbgabeDarf({ pid: process.pid, abgegeben: heil.abgegeben || null, von: (boot.uebernahme && boot.uebernahme.von) || null, wartend: tuer.reihe.length, wartendNr: tuer.reihe.map((a) => `${a.nr} ${a.autor || "?"}`) }, b); // prettier-ignore
                     if (!epoche.darf) return console.log(`[tür] ÜBERGABE ABGEWIESEN: ${epoche.wort}`), send({ fehler: `/uebergabe: ${epoche.wort}` });
                     heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
                     heil.abgegeben = b.pid;
