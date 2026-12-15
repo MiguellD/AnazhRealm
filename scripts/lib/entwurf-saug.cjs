@@ -2990,8 +2990,10 @@ function bindungMessen(g) {
 function matrixTafel(namen = entwuerfe(), o = {}) {
     const t0 = Date.now();
     const z = [];
-    let gem = 0, ursachen = 0, mitStand = 0, langsam = 0; // prettier-ignore
+    let gem = 0, ursachen = 0, mitStand = 0, langsam = 0, geschrieben = 0; // prettier-ignore
     for (const g of namen) {
+        // ein Name ohne Seite ist ein lauter Halt, nie still übergangen (Koordinator 16.12.: `--matrix moos-b` rechnete alle 22)
+        if (!fs.existsSync(path.join(ORDNER, g, "index.html"))) throw new Error("entwurf " + g + ": keine Seite " + path.join(ORDNER, g, "index.html") + " — der Name wählt genau einen Entwurf"); // prettier-ignore
         let m;
         try {
             m = bindungMessen(g);
@@ -2999,7 +3001,13 @@ function matrixTafel(namen = entwuerfe(), o = {}) {
             z.push("MATRIX " + g.padEnd(22) + " wirft: " + e.message.slice(0, 160));
             continue;
         }
-        if (o.schreiben !== false && !ORDNER_FREMD) fs.writeFileSync(path.join(ORDNER, g, "bindung.json"), JSON.stringify(m.b, null, 2) + "\n");
+        // (platz8 A159) geschrieben wird nur, was sich inhaltlich ändert: die Laufzeit `ms` ist Rauschen des Geräts, kein Inhalt —
+        // bis hier schrieb jeder Lauf 22 verfolgte bindung.json um, auch wenn keine Ursache, kein Stand und kein sha anders stand
+        const datei = path.join(ORDNER, g, "bindung.json");
+        const neu = JSON.stringify(m.b, null, 2) + "\n";
+        const ohneMs = (s) => s.replace(/"ms": [\d.e+-]+/g, '"ms": 0');
+        const alt = fs.existsSync(datei) ? fs.readFileSync(datei, "utf8") : null;
+        if (o.schreiben !== false && !ORDNER_FREMD && (alt === null || ohneMs(alt) !== ohneMs(neu))) (fs.writeFileSync(datei, neu), geschrieben++);
         const U = m.M.ursachen;
         ursachen += U.length;
         mitStand += U.filter((x) => x.stand !== "nicht gemessen").length;
@@ -3007,7 +3015,7 @@ function matrixTafel(namen = entwuerfe(), o = {}) {
         if (m.M.ms > MATRIX.soll) langsam++;
         z.push(matrixZeile(g, m));
     }
-    z.push("MATRIX-TAFEL · Entwürfe mit gemessener Matrix " + gem + " von " + namen.length + " · Ursachen mit gemessenem Stand " + mitStand + " von " + ursachen + " · über " + MATRIX.soll + " ms: " + langsam + " · " + (ORDNER_FREMD || o.schreiben === false ? "nur gelesen (" + ORDNER + ")" : "bindung.json geschrieben") + " · " + (Date.now() - t0) + " ms"); // prettier-ignore
+    z.push("MATRIX-TAFEL · Entwürfe mit gemessener Matrix " + gem + " von " + namen.length + " · Ursachen mit gemessenem Stand " + mitStand + " von " + ursachen + " · über " + MATRIX.soll + " ms: " + langsam + " · " + (ORDNER_FREMD || o.schreiben === false ? "nur gelesen (" + ORDNER + ")" : "bindung.json geschrieben " + geschrieben + " von " + namen.length + " (nur geänderter Inhalt)") + " · " + (Date.now() - t0) + " ms"); // prettier-ignore
     return z.join("\n");
 }
 // (rein) die Zeile der Tafel eines Entwurfs

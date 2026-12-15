@@ -1,0 +1,210 @@
+"use strict";
+// (platz8 A159) EIN WEG, EINE TAFEL — die Kette eines Entwurfs (artifacts/meister-1512/kette.md) als EINE Rechnung je Seite:
+// Aufnahme (bindung.json am sha des Kern-Blocks) · Ergänzt (Welt-Block mit Vorkommen) · Eingewoben (jede Art hat ihren Rufer in der
+// Welt) · Gerufen (die Teile der Seite, die die Welt ruft, n von m — samen-core.js `entwurfTeile`, dieselbe Rechnung wie die Naht in
+// stamm/studio-bruecke.js) · Bild (der Griff `entwurf integriere` trug jeden Ort an DIESEM sha der Seite). Die Zeile ist eine FUNKTION
+// der Seite und der Dateien ihres Glieds; ihr Schlüssel ist sha(Seite) + sha(Glied-Dateien) — ändert eine Landung eine Glied-Datei,
+// läuft genau der Wartende weiter (`weiter`). Das Bild ist GESCHICHTE (ein Lauf mit Zeit am sha der Seite), sein Gedächtnis liegt in
+// artifacts/werkbank/entwurf-kette.json. Band: Little 1961 (L = λ·W) — ein Wartender, den niemand anstößt, hat W = ∞; Ohno 1988
+// (Toyota, Kanban): der Zug kommt vom Glied, das frei wird, nicht von einem Takt, der fragt.
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const crypto = require("crypto");
+
+const WURZEL = path.resolve(__dirname, "..", "..");
+const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
+const GEDAECHTNIS = path.join(WURZEL, "artifacts", "werkbank", "entwurf-kette.json");
+const GLIEDER = ["Aufnahme", "Ergänzt", "Eingewoben", "Gerufen", "Bild"];
+// der Rufer je Art (die Datei der Welt, die eine Art einer Entwurf-Seite ruft) — die Namen der Teile je Art stehen EINMAL in
+// samen-core.js `ENTWURF_RUFT`; der Nerv `ketteHaelt` reißt, wenn eine Art dort steht und hier keinen Rufer hat
+const RUFER = { gelaendeform: "stamm/gelaende-boden.js", ereignis: "stamm/studio-bruecke.js" };
+// der Griff, der das Bild einer Art in der Welt nimmt (der Gelände-Zweig von `entwurf integriere` in scripts/werkbank.cjs)
+const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs" };
+
+const sha12 = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 12);
+const lies = (rel) => (fs.existsSync(path.join(WURZEL, rel)) ? fs.readFileSync(path.join(WURZEL, rel), "utf8") : "");
+
+function kern() {
+    require(path.join(WURZEL, "samen-core.js"));
+    const SC = globalThis.__samenCore;
+    if (!SC || typeof SC.entwurfTeile !== "function" || !SC.ENTWURF_RUFT) throw new Error("samen-core.js trägt entwurfTeile/ENTWURF_RUFT nicht — die Kette zählt die Teile nur mit der Rechnung der Welt (A155)"); // prettier-ignore
+    return SC;
+}
+
+// die Seite wie die Welt sie lädt (stamm/gelaende-boden.js `_gelaendeFormRufen`): Kern-Block + Welt-Block, jeder Name der äußersten
+// Ebene hinaus, EIN Kern (`entwurfEinKern`) — im Kontext ohne Browser (entwurf-saug `blockGlobal`), Frist 3 s
+function seiteLaden(SC, S, src) {
+    const kb = SC.entwurfKernBlock(src);
+    if (kb == null) return { fehler: "die Seite trägt keinen KERN-Block" };
+    const wb = SC.entwurfWeltBlock(src);
+    const block = kb + "\n" + (wb || "");
+    const namen = SC.entwurfBlockNamen(block);
+    try {
+        const law = vm.runInContext(block + "\n;({" + namen.join(",") + "})", S.blockGlobal(null), { filename: "kette-block", timeout: 3000 });
+        return { E: SC.entwurfEinKern(law), welt: wb != null };
+    } catch (e) {
+        return { fehler: "der Block läuft nicht: " + String(e.message).split("\n")[0].slice(0, 120), welt: wb != null };
+    }
+}
+
+function gedaechtnis() {
+    try {
+        return JSON.parse(fs.readFileSync(GEDAECHTNIS, "utf8"));
+    } catch {
+        return { zeilen: {}, bild: {}, weiter: [] };
+    }
+}
+function gedaechtnisSchreiben(G) {
+    fs.mkdirSync(path.dirname(GEDAECHTNIS), { recursive: true });
+    fs.writeFileSync(GEDAECHTNIS, JSON.stringify(G, null, 1) + "\n");
+}
+
+// (rein) die Dateien, an denen ein Glied einer Seite wartet — ändert eine Landung eine davon, läuft die Zeile weiter
+function gliedDateien(glied, g, arten) {
+    const seite = "artifacts/entwurf/" + g + "/index.html";
+    if (glied === "Aufnahme") return [seite, "scripts/lib/entwurf-saug.cjs"];
+    if (glied === "Ergänzt") return [seite];
+    if (glied === "Eingewoben" || glied === "Gerufen") return [seite, "samen-core.js", ...arten.map((a) => RUFER[a]).filter(Boolean)];
+    return [seite, ...new Set(arten.map((a) => BILD_GRIFF[a] || "scripts/werkbank.cjs"))];
+}
+
+// EINE Zeile: wo die Seite wartet, die Teile n von m, die fehlenden beim Namen
+function zeile(g, SC, S, G) {
+    const rel = "artifacts/entwurf/" + g + "/index.html";
+    const src = lies(rel);
+    const r = { g, seite: sha12(src), art: "—", arten: [], glied: null, grund: "", n: 0, m: 0, fehlt: [], ursachen: null };
+    const warte = (glied, grund) => ((r.glied = glied), (r.grund = grund), r);
+    if (!src) return warte("Aufnahme", "keine Seite");
+    // AUFNAHME: bindung.json am sha des Kern-Blocks (entwurf-saug bindungMessen schreibt ihn)
+    let b = null;
+    try {
+        b = JSON.parse(lies("artifacts/entwurf/" + g + "/bindung.json"));
+    } catch {}
+    const kb = S.kernBlock(src);
+    const L = seiteLaden(SC, S, src);
+    if (L.E) {
+        const T = SC.entwurfTeile(L.E, Object.keys(RUFER));
+        Object.assign(r, { n: T.n, m: T.m, fehlt: T.fehlt, arten: T.arten, art: T.arten.join("+") || "—" });
+    }
+    if (b && b.matrix && b.matrix.ursachen) {
+        const U = Object.entries(b.matrix.ursachen);
+        r.ursachen = { formt: U.filter(([, u]) => u.stand === "formt").length, von: U.length, nicht: U.filter(([, u]) => u.stand !== "formt").map(([n]) => n) };
+    }
+    if (!kb) return warte("Aufnahme", "kein KERN-Block");
+    if (!b || !b.kern || b.kern.sha !== sha12(kb.text)) return warte("Aufnahme", b && b.kern ? "bindung.json an altem sha " + b.kern.sha : "keine bindung.json");
+    if (L.fehler) return warte("Aufnahme", L.fehler);
+    // ERGÄNZT: der Welt-Block des Ergänzers nennt mindestens EIN Vorkommen mit Art
+    if (!L.welt) return warte("Ergänzt", "kein Welt-Block");
+    if (!r.arten.length) return warte("Ergänzt", "Welt-Block ohne VORKOMMEN.art");
+    // EINGEWOBEN: jede Art hat ihren Rufer in der Welt
+    const ohne = r.arten.filter((a) => !RUFER[a] || !SC.ENTWURF_RUFT[a]);
+    if (ohne.length) return warte("Eingewoben", "Art ohne Rufer: " + ohne.join(", "));
+    // GERUFEN: jedes Teil, das die Seite trägt, ruft die Welt
+    if (!r.m) return warte("Gerufen", "die Seite trägt kein Teil, das ein Rufer kennt");
+    if (r.n < r.m) return warte("Gerufen", "ungerufen: " + r.fehlt.join(", "));
+    // BILD: der Griff trug jeden Ort am sha DIESER Seite
+    const kein = r.arten.filter((a) => !BILD_GRIFF[a]);
+    if (kein.length) return warte("Bild", "kein Bild-Griff für Art " + kein.join(", "));
+    const B = G.bild[g];
+    if (!B || B.seite !== r.seite) return warte("Bild", B ? "Bild an altem sha " + B.seite : "kein Bild");
+    if (B.trug < B.orte) return warte("Bild", B.trug + " von " + B.orte + " Orten tragen");
+    r.glied = "steht";
+    return r;
+}
+
+// (rein) DER NERV DER KETTE: eine Zeile, die über ein Glied hinaus steht, das sie nicht trägt — Bild ohne Rufer, gerufen n < m, eine
+// Art in ENTWURF_RUFT ohne Rufer-Datei hier; still bis zum Bruch, Schwelle 0 (Little 1961: ein Glied ohne Durchsatz staut alles danach)
+function ketteHaelt(zeilen, ruft) {
+    const riss = [];
+    for (const a of Object.keys(ruft || {})) if (!RUFER[a]) riss.push("Art " + a + " ohne Rufer-Datei");
+    for (const r of zeilen) {
+        const i = r.glied === "steht" ? GLIEDER.length : GLIEDER.indexOf(r.glied);
+        if (i > GLIEDER.indexOf("Gerufen") && r.n < r.m) riss.push(r.g + " hinter Gerufen mit " + r.n + " von " + r.m);
+        if (i > GLIEDER.indexOf("Eingewoben") && r.arten.some((a) => !RUFER[a])) riss.push(r.g + " hinter Eingewoben ohne Rufer");
+    }
+    return riss.length ? "NERV kette: " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 · Täter scripts/lib/entwurf-kette.cjs zeile" : null; // prettier-ignore
+}
+
+// DIE TAFEL: je Entwurf EINE Zeile, die gleiche Lücke über alle Entwürfe oben mit Zahl; der Schlüssel jeder Zeile ins Gedächtnis
+function tafel(namen) {
+    const t0 = Date.now();
+    const SC = kern();
+    const S = require("./entwurf-saug.cjs");
+    const G = gedaechtnis();
+    const gs = namen || fs.readdirSync(ORDNER).filter((g) => fs.existsSync(path.join(ORDNER, g, "index.html"))).sort();
+    const zeilen = gs.map((g) => zeile(g, SC, S, G));
+    for (const r of zeilen) {
+        const d = r.glied === "steht" ? [] : gliedDateien(r.glied, r.g, r.arten);
+        r.schluessel = r.seite + ":" + sha12(d.map(lies).join("\0"));
+        r.dateien = d;
+        G.zeilen[r.g] = { schluessel: r.schluessel, glied: r.glied, grund: r.grund, dateien: d };
+    }
+    if (!namen) for (const g of Object.keys(G.zeilen)) if (!gs.includes(g)) delete G.zeilen[g];
+    gedaechtnisSchreiben(G);
+    const luecke = {};
+    for (const r of zeilen) {
+        if (r.glied !== "steht") (luecke[r.glied + " · " + r.grund.replace(/ an altem sha \w+/, " an altem sha")] ||= []).push(r.g);
+        for (const f of r.fehlt) (luecke["ungerufen · " + f] ||= []).push(r.g);
+    }
+    const oben = Object.entries(luecke).sort((x, y) => y[1].length - x[1].length);
+    const z = [];
+    z.push("KETTE · DIE LÜCKE ÜBER ALLE (" + zeilen.length + " Entwürfe):");
+    for (const [k, v] of oben.slice(0, 8)) z.push("  " + String(v.length).padStart(3) + " × " + k + " — " + v.slice(0, 6).join(", ") + (v.length > 6 ? " …" : ""));
+    for (const r of zeilen) z.push("KETTE " + r.g.padEnd(22) + " " + r.art.padEnd(13) + " " + (r.glied === "steht" ? "steht ganz" : "wartet an " + r.glied + " (" + r.grund + ")") + " · Teile " + r.n + " von " + r.m + (r.fehlt.length ? " (fehlt " + r.fehlt.join(", ") + ")" : "") + (r.ursachen ? " · Ursachen formt " + r.ursachen.formt + " von " + r.ursachen.von + (r.ursachen.nicht.length ? " (" + r.ursachen.nicht.slice(0, 4).join(", ") + ")" : "") : "")); // prettier-ignore
+    const nerv = ketteHaelt(zeilen, SC.ENTWURF_RUFT);
+    if (nerv) z.push(nerv);
+    const steht = zeilen.filter((r) => r.glied === "steht").length;
+    z.push("KETTE-TAFEL · Entwürfe mit gezählten Teilen " + zeilen.filter((r) => r.m > 0 || r.glied !== "Aufnahme").length + " von " + zeilen.length + " · stehen ganz " + steht + " · Wege 1 (entwurf integriere) · " + (Date.now() - t0) + " ms"); // prettier-ignore
+    return { zeilen, text: z.join("\n"), nerv, ms: Date.now() - t0 };
+}
+
+// das Bild ist GESCHICHTE: der Lauf des Griffs am sha der Seite, mit Zeit
+function bildMerken(g, trug, orte, bilder) {
+    const G = gedaechtnis();
+    G.bild[g] = { seite: sha12(lies("artifacts/entwurf/" + g + "/index.html")), trug, orte, bilder, um: Date.now() };
+    gedaechtnisSchreiben(G);
+}
+
+// WER WARTET, LÄUFT WEITER (aufgerufen von `lande` nach dem Schub): jede gemerkte Zeile, deren Schlüssel sich unter den Dateien der
+// Landung änderte, läuft mit genau EINEM Griff weiter — `entwurf integriere <g>` (Aufnahme frisch, dann bis zum Bild), losgelöst
+function weiter(geaendert, o = {}) {
+    const G = gedaechtnis();
+    const ziel = [];
+    for (const [g, z] of Object.entries(G.zeilen || {})) {
+        if (z.glied === "steht" || !(z.dateien || []).some((d) => geaendert.includes(d))) continue;
+        ziel.push(g);
+    }
+    if (o.trocken) return ziel;
+    for (const g of ziel) {
+        const log = path.join(WURZEL, "artifacts", "werkbank", "kette-weiter-" + g + ".txt");
+        const fd = fs.openSync(log, "w");
+        const k = require("child_process").spawn(process.execPath, [path.join(WURZEL, "scripts", "werkbank.cjs"), "entwurf", "integriere", g], { cwd: WURZEL, detached: true, stdio: ["ignore", fd, fd], env: process.env, windowsHide: true }); // prettier-ignore
+        k.unref();
+        fs.closeSync(fd);
+        (G.weiter ||= []).push({ g, um: Date.now(), war: G.zeilen[g].glied, log: path.relative(WURZEL, log) });
+    }
+    G.weiter = (G.weiter || []).slice(-40);
+    if (ziel.length) gedaechtnisSchreiben(G);
+    return ziel;
+}
+
+function selbsttest() {
+    const f = [];
+    const p = (name, ok, ist) => f.push({ name, ok: !!ok, ist: String(ist) });
+    // der Nerv: provoziert → feuert, sauber → still
+    const sauber = [{ g: "a", glied: "Bild", n: 3, m: 3, arten: ["gelaendeform"] }];
+    const mutant = [{ g: "b", glied: "steht", n: 2, m: 3, arten: ["gelaendeform"] }];
+    p("Nerv still ohne Bruch", ketteHaelt(sauber, { gelaendeform: [] }) === null, ketteHaelt(sauber, { gelaendeform: [] }));
+    p("Nerv feuert an gerufen n < m hinter Gerufen", /b hinter Gerufen mit 2 von 3/.test(ketteHaelt(mutant, {}) || ""), ketteHaelt(mutant, {}));
+    p("Nerv feuert an einer Art ohne Rufer-Datei", /Art neu ohne Rufer-Datei/.test(ketteHaelt([], { neu: [] }) || ""), ketteHaelt([], { neu: [] }));
+    // die Glied-Dateien: Gerufen wartet an samen-core und am Rufer seiner Art
+    const d = gliedDateien("Gerufen", "x", ["ereignis"]);
+    p("Gerufen wartet an Seite, samen-core.js und Rufer", d.includes("samen-core.js") && d.includes("stamm/studio-bruecke.js") && d.includes("artifacts/entwurf/x/index.html"), d.join(","));
+    // jede Art der Welt hat hier einen Rufer (die Rechnung der Welt lebt)
+    const SC = kern();
+    p("jede Art in ENTWURF_RUFT hat ihren Rufer", Object.keys(SC.ENTWURF_RUFT).every((a) => RUFER[a]), Object.keys(SC.ENTWURF_RUFT).join(","));
+    return f;
+}
+
+module.exports = { GLIEDER, RUFER, BILD_GRIFF, tafel, zeile, ketteHaelt, gliedDateien, bildMerken, weiter, gedaechtnis, selbsttest, GEDAECHTNIS };

@@ -507,7 +507,20 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const S = require("./lib/entwurf-saug.cjs"); // Ordner → Lücken-Liste in EINEM Ruf (SCHLANGE A69)
         if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Block-Entwurf trägt lehren n von m, Dreiecke je Nähe, unbesäten Zufall mit Zeile und den Abgleich ohne Hand-Eintrag; ein Entwurf ohne Block trägt dieselbe Liste aus dem Quelltext"); // prettier-ignore
         // (platz5, A147) `--matrix [g]`: jede Ursache allein über ihren Bereich, der GEMESSENE Stand je Achse und Pflicht in bindung.json
-        if (hat("matrix")) return console.log(S.matrixTafel(a[1] && !a[1].startsWith("--") ? [a[1]] : S.entwuerfe()));
+        // (platz8 A159) der Name hinter `--matrix` ist sein Wert, kein Flag-Rest: bis hier fiel er aus `a`, und `--matrix moos-b` rechnete
+        // alle 22 (24 s) — der Name wählt genau EINEN Entwurf (≤ 2 s), `--alle` alle im INDEX, ein Name ohne Seite hält laut (matrixTafel)
+        if (hat("matrix")) {
+            const w = argv[argv.indexOf("--matrix") + 1];
+            const g = a[1] || (w && !w.startsWith("--") ? w : null);
+            if (!g && !hat("alle")) throw new Absage("entwurf saug --matrix <gegenstand>|--alle — die gemessene Matrix in bindung.json");
+            let T;
+            try {
+                T = S.matrixTafel(g ? [g] : S.entwuerfe());
+            } catch (e) {
+                throw new Absage(String(e.message));
+            }
+            return console.log(T);
+        }
         if (!a[1] && !hat("alle")) throw new Absage("entwurf saug <gegenstand>|--alle — die Lücken-Liste des Entwurfs gegen Studio und Welt (Leser mit Datei:Zeile)");
         // (platz2, A74) `--heben [--nach <datei>]`: das Blatt der Vorlage — reine Funktionen, PARAMETER, Zufall an p.saat, TEILE, STOFFE, ZWILLING
         if (hat("heben")) return console.log(S.hebenBericht(S.heben(a[1], { nach: argv.includes("--nach") ? argv[argv.indexOf("--nach") + 1] : null }))); // prettier-ignore
