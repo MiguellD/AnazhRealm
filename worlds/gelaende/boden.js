@@ -748,7 +748,7 @@
             }
             const off = 0.2 - lo;
             // DER LEIB (C8 platz5, gelaende-core `lavaRelief`, das Glied der Kette RELIEF): der Grund hebt sich um den Leib der Zunge —
-            // vom Saum im Profil der Fließgrenze bis zur Dicke H = max(hc, d) + Δh (Hulme 1974), derselbe Leib, den die Welt trägt
+            // vom Saum im Profil der Fließgrenze (Hulme 1974), je Lobus ein geblähtes Kissen H·1,2–2,1 (Hon 1994), derselbe Leib der Welt
             Gk.lavaLeibZungen([{ zg, s: sz }]);
             const leibH = (x, z) => hangH(x, z) + Gk.lavaRelief(null, null, x, z);
             let leibMax = 0;
