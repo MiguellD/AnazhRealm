@@ -9591,38 +9591,36 @@
         const JUNG_LEIB = new Map();
         // Hals und Kopf des Frischlings je L (Entwurf zerfall PROFIL: Rückenhöhe, Bauchtiefe, halbe Breite, Achse ab dem Nacken)
         const JUNG_PROFIL = {
-          u: [0.62, 0.64, 0.72, 0.78, 0.84, 0.9, 0.95, 0.985, 1],
-          oben: [0.173, 0.174, 0.156, 0.138, 0.11, 0.09, 0.073, 0.062, 0.057],
-          unten: [0.147, 0.143, 0.128, 0.117, 0.099, 0.066, 0.051, 0.046, 0.044],
-          breit: [0.094, 0.092, 0.081, 0.075, 0.066, 0.051, 0.044, 0.042, 0.041],
-          achse: [0, 0, -0.004, -0.014, -0.024, -0.034, -0.041, -0.045, -0.046],
+          u: [0, 0.03, 0.08, 0.18, 0.3, 0.42, 0.54, 0.64, 0.72, 0.78, 0.84, 0.9, 0.95, 0.985, 1],
+          oben: [0.15, 0.154, 0.16, 0.169, 0.172, 0.169, 0.172, 0.174, 0.156, 0.138, 0.11, 0.09, 0.073, 0.062, 0.057],
+          unten: [0.121, 0.127, 0.132, 0.143, 0.161, 0.169, 0.158, 0.143, 0.128, 0.117, 0.099, 0.066, 0.051, 0.046, 0.044],
+          breit: [0.088, 0.091, 0.095, 0.099, 0.105, 0.107, 0.101, 0.092, 0.081, 0.075, 0.066, 0.051, 0.044, 0.042, 0.041],
+          achse: [0, 0, 0, 0, 0, 0, 0, 0, -0.004, -0.014, -0.024, -0.034, -0.041, -0.045, -0.046],
         };
+        // Keulen runden den Steiß, Keule und Schulter tragen Muskel (Entwurf zerfall steiss/muskel)
+        const jungSteiss = (u) => 0.12 + 0.88 * Math.pow(Math.max(0, 1 - ((0.17 - Math.min(u, 0.17)) / 0.17) ** 2), 0.6);
+        const jungMuskel = (u) => 1 + 0.09 * Math.exp(-(((u - 0.2) / 0.075) ** 2)) + 0.06 * Math.exp(-(((u - 0.63) / 0.06) ** 2));
         function jungLeib(G, rund) {
           const j = Math.round(klemm(rund, 0, 1) * 100) / 100;
           if (!(j > 0)) return { profil: G.profil, v0: G.v0 };
           const key = G.name + '|' + j;
           if (JUNG_LEIB.has(key)) return JUNG_LEIB.get(key);
           const A = G.profil, NS = A.u.length - 1;
-          // die Fülle des Jungtiers (Tucker u. a. 2022, Animals 12:658, CC BY: Bauch-Umfang 25,45 ± 2,81 cm bei Scheitel-Steiß 24,83
-          // ± 2,98 cm nach 24 h — Umfang : Länge 1,02): der Radius der Walze ist Länge · 1,02 / 2π, nie kleiner als der des Alttiers
-          let rB = (Math.abs(A.x[NS] - A.x[0]) * 1.02) / (2 * Math.PI);
-          for (let i = 0; i <= NS; i++) if (A.u[i] >= 0.175 && A.u[i] <= 0.65) rB = Math.max(rB, Math.sqrt(A.flaeche[i] / Math.PI));
           // die Lage längs des Frischlings ist linear in u (Entwurf zerfall derive: x = (u − 0,55) · L, L = 0,26 · m^⅓): der Kopf ab dem
           // Nacken u 0,72 trägt 0,28 L, Ohr → Rüssel 0,21 L — das Alttier streckt den Kopf (bauTier-Anker Ohr · Auge · Nase)
-          const P = { ...A, x: A.x.map((x, i) => mischen(x, A.x[0] + (A.x[NS] - A.x[0]) * A.u[i], j)), achse: A.achse.slice(), strahl: [], flaeche: [], breit: [] };
+          const P = { ...A, x: A.x.map((x, i) => mischen(x, A.u[i], j)), achse: A.achse.slice(), strahl: [], flaeche: [], breit: [] };
           const a62 = kurve(A.u, A.achse, 0.62);
           for (let i = 0; i <= NS; i++) {
-            const u = A.u[i], x = A.x[i], w = j * (1 - glatt(0.62, 0.74, u));
-            const kappe = x < rB ? Math.sqrt(Math.max(0, 1 - ((rB - x) / rB) ** 2)) : 1;
-            const rT = Math.max(Math.sqrt(A.flaeche[i] / Math.PI), rB * kappe);
-            // Hals und Kopf des Frischlings: der Querschnitt des Entwurfs (Superellipse n 2,1 aus Rücken · Bauch · Breite je L) statt des
-            // schmalen Alttier-Kopfs, der Kopf sinkt längs der Achse — Gesetz der Altersklasse, kein Winkel vom Bild
-            const wk = j * glatt(0.62, 0.74, u), e = 2 / 2.1, q = (t) => kurve(JUNG_PROFIL.u, JUNG_PROFIL[t], u);
+            // der ganze Leib des Frischlings: der Querschnitt des Entwurfs (Superellipse n 2,1 aus Rücken · Bauch · Breite je L, Steiß-
+            // Rundung² und Muskel an Keule und Schulter) statt des Brett-Querschnitts des Alttiers — Gesetz der Altersklasse; sein Umfang
+            // trifft Tucker u. a. 2022 (Animals 12:658, CC BY: Bauch-Umfang : Scheitel-Steiß 1,02 ± 0,11 nach 24 h)
+            const u = A.u[i], e = 2 / 2.1, q = (t) => kurve(JUNG_PROFIL.u, JUNG_PROFIL[t], u), st = jungSteiss(u), mu = jungMuskel(u);
             const R = A.strahl[i].map((r, k) => {
               const ph = (2 * Math.PI * k) / QK, c = Math.cos(ph), s = Math.sin(ph);
-              const rS = Math.hypot(q('breit') * Math.abs(s) ** e, (c >= 0 ? q('oben') : q('unten')) * Math.abs(c) ** e);
-              return mischen(mischen(r, rT, w), rS, wk);
+              const rS = st * Math.hypot(q('breit') * mu * Math.abs(s) ** e, (c >= 0 ? q('oben') : q('unten')) * Math.abs(c) ** e);
+              return mischen(r, rS, j);
             });
+            const wk = j;
             // die Achse sinkt mit der Kopfbeugung des Entwurfs (zk = 0,6 L (u − 0,7)²): am Rüssel 0,1 L unter dem Nacken
             P.achse[i] = mischen(A.achse[i], a62 + q('achse') - 0.6 * Math.max(0, u - 0.7) ** 2, wk);
             P.strahl.push(R);
@@ -9638,14 +9636,13 @@
           JUNG_LEIB.set(key, J);
           return J;
         }
-        // DER NERV DER WALZE: am Leib, den das Bild baut (quer), steht der Querschnitt des Ferkels an Keule und Bauch rund — Tiefe : Breite
-        // 0,85 … 1,15 (Smith & Ramirez 2021: gleich bis 20 kg); ein Grund bei Bruch, sonst null
+        // DER NERV DER FÜLLE: am Leib, den das Bild baut (quer), trägt der Bauch des Ferkels (u 0,42) den Umfang seiner Länge — Umfang
+        // (Ramanujan) : L 0,91 … 1,13 (Tucker u. a. 2022: 25,45 ± 2,81 cm zu 24,83 cm); ein Grund bei Bruch, sonst null
         function walzeHaelt(d) {
           if (!(d.rund > 0.5)) return null;
-          for (const u of [0.5, 0.2]) {
-            const q = quer(u, d), r = (q.top + q.bot) / (2 * q.wid);
-            if (!(r >= 0.85 && r <= 1.15)) return 'Rumpf des Frischlings bei u ' + u + ' Tiefe : Breite ' + r.toFixed(2) + ' außerhalb 0,85 … 1,15 — das Brett des Alttiers';
-          }
+          const q = quer(0.42, d), a = (q.top + q.bot) / 2, b = q.wid;
+          const r = (Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)))) / d.L;
+          if (!(r >= 0.91 && r <= 1.13)) return 'Bauch des Frischlings: Umfang : Länge ' + r.toFixed(2) + ' außerhalb 0,91 … 1,13 — das Brett des Alttiers';
           // der Lauf: die Röhre am Huf ≤ 0,2 des Rumpf-Radius (Foto bild.jpg ≈ 0,15; der Stempel des Alttiers 0,28)
           const wid = quer(0.4, d).wid;
           for (const b of d.beine || []) {
@@ -9702,7 +9699,8 @@
           const Vsoll = 0.88 * p.masse / 1050;
           // das Ferkel ist eine Walze (jungLeib), sie weicht mit dem Jugendkleid (Woche 10 … 18) dem Brett des Alttiers
           const rund = G.streifen * (1 - glatt(10, 18, p.alterWochen)), J = jungLeib(G, rund);
-          const L = Math.cbrt(Vsoll / J.v0), V0 = J.v0 * L * L * L;
+          // der Frischling trägt die Länge seiner Altersklasse (Entwurf zerfall, Briedermann 1990: L = 0,26 · m^⅓), k füllt das Volumen
+          const L = mischen(Math.cbrt(Vsoll / J.v0), 0.26 * Math.cbrt(p.masse), rund), V0 = J.v0 * L * L * L;
           const k = Math.sqrt(Vsoll / V0);
           // Fliegen: Flugaktivität aus Temperatur und Tageslicht, Anlockung frisch bis aktiv
           const licht = (tz) => { const z = ((tz % 24) + 24) % 24; return glatt(5, 7, z) * (1 - glatt(20.5, 22, z)); };
@@ -10621,7 +10619,7 @@
           const ringMutante = kleidHaelt(d, null, Math.round(150 * 0.085) + 16);
           pruef('Nerv des Kleids feuert an der Mutante „Ring des Alttiers“', 'Grund', ringMutante || 'still', !!ringMutante);
           const walzeGrund = walzeHaelt(d);
-          pruef('Frischling: Rumpf eine Walze, Tiefe : Breite (Smith & Ramirez 2021)', '0,85 … 1,15', walzeGrund || 'hält', !walzeGrund);
+          pruef('Frischling: Bauch-Umfang : Länge (Tucker u. a. 2022)', '0,91 … 1,13', walzeGrund || 'hält', !walzeGrund);
           // Mutante „Brett des Alttiers“: der Frischling auf dem Querschnitt des Keilers (vor diesem Kopf) — der Nerv MUSS feuern
           const walzeMutante = walzeHaelt({ ...d, profil: gattungLeib(p.gattung).profil });
           pruef('Nerv der Walze feuert an der Mutante „Brett des Alttiers“', 'Grund', walzeMutante || 'still', !!walzeMutante);
