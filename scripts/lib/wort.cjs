@@ -1421,7 +1421,7 @@ const baumStart = (X) => {
 };
 // (rein) a kommt vor b: der frühere Start, bei Gleichstand der kleinere Name — eine strenge Ordnung, ein Kreis ist unmöglich
 const baumVor = (a, b) => a.s < b.s || (a.s === b.s && String(a.wer || "") < String(b.wer || ""));
-function halterGesetz(ich, andere, jetzt) {
+function halterGesetz(ich, andere, jetzt, mutante = null) {
     const halter = [];
     const gefallen = new Map();
     const mein = { s: Number.isFinite(baumStart(ich)) ? baumStart(ich) : jetzt, wer: ich && ich.wer };
@@ -1429,6 +1429,9 @@ function halterGesetz(ich, andere, jetzt) {
         for (const A of andere || []) {
             const O = A.dateien && A.dateien[d];
             if (!O || !(O.hunks || []).length || !(M.hunks || []).length) continue;
+            // derselbe Blob in beiden Bäumen: EIN Zug, wer zuerst landet, nimmt ihn dem anderen aus dem Diff (A103) — kein Halter
+            // (`mutante` „gleicher-inhalt“: der Stand bis hier, die byte-gleiche Zeile hielt)
+            if (mutante !== "gleicher-inhalt" && M.blob && M.blob === O.blob) continue;
             const oh = O.hunks.filter((h) => M.hunks.some((m) => hunksStossen(h, m)));
             if (!oh.length) continue;
             if (!A.lebt) {
@@ -1489,6 +1492,11 @@ function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now(), mutant
     }
     const neuErst = Object.fromEntries(Object.entries(erst).filter(([k]) => !ds.includes(k.split("\0")[0])));
     const out = {};
+    // DERSELBE INHALT IST EINE ÄNDERUNG (platz8 15.12., A134): der Blob jeder offenen Datei (EIN `hash-object` je Tat) — zwei Bäume, die
+    // eine Datei byte-gleich halten, tragen denselben Zug (das Heim hielt INDEX.txt mit den zwei Zeilen, die der Platz landen sollte: HALT)
+    const daOffen = ds.filter((d) => (hunks[d] || []).length && fs.existsSync(path.join(pfad, d)));
+    const blobs = daOffen.length ? (g("hash-object", "--", ...daOffen) || "").trim().split("\n") : [];
+    const blobVon = new Map(blobs.length === daOffen.length ? daOffen.map((d, i) => [d, blobs[i].trim()]) : []);
     for (const d of ds) {
         if (!(hunks[d] || []).length) continue;
         let mt = null;
@@ -1506,6 +1514,7 @@ function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now(), mutant
                 return h.schl ? [h.b[0], h.b[1], s, h.schl] : [h.b[0], h.b[1], s];
             }),
             seit: neu,
+            ...(blobVon.has(d) ? { blob: blobVon.get(d) } : {}),
         };
     }
     try {
@@ -2012,7 +2021,7 @@ function ohrSelbsttest(mutante = null) {
 // dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
 // Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
 // erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
-const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz", "kappung-still"]);
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz", "kappung-still", "gleicher-inhalt"]);
 function halterSelbsttest(mutante = null) {
     const f = [];
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
@@ -2030,6 +2039,12 @@ function halterSelbsttest(mutante = null) {
     const S = halterGesetz(ich, spaet, J);
     const R = halterGesetz(spaet[0], [{ ...A("AnazhRealm-gw", "scheibe1", true, [[12177, 12186, erst]]), dateien: ich.dateien }], J);
     if (S.halter.length || R.halter.map((h) => h.wer).join() !== "scheibe1") f.push(`der Letzte verhungert: scheibe1 wartet hinter ${JSON.stringify(S.halter.map((h) => h.wer))}, reise1 hinter ${JSON.stringify(R.halter.map((h) => h.wer))} (Soll keiner · scheibe1)`); // prettier-ignore
+    // (platz8 15.12., A134) das Heim hält dieselben Zeilen byte-gleich (Blob b1) → kein Halter; ein anderer Blob an derselben Zeile hält
+    const mitBlob = (x, b) => ({ ...x, dateien: { [WB]: { ...x.dateien[WB], blob: b } } });
+    const heim = mitBlob(A("AnazhRealm-profiband", "main", true, [[12177, 12186, N("01:40")]]), "b1");
+    const gleichB = halterGesetz(mitBlob(ich, "b1"), [heim], J, mutante).halter.length;
+    const andersB = halterGesetz(mitBlob(ich, "b2"), [heim], J, mutante).halter.length;
+    if (gleichB || !andersB) f.push(`derselbe Inhalt: byte-gleich hält ${gleichB} (Soll 0), anderer Inhalt hält ${andersB} (Soll 1)`);
     // DER FALL 10.12. (platz6, A21; Wort 437c013e16): platz7 öffnete gelaende-core 20:00 und REIHE.csv 20:30, platz8 REIHE.csv 20:10 und
     // gelaende-core 20:40, die Zeilen berühren sich in beiden — genau EINER geht durch (platz7, der frühere Baum), platz8 wartet auf ihn;
     // die Mutante „datei-ordnung“ (der Rang je Datei: der Baum trägt nur die Tat-Datei, der Stand vor A21) sperrt beide gegenseitig
