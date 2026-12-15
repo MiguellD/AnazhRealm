@@ -3739,6 +3739,22 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             const g = W.geraetHier();
             W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: `:${PORT} ${e.zeile}`, stoss: true }, Date.now()) }]); // prettier-ignore
         }
+        // DIE WELT SIEHT IHRE GRENZE KOMMEN (`heapGrenzeUrteil`): im freien Takt der Heap der Seite, je neuem Tausch seit dem Laden EINE
+        // Spur {autor, was, mb}; über 85 % der Grenze EIN Stoß je 5-%-Stufe mit den Haltern — heute starb sie stumm
+        if (tuer.halter) return;
+        const h = await page.evaluate(() => (performance.memory ? [performance.memory.usedJSHeapSize, performance.memory.jsHeapSizeLimit] : null)).catch(() => null); // prettier-ignore
+        if (!h) return;
+        const lesung = { mb: Math.round(h[0] / 1048576), limitMb: Math.round(h[1] / 1048576) };
+        if (lesung.mb < 0.7 * lesung.limitMb && blobHalt.heapStufe) [blobHalt.heapStufe, blobHalt.spur] = [0, []]; // die Welt lud kalt
+        const t = tauschSeitLaden[tauschSeitLaden.length - 1];
+        if (t && blobHalt.spurNr !== t.nr) (blobHalt.spurNr = t.nr), (blobHalt.spur || (blobHalt.spur = [])).push({ autor: t.autor, was: t.datei, mb: lesung.mb }); // prettier-ignore
+        const hg = WERKBANK_NAMEN.heapGrenzeUrteil(lesung, blobHalt.spur);
+        if (!hg || (blobHalt.heapStufe | 0) >= hg.stufe) return;
+        blobHalt.heapStufe = hg.stufe;
+        console.log(`[tür] ${hg.zeile}`);
+        const W = require("./wort.cjs");
+        const g = W.geraetHier();
+        W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: `:${PORT} ${hg.zeile}`, stoss: true }, Date.now()) }]); // prettier-ignore
     };
     let linieStill = null;
     setInterval(() => {

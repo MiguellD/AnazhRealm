@@ -467,6 +467,30 @@ const blobHaltUrteil = (liste, jetzt, { bildMs, deckelMs, andere = [] }, mutante
     }
     return [...je.values()].map((e) => Object.assign(e, { zeile: `BLOB HÄLT DIE TÜR: Akt ${e.nr} (${e.autor}) trägt ${e.dateien.slice(0, 4).join(", ")} seit ${e.lebtS} s — Ankunft + ein Bild sind ${e.grenzeS} s; seitdem an der Tür: ${e.andere.join(", ")} — der Zug ist \`probe <datei> -- bild …\` (hin, Boden, Bild, zurück am Stück), sonst \`tausch … --zurueck\`` })); // prettier-ignore
 };
+// DIE WELT SIEHT IHRE GRENZE KOMMEN (platz8 A134, Koordinator 15.12. 09:11: :4496 bei 3 336 von 4 192 MB, ≈ 180 MB je Tausch-Paar,
+// die Meister-Welt starb 07:30 stumm am V8-OOM): rein über die Lesung des Heaps und die Tausche seit dem Laden mit ihrem Heap danach
+// (`liste`: {autor, was, mb}) — über 85 % der Grenze EINE Zeile je 5-%-Stufe mit den Haltern (die Akte, nach denen der Heap am
+// meisten stieg). Band: V8 `AddNearHeapLimitCallback` / node `--heapsnapshot-near-heap-limit` (2020) — der Ruf VOR der Grenze, nie danach;
+// Mutante „Heap stumm“: das Urteil sieht die Grenze nicht
+const heapGrenzeUrteil = (lesung, liste, mutante = null) => {
+    if (mutante === "Heap stumm" || !lesung || !(lesung.limitMb > 0) || !(lesung.mb > 0)) return null;
+    const anteil = lesung.mb / lesung.limitMb;
+    if (anteil <= 0.85) return null;
+    const je = new Map();
+    let vor = null;
+    for (const t of liste || []) {
+        if (vor != null && t.mb > vor) {
+            const k = `${t.was} (${t.autor})`;
+            const e = je.get(k) || { k, mb: 0, n: 0 };
+            [e.mb, e.n] = [e.mb + (t.mb - vor), e.n + 1];
+            je.set(k, e);
+        }
+        vor = t.mb;
+    }
+    const halter = [...je.values()].sort((a, b) => b.mb - a.mb).slice(0, 3);
+    const stufe = Math.floor(anteil * 20);
+    return { stufe, zeile: `HEAP AN DER GRENZE: ${lesung.mb} von ${lesung.limitMb} MB (${Math.round(anteil * 100)} %, Schwelle 85 % — V8 near-heap-limit) — ${halter.length ? `der Heap stieg seit dem Laden nach ${halter.map((e) => `${e.k} +${e.mb} MB × ${e.n}`).join(" · ")}` : "kein Tausch seit dem Laden trug ihn"} — ein Gedächtnis hält alte Fassungen; die Welt stirbt am nächsten Paar, wenn es nicht fällt` }; // prettier-ignore
+};
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
@@ -526,5 +550,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore

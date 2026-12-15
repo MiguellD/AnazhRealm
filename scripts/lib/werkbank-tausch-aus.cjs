@@ -687,6 +687,12 @@ function tauschAusSelbsttest(mutante = null) {
     if (halt.length !== 1 || !/BLOB HÄLT DIE TÜR: Akt 7 \(platzX\).*platzY/.test(halt[0].zeile)) f.push(`der Blob, der 300 s die Tür hielt, nannte seinen Halter nicht: ${JSON.stringify(halt)}`); // prettier-ignore
     if (BH([blob()], 40000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100]] }).length) f.push("ein Blob innerhalb Ankunft + Bild meldete sich");
     if (BH([blob()], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzX", 100000]] }).length) f.push("ein Blob ohne fremden Macher an der Tür meldete sich");
+    // die Welt sieht ihre Grenze kommen: über 85 % EINE Zeile mit dem Halter, darunter still
+    const HG = WERKBANK_NAMEN.heapGrenzeUrteil;
+    const spur = [{ autor: "laden", was: "-", mb: 900 }, { autor: "platzX", was: "stamm/x.js", mb: 1080 }, { autor: "platzY", was: "stamm/y.js", mb: 1100 }, { autor: "platzX", was: "stamm/x.js", mb: 3600 }]; // prettier-ignore
+    const hg = HG({ mb: 3600, limitMb: 4192 }, spur, mutante);
+    if (!hg || hg.stufe !== 17 || !/HEAP AN DER GRENZE: 3600 von 4192 MB \(86 %.*stamm\/x\.js \(platzX\) \+2680 MB × 2/.test(hg.zeile)) f.push(`die Welt bei 86 % ihrer Grenze nannte ihren Halter nicht: ${hg && hg.zeile}`); // prettier-ignore
+    if (HG({ mb: 3336, limitMb: 4192 }, spur) !== null || HG(null, spur) !== null) f.push("die Welt unter 85 % ihrer Grenze meldete sich");
     if (BH([blob(), blob({ nr: 8, fremd: null })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]] }).length) f.push("ein zurückgetauschter Blob meldete sich"); // prettier-ignore
     // die Ankunft am Ort (werk24): der Boden baut neu und das Bild ist langsam — kein Rückzug; ein Wurf bleibt ein Grund
     const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);
