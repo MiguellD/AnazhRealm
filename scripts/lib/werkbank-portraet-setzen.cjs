@@ -353,17 +353,26 @@ const SCHAU_DING = function (zielArg) {
         const [ex, ez] = [F.x - ux * d, F.z - uz * d];
         const gE = hoch(ex, ez);
         const ly = feld + H / 2;
-        // das Auge 1,7 m über dem Grund des Gesetzes — liegt Grund zwischen Auge und Kegel über der Sichtlinie, steigt es darüber
-        let ey = gE + 1.7;
+        // das Auge über dem Kronendach (Laubwald 30–40 m, Ellenberg 1996: krone 40 m) — 15.12. stand es 1,7 m über dem Grund im Wald,
+        // das Bild zeigte Birken; liegt Grund samt Krone zwischen Auge und Kegel über der Sichtlinie, steigt es darüber
+        const krone = 40;
+        let ey = gE + krone;
         for (let k = 1; k < 24; k++) {
             const f = k / 24, sx = ex + (F.x - ex) * f * (1 - fuss / d), sz = ez + (F.z - ez) * f * (1 - fuss / d); // prettier-ignore
-            const g = hoch(sx, sz), q = f * (1 - fuss / d); // prettier-ignore
-            if (Number.isFinite(g) && g + 2 > ey + (ly - ey) * q) ey = (g + 2 - ly * q) / (1 - q);
+            const g = hoch(sx, sz) + krone, q = f * (1 - fuss / d); // prettier-ignore
+            if (Number.isFinite(g) && g > ey + (ly - ey) * q) ey = (g - ly * q) / (1 - q);
         }
         const cfg = typeof r._voxelChunkConfig === "function" ? r._voxelChunkConfig(0) : null;
         const decke = cfg ? st.terrainBaseHeight - cfg.floorDrop + cfg.dimY * cfg.step : NaN;
         const gier = (((Math.atan2(ux, uz) * 180) / Math.PI) + 360) % 360; // prettier-ignore
-        const pose = { px: ex, py: ey, pz: ez, lx: F.x, ly, lz: F.z };
+        // der Blickpunkt auf derselben Sichtlinie vor dem ersten Grund samt Krone: auf der Achse läge er im Kegel, die Abnahme sähe die
+        // Flanke als Verdecker (15.12.: „verdeckt von kamm-krone in 2691 m“) — die Richtung bleibt, nur der Punkt rückt vor die Flanke
+        let q0 = 1;
+        for (let k = 1; k <= 200; k++) {
+            const q = k / 200, g = hoch(ex + (F.x - ex) * q, ez + (F.z - ez) * q); // prettier-ignore
+            if (Number.isFinite(g) && g + krone > ey + (ly - ey) * q) { q0 = (k - 1) / 200; break; } // prettier-ignore
+        }
+        const pose = { px: ex, py: ey, pz: ez, lx: ex + (F.x - ex) * q0, ly: ey + (ly - ey) * q0, lz: ez + (F.z - ez) * q0 }; // prettier-ignore
         for (const k in pose) pose[k] = +pose[k].toFixed(2);
         const gb = typeof r._bodenSichtAt === "function" ? r._bodenSichtAt(ex, ez) : null;
         return {
