@@ -232,7 +232,7 @@ const WERKBANK_TEILE = ["werkbank-band-einschwingen","werkbank-pop-gang","werkba
 Object.assign(WERKBANK_NAMEN, { SKRIPTE: __dirname, WERKBANK: __filename, WERKBANK_TEILE });
 for (const t of WERKBANK_TEILE) require(t);
 for (const t of WERKBANK_TEILE) require(t).binden();
-const { AA, AU, Absage, BAND, DIAET, FAHRT_LIB, FLUSS_MS, GPU_TOD, HALTER_LIB, HL, KALT_WEG, KOPF_NACH, LEBEWESEN, LEITER_WORT, LL, MACHER_LINIE, NERV_DIENST, PORT, REFLEX, SCHAU_DING_TEXT, SELBST, SICHT, SK, SP, STAMM_BUCH, SW_LIB, TUER_HEISS, WACHE, WERK_HL, WERK_PROZESS, WERK_WUNDEN, WL, WUNDEN_BEFEHLE, WW, ZL, abdruckBefehl, ablage, ableitungUrteil, abnahmeBuchen, abnahmePatchGetauscht, argv, aufWort, ausDatei, autorName, befehlArgv, befehlUrteil, bildBeleg, bildLast, bildNervSelbsttest, blickBefehl, blickSelbsttest, boeSelbsttest, briefDesRufers, buchBefehl, buchWache, buehneSelbsttest, dateiAb, dortBefehl, eErbeNein, eigeneWelt, endeMit, ergebnis, erwachenBefehl, evalName, evalRuf, fahrtBefehl, fernHost, folgeBefehl, folgeUrteil, frontBereich, frontenLesen, fs, geraetHierSelbsttest, geraetStillSelbsttest, gitDa, gitKennung, gitRuf, gitText, gliedName, gliederStand, gpuSelbsttestAlle, gpuTodLesen, gpuTodLog, gpuTodSelbsttest, gpuTodZuordnen, groesseWechsel, groesseWechselSelbsttest, hakenSetzen, halterNein, hat, hauptLauf, hilfeBefehl, hilfeZu, bildPoseLesen, horizontZeile, istSoll, jsonAb, jsonLesen, jsonSchreiben, kOrtLos, kachelLoch, kachelLochSelbsttest, kaltBuecher, kaltNein, kaltTauschSelbsttest, kaltWort, karteMappeBefehl, karteStand, kerneKalt, klonWert, kopfBefehl, kopfKann, ladeOrtMutanten, ladeOrtSelbsttest, landeBefehl, landeSelbsttest, landungenBild, leiternAmBuch, linieRote, macherDerLinie, mappeGriff, masseWechsel, nachreichImpuls, nachreichLauf, nachreichZeilen, nahFolgtSelbsttest, nahtZeile, nebenRuf, nervBefehl, nervDrucken, nervEigen, nervGlied, nervLesen, nervSelbsttest, opt, platzEnde, pngDatei, popGang, portVorWeltSelbsttest, portraet, praegeBefehl, praegeFaelle, profilVorStartSelbsttest, prozessJetzt, raumUrteilSelbsttest, rauschSelbsttest, referenzAlsBild, reflexEnde, reflexPlan, reflexStart, reiseBefehl, root, rotTaeterSelbsttest, rufGlied, rufNeben, rufTuer, rufUhrAn, rufe, saisonWort, schauDruck, schauSelbsttest, schrittNervSelbsttest, schrittText, schussSelbsttest, seitenTeile, selbsttestEnde, sprossenWechsel, stammLib, stammRegelSelbsttest, standKontrolle, standKontrolleSelbsttest, starte, stichSeiteSelbsttest, stimmeNeu, stromDerTuer, stromKann, stromUrteil, studioBefehl, studioHalter, studioSelbsttest, stundeWort, stundeZeile, tauschAus, tauschAusBaum, tauschAusSelbsttest, tauschDiff, tauschUrteil, teilenBefehl, teilenSelbsttestGanz, treueLicht, treueLichtSelbsttest, tuerOrt, tuerUebergeben, tuerWacheSelbsttest, tuerWegeSelbsttest, uhrSelbsttest, umstellen, unterStimme, urteilBefehl, urteilEnde, urteilLeitern, urteilVon, wacheBaumWahl, wacheBefehlSelbsttest, wacheNervSelbsttest, weltStimme, weltZustand, werkBlob, werkJson, werkOffenSelbsttest, werkStandSelbsttest, werkVor, werkbankRuf, wortGriff, worteKopf, wundenKopf, wundenZeilen, wurfWechsel, wurfWechselSelbsttest, zeugenGriff, zeugenSelbsttest, zugGanzSelbsttest, zugGliedSelbsttest, zugKaltSelbsttest, zugOrdnungSelbsttest, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
+const { AA, AU, Absage, BAND, DIAET, FAHRT_LIB, FLUSS_MS, GPU_TOD, HALTER_LIB, HL, KALT_WEG, KOPF_NACH, LEBEWESEN, LEITER_WORT, LL, MACHER_LINIE, NERV_DIENST, PORT, REFLEX, SCHAU_DING_TEXT, SELBST, SICHT, SK, SP, STAMM_BUCH, SW_LIB, TUER_HEISS, WACHE, WERK_HL, WERK_PROZESS, WERK_WUNDEN, WL, WUNDEN_BEFEHLE, WW, ZL, abdruckBefehl, ablage, ablageIn, ableitungUrteil, abnahmeBuchen, abnahmePatchGetauscht, argv, aufWort, ausDatei, autorName, befehlArgv, befehlUrteil, bildBeleg, bildLast, bildNervSelbsttest, blickBefehl, blickSelbsttest, boeSelbsttest, briefDesRufers, buchBefehl, buchWache, buehneSelbsttest, dateiAb, dortBefehl, eErbeNein, eigeneWelt, endeMit, ergebnis, erwachenBefehl, evalName, evalRuf, fahrtBefehl, fernHost, folgeBefehl, folgeUrteil, frontBereich, frontenLesen, fs, geraetHierSelbsttest, geraetStillSelbsttest, gitDa, gitKennung, gitRuf, gitText, gliedName, gliederStand, gpuSelbsttestAlle, gpuTodLesen, gpuTodLog, gpuTodSelbsttest, gpuTodZuordnen, groesseWechsel, groesseWechselSelbsttest, hakenSetzen, halterNein, hat, hauptLauf, hilfeBefehl, hilfeZu, bildPoseLesen, horizontZeile, istSoll, jsonAb, jsonLesen, jsonSchreiben, kOrtLos, kachelLoch, kachelLochSelbsttest, kaltBuecher, kaltNein, kaltTauschSelbsttest, kaltWort, karteMappeBefehl, karteStand, kerneKalt, klonWert, kopfBefehl, kopfKann, ladeOrtMutanten, ladeOrtSelbsttest, landeBefehl, landeSelbsttest, landungenBild, leiternAmBuch, linieRote, macherDerLinie, mappeGriff, masseWechsel, nachreichImpuls, nachreichLauf, nachreichZeilen, nahFolgtSelbsttest, nahtZeile, nebenRuf, nervBefehl, nervDrucken, nervEigen, nervGlied, nervLesen, nervSelbsttest, opt, platzEnde, pngDatei, popGang, portVorWeltSelbsttest, portraet, praegeBefehl, praegeFaelle, profilVorStartSelbsttest, prozessJetzt, raumUrteilSelbsttest, rauschSelbsttest, referenzAlsBild, reflexEnde, reflexPlan, reflexStart, reiseBefehl, root, rotTaeterSelbsttest, rufGlied, rufNeben, rufTuer, rufUhrAn, rufe, saisonWort, schauDruck, schauSelbsttest, schrittNervSelbsttest, schrittText, schussSelbsttest, seitenTeile, selbsttestEnde, sprossenWechsel, stammLib, stammRegelSelbsttest, standKontrolle, standKontrolleSelbsttest, starte, stichSeiteSelbsttest, stimmeNeu, stromDerTuer, stromKann, stromUrteil, studioBefehl, studioHalter, studioSelbsttest, stundeWort, stundeZeile, tauschAus, tauschAusBaum, tauschAusSelbsttest, tauschDiff, tauschUrteil, teilenBefehl, teilenSelbsttestGanz, treueLicht, treueLichtSelbsttest, tuerOrt, tuerUebergeben, tuerWacheSelbsttest, tuerWegeSelbsttest, uhrSelbsttest, umstellen, unterStimme, urteilBefehl, urteilEnde, urteilLeitern, urteilVon, wacheBaumWahl, wacheBefehlSelbsttest, wacheNervSelbsttest, weltStimme, weltZustand, werkBlob, werkJson, werkOffenSelbsttest, werkStandSelbsttest, werkVor, werkbankRuf, wortGriff, worteKopf, wundenKopf, wundenZeilen, wurfWechsel, wurfWechselSelbsttest, zeugenGriff, zeugenSelbsttest, zugGanzSelbsttest, zugGliedSelbsttest, zugKaltSelbsttest, zugOrdnungSelbsttest, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
 // (werkzeug2 A37) DER MESSER DES LAUFS: das Tor P legt die Messer des Blatts mit dem Schlüssel des Laufs (die Heim-Datei des Briefs) neben
 // das Vorher-Bild (scripts/lib/mappe.cjs `vorherDatei`), der erste Tausch füllt ihr Vorher — ein Gedächtnis, dessen Schlüssel der Lauf ist
 const S0 = () => require("./lib/schritt.cjs");
@@ -294,6 +294,31 @@ function probeInnenBildSelbsttest() {
     if (fern.datei !== "b.png") f.push("das Bild der fernen Schau (o.innen.innen.datei) kommt nicht heim");
     if (!fern.stunde || fern.stunde.zeile !== "UHR +10 J") f.push("der Sprung der Uhr im inneren Bild bleibt ungenannt");
     if (probeInnenBild({ innen: { fehler: "x" } }).datei !== null || probeInnenBild({}).datei !== null) f.push("ein Akt ohne Bild nennt ein Bild");
+    return f;
+}
+// DER GRIFF DES ZUGS DER STATION GESETZT (Koordinator 15.12., frischer Baum AnazhRealm-kette): ein Baum ohne Heim ruft das Gerät
+// der Kette (`--geraet`, oben aus HEIM), die Hand bekam nur `--port` und sagte ab („nennt kein Heim … kein --geraet“); ohne eigenes
+// `--port` reist keins mit, sonst rief die ferne Hand den Tausch an der Meister-Tür des fernen Geräts (ECONNREFUSED)
+function integriereZugGriff(dateien, { baum, port, argv: av }) {
+    const g = av.indexOf("--geraet"), geraet = g >= 0 && av[g + 1] ? ["--geraet", av[g + 1]] : []; // prettier-ignore
+    const ziel = geraet.length && !av.includes("--port") ? geraet : ["--port", String(port), ...geraet];
+    return ["tausch", ...dateien, "--aus", String(baum).replace(/\\/g, "/"), ...ziel];
+}
+function integriereZugGriffSelbsttest() {
+    const f = [], os = require("os"); // prettier-ignore
+    const fern = integriereZugGriff(["a.js"], { baum: "C:\\b", port: 4496, argv: ["entwurf", "integriere", "x", "--geraet", "omen"] });
+    if (fern.join(" ") !== "tausch a.js --aus C:/b --geraet omen") f.push("zug gesetzt · der Zug eines Baums ohne Heim trägt nicht genau --geraet omen · ist " + fern.join(" ")); // prettier-ignore
+    const nah = integriereZugGriff(["a.js"], { baum: "C:/b", port: 4471, argv: ["entwurf", "integriere", "x"] });
+    if (nah.join(" ") !== "tausch a.js --aus C:/b --port 4471") f.push("zug gesetzt · der Zug am eigenen Heim trägt nicht --port · ist " + nah.join(" ")); // prettier-ignore
+    const beide = integriereZugGriff(["a.js"], { baum: "C:/b", port: 4851, argv: ["--port", "4851", "--geraet", "omen"] });
+    if (!beide.includes("--port") || !beide.includes("--geraet")) f.push("zug gesetzt · ein genanntes --port mit --geraet geht verloren · ist " + beide.join(" ")); // prettier-ignore
+    const frisch = path.join(os.tmpdir(), "werkbank-frisch-" + process.pid + "-" + Date.now());
+    try {
+        require("fs").writeFileSync(ablageIn(frisch, "integriere-stand.json"), "{}");
+    } catch (e) {
+        f.push("ablage · im frischen Baum ohne artifacts/werkbank/ stürzt das Schreiben · ist " + e.code);
+    }
+    try { require("fs").rmSync(frisch, { recursive: true, force: true }); } catch (e) {} // prettier-ignore
     return f;
 }
 hauptLauf(async () => {
@@ -531,7 +556,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // Gedächtnis der letzten Läufe. Der Griff ruft nur, was steht — kein eigener Setzer, kein eigener Blick
     if (cmd === "entwurf" && a[0] === "integriere") {
         const S = require("./lib/entwurf-saug.cjs"), fs = require("fs"); // prettier-ignore
-        if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "sechs Stationen tragen still, ein HALT lässt die Stationen dahinter offen, ein HALT ohne Datei:Zeile feuert den Nerv"); // prettier-ignore
+        if (SELBST) return selbsttestEnde([...S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), ...integriereZugGriffSelbsttest()], "sechs Stationen tragen still, ein HALT lässt die Stationen dahinter offen, ein HALT ohne Datei:Zeile feuert den Nerv, der Zug eines Baums ohne Heim reist mit --geraet, die Ablage legt ihren Ordner an"); // prettier-ignore
         // (platz3, A128; Koordinator 14.12.: GESETZT endete an der Radeon mit ECONNREFUSED) die Kette setzt in eine HEIM-Welt, nie lokal:
         // ohne Heim des Baums und ohne `--port`/`--geraet` geht jeder Ruf an das erste Gerät der Heim-Tafel, das nicht Meister ist
         // (scripts/lib/brief.cjs HEIM — die Meister-Tür ist nie ein Heim, Kubernetes 2018 NoSchedule), wie `dort --geraet omen`
@@ -700,7 +725,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             let zugWort = "", zugHalt = ""; // prettier-ignore
             if (zugZ) {
                 const tz = Date.now();
-                const k = await hand(["tausch", ...zugZ.dateien, "--aus", root.replace(/\\/g, "/"), "--port", String(PORT)]);
+                const k = await hand(integriereZugGriff(zugZ.dateien, { baum: root, port: PORT, argv }));
                 const text = k.fehler ? String(k.fehler) : [k.aus, k.err].filter(Boolean).join("\n");
                 fs.writeFileSync(ablage(`integriere-${g}-zug.txt`), text);
                 const vorRez = rez.rezept;
