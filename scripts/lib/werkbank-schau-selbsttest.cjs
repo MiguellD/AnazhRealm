@@ -421,6 +421,22 @@ const heapJeTauschNerv = (F, wer) =>
     F && Number.isFinite(F.jeTauschMb) && F.jeTauschMb > SPEICHER_JE_TAUSCH_MB
         ? `NERV HEAP JE TAUSCH: ${wer} ließ nach dem Collector ${F.jeTauschMb} MB stehen (Median der Fäden × ${F.faeden}; gesammelt ${F.vorMb} → ${F.gesammeltMb} MB) — Schwelle ${SPEICHER_JE_TAUSCH_MB} MB (A63; Chromium 2015: ein ruhender Faden gibt nie her) — ein Gedächtnis hält die alte Fassung` // prettier-ignore
         : null;
+// DIE SEITE JE TAUSCH (A148, platz5): `heapJeTausch` liest nur die Fäden, die Seite trug den Hub vor dem Collector gegen die Lesung
+// danach (Müll, kein Halter). Was ein Tausch der Seite liegen lässt, ist die Seite nach dem Collector gegen die Seite nach dem Collector
+// des VORIGEN Tauschs, in den Einheiten der Grenze: belegt = V8-Heap, gehalten = + Puffer außerhalb. Gemessen 15.12. OMEN :4851, je
+// Tausch nach dem Collector −35 … +13 MB (studio-bruecke ×2, bild-schatten, bild-tiefe-Paar) — das Rauschen der lebenden Welt; Chromium
+// memory_info.cc (2024): usedJSHeapSize = used_heap_size + external_memory, die Grenze heap_size_limit zählt nur den Heap
+const SEITE_JE_TAUSCH_MB = 50;
+const seiteJeTausch = (G) => {
+    const [n, v] = [G && G.seite, G && G.seiteVorher];
+    if (!n || !v || !Number.isFinite(n.gehaltenMb) || !Number.isFinite(v.gehaltenMb)) return null;
+    return { belegtMb: Math.round(n.belegtMb - v.belegtMb), gehaltenMb: Math.round(n.gehaltenMb - v.gehaltenMb) };
+};
+// DER NERV DER SEITE (rein): still im Rauschen, reißt er, nennt er die Seite vorher → jetzt, die Schwelle und den Akt als Täter
+const seiteJeTauschNerv = (F, wer) =>
+    F && F.seiteJe && F.seiteJe.gehaltenMb > SEITE_JE_TAUSCH_MB
+        ? `NERV SEITE JE TAUSCH: ${wer} ließ der Seite nach dem Collector +${F.seiteJe.gehaltenMb} MB (belegt +${F.seiteJe.belegtMb}; gehalten ${F.seiteGehaltenMb - F.seiteJe.gehaltenMb} → ${F.seiteGehaltenMb} MB) — Schwelle ${SEITE_JE_TAUSCH_MB} MB über dem Rauschen (A148; Chromium memory_info.cc) — ein Gedächtnis hält die alte Fassung` // prettier-ignore
+        : null;
 const speicherFalte = (L, abschied = null, gesammelt = null) => {
     const l = (L || []).filter((x) => x && Number.isFinite(x.mb));
     if (!l.length) return null;
@@ -437,8 +453,11 @@ const speicherFalte = (L, abschied = null, gesammelt = null) => {
         F.sammelMs = G.ms;
         F.jeTauschMb = heapJeTausch(l[0], G);
         F.faeden = (G.isolate || []).filter((x) => x.name !== "seite").length;
+        if (G.seite && Number.isFinite(G.seite.gehaltenMb)) [F.seiteBelegtMb, F.seiteGehaltenMb, F.seiteJe] = [r(G.seite.belegtMb), r(G.seite.gehaltenMb), seiteJeTausch(G)]; // prettier-ignore
     }
-    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB${G ? ` → gesammelt in ${G.ms} ms → ${F.gesammeltMb} MB · Heap je Tausch ${F.jeTauschMb == null ? "ungemessen" : (F.jeTauschMb > 0 ? "+" : "") + F.jeTauschMb + " MB"} (Soll ≤ ${SPEICHER_JE_TAUSCH_MB})` : ""}`; // prettier-ignore
+    const vz = (x) => (x > 0 ? "+" : "") + x;
+    const seite = F.seiteGehaltenMb == null ? "" : ` · Seite nach dem Collector belegt ${F.seiteBelegtMb} · gehalten ${F.seiteGehaltenMb} MB${F.seiteJe ? ` (${vz(F.seiteJe.gehaltenMb)} seit dem vorigen Tausch, Soll ≤ ${SEITE_JE_TAUSCH_MB})` : ""}`; // prettier-ignore
+    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB${G ? ` → gesammelt in ${G.ms} ms → ${F.gesammeltMb} MB · Heap je Tausch ${F.jeTauschMb == null ? "ungemessen" : (F.jeTauschMb > 0 ? "+" : "") + F.jeTauschMb + " MB"} (Soll ≤ ${SPEICHER_JE_TAUSCH_MB})${seite}` : ""}`; // prettier-ignore
     return F;
 };
 // DIE REISE DES SPEICHERS (rein, takt 7, Leser `/umstellen` und `/akt` speicher.orte): `vor` und `nach` die gehaltenen Lesungen
@@ -674,5 +693,5 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     return { reihe, pflicht: mutante === "buch vor kern" ? vorn.length + buecher.length + kerne.length : vorn.length + kerne.length, kerne, buecher, kalt };
 }
 
-Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, sprungWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, SPEICHER_JE_TAUSCH_MB, heapJeTausch, heapJeTauschNerv, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, satzBefehl,schauSelbsttest, vorherHimmel, saisonWort, sprungWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, SPEICHER_JE_TAUSCH_MB, heapJeTausch, heapJeTauschNerv, SEITE_JE_TAUSCH_MB, seiteJeTausch, seiteJeTauschNerv, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN); } }; // prettier-ignore
