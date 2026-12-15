@@ -2473,6 +2473,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     // Rufer bekommt den Fehler mit Namen und Dauer (nie 0 byte), das Bruch-Buch und `/akt` (`laut`) nennen ihn; ausgenommen der
     // Umzug (ein halber zerbricht die Welt) und die Folge (sie hat Vorrang und führt die Welt an die Linie)
     const TUER_HALT_MS = 60000;
+    // wie lange Bild und Probe auf den Boden im Blick warten (`_ankunftOffen().boden`; nach einem Boden-Tausch baut die Welt am
+    // Radeon 73 Kacheln in ≈ 50 s neu, die im Blick zuerst) — innerhalb des haltenden Akts, sein Rest bleibt dem Schuss
+    const BILD_BODEN_MS = 40000;
     // wie lange `tausch --aus` auf das Urteil der Naht wartet (`_tauschZeichnetNach`: 30 gezeichnete Bilder, bei 10 FPS 3 s)
     const TAUSCH_NAHT_MS = 5000;
     // die Akte, die am neuen Buch messen (fluss 25, `_fadenQuittAbwarten`), und wie lange sie auf die Quittung eines Fadens warten:
@@ -4732,7 +4735,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // DIE WELT KOMMT EBEN AN (takt 9; einheit 6, 15:30: nach einem Kern-Tausch, der das Gelände am Ort neu ableitet, las die
                     // Lage `st.voxelChunks` null — „Cannot read properties of null (reading has)“): der Bild-Akt wartet im Takt der Welt, bis
                     // ihr Buch der Chunks wieder steht (höchstens 30 s), dann fragt er
-                    const lage = await page.evaluate(async (x, z) => {
+                    const lage = await page.evaluate(async (x, z, bodenMs) => {
                         for (const a0 = performance.now(); !st.voxelChunks && performance.now() - a0 < 30000; ) await __werkTakt();
                         if (!st.voxelChunks) throw new Error("bild: die Welt trägt 30 s nach dem Akt kein Buch der Chunks (`st.voxelChunks`) — sie kam nicht an");
                         const p = st.playerMesh.position, S = r._voxelChunkConfig(0).span; // prettier-ignore
@@ -4746,8 +4749,17 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         const w0 = performance.now();
                         while (imRing && !st.voxelChunks.has(key) && performance.now() - w0 < 10000) await __werkTakt();
                         const warteteMs = Math.round(performance.now() - w0), faden = st.voxelWorkerPending ? st.voxelWorkerPending.size : 0; // prettier-ignore
-                        return { vorher: [+p.x.toFixed(2), +p.z.toFixed(2)], abstandM: frei ? Math.round(Math.hypot(p.x - x, p.z - z)) : 0, spanM: S, ring: cfg.ringRadius, geladen: !frei || st.voxelChunks.has(key), imRing: !!imRing, key, warteteMs, faden }; // prettier-ignore
-                    }, +b.px, +b.pz);
+                        // (platz8, A134) DER BODEN STEHT VOR DEM SCHUSS: nach `tausch gelaende-core.js` baute die Welt 73 Kacheln neu, das
+                        // Bild schoss nach 10 s mit 16–51 offenen hinein — es wartet, bis die Ankunft im Blick keinen Boden mehr offen hat
+                        // (`_ankunftOffen().boden`, dieselbe Frage wie Schau und Uhr der Ankunft, mit dem Neubau `bodenNeubauOffen`)
+                        const bodenOffen = () => (typeof r._ankunftOffen === "function" ? r._ankunftOffen().boden | 0 : 0);
+                        const [b0, w1] = [bodenOffen(), performance.now()];
+                        while (bodenOffen() > 0 && performance.now() - w1 < bodenMs) await __werkTakt();
+                        const boden = { offen0: b0, offen: bodenOffen(), wartS: +((performance.now() - w1) / 1000).toFixed(1) };
+                        return { vorher: [+p.x.toFixed(2), +p.z.toFixed(2)], abstandM: frei ? Math.round(Math.hypot(p.x - x, p.z - z)) : 0, spanM: S, ring: cfg.ringRadius, geladen: !frei || st.voxelChunks.has(key), imRing: !!imRing, key, warteteMs, faden, boden }; // prettier-ignore
+                    }, +b.px, +b.pz, BILD_BODEN_MS);
+                    if (lage.boden.offen > 0)
+                        throw new Error(`bild: der Boden im Blick hat nach ${lage.boden.wartS} s noch ${lage.boden.offen} offene Kacheln (vorher ${lage.boden.offen0}; Frist ${BILD_BODEN_MS / 1000} s) — Halter: der Neubau der Kacheln (_tickDirtyVoxelChunks, gelaende-chunks.js; Faden ${lage.faden})`); // prettier-ignore
                     if (!lage.geladen && lage.imRing)
                         throw new Error(`bild: der Chunk der Kamera (${lage.key}, ${lage.abstandM} m vom Spieler ${lage.vorher.join(" ")}) liegt im Ring ${lage.ring} je ${lage.spanM} m und kam in ${(lage.warteteMs / 1000).toFixed(1)} s nicht an (Frist 10 s) — Halter: der Faden der Chunks (st.voxelWorkerPending ${lage.faden})`); // prettier-ignore
                     if (!lage.geladen)
@@ -4873,6 +4885,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     lebt("das Bild");
                     // die Lage des Spielers vor ↔ nach dem Akt (der Beweis: der Bild-Akt verschiebt ihn um 0 m)
                     const nach = await page.evaluate(() => [+st.playerMesh.position.x.toFixed(2), +st.playerMesh.position.z.toFixed(2)]);
+                    o.boden = lage.boden; // die Wartezeit auf den Boden im Blick, mit seinen offenen Kacheln vorher → beim Schuss
                     o.spieler = { vorher: lage.vorher, nachher: nach, verschobenM: +Math.hypot(nach[0] - lage.vorher[0], nach[1] - lage.vorher[1]).toFixed(2), kameraAbstandM: lage.abstandM, ...(lage.abstandM > lage.spanM && { nah: `die Kamera steht ${lage.abstandM} m vom Spieler — Wald, Ring und Stufen der Nähe stehen an ihm, das Bild zeigt die Welt, wie sie um ihn geladen ist` }) }; // prettier-ignore
                     if (voll) o.regler = { voll: true, vorher: voll.vorher, ms: voll.ms, zurueck: voll.zurueck };
                     // DAS URTEIL DES BILDS: die Abnahme der Seite (`rot`, das Bild kommt auch ROT zurück), der Inhalt des Orts und seine Ratsche
@@ -5581,6 +5594,16 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         const q = await page.evaluate((f) => (typeof r._fadenQuittAbwarten === "function" ? r._fadenQuittAbwarten(f) : null), Math.min(QUITT_FRIST_MS, Math.max(1000, frist - (Date.now() - t0) - 5000))); // prettier-ignore
                         if (q) aus.quittung = q;
                         schritt("quittung");
+                        // (platz8, A134) DER BODEN STEHT, BEVOR DIE PROBE MISST UND ZURÜCKTAUSCHT: nach `gelaende-core.js` gab die Probe nach
+                        // 24–34 s zurück, 16–51 Kacheln standen noch im Neubau — sie wartet im Takt der Welt auf `_ankunftOffen().boden` 0
+                        aus.boden = await page.evaluate(async (ms) => {
+                            const offen = () => (typeof r._ankunftOffen === "function" ? r._ankunftOffen().boden | 0 : 0);
+                            const [o0, w0] = [offen(), performance.now()];
+                            while (offen() > 0 && performance.now() - w0 < ms) await __werkTakt();
+                            return { offen0: o0, offen: offen(), wartS: +((performance.now() - w0) / 1000).toFixed(1) };
+                        }, Math.max(0, Math.min(BILD_BODEN_MS, frist - (Date.now() - t0) - 5000))); // prettier-ignore
+                        schritt("boden steht");
+                        if (aus.boden.offen > 0) throw new Error(`der Boden im Blick hat nach ${aus.boden.wartS} s noch ${aus.boden.offen} offene Kacheln (vorher ${aus.boden.offen0}) — Halter: der Neubau der Kacheln (_tickDirtyVoxelChunks, gelaende-chunks.js); die Probe misst nie eine halb gebaute Welt`); // prettier-ignore
                         // DIE STIMME NACHHER VOR DEM INNEREN AKT (werk24; fund diaet1, Akt 1813: ein unverändertes Buch stand ROT „GLIED
                         // _loopRender 0,17 → 53,8 ms“): die Glieder sind das Mittel der letzten Sekunde (`perfSense.teil`), und der Bild-Akt
                         // zeichnet in ihr seine Aufnahme — gemessen wurde die Last der Kamera, nie das Buch. Die Strömung liest die Welt

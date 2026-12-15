@@ -1276,12 +1276,24 @@ class AnazhRealm_dirigent_ankunft {
                 const e = st.voxelChunks && st.voxelChunks.get(`${pc.cx + dx},${pc.cz + dz}`);
                 if (!(e && (e.mesh || e.empty)) && (!(dx || dz) || chunkImBlick(pc.cx + dx, pc.cz + dz))) boden++;
             }
-        if (boden)
+        // DER BODEN IM NEUBAU (A134, 15.12.: nach `tausch gelaende-core.js` baute die Welt 73 Kacheln neu, 51 → 16 über 44 s, die
+        // Ankunft stand nach 10 s — eine Kachel im Neubau-Satz trägt ihr altes Gitter, der Ring oben sah sie als gebaut): jede
+        // Kachel im Blick, die `_tickDirtyVoxelChunks` noch neu baut, und jede eines Boden-Tauschs, dessen neue Hydrosphäre noch
+        // nicht kam (`_bodenNeu` markiert erst nach ihr), ist offener Boden — bis sie aus dem neuen Buch steht
+        const neu = AnazhRealm.bodenNeubauOffen(st.dirtyVoxelChunks, st.voxelChunks, this._bodenNeuLauf, (k) => {
+            const [cx, cz] = k.split(",").map(Number);
+            return !!pc && cx === pc.cx && cz === pc.cz ? true : chunkImBlick(cx, cz);
+        });
+        if (boden || neu)
             luecke(
                 "boden",
-                ["ankunft.boden", { n: boden }],
-                st.voxelWorkerPending && st.voxelWorkerPending.size > 0,
-                boden
+                ["ankunft.boden", { n: boden + neu }],
+                (st.voxelWorkerPending && st.voxelWorkerPending.size > 0) || neu > 0,
+                boden + neu,
+                undefined,
+                neu
+                    ? `${neu} Kacheln im Neubau (_tickDirtyVoxelChunks, gelaende-chunks.js; _bodenNeu, studio-bruecke.js)`
+                    : undefined
             );
         // DER HORIZONT (K60): der Fern-Ring zeigt seine Schalen erst ganz (`fr.ready`), das Feld-Panorama die Ferne erst
         // gemalt (`panoLaeufe`). Seit K60 zeichnet unter dem Ladeschirm die Scheibe den Ring allein (`_tickFernRing`) —
@@ -1942,6 +1954,22 @@ AnazhRealm.TASTEN_FEST = Object.freeze({ Escape: "cancelBuild" });
 // DAS ERSTE WELTBILD (`_ankunftsBild`): steht dieselbe Lücke so lange (ms), ohne dass etwas wächst, weicht der Ladeschirm
 // laut — das Log nennt, was fehlt (ein Bau, den das Studio nie liefert, hält den Spieler nie vor der Welt fest).
 AnazhRealm.WELTBILD_STILL_MS = 15000;
+// DER BODEN IM NEUBAU (rein, O(Neubau)): wie viele Kacheln, die `imBlick(key)` nennt, noch nicht aus dem neuen Buch stehen — im
+// Neubau-Satz `dirty` mit altem Gitter (ein Loch ohne Gitter zählt der Ring selbst), oder eines Boden-Tauschs `lauf`, dessen neue
+// Hydrosphäre noch nicht kam. Band: Nielsen 1993 — ein Bild, das während des Umbaus zeigt, lügt über den Stand; 0 offen = steht.
+AnazhRealm.bodenNeubauOffen = function (dirty, chunks, lauf, imBlick) {
+    let n = 0;
+    const alt = (k) => {
+        const e = chunks && chunks.get(k);
+        return !!e && !!(e.mesh || e.empty);
+    };
+    if (lauf && lauf.hydro === "neu" && !lauf.hydroDa) {
+        for (const k of lauf.chunks || []) if (alt(k) && imBlick(k)) n++;
+        return n;
+    }
+    if (dirty) for (const k of dirty) if (alt(k) && imBlick(k)) n++;
+    return n;
+};
 // DER START HAT KEINE STUMME STUFE (fluss 44; Schöpfer 6.12. ≈ 23:38: „alle 3 geräte betroffen“ — die Meister-Welt stand 23:57 nach
 // `seite` 0,99 s ohne `heimat`, kein Wort der Seite): jedes Warten zwischen `quelle` und `schleife` ist eine Stufe mit ihrer Marke
 // (`_ladeMarke`), der Marke, ab der sie läuft (`ab`), und ihrer Frist in s; schließt sie nicht, sagt die Seite LAUT welche, worauf

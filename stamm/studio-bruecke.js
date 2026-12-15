@@ -4813,12 +4813,13 @@ class AnazhRealm_studio_bruecke {
             // die Regionen, die die Welt trägt, kommen neu — Heimat zuerst; die alten stehen, bis `_hydroAn` sie ersetzt
             const heim = this._hydroBestellen("heim", null);
             for (const [k, o] of altHydro) if (k !== "heim") this._hydroBestellen(k, o);
+            // `hydroDa` endet das Warten der Ankunft (`bodenNeubauOffen`) auch ohne Hydrosphäre — der Bruch nennt sich dann selbst
+            const da = () => { const L = this._bodenNeuLauf; if (L && L.kern === id && !L.hydroDa) L.hydroDa = Date.now(); }; // prettier-ignore
             heim.then((h) => {
+                da();
                 if (!h) return;
-                const L = this._bodenNeuLauf;
-                if (L && L.kern === id) L.hydroDa = Date.now();
                 this._buildHydrosphereMeshes(); // sie legt jeden stehenden Chunk in den Neubau-Satz
-            }).catch((e) => this._stoffBruch("die Hydrosphäre nach dem Boden-Tausch", e)); // prettier-ignore
+            }).catch((e) => (da(), this._stoffBruch("die Hydrosphäre nach dem Boden-Tausch", e))); // prettier-ignore
         } else {
             for (const k of vc.keys()) D.add(k);
             this._weltRegt(true);
