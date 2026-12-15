@@ -4444,7 +4444,10 @@ class AnazhRealm_stoff_material {
             const _eckeWiese = _T
                 .smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), albedo.y.sub(albedo.x.add(albedo.z).mul(0.5)))
                 .mul(_keinMoos);
-            const _felsGrund = felsImVertex ? _T.mix(albedo, _FM, _eckeWiese) : _FM;
+            // A154: auch die Ferne liest den Fels aus ihrem Vertex (`fernFelsStoff`, die Decke der Gelände-Form `formStoffMisch`)
+            // — das Mittel `FS.mittel` nur, wo die grobe Ecke Wiese trägt; vorher stand der Aschekegel 9076350146 (Albedo
+            // ≤ 0,1, Essack 2020) am Steilen der Ferne im hellen Mittel des Kalks
+            const _felsGrund = _T.mix(albedo, _FM, _eckeWiese);
             const _rockCol = _felsGrund.mul(_fein);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
@@ -4454,9 +4457,7 @@ class AnazhRealm_stoff_material {
             const _kornW = _screeW.div(G.schutt).clamp(0, 1).mul(_gRock);
             // der Schutt des Steilen der Ferne (`_hangFern`): der Ton des Stoffs mit seinem Gewicht und das Mittel seines Korns —
             // den Schutt des Schicht-Gesetzes, den Fächer und den Anschnitt trägt der Fern-Vertex (`felsStoffPunkt` mit `fern`)
-            const _grund = felsImVertex
-                ? albedo
-                : _T.mix(albedo, _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]), _screeW.mul(_gRock));
+            const _grund = felsImVertex ? albedo : _T.mix(albedo, _FM, _screeW.mul(_gRock).mul(_eckeWiese));
             let _out = _grund.mul(_T.mix(_T.float(1), _kornFern, _kornW));
             _out = _T.mix(_out, _rockCol, _rockW.mul(_gRock));
             // Moos + Ton/Korn/Kavität aus dem EINEN Substanz-Kern (wie Werke + Rinde); die Geologie-Basis
