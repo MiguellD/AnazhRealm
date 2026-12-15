@@ -589,13 +589,23 @@
         // (C8 platz5) der Guss mit Rate und Dauer (`ort.rate` m³/s, `ort.dauer` s, `ort.hang`): sein Strom trägt den
         // Inflationsriss der Welt (`_lavaFlaeche` → die Riss-Schicht → `_lavaKruste`) und hebt den Zeh um die Hebung (Hon 1994)
         const strom = LAVA_ORT.rate > 0 ? { Q: +LAVA_ORT.rate, tau: +LAVA_ORT.dauer || 7200, hang: +LAVA_ORT.hang || 0 } : null;
-        const zelle = (cx, cz) => (cx === lx && cz === lz ? { asche: alter, busch: LAVA_ORT.luftC, wald: 0, strom } : null);
+        // DIE ZUNGE (C8 platz5, gelaende-core `lavaZunge`): der Guss mit Rate läuft hangab (`ort.richtung`, im Studio die Ebene
+        // ohne Gefälle) so breit wie seine Rinne mit Levées und so lang wie L(t) — seine Zellen tragen den Weg der Front
+        const Gk = globalThis.__gelaendeCore;
+        const sz = strom && Gk.lavaStrom(strom, alter);
+        const zg = sz && Gk.lavaZunge(Gk.lavaZungeBahn(() => 0, LAVA_ORT.x, LAVA_ORT.z, sz, LAVA_ORT.richtung || [0, 1]), sz, cs); // prettier-ignore
+        const zelle = (cx, cz) => {
+            const weg = zg ? zg.zellen.get(cx + "," + cz) : cx === lx && cz === lz ? 0 : undefined;
+            if (weg === undefined) return null;
+            const asche = Math.max(0, alter - (zg ? Gk.lavaStromAnkunft(sz, weg) : 0));
+            return { asche, busch: LAVA_ORT.luftC, wald: 0, strom, front: zg ? zg.front : undefined };
+        };
         let aus = 0;
         for (const stufe of wk.stufen) {
             stufe.kronen.lava.fill(0);
             stufe.kronen.glut.fill(0);
             stufe.kronen.riss.fill(0);
-            wirt._deckeStufeMalen(stufe, [LAVA_ORT], (st, x0, z0, x1, z1) => {
+            wirt._deckeStufeMalen(stufe, [LAVA_ORT, ...(zg ? zg.orte : [])], (st, x0, z0, x1, z1) => {
                 aus = Math.max(aus, wirt._lavaFlaeche(st, x0, z0, x1, z1, zelle));
             });
             wirt._kronenHoch(stufe, Infinity);
