@@ -162,7 +162,7 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
     // (d) der Rückbau, BEVOR er entsteht: ein Stand, der eine Landung zurückdreht, und jede fremde Landung seit dem eigenen Stand
     for (const o of offen) {
         if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck.slice(0, 11)} zurückdrehen (Index oder Baum vor ihr)`); // prettier-ignore
-        if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h.slice(0, 11)} (${o.vor.wer}) seit deinem Stand — erst \`git pull --rebase origin welt\``); // prettier-ignore
+        if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h.slice(0, 11)} (${o.vor.wer}) seit deinem Stand — erst \`node scripts/werkbank.cjs hebe\` (hebt den Baum samt ungebuchter Arbeit)`); // prettier-ignore
     }
     // (f) DAS STILLE GERÄT (fluss 31; Koordinator 6.12. 10:13: das OMEN war 7 h fort, keiner sah es): ein Gerät, das Macher führte und seit
     // WUNDE_GERAET_STILL_MS schweigt, steht an jedem anderen Gerät mit der Uhrzeit seines letzten Worts
