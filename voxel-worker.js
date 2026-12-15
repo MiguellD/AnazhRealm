@@ -1590,13 +1590,18 @@ function bodenEin(msg) {
 // liegt in IndexedDB ("anazhChunkMesh"/"chunks"), der zweite Boot liest den Ring von ihr. Stempel (`state.platte.stempel`:
 // Version · Generation · Erbgut · Form) ungleich → leeren; ein Fehler → nur noch Bau (`tot`); voll (`max`) → leeren —
 // die Korrektheit hängt nie an ihr. Der Main sagt, ob sie gilt (`state.platte.an`: headless aus).
-// DER STEMPEL TRÄGT DAS GESETZ DES FADENS (`QUELLE.gesetz`, SHA-256 der Quellen, die er lädt — `_quelleFaden`): ein Buch des
-// Bodens, das neu lädt (`KERN_TAUSCH.gelaende.neuLaden`), ändert ihn; bis hier las die neue Seite die Netze des alten Texts
-const platte = { auf: null, db: null, stempel: null, tot: false, zahl: 0 };
+// DER STEMPEL IST DER FINGERABDRUCK ALL SEINER EINGABEN (A16b, gelaende-core `platteStempel`): das Gesetz des Fadens
+// (`QUELLE.gesetz`, SHA-256 der Texte, die er lädt; ein heißer Tausch reicht das neue nach) und die Gesetz-Zahlen des Mains im
+// Stand. Ohne Gesetz bleibt die Platte zu (nie ein Stempel aus Leerstelle: bis hier hieß er dann „…|“ für jeden Kopf). Jeder
+// Eintrag trägt seinen Stempel, der Treffer wird an ihm geprüft (`platteTrefferHaelt`)
+const platte = { auf: null, db: null, stempel: null, tot: false, zahl: 0, von: null, gesetz: null, recht: null };
 function platteAuf() {
     const P = state.platte;
     if (!P || !P.an || platte.tot || !self.indexedDB) return Promise.resolve(null);
-    const stempel = P.stempel + "|" + ((QUELLE && QUELLE.gesetz) || "");
+    if (platte.von !== P || platte.gesetz !== QUELLE.gesetz)
+        [platte.von, platte.gesetz, platte.recht] = [P, QUELLE.gesetz, G.platteStempel(QUELLE.gesetz, state)];
+    const stempel = platte.recht;
+    if (!stempel) return Promise.resolve(null);
     if (platte.auf && platte.stempel === stempel) return platte.auf;
     platte.stempel = stempel;
     platte.db = null;
@@ -1633,7 +1638,14 @@ function plattePost(msg) {
                 db &&
                 new Promise((ok) => {
                     const g = db.transaction("chunks", "readonly").objectStore("chunks").get(msg.platte);
-                    g.onsuccess = () => ok(g.result || null);
+                    g.onsuccess = () => {
+                        const e = g.result;
+                        // kein Eintrag, einer ohne Stempel (die Form davor) oder ein heißer Tausch kam unterwegs: bauen
+                        if (!e || !e.netz || platte.gesetz !== QUELLE.gesetz) return ok(null);
+                        const nerv = G.platteTrefferHaelt(e.stempel, platte.stempel);
+                        if (nerv) self.postMessage({ type: "error", op: "platte", message: nerv + " · " + msg.platte });
+                        ok(nerv ? null : e.netz);
+                    };
                     g.onerror = () => ok(null);
                 })
         )
@@ -1663,7 +1675,8 @@ function plattePost(msg) {
 // mit Schlüssel wartete auf sie (`plattePost`)
 function platteLege(key, antwort) {
     const db = platte.db;
-    if (!db || platte.tot) return;
+    if (!db || platte.tot || platte.gesetz !== QUELLE.gesetz) return; // gebaut nach einem Gesetz, unter dem die Platte nicht steht
+
     try {
         const st = db.transaction("chunks", "readwrite").objectStore("chunks");
         // DER DECKEL (Reise, Gegner F3): zuerst fallen die Bytes der Welten, die der Stand nicht hält (`halte`: die Welt hier und
@@ -1689,7 +1702,7 @@ function platteLege(key, antwort) {
                 }
             };
         }
-        st.put(antwort, key).onerror = () => (platte.tot = true);
+        st.put({ stempel: platte.stempel, netz: antwort }, key).onerror = () => (platte.tot = true);
         platte.zahl++;
     } catch (_e) {
         platte.tot = true;

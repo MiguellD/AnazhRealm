@@ -3011,6 +3011,52 @@
         if (bestellt > gesandt) return "die Bestellung trägt die Welt " + bestellt + ", der Stand im Faden erst Welt " + gesandt + " — der Stand muss vor der Bestellung reisen"; // prettier-ignore
         return null;
     }
+    // DER STEMPEL DER PLATTE DES BODENS (A16b, Satz 8: ein Gedächtnis trägt im Schlüssel JEDE Eingabe; FNV-1a, Fowler/Noll/Vo
+    // 1991, hier 64 Bit aus zwei Saaten): das Gesetz der Tafel (`gesetz`, SHA-256 der Texte, die der Faden lädt — die Kerne, die
+    // späten, sein Rumpf, `_quelleFaden`) und der Fingerabdruck der Gesetz-Zahlen, die der Main in den Stand legt (Hydrosphäre,
+    // Boden-Palette, Wiesen-Grund, Fels-Stoff, Boden-Karte, Satz-Formen — Texte des Stamms, die kein SHA der Tafel sieht). Bis hier
+    // trug der Stempel eine Hand-Marke (VERSION, `CHUNK_IDB_FORM`) und die Nummer des Faden-Tauschs: eine Landung, die eine
+    // dieser Zahlen änderte, las nach kaltem Laden die Netze des alten Kopfs. Die Welt (Saat, Genese, Erbgut, Ort, Pegel) steht
+    // im Schlüssel des Eintrags (`_chunkIdbKey`), nie hier. Ohne Gesetz kein Stempel (null): die Platte bleibt zu, der Faden baut.
+    function platteStempel(gesetz, stand) {
+        if (typeof gesetz !== "string" || !/^[0-9a-f]{64}$/.test(gesetz)) return null;
+        const S = stand || {};
+        const s = JSON.stringify([S.hydroGesetz, S.regionSize, S.bodenPalette, S.wiesenGrund, S.felsStoff, S.bodenKarte, S.bodenSatz]); // prettier-ignore
+        let [a, b] = [2166136261, 0x9e3779b9];
+        for (let i = 0; i < s.length; i++) {
+            const c = s.charCodeAt(i);
+            a = Math.imul(a ^ c, 16777619);
+            b = Math.imul(b ^ c, 2246822519);
+        }
+        return gesetz + "|" + (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
+    }
+    // DER NERV DES TREFFERS: jeder Eintrag der Platte trägt den Stempel, unter dem er gebaut wurde; ein Treffer, dessen Stempel
+    // nicht der der offenen Platte ist, ist das Netz eines fremden Kopfs (die Platte hätte beim Öffnen geleert werden müssen).
+    // O(1) auf dem gelesenen Eintrag, Schwelle: Gleichheit. → null (hält) oder der Grund
+    function platteTrefferHaelt(eintrag, offen) {
+        if (eintrag === offen) return null;
+        const kurz = (x) => (typeof x === "string" ? x.slice(0, 12) + "…" + x.slice(-8) : String(x));
+        return "der Eintrag trägt den Stempel " + kurz(eintrag) + ", die Platte steht unter " + kurz(offen) + " — das Netz eines fremden Kopfs"; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Stempels → [] oder die Fehler beim Namen. Die MUTANTE: gleicher Stand, anderer Kern-Text (ein
+    // anderes Gesetz der Tafel) → anderer Stempel, der Nerv feuert auf dem alten Eintrag; ebenso eine geänderte Zahl des Mains
+    // (die Palette); gleiche Eingaben → gleicher Stempel, der Nerv schweigt; ohne Gesetz kein Stempel
+    function platteStempelSelbsttest() {
+        const f = [];
+        const sha = (z) => z.repeat(64);
+        const stand = { hydroGesetz: { regionSize: 512 }, regionSize: 512, bodenPalette: { erde: [0.2, 0.15, 0.1] } };
+        const alt = platteStempel(sha("a"), stand);
+        const gleich = platteStempel(sha("a"), JSON.parse(JSON.stringify(stand)));
+        const kern = platteStempel(sha("b"), stand);
+        const palette = platteStempel(sha("a"), Object.assign({}, stand, { bodenPalette: { erde: [0.2, 0.15, 0.11] } }));
+        if (!alt || alt !== gleich) f.push("gleiche Eingaben tragen verschiedene Stempel (" + alt + " · " + gleich + ")");
+        if (kern === alt) f.push("ein anderer Kern-Text (Gesetz der Tafel) trägt denselben Stempel — der alte Eintrag träfe");
+        if (palette === alt) f.push("eine andere Zahl des Mains (Boden-Palette) trägt denselben Stempel — der alte Eintrag träfe");
+        if (!platteTrefferHaelt(alt, kern)) f.push("der Eintrag des alten Kern-Texts unter dem neuen Stempel feuert den Nerv nicht");
+        if (platteTrefferHaelt(alt, gleich)) f.push("ein Eintrag unter seinem eigenen Stempel feuert: " + platteTrefferHaelt(alt, gleich)); // prettier-ignore
+        if (platteStempel("", stand) !== null || platteStempel(undefined, stand) !== null || platteStempel("abc", stand) !== null) f.push("ein Stand ohne Gesetz trägt einen Stempel"); // prettier-ignore
+        return f;
+    }
     // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
     // der Fläche, die das Bild zeichnet — `sinkt` (m unter der gezeichneten Fläche), `bild` (die gezeichnete Dicke dort, m). O(1)
     // auf dem Wert, den der Setzer ohnehin rechnet. → null (hält) oder der Grund
@@ -18487,6 +18533,9 @@
         hydroKastenLuecke: hydroKastenLuecke,
         hydroKastenHaelt: hydroKastenHaelt,
         hydroWeltReiheHaelt: hydroWeltReiheHaelt,
+        platteStempel: platteStempel,
+        platteTrefferHaelt: platteTrefferHaelt,
+        platteStempelSelbsttest: platteStempelSelbsttest,
         hydroKastenSelbsttest: hydroKastenSelbsttest,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
