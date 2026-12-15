@@ -961,7 +961,8 @@ const GEGENSTAND = Object.freeze({
     // moos: `moosDeckung(fe, km, nord, ny)` deckt an keiner Stufe der Heimat (300–4000 m) bei fe = 0 — die Feuchte fe hält nur der Stamm
     moos: { kern: "gelaende-core.js", fehlt: "bodenFeuchte(L, x, z) — die Feuchte, die moosDeckung liest, steht nur im Stamm (stamm/gelaende-boden.js _feuchteAt)" },
     eis: { ort: "eis:0.5" },
-    vulkan: { tat: `dsl '["lava",x,y,z]' (stamm/feld-dsl.js lava) · schau --ziel lava`, ding: "lava" },
+    // A152: der Kegel steht als Form im Gelände (erbgut.terme[0].form, der Entwurf vulkanausbruch-b) — die Schau nimmt ihn beim Namen
+    vulkan: { tat: `reise 10.68 77.57 (der Kegel als Form des Geländes, Entwurf vulkanausbruch-b) · der Ausbruch: dsl '["lava",x,y,z]'`, ding: "vulkan" }, // prettier-ignore
     sukzession: { tat: "die Fackel entfacht den Brand (stamm/kampf.js _brandEntfachen → stamm/feld-brand.js), der Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
     lebenslauf: { tat: "der Baum fällt im Brand (stamm/feld-brand.js), sein Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
     zerfall: { tat: "der Riss eines Tiers (stamm/kreatur-leben.js _kreaturFaellt → KADAVER) · schau --ziel tier", ding: "tier" },
