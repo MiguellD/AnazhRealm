@@ -301,7 +301,9 @@ class AnazhRealm_kreatur_verhalten {
             if (dx * dx + dz * dz > R * R) continue;
             quelle[0].x = k.position.x;
             quelle[0].z = k.position.z;
-            quelle[0].strength = K.fleisch;
+            // der Leib gast nach seiner Stufe aus (K.geruch, tetrapoda `kadaverGeruch`): die Schwelle bleibt je kg Fleisch, so
+            // wittert die Nase ihn, wo Fahne · Geruch ≥ Schwelle — in Windstille bis R + ℓ·ln(Geruch), frisch und zu nie
+            quelle[0].strength = K.fleisch * K.geruch;
             const w = this._scentAt(cx, cz, quelle);
             if (w >= N.schwelle * K.fleisch && w > bestS) {
                 bestS = w;

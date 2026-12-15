@@ -4120,6 +4120,15 @@ class AnazhRealm_kreatur_leben {
                 // tiefsten Stand nach dem Rücksprung der Uhr festhielt (43,9 statt 68,6 kg)
                 if (!(KF.gefressen >= 0)) KF.gefressen = 0; // ein Leib, der vor dem Tausch dieses Buchs fiel, trug noch keine Bisse als Geschichte
                 KF.fleisch = Math.max(0, KF.fleisch0 * vw.rest - KF.gefressen);
+                // DIE WITTERUNG folgt der Stufe (tetrapoda `kadaverGeruch`, Forbes 2014): kaum frisch, Gipfel aktiv, offen wie aktiv —
+                // die Nase der Fresser liest sie als Faktor ihrer Quelle (_kreaturAasZug)
+                const offen = KF.gefressen > 0;
+                KF.geruch = T.kadaverGeruch(add, offen);
+                const riecht = T.kadaverGeruchHaelt(KF.geruch, add, offen);
+                if (riecht)
+                    this._bruchMelden(
+                        `WITTERUNG: ${riecht} — Täter tetrapoda-core.js kadaverGeruch · kreatur-leben.js _tickLeichname`
+                    );
                 // DER LEIB IST DAS GESETZBUCH ZERFALL (Studio tetrapoda/kadaver, Payne 1965 · Megyesi 2005): liegt das Tier, trägt
                 // es den Leib aus `zeichne` des Kerns (kadaverParameter → Gau-Bau nurWerk → ZERFALL.zeichne) — Gattung, Masse, Alter,
                 // Saat, Tod (h0, T0) und Uhr vom Tier, Feuchte, Korn und Krone vom Ort; ein Gedächtnis je 5 Grad-Tage und Oktave der
