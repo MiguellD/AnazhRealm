@@ -860,6 +860,18 @@ class AnazhRealm_dirigent_takt {
         }
         // DIE NACHFÜLLER NACH `steht` (A16b): im selben Fenster des Verlaufs je schrittS gefragt — die Sekunde, in der sie schlossen
         if (A.steht != null) {
+            // DER SCHLEIER FÄLLT MIT `steht` (A16b, EINE Quelle): liegt er über einer stehenden Ankunft, nennt ihn der Nerv einmal, und
+            // die Uhr der Ankunft lässt ihn fallen — O(1), ein Blick auf das Element; der Wechsel der Welt hebt ihn für die NÄCHSTE
+            // Ankunft (`_weltTausch`), die ihn mit ihrem `steht` fallen lässt
+            if (!this._weltTausch && this._ladeschirmSteht()) {
+                const b = AnazhRealm.ankunftSchleierHaelt(A.steht, true, A.art);
+                if (b && A.schleierS == null) {
+                    A.schleierS = s;
+                    this._bruchMelden(b);
+                }
+                this._sprungVorhang = null;
+                this._ladeschirmWeg();
+            }
             if (st._weltbildDa && s <= V.n * V.schrittS && !(s - (A.nachGefragt ?? -Infinity) < V.schrittS)) {
                 A.nachGefragt = s;
                 this._ankunftNachTakt(A, this._ankunftOffen(o.leute), s);

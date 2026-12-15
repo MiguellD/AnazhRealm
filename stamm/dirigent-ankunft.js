@@ -1762,16 +1762,17 @@ class AnazhRealm_dirigent_ankunft {
     }
 
     // Der Ladeschirm weicht: nach dem ersten fertigen Weltbild, oder dem WebGPU-Tor (das Tor IST die Antwort — unter dem
-    // Ladeschirm läge es unsichtbar).
+    // Ladeschirm läge es unsichtbar). Er weicht IM SELBEN BILD (A16b, EINE Quelle mit `ankunft.steht`): bis hier blendete er
+    // 0,7 s aus (`transition: opacity`, verborgen nach 750 ms) — die Ankunft stand, der Schleier lag noch halb über ihr, und
+    // zweimal schoss die Schau des Koordinators den Schleier statt der Welt. Cerny 2019: das Ladebild hält, bis der Ort steht —
+    // dann ist das nächste Bild die Welt.
     _ladeschirmWeg() {
         if (typeof document === "undefined") return;
         const el = document.getElementById("ladeschirm");
         if (!el || el.hidden) return;
-        el.classList.add("weg");
         clearTimeout(el._wegUhr);
-        el._wegUhr = setTimeout(() => {
-            el.hidden = true;
-        }, 750);
+        el.classList.add("weg");
+        el.hidden = true;
     }
     // Der Ladeschirm steht wieder (der Vorhang des Sprungs, `_sprungVorhangWache`): derselbe Schirm wie beim Laden, sein Weichen
     // von eben (die Uhr von `_ladeschirmWeg`) verfällt
@@ -1846,11 +1847,12 @@ class AnazhRealm_dirigent_ankunft {
         return true;
     }
 
-    // Steht der Ladeschirm (die DOM-Wahrheit: da, nicht versteckt, nicht im Weichen)? Solange gehört keine Taste der Welt.
+    // Steht der Ladeschirm (die DOM-Wahrheit: da und nicht verborgen — er weicht im selben Bild, `_ladeschirmWeg`)? Solange gehört
+    // keine Taste der Welt, und `ankunft.steht` fragt dieselbe Zeile (`ankunftSchleierHaelt`).
     _ladeschirmSteht() {
         if (typeof document === "undefined") return false;
         const el = document.getElementById("ladeschirm");
-        return !!el && !el.hidden && !el.classList.contains("weg");
+        return !!el && !el.hidden;
     }
 
     // RUHT DIE EINGABE? (spielgang.K3) — seit VORBAU_RUHE_MS keine Taste, kein Zeiger-Druck (der Stempel der Capture-Hörer):
@@ -2111,6 +2113,21 @@ AnazhRealm._vorhangUrteil = function (offen, s, deckelS) {
         halb: faellt && o.length ? "ERSTES BILD HALB: der Vorhang des Sprungs fiel am Deckel " + deckelS + " s nach " + Math.round(s * 10) / 10 + " s, im Schirm offen " + o.join(", ") : null, // prettier-ignore
     };
 };
+// DER NERV DES SCHLEIERS (A16b, rein, O(1)): `ankunft.steht` und der Ladeschirm sind EINE Wahrheit — steht die Ankunft (`steht`
+// trägt eine Sekunde), liegt kein Schleier über dem Bild (`schleier`: das Element da und nicht verborgen, auch im Ausblenden).
+// → der Satz des Bruchs, null im Gesetz. Schwelle 0: Cerny 2019, das Ladebild hält, bis der Ort steht, danach zeigt das Bild die Welt
+AnazhRealm.ankunftSchleierHaelt = function (steht, schleier, art) {
+    if (!(Number.isFinite(steht) && schleier === true)) return null;
+    return `STEHT BEI HÄNGENDEM SCHLEIER: die Ankunft „${art || "?"}“ steht seit ${steht} s, der Ladeschirm liegt noch über dem Bild — eine Schau schösse den Schleier statt der Welt (Schwelle 0, Cerny 2019; Täter: wer den Schirm hob, ohne dass die Uhr der Ankunft ihn fallen lässt — stamm/dirigent-ankunft.js _ladeschirmAuf, stamm/speicher-laden.js _weltWechsel)`; // prettier-ignore
+};
+if (
+    !AnazhRealm.ankunftSchleierHaelt(2.4, true, "sprung") ||
+    AnazhRealm.ankunftSchleierHaelt(null, true, "sprung") ||
+    AnazhRealm.ankunftSchleierHaelt(2.4, false, "sprung")
+)
+    throw new Error(
+        "ankunftSchleierHaelt: der Selbsttest des Nervs „steht bei hängendem Schleier“ reisst (dirigent-ankunft.js)"
+    );
 // der Beweis (ankunft2, in der Seite: `lies` ruft ihn): leer = das Gesetz des Vorhangs hält; der provozierte Bruch (der Deckel mit
 // offenem Wald) muss den Nerv wecken, der stehende Schirm darf es nie
 AnazhRealm._vorhangSelbsttest = function () {
