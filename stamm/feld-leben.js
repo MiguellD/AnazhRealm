@@ -3112,12 +3112,24 @@ class AnazhRealm_feld_leben {
     // (TAT_NARBE.lava) hält das Leben der Zelle.
     // DER GUSS IST GESCHICHTE (Satz 8): `alterS` setzt seine Zeit auf die Welt-Uhr minus das Alter — die Decke steht im ersten
     // Bild so, wie sie nach so vielen Sekunden stünde (`_lavaZustand` rechnet aus h), ohne zu warten. Bis hier trug jeder Guss h = jetzt
-    _lavaGiessen(x, z, alterS = 0) {
+    // MIT RATE UND DAUER (`Q` m³/s, `tau` s) trägt die Tat die Glieder des Ereignisses und den Hang am Ort (die Höhen ±8 m,
+    // gelaende-core `lavaStromHang`): die Zunge, die Hebung der Decke und ihr Inflationsriss sind danach eine Funktion des Alters
+    // (`lavaStrom`); ohne Rate der Augenblicks-Guss
+    _lavaGiessen(x, z, alterS = 0, Q = 0, tau = 0) {
         const y = this._voxelSurfaceY(x, z);
         const wasser = this._nassAt(x, z) ? 1 : 0;
         this._lavaTaktT = -Infinity; // der nächste Takt malt die neue Decke in den Boden (`_lavaTakt`)
         const h = Math.round((this._weltStunde() - Math.max(0, alterS) / AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS) * 1e4) / 1e4; // prettier-ignore
-        return this._tatSchreiben("lava", x, z, { y: Math.round(y * 100) / 100, wasser, h });
+        const p = { y: Math.round(y * 100) / 100, wasser, h };
+        if (Q > 0 && tau > 0) {
+            const S = (dx, dz) => this._voxelSurfaceY(x + dx, z + dz);
+            const hang = globalThis.__gelaendeCore.lavaStromHang(S(8, 0) - S(-8, 0), S(0, 8) - S(0, -8), 16);
+            Object.assign(p, { Q, tau, hang: Math.round(hang * 1e3) / 1e3 });
+            // DER NERV DER ZUNGE (`lavaStromHaelt`, O(1) beim Guss): mit dieser Rate am Hang 0,28 nach 5 min L/W ≥ 5
+            const zb = globalThis.__gelaendeCore.lavaStromHaelt(globalThis.__gelaendeCore.lavaStrom({ Q, tau, hang: 0.28 }, 300)); // prettier-ignore
+            if (zb && Q >= 0.3) this._bruchMelden(`LAVA_STROM: ${zb} · Täter: gelaende-core.js (lavaStrom)`, new Error("zunge")); // prettier-ignore
+        }
+        return this._tatSchreiben("lava", x, z, p);
     }
 
     // DIE ANSAAT DES KLEES (stoffe#2, der Schreib-Akt der DSL-Op `klee`): die 16-m-Zelle am Ort trägt ab dieser Stunde einen
@@ -3146,9 +3158,16 @@ class AnazhRealm_feld_leben {
     }
     _lavaZustand(a, uhr) {
         const alterS = (this._weltStunde(uhr) - a.h) * AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS;
-        const z = globalThis.__gelaendeCore.lava(alterS, a.wasser === 1, this._temperaturAt(a.y, 0), {
-            stein: this._stoff("stein"),
-        });
+        const G = globalThis.__gelaendeCore;
+        const e = a.Q > 0 ? { Q: a.Q, tau: a.tau, hang: a.hang } : null;
+        const z = G.lava(alterS, a.wasser === 1, this._temperaturAt(a.y, 0), { stein: this._stoff("stein") }, 0, e);
+        if (e) {
+            // DER NERV DES INFLATIONSRISSES (`lavaInflationsRissHaelt`, O(1) auf dem Zustand, den die Decke ohnehin rechnet)
+            const s = G.lavaStrom(e, alterS);
+            const rb = G.lavaInflationsRissHaelt(z, s, alterS);
+            if (rb) this._bruchMelden(`LAVA_STROM: ${rb} · Täter: gelaende-core.js (lava, lavaStrom)`, new Error("inflation")); // prettier-ignore
+            z.strom = s;
+        }
         return Object.assign(z, { alterS });
     }
 
