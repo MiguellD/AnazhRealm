@@ -166,23 +166,40 @@ function hauptKlonUrteil(z) {
     if (z.schmutz > 0) return { tat: "halt", grund: `${z.schmutz} geänderte Dateien unter Aufsicht — nur ein sauberer Baum geht vorwärts` };
     return { tat: "vor", grund: "" };
 }
-// der Haupt-Klon des Lagers (der erste Arbeitsbaum: `git worktree list`) → { zeile, vorgefuehrt, hinter } — `git(cwd, ...args)` spawnSync
+// der Haupt-Klon des Lagers (der erste Arbeitsbaum: `git worktree list`), NUR gelesen (kein fetch, kein merge) → { klon, name, z,
+// dateien } | null — die geänderten Dateien unter Aufsicht beim Namen (15.12.: der Klon stand 107 Köpfe zurück, drei fremde Dateien
+// darin, und nur die Folge sagte es, einmal je Wortlaut; der Brief des Koordinators schwieg)
+function hauptKlonLesen(git, wo) {
+    const klon = (/^worktree (.+)$/m.exec(String(git(wo, "worktree", "list", "--porcelain").stdout || "")) || [])[1];
+    if (!klon || !fs.existsSync(klon)) return null;
+    const zweig = String(git(klon, "symbolic-ref", "--short", "-q", "HEAD").stdout || "").trim();
+    const zahl = (a, b) => Number(String(git(klon, "rev-list", "--count", `${a}..${b}`).stdout || "").trim()) || 0;
+    const z = { zweig, hinter: zweig === "main" ? zahl("HEAD", "origin/main") : 0, vor: zweig === "main" ? zahl("origin/main", "HEAD") : 0, schmutz: 0 };
+    const dateien = String(git(klon, "status", "--porcelain", "--untracked-files=no").stdout || "").split("\n").filter(Boolean).map((l) => l.slice(3).trim()); // prettier-ignore
+    z.schmutz = dateien.length;
+    return { klon, name: path.basename(klon), z, dateien };
+}
+// das Wort über den gelesenen Klon (rein) → { zeile, rot, hinter, tat }
+function hauptKlonZeile(k) {
+    if (!k) return { zeile: "der Haupt-Klon ist nicht lesbar (git worktree list)", rot: true, hinter: null, tat: "halt" };
+    const u = hauptKlonUrteil(k.z);
+    if (u.tat === "still") return { zeile: `${k.name} trägt die Linie (origin/main)${k.dateien.length ? ` · ${k.dateien.length} geänderte Dateien darin (${k.dateien.slice(0, 4).join(", ")})` : ""}`, rot: false, hinter: 0, tat: u.tat }; // prettier-ignore
+    const wer = k.dateien.length && u.tat === "halt" ? ` (${k.dateien.slice(0, 4).join(", ")}${k.dateien.length > 4 ? " …" : ""})` : "";
+    return { zeile: `${k.name} steht ${k.z.hinter} Köpfe hinter origin/main${u.grund ? ` — ${u.grund}${wer}` : ""}`, rot: u.tat === "halt", hinter: k.z.hinter, tat: u.tat }; // prettier-ignore
+}
+// der Haupt-Klon folgt der Linie → { zeile, vorgefuehrt, hinter } — `git(cwd, ...args)` spawnSync
 function hauptKlonFolgen(git, wo, geholt = null) {
     const g = (cwd, ...a) => git(cwd, ...a);
-    const liste = g(wo, "worktree", "list", "--porcelain");
-    const klon = (/^worktree (.+)$/m.exec(String(liste.stdout || "")) || [])[1];
-    if (!klon || !fs.existsSync(klon)) return { zeile: "der Haupt-Klon ist nicht lesbar (git worktree list)", vorgefuehrt: 0, hinter: null };
-    const name = path.basename(klon);
+    const vorab = (/^worktree (.+)$/m.exec(String(g(wo, "worktree", "list", "--porcelain").stdout || "")) || [])[1];
+    if (!vorab || !fs.existsSync(vorab)) return { zeile: "der Haupt-Klon ist nicht lesbar (git worktree list)", vorgefuehrt: 0, hinter: null };
+    const name = path.basename(vorab);
     // die Folge holt die Linie in FETCH_HEAD (`--refmap=`), nie in origin/main — der Klon folgt erst, wenn main geholt ist (EIN fetch)
-    const hol = geholt || g(klon, "fetch", "-q", "origin", "main"); // `geholt`: das Wecken holte schon, während es die Prozesse las
+    const hol = geholt || g(vorab, "fetch", "-q", "origin", "main"); // `geholt`: das Wecken holte schon, während es die Prozesse las
     if (hol.status !== 0) return { zeile: `${name}: origin/main nicht geholt — ${String(hol.stderr || "").trim().slice(0, 160)}`, vorgefuehrt: 0, hinter: null, rot: true }; // prettier-ignore
-    const zweig =String(g(klon, "symbolic-ref", "--short", "-q", "HEAD").stdout || "").trim();
-    const zahl = (a, b) => Number(String(g(klon, "rev-list", "--count", `${a}..${b}`).stdout || "").trim()) || 0;
-    const z = { zweig, hinter: zweig === "main" ? zahl("HEAD", "origin/main") : 0, vor: zweig === "main" ? zahl("origin/main", "HEAD") : 0, schmutz: 0 };
-    if (z.hinter > 0 && !z.vor) z.schmutz = String(g(klon, "status", "--porcelain", "--untracked-files=no").stdout || "").split("\n").filter(Boolean).length; // prettier-ignore
-    const u = hauptKlonUrteil(z);
-    if (u.tat === "still") return { zeile: `${name} trägt die Linie (origin/main)`, vorgefuehrt: 0, hinter: 0 };
-    if (u.tat === "halt") return { zeile: `${name} steht ${z.hinter} Köpfe hinter origin/main — ${u.grund}`, vorgefuehrt: 0, hinter: z.hinter, rot: true };
+    const k = hauptKlonLesen(g, wo);
+    const w = hauptKlonZeile(k);
+    if (w.tat !== "vor") return { zeile: w.zeile, vorgefuehrt: 0, hinter: w.hinter, rot: w.rot || undefined };
+    const { klon, z } = k;
     const vor = String(g(klon, "rev-parse", "--short=10", "HEAD").stdout || "").trim();
     const m = g(klon, "merge", "--ff-only", "-q", "origin/main");
     if (m.status !== 0) return { zeile: `${name} steht ${z.hinter} Köpfe hinter origin/main — der Vorlauf fiel: ${String(m.stderr || m.stdout || "").trim().split("\n").slice(0, 2).join(" | ").slice(0, 220)}`, vorgefuehrt: 0, hinter: z.hinter, rot: true }; // prettier-ignore
@@ -475,6 +492,10 @@ function erwachenSelbsttest() {
     // der Haupt-Klon: vorwärts nur sauber auf main ohne eigene Köpfe (Mutanten „schmutzig vor“, „eigene Köpfe überrollt“, „fremder Zweig“)
     const u = (o) => hauptKlonUrteil({ zweig: "main", hinter: 5, vor: 0, schmutz: 0, ...o }).tat;
     if (u({}) !== "vor" || u({ schmutz: 2 }) !== "halt" || u({ vor: 1 }) !== "halt" || u({ zweig: "takt27" }) !== "halt" || u({ hinter: 0 }) !== "still" || u({ zweig: "" }) !== "halt") f.push("das Urteil über den Haupt-Klon"); // prettier-ignore
+    // (A134, 15.12.) das Wort nennt die fremden Dateien des haltenden Klons beim Namen und ist ROT; ein vorwärts gehender ist es nie
+    const hz = (z, dateien = []) => hauptKlonZeile({ name: "heim", z: { zweig: "main", hinter: 107, vor: 0, schmutz: dateien.length, ...z }, dateien }); // prettier-ignore
+    const hzS = hz({}, ["gelaende-core.js", "scripts/lib/werkbank-starte.cjs"]);
+    if (!hzS.rot || !/107 Köpfe .*gelaende-core\.js, scripts\/lib\/werkbank-starte\.cjs/.test(hzS.zeile) || hz({}).rot || hz({}).tat !== "vor" || hauptKlonZeile(null).rot !== true) f.push(`das Wort über den Haupt-Klon (${hzS.zeile})`); // prettier-ignore
     // der Wecker: Pfade mit Backslash und Leerzeichen bleiben ganz, kein Fenster (Run …, 0, true)
     const w = weckerText("C:\\Users\\a b\\Anazh", "C:\\Program Files\\nodejs\\node.exe");
     if (!w.includes('sh.Run("\\"C:\\\\Program Files\\\\nodejs\\\\node.exe\\" \\"C:\\\\Users\\\\a b\\\\Anazh\\\\scripts\\\\werkbank.cjs\\" erwachen --still", 0, true);')) f.push(`der Wecker: ${w}`); // prettier-ignore
@@ -496,4 +517,4 @@ function erwachenSelbsttest() {
 
 if (require.main === module && process.argv[2] === "--starter") starterLauf(process.argv[3]);
 
-module.exports = { ERWACHEN, dienstStarten, lebt, prozesse, ahnenKette, dienstVon, hebungDarf, hauptKlonUrteil, hauptKlonFolgen, weckerText, aufgabeXml, aufgabeZustand, aufgabeLesen, aufgabeZeile, planGriff, erwachen, erwachenSelbsttest }; // prettier-ignore
+module.exports = { ERWACHEN, dienstStarten, lebt, prozesse, ahnenKette, dienstVon, hebungDarf, hauptKlonUrteil, hauptKlonLesen, hauptKlonZeile, hauptKlonFolgen, weckerText, aufgabeXml, aufgabeZustand, aufgabeLesen, aufgabeZeile, planGriff, erwachen, erwachenSelbsttest }; // prettier-ignore

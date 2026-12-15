@@ -3140,6 +3140,10 @@ async function briefKoordinator(ctx) {
     p();
     // (3) die Linie, die Türen, ihre Macher und ihr rotes Banner
     p(`**Die Linie:** origin/welt = ${kopf.ok ? kopf.out.trim().slice(0, 200) : "nicht lesbar (" + kopf.err + ")"}`);
+    // (platz8, A134 15.12.) DER HAUPT-KLON, nur gelesen: aus ihm lädt jede Sitzung CLAUDE.md und champion.md — hält sein Vorlauf (fremde
+    // Dateien, eigener Zweig), ist das ROT des Koordinators, nicht ein Satz der Folge einmal je Wortlaut (erwachen.cjs hauptKlonZeile)
+    const hk = (() => { try { const E = require("./erwachen.cjs"); return E.hauptKlonZeile(E.hauptKlonLesen((cwd, ...a) => require("child_process").spawnSync("git", a, { cwd, encoding: "utf8", windowsHide: true }), root)); } catch (e) { return { zeile: `nicht lesbar (${e.message})`, rot: true }; } })(); // prettier-ignore
+    p(`**Der Haupt-Klon:** ${hk.rot ? "ROT — " : ""}${hk.zeile}${hk.rot ? " — die Hand des Koordinators: dort sichten, zurück auf main, `merge --ff-only origin/main`" : ""}`); // prettier-ignore
     const S = require("./schritt.cjs");
     for (const t of T) {
         const akt = t.akt && !t.akt.fehler ? t.akt : null;

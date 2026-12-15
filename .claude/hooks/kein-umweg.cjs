@@ -134,6 +134,112 @@ function schreibUrteil(ein, heim, baumVon = () => null) {
     const dort = baum ? `${posixPfad(baum)}/${rel}` : `<dein BAUM aus dem Start-Prompt>/${rel}`;
     return { regel: "hauptbaum", grund: `Schreib-Ruf eines Machers in den Hauptbaum (${h}). ${rel} gehört dem Koordinator und jeder Werkbank dieses Geräts — ein Bruch dort bricht alle. Schreibe denselben Pfad in DEINEM Baum: ${dort}. Frei bleiben ${h}/artifacts/ und alles außerhalb des Hauptbaums.` }; // prettier-ignore
 }
+// DIESELBE WAND IN DER SCHALE (platz8 15.12., Schlange A134; der Täter-Diff artifacts/meister-1512/heim-verirrt-1512.diff: drei fremde
+// Dateien im Hauptbaum — ein Byte-Order-Mark aus gelaende-core.js, eine Zeile in werkbank-starte.cjs, eine in einem Entwurf —, dazu ein
+// `git checkout --` eines Machers dort; kein Edit-Ruf trug sie, die Schale schrieb): der cwd eines Subagenten fällt zwischen zwei Rufen in
+// den Hauptbaum zurück, ein Ruf ohne `Set-Location <BAUM>` vorn schreibt dort. (rein) Eingang, Hauptbaum, Baum-Leser → null | { regel, grund }:
+// ein Bash- oder PowerShell-Ruf eines Subagenten, der im Hauptbaum außerhalb artifacts/ schreibt — git, das den Baum ändert, prettier
+// --write, die Schreib-Cmdlets der PowerShell und cp/mv/rm/tee/sed -i, eine Umleitung `>`, `werkbank.cjs lande` —, wird verweigert
+const SCHALE_WERKZEUG = /^(Bash|PowerShell)$/;
+const GIT_SCHREIBT = new Set(["checkout", "restore", "reset", "apply", "merge", "pull", "am", "cherry-pick", "revert", "commit", "rebase", "switch", "clean", "rm", "mv", "add", "stash"]); // prettier-ignore
+const ORT_VERB = new Set(["set-location", "sl", "cd", "chdir", "push-location", "pushd"]);
+const SCHREIB_VERB = new Set(["set-content", "sc", "add-content", "ac", "out-file", "clear-content", "clc", "new-item", "ni", "remove-item", "ri", "rm", "del", "erase", "rmdir", "rd", "rename-item", "ren", "rni", "tee-object", "tee", "touch", "sed"]); // prettier-ignore
+const ZIEL_VERB = new Set(["copy-item", "cpi", "cp", "copy", "move-item", "mi", "mv", "move"]);
+const PFAD_SCHALTER = /^-(path|literalpath|filepath|destination)$/i;
+const OHNE_WERT = /^-(force|nonewline|recurse|append|noclobber|passthru|whatif|i|r|f|rf|fr|v|p|n|a|confirm(:\S*)?)$/i;
+function schaleAbschnitte(cmd) {
+    // Heredoc-Rümpfe und Here-Strings sind Worte (wie `nackt`); Zeichenketten werden Platzhalter, ihr Inhalt bleibt als Wort lesbar
+    const s = String(cmd || "")
+        .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g, " ")
+        .replace(/@(['"])\r?\n[\s\S]*?\r?\n\1@/g, " '' ");
+    const ketten = [];
+    const maske = s.replace(/'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)"/g, (m, a, b) => `\u0001${ketten.push(a != null ? a.replace(/''/g, "'") : b) - 1}\u0001`); // prettier-ignore
+    const wort = (t) => t.replace(/\u0001(\d+)\u0001/g, (m, i) => ketten[Number(i)]);
+    return maske
+        .split(/\|\||&&|[;|\r\n]/)
+        .map((a) => a.trim())
+        .filter(Boolean)
+        .map((a) => ({ worte: (a.match(/[^\s]+/g) || []).map(wort), roh: a, wort }));
+}
+function schaleUrteil(ein, heim, baumVon = () => null) {
+    if (!ein || !SCHALE_WERKZEUG.test(String(ein.tool_name || "")) || !ein.agent_id || !heim) return null;
+    const P = require("path");
+    const h = posixPfad(P.resolve(heim));
+    const klein = /^[a-z]:\//i.test(h);
+    const norm = (x) => (klein ? x.toLowerCase() : x);
+    // der Pfad im Hauptbaum außerhalb artifacts/ → sein relativer Name, sonst null
+    const imHeim = (p, wo) => {
+        if (!p || /^\$null$|^&\d$|^\/dev\/null$|^nul$/i.test(p)) return null;
+        const z = posixPfad(P.resolve(wo, p));
+        if (!(norm(z) + "/").startsWith(norm(h) + "/")) return null;
+        const rel = z.slice(h.length + 1);
+        return /^artifacts(\/|$)/i.test(rel) ? null : rel || ".";
+    };
+    let wo = String(ein.cwd || heim);
+    let treffer = null;
+    for (const { worte, roh, wort } of schaleAbschnitte(String((ein.tool_input && ein.tool_input.command) || ""))) {
+        const w = worte[0] === "&" || worte[0] === "." ? worte.slice(1) : worte;
+        const verb = String(w[0] || "").toLowerCase().replace(/\.exe$/, "");
+        const frei = w.slice(1);
+        // die Positionen (ohne Schalter und ihre Werte) und die Werte der Pfad-Schalter
+        const pos = [];
+        const pfadWerte = [];
+        for (let i = 0; i < frei.length; i++) {
+            const t = frei[i];
+            if (/^-/.test(t) && t.length > 1) {
+                if (PFAD_SCHALTER.test(t)) pfadWerte.push(frei[++i]);
+                else if (!OHNE_WERT.test(t) && !/:/.test(t) && verb !== "sed" && verb !== "git" && !/prettier/.test(w.join(" "))) i++;
+                continue;
+            }
+            if (/^[<>]|^\d?>/.test(t)) break;
+            pos.push(t);
+        }
+        if (ORT_VERB.has(verb)) {
+            const ziel = pfadWerte[0] || pos[0];
+            if (ziel) wo = P.resolve(wo, ziel);
+            continue;
+        }
+        // die Umleitung in eine Datei (`>`, `>>`, `2>`, `*>`) — die Maske trägt keine Zeichenkette mehr, ein `>` darin zählt nie
+        for (const m of roh.matchAll(/(?:^|[^\w=>-])[1-6*]?>>?\s*(\u0001\d+\u0001|[^\s<>]+)/g)) {
+            const rel = imHeim(wort(m[1]), wo);
+            if (rel && !treffer) treffer = { was: `die Umleitung > ${wort(m[1])}`, rel };
+        }
+        if (verb === "git") {
+            let gwo = wo;
+            let i = 1;
+            for (; i < w.length && /^-/.test(w[i]); i++) if (w[i] === "-C" || w[i] === "-c") (w[i] === "-C" ? (gwo = P.resolve(wo, w[i + 1] || ".")) : 0, i++); // prettier-ignore
+            const sub = String(w[i] || "");
+            const rel = GIT_SCHREIBT.has(sub) ? imHeim(gwo, wo) : null;
+            if (rel && !treffer) treffer = { was: `git ${sub}`, rel };
+            continue;
+        }
+        const pi = w.findIndex((t) => /(^|[\\/])prettier(\.cmd)?$/i.test(t));
+        if (pi >= 0 && w.some((t) => t === "--write" || t === "-w")) {
+            for (const t of w.slice(pi + 1).filter((t) => !/^-/.test(t))) {
+                const rel = imHeim(t, wo);
+                if (rel && !treffer) treffer = { was: "prettier --write", rel };
+            }
+            continue;
+        }
+        const wk = w.findIndex((t) => /(^|[\\/])scripts[\\/]werkbank\.cjs$/i.test(t));
+        if (wk >= 0 && w[wk + 1] === "lande") {
+            const baum = /[\\/]/.test(w[wk].replace(/^scripts[\\/]werkbank\.cjs$/i, "")) ? P.resolve(wo, w[wk], "..", "..") : wo;
+            const rel = imHeim(baum, wo);
+            if (rel && !treffer) treffer = { was: "werkbank.cjs lande", rel };
+            continue;
+        }
+        if (verb === "sed" && !w.some((t) => /^-i/.test(t))) continue;
+        const ziele = SCHREIB_VERB.has(verb) ? [...pfadWerte, ...(verb === "sed" || verb === "tee" ? pos.slice(-1) : pos.slice(0, 1))] : ZIEL_VERB.has(verb) ? [...pfadWerte.slice(-1), ...(pfadWerte.length ? [] : pos.slice(-1)), ...(/^(move-item|mi|mv|move)$/.test(verb) ? pos.slice(0, 1) : [])] : []; // prettier-ignore
+        for (const t of ziele) {
+            const rel = imHeim(t, wo);
+            if (rel && !treffer) treffer = { was: w[0], rel };
+        }
+    }
+    if (!treffer) return null;
+    const baum = baumVon(ein);
+    const geh = baum ? posixPfad(baum) : "<dein BAUM aus dem Start-Prompt>";
+    return { regel: "hauptbaum", grund: `Schreib-Ruf eines Machers in den Hauptbaum über die Schale (${h}): ${treffer.was} trifft ${treffer.rel}. Dein cwd fällt zwischen zwei Rufen in den Hauptbaum zurück — jeder Ruf beginnt mit \`Set-Location ${geh};\`. Frei bleiben ${h}/artifacts/ und alles außerhalb des Hauptbaums.` }; // prettier-ignore
+}
 // (unrein, ≤ 16 KB von der Platte) der BAUM des Machers aus der ersten Zeile seines Protokolls („… NAME platz2 · BAUM C:/… · ZEILE …“):
 // das Protokoll des Subagenten liegt neben dem der Sitzung (<sitzung>/subagents/agent-<agent_id>.jsonl) oder ist selbst transcript_path
 function baumAusProtokoll(ein) {
@@ -289,6 +395,38 @@ function selbsttest() {
             const ohne = schreibUrteil(ein("Edit", P.join(heim, "scripts", "x.cjs"), { transcript_path: P.join(tmp, "fehlt.jsonl") }), heim, baumAusProtokoll); // prettier-ignore
             if (!ohne || !/<dein BAUM aus dem Start-Prompt>\/scripts\/x\.cjs/.test(ohne.grund)) rot.push(`ohne Protokoll ging der Schreib-Ruf durch: ${JSON.stringify(ohne)}`); // prettier-ignore
             S.push("hauptbaum");
+            // dieselbe Wand in der Schale: der Fall des Täters (Set-Location Hauptbaum; git checkout --), der cwd-Rückfall, prettier, Umleitung
+            const sch = (cmd, mehr = {}) => ({ tool_name: "PowerShell", tool_input: { command: cmd }, cwd: heim, session_id: "s1", transcript_path: sitzung, agent_id: "a1", agent_type: "champion", ...mehr }); // prettier-ignore
+            const eig = "C:/Users/x/AnazhRealm-platz9";
+            const S3 = [
+                [sch(`Set-Location ${heim}; git checkout -- scripts/lib/werkbank-tausch-aus.cjs scripts/werkbank.cjs`, { cwd: eig }), "hauptbaum"],
+                [sch(`Set-Location ${eig}; git checkout -- scripts/lib/werkbank-tausch-aus.cjs`), null],
+                [sch("git status --short; git log --oneline -3; git diff --stat"), null],
+                [sch(`git -C ${heim} merge --ff-only origin/main`, { cwd: eig }), "hauptbaum"],
+                [sch("npx prettier --write stamm/a.js"), "hauptbaum"],
+                [sch(`npx prettier --write ${eig}/stamm/a.js`), null],
+                [sch("node scripts/werkbank.cjs schirm --port 4496 > artifacts/meister-1512/platz9-schirm.txt"), null],
+                [sch("node scripts/werkbank.cjs schirm > C:/Temp/platz9-schirm.txt"), null],
+                [sch("node x.js > stamm/kaputt.js"), "hauptbaum"],
+                [sch("Set-Content -Path gelaende-core.js -Value 'x' -Encoding utf8"), "hauptbaum"],
+                [sch(`Copy-Item scripts/lib/brief.cjs ${eig}/scripts/lib/brief.cjs`), null],
+                [sch(`Copy-Item ${eig}/a.js -Destination stamm/a.js -Force`), "hauptbaum"],
+                [sch("Remove-Item stamm/alt.js -Force -Confirm:$false"), "hauptbaum"],
+                [sch("node scripts/werkbank.cjs lande -F C:/Temp/m.txt"), "hauptbaum"],
+                [sch(`Set-Location ${eig}; node scripts/werkbank.cjs lande -F C:/Temp/m.txt`), null],
+                [sch("git grep -n 'x > y' -- stamm; Get-Content stamm/a.js | Select-Object -First 5 2>$null"), null],
+                [sch("git checkout -- stamm/a.js", { agent_id: undefined, agent_type: undefined }), null],
+                [{ ...sch("git checkout -- stamm/a.js"), tool_name: "Bash" }, "hauptbaum"],
+            ];
+            for (const [e, soll] of S3) {
+                const t0 = process.hrtime.bigint();
+                const u = schaleUrteil(e, heim, baumAusProtokoll);
+                const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+                S.push(soll);
+                if ((u ? u.regel : null) !== soll) rot.push(`schaleUrteil ${e.tool_input.command.slice(0, 70)} → ${u ? u.regel : "frei"}, Soll ${soll || "frei"}`); // prettier-ignore
+                if (ms > 50) rot.push(`schaleUrteil kostete ${ms.toFixed(1)} ms > 50 ms`);
+                if (u && !u.grund.includes(`Set-Location ${eig};`)) rot.push(`die Absage der Schale nennt den Baum nicht: ${u.grund.slice(0, 160)}`);
+            }
         } finally {
             F3.rmSync(tmp, { recursive: true, force: true });
         }
@@ -325,7 +463,7 @@ else {
             const cmd = String((ein.tool_input && ein.tool_input.command) || "");
             // der Hauptbaum ist der Baum dieses Hakens (settings.json ruft ihn als ${CLAUDE_PROJECT_DIR}/.claude/hooks/…)
             const heim = process.env.CLAUDE_PROJECT_DIR || require("path").resolve(__dirname, "..", "..");
-            const u = SCHREIB_WERKZEUG.test(String(ein.tool_name || "")) ? schreibUrteil(ein, heim, baumAusProtokoll) : cmd ? urteil(cmd, weltLebt, (c) => handVorDemRuf(c, String(ein.cwd || process.cwd()))) : null; // prettier-ignore
+            const u = SCHREIB_WERKZEUG.test(String(ein.tool_name || "")) ? schreibUrteil(ein, heim, baumAusProtokoll) : cmd ? schaleUrteil(ein, heim, baumAusProtokoll) || urteil(cmd, weltLebt, (c) => handVorDemRuf(c, String(ein.cwd || process.cwd()))) : null; // prettier-ignore
             if (u)
                 process.stdout.write(
                     JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `KEIN UMWEG (${u.regel}): ${u.grund}` } }),
