@@ -22,7 +22,18 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
         await warte(geladen, "das Laden der Seite");
         const w = f.contentWindow, d = f.contentDocument; // prettier-ignore
         if (!d || !d.body) return { fehler: "der Rahmen trägt kein Dokument" };
-        const bild = () => warte(new Promise((ja) => w.requestAnimationFrame(ja)), "ein gezeichnetes Bild");
+        // DIE FRIST DER KARTE (A146): das längste Bild, nachdem die Seite zweimal zeichnete (Bau und Pipelines davor zählen nicht) — hält
+        // eines die Karte länger als a.karteMs, weigert das Studio die Seite, bevor der Treiber fällt (Windows TdrDelay 2 s → DEVICE_HUNG)
+        let vor = 0, lang = 0, je = 0; // prettier-ignore
+        d.addEventListener("visibilitychange", () => (vor = 0)); // ein verdecktes Fenster drosselt sein Bild — die Lücke ist nicht die Karte
+        const bild = () => warte(new Promise((ja) => w.requestAnimationFrame((t) => {
+            if (vor && !d.hidden && (Array.isArray(w.__azHaken) ? (w.__azBilder || 0) >= 2 : je >= 2)) lang = Math.max(lang, t - vor);
+            vor = t;
+            je++;
+            ja();
+        })), "ein gezeichnetes Bild").then(() => {
+            if (lang > a.karteMs) throw Object.assign(new Error(`die Seite hält die Karte ${Math.round(lang)} ms in einem Bild (Frist ${a.karteMs} ms) — das Studio weigert sie, bevor der Treiber fällt (TdrDelay 2 s)`), { karte: true }); // prettier-ignore
+        });
         await bild();
         await bild();
         // eine Seite mit Haken (ENTWURF_FANG) zeichnet nach `await renderer.init()` erst NACH ihrem load (WebGPU, platz5 A102): bis zu
@@ -66,11 +77,14 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
                 if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
                 window.__studioGross = c.toDataURL(a.art, 0.9);
                 const zustand = `Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
-                ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand });
+                ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand, karte: Math.round(lang) });
             } catch (e) {
                 nein(e);
             }
         })), "das Bild");
+    } catch (e) {
+        if (e && e.karte) return { fehler: e.message, karte: Math.round(lang) };
+        throw e;
     } finally {
         f.remove();
     }
@@ -1331,7 +1345,15 @@ async function studioHalter() {
         const jpg = /\.jpe?g$/i.test(b.datei);
         // die Frist der Seite (platz5 A134): vulkan baut synchron (build, Zeile 740) und zeichnet die Szene MIT Werk erst nach Bau und
         // Umwelt-Würfel — 25 s nahmen nur die frühen Würfel-Bilder (Maske 10 %, „ZWEI KAMERAS“); die Welt hält das nicht, die Wache oben schon
-        const r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000 })})`, 60000)); // prettier-ignore
+        // das Buch der Karte (A146): das Fenster steht darin, solange es die Karte hält — fällt das Gerät, nennt die Tür es als Täter
+        const kid = `studio-${STUDIO_TUER}-${t0}`;
+        WERKBANK_NAMEN.karteBuchen({ id: kid, fenster: `Studio :${STUDIO_TUER} · Entwurf ${weg}`, autor: autorName() || "studio", ab: t0 });
+        let r;
+        try {
+            r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000, karteMs: WERKBANK_NAMEN.KARTE_FRIST_MS })})`, 60000)); // prettier-ignore
+        } finally {
+            WERKBANK_NAMEN.karteBuchen({ id: kid, ende: Date.now(), ms: r && r.karte });
+        }
         if (r.fehler) throw new Error(`entwurf ${weg}: ${r.fehler}`);
         const daten = await grossHolen(r.gross);
         fs.mkdirSync(path.dirname(b.datei), { recursive: true });

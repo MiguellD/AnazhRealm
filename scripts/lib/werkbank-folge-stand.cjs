@@ -471,14 +471,81 @@ const heilKreist = (geheilt, jetzt) => geheilt != null && jetzt - geheilt < BILD
 // `u` das Urteil (`bildUrteil`), `s` die Lesung, `z` = { anstoss (Zeit des Anstoßes dieses Tods oder null), letzterAkt ({ nr, autor, was,
 // ende }), geheilt, jetzt } → { griff: "vorn" | "anstoss" | "heilen" | "kreist", zeile }
 const BILD_NACHWIRKUNG_MS = 60000; // so lange nach seinem Ende steht ein Akt in der Zeile eines stehenden Bilds
+// DIE PAUSE DER HEILUNG WÄCHST, DIE TÜR GIBT NIE AUF (rein, platz2 A146; Meister-Welt :4496 15.12.: das Gerät der GPU verloren 12:32:02Z,
+// geheilt 12:32:12Z, 12:32:52Z wieder verloren → „die Heilung kreist … die Welt braucht die Hand“, während die Wand `kein-umweg` die Hand
+// verweigerte, weil die Tür antwortete — 11 min ohne Bild, bis 12:43:32Z ein Akt den Tod löste und die Heilung in 6 s griff): je Heilung
+// `heilungen` (Zeiten) zählt die Serie `k` die Heilungen, zwischen denen weniger als `ruheMs` lag; die nächste kommt `ersteMs · 2^(k−1)`
+// (Decke `deckeMs`) nach dem Tod `seit`, höchstens `jeStunde` je Stunde — danach wartet sie, bis die älteste aus der Stunde fällt
+// Quelle: Kubernetes Pod Lifecycle „Container restarts“ — exponential backoff 10 s, 20 s, 40 s …, capped at 300 s; reset after 10 min without problems
+const HEIL_PAUSE = Object.freeze({ ersteMs: 10000, deckeMs: 300000, ruheMs: 600000, stundeMs: 3600000, jeStunde: 8 });
+function heilPause(heilungen, jetzt, seit = jetzt) {
+    const P = HEIL_PAUSE;
+    const h = (heilungen || []).filter((t) => t != null && jetzt - t < P.stundeMs).sort((a, b) => a - b);
+    let k = 0;
+    if (h.length && jetzt - h[h.length - 1] < P.ruheMs) for (k = 1; k < h.length && h[h.length - k] - h[h.length - k - 1] < P.ruheMs; k++);
+    const pauseMs = k ? Math.min(P.ersteMs * 2 ** (k - 1), P.deckeMs) : 0;
+    const voll = h.length >= P.jeStunde;
+    const ab = Math.max(seit + pauseMs, voll ? h[h.length - P.jeStunde] + P.stundeMs : 0);
+    return { k, pauseMs, stunde: h.length, voll, inMs: Math.max(0, ab - jetzt) };
+}
+// DIE KARTE DER SEITE (A146, je Schlag nur bei verlorenem Gerät): WebGPU `requestAdapter()` an der toten Seite — eine Karte ohne Rückfall
+// (`isFallbackAdapter`, W3C WebGPU §4.3: der Software-Adapter) heißt, der Treiber steht wieder; null heißt, er steht nicht
+const KARTE_SEITE = `(async () => { if (!navigator.gpu) return { da: false, name: "kein navigator.gpu" }; const a = await navigator.gpu.requestAdapter(); if (!a) return { da: false, name: null }; const i = a.info || {}; return { da: true, rueckfall: !!(a.isFallbackAdapter || i.isFallbackAdapter), name: [i.vendor, i.architecture].filter(Boolean).join(" ") || "ohne Namen" }; })()`; // prettier-ignore
+// DAS VERLORENE GERÄT (rein, A146): heilt nur, wenn die Karte da ist und die Pause der Serie um — sonst „ohne karte“ oder „wartet“, beide
+// urteilt der nächste Schlag neu (nie ein gehaltener Tod, nie „die Hand“)
+function geraetGriff(z) {
+    const K = z.karte;
+    if (!K || !K.da) return { griff: "ohne karte", zeile: `keine Karte antwortet (requestAdapter ${K ? `null${K.name ? ` · ${K.name}` : ""}` : `schweigt ${BILD_PULS.evalMs / 1000} s`}) — die Tür heilt nicht, bevor der Treiber wieder steht, und fragt je Schlag` }; // prettier-ignore
+    if (K.rueckfall) return { griff: "ohne karte", zeile: `nur der Rückfall antwortet (${K.name}, Software) — die Tür heilt nicht auf ihn und fragt je Schlag` };
+    const P = heilPause(z.heilungen || (z.geheilt != null ? [z.geheilt] : []), z.jetzt, z.seit == null ? z.jetzt : z.seit);
+    if (P.inMs > 0) return { griff: "wartet", zeile: `die Karte ist da (${K.name}) — ${P.voll ? `die Decke von ${HEIL_PAUSE.jeStunde} Heilungen je Stunde steht` : `Heilung ${P.k + 1} der Serie nach ${P.pauseMs / 1000} s Pause`}, sie kommt in ${Math.ceil(P.inMs / 1000)} s` }; // prettier-ignore
+    return { griff: "heilen", zeile: `die Karte ist da (${K.name}) — die Werkbank lädt die Welt am Ort neu (Heilung ${P.k + 1} der Serie${P.k ? ` nach ${P.pauseMs / 1000} s Pause` : ""})` }; // prettier-ignore
+}
+// WER HIELT DIE KARTE (A146, Täter des Verlusts nach platz5, fund 7d5ef610e6: die Entwurfseite vulkan im Studio, DXGI_ERROR_DEVICE_HUNG):
+// ein Fenster der Werkbank, das auf der Karte zeichnet, schreibt Beginn und Ende (und sein längstes Bild) in das EINE Buch des Geräts
+// (`os.tmpdir()`, jede Tür und jedes Studio jedes Baums liest dasselbe); `karteTaeter` (rein) nennt das Fenster, das zur Zeit `t` des
+// Verlusts offen war oder binnen `nachMs` davor schloss — das offene zuerst (das hängende schreibt nie sein Ende), dann das längste Bild
+const KARTE_NACH_MS = 30000;
+// DIE FRIST DER KARTE (A146, Kennwert der Werkbank): so lange darf ein Bild einer Seite im Studio die Karte halten, bevor das Studio sie
+// weigert — Microsoft „Timeout Detection and Recovery“: TdrDelay 2 s setzt den Treiber zurück (DXGI_ERROR_DEVICE_HUNG); 0,3 s ist ein
+// Siebtel davon und das Neunfache eines Bilds bei 30 Hz (33 ms) — kein gesundes Bild reicht hin, jedes hängende fällt vor dem Treiber
+const KARTE_FRIST_MS = 300;
+const karteBuch = () => path.join(require("os").tmpdir(), "anazh-karte.jsonl");
+function karteBuchen(e) {
+    try {
+        const d = karteBuch();
+        if (fs.existsSync(d) && fs.statSync(d).size > 65536) fs.writeFileSync(d, fs.readFileSync(d, "utf8").split("\n").slice(-200).join("\n"));
+        fs.appendFileSync(d, JSON.stringify(e) + "\n");
+    } catch (x) {
+        console.log(`[karte] das Buch der Karte nahm die Zeile nicht: ${String(x && x.message).slice(0, 120)}`);
+    }
+}
+const karteLesen = () => {
+    try {
+        return fs.readFileSync(karteBuch(), "utf8").split("\n").filter(Boolean).map((z) => { try { return JSON.parse(z); } catch { return null; } }).filter(Boolean); // prettier-ignore
+    } catch {
+        return [];
+    }
+};
+function karteTaeter(zeilen, t) {
+    const offen = new Map();
+    for (const e of zeilen || []) {
+        const alt = offen.get(e.id) || { id: e.id, fenster: e.fenster, autor: e.autor, ab: e.ab, ende: null, ms: 0 };
+        offen.set(e.id, Object.assign(alt, e.ende != null ? { ende: e.ende } : {}, { ms: Math.max(alt.ms, e.ms || 0) }));
+    }
+    const k = [...offen.values()].filter((e) => e.ab <= t && (e.ende == null || e.ende >= t - KARTE_NACH_MS)).sort((a, b) => (a.ende == null ? 0 : 1) - (b.ende == null ? 0 : 1) || b.ms - a.ms || b.ab - a.ab); // prettier-ignore
+    return k[0] || null;
+}
 function bildGriff(u, s, z) {
+    if (s && s.verloren) return geraetGriff(z);
     const steht = !!(s && /^(kein neues Bild|das Bild zeichnet)/.test(String(u.tot || "")));
     if (steht && s.verdeckt) return { griff: "vorn", zeile: "der Tab kommt nach vorn" };
     const a = z.letzterAkt;
     const nach = a && a.ende != null && z.jetzt - a.ende < BILD_NACHWIRKUNG_MS ? `Akt ${a.nr} (${a.autor} · ${a.was}) endete vor ${Math.round((z.jetzt - a.ende) / 1000)} s` : null; // prettier-ignore
     if (steht && z.anstoss == null) return { griff: "anstoss", zeile: `ANSTOSS statt Laden — die Bühne fällt, der Loop läuft an der Seite${nach ? ` (${nach})` : ""}; erst wenn das Bild ${BILD_PULS.standMs / 1000} s danach noch steht, lädt die Werkbank` }; // prettier-ignore
     const danach = steht ? `auch ${Math.round((z.jetzt - z.anstoss) / 1000)} s nach dem Anstoß — ` : "";
-    if (heilKreist(z.geheilt, z.jetzt)) return { griff: "kreist", zeile: `${danach}die Heilung kreist (die letzte vor ${Math.round((z.jetzt - z.geheilt) / 1000)} s) — die Werkbank lädt NICHT erneut, die Welt braucht die Hand` }; // prettier-ignore
+    // (A146) der Kreis hält den Tod nie: der nächste Schlag urteilt neu, nach `kreisMs` heilt die Tür wieder — keine Welt ruft die Hand, die die Wand verweigert
+    if (heilKreist(z.geheilt, z.jetzt)) return { griff: "kreist", zeile: `${danach}die Heilung kreist (die letzte vor ${Math.round((z.jetzt - z.geheilt) / 1000)} s) — die Werkbank lädt erst in ${Math.ceil((BILD_PULS.kreisMs - (z.jetzt - z.geheilt)) / 1000)} s erneut` }; // prettier-ignore
     return { griff: "heilen", zeile: `${danach}die Werkbank lädt die Welt am Ort neu${nach ? ` (${nach})` : ""}` };
 }
 // DIE SEITE NENNT IHREN FORTSCHRITT ROH, DIE TÜR URTEILT (`pulsSeite`, werkbank1): die Abrufe zählt ein PerformanceObserver (der Puffer
@@ -498,5 +565,5 @@ if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfZuletzt: st._loopWurfZuletzt ? String(st._loopWurfZuletzt).slice(0, 200) : null, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa > 0 && st._weltbildDa >= anfang ? +((st._weltbildDa - anfang) / 1000).toFixed(1) : null }; })()`; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { manifestForm, manifestFormWechsel, seiteNennt, dienstVon, folgePlan, folgeLadeGrund, gitRuf, klonWert, GIT_OHNE_HOLEN, gitDa, tauschDiff, blobLegen, gitKennung, GL_FRAGE, EXISTENZ_FRAGE, EXISTENZ_SPERRE, existenzOhneSperre, EXISTENZ_DATEIEN, FRAGE_JE_PROZESS, frageJeProzess, gitZeile, gitBlob, gitObjekte, tauschGebuchtJe, gitText, ladeTafel, folgeGeaendert, blickKlassen, FOLGE_STAND, SCHWUND, folgeSchwund, SCHWUND_BLICK, blickWich, ankunftEnde, folgeSchwundUrteil, ABGLEICH, schwundFehlt, abgleichPlan, fehltZeile, ABGLEICH_SEITE, folgeStand, BILD_PULS, TUER_WERKZEUGE, werkzeugeFehlen, heilKreist, BILD_NACHWIRKUNG_MS, bildGriff, BILD_PULS_SEITE }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { manifestForm, manifestFormWechsel, seiteNennt, dienstVon, folgePlan, folgeLadeGrund, gitRuf, klonWert, GIT_OHNE_HOLEN, gitDa, tauschDiff, blobLegen, gitKennung, GL_FRAGE, EXISTENZ_FRAGE, EXISTENZ_SPERRE, existenzOhneSperre, EXISTENZ_DATEIEN, FRAGE_JE_PROZESS, frageJeProzess, gitZeile, gitBlob, gitObjekte, tauschGebuchtJe, gitText, ladeTafel, folgeGeaendert, blickKlassen, FOLGE_STAND, SCHWUND, folgeSchwund, SCHWUND_BLICK, blickWich, ankunftEnde, folgeSchwundUrteil, ABGLEICH, schwundFehlt, abgleichPlan, fehltZeile, ABGLEICH_SEITE, folgeStand, BILD_PULS, TUER_WERKZEUGE, werkzeugeFehlen, heilKreist, BILD_NACHWIRKUNG_MS, HEIL_PAUSE, heilPause, KARTE_SEITE, geraetGriff, KARTE_NACH_MS, KARTE_FRIST_MS, karteBuch, karteBuchen, karteLesen, karteTaeter, bildGriff, BILD_PULS_SEITE }); // prettier-ignore
 module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, REITER_SEITE, STAMM_BUCH, STIMME_BLICK, STROM, TAUSCH_NAHT, ableitungZu, blobRoh, fadenBuch, folgeBereit, fs, gliederDerSeite, kaltBuecher, kernVon, leseRuf, path, root, seitenTeile, sleep, stammLib, stromSeite, weltStudioSeiten, wurzelBuecher } = WERKBANK_NAMEN); } }; // prettier-ignore

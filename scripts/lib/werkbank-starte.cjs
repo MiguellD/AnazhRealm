@@ -3539,7 +3539,25 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
     // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
     // `anstoss` die Zeit des Anstoßes am stehenden Bild (`bildGriff`) — bis das Bild wieder lebt
-    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null, anstoss: null, schwarz: null, ankunftStill: null, vorhangStill: null, ankunftNerv: null };
+    // (A146) `heilungen` die Zeiten der Heilungen des Schlags in der letzten Stunde (`heilPause`), `verlorenSeit` der erste Schlag des
+    // verlorenen Geräts, `wartet` der Griff, der zuletzt im Log stand, ohne zu heilen
+    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, heilungen: [], verlorenSeit: null, wartet: null, letzterAkt: null, anstoss: null, schwarz: null, ankunftStill: null, vorhangStill: null, ankunftNerv: null }; // prettier-ignore
+    // DER TÄTER DES VERLUSTS (A146, `karteTaeter`): das Fenster, das die Karte zur Zeit des Verlusts hielt, einmal je Verlust beim Namen —
+    // im Log der Seite und als gestoßenes Wort an den Koordinator des Geräts und den Macher des Fensters
+    const karteTaeterNennen = (seit, text) => {
+        if (puls.taeterSeit === seit) return;
+        puls.taeterSeit = seit;
+        const e = WERKBANK_NAMEN.karteTaeter(WERKBANK_NAMEN.karteLesen(), seit || Date.now());
+        const z = e ? `DER VERLUST HAT EINEN TÄTER: ${e.fenster} (${e.autor || "ohne Autor"}) hielt die Karte${e.ms ? `, sein längstes Bild ${e.ms} ms` : ""}${e.ende == null ? " und ist noch offen" : ` bis ${Math.round((seit - e.ende) / 1000)} s vor dem Verlust`}` : "DER VERLUST OHNE TÄTER: kein Fenster der Werkbank trug sich zur Zeit des Verlusts in das Buch der Karte ein (die Welt selbst hielt sie)"; // prettier-ignore
+        tod(z);
+        try {
+            const W = WL();
+            const an = [`koordinator@${W.geraetHier()}`].concat(e && e.autor ? [e.autor] : []);
+            W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: W.geraetHier(), an, text: `WELT :${PORT} — ${z} · ${String(text).slice(0, 300)}`.slice(0, 900), stoss: true }, Date.now()) }]); // prettier-ignore
+        } catch (x) {
+            tod(`DER TÄTER DES VERLUSTS: das Wort fiel (${fehlerText(x).split("\n")[0]}) — die Zeile steht nur hier`);
+        }
+    };
     // DER RAUM BEI DER ANKUNFT (fluss 51; Koordinator 7.12.: „`raum.stehtS` 82, `ankunft.steht` 275,7 — welche Zahl ist wahr?“): die
     // Treppe nennt BEREIT (Renderer bereit, Ladeschirm weg), die Seite nennt STEHT erst, wenn jede Stufe im Blick schließt
     // (`_ankunftStufenTakt`, stamm/dirigent-takt.js) — bis hier trug die Zeile das Bereit als „die Welt stand“. Jetzt trägt die jüngste
@@ -3726,12 +3744,27 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             if (s && s.platte) puls.platte = s.platte; // DIE PLATTE DER SEITE (einheit15, `_platteBild`) — `/akt.speicher.platte`
             // DIE GLIEDER JE BUCH (fluss 38, `gliederDerSeite`: die STROM.glieder teuersten je Buch) — `/akt` → `glieder`, der Wächter trägt sie ins Hauptbuch
             if (s && s.glieder) puls.glieder = s.glieder;
-            if (!u.tot) return void ((puls.tot = null), (puls.anstoss = null));
+            if (!u.tot) return void ((puls.tot = null), (puls.anstoss = null), (puls.verlorenSeit = null), (puls.wartet = null));
             if (puls.tot) return; // derselbe Tod steht schon, die Heilung läuft oder fiel laut
             // DER GRIFF FOLGT DEM GRUND (`bildGriff`, fluss 46): ein verdeckter Tab kommt nach vorn; ein Bild, das bei antwortender Seite
             // steht, bekommt ZUERST den Anstoß (Bühne aus, Loop an — kein Laden, die Welt bleibt, die Zeile nennt den Akt davor), erst
             // das zweite Urteil lädt am Ort neu; die Heilung kreist nie (Koordinator 5.12.: OMEN 4851 kreiste Laden → Stau → „tot“ → Laden)
-            const g = bildGriff(u, s, { anstoss: puls.anstoss, letzterAkt: puls.letzterAkt, geheilt: puls.geheilt, jetzt: Date.now() });
+            // (A146) DAS VERLORENE GERÄT fragt je Schlag die Karte der Seite (`KARTE_SEITE`) und heilt mit wachsender Pause (`geraetGriff`)
+            const jetzt = Date.now();
+            const verloren = !!(s && s.verloren);
+            if (verloren && puls.verlorenSeit == null) puls.verlorenSeit = jetzt;
+            const karte = verloren ? await Promise.race([page.evaluate(WERKBANK_NAMEN.KARTE_SEITE).catch(() => null), sleep(BILD_PULS.evalMs).then(() => null)]) : null; // prettier-ignore
+            const g = bildGriff(u, s, { anstoss: puls.anstoss, letzterAkt: puls.letzterAkt, geheilt: puls.geheilt, heilungen: puls.heilungen, karte, seit: puls.verlorenSeit, jetzt }); // prettier-ignore
+            // WARTEN HÄLT DEN TOD NIE (A146): „wartet“, „ohne karte“ und „kreist“ stehen einmal je Griff im Log, der nächste Schlag urteilt neu
+            if (g.griff === "wartet" || g.griff === "ohne karte" || g.griff === "kreist") {
+                if (puls.wartet !== g.griff) {
+                    puls.wartet = g.griff;
+                    const z = `DAS BILD IST TOT: ${u.tot} — ${g.zeile}`;
+                    tod(z);
+                    if (verloren) karteTaeterNennen(puls.verlorenSeit, z);
+                }
+                return;
+            }
             if (g.griff === "anstoss") {
                 puls.anstoss = Date.now();
                 puls.stand = null; // das nächste Urteil zählt ab dem Anstoß
@@ -3746,6 +3779,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             if (g.griff === "vorn") await page.bringToFront().catch((e) => tod(`der Tab kam nicht nach vorn: ${fehlerText(e).split("\n")[0]}`));
             else if (g.griff === "heilen") {
                 puls.geheilt = Date.now();
+                puls.heilungen = puls.heilungen.filter((t) => puls.geheilt - t < WERKBANK_NAMEN.HEIL_PAUSE.stundeMs).concat(puls.geheilt);
+                if (verloren && puls.wartet == null) karteTaeterNennen(puls.verlorenSeit, text);
+                puls.verlorenSeit = null;
+                puls.wartet = null;
                 void heilen(text, { browser: false });
             }
         } finally {
