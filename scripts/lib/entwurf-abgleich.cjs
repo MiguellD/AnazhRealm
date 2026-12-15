@@ -112,7 +112,8 @@ function moosGesetze(src, GK) {
     if (!sorteM) throw new Error("entwurf-abgleich moos: die Sorten des Entwurfs (buildPoly(100+v,{…})) fehlen");
     const sorteE = new Function("v", "return " + sorteM[1] + ";");
     // Gesetz 4: polyT des Entwurfs, sein Rauschen auf die Mitte (fbm2 = 0,5: beide Rausch-Faktoren werden 1)
-    const polyT = new Function("polyCol", jsZeile(src, "smooth") + "\nconst fbm2=()=>0.5;\n" + jsFunktion(src, "polyT") + "\nreturn polyT;");
+    // die Lücken der Hülle rechnen mit dem Rauschen des Entwurfs selbst (der Kern liest es aus MOOS_ENTWURF, B15d platz4)
+    const polyT = new Function("polyCol", "fbm2", jsZeile(src, "smooth") + "\n" + jsFunktion(src, "polyT") + "\nreturn polyT;");
     return [
         {
             name: "Trieb (moosTriebBlatt, moosTriebSorte)",
@@ -169,7 +170,7 @@ function moosGesetze(src, GK) {
             punkte(n) {
                 const r = folge(4);
                 const kol = [0, 1, 2].map(() => ({ x: r() * 6 - 3, z: r() * 6 - 3, R: 1.8 + r() * 2.2, Hc: 0.9 + r() * 1.0 }));
-                const t = polyT(kol);
+                const t = polyT(kol, GK.MOOS_ENTWURF.fbm2);
                 const aus = [];
                 for (let i = 0; i < n; i++) {
                     const x = r() * 10 - 5;

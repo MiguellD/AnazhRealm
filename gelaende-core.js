@@ -10000,7 +10000,7 @@
         };
     }
     const moosMix = (a, b, t) => a + (b - a) * t;
-    // (rein) GESETZ 1: das Blättchen i von N am Trieb der Sorte o — d Abstand zur Spitze (cm), t Ort am Stämmchen, phi Azimut im
+    // (rein) GESETZ 1 · Der Trieb ist ein Körper (rezept.md des Entwurfs moos): das Blättchen i von N am Trieb der Sorte o — d Abstand zur Spitze (cm), t Ort am Stämmchen, phi Azimut im
     // Goldenen Winkel, theta Abstand vom Stämmchen, len Länge, rec Rückbiegung, W Breite; rg zieht fünf Zahlen je Blättchen
     function moosTriebBlatt(i, N, o, rg) {
         const fi = i / (N - 1);
@@ -10022,7 +10022,7 @@
         }
         return { d, t, phi, theta, len, rec, W };
     }
-    // (rein) GESETZ 3: die Albedo eines Blättchens im Abstand d (cm) zur Spitze — jung → reif → alt → tot (P die Palette)
+    // (rein) GESETZ 3 · Wachstum nur an der Spitze: die Albedo eines Blättchens im Abstand d (cm) zur Spitze — jung → reif → alt → tot (P die Palette)
     function moosAlter(d, P = MOOS_TRIEB.farbe) {
         const a = glatt(0.04, 0.55, d);
         const b = glatt(P.green * 0.75, P.green * 1.1, d);
@@ -10031,7 +10031,7 @@
         for (let k = 0; k < 3; k++) o[k] = moosMix(moosMix(moosMix(P.young[k], P.mature[k], a), P.old[k], b), P.dead[k], c);
         return o;
     }
-    // (rein) GESETZ 2: das Licht im Polster an der Tiefe d (cm) und dem Ort quer im Blättchen au (0 Rippe … 1 Rand) — occ der Anteil
+    // (rein) GESETZ 2 · Licht im Polster: das Licht im Polster an der Tiefe d (cm) und dem Ort quer im Blättchen au (0 Rippe … 1 Rand) — occ der Anteil
     // des Himmels (Beer-Lambert, geklemmt ≥ 0,035), live das Leben, tr das durchfallende Licht je Kanal
     function moosLicht(d, au, P = MOOS_TRIEB.farbe) {
         const live = 1 - glatt(P.green * 0.85, P.green * 1.3, d);
@@ -10042,7 +10042,7 @@
         const occ = Math.min(1, Math.max(0.035, Math.exp(-d * P.occK)));
         return { occ, live, tr };
     }
-    // (rein) GESETZ 4: die Höhe (cm) der Polster-Hülle am Ort (x, z) aus den Kolonien kol [{ x, z, R, Hc }] — t = Hc·√(1 − r²/R²), die
+    // (rein) GESETZ 4 · Das Polster ist ein Klon: die Höhe (cm) der Polster-Hülle am Ort (x, z) aus den Kolonien kol [{ x, z, R, Hc }] — t = Hc·√(1 − r²/R²), die
     // Hüllen verschmelzen in der 4-Norm; ny die Steile des Grunds (das Polster nur auf flachem, stabilem Grund)
     function moosPolsterHuelle(x, z, kol, ny) {
         let acc = 0;
@@ -10055,9 +10055,13 @@
             acc += t * t * t * t;
         }
         if (acc === 0) return 0;
-        return Math.pow(acc, 0.25) * glatt(0.35, 0.62, ny);
+        // die Lücken des Entwurfs (`polyT` Z. 9356 f., MOOS_ENTWURF selbst, keine Abschrift): Erosion, Tritt, Trockenrisse öffnen die
+        // Hülle bis auf den Grund (dort fällt die Mulde in den Schatten), das Korn der Höhe ±8 %
+        const E = MOOS_ENTWURF;
+        const luecke = E.smooth(-0.12, 0.12, E.fbm2(x * 0.2 + 21, z * 0.2, 3) + 0.1) * (0.92 + 0.16 * E.fbm2(x * 1.3, z * 1.3, 2));
+        return Math.pow(acc, 0.25) * glatt(0.35, 0.62, ny) * luecke;
     }
-    // (rein) GESETZ 5: der Stoff eines Punkts im Polster aus Albedo alb, Durchlicht tr und Himmel occ — der Entwurf dämpft das direkte
+    // (rein) GESETZ 2 · Licht im Polster, der Stoff: der Stoff eines Punkts im Polster aus Albedo alb, Durchlicht tr und Himmel occ — der Entwurf dämpft das direkte
     // Licht nur um 0,45·(1 − occ), den Himmel um occ (Jacquemoud & Ustin 2019: das Blatt lässt 5–10 % durch, im Gegenlicht trägt es
     // das Bild); die Sonne erreicht die Tiefe zu `sonne` (der Schatten des Entwurfs; Campbell & Norman 1998: K_b = 0,5/sin β ≈ K des
     // Himmels bei β ≈ 30°): [Albedo·kd·sonne (3), Durchlicht·kd·sonne (3), Rest-Himmel occ/(kd·sonne)] — Farbe der Ecke und `durch`
@@ -10098,7 +10102,7 @@
         if (!(g > 3.45 && saum > 0)) return "Durchlass N=1 Gegenlicht " + g.toFixed(2) + " Saum " + saum.toFixed(2);
         return null;
     }
-    // (rein) DER DURCHLASS DES MOOS-BLÄTTCHENS über einer Algebra (wie `laubDurchlass`, nl = N·L der gesehenen Seite, vl = V·(−L)):
+    // (rein) GESETZ 2 · Licht im Polster, das Gegenlicht (Entwurf `TRANS` Z. 270–275, dieselbe Keule): DER DURCHLASS DES MOOS-BLÄTTCHENS über einer Algebra (wie `laubDurchlass`, nl = N·L der gesehenen Seite, vl = V·(−L)):
     // das Blättchen ist EINE Zellschicht (Jacquemoud & Baret 1990, PROSPECT N = 1; Laub N 1,5–2,5) — es streut kaum, die Vorwärts-
     // Keule trägt auch ohne Rücken-Licht (`saum`: die durchleuchtete Spitze im Gegenlicht). Rückgabe: der Faktor auf Licht × Durchlicht
     function moosDurchlass(A, nl, vl, K = MOOS_TRIEB.durchlass) {
@@ -10144,7 +10148,7 @@
                 I.push(a, a + seiten, b, b, a + seiten, b + seiten);
             }
     }
-    // (rein) die Geometrie EINES Sporophyten der Vorlage v ∈ [0, 5) (Saat seed) in Metern, y = Wuchsrichtung: der Stiel (Seta, 16
+    // (rein) GESETZ 6 · Sporenkapseln: die Geometrie EINES Sporophyten der Vorlage v ∈ [0, 5) (Saat seed) in Metern, y = Wuchsrichtung: der Stiel (Seta, 16
     // Glieder, 5 Seiten), oben in die Neigung incl gebogen, die vierkantige Kapsel (0,42 cm, 12 Seiten), die Haube (Calyptra) über ihr
     // — Maße und Farben des Entwurfs `buildSporo`; die Farbe je Ecke ist die Albedo, das Gegenlicht trägt die Licht-Kette des Laubs
     // `stufe` (moosTriebStufe): 1 und 2 nehmen jedes 2./4. Glied von Stiel, Kapsel und Haube und weniger Seiten — dieselbe Gestalt
