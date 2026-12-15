@@ -1162,6 +1162,8 @@ function validateManifest(m, kern) {
             check("gelaende-core.js: unter einer Decke liegt kein Schnee (ueberdachungSelbsttest leer)", G.ueberdachungSelbsttest().length === 0, G.ueberdachungSelbsttest().join(" · ")); // prettier-ignore
             // B1d — DAS WASSER EINES KASTENS (Cesium 2019: nur die Kacheln des Ziels): der Selbsttest ist leer, ein Kasten mit fehlenden Kacheln feuert den Nerv
             check("gelaende-core.js: ein Leser wartet auf das Wasser seines Kastens (hydroKastenSelbsttest leer)", G.hydroKastenSelbsttest().length === 0, G.hydroKastenSelbsttest().join(" · ")); // prettier-ignore
+            // A16b — DER STEMPEL DER PLATTE (Satz 8): anderer Kern-Text oder andere Zahl des Mains → anderer Stempel, der Nerv feuert am alten Eintrag
+            check("gelaende-core.js: die Platte trifft nie das Netz eines fremden Kopfs (platteStempelSelbsttest leer)", G.platteStempelSelbsttest().length === 0, G.platteStempelSelbsttest().join(" · ")); // prettier-ignore
             const voll = G.ueberdachungHaelt(40, 32);
             check("SELBST-TEST: 40 Decken im Umkreis bei 32 Plätzen feuern ueberdachungHaelt beim Namen", /8 von 40 Decken/.test(voll || ""), String(voll)); // prettier-ignore
             // B1b — DIE FLÄCHE IST FUNKTION (gelaende-core `flaecheDerSpalte`, Epic 2020 MIN_FLOOR_DIST 1,9 cm): der Selbsttest ist leer;

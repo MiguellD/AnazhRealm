@@ -201,6 +201,8 @@ class AnazhRealm_gelaende_chunks {
                     }
                     this.log(`Voxel-Worker-Fehler (${msg.op}): ${msg.message}`, "ERROR");
                     if (msg.op === "stau") this._stauAn(msg); // der Stau bricht laut (`_stauAn`: `_bruchMelden`)
+                    // der Nerv des Treffers (gelaende-core `platteTrefferHaelt`): die Platte hielt das Netz eines fremden Kopfs
+                    if (msg.op === "platte") this._bruchMelden("PLATTE: " + msg.message);
                 }
             };
             worker.onerror = (err) => {
@@ -1156,9 +1158,10 @@ class AnazhRealm_gelaende_chunks {
     // Boot liest den Ring von der Platte. DIE PLATTE LEBT IM FADEN (Karte hydro-faden, Lehre 24: ein IDB-Put klont synchron im
     // Aufrufer) — bis dahin klonte der Haupt-Faden jeden Reply hinein und jeden Treffer heraus (38 MB je Minute Fahrt). Hier
     // nur, was der Faden über sie wissen muss: ob sie gilt (headless AUS; window.__anazhChunkIdb: true → an, diag-warm-start,
-    // false → aus), ihr Stempel (AnazhRealm.VERSION — jeder Release bustet — + genVersion + der Hash des Erbguts: ein fremdes
-    // Erbgut liest nie alte Bytes + die Form des Replys `CHUNK_IDB_FORM`; Mismatch → der Faden leert sie) und ihr Deckel.
-    // Der SEED lebt im KEY (`_chunkIdbKey`).
+    // false → aus) und ihr Deckel. Der SEED lebt im KEY (`_chunkIdbKey`). Den STEMPEL rechnet der Faden selbst aus allem, was
+    // das Netz baut (gelaende-core `platteStempel`: das Gesetz seiner Tafel — der SHA-256 der Texte, die er lädt — und die
+    // Gesetz-Zahlen dieses Stands); bis A16b trug er hier VERSION, die Hand-Marke `CHUNK_IDB_FORM` und die Nummer des
+    // Faden-Tauschs — eine Landung, die eine Zahl des Stamms änderte, las nach kaltem Laden die Netze des alten Kopfs.
     _chunkPlatte() {
         const hook = typeof window !== "undefined" ? window.__anazhChunkIdb : undefined;
         const an =
@@ -1170,14 +1173,10 @@ class AnazhRealm_gelaende_chunks {
         // Reise-Welt löschte die Platte der Heimat (Heimat → Ziel → Heimat: Treffer 0 von 4). DER DECKEL hält die Welt, in der der
         // Spieler steht, und die Heimat ihres Planeten (`halte`: die Saaten vor dem ersten „|“ des Schlüssels); die Bytes der
         // anderen Welten fallen zuerst.
-        // ein getauschter Faden (`_fadenTausch`) baut nach neuem Gesetz: sein Stempel trägt die Nummer des Tauschs, der Faden leert
-        // die Platte — nie liest ein Faden Netze, die der alte Text baute
-        const tausch = this._fadenTauschNr ? "|faden" + this._fadenTauschNr : "";
-        const stempel = AnazhRealm.VERSION + "|" + AnazhRealm.CHUNK_IDB_FORM + tausch;
         const L = this._gelaende();
         const teil = L.ort.teil;
         const halte = teil ? [L.seed, teil.samen] : [L.seed];
-        return { an, stempel, max: AnazhRealm.CHUNK_IDB_MAX, halte };
+        return { an, max: AnazhRealm.CHUNK_IDB_MAX, halte };
     }
     // Der Warm-Start-Key: seed|genese|erbgut[ort]|cx,cz|lod — mehrere Welten teilen den Store; Genese, Erbgut und Ort der Welt
     // stehen im Schlüssel (ein fremdes Erbgut liest nie alte Bytes, keine Welt leert die einer anderen).
@@ -3889,20 +3888,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_chunks]);
 // Eintrags-Deckel des Chunk-Mesh-Stores "anazhChunkMesh" (grobes Überlauf-Ventil der Platte im voxel-worker, `platteLege`,
 // kein LRU): LOD-0-Chunk ≈ 0.2–0.6 MB → ~600 Einträge halten den Store unter wenigen hundert MB.
 AnazhRealm.CHUNK_IDB_MAX = 600;
-// Die FORM des rohen Worker-Replys im Store (ein Teil des Stempels, `_chunkPlatte`): ändert sich, was der Worker liefert,
-// liest kein Boot die alte Form — seit Welle 7 trägt er den Höhlen-Graph (`hTri` · `hKnoten` · `hSeiten` · `hKanten`); seit
-// Welle L liegt das Fluss-Bett auf dem Spiegel (`_hydrosphereCarveAt`): ein alter Chunk trüge den alten Kanal; und die
-// Ufer-Farbe läuft mit der Kronen-Blende aus (`_waterLevelAt` → `ufer`): ein alter Chunk trüge das Rauten-Schachbrett; seit
-// der Gegenprüfung läuft die Bank mit ihrer Neigung ins Gelände (Kanal und Damm): ein alter Chunk trüge die Gleit-Wand; seit
-// Runde 3 trägt die Deck-Zelle das flache Wasser und das Ufer liest den Boden der Spalte: alte Zellen zeichneten den Bach nicht;
-// und jede Quelle beginnt als Rinnsal: ein alter Chunk trüge den Kanal, der aus dem Nichts bricht; seit Runde 4 trägt der
-// Damm eine Krone (`dammBreite`): ein alter Chunk trüge die Schneide, über die das Wasser ins tiefere Gelände lief; seit K17-2
-// trägt die Antwort den Stoff (Himmels-Sicht, Schutt, die Feuchte des Mooses, der Fels in `colors`): ein alter Chunk trüge die
-// Säulen-Farbe ohne Stoff; seit K17-2 NB1 wellt EIN Gradienten-Rauschen die Bänke und das Geröll streut wie die Referenz:
-// ein alter Chunk trüge die Welle aus dem Wert-Rauschen; seit der Karte hydro-faden legt der Faden seinen rohen Reply ab (die
-// Puffer, das Morph-Ziel als eigene Kopie): ein alter Eintrag trüge die Typ-Arrays des Mains ohne Morph-Ziel; seit w4-b-boden2
-// trägt der Reply Naht und Satz-Vorlage (`naht`, `satz`): ein alter Eintrag ließe den Einbau sie im Haupt-Faden nachrechnen.
-AnazhRealm.CHUNK_IDB_FORM = "faden-reply-moos";
+// (die FORM des Replys trägt keine Hand-Marke mehr: der Stempel der Platte ist der Fingerabdruck der Texte, die ihn bauen —
+// gelaende-core `platteStempel`; ändert sich, was der Worker liefert, ändert sich sein Text und mit ihm das Gesetz der Tafel)
 // FERN_FARBE (`fernFarbeTeile` im Fern-Faden, linear): das Kronendach des Waldes aus der Ferne = die Studio-Laubfarbe der Arten
 // am Ort × `kronenSchatten` (die Krone beschattet sich selbst: die Eiche, Blatt-Grün 0,195, trägt so 0,062 — die
 // Satelliten-Bänder geschlossener Laubwald-Kronen im Sommer, grün ~0,05–0,07); die Saison multipliziert der Leser
