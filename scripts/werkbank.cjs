@@ -109,6 +109,7 @@
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
 //   node scripts/werkbank.cjs hebe                         DER HUB: der Baum MIT ungebuchter Arbeit auf origin/welt — Flicken, Linie,
 //                                                           Dreiweg zurück, Konflikte beim Namen; kein stash, kein Commit (werkbank-hebe.cjs)
+//   node scripts/werkbank.cjs entwurf hebe <gegenstand> [--zeile <id>]   der fertige Ordner des freien Entwurfs aus dem Heim als ein Kopf auf die Linie
 //   node scripts/werkbank.cjs entwurf saug|einbau|integriere|bild <gegenstand>|--alle   DER FREIE ENTWURF (artifacts/entwurf/<g>/):
 //                                                           Lücken-Liste · Einbau in den Kern · Kette bis zum Bild der Welt · Standbild (entwurf-saug.cjs)
 //   node scripts/werkbank.cjs studio <name> hilfe  WAS DAS STUDIO KANN (rein aus worlds/<name>, ohne Tür): Kerne, Oberfläche window.__x
@@ -470,6 +471,38 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (a[1] === "--alle" || hat("alle")) return console.log(S.einbauAlle());
         const wert = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
         return console.log(S.einbauBericht(S.einbau(a[1], { kern: wert("--kern"), name: wert("--name"), vor: wert("--vor"), gegen: wert("--gegen"), trocken: hat("trocken") }))); // prettier-ignore
+    }
+    // (platz8, A134) DIE NAHT GLIED 1 → LINIE: `entwurf hebe <gegenstand> [--zeile <id>]` hebt einen FERTIGEN Ordner des freien Entwurfs
+    // (bild.jpg + index.html + rezept.md + INDEX-Zeile, brief.cjs entwurfUngehoben) aus dem Heim in diesen Baum und landet ihn als EINEN
+    // Kopf — vorher lag er 134–175 min im Heim, bis eine Hand ihn kopierte. Das Heim wird nur gelesen; was nicht fertig ist, sagt ab
+    if (cmd === "entwurf" && a[0] === "hebe") {
+        const B = require("./lib/brief.cjs"), fs = require("fs"), { execFileSync, spawnSync } = require("child_process"); // prettier-ignore
+        const g = a[1];
+        if (!g || !/^[a-z0-9][\w-]*$/.test(g)) throw new Absage("entwurf hebe <gegenstand> [--zeile <id>] — der fertige Ordner des freien Entwurfs aus dem Heim als ein Kopf auf die Linie"); // prettier-ignore
+        const heim = path.dirname(require("./lib/welt-boot.cjs").klonOrt(root) || root);
+        if (path.resolve(heim) === path.resolve(root)) throw new Absage(`entwurf hebe: dieser Baum IST das Heim (${heim}) — der Griff läuft aus einem eigenen Baum, das Heim liest er nur`); // prettier-ignore
+        const e = B.entwurfHeimLesen(heim).find((x) => x.gegenstand === g);
+        const fehlt = !e ? ["der Ordner"] : [...B.ENTWURF_FERTIG.filter((d) => !fs.existsSync(path.join(heim, B.ENTWURF.ordner, g, d))), ...(e.zeile && e.zeilen.length ? [] : ["die INDEX-Zeile `" + g + " · <Zeilen> · <Datum>`"])]; // prettier-ignore
+        if (fehlt.length) throw new Absage(`entwurf hebe ${g}: nicht fertig im Heim ${path.join(heim, B.ENTWURF.ordner, g)} — es fehlt ${fehlt.join(", ")}`); // prettier-ignore
+        const vorher = B.entwurfUngehoben(B.entwurfHeimLesen(heim), B.entwurfAmBaum(root)).length;
+        fs.cpSync(path.join(heim, B.ENTWURF.ordner, g), path.join(root, B.ENTWURF.ordner, g), { recursive: true });
+        const ix = path.join(root, B.ENTWURF.ordner, B.ENTWURF.index);
+        const alt = fs.existsSync(ix) ? fs.readFileSync(ix, "utf8") : "";
+        if (!alt.split(/\r?\n/).some((z) => z.split(" · ")[0].trim() === g)) fs.writeFileSync(ix, alt.replace(/\s*$/, "\n") + e.zeile + "\n");
+        execFileSync("git", ["-C", root, "add", "--", `${B.ENTWURF.ordner}/${g}`, `${B.ENTWURF.ordner}/${B.ENTWURF.index}`]);
+        // der Kopf trägt NUR den Ordner und seine Zeile: nichts Neues → schon auf der Linie; fremd Vorgemerktes → erst landen, was es ist
+        const im = execFileSync("git", ["-C", root, "diff", "--cached", "--name-only"], { encoding: "utf8" }).split("\n").filter(Boolean);
+        if (!im.length) throw new Absage(`entwurf hebe ${g}: Ordner und INDEX-Zeile stehen schon so in diesem Baum (${B.ENTWURF.ordner}/${g}) — nichts zu heben`); // prettier-ignore
+        const fremd = im.filter((d) => !d.startsWith(`${B.ENTWURF.ordner}/${g}/`) && d !== `${B.ENTWURF.ordner}/${B.ENTWURF.index}`);
+        if (fremd.length) throw new Absage(`entwurf hebe ${g}: im Index liegt schon ${fremd.slice(0, 4).join(", ")} — der Kopf des Entwurfs trägt nur seinen Ordner und seine Zeile`); // prettier-ignore
+        const nachher = B.entwurfUngehoben(B.entwurfHeimLesen(heim), B.entwurfAmBaum(root)).length;
+        const wert = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
+        const msg = path.join(require("os").tmpdir(), `entwurf-hebe-${g}-${process.pid}.txt`);
+        fs.writeFileSync(msg, `entwurf ${g} auf die linie (entwurf hebe): Ordner und INDEX-Zeile aus dem Heim · fertige Entwuerfe, die die Linie nicht kennt ${vorher} -> ${nachher} · ohne Studio: Werkbank-Ablage, kein Werk${wert("--zeile") ? ` · SCHLANGE ${wert("--zeile")} stufe` : ""}\n\n${e.zeile}\nGehoben aus ${heim}: ${B.ENTWURF_FERTIG.join(", ")} und die INDEX-Zeile.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n`); // prettier-ignore
+        console.log(`HEBE ${g} (${e.zeilen.join(" ")}) · ${path.join(heim, B.ENTWURF.ordner, g)} → ${B.ENTWURF.ordner}/${g} · INDEX „${e.zeile}“ · ungehoben ${vorher} → ${nachher} · jetzt lande`); // prettier-ignore
+        const L = spawnSync(process.execPath, [path.join(root, "scripts", "werkbank.cjs"), "lande", "-F", msg], { cwd: root, stdio: "inherit", env: process.env }); // prettier-ignore
+        process.exitCode = L.status == null ? 1 : L.status;
+        return;
     }
     // (platz3, A119) DIE KETTE ENTWURF → WELT IN EINEM GRIFF: `entwurf integriere <gegenstand> [--saat <n>] [--abstand <m>] [--seite <m>]` fährt
     // Einbau · Bühnen-Datei · Rezept (entwurf-saug.cjs `integriereFest`) · Bild im Studio (`entwurfBild`) · gesetzt vor dem Auge
