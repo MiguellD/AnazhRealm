@@ -1481,8 +1481,20 @@ class AnazhRealm_dirigent_ankunft {
         const C = AnazhRealm.FOREST.cell;
         const dartMemo = this._forestDartMemo;
         const gang = saat - laub;
-        for (const [k, g] of this._waldPlanSchlange || [])
-            if (!(dartMemo && dartMemo.has(k)) && imBlick((g[0] + 0.5) * C, (g[1] + 0.5) * C, C * Math.SQRT1_2)) saat++;
+        // DIE FERNE ZELLE IST EIN NACHFÜLLER (A16b, ANKUNFT_NACH „pflanzung.fern“): jenseits von Nahring und Saum trägt sie im
+        // ersten Bild das Dach ihrer Deckung (gelaende-fern `fernDachInnen`), ihr Plan füllt nach. Bis hier hielten sie den Vorhang
+        // bis zum Deckel: OMEN, Sprung 837 m an −1640 820 (15.12.), 232 Zellen des Plans offen beim Fall nach 10 s
+        const fernAb = R + AnazhRealm.KARTEN_HORIZONT_SAUM_M;
+        let fern = 0;
+        for (const [k, g] of this._waldPlanSchlange || []) {
+            if (dartMemo && dartMemo.has(k)) continue;
+            const x = (g[0] + 0.5) * C;
+            const z = (g[1] + 0.5) * C;
+            if (!imBlick(x, z, C * Math.SQRT1_2)) continue;
+            if (Math.hypot(x - p.x, z - p.z) - C * Math.SQRT1_2 >= fernAb) fern++;
+            else saat++;
+        }
+        if (fern) luecke("pflanzung.fern", ["ankunft.pflanzung", { teile: [["ankunft.boeden-bepflanzt", { n: fern }]] }], false, fern, undefined, `Plan ${fern} ferne Zellen im Blick unter dem Dach (vegetation-wiese _tickWaldPlan)`); // prettier-ignore
         const plan = saat - laub - gang;
         if (gesetzt || saat)
             luecke(
