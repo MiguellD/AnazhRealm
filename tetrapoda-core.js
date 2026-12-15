@@ -10684,17 +10684,28 @@
 
         // ---------- zeichne(bau, T): das Werk aus dem Bau, die fünfte Funktion des Vertrags (1:1 aus artifacts/entwurf/zerfall/index.html:808) ----------
         // T trägt THREE und die TSL-Knoten (T = { THREE, ...tsl }) — der Kern bleibt in node lauffähig, Bühne und Welt rufen DIESELBE Funktion.
-        // Zurück: gruppe (Boden, Krümel, Streu und das Werk), werk (userData.werk: Kadaver, Fell, Eier, Maden, Fliegen), U (Uniforms des Werks).
-        // Die Töne der Verwesung liest sie aus _KADAVER_TON (Clark et al. 1997, Sulfhämoglobin), denselben Zahlen wie kadaverFarbe.
+        // Zurück: gruppe (Boden, Krümel, Streu und das Werk), werk (userData.werk: Kadaver, Fell, Eier, Maden, Fliegen), U (die Werte des Toten,
+        // userData.zerfall jedes Netzes — wer sie ändert, ändert das nächste Bild). Die Töne der Verwesung liest sie aus _KADAVER_TON
+        // (Clark et al. 1997, Sulfhämoglobin), denselben Zahlen wie kadaverFarbe.
+        // DER STOFF JE ART (A143b, Satz 8): jede der neun Arten (leib · haar · boden · kruemel · streu · ei · made · fliege · fluegel) ist EIN
+        // Gedächtnis je THREE mit Namen „zerfall:<art>“ — was den Toten vom Toten scheidet, reist am Netz (userData.zerfall, je Objekt gelesen)
+        // und an der Geometrie (Fellfarbe, Krümelton, leere Hülle je Instanz); vorher baute jeder Leichnam seine eigenen neun Stoffe.
+        const _ZERFALL_STOFFE = new WeakMap(); // THREE → die neun Stoffe der Arten (Gedächtnis, Schlüssel = THREE + der Text dieses Kerns)
         function zeichne(bau, T) {
-          const { THREE, attribute, uniform, float, vec2, vec3, mix, smoothstep, saturate, abs, max, pow, exp, dot, positionWorld, normalWorld, uv,
-            instancedBufferAttribute, mx_noise_float, mx_fractal_noise_float, oneMinus } = T;
+          const { THREE, attribute, reference, float, vec2, vec3, mix, smoothstep, saturate, abs, max, pow, exp, dot, positionWorld, normalWorld, uv,
+            mx_noise_float, mx_fractal_noise_float, oneMinus } = T;
           const d = bau.d, S = bau.schichten, V = bau.vorlagen, KT = _KADAVER_TON;
+          const W = {
+            gruen: d.gruen, marmor: d.marmor, dunkel: d.dunkel, insel: d.insel,
+            inselR: 0.02 + 0.12 * d.insel * Math.sqrt(d.p.masse / 2.4),
+            knochenKopf: d.knochenKopf, knochenRumpf: d.knochenRumpf,
+          };
+          const r = (k) => reference('userData.zerfall.' + k, 'float');
+          const sonne = new THREE.Vector3(-2.2, 1.25, 0.55).normalize();
           const U = {
-            gruen: uniform(d.gruen), marmor: uniform(d.marmor), dunkel: uniform(d.dunkel), insel: uniform(d.insel),
-            inselR: uniform(0.02 + 0.12 * d.insel * Math.sqrt(d.p.masse / 2.4)),
-            knochenKopf: uniform(d.knochenKopf), knochenRumpf: uniform(d.knochenRumpf),
-            sonneRichtung: uniform(new THREE.Vector3(-2.2, 1.25, 0.55).normalize()), sonneStaerke: uniform(7.5),
+            gruen: r('gruen'), marmor: r('marmor'), dunkel: r('dunkel'), insel: r('insel'), inselR: r('inselR'),
+            knochenKopf: r('knochenKopf'), knochenRumpf: r('knochenRumpf'),
+            sonneRichtung: vec3(sonne.x, sonne.y, sonne.z), sonneStaerke: float(7.5),
           };
           // Gesetz: Verwesungsfarbe — Sulfhämoglobin färbt den Bauch grün, Marmorierung entlang der Venen, dann Nachdunkeln
           function verwesung(farbe, luv) {
@@ -10745,8 +10756,8 @@
             return m;
           }
           // Gesetz: Haarglanz — anisotrope Spiegelung längs des Schafts (Kajiya-Kay über GGX-Anisotropie), Wurzel verdeckt, Spitzen ausgebleicht
-          function haarStoff(farbArr) {
-            const farbe = instancedBufferAttribute(new THREE.InstancedBufferAttribute(farbArr, 3));
+          function haarStoff() {
+            const farbe = attribute('haarFarbe', 'vec3');
             const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
             const v = uv().y;
             m.colorNode = verwesung(farbe.mul(mix(float(0.85), float(1.25), smoothstep(0.45, 1.0, v))), vec2(0.4, 0.3));
@@ -10780,9 +10791,9 @@
             m.aoNode = attribute('ao', 'float');
             return m;
           }
-          function kruemelStoff(tonArr, aoArr) {
-            const ton = instancedBufferAttribute(new THREE.InstancedBufferAttribute(tonArr, 1));
-            const ao = instancedBufferAttribute(new THREE.InstancedBufferAttribute(aoArr, 1));
+          function kruemelStoff() {
+            const ton = attribute('kruemelTon', 'float');
+            const ao = attribute('kruemelAo', 'float');
             const m = new THREE.MeshStandardNodeMaterial();
             const mineral = smoothstep(0.985, 0.995, ton);
             m.colorNode = mix(bodenFarbe(float(1), ton.sub(0.5)).mul(1.08), vec3(0.24, 0.21, 0.18), mineral);
@@ -10800,8 +10811,8 @@
             return m;
           }
           // Gesetz: Chorion — Eihülle cremeweiß, leere Hüllen nach dem Schlupf glasig-weiß und kollabiert
-          function eiStoff(leerArr) {
-            const leer = instancedBufferAttribute(new THREE.InstancedBufferAttribute(leerArr, 1));
+          function eiStoff() {
+            const leer = attribute('eiLeer', 'float');
             const m = new THREE.MeshPhysicalNodeMaterial();
             m.colorNode = mix(vec3(0.5, 0.44, 0.31), vec3(0.7, 0.68, 0.62), leer);
             m.roughness = 0.38;
@@ -10844,32 +10855,43 @@
             g.setIndex(new THREE.BufferAttribute(a.index, 1));
             return g;
           }
-          function instanzen(vorlage, mat, matrizen, n, schatten = true) {
+          // je Instanz ein Wert an der Geometrie (InstancedBufferAttribute, Schritt je Instanz): der Stoff der Art liest ihn mit attribute()
+          function instanzen(vorlage, mat, matrizen, n, schatten = true, jeInstanz = {}) {
+            for (const [k, [arr, b]] of Object.entries(jeInstanz)) vorlage.setAttribute(k, new THREE.InstancedBufferAttribute(arr, b));
             const im = new THREE.InstancedMesh(vorlage, mat, Math.max(1, n));
             im.instanceMatrix = new THREE.InstancedBufferAttribute(n ? matrizen : new Float32Array(16), 16);
             im.count = n; im.frustumCulled = false; im.castShadow = schatten; im.receiveShadow = true;
             if (!n) im.visible = false;
             return im;
           }
+          let M = _ZERFALL_STOFFE.get(THREE);
+          if (!M) {
+            M = { leib: leibStoff(), haar: haarStoff(), boden: bodenStoff(), kruemel: kruemelStoff(), streu: streuStoff(), ei: eiStoff(),
+              made: madenStoff(), fliege: fliegenStoff(), fluegel: fluegelStoff() };
+            for (const k in M) M[k].name = 'zerfall:' + k;
+            _ZERFALL_STOFFE.set(THREE, M);
+          }
           const g = new THREE.Group();
           if (S.boden) { // die Bühne nur, wenn der Bau sie trägt (build ohne nurWerk)
-            const boden = new THREE.Mesh(geo(S.boden, { ao: [S.boden.ao, 1], abst: [S.boden.abst, 1] }), bodenStoff());
+            const boden = new THREE.Mesh(geo(S.boden, { ao: [S.boden.ao, 1], abst: [S.boden.abst, 1] }), M.boden);
             boden.receiveShadow = true; boden.castShadow = true; g.add(boden);
-            g.add(instanzen(geo(V.kruemel), kruemelStoff(S.kruemel.ton, S.kruemel.ao), S.kruemel.matrizen, S.kruemel.n));
-            const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), streuStoff()); st.castShadow = st.receiveShadow = true; g.add(st);
+            g.add(instanzen(geo(V.kruemel), M.kruemel, S.kruemel.matrizen, S.kruemel.n, true, { kruemelTon: [S.kruemel.ton, 1], kruemelAo: [S.kruemel.ao, 1] }));
+            const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), M.streu); st.castShadow = st.receiveShadow = true; g.add(st);
           }
-          const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { farbe: [S.leib.farbe, 3], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [S.leib.uv, 2] }), leibStoff());
+          const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { farbe: [S.leib.farbe, 3], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [S.leib.uv, 2] }), M.leib);
           // DAS WERK (userData.werk): der Kadaver mit Fell, Eiern, Maden und Fliegen ist das Motiv des Fotos; Boden, Krümel und Streu sind Bühne
           const tier = new THREE.Group(); tier.userData.werk = true; g.add(tier);
           leib.castShadow = leib.receiveShadow = true; tier.add(leib);
-          tier.add(instanzen(geo(V.haar), haarStoff(S.haare.farbe), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
-          tier.add(instanzen(geo(V.ei), eiStoff(S.eier.leer), S.eier.matrizen, S.eier.n));
-          tier.add(instanzen(geo(V.made), madenStoff(), S.maden.matrizen, S.maden.n));
-          tier.add(instanzen(geo(V.fliege, { stoff: [V.fliege.stoff, 1] }), fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
-          tier.add(instanzen(geo(V.fluegel), fluegelStoff(), S.fliegen.matrizen, S.fliegen.n, false));
+          tier.add(instanzen(geo(V.haar), M.haar, S.haare.matrizen, S.haare.n, false, { haarFarbe: [S.haare.farbe, 3] })); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
+          tier.add(instanzen(geo(V.ei), M.ei, S.eier.matrizen, S.eier.n, true, { eiLeer: [S.eier.leer, 1] }));
+          tier.add(instanzen(geo(V.made), M.made, S.maden.matrizen, S.maden.n));
+          tier.add(instanzen(geo(V.fliege, { stoff: [V.fliege.stoff, 1] }), M.fliege, S.fliegen.matrizen, S.fliegen.n));
+          tier.add(instanzen(geo(V.fluegel), M.fluegel, S.fliegen.matrizen, S.fliegen.n, false));
+          // jedes Netz trägt die Werte des Toten (der Stoff liest sie je Objekt) und sagt dem Abbau, dass der Stoff der Art bleibt
+          g.traverse((o) => o.isMesh && ((o.userData.zerfall = W), (o.userData.sharedMat = true)));
           // die Sicht der Seite bleibt am Werk: aus ihr stellt die Welt das Auge auf den Toten (lebewesen.cjs leichnamPose liest ort − ziel und fov)
           g.userData.sicht = SICHT;
-          return { gruppe: g, werk: tier, U };
+          return { gruppe: g, werk: tier, U: W };
         }
         // DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
         const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
