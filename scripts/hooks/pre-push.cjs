@@ -111,6 +111,10 @@ function taktPlan(buecher, lintPfade = []) {
         // `const` · `let` · `class` am Kopf, eine Datei ohne Namensraum), und ein Buch ohne Naht-Ruf, mit geändertem nicht konfigurierbarem
         // Getter oder Kern-Konstruktor, hält; giesserei1 9.12.: phyto reiste bis hier kalt
         ...(kerne.length ? [{ name: "kern-heiss", args: ["scripts/lib/kern-heiss.cjs", ...kerne] }] : []),
+        // ein Buch der Seite bewegt: die Probe der Sprache (Koordinator 15.12.; 282205fc66 landete die Gestalt „wiederbewaldung“ ohne
+        // Zeile der Tafel, `_tIn` warf im Loop, die OMEN lud bei jedem Kern-Tausch neu) — ein Kopf, dessen Leser einen Schlüssel liest,
+        // den stamm/daten.js nicht trägt, hält mit Schlüssel, Leser und Buch (scripts/diag-sprache.cjs --schluessel: K · F · T)
+        ...(seite ? [{ name: "sprache", args: ["scripts/diag-sprache.cjs", "--schluessel"] }] : []),
         // ein Skript bewegt: die Quelltext-Proben (≈ 1 s) — bis fluss 21 stand ihre Zeile von Hand im Brief jedes Machers
         ...(buecher.some((d) => /^scripts\/.+\.c?js$/.test(d)) ? [{ name: "diag-source-probes", args: ["scripts/diag-source-probes.cjs"] }] : []), // prettier-ignore
     ];
@@ -185,8 +189,10 @@ function selbsttest() {
     soll(schubBuecher("(delete) 0000 refs/heads/welt bbbb\n", git), [], "ein Löschen von welt: nichts zu prüfen");
     // DER PLAN DES TAKTS: ein Stamm-Buch und ein Kern → alle vier Glieder; ein Skript allein → ohne Atlas; ein Blatt → nur Prettier
     const namen = (b) => taktPlan(b, ["stamm", "stadt-core.js"]).map((g) => g.name + (g.name === "lint" ? " " + g.args.slice(1).join(",") : "")); // prettier-ignore
-    soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check", "kern-heiss"], "Stamm-Buch und Kern: Prettier, Lint, Atlas, die Probe der Kerne, kein Rauch der Tür"); // prettier-ignore
-    soll(namen(["stamm/stoff-gang.js"]), ["prettier", "lint stamm/stoff-gang.js", "diag-atlas --check", "kern-heiss"], "ein Buch des Stamms allein: die Probe der Bücher urteilt es"); // prettier-ignore
+    soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check", "kern-heiss", "sprache"], "Stamm-Buch und Kern: Prettier, Lint, Atlas, die Probe der Kerne und der Sprache, kein Rauch der Tür"); // prettier-ignore
+    soll(namen(["stamm/stoff-gang.js"]), ["prettier", "lint stamm/stoff-gang.js", "diag-atlas --check", "kern-heiss", "sprache"], "ein Buch des Stamms allein: die Probe der Bücher und der Sprache urteilt es"); // prettier-ignore
+    // die Gestalt ohne Tafel-Zeile (282205fc66): ein Kern allein (foundry-core.js) fährt die Probe der Sprache, ihr ROT hält den Schub
+    soll(namen(["foundry-core.js"]), ["prettier", "diag-atlas --check", "kern-heiss", "sprache"], "ein Kern allein (ein neues Rezept): die Probe der Sprache urteilt es"); // prettier-ignore
     soll(namen(["scripts/werkbank.cjs"]), ["prettier", "tür-rauch", "diag-source-probes"], "die Werkbank: Prettier, der Rauch der Tür und die Quelltext-Proben, kein Atlas");
     soll(namen(["scripts/diag-atlas.cjs"]), ["prettier", "diag-source-probes"], "ein anderes Skript: ohne Rauch der Tür");
     soll(namen(["docs/a.md"]), ["prettier"], "ein Blatt: nur Prettier");
@@ -195,6 +201,7 @@ function selbsttest() {
     const u = (erg) => { const x = taktUrteil(erg, 4200); return [x.halten, x.zeilen.filter((z) => /^HAKEN/.test(z)).join(" | ").slice(0, 60)]; }; // prettier-ignore
     soll(u([{ name: "prettier", code: 0, ms: 900 }, { name: "lint", code: 1, ms: 4100, aus: "stamm/a.js\n  3:1 error x" }]), [true, "HAKEN: der Schub auf welt HÄLT — ROT im Takt (oben, mit der "], "ROT eines geurteilten Glieds hält"); // prettier-ignore
     soll(u([{ name: "prettier", code: 0, ms: 900 }]), [false, ""], "alles grün geht still");
+    soll(u([{ name: "sprache", code: 1, ms: 3100, aus: "F: stamm/studio-wort.js:97 „gestalt.wiederbewaldung“ fehlt in der Tafel (Rezept im Buch phyto-wald.js)" }]), [true, "HAKEN: der Schub auf welt HÄLT — ROT im Takt (oben, mit der "], "Gestalt ohne Tafel-Zeile: ROT der Sprache hält"); // prettier-ignore
     soll(u([{ name: "prettier", code: 0, ms: 900 }, { name: "diag-atlas --check", code: null }]), [false, "HAKEN: diag-atlas --check über der Frist 10.0 s nicht geurte"], "ein Glied über der Frist hält nie, es steht beim Namen"); // prettier-ignore
     // DIE WAND: ein geurteiltes ROT hält auch dort, ein Takt, der nie begann, nennt die Stelle
     const w = (st, ph) => { const x = wandUrteil(st, ph, 15200); return [x.code, x.zeilen[x.zeilen.length - 1].slice(0, 60)]; }; // prettier-ignore

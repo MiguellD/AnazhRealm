@@ -1968,7 +1968,17 @@ class AnazhRealm_dienst {
     static _tIn(sp, schluessel, werte, wert = String) {
         const tafel = AnazhRealm.TEXTE;
         const zeile = tafel[sp === "pseudo" ? "de" : sp][schluessel];
-        if (typeof zeile !== "string") throw new Error(`SPRACHE: die Tafel trägt keinen Text „${schluessel}“`);
+        if (typeof zeile !== "string") {
+            // DER FEHLENDE TEXT IST EIN BANNER, KEIN WURF (Koordinator 15.12.; 282205fc66 „wiederbewaldung“: der Wurf im Loop lud die
+            // Seite bei jedem Kern-Tausch neu, sechs Züge fielen): in der Welt meldet der Leser laut mit Schlüssel und seinem Stapel
+            // (`_bruchMelden` → ERROR, das Banner der Folge) und zeigt den Schlüssel in ⟦ ⟧; ohne Welt (node, gate:sprache) wirft er.
+            // Der Haken im Schub (diag-sprache --schluessel) hält den Kopf, der einen solchen Leser bringt.
+            const f = new Error(`SPRACHE: die Tafel trägt keinen Text „${schluessel}“`);
+            const w = globalThis.anazhRealm;
+            if (!w || typeof w._bruchMelden !== "function") throw f;
+            w._bruchMelden(`${f.message} (stamm/daten.js TEXTE)`, f);
+            return `⟦${schluessel}⟧`;
+        }
         return zeile
             .split(/(\{\w+\})/)
             .map((stueck) => {

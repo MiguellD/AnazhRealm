@@ -46,13 +46,20 @@ const { kanalImVm } = require("./lib/asset-worker-harness.cjs");
 // Wetter-Worte, die Verben des Ergebnisses, die Beispiele der KI, die Richtungen der Stimme)
 const { book, stammbaum } = kanalImVm()({ type: "get-book" });
 const kebab = (id) => id.replace(/_/g, "-");
+// DAS BUCH EINES REZEPTS (Koordinator 15.12., 282205fc66 „wiederbewaldung“): die Zeile F nennt neben dem Leser das Buch, das die
+// Gestalt trägt — der Täter ist der Kopf, der das Rezept ohne Zeile der Tafel brachte, nie der Leser
+const buchVon = new Map();
+for (const k of stammbaum.kerne) for (const id of k.rezepte || []) buchVon.set(kebab(id), k.datei || k.kern);
+for (const id in book) if (book[id] && book[id].kind === "entwurf") buchVon.set(kebab(id), `ENTWURF ${book[id].panel}`);
 const quelle = (A) => {
     const praesens = Object.values(A.SETZ_VERB);
     const beispiele = A.KI_BEISPIELE.map(([k]) => k);
     return {
         "gestalt.": Object.keys(book).map(kebab),
-        "studio.": stammbaum.kerne.map((k) => k.kern),
-        "art.": stammbaum.kerne.flatMap((k) => Object.keys(k.arten)),
+        // der Leser (stamm/studio-wort.js `studio`/`bereich`) fragt `studio.<kern>` nur für einen Kern mit Namen, `art.<art>` nur für
+        // eine Art mit Wort im STAMMBAUM — die Familie zählt dieselben ids
+        "studio.": stammbaum.kerne.filter((k) => typeof k.studio === "string" && k.studio).map((k) => k.kern),
+        "art.": stammbaum.kerne.flatMap((k) => Object.keys(k.arten || {}).filter((a) => typeof k.arten[a] === "string")),
         "ultiversum.": Object.keys(A.ULTIVERSUM),
         "tat.ort.": Object.keys(Reflect.get(A.prototype, "dslPositions", {})).map(kebab),
         "wetter.": A.WETTER_WOERTER,
@@ -157,7 +164,8 @@ function pruefe({ dateien, html, Z, Q }) {
     for (const [f, ort] of familien)
         if (SCHLUESSEL.test(f + "x"))
             for (const id of Q[f] || ["…"])
-                if (genutzt.add(f + id) && !(f + id in Z)) rot.push(`F: ${ort} „${f + id}“ fehlt in der Tafel`);
+                if (genutzt.add(f + id) && !(f + id in Z))
+                    rot.push(`F: ${ort} „${f + id}“ fehlt in der Tafel${f === "gestalt." && buchVon.has(id) ? ` (Rezept im Buch ${buchVon.get(id)})` : ""}`); // prettier-ignore
     for (const k of Object.keys(Z)) if (!genutzt.has(k)) rot.push(`U: die Zeile „${k}“ trägt keinen Leser`);
     return rot;
 }
@@ -229,7 +237,18 @@ if (require.main !== module) {
         const neu = befund(mut(echt)).filter((x) => !basis.has(x));
         if (!neu.length || !neu.every((x) => x.startsWith(klasse))) fehler.push(`${name} → ${neu[0] || "stumm"}`);
     }
+    // die Gestalt ohne Tafel-Zeile (282205fc66 „wiederbewaldung“) nennt Schlüssel, Leser UND das Buch ihres Rezepts
+    const ohne = befund(daten('"gestalt.eiche": ["Eiche", "Oak"],', "")(echt)).filter((x) => !basis.has(x));
+    if (!ohne.some((x) => /^F: stamm\/[\w-]+\.js:\d+ „gestalt\.eiche“ fehlt in der Tafel \(Rezept im Buch \S+\)/.test(x)))
+        fehler.push(`Gestalt ohne Tafel-Zeile nennt Leser und Buch nicht → ${ohne[0] || "stumm"}`);
     selbsttestEnde(fehler, `gate:sprache nennt ${FAELLE.length} Mutanten beim Namen (C · K · U · Z · T · F).`);
+} else if (process.argv.includes("--schluessel")) {
+    // DAS GLIED IM SCHUB (scripts/hooks/pre-push.cjs, Koordinator 15.12.): nur die Klassen, an denen der Leser in der Welt bricht —
+    // ein Schlüssel ohne Text (K, F) und eine Tafel, die nicht lädt (T); ein harter Text (C) und eine Zeile ohne Leser (U) urteilt
+    // gate:sprache, sie werfen nie
+    const b = baum();
+    const rot = befund(b).filter((x) => /^[KFT]:/.test(x));
+    wandEnde(rot, `sprache im Schub — jeder gelesene Schlüssel trägt seinen Text (${Object.keys(b.Z).length} Zeilen der Tafel).`);
 } else {
     const b = baum();
     wandEnde(
