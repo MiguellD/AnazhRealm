@@ -642,6 +642,8 @@ class AnazhRealm_siedlung_wege {
                         // der Guss mit Rate und Dauer (`_lavaGiessen`): sein Strom trägt den Inflationsriss (`_lavaFlaeche`)
                         strom: L.strom ? { Q: a.Q, tau: a.tau, hang: a.hang } : null,
                         front: L.strom ? zg.zunge.front : undefined,
+                        // die Front ist eine Funktion der Welt: ihr Rand ist der Umriss, nie die Kante der Zelle (`_brandNarbeFn`)
+                        umriss: !!L.strom,
                         // die Haut der Rinne je Punkt (gelaende-core `lavaRinneHaut`): der Strom, sein Alter, der Ort der Zunge
                         rinne: L.strom ? { s: L.strom, t: L.alterS, ort: zg.zunge.ort } : null,
                     };
@@ -680,7 +682,9 @@ class AnazhRealm_siedlung_wege {
             }
             const zunge = zm.zunge;
             for (const [k, weg] of zunge.zellen) if (!(Z.get(k)?.a.h > a.h)) Z.set(k, { a, zunge, weg, L });
-            for (const o of zunge.orte) Z.orte.push(Object.assign(o, { a }));
+            // jeder Ort trägt die Reichweite seines Saums (Leib, Zeh, Saum): so weit legt die Schlange ihre Flächen quer zur Bahn
+            const r = zunge.halb + zunge.saum + G.LAVA_ZUNGE.saumM;
+            for (const o of zunge.orte) Z.orte.push(Object.assign(o, { a, r }));
         }
         return Z;
     }
@@ -843,9 +847,11 @@ class AnazhRealm_siedlung_wege {
         const [cs, Q, E] = [AnazhRealm.LIFE_FIELD.cell, (this._lavaSchlange ||= new Map()), new Map()];
         const si = stufe ? this.state.wegeKarte.stufen.indexOf(stufe) : -1;
         for (const o of orte) {
-            const [cx, cz] = [Math.floor(o.x / cs), Math.floor(o.z / cs)];
-            for (let qj = cz - 1; qj <= cz; qj++)
-                for (let qi = cx - 1; qi <= cx; qi++)
+            // die Flächen reichen quer so weit wie der Saum der Zunge (`o.r`, `_lavaZungen`): bis hier legte jeder Ort nur die
+            // zwei Zellen um sich — eine Zunge breiter als 16 m endete an der Kante der gelegten Flächen, gerade wie ein Lineal
+            const [cx, cz, n] = [Math.floor(o.x / cs), Math.floor(o.z / cs), Math.ceil((o.r || 0) / cs)];
+            for (let qj = cz - 1 - n; qj <= cz + n; qj++)
+                for (let qi = cx - 1 - n; qi <= cx + n; qi++)
                     for (let v = 0; v < 4; v++) {
                         const k = qi + "," + qj + "," + v + "@" + si;
                         const [x0, z0] = [(qi + 0.5 + (v & 1) / 2) * cs, (qj + 0.5 + (v >> 1) / 2) * cs];

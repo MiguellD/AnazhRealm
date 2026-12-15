@@ -36,20 +36,27 @@ class AnazhRealm_feld_brand {
             const j = Math.floor(v);
             const a = S(u - i);
             const b = S(v - j);
-            let [o, as, bu, wa, gm, ba] = [0, 0, 0, 0, 0, null];
+            let [o, as, bu, wa, gm, ba, wu] = [0, 0, 0, 0, 0, null, 0];
             for (let k = 0; k < 4; k++) {
                 const w = (k & 1 ? a : 1 - a) * (k & 2 ? b : 1 - b);
                 const c = w > 0 ? zelle(i + (k & 1), j + (k >> 1)) : null;
                 const g = c ? (c.front ? w * c.front(x, z) : w) : 0; // die brennende Zelle: so weit ihre Front kam (`_brandFront`)
+                if (c && c.umriss) wu += w;
                 if (g > 0) ((o += g), (as += g * c.asche), (bu += g * c.busch), (wa += g * c.wald));
                 if (g > gm) ((gm = g), (ba = c.baum)); // der Baum im Brand folgt der stärksten Zelle (_baumGestalt)
             }
             if (!(o > 0)) return null;
+            // DER UMRISS GEHÖRT DER FRONT (C8): trägt die Zelle eine Front als Funktion der Welt (`umriss`, die Zunge der Lava,
+            // gelaende-core `lavaZunge`: Zehen von 1–3 m), ist ihr Rand der Rand der Front — die Zellen tragen nur Werte. Bis hier las
+            // die Mischung die fehlende Nachbarzelle als 0: die Zunge endete als gerade 16-m-Kante und trug das Rauschen des Brands
+            // als zweiten Umriss. Die Gewichte teilen sich über die Zellen der Front, das Rauschen schweigt
+            const um = wu > 0;
+            if (um) ((as /= o), (bu /= o), (wa /= o), (o = Math.min(1, o / wu)), (as *= o), (bu *= o), (wa *= o));
             // das Rauschen wirkt am Rand (4·o·(1 − o)): im Innern einer Brandfläche bleibt sie ganz, fern von ihr ganz frei —
             // gerechnet nur, wo es die Grenze verschieben kann (|Rauschen| ≤ 1, gelaende-core `RAUSCH.skala`)
             const rand = 4 * o * (1 - o);
             let r = 0;
-            if (Math.abs(o - 0.5) < N.band / 2 + amp * rand)
+            if (!um && Math.abs(o - 0.5) < N.band / 2 + amp * rand)
                 for (let k = 0; k < N.lambda.length; k++)
                     r += N.amp[k] * R(x / N.lambda[k], z / N.lambda[k], L + 7 * k);
             // q ungeklemmt: der Rand liegt bei q = 0, außen fällt q stetig — q/|∇q| ist der Abstand zum Rand (der Schmelzsaum, B13a)
