@@ -1338,10 +1338,19 @@ function leiberMessen(S, nahe, o) {
 // sie zeichnen wird (`_voxelSurfaceY`); dazu, ob das Auge im Fest steht (Dichte > 0: unter der Fläche, aber in Luft ist eine Höhle)
 // und wie tief es im gezeichneten Wasser steht (`_koerperWasser`). Bis A112 nahmen zwei Bilder mit dem Auge 88 m unter dem Gelände
 // GRÜN ab (Pose 13 45 0, Boden bei y 133: die Welt von unten, eine olive Kuppel) — die Höhe rechnete nur die Maske und keiner las sie
+// A152 DIE FLÄCHE ÜBER DER DECKE: das Band der Chunks reicht von base − floorDrop bis base − floorDrop + dimY·step (LOD 0:
+// −135 … +282,6 m, `_voxelChunkConfig`); die Fläche des Gesetzes (`_terrainColumnContext(x, z).surf`, `hoehe` mit Form) über
+// dieser Decke kann weder die Zeichnung noch `_voxelSurfaceY` tragen — dort gilt das Gesetz (der Schlot 9076350146: Gesetz
+// 1189,7 m, die Tür las y −38,95 und null), und `ueberDecke` nennt laut, dass das Bild dort den Deckel des Bands zeigt
 function augeBoden(x, y, z) {
-    const g = r._bodenSichtAt(x, z);
-    const boden = g != null ? g : typeof r._voxelSurfaceY === "function" ? r._voxelSurfaceY(x, z) : null;
+    const sp = typeof r._terrainColumnContext === "function" ? r._terrainColumnContext(x, z) : null;
+    const cfg = typeof r._voxelChunkConfig === "function" ? r._voxelChunkConfig(0) : null;
+    const decke = cfg && Number.isFinite(st.terrainBaseHeight) ? st.terrainBaseHeight - cfg.floorDrop + cfg.dimY * cfg.step : NaN; // prettier-ignore
+    const ueber = sp && Number.isFinite(sp.surf) && Number.isFinite(decke) && sp.surf > decke ? +sp.surf.toFixed(2) : null;
+    const g = ueber != null ? null : r._bodenSichtAt(x, z);
+    const boden = ueber != null ? ueber : g != null ? g : typeof r._voxelSurfaceY === "function" ? r._voxelSurfaceY(x, z) : null;
     if (boden == null || !Number.isFinite(boden)) return { augeUeberBoden: null, boden: null, bodenQuelle: null, imFels: null, unterWasser: null }; // prettier-ignore
+    if (ueber != null) return { augeUeberBoden: +(y - boden).toFixed(2), boden, bodenQuelle: `gesetz über der Decke der Chunks y ${decke.toFixed(1)}`, ueberDecke: +decke.toFixed(1), imFels: y < boden, unterWasser: 0 }; // prettier-ignore
     const dichte = typeof r._terrainDensityAt === "function" ? r._terrainDensityAt(x, y, z) : NaN;
     const spiegel = y > boden && typeof r._koerperWasser === "function" ? r._koerperWasser(x, z, boden) : -Infinity;
     return {
