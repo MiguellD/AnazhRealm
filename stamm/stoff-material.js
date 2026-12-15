@@ -2621,7 +2621,13 @@ class AnazhRealm_stoff_material {
                 // (F0 0,04, neutral-blau) lag ungedämpft über dem Gelb des Polsters (B15a, Nerv `moosHohlHaelt`)
                 if (_moosHohl) _kontakt = _kontakt.mul(_moosHohl);
                 _moosHohlGelesen = !!_moosHohl;
-                mat.aoNode = this._bodenStufenKnoten().himmel.mul(_kontakt);
+                // Himmels-Sicht und Kontakt als Minimum (`bodenHimmel`, A139), der Nerv rechnet dieselbe Verbindung
+                const _schatten = AnazhRealm.schattenHimmelHaelt(AnazhRealm.bodenHimmel);
+                if (_schatten && !AnazhRealm._schattenHimmelGemeldet) {
+                    AnazhRealm._schattenHimmelGemeldet = true;
+                    this._bruchMelden(`LICHT: der Schatten unter Kronen verliert den Himmel — ${_schatten} · Täter: stamm/stoff-material.js (bodenHimmel)`, new Error("schatten-himmel")); // prettier-ignore
+                }
+                mat.aoNode = AnazhRealm.bodenHimmel(this._bodenStufenKnoten().himmel, _kontakt, _Tg.min);
             } else if (_moosHohl) {
                 // ein Stoff ohne Himmels-Sicht der Stufen trägt die Fuge des Polsters doch: sie allein verdeckt den Himmel
                 mat.aoNode = mat.aoNode ? mat.aoNode.mul(_moosHohl) : _moosHohl;
@@ -5499,3 +5505,28 @@ AnazhRealm.GLIMMEN_CD_M2 = 1;
 // DIE SCHWELLE DES GLIMMENS (`_substanceResponseProfile`): unter ihr leuchtet keine Tag-Achse — der Draper-Punkt der Stoffe
 // (798 K): erst der glühende oder leuchtende Stoff glimmt, Glut 0,95 · Essenz 0,95 · Quarz 0,85 liegen darüber, Federn 0,55 · Holz 0,3 darunter.
 AnazhRealm.GLIMMEN_SCHWELLE = 0.7;
+// DER HIMMEL DES BODENS (A139, `aoNode` des Bodens): die Himmels-Sicht der Ecke (`aNormalZiel.w`) und die Kontakt-Verdeckung des
+// Schirms (`_kontaktVerdeckung`) sehen dieselbe Ursache — die Krone, der Stamm, das Kraut über dem Boden; zwei Verdeckungen
+// verbinden sich als Minimum, nie als Produkt (Filament surface_light_indirect.fs: diffuseAO = min(material.ambientOcclusion,
+// ssao); Lagarde & de Rousiers 2014: AO dämpft nur das indirekte Licht). Bis A139 stand das Produkt: unter Kronen nahm es den
+// Himmel zweimal, besonnt : beschattet stand im Bild 15 : 1 statt des Gesetzes 5,3 : 1 (Sonne 6,01 + Himmel 1,41 bei 75°).
+// `min` ist das Minimum der Rechnung (THREE.TSL.min für den Knoten, Math.min für den Nerv) — EINE Funktion für Bild und Nerv.
+AnazhRealm.bodenHimmel = (sicht, kontakt, min) => min(sicht, kontakt);
+// DER NERV DES SCHATTENS (A139): wo der Stoff den Himmel des Bodens SETZT, rechnet er dieselbe Verbindung an der Probe des
+// Schattens unter Kronen (Sicht und Kontakt je 0,6, die Lesung der OMEN am Ort 776/−192: Kontakt p10 0,565) und fragt, ob
+// besonnt : beschattet am klaren Mittag (Himmel 19 % des Ganzen, CIE: 10–20 %) höchstens 12 : 1 hält → null oder der Grund.
+AnazhRealm.SCHATTEN_HIMMEL = Object.freeze({ probe: 0.6, himmelAnteil: 1.41 / 7.42, hoechstens: 12 });
+AnazhRealm.schattenHimmelHaelt = (verbinde) => {
+    const S = AnazhRealm.SCHATTEN_HIMMEL;
+    const ao = verbinde(S.probe, S.probe, Math.min);
+    const v = Number.isFinite(ao) && ao > 0 ? 1 / (S.himmelAnteil * ao) : Infinity;
+    return v <= S.hoechstens
+        ? null
+        : `besonnt : beschattet ${v.toFixed(1)} : 1 über ${S.hoechstens} : 1 (Verdeckung ${S.probe} × ${S.probe} → ${ao})`;
+};
+// der Selbsttest des Nervs beim Laden (O(1)): die Mutante „Schatten ohne Himmel“ (das Produkt, 0,36 → 14,6 : 1) feuert, das Gesetz
+// (das Minimum, 0,6 → 8,8 : 1) schweigt
+if (AnazhRealm.schattenHimmelHaelt(AnazhRealm.bodenHimmel) || !AnazhRealm.schattenHimmelHaelt((a, b) => a * b))
+    throw new Error(
+        "SCHATTEN-HIMMEL: der Nerv des Schattens unter Kronen trennt Gesetz und Mutante nicht (stamm/stoff-material.js)"
+    );

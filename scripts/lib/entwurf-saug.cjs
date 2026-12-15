@@ -3202,7 +3202,11 @@ function artMelden(text, g, ns, buehne) {
         const innen = text.slice(auf + 1, zu), m = innen.match(new RegExp("(\\r?\\n)[ \\t]*\"?" + gRe + "\"?: \\{[^\\r\\n]*")); // prettier-ignore
         if (m) {
             const von = auf + 1 + m.index + m[1].length, bis = auf + 1 + m.index + m[0].length;
-            return text.slice(von, bis) === zeile ? { text, art: "gleich" } : { text: text.slice(0, von) + zeile + text.slice(bis), art: "ersetzt" }; // prettier-ignore
+            // die Felder der Art hinter `buehne` (die Tat der Welt, `tat: "brand"`) trägt der Einbau weiter — bis A139 schrieb er die
+            // Zeile nur aus ns und buehne und löschte die Tat der sukzession bei jedem `entwurf integriere`
+            const rest = (/buehne: "[^"]*"(, [^\r\n]*?) \},?\s*$/.exec(text.slice(von, bis)) || [])[1] || "";
+            const z = rest ? zeile.slice(0, -3) + rest + " }," : zeile;
+            return text.slice(von, bis) === z ? { text, art: "gleich" } : { text: text.slice(0, von) + z + text.slice(bis), art: "ersetzt" }; // prettier-ignore
         }
         return { text: text.slice(0, zu) + nl + zeile + text.slice(zu), art: "neu" };
     }
@@ -4598,6 +4602,8 @@ function selbsttest() {
     const M6 = artMelden(M4.text, "fremde-luft", "FREMDE_LUFT", "worlds/t/entwurf-fremde-luft.js");
     pruef("Art: ein Name mit Bindestrich steht als Zeichenkette im Block ENTWURF (der Kern bleibt lesbar), der zweite Ruf findet ihn wieder", M6.art === "neu" && /\n            "fremde-luft": \{ ns: "FREMDE_LUFT"/.test(M6.text) && !/\n\s*fremde-luft: /.test(M6.text) && artMelden(M6.text, "fremde-luft", "FREMDE_LUFT", "worlds/t/entwurf-fremde-luft.js").art === "gleich" && artMelden(M6.text.replace('"fremde-luft": {', "fremde-luft: {"), "fremde-luft", "FREMDE_LUFT", "worlds/t/entwurf-fremde-luft.js").art === "ersetzt", M6.art); // prettier-ignore
     pruef("Art: ENTWURF entsteht nach PARAMS_BY_KIND, zweiter Lauf gleich, dritte Art neu im Block, neue Bühne ersetzt, ohne Anker fehlt", M0.art === "neu" && M1.art === "gleich" && M2.art === "neu" && M3.art === "ersetzt" && (M3.text.match(/zerfall:/g) || []).length === 1 && M3.text.includes("riss:") && !!artMelden("x", "a", "A", "b").fehler, [M0.art, M1.art, M2.art, M3.art].join()); // prettier-ignore
+    const T0 = M3.text.replace('buehne: "worlds/t/zwei.js" },', 'buehne: "worlds/t/zwei.js", tat: "brand" },'), T1 = artMelden(T0, "zerfall", "ZERFALL", "worlds/t/drei.js"); // prettier-ignore
+    pruef("Art: der Einbau trägt die Tat der Art weiter (A139: `tat: \"brand\"` der sukzession fiel bei jedem integriere)", T1.art === "ersetzt" && T1.text.includes('zerfall: { ns: "ZERFALL", buehne: "worlds/t/drei.js", tat: "brand" },') && artMelden(T1.text, "zerfall", "ZERFALL", "worlds/t/drei.js").art === "gleich", T1.art); // prettier-ignore
     // (A128, 14.12.) zwei Entwürfe in EINEM Kern mit Export-Literal: der zweite liegt HINTER der Marke des ersten, dessen nächster Lauf lässt ihn stehen
     const zw0 = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__xCore = {\n        a: a,\n    };\n})(this);\n";
     const zwA = einbauLegen(zw0, "EINS", einbauBlock("EINS", "eins", "const e = 1;", ["e"])), zwB = einbauLegen(zwA.text, "ZWEI", einbauBlock("ZWEI", "zwei", "const z = 2;", ["z"])); // prettier-ignore
