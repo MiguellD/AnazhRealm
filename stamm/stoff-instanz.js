@@ -61,12 +61,15 @@ class AnazhRealm_stoff_instanz {
     _laubLichtStoff(mat, nadel, narbe) {
         if (!mat || mat.isNodeMaterial !== true) throw new Error("_laubLichtStoff: kein Knoten-Stoff");
         const T = THREE.TSL;
-        const K = AnazhRealm._laubLichtModell();
         const ab = globalThis.__phytoCore.LAUB_LICHT.nadelAbU;
+        // der Selbsttest des Nervs: die Mutante „Kern getauscht, Stoff byte-alt" (gleicher Schlüssel, neue Generation) feuert, ohne Bruch still
+        if (!AnazhRealm._laubLichtSchluesselHaelt(1, 2, "s", "s") || AnazhRealm._laubLichtSchluesselHaelt(1, 2, "s|g1", "s|g2"))
+            this._bruchMelden("SCHLÜSSEL: der Nerv schweigt an der Mutante „Kern getauscht, Stoff byte-alt“ — Täter stamm/stoff-instanz.js _laubLichtSchluesselHaelt"); // prettier-ignore
         const art =
             typeof nadel === "function" ? "karte" : nadel === true ? "atlas" : nadel === "durch" ? "durch" : "laub";
         const at = art === "karte" ? this._impostorAtlas() : null;
         mat.setupLightingModel = () => {
+            const K = AnazhRealm._laubLichtModell(); // je Bau des Programms das Modell der Stunde, nie das des ersten Rufs
             const m = new K(
                 art === "karte"
                     ? nadel()
@@ -91,12 +94,36 @@ class AnazhRealm_stoff_instanz {
                 if (je[k].size > 1) this._bruchMelden(`KARTE: ${je[k].size} Knoten „${k}" in EINEM Programm`);
             return m;
         };
+        // der Schlüssel des Programms trägt die Generation des Licht-Modells: ein getauschter Kern oder Stamm baut ein neues
+        // Modell, der Stoff hebt seine Version (`needsUpdate`) und der Renderer baut das Programm neu, statt das alte zu finden
         const schluessel = mat.customProgramCacheKey;
+        const self = this;
+        let genVorher = null,
+            sVorher = null;
         mat.customProgramCacheKey = function () {
-            return (
-                schluessel.call(this) + (art === "laub" ? "|laubLicht" : "|laubLicht:" + art) + (narbe ? "|narbe" : "")
-            );
+            const gen = AnazhRealm._laubLichtModell().gen;
+            const s =
+                schluessel.call(this) +
+                (art === "laub" ? "|laubLicht" : "|laubLicht:" + art) +
+                (narbe ? "|narbe" : "") +
+                "|g" +
+                gen;
+            const bruch = AnazhRealm._laubLichtSchluesselHaelt(genVorher, gen, sVorher, s);
+            if (bruch) self._bruchMelden(bruch);
+            genVorher = gen;
+            sVorher = s;
+            return s;
         };
+        // die Version des Stoffs ist eine FUNKTION der Generation (kein gehaltener Wert, den ein Nachzieher richtig hielte): r184 liest
+        // sie je Bild (`renderObjects.get`: version ≠ → Schlüssel neu), ein Tausch des Kerns oder Stamms hebt sie, O(1) je Bild
+        let basis = mat.version - AnazhRealm._laubLichtModell().gen;
+        Object.defineProperty(mat, "version", {
+            configurable: true,
+            get: () => basis + AnazhRealm._laubLichtModell().gen,
+            set: (v) => {
+                basis = v - AnazhRealm._laubLichtModell().gen;
+            },
+        });
         mat.userData = mat.userData || {};
         mat.userData.laubLicht = narbe ? art + "+narbe" : art;
         return mat;
@@ -105,13 +132,17 @@ class AnazhRealm_stoff_instanz {
     // Das Lichtmodell des Laubs (K19): die Klasse ist die des Standard-Stoffs selbst (sein `setupLightingModel` liefert sie
     // — die Bootstrap-Brücke reicht sie nicht als THREE-Symbol), erweitert um den Durchlass und die Narbe (`_laubLichtStoff`).
     static _laubLichtModell() {
-        // ein Gedächtnis dieser Funktion: der getauschte Bau baut die Klasse neu (der Schlüssel ist die Funktion selbst)
+        // ein Gedächtnis dieser Funktion, dessen Schlüssel jede Eingabe trägt: den Bau (der getauschte Stamm), den Kern der Pflanzen
+        // (`laubDurchlass`) und den des Geländes (`moosSonne`); jeder Bau zählt eine Generation `gen`, die der Programm-Schlüssel
+        // jedes Laub-Stoffs trägt (`_laubLichtStoff`) — ohne sie fand der Renderer zum getauschten Gesetz das alte Programm (B15d)
         const bau = AnazhRealm._laubLichtModell;
-        if (AnazhRealm._laubLichtK && AnazhRealm._laubLichtK.bau === bau) return AnazhRealm._laubLichtK;
+        const PC = globalThis.__phytoCore;
+        const GK = globalThis.__gelaendeCore;
+        const alt = AnazhRealm._laubLichtK;
+        if (alt && alt.bau === bau && alt.pc === PC && alt.gk === GK) return alt;
         const T = THREE.TSL;
         const Basis = THREE.MeshStandardNodeMaterial.prototype.setupLightingModel.call(null).constructor;
         const A = AnazhRealm._windTsl(T);
-        const PC = globalThis.__phytoCore;
         const durchlass = PC.laubDurchlass;
         class LaubLicht extends Basis {
             constructor(nadel, narbe, durch) {
@@ -172,8 +203,19 @@ class AnazhRealm_stoff_instanz {
             }
         }
         LaubLicht.bau = bau;
+        LaubLicht.pc = PC;
+        LaubLicht.gk = GK;
+        LaubLicht.gen = globalThis.__laubLichtGen = (globalThis.__laubLichtGen | 0) + 1;
         AnazhRealm._laubLichtK = LaubLicht;
         return LaubLicht;
+    }
+
+    // DER NERV DES SCHLÜSSELS (B15d): zwei Generationen des Licht-Modells tragen nie denselben Programm-Schlüssel — sonst
+    // findet der Renderer (r184 `getForRenderCacheKey` = der Schlüssel des Stoffs) zum getauschten Kern das alte Programm, und
+    // der Tausch erreicht das Bild nie (Studio 4470 Zug 11: zehnfache Löschung, ΔE00 15,2 → 15,2). Reine Funktion, O(1); null = hält
+    static _laubLichtSchluesselHaelt(genVorher, genJetzt, schluesselVorher, schluesselJetzt) {
+        if (genVorher == null || genVorher === genJetzt || schluesselVorher !== schluesselJetzt) return null;
+        return `SCHLÜSSEL (stamm/stoff-instanz.js, B15d): das Licht-Modell wechselte die Generation ${genVorher} → ${genJetzt}, der Programm-Schlüssel blieb „${schluesselJetzt}" · Schwelle 0 gleiche Schlüssel über zwei Generationen · Täter stamm/stoff-instanz.js (_laubLichtStoff)`; // prettier-ignore
     }
 
     // Die Schlankheit der Karte (K19): EINE Uniform, das Mittel von δ über die Arten, deren Gestalt geliefert ist

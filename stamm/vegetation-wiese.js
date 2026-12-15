@@ -2232,8 +2232,11 @@ class AnazhRealm_vegetation_wiese {
         const MT = GK.MOOS_TRIEB;
         // je Sorte `stufen` Geometrien (gelaende-core `moosTriebStufe`, Luebke et al. 2002): der Platz v·stufen + stufe
         const N = (MT.sorten + MT.sporo.length) * MT.stufen;
+        // ein Gedächtnis, dessen Schlüssel der Kern trägt: das Studio ruft ohne `_moosNahStand` und hielt die Sorten über jeden
+        // Tausch des Kerns (B15d); der Stoff trägt die Generation des Licht-Modells selbst (stoff-instanz `_laubLichtStoff`)
+        if (this._moosTriebSorten && this._moosTriebSorten.kern !== GK) this._moosTriebSorten = null;
         if (!this._moosTriebSorten || this._moosTriebSorten.length < N) {
-            if (!this._moosTriebSorten) this._moosTriebSorten = [];
+            if (!this._moosTriebSorten) this._moosTriebSorten = Object.assign([], { kern: GK });
             // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core
             // `laubDurchlass`); er wohnt nur in den Sorten (die erste Scheibe baut ihn), kein zweites Feld, das ein Tausch stehen ließe
             // der Stoff ist SEINE Scheibe (B15d: nach dem Tausch des Kerns kostete die erste Scheibe, Stoff + Sorte 0, das Bild
