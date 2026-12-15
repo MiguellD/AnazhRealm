@@ -4795,7 +4795,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             // EIGENES Auge, sah das Plateau einen anderen Blick (platz7, A134: `schau 806 6 -- bild 760 160 -40 …` schoss nach 3
                             // Takten „an der Grenze 0 s“ mit Bauten 1 und Auge 7 offen, ROT): dort wartet der Schuss die Ankunft seines Blicks
                             // selbst ab (`ankunftMs` 10 s, Nielsen 1993), beim Bruch nennt die Abnahme den Täter je Stufe
-                            const eigen = Number.isFinite(Number(innen.last && innen.last.px)) && !innen.last.schauPose;
+                            // Ein FERNES Ding (A152 Vulkan, `D.fern`: das Auge fährt das Bild selbst hin, der Spieler bleibt) ist ein eigenes
+                            // Auge — 15.12. an :4496 schoss das Bild 0,3 s nach der Ankunft, „Ankunft im Blick offen: eiche ohne Bild 40 m“
+                            const eigen = (Number.isFinite(Number(innen.last && innen.last.px)) && !innen.last.schauPose) || !!(D && D.fern); // prettier-ignore
                             aus.innen = await imAktRuf(sa, innen.weg, bildPose && !eigen ? { ...innen.last, getragen: true } : innen.last);
                             [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
                         }
