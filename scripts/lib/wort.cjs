@@ -1555,6 +1555,75 @@ function halbAblegen(G, T, jetzt, wortLog = WORT_LOG) {
     }
     return datei;
 }
+// (rein) DIE STREU DES RUFERS (platz8 15.12., A134; der Fall 15.12. 09:04:12: platz8s `[IO.File]::WriteAllText('scripts/lib/werkbank-starte.cjs')`
+// nach `Set-Location <baum>` schrieb in den Heim-Baum — .NET löst relative Pfade an `[Environment]::CurrentDirectory`, das die PowerShell des
+// Werkzeugs nie mitzieht, und die Datei verlor ihr BOM; dreimal an einem Morgen, jedes Mal hielt der Heim-Baum als „main“ die Bücher der
+// Macher): `heimDiff` der ungebuchte Diff einer Datei im Heim-Baum gegen HEAD (-U0), `meinText` dieselbe Datei im Baum des Rufers → trägt
+// der Rufer jede hinzugefügte Zeile schon selbst (das BOM zählt nicht), ist die Änderung seine Streu, nie Werk des Heims. Eine Zeile ≥ `mindest`
+// Zeichen muss tragen: lauter `}` und Leerzeilen beweisen nichts (Microsoft Learn, Set-Location 5.1: jeder Runspace hat seinen eigenen Ort,
+// 1 Prozess-Verzeichnis für alle — .NET-Aufrufe ohne vollen Pfad treffen es; PowerShell-Issue 3428)
+function streuDesRufers(heimDiff, meinText, mindest = 20, mutante = null) {
+    if (mutante === "streu-blind") return false;
+    const ohne = (z) => z.replace(/^﻿/, "").trimEnd();
+    const mein = new Set(String(meinText || "").split(/\r?\n/).map(ohne));
+    const plus = String(heimDiff || "").split("\n").filter((z) => z.startsWith("+") && !/^\+\+\+ (b\/|\/dev\/null)/.test(z)).map((z) => ohne(z.slice(1))).filter((z) => z.trim()); // prettier-ignore
+    return plus.length > 0 && plus.some((z) => z.trim().length >= mindest) && plus.every((z) => mein.has(z));
+}
+// DER NERV DER STREU (rein, auf dem Patch, den das Ablegen ohnehin rechnet): der Heim-Baum fällt nur zurück, wenn seine Änderung als Patch
+// liegt — sonst wäre die Arbeit des Heims still verloren. Schwelle 0 Bytes (die GOLDENE DEFINITION: nie still streichen)
+const streuNerv = (patch, datei, liegt = (p) => fs.existsSync(p)) => (!String(patch || "").trim() ? "NERV streu-ohne-patch: der Heim-Baum fiele zurück, sein Patch ist leer (Schwelle 0 Bytes) · Täter scripts/lib/wort.cjs streuZurueck" : !datei || !liegt(datei) ? `NERV streu-ohne-patch: der Heim-Baum fiele zurück, der Patch ${datei || "—"} liegt nicht (Schwelle 0 Bytes) · Täter scripts/lib/wort.cjs streuZurueck` : null); // prettier-ignore
+// DIE STREU FÄLLT ZURÜCK (git): eine Tat-Datei des Heim-Baums, deren ungebuchte Änderung `streuDesRufers` ist, liegt als Patch neben den Halb-
+// Patches (artifacts/meister-<TTMM>/streu-<rufer>-<sha>.patch) und steht wieder auf HEAD — sie hält kein Buch, kein „du hältst“ geht
+function streuZurueck(heim, baum, dateien, wer, jetzt, wortLog = WORT_LOG) {
+    const cp = require("child_process");
+    const g = (...a) => {
+        const r = cp.spawnSync("git", ["--no-optional-locks", "-c", "core.quotePath=false", "-C", heim, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true, timeout: HALTER.gitMs }); // prettier-ignore
+        return r.status === 0 ? r.stdout : null;
+    };
+    const zurueck = [];
+    for (const d of dateien) {
+        let mein = null;
+        try {
+            mein = fs.readFileSync(path.join(baum, d), "utf8");
+        } catch {
+            continue;
+        }
+        const diff = g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", "HEAD", "--", d);
+        if (!diff || !streuDesRufers(diff, mein)) continue;
+        const patch = g("diff", "--binary", "--no-color", "--no-ext-diff", "HEAD", "--", d) || "";
+        const t = new Date(jetzt);
+        const ordner = path.join(heim, "artifacts", `meister-${String(t.getDate()).padStart(2, "0")}${String(t.getMonth() + 1).padStart(2, "0")}`);
+        const datei = path.join(ordner, `streu-${String(wer || "rufer").replace(/[^\w.-]/g, "_")}-${crypto.createHash("sha1").update(patch).digest("hex").slice(0, 10)}.patch`); // prettier-ignore
+        if (patch.trim()) fs.mkdirSync(ordner, { recursive: true }), fs.writeFileSync(datei, patch);
+        const nerv = streuNerv(patch, datei);
+        if (nerv || g("checkout", "HEAD", "--", d) == null) {
+            try {
+                wortAnhaengen([{ w: wortNeu({ von: "schloss", geraet: geraetHier(), an: [`koordinator@${geraetHier()}`], text: nerv || `STREU HÄLT: ${d} im Heim-Baum trägt nur Zeilen von ${wer}, git checkout fiel — sie hält weiter`, datei: d, stoss: true }, jetzt) }], wortLog); // prettier-ignore
+            } catch {
+                /* das Wort reist mit dem nächsten Ruf */
+            }
+            continue;
+        }
+        zurueck.push({ d, patch: datei });
+    }
+    if (zurueck.length)
+        try {
+            const text = `STREU ZURÜCK — ${zurueck.map((z) => z.d).join(", ")} im Heim-Baum trug nur Zeilen aus dem Baum von ${wer} (ein Schreiber mit relativem Pfad am Heim: \`[IO.File]\` nach \`Set-Location\` — die Hand-Form trägt \`[Environment]::CurrentDirectory=$PWD.Path\`); steht wieder auf HEAD, der Patch liegt: ${zurueck.map((z) => z.patch.replace(/\\/g, "/")).join(", ")}`; // prettier-ignore
+            wortAnhaengen([{ w: wortNeu({ von: "schloss", geraet: geraetHier(), an: [wer, `koordinator@${geraetHier()}`].filter(Boolean), text, datei: zurueck[0].d }, jetzt) }], wortLog); // prettier-ignore
+        } catch {
+            /* das Wort reist mit dem nächsten Ruf — der Patch liegt */
+        }
+    return zurueck.map((z) => z.d);
+}
+// der Haupt-Arbeitsbaum des Klons eines Arbeitsbaums (sein `commondir`) — null, wenn `baum` selbst das Heim ist oder git nichts sagt
+function heimVon(baum) {
+    const gd = require("./welt-boot.cjs").gitVerzeichnis(baum);
+    try {
+        return gd ? path.dirname(path.resolve(gd, fs.readFileSync(path.join(gd, "commondir"), "utf8").trim())) : null;
+    } catch {
+        return null;
+    }
+}
 // DIE TATSACHEN DER TAT (git): der Rufer und jeder Baum des Geräts, der eine der Dateien offen hält — auf die Basis des Rufers abgebildet
 function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now()) {
     const norm = (p) => String(p).replace(/\\/g, "/").toLowerCase();
@@ -1571,6 +1640,11 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
     const I = { ...I0, start: baumStart(I0), wer: meinB ? meinB[1].name : null, dateien: Object.fromEntries(Object.entries(I0.dateien).filter(([d]) => dateien.includes(d))) }; // prettier-ignore
     const andere = [];
     for (const [p, B] of kand) {
+        // der Heim-Baum (der Haupt-Arbeitsbaum, „main@…“) hält nie die Streu eines Rufers: sie fällt zurück, bevor sie ein Buch hält
+        if (heimVon(baum) && norm(p) === norm(heimVon(baum))) {
+            const weg = new Set(streuZurueck(p, baum, [...new Set((B.offen || []).map((o) => o.d).filter((d) => dateien.includes(d)))], I.wer, jetzt));
+            if (weg.size && !(B.offen || []).some((o) => dateien.includes(o.d) && !weg.has(o.d))) continue;
+        }
         const ds = alle(B, (B.offen || []).map((o) => o.d).filter((d) => dateien.includes(d)));
         const T = baumTatsachen(p, ds, seitVon(B), jetzt) || ganz(ds, seitVon(B));
         if (T.basis && I.basis && T.basis !== I.basis && Object.keys(T.dateien).length) {
@@ -2021,9 +2095,18 @@ function ohrSelbsttest(mutante = null) {
 // dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
 // Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
 // erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
-const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz", "kappung-still", "gleicher-inhalt"]);
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt", "tafel-ganz", "kappung-still", "gleicher-inhalt", "streu-blind"]);
 function halterSelbsttest(mutante = null) {
     const f = [];
+    // die Streu 15.12. 09:04:12: die Bindungs-Zeile mit aktRestMs aus platz8s Baum, das BOM der ersten Zeile fiel
+    const neu = "    stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, stromSeite,";
+    const mein = `﻿"use strict";\nconst a = 1;\n${neu}\n}`;
+    const streu = `diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-﻿"use strict";\n+"use strict";\n@@ -7 +7 @@\n-    stoffBruchSeite, stoffBruchUrteil, stromSeite,\n+${neu}\n`; // prettier-ignore
+    const streuM = mutante === "streu-blind" ? "streu-blind" : null;
+    if (!streuDesRufers(streu, mein, 20, streuM)) f.push("die Streu 15.12. 09:04: der Heim-Baum trägt nur Zeilen des Rufers und hielte doch das Buch");
+    if (streuDesRufers(streu.replace(`+${neu}`, "+    eigenesWerkDesHeims(), stromSeite,"), mein, 20, streuM)) f.push("eine eigene Zeile des Heims fiele als Streu zurück");
+    if (streuDesRufers("@@ -3 +3 @@\n+}\n+\n", mein, 20, streuM)) f.push("lauter Klammern fielen als Streu zurück");
+    if (!streuNerv("", "x", () => true) || !streuNerv("p", "x", () => false) || streuNerv("p", "x", () => true)) f.push("der Nerv streu-ohne-patch feuert nicht am leeren oder fehlenden Patch, oder am liegenden");
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
     const WB = "scripts/werkbank.cjs";
     const J = N("02:04");
@@ -2203,6 +2286,23 @@ function halterGitSelbsttest() {
         const G = (m) => ((baumTatsachen(B.kopf, ["f.txt"], {}, J, m) || {}).dateien || {})["f.txt"];
         if (G()) f.push(`licht6 trägt die Linie byte-gleich und hält doch ${JSON.stringify(G().hunks)}`);
         if (!G("linie-blind")) f.push("Mutante „linie-blind“ an echten Bäumen blieb grün — der Selbsttest sieht die gelandete Datei nicht");
+        // DIE STREU AM ECHTEN HEIM (15.12. 09:04): licht6 schreibt seine Zeile auch ins Heim K (das BOM fällt) — sie fällt zurück, der Patch liegt;
+        // eine eigene Zeile des Heims bleibt stehen
+        const roh = '﻿"use strict";\nconst a = 1;\nconst b = 2;\n';
+        const zl = "const c = streuZeileAusDemBaumVonLicht6();";
+        fs.writeFileSync(path.join(K, "s.txt"), roh);
+        git(K, "add", "s.txt");
+        git(K, "commit", "-q", "-m", "s");
+        if (path.resolve(heimVon(B.kopf) || "") !== path.resolve(K)) f.push(`das Heim des Arbeitsbaums kopf ist ${heimVon(B.kopf)} (Soll ${K})`);
+        fs.writeFileSync(path.join(B.kopf, "s.txt"), roh + zl + "\n");
+        fs.writeFileSync(path.join(K, "s.txt"), roh.slice(1) + zl + "\n");
+        const wl = path.join(tmp, "wort.log");
+        const z1 = streuZurueck(K, B.kopf, ["s.txt"], "licht6", T3, wl);
+        const patchDa = fs.readdirSync(path.join(K, "artifacts"), { recursive: true }).some((n) => /streu-licht6-[0-9a-f]{10}\.patch$/.test(String(n)));
+        if (z1.join() !== "s.txt" || fs.readFileSync(path.join(K, "s.txt"), "utf8") !== roh || !patchDa) f.push(`die Streu im Heim: zurück ${JSON.stringify(z1)} (Soll s.txt), Heim auf HEAD ${fs.readFileSync(path.join(K, "s.txt"), "utf8") === roh}, Patch ${patchDa}`); // prettier-ignore
+        fs.writeFileSync(path.join(K, "s.txt"), roh + "const d = eigeneArbeitDesHeimsBleibtStehen();\n");
+        const z2 = streuZurueck(K, B.kopf, ["s.txt"], "licht6", T3, wl);
+        if (z2.length || !fs.readFileSync(path.join(K, "s.txt"), "utf8").includes("eigeneArbeitDesHeims")) f.push("eine eigene Zeile des Heims fiel als Streu zurück");
     } catch (e) {
         f.push(`das Schloss an echten Bäumen warf: ${String(e.message).slice(0, 300)}`);
     } finally {
