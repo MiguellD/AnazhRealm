@@ -7,10 +7,10 @@ class AnazhRealm_bild_tiefe {
     // „Wald-vor-Wald" (1–2 Bilder Verzug, ein Stellvertreter je Bündel). Beide fallen: die Pyramide ist die EINE Verdeckung.
     //
     // DIE PYRAMIDE: das Tiefen-Abbild des Hauptbilds (`_tiefenAbbild`, r32float, die fernste Tiefe je waagrechtem Pixel-Paar,
-    // gezeichnet im Pass-Bruch — die opake Tiefe) wird auf demselben Encoder, bevor der Szenen-Pass wieder beginnt
-    // (`_sichtTiefeBruch`), zu einer Pyramide aus linearer Tiefe (fernste, nächste) je Block von `blockPx` × `blockPx` Pixeln
-    // und jeder Halbierung darüber. Den Bruch schuldet jedes Hauptbild: der Auslöser (`_sichtAusloeser`, ein Leser der
-    // Szenen-Tiefe ohne Fläche) zeichnet nach allen opaken Körpern, wenn kein Leser vor ihm brach.
+    // gezeichnet im Pass-Bruch — die Tiefe des Vor-Durchgangs) wird auf demselben Encoder, bevor der Szenen-Pass wieder
+    // beginnt (`_sichtTiefeBruch`), zu einer Pyramide aus linearer Tiefe (fernste, nächste) je Block von `blockPx` × `blockPx`
+    // Pixeln und jeder Halbierung darüber. Den Bruch schuldet jedes Hauptbild: er fällt im Vor-Durchgang (`_sichtVorTiefe`
+    // aus `_tiefeZuerst`), nach der Tiefe der Körper und vor jeder Farbe; ohne Vor-Durchgang bricht der erste Leser.
     //
     // DAS GESETZ `verdeckt(Kiste, Weg, Schirm)`: die Kiste in der Lage des Bilds der Pyramide (seine Projektion samt dem Versatz
     // der zeitlichen Auflösung, das Auge im Ursprung) — liegt eine Ecke hinter der Nah-Ebene, ist sie sichtbar. Ein Haufen
@@ -28,7 +28,8 @@ class AnazhRealm_bild_tiefe {
     //   LETZTEN Bilds in dessen Lage, summiert die Plätze (exklusives Präfix), schreibt den Auftrag und kopiert die Indizes
     //   der sichtbaren Haufen dicht in den frühen Sicht-Index — der Satz zeichnet als EIN drawIndexedIndirect.
     //   SPÄT (im Bruch, auf dem Encoder des Szenen-Passes): jeder früh verdeckte Haufen gegen die Pyramide DIESES Bilds in
-    //   seiner Lage — die nun sichtbaren zeichnet der späte Zug (`ordnung`, nach dem Auslöser). Was früh fehlte, weil das
+    //   seiner Lage — die nun sichtbaren zeichnet der späte Zug (`ordnung`; seine Tiefe legt der Vor-Durchgang nach dem
+    //   Bruch, seine Farbe fällt auf sie). Was früh fehlte, weil das
     //   Auge ging oder ein Verdecker ging oder verschwand, steht im selben Bild: kein Pop, kein Rand für Bewegung, keine
     //   Wanduhr. Die Kaskaden zeichnen wie bisher.
     //
@@ -38,7 +39,7 @@ class AnazhRealm_bild_tiefe {
     // späten Zug (es zeichnet als Render-Bündel): ein verschwindender Verdecker zeigt es 1–3 Bilder später.
 
     // Der Zustand (lazy). `bild` zählt die Hauptbilder; `lage` ist die Lage des jüngsten Hauptbilds; `pyramideBild` das Bild,
-    // dessen Tiefe die Pyramide trägt. DER ZUSTAND IST EIN BAUER DER HÜLLE (er hält den Auslöser, ein Netz der Welt): ändert ein
+    // dessen Tiefe die Pyramide trägt. DER ZUSTAND IST EIN BAUER DER HÜLLE (er hielt den Auslöser, ein Netz der Welt): ändert ein
     // Tausch seinen Code, kommt die Welt am Ort neu an (`_bauerFaden` → `_kernWeltAmOrt`, takt23 7.12.: drei Proben, jede leitete
     // die Welt 4496 neu ab). Darum wächst, was die Arenen später brauchen (`arenen`, `wegFrueh`, `arenaBild`, die Zahl der
     // Arenen), dort, wo es geschrieben wird — dieser Text bleibt.
@@ -138,15 +139,14 @@ class AnazhRealm_bild_tiefe {
         T.zahl.bilder++;
         if (!T.frisch) T.zahl.ohneTiefe++;
         T.aktiv = true;
-        this._sichtAusloeser().visible = true;
         return true;
     }
 
-    // JEDER ANDERE HAKEN (Kaskaden, Spiegel, der Nachher-Haken): die Züge der Sicht und der Auslöser zeichnen nur im Hauptbild.
+    // JEDER ANDERE HAKEN (Kaskaden, Spiegel, der Nachher-Haken): die Züge der Sicht zeichnen nur im Hauptbild.
     _sichtTiefeRuht() {
         const T = this._sichtTiefeZ;
         if (!T) return;
-        if (T.ausloeser) T.ausloeser.visible = false;
+        if (T.ausloeser) T.ausloeser = void T.ausloeser.removeFromParent(); // der Auslöser einer Welt von vor A144
         for (const V of T.saetze) V.mesh.visible = V.spaet.mesh.visible = false;
         if (T.arenen) for (const P of T.arenen) P.visible = false; // eine Sicht aus der Zeit vor dem Tausch trägt sie nicht
     }
@@ -174,36 +174,29 @@ class AnazhRealm_bild_tiefe {
         return zahl;
     }
 
-    // DER AUSLÖSER DES BRUCHS: ein Dreieck ohne Fläche, dessen Stoff das Abbild der Szenen-Tiefe zum Zeitpunkt der Sicht
-    // zeichnet — sein Zug bricht den Pass (je Render einmal); er zeichnet nach allen opaken Körpern und vor dem späten Zug.
-    // EIGENER KNOTEN (E9 S5): r184 bucht `updateBefore` je Referenz, ein Textur-Knoten referenziert seine Textur — las der
-    // Auslöser `_szeneTiefe`, galt sein Bruch für jeden Leser dieses Renders, und Wasser, Feld-Pass und Rauch lasen die Tiefe
-    // ohne die spät gezeichneten Haufen. Sein Knoten ist ein eigener Wert, die Leser brechen hinter dem späten Zug.
-    _sichtAusloeser() {
+    // DER BRUCH AM VOR-DURCHGANG (A144, EINE Tiefe je Bild): die Tiefe, die der Vor-Durchgang des Szenen-Passes eben legte
+    // (`_tiefeZuerst`, vor jeder Farbe), ist die Quelle der Pyramide DIESES Bilds — r184s Bruch kopiert sie ins Abbild
+    // (`_tiefenAbbild` "sicht"), der späte Zug jedes Satzes und der Arenen prüft gegen sie, und der Vor-Durchgang legt danach
+    // die Tiefe der späten Züge: früher und später Zug zeichnen ihre Farbe auf die Tiefe, die vor ihnen lag, kein Leib legt
+    // sie ein zweites Mal für die Pyramide. Der Vor-Durchgang trägt nicht jeden Leib (Knochen, eigene Knoten, die Aufnahmen):
+    // die Leser der Szenen-Tiefe brechen darum hinter der Farbe noch einmal (`A.spaet`). Bis hier brach ein Auslöser
+    // (ein Dreieck ohne Fläche bei `ordnung − 0,5`) NACH allen opaken Farben: die Pyramide las die Tiefe der Farbe, der späte
+    // Zug fand keine vorgelegte Tiefe — zwei Wege für dieselbe Frage.
+    // Haar, Aaltonen 2015 (GPU-Driven Rendering Pipelines): zwei Phasen, die Pyramide aus der Tiefe der ersten desselben Bilds
+    _sichtVorTiefe(rend, scene, camera) {
         const T = this._sichtTiefeZ;
-        if (T.ausloeser) return T.ausloeser;
-        const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
-        const m = new THREE.MeshBasicNodeMaterial({ depthWrite: false, depthTest: false });
-        m.colorWrite = false;
-        m.fog = false;
+        if (!T || !T.bruchOffen) return false;
         this._szeneTiefe();
-        const abbild = this._szeneTiefeKnoten.value;
-        const zeitpunkt = THREE.TSL.uniform(0);
-        zeitpunkt.updateBeforeType = "render";
-        zeitpunkt.updateBefore = (frame) => this._tiefenAbbild(frame, abbild, "sicht");
-        m.colorNode = THREE.TSL.vec4(zeitpunkt, 0, 0, 1);
-        const mesh = new THREE.Mesh(g, m);
-        mesh.name = "sicht-ausloeser";
-        mesh.frustumCulled = false;
-        mesh.matrixAutoUpdate = false;
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
-        mesh.renderOrder = AnazhRealm.SICHT_TIEFE.ordnung - 0.5;
-        mesh.visible = false;
-        this.state.scene.add(mesh);
-        T.ausloeser = mesh;
-        return mesh;
+        const F =
+            this._sichtVorBild || (this._sichtVorBild = { renderer: null, scene: null, camera: null, renderId: 0 });
+        F.renderer = rend;
+        F.scene = scene;
+        F.camera = camera;
+        F.renderId = rend._nodes.nodeFrame.renderId;
+        this._tiefenAbbild(F, this._szeneTiefeKnoten.value, "sicht");
+        const A = this._tiefenAbbildGpu;
+        if (A && A.render === F.renderId) A.spaet = true;
+        return !T.bruchOffen;
     }
 
     // DER SATZ IM HAUPTBILD (aus `_chunkSatzPass`): ein opaker Bau-Satz mit Abschnitt zeichnet über seine zwei Züge — der Satz
