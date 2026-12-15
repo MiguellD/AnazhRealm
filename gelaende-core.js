@@ -3910,7 +3910,8 @@
     // DIE ZUNGE (C8): der Guss läuft im steilsten Abstieg hangab (je Schritt das Gefälle über ±4 m, halb die alte Richtung —
     // O'Callaghan & Mark 1984, die Fließrichtung des Geländes), so breit wie seine Rinne mit Levées (W/2 + W/4, Hulme 1974),
     // so lang wie L(t); ihr Saum knospt in Zehen (Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen) — nie das Raster der Tat.
-    const LAVA_ZUNGE = Object.freeze({ schrittM: 2, spanneM: 4, zehM: 1.01, saumM: 0.25 });
+    // hurst: H = 2 − D, D = 1,18 die Mitte des Pāhoehoe-Bands 1,14–1,23 (Bruno et al. 1992)
+    const LAVA_ZUNGE = Object.freeze({ schrittM: 2, spanneM: 4, zehM: 1.01, saumM: 0.25, hurst: 2 - 1.18 });
     // die Bahn ab der Quelle (x0, z0) über `hoehe(x, z)` (m) bis L_gz: Float64Array [x, z] je Schritt; in der Ebene `richtung`
     function lavaZungeBahn(hoehe, x0, z0, s, richtung) {
         const Z = LAVA_ZUNGE;
@@ -3939,8 +3940,14 @@
         const halb = s.W / 2 + s.levee;
         const nL = Math.min(b.length / 2 - 1, s.L / Z.schrittM);
         const [eimer, zellen, nah, orte] = [new Map(), new Map(), new Map(), []];
-        // der Eimer der Schritte: ein Raster so weit wie der Saum reicht (halb + Zeh + Schritt), Schlüssel als Zahl
-        const [R, E] = [cs + halb + Z.zehM + Z.schrittM, halb + Z.zehM + Z.schrittM];
+        // DER SAUM IST EIN FRAKTAL (Bruno et al. 1992, GRL 19:305: Pāhoehoe-Ränder D = 1,14–1,23, skaleninvariant 0,5 m – 2,4 km):
+        // Zehen (1,01 m) knospen auf Loben, die Amplitude je Oktave wächst mit λ^H, H = 2 − D; die Oktaven reichen bis zur halben
+        // Breite (`halb / 2`) — ein Lobus ist nie breiter als der Leib, die Achse bleibt frei (`lavaZungeHaelt`)
+        const okt = Math.max(1, Math.floor(Math.log2(halb / 2 / Z.zehM)) + 1);
+        let amp = 0;
+        for (let k = 0; k < okt; k++) amp += (Z.zehM / 2) * 2 ** (k * Z.hurst);
+        // der Eimer der Schritte: ein Raster so weit wie der Saum reicht (halb + Saum + Schritt), Schlüssel als Zahl
+        const [R, E] = [cs + halb + amp + Z.schrittM, halb + amp + Z.schrittM];
         const ek = (x, z) => (Math.floor(x / E) + 32768) * 65536 + Math.floor(z / E) + 32768;
         for (let i = 0; i < nL; i++) {
             const [x, z] = [b[2 * i], b[2 * i + 1]];
@@ -3975,11 +3982,14 @@
                 }
             const r = halb - Math.sqrt(d2);
             [lx, lz, lo.weg, lo.quer] = [x, z, wg, Math.sqrt(d2)];
-            return (lr = Math.abs(r) < Z.zehM ? r + (Z.zehM / 2) * rauschRaum(x / Z.zehM, z / Z.zehM, saat) : r);
+            if (!(Math.abs(r) < amp)) return (lr = r);
+            let n = 0;
+            for (let k = 0, l = Z.zehM; k < okt; k++, l *= 2) n += (Z.zehM / 2) * 2 ** (k * Z.hurst) * rauschRaum(x / l, z / l, saat + 13 * k);
+            return (lr = r + n);
         };
         const front = (x, z) => Math.max(0, Math.min(1, 0.5 + rand(x, z) / (2 * Z.saumM)));
         const ort = (x, z) => (rand(x, z), lo);
-        return Object.freeze({ halb, L: Math.max(0, nL) * Z.schrittM, b, rand, front, ort, zellen, orte });
+        return Object.freeze({ halb, saum: amp, L: Math.max(0, nL) * Z.schrittM, b, rand, front, ort, zellen, orte });
     }
     // DER NERV DES UMRISSES (rein, O(1) auf der Zunge, die das Bild ohnehin rechnet): mitten auf der Bahn liegt der Saum in der
     // halben Breite der Rinne mit Levées (W/2 + W/4 ± ein halber Zeh), und die Zunge ist ≥ 5-mal so lang wie breit → null oder Satz
