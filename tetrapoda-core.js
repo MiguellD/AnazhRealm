@@ -9707,6 +9707,7 @@
           const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
             kernTemp, L, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: J.profil, rund, gattung: G.name };
           d.beine = G.beine.map((b) => beinKette(b, d, G.beine));
+          const qn = quer(0.66, d); d.nacken = { x: (lage(d.profil, 0.66) - 0.55) * L, z: -qn.ax, beuge: LIEGE_KOPF };
           return d;
         }
 
@@ -9757,6 +9758,8 @@
           if (u > 0.972 && Math.cos(phi) > -0.35 && MK.stoff === 0) { MK.stoff = 2; MK.kahl = true; }
           return MK;
         }
+        // die Lage des Leichnams auf der Flanke (Foto bild.jpg in der Sicht seiner Bühne 7,6°/64,7°): rad je Lauf um die Wurzel, + nach vorn
+        const LIEGE_LAUF = { vorn: (10 * Math.PI) / 180, hinten: (-25 * Math.PI) / 180 }, LIEGE_KOPF = (20 * Math.PI) / 180;
         const LIEGE_DRUCK = 7500; // Pa, mittlerer Auflagedruck auf Waldboden: zwischen weicher Unterlage 6–8 und hartem Boden 10 kPa
         // die Senke des Querschnitts q in den Boden (EINE Quelle für Rumpf und Läufe; Herleitung in leibPunkt)
         function liegeSenke(q, d) {
@@ -9792,6 +9795,12 @@
           o.y = y0 > 12 * kf ? y0 : kf * Math.log1p(Math.exp(y0 / kf));
           o.z -= (dor / rr) * 0.5 * (o.y - y0);
           o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid - senke; o.cz = -ax;
+          // der Kopf sinkt zum Boden: am Nacken dreht der Hals mit dem Kopf zur Bauchseite (LIEGE_KOPF), Punkt und Mitte gleich
+          const N = d.nacken, w = N ? N.beuge * glatt(0.66, 0.82, u) : 0;
+          if (w) {
+            const c = Math.cos(w), s = Math.sin(w), dx = o.x - N.x, dz = o.z - N.z, ex = o.cx - N.x, ez = o.cz - N.z;
+            o.x = N.x + dx * c - dz * s; o.z = N.z + dx * s + dz * c; o.cx = N.x + ex * c - ez * s; o.cz = N.z + ex * s + ez * c;
+          }
           return o;
         }
         const _A = {}, _B = {}, _C = {}, _D = {}, _E = {}, _F = [0, 0, 0];
@@ -9828,7 +9837,12 @@
             return W.map((p, i) => [mischen(p[0], W[0][0] + ((E[0] - W[0][0]) / dl) * s[i], g), mischen(p[1], W[0][1] + ((E[1] - W[0][1]) / dl) * s[i], g)]);
           };
           const duenn = (t) => 1 - 0.5 * d.rund * glatt(0.15, 0.6, t);
-          const wegB = gerade(b), wegP = paar ? gerade(paar) : null;
+          // DER LAUF FOLGT DER SCHWERE, NICHT DEM STAND: der Leichnam liegt auf der Flanke, kein Muskel hält die Säule — der Lauf dreht
+          // um seine Wurzel aus der gestellten Neutrallage (Femur 90° zur Längsachse, Schweine-CT PMC6978583) in die Lage des Fotos
+          // (bild.jpg in der Sicht der Bühne: Hinterlauf 25° nach hinten, Vorderlauf 10° nach vorn) — vorher standen vier Stelzen
+          const liege = (W, a) => { const c = Math.cos(a), s = Math.sin(a), o = W[0]; return W.map((p) => [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c]); };
+          const aL = (B) => LIEGE_LAUF[B.u > 0.4 ? 'vorn' : 'hinten'];
+          const wegB = liege(gerade(b), aL(b)), wegP = paar ? liege(gerade(paar), aL(paar)) : null;
           for (let i = 0; i < n; i++) {
             // der Lauf schwindet mit dem Leib (Payne 1965: Haut und Knochen), die Keule tiefer als Röhrbein und Fessel
             const t = i / (n - 1), r = b.r[i] * rs * duenn(t) * (1 - d.schwund * (1 - mischen(0.35, 0.75, t)));
