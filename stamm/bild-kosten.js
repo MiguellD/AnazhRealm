@@ -1119,6 +1119,8 @@ class AnazhRealm_bild_kosten {
         const SP = this.state.scenePass;
         const mrtKeys = SP.getMRT() ? Object.keys(SP.getMRT().outputNodes).join(",") : "";
         const liste = rend._renderLists.get(scene, camera);
+        const spaet = E.tiefeSpaet || (E.tiefeSpaet = []);
+        spaet.length = 0;
         let k = 0;
         for (const it of liste.opaque) {
             const o = it.object;
@@ -1129,9 +1131,20 @@ class AnazhRealm_bild_kosten {
             if (!this._tiefeLeibFrei(o)) continue;
             const t = this._tiefeStoff(m, mrtKeys);
             if (t === null) continue;
-            rend._renderObjectDirect(o, t, scene, camera, lightsNode, it.group, it.clippingContext, "tiefe");
+            // der späte Zug der Sicht legt seine Tiefe erst, wenn sein Auftrag gegen die Pyramide dieses Bilds steht
+            if (o.userData.sichtZug === "spaet") spaet.push(it, t);
+            else rend._renderObjectDirect(o, t, scene, camera, lightsNode, it.group, it.clippingContext, "tiefe");
             k++;
         }
+        // EINE TIEFE JE BILD: die eben gelegte Tiefe ist die Quelle der Pyramide dieses Bilds (der Bruch der Sicht,
+        // stamm/bild-tiefe.js `_sichtVorTiefe`) — danach legt der späte Zug seine Tiefe, seine Farbe fällt wie die des frühen
+        // auf die Tiefe, die vor ihr lag. Greene, Kass, Miller 1993: die Pyramide aus der Tiefe der schon gezeichneten Verdecker
+        if (this._sichtVorTiefe(rend, scene, camera)) E.tiefePyramide = (E.tiefePyramide || 0) + 1;
+        for (let i = 0; i < spaet.length; i += 2) {
+            const it = spaet[i];
+            rend._renderObjectDirect(it.object, spaet[i + 1], scene, camera, lightsNode, it.group, it.clippingContext, "tiefe"); // prettier-ignore
+        }
+        spaet.length = 0;
         // Die Aufnahmen (r184 spielt die Bündel am Ende des Passes ab) legen KEINE Vor-Tiefe: ihre Arenen (Laub, Karten im
         // Alpha-Test, Wind in der Lage) zahlen Lage und Alpha im Vor-Durchgang ein zweites Mal — gemessen OMEN Skala 0,75, Paar im
         // selben Bild: szene 23,83 → 23,89 ms, mit Farbe ohne Tiefenschreiben 24,3 → 24,9 ms (MJP 2021: discard + Tiefe schreiben
