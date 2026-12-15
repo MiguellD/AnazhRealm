@@ -3855,10 +3855,9 @@ class AnazhRealm_gelaende_chunks {
     }
 
     // Game-Loop-Hook: der Neubau der dirty Chunks über den Worker, NAH ZUERST (Lehre 25). Je Takt gehen die Aufträge der
-    // nächsten `DIRTY_IM_FLUG` voraus (billig, der Worker baut sie nacheinander), eingebaut wird höchstens EINER — der
-    // nächste fertige (`_finalizeVoxelChunkBuild`, am Dorf 15–60 ms je Chunk). Hat der Strom-Takt in diesem Frame schon
-    // einen Chunk eingebaut (`state._bodenEinbau`, seine Ring-Distanz), wartet ein fertiger, der nicht näher liegt, auf
-    // den nächsten Frame: zwei Einbauten trägt ein Frame nur für den nächsten Chunk. Bis K69-2 kam je Frame EIN Chunk
+    // nächsten `DIRTY_IM_FLUG` voraus (billig, der Worker baut sie nacheinander), eingebaut werden die fertigen in der
+    // Reihe NAH ZUERST (`_finalizeVoxelChunkBuild`, am Dorf 15–60 ms je Chunk), bis die Frist des Bodens fällt — mindestens
+    // einer je Frame aus Strom-Takt (`state._bodenEinbau`) und Neubau zusammen. Bis K69-2 kam je Frame EIN Chunk
     // dran (Manhattan), sein Auftrag allein im Flug, und der Spieler-Chunk baute synchron. Pending/Fail re-dirtyt
     // `_rebuildVoxelChunk` selbst; ohne Worker baut jeder Neubau synchron — dann einer je Frame.
     _tickDirtyVoxelChunks(playerPos) {
@@ -3885,12 +3884,15 @@ class AnazhRealm_gelaende_chunks {
         const st = this.state;
         const worker = this._voxelFadenTraegt();
         const imFlug = worker ? AnazhRealm.DIRTY_IM_FLUG : 1;
-        const strom = st._bodenEinbau; // die Ring-Distanz des Einbaus, den der Strom in diesem Frame schon tat
-        let einbau = false;
+        // DER EINBAU HAT EINE FRIST, KEINE ZAHL (A16b): fertige Kacheln bauen ein, bis die EINE Frist des Bodens (`_bauFrist`
+        // „strom“, unter dem Ladeschirm die des Lade-Frames) fällt, mindestens eine je Bild. Bis hier baute je Bild EINE ein: bei
+        // 250–450 ms Bildzeit im Bau (:4496 15.12., Dorf) waren 2–4 Kacheln/s das Maß, gleich wie viele Fäden rechneten.
+        const frist = this._bauFrist("strom");
+        let einbau = Number.isFinite(st._bodenEinbau); // der Strom hat in diesem Frame schon eine eingebaut
         for (let i = 0; i < reihe.length && i < imFlug; i++) {
             const c = reihe[i];
-            if (einbau || (Number.isFinite(strom) && c.d >= strom)) {
-                // der Frame hat seinen Einbau: ein fertiger Chunk wartet (sein Netz liegt im Cache), ein offener fragt an
+            if (einbau && performance.now() >= frist) {
+                // die Frist ist um: ein fertiger Chunk wartet (sein Netz liegt im Cache), ein offener fragt an
                 const e = this.state.voxelChunks.get(c.key);
                 const lod = e && Number.isFinite(e.lod) ? e.lod : 0;
                 if (st.voxelMeshCache && st.voxelMeshCache.has(`${c.cx},${c.cz},${lod}`)) continue;
