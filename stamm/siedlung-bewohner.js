@@ -8595,24 +8595,22 @@ class AnazhRealm_siedlung_bewohner {
             );
         N.teil = E.teil; // (der Teil jedes Knotens, den die Nähte ließen: `_bewohnerStrecke` liest „kein Weg“ an ihm, je Paar einmal)
         N.haupt = E.haupt; // (die größte Komponente: an ihr allein hängt jeder Anschluss, `_bewohnerAnschluss`)
-        // DER NERV DER HÄUSER OHNE WEG (A16b, koerper-core `wegHausOhneWeg`, Soll 0 je Plan): still, wo die Nähte alles banden (ein
-        // Teil); trägt das Netz Inseln, liegt jede Tür des Plans (koerper `hausZugang`, gemerkt je Plan) an der größten Komponente —
+        // DER NERV DER HÄUSER OHNE WEG (A16b, koerper-core `wegHausOhneWeg`, Soll 0 je Plan): je Bau des Netzes liegt jede Tür des Plans (koerper `hausZugang`, gemerkt je Plan) an der größten Komponente —
         // sonst ist es ein Bruch mit dem ersten Haus beim Namen. Bis A16b lief die Gasse des Start-Dorfs durch Tor 10 des Genesis-Orts:
         // 149 Knoten im Norden hingen an seiner Hülle, zwei Häuser dort riefen erst im Gang „kein Weg“ (wohnhaus #517397, #717956).
-        if (E.teile > 1) {
-            const Z = this._bewohnerZugangPlan(S);
-            const I = KC.wegHausOhneWeg(
-                E.teil,
-                E.haupt,
-                Z.haeuser.map((h) => h.knoten)
+        // Die Tür an keinem Knoten ist dieselbe Klasse (die Linie zum Netz lief durch die Hülle des eigenen Hauses: 25 von 256).
+        const Z = this._bewohnerZugangPlan(S);
+        const I = KC.wegHausOhneWeg(
+            E.teil,
+            E.haupt,
+            Z.haeuser.map((h) => h.knoten)
+        );
+        if (I) {
+            const H = Z.haeuser[I.h];
+            const q = H.knoten >= 0 ? G.knoten[H.knoten] : { x: H.vor.x + (S.ox || 0), z: H.vor.z + (S.oz || 0) };
+            this._bruchMelden(
+                `BEWOHNER: ${I.n} von ${I.von} Häusern von „${S.plan.name || "?"}" hängen an keinem Weg (Soll 0; ${I.insel} auf einer Insel des Netzes aus ${E.teile} Teilen, die größte ${E.hauptN} von ${E.n} Knoten · ${I.ohne} mit der Tür an keinem Knoten), das erste Haus ${H.si} ${H.rolle} bei ${q.x.toFixed(1)},${q.z.toFixed(1)} · Täter: der Plan des Orts (fachwerk ortPlan, ctx.fest) gegen die Wand der Welt (_bewohnerKante) oder der Zugang (koerper hausZugang)`
             );
-            if (I) {
-                const H = Z.haeuser[I.h];
-                const q = G.knoten[H.knoten];
-                this._bruchMelden(
-                    `BEWOHNER: ${I.n} von ${I.von} Häusern von „${S.plan.name || "?"}" liegen auf einer Insel des Wege-Netzes (Soll 0; ${E.teile} Teile, die größte ${E.hauptN} von ${E.n} Knoten), das erste Haus ${H.si} mit der Tür an Knoten ${H.knoten} bei ${q.x.toFixed(1)},${q.z.toFixed(1)} · Täter: der Plan des Orts (fachwerk ortPlan, ctx.fest) gegen die Wand der Welt (_bewohnerKante)`
-                );
-            }
         }
         return (S.netz = N);
     }
@@ -8717,12 +8715,13 @@ class AnazhRealm_siedlung_bewohner {
     // (der Zugang des Plans, gemerkt je Plan: auch der Nerv der Häuser ohne Weg liest ihn, `_bewohnerNetz`)
     _bewohnerZugangPlan(S) {
         const M = this._zugangMerk || (this._zugangMerk = new WeakMap());
+        const [KC, FC, SC, TC] = [globalThis.__koerperCore, globalThis.__fachwerkCore, globalThis.__stadtCore, globalThis.__tetrapodaCore]; // prettier-ignore
+        // das Gedächtnis trägt jede Eingabe: der Plan UND die Gesetzbücher (ein getauschtes koerper/fachwerk rechnet neu)
         let Z = M.get(S.plan);
-        if (!Z) {
-            const [KC, FC, SC, TC] = [globalThis.__koerperCore, globalThis.__fachwerkCore, globalThis.__stadtCore, globalThis.__tetrapodaCore]; // prettier-ignore
+        if (!Z || Z.kc !== KC || Z.fc !== FC) {
             const W = AnazhRealm.WEGENETZ;
             const netz = AnazhRealm.Gesetz("fachwerk:wegeNetz")(S.plan, AnazhRealm.BEWOHNER.kreuzM, W.halbM, W.nahtM);
-            M.set(S.plan, (Z = KC.hausZugang(FC, SC, TC, S.plan, netz)));
+            M.set(S.plan, (Z = Object.assign(KC.hausZugang(FC, SC, TC, S.plan, netz), { kc: KC, fc: FC })));
         }
         return Z;
     }

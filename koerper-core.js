@@ -7832,20 +7832,20 @@
     }
     // DER NERV DER HÄUSER OHNE WEG (A16b; Boeing 2017, OSMnx retain_all=False: jeder Ort des Netzes liegt an seiner größten
     // Komponente — Soll 0 je Plan): `tuer[h]` der Knoten der Tür von Haus h am Netz des Plans (koerper `hausZugang`, −1: sie sieht
-    // keinen, das nennt der Zugang), `teil`/`haupt` die Teile, die die Nähte ließen (`wegNaehte`). → null (jede Tür an der größten
-    // Komponente) oder { n, von, h } — n Häuser stehen auf Inseln, h das erste. O(Häuser), gerufen nur, wo das Netz Inseln trägt.
+    // keinen), `teil`/`haupt` die Teile, die die Nähte ließen (`wegNaehte`). → null (jede Tür an der größten Komponente) oder
+    // { n, von, h, insel, ohne } — n Häuser ohne Weg, davon `insel` mit der Tür auf einer Insel und `ohne` mit der Tür an keinem
+    // Knoten (die Linie durch den eigenen Leib, A16b: 25 von 256 an Daetwert), h das erste. O(Häuser), je Bau des Netzes.
     function wegHausOhneWeg(teil, haupt, tuer) {
-        var n = 0,
-            von = 0,
+        var insel = 0,
+            ohne = 0,
             h = -1;
         for (var i = 0; i < tuer.length; i++) {
-            if (!(tuer[i] >= 0)) continue;
-            von++;
-            if (teil[tuer[i]] === haupt) continue;
+            if (tuer[i] >= 0 && teil[tuer[i]] === haupt) continue;
             if (h < 0) h = i;
-            n++;
+            if (tuer[i] >= 0) insel++;
+            else ohne++;
         }
-        return n ? { n: n, von: von, h: h } : null;
+        return insel + ohne ? { n: insel + ohne, von: tuer.length, h: h, insel: insel, ohne: ohne } : null;
     }
     // DER SELBSTTEST: Teil 0 hinter Wänden (seine nahen Schritte 19–20 m sind zu), drei Teile 10 m auseinander — die Naht von Teil 0 aus ließ 4 Teile,
     // die über alle lässt 2 (Teil 0 und die genähten drei), die größte trägt 3 von 5 und der Nerv schweigt; zwei Hälften feuern; ein freies Netz endet in 1 Teil
@@ -7870,10 +7870,11 @@
             });
         if (F.teile !== 1 || wegNetzZerfaellt(F)) v.push("das freie Netz endet nicht in einem Teil oder der Nerv feuert");
         if (!wegNetzZerfaellt({ teile: 1, vorher: 4, naehte: [2, 3], hauptN: 4, n: 4 })) v.push("der Nerv schweigt bei einer Naht, die falsch zählt");
-        // die Häuser ohne Weg: Tür an Knoten 0 (Teil 0, Insel) und 3 (Teil 1, die größte) feuert mit 1 von 2; alle an Teil 1 schweigt
+        // die Häuser ohne Weg: Tür an Knoten 0 (Teil 0, Insel), 3 (Teil 1, die größte) und keinem feuert mit 2 von 3; alle an Teil 1 schweigt
         var I = wegHausOhneWeg(E.teil, E.haupt, [0, 3, -1]);
-        if (!I || I.n !== 1 || I.von !== 2 || I.h !== 0) v.push("der Nerv der Häuser ohne Weg schweigt an der Tür auf der Insel");
-        if (wegHausOhneWeg(E.teil, E.haupt, [2, 3, 4, -1])) v.push("der Nerv der Häuser ohne Weg feuert, wo jede Tür an der größten Komponente liegt");
+        if (!I || I.insel !== 1 || I.von !== 3 || I.h !== 0) v.push("der Nerv der Häuser ohne Weg schweigt an der Tür auf der Insel");
+        if (!I || I.ohne !== 1 || I.n !== 2) v.push("der Nerv der Häuser ohne Weg schweigt an der Tür ohne Knoten");
+        if (wegHausOhneWeg(E.teil, E.haupt, [2, 3, 4])) v.push("der Nerv der Häuser ohne Weg feuert, wo jede Tür an der größten Komponente liegt");
         return v;
     }
     // DER v-TE PUNKT DES RINGS vor der Tür T {ex, ez, ux, uz} (der Eingang und die Richtung hinaus, fachwerk `eingangVor`), mit den
@@ -7888,7 +7889,7 @@
     }
     // DER ZUGANG DER HÄUSER EINES PLANS (rein, plan-lokal; Tür → freier Stand → Knoten): je Slot mit Tür und Leuten
     // (stadt `leuteVon`) der Punkt vor dem Eingang, sein erster Knoten des Netzes `netz` (fachwerk `wegeNetz`, im Rahmen des Plans
-    // um ox, oz verschoben) in gerader Linie frei von jedem Grundriss (die obb samt Kapsel), und die Stände seines Haushalts im Ring
+    // um ox, oz verschoben) in gerader Linie frei von jedem Leib (W×D der Tür-Zeile samt Kapsel), und die Stände seines Haushalts im Ring
     // (`zugangRingPunkt`, Würfel aus dem Samen des Slots) — frei, wo kein Stand (raumM, zu den Seinen hausRaumM), keine Gasse,
     // kein Stück des Platzes (fachwerk `imPlatzStueck`), nichts, was dem Plan im Weg steht (fachwerk `planSperren`), und ein Knoten in
     // gerader Linie, dessen Weg über das Netz zur Tür das Gesetz des Umwegs hält. Die Häuser in der Reihe der Slots, wie der Wirt.
@@ -7956,13 +7957,20 @@
             };
         };
         var gesperrt = boxRaster(FC.planSperren(plan, 0, 0, Z.saumM));
+        // DIE WAND IST DER LEIB, NICHT DIE HÜLLE (A16b): die obb ist die Hülle des Mass-Baus (`koerperHuelle`: Dachüberstand,
+        // Treppe, Vordach) und reicht an Daetwert bis 2,2 m vor die Tür — der Punkt vor dem Eingang (vorM 1,6) lag in 25 von 256
+        // Häusern in der eigenen Hülle, keine Linie war frei, das Haus hing an keinem Weg. Gesperrt ist, was man nicht durchschreitet:
+        // der Kern-Footprint W×D der Tür-Zeile (`tuerZeile`, haus-lokal um x, z, phi; die Blocker-Wände des Wirts), die obb nur ohne ihn.
         var wand = boxRaster(
             (plan.slots || [])
                 .filter(function (sl) {
-                    return sl.obb;
+                    return sl.obb || (sl.tuer && isFinite(sl.tuer.W));
                 })
                 .map(function (sl) {
-                    return { cx: sl.obb.cx, cz: sl.obb.cz, phi: sl.obb.phi || 0, ex: sl.obb.ex + KR, ez: sl.obb.ez + KR };
+                    var tu = sl.tuer;
+                    return tu && isFinite(tu.W) && isFinite(tu.D)
+                        ? { cx: sl.x, cz: sl.z, phi: sl.phi || 0, ex: tu.W / 2 + KR, ez: tu.D / 2 + KR }
+                        : { cx: sl.obb.cx, cz: sl.obb.cz, phi: sl.obb.phi || 0, ex: sl.obb.ex + KR, ez: sl.obb.ez + KR };
                 })
         );
         var linieFrei = function (a, b) {
