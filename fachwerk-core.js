@@ -18015,8 +18015,22 @@
                 while (tx[1] === 1 && kx < lok.length - 1) tx = clip(lok[kx], lok[++kx], A, B);
                 var ein = te[0] > 0 ? an(ke, te[0]) : null;
                 var aus = tx[1] < 1 ? an(kx, tx[1]) : null;
-                var vorn = ein ? pts.slice(0, ke).concat([welt(ein[0], ein[1])]) : [];
-                var hinten = aus ? [welt(aus[0], aus[1])].concat(pts.slice(kx)) : [];
+                // DER STUMPF AM RAND (A16b): beginnt oder endet der Lauf IN der Platte (er zweigt an einem Weg jenseits des Rands ab,
+                // dessen Knoten die Platte nahm), rückt sein Ende auf den nächsten Punkt des Rands und der Lauf geht von dort um sie
+                // herum — nur ein Lauf ganz in der Platte fällt (Boeing 2017, OSMnx retain_all=False: das Netz ist EINE Komponente).
+                // Bis hier fiel der Kopf: die Gasse #75 von Daetwert zweigte 3 m südlich des Runds der Tore ab, ihr Rest im Norden
+                // war eine Insel (147 Knoten, 45 Türen ohne Weg)
+                var rand = function (q) {
+                    var d = [Math.abs(q[1] + B), Math.abs(q[0] - A), Math.abs(q[1] - B), Math.abs(q[0] + A)];
+                    var m = d.indexOf(Math.min.apply(null, d));
+                    var u = Math.max(-A, Math.min(A, q[0]));
+                    var v = Math.max(-B, Math.min(B, q[1]));
+                    return [[u, -B], [A, v], [u, B], [-A, v]][m];
+                };
+                if (!ein && aus) ein = rand(lok[0]);
+                else if (ein && !aus) aus = rand(lok[lok.length - 1]);
+                var vorn = ein ? (te[0] > 0 ? pts.slice(0, ke) : []).concat([welt(ein[0], ein[1])]) : [];
+                var hinten = aus ? [welt(aus[0], aus[1])].concat(tx[1] < 1 ? pts.slice(kx) : []) : [];
                 if (!ein || !aus) {
                     pts = vorn.concat(hinten);
                     continue;
