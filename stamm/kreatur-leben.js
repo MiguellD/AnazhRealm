@@ -1197,7 +1197,7 @@ class AnazhRealm_kreatur_leben {
         const t0 = performance.now();
         let offen = 0;
         for (const ev of fehlt) {
-            if (performance.now() - t0 > AnazhRealm.SPRUNG_BILD.fristMs) {
+            if (performance.now() - t0 > AnazhRealm.SPRUNG_BILD.fristMs || !this._todLeibVorlagen(ev)) {
                 offen++;
                 continue;
             }
@@ -1210,6 +1210,35 @@ class AnazhRealm_kreatur_leben {
         const bruch = AnazhRealm.todeHalten(soll, ist + offen) || AnazhRealm.sprungBildHaelt(performance.now() - t0);
         if (bruch) this._bruchMelden(`LEICHNAM: ${bruch} — Täter stamm/kreatur-leben.js _todeLeiber`);
         return { soll, ist, offen };
+    }
+    // DER LEIB KEHRT AUS DEM FADEN WIEDER (Lehre 14, wie der Vorrat eines Stands `_ofenStandBestellen`): ein Toter kehrt erst
+    // wieder, wenn die Vorlagen seiner Prägung (Guss-Dials des Stands, die Stufe des Jungtiers; beide Stufen) im Memo liegen —
+    // sonst bestellt er sie beim Werk der Foundry und bleibt `offen`, bis die Antwort liegt. Vorher goss `_ofenKreaturTemplate`
+    // jede kalte Prägung im Haupt-Faden: nach dem Neu-Laden hielt EIN Leib das Bild 784 ms (Radeon) und 1 435 ms (Laptop).
+    _todLeibVorlagen(ev) {
+        const seele = AnazhRealm.CREATURE_SOULS[ev.soul] ? ev.soul : "wesen";
+        const recId = AnazhRealm.TETRAPODA_SOUL_MAP && AnazhRealm.TETRAPODA_SOUL_MAP[seele];
+        if (!recId) return true; // ohne Gattung des Gesetzbuchs gießt kein Ofen (der Leib sagt selbst nein)
+        const guss = this._standGussDials(ev);
+        const bau = ev.jung && typeof ev.jung === "object" ? Object.assign({}, guss || {}, ev.jung) : guss;
+        const d = this._ofenKreaturDials(recId, bau);
+        if (!d) return true;
+        const memo = AnazhRealm._tierOfenMemo || (AnazhRealm._tierOfenMemo = new Map());
+        const F = this._todVorlageFlug || (this._todVorlageFlug = new Map());
+        let da = true;
+        for (const lod of [0, 1]) {
+            const key = this._ofenKreaturKey(recId, d.dials, lod);
+            if (memo.has(key)) continue;
+            da = false;
+            if (F.has(key)) continue;
+            const p = this._ofenVorlageBestellen(recId, d, lod, { x: ev.x, z: ev.z }, false);
+            F.set(key, p);
+            p.then(
+                () => F.delete(key),
+                () => F.delete(key) // der Bruch steht laut im Buch (`_ofenImFlug`); das nächste Bild bestellt neu
+            );
+        }
+        return da;
     }
     // DIE TODE IM STAND (speicher-welten, Zeile „tode“): die Ereignisse dieser Welt — Leiber reisen nie, sie sind Zeichnung
     _todeImStand() {
