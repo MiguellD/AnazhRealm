@@ -9300,14 +9300,7 @@
           return (2 * t3 - 3 * t2 + 1) * V[i] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * V[i + 1] + (t3 - t2) * h * m1;
         }
 
-        // ---------- Anatomie: der Leib kommt vom lebenden Tier (gattungLeib); hier nur die Lage-Kette der Läufe ----------
-        // Beine: Gelenkkette (Längs-Versatz, dorsoventral) je L, Radien je L. Seitenlage: links oben, rechts unten.
-        const BEINE = [
-          { name: 'vorn rechts', u: 0.645, seite: -1, weg: [[0, 0], [0.03, -0.14], [0.05, -0.25], [0.068, -0.335], [0.074, -0.372]], r: [0.042, 0.026, 0.016, 0.012, 0.0115] },
-          { name: 'hinten rechts', u: 0.18, seite: -1, weg: [[0, 0], [0.06, -0.13], [-0.01, -0.245], [-0.06, -0.325], [-0.082, -0.355]], r: [0.05, 0.032, 0.017, 0.013, 0.012] },
-          { name: 'vorn links', u: 0.655, seite: 1, weg: [[0, 0], [0.012, -0.15], [-0.02, -0.262], [-0.04, -0.356], [-0.046, -0.396]], r: [0.042, 0.027, 0.016, 0.012, 0.0115] },
-          { name: 'hinten links', u: 0.17, seite: 1, weg: [[0, 0], [0.04, -0.14], [-0.06, -0.235], [-0.14, -0.295], [-0.176, -0.316]], r: [0.054, 0.034, 0.018, 0.013, 0.0125] },
-        ];
+        // ---------- Anatomie: der Leib und seine Läufe kommen vom lebenden Tier (gattungLeib, lebendeLaeufe) ----------
         // Eiablage-Orte: feuchte Körperöffnungen (Smith 1986; Byrd & Castner 2010) — u, phi (0 Rückenlinie, π/2 linke Flanke, π Bauch)
         const ORTE = [
           { name: 'Maul', u: 0.935, phi: 2.25, gewicht: 0.38, winkel: 0.4 },
@@ -9357,7 +9350,7 @@
         // Netz; jede Fell-Hülle von Rumpf, Hals und Kopf — dazu Keule und Schulter der Läufe über der Bauchlinie — wird quer zur
         // Längsachse geschnitten (Ellipsoid ∩ Ebene, geschlossen), das Profil des Leichnams ist die Hülle der Schnitte. u bleibt
         // anatomisch (0 Steiß · 0,175 Hüfte · 0,65 Schulter · 0,792 Ohr · 0,872 Auge · 1 Nase), so liegen Bauch, Auge, Maul und die
-        // Eiablage-Orte am Leib jeder Art; die Läufe tragen Länge und Radius des lebenden Laufs auf der Lage-Kette des Entwurfs (BEINE).
+        // Eiablage-Orte am Leib jeder Art; die Läufe tragen die Gelenkkette des lebenden Laufs (lebendeLaeufe).
         // Bis hier trug jede Art den Frischling × ihre Dials (PROFIL, ein Zwilling ohne Hals: das Reh lag als flache Echse). Fail-closed:
         // eine Gattung ohne Zeile (oder ein Zugtier) wirft beim Namen.
         const QK = 48;                                                           // Strahlen des Querschnitts je Station (7,5°)
@@ -9494,28 +9487,52 @@
           P.fellLauf = { oben: linRgb(fellFarbe(Pt, M, 0, M.sY, zH, 'legHL')), unten: linRgb(fellFarbe(Pt, M, 0, 0, zH, 'hlC')), schwanz: linRgb(fellFarbe(Pt, M, 0, M.sY, zmin, 'tailRoot')), ohr: linRgb(fellFarbe(Pt, M, 0, M.sY, zKopf, 'earL')) };
           const rumpfU = P.u.map((u, j) => (u >= 0.175 && u <= 0.65 ? mitte[j] : null)).filter((v) => v != null), cRef = rumpfU.reduce((a, b) => a + b, 0) / rumpfU.length;
           P.achse = mitte.map((m) => (m - cRef) / Lt);
-          return { B, P, lauf, leib, Lt, zmin, cRef, schnitt };
+          return { B, P, lauf, leib, Lt, zmin, cRef, schnitt, ort };
         }
-        // die Läufe: die Lage-Kette des Entwurfs (BEINE, Seitenlage) gestreckt auf die Länge des lebenden Laufs — von der halben Bauchtiefe
-        // an seiner Wurzel bis zum Huf —, die Radien des lebenden Laufs in den Höhen ihrer Gelenke (Schnitt quer zur Hochachse)
+        // DIE LÄUFE DES LEBENDEN TIERS (Schöpfer-Koordinator 15.12.: „DIESELBEN Segmentlängen aus bauTier … Karpus und Sprunggelenk leicht
+        // gebeugt“): die Gelenkkette des Baums (Schulter · Ellbogen · Karpus · Fessel · Huf, Hüfte · Knie · Sprunggelenk · Fessel · Huf) mit
+        // ihren Längen und Stand-Winkeln in der Sagittalebene; im Tod ist die Starre gelöst und die Beuger ziehen Karpus/Sprunggelenk und Fessel
+        // in die Ruhelage (das obere Paar tiefer gebeugt, so liegen vier Läufe sichtbar übereinander). Zwischen zwei Gelenken liegt eine Mitte
+        // mit dem Schnitt des lebenden Laufs dort — die Röhre ist schlanker als ihr Gelenk, die Gelenke zeichnen sich im Umriss ab
+        const KETTE = { legFL: ['flU', 'flL', 'flP'], legHL: ['hlT', 'hlC', 'hlP'] };
+        const BEUGE = { legFL: [0, 0, -0.4, -0.3], legHL: [0, 0, 0.32, -0.3] };   // rad je Gelenk der Kette, distal dreht mit
+        const LAEUFE = [
+          { name: 'vorn rechts', k: 'legFL', u: 0.65, seite: -1, beuge: 1 }, { name: 'hinten rechts', k: 'legHL', u: 0.175, seite: -1, beuge: 1 },
+          { name: 'vorn links', k: 'legFL', u: 0.65, seite: 1, beuge: 1.5 }, { name: 'hinten links', k: 'legHL', u: 0.175, seite: 1, beuge: 1.5 },
+        ];
         function lebendeLaeufe(V) {
-          const { P, lauf, Lt, cRef } = V;
-          return BEINE.map((b) => {
-            const vorn = b.u > 0.4, prim = lauf[vorn ? 'legFL' : 'legHL'], paar = BEINE.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1);
-            const tief = Math.abs(paar.weg[paar.weg.length - 1][1]);
-            const ach = kurve(P.u, P.achse, b.u) * Lt + cRef, bot = ach - strahl(P, b.u, Math.PI) * Lt, y0 = ach - 0.5 * (ach - bot);
+          const { B, P, lauf, Lt, cRef, ort } = V, T = B.teile;
+          return LAEUFE.map((b) => {
+            const prim = lauf[b.k], J = KETTE[b.k].map((k) => ort.get(T[k]));
+            // die Fessel: das tiefste Kind der Mittelhand-Gruppe (paw an metaVec, buildFrontLeg/buildHindLeg)
+            J.push(T[KETTE[b.k][2]].children.reduce((m, c) => { const p = ort.get(c); return p && (!m || p[1] < m[1]) ? p : m; }, null));
             let grund = Infinity; for (const e of prim) grund = Math.min(grund, e.t[1] - Math.hypot(e.A[3], e.A[4], e.A[5]));
-            const len = y0 - grund, f = len / Lt / tief;
-            const r = b.weg.map((w, i) => {
-              const y = Math.max(grund + 0.03 * len, y0 - (Math.abs(paar.weg[i][1]) / tief) * len);
-              // die Glieder des Laufs stoßen mit Fugen aneinander: der Radius ist die stärkste Spanne im Fenster ±5 % der Lauflänge um das Gelenk
+            J.push([J[3][0], grund, J[3][2] + 0.25 * (J[3][1] - grund)]);       // der Huf steht vor der Fessel (Fesselwinkel ≈ 55°)
+            const ach = kurve(P.u, P.achse, b.u) * Lt + cRef, y0 = ach - 0.5 * strahl(P, b.u, Math.PI) * Lt, len = J[0][1] - grund;
+            // die Glieder stoßen mit Fugen aneinander: am Gelenk die stärkste Spanne im Fenster ±5 % der Lauflänge, in der Mitte der Schnitt dort
+            const schnittR = (y, fen) => {
               let rw = 0;
-              for (let k = -5; k <= 5; k++) { let lo = Infinity, hi = -Infinity; for (const e of prim) { const x = zSchnitt(e, 1, 0, y + 0.01 * k * len); if (x) { lo = Math.min(lo, x[0]); hi = Math.max(hi, x[1]); } } if (hi > lo) rw = Math.max(rw, (hi - lo) / 2); }
+              for (let k = -fen; k <= fen; k++) { let lo = Infinity, hi = -Infinity; for (const e of prim) { const x = zSchnitt(e, 1, 0, y + 0.01 * k * len); if (x) { lo = Math.min(lo, x[0]); hi = Math.max(hi, x[1]); } } if (hi > lo) rw = Math.max(rw, (hi - lo) / 2); }
+              if (!(rw > 0) && fen < 5) return schnittR(y, 5);                 // eine Fuge in der Mitte: das Fenster des Gelenks
               if (!(rw > 0)) throw new Error('zerfall: der Lauf ' + b.name + ' hat in der Höhe ' + y.toFixed(3) + ' keinen Schnitt');
               return rw / Lt;
+            };
+            // die Kette in (längs, hoch) ab der Wurzel; jede Beugung dreht alles distal ihres Gelenks
+            const K = J.map((p) => [p[2] - J[0][2], p[1] - J[0][1]]);
+            BEUGE[b.k].forEach((a0, i) => {
+              const a = a0 * b.beuge, c = Math.cos(a), s = Math.sin(a), o = K[i];
+              if (a) for (let j = i + 1; j < K.length; j++) { const dx = K[j][0] - o[0], dy = K[j][1] - o[1]; K[j] = [o[0] + dx * c - dy * s, o[1] + dx * s + dy * c]; }
             });
-            r[0] = r[1] * b.r[0] / b.r[1];                                       // die Wurzel liegt im Rumpf: das Verhältnis des Entwurfs
-            return { name: b.name, u: b.u, seite: b.seite, weg: b.weg.map((w) => [w[0] * f, w[1] * f]), r };
+            const weg = [], r = [], yMin = grund + 0.03 * len;
+            for (let i = 0; i < K.length; i++) {
+              weg.push([K[i][0] / Lt, (K[i][1] + J[0][1] - y0) / Lt]); r.push(schnittR(Math.max(yMin, J[i][1]), 5));
+              if (i < K.length - 1) {
+                weg.push([(K[i][0] + K[i + 1][0]) / (2 * Lt), ((K[i][1] + K[i + 1][1]) / 2 + J[0][1] - y0) / Lt]);
+                r.push(schnittR(Math.max(yMin, (J[i][1] + J[i + 1][1]) / 2), 1));
+              }
+            }
+            r[0] = r[2] * 1.6; r[1] = mischen(r[0], r[2], 0.5);                 // die Wurzel liegt im Rumpf: Keule und Schulter tragen den Lauf
+            return { name: b.name, u: b.u, seite: b.seite, weg, r };
           });
         }
         const GATTUNG_LEIB = new Map();
@@ -10516,7 +10533,7 @@
         // DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
         const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, lebenderLeib: lebenderLeib, leibHaelt: leibHaelt, leibDeckung: leibDeckung, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, LAEUFE: LAEUFE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, lebenderLeib: lebenderLeib, leibHaelt: leibHaelt, leibDeckung: leibDeckung, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
