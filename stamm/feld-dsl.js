@@ -2399,7 +2399,7 @@ class AnazhRealm_feld_dsl {
             const werk = natur
                 ? this._naturSetzen(name, ort, opts, null, absage)
                 : entwurf
-                  ? this._entwurfSetzen(name, ort, opts)
+                  ? this._entwurfSetzen(name, ort, opts, absage)
                   : this.spawnArchitecture(name, ort, Object.assign({ absage }, opts));
             if (werk) {
                 spawned++;
@@ -2452,7 +2452,10 @@ class AnazhRealm_feld_dsl {
         return k;
     }
 
-    _entwurfSetzen(name, ort, opts) {
+    // DIE ABSAGE NENNT DEN GRUND (A134): jedes Nein zählt beim Namen (`SETZ_GRUND`) in `gruende` des Ergebnisses (`_setzErgebnis`) —
+    // unbekannt · seite · buch · buehne · laenge; ohne sie stand ein verweigertes Setzen als `gesetzt 0 gruende {}` da
+    _entwurfSetzen(name, ort, opts, absage) {
+        const nein = typeof absage === "function" ? absage : () => {};
         const f = this._foundry,
             rec = f && f.recipes ? f.recipes[name] : null;
         const fx = (rec && rec.fx) || {};
@@ -2462,6 +2465,7 @@ class AnazhRealm_feld_dsl {
         const B = S ? S.law : fx.kern && globalThis[fx.kern] ? globalThis[fx.kern][fx.buch] : null;
         if (!rec || !B || (!S && typeof fx.buehne !== "string")) {
             this.log(`ENTWURF ${name}: ${!rec ? "kein Rezept" : !B ? (fx.seite ? "die Seite " + fx.seite + " ist nicht geladen" : "kein Buch " + fx.kern + "." + fx.buch) : "keine Bühne"} — nichts gesetzt`, "ERROR"); // prettier-ignore
+            nein(!rec ? "unbekannt" : !B ? (fx.seite ? "seite" : "buch") : "buehne");
             return null;
         }
         const g = new THREE.Group();
@@ -2487,6 +2491,7 @@ class AnazhRealm_feld_dsl {
         if (!(L > 0) || !K) {
             this.log(`ENTWURF ${name}: ${!K ? "keine Kamera" : "weder der Kern (derive) noch das Rezept (fx.L) nennt eine Länge L"} — keine Nähe, nichts gesetzt`, "ERROR"); // prettier-ignore
             g.removeFromParent();
+            nein(!K ? "buehne" : "laenge");
             return null;
         }
         const naehe = AnazhRealm.entwurfNaehe(L, K.position.distanceTo(g.position), K.fov, globalThis.innerHeight);

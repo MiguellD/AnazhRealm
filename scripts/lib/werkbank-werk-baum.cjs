@@ -385,6 +385,29 @@ function rahmenAbstand(ecken, fov, aspect, rand, near) {
 // Kisten-Mitte); unter 85 % (das Band der Zeile: Anteil der Bildhöhe ± 15 %) ist die Sicht der Seite ein Ausschnitt, den sie so zeigt —
 // der Rahmen bleibt 0, Foto, Maske und Bühne nehmen IHRE Kamera (moos: s 867 cm bei d 109 cm, der Umriss deckte 18 % statt ≥ 50 %;
 // Everingham 2010, PASCAL VOC: IoU > 0,5); aufzug (4,4 m bei 36 m) und motorrad (0,02 m) ziehen wie zuvor
+// (rein, in jeder Seite) DIE KISTE DES WERKS — EIN Rechner (platz8 A134, Koordinator 15.12. `werkKiste(wurzel, benannt)`; vorher rechneten
+// der Rahmen, die Maske und die Sicht des Studios je ihre eigene): ein benanntes Werk (`userData.werk`, `__g`) gibt seine eigene Kiste,
+// sonst die Netze unter der Wurzel ohne die Kulisse (`boden`) und ohne das Ausgeschlossene (`aus`: Gitter, Platten, Innenseiten)
+function werkKiste(T, wurzel, benannt, aus, boden) {
+    const k = new T.Box3();
+    const b = new T.Box3();
+    const w = benannt || wurzel;
+    if (!w) return k;
+    w.updateMatrixWorld(true);
+    const B = benannt || !boden ? null : boden(wurzel, null);
+    w.traverseVisible((o) => {
+        if (o.isMesh && !(B && B.has(o)) && !(aus && aus(o, benannt))) k.union(b.setFromObject(o));
+    });
+    return k;
+}
+// (rein) DIE KISTE SPRINGT NICHT (platz8 A134): eine neue Bühne desselben Fotos, deren Werk-Kiste (m) mehr als das Doppelte vom Gedächtnis
+// abweicht, ist ein anderes Werk unter demselben Namen (Hartley & Zisserman 2004: Bildgröße ∝ Größe / Abstand, Band Faktor 2 wie
+// buehneMassHaelt) — die Kette schreibt dann nichts und nennt beide Zahlen
+function kisteSpringt(altM, neuM) {
+    if (!(altM > 0) || !(neuM > 0)) return "";
+    const q = Math.max(altM / neuM, neuM / altM);
+    return q > 2 ? `die Werk-Kiste spränge von ${Math.round(altM * 1e4) / 1e4} m auf ${Math.round(neuM * 1e4) / 1e4} m (Faktor ${Math.round(q * 10) / 10} jenseits 2)` : ""; // prettier-ignore
+}
 function rahmenNah(s, ecken) {
     let d = 0;
     for (const p of ecken) d -= p[2] / ecken.length;
@@ -397,22 +420,35 @@ function rahmenNah(s, ecken) {
 // (rein, A86) DER SCHNITT AN DER GRÖSSTEN LÜCKE (Jenks 1967, natürliche Brüche): die flachen Kandidaten aufsteigend nach Weite, je mit der
 // Weite des Werks VOR ihm (der Rest samt jedem kleineren Kandidaten) — Boden ist, was über der größten Lücke liegt, und nur über einer
 // Lücke > 3; so bleibt das Polster (50 cm über Sporophyten von 13 cm, Lücke 3,9) Werk und das Gelände (1 800 cm, Lücke 36) Boden
+// DIE KULISSE IST, WAS DAS GANZE WERK UM DAS DREIFACHE ÜBERRAGT (platz8 A134, Koordinator 15.12. `werkKiste`): jedes Netz ist Kandidat,
+// flach oder nicht — die Ferne des Lebenslaufs (1 375 × 762 cm hinter einem Keimling von 44 cm) stand als Werk, seit die Seite cm spricht
+// und `__azWerkAus` erst über 40 m schneidet (Kiste 13,75 m statt 0,44 m, Maske 99,8 %); unten bleibt mindestens die Hälfte der Netze
+// (ein Haus mit einem Knauf ist kein Knauf auf einer Kulisse) — Mutante „Kiste = ganzer Grund“
 function bodenAb(stufen) {
     let luecke = 3;
     let ab = stufen.length;
-    for (let i = 0; i < stufen.length; i++) {
+    for (let i = 1; i < stufen.length; i++) {
         const q = stufen[i][1] > 0 ? stufen[i][0] / stufen[i][1] : Infinity;
-        if (q > luecke) (luecke = q), (ab = i);
+        if (q > luecke && (stufen[i][2] ? 2 * i >= stufen.length : 2 * i > stufen.length)) (luecke = q), (ab = i);
     }
     return ab;
+}
+// (rein) DER GRUND TRÄGT (Gibson 1979, ground surface: die Fläche, auf der alles steht): das größte Netz unter der Lücke ist Grund, wenn
+// seine Grundfläche die aller kleineren umfasst und es um mehr als ein Viertel seiner Höhe unter sie reicht — die Erdbank des Lebenslaufs
+// (84 × 84 cm bis −69 cm unter Teilen ab −20 cm) stand als Werk, die Mitte der Kiste fiel 2 501 px neben die Maske; ein Haus trägt
+// seinen Knauf nicht (der Knauf hängt in seiner Höhe)
+function grundTraegt(g, r) {
+    const e = 0.01 * Math.max(g.max.x - g.min.x, g.max.z - g.min.z);
+    const um = r.min.x >= g.min.x - e && r.max.x <= g.max.x + e && r.min.z >= g.min.z - e && r.max.z <= g.max.z + e;
+    return um && r.min.y - g.min.y > 0.25 * (g.max.y - g.min.y);
 }
 const ENTWURF_HAKEN_DA = `if(!window.THREE||!THREE.WebGLRenderer||!window.__azHaken)throw new Error("die Seite traegt kein globales THREE - --kamera/--ohne-boden/die Maske greifen nur dort");`; // prettier-ignore
 // DAS WERK DER SEITE (`__azWerkAus`, `__azBoden`): Rahmen UND Maske lesen es — die Maske jeder Art trägt es, auch WebGPU ohne Rahmen
 // (platz5 A102: ohne es warf der Haken der Maske an der WebGPU-Seite „__azBoden is not defined“, Kopf des Streifens 0,0 statt 65,90).
 // Was die Seite als Werk ERKLÄRT (`userData.werk`), ist Werk: Größe, Dünne und Innenseite urteilen nur ohne Erklärung (platz2 A138: die
 // Schachtwand des Aufzugs, 0,14 × 21 m, fiel als „Platte“ aus seinem erklärten Werk)
-const ENTWURF_WERK = `const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),bodenAb=${bodenAb.toString()};window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;return!p}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);if(wv.y<0.1*h)kand.push([o,h,bx.clone()]);else rest.union(bx)});if(rest.isEmpty())return B;kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r]});for(let i=bodenAb(st);i<kand.length;i++)B.add(kand[i][0]);return B};`; // prettier-ignore
-const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}const v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()},N=${rahmenNah.toString()};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const B=__azBoden(sc,werk),kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh&&!B.has(o)&&!__azWerkAus(o,werk))kb.union(bx.setFromObject(o))});if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=N(R(e,c.fov,c.aspect,0.9,c.near),e);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
+const ENTWURF_WERK = `const wb=new THREE.Box3(),wv=new THREE.Vector3(),bx=new THREE.Box3(),bodenAb=${bodenAb.toString()},grundTraegt=${grundTraegt.toString()},werkKiste=${werkKiste.toString()};window.__azWerkKiste=(sc,werk)=>werkKiste({Box3:THREE.Box3},sc,werk,__azWerkAus,__azBoden);window.__azWerkAus=function(o,werk){if(o.isGridHelper||o.isSprite||o.isLine||o.isPoints)return true;if(!o.isMesh)return false;if(werk){let p=o;while(p&&p!==werk)p=p.parent;return!p}wb.setFromObject(o);wb.getSize(wv);const g=Math.max(wv.x,wv.y,wv.z);return g>40/__azE||(Math.min(wv.x,wv.y,wv.z)<0.02*g&&g>2/__azE)||!!(o.material&&o.material.side===THREE.BackSide)};window.__azBoden=function(sc,werk){const kand=[],rest=new THREE.Box3(),B=new Set();if(werk)return B;sc.traverseVisible(o=>{if(!o.isMesh||__azWerkAus(o,werk))return;bx.setFromObject(o);bx.getSize(wv);const h=Math.max(wv.x,wv.z);kand.push([o,h,bx.clone(),wv.y<0.1*h])});kand.sort((a,b)=>a[1]-b[1]);const st=kand.map(k=>{rest.getSize(wv);const r=rest.isEmpty()?0:Math.max(wv.x,wv.z);rest.union(k[2]);return[k[1],r,k[3]]});const ab=bodenAb(st);for(let i=ab;i<kand.length;i++)B.add(kand[i][0]);if(ab>=2){const r=new THREE.Box3();for(let i=0;i<ab-1;i++)r.union(kand[i][2]);if(grundTraegt(kand[ab-1][2],r))B.add(kand[ab-1][0])}return B};`; // prettier-ignore
+const ENTWURF_RAHMEN = `${ENTWURF_HAKEN_DA}{${ENTWURF_WERK}const v=new THREE.Vector3(),d=new THREE.Vector3(),R=${rahmenAbstand.toString()},N=${rahmenNah.toString()};window.__azHaken.push(function(weiter,sc,c){if(this.domElement&&this.domElement.dataset)this.domElement.dataset.az=1;if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);const sp=[];sc.traverseVisible(o=>{if(o.isSprite)sp.push(o)});for(const o of sp)o.visible=false;try{let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});sc.updateMatrixWorld(true);const kb=__azWerkKiste(sc,werk);if(!kb.isEmpty()){c.updateMatrixWorld(true);const e=[];for(let i=0;i<8;i++){v.set(i&1?kb.max.x:kb.min.x,i&2?kb.max.y:kb.min.y,i&4?kb.max.z:kb.min.z).applyMatrix4(c.matrixWorldInverse);e.push([v.x,v.y,v.z])}const s=N(R(e,c.fov,c.aspect,0.9,c.near),e);if(s>1e-6){c.getWorldDirection(d);c.position.addScaledVector(d,-s);let z0=0;for(const p of e)z0=Math.min(z0,p[2]);if(c.far<(s-z0)*1.05)c.far=(s-z0)*1.05;c.updateProjectionMatrix();c.updateMatrixWorld(true);window.__azRahmen=s}}return weiter(sc,c)}finally{for(const o of sp)o.visible=true}})}`; // prettier-ignore
 // `kamera` „x,y,z>tx,ty,tz[,fov]“ und `ohneBoden`: jedes Bild der Seite geht durch THREE.WebGLRenderer.render — dort stellt der Griff
 // die Kamera (Lage, Ziel, Öffnung) und blendet jedes GridHelper-Raster aus; ohne globales THREE meldet die Seite den Fehler, kein stilles Bild
 function entwurfKamera(k) {
@@ -441,7 +477,7 @@ const ENTWURF_FANG = `<script>(()=>{const H=window.__azHaken=[];const F=window._
 // die Kamera NACH dem Bild (fitCam, --kamera), die stärkste Sonne, die Schauseite und die Kiste des Werks als Streifen von Byte-Blöcken
 // (3 px, Kopf „AZ“ + Länge, Prüfsumme) oben links in die Seite; `entwurfStreifen` liest ihn aus dem PNG zurück — seine Lage steht
 // !important wie die des Uniform-Streifens: eine Regel der Seite `canvas { transform: translateY(-50%) }` hob ihn um 1,5 px aus dem Bild
-const ENTWURF_MASKE = `${ENTWURF_HAKEN_DA}{const weiss=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),schwarz=new THREE.Color(0),bx=new THREE.Box3(),v=new THREE.Vector3(),u=new THREE.Vector3(),r4=(x)=>Math.round(x*1e4)/1e4;let streifen=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});if(werk){window.__azWerk=(window.__azWerk||0)+1;window.__azWerkLetzt=window.__azLetzt}else if(window.__azWerkSoll){if(window.__azWerkLetzt)window.__azLetzt=window.__azWerkLetzt;return weiter(sc,c)}sc.updateMatrixWorld(true);const weg=[],B=__azBoden(sc,werk);sc.traverse(o=>{if(o.visible&&(B.has(o)||__azWerkAus(o,werk))){weg.push(o);o.visible=false}});const alt={bg:sc.background,fog:sc.fog,ov:sc.overrideMaterial,tm:this.toneMapping};sc.background=schwarz;sc.fog=null;sc.overrideMaterial=weiss;this.toneMapping=THREE.NoToneMapping;let r;try{r=weiter(sc,c)}finally{const kb=new THREE.Box3();sc.traverseVisible(o=>{if(o.isMesh)kb.union(bx.setFromObject(o))});sc.background=alt.bg;sc.fog=alt.fog;sc.overrideMaterial=alt.ov;this.toneMapping=alt.tm;for(const o of weg)o.visible=true;let sonne=null,st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;o.getWorldPosition(v);(o.target?o.target.getWorldPosition(u):u.set(0,0,0));v.sub(u).normalize();sonne=[r4(v.x),r4(v.y),r4(v.z),r4(o.intensity)]}});let schau=werk&&Number.isFinite(werk.userData.schau)?werk.userData.schau:null;if(schau==null)sc.traverse(o=>{if(schau==null&&o.userData&&Number.isFinite(o.userData.schau))schau=o.userData.schau});c.updateMatrixWorld(true);c.getWorldPosition(v);c.getWorldDirection(u);const d=JSON.stringify({v:1,ort:[r4(v.x),r4(v.y),r4(v.z)],blick:[r4(u.x),r4(u.y),r4(u.z)],fov:r4(c.fov),aspect:r4(c.aspect),box:kb.isEmpty()?null:[kb.min.toArray().map(r4),kb.max.toArray().map(r4)],sonne,schau,werk:!!werk,weg:weg.length,rahmen:r4(window.__azRahmen||0),breit:innerWidth,hoch:innerHeight});const b=[...new TextEncoder().encode(d)];const n=b.length,k=[65,90,n>>8,n&255,...b,b.reduce((a,x)=>(a+x)&255,0)];if(!streifen){streifen=document.createElement("canvas");streifen.style.cssText="position:fixed!important;left:0!important;top:0!important;margin:0!important;transform:none!important;z-index:2147483647!important;image-rendering:pixelated;pointer-events:none";document.body.appendChild(streifen);streifen.dataset.az=1}const je=Math.floor(innerWidth/3),zl=Math.ceil(k.length/je);streifen.width=je*3;streifen.height=zl*3;streifen.style.width=je*3+"px";streifen.style.height=zl*3+"px";const g=streifen.getContext("2d");for(let i=0;i<k.length;i++){g.fillStyle="rgb("+k[i]+","+k[i]+","+k[i]+")";g.fillRect((i%je)*3,Math.floor(i/je)*3,3,3)}}return r});if(window.__azLetzt)window.__azLetzt()}`; // prettier-ignore
+const ENTWURF_MASKE = `${ENTWURF_HAKEN_DA}{const weiss=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),schwarz=new THREE.Color(0),bx=new THREE.Box3(),v=new THREE.Vector3(),u=new THREE.Vector3(),r4=(x)=>Math.round(x*1e4)/1e4;let streifen=null;window.__azHaken.push(function(weiter,sc,c){if(!sc||!sc.isScene||!c||!c.isPerspectiveCamera)return weiter(sc,c);let werk=null;sc.traverse(o=>{if(!werk&&o.userData&&o.userData.werk)werk=o});if(werk){window.__azWerk=(window.__azWerk||0)+1;window.__azWerkLetzt=window.__azLetzt}else if(window.__azWerkSoll){if(window.__azWerkLetzt)window.__azLetzt=window.__azWerkLetzt;return weiter(sc,c)}sc.updateMatrixWorld(true);const weg=[],B=__azBoden(sc,werk);sc.traverse(o=>{if(o.visible&&(B.has(o)||__azWerkAus(o,werk))){weg.push(o);o.visible=false}});const alt={bg:sc.background,fog:sc.fog,ov:sc.overrideMaterial,tm:this.toneMapping};sc.background=schwarz;sc.fog=null;sc.overrideMaterial=weiss;this.toneMapping=THREE.NoToneMapping;let r;try{r=weiter(sc,c)}finally{const kb=__azWerkKiste(sc,werk);sc.background=alt.bg;sc.fog=alt.fog;sc.overrideMaterial=alt.ov;this.toneMapping=alt.tm;for(const o of weg)o.visible=true;let sonne=null,st=-1;sc.traverse(o=>{if(o.isDirectionalLight&&o.intensity>st){st=o.intensity;o.getWorldPosition(v);(o.target?o.target.getWorldPosition(u):u.set(0,0,0));v.sub(u).normalize();sonne=[r4(v.x),r4(v.y),r4(v.z),r4(o.intensity)]}});let schau=werk&&Number.isFinite(werk.userData.schau)?werk.userData.schau:null;if(schau==null)sc.traverse(o=>{if(schau==null&&o.userData&&Number.isFinite(o.userData.schau))schau=o.userData.schau});c.updateMatrixWorld(true);c.getWorldPosition(v);c.getWorldDirection(u);const d=JSON.stringify({v:1,ort:[r4(v.x),r4(v.y),r4(v.z)],blick:[r4(u.x),r4(u.y),r4(u.z)],fov:r4(c.fov),aspect:r4(c.aspect),box:kb.isEmpty()?null:[kb.min.toArray().map(r4),kb.max.toArray().map(r4)],sonne,schau,werk:!!werk,weg:weg.length,rahmen:r4(window.__azRahmen||0),breit:innerWidth,hoch:innerHeight});const b=[...new TextEncoder().encode(d)];const n=b.length,k=[65,90,n>>8,n&255,...b,b.reduce((a,x)=>(a+x)&255,0)];if(!streifen){streifen=document.createElement("canvas");streifen.style.cssText="position:fixed!important;left:0!important;top:0!important;margin:0!important;transform:none!important;z-index:2147483647!important;image-rendering:pixelated;pointer-events:none";document.body.appendChild(streifen);streifen.dataset.az=1}const je=Math.floor(innerWidth/3),zl=Math.ceil(k.length/je);streifen.width=je*3;streifen.height=zl*3;streifen.style.width=je*3+"px";streifen.style.height=zl*3+"px";const g=streifen.getContext("2d");for(let i=0;i<k.length;i++){g.fillStyle="rgb("+k[i]+","+k[i]+","+k[i]+")";g.fillRect((i%je)*3,Math.floor(i/je)*3,3,3)}}return r});if(window.__azLetzt)window.__azLetzt()}`; // prettier-ignore
 // DAS FOTO IM LICHT DER WELT (A78): die Welt trägt EIN Licht (welt-licht.js, die Sonne) und die Tonkurve Khronos PBR Neutral; die Seite
 // zeichnet ihr Werk hier unter demselben — nur ihr Führungslicht (das stärkste DirectionalLight) bleibt, jedes andere Licht und
 // scene.environment fallen, die Tonkurve wird Neutral (three r128 kennt sie nicht: ihr GLSL ersetzt CustomToneMapping im Chunk)
@@ -622,7 +658,7 @@ function entwurfSelbsttest() {
     const h0 = entwurfSeite(h, "");
     if (!h0.includes(ENTWURF_LEINWAND) || /__azHaken|function rahmenAbstand/.test(h0)) f.push("die Seite ohne three trug die Leinwand nicht oder einen Render-Haken");
     const g3 = entwurfSeite(`<script src="../../vendor/three.min.js"></script>`, "");
-    if (!/__azWerkAus/.test(g3) || !/__azBoden\(sc,werk\)/.test(g3) ||!/function rahmenAbstand/.test(g3) || g3.indexOf("__azHaken=[]") > g3.indexOf("three.min.js")) f.push("die three-Seite trug Fang und Rahmen nicht vor ihrem ersten Skript"); // prettier-ignore
+    if (!/__azWerkAus/.test(g3) || !/__azWerkKiste\(sc,werk\)/.test(g3) ||!/function rahmenAbstand/.test(g3) || g3.indexOf("__azHaken=[]") > g3.indexOf("three.min.js")) f.push("die three-Seite trug Fang und Rahmen nicht vor ihrem ersten Skript"); // prettier-ignore
     // DER RAHMEN (rein): drin → 0 · seitlich → die Ecke liegt danach genau auf dem Rand 0,9 · hinter der Kamera → vor near
     const tH = Math.tan(Math.PI / 6) * 0.9, sS = rahmenAbstand([[10, 0, -1]], 60, 1, 0.9, 0.1), sH = rahmenAbstand([[0, 0, 5]], 60, 1, 0.9, 0.1); // prettier-ignore
     if (rahmenAbstand([[0, 0, -10], [1, 1, -10]], 60, 1, 0.9, 0.1) !== 0 || Math.abs(10 / (1 + sS) - tH) > 1e-9 || !(sH > 5 && 5 - sH < -0.1)) f.push(`rahmenAbstand: drin/seitlich/hinten ${sS} ${sH}`); // prettier-ignore
@@ -631,8 +667,9 @@ function entwurfSelbsttest() {
     if (rahmenNah(867, kiste(109)) !== 0 || rahmenNah(4.41, kiste(36)) !== 4.41 || rahmenNah(6, kiste(-5)) !== 6 || rahmenNah(0, kiste(10)) !== 0) f.push(`rahmenNah: Ausschnitt/Band/hinten ${rahmenNah(867, kiste(109))} ${rahmenNah(4.41, kiste(36))}`); // prettier-ignore
     // DER BODEN (rein, A86): Polster über Sporophyten (Lücke 3,9) bleibt Werk, das Gelände (Lücke 36) ist Boden · Decken gleich weit wie
     // der Turm → kein Boden · ein einzelner Kandidat 10x → Boden · kein Kandidat → keiner
-    const bMoos = bodenAb([[50, 12.7], [1800, 50]]), bAufzug = bodenAb([[4.8, 4.8], [4.8, 4.8]]), bEin = bodenAb([[100, 2]]), bLeer = bodenAb([]); // prettier-ignore
-    if (bMoos !== 1 || bAufzug !== 2 || bEin !== 0 || bLeer !== 0) f.push(`bodenAb: moos ${bMoos} (soll 1) aufzug ${bAufzug} (soll 2) einer ${bEin} (soll 0) leer ${bLeer} (soll 0)`); // prettier-ignore
+    // (Stufe = [Ausdehnung, Ausdehnung aller kleineren Netze, flach]; jedes Netz ist Kandidat, das kleinste steht immer)
+    const bMoos = bodenAb([[12.7, 0, 0], [50, 12.7, 1], [1800, 50, 1]]), bAufzug = bodenAb([[4.8, 0, 0], [4.8, 4.8, 1], [4.8, 4.8, 1]]), bEin = bodenAb([[2, 0, 0], [100, 2, 1]]), bLeer = bodenAb([]); // prettier-ignore
+    if (bMoos !== 2 || bAufzug !== 3 || bEin !== 1 || bLeer !== 0) f.push(`bodenAb: moos ${bMoos} (soll 2) aufzug ${bAufzug} (soll 3) einer ${bEin} (soll 1) leer ${bLeer} (soll 0)`); // prettier-ignore
     const s = entwurfSeite(h, "cam.z=9");
     const i = s.indexOf("cam.z=9"), j = s.lastIndexOf("</body>"), k = s.indexOf("const cam"); // prettier-ignore
     if (!(i > k && i < j) || !/addEventListener\("load"/.test(s) || !/__sichtFehler/.test(s)) f.push(`die Sicht steht nicht nach der Seite vor </body> im load: ${s}`); // prettier-ignore
@@ -665,6 +702,18 @@ function entwurfSelbsttest() {
     const ga = entwurfBuehneAusUniform({ quelle: "uniform", u: { uTime: [1] }, breit: 800, hoch: 600 });
     if (!ga || ga.kamera !== null || ga.fov !== null || ga.luecken.length < 3) f.push(`entwurfBuehneAusUniform ohne Kamera nennt die Lücken nicht: ${JSON.stringify(ga)}`); // prettier-ignore
     if (entwurfBuehneAusUniform({ v: 1, ort: [0, 0, 0] }) !== null) f.push("entwurfBuehneAusUniform las einen Streifen der Maske");
+    // Mutante „Kiste = ganzer Grund“: Lebenslauf (Teile ≤ 44 cm, Boden flach und Ferne hoch je 1 375 cm) → beide Kulisse; Haus + Knauf → Werk
+    const ll = [[8, 0, 0], [20, 8, 0], [30, 20, 0], [42, 30, 0], [44, 42, 1], [44, 44, 0], [1375, 44, 1], [1375, 1375, 0]];
+    if (bodenAb(ll) !== 6) f.push(`bodenAb: die Ferne des Lebenslaufs blieb Werk (Schnitt ${bodenAb(ll)} statt 6) — Kiste = ganzer Grund`);
+    const bx6 = (a, b, c, d, e, g) => ({ min: { x: a, y: b, z: c }, max: { x: d, y: e, z: g } });
+    if (!grundTraegt(bx6(-42, -69, -16, 42, 15, 58), bx6(-20, -20, 0, 20, 44, 40)) || grundTraegt(bx6(-5, 0, -5, 5, 6, 5), bx6(-5, 1, 4.9, -4, 2, 5))) f.push("grundTraegt: die Erdbank unter dem Keimling blieb Werk oder ein Haus trug seinen Knauf als Grund"); // prettier-ignore
+    if (bodenAb([[0.05, 0, 0], [10, 0.05, 0]]) !== 2 || bodenAb([[0.5, 0, 0], [18, 0.5, 1]]) !== 1) f.push("bodenAb: ein Haus mit Knauf fiel als Kulisse oder der Boden unter einem Werk blieb Werk"); // prettier-ignore
+    // werkKiste: Keimling (0,44) + Grund (13,75) unbenannt → 0,44 ohne Grund; benannt der Keimling → seine eigene; Mutante „Kiste = ganzer Grund“
+    class B3 { constructor() { this.a = Infinity; this.b = -Infinity; } union(o) { this.a = Math.min(this.a, o.a); this.b = Math.max(this.b, o.b); return this; } setFromObject(o) { [this.a, this.b] = o.k; return this; } } // prettier-ignore
+    const netz = (k, kinder = []) => ({ isMesh: !!k, k, kinder, updateMatrixWorld() {}, traverseVisible(fn) { fn(this); for (const c of this.kinder) c.traverseVisible(fn); } }); // prettier-ignore
+    const keim = netz([0, 0.44]), grund = netz([-6.9, 6.85]), sz = netz(null, [keim, grund]), wk = (w, n) => { const k = werkKiste({ Box3: B3 }, w, n, null, () => new Set([grund])); return Math.round((k.b - k.a) * 100) / 100; }; // prettier-ignore
+    if (wk(sz, null) !== 0.44 || wk(sz, keim) !== 0.44 || wk(null, null) !== -Infinity) f.push(`werkKiste: unbenannt ${wk(sz, null)} benannt ${wk(sz, keim)} (soll 0,44) — Kiste = ganzer Grund`); // prettier-ignore
+    if (!kisteSpringt(0.4404, 13.75) || kisteSpringt(0.4404, 0.5) || kisteSpringt(0, 13.75)) f.push("kisteSpringt: der Sprung 0,44 → 13,75 m hielt nicht oder ein Sprung ≤ 2 hielt");
     const d =fs.mkdtempSync(path.join(require("os").tmpdir(), "anazh-entwurf-"));
     try {
         const L = mappeSeiteFern("/mappe", { seite: "<p>x</p>", datei: "C:/rufer/bild.jpg", breit: 1600, hoch: 1000 }, { autor: "platz3" }, d);
@@ -887,6 +936,15 @@ async function entwurfBild(g, wahl = {}) {
         fs.writeFileSync(path.join(ziel, "_az-maske-abgelehnt.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
         throw new Absage(`ENTWURF ${g} · ZWEI KAMERAS: ${nerv} — keine maske.png, keine buehne.json geschrieben · die Maske (_az-maske-abgelehnt.png): Fläche ${r3(weiss / (px.W * px.H))} Umriss ${JSON.stringify(umriss)} · Kamera ${JSON.stringify(bue.kamera)} fov ${bue.fov} · Streifen weg ${st.daten.weg} werk ${st.daten.werk} box ${JSON.stringify(st.daten.box)}`); // prettier-ignore
     }
+    // NIE OHNE KOPIE, NIE EIN SPRUNG (platz8 A134, Koordinator 15.12.): die alte Bühne desselben Fotos liegt als `buehne.vorher.json`
+    // und `maske.vorher.png` daneben; springt die Werk-Kiste um mehr als das Doppelte, schreibt der Griff nichts und nennt beide Zahlen
+    const bAlt = path.join(ziel, "buehne.json"), mAlt = path.join(ziel, "maske.png"); // prettier-ignore
+    const alt = fs.existsSync(bAlt) ? (() => { try { return JSON.parse(fs.readFileSync(bAlt, "utf8")); } catch { return null; } })() : null; // prettier-ignore
+    const kM = (b) => (b && Array.isArray(b.groesse) ? Math.max(...b.groesse) : 0);
+    const sprung = alt && alt.foto && alt.foto.sha1 === foto.sha1 ? kisteSpringt(kM(alt), kM(bue)) : "";
+    if (sprung && !wahl.neuKiste) throw new Absage(`ENTWURF ${g} · DIE KISTE SPRINGT: ${sprung} — keine maske.png, keine buehne.json geschrieben · Streifen weg ${st.daten.weg} werk ${st.daten.werk} box ${JSON.stringify(st.daten.box)} · Maske ${Math.round(flaeche * 1000) / 10} % · ist das neue Werk gewollt: --neu-kiste`); // prettier-ignore
+    if (alt) fs.copyFileSync(bAlt, path.join(ziel, "buehne.vorher.json"));
+    if (alt && fs.existsSync(mAlt)) fs.copyFileSync(mAlt, path.join(ziel, "maske.vorher.png"));
     fs.writeFileSync(path.join(ziel, "maske.png"), require("./fahrt.cjs").pngRgb(rgb, px.W, px.H));
     bue.maske = { datei: "maske.png", W: px.W, H: px.H, flaeche, deckung: deck == null ? null : r3(deck), rahmen: !!rahmen, umriss, ganz: x1 >= 0 && x0 > 0 && y0 > st.zeilen && x1 < px.W - 1 && y1 < px.H - 1 }; // prettier-ignore
     bue.art = art;
@@ -1135,5 +1193,5 @@ async function entwurfAlle(wahl = {}) {
     return `ENTWURF BILD --alle · Bild ${z.filter((x) => x.bild).length} von ${z.length} · Bühne stand ${z.filter((x) => x.buehne === "STAND ").length}, neu ${z.filter((x) => x.buehne === "NEU   ").length} · zweites Foto ${z.filter((x) => x.welt).length} · am Werktisch :${tuer}, nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfAlle, entwurfFernHaelt, entwurfWeltDort, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { werkKiste, werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfAlle, entwurfFernHaelt, entwurfWeltDort, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, PORT, WERK, WERK_EIGEN_TAT, WL, buchVon, fernHost, fs, klonWert, opt, path, root, werkBlob, werkLinieAusFetch, werkRegung, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore

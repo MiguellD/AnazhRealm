@@ -3894,6 +3894,8 @@ AnazhRealm.SETZ_GRUND = Object.freeze({
     seele: "grund.seele",
     gestalt: "grund.gestalt",
     buehne: "grund.buehne",
+    seite: "grund.seite", // die Seite eines Entwurfs (fx.seite) ist nicht geladen (`_entwurfSetzen`)
+    laenge: "grund.laenge", // weder derive noch das Rezept (fx.L) nennt die Länge eines Entwurfs (`_entwurfSetzen`)
     platz: "grund.platz",
     dorfgrund: "grund.dorfgrund", // der Sockel eines Werks auf Weg, Platz, Acker oder einem Haus eines Dorfs (`_werkOrtNein`)
     vertrag: "grund.vertrag",

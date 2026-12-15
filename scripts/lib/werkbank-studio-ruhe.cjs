@@ -856,7 +856,7 @@ async function STUDIO_STEHT({ n, frist }) {
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
 // Takt gelesen. Wie Playwright `toHaveScreenshot`: das Bild gilt, wenn zwei Bilder nacheinander gleich sind (höchstens 12), sonst
 // steht es UNRUHIG beim Namen. Danach weckt ein `resize` die Seite, die wieder mit ihrer eigenen Kamera zeichnet
-async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk }) {
+async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk, kiste }) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const q = b && b.panorama ? await b.panorama() : null;
     const T = (q && q.THREE) || window.THREE;
@@ -920,8 +920,9 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk }) {
         const sicht = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse));
         // FREMD IST, WAS DIE KISTE DES WERKS NICHT BERÜHRT (Koordinator 15.12.: das Moos-Polster neben der Kuppel `__g` fiel als Geschwister,
         // UMRISS 73 → 8 %): eine Gestalt, deren Kiste die des Werks schneidet, trägt das Werk (Polster, Substrat, Saum) — in sie steigt der
-        // Gang ab und nimmt nur ihre Teile außerhalb; das Lagerfeuer 3 m neben der Zehe berührt sie nie
-        const kW = new T.Box3().setFromObject(W0);
+        // Gang ab und nimmt nur ihre Teile außerhalb; das Lagerfeuer 3 m neben der Zehe berührt sie nie. Die Kiste rechnet EIN Rechner
+        // für Rahmen, Maske und Sicht (`werkKiste`, scripts/lib/werkbank-werk-baum.cjs, platz8 A134) — das benannte Werk gibt die eigene
+        const kW = new Function(`return (${kiste})`)()(T, null, W0, null, null);
         const geh = (o) => {
             for (const c of o.children) {
                 if (c === W0 || !c.visible || c.isLight || c.isCamera || grund(c)) continue;

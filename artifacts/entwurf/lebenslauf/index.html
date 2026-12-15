@@ -590,7 +590,8 @@ const W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1200), NMAX = +(Q.get('n') 
 const hud = document.getElementById('hud'); if (REIN) hud.style.display = 'none';
 const t0 = performance.now();
 const p = werte(PARAMETER);
-const B = build(p, 91);
+// die Nähe der Welt (Luebke et al. 2003, Dichte nach Schirmgröße): ?naehe = Pixel, die das Werk füllt, über seine 84 cm Breite → px/cm
+const B = build(p, Q.has('naehe') ? Math.max(1, +Q.get('naehe')) / 84 : 91);
 const tBau = performance.now() - t0;
 
 const renderer = new THREE.WebGPURenderer({ antialias: false, preserveDrawingBuffer: true });
