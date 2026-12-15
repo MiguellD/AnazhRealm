@@ -2265,7 +2265,7 @@ class AnazhRealm_siedlung_wege {
                 const d = zelle(i, x, _T.vec2(u, v));
                 [f1, f2] = [_T.min(f1, d), _T.min(f2, _T.max(f1, d))];
             }
-        const e =_T.vec3(f2.sub(f1).mul(0.5), 0, 0);
+        const e = _T.vec3(f2.sub(f1).mul(0.5), 0, 0);
         c.set(f, e);
         return e;
     }
