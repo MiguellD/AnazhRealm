@@ -456,7 +456,17 @@ function KERN() {
     // und Öffnung — nur Abstand und Lage bleiben einzupassen): reicht der Halter eine Bühne, nennt dies die Felder, die ihr fehlen;
     // leer = sie steht, sonst hält der Bogen mit ihnen beim Namen und rät keine Sicht (der Rahmen = Motiv braucht keine)
     const buehneSichtFehlt = (b) => (!b || b.rahmen ? [] : ["az", "el", "fov"].filter((k) => !Number.isFinite(b[k])));
-    return { lab, kameraSeite, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
+    // (rein, platz5 C8) NERV buehneZielHaelt — DIE SICHT ZIELT AUF DAS WERK (Hartley & Zisserman 2004 §6.2: die Hauptachse geht durch den
+    // Punkt, auf den die Kamera zielt; im Entwurf ist das die Mitte seines Motivs): das Ziel der Sicht eines Entwurfs liegt in der Kugel
+    // um die Kiste des Werks (Mitte, halbe Diagonale); sonst nennt er Ziel, Mitte und Abstand — die Lava zielte auf den Ursprung, das Werk
+    // stand bei x = 3, im Rahmen stand das Lagerfeuer
+    const buehneZielHaelt = (a) => {
+        const k = a && a.kiste, z = k && k.ziel, m = k && k.werkMitte; // prettier-ignore
+        if (!Array.isArray(z) || !Array.isArray(m) || !(k.werkHalb > 0)) return null;
+        const d = Math.hypot(z[0] - m[0], z[1] - m[1], z[2] - m[2]), f = (v) => String(Math.round(v * 100) / 100).replace(".", ","); // prettier-ignore
+        return d <= k.werkHalb ? null : `NERV buehneZielHaelt: das Ziel der Sicht (${z.map(f).join(" | ")}) liegt ${f(d)} m neben der Mitte der Kiste des Werks (${m.map(f).join(" | ")}), Schwelle die halbe Diagonale ${f(k.werkHalb)} m (Hartley & Zisserman 2004: die Hauptachse durch das Motiv) — Täter EINPASSEN Kamera der Seite, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
+    };
+    return { lab, kameraSeite, buehneZielHaelt, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -715,7 +725,13 @@ async function EINPASSEN(a, K, finde) {
     const KS = BM && BU.einheit > 0 && BU.kamera && [BU.kamera.ort, BU.kamera.ziel].every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) ? BU.kamera : null; // prettier-ignore
     let BK = null;
     if (KS) {
-        const o = new T.Vector3(...KS.ort).applyMatrix4(klon.matrixWorld), zp = new T.Vector3(...KS.ziel).applyMatrix4(klon.matrixWorld); // prettier-ignore
+        // DIE KISTE DES WERKS IST DER ANKER (platz5 C8, Koordinator 15.12.: die Sicht der Lava zielte auf den Ursprung, dort stand das
+        // Lagerfeuer — ΔE00 14 mit, 24 ohne): die Mitte der Kiste des Entwurfs (`mitte`) liegt auf der Mitte C der Kiste des Werks, Auge
+        // und Ziel gehen mit — ein Werk, dessen Netz in Weltkoordinaten steht (Gruppe am Ursprung, Zehe bei x = 3), trägt die Sicht mit;
+        // nennt die Bühne keine Mitte, bleibt der Rahmen der Gruppe, und der Nerv buehneZielHaelt nennt ein Ziel neben dem Werk
+        const mE = Array.isArray(BU.mitte) && BU.mitte.length === 3 && BU.mitte.every(Number.isFinite) ? new T.Vector3(...BU.mitte) : null;
+        const dW = mE ? C.clone().sub(mE.applyMatrix4(klon.matrixWorld)) : new T.Vector3();
+        const o = new T.Vector3(...KS.ort).applyMatrix4(klon.matrixWorld).add(dW), zp = new T.Vector3(...KS.ziel).applyMatrix4(klon.matrixWorld).add(dW); // prettier-ignore
         const ks = K.kameraSeite(o.toArray(), zp.toArray(), C.toArray());
         [best.az, best.el, d, sx, sy] = [ks.az, ks.el, ks.d, ks.sx, ks.sy];
         stelle(best.az, best.el, best.fov, d, sx, sy);
@@ -834,7 +850,7 @@ async function EINPASSEN(a, K, finde) {
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
         // die Bühne des Entwurfs trug die Sicht: ihr Name und das Maß (1 m des Entwurfs = d / Abstand der Bühne m im Werk)
-        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, kamera: !!BK.kamera, eingepasst: BK.eingepasst > 0 ? +BK.eingepasst.toFixed(2) : null, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
+        ausEntwurf: BU ? { gegenstand: BU.gegenstand || null, mass: BK ? +BK.k.toPrecision(3) : null, kiste: BK && { k: +BK.k.toPrecision(3), einheit: BK.einheit, von: BK.von, kamera: !!BK.kamera, eingepasst: BK.eingepasst > 0 ? +BK.eingepasst.toFixed(2) : null, r: BK.r == null ? null : +BK.r.toPrecision(3), entwurf: BK.entwurf && BK.entwurf.map((v) => +v.toPrecision(3)), werk: BK.werk && BK.werk.map((v) => +v.toPrecision(3)), anteilWerk: BK.anteilWerk == null ? null : +BK.anteilWerk.toFixed(4), anteilEntwurf: BK.anteilEntwurf == null ? null : +BK.anteilEntwurf.toFixed(4), ziel: BK.kamera ? pose.ziel.map((v) => +v.toFixed(3)) : null, werkMitte: C.toArray().map((v) => +v.toFixed(3)), werkHalb: +(gr.length() / 2).toFixed(3) }, luecken: BU.luecken || [], anteil: BU.lichtAnteil || null, welt: rw_ ? String(BU.welt || "").replace(/\\/g, "/").split("/").pop() : null, weltAus: BU.weltAus || [] } : null, // prettier-ignore
         seite,
         // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN); die Bühne
         // eines Entwurfs merkt sich nie — sie steht in seinem Quelltext
@@ -1850,6 +1866,9 @@ function selbsttest() {
     if (ks && (Math.abs(ks.sx) > 0.003 || !(ks.sy > 0.04))) f.push(`B15d die Kamera der Seite: Versatz ${ks.sx} · ${ks.sy} — die Mitte unter dem Blick hebt das Auge nicht`); // prettier-ignore
     if (K.kameraSeite([1, 1, 1], [1, 1, 1], [0, 0, 0]) !== null) f.push("B15d die Kamera der Seite: Auge auf dem Ziel erfindet eine Richtung");
     if (!/Faktor 0,27 jenseits 2/.test(K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.03, anteilEntwurf: 0.113 } }) || "")) f.push("A86 der Nerv buehneMassHaelt schweigt bei 3 % gegen 11,3 % der Bildhöhe");
+    // C8 die Mutante „Ziel am Ursprung, Werk bei x = 3“ (Kiste der Zehe 1 × 0,3 × 1,2 m) feuert, das Ziel in der Kiste schweigt
+    if (!/liegt 3 m neben/.test(K.buehneZielHaelt({ kiste: { ziel: [0, 0.15, 0], werkMitte: [3, 0.15, 0], werkHalb: 0.81 } }) || "")) f.push("C8 der Nerv buehneZielHaelt schweigt beim Ziel am Ursprung, Werk bei x = 3");
+    if (K.buehneZielHaelt({ kiste: { ziel: [3.04, 0.1, 0.05], werkMitte: [3, 0.15, 0], werkHalb: 0.81 } }) !== null) f.push("C8 der Nerv buehneZielHaelt feuert beim Ziel in der Kiste des Werks");
     const gz = { grund: "geschlossen" };
     if (geschlossenHaelt(gz, { himmelSichtbar: 0, grund: true, far: 0.6, motiv: 0.21, r: 0.2 }) !== null || geschlossenHaelt({ grund: "farbe" }, null) !== null) f.push("A89 der Nerv geschlossenHaelt feuert an einer geschlossenen Bühne oder ohne Glied"); // prettier-ignore
     if (!/2 Himmel/.test(geschlossenHaelt(gz, { himmelSichtbar: 2, grund: true, far: 0.6, motiv: 0.21, r: 0.2 }) || "") || !/schneidet das Werk/.test(geschlossenHaelt(gz, { himmelSichtbar: 0, grund: true, far: 0.3, motiv: 0.21, r: 0.2 }) || "") || !/kein Grund/.test(geschlossenHaelt(gz, null) || "")) f.push("A89 der Nerv geschlossenHaelt schweigt bei sichtbarem Himmel, einer Ferne im Werk oder ohne Grund"); // prettier-ignore
@@ -1983,4 +2002,4 @@ function geschlossenHaelt(glieder, g) {
     if (!(g.far >= g.motiv + g.r)) return `NERV geschlossenHaelt: die Ferne ${g.far} schneidet das Werk (Abstand ${g.motiv} + Radius ${g.r}) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst`; // prettier-ignore
     return null;
 }
-module.exports = { selbsttest, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore

@@ -32,6 +32,7 @@ function studioZugZeilen(o) {
         ...(o.entwurf ? ["  " + o.entwurf] : []),
         ...(o.gestalt && o.gestalt.zeile ? ["  " + o.gestalt.zeile + (o.gestalt.same != null ? ` · Same ${o.gestalt.vorher} → ${o.gestalt.same}` : "")] : []), // prettier-ignore
         ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
+        ...(o.fremdImRahmen ? [`  NUR DAS WERK in der Sicht des Entwurfs (C8): Fremd-Gestalten im Rahmen ${o.fremdImRahmen.vorher} → ${o.fremdImRahmen.nachher} (${o.fremdImRahmen.aus} außer Werk und Grund aus${o.fremdImRahmen.werk ? "" : ", KEIN Werk gefunden"})`] : []), // prettier-ignore
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.dE00 == null ? "" : `ΔE00 zur Ref ${k.dE00} (L* ${k.ton[0].toFixed(1)}) · `}${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
         ...(o.fahrt ? [`  ${o.fahrt.zeile}`, ...Object.entries(o.fahrt.dZahl || {}).map(([k, d]) => `    Δ${k} je Übergang ${d.map((x) => (x == null ? "—" : x)).join(" · ")}`), `    STREIFEN ${o.fahrt.bild || "keiner"}`] : []), // prettier-ignore
