@@ -107,8 +107,6 @@
 //                                                           laufende Werkbank; scripts/lib/abdruck.cjs): je Ort und benanntem Ding ein Inhalt-Hash
 //   node scripts/werkbank.cjs abdruck --gegen <datei|sha> [--mit f.json]  nennt je Domäne die Dinge, die anders sind (Exit 0)
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
-//   node scripts/werkbank.cjs entwurf saug|einbau|integriere|bild <gegenstand>|--alle   DER FREIE ENTWURF (artifacts/entwurf/<g>/):
-//                                                           Lücken-Liste · Einbau in den Kern · Kette bis zum Bild der Welt · Standbild (entwurf-saug.cjs)
 //   node scripts/werkbank.cjs studio <name> hilfe  WAS DAS STUDIO KANN (rein aus worlds/<name>, ohne Tür): Kerne, Oberfläche window.__x
 //                                                           mit Datei:Zeile, Bedienung, Verben, Maße des Bogens und WO du baust, was fehlt
 //   node scripts/werkbank.cjs studio <name> reihe [--nach "<code>"] [--sichten "a=x,y,z>x,y,z;b=…"] [--fov f] [--neben r.jpg[,r2.jpg]]
@@ -286,16 +284,11 @@ hauptLauf(async () => {
     // DAS BILD VOR DEM KOPF (tuer3, Runde 2: Speichern → Bild über den Raum 14,0 s, davon der Wunden-Kopf 1,8 s vor dem ersten Byte):
     // ein Studio-Ruf an ein anderes Gerät druckt Wunden und Worte nach seinem Bild (`studioFern`) — gelesen werden sie wie sonst
     KOPF_NACH.an = cmd === "studio" && !SELBST && !!argv[1] && !argv[1].startsWith("--") && (hat("gast-hier") || !!fernHost());
-    // (platz8, A134) der Kopf steht vor der ersten Zeile des Griffs, eine Absage vor ihm (welt-boot.cjs `kopfHalten`); wer hängt
-    // (`--warte`, das Ohr), druckt ihn sofort
-    const kopfDruck = (k) => (hat("warte") || ["start", "folge", "erwachen"].includes(cmd) ? k() : require("./lib/welt-boot.cjs").kopfHalten(k)); // prettier-ignore
-    kopfDruck(() => {
-        if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache") && !KOPF_NACH.an) wundenKopf();
-        rufGlied("Wunden");
-        // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
-        if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge", "erwachen"].includes(cmd) && !KOPF_NACH.an) worteKopf();
-        rufGlied("Worte");
-    });
+    if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache") && !KOPF_NACH.an) wundenKopf();
+    rufGlied("Wunden");
+    // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
+    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge", "erwachen"].includes(cmd) && !KOPF_NACH.an) worteKopf();
+    rufGlied("Worte");
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));

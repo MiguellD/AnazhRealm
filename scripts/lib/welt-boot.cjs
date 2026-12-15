@@ -2374,33 +2374,10 @@ async function griffAufWelt(skript = path.basename(process.argv[1] || "-e"), lie
 }
 // DIE ABSAGE (scripts/lib/absage.cjs, werk 8): ein Bedienfehler ist EINE Zeile + die Hilfe des Befehls (`hilfe(e)`, das Werkzeug nennt
 // sie) und Exit 1 — nie ein Stapel; jeder andere Wurf ABSTURZ mit Stapel und Exit 2 (`fangAntwort`, die EINE Antwort des Fangs)
-// DIE ABSAGE VOR DEM KOPF (platz8, A134; Koordinator 15.12. 03:30: `tausch --aus . --geraet omen` aus einem Baum hinter der Linie nannte
-// seine Absage erst nach zehn WUNDEN/BUCH-Zeilen und zwei Worten): `kopfHalten(druck)` fährt den Kopf einer Antwort (Wunden, Worte) und
-// hält seine Zeilen, bis der Griff selbst spricht — dann stehen sie wie bisher vor dessen erster Zeile, beim Ende ohne Wort am Ende; wirft
-// der Griff vorher eine Absage, steht sie VORN und der Kopf dahinter (`hauptLauf`). Band: Nielsen 1994, Heuristik 9 — die Meldung nennt
-// zuerst das Problem und den Weg; Soll Zeilen vor der Absage 0. → die gehaltenen Stücke (Selbsttest: werkbank-hilfe-befehl.cjs)
-function kopfHalten(druck, aus = process.stdout, err = process.stderr) {
-    const stuecke = [];
-    const orig = [aus.write, err.write];
-    const zurueck = () => ((aus.write = orig[0]), (err.write = orig[1]), (process.__kopfGehalten = null));
-    const nach = () => { for (const [s, c] of stuecke) s.write(c); }; // prettier-ignore
-    aus.write = (c) => (stuecke.push([aus, c]), true);
-    err.write = (c) => (stuecke.push([err, c]), true);
-    try { druck(); } finally { zurueck(); } // prettier-ignore
-    if (!stuecke.length) return stuecke;
-    const zuerst = (s, o) => (...a) => (zurueck(), nach(), o.apply(s, a)); // prettier-ignore
-    aus.write = zuerst(aus, orig[0]);
-    err.write = zuerst(err, orig[1]);
-    process.__kopfGehalten = { ab: () => (zurueck(), nach) };
-    process.once("exit", () => process.__kopfGehalten && process.__kopfGehalten.ab()());
-    return stuecke;
-}
 const hauptLauf = (rumpf, zuletzt, hilfe) =>
     (SELBSTTEST_PROZESS || process.env.CI ? Promise.resolve() : griffAufWelt()).then(() => rumpf()).catch((e) => {
         const f = fangAntwort(e, path.basename(process.argv[1] || "-e"), hilfe);
-        const kopf = process.__kopfGehalten ? process.__kopfGehalten.ab() : null; // die Absage vor dem Kopf (`kopfHalten`)
         console.error(f.text);
-        if (kopf) kopf();
         if (process.__urteilWache) process.__urteilWache.grund = true; // der Fang nannte den Grund (absage.cjs `ausgangZeile` schweigt)
         if (zuletzt) zuletzt();
         process.exit(f.exit);
@@ -3210,7 +3187,6 @@ module.exports = {
     fehlerText,
     fehlerStapel,
     hauptLauf,
-    kopfHalten,
     Absage,
     griffAufWelt,
     griffWartetAuf,
