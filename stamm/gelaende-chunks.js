@@ -3955,7 +3955,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_chunks]);
 AnazhRealm.CHUNK_IDB_MAX = 600;
 // Die Bahnen des Bodens (`bodenBahnen`, gelaende-core `bodenBahnenVon`): die Kerne des Geräts weniger zwei, gedeckelt am Speicher
 // je Faden mit geladenem Kern (OMEN 15.12. gemessen, die Radeon hat 4,6 GB frei).
-AnazhRealm.BODEN_BAHNEN = __gelaendeCore.bodenBahnenVon(
+AnazhRealm.BODEN_BAHNEN = globalThis.__gelaendeCore.bodenBahnenVon(
     (typeof navigator !== "undefined" && navigator.hardwareConcurrency) | 0,
     6
 );
