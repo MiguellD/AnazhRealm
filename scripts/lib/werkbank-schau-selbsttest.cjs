@@ -113,6 +113,9 @@ function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
     const f = [...lebewesenSelbsttest().map((x) => "Finder: " + x), ...AA.wahlReiheSelbsttest().map((x) => "Blick-Wahl: " + x)];
     if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
+    // der Sprung im Bild-Griff (A139): bild und probe tragen ihn zur Tür, schau -- bild trägt ihn nur auf der Schau (nie zweimal)
+    if (bildSprung("bild", { jahre: 10 }).jahre !== 10 || bildSprung("probe", { tage: 3 }).tage !== 3) f.push("bild/probe -- bild verschluckt --jahre/--tage auf dem Weg zur Tür"); // prettier-ignore
+    if (bildSprung("schau", { jahre: 10 }).jahre != null) f.push("schau -- bild trüge den Sprung zweimal (Schau und inneres Bild: +20 statt +10)");
     // die Pose des Entwurfs am Werk (A76a GANZ UND FREI): die Bühne des Motorrads, um 90° gedreht an (100, 5, -40) — das Auge zielt auf
     // die Mitte der Kiste, der senkrechte Bildwinkel bleibt 36° an 16:9 (contain), jede der 8 Ecken steht im Rahmen; die alte Pose
     // (Ursprung + Bühnen-Ziel, 29,1°) schnitt die Kiste; eine Bau-Kiste in der Sicht dreht das Auge, bis die Strecke frei ist; der Nerv
@@ -300,7 +303,12 @@ const sprungWort = () => {
     return o;
 };
 const stundeZeile = (o) => o && o.stunde && o.stunde.zeile && console.log(o.stunde.zeile);
+// DER SPRUNG IM BILD-GRIFF (platz7 A139, Koordinator 15.12.: „Griffe für ein Bild nach Zeitsprung 3 → 1“): die Tür springt die Uhr an /bild
+// schon (`UHR_WEG`, werkbank-starte `uhrHin`), der Griff verschluckte `--tage`/`--jahre` — `bild|probe -- bild … --jahre 10` reist jetzt bis
+// zur Tür; nur in `schau -- bild` trägt die Schau den Sprung auf ihrem Akt, das innere Bild (`imAktRuf`) spränge ein zweites Mal (+20)
+const bildSprung = (befehl, sprung) => (befehl === "schau" ? {} : sprung);
 const bildLast = (a) => ({
+        ...bildSprung(argv[0], sprungWort()),
         vorher: vorherHimmel(opt("--vorher")),
         px: a[0],
         // (platz6 A134) das Höhen-Wort der Tür auf JEDEM Weg zum Bild: `boden+5` → `+5` (blick-befehl hoeheWort)
@@ -314,7 +322,6 @@ const bildLast = (a) => ({
         stunde: stundeWort(),
         saison: saisonWort(),
         wetter: opt("--wetter"),
-        saison: opt("--saison"),
         w: Number(opt("--w", 640)),
         h: Number(opt("--h", 360)),
         ziel: opt("--ziel"),
