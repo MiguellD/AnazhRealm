@@ -39,12 +39,19 @@
     };
     // das Feld: eben, offen, die Ecken im Satz des Chunk-Bodens
     // `mitte`/`halb`/`teilung`: derselbe Satz als Fleck um einen Ort (die Lava als Werk der Reihe, `lavaFleck`)
-    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung, halbZ = halb, teilungZ = teilung) => {
+    // `lage` (x, z) → [x, z]: die Ecken umgelegt, bevor ihre Attribute stehen (der Hang der Lava: fein unter der Zunge, weit zum Rand)
+    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung, halbZ = halb, teilungZ = teilung, lage = null) => {
         const T = window.THREE;
         const A = wirt.constructor;
         const geo = new T.PlaneGeometry(2 * halb, 2 * halbZ, teilung, teilungZ);
         geo.rotateX(-Math.PI / 2);
         geo.translate(mitte[0], 0, mitte[1]);
+        if (lage)
+            for (let i = 0, P = geo.attributes.position; i < P.count; i++) {
+                const [x, z] = lage(P.getX(i), P.getZ(i));
+                P.setX(i, x);
+                P.setZ(i, z);
+            }
         const n = geo.attributes.position.count;
         const erde = A.BODEN_FARBE.dirt;
         const vier = (f) => {
@@ -668,7 +675,8 @@
             STUDIO.szene.remove(o);
             o.geometry.dispose();
         }
-        if (S && S.dh > 0) {
+        // am Hang trägt der Hang selbst die Hebung (sein Leib): kein Feld der Decke über der Schlot-Zelle
+        if (S && S.dh > 0 && !(zg && strom.hang > 0)) {
             const rand = wirt._brandNarbeFn(zelle);
             // außerhalb der Decke sinkt das Feld 5 cm unter den Grund (es deckt nur die Lava)
             const sm = (t) => ((t = Math.min(1, Math.max(0, (t - 0.1) / 0.8))), t * t * (3 - 2 * t));
@@ -702,17 +710,30 @@
             const b = zg.b;
             const iF = Math.min(b.length / 2 - 1, Math.round(zg.L / Math.hypot(b[2] - b[0], b[3] - b[1])));
             const F = [b[2 * iF], b[2 * iF + 1]];
-            // der Hang trägt die GANZE Zunge: von 15 m über dem Schlot bis 25 m unter der Front, quer ±30 m um ihre Mitte, 1 m längs
+            // der Hang IST der Boden der Bühne (Koordinator 15.12.: „keine Platte darüber“): sein Kern trägt die GANZE Zunge — von 15 m
+            // über dem Schlot bis 25 m unter der Front, quer ±30 m um ihre Mitte, 0,5 × 1 m —, sein Rand wächst je Seite in 40 Schritten
+            // quadratisch bis 800 m hinaus, wo die Luft der Welt ihn trägt; keine Kante steht im Bild
             let [z0, xs] = [F[1], 0];
             for (let i = 0; i <= iF; i++) ((z0 = Math.min(z0, b[2 * i + 1])), (xs += b[2 * i]));
             const [mx, z1] = [xs / (iF + 1), F[1] + 25];
             z0 -= 15;
-            const hg = feld(wirt, [mx, (z0 + z1) / 2], 30, 120, (z1 - z0) / 2, Math.ceil(z1 - z0));
+            const RAND = [40, 800];
+            const strecke = (lo, hi, nK) => (t) => {
+                const [j, d, [nR, W]] = [Math.round(((t + 1) / 2) * (nK + 2 * RAND[0])), (hi - lo) / nK, RAND];
+                const aus = (k) => k * d + (W - nR * d) * (k / nR) ** 2;
+                return j < nR ? lo - aus(nR - j) : j > nR + nK ? hi + aus(j - nR - nK) : lo + (j - nR) * d;
+            };
+            const nZ = Math.ceil(z1 - z0);
+            const [qx, qz] = [strecke(mx - 30, mx + 30, 120), strecke(z0, z1, nZ)];
+            const hg = feld(wirt, [0, 0], 1, 120 + 2 * RAND[0], 1, nZ + 2 * RAND[0], (x, z) => [qx(x), qz(z)]);
             hg.name = "boden-lava-hang";
             hg.position.y = 0;
             const [HP, HN, HZ] = ["position", "normal", "aNormalZiel"].map((k) => hg.geometry.attributes[k]);
             let lo = Infinity;
-            for (let i = 0; i < HP.count; i++) lo = Math.min(lo, hangH(HP.getX(i), HP.getZ(i)));
+            for (let i = 0; i < HP.count; i++) {
+                const [x, z] = [HP.getX(i), HP.getZ(i)];
+                if (Math.abs(x - mx) <= 30 && z >= z0 && z <= z1) lo = Math.min(lo, hangH(x, z)); // die Lage des Kerns wie vor dem Rand
+            }
             const off = 0.2 - lo;
             // DER LEIB (C8 platz5, gelaende-core `lavaRelief`, das Glied der Kette RELIEF): der Grund hebt sich um den Leib der Zunge —
             // vom Saum im Profil der Fließgrenze bis zur Dicke H = max(hc, d) + Δh (Hulme 1974), derselbe Leib, den die Welt trägt
@@ -741,6 +762,9 @@
             STUDIO.szene.add(hg);
             window.__g = hg;
             stand.lava.hang ={ front: F.map((v) => +v.toFixed(1)), off: +off.toFixed(2), yFront: +(hangH(F[0], F[1]) + off).toFixed(2), leibH: +Gk.lavaLeibH(sz).toFixed(2), leibMax: +leibMax.toFixed(2), halb: +zg.halb.toFixed(1), L: +zg.L.toFixed(1) }; // prettier-ignore
+            // die Sicht der Zehe (Koordinator 15.12.): 5 m vor der Front hangab, 1 m über dem Grund, der Blick hangauf auf die Stirn
+            const r2 = (v) => +v.toFixed(2), [ax, az] = [F[0] + 5 * rx, F[1] + 5 * rz]; // prettier-ignore
+            stand.lava.hang.zeh = `zeh=${r2(ax)},${r2(hangH(ax, az) + off + 1)},${r2(az)}>${r2(F[0])},${r2(hangH(F[0], F[1]) + off + 0.3)},${r2(F[1])}`; // prettier-ignore
         }
         STUDIO.wecke();
         return stand.lava;
@@ -1187,7 +1211,7 @@ fn haupt(@builtin(global_invocation_id) g: vec3<u32>) {
                 wirt.state.voxelChunkMaterial = null;
                 wirt._bodenStufenK = null;
                 m.material = wirt._getVoxelChunkMaterial();
-                for (const name of ["boden-hang", "boden-platz"]) {
+                for (const name of ["boden-hang", "boden-platz", "boden-lava-hang", "boden-lava"]) {
                     const h = STUDIO.szene.getObjectByName(name);
                     if (h) h.material = m.material;
                 }
