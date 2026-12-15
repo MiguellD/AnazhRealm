@@ -3956,8 +3956,8 @@
             if (amp > 0.001)
                 h += amp * (n.noise2D(x * 0.0263 + 3.1, z * 0.0263 - 7.7) * 2.6 + n.noise2D(x * 0.059 - 1.3, z * 0.059 + 5.2) * 1.0);
         }
-        // Der Körper der Wand (C14): Bank-Stufe, Kluft-Block und Halde des Gesteins am Ort, wo der Hang Fels trägt.
-        if (mitDetail && mess.hang > WAND_KOERPER.hang[0]) h += wandKoerper(N, felsGeologie(L), x, z, h, mess.hang, aus);
+        // DAS RELIEF DES KERNS (C14): jedes Glied der Kette ist ein Gesetz des Kerns, das die Bühne seines Studios ebenso liest, → Δh (m)
+        if (mitDetail) for (let i = 0; i < RELIEF.length; i++) h += RELIEF[i](N, L, x, z, h, mess, aus, fuss);
         // Der Sicherheits-Deckel bei 255 (tanh-Asymptote < Voxel-Decke 282,6).
         if (h > 255) h = 255 + 12 * Math.tanh((h - 255) / 12);
         // Ozean-Tiefe in Schichten (Schelf unberührt, Kontinentalhang, Variation nach Tiefe) — keine Phantom-Inseln.
@@ -6982,8 +6982,6 @@
         scholleFall: 0.3,
         wurf: 0.7, // der Sprung der Störung × Amplitude der Falte, ±
         cvMin: 0.2, // der Nerv: λ streut über die Wand mindestens so
-        perikline: 2.1, // die Länge der Perikline längs der Achse × λ der Einheit (Lisle 2003: Ausbiss 4,2 : 1 der halben Welle)
-        hubMin: 0.25, // der Nerv: das Scharnier hebt sich längs der Achse um mindestens ¼ Amplitude (sonst ein Zylinder, die Tapete)
     });
     // Die Einheit n des Stockwerks (Zahl oder Knoten): λ-Faktor f, Phase, Radius, Amplitude A der großen und ap der parasitären Falte.
     function faltenEinheitO(o, G, n, P) {
@@ -6998,9 +6996,9 @@
             ap = o.mul(o.mul((Math.tan((P.parasitGrad * Math.PI) / 180) * P.parasit) / KNICK_STEIL, o.mul(f, o.div(TAU, G.k))), o.sub(1, a)); // prettier-ignore
         return { a, f, r, steil, A, ap, phase: fzO(o, n, 72, 5) };
     }
-    // Die Bank-Höhe über der Lage (y) an h1 (quer zum Streichen) und h2 (längs der Achse), gefaltet im Stockwerk — die Heimat ohne
-    // Falte rechnet genau die alte Summe. G.k ist im Shader ein Uniform-Knoten (stoff-material `_geo`): `G.k / TAU` in JS gab NaN
-    const bankSO = (o, G, y, h1, h2, P = FALTEN_STOCK) => {
+    // Die Bank-Höhe über der Lage (y) an h1 (quer zum Streichen), gefaltet im Stockwerk — die Heimat ohne Falte rechnet genau die
+    // alte Summe. G.k ist im Shader ein Uniform-Knoten (stoff-material `_geo`): `G.k / TAU` in JS gab NaN
+    const bankSO = (o, G, y, h1, P = FALTEN_STOCK) => {
         const s0 = o.add(y, o.mul(G.te, h1));
         if (G.amp === 0) return s0;
         const lam = o.div(TAU, G.k),
@@ -7026,31 +7024,17 @@
             huelle = o.sub(1, o.glatt(o.sub(hh, L), hh, o.abs(o.sub(s1, o.add(lo, hh))))),
             Ages = o.add(E.A, E.ap),
             u = o.add(o.mul(o.div(G.k, o.mul(TAU, E.f)), h1), E.phase),
-            w = o.mul(o.mul(huelle, o.min(1, o.div(o.mul(P.kappe, L), Ages))), periklineO(o, G, n, u, h2, E, P)),
+            w = o.mul(huelle, o.min(1, o.div(o.mul(P.kappe, L), Ages))),
             F = o.mul(o.mul(w, E.A), knickRO(o, u, E.r)),
             up = o.mul(o.div(G.k, o.mul(TAU, o.mul(E.f, P.parasit || 1))), o.add(h1, o.mul(P.scher, F)));
         return o.add(o.add(s1, F), o.mul(o.mul(w, E.ap), knickZugO(o, o.add(up, E.a))));
     };
-    // DIE PERIKLINE (C14): die Achse der Falte ist endlich — jedes Scharnier schwillt längs des Streichens an und schließt sich wieder
-    // (Lisle 2003, J. Struct. Geol.: der Ausbiss der Perikline 4,2 : 1, Länge ≈ 2,1 λ), die Nachbar-Scharniere stehen versetzt
-    // (en échelon), die Achse taucht zu beiden Enden ab: die Wand schneidet EINEN Körper im Raum, keinen Zylinder. Zwischen zwei
-    // Scharnieren (u in Halb-Zyklen, Scheitel bei ¼ + ½ i wie `knickRO`) geht die Hülle glatt über. → 0..1 (1 ohne Perikline)
-    function periklineO(o, G, n, u, h2, E, P) {
-        if (!(P.perikline > 0)) return 1;
-        const z = o.sub(o.mul(2, u), 0.5),
-            i = o.floor(z),
-            t = o.glatt(0, 1, o.sub(z, i)),
-            lp = o.mul(P.perikline, o.mul(E.f, o.div(TAU, G.k))),
-            e = (j) => o.sub(0.5, o.mul(0.5, o.sin(o.mul(TAU, o.add(o.div(h2, lp), fzO(o, j, n, 19)))))); // prettier-ignore
-        const e0 = e(i);
-        return o.add(e0, o.mul(t, o.sub(e(o.add(i, 1)), e0)));
-    }
     // Die Bank-Fläche als Feld im Raum: die Höhe der Schichtfläche an (x, y, z) — Wand, Shader und Körper schneiden DIESES Feld.
-    const bankYO = (o, G, x, y, z, P) =>
-        bankSO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)), o.sub(o.mul(z, G.cs), o.mul(x, G.sn)), P);
+    // (verworfen 15.12.: die Perikline nach Lisle 2003 — der Körper der Wand folgt der Bank-Fläche, ihr Abtauchen längs der Achse
+    // legte die Simse als glatte Rampen schräg den Hang hinab, die Fläche flacher als tan 0,2 stieg 7,4 → 14,2 %, Welt 1 → 0,5 von 4)
+    const bankYO = (o, G, x, y, z, P) => bankSO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)), P);
     // Die Falte erster Ordnung, wie der Geologe sie im Profil misst: ohne parasitäre Falte und ohne Störung (felsFalte, Station gebirge#1).
-    // Gemessen im Scheitel der Perikline (perikline 0: die Hülle längs der Achse ist 1).
-    const FALTEN_ERSTE = Object.freeze({ ...FALTEN_STOCK, parasit: 0, wurf: 0, perikline: 0 });
+    const FALTEN_ERSTE = Object.freeze({ ...FALTEN_STOCK, parasit: 0, wurf: 0 });
     // DER NERV DES STOCKWERKS: streut λ über 64 Einheiten mit Variationskoeffizient ≥ cvMin (sonst ist die Wand EINE Welle, der Stoff
     // eines Fischgrats), bleibt jeder Schenkel ≤ FALTUNG.grad und steigt jede Lage mit y (∂s/∂y > 0 an 256 Proben in einer Scholle:
     // Steno, kein Ring)? Einmal je Geologie (das Gedächtnis `felsGeologie`). → null (hält) oder der Grund
@@ -7074,26 +7058,9 @@
             const h1 = (0.5 + (i % 16)) * (P.scholle / 17),
                 y = ((i >> 4) - 8) * lam * 0.61;
             if (Math.floor((h1 + P.scholleFall * (y + d)) / P.scholle) !== Math.floor((h1 + P.scholleFall * (y - d)) / P.scholle)) continue;
-            const h2 = (i * 0.37 * lam) % (4 * lam);
-            const ds = (bankSO(ZAHL, G, y + d, h1, h2, P) - bankSO(ZAHL, G, y - d, h1, h2, P)) / (2 * d);
+            const ds = (bankSO(ZAHL, G, y + d, h1, P) - bankSO(ZAHL, G, y - d, h1, P)) / (2 * d);
             if (!(ds > 0)) return `∂s/∂y ${ds.toFixed(3)} ≤ 0 an y ${y.toFixed(1)}, h1 ${h1.toFixed(1)} (die Lage schließt sich zum Ring, Steno)`;
         }
-        // der Hub der Achse: längs des Streichens (h2) hebt und senkt sich dieselbe Bank — sonst schneidet die Wand einen Zylinder
-        // und malt die Tapete (EIN λ, EINE Amplitude, phasengleich). Mittel über 32 Orte des Hubs je Amplitude ≥ hubMin.
-        let hub = 0;
-        for (let i = 0; i < 32; i++) {
-            const h1 = (i + 0.5) * lam * 0.43,
-                y = ((i % 8) - 4) * lam * 0.61;
-            let lo = Infinity,
-                hi = -Infinity;
-            for (let j = 0; j < 48; j++) {
-                const s = bankSO(ZAHL, G, y, h1, j * lam * 0.125, P);
-                lo = Math.min(lo, s);
-                hi = Math.max(hi, s);
-            }
-            hub += (hi - lo) / G.amp / 32;
-        }
-        if (P.hubMin > 0 && !(hub >= P.hubMin)) return `die Achse hebt sich längs des Streichens um ${hub.toFixed(3)} < ${P.hubMin} der Amplitude (ein Zylinder, die Tapete; Lisle 2003: Perikline 4,2 : 1)`; // prettier-ignore
         return null;
     }
     // DER SELBSTTEST: EINE Welle (f fest) feuert, die verdoppelte Kappe (Ring) feuert, das Gesetz und die Heimat bleiben still.
@@ -7106,7 +7073,6 @@
         if (!faltenStockHaelt(G, { ...FALTEN_STOCK, f: [1, 1] })) v.push("EINE Welle feuert nicht");
         if (!faltenStockHaelt(G, { ...FALTEN_STOCK, kappe: 4, hoehe: 0.8 })) v.push("die dünne Einheit ohne Kappe (Ring) feuert nicht");
         if (!faltenStockHaelt({ ...G, amp: G.amp * 3 })) v.push("der dreifache Schenkel feuert nicht");
-        if (!faltenStockHaelt(G, { ...FALTEN_STOCK, perikline: 0 })) v.push("der Zylinder (Tapete, perikline 0) feuert nicht");
         return v;
     }
     // Dieselbe Bank-Höhe als Zahl — der Leser außerhalb des Rechenwerks (die Felswand des Studios), kein Zwilling.
@@ -7116,7 +7082,7 @@
         const G = felsGeologie(L),
             d = 0.05;
         const h1 = x * G.cs + z * G.sn;
-        return Math.atan(Math.abs((bankSO(ZAHL, G, 0, h1 + d, 0, FALTEN_ERSTE) - bankSO(ZAHL, G, 0, h1 - d, 0, FALTEN_ERSTE)) / (2 * d))); // prettier-ignore
+        return Math.atan(Math.abs((bankSO(ZAHL, G, 0, h1 + d, FALTEN_ERSTE) - bankSO(ZAHL, G, 0, h1 - d, FALTEN_ERSTE)) / (2 * d))); // prettier-ignore
     }
     // DAS MASS DER FALTE an der Wand (x, z) der Lage L, hangauf (fx, fz) — gelesen an DERSELBEN Bank-Fläche, die der Shader zeichnet
     // (`bankYO`): ein Scharnier ist, wo die Neigung der Bank das regionale Einfallen kreuzt (Scheitel und Mulde des Zugs). `lambdaJeDicke`
@@ -7127,7 +7093,7 @@
         const G = felsGeologie(L),
             d = 0.25,
             h0 = x * G.cs + z * G.sn;
-        const neigung = (h1) => (bankSO(ZAHL, G, 0, h1 + d, 0, FALTEN_ERSTE) - bankSO(ZAHL, G, 0, h1 - d, 0, FALTEN_ERSTE)) / (2 * d) - G.te; // prettier-ignore
+        const neigung = (h1) => (bankSO(ZAHL, G, 0, h1 + d, FALTEN_ERSTE) - bankSO(ZAHL, G, 0, h1 - d, FALTEN_ERSTE)) / (2 * d) - G.te; // prettier-ignore
         const kreuzt = (h, dh, n) => {
             const at = [];
             let v0 = 0;
@@ -7358,7 +7324,7 @@
         const F = FELS;
         const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
             h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
-        const by = bankSO(o, G, y, h1, h2),
+        const by = bankSO(o, G, y, h1),
             m = o.fest(felsFolgeO(o, G));
         const s = o.fest(o.add(by, o.mul(o.mul(o.mul(welle, F.fein.welle), F.bank), m)));
         // die Folge zählt Pakete und Bänke in ihrem Mass (sf = s / m); was in Metern gilt (d, Dicke, Fugen-Abstand), trägt × m
@@ -7788,12 +7754,15 @@
     }
     // `lage`: die Lage des Fein-Terms (`felsFeinO(…).lage`) — der Boden des Spiels rechnet Körper und Farbe aus EINER Lage (B19)
     // `fuss`: die Kante des tragenden Netzes (m, wie `felsFarbe`) — die Bank, die es nicht trägt, steht als Mittel ihres Pakets
+    // Das Gesims und die Kehle (Bühne und Welt lesen DIESE Zeile): die harte Bank springt WAND.rippe vor, die weiche weicht WAND.kehle
+    // zurück, am Rand der Bank (`rand` 0..1) läuft der Versatz aus → m normal zur Wand
+    const wandBankO = (o, rand, hart) => o.mul(rand, o.sub(o.mul(hart, WAND.rippe + WAND.kehle), WAND.kehle));
     function felsWandZO(o, G, x, y, z, aus, lage, fuss) {
         const L = lage || felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
         const hart = o.fest(felsHartO(o, felsSandO(o, G), L, fuss));
         const kante = o.glatt(0, WAND.kante, o.min(L.unten, L.oben));
         const rand = fussAn(fuss) ? o.add(1, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(kante, 1))) : kante;
-        const bank = o.fest(o.mul(rand, o.sub(o.mul(hart, WAND.rippe + WAND.kehle), WAND.kehle)));
+        const bank = o.fest(wandBankO(o, rand, hart));
         const xs = o.div(o.add(x, o.mul(WAND.stoerFall, y)), WAND.scholle);
         const b = o.fest(o.floor(xs)),
             f = o.fest(o.sub(xs, b));
@@ -7829,6 +7798,7 @@
         const jw = glatt(WAND_KOERPER.kluftNetz[0], WAND_KOERPER.kluftNetz[1], J);
         const sprung = jw > 0 ? jw * WAND_KOERPER.sprung * T * (fzO(ZAHL, Math.floor(h1 / J), Math.floor((z * G.cs - x * G.sn) / J), 89) - 0.5) : 0; // prettier-ignore
         const v = felsBankY(G, x, h, z) + sprung;
+        _wandV = v;
         const r = v / T - Math.floor(v / T);
         let pR = (a * s) / N.tc,
             pS = ((1 - a) * s) / N.ts;
@@ -7850,6 +7820,27 @@
         }
         return dh;
     }
+    // DIE WAND IM BODEN DER WELT (C14): Stufe und Halde (`wandKoerper`), dazu das Gesims und die Kehle der Bühne (`felsWandZO`, boden.js
+    // falte): die harte Bank springt WAND.rippe vor, die weiche weicht WAND.kehle zurück — ein waagrechter Versatz d der Wand ist im
+    // Höhenfeld der Hub d·tan(Hang) (bis zum Kliff N.tc), um das Mittel des Gesteins (Masse und Wasser bleiben). Das Netz der Welt
+    // (≥ 1,8 m) trägt die einzelne Bank nicht (Nyquist, `felsTraegtO`): es steht der Grenzwert von `felsWandZO` — die Härte des
+    // PAKETS (FELS.paket 5,5 m, das Netz trägt es), rand 1. Scholle und Rinne der Bühne bleiben dort: sie laufen längs der Wand, das
+    // Höhenfeld kennt die Richtung der Wand nicht (der Abfluss der Welt gräbt ihre Rinnen selbst). → Δh (m)
+    let _wandV = 0;
+    function wandRelief(N, L, x, z, h, mess, aus) {
+        const s = mess.hang;
+        if (!(s > WAND_KOERPER.hang[0])) return 0;
+        const G = felsGeologie(L),
+            dh = wandKoerper(N, G, x, z, h, s, aus),
+            w = glatt(WAND_KOERPER.hang[0], WAND_KOERPER.hang[1], s);
+        if (!(w > 0) || !(h > N.wl + WAND_KOERPER.ueberWasser)) return dh;
+        const sand = felsSandO(ZAHL, G),
+            sp = felsPaketSandO(ZAHL, sand, paketAnO(ZAHL, _wandV / felsFolgeO(ZAHL, G)));
+        return dh + w * Math.min(s, N.tc) * (wandBankO(ZAHL, 1, sp) - wandBankO(ZAHL, 1, sand));
+    }
+    // DIE KETTE DES RELIEFS (wildnisY): jedes Glied ein Gesetz des Kerns (N, L, x, z, h, mess, aus, fuss) → Δh — die Wand zuerst;
+    // Kuppe und Lava-Decke hängen sich als Glied an, nie als Pinsel im Stoff
+    const RELIEF = [wandRelief];
     // DER NERV DES KÖRPERS (C14): die Stufe versetzt den Hang höchstens um anderthalb Stufen (|f − r| ≤ 1, |Mitte| ≤ ½) — mehr, oder
     // keine Zahl, ist ein Bruch des Gesetzes. → null oder der Grund
     function wandKoerperHaelt(dh, T) {
