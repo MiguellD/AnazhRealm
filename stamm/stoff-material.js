@@ -4622,35 +4622,56 @@ class AnazhRealm_stoff_material {
                 // statt in die weiche Wolke des Felds `m`; die Fläche bleibt EIN Gesetz, die Höhe dasselbe Rauschen
                 // (B15d) die Höhe, die schneidet und altert, ist die des POLSTERS — Buckel und Kissen (80 · 25 cm), nicht Wedel und
                 // Spross: mit ihnen zerfiel der Rand in Körner und der Ton in Sprenkel, mit dem Kissen allein in Kuppen und Fugen
-                // DER SAUM (B15d, `moosPolsterDichteSaumO`): der Buckel (~80 cm, ±2σ → ±1) verschiebt das Gewicht am Rand — die Decke
-                // läuft in Flecken und darin in einzelne Kuppen aus, nie an der Linie des Felds; wo kein Moos wächst, legt er keins
+                // DIE BUCHT (B15d): der Buckel (~80 cm, ±2σ → ±1) schiebt den Rand der Decke, nie an der Linie des Felds
                 const _fleck = _buckel.div(2 * _ra.streu).clamp(-1.0, 1.0);
-                // DIE KUPPE IST GEOMETRIE (B15d, `moosKuppeO`): Kappen von 25 cm über ihrer Fuge, Hub 6,5 cm; unter dem Fußabdruck
-                // des Pixels (Nyquist der Zelle) glättet die Kuppe zur Mitte ihrer Höhe, fern trägt sie nur noch Ton und Normale
+                // DIE KUPPE IST GEOMETRIE (B15d, `moosKuppeO`): Kappen von 25 cm über ihrer Fuge, Hub 6,5 cm, und die zweite Oktave
+                // (`MOOS_KUPPE_KLEIN`, 9 cm, Hub 2,5 cm) in ihren Fugen; unter dem Fußabdruck des Pixels (Nyquist der Zelle) glättet
+                // die Kuppe zur Mitte ihrer Höhe, fern trägt sie nur noch Ton und Normale
                 const _KK = GK.MOOS_KUPPE;
+                const _KL = GK.MOOS_KUPPE_KLEIN;
                 const _kupFuss = _T.float(1.0).sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(1 / _KK.zelle)));
-                const _deckeS = GK.moosPolsterDichteSaumO(_O, _moosW, _fleck);
+                const _kleinFuss = _T.float(1.0).sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(1 / _KL.zelle)));
                 // die Worley-Zelle faltet in einer Schleife — sie lebt nur in einem Fn-Rumpf (`falte`, der Stapel der Schleife;
-                // außerhalb lief sie nie: F1 = F2 = 9, die Kuppe 0 überall, Studio Zug 25), und nur, wo Decke UND Fußabdruck sie tragen
+                // außerhalb lief sie nie: F1 = F2 = 9, die Kuppe 0 überall, Studio Zug 25), und nur, wo Moos UND Fußabdruck sie tragen
                 const _kupM = _T
                     .Fn(() => {
                         const k = _T.float(0).toVar();
-                        _T.If(_kupFuss.greaterThan(0.001).and(_deckeS.greaterThan(0.001)), () => {
+                        _T.If(_kupFuss.greaterThan(0.001).and(_moosW.greaterThan(0.001)), () => {
                             // der Rand der Kuppe ist kein Lineal: das Kissen-Rauschen (25 cm) biegt die Fuge um ±4 cm
                             const _wq = _kissenN.x.div(2 * _ra.streu).mul(0.04);
-                            k.assign(GK.moosKuppeO(_O, wp.x.add(_wq), wp.z.sub(_wq)));
+                            const _gross = GK.moosKuppeO(_O, wp.x.add(_wq), wp.z.sub(_wq));
+                            // die kleinen Kissen überlappen die großen (das Maximum), ihr Fußabdruck blendet sie früher aus
+                            const _klein = GK.moosKuppeO(_O, wp.x.sub(_wq), wp.z.add(_wq), _KL).mul(_kleinFuss);
+                            k.assign(_T.max(_gross, _klein));
                         });
                         return k;
                     })()
                     .toVar();
                 const _pN = _T.mix(_T.float(0.5), _kupM.div(_KK.hub), _kupFuss).add(_fleck.mul(0.1)).clamp(0.0, 1.0);
-                // die geschlossene Decke (d = 1) trägt auch die Fuge, der Saum nur die Kappen über 1 − d
-                const _schnitt = _T.float(1.0).sub(_deckeS).mul(1.2).sub(0.1);
-                const _deckeR = _T.smoothstep(_schnitt.sub(0.1), _schnitt.add(0.1), _pN).mul(_T.step(0.001, _deckeS));
+                // DER RAND HAT EINEN KÖRPER (B15d, `moosSaumAbstandO`): der Abstand zur Linie des Rands in Metern — das Feld ist im
+                // Dreieck linear, sein Gradient je Meter ist fwidth(m)/fwidth(Ort); vorher schnitt die Dichte des Felds den Rand und
+                // lag als gerade Kante der Masche da (OMEN 03:47 moos5-welt-omen: ein ausgeschnittener Teppich)
+                const _gm = _T.fwidth(_moosW).div(_T.fwidth(wp).length().max(1e-4));
+                // die Bucht in zwei Oktaven: der Buckel (~80 cm) und das Kissen (~25 cm), so franst der Rand im Maß der Polster
+                const _bucht = _fleck
+                    .add(
+                        _kissenN.x
+                            .div(2 * _ra.streu)
+                            .clamp(-1.0, 1.0)
+                            .mul(0.4)
+                    )
+                    .clamp(-1.0, 1.0);
+                const _sR = GK.moosSaumAbstandO(_O, _moosW, _gm, _bucht, _pN).toVar();
+                const _aa = _T.fwidth(_sR).mul(0.75).max(0.002);
+                const _deckeR = _T.smoothstep(_aa.negate(), _aa, _sR);
                 const _moosK = _deckeR.mul(_nah).clamp(0.0, 1.0);
-                // die Flanke der Kuppe am Rand steht steiler (die Höhe fällt dort von der Kuppe auf den Grund): die Neigung wächst mit
-                // der Ableitung des Schnitts, 4·s·(1−s) — das Eigenlicht der Flanke ist der Eigenschatten der Decke
-                const _flanke = _deckeR.mul(_T.float(1.0).sub(_deckeR)).mul(4.0);
+                // die Lippe (`moosLippeO`, 5 cm über 7 cm gerundet) hebt die Decke über den Grund: ihr Gradient kippt die Normale
+                // am Rand — die Flanke zur Sonne hell, die abgewandte im Eigenschatten; am Fuß außen sieht der Grund den halben Himmel
+                const _lippe = GK.moosLippeO(_O, _sR);
+                const _fussR = _T
+                    .float(1.0)
+                    .sub(_T.smoothstep(_T.float(0.0), _T.float(GK.MOOS_SAUM.rund), _sR.negate()));
+                const _flanke = _T.float(1.0).sub(_T.smoothstep(_T.float(0.0), _T.float(GK.MOOS_SAUM.rund), _sR.abs()));
                 let _moosG = null;
                 // die Normale der Oktaven trägt nur noch Wedel und Spross — Buckel und Kissen sind die Kuppe (`hoehe` unten)
                 for (const [e, f, w] of _moosOkt.slice(2)) {
@@ -4666,7 +4687,8 @@ class AnazhRealm_stoff_material {
                         deckung: _moosK,
                         hoeheM: _KK.hub,
                         // die Höhe der Kuppe über der Fuge (m), ihr Gradient am Schirm kippt die Normale (Mikkelsen 2010)
-                        hoehe: _kupM.mul(_kupFuss).mul(_moosK),
+                        // (B15d) die Kuppen sitzen auf der Lippe: am Rand fällt die Höhe in 7 cm um 5 cm auf den Grund
+                        hoehe: _kupM.mul(_kupFuss).add(_lippe).mul(_moosK),
                     };
                 // die Fuge zwischen den Kissen sieht den halben Himmel: unter der Mitte der Polster-Höhe fällt die Sicht
                 const _fuge = _T.smoothstep(_T.float(0.05), _T.float(0.55), _pN).mul(0.85).add(0.15);
@@ -4689,7 +4711,7 @@ class AnazhRealm_stoff_material {
                 if (roughOut)
                     roughOut.hohl = _T
                         .mix(_T.float(1.0), _fuge, _moosK)
-                        .mul(_T.float(1.0).sub(_flanke.mul(_nah).mul(0.3)));
+                        .mul(_T.float(1.0).sub(_fussR.mul(_T.float(1.0).sub(_deckeR)).mul(_nah).mul(0.5)));
                 // das Polster ist ein Faser-Volumen ohne Spiegel-Lappen (Rauheit 1, die matte Grenze): `matt` → die Rauheit unten
                 if (roughOut) roughOut.matt = _moosK;
                 // DER TON IST DAS ALTER (B15d, GESETZ 3 `moosTonO`; Entwurf moos: grün bis 1,45 cm unter der Spitze, darunter stirbt
@@ -4698,8 +4720,18 @@ class AnazhRealm_stoff_material {
                 // des Kerns (`FELS.moos`, Foto-Mittel 83,96,48) und nie die Ecke: die Vertex-Farbe mischt bei einem Gewicht 0,6 noch
                 // zwei Fünftel Erde ins Polster (R > G, der goldene Hang); die geschlossene Decke trägt ihr eigenes Grün
                 const _MM = GK.FELS.moos;
-                const _ton = _T.vec3(GK.moosTonO(_O, _pN, 0), GK.moosTonO(_O, _pN, 1), GK.moosTonO(_O, _pN, 2));
-                const _moosGrund = _T.mix(_out, _T.vec3(_MM[0], _MM[1], _MM[2]).mul(_ton), _deckeR);
+                // (B15d, OMEN 03:31) die Fuge in der Decke ist ein SCHATTEN-Graben, nie eine braune Linie: das Alter liest die Tiefe
+                // nur bis zur halben Kuppe (darunter bleibt das Grün des Polsters), die Fuge dunkelt über die Verdeckung ihrer
+                // Kuppen (die Höhlung als Faktor der Albedo, die Sonne fällt nicht in den Graben) bis auf 0,3 — braun ist der Grund
+                // nur, wo die Decke endet
+                const _pT = _pN.max(0.45);
+                const _ton = _T.vec3(GK.moosTonO(_O, _pT, 0), GK.moosTonO(_O, _pT, 1), GK.moosTonO(_O, _pT, 2));
+                const _graben = _T.mix(
+                    _T.float(1.0),
+                    _T.smoothstep(_T.float(0.0), _T.float(0.45), _pN).mul(0.7).add(0.3),
+                    _kupFuss
+                );
+                const _moosGrund = _T.vec3(_MM[0], _MM[1], _MM[2]).mul(_ton).mul(_graben);
                 _out = _T.mix(_out, _moosGrund.mul(_korn), _moosK);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
