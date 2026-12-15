@@ -2154,6 +2154,8 @@ AnazhRealm._vorhangSelbsttest = function () {
     const W = AnazhRealm.TEILUNG_WARTEN_MS;
     if (!AnazhRealm._teilungWartetZuLang([1600, 4, 1], W)) bruch.push("teilungWartetZuLang: eine Teilung, die 1,6 s vor ihrem Faden wartete, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore
+    if (!AnazhRealm._ringFreiUeberLage([28, 45], [28, 46], 300) || !AnazhRealm._ringFreiUeberLage([28, 46], [29, 46], 300)) bruch.push("ringFreiUeberLage: 100 freie Dreiecke zu alter Lage oder Maske wecken den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm._ringFreiUeberLage([28, 45], [29, 46], 0) || AnazhRealm._ringFreiUeberLage([29, 46], [29, 46], 300) || AnazhRealm._ringFreiUeberLage(undefined, [29, 46], 300)) bruch.push("ringFreiUeberLage: frei 0, der eigene Stand (oder ungeteilt) feuert"); // prettier-ignore
     if (!AnazhRealm._torOrtWeicht({ x: 600, z: -650 }, { x: -1168, z: -652 }, 256)) bruch.push("torOrtWeicht: Tor am Leib, Streu am Auge 1 768 m fern, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, { x: 200, z: 0 }, 256) || AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, null, 256)) bruch.push("torOrtWeicht: ein Ort in der Region (oder ohne Streamer) feuert"); // prettier-ignore
     // DIE NACHFÜLLER (A16b): blick, verkehr, streu.asset halten nicht, pflanzung und streu halten; der Nerv feuert einmal nach meldeS
@@ -2176,6 +2178,14 @@ AnazhRealm._torOrtWeicht = function (tor, strom, regionM) {
 // DER NERV „TEILUNG WARTET“ (ankunft2 B1b, die Ratsche des Teilungs-Fadens `_teilungAuftrag`): in seinem Faden wartet nichts vor
 // der Teilung der Schale 0 — wartete sie länger als die Grenze des Flusses (Nielsen 1993: 1 s), kam ein anderer Auftrag hinein.
 // Vor dem Schnitt stand sie auf einer Ring-Bahn: OMEN Sprung 600 −650, der Horizont hielt 5,5 s. `uhr` = [Warten, Rechnen, zurück] ms.
+// DER NERV „FREI ÜBER ALTER LAGE“ (A16b, die Ratsche von `_fernRingAlleNaht`): die Dreiecke der Schale 0, die ohne Maske zeichnen
+// (frei), gelten nur zur Lage, die ihre Teilung urteilte — verließ der Ring sie (`xzGen`), zeichnet frei 0 und die ganze Schale
+// trägt die Naht (Losasso & Hoppe 2004: der gröbere Ring ist hohl, sein Inneres trägt die feinere Stufe). O(1) je Takt.
+// `geteilt`, `jetzt` = [Maske, Lage] der Teilung und des Rings; `freiN` = Zeichen-Bereich der freien Dreiecke (Indizes).
+AnazhRealm._ringFreiUeberLage = function (geteilt, jetzt, freiN) {
+    if (!geteilt || !jetzt || (geteilt[0] === jetzt[0] && geteilt[1] === jetzt[1]) || !(freiN > 0)) return null;
+    return `FREI ÜBER ALTER LAGE: die Schale 0 zeichnet ${freiN / 3} Dreiecke ohne Maske, geteilt zu Maske ${geteilt[0]} · Lage ${geteilt[1]}, der Ring steht bei ${jetzt[0]} · ${jetzt[1]} — sie decken das Gebaute (Schwelle 0 Dreiecke, Losasso & Hoppe 2004; Täter: stamm/gelaende-fern.js _fernRingAlleNaht)`; // prettier-ignore
+};
 AnazhRealm.TEILUNG_WARTEN_MS = 1000;
 AnazhRealm._teilungWartetZuLang = function (uhr, schwelleMs) {
     return !!uhr && uhr[0] > schwelleMs;
