@@ -2806,7 +2806,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const hs = !w.ruht && w.rufe > 0 && w.leinwand ? await schwarzLesen(w.leinwand).catch(() => null) : null;
         // der Nerv der Wache (still bis zum Bruch): ein Urteil an einem Bild der offenen Ableitung steht laut in der Tür und in der Antwort
         // … und der Nerv der Größe: vorher und nachher dieselbe Art (`wacheGroesse`) … und der Nerv der Frist (A31b, `wacheFrist`)
-        const nerv = [wacheNachAbleitung(w), wacheGroesse(vor, w), wacheFrist(w, TAUSCH_NAHT_MS)].filter(Boolean).join(" · ") || null;
+        const nerv = [wacheNachAbleitung(w), wacheGroesse(vor, w), wacheFrist(w, TAUSCH_NAHT_MS), WERKBANK_NAMEN.schwarzUhr(hs, w.rufe)].filter(Boolean).join(" · ") || null; // prettier-ignore
         if (nerv) (w.nerv = nerv), console.log(`[tür] ${nerv}`);
         return { w, grund: tauschRueckGrund(vor, w, hs, TAUSCH_BAND, amOrt) };
     };
@@ -3330,6 +3330,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const m = mitteWert(hs);
         if (!m) return;
         const tot = schwarzUrteil(hs, rufe);
+        const uhr = WERKBANK_NAMEN.schwarzUhr(hs, rufe); // der Nerv der Uhr (A158): still, solange die Sonne gelesen ist
+        if (uhr) console.log(`[tür] ${uhr}`);
         const vor = schnappStand.urteil && schnappStand.urteil.tot ? schnappStand.urteil : null;
         schnappStand.urteil = { tot, luma: m.luma, schwarz: m.schwarz, um: Date.now(), akt: tot && vor ? vor.akt : akt, tausch: tot && vor ? vor.tausch : tauschLetzt(), seit: tot ? (vor ? vor.seit : Date.now()) : null }; // prettier-ignore
     };

@@ -259,6 +259,15 @@ const bildZeitUrteil = (v, n, B = TAUSCH_BAND) => {
     const u = { vorMs: r(vorMs), nachMs: r(nachMs), schritt: r(mitte(d)), unten: r(d[K - 1]), oben: r(d[d.length - K]), toleranz: r(B.toleranz * vorMs) };
     return { ...u, schlechter: d[K - 1] > B.toleranz * vorMs && nachMs > B.ms };
 };
+// DER NERV DER UHR DES SCHWARZ-URTEILS (platz6 A158, die Ratsche): ein dunkles Bild (Luma 0 auf ≥ `anteil` der Mitte, die Werte,
+// die `schwarzLesen` ohnehin rechnet) ohne gelesene Sonne urteilt nach dem Tag — benennt sich `_sonnenRichtung` um oder wirft sie,
+// kehrt der Fehlalarm der Nacht still zurück. Schwelle: die Sonne endlich in jedem Bild (AMS: Nacht ab −6°). → null | Zeile.
+// Mutante „taub“: wie bis hier (kein Nerv, das Urteil ohne Sonne schweigt über sich)
+const schwarzUhr = (hs, rufe, S = SCHWARZ, mutante = null) => {
+    if (mutante === "taub" || !(rufe > 0) || !Array.isArray(hs) || !hs.length || hs.some((h) => !h || h.vorhang)) return null;
+    if (!hs.every((h) => h.n > 0 && h.nullN / h.n >= S.anteil) || hs.every((h) => Number.isFinite(h.sonne))) return null;
+    return `NERV schwarz-uhr: ${hs.filter((h) => !Number.isFinite(h.sonne)).length} von ${hs.length} dunklen Bildern ohne gelesene Sonne (Soll: die Sonne in jedem) — das Schwarz-Urteil kennt die Nacht nicht und urteilt nach dem Tag · Täter: stamm/bild-himmel.js _sonnenRichtung oder scripts/lib/werkbank-starte.cjs schwarzLesen`; // prettier-ignore
+};
 // DER NERV DER WACHE-GRÖSSE (die Ratsche, platz5): vorher und nachher tragen dieselbe Art (`BILD_ART` aus `bildUhrSeite`) — sonst
 // vergleicht die Wache Ungleiches, und ihr Schritt ist ein Messfehler, kein Rückschritt. Schwelle: Gleichheit (Gebot 6). → null | Zeile
 const wacheGroesse = (vor, w) => {
@@ -563,5 +572,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
