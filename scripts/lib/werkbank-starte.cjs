@@ -3897,12 +3897,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 req.url = "/schau";
                 b = { ort: b.ort, pose: b.pose, sicht: b.sicht, x: b.x, z: b.z, innen: { weg: "/schirm", last: { datei: b.datei } }, umstellen: true };
             }
-            if (req.url === "/bild" && !imAkt && Number.isFinite(Number(b.px)) && Number.isFinite(Number(b.pz))) {
+            // (platz6) auf JEDEM Weg — allein, im Akt der Probe, jedes Halters außer der Schau selbst (`bildFernFrage`, blick-befehl): bis
+            // hier fuhr nur ein Bild von außen als Schau, `probe … -- bild <fern>` sagte ab, und der Macher hielt die Tür dreimal je Beleg
+            if (WERKBANK_NAMEN.bildFernFrage(req.url, b, imAkt, imAkt && tuer.halter ? tuer.halter.weg : null)) {
                 const fern = await page.evaluate((x, z) => !!st.voxelChunks && !st.voxelChunks.has(`${Math.floor(x / r._voxelChunkConfig(0).span)},${Math.floor(z / r._voxelChunkConfig(0).span)}`), +b.px, +b.pz).catch(() => false); // prettier-ignore
                 // DAS FERNE BILD IST EINE SCHNELLREISE (platz8, B3d; Cerny 2019: 15 s → 0,8 s): wie die Fahrt wartet die Schau auf den
                 // Boden (Deckel 8 s, `WEGE_BAND.warteS`) und schießt im Regler der Welt (`frei`) — bis hier hob `voll` die Decke auf
                 // 1000 ms und wartete, bis der frisch erreichte Ring in loadScale 1 stand: an der Hang-Pose hielt der Akt die Welt 180 s
-                if (fern) [req.url, b] = ["/schau", { x: +b.px, z: +b.pz, stufen: ["boden"], warteS: 8, innen: { weg: "/bild", last: { ...b, regler: b.regler || "frei" } } }]; // prettier-ignore
+                if (fern) [req.url, b] = ["/schau", { x: +b.px, z: +b.pz, stufen: ["boden"], warteS: 8, innen: { weg: "/bild", last: { ...b, regler: b.regler || "frei", fernGetragen: true } } }]; // prettier-ignore
             }
             // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
@@ -4685,7 +4687,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     if (!lage.geladen && lage.imRing)
                         throw new Error(`bild: der Chunk der Kamera (${lage.key}, ${lage.abstandM} m vom Spieler ${lage.vorher.join(" ")}) liegt im Ring ${lage.ring} je ${lage.spanM} m und kam in ${(lage.warteteMs / 1000).toFixed(1)} s nicht an (Frist 10 s) — Halter: der Faden der Chunks (st.voxelWorkerPending ${lage.faden})`); // prettier-ignore
                     if (!lage.geladen)
-                        throw new Error(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — die Welt trägt den Chunk der Kamera nicht (ein Bild von außen fährt die Tür als Schau dorthin, ein Bild im Akt nie)`); // prettier-ignore
+                        throw new Error(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — die Welt trägt den Chunk der Kamera nicht (die Tür trägt jedes ferne Bild als Schau dorthin — dieses trug schon eine Schau, ihre Ankunft brachte den Chunk nicht)`); // prettier-ignore
                     // DIE BEWEGUNG (`--bewegung <Taste>[:m]`, w28-linse-wahr F): das Bild AUS Bewegung — der Loop läuft mit der gehaltenen
                     // Taste, bis sie den Leib m Meter trug (5; `halteBis`, am Ereignis), dann ruht er MIT der Taste: die Welt friert mitten im
                     // Gang ein (sie steht nie: `bewegt`), der Schuss steht an der Kamera des Spiels. Bis hier ruhte der Loop zwischen den
@@ -4712,7 +4714,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // die feste Pose, deren Auge im Fest unter der obersten Fläche steht, verweigert die Tür mit EINER Zeile, bevor sie
                     // zeichnet (platz3 22:58–23:05 an :4851: vier Bilder an Auge y 45 bei Boden y 91 verfielen erst im Urteil danach,
                     // eins davon als Probe nach 27 s). Die Regel ist die EINE des Urteils (abnahme-urteil `augeUnterBoden`)
-                    if (festPose && !b.bewegt) {
+                    // (platz6) das PLUS ist die Höhe ÜBER dem Boden (`boden+5` → `+5`, blick-befehl hoeheWort; die Seite misst sie): bis hier
+                    // las diese Regel `+5` als y 5 absolut, „Auge 92,9 m unter dem Boden“, und das Bild fiel vor dem Zeichnen — ohne Datei
+                    if (festPose && !b.bewegt && !WERKBANK_NAMEN.hoehePlus(b.py)) {
                         const unter = await page.evaluate((x, y, z, quelle) => (window.augeUnterBoden || (0, eval)(`(${quelle})`))(window.__augeBoden(x, y, z), y), +b.px, +b.py, +b.pz, AU.augeUnterBoden.toString()); // prettier-ignore
                         if (unter) throw new Error(`ABNAHME ROT [bild: ${unter} — vor dem Zeichnen verweigert; nimm \`schau ${Math.round(+b.px)} ${Math.round(+b.pz)} -- bild\`]`); // prettier-ignore
                     }
@@ -4840,10 +4844,17 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
                     if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_RUHE_MS / 1000} s: ${m.buehne.stroemte}`;
-                    if (b.ist && U.u !== "GRÜN") throw new Error(`--ist ${b.ist}: das Bild ist nicht GRÜN, die Tafel bleibt — ${m.zeile}`);
-                    const datei = zeitAblage(b.datei, "bild", "png").replace(/\.png$/i, U.u === "GRÜN" ? ".png" : "-rot.png");
+                    // DAS ROTE BILD LIEGT IMMER AUF DER PLATTE (Koordinator 15.12. 02:44: „ein rotes Bild ist der wichtigste Beleg“): `--ist`
+                    // an einem nicht grünen Bild warf bis hier VOR dem Schreiben — die Tafel bleibt, das Bild liegt als `*-rot.png` (EINE Regel:
+                    // `bildAblage`, blick-befehl) mit seinem `*-rot.abnahme.json` und reist als `ROT-Bild` zum Rufer
+                    const datei = WERKBANK_NAMEN.bildAblage(zeitAblage(b.datei, "bild", "png"), U.u);
                     ordnerFuer(datei);
                     pngDatei(datei, o.png);
+                    if (b.ist && U.u !== "GRÜN") {
+                        delete o.png, (o.abnahme.stand.sha = gitStand());
+                        jsonSchreiben(datei.replace(/\.png$/i, "") + ".abnahme.json", o.abnahme);
+                        throw new Error(`--ist ${b.ist}: das Bild ist nicht GRÜN, die Tafel bleibt — ${m.zeile} · ROT-Bild ${datei}`);
+                    }
                     delete o.png;
                     // DIE ZEIT: die zwei Bilder am Kamm neben dem Bild (`-zeit-0.png`, `-zeit-1.png`), das Urteil der Böe dazu
                     if (o.zeit) {

@@ -406,6 +406,21 @@ function planetUrteil(P, seed) {
     const weg = planetAbweichung(P, seed);
     return weg ? `${weg} — das Bild schösse am falschen Ort und unterbleibt; erst \`satz '${P.heim ? "reise heim" : `reise ${P.breite} ${P.laenge}`}'\`` : null; // prettier-ignore
 }
+// DAS FERNE BILD REIST AUF JEDEM WEG (rein, die Tür vor jedem `/bild`; platz6, 15.12. 02:44: `probe gelaende-core.js -- bild -282 40.6 -222 …`
+// sagte an der OMEN ab, „die Kamera steht 363 m vom Spieler, jenseits der Welt“ — der Macher hielt die Tür dreimal je Beleg: probe, tausch,
+// schau): ob die Tür vor einem Bild fragt, ob seine Kamera jenseits der geladenen Welt steht, und es dann als SCHAU hin und zurück trägt.
+// Allein, im Akt der Probe oder jedes anderen Halters ja; nur das Bild, das eine Schau schon trägt (ihr Akt, oder die Last mit
+// `fernGetragen`), nie — dort hieße die Absage: die Ankunft trug den Chunk nicht. Ohne endliche Kamera (px, pz) nichts zu fragen
+function bildFernFrage(weg, b, imAkt, halterWeg) {
+    if (weg !== "/bild" || !b || b.fernGetragen) return false;
+    if (!Number.isFinite(Number(b.px)) || !Number.isFinite(Number(b.pz))) return false;
+    return !(imAkt && halterWeg === "/schau");
+}
+// rein: die Höhe des Auges ist ein PLUS über dem Boden (`+5`, die Seite misst sie) — keine absolute y, die eine Regel unter den Boden läse
+const hoehePlus = (py) => typeof py === "string" && /^\s*\+\s*\d/.test(py);
+// rein: der Name des Bilds nach seinem Urteil — GRÜN `<name>.png`, jedes andere `<name>-rot.png` (die Leser: portraet-setzen, tausch-aus
+// `bildBeleg`, lande-abnahme, diag-zug-bild, tuer-wege `griffBild`); das Begleit-JSON trägt denselben Stamm (`*-rot.abnahme.json`)
+const bildAblage = (datei, u) => String(datei).replace(/(-rot)?\.png$/i, u === "GRÜN" ? ".png" : "-rot.png");
 // `--planet` vor schau -- bild und probe -- bild: der Seed der Tür, eine Lesung, Absage vor dem Zug — ohne Fahne nichts
 async function planetStellen(wer) {
     const P = planetWort(process.argv.includes("--planet") ? opt("--planet") || "" : null);
@@ -788,6 +803,20 @@ function blickSelbsttest() {
     if (Number.isFinite(tuerBoden("boden+5"))) f.push("Mutante „rohes Höhen-Wort“ feuert nicht: die Tür las boden+5 endlich ohne hoeheWort");
     if (!planetUrteil({ heim: true }, orogen) || planetUrteil({ breite: -22, laenge: 170 }, orogen)) f.push("planetUrteil: Heimat verlangt an −22/170 ging durch oder −22/170 an −22/170 fiel"); // prettier-ignore
     if (!/reise heim/.test(planetUrteil({ heim: true }, orogen) || "")) f.push("planetUrteil nennt den Satz der Reise nicht");
+    // (platz6) der Fall von platz4: das Bild der Probe, Kamera −282/−222, Spieler 1,64/5,15 (363 m) — die Tür fragt und trägt es als Schau;
+    // im Akt der Schau und mit `fernGetragen` nie (keine Schau in der Schau); die Mutante (die alte Regel: nur ein Bild von außen) feuert
+    const p4 = { px: "-282", py: "40.6", pz: "-222", lx: "-305", ly: "35.3", lz: "-234" };
+    const abstand = Math.hypot(-282 - 1.64, -222 - 5.15);
+    if (Math.round(abstand) !== 363) f.push(`der Fall von platz4 steht ${abstand.toFixed(1)} m vom Spieler, nicht 363`);
+    const faelle = [[["/bild", p4, true, "/probe"], true], [["/bild", p4, false, null], true], [["/bild", p4, true, "/tausch"], true], [["/bild", p4, true, "/schau"], false], [["/bild", { ...p4, fernGetragen: true }, false, null], false], [["/bild", { px: "boden" }, false, null], false], [["/schirm", p4, false, null], false]]; // prettier-ignore
+    for (const [a, soll] of faelle) if (bildFernFrage(...a) !== soll) f.push(`bildFernFrage ${a[0]} im Akt ${a[2] ? a[3] : "—"}${a[1].fernGetragen ? " getragen" : ""} → ${!soll}, Soll ${soll}`); // prettier-ignore
+    const altFern = (weg, b, imAkt) => weg === "/bild" && !imAkt && Number.isFinite(Number(b.px)) && Number.isFinite(Number(b.pz));
+    if (altFern("/bild", p4, true) === bildFernFrage("/bild", p4, true, "/probe")) f.push("Mutante „nur ein Bild von außen reist“ feuert nicht: das Bild der Probe von platz4 sagte ab und ging durch"); // prettier-ignore
+    // (platz6) das rote Bild auf der Platte: der Name trägt das Rot, das Begleit-JSON denselben Stamm; `+5` ist kein y 5 (die Regel unter dem Boden)
+    const ab = [bildAblage("artifacts/meister-1512/sukzession6-j10.png", "GRÜN"), bildAblage("artifacts/meister-1512/sukzession6-j10.png", "ROT"), bildAblage("a/b-rot.png", "ROT"), bildAblage("a/b.png", "BEKANNT")]; // prettier-ignore
+    if (ab.join(" ") !== "artifacts/meister-1512/sukzession6-j10.png artifacts/meister-1512/sukzession6-j10-rot.png a/b-rot.png a/b-rot.png") f.push(`bildAblage: ${ab.join(" ")}`); // prettier-ignore
+    if (!/-rot\.abnahme\.json$/.test(ab[1].replace(/\.png$/i, "") + ".abnahme.json")) f.push("bildAblage: die Abnahme des roten Bilds trägt das Rot nicht im Namen");
+    if (!hoehePlus(hoeheWort("boden+5")) || !hoehePlus("+1.6") || hoehePlus("92") || hoehePlus(80) || hoehePlus("-3")) f.push("hoehePlus liest das Plus über dem Boden falsch"); // prettier-ignore
     return f;
 }
 
@@ -888,5 +917,5 @@ async function teilenBefehl(a) {
     if (!pu.gruen) process.exitCode = 1;
 }
 
-Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt, amOrt, heimHaelt, poseUnten, hoeheUeber, planetWort, planetAbweichung, poseHoehen, poseStellen, hoeheWort, planetUrteil, planetStellen }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt, amOrt, heimHaelt, poseUnten, hoeheUeber, planetWort, planetAbweichung, poseHoehen, poseStellen, hoeheWort, planetUrteil, bildFernFrage, bildAblage, hoehePlus, planetStellen }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, ABNAHME_WEG, Absage, FREMD_FENSTER_MS, PORT, WERK_CODE, WERK_LIB, WL, abnahmeBasis, abnahmeBuchen, abnahmePatch, autorName, ergebnis, fs, gitDa, gitRuf, hat, jsonAb, opt, ordnerFuer, path, root, rufe, saisonWort, schauDruck, sleep, sprossenWechsel, stimmeNeu, stundeWort, stundeZeile, tuerOrt, werkBlob, werkbankRuf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
