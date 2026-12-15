@@ -64,6 +64,18 @@ const schrittText = ([s, ms, block]) => `${s} ${(ms / 1000).toFixed(1)} s${block
 // die Zeile, die jeder Rufer über einer Antwort mit lebendem fremdem Blob sieht (die Tür zeigt es in JEDER Antwort, `fremd`)
 const fremdZeile = (fremd, port) =>
     `FREMD LEBT an :${port}: ${fremd.map((f) => `${f.datei} ${f.blob.slice(0, 8)} von ${f.autor}${f.baum ? ` (Baum ${f.baum})` : ""} seit ${f.seitS >= 120 ? `${Math.round(f.seitS / 60)} min` : `${f.seitS} s`}`).join(" · ")} — die Welt trägt hier nicht die Linie; zurück: \`tausch <datei> --zurueck\` (ihr Autor) oder die nächste Landung der Datei`; // prettier-ignore
+// DAS BILD UNTER FREMDEM TAUSCH (platz8 A134, Koordinator 15.12. 03:39: Akt 10237 urteilte an der 4496 über gelaende-core +104 MB und
+// Bauten 0 von 623 eines ANDEREN Machers): ein Bild, das ein Autor nimmt, während ein anderer einen Blob an derselben Tür hält, zeigt
+// fremden Code — es nennt rot, WESSEN Tausch es trägt, und sein Urteil zählt nicht (`bildBeleg` bucht es rot). Band: ANSI SQL-92 §4.28
+// (READ COMMITTED: kein Lesen fremder ungebuchter Schreibe — 0 dirty reads); Folge und Laden tragen die Linie, nie fremden Code.
+// `halter` = `lebendeHalter()` der Tür → [Halter eines anderen]. Mutante „blind“: der Rechner sieht keinen
+function bildUnterFremd(halter, autor, mutante = null) {
+    if (mutante === "blind" || !autor) return [];
+    const frei = new Set(["folge", "laden", String(autor).toLowerCase()]);
+    return (halter || []).filter((h) => h && h.autor && !frei.has(String(h.autor).toLowerCase()));
+}
+const bildUnterFremdZeile = (u, port) =>
+    `ROT: BILD WÄHREND TAUSCH VON ${[...new Set(u.map((x) => x.autor))].join(" und ")} an :${port} (${u.map((x) => `${x.datei} ${String(x.blob || "").slice(0, 8)}`).join(" · ")}) — dieses Bild zeigt fremden Code, sein Urteil zählt nicht; blicke neu, wenn ${u.length === 1 ? "er" : "sie"} landet oder zurücktauscht`; // prettier-ignore
 // was die Welt für den Beleg eines Bilds von DIESEM Autor trägt (rein; Abnahme-Buch, `landeAbnahme`): je Datei der letzte Tausch, wenn er
 // seiner ist und einen Blob trägt — der Tausch eines anderen danach nimmt ihn aus dem Beleg (er sähe nicht mehr seinen Blob)
 function traegtVon(tausch, autor) {
@@ -599,5 +611,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, weltLiest, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, bildUnterFremd, bildUnterFremdZeile, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, weltLiest, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore
