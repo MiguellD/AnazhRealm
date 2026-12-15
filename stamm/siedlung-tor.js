@@ -50,6 +50,7 @@ class AnazhRealm_siedlung_tor {
         const T = THREE;
         const MG = tor.gesetz;
         const mat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide });
+        mat.name = "tor-membran"; // die Art (A143b): der Graph ist einer für alle Tore, die Werte reisen in userData.tor
         mat.userData.tor = this._membranWerte(tor, ziel, dreh, null);
         const u = mat.userData.tor.u;
         const G = this._membranGraph(MG);

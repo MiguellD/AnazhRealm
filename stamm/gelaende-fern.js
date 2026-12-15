@@ -786,6 +786,8 @@ class AnazhRealm_gelaende_fern {
             });
         const material = stoff();
         const stoffNaht = stoff();
+        material.name = "horizont";
+        stoffNaht.name = "horizont-naht";
         if (!material || !material.colorNode || !stoffNaht || !stoffNaht.colorNode)
             throw new Error("Fern-Ring: der Boden-Stoff des Chunks entstand nicht");
         // Die Fabrik schluckt Fehler ihres Albedo-Zweigs still — der Ring prüft seinen Wasser-Anteil selbst (K16, laut).

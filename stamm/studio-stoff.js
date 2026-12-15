@@ -611,6 +611,7 @@ class AnazhRealm_studio_stoff {
             if (this._studioStoffe) this._studioStoffe.delete(neu.userData.foundryRef);
             const key = neu.userData.foundryKey;
             alt.userData.foundryKey = key;
+            if (!alt.name || alt.name.startsWith("stoff:")) alt.name = neu.name; // der Name reist mit dem Schlüssel
             if (!M[key]) M[key] = alt;
             return neu;
         } catch (e) {
@@ -2145,6 +2146,7 @@ class AnazhRealm_studio_stoff {
         // Kein stiller Rückfall: ein Stoff, der nicht baut, wirft laut (bis K11 fing ein Fang jeden Fehler und baute einen
         // Standard-Stoff ohne Knoten — ohne Pool, ohne Maske, ohne Wind).
         this._foundryMats[key] = mat;
+        mat.name = "stoff:" + key; // Name = Schlüssel des Gedächtnisses (A143b: namenlose Stoff-Objekte → 0)
         // JEDER STOFF TRÄGT SEINE EINGABEN (`_foundryStoffFaden`: der Tausch von studio-stoff baut aus ihnen zur Probe und, wo sein
         // Graph ein anderer ist, neu — bis hier kannte nur der Verband die seinen). Nicht aufzählbar: `Material.copy` klont userData
         // über JSON, der Baum (`baum`) reist nie in einen Klon

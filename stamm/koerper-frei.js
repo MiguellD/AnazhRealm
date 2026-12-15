@@ -1959,8 +1959,10 @@ class AnazhRealm_koerper_frei {
         if (!n) {
             const tuch = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
             tuch.color.setHex(G.farbe);
+            tuch.name = "segel-tuch";
             this._leuchtStoff(tuch, null);
             const holz = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
+            holz.name = "segel-holz";
             holz.color.setHex(0x6e5236);
             this._leuchtStoff(holz, null);
             const geo = new THREE.BufferGeometry();
