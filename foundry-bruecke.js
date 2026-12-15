@@ -608,7 +608,11 @@ const foundryKanal = (() => {
                     rows.push(row);
                 }
                 herkunft[id] = zk.id;
-                book[id] = { kind: "entwurf", panel: zk.id, lab: g, s, fx: { kern: zk.ns, buch: e.ns, buehne: e.buehne } };
+                // (platz8, A134) der Vertrag der Welt reist mit: einheitM (Meter je Einheit der Seite) und L (Meter), geschrieben vom Einbau
+                const fx = { kern: zk.ns, buch: e.ns, buehne: e.buehne };
+                if (e.einheitM > 0) fx.einheitM = e.einheitM;
+                if (e.L > 0) fx.L = e.L;
+                book[id] = { kind: "entwurf", panel: zk.id, lab: g, s, fx };
                 entwurfRegler[id] = rows;
             }
         }

@@ -2474,12 +2474,18 @@ class AnazhRealm_feld_dsl {
         g.userData.werk = { kind: "entwurf", preset: name, seed: opts.seed };
         this.state.scene.add(g);
         const p = Object.assign({}, rec.s, opts.studioOv || {}, { saat: opts.seed });
+        const wertFehlt = AnazhRealm.entwurfWertFehlt(B.PARAMETER, p);
+        if (wertFehlt) this._bruchMelden(`ENTWURF ${name}: PARAMETER ${wertFehlt} fehlt im Rezept der Welt (Buch ${fx.kern || "Seite"}.${fx.buch || name}, Soll: jeder Wert reist) — Täter: das Rezept (foundry-bruecke)`); // prettier-ignore
         // DIE NÄHE (Kosten je Nähe, build(p, naehe)): die Pixel, die das Werk am Schirm der Welt füllt — Länge L des Kerns (derive)
         // über Abstand und Öffnung der Kamera; ohne sie misst die Seite an IHRER Kamera (Studio-Nähe: 2,26 Mio. Dreiecke am Ort)
-        const L = typeof B.derive === "function" ? B.derive(p).L : NaN;
+        // DER VERTRAG DER WELT (A134, `entwurfMassWelt`): die Welt rechnet in Metern — die Gruppe skaliert mit fx.einheitM, L kommt aus
+        // derive (in Einheiten der Seite) oder aus fx.L, der Kiste, die der Einbau aus buehne.json schrieb
+        const M = AnazhRealm.entwurfMassWelt(typeof B.derive === "function" ? B.derive(p).L : NaN, fx);
+        const L = M.L;
+        g.scale.setScalar(M.s);
         const K = this.state.camera;
         if (!(L > 0) || !K) {
-            this.log(`ENTWURF ${name}: ${!K ? "keine Kamera" : "der Kern nennt keine Länge L (derive)"} — keine Nähe, nichts gesetzt`, "ERROR"); // prettier-ignore
+            this.log(`ENTWURF ${name}: ${!K ? "keine Kamera" : "weder der Kern (derive) noch das Rezept (fx.L) nennt eine Länge L"} — keine Nähe, nichts gesetzt`, "ERROR"); // prettier-ignore
             g.removeFromParent();
             return null;
         }
@@ -2492,7 +2498,7 @@ class AnazhRealm_feld_dsl {
         // DIE FÄDEN DES FELDS (A84, Satz 8; samen-core `FADEN`): jeder Parameter mit einem Faden ist eine Funktion des Orts und der
         // Welt-Uhr (`_entwurfFeld`) — die Szene (rec.s) bleibt nur Vorgabe für Parameter ohne Feld
         // die Geburt ist GESCHICHTE (ein Ereignis mit Zeit) — sie lebt nur in der Szene, kein Spielstand trägt sie über ein Neu-Laden
-        const E = (g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, nr: 0, baut: 0, alter, faeden: [], geburt: this._weltTag() }); // prettier-ignore
+        const E = (g.userData.entwurf = { name, kern: fx.kern, buch: fx.buch, buehne: fx.buehne, p, naehe, L, laenge: M.laenge, s: M.s, nr: 0, baut: 0, alter, faeden: [], geburt: this._weltTag() }); // prettier-ignore
         // DER AKT LIEST DIE WELT EINMAL (`_entwurfAkt`): Saat, Leib, Haar, Korn, Krone — ein Faden gilt, wo das Feld ihn trägt
         E.akt = this._entwurfAkt(g, B, p);
         const feld0 = this._entwurfFeld(g);
@@ -3248,8 +3254,39 @@ AnazhRealm.ENTWURF_FADEN_MS = 1000;
 AnazhRealm.entwurfFadenHaelt = function (ms) {
     return ms >= 0 && ms <= AnazhRealm.ENTWURF_FADEN_MS;
 };
+// DER NERV DES REZEPTS (platz8, A134): jeder PARAMETER mit Wert steht im p der Welt — fehlt einer, verlor ihn das Rezept auf dem Weg
+// (foundry-bruecke: lebenslauf `alter` [1,35, 0,12, 0,04] fiel als Liste, derive riss an `.map`); nennt den ersten fehlenden Namen, sonst null
+AnazhRealm.entwurfWertFehlt = function (PARAMETER, p) {
+    const z = (Array.isArray(PARAMETER) ? PARAMETER : []).find((z) => z && typeof z.name === "string" && z.wert !== undefined && (!p || p[z.name] === undefined)); // prettier-ignore
+    return z ? z.name : null;
+};
+// (rein) DER VERTRAG DER WELT (platz8, A134; BIPM 2019, SI-Broschüre 9. Aufl.: 1 cm = 0,01 m): die Welt rechnet in Metern, die Seite in
+// ihrer Einheit (lebenslauf: Zentimeter) — s = fx.einheitM (Meter je Einheit, sonst 1) skaliert die Gruppe; L = derive-L × s, sonst fx.L
+// (Meter, die Kiste aus buehne.json, die der Einbau schrieb) → { s, L, laenge: "kern" | "kiste" | null }
+AnazhRealm.entwurfMassWelt = function (deriveL, fx) {
+    const s = fx && fx.einheitM > 0 ? fx.einheitM : 1;
+    if (deriveL > 0) return { s, L: deriveL * s, laenge: "kern" };
+    return fx && fx.L > 0 ? { s, L: fx.L, laenge: "kiste" } : { s, L: NaN, laenge: null };
+};
+{
+    const cm = AnazhRealm.entwurfMassWelt(NaN, { einheitM: 0.01, L: 0.4404 }), m = AnazhRealm.entwurfMassWelt(2.5, {}); // prettier-ignore
+    if (
+        cm.s !== 0.01 ||
+        cm.L !== 0.4404 ||
+        cm.laenge !== "kiste" ||
+        m.s !== 1 ||
+        m.L !== 2.5 ||
+        m.laenge !== "kern" ||
+        AnazhRealm.entwurfMassWelt(44, { einheitM: 0.01 }).L !== 0.44
+    )
+        // prettier-ignore
+        throw new Error("feld-dsl.js: Selbsttest entwurfMassWelt gebrochen — Entwurf in cm ohne einheitM = 100-fach zu groß");
+}
 // Selbsttest beim Laden: die Ratsche feuert über der Frist und auf NaN, schweigt darunter; die Stufe kippt erst beim Faktor 2
 if (
+    AnazhRealm.entwurfWertFehlt([{ name: "alter", wert: [1.35, 0.12] }], { saat: 7 }) !== "alter" ||
+    AnazhRealm.entwurfWertFehlt([{ name: "alter", wert: [1.35, 0.12] }, { name: "x" }], { alter: [1.35, 0.12] }) !==
+        null ||
     AnazhRealm.entwurfFadenHaelt(2795) ||
     !AnazhRealm.entwurfFadenHaelt(430) ||
     AnazhRealm.entwurfBauHaelt(10001) ||

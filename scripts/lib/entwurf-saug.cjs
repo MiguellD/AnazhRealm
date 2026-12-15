@@ -2406,10 +2406,13 @@ function entwurfDerReihe(worte, ordner = ORDNER) {
     return g ? { gegenstand: g, bild: path.join(ordner, g, "bild.jpg"), html: path.join(ordner, g, "index.html") } : null;
 }
 // DIE EINHEIT DER SEITE (A71; BIPM 2019, SI-Broschüre: 1 cm = 0,01 m): eine Seite, die „Einheit: 1 = 1 cm“ sagt, zeichnet in
-// Zentimetern; die Bühne spricht Meter — (rein) Quelltext → Meter je Einheit der Seite (1 ohne Wort)
-const EINHEIT_M = { mm: 0.001, cm: 0.01, dm: 0.1, m: 1, km: 1000 };
+// Zentimetern; die Bühne spricht Meter — (rein) Quelltext → Meter je Einheit der Seite (1 ohne Wort). Auch das Wort im Kopf des Kerns
+// zählt (platz8, A134: lebenslauf „Einheit: Zentimeter“ fiel durch und stand 100-fach zu groß); eine Einheit in einer PARAMETER-Zeile
+// (`einheit: 'Sprosse/cm2'`) steht in Anführung und zählt nicht
+const EINHEIT_M = { mm: 0.001, cm: 0.01, dm: 0.1, m: 1, km: 1000, millimeter: 0.001, zentimeter: 0.01, dezimeter: 0.1, meter: 1, kilometer: 1000 }; // prettier-ignore
 function einheitDerSeite(html) {
-    const m = /Einheit\s*:?\s*1\s*(?:=|entspricht)\s*1\s*(mm|cm|dm|m|km)\b/i.exec(String(html || ""));
+    const t = String(html || ""), a = t.indexOf("KERN-ANFANG"); // prettier-ignore
+    const m = /Einheit\s*:?\s*1\s*(?:=|entspricht)\s*1\s*(mm|cm|dm|m|km)\b/i.exec(t) || /\bEinheit(?:en)?\s*[:=]\s*(Kilometer|Dezimeter|Zentimeter|Millimeter|Meter|km|dm|cm|mm|m)\b/i.exec(a >= 0 ? t.slice(a) : t); // prettier-ignore
     return m ? EINHEIT_M[m[1].toLowerCase()] : 1;
 }
 // EINE KAMERA (A71; Hartley & Zisserman 2004: P = K[R|t] gilt für EIN Bild; Friedman & Jones 2015, Cryptomatte: die Maske gilt nur
@@ -2623,7 +2626,13 @@ function entwurfMass(html, buehne, vorzug) {
         const h = t && HALTE_WORT.exec(t[1]);
         if (h) halte = Number(h[2]);
     }
-    return { groesse, halte, vorzug: vorzug || null };
+    // DER VERTRAG DER WELT (Koordinator 15.12., A134): die Welt rechnet in Metern und misst die Nähe an der Länge L — die Seite nennt
+    // beides nie von selbst (lebenslauf: „Einheit: Zentimeter“, derive ohne L). einheitM = Meter je Einheit der Seite (`einheitDerSeite`,
+    // ohne Wort 1), L = größte Kante der Kiste × einheitM (BIPM 2019, SI-Broschüre 9. Aufl.: 1 cm = 0,01 m)
+    // die Bühne (werkbank-werk-baum) misst die Kiste schon in Metern, wo sie `einheit` nennt — dann zählt die Einheit nicht zweimal
+    const einheitM = einheitDerSeite(html);
+    const L = groesse ? +(Math.max(...groesse) * (Number(buehne.einheit) > 0 ? 1 : einheitM)).toPrecision(4) : null;
+    return { groesse, halte, vorzug: vorzug || null, einheitM, L: L > 0 ? L : null };
 }
 // der Leser: Gegenstand → das Maß seines Entwurfs (null ohne buehne.json — dann hat die Seite ihre Kiste nie genannt)
 function entwurfMassVon(g, ordner = ORDNER) {
@@ -3233,10 +3242,12 @@ function exportLiteral(t) {
 }
 // (rein) die Art der Welt meldet sich im Kern an (A102): die Zeile `<g>: { ns, buehne }` im Block `ENTWURF: {` des Exports —
 // ersetzt, wo sie steht, sonst eingelegt; fehlt der Block, steht er hinter `PARAMS_BY_KIND:` → { text, art: neu | ersetzt | gleich, fehler }
-function artMelden(text, g, ns, buehne) {
+function artMelden(text, g, ns, buehne, mass) {
     // ein Name mit Bindestrich (fremde-atmosphaeren) ist kein Bezeichner: er steht als Zeichenkette, sonst bricht der ganze Kern am Lesen
     const schl = /^[A-Za-z_$][\w$]*$/.test(g) ? g : JSON.stringify(g), gRe = g.replace(/[^\w]/g, "\\$&"); // prettier-ignore
-    const zeile = "            " + schl + ": { ns: " + JSON.stringify(ns) + ", buehne: " + JSON.stringify(buehne) + " },";
+    // der Vertrag der Welt (`entwurfMass`): einheitM und L stehen hinter der Bühne, die Brücke trägt sie ins Rezept (fx)
+    const massTeil = ["einheitM", "L"].filter((k) => mass && mass[k] > 0 && !(k === "einheitM" && mass[k] === 1)).map((k) => `, ${k}: ${mass[k]}`).join(""); // prettier-ignore
+    const zeile = "            " + schl + ": { ns: " + JSON.stringify(ns) + ", buehne: " + JSON.stringify(buehne) + massTeil + " },";
     const nl = text.includes("\r\n") ? "\r\n" : "\n";
     const b = text.search(/\n[ \t]*ENTWURF: \{/);
     if (b >= 0) {
@@ -3247,7 +3258,7 @@ function artMelden(text, g, ns, buehne) {
             const von = auf + 1 + m.index + m[1].length, bis = auf + 1 + m.index + m[0].length;
             // die Felder der Art hinter `buehne` (die Tat der Welt, `tat: "brand"`) trägt der Einbau weiter — bis A139 schrieb er die
             // Zeile nur aus ns und buehne und löschte die Tat der sukzession bei jedem `entwurf integriere`
-            const rest = (/buehne: "[^"]*"(, [^\r\n]*?) \},?\s*$/.exec(text.slice(von, bis)) || [])[1] || "";
+            const rest = ((/buehne: "[^"]*"(, [^\r\n]*?) \},?\s*$/.exec(text.slice(von, bis)) || [])[1] || "").replace(/, (?:einheitM|L): [\d.e+-]+/g, ""); // prettier-ignore
             const z = rest ? zeile.slice(0, -3) + rest + " }," : zeile;
             return text.slice(von, bis) === z ? { text, art: "gleich" } : { text: text.slice(0, von) + z + text.slice(bis), art: "ersetzt" }; // prettier-ignore
         }
@@ -3829,7 +3840,7 @@ function einbau(g, o = {}) {
             // das Rezept entwurf_<g>, `spawn_studio entwurf_<g>` setzt ihn; ohne die Zeile kennt das Spiel den Entwurf nicht
             // der Export ist der des Kerns oder — bei einem Glied einer Familie — der ihres Kopfs; dort stehen ENTWURF und der Namensraum
             const ex = exportDatei(kernDatei);
-            let A = ex.text === null ? { fehler: "kein Kern " + kernDatei } : artMelden(ex.text, g, ns, aus.buehne.datei);
+            let A = ex.text === null ? { fehler: "kein Kern " + kernDatei } : artMelden(ex.text, g, ns, aus.buehne.datei, entwurfMassVon(g));
             if (!A.fehler && ex.familie) {
                 const F = familieMelden(A.text, ns, "Entwurf " + g + " — der Namensraum des Glieds " + kernDatei + " (geschrieben von `werkbank entwurf einbau`)"); // prettier-ignore
                 A = F.fehler ? F : { text: F.text, art: A.art === "gleich" ? F.art : A.art };
@@ -4761,6 +4772,9 @@ function selbsttest() {
     pruef("Art: ENTWURF entsteht nach PARAMS_BY_KIND, zweiter Lauf gleich, dritte Art neu im Block, neue Bühne ersetzt, ohne Anker fehlt", M0.art === "neu" && M1.art === "gleich" && M2.art === "neu" && M3.art === "ersetzt" && (M3.text.match(/zerfall:/g) || []).length === 1 && M3.text.includes("riss:") && !!artMelden("x", "a", "A", "b").fehler, [M0.art, M1.art, M2.art, M3.art].join()); // prettier-ignore
     const T0 = M3.text.replace('buehne: "worlds/t/zwei.js" },', 'buehne: "worlds/t/zwei.js", tat: "brand" },'), T1 = artMelden(T0, "zerfall", "ZERFALL", "worlds/t/drei.js"); // prettier-ignore
     pruef("Art: der Einbau trägt die Tat der Art weiter (A139: `tat: \"brand\"` der sukzession fiel bei jedem integriere)", T1.art === "ersetzt" && T1.text.includes('zerfall: { ns: "ZERFALL", buehne: "worlds/t/drei.js", tat: "brand" },') && artMelden(T1.text, "zerfall", "ZERFALL", "worlds/t/drei.js").art === "gleich", T1.art); // prettier-ignore
+    // (platz8, A134) der Vertrag der Welt: die Seite in cm trägt einheitM 0,01 und L in Metern hinter der Bühne, vor der Tat; ein Meter-Entwurf schreibt kein einheitM
+    const VM = entwurfMass("// KERN-ANFANG\n// Einheit: Zentimeter, y nach oben\n{ name: 'd', einheit: 'Sprosse/cm2' }", { groesse: [42.06, 27.33, 44.04] }), T2 = artMelden(T1.text, "zerfall", "ZERFALL", "worlds/t/drei.js", VM); // prettier-ignore
+    pruef("Vertrag: Entwurf in cm trägt einheitM 0,01 und L 0,4404 m (sonst 100-fach zu groß), die Tat bleibt, ein zweiter Lauf ist gleich", VM.einheitM === 0.01 && VM.L === 0.4404 && T2.text.includes('buehne: "worlds/t/drei.js", einheitM: 0.01, L: 0.4404, tat: "brand" },') && artMelden(T2.text, "zerfall", "ZERFALL", "worlds/t/drei.js", VM).art === "gleich" && entwurfMass("// KERN-ANFANG\n{ einheit: 'm' }", { groesse: [2, 1, 3] }).einheitM === 1 && !artMelden(T1.text, "zerfall", "ZERFALL", "worlds/t/drei.js", { einheitM: 1, L: 3 }).text.includes("einheitM"), JSON.stringify(VM)); // prettier-ignore
     // (A128, 14.12.) zwei Entwürfe in EINEM Kern mit Export-Literal: der zweite liegt HINTER der Marke des ersten, dessen nächster Lauf lässt ihn stehen
     const zw0 = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__xCore = {\n        a: a,\n    };\n})(this);\n";
     const zwA = einbauLegen(zw0, "EINS", einbauBlock("EINS", "eins", "const e = 1;", ["e"], null, "0123456789ab")), zwB = einbauLegen(zwA.text, "ZWEI", einbauBlock("ZWEI", "zwei", "const z = 2;", ["z"], null, "0123456789ab")); // prettier-ignore
