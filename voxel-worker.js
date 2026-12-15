@@ -1313,7 +1313,8 @@ function chunkPost(msg, a) {
     // der Faden hält das Netz (`bodenHalten`) und morpht seine eigene Naht gleich mit dem Bau (`bodenSelbst`): der Main legt
     // sie mit dem Einbau an, im selben Takt wie das Netz
     // eine Bahn des Satzes (A16b, `fremd`) hält nichts: der Ring lebt im Voxel-Faden, das Netz reist mit der Kachel (`netz`),
-    // ohne Zellen-Nummer (das Wasser-Blatt nimmt die Zellen der Antwort) und ohne eigene Naht (sie entsteht beim Eintritt)
+    // ohne Zellen-Nummer (das Wasser-Blatt nimmt die Zellen der Antwort) und ohne eigene Naht (sie entsteht beim Eintritt im
+    // Faden des Rings, `bodenEin`, aus dem Stoff, den `netz` trägt)
     if (!antwort.empty && msg.fremd) antwort.netz = bodenStoff(antwort, msg.cx, msg.cz, msg.lod | 0);
     else if (!antwort.empty) {
         antwort.bid = bodenHalten(antwort, msg.cx, msg.cz, msg.lod | 0);
