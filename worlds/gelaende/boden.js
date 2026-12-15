@@ -463,25 +463,45 @@
     // (Stufe T aus der Bank, Abstand J = T / kluftIndex, Narr & Suppe 1991) legt die Zellen, je Zelle ein kantiger Block (Kante
     // 0,35 … 0,75 J, Höhe 0,5 … 0,9 seiner Kante, gedreht) mit der Deckung, die bis zum Schatten der Wand fällt (Evans & Hungr 1993:
     // Schattenwinkel 27,5°, `SCHUTT_FAECHER.schatten` — der Schutt reicht H / tan 27,5° vor den Fuß). Zwischen den Blöcken liegt
-    // das Korn des Gerölls (`schuttKorn`, FELS.geroell). → die Höhe des Blocks über dem Grund (m), 0 auf dem Grund
-    const haldeBlock = (K, G, x, d, H) => {
-        const bank = G.bf * K.FELS.bank * Math.sqrt(K.FELS.paketDicke[0] * K.FELS.paketDicke[1]);
-        const T = bank * Math.ceil(K.WAND_KOERPER.stufeMin / bank),
-            J = T / G.kluft;
-        const reich = H / Math.tan((K.SCHUTT_FAECHER.schatten * Math.PI) / 180);
-        const ci = Math.floor(x / J),
-            cj = Math.floor(d / J);
-        const z = (k) => K.ZAHL.zufall(K.FELS_SAAT, ci, cj, 97 + k);
-        if (!(z(0) < 0.85 * Math.max(0, 1 - ((cj + 0.5) * J) / reich))) return 0;
-        const a = J * (0.35 + 0.4 * z(1)) * 0.5,
-            hb = 2 * a * (0.5 + 0.4 * z(2)),
-            r = z(3) * Math.PI;
-        const u0 = x - (ci + 0.3 + 0.4 * z(4)) * J,
-            v0 = d - (cj + 0.3 + 0.4 * z(5)) * J;
-        const u = (u0 * Math.cos(r) + v0 * Math.sin(r)) / a,
-            v = (v0 * Math.cos(r) - u0 * Math.sin(r)) / (a * (0.7 + 0.3 * z(6)));
-        const q = u ** 6 + v ** 6;
-        return q < 1 ? hb * Math.pow(1 - q, 1 / 6) * (1 + 0.15 * (u * (z(7) - 0.5) + v * (z(8) - 0.5))) : 0;
+    // das Korn des Gerölls (`schuttKorn`, FELS.geroell). Die DECKUNG `w` je Zelle ist das Gesetz des Entwurfs (`blockDeckung`).
+    // → die Höhe des Blocks über dem Grund (m), 0 auf dem Grund
+    // DAS BLOCKFELD (C14; Gesetz des Entwurfs felswand, Schicht Schutt/Geröll): auf der Halde liegt je Zelle mit 0,85 ein Block, vor
+    // dem Fuß fällt die Deckung mit dem Abstand ze < 0 (m) über die Reichweite 5 + 0,25 H der Wand (Kirkby & Statham 1975: der grobe
+    // Block rollt am weitesten), höchstens 0,5, hinter dem Fuß keiner; an der Küste 1,4-fach. → Wahrscheinlichkeit je Zelle
+    const blockDeckung = (halde, ze, H, meer) =>
+        halde ? 0.85 : ze > 1 ? 0 : Math.min(0.5, (0.004 + 0.14 * Math.exp(ze / (5 + 0.25 * H))) * (meer ? 1.4 : 1)); // prettier-ignore
+    // DER BLOCK DES BLOCKFELDS (Gesetz des Entwurfs `zellMass`): je Zelle (Kante 1,25 Bank-Median, nie feiner als das Netz) die Dicke
+    // t der Bank (lognormal um `bankMedian`, Streuung `bankStreuung`), die Breite t / `kluftIndex` · e^(0,35 g), die Länge b · (1,2 … 2,2),
+    // vergröbert mit der Fall-Sortierung (Halde 0,8 + 0,9 u über 2 … 8 + Haldenhöhe m, Vorland 1 + 2,2 u³; Kirkby & Statham 1975);
+    // ein Block, den das Netz nicht auflöst (Länge < 2 Kanten, Nyquist), bleibt Korn. → die Höhe über dem Grund (m), 0 auf dem Grund
+    const haldeBlock = (K, pE, dE, xd, ze, halde, fuss) => {
+        const g = Math.max(1.25 * pE.bankMedian, fuss),
+            ix0 = Math.floor(xd / g),
+            iz0 = Math.floor(ze / g);
+        const Z = (i, j, k) => K.ZAHL.zufall(K.FELS_SAAT, i, j, 97 + k);
+        const gauss = (i, j, k) => Math.sqrt(-2 * Math.log(Math.max(1e-9, Z(i, j, k)))) * Math.cos(6.2832 * Z(i, j, k + 1));
+        let hoch = 0;
+        for (let i = ix0 - 3; i <= ix0 + 3; i++)
+            for (let j = iz0 - 3; j <= iz0 + 3; j++) {
+                const zc = (j + Z(i, j, 1)) * g;
+                if (!(Z(i, j, 0) < blockDeckung(halde, zc, dE.hoehe, dE.meer))) continue;
+                const t = pE.bankMedian * Math.exp(pE.bankStreuung * gauss(i, j, 2));
+                const s0 = Math.min(1, Math.max(0, (zc - 2) / (-8 - dE.schuttHoehe - 2)));
+                const gross = halde ? 0.8 + 0.9 * s0 * s0 * (3 - 2 * s0) * Z(i, j, 4) : 1 + 2.2 * Z(i, j, 4) ** 3;
+                const b = (t / pE.kluftIndex) * Math.exp(0.35 * gauss(i, j, 5)) * gross,
+                    a = b * (1.2 + Z(i, j, 7)),
+                    c = halde ? t * gross : Math.max(t * gross, 0.45 * b);
+                if (a < 3 * fuss || b < 2 * fuss) continue; // eine Kante mit Dach braucht drei Netz-Kanten, sonst steht ein Kegel
+                const r = Z(i, j, 8) * Math.PI,
+                    u0 = xd - (i + Z(i, j, 9)) * g,
+                    v0 = ze - zc;
+                const u = (u0 * Math.cos(r) + v0 * Math.sin(r)) / (0.5 * a),
+                    v = (v0 * Math.cos(r) - u0 * Math.sin(r)) / (0.5 * b);
+                const q = u ** 6 + v ** 6;
+                // der Block ruht eingesunken: sein Kern liegt 0,28 c über dem Grund (Entwurf `ruhe`), das Dach also 0,78 c
+                if (q < 1) hoch = Math.max(hoch, 0.78 * c * Math.pow(1 - q, 1 / 6) * (1 + 0.15 * (u * (Z(i, j, 10) - 0.5) + v * (Z(i, j, 11) - 0.5)))); // prettier-ignore
+            }
+        return hoch;
     };
     const falte = (wirt, G, preset, ort) => {
         const T = window.THREE;
@@ -542,9 +562,9 @@
                 let y = yd + E.yw,
                     zv = z;
                 decke[i] = fl[f < 0.5 ? k : k + 1];
-                if (decke[i] === 1) {
-                    // die Halde des Entwurfs trägt die Blöcke der Kluft-Körper der Wand
-                    const hb = haldeBlock(K, G, x, Math.abs(zd - sp.k), dE.hoehe);
+                if (decke[i]) {
+                    // die Halde und das Vorland des Entwurfs tragen die Blöcke der Kluft-Körper der Wand (das Blockfeld)
+                    const hb = haldeBlock(K, pE, dE, xd, (zd - sp.k) / sp.q, decke[i] === 1, fuss);
                     if (hb > 0) (block[i] = 1), bloecke++, (y += hb);
                 } else if (!decke[i]) {
                     // DIE BANK IST DIE FALTE (C14): die harte Bank steht vor, die weiche ist ausgeräumt, das Paket tritt als Ganzes
