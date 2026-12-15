@@ -174,12 +174,19 @@ function gpuTodLog(port) {
 // 41 Bildern/s Luma 0 — der Herzschlag kennt nur „0 Zeichen-Rufe“ als schwarz, die Tür sah kein TOT): am Ende jedes Akts EIN kleiner
 // Schnappschuss der Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste; `breite` px breit, `schwarzLesen`); ist er
 // schwarz, ein zweiter — erst `folge` Bilder in Folge mit Luma 0 auf mindestens `anteil` der Pixel bei Zeichen-Rufen > 0 sind TOT.
-// Luma 0 heißt jedes Pixel des Bilds, das die Mitte auf `breite` px mittelt, ist schwarz: die dunkelste Nacht trägt Himmel, Sterne,
-// Lichter und das Licht des Auges (`_dayNightApplyAugenLicht`), ein Pixel des Schnappschusses mittelt ≈ 3600 der Leinwand — ein
-// Rest an Helligkeit hebt ihn über 0,5. Kein Neuladen, kein stiller Griff: die Zeile steht ROT in der Wirkung, im Log und im
-// Bruch-Buch der Seite, mit dem Akt und dem letzten Tausch als Täter-Kandidat. (rein) `hs` die Helligkeiten (`pngHelle`), `rufe`
-// die Zeichen-Rufe des letzten Bilds → die Zeile | null
-const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500, heilPx: 200, heilMs: 8000, ungelesen: 3 });
+// Luma 0 heißt jedes Pixel des Bilds, das die Mitte auf `breite` px mittelt, ist schwarz. Kein Neuladen, kein stiller Griff: die Zeile
+// steht ROT in der Wirkung, im Log und im Bruch-Buch der Seite, mit dem Akt und dem letzten Tausch als Täter-Kandidat.
+// DAS URTEIL LIEST DAS GESETZ DER UHR (platz6 A158; OMEN 15.12. 23:40–23:44: Welt-Uhr 20:32, Regen, Sterne am Himmel, Luma 0 auf
+// 95–99 % der Mitte — die Tür rief „DAS BILD IST TOT“ und lud eine gesunde Welt neu): die bedeckte Nacht IST zu 95–99 % schwarz, die
+// Annahme „die dunkelste Nacht hebt jedes Pixel über 0,5“ hielt nicht. Die Seite gibt mit dem Schnappschuss die Höhe der Sonne mit
+// (`schwarzLesen` → `h.sonne`, der Sinus aus `_sonnenRichtung`, der EINEN Bahn von Licht und Himmel); steht sie unter `nachtSin`, darf
+// das Bild dunkel sein, und tot ist nur ein Bild, in dem NICHTS lebt (kein Pixel über Luma 0 — kein Stern, kein Licht, kein Auge):
+// das NaN-Bild und das leere Ziel sind es, die Nacht mit einem Stern nicht. Darüber (und ohne gelesene Sonne) bleibt das Urteil so
+// scharf wie zuvor. AMS Glossary of Meteorology „Civil twilight“: die bürgerliche Dämmerung endet bei −6° Sonnenhöhe, die
+// Beleuchtung dort ≈ 3,5–2 lx (gegen ≥ 10³ lx am Tag) — darüber kann kein Bild der Welt von Natur schwarz stehen.
+// (rein) `hs` die Helligkeiten (`pngHelle`, je Bild `sonne` = sin Höhe | undefined), `rufe` die Zeichen-Rufe des letzten Bilds → die
+// Zeile | null
+const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500, heilPx: 200, heilMs: 8000, ungelesen: 3, nachtSin: Math.sin((-6 * Math.PI) / 180) }); // prettier-ignore
 // DIE KLEINE SEITE (treiber 3 → treiber 4; OMEN 7.12. 05:04–05:20 Z: die Seite der 4851 stand auf 32 × 18 px — innerWidth 32 bei
 // Fenster 1940 × 1200, jeder Blick 1 KB —, genau das Maß des früheren Schnappschusses mit `clip`): die Wurzel und ihr Schnitt stehen bei
 // `mitteWeg` — kein Weg der Werkbank fragt mehr einen Ausschnitt. Die Tür nimmt kein zweites kleines Bild, solange eins läuft, und eine
@@ -195,8 +202,12 @@ const kleinStufe = (n) => (n === 1 ? "fenster" : n === 2 ? "browser" : n === 3 ?
 const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
     if (!(rufe > 0) || !Array.isArray(hs) || hs.length < S.folge) return null;
     if (hs.some((h) => h && h.vorhang)) return null; // (platz1) unter dem Ladeschirm liest die Mitte den Schirm, nie die Welt (`vorhangStill`)
-    if (!hs.every((h) => h && h.n > 0 && h.nullN / h.n >= S.anteil)) return null;
-    return `das Bild ist schwarz bei ${rufe} Zeichen-Rufen (Luma 0 auf ${Math.round((100 * Math.min(...hs.map((h) => h.nullN / h.n))))} % der Mitte, ${hs.length} Bilder in Folge)`; // prettier-ignore
+    const nacht = hs.every((h) => h && Number.isFinite(h.sonne) && h.sonne < S.nachtSin);
+    if (!hs.every((h) => h && h.n > 0 && (nacht ? h.nullN === h.n : h.nullN / h.n >= S.anteil))) return null;
+    // die Höhe der Sonne steht in JEDER Zeile (die Fälle eines Tags lassen sich danach als Tag und Nacht zählen; ungelesen: „Sonne ?“)
+    const ys = hs.map((h) => h.sonne).filter(Number.isFinite);
+    const grad = ys.length === hs.length ? `${Math.round((Math.asin(Math.max(-1, Math.min(1, ...ys))) * 180) / Math.PI)}°` : "?";
+    return `das Bild ist schwarz bei ${rufe} Zeichen-Rufen (Luma 0 auf ${Math.round((100 * Math.min(...hs.map((h) => h.nullN / h.n))))} % der Mitte, ${hs.length} Bilder in Folge, Sonne ${grad}${nacht ? " — Nacht, und kein Pixel lebt" : ""})`; // prettier-ignore
 };
 // DER GRUND DES RÜCKZUGS (rein, werk23; der Tausch ist eine Transaktion, Teil 2): `vor` die Wache vor dem Tausch ({ bildMs }), `w` die
 // Wache danach (`tauschWache`: { wurf, wurfZeile, naht, bildMs, rufe } | { ruht }), `hs` der Schnappschuss der Mitte (`schwarzLesen`)

@@ -1166,6 +1166,13 @@ async function folgeBefehl() {
         if (szw !== "tot tot - - - -") f.push(`schwarzUrteil: ${szw}, Soll tot tot - - - - (schwarz · Fadenkreuz · eins · grau · ohne Rufe · Nacht)`);
         const ohneRufe = new Function(`return (${String(schwarzUrteil).replace("!(rufe > 0) || ", "")})`)();
         if (su([schwarz], 300, { ...SCHWARZ, folge: 1 }) !== "tot" || !ohneRufe([schwarz, schwarz], 0, SCHWARZ)) f.push("schwarzUrteil: ein Mutant (ein Bild genügt · ohne Zeichen-Rufe) besteht"); // prettier-ignore
+        // (platz6 A158) DIE NACHT IST KEIN TOTES BILD: das Fadenkreuz (97,5 % Luma 0, zehn helle) unter der Sonne bei −20° ist die
+        // bedeckte Nacht mit Sternen (OMEN 15.12. 23:40, Welt-Uhr 20:32) — lebt; dasselbe bei −3° (Dämmerung) und ohne gelesene Sonne
+        // tot wie zuvor; das ganz schwarze Bild (NaN) in der Nacht tot. Die Mutante „die Sonne zählt nicht“ fällt am ersten Fall
+        const so = (h, y) => ({ ...h, sonne: Math.sin((y * Math.PI) / 180) });
+        const suhr = [su([so(hk, -20), so(hk, -20)], 300), su([so(hk, -3), so(hk, -3)], 300), su([so(schwarz, -20), so(schwarz, -20)], 300), su([so(hk, -20), hk], 300)].join(" "); // prettier-ignore
+        if (suhr !== "- tot tot tot") f.push(`schwarzUrteil der Uhr: ${suhr}, Soll - tot tot tot (Nacht mit Stern · Dämmerung · NaN in der Nacht · Sonne ungelesen)`); // prettier-ignore
+        if (!/Sonne -20° — Nacht, und kein Pixel lebt/.test(schwarzUrteil([so(schwarz, -20), so(schwarz, -20)], 300) || "")) f.push("schwarzUrteil: das tote Bild der Nacht nennt die Sonne nicht"); // prettier-ignore
         if (schwarz.nullN !== 16 || grau.nullN !== 0) f.push(`pngHelle: nullN schwarz ${schwarz.nullN} · grau ${grau.nullN}, Soll 16 · 0`);
         // DIE AUFNAHME MIT AUSSCHNITT (`schnappWahl`): eine offene wartet, die Seite auf 32 × 18 heilt, die volle Leinwand nimmt; die
         // Mutante (der Stand vor treiber 3: jede Leinwand wird genommen, auch neben einer offenen Aufnahme) besteht nicht

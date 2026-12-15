@@ -3286,8 +3286,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         try {
             const hs = await p;
             // (platz1, A5a zu) UNTER DEM LADESCHIRM LIEST DIE MITTE DEN SCHIRM (schwarzUrteil urteilt dort nicht, orhangStill richtet)
-            const vh = hs && (await page.evaluate(() => !!(window.anazhRealm && anazhRealm._ladeschirmSteht && anazhRealm._ladeschirmSteht())).catch(() => false)); // prettier-ignore
-            if (vh) for (const h of hs) if (h) h.vorhang = true;
+            // (platz6 A158) und DIE HÖHE DER SONNE (sin, `_sonnenRichtung` — die Bahn von Licht und Himmel): unter der bürgerlichen
+            // Dämmerung darf das Bild dunkel sein, tot ist dann nur ein Bild, in dem nichts lebt (`schwarzUrteil`, `SCHWARZ.nachtSin`)
+            const seite = hs && (await page.evaluate(() => { const r = window.anazhRealm; let sonne = null; try { sonne = r && r._sonnenRichtung ? r._sonnenRichtung().y : null; } catch (e) { sonne = null; } return { vh: !!(r && r._ladeschirmSteht && r._ladeschirmSteht()), sonne }; }).catch(() => null)); // prettier-ignore
+            if (seite) for (const h of hs) if (h) (h.vorhang = seite.vh || undefined), (h.sonne = Number.isFinite(seite.sonne) ? seite.sonne : undefined); // prettier-ignore
             // EINE Zeile je Tür, wenn das kleine Bild kommt, und EINE, wenn es SCHWARZ.ungelesen Mal in Folge ausbleibt (nie still taub)
             if (hs && !schnappStand.kam) (schnappStand.kam = true), console.log(`[tür] das kleine Bild der Mitte kommt vom Compositor (Screencast, ${hs[0].n} Pixel, ${Date.now() - t0} ms) — kein Ausschnitt, die Ansicht bleibt ${Math.round(w)} × ${Math.round(h)}`); // prettier-ignore
             schnappStand.aus = hs ? 0 : schnappStand.aus + 1;
