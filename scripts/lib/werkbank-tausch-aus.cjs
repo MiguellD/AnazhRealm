@@ -693,7 +693,10 @@ function totWort(akt0, jetzt = Date.now()) {
     if (!L.length) return {};
     let E = new Map();
     try {
-        E = require("./brief.cjs").endeVon(root);
+        // (platz8, A134 (1)+(4)) die Marke eines FORTGESETZTEN Platzes ist kein Ende: arbeitet sein Transkript (`transkriptWach`), weckt es
+        // ihn — bis hier fiel sein Zug über die alte Marke, und ein Nachbar überlagerte seine Datei (stamm/stoff-material.js, 15.12.)
+        const B = require("./brief.cjs");
+        E = B.endeVon(root, [], jetzt, B.transkriptWach(L.map((h) => h.autor), jetzt));
     } catch {
         /* ohne Marken zählt das Transkript allein */
     }

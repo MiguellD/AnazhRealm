@@ -706,12 +706,13 @@ const macherVon = (n) => (/^([a-z][a-z-]*?\d+)(?![\d])/.exec(String(n || "").spl
 // (rein) DIE LEBENSZEICHEN je Macher → Map name → jüngstes um: ein Wort, das er schrieb, und eine Quittung, die er las (der Wort-Strom
 // `F`, wort.cjs `wortFalten`), sein Brief (`briefe`, ein frischer Platz hat noch kein Wort), sein Schritt an einer Tür (`gefragt` → `/akt`
 // schritte, „A“ zählt nicht: der Platz endete)
-function lebenszeichen({ F = null, briefe = {}, gefragt = [] } = {}, jetzt = Date.now()) {
+function lebenszeichen({ F = null, briefe = {}, gefragt = [], wach = null } = {}, jetzt = Date.now()) {
     const L = new Map();
     const setz = (n, um) => {
         const k = macherVon(n);
         if (k && Number.isFinite(um) && um <= jetzt + 60e3 && !(L.get(k) >= um)) L.set(k, um);
     };
+    for (const [m, um] of wach || []) setz(m, um); // (platz8, A134 (4)) das Transkript, das arbeitet (`transkriptWach`)
     if (F && F.worte) for (const w of F.worte.values()) setz(w.von, w.um);
     if (F && F.gelesen) for (const m of F.gelesen.values()) for (const [wer, um] of m) setz(wer, um);
     for (const [m, b] of Object.entries(briefe || {})) setz(m, Number(b && b.um));
@@ -719,6 +720,27 @@ function lebenszeichen({ F = null, briefe = {}, gefragt = [] } = {}, jetzt = Dat
     return L;
 }
 const lebtVon = (L, name, jetzt) => !!macherVon(name) && jetzt - (L.get(macherVon(name)) ?? -Infinity) < BELEGT.lebenMs;
+// (platz8, A134 (4); Koordinator 15.12. 04:55: „`brief koordinator` liest fortgesetzte Plätze als lebend — ‚Die Plätze 0 lebend‘ und drei
+// ‚frei geworden‘, während sieben laufen“) DAS TRANSKRIPT WECKT: bis hier weckte ein Platz nach seinem Ende (Landung, Marke, Schritt A)
+// nur ein Schritt an einer Tür, der nicht A ist — ein Macher, den sein Koordinator per Wort FORTSETZT, liest, spricht und baut im Studio
+// ohne neuen Schritt, und der Brief zählte ihn tot und seinen Baum frei. Jetzt ist der Agent selbst das Zeichen wie in `platzLebt`: sein
+// Transkript an diesem Gerät arbeitet (kein end_turn, jünger als PLATZ.stillMs) → Map Name → ms seiner jüngsten Zeile; sie ist ein
+// Lebenszeichen und ein Griff nach dem Ende (`endeVon`). Ohne Transkript (ein Platz am anderen Gerät) urteilt die Tür wie bis hier.
+// Band: Kubernetes Node Lease (die Erneuerung ist das Lebenszeichen, NotReady erst nach dem 4- bis 5-Fachen); Gray & Cheriton 1989
+// (Leases: wer erneuert, hält). `von` (Name → { ms, ende } | null) für den Selbsttest; Mutante „Transkript schweigt“
+function transkriptWach(namen = [], jetzt = Date.now(), von = null, mutante = null) {
+    const W = new Map();
+    if (mutante === "Transkript schweigt") return W;
+    const N = [...new Set((namen || []).map(macherVon).filter(Boolean))];
+    if (!von && N.length) platzeVorab(N, jetzt);
+    for (const n of N) {
+        const t = (von || platzVon)(n, jetzt);
+        if (t && Number.isFinite(t.ms) && !t.ende && jetzt - t.ms <= PLATZ.stillMs) W.set(n, Math.min(t.ms, jetzt));
+    }
+    return W;
+}
+// (liest) die wachen Transkripte der Macher, deren Brief binnen PLATZ.fensterMs steht (der Gang über die Transkripte ist EINER, `platzeVorab`)
+const briefeWach = (briefe, jetzt = Date.now()) => transkriptWach(Object.entries(briefe || {}).filter(([m, b]) => /\d$/.test(m) && b && jetzt - Number(b.um) < PLATZ.fensterMs).map(([m]) => m), jetzt); // prettier-ignore
 // der Kopf der Linie, den Macher `m` nach `um` landete (die Landung gibt seine Zeile frei) | undefined
 const kopfNach = (koepfe, m, um) => (koepfe || []).find((k) => k.ms > um && new RegExp(`^(?:SCHLANGE|LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ${m}: `, "m").test(k.rumpf || "")); // prettier-ignore
 // (rein) WER EINE ZEILE HÄLT: der Brief eines anderen Machers nennt sie (`zeileVon`, Zeile 1 der fünf), er lebt (`lebenszeichen` binnen
@@ -794,7 +816,7 @@ function ortBelegt({ dateien = [], neu, baum, gefragt = [], lebend = [], leben =
 const platzGeraet = (b) => String((b && (b.geraet || (b.heim && b.heim.geraet))) || "").toLowerCase() || null;
 // (liest) DAS ENDE DER PLÄTZE (A20a (4)): die Marken `werkbank-heim-ende.json` aller Bäume des Klons (welt-boot `heimSchliessen`) und der
 // Schritt A an jeder gefragten Tür → Map Name → ms des Endes (das jüngste)
-function endeVon(root, gefragt = [], jetzt = Date.now()) {
+function endeVon(root, gefragt = [], jetzt = Date.now(), wach = null) {
     const E = new Map();
     const setz = (m, um) => m && Number.isFinite(um) && !(E.get(m) >= um) && E.set(m, um);
     try {
@@ -808,7 +830,9 @@ function endeVon(root, gefragt = [], jetzt = Date.now()) {
             } catch {}
     } catch {}
     for (const k of gefragt || []) for (const [a, s] of Object.entries((k.akt && k.akt.schritte) || {})) if (s && s.buchstabe === "A" && Number.isFinite(s.seitSchritt)) setz(macherVon(a), jetzt - s.seitSchritt * 1000); // prettier-ignore
-    return endeGeweckt(E, wiederVon(gefragt, jetzt));
+    const W = wiederVon(gefragt, jetzt);
+    for (const [m, um] of wach || []) if (!(W.get(m) >= um)) W.set(m, um); // (A134 (4)) das arbeitende Transkript ist ein Griff nach dem Ende
+    return endeGeweckt(E, W);
 }
 // ═══ DIE START-ZEILE EINES FREI GEWORDENEN PLATZES (platz8, A20a; Koordinator Tor 1, 9.12. 20:2x: „ein Macher kann keinen Macher starten —
 // das Nachbesetzen bleibt EIN Ruf des Koordinators. Mach ihn zur Kopie“) ═══ Bis hier schrieb der Koordinator je Start NAME · BAUM · ZEILE
@@ -999,11 +1023,12 @@ function zugZiehen(S, { neu, gefragt = [], hier = null, schloss = ZUG.schloss, z
     return zugSchloss(() => {
         const jetzt = Date.now();
         const { briefe, F } = briefeJetzt(jetzt);
-        const leben = lebenszeichen({ F, briefe, gefragt }, jetzt);
+        const wach = briefeWach(briefe, jetzt);
+        const leben = lebenszeichen({ F, briefe, gefragt, wach }, jetzt);
         // das Ende der Plätze: die Marken der Bäume (beim Lesen der Schlange) und der Schritt A an den Türen, die der Zug fragte
         const Q0 = (S.quellen && S.quellen.ende) || null;
         const ende = new Map(Q0 || []);
-        const E2 = endeVon(null, gefragt, jetzt);
+        const E2 = endeVon(null, gefragt, jetzt, wach);
         for (const [m, um] of E2) if (!(ende.get(m) >= um)) ende.set(m, um);
         // (platz7) ein Griff nach dem Ende, den die Schlange oder diese Türen sahen, hebt es auch hier auf
         if (Q0 && Q0.wieder) endeGeweckt(ende, Q0.wieder);
@@ -2222,9 +2247,10 @@ function schlangeHier(root, o = {}) {
     // Heim-Dateien dieses Geräts (welt-boot `plaetzeLesen`, ein Platz ohne Ende-Marke hielt seine Zeile auch tot) fallen als Halter
     const gefragt = o.gefragt || [];
     const FW = (() => { try { return WL.wortLesen(); } catch { return null; } })(); // prettier-ignore
-    const leben = lebenszeichen({ F: FW, briefe, gefragt });
+    const wach = briefeWach(briefe);
+    const leben = lebenszeichen({ F: FW, briefe, gefragt, wach });
     // (A20a (4)) wessen Platz nach seinem Brief schloss, hält nichts; (1) jeder Halter trägt das Gerät seines Briefs
-    const ende = endeVon(root, gefragt);
+    const ende = endeVon(root, gefragt, Date.now(), wach);
     const plaetze = [...zeileBelegt({ briefe: briefe || {}, leben, koepfe, ende }).reduce((m, x) => m.set(x.wer, [...(m.get(x.wer) || []), x.id]), new Map())].map(([macher, zeilen]) => ({ macher, zeilen, geraet: platzGeraet((briefe || {})[macher]) })); // prettier-ignore
     // (platz1) der Ort der Zeile gegen die Bäume des Geräts (das Wunden-Blatt des Wächters): hält ein lebender Macher eine Datei offen, ist
     // die Zeile nicht frei — der Brief verweigerte sie ohnehin (`ortBelegt` mit den Blobs der Türen)
@@ -2481,7 +2507,7 @@ async function brief(buch, ctx) {
         zugSchloss(() => {
             const j = Date.now();
             const { briefe, F } = briefeJetzt(j);
-            const leben = lebenszeichen({ F, briefe, gefragt }, j);
+            const leben = lebenszeichen({ F, briefe, gefragt, wach: briefeWach(briefe, j) }, j);
             const zeilen = zeileBelegt({ ids: belegt.zeilen, neu, briefe, leben, koepfe: Q.koepfe, auf, ende: Q.ende }, j);
             const orte = ortBelegt({ dateien: orteDerZeilen, neu, baum, gefragt, lebend, leben, auf }, j);
             const nein = belegtNein({ zeilen, orte }, j);
@@ -3516,6 +3542,15 @@ function schlangeGesetzSelbsttest(worte = null) {
         const gefragtP = [{ akt: { fremd: [{ datei: "stamm/bild-himmel.js", autor: "p7" }] } }];
         const PJ = plaetzeJetzt({ briefe: brP, leben: lebenszeichen({ briefe: brP }, J + 10), koepfe: [{ h: "k", ms: J + 5, rumpf: "x\n\nLEHRE p6: y" }], lebend: lebendP, gefragt: gefragtP }, "p8", ["scripts/lib/brief.cjs"], J + 10); // prettier-ignore
         const pt = plaetzeZeilen(PJ, "p8").join("\n");
+        // (A134 (4)) der fortgesetzte Platz: p3 landete nach seinem Brief, seine Marke liegt, sein Brief ist 2 h alt — sein Transkript arbeitet
+        // (vor 1 min, kein end_turn) → er lebt; p4 endete (end_turn), p5 schweigt über PLATZ.stillMs, p6 hat kein Transkript → keiner wacht
+        const JW = J + 2 * 3600e3;
+        const brW = { p3: { um: J, fuenf: { gesetz: "A30 der Schlange" } } };
+        const vonW = (n) => ({ p3: { ms: JW - 60e3, ende: false }, p4: { ms: JW - 60e3, ende: true }, p5: { ms: JW - PLATZ.stillMs - 1, ende: false } })[n] || null; // prettier-ignore
+        const jw = (W) => plaetzeJetzt({ briefe: brW, leben: lebenszeichen({ briefe: brW, wach: W }, JW), koepfe: [{ h: "k3", ms: J + 5, rumpf: "x\n\nLEHRE p3: y" }], ende: endeGeweckt(new Map([["p3", J + 10]]), W) }, null, [], JW).map((x) => x.macher).join(); // prettier-ignore
+        const Ww = transkriptWach(["p3", "p4", "p5", "p6"], JW, vonW);
+        if ([...Ww.keys()].join() !== "p3" || jw(Ww) !== "p3") f.push(`A134 (4): der fortgesetzte Platz — wach ${[...Ww.keys()].join() || "keiner"}, lebend ${jw(Ww) || "keiner"} (Soll p3 · p3)`); // prettier-ignore
+        if (jw(transkriptWach(["p3"], JW, vonW, "Transkript schweigt")) !== "") f.push("A134 (4): die Mutante „Transkript schweigt“ blieb grün — der fortgesetzte Platz lebt ohne sein Transkript");
         // (A20 zweiter Lauf) die Zeile mit Worten hinter dem Pfad liest sich, die ohne „· Ort“ nennt ihre Stelle, und der Zug beim Namen sagt sie
         const SB = schlangeLesen("## SCHLANGE\n\n- A23 · werkbank · Titel · Ort  scripts/lib/a.cjs   mehr Worte · Gerät radeon\n- B13 · werkbank · Titel ohne Ort · Gerät radeon", {}); // prettier-ignore
         const nB = (zugWahl(SB, { neu: "p9", zeile: "B13" }) || {}).nein || "";
@@ -4106,7 +4141,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, betreffHeimFremd, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerFolgtNicht, tuerFolgtLinie, heimFolgtHand,tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
+module.exports = { ENTWURF, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand, postenDerZeile,betreffAmUrteil, betreffHeimFremd, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, transkriptWach, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerFolgtNicht, tuerFolgtLinie, heimFolgtHand,tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
