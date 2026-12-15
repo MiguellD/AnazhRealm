@@ -9433,10 +9433,15 @@
               const f = n.form, A = W.M.map((v, i) => v * f.r[i % 3]), e = { A, t: W.t, k: f.k, teil: tt };
               if (f.k === 'tierauge') auge.push(W.t[2]);
               if (rr === 'legFL' || rr === 'legHL') lauf[rr].push(e);
-              if (f.k === 'fell' || f.k === 'nase') { e.lauf = !!rr; leib.push(e); }
+              if (f.k === 'fell' || f.k === 'nase') { e.lauf = !!rr; e.paar = rr ? (rr[3] === 'F' ? 'legFL' : 'legHL') : null; leib.push(e); }
             }
             for (const c of n.children) geh(c, W, rr, tt);
           })(T.wolf, { M: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] }, null, 'wolf');
+          // DIE KEULE UND DER OBERARM GEHÖREN DEM RUMPF (Koordinator 15.12.: „Brusttiefe vorn, Taille vor der Keule“): Oberschenkel und
+          // Oberarm liegen im Fell des Rumpfs bis Knie und Ellbogen — über dieser Höhe trägt jeder Lauf-Teil den Umriss, darunter die Röhre
+          // (lebend Reh: Keule 0,257, Flanke 0,214, Brust 0,274 Lt; Mittelhand und Röhrbein bleiben Läufe)
+          const knie = { legFL: ort.get(T[KETTE.legFL[1]])[1], legHL: ort.get(T[KETTE.legHL[1]])[1] };
+          for (const e of leib) if (e.lauf) e.yK = knie[e.paar];
           let zmin = Infinity, zmax = -Infinity;
           for (const e of leib) if (!e.lauf) { const h = Math.hypot(e.A[6], e.A[7], e.A[8]); zmin = Math.min(zmin, e.t[2] - h); zmax = Math.max(zmax, e.t[2] + h); }
           const Lt = zmax - zmin;
@@ -9448,7 +9453,7 @@
             let top = -Infinity, bot = Infinity, wid = 0;
             for (const e of leib) { if (e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (!y) continue; const x = zSchnitt(e, 2, 0, z); top = Math.max(top, y[1]); bot = Math.min(bot, y[0]); wid = Math.max(wid, -x[0], x[1]); }
             if (!(top > bot)) return null;
-            for (const e of leib) { if (!e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (!y || 0.5 * (y[0] + y[1]) < bot) continue; const x = zSchnitt(e, 2, 0, z); top = Math.max(top, y[1]); wid = Math.max(wid, -x[0], x[1]); }
+            for (const e of leib) { if (!e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (!y || y[1] <= e.yK) continue; const x = zSchnitt(e, 2, 0, z); top = Math.max(top, y[1]); bot = Math.min(bot, Math.max(y[0], e.yK)); wid = Math.max(wid, -x[0], x[1]); }
             return { top, bot, wid };
           };
           // DER QUERSCHNITT DES LEBENDEN TIERS (Schöpfer-Koordinator 15.12.: „der Rumpf ist ein Brett … nimm DENSELBEN“): je Station
@@ -9458,14 +9463,18 @@
           const strahlen = (z, s, cy) => {
             const r = new Array(QK).fill(0);
             leib.forEach((e, ie) => {
-              if (e.lauf) { const y = zSchnitt(e, 2, 1, z); if (!y || 0.5 * (y[0] + y[1]) < s.bot) return; }
+              if (e.lauf) { const y = zSchnitt(e, 2, 1, z); if (!y || y[1] <= e.yK) return; }
               const I = inv[ie], o = [-e.t[0], cy - e.t[1], z - e.t[2]];
               const s0 = [0, 1, 2].map((i) => I[3 * i] * o[0] + I[3 * i + 1] * o[1] + I[3 * i + 2] * o[2]);
               for (let k = 0; k < QK; k++) {
                 const ph = (2 * Math.PI * k) / QK, dx = Math.sin(ph), dy = Math.cos(ph);
                 const s1 = [0, 1, 2].map((i) => I[3 * i] * dx + I[3 * i + 1] * dy);
                 const a = skalar(s1, s1), b = 2 * skalar(s0, s1), c = skalar(s0, s0) - 1, D = b * b - 4 * a * c;
-                if (D > 0) r[k] = Math.max(r[k], (-b + Math.sqrt(D)) / (2 * a));
+                if (!(D > 0)) continue;
+                let t = (-b + Math.sqrt(D)) / (2 * a);
+                // der Lauf-Teil endet am Knie: ein Strahl, der ihn unter der Höhe verlässt, endet auf ihr (die Röhre trägt den Rest)
+                if (e.lauf && cy + t * dy < e.yK) { const tc = dy < 0 ? (e.yK - cy) / dy : -1; if (!(tc > Math.max(0, (-b - Math.sqrt(D)) / (2 * a)))) continue; t = tc; }
+                r[k] = Math.max(r[k], t);
               }
             });
             return r.map((v) => v / Lt);
@@ -9694,6 +9703,11 @@
           return MK;
         }
         const LIEGE_DRUCK = 7500; // Pa, mittlerer Auflagedruck auf Waldboden: zwischen weicher Unterlage 6–8 und hartem Boden 10 kPa
+        // die Senke des Querschnitts q in den Boden (EINE Quelle für Rumpf und Läufe; Herleitung in leibPunkt)
+        function liegeSenke(q, d) {
+          const bA = (9.81 * d.p.masse) / (LIEGE_DRUCK * 0.55 * d.L), rdv = 0.5 * (q.top + q.bot), rK = (rdv * rdv) / Math.max(1e-4, q.wid);
+          return Math.min(0.3 * q.wid, (bA * bA) / (8 * rK));
+        }
         function leibPunkt(u, phi, d, o) {
           const q = quer(u, d);
           // der Rand ist der Strahl des lebenden Querschnitts (gattungLeib strahl), Rücken mit der Rückenhöhe, Bauch und Flanke mit
@@ -9705,7 +9719,7 @@
           const r0 = mischen(strahl(d.profil, u, phi), Math.sqrt(kurve(d.profil.u, d.profil.flaeche, u) / Math.PI), 0.6 * pr);
           let lat = r0 * s * q.fB;
           let dor = r0 * c * (c >= 0 ? q.fT : q.fB);
-          const wid = q.wid, ax = q.ax, rdv = 0.5 * (q.top + q.bot);
+          const wid = q.wid, ax = q.ax;
           const m = merkmal(u, phi, d, q);
           const rr = Math.hypot(lat, dor) || 1e-9, f = 1 + m.ein / rr;
           lat *= f; dor *= f;
@@ -9714,8 +9728,7 @@
           // Unterlage 6–8 kPa): der Streifen der Auflage ist m g ÷ (Druck × Rumpf-Länge 0,55 L) breit, die Senke die Pfeilhöhe
           // dieser Sehne am Krümmungsradius unten (Ellipse c² ÷ a) — vorher sank jeder Querschnitt pauschal 0,14 × Halbbreite
           // ein (eine 12-cm-Kante am Reh, das Gewicht trägt 4–5 cm)
-          const bA = (9.81 * d.p.masse) / (LIEGE_DRUCK * 0.55 * d.L), rK = (rdv * rdv) / Math.max(1e-4, wid);
-          const senke = Math.min(0.3 * wid, (bA * bA) / (8 * rK));
+          const senke = liegeSenke(q, d);
           o.y = wid - senke + lat * (lat > 0 ? mischen(0.88, 1, pr) : 1); // Seitenlage: obere Flanke sinkt unter dem Eigengewicht
           o.z = -(ax + dor);
           // Weichgewebe ist nahezu inkompressibel (Fung 1993, Poisson ν ≈ 0,49): was unter den Boden fiele, legt sich flach (weiches
@@ -9723,7 +9736,7 @@
           const kf = Math.max(0.001, 0.25 * senke + 0.002), y0 = o.y;
           o.y = y0 > 12 * kf ? y0 : kf * Math.log1p(Math.exp(y0 / kf));
           o.z -= (dor / rr) * 0.5 * (o.y - y0);
-          o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid * 0.86; o.cz = -ax;
+          o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid - senke; o.cz = -ax;
           return o;
         }
         const _A = {}, _B = {}, _C = {}, _D = {}, _E = {}, _F = [0, 0, 0];
@@ -9743,7 +9756,8 @@
         function beinKette(b, d, alle) {
           const q = quer(b.u, d); const bot = q.bot, wid = q.wid, ax = q.ax;
           const X0 = (lage(d.profil, b.u) - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
-          const yStart = wid * 0.86 + b.seite * wid * 0.22;
+          // die Wurzel liegt auf der Mitte des eingesunkenen Rumpfs (liegeSenke) — vorher auf der pauschalen 0,86 × Halbbreite
+          const yStart = wid - liegeSenke(q, d) + b.seite * wid * 0.22;
           const paar = b.seite > 0 ? alle.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1) : null;
           const pkt = [], rad = [];
           const n = b.weg.length;
