@@ -2021,10 +2021,11 @@ class AnazhRealm_siedlung_wege {
                     const kf = globalThis.__gelaendeCore.lavaKrusteForm(1 / AnazhRealm.WEGE_KARTE.saum.freq);
                     const fb = globalThis.__gelaendeCore.lavaKrusteFormHaelt(K.relief, kf.krusteM);
                     if (fb) this._bruchMelden(`LAVA_KRUSTE: ${fb} · Täter: gelaende-core.js (lavaKrusteForm)`, new Error("form")); // prettier-ignore
-                    const wr = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))); // prettier-ignore
+                    // die Weite des Risses: offen, solange darunter Schmelze liegt — er schließt sich nicht, er erlischt (`wr` unten)
+                    const wo = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
-                    const o = wr.mul(K.offen).mul(rand);
+                    const o = wo.mul(K.offen).mul(rand);
                     const cf = r.x.abs();
                     const riss0 = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
                     // das feine Netz öffnet mit der Hitze der Haut (w) und schließt, wenn sein Pixel die Zelle nicht trägt
@@ -2047,6 +2048,14 @@ class AnazhRealm_siedlung_wege {
                         .sub(2 / 255)
                         .mul(255 / 8)
                         .clamp(0.0, 1.0);
+                    // DER RISS ERLISCHT (gelaende-core `lavaRissGlut`): er zeigt die Schmelze, bis das feine Netz reißt (tR ≈ 32 s),
+                    // danach altert die Haut IM Spalt wie die Platte, t − tR alt: w_r = w − b·ln(1 − (tR/tE)·e^(w/b)) — das Alter t
+                    // liest die Welt aus der Haut selbst (w = b·ln(tE/t)). Bis hier glühte der Riss, solange das Byte Schmelze trug: Stunden
+                    const rg = globalThis.__gelaendeCore.lavaRissGlut(hs, (K.rissK - td) / (t0 - td));
+                    // DER NERV DES ERLÖSCHENS (`lavaRissGlutHaelt`, O(1) beim Bau, still bis zum Bruch)
+                    const eb = globalThis.__gelaendeCore.lavaRissGlutHaelt(rg);
+                    if (eb) this._bruchMelden(`LAVA_KRUSTE: ${eb} · Täter: gelaende-core.js (lavaRissGlut)`, new Error("erlischt")); // prettier-ignore
+                    const wr = _T.max(w, w.sub(_T.float(1).sub(w.div(k7(hs.b)).exp().mul(k7(rg.tR / rg.tE))).max(1e-4).log().mul(k7(hs.b))).mul(gh)).min(k7(rg.wR)); // prettier-ignore
                     const wh = w
                         .sub(
                             fh

@@ -3702,9 +3702,12 @@
         // Konvektion) über der Basis der Kruste, an der Luft `luftC`, am Wasser mit dem Filmsieden
         const q = { T_kruste: Math.min(innen, S.tSchmelz, V.krusteBasis) - 273.15, T_luft: luftC, h_konv: amWasser ? V.wasser : P.h_konv }; // prettier-ignore
         const haut = kruste > 0 ? VULKAN.oberflaechenTemp(Object.assign({}, P, q), tk) + 273.15 : innen;
-        // DER RISS: der Spalt der Kruste zeigt ihre Basis — die 1070-°C-Isotherme (Hon 1994), solange darunter Schmelze liegt;
-        // danach die Platte selbst. Nie kälter als die Haut.
-        const riss = Math.max(haut, t < fest ? Math.min(t0, V.krusteBasis) : innen);
+        // DER RISS: der Spalt der Kruste zeigt ihre Basis (die 1070-°C-Isotherme, Hon 1994), bis das feine Netz reißt
+        // (`lavaRissGlut`: tR); danach altert die Haut IM Riss nach demselben Gesetz wie die Platte, t − tR alt — er erlischt.
+        // Bis hier zeigte er die Basis, bis die Decke erstarrt war: Stunden glühende Risse. Nie kälter als die Haut.
+        const tR = lavaKrusteForm(LAVA_RISS_NETZ_M).alterS;
+        const rissHaut = t <= tR || !(kruste > 0) ? Math.min(t0, V.krusteBasis) : VULKAN.oberflaechenTemp(Object.assign({}, P, q), Math.min(t - tR, fest)) + 273.15; // prettier-ignore
+        const riss = Math.max(haut, t < fest ? rissHaut : innen);
         return {
             temperatur: haut - 273.15,
             innen: innen - 273.15,
@@ -3801,11 +3804,34 @@
         const d = Math.abs(s.b * Math.log(s.tE / 30) - s.w30);
         return d <= 0.05 ? null : "die gestreckte Haut verfehlt die Haut des Kerns bei 30 s um " + d.toFixed(3) + " der Spanne (Soll ≤ 0,05)"; // prettier-ignore
     }
+    // DER RISS ERLISCHT (C8): das feine Netz reißt, wenn die Kruste ihr Plattenmaß 5·C ≈ 3,7 cm trägt (Bai & Pollard 2000;
+    // Hon 1994 C = C_k·√t → tR ≈ 32 s), der Spalt zeigt die Schmelze `wR` (Spanne), und ab dann altert die Haut IM Spalt nach
+    // demselben Gesetz wie die Platte (`lavaHautStreck`): w = b·ln(tE/(t − tR)). Der Riss schließt sich nicht, er erlischt tR
+    // nach der Platte. → { tR, tE, b, wR } — die Welt rechnet t aus der Haut: 1 − tR/t = 1 − (tR/tE)·e^(w/b).
+    const LAVA_RISS_NETZ_M = 0.0367;
+    function lavaRissGlut(hs, wR) {
+        return Object.freeze({ tR: lavaKrusteForm(LAVA_RISS_NETZ_M).alterS, tE: hs.tE, b: hs.b, wR });
+    }
+    // der Riss in der Spanne beim Alter t (s): die Schmelze bis tR, danach die Haut im Spalt
+    function lavaRissW(t, r) {
+        return t <= r.tR ? r.wR : Math.min(r.wR, Math.max(0, r.b * Math.log(r.tE / (t - r.tR))));
+    }
+    // DER NERV DES ERLÖSCHENS (rein, O(1)): am Glut-Ende tE der Platte trägt der Riss ≤ 1 % der Leuchtdichte des frischen Risses
+    // (Planck × CIE, `glutAus`; Keszthelyi & Denlinger 1996: die Haut glüht nur die ersten Minuten) → null oder der Bruch als Satz.
+    function lavaRissGlutHaelt(r) {
+        const L = (t) => glutAus(LAVA.glueht + lavaRissW(t, r) * (LAVA.ausbruch - LAVA.glueht), LAVA.ausbruch);
+        const q = L(r.tE) / Math.max(1e-12, L(1));
+        return q <= 0.01 ? null : "der Riss glüht am Glut-Ende " + r.tE.toFixed(0) + " s mit " + q.toExponential(2) + " der frischen Leuchtdichte (Soll ≤ 0,01)"; // prettier-ignore
+    }
     function lavaSelbsttest() {
         const f = [];
         const hs = lavaHautStreck({ stein: { rho: 2650, c: 790, tSchmelz: 1500 } }, LAVA.dicke);
         if (lavaHautStreckHaelt(hs) !== null) f.push(lavaHautStreckHaelt(hs));
         if (!lavaHautStreckHaelt({ b: hs.b * 2, tE: hs.tE, w30: hs.w30 })) f.push("der Nerv der Streckung schweigt bei doppeltem b"); // prettier-ignore
+        const rg = lavaRissGlut(hs, (1413.15 - LAVA.glueht) / (LAVA.ausbruch - LAVA.glueht));
+        if (lavaRissGlutHaelt(rg) !== null) f.push(lavaRissGlutHaelt(rg));
+        if (!lavaRissGlutHaelt({ ...rg, tR: hs.tE })) f.push("der Nerv des Erlöschens schweigt, wenn der Riss erst am Glut-Ende reißt"); // prettier-ignore
+        if (Math.abs(rg.tR - 32) > 1.5) f.push("das feine Netz reißt bei " + rg.tR.toFixed(1) + " s statt 32 (5·C = 3,7 cm)");
         const kf = lavaKrusteForm(1 / 0.7);
         if (Math.abs(lavaPlatteM(32) - 0.0367) > 0.001) f.push("die Platte der 32-s-Haut trägt " + lavaPlatteM(32).toFixed(4) + " m statt 3,7 cm (5·C, Hon 1994)"); // prettier-ignore
         if (Math.abs(lavaPlatteM(kf.alterS) - 1 / 0.7) > 1e-9) f.push("Alter und Platte der Form sind nicht EIN Gesetz");
@@ -3840,9 +3866,10 @@
         const h1 = lava(3600, false, 20, st).temperatur;
         if (Math.abs(h1 - 20 - 283) > 0.3 * 283) f.push("1 h trägt " + h1.toFixed(0) + " °C statt 303 ±30 %");
         if (lava(3600, true, 20, st).temperatur >= h1) f.push("am Wasser kälter");
-        // der Riss nach 10 min glüht an der Kruste-Basis (1070 °C), die Haut nicht mehr
-        const r10 = lava(600, false, 20, st);
-        if (Math.abs(r10.riss - 1070) > 0.01 || !(r10.rissGlut > 0) || r10.glut > 0) f.push("der Riss nach 10 min zeigt nicht die Schmelze");
+        // der Riss glüht nach 10 s an der Kruste-Basis (1070 °C); nach 10 min ist er erloschen wie die Haut
+        const [r0, r10] = [lava(10, false, 20, st), lava(600, false, 20, st)];
+        if (Math.abs(r0.riss - 1070) > 0.01 || !(r0.rissGlut > 0)) f.push("der frische Riss zeigt nicht die Basis der Kruste");
+        if (r10.rissGlut > 0 || r10.glut > 0 || !(r10.riss >= r10.temperatur)) f.push("der Riss nach 10 min glüht noch (" + r10.riss.toFixed(0) + " °C)"); // prettier-ignore
         const g = lavaGegenHon(st);
         if (g.abwPct > 30) f.push("die Kurve weicht " + g.abwPct.toFixed(1) + " % von Hon 1994 ab (Soll ≤ 30 %)");
         if (Math.abs(g.glutEndeS - 93) > 0.3 * 93) f.push("Glut-Ende " + g.glutEndeS.toFixed(0) + " s statt 93 ±30 %");
@@ -17926,6 +17953,9 @@
         lavaKrusteFormHaelt: lavaKrusteFormHaelt,
         lavaHautStreck: lavaHautStreck,
         lavaHautStreckHaelt: lavaHautStreckHaelt,
+        lavaRissGlut: lavaRissGlut,
+        lavaRissW: lavaRissW,
+        lavaRissGlutHaelt: lavaRissGlutHaelt,
         glutBildHaelt: glutBildHaelt,
         lava: lava,
         lavaHautHaelt: lavaHautHaelt,
