@@ -2130,7 +2130,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const n = o.nachher || null;
             console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
             // je Schritt seine Zeit und die Ruhe der Welt in den Zügen (Hülle 21): wo die Probe wartet, steht beim Namen
-            if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")} — die Welt ruhte ${(o.stehtMs / 1000).toFixed(1)} s (nur in den Zügen)${o.quittung && o.quittung.ms != null ? ` · Quittung der Fäden ${o.quittung.ms} ms` : ""}`); // prettier-ignore
+            if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")} — die Welt ruhte ${(o.stehtMs / 1000).toFixed(1)} s (nur in den Zügen)${o.quittung && o.quittung.ms != null ? ` · Quittung der Fäden ${o.quittung.ms} ms` : ""}${o.boden && o.boden.zeile ? ` · ${o.boden.zeile}` : ""}`); // prettier-ignore
             if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
             // was die Naht vor jedem Griff hergab (takt 12, `tauschAbschied`): je hin und zurück belegt vor → nach dem Collector
             if (o.abschied) console.log(`  Speicher hergegeben vor dem Griff: ${o.abschied.map((x) => `${x.wo} ${x.vorMb} → ${x.nachMb} MB (${x.ms} ms)`).join(" · ")}`); // prettier-ignore

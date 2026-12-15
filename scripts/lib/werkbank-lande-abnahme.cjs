@@ -838,6 +838,26 @@ function probeRestNachAnkunft(texte, ankunft, M, mutante) {
     const kern = rest.some((d) => (M || []).some((c) => (c.scripts || []).includes(d)));
     return Object.fromEntries([...rest, ...(kern && texte["cores.manifest.json"] !== undefined ? ["cores.manifest.json"] : [])].map((d) => [d, texte[d]])); // prettier-ignore
 }
+// DER BODEN FÄLLT, DIE PROBE WARTET (platz8 A134; Koordinator 15.12. 06:35, Zeuge platz4 probe-hof2: „nach 40 s noch 10 offene Kacheln
+// (vorher 38)“ — der Neubau mit EINEM Voxel-Worker braucht ≈ 60 s, die feste Frist von 40 s machte jede Probe eines Gelände-Kerns rot):
+// (rein) gewartet wird, SOLANGE die Zahl der offenen Kacheln fällt; rot erst nach BODEN_STILL_MS ohne Fall (Nielsen 1993, Usability
+// Engineering Kap. 5.5: 10 s Grenze der Aufmerksamkeit) oder am Deckel (BODEN_DECKEL_MS, das Doppelte des gemessenen Neubaus).
+// `bodenWeiter` läuft als Text in der Seite (werkbank-starte.cjs `bodenAbwarten`), EINE Regel für Bild und Probe. Mutante „feste Frist“
+const BODEN_STILL_MS = 10000;
+const BODEN_DECKEL_MS = 120000;
+function bodenWeiter(z, still, deckel, mutante) {
+    if (!(z.offen > 0)) return false;
+    if (mutante === "feste Frist") return z.wartMs < 40000;
+    return z.wartMs < deckel && z.wartMs - z.fielMs < still;
+}
+// (rein) die Zeile des Bodens: Wartezeit und Kacheln je Sekunde; `rot` ist null, wenn der Boden steht, sonst der Grund beim Namen
+function bodenUrteil(b, still, deckel) {
+    const jeS = b.wartS > 0 ? +((b.offen0 - b.offen) / b.wartS).toFixed(1) : 0;
+    const zeile = `Boden ${b.offen0} → ${b.offen} offene Kacheln in ${b.wartS} s (${jeS} Kacheln/s)`;
+    if (!(b.offen > 0)) return { zeile, jeS, rot: null };
+    const grund = b.wartS * 1000 >= deckel ? `am Deckel ${deckel / 1000} s` : `${b.stillS} s ohne Fall (Stillstand ab ${still / 1000} s)`;
+    return { zeile, jeS, rot: `der Boden im Blick hat nach ${b.wartS} s noch ${b.offen} offene Kacheln (vorher ${b.offen0}, ${jeS} Kacheln/s; ${grund})` }; // prettier-ignore
+}
 
-Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, NERV_FORMAT, nervZeileFehlt, nervWegZeile, landeSchlussZeile, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, BODEN_STILL_MS, BODEN_DECKEL_MS, bodenWeiter, bodenUrteil, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, NERV_FORMAT, nervZeileFehlt, nervWegZeile, landeSchlussZeile, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

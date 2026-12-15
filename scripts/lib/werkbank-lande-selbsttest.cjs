@@ -343,6 +343,15 @@ function landeSelbsttest() {
                 const tz = { "samen-core.js": "S", "stamm/feld-dsl.js": "F", "cores.manifest.json": "M" };
                 const rz = PR(tz, ["samen-core.js"], MZ), rk = PR({ ...tz, "phyto-core.js": "P" }, ["samen-core.js"], MZ); // prettier-ignore
                 if (Object.keys(rz).join() !== "stamm/feld-dsl.js" || rz["stamm/feld-dsl.js"] !== "F" || Object.keys(rk).sort().join() !== "cores.manifest.json,phyto-core.js,stamm/feld-dsl.js" || Object.keys(PR({ "samen-core.js": "S", "cores.manifest.json": "M" }, ["samen-core.js"], MZ)).length) f.push(`A134 Zug aus Ankunft + Leser: der Rest des Zugs ist falsch (${JSON.stringify([rz, rk])})`); // prettier-ignore
+                // (platz8 A134) Zeuge platz4 probe-hof2: der Boden fiel 38 → 10 in 40 s, die feste Frist nannte es rot; der Wärter wartet,
+                // solange er fällt (Neubau ≈ 60 s → 0), steht er 10 s, nennt er den Stillstand, fällt er zu langsam, den Deckel
+                const { bodenWeiter: BW, bodenUrteil: BU, BODEN_STILL_MS: BS, BODEN_DECKEL_MS: BD } = WERKBANK_NAMEN;
+                const warte = (offenBei, mut) => { let min = offenBei(0), fiel = 0, t = 0; while (BW({ offen: offenBei(t), wartMs: t, fielMs: fiel }, BS, BD, mut)) { t += 500; if (offenBei(t) < min) [min, fiel] = [offenBei(t), t]; } return { offen0: offenBei(0), offen: offenBei(t), wartS: t / 1000, stillS: (t - fiel) / 1000 }; }; // prettier-ignore
+                const hof = (t) => Math.max(0, 38 - Math.floor((38 * t) / 60000)), steht = (t) => Math.max(10, 38 - Math.floor(t / 500)), zaeh = (t) => 100 - Math.floor(t / 5000); // prettier-ignore
+                const [bh, bs, bz, bm] = [warte(hof), warte(steht), warte(zaeh), warte(hof, "feste Frist")].map((x) => ({ ...x, u: BU(x, BS, BD) }));
+                if (bh.u.rot || bh.wartS < 55 || bh.wartS > 61 || !/Kacheln\/s/.test(bh.u.zeile)) f.push(`A134 Boden probe-hof2: der fallende Neubau steht nicht in ≈ 60 s grün (${JSON.stringify(bh)})`); // prettier-ignore
+                if (!/ohne Fall/.test(bs.u.rot || "") || bs.wartS > 30 || !/am Deckel 120 s/.test(bz.u.rot || "") || !/Kacheln\/s/.test(bz.u.rot)) f.push(`A134 Boden: Stillstand oder Deckel stehen nicht beim Namen (${JSON.stringify([bs.u, bz.u])})`); // prettier-ignore
+                if (!bm.u.rot) f.push("A134 Mutante feste Frist: auch sie stünde grün — der Fall probe-hof2 trennt die feste Frist nicht vom Wärter"); // prettier-ignore
                 if (Object.keys(PR(tz, ["samen-core.js"], MZ, "nur Ankunft gebucht")).join() === "stamm/feld-dsl.js") f.push("A134 Mutante nur Ankunft gebucht besteht: der Leser des Zugs bliebe ungetauscht und ungebucht — drei `lande` für einen Zug"); // prettier-ignore
                 if (!/nie gegen die Linie|der EINE Griff/.test(landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(laden, J - 5e5), kopf116, []), J).join())) f.push("A117 Fall b54f6fa6: die Probe vom Laden belegt den Kopf an der Wand — von und Linie gehen auseinander"); // prettier-ignore
                 const em = "worlds/garage/entwurf-motorrad.js";
