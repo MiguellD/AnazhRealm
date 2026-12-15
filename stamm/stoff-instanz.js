@@ -74,7 +74,7 @@ class AnazhRealm_stoff_instanz {
                       ? T.select(T.attribute("uv", "vec2").x.greaterThanEqual(ab), T.float(1), T.float(0))
                       : T.float(0),
                 narbe || null,
-                art === "durch" ? T.vec3(0, 0, 0) : null
+                art === "durch" ? T.attribute("durch", "vec4").xyz : null
             );
             // DIE WACHE DER REIHEN (w27-karte-nadel): je Programm-Bau der Karte liest jeder Leser „karteNadel" und „karteJahr" aus
             // EINEM Knoten (`_karteNadel`) — zwei Knoten eines Namens sind zwei Deklarationen im WGSL, und die Pipeline sagt ab
@@ -143,9 +143,6 @@ class AnazhRealm_stoff_instanz {
                         .mul(this.durch || T.diffuseColor.rgb)
                         .mul(1 / Math.PI)
                 );
-                if (this.durch) ein.reflectedLight.directDiffuse.addAssign(T.vec3(0, 0, 0.2)); // PROBE blau
-                if (this.durch) ein.reflectedLight.directDiffuse.addAssign(T.vec3(0, 1, 0).mul(ein.lightColor.g)); // PROBE gruen = Licht
-                if (this.durch) ein.reflectedLight.directDiffuse.addAssign(T.vec3(1, 0, 0).mul(f.mul(0.3))); // PROBE rot = Durchlass-Faktor
             }
         }
         LaubLicht.bau = bau;
