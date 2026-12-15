@@ -198,6 +198,12 @@ class AnazhRealm_studio_bruecke {
                 `TAUSCH ${was}: der Tausch ${L.was} läuft seit ${Math.round((performance.now() - L.seit) / 1000)} s — ein zweiter baut nie neben ihm (beide Fassungen stünden im Käfig der Zeiger)`
             );
         const marke = { was: String(was), seit: performance.now(), kette: null, nein: null, fertig: false };
+        // (A134) DIE ZEIT JEDER KETTE: der Beginn dieser Kette grenzt das „nach“ der vorigen (`tauschBildLang` bis); eine Kette eines
+        // Buchs (stamm, Faden — der Kern trägt seine Schritte selbst) hält ihr Bild unter demselben Nerv, sonst stand ihre Aufgabe
+        // beim Kern davor (Meister-Welt 01:13: siedlung-wege hielt 1578 ms, der Nerv nannte gelaende)
+        AnazhRealm.__tauschKetteSeit = marke.seit;
+        const buchKette = /\.js$/.test(marke.was);
+        const langB = buchKette ? AnazhRealm._tauschLangeAufgaben() : null;
         const vc = this.state && this.state.voxelChunks;
         const bodenVor = vc ? vc.size : 0; // trug die Welt Boden, muss sie ihn nach dem Tausch tragen (`_tauschZeichnetNach`)
         const leuteVor = typeof this._bewohnerHalb === "function" ? this._bewohnerHalb().halb : null; // (die Halben vor dem Tausch; null: der Nerv kam erst mit ihm)
@@ -212,6 +218,17 @@ class AnazhRealm_studio_bruecke {
             } finally {
                 zeuge.ende = marke.fertig = true;
                 if (this._tauschLauf === marke) this._tauschLauf = null;
+                if (langB) {
+                    const zeit = [
+                        { s: "kette", t: marke.seit },
+                        { s: "nach", t: performance.now() },
+                    ];
+                    setTimeout(() => {
+                        const k = AnazhRealm.__tauschKetteSeit || 0;
+                        const nerv = AnazhRealm.tauschBildLang(marke.was, langB.nimm(), zeit, k > zeit[1].t ? k : Infinity); // prettier-ignore
+                        if (nerv) this._bruchMelden(nerv);
+                    }, AnazhRealm.TAUSCH_BILD_NACH);
+                }
             }
         })();
         marke.kette = new Promise((ja, nein) => {
@@ -422,8 +439,10 @@ class AnazhRealm_studio_bruecke {
         // TAUSCH_BILD_NACH ms später und zählt, was die Kette danach anstieß (Ofen, Leser im Takt, Wache), als „nach“
         const fertig = () => {
             schritt("nach");
+            const nachT = performance.now();
             setTimeout(() => {
-                const nerv = AnazhRealm.tauschBildLang(id, lang.nimm(), zeit);
+                const k = AnazhRealm.__tauschKetteSeit || 0; // die nächste Kette der Reihe beginnt: ihr gehört, was danach anfängt
+                const nerv = AnazhRealm.tauschBildLang(id, lang.nimm(), zeit, k > nachT ? k : Infinity);
                 if (nerv) this._bruchMelden(nerv);
                 if (!AnazhRealm.__tauschBildGeprueft)
                     for (const f of AnazhRealm._tauschBildSelbsttest((AnazhRealm.__tauschBildGeprueft = true)))
@@ -9050,9 +9069,13 @@ AnazhRealm.TAUSCH_BILD_MS = 50;
 // ab dieser Länge (Zeichen) merkt `_codeKern` seinen Text: darunter kostet der Lauf weniger als das Nachschlagen (eine Funktion)
 AnazhRealm.CODE_KERN_MERK = 65536;
 AnazhRealm.TAUSCH_BILD_NACH = 3000;
-AnazhRealm.tauschBildLang = (datei, lang, zeit) => {
+// (A134) `bis`: der Beginn der NÄCHSTEN Kette der Reihe — was danach anfängt, gehört ihr, nie diesem Buch (Meister-Welt 15.12. 01:13,
+// Akt 7485: der Zug gelaende-core + stamm/siedlung-wege.js nannte gelaende mit 1579 ms „nach“, die Aufgabe war das `onload` des
+// Blobs der Wege, ihr Stamm-Tausch hatte keinen Nerv). Band: W3C Long Tasks / LoAF — eine Aufgabe zählt dem, der sie anstieß
+AnazhRealm.tauschBildLang = (datei, lang, zeit, bis = Infinity) => {
     let w = null;
-    for (const a of lang || []) if (a.dauer > AnazhRealm.TAUSCH_BILD_MS && (!w || a.dauer > w.dauer)) w = a;
+    for (const a of lang || [])
+        if (a.start < bis && a.dauer > AnazhRealm.TAUSCH_BILD_MS && (!w || a.dauer > w.dauer)) w = a;
     if (!w || !zeit || !zeit.length) return null;
     const ende = w.start + w.dauer;
     const je = w.start < zeit[0].t ? [`davor ${Math.round(Math.min(zeit[0].t, ende) - w.start)}`] : [];
@@ -9061,7 +9084,7 @@ AnazhRealm.tauschBildLang = (datei, lang, zeit) => {
         const von = Math.max(zeit[i].t, w.start);
         if (bis - von >= 1) je.push(`${zeit[i].s} ${Math.round(bis - von)}`);
     }
-    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms${w.wer ? ` · im Bild ${w.wer}` : ""} · Täter: stamm/studio-bruecke.js kernTausch`; // prettier-ignore
+    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms${w.wer ? ` · im Bild ${w.wer}` : ""} · Täter: ${/\.js$/.test(datei) ? `der Tausch von ${datei} (stamm/studio-bruecke.js stammTausch)` : "stamm/studio-bruecke.js kernTausch"}`; // prettier-ignore
 };
 // die langen Aufgaben der Seite (passiv: EIN Beobachter je Seite, ein Ring der letzten 128; kein Takt): `nimm()` gibt die seit dem Ruf
 AnazhRealm._tauschLangeAufgaben = () => {
@@ -9126,6 +9149,10 @@ AnazhRealm._tauschBildSelbsttest = () => {
     )
         // prettier-ignore
         f.push("NERV tauschBildLang: das Skript, das das Bild hielt, steht nicht in der Zeile");
+    // die Aufgabe der nächsten Kette (Start 500 nach ihrem Beginn 450) gehört ihr: dieses Buch schweigt, ohne Grenze feuerte es
+    const naechste = [{ start: 500, dauer: 1579 }];
+    if (AnazhRealm.tauschBildLang("x", naechste, z, 450)) f.push("NERV tauschBildLang: die Aufgabe der nächsten Kette zählt dem Buch davor"); // prettier-ignore
+    if (!AnazhRealm.tauschBildLang("x", naechste, z)) f.push("NERV tauschBildLang: ohne Grenze schweigt die Aufgabe nach der Kette"); // prettier-ignore
     return f;
 };
 // DER NERV DES PLANETEN-TAUSCHS (rein, O(1), werkzeug1 B20): ein Tausch von planet-core ruft keine Ankunft und baut den Boden
