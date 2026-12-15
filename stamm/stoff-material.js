@@ -4309,14 +4309,17 @@ class AnazhRealm_stoff_material {
                 // das Gestein der Wand (C14, gelaende-core `felsGeoGestein`): Faktor der Bank und harter Anteil aus der Zeile der Tafel
                 bf: _geoU((g) => g.bf),
                 sand: _geoU((g) => g.sand),
+                // der Ton der Bank und der Fuge des Gesteins am Ort (gelaende-core `felsTon`): derselbe, den der Vertex trägt
+                ton: _geoU((g) => g.ton),
+                fuge: _geoU((g) => g.fuge),
             };
             // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand, fuss]) => {
-                    const _G = { te, cs, sn, amp, k, bf, sand };
+                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand, ton, fuge, fuss]) => {
+                    const _G = { te, cs, sn, amp, k, bf, sand, ton, fuge };
                     // `fuss` = Schirm-Meter je Pixel (`_pxM`): Farbe und Körper der Bank stehen als ihr Mittel, wo der Pixel sie
                     // nicht trägt — dieselbe Nyquist-Regel wie die Masche des Studios (gelaende-core `felsTraegtO`)
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G, fuss);
@@ -4344,6 +4347,8 @@ class AnazhRealm_stoff_material {
                         { name: "k", type: "float" },
                         { name: "bf", type: "float" },
                         { name: "sand", type: "float" },
+                        { name: "ton", type: "float" },
+                        { name: "fuge", type: "float" },
                         { name: "fuss", type: "float" },
                     ],
                 });
@@ -4377,6 +4382,8 @@ class AnazhRealm_stoff_material {
                     _geo.k,
                     _geo.bf,
                     _geo.sand,
+                    _geo.ton,
+                    _geo.fuge,
                     _pxM
                 ),
                 _gate

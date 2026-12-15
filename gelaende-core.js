@@ -6679,6 +6679,10 @@
         // Kontrast; Millook Haven, Crackington-Turbidite im Licht des Fotos: σL* 19,5 bei L* 36 — vorher 0,6 × [1,35 1,28 1,18]: σL* 13,4)
         sandMisch: 1,
         sandTon: Object.freeze([1.85, 1.8, 1.72]),
+        // DIE HAUT DER BANK (C14): die Fläche einer Bank ist zur Hälfte ihre Rinde (Verwitterung, Staub, Flechte), zur Hälfte ihr
+        // frischer Stein — harte und weiche Bank rücken so im Ton zusammen (Millook Haven, Foto im Licht des Studios: σL* 8,7 bei
+        // L* 54,5 → hart : weich ≈ 1,45 : 1 je Turbidit; vorher trug die Welt 1,8 : 1 × Bank-Hell ±22 % × Kehle ≈ 7 : 1, das Zebra)
+        haut: 0.5,
         fugeWelle: 0.25, // ± Bänke: jede Fuge wellt für sich (zwei Sinus, im Streichen und quer dazu)
         fugeLambda: [3.5, 12], // ihre Wellenlänge (m), je Fuge gezogen
         // Die Fuge ist eine KANTE, kein Strich: unter ihr die gerundete Oberkante der Bank (die Rinde, hell), über ihr die
@@ -6821,7 +6825,7 @@
     }
     // Die Bank der Heimat im Median: `FELS.bank` × das geometrische Mittel der log-gleichen Paket-Dicke (m)
     const FELS_BANK_MEDIAN = FELS.bank * Math.sqrt(FELS.paketDicke[0] * FELS.paketDicke[1]);
-    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, bf: 1, sand: FELS.akzentAnteil });
+    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, bf: 1, sand: FELS.akzentAnteil, ...felsTonPalette() }); // prettier-ignore
     const _felsGeoMemo = new WeakMap();
     function felsGeologie(L) {
         if (!L || !L.erbgut) throw new Error("felsGeologie: ohne Lage keine Geologie (K10)");
@@ -6860,6 +6864,7 @@
             bf: FELS_FOLGE_FALTE,
             sand: FELS_SAND_FALTE,
             kluft: FELSWAND.GESTEIN[0].kluftIndex, // die Falte ist die Turbidit-Folge (Zeile 0 der Tafel)
+            ...felsTonPalette(), // ihr Ton bleibt die Palette, die ihr Vertex trägt (`felsBasisGestein` ohne Zeile)
             lager: lager | 0,
         });
     }
@@ -6889,6 +6894,7 @@
             bf,
             sand: r.hartAnteil,
             kluft: r.kluftIndex,
+            ...felsTon(felsBasisZeile(r, null)),
             gestein: gi,
             t,
             lj,
@@ -7126,11 +7132,30 @@
             erde: erde ? Object.freeze({ dirt: Object.freeze([erde[0], erde[1], erde[2]]) }) : null,
             basis: b,
             dunkel: dunkel ? [dunkel[0] * f, dunkel[1] * f, dunkel[2] * f] : [b[0] * 0.45, b[1] * 0.45, b[2] * 0.45],
-            akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * FELS.sandTon[0], b[1] * FELS.sandTon[1], b[2] * FELS.sandTon[2]], // prettier-ignore
+            akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [0, 1, 2].map((i) => b[i] * (1 + (FELS.sandTon[i] - 1) * (1 - FELS.haut))), // prettier-ignore
         });
     }
-    // DER GRUNDTON DES GESTEINS (C14): trägt die Geologie eine Zeile der Tafel (G.gestein 1..7), ist der Fels ihre Rinde (Grundton),
-    // ihre frische harte Bank (Akzent) und ihre weiche Lage (dunkel) — linear wie der Entwurf sie zeichnet; ohne Zeile die Palette.
+    // Die Töne einer Zeile der Tafel durch die Haut (`FELS.haut`): die weiche Bank ist Grundton, die harte Akzent, beide halb
+    // Rinde; die Fuge bleibt die frische weiche Lage (dunkel) — der Grundton, den Vertex und Fein-Term gleich lesen.
+    function felsHaut(frisch, rinde) {
+        return [0, 1, 2].map((i) => frisch[i] + (rinde[i] - frisch[i]) * FELS.haut);
+    }
+    function felsBasisZeile(r, erde) {
+        return felsBasis(felsHaut(r.weich, r.rinde), r.weich, felsHaut(r.frisch, r.rinde), erde);
+    }
+    // DER TON DER BANK relativ zum Grundton (C14): `ton` = harte : weiche Bank − 1, `fuge` = 1 − Fuge : weiche Bank. Die Geologie
+    // trägt ihn (G.ton, G.fuge) — der Stoff der Welt liest IHN als Uniform, nie den Ton der Palette neben dem Gestein des Orts.
+    // (Funktionen, keine Konstanten: FELS_GEO_HEIMAT ruft sie beim Laden des Kerns, vor dieser Zeile)
+    function felsTon(B) {
+        const Yl = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        return { ton: FELS.sandMisch * (Yl(B.akzent) / Yl(B.basis) - 1), fuge: 1 - Yl(B.dunkel) / Yl(B.basis) };
+    }
+    // der Ton der Palette (ohne Zeile der Tafel): unabhängig vom Grundton, ein grauer Stein trägt ihn
+    function felsTonPalette() {
+        return felsTon(felsBasis([0.2, 0.2, 0.2]));
+    }
+    // DER GRUNDTON DES GESTEINS (C14): trägt die Geologie eine Zeile der Tafel (G.gestein 1..7), ist die weiche Bank ihre weiche Lage
+    // unter halber Rinde (Grundton), die harte ihr frischer Stein unter halber Rinde (Akzent), die Fuge die weiche Lage (`felsBasisZeile`).
     // Das Natur-Band hält `felsBasis` (Y ≤ FELS.grundMax; Kalk-Rinde Y 0,57 → 0,30, Basalt 0,25 bleibt). EIN Grundton je Zeile.
     const _grundMemo = new Map();
     // `B0` ist der Grundton der Palette (`felsBasis`): ohne Zeile bleibt er, mit Zeile trägt der neue seine Erde weiter.
@@ -7143,7 +7168,7 @@
         const erde = B0 && B0.erde ? B0.erde.dirt : null;
         const key = `${G.gestein}|${erde ? erde.join(",") : ""}`;
         let B = _grundMemo.get(key);
-        if (!B) _grundMemo.set(key, (B = felsBasis(r.rinde, r.weich, r.frisch, erde)));
+        if (!B) _grundMemo.set(key, (B = felsBasisZeile(r, erde)));
         _grundLetzt = { g: G.gestein, b0: B0, B };
         return B;
     }
@@ -7827,10 +7852,7 @@
     // das Sims; die Klüfte stehen senkrecht im Abstand Paket / kluftIndex (Narr & Suppe 1991: Abstand ≈ Mächtigkeit / 1,3), jeder
     // Block springt um seinen Teil der Stufe. Ab Hang tan 20° (Strahler 1950: Fels-Hänge ≥ 20°), voll ab tan 30°. Die Stufe hält das
     // Mittel des Hangs (Masse und Wasser bleiben). `aus.schutt` trägt die Halde. → Δh (m)
-    // Das Paket der Stufe: drei Maschen der Nah-Kachel (3 × 1,8 m) an der 60°-Flanke = 9,4 m Höhe — darunter liest das Netz den
-    // Zahn (≈ 0,4 Paket) nicht (Probe 15.12.: Paket 4,5 m → Zahn 1,2–2,9 m an 63°, „kein Körper“); die Profis: Stufen-Wände aus
-    // Sandstein über Ton tragen Bänke von 3 bis über 70 m, die Leiste 10 m (USGS/UNM: Morrison-Sandstein > 70 m, < 3 m; Thunderhead 10 m)
-    const WAND_KOERPER = Object.freeze({ stufeMin: 9.4, hang: [0.36, 0.58], sprung: 0.35, kluftNetz: [3, 6], ueberWasser: 1 }); // prettier-ignore
+    const WAND_KOERPER = Object.freeze({ stufeMin: 4.5, hang: [0.36, 0.58], sprung: 0.35, kluftNetz: [3, 6], ueberWasser: 1 }); // prettier-ignore
     let _wandKoerperBruch = false;
     function wandKoerper(N, G, x, z, h, s, aus) {
         const w = glatt(WAND_KOERPER.hang[0], WAND_KOERPER.hang[1], s);
@@ -7983,9 +8005,9 @@
     function felsFeinO(o, B, x, y, z, welle, G, fuss) {
         const F = FELS;
         const FM = felsMittelWerte();
-        const Yl = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        const aRel = F.sandMisch * (Yl(B.akzent) / Yl(B.basis) - 1);
-        const dRel = 1 - Yl(B.dunkel) / Yl(B.basis);
+        // der Ton der Bank ist der des Gesteins am Ort (G.ton, G.fuge — `felsTon`), nie der Palette `B` daneben (C14)
+        const aRel = G.ton,
+            dRel = G.fuge;
         const w = welle === undefined ? felsWelleO(o, x, y, z, G) : welle;
         const L = felsLageO(o, x, y, z, w, {}, G);
         const K = felsKantenO(o, L, {});
@@ -7999,8 +8021,10 @@
             o.add(o.add(1, o.mul(aRel, o.mul(spreiz, hart))), o.mul(o.mul(aRel, o.sub(1, spreiz)), mitte)),
             o.add(1, o.mul(aRel, mitte))
         );
-        const kluft = o.div(o.sub(1, o.mul(K.kluft, F.kluftDunkel * dRel)), 1 - FM.kluft * F.kluftDunkel * dRel);
-        const kehle = o.div(o.sub(1, o.mul(K.kehle, F.fuge * dRel)), 1 - FM.kehle * F.fuge * dRel);
+        const kd = o.mul(F.kluftDunkel, dRel),
+            fd = o.mul(F.fuge, dRel);
+        const kluft = o.div(o.sub(1, o.mul(K.kluft, kd)), o.sub(1, o.mul(FM.kluft, kd)));
+        const kehle = o.div(o.sub(1, o.mul(K.kehle, fd)), o.sub(1, o.mul(FM.kehle, fd)));
         const rh = F.randHell * (F.bleiche - 1);
         const rand = o.div(o.add(1, o.mul(K.rand, rh)), 1 + FM.rand * rh);
         return { bank: o.mul(o.mul(hell, akz), kluft), kante: o.mul(kehle, rand), lage: L };
