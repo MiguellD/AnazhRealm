@@ -404,9 +404,46 @@ function ableitungOffenSeite(vor, felder = ["foundry", "alter", "karten", "chunk
 // A48c: schritt die offene Ableitung noch fort (`ableitungWartet`), nennt sie, worauf die Wache wartete und wie lange, statt zu urteilen
 const ableitungWarteZeile = (A, K = TAUSCH_ABLEITUNG) => `die Ableitung war nach ${(A.ms / 1000).toFixed(1)} s offen (offen ${A.zuletzt || A.offen || "?"}, im Meisten ${A.offen || "?"}; ${A.schritte | 0} Fortschritte) — die Bildzeit ist ihre, die Wache gab die Tür nach ihrer Frist ${K.ms / 1000} s frei, das Urteil an der geschlossenen Welt reicht der Nachreicher nach`; // prettier-ignore
 const ableitungZeile = (A) => (!A || !(A.ende > 0) && A.ende != null ? "" : ableitungWartet(A) ? `, ${ableitungWarteZeile(A)}` : `, geurteilt nach dem Ende der Ableitung in Bild ${A.ende} nach ${(A.endeMs / 1000).toFixed(1)} s (ihr Median ${A.mitteMs} ms: ${A.offen || "–"})`); // prettier-ignore
+// DER STOFF, DER NICHT ZEICHNET (Seite; Koordinator 15.12.: „ein Stoff, der nicht kompiliert, ist ein stiller Bruch“): three r184
+// markiert eine Pipeline, deren Bau scheiterte (WebGPU popErrorScope, W3C WebGPU §22 GPUError), mit `backend.get(pipeline).error` und
+// überspringt ihren Draw ohne Wurf (WebGPUBackend.draw) — der Boden steht schwarz, das Bild zählt grün. Je sichtbares Objekt mit
+// Render-Objekten (`__renderObjekte`, stoff-instanz) die gebrochenen Stoffe, höchstens 6 beim Namen, dazu der letzte Kopf der GPU-Wache
+// → { n, stoffe: [{ stoff, objekt }], kopf } | null (kein WebGPU-Backend: ungelesen)
+function stoffBruchSeite() {
+    const st = anazhRealm.state;
+    const be = st.renderer && st.renderer.backend;
+    if (!be || typeof be.has !== "function" || !st.scene) return null;
+    const stoffe = new Map();
+    let n = 0;
+    const sieh = (o) => {
+        for (const ro of o.__renderObjekte || []) {
+            const p = ro && ro.pipeline;
+            if (!p || !be.has(p) || be.get(p).error !== true) continue;
+            const m = ro.material || {};
+            const k = m.name || `${m.type || "Stoff"}#${m.id}`;
+            if (!stoffe.has(k)) n++, stoffe.size < 6 && stoffe.set(k, o.name || `${o.type}#${o.id}`);
+        }
+    };
+    st.scene.traverseVisible(sieh);
+    for (const s of r._buehnenBild || []) if (s && s.traverseVisible) s.traverseVisible(sieh);
+    const ms = (r._gpuWache && r._gpuWache.meldungen) || [];
+    return { n, stoffe: [...stoffe].map(([stoff, objekt]) => ({ stoff, objekt })), kopf: ms.length ? ms[ms.length - 1].kopf : null };
+}
+// das Urteil (rein): nur Stoffe, die vorher (`vor`, derselbe Leser) noch zeichneten — ein Bruch, der schon stand, ist nicht des Tauschs
+// (Mutante „Stoff blind“: das Urteil vor dem Leser der Pipeline — der schwarze Hang stand grün)
+const stoffBruchUrteil = (nach, vor, mutante = null) => {
+    if (!nach || !(nach.n > 0) || mutante === "Stoff blind") return null;
+    const alt = new Set(((vor && vor.stoffe) || []).map((s) => s.stoff));
+    const neu = (nach.stoffe || []).filter((s) => !alt.has(s.stoff));
+    if (!neu.length && !(nach.n > ((vor && vor.n) | 0))) return null;
+    const namen = neu.map((s) => `${s.stoff} an ${s.objekt}`).join(", ") || `${nach.n - ((vor && vor.n) | 0)} weitere`;
+    return `${nach.n} Stoff${nach.n > 1 ? "e zeichnen" : " zeichnet"} nicht (die Pipeline steht im Fehler, three überspringt ihren Draw still): ${namen}${nach.kopf ? ` — GPU-Wache: ${nach.kopf}` : ""}`; // prettier-ignore
+};
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
+    const stoff = stoffBruchUrteil(w.stoff, vor && vor.stoff);
+    if (stoff) return stoff;
     const halb = !amOrt && (w.naht || []).find((u) => u && u.urteil === "HALB");
     if (halb) return `die Welt zeichnet nach dem Tausch nicht (Naht HALB · ${halb.was}: ${halb.rufe} Zeichen-Rufe in ${halb.bilder} Bildern, Boden ${halb.bodenVor} → ${halb.boden})`; // prettier-ignore
     const schwarz = hs ? schwarzUrteil(hs, w.rufe) : null;
@@ -461,5 +498,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, tauschRueckGrund, mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, tauschRueckGrund, mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore

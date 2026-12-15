@@ -670,6 +670,13 @@ function tauschAusSelbsttest(mutante = null) {
     if (R(reihe(48, 20)) !== null) f.push("40 → 48 ms tauschte zurück (Toleranz 0,25 × 40 = 10 ms)");
     if (tauschRueckGrund(reihe(20, 12), Object.assign({}, gut, reihe(45, 20)), hell) !== null) f.push("20 → 45 ms unter 50 ms tauschte zurück");
     if (tauschRueckGrund(vor, { ruht: true }, null) !== null) f.push("ein ruhender Loop urteilte");
+    // DER STOFF, DER NICHT ZEICHNET (platz8, `stoffBruchUrteil`; der schwarze Hang 15.12.): eine Pipeline im Fehler nach dem Tausch
+    // tauscht zurück und nennt Stoff, Objekt und den Kopf der GPU-Wache; derselbe Bruch, der vorher stand, und kein Bruch bleiben still
+    const bruch = { n: 1, stoffe: [{ stoff: "bodenStoff", objekt: "chunk#7" }], kopf: "Binding size is smaller than the minimum binding size" };
+    if (!/1 Stoff zeichnet nicht.*bodenStoff an chunk#7.*GPU-Wache: Binding size/.test(R({ stoff: bruch }) || "")) f.push(`der gebrochene Stoff nach dem Tausch blieb: ${R({ stoff: bruch })}`); // prettier-ignore
+    if (!WERKBANK_NAMEN.stoffBruchUrteil(bruch, null, mutante)) f.push("der gebrochene Stoff im Bild blieb grün (der schwarze Hang 15.12.)");
+    if (tauschRueckGrund(Object.assign({}, vor, { stoff: bruch }), Object.assign({}, gut, { stoff: bruch }), hell) !== null) f.push("ein Stoff, der schon vorher nicht zeichnete, tauschte zurück"); // prettier-ignore
+    if (R({ stoff: { n: 0, stoffe: [], kopf: null } }) !== null || WERKBANK_NAMEN.stoffBruchUrteil(null, null) !== null) f.push("ohne gebrochenen Stoff urteilte der Stoff-Bruch");
     // die Ankunft am Ort (werk24): der Boden baut neu und das Bild ist langsam — kein Rückzug; ein Wurf bleibt ein Grund
     const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);
     if (anOrt({ naht: [{ was: "stamm/speicher-laden.js", urteil: "HALB", rufe: 1, bilder: 1, bodenVor: 81, boden: 0 }], ...reihe(120, 20) }) !== null) f.push("die Ankunft am Ort (Boden 81 → 0, Bildzeit 120 ms) tauschte zurück"); // prettier-ignore

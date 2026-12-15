@@ -1687,6 +1687,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const f = [...tauschAusSelbsttest(), ...(await kaltTauschSelbsttest()).map((x) => "KALT: " + x)];
             for (const m of ["ohne Fracht", "je Buch", "ohne Rand", "nur Seite", "Linie im Fenster", "je Datei"]) if (!(await kaltTauschSelbsttest(m)).length) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
             if (!tauschAusSelbsttest("bleibt").length) f.push("die Mutante „bleibt“ (ein fremder Blob überlebt jeden späteren Tausch) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("Stoff blind").length) f.push("die Mutante „Stoff blind“ (eine Pipeline im Fehler zeichnet still) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
