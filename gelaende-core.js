@@ -8662,6 +8662,25 @@
         const rand = o.mul(o.glatt(0, MOOS.decke[0], m), o.sub(1, moosPolsterDichteO(o, m)));
         return moosPolsterDichteO(o, o.add(m, o.mul(o.mul(f, saum), rand)));
     }
+    // DIE KUPPE DES POLSTERS (B15d): die Decke ist ein Worley-Feld von Kuppen (Worley 1996, dieselbe Zelle wie die Krume,
+    // `krumeZelleO`), jede Zelle eine Kappe über F1, die Fuge bei F1 = F2; Durchmesser 25 cm, Hub 6,5 cm (Tesky 1992 Federmoos
+    // 3–10 cm; Kissenmoos H:D ≈ 1:4 … 1:6, Leucobryum ~1,3 : 5–8 cm, MDC Field Guide) — der Hub streut je Kuppe 0,6 … 1
+    const MOOS_KUPPE = Object.freeze({ zelle: 0.25, hub: 0.065, streu: 0.4, band: Object.freeze([0.03, 0.1]) });
+    // (rein, ein Rechenwerk für CPU und TSL) die Höhe über der Fuge (m) am Ort x z: Hub · (1 − e²), e = 2·F1/(F1 + F2) — das
+    // Paraboloid des Kissens (runde Spitze, die Flanke fällt in eine offene Fuge; die Kugelkappe √(1 − e²) stand flach wie eine
+    // Fliese und brach erst an der Fuge, Studio gelaende Zug 28)
+    function moosKuppeO(o, x, z, K = MOOS_KUPPE) {
+        const [f1, f2, rc] = krumeZelleO(o, x, z, K.zelle, 0x4d6f5);
+        const e = o.min(1, o.div(o.mul(2, f1), o.max(o.add(f1, f2), 1e-6)));
+        return o.mul(o.mul(K.hub, o.add(1 - K.streu, o.mul(K.streu, rc))), o.max(0, o.sub(1, o.mul(e, e))));
+    }
+    // DER NERV DER KUPPE (O(1), still bis zum Bruch): die Kuppe steht über ihrer Fuge mindestens das untere Band (3 cm, Tesky
+    // 1992) und höchstens das obere (10 cm) → null still, sonst { wert, schwelle } — Mutante „Decke flach“ (Hub 0)
+    function moosKuppeHubHaelt(hubM, K = MOOS_KUPPE) {
+        if (!(hubM >= K.band[0])) return { wert: hubM, schwelle: K.band[0] };
+        if (hubM > K.band[1]) return { wert: hubM, schwelle: K.band[1] };
+        return null;
+    }
     // DER NERV DES SAUMS DER DECKE (O(1), still bis zum Bruch): wo die Feuchte `m` die Decke schließt (≥ 0,65, Bartels et al. 2018),
     // trägt die gesetzte Dichte `d` des Saums ≥ 0,99, und unter Feuchte 0 liegt kein Moos → null still, sonst { wert, schwelle }
     function moosSaumHaelt(m, d) {
@@ -9350,6 +9369,19 @@
         for (const mm of [MOOS.decke[1], 0.8, 1]) for (const fl of [-1, 1]) if (moosSaumHaelt(mm, saum(mm, fl))) f.push(`der Nerv des Saums feuert am Gesetz (m ${mm}, f ${fl})`); // prettier-ignore
         const ohneRand = (m, fl) => moosPolsterDichte(m + fl * ((MOOS.decke[1] - MOOS.decke[0]) / 2) * glatt(0, MOOS.decke[0], m));
         if (!moosSaumHaelt(0.7, ohneRand(0.7, -1))) f.push("der Nerv des Saums schweigt bei der Mutante „Saum ohne Randgewicht“");
+        // die Kuppe: über 1 m² steht die höchste Kuppe ihren Hub über der Fuge (die Fuge liegt bei 0), der Nerv still; die
+        // Mutante „Decke flach“ (Hub 0) feuert ihn
+        const kuppeHub = (K) => {
+            let [lo, hi] = [Infinity, -Infinity];
+            for (let i = 0; i < 1600; i++) {
+                const h = moosKuppeO(ZAHL, (i % 40) * 0.025, Math.floor(i / 40) * 0.025, K);
+                [lo, hi] = [Math.min(lo, h), Math.max(hi, h)];
+            }
+            return hi - lo;
+        };
+        const hubWelt = kuppeHub(MOOS_KUPPE);
+        if (moosKuppeHubHaelt(hubWelt)) f.push(`der Nerv der Kuppe feuert am Gesetz (Hub ${hubWelt.toFixed(3)} m)`);
+        if (!moosKuppeHubHaelt(kuppeHub({ ...MOOS_KUPPE, hub: 0 }))) f.push("der Nerv der Kuppe schweigt bei der Mutante „Decke flach“");
         // der Ton: das Rechenwerk ist GESETZ 3, das Mittel der Decke ist 1, die Kuppe grünt, die Fuge ist braun
         for (const d of [0, 0.3, 1.2, 2.1, 3]) {
             const a = moosAlter(d);
@@ -17833,6 +17865,9 @@
         moosPolsterRadius,
         moosKuppeHaelt,
         moosSaumHaelt,
+        MOOS_KUPPE,
+        moosKuppeO,
+        moosKuppeHubHaelt,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,
