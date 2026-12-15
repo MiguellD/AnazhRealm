@@ -1,0 +1,44 @@
+{
+ "quelle": "uniform",
+ "fov": 38,
+ "aspect": 1.7778,
+ "kamera": {
+  "ort": [
+   0,
+   9,
+   0
+  ],
+  "blick": [
+   0,
+   -0.2284,
+   0.9736
+  ],
+  "von": "uPitch (f = 0, −sin, cos)"
+ },
+ "seite": {
+  "az": -180,
+  "el": 13.2
+ },
+ "sonne": {
+  "az": -74.5,
+  "hoehe": 4.9
+ },
+ "uniforms": [
+  "uSunDir",
+  "uCamH",
+  "uPitch",
+  "uTanV"
+ ],
+ "luecken": [
+  "kein Szenengraph: keine Maske, keine Kiste, der Rahmen der Schauseite unbekannt"
+ ],
+ "breit": 1920,
+ "hoch": 1080,
+ "foto": {
+  "datei": "bild.jpg",
+  "W": 1920,
+  "H": 1080,
+  "sha1": "f9bc5b6267b78f6ca6ac545ccb10f207a72753f8"
+ },
+ "werkSchluessel": "61bbd091442f"
+}

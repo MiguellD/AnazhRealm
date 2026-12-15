@@ -3826,9 +3826,15 @@ function integriereFolgt(R, name, aus) {
 // DER EINGANG DER STATION WELT (platz5 A134; Funde 73b2ecac68, 597dd872db): WELT urteilt das Paar neben bild.jpg in der Maske des Fotos
 // aus der Pose der Bühne — fehlt maske.png oder buehne.json, kann kein Lauf sie heben; sie hält schon in der festen Kette, mit Ort und
 // dem einen Griff `entwurf bild <g>` (schrieb er sie nicht, hielt ENTWURF_RAHMEN an der Stelle unten), statt still „offen“ zu stehen
-function integriereWeltEingang(g) {
+// RAHMEN = MOTIV gilt auch am Eingang (platz8 A134): malt ein eigener Shader jeden Pixel (Bühne aus den Uniforms), ist der Rahmen der
+// Umriss (rahmenMotiv, referenz-bogen füllt m0) — maske.png fordert nur die Bühne aus dem Szenengraph (galaxien, groesse hielten 3 → 0)
+function integriereWeltEingang(g, wurzel = WURZEL) {
     const ord = "artifacts/entwurf/" + g;
-    const fehlt = ["bild.jpg", "maske.png", "buehne.json"].filter((f) => !fs.existsSync(path.join(WURZEL, ord, f)));
+    const bj = path.join(wurzel, ord, "buehne.json");
+    let b = null;
+    try { b = fs.existsSync(bj) ? JSON.parse(fs.readFileSync(bj, "utf8")) : null; } catch { b = null; } // prettier-ignore
+    const soll = rahmenMotiv(b && b.quelle === "uniform" ? b : null) ? ["bild.jpg", "buehne.json"] : ["bild.jpg", "maske.png", "buehne.json"];
+    const fehlt = soll.filter((f) => !fs.existsSync(path.join(wurzel, ord, f)));
     if (!fehlt.length) return "";
     return ord + " trägt kein " + fehlt.join(", kein ") + " — die Welt urteilt ohne Maske und Pose des Fotos nichts; der Griff `werkbank entwurf bild " + g + "` zeichnet sie, schrieb er sie nicht, hielt " + zeileIn("scripts/lib/werkbank-werk-baum.cjs", /ZWEI KAMERAS: \$\{nerv\}/) + " (zwei Kameras) oder sein Zeitablauf"; // prettier-ignore
 }
@@ -4731,6 +4737,11 @@ function selbsttest() {
     pruef("Integriere: eine Station mit haltendem Eingang hält mit dessen Ort (folgt aus), ohne den Nerv", Rf.halte.join() === "BÜHNE,STUDIO" && /folgt aus BÜHNE .* — c\/d\.html:9$/.test(Rf.stationen[1].grund) && !Rf.nerv, Rf.stationen.map((s) => s.grund).join(" | ")); // prettier-ignore
     const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", halte: ["BÜHNE"], nurTrocken: true }, { g: "c", haelt: "EINBAU", halte: ["EINBAU", "WELT"] }, { g: "d", haelt: null }, { g: "e", haelt: "STUDIO", halte: ["STUDIO"] }, { g: "f", haelt: "WELT", halte: ["WELT"], weltEingang: "kein maske.png" }], ["d"]); // prettier-ignore
     pruef("Integriere live: es fährt, wer bis REZEPT steht (auch mit dem Halt des letzten Laufs an STUDIO); ein fester HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b,e" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne),f:hält an WELT", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
+    const we = fs.mkdtempSync(path.join(require("os").tmpdir(), "we-")), wo = (g, b) => { fs.mkdirSync(path.join(we, "artifacts/entwurf", g), { recursive: true }); fs.writeFileSync(path.join(we, "artifacts/entwurf", g, "bild.jpg"), "x"); fs.writeFileSync(path.join(we, "artifacts/entwurf", g, "buehne.json"), JSON.stringify(b)); }; // prettier-ignore
+    wo("u", { quelle: "uniform", fov: 46 }), wo("s", { quelle: "seite", az: 0 }); // prettier-ignore
+    const weU = integriereWeltEingang("u", we), weS = integriereWeltEingang("s", we); // prettier-ignore
+    fs.rmSync(we, { recursive: true, force: true });
+    pruef("Integriere WELT-Eingang: die Bühne aus den Uniforms trägt ohne maske.png (Rahmen = Motiv), die Bühne der Seite fordert sie", weU === "" && /kein maske\.png/.test(weS), JSON.stringify([weU, weS.slice(0, 60)])); // prettier-ignore
     return fall;
 }
 
