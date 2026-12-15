@@ -407,6 +407,18 @@ class AnazhRealm_gelaende_kollision {
         }
         return out;
     }
+    // DAS RUND DER TORE ALS FESTER SLOT (A16b): der Genesis-Ort (`_genesisPlan`, eine Funktion der Welt-Saat wie der Plan jedes
+    // Orts) steht ohne die Pläne der Dörfer — ihre Gassen und Feldwege weichen seinem Rund (fachwerk `GENESIS_ORT.ring.r1`: der
+    // Ring-Weg, auf dem die Tore stehen) wie einem gesetzten Haus (`ortPlan` ctx.fest). Kein Akt: die Wahl bleibt unberührt
+    // (`_ortWahlUnberuehrt`). Bis hier lief eine Gasse des Start-Dorfs (Daetwert, nH 282) durch Tor 10: die Hülle des Tors nahm die
+    // einzige Kante zwischen dem Netz und 149 Knoten nördlich des Rings, zwei Häuser dort fanden keinen Weg (Bruch-Banner der 4851).
+    _genesisFest(o, R) {
+        const P = this._genesisPlan;
+        if (!P || !P.ort) return [];
+        const r1 = globalThis.__fachwerkCore.GENESIS_ORT.ring.r1;
+        if (Math.hypot(P.ort.x - o.x, P.ort.z - o.z) > R + 2 * r1) return [];
+        return [{ cx: P.ort.x, cz: P.ort.z, phi: 0, ex: r1, ez: r1 }];
+    }
     // DIE STEHENDEN BAUTEN UM DEN ORT o (siedlung.K5): je Eintrag des Bestands, dessen Platz das Quadrat o ± R berührt und der dem
     // Bau nicht weicht (`_weichtDemBau`), seine Quader (`quader`) — dieselben Boxen, an denen die Bau-Wand urteilt (`_bauFrei`: die Hülle mit ihrer
     // Oberkante, ohne Hülle der Grundriss, das Werk sein Fuß; ohne Hülle sperrt er in jeder Höhe, Oberkante ∞) —, je Box neun

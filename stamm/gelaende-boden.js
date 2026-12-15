@@ -2023,7 +2023,7 @@ class AnazhRealm_gelaende_boden {
                     M: AnazhRealm.WERK_LAND_M,
                     spieler: pm ? { x: pm.x, z: pm.z, frei: AnazhRealm.STRUCTURE_PLAYER_CLEAR_MARGIN } : null,
                     raster,
-                    fest: festSlots,
+                    fest: festSlots.concat(this._genesisFest(origin, suche)), // (das Rund der Tore: kein Akt, unberührt)
                     bauten,
                     ohne,
                 },

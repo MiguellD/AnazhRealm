@@ -7830,6 +7830,23 @@
         if (!falsch && (E.teile <= 1 || 2 * E.hauptN > E.n)) return null;
         return { vorher: E.vorher, jetzt: E.teile, schwelle: 0.5, anteil: E.n ? E.hauptN / E.n : 0, wie: falsch ? "zählt falsch" : "zerfällt" }; // prettier-ignore
     }
+    // DER NERV DER HÄUSER OHNE WEG (A16b; Boeing 2017, OSMnx retain_all=False: jeder Ort des Netzes liegt an seiner größten
+    // Komponente — Soll 0 je Plan): `tuer[h]` der Knoten der Tür von Haus h am Netz des Plans (koerper `hausZugang`, −1: sie sieht
+    // keinen, das nennt der Zugang), `teil`/`haupt` die Teile, die die Nähte ließen (`wegNaehte`). → null (jede Tür an der größten
+    // Komponente) oder { n, von, h } — n Häuser stehen auf Inseln, h das erste. O(Häuser), gerufen nur, wo das Netz Inseln trägt.
+    function wegHausOhneWeg(teil, haupt, tuer) {
+        var n = 0,
+            von = 0,
+            h = -1;
+        for (var i = 0; i < tuer.length; i++) {
+            if (!(tuer[i] >= 0)) continue;
+            von++;
+            if (teil[tuer[i]] === haupt) continue;
+            if (h < 0) h = i;
+            n++;
+        }
+        return n ? { n: n, von: von, h: h } : null;
+    }
     // DER SELBSTTEST: Teil 0 hinter Wänden (seine nahen Schritte 19–20 m sind zu), drei Teile 10 m auseinander — die Naht von Teil 0 aus ließ 4 Teile,
     // die über alle lässt 2 (Teil 0 und die genähten drei), die größte trägt 3 von 5 und der Nerv schweigt; zwei Hälften feuern; ein freies Netz endet in 1 Teil
     // und der Nerv schweigt; eine Naht, die falsch zählt, feuert. → [] oder die Verstöße
@@ -7853,6 +7870,10 @@
             });
         if (F.teile !== 1 || wegNetzZerfaellt(F)) v.push("das freie Netz endet nicht in einem Teil oder der Nerv feuert");
         if (!wegNetzZerfaellt({ teile: 1, vorher: 4, naehte: [2, 3], hauptN: 4, n: 4 })) v.push("der Nerv schweigt bei einer Naht, die falsch zählt");
+        // die Häuser ohne Weg: Tür an Knoten 0 (Teil 0, Insel) und 3 (Teil 1, die größte) feuert mit 1 von 2; alle an Teil 1 schweigt
+        var I = wegHausOhneWeg(E.teil, E.haupt, [0, 3, -1]);
+        if (!I || I.n !== 1 || I.von !== 2 || I.h !== 0) v.push("der Nerv der Häuser ohne Weg schweigt an der Tür auf der Insel");
+        if (wegHausOhneWeg(E.teil, E.haupt, [2, 3, 4, -1])) v.push("der Nerv der Häuser ohne Weg feuert, wo jede Tür an der größten Komponente liegt");
         return v;
     }
     // DER v-TE PUNKT DES RINGS vor der Tür T {ex, ez, ux, uz} (der Eingang und die Richtung hinaus, fachwerk `eingangVor`), mit den
@@ -19000,7 +19021,7 @@
             { name: 'Dimorphismus m/f', soll: [1.05, 1.10], ist: d.dimorph, quelle: 'NCD-RisC 2016: Maenner 7-9 % groesser' },
           ].map(l=>({ ...l, ok: l.ist>=l.soll[0] && l.ist<=l.soll[1] }));
         }
-        return { P, POPS, mulberry, gauss, pick, lin, V3, lookAt, persp, ortho, mul, h3, vn3, buildPerson, TOPS, BOTS, SKIRTS, SKIN, childH, makePerson, ROUTES, WAIT, menge, PARAMETER, derive, build, lehren, get G() { return G; }, set G(__v) { G = __v; } };
+        return { P, POPS, mulberry, gauss, pick, lin, V3, lookAt, persp, ortho, mul, h3, vn3, buildPerson, TOPS, BOTS, SKIRTS, SKIN, childH, makePerson, ROUTES, WAIT, menge, PARAMETER, derive, build, lehren, get G() { return G; }, set G(__v) { G = __v; }, ENTWURF: "groesse", SHA: "74c7dc414297" };
     })();
     // GROESSE-ENDE
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──
@@ -19208,6 +19229,7 @@
         // werkzeug2 — DAS WEGE-NETZ IST EINE KOMPONENTE (Leser: siedlung-bewohner `_bewohnerNetz`, Körper-Studio Selbsttest)
         wegNahPaare: wegNahPaare,
         wegNaehte: wegNaehte,
+        wegHausOhneWeg: wegHausOhneWeg,
         wegNetzZerfaellt: wegNetzZerfaellt,
         wegNaehteSelbsttest: wegNaehteSelbsttest,
         // spieler1 — DER STEHENDE FUSS GLEITET NIE: das Gedächtnis des Stands, der Nerv, die Senke des Beckens (Leser: koerper-leib

@@ -8595,6 +8595,25 @@ class AnazhRealm_siedlung_bewohner {
             );
         N.teil = E.teil; // (der Teil jedes Knotens, den die Nähte ließen: `_bewohnerStrecke` liest „kein Weg“ an ihm, je Paar einmal)
         N.haupt = E.haupt; // (die größte Komponente: an ihr allein hängt jeder Anschluss, `_bewohnerAnschluss`)
+        // DER NERV DER HÄUSER OHNE WEG (A16b, koerper-core `wegHausOhneWeg`, Soll 0 je Plan): still, wo die Nähte alles banden (ein
+        // Teil); trägt das Netz Inseln, liegt jede Tür des Plans (koerper `hausZugang`, gemerkt je Plan) an der größten Komponente —
+        // sonst ist es ein Bruch mit dem ersten Haus beim Namen. Bis A16b lief die Gasse des Start-Dorfs durch Tor 10 des Genesis-Orts:
+        // 149 Knoten im Norden hingen an seiner Hülle, zwei Häuser dort riefen erst im Gang „kein Weg“ (wohnhaus #517397, #717956).
+        if (E.teile > 1) {
+            const Z = this._bewohnerZugangPlan(S);
+            const I = KC.wegHausOhneWeg(
+                E.teil,
+                E.haupt,
+                Z.haeuser.map((h) => h.knoten)
+            );
+            if (I) {
+                const H = Z.haeuser[I.h];
+                const q = G.knoten[H.knoten];
+                this._bruchMelden(
+                    `BEWOHNER: ${I.n} von ${I.von} Häusern von „${S.plan.name || "?"}" liegen auf einer Insel des Wege-Netzes (Soll 0; ${E.teile} Teile, die größte ${E.hauptN} von ${E.n} Knoten), das erste Haus ${H.si} mit der Tür an Knoten ${H.knoten} bei ${q.x.toFixed(1)},${q.z.toFixed(1)} · Täter: der Plan des Orts (fachwerk ortPlan, ctx.fest) gegen die Wand der Welt (_bewohnerKante)`
+                );
+            }
+        }
         return (S.netz = N);
     }
 
@@ -8695,7 +8714,8 @@ class AnazhRealm_siedlung_bewohner {
     // DER GRUND EINES HAUSES OHNE ZUGANG (koerper `hausZugang`, der Plan allein — gemerkt je Plan, gerufen nur, wo ein Haus keinen
     // Stand fand): trägt der Plan Stände vor der Tür und die Welt keinen, ist der Zugang in der Welt verbaut (Hülle, Land, Spur,
     // Wand zum Knoten); trägt schon der Plan keinen, nennt er die Wände, die den Ring füllten, und ob die Tür einen Knoten sieht.
-    _bewohnerZugangGrund(S, si) {
+    // (der Zugang des Plans, gemerkt je Plan: auch der Nerv der Häuser ohne Weg liest ihn, `_bewohnerNetz`)
+    _bewohnerZugangPlan(S) {
         const M = this._zugangMerk || (this._zugangMerk = new WeakMap());
         let Z = M.get(S.plan);
         if (!Z) {
@@ -8704,6 +8724,10 @@ class AnazhRealm_siedlung_bewohner {
             const netz = AnazhRealm.Gesetz("fachwerk:wegeNetz")(S.plan, AnazhRealm.BEWOHNER.kreuzM, W.halbM, W.nahtM);
             M.set(S.plan, (Z = KC.hausZugang(FC, SC, TC, S.plan, netz)));
         }
+        return Z;
+    }
+    _bewohnerZugangGrund(S, si) {
+        const Z = this._bewohnerZugangPlan(S);
         const H = Z.haeuser.find((h) => h.si === si);
         if (!H) return "der Plan kennt das Haus nicht";
         const tuer = H.knoten < 0 ? "; die Tür sieht keinen Knoten in gerader Linie" : "";
