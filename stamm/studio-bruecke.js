@@ -1532,6 +1532,8 @@ class AnazhRealm_studio_bruecke {
         // eine Studio-Seite der Welt (worlds/…) und ein Prozessor des Klangs (*.worklet.js) tauschen durch `_seitenTeilTausch`
         if (/^[\w-]+-bruecke\.js$/.test(String(datei))) return this._brueckeTausch(datei, bruch, t0);
         if (AnazhRealm._seitenTeil(datei)) return this._seitenTeilTausch(datei, bruch, t0);
+        const entwurf = /^artifacts\/entwurf\/([a-z0-9_-]+)\/index\.html$/.exec(String(datei));
+        if (entwurf) return this._entwurfSeiteTausch(datei, entwurf[1], bruch, t0);
         // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt;
         // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
         // DER PFAD AB DER WURZEL DER WELT (takt 32): die Seite der Welt steht an ihr, eine Studio-Seite mit dem Stamm (worlds/bild)
@@ -5602,6 +5604,25 @@ class AnazhRealm_studio_bruecke {
             .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
             // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import
             .finally(() => (this._entwurfSeitenZug = null));
+    }
+    // DIE SEITE EINES ENTWURFS IST EIN TAUSCHBARES BUCH (platz7, A139; die Probe der Sukzession 15.12.: „kein tauschbares Buch der
+    // Seite“, die Welt las die Seite der Linie, die Kopie im Kern einen anderen sha): der Tausch liest die Seite neu durch den EINEN
+    // Leser des Anschlusses — ein neuer sha ist ein neues Gedächtnis, dasselbe sha kein Griff, nie ein Neu-Laden
+    async _entwurfSeiteTausch(datei, g, bruch, t0) {
+        const M = this._entwurfSeiten || (this._entwurfSeiten = new Map());
+        const vor = M.get(g);
+        try {
+            await this._entwurfSeiteLaden(g);
+        } catch (e) {
+            throw bruch(`die Seite des Entwurfs ${g} liest nicht — ${(e && e.message) || e}`);
+        }
+        const S = M.get(g);
+        if (!S) throw bruch(`die Seite des Entwurfs ${g} trägt keinen Kern-Block (// KERN-ANFANG … // KERN-ENDE)`);
+        const ms = Math.round(performance.now() - t0);
+        const griffe = vor && vor.hash === S.hash ? 0 : 1;
+        const neu = griffe ? [`Kern-Block ${S.hash} statt ${vor ? vor.hash : "keinem"}`] : [];
+        this.log(`STAMM-TAUSCH ${datei}: ${neu[0] || `Kern-Block ${S.hash} unverändert`} (${ms} ms)`, "INFO");
+        return { datei, griffe, neu, bleibt: [], ms, alt: [] };
     }
     async _entwurfSeiteLaden(g) {
         const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
