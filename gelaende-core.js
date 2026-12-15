@@ -3830,11 +3830,25 @@
     // GSA Bull 106:351: Zehen knospen alle 30–60 s, ≈ 1 m je Zeh → die Haut an der Front ist s/vHaut alt, s der Weg hinter der
     // Front); solange die Front lebt (`aktivS`, Hon 1994: Loben wachsen Stunden), glüht ihr Saum, das Innere trägt das Alter des
     // Gusses. Danach erstarrt auch die Front: ihre Haut altert ab dem Ende. → Alter der Haut in s, nie über dem Alter des Gusses.
-    const LAVA_ZEH = Object.freeze({ vHaut: 0.02, aktivS: 7200 });
+    const LAVA_ZEH = Object.freeze({ vHaut: 0.02, aktivS: 7200, zehM: 1 });
     function lavaHautAlter(alterS, sM, q = LAVA_ZEH) {
         const t = Math.max(0, alterS);
         if (!(sM >= 0) || !Number.isFinite(sM)) return t;
         return Math.min(t, Math.max(0, t - q.aktivS) + sM / q.vHaut);
+    }
+    // DIE FUGE DES GESPEISTEN ZEHS (C8 platz5, Hon et al. 1994: der Zeh von ≈ 1 m [zehM] wächst und dehnt seine Haut, die Fugen
+    // reißen fortwährend bis auf die Schmelze, erst der nächste Zeh lässt ihn stehen; Keszthelyi & Denlinger 1996: die Platte sinkt
+    // binnen Minuten unter den Draper-Punkt ≈ 475 °C): die Fuge ist max(0, s − zehM)/vHaut alt — im Zeh 0 s, sie trägt den Kern,
+    // die Platte daneben s/vHaut. → Alter der Fuge in s, nie über dem der Platte (`lavaHautAlter`).
+    function lavaFugeAlter(alterS, sM, q = LAVA_ZEH) {
+        const t = Math.max(0, alterS);
+        if (!(sM >= 0) || !Number.isFinite(sM)) return t;
+        return Math.min(t, Math.max(0, t - q.aktivS) + Math.max(0, sM - q.zehM) / q.vHaut);
+    }
+    // DER NERV DER FUGE (O(1), still bis zum Bruch): 0 ≤ Fuge ≤ Platte — eine Fuge älter als ihre Platte riss nie
+    function lavaFugeHaelt(fuge, platte) {
+        if (Number.isFinite(fuge) && fuge >= 0 && fuge <= platte + 1e-6) return null;
+        return "die Fuge ist " + (+fuge).toFixed(1) + " s alt, ihre Platte " + (+platte).toFixed(1) + " s (Hon 1994: die Fuge reißt in der Platte)"; // prettier-ignore
     }
     // DER NERV DER HAUT JE ORT (still bis zum Bruch): 0 ≤ Haut ≤ Guss — eine Haut älter als ihr Guss oder negativ ist der Bruch
     function lavaHautAlterHaelt(haut, alterS) {
@@ -4232,6 +4246,9 @@
         if (lavaHautAlter(1500, 40) !== 1500 || lavaHautAlter(1500, Infinity) !== 1500) f.push("das Innere trägt nicht das Alter des Gusses"); // prettier-ignore
         if (Math.abs(lavaHautAlter(9000, 0) - 1800) > 1e-6) f.push("die erstarrte Front altert nicht ab ihrem Ende");
         if (lavaHautAlterHaelt(lavaHautAlter(1500, 0.5), 1500) !== null) f.push("der Haut-Nerv feuert ohne Bruch");
+        // die Fuge im gespeisten Zeh trägt den Kern (0 s), 1,5 m hinter der Front 25 s, nie älter als die Platte
+        if (lavaFugeAlter(1500, 0.5) !== 0 || Math.abs(lavaFugeAlter(1500, 1.5) - 25) > 1e-6) f.push("die Fuge des Zehs trägt " + lavaFugeAlter(1500, 0.5) + " / " + lavaFugeAlter(1500, 1.5) + " s statt 0 / 25"); // prettier-ignore
+        if (lavaFugeHaelt(lavaFugeAlter(1500, 1.5), lavaHautAlter(1500, 1.5)) !== null || !lavaFugeHaelt(lavaHautAlter(1500, 1.5), lavaFugeAlter(1500, 1.5))) f.push("der Fugen-Nerv feuert ohne Bruch oder schweigt, wenn die Fuge älter ist als die Platte"); // prettier-ignore
         if (!lavaHautAlterHaelt(1600, 1500)) f.push("der Haut-Nerv schweigt bei einer Haut älter als ihr Guss");
         const lb = lavaLobus(0, 0, 0.505, 0.37), lr = lavaLobus(0.5, 0, 0.505, 0.37), ls = lavaLobus(0.45, 0, 0.505, 0.37);
         if (Math.abs(hulmeHoehe(0.37) - 0.253) > 0.005) f.push("Hulme bei 0,37 m trägt " + hulmeHoehe(0.37).toFixed(3) + " statt 0,253 m");
@@ -18693,6 +18710,8 @@
         LAVA_ZEH: LAVA_ZEH,
         lavaHautAlter: lavaHautAlter,
         lavaHautAlterHaelt: lavaHautAlterHaelt,
+        lavaFugeAlter: lavaFugeAlter,
+        lavaFugeHaelt: lavaFugeHaelt,
         lavaGlutEnde: lavaGlutEnde,
         lavaGegenHon: lavaGegenHon,
         grossform: grossformAus,

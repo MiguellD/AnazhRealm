@@ -809,11 +809,8 @@ class AnazhRealm_siedlung_wege {
             // Platten): solange gefördert wird, trägt die Riss-Schicht ohne Inflationsriss in G die Schmelze (255) — die Risse der
             // ganzen Rinne zeigen den Kern (`_lavaKruste`), nicht die gealterte Haut; bis hier hatte `offen` keinen Leser, die Glut
             // stand nur am Schlot und an der Stirn, die Mitte der 5 min jungen Zunge lag dunkel
-            const [r0, g0, b0] = iv || [0, h && h.offen > 0 && ri.t < ri.s.tau ? 255 : 0, 0];
-            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
-            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv || g0 ? 255 : 0];
             const sM = d > 0 ? hinterFront(n, x, z) : 0;
-            let T = 0;
+            let [T, fa] = [0, -1];
             if (h) {
                 // DER NERV DER RINNE (`lavaRinneHaelt`, O(1) auf der Haut, die das Malen ohnehin rechnet)
                 const rr = G.lavaRinneHaelt(h, ri.s, o.quer, ri.t);
@@ -827,7 +824,31 @@ class AnazhRealm_siedlung_wege {
                 const ah = stirn ? Math.min(ri.t, sM / G.LAVA_ZEH.vHaut) : h.alterS;
                 const [db, a] = [dickeByte(sM), ah < 120 ? Math.round(ah) : Math.round(ah / 10) * 10];
                 T = haut(db, n, a);
-            } else if (d > 0) T = haut(dickeByte(sM), n, hautAlter(n, sM));
+                if (stirn) fa = G.lavaFugeAlter(ri.t, sM);
+            } else if (d > 0) {
+                T = haut(dickeByte(sM), n, hautAlter(n, sM));
+                if (n.asche < G.LAVA_ZEH.aktivS) fa = G.lavaFugeAlter(n.asche, sM);
+            }
+            // DIE FUGE DES GESPEISTEN ZEHS (gelaende-core `lavaFugeAlter`, Hon et al. 1994): im Zeh von ≈ 1 m hinter der Front reißt
+            // die Haut fortwährend bis auf die Schmelze, die Fuge trägt ihr Alter max(0, s − zehM)/vHaut — G trägt die Temperatur
+            // ihrer Wand wie die Platte (≤ 254: die Fuge glüht in JEDEM Netz, `_lavaKruste`; 255 bleibt der offene Kern der Rinne,
+            // nur im Netz der Schollen). Bis hier glühte am Zeh nur die Linie der Stirn, die Fugen alterten mit der Platte
+            let gf = 0;
+            if (fa >= 0) {
+                const hk0 = hk;
+                const pa = stirn ? Math.min(ri.t, sM / G.LAVA_ZEH.vHaut) : hautAlter(n, sM);
+                const fb = G.lavaFugeHaelt(fa, pa);
+                if (fb) this._bruchMelden(`LAVA: ${fb} · Täter: gelaende-core.js (lavaFugeAlter)`, new Error("fuge"));
+                const Tf = haut(dickeByte(sM), n, fa < 120 ? Math.round(fa) : Math.round(fa / 10) * 10);
+                hk = hk0;
+                const f = (Tf - td) / (t0 - td);
+                gf = f > 0 ? Math.min(254, Math.max(2, Math.round((G.GLUT_FLUES_STUFE + f * (1 - G.GLUT_FLUES_STUFE)) * 255))) : 0; // prettier-ignore
+            }
+            // der gespeiste Zeh ist noch nicht gebläht (Hon 1994: die Decke hebt sich in Stunden HINTER der Front): wo seine Fuge
+            // glüht, trägt R keine Kluft — bis hier deckte die Kluft-Weite der Zunge (R > 0) jede Fuge, der Zeh lag ganz dunkel
+            const [r0, g0, b0] = gf > 0 ? [0, gf, iv ? iv[2] : 0] : iv || [0, h && h.offen > 0 && ri.t < ri.s.tau ? 255 : 0, 0]; // prettier-ignore
+            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
+            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv || g0 ? 255 : 0];
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
             const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
             // DER NERV DES GRUNDS (B13a, still bis zum Bruch): über 0 °C trägt das Byte die Wärme, sonst läge Schnee auf der Haut
@@ -2252,6 +2273,8 @@ class AnazhRealm_siedlung_wege {
                     // weit wie in der Schmelze und zeigt sie — nur im Netz der Schollen (`rS`), nie im feinen Netz der jungen Haut,
                     // das bei 300 s die ganze Zunge orange deckte (Keszthelyi & Denlinger 1996: die Haut ist nach einer Minute dunkel)
                     const ko = ri.y.mul(_T.float(1).sub(_T.step(_T.float(0.5 / 255), ri.x)));
+                    // die Fuge des gespeisten Zehs (`_lavaFlaeche`: G ≤ 254, gelaende-core `lavaFugeAlter`) glüht in JEDEM Netz
+                    const kz = ko.mul(_T.float(1).sub(_T.step(_T.float(254.5 / 255), ri.y)));
                     const wo = _T.max(_T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))), ko); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
@@ -2274,7 +2297,7 @@ class AnazhRealm_siedlung_wege {
                     // das feine Netz öffnet mit der Hitze der Haut (w) und schließt, wenn sein Pixel die Zelle nicht trägt
                     const c3 = r3.x.abs();
                     const a3 = _T.fwidth(c3);
-                    const o3 = w.mul(K.offen * K.netzOffen);
+                    const o3 = _T.max(w, kz).mul(K.offen * K.netzOffen);
                     const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), o3.add(a3), c3)).mul(o3.div(o3.add(a3).max(1e-6))).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
@@ -2354,7 +2377,7 @@ class AnazhRealm_siedlung_wege {
                     const fa = fi.abs();
                     const ki = _T.float(1).sub(_T.smoothstep(_T.float(0), ri.x.mul(1.275).mul(wg(fi).length()).add(_T.fwidth(fa)), fa)).mul(_T.step(_T.float(0.5 / 255), ri.x)); // prettier-ignore
                     const T = _T
-                        .mix(_T.mix(_T.mix(wh, wr, riss), _T.max(wr, ko), rS), ri.y, ki)
+                        .mix(_T.mix(_T.mix(wh, _T.max(wr, kz), riss), _T.max(wr, ko), rS), ri.y, ki)
                         .sub(k7(G.GLUT_FLUES_STUFE))
                         .max(0)
                         .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
