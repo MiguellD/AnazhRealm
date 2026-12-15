@@ -848,7 +848,9 @@ class AnazhRealm_siedlung_wege {
                     for (let v = 0; v < 4; v++) {
                         const k = qi + "," + qj + "," + v + "@" + si;
                         const [x0, z0] = [(qi + 0.5 + (v & 1) / 2) * cs, (qj + 0.5 + (v >> 1) / 2) * cs];
-                        if (!Q.has(k) && !E.has(k)) E.set(k, { k, x0, z0, stufe });
+                        if (Q.has(k) || E.has(k)) continue;
+                        const y = this.getTerrainHeightAt(x0 + cs / 4, z0 + cs / 4); // die Höhe der Fläche für den Blick (`_lavaSchlangeMalen`)
+                        E.set(k, { k, x0, z0, y, stufe });
                     }
         }
         // die neuen hinter die wartenden (keine Fläche verhungert), unter sich das Auge zuerst
@@ -861,17 +863,21 @@ class AnazhRealm_siedlung_wege {
     // 8 × 8 m in ihre Stufe(n) (node, Guss der OMEN 967 m: Mittel 0,3 ms, 504 Scheiben, 142 ms), wo die Decke sich änderte die
     // Nah-Wiese darüber neu. Bis hier malte EIN Takt jede Zelle der
     // Zunge (1 099 m: ~70 Zellen à 32 × 32 m, je Stufe, je Wärme-Byte) — die OMEN stand bei 348 ms je Bild (Koordinator 15.12.).
-    // Gebot 7: der Preis folgt der Änderung im Schirm, nie der Länge der Zunge. Rückgabe: gemalte Flächen.
+    // Gebot 7: der Preis folgt der Änderung im Schirm, nie der Länge der Zunge. Es malt nur die Fläche, die der Blick des Bilds
+    // schneidet (`_frustumCache`, ±8 m um ihre Höhe); die übrigen warten in der Schlange, bis der Blick sie trifft — bis hier
+    // malte ein laufender Guss außer Blick 1,97 ms je Bild (Koordinator 15.12., gegen 0,12 ms ohne Guss). Rückgabe: gemalte Flächen.
     _lavaSchlangeMalen() {
         const Q = this._lavaSchlange;
         const wk = this.state.wegeKarte;
         if (!Q || !Q.size || !wk || !this._lavaZelle) return 0;
         const [cs, zelle, frist] = [AnazhRealm.LIFE_FIELD.cell, this._lavaZelle, this._bauFrist("lava")];
+        const [F, B] = [this._frustumCache, (this._lavaBlickBox ||= new THREE.Box3())];
         let n = 0;
         for (const [k, e] of Q) {
+            const [x0, z0, h] = [e.x0, e.z0, cs / 2];
+            if (F && !F.intersectsBox((B.min.set(x0, e.y - 8, z0), B.max.set(x0 + h, e.y + 8, z0 + h), B))) continue;
             if (!this._bauStueck("lava", performance.now() >= frist)) break;
             Q.delete(k);
-            const [x0, z0, h] = [e.x0, e.z0, cs / 2];
             let neu = 0;
             for (const stufe of e.stufe ? [e.stufe] : wk.stufen)
                 if (stufe.zentriert) neu = Math.max(neu, this._lavaFlaeche(stufe, x0, z0, x0 + h, z0 + h, zelle));
