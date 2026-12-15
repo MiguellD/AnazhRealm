@@ -182,7 +182,15 @@ function cie(l) { // Wyman, Sloan & Shirley 2013, mehrlappige Gauß-Anpassung de
     1.217 * g1(l, 437.0, 11.8, 36.0) + 0.681 * g1(l, 459.0, 26.0, 13.8),
   ];
 }
-function glut(p, Tc) { // Leuchtdichte der Oberfläche bei Tc (°C) als lineares sRGB in cd/m²
+// Am Draper-Punkt 0, kein Rest (Draper 1847: sichtbares Glühen ab 525 °C): je Kanal die Strahlung über der bei 525 °C, ≥ 0 —
+// wortgleich im Kern (`glutKanal`: farbe·e^(c₂/λ·(1/t0 − 1/T)) − boden). Bis hier trug das Feld unter 525 °C einen roten Rest
+const DRAPER_C = 525;
+function glut(p, Tc) { // Leuchtdichte der Oberfläche bei Tc (°C) als lineares sRGB in cd/m², 0 bis zum Draper-Punkt
+  if (!(Tc > DRAPER_C)) return [0, 0, 0, 0];
+  const a = glutRoh(p, Tc), b = glutRoh(p, DRAPER_C);
+  return [Math.max(0, a[0] - b[0]), Math.max(0, a[1] - b[1]), Math.max(0, a[2] - b[2]), Math.max(0, a[3] - b[3])];
+}
+function glutRoh(p, Tc) { // die Strahlung Planck × CIE 1931 ohne Schwelle
   const T = Tc + K0;
   let X = 0, Y = 0, Z = 0;
   for (let l = 380; l <= 780; l += 5) { const b = planck(l, T) * 5, c = cie(l); X += b * c[0]; Y += b * c[1]; Z += b * c[2]; }
@@ -904,7 +912,8 @@ const lq = lichtSetzen(0);
 renderer.toneMappingExposure = (url.has('ev') ? 2 ** +url.get('ev') : 1) * 0.02 / (0.05 * p.himmel_lux / Math.PI);
 
 // ---------- Lauf ----------
-let tStart = performance.now(), letzteLicht = 0, rahmen = [], gpuMs = 0;
+let tStart = performance.now(), letzteLicht = 0, rahmen = [], gpuMs = 0, zeitPlus = url.has('alter') ? +url.get('alter') : 0;
+if (zeitPlus) lichtSetzen(zeitPlus);
 const zeitraffer = url.has('raffer') ? +url.get('raffer') : 0;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const lehre = lehren(p);
@@ -918,7 +927,7 @@ function tafelSchreiben() {
 async function schleife() {
   if (document.hidden) return;
   const jetzt = performance.now();
-  uZeit.value = ((jetzt - tStart) / 1000) * zeitraffer;
+  uZeit.value = zeitPlus + ((jetzt - tStart) / 1000) * zeitraffer;
   if (zeitraffer && jetzt - letzteLicht > 2000) { lichtSetzen(uZeit.value); letzteLicht = jetzt; }
   renderer.render(scene, camera);
   rahmen.push(jetzt);
@@ -933,6 +942,8 @@ tafelSchreiben();
 
 window.__vulkan = {
   p, d, bau, bauMs, lehre, lq, renderer, scene, camera,
+  // der Guss ist ein Ereignis mit Zeit: jede Haut der Bühne um `s` Sekunden älter, ohne zu warten (wie `lava x y z <alter>` der Welt)
+  zeit(s) { zeitPlus = +s || 0; uZeit.value = zeitPlus; lichtSetzen(zeitPlus); },
   async bild(w = 1920, h = 1080, name = 'bild.jpg') {
     const alt = [renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio(), innerWidth, innerHeight];
     renderer.setAnimationLoop(null);

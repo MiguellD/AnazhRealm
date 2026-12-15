@@ -576,10 +576,12 @@ class AnazhRealm_siedlung_wege {
         const B = G.glutBild(...this._lavaSpanne());
         const k7 = AnazhRealm._f32; // die kürzeste Zahl desselben f32 (`_f32`)
         // die Leuchtdichte je Kanal beim Ausbruch (Planck × CIE 1931, cd/m²) in der EINEN Skala; kühler fällt jeder Kanal mit
-        // seiner wirksamen Wellenlänge (`glutBild`), ein Kanal ohne Licht ist 0 (kein Glied im Programm)
+        // seiner wirksamen Wellenlänge (`glutBild`), ein Kanal ohne Licht ist 0 (kein Glied im Programm); am Draper-Punkt 0, kein
+        // Rest (`glutKanal`: − boden, Draper 1847) — bis hier lag ein roter Film über dem Feld, Stunden nach dem Guss
+        const E = __weltLicht.EINHEIT_LX;
         const kanal = (k) =>
             B.lambdaNm[k] > 0
-                ? _T.exp(kalt.mul(k7(B.c2 / (B.lambdaNm[k] * 1e-9)))).mul(k7(B.farbe[k] / __weltLicht.EINHEIT_LX))
+                ? _T.exp(kalt.mul(k7(B.c2 / (B.lambdaNm[k] * 1e-9)))).mul(k7(B.farbe[k] / E)).sub(k7(B.boden[k] / E)).max(0) // prettier-ignore
                 : _T.float(0);
         return _T.vec3(kanal(0), kanal(1), kanal(2));
     }
@@ -1692,12 +1694,13 @@ class AnazhRealm_siedlung_wege {
         const _lava = _T.mix(dFern.b, dNah.b, innen).mul(_begehbar).mul(imFenster);
         // A (`_lavaByte`): 0 kalt, 1/255 warm, ab 2/255 die Glut — die Kruste liest die Glut ab 0, der Schnee die Wärme
         const wA = _T.mix(dFern.a, dNah.a, innen);
-        // die Glut nur IN der Decke: am Rand mischt der Filter den Schmelzsaum (A draußen = geschmolzener Anteil) in die Glut —
-        // die halbe Zelle am Rand trägt sie erst ab der halben Deckung (Welt :4851 Paar: ein glühender Treppenrand ohne Kruste)
+        // die Glut nur IN der Decke: am Rand mischt der Filter den Schmelzsaum (A draußen ≤ 1) mit DENSELBEN Gewichten wie B in
+        // die Glut — sein Teil ist höchstens 1 − B, die Glut darüber ist die der Decke. Bis hier schnitt smoothstep(0,5, 1, B): der
+        // Saum hob den Rand eines 71 min alten Felds auf ≈ 600 °C, eine hellrote Linie (Welt :4851, Front bei Nacht)
         const glutIn = _T
-            .max(wA.sub(1 / 255), 0)
+            .max(wA.sub(_T.float(256 / 255).sub(_T.mix(dFern.b, dNah.b, innen))), 0)
             .mul(255 / 254)
-            .mul(_T.smoothstep(0.5, 1, _lava));
+            .mul(imFenster);
         const kruste = this._lavaKruste(_T, _laubFeld, glutIn, _lava);
         if (aus) {
             // DER GRUND OHNE SCHNEE (B13a, Edwards 2015: Schnee unter frischer Lava schmilzt binnen 24 h): wo die Haut über 0 °C
@@ -2055,6 +2058,16 @@ class AnazhRealm_siedlung_wege {
                     // DER NERV DES ERLÖSCHENS (`lavaRissGlutHaelt`, O(1) beim Bau, still bis zum Bruch)
                     const eb = globalThis.__gelaendeCore.lavaRissGlutHaelt(rg);
                     if (eb) this._bruchMelden(`LAVA_KRUSTE: ${eb} · Täter: gelaende-core.js (lavaRissGlut)`, new Error("erlischt")); // prettier-ignore
+                    // DER NERV DES KALTEN FELDS (`glutFeldHaelt`, O(1) beim Bau): das Feld bei Alter 4 260 s, auf der Stufe des
+                    // flüssigen Inneren (`_lavaByte` → die Weite unten → `_lavaGlutNode`), leuchtet ≤ 10⁻⁵ cd/m² (Schwelle des Auges)
+                    const G = globalThis.__gelaendeCore;
+                    const wk = (this._lavaByte(G.lava(4260, false, 20, { stein: this._stoff("stein") }).temperatur + 273.15, true) - 1) / 254; // prettier-ignore
+                    const kb = G.glutFeldHaelt(
+                        G.glutBild(td, t0),
+                        td + G.glutWeite(wk) * (t0 - td),
+                        G.GLUT_SCHWELLE_CDM2
+                    );
+                    if (kb) this._bruchMelden(`LAVA_KRUSTE: ${kb} · Täter: stamm/siedlung-wege.js (_lavaByte, _lavaKruste)`, new Error("kalt")); // prettier-ignore
                     const wr = _T.max(w, w.sub(_T.float(1).sub(w.div(k7(hs.b)).exp().mul(k7(rg.tR / rg.tE))).max(1e-4).log().mul(k7(hs.b))).mul(gh)).min(k7(rg.wR)); // prettier-ignore
                     const wh = w
                         .sub(
@@ -2065,9 +2078,13 @@ class AnazhRealm_siedlung_wege {
                         )
                         .max(0)
                         .min(wr);
+                    // die Weite der Glut über der Stufe des flüssigen Inneren (gelaende-core `glutWeite`): die Stufe hält den Riss
+                    // offen, sie glüht nicht. Bis hier lag die Haut eines 71 min alten Felds 2,4 K über dem Draper-Punkt
                     const T = _T
                         .mix(wh, wr, riss)
-                        .mul(t0 - td)
+                        .sub(k7(G.GLUT_FLUES_STUFE))
+                        .max(0)
+                        .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
                         .add(td);
                     const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
                     // der Ton: je Scholle verschieden, in der kalten Fuge dunkel (mix(fugeTon, 1, 1 − fuge))
