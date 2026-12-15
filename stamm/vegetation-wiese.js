@@ -3278,6 +3278,8 @@ class AnazhRealm_vegetation_wiese {
             this._nahRingNeuIn((cx - 0.5) * cs, (cz - 0.5) * cs, (cx + 1.5) * cs, (cz + 1.5) * cs);
         // die Pioniere der Narbe stehen in der Nah-Streu (Boden-Zeile `brand`): ihre Kacheln lesen die neue Stufe
         this._nahStreuNeuIn((cx - 0.5) * cs, (cz - 0.5) * cs, (cx + 1.5) * cs, (cz + 1.5) * cs);
+        // der Busch des Strauch-Teppichs in der Narbe fällt nach derselben Rechnung wie kalt (`_strauchNarbe`)
+        this._strauchNarbe((cx - 0.5) * cs, (cz - 0.5) * cs, (cx + 1.5) * cs, (cz + 1.5) * cs);
         return true;
     }
 

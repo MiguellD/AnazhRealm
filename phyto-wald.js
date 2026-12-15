@@ -3475,6 +3475,15 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const s = Math.exp(-Math.pow(Math.max(0, L.fallJahr) / SNAG_FALL.l, SNAG_FALL.k));
           return Math.abs(s - uSteh) > 1e-6 || !(uSteh >= b.stehend) ? `liegender Stamm fällt nach fremdem Gesetz: stehend(${L.fallJahr.toFixed(2)} J.) = ${s.toFixed(4)} gegen Wurf ${uSteh.toFixed(4)} (Schwelle 1e-6, phyto-wald liegt)` : null; // prettier-ignore
         }
+        // NERV buschHaelt (O(n) über die Büsche, die der heiße Brand ohnehin prüft, Zeuge): nach dem Brand stehen in der Narbe `k`
+        // von `n` Teppich-Büschen, das Gesetz trägt je Busch den Anteil p = 1 − Narbe × (1 − busch) (Summe `sp`, Varianz `sv`) — k
+        // liegt im Binomial-Band sp ± (3·√sv + 1) (Turner et al. 1997: Wiederaustrieb der Sträucher nach Brand-Schwere) — sonst
+        // der Satz mit Wert und Schwelle. Mutante „Brand ohne Busch“ (kein Busch fällt: k = n bei kleinem p).
+        function buschHaelt(n, k, sp, sv) {
+          if (!(n > 0)) return null;
+          const band = 3 * Math.sqrt(Math.max(0, sv)) + 1;
+          return Math.abs(k - sp) > band ? `Busch der Narbe steht nach fremdem Gesetz: ${k} von ${n} stehen, Soll ${sp.toFixed(1)} ± ${band.toFixed(1)} (phyto-wald SUKZESSION busch)` : null; // prettier-ignore
+        }
 
         function derive(p, k = KOMPOSITION) {
           const sonne = sonnenstand(p.breite, p.tagImJahr, p.stunde, k.blickAzimut);
@@ -4141,6 +4150,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           pruef('Liegende Stämme J. 0 · 10 · Median des Falls', '0 · 1 − stehend(10) = 0,38 · Halbwert 7,5–20 J. (Rhoades et al. 2017), derselbe Wurf wie brandBaum', l0.toFixed(2) + ' · ' + l10.toFixed(2) + ' · ' + med.toFixed(1) + ' J.', l0 === 0 && Math.abs(l10 - (1 - zeit(10).stehend)) < 0.01 && med >= 7.5 && med <= 20 && g0 && g10, 'Weibull-Umkehr');
           const z20 = zeit(20), nl = [liegt(z20, 0.6, 0), liegt(z20, 0.6, 0, 'Fall ohne Umkehr')].map((L2) => liegtHaelt(z20, 0.6, L2));
           pruef('Nerv liegtHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Fall ohne Umkehr“)', (nl[0] === null ? 'still' : 'feuert') + ' · ' + (nl[1] ? 'feuert' : 'still'), nl[0] === null && !!nl[1], 'Selbsttest');
+          const bh = [buschHaelt(30, 4, 3.6, 3.2), buschHaelt(30, 30, 3.6, 3.2)];
+          pruef('Nerv buschHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Brand ohne Busch“)', (bh[0] === null ? 'still' : 'feuert') + ' · ' + (bh[1] ? 'feuert' : 'still'), bh[0] === null && !!bh[1], 'Selbsttest');
           const borke = [0.353, 0.333, 0.294], tl = ['schwarz', 'silber'].map((f) => brandTonHaelt(f, borke, brandTon(f, borke))), tm = brandTonHaelt('silber', borke, brandTon('silber', BRAND_FARBE.gruen));
           pruef('Snag auf seiner Borke grau, nie rot; Nerv brandTonHaelt feuert an der Mutante', 'still · still · feuert (Mutante „Ton auf dem Laub“)', tl.map((x) => (x ? 'feuert' : 'still')).join(' · ') + ' · ' + (tm ? 'feuert' : 'still'), !tl[0] && !tl[1] && !!tm, 'Selbsttest');
           pruef('Nerv des Baums im Brand feuert und schweigt', 'feuert bei Rest 1 in J. 5 · still am Ende des Gesetzes', String(!!brandBaumHaelt(q8(zeit(5)), 1)) + ' · ' + String(brandBaumHaelt(q8(zeit(te)), 1)), !!brandBaumHaelt(q8(zeit(5)), 1) && brandBaumHaelt(q8(zeit(te)), 1) === null, 'Selbsttest');
@@ -4150,7 +4161,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, pionier, PIONIER_H, PIONIER_SOLL, liegt, liegtHaelt, SNAG_FALL, BRAND_FARBE, brandTon, brandTonHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, pionier, PIONIER_H, PIONIER_SOLL, liegt, liegtHaelt, buschHaelt, SNAG_FALL, BRAND_FARBE, brandTon, brandTonHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {

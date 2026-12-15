@@ -1388,18 +1388,14 @@ class AnazhRealm_vegetation_baum {
             const g1z = Math.ceil((oz + span) / bushStep) - 1;
             // der EINE Generator (Welle SAMEN: samen-core `mulberrySchritt`) auf dem Zustand des Raster-Punkts — der Same des
             // Strauchs liest ihn nach dem dritten Wurf (`seed` unten)
-            const SK = globalThis.__samenCore;
             for (let bgz = g0z; bgz <= g1z; bgz++) {
                 for (let bgx = g0x; bgx <= g1x; bgx++) {
-                    const zu = { hs: ((bgx * 73856093) ^ (bgz * 19349663) ^ seedInt ^ 0x5bd1e995) >>> 0 || 1 };
-                    const hrnd = () => SK.mulberrySchritt(zu, "hs");
-                    const bxp = bgx * bushStep + (hrnd() - 0.5) * 4.0; // Studio-Jitter ±2 m
-                    const bzp = bgz * bushStep + (hrnd() - 0.5) * 4.0;
+                    const P = this._strauchPunkt(bgx, bgz, seedInt, bushStep);
+                    const { zu, hrnd, bxp, bzp, wurf } = P;
                     if (bxp < ox || bxp >= ox + span || bzp < oz || bzp >= oz + span) continue;
                     // DER WURF ZUERST (w4-b-streu, Lehre 25 — die billigen Filter zuerst): die Chance des Strauchs (unten) ist
                     // höchstens 0,42 (Licht-Glocke, Hang und Pfad je ≤ 1) — ein Wurf darüber fällt ohne die sechs Spalten-Proben
                     // des Punkts (Boden, Land, Feuchte, Licht, Hang, Pfad). Derselbe dritte Wurf des Punkts, dieselbe Reihe danach.
-                    const wurf = hrnd();
                     if (wurf >= 0.42) continue;
                     const bsy = this._voxelSurfaceY(bxp, bzp);
                     if (bsy === null || !Number.isFinite(bsy)) continue;
@@ -1417,8 +1413,8 @@ class AnazhRealm_vegetation_baum {
                     const pShrub = glocke * (1 - rk) * 0.42 * (1 - trail * 0.92) * this._gelaende().ort.wuchs.decke;
                     if (wurf >= pShrub) continue;
                     // DIE NARBE DES BRANDS (phyto-wald SUKZESSION.zeit aufwuchs, Turner 1997): in der Narbe steht der Strauch nur im
-                    // Anteil seines Wiederaustriebs — derselbe Wurf, geordnet auf seine Chance (`_streuNachBrand`, wie die Krautschicht)
-                    if (!this._streuNachBrand(bxp, bzp, wurf / pShrub)) continue;
+                    // Anteil seines Wiederaustriebs — die Ordnung des Punkts (`_strauchPunkt`), kalt wie heiß (`_strauchNarbe`)
+                    if (!this._streuNachBrand(bxp, bzp, P.ordnung)) continue;
                     if (!this._landAt(bxp, bzp, 0.1)) continue;
                     // Busch-Spawn-Name ist ein GEWACHSENER Bauplan: busch_hazel ist eine Grammatik-Spezies, kein Built-in
                     // — der Bauplan entsteht über den Richter (`_growTreeBlueprintForSpawn`, region-gecacht), der Render
@@ -1454,6 +1450,74 @@ class AnazhRealm_vegetation_baum {
             }
         }
         return planted;
+    }
+
+    // Der Punkt (bgx, bgz) des Strauch-Teppichs: sein Ort (Jitter ±2 m), sein Wurf und seine Ordnung im Brand (ein eigener
+    // Wurf, gleichverteilt) — dieselben Würfe für den Chunk (`_forestPlantChunk`) und die Narbe (`_strauchNarbe`), Satz 8.
+    _strauchPunkt(bgx, bgz, seedInt, bushStep) {
+        const SK = globalThis.__samenCore;
+        const h0 = ((bgx * 73856093) ^ (bgz * 19349663) ^ seedInt ^ 0x5bd1e995) >>> 0 || 1;
+        const zu = { hs: h0 };
+        const hrnd = () => SK.mulberrySchritt(zu, "hs");
+        const bxp = bgx * bushStep + (hrnd() - 0.5) * 4.0; // Studio-Jitter ±2 m
+        const bzp = bgz * bushStep + (hrnd() - 0.5) * 4.0;
+        const wurf = hrnd();
+        const ordnung = SK.mulberrySchritt({ hs: (h0 ^ 0x27d4eb2f) >>> 0 || 1 }, "hs");
+        return { zu, hrnd, bxp, bzp, wurf, ordnung };
+    }
+
+    // DER HEISSE BRAND IM STRAUCH-TEPPICH (phyto-wald SUKZESSION.zeit aufwuchs, Turner 1997): der Busch eines Teppich-Punkts
+    // (sein Ort binnen 5 cm am Punkt) in der Narbe fällt, wo `_streuNachBrand` ihn nicht trägt — dieselbe Rechnung wie kalt.
+    _strauchNarbe(x0, z0, x1, z1) {
+        if (!this.state.scene) return 0;
+        const uCfg = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.understory;
+        const bushStep = uCfg && Number.isFinite(uCfg.bushStep) ? uCfg.bushStep : 4.4;
+        const seedInt = this._forestSeedInt();
+        const Q = this.state.pendingVegSpawns || [];
+        const innen = (p) => p && p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1;
+        const teppich = () => {
+            const nah = this._blockerUmPlatz((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + 1, []);
+            const kand = [
+                ...nah.filter((e) => e && !e._lodSpecies && !e._waldDart && innen(e.position)),
+                ...Q.filter((q) => q.opts && !q.opts._lodSpecies && !q.opts._waldDart && innen(q.position)),
+            ];
+            const out = [];
+            for (const e of kand) {
+                const p = e.position;
+                const [gx, gz] = [Math.round(p.x / bushStep), Math.round(p.z / bushStep)];
+                let P = null;
+                for (let a = -1; a <= 1 && !P; a++)
+                    for (let b = -1; b <= 1 && !P; b++) {
+                        const T = this._strauchPunkt(gx + a, gz + b, seedInt, bushStep);
+                        if (Math.hypot(T.bxp - p.x, T.bzp - p.z) < 0.05) P = T;
+                    }
+                if (P) out.push({ e, P, nb: this._tatIndex().brand.length ? this._brandNarbe(P.bxp, P.bzp) : null });
+            }
+            return out;
+        };
+        const vor = teppich().filter((t) => t.nb);
+        let n = 0,
+            sp = 0,
+            sv = 0;
+        for (const { e, P, nb } of vor) {
+            const p = Math.min(1, Math.max(0, 1 - nb.m * (1 - nb.busch)));
+            sp += p;
+            sv += p * (1 - p);
+            if (this._streuNachBrand(P.bxp, P.bzp, P.ordnung)) continue;
+            const q = e.opts ? Q.indexOf(e) : -1;
+            if (q >= 0) Q.splice(q, 1);
+            else if (!e.opts) this.removeArchitecture(e, { still: true });
+            n++;
+        }
+        // DER NERV DES BUSCHS (phyto-wald SUKZESSION.buschHaelt): was nach dem Brand in der Narbe steht, trägt den Anteil des Gesetzes
+        const bh = globalThis.__phytoCore.SUKZESSION.buschHaelt(
+            vor.length,
+            teppich().filter((t) => t.nb).length,
+            sp,
+            sv
+        );
+        if (bh) this._bruchMelden(`${bh} · Täter stamm/vegetation-baum.js _strauchNarbe`);
+        return n;
     }
 
     // Landmark-Form: die Hangneigung wählt die Formations-Variante (steil → aufragend, flach → gedrungen).
