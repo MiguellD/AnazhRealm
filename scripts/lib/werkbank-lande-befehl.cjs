@@ -526,6 +526,15 @@ async function landeBefehl() {
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(`LANDE · BILANZ ${landS.toFixed(1)} s: Rückbau-Wand · Betreff · Takt im Schub · Rennen ${verloren}`);
+    // (platz8 A159) WER WARTET, LÄUFT WEITER: jede Entwurf-Zeile der Kette, deren Glied an einer Datei dieser Landung wartet, läuft mit dem
+    // EINEN Griff `entwurf integriere <g>` losgelöst weiter (scripts/lib/entwurf-kette.cjs `weiter`, Schlüssel sha Seite + Datei des Glieds)
+    try {
+        const geaendert = g("diff", "--name-only", Lnun, kopfNun).stdout.split("\n").map((z) => z.trim()).filter(Boolean);
+        const w = require("./entwurf-kette.cjs").weiter(geaendert);
+        if (w.length) console.log(`LANDE · KETTE · Wartende weiter: ${w.join(", ")} (artifacts/werkbank/kette-weiter-<g>.txt)`);
+    } catch (e) {
+        console.log(`LANDE · KETTE ROT: weiter warf — ${String(e.message).slice(0, 160)}`);
+    }
     // DIE MAPPE ZUM KOPF (scripts/lib/mappe.cjs): der Stand des Machers an der Tür → EINE Seite mit dem Kopf im Blatt-Ort — sein Schlussbericht
     // ist ihr Pfad und drei Sätze (champion.md A); ohne Tür steht der Grund laut, die Landung bleibt
     const landeUm = Date.now();

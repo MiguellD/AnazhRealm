@@ -830,7 +830,7 @@ function handFracht(vor, { autor, ohne = [] } = {}) {
     } catch {
         /* der Griff schrieb kein Buch */
     }
-    for (const z of abnahmen) for (const k of ["bild", "abnahme"]) if (typeof z[k] === "string" && z[k]) z[k] = path.resolve(vor.cwd, z[k]);
+    for (const z of abnahmen) for (const k of ["bild", "abnahme", "rotBild"]) if (typeof z[k] === "string" && z[k]) z[k] = path.resolve(vor.cwd, z[k]);
     // (werkzeug1 A43) das Bild der Antwort reist samt Beleg in der Antwort des Raums (wort.cjs `bildBelegPfad`) — die Fracht trägt keins von beiden
     const B = require("./wort.cjs").bildBelegPfad;
     const weg = new Set((ohne || []).filter(Boolean).flatMap((p) => [p, B(p)]).filter(Boolean).map((p) => path.resolve(p).toLowerCase()));
@@ -858,8 +858,19 @@ function handFracht(vor, { autor, ohne = [] } = {}) {
     } catch {
         /* kein Blatt-Ort dort */
     }
+    // (platz8 A159) DAS PAAR: Bilder, die der Griff unter dem Namen des Rufers in die Ablage schrieb (`probe -- bild`: `<autor>-probe-<t>-vorher.png`,
+    // `-nachher.png`, bei ABNAHME ROT `-rot.png`), reisen unter IHREM Namen — der Pfad, den der Griff nennt, gilt am Rufer ebenso
+    try {
+        const ab = path.join(vor.cwd, "artifacts", "werkbank");
+        for (const n of fs.readdirSync(ab)) {
+            const p = path.join(ab, n);
+            if (n.startsWith(`${autor}-`) && /\.png$/i.test(n) && fs.statSync(p).isFile() && fs.statSync(p).mtimeMs >= vor.t0 - 1000) nimm(p, "paar");
+        }
+    } catch {
+        /* keine Ablage dort */
+    }
     const ort = vor.blattOrt ? path.resolve(vor.blattOrt).toLowerCase() : null;
-    for (const z of abnahmen) for (const k of ["bild", "abnahme"]) if (z[k]) nimm(z[k], ort && path.dirname(path.resolve(z[k])).toLowerCase() === ort ? "blatt" : "beleg"); // prettier-ignore
+    for (const z of abnahmen) for (const k of ["bild", "abnahme", "rotBild"]) if (z[k]) nimm(z[k], ort && path.dirname(path.resolve(z[k])).toLowerCase() === ort ? "blatt" : "beleg"); // prettier-ignore
     return { abnahmen, dateien, ...(zuGross.length ? { zuGross } : {}) };
 }
 // HIER, an der Tür der Hand: die Fracht an ihren Ort — Blätter in den Blatt-Ort des Baums, Belege neben die Ablage (`fern-<gerät>-<name>`,
@@ -876,6 +887,7 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
         if (B(fern.dort) && B(fern.hier)) karte.set(norm(B(fern.dort)), fern.beleg === null ? null : B(fern.hier));
     }
     const blaetter = [];
+    const paar = [];
     const verweigert = [];
     for (const d of (fracht && fracht.dateien) || []) {
         // DIE FRACHT SCHREIBT NUR DATEN (Koordinator, Tor 2): Dateien eines anderen Geräts landen nur als blanker Name mit einer Daten-Endung
@@ -886,15 +898,16 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
             verweigert.push(roh.slice(0, 80) || "(ohne Namen)");
             continue;
         }
-        const hier = d.rolle === "blatt" && ort ? path.join(ort, name) : path.join(ablage, `fern-${String(host).toLowerCase()}-${name}`);
+        const hier = d.rolle === "blatt" && ort ? path.join(ort, name) : d.rolle === "paar" ? path.join(ablage, name) : path.join(ablage, `fern-${String(host).toLowerCase()}-${name}`); // prettier-ignore
         fs.mkdirSync(path.dirname(hier), { recursive: true });
         fs.writeFileSync(hier, Buffer.from(d.b64, "base64"));
         karte.set(norm(d.dort), hier);
         if (d.rolle === "blatt") blaetter.push(hier);
+        if (d.rolle === "paar") paar.push(name);
     }
     const zeilen = ((fracht && fracht.abnahmen) || []).map((z) => {
         const o = { ...z, geraet: String(host), hand: true };
-        for (const k of ["bild", "abnahme"]) if (typeof o[k] === "string" && o[k]) o[k] = karte.get(norm(o[k])) || null;
+        for (const k of ["bild", "abnahme", "rotBild"]) if (typeof o[k] === "string" && o[k]) o[k] = karte.get(norm(o[k])) || null;
         return o;
     });
     if (zeilen.length) {
@@ -902,8 +915,8 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
         fs.appendFileSync(path.join(ablage, "abnahme-buch.jsonl"), zeilen.map((o) => JSON.stringify(o)).join("\n") + "\n");
     }
     const ohneBild = zeilen.filter((o) => o.bild === null).length;
-    const teile = [zeilen.length ? `${zeilen.length} Abnahme-Zeile${zeilen.length === 1 ? "" : "n"} (${[...new Set(zeilen.map((o) => o.art))].join(" · ")}) ins Buch dieses Baums${ohneBild ? `, ${ohneBild} ohne Bild hier` : ""}` : "", blaetter.length ? `${blaetter.length} Blatt/Blätter in ${ort}` : "", fracht && fracht.zuGross ? `zu groß für den Raum: ${fracht.zuGross.join(", ")}` : "", verweigert.length ? `VERWEIGERT (nur blanke Namen mit ${HAND.daten.source}): ${verweigert.join(", ")}` : ""].filter(Boolean); // prettier-ignore
-    return { zeilen: zeilen.length, blaetter, verweigert, zeile: teile.length ? `FRACHT ${teile.join(" · ")}` : "" };
+    const teile = [zeilen.length ? `${zeilen.length} Abnahme-Zeile${zeilen.length === 1 ? "" : "n"} (${[...new Set(zeilen.map((o) => o.art))].join(" · ")}) ins Buch dieses Baums${ohneBild ? `, ${ohneBild} ohne Bild hier` : ""}` : "", blaetter.length ? `${blaetter.length} Blatt/Blätter in ${ort}` : "", paar.length ? `${paar.length} Bild${paar.length === 1 ? "" : "er"} des Paars in artifacts/werkbank (${paar.join(", ")})` : "", fracht && fracht.zuGross ? `zu groß für den Raum: ${fracht.zuGross.join(", ")}` : "", verweigert.length ? `VERWEIGERT (nur blanke Namen mit ${HAND.daten.source}): ${verweigert.join(", ")}` : ""].filter(Boolean); // prettier-ignore
+    return { zeilen: zeilen.length, blaetter, paar, verweigert, zeile: teile.length ? `FRACHT ${teile.join(" · ")}` : "" };
 }
 
 // (rein bis auf `steht`, werkzeug1 A43) DER ZEUGE DES BELEGS: ein Bild von `blick` oder `bild` kam hier ohne `<bild>.abnahme.json`
@@ -1524,6 +1537,12 @@ async function handSelbsttest() {
         const blattHier = path.join(hb, "artifacts", "meister-0912", "platz6-fahrt-welt-uhr.png");
         const lies = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } }; // prettier-ignore
         if (A.zeilen !== 1 || zb.geraet !== "LAPTOP" || !zb.bild || lies(zb.bild) !== "PNG" || !zb.abnahme || !fs.existsSync(zb.abnahme) || lies(blattHier) !== "STREIFEN" || !/FRACHT 1 Abnahme-Zeile \(probe\)/.test(A.zeile)) f.push(`die Fracht hier: ${JSON.stringify({ A, zb })}`); // prettier-ignore
+        // (platz8 A159) DAS PAAR von `probe -- bild`: vorher und nachher (auch `-rot.png`) des Rufers reisen unter ihrem Namen, ein fremdes nicht
+        const ab = path.join(fr, "dort", "artifacts", "werkbank");
+        for (const n of ["platz6-probe-1-vorher.png", "platz6-probe-1-nachher-rot.png", "platz9-probe-2-vorher.png"]) fs.writeFileSync(path.join(ab, n), n);
+        const P = handFrachtAblegen({ baum: path.join(fr, "paar"), fracht: handFracht(vor, { autor: "platz6" }), host: "OMEN", jetzt: T0 });
+        const paarHier = ["platz6-probe-1-vorher.png", "platz6-probe-1-nachher-rot.png"].filter((n) => lies(path.join(fr, "paar", "artifacts", "werkbank", n)) === n);
+        if (paarHier.length !== 2 || P.paar.length !== 2 || !/2 Bilder des Paars/.test(P.zeile)) f.push(`das Paar kam nicht unter seinem Namen: ${paarHier.length} von 2 · ${P.zeile}`); // prettier-ignore
         // die Mutante: ohne Fracht steht nichts im Buch hier (der Stand vor Lauf 2) — der Selbsttest sieht den Unterschied
         if (handFrachtAblegen({ baum: path.join(fr, "leer"), fracht: null, host: "LAPTOP" }).zeilen !== 0) f.push("ohne Fracht entstand eine Zeile");
         // die Fracht eines fremden Geräts schreibt nur Daten: ein Pfad mit `..`, ein Skript, eine versteckte Datei werden beim Namen verweigert
