@@ -8652,16 +8652,6 @@
     function moosPolsterDichteO(o, m) {
         return o.glatt(MOOS.decke[0], MOOS.decke[1], m);
     }
-    // (rein, ein Rechenwerk für CPU und TSL) DER SAUM DER DECKE (B15d): die Decke schließt in Flecken, nie an einer Linie des Felds —
-    // der Fleck f ∈ [−1, 1] (das Relief der Buckel unter dem Polster, ~80 cm) verschiebt das Gewicht um die halbe Breite des Bands
-    // (`decke`, Bartels et al. 2018: 0,15 … 0,65), wo Moos überhaupt wächst (glatt 0 … decke[0]); kein Fleck legt Moos auf Erde.
-    // Der Saum ist der RAND: sein Gewicht fällt mit der Decke selbst (1 − Dichte) — im Inneren (m ≥ 0,65) verschiebt kein Fleck
-    // etwas, sonst riss er die geschlossene Decke in Spitzen auf (OMEN 02:50, moos-nachher3: Erde zwischen den Sprossen)
-    function moosPolsterDichteSaumO(o, m, f) {
-        const saum = (MOOS.decke[1] - MOOS.decke[0]) / 2;
-        const rand = o.mul(o.glatt(0, MOOS.decke[0], m), o.sub(1, moosPolsterDichteO(o, m)));
-        return moosPolsterDichteO(o, o.add(m, o.mul(o.mul(f, saum), rand)));
-    }
     // DIE KUPPE DES POLSTERS (B15d): die Decke ist ein Worley-Feld von Kuppen (Worley 1996, dieselbe Zelle wie die Krume,
     // `krumeZelleO`), jede Zelle eine Kappe über F1, die Fuge bei F1 = F2; Durchmesser 25 cm, Hub 6,5 cm (Tesky 1992 Federmoos
     // 3–10 cm; Kissenmoos H:D ≈ 1:4 … 1:6, Leucobryum ~1,3 : 5–8 cm, MDC Field Guide) — der Hub streut je Kuppe 0,6 … 1
@@ -8679,6 +8669,37 @@
     function moosKuppeHubHaelt(hubM, K = MOOS_KUPPE) {
         if (!(hubM >= K.band[0])) return { wert: hubM, schwelle: K.band[0] };
         if (hubM > K.band[1]) return { wert: hubM, schwelle: K.band[1] };
+        return null;
+    }
+    // DIE ZWEITE OKTAVE DER KISSEN (B15d): Polstermoos streut 3–30 cm (Leucobryum, Grimmia) — kleine Kissen von 9 cm, Hub 2,5 cm
+    // (H:D ≈ 1:4, MDC Field Guide), füllen die Fugen der großen und überlappen sie (das Maximum der beiden Felder)
+    const MOOS_KUPPE_KLEIN = Object.freeze({ zelle: 0.09, hub: 0.025, streu: 0.4, band: MOOS_KUPPE.band });
+    // DER RAND DER DECKE HAT EINEN KÖRPER (B15d, OMEN 03:47 moos5-welt-omen: vorn eine gerade Kante wie ein ausgeschnittener
+    // Teppich): das Feld m ist im Dreieck des Bodens linear — (m − iso)/|∇m| ist der Abstand s (m) zur Linie des Rands; die Bucht
+    // (Fleck f ∈ [−1, 1] in zwei Oktaven, ~80 und ~25 cm) schiebt ihn um ± bucht, die Kuppe p ∈ [0, 1] um ± ¼ Zelle, so folgt
+    // der Rand den Polstern. Das Netz der Nähe (Kante 1,8 m) legt den Übergang in EIN Dreieck: die Bucht (½ m) reicht fast über
+    // seine Breite, erst wo die Ecke voll ist (m ≥ `voll`), steht die Decke zu; wo kein Moos wächst (m ≤ 0), s ≤ −1 m.
+    // Bis 15.12. 04:00 schloss die Decke schon ab m ≥ decke[1] und die Bucht 35 cm blieb im Streifen: der Rand lag als gerade
+    // Kante der Masche (Studio Zug 34, Sicht „tief“). Die Lippe endet 3–8 cm über dem Grund, gerundet (Viertelkreis über
+    // `rund`; Tesky 1992: Polster 3–10 cm)
+    const MOOS_SAUM = Object.freeze({ iso: 0.3, bucht: 0.5, voll: 0.95, rund: 0.07, lippe: 0.05, band: Object.freeze([0.03, 0.08]) });
+    function moosSaumAbstandO(o, m, gm, f, p, S = MOOS_SAUM) {
+        const roh = o.div(o.sub(m, S.iso), o.max(gm, 0.02));
+        const s = o.add(o.add(roh, o.mul(f, S.bucht)), o.mul(o.sub(p, 0.5), MOOS_KUPPE.zelle / 2));
+        const zu = o.glatt(S.voll, 1, m);
+        const leer = o.sub(1, o.glatt(0, 0.02, m));
+        return o.sub(o.max(s, zu), o.mul(leer, 2));
+    }
+    // die Höhe der Lippe (m) bei s Metern innerhalb des Rands: Lippe · √(1 − (1 − t)²), t = s/rund — 0 am Rand, voll nach `rund`
+    function moosLippeO(o, s, S = MOOS_SAUM) {
+        const u = o.sub(1, o.clamp01(o.div(s, S.rund)));
+        return o.mul(S.lippe, o.sqrt(o.max(0, o.sub(1, o.mul(u, u)))));
+    }
+    // DER NERV DER LIPPE (O(1), still bis zum Bruch): die Lippe steht 3–8 cm über dem Grund → null, sonst { wert, schwelle };
+    // Mutante „Rand flach“ (Lippe 0) — der Teppich ohne Körper
+    function moosLippeHaelt(lippeM, S = MOOS_SAUM) {
+        if (!(lippeM >= S.band[0])) return { wert: lippeM, schwelle: S.band[0] };
+        if (lippeM > S.band[1]) return { wert: lippeM, schwelle: S.band[1] };
         return null;
     }
     // DER NERV DES SAUMS DER DECKE (O(1), still bis zum Bruch): wo die Feuchte `m` die Decke schließt (≥ 0,65, Bartels et al. 2018),
@@ -9360,10 +9381,19 @@
         if (!moosKuppeHaelt(1, 0.8, false, 2)) f.push("der Nerv schweigt auf einer fernen Kuppe");
         if (moosKuppeHaelt(1, 0.8, false, 0.5)) f.push("der Nerv feuert auf einer nahen Kuppe");
         // der Saum: kein Fleck legt Moos auf Erde, der Fleck bewegt die Decke am Rand beidseits, die geschlossene bleibt geschlossen
-        const saum = (m, fl) => moosPolsterDichteSaumO(ZAHL, m, fl);
+        const saum = (m, fl) => (moosSaumAbstandO(ZAHL, m, 1, fl, 0.5) > 0 ? 1 : 0);
         if (saum(0, 1) !== 0) f.push(`der Saum legt Moos auf Erde (${saum(0, 1)})`);
         if (!(saum(0.4, 1) > moosPolsterDichte(0.4) + 0.2 && saum(0.4, -1) < moosPolsterDichte(0.4) - 0.2)) f.push(`der Saum bewegt den Rand nicht (${saum(0.4, -1).toFixed(2)} … ${saum(0.4, 1).toFixed(2)})`); // prettier-ignore
         if (saum(0.95, -1) < 0.95) f.push(`der Saum reißt die geschlossene Decke auf (${saum(0.95, -1).toFixed(2)})`);
+        // der Rand mit Körper: die Bucht schiebt die Linie beidseits, die geschlossene Decke und die Erde bleiben, die Lippe rundet
+        const rand = (m, gm, fl, p) => moosSaumAbstandO(ZAHL, m, gm, fl, p);
+        if (!(rand(0.3, 1, 1, 0.5) > 0.3 && rand(0.3, 1, -1, 0.5) < -0.3)) f.push(`die Bucht schiebt den Rand nicht (${rand(0.3, 1, -1, 0.5).toFixed(2)} … ${rand(0.3, 1, 1, 0.5).toFixed(2)} m)`); // prettier-ignore
+        if (rand(1, 5, -1, 0) < 0.9) f.push(`der Rand reißt die geschlossene Decke auf (${rand(1, 5, -1, 0).toFixed(2)} m)`);
+        if (rand(0, 0.1, 1, 1) > -0.5) f.push(`der Rand legt Moos auf Erde (${rand(0, 0.1, 1, 1).toFixed(2)} m)`);
+        const lip = (s) => moosLippeO(ZAHL, s);
+        if (lip(0) !== 0 || Math.abs(lip(1) - MOOS_SAUM.lippe) > 1e-9 || !(lip(0.02) > 0.4 * MOOS_SAUM.lippe)) f.push(`die Lippe rundet nicht (${lip(0)} · ${lip(0.02).toFixed(3)} · ${lip(1)})`); // prettier-ignore
+        if (moosLippeHaelt(MOOS_SAUM.lippe)) f.push("der Nerv der Lippe feuert am Gesetz");
+        if (!moosLippeHaelt(0)) f.push("der Nerv der Lippe schweigt bei Rand flach");
         // der Nerv des Saums: still am Gesetz über das ganze Innere und beide Flecken; die Mutante „Saum ohne Randgewicht“ (der Fleck
         // verschiebt jede Feuchte über decke[0], OMEN moos-nachher3) feuert ihn
         for (const mm of [MOOS.decke[1], 0.8, 1]) for (const fl of [-1, 1]) if (moosSaumHaelt(mm, saum(mm, fl))) f.push(`der Nerv des Saums feuert am Gesetz (m ${mm}, f ${fl})`); // prettier-ignore
@@ -17847,7 +17877,6 @@
         MOOS: MOOS,
         moosDecke: moosDeckeO,
         moosPolsterDichteO,
-        moosPolsterDichteSaumO,
         moosAlterO,
         moosTonO,
         moosTonMittel,
@@ -17868,6 +17897,11 @@
         MOOS_KUPPE,
         moosKuppeO,
         moosKuppeHubHaelt,
+        MOOS_KUPPE_KLEIN,
+        MOOS_SAUM,
+        moosSaumAbstandO,
+        moosLippeO,
+        moosLippeHaelt,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,
