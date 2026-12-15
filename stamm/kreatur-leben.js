@@ -4301,6 +4301,12 @@ class AnazhRealm_kreatur_leben {
                         this._bruchMelden(
                             `AUFLÖSUNG: ${aufloesung} — Täter tetrapoda-core.js ZERFALL.build · eiVorlage · madenVorlage · fliegenVorlage`
                         );
+                    // DER NERV DES LEIBS (Z.leibHaelt, Jaccard 1901 · Payne 1965 Tag 0 frisch): der Leib am Tag 0 IST das lebende Tier, liegend — Umriss-IoU ≥ 0,8
+                    const leib = Z.leibHaelt(Z.gattungLeib(p.gattung));
+                    if (leib)
+                        this._bruchMelden(
+                            `LEIB: ${leib} — Täter tetrapoda-core.js ZERFALL.gattungLeib · lebenderLeib · kreatur-leben.js _kadaverLeib`
+                        );
                     return Z.zeichne({ d, q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten);
                 })
                 .then((w) => this._kadaverLeibSetzen(creature, KF, w.gruppe, schluessel))
