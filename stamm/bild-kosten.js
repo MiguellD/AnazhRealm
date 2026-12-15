@@ -1105,6 +1105,8 @@ class AnazhRealm_bild_kosten {
             this._bruchMelden(`BILD: Tiefe ohne Farbe — ein Leib legte im Szenen-Pass seine Vor-Tiefe und zeichnete seine Farbe nicht (zuerst „${loch.name || loch.type}“, Soll 0) · Täter: stamm/bild-kosten.js (_tiefeZuerst)`); // prettier-ignore
         vor.length = 0;
         const O3 = THREE.Object3D.prototype.onBeforeRender;
+        const SP = this.state.scenePass;
+        const mrtKeys = SP.getMRT() ? Object.keys(SP.getMRT().outputNodes).join(",") : "";
         let k = 0;
         for (const it of rend._renderLists.get(scene, camera).opaque) {
             const o = it.object;
@@ -1114,7 +1116,7 @@ class AnazhRealm_bild_kosten {
             if (o.__tiefeHaupt !== nr - 1 || o.__tiefeHauptStoff !== m || o.__tiefeHauptV !== m.version) continue;
             if (o.isMesh !== true || o.isSkinnedMesh === true || o.onBeforeRender !== O3) continue;
             if (it.geometry.morphAttributes && it.geometry.morphAttributes.position) continue;
-            const t = this._tiefeStoff(m);
+            const t = this._tiefeStoff(m, mrtKeys);
             if (t === null) continue;
             rend._renderObjectDirect(o, t, scene, camera, lightsNode, it.group, it.clippingContext, "tiefe");
             k++;
@@ -1123,10 +1125,8 @@ class AnazhRealm_bild_kosten {
     }
     // der Stoff der Vor-Tiefe zu einem Stoff (je Stoff einer, neu gefasst, wenn sein Original sich ändert); null, wo er nicht
     // dieselbe Fläche zeichnet (eigene Knoten der Ecke/des Fragments, durchsichtig, ohne Tiefe, anderer Tiefen-Test)
-    _tiefeStoff(m) {
+    _tiefeStoff(m, mrtKeys) {
         const W = this._tiefeStoffe || (this._tiefeStoffe = new WeakMap());
-        const SP = this.state.scenePass;
-        const mrtKeys = SP && SP.getMRT() ? Object.keys(SP.getMRT().outputNodes).join(",") : "";
         let e = W.get(m);
         if (e !== undefined && e.v === m.version && e.mrt === mrtKeys) return e.t;
         if (e === undefined) W.set(m, (e = { v: -1, mrt: "", t: null }));
