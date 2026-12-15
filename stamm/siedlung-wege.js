@@ -538,6 +538,36 @@ class AnazhRealm_siedlung_wege {
         return [L.glueht, L.ausbruch];
     }
 
+    // DAS HELLSTE MOTIV DER LAVA IM BLICK (vulkan C8, welt-licht `motivAdaption`): je glühende Decke im Kegel der Kamera (die halbe
+    // Diagonale des Bilds) ihre Leuchtdichte — die Haut, der schwarze Körper beim Ausbruch × `glut` (fachwerk `glutLeuchtdichte`) —
+    // und ihr Raumwinkel: die Scheibe des Lichts (`_leuchtQuellen`, Halbmesser die halbe Zelle) als waagrechte Platte, Ω = A·|Δy|/d³
+    // → { lMax, lOmega } oder null. Leser: die Blende der Stunde (`_belichtungAusLicht`).
+    _lavaMotiv() {
+        const cam = this.state.camera;
+        const I = cam && this._tatIndex();
+        if (!I || !I.lava.length) return null;
+        const t0 = this._lavaSpanne()[1];
+        if (!(this._lavaL0 && this._lavaL0[0] === t0))
+            this._lavaL0 = [t0, globalThis.__fachwerkCore.glutLeuchtdichte(t0)];
+        const v = this._lavaMotivBlick || (this._lavaMotivBlick = cam.position.clone());
+        cam.getWorldDirection(v);
+        const p = cam.position;
+        const halb = Math.atan(Math.tan(((cam.fov || 60) * Math.PI) / 360) * Math.hypot(1, cam.aspect || 1));
+        const A = Math.PI * (AnazhRealm.LIFE_FIELD.cell / 2) ** 2;
+        let [lMax, lOmega] = [0, 0];
+        for (const a of I.lava) {
+            const [dx, dy, dz] = [a.x - p.x, a.y - p.y, a.z - p.z];
+            const d = Math.hypot(dx, dy, dz);
+            if (!(d > 0) || (dx * v.x + dy * v.y + dz * v.z) / d < Math.cos(halb)) continue;
+            const g = this._lavaZustand(a).glut;
+            if (!(g > 0)) continue;
+            const L = this._lavaL0[1] * g;
+            lMax = Math.max(lMax, L);
+            lOmega += (L * A * Math.abs(dy)) / (d * d * d);
+        }
+        return lMax > 0 ? { lMax, lOmega } : null;
+    }
+
     // Die Temperatur der Lava-Tat `a` in ihrer Spanne (`_lavaSpanne`) ∈ [0, 1]: 0 am Draper-Punkt und darunter (sie glüht nicht
     // mehr), 1 beim Ausbruch — im Innern der Decke das Byte A der Kronen-Karte; ändert es sich, malt der Takt neu (`_lavaTakt`).
     _lavaWaerme(a) {

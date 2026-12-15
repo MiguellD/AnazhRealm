@@ -3810,10 +3810,16 @@ class AnazhRealm_bild_himmel {
         // an der Sonnenhöhe der Stunde — die Blende selbst rechnet der Kern mit den Leuchten des Orts
         const [EA, e] = [r.anker, r.J.s[1]];
         const gesetz = (x) => __weltLicht.belichtung(x, EA, e, r.stufen, AnazhRealm.BELICHTUNG);
+        // DAS HELLSTE MOTIV IM BLICK (vulkan C8, welt-licht `motivAdaption`): die Glut der Lava schließt das Auge auf sich
+        const motiv = this._lavaMotiv();
         const stunde = __weltLicht.belichtungDerStunde(
-            Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]) })
+            Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]), motiv })
         );
         const k = stunde.k;
+        // DER NERV DES MOTIVS (welt-licht `motivHaelt`, O(1)): das Auge steht nicht unter dem hellsten Motiv (Zone VIII)
+        const motivRiss = motiv && __weltLicht.motivHaelt(stunde.la, motiv.lMax, motiv.lOmega);
+        if (motivRiss && !this._motivRiss) this._bruchMelden(`MOTIV_BLENDE: ${motivRiss} · Täter: die Blende der Stunde (welt-licht belichtungDerStunde) · Buch vulkan`); // prettier-ignore
+        this._motivRiss = !!motivRiss;
         // DIE LEUCHTDICHTE DES AUGES (licht7 9.12., welt-licht `augeLeuchtdichte`): die Karte unter dem Messer mit den Leuchten — aus
         // ihr folgen die Stufen hinter dem Fuß und der Anteil der Stäbchen (`_dayNightApplyBelichtung`)
         this._augeLa = stunde.la;
