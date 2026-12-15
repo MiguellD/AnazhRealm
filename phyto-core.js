@@ -1984,10 +1984,12 @@
     delete root.__phytoNaht;
 
     root.__phytoCore = {
+        ENTWURF_LEBENSLAUF: N.ENTWURF_LEBENSLAUF, // Entwurf lebenslauf — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
         SUKZESSION: N.SUKZESSION, // Entwurf sukzession — der Namensraum des Glieds phyto-wald.js (geschrieben von `werkbank entwurf einbau`)
         ENTWURF: {
             // `tat`: in der Welt ist die Sukzession ein EREIGNIS im Feld (der Brand, stamm `_entwurfEreignis`), kein Ding
             sukzession: { ns: "SUKZESSION", buehne: "worlds/fachwerk/entwurf-sukzession.js", tat: "brand" },
+            lebenslauf: { ns: "ENTWURF_LEBENSLAUF", buehne: "worlds/fachwerk/entwurf-lebenslauf.js", einheitM: 0.01, L: 0.4404 },
         },
         streuPcg: streuPcg,
         streuPcgFloat: streuPcgFloat,

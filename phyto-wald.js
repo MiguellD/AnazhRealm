@@ -4208,7 +4208,579 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, TON_DECKE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtOrt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, leibHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "5edb27ee71bc" };
     })();
     // SUKZESSION-ENDE
+    // ENTWURF_LEBENSLAUF-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/lebenslauf/index.html WORTGLEICH, 38 Namen; geschrieben
+    // von `werkbank entwurf einbau lebenslauf` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
+    // prettier-ignore
+    const ENTWURF_LEBENSLAUF = (function () {
+        // Das Gesetzbuch des Buchen-Lebenslaufs (Fagus sylvatica, Keimung bis Ende Jahr 2) auf einem Moospolster.
+        // Einheit: Zentimeter, y nach oben. Reine Funktionen, Zufall nur aus der Saat.
+
+        const PARAMETER = [
+          { name: 'alter', einheit: 'Jahre seit Keimung (je Keimling)', bereich: [0, 3], quelle: 'Keimung epigaeisch Apr-Mai, Keimblaetter fallen im 1. Sommer/Herbst, Laub im Herbst (Burschel & Huss, Grundriss des Waldbaus; Richtwert)', wert: [1.35, 0.12, 0.04] },
+          { name: 'hypokotyl_cm', bereich: [4, 10], quelle: 'Hypokotyl Buchenkeimling 4-10 cm (Keimlings-Bestimmungsliteratur, Richtwert)', wert: 6.2 },
+          { name: 'hypokotyl_r_cm', bereich: [0.08, 0.15], quelle: 'Stengel 1,5-3 mm Durchmesser (Richtwert, Messung an Keimlingen)', wert: 0.1 },
+          { name: 'epikotyl_cm', bereich: [0.5, 3], quelle: 'Epikotyl 1. Jahr 0,5-3 cm (Richtwert)', wert: 1.5 },
+          { name: 'keimblatt_breite_cm', bereich: [3, 5], quelle: 'Keimblaetter nierenfoermig, fleischig, deutlich breiter als lang, unterseits weisslich (Schuett et al., Lexikon der Baum- und Straucharten)', wert: 3.4 },
+          { name: 'keimblatt_laenge_cm', bereich: [1.2, 2.2], quelle: 'wie oben, Breite/Laenge ~ 2', wert: 1.6 },
+          { name: 'blatt1_laenge_cm', bereich: [2.5, 5], quelle: 'erstes Laubblattpaar kleiner als Folgeblaetter (Richtwert)', wert: 4.0 },
+          { name: 'blatt_laenge_cm', bereich: [4, 10], quelle: 'Laubblatt 5-10 cm (Roloff & Baertels, Flora der Gehoelze); Jungpflanze an der Untergrenze', wert: 5.2 },
+          { name: 'seitenverhaeltnis', bereich: [0.5, 0.75], quelle: 'Blatt 5-10 x 3-7 cm (Roloff & Baertels)', wert: 0.6 },
+          { name: 'nervenpaare', bereich: [5, 9], quelle: '5-9 parallele Seitennervenpaare, randlaeufig (Roloff & Baertels)', wert: 7 },
+          { name: 'nervenwinkel_grad', bereich: [30, 50], quelle: 'Seitennerven-Winkel zur Mittelrippe (Blattmessung, Richtwert)', wert: 40 },
+          { name: 'internodium_cm', bereich: [0.8, 3], quelle: 'Langtrieb-Internodien Jungbuche (Richtwert)', wert: 1.1 },
+          { name: 'zickzack_grad', bereich: [10, 30], quelle: 'Buchen-Triebe zickzackfoermig hin- und hergebogen (Roloff & Baertels)', wert: 16 },
+          { name: 'blaetter_jahr2', bereich: [2, 6], quelle: 'Jahrestrieb Jungpflanze 2-6 Blaetter (Richtwert)', wert: 4 },
+          { name: 'nuss_cm', bereich: [1.2, 2.0], quelle: 'Buchecker dreikantig, 12-20 mm (Schuett et al.)', wert: 1.6 },
+          { name: 'cupula_cm', bereich: [1.5, 2.5], quelle: 'Fruchtbecher 4-klappig, weichstachelig, 15-25 mm (Schuett et al.)', wert: 2.1 },
+          { name: 'moos_dichte', einheit: 'Sprosse/cm2', bereich: [20, 200], quelle: 'Sprossdichte akrokarper Polster 20-200 /cm2 (Proctor, Bryophyte Ecology; Richtwert)', wert: 80 },
+          { name: 'moos_hoehe_cm', bereich: [0.5, 3], quelle: 'Polsterhoehe Waldbodenmoose 0,5-3 cm (Richtwert)', wert: 1.25 },
+          { name: 'moos_lai', bereich: [2, 10], quelle: 'Blattflaechenindex Moosrasen 2-10 (Proctor; Richtwert)', wert: 5 },
+          { name: 'licht_k', bereich: [0.4, 0.9], quelle: 'Extinktionskoeffizient Beer-Lambert in Bestaenden 0,4-0,9 (Monsi & Saeki 1953)', wert: 0.55 },
+          { name: 'seta_cm', bereich: [1, 4], quelle: 'Seta-Laenge Bryum/Ceratodon 1-4 cm (Bestimmungsliteratur Moose; Richtwert)', wert: 2.0 },
+          { name: 'sporophyt_dichte', einheit: '/cm2 in Flecken', bereich: [0, 6], quelle: 'Beobachtung Foto-Anker (Fleckweise 1-5 /cm2)', wert: 0.9 },
+          { name: 'farnmoos_dichte', einheit: '/cm2 in Flecken', bereich: [0, 4], quelle: 'Thuidium-Wedel fleckweise (Richtwert)', wert: 1.6 },
+          { name: 'saat', bereich: [0, 2147483647], quelle: 'Zufall nur aus der Saat', wert: 2015 },
+        ];
+
+        function werte(tab) { const p = {}; for (const r of tab) p[r.name] = Array.isArray(r.wert) ? r.wert.slice() : r.wert; return p; }
+
+        // --- kleine reine Mathematik ---------------------------------------------------------------
+        const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+        const sig = (x) => 1 / (1 + Math.exp(-x));
+        const mix = (a, b, t) => a + (b - a) * t;
+        const v3 = {
+          add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+          sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+          mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+          dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+          cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+          len: (a) => Math.hypot(a[0], a[1], a[2]),
+          norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+          lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+          // Rodrigues-Drehung um eine Einheitsachse
+          rot: (v, k, w) => { const c = Math.cos(w), s = Math.sin(w), d = v3.dot(k, v), x = v3.cross(k, v); return [v[0] * c + x[0] * s + k[0] * d * (1 - c), v[1] * c + x[1] * s + k[1] * d * (1 - c), v[2] * c + x[2] * s + k[2] * d * (1 - c)]; },
+          senk: (a) => v3.norm(Math.abs(a[1]) < 0.9 ? v3.cross(a, [0, 1, 0]) : v3.cross(a, [1, 0, 0])),
+        };
+        const OBEN = [0, 1, 0];
+        function zufall(saat) { let s = (saat >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+        function hash2(ix, iz, s) { let h = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+        function wert2(x, z, s) { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); const a = hash2(ix, iz, s), b = hash2(ix + 1, iz, s), c = hash2(ix, iz + 1, s), d = hash2(ix + 1, iz + 1, s); return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz; }
+        function fbm(x, z, s, o) { let f = 0, a = 0.5, fr = 1; for (let i = 0; i < o; i++) { f += a * (wert2(x * fr, z * fr, s + i * 31) * 2 - 1); a *= 0.5; fr *= 2.03; } return f; }
+
+        // --- Netz-Werkzeug: Positionen, Normalen, uv, daten(vec4), Indizes -------------------------
+        function netz() { return { pos: [], uv: [], dat: [], idx: [] }; }
+        function ecke(n, p, u, d) { n.pos.push(p[0], p[1], p[2]); n.uv.push(u[0], u[1]); n.dat.push(d[0], d[1], d[2], d[3]); return n.pos.length / 3 - 1; }
+        // Dreieck, so gewendet, dass seine Normale zu "soll" zeigt (nie ein Wicklungsfehler)
+        function dreieck(n, a, b, c, soll) {
+          const P = n.pos, ab = [P[3 * b] - P[3 * a], P[3 * b + 1] - P[3 * a + 1], P[3 * b + 2] - P[3 * a + 2]], ac = [P[3 * c] - P[3 * a], P[3 * c + 1] - P[3 * a + 1], P[3 * c + 2] - P[3 * a + 2]];
+          if (soll && v3.dot(v3.cross(ab, ac), soll) < 0) n.idx.push(a, c, b); else n.idx.push(a, b, c);
+        }
+        function fertig(n) {
+          const pos = new Float32Array(n.pos), idx = new Uint32Array(n.idx), nor = new Float32Array(pos.length);
+          for (let i = 0; i < idx.length; i += 3) {
+            const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+            const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
+            const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+            for (const k of [a, b, c]) { nor[k] += nx; nor[k + 1] += ny; nor[k + 2] += nz; }
+          }
+          for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+          return { pos, nor, uv: new Float32Array(n.uv), dat: new Float32Array(n.dat), idx, dreiecke: idx.length / 3 };
+        }
+
+        // Rohr entlang Punkten (Paralleltransport-Rahmen); Radius je Punkt; daten je Laufparameter
+        function rohr(n, pts, rad, seiten, datFn, deckel = true) {
+          const m = pts.length; let N = null; const ringe = [];
+          for (let i = 0; i < m; i++) {
+            const T = v3.norm(v3.sub(pts[Math.min(m - 1, i + 1)], pts[Math.max(0, i - 1)]));
+            N = N ? v3.norm(v3.sub(N, v3.mul(T, v3.dot(N, T)))) : v3.senk(T);
+            const B = v3.cross(T, N), s = i / (m - 1), ring = [];
+            for (let k = 0; k <= seiten; k++) {
+              const w = (k / seiten) * Math.PI * 2, r = v3.add(v3.mul(N, Math.cos(w)), v3.mul(B, Math.sin(w)));
+              ring.push(ecke(n, v3.add(pts[i], v3.mul(r, rad[i])), [k / seiten, s], datFn(s, k / seiten)));
+            }
+            ringe.push({ ring, mitte: pts[i] });
+          }
+          for (let i = 0; i < m - 1; i++) for (let k = 0; k < seiten; k++) {
+            const a = ringe[i].ring[k], b = ringe[i].ring[k + 1], c = ringe[i + 1].ring[k + 1], d = ringe[i + 1].ring[k];
+            const aus = v3.sub([n.pos[3 * a], n.pos[3 * a + 1], n.pos[3 * a + 2]], ringe[i].mitte);
+            dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus);
+          }
+          if (deckel && rad[m - 1] > 0) {
+            const T = v3.norm(v3.sub(pts[m - 1], pts[m - 2])), sp = ecke(n, v3.add(pts[m - 1], v3.mul(T, rad[m - 1] * 0.6)), [0.5, 1], datFn(1, 0));
+            for (let k = 0; k < seiten; k++) dreieck(n, ringe[m - 1].ring[k], ringe[m - 1].ring[k + 1], sp, T);
+          }
+        }
+        // ein Haar: dreiseitiger Kegel
+        function haar(n, p, dir, len, r) {
+          const d = v3.norm(dir), a = v3.senk(d), b = v3.cross(d, a), sp = v3.add(p, v3.mul(d, len));
+          const t = ecke(n, sp, [0, 1], [1, 0, 0, 0]), e = [];
+          for (let k = 0; k < 3; k++) { const w = k * 2.0944; e.push(ecke(n, v3.add(p, v3.add(v3.mul(a, Math.cos(w) * r), v3.mul(b, Math.sin(w) * r))), [0, 0], [0, 0, 0, 0])); }
+          for (let k = 0; k < 3; k++) { const m = v3.sub(v3.lerp(n.pos.slice(3 * e[k], 3 * e[k] + 3), n.pos.slice(3 * e[(k + 1) % 3], 3 * e[(k + 1) % 3] + 3), 0.5), p); dreieck(n, e[k], e[(k + 1) % 3], t, m); }
+        }
+        // lokaler Rahmen -> Welt
+        const welt = (M, x, y, z) => [M.O[0] + M.S[0] * x + M.U[0] * y + M.F[0] * z, M.O[1] + M.S[1] * x + M.U[1] * y + M.F[1] * z, M.O[2] + M.S[2] * x + M.U[2] * y + M.F[2] * z];
+        function rahmen(O, F, U, dreh = 0) { F = v3.norm(F); U = v3.norm(v3.sub(U, v3.mul(F, v3.dot(U, F)))); if (dreh) U = v3.rot(U, F, dreh); return { O, F, U, S: v3.cross(U, F) }; }
+
+        // --- GESETZ: der Boden (Moospolster auf einer Kante ueber dem Bach) -------------------------
+        function boden(p, x, z) {
+          // gerundete Moos-Kante: oben flach, zur Kamera eine steile Moosflanke, hinten der Abbruch zum Bach
+          let h = 2.0 - 0.0018 * x * x - 0.004 * (z - 1) * (z - 1);
+          if (z > 3) h -= 0.06 * Math.pow(z - 3, 1.7);
+          if (z < -5) h -= 0.55 * Math.pow(-5 - z, 1.45);
+          return h + 0.95 * fbm(x / 7, z / 7, p.saat, 3) + 0.22 * fbm(x / 1.7, z / 1.7, p.saat + 5, 2);
+        }
+        function polster(p, x, z) { return p.moos_hoehe_cm * (0.5 + 0.62 * wert2(x / 2.6, z / 2.6, p.saat + 9) + 0.3 * wert2(x / 0.8, z / 0.8, p.saat + 19)); }
+
+        // --- GESETZ: der Lebenslauf eines Keimlings (Zeit -> Gestalt) -------------------------------
+        function stadium(p, a) {
+          const tag = a * 365, jahr = Math.floor(a), tj = (a - jahr) * 365, s = { a, tag, jahr };
+          s.hypokotyl = p.hypokotyl_cm * sig((tag - 8) / 2.5);          // Streckung in ~2 Wochen
+          s.haken = Math.PI * 0.95 * (1 - glatt(6, 17, tag));            // Hypokotyl-Haken zieht die Keimblaetter aus dem Boden
+          s.keimOffen = glatt(10, 21, tag);                              // Keimblaetter entfalten
+          s.keimGroesse = 0.62 + 0.38 * glatt(8, 26, tag);
+          s.keimWelke = glatt(110, 175, tag);
+          s.keimDa = tag < 190;                                          // Abwurf im ersten Spaetsommer
+          s.schale = tag < 19;                                           // die Nussschale reitet auf den Keimblaettern
+          s.epikotyl = p.epikotyl_cm * glatt(12, 34, tag);
+          s.blatt1 = jahr === 0 && tj < 300 ? sig((tag - 26) / 4.5) : 0; // erstes Paar, gegenstaendig; faellt im Herbst
+          s.blatt1Reife = glatt(26, 80, tag);
+          s.knospe = jahr >= 1 ? 1 : glatt(38, 70, tag);
+          s.holz = glatt(0.5, 1.6, a);                                   // sekundaeres Dickenwachstum, Borke
+          s.radius = p.hypokotyl_r_cm * (1 + 0.45 * Math.min(a, 2));
+          s.trieb2 = jahr >= 1 ? glatt(4, 30, tj) : 0;
+          s.blatt2 = jahr >= 1 && tj < 300 ? sig((tj - 18) / 5) : 0;
+          s.blatt2Reife = glatt(18, 70, tj);
+          return s;
+        }
+        // Blattstellung: Keimblaetter, dann dekussiertes erstes Paar, dann zweizeilig wechselstaendig
+        function blattStellung(p, psi0, n2) {
+          const keim = [psi0, psi0 + Math.PI], paar1 = [psi0 + Math.PI / 2, psi0 + 1.5 * Math.PI], jahr2 = [];
+          for (let i = 0; i < n2; i++) jahr2.push(psi0 + Math.PI / 2 + (i % 2) * Math.PI);
+          return { keim, paar1, jahr2 };
+        }
+
+        function derive(p) {
+          const d = {};
+          d.stadien = p.alter.map((a) => stadium(p, a));
+          d.mooslichtBasis = Math.exp(-p.licht_k * p.moos_lai);           // Beer-Lambert am Polstergrund
+          d.nervenTan = Math.tan((p.nervenwinkel_grad * Math.PI) / 180);
+          d.keimVerhaeltnis = p.keimblatt_breite_cm / p.keimblatt_laenge_cm;
+          d.orte = [ // die drei Keimlinge auf der Kante: Ort und Grundazimut
+            { x: -4.6, z: -1.2, psi: 0.15, lean: -0.06 },
+            { x: 4.4, z: 0.6, psi: 0.42, lean: 0.07 },
+            { x: 0.9, z: 4.2, psi: 1.25, lean: 0.03 },
+          ];
+          return d;
+        }
+
+        // --- GESETZ: das Laubblatt (Umriss, randlaeufige Nerven, Faltung, Zaehnung, Wimpern) --------
+        function laubblatt(n, h, M, o, q, anker) {
+          const segV = Math.max(8, Math.round(44 * q * Math.sqrt(o.L / 4))), segU = Math.max(3, Math.round(11 * q * Math.sqrt(o.L / 4)));
+          const rnd = zufall(o.saat), grid = [];
+          const halb = (v) => (o.W / 2) * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.92))), 0.72) * (1 - 0.12 * v);
+          for (let j = 0; j <= segV; j++) {
+            const v = j / segV, wv = halb(v), zeile = [];
+            for (let i = -segU; i <= segU; i++) {
+              const u = i / segU, au = Math.abs(u), sg = Math.sign(u) || 1;
+              let x = u * wv * (1 + 0.05 * sg * Math.pow(1 - v, 3));
+              const phi = o.N * (v - Math.abs(x) / o.tanA / o.L) - 0.35;            // Phase der Seitennerven
+              const zahn = phi > 0 && phi < o.N - 0.6 ? Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * phi), 8) : 0;
+              x *= 1 + (o.zahn * zahn + 0.018 * Math.sin(2 * Math.PI * phi)) * Math.pow(au, 3);
+              const z = v * o.L;
+              let y = Math.abs(x) * Math.tan(o.falte);                                // V-Faltung an der Mittelrippe
+              y += -o.wellung * 0.07 * o.W * Math.cos(2 * Math.PI * phi) * glatt(0.04, 0.3, au) * (phi > -0.2 ? 1 : 0); // plissiert zwischen den Nerven
+              y += -o.kruemmung * z * z / o.L - o.roll * x * x / Math.max(0.3, o.W);
+              if (o.knitter) y += o.knitter * o.W * 0.18 * fbm(x * 1.6 + o.saat, z * 1.6, o.saat, 3);
+              const dv = Math.abs(phi - Math.round(phi)), mitte = Math.abs(x) / (0.04 * o.W + 1e-4);
+              const ader = phi < -0.1 ? Math.min(1, mitte) : Math.min(1, mitte, dv * 2.2 * (au < 0.97 ? 1 : 3));
+              zeile.push(ecke(n, welt(M, x, y, z), [u * 0.5 + 0.5, v], [o.reife, ader, au, o.braun]));
+            }
+            grid.push(zeile);
+          }
+          // Frasslöcher (Buchenspringruessler, Raupen): reife Blaetter tragen 0-3 Loecher als fehlende Flaeche
+          const loecher = [];
+          for (let k = 0; k < Math.floor(o.reife * o.reife * 3.4 * rnd()); k++) loecher.push([(rnd() * 1.4 - 0.7), 0.2 + 0.65 * rnd(), (0.05 + 0.08 * rnd()) * (1 + o.braun)]);
+          for (let j = 0; j < segV; j++) for (let i = 0; i < 2 * segU; i++) {
+            const uu = (i + 0.5) / segU - 1, vv = (j + 0.5) / segV;
+            if (loecher.some(([lu, lv, lr]) => Math.hypot((uu - lu) * o.W * 0.5, (vv - lv) * o.L) < lr * o.L * 0.5)) continue;
+            const a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i + 1], d = grid[j + 1][i];
+            dreieck(n, a, b, c, M.U); dreieck(n, a, c, d, M.U);
+          }
+          const P = (k) => n.pos.slice(3 * k, 3 * k + 3);
+          if (anker) anker.push(P(grid[segV][segU]));
+          // Wimpern am Rand und seidige Haare an der Mittelrippe (junge Blaetter)
+          if (h && o.haarig > 0) {
+            for (const seite of [0, 2 * segU]) for (let j = 1; j < segV; j++) {
+              const a = P(grid[j][seite]), b = P(grid[j + 1][seite]), sg = seite ? 1 : -1;
+              const anz = Math.round(o.haarig * 3 * q + rnd());
+              for (let k = 0; k < anz; k++) {
+                const t = rnd(), pp = v3.lerp(a, b, t);
+                const dir = v3.add(v3.add(v3.mul(M.S, sg * (0.7 + 0.3 * rnd())), v3.mul(M.F, 0.55 + 0.4 * rnd())), v3.mul(M.U, 0.35 * (rnd() - 0.3)));
+                haar(h, pp, dir, 0.07 + 0.08 * rnd() * (1 - 0.5 * o.reife), 0.0045);
+              }
+            }
+            for (let j = 1; j < segV; j += 1) {
+              const anz = Math.round(o.haarig * 2.2 * q * (1 - j / segV) + rnd() * 0.6);
+              for (let k = 0; k < anz; k++) {
+                const pp = v3.lerp(P(grid[j][segU]), P(grid[j + 1][segU]), rnd());
+                haar(h, v3.add(pp, v3.mul(M.U, -0.004)), v3.add(v3.mul(M.U, -0.5), v3.add(v3.mul(M.F, 0.8), v3.mul(M.S, rnd() - 0.5))), 0.06 + 0.06 * rnd(), 0.004);
+              }
+            }
+          }
+        }
+
+        // --- GESETZ: das Keimblatt (nierenfoermig, fleischig, Unterseite weiss) --------------------
+        function keimblatt(n, M, o, q, anker) {
+          const nr = Math.max(4, Math.round(10 * q)), nt = Math.max(16, Math.round(64 * q));
+          const a = o.B / 2, b = o.Lk / 2, c = o.Lk * 0.42;
+          const R = (th) => { // Strahl vom Ansatz zur Ellipse (Mitte vor dem Ansatz), Herzbucht am Grund
+            const dx = Math.sin(th), dz = Math.cos(th), A = (dx * dx) / (a * a) + (dz * dz) / (b * b), B = (-2 * dz * c) / (b * b), C = (c * c) / (b * b) - 1;
+            const t = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+            return t * (1 - 0.78 * Math.exp(-Math.pow((Math.abs(th) - Math.PI) / 0.42, 2)));
+          };
+          for (const oben of [1, 0]) {
+            const ringe = [];
+            for (let r = 0; r <= nr; r++) {
+              const s = r / nr, ring = [];
+              for (let t = 0; t <= nt; t++) {
+                const th = -Math.PI + (2 * Math.PI * t) / nt, rr = s * R(th), x = rr * Math.sin(th), z = rr * Math.cos(th);
+                const dick = o.dicke * 0.5 * (1 - s * s) * (oben ? 1 : -1);
+                // fleischig gewoelbt, Rand haengt schirmartig, Faecherfalten aus der Knospenlage, welliger Rand
+                const y = dick + o.cup * rr * rr / o.B - o.haengen * rr * rr / o.Lk + 0.035 * o.B * Math.cos(5 * th) * s * s + 0.025 * o.B * Math.sin(11 * th + o.saat) * Math.pow(s, 4) + 0.06 * o.B * o.knitter * fbm(x * 2, z * 2, o.saat, 2) * s;
+                const ader = Math.min(1, Math.abs(x) / 0.05, Math.abs(Math.abs(th) - 0.9) * 3 + (1 - s) * 0.5 * 0 + 0.0 + (s < 0.15 ? 1 : Math.abs(Math.abs(th) - 0.9) * 3));
+                ring.push(ecke(n, welt(M, x, y, z), [o.offen, s], [oben, o.welke, s, ader]));
+              }
+              ringe.push(ring);
+            }
+            for (let r = 0; r < nr; r++) for (let t = 0; t < nt; t++) {
+              const A = ringe[r][t], B = ringe[r][t + 1], C = ringe[r + 1][t + 1], D = ringe[r + 1][t], soll = oben ? M.U : v3.mul(M.U, -1);
+              dreieck(n, A, B, C, soll); dreieck(n, A, C, D, soll);
+            }
+            if (oben && anker) anker.push(n.pos.slice(3 * ringe[nr][nt / 2 | 0], 3 * ringe[nr][nt / 2 | 0] + 3));
+          }
+        }
+
+        // --- GESETZ: die Buchecker (dreikantig) und der Fruchtbecher (4 Klappen, Weichstacheln) -----
+        function buchecker(n, h, basis, achse, L, q, saat, offen = 0) {
+          const rnd = zufall(saat), nr = Math.max(6, Math.round(14 * q)), nt = 18, A = v3.norm(achse), X = v3.senk(A), Y = v3.cross(A, X), ringe = [];
+          for (let i = 0; i <= nr; i++) {
+            const s = i / nr, r = L * 0.29 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(s, 0.62))), 0.75), ring = [];
+            for (let k = 0; k <= nt; k++) {
+              const w = (k / nt) * Math.PI * 2, kante = Math.pow(0.5 + 0.5 * Math.cos(3 * w), 3), rr = r * (0.78 + 0.32 * kante);
+              const P = v3.add(basis, v3.add(v3.mul(A, s * L), v3.add(v3.mul(X, Math.cos(w) * rr), v3.mul(Y, Math.sin(w) * rr))));
+              ring.push(ecke(n, P, [k / nt, s], [0, s, kante, 0]));
+            }
+            ringe.push(ring);
+          }
+          for (let i = 0; i < nr; i++) for (let k = 0; k < nt; k++) {
+            if (offen && k >= nt / 3 && k < nt / 3 + 2 && i > 1) continue;  // aufgesprungene Naht
+            const a = ringe[i][k], b = ringe[i][k + 1], c = ringe[i + 1][k + 1], d = ringe[i + 1][k];
+            const aus = v3.sub(n.pos.slice(3 * a, 3 * a + 3), v3.add(basis, v3.mul(A, (i / nr) * L)));
+            dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus);
+          }
+          if (h) for (let k = 0; k < 9; k++) haar(h, v3.add(basis, v3.mul(A, L * 0.97)), v3.add(A, v3.add(v3.mul(X, rnd() - 0.5), v3.mul(Y, rnd() - 0.5))), 0.12 + 0.1 * rnd(), 0.006);
+        }
+        function cupula(n, M, L, q, saat) {
+          const rnd = zufall(saat), nv = Math.max(5, Math.round(10 * q)), nu = 7;
+          for (let k = 0; k < 4; k++) {
+            const az = (k * Math.PI) / 2 + 0.2 * (rnd() - 0.5), oeffnen = 1.05 + 0.3 * rnd(), gr = [];
+            for (let j = 0; j <= nv; j++) {
+              const v = j / nv, zeile = [];
+              for (let i = 0; i <= nu; i++) {
+                const u = (i / nu - 0.5) * 1.35, rr = 0.36 * L * Math.sin(Math.PI * (0.18 + 0.82 * v) * 0.62);
+                // Klappe als Viertel eines Eis, um die Basis nach aussen geklappt
+                let lx = Math.sin(u) * rr, ly = v * L * 0.95, lz = Math.cos(u) * rr;
+                const w = oeffnen * glatt(0, 1, v * 1.4);
+                const ry = ly * Math.cos(w) - lz * Math.sin(w), rz = ly * Math.sin(w) + lz * Math.cos(w); ly = ry; lz = rz;
+                const X = lx * Math.cos(az) + lz * Math.sin(az), Z = -lx * Math.sin(az) + lz * Math.cos(az);
+                zeile.push(ecke(n, welt(M, X, ly, Z), [i / nu, v], [1, v, 0, 0]));
+              }
+              gr.push(zeile);
+            }
+            for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+              const a = gr[j][i], b = gr[j][i + 1], c = gr[j + 1][i + 1], d = gr[j + 1][i];
+              const mitte = welt(M, 0, 0, 0), aus = v3.sub(n.pos.slice(3 * a, 3 * a + 3), mitte);
+              dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus);
+            }
+            // Weichstacheln auf der Aussenseite
+            for (let s = 0; s < Math.round(70 * q); s++) {
+              const j = Math.min(nv - 1, Math.floor(rnd() * nv)), i = Math.min(nu - 1, Math.floor(rnd() * nu));
+              const P0 = n.pos.slice(3 * gr[j][i], 3 * gr[j][i] + 3), P1 = n.pos.slice(3 * gr[j + 1][i + 1], 3 * gr[j + 1][i + 1] + 3);
+              const pp = v3.lerp(P0, P1, rnd()), aus = v3.norm(v3.sub(pp, welt(M, 0, L * 0.25, 0)));
+              const kegel = netzStachel(n, pp, v3.add(aus, v3.mul(M.U, 0.4)), 0.18 + 0.22 * rnd(), 0.012);
+            }
+          }
+          rohr(n, [welt(M, 0, 0.05, 0), welt(M, 0.3, -0.2, 0.5), welt(M, 0.5, -0.3, 1.4)], [0.07, 0.06, 0.05], 5, (s) => [1, 0, 0, 1]);
+        }
+        function netzStachel(n, p, dir, len, r) {
+          const d = v3.norm(dir), a = v3.senk(d), b = v3.cross(d, a), sp = v3.add(p, v3.mul(d, len)), krumm = v3.add(v3.lerp(p, sp, 0.5), v3.mul(a, len * 0.12));
+          const pts = [p, krumm, sp]; rohr(n, pts, [r, r * 0.6, 0.001], 3, (s) => [2, s, 0, 0], false);
+        }
+
+        // --- GESETZ: der Keimling als Funktion seines Alters -----------------------------------------
+        function keimling(N, p, d, st, ort, idx, q, anker) {
+          const rnd = zufall(p.saat * 7 + idx * 101), psi = ort.psi, y0 = boden(p, ort.x, ort.z) - 0.4;
+          const stellung = blattStellung(p, psi, p.blaetter_jahr2);
+          const radial = (az, D) => { const h0 = v3.senk(D), h1 = v3.cross(D, h0); return v3.norm(v3.add(v3.mul(h0, Math.cos(az)), v3.mul(h1, Math.sin(az)))); };
+          const hor = (az) => [Math.cos(az), 0, Math.sin(az)];
+          // Hypokotyl: Haken oder aufrecht, leise phototrop zur Lichtluecke (hinten links oben)
+          const L = st.hypokotyl, nP = Math.max(10, Math.round(26 * q)), biegRicht = hor(psi + Math.PI / 2), achse = v3.norm(v3.cross(OBEN, biegRicht));
+          const pts = [[ort.x, y0, ort.z]], rad = [];
+          let P = pts[0];
+          for (let i = 1; i <= nP; i++) {
+            const s = i / nP, w = ort.lean + 0.1 * Math.sin(Math.PI * s) * (idx === 0 ? -1 : 1) + st.haken * glatt(0.66, 1, s);
+            const dir = v3.rot(OBEN, achse, w); P = v3.add(P, v3.mul(dir, L / nP)); pts.push(P);
+          }
+          for (let i = 0; i <= nP; i++) { const s = i / nP; rad.push(st.radius * (1.18 - 0.3 * s + 0.15 * glatt(0.92, 1, s))); }
+          rohr(N.stengel, pts, rad, Math.max(5, Math.round(10 * q)), (s) => [s * 0.6, st.holz, idx, 0]);
+          const T = pts[pts.length - 1], D = v3.norm(v3.sub(T, pts[pts.length - 2]));
+          for (let i = 0; i < Math.round(L * 30 * q * (1 - st.holz)); i++) { // Druesenhaare, spaerlich
+            const k = 1 + Math.floor(rnd() * (nP - 1)), a = pts[k], dir = v3.norm(v3.sub(pts[k + 1], a)), r = radial(rnd() * 6.283, dir);
+            haar(N.haar, v3.add(a, v3.mul(r, rad[k] * 0.95)), v3.add(r, v3.mul(dir, 0.6)), 0.03 + 0.04 * rnd(), 0.003);
+          }
+          // Keimblaetter
+          const schaleAuf = {};
+          if (st.keimDa) for (let k = 0; k < 2; k++) {
+            const R = radial(stellung.keim[k] - psi + 0.3, D), e = (mix(82, -10, st.keimOffen) * Math.PI) / 180;
+            const F = v3.add(v3.mul(R, Math.cos(e)), v3.mul(D, Math.sin(e))), U = v3.add(v3.mul(R, -Math.sin(e)), v3.mul(D, Math.cos(e)));
+            const O = v3.add(T, v3.mul(R, 0.05 + 0.05 * st.keimOffen));
+            if (k === 0) { schaleAuf.O = v3.add(O, v3.add(v3.mul(F, p.keimblatt_laenge_cm * st.keimGroesse * 0.55), v3.mul(U, 0.18))); schaleAuf.F = v3.norm(v3.add(F, v3.mul(U, 0.25))); }
+            rohr(N.stengel, [v3.sub(T, v3.mul(D, 0.05)), O], [st.radius * 0.8, st.radius * 0.55], 6, (s) => [0.62, 0, idx, 0]);
+            keimblatt(N.keimblatt, rahmen(O, F, U, (rnd() - 0.5) * 0.25), { B: p.keimblatt_breite_cm * st.keimGroesse, Lk: p.keimblatt_laenge_cm * st.keimGroesse, dicke: 0.1, cup: mix(0.9, 0.0, st.keimOffen), haengen: 0.22, welke: st.keimWelke, offen: st.keimOffen, knitter: 0.35 + 0.5 * (1 - st.keimOffen), saat: p.saat + idx * 13 + k }, q, anker);
+          }
+          if (st.schale && st.keimOffen < 0.2) buchecker(N.frucht, N.haar, v3.sub(T, v3.mul(D, -0.15)), D, p.nuss_cm, q, p.saat + idx, 1);
+          else if (st.schale) buchecker(N.frucht, N.haar, schaleAuf.O, schaleAuf.F, p.nuss_cm, q, p.saat + idx, 1); // die Fruchtschale reitet noch auf einer Keimblattspitze
+          if (st.epikotyl < 0.05) return;
+          // Epikotyl (und bei aelteren der verholzte Vorjahrestrieb)
+          const De = v3.norm(v3.add(D, [0.03, 0.4, -0.02])), nE = Math.max(4, Math.round(8 * q)), ep = [T], er = [];
+          for (let i = 1; i <= nE; i++) { const s = i / nE; ep.push(v3.add(T, v3.add(v3.mul(De, st.epikotyl * s), [0.06 * Math.sin(s * 3 + idx), 0, 0]))); }
+          for (let i = 0; i <= nE; i++) er.push(st.radius * (0.68 - 0.08 * (i / nE)));
+          rohr(N.stengel, ep, er, Math.max(5, Math.round(8 * q)), (s) => [0.6 + 0.4 * s, st.holz * 0.9, idx, 1]);
+          const haarig = (pts2, r, dichte) => {
+            for (let i = 0; i < pts2.length - 1; i++) {
+              const a = pts2[i], b = pts2[i + 1], dir = v3.norm(v3.sub(b, a)), anz = Math.round(v3.len(v3.sub(b, a)) * dichte * q);
+              for (let k = 0; k < anz; k++) { const rr = radial(rnd() * 6.283, dir), pp = v3.add(v3.lerp(a, b, rnd()), v3.mul(rr, r * 0.95)); haar(N.haar, pp, v3.add(v3.mul(rr, 0.5), v3.mul(dir, 0.85)), 0.06 + 0.07 * rnd(), 0.0035); }
+            }
+          };
+          haarig(ep, er[0], 120 * (1 - st.holz * 0.8));
+          const E = ep[ep.length - 1];
+          const knospe = (O, dir, len, r) => { // Buchenknospe: spindelfoermig, spitz, Schuppen
+            const kp = [], kr = [], nk = 9;
+            for (let i = 0; i <= nk; i++) { const s = i / nk; kp.push(v3.add(O, v3.mul(dir, len * s))); kr.push(r * Math.pow(Math.sin(Math.PI * Math.min(1, s * 0.9 + 0.1)), 0.7) * (1 - 0.9 * s) + 0.004 + 0.012 * Math.pow(Math.sin(s * 20), 2) * (1 - s)); }
+            rohr(N.stengel, kp, kr, 7, (s) => [1, 1, idx, 2]);
+          };
+          const blattAn = (O, az, Dn, e, gr, fold, well0, reife, haarig2, Lp, tipAnker, wellNeu) => {
+            const well = wellNeu ?? well0;
+            const R = radial(az, Dn), ee = (e * Math.PI) / 180;
+            const F = v3.add(v3.mul(R, Math.cos(ee)), v3.mul(Dn, Math.sin(ee))), U = v3.add(v3.mul(R, -Math.sin(ee)), v3.mul(Dn, Math.cos(ee)));
+            const Pend = v3.add(O, v3.add(v3.mul(F, Lp), v3.mul(Dn, Lp * 0.15)));
+            rohr(N.stengel, [O, v3.lerp(O, Pend, 0.5), Pend], [0.035, 0.03, 0.028], 5, (s) => [0.8, 0, idx, 3]);
+            laubblatt(N.blatt, N.haar, rahmen(Pend, v3.add(F, v3.mul(Dn, -0.08)), U, (rnd() - 0.5) * 0.9), { L: gr, W: gr * p.seitenverhaeltnis, N: p.nervenpaare, tanA: d.nervenTan, falte: fold, wellung: well, kruemmung: 0.12 + 0.1 * reife, roll: 0.05, zahn: 0.014, reife, braun: 0, haarig: haarig2, saat: Math.floor(rnd() * 1e6) }, q, tipAnker);
+          };
+          if (st.jahr === 0) {
+            if (st.blatt1 > 0.02) for (let k = 0; k < 2; k++) {
+              blattAn(E, stellung.paar1[k] - psi + 0.3, De, mix(72, 14, st.blatt1) + (k ? 6 : -4), p.blatt1_laenge_cm * (0.25 + 0.75 * st.blatt1), mix(1.25, 0.42, st.blatt1), mix(1.3, 0.75, st.blatt1), st.blatt1Reife, 1.4, 0.35, anker, mix(1.3, 0.22, st.blatt1));
+            }
+            if (st.knospe > 0.02) knospe(E, De, 0.25 + 0.65 * st.knospe, 0.05);
+            return;
+          }
+          // Jahresgrenze: Ring der Knospenschuppen-Narben, dann der Jahrestrieb 2 im Zickzack, zweizeilig
+          const ring = [], rr2 = [];
+          for (let i = 0; i <= 8; i++) { ring.push(v3.add(E, v3.mul(De, 0.04 * i))); rr2.push(st.radius * (0.62 + 0.08 * Math.pow(Math.sin(i * 1.7), 2))); }
+          rohr(N.stengel, ring, rr2, 8, (s) => [1, 0.8, idx, 4]);
+          let S0 = ring[ring.length - 1];
+          const ebene = v3.norm(hor(psi)), knick = v3.norm(v3.cross(OBEN, ebene)), groessen = [0.6, 0.86, 1.0, 0.9, 0.8, 0.7], inter = [0.4, 0.85, 1.0, 0.9, 0.8, 0.7];
+          for (let i = 0; i < p.blaetter_jahr2; i++) {
+            const zig = ((i % 2 ? 1 : -1) * p.zickzack_grad * Math.PI) / 180, dir = v3.norm(v3.rot(v3.norm([De[0] * 0.3, 1, De[2] * 0.3]), knick, zig));
+            const li = p.internodium_cm * inter[i] * st.trieb2, seg = [S0], sr = [];
+            for (let k = 1; k <= 5; k++) seg.push(v3.add(S0, v3.mul(dir, (li * k) / 5)));
+            for (let k = 0; k <= 5; k++) sr.push(st.radius * (0.55 - 0.05 * i) * (1 + 0.15 * (k === 5)));
+            rohr(N.stengel, seg, sr, 7, (s) => [0.7, 0.25 * (1 - i / 4), idx, 5]);
+            haarig(seg, sr[0], 140 * (1 - 0.6 * st.blatt2Reife));
+            const Nd = seg[seg.length - 1], seite = stellung.jahr2[i];
+            if (st.blatt2 > 0.02) {
+              const az = v3.dot(radial(0, dir), ebene) > 0 ? seite - psi : seite - psi + Math.PI;
+              blattAn(Nd, (i % 2 ? Math.PI : 0) + Math.atan2(v3.dot(v3.cross(dir, radial(0, dir)), ebene), v3.dot(radial(0, dir), ebene)), dir, mix(68, 6 + 4 * i, st.blatt2), p.blatt_laenge_cm * groessen[i] * (0.3 + 0.7 * st.blatt2), mix(1.2, 0.16, st.blatt2), mix(1.2, 0.5, st.blatt2) * (1 - 0.55 * st.blatt2Reife), st.blatt2Reife, 0.9 * (1 - 0.5 * st.blatt2Reife), 0.5, anker);
+            }
+            knospe(Nd, v3.norm(v3.add(dir, v3.mul(ebene, i % 2 ? 0.3 : -0.3))), 0.32, 0.055);   // Achselknospe
+            S0 = Nd;
+          }
+          knospe(S0, v3.norm([0.05, 1, 0]), 0.6 + 0.4 * st.knospe, 0.045);
+        }
+
+        // --- GESETZ: der Moosspross (Phyllotaxis 137,5 Grad, Knospe an der Spitze) -----------------
+        function mooshalm(q) {
+          const n = netz(), bl = Math.max(7, Math.round(14 * q));
+          const pts = [], rad = []; for (let i = 0; i <= 4; i++) { pts.push([0.01 * Math.sin(i), 0.95 * i / 4, 0]); rad.push(0.018 * (1 - 0.4 * i / 4)); }
+          rohr(n, pts, rad, 3, (s) => [s, 0, 0, 0]);
+          for (let k = 0; k < bl; k++) {
+            const t = (k + 0.5) / bl, y = 0.06 + 0.9 * t, az = k * 2.39996, e = (mix(74, 30, Math.pow(t, 1.4)) * Math.PI) / 180;
+            const R = [Math.cos(az), 0, Math.sin(az)], F = v3.add(v3.mul(R, Math.sin(e)), v3.mul(OBEN, Math.cos(e))), U = v3.add(v3.mul(R, -Math.cos(e)), v3.mul(OBEN, Math.sin(e))), S = v3.cross(U, F);
+            const len = 0.34 * (1 - 0.45 * t * t), w = 0.06 * (1 - 0.3 * t), B = [0, y, 0];
+            const at = (fz, fs, fu) => v3.add(B, v3.add(v3.mul(F, len * fz), v3.add(v3.mul(S, fs), v3.mul(U, fu))));
+            const b = ecke(n, at(0, 0, 0), [0, 0], [y, 1, 0, 0]), l = ecke(n, at(0.35, w, w * 0.6), [0, 0.35], [y, 1, 0, 0]), r = ecke(n, at(0.35, -w, w * 0.6), [1, 0.35], [y, 1, 0, 0]);
+            const m = ecke(n, at(0.5, 0, -0.004), [0.5, 0.5], [y, 1, 0, 0]), tp = ecke(n, at(1, 0, -0.03), [0.5, 1], [y + 0.04, 1, 0, 0]);
+            dreieck(n, b, l, m, U); dreieck(n, b, m, r, U); dreieck(n, l, tp, m, U); dreieck(n, m, tp, r, U);
+          }
+          return fertig(n);
+        }
+        // Thuidium-Wedel: einfach gefiedert, liegend-bogig
+        function farnwedel(q) {
+          const n = netz(), nb = Math.max(8, Math.round(18 * q)), ax = [], ar = [];
+          for (let i = 0; i <= 10; i++) { const t = i / 10; ax.push([0.03 * Math.sin(t * 5), 0.22 * Math.sin(Math.PI * Math.pow(t, 0.7)), t]); ar.push(0.012 * (1 - 0.6 * t)); }
+          rohr(n, ax, ar, 3, (s) => [s, 0, 1, 0]);
+          for (let k = 0; k < nb; k++) {
+            const t = 0.1 + 0.85 * (k / nb), sg = k % 2 ? 1 : -1, L = 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.7) + 0.03;
+            const B = [0.03 * Math.sin(t * 5), 0.22 * Math.sin(Math.PI * Math.pow(t, 0.7)), t], F = v3.norm([sg * 0.8, -0.15, 0.55]), U = [0, 1, 0], S = v3.norm(v3.cross(U, F));
+            let prevL = null, prevR = null;
+            for (let s = 0; s <= 6; s++) {
+              const f = s / 6, w = (0.022 + 0.014 * (s % 2)) * (1 - 0.7 * f), c = v3.add(B, v3.add(v3.mul(F, L * f), [0, -0.05 * f * f, 0]));
+              const l = ecke(n, v3.add(c, v3.mul(S, w)), [0, f], [f, 1, 1, 0]), r = ecke(n, v3.sub(c, v3.mul(S, w)), [1, f], [f, 1, 1, 0]);
+              if (prevL !== null) { dreieck(n, prevL, l, r, U); dreieck(n, prevL, r, prevR, U); }
+              prevL = l; prevR = r;
+            }
+          }
+          return fertig(n);
+        }
+        // Sporophyt: Seta + nickende Kapsel mit Deckel
+        function sporophyt(q) {
+          const n = netz(), pts = [], rad = [];
+          for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([0.04 * Math.sin(t * 2.2), t, 0.02 * t * t]); rad.push(0.0075 * (1 - 0.3 * t)); }
+          rohr(n, pts, rad, 4, (s) => [0, s, 0, 0], false);
+          const top = pts[10], KS = 0.72, A = v3.norm([0.9, -0.35, 0.1]), X = v3.senk(A), Y = v3.cross(A, X), nr = 9, nt = 8, ringe = [];
+          for (let i = 0; i <= nr; i++) {
+            const s = i / nr, r = s < 0.25 ? 0.006 + 0.034 * glatt(0, 0.25, s) : s < 0.85 ? 0.04 - 0.009 * glatt(0.6, 0.85, s) : 0.031 * (1 - glatt(0.85, 1, s)) + 0.002, ring = [];
+            for (let k = 0; k <= nt; k++) { const w = (k / nt) * 6.283; ring.push(ecke(n, v3.add(top, v3.add(v3.mul(A, KS * (s * 0.15 + (s > 0.85 ? (s - 0.85) * 0.25 : 0))), v3.add(v3.mul(X, Math.cos(w) * r * KS), v3.mul(Y, Math.sin(w) * r * KS)))), [k / nt, s], [1, s, s > 0.86 ? 1 : 0, 0])); }
+            ringe.push(ring);
+          }
+          for (let i = 0; i < nr; i++) for (let k = 0; k < nt; k++) { const a = ringe[i][k], b = ringe[i][k + 1], c = ringe[i + 1][k + 1], d = ringe[i + 1][k]; const aus = v3.sub(n.pos.slice(3 * a, 3 * a + 3), v3.add(top, v3.mul(A, (i / nr) * 0.15))); dreieck(n, a, b, c, aus); dreieck(n, a, c, d, aus); }
+          return fertig(n);
+        }
+
+        // Instanz-Matrix (spaltenweise) aus Ort, Achse, Drehung, Skalen
+        function matrix(out, o, P, Y, dreh, sxz, sy) {
+          const Yn = v3.norm(Y), X0 = v3.senk(Yn), X = v3.rot(X0, Yn, dreh), Z = v3.cross(X, Yn);
+          out.set([X[0] * sxz, X[1] * sxz, X[2] * sxz, 0, Yn[0] * sy, Yn[1] * sy, Yn[2] * sy, 0, Z[0] * sxz, Z[1] * sxz, Z[2] * sxz, 0, P[0], P[1], P[2], 1], o);
+        }
+        // Sichtkeil der Kamera (Kosten an den Schirm gebunden, nie an die Weltgroesse)
+        // Der Schirm der Szene: Auge und Fokus (cm). Kosten folgen ihm, nie der Weltgroesse.
+        const AUGE = { x: 0, y: 3.4, z: 111, fokus: 110.5, halbTan: 0.113 };
+        const imBild = (x, z, rand) => z > -11 && z < 19 && Math.abs(x) < AUGE.halbTan * (AUGE.z - z) + rand;
+
+        function build(p, naehe = 91) {
+          const q = Math.min(2, Math.max(0.15, naehe / 91)), d = derive(p), rnd = zufall(p.saat);
+          const N = { boden: netz(), stengel: netz(), keimblatt: netz(), blatt: netz(), haar: netz(), frucht: netz(), streu: netz(), faden: netz(), ferne: netz() };
+          const anker = [[], [], []];
+          // Schicht 1: Gerust - Boden unter dem Moos
+          { const nx = Math.round(150 * q), nz = Math.round(130 * q), g = [];
+            for (let j = 0; j <= nz; j++) { const z = -16 + (74 * j) / nz, r = []; for (let i = 0; i <= nx; i++) { const x = -42 + (84 * i) / nx; r.push(ecke(N.boden, [x, boden(p, x, z), z], [x, z], [fbm(x / 3, z / 3, p.saat + 3, 2), 0, 0, 0])); } g.push(r); }
+            for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { dreieck(N.boden, g[j][i], g[j][i + 1], g[j + 1][i + 1], OBEN); dreieck(N.boden, g[j][i], g[j + 1][i + 1], g[j + 1][i], OBEN); } }
+          // Schicht 2: Moos (Instanzen), Wedel, Sporophyten
+          const moos = { netz: mooshalm(q), mat: [], var: [] }, farn = { netz: farnwedel(q), mat: [], var: [] }, spor = { netz: sporophyt(q), mat: [], var: [] };
+          const m16 = new Float32Array(16), push = (L, P, Y, dr, sxz, sy, vr) => { matrix(m16, 0, P, Y, dr, sxz, sy); for (let i = 0; i < 16; i++) L.mat.push(m16[i]); L.var.push(vr); };
+          const normale = (x, z) => v3.norm([boden(p, x - 0.2, z) - boden(p, x + 0.2, z), 0.4, boden(p, x, z - 0.2) - boden(p, x, z + 0.2)]);
+          const zelle = 1 / Math.sqrt(p.moos_dichte);
+          for (let z = -11; z < 19; z += zelle) for (let x = -16; x < 16; x += zelle) {
+            const jx = x + rnd() * zelle, jz = z + rnd() * zelle; if (!imBild(jx, jz, 1.5)) continue;
+            // Unschaerfe-LOD: vor dem Fokus deckt ein Spross viele Pixel und ist ohnehin verwischt -> weniger, breitere Sprosse gleicher Deckung
+            const dA = Math.hypot(jx - AUGE.x, jz - AUGE.z), keep = Math.min(1, Math.pow(dA / (AUGE.fokus - 6), 2));
+            if (rnd() > keep) continue;
+            const n0 = normale(jx, jz), h = polster(p, jx, jz) * (0.75 + 0.5 * rnd()), Y = v3.norm(v3.add(v3.mul(n0, 1.6), [rnd() - 0.5, 0.6, rnd() - 0.5]));
+            const fleck = wert2(jx / 2.2, jz / 2.2, p.saat + 41);
+            push(moos, [jx, boden(p, jx, jz) - 0.15, jz], Y, rnd() * 6.28, h * (0.8 + 0.4 * rnd()) / Math.sqrt(keep), h, 0.65 * fleck + 0.35 * rnd());
+          }
+          for (let z = -11; z < 19; z += 0.6) for (let x = -16; x < 16; x += 0.6) {
+            const jx = x + rnd() * 0.6, jz = z + rnd() * 0.6; if (!imBild(jx, jz, 1)) continue;
+            const fleck = wert2(jx / 4.5, jz / 4.5, p.saat + 21), fl2 = wert2(jx / 3, jz / 3, p.saat + 33);
+            const frei = Math.min(...d.orte.map((o) => Math.hypot(jx - o.x, jz - o.z))) > 1.6;
+            if (frei && rnd() < p.sporophyt_dichte * 0.36 * glatt(0.42, 0.72, fleck)) {
+              const sl = p.seta_cm * (0.45 + 0.9 * rnd() * rnd() + 0.2 * rnd()), Y = v3.norm([rnd() - 0.5, 1.8, rnd() - 0.5]);
+              push(spor, [jx, boden(p, jx, jz) + polster(p, jx, jz) * 0.6, jz], Y, rnd() * 6.28, sl, sl, rnd());
+            }
+            if (rnd() < p.farnmoos_dichte * 0.36 * glatt(0.5, 0.78, fl2) * glatt(2, -6, jx)) {
+              const s = 1.5 + 1.1 * rnd(), n0 = normale(jx, jz);
+              push(farn, [jx, boden(p, jx, jz) + polster(p, jx, jz) * 0.55, jz], v3.norm(v3.add(n0, [rnd() - 0.5, 0.3, rnd() - 0.5])), rnd() * 6.28, s, s, rnd());
+            }
+          }
+          // Schicht 3: die Keimlinge - drei Lebensalter
+          d.stadien.forEach((st, i) => keimling(N, p, d, st, d.orte[i], i, q, anker[i]));
+          // Schicht 4: Streu - Cupula, leere Schalen, Altlaub, Zweige, Halme
+          const auf = (x, z, h = 0.85) => [x, boden(p, x, z) + polster(p, x, z) * h, z];
+          { const c = auf(-1.6, 5.6, 0.8); cupula(N.frucht, rahmen(c, [0.3, 0.2, 1], v3.norm([0.15, 1, 0.25])), p.cupula_cm, q, p.saat + 5); }
+          buchecker(N.frucht, null, auf(2.6, 8.5, 0.7), v3.norm([1, 0.25, -0.4]), p.nuss_cm, q, p.saat + 77, 1);
+          buchecker(N.frucht, null, auf(-8.8, 3.5, 0.6), v3.norm([-0.6, 0.18, 1]), p.nuss_cm * 0.95, q, p.saat + 78, 1);
+          const altlaub = [[1.7, 11.5, 0.6, 1.2], [8.6, 2.2, 2.6, 0.2], [-10.5, 9, -1.2, 0.5], [-2.8, 18, 0.4, 0.9]];
+          altlaub.forEach(([x, z, w, r], k) => {
+            const O = auf(x, z, 0.75), F = [Math.cos(w), -0.08, Math.sin(w)];
+            laubblatt(N.streu, null, rahmen(O, F, v3.norm([0.1 * Math.sin(k), 1, 0.15]), r * 0.2), { L: 5.5 + k * 0.4, W: 3.4, N: 7, tanA: d.nervenTan, falte: 0.15 + 0.12 * k, wellung: 0.35, kruemmung: -0.05, roll: 0.25 * r, zahn: 0.03, reife: 1, braun: 1, haarig: 0, knitter: 0.6, saat: p.saat + 300 + k }, q * 0.8);
+          });
+          const halm = (a, b, r, art) => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(v3.add(v3.lerp(a, b, t), [0, 0.6 * Math.sin(Math.PI * t) * v3.len(v3.sub(a, b)) * 0.04, 0])); } rohr(N.streu, pts, pts.map(() => r), 6, (s) => [art, s, 0, 0]); };
+          halm(auf(-14, 14, 0.9), auf(-3.5, 9.5, 1.05), 0.06, 2);
+          halm(auf(-12, 26, 0.9), auf(2.5, 13, 1.1), 0.05, 2);
+          halm(auf(-9, 2, 0.8), auf(-6.5, 7.5, 1.0), 0.07, 1);
+          halm(auf(9, 8, 0.8), auf(14, 1.5, 0.95), 0.05, 1);
+          // Schicht 5: Spinnenseide als Kettenlinie zwischen den Keimlingen
+          const ketten = (a, b, durch) => { const pts = [], L = v3.len(v3.sub(a, b)); for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push(v3.add(v3.lerp(a, b, t), [0, -durch * L * 4 * t * (1 - t), 0])); } rohr(N.faden, pts, pts.map(() => 0.0032), 3, (s) => [s, 0, 0, 0], false); };
+          const hochA = anker[0].reduce((m, x) => (x[1] > m[1] ? x : m), anker[0][0]), hochB = anker[1].reduce((m, x) => (x[1] > m[1] ? x : m), anker[1][0]);
+          ketten(hochA, hochB, 0.008);
+          ketten(hochA, [26, 15, -18], 0.004);
+          ketten(anker[0][anker[0].length - 2], anker[1][0], 0.02);
+          ketten(hochB, auf(9.5, -1.2, 1.0), 0.01);
+          ketten(anker[1][1], auf(7.2, 3.0, 1.0), 0.015);
+          ketten(v3.lerp(hochA, hochB, 0.5), auf(2.0, -1.5, 1.0), 0.005);
+          // Schicht 6: die Ferne - Hang, Bach, Gegenufer, Staemme, Lichtflecken (wird nur unscharf gesehen)
+          { const nx = 70, nz = 44, g = [];
+            for (let j = 0; j <= nz; j++) { const t = j / nz, z = -16 - 560 * t, r = [];
+              for (let i = 0; i <= nx; i++) { const x = (i / nx - 0.5) * 1100 * (0.25 + t);
+                let y = t < 0.12 ? boden(p, Math.max(-40, Math.min(40, x)), -16) - 120 * glatt(0, 0.12, t) : t < 0.55 ? -125 + 6 * fbm(x / 60, z / 60, 4, 2) : -125 + 520 * glatt(0.55, 1, t) + 90 * fbm(x / 120, z / 90, 7, 3);
+                const f = fbm(x / 70, z / 70, 11, 3), wasser = t > 0.13 && t < 0.55 ? 1 : 0;
+                const g2 = wert2(x / 140, z / 90, 23), col = wasser ? [0.008, 0.011, 0.008] : [(0.018 + 0.03 * g2) * (1 + 0.6 * f), (0.03 + 0.07 * g2) * (1 + 0.6 * f), 0.012 + 0.012 * g2];
+                r.push(ecke(N.ferne, [x, y, z], [i / nx, t], [col[0], col[1], col[2], wasser ? -1 : 0])); }
+              g.push(r); }
+            for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { dreieck(N.ferne, g[j][i], g[j][i + 1], g[j + 1][i + 1], [0, 0.3, 1]); dreieck(N.ferne, g[j][i], g[j + 1][i + 1], g[j + 1][i], [0, 0.3, 1]); } }
+          for (let k = 0; k < 6; k++) { const x = -380 + k * 150 + 60 * rnd(), z = -420 - 140 * rnd(), r = 10 + 14 * rnd(); rohr(N.ferne, [[x, -140, z], [x + 10 * rnd(), 200, z], [x + 20 * rnd(), 600, z]], [r, r * 0.9, r * 0.8], 10, () => [0.03, 0.034, 0.024, 0], false); }
+          for (let k = 0; k < 110; k++) { // Sonnenflecken auf nassem Laub am Gegenufer und Glitzer auf dem Bach
+            const wasser = k < 18, z = wasser ? -110 - 150 * rnd() : -360 - 180 * rnd(), x = (rnd() - 0.5) * (wasser ? 260 : 700), y = wasser ? -124 : -60 + 300 * rnd();
+            const weich = k >= 70, r = wasser ? 0.5 + 1.0 * rnd() : weich ? 12 + 20 * rnd() : 1.5 + 4 * rnd(), hell = wasser ? 2 + 5 * rnd() : weich ? 0.002 + 0.006 * rnd() : 0.15 + 0.9 * rnd() * rnd(), c = [x, y, z], zuCam = v3.norm(v3.sub([AUGE.x, AUGE.y, AUGE.z], c)), a = v3.senk(zuCam), b = v3.cross(zuCam, a);
+            const tint = weich ? [0.5, 1.0, 0.35] : [0.9, 1.0, 0.75], m = ecke(N.ferne, c, [0, 0], [tint[0] * hell, tint[1] * hell, tint[2] * hell, 1]), ring = [];
+            for (let s = 0; s < 7; s++) { const w = (s / 7) * 6.283; ring.push(ecke(N.ferne, v3.add(c, v3.add(v3.mul(a, Math.cos(w) * r), v3.mul(b, Math.sin(w) * r))), [0, 0], [tint[0] * hell, tint[1] * hell, tint[2] * hell, 1])); }
+            for (let s = 0; s < 7; s++) dreieck(N.ferne, m, ring[s], ring[(s + 1) % 7], zuCam);
+          }
+          const netze = {}; let dreiecke = 0;
+          for (const k in N) { netze[k] = fertig(N[k]); dreiecke += netze[k].dreiecke; }
+          const inst = {};
+          for (const [k, L] of [['moos', moos], ['farnmoos', farn], ['sporophyt', spor]]) { inst[k] = { netz: L.netz, matrizen: new Float32Array(L.mat), var: new Float32Array(L.var), anzahl: L.var.length }; dreiecke += L.netz.dreiecke * L.var.length; }
+          return { netze, instanzen: inst, anker, dreiecke, q };
+        }
+
+        function lehren(p) {
+          const d = derive(p), L = [], prf = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist, wahr: !!wahr });
+          const st = (a) => stadium(p, a), sB = d.stadien[1];
+          const bs = blattStellung(p, 0.4, p.blaetter_jahr2), deg = (w) => ((((w * 180) / Math.PI) % 360) + 360) % 360;
+          const dek = Math.abs(deg(bs.paar1[0] - bs.keim[0]));
+          prf('erstes Laubblattpaar kreuzgegenstaendig zu den Keimblaettern', '90 Grad', 'Keimlingsmorphologie Fagus', dek.toFixed(1) + ' Grad', Math.abs(dek - 90) < 1);
+          const div = bs.jahr2.slice(1).map((w, i) => Math.abs(deg(w - bs.jahr2[i])));
+          prf('Folgeblaetter zweizeilig wechselstaendig', 'Divergenz 180 Grad', 'Roloff & Baertels', div.map((x) => x.toFixed(0)).join('/'), div.every((x) => Math.abs(x - 180) < 1));
+          prf('Seitennervenpaare', '5-9', 'Roloff & Baertels', p.nervenpaare, p.nervenpaare >= 5 && p.nervenpaare <= 9);
+          prf('Keimblatt breiter als lang', 'B/L 1,6-2,5', 'Schuett et al.', d.keimVerhaeltnis.toFixed(2), d.keimVerhaeltnis >= 1.6 && d.keimVerhaeltnis <= 2.5);
+          prf('Hypokotyl ausgewachsen nach 6 Wochen', '4-10 cm', 'Keimlingsliteratur', sB.hypokotyl.toFixed(2) + ' cm', sB.hypokotyl >= 4 && sB.hypokotyl <= 10);
+          prf('Haken streckt sich in den ersten 2-3 Wochen', 'Haken(21 d) < 5 Grad', 'epigaeische Keimung', ((st(21 / 365).haken * 180) / Math.PI).toFixed(1) + ' Grad', st(21 / 365).haken < (5 * Math.PI) / 180);
+          prf('Keimblaetter fallen im ersten Jahr', 'da mit 0,12 a, weg mit 0,8 a', 'Burschel & Huss', st(0.12).keimDa + '/' + st(0.8).keimDa, st(0.12).keimDa && !st(0.8).keimDa);
+          prf('erstes Blattpaar ist im 2. Jahr abgeworfen', 'blatt1(1,35 a)=0', 'sommergruen', st(1.35).blatt1, st(1.35).blatt1 === 0);
+          prf('Licht am Moosgrund (Beer-Lambert)', '2-20 %', 'Monsi & Saeki 1953', (d.mooslichtBasis * 100).toFixed(1) + ' %', d.mooslichtBasis >= 0.02 && d.mooslichtBasis <= 0.2);
+          prf('Seta-Laenge', '1-4 cm', 'Moos-Bestimmungsliteratur', p.seta_cm + ' cm', p.seta_cm >= 1 && p.seta_cm <= 4);
+          prf('Buchecker-Laenge', '1,2-2,0 cm', 'Schuett et al.', p.nuss_cm + ' cm', p.nuss_cm >= 1.2 && p.nuss_cm <= 2);
+          prf('Blatt Seitenverhaeltnis', '0,5-0,75', 'Roloff & Baertels', p.seitenverhaeltnis, p.seitenverhaeltnis >= 0.5 && p.seitenverhaeltnis <= 0.75);
+          prf('Triebe zickzackfoermig', '10-30 Grad', 'Roloff & Baertels', p.zickzack_grad + ' Grad', p.zickzack_grad >= 10 && p.zickzack_grad <= 30);
+          const fern = build(p, 30).dreiecke, nah = build(p, 91).dreiecke;
+          prf('Dreiecke folgen den Pixeln', 'Dreiecke(30 px/cm) < Dreiecke(91 px/cm)', 'Bauform', fern + ' < ' + nah, fern < nah);
+          return L;
+        }
+        return { PARAMETER, werte, glatt, sig, mix, v3, OBEN, zufall, hash2, wert2, fbm, netz, ecke, dreieck, fertig, rohr, haar, welt, rahmen, boden, polster, stadium, blattStellung, derive, laubblatt, keimblatt, buchecker, cupula, netzStachel, keimling, mooshalm, farnwedel, sporophyt, matrix, AUGE, imBild, build, lehren, ENTWURF: "lebenslauf", SHA: "aadf8dd42abf" };
+    })();
+    // ENTWURF_LEBENSLAUF-ENDE
     Object.assign(N, {
+        ENTWURF_LEBENSLAUF,
         SUKZESSION,
         DICHTE,
         dichteHaelt,

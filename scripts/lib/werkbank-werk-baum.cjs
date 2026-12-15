@@ -799,6 +799,9 @@ async function entwurfBild(g, wahl = {}) {
         let j = null;
         try { j = JSON.parse(fs.readFileSync(b, "utf8")); } catch (e) { return null; } // prettier-ignore
         if (!j || !j.foto || j.foto.sha1 !== foto.sha1 || j.werkSchluessel !== werkSchluessel) return null;
+        // die Einheit der Seite ist eine Eingabe der Bühne (platz8 A134: lebenslauf „Einheit: Zentimeter“ stand als Gedächtnis in cm,
+        // abstand 106,91 statt 1,07 m — die freie Kamera der Welt stand 100-fach zu weit): eine Bühne ohne die Einheit der Seite zeichnet neu
+        if ((Number(j.einheit) || 1) !== ES.einheitDerSeite(html0)) return null;
         if (art !== "webgl2" && !fs.existsSync(path.join(d, "maske.png"))) return null;
         if (j.welt && j.welt.datei && !fs.existsSync(path.join(d, j.welt.datei))) return null;
         return j;
