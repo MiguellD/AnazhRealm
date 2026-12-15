@@ -766,7 +766,7 @@ class AnazhRealm_stoff_material {
             h = h.bitXor(h.shiftRight(T.uint(16)));
             return T.float(h).div(4294967296);
         }).setLayout({
-            name: "felsZufall",
+            name: AnazhRealm._fnName("felsZufall"),
             type: "float",
             inputs: [
                 { name: "sh", type: "uint" },
@@ -2639,6 +2639,8 @@ class AnazhRealm_stoff_material {
             if (_felsBruch) this._bruchMelden(_felsBruch);
             const _polsterBruch = AnazhRealm.moosReliefHaelt(_moosPolster, _moosPolsterGelesen);
             if (_polsterBruch) this._bruchMelden(_polsterBruch);
+            const _nameBruch = AnazhRealm.fnNameHaelt(AnazhRealm._fnName("felsFein"), globalThis.__stoffFnVorher);
+            if (_nameBruch) this._bruchMelden(_nameBruch);
             if (_mikroH) this._mikroStoff(THREE.TSL, mat, ..._mikroH, "erde");
             // DAS LICHT DES AUGES (K02a, K15, K11 — `_dayNightApplyAugenLicht`, `AUGEN_LICHT`) ist ein Platz des Licht-Pools mit
             // Himmels-Ersatz: es trägt nur, wo der Himmel fehlt — der Boden reicht dem Pool seine Himmels-Sicht (`aHimmel`) unten
@@ -2980,6 +2982,23 @@ class AnazhRealm_stoff_material {
     static moosHohlHaelt(hohl, aoLiest) {
         if (!hohl || aoLiest) return null;
         return "MOOS-HOHL: der Hohlschatten des Polsters liegt nicht in der Himmels-Sicht (aoNode) — Fuge vorher dunkel → jetzt hell · Schwelle: Verdeckung = AO bei Rauheit ≥ 0,9 (Lagarde 2014) · Täter stamm/stoff-material.js";
+    }
+
+    // NERV DES NAMENS (C14): zwei Generationen des Moduls tragen nie denselben Namen einer TSL-Funktion mit Layout — sonst deklariert
+    // der heiße Tausch ihn zweimal im selben Programm und die Pipeline fällt (WGSL, W3C 2024: ein Bezeichner je Deklaration des
+    // Moduls, Schwelle 0 Doppelnamen). O(1) je Bau auf dem Namen, den der Stoff ohnehin baut; → Bruch-Text | null.
+    static fnNameHaelt(jetzt, vorher) {
+        if (!vorher || jetzt !== vorher) return null;
+        return `NAME (stamm/stoff-material.js, C14): die TSL-Funktion trägt den Namen der vorigen Generation — vorher ${vorher} → jetzt ${jetzt} · Schwelle 0 Doppelnamen (WGSL W3C) · Täter stamm/stoff-material.js (_fnName)`; // prettier-ignore
+    }
+    // der Selbsttest: zwei Generationen mit Zähler → still; Mutante „fester Name“ (der Stand vor C14: der Name ohne Generation) → feuert
+    static fnNameHaeltSelbsttest() {
+        const f = [];
+        if (AnazhRealm.fnNameHaelt(AnazhRealm._fnNameAus(2)("felsFein"), AnazhRealm._fnNameAus(1)("felsFein")))
+            f.push("zwei Generationen feuern");
+        const m = (nr) => AnazhRealm._fnNameAus(nr, "fester Name")("felsFein");
+        if (!AnazhRealm.fnNameHaelt(m(2), m(1))) f.push("Mutante „fester Name“ blieb still");
+        return f;
     }
 
     // NERV DES MOOS-RELIEFS (B15a): das Polster `{ kipp, deckung, hoeheM }` (`_terrainGeologyAlbedo`) hat Höhe — ±2σ seiner
@@ -3368,7 +3387,7 @@ class AnazhRealm_stoff_material {
         const ecken = (ij, c) => T.textureLoad(tex, T.ivec2(c ? ij.x.mul(3).add(c) : ij.x.mul(3), ij.y));
         // 0 · 127 · 254 → −1 · 0 · +1, als EINE reine Funktion (die Mischungen rufen sie zehnmal)
         const dekod = T.Fn(([e]) => e.mul(AnazhRealm._f32(255 / 127)).sub(1.0)).setLayout({
-            name: "rauschDekod",
+            name: AnazhRealm._fnName("rauschDekod"),
             type: "vec4",
             inputs: [{ name: "e", type: "vec4" }],
         });
@@ -3390,7 +3409,7 @@ class AnazhRealm_stoff_material {
                 .add(dekod(b).mul(T.vec4(f.y, f.y, fy1, fy1)));
             return zelle(d, blende(f)).mul(R.skala);
         }).setLayout({
-            name: "rauschEbene",
+            name: AnazhRealm._fnName("rauschEbene"),
             type: "float",
             inputs: [
                 { name: "f", type: "vec2" },
@@ -3407,7 +3426,7 @@ class AnazhRealm_stoff_material {
             const u = blende(f);
             return zelle(T.mix(schicht(a0, a1, a2, f.z), schicht(b0, b1, b2, f.z.sub(1.0)), u.z), u).mul(R.skala);
         }).setLayout({
-            name: "rauschRaum",
+            name: AnazhRealm._fnName("rauschRaum"),
             type: "float",
             inputs: [
                 { name: "f", type: "vec3" },
@@ -3433,7 +3452,7 @@ class AnazhRealm_stoff_material {
                 zelle(gb, u).add(du.y.mul(oben.sub(unten)))
             ).mul(R.skala);
         }).setLayout({
-            name: "rauschEbeneNeigung",
+            name: AnazhRealm._fnName("rauschEbeneNeigung"),
             type: "vec3",
             inputs: [
                 { name: "f", type: "vec2" },
@@ -4030,7 +4049,7 @@ class AnazhRealm_stoff_material {
             const cut = GK.schnittFarbe(O, k, [cr, cg, cb], [er, eg, eb], FM);
             return T.vec3(cut[0], cut[1], cut[2]).div(T.max(T.vec3(cr, cg, cb), T.vec3(1e-4, 1e-4, 1e-4)));
         }).setLayout({
-            name: "schnittKorn",
+            name: AnazhRealm._fnName("schnittKorn"),
             type: "vec3",
             inputs: ["x", "y", "z", "t", "px", "cr", "cg", "cb", "er", "eg", "eb", "r0", "r1", "r2", "r3", "r4"].map((name) => ({ name, type: "float" })), // prettier-ignore
         });
@@ -4355,7 +4374,7 @@ class AnazhRealm_stoff_material {
                     );
                 })
                 .setLayout({
-                    name: "felsFein",
+                    name: AnazhRealm._fnName("felsFein"),
                     type: "vec4",
                     inputs: [
                         { name: "x", type: "float" },
@@ -5559,3 +5578,13 @@ if (AnazhRealm.schattenHimmelHaelt(AnazhRealm.bodenHimmel) || !AnazhRealm.schatt
     throw new Error(
         "SCHATTEN-HIMMEL: der Nerv des Schattens unter Kronen trennt Gesetz und Mutante nicht (stamm/stoff-material.js)"
     );
+// DER NAME EINER TSL-FUNKTION MIT LAYOUT trägt die Generation des Moduls: der heiße Tausch des Stoffs baute den neuen Rumpf neben
+// den alten (gecacht, etwa `__felsRechenwerk`) in dasselbe Programm — WGSL „redeclaration of 'felsFein'“, die Pipeline fiel (Studio
+// :4476/:4486). Je Laden des Moduls EIN Zähler über globalThis: alle Stoffe einer Generation tragen denselben Namen (der Shader-Text
+// bleibt gleich, die Pipeline geteilt), zwei Generationen nie denselben.
+// Der Nerv `fnNameHaelt` liest den Namen der vorigen Generation (`__stoffFnVorher`).
+AnazhRealm._fnNameAus = (nr, mutante = null) => (mutante === "fester Name" ? (n) => n : (n) => `${n}_g${nr}`);
+AnazhRealm._fnName = AnazhRealm._fnNameAus((globalThis.__stoffFnGeneration = (globalThis.__stoffFnGeneration | 0) + 1));
+globalThis.__stoffFnVorher = globalThis.__stoffFnJetzt;
+globalThis.__stoffFnJetzt = AnazhRealm._fnName("felsFein");
+if (AnazhRealm.fnNameHaeltSelbsttest().length) console.error("NERV fnNameHaelt: Selbsttest fällt — " + AnazhRealm.fnNameHaeltSelbsttest().join(" · ")); // prettier-ignore
