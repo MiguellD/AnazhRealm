@@ -639,10 +639,9 @@ class AnazhRealm_studio_bruecke {
         // das Bild atmet zwischen den Antworten der Fäden und den Lesern: sonst trägt die letzte Antwort die ganze Kette als EINE
         // Aufgabe (Mikro-Aufgaben) — der Stand dazwischen ist derselbe wie während der Fäden (web.dev RAIL, Google 2020: ≤ 50 ms)
         const atme = () => new Promise((r) => setTimeout(r, 0));
-        await atme();
-        schritt("leser");
-        const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
-        const faeden = faedenUrteil.n;
+        // (A134) DAS GEDÄCHTNIS FÄLLT IM ZUG DES KERNS, VOR DEM ERSTEN BILD (OMEN 15.12. 00:52: nach dem Folge-Tausch der phyto-Kerne
+        // warf `wetterFeldAm` 4837-mal, TREPPE 1): zwischen dem neuen Namensraum und dem Leeren der Gedächtnisse lag ein Atem, und das
+        // Bild las den neuen Kern unter dem alten Gedächtnis. Satz 8: ein Gedächtnis eines Kerns fällt in DEMSELBEN Zug, in dem er tauscht
         // die Gesetz-Pfade jedes getauschten Namensraums (phyto trägt __terrainCore: „terrain:…“) fallen aus dem Memo des Stroms
         const G = AnazhRealm.GESETZ_KERNE;
         const pfade = new Set([id, ...Object.keys(G).filter((k) => alt.has(G[k]))]);
@@ -651,6 +650,10 @@ class AnazhRealm_studio_bruecke {
         for (const k of T.memo) AnazhRealm[k] = null;
         for (const k of AnazhRealm._kernKopien)
             if (pfade.has(k.kern)) AnazhRealm[k.name] = k.lies(globalThis[G[k.kern]]);
+        await atme();
+        schritt("leser");
+        const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
+        const faeden = faedenUrteil.n;
         // DIE FASSUNG DES BUCHS (`_fassungTausch`, huelle 6.12.): die Fäden tragen das neue Buch — jetzt gilt seine Fassung, und
         // jedes Abgeleitete, das es liest, bestellt am Ort neu, VOR dem Ofen und den Lesern; das Alte bleibt, bis das Neue ankommt
         this._fassungTausch(id, texte);
@@ -704,9 +707,11 @@ class AnazhRealm_studio_bruecke {
         const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
         // was jeder Leser neu ableitet, beim Namen und mit Zahl (`abgeleitet`: die Folge-Zeile nennt es je Landung)
         const abgeleitet = [];
-        if (urteil.fall === "bauer" || (giesser && urteil.fall === "ruf"))
-            for (const p of T.produkte) {
-                if (urteil.fall !== "bauer" && !p.giesser) continue; // (im Ruf leitet nur ein Leser mit Gießer-Urteil neu ab)
+        {
+            const leser = AnazhRealm._kernProduktLeser(urteil.fall, T.produkte, giesser);
+            const riss = AnazhRealm._kernLeserRiss(urteil.fall, T.produkte, leser);
+            if (riss) this._bruchMelden(`KERN-TAUSCH ${id}: ${riss}`);
+            for (const p of leser) {
                 // DIE GESTALT DES ERZEUGNISSES (umbau1 9.12., `gestaltGleich` am Kern): nennt die Zeile die Glieder, aus denen die
                 // Gestalt ihres Erzeugnisses folgt (`gestalt`), und erreicht die Änderung keines (`urteil.betroffen`), liest jede
                 // Instanz die neue Funktion beim nächsten Ruf — der Leser baut nichts neu (stadt: ankunft1 Bildzeit 33 → 117 ms je Tausch)
@@ -723,6 +728,7 @@ class AnazhRealm_studio_bruecke {
                 const n = await this[p.leser](id, urteil);
                 abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
             }
+        }
         // DER LESER DES GEDÄCHTNISSES (B19): der neue Namensraum ist ein neuer Schlüssel, der Ruf rechnet das Gedächtnis neu, und sein
         // Leser (`GEMERKT_LESER`) leitet am Ort ab, was der alte Wert gebacken hat — ohne Ankunft; der Nerv sieht den neuen Wert
         for (const [i, g] of (urteil.fall === "bauer" ? [] : urteil.gemerkt || []).entries()) {
@@ -995,8 +1001,38 @@ class AnazhRealm_studio_bruecke {
         }
         return { gemerkt: [...gemerkt], frei: [...frei] };
     }
-    // DIE GEÄNDERTEN FELDER EINES WERTS (B19, rein): `var k = {` … `};` in beiden Texten, je Zeile genau ein Eintrag `name: wert,`
-    // — die Namen, deren Zeile sich änderte, kam oder fiel; null, wo eine Zeile kein Eintrag ist (dann trägt die Änderung alles)
+    // (rein, A134) DIE LESER DER ERZEUGNISSE EINES KERN-TAUSCHS (Koordinator 15.12. 01:02, drei Zeugen einer Klasse — platz4 :4851:
+    // nach dem Tausch von gelaende-core fehlte der See bei −170/−140, Boden 75,05 unter Pegel 76,8 trocken, `_moosGewichtAt` 1 → 0;
+    // platz6: `wetterFeldAm` warf 4837-mal nach dem Tausch der phyto-Kerne): im Ruf zur Rufzeit holt jeder Leser die NEUE Funktion,
+    // aber was er mit der alten schon gerechnet hat (Chunks, Hydrosphäre, Wald, Gewichte), steht — ein Gedächtnis, dessen Schlüssel den
+    // Kern nicht trägt. Darum leitet im Ruf jeder Leser der Zeile neu ab wie im Bauer, nur die Ankunft (`_kernWeltAmOrt`) nicht: der
+    // Ruf verlangt sie nie. Band: Erlang/OTP code_change/3 (erlang.org/doc/system/code_loading) — der neue Code bekommt den Zustand,
+    // den der alte baute, und leitet ihn um; webpack HMR — die Abhängigen eines Moduls entstehen neu. Mutante „Ruf ohne Leser“: die
+    // Regel bis 15.12. (im Ruf nur ein Leser mit Gießer-Urteil)
+    static _kernProduktLeser(fall, produkte, giesser = false, mutante = null) {
+        const P = Array.isArray(produkte) ? produkte : [];
+        if (fall === "bauer") return P;
+        if (fall !== "ruf") return [];
+        if (mutante === "Ruf ohne Leser") return giesser ? P.filter((p) => p.giesser) : [];
+        return P.filter((p) => p.leser !== "_kernWeltAmOrt" || (giesser && p.giesser));
+    }
+    // (rein, A134) DER NERV DES RUFS: ein Erzeugnis der Zeile, das im Ruf keinen Leser bekam, steht unter dem alten Kern — die Zeile
+    // nennt es, sonst null (O(Erzeugnisse), still bis zum Bruch)
+    static _kernLeserRiss(fall, produkte, leser) {
+        if (fall !== "ruf") return null;
+        const L = new Set((leser || []).map((p) => p.leser));
+        const fehlt = (produkte || [])
+            .filter((p) => p.leser !== "_kernWeltAmOrt" && !L.has(p.leser))
+            .map((p) => p.leser);
+        return fehlt.length ? `im Ruf ohne Leser: ${fehlt.join(", ")} — ihr Erzeugnis steht unter dem alten Kern (Soll 0) · Täter stamm/studio-bruecke.js _kernProduktLeser` : null; // prettier-ignore
+    }
+    // (rein, A134) DIE HYDROSPHÄRE NACH DEM BODEN: leitet `_bodenNeu` den Boden neu ab, leitet sie neu ab („neu“) — sie liest die
+    // Fläche als Parameter. Mutante „Hydro nach Eingang“: die Regel bis 15.12. (nur wenn die Änderung hydrosphaere/hydroBand nannte)
+    static _hydroFolgtBoden(urteil, mutante = null) {
+        if (mutante === "Hydro nach Eingang" && urteil && Array.isArray(urteil.betroffen))
+            return urteil.betroffen.some((k) => k === "hydrosphaere" || k === "hydroBand") ? "neu" : "steht";
+        return "neu";
+    }
     // (rein, A134) DIE FAULEN GEDÄCHTNISSE EINES STATISCHEN BAUERS: jeder Name X, den der Text an der Klasse schreibt (`AnazhRealm.X =` ·
     // `this.X =`) UND faul fragt (`if (!?AnazhRealm.X` · `X ||=` · `X ??=` · `X || (X =`) — Satz 8: ein Gedächtnis, dessen Schlüssel das
     // Gesetz nicht trägt, ist wegwerfbar und fällt mit dem Tausch seines Bauers. Band: Vite HMR API (2020) `import.meta.hot.dispose` —
@@ -1012,6 +1048,8 @@ class AnazhRealm_studio_bruecke {
         }
         return [...namen];
     }
+    // DIE GEÄNDERTEN FELDER EINES WERTS (B19, rein): `var k = {` … `};` in beiden Texten, je Zeile genau ein Eintrag `name: wert,`
+    // — die Namen, deren Zeile sich änderte, kam oder fiel; null, wo eine Zeile kein Eintrag ist (dann trägt die Änderung alles)
     static _literalFelder(alt, neu, k) {
         const lies = (t) => {
             const a = (t || "").indexOf(`\nvar ${k} = {\n`);
@@ -4591,8 +4629,8 @@ class AnazhRealm_studio_bruecke {
     // jeder Auftrag im Flug verfällt); jeder stehende Chunk steht im Neubau-Satz, der Takt baut ihn nach dem EINEN Rang ein
     // (`_tickDirtyVoxelChunks`: die Zeit bis Bedarf — der Blick zuerst, in Scheiben `DIRTY_IM_FLUG`), das alte Netz steht bis zum
     // Tausch des neuen (kein Loch, die Welt bleibt begehbar: die Kollision liest das Feld sofort); der Fern-Ring bestellt sich
-    // neu (nah zuerst). Die Hydrosphäre entsteht nur neu, wenn das Urteil sie trifft (`urteil.betroffen` ∋ ein Eingang der
-    // Region, `HYDRO_EINGANG`): ihre Regionen kommen aus dem Faden, die alten stehen bis dahin, dann baut `_buildHydrosphereMeshes`
+    // neu (nah zuerst). Die Hydrosphäre entsteht mit dem Boden neu (`_hydroFolgtBoden`, sie liest die Fläche): ihre Regionen
+    // kommen aus dem Faden, die alten stehen bis dahin, dann baut `_buildHydrosphereMeshes`
     // Wasser und Chunks nach. Leute, Wagen, Bauten, Tiere, Orte und ihre Pläne bleiben stehen (der Erdbau der Orte ist Stand, nie
     // Ableitung). Bis hier kam für jede Änderung des Buchs die GANZE Welt am Ort neu an (`_kernWeltAmOrt`; Folge 6.12. 07:11:
     // 181 s ohne Ankunft, die Welt lud frisch — mit ihr fiel jeder ungelandete Tausch der anderen Macher).
@@ -4612,10 +4650,12 @@ class AnazhRealm_studio_bruecke {
         // der nächsten Phase). Sie fallen, der Faden bekommt mit dem Stand (`_voxelWorkerSyncWorldgenState`) die des neuen.
         this._schneeStand = this._schneeTafelStand = this._pegelStand = null;
         this._pegelTafelGilt = undefined;
-        const betroffen = new Set((urteil && urteil.betroffen) || []);
-        // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
-        const hydro =
-            !urteil || !urteil.betroffen || AnazhRealm.HYDRO_EINGANG.some((k) => betroffen.has(k)) ? "neu" : "steht";
+        // (A134) DIE HYDROSPHÄRE IST EINE FUNKTION DES BODENS: der Faden ruft `hydrosphaere(L, H, boden, origin)` mit der Fläche als
+        // Parameter (voxel-worker `voxelGitterY`) — kein lexikalisches Urteil sieht, dass eine geänderte Höhe sie trifft. Bis hier stand
+        // sie, wenn die Änderung `HYDRO_EINGANG` nicht nannte (platz4 :4851, Akt 9886/9899: die Höhe bei −161/−135 fiel 79,2 → 78,74,
+        // der See bei −170/−140 fehlte, Boden 75,05 unter Pegel 76,8 trocken, `_moosGewichtAt` 1 → 0 an 4 Orten). Ihr Schlüssel trägt das
+        // Buch: leitet der Boden neu ab, leitet sie neu ab (Satz 8), die Liste fällt
+        const hydro = AnazhRealm._hydroFolgtBoden(urteil);
         // die neue Welt der Regionen VOR dem Stand (wie `_worldgenComputeAndBuildHydrosphere`): der Faden liest `hydroWelt` aus dem
         // Stand (gelaende-chunks `snap.hydroWelt`) und die Bestellung reist dahinter an demselben Port (HTML Web Messaging: die
         // Nachrichten eines Ports in Reihe) — kam sie danach, rechnete er die neue Bestellung unter der alten Welt, und die Neu-Wahl

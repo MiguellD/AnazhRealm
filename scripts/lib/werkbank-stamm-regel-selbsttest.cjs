@@ -449,6 +449,25 @@ function stammRegelSelbsttest(teile) {
         if (FS("static x() { AnazhRealm._zahl = 3; return 1; }").length) f.push("Gedächtnis der Klasse: ein Feld ohne faule Frage fällt");
         if (FS(fs, "Gedächtnis überlebt den Blob").length) f.push("Mutante „Gedächtnis überlebt den Blob“ nennt trotzdem ein Gedächtnis — der Fall misst nichts"); // prettier-ignore
     }
+    // (A134) DER RUF LEITET AB WIE DER BAUER (platz4 :4851 der See, platz6 `wetterFeldAm` 4837 Würfe): im Ruf bekommt jedes Erzeugnis
+    // der Zeile außer der Ankunft seinen Leser, die Hydrosphäre folgt dem Boden; die Mutanten (die Regeln bis 15.12.) reißen den Nerv
+    {
+        const PL = typeof A._kernProduktLeser === "function" ? A._kernProduktLeser.bind(A) : () => []; // die Klasse vor dem 15.12. kennt die Regel nicht
+        const RS = typeof A._kernLeserRiss === "function" ? A._kernLeserRiss.bind(A) : () => null;
+        const HB = typeof A._hydroFolgtBoden === "function" ? A._hydroFolgtBoden.bind(A) : () => "steht";
+        const KT = (A.KERN_TAUSCH || {}).gelaende;
+        const P = KT ? KT.produkte : [];
+        const L = PL("ruf", P, false);
+        const lN = L.map((p) => p.leser).join();
+        if (lN !== "_bodenNeu") f.push(`Ruf ohne Leser: _kernProduktLeser(ruf, gelaende) = ${lN || "leer"} (Soll _bodenNeu)`);
+        if (RS("ruf", P, L) !== null) f.push("Nerv des Rufs: mit dem Leser des Bodens feuert er");
+        if (!RS("ruf", P, PL("ruf", P, false, "Ruf ohne Leser"))) f.push("Nerv des Rufs: die Mutante „Ruf ohne Leser“ reißt ihn nicht");
+        const samen = ((A.KERN_TAUSCH || {}).samen || {}).produkte || [];
+        if (PL("ruf", samen, false).length) f.push("Ruf: die Ankunft (_kernWeltAmOrt) kam im Ruf");
+        const U = { betroffen: ["hoeheAm", "flaecheDerSpalte"] };
+        if (HB(U) !== "neu") f.push(`Hydrosphäre nach dem Boden: eine geänderte Fläche ließ sie ${HB(U)} (Soll neu)`);
+        if (HB(U, "Hydro nach Eingang") !== "steht") f.push("Mutante „Hydro nach Eingang“ misst nichts");
+    }
     // DER NERV DES SEITEN-MODULS (A120, Armstrong 2003): ein Bau der aktuellen Fassung trägt das Modul des Registers — ein fremdes feuert
     const mE = { fassung: 2, modul: { bauer() {} } };
     if (A.seitenModulHaelt(mE, 2, mE.modul) !== null) f.push("Nerv des Seiten-Moduls: das Modul des Registers feuert");

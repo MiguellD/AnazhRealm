@@ -2450,7 +2450,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
-                was: "der Boden: Chunks (der Blick zuerst), Ferne, Hydrosphäre (wenn die Änderung sie trifft)",
+                was: "der Boden: Chunks (der Blick zuerst), Ferne, Hydrosphäre (sie liest die Fläche, sie folgt dem Boden)",
                 leser: "_bodenNeu",
             }),
         ]),
@@ -2648,10 +2648,6 @@ AnazhRealm.GEMERKTE_PLAENE = Object.freeze([
         leser: "_ortePlaeneNeu",
     }),
 ]);
-// DIE EINGÄNGE DER HYDROSPHÄRE IM GELÄNDE-BUCH (takt 4, `_bodenNeu`): die Glieder, die der Faden für eine Region ruft (voxel-worker
-// `hydroRegion` → `hydrosphaere`, `hydroBandNeu` → `hydroBand`) — erreicht die Änderung eines davon (`urteil.betroffen`), entstehen
-// die Regionen neu, sonst stehen sie. Gemessen an den Köpfen 1.–6.12.: 6 von 8 erreichten keines
-AnazhRealm.HYDRO_EINGANG = Object.freeze(["hydrosphaere", "hydroBand"]);
 // DIE LESER DER WELT AN IHRER GRENZE (takt 3, `_bauerFaden`): ein geänderter Bauer des Stamms, dessen Erzeugnis in einem Glied der
 // Welt liegt, verlangte bis hier die Ankunft der GANZEN Welt am Ort (`_kernWeltAmOrt`; Meister-Welt 6.12. 06:17: der Zug „tetrapoda +
 // stamm/kreatur-leben.js“ kam zweimal an, die zweite hing 120 s). Nennt jedes Glied, das die Grenze greift, hier seinen Leser, leitet

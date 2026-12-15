@@ -5163,7 +5163,9 @@ class AnazhRealm_bild_himmel {
         const st = this.state;
         const tafel = AnazhRealm._weltGesetz(st.worldMeta || {}).wetter;
         let E = Object.hasOwn(this, "_wetterFeldEin") ? this._wetterFeldEin : null;
-        if (!E || E.tafel !== tafel) {
+        // (A134) der Schlüssel trägt die Kerne, die es lesen (Satz 8): nach dem Tausch der phyto-Kerne las der neue Kern den Eingriff
+        // des alten (OMEN 15.12. 00:52: `wetterFeldAm` warf 4837-mal, TREPPE 1) — der neue Namensraum ist ein neuer Schlüssel
+        if (!E || E.tafel !== tafel || E.kern !== globalThis.__phytoCore || E.boden !== globalThis.__gelaendeCore) {
             const F = AnazhRealm.WEATHER_FIELD;
             const zeilen = {};
             for (const z0 of Object.keys(tafel)) {
@@ -5185,6 +5187,8 @@ class AnazhRealm_bild_himmel {
             };
             E = this._wetterFeldEin = {
                 tafel,
+                kern: globalThis.__phytoCore,
+                boden: G,
                 von: null,
                 zu: null,
                 fort: null,
