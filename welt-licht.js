@@ -2353,7 +2353,11 @@ var __weltLicht = (function () {
         const D = o.raum ? o.raum.D : null;
         const hi = lumaVon(himmelE);
         const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, o.raum.feld || 0, BELICHTUNG));
-        const messer = mit(D == null ? E : himmelE);
+        // das hellste Motiv im Blick (`motivAdaption`, o.motiv { lMax, lOmega } oder null) hebt die Karte des Messers auf seine
+        // Leuchtdichte — dieselbe Blende, dieselbe Kette, das Auge steht auf dem Guss
+        const ort = mit(D == null ? E : himmelE);
+        const eMotiv = o.motiv ? (motivAdaption(o.motiv.lMax, o.motiv.lOmega) * Math.PI) / (0.18 * EINHEIT_LX) : 0;
+        const messer = lumaVon(ort) < eMotiv ? [eMotiv, eMotiv, eMotiv] : ort;
         const k = belichtung(messer, o.anker, J.s[1], o.stufen) * raum;
         return { J, himmelE, sonneE, E, k, la: augeLeuchtdichte(messer) };
     }
@@ -2382,6 +2386,31 @@ var __weltLicht = (function () {
             [2000, 3.6, Math.log2(12.3), Math.log2(0.1)],
             [13, 3.6, -Infinity, Math.log2(0.26)],
         ].every((a) => !quelleWirkt(...a));
+        return { feuert, still, ok: feuert && still };
+    }
+    // DAS HELLSTE MOTIV (vulkan C8, platz5): eine selbstleuchtende Fläche im Blick (Glut, Lava) schließt das Auge — ihre Leuchtdichte,
+    // gemittelt über das Feld der Fovea (2°, ihr Raumwinkel `foveaSr`), steht höchstens in der Zone VIII über der Mitte (Adams 1981,
+    // „The Negative“: Zone VIII = +3 Blenden über der 18-%-Karte, die hellste Fläche mit Zeichnung). Rein: `lMax` die Leuchtdichte des
+    // hellsten Motivs (cd/m²), `lOmega` Σ L·Ω über das Motiv (cd/m² · sr) → die Leuchtdichte der 18-%-Karte, auf die das Auge mindestens
+    // adaptiert (cd/m²). Bis hier las der Messer nur die Bestrahlung AM Auge: 35 m vor einem frischen Guss (2 370 cd/m²) stand die Nacht
+    // dunkeladaptiert, Hang und Tannen im Schein brannten orange aus, der Guss stand blassrosa ohne Zeichnung (OMEN, vulkan5-glut-15s).
+    const MOTIV = Object.freeze({ zoneEv: 3, foveaSr: 2 * Math.PI * (1 - Math.cos(Math.PI / 180)) });
+    function motivAdaption(lMax, lOmega, M = MOTIV) {
+        if (!(lMax > 0) || !(lOmega > 0)) return 0;
+        return Math.min(lMax, lOmega / M.foveaSr) / 2 ** M.zoneEv;
+    }
+    // DER NERV DES MOTIVS (rein, O(1)): die Leuchtdichte, auf die das Auge steht (`la`, cd/m²), liegt nicht unter der des hellsten
+    // Motivs (`motivAdaption`) — sonst stünde der Guss über der Zone VIII und brennte aus; → null oder der Bruch als Satz
+    function motivHaelt(la, lMax, lOmega, M = MOTIV) {
+        const soll = motivAdaption(lMax, lOmega, M);
+        return !(soll > 0) || la >= soll * (1 - 1e-9) ? null : "das Auge steht bei " + la.toExponential(2) + " cd/m², das hellste Motiv fordert " + soll.toExponential(2) + " (Zone VIII, +" + M.zoneEv + " EV)"; // prettier-ignore
+    }
+    // DER SELBSTTEST (rein): provoziert — der Guss (2 370 cd/m², Ω 0,004 sr) vor dem nachtadaptierten Auge (0,003 cd/m²) → feuert;
+    // still — dasselbe Auge, das die Blende der Stunde mit dem Motiv rechnet, und ein Funke (Ω 1e-7 sr) über der Nacht → { feuert, still, ok }.
+    // Mutante: der Motiv-Nerv feuert, wenn die Blende der Stunde das Motiv nicht liest (o.motiv fällt → la 0,003 gegen 296 cd/m²)
+    function motivProbe() {
+        const feuert = !!motivHaelt(0.003, 2370, 2370 * 0.004);
+        const still = !motivHaelt(motivAdaption(2370, 2370 * 0.004), 2370, 2370 * 0.004) && !motivHaelt(0.003 + 2370 * 1e-7 / MOTIV.foveaSr / 8, 2370, 2370 * 1e-7); // prettier-ignore
         return { feuert, still, ok: feuert && still };
     }
     // DER NERV DER BLENDE (licht3 8.12., champion „die Ratsche“; Karte 2 planet.kosmos.himmelsmechanik#1: Sprung ≤ 0,1 EV je Uhrschritt):
@@ -4993,6 +5022,10 @@ var __weltLicht = (function () {
         quelleWirkt,
         quelleWirktProbe,
         QUELLE_WIRKT,
+        MOTIV,
+        motivAdaption,
+        motivHaelt,
+        motivProbe,
         belichtungStetig,
         belichtungStetigProbe,
         BLENDE_SPRUNG,
