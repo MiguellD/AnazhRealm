@@ -507,9 +507,11 @@ class AnazhRealm_siedlung_wege {
         const gemalt = new Set();
         for (const a of taten) {
             if (Math.abs(a.x - stufe.mitteX) > h || Math.abs(a.z - stufe.mitteZ) > h) continue;
-            const [cx, cz] = [Math.floor(a.x / cs), Math.floor(a.z / cs)];
-            for (let qj = cz - 1; qj <= cz; qj++)
-                for (let qi = cx - 1; qi <= cx; qi++) {
+            // ein Ort mit Reichweite (`a.r`, der Saum der Zunge quer zur Bahn wie in `_lavaSchlangeLegen`) legt die Flächen so weit —
+            // bis hier endete eine Zunge breiter als die zwei Zellen um ihren Ort an deren Kante (Studio: 6 m vor dem Leib, gerade)
+            const [cx, cz, n] = [Math.floor(a.x / cs), Math.floor(a.z / cs), Math.ceil((a.r || 0) / cs)];
+            for (let qj = cz - 1 - n; qj <= cz + n; qj++)
+                for (let qi = cx - 1 - n; qi <= cx + n; qi++) {
                     if (gemalt.has(qi + "," + qj)) continue;
                     gemalt.add(qi + "," + qj);
                     const [x0, z0] = [(qi + 0.5) * cs, (qj + 0.5) * cs];
@@ -774,14 +776,16 @@ class AnazhRealm_siedlung_wege {
             const f = (hi - td) / (t0 - td);
             return Math.max(2, Math.round((G.GLUT_FLUES_STUFE + f * (1 - G.GLUT_FLUES_STUFE)) * 255));
         };
-        const inflation = (x, z) => {
-            const c = zelle(Math.floor(x / cs), Math.floor(z / cs));
+        // das Alter des Risses ist das des PUNKTS seit der Ankunft der Front (`lavaStromAnkunft` am Weg der Zunge), nie das der
+        // Zelle — bis hier glühte die Zelle des Schlots als Rechteck mit gerader Kante, die junge Zunge hinter ihr nirgends
+        const inflation = (c, alter) => {
             if (!c || !c.strom) return null;
-            const ik = c.strom.Q + "," + c.strom.tau + "," + c.strom.hang + "," + Math.round(c.asche) + "," + Math.round(c.busch); // prettier-ignore
+            const a = alter < 120 ? Math.round(alter) : Math.round(alter / 10) * 10;
+            const ik = c.strom.Q + "," + c.strom.tau + "," + c.strom.hang + "," + a + "," + Math.round(c.busch); // prettier-ignore
             let v = I.get(ik);
             if (v === undefined) {
-                const s = G.lavaStrom(c.strom, c.asche);
-                const L = G.lava(Math.round(c.asche), c.wald > 0.5, Math.round(c.busch), st, G.LAVA.dicke, c.strom);
+                const s = G.lavaStrom(c.strom, a);
+                const L = G.lava(a, c.wald > 0.5, Math.round(c.busch), st, G.LAVA.dicke, c.strom);
                 v = s && s.w > 0 ? [Math.min(255, Math.round(s.w * 100)), wandByte(L.rissGlut), Math.min(255, Math.round(s.dh / 0.02))] : null; // prettier-ignore
                 I.set(ik, v);
             }
@@ -790,17 +794,21 @@ class AnazhRealm_siedlung_wege {
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
-            const iv = d > 0 ? inflation(x, z) : null;
-            const [r0, g0, b0] = iv || [0, 0, 0];
-            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
-            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv ? 255 : 0];
-            // DIE GLUT DER RINNE (C8, gelaende-core `lavaRinneHaut`): im Guss mit Rate trägt jeder Punkt das Alter seiner Kruste
-            // seit der Extrusion — die Rinne jung, offen zum Kern (FLOWGO), die Levée seit der Front, die Stirn frisch; der Ort
-            // VOR `hinterFront`, deren Nachbarn den letzten Punkt der Zunge überschreiben
             const c = d > 0 ? zelle(Math.floor(x / cs), Math.floor(z / cs)) : null;
             const ri = c && c.rinne ? c.rinne : null;
             const o = ri ? ri.ort(x, z) : null;
+            const iv = c ? inflation(c, ri ? Math.max(0, ri.t - G.lavaStromAnkunft(ri.s, o.weg)) : c.asche) : null;
+            // DIE GLUT DER RINNE (C8, gelaende-core `lavaRinneHaut`): im Guss mit Rate trägt jeder Punkt das Alter seiner Kruste
+            // seit der Extrusion — die Rinne jung, offen zum Kern (FLOWGO), die Levée seit der Front, die Stirn frisch; der Ort
+            // VOR `hinterFront`, deren Nachbarn den letzten Punkt der Zunge überschreiben
             const h = ri ? G.lavaRinneHaut(ri.s, o.weg, o.quer, ri.t) : null;
+            // DER OFFENE KERN (C8 platz5, Harris & Rowland 2001: die gespeiste Rinne zeigt ≥ 1 − 0,9 = 10 % Kern zwischen ihren
+            // Platten): solange gefördert wird, trägt die Riss-Schicht ohne Inflationsriss in G die Schmelze (255) — die Risse der
+            // ganzen Rinne zeigen den Kern (`_lavaKruste`), nicht die gealterte Haut; bis hier hatte `offen` keinen Leser, die Glut
+            // stand nur am Schlot und an der Stirn, die Mitte der 5 min jungen Zunge lag dunkel
+            const [r0, g0, b0] = iv || [0, h && h.offen > 0 && ri.t < ri.s.tau ? 255 : 0, 0];
+            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
+            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv || g0 ? 255 : 0];
             const sM = d > 0 ? hinterFront(n, x, z) : 0;
             let T = 0;
             if (h) {
@@ -856,7 +864,9 @@ class AnazhRealm_siedlung_wege {
                         const k = qi + "," + qj + "," + v + "@" + si;
                         const [x0, z0] = [(qi + 0.5 + (v & 1) / 2) * cs, (qj + 0.5 + (v >> 1) / 2) * cs];
                         if (Q.has(k) || E.has(k)) continue;
-                        const y = this.getTerrainHeightAt(x0 + cs / 4, z0 + cs / 4); // die Höhe der Fläche für den Blick (`_lavaSchlangeMalen`)
+                        // die Höhe der Fläche für den Blick (`_lavaSchlangeMalen`): der Grund, auf dem die Zunge liegt — dieselbe Lesung
+                        // wie ihre Bahn (`_voxelSurfaceY`), nie `getTerrainHeightAt`, das vor der Hydrosphäre der Kachel fragte (Folge 58f9f819e9)
+                        const y = this._voxelSurfaceY(x0 + cs / 4, z0 + cs / 4);
                         E.set(k, { k, x0, z0, y, stufe });
                     }
         }
@@ -2227,7 +2237,10 @@ class AnazhRealm_siedlung_wege {
                     const fb = globalThis.__gelaendeCore.lavaKrusteFormHaelt(K.relief, kf.krusteM);
                     if (fb) this._bruchMelden(`LAVA_KRUSTE: ${fb} · Täter: gelaende-core.js (lavaKrusteForm)`, new Error("form")); // prettier-ignore
                     // die Weite des Risses: offen, solange darunter Schmelze liegt — er schließt sich nicht, er erlischt (`wr` unten)
-                    const wo = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))); // prettier-ignore
+                    // der offene Kern der gespeisten Rinne (`_lavaFlaeche`: G ohne Weite R, Harris & Rowland 2001): der Riss steht
+                    // weit wie in der Schmelze und zeigt sie
+                    const ko = ri.y.mul(_T.float(1).sub(_T.step(_T.float(0.5 / 255), ri.x)));
+                    const wo = _T.max(_T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))), ko); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
                     const o = wo.mul(K.offen).mul(rand);
@@ -2329,7 +2342,7 @@ class AnazhRealm_siedlung_wege {
                     const fa = fi.abs();
                     const ki = _T.float(1).sub(_T.smoothstep(_T.float(0), ri.x.mul(1.275).mul(wg(fi).length()).add(_T.fwidth(fa)), fa)).mul(_T.step(_T.float(0.5 / 255), ri.x)); // prettier-ignore
                     const T = _T
-                        .mix(_T.mix(wh, wr, riss), ri.y, ki)
+                        .mix(_T.mix(wh, _T.max(wr, ko), riss), ri.y, ki)
                         .sub(k7(G.GLUT_FLUES_STUFE))
                         .max(0)
                         .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
