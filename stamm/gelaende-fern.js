@@ -2292,6 +2292,11 @@ class AnazhRealm_gelaende_fern {
         const T = fr.teilung;
         const M = fr.maske;
         const schluessel = `${M.ver | 0}|${fr.xzGen | 0}`;
+        // regte sich Maske oder Lage seit der letzten Teilung, zeichnet im selben Bild die ganze Schale die Naht
+        if (T.geteilt && (T.geteilt[0] !== (M.ver | 0) || T.geteilt[1] !== (fr.xzGen | 0))) this._fernRingAlleNaht(fr);
+        const frei = AnazhRealm._ringFreiUeberLage(T.geteilt, [M.ver | 0, fr.xzGen | 0], T.frei.drawRange.count);
+        if (frei && !T.freiGemeldet) this._bruchMelden(frei);
+        T.freiGemeldet = !!frei;
         if (!fr.ready || T.flug || T.schluessel === schluessel) return;
         T.schluessel = schluessel;
         const stand = [M.ver | 0, fr.xzGen | 0]; // der Stand, den diese Teilung urteilt (`T.geteilt`, die Ankunft `_horizontOffen`)
@@ -2336,11 +2341,21 @@ class AnazhRealm_gelaende_fern {
                 if (AnazhRealm._teilungWartetZuLang(T.uhr, AnazhRealm.TEILUNG_WARTEN_MS))
                     this._bruchMelden(`TEILUNG WARTET: die Teilung der Schale 0 wartete ${Math.round(T.uhr[0])} ms vor ihrem Faden (Schwelle ${AnazhRealm.TEILUNG_WARTEN_MS} ms), rechnete ${Math.round(T.uhr[1])} ms — in den Teilungs-Faden kam ein anderer Auftrag (Täter: stamm/gelaende-chunks.js _teilungAuftrag)`); // prettier-ignore
                 if (this.state.fernRing !== fr) return; // der Ring fiel (Neubau): seine Teilung mit ihm
+                // EINE ALTE LAGE ZEICHNET NIE FREI: urteilte die Teilung eine Lage, die der Ring schon verließ (der Re-Anker legt
+                // die Schale 0 in Scheiben neu), bleibt die ganze Schale im Stoff der Naht, bis die Teilung die Lage einholt
+                if (stand[1] !== (fr.xzGen | 0)) return this._fernRingAlleNaht(fr);
                 T.sMax = a.sMax;
                 T.geteilt = stand; // die Schale 0 trägt eine Teilung zu Maske und Lage dieses Stands
                 let anders = false;
                 for (let t = 0; t < a.klasse.length && !anders; t++) anders = a.klasse[t] !== T.klasse[t];
-                if (!anders && T.randV) return;
+                // regte sich die Maske, während die Teilung rechnete: ihre Klassen tragen die nächste Fenster-Teilung, gezeichnet
+                // wird weiter die ganze Naht
+                if (stand[0] !== (M.ver | 0)) {
+                    T.klasse.set(a.klasse);
+                    return this._fernRingAlleNaht(fr);
+                }
+                if (!anders && T.randV && !T.alleNaht) return;
+                T.alleNaht = false;
                 T.klasse.set(a.klasse);
                 T.frei.index.array.set(a.frei);
                 T.naht.index.array.set(a.naht);
@@ -2364,10 +2379,28 @@ class AnazhRealm_gelaende_fern {
             }
         );
     }
-    // Steht die Teilung der Schale 0 zum Stand von Maske und Lage? (der Leser: das erste Bild und die Welt)
+    // Steht die Teilung der Schale 0 zum Stand von Maske und Lage? (der Leser: das erste Bild und die Welt) — oder trägt die
+    // ganze Schale den Stoff der Naht (`_fernRingAlleNaht`): dann hält die Maske je Pixel den Ring aus dem Gebauten, in jedem Bild
     _fernRingGeteilt(fr) {
         const T = fr.teilung;
-        return !T.flug && T.schluessel === `${fr.maske.ver | 0}|${fr.xzGen | 0}`;
+        return !!T.alleNaht || (!T.flug && T.schluessel === `${fr.maske.ver | 0}|${fr.xzGen | 0}`);
+    }
+
+    // DER INNERE RAND IST BEKANNT, BEVOR DIE TEILUNG STEHT: Losasso & Hoppe 2004 (Geometry Clipmaps, n = 255) — der gröbere Ring
+    // ist hohl, sein Inneres trägt die feinere Stufe; hier hält die Maske des Gebauten (`stoffNaht.maskNode`, je Pixel) den Ring
+    // draußen. Verlässt die Schale 0 ihre geteilte Lage, legt dieser Schritt ALLE Dreiecke in die Naht (frei 0) — der Ring zeichnet
+    // im selben Bild richtig, die feine Teilung (frei · Naht · getragen) wächst danach im Faden ein. Vorher zeichnete die alte
+    // Teilung frei über das Gebaute, und das erste Bild wartete auf die Teilung, die dem Re-Anker nachlief (1640 −820: 5,4 s).
+    _fernRingAlleNaht(fr) {
+        const T = fr.teilung;
+        if (!T || T.alleNaht) return;
+        const voll = fr.geos[0].index.array;
+        T.naht.index.array.set(voll);
+        T.naht.setDrawRange(0, voll.length);
+        T.frei.setDrawRange(0, 0);
+        T.naht.index.needsUpdate = true;
+        T.n = [0, voll.length / 3];
+        T.alleNaht = true;
     }
 
     // DER EINE SETZ-HELFER (jeder Weg, der einen Ring-Punkt legt, schreibt durch DIESELBE Naht): die Höhe aus dem Gesetz des
@@ -2376,7 +2409,10 @@ class AnazhRealm_gelaende_fern {
     _fernRingSetzVertex(fr, p, wl) {
         const geo = fr.geos[p.s];
         const pos = geo.attributes.position;
-        if (p.s === 0 && (pos.getX(p.li) !== p.x || pos.getZ(p.li) !== p.z)) fr.xzGen++; // die Teilung folgt der Lage
+        if (p.s === 0 && (pos.getX(p.li) !== p.x || pos.getZ(p.li) !== p.z)) {
+            fr.xzGen++; // die Teilung folgt der Lage — bis sie sie einholt, trägt die ganze Schale die Naht
+            if (fr.teilung && fr.teilung.geteilt) this._fernRingAlleNaht(fr);
+        }
         const nass = this._fernRingNass || (this._fernRingNass = { y: 0, spiegel: 0 });
         pos.setXYZ(p.li, p.x, this._fernRingY(fr, p, wl, nass), p.z);
         const wet = nass.y < nass.spiegel;
