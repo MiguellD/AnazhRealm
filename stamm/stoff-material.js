@@ -746,8 +746,13 @@ class AnazhRealm_stoff_material {
     static _felsRechenwerkTSL(T, raum) {
         if (typeof raum !== "function")
             throw new Error("_felsRechenwerkTSL: ohne Rausch-Atlas kein Rechenwerk (raum fehlt)");
-        if (AnazhRealm._felsRwMemo && AnazhRealm._felsRwMemo.T === T && AnazhRealm._felsRwMemo.raum === raum)
-            return AnazhRealm._felsRwMemo.o;
+        // das Gedächtnis hängt an der Seite wie der Atlas (B15a): seine Layout-Funktionen tragen feste WGSL-Namen (`felsZufall`), der
+        // heiße Tausch setzt die Klasse neu — ein Gedächtnis an ihr fiel, der nächste Stoff trug neben einem Knoten, der die alte
+        // Funktion hielt, eine zweite desselben Namens („redeclaration of 'felsZufall'“, Studio gelaende Zug 6). Sein Schlüssel trägt
+        // jede Eingabe: Modul, Atlas und den Text des Rechenwerks — ändert ein Tausch das Rechenwerk, entsteht es neu
+        const src = AnazhRealm._felsRechenwerkTSL.toString();
+        const M = globalThis.__felsRechenwerk;
+        if (M && M.T === T && M.raum === raum && M.src === src) return M.o;
         const N = (v) => (typeof v === "number" ? T.float(v) : v);
         // gelaende-core `zufall(sh, i, j, k)` als EINE WGSL-Funktion: h = sh ^ i·0x27d4eb2d ^ j·0x165667b1 ^ (k + 1)·0x9e3779b1,
         // zwei Misch-Runden (u32: Multiplikation modulo 2^32, Xor, logisches Schieben) — i, j, k ganz, als f32 gereicht
@@ -811,7 +816,7 @@ class AnazhRealm_stoff_material {
             rausch: (x, y, z) => raum(T.vec3(N(x), N(y), N(z))),
             zufall: (sh, i, j, k) => zufallFn(T.uint(sh >>> 0), N(i), N(j), N(k)),
         });
-        AnazhRealm._felsRwMemo = { T, raum, o };
+        globalThis.__felsRechenwerk = { T, raum, src, o };
         return o;
     }
 
@@ -3307,8 +3312,15 @@ class AnazhRealm_stoff_material {
     // Die Bauer legen die Knoten IN den Graph des Stoffs (keine WGSL-Funktion mit Layout): r184 baut den Code einer
     // Layout-Funktion EINMAL je Builder-Klasse und hält ihn für jeden weiteren Stoff — eine Textur darin bekäme nur der
     // erste Stoff gebunden, jeder weitere Shader liefe ungültig („unresolved value", Rausch-Probe 06.10.).
+    // EIN ATLAS JE SEITE (B15a, platz4 14.12.): der Atlas ist ein Gedächtnis einer reinen Funktion (`_rauschAtlasDaten`, das
+    // Rausch-Gesetz) und seine Layout-Funktionen tragen feste WGSL-Namen (`rauschDekod`, `rauschEbene` …) — hielt ihn jede Welt
+    // für sich (`this`), trugen zwei Wirte einer Seite (Bühne des Studios und Welt) zwei Funktionen desselben Namens, und ein
+    // Stoff, der nach dem heißen Tausch Knoten beider las, brach („redeclaration of 'rauschDekod'“, Studio gelaende Zug 7). Er
+    // hängt darum an der Seite (`globalThis`), nicht an der Klasse: der heiße Tausch setzt die Klasse neu („AnazhRealm neu“), ein
+    // Atlas an ihr fiel mit ihr und der nächste Stoff trug wieder zwei (Studio gelaende Zug 4) — eine Seite, ein Atlas, jede
+    // Funktion einmal deklariert.
     _rauschAtlas() {
-        if (this._rauschAtlasCache) return this._rauschAtlasCache;
+        if (globalThis.__rauschAtlas) return globalThis.__rauschAtlas;
         const T = THREE.TSL;
         const R = AnazhRealm.RAUSCH_GESETZ;
         const P = R.P;
@@ -3446,8 +3458,7 @@ class AnazhRealm_stoff_material {
                 for (const [wy, dy] of [[1 - bl(y), y], [bl(y), y - 1]]) zelle2 += (wx * wy) ** 2 * (dx * dx + dy * dy); // prettier-ignore
         }
         const streu = R.skala * Math.sqrt(((q / g.length) * 1.5 * zelle2) / 4096);
-        this._rauschAtlasCache = { tex, raum, ebene, ebeneNeigung, streu };
-        return this._rauschAtlasCache;
+        return (globalThis.__rauschAtlas = { tex, raum, ebene, ebeneNeigung, streu });
     }
 
     // DAS MIKRO-RELIEF (TERRAIN_BUMP, material.K2): Neigung und Kavität einer Fläche aus dem Rausch-Gesetz in Oktaven, die der
@@ -4023,7 +4034,7 @@ class AnazhRealm_stoff_material {
     // Band: webpack HMR — ein Modul, das sein Erzeugnis hält, erneuert es im accept-Handler, die Seite bleibt (webpack 5 `module.hot.accept`)
     _bodenStoffNeu() {
         const st = this.state;
-        const A = this._rauschAtlasCache;
+        const A = globalThis.__rauschAtlas;
         if (A && A.tex && A.tex.image && A.tex.image.data) {
             A.tex.image.data.set(AnazhRealm._rauschAtlasDaten());
             A.tex.needsUpdate = true;
@@ -4031,7 +4042,7 @@ class AnazhRealm_stoff_material {
         this._bodenStufenK = null;
         this._windFormMerk = null;
         this._pfuetzeK = null; // die Pfütze des Bodens (`_pfuetzeKnoten`) liest dasselbe Buch beim Bau
-        AnazhRealm._felsRwMemo = null;
+        globalThis.__felsRechenwerk = null; // der neue Stoff baut sein Rechenwerk neu; kein alter Knoten trägt das alte hinein
         // DER ALTE STOFF: der des Platzes und jeder, den ein Chunk trägt (der Platz kann leer stehen, wenn ein Bau dazwischen brach)
         const vor = st.voxelChunkMaterial;
         const alte = new Set(vor ? [vor] : []);
@@ -4174,9 +4185,7 @@ class AnazhRealm_stoff_material {
             // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
             // `moosW`); Halm, Krone und Wiesen-Grund lesen Grün × (1 − Moos). Bis hier hielt `_green` jedes grüne Polster für Gras
             // und legte die Halme mit 0,95 darüber — keine Farbe des Moos-Gesetzes erreichte das Fragment. Die Ferne trägt kein Moos-Gewicht.
-            const _keinMoos = felsImVertex
-                ? _T.float(1.0).sub(this._bodenStufenKnoten().moos.clamp(0.0, 1.0))
-                : _T.float(1.0);
+            const _moosW = felsImVertex ? this._bodenStufenKnoten().moos.clamp(0.0, 1.0) : _T.float(0.0);
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
             // aus gelaende-core `hoehe(…, aus).schutt`), nie die Steile der Masche: bis zur Nachbesserung 2 lag er ab 28° auf
             // jedem Hang (der grüne Hügel grau, der 42°-Dorfhang zu 85 % Schutt), und das 28°–34°-Band streifte die 30°-Rampe in
@@ -4210,6 +4219,11 @@ class AnazhRealm_stoff_material {
             // der Pixel nicht trägt: Bänke und Klüfte `fern` m, Kanten `fugeFern` m, das Schutt-Korn nach seinen Pixeln (die
             // Kante eines Steins unter 1,5 … 4 Pixeln — Schirm-Meter je Pixel aus Abstand, Projektion und Schirmhöhe).
             const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
+            // DIE DECKE IST EINE FLÄCHE (B15a; Bartels et al. 2018: geschlossene Decke ab 0,65): die Dichte des Kern-Gesetzes
+            // (`moosPolsterDichteO`, dasselbe Rechenwerk wie die Polster der Nähe) besitzt den Pixel — Halm, Wiese und Grund weichen
+            // ihr ganz, wo sie schließt; vorher wich das Gras nur dem Gewicht (0,59 … 0,71) und lag zu einem Drittel über dem Teppich
+            const _decke = GK.moosPolsterDichteO(_O, _moosW);
+            const _keinMoos = _T.float(1.0).sub(_decke);
             const _camD = wp.sub(_T.cameraPosition).length();
             const _nahB = _T.float(1).sub(_T.smoothstep(FF.fern[0], FF.fern[1], _camD));
             const _pxM = _camD
@@ -4341,10 +4355,9 @@ class AnazhRealm_stoff_material {
             if (roughOut) roughOut.felsRelief = { hoehe: _feinV4.w.mul(_rockW.mul(_gRock)).mul(_nahB), geo: _geoLage };
             // die Decke (B15a, `GK.moosDecke`): unter dem Moos gehen Bank/Kante des Felsens und das Korn des Gerölls zur 1 — der
             // Teppich liegt über Fuge und Kiesel, seine Grenze folgt dem Fleck, nie der Zelle (vorher Stein × Polster, doppelt)
-            const _deckeM = _T.float(1).sub(_keinMoos);
             const _fein = GK.moosDecke(
                 _O,
-                _deckeM,
+                _moosW,
                 _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF))
             );
             // DER GRUND DES FELS-PIXELS IST STEIN (B19; Geiss 2007: das Gewicht des Stoffs je Pixel aus der Steile, sein Ton aus
@@ -4361,7 +4374,7 @@ class AnazhRealm_stoff_material {
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
             // Die Steine liegen, wo das Gesetz Schutt sagt, ganz (`aSchutt` / `schutt`): die 15 % Boden im Ton des Vertex tragen
             // kein eigenes Korn — mit dem Gewicht des Tons (0,85) fehlte dem Hang ein Sechstel seiner Streuung.
-            const _kornFern = GK.moosDecke(_O, _deckeM, _T.mix(_T.float(GK.schuttMittel()), _feinV.z, _kornSicht));
+            const _kornFern = GK.moosDecke(_O, _moosW, _T.mix(_T.float(GK.schuttMittel()), _feinV.z, _kornSicht));
             const _kornW = _screeW.div(G.schutt).clamp(0, 1).mul(_gRock);
             // der Schutt des Steilen der Ferne (`_hangFern`): der Ton des Stoffs mit seinem Gewicht und das Mittel seines Korns —
             // den Schutt des Schicht-Gesetzes, den Fächer und den Anschnitt trägt der Fern-Vertex (`felsStoffPunkt` mit `fern`)
@@ -4570,7 +4583,6 @@ class AnazhRealm_stoff_material {
                 _out = _T.mix(_out, _halmCol, _halmW);
                 // DAS KORN DES MOOSES (B15): wo das Gesetz Moos legt (`aMoos`), trägt der Teppich statt des Halms sein Polster —
                 // Kissen ~25 cm (4/m) mit lichtlosen Fugen, Sprosse ~2,5 cm (40/m); Foto moos-deckung-feuchte/002 σL* 20 (Band 14–26).
-                const _moosK = _T.float(1.0).sub(_keinMoos).mul(_nah).clamp(0.0, 1.0);
                 // je Oktave EINE Probe mit Wert und Neigung (`ebeneNeigung`: x der Wert, y z die Neigung je Zelle)
                 const _moosProbe = (f, k) =>
                     _ra.ebeneNeigung(_T.vec2(wp.x.mul(_T.float(f)), wp.z.mul(_T.float(f))), k, "y");
@@ -4591,6 +4603,20 @@ class AnazhRealm_stoff_material {
                 const _moosSig = _ra.streu * Math.hypot(..._moosOkt.map((o) => o[2]));
                 const _moosHf = AnazhRealm.MOOS_POLSTER.hoehe / (4 * _moosSig);
                 const _moosFF = AnazhRealm.FEIN_FUSS;
+                // DIE DECKE HAT EINE KANTE AUS POLSTERN (B15a): die Dichte des Kerns (`moosPolsterDichteO`) ist der Anteil der Fläche,
+                // den das Polster bedeckt — sie schneidet die Höhe des Polsters (±2σ → 0…1) auf Höhe 1−d: bei d = 1 trägt alles, bei
+                // d = ½ nur die obere Hälfte der Kuppen, bei d = 0 nichts. So zerfällt der Rand der Decke in Kuppen (die Form der Polster)
+                // statt in die weiche Wolke des Felds `m`; die Fläche bleibt EIN Gesetz, die Höhe dasselbe Rauschen
+                const _pN = _polster
+                    .div(4 * _moosSig)
+                    .add(0.5)
+                    .clamp(0.0, 1.0);
+                const _schnitt = _T.float(1.0).sub(_decke);
+                const _deckeR = _T.smoothstep(_schnitt.sub(0.1), _schnitt.add(0.1), _pN).mul(_T.step(0.001, _decke));
+                const _moosK = _deckeR.mul(_nah).clamp(0.0, 1.0);
+                // die Flanke der Kuppe am Rand steht steiler (die Höhe fällt dort von der Kuppe auf den Grund): die Neigung wächst mit
+                // der Ableitung des Schnitts, 4·s·(1−s) — das Eigenlicht der Flanke ist der Eigenschatten der Decke
+                const _flanke = _deckeR.mul(_T.float(1.0).sub(_deckeR)).mul(4.0);
                 let _moosG = null;
                 for (const [e, f, w] of _moosOkt) {
                     const s = _T
@@ -4601,31 +4627,45 @@ class AnazhRealm_stoff_material {
                 }
                 if (roughOut)
                     roughOut.polster = {
-                        kipp: _T.vec3(_moosG.x, 0.0, _moosG.y).mul(_moosK),
+                        kipp: _T.vec3(_moosG.x, 0.0, _moosG.y).mul(_moosK.add(_flanke.mul(_nah).mul(1.5))),
                         deckung: _moosK,
                         hoeheM: 4 * _moosSig * _moosHf,
                     };
                 const _fuge = _T.smoothstep(_T.float(-0.45), _T.float(0.15), _polster).mul(0.85).add(0.15);
-                // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
+                // die Spitzen der Sprosse fangen das Licht — das Korn ist KONTRAST um den Stoff des Kerns, nicht seine Helligkeit:
+                // +1,2 Blenden hoben die geschlossene Decke auf L* 52,6 gegen das Foto-Soll entwurf/moos/bild.jpg L* 38,6 (Mittel sRGB
+                // 83,96,48), der Stoff `FELS.moos` (0x4a5e26) steht dort selbst bei L* 37 — der Stoff war zu hell, nicht das Licht;
+                // die Streuung des Korns (σ ≈ 1,2 Blenden, lognormal: Mittel ×e^{(σ·ln2)²/2} ≈ ×1,4) hebt das Mittel schon allein;
+                // −0,5 Blenden setzen das Mittel der Decke AUF den Stoff (Studio Zug 8: bei +0,25 sRGB 120,134,63 gegen 83,96,48)
                 const _korn = _T.exp2(
                     _kissen
                         .mul(_T.float(3.3))
                         .add(_buckel.mul(_T.float(1.6)))
                         .add(_wedel.mul(_T.float(2.8)))
                         .add(_spross.mul(_T.float(1.5)))
-                        .add(1.2)
+                        .sub(0.5)
                 );
                 // der Hohlschatten ist Sicht des Himmels, kein Stoff: er geht in die Himmels-Verdeckung (`hohl` → `mat.aoNode`)
-                if (roughOut) roughOut.hohl = _T.mix(_T.float(1.0), _fuge, _moosK);
+                // am Rand sieht die Flanke der Kuppe und der Grund an ihrem Fuß nur den halben Himmel (die Kuppe steht daneben)
+                if (roughOut)
+                    roughOut.hohl = _T
+                        .mix(_T.float(1.0), _fuge, _moosK)
+                        .mul(_T.float(1.0).sub(_flanke.mul(_nah).mul(0.3)));
                 // das Polster ist ein Faser-Volumen ohne Spiegel-Lappen (Rauheit 1, die matte Grenze): `matt` → die Rauheit unten
                 if (roughOut) roughOut.matt = _moosK;
                 // der junge Spross an der Spitze ist gelbgrün (Foto moos-deckung-feuchte/002 b* 45,5 gegen den Grund 35): wo Spross
                 // und Wedel oben liegen, wandert die Farbe ins Gelbe — Blau sinkt, Rot und Grün steigen leicht
                 // (B15a: unter dem Relief sieht das gekippte Polster mehr Himmel, b* fiel 42,3 → 38,9 — die Spitze trägt das Gelb
-                // des Fotos, die Spitze ohne Blau: Z sinkt im Mittel um ein Viertel, b* 45,5 ± 4 bei gleichem L*)
+                // des Fotos). Die geschlossene Decke (B15a) misst am Foto-Soll entwurf/moos/bild.jpg die lichte Spitze sRGB 144,155,69
+                // und das Mittel der Decke 83,96,48 (R/G 0,86): die Spitze hebt Grün und behält ihr Blau — ohne Blau stand die Decke
+                // b* 50 (Studio 119,136,29) gegen das Foto b* 26, mit Rot ×1,35 R/G 0,98 (126,129,54)
                 const _moosSpitze = _T.smoothstep(_T.float(-0.9), _T.float(0.1), _spross.mul(0.6).add(_wedel.mul(0.4)));
-                const _gelb = _T.mix(_T.vec3(1.0, 1.0, 1.0), _T.vec3(1.1, 1.12, 0.0), _moosSpitze);
-                _out = _T.mix(_out, _out.mul(_korn).mul(_gelb), _moosK);
+                const _gelb = _T.mix(_T.vec3(1.0, 1.0, 1.0), _T.vec3(1.05, 1.1, 1.05), _moosSpitze);
+                // der Grund der Decke ist der Stoff des Kerns (`FELS.moos`), nie die Ecke: die Vertex-Farbe mischt bei einem Gewicht
+                // 0,6 noch zwei Fünftel Erde ins Polster (R > G, der goldene Hang); die geschlossene Decke trägt ihr eigenes Grün
+                const _MM = GK.FELS.moos;
+                const _moosGrund = _T.mix(_out, _T.vec3(_MM[0], _MM[1], _MM[2]), _deckeR);
+                _out = _T.mix(_out, _moosGrund.mul(_korn).mul(_gelb), _moosK);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
             // Boden karstig (hardDrive); die flache Wiese bleibt weich (Basis-härte 0.36). Kein neuer Noise.
