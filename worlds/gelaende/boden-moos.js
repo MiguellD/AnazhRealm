@@ -70,9 +70,11 @@ function bodenMoosStart() {
             const C = new Float32Array(3 * n);
             for (let i = 0; i < n; i++) C.set(erde, 3 * i);
             const F = K.felsStoff(L, A.FELS_STOFF.basis, A.FELS_STOFF.netz, p.array, N, geo.index.array, null, C, n, fe);
-            return { C, moosW: F.moosW };
+            // die Ecke trägt den Vorrat (B15d, `moosVorrat`), die Deckung der Ecke ist derselbe Schnitt wie im Pixel (`moosDeckeVorrat`)
+            const W = Float32Array.from(F.moosW, (q, i) => K.moosDeckeVorrat(p.array[3 * i], p.array[3 * i + 1], p.array[3 * i + 2], q)); // prettier-ignore
+            return { C, moosW: W, vorrat: F.moosW };
         };
-        const { C, moosW } = lauf(feuchte);
+        const { C, moosW, vorrat } = lauf(feuchte);
         let sum = 0,
             voll = 0;
         const farbe = new Float32Array(4 * n);
@@ -100,12 +102,12 @@ function bodenMoosStart() {
         geo.setAttribute("aFarbeZiel", new T.BufferAttribute(ziel, 4));
         geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
         geo.setAttribute("aStoff", new T.BufferAttribute(stoff, 1));
-        geo.setAttribute("aMoos", new T.BufferAttribute(Float32Array.from(moosW), 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(Float32Array.from(vorrat), 1));
         geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.receiveShadow = true;
-        return { m, anteil: sum / n, geschlossen: voll / n, pos: p.array, moosW };
+        return { m, anteil: sum / n, geschlossen: voll / n, pos: p.array, moosW, vorrat };
     };
     // DIE DECKE (B15a): das Gesetz selbst (`schuttKorn`, `moosDecke` über ZAHL — dasselbe Rechenwerk wie der Stoff) an 3-cm-Punkten in
     // 6 Fenstern 3 × 3 m um Ecken am Rand der Teppiche des nassen Streifens, das Moos-Gewicht bilinear zwischen den Ecken (wie das Netz).
@@ -117,6 +119,7 @@ function bodenMoosStart() {
         const Z = K.ZAHL;
         const P = s.pos;
         const W = s.moosW;
+        const Q = s.vorrat;
         const n = W.length;
         let x0 = Infinity,
             z0 = Infinity;
@@ -124,7 +127,7 @@ function bodenMoosStart() {
         const nx = BEET.breite + 1;
         const nz = BEET.laenge + 1;
         const G = new Float32Array(nx * nz);
-        for (let i = 0; i < n; i++) G[Math.round(P[3 * i + 2] - z0) * nx + Math.round(P[3 * i] - x0)] = W[i];
+        for (let i = 0; i < n; i++) G[Math.round(P[3 * i + 2] - z0) * nx + Math.round(P[3 * i] - x0)] = Q[i];
         const mAt = (x, z) => {
             const u = Math.min(nx - 1.001, Math.max(0, x - x0));
             const v = Math.min(nz - 1.001, Math.max(0, z - z0));
@@ -133,7 +136,9 @@ function bodenMoosStart() {
             const a = u - i;
             const b = v - j;
             const g = (c, r) => G[r * nx + c];
-            return (1 - b) * ((1 - a) * g(i, j) + a * g(i + 1, j)) + b * ((1 - a) * g(i, j + 1) + a * g(i + 1, j + 1));
+            // der Vorrat bilinear wie das Netz, die Deckung je Punkt wie der Pixel (B15d)
+            const q = (1 - b) * ((1 - a) * g(i, j) + a * g(i + 1, j)) + b * ((1 - a) * g(i, j + 1) + a * g(i + 1, j + 1));
+            return K.moosDeckeVorrat(x, BEET.y, z, q);
         };
         const orte = [];
         for (let i = 0; i < n && orte.length < 6; i++) {

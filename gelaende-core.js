@@ -7147,27 +7147,26 @@
         zufall: zufall,
         rausch: rauschRaum,
     });
-    // Wert-Rauschen [0, 1] im Gitter der Kante 1 (trilinear, geglättet) — rein, deterministisch, ohne Saat-Strom. NUR im Vertex
-    // (Flechte und Moos des Netzes): es zieht acht Hashes je Wert und hat darum kein Rechenwerk — der Pixel liest das EINE
-    // Gradienten-Rauschen (`rausch`).
-    function wert3(x, y, z, sh) {
-        const ix = Math.floor(x),
-            iy = Math.floor(y),
-            iz = Math.floor(z);
-        let fx = x - ix,
-            fy = y - iy,
-            fz3 = z - iz;
-        fx = fx * fx * (3 - 2 * fx);
-        fy = fy * fy * (3 - 2 * fy);
-        fz3 = fz3 * fz3 * (3 - 2 * fz3);
-        const e = (i, j, k) => zufall(sh, ix + i, iy + j, iz + k);
-        const lerp = (a, b, t) => a + (b - a) * t;
+    // Wert-Rauschen [0, 1] im Gitter der Kante 1 (trilinear, geglättet) — rein, deterministisch, ohne Saat-Strom. EIN Rechenwerk
+    // (B15d): der Vertex (Flechte, Sims) rechnet es über ZAHL, der Pixel des Bodens über dieselben Knoten — die Deckung der Erde
+    // (`moosDeckeVorratO`) zieht ihre acht Hashes je Pixel nur im Rand des Teppichs.
+    function wert3O(o, x, y, z, sh) {
+        const ix = o.fest(o.floor(x)),
+            iy = o.fest(o.floor(y)),
+            iz = o.fest(o.floor(z));
+        const sg = (t) => o.fest(o.mul(o.mul(t, t), o.sub(3, o.mul(2, t))));
+        const fx = sg(o.sub(x, ix)),
+            fy = sg(o.sub(y, iy)),
+            fz3 = sg(o.sub(z, iz));
+        const e = (i, j, k) => o.zufall(sh, o.add(ix, i), o.add(iy, j), o.add(iz, k));
+        const lerp = (a, b, t) => o.add(a, o.mul(o.sub(b, a), t));
         const x00 = lerp(e(0, 0, 0), e(1, 0, 0), fx);
         const x10 = lerp(e(0, 1, 0), e(1, 1, 0), fx);
         const x01 = lerp(e(0, 0, 1), e(1, 0, 1), fx);
         const x11 = lerp(e(0, 1, 1), e(1, 1, 1), fx);
         return lerp(lerp(x00, x10, fy), lerp(x01, x11, fy), fz3);
     }
+    const wert3 = (x, y, z, sh) => wert3O(ZAHL, x, y, z, sh);
     const fzO = (o, a, b, c) => o.zufall(FELS_SAAT, a, b, c);
     // Die Paket-Grenze k (m, in der Schicht-Höhe).
     const paketGrenzeO = (o, k) => o.mul(o.add(k, o.mul(o.sub(fzO(o, k, 31, 0), 0.5), FELS.paketStreu)), FELS.paket);
@@ -8702,6 +8701,21 @@
         if (lippeM > S.band[1]) return { wert: lippeM, schwelle: S.band[1] };
         return null;
     }
+    // DER NERV DES VORRATS (B15d, O(1) je Bau, still bis zum Bruch): der Pixel schneidet die Deckung aus dem Vorrat der Ecke (`liest`:
+    // der Stoff baute `_moosW` aus `moosDeckeVorratO`, nie aus einer Deckung je Ecke), und an fünf Knoten des Anteils D gibt der
+    // Vorrat am Ort dieselbe Deckung wie die Schwelle des Teppichs (θ(D) ± r über dem Rauschen) → null still, sonst { wert, schwelle }
+    function moosVorratHaelt(liest) {
+        if (!liest) return { wert: 0, schwelle: 1 };
+        let d = 0;
+        for (const D of [0.05, 0.2, 0.31, 0.6, 1]) {
+            const x = 37.3 * D,
+                z = -11.9 / D,
+                th = moosSchwelle(D);
+            const soll = glatt(th - MOOS.rand, th + MOOS.rand, wert3(x / MOOS.lambda, 0.25, z / MOOS.lambda, FELS_SAAT ^ 0xa3));
+            d = Math.max(d, Math.abs(moosDeckeVorrat(x, 0.25 * MOOS.lambda, z, moosVorrat(D)) - soll));
+        }
+        return d > 1e-9 ? { wert: d, schwelle: 1e-9 } : null;
+    }
     // DER NERV DES SAUMS DER DECKE (O(1), still bis zum Bruch): wo die Feuchte `m` die Decke schließt (≥ 0,65, Bartels et al. 2018),
     // trägt die gesetzte Dichte `d` des Saums ≥ 0,99, und unter Feuchte 0 liegt kein Moos → null still, sonst { wert, schwelle }
     function moosSaumHaelt(m, d) {
@@ -9394,6 +9408,10 @@
         if (lip(0) !== 0 || Math.abs(lip(1) - MOOS_SAUM.lippe) > 1e-9 || !(lip(0.02) > 0.4 * MOOS_SAUM.lippe)) f.push(`die Lippe rundet nicht (${lip(0)} · ${lip(0.02).toFixed(3)} · ${lip(1)})`); // prettier-ignore
         if (moosLippeHaelt(MOOS_SAUM.lippe)) f.push("der Nerv der Lippe feuert am Gesetz");
         if (!moosLippeHaelt(0)) f.push("der Nerv der Lippe schweigt bei Rand flach");
+        // der Vorrat der Ecke: leer deckt nichts, voll alles, der Pixel schneidet dasselbe Gesetz; die Mutante „Ecke trägt Deckung“ feuert
+        if (moosDeckeVorrat(3, 1, 5, 0) !== 0 || moosDeckeVorrat(3, 1, 5, 1 + 2 * MOOS.rand) !== 1) f.push("der Vorrat deckt nicht leer → 0 · voll → 1"); // prettier-ignore
+        if (moosVorratHaelt(true)) f.push(`der Nerv des Vorrats feuert am Gesetz (${moosVorratHaelt(true).wert})`);
+        if (!moosVorratHaelt(false)) f.push("der Nerv des Vorrats schweigt, wo der Pixel die Ecke liest");
         // der Nerv des Saums: still am Gesetz über das ganze Innere und beide Flecken; die Mutante „Saum ohne Randgewicht“ (der Fleck
         // verschiebt jede Feuchte über decke[0], OMEN moos-nachher3) feuert ihn
         for (const mm of [MOOS.decke[1], 0.8, 1]) for (const fl of [-1, 1]) if (moosSaumHaelt(mm, saum(mm, fl))) f.push(`der Nerv des Saums feuert am Gesetz (m ${mm}, f ${fl})`); // prettier-ignore
@@ -10085,13 +10103,29 @@
         return -r + ((lo + (d > 0 ? (T[lo] - D) / d : 0)) * (1 + 2 * r)) / J;
     }
     // (rein) das Gewicht des Teppichs am Punkt bei dem Flächen-Anteil D (λ `lm`: der Sims `FELS.moosLambda`, die Erde `MOOS.lambda`)
-    function moosTeppich(x, y, z, tm, lm, D) {
-        if (!(D > 0)) return 0;
+    // `s` ∈ [0, 1] der Teil, den Sohle und Fels dem Moos lassen: er hebt die Schwelle (der Fleck schrumpft), nie die Deckkraft
+    function moosTeppich(x, y, z, tm, lm, D, s = 1) {
+        if (!(D > 0) || !(s > 0)) return 0;
         const d = D < 1 ? D : 1;
-        if (!(tm > 0)) return d;
-        const th = moosSchwelle(d);
-        return tm * glatt(th - MOOS.rand, th + MOOS.rand, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) + (1 - tm) * d;
+        if (!(tm > 0)) return d * s;
+        return tm * moosDeckeVorratO(ZAHL, x, y, z, moosVorrat(d, s), lm) + (1 - tm) * d * s;
     }
+    // DER VORRAT DER ECKE (B15d, OMEN 04:20: die Deckung je Pixel): was je Ecke ist, ist glatt — die Feuchte auf dem 5,4-m-Gitter,
+    // die Lage, Sohle und Fels; die Schwelle über dem Fleck-Rauschen (λ 8 m) ist es nicht. Der Kanal `aMoos` trägt darum den
+    // Vorrat q = (1 + r − θ(D)) × s (0 kein Moos · 1 + 2r jede Stelle), der Pixel schneidet das Rauschen an seinem Weltort gegen
+    // θ = 1 + r − q (`moosDeckeVorratO`) — vorher lag die geschnittene Deckung je Ecke und der Rand des Flecks lief als gerade
+    // Kante der 1,8-m-Masche. Bei s = 1 ist die Deckung der Ecke dieselbe wie bis hier (`moosTeppich`).
+    function moosVorrat(D, s = 1) {
+        if (!(D > 0) || !(s > 0)) return 0;
+        return (1 + MOOS.rand - moosSchwelle(D < 1 ? D : 1)) * (s < 1 ? s : 1);
+    }
+    // (rein, Rechenwerk) die Deckung am Ort aus dem Vorrat q der Ecke: das Wert-Rauschen der Welle λ über der Schwelle 1 + r − q
+    function moosDeckeVorratO(o, x, y, z, q, lm = MOOS.lambda) {
+        const th = o.fest(o.sub(1 + MOOS.rand, q));
+        const n = wert3O(o, o.div(x, lm), o.div(y, lm), o.div(z, lm), FELS_SAAT ^ 0xa3);
+        return o.glatt(o.sub(th, MOOS.rand), o.add(th, MOOS.rand), n);
+    }
+    const moosDeckeVorrat = (x, y, z, q) => moosDeckeVorratO(ZAHL, x, y, z, q);
     // Die Farbe des Polsters am Punkt (`MOOS.kuppe/hell/gelb`): aus DEMSELBEN Rauschen wie der Teppich bei DEMSELBEN Anteil D — ab
     // der Schwelle wölbt er sich zur hellen Kuppe, am Rand liegt die dunkle Fuge; wo das Netz die Welle nicht trägt (tm → 0), das
     // Mittel (Faktor 1). → `out`.
@@ -12482,9 +12516,9 @@
         if (_moosSohleAus.fluss === null || !(_moosSohleAus.ufer > 0)) return 1;
         return 1 - _moosSohleAus.ufer * flussSohle(y - _moosSohleAus.fluss);
     }
-    // Das Moos der Erde eines Netzes (aus `felsStoff`): C ← Moos nach `moosDeckung` je Vertex unter dem Himmel (H ≥ 1). Die Feuchte
+    // Das Moos der Erde eines Netzes (aus `felsStoff`): der Vorrat nach `moosDeckung` je Vertex unter dem Himmel (H ≥ 1). Die Feuchte
     // liest `feuchte(x, z, y)` auf dem Gitter über den Vertices (höchstens `MOOS.gitterMax`² Rufe), bilinear. → die Zahl der Vertices
-    // mit Moos; `MW[i]` ← das Gewicht wm des Teppichs je Vertex (der Kanal `aMoos`, B15: die Wiese des Stoffs liest Grün × (1 − Moos)).
+    // mit Moos; `MW[i]` ← der Vorrat q je Vertex (`moosVorrat`, der Kanal `aMoos`; die Deckung schneidet der Pixel, `moosDeckeVorratO`).
     function moosErde(L, P, N, H, C, n, feuchte, km, fuss, MW) {
         let x0 = Infinity,
             x1 = -Infinity,
@@ -12512,8 +12546,6 @@
                 const f = feuchte(gx, gz, hoehe(L, gx, gz, false));
                 F[j * nx + i] = f > 0 ? f : 0;
             }
-        const tm = traegt(MOOS.lambda, fuss);
-        const M = [0, 0, 0];
         let zahl = 0;
         for (let i = 0; i < n; i++) {
             const ny = N[3 * i + 1];
@@ -12531,15 +12563,12 @@
             const md = moosDeckung(a + (b - a) * fv, km, -N[3 * i + 2], ny);
             if (!(md > 0)) continue;
             const D = FELS.moosDeckung * md;
-            const wm =
-                moosTeppich(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D) *
-                moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
-            if (!(wm > 0)) continue;
-            if (MW) MW[i] = wm > 1 ? 1 : wm;
-            moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D, M);
-            C[3 * i] += (M[0] - C[3 * i]) * wm;
-            C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
-            C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
+            // (B15d) die Ecke trägt den Vorrat, nie die geschnittene Deckung und nie die Farbe des Polsters: beides rechnet der
+            // Pixel (stoff-material `_moosW`, `_moosGrund`) — die gemischte Ecken-Farbe lag als grüner Hof mit den Kanten der Masche
+            // um jeden Fleck
+            const q = moosVorrat(D, moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]));
+            if (!(q > 0)) continue;
+            if (MW) MW[i] = q;
             zahl++;
         }
         return zahl;
@@ -12669,7 +12698,8 @@
         const md = moosDeckung(fe, km, nz < 0 ? -nz : 0, ny);
         const tmP = traegt(MOOS.lambda, o.fuss);
         const D = FELS.moosDeckung * md;
-        const wm = md > 0 ? moosTeppich(x, y, z, tmP, MOOS.lambda, D) * moosUeberSohle(L, x, y, z) : 0;
+        const sohleP = md > 0 ? moosUeberSohle(L, x, y, z) : 0;
+        const wm = md > 0 ? moosTeppich(x, y, z, tmP, MOOS.lambda, D, sohleP) : 0;
         if (wm > 0) {
             const M = moosPolsterFarbe(x, y, z, tmP, MOOS.lambda, D, _moosPolster);
             C[0] += (M[0] - C[0]) * wm;
@@ -12692,7 +12722,8 @@
         if (aus) {
             aus.fels = wr;
             aus.schutt = ws / o.schutt < 1 ? ws / o.schutt : 1;
-            aus.moos = wm * (w < 1 ? 1 - w : 0);
+            // der Fels hebt die Schwelle wie an der Ecke (`moosErde` × (1 − w)), dieselbe Deckung wie der Pixel des Stoffs
+            aus.moos = wm > 0 && w > 0 ? (w < 1 ? moosTeppich(x, y, z, tmP, MOOS.lambda, D, sohleP * (1 - w)) : 0) : wm;
             aus.anschnitt = ea;
         }
         if (!(w > 0)) return 0;
@@ -17900,6 +17931,11 @@
         MOOS_KUPPE_KLEIN,
         MOOS_SAUM,
         moosSaumAbstandO,
+        moosVorrat,
+        moosVorratHaelt,
+        moosDeckeVorratO,
+        moosDeckeVorrat,
+        wert3O,
         moosLippeO,
         moosLippeHaelt,
         moosTriebBauHaelt: moosTriebBauHaelt,

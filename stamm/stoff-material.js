@@ -4199,7 +4199,27 @@ class AnazhRealm_stoff_material {
             // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
             // `moosW`); Halm, Krone und Wiesen-Grund lesen Grün × (1 − Moos). Bis hier hielt `_green` jedes grüne Polster für Gras
             // und legte die Halme mit 0,95 darüber — keine Farbe des Moos-Gesetzes erreichte das Fragment. Die Ferne trägt kein Moos-Gewicht.
-            const _moosW = felsImVertex ? this._bodenStufenKnoten().moos.clamp(0.0, 1.0) : _T.float(0.0);
+            // DIE DECKUNG JE PIXEL (B15d, OMEN 04:20): die Ecke trägt nur den Vorrat (`aMoos` = gelaende-core `moosVorrat`, glatt auf
+            // dem 5,4-m-Gitter der Feuchte), die Schwelle über dem Fleck-Rauschen (λ 8 m) schneidet der Pixel an seinem Weltort nach
+            // DEMSELBEN Kern-Ausdruck (`moosDeckeVorratO`, acht Hashes) — bis hier lag die Deckung je Ecke der 1,8-m-Masche, und jeder
+            // Fleck trug ihre geraden Kanten. Früh ab: ohne Vorrat 0, voller Vorrat 1, die Hashes nur dazwischen
+            const GK = globalThis.__gelaendeCore;
+            const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
+            const _moosQ = felsImVertex ? this._bodenStufenKnoten().moos : null;
+            const _moosVoll = 1 + 2 * GK.MOOS.rand;
+            const _moosW = felsImVertex
+                ? _T
+                      .Fn(() => {
+                          const m = _T.step(_T.float(_moosVoll), _moosQ).toVar();
+                          _T.If(_moosQ.greaterThan(1e-4).and(_moosQ.lessThan(_moosVoll)), () => {
+                              m.assign(GK.moosDeckeVorratO(_O, wp.x, wp.y, wp.z, _moosQ));
+                          });
+                          return m;
+                      })()
+                      .toVar()
+                : _T.float(0.0);
+            const _vorratBruch = GK.moosVorratHaelt(!!_moosQ || !felsImVertex);
+            if (_vorratBruch) this._bruchMelden(`MOOS-VORRAT: der Pixel schneidet nicht das Gesetz der Ecke — Abweichung vorher 0 → jetzt ${_vorratBruch.wert} · Schwelle ${_vorratBruch.schwelle} (Teppich θ(D) ± r, Bartels 2018) · Täter stamm/stoff-material.js · gelaende-core moosDeckeVorratO`); // prettier-ignore
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
             // aus gelaende-core `hoehe(…, aus).schutt`), nie die Steile der Masche: bis zur Nachbesserung 2 lag er ab 28° auf
             // jedem Hang (der grüne Hügel grau, der 42°-Dorfhang zu 85 % Schutt), und das 28°–34°-Band streifte die 30°-Rampe in
@@ -4226,13 +4246,11 @@ class AnazhRealm_stoff_material {
             // geraden Strich-Fugen und je Bank neu ansetzenden Klüften als Ziegelmauer.
             const FS = AnazhRealm.FELS_STOFF;
             const FF = FS.gesetz.fein;
-            const GK = globalThis.__gelaendeCore;
             // EIN Rechenwerk (K17, Nachbesserung 2): der Fein-Term IST das Gesetz (gelaende-core `felsFein`, `schuttKorn`) —
             // derselbe Code wie im Vertex, hier mit TSL-Knoten gerechnet (`_felsRechenwerkTSL`, dieselbe 32-Bit-Ziehung, die Welle
             // aus EINER Probe im Rausch-Atlas — der Vertex liest denselben Wert, gelaende-core `rauschRaum`). Er läuft nur, wo Fels oder Schutt liegt (ein Zweig: die Wiese zahlt ihn nicht), das Auge blendet aus, was
             // der Pixel nicht trägt: Bänke und Klüfte `fern` m, Kanten `fugeFern` m, das Schutt-Korn nach seinen Pixeln (die
             // Kante eines Steins unter 1,5 … 4 Pixeln — Schirm-Meter je Pixel aus Abstand, Projektion und Schirmhöhe).
-            const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
             // DIE DECKE IST EINE FLÄCHE (B15a; Bartels et al. 2018: geschlossene Decke ab 0,65): die Dichte des Kern-Gesetzes
             // (`moosPolsterDichteO`, dasselbe Rechenwerk wie die Polster der Nähe) besitzt den Pixel — Halm, Wiese und Grund weichen
             // ihr ganz, wo sie schließt; vorher wich das Gras nur dem Gewicht (0,59 … 0,71) und lag zu einem Drittel über dem Teppich
