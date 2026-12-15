@@ -6763,14 +6763,18 @@
     // die Bank-Länge (Ramsay 1967: Verkürzung e = 1 − cos θ), ihre Sehne ist λ·cos θ — bei Schenkeln von 60° die halbe (Turbidit
     // 9,5 → 4,7 m, die feinen Chevrons des Entwurfs). f = Schenkel / FALTUNG.grad. → k (rad/m), 0 ohne Falte
     const faltungK = (lambdaBogen, f) => (f > 0 ? TAU / (lambdaBogen * Math.cos((f * FALTUNG.grad * Math.PI) / 180)) : 0);
-    function knickZugO(o, u) {
+    // Der Zug mit dem Scharnier-Radius r (Halb-Zyklen; Zahl oder Knoten) — `knickZugO` ist er bei KNICK.r.
+    function knickRO(o, u, r) {
         const z = o.mul(2, u),
             n = o.floor(z),
             e = o.sub(o.sub(z, n), 0.5), // Abstand zum nächsten Scharnier in Halb-Zyklen, −½..½
             sg = o.sub(1, o.mul(2, o.sub(n, o.mul(2, o.floor(o.mul(n, 0.5)))))), // Sattel +1, Mulde −1
-            S = o.sqrt(o.add(o.mul(e, e), KNICK.r * KNICK.r));
-        return o.mul(sg, o.sub(1, o.mul(o.sub(S, KNICK.r), 1 / (_knickS0 - KNICK.r))));
+            r2 = o.mul(r, r),
+            S = o.sqrt(o.add(o.mul(e, e), r2));
+        return o.mul(sg, o.sub(1, o.div(o.sub(S, r), o.sub(o.sqrt(o.add(0.25, r2)), r))));
     }
+    const knickZugO = (o, u) => knickRO(o, u, KNICK.r);
+    // die steilste Neigung des Zugs mit Radius r je Zyklus (KNICK_STEIL bei KNICK.r)
     // DER NERV DER FALTE (C14): hält die gesetzte Geologie G das Gesetz? λ/t im Band der Quelle (27 ± 8) und kein Schenkel
     // steiler als `FALTUNG.grad` (a·k·KNICK_STEIL/2π ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
     // Das Gestein (G.gestein, C14) trägt Bank und harten Anteil seiner Zeile der Tafel und sein eigenes λ/t (Biot 1961), das Band
@@ -6835,6 +6839,8 @@
         if (gestein) G = felsGeoGestein(gestein, faltung, fall, lager);
         else if (!(faltung > 0) && !(m > 0)) G = felsGeoGestein(GESTEIN_HEIMAT, 0, fall, lager);
         else G = felsGeoFalte(faltung, fall, lager);
+        const stock = faltenStockHaelt(G);
+        if (stock) root.console.error(`[nerv faltenStock] ${stock} (Gestein ${G.gestein | 0}) — Täter: gelaende-core bankYO / FALTEN_STOCK (C14)`); // prettier-ignore
         _felsGeoMemo.set(L.erbgut, G);
         return G;
     }
@@ -6957,14 +6963,113 @@
         if (wandSchenkelGrad(felsGeoGestein(6, 0, 0, 0)) >= 25.8) v.push("die Tafel ist verformt");
         return v;
     }
-    // Die Bank-Höhe über der Lage (y) an h1, gefaltet im Knick-Zug — die Heimat ohne Falte rechnet genau die alte Summe.
-    const bankYO = (o, G, y, h1) => {
+    // DAS FALTENSTOCKWERK (C14): die Falte ist nicht EINE Welle. Das Paket zerfällt längs der Schichtung in Einheiten, jede faltet mit
+    // ihrer dominanten Bank t_n = t·f_n — Biot 1961: λ_n/t_n bleibt 27, also λ_n = λ·f_n, disharmonisch —, eigener Phase und eigenem
+    // Scharnier; die Amplitude klingt zum Abscherhorizont binnen einer Wellenlänge ab (Ramberg 1960: der Einfluss einer Bank reicht ≈ 1 λ),
+    // dünnbankige Einheiten tragen parasitäre Falten λ/5 (Ramsay 1967: S und Z an den Schenkeln), Störungen versetzen das Paket je Scholle.
+    const FALTEN_STOCK = Object.freeze({
+        hoehe: 3.5, // die Mächtigkeit der Einheit im Mittel, × λ der Falte (auf der Lage gemessen)
+        streuGrenze: 0.8, // die Grenze der Einheit wandert ± 0,4 Einheiten (Mächtigkeit 0,2–1,8 × Mittel)
+        f: [0.65, 1.5], // die dominante Bank der Einheit, log-gleich (Variationskoeffizient von λ ≈ 0,24)
+        r: [1, 3], // der Scharnier-Radius der Einheit × KNICK.r: von der scharfen Chevron zur gerundeten Falte
+        kappe: 0.45, // Amplitude ≤ 0,45 × Abklinglänge: mit der Steigung 1,5 der Rampe bleibt ∂s/∂y > 0,3 (Steno, kein Ring)
+        parasit: 0.2, // λ der parasitären Falte / λ der Einheit
+        parasitGrad: 30, // ihr Schenkel, voll in der dünnsten Bank
+        scher: 0.5, // die parasitäre Falte reitet verschert auf dem Schenkel der großen (S am einen, Z am anderen)
+        scholle: 23, // die Breite der Scholle längs h1 (m), ihre Störung fällt 1 : 0,3
+        scholleFall: 0.3,
+        wurf: 0.7, // der Sprung der Störung × Amplitude der Falte, ±
+        cvMin: 0.2, // der Nerv: λ streut über die Wand mindestens so
+    });
+    // Die Einheit n des Stockwerks (Zahl oder Knoten): λ-Faktor f, Phase, Radius, Amplitude A der großen und ap der parasitären Falte.
+    function faltenEinheitO(o, G, n, P) {
+        const a = fzO(o, n, 71, 3),
+            c = fzO(o, n, 73, 7),
+            f = o.exp(o.add(Math.log(P.f[0]), o.mul(Math.log(P.f[1] / P.f[0]), a))),
+            r = o.mul(KNICK.r, o.add(P.r[0], o.mul(P.r[1] - P.r[0], c))),
+            S0 = o.sqrt(o.add(0.25, o.mul(r, r))),
+            steil = o.div(1, o.mul(S0, o.sub(S0, r))),
+            A = o.div(o.mul(o.mul(G.amp, f), KNICK_STEIL), steil), // der Schenkel bleibt bei FALTUNG.grad
+            // parasitär: λ_p = P.parasit·λ_n, Schenkel parasitGrad in der dünnsten Bank, null in der dicksten
+            ap = o.mul(o.mul((Math.tan((P.parasitGrad * Math.PI) / 180) * P.parasit) / KNICK_STEIL, o.mul(f, o.div(TAU, G.k))), o.sub(1, a)); // prettier-ignore
+        return { a, f, r, steil, A, ap, phase: fzO(o, n, 72, 5) };
+    }
+    // Die Bank-Höhe über der Lage (y) an h1, gefaltet im Stockwerk — die Heimat ohne Falte rechnet genau die alte Summe.
+    // G.k ist im Shader ein Uniform-Knoten (stoff-material `_geo`): `G.k / TAU` in JS gab NaN, das WGSL „NaN.0“ brach jedes Programm
+    const bankYO = (o, G, y, h1, P = FALTEN_STOCK) => {
         const s0 = o.add(y, o.mul(G.te, h1));
-        // G.k ist im Shader ein Uniform-Knoten (stoff-material `_geo`): `G.k / TAU` in JS gab NaN, das WGSL „NaN.0“ brach jedes Programm
-        return G.amp === 0 ? s0 : o.add(s0, o.mul(G.amp, knickZugO(o, o.mul(o.div(G.k, TAU), h1))));
+        if (G.amp === 0) return s0;
+        const lam = o.div(TAU, G.k),
+            H = o.mul(P.hoehe, lam);
+        // die Störung: die Scholle versetzt die Lage um ± wurf·amp
+        const sch = o.floor(o.div(o.add(h1, o.mul(P.scholleFall, y)), P.scholle)),
+            s1 = o.add(s0, o.mul(o.mul(G.amp, P.wurf), o.sub(o.mul(2, fzO(o, sch, 74, 11)), 1)));
+        // die Einheit, in der s1 liegt: ihre Grenzen wandern, die Nachbar-Probe wie `paketAnO`
+        const n0 = o.floor(o.div(s1, H)),
+            grenze = (n) => o.mul(o.add(n, o.mul(P.streuGrenze, o.sub(fzO(o, n, 70, 1), 0.5))), H),
+            gm = grenze(o.sub(n0, 1)),
+            g0 = grenze(n0),
+            g1 = grenze(o.add(n0, 1)),
+            g2 = grenze(o.add(n0, 2)),
+            unter = o.sub(1, o.step(g0, s1)),
+            ueber = o.step(g1, s1),
+            n = o.add(o.sub(n0, unter), ueber),
+            lo = o.add(g0, o.add(o.mul(unter, o.sub(gm, g0)), o.mul(ueber, o.sub(g1, g0)))),
+            hi = o.add(g1, o.add(o.mul(unter, o.sub(g0, g1)), o.mul(ueber, o.sub(g2, g1))));
+        const E = faltenEinheitO(o, G, n, P),
+            hh = o.mul(0.5, o.sub(hi, lo)),
+            L = o.min(o.mul(E.f, lam), hh), // die Abklinglänge: eine Wellenlänge, höchstens die halbe Einheit
+            huelle = o.sub(1, o.glatt(o.sub(hh, L), hh, o.abs(o.sub(s1, o.add(lo, hh))))),
+            Ages = o.add(E.A, E.ap),
+            w = o.mul(huelle, o.min(1, o.div(o.mul(P.kappe, L), Ages))),
+            F = o.mul(o.mul(w, E.A), knickRO(o, o.add(o.mul(o.div(G.k, o.mul(TAU, E.f)), h1), E.phase), E.r)),
+            up = o.mul(o.div(G.k, o.mul(TAU, o.mul(E.f, P.parasit || 1))), o.add(h1, o.mul(P.scher, F)));
+        return o.add(o.add(s1, F), o.mul(o.mul(w, E.ap), knickZugO(o, o.add(up, E.a))));
     };
+    // Die Falte erster Ordnung, wie der Geologe sie im Profil misst: ohne parasitäre Falte und ohne Störung (felsFalte, Station gebirge#1).
+    const FALTEN_ERSTE = Object.freeze({ ...FALTEN_STOCK, parasit: 0, wurf: 0 });
+    // DER NERV DES STOCKWERKS: streut λ über 64 Einheiten mit Variationskoeffizient ≥ cvMin (sonst ist die Wand EINE Welle, der Stoff
+    // eines Fischgrats), bleibt jeder Schenkel ≤ FALTUNG.grad und steigt jede Lage mit y (∂s/∂y > 0 an 256 Proben in einer Scholle:
+    // Steno, kein Ring)? Einmal je Geologie (das Gedächtnis `felsGeologie`). → null (hält) oder der Grund
+    function faltenStockHaelt(G, P = FALTEN_STOCK) {
+        if (!G || G.amp === 0 || !(G.k > 0)) return null;
+        let m = 0,
+            q = 0,
+            steil = 0;
+        for (let n = 0; n < 64; n++) {
+            const E = faltenEinheitO(ZAHL, G, n, P);
+            m += E.f / 64;
+            q += (E.f * E.f) / 64;
+            steil = Math.max(steil, (Math.atan((E.A * (G.k / E.f) * E.steil) / TAU) * 180) / Math.PI);
+        }
+        const cv = Math.sqrt(Math.max(0, q - m * m)) / m;
+        if (!(cv >= P.cvMin)) return `λ streut über die Wand mit CV ${cv.toFixed(3)} < ${P.cvMin} (EINE Welle, Biot 1961: λ folgt der Bank)`;
+        if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
+        const lam = TAU / G.k,
+            d = 0.02;
+        for (let i = 0; i < 256; i++) {
+            const h1 = (0.5 + (i % 16)) * (P.scholle / 17),
+                y = ((i >> 4) - 8) * lam * 0.61;
+            if (Math.floor((h1 + P.scholleFall * (y + d)) / P.scholle) !== Math.floor((h1 + P.scholleFall * (y - d)) / P.scholle)) continue;
+            const ds = (bankYO(ZAHL, G, y + d, h1, P) - bankYO(ZAHL, G, y - d, h1, P)) / (2 * d);
+            if (!(ds > 0)) return `∂s/∂y ${ds.toFixed(3)} ≤ 0 an y ${y.toFixed(1)}, h1 ${h1.toFixed(1)} (die Lage schließt sich zum Ring, Steno)`;
+        }
+        return null;
+    }
+    // DER SELBSTTEST: EINE Welle (f fest) feuert, die verdoppelte Kappe (Ring) feuert, das Gesetz und die Heimat bleiben still.
+    function faltenStockHaeltSelbsttest() {
+        const v = [],
+            G = felsGeoGestein(1, 1, 0, 0);
+        if (!(G.amp > 0)) v.push("der Turbidit faltet nicht");
+        if (faltenStockHaelt(G)) v.push(`das Gesetz feuert: ${faltenStockHaelt(G)}`);
+        if (faltenStockHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
+        if (!faltenStockHaelt(G, { ...FALTEN_STOCK, f: [1, 1] })) v.push("EINE Welle feuert nicht");
+        if (!faltenStockHaelt(G, { ...FALTEN_STOCK, kappe: 4, hoehe: 0.8 })) v.push("die dünne Einheit ohne Kappe (Ring) feuert nicht");
+        if (!faltenStockHaelt({ ...G, amp: G.amp * 3 })) v.push("der dreifache Schenkel feuert nicht");
+        return v;
+    }
     // Dieselbe Bank-Höhe als Zahl — der Leser außerhalb des Rechenwerks (die Felswand des Studios), kein Zwilling.
-    const felsBankY = (G, y, h1) => bankYO(ZAHL, G, y, h1);
+    const felsBankY = (G, y, h1, P) => bankYO(ZAHL, G, y, h1, P);
     // DAS EINFALLEN an (x, z) der Lage L (rad): die Neigung der Bank-Fläche, |∂s/∂h1| — der Leser der Station (gebirge#1).
     function felsEinfall(L, x, z) {
         const G = felsGeologie(L),
@@ -6981,7 +7086,7 @@
         const G = felsGeologie(L),
             d = 0.25,
             h0 = x * G.cs + z * G.sn;
-        const neigung = (h1) => (bankYO(ZAHL, G, 0, h1 + d) - bankYO(ZAHL, G, 0, h1 - d)) / (2 * d) - G.te;
+        const neigung = (h1) => (bankYO(ZAHL, G, 0, h1 + d, FALTEN_ERSTE) - bankYO(ZAHL, G, 0, h1 - d, FALTEN_ERSTE)) / (2 * d) - G.te; // prettier-ignore
         const kreuzt = (h, dh, n) => {
             const at = [];
             let v0 = 0;
@@ -17766,6 +17871,9 @@
         felsFalte,
         faltungHaelt,
         faltungHaeltSelbsttest,
+        FALTEN_STOCK,
+        faltenStockHaelt,
+        faltenStockHaeltSelbsttest,
         LAGER_FELS,
         lagerArt,
         felsLagerStoff,
