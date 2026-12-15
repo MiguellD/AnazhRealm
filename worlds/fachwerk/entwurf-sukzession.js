@@ -7,7 +7,7 @@ import {
   positionLocal, positionWorld, cameraPosition, normalWorldGeometry, normalViewGeometry, cameraViewMatrix,
   mx_noise_float, mx_noise_vec3, mx_fractal_noise_float, mx_worley_noise_float, output, time
 } from 'three/tsl';
-export const KERN = {"entwurf":"sukzession","datei":"phyto-wald.js","ns":"SUKZESSION","namen":["RAD","PARAMETER","KOMPOSITION","szene","build","lehren"],"sha":"9060611008d9"};
+export const KERN = {"entwurf":"sukzession","datei":"phyto-wald.js","ns":"SUKZESSION","namen":["RAD","PARAMETER","KOMPOSITION","szene","build","lehren"],"sha":"5edb27ee71bc"};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
@@ -28,7 +28,10 @@ const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: 
 const __kann = new Proxy({ getMaxAnisotropy: () => 16 }, { get: (o, k) => (k in o ? o[k] : __stumm[k]) }); // prettier-ignore
 const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : k === 'coordinateSystem' ? __THREE.WebGPUCoordinateSystem : k === 'capabilities' ? __kann : __stumm[k]) }); // prettier-ignore
 if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore
-const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
+// die Ziele des WebGL-Renderers (Würfel-, Bild- und Spiegel-Ziel, die Würfel-Kamera) zeichnen nur auf IHN — r163 trägt sie nicht mehr
+// unter three/webgpu, die Seite brach am Konstruktor (B15a moos: `new WebGLCubeRenderTarget` → „is not a constructor“); sie sind stumm
+// wie er, das Werk der Seite (Netze und Stoffe) baut weiter
+const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, WebGLRenderTarget: function () { return __stumm; }, WebGLCubeRenderTarget: function () { return __stumm; }, CubeCamera: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
 const gruppe = new __THREE.Group();
 // nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne
 // das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m

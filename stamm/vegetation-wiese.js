@@ -3366,8 +3366,7 @@ class AnazhRealm_vegetation_wiese {
     // `_liegtOrt` ist allein aus der Saat (der Nachwuchs findet ihn auch, wenn er nicht mehr liegt). null = er liegt nicht.
     // Leser: `_forestPlantChunk`, `_waldNachwuchs`; der Zähler der Narbe (`_nahStreuKachel`) zählt denselben Wurf.
     _liegtOrt(d) {
-        const r = 2 * Math.PI * this._brandWurf(d.seed, 4);
-        return { x: d.x + 0.6 * Math.cos(r), z: d.z + 0.6 * Math.sin(r), richtung: r };
+        return globalThis.__phytoCore.SUKZESSION.liegtOrt(d.x, d.z, this._brandWurf(d.seed, 4));
     }
 
     _baumLiegt(d, zelle) {
@@ -3378,11 +3377,11 @@ class AnazhRealm_vegetation_wiese {
         const SK = globalThis.__phytoCore.SUKZESSION;
         const u = (k) => this._brandWurf(d.seed, k);
         const b = SK.brandBaum(n.baum, u(1), u(2), u(3), n.baum.flaeche);
-        if (b.form !== "liegt" || !SK.liegt(n.baum, u(2), u(4))) return null;
+        const L = b.form === "liegt" ? SK.liegt(n.baum, u(2), u(4)) : null;
+        if (!L) return null;
         const o = this._liegtOrt(d);
         const T = AnazhRealm.BRAND.ton;
-        // gekippt um die Achse des Fußes: der Stamm ruht auf Wurzelteller und Aststummeln, nie im Boden (π/2 − 0,04 hebt die
-        // Spitze eines 15-m-Stamms um 0,6 m)
+        // Ort, Richtung, Neigung und Farbe der Jahre seit dem Feuer sind das Gesetz (SUKZESSION.liegt, liegtOrt) — hier gelesen
         return Object.assign({}, d, {
             x: o.x,
             z: o.z,
@@ -3390,8 +3389,8 @@ class AnazhRealm_vegetation_wiese {
             sp: "baum_totholz",
             T: 0,
             ortAlter: 1,
-            brandTon: n.baum.rindeKohle > 0.5 ? T.schwarz : T.silber,
-            liegt: Math.PI / 2 - 0.04,
+            brandTon: T[L.farbe],
+            liegt: L.neigung,
         });
     }
 

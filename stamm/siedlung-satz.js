@@ -1691,8 +1691,10 @@ class AnazhRealm_siedlung_satz {
         // NEUTRAL-NAHER Jitter (±8 % Luminanz + ±3 % warm/kühl), denn `_archInstanceAdd` multipliziert die
         // Werte als RGB (rohe HSV-Werte = Farbwurf, halb so hell). Nur useInstanceTint-Materialien lesen sie.
         // Bit-treu im Snapshot; explizite opts.tintH/S/V (Restore) führen vor der Seed-Berechnung.
+        // die Decke der expliziten Tönung 2,5 (phyto-wald SUKZESSION TON_DECKE): das Silber verwitterten Holzes L* 48,5 braucht auf der
+        // Borke des Totholzes den Faktor 2,43 (Dialnet 8565665: L* 47,6–49,2); bis A139#5 hielt 1,2 den liegenden Stamm bei L* 37
         if (Number.isFinite(opts.tintH)) {
-            entry.tintH = Math.max(0, Math.min(1.2, +opts.tintH));
+            entry.tintH = Math.max(0, Math.min(2.5, +opts.tintH));
         } else {
             const _tl = 0.92 + (((seed >>> 13) & 0xff) / 255) * 0.16;
             const _tw = (((seed >>> 21) & 0xff) / 255 - 0.5) * 0.06;
@@ -1701,10 +1703,10 @@ class AnazhRealm_siedlung_satz {
             entry.tintV = Math.min(1.08, Math.max(0, _tl - _tw));
         }
         if (Number.isFinite(opts.tintS)) {
-            entry.tintS = Math.max(0, Math.min(1.2, +opts.tintS));
+            entry.tintS = Math.max(0, Math.min(2.5, +opts.tintS));
         }
         if (Number.isFinite(opts.tintV)) {
-            entry.tintV = Math.max(0, Math.min(1.2, +opts.tintV));
+            entry.tintV = Math.max(0, Math.min(2.5, +opts.tintV));
         }
         // Perpetuum-Verbot: die HERKUNFT entscheidet den Ertrag — ein GRATIS geborenes Spieler-Werk
         // (schöpfer-Modus ohne Material) erntet 0 (sonst Modus-Wäsche schöpfer→pfad = Material aus dem

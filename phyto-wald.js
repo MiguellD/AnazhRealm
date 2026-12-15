@@ -3251,7 +3251,7 @@ function lehren(p) {
 return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslundHoehe, kronenRadius, sdiSumme, lueckenWahrscheinlichkeit, bestandesLai, verfaerbung, laubAnteil, entfaltung, dgAusAlter, kronenSchale, schneeAmBoden, mittagsSonne, derive, bestand, gelaende, weich, hangRoh, landschaft, hangHoehe, rangTafel, rang, mischRang, artAn, lueckenAnteil, lueckeRang, waldRand, RODUNG, TAFEL_RODUNG, waldFeld, waldZelle, KLUMPEN, koerper, dachKarte, Puffer, norm, kreuz, punkt, senkrecht, drehe, roehre, huelle, abstandZurHuelle, baum, umriss, Geo, blatt, laubTrieb, kahlerZweig, nadelZweig, einheiten, belauben, PROBE, laubSchaetzung, streuGeometrie, blick, build, kosten, lehren };
     })();
     // DICHTE-ENDE
-    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 83 Namen; geschrieben
+    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 85 Namen; geschrieben
     // von `werkbank entwurf einbau sukzession` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const SUKZESSION = (function () {
@@ -3421,13 +3421,17 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const jung = z.saemlingH > 0.3 && uSaat < Math.min(1, ((z.ansiedlung / 1e4) * flaeche) / 40);
           return BRAND_BAUM[f][z.rindeKohle > 0.5 ? 1 : 0][jung ? 1 : 0];
         }
-        // DIE FARBE DES BAUMS IM BRAND (sRGB; Turner et al. 1997, die Borke wittert in 3 J. vom Kohle-Schwarz L* ≈ 6 zum Silbergrau
-        // L* ≈ 42): grün lebend, rot versengt, schwarz verkohlt, silber verwittert — Leser die Bühne (`waldInstanzen`) und `brandTon`
-        const BRAND_FARBE = Object.freeze({ gruen: [0.14, 0.2, 0.12], rot: [0.5, 0.24, 0.1], schwarz: [0.06, 0.055, 0.05], silber: [0.42, 0.4, 0.37] });
+        // DIE FARBE DES BAUMS IM BRAND (sRGB; Turner et al. 1997, die Kohle der Borke wittert in 3 J. ab; das verwitterte Holz steht
+        // grau, a* ≈ b* ≈ 0, L* 47,6–49,2 nach 150–180 Tagen im Freien, Eucalyptus globulus, Dialnet 8565665): grün lebend, rot versengt,
+        // schwarz verkohlt, silber verwittert (L* 48,5) — Leser die Bühne (`waldInstanzen`) und `brandTon`
+        const BRAND_FARBE = Object.freeze({ gruen: [0.14, 0.2, 0.12], rot: [0.5, 0.24, 0.1], schwarz: [0.06, 0.055, 0.05], silber: [0.45, 0.45, 0.44] });
+        // DIE DECKE DER TÖNUNG: der größte lineare Faktor je Kanal, den der Stoff der Instanz trägt (siedlung-satz `_archTintDecke`) —
+        // das Silber L* 48,5 braucht auf der Borke des Totholzes (sRGB 0,35/0,33/0,29) den Faktor 2,43; bis A139#5 deckelte 1,2 es auf L* 37
+        const TON_DECKE = 2.5;
         // DER TON EINES ZUSTANDS AUF SEINEM GRUND (rein): der lineare Faktor je Kanal, der die Farbe `grund` (sRGB — das Laub unter der
         // roten Krone, die Borke unter dem Snag) zur Farbe `form` trägt, gestaucht auf die Decke `decke` der Tönung (der Farbton steht,
         // die Helle sinkt). Bis A139#4 tönte die Welt die Borke der Stange mit dem Faktor des Laubs — der Snag stand rot.
-        function brandTon(form, grund, decke = 1.2) {
+        function brandTon(form, grund, decke = TON_DECKE) {
           const lin = (c) => c.map((v) => Math.pow(v, 2.2));
           const g = lin(grund), q = lin(BRAND_FARBE[form]).map((v, i) => v / Math.max(1e-6, g[i]));
           const k = Math.min(1, decke / Math.max(...q));
@@ -3461,11 +3465,18 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         // DER LIEGENDE STAMM (A139): der Snag, den `brandBaum` mit demselben Wurf `uSteh` fällt (uSteh ≥ stehend des Stands `b`),
         // liegt an SEINEM Ort in SEINER Richtung `richtung` (rad, der Wurf `uRicht` seiner Saat) — sein Fall-Jahr ist die Umkehr
         // des Weibull-Falls `SNAG_FALL` an seinem Wurf (Rhoades et al. 2017: Halbwert 7,5–20 J.); null = er steht. Leser: die
-        // Gestalt des Wald-Baums (`_baumGestalt`), die Bühne.
+        // Gestalt des Wald-Baums (`_baumGestalt`), die Bühne. Er liegt flach (`neigung`, rad um den Fuß, 2° über dem Hang) und trägt die
+        // Farbe der Jahre seit dem Feuer (`farbe`, der Schlüssel in BRAND_FARBE: schwarz, solange die Kohle der Borke steht, dann silber).
         function liegt(b, uSteh, uRicht, mutante = null) {
           if (!b || !(uSteh >= b.stehend)) return null;
           const fallJahr = mutante === 'Fall ohne Umkehr' ? SNAG_FALL.l : SNAG_FALL.l * Math.pow(-Math.log(Math.max(1e-9, uSteh)), 1 / SNAG_FALL.k);
-          return { fallJahr, richtung: 2 * Math.PI * uRicht };
+          return { fallJahr, richtung: 2 * Math.PI * uRicht, neigung: Math.PI / 2 - 0.04, farbe: b.rindeKohle > 0.5 ? 'schwarz' : 'silber' };
+        }
+        // DER ORT DES LIEGENDEN STAMMS (rein): 0,6 m vom Fuß seines Snags in SEINER Richtung (der Wurf `uRicht` wie in `liegt`) — der Platz
+        // des Stamms ist nie der des Stumpfs, so ersetzt er ihn nie. Leser: die Nah-Wiese (`_liegtOrt`), der Wald-Nachwuchs.
+        function liegtOrt(x, z, uRicht) {
+          const r = 2 * Math.PI * uRicht;
+          return { x: x + 0.6 * Math.cos(r), z: z + 0.6 * Math.sin(r), richtung: r };
         }
         // NERV liegtHaelt (O(1), Zeuge): der gelegte Stamm `L` trägt das Fall-Jahr SEINES Wurfs — stehend(fallJahr) = uSteh (Weibull-Umkehr,
         // Rhoades et al. 2017) und es liegt nicht vor dem Stand `b` (uSteh ≥ stehend) — sonst fällt der Wald nach einem anderen Gesetz als
@@ -4184,6 +4195,9 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           pruef('Nerv buschHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Brand ohne Busch“)', (bh[0] === null ? 'still' : 'feuert') + ' · ' + (bh[1] ? 'feuert' : 'still'), bh[0] === null && !!bh[1], 'Selbsttest');
           const borke = [0.353, 0.333, 0.294], tl = ['schwarz', 'silber'].map((f) => brandTonHaelt(f, borke, brandTon(f, borke))), tm = brandTonHaelt('silber', borke, brandTon('silber', BRAND_FARBE.gruen));
           pruef('Snag auf seiner Borke grau, nie rot; Nerv brandTonHaelt feuert an der Mutante', 'still · still · feuert (Mutante „Ton auf dem Laub“)', tl.map((x) => (x ? 'feuert' : 'still')).join(' · ') + ' · ' + (tm ? 'feuert' : 'still'), !tl[0] && !tl[1] && !!tm, 'Selbsttest');
+          const lStern = (f) => { const t = brandTon(f, borke), y = borke.reduce((s, v, i) => s + [0.2126, 0.7152, 0.0722][i] * Math.pow(v, 2.2) * t[i], 0); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
+          const lf = [liegt(zeit(1), 1, 0).farbe, liegt(zeit(10), 1, 0).farbe], ls = lStern('silber'), lk = lStern('schwarz');
+          pruef('Liegender Stamm J. 1 · J. 10: Farbe und Helle auf seiner Borke', 'schwarz L* < 25 · silber L* 47–50 (verwittertes Holz, Dialnet 8565665)', lf[0] + ' L* ' + lk.toFixed(1) + ' · ' + lf[1] + ' L* ' + ls.toFixed(1), lf[0] === 'schwarz' && lf[1] === 'silber' && lk < 25 && ls >= 47 && ls <= 50, 'CIE L*');
           pruef('Nerv des Baums im Brand feuert und schweigt', 'feuert bei Rest 1 in J. 5 · still am Ende des Gesetzes', String(!!brandBaumHaelt(q8(zeit(5)), 1)) + ' · ' + String(brandBaumHaelt(q8(zeit(te)), 1)), !!brandBaumHaelt(q8(zeit(5)), 1) && brandBaumHaelt(q8(zeit(te)), 1) === null, 'Selbsttest');
           const k = KOMPOSITION, alpha = 2 * Math.atan(Math.tan(k.hfov / 2 * RAD) * k.hoehePx / k.breitePx) / k.hoehePx;
           const wNah = Math.max(0.0018, 0.75 * 8 * alpha), wFern = Math.max(0.0018, 0.75 * 150 * alpha);
@@ -4191,7 +4205,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, leibHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "9060611008d9" };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, TON_DECKE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtOrt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, leibHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "5edb27ee71bc" };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {
