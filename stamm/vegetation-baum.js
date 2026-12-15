@@ -9,14 +9,17 @@ class AnazhRealm_vegetation_baum {
     // Voxel-Faden (Worldgen, Hydro-Kachel, Erdbau, Edits) — Nachrichten laufen in Reihe, der Auftrag rechnet mindestens am
     // Zustand, der vor ihm reiste. Der Faden rechnet nah zuerst nach `rang` (Abstand² der nächsten Zelle beim Senden, ohne Rang
     // zuerst) und merkt seine geborenen Darts am `stand` (`_waldStandSchluessel`; ohne ihn rechnet er jede Zelle neu). Leser:
-    // die Schlange des Walds (`_waldFadenSchicken`).
-    _voxelWorkerWaldDarts(zellen, seedInt, extras, rang, stand = null) {
-        return this._nebenAuftrag("wald", { type: "wald-darts", zellen, seedInt, extras, rang, stand }, [
+    // die Schlange des Walds (`_waldFadenSchicken`). `nr` (A16b): die Nummer des Auftrags, unter der der Main seinen Rang neu reicht
+    // (`wald-rang`, `_waldNeuReihen`), wenn der Ort springt — der Rang gilt dem Jetzt, nie dem Senden.
+    _voxelWorkerWaldDarts(zellen, seedInt, extras, rang, stand = null, nr = 0) {
+        return this._nebenAuftrag("wald", { type: "wald-darts", zellen, seedInt, extras, rang, stand, nr }, [
             zellen.buffer,
         ]).then((msg) => ({
             anzahl: new Int32Array(msg.anzahl),
             werte: new Float64Array(msg.werte),
             arten: msg.arten,
+            rang: msg.rang,
+            basis: msg.basis,
         }));
     }
 

@@ -403,6 +403,14 @@ function nachricht(e) {
             // (w4-b-pflanzen, `wuchsRechnen`) steht in derselben Schlange
             waldAuftraege.push(msg);
             waldWecken();
+        } else if (msg.type === "wald-rang") {
+            // DER RANG GILT DEM JETZT (A16b): der Main reicht nach einem Sprung des Orts oder des Blicks je wartendem Auftrag
+            // seinen Rang neu (`_waldNeuReihen`, `nr` → `rang`) — bis hier rechnete der Faden mit dem Rang vom Senden, und am
+            // kalten Sprung 1640 −820 (OMEN 15.12.) warteten 1 052 Zellen im Blick hinter 4 587 im Flug vom alten Ort
+            const neu = new Map();
+            for (let i = 0; i < msg.nr.length; i++) neu.set(msg.nr[i], msg.rang[i]);
+            for (const a of waldAuftraege) if (a.nr && neu.has(a.nr)) a.rang = neu.get(a.nr);
+            waldBasis = msg.basis;
         } else if (msg.type === "streu-region") {
             // DIE STREU DER REGION IM FADEN (B-Streu): Felder und Würfe jeder Schicht (phyto-core `streuRegion`) per Transfer
             // zurück (Lehre 24) — der Haupt-Faden urteilt nur, was sein Zustand trägt, und setzt die Instanzen (`_scatterPass`)
@@ -2331,6 +2339,7 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
 // zurück: jede neue Nachricht des Zustands und jeder neue Auftrag kommen vor dem nächsten an. In der Reihe der Ankunft (alle
 // im Flug, ohne diese Schlange) warteten GTX kalt die nahen Zellen (8–54 m) 3,8 s hinter 712 fernen (p3/n1910/bwald, B0).
 const waldAuftraege = [];
+let waldBasis = 0; // die letzte Basis des Rangs, die der Main reichte (`wald-rang`, A16b)
 const waldTakt = new self.MessageChannel();
 let waldWach = false;
 function waldWecken() {
@@ -2527,6 +2536,10 @@ function waldDarts(msg) {
             anzahl: anzahl.buffer,
             werte: werte.buffer,
             arten,
+            // der Rang, mit dem der Faden ihn wählte, und die Basis, die er dabei kannte (`wald-rang`) — der Zeuge des Main
+            // (`waldReiheHaelt`) vergleicht ihn mit dem Rang des Jetzt
+            rang: msg.rang,
+            basis: waldBasis,
         },
         [anzahl.buffer, werte.buffer]
     );
