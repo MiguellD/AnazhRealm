@@ -3710,6 +3710,11 @@ if (V) {
         check("Tod: vor dem Tod (Sprung zurück) → liegt nicht", KL.todLiegt(ev, 99, 1) === false);
         check("Tod: zerfallen oder gefressen → liegt nicht", KL.todLiegt(ev, 900, 0.2) === false);
         check("Nerv Tode: Leib fehlt → feuert, sonst still", typeof KL.todeHalten(1, 0) === "string" && KL.todeHalten(1, 1) === null); // prettier-ignore
+        // DER NERV DES SPRUNGS (Nielsen 1993: 0,1 s): Mutante „am Stück“ (die Stunde aller nahen Regionen in einem Bild, Meister-Welt
+        // nach --jahre 10: 3 104 ms) → feuert; das Gesetz (die Frist des Aufholens je Bild) → still
+        const fristMs = KL.BESTAND_REGION.aufholMs;
+        check("Nerv Sprung: Mutante „am Stück“ (3 104 ms) → feuert", typeof KL.sprungBildHaelt(3104) === "string");
+        check(`Nerv Sprung: die Frist des Aufholens ${fristMs} ms → still`, fristMs > 0 && fristMs < KL.SPRUNG_BILD_MS && KL.sprungBildHaelt(fristMs) === null); // prettier-ignore
     }
     const P = { x: 45, z: 0 }; // BÜHNE: der Gleichlauf zweier Seiten hängt nicht am Ort, beide tragen dieselbe Saat und dasselbe Werk
     const ORTE = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000].map((m, k) => [P.x + m * Math.cos(k * 2.39996), P.z + m * Math.sin(k * 2.39996)]);
