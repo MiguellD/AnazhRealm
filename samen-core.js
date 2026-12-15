@@ -1004,6 +1004,24 @@
             b = html.indexOf("// KERN-ENDE");
         return a < 0 || b < a ? null : html.slice(html.indexOf("\n", a) + 1, b);
     }
+    // A147 DER WELT-BLOCK DES ERGÄNZERS (artifacts/meister-1512/ergaenzer.md): `// WELT-ANFANG … // WELT-ENDE` NACH `// KERN-ENDE`, sein
+    // Text ohne die Anfangs-Zeile; null = die Seite trägt keinen (dann bleibt alles, wie es war). Der sha des Kerns bleibt der des Kern-
+    // Blocks — der Welt-Block hat seinen eigenen (entwurfKernHash auf seinem Text), der Ergänzer ändert den Kern nie
+    function entwurfWeltBlock(html) {
+        const k = html.indexOf("// KERN-ENDE");
+        const a = k < 0 ? -1 : html.indexOf("// WELT-ANFANG", k),
+            b = a < 0 ? -1 : html.indexOf("// WELT-ENDE", a);
+        return b < 0 ? null : html.slice(html.indexOf("\n", a) + 1, b);
+    }
+    // (rein) DER EINE KERN eines geladenen Moduls (Kern-Block + Welt-Block): `WELT.KERN`, wo der Welt-Block einen trägt, sonst `KERN`,
+    // sonst das Modul — nie beide nebeneinander (Vulkan B 15.12.: `WELT.KERN` korrigiert über das Gedächtnis des Kerns, der rohe KERN
+    // daneben gab danach für 15 von 40 Sätzen anderes); `UEBERSCHRIEBEN` gezählt, wie der Ergänzer es nennt
+    function entwurfEinKern(law) {
+        const W = law && law.WELT && typeof law.WELT === "object" ? law.WELT : null;
+        const roh = law && law.KERN && typeof law.KERN === "object" ? law.KERN : law;
+        const welt = !!(W && W.KERN && typeof W.KERN === "object");
+        return { K: welt ? W.KERN : roh, W, quelle: welt ? "WELT.KERN" : law && law.KERN ? "KERN" : "Modul", ueberschrieben: W && Array.isArray(W.UEBERSCHRIEBEN) ? W.UEBERSCHRIEBEN : [] }; // prettier-ignore
+    }
     // die Namen eines Kern-Blocks auf seiner äußersten Ebene — die Klammer-Tiefe 0 (Zeichenketten, Vorlagen mit ${…}, Kommentare und
     // reguläre Ausdrücke übersprungen), nie die Einrückung: Vulkan B schreibt den Rumpf von `const KERN = (() => {` bündig, die
     // kleinste Einrückung nannte `D` mit, der Import brach („Export 'D' is not defined“) — das Modul reicht jeden hinaus
@@ -1073,6 +1091,38 @@
     // der sha eines Kern-Blocks: SHA-256 seines Texts, die ersten 6 Bytes hex (der Schlüssel des Gedächtnisses der Welt) → Promise
     function entwurfKernHash(block) {
         return globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)).then((b) => Array.from(new Uint8Array(b).slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("")); // prettier-ignore
+    }
+    // (rein) DIE NETZE EINES BAUS (A147): `build(p, naehe, true)` einer Seite ohne `zeichne` und ohne Einbau legt ihre Körper als
+    // getypte Felder ab — Ecken (pos · position · positionen, Vielfaches von 3), Dreiecke (idx · index · indizes), Normalen gleicher
+    // Länge, Instanzen (matrizen · inst, Vielfaches von 16) über einer Vorlage (netz · form · koerper). Die Form ist die Liste dieser
+    // Netze bis Tiefe 4; ein Index über die Ecken hinaus fällt (dann ist das Feld verschränkt, kein Netz). Leer: build trägt kein Netz.
+    const FORM_POS = ["pos", "position", "positionen"],
+        FORM_IDX = ["idx", "index", "indizes"],
+        FORM_NOR = ["nor", "nrm", "normal", "normalen"],
+        FORM_INST = ["matrizen", "inst"],
+        FORM_VORLAGE = ["netz", "form", "koerper"];
+    function formNetz(o) {
+        const feld = (namen, ok) => namen.map((k) => o[k]).find((v) => ArrayBuffer.isView(v) && ok(v));
+        const pos = feld(FORM_POS, (v) => v.length >= 9 && v.length % 3 === 0);
+        if (!pos) return null;
+        const idx = feld(FORM_IDX, (v) => v.length >= 3) || null;
+        if (idx) for (let i = 0, n = pos.length / 3; i < idx.length; i++) if (idx[i] >= n) return null;
+        return { pos, idx, nor: feld(FORM_NOR, (v) => v.length === pos.length) || null };
+    }
+    function formSchichten(b) {
+        const aus = [],
+            gesehen = new Set();
+        (function lauf(o, pfad, tiefe) {
+            if (!o || typeof o !== "object" || ArrayBuffer.isView(o) || gesehen.has(o) || tiefe > 4) return;
+            gesehen.add(o);
+            const netz = formNetz(o);
+            if (netz) return void aus.push(Object.assign({ name: pfad, inst: null }, netz));
+            const m = FORM_INST.map((k) => o[k]).find((v) => ArrayBuffer.isView(v) && v.length >= 16 && v.length % 16 === 0);
+            const v = m && FORM_VORLAGE.map((k) => (o[k] && typeof o[k] === "object" ? formNetz(o[k]) : null)).find(Boolean);
+            if (v) return void aus.push(Object.assign({ name: pfad }, v, { inst: m }));
+            for (const k of Object.keys(o)) lauf(o[k], pfad ? pfad + "." + k : k, tiefe + 1);
+        })(b, "", 0);
+        return aus;
     }
     // (rein) der Wert eines Parameter-Eintrags: wert · szene · value · default · Mitte des Bereichs (vorher entwurf-saug, A147)
     function parameterWert(e) {
@@ -1219,10 +1269,13 @@
         morrisGang: morrisGang,
         achseNennt: achseNennt,
         entwurfKernBlock: entwurfKernBlock,
+        entwurfWeltBlock: entwurfWeltBlock,
+        entwurfEinKern: entwurfEinKern,
         entwurfBlockNamen: entwurfBlockNamen,
         entwurfTiefeHaelt: entwurfTiefeHaelt,
         entwurfModulQuelle: entwurfModulQuelle,
         entwurfKernHash: entwurfKernHash,
+        formSchichten: formSchichten,
         parameterWert: parameterWert,
         parameterP: parameterP,
         parameterVorgabe: parameterVorgabe,

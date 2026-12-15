@@ -2868,15 +2868,29 @@ function matrixMessen(blk, o = {}) {
             const offen = M.ursachen.filter((z) => z.stand === "tot");
             M.bau.von = offen.length;
             if (f0.unbesaet) M.fehler.push("build zieht freien Zufall — der Bau urteilt nicht über die Form");
-            else
+            else {
+                // je Ursache JEDE Stufe ihres Bereichs (Morris 1991: der Elementar-Effekt liegt auch innen — eine Ursache, die erst in
+                // der Mitte formt, ist nicht tot) an JEDER Stufe der Nähe (eine, die erst nah formt, ebenso); die Grundform je Nähe einmal
+                const grund = new Map([[st[0], f0]]);
+                const basis = (s) => (grund.has(s) || grund.set(s, baue(Object.assign({}, p0), s)), grund.get(s));
                 for (const z of offen) {
-                    if (Date.now() + 2 * preis + 50 > frist) break;
                     const u = U.find((x) => x.name === z.name);
-                    const a = baue(Object.assign({}, p0, { [z.name]: u.werte[0] }), st[0]);
-                    const b = baue(Object.assign({}, p0, { [z.name]: u.werte[u.werte.length - 1] }), st[0]);
-                    M.bau.gemessen++;
-                    if (a.dreiecke !== f0.dreiecke || b.dreiecke !== f0.dreiecke || formWeicht(f0.summe, a.summe, MATRIX.epsFeld) || formWeicht(f0.summe, b.summe, MATRIX.epsFeld)) Object.assign(z, { stand: "formt", bau: [a.dreiecke, f0.dreiecke, b.dreiecke] }); // prettier-ignore
+                    let ganz = true;
+                    suche: for (const s of st)
+                        for (const w of u.werte) {
+                            if (Date.now() + 2 * preis + 50 > frist) {
+                                ganz = false;
+                                break suche;
+                            }
+                            const f = basis(s), a = baue(Object.assign({}, p0, { [z.name]: w }), s); // prettier-ignore
+                            if (a.dreiecke !== f.dreiecke || formWeicht(f.summe, a.summe, MATRIX.epsFeld)) {
+                                Object.assign(z, { stand: "formt", bau: [f.dreiecke, a.dreiecke], bauBei: z.name + " = " + w + (st.length > 1 ? " · Nähe " + s.etikett : "") }); // prettier-ignore
+                                break suche;
+                            }
+                        }
+                    if (z.stand === "formt" || ganz) (M.bau.gemessen++, (z.ganzGebaut = true));
                 }
+            }
             if (st.length > 1 && Date.now() + 4 * preis + 50 < frist) {
                 const g = baue(Object.assign({}, p0), st[st.length - 1]);
                 M.naehe = { stufen: [st[0].etikett, st[st.length - 1].etikett], dreiecke: [f0.dreiecke, g.dreiecke] };
@@ -2884,7 +2898,9 @@ function matrixMessen(blk, o = {}) {
         } catch (e) {
             M.fehler.push("build(p) " + (e.frist ? e.message : wurfText(e)).slice(0, 120));
         }
-        for (const z of M.ursachen) if (z.stand === "tot" && M.bau.von && !z.bau && M.bau.gemessen < M.bau.von) z.grundBau = "build nicht gemessen (Frist)";
+        // tot heißt nur, was die Frist GANZ baute (jede Stufe des Bereichs, jede Nähe) ohne Form — was sie nicht baute, steht „nicht gemessen“
+        for (const z of M.ursachen) if (z.stand === "tot" && M.bau.von && !z.ganzGebaut) (z.stand = "nicht gemessen"), (z.grund = "build nicht ganz gemessen (Frist)"); // prettier-ignore
+        for (const z of M.ursachen) delete z.ganzGebaut;
     }
     M.ms = Date.now() - t0;
     return M;
