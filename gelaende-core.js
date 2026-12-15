@@ -3907,6 +3907,87 @@
     function lavaStromHang(dyx, dyz, spanneM) {
         return Math.hypot(dyx, dyz) / Math.max(1e-9, spanneM);
     }
+    // DIE ZUNGE (C8): der Guss läuft im steilsten Abstieg hangab (je Schritt das Gefälle über ±4 m, halb die alte Richtung —
+    // O'Callaghan & Mark 1984, die Fließrichtung des Geländes), so breit wie seine Rinne mit Levées (W/2 + W/4, Hulme 1974),
+    // so lang wie L(t); ihr Saum knospt in Zehen (Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen) — nie das Raster der Tat.
+    const LAVA_ZUNGE = Object.freeze({ schrittM: 2, spanneM: 4, zehM: 1.01, saumM: 0.25 });
+    // die Bahn ab der Quelle (x0, z0) über `hoehe(x, z)` (m) bis L_gz: Float64Array [x, z] je Schritt; in der Ebene `richtung`
+    function lavaZungeBahn(hoehe, x0, z0, s, richtung) {
+        const Z = LAVA_ZUNGE;
+        const n = Math.max(1, Math.ceil(s.Lgz / Z.schrittM));
+        const min = Math.tan((LAVA_STROM.hangMinGrad * Math.PI) / 180) * 2 * Z.spanneM;
+        const b = new Float64Array(2 * (n + 1));
+        let [x, z, dx, dz] = [x0, z0, richtung ? richtung[0] : 0, richtung ? richtung[1] : 0];
+        for (let i = 0; ; i++) {
+            [b[2 * i], b[2 * i + 1]] = [x, z];
+            if (i === n) return b;
+            const gx = hoehe(x + Z.spanneM, z) - hoehe(x - Z.spanneM, z);
+            const gz = hoehe(x, z + Z.spanneM) - hoehe(x, z - Z.spanneM);
+            const g = Math.hypot(gx, gz);
+            let [ux, uz] = g > min ? [dx - gx / g, dz - gz / g] : [dx, dz];
+            let m = Math.hypot(ux, uz);
+            if (!(m > 1e-9)) [ux, uz, m] = [1, 0, 1];
+            [dx, dz] = [ux / m, uz / m];
+            [x, z] = [x + dx * Z.schrittM, z + dz * Z.schrittM];
+        }
+    }
+    // Die Zunge der Bahn `b` beim Strom `s` im Raster `cs`: `rand(x, z)` der Abstand zum Saum (m, > 0 innen: die Kapsel der Rinne
+    // bis L, die Zehen als Rauschen von ±zehM/2), `front` der Anteil am Ort für `_brandNarbeFn`, `zellen` je "cx,cz" der Weg der
+    // Front zur Zell-Mitte (m) — jede Zelle, deren Mittelwert den Saum trägt —, `orte` die Bahn alle cs/4 (die Flächen zum Malen)
+    function lavaZunge(b, s, cs, saat = 0) {
+        const Z = LAVA_ZUNGE;
+        const halb = s.W / 2 + s.levee;
+        const nL = Math.min(b.length / 2 - 1, s.L / Z.schrittM);
+        const [eimer, zellen, nah, orte] = [new Map(), new Map(), new Map(), []];
+        // der Eimer der Schritte: ein Raster so weit wie der Saum reicht (halb + Zeh + Schritt), Schlüssel als Zahl
+        const [R, E] = [cs + halb + Z.zehM + Z.schrittM, halb + Z.zehM + Z.schrittM];
+        const ek = (x, z) => (Math.floor(x / E) + 32768) * 65536 + Math.floor(z / E) + 32768;
+        for (let i = 0; i < nL; i++) {
+            const [x, z] = [b[2 * i], b[2 * i + 1]];
+            const k = ek(x, z);
+            (eimer.get(k) || eimer.set(k, []).get(k)).push(i);
+            if (i % Math.max(1, Math.floor(cs / 4 / Z.schrittM)) === 0) orte.push({ x, z });
+            for (let j = Math.ceil((z - R) / cs - 0.5); j <= Math.floor((z + R) / cs - 0.5); j++)
+                for (let q = Math.ceil((x - R) / cs - 0.5); q <= Math.floor((x + R) / cs - 0.5); q++) {
+                    const [kk, d2] = [q + "," + j, ((q + 0.5) * cs - x) ** 2 + ((j + 0.5) * cs - z) ** 2];
+                    if (!(nah.get(kk) <= d2)) (nah.set(kk, d2), zellen.set(kk, i * Z.schrittM));
+                }
+        }
+        let [lx, lz, lr] = [NaN, NaN, -Infinity];
+        const rand = (x, z) => {
+            if (x === lx && z === lz) return lr;
+            const k0 = ek(x, z);
+            let d2 = Infinity;
+            for (let j = -1; j <= 1; j++)
+                for (let q = -1; q <= 1; q++) {
+                    const e = eimer.get(k0 + q * 65536 + j);
+                    if (e)
+                        for (const i of e) {
+                        const [ax, az, f] = [b[2 * i], b[2 * i + 1], Math.min(1, nL - i)];
+                        const [ex, ez] = [(b[2 * i + 2] - ax) * f, (b[2 * i + 3] - az) * f];
+                        const ll = ex * ex + ez * ez;
+                        const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / ll)) : 0;
+                        d2 = Math.min(d2, (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2);
+                        }
+                }
+            const r = halb - Math.sqrt(d2);
+            [lx, lz] = [x, z];
+            return (lr = Math.abs(r) < Z.zehM ? r + (Z.zehM / 2) * rauschRaum(x / Z.zehM, z / Z.zehM, saat) : r);
+        };
+        const front = (x, z) => Math.max(0, Math.min(1, 0.5 + rand(x, z) / (2 * Z.saumM)));
+        return Object.freeze({ halb, L: Math.max(0, nL) * Z.schrittM, b, rand, front, zellen, orte });
+    }
+    // DER NERV DES UMRISSES (rein, O(1) auf der Zunge, die das Bild ohnehin rechnet): mitten auf der Bahn liegt der Saum in der
+    // halben Breite der Rinne mit Levées (W/2 + W/4 ± ein halber Zeh), und die Zunge ist ≥ 5-mal so lang wie breit → null oder Satz
+    function lavaZungeHaelt(zg, s) {
+        if (!(zg.L > 0)) return null;
+        const i = Math.floor(zg.L / LAVA_ZUNGE.schrittM / 2);
+        const r = zg.rand(zg.b[2 * i], zg.b[2 * i + 1]);
+        const soll = s.W / 2 + s.levee;
+        if (!(Math.abs(r - soll) <= LAVA_ZUNGE.zehM / 2 + 1e-9)) return "der Umriss der Zunge trägt mitten " + r.toFixed(2) + " m halbe Breite statt " + soll.toFixed(2) + " ± " + (LAVA_ZUNGE.zehM / 2).toFixed(2) + " (Hulme 1974: W/2 + Levée)"; // prettier-ignore
+        if (s.L >= LAVA_STROM.laengeSoll * s.W && zg.L < LAVA_STROM.laengeSoll * 2 * soll) return "die Zunge ist " + zg.L.toFixed(1) + " m lang bei " + (2 * soll).toFixed(2) + " m Breite (Soll ≥ " + LAVA_STROM.laengeSoll + "-mal)"; // prettier-ignore
+        return null;
+    }
     function lavaStromSelbsttest() {
         const f = [];
         const st = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
@@ -3930,6 +4011,15 @@
         if (!lavaInflationsRissHaelt(z70, lavaStrom(e, tN), tN)) f.push("der Nerv des Inflationsrisses schweigt, wenn er nach dem Ende glüht"); // prettier-ignore
         // vor dem Stau hebt sich nichts: 5 min nach dem Guss klafft kein Inflationsriss, der Riss ist der des Augenblicks-Gusses
         if (!(s5.dh === 0) || lava(300, false, 20, st, 0, e).riss !== lava(300, false, 20, st).riss) f.push("vor dem Stau hebt sich die Decke"); // prettier-ignore
+        // die Zunge am Hang 0,28 nach +x: hangab, so breit wie die Rinne mit Levées, nach L zu Ende, ihre Zellen tragen die Ankunft
+        const zb = lavaZungeBahn((x) => -0.28 * x, 8, 8, s70, null);
+        const zg = lavaZunge(zb, s70, 16);
+        const [rM, rS, rE] = [zg.rand(100, 8), zg.rand(100, 8 + 2 * zg.halb + 1), zg.rand(8 + zg.L + 2 * zg.halb, 8)];
+        if (!(zb[2 * 50] > 8 + 90) || !(Math.abs(zb[2 * 50 + 1] - 8) < 1)) f.push("die Bahn läuft nicht hangab: " + zb[100].toFixed(1) + ", " + zb[101].toFixed(1)); // prettier-ignore
+        if (!(Math.abs(rM - zg.halb) <= LAVA_ZUNGE.zehM / 2) || !(rS < 0) || !(rE < 0)) f.push("der Umriss der Zunge verlässt die Rinne: mitten " + rM.toFixed(2) + ", seitlich " + rS.toFixed(2) + ", hinter der Front " + rE.toFixed(2)); // prettier-ignore
+        if (!(zg.zellen.get("0,0") === 0) || !(zg.zellen.get("31,0") > 400)) f.push("die Zellen der Zunge tragen nicht den Weg der Front");
+        if (lavaZungeHaelt(zg, s70) !== null) f.push(lavaZungeHaelt(zg, s70));
+        if (!lavaZungeHaelt({ ...zg, rand: () => 8 }, s70)) f.push("der Nerv des Umrisses schweigt bei 8 m halber Breite");
         return f;
     }
     function lavaSelbsttest() {
@@ -18285,6 +18375,10 @@
         lavaStromHaelt: lavaStromHaelt,
         lavaInflationsRissHaelt: lavaInflationsRissHaelt,
         lavaStromHang: lavaStromHang,
+        LAVA_ZUNGE: LAVA_ZUNGE,
+        lavaZungeBahn: lavaZungeBahn,
+        lavaZunge: lavaZunge,
+        lavaZungeHaelt: lavaZungeHaelt,
         lavaStromSelbsttest: lavaStromSelbsttest,
         glutBildHaelt: glutBildHaelt,
         glutKanal: glutKanal,
