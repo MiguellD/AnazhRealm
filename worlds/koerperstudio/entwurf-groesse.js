@@ -3,7 +3,7 @@
 // DIE ART IST LEINWAND: die Seite zeichnet mit eigenem WebGL (kein three, keine Szene) — bauer({ kern, suche, p }) → { gruppe, fenster }:
 // eine Tafel 2 m hoch mit dem Bild der Seite; Licht und Luft der Welt erreichen sie nicht, sie trägt ihr eigenes Licht im Bild
 import * as __THREE from "three/webgpu";
-export const KERN = {"entwurf":"groesse","datei":"koerper-core.js","ns":"GROESSE","namen":["P","mulberry","gauss","lin","V3","lookAt","persp","ortho","mul","vn3","buildPerson","build"]};
+export const KERN = {"entwurf":"groesse","datei":"koerper-core.js","ns":"GROESSE","namen":["P","mulberry","gauss","lin","V3","lookAt","persp","ortho","mul","vn3","buildPerson","build"],"sha":"74c7dc414297"};
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
 export const ART = "leinwand";
 export async function bauer(wirt) {

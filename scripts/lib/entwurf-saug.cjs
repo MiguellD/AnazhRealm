@@ -2886,7 +2886,7 @@ function einbauLeinwand(src, rumpf, K, ns, g, kernDatei) {
         "// DIE ART IST LEINWAND: die Seite zeichnet mit eigenem WebGL (kein three, keine Szene) — bauer({ kern, suche, p }) → { gruppe, fenster }:",
         "// eine Tafel " + LEINWAND.hoch + " m hoch mit dem Bild der Seite; Licht und Luft der Welt erreichen sie nicht, sie trägt ihr eigenes Licht im Bild",
         'import * as __THREE from "three/webgpu";',
-        "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
+        "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen, sha: entwurfSha(src) }) + ";",
         "export const WAHL = " + JSON.stringify(entwurfWahl(nurCode(src))) + ";",
         'export const ART = "leinwand";',
         "export async function bauer(wirt) {",
@@ -2970,7 +2970,7 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: " + (kernDatei || "?") + " " + ns + " (wirt.kern).",
         "// bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).",
         ...importe,
-        "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen }) + ";",
+        "export const KERN = " + JSON.stringify({ entwurf: g, datei: kernDatei, ns, namen, sha: entwurfSha(src) }) + ";",
         "// DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der",
         "// Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt",
         "export const WAHL = " + JSON.stringify(entwurfWahl(nurCode(src))) + ";",
@@ -3077,9 +3077,18 @@ function einruecken(kern) {
     }
     return aus.join("\n");
 }
-function einbauBlock(ns, g, kern, namen, zustand) {
+// (rein, platz8 A142) DER SHA DER SEITE: SHA-256 des Blocks nach der Zeile KERN-ANFANG bis KERN-ENDE, wie er im Netz steht, 12 Zeichen —
+// dieselbe Rechnung wie der Anschluss der Welt (stamm/studio-bruecke.js `_entwurfSeiteLaden`); jede Kopie trägt ihn, der Nerv vergleicht
+function entwurfSha(src) {
+    const a = src.indexOf("// KERN-ANFANG"), b = src.indexOf("// KERN-ENDE"); // prettier-ignore
+    if (a < 0 || b < a) return null;
+    return require("crypto").createHash("sha256").update(src.slice(src.indexOf("\n", a) + 1, b), "utf8").digest("hex").slice(0, 12);
+}
+function einbauBlock(ns, g, kern, namen, zustand, sha = null) {
     kern = einruecken(kern);
     const leser = (zustand || []).map((n) => "get " + n + "() { return " + n + "; }, set " + n + "(__v) { " + n + " = __v; }");
+    // die Kopie nennt ihre Seite und deren sha (A142): ohne beide ist sie kein Gedächtnis, `_entwurfKopieRiss` reißt
+    if (sha) leser.push("ENTWURF: " + JSON.stringify(g), "SHA: " + JSON.stringify(sha));
     return [
         "    // " + ns + "-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/" + g + "/index.html WORTGLEICH, " + namen.length + " Namen; geschrieben",
         "    // von `werkbank entwurf einbau " + g + "` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.",
@@ -3621,7 +3630,7 @@ function einbau(g, o = {}) {
     const ns = o.name || H.ns;
     const kernDatei = H.kern;
     Object.assign(aus, { ns, heim: H, kern: kernDatei || "(leerer Wirt)", namen: K.namen.length, zeilen: K.kern.split("\n").length });
-    const block = einbauBlock(ns, g, K.kern, K.namen, K.zustand);
+    const block = einbauBlock(ns, g, K.kern, K.namen, K.zustand, entwurfSha(src));
     const ziel = kernDatei ? path.join(WURZEL, kernDatei) : null;
     if (ziel && !fs.existsSync(ziel)) return Object.assign(aus, { fehler: ["kein Kern " + kernDatei] });
     const wirt = ziel ? fs.readFileSync(ziel, "utf8").replace(/\r/g, "") : "";
@@ -4576,6 +4585,9 @@ function selbsttest() {
     const zn1 = ZN.zaehler;
     ZN.zaehler = 5;
     pruef("Bühne: ein let des Kerns, das die Bühne liest, reist als Leser und Setzer (lebend, nie Abbild); Schlüssel und Glied bleiben, ein eigener Name gleicher Schrift hält", ZK.zustand.join() === "zaehler" && !ZB.fehler && ZB.text.includes("n=${__z.zaehler} ` + o.zaehler") && ZB.text.includes("{ zaehler: 1 }") && ZB.text.includes("const __z = wirt.kern;") && zn1 === 1 && ZN.zaehler === 5 && /eigenen Namen.*zp\/index\.html:\d+/.test(ZH.fehler || "") && !/get /.test(einbauBlock("PROBE", "probe", EK.kern, EK.namen, EK.zustand)), ZK.zustand.join() + " · " + (ZB.fehler || "") + " · " + zn1 + " · " + (ZH.fehler || "kein Halt")); // prettier-ignore
+    const shaZ = require("crypto").createHash("sha256").update("let zaehler = 0, ruhe = 1;\nfunction hoch() {\n    zaehler++;\n}\n").digest("hex").slice(0, 12); // prettier-ignore
+    const ZS = new Function(einbauBlock("ZP", "zp", ZK.kern, ZK.namen, ZK.zustand, entwurfSha(zq)) + "\nreturn ZP;")();
+    pruef("Sha (A142): die Kopie im Kern und die Bühne tragen den sha des Blocks wie der Anschluss (nach der Zeile KERN-ANFANG bis KERN-ENDE, 12 Zeichen)", entwurfSha(zq) === shaZ && ZS.SHA === shaZ && ZS.ENTWURF === "zp" && ZB.text.includes('"sha":"' + shaZ + '"') && entwurfSha("<p>ohne</p>") === null, entwurfSha(zq) + " · " + ZS.SHA + " · " + ZS.ENTWURF); // prettier-ignore
     const es = "el.innerHTML = `<b>Eis · ${formName(I)}</b> ${g({ a: 1 })}`; const s = 'fest';";
     pruef("Bühne: ein gespreizter Kern-Name (...x) reist mit, ein Glied gleichen Namens (a.x, a?.x) nicht", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join() === "BETA_R,P$", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join()); // prettier-ignore
     pruef("Bühne: ein Kern-Name im Einschub ${…} einer Schablone reist mit, der Text der Schablone nicht", !/formName/.test(ohneText(es)) && /\bformName\(I\)/.test(einschuebe(es)) && /g\(\{ a: 1 \}\)/.test(einschuebe(es)) && !/Eis|fest/.test(einschuebe(es)) && einschuebe("ohne") === "", einschuebe(es)); // prettier-ignore

@@ -479,6 +479,13 @@ function stammRegelSelbsttest(teile) {
         if (!KR("zerfall", "a1b2c3d4e5f6", { SHA: "a1b2c3d4e5f6" }, "Kopie ohne sha wird gelesen")) f.push("Nerv der Kopie: die Mutante „Kopie ohne sha wird gelesen“ reißt ihn nicht"); // prettier-ignore
         if (!KR("zerfall", "a1b2c3d4e5f6", { SHA: "000000000000" })) f.push("Nerv der Kopie: eine abweichende Kopie ist still");
         if (KR("zerfall", null, {}) !== null) f.push("Nerv der Kopie: ohne gelesene Seite feuert er");
+        // die Zähler des Anschlusses: eine Kopie ohne sha, eine abweichende, eine gleiche, eine ohne Seite; die Mutante macht jede sha-los
+        const EZ = typeof A._entwurfZaehler === "function" ? A._entwurfZaehler : () => ({ ohneAnschluss: -1, cacheOhneSha: -1, quelleAbweichend: -1 }); // prettier-ignore
+        const sz = new Map([["eis", { hash: "a1b2c3d4e5f6" }], ["moos", { hash: "0f0f0f0f0f0f" }]]);
+        const kz = [{ g: "eis", wo: "__planetCore.EIS", SHA: "a1b2c3d4e5f6" }, { g: "eis", wo: "worlds/garage/entwurf-eis.js" }, { g: "moos", wo: "__gelaendeCore.MOOS_ENTWURF", SHA: "000000000000" }, { g: "vulkan", wo: "__gelaendeCore.VULKAN" }]; // prettier-ignore
+        const z0 = EZ(["sprache"], sz, kz), zm = EZ([], sz, kz, "Kopie ohne sha wird gelesen");
+        if (z0.ohneAnschluss !== 1 || z0.cacheOhneSha !== 1 || z0.quelleAbweichend !== 1) f.push(`Zähler des Anschlusses: ${z0.ohneAnschluss}/${z0.cacheOhneSha}/${z0.quelleAbweichend} (Soll 1/1/1)`); // prettier-ignore
+        if (zm.cacheOhneSha !== 3 || zm.quelleAbweichend !== 0) f.push(`Zähler des Anschlusses: die Mutante „Kopie ohne sha wird gelesen“ zählt ${zm.cacheOhneSha} ohne sha (Soll 3)`); // prettier-ignore
     }
     // DER NERV DES SEITEN-MODULS (A120, Armstrong 2003): ein Bau der aktuellen Fassung trägt das Modul des Registers — ein fremdes feuert
     const mE = { fassung: 2, modul: { bauer() {} } };

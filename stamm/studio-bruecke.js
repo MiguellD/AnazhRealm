@@ -5483,8 +5483,30 @@ class AnazhRealm_studio_bruecke {
             .then((text) => {
                 // ein Eintrag trägt sein Datum; der Kopf der Tafel („gegenstand · Zeilen der Schlange · Datum“) ist kein Entwurf (platz7 Fund 1ffab7e7d8: 404 gegenstand)
                 const namen = new Set(text.split("\n").filter((z) => /·\s*\d{1,2}\.\d{1,2}\.\d{4}\s*$/.test(z)).map((z) => z.split("·")[0].trim()).filter((g) => /^[a-z0-9_-]+$/.test(g))); // prettier-ignore
-                return Promise.all([...namen].map((g) => this._entwurfSeiteLaden(g).catch((e) => this.log(`ENTWURF-SEITE ${g}: ${e && e.message}`, "ERROR")))) // prettier-ignore
-                    .then(() => this.log(`ENTWURF-SEITEN: ${M.size} von ${namen.size} Kern-Blöcken am Anschluss, ${[...M.values()].filter((S) => S.zeichnet).length} mit Zeichner`, M.size < namen.size ? "ERROR" : "INFO")); // prettier-ignore
+                // IN SCHEIBEN (platz8, A142; Folge 15.12.: der Tausch der Brücke hielt das Bild 117/264 ms, Band 50 ms RAIL): eine Seite je
+                // Aufgabe, nie 18 Importe am Stück — zwischen zwei Seiten bekommt das Bild den Faden zurück (React Scheduler 2019 frameYieldMs 5)
+                const reihe = [...namen];
+                const ohne = (this._entwurfOhne = new Set());
+                const eine = (i) =>
+                    i >= reihe.length
+                        ? null
+                        : this._entwurfSeiteLaden(reihe[i])
+                              .catch(
+                                  (e) => (
+                                      ohne.add(reihe[i]),
+                                      this.log(`ENTWURF-SEITE ${reihe[i]}: ${e && e.message}`, "ERROR")
+                                  )
+                              ) // prettier-ignore
+                              .then(() => new Promise((r) => setTimeout(r, 0)))
+                              .then(() => eine(i + 1));
+                return Promise.resolve(eine(0))
+                    .then(() =>
+                        this.log(
+                            `ENTWURF-SEITEN: ${M.size} von ${namen.size} Kern-Blöcken am Anschluss, ${[...M.values()].filter((S) => S.zeichnet).length} mit Zeichner, ${[...M.values()].filter((S) => S.law).length} geladen`,
+                            M.size < namen.size ? "ERROR" : "INFO"
+                        )
+                    ) // prettier-ignore
+                    .then(() => this.entwurfZaehler());
             })
             .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
             // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import
@@ -5504,19 +5526,29 @@ class AnazhRealm_studio_bruecke {
         const hash = Array.from(roh.slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("");
         const vor = this._entwurfSeiten.get(g);
         if (vor && vor.hash === hash) return;
+        // DER BLOCK IST GEDÄCHTNIS (platz8, A142; Satz 8): sein Schlüssel ist der sha, geladen wird er, wenn sein erster Leser ihn braucht —
+        // nur die Seite mit Zeichner setzt ein Rezept und lädt sofort, ein Gesetz ohne Zeichner lädt `entwurfGesetz` beim ersten Ruf
         const namen = AnazhRealm._entwurfBlockNamen(block);
-        const quelle = 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + block + (namen.includes("T") ? "" : "\nexport const T = { ...__TSL, THREE: __THREE };") + "\nexport { " + namen.join(", ") + " };\n"; // prettier-ignore
-        const url = URL.createObjectURL(new Blob([quelle], { type: "text/javascript" }));
-        let law;
-        try {
-            law = await import(/* @vite-ignore */ url);
-        } finally {
-            URL.revokeObjectURL(url);
-        }
-        const S = { hash, law, zeichnet: typeof law.zeichne === "function" };
+        const S = { hash, block, namen, law: null, laedt: null, zeichnet: namen.includes("zeichne") };
         this._entwurfSeiten.set(g, S);
-        this._entwurfSeiteRezept(g, S);
-        this.log(`ENTWURF-SEITE ${g}: Kern-Block ${hash} gelesen, ${namen.length} Namen — ${S.zeichnet ? `das Rezept entwurf_${g} zeichnet die Seite` : "ein Gesetz ohne Zeichner, sein Leser holt es am sha"}`, "INFO"); // prettier-ignore
+        if (S.zeichnet) await this._entwurfSeiteImport(g, S);
+        this.log(`ENTWURF-SEITE ${g}: Kern-Block ${hash} gelesen, ${namen.length} Namen — ${S.zeichnet ? `das Rezept entwurf_${g} zeichnet die Seite` : "ein Gesetz ohne Zeichner, sein erster Leser lädt es am sha"}`, "INFO"); // prettier-ignore
+    }
+    // der Import EINES Blocks (einmal je sha; ein neuer sha ist ein neues S): danach trägt S das Gesetz, die Seite mit Zeichner ihr Rezept
+    _entwurfSeiteImport(g, S) {
+        if (S.laedt) return S.laedt;
+        const quelle = 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + S.block + (S.namen.includes("T") ? "" : "\nexport const T = { ...__TSL, THREE: __THREE };") + "\nexport { " + S.namen.join(", ") + " };\n"; // prettier-ignore
+        const url = URL.createObjectURL(new Blob([quelle], { type: "text/javascript" }));
+        S.laedt = import(/* @vite-ignore */ url)
+            .then((law) => {
+                S.law = law;
+                S.zeichnet = typeof law.zeichne === "function";
+                S.block = null;
+                if (this._entwurfSeiten.get(g) === S) this._entwurfSeiteRezept(g, S);
+            })
+            .catch((e) => this.log(`ENTWURF-SEITE ${g}: der Block ${S.hash} lädt nicht — ${e && e.message}`, "ERROR"))
+            .finally(() => URL.revokeObjectURL(url));
+        return S.laedt;
     }
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
     // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne
@@ -5539,6 +5571,62 @@ class AnazhRealm_studio_bruecke {
             return `ENTWURF-KOPIE ${g}: die Kopie im Kern trägt ${sha}, die Seite ${hash} — der Leser liest die Seite; die Kopie ist veraltet oder von Hand geändert`; // prettier-ignore
         return null;
     }
+    // (rein, A142) DIE ZÄHLER DES ANSCHLUSSES: `ohne` = Seiten mit Kern-Block, die nicht am Anschluss stehen; `seiten` g → { hash };
+    // `kopien` [{ g, wo, SHA }] = jede Kopie eines Blocks (Namensraum im Kern, Bühne im Studio) → { ohneAnschluss, cacheOhneSha,
+    // quelleAbweichend, risse } — eine Kopie ohne gelesene Seite zählt nicht (der Riss braucht beide Seiten), die Mutante reicht durch
+    static _entwurfZaehler(ohne, seiten, kopien, mutante = null) {
+        const z = { ohneAnschluss: ohne.length, cacheOhneSha: 0, quelleAbweichend: 0, risse: ohne.map((g) => `ENTWURF-SEITE ${g}: der Kern-Block steht nicht am Anschluss`) }; // prettier-ignore
+        for (const k of kopien) {
+            const S = seiten.get(k.g);
+            const riss = S && AnazhRealm._entwurfKopieRiss(k.g, S.hash, k, mutante);
+            if (!riss) continue;
+            if (/keinen sha/.test(riss)) z.cacheOhneSha++;
+            else z.quelleAbweichend++;
+            z.risse.push(riss.replace("die Kopie im Kern", "die Kopie " + k.wo));
+        }
+        return z;
+    }
+    // die Kopien der Welt: je Kern sein `ENTWURF` (g → Namensraum + Bühne) und jeder Namensraum, der seine Seite selbst nennt
+    // (`ENTWURF: "<g>"`, einbauBlock); die Bühne nennt ihren sha in `KERN` — einmal je Anschluss gelesen, nie im Bild
+    async _entwurfKopien() {
+        const aus = [],
+            buehnen = new Map();
+        for (const k of Object.keys(globalThis).filter((k) => /^__\w+Core$/.test(k))) {
+            const c = globalThis[k];
+            if (!c || typeof c !== "object") continue;
+            const E = c.ENTWURF && typeof c.ENTWURF === "object" ? c.ENTWURF : {};
+            const gesehen = new Set();
+            for (const g in E) {
+                const ns = E[g] && E[g].ns;
+                if (ns && c[ns]) (gesehen.add(ns), aus.push({ g, wo: `${k}.${ns}`, SHA: c[ns].SHA }));
+                if (E[g] && typeof E[g].buehne === "string") buehnen.set(E[g].buehne, g);
+            }
+            for (const n of Object.keys(c)) {
+                const v = c[n];
+                if (!gesehen.has(n) && v && typeof v === "object" && typeof v.ENTWURF === "string") aus.push({ g: v.ENTWURF, wo: `${k}.${n}`, SHA: v.SHA }); // prettier-ignore
+            }
+        }
+        for (const [datei, g] of buehnen) {
+            const r = await fetch("/" + datei, { cache: "no-store" }).catch(() => null);
+            const t = r && r.ok ? await r.text() : "";
+            const m = /export const KERN = .*"sha":"([0-9a-f]{12})"/.exec(t);
+            aus.push({ g, wo: datei, SHA: m ? m[1] : undefined });
+        }
+        return aus;
+    }
+    // DER NERV DER ZÄHLER (A142): nach jedem Anschluss gezählt; jeder Riss meldet sich einmal je Text (Datei der Kopie, beide sha)
+    async entwurfZaehler(mutante = null) {
+        const z = AnazhRealm._entwurfZaehler(this._entwurfOhne ? [...this._entwurfOhne] : [], this._entwurfSeiten || new Map(), await this._entwurfKopien(), mutante); // prettier-ignore
+        const M = this._entwurfKopieGemeldet || (this._entwurfKopieGemeldet = new Set());
+        for (const r of z.risse) if (!M.has(r)) (M.add(r), this._bruchMelden(r));
+        this._entwurfStand = {
+            ohneAnschluss: z.ohneAnschluss,
+            cacheOhneSha: z.cacheOhneSha,
+            quelleAbweichend: z.quelleAbweichend,
+        };
+        this.log(`ENTWURF-ZÄHLER: entwurf.ohneAnschluss ${z.ohneAnschluss} · entwurf.cacheOhneSha ${z.cacheOhneSha} · entwurf.quelleAbweichend ${z.quelleAbweichend}`, z.risse.length ? "ERROR" : "INFO"); // prettier-ignore
+        return this._entwurfStand;
+    }
     // DER ANSCHLUSS EINES LESERS (A142): das Gesetz der Seite g, gelesen am sha; `kopie` (der Namensraum im Kern) ist nur Gedächtnis —
     // steht die Seite, liest der Leser die Seite und der Nerv vergleicht den sha; steht sie noch nicht, gilt die Kopie nur MIT sha
     entwurfGesetz(g, kopie = null) {
@@ -5550,6 +5638,8 @@ class AnazhRealm_studio_bruecke {
         const riss = AnazhRealm._entwurfKopieRiss(g, S.hash, kopie);
         const M = this._entwurfKopieGemeldet || (this._entwurfKopieGemeldet = new Set());
         if (riss && !M.has(g + S.hash)) (M.add(g + S.hash), this._bruchMelden(riss));
+        // der erste Leser lädt den Block; bis er steht, gilt nur die Kopie am SELBEN sha (dasselbe Gedächtnis derselben Funktion)
+        if (!S.law) return (this._entwurfSeiteImport(g, S), kopie && kopie.SHA === S.hash ? kopie : null);
         return S.law;
     }
     // das Rezept der Seite: s = die Werte ihrer PARAMETER, die Regler aus den Zahl-Zeilen (bereich → min/max, wert → def, quelle → law)

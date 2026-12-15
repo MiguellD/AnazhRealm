@@ -3,7 +3,7 @@
 // DIE ART IST LEINWAND: die Seite zeichnet mit eigenem WebGL (kein three, keine Szene) — bauer({ kern, suche, p }) → { gruppe, fenster }:
 // eine Tafel 2 m hoch mit dem Bild der Seite; Licht und Luft der Welt erreichen sie nicht, sie trägt ihr eigenes Licht im Bild
 import * as __THREE from "three/webgpu";
-export const KERN = {"entwurf":"galaxien","datei":"planet-core.js","ns":"GALAXIEN","namen":["bbRGB","hiiRGB","EXT","bN","pPS","bvT","TYPES","ORDER","GRUPPE","ELLIPTICAL","build"]};
+export const KERN = {"entwurf":"galaxien","datei":"planet-core.js","ns":"GALAXIEN","namen":["bbRGB","hiiRGB","EXT","bN","pPS","bvT","TYPES","ORDER","GRUPPE","ELLIPTICAL","build"],"sha":"6bb50fc5d020"};
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
 export const ART = "leinwand";
 export async function bauer(wirt) {

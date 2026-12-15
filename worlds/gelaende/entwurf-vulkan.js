@@ -5,7 +5,7 @@ import * as __THREE from 'three/webgpu';
 import { Fn, attribute, uniform, texture, vec2, vec3, float, pow, log, exp2, mix, smoothstep, clamp, max, min, dFdx, dFdy, positionView, normalView,
   positionWorld, mx_noise_float, mx_worley_noise_float, normalize, cross, dot, sign, abs, length, cameraPosition, positionWorldDirection, fog, densityFogFactor,
   saturate, sin, uv } from 'three/tsl';
-export const KERN = {"entwurf":"vulkan","datei":"gelaende-core.js","ns":"VULKAN","namen":["werte","krusteDicke","oberflaechenTemp","LUT_LG0","standardNaehe","build","lichtquellen","lehren","LUT_LG1","LUT_N"]};
+export const KERN = {"entwurf":"vulkan","datei":"gelaende-core.js","ns":"VULKAN","namen":["werte","krusteDicke","oberflaechenTemp","LUT_LG0","standardNaehe","build","lichtquellen","lehren","LUT_LG1","LUT_N"],"sha":"f2d77fce551c"};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":{"staerke":1}};

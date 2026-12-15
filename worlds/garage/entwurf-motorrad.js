@@ -2,7 +2,7 @@
 // KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: vehicle-core.js MOTORRAD (wirt.kern).
 // bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).
 import * as __THREE from "three/webgpu";
-export const KERN = {"entwurf":"motorrad","datei":"vehicle-core.js","ns":"MOTORRAD","namen":["Spring","deriveM","deriveLanes","evalLehren","P","PRESETS","CULTURES","PARAMS","build"]};
+export const KERN = {"entwurf":"motorrad","datei":"vehicle-core.js","ns":"MOTORRAD","namen":["Spring","deriveM","deriveLanes","evalLehren","P","PRESETS","CULTURES","PARAMS","build"],"sha":"77aaf95a03eb"};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[{"wer":"fill","anteil":0.308,"richtung":[-0.713,0.4,-0.576],"farbe":"#4f8fa6"},{"wer":"rim","anteil":0.231,"richtung":[-0.345,0.315,0.884],"farbe":"#6fd0e8"}],"grund":{"farbe":"#0a0f15","rauheit":0.55,"metall":0.4,"umgebung":1.2,"raster":1,"weite":60,"fuge":0.5},"hinter":"#070b10","nebel":{"dichte":0.024,"beta":0.003,"farbe":"#070b10","abstand":5.2},"auge":{"kurve":"ACESFilmic","ev":0.057,"karte":2.67,"anzeige":0.557},"umgebung":{"staerke":3}};
