@@ -3783,7 +3783,7 @@ function einbau(g, o = {}) {
             // Zeile der alten Bühne, die weder die Vorlage (heute oder am Kopf) noch die Seite trägt, schrieb ein Macher — der Ruf hält
             const pr = alt === null || alt === B.text ? true : praegungTraegt(alt);
             const hand = pr === true ? null : buehneHandZeile(alt, B.text, buehneQuellen(src), pr === false, vorlageGeschichte);
-            if (hand) aus.fehler.push("Bühne: Hand-Code des Machers in " + aus.buehne.datei + ":" + hand.zeile + " („" + hand.text.slice(0, 80) + "“) — die Vorlage trägt die Zeile nicht, der Einbau schreibt nicht darüber; die Hand zieht in die Vorlage (" + zeileIn("scripts/lib/entwurf-saug.cjs", /^function buehneHandZeile/) + ") oder in den Kern"); // prettier-ignore
+            if (hand) aus.fehler.push("Bühne: NERV einbauHandUeberschrieben — Hand-Code des Machers in " + aus.buehne.datei + ":" + hand.zeile + " („" + hand.text.slice(0, 80) + "“) — die Vorlage trägt die Zeile nicht, der Einbau schreibt nicht darüber; die Hand zieht in die Vorlage (" + zeileIn("scripts/lib/entwurf-saug.cjs", /^function buehneHandZeile/) + ") oder in den Kern"); // prettier-ignore
             if (!o.trocken && alt !== B.text && !hand) fs.writeFileSync(datei, B.text);
             aus.buehne.geschrieben = !o.trocken && alt !== B.text && !hand;
             // DIE ART DER WELT (A102): der Kern nennt den Entwurf in `ENTWURF` (Name → Namensraum + Bühne) — die Brücke baut daraus
