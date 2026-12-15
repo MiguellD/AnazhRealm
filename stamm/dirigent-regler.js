@@ -1857,7 +1857,19 @@ class AnazhRealm_dirigent_regler {
         for (const k in je)
             if (jetzt - je[k].t <= M.modellMs) pkt.push([+k * +k, je[k].p50, je[k].p95]);
             else delete je[k];
-        if (pkt.length < 2) return (m.modell = null);
+        if (pkt.length < 2) {
+            // EINE STUFE (A144: an der Radeon über dem Budget an der untersten Stufe stand der Preis nie — null): die Obergrenze je
+            // gezeichnetem Megapixel (die ganze GPU-Zeit, als ginge sie mit den Pixeln — Binks 2011) und der Preis des Szenen-Passes
+            // je Megapixel (`gpuPass.szene`, der Pass, der je Pixel seinen Stoff rechnet); die Gerade fest + fuell folgt der zweiten
+            // Stufe, das Regler-Urteil liest weiter nur sie (`m.modell`)
+            const c = this.state.renderer && this.state.renderer.domElement;
+            const mpS = c ? (c.width * c.height * s * s) / 1e6 : 0;
+            const PS = this.state.perfSense;
+            const sz = PS && PS.gpuPass ? PS.gpuPass.szene : null;
+            if (PS && mpS > 0)
+                PS.pixelPreis = { stufen: 1, skala: s, mp: Math.round(mpS * 1000) / 1000, gpuJeMP50: Math.round((p50 / mpS) * 100) / 100, szeneJeMP: sz == null ? null : Math.round((sz / mpS) * 100) / 100 }; // prettier-ignore
+            return (m.modell = null);
+        }
         const g50 = AnazhRealm.pixelPreisGerade(pkt, 1);
         const g95 = AnazhRealm.pixelPreisGerade(pkt, 2);
         if (!g50 || !g95) {
