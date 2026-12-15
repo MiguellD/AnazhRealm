@@ -1426,17 +1426,31 @@ class AnazhRealm_gelaende_boden {
                             const d = K.derive(p);
                             const aus = new Float32Array(8);
                             // zwei Gitter in Scheiben (je 8 Zeilen ≈ 5 ms, React Scheduler frameYieldMs 5): grob bis 2 R, fein um den Schlot
-                            const gitter = async (n, half) => {
+                            // der STOFF (out[1..3]: frische Tephra, Lava, Bewuchs) fällt am groben Gitter mit ab, jeder zweite Knoten
+                            // (65², in Hundertsteln) — der Grund der Welt liest ihn (gelaende-core `formStoffMisch`)
+                            const ns = 65;
+                            const stoff = { n: ns, schrittM: 0, frisch: new Array(ns * ns), lava: new Array(ns * ns), bewuchs: new Array(ns * ns) }; // prettier-ignore
+                            const q = (v) => Math.max(0, Math.min(100, Math.round(v * 100)));
+                            const gitter = async (n, half, mitStoff) => {
                                 const s = (2 * half) / (n - 1), m = (n - 1) / 2; // prettier-ignore
                                 const h = new Array(n * n);
                                 for (let j = 0; j < n; j++) {
-                                    for (let i = 0; i < n; i++)
-                                        h[j * n + i] = K.feld(p, (i - m) * s, (j - m) * s, aus)[0];
+                                    for (let i = 0; i < n; i++) {
+                                        const o2 = K.feld(p, (i - m) * s, (j - m) * s, aus);
+                                        h[j * n + i] = o2[0];
+                                        if (mitStoff && !(i & 1) && !(j & 1)) {
+                                            const k = (j >> 1) * ns + (i >> 1);
+                                            stoff.frisch[k] = q(o2[1]);
+                                            stoff.lava[k] = q(o2[2]);
+                                            stoff.bewuchs[k] = q(o2[3]);
+                                        }
+                                    }
                                     if (j % 8 === 7) await scheibe();
                                 }
+                                if (mitStoff) stoff.schrittM = 2 * s;
                                 return { n, schrittM: s, h };
                             };
-                            const grob = await gitter(129, 2 * d.R);
+                            const grob = await gitter(129, 2 * d.R, true);
                             const kr = Math.max(d.Rk || 0, d.Rcal || 0, d.Rmaar || 0);
                             const fein = await gitter(65, Math.min(d.R, Math.max(150, 1.6 * kr)));
                             // das Fernfeld (der Mittelwert des groben Rands) ist der Grund, nicht die Form
@@ -1449,8 +1463,10 @@ class AnazhRealm_gelaende_boden {
                                     G.h[i] = Math.round((G.h[i] - rand) * 10) / 10;
                                     pruef = Math.imul(pruef ^ Math.round(G.h[i] * 10), 16777619) >>> 0;
                                 }
+                            for (const A of [stoff.frisch, stoff.lava, stoff.bewuchs])
+                                for (const v2 of A) pruef = Math.imul(pruef ^ v2, 16777619) >>> 0;
                             feld0 = K.feld(p, 0, 0, aus)[0];
-                            form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:${pruef.toString(16)}`, x: v.x, z: v.z, grob, fein }; // prettier-ignore
+                            form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:${pruef.toString(16)}`, x: v.x, z: v.z, grob, fein, stoff }; // prettier-ignore
                         }
                         const wm2 = this.state.worldMeta;
                         if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
@@ -1472,6 +1488,14 @@ class AnazhRealm_gelaende_boden {
                         const schlot =
                             form && L0.form ? GK.formSchlotHaelt(GK.formTerm(L0.form, v.x, v.z), -rand, feld0) : null;
                         if (schlot) this._bruchMelden(`GELÄNDE-FORM: ${schlot.was} ${schlot.wert.toFixed(2)} (Schwelle ${schlot.schwelle}) — das Gedächtnis trägt das Feld des Gesetzes nicht · Täter gelaende-core.js formTerm`); // prettier-ignore
+                        // DIE RATSCHE DES KLIMAS (gelaende-core `formKlimaHaelt`): die Zunge des Schnees am Schlot hebt ihn um sv·Form, nie um die Form
+                        const LG = this._gelaende();
+                        if (form && L0.form) {
+                            const fT = GK.formTerm(L0.form, v.x, v.z);
+                            const dS = GK.schneeZunge(LG, v.x, v.z) - GK.schneeZunge(Object.assign({}, LG, { erbgut: null }), v.x, v.z) + fT; // prettier-ignore
+                            const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));
+                            if (kl) this._bruchMelden(`GELÄNDE-FORM: ${kl.was} ${kl.wert.toFixed(1)} (Schwelle ${kl.schwelle}) — der Schnee liest den Kegel in Erd-m · Täter gelaende-core.js schneeZunge`); // prettier-ignore
+                        }
                         return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld, ${ms} ms · ${boden}` : `Form fällt · ${boden}`; // prettier-ignore
                     })
             );
@@ -3794,6 +3818,7 @@ class AnazhRealm_gelaende_boden {
             LCH.strength;
         mix(P.flechte, lichenMix);
         mix(lava, ss(0.48, 1.02, f.glut) * 0.65); // dunkles Basalt, gekappt — kein flaches Rot
+        globalThis.__gelaendeCore.formStoffMisch(this._gelaende(), x, z, c); // A154: der Stoff der Gelände-Form — wie der Worker
         // Der Magie-Akzent: Flecken (λ ≈ 11 m, ein Sechstel der Fläche, höchstens 30 %) in den Magie-Regionen — nie die Grundfarbe.
         const magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
         mix(violet, ss(0.55, 1.0, f.magieleitung) * magieFleck * 0.3);

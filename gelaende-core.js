@@ -423,7 +423,60 @@
         for (const k of ["x", "z"]) if (typeof f[k] !== "number" || !Number.isFinite(f[k]) || Math.abs(f[k]) > 2e5) nein(`wildnis.form.${k} ${f[k]}`); // prettier-ignore
         const grob = formGitterNormal(f.grob, "grob", nein);
         const fein = formGitterNormal(f.fein, "fein", nein);
-        return Object.freeze({ quelle: f.quelle, x: f.x, z: f.z, grob, fein });
+        const stoff = f.stoff === undefined ? null : formStoffNormal(f.stoff, nein);
+        return Object.freeze({ quelle: f.quelle, x: f.x, z: f.z, grob, fein, stoff });
+    }
+    // DER STOFF DER FORM (A154): `WELT.KERN.feld` legt neben der Höhe den Stoff in out[1..3] — frische Tephra (Fallout dünnt
+    // exponentiell, Pyle 1989), Lava, Bewuchs, je 0..1; der Rufer merkt sie auf einem Gitter über den Bau (in Hundertsteln)
+    function formStoffNormal(g, nein) {
+        if (!g || typeof g !== "object") nein("wildnis.form.stoff ist kein Objekt");
+        const n = g.n;
+        if (!Number.isInteger(n) || n < 5 || n > 257 || n % 2 !== 1) nein(`wildnis.form.stoff.n ${n} (ungerade, 5–257)`);
+        if (!(g.schrittM >= 0.5 && g.schrittM <= 5000)) nein(`wildnis.form.stoff.schrittM ${g.schrittM} (0,5–5 000 m)`);
+        const teil = (k) => {
+            const a = g[k];
+            if (!Array.isArray(a) || a.length !== n * n) nein(`wildnis.form.stoff.${k} trägt ${a && a.length} Werte, nicht ${n * n}`); // prettier-ignore
+            for (const v of a) if (!Number.isInteger(v) || v < 0 || v > 100) nein(`wildnis.form.stoff.${k} ${v} (0–100)`);
+            return Float32Array.from(a, (v) => v / 100);
+        };
+        return Object.freeze({ n, schrittM: g.schrittM, frisch: teil("frisch"), lava: teil("lava"), bewuchs: teil("bewuchs") });
+    }
+    // DIE ALBEDO DES STOFFS (linear, aus dem Gesetz des Entwurfs `bodenF`, Vulkanausbruch B): Asche 0,11 · Lava 0,058 · Schlacke
+    // 0,045–0,085 · Bewuchs 0,035–0,09 — Lava und abgeschrecktes Glas tragen eine Albedo ≤ 0,1 (Essack, Seager & Pajusalu 2020,
+    // arXiv 2008.02789; Band 0,02–0,11 mit der verwitterten Asche); der Bewuchs ist grün genug, dass der Wiesen-Grund der Welt ihn deckt (`gruen` in `bodenFarbe`).
+    const FORM_STOFF = Object.freeze({
+        asche: Object.freeze([0.11, 0.095, 0.08]),
+        lava: Object.freeze([0.058, 0.056, 0.055]),
+        schlacke: Object.freeze([0.065, 0.0465, 0.039]),
+        bewuchs: Object.freeze([0.0625, 0.065, 0.036]),
+    });
+    // der Stoff an (x, z) vom Ort, bilinear; die Deckung läuft wie die Form über das äußere Achtel des Gitters auf 0 → c gemischt
+    // (Leser: voxel-worker `bodenFarbe` und Stamm `_bodenFarbeAt`, DIESELBE Zeile, bit-gleich). → die Deckung 0..1
+    function formStoffMisch(L, x, z, c) {
+        const T = L.erbgut && L.erbgut.terme;
+        const F = T && T[0] && T[0].form;
+        const S = F && F.stoff;
+        if (!S) return 0;
+        const n = S.n, m = (n - 1) / 2; // prettier-ignore
+        const a = (x - F.x) / S.schrittM + m;
+        const b = (z - F.z) / S.schrittM + m;
+        if (!(a >= 0 && b >= 0 && a <= n - 1 && b <= n - 1)) return 0;
+        const i = Math.min(n - 2, Math.floor(a)), j = Math.min(n - 2, Math.floor(b)); // prettier-ignore
+        const fu = a - i, fv = b - j; // prettier-ignore
+        const k = j * n + i;
+        const bil = (A) => (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + n] * (1 - fu) + A[k + n + 1] * fu) * fv;
+        const d = Math.max(Math.abs(a - m), Math.abs(b - m)) / m;
+        const s = d > 0.875 ? Math.min(1, (d - 0.875) / 0.125) : 0;
+        const deck = 1 - s * s * (3 - 2 * s);
+        const fr = bil(S.frisch), la = bil(S.lava), be = bil(S.bewuchs); // prettier-ignore
+        const P = FORM_STOFF;
+        for (let q = 0; q < 3; q++) {
+            let v = P.asche[q] + (P.lava[q] - P.asche[q]) * la;
+            v += (P.schlacke[q] - v) * fr;
+            v += (P.bewuchs[q] - v) * be;
+            c[q] += (v - c[q]) * deck;
+        }
+        return deck;
     }
     // die Form an (x, z) vom Ort: das feine Gitter innen, über sein äußeres Viertel C¹ in das grobe geblendet, außerhalb des groben 0
     // (der Rand des Baus: das Gesetz legt dort h → 0) — bikubisch wie der Groß-Term (`grossCr`)
@@ -501,6 +554,16 @@
         if (formZwillingHaelt({ gross: { id: "x" } })) v.push("ohne Form feuert");
         if (!formSchlotHaelt(102, 0, 100)) v.push("der Schlot 2 m daneben feuert nicht");
         if (formSchlotHaelt(100.2, 0, 100)) v.push("der getroffene Schlot feuert");
+        if (!formKlimaHaelt(100, 100, 0.0587)) v.push("das Klima mit der vollen Form feuert nicht");
+        if (formKlimaHaelt(5.87, 100, 0.0587)) v.push("das Klima mit sv·Form feuert");
+        const LK = { erbgut: { terme: [{ form: F }] }, ort: { klimaHeute: 1, kuehlungKJeM: 0.13 } };
+        if (Math.abs(formKlima(LK, 10, -20) + 95) > 1e-9) v.push(`die Zunge der Form trägt ${formKlima(LK, 10, -20)} statt −95 m`);
+        const st = { n: 5, schrittM: 100, frisch: Array(25).fill(0), lava: Array(25).fill(100), bewuchs: Array(25).fill(0) };
+        const FS = formNormal({ quelle: "probe", x: 10, z: -20, grob: G(5, 100, 100), fein: G(5, 10, 100), stoff: st }, nein);
+        const cS = [1, 1, 1];
+        const dS = formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10, -20, cS);
+        if (dS !== 1 || Math.abs(cS[0] - FORM_STOFF.lava[0]) > 1e-6) v.push(`der Stoff der Mitte trägt ${cS} (Deckung ${dS}) statt Lava`); // prettier-ignore
+        if (formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10 + 300, -20, [1, 1, 1]) !== 0) v.push("der Stoff außerhalb deckt");
         return v;
     }
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
@@ -2582,7 +2645,25 @@
         if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error("gelaende-core schnee: der Ort (x, z) fehlt");
         let zunge = 0;
         for (const o of SCHNEE.zungen) zunge += L.noise.noise2D(x * o.f + o.ox, z * o.f + o.oz) * o.a;
-        return zunge;
+        return zunge + formKlima(L, x, z);
+    }
+    // DIE FORM IM MASS DES KLIMAS (A154): die Form eines Entwurfs trägt ihr wahres Seitenverhältnis in Erd-m (`formTerm`), das Klima der
+    // Welt liest die Höhe gestaucht (1 m der Welt = 1/sv Erd-m, sv = 0,0065 K/m / `kuehlungKJeM`, planet-core `stauchung`) — die Luft
+    // am Kegel sieht ihn also mit sv·Form, nie mit der vollen Form (ICAO Standard-Atmosphäre, ISO 2533:1975: 6,5 K/km). Ohne diese
+    // Zeile trug ein Kegel von 1 083 m für den Schnee 18 Erd-km und stand weiß in den Tropen. → der Teil der Zunge in m (≤ 0)
+    function formKlima(L, x, z) {
+        const T = L.erbgut && L.erbgut.terme;
+        const F = T && T[0] && T[0].form;
+        if (!F) return 0;
+        const sv = Math.min(1, 0.0065 / ortDer(L).kuehlungKJeM);
+        return -formTerm(F, x, z) * (1 - sv);
+    }
+    // DER NERV DES KLIMAS DER FORM: am Schlot steigt die Höhe, die der Schnee liest (`schneeHoehe` an der Höhe der Welt mit Form
+    // gegen ohne), um sv·Form, nie um die volle Form (± 0,5 m) — sonst trägt das Klima den Kegel in Erd-m. → null still, sonst
+    // { wert, schwelle, was }
+    function formKlimaHaelt(dSchnee, form, sv) {
+        const d = Math.abs(dSchnee - sv * form);
+        return d <= FORM_NERV.schlotM ? null : { wert: d, schwelle: FORM_NERV.schlotM, was: "Klima am Schlot: Schneehöhe mit − ohne Form − sv·Form in m" }; // prettier-ignore
     }
     // DIE HÖHENSTUFE DES WALDS (biome-hoehenstufen, karte2.leben.pflanzen.biome#2): die Höhe am Ort im Maß der EINEN Waldgrenze
     // der Welt — 0 am Meer, 1 dort, wo der Schnee des Sommers beginnt (`SCHNEE.start` über der Linie des Orts, mit ihren Zungen
@@ -19016,6 +19097,9 @@
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
         formZwillingHaelt,
         formSchlotHaelt,
+        formKlima, // A154: die Form im Maß des Klimas (sv·Form), gelesen von `schneeZunge`
+        formKlimaHaelt,
+        formStoffMisch, // A154: der Stoff der Form, gelesen von voxel-worker `bodenFarbe` und Stamm `_bodenFarbeAt`
         formSelbsttest,
         FORM_NERV,
         krumeHaelt: krumeHaelt, // A129: der Nerv der Krume (Cierniewski 2008), gelesen von huelle.js grundHaelt

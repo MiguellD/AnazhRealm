@@ -4706,6 +4706,7 @@ function bodenFarbe(x, y, z, out, fussM) {
     const lichenMix = ss(0.5, 0.9, feuchte) * ss(0.5, 0.85, f.dichte || 0) * lichenCluster * 0.22;
     mix(P.flechte, lichenMix);
     mix(P.basalt, ss(0.48, 1.02, f.glut) * 0.65); // dunkles Basalt, gekappt
+    G.formStoffMisch(state, x, z, c); // A154: der Stoff der Gelände-Form (Tephra, Lava, Bewuchs) — DIESELBE Zeile wie der Main
     // Der Magie-Akzent in Flecken.
     let magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
     if (oktav) magieFleck += (fleckMittel(sandNoise) - magieFleck) * oktav(fussM, 1 / 0.09);
