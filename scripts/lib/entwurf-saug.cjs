@@ -4568,13 +4568,13 @@ function integriereGelaende(g) {
     } catch (e) {
         return { g, fehler: `die Seite ${g} lädt nicht: ${String(e.message).split("\n")[0]}` };
     }
-    require(path.join(wurzel, "samen-core.js"));
+    require(path.join(WURZEL, "samen-core.js"));
     const E = globalThis.__samenCore.entwurfEinKern(law);
     const V = E.W && E.W.VORKOMMEN;
     if (!V || V.art !== "gelaendeform") return null;
     if (!/planetVulkane/.test(String(V.buch))) return { g, fehler: `das Buch ${V.buch} der Gelände-Form kennt der Zweig nicht (nur planet-core planetVulkane)` }; // prettier-ignore
-    const P = require(path.join(wurzel, "planet-core.js"));
-    require(path.join(wurzel, "gelaende-core.js"));
+    const P = require(path.join(WURZEL, "planet-core.js"));
+    require(path.join(WURZEL, "gelaende-core.js"));
     const plan = P.planetPlan(globalThis.__samenCore.EINGANG, P.PLANET_ERDE), Sch = P.planetScheibe(plan, 0); // prettier-ignore
     const A = P.planetAnker(plan, 0, globalThis.__gelaendeCore.ortGesetz());
     const liste = [];
