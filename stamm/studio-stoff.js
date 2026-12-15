@@ -1317,7 +1317,8 @@ class AnazhRealm_studio_stoff {
             globalThis.__phytoCore.budgetStoff(kind, mp) +
             (xfade ? "|xf" : "") +
             (wiegen === true ? "|wiegt" : "") +
-            (baum ? "|wind:" + baum.ht.toFixed(2) + "/" + baum.delta.toFixed(4) + "/" + baum.an : "") +
+            // EIN STOFF JE STOFF-ART (A143): die Art-Größen des Winds reisen mit der Gestalt (`_windArtVon`), nie im Schlüssel
+            (baum ? "|wind" : "") +
             (satz === true ? "|satz" : "") +
             (_krone ? "|krone" : "") +
             (ton ? "|ton" : "") +
@@ -2166,7 +2167,7 @@ class AnazhRealm_studio_stoff {
             });
         // der Wurf-Teil (kind "schatten") trägt denselben Wind wie das Bild seiner Stufe; der Wurf eines Baus steht (an 0)
         if (xfade && !wiegen && (isBark || kind === "foliage" || kind === "foliageTex" || kind === "schatten"))
-            this._baumWindStoff(mat, kind, baum);
+            this._baumWindStoff(mat, kind, baum ? "gestalt" : baum);
         if (kind === "foliage" || kind === "foliageTex") this._laubLichtStoff(mat, kind === "foliageTex");
         else if (kind === "grass") this._laubLichtStoff(mat, false, TSL.uv().y);
         return mat;

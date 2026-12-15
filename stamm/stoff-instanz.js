@@ -262,6 +262,11 @@ class AnazhRealm_stoff_instanz {
             for (const d of [...this._windDeltaJeArt.values()].sort((a, b) => a - b)) s += d;
             this._karteWindDelta().value = s / this._windDeltaJeArt.size;
         }
+        // die Gestalt trägt ihre Art-Größen (A143, `_windArtVon`): ihr Positions-Speicher ist der Schlüssel — das Netz, die
+        // Fassade und der Wurf-Zwilling teilen ihn, EIN Stoff je Stoff-Art zeichnet sie alle
+        const v = new THREE.Vector3(top, delta, an);
+        for (const m of meshes || [])
+            if (m && m.position && m.position.array) AnazhRealm._windGestalt().set(m.position.array, v);
         return { ht: top, delta, an };
     }
 
@@ -322,8 +327,12 @@ class AnazhRealm_stoff_instanz {
         this._windUniformsEnsure();
         const laub = kind === "foliage" || kind === "foliageTex";
         // ohne Wind-Daten (Stumpf, liegender Stamm, Fels) steht der Stoff still (an 0) und teilt doch das Programm der Bäume
-        mat.userData.windArt = new THREE.Vector3(baum ? baum.ht : 1, baum ? baum.delta : 0, baum ? baum.an : 0);
-        mat.userData.baumWind = baum ? { ht: baum.ht, delta: baum.delta, an: baum.an } : null;
+        // `baum` "gestalt" (A143, die Foundry: EIN Stoff je Stoff-Art): die Werte trägt die Gestalt (`_windArtVon`)
+        const ge = baum === "gestalt";
+        mat.userData.windArt = ge
+            ? "gestalt"
+            : new THREE.Vector3(baum ? baum.ht : 1, baum ? baum.delta : 0, baum ? baum.an : 0);
+        mat.userData.baumWind = ge ? "gestalt" : baum ? { ht: baum.ht, delta: baum.delta, an: baum.an } : null;
         if (!this._baumWindKnoten) this._baumWindKnoten = {};
         // die Gestalt mit Jahres-Ecken (`_jahrEcken`): ihr Laub zieht sich zuerst auf seine Mitte (`_jahrLage`), dann weht es
         const jahr = mat.userData.jahr === true;
@@ -337,8 +346,15 @@ class AnazhRealm_stoff_instanz {
         const wu = this._ensureWindCoupling(T);
         const WG = globalThis.__phytoCore.WIND_GESETZ;
         const B = AnazhRealm.WIND_BOE;
-        // die Art-Größen: der Stoff-Wert — zeichnet die Arena (`_arenaNimmt`, viele Arten in EINEM Zug), trägt ihn die Instanz
-        const uB = AnazhRealm._windArtKnoten(this._stoffWert(T, "userData.windArt", "vec3"));
+        // die Art-Größen: je zeichnendem Ding in seiner Bindegruppe (Takt object, `_windArtVon`) — zeichnet die Arena
+        // (`_arenaNimmt`, viele Arten in EINEM Zug), trägt sie die Instanz
+        const artV = new THREE.Vector3(1, 0, 0);
+        const uB = AnazhRealm._windArtKnoten(
+            T.uniform(artV).onObjectUpdate(({ object }) => {
+                const a = AnazhRealm._windArtVon(object);
+                return a ? artV.copy(a) : artV.set(1, 0, 0);
+            })
+        );
         const A = AnazhRealm._windTsl(T);
         const pG = T.positionGeometry;
         const naht = this._weltNaht(T);
@@ -1157,6 +1173,32 @@ class AnazhRealm_stoff_instanz {
             };
         }
         return THREE.TSL.nodeObject(new AnazhRealm.__windArtK(stoff));
+    }
+    // DIE ART-GRÖSSEN DES WINDS EINES ZEICHNENDEN DINGS (A143; Haar & Aaltonen 2015, Karis 2021: was je Ding anders ist,
+    // reist als Datum, EIN Stoff je Stoff-Art): der Stoff trägt sie (Vector3) oder sagt "gestalt" — dann die Geometrie
+    // (`_windGestalt`: ein Gedächtnis je Positions-Speicher, Fassade und Zwilling teilen ihn, die Verschmelzung trägt ihn
+    // weiter). DER NERV: ein Stoff "gestalt" ohne Werte an seiner Gestalt meldet den Täter einmal je Ding — die Art stünde
+    // still (an 0) statt zu wiegen.
+    static _windGestalt() {
+        if (!AnazhRealm.__windGestalt) AnazhRealm.__windGestalt = new WeakMap();
+        return AnazhRealm.__windGestalt;
+    }
+    static _windArtGestalt(geo) {
+        const p = geo && geo.attributes && geo.attributes.position;
+        return (p && AnazhRealm._windGestalt().get(p.array)) || null;
+    }
+    static _windArtVon(o) {
+        const s = o && o.material && o.material.userData ? o.material.userData.windArt : null;
+        if (s !== "gestalt") return s || null;
+        const g = AnazhRealm._windArtGestalt(o.geometry);
+        if (g) return g;
+        if (!o.__windArtBruch && globalThis.anazhRealm) {
+            o.__windArtBruch = true;
+            globalThis.anazhRealm._bruchMelden(
+                "WIND: Stoff „gestalt“ ohne Art-Größen an der Gestalt — " + (o.name || o.type) + " steht still (Täter stamm/stoff-instanz.js _windArtVon, A143)"
+            ); // prettier-ignore
+        }
+        return null;
     }
     // DER PLATZ-RAUM (der EINE Verwalter freier Strecken: die Arena — Lager und Instanz-Seite —, der Bestand der Nah-Wiese):
     // `frei` = [Anfang, Länge, …] aufsteigend. Nehmen: die erste Strecke, die passt (−1: keine); Geben: einsortiert, mit den
@@ -2170,7 +2212,7 @@ class AnazhRealm_stoff_instanz {
                 z.bewBild = AnazhRealm.__bewegungBild | 0;
                 // ein frischer Block trägt zuerst die Art-Größen des Winds aus dem Stoff seines Glieds (je Instanz gleich)
                 if (this._wind && z.stempel.length === 0) {
-                    const art = m.material.userData.windArt,
+                    const art = AnazhRealm._windArtVon(m),
                         wa = this.__instanzQuelle.windArt;
                     for (let i = z.erst * 4; i < (z.erst + z.cap) * 4; i += 4) {
                         wa.array[i] = art ? art.x : 1;
@@ -3199,7 +3241,9 @@ class AnazhRealm_stoff_instanz {
         const sippen = new Map();
         for (let i = 0; i < leaves.length; i++) {
             const lf = leaves[i];
-            const k = lf.sippe ? lf.sippe + "|" + lf.mat.uuid : null;
+            // die Art-Größen des Winds (`_windArtVon`) gehören zur Identität: zwei Arten teilen einen Stoff, nie eine Gestalt
+            const wa = AnazhRealm._windArtGestalt(lf.geom);
+            const k = lf.sippe ? lf.sippe + "|" + lf.mat.uuid + (wa ? "|" + wa.x + "/" + wa.y + "/" + wa.z : "") : null;
             if (!k) continue;
             if (!sippen.has(k)) sippen.set(k, []);
             sippen.get(k).push(i);
@@ -3214,6 +3258,8 @@ class AnazhRealm_stoff_instanz {
             const geo = AnazhRealm._geoVerbinden(idx.map((i) => leaves[i].geom));
             if (!geo) continue;
             const erst = leaves[idx[0]];
+            const wa0 = AnazhRealm._windArtGestalt(erst.geom);
+            if (wa0) AnazhRealm._windGestalt().set(geo.attributes.position.array, wa0);
             leaves[idx[0]] = Object.assign({}, erst, { geom: geo, _eigen: true });
             for (let j = 1; j < idx.length; j++) weg.add(idx[j]);
             // ein verschränkter Puffer (die Jahres-Ecken) zählt einmal, nie je Sicht
