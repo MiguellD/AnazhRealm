@@ -732,7 +732,42 @@ class AnazhRealm_dirigent_takt {
         }
         if (k === "foundry" && this._foundry && this._foundry.gebrochen && this._foundry.gebrochen.size)
             return `GEBROCHEN: ${this._foundry.gebrochen.values().next().value}`;
+        if (k === "foundry") return this._foundryZeuge();
         return null;
+    }
+    // DER HALTER DER FOUNDRY beim Namen (A16b, Hänger der OMEN 07:57: foundry 42 und haeuser 29 hielten den Vorhang, das Feld
+    // nannte keinen Auftrag): je Glied des Felds `foundry` (`_weltOffen`: wartend · im Flug · nach dem Atlas · Freigabe) die Zahl
+    // und der dringlichste Auftrag (der EINE Rang `_foundryAuftragD2`, die Wahl der Pumpe) mit Art, Weg und Alter — null ohne Auftrag
+    _foundryZeuge() {
+        const f = this._foundry;
+        if (!f) return null;
+        const jetzt = performance.now();
+        let best = null;
+        let bd = Infinity;
+        let flug = 0;
+        const sieh = (a, wie) => {
+            if (!a || !a.rang) return;
+            const d2 = this._foundryAuftragD2(a.rang.wo, null, a.rang.n);
+            if (best && !(d2 < bd)) return;
+            best = { a, wie };
+            bd = d2;
+        };
+        for (const a of f.warte || []) sieh(a, "wartet");
+        if (f.pending)
+            for (const r of f.pending.values())
+                if (r && r.auftrag) {
+                    flug++;
+                    sieh(r.auftrag, "im Flug");
+                }
+        const warte = f.warte ? f.warte.length : 0;
+        const atlas = f.nachAtlas ? f.nachAtlas.length : 0;
+        const frei = this._foundryIngestQueue ? this._foundryIngestQueue.length : 0;
+        const glieder = `wartend ${warte} · im Flug ${flug} von ${f.pending ? f.pending.size : 0} · nach dem Atlas ${atlas} · Freigabe ${frei}`; // prettier-ignore
+        if (!best) return glieder;
+        const m = best.a.msg || {};
+        const art = [m.type, m.preset || m.name || m.kind].filter(Boolean).join(" ") || best.a.praefix || "?";
+        const weg = Number.isFinite(bd) ? `${Math.round(Math.sqrt(bd))} m` : "ohne Ort";
+        return `${glieder} — zuerst ${art} in ${weg} (Rang), ${best.wie} seit ${((jetzt - best.a.t) / 1000).toFixed(1)} s`;
     }
     // das Alter des Offenen für die Tür (`/akt.ankunft.offen`): je offenem Feld seine Zahl, wie lange offen und still, sein Halter
     _weltOffenAlterBild() {
